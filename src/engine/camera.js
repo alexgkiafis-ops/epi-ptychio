@@ -8,20 +8,32 @@ const FAR = 5.2, CLOSE = 2.7, MARGIN = .2; /* MARGIN clears the corners of the n
 export const PITCH = { min: -.42, start: .16, max: 1.15 };
 const STEEP = 1.54, LOW = .24;  /* how close the lens gets to the ground */
 
-export const follow = (yaw = 0) => ({ yaw, pitch: PITCH.start, reach: FAR, tilt: PITCH.start, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, spinX: 0, spinY: 0, idle: 9, settled: false });
+/** wide: how much further away a frame has to be on this screen, see wide() in shot.js. */
+export const follow = (yaw = 0) => ({ yaw, pitch: PITCH.start, reach: FAR, tilt: PITCH.start, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, spinX: 0, spinY: 0, idle: 9, settled: false, frame: null, wide: 1 });
+
+/** Follow from another distance and height: { reach, pitch, yaw, up }, whichever matter. The player still turns the camera, but it
+    no longer drifts behind him: whoever asks for a frame wants what lies on the ground to keep still. null: as before.
+    It is there at the next track(). Getting there smoothly is the lens's work (shot.js). */
+export function reframe(c, f) {
+  const was = c.frame ? c.frame.was : c.pitch;
+  c.frame = f ? { reach: f.reach ?? FAR, up: f.up ?? EYE, top: Math.min(STEEP, Math.max(PITCH.max, (f.pitch ?? 0) + .2)), was } : null;
+  c.pitch = f?.pitch ?? was;
+  if (f?.yaw !== undefined) c.yaw = f.yaw;
+  c.settled = false;
+}
 
 /* yaw is the direction the camera looks along, so it stands on the other side.
    The ground stops it too, and very steep views stay closer, so it never rises above the roofs. */
 function reach(world, c, pitch, ground) {
   const up = Math.sin(pitch), out = Math.cos(pitch);
-  let max = FAR - 2 * Math.max(0, pitch - .6);
+  let max = c.frame ? c.frame.reach * c.wide : FAR - 2 * Math.max(0, pitch - .6);
   if (up < 0) max = Math.min(max, Math.max(.4, (c.ty - ground - LOW) / -up));
   return cast(world, c.tx, c.ty, c.tz, -Math.sin(c.yaw) * out, up, -Math.cos(c.yaw) * out, max, MARGIN);
 }
 
 export function look(c, dx, dy) {
   c.yaw -= dx;
-  c.pitch = Math.max(PITCH.min, Math.min(PITCH.max, c.pitch + dy));
+  c.pitch = Math.max(PITCH.min, Math.min(c.frame ? c.frame.top : PITCH.max, c.pitch + dy));
   c.idle = 0;
 }
 
@@ -49,27 +61,28 @@ export function track(c, world, who, dt, snap = false) {
 
   /* Left alone for a moment the camera drifts behind the player, so one hand is enough to play.
      Running towards the camera is left alone: swinging round there makes people dizzy. */
-  if (who.moving && c.idle > 1.1) {
+  if (who.moving && c.idle > 1.1 && !c.frame) {
     const d = Math.atan2(Math.sin(who.yaw - c.yaw), Math.cos(who.yaw - c.yaw));
     if (Math.abs(d) < 2.5) c.yaw += Math.sin(d) * 1.5 * dt;
   }
 
+  const up = c.frame ? c.frame.up : EYE, close = c.frame ? Math.min(CLOSE, c.frame.reach * c.wide * .9) : CLOSE;
   c.tx = who.x; c.tz = who.z;
-  c.ty += (who.y + EYE - c.ty) * ease(13);
-  const ground = Math.min(who.y, c.ty - EYE);
+  c.ty += (who.y + up - c.ty) * ease(13);
+  const ground = Math.min(who.y, c.ty - up);
 
   /* If a wall is right behind, rise and look down instead of pressing into the player's neck. */
   let tilt = c.pitch, room = reach(world, c, tilt, ground);
-  if (room < CLOSE) {
+  if (room < close) {
     let lo = tilt, hi = null, best = room, bestTilt = tilt;
     for (let p = tilt; p < STEEP;) {
       p = Math.min(STEEP, p + .1);
       const r = reach(world, c, p, ground);
       if (r > best) { best = r; bestTilt = p; }
-      if (r >= CLOSE) { hi = p; break; }
+      if (r >= close) { hi = p; break; }
       lo = p;
     }
-    if (hi !== null) for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; reach(world, c, m, ground) >= CLOSE ? hi = m : lo = m; }
+    if (hi !== null) for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; reach(world, c, m, ground) >= close ? hi = m : lo = m; }
     tilt = hi ?? bestTilt;
   }
   c.tilt += (tilt - c.tilt) * ease(tilt > c.tilt ? 12 : 5);

@@ -15,14 +15,8 @@ function go(world, from, dx, dz, seconds, jump) {
   return m.body;
 }
 
-/* Past the line of the walls you may only be in the doorway of K25, in the arcade, and in the strip before the stacked desks.
-   Anywhere else there is inside a wall. */
-const { DOORS, EAST, NORTH, SOUTH, STOA, WEST } = yard, open = DOORS.find(d => d.open);
-const outsideYard = p => p.x < WEST || p.x > 21 || p.z > SOUTH || p.y < -.01 || p.y > 2
-  || (p.z < NORTH && (p.z < NORTH - 1 || Math.abs(p.x - open.x) > open.w / 2)) || (p.x > EAST && p.z < STOA.z0) || (p.x > EAST + 1 && p.z > STOA.z1);
-
-/** seen: every place, by name. back: from where each was reached. leaks: ways out, which are not followed. */
-export function explore({ world = yard.world, spawn = yard.SPAWN, outside = outsideYard } = {}) {
+/** seen: every place, by name. back: from where each was reached. leaks: ways out, which are not followed. Without a world: the yard, with all the desks. */
+export function explore({ world = yard.world, spawn = yard.SPAWN, outside = p => yard.outside(p) } = {}) {
   const seen = new Map(), back = new Map(), leaks = [];
   const b0 = go(world, { y: 0, ...spawn }, 0, 0, .1), start = key(b0), queue = [start];
   seen.set(start, { x: b0.x, y: b0.y, z: b0.z });

@@ -19,12 +19,12 @@ body{font:1rem/1.5 Commissioner,system-ui,sans-serif}
    Nothing in here says visibility:visible, so hiding #ui hides all of it (tools/shot.mjs --no-ui). */
 #ui{position:fixed;inset:0;overflow:hidden;pointer-events:none;display:grid;place-items:center;text-align:center;user-select:none;-webkit-user-select:none}
 #ui *,#ui ::before,#ui ::after{box-sizing:border-box}
-#ui button,#ui input,#ui label,#ui .pause{pointer-events:auto}
+#ui button,#ui input,#ui label,#ui textarea,#ui .pause,#ui .keep{pointer-events:auto}
 #ui button{font:inherit;color:inherit;border:0;padding:0;margin:0;background:none;cursor:pointer;border-radius:0}
 #ui :focus{outline:0}
 #ui :focus-visible{outline:.19rem solid #fff;outline-offset:.19rem}
 /* settle(): whatever was on its way is there now. */
-#ui[data-from=now] :is(.bar,.title,.hud,.veil,.pause){transition:none!important}
+#ui[data-from=now] :is(.bar,.title,.hud,.veil,.pause,.keep){transition:none!important}
 /* Each piece that stays on screen over the moving picture gets a layer of its own. Otherwise the browser blends
    one sheet as big as the window over every frame, which without a graphics card cost 17% of the frames on the
    start screen; like this it costs 3% (one processor thread, 1366×768). */
@@ -85,7 +85,7 @@ kbd{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;paddin
 .talk .who{position:absolute;left:1rem;bottom:100%;max-width:calc(100% - 2rem);margin:0 0 -.8rem;padding:.2rem .7rem .34rem;background:var(--yellow);color:var(--ink);border:.19rem solid var(--ink);font:700 1.45rem/1 var(--big)}
 .talk .text{margin:0;font-size:1.25rem;font-weight:500;line-height:1.4;text-wrap:pretty}
 .talk .text span{visibility:hidden}
-.talk .text span.on,.talk .text.all span{visibility:inherit}
+.talk .text span.on,.talk .text.all span,.talk .text .m-w{visibility:inherit}
 /* A thought: no frame and no name, only as big as its words, with a trail of squares rising to the pigeon. It floats clear of the prompt. */
 .talk.thought{bottom:3.75rem;width:-webkit-fit-content;width:fit-content;max-width:min(38rem,100% - 2rem);min-height:0;padding:.8rem 1.5rem 1rem;border-color:var(--ink);outline-color:var(--line);text-align:center}
 .talk.thought .text{font-style:italic;font-weight:400;text-wrap:balance}
@@ -175,16 +175,75 @@ kbd.wide{min-width:4.6rem}
 /* ---------- Pause ---------- */
 /* When the window is too low for all of it, it scrolls: nothing in it shrinks, and the two empty ends that hold it in the middle
    give way first, so the top can always be reached. A finger scrolls it up and down and can do nothing else to it. */
-.pause{position:absolute;inset:0 auto 0 0;width:min(33rem + env(safe-area-inset-left),100%);padding:1.2rem 1.6rem 1.2rem max(clamp(1.25rem,6.2vw - 1.5rem,5rem),env(safe-area-inset-left));background:var(--ink);
+.pause,.keep{position:absolute;inset:0 auto 0 0;width:min(33rem + env(safe-area-inset-left),100%);padding:1.2rem 1.6rem 1.2rem max(clamp(1.25rem,6.2vw - 1.5rem,5rem),env(safe-area-inset-left));background:var(--ink);
   overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--line) var(--ink);touch-action:pan-y;overscroll-behavior:contain;
   display:flex;flex-direction:column;
   visibility:hidden;transform:translateX(-101%);transition:transform .2s var(--out),visibility 0s .2s}
-.pause>*{flex:none}
-.pause::before,.pause::after{content:'';flex:1 0 0}
-[data-screen=menu] .pause{visibility:inherit;transform:none;transition-delay:0s}
+:is(.pause,.keep)>*{flex:none}
+:is(.pause,.keep)::before,:is(.pause,.keep)::after{content:'';flex:1 0 0}
+[data-screen=menu] .pause,[data-screen=menu][data-page=keep] .keep{visibility:inherit;transform:none;transition-delay:0s}
 .pause h2{margin:0 0 0 1.5rem;font:700 4.2rem/.8 var(--big);color:var(--cream)}
 #ui .pause .go{margin:1.3rem 0 1.1rem 1.85rem;align-self:flex-start}
 .pause .go .face{font-size:2.1rem;padding:.15rem 1.3rem .42rem 1rem}
+
+/* Two papers lie in the menu: the crib sheet, torn from a squared notebook, and the slip the office would print about you.
+   Each says in a few words what is in it, so the menu is worth a look even when you only came to change the sound. */
+.docs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem;margin:0 0 1.1rem 1.5rem}
+#ui .doc{position:relative;display:grid;align-content:start;gap:.2rem;min-height:4.5rem;padding:.5rem .8rem .7rem;background:#f4ecd6;color:var(--ink);text-align:left;transition:transform .08s}
+.doc b{font:700 1.65rem/1 var(--big)}
+.doc small{font-size:.85rem;font-weight:600;line-height:1.2;color:#5d4a2c}
+.doc.crib{background:linear-gradient(90deg,transparent calc(50% - .06rem),rgba(28,18,8,.13) 0 50%,rgba(255,255,255,.7) 0 calc(50% + .06rem),transparent 0),
+  repeating-linear-gradient(0deg,rgba(47,86,160,.2) 0 .06rem,transparent 0 .7rem),repeating-linear-gradient(90deg,rgba(47,86,160,.2) 0 .06rem,transparent 0 .7rem),#f4ecd6;transform:rotate(-1.2deg)}
+.doc.crib b{color:#1f3f96}
+.doc.crib::before{content:'';position:absolute;left:50%;top:-.45rem;width:2.4rem;height:.8rem;margin-left:-1.2rem;background:var(--yellow);border:.125rem solid var(--ink);transform:rotate(3deg)}
+.doc kbd{position:absolute;right:.5rem;bottom:.5rem;height:1.3rem;min-width:1.3rem;font-size:1.05rem;background:none;color:#5d4a2c;box-shadow:inset 0 0 0 .1rem rgba(93,74,44,.6)}
+[data-hands=touch] .doc kbd{display:none}
+.doc.fresh::after{content:'';position:absolute;right:-.3rem;top:-.3rem;width:.9rem;height:.9rem;background:var(--red);border:.125rem solid var(--ink)}
+#ui .doc.slip{border-top:.45rem solid var(--red);padding-top:.3rem;padding-bottom:1.1rem}
+.doc .meter{position:absolute;left:.8rem;right:.8rem;bottom:.5rem;height:.3rem;background:rgba(28,18,8,.18);overflow:hidden}
+.doc .meter i{display:block;height:100%;background:var(--ink);transform-origin:0 50%;transform:scaleX(var(--k,0))}
+:where([data-hands=keys]) .doc:hover{transform:translateY(-.2rem)}
+:where([data-hands=keys]) .doc.crib:hover{transform:translateY(-.2rem) rotate(-1.2deg)}
+#ui .doc:active{transform:translateY(.1rem)}
+#ui .doc.crib:active{transform:translateY(.1rem) rotate(-1.2deg)}
+/* The last row leads to the page where the progress leaves this browser. */
+#ui .row.more{width:100%;padding-left:1.5rem;text-align:left;border-top:.0625rem solid var(--line);border-bottom:.0625rem solid var(--line)}
+.row .sub{color:var(--dim);font-size:.85rem;line-height:1.2}
+.row.more i{justify-self:end;width:.6rem;height:.84rem;background:var(--dim);
+  clip-path:polygon(0 0,34% 0,34% 17%,67% 17%,67% 34%,100% 34%,100% 66%,67% 66%,67% 83%,34% 83%,34% 100%,0 100%)}
+
+/* ---------- The second page of the menu: take the progress with you, bring it, or throw it away ---------- */
+.keep{z-index:1;padding-left:max(clamp(2.75rem,6.2vw,6.5rem),env(safe-area-inset-left) + 1.5rem)}
+#ui .keep .back{display:flex;align-items:center;gap:.6rem;align-self:flex-start;min-height:2rem;margin-left:-1.25rem;color:var(--dim);font-weight:600}
+.keep .back i{width:.6rem;height:.84rem;background:currentColor;transform:scaleX(-1);
+  clip-path:polygon(0 0,34% 0,34% 17%,67% 17%,67% 34%,100% 34%,100% 66%,67% 66%,67% 83%,34% 83%,34% 100%,0 100%)}
+:where([data-hands=keys]) .keep .back:hover,.keep .back:focus-visible{color:var(--yellow)}
+.keep h2{margin:.5rem 0 0;font:700 3.2rem/.85 var(--big)}
+.keep .lead{margin:.6rem 0 0;color:var(--dim);line-height:1.4;text-wrap:pretty}
+.keep h3{display:flex;align-items:center;gap:.7rem;margin:1.15rem 0 .5rem;color:var(--yellow);font:700 1.3rem/1 var(--big);letter-spacing:.06em;text-transform:uppercase}
+.keep h3::after{content:'';flex:1;height:.0625rem;background:var(--line)}
+.keep .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
+#ui .key{min-height:2.9rem;padding:.3rem .6rem .4rem;border:.125rem solid var(--line);font-weight:600;line-height:1.15}
+:where([data-hands=keys]) .key:hover,.key[aria-expanded=true]{border-color:var(--yellow)}
+#ui .key:active{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+.keep .paste{display:grid;gap:.4rem;margin-top:.4rem}
+#ui .keep textarea{display:block;width:100%;height:5.2rem;margin:0;padding:.5rem .6rem;background:#120b04;color:var(--cream);border:.125rem solid var(--line);border-radius:0;resize:none;
+  font:500 .8rem/1.35 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:manipulation}
+#ui .keep textarea:focus{border-color:var(--yellow);outline:0}
+.keep textarea::placeholder{color:var(--line);font-family:Commissioner,system-ui,sans-serif;font-size:.9rem;word-break:normal}
+.keep .fine{margin:.5rem 0 0;color:var(--dim);font-size:.85rem;line-height:1.35}
+.keep .fine.again{color:var(--yellow)}
+/* What came of it. It takes its line only when it has something to say. */
+.keep .said{margin:.6rem 0 0;padding:.45rem .7rem .55rem;border-left:.3rem solid var(--yellow);background:#2a1c0e;font-weight:600;line-height:1.35;text-wrap:pretty}
+.keep .said:empty{display:none}
+.keep .said.bad{border-color:var(--red)}
+/* It fills while it is held, and only a full one does anything (HOLD in ui.js). */
+#ui .hold{position:relative;align-self:flex-start;min-height:2.9rem;padding:.3rem 1.2rem .4rem;border:.125rem solid var(--red);color:#ff8f7c;font-weight:700;overflow:hidden}
+.hold span{position:relative;z-index:1}
+.hold i{position:absolute;inset:0;background:var(--red);transform-origin:0 50%;transform:scaleX(0)}
+.hold.holding{color:#fff}
+.hold.holding i{animation:fill 1.6s linear forwards}
+@keyframes fill{to{transform:none}}
 
 .row{position:relative;display:grid;grid-template-columns:minmax(0,10.5rem) minmax(0,1fr) 3rem;align-items:center;gap:0 .9rem;min-height:3.05rem;padding-left:1.5rem;border-top:.0625rem solid var(--line);cursor:pointer}
 .row::before{content:'';position:absolute;left:.25rem;top:50%;width:.6rem;height:.84rem;margin-top:-.42rem;background:var(--yellow);opacity:0;
@@ -226,8 +285,11 @@ kbd.wide{min-width:4.6rem}
   .bar.bottom{padding:.45rem max(.75rem,env(safe-area-inset-right)) calc(.55rem + env(safe-area-inset-bottom)) max(.75rem,env(safe-area-inset-left))}
   .keys{gap:.45rem 1.4rem}
   #ui .go{margin-top:1rem}
-  .pause{padding-top:.6rem;padding-bottom:.6rem}
-  .pause::before{content:none}
+  .pause,.keep{padding-top:.6rem;padding-bottom:.6rem}
+  :is(.pause,.keep)::before{content:none}
+  .docs{margin-bottom:.8rem}
+  .keep h2{font-size:2.6rem}
+  .keep h3{margin-top:.9rem}
   .pause h2{font-size:3rem}
   #ui .pause .go{margin:.7rem 0 .6rem 1.85rem}
   .row{min-height:2.6rem}
@@ -244,7 +306,7 @@ kbd.wide{min-width:4.6rem}
   .title{justify-content:flex-start;padding-top:5vh}
   .logo{--s:min(15.5rem,38vw)}
   .keys{grid-template-columns:repeat(2,auto);justify-content:start}
-  .pause{width:100%;padding-right:max(1.6rem,env(safe-area-inset-right))}
+  .pause,.keep{width:100%;padding-right:max(1.6rem,env(safe-area-inset-right))}
 }
 /* A phone held upright: a slider gets a line to itself under its name, as long as the menu is wide, and the three choices likewise. */
 @media(max-width:480px){
@@ -253,6 +315,9 @@ kbd.wide{min-width:4.6rem}
   .pause .slide output{grid-area:1/2}
   .pause .row.wide{grid-template-columns:minmax(0,1fr)}
   .pause .row.wide .name{padding-top:.7rem}
+  .pause .more{grid-template-columns:minmax(0,1fr) auto;padding-top:.55rem;padding-bottom:.6rem}
+  .pause .more .sub{grid-area:2/1}
+  .pause .more i{grid-area:1/2/3/3}
 }
 /* A phone on its side: the name of the menu and its button share a line, and the rows scroll under them. */
 @media(max-height:480px){
@@ -260,7 +325,9 @@ kbd.wide{min-width:4.6rem}
   .pause::before,.pause::after{content:none}
   .pause h2{flex:1 1 0;font-size:2.6rem}
   #ui .pause .go{margin:.4rem 0 .75rem}
-  .pause .row{flex:0 0 100%}
+  .pause .row,.pause .docs{flex:0 0 100%}
+  .pause .docs{margin-left:0}
+  .keep::before,.keep::after{content:none}
 }
 
 /* ---------- Fingers ---------- */
@@ -334,7 +401,9 @@ kbd.wide{min-width:4.6rem}
 [data-hands=touch] .row:focus-within .name{color:inherit}
 [data-hands=touch] .row input:focus-visible::-webkit-slider-thumb{background:var(--yellow);outline-color:var(--yellow)}
 [data-hands=touch] .row input:focus-visible::-moz-range-thumb{background:var(--yellow);outline-color:var(--yellow)}
-[data-hands=touch] .row{min-height:max(3.05rem,46px)}
+[data-hands=touch] .row,#ui[data-hands=touch] :is(.key,.hold){min-height:max(3.05rem,46px)}
+#ui[data-hands=touch] .keep .back{min-height:44px}
+#ui[data-hands=touch] .doc{min-height:max(4.5rem,64px)}
 [data-hands=touch] .row .hint{display:none}
 #ui[data-hands=touch] .row input[type=range]{pointer-events:none}
 [data-hands=touch] .pick span{min-height:max(2.9rem,44px)}

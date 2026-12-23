@@ -1,9 +1,13 @@
 /* Every desk and chair of classroom K25, carried out so the floor could dry, and stacked the only way
-   a stack is allowed to be touched: from the top. Also used indoors, for the one chair that was forgotten. */
-import { flat } from '../engine/batch.js';
+   a stack is allowed to be touched: from the top. Where each piece stands, and when it leaves, is in layout.js (PILE).
+     furniture()        the pieces themselves, also used indoors
+     createPile(bake)   { group, set(step), step, triangles }: the pile as two objects that draw less and less.
+                        set(step): how many desks have gone back, 0 to STEPS
+     pileSays(step)     what the pigeon makes of it when it leans on it */
+import { batch, flat } from '../engine/batch.js';
 import { dice, fill } from '../engine/paint.js';
 import { pose } from '../engine/shapes.js';
-import { DESKS } from './layout.js';
+import { PILE, STEPS } from './layout.js';
 import { C } from './palette.js';
 import { TAU, crate, join, mix, pack, paint, part, pipe, tones, write } from './kit.js';
 
@@ -58,52 +62,41 @@ export function furniture() {
 
 /* ---------- The pile ---------- */
 
-export function addDesks(b) {
-  const F = furniture(), rnd = dice(1998), j = k => (rnd() - .5) * k, [A, B] = DESKS, H = .76, SIDE = Math.PI / 2;
-  /** turn: about the vertical. tip: over its long edge. lean: one end up. */
-  const put = (thing, x, y, z, turn = 0, tip = 0, lean = 0, line = true) => {
-    const m = pose(x, y, z, turn, 1, tip, lean);
-    b.add(thing.wood, F.material, { at: m, line }); b.add(thing.legs, F.material, { at: m });
+/** bake: the yard's light (light.js). What leaves last is drawn first, so that taking a step away is drawing a little less. */
+export function createPile(bake) {
+  const F = furniture(), b = batch(bake), left = Array(STEPS + 1).fill(null);
+  let body = 0, line = 0;
+  for (let goes = STEPS; goes > 0; goes--) {
+    for (const p of PILE.pieces) {
+      if (p.goes !== goes) continue;
+      const thing = F[p.what], at = pose(p.x, p.y, p.z, p.turn, 1, p.tip, p.lean);
+      b.add(thing.wood, F.material, { at, line: true }); b.add(thing.legs, F.material, { at });
+      body += (thing.wood.pos.length + thing.legs.pos.length) / 3; line += thing.wood.pos.length / 3;
+    }
+    left[goes - 1] = [body, line];
+  }
+  left[STEPS] = [0, 0];
+  const group = b.build(), [wood, ink] = group.children;
+  group.name = 'pile';
+  const pile = {
+    group, step: 0, triangles: (body + line) / 3,
+    set(step) {
+      pile.step = step = Math.max(0, Math.min(STEPS, Math.round(step)));
+      wood.geometry.setDrawRange(0, left[step][0]); ink.geometry.setDrawRange(0, left[step][1]);
+      group.visible = step < STEPS;
+    }
   };
-  const over = (thing, x, y, z, turn, tall, line) => put(thing, x, y + tall, z, turn, j(.08), Math.PI + j(.08), line);
-  const hat = (x, y, z, turn = SIDE) => over(F.chair, x - .06 * Math.sin(turn), y, z - .06 * Math.cos(turn), turn + j(.3), .465);
+  return pile;
+}
 
-  /* The wall across the way east. Six ways to stack three desks, none of them recommended. */
-  const front = A.x0 + .56, back = A.x1 - .48, z0 = A.z0 + .68, step = (A.z1 - A.z0 - .5) / 6, at = i => z0 + i * step;
-  /* 0: one on another on another, each a little more turned than the last */
-  put(F.desk, front, 0, at(0), SIDE + Math.PI); put(F.bare, front + .05, H, at(0) + .05, SIDE + .45); put(F.bare, front + .08, H * 2, at(0), SIDE + .95);
-  hat(front + .08, H * 3, at(0), SIDE + 1.2);
-  /* 1: two on end with one across, like something older than the university */
-  for (const s of [-1, 1]) put(F.bare, front + .42, .6, at(1) + s * .4 + .05, 0, j(.06), SIDE + j(.05));
-  put(F.desk, front + .02, 1.21, at(1) + .05, SIDE + j(.1) + Math.PI); over(F.bare, front + .05, 1.21 + H, at(1) + .1, SIDE + .3, H);
-  put(F.chair, front - .05, 0, at(1) + .05, -SIDE + .3, 0, 0);
-  /* 2: the proper way, feet to feet, and then chairs */
-  put(F.carved, front, 0, at(2), SIDE + Math.PI); over(F.bare, front + .04, H, at(2) + .06, SIDE + .1, H); put(F.bare, front + .1, H * 2 - .02, at(2) - .04, SIDE - .16, j(.05), .05);
-  hat(front + .1, H * 3, at(2) - .32); hat(front + .1, H * 3, at(2) + .26);
-  /* 3: one leaning on its neighbours, and on top of everything somebody's seat, to admire the work */
-  put(F.desk, front, 0, at(3), SIDE); put(F.bare, front + .1, H + .34, at(3) - .1, SIDE, j(.1), .55); put(F.bare, front + .06, H * 2 + .2, at(3) + .12, SIDE + .2, 0, -.12);
-  put(F.chair, front + .06, H * 3 + .16, at(3) + .1, -SIDE + .4, .08, -.12); hat(front + .06, H * 3 + .6, at(3) + .1, .8);
-  /* 4: on end again, with the next one hung over it like washing */
-  put(F.bare, front + .4, .6, at(4) - .3, .15, 0, SIDE); put(F.desk, front + .02, 0, at(4) + .42, SIDE + Math.PI + .1); put(F.bare, front + .12, 1.24, at(4) + .1, SIDE + .1, 0, -.2);
-  over(F.bare, front + .1, 1.24 + H + .06, at(4) + .1, SIDE - .25, H); put(F.chair, front - .02, H, at(4) + .46, -SIDE - .5, 0, .1);
-  /* 5: by the wall, what did not fit anywhere: a spiral */
-  put(F.desk, front, 0, at(5), SIDE + Math.PI); put(F.bare, front + .04, H, at(5) - .04, .25); put(F.bare, front + .06, H * 2, at(5), SIDE - .5); hat(front + .06, H * 3, at(5) - .1, .4);
-  for (let i = 0; i < 3; i++) put(F.chair, front - .2 + j(.05), i * .31, A.z1 - .32, SIDE + j(.25));
-  /* chairs that fell out of it and were left where they landed */
-  put(F.chair, front - .28, .2, at(0) + .66, .4, 0, SIDE); put(F.chair, front - .3, .2, at(2) + .7, 2.6, 0, -SIDE); put(F.chair, front - .26, .22, at(3) + .64, -.5, SIDE + .2, 0);
-  /* behind them, the rest, so that nobody thinks of squeezing through */
-  for (let i = 0; i < 6; i++) {
-    put(F.bare, back + j(.1), 0, at(i) + .45 + j(.2), j(.5), 0, 0, false);
-    if (i % 2) over(F.bare, back + j(.16), H, at(i) + .3 + j(.3), SIDE + j(.6), H, false); else put(F.bare, back + j(.1), H + .3, at(i) + .3, SIDE + j(.3), j(.3), .5 + j(.3), false);
-    if (i % 3 === 1) put(F.bare, back, H * 2, at(i) + .2, j(1), 0, 0, false);
-  }
-
-  /* And on round the corner of the arcade, lower, until the haze. */
-  const n = Math.floor((B.x1 - B.x0 - .2) / 1.3), zb = (B.z0 + B.z1) / 2;
-  for (let i = 0; i < n; i++) {
-    const x = B.x0 + .72 + i * 1.3, near = i < 3;
-    put(near ? F.desk : F.bare, x + j(.1), 0, zb + j(.16), j(.14), 0, 0, near);
-    if (i % 2) put(F.bare, x + j(.2), H, zb + j(.2), SIDE + j(.5), 0, 0, near); else over(F.bare, x + j(.2), H, zb + j(.2), j(.3), H, near);
-    if (i % 2 === 0) hat(x, H * 2, zb, j(2)); else if (near) put(F.chair, x + j(.2), H * 2, zb + j(.1), j(2));
-  }
+/** Lines for the barrier 'desks' at this step, in the shape of src/content/talk.js. The second one knows how high the top is. */
+export function pileSays(step) {
+  const last = step >= STEPS - 1, top = 'Σε στοίβα πειράζεις μόνο το πάνω πάνω. Και το πάνω πάνω είναι ';
+  return [
+    { text: last ? 'Η κάτω σειρά, από την κολόνα ως τον τοίχο. Με καρέκλες ανάποδα σε κάθε θρανίο.'
+      : step ? 'Τα θρανία της Κ25 που δεν γύρισαν ακόμα. Όποιος γυρίζει στην τάξη παίρνει το δικό του.'
+        : 'Όλα τα θρανία της Κ25, το ένα πάνω στο άλλο. Βγήκαν για να στεγνώσει η αίθουσα.' },
+    { text: last ? 'Ούτε από πάνω περνάς, ούτε από κάτω. Τα πόδια από τις καρέκλες σού φτάνουν ως το στήθος.' : top + (step < 5 ? 'στα τρία μέτρα.' : 'στα δύο μέτρα.') },
+    { text: 'Κάποιος έχει χαράξει σε ένα: «Φέτος τελειώνω. 1998».' }
+  ];
 }

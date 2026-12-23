@@ -1,0 +1,228 @@
+/* The poses that every person shares, whatever it looks like. Numbers only, no three.js, so the tests can check them.
+     POSE[name](q, t, style)   fills the record q with the pose at t seconds
+     NAMES                     idle walk run talk sit sleep cheer sad angry point hold think wave stuck
+     gait(leg)                 how fast legs of that length walk and run, so that feet do not skate
+   A record holds angles in degrees and lengths in leg lengths (hip to sole), so one set of poses fits a creature of
+   twenty centimetres and one of three metres. src/people/people.js turns it into joints, 16 times a second. */
+
+export const NAMES = ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck'];
+export const RATE = 16;
+
+const TAU = Math.PI * 2;
+/** Value of a looping list of keys at u (0 to 1): a smooth curve through them. */
+const at = (k, u) => {
+  const n = k.length, x = (u % 1 + 1) % 1 * n, i = Math.floor(x), f = x - i;
+  const a = k[(i + n - 1) % n], b = k[i % n], c = k[(i + 1) % n], d = k[(i + 2) % n];
+  return b + f / 2 * (c - a + f * (2 * a - 5 * b + 4 * c - d + f * (3 * (b - c) + d - a)));
+};
+/** A sine that goes round n times in a loop. */
+const wave = (u, n = 1, from = 0) => Math.sin((u * n + from) * TAU);
+const set = (list, ...v) => { for (let i = 0; i < v.length; i++) list[i] = v[i]; };
+
+/** hx, hz: hips sideways (to its left) and forwards. hy: their height, 1 with straight legs. sit: 1 on a seat or the ground.
+    pelvis, head: [pitch, turn to its left, tilt to its right]. lean, twist, roll, squash: the chest.
+    aL, aR: [arm forwards, arm out, elbow, forearm turned inwards]. fL, fR: [out, up, forwards, toes down, toes out].
+    brow: 0 as the face is at rest, 1 shut, -1 wide open. frown: 1 angry, -1 sorry. mouth: 0 to 1. gaze: [to its left, up]. ears: 1 pricked, -1 flat.
+    tail: [raised, to its left]. still: 1 does not even blink. */
+export const blank = () => ({
+  hx: 0, hy: 1, hz: 0, sit: 0, pelvis: [0, 0, 0], lean: 0, twist: 0, roll: 0, squash: 1, head: [0, 0, 0],
+  aL: [0, 0, 0, 0], aR: [0, 0, 0, 0], fL: [0, 0, 0, 0, 0], fR: [0, 0, 0, 0, 0],
+  brow: 0, frown: 0, mouth: 0, gaze: [0, 0], ears: 0, tail: [0, 0], still: 0
+});
+
+/** Loop lengths and speeds for legs of a given length in metres. Short legs are quick, long ones take their time. */
+export function gait(leg) {
+  const pace = Math.sqrt(Math.max(.04, leg) / .5), whole = (secs, least) => Math.max(least, Math.round(secs * pace * RATE)) / RATE;
+  const walk = whole(.75, 4), run = whole(.5, 4);
+  return { walk, run, speed: { walk: 2 * STEP.walk * leg / (.5 * walk), run: 2 * STEP.run * leg / (STANCE * run) } };
+}
+/* Half a step, in leg lengths, and the part of a running stride with a foot on the ground. */
+const STEP = { walk: .4, run: .46 }, STANCE = .36;
+
+function stand(q) {
+  q.hx = 0; q.hy = .975; q.hz = 0; q.sit = 0; q.lean = 1; q.twist = 0; q.roll = 0; q.squash = 1;
+  set(q.pelvis, 0, 0, 0); set(q.head, 0, 0, 0);
+  set(q.aL, 2, 9, 16, 12); set(q.aR, 2, 9, 16, 12);
+  set(q.fL, 0, 0, .03, 0, 10); set(q.fR, 0, 0, -.03, 0, 10);
+  q.brow = 0; q.frown = 0; q.mouth = 0; set(q.gaze, 0, 0); q.ears = 0; set(q.tail, 0, 0); q.still = 0;
+}
+
+/* One foot through a step: on the ground it goes straight back, so the body can go straight on. s: 0 as the heel lands. */
+function stride(f, s, half, lift, stance, kick) {
+  s = (s % 1 + 1) % 1;
+  if (s < stance) {
+    const k = s / stance;
+    f[1] = 0; f[2] = half * (1 - 2 * k);
+    f[3] = k < .15 ? -18 * (1 - k / .15) : k > .62 ? 40 * ((k - .62) / .38) ** 1.4 : 0;
+  } else {
+    const k = (s - stance) / (1 - stance), e = k * k * (3 - 2 * k);
+    f[1] = lift * Math.sin(Math.PI * Math.min(1, k * 1.12)) ** .8; f[2] = half * (2 * e - 1);
+    f[3] = k < .3 ? 40 + (kick - 40) * k / .3 : kick + (-18 - kick) * ((k - .3) / .7) ** .8;
+  }
+}
+
+export const POSE = {
+  /* Breathing, and the weight going slowly from one leg to the other. */
+  idle(q, t, S) {
+    stand(q);
+    const u = t / 4 + S.phase, b = wave(u, 1.5), w = wave(u);
+    q.hx = .085 * w; q.pelvis[2] = 3 * w; q.roll = -2.2 * w; q.hy = .972 - .012 * Math.abs(w) + .008 * b;
+    q.squash = 1 + .024 * b; q.lean = 1.5 + 1.2 * b;
+    q.aL[0] = 2 + 3 * wave(u, 1, .2); q.aR[0] = 2 - 3 * wave(u, 1, .2); q.aL[1] = q.aR[1] = 9 + 2.5 * b;
+    q.head[2] = 2 * wave(u, 1, .3); q.head[0] = -1.5 * b;
+    q.tail[1] = .6 * wave(u, 2); q.tail[0] = .1 * b;
+  },
+
+  /* One hand makes the point, twice, then the other agrees. The mouth is not ours to move. */
+  talk(q, t, S) {
+    POSE.idle(q, t, S);
+    const u = t / 2.5 + S.phase, r = at([0, .9, 1, .8, 1, .9, .25, 0, 0, 0, 0, 0], u), l = at([0, 0, 0, 0, 0, 0, .3, .85, 1, .8, .3, 0], u);
+    const beat = at([0, 0, 1, 0, 1, 0, 0, 0, 1, 0, 0, 0], u);
+    set(q.aR, 2 + 50 * r, 9 + 10 * r, 16 + 74 * r - 26 * beat * r, 12 - 34 * r);
+    set(q.aL, 2 + 34 * l, 9 + 8 * l, 16 + 62 * l - 22 * beat * l, 12 - 20 * l);
+    q.lean += 3.5 * beat; q.head[0] += 6 * beat - 2; q.head[2] += 3 * wave(u); q.hy -= .012 * beat;
+    q.brow = -.3; q.ears = .3;
+  },
+
+  walk(q, t, S) {
+    stand(q);
+    const u = t / S.walk, c = Math.cos(u * TAU), s = Math.sin(u * TAU), two = Math.cos((u - .29) * 2 * TAU);
+    stride(q.fL, u, STEP.walk, .2, .5, 58); stride(q.fR, u + .5, STEP.walk, .2, .5, 58);
+    q.fL[4] = q.fR[4] = 6;
+    q.hy = .905 + .03 * S.bounce * two; q.hx = .06 * S.swagger * s;
+    set(q.pelvis, 0, -9 * c, 4 * S.swagger * s);
+    q.lean = 5 + 1.5 * two; q.twist = 7 * S.swing * c; q.roll = -3 * S.swagger * s; q.squash = 1 + .022 * S.bounce * two;
+    set(q.aL, -27 * S.swing * c, 9, 18 + 12 * Math.max(0, -c), 12); set(q.aR, 27 * S.swing * c, 9, 18 + 12 * Math.max(0, c), 12);
+    q.head[0] = -2 - 1.5 * two; q.head[1] = -3 * S.swing * c;
+    q.tail[1] = .8 * s; q.ears = .1 * two;
+  },
+
+  /* Both feet leave the ground twice in every stride. */
+  run(q, t, S) {
+    stand(q);
+    const u = t / S.run, c = Math.cos(u * TAU), s = Math.sin(u * TAU), two = Math.cos((u - .18) * 2 * TAU);
+    stride(q.fL, u, STEP.run, .46, STANCE, 82); stride(q.fR, u + .5, STEP.run, .46, STANCE, 82);
+    q.fL[4] = q.fR[4] = 2;
+    q.hy = .84 - .06 * two; q.hx = .03 * s;
+    set(q.pelvis, 4, -12 * c, 3 * s);
+    q.lean = 17 - 3 * two; q.twist = 13 * c; q.roll = -3 * s; q.squash = 1 - .045 * two;
+    set(q.aL, -52 * c - 6, 12, 84 - 14 * c, 8); set(q.aR, 52 * c - 6, 12, 84 + 14 * c, 8);
+    q.head[0] = -9 + 2 * two; q.head[1] = -5 * c;
+    q.tail[0] = .6; q.tail[1] = s; q.ears = -.5 - .3 * two; q.brow = -.3;
+  },
+
+  /* On a seat if the model is given one, otherwise on the ground. The model works out the legs. */
+  sit(q, t, S) {
+    stand(q);
+    const u = t / 4 + S.phase, b = wave(u, 1.5);
+    q.sit = 1; q.lean = 5 + 1.2 * b; q.squash = 1 + .024 * b; q.head[0] = -3 - 1.5 * b; q.head[2] = 2 * wave(u);
+    set(q.aL, 34, 5, 46, 14); set(q.aR, 34, 5, 46, 14);
+    set(q.fL, .1, 0, 0, 0, 16); set(q.fR, .1, 0, 0, 0, 16);
+    q.tail[1] = .5 * wave(u, 2);
+  },
+
+  /* Out on its feet. Now and then the head drops too far and comes back up with a start. */
+  sleep(q, t, S) {
+    stand(q);
+    const u = t / 5 + S.phase, b = wave(u, 2), start = at([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .3, 1, -2.2, -.6], u);
+    q.hy = .94 - .012 * b; q.hx = .07; q.pelvis[2] = 3; q.roll = -2;
+    q.lean = 15 + 3 * b + 2 * start; q.squash = 1 + .04 * b;
+    set(q.head, 36 + 4 * b + 9 * start, -8, 12 + 2 * start);
+    set(q.aL, 7 + b, 5, 8, 24); set(q.aR, 7 + b, 5, 8, 24);
+    q.brow = start < -1 ? -.6 : 1; q.mouth = .14 + .1 * Math.max(0, b); q.ears = -.6; set(q.tail, -.8, 0);
+  },
+
+  /* Down, up off the ground with both arms, down hard, and once more with feeling. One second. */
+  cheer(q, t) {
+    stand(q);
+    const u = t;
+    const air = at([0, 0, 0, 0, .14, .3, .36, .3, .14, 0, 0, 0, 0, 0, 0, 0], u), up = Math.max(0, air);
+    q.hy = at([.95, .84, .78, .92, 1.1, 1.24, 1.29, 1.23, 1.08, .88, .8, .87, .96, .99, .97, .96], u);
+    q.lean = at([4, 12, 18, 6, -6, -8, -6, -2, 4, 12, 16, 8, 2, 0, 2, 4], u);
+    q.squash = at([1, .95, .9, 1.04, 1.08, 1.04, 1, 1, 1.02, .92, .88, .96, 1.02, 1, 1, 1], u);
+    const out = at([20, 24, 30, 90, 150, 165, 168, 165, 160, 150, 140, 152, 162, 150, 110, 50], u), bend = at([40, 70, 92, 40, 10, 5, 5, 8, 14, 30, 40, 24, 12, 20, 40, 48], u);
+    set(q.aL, 6, out, bend, 0); set(q.aR, 6, out + 4 * wave(u, 4), bend, 0);
+    set(q.fL, .04 + .1 * up, up, .02, 70 * up, 14); set(q.fR, .04 + .1 * up, up * .9, -.02, 60 * up, 14);
+    q.head[0] = -14 * Math.min(1, up * 4) + 6 * (q.squash < .95 ? 1 : 0);
+    q.brow = -1; q.mouth = .35 + 1.6 * up; q.ears = .8; set(q.tail, .9, wave(u, 4));
+  },
+
+  /* Everything hangs. Every few seconds a sigh goes through it. */
+  sad(q, t, S) {
+    stand(q);
+    const u = t / 4.5 + S.phase, sigh = at([0, 0, 0, .2, 1, -.7, -.25, 0], u), w = wave(u);
+    q.hy = .955 + .012 * sigh; q.hx = .03 * w; q.lean = 13 - 4 * sigh; q.squash = 1 + .05 * sigh; q.roll = 1.5 * w;
+    set(q.head, 30 - 7 * sigh, 0, 4 * w);
+    set(q.aL, 10, 3, 6, 26); set(q.aR, 10, 3, 6, 26);
+    set(q.fL, -.02, 0, 0, 0, -4); set(q.fR, -.02, 0, 0, 0, -4);
+    q.brow = .34; q.frown = -1; q.ears = -1; set(q.tail, -1, 0); set(q.gaze, 0, -.8);
+  },
+
+  /* Fists, elbows out, shaking, and one foot that comes down on the ground as if the ground had done it. */
+  angry(q, t) {
+    stand(q);
+    const u = t / 1.5, shake = Math.floor(t * RATE + .001) % 2 ? 1 : -1;
+    const foot = Math.max(0, at([0, 0, 0, 0, 0, .1, .3, .34, 0, 0, 0, 0], u)), slam = Math.max(0, at([0, 0, 0, 0, 0, 0, 0, 0, 1, .4, .1, 0], u));
+    q.hy = .95 + .14 * foot - .08 * slam; q.squash = 1 + .1 * foot - .1 * slam; q.lean = 9 + 7 * slam - 12 * foot; q.hx = .05 + .05 * Math.min(1, foot * 4);
+    set(q.head, -5 + 10 * slam, shake * 1.5, shake * 1.5);
+    set(q.aL, -12, 21 + shake * 3, 98 + shake * 5, 34); set(q.aR, -12, 21 - shake * 3, 98 - shake * 5, 34);
+    set(q.fL, .04, 0, -.04, 0, 16); set(q.fR, .05, foot, .14, -30 * Math.min(1, foot * 4), 16);
+    q.brow = .3; q.frown = 1; q.ears = -.8; set(q.tail, .5, shake); q.mouth = .55 * slam;
+  },
+
+  /* The right arm, straight at it, and again in case it was not clear. The other hand is on the hip. */
+  point(q, t) {
+    stand(q);
+    const u = t / 1.75, jab = at([1, 1, 1, 1, 1, 1, 1, 1, 1, 1, .5, .3, 1.16, 1.04], u), back = Math.max(0, 1 - jab), over = Math.max(0, jab - 1);
+    q.hy = .95; q.hz = .05 + .3 * over; q.lean = 5 + 30 * over; q.twist = 13 - 8 * back; q.squash = 1 - .2 * over;
+    set(q.aR, 86 - 28 * back, 2, 5 + 84 * back, 0); set(q.aL, -18, 40, 104, 74);
+    set(q.fL, .03, 0, -.12, 0, 20); set(q.fR, .02, 0, .2, 0, 6);
+    set(q.head, -2, 0, 0); q.brow = .16; q.frown = .55; q.ears = .5; set(q.tail, .3, 0);
+  },
+
+  /* Both arms under something, and the back a little the other way. */
+  hold(q, t, S) {
+    POSE.idle(q, t, S);
+    const u = t / 4 + S.phase, b = wave(u, 1.5);
+    set(q.aL, 22 + b, 4, 88 + 2 * b, 16); set(q.aR, 22 + b, 4, 88 + 2 * b, 16);
+    q.lean -= 5; q.head[0] += 3;
+  },
+
+  /* A hand to the chin, the other arm across, the weight on one leg, eyes on the ceiling, and a toe that taps. */
+  think(q, t, S) {
+    stand(q);
+    const u = t / 4 + S.phase, tap = Math.max(0, at([0, 0, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0], u)), toe = Math.max(0, wave(t, 2));
+    q.hx = .08; q.pelvis[2] = 4; q.roll = -3; q.lean = -1 + wave(u, 1.5); q.squash = 1 + .02 * wave(u, 1.5);
+    set(q.aR, 60, -8, 134 - 9 * tap, 42); set(q.aL, 12, -2, 88, 80);
+    set(q.head, -7 + 2 * wave(u), 13, -8 - 2 * tap);
+    set(q.fL, 0, 0, -.03, 0, 12); set(q.fR, .04, 0, .12, -16 * toe, 18);
+    q.brow = .1; q.frown = .35; set(q.gaze, .7, .7); q.ears = .4; set(q.tail, .2, .5 * wave(u, 2));
+  },
+
+  /* The whole arm, from the shoulder, as if you were on a ship that is leaving. */
+  wave(q, t) {
+    stand(q);
+    const u = t / .375, w = wave(u), slow = wave(t / 3);
+    q.hx = .05; q.hy = .985; q.roll = -4 - 1.5 * w; q.pelvis[2] = 2; q.lean = -1;
+    set(q.aR, 6, 148 + 12 * w, 30 + 24 * wave(u, 1, .2), 0); set(q.aL, 2, 12, 22, 12);
+    set(q.fL, 0, 0, .02, 10, 12); set(q.fR, 0, 0, -.02, 10, 12);
+    set(q.head, -5, 0, 6 + 2 * slow); q.brow = -1; q.mouth = .45; q.ears = .8; set(q.tail, .8, w);
+  },
+
+  /* In a loop: the first half of a step, then back at the start with a jolt, for ever. */
+  stuck(q, t, S) {
+    const p = Math.floor(t * RATE + .001) % 10;
+    POSE.walk(q, Math.min(p, 5) / 12 * S.walk, S);
+    if (p === 6 || p === 7) { q.head[1] = 16; q.head[2] = 9; q.squash = .96; }
+    q.brow = -1; q.mouth = .16; q.still = 1; q.ears = 0; set(q.tail, 0, 0);
+  }
+};
+
+/** a + (b - a) × k for every number of a record, into `out`. */
+export function mixed(out, a, b, k) {
+  for (const key in out) {
+    if (typeof out[key] === 'number') out[key] = a[key] + (b[key] - a[key]) * k;
+    else for (let i = 0; i < out[key].length; i++) out[key][i] = a[key][i] + (b[key][i] - a[key][i]) * k;
+  }
+  return out;
+}

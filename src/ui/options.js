@@ -80,7 +80,8 @@ export function steer(box, on, trap = false) {
   box.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     keyed = true;
-    const el = document.activeElement, stops = [...box.querySelectorAll('button, input')].filter(s => s.type !== 'radio' || s.checked), i = stops.indexOf(el);
+    /* Where the cursor can stand: not on what is put away for now, and on one choice of each group. */
+    const el = document.activeElement, stops = [...box.querySelectorAll('button, input')].filter(s => (s.type !== 'radio' || s.checked) && !s.closest('[hidden]')), i = stops.indexOf(el);
     const walk = { ArrowUp: -1, KeyW: -1, ArrowDown: 1, KeyS: 1 }[e.code], turn = { KeyA: -1, KeyD: 1 }[e.code], tab = e.code === 'Tab' && (e.shiftKey ? -1 : 1);
     if (walk || trap && tab && !stops[i + tab]) {
       e.preventDefault();

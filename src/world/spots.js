@@ -1,28 +1,79 @@
-/* Places in the yard where pressing E does something. Each is a rectangle on the ground. */
-import { CLEANER, DOORS, NOTICE_BOARDS, SOUTH, VANS, WET, door, facing } from './layout.js';
+/* The yard as a place of the game (docs/engine.md): what you can use there, who answers, and the door of Κ25, which opens by itself
+   when you come near and takes you in. What the yard looks like is in yard.js, and what is said there in src/content/talk.js.
+   nearest() serves every place: which spot is the player at? */
+import { BARRIERS, COURSES, THINGS, WORDS } from '../content/talk.js';
+import { CLEANER, DOORS, NOTICE_BOARDS, SOUTH, SPAWN, VANS, WET, door, facing } from './layout.js';
 
-const at = (x, z, w = 0, d = 0) => ({ x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 });
-const parked = VANS.find(v => v.id === 'parked'), driver = VANS.find(v => v.id === 'driver');
-
-export const spots = [
-  ...DOORS.map(d => ({ id: d.id, door: d, reach: 1.5, ...at(d.x, d.z, facing[d.face][0] ? 0 : d.w, facing[d.face][0] ? d.w : 0) })),
-  { id: 'board', reach: 1.6, x0: NOTICE_BOARDS.x0, x1: NOTICE_BOARDS.x1, z0: SOUTH, z1: SOUTH },
-  { id: 'parked', reach: 2.4, ...at(parked.x, parked.z, .6, .6) },
-  { id: 'note', reach: 1.8, ...at(driver.x + 2.3, driver.z + .7, .4, 1) },
-  { id: 'guard', reach: CLEANER.x - WET.x0 + 1, ...at(CLEANER.x, CLEANER.z) }
-];
-
-/** The spot the player is at and turned towards. `held` is kept a little longer, so it does not flicker. */
-export function nearest(list, x, z, yaw, held) {
+/** The spot the player is at and turned towards. A spot is a rectangle on the ground, w × d around (x, z), or whoever walks (who).
+    `held` is kept a little longer, so it does not flicker. A spot with a y of its own cannot be reached from another floor. */
+export function nearest(list, x, z, yaw, held, y = 0) {
+  const sin = Math.sin(yaw), cos = Math.cos(yaw);
   let best = null, min = Infinity;
   for (const s of list) {
-    const px = Math.max(s.x0, Math.min(s.x1, x)), pz = Math.max(s.z0, Math.min(s.z1, z)), dx = px - x, dz = pz - z, d = Math.hypot(dx, dz);
-    if (d > s.reach + (s === held ? .25 : 0)) continue;
-    if (d > .7 && (dx * Math.sin(yaw) + dz * Math.cos(yaw)) / d < (s === held ? .1 : .3)) continue;
-    const score = d / s.reach - (s === held ? .12 : 0);
-    if (score < min) { min = score; best = s; }
+    const m = s.who ?? s, w = (s.w ?? 0) / 2, d = (s.d ?? 0) / 2, reach = s.reach ?? 1.6, mine = s === held;
+    const dx = Math.max(m.x - w, Math.min(m.x + w, x)) - x, dz = Math.max(m.z - d, Math.min(m.z + d, z)) - z, away = Math.hypot(dx, dz);
+    if (away > reach + (mine ? .25 : 0) || s.y !== undefined && Math.abs(s.y - y) > 1.5) continue;
+    if (away > .7 && (dx * sin + dz * cos) / away < (mine ? .1 : .3)) continue;
+    const score = away / reach - (mine ? .12 : 0);
+    if (score < min && (!s.when || s.when())) { min = score; best = s; }
   }
   return best;
 }
 
-export const K25 = door('k25');
+/* ---------- The yard ---------- */
+const K25 = door('k25'), OUT = 1.5;   /* metres in front of a door, where you stand when you have come out of it */
+const van = id => VANS.find(v => v.id === id), driver = van('driver'), parked = van('parked');
+
+/** yard: what createYard() returns. */
+export function live(game, yard) {
+  const bark = id => game.say(BARRIERS[id], { about: id, from: driver });
+  const thing = id => { const { name, verb, says, barrier } = THINGS[id]; return { id, title: name, verb, do: () => barrier ? bark(barrier) : game.say(says) }; };
+  const entrance = d => {
+    const { code, name, says, voice = 'door' } = COURSES[d.id], along = facing[d.face][0] ? 'd' : 'w';
+    return { id: d.id, x: d.x, z: d.z, [along]: d.w, reach: 1.5, code, title: name, verb: d.open ? WORDS.enter : WORDS.open, do() {
+      if (d.open) return game.resume(d.id);
+      game.sound('locked'); yard.knock(d.id);
+      game.say(says, { who: [code, name].filter(Boolean).join(' · '), voice });
+    } };
+  };
+  const { x0, x1 } = NOTICE_BOARDS;
+  const spots = [
+    ...DOORS.map(entrance),
+    { ...thing('board'), x: (x0 + x1) / 2, z: SOUTH, w: x1 - x0 },
+    { ...thing('parked'), x: parked.x, z: parked.z, w: .6, d: .6, reach: 2.4 },
+    { ...thing('note'), x: driver.x + 2.3, z: driver.z + .7, w: .4, d: 1, reach: 1.8 },
+    { ...thing('guard'), x: CLEANER.x, z: CLEANER.z, reach: CLEANER.x - WET.x0 + 1 }
+  ];
+
+  let open = false, ajar = 0, shown = null;
+  return {
+    ...yard, spots,
+    /** Whoever comes back from a course steps out of its own door. */
+    spawn(from) {
+      const d = door(from?.split('/')[0]);
+      if (!d) return SPAWN;
+      const [fx, fz] = facing[d.face];
+      return { x: d.x + fx * OUT, z: d.z + fz * OUT, yaw: Math.atan2(fx, fz) };
+    },
+    update(dt, time, who) {
+      const away = Math.hypot(who.x - K25.x, who.z - K25.z), was = open;
+      open = away < (open ? 4.6 : 3.4);
+      if (open !== was) { game.sound(open ? 'open' : 'close', K25); if (open) game.fetch('k25'); }
+      ajar += ((open ? 1 : 0) - ajar) * (1 - Math.exp(-dt * 7));
+      yard.setDoor('k25', ajar);
+      game.audio.near(Math.max(0, Math.min(1, (8.5 - away) / 5.5)));
+      if (who.z < K25.z - .25 && Math.abs(who.x - K25.x) < K25.w / 2) game.resume('k25');
+      /* The desks that are back in class are missing from the pile. */
+      const now = game.progress('k25');
+      if (now !== shown) { shown = now; yard.setDesks?.(now.saved / now.seats); yard.setBar?.(now.bar); }
+      yard.update(dt, time, who);
+    },
+    on: {
+      insist(e) { if (!game.ui.saying || game.about !== e.barrier) bark(e.barrier); },
+      slip() { bark('slip'); yard.guard.scold(); }
+    }
+  };
+}
+
+/** It draws on a canvas as soon as it is loaded, so not before somebody wants to see it: the tests do not. */
+export const createPlace = async game => live(game, (await import('./yard.js')).createYard());

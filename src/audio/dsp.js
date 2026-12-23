@@ -44,6 +44,8 @@ export function sweep(x, kind, at, q = 1, rate = RATE) {
 export function shape(x, env, rate = RATE) { for (let i = 0; i < x.length; i++) x[i] *= env(i / rate); return x; }
 /** Attack then exponential fall. fall: seconds to drop by 60 dB. */
 export const hit = (attack, fall) => t => Math.min(1, t / attack) * 10 ** (-3 * Math.max(0, t - attack) / fall);
+/** Straight in the middle, round at the top: whatever goes in, never more than 1 comes out. */
+export const bend = v => v / Math.cbrt(1 + Math.abs(v) ** 3);
 export function mix(into, x, gain = 1, at = 0, rate = RATE) {
   const o = Math.round(at * rate), n = Math.min(x.length, into.length - o);
   for (let i = 0; i < n; i++) into[o + i] += x[i] * gain;
@@ -79,6 +81,16 @@ export function saw(seconds, at, phase = 0, rate = RATE) {
   }
   return x;
 }
+/** Metal, glass, anything that rings: a list of [Hz, gain, seconds to fall]. The same as adding up shape(sine, hit), but ten times faster. */
+export function ring(seconds, list, attack = .0008, rate = RATE) {
+  const x = tape(seconds, rate), a = attack * rate;
+  for (const [f, g, fall] of list) {
+    const c = Math.cos(TAU * f / rate), s = Math.sin(TAU * f / rate), d = 10 ** (-3 / (fall * rate));
+    let re = 1, im = 0, e = g;
+    for (let i = 0; i < x.length; i++) { x[i] += im * e * (i < a ? i / a : 1); const t = re * c - im * s; im = re * s + im * c; re = t; if (i >= a) e *= d; }
+  }
+  return x;
+}
 export function noise(seconds, seed = 1, rate = RATE) { const x = tape(seconds, rate), r = hiss(seed); for (let i = 0; i < x.length; i++) x[i] = r(); return x; }
 
 /** A plucked string (Karplus-Strong): a burst of noise going round a loop as long as one period.
@@ -97,4 +109,20 @@ export function string(f, seconds, { soft = .4, mute = .2, fall = 2.5, pick = .1
     line[p] = v; p = p + 1 === len ? 0 : p + 1; y[i] = v;
   }
   return y;
+}
+
+/** One turn of a wave, from the strength of its overtones. Each overtone starts at a moment of its own,
+    so that several players on nearly the same note shimmer, instead of lining up into a spike every now and then. */
+export function turn(gains, seed = 1) {
+  const x = new Float32Array(2049), r = hiss(seed);
+  gains.forEach((g, k) => { const p = r() * Math.PI; if (g) for (let i = 0; i < 2048; i++) x[i] += g * Math.sin((k + 1) * i * TAU / 2048 + p); });
+  x[2048] = x[0];
+  return x;
+}
+/** Plays a turn round and round: at(t) in Hz. */
+export function wave(seconds, at, table, phase = 0, rate = RATE) {
+  const x = tape(seconds, rate);
+  let p = phase;
+  for (let i = 0; i < x.length; i++) { const v = p * 2048, k = v | 0; x[i] = table[k] + (table[k + 1] - table[k]) * (v - k); p += at(i / rate) / rate; if (p >= 1) p--; }
+  return x;
 }

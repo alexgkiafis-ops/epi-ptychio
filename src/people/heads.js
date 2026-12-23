@@ -1,0 +1,361 @@
+/* Heads: one recipe for each animal, all made of the same pieces, so that all of them can blink, frown, talk and look at you.
+     SPECIES            the names
+     head(kind, o)      builds it. o: { S: metres for one head, C: colours, look, add(joint, shape, picture, matrix), base: where the head
+                        joint is, seen from the chest }. Returns { joints, eyes, earK, open, tail, hands, feet, body }
+   A recipe counts in heads: the skull is 1 high, stands on the head joint, and looks along +z. Its left is +x.
+   The face is a picture of 96 × 48 wrapped round the skull, most of it in front (form.js, spread). */
+import { fill } from '../engine/paint.js';
+import { pose } from '../engine/shapes.js';
+import { INK } from '../engine/ink.js';
+import { mix, paint, tones } from '../world/kit.js';
+import { RAD, TAU, disc, lens, slab, spread, stick, tube } from './form.js';
+
+const W = 96, H = 48, MOUTH = '#4a1220', TONGUE = '#e2708c', TOOTH = '#f6f0dc';
+export const ramp = c => tones(c, .56, .78, 1, 1.2);
+
+/* What every recipe starts from. fur, alt: the coat and the paler part of it. eye: the ball. nose. beak: for birds.
+   tail, hands, feet: what the body grows (people.js). lids, frown: the face at rest. open: how far the jaw drops, in degrees. */
+const BASE = { fur: '#c98a4b', alt: '#f1e6d2', eye: '#fbf8ee', nose: '#2a1c18', tail: null, hands: 'paw', feet: 'paw', lids: .16, frown: 0, open: 24, body: null };
+
+function kit(o, R) {
+  const { S, C, add } = o, u = v => v * S, scaled = rings => rings.map(r => r.map(u));
+  const k = { C, S, eyes: [], joints: {}, earK: [0, 0], draw: [], skin: null };
+  const fx = a => spread(.5 + a) * W, fy = v => (1 - v) * H;
+
+  /** rings: [y, rx, rz, cx, cz]. The face is painted when everything else is known. */
+  k.skull = (rings, { sides = 10, warp } = {}) => { k.skin = tube(scaled(rings), sides, { face: true, spin: .5, ends: [false, true], warp }); k.top = rings[rings.length - 1][0]; };
+  k.face = draw => k.draw.push(draw);
+
+  /** A muzzle or a beak: rings [z, rx, ry, cx, cy] forwards from (y, z), tipped down by pitch degrees.
+      top: its colours. nose: how much of its length the nose takes, from the tip, and on top only unless `whole`. */
+  k.snout = (y, z, pitch, rings, { sides = 6, spin = .5, top = C.alt, tip = R.nose, nose = .3, whole = false, draw, joint = 'head', warp } = {}) => {
+    k.muzzle = [y, z, pitch, rings[0][2] ?? rings[0][1], rings];
+    const pic = paint(24, 16, [...top, tip, mix(tip, '#ffffff', .35), INK, TOOTH], (g, w, h) => {
+      fill(g, w, h, top[2], top[2], top[3]);
+      g.fillStyle = top[1]; g.fillRect(0, 0, w * .26, h); g.fillRect(w * .74, 0, w * .26, h);
+      /* the nose sits on top of the tip only: any wider and it reads as an open mouth */
+      if (nose) { g.fillStyle = tip; whole ? g.fillRect(0, 0, w, h * nose) : g.fillRect(w * .4, 0, w * .2, h * nose); g.fillStyle = mix(tip, '#ffffff', .35); g.fillRect(w * .44, 1, w * .08, 1); }
+      draw?.(g, w, h);
+    }, { grain: 6 });
+    add(joint, tube(scaled(rings), sides, { axis: 'z', ends: [false, true], spin, warp }), pic, pose(0, u(y), u(z), 0, 1, pitch * RAD));
+    /* under the nose: where a moustache goes */
+    const [lz, , ry, , cy = 0] = rings[rings.length - 1], ly = cy - ry * .6, c = Math.cos(pitch * RAD), s = Math.sin(pitch * RAD);
+    k.lip = [0, u(y + ly * c - lz * s), u(z + ly * s + lz * c)];
+  };
+
+  /** The lower jaw: it hangs under the muzzle, or at: [y, z, pitch]. Its top is the inside of the mouth. teeth: how many show. */
+  k.jaw = (rings, { sides = 6, spin = .5, skin = C.alt, teeth = 0, tongue = true, at = null, low = .7 } = {}) => {
+    const [my, mz, tip, deep, upper] = k.muzzle ?? [0, 0, 0, 0], drop = deep * low;
+    const [y, z, pitch] = at ?? [my - drop * Math.cos(tip * RAD), mz - drop * Math.sin(tip * RAD), tip];
+    /* A shut mouth is shut: the lower lip is lifted to meet the upper one all the way to the tip. */
+    const under = at => { let i = 1; while (i + 1 < upper.length && upper[i][0] < at) i++; const [z0, , r0, , c0 = 0] = upper[i - 1], [z1, , r1, , c1 = 0] = upper[i], f = Math.max(0, Math.min(1, (at - z0) / (z1 - z0))); return c0 - r0 + (c1 - r1 - c0 + r0) * f; };
+    if (!at) rings = rings.map(([rz, rx, ry, cx = 0, cy = 0], i) => [rz, rx, ry, cx, i ? Math.max(cy, under(rz) + drop - ry + .015) : cy]);
+    const pic = paint(24, 16, [...skin, MOUTH, TONGUE, TOOTH, INK], (g, w, h) => {
+      fill(g, w, h, skin[1], skin[2], skin[2]);
+      g.fillStyle = MOUTH; g.fillRect(w * .39, h * .4, w * .22, h); g.fillRect(w * .37, 0, 1.2, h); g.fillRect(w * .63 - 1.2, 0, 1.2, h);
+      if (tongue) { g.fillStyle = TONGUE; g.beginPath(); g.ellipse(w / 2, h * .74, w * .08, h * .3, 0, 0, TAU); g.fill(); }
+      g.fillStyle = TOOTH; for (let i = 0; i < teeth; i++) g.fillRect(w * (.4 + .2 * (i + .5) / teeth) - 1, 0, 2, 3.4);
+    }, { grain: 6 });
+    k.joints.jaw = [0, u(y), u(z)];
+    add('jaw', tube(scaled(rings), sides, { axis: 'z', ends: [false, true], spin }), pic, pose(0, 0, 0, 0, 1, pitch * RAD));
+  };
+
+  /** Two eyes. a: how far round from the nose (.25 is the side of the head). v: how far up the skull. r, ry: size.
+      front: 0 flat on the skin, 1 straight ahead. pupil: its size in eyes, px and py squeeze it into a slit or a bar.
+      slant: degrees, outer corners up. lid: colour. at: [x, y, z, nx, ny, nz] of the left eye instead of a and v. */
+  k.eye = ({ a = .1, v = .6, r = .1, ry = r, front = .45, down = 0, pupil = .46, px = 1, py = 1, white = R.eye, slant = 0, lid = C.fur[1], at = null, shine = true }) => {
+    const ball = paint(16, 16, [white, mix(white, '#3a2a4a', .28), INK, '#ffffff'], (g, w, h) => {
+      g.fillStyle = INK; g.fillRect(0, 0, w, h);
+      g.fillStyle = mix(white, '#3a2a4a', .28); g.beginPath(); g.arc(8, 8, 6.4, 0, TAU); g.fill();
+      g.fillStyle = white; g.beginPath(); g.arc(8, 8.9, 6, 0, TAU); g.fill();
+    }, { grain: 3, after: g => { if (!pupil && shine) { g.fillStyle = '#ffffff'; g.fillRect(5, 4, 2, 2); } } });
+    const dot = paint(8, 8, [INK, '#ffffff'], (g, w, h) => { g.fillStyle = INK; g.fillRect(0, 0, w, h); }, { grain: 0, after: g => { g.fillStyle = '#ffffff'; g.fillRect(2, 1, 2, 2); } });
+    const cover = paint(16, 16, [lid, mix(lid, INK, .45), INK], (g, w, h) => { fill(g, w, h, lid, lid, mix(lid, INK, .45)); g.fillStyle = INK; g.fillRect(0, h - 3.4, w, 3.4); }, { grain: 5 });
+    for (const side of [1, -1]) {
+      const s = side > 0 ? 'L' : 'R', spot = at ? { p: [u(at[0]) * side, u(at[1]), u(at[2])], n: [at[3] * side, at[4], at[5]] } : k.skin.at(.5 + side * a, v);
+      const m = stick(spot, u(.012), { front, down, turn: side * slant * RAD }), e = m.elements, turn = m.clone().setPosition(0, 0, 0);
+      const c = [e[12], e[13], e[14]], X = [e[0], e[1], e[2]], Y = [e[4], e[5], e[6]], Z = [e[8], e[9], e[10]];
+      add('head', disc(u(r), u(ry), 8, u(r * .22)), ball, m);
+      if (pupil) add('pup' + s, disc(u(r * pupil * px), u(ry * pupil * py), 6), dot, turn.clone().setPosition(Z[0] * u(r * .27), Z[1] * u(r * .27), Z[2] * u(r * .27)));
+      add('lid' + s, disc(u(r * 1.1), u(ry * 1.1), 8, u(r * .3)), cover, turn.clone().setPosition(Z[0] * u(r * .1), Z[1] * u(r * .1), Z[2] * u(r * .1)));
+      k.joints['pup' + s] = k.joints['lid' + s] = c;
+      k.eyes.push({ s, side, c, X, Y, Z, r: u(ry), room: u(r * (1 - pupil * px) * .8), a: at ? null : side * a, v });
+    }
+  };
+
+  /** Two ears on joints of their own. shape(side) → a shape that grows from the joint. rest: [rx, ry, rz] for the left one.
+      move: [forwards, outwards] when they prick up, in radians. */
+  k.ears = (a, v, shape, picture, { rest = [0, 0, 0], move = [.25, .3], at = null } = {}) => {
+    for (const side of [1, -1]) {
+      const s = side > 0 ? 'L' : 'R', p = at ? [u(at[0]) * side, u(at[1]), u(at[2])] : k.skin.at(.5 + side * a, v).p;
+      k.joints['ear' + s] = p;
+      add('ear' + s, shape(side), picture, pose(0, 0, 0, rest[1] * side, 1, rest[0], rest[2] * side));
+    }
+    k.earK = move;
+  };
+  k.leaf = (h, w, d = w * .35, sides = 4) => () => tube(scaled([[-.04, w * .7, d], [h * .45, w, d], [h, w * .12, d * .3]]), sides, { ends: [false, true] });
+  k.inner = (fur = C.fur, inside = '#e8a0a8') => paint(16, 16, [...fur, inside, mix(inside, INK, .3)], (g, w, h) => {
+    fill(g, w, h, fur[3], fur[2], fur[1]);
+    g.fillStyle = mix(inside, INK, .3); g.beginPath(); g.moveTo(w * .28, h); g.lineTo(w * .5, 1); g.lineTo(w * .72, h); g.fill();
+    g.fillStyle = inside; g.beginPath(); g.moveTo(w * .36, h); g.lineTo(w * .5, 4); g.lineTo(w * .64, h); g.fill();
+  }, { grain: 6 });
+  k.plain = (c, w = 12, h = 12) => { const t = Array.isArray(c) ? c : ramp(c); return paint(w, h, t, (g, a, b) => fill(g, a, b, t[3], t[2], t[1]), { grain: 7 }); };
+  /** Anything else, counted in heads. */
+  k.put = (joint, shape, picture, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => add(joint, shape, picture, pose(u(x), u(y), u(z), ry, 1, rx, rz));
+  k.both = (joint, shape, picture, x, y, z, rx = 0, ry = 0, rz = 0) => { for (const s of [1, -1]) k.put(joint, shape(s), picture, x * s, y, z, rx, ry * s, rz * s); };
+  k.cone = (h, r, sides = 4, lean = 0, bend = 0) => tube(scaled([[0, r, r], [h * .5, r * .62, r * .62, bend * .4, lean * .4], [h, r * .06, r * .06, bend, lean]]), sides, { ends: [false, true] });
+  k.tube = (rings, sides, opt) => tube(scaled(rings), sides, opt);
+  k.fx = fx; k.fy = fy; k.u = u;
+
+  k.finish = () => {
+    const f = C.fur, marks = o.look.marks ?? [];
+    const pic = paint(W, H, [...f, ...C.alt, INK, '#ffffff', '#e8799b', '#6a5a78', ...(R.colours ?? [])], (g, w, h) => {
+      fill(g, w, h, f[3], f[2], f[2], f[1]);
+      for (const d of k.draw) d(g, fx, fy, w, h);
+      /* a shadow where each eye sits, so that it is set into the head and not stuck on it */
+      for (const e of k.eyes) if (e.a !== null) { g.fillStyle = f[0]; g.globalAlpha = .55; g.beginPath(); g.ellipse(fx(e.a), fy(e.v) + 1, e.r / S * 62, e.r / S * 50, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
+      const eyes = k.eyes.filter(e => e.a !== null);
+      for (const e of eyes) {
+        const x = fx(e.a), y = fy(e.v), r = e.r / S * 48;
+        if (marks.includes('bags')) { g.strokeStyle = '#6a5a78'; g.lineWidth = 1.6; g.beginPath(); g.arc(x, y + 1, r + 2.6, .5, Math.PI - .5); g.stroke(); }
+        if (marks.includes('blush')) { g.fillStyle = '#e8799b'; g.globalAlpha = .7; g.beginPath(); g.ellipse(x + e.side * 5, y + r + 5, 4.5, 2.4, 0, 0, TAU); g.fill(); g.globalAlpha = 1; }
+        if (marks.includes('freckles')) { g.fillStyle = f[0]; for (const [dx, dy] of [[2, 3], [5, 5], [7, 2.6], [4, 7.4]]) g.fillRect(x + e.side * dx - .6, y + r + dy, 1.3, 1.3); }
+        if (marks.includes('scar') && e.side > 0) { g.strokeStyle = '#e8799b'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(x - 3, y - r - 5); g.lineTo(x + 4, y + r + 6); g.stroke(); }
+      }
+      if (marks.includes('patch') && eyes[0]) { g.fillStyle = C.alt[2]; g.beginPath(); g.ellipse(fx(eyes[0].a) + 2, fy(eyes[0].v) - 1, 11, 12, .3, 0, TAU); g.fill(); }
+    }, { grain: 9 });
+    add('head', k.skin, pic);
+  };
+  return k;
+}
+
+/* ---------- The animals ---------- */
+/* Each: what it is like (over BASE), and make(k, C, look), which puts the head together. */
+const stripes = (g, fx, fy, colour, list) => { g.fillStyle = colour; for (const [a, v, len, wide = 1.6] of list) { g.beginPath(); g.moveTo(fx(a) - wide, fy(v)); g.lineTo(fx(a) + wide, fy(v)); g.lineTo(fx(a), fy(v) + len); g.fill(); } };
+const whiskers = (g, fx, fy, v, colour = '#ffffff') => { g.strokeStyle = colour; g.lineWidth = .8; for (const s of [-1, 1]) for (const d of [-3, 0, 3]) { g.beginPath(); g.moveTo(fx(s * .07), fy(v)); g.lineTo(fx(s * .2), fy(v) + d); g.stroke(); } };
+const muzzle = (g, fx, fy, colour, v = .3, rx = 15, ry = 9) => { g.fillStyle = colour; g.beginPath(); g.ellipse(fx(0), fy(v), rx, ry, 0, 0, TAU); g.fill(); };
+
+const ANIMALS = {
+  dog: { fur: '#c8894a', alt: '#f3e3c4', tail: 'wag', make(k, C) {
+    k.skull([[-.04, .3, .28], [.2, .5, .42, 0, .02], [.56, .52, .44, 0, .02], [.86, .38, .34], [1, .12, .12]]);
+    k.face((g, fx, fy) => { muzzle(g, fx, fy, C.alt[3], .34, 13, 12); g.fillStyle = C.alt[3]; g.fillRect(fx(0) - 2.4, fy(.95), 4.8, fy(.34) - fy(.95)); });
+    k.eye({ a: .1, v: .6, r: .1 });
+    k.snout(.29, .3, 6, [[0, .25, .2], [.3, .2, .165, 0, -.01], [.41, .12, .1, 0, .02]], { nose: .34 });
+    k.jaw([[0, .19, .08], [.3, .155, .07], [.38, .08, .04]]);
+    k.ears(.27, .74, () => k.tube([[-.54, .08, .04], [-.27, .18, .07], [.04, .13, .08]], 5, { ends: [true, false] }), k.plain([C.fur[0], C.fur[0], C.fur[1], C.fur[1]]), { rest: [0, 0, .5], move: [-.1, .4] });
+  } },
+
+  bulldog: { fur: '#c79a62', alt: '#f4ead8', tail: 'stub', lids: .34, frown: .12, open: 20, make(k, C) {
+    k.skull([[-.04, .36, .3], [.2, .58, .44, 0, .02], [.55, .58, .45, 0, .02], [.85, .42, .35], [1, .1, .1]]);
+    k.face((g, fx, fy) => {
+      muzzle(g, fx, fy, C.alt[3], .3, 20, 13); g.fillStyle = C.alt[3]; g.fillRect(fx(0) - 3, fy(.98), 6, 30);
+      g.strokeStyle = C.fur[0]; g.lineWidth = 1.3; for (const v of [.8, .88]) { g.beginPath(); g.moveTo(fx(-.06), fy(v)); g.quadraticCurveTo(fx(0), fy(v) + 2.4, fx(.06), fy(v)); g.stroke(); }
+    });
+    k.eye({ a: .125, v: .62, r: .095, slant: -14 });
+    k.snout(.26, .34, 2, [[0, .38, .25], [.16, .37, .24, 0, -.03], [.23, .2, .12, 0, .04]], { nose: .42, draw: (g, w, h) => { g.fillStyle = C.alt[1]; g.fillRect(w * .13, h * .5, w * .16, h); g.fillRect(w * .71, h * .5, w * .16, h); } });
+    k.jaw([[0, .3, .1], [.2, .31, .1], [.31, .2, .07]], { teeth: 2, tongue: false, low: .8 });
+    k.ears(.3, .9, () => k.cone(.2, .13, 4, .09), k.inner(C.fur, C.fur[0]), { rest: [.5, 0, -.5] });
+  } },
+
+  cat: { fur: '#8f8f9a', alt: '#eeeae2', eye: '#d6dc4a', nose: '#e8799b', tail: 'long', lids: .24, open: 18, make(k, C, look) {
+    k.skull([[-.04, .26, .25], [.2, .5, .4, 0, .02], [.52, .5, .42, 0, .02], [.86, .36, .33], [1, .1, .1]], { warp: (i, j) => j === 1 && (i === 2 || i === 7) ? 1.16 : 1 });
+    k.face((g, fx, fy) => {
+      if (look.pattern !== 'plain') { stripes(g, fx, fy, C.fur[0], [[-.05, 1, 9], [0, 1, 11], [.05, 1, 9], [-.2, .62, 3, 6], [.2, .62, 3, 6], [-.21, .46, 3, 5], [.21, .46, 3, 5]]); g.fillStyle = C.fur[0]; for (const x of [6, 14, 22, 74, 82, 90]) g.fillRect(x, 4, 2.4, 30); }
+      muzzle(g, fx, fy, C.alt[3], .3, 12, 8); whiskers(g, fx, fy, .3);
+    });
+    k.eye({ a: .105, v: .58, r: .11, ry: .1, px: .34, py: 1.5, pupil: .5, slant: 8 });
+    k.snout(.3, .37, 0, [[0, .2, .13], [.09, .16, .11], [.14, .06, .05, 0, .03]], { nose: .5 });
+    k.jaw([[0, .13, .05], [.1, .11, .05], [.14, .05, .03]]);
+    k.ears(.19, .87, () => k.cone(.38, .19, 4, -.02), k.inner(), { rest: [0, 0, -.2] });
+  } },
+
+  goat: { fur: '#e6dcc6', alt: '#f8f3e6', eye: '#e9c53e', nose: '#6a4a4a', tail: 'stub', hands: 'hoof', feet: 'hoof', lids: .2, open: 22, colours: ['#8a7a66', '#b8a68c', '#5e5246'], make(k, C) {
+    const horn = ramp('#9c8a70');
+    k.skull([[-.04, .2, .24], [.2, .31, .36, 0, .04], [.55, .35, .4, 0, .04], [.86, .27, .3], [1, .08, .1]]);
+    k.eye({ a: .17, v: .62, r: .1, front: .2, px: 1.5, py: .36, pupil: .5 });
+    k.snout(.36, .3, 30, [[0, .23, .2], [.3, .18, .16], [.54, .15, .12], [.6, .08, .07]], { nose: .16, whole: false });
+    k.jaw([[0, .15, .06], [.5, .11, .05], [.58, .05, .03]], { teeth: 2 });
+    k.put('jaw', k.cone(.34, .075, 4, .05), k.plain(C.fur), 0, -.05, .36, Math.PI - .5);
+    k.both('head', s => k.cone(.52, .085, 4, -.3, s * .06), k.plain(horn, 8, 16), .12, .93, .02, -.2, 0, -.2);
+    k.ears(.27, .72, k.leaf(.34, .1), k.inner(), { rest: [0, 0, -1.75], move: [.1, .25] });
+  } },
+
+  owl: { fur: '#8c6c4a', alt: '#ecdcb8', eye: '#f4b21c', nose: '#d9a03a', hands: 'wing', feet: 'claw', tail: 'fan', lids: .3, open: 30, make(k, C) {
+    k.skull([[-.04, .3, .28], [.2, .53, .44], [.55, .57, .47], [.86, .43, .38], [1, .12, .12]]);
+    k.face((g, fx, fy) => {
+      for (const s of [-1, 1]) { g.fillStyle = C.fur[0]; g.beginPath(); g.ellipse(fx(s * .12), fy(.55), 17, 16, 0, 0, TAU); g.fill(); g.fillStyle = C.alt[2]; g.beginPath(); g.ellipse(fx(s * .12), fy(.55), 15, 14, 0, 0, TAU); g.fill(); }
+      g.fillStyle = C.fur[0]; g.beginPath(); g.moveTo(fx(-.07), fy(.98)); g.lineTo(fx(0), fy(.6)); g.lineTo(fx(.07), fy(.98)); g.fill();
+      g.fillStyle = C.fur[3]; for (let i = 0; i < 26; i++) g.fillRect((i * 37) % 96, 2 + (i * 13) % 12, 2, 1.4);
+    });
+    k.eye({ a: .12, v: .55, r: .17, pupil: .56, front: .6, lid: C.fur[1] });
+    k.snout(.4, .4, 62, [[0, .1, .085], [.13, .075, .07], [.22, .015, .02]], { top: ramp('#d9a03a'), nose: 0 });
+    k.jaw([[0, .06, .03], [.1, .04, .03], [.15, .01, .01]], { skin: ramp('#b9822a'), tongue: false });
+    k.ears(.2, .9, () => k.cone(.26, .1, 4, -.04, .05), k.plain(C.fur), { rest: [0, 0, -.5], move: [0, .3] });
+  } },
+
+  frog: { fur: '#74b23e', alt: '#ece6a8', eye: '#edc93a', hands: 'web', feet: 'web', lids: .12, open: 30, make(k, C) {
+    k.skull([[-.04, .4, .3], [.18, .63, .45, 0, .04], [.48, .62, .45, 0, .04], [.76, .42, .33], [.88, .12, .1]]);
+    k.face((g, fx, fy, w) => {
+      g.fillStyle = C.alt[2]; g.fillRect(0, fy(.3), w, 30); g.fillStyle = C.fur[0]; g.fillRect(0, fy(.31), w, 1.6);
+      for (const s of [-1, 1]) g.fillRect(fx(s * .03) - 1, fy(.52), 2, 1.6);
+      g.fillStyle = C.fur[1]; for (const [x, y, r] of [[30, 6, 3], [62, 9, 2.4], [12, 12, 2.6], [84, 7, 3], [46, 4, 2]]) { g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); }
+    });
+    k.both('head', () => k.tube([[0, .21, .19], [.16, .19, .18], [.25, .07, .07]], 6, { ends: [false, true] }), k.plain(C.fur), .3, .66, .1);
+    k.eye({ at: [.3, .8, .29, .12, .1, 1], r: .14, px: 1.3, py: .42, pupil: .52, front: 0 });
+    k.jaw([[0, .5, .12, 0, -.1], [.36, .6, .13, 0, -.1], [.53, .42, .1, 0, -.09]], { sides: 8, at: [.3, -.05, 0] });
+  } },
+
+  tortoise: { fur: '#a3ab5e', alt: '#dcd9a2', tail: 'stub', feet: 'claw', lids: .5, open: 20, body: 'shell', make(k, C) {
+    k.skull([[-.5, .17, .17], [-.08, .2, .22, 0, .03], [.3, .33, .4, 0, .1], [.68, .32, .4, 0, .1], [.92, .2, .26, 0, .08], [1, .06, .08, 0, .06]], { sides: 8 });
+    k.face((g, fx, fy, w) => {
+      g.strokeStyle = C.fur[1]; g.lineWidth = 1.2; for (const v of [.08, .16, .24, .31]) { g.beginPath(); g.moveTo(0, fy(v)); g.lineTo(w, fy(v) + 1); g.stroke(); }
+      g.fillStyle = C.fur[1]; for (let i = 0; i < 9; i++) g.fillRect(8 + (i * 29) % 80, 1 + (i * 5) % 9, 5, 3);
+    });
+    k.eye({ a: .135, v: .7, r: .09, front: .3, pupil: .5 });
+    k.snout(.42, .42, 14, [[0, .25, .17], [.16, .2, .13], [.25, .09, .06, 0, -.04]], { top: C.fur, tip: C.fur[0], nose: .2, whole: true });
+    k.jaw([[0, .2, .06], [.16, .17, .05], [.23, .08, .03]], { skin: C.alt, tongue: false });
+  } },
+
+  hedgehog: { fur: '#dcbc90', alt: '#f2e2c4', eye: '#20140e', tail: null, lids: .1, open: 20, colours: ['#4a3222', '#6a4a30', '#a8845a'], make(k, C) {
+    const spiny = i => i < 3 || i > 6;
+    k.skull([[-.04, .28, .26], [.2, .5, .44], [.55, .54, .48], [.85, .42, .38], [1, .13, .13]], { warp: (i, j) => j > 0 && spiny(i) ? ((i + j) % 2 ? 1.34 : .92) : 1 });
+    k.face((g, fx, fy, w, h) => {
+      g.fillStyle = '#6a4a30'; g.fillRect(0, 0, fx(-.17), h); g.fillRect(fx(.17), 0, w, h); g.fillRect(0, 0, w, fy(.82));
+      g.fillStyle = '#4a3222'; for (let i = 0; i < 60; i++) { const x = (i * 41) % 96, y = (i * 17) % 48; if (x < fx(-.18) || x > fx(.18) || y < fy(.84)) g.fillRect(x, y, 1.4, 4); }
+      g.fillStyle = '#a8845a'; for (let i = 0; i < 40; i++) { const x = (i * 29 + 7) % 96, y = (i * 23) % 48; if (x < fx(-.19) || x > fx(.19) || y < fy(.86)) g.fillRect(x, y, 1.2, 3); }
+    });
+    for (const [x, y, z, rx] of [[0, .96, .06, .5], [-.2, .9, -.08, .2], [.2, .9, -.08, .2], [0, .86, -.3, -.5], [-.3, .66, -.3, -.9], [.3, .66, -.3, -.9]]) k.put('head', k.cone(.3, .1, 3), k.plain(['#4a3222', '#4a3222', '#6a4a30', '#a8845a'], 8, 12), x, y, z, rx, 0, -x * 2);
+    k.eye({ a: .1, v: .5, r: .062, pupil: 0, lid: '#dcbc90' });
+    k.snout(.27, .36, 8, [[0, .21, .18], [.3, .1, .09], [.44, .05, .05]], { nose: .26, whole: true });
+    k.jaw([[0, .12, .05], [.28, .07, .04], [.35, .03, .02]]);
+    k.ears(.2, .72, () => lens(k.u(.1), k.u(.1), 6, k.u(.03), k.u(.03)), k.plain(C.fur), { rest: [0, .3, 0] });
+  } },
+
+  fox: { fur: '#dc742c', alt: '#f8f0e2', eye: '#f0c040', tail: 'bushy', lids: .36, frown: .14, open: 22, colours: ['#2a1c18'], make(k, C) {
+    k.skull([[-.04, .26, .25], [.18, .5, .38, 0, .03], [.5, .47, .4, 0, .03], [.85, .3, .3], [1, .08, .08]], { warp: (i, j) => j === 1 && (i === 2 || i === 7) ? 1.2 : 1 });
+    k.face((g, fx, fy) => { for (const s of [-1, 1]) { g.fillStyle = C.alt[3]; g.beginPath(); g.moveTo(fx(s * .03), fy(.5)); g.lineTo(fx(s * .3), fy(.42)); g.lineTo(fx(s * .26), fy(.02)); g.lineTo(fx(0), fy(.02)); g.fill(); } });
+    k.eye({ a: .105, v: .6, r: .1, ry: .085, px: .5, py: 1.3, slant: 18 });
+    k.snout(.3, .3, 8, [[0, .2, .16], [.32, .11, .09], [.52, .05, .05]], { top: [C.fur[1], C.fur[2], C.fur[2], C.fur[3]], nose: .2, whole: true, draw: (g, w, h) => { g.fillStyle = C.alt[3]; g.fillRect(w * .13, 0, w * .2, h); g.fillRect(w * .67, 0, w * .2, h); } });
+    k.jaw([[0, .13, .05], [.3, .08, .04], [.43, .03, .02]]);
+    k.ears(.17, .86, () => k.cone(.44, .18, 4, -.02), paint(16, 16, [...C.fur, '#2a1c18', '#f8f0e2'], (g, w, h) => { fill(g, w, h, C.fur[2], C.fur[2]); g.fillStyle = '#f8f0e2'; g.beginPath(); g.moveTo(w * .34, h); g.lineTo(w * .5, 6); g.lineTo(w * .66, h); g.fill(); g.fillStyle = '#2a1c18'; g.fillRect(0, 0, w, 5); }, { grain: 5 }), { rest: [0, 0, -.18] });
+  } },
+
+  rabbit: { fur: '#b9b0a6', alt: '#f6f1ea', eye: '#3a2418', nose: '#e8799b', tail: 'puff', lids: .08, open: 18, make(k, C, look) {
+    k.skull([[-.04, .26, .25], [.2, .47, .4, 0, .03], [.55, .43, .4, 0, .02], [.86, .3, .3], [1, .1, .1]]);
+    k.face((g, fx, fy) => muzzle(g, fx, fy, C.alt[3], .28, 15, 9));
+    k.eye({ a: .135, v: .6, r: .1, front: .3, pupil: .66 });
+    k.snout(.3, .37, 0, [[0, .23, .16], [.12, .19, .13], [.18, .07, .05, 0, .04]], { nose: .4, draw: (g, w) => { g.fillStyle = INK; g.fillRect(w / 2 - .5, 5, 1, 6); } });
+    k.put('head', slab(k.u(.1), k.u(.1), k.u(.03)), k.plain('#f6f0dc', 8, 8), 0, .13, .5);
+    k.jaw([[0, .13, .05], [.12, .1, .05], [.17, .04, .03]]);
+    k.ears(.09, .94, k.leaf(.8, .1, .05), k.inner(), { rest: look.ears === 'flop' ? [.25, 0, -2.5] : [-.08, 0, -.12], move: look.ears === 'flop' ? [0, -.25] : [.2, .4] });
+  } },
+
+  crow: { fur: '#34364c', alt: '#5a5f86', eye: '#f4f4f0', nose: '#3a3a44', hands: 'wing', feet: 'claw', tail: 'fan', lids: .1, open: 28, make(k, C) {
+    const beak = ramp('#565664');
+    k.skull([[-.04, .26, .26], [.2, .42, .42], [.55, .44, .46, 0, .02], [.86, .32, .34], [1, .1, .1]], { warp: (i, j) => j === 3 && (i === 0 || i === 9) ? 1.5 : 1 });
+    k.face((g, fx, fy) => { g.fillStyle = C.alt[3]; for (let i = 0; i < 22; i++) g.fillRect((i * 37) % 96, (i * 11) % 40, 3, 1.2); });
+    k.eye({ a: .15, v: .63, r: .082, front: .3, pupil: .36 });
+    k.snout(.38, .34, 12, [[0, .17, .16], [.3, .12, .11], [.64, .02, .03, 0, -.05]], { top: beak, nose: 0 });
+    k.jaw([[0, .12, .05], [.3, .08, .04], [.52, .01, .01]], { skin: beak, tongue: true });
+  } },
+
+  fish: { fur: '#f28a1e', alt: '#fbd9a0', eye: '#fbf8ee', nose: '#c85a12', hands: 'paw', lids: 0, open: 26, body: 'bowl', make(k, C) {
+    k.skull([[.5, .17, .14], [.72, .28, .22, 0, .02], [1.06, .27, .22, 0, .02], [1.26, .1, .1]], { sides: 8 });
+    k.face((g, fx, fy, w) => { g.strokeStyle = C.fur[1]; g.lineWidth = 1; for (let y = 4; y < 48; y += 6) for (let x = (y % 12 ? 0 : 4); x < w; x += 8) { g.beginPath(); g.arc(x, y, 4, .2, Math.PI - .2); g.stroke(); } g.fillStyle = C.alt[2]; g.fillRect(fx(-.12), fy(.36), fx(.12) - fx(-.12), 20); });
+    k.eye({ a: .17, v: .62, r: .1, front: .2, pupil: .5 });
+    k.snout(.84, .2, 0, [[0, .11, .09], [.1, .1, .08], [.12, .05, .04]], { top: ramp('#e86a4a'), tip: MOUTH, nose: .3, whole: true });
+    k.jaw([[0, .09, .04], [.1, .08, .035], [.13, .03, .02]], { skin: ramp('#e86a4a'), tongue: false });
+    k.ears(.25, .45, () => lens(k.u(.16), k.u(.1), 5, k.u(.02), k.u(.02)), k.plain(C.alt), { rest: [0, 1.2, 0], move: [0, .5] });
+    k.put('head', lens(k.u(.07), k.u(.2), 5, k.u(.02), k.u(.02)), k.plain(C.alt), 0, 1.24, -.04, 0, Math.PI / 2);
+  } },
+
+  bull: { fur: '#5c3d2c', alt: '#dcbc92', nose: '#3a2420', tail: 'rope', hands: 'hoof', feet: 'hoof', lids: .3, frown: .3, open: 20, make(k, C) {
+    const horn = ramp('#e4d8b8');
+    k.skull([[-.04, .34, .3], [.2, .5, .42, 0, .03], [.55, .52, .42, 0, .02], [.85, .42, .36], [1, .14, .12]]);
+    k.face((g, fx, fy) => { g.fillStyle = C.fur[0]; g.fillRect(fx(-.1), 0, fx(.1) - fx(-.1), 8); });
+    k.eye({ a: .125, v: .63, r: .08 });
+    k.snout(.2, .3, 10, [[0, .35, .26], [.3, .31, .23], [.43, .2, .15, 0, -.02]], { nose: .3, whole: true, draw: (g, w) => { g.fillStyle = INK; g.fillRect(w * .36, 1.4, 2, 2); g.fillRect(w * .58, 1.4, 2, 2); } });
+    k.jaw([[0, .27, .08], [.3, .25, .07], [.41, .12, .04]]);
+    k.put('head', lens(k.u(.1), k.u(.1), 6, k.u(.02), k.u(.02)), paint(8, 8, ['#f2c230', '#b8842a', '#3a2420'], (g, w, h) => { g.fillStyle = '#f2c230'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a2420'; g.beginPath(); g.arc(4, 4, 2.2, 0, TAU); g.fill(); }, { grain: 0 }), 0, .06, .74);
+    k.both('head', s => k.cone(.46, .11, 4, 0, s * .34), k.plain(horn, 8, 16), .3, .8, 0, 0, 0, -.9);
+    k.ears(.3, .68, k.leaf(.26, .09), k.inner(), { rest: [0, 0, -1.9], move: [.1, .2] });
+  } },
+
+  stork: { fur: '#f2f0e8', alt: '#fbfaf4', nose: '#d8432a', hands: 'wing', feet: 'claw', tail: 'fan', lids: .34, open: 16, colours: ['#2a2a34'], make(k, C) {
+    const beak = ramp('#dc4a2c');
+    k.skull([[-1.3, .12, .12], [-.2, .13, .13], [.12, .3, .3], [.52, .37, .39, 0, .02], [.86, .27, .29], [1, .08, .08]], { sides: 8 });
+    k.face((g, fx, fy) => { for (const s of [-1, 1]) { g.fillStyle = '#2a2a34'; g.beginPath(); g.ellipse(fx(s * .12) + s * 2, fy(.8), 9, 5.4, 0, 0, TAU); g.fill(); } });
+    k.eye({ a: .12, v: .8, r: .095, front: .5, pupil: .4 });
+    k.snout(.46, .32, 16, [[0, .12, .11], [.55, .07, .06], [1.15, .015, .015]], { top: beak, nose: 0 });
+    k.jaw([[0, .08, .04], [.55, .05, .03], [1.02, .01, .01]], { skin: beak, tongue: false });
+    k.both('head', s => k.cone(.2, .05, 3, -.12, 0), k.plain(C.fur), .05, .95, -.12, -.9);
+  } },
+
+  mouse: { fur: '#a9a39c', alt: '#f3ece4', eye: '#20140e', nose: '#e8799b', tail: 'thin', lids: .06, open: 18, make(k, C) {
+    k.skull([[-.04, .26, .25], [.2, .44, .4, 0, .02], [.55, .44, .4], [.86, .3, .3], [1, .1, .1]]);
+    k.face((g, fx, fy) => { muzzle(g, fx, fy, C.alt[3], .3, 12, 8); whiskers(g, fx, fy, .3); });
+    k.eye({ a: .11, v: .58, r: .075, pupil: 0 });
+    k.snout(.3, .33, 5, [[0, .2, .16], [.24, .11, .09], [.37, .05, .05]], { nose: .24, whole: true });
+    k.put('head', slab(k.u(.07), k.u(.08), k.u(.02)), k.plain('#f6f0dc', 8, 8), 0, .17, .56);
+    k.jaw([[0, .12, .05], [.22, .07, .04], [.29, .03, .02]]);
+    k.ears(.2, .86, () => lens(k.u(.27), k.u(.27), 7, k.u(.04), k.u(.04)), paint(16, 16, [...C.fur, '#e8a0a8', '#c8808c'], (g, w, h) => { g.fillStyle = C.fur[1]; g.fillRect(0, 0, w, h); g.fillStyle = '#c8808c'; g.beginPath(); g.arc(8, 8, 6, 0, TAU); g.fill(); g.fillStyle = '#e8a0a8'; g.beginPath(); g.arc(8, 8.6, 5, 0, TAU); g.fill(); }, { grain: 5 }), { rest: [0, .25, -.25], at: [.34, .86, 0], move: [.1, .2] });
+  } },
+
+  pig: { fur: '#f0a9a0', alt: '#f8cfc6', nose: '#e07a7e', tail: 'curl', hands: 'hoof', feet: 'hoof', lids: .22, open: 22, make(k, C) {
+    k.skull([[-.04, .32, .28], [.2, .52, .43, 0, .02], [.55, .52, .44, 0, .02], [.86, .38, .34], [1, .1, .1]]);
+    k.eye({ a: .115, v: .63, r: .075 });
+    k.snout(.3, .36, 0, [[0, .22, .18], [.2, .21, .17], [.2, .08, .06]], { sides: 8, top: C.fur, nose: .5, whole: true, draw: (g, w) => { g.fillStyle = '#8a3a44'; g.fillRect(w * .2, 1, 2.4, 3.4); g.fillRect(w * .72, 1, 2.4, 3.4); } });
+    k.jaw([[0, .17, .06], [.18, .16, .06], [.24, .08, .04]]);
+    k.ears(.24, .88, () => k.cone(.3, .16, 4, .16), k.inner(C.fur, '#e07a7e'), { rest: [.5, 0, -.5] });
+  } },
+
+  sheep: { fur: '#f3eee0', alt: '#4a3c38', eye: '#e9c53e', nose: '#2a1c18', tail: 'puff', hands: 'hoof', feet: 'hoof', lids: .26, open: 20, make(k, C) {
+    k.skull([[-.04, .3, .28], [.2, .52, .46], [.55, .56, .5], [.85, .46, .42], [1, .16, .16]], { warp: (i, j) => j > 0 && (i < 3 || i > 6 || j > 2) ? ((i + j) % 2 ? 1.1 : .97) : 1 });
+    k.face((g, fx, fy) => {
+      g.fillStyle = C.alt[2]; g.beginPath(); g.ellipse(fx(0), fy(.42), fx(.19) - fx(0), 17, 0, 0, TAU); g.fill();
+      g.fillStyle = C.fur[1]; for (let i = 0; i < 40; i++) { const x = (i * 41) % 96, y = (i * 17) % 48; if (Math.abs(x - 48) > 26 || y < 10) { g.beginPath(); g.arc(x, y, 2.6, 0, Math.PI); g.fill(); } }
+    });
+    k.eye({ a: .13, v: .58, r: .09, front: .3, px: 1.5, py: .36, pupil: .5, lid: '#4a3c38' });
+    k.snout(.34, .34, 24, [[0, .2, .18], [.26, .16, .14], [.4, .1, .09]], { top: C.alt, nose: .2, whole: true });
+    k.jaw([[0, .13, .05], [.3, .1, .05], [.4, .04, .03]], { skin: C.alt });
+    k.ears(.27, .64, k.leaf(.3, .1), k.plain(C.alt), { rest: [0, 0, -1.8], move: [.1, .25] });
+  } },
+
+  bear: { fur: '#7c5436', alt: '#d9b88c', tail: 'stub', lids: .2, open: 22, make(k, C) {
+    k.skull([[-.04, .32, .3], [.2, .52, .45, 0, .02], [.55, .54, .46, 0, .02], [.86, .4, .36], [1, .12, .12]]);
+    k.face((g, fx, fy) => muzzle(g, fx, fy, C.alt[2], .32, 13, 10));
+    k.eye({ a: .1, v: .64, r: .07 });
+    k.snout(.28, .36, 4, [[0, .24, .19], [.2, .2, .16], [.3, .11, .09, 0, .02]], { nose: .4 });
+    k.jaw([[0, .17, .07], [.2, .14, .06], [.28, .07, .04]]);
+    k.ears(.19, .9, () => lens(k.u(.15), k.u(.15), 6, k.u(.05), k.u(.05)), k.inner(C.fur, C.alt[2]), { rest: [0, .2, -.3], move: [.1, .15] });
+  } },
+
+  donkey: { fur: '#8d8c94', alt: '#eee9e0', tail: 'rope', hands: 'hoof', feet: 'hoof', lids: .42, open: 26, colours: ['#3a3640'], make(k, C) {
+    k.skull([[-.04, .22, .24], [.2, .34, .37, 0, .04], [.55, .38, .41, 0, .04], [.86, .28, .31], [1, .08, .1]]);
+    k.face((g, fx, fy) => { g.fillStyle = '#3a3640'; g.fillRect(fx(0) - 3, 0, 6, fy(.72)); for (const s of [-1, 1]) { g.fillStyle = C.alt[3]; g.beginPath(); g.ellipse(fx(s * .15), fy(.62), 9, 8, 0, 0, TAU); g.fill(); } });
+    k.eye({ a: .15, v: .62, r: .095, front: .25, pupil: .5 });
+    k.snout(.36, .3, 32, [[0, .24, .21], [.34, .2, .18], [.6, .2, .17], [.68, .1, .09]], { nose: .26, whole: true, tip: '#4a444e', draw: (g, w) => { g.fillStyle = INK; g.fillRect(w * .34, 1.4, 2, 2.4); g.fillRect(w * .6, 1.4, 2, 2.4); } });
+    k.jaw([[0, .16, .06], [.54, .15, .06], [.64, .07, .03]], { teeth: 4 });
+    k.put('head', k.cone(.3, .1, 3, -.1), k.plain('#3a3640'), 0, .9, -.14, -.5);
+    k.ears(.14, .92, k.leaf(.74, .11, .05), k.inner(C.fur, C.alt[1]), { rest: [-.1, 0, -.42], move: [.2, .4] });
+  } },
+
+  gull: { fur: '#f4f2ea', alt: '#9aa2ae', nose: '#f0b21e', hands: 'wing', feet: 'web', tail: 'fan', lids: .3, frown: .3, open: 30, make(k, C) {
+    const bill = ramp('#f0b21e');
+    k.skull([[-.04, .26, .26], [.2, .42, .42], [.55, .43, .45, 0, .02], [.86, .31, .33], [1, .1, .1]]);
+    k.eye({ a: .15, v: .64, r: .075, front: .3, pupil: .4, lid: '#9aa2ae' });
+    k.snout(.4, .34, 10, [[0, .15, .13], [.3, .12, .1], [.5, .1, .09, 0, -.02], [.6, .02, .03, 0, -.09]], { top: bill, nose: 0, draw: (g, w, h) => { g.fillStyle = '#d8321f'; g.fillRect(0, 2, w * .22, 4); g.fillRect(w * .78, 2, w * .22, 4); } });
+    k.jaw([[0, .11, .04], [.3, .09, .04], [.5, .02, .02]], { skin: bill });
+  } }
+};
+
+export const SPECIES = Object.keys(ANIMALS);
+
+export function head(kind, o) {
+  const R = { ...BASE, ...(ANIMALS[kind] ?? ANIMALS.dog) }, k = kit(o, R);
+  R.make(k, o.C, o.look);
+  k.finish();
+  return { joints: k.joints, eyes: k.eyes, earK: k.earK, top: k.top * o.S, skin: k.skin, kit: k, ...R };
+}
+/** The colours of an animal before anybody has chosen others. */
+export const coat = kind => ({ ...BASE, ...(ANIMALS[kind] ?? ANIMALS.dog) });

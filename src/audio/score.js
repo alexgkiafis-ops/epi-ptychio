@@ -1,130 +1,243 @@
-/* The music, as data. One piece, 48 bars at 120 beats a minute (96 s), then again from the top.
-   Four layers share the same clock and the same chords, so any of them can fade in or out at any moment:
-     lead    the tune                     band    bass, guitar, drums      → the yard
-     door    choir, cellos, timpani, clock                                 → near the door of a course
-     inside  celesta and pad                                               → in the classroom
-   At this tempo an eighth note lasts .25 s, exactly one step of the running pigeon. */
+/* Writes the music of a place (docs/sound.md, «Μουσική»). You give a key, a tempo, chords, a tune, and who plays what. The rest follows
+   by itself: voices of chords that move by small steps, bass, drums, fills, accents, and how loud everybody is (level()).
 
-export const BEAT = .5, BAR = 4;
+     export const SCORE = piece({
+       key: 'Gm', tempo: 96, bar: 4,                      bar: beats in it. 3 is a waltz, 3.5 a kalamatianos (3+2+2 eighths), 4.5 a karsilamas
+       parts: {
+         A: { chords: 'Gm | Cm | D7 | Gm', tune: 'G4:1 Bb4:.5 D5:.5 G5:2 | …' },       chords: one or more a bar. Lines: see parse() in notes.js
+         B: { chords: 'Eb | Bb | Cm | D7', tune: '…', second: '…' }                    as many lines as you like, with names of your own
+       },
+       form: 'A A B A',                                   without it, each part once
+       layers: {                                          the first one plays when you come in. The game brings in the others: audio.layer('duel', 1)
+         calm: { tune: 'clarinet', chords: 'lute broken', bass: 'bass walk', drums: 'folk' },
+         duel: { second: 'brass', chords: 'accordion stabs', bass: 'fuzz drive', drums: 'kit' }
+       }
+     })
 
-const STEPS = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-export const midi = name => { const [, l, a, o] = name.match(/^([A-G])([#b]?)(\d)$/); return 12 * (+o + 1) + STEPS[l] + (a === '#' ? 1 : a === 'b' ? -1 : 0); };
-const TYPES = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10] };
-/** 'Gm', 'A7', 'F/A' → { root, tones (pitch classes), low (pitch class of the bass) } */
-export function chord(name) {
-  const [, r, type, b] = name.match(/^([A-G][#b]?)(m|7|)(?:\/([A-G][#b]?))?$/), pc = n => midi(n + '4') % 12, root = pc(r);
-  return { root, tones: TYPES[type].map(t => (root + t) % 12), low: b ? pc(b) : root };
+   A layer says who plays each line, and how the chords, the bass and the drums go. A number makes room for more of them: chords2, drums2.
+     tune, second …   'clarinet'                 the line of that name
+     chords           'lute broken'              hold  broken  rolling  oompah  off  stabs  tremble
+     bass             'bass walk'                slow  oompah  walk  drive  push  heart
+     drums            'folk'                     shaker  folk  kit  march  stomp  toms  tense  clock
+   Your own way of playing is a row of steps that share the bar: chords 'lute 1.3.5.8.' (1 3 5 8: one string, x: all of them, o: softly),
+   bass 'bass 1..5..n.' (n leads to the next chord), drums { kick: 'x...x.o.', hat: 'xoxoxoxo' }. - holds on, . is silence.
+   Instead of the words you can write { play: 'lute broken', loud: 1, pan: -1…1, up: 12, only: 'B', thirds: true }. */
+import { BAND, isDrum } from './band.js';
+import { above, chord, lean, parse, third, voice } from './notes.js';
+
+const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], hijaz: [0, 1, 4, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10] };
+/* How a bar is felt, in eighths. Every ready pattern is made from these groups, so all of them fit any bar. */
+const GROUPS = { 2: [2, 2], 2.5: [3, 2], 3: [2, 2, 2], 3.5: [3, 2, 2], 4: [2, 2, 2, 2], 4.5: [2, 2, 2, 3], 5: [2, 2, 2, 2, 2], 6: [2, 2, 2, 2, 2, 2] };
+
+const round = (s, n) => Array.from({ length: n }, (_, i) => s[i % s.length]).join('');
+/* One letter where each group begins, dots for the rest of it. */
+const starts = (groups, letter) => groups.map((n, i) => (letter(i, groups.length) ?? '.').padEnd(n, '.')).join('');
+/* Who has the beat: with an even number of groups they take turns, with an odd one the first stands alone. */
+const down = (i, n) => n % 2 ? i === 0 : i % 2 === 0;
+
+const CHORDS = {
+  hold: null,                                                      /* until the next chord */
+  broken: g => round('13538353', eighths(g)),
+  rolling: g => round('1358', eighths(g) * 2),
+  oompah: g => starts(g, (i, n) => down(i, n) ? '.' : 'x'),
+  off: g => g.map(n => ('.x' + '.'.repeat(n)).slice(0, n)).join(''),
+  stabs: g => eighths(g) === 8 ? 'x..x..x.' : starts(g, () => 'x'),
+  tremble: g => round('xooo', eighths(g) * 2)
+};
+const BASS = {
+  slow: null,
+  oompah: g => { let k = 0; return starts(g, (i, n) => down(i, n) ? k++ % 2 ? '5-' : '1-' : '.'); },
+  walk: g => starts(g, (i, n) => i === n - 1 ? 'n-' : ['1-', '3-', '5-', '8-'][i % 4]),
+  drive: g => '1'.repeat(eighths(g)),
+  push: g => eighths(g) === 8 ? '1--1--5-' : starts(g, i => i % 2 ? '5-' : '1-'),
+  heart: g => ('1-1-' + '.'.repeat(20)).slice(0, eighths(g))
+};
+const DRUMS = {
+  shaker: g => ({ shaker: starts(g, () => 'xo') }),
+  folk: g => ({ doum: eighths(g) === 8 ? 'x..o....' : starts(g, (i, n) => i === 0 ? 'x' : down(i, n) ? 'o' : '.'), tek: eighths(g) === 8 ? '..x..oxo' : starts(g, (i, n) => down(i, n) ? '.' : 'x'), shaker: round('xo', eighths(g)) }),
+  kit: g => ({ kick: eighths(g) === 8 ? 'x...x.o.' : starts(g, (i, n) => down(i, n) ? 'x' : '.'), snare: starts(g, (i, n) => down(i, n) ? '.' : 'x'), hat: round('xo', eighths(g)) }),
+  march: g => ({ kick: starts(g, (i, n) => down(i, n) ? 'x' : '.'), snare: starts(g, (i, n) => down(i, n) ? 'x' : 'oo') }),
+  stomp: g => ({ kick: starts(g, (i, n) => down(i, n) ? 'x' : '.'), clap: starts(g, (i, n) => down(i, n) ? '.' : 'x'), tamb: round('ox', eighths(g)) }),
+  toms: g => ({ kick: ('x' + '.'.repeat(20)).slice(0, eighths(g)), tom: eighths(g) === 8 ? 'x..x..xo' : starts(g, () => 'xo') }),
+  tense: g => ({ kick: ('x.o' + '.'.repeat(20)).slice(0, eighths(g)), wood: starts(g, i => i % 2 ? '.' : 'o'), hat: round('o', eighths(g) * 2) }),
+  clock: g => ({ tick: starts(g, i => i % 2 ? '.' : 'x'), tock: starts(g, i => i % 2 ? 'x' : '.') })
+};
+/* What announces the next part, in the last beat of the one before. */
+const FILLS = { folk: 'doum tek', kit: 'snare tom', march: 'snare snare', stomp: 'clap tom', toms: 'tom tom' };
+const eighths = groups => groups.reduce((s, n) => s + n, 0);
+
+/** How loud each kind of part is next to the tune, in dB. */
+const ROLE = { tune: 0, line: -4, chords: -8, bass: -5, drums: -7 };
+const PAN = { tune: -.1, line: .22, chords: .3, bass: 0, drums: -.12 };
+
+function player(what, where, role, table) {
+  const o = typeof what === 'string' ? { play: what } : { ...what }, [i, ...rest] = (o.play ?? '').trim().split(/\s+/), how = rest.join('');
+  if (!BAND[i] || isDrum(i)) throw new Error(`${where}: there is no instrument «${i}». There are: ${Object.keys(BAND).filter(b => !isDrum(b)).join(' ')}`);
+  if (role === 'chords' && !BAND[i].hold) throw new Error(`${where}: the ${i} does not play chords. These do: ${Object.keys(BAND).filter(b => BAND[b].hold).join(' ')}`);
+  if (table && how && !(how in table) && !/^[13580xon.-]+$/.test(how)) throw new Error(`${where}: I do not know how to play «${how}». Ready ones: ${Object.keys(table).join(' ')}. Or a row of steps, like 1.3.5.8.`);
+  return { loud: 1, up: 0, ...o, i, how: how || null };
 }
 
-/* Bars are split by |, notes are pitch:beats, r is a rest, ~ is the fast repeated picking of a bouzouki. */
-const THEME = 'r:.5 A4:.5 D5:.5 F5:.5 E5:1 D5:1 | r:.5 G4:.5 Bb4:.5 D5:.5 C5:1 Bb4:1 | r:.5 C5:.5 E5:.5 G5:.5 D5:1 C5:1 | r:.5 A4:.5 C5:.5 F5:.5 D5:.5 C5:.5 A4:1 | r:.5 Bb4:.5 D5:.5 F5:.5 G5:.5 F5:.5 D5:1 | r:.5 D5:.5 G5:.5 Bb5:.5 A5:1 G5:1';
-const MINOR = ['Dm', 'Gm', 'C', 'F', 'Bb', 'Gm', 'A7', 'Dm'];
-
-export const SECTIONS = [
-  { name: 'theme', style: 'calm', chords: MINOR, bouzouki: THEME + ' | A5:.5 G5:.5 F5:.5 E5:.5 F5:.5 E5:.5 C#5:1 | D5:2.5 r:.5 A4:.5 C5:.5' },
-  { name: 'theme in thirds', style: 'walk', chords: MINOR, thirds: true, bouzouki: THEME + ' | E5:.5 F5:.5 G5:.5 A5:.5 Bb5:.5 A5:.5 G5:.5 E5:.5 | F5:.5 E5:.5 D5:1 D5~:2' },
-  { name: 'flute', style: 'calm', chords: ['F', 'C7/E', 'Dm', 'Am', 'Bb', 'F/A', 'Gm', 'A7'],
-    flute: 'C5:1.5 A4:.5 F4:1 A4:1 | Bb4:.5 A4:.5 G4:2 C5:1 | F5:1.5 E5:.5 D5:1 A4:1 | C5:3 E5:1 | F5:1.5 E5:.5 D5:1 Bb4:1 | C5:1.5 Bb4:.5 A4:1 F5:1 | D5:1 C5:.5 Bb4:.5 G4:1 Bb4:1 | A4:1 C#5:1 E5:2',
-    bouzouki: 'r:4 | r:4 | r:4 | r:1 A4:.5 C5:.5 E5:.5 A5:.5 G5:.5 E5:.5 | r:4 | r:4 | r:4 | r:2 G5:.5 F5:.5 E5:.5 C#5:.5' },
-  /* The Greek road: Hijaz on D, with its E flat and F sharp */
-  { name: 'hijaz', chords: ['D', 'D', 'Cm', 'D', 'Gm', 'Cm', 'D', 'A7'], style: 'dance',
-    bouzouki: 'D5:.5 Eb5:.5 F#5:1 G5:.5 F#5:.5 Eb5:.5 D5:.5 | F#5:.5 Eb5:.5 D5:.5 C5:.5 D5~:2 | C5:.5 D5:.5 Eb5:1 G5:.5 Eb5:.5 D5:.5 C5:.5 | D5:.5 Eb5:.5 D5:.5 C5:.5 A4~:2 | Bb4:.5 A4:.5 Bb4:.5 D5:.5 G5:1 Bb5:1 | G5:.5 F#5:.5 G5:.5 A5:.5 G5:.5 Eb5:.5 C5:1 | D5:.5 Eb5:.5 F#5:.5 A5:.5 G5:.5 F#5:.5 Eb5:.5 C5:.5 | C#5:.5 E5:.5 G5:.5 Bb5:.5 A5~:2' },
-  { name: 'everyone', style: 'walk', chords: MINOR, thirds: true, bouzouki: THEME + ' | A5:.5 G5:.5 F5:.5 E5:.5 F5:.5 E5:.5 C#5:1 | D5:4',
-    flute: 'F4:4 | G4:4 | G4:4 | A4:4 | Bb4:4 | Bb4:2 D5:2 | E5:4 | F5:2 D5:2' },
-  { name: 'rest', chords: ['Dm', 'Dm', 'Gm', 'Gm', 'Bb', 'C', 'Dm', 'A7'], style: 'rest',
-    bouzouki: 'r:4 | r:2 A5:.5 F5:.5 D5:1 | r:4 | r:2 Bb5:.5 G5:.5 D5:1 | r:4 | r:2 C5:.5 D5:.5 E5:.5 G5:.5 | F5:3 r:1 | r:2.5 A4:.5 C#5:.5 E5:.5' }
-];
-export const LENGTH = SECTIONS.length * 8 * BAR;
-
-export function parse(line) {
-  const out = [];
-  line.split('|').forEach((bar, i) => {
-    let t = i * BAR;
-    for (const word of bar.trim().split(/\s+/)) {
-      const [, name, roll, beats] = word.match(/^(r|[A-G][#b]?\d)(~?):([\d.]+)$/);
-      if (name !== 'r') out.push({ t, d: +beats, n: midi(name), roll: !!roll });
-      t += +beats;
+/** → what music.js plays: { key, beat (seconds), bar, length (beats), starts, harmony, layers, notes }. Plain data, so the background can send it over. */
+export function piece({ key, scale, tempo = 100, bar = 4, groups = GROUPS[bar], swing = 0, parts, form, layers, name = '' }) {
+  if (!groups || eighths(groups) !== bar * 2) throw new Error(`A bar of ${bar} beats needs groups: the eighths of it, e.g. groups: [3, 2, 2]`);
+  if (!parts || !layers) throw new Error('A piece needs parts: { A: { chords, tune } } and layers: { calm: { tune: \'clarinet\' } }');
+  const tonic = chord(key), modes = SCALES[scale ?? (tonic.minor ? 'minor' : 'major')].map(s => (tonic.root + s) % 12);
+  const order = (form ?? Object.keys(parts).join(' ')).trim().split(/\s+/), harmony = [], opens = [], sung = {}, wide = groups.map((n, i) => groups.slice(0, i).reduce((s, v) => s + v, 0) / 2);
+  let length = 0;
+  const spans = order.map(id => {
+    const p = parts[id];
+    if (!p?.chords) throw new Error(`The form asks for part «${id}», and it has no chords. Parts: ${Object.keys(parts).join(' ')}`);
+    const bars = p.chords.split('|').map(b => b.trim().split(/\s+/).map(chord)), from = length;
+    bars.forEach((list, b) => list.forEach((c, k) => harmony.push({ t: from + (b + k / list.length) * bar, ...c })));
+    for (const [line, text] of Object.entries(p)) if (line !== 'chords') {
+      const count = text.split('|').length;
+      if (count !== bars.length) throw new Error(`Part ${id}: ${bars.length} bars of chords, but ${count} bars of ${line}`);
+      try { (sung[line] ??= []).push(...parse(text, bar).map(n => ({ ...n, t: n.t + from, part: id }))); } catch (e) { throw new Error(`Part ${id}, ${line}. ${e.message}`); }
     }
-    if (t !== (i + 1) * BAR) throw new Error(`Bar ${i + 1} has ${t - i * BAR} beats: ${bar}`);
+    opens.push(from); length += bars.length * bar;
+    return { id, from, to: length };
   });
-  return out;
-}
+  const at = t => { let i = harmony.length - 1; while (i && harmony[i].t > t + .001) i--; return i; };
+  const partAt = t => spans.find(s => t < s.to - .001);
+  /* Off beats come late when it swings. */
+  const late = t => swing && Math.abs(t % 1 - .5) < .01 ? t + swing / 2 : t;
+  const accent = t => { const b = t % bar; return b < .01 ? 1 : wide.some(w => Math.abs(w - b) < .01) ? .9 : .78; };
 
-/* The second bouzouki: a third below in quick runs, but on long notes it leans on the chord */
-const SCALES = { minor: [2, 4, 5, 7, 9, 10, 0], dominant: [2, 4, 5, 7, 9, 10, 1], hijaz: [2, 3, 6, 7, 9, 10, 0] };
-function third(n, scale) { let k = 0; for (let m = n - 1; ; m--) if (scale.includes(m % 12) && ++k === 2) return m; }
-function lean(n, tones) { let m = n - 3; while (!tones.includes(m % 12)) m--; return m; }
+  const notes = [], crew = [], out = {};
+  Object.entries(layers).forEach(([layer, roles], first) => {
+    const { loud = 1, echo, on = first ? 0 : 1, ...rest } = roles, wets = [];
+    for (const [id, what] of Object.entries(rest)) {
+      const where = `Layer ${layer}, ${id}`, role = id.replace(/\d+$/, ''), kind = role in ROLE && role !== 'line' ? role : 'line', p = crew.length;
+      if (!(role in ROLE) && !sung[id] && !sung[role]) throw new Error(`${where}: no part has a line called «${id}». Lines: ${Object.keys(sung).join(' ') || 'none'}`);
+      const add = (t, d, i, n, v, pan) => notes.push({ t, d, i, n, v, l: layer, pan, p });
+      const only = !!what.only && what.only.split(/\s+/), here = t => !only || only.includes(partAt(t)?.id);
+      crew.push({ layer, role: id, kind, loud: what.loud ?? 1, pan: what.pan ?? PAN[kind] });
 
-/* Put the tones of a chord as close as possible to where they were */
-function voice(tones, last, low, high) {
-  let best = null, min = Infinity;
-  for (let inv = 0; inv < tones.length; inv++) for (let base = low; base < low + 12; base++) {
-    if (base % 12 !== tones[inv]) continue;
-    const v = [base];
-    for (let k = 1; k < 3; k++) { let n = v[k - 1] + 1; while (n % 12 !== tones[(inv + k) % tones.length]) n++; v.push(n); }
-    if (v[2] > high) continue;
-    const cost = last ? v.reduce((s, n, i) => s + Math.abs(n - last[i]), 0) : Math.abs(v[1] - (low + high) / 2);
-    if (cost < min) { min = cost; best = v; }
-  }
-  return best;
-}
-
-/** All notes in order: { t, d (beats), i instrument, n midi, v loudness, l layer, pan } */
-export function compose() {
-  const notes = [], add = (l, i, t, d, n, v, pan = 0) => notes.push({ t, d, i, n, v, l, pan });
-  let guitar, choir, pad;
-  SECTIONS.forEach((s, k) => {
-    const start = k * 8 * BAR, { style } = s;
-    for (const { t, d, n, roll } of parse(s.bouzouki)) {
-      const c = s.chords[Math.floor(t / BAR)], on = t % 1 === 0 ? 1 : .86;
-      const pick = (m, v, pan) => {
-        if (!roll) return add('lead', 'bouzouki', start + t, Math.max(d, .9), m, v, pan);
-        for (let q = 0; q < d * 4; q++) add('lead', 'bouzouki', start + t + q / 4, .3, m, v * (q ? .5 + .2 * Math.sin(q / (d * 4) * Math.PI) : .9), pan);
-      };
-      pick(n, .8 * on * (style === 'rest' ? .8 : 1), -.12);
-      if (s.thirds) pick(d >= 1 ? lean(n, chord(c).tones) : third(n, c === 'A7' ? SCALES.dominant : SCALES.minor), .5 * on, .22);
-    }
-    if (s.flute) for (const { t, d, n } of parse(s.flute)) add('lead', 'flute', start + t, d * .96, n, s.bouzouki.includes('A4:.5 D5') ? .3 : .55, .16);
-
-    s.chords.forEach((name, bar) => {
-      const c = chord(name), next = chord(s.chords[(bar + 1) % 8]), at = start + bar * BAR, last = bar % 8 === 7;
-      const near = (pc, low) => { let n = low; while (n % 12 !== pc) n++; return n; };
-
-      /* Yard. Calm: broken chords and a slow bass. Walk: bass and chord take turns, with a drum. Dance: the same, awake. */
-      const calm = style === 'calm' || style === 'rest', root = near(c.low, 31), other = near(c.low === c.root ? (c.root + 7) % 12 : c.root, 31), to = near(next.low, 31);
-      guitar = voice(c.tones, guitar, 50, 68);
-      if (calm) {
-        const [a, b, d] = guitar, v = style === 'rest' ? .56 : .5;
-        [a, b, d, b, a + 12, b, d, b].forEach((n, e) => { if (style === 'calm' || e % 2 === 0) add('band', 'guitar', at + e / 2, 1.4, n > 72 ? d : n, v * (e % 4 ? .8 : 1), .3); });
-        add('band', 'bass', at, 2.8, root, .72);
-        if (bar % 2) add('band', 'bass', at + 3, .9, other, .42);
-        if (style === 'calm' && k) for (const b of [1, 3]) add('band', 'shaker', at + b, .2, 0, .26, -.35);
-      } else {
-        const dance = style === 'dance';
-        add('band', 'bass', at, 1.6, root, .78); add('band', 'bass', at + 2, 1.2, other, .56);
-        if (bar % 2) add('band', 'bass', at + 3.5, .5, to + (to > root ? -2 : 2), .4);
-        for (const [b, v] of [[1, .58], [3, .64], ...(dance ? [[1.5, .34], [3.5, .38]] : bar % 2 ? [[3.5, .3]] : [])]) guitar.forEach((n, i) => add('band', 'guitar', at + b + i * .024, .5, n, v, .3));
-        for (let e = 0; e < 8; e++) add('band', 'shaker', at + e / 2, .2, 0, e % 4 === 2 ? .34 : e % 2 ? .13 : .2, -.35);
-        add('band', 'doum', at, .8, 0, .5); add('band', 'tek', at + 3, .3, 0, .36, .1);
-        if (dance) { add('band', 'doum', at + 1.5, .8, 0, .3); add('band', 'tek', at + 1, .3, 0, .3, .1); add('band', 'tek', at + 2.5, .3, 0, .18, .1); add('band', 'tek', at + 3.5, .3, 0, .22, .1); }
-        else add('band', 'doum', at + 2.5, .8, 0, .26);
+      if (kind === 'drums') {
+        const word = typeof what === 'string' ? what : what.play, ready = word && DRUMS[word];
+        if (word && !ready) throw new Error(`${where}: there is no beat «${word}». Ready ones: ${Object.keys(DRUMS).join(' ')}. Or your own: { kick: 'x...x...', hat: 'xoxoxoxo' }`);
+        const beat = ready ? ready(groups) : Object.fromEntries(Object.entries(what).filter(([k]) => !['loud', 'pan', 'only', 'fill'].includes(k))), fill = what.fill === false ? null : (FILLS[word] ?? '').split(' ').filter(Boolean);
+        for (const [i, steps] of Object.entries(beat)) {
+          if (!BAND[i] || !isDrum(i)) throw new Error(`${where}: there is no drum «${i}». There are: ${Object.keys(BAND).filter(isDrum).join(' ')}`);
+          const row = [...steps.replace(/\s/g, '')], size = bar / row.length;
+          for (let b = 0; b < length; b += bar) row.forEach((c, k) => {
+            const t = b + k * size;
+            /* A fill has the last beat to itself. */
+            if (!here(t) || c !== 'x' && c !== 'o' || fill?.length && t >= partAt(t).to - 1 && fill.concat('hat').includes(i)) return;
+            add(late(t), size, i, 0, (c === 'x' ? .9 : .42) * accent(t) ** .5, crew[p].pan * (['kick', 'doum', 'snare'].includes(i) ? .3 : -2.4));
+          });
+          wets.push(BAND[i].wet);
+        }
+        if (fill?.length) for (const s of spans) if (here(s.from)) {
+          [0, .25, .5, .75].forEach((q, k) => add(s.to - 1 + q, .25, fill[k < 2 ? 0 : 1], 0, .4 + .15 * k, crew[p].pan));
+          if (s.from && ['kit', 'stomp', 'toms'].includes(word)) add(s.from, 1, 'crash', 0, .5, .3);
+        }
+        continue;
       }
 
-      /* Door: something enormous is behind it. It is a classroom. */
-      choir = voice(c.tones, choir, 55, 74);
-      choir.forEach((n, i) => add('door', 'choir', at, BAR + .25, n, .5, [-.4, 0, .4][i]));
-      const deep = near(c.root, 36);
-      [0, 0, 7, 0, 12, 0, 7, 0].forEach((q, e) => add('door', 'cello', at + e / 2, .45, deep + q, e % 4 === 0 ? .62 : .4, -.1));
-      add('door', 'timpani', at, 2, near(c.root, 36), bar % 2 ? .5 : .85);
-      if (last) [3, 3.25, 3.5, 3.75].forEach((q, i) => add('door', 'timpani', at + q, .5, near(next.root, 36), .3 + i * .13));
-      for (let q = 0; q < 4; q++) add('door', q % 2 ? 'tock' : 'tick', at + q, .2, 0, .4, .5);
+      const o = player(what, where, kind, { chords: CHORDS, bass: BASS }[kind]), facts = BAND[o.i], pan = crew[p].pan;
+      const ring = (facts.ring ?? 0) * tempo / 60, long = d => Math.max(d, ring), plucked = !!facts.ring;
+      wets.push(facts.wet);
+      const fits = (n, t) => { if (n < facts.low || n > facts.high) throw new Error(`${where}: the ${o.i} plays from ${facts.low} to ${facts.high} (60 is C4), and bar ${Math.floor(t / bar) + 1} asks for ${n}. Another instrument, or up: ${n < facts.low ? 12 : -12}`); return n; };
 
-      /* Inside: the same harmony, seen through frosted glass */
-      pad = voice(c.tones, pad, 48, 67);
-      pad.forEach((n, i) => add('inside', 'pad', at, BAR + .3, n, .5, [-.3, 0, .3][i]));
-      const high = voice(c.tones, null, 72, 88);
-      for (const [b, q, v] of [[[1, 0, .55], [2, 2, .6], [3, 1, .4]], [[1.5, 1, .45], [2, 2, .5]], [[1, 1, .5], [2, 0, .45], [2.5, 1, .4], [3, 2, .55]], [[2, 2, .45]]][bar % 4]) add('inside', 'celesta', at + b, 2.5, high[q], v, .2 - q * .2);
-    });
+      if (kind === 'tune' || kind === 'line') {
+        for (const { t, d, n, roll, part } of sung[id] ?? sung[role]) {
+          if (only && !only.includes(part)) continue;
+          const tones = harmony[at(t)].tones, sing = (m, v, pan) => {
+            fits(m, t);
+            if (!roll || !plucked) return add(late(t), roll || !plucked ? d * .96 : long(d), o.i, m, v, pan);
+            for (let q = 0; q < d * 4 - .01; q++) add(t + q / 4, .3, o.i, m, v * (q ? .5 + .2 * Math.sin(q / (d * 4) * Math.PI) : .9), pan);
+          };
+          sing(n + o.up, .85 * accent(t) ** .7, pan);
+          if (o.thirds) {
+            /* The scale bends to the chord: over D7 a tune in G minor has an F sharp. */
+            const bent = modes.map(s => tones.includes(s) ? s : tones.find(c => !modes.includes(c) && [1, 11].includes((c - s + 12) % 12)) ?? s);
+            sing((d >= 1 ? lean(n, tones) : third(n, bent)) + o.up, .5 * accent(t) ** .7, -pan * 2);
+          }
+        }
+        continue;
+      }
+
+      /* Chords and bass: a row of steps, or once for each chord */
+      const row = o.how && !({ chords: CHORDS, bass: BASS }[kind][o.how] === null) ? [...(({ chords: CHORDS, bass: BASS }[kind][o.how])?.(groups) ?? o.how)] : null;
+      const hits = [];
+      if (row) {
+        const size = bar / row.length;
+        for (let b = 0; b < length; b += bar) row.forEach((c, k) => { if (c === '.' || c === '-') return; let n = 1; while (row[k + n] === '-') n++; hits.push([b + k * size, n * size, c]); });
+      } else harmony.forEach((c, k) => hits.push([c.t, (harmony[k + 1]?.t ?? length) - c.t, kind === 'bass' ? '1' : 'x']));
+
+      if (kind === 'bass') {
+        const low = Math.max(facts.low, 31), base = i => above(harmony[i % harmony.length].low, low);
+        for (const [t, d, c] of hits) {
+          if (!here(t)) continue;
+          const i = at(t), h = harmony[i], root = base(i), next = base(i + 1), fifth = above(h.tones[h.tones.length > 2 ? 2 : 1], low);
+          const n = { 1: root, 8: root + 12, 5: h.low === h.root ? (fifth > root + 7 ? fifth - 12 : fifth) : above(h.root, low), 3: above(h.tones[1], root), n: next === root ? root + 7 : next + (next > root ? -2 : 2) }[c] ?? root;
+          add(late(t), d * .92, o.i, fits((n < facts.low ? n + 12 : n > facts.high ? n - 12 : n) + o.up, t), .85 * accent(t), pan);
+        }
+        continue;
+      }
+      let last = null, seen = -1;
+      for (const [t, d, c] of hits) {
+        if (!here(t)) continue;
+        const i = at(t), { tones } = harmony[i];
+        /* A seventh chord can do without its fifth, but not without its seventh. */
+        if (i !== seen) { last = voice(tones.length > 3 ? [tones[0], tones[1], tones[3]] : tones, last, facts.hold[0], facts.hold[1]) ?? last; seen = i; }
+        const v = (c === 'o' ? .4 : .8) * accent(t);
+        if (c === 'x' || c === 'o') last.forEach((n, k) => add(late(t) + (plucked ? k * .024 * tempo / 120 : 0), plucked ? long(d) : d * .97, o.i, fits(n + o.up, t), v * .75, pan + (k - 1) * .12));
+        else { const n = { 1: last[0], 3: last[1], 5: last[2], 8: last[0] + 12 }[c]; add(late(t), long(d), o.i, fits((n > facts.high - o.up ? n - 12 : n) + o.up, t), v, pan); }
+      }
+    }
+    out[layer] = { trim: 1, loud, on, wet: echo ?? (wets.length ? wets.reduce((s, v) => s + v, 0) / wets.length : .2) };
   });
-  return notes.sort((a, b) => a.t - b.t);
+  if (!notes.length) throw new Error('Nobody plays anything in this piece');
+  return { name, key: tonic, beat: 60 / tempo, bar, length, starts: opens, harmony, layers: out, crew, notes: notes.sort((a, b) => a.t - b.t), drums: Object.keys(Object.values(layers)[0]).some(r => /^drums/.test(r)) };
+}
+
+/* ---------- How loud everybody is ---------- */
+
+const db = v => 10 ** (v / 20), BIN = .01;
+/** Loudness of music, the way broadcasters measure it: windows of .4 s, and whatever is far quieter than the rest does not count. */
+function gated(energy) {
+  const list = [];
+  let sum = 0;
+  for (let i = 0; i < energy.length; i++) { sum += energy[i] - (i >= 40 ? energy[i - 40] : 0); if (i >= 39 && i % 10 === 9) list.push(sum / 40); }
+  const loud = list.filter(e => e > 1e-7), mean = l => l.reduce((s, v) => s + v, 0) / (l.length || 1), gate = mean(loud) / 10;
+  return -.691 + 10 * Math.log10(mean(loud.filter(e => e > gate)) + 1e-14);
+}
+/** Where the yard's music sits, with the slider at the top, and how high a single stroke may go. */
+export const MUSIC = -18.6, TOP = .8;
+
+/** Brings every part to its place in the mix and every layer to the level of the yard, by adding up the energy of all notes.
+    pulses: instrument → [{ key, pulse (energy of every hundredth of a second, from measure.js), peak, loop }]. Changes the piece and returns it. */
+export function level(score, pulses) {
+  const size = Math.ceil(score.length * score.beat / BIN) + 400, field = score.crew.map(() => new Float32Array(size)), tops = score.crew.map(() => 0), one = {};
+  /* Each instrument to the same loudness first, over its best .2 s. */
+  for (const n of score.notes) one[n.i] ??= (() => {
+    const list = pulses[n.i].map(({ pulse }) => { let sum = 0, top = 1e-12; for (let i = 0; i < pulse.length; i++) { sum += pulse[i] - (i >= 20 ? pulse[i - 20] : 0); top = Math.max(top, sum / 20); } return 10 * Math.log10(top); });
+    return db(-20 - list.reduce((s, v) => s + v, 0) / list.length + (BAND[n.i].sit ?? 0));
+  })();
+  for (const n of score.notes) {
+    let best = pulses[n.i][0];
+    for (const p of pulses[n.i]) if (Math.abs(p.key - n.n) < Math.abs(best.key - n.n)) best = p;
+    const { pulse, loop } = best, rate = n.n ? 2 ** ((n.n - best.key) / 12) : 1, from = Math.round(n.t * score.beat / BIN), end = n.d * score.beat / BIN, fall = BAND[n.i].letgo, e = field[n.p];
+    n.v *= one[n.i]; tops[n.p] = Math.max(tops[n.p], n.v * best.peak);
+    for (let b = 0; b < 1200 && from + b < size; b++) {
+      let k = b * rate;
+      if (loop && k >= loop[1] / BIN) k = loop[0] / BIN + (k - loop[0] / BIN) % ((loop[1] - loop[0]) / BIN);
+      const g = fall && b > end ? Math.exp(-2 * (b - end) * BIN / fall) : 1;
+      if (k >= pulse.length || g < .001) break;
+      e[from + b] += n.v * n.v * pulse[k | 0] * g;
+    }
+  }
+  /* A lonely drum is all peak and no loudness. It is not raised until it breaks. */
+  const gains = score.crew.map((c, p) => Math.min(db(ROLE[c.kind] - 20 - gated(field[p])) * c.loud, TOP * .7 / tops[p]));
+  for (const n of score.notes) n.v *= gains[n.p];
+  Object.entries(score.layers).forEach(([name, l], first) => {
+    const all = new Float32Array(size);
+    let top = 0;
+    score.crew.forEach((c, p) => { if (c.layer === name) { top = Math.max(top, tops[p] * gains[p]); for (let i = 0; i < size; i++) all[i] += field[p][i] * gains[p] ** 2; } });
+    l.trim = Math.min(db(MUSIC - (first ? 1 : 0) - gated(all)) * l.loud, TOP / top);
+  });
+  return score;
 }

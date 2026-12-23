@@ -1,0 +1,217 @@
+/* Somebody who lives in a place: stands, turns, looks at you, walks round the furniture, carries things, and gives way a little
+   when you walk into them. The model is a person() from people.js; this is everything it does (docs/engine.md, «Χαρακτήρες»).
+
+     createActor({ id, name, voice, model, x, z, yaw, y, scene, world, lightAt, give, shadow, bump }) → {
+       id name voice model          as given          x y z yaw      where it is, kept up to date. r, tall: its size
+       pose(name)                   what it does while it stands: idle talk sit sleep cheer sad angry point hold think wave stuck
+       look('hero' | { x, z } | another actor | null)    eyes, head, and if that is not enough the whole body
+       walk(x, z, { run, yaw }) → Promise<true | false>   round whatever is in the way. false: it could not get there. A new walk cuts the old
+       face(x, z)                   turns that way        place(x, z, yaw, y)   there at once. y: for a floor that is not the ground
+       carry(object3D | null) → what it carried before    seat(height | null)  what it sits on while its pose is 'sit'
+       talk(on)                     the mouth moves       spot(more) → a spot for the place's list: { id, who, title, verb: 'Μίλα', reach, …more }
+       update(dt, time, who)        every frame. who: { x, y, z } of the player
+       remove()
+     }
+   give: metres it lets itself be pushed off its post before it stands firm (default .45). bump(actor): called when the player walks into it.
+   lightAt(x, z): the place's own, so that it is darker in the shade. All its shadows in a scene are one draw call. */
+import * as THREE from 'three';
+import { POSES } from '../config.js';
+import { body, circle, move } from '../engine/physics.js';
+import { sheet } from '../engine/paint.js';
+import { route } from './steer.js';
+
+const GRAVITY = 20, HERO = .34, TURN = 7, ARRIVE = .08;
+const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+
+/* ---------- Shadows: one mesh for everybody in a scene ---------- */
+const SHADES = new WeakMap(), ROOM = 64, m4 = new THREE.Matrix4(), flat = new THREE.Quaternion(), at = new THREE.Vector3(), wide = new THREE.Vector3();
+let blot = null;
+function shades(scene) {
+  let s = SHADES.get(scene);
+  if (s) return s;
+  if (!blot) {
+    const c = sheet(16, 16), g = c.getContext('2d'), r = g.createRadialGradient(8, 8, 2, 8, 8, 8);
+    r.addColorStop(0, 'rgba(38,20,20,.6)'); r.addColorStop(.6, 'rgba(38,20,20,.4)'); r.addColorStop(1, 'rgba(38,20,20,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 16, 16);
+    blot = new THREE.CanvasTexture(c); blot.magFilter = THREE.NearestFilter;
+  }
+  const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: blot, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), ROOM);
+  mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 1; mesh.name = 'shadows';
+  scene.add(mesh);
+  SHADES.set(scene, s = { mesh, owners: [] });
+  return s;
+}
+
+export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0, yaw = 0, y = 0, scene, world, lightAt = null, give = .45, shadow = true, bump = null }) {
+  const r = model.r, b = body(x, y, z, r * .8, model.tall * .9), root = model.root, shade = shadow ? shades(scene) : null;
+  /* Others cannot walk through it, but the camera can. */
+  const solid = circle(x, z, r * .78, 0, model.tall * .9, { tag: 'actor', cam: false });
+  const a = { id, name, voice, model, x, y, z, yaw, r, tall: model.tall, bump };
+  const post = { x, z }, sway = { x: 0, z: 0, vx: 0, vz: 0 }, aim = [0, 0], extra = { look: null, talk: false, seat: undefined, carry: false };
+  let standing = 'idle', act = 'idle', began = 0, shown = -1, target = null, way = null, turning = null, seat = null, light = 1, cells = -1, pushed = 0, calm = 9, home = false, slot = -1;
+  const tone = model.body?.material.color;
+
+  /* ---------- Where it is ---------- */
+  function settle() {
+    solid.x = b.x; solid.z = b.z; solid.x0 = b.x - solid.r; solid.x1 = b.x + solid.r; solid.z0 = b.z - solid.r; solid.z1 = b.z + solid.r; solid.y0 = b.y; solid.y1 = b.y + model.tall * .9;
+    /* The physics remembers who is near each square of the ground: tell it only when this one changes squares. */
+    const sq = v => Math.floor(v / 2) + 512, now = sq(solid.x0 - .7) + sq(solid.x1 + .7) * 1024 + sq(solid.z0 - .7) * 1048576 + sq(solid.z1 + .7) * 1073741824;
+    if (now !== cells) { cells = now; world.grid = null; }
+    a.x = b.x; a.y = b.y; a.z = b.z;
+  }
+  /* Its own solid must not stop it: it is put out of the way while its owner moves. */
+  function step(dt) { const y0 = solid.y0, y1 = solid.y1; solid.y0 = solid.y1 = -99; move(world, b, dt, GRAVITY); solid.y0 = y0; solid.y1 = y1; }
+  function show() {
+    const sin = Math.sin(a.yaw), cos = Math.cos(a.yaw);
+    root.position.set(b.x, b.y, b.z);
+    /* it leans the way it was pushed, whichever way it faces */
+    root.rotation.set((sway.x * sin + sway.z * cos) * .5, a.yaw, (sway.z * sin - sway.x * cos) * .5, 'YXZ');
+    if (shade && slot >= 0) {
+      const size = r * 3.1;
+      shade.mesh.setMatrixAt(slot, m4.compose(at.set(b.x, b.ground + .015, b.z), flat, wide.set(size, 1, size)));
+      shade.mesh.instanceMatrix.needsUpdate = true;
+    }
+  }
+
+  /* ---------- Walking ---------- */
+  function stop(arrived) {
+    const done = way?.done;
+    way = null; b.vx = b.vz = 0;
+    begin(standing);
+    done?.(arrived);
+  }
+  function plan() {
+    const y0 = solid.y0, y1 = solid.y1;
+    solid.y0 = solid.y1 = -99;
+    const path = route(world, b, way.to, b.r, { y: b.y });
+    solid.y0 = y0; solid.y1 = y1;
+    way.points = path.points; way.whole = path.whole; way.i = 0; way.still = 0; way.near = Infinity;
+    return path.points.length > 0;
+  }
+  function begin(name) { if (name !== act) { act = name; began = -1; } }
+
+  function walk(dt, who) {
+    const p = way.points[way.i], dx = p.x - b.x, dz = p.z - b.z, far = Math.hypot(dx, dz), speed = model.gait.speed[way.run ? 'run' : 'walk'];
+    if (far < Math.max(ARRIVE, speed * dt)) {
+      if (++way.i < way.points.length) return;
+      if (way.whole) { b.x = p.x; b.z = p.z; }
+      const end = way.yaw;
+      stop(way.whole);
+      if (end !== undefined) turning = end;
+      return;
+    }
+    let vx = dx / far, vz = dz / far;
+    /* The player is in the way: go round, on the side that is nearer to where we are going. */
+    if (who) {
+      const hx = who.x - b.x, hz = who.z - b.z, gap = Math.hypot(hx, hz), ahead = (hx * vx + hz * vz) / (gap || 1);
+      if (gap < r + HERO + .5 && ahead > .2 && Math.abs((who.y ?? 0) - b.y) < model.tall) {
+        const side = hx * vz - hz * vx > 0 ? 1 : -1, k = Math.min(1, (r + HERO + .5 - gap) / .4) * 1.3;
+        const px = -vz * side, pz = vx * side, l = Math.hypot(vx + px * k, vz + pz * k) || 1;
+        vx = (vx + px * k) / l; vz = (vz + pz * k) / l;
+      }
+    }
+    b.vx = vx * speed; b.vz = vz * speed;
+    step(dt);
+    if (who) {
+      /* never through the player */
+      const hx = b.x - who.x, hz = b.z - who.z, gap = Math.hypot(hx, hz), least = b.r + HERO;
+      if (gap < least && gap > 1e-4 && Math.abs((who.y ?? 0) - b.y) < model.tall) { b.x = who.x + hx / gap * least; b.z = who.z + hz / gap * least; }
+    }
+    a.yaw += turn(a.yaw, Math.atan2(b.vx || vx, b.vz || vz)) * Math.min(1, dt * TURN * 1.4);
+    /* Not getting any nearer: look for another way, twice, then give up. */
+    const left = Math.hypot(p.x - b.x, p.z - b.z);
+    if (left < way.near - .02) { way.near = left; way.still = 0; }
+    else if ((way.still += dt) > .9) { if (++way.tries > 2 || !plan()) stop(false); }
+    begin(way.run ? 'run' : 'walk');
+  }
+
+  /* ---------- Being walked into ---------- */
+  function shove(dt, who) {
+    const hx = b.x - who.x, hz = b.z - who.z, gap = Math.hypot(hx, hz), touch = solid.r + HERO + .07;
+    const near = gap < touch && Math.abs((who.y ?? 0) - b.y) < model.tall * .9;
+    if (near) {
+      const nx = gap > 1e-4 ? hx / gap : Math.sin(a.yaw), nz = gap > 1e-4 ? hz / gap : Math.cos(a.yaw), k = (touch - gap) / .07;
+      /* rocks away from you like a toy with a round bottom, and steps back if it may */
+      sway.vx += nx * k * dt * 9; sway.vz += nz * k * dt * 9;
+      if (calm > .6) { bump?.(a); a.bumps = (a.bumps ?? 0) + 1; }
+      calm = 0;
+      if (!way && give > 0 && who.moving !== false && Math.hypot(b.x + nx * .05 - post.x, b.z + nz * .05 - post.z) < give) {
+        b.vx = nx * .9; b.vz = nz * .9;
+        step(dt);
+        b.vx = b.vz = 0; pushed = 1; home = false;
+      }
+    } else calm += dt;
+    /* back to its post, once you have gone */
+    if (pushed && !way && calm > 1.2 && gap > touch + .6) { pushed = 0; home = true; a.walk(post.x, post.z, { yaw: a.yaw }).then(() => { home = false; }); }
+  }
+
+  /* ---------- Every frame ---------- */
+  a.update = (dt, time, who) => {
+    if (who && !way) shove(dt, who);
+    if (way) walk(dt, who);
+    else if (!b.grounded || b.y > b.ground) step(dt);
+    /* the body turns when the eyes cannot follow any more, or when it was told to */
+    const hero = target === 'hero', t = hero ? who : target;
+    if (!way) {
+      if (turning !== null) { const d = turn(a.yaw, turning); a.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * TURN * .7); if (Math.abs(d) < .01) turning = null; }
+      else if (t && act !== 'sit' && act !== 'sleep' && Math.abs(turn(a.yaw, Math.atan2(t.x - b.x, t.z - b.z))) > 1.15) turning = Math.atan2(t.x - b.x, t.z - b.z);
+    }
+    /* the rocking dies down */
+    sway.vx -= (sway.x * 60 + sway.vx * 7) * dt; sway.vz -= (sway.z * 60 + sway.vz * 7) * dt; sway.x += sway.vx * dt; sway.z += sway.vz * dt;
+    if (way || pushed || b.x !== a.x || b.z !== a.z || b.y !== a.y) settle();
+    show();
+
+    const p = Math.floor(time * POSES);
+    if (p === shown) return;
+    shown = p;
+    if (began < 0) began = p;
+    if (t) {
+      const dx = t.x - b.x, dz = t.z - b.z, far = Math.hypot(dx, dz);
+      /* the player's eyes, another actor's, or the point itself */
+      const high = hero ? t.y + 1.36 : t.tall ? t.y + t.tall * .8 : t.y ?? b.y + model.eye;
+      aim[0] = turn(a.yaw, Math.atan2(dx, dz)); aim[1] = Math.atan2(high - b.y - model.eye, Math.max(.3, far));
+      extra.look = Math.abs(aim[0]) < 2 ? aim : null;
+    } else extra.look = null;
+    extra.seat = seat ?? undefined; extra.carry = model.hold.children.length > 0;
+    model.strike(act, (p - began) / POSES, extra);
+    if (tone && lightAt) { light += (lightAt(b.x, b.z) - light) * .4; tone.setRGB(.62 + .38 * light, .64 + .36 * light, .76 + .24 * light); }
+  };
+
+  /* ---------- What it is told ---------- */
+  a.pose = name => { standing = name; if (!way) begin(name); };
+  a.look = to => { target = to ?? null; };
+  a.talk = on => { extra.talk = !!on; };
+  a.seat = h => { seat = h; };
+  a.face = (fx, fz) => { turning = Math.atan2(fx - b.x, fz - b.z); };
+  a.place = (px, pz, toYaw = a.yaw, py = b.y) => { if (way) stop(false); b.x = px; b.z = pz; b.y = py; b.vy = 0; b.grounded = true; a.yaw = toYaw; turning = null; post.x = px; post.z = pz; pushed = 0; step(0); settle(); show(); };
+  a.walk = (tx, tz, { run = false, yaw: end } = {}) => new Promise(done => {
+    if (way) stop(false);
+    if (!home) { post.x = tx; post.z = tz; pushed = 0; }
+    way = { to: { x: tx, z: tz }, run, yaw: end, done, tries: 0 };
+    turning = null;
+    if (!plan()) stop(Math.hypot(tx - b.x, tz - b.z) < ARRIVE * 2);
+  });
+  a.carry = object => { const old = model.hold.children[0] ?? null; if (old) model.hold.remove(old); if (object) model.hold.add(object); return old; };
+  a.spot = more => ({ id, who: a, title: name, verb: 'Μίλα', reach: r + 1.3, ...more });
+  a.remove = () => {
+    if (way) stop(false);
+    scene?.remove(root);
+    const i = world.solids.indexOf(solid);
+    if (i >= 0) { world.solids.splice(i, 1); world.grid = null; }
+    if (shade && slot >= 0) {
+      const other = shade.owners.pop();
+      if (other !== moved) { shade.owners[slot] = other; other(slot); }
+      shade.mesh.count = shade.owners.length; slot = -1;
+    }
+  };
+  /* When somebody leaves, the last shadow of the scene takes its place in the list. */
+  const moved = i => { slot = i; show(); };
+  Object.defineProperty(a, 'walking', { get: () => !!way });
+
+  scene?.add(root);
+  world.solids.push(solid); world.grid = null;
+  if (shade && shade.owners.length < ROOM) { slot = shade.owners.push(moved) - 1; shade.mesh.count = shade.owners.length; }
+  step(0);
+  settle(); show();
+  return a;
+}

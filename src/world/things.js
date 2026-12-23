@@ -7,7 +7,6 @@ import * as light from './light.js';
 import { C } from './palette.js';
 import { TAU, card, centred, crate, inset, join, mix, pack, paint, part, pipe, tone, tones, wear, write } from './kit.js';
 import { addVehicles } from './vehicles.js';
-import { addDesks } from './desks.js';
 
 /** Soil lies a little below the kerb's top, which is the height you stand at. */
 export const SOIL = KERB - .03;
@@ -342,5 +341,4 @@ export function addThings(b) {
   add(card([-.62, .014, .48], [.62, .014, .48], [.62, .014, -.48], [-.62, .014, -.48], at.mat), { lit: false, tint: DIM, at: pose(cx - .02, 0, cz + .02, Math.PI / 2 + .12) });
 
   addVehicles(b);
-  addDesks(b);
 }

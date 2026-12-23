@@ -1,5 +1,13 @@
-/* The music, rendered faster than real time: loudness, limits, loop, fades. */
+/* The music, rendered faster than real time: loudness, limits, loop, fades, and the way from the yard to a place and back.
+   Then a visit to every place that brings sounds: is all of it made? */
+import { readFile, readdir } from 'node:fs/promises';
+import { join } from 'node:path';
+import { ROOT } from '../browser.mjs';
 import { inspect } from '../report.mjs';
+
+/* The place is the example of docs/sound.md, word for word. */
+const EXAMPLE = (await readFile(join(ROOT, 'docs/sound.md'), 'utf8')).match(/```js\n(\/\*[^\n]*sounds\.js[\s\S]*?)```/)[1];
+const PLACES = (await readdir(join(ROOT, 'src/courses'), { recursive: true })).filter(f => /(^|[\\/])sounds\.js$/.test(f)).map(f => 'courses/' + f.replaceAll('\\', '/'));
 
 await inspect(async (page, ok) => {
   const r = await page.run(async () => {
@@ -38,4 +46,41 @@ await inspect(async (page, ok) => {
   ok('fades never jump', r.jump < .0005, `largest step between two samples ${(r.jump * 100).toFixed(4)}% of full volume`);
   ok('fades never leave a hole', Math.min(...r.sum) > -4 && Math.max(...r.sum) < 4, `total stays between ${n(Math.min(...r.sum))} and ${n(Math.max(...r.sum))} dB`);
   ok('back in the yard everything is as it was', Math.abs(r.end[0] - 1) < .01 && Math.abs(r.end[1] - 1) < .01 && r.end[2] < .01 && r.end[3] < .01, r.end.map(v => v.toFixed(3)).join(' '));
+
+  /* ---------- Yard, place, duel, yard ---------- */
+  const t = await page.run(async code => {
+    const lab = await import('/tools/lab.js'), [{ createMixer }, { createMusic }, { place }] = await Promise.all(['mixer', 'music', 'workshop'].map(f => import(`/src/audio/${f}.js`)));
+    const m = await import(URL.createObjectURL(new Blob([code.replace(/'(?:\.\.\/)+audio\//g, `'${location.origin}/src/audio/`)], { type: 'text/javascript' }))), band = { ...lab.sounds().band };
+    for (const [shelf, name, key, rate, x, more] of place('example', { SCORE: m.SCORE })) if (shelf === 'band') {
+      const buffer = new AudioBuffer({ length: x.length, sampleRate: rate }), list = band[name] ??= [];
+      buffer.copyToChannel(x, 0); list.push({ key, buffer, loop: more.loop }); list.full = more.last;
+    }
+    const S = 48000, secs = 40, ctx = new OfflineAudioContext(2, S * secs, S), mixer = createMixer(ctx), music = createMusic(ctx, mixer, band), diary = [];
+    mixer.levels({ music: 1, effects: 1, mute: false }, .001); music.set('yard', .001); music.tick(.9);
+    const acts = { 8: () => { music.play(m.SCORE); music.set('inside'); }, 20: () => music.layer('duel', 1), 27.2: () => { music.play(null); music.set('yard'); } };
+    for (let i = 1; i < secs * 2.5; i++) { const at = i * .4; ctx.suspend(at).then(() => { acts[+at.toFixed(1)]?.(); music.tick(1.3); diary.push([at, music.zero, music.leaving, Object.values(music.layers).filter(l => l.want).length]); ctx.resume(); }); }
+    const b = await ctx.startRendering(), l = lab.loudness(b), x = b.getChannelData(0), part = (a, z) => l.over.slice(Math.round(a * 10), Math.round(z * 10));
+    /* A click is a corner in the wave that is sharper than anything the instruments do by themselves. */
+    const sharp = (a, z) => { let top = 0; for (let i = a * S + 2; i < z * S; i++) top = Math.max(top, Math.abs(x[i] - 2 * x[i - 1] + x[i - 2])); return top; };
+    const home = diary.find(d => d[0] > 8 && d[1] > 8)?.[1] ?? 0, mean = list => 10 * Math.log10(list.reduce((s, v) => s + 10 ** (v / 10), 0) / list.length);
+    return { peak: l.peak, yard: mean(part(3, 8)), place: mean(part(13, 20)), duel: mean(part(22, 27)), back: mean(part(33, 39)), ways: [part(8, 12.5), part(27.2, 32)].map(p => [Math.min(...p), Math.max(...p)]), home, leaving: diary.at(-1)[2],
+      sharp: [Math.max(sharp(8, 13), sharp(20, 22), sharp(27, 33)), Math.max(sharp(2, 8), sharp(13, 20), sharp(22, 27), sharp(33, 39))] };
+  }, EXAMPLE);
+  ok('the music of a place is as loud as the yard', Math.abs(t.place - t.yard) < 2.5 && Math.abs(t.back - t.yard) < 3, `${n(t.yard)}, ${n(t.place)}, back ${n(t.back)} LUFS`);
+  ok('a duel is louder than the calm before it', t.duel > t.place + 1 && t.duel < t.place + 6, `${n(t.duel)} LUFS`);
+  ok('it begins about a second after it was asked for', t.home > 8.5 && t.home < 10.5, `${(t.home - 8).toFixed(2)} s`);
+  ok('no hole and no blow on the way', t.ways.every(([low, high]) => low > t.yard - 12 && high < t.yard + 6.5), t.ways.map(([a, z]) => `${n(a)} … ${n(z)}`).join(', then ') + ' LUFS');
+  ok('no distortion and no clicks there', t.peak < -1 && t.sharp[0] < t.sharp[1] * 1.6, `peak ${n(t.peak)} dB, sharpest corner ${t.sharp[0].toFixed(3)}, elsewhere ${t.sharp[1].toFixed(3)}`);
+  ok('nothing of the old piece is left behind', t.leaving === 0);
+
+  /* ---------- Every place that brings sounds ---------- */
+  await page.press('Enter'); await page.until('game.audio.parts.ctx?.state === "running"', 5000);
+  for (const file of PLACES) {
+    const p = await page.run(async file => {
+      const began = performance.now(), made = await Promise.race([game.audio.place(file), new Promise(r => setTimeout(r, 15000, 'late'))]), { here, shelves } = game.audio.parts;
+      game.audio.mood('inside');
+      return { made, ms: performance.now() - began, effects: Object.keys(shelves[file] ?? {}).length, music: !!here.score, air: here.about?.air?.beds?.length ?? 0 };
+    }, file);
+    ok(file, p.made === true && p.ms < 6000, `${p.effects} effects, ${p.music ? 'its own music' : 'no music'}, ${p.air} beds, after ${(p.ms / 1000).toFixed(1)} s`);
+  }
 }, { begin: false });

@@ -48,18 +48,14 @@ export const COURSES = {
   ] }
 };
 
-/** What stops you at the edges of the yard, and what it says when you insist. */
+/** What stops you at the edges of the yard, and what it says when you insist. `desks` and `gate` are added by src/world/yard.js,
+    with the first line of `cleaner`: what they say depends on how much of the pile is left (desks.js, doors.js, guard.js). */
 export const BARRIERS = {
   van: [
     { who: 'Χαρτί στο παρμπρίζ', voice: 'paper', text: '«Έρχομαι σε 5 λεπτά.»' },
     { text: 'Το χαρτί έχει κιτρινίσει. Κάτω δεξιά γράφει: Οκτώβριος 2009.' },
     { text: 'Παίρνεις το τηλέφωνο που αφήνει. Χτυπάει κάτι μέσα στο βαν.', sound: 'phone' },
     { text: 'Πέρασαν πέντε λεπτά. Το χαρτί εξακολουθεί να έχει δίκιο.' }
-  ],
-  desks: [
-    { text: 'Όλα τα θρανία της Κ25, το ένα πάνω στο άλλο. Βγήκαν για να στεγνώσει η αίθουσα.' },
-    { text: 'Σε στοίβα πειράζεις μόνο το πάνω πάνω. Και το πάνω πάνω είναι στα δυόμισι μέτρα.' },
-    { text: 'Κάποιος έχει χαράξει σε ένα: «Φέτος τελειώνω. 1998».' }
   ],
   cleaner: [
     { who: 'Φρουρός της Στοάς', voice: 'guard', text: 'Μόλις σφουγγάρισα.' },
@@ -88,11 +84,7 @@ export const THINGS = {
     { text: 'Έχει τρεις κλήσεις στο τζάμι. Η τρίτη είναι για τις άλλες δύο.' }
   ] },
   guard: { name: 'Φρουρός της Στοάς', verb: 'Μίλα', barrier: 'cleaner' },
-  note: { name: 'Χαρτί στο παρμπρίζ', verb: 'Διάβασε', barrier: 'van' },
-  blackboard: { name: 'Πίνακας', verb: 'Διάβασε', says: [
-    { who: 'Πίνακας', voice: 'paper', text: 'Το μάθημα αρχίζει μόλις γυρίσουν τα θρανία.' },
-    { text: 'Από κάτω, με μικρά γράμματα: «Τα θρανία γυρίζουν μόλις αρχίσει το μάθημα».' }
-  ] }
+  note: { name: 'Χαρτί στο παρμπρίζ', verb: 'Διάβασε', barrier: 'van' }
 };
 
 /** Buttons and labels. */

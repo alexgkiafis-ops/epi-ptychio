@@ -196,7 +196,8 @@ function east(k) {
   /* Under it: the arcade. Ceiling with a beam at every pillar, and the wall of the offices along the north. */
   const back = site('S', STOA.z0);
   add(quad([EAST - OUT, top, STOA.z0 - .1], [40 + OUT, top, STOA.z0 - .1], [40 + OUT, top, z1 + OUT], [EAST - OUT, top, z1 + OUT], [0, 0, 10, 2.2]), wall, { tint: deep(C.white), light: 'shade' });
-  add(rect(EAST, 40, 0, top), wall, { at: back.at, tint: shade, light: 'shade' });
+  /* A little way past the corner, or a hairline of sky opens where the two walls meet. */
+  add(rect(EAST - .012, 40, 0, top), wall, { at: back.at, tint: shade, light: 'shade' });
   for (const [x, z] of STOA_PILLARS) {
     add(block(x - .35, x + .35, 0, top, z - .35, z + .35, { size: TILE, skip: 'yY' }), wall, { tint: C.white });
     add(block(x - .22, x + .22, top - BEAM, top, STOA.z0, z - .35, { size: TILE, skip: 'Yz' }), wall, { tint: deep(C.white), light: 'shade' });

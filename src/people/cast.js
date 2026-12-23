@@ -1,0 +1,56 @@
+/* The people of the department, finished and ready to use. Every one is a look for person() with a name, a voice and one line.
+     CAST            id → { name, voice, line, look }
+     cast(id, more)  → a model: person() with that look, and `more` over it (another colour, one more thing to carry)
+     role(id, more)  → { id, name, voice, model }, to spread into game.actor({ ...role('porter'), x: 2, z: -3 })
+   src/people/gallery.js stands them all in a row. No name or face of a real person (docs/rules.md). */
+import { person } from './people.js';
+
+export const CAST = {
+  porter: { name: 'Ο Πορτιέρης', voice: 'guard', line: 'Δεν περνάει κανείς. Εγώ απλώς το ανακοινώνω.',
+    look: { species: 'bulldog', build: 'broad', top: ['uniform', '#26364f', '#f2c230'], bottom: ['trousers', '#26364f'], shoes: ['boots', '#2a2430'], extras: ['cap', 'badge'], hat: '#26364f', hat2: '#f2c230', face: { lids: .5, frown: .3 } } },
+  freshman: { name: 'Η Πρωτοετής', voice: 'thought', line: 'Ψάχνω το αμφιθέατρο. Από τον Οκτώβριο.',
+    look: { species: 'rabbit', build: ['short', { tall: 1.3 }], fur: '#d9c2a4', top: ['hoodie', '#e8b21e'], bottom: ['jeans', '#4a6a9a'], shoes: ['sneakers', '#f1ede2', '#d8321f'], extras: ['backpack', 'lanyard'], pack: '#d8321f', lanyard: '#2a4fa8', marks: ['blush'], face: { lids: 0 } } },
+  eternal: { name: 'Ο Αιώνιος', voice: 'door', line: 'Χρωστάω ένα μάθημα. Το ίδιο, από τότε που ήταν καινούργιο το κτίριο.',
+    look: { species: 'tortoise', build: { tall: 1.56, round: .75, legs: .32 }, top: ['tracksuit', '#7a2a3a', '#e8d6b0'], bottom: ['tracksuit', '#7a2a3a', '#e8d6b0'], shoes: ['slippers', '#5a7a9a', '#e8d6b0'], extras: ['frappe'], marks: ['bags'], face: { lids: .62 }, style: { bounce: .5, swing: .5 } } },
+  nerd: { name: 'Ο Διαβασμένος', voice: 'office', line: 'Έχω σημειώσεις για όλα. Δεν ξέρω ποια είναι ποια.',
+    look: { species: 'owl', build: ['short', { tall: 1.3, round: .8 }], top: ['vest', '#b8742a', '#7a2a3a'], bottom: ['trousers', '#5a5048'], shoes: ['loafers', '#5a3a22', '#f2c230'], extras: ['glasses', 'papers'], face: { lids: .22 } } },
+  hacker: { name: 'Η Αλεπού', voice: 'thought', line: 'Δεν ακούω μουσική. Απλώς δεν θέλω να μου μιλάνε.',
+    look: { species: 'fox', build: 'thin', top: ['hoodie', '#2a2a34'], bottom: ['jeans', '#2a2a34'], shoes: ['boots', '#2a2430'], extras: ['headphones', 'phone'], phones: '#8ad0f0', face: { lids: .5, frown: .15 } } },
+  secretary: { name: 'Η Γραμματέας', voice: 'office', line: 'Η αίτηση θέλει σφραγίδα. Η σφραγίδα θέλει αίτηση.',
+    look: { species: 'donkey', build: { tall: 1.7, round: .6 }, top: ['sweater', '#8a4a7a', '#e8d6b0'], bottom: ['skirt', '#5a5048'], shoes: ['loafers', '#2a2430', '#f2c230'], extras: ['glasses', 'scarf', 'clipboard'], frames: '#d8321f', scarf: '#e8d6b0', scarf2: '#8a4a7a', face: { lids: .5, frown: .25 } } },
+  official: { name: 'Ο Υπάλληλος', voice: 'office', line: 'Ωράριο κοινού: 11:00 με 11:10. Ήταν χθες.',
+    look: { species: 'stork', build: 'official', top: ['suit', '#6a6a76', '#4a5a8a'], bottom: ['trousers', '#6a6a76'], shoes: ['loafers', '#2a2430', '#b8b0a0'], extras: ['glasses', 'lanyard', 'clipboard'], lanyard: '#d8321f', face: { lids: .46, frown: .1 }, style: { bounce: .6 } } },
+  minotaur: { name: 'Ο Μινώταυρος', voice: 'door', line: 'Φυλάω τον λαβύρινθο. Τον λένε Γραμματεία.',
+    look: { species: 'bull', build: 'giant', top: ['blazer', '#8a6a3a', '#5a3a22'], bottom: ['trousers', '#4a4038'], shoes: 'bare', extras: ['glasses', 'bowtie'], tie: '#d8321f', frames: '#f2c230', face: { lids: .34, frown: .3 } } },
+  mouse: { name: 'Το Ποντίκι', voice: 'thought', line: 'Είμαι περιφερειακή συσκευή. Μη με κουνάς.',
+    look: { species: 'mouse', build: 'mite', top: ['tee', '#d8321f', '#f1ede2'], bottom: 'bare', shoes: 'bare', face: { lids: 0 }, style: { bounce: 1.6 } } },
+  professor: { name: 'Ο Καθηγητής', voice: 'door', line: 'Είναι προφανές. Η απόδειξη αφήνεται ως άσκηση.',
+    look: { species: 'goat', build: ['tall', { round: .3 }], top: ['blazer', '#5a6a4a', '#b8742a'], bottom: ['trousers', '#8a7a5a'], shoes: ['loafers', '#5a3a22', '#f2c230'], extras: ['glasses', 'tie'], tie: '#b8742a', face: { lids: .36, frown: .1 } } },
+  cook: { name: 'Ο Κυλικειάρχης', voice: 'guard', line: 'Τυρόπιτα έχει. Τυρί δεν έχει.',
+    look: { species: 'bear', build: 'round', fur: '#eee6d6', alt: '#fbf6ea', top: ['apron', '#4a8ac8', '#f7f2e4'], bottom: ['trousers', '#4a4a5a'], shoes: ['slippers', '#8a2238', '#e8c9a0'], extras: ['cap', 'moustache'], hat: '#f7f2e4', hat2: '#f7f2e4', hair: '#5a4a44', face: { lids: .3 } } },
+  gull: { name: 'Ο Γλάρος', voice: 'guard', line: 'Αυτό το κουλούρι το βρήκα. Στο χέρι σου.',
+    look: { species: 'gull', build: { tall: 1.5, round: .55 }, top: ['tracksuit', '#2a2a34', '#f1ede2'], bottom: 'bare', shoes: 'bare', extras: ['shades', 'bag'], pack: '#2a2a34', face: { lids: .3, frown: .4 }, style: { swagger: 1.6 } } },
+  crow: { name: 'Η Κουρούνα', voice: 'paper', line: 'Προβλέπω βροχή στις εξετάσεις. Κάθε χρόνο πέφτω μέσα.',
+    look: { species: 'crow', build: 'thin', top: ['coat', '#3a3048', '#d8321f'], bottom: ['trousers', '#2a2430'], shoes: ['boots', '#2a2430'], extras: ['scarf'], scarf: '#d8321f', scarf2: '#f2c230', face: { lids: .28, frown: -.2 } } },
+  rep: { name: 'Ο Εκπρόσωπος', voice: 'office', line: 'Ψήφισέ με. Υπόσχομαι περισσότερες υποσχέσεις.',
+    look: { species: 'frog', build: ['short', { tall: 1.36, round: .85 }], top: ['suit', '#2a4fa8', '#d8321f'], bottom: ['trousers', '#2a4fa8'], shoes: ['loafers', '#2a2430', '#f2c230'], extras: ['tie', 'badge'], tie: '#d8321f', face: { lids: .1 } } },
+  erasmus: { name: 'Ο Erasmus', voice: 'thought', line: 'Ήρθα για ένα εξάμηνο. Η γυάλα είναι για το κλίμα.',
+    look: { species: 'fish', build: { tall: 1.66, round: .35 }, fur: '#f28a1e', top: ['shirt', '#3aa6a0', '#f2c230'], bottom: ['shorts', '#d8c8a0'], shoes: ['sandals', '#5a3a22'], extras: ['backpack'], pack: '#4a5a8a', face: { lids: 0 } } },
+  assistant: { name: 'Η Βοηθός', voice: 'guard', line: 'Οι ώρες γραφείου μου είναι όταν δεν είσαι εδώ.',
+    look: { species: 'cat', pattern: 'plain', build: { tall: 1.58, round: .3 }, fur: '#2e2a36', alt: '#f1ede2', top: ['sweater', '#3a7a6a', '#e8d6b0'], bottom: ['trousers', '#4a4038'], shoes: ['boots', '#5a3a22'], extras: ['glasses', 'lanyard'], frames: '#f1ede2', lanyard: '#f2c230', face: { lids: .52, frown: .1 } } },
+  technician: { name: 'Ο Τεχνικός', voice: 'door', line: 'Το εργαστήριο δουλεύει. Αρκεί να μην το ανοίξει κανείς.',
+    look: { species: 'hedgehog', build: ['short', { tall: 1.24 }], top: ['coat', '#e8e4d8', '#4a8ac8'], bottom: ['jeans', '#3d4f7a'], shoes: ['sneakers', '#3a7a5a'], extras: ['lanyard'], lanyard: '#3a7a5a', face: { lids: .12 } } },
+  sheep: { name: 'Το Πρόβατο', voice: 'thought', line: 'Πού πάμε; Δεν ξέρω, ακολουθώ τον μπροστινό.',
+    look: { species: 'sheep', build: { tall: 1.52, round: .7 }, top: ['hoodie', '#8a8a96'], bottom: ['tracksuit', '#4a4a5a', '#f1ede2'], shoes: ['sneakers', '#f1ede2', '#4a8ac8'], extras: ['beanie', 'phone'], hat: '#3a7a5a', hat2: '#f2c230', face: { lids: .3 } } },
+  eager: { name: 'Ο Πρόθυμος', voice: 'thought', line: 'Έφερα τις σημειώσεις! Τίνος είναι, δεν ξέρω.',
+    look: { species: 'dog', build: { tall: 1.56, round: .4 }, top: ['tee', '#f1ede2', '#2a4fa8'], bottom: ['shorts', '#4a6a4a'], shoes: ['sneakers', '#2a4fa8'], extras: ['backpack'], pack: '#e8b21e', marks: ['patch', 'freckles'], face: { lids: 0 }, style: { bounce: 1.5 } } },
+  bursar: { name: 'Ο Ταμίας', voice: 'office', line: 'Το παράβολο πληρώθηκε. Λείπει το παράβολο για την απόδειξη.',
+    look: { species: 'pig', build: { tall: 1.5, round: .9 }, top: ['vest', '#4a5a3a', '#8a2238'], bottom: ['trousers', '#3a3a44'], shoes: ['loafers', '#2a2430', '#f2c230'], extras: ['glasses', 'tie'], tie: '#8a2238', frames: '#b8842a', face: { lids: .4, frown: .2 } } },
+  mother: { name: 'Η Μάνα', voice: 'guard', line: 'Έφαγες; Πήρες πτυχίο; Με αυτή τη σειρά.',
+    look: { species: 'rabbit', ears: 'flop', build: 'round', fur: '#f1e9dc', alt: '#fbf6ee', top: ['sweater', '#d86a8a', '#f7f2e4'], bottom: ['skirt', '#5a4a7a'], shoes: ['slippers', '#d86a8a', '#f7f2e4'], extras: ['scarf', 'tupper'], scarf: '#5a4a7a', scarf2: '#f2c230', marks: ['blush'], face: { lids: .2, frown: -.3 } } },
+  invigilator: { name: 'Ο Επιτηρητής', voice: 'door', line: 'Τα μάτια στην κόλλα σου. Τα δικά μου είναι παντού.',
+    look: { species: 'bear', build: 'broad', top: ['suit', '#2a2430', '#f1ede2'], bottom: ['trousers', '#2a2430'], shoes: ['loafers', '#2a2430', '#b8b0a0'], extras: ['shades', 'tie'], tie: '#2a2430', face: { lids: .3, frown: .4 } } }
+};
+
+export const cast = (id, more) => person({ ...CAST[id].look, ...more });
+export const role = (id, more) => ({ id, name: CAST[id].name, voice: CAST[id].voice, model: cast(id, more) });

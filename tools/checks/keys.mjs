@@ -15,6 +15,8 @@ await inspect(async (page, ok) => {
   const still = r => Math.hypot(r.east, r.south) < .01, fixed = r => Math.abs(r.yaw) + Math.abs(r.pitch) < .001;
   const deg = v => `${Math.round(v * 180 / Math.PI)}°`, metres = r => `${r.east.toFixed(1)} m east, ${r.south.toFixed(1)} m south`;
 
+  /* The first second has a few long frames, and the game counts at most .1 s for each, so a key held then does less. Here only which key does what matters. */
+  await sleep(2000);
   for (const [code, turned] of [['ArrowRight', r => r.yaw < -.5 && !r.pitch], ['ArrowLeft', r => r.yaw > .5 && !r.pitch], ['ArrowUp', r => r.pitch < -.3 && !r.yaw], ['ArrowDown', r => r.pitch > .3 && !r.yaw]]) {
     const r = await hold(code, 500);
     ok(`${code} turns the camera and nothing else`, turned(r) && still(r), `${deg(-r.yaw)} right, ${deg(r.pitch)} down`);

@@ -1,10 +1,25 @@
-/* Joins the motor (where the pigeon is) to the model (what you see). */
+/* Joins the motor (where the pigeon is) to the model (what you see), and looks after what it carries on its head.
+
+     avatar() → { root, shadow, triangles, strikes,
+       enter(scene)   show(m, dt, light)   hide(hidden)
+       carry(object3D | null, { weight, hold, sink }) → what it carried before. carrying: what is up there now, or null
+           The thing stands on the head on the middle of its own underside, whatever its origin is, and keeps its size and its turn.
+           weight: 0 to 1, how much the neck gives. Left out, it is guessed from the size: a letter .15, a desk 1.
+           hold: both wings go up to steady it. Left out: for anything heavier than .3
+           sink: metres the head goes up into it, for a hat, or for a desk that rests on its top with the legs hanging down
+       launch(m, to, done)   lets go: it flies in an arc and comes to stand at `to` ({ x, y, z }), in the scene. Then done(object)
+     }
+   What is carried moves at the pigeon's own sixteen poses a second. What is thrown moves on every frame, like the world. */
 import * as THREE from 'three';
 import { PIGEON_SCALE } from '../config.js';
 import { sheet } from '../engine/paint.js';
-import { ACTS, blend } from './moves.js';
-import { phase } from './motor.js';
+import { TIP, burden, sway } from './load.js';
+import { blend, figure } from './moves.js';
 import { pigeon } from './pigeon.js';
+
+const S = PIGEON_SCALE;
+/** A throw that nobody aimed lands this far ahead. Its arc is as high as this much gravity makes it. */
+const THROW = 3.6, FALL = 16, BOUNCE = .2;
 
 /** A dark spot on the ground: the only shadow a character has. */
 export function spot(size = 1.2) {
@@ -20,29 +35,104 @@ export function spot(size = 1.2) {
 
 export function avatar() {
   const model = pigeon(), shadow = spot(), tone = model.body.material.color;
-  model.root.scale.setScalar(PIGEON_SCALE);
-  let act = null, shown = null, from = null, light = 1;
-  const a = { root: model.root, shadow, triangles: model.triangles, strikes: 0 };
+  const seat = new THREE.Group(), pivot = new THREE.Group(), crown = new THREE.Vector3(), box = new THREE.Box3();
+  model.root.scale.setScalar(S);
+  seat.scale.setScalar(1 / S); model.root.add(seat);
+  pivot.rotation.order = 'YXZ';
+  let look = null, shown = null, light = 1, lift = 0, flash = 0, since = 0, again = false, scene = null, load = null, flight = null;
+  const a = { root: model.root, shadow, triangles: model.triangles, strikes: 0, get carrying() { return load?.object ?? null; }, get load() { return load; } };
 
-  a.enter = scene => { scene.add(model.root, shadow); };
+  /* ---------- On the head ---------- */
+
+  a.carry = (object, { weight, hold, sink = 0 } = {}) => {
+    const old = load?.object ?? null;
+    if (old) { seat.remove(old); old.position.set(0, 0, 0); }
+    load = null; again = true;
+    if (!object) return old;
+    object.removeFromParent(); object.position.set(0, 0, 0); object.updateMatrixWorld(true);
+    box.setFromObject(object);
+    if (box.isEmpty()) { box.min.set(-.15, 0, -.15); box.max.set(.15, .3, .15); }
+    object.position.set(-(box.min.x + box.max.x) / 2, -box.min.y - sink, -(box.min.z + box.max.z) / 2);
+    seat.add(object);
+    load = burden(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z, { weight, hold, sink });
+    load.object = object;
+    return old;
+  };
+  function rest() {
+    const l = load, tip = model.crown(crown);
+    seat.position.set(crown.x + l.x / S, crown.y + Math.max(0, l.y) / S, crown.z + l.z / S);
+    seat.rotation.set(tip * .5 + l.z * TIP, 0, -l.x * TIP);
+  }
+
+  /* ---------- Through the air ---------- */
+
+  a.launch = (m, to, done) => {
+    const l = load, b = m.body;
+    if (!l || !scene) return done?.(null);
+    land();
+    load = null; again = true;
+    seat.updateWorldMatrix(true, false);
+    const o = l.object, e = seat.matrixWorld.elements, half = l.tall / 2, y0 = e[13] - l.sink + half;
+    to ??= { x: b.x + Math.sin(m.yaw) * THROW, y: b.ground, z: b.z + Math.cos(m.yaw) * THROW };
+    /* It turns over about its middle, so that is the point that flies. */
+    pivot.position.set(e[12], y0, e[14]); pivot.rotation.set(0, m.yaw, 0);
+    scene.add(pivot); pivot.add(o); o.position.y += l.sink - half;
+    const far = Math.hypot(to.x - e[12], to.z - e[14]), secs = Math.max(.4, Math.min(1.1, .32 + far * .09));
+    flight = { o, done, scene, half, t: 0, secs, x0: e[12], y0, z0: e[14], x1: to.x, y1: (to.y ?? b.ground) + half, z1: to.z, high: FALL * secs * secs / 8, turns: far > 1.5 ? 1 : 0, down: false };
+  };
+  function fly(m, dt) {
+    const f = flight, u = (f.t += dt) / f.secs, v = (f.t - f.secs) / BOUNCE;
+    if (u < 1) {
+      pivot.position.set(f.x0 + (f.x1 - f.x0) * u, f.y0 + (f.y1 - f.y0) * u + 4 * f.high * u * (1 - u), f.z0 + (f.z1 - f.z0) * u);
+      pivot.rotation.x = u * f.turns * Math.PI * 2;
+    } else if (v < 1) {
+      if (!f.down) { f.down = true; m.events.push({ type: 'drop', x: f.x1, z: f.z1 }); }
+      pivot.position.set(f.x1, f.y1 + .5 * f.high * v * (1 - v), f.z1);
+      pivot.rotation.x = 0;
+    } else land();
+  }
+  /* Where it was going, at once. */
+  function land() {
+    const f = flight;
+    if (!f) return;
+    flight = null;
+    pivot.position.set(f.x1, f.y1, f.z1); pivot.rotation.x = 0;
+    f.scene.attach(f.o); f.scene.remove(pivot);
+    f.done?.(f.o);
+  }
+
+  /* ---------- Every frame ---------- */
+
+  a.enter = s => { land(); scene = s; s.add(model.root, shadow); };
   /** light: 0 in deep shade, 1 in the sun. */
   a.show = (m, dt, lit = 1) => {
     const b = m.body, x = b.x + m.soft.x, y = b.y + m.soft.y, z = b.z + m.soft.z;
-    model.root.position.set(x, y, z);
-    model.root.rotation.y = m.yaw;
-    if (m.fresh) {
-      const q = ACTS[m.act === 'land' ? 'jump' : m.act].pose(phase(m));
-      /* The first pose of a new act is halfway from the last one. */
-      if (m.act !== act) { from = shown; act = m.act; } else from = null;
-      shown = from ? blend(from, q, .5) : q;
+    since += dt;
+    if (m.fresh || again) {
+      /* Somebody took it off the head without a word: then it is not carried any more. */
+      if (load && load.object.parent !== seat) load = null;
+      if (load) sway(load, m, since);
+      const q = figure(m, load), d = m.doing, now = d ? d.name : m.act;
+      /* The first pose of a new act is halfway from the last one. A blow and a spell do not wait, and a blow shows white. */
+      const sudden = now === 'hurt' || now === 'frozen';
+      flash = now === 'hurt' && look !== 'hurt' ? 2 : Math.max(0, flash - 1);
+      shown = now !== look && shown && !sudden ? blend(shown, q, .5) : q;
+      look = now;
       model.strike(shown);
-      m.fresh = false; a.strikes++;
+      lift = shown.air * S;
+      if (load) rest();
+      m.fresh = again = false; since = 0; a.strikes++;
     }
-    const up = Math.max(0, y - b.ground);
+    model.root.position.set(x, y + lift, z);
+    model.root.rotation.y = m.yaw;
+    const up = Math.max(0, y + lift - b.ground);
     shadow.position.set(x, b.ground + .015, z);
     shadow.scale.setScalar(1 - Math.min(.5, up * .45));
     light += (lit - light) * Math.min(1, dt * 8);
-    tone.setRGB(.62 + .38 * light, .64 + .36 * light, .76 + .24 * light);
+    /* White for the two poses after a blow, and cold for as long as something holds it. */
+    const glow = flash > 0 ? 1.7 : 1, cold = look === 'frozen' ? 1 : 0;
+    tone.setRGB((.62 + .38 * light) * glow * (1 - .2 * cold), (.64 + .36 * light) * glow, (.76 + .24 * light) * glow * (1 + .22 * cold));
+    if (flight) fly(m, dt);
   };
   a.hide = hidden => { model.root.visible = !hidden; };
   return a;

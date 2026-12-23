@@ -1,4 +1,6 @@
-/* The pigeon from demos/stop-motion.html: same shapes, same paint, same poses. */
+/* The pigeon from demos/stop-motion.html: same shapes, same paint, same poses.
+   pigeon() → the rig of engine/rig.js, with strike(pose) and crown(to). */
+import * as THREE from 'three';
 import { feathers, fill, paint } from '../engine/paint.js';
 import { loft, pose } from '../engine/shapes.js';
 import { rig } from '../engine/rig.js';
@@ -6,6 +8,8 @@ import { INK } from '../engine/ink.js';
 import { SHIN, SOLE, THIGH } from './moves.js';
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
+/** The top of the head, above the joint that turns it. */
+const CROWN = .2;
 const grey = ['#3f4a60', '#58657d', '#74829b', '#8f9db4', '#abb8c9', '#ccd6de'];
 
 const art = () => {
@@ -98,26 +102,38 @@ export function pigeon() {
     ...['L', 'R'].flatMap(s => [part('hip' + s, 'thigh'), part('knee' + s, 'knee'), part('knee' + s, 'shin'), part('knee' + s, 'sock'), part('ankle' + s, 'sole'), part('ankle' + s, 'shoe')])
   ]);
   const j = r.joints, wings = [j.wingL, j.wingR], legs = ['L', 'R'].map(s => ({ hip: j['hip' + s], knee: j['knee' + s], ankle: j['ankle' + s] }));
+  const spine = [j.hips, j.torso, j.neck, j.head], top = new THREE.Matrix4();
 
   /** Take a pose from moves.js. The legs are bent so that each foot ends up where the pose wants it. */
   r.strike = q => {
-    j.hips.position.y = q.hips;
+    const reach = q.reach ?? 1, shift = q.shift ?? 0, splay = (q.splay ?? 0) * RAD;
+    j.hips.position.set(0, q.hips, shift);
     j.torso.rotation.set(q.lean * RAD, q.twist * RAD, q.roll * RAD);
     j.torso.scale.set(1 / Math.sqrt(q.squash), q.squash, 1 / Math.sqrt(q.squash));
     j.neck.rotation.set((q.headX - q.lean + q.bob * 160) * RAD, (q.headY - q.twist) * RAD, -q.roll * RAD);
+    j.neck.scale.y = reach;
     j.head.position.z = .03 + q.bob;
     j.head.rotation.x = -q.bob * 160 * RAD;
+    j.head.scale.y = 1 / reach;
     j.tie.rotation.x = -(q.tie + q.lean * .6) * RAD;
     j.tail.rotation.x = q.tail * RAD;
     wings.forEach((w, i) => w.rotation.set(-q.swing[i] * RAD, 0, (i ? -1 : 1) * q.flare[i] * RAD));
     legs.forEach((l, i) => {
-      const f = q.feet[i], dy = q.hips - f.y, d = Math.min(Math.hypot(f.z, dy), THIGH + SHIN - .002);
-      const hip = Math.atan2(f.z, dy) + Math.acos((THIGH ** 2 + d * d - SHIN ** 2) / (2 * THIGH * d));
+      const f = q.feet[i], z = f.z - shift, dy = q.hips - f.y, d = Math.min(Math.hypot(z, dy), THIGH + SHIN - .002);
+      const hip = Math.atan2(z, dy) + Math.acos((THIGH ** 2 + d * d - SHIN ** 2) / (2 * THIGH * d));
       const knee = Math.PI - Math.acos((THIGH ** 2 + SHIN ** 2 - d * d) / (2 * THIGH * SHIN));
-      l.hip.rotation.x = -hip;
+      l.hip.rotation.set(-hip, 0, (i ? -1 : 1) * splay);
       l.knee.rotation.x = knee;
       l.ankle.rotation.x = f.pitch * RAD + hip - knee;
     });
+  };
+  /** Where the top of the head is after the last strike, in the pigeon's own units: fills `to` (a Vector3).
+      Returns how far the head is tipped forwards, in radians. */
+  r.crown = to => {
+    for (const b of spine) b.updateMatrix();
+    top.multiplyMatrices(j.hips.matrix, j.torso.matrix).multiply(j.neck.matrix).multiply(j.head.matrix);
+    to.set(0, CROWN, 0).applyMatrix4(top);
+    return Math.atan2(top.elements[6], top.elements[5]);
   };
   return r;
 }

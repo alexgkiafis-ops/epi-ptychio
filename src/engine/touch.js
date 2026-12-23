@@ -15,7 +15,8 @@ export function push(at, x, y) {
 }
 
 /** on: { walk(right, ahead), turn(dx, dy) in radians, tap(), stick(at, dx, dy) }.
-    stick is for drawing it: at is its middle in pixels, or null when nobody holds it. */
+    stick is for drawing it: at is its middle in pixels, or null when nobody holds it.
+    playing(): see input.js. While the player only watches, no finger walks. */
 export function createTouch(stage, on, playing) {
   let thumb = null, eye = null;
   const whose = e => [thumb, eye].find(f => f?.id === e.pointerId);
@@ -25,7 +26,7 @@ export function createTouch(stage, on, playing) {
     if (e.pointerType === 'mouse' || !playing()) return;
     const x = e.clientX, y = e.clientY, f = { id: e.pointerId, x, y, at: { x, y }, from: [x, y], since: e.timeStamp, moved: false };
     /* On a phone held upright the thumb does not reach the upper half, so up there the whole width turns the camera. */
-    const left = x < innerWidth * .45 && (innerWidth > innerHeight || y > innerHeight * .45);
+    const left = playing() !== 'watch' && x < innerWidth * .45 && (innerWidth > innerHeight || y > innerHeight * .45);
     if (left && !thumb) hold(thumb = f); else eye ??= f;
   });
   addEventListener('pointermove', e => {

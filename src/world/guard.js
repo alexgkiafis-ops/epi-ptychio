@@ -1,5 +1,7 @@
 /* Ο Φρουρός της Στοάς: a large cat in a cleaner's smock and a headscarf, holding a mop the way
-   a palace guard holds a halberd, on the one piece of floor that is still dry. Metres, facing +z. */
+   a palace guard holds a halberd, on the one piece of floor that is still dry. Metres, facing +z.
+     createGuard()   { root, update(dt, time, who), scold() }
+     GUARD_SAYS      what it has noticed about the pile of desks, one line for each of its steps (layout.js, STEPS) */
 import * as THREE from 'three';
 import { POSES } from '../config.js';
 import { fill } from '../engine/paint.js';
@@ -224,6 +226,23 @@ function between(a, b, k) {
   }
   return mixed;
 }
+
+/* It stacked them, it counts them, and it does not leave the arcade to do either. */
+export const GUARD_SAYS = [
+  'Δεκαοχτώ θρανία σε τρία πατώματα. Τα στοίβαξα μόνη μου. Δεν ακουμπάμε.',
+  'Λείπει ένα από την κορυφή. Το πήρε αυτός που γύρισε στην τάξη. Το θρανίο ακολουθεί τον φοιτητή.',
+  'Δύο λείπουν. Από πάνω, όπως πρέπει. Στοίβα είναι, όχι μπουφές.',
+  'Πήραν και το θρανίο με την καρέκλα μου. Από εκεί πάνω επέβλεπα τη στοά.',
+  'Τέσσερα πίσω στην τάξη. Εκεί μέσα πατάνε με παπούτσια. Το ξέρω, δεν χρειάζεται να δω.',
+  'Το πάνω πάτωμα τελείωσε. Μένουν δύο. Η στοά, πάντως, δεν στέγνωσε.',
+  'Άρχισαν το μεσαίο. Από την άκρη, με τη σειρά. Κάποιος τους έμαθε τρόπους.',
+  'Εφτά. Η στοίβα κόντυνε τόσο που τη βλέπω στα μάτια. Δεν μου αρέσει αυτό που βλέπω.',
+  'Οχτώ. Αν συνεχίσουν έτσι, θα πρέπει να σφουγγαρίσω και εκεί που στέκονταν.',
+  'Εννιά. Και μην κοιτάς την κάτω σειρά. Οι καρέκλες είναι ανάποδα επίτηδες.',
+  'Δέκα. Στο μεσαίο έμεινε ένα θρανίο. Κάθεται εκεί πάνω σαν να μην ξέρει.',
+  'Έμεινε η κάτω σειρά. Αυτή φεύγει όλη μαζί ή καθόλου: το ένα θρανίο κρατάει το άλλο.',
+  'Έφυγε και η κάτω σειρά. Ένα πήγε στην τάξη, τα άλλα τα ζήτησε η Γραμματεία, για την ουρά. Ο δρόμος άνοιξε.'
+].map(text => ({ who: 'Φρουρός της Στοάς', voice: 'guard', text }));
 
 export function createGuard() {
   const r = cat(), j = r.joints, shadow = spot(1.5);

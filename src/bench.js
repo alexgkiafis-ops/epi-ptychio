@@ -56,6 +56,12 @@ export async function run(game, secs = 4, tell = () => {}) {
   tell('αίθουσα');
   await game.travel('k25'); await wait(1200);
   out.push({ name: 'αίθουσα', ...await count(secs), ms: cost(game), calls: game.view.renderer.info.render.calls, triangles: game.view.renderer.info.render.triangles, size: `${game.view.width}×${game.view.height}` });
+  /* Everybody is back. */
+  if (game.place.fill) {
+    game.place.fill({ count: 12 }); await wait(600);
+    const r = await count(secs), ms = cost(game), { calls, triangles } = game.view.renderer.info.render;
+    out.push({ name: 'αίθουσα, όλοι μέσα', ...r, ms, calls, triangles, size: `${game.view.width}×${game.view.height}` });
+  }
   game.choose('lines', lines);
   return out;
 }

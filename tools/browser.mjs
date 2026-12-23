@@ -1,11 +1,14 @@
 /* Drives a headless Chrome over its own debugging protocol. No packages needed: Node has WebSocket.
-   Sound is always muted, and the profile is a temporary folder that is deleted afterwards. */
-import { spawn } from 'node:child_process';
-import { rmSync } from 'node:fs';
+   Sound is always muted, and the profile is a temporary folder that is deleted afterwards.
+   Many run on one computer, so Chrome gets a hard limit on its memory (as in cap.sh) and on its life: if the tool that opened it
+   is killed, it does not stay behind for ever. Where there is no systemd it runs without them. */
+import { spawn, spawnSync } from 'node:child_process';
+import { readFileSync, rmSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { setFlagsFromString } from 'node:v8';
 
 export const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -24,19 +27,33 @@ export async function serve({ built = false } = {}) {
   return { url: s.resolvedUrls.local[0], outDir, close: async () => { await s.close(); await rm(outDir, { recursive: true, force: true }); } };
 }
 
-/** gpu: use the graphics card. cores: '0,1' pins Chrome to those processor threads. phone: a touch screen with fine pixels, no mouse. */
-export async function launch({ gpu = false, cores = null, width = 1280, height = 720, phone = false, flags = [] } = {}) {
+setFlagsFromString('--max-old-space-size=1000');   /* the tool itself: a script that fills a list for ever stops here */
+const LIFE = 1200;   /* seconds */
+/* With a session bus Chrome would move itself out of the limit, into a scope of its own. */
+let caps;
+const capped = (memory, command) => {
+  caps ??= process.platform === 'linux' && spawnSync('systemd-run', ['--user', '--scope', '-q', 'true'], { stdio: 'ignore' }).status === 0;
+  return caps ? ['systemd-run', '--user', '--scope', '-q', '-p', `MemoryMax=${memory}`, '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue', '-p', `RuntimeMaxSec=${LIFE}`, 'env', 'DBUS_SESSION_BUS_ADDRESS=disabled:', ...command] : command;
+};
+/* Otherwise a signal ends Node without its 'exit', and with it goes the last chance to close Chrome. */
+let signals = false;
+const heed = () => { if (!signals) for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(s, () => process.exit(1)); signals = true; };
+
+/** gpu: use the graphics card. cores: '0,1' pins Chrome to those processor threads. phone: a touch screen with fine pixels, no mouse.
+    memory: what all of Chrome may use together. One tab of the game needs about half a GB. */
+export async function launch({ gpu = false, cores = null, width = 1280, height = 720, phone = false, flags = [], memory = '2G' } = {}) {
   const profile = await mkdtemp(join(tmpdir(), 'study-chrome-'));
   const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--mute-audio', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--hide-scrollbars', '--force-device-scale-factor=1', `--window-size=${width},${height}`,
     ...(gpu ? ['--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), ...flags, 'about:blank'];
   const chrome = process.env.CHROME ?? 'google-chrome';
-  const child = spawn(cores ? 'taskset' : chrome, cores ? ['-c', cores, chrome, ...args] : args, { stdio: 'ignore' });
+  const [first, ...rest] = capped(memory, [...(cores ? ['taskset', '-c', cores] : []), chrome, ...args]), child = spawn(first, rest, { stdio: 'ignore' });
+  heed();
   /* If a check crashes, do not leave a browser behind. */
   const crash = () => { child.kill(); rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); };
   process.once('exit', crash);
   let port;
-  for (let i = 0; i < 100 && !port; i++) { await sleep(100); port = await readFile(join(profile, 'DevToolsActivePort'), 'utf8').then(t => +t.split('\n')[0]).catch(() => 0); }
+  for (let i = 0; i < 400 && !port; i++) { await sleep(25); port = await readFile(join(profile, 'DevToolsActivePort'), 'utf8').then(t => +t.split('\n')[0]).catch(() => 0); }
   if (!port) { child.kill(); throw new Error('Chrome did not start'); }
   const close = async () => {
     process.off('exit', crash);
@@ -45,22 +62,36 @@ export async function launch({ gpu = false, cores = null, width = 1280, height =
     await Promise.race([gone, sleep(3000)]);
     await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch(() => {});
   };
-  return { page: url => page(port, url, width, height, phone), close };
+  /** The most memory it has used so far, in MB. 0: nobody counted. */
+  const peak = () => {
+    try { return caps ? Math.round(readFileSync(join('/sys/fs/cgroup', readFileSync(`/proc/${child.pid}/cgroup`, 'utf8').trim().split('::')[1], 'memory.peak'), 'utf8') / 2 ** 20) : 0; } catch { return 0; }
+  };
+  /** before: code for the page to run before any of its own, as text. */
+  return { page: (url, { before } = {}) => page(port, url, width, height, phone, before), close, peak };
 }
 
-async function page(port, url, width, height, phone) {
+const GONE = 'The page is gone. It crashed, or Chrome reached the limit of its memory (tools/browser.mjs)';
+
+async function page(port, url, width, height, phone, before) {
   const t = await (await fetch(`http://127.0.0.1:${port}/json/new?about:blank`, { method: 'PUT' })).json();
   const ws = new WebSocket(t.webSocketDebuggerUrl), waiting = new Map(), logs = [];
   await new Promise((ok, bad) => { ws.onopen = ok; ws.onerror = bad; });
   let id = 0;
-  const send = (method, params = {}) => new Promise((ok, bad) => { waiting.set(++id, [ok, bad]); ws.send(JSON.stringify({ id, method, params })); });
+  const send = (method, params = {}) => new Promise((ok, bad) => {
+    if (ws.readyState !== 1) return bad(new Error(GONE));
+    waiting.set(++id, [ok, bad]); ws.send(JSON.stringify({ id, method, params }));
+  });
   ws.onmessage = e => {
     const m = JSON.parse(e.data);
     if (m.id) { const [ok, bad] = waiting.get(m.id); waiting.delete(m.id); m.error ? bad(new Error(m.error.message)) : ok(m.result); }
     else if (m.method === 'Runtime.exceptionThrown') logs.push('error: ' + (m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text));
     else if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(m.params.type)) logs.push(m.params.type + ': ' + m.params.args.map(a => a.value ?? a.description).join(' '));
     else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') logs.push('log: ' + m.params.entry.text + ' ' + (m.params.entry.url ?? ''));
+    /* alert() and confirm() would hold everything up, with nobody there to answer. */
+    else if (m.method === 'Page.javascriptDialogOpening') { logs.push(`warning: the page asked «${m.params.message}» in a box of the browser, and got a yes`); send('Page.handleJavaScriptDialog', { accept: true }).catch(() => {}); }
+    else if (m.method === 'Inspector.targetCrashed') ws.close();
   };
+  ws.onclose = () => { for (const [, bad] of waiting.values()) bad(new Error(GONE)); waiting.clear(); };
   await Promise.all([send('Page.enable'), send('Runtime.enable'), send('Log.enable')]);
   /** Another window size, or the phone turned on its side. */
   const size = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: phone ? 3 : 1, mobile: phone });
@@ -68,6 +99,7 @@ async function page(port, url, width, height, phone) {
   if (phone) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
   /* Every tab believes it is the one in front. Otherwise the game pauses in all but the last. */
   await send('Emulation.setFocusEmulationEnabled', { enabled: true });
+  if (before) await send('Page.addScriptToEvaluateOnNewDocument', { source: before });
   await send('Page.navigate', { url });
   /** Run code in the page and get its value back. Give it a function, or the source of an expression. */
   const run = async (code, ...args) => {
@@ -83,13 +115,16 @@ async function page(port, url, width, height, phone) {
     const { data } = await send('Page.captureScreenshot', { format: file.endsWith('.jpg') ? 'jpeg' : 'png' });
     await writeFile(file, Buffer.from(data, 'base64'));
   };
-  const KEYS = { Space: [' ', 32], Enter: ['Enter', 13], Escape: ['Escape', 27], ArrowLeft: ['ArrowLeft', 37], ArrowUp: ['ArrowUp', 38], ArrowRight: ['ArrowRight', 39], ArrowDown: ['ArrowDown', 40] };
+  const KEYS = { Space: [' ', 32], Enter: ['Enter', 13], Escape: ['Escape', 27], ArrowLeft: ['ArrowLeft', 37], ArrowUp: ['ArrowUp', 38], ArrowRight: ['ArrowRight', 39], ArrowDown: ['ArrowDown', 40],
+    Tab: ['Tab', 9], Backspace: ['Backspace', 8], Delete: ['Delete', 46], ShiftLeft: ['Shift', 16], F3: ['F3', 114], F13: ['F13', 124] };
   const key = (type, code) => {
-    const [k, vk] = KEYS[code] ?? [code.replace('Key', '').toLowerCase(), code.charCodeAt(code.length - 1)];
+    const [k, vk] = KEYS[code] ?? [code.replace(/^(Key|Digit)/, '').toLowerCase(), code.charCodeAt(code.length - 1)];
     /* Without its text, Enter would not press a focused button as it does for a person. */
     const text = k === 'Enter' ? '\r' : k.length === 1 ? k : '';
     return send('Input.dispatchKeyEvent', { type, code, key: k, windowsVirtualKeyCode: vk, ...(type === 'keyDown' && text ? { text } : {}) });
   };
+  /** type: 'mousePressed', 'mouseMoved' or 'mouseReleased'. held: is the button down meanwhile? */
+  const mouse = (type, x, y, held = type === 'mousePressed') => send('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' && !held ? 'none' : 'left', buttons: +held, clickCount: type === 'mouseMoved' ? 0 : 1 });
   /* Fingers have a number each, and several can be down at once. */
   const down = new Map(), points = type => send('Input.dispatchTouchEvent', { type, touchPoints: [...down.values()] });
   const finger = {
@@ -98,5 +133,6 @@ async function page(port, url, width, height, phone) {
     lift: id => { down.delete(id); return points(down.size ? 'touchMove' : 'touchEnd'); }
   };
   const tap = async (x, y, ms = 60) => { await finger.put(9, x, y); await sleep(ms); await finger.lift(9); };
-  return { send, run, until, shot, size, finger, tap, logs, down: c => key('keyDown', c), up: c => key('keyUp', c), press: async (c, ms = 60) => { await key('keyDown', c); await sleep(ms); await key('keyUp', c); } };
+  const close = () => send('Page.close').catch(() => {});
+  return { send, run, until, close, shot, size, mouse, finger, tap, logs, down: c => key('keyDown', c), up: c => key('keyUp', c), press: async (c, ms = 60) => { await key('keyDown', c); await sleep(ms); await key('keyUp', c); } };
 }

@@ -4,8 +4,8 @@ import { filter, hiss, shape, tape } from './dsp.js';
 /** Move a value smoothly, from wherever it is now. tau: seconds to cover 63% of the way. */
 export const glide = (param, to, tau, at) => param.setTargetAtTime(to, at, tau);
 
-/* The limiter only works when many loud sounds fall together. Browsers also make its output louder
-   by a fixed amount (the "makeup gain" of the standard), which we take back here. */
+/* The limiter is for loud sounds that fall together: one alone stays under it (workshop.js), except for the oldest few. Browsers also make
+   its output louder by a fixed amount (the "makeup gain" of the standard), which we take back here. */
 const LIMIT = { threshold: -5, knee: 2, ratio: 20, attack: .002, release: .14 }, MAKEUP = 1.3405;
 
 /* Sound bouncing between the walls of a yard: a few early hits, then a short blur. */
@@ -31,18 +31,20 @@ export function createMixer(ctx) {
   const master = gain(1, limiter), echo = new ConvolverNode(ctx, { buffer: walls(ctx), disableNormalization: true });
   const tone = new BiquadFilterNode(ctx, { type: 'lowpass', frequency: 20000, Q: .5 });
   const music = gain(0, master), effects = gain(0, master);
-  tone.connect(music);
   /* The echo of each side follows that side's own volume. */
   const musicEcho = gain(0, echo), effectsEcho = gain(0, echo);
+  /* The music steps back here when something more important is heard. */
+  const back = gain(1, music), backEcho = gain(1, musicEcho);
+  tone.connect(back);
   echo.connect(master);
 
   return {
     ctx, out, gain, tone, effects,
     /** A channel: dry sound to its side, and `wet` of it to the echo. */
     channel(side, v = 1, wet = 0) {
-      const dry = side === 'music' ? tone : effects, g = gain(v, dry), send = gain(wet, side === 'music' ? musicEcho : effectsEcho);
+      const dry = side === 'music' ? tone : effects, g = gain(v, dry), send = gain(wet, side === 'music' ? backEcho : effectsEcho);
       g.connect(send);
-      return { in: g, level: g.gain, wet: send.gain };
+      return { in: g, level: g.gain, wet: send.gain, close() { g.disconnect(); send.disconnect(); } };
     },
     levels({ music: m, effects: e, mute }, tau = .04) {
       const now = ctx.currentTime;
@@ -50,6 +52,8 @@ export function createMixer(ctx) {
       for (const [side, v] of [[music, m], [musicEcho, m], [effects, e], [effectsEcho, e]]) glide(side.gain, v * v, tau, now);
       glide(master.gain, mute ? 0 : 1, tau, now);
     },
+    /** For `secs` the music is only `left` of itself, then it comes back. wait: seconds until it begins. */
+    stepBack(secs, left, wait = 0) { const now = ctx.currentTime + wait; for (const g of [back, backEcho]) { g.gain.cancelScheduledValues(now); glide(g.gain, left, .06, now); glide(g.gain, 1, .5, now + secs); } },
     /** Behind the menu the music sounds as if it came from the next room. */
     muffle(on) { glide(tone.frequency, on ? 520 : 20000, on ? .12 : .2, ctx.currentTime); },
     /** Close or open everything, for when the tab is hidden. */

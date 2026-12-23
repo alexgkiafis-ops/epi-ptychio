@@ -13,7 +13,7 @@
                              skill: whoever can do the hard thing is not sent back to its first steps
    gap(id, signs, known)     why somebody keeps losing at id: { skill, trap }, or null when nothing is missing.
                              signs: the mistakes that were seen, as in the `sign` of the traps, oldest first. A trap that was seen
-                             points straight at its fix. Otherwise it is the lowest skill missing under id, and then id itself
+                             points straight at its fix, or at its own skill if it has none. Otherwise it is the lowest skill missing under id, and then id itself
    readiness(known)          [{ id: '2026-06', name: 'Ιούνιος 2026', share: 0…1 }], newest first: how much of each exam this player
                              would get. A question counts as much as the weakest skill it needs. Out of the points of the questions
                              we have, since some exams were only partly saved. What a lucky guess would add is not counted
@@ -83,9 +83,9 @@ export function gap(id, signs, known) {
   const down = below(id), seen = signs ?? [];
   /* The mistake seen most often, and of two equal ones the later. Of two skills with the same sign, the one closer to id. */
   const weight = sign => seen.filter(s => s === sign).length + seen.lastIndexOf(sign) / (seen.length + 1);
-  const traps = [id, ...down.slice().reverse()].flatMap(i => by.get(i).traps ?? []).filter(t => seen.includes(t.sign));
-  const best = traps.filter(t => by.has(t.fix)).reduce((a, t) => a && weight(a.sign) >= weight(t.sign) ? a : t, null);
-  if (best) return { skill: best.fix, trap: best };
+  const traps = [id, ...down.slice().reverse()].flatMap(i => (by.get(i).traps ?? []).map(t => ({ t, fix: t.fix ?? i }))).filter(({ t }) => seen.includes(t.sign));
+  const best = traps.filter(x => by.has(x.fix)).reduce((a, x) => a && weight(a.t.sign) >= weight(x.t.sign) ? a : x, null);
+  if (best) return { skill: best.fix, trap: best.t };
   const lowest = missing(id, known)[0] ?? down.find(i => !knows(known, i));
   if (!lowest) return null;
   return { skill: lowest, trap: lowest === id ? (by.get(id).traps ?? []).find(t => seen.includes(t.sign)) ?? null : null };

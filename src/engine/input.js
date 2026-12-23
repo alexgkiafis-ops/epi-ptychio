@@ -4,15 +4,20 @@ import { createTouch } from './touch.js';
 const WALK = { KeyW: [0, 1], KeyS: [0, -1], KeyA: [-1, 0], KeyD: [1, 0] };
 /* The same way as the mouse: right and down are positive. */
 const LOOK = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
-const TURN = .0024;
+/* The same keys, while there is something to choose. */
+const STEP = { KeyW: -1, ArrowUp: -1, KeyS: 1, ArrowDown: 1 };
+const DO = ['KeyE', 'Enter', 'NumpadEnter'], TURN = .0024;
+const WRITES = 'textarea, select, [contenteditable], input:not([type=range], [type=checkbox], [type=radio])';
 
-/** on: { jump(), act(), menu(), mute(), key(e), lost(), hands(kind), stick(at, dx, dy) }.
-    key gets every press first and returns true if it used it. stick: see touch.js.
+/** on: { jump(), act(), menu(), book(), mute(), key(e), other(code), lost(), hands(kind), stick(at, dx, dy), step(n), take(i) }.
+    key gets every press first and returns true if it used it. other gets those that mean nothing here. stick: see touch.js.
     hands: the player went over to 'keys' (with or without a mouse) or to 'touch'. input.hands is the one in use.
-    `playing()` says whether the game wants the keys. */
+    step, take: after input.choose(true), W, S and the arrows move through the answers, 1 to 4 take one, E takes the marked one (no i).
+    playing(): 'play' when the game wants the keys, 'watch' when it does but nobody can walk, otherwise false.
+    input.free(why, yes): somebody needs the pointer of the mouse. When nobody does any more, the picture catches it again. */
 export function createInput(stage, on, playing) {
-  const held = new Set();
-  const input = { right: 0, ahead: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, speed: 1, locked: false, hands: matchMedia('(hover: none) and (pointer: coarse)').matches ? 'touch' : 'keys' };
+  const held = new Set(), loose = new Set();
+  const input = { right: 0, ahead: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, speed: 1, locked: false, choosing: false, hands: matchMedia('(hover: none) and (pointer: coarse)').matches ? 'touch' : 'keys' };
   const sum = keys => {
     let x = 0, y = 0;
     for (const c of held) if (c in keys) { x += keys[c][0]; y += keys[c][1]; }
@@ -36,16 +41,30 @@ export function createInput(stage, on, playing) {
 
   addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
-    if (/^(Key|Arrow|Space|Enter|Escape|Tab)/.test(e.code)) hands('keys');
+    /* Somebody is writing: the letters are his. */
+    if (e.target.closest?.(WRITES)) { if (e.code === 'Escape' && playing()) e.target.blur(); return; }
+    if (/^(Key|Digit|Numpad|Arrow|Space|Enter|Escape|Tab)/.test(e.code)) hands('keys');
     /* A key that opened or closed a screen must not do anything else in the same press. */
     if (!e.repeat && on.key?.(e)) return;
     if (!playing()) return;
+    /* A button of a panel that was reached with Tab. */
+    if (['Space', 'Enter', 'NumpadEnter'].includes(e.code) && e.target !== stage && e.target.matches?.('button:focus-visible, a:focus-visible')) return;
+    if (input.choosing) {
+      const n = /^(?:Digit|Numpad)([1-4])$/.exec(e.code)?.[1], take = DO.includes(e.code) || e.code === 'Space';
+      if (n || take || e.code in STEP) {
+        e.preventDefault();
+        if (!e.repeat) n ? on.take(n - 1) : take ? on.take() : on.step(STEP[e.code]);
+        return;
+      }
+    }
     if (e.code in WALK || e.code in LOOK) { held.add(e.code); axes(); e.preventDefault(); }
     else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) on.jump(); }
     else if (e.repeat) return;
-    else if (['KeyE', 'Enter', 'NumpadEnter'].includes(e.code)) { e.preventDefault(); on.act(); }
+    else if (DO.includes(e.code)) { e.preventDefault(); on.act(); }
     else if (e.code === 'Escape' || e.code === 'KeyP') on.menu();
     else if (e.code === 'KeyM') on.mute();
+    else if (e.code === 'KeyN') on.book?.();
+    else on.other?.(e.code);
   });
   addEventListener('keyup', e => { if (held.delete(e.code)) axes(); });
   addEventListener('blur', input.clear);
@@ -55,26 +74,44 @@ export function createInput(stage, on, playing) {
     const cap = v => Math.max(-160, Math.min(160, v)); /* some browsers report a wild jump now and then */
     input.turnX += cap(dx) * TURN * input.speed; input.turnY += cap(dy) * TURN * input.speed;
   };
-  input.lock = () => { if (input.hands === 'keys') try { stage.requestPointerLock?.()?.catch?.(() => {}); } catch { /* not allowed here: dragging still works */ } };
-  input.unlock = () => { if (document.pointerLockElement) document.exitPointerLock(); };
+  let again = false, ours = false, drag = null;   /* ours: it was the game that let the pointer go, not the player */
+  input.lock = () => {
+    if (input.hands !== 'keys') return;
+    if (loose.size) { again = true; return; }
+    try { stage.requestPointerLock?.()?.catch?.(() => {}); } catch { /* not allowed here: dragging still works */ }
+  };
+  input.unlock = () => { again = false; if (document.pointerLockElement) { ours = true; document.exitPointerLock(); } };
+  input.free = (why, yes) => {
+    if (yes === loose.has(why)) return;
+    if (yes) { const was = input.locked || again; loose.add(why); drag = null; input.unlock(); again = was; return; }
+    loose.delete(why);
+    if (!loose.size && again) { again = false; input.lock(); }
+  };
+  input.choose = yes => { input.choosing = yes; input.free('answers', yes); };
   document.addEventListener('pointerlockchange', () => {
     const was = input.locked;
     input.locked = document.pointerLockElement === stage;
-    if (was && !input.locked && playing()) on.lost();
+    if (!was || input.locked) return;
+    if (!ours && playing()) on.lost();
+    ours = false;
   });
-  let drag = null;
   stage.addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || !playing() || e.button) return;
     if (input.locked) return on.act();
     input.lock();
-    drag = [e.clientX, e.clientY];
+    drag = { x: e.clientX, y: e.clientY, far: 0, since: e.timeStamp };
   });
   addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || !playing()) return;
     if (input.locked) turn(e.movementX, e.movementY);
-    else if (drag) { turn(e.clientX - drag[0], e.clientY - drag[1]); drag = [e.clientX, e.clientY]; }
+    else if (drag) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; turn(dx, dy); drag.x += dx; drag.y += dy; drag.far += Math.hypot(dx, dy); }
   });
-  for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => drag = null);
+  addEventListener('pointerup', e => {
+    /* While the pointer is free, a click on the picture still does what E does. */
+    if (drag && loose.size && e.target === stage && drag.far < 5 && e.timeStamp - drag.since < 300 && playing()) on.act();
+    drag = null;
+  });
+  addEventListener('pointercancel', () => { drag = null; });
   stage.addEventListener('contextmenu', e => e.preventDefault());
   return input;
 }

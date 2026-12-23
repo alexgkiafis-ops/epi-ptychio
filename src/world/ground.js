@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { block } from '../engine/shapes.js';
 import { dice } from '../engine/paint.js';
-import { DESKS, DRAIN, EAST, NORTH, PASSAGE, PAVEMENT, ROOF, SOUTH, STOA, STOA_PILLARS, WEST, WET_SIGNS, door } from './layout.js';
+import { DRAIN, EAST, NORTH, PASSAGE, PAVEMENT, ROOF, SOUTH, STOA, STOA_PILLARS, WEST, WET_SIGNS, door } from './layout.js';
 import { GROUND, SHADE } from './light.js';
 import { C, far, mix } from './palette.js';
 import { quad, rect, site, TILE } from './mason.js';
@@ -77,7 +77,8 @@ export function createGround(k, light) {
   slab.rect(x0, x0 + .25, NORTH - U, z1 - .25, kerb);
   const edge = mix(C.kerb, C.ochre, .5), face = ([ax, az], [bx, bz]) => { for (const [x, z, q] of [[ax, az, 0], [bx, bz, 0], [bx, bz, y], [ax, az, 0], [bx, bz, y], [ax, az, y]]) slab.corner(x, q, z, (x + z) / T, q / T, edge); };
   face([x0, z1], [EAST + U, z1]); face([x0, NORTH - U], [x0, z1]);
-  slab.rect(k0 - .1, k1 + .1, NORTH - 1 - U, NORTH, { tint: '#ffe9a8', size: T, y, lit: 'lit' });
+  /* It runs on a little way under the tiles outside, or a hairline of sky opens along the threshold. */
+  slab.rect(k0 - .1, k1 + .1, NORTH - 1 - U, NORTH + .03, { tint: '#ffe9a8', size: T, y: y - .004, lit: 'lit' });
 
   /* Ways out. Each piece laps under its neighbour, and there is ground under the slabs too: they lie so little above
      the yard that you could look in under their edge, from the height of a shoe. */
@@ -142,7 +143,6 @@ function mirror(k) {
   const none = { light: 'none' }, top = STOA.top, DOWN = -60;
   add(quad([EAST, -top, STOA.z1], [ARCADE_END, -top, STOA.z1], [ARCADE_END, -top, STOA.z0], [EAST, -top, STOA.z0], [0, 0, 10, 2.2]), wall, { tint: tint(mix(C.white, '#4a3c66', .2)), ...none });
   for (const [x, z] of STOA_PILLARS) add(block(x - .35, x + .35, -top, 0, z - .35, z + .35, { size: TILE, skip: 'yY' }), wall, { tint: mix(C.white, C.cream, .3), ...none });
-  for (const d of DESKS) add(block(d.x0, d.x1, -d.h, 0, d.z0, d.z1, { skip: 'yY' }), plain, { tint: tint(mix(C.rust, C.soil, .5)), ...none });
   for (const s of WET_SIGNS ?? []) add(block(s.x - .04, s.x + .04, -.62, 0, s.z - .2, s.z + .2, { skip: 'yY' }), plain, { tint: tint(C.stripe), ...none });
   /* Walls all round, each with the sky under it. [wall, from, to, height, colour] */
   for (const [w, a, b, h, c] of [

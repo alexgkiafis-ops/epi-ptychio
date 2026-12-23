@@ -1,0 +1,185 @@
+/* The notebook (book.js, sheet.js): two papers on a dark desk.
+   «Το σκονάκι» is a sheet torn from a squared notebook and folded in four, written with a blue pen, a red one and a
+   highlighter: what you understood in your own hand, and under it a strip cut out of an exam paper with its wording.
+   «Πρόοδος» is what the office would print: typed, ruled and stamped.
+   The handwriting is Mynerve (hand/hand-OFL.txt), fetched the first time the menu opens. It has one weight, so nothing
+   on the sheet is bold: what matters is bigger, underlined or highlighted, as on paper. Nothing here moves by itself. */
+@font-face{font-family:Hand;font-display:swap;src:url(./hand/hand-greek.woff2) format('woff2');unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
+@font-face{font-family:Hand;font-display:swap;src:url(./hand/hand-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215}
+
+.book{--pen:#1d3c96;--red-pen:#c5281b;--green-pen:#1f7a3c;--pencil:#6a6253;--paper:#f7f0dc;--grid:rgba(47,86,160,.15);--typed:#fffdf6;--office:#6b5434;
+  position:absolute;inset:0;z-index:6;display:grid;grid-template-rows:auto minmax(0,1fr);background:#20150a;text-align:left;pointer-events:auto;
+  visibility:hidden;opacity:0;transition:opacity .15s,visibility 0s .15s}
+.book.on{visibility:inherit;opacity:1;transition-delay:0s}
+
+/* ---------- The edge of the desk: which paper, and the way back ---------- */
+.book>header{display:flex;justify-content:space-between;align-items:center;gap:.6rem;padding:max(.6rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) .6rem max(1rem,env(safe-area-inset-left));background:var(--ink);border-bottom:.19rem solid #120b04}
+.book .tabs{display:flex;gap:.4rem;min-width:0}
+#ui .book>header button{display:flex;align-items:center;gap:.55rem;min-height:2.5rem;padding:.15rem .9rem .3rem .5rem;border:.125rem solid var(--line);color:var(--dim);font:700 1.55rem/1 var(--big);white-space:nowrap}
+.book>header kbd{height:1.4rem;min-width:1.4rem;font-size:1.05rem}
+:where([data-hands=keys]) .book>header button:hover{border-color:var(--yellow);color:var(--cream)}
+#ui .book [aria-selected=true]{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
+.book [aria-selected=true] kbd{background:var(--ink);color:var(--yellow);box-shadow:none}
+.desk{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--line) transparent;
+  padding:1.7rem max(1rem,env(safe-area-inset-right)) 3.4rem max(1rem,env(safe-area-inset-left))}
+/* With a mouse the words can be marked and copied. Under a finger a long press would get in the way of scrolling. */
+:where([data-hands=keys]) .desk{user-select:text;-webkit-user-select:text}
+#ui .desk:focus-visible{outline:0}
+.book .how{flex:1;display:flex;justify-content:flex-end;gap:1.3rem;margin:0 .6rem 0 0;color:var(--dim);font-size:.85rem;font-weight:500;white-space:nowrap}
+.book .how span{display:flex;align-items:center;gap:.3rem}
+.book .how kbd{height:1.2rem;min-width:1.2rem;font-size:.95rem;background:none;color:var(--dim);box-shadow:inset 0 0 0 .1rem var(--line)}
+.book .how kbd+kbd{margin-right:.2rem}
+.book[data-tab=progress] .how span:first-child,[data-hands=touch] .book .how{display:none}
+@media(max-width:760px){.book .how{display:none}}
+.book .nothing{margin:2.5rem auto;max-width:30rem;text-align:center;text-wrap:balance}
+
+/* ---------- Το σκονάκι ---------- */
+/* From the top: the red line of the margin, the two creases of the folding with a light and a dark side each,
+   the panels between them, which catch the light differently, the squares, the paper. */
+.crib{position:relative;width:min(64rem,100%);margin:0 auto;padding:2.3rem 2.6rem 2.6rem 3.7rem;color:var(--pen);font:400 1.25rem/1.38 Hand,Commissioner,system-ui,sans-serif;font-synthesis:none;
+  background:linear-gradient(90deg,transparent 2.45rem,rgba(197,40,27,.5) 0 2.55rem,transparent 0),
+    linear-gradient(90deg,transparent calc(50% - .07rem),rgba(28,18,8,.14) 0 50%,rgba(255,255,255,.85) 0 calc(50% + .07rem),transparent 0),
+    repeating-linear-gradient(180deg,transparent 0 calc(27rem - .14rem),rgba(28,18,8,.14) 0 calc(27rem - .07rem),rgba(255,255,255,.85) 0 27rem),
+    linear-gradient(90deg,rgba(28,18,8,.045) 50%,transparent 0),
+    repeating-linear-gradient(180deg,transparent 0 27rem,rgba(28,18,8,.035) 0 54rem),
+    repeating-linear-gradient(0deg,var(--grid) 0 .06rem,transparent 0 .8rem),repeating-linear-gradient(90deg,var(--grid) 0 .06rem,transparent 0 .8rem),var(--paper);
+  box-shadow:.45rem .45rem 0 rgba(0,0,0,.4)}
+.crib :is(h2,h3,b,button,mark,dt,em,small){font-weight:400;font-style:normal}
+.crib .tape{position:absolute;left:50%;top:-.7rem;width:6.2rem;height:1.5rem;margin-left:-3.1rem;background:rgba(255,205,70,.82);border-left:.19rem dotted rgba(28,18,8,.25);border-right:.19rem dotted rgba(28,18,8,.25);transform:rotate(-1.6deg)}
+.crib>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.2rem 1.5rem;margin-bottom:.9rem}
+.crib>header h2{margin:0;font-size:2.15rem;line-height:1.1}
+.crib>header h2 b{padding:0 .3em .05em;border:.11rem solid;border-radius:48% 52% 50% 46%/60% 55% 62% 58%}
+.crib .aside{margin:0;color:var(--pencil);font-size:1.05rem}
+.crib .nothing{color:var(--pencil);font-size:1.45rem;line-height:1.4}
+
+/* The areas: a row of words. The one you are on is highlighted, one with something new has a red mark. */
+.areas{display:flex;flex-wrap:wrap;gap:.2rem .5rem;margin:0 -.5rem 1.3rem}
+#ui .areas button{position:relative;min-height:2.2rem;padding:.1rem .55rem .2rem;color:var(--pen);font:400 1.3rem/1.15 Hand,Commissioner,system-ui,sans-serif;text-decoration:underline dotted rgba(29,60,150,.55) .08em;text-underline-offset:.22em;user-select:none;-webkit-user-select:none}
+.areas small{margin-left:.3em;color:var(--pencil);font-size:.72em;vertical-align:.5em;text-decoration:none;display:inline-block}
+:where([data-hands=keys]) .areas button:hover{text-decoration-style:solid}
+#ui .areas [aria-pressed=true]{text-decoration:none;background:linear-gradient(101deg,transparent .32em,rgba(255,196,43,.85) 0 calc(100% - .32em),transparent 0) 0 55%/100% 1.25em no-repeat}
+.areas .fresh::after{content:'!';position:absolute;right:-.05rem;top:-.35rem;color:var(--red-pen);font-size:1.25rem;transform:rotate(12deg)}
+#ui .crib :focus-visible{outline:.14rem dashed var(--red-pen);outline-offset:.1rem}
+/* The name of the area, underlined twice with one stroke of the pen. */
+.crib h2.area{display:table;margin:0 0 1.2rem;padding:0 .6rem .55rem 0;font-size:1.9rem;line-height:1.1;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 4c38-3 70 2 108 0s58-2 88 0c-40 1-92 2-150 5' fill='none' stroke='%231d3c96' stroke-width='1.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 100%/100% .6rem no-repeat}
+
+/* Entries run down one half of the sheet and then the other, on either side of the crease. */
+.folds{columns:2;column-gap:4.6rem}
+.entry{position:relative;break-inside:avoid;margin:0 0 1.9rem}
+.entry h3{display:flex;flex-wrap:wrap;align-items:center;gap:.15rem .8rem;margin:0 0 .3rem;font-size:1.55rem;line-height:1.2}
+.entry mark{margin-left:-.35em;padding:0 .4em;color:inherit;background:linear-gradient(101deg,transparent .32em,rgba(255,196,43,.85) 0 calc(100% - .32em),transparent 0) 0 60%/100% 1.05em no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* How well you know it: three small circles, filled in as it sinks in. */
+.dots{display:inline-flex;gap:.2rem}
+.dots i{width:.62rem;height:.62rem;border:.1rem solid var(--pen);border-radius:52% 46% 50% 54%/48% 54% 46% 52%}
+.dots i.on{background:var(--pen)}
+.entry .new{color:var(--red-pen);font-size:1.2rem;text-decoration:underline .08em;text-underline-offset:.15em;transform:rotate(-5deg)}
+.entry p{margin:0}
+.entry .simple{text-wrap:pretty}
+/* One that works beside one that does not. */
+.cases{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3rem 1.1rem;margin-top:.5rem}
+.cases p{display:flex;align-items:flex-start;gap:.45rem;font-size:1.15rem;line-height:1.3}
+.cases svg{flex:none;width:1.2rem;height:1.2rem;margin-top:.15rem;fill:none;stroke:var(--green-pen);stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.cases .no svg{stroke:var(--red-pen)}
+/* The exam's wording is not yours: a strip cut out of an exam paper with scissors, and above it a word of your own in red. */
+.exam{margin-top:.85rem}
+.exam small{display:block;margin:0 0 .12rem .2rem;color:var(--red-pen);font-size:1.02rem;line-height:1.2}
+.exam p{padding:.5rem .8rem .6rem;background:var(--typed);color:var(--ink);font:500 1rem/1.5 Commissioner,system-ui,sans-serif;box-shadow:.1rem .14rem 0 rgba(28,18,8,.28);clip-path:polygon(0 0,100% .22rem,calc(100% - .15rem) calc(100% + .2rem),.2rem calc(100% - .12rem));text-wrap:pretty}
+/* Every sign of it, explained beside an equals sign. */
+.signs{display:flex;flex-wrap:wrap;gap:.1rem 1.4rem;margin:.5rem 0 0 .2rem;font-size:1.1rem;line-height:1.3}
+.signs div{display:flex;align-items:baseline;gap:.4rem}
+.signs dt{color:var(--ink);font:600 1.02rem/1.3 Commissioner,system-ui,sans-serif;white-space:nowrap}
+.signs dd{margin:0}
+.signs dd::before{content:'= ';color:var(--red-pen)}
+.asked{margin-top:.5rem!important;color:var(--red-pen);font-size:1.08rem}
+.asked b{display:inline-block;margin-right:.25rem;padding:0 .5em .1em;border:.1rem solid;border-radius:50% 46% 52% 48%/62% 56% 64% 58%;transform:rotate(-3deg)}
+
+/* ---------- Πρόοδος ---------- */
+.report{position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:1.7rem 2.6rem;width:min(60rem,100%);margin:0 auto;padding:1.9rem 2.4rem 2.4rem;
+  background:#f1ecdf;color:var(--ink);font:500 1rem/1.45 Commissioner,system-ui,sans-serif;box-shadow:.45rem .45rem 0 rgba(0,0,0,.4)}
+.report>*{min-width:0}
+.report>header{grid-column:1/-1;padding-bottom:.8rem;border-bottom:.22rem solid var(--ink)}
+.report .office{margin:0;color:var(--office);font:700 1.15rem/1 var(--big);letter-spacing:.12em;text-transform:uppercase}
+.report h2{margin:.35rem 0 0;font:700 2.7rem/1 var(--big)}
+.report h2 b{margin-right:.15em;padding:0 .3em .08em;background:var(--ink);color:#f1ecdf}
+.report .fine{margin:.35rem 0 0;color:var(--office);font-size:.84rem;line-height:1.35}
+.report h3{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin:0 0 .7rem;padding-bottom:.3rem;border-bottom:.0625rem solid rgba(28,18,8,.4);font:700 1.35rem/1 var(--big);letter-spacing:.07em;text-transform:uppercase}
+.report h3 span{color:var(--office);font:600 .85rem/1 Commissioner,system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.report .nothing{margin:1rem 0;color:var(--office);text-align:left}
+.report.blank{display:block}
+.report.blank .nothing{margin-top:1.4rem;font-size:1.1rem}
+.report :is(ul,ol){margin:0;padding:0;list-style:none}
+.meter{position:relative;display:block;height:.6rem;background:rgba(28,18,8,.16);overflow:hidden}
+.meter>i{display:block;height:100%;background:var(--ink);transform-origin:0 50%;transform:scaleX(var(--k,0))}
+.meter.line::after{content:'';position:absolute;left:50%;top:0;bottom:0;width:.14rem;margin-left:-.07rem;background:var(--red)}
+
+/* The grade you would get today, as big as a grade on a noticeboard, and the stamp over it. */
+.grade{position:relative}
+.grade .num{display:flex;align-items:baseline;gap:.7rem;margin:0}
+.grade .num b{font:700 7rem/.78 var(--big)}
+.grade .num span{color:var(--office);font-weight:600}
+.grade .verdict{margin:.55rem 0 0;font-size:1.15rem;font-weight:700}
+.stamp{position:absolute;right:0;top:3.3rem;padding:.2rem .7rem .38rem;border:.25rem double;color:var(--red);font:700 1.9rem/1 var(--big);letter-spacing:.09em;text-transform:uppercase;transform:rotate(-9deg);opacity:.88}
+.grade.pass .stamp{color:#2f8a43}
+.whole{display:grid;grid-template-columns:auto minmax(0,1fr) 3rem;align-items:center;gap:.7rem;margin:1.3rem 0 0;font-weight:600}
+.whole b,.exams li b{text-align:right;font:700 1.35rem/1 var(--big);white-space:nowrap}
+
+/* The classroom from above: twelve places. A desk that is back has its owner's name on it, and what they said. */
+.room{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.room li{min-height:3.5rem;border:.125rem dashed rgba(28,18,8,.3)}
+.room li.in{display:grid;align-content:start;gap:.1rem;padding:.25rem .45rem .4rem;background:#fff8e2;border:.125rem solid var(--ink);border-top-width:.45rem;box-shadow:.16rem .16rem 0 var(--ink)}
+.room b{font-size:.86rem;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
+.room q{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--office);font-size:.76rem;font-style:italic;line-height:1.25;quotes:'«' '»'}
+
+/* Past exams: how much of each you could answer today. The red line is the 5. */
+.grade{grid-area:2/1}
+.seats{grid-area:2/2}
+.exams{grid-area:3/1/4/-1}
+.awards{grid-area:4/1/5/-1}
+.exams ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(21rem,1fr));gap:.4rem 2.6rem}
+.exams li{display:grid;grid-template-columns:minmax(0,10.5rem) minmax(2rem,1fr) 4.3rem;align-items:center;gap:.7rem;line-height:1.25}
+.exams li>span:first-child{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.exams li.pass .meter>i{background:#2f8a43}
+.exams li.pass b::before{content:'';display:inline-block;width:.7em;height:.6em;margin-right:.25em;background:#2f8a43;clip-path:polygon(86% 0,100% 0,100% 33%,71% 33%,71% 67%,43% 67%,43% 100%,29% 100%,29% 83%,14% 83%,14% 67%,0 67%,0 33%,14% 33%,14% 50%,29% 50%,29% 67%,43% 67%,43% 33%,57% 33%,57% 17%,71% 17%,71% 0)}
+
+.awards ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.5rem}
+.awards li{display:grid;grid-template-columns:1.9rem minmax(0,1fr);gap:.05rem .7rem;padding:.5rem .7rem .6rem;border:.125rem dashed rgba(28,18,8,.3);color:var(--office)}
+.awards li.got{background:var(--yellow);border:.125rem solid var(--ink);color:var(--ink);box-shadow:.16rem .16rem 0 var(--ink)}
+.awards li i{grid-row:1/4;width:1.9rem;height:1.9rem;margin-top:.15rem;border:.125rem dashed rgba(28,18,8,.35)}
+.awards li.got i{border:0;background:var(--ink);clip-path:polygon(44% 0,56% 0,56% 11%,67% 11%,67% 33%,100% 33%,100% 44%,89% 44%,89% 56%,78% 56%,78% 67%,67% 67%,67% 78%,78% 78%,78% 100%,56% 100%,56% 89%,44% 89%,44% 100%,22% 100%,22% 78%,33% 78%,33% 67%,22% 67%,22% 56%,11% 56%,11% 44%,0 44%,0 33%,33% 33%,33% 11%,44% 11%)}
+.awards b{font-weight:700;line-height:1.25}
+.awards li>span{font-size:.86rem;line-height:1.3}
+.awards time{margin-top:.15rem;font:700 1.05rem/1 var(--big)}
+
+/* ---------- Small and narrow windows ---------- */
+@media(max-width:900px){
+  .folds{columns:1}
+  .crib{padding:2rem 1.5rem 2.2rem 2.5rem;background-position:-.95rem 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0}
+  .report{grid-template-columns:minmax(0,1fr);padding:1.5rem 1.4rem 2rem}
+  .report>*{grid-area:auto}
+}
+@media(max-width:480px){
+  .desk{padding:1.3rem .5rem 2.5rem}
+  .crib{padding:1.8rem .9rem 2rem 2.05rem;font-size:1.2rem;background-position:-1.25rem 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0}
+  .crib>header h2{font-size:1.8rem}
+  .cases{grid-template-columns:minmax(0,1fr)}
+  .report{padding:1.2rem 1rem 1.6rem}
+  .report h2{font-size:2.2rem}
+  .room{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #ui .book>header button{padding:.15rem .7rem .3rem;font-size:1.4rem}
+  .stamp{font-size:1.6rem}
+}
+/* A phone on its side: the highlighted word in the row already says which area this is. */
+@media(max-height:480px){
+  .book>header{padding-top:max(.35rem,env(safe-area-inset-top));padding-bottom:.35rem}
+  .desk{padding-top:1.1rem}
+  .crib{padding-top:1.5rem}
+  .crib>header{margin-bottom:.4rem}
+  .crib h2.area{display:none}
+  .areas{margin-bottom:.8rem}
+}
+
+/* ---------- Fingers ---------- */
+[data-hands=touch] .book>header kbd{display:none}
+#ui[data-hands=touch] .book>header button{min-height:44px;padding-left:.9rem}
+#ui[data-hands=touch] .areas button{min-height:44px;padding-left:.7rem;padding-right:.7rem}

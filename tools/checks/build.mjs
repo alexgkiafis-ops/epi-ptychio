@@ -16,6 +16,8 @@ await inspect(async (page, ok, server) => {
   let raw = 0, packed = 0;
   for (const f of files) { raw += (await stat(f)).size; packed += /\.(js|css|html|svg)$/.test(f) ? gzipSync(await readFile(f)).length : (await stat(f)).size; }
   ok('the build is small', packed < 1.5e6, `${files.length} files, ${(packed / 1000).toFixed(0)} kB to download (${(raw / 1000).toFixed(0)} kB unpacked)`);
+  const code = (await Promise.all(files.filter(f => /\.(js|html)$/.test(f)).map(f => readFile(f, 'utf8')))).join('\n');
+  ok('nor any of our test places', !/Δοκιμαστήριο|Φωτογραφία τμήματος|Εδώ δοκιμάζονται όλα/.test(code));
   ok('no sound files inside', !files.some(f => /\.(wav|mp3|ogg|m4a|webm)$/.test(f)));
 
   await page.until('Object.values(game.audio.parts.shelves.voices).length === 5', 30000);

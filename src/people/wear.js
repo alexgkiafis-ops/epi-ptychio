@@ -1,0 +1,256 @@
+/* What people wear and carry. Clothes are paint on the body, plus a few pieces where the outline has to change.
+     TOPS, BOTTOMS, SHOES, EXTRAS    the names that person() understands
+     dress(look, C, B) → { torso, upper, fore, thigh, shin, foot, skirt }   pictures for the body (people.js)
+     EXTRA[name]                      { before(x), make(x) }: before may ask for paint on the chest or the face, make adds pieces.
+   x is { add, B, C, k, look, chest: [], habit: { L, R }, tall }. B: the measures of the body, C: colours, k: the head (heads.js).
+   A picture is drawn upright: its top is the top of the piece. The chest is 64 × 40 with its middle in front. */
+import { fill } from '../engine/paint.js';
+import { pose, shape } from '../engine/shapes.js';
+import { INK } from '../engine/ink.js';
+import { paint } from '../world/kit.js';
+import { TAU, card, disc, lens, slab, tube } from './form.js';
+import { ramp } from './heads.js';
+
+const WHITE = ramp('#f1ede2'), PAPER = '#f7f2e4';
+const cloth = (w, h, colours, draw, grain = 8) => paint(w, h, colours, draw, { grain });
+const plain = (c, w = 16, h = 12, draw) => cloth(w, h, [...c, INK, PAPER], (g, a, b) => { fill(g, a, b, c[3], c[2], c[1]); draw?.(g, a, b); });
+
+/* ---------- Tops ---------- */
+/* sleeves: 'long', 'short' or 'none'. chest(g, w, h, c, a): c is the colour of the cloth as [deep, dark, mid, light], a the second colour.
+   arm(g, w, h, c, a, lower): the sleeve, upper or lower half. waist: how far down the chest it reaches, 1 covers the trousers. */
+const collar = (g, w, c, open = 7, deep = 12) => { g.fillStyle = c; g.beginPath(); g.moveTo(w / 2 - open, 0); g.lineTo(w / 2, deep); g.lineTo(w / 2 + open, 0); g.fill(); };
+const buttons = (g, w, c, from, to, n) => { g.fillStyle = c; for (let i = 0; i < n; i++) g.fillRect(w / 2 - 1, from + (to - from) * i / Math.max(1, n - 1) - 1, 2, 2); };
+const cuff = c => (g, w, h, k, a, lower) => { if (lower) { g.fillStyle = c ?? k[0]; g.fillRect(0, h - 3, w, 3); } };
+const jacket = (patches, pocket) => ({
+  sleeves: 'long', waist: .9,
+  chest(g, w, h, c, a) {
+    collar(g, w, WHITE[3], 8, 17); g.fillStyle = a[2]; g.fillRect(w / 2 - 1.6, 2, 3.2, 14); g.fillRect(w / 2 - 2.4, 0, 4.8, 3.4);
+    g.fillStyle = c[0]; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(w / 2 + s * 8, 0); g.lineTo(w / 2 + s * 14, 0); g.lineTo(w / 2 + s * 5, 14); g.lineTo(w / 2, 17); g.fill(); }
+    g.fillRect(w / 2 - .6, 17, 1.2, h); buttons(g, w, a[3], 22, 29, 2);
+    g.fillStyle = c[1]; g.fillRect(w / 2 + 8, 13, 8, 1.4); g.fillRect(w / 2 - 17, 25, 9, 1.4); g.fillRect(w / 2 + 8, 25, 9, 1.4);
+    if (pocket) { g.fillStyle = pocket; g.fillRect(w / 2 + 10, 10.6, 4, 2.6); }
+  },
+  arm(g, w, h, c, a, lower) { if (lower && patches) { g.fillStyle = a[1]; g.fillRect(0, 0, 4, 7); g.fillRect(w - 4, 0, 4, 7); } if (lower) { g.fillStyle = c[0]; g.fillRect(0, h - 2, w, 2); } }
+});
+export const TOP = {
+  hoodie: { sleeves: 'long', waist: .88, hood: true,
+    chest(g, w, h, c, a) {
+      g.fillStyle = c[0]; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 9, w, 4); g.fillStyle = c[1]; for (let x = 1; x < w; x += 3) g.fillRect(x, h - 9, 1, 4);
+      g.fillStyle = c[1]; g.beginPath(); g.moveTo(w / 2 - 12, 27); g.lineTo(w / 2 - 8, 19); g.lineTo(w / 2 + 8, 19); g.lineTo(w / 2 + 12, 27); g.fill();
+      g.fillStyle = c[0]; g.fillRect(w / 2 - 8, 19, 16, 1);
+      g.fillStyle = a[3]; for (const s of [-1, 1]) { g.fillRect(w / 2 + s * 3 - .6, 2, 1.2, 10); g.fillRect(w / 2 + s * 3 - 1, 11, 2, 2); }
+    }, arm: cuff() },
+  blazer: jacket(true, '#d8321f'), suit: jacket(false, PAPER),
+  tracksuit: { sleeves: 'long', waist: .86,
+    chest(g, w, h, c, a) {
+      g.fillStyle = a[3]; g.fillRect(0, 0, w, 3.4); g.fillRect(w / 2 - .7, 0, 1.4, h); g.fillRect(0, h - 8, w, 1.6);
+      g.fillStyle = c[0]; g.fillRect(0, h - 6.4, w, 2); g.fillStyle = a[3]; g.fillRect(w / 2 + 8, 9, 6, 1.6); g.fillRect(w / 2 + 8, 12, 6, 1.6);
+    },
+    arm(g, w, h, c, a) { g.fillStyle = a[3]; for (const x of [.25, .75]) { g.fillRect(w * x - 2.4, 0, 1.6, h); g.fillRect(w * x + .8, 0, 1.6, h); } } },
+  tee: { sleeves: 'short', waist: .84,
+    chest(g, w, h, c, a) {
+      g.fillStyle = c[0]; g.fillRect(0, 0, w, 2); g.fillStyle = a[3];
+      /* what it says on the chest: λ */
+      g.beginPath(); g.moveTo(w / 2 - 4, 10); g.lineTo(w / 2 - 1.6, 10); g.lineTo(w / 2 + 5, 23); g.lineTo(w / 2 + 2.4, 23); g.lineTo(w / 2 - .4, 16.6); g.lineTo(w / 2 - 3.4, 23); g.lineTo(w / 2 - 5.8, 23); g.lineTo(w / 2 - 1.6, 14.4); g.fill();
+    }, arm: cuff() },
+  shirt: { sleeves: 'short', waist: .86,
+    chest(g, w, h, c, a) {
+      collar(g, w, c[3], 8, 7); g.fillStyle = c[1]; g.fillRect(w / 2 - .6, 6, 1.2, h); buttons(g, w, c[0], 10, 28, 4);
+      g.fillStyle = c[1]; g.fillRect(w / 2 + 7, 12, 7, 1.2); g.fillRect(w / 2 + 7, 12, 1.2, 7); g.fillRect(w / 2 + 12.8, 12, 1.2, 7); g.fillRect(w / 2 + 7, 18, 7, 1.2);
+      g.fillStyle = a[2]; g.fillRect(w / 2 + 11, 9, 1.4, 4);
+    }, arm: cuff() },
+  sweater: { sleeves: 'long', waist: .9,
+    chest(g, w, h, c, a) {
+      collar(g, w, WHITE[3], 6, 6);
+      for (let x = 0; x < w; x += 8) { g.fillStyle = a[2]; g.beginPath(); g.moveTo(x, 17); g.lineTo(x + 4, 11); g.lineTo(x + 8, 17); g.lineTo(x + 4, 23); g.fill(); g.fillStyle = a[3]; g.fillRect(x + 3.2, 16.2, 1.6, 1.6); }
+      g.fillStyle = c[0]; for (let x = 1; x < w; x += 3) g.fillRect(x, h - 8, 1, 4);
+    }, arm: (g, w, h, c, a, lower) => { if (lower) { g.fillStyle = c[0]; for (let x = 1; x < w; x += 3) g.fillRect(x, h - 4, 1, 4); } } },
+  vest: { sleeves: 'long', sleeve: WHITE, waist: .86,
+    chest(g, w, h, c, a) {
+      collar(g, w, WHITE[3], 9, 15); g.fillStyle = a[2]; g.fillRect(w / 2 - 1.6, 2, 3.2, 12); g.fillStyle = c[0]; g.fillRect(0, h - 8, w, 2);
+      g.fillStyle = WHITE[3]; g.fillRect(0, 0, 9, 16); g.fillRect(w - 9, 0, 9, 16); g.fillRect(w * .25 - 5, 0, 10, 20); g.fillRect(w * .75 - 5, 0, 10, 20);
+    }, arm: cuff(WHITE[1]) },
+  coat: { sleeves: 'long', waist: 1, skirt: .78,
+    chest(g, w, h, c, a) {
+      collar(g, w, a[2], 7, 14); g.fillStyle = c[1]; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(w / 2 + s * 7, 0); g.lineTo(w / 2 + s * 13, 0); g.lineTo(w / 2 + s * 3, 13); g.lineTo(w / 2, 14); g.fill(); }
+      g.fillRect(w / 2 - .6, 14, 1.2, h); buttons(g, w, c[0], 19, 35, 3);
+      g.fillStyle = c[1]; g.fillRect(w / 2 + 7, 12, 8, 1.2); g.fillStyle = '#2a4fa8'; g.fillRect(w / 2 + 9, 8.6, 1.4, 4); g.fillStyle = '#d8321f'; g.fillRect(w / 2 + 12, 9.4, 1.4, 3.2);
+    }, arm: cuff() },
+  uniform: { sleeves: 'long', waist: .9,
+    chest(g, w, h, c, a) {
+      collar(g, w, c[0], 6, 5); g.fillStyle = a[3]; for (const y of [9, 15, 21, 27]) for (const s of [-1, 1]) g.fillRect(w / 2 + s * 4 - 1, y, 2, 2);
+      g.fillStyle = INK; g.fillRect(0, h - 9, w, 3); g.fillStyle = a[3]; g.fillRect(w / 2 - 2.4, h - 9.6, 4.8, 4.2);
+      g.fillStyle = a[3]; g.fillRect(w / 2 + 9, 9, 5, 6); g.fillRect(w * .25 - 5, 0, 10, 2.4); g.fillRect(w * .75 - 5, 0, 10, 2.4);
+    }, arm: (g, w, h, c, a, lower) => { if (lower) { g.fillStyle = a[3]; g.fillRect(0, h - 5, w, 1.4); } } },
+  apron: { sleeves: 'short', waist: 1, skirt: .5,
+    chest(g, w, h, c, a) {
+      g.fillStyle = a[3]; g.fillRect(w / 2 - 11, 8, 22, h); g.fillRect(w / 2 - 9, 0, 2.4, 9); g.fillRect(w / 2 + 6.6, 0, 2.4, 9); g.fillRect(0, 24, w, 2.4);
+      g.fillStyle = a[1]; g.fillRect(w / 2 - 6, 22, 12, 1.2); g.fillStyle = '#b8742a'; g.beginPath(); g.ellipse(w / 2 + 5, 15, 3, 2, .4, 0, TAU); g.fill();
+    }, arm: cuff() },
+  bare: { sleeves: 'none', waist: 1, chest(g, w, h, c, a) { g.fillStyle = a[3]; g.beginPath(); g.ellipse(w / 2, h * .56, 12, 15, 0, 0, TAU); g.fill(); } }
+};
+
+/* leg(g, w, h, c, a, lower). bare: the shin shows. skirt: a piece that hangs from the hips, as part of the thigh's length. */
+export const BOTTOM = {
+  jeans: { leg(g, w, h, c, a, lower) { g.fillStyle = c[1]; g.fillRect(w * .25 - .6, 0, 1.2, h); g.fillRect(w * .75 - .6, 0, 1.2, h); if (lower) { g.fillStyle = c[3]; g.fillRect(0, h - 3, w, 3); } } },
+  trousers: { leg(g, w, h, c) { g.fillStyle = c[3]; g.fillRect(w / 2 - .5, 0, 1, h); } },
+  tracksuit: { leg(g, w, h, c, a, lower) { g.fillStyle = a[3]; for (const x of [.25, .75]) { g.fillRect(w * x - 2.4, 0, 1.6, h); g.fillRect(w * x + .8, 0, 1.6, h); } if (lower) { g.fillStyle = c[0]; g.fillRect(0, h - 3, w, 3); } } },
+  shorts: { bare: true, leg(g, w, h, c) { g.fillStyle = c[0]; g.fillRect(0, h - 2, w, 2); } },
+  skirt: { bare: true, skirt: .8, leg() {} },
+  bare: { bare: true, fur: true, leg() {} }
+};
+
+/* foot(g, w, h, c, a): seen from the side, toes at the top of the picture's middle. */
+export const SHOE = {
+  sneakers(g, w, h, c, a) { g.fillStyle = PAPER; g.fillRect(0, h - 3, w, 3); g.fillRect(w / 2 - 3, 0, 6, 5); g.fillStyle = a[3]; g.fillRect(w * .2, 4, 4, 2); g.fillRect(w * .64, 4, 4, 2); g.fillStyle = c[0]; g.fillRect(w / 2 - 2.4, 1.4, 4.8, 1); g.fillRect(w / 2 - 2.4, 3.4, 4.8, 1); },
+  loafers(g, w, h, c, a) { g.fillStyle = c[0]; g.fillRect(0, h - 2, w, 2); g.fillStyle = a[3]; g.fillRect(w / 2 - 3.4, 3, 6.8, 1.6); },
+  boots(g, w, h, c) { g.fillStyle = c[0]; g.fillRect(0, h - 3, w, 3); g.fillStyle = c[3]; g.fillRect(w / 2 - 2, 0, 4, 1.4); g.fillRect(w / 2 - 2, 3, 4, 1.4); },
+  slippers(g, w, h, c, a) { g.fillStyle = c[0]; for (let x = 0; x < w; x += 5) g.fillRect(x, 0, 1.2, h); for (const y of [3, 8]) g.fillRect(0, y, w, 1.2); g.fillStyle = a[3]; g.fillRect(0, 0, w, 1.6); },
+  sandals(g, w, h, c) { fill(g, w, h, PAPER, PAPER, '#d8d2c0'); g.fillStyle = c[1]; g.fillRect(0, h - 2.4, w, 2.4); g.fillRect(0, 3, w, 2.4); g.fillRect(w / 2 - 1.2, 0, 2.4, 4); g.fillStyle = '#d8321f'; g.fillRect(0, .6, w, 1); }
+};
+const FEET = {
+  paw: (g, w, h, c) => { g.fillStyle = c[0]; for (const x of [.36, .5, .64]) g.fillRect(w * x - .5, h - 5, 1, 5); },
+  hoof: (g, w, h) => { g.fillStyle = '#3a2c2a'; g.fillRect(0, h - 6, w, 6); g.fillStyle = '#5a4a44'; g.fillRect(0, h - 6, w, 1.4); g.fillStyle = INK; g.fillRect(w / 2 - .6, h - 6, 1.2, 6); },
+  claw: (g, w, h) => { fill(g, w, h, '#f0b23a', '#e89a1e', '#b8741a'); g.fillStyle = '#8a5412'; for (const x of [.3, .5, .7]) g.fillRect(w * x - .5, 0, 1, h); },
+  web: (g, w, h, c, a, bird) => { if (bird) fill(g, w, h, '#f0a23a', '#e8861e', '#b8641a'); g.fillStyle = bird ? '#8a4a12' : c[0]; for (const x of [.3, .5, .7]) g.fillRect(w * x - .5, 0, 1, h); }
+};
+
+export const TOPS = Object.keys(TOP), BOTTOMS = Object.keys(BOTTOM), SHOES = [...Object.keys(SHOE), 'bare'];
+const named = (v, table, first) => { const [name, colour, second] = Array.isArray(v) ? v : [v]; return { kind: table[name] ? name : first, colour, second }; };
+
+/** The pictures the body wears. look.top, look.bottom, look.shoes: a name, or [name, colour, second colour]. */
+export function dress(look, C, R) {
+  const t = named(look.top ?? 'bare', TOP, 'bare'), b = named(look.bottom ?? 'bare', BOTTOM, 'bare'), s = named(look.shoes ?? 'bare', SHOE, 'bare');
+  const top = TOP[t.kind], bottom = BOTTOM[b.kind], fur = C.fur, bare = t.kind === 'bare';
+  const tc = bare ? fur : ramp(t.colour ?? '#7a2a3a'), ta = bare ? C.alt : ramp(t.second ?? '#f1ede2'), bc = bottom.fur ? fur : ramp(b.colour ?? '#3d4f7a'), ba = ramp(b.second ?? '#f1ede2');
+  const sc = ramp(s.colour ?? '#d8321f'), sa = ramp(s.second ?? '#f1ede2'), waist = top.waist ?? 1;
+  const torso = cloth(64, 40, [...tc, ...ta, ...bc, ...WHITE, INK, PAPER, '#d8321f', '#2a4fa8', '#b8742a', '#f2c230', ...(look.chest?.colours ?? [])], (g, w, h) => {
+    fill(g, w, h, tc[3], tc[2], tc[2], tc[1]);
+    top.chest(g, w, h, tc, ta);
+    if (waist < 1) { g.fillStyle = bc[2]; g.fillRect(0, h * waist, w, h); g.fillStyle = bc[0]; g.fillRect(0, h * waist, w, 1.4); }
+    for (const d of look.chest?.draw ?? []) d(g, w, h, tc, ta);
+  });
+  const arm = (c, lower) => cloth(16, 12, [...c, ...ta, ...tc, INK], (g, w, h) => { fill(g, w, h, lower ? c[2] : c[3], c[2], lower ? c[1] : c[2]); top.arm?.(g, w, h, c, ta, lower); });
+  const sleeve = top.sleeve ?? tc, skin = plain(fur);
+  const leg = lower => cloth(16, 12, [...bc, ...ba, INK], (g, w, h) => { fill(g, w, h, lower ? bc[2] : bc[3], bc[2], lower ? bc[1] : bc[2]); bottom.leg(g, w, h, bc, ba, lower); });
+  const shod = s.kind !== 'bare', kind = R.feet in FEET ? R.feet : 'paw', bird = R.hands === 'wing';
+  const foot = shod ? cloth(24, 12, [...sc, ...sa, INK, PAPER, '#d8d2c0', '#d8321f'], (g, w, h) => { fill(g, w, h, sc[3], sc[2], sc[1]); SHOE[s.kind](g, w, h, sc, sa); })
+    : cloth(24, 12, [...fur, '#3a2c2a', '#5a4a44', INK, '#f0b23a', '#e89a1e', '#b8741a', '#8a5412', '#f0a23a', '#e8861e', '#b8641a', '#8a4a12'], (g, w, h) => { fill(g, w, h, fur[3], fur[2], fur[1]); FEET[kind](g, w, h, fur, C.alt, bird); });
+  const skirt = top.skirt ? { part: top.skirt, pic: plain(tc, 32, 16, (g, w, h) => { g.fillStyle = tc[1]; g.fillRect(w / 2 - .6, 0, 1.2, h); g.fillRect(0, h - 1.6, w, 1.6); }), flare: 1.12 }
+    : bottom.skirt ? { part: bottom.skirt, pic: plain(bc, 32, 16, (g, w, h) => { g.fillStyle = bc[1]; for (let x = 2; x < w; x += 5) g.fillRect(x, 3, 1.2, h); g.fillStyle = bc[0]; g.fillRect(0, h - 1.6, w, 1.6); }), flare: 1.35 } : null;
+  const legs = kind === 'claw' || kind === 'web' && bird ? plain(ramp('#e89a1e')) : skin;
+  return {
+    torso, skirt, shod, hood: top.hood ? plain(tc, 16, 12, (g, w, h) => { g.fillStyle = tc[0]; g.fillRect(0, h - 2, w, 2); }) : null,
+    upper: top.sleeves === 'none' ? skin : arm(sleeve, false), fore: top.sleeves === 'long' ? arm(sleeve, true) : skin,
+    thigh: bottom.fur ? (bird ? plain(fur) : skin) : bottom.skirt ? legs : leg(false), shin: bottom.bare ? legs : leg(true), foot
+  };
+}
+
+/* ---------- Things ---------- */
+const ring = (r0, r1, sides, ry = 1) => shape(tri => {
+  const at = (i, r) => { const g = (i + .5) / sides * TAU; return [Math.sin(g) * r, Math.cos(g) * r * ry, 0, .5, .5]; };
+  for (let i = 0; i < sides; i++) { tri(at(i + 1, r1), at(i, r1), at(i, r0)); tri(at(i + 1, r1), at(i, r0), at(i + 1, r0)); }
+});
+/* A ring round the skull at v, a little larger than it: [y, rx, rz, 0, cz] */
+const band = (k, v, grow = 1.06, lift = 0) => { const f = k.skin.at(.5, v).p, b = k.skin.at(0, v).p, s = k.skin.at(.25, v).p; return [f[1] + lift, Math.abs(s[0]) * grow, (f[2] - b[2]) / 2 * grow, 0, (f[2] + b[2]) / 2]; };
+const ink = plain(ramp('#2a2430'), 8, 8);
+const hat = (x, from, colour, second, pom, brim) => {
+  const { k, add } = x, c = ramp(colour), a = ramp(second), S = k.S, [y, rx, rz, , cz] = band(k, from, 1.1), up = (h, f) => [y + S * h, rx * f, rz * f, 0, cz];
+  const pic = cloth(32, 16, [...c, ...a], (g, w, h) => { fill(g, w, h, c[3], c[2], c[2]); g.fillStyle = a[2]; g.fillRect(0, h - 6, w, 6); g.fillStyle = a[1]; for (let i = 1; i < w; i += 3) g.fillRect(i, h - 6, 1, 6); if (!pom) { g.fillStyle = c[1]; g.fillRect(0, h - 6, w, 1); } });
+  /* a wool hat is round, a cap has a flat top and a peak */
+  add('head', tube(pom ? [up(0, 1), up(.15, 1.04), up(.32, .74), up(.42, .22)] : [up(0, 1), up(.06, 1.02), up(.27, 1.06), up(.33, .3)], 8, { spin: .5, ends: [false, true] }), pic);
+  if (pom) add('head', tube([[0, S * .03], [S * .08, S * .1], [S * .17, S * .03]], 4), plain(a, 8, 8), pose(0, y + S * .4, cz));
+  if (brim) add('head', lens(rx * .82, rz * .62, 6, S * .025, S * .025), plain(c, 8, 8), pose(0, y + S * .03, cz + rz * .98, 0, 1, -Math.PI / 2 + .22));
+};
+const inHand = (x, side, shape, picture, at = pose(), habit) => { x.add('prop' + side, shape, picture, at); if (habit) x.habit[side] = habit; };
+const size = x => x.B.H / 1.6 * (x.B.H > 2.2 ? .75 : 1);
+
+export const EXTRA = {
+  glasses: { make(x, dark) {
+    const { k, add } = x, c = dark ? ink : plain(ramp(x.look.frames ?? '#2a2430'), 8, 8);
+    const glint = dark ? cloth(8, 8, ['#1c1830', '#3a3660', '#8a8ac0'], (g, w, h) => { g.fillStyle = '#1c1830'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a3660'; g.fillRect(0, 0, w, 3); g.fillStyle = '#8a8ac0'; g.fillRect(1, 1, 3, 1); }, 0) : null;
+    for (const e of k.eyes) {
+      const r = Math.max(e.r * (dark ? 1.5 : 1.34), k.S * (dark ? .14 : .115)), m = pose().makeBasis(...['X', 'Y', 'Z'].map(a => ({ x: e[a][0], y: e[a][1], z: e[a][2] }))).setPosition(...e.c.map((v, i) => v + e.Z[i] * e.r * .62));
+      add('head', dark ? disc(r, r * .86, 6) : ring(r * .78, r, 6, .92), dark ? glint : c, m);
+    }
+    const [l, r] = k.eyes, mid = l.c.map((v, i) => (v + r.c[i]) / 2 + l.Z[i] * 0 + (i === 2 ? l.r * .5 : 0)), gap = Math.max(.01, l.c[0] - r.c[0] - l.r * 2.3);
+    add('head', card(gap, k.S * .03, {}), c, pose(mid[0], mid[1] + l.r * .2, mid[2] + l.r * .1));
+  } },
+  shades: { make(x) { EXTRA.glasses.make(x, true); } },
+  beanie: { make(x) { hat(x, .66, x.look.hat ?? '#c8442a', x.look.hat2 ?? x.look.hat ?? '#c8442a', true); } },
+  cap: { make(x) { hat(x, .74, x.look.hat ?? '#2a4fa8', x.look.hat2 ?? x.look.hat ?? '#2a4fa8', false, true); } },
+  headphones: { make(x) {
+    const { k, add } = x, S = k.S, c = plain(ramp(x.look.phones ?? '#2a2430'), 8, 8), soft = plain(ramp('#d8321f'), 8, 8);
+    for (const s of [1, -1]) { const p = k.skin.at(.5 + s * .25, .5); add('head', tube([[0, S * .14, S * .16], [S * .09, S * .11, S * .13]], 6, { ends: [false, true] }), soft, pose(p.p[0], p.p[1], p.p[2], 0, 1, 0, -s * Math.PI / 2)); }
+    const pts = [.5, .7, .88, .97].map(v => k.skin.at(.75, v).p), top = k.skin.at(.5, 1).p, path = [...pts.map(p => [p[0] * 1.08 + S * .03, p[1] + S * .03]), [0, top[1] + S * .07], ...pts.reverse().map(p => [-p[0] * 1.08 - S * .03, p[1] + S * .03])], z = pts[0][2], w = S * .05;
+    add('head', shape(tri => { for (let i = 0; i + 1 < path.length; i++) { const [a, b] = [path[i], path[i + 1]], A = [a[0], a[1], z + w, 0, 0], B = [b[0], b[1], z + w, 1, 0], C = [b[0], b[1], z - w, 1, 1], D = [a[0], a[1], z - w, 0, 1]; tri(B, A, D); tri(B, D, C); } }), c);
+  } },
+  backpack: { before(x) { x.chest.push((g, w, h) => { g.fillStyle = x.pack[1]; g.fillRect(w / 2 - 13, 0, 3, 17); g.fillRect(w / 2 + 10, 0, 3, 17); }); x.pack = ramp(x.look.pack ?? '#3a7a5a'); },
+    make(x) {
+      const { B, add } = x, c = x.pack, w = B.br * 1.5, h = B.T * .7;
+      add('chest', slab(w, h, B.rz * .9, { taper: .8 }), cloth(32, 24, [...c, INK, '#f2c230'], (g, a, b) => { fill(g, a, b, c[3], c[2], c[1]); g.fillStyle = c[1]; g.fillRect(4, 12, 8, 9); g.fillRect(0, 7, a, 1.2); g.fillStyle = '#f2c230'; g.fillRect(7, 11, 2, 3); }), pose(0, B.T * .22, -B.rz * 1.15));
+    } },
+  frappe: { make(x) {
+    const k = size(x), cup = cloth(16, 16, ['#5a3418', '#8a5a2a', '#e8d6b0', '#f7f2e4', '#d8321f'], (g, w, h) => { fill(g, w, h, '#f7f2e4', '#e8d6b0', '#8a5a2a', '#5a3418'); g.fillStyle = '#f7f2e4'; g.fillRect(0, 0, w, 2); });
+    inHand(x, 'R', tube([[-.06 * k, .03 * k], [.07 * k, .042 * k], [.085 * k, .02 * k]], 6), cup, pose(0, 0, .02 * k), { arm: [14, 2, 96, 8], sip: [58, 16, 142, 26], every: 9 });
+    x.add('propR', slab(.012 * k, .11 * k, .012 * k), plain(ramp('#d8321f'), 8, 8), pose(.012 * k, .04 * k, .02 * k, 0, 1, 0, -.22));
+  } },
+  phone: { make(x) {
+    const k = size(x), screen = cloth(8, 12, ['#1c1830', '#8ad0f0', '#f7f2e4', '#2a2430'], (g, w, h) => { g.fillStyle = '#2a2430'; g.fillRect(0, 0, w, h); g.fillStyle = '#8ad0f0'; g.fillRect(1, 1, w - 2, h - 3); g.fillStyle = '#f7f2e4'; g.fillRect(2, 3, 4, 1); g.fillRect(2, 5, 3, 1); }, 0);
+    inHand(x, 'R', slab(.075 * k, .14 * k, .014 * k), screen, pose(0, -.03 * k, .03 * k, Math.PI, 1, -.5), { arm: [34, -6, 112, 24], head: 20, tilted: true });
+  } },
+  clipboard: { make(x) {
+    const k = size(x), board = cloth(16, 20, ['#8a5a2a', '#f7f2e4', '#b8b0a0', '#6a6a76', INK], (g, w, h) => { g.fillStyle = '#8a5a2a'; g.fillRect(0, 0, w, h); g.fillStyle = '#f7f2e4'; g.fillRect(1.6, 2.4, w - 3.2, h - 4); g.fillStyle = '#6a6a76'; g.fillRect(w / 2 - 3, 0, 6, 3); g.fillStyle = '#b8b0a0'; for (let y = 6; y < h - 3; y += 2.6) g.fillRect(3.4, y, w - 7, 1); });
+    inHand(x, 'L', slab(.21 * k, .29 * k, .018 * k), board, pose(-.02 * k, -.06 * k, .06 * k, .3, 1, -.3), { arm: [26, -4, 104, 46], tilted: true });
+  } },
+  papers: { make(x) {
+    const k = size(x), pile = cloth(16, 16, ['#f7f2e4', '#d8d2c0', '#b8b0a0', '#f2c230', '#8ad0f0'], (g, w, h) => { g.fillStyle = '#f7f2e4'; g.fillRect(0, 0, w, h); g.fillStyle = '#b8b0a0'; for (let y = 1; y < h; y += 2) g.fillRect(0, y, w, .7); g.fillStyle = '#f2c230'; g.fillRect(0, 5, w, 1.6); g.fillStyle = '#8ad0f0'; g.fillRect(0, 10, w, 1.2); });
+    inHand(x, 'L', slab(.24 * k, .2 * k, .3 * k), pile, pose(-.1 * k, -.08 * k, .1 * k), { arm: [24, 2, 92, 30] });
+    x.habit.R = { arm: [24, 2, 92, 30] };
+  } },
+  /* A box of food from home, carried with both hands and not to be refused. */
+  tupper: { make(x) {
+    const k = size(x), box = cloth(16, 12, ['#f7f2e4', '#d8d2c0', '#4a8ac8', '#2a5a98', '#d8742a', '#8a9a3a'], (g, w, h) => { g.fillStyle = '#f7f2e4'; g.fillRect(0, 0, w, h); g.fillStyle = '#d8742a'; g.fillRect(0, 5, w, 5); g.fillStyle = '#8a9a3a'; for (let i = 1; i < w; i += 5) g.fillRect(i, 6, 2, 2); g.fillStyle = '#4a8ac8'; g.fillRect(0, 0, w, 3.4); g.fillStyle = '#2a5a98'; g.fillRect(0, 3, w, 1); });
+    inHand(x, 'L', slab(.3 * k, .13 * k, .22 * k), box, pose(-.14 * k, -.02 * k, .12 * k), { arm: [26, 0, 88, 24] });
+    x.habit.R = { arm: [26, 0, 88, 24] };
+  } },
+  lanyard: { before(x) { x.chest.push((g, w, h) => {
+    g.strokeStyle = x.look.lanyard ?? '#2a4fa8'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(w / 2 - 7, 0); g.lineTo(w / 2, 17); g.lineTo(w / 2 + 7, 0); g.stroke();
+    g.fillStyle = PAPER; g.fillRect(w / 2 - 3.4, 16, 6.8, 8.6); g.fillStyle = x.C.fur[2]; g.fillRect(w / 2 - 1.6, 17.6, 3.2, 3); g.fillStyle = INK; g.fillRect(w / 2 - 2.2, 22, 4.4, .9);
+  }); } },
+  tie: { before(x) { x.chest.push((g, w) => { const c = ramp(x.look.tie ?? '#d8321f'); g.fillStyle = c[2]; g.beginPath(); g.moveTo(w / 2 - 2.4, 1); g.lineTo(w / 2 + 2.4, 1); g.lineTo(w / 2 + 3, 20); g.lineTo(w / 2, 24); g.lineTo(w / 2 - 3, 20); g.fill(); g.fillStyle = c[0]; g.fillRect(w / 2 - 2.6, 3.6, 5.2, 1.2); }); } },
+  badge: { before(x) { x.chest.push((g, w) => { g.fillStyle = '#f2c230'; g.beginPath(); g.arc(w / 2 - 10, 12, 3, 0, TAU); g.fill(); g.fillStyle = '#b8742a'; g.fillRect(w / 2 - 11, 11, 2, 2); }); } },
+  scarf: { make(x) {
+    const { B, add } = x, c = ramp(x.look.scarf ?? '#d8a02a'), a = ramp(x.look.scarf2 ?? '#7a2a3a'), y = B.T * .9, r = B.br * .78;
+    const pic = cloth(16, 16, [...c, ...a], (g, w, h) => { fill(g, w, h, c[3], c[2], c[1]); g.fillStyle = a[2]; for (let i = 0; i < h; i += 5) g.fillRect(0, i, w, 2); });
+    add('chest', tube([[y, r * 1.04, r * .86], [y + B.T * .2, r * .9, r * .74]], 8, { spin: .5, ends: [false, false] }), pic);
+    add('chest', slab(r * .5, B.T * .42, r * .16), pic, pose(r * .46, y - B.T * .38, B.rz * .98, 0, 1, -.08, .1));
+  } },
+  bowtie: { make(x) { const { B, add } = x, r = B.br * .3, c = plain(ramp(x.look.tie ?? '#d8321f'), 8, 8); for (const s of [1, -1]) add('chest', tube([[0, r * .12, r * .12], [r, r * .2, r * .62]], 4, { spin: .5 }), c, pose(0, B.T * .92, B.rz * .78, 0, 1, 0, -s * Math.PI / 2)); } },
+  bag: { before(x) { x.chest.push((g, w, h) => { g.strokeStyle = '#5a3a22'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(w * .25, 0); g.lineTo(w * .75 + 4, h * .78); g.moveTo(w * .25, 0); g.lineTo(-6, h * .2); g.moveTo(w + 4, h * .15); g.lineTo(w * .75 + 4, h * .78); g.stroke(); }); },
+    make(x) { const { B, add } = x, c = ramp(x.look.pack ?? '#8a5a2a'); add('chest', slab(B.rz * 1.5, B.T * .42, B.br * .5), cloth(16, 12, [...c, '#f2c230'], (g, w, h) => { fill(g, w, h, c[3], c[2], c[1]); g.fillStyle = c[0]; g.fillRect(0, 3, w, 1.2); g.fillStyle = '#f2c230'; g.fillRect(w / 2 - 1, 3, 2, 2.4); }), pose(B.rx * 1.12, -B.T * .16, 0, Math.PI / 2)); } },
+  moustache: { make(x) { const { k, add } = x, S = k.S, t = k.lip ?? [0, S * .3, S * .5]; for (const s of [1, -1]) add('head', lens(S * .15, S * .055, 5, S * .03, S * .01), plain(ramp(x.look.hair ?? '#3a2a22'), 8, 8), pose(s * S * .12, t[1], t[2], 0, 1, 0, -s * .3)); } }
+};
+export const EXTRAS = Object.keys(EXTRA);
+
+/* What grows on some of them by itself. */
+export const BODY = {
+  /* The shell is worn like a rucksack that was never taken off. */
+  shell(x) {
+    const { B, add } = x, c = ramp('#6a7a3a'), a = ramp('#c8b86a');
+    add('chest', tube([[-B.rz * 1.5, B.br * .2, B.T * .12], [-B.rz * 1.2, B.br * .82, B.T * .4], [-B.rz * .5, B.br * 1.12, B.T * .56], [0, B.br * 1.16, B.T * .6]], 8, { axis: 'z', spin: .5, ends: [true, false] }),
+      cloth(32, 32, [...c, ...a], (g, w, h) => { fill(g, w, h, c[2], c[2], c[1]); g.strokeStyle = a[2]; g.lineWidth = 1.6; for (let y = 4; y < h; y += 9) for (let i = 0; i < 5; i++) { g.beginPath(); g.rect(i * 8 - (y % 2 ? 4 : 0), y, 8, 9); g.stroke(); } g.fillStyle = c[0]; g.fillRect(0, h - 3, w, 3); }), pose(0, B.T * .48, -B.rz * .2));
+  },
+  /* A goldfish that leans out of its bowl. The bowl sits on the shoulders, and only the fish turns. */
+  bowl(x) {
+    const { B, k, add } = x, S = k.S, [bx, by, bz] = x.base;
+    const glass = cloth(48, 32, ['#bfe8ec', '#8fd0dc', '#5aa8c4', '#3a7aa8', '#ffffff', '#c8b890', '#5a9a4a', '#e8dcc0'], (g, w, h) => {
+      fill(g, w, h, '#bfe8ec', '#8fd0dc', '#5aa8c4', '#3a7aa8');
+      g.fillStyle = '#c8b890'; g.fillRect(0, h - 4, w, 4); g.fillStyle = '#e8dcc0'; for (let i = 0; i < 12; i++) g.fillRect((i * 13) % w, h - 4 + (i % 2) * 2, 2, 1.4);
+      g.strokeStyle = '#5a9a4a'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(w * .2, h - 3); g.quadraticCurveTo(w * .14, h - 12, w * .22, h - 18); g.moveTo(w * .8, h - 3); g.quadraticCurveTo(w * .86, h - 10, w * .78, h - 15); g.stroke();
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, 2); g.fillRect(w * .36, 6, 2, 9); g.fillRect(w * .41, 8, 1.2, 4); g.fillRect(w * .68, 12, 1.4, 1.4); g.fillRect(w * .72, 8, 2, 2);
+    });
+    add('chest', tube([[-.06, .3, .3], [.14, .52, .5], [.44, .6, .58], [.72, .5, .48], [.84, .4, .38]].map(r => r.map(v => v * S)), 10, { spin: .5, ends: [true, false] }), glass, pose(bx, by, bz));
+    add('chest', disc(S * .46, S * .44, 8), plain(ramp('#8fd0dc'), 8, 8), pose(bx, by + S * .74, bz, 0, 1, -Math.PI / 2));
+  }
+};
