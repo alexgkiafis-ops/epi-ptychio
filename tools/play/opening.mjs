@@ -167,7 +167,8 @@ export default async p => {
     pressed++; await p.wait(.5);
   }
   ok('the sheet is written, in eight presses at most', await get('!!game.mem.sheet') && pressed <= 8, `${pressed}`);
-  await p.wait(1.2); await p.shot('43-board'); await p.until('game.mode === "play" && !document.querySelector("[data-exam]")', 40); await read(); await p.wait(1.5); await p.shot('44-class'); await mark('free again');
+  await p.wait(1.2); await p.shot('43-board'); for (let i = 0; i < 100 && !(await get('game.mode === "play" && !document.querySelector("[data-exam]")')); i++) { if (await get('game.ui.waiting')) await p.act(); await p.wait(.4); }   /* its lines wait for whoever reads them */
+  await read(); await p.wait(1.5); await p.shot('44-class'); await mark('free again');
   ok('«ΠΥΛΕΣ» are open', await get('!!game.shared.gates'));
   console.log(marks.map(([n, t], i) => `${n} ${i + 1 < marks.length ? Math.round(marks[i + 1][1] - t) + ' s' : ''}`).join(' · ')); console.log(JSON.stringify(await get('game.shared')).slice(0, 700), `${Math.round((Date.now() - from) / 1000)} s of ours`);
 };

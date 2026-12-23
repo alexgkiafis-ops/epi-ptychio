@@ -191,7 +191,8 @@ export function createPlace(game, look = { headRoom, giant, stanchion }) {
   /* ---------- The mouth: a cloud that hangs from it ---------- */
   function createMouth() {
     let l = null, line = null, t = 0, next = [], sung = 0;
-    const secs = s => Math.max(1.8, .9 + s.split(/\s+/).length * .3);
+    /* The last line stays long enough for a slow reader, and one that others wait behind as long as it takes to read it once. */
+    const words = s => s.split(/\s+/).length, secs = s => Math.max(6, 2.5 + words(s) * .8), once = s => Math.max(2.6, 1.2 + words(s) * .42);
     /* Close by it hangs between the eyes, else it would cover the pigeon's own head. */
     /* Held upright there is empty wall over the eyes, and in front of them everything else that has to be read. */
     const at = o => { room.mouth(o, lift); o.y += upright() ? FACE.mouth + FACE.r + .9 : 4.3 - 3.5 * lift; return o; };
@@ -215,7 +216,7 @@ export function createPlace(game, look = { headRoom, giant, stanchion }) {
       t += dt;
       const n = Math.min(line.text.length, Math.floor(t * 26), 34);
       for (; sung < n; sung++) game.audio.letter?.(line.text[sung], line.who ?? door.voice);
-      if (t > secs(line.text) || next.length && t > Math.max(.9, secs(line.text) * (next[0].waits ? 1 : .55))) take();
+      if (t > secs(line.text) || next.length && t > once(line.text)) take();
     };
     return f;
   }

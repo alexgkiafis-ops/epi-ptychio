@@ -41,13 +41,13 @@ export function createPlace(game) {
   const later = (secs, f) => { clocks.push({ secs, f }); };
   let clocks = [];
   /** Lines in the talk box, one after the other, while the player walks on. now: what was still to be said is old news.
-      They are no scene: there E means the next line, and here somebody may want the prompt that is under it. */
+      They are no scene, but each stays until it has been read, as everywhere (src/ui/speech.js). */
   let lines = [], saying = null;
   const tell = (who, text, now) => { if (now) { lines = []; saying = null; } for (const t of [text].flat()) lines.push({ who, text: t }); };
   function speak(dt) {
-    if (saying && ((saying.t += dt) > saying.secs || saying.t > .4 && !game.ui.saying)) saying = null;
+    if (saying && (saying.t += dt) > .4 && !game.ui.saying) saying = null;
     if (saying || !lines.length) return;
-    saying = lines.shift(); saying.t = 0; saying.secs = 1.4 + .36 * saying.text.split(' ').length;
+    saying = lines.shift(); saying.t = 0;
     game.say(saying.text, { who: saying.who });
   }
 

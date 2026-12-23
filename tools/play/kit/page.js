@@ -243,7 +243,7 @@ export function watch(game, { slow = false } = {}) {
     now() {
       const b = me();
       return { mode: game.mode, name: game.name, time: game.time, x: b.x, y: b.y, z: b.z, speed: Math.hypot(b.vx, b.vz), grounded: b.grounded, yaw: facing(), pitch: game.camera?.pitch ?? 0,
-        spot: game.spot?.id ?? null, saying: !!ui.saying, typing: !!ui.typing, asking: !!ui.asking, asked, bars, scenes: scenes.size, locked: game.input.locked, fresh, turn: game.input.speed };
+        spot: game.spot?.id ?? null, saying: !!ui.saying, waiting: !!ui.waiting, typing: !!ui.typing, asking: !!ui.asking, asked, bars, scenes: scenes.size, locked: game.input.locked, fresh, turn: game.input.speed };
     }
   };
 }

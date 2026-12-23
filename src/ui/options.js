@@ -9,6 +9,7 @@ const ROWS = {
   effects: { label: 'Εφέ', min: 0, max: 1, step: .05, show: percent },
   mute: { label: 'Σίγαση', key: 'M' },
   lines: { label: 'Ανάλυση', pick: [['auto', 'Αυτόματη', 'όσο αντέχει'], ['normal', 'Κανονική', size(LINES.normal)], ['low', 'Χαμηλή', size(LINES.low)]] },
+  talk: { label: 'Διάλογοι', pick: [['press', 'Περιμένουν', 'μέχρι να πατήσεις'], ['auto', 'Μόνοι τους', 'με την ώρα τους']] },
   mouse: { label: 'Ταχύτητα κάμερας', min: .2, max: 3, step: .1, show: v => v.toFixed(1).replace('.', ',') + '×' },
   fps: { label: 'Μετρητής fps', key: 'F3' }
 };

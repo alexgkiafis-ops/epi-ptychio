@@ -104,7 +104,7 @@ export function createDoor(game, door, { x, z, face, y = 0, world, on = {} }) {
     if (!text || soft && spoke < KEEP) return false;
     const n = text.split(/\s+/).length;
     speech.look(n === 1 ? 'speech bare' : 'speech'); speech.set(text); speaks = true; spoke = 0;
-    bubble = secs ?? .9 + n * .34;
+    bubble = Math.max(secs ?? 0, 2 + n * .5);
     game.audio.letter?.([...text].find(c => /\p{L}/u.test(c)) ?? 'α', voice);
     view.talk(true); later(Math.min(1.2, .18 * n), () => view.talk(false));
     return true;
@@ -241,7 +241,7 @@ export function createDoor(game, door, { x, z, face, y = 0, world, on = {} }) {
     if (!standing) return;
     standing = null; asking = false; row = [];
     glide = before ? { t: 0, x: hero.x, z: hero.z, to: to(-.1, 0, 1) } : null;
-    speaks = false; layer.remove(); document.getElementById('ui').toggleAttribute('data-door', false);
+    layer.remove(); document.getElementById('ui').toggleAttribute('data-door', false);
     /* Behind the pigeon again, whatever way the picture looked before. */
     game.keys(null); game.frame({ yaw: face + Math.PI }); game.frame(null); game.panel(null); game.audio.layer('inside', null, 1);
     hero.freeze(false);
@@ -268,10 +268,10 @@ export function createDoor(game, door, { x, z, face, y = 0, world, on = {} }) {
     update(dt, time) {
       since += dt; spoke += dt;
       for (const t of timers.splice(0)) if ((t.secs -= dt) <= 0) t.f(); else timers.push(t);
-      if (speaks && (bubble -= dt) <= 0) speaks = false;
+      if (speaks && (bubble -= dt) <= 0 && !standing) speaks = false;   /* in front of it its last words stay until the next ones */
       if (end) { end.t += dt; if (!end.told && end.t >= HINT) tell(); if (end?.told && end.t >= (end.e.chained ? WIPE + .5 : WIPE)) finish(true); }
       if (leaf !== goal) { leaf += Math.sign(goal - leaf) * Math.min(Math.abs(goal - leaf), dt / (goal === 1 || leaf > .2 ? .55 : .3) * (goal === 1 || leaf > .2 ? 1 : .3)); view.leaf(leaf); }
-      if (glide) { glide.t += dt / .25; const k = Math.min(1, glide.t), s = k * k * (3 - 2 * k), q = glide.to ?? mat; hero.place(glide.x + (q.x - glide.x) * s, glide.z + (q.z - glide.z) * s, face + Math.PI, y); if (k === 1) glide = null; }
+      if (glide) { glide.t += dt / Math.max(.25, Math.hypot((glide.to ?? mat).x - glide.x, (glide.to ?? mat).z - glide.z) / 5); const k = Math.min(1, glide.t), s = k * k * (3 - 2 * k), q = glide.to ?? mat; hero.place(glide.x + (q.x - glide.x) * s, glide.z + (q.z - glide.z) * s, face + Math.PI, y); if (k === 1) glide = null; }
       if (standing) pin();
       const dx = hero.x - x, dz = hero.z - z;
       if (passing && Math.hypot(hero.x - mat.x, hero.z - mat.z) > 1.7) passing = false;
@@ -282,8 +282,10 @@ export function createDoor(game, door, { x, z, face, y = 0, world, on = {} }) {
     },
     stop() { held = false; leave(); if (end) finish(); timers = []; speaks = false; tally = fresh(); }
   };
+  const mid0 = to(-.2, 0, .6), sideways = Math.abs(sin) > .7, ground = { x: mid0.x, z: mid0.z, w: sideways ? .5 : 1.8, d: sideways ? 1.8 : .5 };
   api.spots = [
-    { id: door.id, x: mat.x, z: mat.z, y, reach: 1.15, verb: UI.knock, title: door.of, when: () => !standing && !!m && !invited && !hero.carrying && !passing, do: () => stand() },
+    /* The whole front of the door, not only the mat: stand() brings the pigeon there. */
+    { id: door.id, ...ground, y, reach: 1.15, verb: UI.knock, title: door.of, when: () => !standing && !!m && !invited && !hero.carrying && !passing && front(hero), do: () => stand() },
     { id: `${door.id}-slot`, x: to(0, 0, .6).x, z: to(0, 0, .6).z, y, reach: 1.1, peck: true, verb: UI.enter, title: UI.slot, when: () => invited && !standing && !hero.carrying, do() { sound('slot'); view.flap(false); on.enter?.(); } }
   ];
   /** From what is remembered: another computer may have joined in, or the player has been inside. */

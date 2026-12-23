@@ -61,6 +61,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
       if (s.asking) throw new Stop(question(s.asked));
       if (s.mode === 'travel') await kit('arrive');
       else if (s.mode === 'scene') await listen();
+      else if (s.waiting) { await pass(.25); if ((await now()).waiting) await hands.act(); await pass(.1); }   /* a line that is still there comes before anything else */
       else return s;
     }
   }
@@ -148,7 +149,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
       if (s.asking || s.mode === 'menu' || s.mode === 'title') return s;
       if (s.time - began > limit) throw new Stop(`this has been going on for ${limit} s: does the scene ever end?`);
       if (s.mode === 'travel') await kit('arrive');
-      else if (s.saying && s.mode === 'scene' && !s.bars?.skip) { quiet = 0; await pass(.25); if ((await now()).saying) await hands.act(); await pass(.1); }
+      else if (s.waiting || s.saying && s.mode === 'scene' && !s.bars?.skip) { quiet = 0; await pass(.25); if ((await now()).saying) await hands.act(); await pass(.1); }
       else if (s.saying || s.mode === 'scene') { quiet = 0; await kit('next', 2); }
       /* A scene without bars may still be on its way to the next line. One that never ends is part of the place. */
       else if ((quiet += .1) > (s.scenes ? 4 : .45)) return s;

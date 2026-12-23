@@ -91,6 +91,15 @@ kbd{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;paddin
 .talk.thought .text{font-style:italic;font-weight:400;text-wrap:balance}
 .talk .trail{position:absolute;left:50%;bottom:100%;display:none}
 .talk.thought .trail{display:block}
+/* The line is all there and stays until the player goes on. */
+.talk .next{position:absolute;right:.6rem;bottom:.45rem;display:flex;align-items:center;gap:.4rem;opacity:0;transition:opacity .15s}
+.talk.more .next{opacity:1}
+.talk .next kbd{background:var(--yellow);box-shadow:0 .16rem 0 #b9860c;font-style:normal}
+.talk .next i{border:.36rem solid transparent;border-top:.46rem solid var(--yellow);border-bottom:0}
+.talk.more .next i{animation:next .5s steps(2) infinite alternate}
+@keyframes next{to{transform:translateY(.25rem)}}
+[data-hands=touch] .talk .next kbd{display:none}
+.talk.thought{padding-right:4.2rem}
 .trail i{position:absolute;background:var(--ink);border:.125rem solid var(--line)}
 .trail i:nth-child(1){left:-.55rem;bottom:.45rem;width:1.1rem;height:1.1rem}
 .trail i:nth-child(2){left:.45rem;bottom:1.8rem;width:.8rem;height:.8rem}

@@ -160,11 +160,12 @@ async function start() {
 
   /* ---------- Talking ---------- */
   const turn = new Map();   /* by its words, so that a list may be written where it is said */
+  let since = null;   /* where the player stood when the line began, and by when anybody has read it */
   let lines = 0, talker = null;   /* lines: how many there have been. talker: whose mouth moves */
   function speak(line, who) {
     talker?.talk?.(false); talker = who ?? null; talker?.talk?.(true);
-    lines++;
-    return { voice: 'thought', ...line };
+    lines++; since = { x: hero.x, z: hero.z, until: game.time + 3 + line.text.length * .09 };
+    return { voice: 'thought', flows: hint, ...line };   /* where E skips the whole scene, its lines go by themselves */
   }
   const known = who => typeof who === 'string' ? here.actors.find(a => a.name === who) : typeof who?.talk === 'function' ? who : null;
   /** Who says it, as the talk box wants it. Nobody, or the pigeon: its own thought. */
@@ -405,7 +406,9 @@ async function start() {
       if (game.log.length > 400) game.log.splice(0, 200);
       safe(here.place.on ?? {}, e.type, e);
     }
-    offer(watching || ui.asking ? null : nearest(here.place.spots, m.body.x, m.body.z, m.yaw, game.spot, m.body.y));
+    /* A line waits for its reader. Whoever walks off has done with it. */
+    if (ui.waiting && !watching && since && game.time > since.until && Math.hypot(m.body.x - since.x, m.body.z - since.z) > 6) ui.hush();
+    offer(watching || ui.asking || ui.waiting ? null : nearest(here.place.spots, m.body.x, m.body.z, m.yaw, game.spot, m.body.y));
     stage.update(dt);
     const way = here.place.exit;
     if (way && within(way, m.body.x, m.body.z)) travel(way.to ?? FIRST);

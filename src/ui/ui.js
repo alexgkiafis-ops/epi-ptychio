@@ -89,7 +89,7 @@ export function createUI(root, on) {
       <div class="labels" aria-hidden="true"></div>
       <div class="scene" aria-hidden="true"><i></i><i></i></div>
       <div class="panel"></div>
-      <div class="talk" aria-hidden="true"><p class="who" hidden></p><p class="text"></p><span class="trail"><i></i><i></i><i></i></span></div>
+      <div class="talk" aria-hidden="true"><p class="who" hidden></p><p class="text"></p><span class="trail"><i></i><i></i><i></i></span><span class="next"><kbd>E</kbd><i></i></span></div>
       <div class="ask" role="group" aria-label="Τι λες;" inert>${[1, 2, 3, 4].map(n => `<button tabindex="-1" hidden><kbd aria-hidden="true">${n}</kbd><span></span></button>`).join('')}</div>
       <div class="dock"><button class="prompt" tabindex="-1"><kbd></kbd><b><span></span></b><span class="what"><span class="code"></span><span class="name"></span></span></button></div>
       <button class="skip" tabindex="-1"><kbd aria-hidden="true">E</kbd><span>Παράλειψη</span></button>
@@ -120,7 +120,7 @@ export function createUI(root, on) {
             <button class="doc crib" data-book="notes"><b>Το σκονάκι</b><small></small><kbd aria-hidden="true">N</kbd></button>
             <button class="doc slip" data-book="progress"><b>Πρόοδος</b><small></small><i class="meter"><i></i></i></button>
           </div>
-          ${rows(['music', 'effects', 'mute', 'lines', 'mouse', 'fps'], 'pause')}
+          ${rows(['music', 'effects', 'mute', 'talk', 'lines', 'mouse', 'fps'], 'pause')}
           <button class="row more"><span class="name">Η πρόοδός σου</span><span class="sub">πάρ’ τη, φέρ’ τη, σβήσ’ τη</span><i></i></button>
         </section>
         <section class="keep" role="dialog" aria-modal="true" aria-labelledby="keep-name" inert>
@@ -382,6 +382,7 @@ export function createUI(root, on) {
     say(line) { asker.cancel(); speech.say(line); if (root.dataset.screen === 'menu') speech.hold(); },
     get typing() { return speech.typing; },
     get saying() { return speech.saying; },
+    get waiting() { return speech.waiting; },   /* the line stays until E or a tap: then nothing else is offered to E */
     finish: speech.finish,
     hush() { asker.cancel(); speech.hush(); },
 

@@ -10,6 +10,20 @@
 
 > People's progress will save in browser too, can have an export button in the menu so they can export their progress and import it in other machines. Probably should always start from the lobby and they resume once they enter the class they care about, with a progress bar visible for the class, and possible achievements, maybe characters they interacted with appear in class as they progress. Be creative.
 
+> [Παίζοντας την αρχή, 23/12/2026] The dialogues disappear before I manage to read them, would like more control over that. [...] I'm at the beginning and I'm very confused, it's like, things happening and I have no idea what's going on, and now I'm at the part with the automaton thing? and there is a key and I am supposed to do something but I'm confused of what I have to do and the camera also locked so it's hard to see.
+
+## Πρώτα απ' όλα: ο παίκτης καταλαβαίνει
+
+Ισχύει πάνω από κάθε άλλο κανόνα, και πάνω από τα έγγραφα σχεδίου. Βγήκε από τον πρώτο άνθρωπο που έπαιξε.
+
+1. **Ο στόχος γράφεται πάντα στην οθόνη,** με μία απλή πρόταση και ένα ρήμα: τι κάνω τώρα και πού (`game.goal`). Διαβάζεται σωστά και από κάποιον που δεν διάβασε κανέναν διάλογο.
+2. **Πρώτα η απλή κουβέντα, μετά το αστείο.** Ό,τι χρειάζεται για να συνεχίσεις δεν λέγεται ποτέ με υπαινιγμό, γρίφο ή αστείο.
+3. **Ένα καινούργιο πράγμα τη φορά,** και στην οθόνη φαίνεται μόνο ό,τι χρειάζεται τώρα. Τα υπόλοιπα εμφανίζονται όταν έρθει η σειρά τους.
+4. **Το σημείο που πρέπει να πας ξεχωρίζει** μέσα στον κόσμο, χωρίς να το ψάχνεις.
+5. **Όταν συμβαίνει κάτι σημαντικό, ο παίκτης ξέρει ποιος το έκανε, γιατί, και τι αλλάζει για τον ίδιο.** Δύο πράγματα δεν συμβαίνουν ποτέ μαζί.
+6. **Η κάμερα είναι του παίκτη.** Κλειδώνει μόνο για λίγα δευτερόλεπτα, για να δείξει κάτι, ή μπροστά σε πόρτα που χτυπάς.
+7. **Καμία κουβέντα δεν φεύγει πριν διαβαστεί:** περιμένει το E.
+
 ## Περιπέτεια, όχι διάβασμα
 
 1. **Κάθε έννοια είναι κάτι που κάνεις μέσα στον κόσμο.** Δεν υπάρχουν σελίδες θεωρίας ούτε quiz.

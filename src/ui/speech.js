@@ -5,19 +5,21 @@ import { glued, glyph, plain, signs, WRAPS } from './maths.js';
 
 const STEP = 36, GAP = 16;   /* ms for a letter, and for the space between words */
 const REST = { ',': 130, ':': 190, '·': 190, '\u0387': 190, '—': 160, '.': 290, '!': 290, '?': 290, ';': 290, '…': 290 };
-const READ = 2200, PER = 6;   /* a line stays this long once it is all there: READ + PER a letter. With the typing, a little over 2 s + 45 ms a letter. */
+/* A line stays until the player has read it and says so (E, or a tap on the box), and .more shows that it waits. Only with the setting
+   «Μόνοι τους», or in a scene that is on offer to be skipped (flows), does it leave by itself: READ + PER a letter once it is all there. */
+const READ = 2600, PER = 38;
 
 /** box: the .talk element. live: where screen readers hear the whole line, once.
     page: while a line is on the screen it carries data-talk, 'said' or 'thought', so that whatever shares the top of a phone
     with the talk box can step aside (play.css, «Toasts»). */
 export function createSpeech(box, live, on, page = null) {
   const name = box.querySelector('.who'), text = box.querySelector('.text');
-  let line = null, letters = [], chars = [], due = [], first = new Set(), shown = 0, began = 0, ends = 0, timer = 0, held = null, waits = false, whole = null;
+  let line = null, letters = [], chars = [], due = [], first = new Set(), shown = 0, began = 0, ends = 0, timer = 0, held = null, waits = false, rests = false, whole = null;
 
-  const stay = () => waits ? Infinity : READ + PER * letters.length;
-  const leave = () => { clearTimeout(timer); line = null; held = null; whole = null; box.classList.remove('on'); if (page) delete page.dataset.talk; };
+  const stay = () => waits || rests ? Infinity : READ + PER * letters.length;
+  const leave = () => { clearTimeout(timer); line = null; held = null; whole = null; rests = false; box.classList.remove('on', 'more'); if (page) delete page.dataset.talk; };
   /* The last letter is on the page: whoever waited for that hears it, once. */
-  const told = () => { const tell = whole; whole = null; tell?.(); };
+  const told = () => { const tell = whole; whole = null; box.classList.toggle('more', rests); tell?.(); };
   const tick = () => {
     const now = performance.now() - began;
     for (; shown < letters.length && due[shown] <= now; shown++) {
@@ -38,6 +40,7 @@ export function createSpeech(box, live, on, page = null) {
     say(l, { wait = false, heard = '', then = null } = {}) {
       clearTimeout(timer);
       line = l; letters = []; chars = []; due = []; first = new Set(); shown = 0; held = null; waits = wait; whole = then;
+      rests = !wait && !l.flows && on.settings?.talk !== 'auto'; box.classList.remove('more');
       /* A rest after punctuation only where a breath would be: before a space, not inside 3.141 or 11:05. */
       const all = signs(l.text), glue = glued(all), root = document.createDocumentFragment(), open = [], path = [root];
       let t = 90, word = 0;
@@ -76,6 +79,8 @@ export function createSpeech(box, live, on, page = null) {
     },
     get typing() { return !!line && shown < letters.length; },
     get saying() { return !!line; },
+    /** Will it stay until the player sends it away? */
+    get waiting() { return !!line && rests; },
     /** Show the rest at once. */
     finish() {
       if (!line || shown === letters.length) return;
