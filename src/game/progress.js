@@ -2,38 +2,99 @@
    and the yard read it. It joins three things: the save (save.js), what the player knows (learn.js) with the map of skills of
    each course, and who and what a course has to offer (COURSES in places.js).
 
-   createProgress({ save, courses, maps, tell, now })
-     maps     id → () => Promise of the map of skills. A course whose map did not arrive plays on without: nothing is learned or lost
-     tell(t)  a message for the player, see ui.toast()
+   createProgress({ save, courses, maps, tell, came, now })
+     maps     id → () => Promise of the map of skills. It is the largest file of the game, so on a weak network it may come late. Meanwhile
+              the game plays on: wins and losses wait in the save (`later`) and count when it is here, today or another day, and it
+              is asked for again and again
+     tell(t)  a message for the player, see ui.toast()     came(id)  a map has arrived
    Every place has a course to write in. For one that belongs to none, like the yard, that is CAMPUS.
-     study(id)            fetches the map. Never fails; true if it is there
+     study(id)            fetches the map. Never fails; true if it is there. If not, it goes on trying by itself
      mem(course, place)   what this place remembers (game.mem)
      lost(…, { sign })    the first words of a `sign` in the map are enough
      won(course, ids, o)  o.quiet: nobody is told about the grade   lost(course, ids, o)   stuck(course, spot)   note(course, skill)   award(course, id)   rescue(course, id)
      seen(course, scene)   saw(course, scene)
      at(course)   went(course, place)     where to go on
      begun(course)        has anything happened in it?
-     of(course)           { saved, seats, bar, signed, doors }, bar: how much of the course the player knows, 0 to 1. signed: how many
+     of(course)           { saved, seats, bar, signed, doors }, bar: how strong all skills of the course are, on average, 0 to 1, so
+                          every win moves it. signed: how many
                           envelopes (whoever has `signed` in what a place remembers), doors: how many doors are open (game.shared). The same object until
                           something in it changes, so whoever looks at every frame only has to compare
-     model(course)        all of it for the notebook, see src/ui/ui.js. null before the first visit
+     model(course)        all of it for the notebook, see src/ui/ui.js. null before the first visit. late: true as long as the map is
+                          missing: grade and bar are then those of the last time, and the notes are there without their words
      kept()   touch()     something was changed here, or it was changed somewhere else
-     read(course)         the notebook has been read: nothing in it is new any more */
+     read(course)         the notebook has been read: nothing in it is new any more
+
+   slip(list)  many messages as one: the rarest in its own colours, and all others in its second line. For game.quiet() */
 import { createLearn } from './learn.js';
 
 export const CAMPUS = 'campus';
 const SMALL = .5;   /* the grade has to rise this much before we say so */
+const AGAIN = 5, LONGEST = 60;   /* seconds until the map is asked for once more: 5, 10, 20, … */
 const comma = n => String(n).replace('.', ',');
 
-export function createProgress({ save, courses, maps = {}, tell = () => {}, now = Date.now }) {
-  const known = {}, asked = {}, learners = {}, shown = {};
-  let version = 0;
+const RANK = ['award', 'rescue', 'grade', 'note'];
+const ALSO = { award: t => `διάκριση: ${t.title}`, rescue: t => `στην τάξη: ${t.title}`, grade: t => t.title };
+export function slip(list) {
+  const [first, ...rest] = [...list].sort((a, b) => RANK.indexOf(a.kind) - RANK.indexOf(b.kind)), notes = rest.filter(t => t.kind === 'note');
+  if (!rest.length) return first ?? null;
+  if (first.kind === 'note') return { kind: 'note', title: `${list.length} καινούργια`, text: '' };
+  const also = rest.filter(t => t.kind !== 'note').map(t => ALSO[t.kind](t));
+  if (notes.length) also.push(notes.length > 1 || !notes[0].title ? `${notes.length} ${notes.length > 1 ? 'καινούργια' : 'καινούργιο'} στο σκονάκι` : `στο σκονάκι: ${notes[0].title}`);
+  return { kind: first.kind, title: first.title, text: `και ${also.join(' · ')}` };
+}
+
+export function createProgress({ save, courses, maps = {}, tell = () => {}, came = () => {}, now = Date.now }) {
+  const known = {}, asked = {}, fails = {}, timers = {}, learners = {}, shown = {};
+  let version = 0, promised = false;   /* promised: the player has heard that what he does will count */
   const kept = () => { version++; save.keep(); };
 
-  const study = async id => {
-    if (!maps[id]) return false;
-    try { known[id] = await (asked[id] ??= maps[id]()); version++; return true; } catch (e) { console.error(e); delete asked[id]; return false; }
+  const study = id => {
+    if (!maps[id]) return Promise.resolve(false);
+    clearTimeout(timers[id]);
+    return asked[id] ??= maps[id]().then(map => { known[id] = map; settle(id); remember(id); version++; came(id); return true; }, e => {
+      if (!fails[id]) console.error(e);
+      fails[id] = (fails[id] ?? 0) + 1; asked[id] = null;
+      timers[id] = setTimeout(study, 1000 * Math.min(LONGEST, AGAIN * 2 ** (fails[id] - 1)), id);
+      timers[id].unref?.();
+      return false;
+    });
   };
+  const late = id => !!maps[id] && !known[id];
+  /** Kept for the map, in the order it happened. Of { n, text } the larger n wins (save.js): 1 waits, 2 has been counted, so no other
+      tab and no older file can make it count twice. */
+  function wait(id, ...what) {
+    const box = save.course(id).later ??= {};
+    let t = now();
+    while (box[t]) t++;
+    box[t] = { n: 1, text: JSON.stringify(what) };
+    kept();
+  }
+  function settle(id) {
+    const box = save.course(id).later ?? {};
+    let any = false, loud = false;
+    for (const t of Object.keys(box).sort((a, b) => a - b)) {
+      if (box[t]?.n !== 1) continue;
+      let what = [];
+      try { what = JSON.parse(box[t].text); } catch { /* nobody can read it, so it counts for nothing */ }
+      box[t] = { n: 2, text: '' }; any = true;
+      const [how, ids, o] = what;
+      if (how === 'won') { learner(id).won(ids, o ?? {}); loud ||= !o?.quiet; } else if (how === 'lost') learner(id).lost(ids, heard(id, ids, o ?? {}));
+    }
+    if (any) { raise(id, !loud); kept(); }
+  }
+  /** What the notebook and the yard say while the map is on its way. */
+  function remember(id) { const c = save.course(id); if (begun(id)) c.last = { grade: learner(id).grade(), bar: bar(id) }; }
+  function bar(id) {
+    const all = Object.values(known[id].SKILLS), learn = learner(id);
+    return all.length ? all.reduce((n, s) => n + learn.strength(s.id), 0) / all.length : 0;
+  }
+  /** Said once for every half grade, not again after a loss has been made up for. */
+  function raise(id, quiet) {
+    const c = save.course(id), grade = Math.floor(learner(id).grade() / SMALL) * SMALL;
+    if (grade <= (c.best ?? 0)) return;
+    c.best = grade;
+    if (!quiet) tell({ kind: 'grade', title: `${comma(grade)} στα 10`, text: grade >= 5 && grade - SMALL < 5 ? 'Αν έγραφες σήμερα, θα περνούσες.' : '' });
+  }
   /** After a reset there is a new object to write in. */
   function learner(id) {
     const store = save.course(id).skills;
@@ -50,9 +111,8 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, now 
 
   const marked = (id, name) => Object.values(save.course(id).places).flatMap(p => Object.values(p ?? {})).filter(v => v?.[name] === true).length;
   function measure(id) {
-    const all = known[id]?.SKILLS, learn = learner(id), saved = count(save.course(id).saved), seats = courses[id]?.seats ?? 0;
-    const names = all ? Object.values(all).map(s => s.id) : [];
-    return { saved: Math.min(saved, seats), seats, bar: names.length ? names.filter(learn.knows).length / names.length : 0, signed: marked(id, 'signed'), doors: marked(id, 'open') };
+    const c = save.course(id), saved = count(c.saved), seats = courses[id]?.seats ?? 0;
+    return { saved: Math.min(saved, seats), seats, bar: known[id] ? bar(id) : +c.last?.bar || 0, signed: marked(id, 'signed'), doors: marked(id, 'open') };
   }
   function of(id) {
     const s = shown[id] ??= { version: -1, value: null };
@@ -62,35 +122,47 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, now 
     return s.value = was && Object.keys(v).every(k => was[k] === v[k]) ? was : v;
   }
 
+  /** The signs are whole sentences: their first words are enough, if they fit only one. */
+  function heard(id, ids, o) {
+    if (!o?.sign) return o;
+    const all = signs(id, ids), fit = all.includes(o.sign) ? [o.sign] : all.filter(s => s.startsWith(o.sign));
+    if (fit.length !== 1) console.error(`«${o.sign}» fits ${fit.length} mistakes of ${ids}, so nobody learns from it. There are: ${all.join(' | ')}`);
+    return { ...o, sign: fit.length === 1 ? fit[0] : undefined };
+  }
+  /** What the player has written of a past exam counts there in full, whatever he could do again alone (`written` in places.js). */
+  function exams(id, learn) {
+    const done = Object.entries(courses[id].written ?? {}).filter(([award]) => save.course(id).awards[award]).map(([, w]) => w);
+    return [learn.readiness()].flat().filter(e => e?.id).map(e => done.filter(w => w.exam === e.id).reduce((e, w) => ({ ...e, share: Math.min(1, e.share + w.points * (1 - Math.min(...w.needs.map(learn.strength)))) }), e));
+  }
+
   return {
-    study, of, begun,
+    study, of, begun, late,
     mem: (id, place) => save.course(id).places[place] ??= {},
     seen: (id, scene) => !!save.course(id).seen[scene],
     saw(id, scene) { save.course(id).seen[scene] = true; kept(); },
     at: id => save.course(id).at,
     went(id, place) { if (save.course(id).at !== place) { save.course(id).at = place; kept(); } },
     kept,
-    touch() { version++; },
+    touch() { for (const id in known) settle(id); version++; },
 
     won(id, ids, o) {
-      const learn = learner(id), c = save.course(id);
+      if (late(id)) {
+        wait(id, 'won', ids, o);
+        if (!promised) tell({ kind: 'note', title: 'Θα μετρήσει μόλις γυρίσει το δίκτυο', text: 'Δεν χάνεται τίποτα.' });
+        promised = true;
+        return [];
+      }
+      const learn = learner(id);
       if (!learn) return [];
-      const fresh = learn.won(ids, o), grade = Math.floor(learn.grade() / SMALL) * SMALL;
-      /* Said once for every half grade, not again after a loss has been made up for. */
-      if (grade > (c.best ?? 0)) { c.best = grade; if (!o?.quiet) tell({ kind: 'grade', title: `${comma(grade)} στα 10`, text: grade >= 5 && grade - SMALL < 5 ? 'Αν έγραφες σήμερα, θα περνούσες.' : '' }); }
-      kept();
+      const fresh = learn.won(ids, o);
+      raise(id, o?.quiet); remember(id); kept();
       return fresh;
     },
     lost(id, ids, o) {
+      if (late(id)) return wait(id, 'lost', ids, o);
       const learn = learner(id);
       if (!learn) return;
-      /* The signs are whole sentences: their first words are enough, if they fit only one. */
-      if (o?.sign) {
-        const all = signs(id, ids), fit = all.includes(o.sign) ? [o.sign] : all.filter(s => s.startsWith(o.sign));
-        if (fit.length !== 1) console.error(`«${o.sign}» fits ${fit.length} mistakes of ${ids}, so nobody learns from it. There are: ${all.join(' | ')}`);
-        o = { ...o, sign: fit.length === 1 ? fit[0] : undefined };
-      }
-      learn.lost(ids, o); kept();
+      learn.lost(ids, heard(id, ids, o)); remember(id); kept();
     },
     stuck(id, spot) { const gap = learner(id)?.stuck(spot) ?? null; if (gap) kept(); return gap; },
     note(id, name) {
@@ -123,13 +195,15 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, now 
         const { id: name, name: title, simple, formal, symbols, asked, example } = s;
         areas.get(area).push({ id: name, name: title, simple, yes: example?.yes, no: example?.no, formal, symbols, asked, strength: learn.strength(name), fresh: c.notes[name] === 1 });
       }
+      const written = Object.keys(c.notes).filter(k => c.notes[k]);
+      if (!map && written.length) areas.set('Περιμένει το δίκτυο', written.map((k, i) => ({ id: k, name: `Σημείωση ${i + 1}`, simple: i ? '' : 'Τα λόγια της δεν κατέβηκαν ακόμα. Δεν χάθηκε τίποτα: έρχονται μόλις γυρίσει το δίκτυο.', strength: 0, fresh: c.notes[k] === 1 })));
       const first = (a, b) => c.saved[a] - c.saved[b];
       return {
-        course: { code, name }, grade: learn?.grade() ?? 0, bar: of(id).bar, seats,
+        course: { code, name }, late: late(id), grade: learn?.grade() ?? (+c.last?.grade || c.best || 0), bar: of(id).bar, seats,
         saved: Object.keys(c.saved).filter(k => c.saved[k]).sort(first).map(k => ({ id: k, name: saved[k]?.name ?? k, line: saved[k]?.line })),
         awards: Object.entries(awards).map(([k, a]) => ({ id: k, name: a.name, text: a.text, got: c.awards[k] ?? null })),
         notes: [...areas].map(([area, items]) => ({ area, items })),
-        exams: learn ? [learn.readiness()].flat().filter(e => e?.id) : []
+        exams: learn ? exams(id, learn) : []
       };
     },
     read(id) {

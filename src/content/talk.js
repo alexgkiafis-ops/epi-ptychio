@@ -87,26 +87,32 @@ export const THINGS = {
   note: { name: 'Χαρτί στο παρμπρίζ', verb: 'Διάβασε', barrier: 'van' }
 };
 
-/** Γιαγιά Περιστέρα on the lamp post (src/world/granny.js), in the order they are said. In `visit` the first that fits is said, once in each visit. */
+/** Γιαγιά Περιστέρα, on the kerb of the bed with the big trees (src/world/granny.js). Every word she says is here, so that it is easy
+    to replace when the story changes. Plain words, one fact in a line, no wordplay.
+    hello: once, to whoever comes near. bag: when she hands the bag over, at most three lines, said one by one as each has been read.
+    visit: the first that fits, once in each visit. turns: whenever somebody talks to her again, in this order, the last one from then on.
+    goals: what the goal line says in the yard (game.goal), first without the bag, then with it. */
 export const GRANNY = {
   title: 'Γιαγιά', verb: 'Μίλα',
-  hello: 'Ψιτ! Εδώ πάνω. Η τσάντα σου.',
-  bag: 'Δώδεκα φάκελοι για την Κ25. Γράφετε με τη δύση!',
-  go: 'Γράφεις κι εσύ! Τρέχα!',
-  lost: 'Η Κ25! Η πόρτα με το φως!',
+  hello: 'Έλα, παιδί μου. Έχω την τσάντα σου.',
+  bag: [
+    'Δώδεκα φάκελοι, για τους φοιτητές της Κ25.',
+    'Γράφουν εξετάσεις σήμερα.',
+    'Η αίθουσά τους είναι η πόρτα με το φως.'
+  ],
   visit: {
-    third: 'Τρεις μέρες έρχεσαι. Αυτό μου αρέσει πιο πολύ κι από βαθμό.',
-    day: 'Καλώς το. Ο ήλιος; Εκεί που τον άφησες.',
-    desk: 'Το είδα από εδώ πάνω: η στοίβα κόντυνε. Ένα ένα, από πάνω πάνω.',
-    below: 'Κάτω πήγες; Έχει υγρασία εκεί. Φόρα κάτι.',
-    still: 'Ακόμα εδώ; Η πόρτα με το φως, είπαμε.'
+    third: 'Τρεις μέρες έρχεσαι. Μπράβο σου.',
+    day: 'Καλώς το. Συνέχισε από εκεί που έμεινες.',
+    desk: 'Ένα θρανίο γύρισε στην αίθουσα. Το είδα από εδώ.',
+    below: 'Βρήκες τον δρόμο προς τα κάτω. Συνέχισε.',
+    still: 'Η αίθουσα Κ25 είναι η πόρτα με το φως.'
   },
   turns: [
-    'Σαράντα χρόνια κουβαλούσα γράμματα. Ούτε ένα δεν χάθηκε. Εντάξει, ένα.',
-    'Ο δέκατος τρίτος είναι δικός σου. Εγώ δεν ανακατεύομαι. Απλώς τον βλέπω.',
-    'Έχω σούπα πάνω, στον περιστερώνα. Όποτε κολλήσεις, ανεβαίνεις.',
-    'Τρέχα, παιδί μου. Εγώ εδώ είμαι.'
-  ]
+    'Ήμουν ταχυδρόμος σαράντα χρόνια. Τώρα πλέκω.',
+    'Όποτε κολλήσεις, έλα να καθίσεις λίγο εδώ.',
+    'Πήγαινε, παιδί μου. Εγώ εδώ είμαι.'
+  ],
+  goals: { bag: 'Μίλα στη γιαγιά: κάθεται στο παρτέρι με τα δέντρα', door: 'Μπες στην αίθουσα Κ25: η πόρτα με το φως' }
 };
 
 /** Buttons and labels. */

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { BAND, isDrum } from '../src/audio/band.js';
+import { BAND, HAND, isDrum } from '../src/audio/band.js';
 import { ROOM, createAudio } from '../src/audio/audio.js';
 import { bounce, ensemble } from '../src/audio/bounce.js';
 import { clashes, strays } from '../src/audio/ear.mjs';
@@ -84,6 +84,18 @@ test('piece: whoever makes a mistake is told where', () => {
   bad({ layers: { a: { second: 'brass' } } }, /no part has a line called «second»/);
   bad({ form: 'A B' }, /part «B», and it has no chords/);
   bad({ bar: 7 }, /needs groups/);
+});
+
+test('piece: what rings on is stopped when it would clash, and a clash that was written is still found', () => {
+  const parts = { A: { chords: 'Dm | Gm | A7 | Dm', tune: 'D4:1 F4:.5 A4:.5 D5:2 | Bb4:1 A4:.5 G4:.5 D4:2 | E4:1 G4:.5 Bb4:.5 A4:1 G4:1 | F4:1 E4:1 D4:2', second: 'A4:4 | A4:4 | A4:4 | A4:4' } }, make = layer => piece({ key: 'Dm', tempo: 130, parts, layers: { a: layer } });
+  for (const i of Object.keys(BAND).filter(i => BAND[i].ring && BAND[i].hold)) {
+    const up = BAND[i].low > 60 ? 12 : BAND[i].high < 74 ? -12 : 0, s = make({ tune: { play: i, up }, chords: `${i} broken` }), sung = s.notes.filter(n => n.p === 0), written = parse(parts.A.tune);
+    assert.deepEqual([...strays(s), ...clashes(s)], [], i);
+    sung.forEach((n, k) => assert.ok(n.d >= written[k].d - .001 && (n.fall === undefined || n.fall <= HAND), `${i}, note ${k}`));
+  }
+  const [d4, , a4, d5, bb4] = make({ tune: 'bells' }).notes;
+  assert.ok(d4.d > 3 && !d4.fall && a4.d > 2, 'the notes of a chord ring into each other'); assert.ok(d5.d > 3); assert.deepEqual([bb4.d, bb4.fall], [1, HAND]);
+  assert.match(clashes(make({ tune: 'santouri', second: 'strings' })).join(), /bar 2 beat 1: .*(Bb4.*A4|A4.*Bb4)/);
 });
 
 test('level: every layer comes out as loud as the yard', () => {

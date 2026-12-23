@@ -218,8 +218,14 @@ kbd.wide{min-width:4.6rem}
 /* The last row leads to the page where the progress leaves this browser. */
 #ui .row.more{width:100%;padding-left:1.5rem;text-align:left;border-top:.0625rem solid var(--line);border-bottom:.0625rem solid var(--line)}
 .row .sub{color:var(--dim);font-size:.85rem;line-height:1.2}
-.row.more i{justify-self:end;width:.6rem;height:.84rem;background:var(--dim);
+.row:is(.more,.again,.out) i{justify-self:end;width:.6rem;height:.84rem;background:var(--dim);
   clip-path:polygon(0 0,34% 0,34% 17%,67% 17%,67% 34%,100% 34%,100% 66%,67% 66%,67% 83%,34% 83%,34% 100%,0 100%)}
+/* For whoever is stuck in a room: the same room once more, or out of it. Each says under its name what it costs.
+   Its box is .here and not .room: that name is the classroom on the progress paper (book.css), three desks in a row. */
+.here{display:flex;flex-direction:column;align-items:stretch;margin:0 0 1.1rem;border-bottom:.0625rem solid var(--line)}
+#ui .row:is(.again,.out){grid-template-columns:minmax(0,1fr) 1.2rem;padding:.5rem 0 .6rem 1.5rem;text-align:left}
+.row:is(.again,.out) .sub{grid-area:2/1}
+.row:is(.again,.out) i{grid-area:1/2/3/3}
 
 /* ---------- The second page of the menu: take the progress with you, bring it, or throw it away ---------- */
 .keep{z-index:1;padding-left:max(clamp(2.75rem,6.2vw,6.5rem),env(safe-area-inset-left) + 1.5rem)}
@@ -337,7 +343,7 @@ kbd.wide{min-width:4.6rem}
   .pause::before,.pause::after{content:none}
   .pause h2{flex:1 1 0;font-size:2.6rem}
   #ui .pause .go{margin:.4rem 0 .75rem}
-  .pause .row,.pause .docs{flex:0 0 100%}
+  .pause .row,.pause .docs,.pause .here{flex:0 0 100%}
   .pause .docs{margin-left:0}
   .keep::before,.keep::after{content:none}
 }
@@ -381,11 +387,11 @@ kbd.wide{min-width:4.6rem}
 
 /* The talk goes to the top: the thumbs have the bottom corners, and the pigeon stays in view between them. A thought hangs
    its trail down to the pigeon instead of sending it up. */
-[data-hands=touch] .talk{top:calc(var(--t) + 1.15rem);bottom:auto;width:min(46rem,100% - 2*var(--side));min-height:0;padding:1rem 1.2rem 1.15rem;transform:translateY(-.25rem)}
+[data-hands=touch] .talk{top:calc(var(--t) + var(--row,0px) + 1.15rem);bottom:auto;width:min(46rem,100% - 2*var(--side));min-height:0;padding:1rem 1.2rem 1.15rem;transform:translateY(-.25rem)}
 [data-hands=touch] .talk.on{transform:none}
 /* Up there a long name must not grow upwards, out of the screen or over the pause button. It stands on the same edge and grows down. */
 [data-hands=touch] .talk .who{position:relative;left:auto;bottom:auto;width:-webkit-fit-content;width:fit-content;max-width:100%;margin:-2.5rem 0 .3rem -.4rem}
-[data-hands=touch] .talk.thought{top:var(--t);width:-webkit-fit-content;width:fit-content;max-width:min(38rem,100% - 2*var(--side));padding:.55rem 1.2rem .7rem}
+[data-hands=touch] .talk.thought{top:calc(var(--t) + var(--row,0px));width:-webkit-fit-content;width:fit-content;max-width:min(38rem,100% - 2*var(--side));padding:.55rem 1.2rem .7rem}
 [data-hands=touch] .talk .trail{top:100%;bottom:auto}
 [data-hands=touch] .trail i:nth-child(1){top:.45rem;bottom:auto}
 [data-hands=touch] .trail i:nth-child(2){top:1.8rem;bottom:auto}
@@ -427,8 +433,6 @@ kbd.wide{min-width:4.6rem}
   #ui{--b:max(clamp(20px,4vh,48px),env(safe-area-inset-bottom) + 8px);--side:max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))}
   #ui[data-hands=touch] .jump{bottom:calc(var(--b) + (var(--base) - var(--cap)*1.1)/2)}
   #ui[data-hands=touch] .mute{top:var(--t);right:calc(var(--e) + 50px)}
-  [data-hands=touch] .talk{top:calc(var(--t) + 52px + 1.15rem)}
-  [data-hands=touch] .talk.thought{top:calc(var(--t) + 52px)}
   [data-hands=touch] .dock{left:var(--l);right:var(--r);bottom:calc(var(--b) + var(--base) + 10px)}
   [data-hands=touch] .thumbs{display:grid;grid-template-columns:repeat(2,auto);justify-content:space-evenly}
 }

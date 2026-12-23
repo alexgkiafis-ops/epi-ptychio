@@ -5,8 +5,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { AWARDS, BLOCK, COLS, DOING, HONOURS, ROOM, ROWS, SAVED, SEATS, board, boardSays, chair, lit, present, spot, trying, warmth } from '../src/courses/k25/class/seats.js';
 import { DOORS } from '../src/courses/k25/doors/data.js';
+import { PEOPLE } from '../src/courses/k25/doors/lines.js';
+import * as SKILLS from '../src/courses/k25/skills/index.js';
+import { createLearn } from '../src/game/learn.js';
 import { SHEET, TEXT } from '../src/courses/k25/class/lines.js';
-import { asks, plan } from '../src/courses/k25/class/plan.js';
+import { asks, plan, shown } from '../src/courses/k25/class/plan.js';
 import { D, DOOR, EXIT, H, PORTRAIT, SIGHT, W, entry, heed } from '../src/courses/k25/class/room.js';
 import { JUNE } from '../src/courses/k25/class/seats.js';
 import { COURSES } from '../src/game/places.js';
@@ -90,6 +93,18 @@ test('the pigeon reads the big line whole, both halves of it, whatever the count
   for (let n = 0; n <= 12; n++) assert.ok(boardSays(n)[0].text.startsWith(board(n).big.join(' ')), `at ${n}: ${boardSays(n)[0].text}`);
   assert.equal(boardSays(0)[0].text, 'Το μάθημα αρχίζει μόλις γυρίσουν τα θρανία.');
   assert.equal(boardSays(12)[0].text, 'Το μάθημα αρχίζει. Από κάτω: «Όποιος ήρθε τώρα, έχει χάσει μόνο την εισαγωγή.»', 'the last sentence of the course');
+});
+
+test('one desk came back and one is missing: the board counts in the singular too', () => {
+  const all = n => boardSays(n).map(l => l.text).join(' ');
+  assert.match(all(1), /Γύρισε 1,/); assert.match(all(1), /Λείπουν 11\./);
+  assert.match(all(2), /Γύρισαν 2,/); assert.match(all(11), /Γύρισαν 11,/); assert.match(all(11), /Λείπει 1\./);
+  for (let n = 0; n <= 12; n++) assert.doesNotMatch(all(n), /Γύρισαν 1,|Λείπουν 1\.|Γύρισε [02-9]|Λείπει (?!1\.)/, `at ${n}: ${all(n)}`);
+});
+
+test('Argyris has one name, on the talk box, on the prompt and in the notebook', () => {
+  assert.equal(SEATS.find(s => s.id === 'argyris').name, PEOPLE.argyris.name);
+  assert.equal(SAVED.argyris.name, PEOPLE.argyris.name);
 });
 
 /* ---------- In and out (room.js) ---------- */
@@ -193,4 +208,25 @@ test('the sheet says what the door says, letter for letter, and its boxes are th
   assert.ok(JUNE[0][1] === 15 && SHEET.head.includes('15'));
   const lines = Object.values(TEXT).flat(); for (const l of lines) assert.ok(words(l) <= 45, l);
   assert.ok(words([TEXT.exam, SHEET.asks.join('')].join(' ')) <= 45 && words(TEXT.shape.join(' ')) <= 45 && words([...SHEET.answer, ...TEXT.points].join(' ')) <= 45, 'no more than 45 words between two presses');
+});
+
+test('what goes in its place at the first try on the sheet has been shown twice, and then it is known', () => {
+  const head = DOORS.neos.skills, all = { start: true, keys: true, letters: true };
+  assert.deepEqual(shown(all), ['dfa-run', 'empty-word', 'dfa-state-meaning']);
+  assert.deepEqual(shown(all, true), ['dfa-run', 'empty-word'], 'whoever was shown the states down there is not told he found them');
+  assert.deepEqual(shown({ start: false, keys: true, letters: true }), ['empty-word', 'dfa-state-meaning'], 'the arrow that slid to its place shows nothing');
+  assert.deepEqual(shown({ start: true, keys: true, letters: false }), ['empty-word', 'dfa-state-meaning']);
+  assert.deepEqual(shown({ start: true, keys: false, letters: true }), ['dfa-run']);
+  assert.deepEqual(shown({ start: false, keys: false, letters: false }), []);
+  for (const id of shown(all)) { assert.ok(SKILLS.skill(id), id); assert.ok(head.won.includes(id), `${id} was done in the head first`); }
+  /* The skills of the question itself are not given away: he found the arrows and the keys, not the states. */
+  const june = Object.values(COURSES.k25.written ?? {}).flatMap(w => w.needs), none = shown(all).filter(id => june.includes(id));
+  assert.deepEqual(none, []);
+  /* After the head and a clean sheet he knows what he has done twice, and nothing that he has not done. */
+  const learn = createLearn({ skills: SKILLS, store: {}, now: () => 0 });
+  learn.won(head.won, { hard: head.hard });
+  assert.deepEqual([...learn.known().values()].filter(v => v >= .6), [], 'once is not yet knowing');
+  learn.won(shown(all), { hard: 1 });
+  assert.deepEqual([...learn.known()].filter(([, v]) => v >= .6).map(([id]) => id).sort(), ['dfa-run', 'dfa-state-meaning', 'empty-word']);
+  assert.equal(learn.grade(), 0, 'and the grade is what it was: nobody passes an exam after ten minutes');
 });

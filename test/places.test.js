@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { COURSES, PLACES, keeper, resumeAt, unlisted } from '../src/game/places.js';
-import { createProgress } from '../src/game/progress.js';
+import { COURSES, PLACES, keeper, resumeAt, unlisted, ways } from '../src/game/places.js';
+import { createProgress, slip } from '../src/game/progress.js';
 import { createSave } from '../src/game/save.js';
 import { unknown } from '../src/engine/input.js';
 import { behind, createLens, portrait, still, wide } from '../src/engine/shot.js';
@@ -73,6 +73,17 @@ test('while we work on it, a place needs no line on the list', () => {
   assert.deepEqual(unlisted(files), { 'k25/cellar': { name: 'cellar', mood: 'inside', course: 'k25', load } });
 });
 
+test('the menu offers a way out of every place but the yard, and the same room again where the place can forget', () => {
+  const places = { yard: {}, k25: { course: 'k25' }, 'k25/lodge': { course: 'k25' }, 'k25/head': { course: 'k25', inner: true }, shed: {} }, courses = { k25: { first: 'k25' } }, w = (name, place) => ways(name, place, places, courses);
+  assert.deepEqual(w('yard', { restart() {}, exit: { to: 'k25' } }), { restart: false, leave: null }, 'nothing to undo in the yard, and nowhere to go back to');
+  assert.deepEqual(w('k25/head', { restart() {}, leave: { to: 'k25/lodge', with: { door: 'voula' } } }), { restart: true, leave: { to: 'k25/lodge', with: { door: 'voula' } } }, 'what the place says');
+  assert.deepEqual(w('k25/lodge', { exit: { x: 0, z: 0, r: 1, to: 'k25' } }), { restart: false, leave: { to: 'k25' } }, 'else through its own exit');
+  assert.deepEqual(w('k25', { exit: { x: 0, z: 4, w: 2, d: 1 } }), { restart: false, leave: { to: 'yard' } }, 'an exit that names no place leads to the yard');
+  assert.deepEqual(w('k25/head', {}), { restart: false, leave: { to: 'k25' } }, 'else to the classroom of its course');
+  assert.deepEqual(w('k25', {}).leave, { to: 'yard' }); assert.deepEqual(w('shed', {}).leave, { to: 'yard' }, 'else to the yard');
+  for (const name of Object.keys(PLACES)) assert.equal(!!ways(name, {}).leave, name !== 'yard', name);
+});
+
 test('a way out is a rectangle from wall to wall, or a circle', () => {
   const door = { x: 0, z: 6, w: 2.4, d: 1 }, hole = { x: 3, z: 0, r: .6 };
   assert.deepEqual([[0, 6], [1.1, 5.6], [-1.1, 6.4], [0, 5.4], [1.3, 6]].map(p => within(door, ...p)), [true, true, true, false, false]);
@@ -114,7 +125,6 @@ test('what is won, written and saved comes out in the notebook', async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { p, save, told } = course();
   assert.equal(p.model('x'), null, 'a door nobody has opened yet');
-  assert.deepEqual(p.won('x', ['a'], {}), [], 'before the map is there nothing breaks');
   assert.ok(await p.study('x'));
   p.went('x', 'x/gate');
   const zero = p.of('x');
@@ -124,6 +134,7 @@ test('what is won, written and saved comes out in the notebook', async t => {
   p.note('x', 'a'); p.note('x', 'a'); p.note('x', 'c'); p.rescue('x', 'cat'); p.rescue('x', 'cat'); p.rescue('x', 'porter'); p.award('x', 'fast');
   assert.deepEqual(told.map(t => [t.kind, t.title]), [['grade', '2,5 στα 10'], ['note', 'Skill a'], ['note', 'Skill c'], ['rescue', 'Cat'], ['rescue', 'Porter'], ['award', 'Fast']]);
   assert.deepEqual(p.of('x'), { saved: 2, seats: 4, bar: .25, signed: 0, doors: 0 });
+  p.won('x', ['d'], {}); near(p.of('x').bar, 1 / 3, 1e-9); save.course('x').skills.d.won = 0; p.touch();   /* one usual win moves the bar */
   const m = p.model('x');
   assert.deepEqual([m.grade, m.bar, m.saved.map(s => s.name), m.awards[0].got > 0, m.exams.length], [2.5, .25, ['Cat', 'Porter'], true, 1]);
   assert.deepEqual(m.notes.map(n => [n.area, n.items.map(i => [i.id, i.fresh])]), [['One', [['a', true]]], ['Two', [['c', true]]]]);
@@ -136,6 +147,56 @@ test('what is won, written and saved comes out in the notebook', async t => {
   assert.deepEqual([p.of('x').bar, p.of('x').saved, p.begun('x')], [0, 0, false], 'nothing is left of it after a reset');
   p.won('x', ['b'], { hard: 3 });
   assert.ok(save.course('x').skills.b, 'and what is learned from then on is kept');
+});
+
+test('what is won before the map of skills is here waits in the save, and counts once', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const errors = t.mock.method(console, 'error', () => {}), shelf = new Map(), told = [], calm = () => new Promise(setImmediate);
+  let net = false, asked = 0, time = 1000;
+  const open = () => { const save = createSave({ store: () => ({ getItem: k => shelf.get(k) ?? null, setItem: (k, v) => shelf.set(k, v) }), now: () => time }); return { save, p: createProgress({ save, now: () => time,
+    courses: { x: { code: 'X', name: 'Ex', seats: 4, saved: {}, awards: {} } }, maps: { x: async () => { asked++; if (!net) throw new Error('no net'); return map; } }, tell: t => told.push(t) }) }; };
+  const one = open();
+  assert.equal(await one.p.study('x'), false);
+  assert.deepEqual(one.p.won('x', ['a'], { spot: 'door', hard: 3 }), []); one.p.lost('x', ['b'], { spot: 'gate' }); one.p.lost('x', ['b'], { spot: 'gate' }); one.p.won('x', ['c'], {}); one.p.note('x', 'a');
+  assert.deepEqual(told.map(t => t.kind), ['note', 'note'], 'the player is told, once, that it will count');
+  const m = one.p.model('x');
+  assert.ok(m.late && m.notes[0].items.length === 1 && /δίκτυο/.test(m.notes[0].items[0].simple), 'the notebook does not look wiped');
+  time = 5000; one.save.keep(); t.mock.timers.tick(500);
+  /* It is asked for again by itself, less and less often, and one line in the console is enough. */
+  t.mock.timers.tick(5000); await calm(); t.mock.timers.tick(5000); await calm(); assert.equal(asked, 2); t.mock.timers.tick(5000); await calm(); assert.equal(asked, 3);
+  assert.equal(errors.mock.callCount(), 1);
+  const text = one.save.text(), two = open();   /* another day, with a network */
+  net = true; told.length = 0;
+  assert.equal(await two.p.study('x'), true);
+  const { skills } = two.save.course('x');
+  assert.deepEqual([skills.a.won, skills.b.open, skills.c.won, two.p.stuck('x', 'gate').skill], [3, -2, 1, 'b']);
+  assert.deepEqual(told.map(t => t.title), ['2,5 στα 10']); assert.equal(two.p.model('x').late, false);
+  two.save.merge(text); two.p.touch(); assert.equal(skills.c.won, 1, 'the old file does not make it count twice');
+  t.mock.timers.tick(5000); await calm();
+  const three = open(); net = false; three.p.study('x'); const { bar, grade } = { ...three.p.model('x'), ...three.p.of('x') };
+  near(bar, 1 / 3, 1e-9); assert.equal(grade, 2.5, 'without the map it says what it said the last time');
+});
+
+test('many messages become one slip, and the rarest has it', () => {
+  const n = title => ({ kind: 'note', title }), award = { kind: 'award', title: 'Θέμα 1α', text: 'Why' }, back = { kind: 'rescue', title: 'Η Λούπα', text: 'Hi' }, grade = { kind: 'grade', title: '2,5 στα 10' };
+  assert.equal(slip([]), null); assert.equal(slip([award]), award); assert.deepEqual(slip([n('A')]), n('A'));
+  assert.deepEqual(slip([n('A'), n('B'), n('C')]), { kind: 'note', title: '3 καινούργια', text: '' });
+  assert.deepEqual(slip([n('A'), n('B'), n('C'), award]), { kind: 'award', title: 'Θέμα 1α', text: 'και 3 καινούργια στο σκονάκι' });
+  assert.deepEqual(slip([n('A'), back]), { kind: 'rescue', title: 'Η Λούπα', text: 'και στο σκονάκι: A' });
+  assert.deepEqual(slip([grade, n('A'), n('B'), back, award]), { kind: 'award', title: 'Θέμα 1α', text: 'και στην τάξη: Η Λούπα · 2,5 στα 10 · 2 καινούργια στο σκονάκι' }, 'nothing is dropped');
+});
+
+test('a question of a past exam that has been written counts there, and only there', async () => {
+  const { EXAMS } = await import('../src/courses/k25/skills/exams.js'), skills = await import('../src/courses/k25/skills/index.js');
+  for (const c of Object.values(COURSES)) for (const [award, w] of Object.entries(c.written ?? {})) {
+    assert.ok(Object.hasOwn(c.awards, award), award);
+    const { points, needs } = EXAMS[w.exam], full = Object.values(points).reduce((a, b) => a + b), q = Object.keys(points).find(q => String(needs[q]) === String(w.needs));
+    assert.ok(q, `${award}: these are the needs of no question`); near(points[q] / full, w.points);
+  }
+  const p = createProgress({ save: createSave({ store: () => ({ getItem: () => null, setItem() {} }) }), courses: COURSES, maps: { k25: async () => skills } }), share = () => p.model('k25').exams.map(e => [e.id, +e.share.toFixed(3)]).filter(e => e[1]);
+  await p.study('k25'); p.award('k25', 'june-1a'); assert.deepEqual([share(), p.model('k25').grade], [[['2026-06', .15]], 0]);
+  for (const s of skills.SKILLS) p.won('k25', [s.id], { hard: 1, quiet: true });
+  const m = p.model('k25'); near(m.exams[0].share, .15 + .85 / 3, .001); near(m.exams[1].share, 1 / 3, .001); near(m.bar, 1 / 3, .001); near(m.grade, 10 / 3, .01);
 });
 
 test('two losses at one spot say what is missing', async t => {
@@ -171,8 +232,13 @@ test('the yard: doors, the way back, and what each spot says', () => {
     else assert.ok(said.length === 1 && said[0][0].length > 1, `${s.id} has something to say`);
   }
   assert.equal(place.spawn(null), SPAWN);
-  for (const d of DOORS) { const s = place.spawn(`${d.id}/somewhere`); near(Math.hypot(s.x - d.x, s.z - d.z), 1.5); assert.ok(Math.abs(s.x) < 15 && Math.abs(s.z) < 12, `${d.id} opens to the yard`); }
+  for (const d of DOORS) { const s = place.spawn(`${d.id}/somewhere`); near(Math.hypot(s.x - d.x, s.z - d.z), 3); assert.ok(Math.abs(s.x) < 15 && Math.abs(s.z) < 12, `${d.id} opens to the yard`); }
   const k25 = DOORS.find(d => d.id === 'k25');
+  /* The first picture out of a door looks along the yard, and not down from the wall. */
+  for (const d of DOORS.filter(d => d.open)) {
+    const s = place.spawn(d.id), c = follow(s.yaw); track(c, world, { ...s, y: 0, moving: false }, 0, true);
+    near(c.tilt, c.pitch); assert.ok(c.reach > 2.7, `${d.id}: the camera has ${c.reach.toFixed(1)} m`);
+  }
   went.length = 0;
   place.update(.016, 0, { x: 0, y: 0, z: 0 }); assert.deepEqual([went.length, shown], [0, [.25, .2]]);
   place.update(.016, 0, { x: 0, y: 0, z: 0 }); assert.equal(shown.length, 2, 'the pile is only touched when something changed');
@@ -233,6 +299,18 @@ test('a portrait finds room beside a wall, and never stands in it', () => {
   }
 });
 
+test('the face of whoever is filmed is free: the camera goes round, and where that is not enough the player is left out', () => {
+  const to = {}, film = (apart, more = {}, w = empty) => { const man = { x: 0, y: 0, z: 0, yaw: Math.PI / 2, tall: 1.7, ...more }, me = { x: apart, y: 0, z: 0, yaw: -Math.PI / 2 }; const shot = portrait(w, man, me, { dist: 3 }, -Math.PI / 2, 1); shot(to); return { me, shot, turned: Math.abs(Math.atan2(Math.sin(to.yaw + Math.PI / 2), Math.cos(to.yaw + Math.PI / 2))) }; };
+  assert.ok(film(1.4).turned < .81 && !to.alone, 'over the shoulder where there is room');
+  assert.ok(film(1.25).turned > 1 && !to.alone, 'closer, further to the side');
+  const { me, shot } = film(.7); assert.ok(to.alone, 'beak to nose there is no such side');
+  me.x = 1.8; shot(to); assert.ok(!to.alone, 'and he comes back when he steps away');
+  film(.7, { tall: 2.4 }); assert.ok(!to.alone, 'nobody hides the face of a giant');
+  /* Somebody tiny is filmed from close by, and stands well inside the picture on any screen. */
+  const mouse = { x: 0, y: 0, z: 0, yaw: Math.PI / 2, tall: .2 }; portrait(empty, mouse, { x: 1.2, y: 0, z: 0, yaw: -Math.PI / 2 }, {}, -Math.PI / 2, 2.1)(to);
+  near(to.reach, .6); assert.ok(Math.hypot(to.x, to.z) < .1);
+});
+
 /* ---------- With the real map of Κ25 ---------- */
 test('a mistake is known by the first words of its sign, and only when they fit one', async t => {
   const errors = t.mock.method(console, 'error', () => {}), shelf = new Map();
@@ -262,25 +340,31 @@ test('our own test places are never on the list of the game', async () => {
   for (const id of Object.keys(ours)) assert.ok(!Object.hasOwn(PLACES, id), id);
 });
 
-/* The first minute of the game: somebody calls, the bag falls on whoever passes, and only then does the door open. */
-test('granny keeps the bag until somebody passes, and nobody goes in without it', () => {
-  const said = [], went = [], bags = [], seen = [], granny = { at: { x: 0, y: 2.8, z: -1 }, has: yes => seen.push(yes), point() {}, falling: false, drop(to, done) { seen.push('drop'); done(); } };
+/* The first minute of the game: granny sits near the start and calls nobody, the goal line says where to go, she hands the bag
+   over to whoever talks to her, and only then does the door open. */
+test('granny hands the bag over to whoever talks to her, and nobody goes in without it', () => {
+  const said = [], went = [], bags = [], seen = [], goals = [], granny = { at: { x: -.4, y: 1.6, z: 4.2 }, has: yes => seen.push(yes), point() {}, giving: false, give(to, done) { seen.push('give'); done(); } };
   const now = { saved: 0, seats: 12, bar: 0, signed: 0, doors: 0 }, mem = {}, open = [];
-  const game = { mem, keep() {}, hero: { x: 0, y: 0, z: 0, bag: (n, o) => bags.push([n, !!o?.full]) }, say: l => said.push(l), sound() {}, shake() {}, label: () => ({ remove() {} }), resume: c => went.push(c), fetch() {}, audio: { near() {} }, ui: { saying: false }, mode: 'play', progress: () => now };
+  const game = { mem, keep() {}, hero: { x: 0, y: 0, z: 0, bag: (n, o) => bags.push([n, !!o?.full]) }, say: l => said.push(l), goal: (t, o) => { if (t !== goals.at(-1)?.[0]) goals.push([t, o.at]); }, sound() {}, shake() {}, label: () => ({ remove() {} }), resume: c => went.push(c), fetch() {}, audio: { near() {} }, ui: { saying: false }, mode: 'play', progress: () => now };
   const yard = { granny, setDoor: (id, yes) => open.push(yes), setDesks() {}, setBar() {}, knock() {}, update() {}, guard: { scold() {} } }, k25 = DOORS.find(d => d.id === 'k25');
-  const place = live(game, yard), door = place.spots.find(s => s.id === 'k25'), who = { x: -4.6, y: 0, z: 1.4 }, run = secs => { for (let t = 0; t < secs; t += .05) place.update(.05, 0, who); };
-  place.start(null); run(1);
-  assert.deepEqual([said, bags, seen, door.when()], [[GRANNY.hello], [], [true], false], 'she calls, and the bag stays where it is');
-  who.x = 0; who.z = .8; run(.2);
-  assert.deepEqual([bags, mem.bag, door.when(), said.at(-1)], [[[12, true]], true, true, GRANNY.bag]);
-  run(3); assert.equal(said.at(-1), GRANNY.bag);
-  who.x = k25.x; who.z = k25.z + 5.5; run(.2); assert.equal(said.at(-1), GRANNY.go, 'the last word is shouted after him');
-  who.x = 0; who.z = 0; run(45); assert.equal(said.at(-1), GRANNY.lost, 'whoever strolls about is reminded');
+  const place = live(game, yard), door = place.spots.find(s => s.id === 'k25'), talk = place.spots.find(s => s.id === 'granny'), who = { x: -4.6, y: 0, z: 1.4 }, run = secs => { for (let t = 0; t < secs; t += .05) place.update(.05, 0, who); };
+  place.start(null); run(60);
+  assert.deepEqual([said, bags, seen, door.when()], [[], [], [true], false], 'nothing begins by itself, however long the player looks around');
+  assert.deepEqual(goals.map(g => g[0]), [GRANNY.goals.bag], 'the goal says where to go, from the first moment'); assert.ok(Math.hypot(goals[0][1].x - granny.at.x, goals[0][1].z - granny.at.z) < .1 && goals[0][1].y > granny.at.y, 'and its arrow stands over her');
+  who.x = k25.x; who.z = k25.z + 2; run(2); assert.deepEqual([said, door.when(), mem.bag], [[], false, undefined], 'at the door without the bag: it stays shut, and nobody throws anything');
+  who.x = -2.5; who.z = 3; run(.3); assert.deepEqual(said, [GRANNY.hello], 'one hello for whoever comes near');
+  who.x = -4.6; who.z = 1.4; run(2); who.x = -2.5; who.z = 3; run(40); assert.deepEqual(said, [GRANNY.hello], 'and never again');
+  assert.ok(talk.when() && Math.hypot(talk.x - granny.at.x, talk.z - granny.at.z) < .1, 'she is talked to where she sits');
+  talk.do();
+  assert.deepEqual([bags, mem.bag, door.when(), said.at(-1), seen.at(-1)], [[[12, true]], true, true, GRANNY.bag[0], 'give'], 'talking to her is how the bag changes hands');
+  game.ui.saying = true; run(.1); assert.deepEqual([goals.at(-1)[0], goals.at(-1)[1].x], [GRANNY.goals.door, k25.x], 'with the bag the goal is the door of Κ25');
+  run(3); assert.equal(said.at(-1), GRANNY.bag[0], 'the next fact is not said over words that are still there');
+  game.ui.saying = false; run(.8); assert.equal(said.at(-1), GRANNY.bag[1]); run(.8); assert.equal(said.at(-1), GRANNY.bag[2]); run(60);
+  assert.deepEqual(said, [GRANNY.hello, ...GRANNY.bag], 'three short lines, and then she is quiet for good');
+  assert.ok(GRANNY.bag.length <= 3 && GRANNY.bag.every(l => l.split(' ').length <= 9), 'short ones');
   now.signed = 1; now.doors = 1; now.saved = 1; place.start('k25'); assert.deepEqual([bags.at(-1), seen.at(-1)], [[11, false], false], 'afterwards the bag has as many as are not signed');
-  const talk = place.spots.find(s => s.id === 'granny'); run(1); said.length = 0;
+  run(1); said.length = 0;
   talk.do(); assert.equal(said.at(-1), GRANNY.visit.desk, 'she saw the desk leave the pile');
   for (const line of [...GRANNY.turns, GRANNY.turns.at(-1)]) { talk.do(); assert.equal(said.at(-1), line); }
-
-  const late = live({ ...game, mem: {}, progress: () => ({ ...now, saved: 0, signed: 0, doors: 0 }) }, yard);
-  late.start(null); late.update(.2, 0, { x: 9, y: 0, z: 0 }); late.update(.2, 0, { x: k25.x, y: 0, z: k25.z + 3 }); assert.equal(seen.at(-1), 'drop', 'whoever runs round her gets it thrown');
+  assert.equal(goals.at(-1)[0], GRANNY.goals.door, 'whoever comes back with the bag is told the same, without anybody having to say it again');
 });

@@ -1,7 +1,8 @@
 /* The test bench: a room that uses everything docs/engine.md promises, once, and nothing else. Only for us (src/game/dev.js), and played
    from beginning to end by tools/play/demo.mjs, on a computer and on a phone. Whoever builds a place can copy from here:
      the gate      a lever that is pecked, a scene, a memory, somebody who is freed      the machine   a word, plates, skills, stuck
-     the boxes     carrying and throwing      the porter   a talk with answers and a shove      the bench   tape, stack, buttons */
+     the boxes     carrying and throwing      the porter   a talk with answers and a shove      the bench   tape, stack, buttons
+     the goal      what to do now, from what is remembered      restart()   the menu's «Ξεκίνα πάλι αυτό το δωμάτιο» */
 import * as THREE from 'three';
 import { batch, flat } from '../../../engine/batch.js';
 import { fill, texture } from '../../../engine/paint.js';
@@ -15,6 +16,7 @@ const W = 8, D = 5.5, H = 3, WALL = 4;                    /* the room, and where
 const GATE = { z0: -1, z1: 1, h: 2.3 }, LEVER = { x: 1.6, z: -D + .15 }, BOX = { x: -6.6, z: -3.6 }, HEAP = { x: -3.6, y: .3, z: -4.2 };
 /* Words that end in b: two states, and where each letter leads. */
 const PLATES = { q_0: { x: -5, z: 1.6 }, q_1: { x: -1.8, z: 1.6 } }, STEP = { q_0: { a: 'q_0', b: 'q_1' }, q_1: { a: 'q_0', b: 'q_1' } }, R = .75, WORD = 'abb', FINAL = 'q_1';
+const PULL = { at: { x: LEVER.x, y: 1.75, z: LEVER.z } }, THROUGH = { at: { x: WALL + .15, y: GATE.h + .55, z: 0 } };   /* where the arrow of the goal stands */
 const SKILL = 'dfa-state-meaning', TRAP = 'Για L(M) δίνει', NOTE = { a: 'G4', b: 'Bb4' };
 
 export function createPlace(game) {
@@ -201,11 +203,16 @@ export function createPlace(game) {
     /* From wall to wall, so that nobody walks past it into the light. */
     exit: { x: 0, z: D + .8, w: 2.4, d: 1 },
     start(from) { mem.visits = (mem.visits ?? 0) + 1; game.keep(); this.from = from; hello().then(stroll); },
-    stop() { end(); game.panel(null); game.frame(null); if (h.carrying) { h.carry(null); scene.add(crate); crate.position.set(BOX.x, 0, BOX.z); } },
+    /* Only what was done in this room and can be done again by playing: the counters. The gate stays open, because its scene plays once. */
+    restart() { for (const key of ['words', 'answers', 'boxes']) delete mem[key]; game.keep(); signs.heap.set('0'); signs.heap.look('plain'); },
+    /* Everything that was still counting ends here: whoever comes back begins anew. */
+    stop() { end(); cold = 0; game.panel(null); game.frame(null); if (h.carrying) { h.carry(null); scene.add(crate); crate.position.set(BOX.x, 0, BOX.z); } },
     update(dt, time) {
       if (cold > 0 && (cold -= dt) <= 0) { h.freeze(false); h.speed = .5; h.act('sad', .5).then(() => { h.speed = 1; }); }
       const beat = game.audio.beat;
       lamp.position.y = H - (beat ? .12 * Math.abs(Math.sin(beat.at * Math.PI)) : 0);
+      /* The goal comes from what is remembered, not from what has just happened: so it is right after a reload too. Asked every frame, it costs nothing. */
+      game.goal(mem.open ? 'Πέρνα από την πύλη που άνοιξες' : 'Τράβα τον μοχλό δίπλα στην πύλη', mem.open ? THROUGH : PULL);
     },
     on: { land(e) { if (standing()) game.sound('plate', { x: h.x, z: h.z }); }, insist(e) { game.say({ who: porter, text: 'Κλειδωμένη. Κοίτα τον μοχλό.' }); }, key(code) { this.last = code; } },
     /* for tools/play/demo.mjs */

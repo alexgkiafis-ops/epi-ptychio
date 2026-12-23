@@ -135,6 +135,8 @@ export const EFFECTS = {
   choice: () => [(() => { const x = tape(.9); [62, 69, 74].forEach((m, i) => mix(x, string(440 * 2 ** ((m - 69) / 12), .8, { soft: .5, mute: .2, fall: 1.1, pick: .2, seed: m }), 1 - .16 * i, .045 * i)); return finish(filter(filter(x, 'high', 130), 'low', 5200), .5, .0008, .2); })()],
   /* A better mark: the stamp, and then the little bell of somebody who did not expect it either. */
   grade: () => [(() => { const x = tape(1.5); mix(x, thump(124, .16, 3), .7); mix(x, latch(5), .3); mix(x, crackle(.1, 120, 2300, 3), .3, .01); [[81, .2], [86, .31], [90, .42]].forEach(([m, at], i) => mix(x, mallet(m, .95, 'glass', i + 4), .62 + .1 * i, at)); return finish(x, .6, .0006, .2); })()],
+  /* The goal has changed: two small bars of glass, the second a fourth higher. Heard often, so it is short and soft. */
+  goal: () => [(() => { const x = tape(.75); mix(x, mallet(81, .35, 'glass', 5), .7); mix(x, mallet(86, .6, 'glass', 6), .9, .1); return finish(x, .5, .0008, .2); })()],
   click: () => [blip(330, 440, .11, .5)], back: () => [blip(392, 262, .12, .45)], hover: () => [blip(620, 640, .035, .16)], tick: () => [blip(880, 880, .03, .3)],
 
   /* ---------- Nobody asked ---------- */
@@ -162,10 +164,10 @@ export const LOUD = {
   jump: .82, flap: .61, land: .89, slip: 1.34, peck: .7, throw: .8, carry: .7, drop: 1, cheer: 1.15, knock: 1.1, strain: .6, sit: .7, sad: .75,
   mop: .93, swab: .5, open: .88, close: .98, locked: 1.1, rap: 1.15, gate: 1.3, stamp: 1.1, bell: .9, note: .6, page: .5, phone: 1.74, splash: .9,
   chalk: .6, wipe: .6, lock: 1.1, tock: .9, switch: .6, plank: 1, plate: .8, spring: .9,
-  start: 1.41, right: 1, wrong: .75, choice: .6, grade: 1.1, click: .81, back: .69, hover: .27, tick: .31, chirp: 2.06, coo: 1.72, lever: 1.1, drip: .98, scooter: 1.37
+  start: 1.41, right: 1, wrong: .75, choice: .6, grade: 1.1, goal: .55, click: .81, back: .69, hover: .27, tick: .31, chirp: 2.06, coo: 1.72, lever: 1.1, drip: .98, scooter: 1.37
 };
 /** In D. audio.js turns them to the chord the music is on. */
-export const TUNED = ['right', 'wrong', 'choice', 'grade'];
+export const TUNED = ['right', 'wrong', 'choice', 'grade', 'goal'];
 /** Made first: what can be asked for on the start screen and in the first steps. EARLY: that, and what the yard does by itself. */
-export const FIRST = ['start', 'click', 'back', 'hover', 'tick', 'step-stone', 'step-tile', 'step-soil', 'step-metal', 'step-wet', 'jump', 'flap', 'land', 'slip', 'mop', 'open', 'close', 'locked'];
+export const FIRST = ['start', 'goal', 'click', 'back', 'hover', 'tick', 'step-stone', 'step-tile', 'step-soil', 'step-metal', 'step-wet', 'jump', 'flap', 'land', 'slip', 'mop', 'open', 'close', 'locked'];
 export const EARLY = [...FIRST, 'chirp', 'coo', 'drip', 'phone', 'scooter'];

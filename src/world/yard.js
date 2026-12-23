@@ -24,7 +24,7 @@ import { GATE_SAYS, createDoors } from './doors.js';
 import { addThings } from './things.js';
 import { addTrees } from './trees.js';
 import { GUARD_SAYS, createGuard } from './guard.js';
-import { addLamp, createGranny } from './granny.js';
+import { addSeat, createGranny } from './granny.js';
 import { createPile, pileSays } from './desks.js';
 
 /** Where the haze begins and where it has swallowed everything. The yard itself stays clear. */
@@ -57,7 +57,7 @@ export function createYard() {
   let loose = 0, calls = 9;
   for (const part of [sky, ground, doors.group]) part.traverse(o => { if (o.isMesh) { calls++; loose += (o.geometry.index ?? o.geometry.attributes.position).count / 3; } });
   scene.userData.setting = { triangles: Math.round(k.add.triangles + loose), calls };
-  addThings(b); addTrees(b); addLamp(b);
+  addThings(b); addTrees(b); addSeat(b);
   const still = b.build(), mirror = still.children.filter(o => o.name === 'mirror'), view = new THREE.Frustum(), lens = new THREE.Matrix4();
   const granny = createGranny(), pile = createPile(bake), always = BARRIERS.cleaner;
   scene.add(sky, ground, still, doors.group, guard.root, granny.root, pile.group);

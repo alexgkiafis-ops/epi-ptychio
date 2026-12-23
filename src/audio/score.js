@@ -22,7 +22,7 @@
    Your own way of playing is a row of steps that share the bar: chords 'lute 1.3.5.8.' (1 3 5 8: one string, x: all of them, o: softly),
    bass 'bass 1..5..n.' (n leads to the next chord), drums { kick: 'x...x.o.', hat: 'xoxoxoxo' }. - holds on, . is silence.
    Instead of the words you can write { play: 'lute broken', loud: 1, pan: -1…1, up: 12, only: 'B', thirds: true }. */
-import { BAND, isDrum } from './band.js';
+import { BAND, HAND, isDrum } from './band.js';
 import { above, chord, lean, parse, third, voice } from './notes.js';
 
 const SCALES = { major: [0, 2, 4, 5, 7, 9, 11], minor: [0, 2, 3, 5, 7, 8, 10], hijaz: [0, 1, 4, 5, 7, 8, 10], dorian: [0, 2, 3, 5, 7, 9, 10] };
@@ -64,6 +64,20 @@ const DRUMS = {
 };
 /* What announces the next part, in the last beat of the one before. */
 const FILLS = { folk: 'doum tek', kit: 'snare tom', march: 'snare snare', stomp: 'clap tom', toms: 'tom tom' };
+/** A plucked string rings on after its note, but only while it fits: until its own line moves a step away, another line of the layer comes a
+    semitone near it, or the chord changes to one that does not have it. Then a hand stops it. It is never shorter than it was written.
+    rung: [{ a: the note, over: where it was written to end, ring (beats) }]   lines: the notes of the layer's lines */
+function hush(rung, lines, harmony, length) {
+  /* After the last bar comes the first one again. */
+  const again = list => list.concat(list.map(e => ({ ...e, t: e.t + length }))), chords = again(harmony), sung = again(lines.sort((a, b) => a.t - b.t));
+  for (const { a, over, ring } of rung) {
+    const full = Math.max(over, a.t + ring), change = chords.find(h => h.t > over - .001 && !h.tones.includes(a.n % 12));
+    const near = sung.find(b => { const far = Math.abs(b.n - a.n); return b.t > a.t + .001 && (far === 1 || far === 13 || far === 2 && b.p === a.p); });
+    const end = Math.min(full, change?.t ?? full, near ? Math.max(over, near.t) : full);
+    a.d = end - a.t;
+    if (end < full) a.fall = Math.min(HAND, BAND[a.i].letgo ?? HAND);
+  }
+}
 const eighths = groups => groups.reduce((s, n) => s + n, 0);
 
 /** How loud each kind of part is next to the tune, in dB. */
@@ -78,7 +92,8 @@ function player(what, where, role, table) {
   return { loud: 1, up: 0, ...o, i, how: how || null };
 }
 
-/** → what music.js plays: { key, beat (seconds), bar, length (beats), starts, harmony, layers, notes }. Plain data, so the background can send it over. */
+/** → what music.js plays: { key, beat (seconds), bar, length (beats), starts, harmony, layers, notes }. Plain data, so the background can send it over.
+    A note: { t, d (beats), i, n, v, l (layer), pan, p (place in crew), fall (seconds, when it is stopped by hand) } */
 export function piece({ key, scale, tempo = 100, bar = 4, groups = GROUPS[bar], swing = 0, parts, form, layers, name = '' }) {
   if (!groups || eighths(groups) !== bar * 2) throw new Error(`A bar of ${bar} beats needs groups: the eighths of it, e.g. groups: [3, 2, 2]`);
   if (!parts || !layers) throw new Error('A piece needs parts: { A: { chords, tune } } and layers: { calm: { tune: \'clarinet\' } }');
@@ -106,11 +121,11 @@ export function piece({ key, scale, tempo = 100, bar = 4, groups = GROUPS[bar], 
 
   const notes = [], crew = [], out = {};
   Object.entries(layers).forEach(([layer, roles], first) => {
-    const { loud = 1, echo, on = first ? 0 : 1, ...rest } = roles, wets = [];
+    const { loud = 1, echo, on = first ? 0 : 1, ...rest } = roles, wets = [], rung = [], lines = [];
     for (const [id, what] of Object.entries(rest)) {
       const where = `Layer ${layer}, ${id}`, role = id.replace(/\d+$/, ''), kind = role in ROLE && role !== 'line' ? role : 'line', p = crew.length;
       if (!(role in ROLE) && !sung[id] && !sung[role]) throw new Error(`${where}: no part has a line called «${id}». Lines: ${Object.keys(sung).join(' ') || 'none'}`);
-      const add = (t, d, i, n, v, pan) => notes.push({ t, d, i, n, v, l: layer, pan, p });
+      const add = (t, d, i, n, v, pan) => { const a = { t, d, i, n, v, l: layer, pan, p }; notes.push(a); if (kind === 'tune' || kind === 'line') lines.push(a); return a; };
       const only = !!what.only && what.only.split(/\s+/), here = t => !only || only.includes(partAt(t)?.id);
       crew.push({ layer, role: id, kind, loud: what.loud ?? 1, pan: what.pan ?? PAN[kind] });
 
@@ -137,7 +152,7 @@ export function piece({ key, scale, tempo = 100, bar = 4, groups = GROUPS[bar], 
       }
 
       const o = player(what, where, kind, { chords: CHORDS, bass: BASS }[kind]), facts = BAND[o.i], pan = crew[p].pan;
-      const ring = (facts.ring ?? 0) * tempo / 60, long = d => Math.max(d, ring), plucked = !!facts.ring;
+      const ring = (facts.ring ?? 0) * tempo / 60, plucked = !!facts.ring, pluck = (t, d, ...how) => rung.push({ a: add(...how), over: t + d, ring });
       wets.push(facts.wet);
       const fits = (n, t) => { if (n < facts.low || n > facts.high) throw new Error(`${where}: the ${o.i} plays from ${facts.low} to ${facts.high} (60 is C4), and bar ${Math.floor(t / bar) + 1} asks for ${n}. Another instrument, or up: ${n < facts.low ? 12 : -12}`); return n; };
 
@@ -146,7 +161,8 @@ export function piece({ key, scale, tempo = 100, bar = 4, groups = GROUPS[bar], 
           if (only && !only.includes(part)) continue;
           const tones = harmony[at(t)].tones, sing = (m, v, pan) => {
             fits(m, t);
-            if (!roll || !plucked) return add(late(t), roll || !plucked ? d * .96 : long(d), o.i, m, v, pan);
+            if (!plucked) return add(late(t), d * .96, o.i, m, v, pan);
+            if (!roll) return pluck(t, d, late(t), d, o.i, m, v, pan);
             for (let q = 0; q < d * 4 - .01; q++) add(t + q / 4, .3, o.i, m, v * (q ? .5 + .2 * Math.sin(q / (d * 4) * Math.PI) : .9), pan);
           };
           sing(n + o.up, .85 * accent(t) ** .7, pan);
@@ -184,10 +200,11 @@ export function piece({ key, scale, tempo = 100, bar = 4, groups = GROUPS[bar], 
         /* A seventh chord can do without its fifth, but not without its seventh. */
         if (i !== seen) { last = voice(tones.length > 3 ? [tones[0], tones[1], tones[3]] : tones, last, facts.hold[0], facts.hold[1]) ?? last; seen = i; }
         const v = (c === 'o' ? .4 : .8) * accent(t);
-        if (c === 'x' || c === 'o') last.forEach((n, k) => add(late(t) + (plucked ? k * .024 * tempo / 120 : 0), plucked ? long(d) : d * .97, o.i, fits(n + o.up, t), v * .75, pan + (k - 1) * .12));
-        else { const n = { 1: last[0], 3: last[1], 5: last[2], 8: last[0] + 12 }[c]; add(late(t), long(d), o.i, fits((n > facts.high - o.up ? n - 12 : n) + o.up, t), v, pan); }
+        if (c === 'x' || c === 'o') last.forEach((n, k) => { const to = [o.i, fits(n + o.up, t), v * .75, pan + (k - 1) * .12]; if (plucked) pluck(t, d, late(t) + k * .024 * tempo / 120, d, ...to); else add(late(t), d * .97, ...to); });
+        else { const n = { 1: last[0], 3: last[1], 5: last[2], 8: last[0] + 12 }[c], to = [late(t), d, o.i, fits((n > facts.high - o.up ? n - 12 : n) + o.up, t), v, pan]; if (plucked) pluck(t, d, ...to); else add(...to); }
       }
     }
+    hush(rung, lines, harmony, length);
     out[layer] = { trim: 1, loud, on, wet: echo ?? (wets.length ? wets.reduce((s, v) => s + v, 0) / wets.length : .2) };
   });
   if (!notes.length) throw new Error('Nobody plays anything in this piece');
@@ -220,7 +237,7 @@ export function level(score, pulses) {
   for (const n of score.notes) {
     let best = pulses[n.i][0];
     for (const p of pulses[n.i]) if (Math.abs(p.key - n.n) < Math.abs(best.key - n.n)) best = p;
-    const { pulse, loop } = best, rate = n.n ? 2 ** ((n.n - best.key) / 12) : 1, from = Math.round(n.t * score.beat / BIN), end = n.d * score.beat / BIN, fall = BAND[n.i].letgo, e = field[n.p];
+    const { pulse, loop } = best, rate = n.n ? 2 ** ((n.n - best.key) / 12) : 1, from = Math.round(n.t * score.beat / BIN), end = n.d * score.beat / BIN, fall = n.fall ?? BAND[n.i].letgo, e = field[n.p];
     n.v *= one[n.i]; tops[n.p] = Math.max(tops[n.p], n.v * best.peak);
     for (let b = 0; b < 1200 && from + b < size; b++) {
       let k = b * rate;

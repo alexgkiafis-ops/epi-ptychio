@@ -202,8 +202,15 @@ export const GATE = {
   bay: { x0: STOA_PILLARS[1][0] + .35, x1: STOA_PILLARS[2][0] - .35, z: STOA_PILLARS[1][1] + .12 }
 };
 
-/** The lamp post that granny sits on. y, arm: the height and the length of the arm, which goes west with the lantern at its end. */
-export const LAMP = { x: .4, z: -1, r: .09, h: 3.2, y: 2.7, arm: 1.1 };
+/** Where Γιαγιά Περιστέρα sits: on the kerb of the bed with the big trees, near its corner by the place where the game starts, with her
+    legs over its west edge. yaw: where she faces, a little towards whoever starts. wool, bag: her basket on one side of her and the
+    player's bag on the other, on the same kerb. The points are worked out from the corner of the bed, so they move with it. */
+export const GRANNY = (() => {
+  const [[bx, bz], [ax, az]] = PLANTERS.find(p => p.id === 'middle').points.slice(2), l = Math.hypot(bx - ax, bz - az), ex = (bx - ax) / l, ez = (bz - az) / l;
+  /* along: metres from the corner down the west edge. in: metres into the bed. */
+  const on = (along, into) => ({ x: ax + ex * along + ez * into, z: az + ez * along - ex * into });
+  return { ...on(.95, .27), yaw: Math.atan2(-ez, ex) - .2, r: .42, h: 1.3, wool: on(.28, .3), bag: on(1.62, .24) };
+})();
 
 /* ---------- Where you start ---------- */
 
@@ -252,7 +259,7 @@ export const solids = [
   box(-20.5, -19.5, PASSAGE.z0, PASSAGE.z1, 0, PASSAGE.top, { tag: 'backstop', cam: false }),
   ...SIGNS.map(s => circle(s.x, s.z, .07, 0, 2.6, { tag: 'sign', cam: false })),
   ...BINS.map(b => circle(b.x, b.z, .32, 0, .95, { tag: 'bin', cam: false })),
-  circle(LAMP.x, LAMP.z, LAMP.r + .01, 0, LAMP.h, { tag: 'lamp', cam: false }),
+  circle(GRANNY.x, GRANNY.z, GRANNY.r, 0, GRANNY.h, { tag: 'granny', cam: false }),
   ...BOLLARDS.map(b => circle(b.x, b.z, .1, 0, 1, { tag: 'bollard', cam: false })),
   ...COOLERS.map(([a, b, y0, y1]) => box(EAST - .42, EAST, a, b, y0, y1, { tag: 'cooler', cam: false })),
   box(NOTICE_BOARDS.x0, NOTICE_BOARDS.x1, SOUTH - .12, SOUTH, NOTICE_BOARDS.y0, NOTICE_BOARDS.y1, { tag: 'board', cam: false }),

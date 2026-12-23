@@ -5,8 +5,9 @@
        id name voice model          as given          x y z yaw      where it is, kept up to date. r, tall: its size
        pose(name)                   what it does while it stands: idle talk sit sleep cheer sad angry point hold think wave stuck
        look('hero' | { x, z } | another actor | 'ahead' | null)    eyes, head, and if that is not enough the whole body
-       walk(x, z, { run, yaw }) → Promise<true | false>   round whatever is in the way. false: it could not get there. A new walk cuts the old
-       face(x, z)                   turns that way        place(x, z, yaw, y)   there at once. y: for a floor that is not the ground
+       walk(x, z, { run, yaw, y }) → Promise<true | false>   round whatever is in the way, up and down stairs. false: it could not get
+                                    there, and waits as near as it got. y: the floor to end on, where one is above another. A new walk cuts the old
+       face(x, z)                   turns that way        place(x, z, yaw, y)   there at once. Without y: on the floor that is there
        carry(object3D | null) → what it carried before    seat(height | null)  what it sits on while its pose is 'sit'
        talk(on)                     the mouth moves       spot(more) → a spot for the place's list: { id, who, title, verb: 'Μίλα', reach, …more }
        update(dt, time, who)        every frame. who: { x, y, z } of the player
@@ -17,18 +18,25 @@
    look('ahead'): straight on whatever happens, for those who do not lift their eyes from their papers. Asleep, nobody looks.
    give: metres it lets itself be pushed off its post before it stands firm (default .45). bump(actor): called when the player walks into it.
    lightAt(x, z): the place's own, so that it is darker in the shade. All its shadows in a scene are one draw call.
-   A pose or a place to look that does not exist is said in the console, once (names.js). */
+   Floors: it walks as the pigeon does, a step of .2 up or down at a time, and steps off a ledge of up to LEDGE (steer.js). Where the
+   floor ends deeper than that it stops: it is never walked or pushed over an edge.
+   place(x, z, yaw) stands it on the floor that is there: the one under the height it has now, and if that is inside something
+   solid, a balcony or an island, on the nearest floor that has room for it. Never in it, beside it or in the air.
+   place(x, z, yaw, y) is the word of whoever built the place: its feet are at y. In the air it falls from there, and what is solid at
+   that height pushes it out sideways, as it always did: the doorman of the lodge sits behind his desk that way.
+   A pose or a place to look that does not exist is said in the console, once (names.js). So is a walk that finds no way, and a
+   place() that something solid pushed it away from. */
 import * as THREE from 'three';
 import { POSES } from '../config.js';
-import { body, circle, move } from '../engine/physics.js';
+import { body, circle } from '../engine/physics.js';
 import { sheet } from '../engine/paint.js';
-import { miss } from './names.js';
-import { route } from './steer.js';
+import { miss, once } from './names.js';
+import { LEDGE, footing, pace, route } from './steer.js';
 
 const GRAVITY = 20, HERO = .34, TURN = 7, ARRIVE = .08;
 /* After its last word it goes on looking at the player for LINGER seconds, and longer if he has not gone away. */
 const LINGER = 2.5, LOOKS = ['hero', 'ahead'];
-const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), cm = v => +v.toFixed(2);
 
 /* ---------- Shadows: one mesh for everybody in a scene ---------- */
 const SHADES = new WeakMap(), ROOM = 64, m4 = new THREE.Matrix4(), flat = new THREE.Quaternion(), at = new THREE.Vector3(), wide = new THREE.Vector3();
@@ -69,8 +77,20 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     if (now !== cells) { cells = now; world.grid = null; }
     a.x = b.x; a.y = b.y; a.z = b.z;
   }
-  /* Its own solid must not stop it: it is put out of the way while its owner moves. */
-  function step(dt) { const y0 = solid.y0, y1 = solid.y1; solid.y0 = solid.y1 = -99; move(world, b, dt, GRAVITY); solid.y0 = y0; solid.y1 = y1; }
+  /* Its own solid must not stop it: it is put out of the way while its owner moves, or looks for a way. */
+  let foot = 0, top = 0;
+  const aside = () => { foot = solid.y0; top = solid.y1; solid.y0 = solid.y1 = -1e6; }, again = () => { solid.y0 = foot; solid.y1 = top; };
+  function step(dt) { aside(); pace(world, b, dt, GRAVITY); again(); }
+  /** A step of its own feet, or a shift of dx, dz. false: the floor ends there, deeper than a ledge, and it has stayed where it was. */
+  function tread(dt, dx = 0, dz = 0) {
+    const x = b.x, y = b.y, z = b.z, firm = b.grounded;
+    b.x += dx; b.z += dz;
+    step(dt);
+    if (!firm || b.grounded || b.y - b.ground <= LEDGE) return true;
+    b.x = x; b.y = y; b.z = z; b.vy = 0; b.grounded = true;
+    step(0);   /* and if it was the floor that went from under it, it falls like anybody */
+    return false;
+  }
   function show() {
     const sin = Math.sin(a.yaw), cos = Math.cos(a.yaw);
     root.position.set(b.x, b.y, b.z);
@@ -91,11 +111,11 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     done?.(arrived);
   }
   function plan() {
-    const y0 = solid.y0, y1 = solid.y1;
-    solid.y0 = solid.y1 = -99;
-    const path = route(world, b, way.to, b.r, { y: b.y });
-    solid.y0 = y0; solid.y1 = y1;
+    aside();
+    const path = route(world, b, way.to, b.r, { y: b.grounded ? b.y : b.ground, h: b.h });
+    again();
     way.points = path.points; way.whole = path.whole; way.i = 0; way.still = 0; way.near = Infinity;
+    if (!path.whole && !home && !way.tries) once(`${name || id} finds no way from ${cm(b.x)}, ${cm(b.z)} to ${cm(way.to.x)}, ${cm(way.to.z)}${way.to.y === undefined ? '' : `, height ${way.to.y}`}: ${path.points.length ? 'it goes as near as it can' : 'it stays where it is'}`, `no way ${id} ${way.to.x} ${way.to.z} ${way.to.y}`);
     return path.points.length > 0;
   }
   function begin(name) { if (name !== act) { act = name; began = -1; } }
@@ -121,17 +141,17 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
       }
     }
     b.vx = vx * speed; b.vz = vz * speed;
-    step(dt);
+    tread(dt);
     if (who) {
       /* never through the player */
       const hx = b.x - who.x, hz = b.z - who.z, gap = Math.hypot(hx, hz), least = b.r + HERO;
-      if (gap < least && gap > 1e-4 && Math.abs((who.y ?? 0) - b.y) < model.tall) { b.x = who.x + hx / gap * least; b.z = who.z + hz / gap * least; }
+      if (gap < least && gap > 1e-4 && Math.abs((who.y ?? 0) - b.y) < model.tall) tread(0, who.x + hx / gap * least - b.x, who.z + hz / gap * least - b.z);
     }
     a.yaw += turn(a.yaw, Math.atan2(b.vx || vx, b.vz || vz)) * Math.min(1, dt * TURN * 1.4);
     /* Not getting any nearer: look for another way, twice, then give up. */
     const left = Math.hypot(p.x - b.x, p.z - b.z);
     if (left < way.near - .02) { way.near = left; way.still = 0; }
-    else if ((way.still += dt) > .9) { if (++way.tries > 2 || !plan()) stop(false); }
+    else if ((way.still += dt) > .9 && (++way.tries > 2 || !plan())) return stop(false);
     begin(way.run ? 'run' : 'walk');
   }
 
@@ -147,7 +167,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
       calm = 0;
       if (!way && give > 0 && who.moving !== false && Math.hypot(b.x + nx * .05 - post.x, b.z + nz * .05 - post.z) < give) {
         b.vx = nx * .9; b.vz = nz * .9;
-        step(dt);
+        tread(dt);
         b.vx = b.vz = 0; pushed = 1; home = false;
       }
     } else calm += dt;
@@ -213,13 +233,22 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   a.talk = on => { extra.talk = !!on; if (on) { heed = true; quiet = 0; } };
   a.seat = h => { seat = h; };
   a.face = (fx, fz) => { obey(); turning = Math.atan2(fx - b.x, fz - b.z); };
-  a.place = (px, pz, toYaw = a.yaw, py = b.y) => { obey(); if (way) stop(false); b.x = px; b.z = pz; b.y = py; b.vy = 0; b.grounded = true; a.yaw = toYaw; turning = null; post.x = px; post.z = pz; pushed = 0; step(0); settle(); show(); };
-  const go = (tx, tz, { run = false, yaw: end } = {}) => new Promise(done => {
+  a.place = (px, pz, toYaw = a.yaw, py) => {
+    obey(); if (way) stop(false);
+    aside();
+    b.x = px; b.z = pz; b.y = b.ground = py ?? footing(world, px, pz, b.r, b.y, b.h); b.vx = b.vy = b.vz = 0; b.grounded = true;
+    pace(world, b, 0, GRAVITY);
+    again();
+    a.yaw = toYaw; turning = null; post.x = b.x; post.z = b.z; pushed = 0;
+    if (Math.hypot(b.x - px, b.z - pz) > r) once(`${name || id} was put at ${cm(px)}, ${cm(pz)}, height ${cm(py ?? b.y)}, where something solid is: it stands beside it, at ${cm(b.x)}, ${cm(b.z)}`);
+    settle(); show();
+  };
+  const go = (tx, tz, { run = false, yaw: end, y: floor } = {}) => new Promise(done => {
     if (way) stop(false);
     if (!home) { post.x = tx; post.z = tz; pushed = 0; }
-    way = { to: { x: tx, z: tz }, run, yaw: end, done, tries: 0 };
+    way = { to: { x: tx, y: floor, z: tz }, run, yaw: end, done, tries: 0 };
     turning = null;
-    if (!plan()) stop(Math.hypot(tx - b.x, tz - b.z) < ARRIVE * 2);
+    if (!plan()) stop(Math.hypot(tx - b.x, tz - b.z) < ARRIVE * 2 && (floor === undefined || Math.abs(floor - b.y) < LEDGE));
   });
   a.walk = (tx, tz, o) => { obey(); return go(tx, tz, o); };
   a.carry = object => { const old = model.hold.children[0] ?? null; if (old) model.hold.remove(old); if (object) model.hold.add(object); return old; };

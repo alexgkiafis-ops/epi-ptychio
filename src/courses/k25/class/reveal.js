@@ -3,13 +3,17 @@
    Eight presses, and the only place where all the notes on the formula are together. Words: lines.js. The paper: src/ui/exam.js.
 
      reveal(game, { argyris, thodoros, first, helped, board }) → a promise, over when the player walks again
-       first: where the desk is   helped: somebody else found the states for him, so that skill is not noted   board(): the blackboard changes now */
+       first: where the desk is   helped: somebody else found the states for him, so that skill is not noted   board(): the blackboard changes now
+   What the player puts in its place at the first try he has now shown twice, down there with his feet and here in the writing of the exam:
+   that is what it takes to know something (shown() in plan.js). That the question is written is the award: the notebook counts it from there. */
 import { createExam } from '../../../ui/exam.js';
 import { SHEET, TEXT } from './lines.js';
-import { asks, plan } from './plan.js';
+import { asks, plan, shown } from './plan.js';
 
-/* The paper has the left of a wide screen and the bottom of a tall one. So Argyris and the board behind him are kept in what is left of it. */
-const DESK = { from: { x: -2.9, y: 2.2, z: .9 }, at: { x: -3.25, y: 1.3, z: -4.4 }, across: 2.6 }, DESK_TALL = { from: { x: -2.6, y: 2.2, z: 1 }, at: { x: -1.7, y: -.3, z: -3 }, across: 1.9 };
+/* The paper has the left of a wide screen and the bottom of a tall one. So Argyris and the board behind him are kept in what is left of it.
+   On a tall screen that is a band between the talk box and the paper, from a sixth to two fifths of the way down: the camera looks so far
+   down that his whole head is in it, with air under his chin. */
+const DESK = { from: { x: -2.9, y: 2.2, z: .9 }, at: { x: -3.25, y: 1.3, z: -4.4 }, across: 2.6 }, DESK_TALL = { from: { x: -2.6, y: 2.2, z: 1 }, at: { x: -1.7, y: -.95, z: -3 }, across: 1.9 };
 const BOARD = { from: { x: .2, y: 1.7, z: -1.45 }, at: { x: .2, y: 1.6, z: -4.4 }, across: 5 }, BOARD_TALL = { from: { x: 1.3, y: 1.7, z: -1.2 }, at: { x: 1.58, y: 1.55, z: -4.4 }, across: 1.9 };
 
 const tall = () => innerWidth < innerHeight;
@@ -40,7 +44,7 @@ export async function reveal(game, { argyris, thodoros, first, helped, board }) 
 
       /* The player writes it. Whoever puts something elsewhere sees it slide to where he had put it down there. */
       paper.draw(); await s.wait(.7);
-      const from = await until(paper.pick(SHEET.wake));
+      const from = await until(paper.pick(SHEET.wake)), clean = { start: from === right.start, keys: true, letters: true };
       paper.start(right.start, from); await s.wait(from === right.start ? .5 : 1.3);
       paper.tag('start'); paper.note('L'); paper.note('w'); await s.wait(.5);
       const hung = [];
@@ -48,13 +52,13 @@ export async function reveal(game, { argyris, thodoros, first, helped, board }) 
         const id = await until(paper.pick(`${SHEET.keys} ${n > 1 ? `(${SHEET.left(n)})` : ''}`.trim()));
         /* The right one if he chose one that is still free, otherwise the first that is missing. */
         const to = right.finals.includes(id) && !hung.includes(id) ? id : right.finals.find(q => !hung.includes(q));
-        hung.push(to); paper.key(to, id); sound('tick'); await s.wait(id === to ? .4 : 1.1);
+        hung.push(to); paper.key(to, id); sound('tick'); clean.keys &&= id === to; await s.wait(id === to ? .4 : 1.1);
         if (to === right.start) paper.tag('empty');
       }
       paper.tag('final'); paper.note('in'); await s.wait(.5);
       for (const [i, e] of right.letters.entries()) {
         const l = await until(paper.letter(SHEET.letter, i));
-        paper.put(i, e.letter, l); await s.wait(l === e.letter ? .4 : 1.1);
+        paper.put(i, e.letter, l); clean.letters &&= l === e.letter; await s.wait(l === e.letter ? .4 : 1.1);
         if (!i) paper.tag('move');
       }
       paper.note('bar'); paper.note('set'); await s.wait(.6);
@@ -70,6 +74,8 @@ export async function reveal(game, { argyris, thodoros, first, helped, board }) 
       paper.close(); game.frame(tall() ? BOARD_TALL : BOARD, .6); await s.wait(.8);
       root.toggleAttribute('data-exam', false);
       board(); game.sound('board', { x: 1.6, z: -4.4, far: 8 }); game.sound('drum', { delay: .7 });
+      const twice = shown(clean, helped);
+      if (twice.length) game.won(twice, { hard: 1, quiet: true });
       for (const id of ['dfa-run', 'empty-word', ...helped ? [] : ['dfa-state-meaning']]) game.note(id);
       game.award('june-1a');
       await s.wait(1.2); await talk(TEXT.one); await s.wait(.3);

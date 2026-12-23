@@ -130,7 +130,9 @@ async function page(port, url, width, height, phone, before) {
   const finger = {
     put: (id, x, y) => { down.set(id, { id, x, y }); return points('touchStart'); },
     move: (id, x, y) => { down.set(id, { id, x, y }); return points('touchMove'); },
-    lift: id => { down.delete(id); return points(down.size ? 'touchMove' : 'touchEnd'); }
+    /* touchEnd names the fingers that go up. One that is only left out of a touchMove stays down for the page, and when it is put
+       somewhere else it has jumped there. */
+    lift: id => { const f = down.get(id); down.delete(id); return send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: f && down.size ? [f] : [] }); }
   };
   const tap = async (x, y, ms = 60) => { await finger.put(9, x, y); await sleep(ms); await finger.lift(9); };
   const close = () => send('Page.close').catch(() => {});

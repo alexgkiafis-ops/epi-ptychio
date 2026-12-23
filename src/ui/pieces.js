@@ -16,11 +16,15 @@
 
      const s = stack(['Z'], { name: 'Στοίβα' });   from the bottom up
      s.push('a')   s.pop() → 'a'   s.set(['Z', 'a'])   s.look('hot')   s.items → from the bottom up
+                             It shows the top six, the top one lit. On a screen that is low (a phone on its side) it lies down
+                             and shows four, the top at the left, as the course writes a stack: the first sign of γ in (q, w, γ)
 
      const b = button('Από την αρχή', () => …, { key: 'KeyR' })   pressed with a finger, or with its key, which it shows. The game keeps
      b.set('Σβήσ’ το')       E, W A S D, the arrows, Space, Enter, Esc, P, M and N for itself. b.disabled = true: not now
 
-     game.panel(row(w, s, b))   several side by side: on a narrow screen they stand one above the other */
+     game.panel(row(w, s, b))   several side by side: on a narrow screen they stand one above the other.
+                             A phone on its side is 390 pixels high: a word, a stack and two buttons are one row there, with a tape two.
+                             While a panel is up on such a screen, what is said stands at the bottom between the thumbs (play.css) */
 import { maths, plain } from './maths.js';
 
 const BLANK = '⊔', SPARE = 16;   /* blank cells kept ready to the right of the head: more than any screen shows */

@@ -2,7 +2,7 @@
    when you come near and takes you in. What the yard looks like is in yard.js, and what is said there in src/content/talk.js.
    nearest() and within() serve every place: which spot is the player at, and has he walked out? */
 import { BARRIERS, COURSES, GRANNY, THINGS, WORDS } from '../content/talk.js';
-import { CLEANER, DOORS, LAMP, NOTICE_BOARDS, SOUTH, SPAWN, VANS, WET, door, facing } from './layout.js';
+import { CLEANER, DOORS, GRANNY as SEAT, NOTICE_BOARDS, SOUTH, SPAWN, VANS, WET, door, facing } from './layout.js';
 
 /** The spot the player is at and turned towards. A spot is a rectangle on the ground, w × d around (x, z), or whoever walks (who).
     `held` is kept a little longer, so it does not flicker. A spot with a y of its own cannot be reached from another floor. */
@@ -24,48 +24,41 @@ export function nearest(list, x, z, yaw, held, y = 0) {
 export const within = (a, x, z) => a.w === undefined ? Math.hypot(x - a.x, z - a.z) < a.r : Math.abs(x - a.x) < a.w / 2 && Math.abs(z - a.z) < a.d / 2;
 
 /* ---------- The yard ---------- */
-const K25 = door('k25'), OUT = 1.5;   /* metres in front of a door, where you stand when you have come out of it */
+const K25 = door('k25'), OUT = 3;   /* metres in front of a door, where you stand when you have come out of it: the camera fits between you and the wall */
 const van = id => VANS.find(v => v.id === id), driver = van('driver'), parked = van('parked');
 
-/* Granny throws the bag as soon as somebody is this near her post, or this near the door of Κ25 without it. At CRY metres from the
-   door she shouts the last thing after him. */
-const UNDER = 2.5, PAST = 4, CRY = 6, CALLS = 40, FULL = 12;
+/* Granny says hello once, to whoever has walked about a little and comes within HELLO metres of her. Nothing else begins by itself. */
+const HELLO = 4.2, WALKED = 1.5, FULL = 12;
 
-/** Granny and the bag. The first minute of the game: she calls, the bag falls on whoever passes, she says what it is for. All of it
-    while the player runs. Afterwards she has a word for whoever comes by.
+/** Granny and the bag. She sits on the kerb near the place where the game starts, and what the player has to do is on the goal line
+    from the first moment. She calls nobody: whoever comes near gets one hello, and whoever talks to her gets the bag and, in at most
+    three short lines, what it is for, each when the one before has been read. Afterwards she has a word for whoever comes by.
     → { start(), update(dt, who), ready, spot }   ready: the pigeon has its bag, so there is something to go in for */
 function bagOf(game, granny) {
   const mem = game.mem, say = (text, o) => game.say(text, { who: granny, from: granny.at, ...o });
-  let next = null, wait = 0, since = 0, spoke = false, cry = false, saved = null, desk = false, mark = null;
+  let spoke = false, saved = null, desk = false, more = [], gap = 0, from = null, greeted = false, fresh = false, stitch = 1;
+  /* Where the arrow of the goal stands: over her head, and over the door with the light. */
+  const TO = { bag: { at: { x: granny.at.x, y: granny.at.y + .75, z: granny.at.z } }, door: { at: { x: K25.x, y: K25.h + 1.5, z: K25.z + .1 } } };
   const day = () => new Date(Date.now() - 4 * 36e5).toLocaleDateString('sv');   /* whoever plays at two in the morning is still in yesterday */
-  /** What is said next: when the last line has been read, or after so many seconds, but not at once. */
-  const then = (secs, f) => { next = f; wait = secs; since = 0; };
-  function fall() {
-    next = null;
-    granny.drop(game.hero, () => {
+  /** One line now, the rest one by one as each has been read. */
+  const tell = lines => { const [first, ...rest] = [lines].flat(); say(first); more = rest; gap = 0; };
+  function hand() {
+    granny.give(game.hero, () => {
       mem.bag = true; mem.granny = Math.max(1, mem.granny ?? 0); game.keep(); spoke = true;
-      game.hero.bag(FULL, { full: true }); game.sound('bag'); game.sound('tally', { delay: .35 }); game.shake(.18);
-      say(GRANNY.bag); cry = true;
-      then(CALLS, call);
+      game.hero.bag(FULL, { full: true }); game.sound('bag'); game.sound('tally', { delay: .35 });
+      tell(GRANNY.bag);
     });
   }
-  /** He is almost there: she points at the sun, and the sign over the door blinks once. */
-  function shout() {
-    cry = false; say(GRANNY.go); granny.point(3.2);
-    mark = game.label({ text: 'Κ25', at: { x: K25.x, y: K25.h + .95, z: K25.z + .2 }, look: 'final hot', far: 40, through: true });
-    then(1.1, () => { mark.remove(); mark = null; then(CALLS, call); });
-  }
-  function call() { if (!game.ui.saying) { say(GRANNY.lost); granny.point(2.5); } then(CALLS, call); }
   function talk() {
+    if (!mem.bag) return hand();
     const { visit, turns } = GRANNY, days = mem.days?.length ?? 1, now = game.progress('k25'), first = !spoke;
     let line = null;
     if (first) line = fresh && days === 3 ? visit.third : fresh && days > 1 ? visit.day : desk ? visit.desk : now.doors && !now.saved ? visit.below : !now.doors ? visit.still : null;
     if (line === visit.desk) desk = false;
     if (!line) { const n = mem.talks ?? 0; line = turns[Math.min(n, turns.length - 1)]; mem.talks = n + 1; }
     spoke = true; mem.granny = (mem.granny ?? 0) + 1; game.keep();
-    say(line); then(CALLS, call);
+    tell(line);
   }
-  let fresh = false, stitch = 1;
   return {
     get ready() { return !!mem.bag; },
     start() {
@@ -73,21 +66,21 @@ function bagOf(game, granny) {
       if (!mem.days?.includes(today)) { fresh = !!mem.days?.length; mem.days = [...mem.days ?? [], today]; game.keep(); }
       if (saved !== null && now.saved > saved) { desk = true; spoke = false; }
       saved = now.saved;
-      mark?.remove(); mark = null; cry = false;
+      more = []; from = null; greeted = !!mem.bag;
       granny.has(!mem.bag);
-      if (mem.bag) { game.hero.bag(FULL - now.signed); then(CALLS, call); } else then(.35, () => { say(GRANNY.hello); then(CALLS, () => { say(GRANNY.hello); }); });
+      if (mem.bag) game.hero.bag(FULL - now.signed);
     },
     update(dt, who) {
-      if (!mem.bag && !granny.falling && (Math.hypot(who.x - LAMP.x, who.z - LAMP.z) < UNDER || Math.hypot(who.x - K25.x, who.z - K25.z) < PAST) && since > .1) fall();
-      if (cry && !granny.falling && since > .9 && Math.hypot(who.x - K25.x, who.z - K25.z) < CRY) shout();
-      since += dt;
-      /* Two needles, never quite in time. They stop while she talks. */
-      if ((stitch -= dt) <= 0) { stitch = .55 + Math.random() * .9; if (!game.ui.saying) game.sound('needles', { x: granny.at.x, z: granny.at.z, far: 5 }); }
-      if (next && since > wait) { const f = next; next = null; f(); }
-      /* Whoever has been in needs nobody to shout where it is. */
-      if (next === call && game.progress('k25').doors) next = null;
+      from ??= { x: who.x, z: who.z };
+      /* Her one hello: to whoever has left the spot where the game began, and has come her way. */
+      if (!greeted && !game.ui.saying && Math.hypot(who.x - from.x, who.z - from.z) > WALKED && Math.hypot(who.x - granny.at.x, who.z - granny.at.z) < HELLO) { greeted = true; say(GRANNY.hello); }
+      /* One thing at a time: the next of her lines waits until the one before has been read and sent away. */
+      if (more.length && !game.ui.saying && (gap += dt) > .5) { say(more.shift()); gap = 0; }
+      game.goal?.(mem.bag ? GRANNY.goals.door : GRANNY.goals.bag, mem.bag ? TO.door : TO.bag);
+      /* Two needles, never quite in time. They stop while she talks, and while she holds the bag out. */
+      if ((stitch -= dt) <= 0) { stitch = .55 + Math.random() * .9; if (!game.ui.saying && !granny.giving) game.sound('needles', { x: granny.at.x, z: granny.at.z, far: 5 }); }
     },
-    spot: { id: 'granny', x: LAMP.x, z: LAMP.z, reach: 2, verb: GRANNY.verb, title: GRANNY.title, when: () => !!mem.bag && next !== null && wait === CALLS || !!mem.bag && next === null, do: talk }
+    spot: { id: 'granny', x: granny.seat?.x ?? granny.at.x, z: granny.seat?.z ?? granny.at.z, reach: 2, verb: GRANNY.verb, title: GRANNY.title, when: () => !granny.giving, do: talk }
   };
 }
 
@@ -119,7 +112,8 @@ export function live(game, yard) {
     spawn(from) {
       const d = door(from?.split('/')[0]);
       /* On a phone on its side the talk box is over the top of the picture, and the one who talks sits up there. */
-      if (!d) return globalThis.innerHeight < 480 ? { ...SPAWN, pitch: -.04 } : SPAWN;
+      /* Held upright the picture is narrow: then it looks at granny, who has the bag, and not between her and the door. */
+      if (!d) return globalThis.innerHeight < 480 ? { ...SPAWN, pitch: -.04 } : globalThis.innerWidth < globalThis.innerHeight ? { ...SPAWN, look: Math.atan2(SEAT.x - SPAWN.x, SEAT.z - SPAWN.z) + .12 } : SPAWN;
       const [fx, fz] = facing[d.face];
       return { x: d.x + fx * OUT, z: d.z + fz * OUT, yaw: Math.atan2(fx, fz) };
     },

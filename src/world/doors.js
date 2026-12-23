@@ -31,7 +31,10 @@ const mesh = (s, material) => {
 
 /** How far the class is, 0 to 1, as light in a tube with twelve marks, right under the white band. It is read from the middle
     of the yard, where the camera is 18 m away and the whole of it is 85 pixels long and 7 high: so it is one bright colour
-    in a dark case, and nothing else. Everything but the light itself is part of the wall. Returns { set(share, now), update(dt) }. */
+    in a dark case, and nothing else. The first evening of a course moves it by a hundredth, which would be less than a pixel there:
+    so whatever is more than nothing shows as LEAST of the tube, three pixels, and the tube is seen to have come on.
+    Everything but the light itself is part of the wall. Returns { set(share, now), update(dt) }. */
+const LEAST = .035;
 function gauge(k, group, K, w) {
   const WIDE = 4.4, y1 = BANDS[0][0] - .02, y0 = y1 - .38, RIM = .07, a = K.x - WIDE / 2, b = K.x + WIDE / 2, inner = WIDE - RIM * 2;
   const dark = { at: w.at, light: 'none' }, D = .08;
@@ -48,7 +51,7 @@ function gauge(k, group, K, w) {
   light.visible = false;
   group.add(light);
   let want = 0, shown = 0;
-  const show = () => { light.visible = shown > .004; light.scale.set(Math.max(.001, inner * shown), h, 1); };
+  const show = () => { light.visible = shown > .0005; light.scale.set(inner * Math.max(LEAST, shown), h, 1); };
   return {
     /** now: without the two seconds it takes to get there. */
     set(share, now = false) { want = Math.max(0, Math.min(1, share || 0)); if (now) { shown = want; show(); } },

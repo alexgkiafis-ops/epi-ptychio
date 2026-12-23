@@ -7,7 +7,7 @@ import { HEIGHT, drive, motor } from '../src/player/motor.js';
 import { SPAWN, world as yard } from '../src/world/layout.js';
 import { takeClock } from '../tools/play/kit/clock.js';
 import { createHands } from '../tools/play/kit/hands.mjs';
-import { JUMP, gap, route } from '../tools/play/kit/path.js';
+import { JUMP, away, gap, leads, route } from '../tools/play/kit/path.js';
 import { createPlayer } from '../tools/play/kit/player.mjs';
 import { lines, picture } from '../tools/play/kit/words.js';
 
@@ -78,6 +78,17 @@ test('it keeps out of a rectangle too, up to its edge', () => {
   for (const l of legs) { for (let k = 0; k <= 1; k += .02) { const x = at.x + (l.x - at.x) * k, z = at.z + (l.z - at.z) * k; assert.ok(Math.abs(x) >= 2 || Math.abs(z) >= .5, `${x}, ${z}`); } at = l; }
   assert.equal(route(room(), from, { x: 1.5, z: .2 }, { avoid: [door] }).legs.length, 1, 'unless that is where it goes');
   assert.equal(route(room(), { x: 1, y: 0, z: 0 }, { x: 1, z: -3 }, { avoid: [door] }).legs.length, 1, 'or where it stands');
+});
+
+test('a corner stays at arm\'s length from the way out, unless there is no other way', () => {
+  const out = { x: 0, z: 0, r: 1 }, nearest = legs => { let at = from, d = 9; for (const l of legs) { for (let k = 0; k <= 1; k += .02) d = Math.min(d, Math.hypot(at.x + (l.x - at.x) * k, at.z + (l.z - at.z) * k)); at = l; } return d; };
+  assert.ok(nearest(away(room(), from, { x: 0, z: -3 }, out).legs) > 1.2);
+  const tight = away(room(box('left', -5, -1.65, -.5, .5), box('right', 1.65, 5, -.5, .5)), from, { x: 0, z: -3 }, out);
+  assert.ok(tight.legs && nearest(tight.legs) > .9, 'between the wall and the way out there is just room for a body');
+  assert.ok(away(room(), from, { x: 0, z: -3 }, { x: 0, z: 0, w: 2, d: 1 }).legs.length > 1);
+  assert.equal(away(room(), from, { x: 0, z: -3 }, undefined).legs.length, 1);
+  assert.ok(leads({ x: 0, z: 1.1 }, out) && !leads({ x: 0, z: 1.5 }, out) && leads({ x: 0, z: 1.5, near: .6 }, out) && !leads({ x: 0, z: 0 }, undefined));
+  assert.ok(leads({ x: 1, z: 0 }, { x: 0, z: 0, w: 2, d: 1 }) && !leads({ x: 1.5, z: 0 }, { x: 0, z: 0, w: 2, d: 1 }));
 });
 
 test('gap: to a point and to a rectangle', () => {
@@ -160,6 +171,67 @@ test('travel begins a new count of lines, and heard keeps them all', async () =>
   assert.deepEqual(texts(await p.read()), ['who goes there']);
   news.push(line('and then')); assert.deepEqual(texts(await p.read()), ['and then']);
   assert.deepEqual(texts(p.heard), ['in the yard', 'behind the curtain', 'who goes there', 'and then']);
+});
+
+/** A page where every way is known and walked in one go, on a phone. ways: the corners from wherever it stands. on: { 'x,z': s => { … } },
+    what the place does when the pigeon gets to a corner. */
+async function floor(ways, on = {}) {
+  const s = { mode: 'play', name: 'pit', x: 0, y: 0, z: 0, yaw: 0, pitch: 0, speed: 0, turn: 1, time: 0, taken: null, gone: null, up: false, spot: null }, did = [], fingers = new Set();
+  const kit = {
+    now: () => ({ ...s }), news: () => ({ list: [] }), stick: () => ({ x: 90, y: 700, free: true }), open: () => ({ x: 200, y: 200, free: true }), talkable: () => [200, 200], towards: () => null, look: () => ({ prompt: 'Τράβα' }), used: () => 'lever',
+    mark: () => { did.push('mark'); s.taken = null; }, down: () => { did.push('down'); assert.ok(!fingers.size, 'nobody pushes the stick in the air'); s.up = false; },
+    plan: () => { did.push('plan'); return { legs: ways.shift(), out: false }; },
+    walk: ({ x, z }) => { did.push(`walk ${x},${z}`); assert.ok(fingers.has(1)); Object.assign(s, { x, z }); on[`${x},${z}`]?.(s); return { how: s.taken || s.name !== 'pit' ? 'stopped' : 'there', leaning: [] }; }
+  };
+  const run = async code => {
+    if (code === '[innerWidth, innerHeight]') return [390, 844];
+    const [, name, args] = code.match(/^play\.(\w+)\((.*)\)$/s) ?? [];
+    return name ? kit[name]?.(...JSON.parse(`[${args.replace(/undefined/g, 'null')}]`)) : true;
+  };
+  let x = 0;
+  const finger = {
+    put: async (id, a) => { fingers.add(id); x = a; if (id === 2) did.push(`turn with ${fingers.size} down`); },
+    move: async (id, a) => { if (id === 2) { s.yaw -= (a - x) * .0068; x = a; } }, lift: async id => { fingers.delete(id); }
+  };
+  return { p: await createPlayer({ page: async () => ({ run, finger, logs: [] }) }, '', { phone: true, tell: t => { did.push(t.trim()); } }), did, s };
+}
+const flies = (x, z) => s => { s.taken ??= { how: 'flew', x: s.x, z: s.z }; Object.assign(s, { x, z, up: true }); };
+
+test('a plate that throws the pigeon over the pit is the end of the way', async () => {
+  const { p, did } = await floor([[{ x: 0, z: 2 }, { x: 0, z: 4 }]], { '0,2': flies(0, -4.3) });
+  assert.deepEqual(await p.go(0, 4), { place: 'pit', x: 0, y: 0, z: -4.3, moved: { x: 0, y: 0, z: -4.3 } });
+  assert.equal(did.filter(d => d === 'plan').length, 1, 'it does not walk back');
+  assert.ok(did.includes('down') && !did.includes('walk 0,4'));
+  assert.match(did.at(-1), /2 m, then the place moved him to 0, -4\.3$/);
+});
+
+test('it also counts when the last step sets it off, and an ordinary way says that nothing did', async () => {
+  const { p, s } = await floor([[{ x: 0, z: 2 }], [{ x: 0, z: 3 }]], { '0,2': flies(0, 0) });
+  assert.deepEqual((await p.go(0, 2)).moved, { x: 0, y: 0, z: 0 });
+  assert.equal((await p.go(0, 3)).moved, null);
+  assert.equal(s.z, 3);
+});
+
+test('on the way to a spot it goes on from where the place has put it, but not for ever', async () => {
+  const { p, did } = await floor([[{ x: 0, z: 2 }], [{ x: 0, z: 3 }]], { '0,2': flies(0, 1), '0,3': s => { s.spot = 'lever'; } });
+  await p.use('lever');
+  assert.deepEqual(did.filter(d => /^(walk|down)/.test(d)), ['walk 0,2', 'down', 'walk 0,3']);
+  const again = await floor(Array.from({ length: 9 }, () => [{ x: 0, z: 2 }]), { '0,2': flies(0, 1) });
+  await assert.rejects(again.p.use('lever'), /moved him away from «lever» again and again, the last time to 0, 1/);
+});
+
+test('whoever ends up in another place on the way has failed, unless that was the point', async () => {
+  const out = s => { s.gone = { name: 'pit', x: s.x, z: s.z }; Object.assign(s, { name: 'yard', x: 5, z: -10.5 }); };
+  await assert.rejects((await floor([[{ x: 0, z: 4 }, { x: 3, z: 4 }]], { '0,4': out })).p.go(3, 4), /walked out of pit on the way to 3, 4, at 0, 4, and is in yard now/);
+  await assert.rejects((await floor([[{ x: 0, z: 4 }]], { '0,4': out })).p.use('seat'), /walked out of pit on the way to «seat»/);
+  assert.equal((await (await floor([[{ x: 0, z: 4 }]], { '0,4': out })).p.go(0, 4)).place, 'yard');
+});
+
+test('the thumb lets go of the stick while the camera turns at a corner', async () => {
+  const { p, did } = await floor([[{ x: 0, z: 3 }, { x: -3, z: 3 }]]);
+  await p.go(-3, 3);
+  const at = did.indexOf('walk 0,3'), then = did.indexOf('walk -3,3'), turns = did.slice(at, then).filter(d => d.startsWith('turn'));
+  assert.ok(at >= 0 && then > at && turns.length && turns.every(d => d === 'turn with 1 down'), did.join());
 });
 
 test('talk and state in words', () => {

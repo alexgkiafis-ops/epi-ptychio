@@ -8,7 +8,7 @@
 .door-ui .row{transition:opacity .12s}
 #ui .door-ui button{margin:0;border:0;color:var(--cream);background:none}
 
-#ui .door-ui .back{position:absolute;left:max(.9rem,env(safe-area-inset-left));top:max(.8rem,env(safe-area-inset-top));display:flex;align-items:center;gap:.5rem;padding:.4rem .8rem .5rem .6rem;background:var(--ink);border:.125rem solid var(--line);font-size:1rem;font-weight:600;line-height:1.2}
+#ui .door-ui .back{position:absolute;left:max(.9rem,env(safe-area-inset-left));top:calc(max(.8rem,env(safe-area-inset-top)) + var(--goal,0px));display:flex;align-items:center;gap:.5rem;padding:.4rem .8rem .5rem .6rem;background:var(--ink);border:.125rem solid var(--line);font-size:1rem;font-weight:600;line-height:1.2}
 .door-ui .back i{width:.7rem;height:.8rem;background:var(--yellow);clip-path:polygon(100% 0,100% 100%,0 50%)}
 
 /* On the knockers: the ring itself is the button, and its key hangs under it. */
@@ -53,7 +53,7 @@
 
 /* On a phone on its side the talk box stands beside the door, or it hides the slate, which is what one plays on. */
 @media (max-height:480px){
-  #ui[data-hands=touch][data-door] .talk:not(.thought){left:63%;right:var(--side);top:calc(var(--t) + 1.15rem);width:auto;margin:0;padding:.7rem .8rem .8rem}
+  #ui[data-hands=touch][data-door] .talk:not(.thought){left:63%;right:var(--side);top:calc(var(--t) + var(--row,0px) + 1.15rem);width:auto;margin:0;padding:.7rem .8rem .8rem}
   #ui[data-hands=touch][data-door] .talk:not(.thought) .text{font-size:1rem;line-height:1.28}
 }
 @media (max-height:420px){

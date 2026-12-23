@@ -2,7 +2,7 @@
 
 /** Lines, questions and messages, one under the other. */
 export const lines = list => list.map(n => n.kind === 'ask' ? `${n.who || 'question'}: ${n.text}\n${n.options.map((o, i) => `  ${i + 1}) ${o}`).join('\n')}`
-  : n.kind === 'toast' ? `[${n.what ?? 'message'}] ${[n.title, n.text].filter(Boolean).join(': ')}` : `${n.who || '(thinks)'}: ${n.text}`).join('\n');
+  : n.kind === 'toast' ? `[${n.what ?? 'message'}] ${[n.title, n.text].filter(Boolean).join(': ')}` : n.kind === 'goal' ? `▶ ${n.text ?? '(no goal)'}` : `${n.who || '(thinks)'}: ${n.text}`).join('\n');
 
 const tab = (text, by = 11) => String(text).replace(/\n/g, '\n' + ' '.repeat(by));
 
@@ -13,6 +13,7 @@ export function picture(s) {
   row('scene', [s.scenes.map(c => c.id + (c.free ? ' (walk on meanwhile)' : '')).join(', '), s.bars && (s.bars.skip ? 'black bars, seen before: p.skip() skips it' : 'black bars')].filter(Boolean).join(' · '));
   if (s.saying) row('says', `${lines([s.saying])}${s.saying.typing ? ' (still appearing)' : ''}`);
   if (s.asking) row('asks', lines([{ kind: 'ask', ...s.asking }]));
+  if (s.goal !== undefined) row('goal', s.goal ? `${s.goal.text}${s.goal.mark === 'seen' ? ` (arrow at ${s.goal.x},${s.goal.y})` : s.goal.mark === 'edge' ? ` (arrow at the edge, ${s.goal.x},${s.goal.y})` : ''}` : '(none: the game asks for nothing)');
   row('prompt', s.prompt);
   row('panel', s.panel);
   row('labels', s.labels.map(l => `${l.text}${l.look === 'plain' ? '' : ` (${l.look})`} ${l.x},${l.y}`).join(' · '));

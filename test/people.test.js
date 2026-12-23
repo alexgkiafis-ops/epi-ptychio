@@ -2,9 +2,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { box, circle } from '../src/engine/physics.js';
+import { body, box, circle } from '../src/engine/physics.js';
 import { NAMES, POSE, RATE, blank, gait } from '../src/people/poses.js';
-import { clear, free, route } from '../src/people/steer.js';
+import { LEDGE, clear, footing, free, glide, pace, route, stand } from '../src/people/steer.js';
 import { createActor } from '../src/people/actor.js';
 import { SPAWN, door, world as yard } from '../src/world/layout.js';
 
@@ -42,7 +42,7 @@ test('a way is found round a wall, and no way through a closed room', () => {
   assert.ok(way.whole && way.points.length >= 2, 'round the end of the wall');
   let here = from, length = 0;
   for (const p of way.points) { assert.ok(clear(walls, here.x, here.z, p.x, p.z, .3), 'every stretch is free'); length += Math.hypot(p.x - here.x, p.z - here.z); here = p; }
-  assert.deepEqual(here, to);
+  assert.deepEqual(here, { ...to, y: 0 });
   assert.ok(length < 10.5, `no detour: ${length.toFixed(1)} m`);
 
   const cell = { solids: [box(-1, 1, -1, -.8, 0, 2), box(-1, 1, .8, 1, 0, 2), box(-1, -.8, -1, 1, 0, 2), box(.8, 1, -1, 1, 0, 2)] };
@@ -61,6 +61,150 @@ test('in the yard: from the start to the door of Κ25, in no time', () => {
 /* A stand-in for a model: the actor only needs its size, its speed and something to move. look: where it was last told to look. */
 const model = () => ({ root: new THREE.Group(), hold: new THREE.Group(), strike(pose, t, extra) { this.strikes = (this.strikes ?? 0) + 1; this.look = extra.look && [...extra.look]; }, tall: 1.6, eye: 1.3, r: .28, gait: { speed: { walk: 1.2, run: 2.6 } } });
 const play = (actors, secs, who, each) => { for (let t = 0; t < secs; t += 1 / 60) { const w = typeof who === 'function' ? who(t) : who; for (const a of actors) a.update(1 / 60, t, w); each?.(t); } };
+/** What the console was told while `run` ran. */
+function warnings(run) {
+  const said = [], warn = console.warn;
+  console.warn = (...a) => said.push(a.join(' '));
+  try { run(); } finally { console.warn = warn; }
+  return said;
+}
+
+/* A cistern: a floor with a pit of 3 m to the north and three islands in it, a balcony 1.2 high with six steps of .2 up to it,
+   and a plank that can be laid to the first island. The tops of the steps are worked out as a place does it, 1.2 - .2 * n: one
+   of them comes out a hair more than a step above the one before. */
+function cistern() {
+  const W = 9, D = 6, EDGE = -.6, PIT = -3, HIGH = 1.2, island = x => box(x - 1.5, x + 1.5, -5.1, -2.1, PIT, 0);
+  const solids = [box(-W, W, EDGE, D, PIT, 0), box(-W - 2, W + 2, -D - 2, -D, PIT, 6), box(-W - 2, -W, -D, D + 2, PIT, 6), box(W, W + 2, -D, D + 2, PIT, 6), box(-W, W, D, D + 2, PIT, 6),
+    box(-W, -5.8, 3, D, 0, HIGH), ...[0, 1, 2, 3, 4, 5].map(i => box(-5.8 + i * .4, -5.4 + i * .4, 4.2, D, 0, HIGH - .2 * (i + 1))), island(-5.4), island(0), island(5.4)];
+  return { world: { floor: PIT, solids }, plank: box(-6, -4.8, -2.15, EDGE, -.12, 0), EDGE, PIT, HIGH };
+}
+/** Sends it and plays until it has an answer. low, high: how far down and up its feet went meanwhile. */
+function send(a, x, z, o, secs = 30) {
+  const walk = { there: null, secs: 0, low: a.y, high: a.y };
+  a.walk(x, z, o).then(v => { walk.there = v; });
+  /* the answer comes by a promise, so the frames are played in one go, and what they show is what it did until it stopped */
+  for (; walk.secs < secs && a.walking; walk.secs += 1 / 60) { a.update(1 / 60, walk.secs, null); walk.low = Math.min(walk.low, a.y); walk.high = Math.max(walk.high, a.y); }
+  return walk;
+}
+const near = (a, x, y, z, by = .02) => Math.hypot(a.x - x, a.z - z) < by && Math.abs(a.y - y) < 1e-6;
+const where = a => [a.x, a.y, a.z].map(v => +v.toFixed(2)).join(', ');
+
+test('stairs: the way follows the floor up and down steps of .2, and so do the feet', async () => {
+  const { world, HIGH } = cistern(), r = .28 * .8;
+  const up = route(world, { x: -3, z: 5 }, { x: -7.4, z: 4.4 }, r);
+  assert.ok(up.whole && up.points.at(-1).y === HIGH, 'from the foot of the stairs to the balcony');
+  assert.equal(glide(world, -3, 5, -7.4, 5, r), HIGH, 'straight up them');
+  assert.ok(Number.isNaN(glide(world, -3, 3.5, -7.4, 3.5, r)), 'but not through the side of the balcony');
+  const round = route(world, { x: -3, z: 2 }, { x: -7.4, z: 4.4 }, r);
+  assert.ok(round.whole && round.points.length > 1 && round.points.some(p => p.z > 4 && p.x > -5.8 && p.y > 0), 'from beside it: round to the steps');
+  const down = route(world, { x: -7.4, z: 3.4, y: HIGH }, { x: -7.4, z: 2 }, r);
+  assert.ok(down.whole && down.points.at(-1).y === 0 && down.points.some(p => p.x > -5.8), 'and down by the steps, not over the rail');
+
+  /* every step of the body is one of move(), which takes a stair of exactly .2 for a wall when the sum is rounded down */
+  const b = body(-3, 0, 5, r, 1.4);
+  for (let t = 0; t < 5; t += 1 / 60) { b.vx = -1.2; b.vz = 0; pace(world, b, 1 / 60, 20); }
+  assert.ok(b.y === HIGH && b.x < -8, `feet climb all six: ${b.x.toFixed(2)}, ${b.y}`);
+
+  const a = createActor({ id: 'owl', name: 'Η Κουκουβάγια', model: model(), x: -7.4, z: 4.4, y: HIGH, scene: new THREE.Group(), world, shadow: false });
+  let w = send(a, -2, 5, { run: true });
+  await null;
+  assert.ok(w.there === true && near(a, -2, 0, 5), `down: ${where(a)}`);
+  w = send(a, -7.4, 4.4, { run: true });
+  await null;
+  assert.ok(w.there === true && near(a, -7.4, HIGH, 4.4) && w.low === 0, `and up again: ${where(a)}`);
+  assert.ok(w.secs < 3, `as fast as on the flat: ${w.secs.toFixed(1)} s`);
+});
+
+test('a pit: nobody walks into it. A way round is taken, and without one the walk says false from the edge', async () => {
+  const { world, plank, EDGE } = cistern(), mouse = () => createActor({ id: 'mouse', name: 'Το Ποντίκι', model: { ...model(), tall: .9, r: .2 }, x: 3.4, z: 2.2, scene: new THREE.Group(), world, shadow: false });
+  const none = route(world, { x: 3.4, z: 2.2 }, { x: 0, z: -3.6 }, .16);
+  assert.ok(!none.whole && none.points.at(-1).z > EDGE - .1 && none.points.at(-1).y === 0, 'the way ends on the edge');
+  assert.ok(free(world, 0, EDGE + .1, .16) && !free(world, 0, EDGE - .3, .16) && free(world, 0, -3.6, .16), 'the edge is floor, the gap is not, the island is');
+  assert.ok(!free(world, 0, EDGE - .1, .16), 'and nobody plans to stand on a rim with the side of one foot');
+
+  const a = mouse();
+  let w, said = warnings(() => { w = send(a, 0, -3.6, { run: true }); });
+  await null;
+  assert.ok(w.there === false && w.secs < 4, `false, and soon: ${w.there} after ${w.secs.toFixed(1)} s`);
+  assert.ok(w.low === 0 && a.y === 0 && a.z > EDGE - .1 && a.z < 0 && Math.abs(a.x) < .5, `it waits on the edge: ${where(a)}`);
+  assert.ok(said.length === 1 && said[0].includes('Το Ποντίκι finds no way') && said[0].includes('0, -3.6'), `and the console knows: ${said}`);
+  said = warnings(() => { w = send(a, 0, -3.6); });
+  await null;
+  assert.ok(w.there === false && w.secs === 0 && said.length === 0, 'asked again from there: false at once, and no second word about it');
+
+  /* what a scene does with whoever found no way: there he is, on the island */
+  a.place(0, -3.6);
+  assert.ok(near(a, 0, 0, -3.6), `put on the island: ${where(a)}`);
+  warnings(() => { w = send(a, 3, 2); });
+  await null;
+  assert.ok(w.there === false && w.low === 0 && a.y === 0 && Math.abs(a.x) < 1.5 && a.z < -2.1, `and from an island there is no way back either: ${where(a)}`);
+
+  world.solids.push(plank); world.grid = null;
+  const b = mouse();
+  w = send(b, -5.4, -3.6, { run: true });
+  await null;
+  assert.ok(w.there === true && near(b, -5.4, 0, -3.6) && w.low === 0, `over the plank to the first island: ${where(b)}`);
+  b.remove();
+
+  /* walked into by the player at the very edge, it gives no more way than there is floor */
+  const c = mouse();
+  c.place(0, EDGE + .3);
+  play([c], 3, t => ({ x: 0, y: 0, z: EDGE + .95 - Math.min(.6, t), moving: true }));
+  assert.ok(c.y === 0 && c.z < EDGE + .2 && c.z > EDGE - .16, `shoved, it stops at the edge: ${where(c)}`);
+  /* but if it is the floor that goes, it falls like anybody */
+  const d = mouse();
+  d.place(-5.4, -1.4);
+  assert.ok(near(d, -5.4, 0, -1.4), 'on the plank');
+  d.walk(-5.4, -3.6);
+  play([d], .2);
+  world.solids.splice(world.solids.indexOf(plank), 1); world.grid = null;
+  play([d], 2);
+  assert.ok(d.y === -3, `the plank is taken away: ${where(d)}`);
+});
+
+test('a ledge is stepped off, an edge is not, and where one floor is above another the walk says which', () => {
+  /* ten steps going north up to a deck at 2 that has room under it, a ledge of .4, one of .7, and stairs as steep as a ladder */
+  const solids = [box(-1, 1, -3, 3.6, 1.8, 2), ...Array.from({ length: 10 }, (_, i) => box(-1, 1, 6 - i * .3, 6.3 - i * .3, 0, .2 * (i + 1))),
+    box(-9, -7, -1, 1, 0, .4), box(-9, -7, 3, 5, 0, .7), ...Array.from({ length: 8 }, (_, i) => box(12 + i * .1, 15, -1, 1, 0, .2 * (i + 1)))], world = { solids }, r = .22;
+  const under = route(world, { x: 4, z: 8 }, { x: 0, z: 0 }, r), on = route(world, { x: 4, z: 8 }, { x: 0, z: 0, y: 2 }, r);
+  assert.ok(under.whole && under.points.length === 1 && under.points[0].y === 0, 'without a height: the floor the straight way comes to');
+  assert.ok(on.whole && Math.abs(on.points.at(-1).y - 2) < 1e-9 && on.points.some(p => p.z > 5), 'with one: up the steps and along the deck');
+  const back = route(world, { x: 0, z: 0, y: 2 }, { x: 0, z: 1, y: 0 }, r);
+  assert.ok(back.whole && back.points.at(-1).y === 0 && back.points.length > 2, 'and from the deck to the spot under it, all the way round');
+  assert.ok(!route(world, { x: 4, z: 8 }, { x: 0, z: 0, y: 4 }, r).whole, 'a floor that is not there is not reached');
+
+  assert.equal(LEDGE, .5);
+  assert.equal(glide(world, -8, 0, -5, 0, r, .4), 0, 'off a ledge of .4');
+  assert.ok(Number.isNaN(glide(world, -5, 0, -8, 0, r)), 'but not up it');
+  assert.ok(Number.isNaN(glide(world, -8, 4, -5, 4, r, .7)), 'and not off one of .7');
+  assert.ok(Math.abs(glide(world, 10, 0, 14, 0, r) - 1.6) < 1e-9 && glide(world, 14, 0, 10, 0, r, 1.6) === 0, 'treads of .1 are climbed, as the body climbs them');
+  assert.equal(stand(world, -6.5, 0, r, 0), 0); assert.ok(Number.isNaN(stand(world, -7.1, 0, r, 0)) && stand(world, -7.1, 0, r, .4) === .4, 'what is a wall from below is a floor from above');
+
+  /* where to put somebody who was at some height */
+  assert.equal(footing(world, 0, 0, r, 0), 0, 'under the deck'); assert.equal(footing(world, 0, 0, r, 2), 2, 'on it'); assert.equal(footing(world, 0, 0, r, 6), 2, 'not in the air above it');
+  assert.equal(footing(world, 0, 0, r, 1.5), 2, 'inside the deck: on it, where there is room');
+  assert.equal(footing(world, -8, 0, r, 0), .4, 'inside a ledge: on top'); assert.equal(footing(world, -8, 4, r, 0), .7);
+  assert.equal(footing({ floor: -3, solids: [box(-1, 1, -1, 1, -3, 0)] }, 0, 0, r, -3), 0, 'at the bottom of a pit, where an island stands: on the island');
+  assert.equal(footing({ floor: -3, solids: [box(-1, 1, -1, 1, -3, 0)] }, 2, 0, r, 0), -3, 'and beside the island, the bottom');
+});
+
+test('place(x, z, yaw) is the floor that is there. With a height it is the word of the place, as it always was', () => {
+  const { world, HIGH } = cistern(), a = createActor({ id: 'owl', name: 'Η Κουκουβάγια', model: model(), x: -2, z: 5, scene: new THREE.Group(), world, shadow: false });
+  assert.deepEqual(warnings(() => {
+    a.place(-7.4, 4.4); assert.ok(near(a, -7.4, HIGH, 4.4), `from the ground to a spot on the balcony: on it, ${where(a)}`);
+    a.place(-2, 5, Math.PI); assert.ok(near(a, -2, 0, 5) && a.yaw === Math.PI, `and from the balcony to the ground: not in the air, ${where(a)}`);
+    a.place(-4.4, 5); assert.ok(near(a, -4.4, HIGH - .2 * 4, 5), `on a step: ${where(a)}`);
+    a.place(0, -3.6); assert.ok(near(a, 0, 0, -3.6), 'on an island');
+    a.place(0, 0, 0, 2); assert.equal(a.y, 2); play([a], 1); assert.equal(a.y, 0, 'put in the air, it falls');
+  }), [], 'nothing to tell about any of that');
+  /* the doorman who sits behind his desk: the desk is solid, he is put in the middle of it with his feet on the ground */
+  world.solids.push(box(4.72, 5.28, -.42, .82, 0, .78)); world.grid = null;
+  let said = warnings(() => { a.place(5, .2, 0, 0); a.place(5, .2, 0, 0); });
+  assert.ok(a.y === 0 && Math.abs(a.x - 5) > .28 + a.r * .7 && Math.abs(a.z - .2) < 1e-9, `pushed out beside it, on the ground: ${where(a)}`);
+  assert.ok(said.length === 1 && said[0].includes('Η Κουκουβάγια was put at 5, 0.2, height 0') && said[0].includes(`at ${+a.x.toFixed(2)}, 0.2`), `and the console says so, once: ${said}`);
+  said = warnings(() => a.place(5, .2));
+  assert.ok(near(a, 5, .78, .2) && said.length === 0, `without a height he would stand on it: ${where(a)}`);
+});
 
 test('an actor walks round what is in the way, turns as it goes, and says if it could not get there', async () => {
   const world = { solids: [box(-.2, .2, -3, 3, 0, 2), box(8, 12, -1, -.8, 0, 2), box(8, 12, .8, 1, 0, 2), box(8, 8.2, -1, 1, 0, 2), box(11.8, 12, -1, 1, 0, 2)] }, scene = new THREE.Group();
@@ -74,11 +218,21 @@ test('an actor walks round what is in the way, turns as it goes, and says if it 
   assert.ok(Math.hypot(a.x - 3, a.z) < .01 && !a.walking);
   assert.ok(a.model.strikes > 100 && a.model.strikes < 12 * RATE + 2, `a pose ${RATE} times a second, not in every frame`);
 
-  a.walk(10, 0).then(v => { there = v; });
+  const said = warnings(() => { a.walk(10, 0).then(v => { there = v; }); });
   play([a], 20);
   await null;
-  assert.equal(there, false, 'the room is closed');
+  assert.ok(there === false && said.length === 1, 'the room is closed');
   assert.ok(!a.walking && (Math.abs(a.z) > 1 || a.x < 8 || a.x > 12) && Math.hypot(a.x - 10, a.z) < 2.3, `it waits outside, as near as it can: ${a.x.toFixed(1)}, ${a.z.toFixed(1)}`);
+
+  /* a door shuts in its face while it is on its way */
+  a.place(3, 0); there = null;
+  a.walk(6, 0).then(v => { there = v; });
+  play([a], .5);
+  world.solids.push(box(4.4, 4.6, -30, 30, 0, 2)); world.grid = null;
+  play([a], 6);
+  await null;
+  assert.ok(there === false && !a.walking && a.x < 4.4, `it stops before it, and says so: ${there}, ${a.x.toFixed(1)}`);
+  world.solids.pop(); world.grid = null;
   a.remove();
   assert.equal(world.solids.length, 5); assert.equal(scene.children.length, 0);
 });
@@ -142,13 +296,6 @@ test('whoever talks turns to the player by itself, stays turned while he listens
 /* The real people need a canvas to be painted on. A blank one will do to count their triangles. */
 const blankCanvas = () => { const c = { width: 1, height: 1 }, g = new Proxy({}, { get: (o, k) => k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'canvas' ? c : (() => g), set: () => true }); c.getContext = () => g; return c; };
 const painted = () => { globalThis.document ??= { createElement: blankCanvas }; };
-/** What the console was told while `run` ran. */
-function warnings(run) {
-  const said = [], warn = console.warn;
-  console.warn = (...a) => said.push(a.join(' '));
-  try { run(); } finally { console.warn = warn; }
-  return said;
-}
 
 test('a wrong name is never silent: the console gets it once, with the names that exist', async () => {
   painted();

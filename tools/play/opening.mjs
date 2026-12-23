@@ -63,7 +63,7 @@ export default async p => {
   /* ---------- 4.1 The yard ---------- */
   await p.begin(); await mark('yard');
   if (away) { await p.wait(1); await p.reload(); await p.begin(); ok('the bag hangs there again', !await get('game.mem.bag')); }
-  await p.shot('01-yard'); await p.go(-.8, -1.6, { near: .8 });
+  await p.shot('01-yard'); await p.use('granny');
   await p.until('game.mem.bag', 15); await p.wait(.5); await p.shot('02-bag'); has(await read(), 'φάκελοι');
   await door(); await mark('classroom'); await leave('asleep', 'k25', '!game.shared.thodoros?.open');
 

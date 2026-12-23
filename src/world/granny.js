@@ -1,53 +1,45 @@
-/* Γιαγιά Περιστέρα: forty years a postwoman, now on the arm of the lamp post that everybody passes under, knitting something that has
-   no end. The lamp is part of the yard, she is not solid and nobody can reach her. The bag hangs from her lantern until she drops it.
-     addLamp(b)       what never moves, into the yard's batch: the post, its arm, the lantern, her cushion, her basil
-     createGranny()   { root, name, voice, talk(yes), point(secs), has(yes), drop(to, done), update(dt, time, who) }
-       talk: her beak moves   point: a wing towards the door with the light   has: is the bag still on the lantern?
-       drop: kicks it off. It falls on `to` ({ x, y, z }, may be walking), and then done() */
+/* Γιαγιά Περιστέρα: forty years a postwoman, now on the kerb of the bed with the big trees, where an old lady would sit: in the shade,
+   at the height of your eyes, knitting something that has no end. Her basket of wool stands on one side of her and the player's bag
+   on the other, until she hands it over. Where she sits is GRANNY in layout.js, and there she is solid.
+     addSeat(b)       what never moves, into the yard's batch: her cushion, the basket, the wool
+     createGranny()   { root, name, voice, at, talk(yes), point(secs), has(yes), give(to, done), giving, update(dt, time, who) }
+       talk: her beak moves   point: a wing towards the door with the light   has: is the bag still beside her?
+       give: she picks it up and hands it over. It goes to `to` ({ x, y, z }, may be walking), and then done() */
 import * as THREE from 'three';
 import { POSES } from '../config.js';
 import { flat } from '../engine/batch.js';
 import { rig } from '../engine/rig.js';
-import { feathers, fill, sheet } from '../engine/paint.js';
+import { feathers, fill } from '../engine/paint.js';
 import { loft, pose, shape } from '../engine/shapes.js';
 import { INK } from '../engine/ink.js';
 import { pouch } from '../player/bag.js';
-import { LAMP, SPAWN } from './layout.js';
-import { C } from './palette.js';
-import { TAU, crate, pack, paint, part, pipe, tones } from './kit.js';
+import { GRANNY, KERB } from './layout.js';
+import { TAU, crate, pack, paint, pipe } from './kit.js';
 
-const RAD = Math.PI / 180, S = .68;
-/** The middle of the lantern, and where she sits. */
-const LANTERN = { x: LAMP.x - LAMP.arm, y: 2.36, z: LAMP.z }, SEAT = { x: LAMP.x - .46, y: LAMP.y + .1, z: LAMP.z };
-const YAW = Math.atan2(SPAWN.x - SEAT.x, SPAWN.z - SEAT.z);
+const RAD = Math.PI / 180, S = .85, CUSHION = .08;
+/** Where she sits: the top of her cushion on the kerb. And where the player's bag waits, standing on the same kerb. */
+const SEAT = { x: GRANNY.x, y: KERB + CUSHION, z: GRANNY.z }, YAW = GRANNY.yaw, REST = { x: GRANNY.bag.x, y: KERB + .15, z: GRANNY.bag.z };
 
-/* ---------- The lamp ---------- */
+/* ---------- Her corner of the kerb ---------- */
 
-export function addLamp(b) {
-  const iron = tones(C.green, .55, .8, 1.05, 1.4), glow = ['#ffd45e', '#ffe89a', '#fff6cf'], P = {};
-  P.iron = paint(8, 16, iron, (g, w, h) => { fill(g, w, h, iron[2], iron[1], iron[1], iron[0]); g.fillStyle = iron[3]; g.fillRect(2, 0, 1.2, h); }, { grain: 7 });
-  P.glass = paint(12, 14, [...glow, iron[1]], (g, w, h) => { fill(g, w, h, glow[1], glow[2], glow[1], glow[0]); g.fillStyle = iron[1]; g.fillRect(0, 0, 1, h); g.fillRect(w - 1, 0, 1, h); g.fillRect(0, 0, w, 1); g.fillRect(0, h - 1, w, 1); }, { grain: 5 });
+export function addSeat(b) {
+  const P = {}, wicker = ['#7a4f24', '#a9753a', '#d2a15a'];
   P.cushion = paint(24, 8, ['#a82a45', '#d8465e', '#ffd24a'], (g, w, h) => { fill(g, w, h, '#d8465e', '#a82a45'); g.fillStyle = '#ffd24a'; for (let x = 1; x < w; x += 6) g.fillRect(x, 3, 2, 2); }, { grain: 8 });
-  P.pot = paint(16, 10, ['#8a4326', '#b8603a', '#dc8656'], (g, w, h) => { fill(g, w, h, '#dc8656', '#b8603a', '#8a4326'); g.fillStyle = '#8a4326'; g.fillRect(0, 2.4, w, .8); }, { grain: 8 });
-  P.basil = paint(20, 14, ['#3f6b22', '#5d8f30', '#86bd48', '#b4dc6c'], (g, w, h) => { fill(g, w, h, '#86bd48', '#5d8f30', '#3f6b22'); feathers(g, w, h, '#b4dc6c', 4, 3, 1); }, { grain: 20 });
-  const { map, at } = pack(P, 64), material = flat(map), { x, z, r, h, y, arm } = LAMP, put = (s, o) => b.add(s, material, { line: true, ...o });
-  material.name = 'lamp';
-  put(pipe([[x, 0, z, r * 2.1], [x, .16, z, r * 1.9], [x, .34, z, r * 1.1], [x, 1.6, z, r], [x, h - .1, z, r * .8], [x, h, z, r * 1.5], [x, h + .12, z, .02]], 6, at.iron));
-  /* The arm, and under it the scroll that holds it. */
-  put(pipe([[x, y, z, .045], [x - arm, y, z, .04]], 4, at.iron));
-  put(pipe([[x - .05, y - .52, z, .028], [x - .2, y - .42, z, .028], [x - .34, y - .22, z, .028], [x - .42, y, z, .028]], 3, at.iron, { ends: [null, null] }));
-  const { x: a, y: m } = LANTERN;
-  put(pipe([[a, y, z, .02], [a, m + .2, z, .02]], 4, at.iron, { ends: [null, null] }));
-  put(wear6(loft([[-.2, .1], [.16, .16]], 6, true), at.glass), { at: pose(a, m, z), lit: false });
-  put(wear6(loft([[.16, .2], [.2, .19], [.29, .05], [.32, .02]], 6, true), at.iron), { at: pose(a, m, z) });
-  put(wear6(loft([[-.24, .06], [-.2, .12]], 6, true), at.iron), { at: pose(a, m, z) });
-  put(crate(-.25, .25, 0, .09, -.21, .21, { all: at.cushion }), { at: pose(SEAT.x, y + .04, z, YAW) });
-  /* The basil, tied to the post with wire. */
-  put(wear6(loft([[0, .1], [.17, .14], [.2, .15]], 6), at.pot), { at: pose(x + .02, 2.02, z + .25) });
-  put(wear6(loft([[.17, .1], [.26, .2], [.4, .19], [.5, .1]], 6), at.basil), { at: pose(x + .02, 2.02, z + .25) });
-  put(crate(-.12, .12, 0, .025, -.02, .3, { all: part(at.iron, 0, 0, 1, .3) }), { at: pose(x, 2.13, z), line: false });
-
-  function wear6(s, [u0, v0, u1, v1]) { return { ...s, uv: s.uv.map((v, i) => i % 2 ? v0 + (v1 - v0) * v : u0 + (u1 - u0) * v) }; }
+  P.basket = paint(24, 12, wicker, (g, w, h) => { fill(g, w, h, wicker[2], wicker[1], wicker[0]); g.fillStyle = wicker[0]; for (let y = 2; y < h; y += 4) for (let x = (y % 8 ? 0 : 3); x < w; x += 6) g.fillRect(x, y, 3, 1.4); g.fillRect(0, 0, w, 1.6); }, { grain: 8 });
+  /* The same two colours as what she knits: ochre for a, blue for b. And one of cream, for the stitches. */
+  const ball = (name, dark, mid, light) => { P[name] = paint(12, 12, [dark, mid, light], (g, w, h) => { fill(g, w, h, light, mid, dark); g.strokeStyle = dark; g.lineWidth = 1; for (let i = -h; i < w; i += 4) { g.beginPath(); g.moveTo(i, h); g.lineTo(i + h, 0); g.stroke(); } }, { grain: 6 }); };
+  ball('ochre', '#a8641c', '#e0a030', '#f4c860'); ball('blue', '#3d7fa6', '#6fb4d8', '#a8d8ee'); ball('cream', '#c9ab74', '#f1e2bd', '#fff2cf');
+  const { map, at } = pack(P, 64), material = flat(map), put = (s, o) => b.add(s, material, { line: true, ...o });
+  material.name = 'granny seat';
+  const wear = (s, [u0, v0, u1, v1]) => ({ ...s, uv: s.uv.map((v, i) => i % 2 ? v0 + (v1 - v0) * v : u0 + (u1 - u0) * v) });
+  put(crate(-.3, .3, 0, CUSHION, -.24, .24, { all: at.cushion }), { at: pose(SEAT.x, KERB, SEAT.z, YAW) });
+  /* A ball of wool is the size of a fist: three rings and no outline of its own, so that all of them cost less than the lantern did. */
+  const { x, z } = GRANNY.wool, wool = loft([[-.085, .035], [0, .092], [.085, .035]], 5);
+  put(wear(loft([[0, .15], [.17, .2], [.2, .21]], 6), at.basket), { at: pose(x, KERB, z, YAW) });
+  put(wear(wool, at.ochre), { at: pose(x - .05, KERB + .2, z + .04, .4), line: false });
+  put(wear(wool, at.blue), { at: pose(x + .08, KERB + .19, z - .05, 1.9, 1, .5), line: false });
+  /* One has rolled out, as far as its thread lets it. */
+  put(wear(wool, at.cream), { at: pose(x - .26, KERB + .085, z + .16, .8, 1, 1.2), line: false });
 }
 
 /* ---------- Herself ---------- */
@@ -84,7 +76,7 @@ function art() {
     slipper: [loft([[-.06, .1, .2, 0, .08], [.02, .1, .19, 0, .07], [.07, .07, .1, 0, .12]], 6), paint(24, 10, ['#8f170f', '#c42a1a', '#e8472c', '#fff2cf'], (g, w, h) => { fill(g, w, h, '#e8472c', '#c42a1a'); g.fillStyle = '#fff2cf'; g.beginPath(); g.arc(w / 2, 3, 2.6, 0, TAU); g.fill(); }, { grain: 5 })],
     needle: [pipe([[0, -.3, 0, .014], [0, .24, 0, .014], [0, .27, 0, .032]], 3, [0, 0, 1, 1]), paint(4, 8, ['#8a8f99', '#dfe3ea'], (g, w, h) => fill(g, w, h, '#dfe3ea', '#8a8f99'))],
     /* What she knits: as long as it has got. */
-    knitting: [crate(-.17, .17, -1.18, 0, -.02, .02, [0, 0, 1, 1]), paint(16, 56, ['#a8641c', '#e0a030', '#f4c860', '#6fb4d8', '#fff2cf'], (g, w, h) => {
+    knitting: [crate(-.17, .17, -.8, 0, -.02, .02, [0, 0, 1, 1]), paint(16, 40, ['#a8641c', '#e0a030', '#f4c860', '#6fb4d8', '#fff2cf'], (g, w, h) => {
       /* ochre is a, blue is b. She reads as she knits: every a comes right after a b */
       const rows = ['#6fb4d8', '#6fb4d8', '#e0a030', '#6fb4d8', '#e0a030']; for (let y = 0, i = 0; y < h; y += 5, i++) { g.fillStyle = rows[i % 5]; g.fillRect(0, y, w, 5); g.fillStyle = i % 5 === 2 || i % 5 === 4 ? '#a8641c' : '#fff2cf'; for (let x = i % 2 ? 0 : 2; x < w; x += 4) g.fillRect(x, y + 3, 2, 1); }
     }, { grain: 7 })]
@@ -104,28 +96,20 @@ export function createGranny() {
     ...['L', 'R'].flatMap(s => [one('leg' + s, 'leg'), one('leg' + s, 'slipper', 0, -.46, 0)]), one('legL', 'ring', 0, -.26, 0),
     one('needleL', 'needle', 0, 0, 0, 0, 1, 0, .9), one('needleR', 'needle', 0, 0, 0, 0, 1, 0, -.9), one('cloth', 'knitting')
   ], { line: .02, tall: 2 });
-  g.root.scale.setScalar(S); g.root.position.set(SEAT.x, SEAT.y - .02, SEAT.z); g.root.rotation.y = YAW;
+  g.root.scale.setScalar(S); g.root.position.set(SEAT.x, SEAT.y, SEAT.z); g.root.rotation.y = YAW;
 
-  /* The bag on the lantern: the same as the one on the pigeon, hanging from its strap. */
-  const strap = pipe([[-.27, .16, 0, .022], [-.12, .52, 0, .022], [0, .68, 0, .022], [.12, .52, 0, .022], [.27, .16, 0, .022]], 4, [0, 0, 1, 1]);
+  /* The player's bag beside her: the same as the one on the pigeon, standing on the kerb with its strap fallen over it. */
+  const strap = pipe([[-.27, .12, 0, .022], [-.2, .26, .05, .022], [0, .3, .1, .022], [.2, .26, .05, .022], [.27, .12, 0, .022]], 4, [0, 0, 1, 1]);
   const bag = rig({ bag: [null, 0, 0, 0] }, [...pouch().map(([s, picture]) => ['bag', s, picture]), ['bag', strap, pouch()[1][1]]], { line: .02, tall: 1 });
-  bag.root.scale.setScalar(.72); bag.root.rotation.y = YAW + .35;
-  const hook = { x: LANTERN.x, y: LANTERN.y - .24 - .49, z: LANTERN.z };
+  bag.root.scale.setScalar(.72);
 
-  /* The light it throws on the ground, though the sun has not set. */
-  const c = sheet(32, 32), q = c.getContext('2d'), r = q.createRadialGradient(16, 16, 1, 16, 16, 16);
-  r.addColorStop(0, 'rgb(150,104,36)'); r.addColorStop(.45, 'rgb(104,68,20)'); r.addColorStop(1, '#000'); q.fillStyle = r; q.fillRect(0, 0, 32, 32);
-  const map = new THREE.CanvasTexture(c); map.magFilter = THREE.NearestFilter;
-  const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
-  pool.position.set(LANTERN.x, .02, LANTERN.z); pool.renderOrder = 1;
-
-  const root = new THREE.Group(); root.name = 'granny'; root.add(g.root, bag.root, pool);
-  const j = g.joints, FALL = .42;
-  let talking = false, pointing = 0, kick = 0, clock = 1, pose16 = 0, turn = 0, falling = null;
+  const root = new THREE.Group(); root.name = 'granny'; root.add(g.root, bag.root);
+  const j = g.joints, HAND = .5;   /* seconds for her to reach for it and hold it out */
+  let talking = false, pointing = 0, reach = 0, clock = 1, pose16 = 0, turn = 0, giving = null;
   const strike = (time, who) => {
     const n = pose16++, beat = n % 8, stitch = [0, 1, 2, 1, 0, -1, -2, -1][beat], pause = n % 90 > 74;   /* now and then she looks up from it */
     const dx = who.x - SEAT.x, dz = who.z - SEAT.z, off = Math.atan2(Math.sin(Math.atan2(dx, dz) - YAW), Math.cos(Math.atan2(dx, dz) - YAW));
-    const see = talking || pause || kick > 0, want = see ? Math.max(-1.2, Math.min(1.2, off)) : 0;
+    const see = talking || pause || reach > 0 || Math.hypot(dx, dz) < 3.2, want = see ? Math.max(-1.2, Math.min(1.2, off)) : 0;
     turn += (want - turn) * .45;
     const nod = talking ? [0, -7, 3, -4][n % 4] : 0;
     j.body.rotation.set(.05, turn * .2, .02 * Math.sin(time * 1.7)); j.body.scale.y = 1 + .012 * Math.sin(time * 2.2);
@@ -135,25 +119,29 @@ export function createGranny() {
     if (pointing > 0) j.wingR.rotation.set((-96 + (n % 4 < 2 ? 4 : -4)) * RAD, 26 * RAD, 0); else j.wingR.rotation.set(-64 * RAD - stitch * .05, 0, 22 * RAD);
     j.cloth.rotation.set(.04 * Math.sin(time * 1.3), 0, .05 * Math.sin(time * 1.1 + 1));
     const swing = .12 * Math.sin(time * 2.1);
-    j.legL.rotation.x = -.25 + swing - (kick > 0 ? 1.1 : 0); j.legR.rotation.x = -.25 - swing;
+    /* Her legs hang over the kerb, and her slippers just reach the ground. */
+    j.legL.rotation.x = -.12 + swing * .5; j.legR.rotation.x = -.12 - swing * .5;
+    /* The wing on the side of the bag goes down to it and holds it out. */
+    if (reach > 0) j.wingL.rotation.set(-40 * RAD, 0, (-70 - 30 * Math.sin(Math.PI * Math.min(1, reach / HAND))) * RAD);
   };
   return {
-    root, name: 'Γιαγιά Περιστέρα', voice: 'peristera', at: { x: SEAT.x, y: SEAT.y, z: SEAT.z },
+    /* at: her head, for what is said and shown over her. */
+    root, name: 'Γιαγιά Περιστέρα', voice: 'peristera', at: { x: SEAT.x, y: SEAT.y + 1.36 * S, z: SEAT.z }, seat: SEAT,
     talk(yes) { talking = !!yes; },
     point(secs = 3) { pointing = secs; },
-    has(yes) { bag.root.visible = !!yes; if (yes) falling = null; },
-    drop(to, done) { if (!bag.root.visible || falling) return; kick = .5; falling = { to, done, t: 0, far: Math.hypot(to.x - hook.x, to.z - hook.z) }; },
-    get falling() { return !!falling; },
+    has(yes) { bag.root.visible = !!yes; if (yes) giving = null; },
+    give(to, done) { if (!bag.root.visible || giving) return; reach = HAND; giving = { to, done, t: 0 }; },
+    get giving() { return !!giving; },
     update(dt, time, who) {
-      pointing -= dt; kick -= dt; clock += dt * POSES;
+      pointing -= dt; reach -= dt; clock += dt * POSES;
       if (clock >= 1) { clock %= 1; strike(time, who); }
-      if (falling) {
-        /* It follows whoever it was meant for. */
-        const f = falling, u = Math.min(1, (f.t += dt) / (FALL + f.far * .045)), y = f.to.y + .75;
-        bag.root.position.set(hook.x + (f.to.x - hook.x) * u, hook.y + (y - hook.y) * u * u + Math.min(1.2, f.far * .16) * 4 * u * (1 - u), hook.z + (f.to.z - hook.z) * u);
-        bag.root.rotation.z = u * f.far * .9;
-        if (u >= 1) { falling = null; bag.root.visible = false; bag.root.rotation.z = 0; f.done?.(); }
-      } else if (bag.root.visible) { bag.root.position.set(hook.x, hook.y, hook.z); bag.root.rotation.z = .07 * Math.sin(time * 1.6); }
+      if (giving) {
+        /* Up from the kerb in a small arc and over to whoever it is for, wherever he has got to meanwhile. */
+        const f = giving, u = Math.min(1, (f.t += dt) / HAND), e = u * u * (3 - 2 * u), y = f.to.y + .78;
+        bag.root.position.set(REST.x + (f.to.x - REST.x) * e, REST.y + (y - REST.y) * e + .35 * 4 * u * (1 - u), REST.z + (f.to.z - REST.z) * e);
+        bag.root.rotation.set(0, YAW + .35 + e * 1.2, 0);
+        if (u >= 1) { giving = null; bag.root.visible = false; f.done?.(); }
+      } else if (bag.root.visible) { bag.root.position.set(REST.x, REST.y, REST.z); bag.root.rotation.set(-.12, YAW + .35, 0); }
     }
   };
 }

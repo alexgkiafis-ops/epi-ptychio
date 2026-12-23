@@ -1,6 +1,7 @@
 /* Who sits where in classroom Κ25, what each of them is busy with, and what the awards put on the shelf, the wall and the
    window sills. Plain data and a little arithmetic, no three.js: the story writes this file and the tests read it.
-   Argyris is from the opening (docs/places/opening.md), the other eleven are made up. When the story has names, only SEATS changes.
+   Argyris is from the opening (docs/places/opening.md) and has his name as he has it everywhere (PEOPLE in ../doors/lines.js): on the
+   talk box, on the prompt and in the notebook. The other eleven are made up. When the story has names, only SEATS changes.
 
      SEATS    [{ id, name, line, voice, row, col, side, doing, colour, look, gaze }]   in the order they come up when nobody
               says who is back
@@ -30,7 +31,7 @@ export const COLS = [-3.4375, -2.0625, 2.0625, 3.4375], ROWS = [-1.6, .1, 1.8], 
 export const DOING = ['on-desk', 'sleep', 'write', 'read', 'think', 'phone', 'coffee', 'cards', 'tower', 'tape', 'back', 'draw'];
 
 export const SEATS = [
-  { id: 'argyris', name: 'Ο Αργύρης', line: 'Σελίδα ένα. Δεν βιάζομαι.', voice: 'argyris', row: 0, col: 1, side: 1, doing: 'on-desk', colour: '#5b6a8a', look: { species: 'tortoise' }, gaze: [0, 0] },
+  { id: 'argyris', name: 'Αργύρης', line: 'Σελίδα ένα. Δεν βιάζομαι.', voice: 'argyris', row: 0, col: 1, side: 1, doing: 'on-desk', colour: '#5b6a8a', look: { species: 'tortoise' }, gaze: [0, 0] },
   { id: 'epsilon', name: 'Ο Έψιλον', line: 'Παρών. Με μήκος μηδέν.', row: 1, col: 1, side: 1, doing: 'sleep', colour: '#8f9ab8',
     look: { species: 'mouse', build: 'short', top: ['hoodie', '#8f9ab8'], face: { lids: 1 } }, gaze: [.2, -.5] },
   { id: 'loop', name: 'Η Λούπα', line: 'Γράφω την ίδια γραμμή. Όσες φορές θέλω, ή και καμία.', row: 0, col: 2, side: -1, doing: 'write', colour: '#d8674a',
@@ -118,7 +119,7 @@ export function boardSays(n, of = SEATS.length) {
   if (n >= of) return [{ who, voice, text: `${big} Από κάτω: «${b.small}»` }, { text: `Παρόντα θρανία: ${n}. Δεν λείπει κανένα. Δεν το πιστεύει ούτε ο πίνακας.` }];
   return [
     { who, voice, text: big },
-    { text: n ? `Από κάτω, σβησμένο με μια γραμμή: «${b.small}» Γύρισαν ${n}, και μάθημα ακόμα τίποτα.` : `Από κάτω, με μικρά γράμματα: «${b.small}»` },
-    { text: n ? `Παρόντα θρανία: ${n}. Λείπουν ${of - n}.` : 'Παρόντα θρανία: 0. Κάποιος το μέτρησε και το έγραψε.' }
+    { text: n ? `Από κάτω, σβησμένο με μια γραμμή: «${b.small}» ${n === 1 ? 'Γύρισε' : 'Γύρισαν'} ${n}, και μάθημα ακόμα τίποτα.` : `Από κάτω, με μικρά γράμματα: «${b.small}»` },
+    { text: n ? `Παρόντα θρανία: ${n}. ${of - n === 1 ? 'Λείπει' : 'Λείπουν'} ${of - n}.` : 'Παρόντα θρανία: 0. Κάποιος το μέτρησε και το έγραψε.' }
   ];
 }

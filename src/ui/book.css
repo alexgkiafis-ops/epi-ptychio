@@ -21,8 +21,10 @@
 :where([data-hands=keys]) .book>header button:hover{border-color:var(--yellow);color:var(--cream)}
 #ui .book [aria-selected=true]{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
 .book [aria-selected=true] kbd{background:var(--ink);color:var(--yellow);box-shadow:none}
+/* The desk is a layer of its own, so that scrolling moves a picture that is already drawn and only what comes into sight is drawn
+   new. It has the colour of the desk itself and not none: on a layer one cannot see through, the letters stay as sharp as before. */
 .desk{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--line) transparent;
-  padding:1.7rem max(1rem,env(safe-area-inset-right)) 3.4rem max(1rem,env(safe-area-inset-left))}
+  padding:1.7rem max(1rem,env(safe-area-inset-right)) 3.4rem max(1rem,env(safe-area-inset-left));background:#20150a;will-change:transform}
 /* With a mouse the words can be marked and copied. Under a finger a long press would get in the way of scrolling. */
 :where([data-hands=keys]) .desk{user-select:text;-webkit-user-select:text}
 #ui .desk:focus-visible{outline:0}
@@ -39,7 +41,11 @@
    the panels between them, which catch the light differently, the squares, the paper.
    Whatever repeats is a small tile and not one gradient as long as the sheet: a square, or one fold of the paper. --sq, --hair
    and --fold are its measures, on whole pixels where the browser can round, so every square is drawn like the one beside it
-   however long the page gets. A repeating gradient over thousands of pixels smeared its lines. */
+   however long the page gets. A repeating gradient over thousands of pixels smeared its lines.
+   And every layer is a small tile, also the lines that run down the whole sheet: such a line looks the same in every strip of 32
+   pixels, and a fold in every strip across. A gradient as big as the sheet, when it is not the lowest one, is drawn again at
+   its full size for every piece of the screen that is painted: three of them took two seconds for one screenful of a sheet with
+   twelve notes on a weak computer (one core, no graphics card), and as tiles the same sheet takes a sixth of a second. */
 .crib{--sq:.8rem;--hair:.06rem;--fold:27rem;
   position:relative;width:min(64rem,100%);margin:0 auto;padding:2.3rem 2.6rem 2.6rem 3.7rem;color:var(--pen);font:400 1.25rem/1.38 Hand,Commissioner,system-ui,sans-serif;font-synthesis:none;
   background-color:var(--paper);
@@ -49,7 +55,7 @@
     linear-gradient(90deg,rgba(28,18,8,.045) 50%,transparent 0),
     linear-gradient(180deg,transparent 50%,rgba(28,18,8,.035) 0),
     linear-gradient(0deg,var(--grid) var(--hair),transparent 0),linear-gradient(90deg,var(--grid) var(--hair),transparent 0);
-  background-size:auto,auto,100% var(--fold),auto,100% calc(2*var(--fold)),var(--sq) var(--sq),var(--sq) var(--sq);
+  background-size:100% 32px,100% 32px,32px var(--fold),100% 32px,32px calc(2*var(--fold)),var(--sq) var(--sq),var(--sq) var(--sq);
   box-shadow:.45rem .45rem 0 rgba(0,0,0,.4)}
 @supports(width:round(1rem,1px)){.crib{--sq:round(.8rem,1px);--hair:max(1px,round(.06rem,1px));--fold:round(27rem,1px)}}
 .crib :is(h2,h3,b,button,mark,dt,em,small){font-weight:400;font-style:normal}

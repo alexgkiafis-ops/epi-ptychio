@@ -4,7 +4,12 @@
 
      plan(door) → { nodes: [{ id, name, x, q, start, final }], edges: [{ from, to, letter, x0, x1, bend, side, both }] }
        x: 0 to 360, the middle of the circle   q: 'q0' for the start, then as they are met, a before b   bend: −1 over, 1 under, 0 straight
-       side: which side of its circle a loop leans to   both: this arrow back to itself stands for all the letters */
+       side: which side of its circle a loop leans to   both: this arrow back to itself stands for all the letters
+     asks(plan) → { start, finals, letters }   what the player fills in on the sheet
+     shown(clean, helped) → ids of skills, for game.won: what the sheet has shown a second time. clean: { start, keys, letters }, true where
+       everything of that kind was put in its place at the first try. What slid to its place by itself shows nothing, and is no loss
+       either: one press does not tell a mistake from curiosity. The skills of question 1(α) itself are never among them: the player found
+       the arrows and the keys, not the states, and Argyris says so */
 import { DOORS } from '../doors/data.js';
 
 const AT = { hurt: 60, quiet: 180, ready: 300 };
@@ -27,3 +32,7 @@ export const asks = p => ({
   start: p.nodes.find(n => n.start).id, finals: p.nodes.filter(n => n.final).map(n => n.id),
   letters: [p.edges.find(e => e.bend === 0 && e.from !== e.to), p.edges.find(e => e.from === e.to && !e.both)]
 });
+
+/** Where a run begins and which arrow a letter takes is running the machine. Where it opens is what its states mean, and one of those
+    is where it wakes up: so it opens for the word without letters. helped: somebody else found the states, as in the head (../doors/data.js). */
+export const shown = ({ start, keys, letters }, helped = false) => [...start && letters ? ['dfa-run'] : [], ...keys ? ['empty-word', ...helped ? [] : ['dfa-state-meaning']] : []];

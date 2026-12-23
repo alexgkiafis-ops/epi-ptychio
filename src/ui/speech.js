@@ -11,13 +11,14 @@ const READ = 2600, PER = 38;
 
 /** box: the .talk element. live: where screen readers hear the whole line, once.
     page: while a line is on the screen it carries data-talk, 'said' or 'thought', so that whatever shares the top of a phone
-    with the talk box can step aside (play.css, «Toasts»). */
-export function createSpeech(box, live, on, page = null) {
+    with the talk box can step aside (play.css, «Toasts»).
+    change(): called when a line comes onto the screen and when the last one leaves it, however it leaves. */
+export function createSpeech(box, live, on, page = null, change = null) {
   const name = box.querySelector('.who'), text = box.querySelector('.text');
   let line = null, letters = [], chars = [], due = [], first = new Set(), shown = 0, began = 0, ends = 0, timer = 0, held = null, waits = false, rests = false, whole = null;
 
   const stay = () => waits || rests ? Infinity : READ + PER * letters.length;
-  const leave = () => { clearTimeout(timer); line = null; held = null; whole = null; rests = false; box.classList.remove('on', 'more'); if (page) delete page.dataset.talk; };
+  const leave = () => { const was = line; clearTimeout(timer); line = null; held = null; whole = null; rests = false; box.classList.remove('on', 'more'); if (page) delete page.dataset.talk; if (was) change?.(); };
   /* The last letter is on the page: whoever waited for that hears it, once. */
   const told = () => { const tell = whole; whole = null; box.classList.toggle('more', rests); tell?.(); };
   const tick = () => {
@@ -75,6 +76,7 @@ export function createSpeech(box, live, on, page = null) {
       if (page) page.dataset.talk = l.who ? 'said' : 'thought';
       live.textContent = (l.who ? l.who + ': ' : '') + plain(l.text) + (heard ? ' ' + heard : '');
       began = performance.now(); ends = 0;
+      change?.();
       tick();
     },
     get typing() { return !!line && shown < letters.length; },

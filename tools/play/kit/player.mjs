@@ -16,7 +16,7 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), r1 = v => +v.toFixed(1);
 export async function createPlayer(chrome, url, { folder = '.', phone = false, slow = false, seed = 1, options = {}, tell = console.log } = {}) {
   const page = await chrome.page(url, slow ? {} : { before: `(${takeClock})(window, ${seed})` });
   const kit = (name, ...args) => page.run(`play.${name}(${args.map(a => JSON.stringify(a) ?? 'undefined').join()})`), now = () => kit('now'), pass = secs => kit('pass', secs);
-  const heard = [];   /* every line, question and message so far */
+  const heard = [], goals = [];   /* every line, question and message so far, and every goal the game has set */
   let read = 0, moving = false, logs = 0, errors = 0, bad = 0;   /* read: how many of them p.read() has given. moving: p.travel() is on its way */
 
   /* ---------- Starting the page ---------- */
@@ -54,7 +54,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
   const question = a => `${a?.who || 'somebody'} asks «${a?.text ?? ''}» and waits: ${(a?.options ?? []).map((o, i) => `${i + 1}) ${o}`).join('  ')}. Answer with p.choose(1).`;
   /** The player can only walk while playing: doors have to open and scenes have to end first. */
   async function ready() {
-    for (;;) {
+    for (let hung = false; ;) {
       const s = await now();
       if (s.mode === 'title') throw new Stop('the start screen is still there: p.begin() comes first');
       if (s.mode === 'menu') throw new Stop(`the menu is open: p.key('Escape') closes it`);
@@ -62,6 +62,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
       if (s.mode === 'travel') await kit('arrive');
       else if (s.mode === 'scene') await listen();
       else if (s.waiting) { await pass(.25); if ((await now()).waiting) await hands.act(); await pass(.1); }   /* a line that is still there comes before anything else */
+      else if (s.up && !hung) { hung = true; await kit('down'); }   /* nobody walks in the air. Once: a place may let it hang there */
       else return s;
     }
   }
@@ -75,7 +76,11 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     let r = { leaning: [] };
     for (let i = 0, idle = 0, best = Infinity; idle < 12 && i < 400; i++) {
       const s = await now(), d = Math.hypot(to.x - s.x, to.z - s.z), yaw = Math.atan2(to.x - s.x, to.z - s.z);
-      if (!how.fixed && !(phone && going && Math.abs(wrap(yaw - s.yaw)) < .4) && !await face(yaw)) how.fixed = true;
+      const corner = Math.abs(wrap(yaw - s.yaw)) > .4;
+      if (!how.fixed && (corner || !phone || !going)) {
+        if (corner && going) { going = false; await hands.stop(); }   /* or it runs on where it looked before, for as long as the turn takes */
+        if (!await face(yaw)) how.fixed = true;
+      }
       await push(yaw, await now());
       if (d < best - .05) { best = d; idle = 0; } else idle++;
       r = await kit('walk', to, last, how.fixed && !phone ? .08 : 30);
@@ -94,14 +99,20 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     await hands.jump(); await kit('land'); await rest();
   }
 
-  /** goal: { x, z } or the name of a spot. near: metres, or for a spot the part of its reach. */
+  /** In another place, and nobody meant to go there. */
+  const strayed = (was, goal, s) => new Stop(`walked out of ${was} on the way to ${typeof goal === 'string' ? `«${goal}»` : `${r1(goal.x)}, ${r1(goal.z)}`}${s.gone?.name === was ? `, at ${r1(s.gone.x)}, ${r1(s.gone.z)}` : ''}, and is in ${s.name} now. To leave on purpose, p.go(…) right into the way out, or p.travel(…)`);
+
+  /** goal: { x, z } or the name of a spot. near: metres, or for a spot the part of its reach.
+      moved: the place took the pigeon away and has put it down here. On the way to a point that is the end: whoever steps on a plate that
+      throws him over the pit has done what he came for, and must not walk back. On the way to a spot it goes on from there. */
   async function toward(goal, near) {
     const from = await ready(), how = { fixed: false };
-    let length = 0, why = '';
+    let length = 0, why = '', moves = 0;
+    await kit('mark');
     const bad = [];   /* corners that did not work: the next way keeps clear of them */
     for (let tries = 0; tries < 16; tries++) {
       const s = await ready(), way = await kit('plan', goal, near, bad);
-      if (s.name !== from.name) throw new Stop(`the way led into another place: ${s.name}, at ${r1(s.x)}, ${r1(s.z)}`);
+      if (s.name !== from.name) throw strayed(from.name, goal, s);
       if (!way.legs) throw new Stop(why ? `${why}. From there, ${way.why}` : way.why);
       let r = { how: 'there' }, at = null;
       for (const [i, leg] of way.legs.entries()) {
@@ -109,13 +120,27 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
         at = leg;
         if (leg.jump) { await hop(leg, how); r = { how: 'jumped' }; }
         else r = await stretch(leg, i === way.legs.length - 1 || !!way.legs[i + 1].jump, how);
-        const b = await now();
-        if (b.name === a.name) length += Math.hypot(b.x - a.x, b.z - a.z);
+        const b = await now(), end = b.name === a.name ? b.taken ?? b : b.gone ?? a;
+        length += Math.hypot(end.x - a.x, end.z - a.z);
+        if (b.taken) break;
         if (leg.jump && b.name === a.name && Math.abs(b.y - leg.y) > .1) why = `jumped at ${r1(a.x)}, ${r1(a.z)} but did not land where it wanted (${r1(leg.x)}, ${r1(leg.z)}, ${r1(leg.y)} m up)`;
         if (r.how !== 'there') break;   /* and look for the way again from where it is now */
       }
-      const b = await now();
-      if (b.name !== from.name || b.mode === 'travel') { await kit('arrive'); return { ...await now(), length, left: true }; }
+      let b = await now();
+      const { taken } = b;
+      if (taken) { going = false; await hands.stop(); await kit('down'); b = await now(); }
+      if (b.name !== from.name || b.mode === 'travel') {
+        await kit('arrive');
+        const t = await now(), { gone } = t;
+        /* Right into the way out, or onto something that takes you elsewhere: that was the point of it. */
+        if (typeof goal === 'string' || !way.out && !(gone && Math.hypot(gone.x - goal.x, gone.z - goal.z) < near + .5)) throw strayed(from.name, goal, t);
+        return { ...t, length, left: true };
+      }
+      if (taken) {
+        if (typeof goal !== 'string') return { ...b, length, moved: true };
+        if (++moves > 5) throw new Stop(`the place moved him away from «${goal}» again and again, the last time to ${r1(b.x)}, ${r1(b.z)}`);
+        await kit('mark'); continue;
+      }
       if (r.how === 'there') return { ...b, length };
       if (r.how === 'stuck') {
         why = `stuck at ${r1(b.x)}, ${r1(b.z)}, ${r.leaning.length ? `against ${r.leaning.map(l => `«${l}»`).join(' and ')}` : 'although nothing solid touches the pigeon (is it frozen, or does a panel take the keys?)'}`;
@@ -163,6 +188,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     if (head) tell(`${time.toFixed(1).padStart(7)} s  ${head}${slow && secs > .5 ? `   ${Math.round(frames / secs)} fps` : ''}`);
     for (const n of list) {
       if (['line', 'ask', 'toast'].includes(n.kind)) heard.push(n);
+      if (n.kind === 'goal') goals.push(n);
       if (n.kind === 'place' && moving) { read = heard.length; moving = false; }   /* what the old place said is over */
       tell('           ' + (n.kind === 'place' ? `→ ${n.name}` : n.kind === 'game' ? `* ${n.what} ${n.text}` : lines([n]).replace(/\n/g, '\n           ')));
     }
@@ -211,12 +237,17 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     note(await here());
   });
   word('warp', async (note, x, z, yaw) => { await ready(); await kit('warp', x, z, yaw === undefined ? undefined : yaw * DEG); await pass(.1); note(await here()); });
-  word('go', async (note, x, z, { near = .3 } = {}) => { const s = await toward({ x, z }, near); note(`${r1(s.length)} m${s.left ? `, and into ${s.name}` : ''}`); });
+  word('go', async (note, x, z, { near = .3 } = {}) => {
+    const s = await toward({ x, z }, near); note(`${r1(s.length)} m${s.left ? `, and into ${s.name}` : s.moved ? `, then the place moved him to ${r1(s.x)}, ${r1(s.z)}` : ''}`);
+    const at = { x: +s.x.toFixed(2), y: +s.y.toFixed(2), z: +s.z.toFixed(2) };
+    return { place: s.name, ...at, moved: s.moved ? at : null };
+  });
   word('use', async (note, id) => {
     for (const near of [.75, .5, .25]) {
-      if ((await toward(id, near)).left) return note(`and into ${await here()}`);
+      const { name } = await toward(id, near);
       for (let i = 0; i < 6; i++) {
         const s = await ready();
+        if (s.name !== name) throw strayed(name, id, s);
         if (s.spot === id) { note(`«${(await kit('look')).prompt ?? ''}»`); return press(id); }
         /* Turn to it, a step closer each time. */
         const a = await kit('towards', id);
@@ -241,6 +272,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     const { options } = asked, i = typeof which === 'number' ? which - 1 : options.findIndex(o => o.includes(which));
     if (!options[i]) throw new Stop(`there is no answer ${inspect(which)} (they are counted from 1): ${options.map((o, i) => `${i + 1}) ${o}`).join('  ')}`);
     note(`«${options[i]}»`);
+    for (let i = 0; i < 100 && (await now()).typing; i++) await pass(.1);   /* the answers come in after the last letter of the question */
     await pass(.4);   /* nobody answers before he has read it, and the game does not let him */
     for (let k = 0; k < 4; k++) { await hands.choose(i); await pass(.2); const t = await now(); if (!t.asking || t.asked?.nr !== asked.nr) return options[i]; }
     throw new Stop('pressed it, but the question is still there');
@@ -298,7 +330,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     await page.send('Page.reload'); await sleep(100); await open();
   }
 
-  Object.defineProperties(p, { heard: { value: heard }, last: { get: () => last }, busy: { get: () => busy }, faults: { get: () => ({ errors, bad }) }, diary: { value: diary } });
+  Object.defineProperties(p, { heard: { value: heard }, goals: { value: goals }, last: { get: () => last }, busy: { get: () => busy }, faults: { get: () => ({ errors, bad }) }, diary: { value: diary } });
   return p;
 }
 

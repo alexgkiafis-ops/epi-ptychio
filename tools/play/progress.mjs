@@ -3,6 +3,8 @@
 import { join } from 'node:path';
 import { readFile } from 'node:fs/promises';
 
+/* What the page writes down as it closes, such as the grade for the start screen, comes on top. Nothing may be missing or different. */
+const still = (a, b) => a && typeof a === 'object' ? !!b && Object.keys(a).every(k => still(a[k], b[k])) : a === b;
 const read = async file => JSON.parse(await readFile(file, 'utf8')).courses;
 
 export default async p => {
@@ -17,7 +19,7 @@ export default async p => {
   await p.travel(place);
   await p.save('after.json');
   const before = await read(join(folder, 'before.json')), after = await read(join(folder, 'after.json'));
-  p.ok('it is all there after a reload', JSON.stringify(before) === JSON.stringify(after));
+  p.ok('it is all there after a reload', still(before, after));
 
   await p.load(join(folder, 'before.json'));        /* as on a new computer: only what is in the file */
   await p.travel(place);

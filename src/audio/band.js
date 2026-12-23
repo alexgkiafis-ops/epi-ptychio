@@ -2,7 +2,8 @@
    How each one is made is in instruments.js.
      low, high   the notes it can play. midi: 60 is middle C        hold    where it takes whole chords
      letgo       seconds a note takes to die after it is let go. Without it, the note is left to ring
-     ring        a plucked note sounds at least this many seconds   wet     its share of the echo
+     ring        a plucked note sounds this many seconds, unless something comes that it would clash with (score.js)
+     wet         its share of the echo
      sit         drums: how loud next to the others of the set, in dB */
 export const BAND = {
   /* The yard. Always there. */
@@ -37,4 +38,6 @@ export const BAND = {
     classroom, and the door of a course. */
 export const YARD = ['bouzouki', 'guitar', 'bass', 'doum', 'tek', 'shaker', 'flute'];
 export const FIRST = [...YARD, 'swell', 'crash', 'timpani', 'celesta', 'pad', 'tick', 'tock', 'cello', 'choir'];
+/** A hand on the string: seconds a note takes to die when it is stopped (`fall` of a note), and not just let go. */
+export const HAND = .08;
 export const isDrum = i => 'sit' in BAND[i];

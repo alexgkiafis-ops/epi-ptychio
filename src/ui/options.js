@@ -74,10 +74,29 @@ export function wire(box, on) {
   };
 }
 
+/* Has the mouse itself moved? A browser also says that the mouse is over something when it is the page that changed under a mouse
+   lying still: a menu that opens where it lies, a pointer that is given back after the game had caught it. That is not the player
+   pointing at anything. So every event of the mouse is looked at before anybody else gets it, and a move counts when the mouse
+   is somewhere else on the screen than the last time it was heard of. The very first event has nothing to be compared with. */
+const mouse = { x: NaN, y: NaN, moved: false, heard: false };
+function hear() {
+  if (mouse.heard) return;
+  mouse.heard = true;
+  for (const type of ['pointermove', 'pointerdown', 'pointerup']) addEventListener(type, e => {
+    if (e.pointerType !== 'mouse') return;
+    mouse.moved = type === 'pointermove' && wandered(mouse, e.screenX, e.screenY);
+    mouse.x = e.screenX; mouse.y = e.screenY;
+  }, true);
+}
+/** Is x, y another place than the one the mouse was last seen at? */
+export const wandered = (last, x, y) => !Number.isNaN(last.x) && (x !== last.x || y !== last.y);
+
 /** The cursor of an old menu: up and down (or W and S) walk through the controls of `box`, A and D change the one you are on.
-    trap: Tab goes round inside the box instead of leaving it. */
+    The mouse moves the same cursor, but only by moving: what merely comes to lie under it leaves the cursor where it is, so the
+    key that opened a menu can be followed by Enter. trap: Tab goes round inside the box instead of leaving it. */
 export function steer(box, on, trap = false) {
   let keyed = false, over = null;
+  hear();
   box.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     keyed = true;
@@ -99,11 +118,12 @@ export function steer(box, on, trap = false) {
   /* A sound when the cursor moves, but not when the mouse put it there or the game did. */
   box.addEventListener('pointerdown', () => { keyed = false; }, true);
   box.addEventListener('focusout', e => { if (!box.contains(e.relatedTarget)) keyed = false; });
-  box.addEventListener('focusin', () => { if (keyed) on.sound('hover'); });
-  /* The mouse moves the same cursor: the row under it is the one the keys will change. A finger has no cursor to move. */
-  box.addEventListener('pointerover', e => {
+  /* When the cursor comes into the box from outside, the box has just come to the front: what the mouse pointed at before is forgotten. */
+  box.addEventListener('focusin', e => { if (keyed) on.sound('hover'); if (!box.contains(e.relatedTarget)) over = null; });
+  /* The mouse moves the same cursor: the row it goes over is the one the keys will change. A finger has no cursor to move. */
+  box.addEventListener('pointermove', e => {
+    if (e.pointerType !== 'mouse' || !mouse.moved) return;
     const at = e.target.closest('.row, button');
-    if (e.pointerType !== 'mouse') return;
     if (at && at !== over) {
       keyed = false;
       on.sound('hover');

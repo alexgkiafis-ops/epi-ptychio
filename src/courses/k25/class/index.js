@@ -17,7 +17,7 @@ import * as THREE from 'three';
 import { box, circle } from '../../../engine/physics.js';
 import { batch, flat } from '../../../engine/batch.js';
 import { dice, fill, sheet, texture } from '../../../engine/paint.js';
-import { loft, pose } from '../../../engine/shapes.js';
+import { loft, pose, shape } from '../../../engine/shapes.js';
 import { save } from '../../../game/save.js';
 import { person } from '../../../people/people.js';
 import { TAU, card, centred, crate, join, mix, pack, paint, part, tones, wear, write } from '../../../world/kit.js';
@@ -45,7 +45,12 @@ const LAMPS = [[-2.3, -1.7], [2.3, -1.7], [-2.3, 1.7], [2.3, 1.7]];
 /* The hole in the east wall where the door with the face stands, how deep the way behind it goes, and where that leads. */
 const EAST = { z: -.6, w: 1.2, h: 2.6, deep: 1.7, gone: .1 }, MAT = { x: 4.7, z: -1.4 };
 const FIRST = { x: COLS[1], z: ROWS[0] };
-const SHELF = { y: 1.44, z0: 1.2, z1: 4.3, deep: .3 }, CORK = { x0: 1.45, x1: 4.95, y0: 1.12, y1: 2.2 };
+const SHELF = { y: 1.44, z0: 1.2, z1: 4.3, deep: .3 }, CORK = { x0: 1.45, x1: 4.95, y0: 1.12, y1: 2.2 }, CLOCK = { x: .4, y: 2.82, r: .3 };
+/** A round picture: the circle inside a square of the sheet, as a fan of triangles that faces south. No corner of the square is ever seen. */
+const round = (r, [u0, v0, u1, v1], sides = 12, k = .97) => shape(tri => {
+  const um = (u0 + u1) / 2, vm = (v0 + v1) / 2, at = i => { const a = i / sides * TAU; return [Math.cos(a) * r, Math.sin(a) * r, 0, um + Math.cos(a) * (u1 - u0) / 2 * k, vm + Math.sin(a) * (v1 - v0) / 2 * k]; };
+  for (let i = 0; i < sides; i++) tri([0, 0, 0, um, vm], at(i), at(i + 1));
+}, { flat: true });
 
 /* The sun is low and comes from the west, a little from the south: one metre of height throws 2.4 m of light. */
 const REACH = 2.4, DRIFT = [.95, -.31];
@@ -58,9 +63,17 @@ const inPatch = (x, z) => PATCHES.some(p => p.every(([ax, az], i) => { const [bx
 /* ---------- The blackboard ---------- */
 
 const CHALK = '#f0eedc', JUNE0 = 268;
+/* Where things are on it, in the pixels of its picture, 384 × 112. Whatever has to be read is not in the picture: it is a label over it,
+   as sharp as the screen (SLATE says where their middles are). The picture keeps what is only looked at: Κ25, the smudges, a stroke for
+   every desk, the small line that was crossed out, the boxes of June, and the circles and arrows of the machine. */
+const SLATE = { count: [43, 60], tally: [85, 61], big: [[176, 13], [176, 29]], small: [176, 47, 59], exam: [318, 19], written: [318, 39], pass: [327, 62] };
+const ROW = [45, 57], PASS = [44, 65];
+/* The machine of the player stands under the box it is the answer to, clear of the pass mark: a circle of plan() at x, and the letter of an arrow. */
+const MX = v => Math.round(251 + v * .29), MY = 93;
+const letterAt = e => e.from === e.to ? [MX(e.x0) + e.side * 2, MY - 25] : [(MX(e.x0) + MX(e.x1)) / 2, MY + e.bend * 4 + (e.bend > 0 ? 6.5 : -6)];
 
 /** One board, 4.8 m long, painted in one go and kept as three pieces one under the other, because no picture may be wider than 128.
-    Returns { map, parts: [[u0, v0, u1, v1] × 3], write(n) }: what is written changes with the number of desks. */
+    Returns { map, parts: [[u0, v0, u1, v1] × 3], write(n, june) }: what is drawn changes with the number of desks. */
 function blackboard() {
   const G = tones('#2f5d48', .7, .85, 1, 1.16), yellow = '#f2dc7a', pale = '#a8c2a8', SLOT = 128, TALL = 112;
   const canvas = sheet(128, SLOT * 3), all = canvas.getContext('2d'), map = texture(canvas, { repeat: false });
@@ -74,16 +87,14 @@ function blackboard() {
     const t = chalked(n), chalk = (text, x, y, o = {}, c = CHALK) => write(g, text, x, y, c, { wear: .1, ...o });
     chalk('Κ25', 16, 10, { size: 40, wear: .05 });
     g.fillStyle = CHALK; for (let x = 14; x < 76; x++) { if (x % 13 !== 5) g.fillRect(x, 43 + (x > 40 ? 1 : 0), 1, 1); if (x % 11 !== 3) g.fillRect(x, 47, 1, 1); }
-    t.big.forEach((line, i) => chalk(line, 104, 13 + i * 18, { size: 14 }));
-    /* the small line in two, because the right third belongs to the exam */
-    const all = t.small.split(' '), half = Math.ceil(all.length / 2);
+    /* the small line in two, because the right third belongs to the exam. The pigeon reads it aloud: here it is a smear, and a stroke through it */
+    const all = t.small.split(' '), half = Math.ceil(all.length / 2), [mid, ...rows] = SLATE.small;
     [all.slice(0, half), all.slice(half)].forEach((l, i) => {
-      const wide = chalk(l.join(' '), 104, 54 + i * 12, { wear: .16 }, pale);
-      if (t.struck) { g.fillStyle = CHALK; for (let x = 100; x < 108 + wide; x++) if (x % 17 !== 4) g.fillRect(x, 57 + i * 12 + (x % 29 > 20 ? 1 : 0), 1, 1); }
+      const text = l.join(' '), wide = write(g, text, 0, 0, pale, { dry: true }), x0 = Math.round(mid - wide / 2);
+      chalk(text, x0, rows[i], { wear: .16 }, pale);
+      if (t.struck) { g.fillStyle = CHALK; for (let x = x0 - 4; x < x0 + wide + 4; x++) if (x % 17 !== 4) g.fillRect(x, rows[i] + 3 + (x % 29 > 20 ? 1 : 0), 1, 1); }
     });
-    /* the count, large enough to read from the door, and one stroke for each desk, the fifth across the other four */
-    t.count.forEach((line, i) => chalk(line, 16, 55 + i * 11, {}, pale));
-    chalk(String(t.tally), 62, 53, { size: 30, wear: .06 });
+    /* one stroke for each desk, the fifth across the other four */
     g.fillStyle = CHALK;
     for (let i = 0; i < t.tally; i++) { const five = Math.floor(i / 5), x = 17 + five * 26; if (i % 5 < 4) g.fillRect(x + (i % 5) * 5, 84 + (i * 3) % 2, 1, 9); else for (let k = 0; k < 20; k++) g.fillRect(x - 2 + k, 91 - Math.round(k * .28), 1, 1); }
     const ring = (x, y, r) => { for (let a = 0; a < 64; a++) g.fillRect(Math.round(x + Math.cos(a / 64 * TAU) * r), Math.round(y + Math.sin(a / 64 * TAU) * r), 1, 1); };
@@ -100,33 +111,35 @@ function blackboard() {
     for (let a = 0; a < 40; a++) { const q = Math.PI * (1.12 + a / 40 * .76); g.fillRect(Math.round(306 + Math.cos(q) * 7), Math.round(79 + Math.sin(q) * 6 + 1), 1, 1); }
     write(g, 'α', 303, 63, yellow);
   } });
-  const onBoard = v => Math.round(268 + v * .29);
-  /** Once the sheet of June has been written: its row of boxes, a pixel for every point, and the machine of the player where the old one was. */
+  /** Once the sheet of June has been written: its row of boxes, a pixel for every point, the pass mark, and the machine of the player where
+      the old one was. The mark is as tall as the boxes and a little more below them, where its name stands beside it: it never reaches the
+      line above. Names and letters are labels (written() in createPlace). */
   function after(g, ring, { filled, plan }) {
     let x = JUNE0;
-    g.fillStyle = CHALK; g.fillRect(x, 45, 100, 1); g.fillRect(x, 57, 101, 1); g.fillRect(x, 45, 1, 12);
+    const [top, foot] = ROW;
+    g.fillStyle = CHALK; g.fillRect(x, top, 100, 1); g.fillRect(x, foot, 101, 1); g.fillRect(x, top, 1, foot - top);
     for (const [name, points] of JUNE) {
-      if (filled.includes(name)) for (let i = 1; i < points; i++) for (let k = 46; k < 57; k++) if ((i * 5 + k * 3) % 7 || k > 47 && k < 55) g.fillRect(x + i, k, 1, 1);
-      x += points; g.fillStyle = CHALK; g.fillRect(x, 45, 1, 12);
+      if (filled.includes(name)) for (let i = 1; i < points; i++) for (let k = top + 1; k < foot; k++) if ((i * 5 + k * 3) % 7 || k > top + 2 && k < foot - 2) g.fillRect(x + i, k, 1, 1);
+      x += points; g.fillStyle = CHALK; g.fillRect(x, top, 1, foot - top);
     }
-    g.fillStyle = yellow; g.fillRect(JUNE0 + 50, 41, 1, 20);
+    g.fillStyle = yellow; g.fillRect(JUNE0 + 50, PASS[0], 1, PASS[1] - PASS[0]);
     if (!plan) return;
-    const X = onBoard, y = 92, line = (x0, y0, x1, y1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); };
+    const y = MY, line = (x0, y0, x1, y1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); };
     const tip = (x, y, dx, dy) => { for (let k = 0; k < 3; k++) { g.fillRect(x - dx * k - dy * k, y - dy * k - dx * k, 1, 1); g.fillRect(x - dx * k + dy * k, y - dy * k + dx * k, 1, 1); } };
     for (const n of plan.nodes) {
-      const cx = X(n.x);
+      const cx = MX(n.x);
       g.fillStyle = yellow; ring(cx, y, 9); if (n.final) ring(cx, y, 6);
-      if (n.start) { g.fillRect(cx, 72, 1, 10); tip(cx, 82, 0, 1); }
+      if (n.start) { g.fillRect(cx, y - 20, 1, 10); tip(cx, y - 10, 0, 1); }
     }
     for (const e of plan.edges) {
-      const a = X(e.x0), b = X(e.x1), d = Math.sign(b - a);
+      const a = MX(e.x0), b = MX(e.x1), d = Math.sign(b - a);
       g.fillStyle = yellow;
-      if (!d) { const s = e.side; for (let k = 0; k < 26; k++) { const q = Math.PI * (.85 + k / 25 * 1.3); g.fillRect(Math.round(a + s * 2 + Math.cos(q) * 5), Math.round(80 + Math.sin(q) * 7), 1, 1); } tip(a + s * 2 + 4, 83, 0, 1); write(g, e.both ? 'a,b' : e.letter, a + (e.both ? -6 : -1), 64, yellow); }
-      else { const up = e.bend * 4; line(a + d * 9, y + up, b - d * 10, y + up); tip(b - d * 10, y + up, d, 0); write(g, e.letter, (a + b) / 2 - 2, y + up + (up > 0 ? 2 : -9), yellow); }
+      if (!d) { const s = e.side; for (let k = 0; k < 26; k++) { const q = Math.PI * (.85 + k / 25 * 1.3); g.fillRect(Math.round(a + s * 2 + Math.cos(q) * 5), Math.round(y - 12 + Math.sin(q) * 7), 1, 1); } tip(a + s * 2 + 4, y - 9, 0, 1); }
+      else { const up = e.bend * 4; line(a + d * 9, y + up, b - d * 10, y + up); tip(b - d * 10, y + up, d, 0); }
     }
   }
   return {
-    map, x: onBoard, parts: [0, 1, 2].map(i => [0, 1 - (i * SLOT + TALL) / (SLOT * 3), 1, 1 - i * SLOT / (SLOT * 3)]),
+    map, parts: [0, 1, 2].map(i => [0, 1 - (i * SLOT + TALL) / (SLOT * 3), 1, 1 - i * SLOT / (SLOT * 3)]),
     write(n, june = null) {
       const whole = draw(n, june);
       for (let i = 0; i < 3; i++) {
@@ -189,17 +202,18 @@ function pictures() {
   const R = tones(C.white, .5, .68, .86);
   P.radiator = paint(32, 20, R, (g, w, h) => { fill(g, w, h, R[2], R[1]); g.fillStyle = R[0]; for (let x = 0; x < w; x += 4) g.fillRect(x + 2.6, 1, 1.4, h - 2); g.fillRect(0, h - 1.4, w, 1.4); g.fillStyle = R[2]; for (let x = 0; x < w; x += 4) g.fillRect(x, 1, 1, h - 3); }, { grain: 6 });
 
-  /* The clock. It stopped just after the Secretariat closed. */
-  P.clock = paint(32, 32, ['#22222a', '#f2ecdc', '#cfc7b4', C.red, '#6a6660'], (g, w, h) => {
-    g.fillStyle = '#6a6660'; g.fillRect(0, 0, w, h); g.fillStyle = '#22222a'; g.beginPath(); g.arc(16, 16, 15.6, 0, TAU); g.fill();
-    g.fillStyle = '#f2ecdc'; g.beginPath(); g.arc(16, 16, 13, 0, TAU); g.fill(); g.fillStyle = '#cfc7b4'; g.beginPath(); g.arc(17, 18, 11, .2, 2.4); g.fill();
-    g.fillStyle = '#22222a'; for (let i = 0; i < 12; i++) g.fillRect(15.4 + Math.sin(i * TAU / 12) * 11, 15.4 - Math.cos(i * TAU / 12) * 11, 1.3, 1.3);
-    g.strokeStyle = '#22222a'; g.lineCap = 'round';
-    g.lineWidth = 2; g.beginPath(); g.moveTo(16, 16); g.lineTo(16 + Math.sin(-.5) * 6.4, 16 - Math.cos(-.5) * 6.4); g.stroke();
-    g.lineWidth = 1.3; g.beginPath(); g.moveTo(16, 16); g.lineTo(16 + Math.sin(.63) * 10, 16 - Math.cos(.63) * 10); g.stroke();
-    g.strokeStyle = C.red; g.lineWidth = .8; g.beginPath(); g.moveTo(16, 16); g.lineTo(6.6, 17.6); g.stroke();
-    g.strokeStyle = '#6a6660'; g.beginPath(); g.moveTo(20, 5); g.lineTo(23, 11); g.lineTo(21, 15); g.lineTo(26, 20); g.stroke();
-  }, { grain: 4 });
+  /* The clock. It stopped just after the Secretariat closed: twelve marks and three hands. Only the circle inside this square is ever
+     shown (round()), so its corners are the colour of its rim. The thin hand is put in pixel by pixel, or it would come out as dots. */
+  const INK = '#22222a', hand = (g, a, from, to, wide) => { g.strokeStyle = INK; g.lineWidth = wide; g.beginPath(); g.moveTo(24 + Math.sin(a) * from, 24 - Math.cos(a) * from); g.lineTo(24 + Math.sin(a) * to, 24 - Math.cos(a) * to); g.stroke(); };
+  P.clock = paint(48, 48, [INK, '#f2ecdc', '#d9d1bd', C.red], (g, w, h) => {
+    g.fillStyle = INK; g.fillRect(0, 0, w, h);
+    g.fillStyle = '#d9d1bd'; g.beginPath(); g.arc(24, 24, 21.6, 0, TAU); g.fill(); g.fillStyle = '#f2ecdc'; g.beginPath(); g.arc(23.4, 23, 20.4, 0, TAU); g.fill();
+    g.lineCap = 'butt'; for (let i = 0; i < 12; i++) hand(g, i * TAU / 12, i % 3 ? 17.2 : 15.4, 19.6, i % 3 ? 1.5 : 2.3);
+    g.lineCap = 'round'; hand(g, -.5, -2, 10.5, 2.8); hand(g, .63, -2.5, 16, 1.9);
+  }, { grain: 3, after: g => {
+    g.fillStyle = C.red; for (let k = -5; k <= 17; k += .5) g.fillRect(Math.round(23.5 + Math.sin(4.05) * k), Math.round(23.5 - Math.cos(4.05) * k), 1, 1);
+    g.fillStyle = INK; g.fillRect(23, 23, 2, 2);
+  } });
 
   /* The way out: door leaves like the yard's, and the yard itself, far too bright after this room. */
   const dg = tones(C.green, .6, .8, 1, 1.2);
@@ -334,8 +348,9 @@ export function createPlace(game = {}) {
     crate(-BOARD.x - .08, BOARD.x + .08, BOARD.y1, BOARD.y1 + .08, -D, -D + .1, at.wood), crate(-BOARD.x - .08, BOARD.x + .08, BOARD.y0 - .1, BOARD.y0, -D, -D + .18, { all: at.wood, Y: part(at.chalk, 0, 0, 1, 1) }),
     crate(-BOARD.x - .08, -BOARD.x, BOARD.y0, BOARD.y1, -D, -D + .1, at.wood), crate(BOARD.x, BOARD.x + .08, BOARD.y0, BOARD.y1, -D, -D + .1, at.wood)
   ), { line: true });
-  add(wear(loft([[-.03, .3], [.03, .3]], 10), at.dark), { at: pose(.4, 2.82, -D + .04, 0, 1, Math.PI / 2 - .04, .12), line: true });
-  add(card([.1, 2.52, -D + .075], [.7, 2.52, -D + .075], [.7, 3.12, -D + .075], [.1, 3.12, -D + .075], at.clock), { lit: false, tint: '#b4adc6', at: pose(.4, 2.82, 0, 0, 1, 0, -.12).multiply(pose(-.4, -2.82, 0)) });
+  /* The rim is a drum flat against the wall. The face is round and stands in front of all of it, hung a little crooked. */
+  add(wear(loft([[-.03, CLOCK.r], [.03, CLOCK.r]], 12), at.dark), { at: pose(CLOCK.x, CLOCK.y, -D + .035, 0, 1, Math.PI / 2), line: true });
+  add(round(CLOCK.r - .03, at.clock), { lit: false, tint: '#b4adc6', at: pose(CLOCK.x, CLOCK.y, -D + .072, 0, 1, 0, -.12) });
 
   /* windows on the west wall, a radiator under each, and the housings of four lamps */
   for (const { z0, z1, y0, y1 } of WINDOWS) {
@@ -496,12 +511,18 @@ export function createPlace(game = {}) {
       const set = (thing, x, z, turn) => { const at = pose(x, 0, z, turn); fb.add(thing.wood, wood, { at, line: true, tint: lit }); fb.add(thing.legs, wood, { at }); };
       set(seat.row === 1 && seat.col === 2 ? F.carved : F.desk, x, z, turn);
       if (seat.doing === 'on-desk') {
-        const { desk: d } = BLOCK;
-        block.push(box(x - d.x, x + d.x, z + d.z0, z + d.z1, 0, d.h, { tag: 'desk', cam: false }));
-        if (!game.actor) continue;
-        him = game.actor({ ...argyris(), x: x + .3, z: z + .06, yaw: -.35, y: 0, give: 0 });
+        const { desk: d } = BLOCK, sx = x + .3;
+        him = game.actor?.({ ...argyris(), x: sx, z: z + .06, yaw: -.35, y: 0, give: 0 }) ?? null;
+        /* He sits on the desk with his legs over its edge, so his feet belong on the floor in the middle of it. Whoever is put inside
+           something solid is stood on top of it (src/people/actor.js) and would sit in the air: so the desk is solid on both sides of
+           him, and between them he is what is solid. The gap is narrower than a pigeon. */
+        const half = him ? him.r * .8 + .04 : 0;
+        for (const [a, c] of him ? [[x - d.x, sx - half], [sx + half, x + d.x]] : [[x - d.x, x + d.x]]) if (c - a > .02) block.push(box(a, c, z + d.z0, z + d.z1, 0, d.h, { tag: 'desk', cam: false }));
+        if (!him) continue;
         him.seat(d.h + .02); him.pose('sit'); him.look('hero');
-        spots.push({ id: 'seat-' + seat.id, x: x + .3, z, w: .5, d: .5, reach: 1.45, verb: 'Μίλα', title: seat.name, when: () => !!mem.sheet, do: () => game.say(TEXT.argyris, { who: him }) });
+        /* What is chalked on the board is not read through his head (hides, src/ui/labels.js). Above his own solid, so that he is not inside it. */
+        block.push(circle(sx, z + .06, .22, him.tall * .9 + .01, 1.78, { tag: 'head', cam: false, hides: true }));
+        spots.push({ id: 'seat-' + seat.id, x: sx, z, w: .5, d: .5, reach: 1.45, verb: 'Μίλα', title: seat.name, when: () => !!mem.sheet, do: () => game.say(TEXT.argyris, { who: him }) });
         continue;
       }
       set(F.chair, c.x, c.z, Math.PI + .06 * seat.side); set(F.chair, x - seat.side * .3, z + .53, Math.PI - .4 * seat.side);
@@ -510,8 +531,8 @@ export function createPlace(game = {}) {
       else sitter(put, at, seat, M);
       const { desk: d, chairs: k } = BLOCK;
       block.push(box(x - d.x, x + d.x, z + d.z0, z + d.z1, 0, d.h, { tag: 'desk', cam: false }), box(x - k.x, x + k.x, z + k.z0, z + k.z1, 0, k.h, { tag: 'chair', cam: false }),
-        /* nobody stands on a classmate, and the camera does not sit inside one */
-        box(c.x - .2, c.x + .2, z + k.z0, z + k.z1, k.h, 1.8, { tag: 'classmate', cam: false }),
+        /* nobody stands on a classmate, nobody reads the board through one, and the camera does not sit inside one */
+        box(c.x - .2, c.x + .2, z + k.z0, z + k.z1, k.h, 1.8, { tag: 'classmate', cam: false, hides: true }),
         box(c.x - .2, c.x + .2, c.z - .25, c.z + .2, .5, 1.3, { tag: 'classmate', veil: true }));
       if (game.say) spots.push({ id: 'seat-' + seat.id, x: c.x, z: c.z, w: .4, d: .4, reach: 1.45, verb: 'Μίλα', title: seat.name, do: () => one && game.scene ? talk(seat, one) : game.say(seat.line, { who: one ?? { who: seat.name, voice: seat.voice ?? 'office' } }) });
     }
@@ -542,21 +563,30 @@ export function createPlace(game = {}) {
     furnish(here, got);
     if (here.length !== count) { count = here.length; chalkUp(); says.n = count; says.list = boardSays(count); warmUp(count); }
   }
+  /* What is read on the board: chalk as sharp as the screen, over the picture (SLATE). tall: how high its letters are there, in metres. */
+  const label = o => game.label?.({ look: 'slate', far: 14, ...o }), px = (x, y) => ({ x: -BOARD.x + x / 384 * BOARD.x * 2, y: BOARD.y1 - y / 112 * (BOARD.y1 - BOARD.y0), z: front + .02 });
+  const big = SLATE.big.map(at => label({ at: px(...at), tall: .2 })), tally = label({ at: px(...SLATE.tally), tall: .36 });
+  label({ text: chalked(0).count.join(' '), at: px(...SLATE.count), tall: .15 });
+  label({ text: EXAM, at: px(...SLATE.exam), look: 'slate two', tall: .19 });
   /** The board says how many are here and, once the sheet has been written, what is on it. */
-  function chalkUp() { slate.write(count, mem.sheet ? { filled: ['1α'], plan: plan() } : null); }
+  function chalkUp() {
+    const t = chalked(count);
+    slate.write(count, mem.sheet ? { filled: ['1α'], plan: plan() } : null);
+    big.forEach((l, i) => l?.set(t.big[i] ?? '')); tally?.set(t.tally);
+  }
 
   /* ---------- The first desk ---------- */
-  const label = o => game.label?.({ look: 'slate', far: 14, ...o }), px = (x, y) => ({ x: -BOARD.x + x / 384 * BOARD.x * 2, y: BOARD.y1 - y / 112 * (BOARD.y1 - BOARD.y0), z: front + .02 });
-  label({ text: EXAM, at: px(318, 19), look: 'slate two', tall: .19 });
   let extra = false;
-  /** The line under the exam, and the names of the boxes of June. */
+  /** The line under the exam, the names of the boxes of June and of the pass mark, and the names and letters of the machine. */
   function written() {
     if (extra) return; extra = true;
-    label({ text: WRITTEN(1), at: px(318, 39), tall: .135 });
+    label({ text: WRITTEN(1), at: px(...SLATE.written), tall: .135 });
     let x = JUNE0;
-    for (const [name, points] of JUNE) { label({ text: name, at: px(x + points / 2, 51.5), look: name === '1α' ? 'slate dark' : 'slate', tall: .1 }); x += points; }
-    label({ text: TEXT.pass, at: px(JUNE0 + 50, 64), tall: .1 });
-    for (const n of plan().nodes) label({ text: n.q.replace(/(\d)/, '_$1'), at: px(slate.x(n.x), 91.5), tall: .12 });
+    for (const [name, points] of JUNE) { label({ text: name, at: px(x + points / 2, (ROW[0] + ROW[1]) / 2 + .5), look: name === '1α' ? 'slate dark' : 'slate', tall: .1 }); x += points; }
+    label({ text: TEXT.pass, at: px(...SLATE.pass), look: 'slate hot', tall: .1 });
+    const machine = plan();
+    for (const n of machine.nodes) label({ text: n.q.replace(/(\d)/, '_$1'), at: px(MX(n.x), MY - .5), tall: .12 });
+    for (const e of machine.edges) label({ text: e.both ? 'a, b' : e.letter, at: px(...letterAt(e)), look: 'slate hot', tall: .11 });
   }
   if (mem.sheet) written();
   /* where it goes, and the paper he puts on it */

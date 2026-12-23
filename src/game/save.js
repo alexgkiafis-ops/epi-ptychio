@@ -25,7 +25,8 @@
    two lists the longer wins, objects are joined key by key, and of two texts the one written last wins. For saved and awards the
    first time counts. So a place may only remember things that grow, and whatever makes sense only as a whole, like a machine that
    the player built, it remembers as one text: JSON.stringify(machine).
-   If the player goes on changing it, it is { n, text } with n one higher every time, and { n, text, whole: true } once it is right.
+   If the player goes on changing it, it is { n, text } with n one higher every time. Once it is right, whole: true says so, inside it
+   or beside it: { built: { n, text, whole: true } } or { built: { n, text }, whole: true }.
    Of two such, one wins with all it has: the whole one, however often the other was tried, and otherwise the larger n. */
 
 const KEY = 'study-project/progress', GAME = 'epi-ptychio', VERSION = 1;
@@ -49,17 +50,18 @@ const own = (o, k) => Object.hasOwn(o, k) ? o[k] : undefined;
 const names = list => list.every(v => typeof v === 'string') && new Set(list).size === list.length;
 const first = (a, b) => a > 0 && b > 0 ? Math.min(a, b) : Math.max(a, b);
 
-/** All that is in a or in b. a grows in place, because places hold on to it. newer: b was written after a. */
-function join(a, b, newer, number = Math.max) {
+/** All that is in a or in b. a grows in place, because places hold on to it. newer: b was written after a. sure: what a and b lie in is whole. */
+function join(a, b, newer, number = Math.max, sure = [false, false]) {
   if (typeof a === 'number' && typeof b === 'number') return number(a || 0, b);
   if (!b) return a ?? b;
   if (!a) return b;
   if (is(a) && is(b)) {
     if (a.n >= 0 && b.n >= 0 && 'text' in a && 'text' in b) {
-      const more = !!b.whole - !!a.whole || b.n - a.n;
+      const more = (sure[1] || !!b.whole) - (sure[0] || !!a.whole) || b.n - a.n;
       return more > 0 || newer && !more ? Object.assign(a, b) : a;
     }
-    for (const k of Object.keys(b)) a[k] = join(own(a, k), b[k], newer, number);
+    const both = [a.whole === true, b.whole === true];   /* now, because a.whole is about to be joined too */
+    for (const k of Object.keys(b)) a[k] = join(own(a, k), b[k], newer, number, both);
     return a;
   }
   if (Array.isArray(a) && Array.isArray(b)) {
@@ -118,7 +120,7 @@ function pretty(v, deep, line = '\n') {
 }
 
 /* ---------- In words ---------- */
-const COUNT = { saved: ['σωσμένος', 'σωσμένοι'], notes: ['σημείωση', 'σημειώσεις'], awards: ['επίτευγμα', 'επιτεύγματα'] }, KINDS = Object.keys(COUNT);
+const COUNT = { saved: ['σωσμένος', 'σωσμένοι'], notes: ['σημείωση', 'σημειώσεις'], awards: ['διάκριση', 'διακρίσεις'] }, KINDS = Object.keys(COUNT);
 const count = courses => Object.fromEntries(KINDS.map(k => [k, Object.values(courses).reduce((n, c) => n + Object.values(c[k]).filter(Boolean).length, 0)]));
 const words = n => KINDS.filter(k => n[k]).map(k => `${n[k]} ${COUNT[k][n[k] === 1 ? 0 : 1]}`).join(', ').replace(/, ([^,]*)$/, ' και $1');
 const day = ms => new Date(ms).toLocaleDateString('el-GR');

@@ -9,6 +9,7 @@
        ask()            the rest of the question is written       note(id)     one more pencil note, and its piece of the formula is underlined
        draw()           the machine, faint, without what the player has to put in
        pick(caption)    → which circle         letter(caption, i) → which letter, for the i-th arrow that has none      press(caption) → when it is pressed
+                        Each says beside its question how it is answered: the keys, or for a finger that the circles are touched
        start(id, first)   key(id, first)   put(i, letter, first)   what goes where. first: where the player had put it, if that was elsewhere: it slides
        tag(name)        'start', 'final', 'empty', 'move', 'state', 'whole': the word of the lesson, stuck beside the thing
        finish()         ticks, two arrows into one, q0 q1 q2       answer()   the sentence over the drawing
@@ -18,6 +19,9 @@ import './exam.css';
 import { maths } from './maths.js';
 
 const Y = 88, R = 29, SVG = 'http://www.w3.org/2000/svg';
+/* How a circle is chosen. A and D (or the arrows) move the yellow one, E takes it; a finger, or a mouse, presses the circle itself.
+   exam.css shows the half that fits the player's hands. */
+const HOW = '<span class="keys"><i class="to"></i><kbd>A</kbd><kbd>D</kbd><i class="to right"></i><span>άλλος κύκλος</span><kbd>E</kbd><span>αυτός</span></span><span class="touch">Άγγιξε έναν κύκλο</span>';
 const el = (tag, name, html = '') => { const e = document.createElement(tag); if (name) e.className = name; e.innerHTML = html; return e; };
 const head = (x, y, a) => { const p = d => `${(x + Math.cos(a + d) * 8).toFixed(1)} ${(y + Math.sin(a + d) * 8).toFixed(1)}`; return `M${p(2.7)}L${x} ${y}L${p(-2.7)}`; };
 
@@ -73,7 +77,7 @@ export function createExam(text, plan, { sound = () => {} } = {}) {
     ask() { $('.asks').hidden = false; sound('pencil'); },
     note(id) { const [sign, words] = text.notes[id]; $('.notes').append(el('li', '', `<b>${maths(sign)}</b> ${words}`)); for (const p of element.querySelectorAll(`.formula:not(.plaque) [data-id=${id}]`)) p.classList.add('known'); },
     draw() { element.classList.add('drawn'); },
-    pick: caption => wait(caption, { nodes: true, kind: 'node' }, []),
+    pick: caption => wait(caption, { nodes: true, kind: 'node' }, [el('span', 'how', HOW)]),
     letter(caption, i) { svg.querySelector(`[data-blank="${i}"]`).classList.add('wants'); return wait(caption, { letters: true, kind: 'letter' }, ['a', 'b'].map(l => button(l, l.toUpperCase(), l))); },
     press: caption => wait('', { kind: 'press' }, [button(caption, 'E')]),
     start(id, first) { const a = svg.querySelector('.arrow'); slide(q => { a.style.transform = `translateX(${node(q).x}px)`; }, first, id); a.classList.toggle('lost', !!first && first !== id); a.classList.add('on'); },

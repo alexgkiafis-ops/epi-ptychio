@@ -12,7 +12,7 @@
 import { STEP, body, floorAt, move } from '../../../src/engine/physics.js';
 import { HEIGHT, drive, motor } from '../../../src/player/motor.js';
 
-const CELL = .2, FINE = .1, DT = 1 / 60;
+const CELL = .2, FINE = .1, DT = 1 / 60, ARM = .3;
 /** Squares it looks at before it gives up. A floor without walls round it has no end, and memory does. The yard has about 70000. */
 const MOST = 250000;
 /** The highest thing a jump gets on top of. */
@@ -176,6 +176,16 @@ export function route(world, from, goal, { avoid = [], most = MOST } = {}) {
   legs.reduce((a, b) => { length += Math.hypot(b.x - a.x, b.z - a.z); return b; }, from);
   return { legs, length };
 }
+
+/** The same, but at arm's length from the way out of the place if that can be: at full speed a corner takes a hand or two to turn.
+    out: the exit of the place (docs/engine.md). avoid: circles that did not work before. */
+export function away(world, from, goal, out, avoid = []) {
+  if (!out) return route(world, from, goal, { avoid });
+  const wide = { ...out, ...(out.w === undefined ? { r: out.r + ARM } : { w: out.w + 2 * ARM, d: out.d + 2 * ARM }) }, way = route(world, from, goal, { avoid: [wide, out, ...avoid] });
+  return way.legs ? way : route(world, from, goal, { avoid: [out, ...avoid] });
+}
+/** Does somebody who goes to this point mean to leave the place? */
+export const leads = (goal, out) => !!out && apart(goal, zone(out)) <= zone(out).r + (goal.near ?? .15);
 
 /** From a chain of squares to the few corners between them. */
 function corners(end, f, from, goal) {

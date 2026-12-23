@@ -42,13 +42,13 @@ export function createMusic(ctx, mixer, band, home = YARD) {
     return d.pans[id];
   }
 
-  /* One note. d: seconds until it is let go. to: where it goes */
-  function strike(i, n, v, at, secs, to, now) {
+  /* One note. secs: until it is let go. to: where it goes. fall: how fast it dies then */
+  function strike(i, n, v, at, secs, to, now, fall = BAND[i].letgo) {
     const from = Math.max(at, now), late = from - at, tones = band[i];
     if (!tones?.full) return;
     let best = tones[0];
     for (const t of tones) if (Math.abs(t.key - n) < Math.abs(best.key - n)) best = t;
-    const rate = n ? 2 ** ((n - best.key) / 12) : 1, end = at + secs, fall = BAND[i].letgo, { loop, buffer } = best;
+    const rate = n ? 2 ** ((n - best.key) / 12) : 1, end = at + secs, { loop, buffer } = best;
     let offset = late * rate;
     if (loop) { if (offset > loop[1]) offset = loop[0] + (offset - loop[0]) % (loop[1] - loop[0]); } else if (offset >= buffer.duration) return;
     const s = new AudioBufferSourceNode(ctx, { buffer, playbackRate: rate }), g = ctx.createGain();
@@ -58,7 +58,7 @@ export function createMusic(ctx, mixer, band, home = YARD) {
     s.start(from, offset);
     if (fall) { const over = Math.max(end, from + .05); g.gain.setTargetAtTime(0, over, fall); s.stop(over + fall * 7); }
   }
-  const sound = (d, n, at, now) => strike(n.i, n.n, n.v, at, n.d * d.score.beat, pan(d, n.l, n.pan), now);
+  const sound = (d, n, at, now) => strike(n.i, n.n, n.v, at, n.d * d.score.beat, pan(d, n.l, n.pan), now, n.fall);
 
   /** Bring in a layer that was asleep: also the notes that are already sounding. */
   function wake(d, name, now) {

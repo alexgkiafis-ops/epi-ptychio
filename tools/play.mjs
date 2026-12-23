@@ -15,6 +15,10 @@
                travel('k25/gate')        straight into a place, from anywhere (a player has to walk there). read() begins anew
                warp(x, z, yaw)           straight to a point of this place, for what has been tested already
    Walking     go(x, z, { near: .3 })    finds the way round things, jumps if there is no other. Fails with what stands in the way
+                                         Ends early, and without an error, where the place takes the pigeon away (hero.fly, place or push):
+                                         a plate that carries it off is go(x, z, { near: .2 }), with near smaller than the plate.
+                                         → { place, x, y, z, moved }: where it stands now. moved: the same point if the place put it there, or null
+                                         Into a way out it goes only if x, z is in it. Whoever ends up elsewhere on the way has failed
                use('lever')              walks up to a spot, turns to it, presses E
                walk(right, ahead, secs)  pushes the stick, −1 to 1 as the camera sees it, whatever is in front
                jump()   act()            act() is E, wherever you are: the next line, the spot in front of you
@@ -34,6 +38,8 @@
                run(code, …args)          a function or an expression in the page, where `game` is the game
                ok('label', true?, more)  a check that goes on when it fails (needs no await). A script with a failed one ends with 1
                heard                     every line so far          options    whatever stood on the command line
+               goals                     every goal line so far, [{ at, text }…]: null where the game asked for nothing.
+                                         The goal of the moment is state().goal: { text, mark: 'seen' | 'edge' | null, x, y }
    Progress    save('file.json')         into the folder     load('file.json')   instead of what is there, and starts the page again
                reload()                  leaves and comes back, to the start screen */
 import { mkdir } from 'node:fs/promises';

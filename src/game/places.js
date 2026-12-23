@@ -7,11 +7,13 @@
      mood      which layer of the music plays there. The place itself can say something else
      inner     true: nobody comes back into the middle of it. The course is resumed at the place before
      course    whose progress it belongs to. The course is resumed at the last of its places, so a place without one is only passed through
-   COURSES   id → { code, name, first, seats, saved, awards }. The map of its skills is always src/courses/<id>/skills/index.js
+   COURSES   id → { code, name, first, seats, saved, awards, written }. The map of its skills is always src/courses/<id>/skills/index.js
      first     where its door leads, until the player has got any further
      seats     how many can be rescued
      saved     id → { name, line }   who, and what he says in the notebook, in the order they sit
      awards    id → { name, text }   what for, in one sentence
+     written   award → { exam, points, needs }   it stands for a question of a past exam that the player has written: how much of that exam it is,
+               0 to 1, and the skills it needs, as in src/courses/<id>/skills/exams.js (the test compares them)
 
    While we work on it (npm run dev, tools/play.mjs) nobody has to be on the list: every src/courses/<course>/<folder>/index.js can be
    visited as '<course>/<folder>', see unlisted(). For the players it has to be here. */
@@ -26,11 +28,21 @@ export const PLACES = {
 };
 
 export const COURSES = {
-  k25: { ...DOORS.k25, first: 'k25', seats: 12, saved: SAVED, awards: HONOURS }
+  k25: { ...DOORS.k25, first: 'k25', seats: 12, saved: SAVED, awards: HONOURS, written: { 'june-1a': { exam: '2026-06', points: .15, needs: ['for-every', 'regex-tiles', 'dfa-pattern', 'exam-regular-answer'] } } }
 };
 
 /** Where to go on in a course. at: the place the player was last in. It may be gone by now, or belong to a newer version of the game. */
 export const resumeAt = (course, at, places = PLACES, courses = COURSES) => Object.hasOwn(places, at ?? '') && places[at].course === course && !places[at].inner ? at : courses[course].first;
+
+/** What the menu offers whoever is stuck in a place: { restart, leave }. restart: the place has a restart(), which forgets what was done
+    in that room only. leave: { to, with } for game.travel: what the place says (`leave`), else where its own exit leads, else the
+    classroom of its course, else the yard. The yard itself has neither: there is nothing to undo there and nowhere to go back to. */
+export function ways(name, place, places = PLACES, courses = COURSES, first = 'yard') {
+  if (name === first || !place) return { restart: false, leave: null };
+  const course = places[name]?.course, home = course && courses[course]?.first !== name ? courses[course]?.first : null;
+  const to = place.leave?.to ? { to: place.leave.to, with: place.leave.with } : place.exit ? { to: place.exit.to ?? first } : { to: home ?? first };
+  return { restart: typeof place.restart === 'function', leave: to };
+}
 
 /* Folders of a course with an index.js that is no place of its own: the classroom is the place «k25» itself. */
 const OTHER = ['class', 'skills'];

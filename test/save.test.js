@@ -2,6 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSave } from '../src/game/save.js';
+import { DOORS } from '../src/courses/k25/doors/data.js';
+import { built, judge, machine, mine, text, tie } from '../src/courses/k25/doors/mind.js';
 
 const KEY = 'study-project/progress', NOW = new Date(2026, 11, 23, 14, 46).getTime();
 /** One browser. Two saves over it are two tabs. */
@@ -99,7 +101,7 @@ test('text that went through a mail still works', () => {
   a.course('k25').awards.first = NOW;
   a.course('k25').places.gate = { said: 'καλημέρα, «κόσμε»', words: ['ab', 'ba'] };
   const sent = `Γεια! Η πρόοδός μου:\r\n\r\n${a.text().replaceAll('  ', ' \u00a0').replaceAll('\n', '\r\n')}\r\n--\r\nΣτάλθηκε από κινητό`;
-  assert.equal(b.merge(sent).summary, 'Ήρθε 1 επίτευγμα.');
+  assert.equal(b.merge(sent).summary, 'Ήρθε 1 διάκριση.');
   assert.deepEqual(plain(b.course('k25')), plain(a.course('k25')));
 });
 
@@ -161,6 +163,23 @@ test('what is finished wins over what is not, however often the other was tried,
     const a = tab(browser(), () => 1);
     order.forEach((i, at) => a.merge(file({ k25: { places: { x: { built: saves[i] } } } }, { when: NOW + later * at })));
     assert.deepEqual(plain(a.course('k25').places.x.built), saves[0], order.join());
+  }
+});
+
+test('a door that was finished stays finished, in the shape that the head writes: whole beside what was built', () => {
+  for (const id of ['voula', 'neos']) {
+    const door = DOORS[id], right = machine(door), [p, u] = right.moves.find(([p, u]) => mine(door, p, u)), hole = tie(door, right, p, u, null);
+    assert.ok(!judge(door, right) && judge(door, hole));
+    const finished = { been: true, built: { n: 2, text: text(right) }, whole: true, open: true }, turned = Object.fromEntries(Object.entries(finished).reverse());
+    const tried = { built: { n: 9, text: text(hole) }, been: true, invited: true }, long = { ...finished, built: { n: 12, text: text(right) } };
+    for (const [here, ...come] of [[finished, tried], [turned, tried], [tried, finished], [tried, turned], [finished, tried, finished], [tried, finished, tried], [tried, long, finished]]) for (const later of [1, -1]) {
+      const a = tab(browser(), () => NOW), mem = a.course('k25').places['k25/doors'] = { [id]: plain(here) }, memo = mem[id];
+      a.keep();
+      come.forEach((c, i) => a.merge(file({ k25: { places: { 'k25/doors': { [id]: c } } } }, { when: NOW + later * (i + 1) })));
+      assert.ok(mem[id] === memo && memo.whole && memo.open);
+      assert.equal(judge(door, built(door, memo.built)), null, `${id}: ${JSON.stringify(memo.built)}`);
+      assert.equal(memo.built.n, come.includes(long) ? 12 : 2, 'the number comes with its text');
+    }
   }
 });
 
@@ -256,7 +275,7 @@ test('the file: named after the day, readable, and it says what is in it', () =>
   Object.assign(a.course('k25'), { places: { gate: { open: true, words: ['ab', 'ba'] } }, saved: { a: 1, b: 2, c: 3 }, notes: { x: 1 }, awards: { p: 1, q: 1 } });
   a.keep();
   assert.ok(a.text().includes('\n        "gate": { "open": true, "words": ["ab", "ba"] }\n'));
-  assert.deepEqual(a.read(a.text()), { ok: true, summary: 'Πρόοδος από 23/12/2026: 3 σωσμένοι, 1 σημείωση και 2 επιτεύγματα.' });
+  assert.deepEqual(a.read(a.text()), { ok: true, summary: 'Πρόοδος από 23/12/2026: 3 σωσμένοι, 1 σημείωση και 2 διακρίσεις.' });
   assert.equal(a.merge(a.text()).summary, 'Τα είχες ήδη όλα εδώ.');
   assert.equal(a.merge(file({ k25: { seen: { door: true } } })).summary, 'Ενώθηκε με ό,τι είχες εδώ.');
 });

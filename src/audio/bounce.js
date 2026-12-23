@@ -20,10 +20,10 @@ export function ensemble(notes, shelf = {}) {
 /** → [left, right], `secs` long, from the second `from` of the piece. loud(layer): how much of it is heard. onto: two tapes that have something already. */
 export function bounce({ notes, beat }, shelf, secs, { rate = RATE, from = 0, loud = () => 1, onto } = {}) {
   const [L, R] = onto ?? [0, 0].map(() => new Float32Array(Math.ceil(secs * rate)));
-  for (const { t, d, i, n, v, l, pan } of notes) {
+  for (const { t, d, i, n, v, l, pan, fall = BAND[i].letgo } of notes) {
     const at = t * beat - from, g = v * loud(l);
     if (!g || at >= secs || at < -12) continue;
-    const { key, x, rate: own, loop } = nearest(shelf[i], n), k = (n ? 2 ** ((n - key) / 12) : 1) * own / rate, fall = BAND[i].letgo;
+    const { key, x, rate: own, loop } = nearest(shelf[i], n), k = (n ? 2 ** ((n - key) / 12) : 1) * own / rate;
     const end = d * beat, turn = (pan + 1) * Math.PI / 4, a = g * Math.cos(turn), b = g * Math.sin(turn), first = Math.round(at * rate), last = loop ? loop[1] * own : x.length - 1, back = loop ? (loop[1] - loop[0]) * own : 0;
     const die = fall ? Math.exp(-1 / (fall * rate)) : 1, over = first + Math.round(end * rate);
     let p = 0, e = 1;

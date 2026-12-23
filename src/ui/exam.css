@@ -1,6 +1,6 @@
 /* The sheet of June (exam.js): yellowed paper folded in four, typed by an office, written on with a pencil. On a wide screen it takes the
    left and leaves the right to the room and to whoever speaks. On a tall one it takes the bottom. */
-.exam-sheet{--pencil:#4a4a52;--typed:#2a2018;--tag:#ffd45e;position:absolute;z-index:4;left:max(.7rem,env(safe-area-inset-left));top:.7rem;bottom:.7rem;width:min(60%,54rem);display:flex;flex-direction:column;gap:.4rem;padding:1.1rem 1.5rem .8rem;
+.exam-sheet{--pencil:#4a4a52;--typed:#2a2018;--tag:#ffd45e;position:absolute;z-index:4;left:max(.7rem,env(safe-area-inset-left));top:calc(.7rem + var(--goal,0px));bottom:.7rem;width:min(60%,54rem);display:flex;flex-direction:column;gap:.4rem;padding:1.1rem 1.5rem .8rem;
   overflow:hidden;color:var(--typed);background:radial-gradient(circle at 88% 4%,rgba(150,96,30,.2),transparent 9rem),radial-gradient(circle at 0 100%,rgba(150,96,30,.24),transparent 15rem),#f0e3bd;box-shadow:.4rem .4rem 0 rgba(28,18,8,.5);outline:.16rem solid var(--ink);
   pointer-events:auto;text-align:left;transform:translateX(-106%);clip-path:inset(-1rem -1rem 50% -1rem);transition:transform .38s var(--out),clip-path .3s .34s var(--out)}
 .exam-sheet.on{transform:none;clip-path:inset(-1rem)}
@@ -76,7 +76,7 @@
 .exam-sheet .tag.pencil text{font:400 11px Hand,Commissioner,system-ui,sans-serif;fill:var(--pencil)}
 @keyframes exam-tag{from{opacity:0}}
 
-.exam-sheet .do{display:flex;align-items:center;justify-content:center;gap:1.1rem;min-height:3.6rem}
+.exam-sheet .do{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.2rem 1.1rem;min-height:3.6rem}
 .exam-sheet [hidden]{display:none!important}
 .exam-sheet .do>b{font:700 1.75rem/1 var(--big)}
 .exam-sheet .do>span{display:flex;gap:.7rem}
@@ -84,6 +84,13 @@
 #ui .exam-sheet .do button:active{transform:translateY(.1rem)}
 .exam-sheet .do kbd{background:var(--ink);color:var(--yellow);box-shadow:none;height:1.25rem;min-width:1.25rem;font-size:1rem}
 [data-hands=touch] .exam-sheet .do kbd{display:none}
+/* Beside «Πού ξυπνάει;»: which keys choose a circle, or that a finger presses it. */
+.exam-sheet .how{color:var(--pencil);font-size:.95rem;font-weight:600;line-height:1.2;white-space:nowrap}
+.exam-sheet .how .keys{display:flex;align-items:center;gap:.3rem}
+.exam-sheet .how .keys span:not(:last-child){margin-right:.6rem}
+.exam-sheet .how .to{width:.42rem;height:.6rem;background:currentColor;clip-path:polygon(100% 0,100% 100%,0 50%)}
+.exam-sheet .how .to.right{transform:scaleX(-1)}
+#ui:not([data-hands=touch]) .exam-sheet .how .touch,[data-hands=touch] .exam-sheet .how .keys{display:none}
 
 /* Whoever speaks has the other side of the screen meanwhile, and nothing of the game lies under the paper. */
 #ui[data-exam] :is(.stick,.jump,.bag,.dock){display:none}
@@ -102,7 +109,7 @@
   .exam-sheet .yes{font-size:1.02rem}.exam-sheet .regular{font-size:.9rem}
   #ui[data-exam] .talk{left:calc(70% + 1.4rem);right:.6rem;padding:.7rem .8rem .8rem}
   #ui[data-exam] .talk .text{font-size:1.05rem}
-  #ui[data-exam][data-hands=touch] .talk{top:calc(var(--t) + 44px + 1.5rem)}
+  #ui[data-exam][data-hands=touch] .talk{top:calc(var(--t) + max(44px,var(--row,0px)) + 1.5rem)}
 }
 @media(orientation:portrait){
   .exam-sheet{top:auto;left:.5rem;right:.5rem;bottom:max(.5rem,env(safe-area-inset-bottom));width:auto;height:61%;padding:.7rem .9rem .4rem;transform:translateY(106%)}

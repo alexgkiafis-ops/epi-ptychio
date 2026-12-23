@@ -2,6 +2,7 @@
      { x, y, z, yaw, pitch, reach, lift, through }
      yaw: the direction it looks along   pitch > 0 looks down   reach: metres back from the point
      lift: raised above that line (camera.js does it over soil)   through: put there by hand, so walls do not count
+     alone: the player stands in front of the face that is filmed, so this picture is better without him
    Each kind of shot writes itself into `to` on every frame, because what it looks at may be walking, and returns how many times
    further back than usual this screen makes it stand (the labels want to know). createLens() shows them,
    and goes from one to the next without a jump, whatever moves meanwhile. No three.js, so the tests can stand in every corner. */
@@ -9,7 +10,7 @@ import { SIDE, fit, stretch } from './camera.js';
 import { cast } from './physics.js';
 
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-const put = (to, x, y, z, yaw, pitch, reach, lift = 0, through = false) => { to.x = x; to.y = y; to.z = z; to.yaw = yaw; to.pitch = pitch; to.reach = reach; to.lift = lift; to.through = through; };
+const put = (to, x, y, z, yaw, pitch, reach, lift = 0, through = false) => { to.x = x; to.y = y; to.z = z; to.yaw = yaw; to.pitch = pitch; to.reach = reach; to.lift = lift; to.through = through; to.alone = false; };
 const LOW = .24, MARGIN = .2;   /* how close the lens gets to the ground, and to a wall */
 
 /** How much further away to stand, so that this screen shows as much from side to side as one of 16:9: about twice on a phone held upright. */
@@ -41,21 +42,38 @@ export function still(to, { from, at, across }, wide) {
 }
 
 /* Where to stand, as an angle away from the line between the two: over the player's shoulder if there is room. */
-const TURNS = [.8, -.8, 1.1, -1.1, .5, -.5, 1.5, -1.5, 0];
+const TURNS = [.8, -.8, 1.1, -1.1, 1.3, -1.3, .5, -.5, 1.5, -1.5, 0];
+/* Measured on the models. What can be in the way of the player: the head, the tip of the beak, the body and the chest. [how far ahead
+   of the middle of him, half its width, and the faces it can hide: from this height, to that]
+   FACE: half the width of the face of somebody 1.7 m tall, and how far it is ahead of the middle of him. */
+const PLAYER = [[.34, .17, 1.1, 1.75], [.65, .04, 1.1, 1.75], [0, .36, 0, 1.25], [.15, .3, 0, 1.25]], FACE = { half: .24, out: .25 };
+/** Is the player between a lens at x, z and the face of `of`? height: of the face. slack: metres more to each side. */
+function covers(x, z, of, height, player, slack) {
+  const k = (of.tall ?? 1.7) / 1.7, yaw = player.yaw ?? Math.atan2(of.x - player.x, of.z - player.z);
+  const fx = of.x + Math.sin(of.yaw) * FACE.out * k - x, fz = of.z + Math.cos(of.yaw) * FACE.out * k - z, far = Math.hypot(fx, fz) || 1;
+  for (const [ahead, half, low, high] of PLAYER) {
+    if (height < low || height > high) continue;
+    const dx = player.x + Math.sin(yaw) * ahead - x, dz = player.z + Math.cos(yaw) * ahead - z, deep = (dx * fx + dz * fz) / far;
+    if (deep > 0 && deep < far + .1 && Math.abs(dx * fz - dz * fx) / far < half + slack + FACE.half * k * deep / far) return true;
+  }
+  return false;
+}
 /** Somebody, from the player's side of him and past the player's shoulder, so that both are in the picture. Or a point { x, y, z }.
+    His face is always free: the closer the two stand, the further to the side it goes, and if that is not enough it says `alone`.
     o: { dist, height, side, yaw, pitch }. height: of what it looks at, above the feet (his face). side: metres between him and the middle of
     the picture, away from the player. Without them, whoever is big is filmed from further away. yaw is now where the picture looks: of two good places, the nearer one wins.
     It chooses its place once, where there is room, and moves along with whoever walks. Returns to => … for every frame. */
 export function portrait(world, of, player, o, yaw, wide) {
-  const man = of.yaw !== undefined, { height = man ? (of.tall ?? 1.7) * .82 : 0, side = man ? .45 : 0, pitch = .1, dist = man ? Math.max(1.3, (of.tall ?? 1.7) * 1.76) : 4 } = o;
+  const man = of.yaw !== undefined, { height = man ? (of.tall ?? 1.7) * .82 : 0, pitch = .1, dist = man ? Math.max(.6, (of.tall ?? 1.7) * 1.76) : 4, side = man ? Math.min(.45, dist * .15) : 0 } = o;
   const hx = player.x - of.x, hz = player.z - of.z, apart = Math.hypot(hx, hz), met = of !== player && apart > .3 && apart < 6;
   const front = met ? Math.atan2(hx, hz) : man ? of.yaw : yaw + Math.PI, up = Math.sin(pitch), out = Math.cos(pitch);
   /* One face fits any screen. The wider the view that was asked for, the more an upright phone has to step back. */
   const far = dist * (1 + (wide - 1) * Math.max(0, Math.min(1, (dist - 2.5) / 4)));
   /* A character may be solid himself, so look for walls from a little in front of him. */
+  const skip = Math.min(.4, far * .3);
   const room = (x, y, z, sin, cos) => {
     const most = up < 0 ? Math.min(far, Math.max(.6, (height - LOW) / -up)) : far;
-    return Math.min(most, .4 + cast(world, x - sin * out * .4, y + up * .4, z - cos * out * .4, -sin * out, up, -cos * out, Math.max(0, most - .4), MARGIN));
+    return Math.min(most, skip + cast(world, x - sin * out * skip, y + up * skip, z - cos * out * skip, -sin * out, up, -cos * out, Math.max(0, most - skip), MARGIN));
   };
   const at = a => {
     const sin = Math.sin(a), cos = Math.cos(a), across = hz * sin - hx * cos, shift = side * (met && across < 0 ? -1 : 1);
@@ -64,13 +82,20 @@ export function portrait(world, of, player, o, yaw, wide) {
   let best = null, top = -Infinity;
   if (o.yaw !== undefined) best = at(o.yaw);
   else for (const t of TURNS) {
-    const s = at(front + t + Math.PI), clear = room(of.x + s.dx, (of.y ?? 0) + height, of.z + s.dz, s.sin, s.cos) / far;
-    const hides = met && s.before > 0 && s.before < far && Math.abs(s.across) < .6;
-    const score = 4 * clear - (hides ? 2 : 0) - .35 * Math.abs(turn(yaw, s.a)) - .4 * Math.abs(Math.abs(t) - .8);
+    const s = at(front + t + Math.PI), x = of.x + s.dx, z = of.z + s.dz, back = room(x, (of.y ?? 0) + height, z, s.sin, s.cos), clear = back / far;
+    const hides = met && (man ? covers(x - s.sin * out * back, z - s.cos * out * back, of, height, player, 0) : s.before > 0 && s.before < far && Math.abs(s.across) < .6);
+    const score = 4 * clear - (hides ? 3 : 0) - .35 * Math.abs(turn(yaw, s.a)) - .4 * Math.abs(Math.abs(t) - .8);
     if (score > top) { top = score; best = s; }
   }
   const { a, sin, cos, dx, dz } = best;
-  return to => { const x = of.x + dx, y = (of.y ?? 0) + height, z = of.z + dz; put(to, x, y, z, a, pitch, room(x, y, z, sin, cos)); return far / dist; };
+  let alone = false;
+  return to => {
+    const x = of.x + dx, y = (of.y ?? 0) + height, z = of.z + dz, back = room(x, y, z, sin, cos);
+    put(to, x, y, z, a, pitch, back);
+    /* Once he is out of the picture he comes back only when there is really room for him. */
+    to.alone = alone = man && of !== player && covers(x - sin * out * back, z - cos * out * back, of, height, player, alone ? .08 : 0);
+    return far / dist;
+  };
 }
 
 /* ---------- Showing them ---------- */

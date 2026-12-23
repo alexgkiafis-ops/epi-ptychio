@@ -21,14 +21,19 @@
      asking           true while it waits      pick(step)   move the cursor, −1 or 1      confirm(i?) → true if that answered
      bars(on, { skip })   the two black bars of a scene. While they are there the stick and the jump button are away.
                       skip: show «Παράλειψη», true for the key E or the name of another key. Under a finger it is a button: on.act().
-     panel(element | null)   a place's own thing at the top of the picture while you play, such as pieces.js makes
+     panel(element | null)   a place's own thing at the top of the picture while you play, such as pieces.js makes.
+                      One that has gone takes no press, click or drag, whatever its own style says, and leaves the page when it has faded
      press(code)      a key that means nothing to the game: clicks the button of the panel that has it (button() in pieces.js)
      label(options) → { set, look, show, remove }   words over a point of the 3D: see labels.js
      place(camera, width, height, wide, world)   once a frame, after the camera is set: puts the labels where they belong (labels.js).
                       width and height are the size of the picture in CSS pixels (the window, if left out).
                       world: { solids } of the place (src/engine/physics.js). With it, a label behind a wall is not shown.
      bag(n | null, { full, from, to })   how many envelopes are left, at the top left (bag.js)
-     jumps(text)      another word on the jump button of a phone, or null
+     goal(text | null, at)   what to do now, in one sentence at the top left, and a mark over the point `at` of the 3D (goal.js).
+                      → true if the words changed. aim: { text, mark } as it stands now, for the tools
+     room({ name, restart, leave } | null)   what the menu offers for the place the player is in: «Ξεκίνα πάλι αυτό το δωμάτιο» if
+                      restart is true, «Βγες από εδώ» if leave is. null, or neither: the two rows are not there
+     jumps(text)      another word on the jump button of a phone, or null. The same word again costs nothing, so it may be said in every frame
      keys(yes)        a place has taken the keys that walk: the stick, the jump button and the bag are away
      toast({ kind, title, text })   'note' | 'award' | 'rescue' | 'grade': a slip in the corner that goes by itself (toast.js)
      book(model | null, tab)   open the notebook on 'notes' or 'progress', show new numbers in it, or close it
@@ -61,12 +66,14 @@
                       (pasted), so that the words of the answer can fit what the player did.
                       Each may return (or promise) { ok, error?, summary? } or false, and the menu says what came of it.
                       The file itself is chosen with pickFile() of src/game/transfer.js.
-     on.reset()       «Σβήσ’ τα όλα» was held down to the end */
+     on.reset()       «Σβήσ’ τα όλα» was held down to the end
+     on.again()   on.leave()   the two rows of ui.room() were pressed. The game closes the menu itself */
 import { STICK, TITLE } from '../config.js';
 import { pickFile } from '../game/transfer.js';
 import { createAsk } from './ask.js';
 import { createBag } from './bag.js';
 import { createBook } from './book.js';
+import { createGoal } from './goal.js';
 import { BASE, HALT, JUMP, KEYS, KNOB, LOUD, QUIET } from './keys.js';
 import { createLabels } from './labels.js';
 import { maths } from './maths.js';
@@ -86,6 +93,7 @@ export function createUI(root, on) {
   const cut = TITLE.lastIndexOf(' ');
   root.insertAdjacentHTML('afterbegin', `
     <div class="hud">
+      <div class="aim off" aria-hidden="true"><i></i></div>
       <div class="labels" aria-hidden="true"></div>
       <div class="scene" aria-hidden="true"><i></i><i></i></div>
       <div class="panel"></div>
@@ -94,6 +102,7 @@ export function createUI(root, on) {
       <div class="dock"><button class="prompt" tabindex="-1"><kbd></kbd><b><span></span></b><span class="what"><span class="code"></span><span class="name"></span></span></button></div>
       <button class="skip" tabindex="-1"><kbd aria-hidden="true">E</kbd><span>Παράλειψη</span></button>
       <div class="bag" hidden><b></b><span></span></div>
+      <div class="goal" hidden><i></i><p></p></div>
       <div class="toasts" aria-hidden="true"></div>
       <button class="mute" tabindex="-1" aria-label="Ο ήχος είναι κλειστός. Άνοιξέ τον." hidden>${QUIET}<kbd aria-hidden="true">M</kbd></button>
       <div class="stick" aria-hidden="true">${BASE}<i class="knob">${KNOB}</i></div>
@@ -116,6 +125,10 @@ export function createUI(root, on) {
         <section class="pause" role="dialog" aria-modal="true" aria-labelledby="pause-name">
           <h2 id="pause-name">Παύση</h2>
           <button class="go"><span class="face">Συνέχεια</span></button>
+          <div class="here" hidden>
+            <button class="row again" data-room="again"><span class="name">Ξεκίνα πάλι αυτό το δωμάτιο</span><span class="sub">ξεχνιέται μόνο ό,τι έκανες εδώ μέσα</span><i></i></button>
+            <button class="row out" data-room="leave"><span class="name">Βγες από εδώ</span><span class="sub">ό,τι έκανες μένει όπως είναι</span><i></i></button>
+          </div>
           <div class="docs">
             <button class="doc crib" data-book="notes"><b>Το σκονάκι</b><small></small><kbd aria-hidden="true">N</kbd></button>
             <button class="doc slip" data-book="progress"><b>Πρόοδος</b><small></small><i class="meter"><i></i></i></button>
@@ -153,19 +166,38 @@ export function createUI(root, on) {
   const prompt = $('.prompt'), [key, { firstChild: verb }, what] = prompt.children, [code, name] = what.children, sign = $('.mute'), rate = $('.fps');
   const hud = $('.hud'), talk = $('.talk'), thumb = $('.stick'), knob = $('.knob'), skip = $('.skip'), stand = $('.panel');
   const [heard, news] = root.querySelectorAll('.sr[aria-live]');
-  const speech = createSpeech(talk, heard, on, root);
+  const speech = createSpeech(talk, heard, on, root, () => slips());
   const asker = createAsk($('.ask'), { speech, live: heard, on, root, talk });
   const labels = createLabels($('.labels')), toasts = createToasts($('.toasts'), news), bag = createBag($('.bag'), hud), leap = $('.jump');
+  /* The arrow of the goal keeps clear of the sentence itself and, under fingers, of the thumbs. */
+  const edges = { left: 0, right: 0, top: 0, bottom: 0, for: '' };
+  const goal = createGoal($('.goal'), $('.aim'), { live: news, sound: n => on.sound(n), pad() {
+    const now = `${root.dataset.hands} ${innerWidth} ${innerHeight}`;
+    if (now === edges.for) return edges;   /* measured again only when the window or the hands change */
+    const touch = root.dataset.hands === 'touch', rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    edges.for = now; edges.left = edges.right = touch ? 56 : 2.6 * rem; edges.top = Math.max(4.6 * rem, 76); edges.bottom = touch ? Math.min(innerHeight * .42, 190) : 3.4 * rem;
+    return edges;
+  } });
   const shows = [wire(box, on), wire(pause, on)], show = s => shows.forEach(f => f(s));
   const tick = (set, yes) => { for (const el of root.querySelectorAll(`[data-set=${set}]`)) el.checked = yes; };
-  const calm = matchMedia('(prefers-reduced-motion: reduce)');
-  let shownRate = null, slow = 0, held = false, page = '', stale = true, shownPanel = null, penned = false;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)'), low = matchMedia('(max-height: 480px)');
+  let shownRate = null, slow = 0, held = false, page = '', stale = true, shownPanel = null, cleared = 0, named = '', penned = false;
   root.style.setProperty('--stick', STICK + 'px');
+  stand.inert = true;
 
+  /* A slip does not use up its time where nobody can read it: behind a menu, while a place has the keys that walk (in front of a door
+     or over a sheet it would cover what is played on), and on a phone on its side while somebody talks over a panel, because then
+     the panel, the line and the two thumbs have all of the screen (play.css, «Fingers»). */
+  const slips = () => {
+    const full = !!shownPanel && speech.saying && root.dataset.hands === 'touch' && low.matches;
+    if (root.dataset.screen !== 'play' || root.hasAttribute('data-keys') || full) toasts.hold(); else toasts.go();
+  };
   /* Whoever is not in front cannot be reached with Tab or by a screen reader. */
   const sync = () => {
     const s = root.dataset.screen, away = notebook.reading;
     title.inert = s !== 'title'; pause.inert = s !== 'menu' || page !== '' || away; keep.inert = s !== 'menu' || page !== 'keep' || away;
+    /* Behind a menu the HUD is not seen, and then it is not pressed either: a place's own buttons are in it. */
+    hud.inert = s !== 'play' || away;
     stale = true;
   };
   const screen = to => {
@@ -230,32 +262,46 @@ export function createUI(root, on) {
     if (!to) { paste.hidden = true; $('[data-do=text]').setAttribute('aria-expanded', false); said.textContent = ''; }
     (to ? $('.keep .back') : more).focus({ preventScroll: true });
   };
+  /* Into sight, if it is not: the page is longer than a phone on its side is high. Only this page moves: scrollIntoView would move #ui too. */
+  const reveal = el => {
+    const line = el.getBoundingClientRect(), box = keep.getBoundingClientRect();
+    if (!line.height) return;
+    if (line.top < box.top + 8) keep.scrollTop -= box.top + 8 - line.top; else if (line.bottom > box.bottom - 8) keep.scrollTop += line.bottom - box.bottom + 8;
+  };
+  /** What came of a press is written under the buttons it came from, where the player is looking, and the page shows it.
+      by: the button. Without one it stands where it always stood, over «Από την αρχή». */
+  const home = said.previousElementSibling;
+  const tell = (text, bad = false, by = null) => {
+    const under = by?.closest('.pair, .paste') ?? home;
+    if (said.previousElementSibling !== under) under.after(said);
+    said.classList.toggle('bad', bad); said.textContent = text;
+    reveal(said);
+  };
   /** Does it and says what came of it: the game's own words if it gave any. */
-  const report = async (work, done) => {
+  const report = async (work, done, by) => {
     let r;
     try { r = await work(); } catch (e) { r = { ok: false, error: e?.message }; }
     const bad = r === false || r?.ok === false;
-    said.classList.toggle('bad', bad);
-    said.textContent = bad ? r?.error || 'Δεν έγινε. Δοκίμασε ξανά.' : r?.summary || done;
+    tell(bad ? r?.error || 'Δεν έγινε. Δοκίμασε ξανά.' : r?.summary || done, bad, by);
     return !bad;
   };
   const ask = (name, ...args) => on[name] ? on[name](...args) : { ok: false, error: 'Αυτό δεν δουλεύει ακόμα.' };
   more.onclick = () => { on.sound('click'); turn('keep'); };
   $('.keep .back').onclick = () => { on.sound('back'); turn(''); };
   keep.addEventListener('click', async e => {
-    const what = e.target.closest('[data-do]')?.dataset.do;
+    const by = e.target.closest('[data-do]'), what = by?.dataset.do;
     if (!what) return;
     on.sound('click');
-    if (what === 'export') report(() => ask('export'), 'Κατέβηκε. Άνοιξέ το από το ίδιο μενού στον άλλον υπολογιστή.');
-    if (what === 'copy') report(() => ask('copy'), 'Αντιγράφηκε. Επικόλλησέ τη στο ίδιο μενού, εκεί που θα παίξεις.');
+    if (what === 'export') report(() => ask('export'), 'Κατέβηκε. Άνοιξέ το από το ίδιο μενού στον άλλον υπολογιστή.', by);
+    if (what === 'copy') report(() => ask('copy'), 'Αντιγράφηκε. Επικόλλησέ τη στο ίδιο μενού, εκεί που θα παίξεις.', by);
     if (what === 'file') {
       const text = await pickFile();   /* null: no file was chosen after all */
-      if (text !== null && await report(() => text ? ask('import', text, 'file') : { ok: false, error: 'Αυτό το αρχείο δεν διαβάζεται.' }, 'Ήρθε. Συνεχίζεις από εκεί που ήσουν.')) count();
+      if (text !== null && await report(() => text ? ask('import', text, 'file') : { ok: false, error: 'Αυτό το αρχείο δεν διαβάζεται.' }, 'Ήρθε. Συνεχίζεις από εκεί που ήσουν.', by)) count();
     }
-    if (what === 'text') { paste.hidden = !paste.hidden; e.target.closest('button').setAttribute('aria-expanded', !paste.hidden); if (!paste.hidden) field.focus({ preventScroll: true }); }
+    if (what === 'text') { paste.hidden = !paste.hidden; by.setAttribute('aria-expanded', !paste.hidden); if (!paste.hidden) { field.focus({ preventScroll: true }); reveal(paste); } }
     if (what === 'load') {
-      if (!field.value.trim()) { said.classList.add('bad'); said.textContent = 'Το κουτί είναι άδειο.'; return field.focus({ preventScroll: true }); }
-      if (await report(() => ask('import', field.value, 'text'), 'Ήρθε. Συνεχίζεις από εκεί που ήσουν.')) { field.value = ''; paste.hidden = true; count(); }
+      if (!field.value.trim()) { tell('Το κουτί είναι άδειο.', true, by); return field.focus({ preventScroll: true }); }
+      if (await report(() => ask('import', field.value, 'text'), 'Ήρθε. Συνεχίζεις από εκεί που ήσουν.', by)) { field.value = ''; paste.hidden = true; count(); reveal(said); }
     }
   });
   /* Letters typed in the box are letters: W must not walk the cursor away, and P must not start the game again. */
@@ -278,9 +324,7 @@ export function createUI(root, on) {
     clearTimeout(holding); holding = 0; wipe.classList.remove('holding');
     if (tell) {
       how.classList.add('again'); news.textContent = 'Δεν σβήστηκε τίποτα. Κράτα το πατημένο ως το τέλος.';
-      /* Into sight, if the page was scrolled just far enough for the button. Only this page moves: scrollIntoView would move #ui too. */
-      const line = how.getBoundingClientRect(), page = keep.getBoundingClientRect();
-      if (line.top < page.top + 8) keep.scrollTop -= page.top + 8 - line.top; else if (line.bottom > page.bottom - 8) keep.scrollTop += line.bottom - page.bottom + 8;
+      reveal(how);   /* the page may have been scrolled just far enough for the button */
     }
   };
   const hold = () => {
@@ -302,7 +346,7 @@ export function createUI(root, on) {
     const now = performance.now();
     if (now - pressed < HOLD + 1500) return;
     if (now - sure < 8000) { sure = 0; gone(); }
-    else { sure = now; said.classList.remove('bad'); said.textContent = 'Θα σβηστούν όλα. Πάτα το άλλη μία φορά για να γίνει.'; }
+    else { sure = now; tell('Θα σβηστούν όλα. Πάτα το άλλη μία φορά για να γίνει.'); }
   });
 
   /* ---------- Under a finger ---------- */
@@ -336,7 +380,13 @@ export function createUI(root, on) {
      The browser says so when that changes: nothing is measured by us. Only those who ask are told, not #ui: a custom property
      that changes on the root has every element under it styled again, the whole notebook included. */
   const tall = (el, name, ...whom) => new ResizeObserver(([e]) => { const h = Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height) + 'px'; for (const w of whom) w.style.setProperty(name, h); }).observe(el);
-  tall(stand, '--panel', talk, $('.toasts')); tall(talk, '--said', $('.toasts'));
+  tall(stand, '--panel', talk, $('.toasts')); tall(talk, '--said', $('.toasts'), $('.bag'));
+  /* The goal has the first row of the top left corner, and whatever else lives at the top begins under it: --goal, on the .hud, is how
+     far down it reaches, with the gap. It changes a few times a minute at most, and only when the sentence takes another line. */
+  new ResizeObserver(([e]) => { const h = Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height); hud.style.setProperty('--goal', h ? h + 6 + 'px' : '0px'); stale = true; }).observe($('.goal'));
+  /* What the menu offers for the room the player is in. The game does it, and closes the menu. */
+  const roomy = $('.pause .here');
+  for (const b of roomy.querySelectorAll('[data-room]')) b.onclick = () => { on.sound('click'); (b.dataset.room === 'again' ? on.again : on.leave)?.(); };
 
   const ui = {
     title() {
@@ -348,19 +398,19 @@ export function createUI(root, on) {
       const was = root.dataset.screen;
       if (notebook.reading) notebook.close();
       page = ''; root.dataset.page = '';
-      screen('play'); listen(false); speech.go(); if (!root.hasAttribute('data-keys')) toasts.go();
+      screen('play'); listen(false); speech.go(); slips();
       if (was === 'title') go.classList.add('down');
       if (was === 'menu') later(() => on.sound('back')); /* after the game has turned its sound back on */
     },
     menu(settings = on.settings) {
       page = ''; root.dataset.page = '';
-      screen('menu'); show(settings); count(); speech.hold(); toasts.hold();
+      screen('menu'); show(settings); count(); speech.hold(); slips();
       /* The pen of the notebook is a font of its own: fetch it now, so that the paper never shows in other letters first. */
       if (!penned) { penned = true; document.fonts?.load('1rem Hand', 'αa').catch(() => {}); }
       if (!notebook.reading) back.focus({ preventScroll: true });
     },
     settle() { root.dataset.from = 'now'; },
-    hands(kind) { root.dataset.hands = kind; stale = true; },
+    hands(kind) { root.dataset.hands = kind; stale = true; slips(); },
     /** Called for every move of the thumb, so it writes two transforms and reads nothing. Where the stick waits is in style.css. */
     stick(at, dx, dy) {
       if (held !== !!at) { held = !!at; thumb.classList.toggle('held', held); if (!held) thumb.style.transform = knob.style.transform = ''; }
@@ -401,10 +451,14 @@ export function createUI(root, on) {
       el ??= null;
       if (el === shownPanel) return;
       shownPanel = el;
-      /* The old one stays while it fades, like the prompt. */
-      if (el) stand.replaceChildren(el);
+      /* The old one stays while it fades, like the prompt, and then it leaves. Meanwhile nothing in it can be pressed: a button
+         nobody sees would still do its work, on a place that has already put the thing away. */
+      clearTimeout(cleared);
+      if (el) stand.replaceChildren(el); else cleared = later(() => stand.replaceChildren(), 200);
+      stand.inert = !el;
       stand.classList.toggle('on', !!el);
       root.toggleAttribute('data-panel', !!el);
+      slips();
     },
 
     /** true if there was a button for it. A caught mouse cannot click, so on a computer this is how the panel is used. */
@@ -419,14 +473,27 @@ export function createUI(root, on) {
       if (stale && !held) labels.keep(zones());
       labels.place(camera, width, height, wide, world);
       bag.place(camera, width, height);
+      goal.place(camera, width, height, performance.now() / 1000);
     },
     labels,
 
     toast(t) { toasts.show(t); },
     bag: (n, o) => bag.put(n, o),
-    jumps(text) { leap.classList.toggle('named', !!text); leap.lastChild.textContent = text ?? ''; leap.setAttribute('aria-label', text ?? 'Άλμα'); },
-    /* What has been earned waits until the player walks again: in front of a door or over a sheet it would cover what he plays on. */
-    keys(yes) { root.toggleAttribute('data-keys', !!yes); stale = true; if (yes) toasts.hold(); else if (root.dataset.screen === 'play') toasts.go(); },
+    goal: (text, at) => goal.put(text, at),
+    get aim() { return { text: goal.text, mark: goal.mark }; },
+    room(o) {
+      const [again, out] = roomy.children;
+      again.hidden = !o?.restart; out.hidden = !o?.leave; roomy.hidden = again.hidden && out.hidden;
+    },
+    /** A place may say its word in every frame: the page is only written when the word is another one. */
+    jumps(text) {
+      text = String(text ?? '');
+      if (text === named) return;
+      named = text;
+      leap.classList.toggle('named', !!text); leap.lastChild.textContent = text; leap.setAttribute('aria-label', text || 'Άλμα');
+    },
+    /* What has been earned waits until the player walks again: see slips(). */
+    keys(yes) { root.toggleAttribute('data-keys', !!yes); stale = true; slips(); },
 
     book(model, tab) {
       if (!model) {

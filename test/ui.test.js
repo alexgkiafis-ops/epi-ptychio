@@ -7,6 +7,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { box, circle } from '../src/engine/physics.js';
 import { createAsk } from '../src/ui/ask.js';
 import { glued, maths, plain, signs } from '../src/ui/maths.js';
+import { aim, createGoal } from '../src/ui/goal.js';
 import { blocked, createLabels, LIMIT, looks, project, step, strange } from '../src/ui/labels.js';
 import { asked, day, fell, first, many, mark, notes, progress, tally } from '../src/ui/sheet.js';
 
@@ -216,6 +217,43 @@ test('in a label and in a slip, only its own box is styled: the spans of ⟨M⟩
   const loose = [...css.matchAll(/([^{}]+)\{/g)].flatMap(m => m[1].split(',')).map(s => s.trim()).filter(s => /\.(label|toast|bag)\b/.test(s) && /(^|[^>\s])\s+span\b/.test(s));
   assert.deepEqual(loose, [], 'write `>span`, so that nothing mathematics adds is caught');
   assert.ok(/\.label>span\{/.test(css) && /\.toast p>span\{/.test(css));
+});
+
+/* ---------- The goal ---------- */
+const PAD = { left: 40, right: 40, top: 80, bottom: 60 };
+test('the arrow of the goal stands on its point, and at the edge of the screen on the side one has to turn to', () => {
+  const camera = eye(), view = camera.matrixWorldInverse.elements, lens = camera.projectionMatrix.elements, at = (x, y, z) => aim(view, lens, x, y, z, 1280, 720, PAD, {});
+  const ahead = at(0, 1.6, 0);
+  assert.deepEqual([ahead.edge, Math.round(ahead.x), Math.round(ahead.y)], [false, 640, 360], 'straight ahead is the middle of the picture');
+  const want = new Vector3(1, 2, 0).project(camera), seen = at(1, 2, 0);
+  assert.ok(!seen.edge && Math.abs(seen.x - (want.x + 1) * 640) < 1e-6 && Math.abs(seen.y - (1 - want.y) * 360) < 1e-6, 'where three.js says');
+  const right = at(30, 1.6, 0), left = at(-30, 1.6, 0), up = at(0, 40, 0);
+  assert.ok(right.edge && right.x === 1240 && Math.abs(right.turn) < .2, 'far to the right: on the right edge, pointing right');
+  assert.ok(left.edge && left.x === 40 && Math.abs(Math.abs(left.turn) - Math.PI) < .2);
+  assert.ok(up.edge && up.y === 80 && Math.abs(up.turn + Math.PI / 2) < .2, 'above: under the row of the goal itself, pointing up');
+  /* Behind the camera a picture would show it mirrored. The arrow says which way to turn, and never «look at the sky». */
+  const back = at(3, 1.6, 20), over = at(-3, 9, 20), straight = at(0, 1.6, 20);
+  assert.ok(back.edge && back.x > 900 && back.y >= 360, `behind and to the right: ${back.x}, ${back.y}`);
+  assert.ok(over.edge && over.x < 400 && over.y >= 360, 'behind, to the left and high up: still left and not up');
+  assert.ok(straight.edge && straight.y === 660 && Math.abs(straight.x - 640) < 1, 'straight behind: at the bottom, «turn round»');
+  for (let i = 0; i < 300; i++) { const p = at(Math.sin(i) * 40, Math.cos(i * 1.7) * 20, Math.sin(i * 2.3) * 40); assert.ok(p.x >= 40 - 1e-6 && p.x <= 1240 + 1e-6 && p.y >= 80 - 1e-6 && p.y <= 660 + 1e-6 && Number.isFinite(p.turn), `point ${i} is on the screen`); }
+});
+
+test('a goal is one sentence: it moves and sounds when its words change, and only then', () => {
+  const box = page(), words = box.appendChild(page()), pin = page(), arrow = pin.appendChild(page()), heard = [], live = {};
+  box.querySelector = () => words; pin.firstChild = arrow; Object.defineProperty(box, 'offsetWidth', { get: () => 0 });
+  const goal = createGoal(box, pin, { live, sound: n => heard.push(n), pad: () => PAD }), camera = eye();
+  assert.equal(goal.put('Πήγαινε στην πόρτα'), true); assert.equal(goal.put('Πήγαινε στην πόρτα'), false, 'the same words again change nothing');
+  assert.deepEqual([heard, box.hidden, words.innerHTML, live.textContent, goal.text, goal.mark], [['goal'], false, 'Πήγαινε στην πόρτα', 'Τώρα: Πήγαινε στην πόρτα', 'Πήγαινε στην πόρτα', null]);
+  assert.ok(box.classList.contains('new'));
+  goal.place(camera, 1280, 720, 0); assert.equal(goal.mark, null, 'without a point there is no arrow');
+  assert.equal(goal.put('Πήγαινε στην πόρτα', { x: 0, y: 1.6, z: 0 }), false, 'a point for the same words is no news');
+  goal.place(camera, 1280, 720, 0); assert.equal(goal.mark, 'seen'); assert.match(pin.style.transform, /^translate3d\(640px,35\dpx,0\)$/);
+  let there = { x: 0, y: 1.6, z: 30 };
+  goal.put('Χτύπα το w = a_1', o => there && Object.assign(o, there)); goal.place(camera, 1280, 720, 0);
+  assert.deepEqual([goal.mark, pin.classList.contains('edge'), heard.length], ['edge', true, 2]); assert.equal(words.innerHTML, 'Χτύπα το w = a<sub>1</sub>', 'mathematics is set as everywhere');
+  there = null; goal.place(camera, 1280, 720, 0); assert.deepEqual([goal.mark, pin.classList.contains('off')], [null, true], 'a function that gives null hides it');
+  assert.equal(goal.put(null), true); assert.deepEqual([box.hidden, goal.text, heard.length], [true, null, 2], 'no goal: no box, and no sound for that');
 });
 
 /* ---------- Questions ---------- */

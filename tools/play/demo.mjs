@@ -26,6 +26,7 @@ export default async p => {
   s = await p.state();
   ok('and gives the player back', s.mode === 'play' && !s.bars);
   ok('a free scene goes on beside the player', s.scenes.some(c => c.id.includes('stroll')));
+  ok('the goal: one sentence at the top left, and an arrow for where', /μοχλό/.test(s.goal?.text ?? '') && !!s.goal.mark && p.goals.length > 0, JSON.stringify(s.goal));
 
   /* ---------- Labels, characters, what the body does ---------- */
   await p.look(230, 25); await p.shot('02-labels');
@@ -93,6 +94,14 @@ export default async p => {
   ok('after a question a turn to the side is only that', Math.abs(await get('game.camera.pitch') - level) < .01, `${((await get('game.camera.pitch') - level) * 180 / Math.PI).toFixed(1)}°`);
   ok('both answers are remembered', JSON.stringify((await p.state()).memory.answers) === '{"0":true,"1":true}');
 
+  /* Beak to nose: the face of the one who speaks stays free, so the pigeon and its shadow are not in the picture. */
+  await p.warp(2.2, 1.6, 90); await p.use('porter'); await p.wait(1.2); await p.shot('06-close');
+  const shown = () => get(`(() => { const h = ${hero}; return game.place.scene.children.filter(o => !o.isLight && o.visible && Math.hypot(o.position.x - h.x, o.position.z - h.z) < .05).length; })()`);
+  ok('from close by the pigeon does not stand before his face', await shown() === 0);
+  await p.until('!game.ui.typing'); await p.choose(2); await p.wait(1.4);
+  ok('and comes back when it steps away', await shown() === 2);
+  await p.read(); await p.wait(.4);
+
   /* ---------- Carrying and throwing ---------- */
   await p.use('box'); await p.wait(.4);
   ok('carry: it is on the head', await get(`${hero}.carrying === ${probe}.crate`));
@@ -149,6 +158,10 @@ export default async p => {
   ok('then slower, and sad', await get(`${hero}.speed === .5 && ${hero}.doing === 'sad'`));
   await p.wait(2.5);
   ok('and as before', await get(`${hero}.speed === 1 && !${hero}.frozen && !${hero}.doing`));
+  await p.use('cold'); await p.travel('yard'); await p.travel('k25/demo');
+  let slow = 0;
+  for (let i = 0; i < 8; i++) { await p.wait(.25); if (await get(`${hero}.speed !== 1 || !!${hero}.doing`)) slow++; }
+  ok('whoever leaves while frozen is well when he comes back', !slow, slow ? `${slow} of 8 times` : '');
   if (!phone) { await p.key('KeyG'); ok('on.key', await get('game.place.on.last') === 'KeyG'); }
 
   /* ---------- Music and air. They are made in real time, in the background ---------- */
@@ -182,12 +195,12 @@ export default async p => {
   await p.run(`void game.travel('k25/demo')`); await p.until('game.name === "k25/demo" && game.mode === "play"');
   ok('spawn(from): in by the door of the gallery', await get(`${hero}.x > 6 && game.place.from === 'gallery'`));
   s = await p.state();
-  ok('the world is as he left it, and once is once', s.memory.visits === 3 && !s.scenes.some(c => /hello/.test(c.id)) && await get('!game.place.world.solids.some(s => s.barrier === "gate")'));
+  ok('the world is as he left it, and once is once', s.memory.visits === 4 && !s.scenes.some(c => /hello/.test(c.id)) && await get('!game.place.world.solids.some(s => s.barrier === "gate")'));
   if ((await p.state()).place === 'k25/demo') { await p.go(.85, 4.6); await p.look(0, 9); await p.walk(0, 1, .6); await p.until('game.name === "yard" && game.mode === "play"', 5); }
   await p.wait(1);
   ok('exit: over the threshold into the yard, along the wall too', await get('game.name') === 'yard' && await get('Math.abs(game.hero.x - 5) < 2'));
   ok('one desk has left the pile', await get('game.place.step()') === 1);
-  await p.until('game.mem.bag', 15); await p.read();   /* the door opens to whoever has his bag, and granny throws it to whoever stands here */
+  await p.use('granny'); await p.until('game.mem.bag', 15); await p.read();   /* the door opens to whoever has his bag, and granny hands it over to whoever talks to her */
   await p.use('k25');
   ok('the door of the course leads back to where he was', (await p.state()).place === 'k25/demo');
 
@@ -199,13 +212,27 @@ export default async p => {
   ok('it always starts in the yard', await get('game.name') === 'yard');
   await p.use('k25');
   s = await p.state();
-  ok('and resumes there, with everything', s.place === 'k25/demo' && s.memory.open && s.memory.boxes === 1 && s.memory.words === 1 && s.memory.visits === 5, JSON.stringify(s.memory));
+  ok('and resumes there, with everything', s.place === 'k25/demo' && s.memory.open && s.memory.boxes === 1 && s.memory.words === 1 && s.memory.visits === 6, JSON.stringify(s.memory));
   await get(`game.say({ who: 'Δοκιμή', text: 'Αυτό ειπώθηκε πριν φύγει.' }), 0`);
   await p.travel('k25'); await p.wait(.6);
   said = await p.read();
   ok('travel begins a new count of lines', !words(said).includes('πριν φύγει') && p.heard.some(l => l.text.includes('πριν φύγει')), words(said));
   ok('the one who was freed sits in class', await get('game.place.count') === 1 && await get('game.spots.some(s => s.id === "seat-loop")'));
   await p.use('seat-loop'); await p.wait(.5); await p.shot('16-class');
+
+  /* ---------- Whoever is stuck: the same room once more, or out of it. The two rows of the menu ---------- */
+  await p.read(); await p.travel('k25/demo'); await p.wait(.5);
+  s = await p.state();
+  ok('the goal follows what is remembered', /Πέρνα από την πύλη/.test(s.goal?.text ?? ''), JSON.stringify(s.goal));
+  await get('game.pause()'); await p.wait(.4);
+  const menu = (await p.state()).menu ?? '';
+  ok('the menu offers both, and says what each costs', /Ξεκίνα πάλι αυτό το δωμάτιο/.test(menu) && /Βγες από εδώ/.test(menu) && /μόνο ό,τι έκανες εδώ/.test(menu), menu.slice(0, 200));
+  await p.shot('17-menu');
+  await p.click('.pause .again'); await p.until('game.name === "k25/demo" && game.mode !== "travel" && game.mode !== "menu"', 20); await p.wait(.5);
+  s = await p.state();
+  ok('restart(): what was done in this room is forgotten, and nothing else', s.place === 'k25/demo' && s.memory.open && !s.memory.boxes && !s.memory.words && Math.hypot(s.at.x, s.at.z - 3.6) < .6 && await get('game.progress("k25").saved') === 1, JSON.stringify(s.memory));
+  await p.read(); await get('game.pause()'); await p.wait(.4); await p.click('.pause .out'); await p.until('game.name === "yard" && game.mode === "play"', 20); await p.wait(.4);
+  ok('«Βγες από εδώ»: out through its exit, and the goal of the room goes with it', !/πύλη/.test((await p.state()).goal?.text ?? ''), JSON.stringify((await p.state()).goal));
 
   const odd = p.page.logs.filter(l => !/AudioContext was not allowed|GPU stall|GL Driver|\[vite\]/.test(l));
   ok('nobody complained in the console', !odd.length, odd.slice(0, 5).join(' | '));
