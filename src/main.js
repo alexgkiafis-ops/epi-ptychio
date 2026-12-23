@@ -30,6 +30,7 @@ import { save } from './game/save.js';
 import { createStage } from './game/stage.js';
 import { copy, download } from './game/transfer.js';
 import { createActor } from './people/actor.js';
+import { createHeading } from './engine/heading.js';
 import { footing } from './people/steer.js';
 import { avatar } from './player/avatar.js';
 import { RUN, drive, motor } from './player/motor.js';
@@ -418,6 +419,7 @@ async function start() {
   /* ---------- One step ---------- */
   const hero = createHero({ motor: () => m, avatar: pigeon });
   const who = { x: 0, y: 0, z: 0, yaw: 0, moving: false }, want = { x: 0, z: 0, jump: false }, to = {};
+  const heading = createHeading();   /* a key that is held keeps its direction while the picture changes */
   let fixed = null;   /* a frame that stands still: { from, at, across } */
   /** Where the pigeon is for the eye, which lags behind sudden corrections. */
   function feel() {
@@ -425,6 +427,7 @@ async function start() {
     return who;
   }
   function frame(f, secs = .8) {
+    heading.keep(heading.yaw(!fixed && !shot ? cam.yaw : to.yaw, input), input);
     fixed = f?.from ? f : null;
     reframe(cam, fixed ? null : f);
     lens.go(secs);
@@ -435,7 +438,7 @@ async function start() {
     if (d > Math.max(.05, m.speed ** 2 / 90)) { want.x = dx / d; want.z = dz / d; } else { errand = null; done(); }
   }
   function play(dt) {
-    const loose = !fixed && !shot;
+    const loose = !fixed && !shot, looked = cam.yaw;
     if (loose && (input.turnX || input.turnY)) look(cam, input.turnX, input.turnY);
     input.turnX = input.turnY = 0;
     swing(cam, loose ? input.lookX : 0, loose ? input.lookY : 0, dt, input.speed);
@@ -445,7 +448,7 @@ async function start() {
     if (errand) march();
     else if (!watching && !ui.asking) {
       /* W goes where the picture looks. */
-      const yaw = loose ? cam.yaw : to.yaw, sin = Math.sin(yaw), cos = Math.cos(yaw), { right, ahead } = input;
+      const yaw = heading.yaw(loose ? cam.yaw : to.yaw, input, cam.yaw - looked, loose && !cam.frame), sin = Math.sin(yaw), cos = Math.cos(yaw), { right, ahead } = input;
       want.x = ahead * sin - right * cos; want.z = ahead * cos + right * sin;
     }
     want.jump = game.jump && !watching; game.jump = false;

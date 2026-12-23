@@ -636,8 +636,8 @@ export function createPlace(game) {
       /* From above only while there is something to be read or laid on the floor. */
       const busy = f && (f === T ? swept() && walked() < 6 : f === L ? !mem.lamp : f === B ? mem.wish && !mem.bridge : help || f.held || !f.missing.length);
       if (!pulling && linger > 0) linger -= dt;
-      const hand = area === 'turnstile' && (swept() || sweep.on) && !reading() && walked() < 6 && h.x > P.bar.x - 2.2 && h.x < 1 && Math.abs(h.z) < 8;
-      const on = paper ? 'paper' : shining ? null : testing || blame.tolls && area === 'tolls' && near(P.lever, h, 1.9) ? 'trial' : pulling || linger > 0 ? 'pull' : hand ? 'bar' : busy && f.inside(who.x, who.z, .5) ? f.id : null;
+      const hand = area === 'turnstile' && (swept() || sweep.on) && !reading() && walked() < 6 && h.x > P.bar.x - 2.2 && h.x < (frameOn === 'bar' ? 2.4 : 1) && Math.abs(h.z) < (frameOn === 'bar' ? 9.4 : 8);
+      const on = paper ? 'paper' : shining ? null : testing || blame.tolls && area === 'tolls' && near(P.lever, h, 1.9) ? 'trial' : pulling || linger > 0 ? 'pull' : hand ? 'bar' : busy && f.inside(who.x, who.z, frameOn === f.id ? 1.9 : .5) ? f.id : null;
       if (on !== frameOn) { frameOn = on; game.frame(on === 'paper' ? VIEWS.paper(document.documentElement.clientWidth, document.documentElement.clientHeight) : VIEWS[on] ?? (on ? f.frame : null), on === 'bar' ? 1.2 : .9); }
       /* A book is heard before it is seen. */
       if ((glint -= dt) < 0) { glint = 4; for (const [id, p] of BOOKS) if (!hasBook(game, id) && near(p, h, 7)) game.sound('glint', { x: p.x, z: p.z, far: 3 }); }
