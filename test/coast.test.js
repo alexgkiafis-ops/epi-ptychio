@@ -62,7 +62,7 @@ test('there is always a goal, it is short, and it names what its arrow stands on
   say({}, { high: true }, /Κατέβα στην πλατεία/); say({}, { bag: false }, /Μίλα στη γιαγιά/); say({ met: true }, { bag: false }, /τσάντα/); say({ met: true }, {}, /Ακολούθησε/);
   const T = { area: 'turnstile' }, on = { met: true, pier: true };
   say(on, T, /^Σπρώξε την μπάρα, στην είσοδο/); say({ ...on, hands: 1 }, T, /^Ρίξε κέρμα/); say({ ...on, hands: 2 }, { ...T, lamp: 'open' }, /πέρνα/); say({ ...on, hands: 2 }, T, /^Ρίξε κέρμα/);
-  say({ ...on, hands: 3 }, { ...T, past: true }, /πορτάκι/); say({ ...on, hands: 4 }, T, /ρίξε κέρμα/); say({ ...on, hands: 4, rails: { 'locked b': 1 } }, { ...T, lamp: 'open' }, /ρίξε κέρμα/);
+  say({ ...on, hands: 3 }, { ...T, past: true }, /πορτάκι/); say({ ...on, hands: 4, rails: { 'locked b': 1 } }, { ...T, past: true }, /Γύρνα από το μπλε πορτάκι/); say({ ...on, hands: 4 }, T, /ρίξε κέρμα/); say({ ...on, hands: 4, rails: { 'locked b': 1 } }, { ...T, lamp: 'open' }, /ρίξε κέρμα/);
   say({ ...on, hands: 4, rails: { 'locked b': 1, 'open b': 1 } }, { ...T, lamp: 'open' }, /σπρώξε/); say({ ...on, hands: 4, rails }, T, /Μίλα στη γιαγιά/); say({ ...on, hands: 4, rails, letters: true }, T, /τρεις φορές/);
   say(done, T, /Στάσου στον κύκλο Κλειδωμένο/);
   const read = o => ({ ...T, floor: floor({ reading: { free: false, i: 0, ready: true, at: 'locked', pressed: null, ...o } }) });

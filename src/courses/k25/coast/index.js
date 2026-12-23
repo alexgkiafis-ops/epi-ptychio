@@ -105,8 +105,6 @@ export function createPlace(game) {
   } });
   const walked = () => mem.walked ?? 0, hands = () => mem.hands ?? 0;
   const swept = () => hands() > 3, reading = () => !!mem.ribbon && walked() < 6;
-  /* While grandma explains the machine the bar is only turned by hand: nobody has to run round it after every push. */
-  const stays = () => swept() && walked() < 6;
   const past = () => h.x < P.bar.x - .2 && h.x > -46;
   let gate = null;
   /** The little gate lets one out, and whoever has come back through it once finds it open. */
@@ -133,7 +131,8 @@ export function createPlace(game) {
       if (from === 'locked') { game.sound('bar-locked', P.bar); game.shake(.12); }
       else {
         game.sound('bar', P.bar); room.turnBar(); room.turnstile({ open: false }); game.sound('red', { ...P.bar, delay: .5 });
-        if (!stays()) await h.fly({ x: h.x < P.bar.x ? P.bar.x + 1.3 : P.beyond.x, y: 1, z: P.beyond.z }, .55, { arc: .12 });
+        /* Whoever pushes it unlocked goes through, always: that is what the machine says happens. The little gate beside it lets him back. */
+        await h.fly({ x: h.x < P.bar.x ? P.bar.x + 1.3 : P.beyond.x, y: 1, z: P.beyond.z }, .55, { arc: .12 });
       }
       await happened('a', from);
     } finally { turning = false; }

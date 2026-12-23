@@ -44,16 +44,16 @@ export default async p => {
     await wants('Ακολούθησε τη γιαγιά'); await p.go(-3, 1.5, { near: 1 }); await p.wait(2.5); await p.shot('06-pier'); await quiet(); ok('pier', (await mem()).pier);
   };
   const hands = async () => {
-    await wants('Σπρώξε την μπάρα του τουρνικέ', true); await push(); await p.shot('07-shut'); await quiet(); heard('Θέλει ένα κέρμα');
+    await wants('Σπρώξε την μπάρα, στην είσοδο', true); await push(); await p.shot('07-shut'); await quiet(); heard('Θέλει ένα κέρμα');
     await wants('Ρίξε κέρμα'); await coin(); await quiet(); heard('Τώρα ξεκλείδωσε');
     await wants('πέρνα'); await push(); await p.shot('08-beyond'); ok('he is on the other side', await get(`game.hero.x < ${P}.P.bar.x`)); await quiet(); heard('κλείδωσε ξανά');
     await wants('πορτάκι'); await p.go(-6, 0, { near: 1.5 }); await p.wait(1); await p.shot('09-sand'); await until(`game.mem.hands > 3 || ${P}.talking`, 12); await quiet(); ok('the mind is there', (await mem()).hands === 4);
-    for (let i = 0; i < 8 && Object.keys((await mem()).rails ?? {}).length < 4; i++) { const g = await goal(); await (/κέρμα/.test(g) ? coin : push)(); if (!i) { await p.shot('10-rail'); } await quiet(); }
+    for (let i = 0; i < 8 && Object.keys((await mem()).rails ?? {}).length < 4; i++) { const g = await goal(); await (/κέρμα/.test(g) ? coin : push)(); if (!i) { await p.shot('10-rail'); } await quiet(); if (await get(`game.hero.x < ${P}.P.bar.x`)) { await wants('Γύρνα από το μπλε πορτάκι'); await p.go(-9, 2, { near: 1 }); await p.wait(.4); } }
     heard('λέγεται αυτόματο'); await p.shot('11-four');
   };
   const letters = async () => {
-    await wants('Μίλα στη γιαγιά, δίπλα στο τουρνικέ', true); await p.use('granny'); await quiet(); ok('letters', (await mem()).letters); await p.shot('12-letters');
-    await wants('Κάνε τρία πράγματα'); await coin(); await p.shot('12b-bar'); await push(); await wants('2 από 3'); await coin(); await p.wait(.5); await p.shot('13-ribbon'); await quiet(); heard('Αυτά που έκανες, με τη σειρά'); ok('ribbon', (await mem()).ribbon);
+    await wants('Μίλα στη γιαγιά, στην είσοδο του μόλου', true); await p.use('granny'); await quiet(); ok('letters', (await mem()).letters); await p.shot('12-letters');
+    await wants('τρεις φορές'); await coin(); await p.shot('12b-bar'); await push(); ok('he goes through every time', await get(`game.hero.x < ${P}.P.bar.x`)); await wants('Γύρνα από το μπλε πορτάκι'); await p.go(-9, 2, { near: 1 }); await p.wait(.4); await wants('2 από 3'); await coin(); await p.wait(.5); await p.shot('13-ribbon'); await quiet(); heard('Αυτά που έκανες, με τη σειρά'); ok('ribbon', (await mem()).ribbon);
   };
   const walking = async () => {
     const T = 'turnstile';

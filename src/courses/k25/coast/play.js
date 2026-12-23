@@ -96,7 +96,8 @@ function turnstile(mem, now) {
   if (!mem.pier) return { text: 'Ακολούθησε τη γιαγιά ως τον μόλο', at: ['granny'] };
   if (hands < 3 && !now.past) return now.lamp === 'open' ? { text: 'Σπρώξε την μπάρα και πέρνα', at: ['bar'] } : hands < 1 ? { text: 'Σπρώξε την μπάρα, στην είσοδο του μόλου', at: ['bar'] } : { text: 'Ρίξε κέρμα στη σχισμή, δίπλα στην μπάρα', at: ['slot'] };
   if (hands < 4 && now.sweeping) return { text: 'Άκου τη γιαγιά', at: ['granny'] };
-  if (hands < 4) return { text: 'Γύρνα στη γιαγιά από το πορτάκι', at: now.past ? ['gate'] : ['granny'] };
+  if (hands < 4) return { text: 'Γύρνα στη γιαγιά από το μπλε πορτάκι', at: now.past ? ['gate'] : ['granny'] };
+  if (now.past && !(now.made > 2)) return { text: 'Γύρνα από το μπλε πορτάκι, δίπλα στην μπάρα', at: ['gate'] };
   if (railsSeen(mem) < 4) { const l = untried(mem, now.lamp); return { text: TRY[l], at: WHERE[l] }; }
   if (!mem.letters) return { text: 'Μίλα στη γιαγιά, στην είσοδο του μόλου', at: ['granny'] };
   if (!mem.ribbon) return now.made > 2 ? { text: 'Άκου τη γιαγιά', at: ['granny'] } : { text: now.made ? `Σπρώξε ή ρίξε κέρμα, τρεις φορές: ${now.made} από 3` : 'Σπρώξε ή ρίξε κέρμα, τρεις φορές', at: ['bar'] };
