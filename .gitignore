@@ -1,0 +1,32 @@
+# dependencies / build
+node_modules/
+dist/
+.output/
+.wxt/
+*.zip
+*.crx
+
+# extension signing key — never commit
+*.pem
+
+# local env / secrets
+.env
+.env.*
+!.env.example
+
+# lecture media — we never store Uniflix video
+*.mp4
+*.webm
+*.m4a
+*.wav
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+
+# course PDFs — licence unknown, keep local
+material/
+
+# Vercel link, local to each machine
+.vercel/

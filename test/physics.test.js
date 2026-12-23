@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { body, box, cast, circle, floorAt, move, poly, turned } from '../src/engine/physics.js';
+
+const near = (a, b, e = 1e-3) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
+const run = (world, b, vx, vz, seconds, g = 20) => { for (let i = 0; i < seconds * 60; i++) { b.vx = vx; b.vz = vz; move(world, b, 1 / 60, g); } return b; };
+
+test('a wall stops you at your own radius and lets you slide along it', () => {
+  const world = { solids: [box(2, 4, -10, 10, 0, 3)] };
+  const b = run(world, body(), 5, 1, 1);
+  near(b.x, 2 - b.r); near(b.z, 1, .02);
+  assert.equal(b.touching.length, 1); near(b.touching[0].nx, -1);
+});
+
+test('polygons work in either winding, and turned boxes match three.js rotation', () => {
+  const cw = [[0, 0], [0, 2], [2, 2], [2, 0]], ccw = [...cw].reverse();
+  for (const pts of [cw, ccw]) near(run({ solids: [poly(pts, 0, 2)] }, body(-2, 0, 1), 5, 0, 1).x, -.34);
+  const s = turned(0, 0, 1, 4, Math.PI / 2, 0, 1); /* long side now along x */
+  near(s.x1, 2); near(s.z1, .5);
+  const q = turned(0, 0, 0, 2, Math.PI / 4, 0, 1); /* rotation.y = 45° sends +z towards +x */
+  assert.ok(q.points.some(([x, z]) => x > .7 && z > .7));
+});
+
+test('corners and circles push along the shortest way out', () => {
+  const b = run({ solids: [box(0, 2, 0, 2, 0, 2)] }, body(-.1, 0, -.1), 0, 0, .1);
+  near(Math.hypot(b.x, b.z), b.r); near(b.x, b.z);
+  const c = run({ solids: [circle(0, 0, 1, 0, 2)] }, body(-3, 0, .01), 5, 0, 1);
+  near(Math.hypot(c.x, c.z), 1 + c.r, .01);
+});
+
+test('small ledges are climbed, taller ones need a jump, and you land on top', () => {
+  const world = { solids: [box(1, 5, -2, 2, 0, .14)] };
+  near(run(world, body(), 3, 0, 1).y, .14);
+  const tall = { solids: [box(1, 5, -2, 2, 0, .4)] };
+  near(run(tall, body(), 3, 0, 1).x, 1 - .34);
+  const b = body(); b.vy = 6; b.grounded = false;
+  run(tall, b, 3, 0, 1); near(b.y, .4); assert.ok(b.grounded);
+});
+
+test('walking off a ledge falls, stepping off a kerb does not', () => {
+  const kerb = { solids: [box(-5, 1, -2, 2, 0, .14)] }, b = body(0, .14, 0);
+  let air = 0;
+  for (let i = 0; i < 40; i++) { b.vx = 3; move(kerb, b, 1 / 60, 20); air += !b.grounded; }
+  assert.equal(air, 0); near(b.y, 0);
+  const high = { solids: [box(-5, 1, -2, 2, 0, 1)] }, c = body(0, 1, 0);
+  for (let i = 0; i < 60; i++) { c.vx = 3; move(high, c, 1 / 60, 20); air += !c.grounded; }
+  assert.ok(air > 5); near(c.y, 0);
+});
+
+test('fast movement and long frames do not tunnel through walls', () => {
+  const world = { solids: [box(2, 2.2, -10, 10, 0, 3)] };
+  for (const dt of [1 / 240, 1 / 60, 1 / 10, .25]) {
+    const b = body();
+    for (let i = 0; i < 40; i++) { b.vx = 12; move(world, b, dt, 20); assert.ok(b.x < 2, `x ${b.x} at dt ${dt}`); }
+  }
+});
+
+test('rays stop at walls, pillars and roofs, and ignore cam: false', () => {
+  const world = { solids: [box(2, 4, -1, 1, 0, 3), circle(0, 5, 1, 0, 3), box(-3, -2, -1, 1, 0, 3, { cam: false }), box(-9, 9, -9, 9, 3.5, 4)] };
+  near(cast(world, 0, 1, 0, 1, 0, 0, 10, .25), 1.75);
+  near(cast(world, 0, 1, 0, 0, 0, 1, 10, .25), 3.75);
+  near(cast(world, 0, 1, 0, -1, 0, 0, 10, .25), 10);
+  near(cast(world, 0, 1, 0, 0, 1, 0, 10, .25), 2.25);
+  near(cast(world, 0, 5, 0, 1, 0, 0, 10, .25), 10);
+});
+
+test('the floor is the highest top you could step onto', () => {
+  const world = { solids: [box(0, 2, 0, 2, 0, .1), box(0, 2, 0, 2, 0, 1)] };
+  near(floorAt(world, 1, 1, .3, 0), .1); near(floorAt(world, 1, 1, .3, 1), 1); near(floorAt(world, 5, 5, .3, 1), 0);
+});

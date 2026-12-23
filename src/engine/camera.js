@@ -1,0 +1,85 @@
+/* Camera behind the player. Pure maths, so the tests can check that it never leaves the yard. */
+import { cast, floorAt } from './physics.js';
+
+/** Angles in radians. pitch > 0 looks down on the player. */
+export const LENS = { fov: 55, near: .1, far: 160 };
+export const EYE = 1.38;        /* what it looks at, above the player's feet */
+const FAR = 5.2, CLOSE = 2.7, MARGIN = .2; /* MARGIN clears the corners of the near plane, up to 21:9 */
+export const PITCH = { min: -.42, start: .16, max: 1.15 };
+const STEEP = 1.54, LOW = .24;  /* how close the lens gets to the ground */
+
+export const follow = (yaw = 0) => ({ yaw, pitch: PITCH.start, reach: FAR, tilt: PITCH.start, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, spinX: 0, spinY: 0, idle: 9, settled: false });
+
+/* yaw is the direction the camera looks along, so it stands on the other side.
+   The ground stops it too, and very steep views stay closer, so it never rises above the roofs. */
+function reach(world, c, pitch, ground) {
+  const up = Math.sin(pitch), out = Math.cos(pitch);
+  let max = FAR - 2 * Math.max(0, pitch - .6);
+  if (up < 0) max = Math.min(max, Math.max(.4, (c.ty - ground - LOW) / -up));
+  return cast(world, c.tx, c.ty, c.tz, -Math.sin(c.yaw) * out, up, -Math.cos(c.yaw) * out, max, MARGIN);
+}
+
+export function look(c, dx, dy) {
+  c.yaw -= dx;
+  c.pitch = Math.max(PITCH.min, Math.min(PITCH.max, c.pitch + dy));
+  c.idle = 0;
+}
+
+/* The arrow keys: radians a second, and how quickly the camera gathers that speed and brakes. */
+const SWING = { yaw: 2.4, pitch: 1.3, start: 10, stop: 18 };
+
+/** Arrow keys. x, y: -1, 0 or 1, positive to the right and down. speed: the player's own setting.
+    Worked out exactly, so it turns as far on a slow computer as on a fast one. */
+export function swing(c, x, y, dt, speed = 1) {
+  const turn = (name, want) => {
+    const ease = want ? SWING.start : SWING.stop, k = 1 - Math.exp(-dt * ease), off = c[name] - want;
+    c[name] = want || Math.abs(off) > .01 ? want + off * (1 - k) : 0;
+    return want * dt + off * k / ease;
+  };
+  const dx = turn('spinX', x * SWING.yaw * speed), dy = turn('spinY', y * SWING.pitch * speed);
+  if (dx || dy) look(c, dx, dy);
+}
+
+/** who: { x, y, z, yaw, moving }. snap: skip all smoothing, after a teleport. */
+export function track(c, world, who, dt, snap = false) {
+  snap ||= !c.settled;
+  c.settled = true;
+  c.idle += dt;
+  const ease = s => snap ? 1 : 1 - Math.exp(-dt * s);
+
+  /* Left alone for a moment the camera drifts behind the player, so one hand is enough to play.
+     Running towards the camera is left alone: swinging round there makes people dizzy. */
+  if (who.moving && c.idle > 1.1) {
+    const d = Math.atan2(Math.sin(who.yaw - c.yaw), Math.cos(who.yaw - c.yaw));
+    if (Math.abs(d) < 2.5) c.yaw += Math.sin(d) * 1.5 * dt;
+  }
+
+  c.tx = who.x; c.tz = who.z;
+  c.ty += (who.y + EYE - c.ty) * ease(13);
+  const ground = Math.min(who.y, c.ty - EYE);
+
+  /* If a wall is right behind, rise and look down instead of pressing into the player's neck. */
+  let tilt = c.pitch, room = reach(world, c, tilt, ground);
+  if (room < CLOSE) {
+    let lo = tilt, hi = null, best = room, bestTilt = tilt;
+    for (let p = tilt; p < STEEP;) {
+      p = Math.min(STEEP, p + .1);
+      const r = reach(world, c, p, ground);
+      if (r > best) { best = r; bestTilt = p; }
+      if (r >= CLOSE) { hi = p; break; }
+      lo = p;
+    }
+    if (hi !== null) for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; reach(world, c, m, ground) >= CLOSE ? hi = m : lo = m; }
+    tilt = hi ?? bestTilt;
+  }
+  c.tilt += (tilt - c.tilt) * ease(tilt > c.tilt ? 12 : 5);
+  room = reach(world, c, c.tilt, ground);
+  /* In at once, out slowly. */
+  c.reach = room < c.reach ? room : c.reach + (room - c.reach) * ease(4);
+
+  c.x = c.tx - Math.sin(c.yaw) * Math.cos(c.tilt) * c.reach;
+  c.y = c.ty + Math.sin(c.tilt) * c.reach;
+  c.z = c.tz - Math.cos(c.yaw) * Math.cos(c.tilt) * c.reach;
+  /* Raised beds do not stop the camera, so lift it out of their soil. */
+  c.y = Math.max(c.y, floorAt(world, c.x, c.z, MARGIN, .5) + LOW);
+}

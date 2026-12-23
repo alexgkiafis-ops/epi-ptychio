@@ -1,0 +1,162 @@
+/* A small collision world. Every solid is a convex footprint on the ground (polygon or circle)
+   stretched from y0 up to y1. Characters are upright cylinders.
+   x → east, z → south, y → up, metres. No dependencies, so the tests run it in Node. */
+
+/** Ledges up to this height are walked over instead of bumped into. */
+export const STEP = .2;
+
+/* ---------- Building solids ---------- */
+
+/** Convex polygon from [x, z] points in any winding. `extra` may carry tag, barrier, surface, and
+    cam: false   the camera passes through
+    keep: .05    the camera stays this much further away than usual, for ledges the feet do not care about
+    veil: true   the other way round: stops the camera but not the feet, and lets go of whoever stands inside it */
+export function poly(points, y0, y1, extra = {}) {
+  let area = 0;
+  points.forEach(([x, z], i) => { const [a, b] = points[(i + 1) % points.length]; area += x * b - a * z; });
+  const p = area < 0 ? [...points].reverse() : points;
+  const edges = p.map(([x, z], i) => {
+    const [a, b] = p[(i + 1) % p.length], l = Math.hypot(a - x, b - z);
+    return { x, z, dx: (a - x) / l, dz: (b - z) / l, l, nx: (b - z) / l, nz: -(a - x) / l };
+  });
+  const xs = p.map(q => q[0]), zs = p.map(q => q[1]);
+  return { edges, points: p, y0, y1, x0: Math.min(...xs), x1: Math.max(...xs), z0: Math.min(...zs), z1: Math.max(...zs), ...extra };
+}
+
+export const box = (x0, x1, z0, z1, y0, y1, extra) => poly([[x0, z0], [x1, z0], [x1, z1], [x0, z1]], y0, y1, extra);
+
+/** Box of size w × d around (x, z). `angle` turns it the way three.js turns rotation.y. */
+export function turned(x, z, w, d, angle, y0, y1, extra) {
+  const c = Math.cos(angle), s = Math.sin(angle);
+  return poly([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, j]) => {
+    const a = i * w / 2, b = j * d / 2;
+    return [x + a * c + b * s, z - a * s + b * c];
+  }), y0, y1, extra);
+}
+
+export const circle = (x, z, r, y0, y1, extra = {}) => ({ x, z, r, y0, y1, x0: x - r, x1: x + r, z0: z - r, z1: z + r, ...extra });
+
+/* ---------- Queries ---------- */
+
+/* Result of the last successful overlap(): direction out of the solid, and how far to go. */
+const out = { nx: 0, nz: 0, depth: 0 };
+
+/** Does a disc at (x, z) touch the footprint? Fills `out` if it does. */
+function overlap(s, x, z, r) {
+  if (x + r <= s.x0 || x - r >= s.x1 || z + r <= s.z0 || z - r >= s.z1) return false;
+  if (s.edges === undefined) {
+    const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz);
+    if (d >= s.r + r) return false;
+    out.nx = d > 1e-9 ? dx / d : 1; out.nz = d > 1e-9 ? dz / d : 0; out.depth = s.r + r - d;
+    return true;
+  }
+  let near = null, far = -Infinity;
+  for (const e of s.edges) {
+    const d = (x - e.x) * e.nx + (z - e.z) * e.nz;
+    if (d >= r) return false;
+    if (d > far) { far = d; near = e; }
+  }
+  if (far > 0) {
+    /* Outside: the nearest point may be a corner. */
+    let best = Infinity, bx = 0, bz = 0;
+    for (const e of s.edges) {
+      const t = Math.max(0, Math.min(e.l, (x - e.x) * e.dx + (z - e.z) * e.dz));
+      const dx = x - e.x - e.dx * t, dz = z - e.z - e.dz * t, d = Math.hypot(dx, dz);
+      if (d < best) { best = d; bx = dx; bz = dz; }
+    }
+    if (best >= r) return false;
+    if (best > 1e-9) { out.nx = bx / best; out.nz = bz / best; out.depth = r - best; return true; }
+  }
+  out.nx = near.nx; out.nz = near.nz; out.depth = r - far;
+  return true;
+}
+
+/* Solids near a point, remembered per 2 m square, so a crowded map costs no more than an empty one.
+   A world whose solids change must set world.grid = null. */
+const CELL = 2, REACH = .7;
+function nearby(world, x, z) {
+  const grid = world.grid ??= new Map(), i = Math.floor(x / CELL), k = Math.floor(z / CELL), id = i * 65536 + k;
+  let list = grid.get(id);
+  if (list === undefined) grid.set(id, list = world.solids.filter(s => !s.veil &&
+    s.x1 > i * CELL - REACH && s.x0 < (i + 1) * CELL + REACH && s.z1 > k * CELL - REACH && s.z0 < (k + 1) * CELL + REACH));
+  return list;
+}
+
+/** Height of the floor under a disc, counting only tops the character could step onto from `y`. */
+export function floorAt(world, x, z, r, y) {
+  let top = 0, solid = null;
+  for (const s of nearby(world, x, z))
+    if (s.y1 > top && s.y1 <= y + STEP + 1e-6 && overlap(s, x, z, r)) { top = s.y1; solid = s; }
+  floorAt.solid = solid;
+  return top;
+}
+
+/** Distance along a ray (unit direction) to the first solid grown by `margin`, or `max`. Skips solids with cam: false. */
+export function cast(world, x, y, z, dx, dy, dz, max, margin) {
+  let hit = max;
+  for (const s of world.solids) {
+    if (s.cam === false) continue;
+    const side = margin + (s.keep ?? 0);
+    let a = 0, b = hit;
+    const clip = (dist, slope) => {
+      /* Keep the part of the ray where dist + slope * t <= 0. */
+      if (Math.abs(slope) < 1e-9) return dist <= 0;
+      const t = -dist / slope;
+      if (slope < 0) { if (t > a) a = t; } else if (t < b) b = t;
+      return a < b;
+    };
+    if (!clip(s.y0 - margin - y, -dy) || !clip(y - s.y1 - margin, dy)) continue;
+    if (s.edges === undefined) {
+      const ox = x - s.x, oz = z - s.z, R = s.r + margin, A = dx * dx + dz * dz, B = ox * dx + oz * dz, C = ox * ox + oz * oz - R * R;
+      if (A < 1e-9) { if (C > 0) continue; } else {
+        const D = B * B - A * C;
+        if (D <= 0) continue;
+        a = Math.max(a, (-B - Math.sqrt(D)) / A); b = Math.min(b, (-B + Math.sqrt(D)) / A);
+        if (a >= b) continue;
+      }
+    } else if (!s.edges.every(e => clip((x - e.x) * e.nx + (z - e.z) * e.nz - side, dx * e.nx + dz * e.nz))) continue;
+    if (a > 0 || !s.veil) hit = Math.min(hit, a);
+  }
+  return hit;
+}
+
+/* ---------- Moving a character ---------- */
+
+export const body = (x = 0, y = 0, z = 0, r = .34, h = 1.65) =>
+  ({ x, y, z, r, h, vx: 0, vy: 0, vz: 0, grounded: true, ground: y, floor: null, touching: [] });
+
+const MAX_STEP = 1 / 120;
+
+/** Move for dt seconds: slide along walls, climb small ledges, fall, land.
+    Afterwards b.touching lists the solids pushed against, as { solid, nx, nz }. */
+export function move(world, b, dt, gravity) {
+  const n = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6)), h = dt / n;
+  b.touching.length = 0;
+  for (let i = 0; i < n; i++) {
+    b.x += b.vx * h; b.z += b.vz * h;
+    for (let pass = 0; pass < 4; pass++) {
+      let clear = true;
+      for (const s of nearby(world, b.x, b.z)) {
+        /* Something you can stand under is a ceiling, handled below, and never pushes sideways. */
+        if (s.y1 <= b.y + STEP || s.y0 >= b.y + b.h || s.y0 >= b.ground + b.h || !overlap(s, b.x, b.z, b.r)) continue;
+        const { nx, nz, depth } = out;
+        b.x += nx * depth; b.z += nz * depth;
+        const into = b.vx * nx + b.vz * nz;
+        if (into < 0) { b.vx -= nx * into; b.vz -= nz * into; }
+        if (!b.touching.some(t => t.solid === s)) b.touching.push({ solid: s, nx, nz });
+        clear = false;
+      }
+      if (clear) break;
+    }
+    const before = b.y;
+    b.vy -= gravity * h;
+    b.y += b.vy * h;
+    if (b.vy > 0) for (const s of nearby(world, b.x, b.z))
+      if (s.y0 >= b.ground + b.h && before + b.h <= s.y0 + 1e-6 && b.y + b.h > s.y0 && overlap(s, b.x, b.z, b.r)) { b.y = s.y0 - b.h; b.vy = 0; }
+    /* A foot is narrower than the body, so you drop off an edge when you visibly leave it. */
+    const top = b.ground = floorAt(world, b.x, b.z, b.r * .8, before);
+    if (b.vy <= 0 && (b.y <= top || (b.grounded && b.y - top < STEP))) {
+      b.y = top; b.vy = 0; b.grounded = true; b.floor = floorAt.solid;
+    } else b.grounded = false;
+  }
+}
