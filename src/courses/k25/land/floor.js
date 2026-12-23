@@ -278,7 +278,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, poles, on 
     where, inside: plan.inside, drawing: plan.drawing,
     /* The picture leans towards the middle of the drawing: whoever stands on one disc still sees the one he is to go to,
        and what is written on the ground below the drawing. */
-    frame: (() => { const big = plan.s > .7, c = plan.world(plan.box.x, plan.box.y + (big ? 1.4 : 0)); return { yaw: plan.face, pitch: big ? .95 : .9, reach: big ? 11.5 : 7, across: Math.max(6.5, Math.min(17, plan.box.w + (big ? 3.4 : 1))), about: { x: c.x, z: c.z, k: big ? .62 : .5 } }; })()
+    frame: (() => { const big = plan.s > .7, tall = plan.box.h > 10, c = plan.world(plan.box.x, plan.box.y + (big ? 1.4 : 0)); return { yaw: plan.face, pitch: !big ? .9 : tall ? 1.06 : .95, reach: !big ? 7 : tall ? 12.8 : 11.5, across: Math.max(6.5, Math.min(17, plan.box.w + (big ? 3.4 : 1))), about: { x: c.x, z: c.z, k: big ? .62 : .5 } }; })()
   };
   return me;
 }

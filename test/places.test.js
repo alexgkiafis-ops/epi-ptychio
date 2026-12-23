@@ -229,7 +229,7 @@ test('the yard: doors, the way back, and what each spot says', () => {
     assert.ok(s.id && s.verb && s.title && Number.isFinite(s.x + s.z), s.id);
     said.length = went.length = 0; s.do();
     if (s.id === 'k25') assert.deepEqual(went, ['k25']);
-    else assert.ok(said.length === 1 && said[0][0].length > 1, `${s.id} has something to say`);
+    else assert.ok(said.length === 1 && [said[0][0]].flat().length && [said[0][0]].flat().every(l => (l.text ?? l).trim().length > 1), `${s.id} has something to say`);   /* a paper on a door needs one sentence */
   }
   assert.equal(place.spawn(null), SPAWN);
   for (const d of DOORS) { const s = place.spawn(`${d.id}/somewhere`); near(Math.hypot(s.x - d.x, s.z - d.z), 3); assert.ok(Math.abs(s.x) < 15 && Math.abs(s.z) < 12, `${d.id} opens to the yard`); }
@@ -273,6 +273,13 @@ test('a frame keeps the player in control and gives back the old view', () => {
   look(c, -.5, 0); assert.equal(c.yaw, .5);
   reframe(c, null); stand(1); assert.equal(c.pitch, pitch); near(Math.hypot(c.x - c.tx, c.y - c.ty, c.z - c.tz), 5.2, .01);
   assert.equal(wide({ fov: 55, aspect: 16 / 9 }).toFixed(2), '1.00'); assert.ok(wide({ fov: 90, aspect: 390 / 844 }) > 1.5);
+});
+
+test('a frame can lean towards what lies under his feet, and lets go of it again', () => {
+  const c = follow(0), at = { x: who.x + 6, z: who.z - 4 };
+  reframe(c, { pitch: .9, reach: 9, about: { ...at, k: .5 } }); track(c, empty, who, 1 / 60, true);
+  near(c.tx, who.x + 3); near(c.tz, who.z - 2);
+  reframe(c, null); track(c, empty, who, 1 / 60, true); near(c.tx, who.x); near(c.tz, who.z);
 });
 
 test('a frame that follows steps back on a narrow screen only as far as across needs', () => {
