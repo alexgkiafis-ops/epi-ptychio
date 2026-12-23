@@ -11,6 +11,7 @@ import { mix, paint } from '../world/kit.js';
 import { RAD, TAU, disc, lens, slab, tube } from './form.js';
 import { ramp } from './heads.js';
 import { miss } from './names.js';
+import { OUTFIT } from './peristera.js';
 
 const WHITE = ramp('#f1ede2'), PAPER = '#f7f2e4';
 const cloth = (w, h, colours, draw, grain = 8) => paint(w, h, colours, draw, { grain });
@@ -42,6 +43,27 @@ export const TOP = {
       g.fillStyle = a[3]; for (const s of [-1, 1]) { g.fillRect(w / 2 + s * 3 - .6, 2, 1.2, 10); g.fillRect(w / 2 + s * 3 - 1, 11, 2, 2); }
     }, arm: cuff() },
   blazer: jacket(true, '#d8321f'), suit: jacket(false, PAPER),
+  /* What somebody wears who has taught for thirty years: tweed with leather at the elbows, a knitted vest under it (the second
+     colour), two pieces of chalk in the breast pocket, and chalk on the cuff and the hem. */
+  tweed: { sleeves: 'long', waist: .92,
+    chest(g, w, h, c, a) {
+      g.fillStyle = c[1]; for (let y = 1; y < h; y += 3) for (let x = y % 2 ? 0 : 2; x < w; x += 4) g.fillRect(x, y, 1.6, 1);
+      /* the vest shows in the V of the jacket, which is done up with one button */
+      g.fillStyle = a[2]; g.beginPath(); g.moveTo(w / 2 - 9, 0); g.lineTo(w / 2 + 9, 0); g.lineTo(w / 2 + 2, 25); g.lineTo(w / 2 - 2, 25); g.fill();
+      g.fillStyle = a[1]; for (let y = 9; y < 24; y += 3) g.fillRect(w / 2 - 7, y, 14, .8);
+      collar(g, w, WHITE[3], 7, 8); buttons(g, w, a[0], 12, 21, 3);
+      g.fillStyle = c[0]; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(w / 2 + s * 9, 0); g.lineTo(w / 2 + s * 15, 0); g.lineTo(w / 2 + s * 3, 26); g.lineTo(w / 2 + s * 1.5, 25); g.fill(); }
+      g.fillRect(w / 2 - .6, 25, 1.2, h); g.fillStyle = '#b8742a'; g.fillRect(w / 2 - 1.4, 27, 2.8, 2.8);
+      g.fillStyle = c[0]; g.fillRect(w / 2 + 10, 15, 8, 1.4); g.fillRect(w / 2 - 20, 28, 9, 1.4); g.fillRect(w / 2 + 11, 28, 9, 1.4);
+      g.fillStyle = PAPER; g.fillRect(w / 2 + 11.6, 11.4, 2, 3.8); g.fillRect(w / 2 + 14.6, 12.2, 2, 3);
+      for (const [x, y] of [[-19, 32], [-16, 34], [-21, 35], [14, 33], [-13, 31]]) g.fillRect(w / 2 + x, y, 1.6, 1.2);
+    },
+    arm(g, w, h, c, a, lower) {
+      g.fillStyle = c[1]; for (let y = 1; y < h; y += 3) for (let x = y % 2 ? 0 : 2; x < w; x += 4) g.fillRect(x, y, 1.6, 1);
+      if (!lower) return;
+      g.fillStyle = '#b8742a'; g.fillRect(0, 0, 5, 6); g.fillRect(w - 5, 0, 5, 6);
+      g.fillStyle = WHITE[3]; g.fillRect(0, h - 2, w, 2); g.fillStyle = PAPER; for (const [x, y] of [[3, 7], [8, 8.4], [12, 6.6], [6, 5.4]]) g.fillRect(x, y, 1.6, 1.2);
+    } },
   tracksuit: { sleeves: 'long', waist: .86,
     chest(g, w, h, c, a) {
       g.fillStyle = a[3]; g.fillRect(0, 0, w, 3.4); g.fillRect(w / 2 - .7, 0, 1.4, h); g.fillRect(0, h - 8, w, 1.6);
@@ -294,6 +316,9 @@ export const EXTRA = {
   bowtie: { make(x) { const { B, add } = x, r = B.br * .3, c = plain(ramp(x.look.tie ?? '#d8321f'), 8, 8); for (const s of [1, -1]) add('chest', tube([[0, r * .12, r * .12], [r, r * .2, r * .62]], 4, { spin: .5 }), c, pose(0, B.T * .92, B.rz * .78, 0, 1, 0, -s * Math.PI / 2)); } },
   bag: { before(x) { x.chest.push((g, w, h) => { g.strokeStyle = '#5a3a22'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(w * .25, 0); g.lineTo(w * .75 + 4, h * .78); g.moveTo(w * .25, 0); g.lineTo(-6, h * .2); g.moveTo(w + 4, h * .15); g.lineTo(w * .75 + 4, h * .78); g.stroke(); }); },
     make(x) { const { B, add } = x, c = ramp(x.look.pack ?? '#8a5a2a'); add('chest', slab(B.rz * 1.5, B.T * .42, B.br * .5), cloth(16, 12, [...c, '#f2c230'], (g, w, h) => { fill(g, w, h, c[3], c[2], c[1]); g.fillStyle = c[0]; g.fillRect(0, 3, w, 1.2); g.fillStyle = '#f2c230'; g.fillRect(w / 2 - 1, 3, 2, 2.4); }), pose(B.rx * 1.12, -B.T * .16, 0, Math.PI / 2)); } },
+  /* A piece of chalk, small in a large hand, and its dust on the sleeve. */
+  chalk: { make(x) { const k = size(x); inHand(x, 'R', tube([[-.06 * k, .017 * k], [.08 * k, .017 * k]], 3), plain(WHITE, 8, 8), pose(0, -.01 * k, .05 * k, 0, 1, 1.35), { arm: [12, 6, 44, 10], tilted: true }); } },
+  ...OUTFIT,
   moustache: { make(x) { const { k, add } = x, S = k.S, t = k.lip ?? [0, S * .3, S * .5]; for (const s of [1, -1]) add('head', lens(S * .15, S * .055, 5, S * .03, S * .01), plain(ramp(x.look.hair ?? '#3a2a22'), 8, 8), pose(s * S * .12, t[1], t[2], 0, 1, 0, -s * .3)); } }
 };
 export const EXTRAS = Object.keys(EXTRA);

@@ -12,7 +12,7 @@ const S = { phase: .3, ...gait(.58), bounce: 1, swagger: 1, swing: 1 };
 const numbers = q => Object.values(q).flat();
 
 test('every pose of docs/engine.md exists, and gives a whole body at any moment', () => {
-  assert.deepEqual(NAMES, ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck']);
+  assert.deepEqual(NAMES, ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show']);
   const q = blank();
   for (const name of NAMES) for (let p = 0; p < 200; p++) {
     POSE[name](q, p / RATE, S);
@@ -354,7 +354,7 @@ test('remove() gives back what the model held on the graphics card, but not what
 test('glasses and shades are one pair on every animal: down the nose of a long face, before the eyes of the others', async () => {
   painted();
   const { person, SPECIES } = await import('../src/people/people.js'), { coat, head } = await import('../src/people/heads.js'), long = SPECIES.filter(s => coat(s).perch);
-  assert.deepEqual(long.sort(), ['crow', 'donkey', 'goat', 'gull', 'sheep']);
+  assert.deepEqual(long.sort(), ['bull', 'crow', 'donkey', 'dove', 'goat', 'gull', 'sheep']);
   /* What a person has more than another: shapes are added in order, so it is the end of the list. */
   const added = (p, to) => { const at = p.body.geometry.getAttribute('position'), box = new THREE.Box3(), v = new THREE.Vector3(); for (let k = to.body.geometry.getAttribute('position').count; k < at.count; k++) box.expandByPoint(v.fromBufferAttribute(at, k)); return box; };
   const grey = ['#000000', '#000000', '#000000', '#000000'], middle = new THREE.Vector3();
@@ -393,4 +393,26 @@ test('the whole cast: two draw calls and at most 700 triangles each, every pose 
   assert.equal(kinds.size, ids.length, 'no two of them are the same animal in the same clothes');
   const r = role('porter');
   assert.deepEqual(Object.keys(r), ['id', 'name', 'voice', 'model']); assert.equal(r.name, 'Ο Πορτιέρης');
+});
+
+test('Γιαγιά is one model: her knitting is out only while she knits, the scarf grows with its stripes, and she sits on what she is given', async () => {
+  painted();
+  const { cast } = await import('../src/people/cast.js'), g = cast('granny'), drawn = () => g.body.geometry.drawRange.count / 3, top = () => { g.root.updateMatrixWorld(true); return new THREE.Vector3().setFromMatrixPosition(g.joints.head.matrixWorld).y; };
+  g.strike('idle', 0); g.strike('idle', 0);
+  const standing = top();
+  assert.equal(drawn(), g.triangles, 'on her feet the needles are put away');
+  assert.ok(g.triangles <= 700, `${g.triangles} triangles`);
+  g.strike('knit', 0, { seat: .42 }); g.strike('knit', .1, { seat: .42 });
+  assert.ok(drawn() > g.triangles && drawn() <= g.triangles + 60, `knitting costs ${drawn() - g.triangles} triangles more`);
+  assert.equal(g.line.geometry.drawRange.count, g.body.geometry.drawRange.count, 'and its outline comes with it');
+  assert.ok(Math.abs(top() - (.42 + g.measures.rx * .36 + g.measures.headY)) < .08 && Math.abs(standing - g.measures.hipY - g.measures.headY) < .08, `she sits on what she is given: ${top().toFixed(2)}, and stands ${standing.toFixed(2)}`);
+  const hands = ['propL', 'propR'].map(n => new THREE.Vector3().setFromMatrixPosition(g.joints[n].matrixWorld)), work = new THREE.Vector3().setFromMatrixPosition(g.joints.work.matrixWorld);
+  assert.ok(work.distanceTo(hands[0].add(hands[1]).multiplyScalar(.5)) < .08, 'the work is between her hands');
+  const long = () => g.joints.scarf.scale.y, uv = () => [...g.body.geometry.attributes.uv.array];
+  const short = long(), before = uv();
+  g.work(5); g.strike('knit', .2, { seat: .42 });
+  assert.ok(long() > short * 2 && long() === 1, 'five stripes: as long as it gets');
+  assert.ok(uv().some((v, i) => v !== before[i]), 'and it shows them');
+  g.work(0); assert.deepEqual(uv(), before, 'none again');
+  g.strike('talk', 0); assert.equal(drawn(), g.triangles, 'and when she gets up it is put away');
 });

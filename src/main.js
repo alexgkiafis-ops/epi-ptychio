@@ -19,7 +19,7 @@ import { keep, settings } from './settings.js';
 import { EYE, follow, look, reframe, swing, track } from './engine/camera.js';
 import { createInput } from './engine/input.js';
 import { createPace } from './engine/pace.js';
-import { behind, createLens, portrait, still, title, wide } from './engine/shot.js';
+import { aside, behind, createLens, portrait, still, title, wide } from './engine/shot.js';
 import { LIGHT, createView } from './engine/view.js';
 import { createWriting } from './engine/writing.js';
 import { createAudio } from './audio/audio.js';
@@ -204,8 +204,24 @@ async function start() {
   const turn = new Map();   /* by its words, so that a list may be written where it is said */
   let since = null;   /* where the player stood when the line began, and by when anybody has read it */
   let lines = 0, talker = null;   /* lines: how many there have been. talker: whose mouth moves */
+  let shows = null;   /* { who, yaw, speed }: the camera is on its way to where the face of whoever talks is seen */
+  /** A line has begun. If the pigeon or the edge of the picture hides who says it, the camera goes gently round to the shoulder that
+      leaves his face free (aside, shot.js). Once for each line: the player's own hand on the camera, a step or another picture ends it. */
+  function reveal(dt, free) {
+    const s = shows;
+    if (!free || cam.frame) return void (shows = null);
+    /* whoever is still walking up is waited for, a little. Once it has begun, a step is his word that he wants his own picture */
+    if (m.speed > 1) return void ((s.yaw !== undefined || (s.late += dt) > 2) && (shows = null));
+    if (s.yaw === undefined && (s.yaw = aside(here.place.world, cam, view.camera, s.who, feel())) === null) return void (shows = null);
+    const d = Math.atan2(Math.sin(s.yaw - cam.yaw), Math.cos(s.yaw - cam.yaw)), want = Math.sign(d) * Math.min(1.9, .2 + Math.abs(d) * 2.4);
+    s.speed += (want - s.speed) * (1 - Math.exp(-dt * 6));
+    const by = Math.abs(s.speed * dt) < Math.abs(d) ? s.speed * dt : d;
+    cam.yaw += by; cam.idle = 0;
+    if (Math.abs(d - by) < .004) shows = null;
+  }
   function speak(line, who) {
     talker?.talk?.(false); talker = who ?? null; talker?.talk?.(true);
+    shows = talker && (talker.at || talker.yaw !== undefined) ? { who: talker, yaw: undefined, speed: 0, late: 0 } : null;
     lines++; since = { x: hero.x, z: hero.z, until: game.time + 3 + line.text.length * .09 };
     return { voice: 'thought', flows: hint, ...line };   /* where E skips the whole scene, its lines go by themselves */
   }
@@ -438,7 +454,7 @@ async function start() {
     if (d > Math.max(.05, m.speed ** 2 / 90)) { want.x = dx / d; want.z = dz / d; } else { errand = null; done(); }
   }
   function play(dt) {
-    const loose = !fixed && !shot, looked = cam.yaw;
+    const loose = !fixed && !shot, looked = cam.yaw, hand = input.turnX || input.turnY || input.lookX || input.lookY;
     if (loose && (input.turnX || input.turnY)) look(cam, input.turnX, input.turnY);
     input.turnX = input.turnY = 0;
     swing(cam, loose ? input.lookX : 0, loose ? input.lookY : 0, dt, input.speed);
@@ -466,6 +482,7 @@ async function start() {
     stage.update(dt);
     const way = here.place.exit;
     if (way && within(way, m.body.x, m.body.z)) travel(way.to ?? FIRST);
+    if (shows) reveal(dt, loose && !hand);
     if (talker && !ui.typing) { talker.talk?.(false); talker = null; }
   }
 

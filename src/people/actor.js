@@ -4,6 +4,7 @@
      createActor({ id, name, voice, model, x, z, yaw, y, scene, world, lightAt, give, shadow, bump }) → {
        id name voice model          as given          x y z yaw      where it is, kept up to date. r, tall: its size
        pose(name)                   what it does while it stands: idle talk sit sleep cheer sad angry point hold think wave stuck
+                                    knit give (on a seat, Γιαγιά) teach write show (at a blackboard)
        look('hero' | { x, z } | another actor | 'ahead' | null)    eyes, head, and if that is not enough the whole body
        walk(x, z, { run, yaw, y }) → Promise<true | false>   round whatever is in the way, up and down stairs. false: it could not get
                                     there, and waits as near as it got. y: the floor to end on, where one is above another. A new walk cuts the old
@@ -35,7 +36,7 @@ import { LEDGE, footing, pace, route } from './steer.js';
 
 const GRAVITY = 20, HERO = .34, TURN = 7, ARRIVE = .08;
 /* After its last word it goes on looking at the player for LINGER seconds, and longer if he has not gone away. */
-const LINGER = 2.5, LOOKS = ['hero', 'ahead'];
+const LINGER = 2.5, LOOKS = ['hero', 'ahead'], SEATED = ['sit', 'sleep', 'knit', 'give'];
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), cm = v => +v.toFixed(2);
 
 /* ---------- Shadows: one mesh for everybody in a scene ---------- */
@@ -192,7 +193,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     const hero = target === 'hero' || heed && target === null && act !== 'sleep', t = hero ? who : target === 'ahead' ? null : target;
     if (!way) {
       if (turning !== null) { const d = turn(a.yaw, turning); a.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * TURN * .7); if (Math.abs(d) < .01) turning = null; }
-      else if (t && act !== 'sit' && act !== 'sleep' && Math.abs(turn(a.yaw, Math.atan2(t.x - b.x, t.z - b.z))) > 1.15) {
+      else if (t && !SEATED.includes(act) && Math.abs(turn(a.yaw, Math.atan2(t.x - b.x, t.z - b.z))) > 1.15) {
         if (target === null && back === null) back = a.yaw;
         turning = Math.atan2(t.x - b.x, t.z - b.z);
       }

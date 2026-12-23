@@ -1,11 +1,11 @@
 /* The poses that every person shares, whatever it looks like. Numbers only, no three.js, so the tests can check them.
      POSE[name](q, t, style)   fills the record q with the pose at t seconds
-     NAMES                     idle walk run talk sit sleep cheer sad angry point hold think wave stuck
+     NAMES                     idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show
      gait(leg)                 how fast legs of that length walk and run, so that feet do not skate
    A record holds angles in degrees and lengths in leg lengths (hip to sole), so one set of poses fits a creature of
    twenty centimetres and one of three metres. src/people/people.js turns it into joints, 16 times a second. */
 
-export const NAMES = ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck'];
+export const NAMES = ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show'];
 export const RATE = 16;
 
 const TAU = Math.PI * 2;
@@ -207,6 +207,51 @@ export const POSE = {
     set(q.aR, 6, 148 + 12 * w, 30 + 24 * wave(u, 1, .2), 0); set(q.aL, 2, 12, 22, 12);
     set(q.fL, 0, 0, .02, 10, 12); set(q.fR, 0, 0, -.02, 10, 12);
     set(q.head, -5, 0, 6 + 2 * slow); q.brow = -1; q.mouth = .45; q.ears = .8; set(q.tail, .8, w);
+  },
+
+  /* On a seat, with needles: the two hands work against each other, twice a second, and her feet do not reach the ground.
+     Every few rows she stops and counts them. */
+  knit(q, t, S) {
+    POSE.sit(q, t, S);
+    const u = t / 4 + S.phase, count = Math.max(0, at([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, .9, 1, 1, .2], t / 9 + S.phase)), c = Math.sin(t * 2 * TAU) * (1 - count), swing = wave(t / 2.6);
+    q.lean = 5 + 1.2 * wave(u, 1.5); set(q.head, 11 + 8 * count, 0, 2 * wave(u) + 5 * count);
+    set(q.aL, 26 + 3 * c, 5, 88 - 5 * c, 44 + 5 * c); set(q.aR, 26 - 3 * c, 5, 88 + 5 * c, 44 - 5 * c);
+    set(q.fL, .02, .1 + .03 * swing, .26, -24, 8); set(q.fR, .02, .1 - .03 * swing, .26, -24, 8);
+    set(q.gaze, 0, -.6); q.brow = .12 - .2 * count;
+  },
+
+  /* On the same seat: the left hand goes down beside her for what stands there, and holds it out. The right one keeps her work. */
+  give(q, t, S) {
+    POSE.knit(q, 0, S);
+    const out = Math.min(1, Math.max(0, (t - .3) / .3)), e = out * out * (3 - 2 * out), b = wave(t / 4 + S.phase, 1.5);
+    set(q.aL, 8 + 56 * e + b, 58 - 34 * e, 16 + 8 * e, 0); set(q.aR, 20, 4, 74, 36);
+    q.lean = 6 + 5 * e; q.twist = 12 * (1 - e) + 4; set(q.head, 2, 0, 0); set(q.gaze, 0, 0); q.brow = -.25;
+  },
+
+  /* A lecture: slowly, the hand with the chalk makes the point, the other rests behind the back, and the weight goes from foot to foot. */
+  teach(q, t, S) {
+    POSE.idle(q, t, S);
+    const u = t / 5 + S.phase, r = at([.2, .7, 1, 1, .8, 1, .9, .4, .2, .2], u), beat = at([0, 0, 1, 0, 0, 1, 0, 0, 0, 0], u);
+    set(q.aR, 8 + 38 * r, 8 + 8 * r, 30 + 62 * r - 18 * beat * r, 8 - 20 * r); set(q.aL, -22, 6, 62, 58);
+    q.lean += 2 + 2 * beat; q.head[0] += 3 * beat - 2; q.head[2] += 3 * wave(u); q.brow = -.15; q.ears = .2;
+  },
+
+  /* At the blackboard, facing it: the arm is up, and the chalk goes along in short strokes. */
+  write(q, t) {
+    stand(q);
+    const u = t / 1.5, stroke = wave(u, 2), along = wave(u, .5);
+    q.lean = 4; q.hy = .97; q.twist = -6 + 2 * along;
+    set(q.aR, 96 + 7 * stroke, 6 + 8 * along, 34 - 12 * stroke, 0); set(q.aL, -14, 6, 52, 50);
+    set(q.head, -8 + 2 * stroke, -6 + 3 * along, 0); set(q.gaze, -.2, .3); q.brow = .1; q.ears = .3;
+  },
+
+  /* Beside the blackboard, half turned to the class: the open hand shows what is on it, and stays there while it is being said. */
+  show(q, t, S) {
+    POSE.idle(q, t, S);
+    const u = t / 4 + S.phase, b = wave(u, 1.5), nod = Math.max(0, at([0, 0, 1, 0, 0, 0, 1, 0], u));
+    q.twist = 14; q.lean += 1; q.roll = 3;
+    set(q.aL, 30 + 2 * b, 58 + 3 * b, 34 + 12 * nod, -30); set(q.aR, 6, 8, 40, 16);
+    set(q.head, -2 + 4 * nod, -12, 3); q.brow = -.2; q.ears = .3;
   },
 
   /* In a loop: the first half of a step, then back at the start with a jolt, for ever. */

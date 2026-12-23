@@ -1,6 +1,7 @@
 /* Everybody in src/people/cast.js lined up as for a school photograph, with their names over their heads: a place like any other
    (docs/engine.md), for looking at them and for trying things on them. Use one, and it says its line and takes its next pose.
    The smallest of them keeps walking round the others, so that walking, turning and being walked into can be seen too.
+   In front of them Γιαγιά sits once more, on a bench, at her knitting: use her, and the scarf gets its next stripe.
    Only for us, while we work: ?place=gallery (src/game/dev.js). */
 import * as THREE from 'three';
 import { batch, flat } from '../engine/batch.js';
@@ -42,8 +43,9 @@ export function createPlace(game) {
 
   /* Two rows, the tall ones at the back, each with room for its own width. */
   const ids = Object.keys(CAST).filter(id => id !== WALKER), people = ids.map(id => ({ id, ...role(id) })).sort((p, q) => q.model.tall - p.model.tall);
-  const rows = [people.filter((_, i) => i % 2 === 0), people.filter((_, i) => i % 2 === 1)], spots = [], actors = {};
-  rows.forEach((row, k) => {
+  const lines = [people.filter((_, i) => i % 2 === 0), people.filter((_, i) => i % 2 === 1)], spots = [], actors = {}, b2 = batch(([, ny]) => { const k = .8 + .2 * ny; return [k, k * .98, k * .92]; });
+  let rows = 3;
+  lines.forEach((row, k) => {
     /* the tallest in the middle, the others out to both sides */
     const order = []; row.forEach((p, i) => i % 2 ? order.unshift(p) : order.push(p));
     const wide = order.reduce((sum, p) => sum + p.model.r * 2 + .75, 0), y = k ? 0 : STEP.h;
@@ -62,6 +64,13 @@ export function createPlace(game) {
       } }));
     }
   });
+
+  /* In front of them, Γιαγιά once more: on a bench, at her knitting, as she sits in the yard and on the train. */
+  b2.add(block(-7.4, -6, 0, SEAT - .02, 2.9, 3.52, { size: 2, skip: 'y' }), stone, { line: true });
+  scene.add(b2.build());
+  const knitter = actors.knitter = game.actor({ ...role('granny'), id: 'knitter', x: -6.7, z: 3.3, yaw: .3, give: 0 });
+  knitter.pose('knit'); knitter.seat(SEAT); knitter.model.work(3);
+  spots.push(knitter.spot({ do() { knitter.model.work(++rows % 6); game.say({ who: knitter, text: `Το κασκόλ έχει ${rows % 6} λωρίδες.` }); } }));
 
   /* The one that fits in a hand: round and round, for ever. */
   const small = actors[WALKER] = game.actor({ ...role(WALKER), x: -3, z: 2.2, yaw: Math.PI / 2 }), ROUND = [[3, 2.2], [3.2, -1.2], [-3.2, -1.2], [-3, 2.2]];

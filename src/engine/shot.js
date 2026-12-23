@@ -5,7 +5,8 @@
      alone: the player stands in front of the face that is filmed, so this picture is better without him
    Each kind of shot writes itself into `to` on every frame, because what it looks at may be walking, and returns how many times
    further back than usual this screen makes it stand (the labels want to know). createLens() shows them,
-   and goes from one to the next without a jump, whatever moves meanwhile. No three.js, so the tests can stand in every corner. */
+   and goes from one to the next without a jump, whatever moves meanwhile. No three.js, so the tests can stand in every corner.
+   aside(): for ordinary talk, where the camera stays the player's: the yaw to swing it to, so that the face of whoever talks is seen. */
 import { SIDE, fit, stretch } from './camera.js';
 import { cast } from './physics.js';
 
@@ -96,6 +97,47 @@ export function portrait(world, of, player, o, yaw, wide) {
     to.alone = alone = man && of !== player && covers(x - sin * out * back, z - cos * out * back, of, height, player, alone ? .08 : 0);
     return far / dist;
   };
+}
+
+/* ---------- Whoever talks is seen ---------- */
+/* How far round to try, the nearest first. NEAR: metres beyond which a face is too small to turn for. The face has to be inside this
+   share of the picture: EDGE to the sides (an upright phone has no room to give away), TOP and BOTTOM from its middle (the talk box is
+   below, the goal above). It is never shown from behind: from there a face is the back of a head. */
+const SWINGS = Array.from({ length: 13 }, (_, i) => i * .13).flatMap(a => a ? [a, -a] : [0]), NEAR = 7, EDGE = .8, TOP = .74, BOTTOM = .5, GAP = .02;
+/** Somebody talks to the player while the camera is behind him (camera.js): is that face in the picture, clear of the pigeon and of the
+    edges? Then null. Otherwise the yaw from which it is: over the shoulder that leaves the face free, the nearest one where the camera
+    has room. null also if he is too far away to matter, or no place shows him.
+    c: the camera. lens: { fov, aspect } of the picture, so that an upright phone gets its own answer.
+    of: { x, y, z, yaw, tall } as an actor has them, or with at: { x, y, z }, the middle of his head. player: { x, y, z, yaw }. */
+export function aside(world, c, lens, of, player) {
+  const tall = of.tall ?? 1.7, k = tall / 1.7, rf = FACE.half * k;
+  const F = of.at ?? { x: of.x + Math.sin(of.yaw) * FACE.out * k, y: (of.y ?? 0) + tall * .82, z: of.z + Math.cos(of.yaw) * FACE.out * k };
+  if (Math.hypot(F.x - player.x, F.z - player.z) > NEAR) return null;
+  const ty = Math.tan(lens.fov * Math.PI / 360), tx = ty * lens.aspect * (lens.aspect < 1 ? .96 : EDGE), sin = Math.sin(c.tilt), cos = Math.cos(c.tilt), most = Math.max(c.reach, 2.7);
+  const turned = of.yaw !== undefined, ox = turned ? Math.sin(of.yaw) : 0, oz = turned ? Math.cos(of.yaw) : 0;
+  const parts = PLAYER.map(([ahead, half, low, high]) => [player.x + Math.sin(player.yaw) * ahead, player.z + Math.cos(player.yaw) * ahead, half, player.y + low, player.y + high]);
+  let best = null, least = Infinity;
+  for (const d of SWINGS) {
+    if (Math.abs(d) > least) break;
+    const a = c.yaw + d, sa = Math.sin(a), ca = Math.cos(a), room = Math.min(most, cast(world, c.tx, c.ty, c.tz, -sa * cos, sin, -ca * cos, most, MARGIN));
+    const ex = c.tx - sa * cos * room, ey = c.ty + sin * room, ez = c.tz - ca * cos * room;
+    /* a point of the world in the picture: to the side, up, and how deep, as tangents */
+    const see = (x, y, z) => { const dx = x - ex, dy = y - ey, dz = z - ez, deep = dx * sa * cos - dy * sin + dz * ca * cos; return [(dz * sa - dx * ca) / deep, (dx * sa * sin + dy * cos + dz * ca * sin) / deep, deep]; };
+    const [fx, fy, deep] = see(F.x, F.y, F.z), size = rf / deep;
+    let good = deep > 1 && Math.abs(fx) + size < tx && fy + size < ty * TOP && fy - size > -ty * BOTTOM && (ex - F.x) * ox + (ez - F.z) * oz > -.15 * deep;
+    for (let i = 0; good && i < parts.length; i++) {
+      const [px, pz, half, low, high] = parts[i], [sx, lo, near] = see(px, low, pz), hi = see(px, high, pz)[1];
+      /* the tip of a beak may touch the edge of a face, a body may not */
+      const wide = half < .1 ? size * .3 : size + GAP;
+      good = !(near > 0 && near < deep && Math.abs(fx - sx) < half / near + wide && fy < hi + size && fy > lo - size);
+    }
+    if (!good) continue;
+    if (!d) return null;
+    /* a little further round is better than pressed against a wall */
+    const cost = Math.abs(d) + (most - room) * .2;
+    if (cost < least) { least = cost; best = a; }
+  }
+  return best;
 }
 
 /* ---------- Showing them ---------- */

@@ -3,7 +3,9 @@
      cast(id, more)  → a model: person() with that look, and `more` over it (another colour, one more thing to carry)
      role(id, more)  → { id, name, voice, model }, to spread into game.actor({ ...role('porter'), x: 2, z: -3 })
    The people of the way through Κ25 (docs/adventure.md) are here too, each in the clothes he has everywhere, on the coast and at his desk:
-     role('granny')    Γιαγιά, on her feet, in the shawl, the glasses and the slippers she has in the yard. In the yard itself she sits: src/world/granny.js
+     role('granny')    Γιαγιά, the same model wherever she is: what she wears is src/people/peristera.js. pose('knit') with seat(height)
+                       and she knits, model.work(n) gives her scarf n stripes. In the yard she sits on the kerb: src/world/granny.js
+     role('professor') the bull who teaches Κ25, with his chalk: pose('teach') talks slowly, 'write' at the board, 'show' with a hand to it
      role('argyris')   the lighthouse     role('fani')   the tolls     role('stathis')   the telegraph
    In a scene and in the talk box they have the names and voices written here.
    Somebody who is not in the CAST comes as a plain dog called by that id, and the console says who there is.
@@ -14,13 +16,13 @@ import { trim as stamps } from './argyris.js';
 
 export const CAST = {
   granny: { name: 'Γιαγιά', voice: 'peristera', line: 'Έφαγες, έτσι;',
-    look: { species: 'pigeon', build: { tall: 1.3, round: 1, legs: .24, head: .3, arms: 1.1 }, top: ['sweater', '#8d57b4', '#b586d6'], bottom: ['skirt', '#4a2467'], shoes: ['slippers', '#e8472c', '#fff2cf'], extras: ['glasses', 'bun', 'shawl'], frames: '#d99a35', shawl: '#8d57b4', shawl2: '#b586d6', face: { lids: .2, frown: -.35 }, style: { bounce: .6, swing: .5 } } },
+    look: { species: 'dove', build: { tall: 1.5, round: 1, legs: .28, head: .32, arms: 1.05 }, top: ['sweater', '#f3e6c8', '#8d57b4'], bottom: ['skirt', '#4a3274'], shoes: ['slippers', '#e8472c', '#fff2cf'], extras: ['glasses', 'peristera'], frames: '#f2c230', marks: ['blush'], style: { bounce: .6, swing: .5 } } },
   argyris: { name: 'Αργύρης', voice: 'argyris', line: 'Σελίδα ένα. Δεν βιάζομαι.', trim: stamps,
     look: { species: 'tortoise', build: ['short', { tall: 1.24, round: .85, legs: .27 }], top: ['vest', '#5b6a8a', '#e8d6b0'], bottom: ['trousers', '#4a4038'], shoes: ['slippers', '#7a3a2c', '#e8d6b0'], extras: ['glasses'], frames: '#2a2430', marks: ['bags'], face: { lids: .58, frown: -.1 }, style: { bounce: .3, swing: .3 } } },
   fani: { name: 'Φανή', voice: { like: 'crow', pitch: 1.1, rough: .3 }, line: 'Κύκλοι, βέλη, αρχική, τελικές. Τώρα δεν αφήνω τίποτα λευκό.',
-    look: { species: 'crow', build: { tall: 1.5, round: .4 }, top: ['hoodie', '#6a78c9'], bottom: ['jeans', '#3d4f7a'], shoes: ['sneakers', '#f1ede2', '#d8321f'], extras: ['beanie'], hat: '#d8321f', hat2: '#f2c230', face: { lids: .12, frown: -.1 } } },
+    look: { species: 'crow', build: { tall: 1.5, round: .4 }, top: ['hoodie', '#e8b43a'], bottom: ['jeans', '#3d4f7a'], shoes: ['sneakers', '#f1ede2', '#d8321f'], extras: ['beanie'], hat: '#d8321f', hat2: '#f2c230', face: { lids: .12, frown: -.1 } } },
   stathis: { name: 'Στάθης', voice: 'mouse', line: 'Στέλνουμε ερωτήσεις. Απαντήσεις δεν έχουμε.',
-    look: { species: 'mouse', build: 'short', top: ['hoodie', '#8f9ab8'], bottom: ['jeans', '#3d4f7a'], shoes: ['sneakers', '#f1ede2', '#4a8ac8'], extras: ['cap'], hat: '#3a6a5a', hat2: '#f2c230', face: { lids: .35 } } },
+    look: { species: 'mouse', build: 'short', top: ['hoodie', '#2f8f8a'], bottom: ['jeans', '#3d4f7a'], shoes: ['sneakers', '#f1ede2', '#4a8ac8'], extras: ['cap'], hat: '#3a6a5a', hat2: '#f2c230', face: { lids: .35 } } },
   porter: { name: 'Ο Πορτιέρης', voice: 'guard', line: 'Δεν περνάει κανείς. Εγώ απλώς το ανακοινώνω.',
     look: { species: 'bulldog', build: 'broad', top: ['uniform', '#26364f', '#f2c230'], bottom: ['trousers', '#26364f'], shoes: ['boots', '#2a2430'], extras: ['cap', 'badge'], hat: '#26364f', hat2: '#f2c230', face: { lids: .5, frown: .3 } } },
   freshman: { name: 'Η Πρωτοετής', voice: 'thought', line: 'Ψάχνω το αμφιθέατρο. Από τον Οκτώβριο.',
@@ -39,8 +41,9 @@ export const CAST = {
     look: { species: 'bull', build: 'giant', top: ['blazer', '#8a6a3a', '#5a3a22'], bottom: ['trousers', '#4a4038'], shoes: 'bare', extras: ['glasses', 'bowtie'], tie: '#d8321f', frames: '#f2c230', face: { lids: .34, frown: .3 } } },
   mouse: { name: 'Το Ποντίκι', voice: 'thought', line: 'Είμαι περιφερειακή συσκευή. Μη με κουνάς.',
     look: { species: 'mouse', build: 'mite', top: ['tee', '#d8321f', '#f1ede2'], bottom: 'bare', shoes: 'bare', face: { lids: 0 }, style: { bounce: 1.6 } } },
-  professor: { name: 'Ο Καθηγητής', voice: 'door', line: 'Είναι προφανές. Η απόδειξη αφήνεται ως άσκηση.',
-    look: { species: 'goat', build: ['tall', { round: .3 }], top: ['blazer', '#5a6a4a', '#b8742a'], bottom: ['trousers', '#8a7a5a'], shoes: ['loafers', '#5a3a22', '#f2c230'], extras: ['glasses', 'tie'], tie: '#b8742a', face: { lids: .36, frown: .1 } } },
+  /* The bull who teaches Κ25: huge, slow and kind (docs/world.md). His blackboard is in src/courses/k25/class/. */
+  professor: { name: 'Ο Καθηγητής', voice: { like: 'cow', pitch: 1.02, speed: .92, rough: .1 }, line: 'Ρώτα ό,τι θέλεις. Καμία ερώτηση δεν είναι χαζή.',
+    look: { species: 'bull', pattern: 'gentle', build: ['giant', { tall: 2.5 }], fur: '#b98a5e', alt: '#f3e2c4', nose: '#6a4a44', top: ['tweed', '#5f7350', '#d9a53a'], bottom: ['trousers', '#8a7a5a'], shoes: ['loafers', '#5a3a22', '#f2c230'], extras: ['glasses', 'bowtie', 'chalk'], tie: '#c8442a', frames: '#f2c230', face: { lids: .3, frown: -.06 }, style: { bounce: .5, swing: .5 } } },
   cook: { name: 'Ο Κυλικειάρχης', voice: 'guard', line: 'Τυρόπιτα έχει. Τυρί δεν έχει.',
     look: { species: 'bear', build: 'round', fur: '#eee6d6', alt: '#fbf6ea', top: ['apron', '#4a8ac8', '#f7f2e4'], bottom: ['trousers', '#4a4a5a'], shoes: ['slippers', '#8a2238', '#e8c9a0'], extras: ['cap', 'moustache'], hat: '#f7f2e4', hat2: '#f7f2e4', hair: '#5a4a44', face: { lids: .3 } } },
   gull: { name: 'Ο Γλάρος', voice: 'guard', line: 'Αυτό το κουλούρι το βρήκα. Στο χέρι σου.',

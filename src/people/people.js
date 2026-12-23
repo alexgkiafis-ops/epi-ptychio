@@ -12,14 +12,19 @@
        look.style     { bounce, swagger, swing } for the walk, look.seed: so that a crowd does not breathe together
        look.tail      wag long bushy stub puff thin rope curl fan, if not the animal's own. look.ears: 'flop' (rabbit), look.pattern: 'plain' (cat)
      strike(pose, t, extra)   takes the pose at t seconds. Call it only when the picture should change: 16 times a second.
-       pose    idle walk run talk sit sleep cheer sad angry point hold think wave stuck (poses.js)
-       extra   { look: [to its left, up] in radians or null, talk: the mouth moves, seat: height of what it sits on, carry: arms under hold }
+       pose    idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show (poses.js)
+       extra   { look: [to its left, up] in radians or null, talk: the mouth moves, seat: height of what it sits on, carry: arms under hold,
+                 doze: { nod, tilt, lean, roll, mouth, arms } asleep on a seat, each in his own way: degrees over the pose, arms 'lap' 'hang' 'crossed' }
      free()    gives back what it holds on the graphics card: its own, and the shapes others hung on its joints, but not what it
                carries. An actor does it in remove(). Drawn again, it is all put back, so nothing breaks if it is still in use
      hold      an empty group between its hands: whatever is added to it is carried
+     work(n)   only on somebody who has work with him (Γιαγιά: her knitting, peristera.js): how far it has got
      gait      { walk, run: seconds for two steps, speed: { walk, run } in metres a second, so that the feet do not skate }
    SPECIES, BUILDS, TOPS, BOTTOMS, SHOES, EXTRAS, POSES: every name it understands. Finished characters: cast.js.
-   A name that does not exist is left out or replaced by the plainest, and the console says which and what there is (names.js). */
+   A name that does not exist is left out or replaced by the plainest, and the console says which and what there is (names.js).
+   What an extra (wear.js) may do besides adding pieces: x.own.torso, skirt, thigh, sleeves, shin: it brings that piece itself.
+   x.joints: joints of its own. x.after(j, s, pose, extra, root): poses them, after everything else. x.late(joint, shape, picture, matrix):
+   pieces that are drawn only in the poses of x.work. x.most: triangles it may cost. x.ready(rig) → what the model can do besides. */
 import * as THREE from 'three';
 import { rig } from '../engine/rig.js';
 import { pose } from '../engine/shapes.js';
@@ -76,7 +81,7 @@ const LOOK = ['species', 'build', 'fur', 'alt', 'eye', 'nose', 'top', 'bottom', 
 const list = v => [v ?? []].flat();
 
 /* Which arms a pose needs for itself, so that a hand with a coffee in it does not let go. */
-const OWN = { cheer: 'LR', angry: 'LR', hold: 'LR', think: 'LR', point: 'R', wave: 'R' };
+const OWN = { cheer: 'LR', angry: 'LR', hold: 'LR', think: 'LR', point: 'R', wave: 'R', knit: 'LR', give: 'LR', teach: 'R', write: 'R' };
 const NONE = {}, CARRY = [24, 4, 90, 14];
 const e = new THREE.Euler(), a4 = new THREE.Matrix4(), b4 = new THREE.Matrix4(), qp = new THREE.Quaternion(), qt = new THREE.Quaternion(), qs = new THREE.Quaternion(), qi = new THREE.Quaternion();
 const Hp = new THREE.Vector3(), A = new THREE.Vector3(), d = new THREE.Vector3(), P = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), K = new THREE.Vector3();
@@ -89,30 +94,33 @@ export function person(look = {}) {
   const B = measure(look.build), R = coat(look.species), parts = [], add = (joint, shape, picture, matrix) => parts.push([joint, shape, picture, matrix]);
   const C = { fur: ramp(look.fur ?? R.fur), alt: ramp(look.alt ?? R.alt) }, base = [0, B.headY, B.headZ];
   const plain = (c, draw) => paint(16, 12, [...c, ...C.alt, '#3a2c2a', '#1c1208'], (g, w, h) => { fill(g, w, h, c[3], c[2], c[1]); draw?.(g, w, h); }, { grain: 7 });
-  const x = { add, B, C, look, base, chest: [], habit: { L: null, R: null }, k: null };
+  const late = [], x = { add, B, C, look, base, chest: [], habit: { L: null, R: null }, k: null, own: {}, joints: {}, after: [], late: (...p) => late.push(p), work: [], most: 700, ready: null };
   const extras = list(look.extras).filter(n => EXTRA[n] || miss('extra', n, EXTRAS));
   for (const n of extras) EXTRA[n].before?.(x);
 
   /* ---------- Body ---------- */
   const { T, rx, rz, br, ar, lr, bulge } = B, kind = R.hands;
   const D = dress({ ...look, chest: { draw: x.chest } }, C, R);
-  add('chest', tube([[-rx * .34, rx * .55, rz * .55], [T * .08, rx * .97, rz * .97, 0, bulge * .6], [T * .42, rx, rz, 0, bulge], [T * .9, br, br * .76], [T * 1.03, br * .5, br * .45]], 8, { spin: .5, ends: [false, true] }), D.torso);
-  if (D.skirt) add('hips', tube([[-B.thigh * D.skirt.part, rx * D.skirt.flare, rz * D.skirt.flare], [T * .1, rx * .99, rz * .99, 0, bulge * .5]], 8, { spin: .5, ends: [false, false] }), D.skirt.pic);
+  if (!x.own.torso) add('chest', tube([[-rx * .34, rx * .55, rz * .55], [T * .08, rx * .97, rz * .97, 0, bulge * .6], [T * .42, rx, rz, 0, bulge], [T * .9, br, br * .76], [T * 1.03, br * .5, br * .45]], 8, { spin: .5, ends: [false, true] }), D.torso);
+  if (D.skirt && !x.own.skirt) add('hips', tube([[-B.thigh * D.skirt.part, rx * D.skirt.flare, rz * D.skirt.flare], [T * .1, rx * .99, rz * .99, 0, bulge * .5]], 8, { spin: .5, ends: [false, false] }), D.skirt.pic);
   if (D.hood) add('chest', lens(br * .72, T * .2, 6, rz * .4, 0), D.hood, pose(0, T * .93, -br * .55, Math.PI, 1, .55));
-  const wing = kind === 'wing', hr = ar * 1.4, feather = wing && plain(C.fur, (g, w, h) => { g.fillStyle = C.fur[0]; for (let i = 2; i < w; i += 4) g.fillRect(i, 3, 1, h); g.fillRect(0, h - 3, w, 3); });
+  const wing = kind === 'wing', bare = wing && !x.own.sleeves, hr = ar * 1.4, feather = wing && plain(C.fur, (g, w, h) => { g.fillStyle = C.fur[0]; for (let i = 2; i < w; i += 4) g.fillRect(i, 3, 1, h); g.fillRect(0, h - 3, w, 3);  });
+  /* a pigeon's wing: two dark bars across it, and dark at the ends of the long feathers */
+  const barred = wing && R.bars ? plain(C.fur, (g, w, h) => { g.fillStyle = C.fur[0]; g.fillRect(0, h * .3, w, 2.2); g.fillRect(0, h * .66, w, 2.2); }) : feather;
+  const tips = wing && R.bars ? plain([C.fur[0], C.fur[0], C.fur[1], C.fur[2]], (g, w, h) => { g.fillStyle = C.fur[3]; for (let i = 1; i < w; i += 4) g.fillRect(i, 0, 1, h); }) : feather;
   const hands = {
     paw: [[[-B.hand, hr * .6], [-B.hand * .5, hr], [0, hr * .82]], plain(C.fur, (g, w, h) => { g.fillStyle = C.fur[0]; for (const u of [.38, .5, .62]) g.fillRect(w * u - .5, h - 5, 1, 5); })],
     hoof: [[[-B.hand * .9, hr * .8], [-B.hand * .45, hr * .95], [0, hr * .8]], plain(C.fur, (g, w, h) => { g.fillStyle = '#3a2c2a'; g.fillRect(0, h - 6, w, 6); g.fillStyle = '#1c1208'; g.fillRect(w / 2 - .6, h - 6, 1.2, 6); })],
     web: [[[-B.hand, hr * 1.5, hr * .5], [-B.hand * .5, hr * 1.3, hr * .7], [0, hr * .8]], plain(C.fur, (g, w, h) => { g.fillStyle = C.fur[0]; for (const u of [.3, .5, .7]) g.fillRect(w * u - .5, h - 6, 1, 6); })],
-    wing: [[[-B.hand * 2.4, hr * .35, hr * .15], [-B.hand * 1.1, hr * 1.5, hr * .4], [0, hr * 1.1, hr * .6]], feather]
+    wing: [[[-B.hand * 2.4, hr * .35, hr * .15], [-B.hand * 1.1, hr * 1.5, hr * .4], [0, hr * 1.1, hr * .6]], tips]
   }[kind];
   for (const s of ['L', 'R']) {
-    add('arm' + s, tube([[-B.ua, ar * .88], [ar * .3, ar * 1.08]], 6, { ends: [false, true] }), wing ? feather : D.upper);
-    add('fore' + s, tube([[-B.fa, ar * (wing ? 1.1 : .82), ar * (wing ? .5 : .82)], [0, ar * .98]], 6, { ends: [false, true] }), wing ? feather : D.fore);
+    add('arm' + s, tube([[-B.ua, ar * .88], [ar * .3, ar * 1.08]], 6, { ends: [false, true] }), bare ? feather : D.upper);
+    add('fore' + s, tube([[-B.fa, ar * (wing ? 1.1 : .82), ar * (wing ? .5 : .82)], [0, ar * .98]], 6, { ends: [false, true] }), bare ? barred : D.fore);
     add('hand' + s, tube(hands[0], 5, { ends: [true, false] }), hands[1]);
     const thin = !D.shod && (R.feet === 'claw' || R.feet === 'web' && wing) ? .42 : 1, wide = !D.shod && R.feet === 'web' ? 1.5 : 1, fl = B.footL * (D.shod || R.feet !== 'hoof' ? 1 : .7), fw = B.footW;
-    add('leg' + s, tube([[-B.thigh, lr * .86 * (thin < 1 ? .6 : 1)], [lr * .2, lr * 1.12]], 6, { ends: [false, false] }), D.thigh);
-    add('shin' + s, tube([[-B.shin, lr * .7 * thin], [0, lr * .92 * thin]], 6, { ends: [false, true] }), D.shin);
+    if (!x.own.thigh) add('leg' + s, tube([[-B.thigh, lr * .86 * (thin < 1 ? .6 : 1)], [lr * .2, lr * 1.12]], 6, { ends: [false, false] }), D.thigh);
+    add('shin' + s, tube([[-B.shin, lr * .7 * thin], [0, lr * .92 * thin]], 6, { ends: [false, true] }), x.own.shin ?? D.shin);
     add('foot' + s, tube([[-B.ankle, fw * wide, fl * .5, 0, fl * .28], [-B.ankle * .35, fw * 1.05 * wide, fl * .52, 0, fl * .3], [B.ankle * .3, fw * .7, fl * .3, 0, fl * .08]], 5, { ends: [false, true] }), D.foot);
   }
 
@@ -143,9 +151,15 @@ export function person(look = {}) {
     ['arm' + s]: ['chest', side * B.armX, B.armY, 0], ['fore' + s]: ['arm' + s, 0, -B.ua, 0], ['hand' + s]: ['fore' + s, 0, -B.fa, 0], ['prop' + s]: ['hand' + s, 0, -B.hand * .5, 0],
     ['leg' + s]: ['hips', side * B.hipW, 0, 0], ['shin' + s]: ['leg' + s, 0, -B.thigh, 0], ['foot' + s]: ['shin' + s, 0, -B.shin, 0]
   });
-  const r = rig(joints, parts, { line: Math.min(.02, B.H * .0125), tall: B.H * 1.25 }), j = r.joints, hold = new THREE.Group();
+  Object.assign(joints, x.joints);
+  const r = rig(joints, [...parts, ...late], { line: Math.min(.02, B.H * .0125), tall: B.H * 1.25 }), j = r.joints, hold = new THREE.Group();
   r.root.add(hold);
-  if (r.triangles > 700) console.warn(`A ${look.species} of ${r.triangles} triangles: 700 is the limit.`);
+  /* What it works with is the end of the list of corners, as the bag is on the pigeon: put away, it is not drawn. */
+  const away = late.reduce((n, p) => n + p[1].pos.length / 9, 0), always = r.triangles - away;
+  let out = true;
+  const take = yes => { if (yes === out) return; out = yes; for (const m of [r.body, r.line]) m.geometry.setDrawRange(0, (yes ? r.triangles : always) * 3); };
+  if (away) take(false);
+  if (always > x.most) console.warn(`A ${look.species} of ${always} triangles: ${x.most} is the limit.`);
   j.head.rotation.order = j.foreL.rotation.order = j.foreR.rotation.order = 'YXZ';
 
   /* ---------- Posing ---------- */
@@ -163,7 +177,7 @@ export function person(look = {}) {
     const T1 = B.thigh, T2 = B.shin, toes = side * f[4] * RAD;
     Hp.set(side * B.hipW, 0, 0).applyQuaternion(qp).add(j.hips.position);
     if (!sit) { A.set(side * (B.stance + f[0] * L), B.ankle + f[1] * L, f[2] * L); P.set(Math.sin(toes), 0, Math.cos(toes)); }
-    else if (chair) { A.set(side * (B.stance + f[0] * L), Math.max(B.ankle, Hp.y - T2 * .98), Hp.z + T1 * .96); P.set(Math.sin(toes) * .4, 1, .3); }
+    else if (chair) { A.set(side * (B.stance + f[0] * L), Math.max(B.ankle, Hp.y - T2 * .98 + f[1] * L), Hp.z + T1 * .96 + f[2] * L); P.set(Math.sin(toes) * .4, 1, .3); }
     else { A.set(side * (B.stance * 1.5 + f[0] * L), B.ankle * .8, Hp.z + (T1 + T2) * .9); P.set(side * .25, 1, 0); }
     d.subVectors(A, Hp);
     const far = clamp(d.length(), .02, T1 + T2 - .001);
@@ -220,6 +234,8 @@ export function person(look = {}) {
       j.earL.rotation.set(back, 0, out + twitch); j.earR.rotation.set(back, 0, -out);
     }
     if (j.tail) { j.tail.rotation.set(s.tail[0] * .45, s.tail[1] * .5, 0); j.tip.rotation.set(s.tail[0] * .4, s.tail[1] * .7, 0); }
+    /* brows, on whoever has them: up when the eyes open wide, down and in when it is cross, out when it is sorry */
+    if (j.browL) for (const o of eyes) { const b = j['brow' + o.s]; b.position.y = k.joints['brow' + o.s][1] + B.S * (.05 * clamp(-s.brow, -.6, 1) - .02 * Math.abs(frown)); b.rotation.z = -o.side * frown * 1.5; }
 
     /* arms. A hand that holds something keeps it, unless the pose needs that arm */
     for (const [side, sign, arm] of limbs) {
@@ -245,13 +261,25 @@ export function person(look = {}) {
       r.root.worldToLocal(hold.position);
       hold.position.y += B.hand * .6;
     }
+    for (const f of x.after) f(j, s, name, extra, r.root);
+  }
+
+  /** Out cold in his chair: the pose is as it was, the head goes where it falls, and he breathes slowly. */
+  function asleep({ nod = 26, tilt = 0, lean = 6, roll = 0, mouth = .12, arms = 'lap' }, t) {
+    const b = Math.sin((t / 4.6 + S.phase) * Math.PI * 2);
+    q.still = 1; q.brow = 1; q.ears = -.5; q.mouth = mouth * (1 + .5 * b); q.squash = 1 + .035 * b;
+    q.lean = lean + 1.6 * b; q.roll = roll; q.head[0] = nod + lean * .6 - 2.5 * b; q.head[1] = 0; q.head[2] = tilt + roll * .8;
+    if (arms === 'hang') { q.aL.splice(0, 4, 4, 9, 6, 4); q.aR.splice(0, 4, 4, 9, 6, 4); }
+    if (arms === 'crossed') { q.aL.splice(0, 4, 24, -4, 92, 74); q.aR.splice(0, 4, 32, -6, 84, 70); }
   }
 
   function strike(name = 'idle', t = 0, extra = NONE) {
     (POSE[name] ?? (miss('pose', name, NAMES), POSE.idle))(q, t, S);
+    if (extra.doze) asleep(extra.doze, t);
     /* the first pose of something new is halfway there, so nothing pops */
     if (last !== null && name !== last) mixed(shown, shown, q, .5); else mixed(shown, q, q, 0);
     last = name; n++;
+    if (away) take(x.work.includes(name));
     apply(shown, name, extra);
   }
   strike('idle', 0);
@@ -262,5 +290,5 @@ export function person(look = {}) {
     r.body.material.map.dispose(); r.body.material.dispose(); r.line.material.dispose(); r.body.skeleton.dispose();
   }
   const inHold = o => { for (; o; o = o.parent) if (o === hold) return true; return false; };
-  return { ...r, strike, free, hold, tall: B.H, eye: B.hipY + B.headY + B.S * .6, r: Math.max(rx, br) * 1.05, gait: g, poses: NAMES, look, measures: B };
+  return { ...r, triangles: always, strike, free, hold, tall: B.H, eye: B.hipY + B.headY + B.S * .6, r: Math.max(rx, br) * 1.05, gait: g, poses: NAMES, look, measures: B, ...x.ready?.(r) };
 }
