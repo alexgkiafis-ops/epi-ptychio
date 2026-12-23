@@ -1075,15 +1075,13 @@ test('7 σ. 4: Σ does not contain → and ←', () => {
   ok(T.problems(m).length > 0);
 });
 
-/* ---------- Open: reported, and marked todo so that they do not stop npm test ---------- */
+/* ---------- Reported in round 4, and fixed ---------- */
 
-const OPEN = { todo: 'reported in round 4' };
-
-test('1 σ. 8: (01)^3 = 010101 in an equation too', OPEN, () => {
+test('1 σ. 8: (01)^3 = 010101 in an equation too', () => {
   equal(S.fill('(01)^3', {}), '010101');
   equal(S.finitelyMany('X^2', 'XX', ab)?.verdict, 'infinite');
 });
 
-test('7 σ. 13: the arrow −→, as it is written on the slides, is an arrow and not a letter', OPEN, () => {
+test('7 σ. 13: the arrow −→, as it is written on the slides, is an arrow and not a letter', () => {
   equal(T.output(T.run(T.build('R −→ R', ab), 'ab')), 'ab');
 });

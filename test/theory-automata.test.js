@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { count, index, nth, reverse, shortlex, show, upTo } from '../src/theory/words.js';
+import { count, index, letters, nth, reverse, shortlex, show, upTo } from '../src/theory/words.js';
 import * as A from '../src/theory/automata.js';
 
 const same = assert.deepEqual, json = JSON.stringify;
@@ -58,6 +58,23 @@ test('too many words, or too long a word: null at once, and nothing is built', (
   same([nth(['a'], 10001), nth(['a'], 1e9), nth(['a'], 1e300), nth(['a', 'b'], 1e300), nth(['a', 'b'], 2 ** 53)], [null, null, null, null, null]);
   const last = Number.MAX_SAFE_INTEGER; assert.equal(index(['a', 'b'], nth(['a', 'b'], last)), last);
   assert.ok(performance.now() - t < 200);
+});
+
+test('a place of the alphabet that is still empty is skipped, and a symbol twice counts once', () => {
+  for (const some of [['a', null, 'b'], ['', 'a', 'b', ''], ['a', undefined, 'a', 'b']]) {
+    same([letters(some), upTo(some, 3), nth(some, 5), index(some, 'ba')], [['a', 'b'], upTo(['a', 'b'], 3), 'ba', 5]);
+    const first = []; for (const w of shortlex(some)) { if (first.length === 4) break; first.push(w); }
+    same(first, ['', 'a', 'b', 'aa']);
+  }
+  same([...shortlex([null])], ['']); same([upTo([''], 3), nth([null], 1), index([null], 'a'), upTo(['a', null], 1)], [[''], null, -1, ['', 'a']]);
+  for (let i = 0; i < 40; i++) {
+    const m = random(0), other = random(0), odd = freeze({ ...m, alphabet: ['a', null, 'b', ''] });
+    for (const f of ['problems', 'complete', 'complement', 'determinize', 'minimize', 'canonical', 'split', 'star', 'reversal', 'isAll', 'isFinite', 'shortest']) same(A[f](odd), A[f](m), f);
+    for (const f of ['union', 'concat', 'differ']) same([A[f](odd, other), A[f](other, odd)], [A[f](m, other), A[f](other, m)], f);
+    same([A.product(odd, other, 'xor'), A.words(odd, 9), A.counts(odd, 5), A.relabel(odd, { a: 'b' })], [A.product(m, other, 'xor'), A.words(m, 9), A.counts(m, 5), A.relabel(m, { a: 'b' })]);
+  }
+  const e = freeze({ alphabet: ['a', ''], states: ['q0', 'q1'], start: 'q0', finals: ['q1'], moves: [['q0', 'a', 'q1']] });
+  same([A.accepts(e, 'a'), A.accepts(A.complement(e), 'a')], [true, false]); assert.ok(A.isAll({ ...e, alphabet: ['a', null], finals: ['q0'], moves: [['q0', 'a', 'q0']] }));
 });
 
 test('a pigeon is one symbol, though JS keeps it in two places', () => {
@@ -243,6 +260,16 @@ test('questions about the language', () => {
   same(A.words(machine('a', 'q0', 'q0', 'q0-aaaaaaaaaaaa-q0'), 4).map(w => w.length), [0, 12, 24, 36]);
   assert.equal(A.words(evenOnes, 1000).length, 1000); same(A.words(evenOnes, 0), []);
   same([A.isAll({ ...evenOnes, states: [], finals: [], moves: [] }), A.determinize({ ...evenOnes, states: [], finals: [], moves: [] }).states], [false, ['∅']]);
+});
+
+test('words gives up on too many letters, and never on the first word', () => {
+  const a = machine('a', 'q', 'q', 'q-a-q'), t = performance.now();
+  same(A.words(a, 447), list(447).map(i => 'a'.repeat(i)));
+  for (const n of [448, 5000, Infinity]) assert.ok(A.words(a, n) === null);
+  same([A.words(a, 4, { limit: 6 }), A.words(a, 4, { limit: 5 }), A.words(a, 1, { limit: 0 })], [['', 'a', 'aa', 'aaa'], null, ['']]);
+  same(A.words(machine('ab', 'p q', 'q', 'p-ab-q p-b-q'), Infinity), ['b', 'ab']); /* all of a finite language */
+  assert.equal(A.shortest(freeze({ ...a, states: ['q', 'f'], finals: ['f'], moves: [['q', 'a'.repeat(1200), 'f'], ['f', 'a', 'f']] })).length, 1200);
+  assert.ok(performance.now() - t < 500);
 });
 
 test('differ finds the first word of all, also when it is long or when the alphabets differ', () => {

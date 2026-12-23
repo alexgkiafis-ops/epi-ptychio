@@ -207,6 +207,19 @@ test('differ finds the first word of disagreement', () => {
   }
   same(G.differ(read('S → b | a'), read('S → c'), 3, { alphabet: ['c', 'b', 'a'] }), { word: 'c', a: false, b: true }, 'the order of the alphabet given');
   same(G.differ(read('S → a | c'), w => /^[^b]$/.test(w), 3, { alphabet: AB }), { word: 'c', a: true, b: false }, 'c is not a letter of the other language');
+  same(G.differ(read('S → a | c'), w => /^[^b]$/.test(w), 3, { alphabet: ['a', 'b', 'a', 'b'] }), { word: 'c', a: true, b: false }, 'the same letter twice');
+});
+
+test('letters of an alphabet that are not chosen yet are left out', () => {
+  const g = read('S → aS | ε');
+  for (const hole of [null, undefined, '']) for (const alphabet of [['a', hole], [hole, 'a'], [hole, 'a', hole]]) {
+    const about = JSON.stringify(alphabet), has = w => /^a*$/.test(w), m = { alphabet, states: ['q'], start: 'q', finals: ['q'], moves: [['q', 'a', 'q']] };
+    same([G.differ(g, () => true, 3, { alphabet }), G.differ(g, { alphabet, has: () => true }, 3), G.differ(g, m, 3), G.differ(g, g, 3, { alphabet })], [null, null, null, null], about);
+    same(G.differ(g, w => has(w) && w.length !== 2, 3, { alphabet }), { word: 'aa', a: true, b: false }, about);
+    same(G.differ(g, () => true, 3, { alphabet: [...alphabet, 'b'] }), { word: 'b', a: false, b: true }, about);
+    same(G.words(g, 2, { alphabet }), ['', 'a', 'aa'], about);
+    assert.throws(() => G.parse('S → b', alphabet), e => e.kind === 'symbol' && e.message.includes('{a}'), about);
+  }
 });
 
 test('limits: nothing runs away and nothing is claimed that was not checked', () => {

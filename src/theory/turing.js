@@ -22,9 +22,9 @@
                       'loop' (it certainly never halts: it repeats itself, or repeats itself further and further to the right, or
                       ran to the limit and no way leads from its state to a halt) | 'limit' (nobody knows). trace is every
                       configuration from the first, at most 1001 of them
-   answer(m, word, { limit })   'yes' | 'no' | 'loop' | null. States yes or y, and no or n, answer. A machine without a no says
-                      'yes' wherever it halts, which is what «ημιαποφασίζει» asks. null: stuck, not known, or it halted in h
-                      although it has a no
+   answer(m, word, { limit })   'yes' | 'no' | 'loop' | null. States yes, y or ναι and no, n or όχι answer, also in capitals and
+                      without accents. A machine without a no says 'yes' wherever it halts, which is what «ημιαποφασίζει» asks.
+                      null: stuck, not known, or it halted in h although it has a no
    output(c)          the word on the tape, without the blanks around it. Blanks inside stay
    isOutput(c)        whether it stands as the course wants a result: ▷⊔u, the head on that ⊔ and no blank inside u
    show(c)            '(q0, ▷⊔̲ab)', the symbol under the head underlined
@@ -39,14 +39,16 @@
                       them, R_≠a,b: until none of them. Without { } no space after the comma, and R or L there needs { }
      R^2 R² R_⊔²      twice. R¹² is R^12, and R^5^5 is (R^5)^5
      yes no           stop there and answer. Also Yes and NO, as a phone writes them
-     A → B            B after A. Also ->
+     A → B            B after A. Also -> => −→ ⟶ ⇒ and the like, and any dash will do for the — of the next ones. Other arrows,
+                      like ← or ↓, are an error and never a letter, unless they are in symbols
      A —a→ B          only if the head is on a. Also -a->, with many symbols a,b, and with all but some: ≠⊔  ≠a,b  ⊔̄
      A —∀a∈Σ→ B       whatever the head is on, so the same as A → B. Also with only ∀ or Σ on it
      A —x≠⊔→ B        only if it is not on ⊔, and x is that symbol from there on: xRx writes it twice. A name in use hides the
                       letter of that name, as in the book, where it is always a. When x is used and the symbol is ▷, the arrow
                       is not taken
      loop: R  …  @loop   a name for a machine, and an arrow to or from it. A line for every chain. The first machine is the start,
-                      or the one with > in front. A name has letters, digits, _ and ′, and M_1, M₁, M_{1} and M1 are one name.
+                      or the one with > in front, and only one can have it. A name has letters, digits, _ and ′,
+                      and M_1, M₁, M_{1} and M1 are one name.
                       The name without @ is an error, unless it makes sense as a machine: Ra may be the name of Ra, when a is in
                       symbols or on an arrow
    ∀ ∈ Σ ε and raised or lowered digits are signs and not letters, unless they are in symbols.
@@ -63,8 +65,8 @@
      empty   no machine            piece       a character with no meaning     arrow   a machine is missing at one end of it
      name    unknown, twice, no @, @ or : in the wrong place, or a character that a name cannot have
      alone   a chain without a name that is not the start, or something after yes or no: it would never be done
-     condition   nothing readable on the arrow     power   not a number from 1 to 20     big   more than 500 states
-     double  two arrows for the same symbol        value   x is used where it has none */
+     start   > in front of two machines            condition   nothing readable on the arrow     power   not a number from 1 to 20
+     double  two arrows for the same symbol        value   x is used where it has none           big     more than 500 states */
 
 const EDGE = '▷', BLANK = '⊔', RIGHT = '→', LEFT = '←', TRACE = 1000, BIG = 500, TOO_BIG = `Αυτή η μηχανή θέλει πάνω από ${BIG} καταστάσεις.`;
 
@@ -178,10 +180,16 @@ export function run(m, word, { limit = 20000, trace = false } = {}) {
   return { end, ...now(), steps, ...list && { trace: list } };
 }
 
+/* What a state says by its name, however it is typed: No, ΝΟ in Greek letters, ΌΧΙ. */
+function verdict(state) {
+  const name = latin(String(state).normalize('NFD').replace(/\p{M}/gu, ''), []).toLowerCase();
+  return /^(no?|ox[iι])$/.test(name) ? 'no' : /^(y(es)?|[nν]a[iι])$/.test(name) ? 'yes' : null;
+}
+
 export function answer(m, word, { limit } = {}) {
-  const { end, state } = run(m, word, { limit }), no = q => q === 'no' || q === 'n';
+  const { end, state } = run(m, word, { limit });
   if (end !== 'halted') return end === 'loop' ? 'loop' : null;
-  return no(state) ? 'no' : state === 'yes' || state === 'y' || !m.halts.some(no) ? 'yes' : null;
+  return verdict(state) ?? (m.halts.some(q => verdict(q) === 'no') ? null : 'yes');
 }
 
 /* ---------- Reading a configuration ---------- */
@@ -200,7 +208,7 @@ export function show({ state, tape, head }) {
 /* ---------- Diagrams ---------- */
 
 const NOT = /^[\u0304\u0305]/, LETTER = /[^\s—–\-→←>:@^_=≠!,(){}▷\u0300-\u036f]/u, SIGN = /[∀∈Σ∑εϵ⁰¹²³⁴-⁹₀-₉]/, RAISED = '⁰¹²³⁴⁵⁶⁷⁸⁹';
-const ARROW = /[—–-]+([^—–\->→]*)[—–-]*(?:→|>)|→/;
+const ARROW = /[—–-]+([^—–\->→]*)[—–-]*(?:→|>)|=+>|→/, ARROWS = /[\u2190-\u21ff\u2794\u2798-\u27af\u27b1-\u27be\u27f0-\u27ff\u2900-\u297f\u2b00-\u2b11\u2b30-\u2b4f\u2b5a-\u2b95\u{1f800}-\u{1f8ff}]/u;
 
 /* What can be seen, and spaces. */
 const SEEN = /[^\p{Default_Ignorable_Code_Point}\p{Cf}\0-\x08\x0e-\x1f\x7f-\x9f]+/gu;
@@ -214,7 +222,7 @@ const SECOND = 'Αν θες δεύτερο βέλος από την ίδια μ�
 /* The character at place i of the text, whole. */
 const charAt = (text, i) => i < text.length ? String.fromCodePoint(text.codePointAt(i)) : '';
 
-const isLetter = (c, symbols) => symbols.includes(c) || LETTER.test(c) && !SIGN.test(c);
+const isLetter = (c, symbols) => symbols.includes(c) || LETTER.test(c) && !SIGN.test(c) && !ARROWS.test(c);
 
 function fail(at, kind, message) { throw Object.assign(new Error(message), { name: 'BuildError', at, kind }); }
 
@@ -248,7 +256,7 @@ function pieces(text, from, symbols) {
     const at = from + i, c = charAt(text, i), word = text.slice(i).match(/^([Yy][Ee][Ss]|[Nn][Oo])(?![a-z])/)?.[0];
     if (/\s/.test(c)) { i++; continue; }
     if (word) { list.push({ halt: word.toLowerCase(), at }); i += word.length; continue; }
-    if (!isLetter(c, symbols)) fail(at, 'piece', /[εϵ]/.test(c) ? 'Το ε δεν γράφεται στην ταινία. Το κενό τετράγωνο είναι ⊔.' : c === EDGE ? 'Το ▷ δεν γράφεται πουθενά, υπάρχει μόνο στην αρχή της ταινίας.' : /[_₀-₉]/.test(c) ? `Το ${c} δεν σημαίνει κάτι εδώ. Μια μηχανή με όνομα γράφεται με @, όπως @M_1, και το _ μπαίνει μόνο μετά από R ή L, όπως R_⊔.` : `Δεν ξέρω μηχανή «${c}». Γράψε R, L ή ένα σύμβολο.`);
+    if (!isLetter(c, symbols)) fail(at, 'piece', /[εϵ]/.test(c) ? 'Το ε δεν γράφεται στην ταινία. Το κενό τετράγωνο είναι ⊔.' : c === EDGE ? 'Το ▷ δεν γράφεται πουθενά, υπάρχει μόνο στην αρχή της ταινίας.' : /[_₀-₉]/.test(c) ? `Το ${c} δεν σημαίνει κάτι εδώ. Μια μηχανή με όνομα γράφεται με @, όπως @M_1, και το _ μπαίνει μόνο μετά από R ή L, όπως R_⊔.` : c === '—' || c === '–' || c === '-' ? 'Εδώ αρχίζει ένα βέλος που δεν έχει μύτη. Γράψε R → L ή R —a→ L.' : ARROWS.test(c) ? `Το «${c}» δεν είναι βέλος που ξέρω. Από τη μια μηχανή στην άλλη πάει το →, και η κεφαλή πάει αριστερά με L.` : `Δεν ξέρω μηχανή «${c}». Γράψε R, L ή ένα σύμβολο.`);
     if (symbolAt(text, i).not) fail(at, 'piece', `Η παύλα πάνω από το «${symbolAt(text, i).name}» σημαίνει «όχι αυτό», και δεν γράφεται στην ταινία. Μπαίνει σε βέλος ή στο R_.`);
     const piece = c === 'R' || c === 'L' ? { go: c === 'R' ? RIGHT : LEFT, at } : { write: c, at };
     let times = 1;
@@ -280,15 +288,18 @@ const latin = (text, symbols) => text.replace(/[Α-ωᾱᾹῙ]/g, c => {
   return i < 0 || symbols.includes(c.normalize('NFD')[0]) ? c : c === 'Ρ' && (symbols.includes('P') || text.includes('P')) ? 'P' : MEANT[i];
 });
 
+/* The other arrows to the right and the other dashes, as → and —. */
+const drawn = (text, symbols) => text.replace(/[⟶⇒⟹↦⟼⇢⇨⇾➔➙-➠➡➨⭢⮕−‐-―─━]/g, c => symbols.includes(c) ? c : /[−‐-―─━]/.test(c) ? '—' : '→');
+
 /* Whether a text that is also the name of a machine makes sense as simple machines: only symbols that are known from elsewhere, and
    no two written on the same square. */
 const sensible = (text, known) => /^(yes|no)$/i.test(text) || [...text.replace(/([RL])_/g, '$1')].every((c, i, all) => /[RL]/.test(c) || known.includes(c) && (!i || /[RL]/.test(all[i - 1])));
 
 /* The text as nodes [{ list, arrows: [{ to, when, at }] }] and the start. Places are the same in `typed` and in `text`. */
 function diagram(typed, symbols) {
-  const text = latin(typed, symbols), nodes = [], named = new Map(), links = [], used = [], heads = [];
+  const text = drawn(latin(typed, symbols), symbols), nodes = [], named = new Map(), links = [], used = [], heads = [], starts = [];
   const labels = new Set(Array.from(text.matchAll(LABELS), m => plain(m[1]))), known = [...symbols, ...Array.from(text.matchAll(new RegExp(ARROW, 'g')), m => m[1] ?? '').join('')];
-  let start = 0, from = 0;
+  let from = 0;
   for (const line of text.split('\n')) {
     let i = 0, before = null, arrow = null;
     const mark = line.match(/^\s*>/);
@@ -310,7 +321,7 @@ function diagram(typed, symbols) {
         node = nodes.push({ list, arrows: [] }) - 1;
         if (label) { if (named.has(plain(label[1]))) fail(at, 'name', `Το όνομα «${typed.substr(at, label[1].length)}» υπάρχει δύο φορές.`); named.set(plain(label[1]), node); }
       }
-      if (mark && before === null) start = node;
+      if (mark && before === null) starts.push({ node, at: from + mark[0].length - 1 });
       if (!name && !label && !arrow) heads.push({ node, at });
       if (arrow) links.push({ ...arrow, from: before, to: node });
       if (!cut) break;
@@ -322,15 +333,16 @@ function diagram(typed, symbols) {
   }
   for (const { name, at, said } of used) if (!named.has(name)) fail(at, 'name', `Δεν υπάρχει μηχανή με όνομα «${said}».`);
   if (!nodes.length) fail(0, 'empty', 'Δεν υπάρχει ακόμα καμία μηχανή. Ξεκίνα με ένα R.');
-  const find = n => n.name ? named.get(n.name) : n;
+  const find = n => n.name ? named.get(n.name) : n, start = find(starts[0]?.node ?? 0), second = starts.find(s => find(s.node) !== start);
+  if (second) fail(second.at, 'start', 'Το > δείχνει πού ξεκινά η μηχανή, και εδώ το έχουν δύο. Κράτα μόνο το ένα.');
   for (const l of links) nodes[find(l.from)].arrows.push({ to: find(l.to), when: l.when, at: l.at });
   for (const { list, arrows } of nodes) {
     const stop = list.findIndex(p => p.halt), after = stop < 0 ? null : list[stop + 1] ?? arrows[0];
     if (after) fail(after.at, 'alone', `Στο ${list[stop].halt} η μηχανή σταματάει, άρα ό,τι γράφεις μετά δεν γίνεται ποτέ. ${SECOND}`);
   }
-  const alone = heads.find(h => h.node !== find(start));
+  const alone = heads.find(h => h.node !== start);
   if (alone) fail(alone.at, 'alone', `Κανένα βέλος δεν φτάνει σε αυτή τη μηχανή, άρα δεν δουλεύει ποτέ. ${SECOND}`);
-  return { nodes, start: find(start) };
+  return { nodes, start };
 }
 
 export function build(source, symbols = ['a', 'b']) {

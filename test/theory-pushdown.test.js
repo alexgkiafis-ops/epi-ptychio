@@ -126,13 +126,20 @@ test('of the runs that read everything, the one with the smaller stack is shown'
   same([P.run(p, 'a'), P.run(all, 'a')].map(r => r.trace.at(-1).stack), ['X', 'XX']);
 });
 
+test('a run that cannot read everything also leaves as little as it can, whatever the order of the moves', () => {
+  const moves = ['p a ε q xx', 'p a ε p x'];
+  for (const order of [moves, [...moves].reverse()]) { const { state, left, stack } = P.run(machine('ab', 'x', 'pq', 'p', order), 'ab').trace.at(-1); same([state, left, stack], ['p', 'b', 'x']); }
+  /* A final state says nothing before the end of the word, a smaller stack does. */
+  same(P.run(machine('ab', 'x', 'pqf', 'f', ['p a ε f xx', 'p a ε q x']), 'ab').trace.at(-1).state, 'q');
+});
+
 test('a run that fails is the best of all that fail: letters read, final state, small stack, few moves', () => {
   const slow = machine('ab', 'xy', 'q', 'q', ['q a ε q ε', 'q a ε q x', 'q b ε q y', 'q a y q ε']);
   same(P.run(slow, 'bab').trace.map(c => c.left + '/' + c.stack), ['bab/', 'ab/y', 'b/', '/y']);
   let compared = 0;
   for (let i = 0; i < 400; i++) {
     const p = random(), w = list(int(4)).map(() => pick(p.alphabet)).join(''), { ok, trace } = P.run(p, w), end = trace.at(-1);
-    const seen = new Set(), todo = [[p.start, w, '', 0]], order = ([q, left, stack, n]) => [left.length, left || p.finals.includes(q) ? 0 : 1, left ? 0 : stack.length, n], less = (a, b) => { const k = a.findIndex((x, j) => x !== b[j]); return k >= 0 && a[k] < b[k]; };
+    const seen = new Set(), todo = [[p.start, w, '', 0]], order = ([q, left, stack, n]) => [left.length, left || p.finals.includes(q) ? 0 : 1, stack.length, n], less = (a, b) => { const k = a.findIndex((x, j) => x !== b[j]); return k >= 0 && a[k] < b[k]; };
     let best = order(todo[0]);
     for (const c of todo) {
       if (less(order(c), best)) best = order(c);

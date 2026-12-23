@@ -10,17 +10,22 @@
                           because 0.0999… = 0.1. Rows with only 0 and 1 count as binary, so give '12345678' if they are decimals.
                           A row that is null counts as empty
 
-   Word equations. A side is text. A capital letter is an unknown word, X' (also X^R, Xᴿ) is X backwards, (aXY)' a whole part
-   backwards, ε is nothing and every other character is itself. Values are { X: 'aba', Y: '' }. Spaces in a side do not count,
-   and characters that nobody sees, as pasted text can have, count nowhere.
+   Word equations. A side is text. A capital letter is an unknown word, X' (also X^R, Xᴿ and the accents X´ X` X΄ X‘) is X
+   backwards, (aXY)' a whole part backwards, X^2 (also X² and X^{2}) is XX and (01)^3 is 010101, ε is nothing and every other
+   character is itself. So are ^, ² and the accents ´ ` ΄ ‘ when they are in the alphabet. Values are { X: 'aba', Y: '' }. Spaces
+   in a side do not count, and characters that nobody sees, as pasted text can have, count nowhere. A place of the alphabet that is
+   still empty (null or '') is left out.
+   A side is unclear when the exponent is not a number (X^n), when nobody can tell where it ends ((01)^31 over {0, 1}: write ^{31}
+   or ^3 1), or when its powers add more than 100 symbols. Then fill and finitelyMany give null, and solve an empty list with cut: true.
    Greek letters that look Latin become Latin, as in grammar.js, unless they are in the alphabet: Χα = αΧ from a Greek keyboard is
    Xa = aX. So do the names in `values` and `given`, and solutions always have the Latin ones.
-     fill(side, values, alphabet = []) → the word it becomes. An unknown without a value (null too) counts as ε
+     fill(side, values, alphabet = []) → the word it becomes. An unknown without a value (null too) counts as ε.
+                          null if the side is unclear or the word would pass 10⁶ letters
      solve(left, right, alphabet, max = 6, limit = 1000) → [values, …] all solutions with unknowns of at most `max` letters,
                           shortest first. A list that stopped early has cut: true: at `limit`, or sooner when the
                           work gets too much for one click (some hundreds of solutions)
      finitelyMany(left, right, alphabet, max = 6, given = '') → how many solutions there are in all, or null when that is not
-                          certain. For one unknown and sides of up to 14 letters it is always certain, for more unknowns it
+                          certain. For one unknown and sides of up to 14 letters, powers written out, it is always certain, for more unknowns it
                           looks for patterns in lengths up to `max`
        { verdict: 'none', …why }
        { verdict: 'finite', solutions: [values, …], …why }      all of them, and why there is nothing longer
@@ -37,9 +42,9 @@
        A family of given words stands still when they are ε: then too there are infinitely many, but others
      grow(family, n, given = {}) → values, the n-th member of a family. null if n is not a natural number or a word would pass 10⁶
                           letters */
-import { reverse, upTo } from './words.js';
+import { letters as chosen, reverse, upTo } from './words.js';
 
-const LONGEST = 1e6;
+const LONGEST = 1e6, POWERS = 100;
 
 const natural = n => Number.isSafeInteger(n) && n >= 0, exact = n => natural(n) ? n : null;
 
@@ -88,17 +93,48 @@ const visible = text => String(text ?? '').replace(/[\p{Cc}\p{Cf}\p{Default_Igno
 
 const flip = t => Array.isArray(t) ? t.map(flip).reverse() : t.of ? { of: t.of, back: !t.back } : t;
 
-/** A side as a list of symbols and unknowns { of: 'X', back: boolean }. Parentheses that do not match are ignored. */
-function read(text, alphabet) {
-  const open = [[]];
-  for (const typed of visible(text).replace(/\^[RΡ]/g, "'")) {
-    const here = open.at(-1), c = plain(typed, alphabet);
-    if ("'′’ᴿ".includes(c)) { if (here.length) here.push(flip(here.pop())); }
+/* What can follow a ^, and signs that say a power without one. */
+const TURN = /\^\s*(?:[RΡ]|\{\s*[RΡ]\s*\})/y, TIMES = /\^\s*(?:\{\s*(\d+)\s*\}|\(\s*(\d+)\s*\)|(\d+))/y, RAISED = '⁰¹²³⁴⁵⁶⁷⁸⁹', VAGUE = /[\^⁺ʰ-ʸᴬ-ᵪⁱⁿ]/;
+
+/** A side as a list of symbols and unknowns { of: 'X', back: boolean }, or null when it is unclear. `lost` are the unknowns of a
+    power 0. Parentheses that do not match are ignored. A piece of a family is not `typed`: there only ' is a sign. */
+function read(source, alphabet, typed = true) {
+  let more = 0;
+  const text = visible(source), open = [[]], lost = [], sign = c => typed && !alphabet?.includes(c);
+  const match = (what, at) => { what.lastIndex = at; return what.exec(text); };
+  for (let at = 0, next; at < text.length; at = next) {
+    const here = open.at(-1), char = String.fromCodePoint(text.codePointAt(at)), c = plain(char, alphabet);
+    let times = null, m;
+    next = at + char.length;
+    if ("'′’ᴿ".includes(c) || ('‘´`΄'.includes(c) && sign(c)) || (c === '^' && sign(c) && (m = match(TURN, at)))) {
+      if (m) next = at + m[0].length;
+      if (here.length) here.push(flip(here.pop()));
+    } else if (c === '^' && sign(c) && (m = match(TIMES, at))) {
+      if ([...m[3] ?? ''].some((d, i) => i && alphabet?.includes(d))) return null;
+      times = Number(m[1] ?? m[2] ?? m[3]);
+      next = at + m[0].length;
+    } else if (RAISED.includes(c) && sign(c)) {
+      for (times = 0, next = at; next < text.length && RAISED.includes(text[next]) && sign(text[next]); next++) times = 10 * times + RAISED.indexOf(text[next]);
+    } else if (VAGUE.test(c) && sign(c)) return null;
     else if (c === '(') open.push([]);
     else if (c === ')') { if (open.length > 1) open.at(-2).push(open.pop()); }
-    else if (!/[\sε◦]/.test(c)) here.push(/\p{Lu}/u.test(c) ? { of: c, back: false } : c);
+    else if (c === 'ε') here.push([]);
+    else if (!/[\s◦]/.test(c)) here.push(/\p{Lu}/u.test(c) ? { of: c, back: false } : c);
+    if (times === null || !here.length) continue;
+    const part = [here.pop()].flat(Infinity);
+    if (part.length && (more += part.length * (times - 1)) > POWERS) return null;
+    if (!times) lost.push(...part.flatMap(t => t.of ?? []));
+    here.push(part.length ? Array(times).fill(part) : []);
   }
-  return open.flat(Infinity);
+  return Object.assign(open.flat(Infinity), { lost });
+}
+
+/** Both sides, or null. An unknown that is only in a power 0 can be anything. It goes to the end of both, where it changes nothing. */
+function sides(left, right, alphabet) {
+  const l = read(left, alphabet), r = read(right, alphabet);
+  if (!l || !r) return null;
+  const free = [...new Set([...l.lost, ...r.lost])].filter(x => ![...l, ...r].some(t => t.of === x)).map(of => ({ of, back: false }));
+  return [[...l, ...free], [...r, ...free]];
 }
 
 /** The same list with words in the place of some unknowns. */
@@ -109,14 +145,18 @@ const filled = (values, alphabet) => Object.fromEntries(Object.entries(values ??
 
 const join = (side, values) => put(side, values).filter(t => !t.of).join('');
 
-export const fill = (side, values, alphabet = []) => [...join(read(side, alphabet), filled(values, alphabet))].map(c => plain(c, alphabet)).join('');
+export function fill(side, values, alphabet = []) {
+  const list = read(side, alphabet), words = filled(values, alphabet);
+  if (!list || list.reduce((sum, t) => sum + (t.of ? words[t.of]?.length ?? 0 : t.length), 0) > LONGEST) return null;
+  return [...join(list, words)].map(c => plain(c, alphabet)).join('');
+}
 
 export function grow(family, n, given) {
   if (!natural(n)) return null;
   const known = filled(given), out = {};
   for (const [x, pieces] of Object.entries(family)) {
     /* No alphabet here to tell, so small Greek letters stay. */
-    const words = pieces.map(p => join(read(p, 'αβοχ'), known));
+    const words = pieces.map(p => join(read(p, 'αβοχ', false), known));
     if (words.reduce((sum, w, i) => sum + w.length * (i % 2 ? n : 1), 0) > LONGEST) return null;
     out[plain(x)] = words.map((w, i) => w.repeat(i % 2 ? n : 1)).join('');
   }
@@ -189,7 +229,10 @@ const longest = max => Math.min(Math.trunc(max) || 0, 1000);
 const WORK = { solve: 30000, verdict: 16000 }, named = (names, list) => Object.fromEntries(names.map((x, i) => [x, list[i]]));
 
 export function solve(left, right, alphabet = ['a', 'b'], max = 6, limit = 1000) {
-  const eq = equation(read(left, alphabet), read(right, alphabet), alphabet), { names, letters, free } = eq, work = { left: WORK.solve }, out = [];
+  alphabet = chosen(alphabet);
+  const both = sides(left, right, alphabet), out = [];
+  if (!both) return Object.assign(out, { cut: true });
+  const eq = equation(...both, alphabet), { names, letters, free } = eq, work = { left: WORK.solve };
   if (uneven(eq)) return out;
   for (const shape of shapes(eq, longest(max), work)) {
     /* An odometer over the free letters. */
@@ -367,6 +410,7 @@ function whatever(left, right, alphabet, max, given, work) {
 }
 
 export function finitelyMany(left, right, alphabet = ['a', 'b'], max = 6, given = '') {
-  const [l, r] = [left, right].map(side => read(side, alphabet)), others = [...given ?? ''].map(c => plain(c, alphabet));
-  return whatever(l, r, [...new Set(alphabet)], longest(max), others, { left: WORK.verdict });
+  alphabet = chosen(alphabet);
+  const both = sides(left, right, alphabet), others = [...given ?? ''].map(c => plain(c, alphabet));
+  return both && whatever(...both, alphabet, longest(max), others, { left: WORK.verdict });
 }

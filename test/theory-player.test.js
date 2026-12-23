@@ -1,6 +1,6 @@
 /* The clumsiest player there is: everything half built, mistyped or far too long. Nothing may throw but the documented parse
    errors, freeze or answer wrongly. The definitions below are written again from the slides, so they share no mistake with the
-   modules. Tests marked todo are bugs that are known and not fixed yet: take the mark away together with the bug. */
+   modules. A bug that is known and not fixed yet gets { todo: true }: take the mark away together with the bug. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { inspect, isDeepStrictEqual } from 'node:util';
@@ -481,18 +481,17 @@ test('word equations with two unknowns against trying every pair', () => {
   }
 });
 
-/* ---------- Known bugs ---------- */
+/* ---------- Bugs that were found by playing, all fixed ---------- */
 
-const bug = (name, f) => test(name, { todo: true }, f);
-
-bug('turing: a machine that stops in No, with a capital, does not say yes', () => { assert.notEqual(T.answer({ symbols: ab, states: ['q', 'Yes', 'No'], start: 'q', halts: ['Yes', 'No'], moves: [['q', '⊔', 'No', '⊔']] }, ''), 'yes'); });
-bug('turing: a longer or double arrow is an arrow or an error, not a letter on the tape', () => { for (const arrow of ['⟶', '⇒']) { let m; try { m = T.build(`R ${arrow} L`); } catch (e) { assert.equal(e.name, 'BuildError'); continue; } same(m.symbols, ab, arrow); } });
-bug('turing: a diagram has one start, not two', () => { same(error(T.build, 'BuildError')('> a: R → yes\n> b: L → no') !== null, true); });
-bug('automata: a letter of the alphabet that is not chosen yet changes no answer', () => {
+test('turing: a machine that stops in No, with a capital, does not say yes', () => { assert.notEqual(T.answer({ symbols: ab, states: ['q', 'Yes', 'No'], start: 'q', halts: ['Yes', 'No'], moves: [['q', '⊔', 'No', '⊔']] }, ''), 'yes'); });
+test('turing: a longer or double arrow is an arrow or an error, not a letter on the tape', () => { for (const arrow of ['⟶', '⇒']) { let m; try { m = T.build(`R ${arrow} L`); } catch (e) { assert.equal(e.name, 'BuildError'); continue; } same(m.symbols, ab, arrow); } });
+test('turing: a diagram has one start, not two', () => { same(error(T.build, 'BuildError')('> a: R → yes\n> b: L → no') !== null, true); });
+test('automata: a letter of the alphabet that is not chosen yet changes no answer', () => {
   const some = machine({ alphabet: ['a', ''], moves: [['q0', 'a', 'q1']] }); assert.ok(!A.accepts(A.complement(some), 'a'));
   for (const hole of [null, '']) assert.ok(A.isAll(machine({ alphabet: ['a', hole], finals: ['q0'], moves: [['q0', 'a', 'q0']] })));
 });
-bug('grammar: a letter of the alphabet that is not chosen yet is no word', () => { for (const hole of [null, '']) assert.equal(G.differ(G.parse('S → aS | ε'), () => true, 2, { alphabet: ['a', hole] }), null); });
-bug('words: a letter that is not chosen yet is not the word «null»', () => { same([W.upTo(['a', null], 1), Z.solve('X', 'X', ['a', null], 1).length], [['', 'a'], 2]); });
-bug('automata: many words of a machine with one letter do not freeze it', () => { quick('words', () => A.words({ alphabet: ['a'], states: ['q'], start: 'q', finals: ['q'], moves: [['q', 'a', 'q']] }, 1000), 1); });
-bug('sets: the accent key of a Greek keyboard turns a word around, as in grammar.js', () => { for (const sign of ['´', '`', '΄']) assert.equal(Z.solve('X' + sign, 'ab', ab, 2).length, 1); });
+test('grammar: a letter of the alphabet that is not chosen yet is no word', () => { for (const hole of [null, '']) assert.equal(G.differ(G.parse('S → aS | ε'), () => true, 2, { alphabet: ['a', hole] }), null); });
+test('words: a letter that is not chosen yet is not the word «null»', () => { for (const hole of [null, '']) same([W.upTo(['a', hole], 1), W.nth(['a', hole], 2)], [['', 'a'], 'aa']); });
+test('sets: a letter that is not chosen yet is not the word «null»', () => { for (const hole of [null, '']) { assert.equal(Z.solve('X', 'X', ['a', hole], 1).length, 2); same(Z.finitelyMany('Xa', 'aX', ['a', hole]), Z.finitelyMany('Xa', 'aX', ['a'])); } });
+test('automata: many words of a machine with one letter do not freeze it', () => { quick('words', () => A.words({ alphabet: ['a'], states: ['q'], start: 'q', finals: ['q'], moves: [['q', 'a', 'q']] }, 1000), 1); });
+test('sets: the accent key of a Greek keyboard turns a word around, as in grammar.js', () => { for (const sign of ['´', '`', '΄']) assert.equal(Z.solve('X' + sign, 'ab', ab, 2).length, 1); });

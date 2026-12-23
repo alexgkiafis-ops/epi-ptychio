@@ -167,6 +167,29 @@ test('yes and no as a phone writes them', () => {
   same(T.build('R —a→ Y').symbols, ['a', 'b', 'Y']);
 });
 
+test('every arrow to the right and every dash, and no arrow as a letter', () => {
+  const plain = T.build('R → R'), when = T.build('R —a→ R'), error = (text, symbols) => { try { T.build(text, symbols); } catch (e) { return [e.kind, e.at]; } };
+  for (const arrow of ['->', '=>', '−→', '⟶', '⇒', '⟹', '↦', '➝', '➔', '➡', '➡️', '—⟶', '−−>']) same(T.build(`R ${arrow} R`), plain, arrow);
+  for (const [a, b] of [['−', '→'], ['−', '−→'], ['—', '⟶'], ['–', '⇒'], ['─', '─>'], ['‐', '‐>']]) same(T.build(`R ${a}a${b} R`), when, a + b);
+  same(['R ← L', 'R ⇐ L', 'R ↓ L', 'R 🡒 L', 'R − L', 'ab ⟵'].map(t => error(t)), [...Array(5).fill(['piece', 2]), ['piece', 3]]);
+  same([error('R_⇐'), error('R —⇐→ L')], [['condition', 1], ['condition', 2]]);
+  /* Unless the alphabet has it, like any other sign. Emoji next to the arrows stay letters. */
+  same([T.build('R−', ['a', '−']).symbols, T.build('R⇒', ['⇒']).symbols, T.build('R➰⭐', []).symbols], [['a', '−'], ['⇒'], ['➰', '⭐']]);
+});
+
+test('a diagram has one start', () => {
+  assert.throws(() => T.build('> a: R → yes\n> b: L → no'), { name: 'BuildError', kind: 'start', at: 13 });
+  assert.throws(() => T.build('R → @k\n  > k: L\n> @r\nr: a'), { kind: 'start', at: 16 });
+  /* The same machine twice is still one start. */
+  same(T.build('> s: R —a→ yes\n> @s —b→ no'), T.build('s: R —a→ yes\n@s —b→ no'));
+});
+
+test('the answer of a state, however it is typed', () => {
+  const says = halts => halts.map(q => T.answer({ symbols: ['a'], states: ['q', ...halts], start: 'q', halts, moves: [['q', '⊔', q, '⊔']] }, 'a'));
+  for (const halts of [['yes', 'no'], ['Yes', 'No'], ['YES', 'NO'], ['Y', 'N'], ['ναι', 'όχι'], ['Ναι', 'Όχι'], ['ΝΑΙ', 'ΟΧΙ'], ['nai', 'oxi'], ['yes', 'ΝΟ']]) same(says(halts), ['yes', 'no'], halts.join());
+  same([says(['h', 'NO']), says(['h', 'node']), says(['Yes', 'h'])], [[null, 'no'], ['yes', 'yes'], ['yes', 'yes']]);
+});
+
 test('the names of machines', () => {
   const clean = T.build('M1: R\nM2: b\n@M1 —a→ @M2');
   for (const [one, two] of [['M_1', 'M_2'], ['M₁', 'M₂'], ['M_{1}', 'M_{2}'], ['M′', "M''"], ['βρόχος_α', 'Τέλος'], ['R_a', 'a_b']]) same(T.build(`${one}: R\n${two}: b\n@${one} —a→ @${two}`), clean, one);

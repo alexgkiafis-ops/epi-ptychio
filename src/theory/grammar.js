@@ -41,14 +41,18 @@
    The language
      words(g, max, { limit, alphabet })   every word of up to max letters, shortlex. Never more than `limit` (32768, more than all the
                           words of 14 letters from {a, b}): a list of exactly that many may be cut there. max is at most 255.
-                          Up to 10 letters take about 1 ms. All of 14 can take 10 or more, so do not ask for them on every click
+                          On every click ask for up to 10 letters from {a, b}, 8 from three letters or 7 from four, or pass
+                          { limit: 1000 } and ask for up to 14: 20 dense rules then take 1 to 5 ms. With the usual limit
+                          10 letters from {a, b, c} can take 25, and 14 from {a, b} more than 10
      differ(g, other, max = 8, { limit, alphabet })   null when both agree on every word of up to max letters, else the
                           shortlex-first word on which they do not: { word, a: is it in L(g), b: is it in the other }. other: a
                           grammar, a machine of automata.js, an entry of languages.js, or a function word → boolean. A bare
                           function is only asked about letters of g, unless `alphabet` says more. Grammars and machines are
                           compared as wholes, a function costs a call for every word. After `limit` steps (65536) or 255
                           letters it gives up: { word: null, a: null, b: null, upTo: how long the words are on which they surely
-                          agree }. The order of the letters is `alphabet` if given, then that of the other, then terminals(g)
+                          agree }. The order of the letters is `alphabet` if given, then that of the other, then terminals(g).
+                          Letters of an alphabet that are not chosen yet, '' or null, are left out. For four letters or more
+                          ask for up to 7 on every click
      isEmpty(g) · isFinite(g)   exact
      useless(g)           the variables that appear in no derivation of a word
    Regular ones
@@ -74,7 +78,9 @@ const ready = g => (g.rules ?? []).filter(whole);
 const isVariable = g => { const left = new Set(ready(g).map(([a]) => a)); return s => left.has(s) || s === g.start || capital(s); };
 
 const wordy = s => /[\p{L}\p{N}]/u.test(s);
-const inOrder = letters => [...new Set(letters)].sort((a, b) => wordy(b) - wordy(a) || (a < b ? -1 : 1));
+/* An alphabet without the letters that are not chosen yet. */
+const chosen = letters => [...new Set(letters ?? [])].filter(c => c && typeof c === 'string');
+const inOrder = letters => chosen(letters).sort((a, b) => wordy(b) - wordy(a) || (a < b ? -1 : 1));
 
 /* A grammar cannot have A as a letter, but some machine may read it. */
 const capital = c => /^\p{Lu}/u.test(c);
@@ -165,7 +171,7 @@ export function parse(source, alphabet) {
       else if (POWER.test(c)) fail('power', i, /^\^?[\d²³¹⁰⁴-⁹]/.test(text.slice(i)) ? 'Στους κανόνες δεν μπαίνουν εκθέτες. Γράψε τα γράμματα ένα ένα, όπως aa.' : 'Στους κανόνες δεν μπαίνουν εκθέτες. Όσα a θέλεις τα βγάζει ένας κανόνας όπως S → aS, ένα κάθε φορά.');
       else if (c === '∅') fail('symbol', i, 'Το ∅ είναι γλώσσα χωρίς λέξεις, όχι λέξη. Για την κενή λέξη γράψε ε.');
       else if (c === '∪') fail('symbol', i, 'Στους κανόνες οι επιλογές χωρίζονται με |, όχι με ∪.');
-      else if (alphabet) fail('symbol', i, `Το ${c} δεν είναι στο αλφάβητο {${alphabet.join(', ')}}.`);
+      else if (alphabet) fail('symbol', i, `Το ${c} δεν είναι στο αλφάβητο {${chosen(alphabet).join(', ')}}.`);
       else body.push(letter);
       i += name ? name.size : c.length;
     }
@@ -467,8 +473,8 @@ function lengths(g, letters, box, max) {
   return n => of(start, n);
 }
 
-export function words(g, max, { limit = 1 << 15, alphabet = [] } = {}) {
-  const letters = [...new Set([...alphabet, ...terminals(g)])], box = shelf(Infinity, letters.length), of = lengths(g, letters, box, max), out = [];
+export function words(g, max, { limit = 1 << 15, alphabet } = {}) {
+  const letters = chosen([...alphabet ?? [], ...terminals(g)]), box = shelf(Infinity, letters.length), of = lengths(g, letters, box, max), out = [];
   const list = (x, word) => {
     for (; x > 1 && out.length < limit; x = box.rest[x]) list(box.kid[x], word + letters[box.sym[x]]);
     if (x === 1 && out.length < limit) out.push(word);
@@ -483,7 +489,7 @@ const disguise = m => ({ ...m, alphabet: m.alphabet.map(hide), moves: legal(m).m
 
 export function differ(g, other, max = 8, { limit = 1 << 16, alphabet } = {}) {
   const has = typeof other === 'function' ? other : other.has, h = has ? null : other.moves ? fromDFA(disguise(other)) : other;
-  const theirs = alphabet ?? other.alphabet ?? (h ? [] : terminals(g)), letters = [...new Set([...theirs, ...inOrder([...terminals(g), ...other.moves ? other.alphabet : h ? terminals(h) : []])])];
+  const theirs = chosen(alphabet ?? other.alphabet ?? (h ? [] : terminals(g))), letters = chosen([...theirs, ...inOrder([...terminals(g), ...other.moves ? other.alphabet : h ? terminals(h) : []])]);
   const box = shelf(limit, letters.length), { sym, kid, rest } = box, mine = lengths(g, letters, box, max), yours = h && lengths(h, other.moves ? letters.map(hide) : letters, box, max);
 
   /* The first word that only one of two different sets has. */

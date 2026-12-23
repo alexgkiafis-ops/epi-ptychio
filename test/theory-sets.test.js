@@ -128,6 +128,52 @@ test('Greek letters that look Latin are Latin, unless they are in the alphabet',
   same(grow(finitelyMany('Χβα', 'αβX', greek).family, 2), { X: 'αβαβα' });
 });
 
+test('a power writes the part before it that many times', () => {
+  /* 1, σ. 8. */
+  same(fill('(01)^3', {}), '010101');
+  for (const side of ['X^2', 'X²', 'X^{2}', 'X^(2)', 'X ^ 2', '(X)^2', 'X^{ 2 }', "X'^2'", 'X^1X¹']) same(fill(side, { X: 'ab' }), 'abab', side);
+  same([fill("(aX)^2'", { X: 'ab' }), fill('((ab)²a)^2', {}), fill('a^12b¹⁰', {}), fill('aX^0b', { X: 'ab' }), fill('aε^3', {}), fill("aε'^2", {})], ['baabaa', 'ababaababa', 'a'.repeat(12) + 'b'.repeat(10), 'ab', 'a', 'a']);
+  same(finitelyMany('X^2', 'XX', AB).verdict, 'infinite');
+  same([...solve('X²', 'abab', AB, 4)], [{ X: 'ab' }]);
+  for (const [l, r, L, R] of [["X^2a", "aX'²", 'XXa', "aX'X'"], ['(aX)^2', 'XaXa', 'aXaX', 'XaXa'], ['X^3', 'a^6', 'XXX', 'aaaaaa'], ['(ab)^2X', 'X(ba)^2', 'ababX', 'Xbaba'], ['X^2Y', 'YX^2', 'XXY', 'YXX']]) {
+    same(solve(l, r, AB, 3), solve(L, R, AB, 3), l);
+    same(finitelyMany(l, r), finitelyMany(L, R), l);
+  }
+});
+
+test('a power 0 is ε, and its unknown can be anything', () => {
+  same([...solve('X^0', '', AB, 1)], [{ X: '' }, { X: 'a' }, { X: 'b' }]);
+  same([finitelyMany('X^0a', 'a').verdict, finitelyMany('X^0a', 'b').verdict, finitelyMany('(XY)⁰Xa', 'aX').verdict], ['infinite', 'none', 'infinite']);
+});
+
+test('a sign that is in the alphabet is a letter', () => {
+  const odd = ['a', '^', '2', '²', '`'];
+  same(fill('a^2²`', {}, odd), 'a^2²`');
+  for (const c of ['^', '²', '`']) {
+    same([...solve('X', 'a' + c, odd, 2)], [{ X: 'a' + c }]);
+    same(grow(finitelyMany(c + 'X', 'X' + c, odd).family, 3), { X: c.repeat(3) });
+  }
+});
+
+test('an unclear power gives no answer, not a wrong one', () => {
+  for (const side of ['X^n', 'Xⁿ', 'X^', 'X^*', 'X⁺', 'X^-1', 'X^101a^3', 'X^' + '9'.repeat(400), '((X^99)^99)^99', 'X^60'.repeat(3)]) {
+    same([fill(side, { X: 'a' }), finitelyMany(side, 'X'), finitelyMany('X', side)], [null, null, null], side);
+    const none = solve(side, 'X');
+    same([none.length, none.cut], [0, true], side);
+  }
+  /* Is it 31 times, or 3 times and then a 1? */
+  const bits = ['0', '1'];
+  same([fill('(01)^31', {}, bits), fill('(01)^{31}', {}, bits), fill('(01)^3 1', {}, bits), fill('0^1', {}, bits)], [null, '01'.repeat(31), '0101011', '0']);
+  same(fill('X^100', { X: 'a'.repeat(1e6) }), null);
+});
+
+test('every accent key that looks like the apostrophe means backwards', () => {
+  for (const c of ["'", '′', '’', '‘', '´', '`', '΄', '^R', '^Ρ', '^{R}', 'ᴿ']) {
+    same([...solve('X' + c, 'ab', AB)], [{ X: 'ba' }], c);
+    same([fill('(aX)' + c, { X: 'ab' }), fill('X' + c + c, { X: 'ab' }), finitelyMany('X' + c + 'ba', 'baX').verdict], ['baa', 'ab', 'finite'], c);
+  }
+});
+
 test('an unknown that is not filled in yet counts as ε', () => {
   for (const values of [{ X: null }, { X: undefined }, { X: '' }, {}, null, undefined]) same([fill('aX', values), fill("aX'", values), fill("(aX)'b", values)], ['a', 'a', 'ab']);
   same(grow({ U: ["W'", 'a', ''] }, 2, { W: null }), { U: 'aa' });

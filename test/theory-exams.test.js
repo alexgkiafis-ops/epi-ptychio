@@ -754,7 +754,7 @@ test('the order is that of the alphabet, also when it is not a, b, c', () => oft
   alike(A.canonical(twice), A.canonical(m));
 }));
 
-test('a run that fails leaves as little on the stack as it can', { todo: 'pushdown.run looks at the stack only when the whole word is read' }, () => {
+test('a run that fails leaves as little on the stack as it can', () => {
   const p = stack('ab', 'x', 'p', 'p', 'p a - q xx', 'p a - p x');
   assert.equal(P.run(p, 'ab').trace.at(-1).stack, 'x');
 });

@@ -14,9 +14,9 @@
                        A read part that is not chosen yet is an 'unknown-symbol' without symbol, a stack part an 'unknown-stack'
      accepts(p, word)  true or false, always exact. ε moves that push forever do no harm, so it never has to give up
      run(p, word, { limit })       { ok, trace: [{ state, left, stack, move }, …] }. The trace is a run with the fewest moves that
-                       accepts, otherwise one that got furthest: most letters read, and among those that read everything a final
-                       state, then the fewest symbols left on the stack, then the fewest moves. left is the unread part, move the
-                       index in p.moves of the move that led there, null at the start. ok is what accepts says, or null when the
+                       accepts, otherwise one that got furthest: most letters read, then a final state if that was the whole word,
+                       then the fewest symbols left on the stack, then the fewest moves. left is the unread part, move the index
+                       in p.moves of the move that led there, null at the start. ok is what accepts says, or null when the
                        word is accepted but no run was found within `limit` points of the search (10000), which takes a machine
                        far bigger than anyone draws. A trace stops after 1000 moves, and then there is also cut: true
      words(p, max, { limit })      every accepted word up to that length, shortlex in the order of p.alphabet. null when there are
@@ -164,11 +164,11 @@ function explore(p, word, limit) {
   return { ok: false, best: lowest(ground, best, n, final) };
 }
 
-/* Of the points where the whole word is read, the one to show. The search came to each floor by the fewest moves; now each is
+/* Of the points where most of the word is read, the one to show. The search came to each floor by the fewest moves; now each is
    entered again from where the stack is lowest, so `from`, `base` and `height` of the floors change. */
 function lowest(ground, best, n, final) {
-  if (best?.at !== n) return best;
-  const queue = line(), seen = new Set(), better = (a, b) => (final[a.node] - final[b.node] || b.floor.height - a.floor.height || b.floor.base + b.cost - a.floor.base - a.cost) > 0;
+  if (!best) return best;
+  const most = best.at, queue = line(), seen = new Set(), better = (a, b) => (most === n && final[a.node] - final[b.node] || b.floor.height - a.floor.height || b.floor.base + b.cost - a.floor.base - a.cost) > 0;
   best = null;
   queue.add({ floor: ground, from: null }, 0, 0);
   for (let entry; (entry = queue.next());) {
@@ -178,7 +178,7 @@ function lowest(ground, best, n, final) {
     Object.assign(floor, { from, height, base });
     for (const p of floor.points.values()) {
       if (p.above) queue.add({ floor: p.above, from: p }, height + p.step.rise - (p.dot - p.step.dot), base + p.cost);
-      else if (p.done && !p.dot && p.at === n && p.node < final.length && (!best || better(p, best))) best = p;
+      else if (p.done && !p.dot && p.at === most && p.node < final.length && (!best || better(p, best))) best = p;
     }
   }
   return best;

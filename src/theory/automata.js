@@ -4,8 +4,8 @@
 
    A move is [from, label, to]. The label '' is an ε move, and a longer label reads many symbols at once, because the course
    has Δ ⊆ K × Σ* × K. Half-built machines are welcome everywhere: a move with an unknown state or symbol is never taken, nor one
-   whose label is not chosen yet (null, or anything that is not a string), the same move twice counts once, and a machine without
-   a start accepts nothing. No function changes what it is given. A symbol is one character, also one that JS keeps in two
+   whose label is not chosen yet (null, or anything that is not a string), the same move twice counts once, a place of the
+   alphabet that is still empty (null or '') is left out, and a machine without a start accepts nothing. No function changes what it is given. A symbol is one character, also one that JS keeps in two
    places, like 🐦. An emoji put together from many characters (a flag, 🕊 with its invisible mark) cannot be a symbol: its moves
    are never taken, and problems calls its parts unknown-symbol.
 
@@ -39,7 +39,10 @@
      relabel(m, { a: 'b', b: '' })   other symbols on the moves. '' deletes one, 'ab' writes two, the rest stay
    Asking about the language
      shortest(m)          shortlex-first accepted word, or null
-     words(m, n)          the first n accepted words, fewer when there are no more
+     words(m, n, { limit = 100000 })   the first n accepted words, fewer when there are no more. null when it gives up, because
+                          they have more than `limit` letters in all. With two letters that is about 9000 words, but a* has only
+                          one word of each length, so there it is 447, and fewer when the lengths have gaps.
+                          100 words take about 1 ms, and giving up 10 to 20
      counts(m, n)         [how many accepted words have length 0, 1 … n], exact below 2^53
      isEmpty(m) · isFinite(m) · isAll(m)
      differ(a, b)         null when both accept the same, else { word, a: boolean, b: boolean } with the shortlex-first word on
@@ -53,14 +56,14 @@
    What a player builds almost never comes near that limit, but some machines of 12 states do reach all 4096 sets. One call of
    determinize, minimize or complement then takes 5 to 8 ms on a fast computer and 25 to 45 ms the first time, and more on a weak
    one. So whatever runs on every click passes { limit: 512 }: it gives up on such a machine in about 2 ms, the first time too. */
-import { reverse } from './words.js';
+import { letters, reverse } from './words.js';
 
 const LIMIT = 4096;
 
 /* ---------- Looking ---------- */
 
 export function problems(m) {
-  const states = new Set(m.states), symbols = new Set(m.alphabet), out = new Map();
+  const states = new Set(m.states), symbols = new Set(letters(m.alphabet)), out = new Map();
   const add = (kind, state, symbol) => out.set(JSON.stringify([kind, state, symbol]), { kind, ...state !== undefined && { state }, ...symbol !== undefined && { symbol } });
   if (!states.has(m.start)) add('no-start');
   for (const q of m.finals) if (!states.has(q)) add('unknown-state', q);
@@ -182,7 +185,7 @@ function usable(m) {
 function tidy(m) {
   const states = new Set(m.states);
   return {
-    alphabet: [...new Set(m.alphabet)], states: [...states], start: states.has(m.start) ? m.start : null,
+    alphabet: letters(m.alphabet), states: [...states], start: states.has(m.start) ? m.start : null,
     finals: [...new Set(m.finals)].filter(q => states.has(q)), moves: m.moves.filter(usable(m)).map(t => [...t])
   };
 }
@@ -193,13 +196,13 @@ function distinct(names) {
   return names.map(q => { for (const { size } = seen; seen.add(q).size === size;) q += '′'; return q; });
 }
 const fresh = (states, name) => distinct([...states, name]).at(-1);
-const together = (a, b) => [...new Set([...a.alphabet, ...b.alphabet])];
+const together = (a, b) => letters([...a.alphabet, ...b.alphabet]);
 
 const NONE = [];
 
 /* States and symbols by their place. to[q * k + c] lists the states after q reads symbol c, and begin those before anything is
    read, with the ε moves that follow included. That way ε moves never have to be looked at again. */
-function number(m, alphabet = [...new Set(m.alphabet)]) {
+function number(m, alphabet = letters(m.alphabet)) {
   const { states, start, finals, moves } = split(m), k = alphabet.length, last = new Set(finals), to = Array(states.length * k).fill(NONE);
   const row = new Map(states.map((q, i) => [q, i])), column = new Map(alphabet.map((s, c) => [s, c]));
   const near = states.map((_, q) => [q]), free = states.map(() => []);
@@ -359,7 +362,7 @@ export function minimize(m, options) {
 }
 
 export function canonical(m, options) {
-  const d = whole(m, options, [...new Set(m.alphabet)].sort());
+  const d = whole(m, options, letters(m.alphabet).sort());
   if (!d) return null;
   const least = smallest(d);
   return draw(least.first.map((_, i) => 'q' + i), least);
@@ -415,27 +418,32 @@ function endings(m) {
   return { alphabet, k, to, begin, final, on, live };
 }
 
-export function words(m, n) {
-  const { alphabet, k, to, begin, final, live } = endings(m), out = [];
-  const can = (set, r) => { const l = live(r); return set.some(q => l[q]); };
+export function words(m, n, { limit = 100000 } = {}) {
+  const { alphabet, k, to, begin, final, live } = endings(m), out = [], path = [], met = new Map();
+  /* A set of states, met once however many words lead to it, with what is known of it: what follows, and how many more symbols it can take. */
+  const place = set => { const key = [...set].sort().join(); return met.get(key) ?? met.set(key, { set, next: [], can: [] }).get(key); };
+  const go = (p, c) => p.next[c] ??= place(p.set.length === 1 ? to[p.set[0] * k + c] : [...new Set(p.set.flatMap(q => to[q * k + c]))]);
+  const can = (p, r) => p.can[r] ??= p.set.some(q => live(r)[q]);
+  const first = place(begin);
+  let written = 0;
   /* A word as long as there are states goes round a loop, and without it is shorter by that much at most. So after that many lengths with nothing there is nothing more. */
   for (let length = 0, quiet = 0; out.length < n && quiet < final.length && live(length).includes(true); length++) {
-    if (!can(begin, length)) { quiet++; continue; }
+    if (!can(first, length)) { quiet++; continue; }
     quiet = 0;
-    const stack = [[begin, '', length - 1]];
+    const stack = [[first, 0, '']];
     while (stack.length && out.length < n) {
-      const [set, word, left] = stack.pop();
-      if (left < 0) { out.push(word); continue; }
-      for (let c = k - 1; c >= 0; c--) {
-        const next = set.length === 1 ? to[set[0] * k + c] : [...new Set(set.flatMap(q => to[q * k + c]))];
-        if (can(next, left)) stack.push([next, word + alphabet[c], left - 1]);
-      }
+      const [p, read, s] = stack.pop(); /* path holds the word up to here, so nothing is copied before it is whole */
+      if (read) path[read - 1] = s;
+      if (read === length) {
+        if ((written += length) > limit) return null;
+        out.push(path.slice(0, length).join(''));
+      } else for (let c = k - 1; c >= 0; c--) if (can(go(p, c), length - read - 1)) stack.push([go(p, c), read + 1, alphabet[c]]);
     }
   }
   return out;
 }
 
-export const shortest = m => words(m, 1)[0] ?? null;
+export const shortest = m => words(m, 1, { limit: Infinity })[0] ?? null;
 export const isEmpty = m => shortest(m) === null;
 
 /** Infinite exactly when a loop lies on some way from the start to a final state. */
