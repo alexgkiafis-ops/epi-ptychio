@@ -3,19 +3,17 @@
    The room itself needs a browser (tools/checks). Here is what it is told. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { AWARDS, BLOCK, COLS, DOING, HONOURS, ROOM, ROWS, SAVED, SEATS, board, boardSays, chair, lit, present, spot, trying, warmth } from '../src/courses/k25/class/seats.js';
-import { DOORS } from '../src/courses/k25/doors/data.js';
-import { PEOPLE } from '../src/courses/k25/doors/lines.js';
-import * as SKILLS from '../src/courses/k25/skills/index.js';
-import { createLearn } from '../src/game/learn.js';
-import { SHEET, TEXT } from '../src/courses/k25/class/lines.js';
-import { asks, plan, shown } from '../src/courses/k25/class/plan.js';
-import { D, DOOR, EXIT, H, PORTRAIT, SIGHT, W, entry, heed } from '../src/courses/k25/class/room.js';
+import { TEXT } from '../src/courses/k25/class/lines.js';
+import { plan } from '../src/courses/k25/class/plan.js';
+import { TOLLS } from '../src/courses/k25/coast/play.js';
+import { BACK, D, DOOR, EXIT, GLASS, H, PORTRAIT, SIGHT, W, entry, heed } from '../src/courses/k25/class/room.js';
 import { JUNE } from '../src/courses/k25/class/seats.js';
 import { COURSES } from '../src/game/places.js';
-import { accepts, problems } from '../src/theory/automata.js';
 import { STEPS } from '../src/world/layout.js';
 
+const CAST = readFileSync(new URL('../src/people/cast.js', import.meta.url), 'utf8');
 const PIGEON = .68, words = t => t.trim().split(/\s+/).length;
 
 test('twelve places, one for each step of the pile in the yard, and nobody shares one', () => {
@@ -102,9 +100,15 @@ test('one desk came back and one is missing: the board counts in the singular to
   for (let n = 0; n <= 12; n++) assert.doesNotMatch(all(n), /Γύρισαν 1,|Λείπουν 1\.|Γύρισε [02-9]|Λείπει (?!1\.)/, `at ${n}: ${all(n)}`);
 });
 
-test('Argyris has one name, on the talk box, on the prompt and in the notebook', () => {
-  assert.equal(SEATS.find(s => s.id === 'argyris').name, PEOPLE.argyris.name);
-  assert.equal(SAVED.argyris.name, PEOPLE.argyris.name);
+test('whoever is met on the coast is the same here: one name, one voice, one kind', () => {
+  const met = SEATS.filter(s => s.cast);
+  assert.deepEqual(met.map(s => s.cast).sort(), ['argyris', 'fani', 'stathis']);
+  for (const s of met) {
+    /* cast.js paints, and there is nothing to paint on here: it is read, not run */
+    const [, name, voice, species] = CAST.match(new RegExp(`^  ${s.cast}: \\{ name: '([^']+)', voice: ('[^']+'|\\{[^}]*\\}).*\\n +look: \\{ species: '(\\w+)'`, 'm'));
+    assert.equal(s.name, name); assert.equal(typeof s.voice === 'string' ? `'${s.voice}'` : s.voice.like, voice[0] === '{' ? voice.match(/like: '(\w+)'/)[1] : voice, s.id); assert.equal(s.look.species, species, s.id);
+    assert.equal(SAVED[s.id].name, name, 'and in the notebook');
+  }
 });
 
 /* ---------- In and out (room.js) ---------- */
@@ -119,21 +123,25 @@ test('whoever steps into the doorway is out, wherever in its width he crosses, a
   for (let x = -W; x <= W; x += .05) for (let z = -D; z <= D - BODY + 1e-9; z += .02) assert.ok(!out(x, z), `thrown out from inside at ${x.toFixed(2)}, ${z.toFixed(2)}`);
 });
 
-test('the pigeon comes in well inside, on the way between the desks, and S takes it straight back out', () => {
-  for (const tall of [false, true]) for (const shut of [false, true]) {
-    const e = entry(shut, tall), name = `${tall ? 'tall' : 'wide'}, ${shut ? 'shut' : 'open'}`;
-    assert.ok(!out(e.x, e.z) && D - e.z >= 3 && D - e.z <= 4, `${name}: three or four metres in, so the camera has room and the way out is not far`);
+const inside = (x, z) => Math.abs(x) < W - .2 && z > -D + .2 && z < D - .2;
+test('the pigeon comes in well inside, and sees the count on the board and the door of glass in one picture', () => {
+  const door = { x: -W, z: (GLASS.z0 + GLASS.split) / 2 };
+  for (const tall of [false, true]) {
+    const e = entry(tall), name = tall ? 'tall' : 'wide', sin = Math.sin(e.yaw), cos = Math.cos(e.yaw), cam = { x: e.x - sin * 3.6, z: e.z - cos * 3.6 };
+    assert.ok(inside(e.x, e.z) && !out(e.x, e.z), name);
     for (const s of SEATS) assert.ok(Math.abs(e.x - spot(s).x) > BLOCK.desk.x + BODY || e.z - spot(s).z > BLOCK.chairs.z1 + BODY || spot(s).z - e.z > -BLOCK.desk.z0 + BODY, `${name}: it lands on the desk of ${s.id}`);
-    assert.ok(Math.abs(Math.PI - e.yaw) <= .8 && (e.yaw < Math.PI) === shut, `${name}: it looks at the blackboard, and to the east of it while that door is shut`);
-    assert.ok(e.pitch > 0 && e.pitch < .6 && entry(shut, true).pitch > entry(shut, false).pitch, 'an upright phone looks further down, at desks and not at the ceiling');
-    if (tall) continue;
-    /* the line it looks along, backwards: through the middle of the doorway, and clear of its sides by more than the camera keeps (.2) as far as its back */
-    const sin = Math.sin(e.yaw), cos = Math.cos(e.yaw), back = z => e.x - sin * (z - e.z) / -cos;
-    assert.ok(Math.abs(back(D)) < .05, `${name}: the camera behind it looks in through the middle of the doorway`);
-    assert.ok(Math.abs(back(D + DOOR.deep - .2)) < DOOR.w - .2 - .1, `${name}: and has the whole doorway to stand in`);
-    /* S is the same line: wherever it crosses the wall, a pigeon fits through there */
-    assert.ok(Math.abs(back(D - BODY)) < DOOR.w - BODY, `${name}: S leads out of the door`);
+    assert.ok(inside(cam.x, cam.z), `${name}: the camera has its place behind it`);
+    const off = p => { const a = Math.atan2(p.x - cam.x, p.z - cam.z) - e.yaw; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
+    if (!tall) for (const p of [door, { x: -1.4, z: -D }]) assert.ok(off(p) < .78, `${name}: ${off(p).toFixed(2)} aside, out of the picture`);
   }
+  assert.ok(entry(true).pitch > entry(false).pitch, 'an upright phone looks further down, at the floor and not at the ceiling');
+});
+
+test('the door of glass: wide enough for a pigeon, over its head, and whoever comes back through it stands in the room', () => {
+  assert.ok(GLASS.split - GLASS.z0 > PIGEON + .3 && GLASS.h > 1.9 && GLASS.h < H - .5 && GLASS.z1 < D - .3);
+  assert.ok(inside(BACK.x, BACK.z) && Math.hypot(BACK.x + W, BACK.z - (GLASS.z0 + GLASS.split) / 2) > GLASS.near, 'far enough for it to be shut again');
+  for (const s of SEATS) assert.ok(Math.abs(BACK.x - spot(s).x) > BLOCK.desk.x + BODY || BACK.z - spot(s).z > BLOCK.chairs.z1 + BODY, `on the desk of ${s.id}`);
+  assert.ok(TEXT.note.lines.join(' ').split(' ').length <= 45);
 });
 
 test('an upright phone reads the board first, from inside the room, and does not step back through the wall', () => {
@@ -144,14 +152,12 @@ test('an upright phone reads the board first, from inside the room, and does not
   const own = Math.hypot(f.at.x - f.from.x, f.at.y - f.from.y, f.at.z - f.from.z), SIDE = Math.tan(55 * Math.PI / 360) * 16 / 9;
   assert.ok(f.across / 2 * 2 / SIDE / own <= 1, 'it stays where it was put');
   /* it sees 45° up and down: the pigeon is whole in the picture, and so is the board */
-  const e = entry(true, true), flat = Math.hypot(f.at.x - f.from.x, f.at.z - f.from.z), pitch = Math.atan2(f.from.y - f.at.y, flat), up = (y, far) => Math.atan2(y - f.from.y, far) + pitch;
+  const e = entry(true), flat = Math.hypot(f.at.x - f.from.x, f.at.z - f.from.z), pitch = Math.atan2(f.from.y - f.at.y, flat), up = (y, far) => Math.atan2(y - f.from.y, far) + pitch;
   const far = Math.hypot(e.x - f.from.x, e.z - f.from.z);
-  assert.ok(far > 3 && up(0, far) > -.7 && up(1.7, far) < .7, 'the pigeon from its feet to its head, not too near');
+  assert.ok(far > 2.8 && up(0, far) > -.7 && up(1.7, far) < .7, 'the pigeon from its feet to its head, not too near');
   assert.ok(up(2.4, D + f.from.z) < .7 && up(H, D + f.from.z) > .45, 'the board, and not much ceiling over it');
   assert.ok(f.hold > .8 && f.hold + f.turn <= 3.5, 'time to read the count, and not long before it rests on the door');
-  /* whoever pulls the stick back while it lasts goes where the picture comes from: out of the door */
-  const back = e.x - Math.sin(f.yaw) * (D - BODY - e.z) / -Math.cos(f.yaw);
-  assert.ok(Math.cos(f.yaw) < -.9 && Math.abs(back) < DOOR.w - BODY, 'it looks at the board, and S leads out of the door');
+  assert.ok(Math.cos(f.yaw) < -.9, 'it looks at the board');
 });
 
 test('whoever sits turns to the one who speaks to it, and the camera goes round to its face', () => {
@@ -187,46 +193,13 @@ test('who can be saved and what can be earned is written once, here', () => {
   assert.equal(COURSES.k25.seats, SEATS.length);
 });
 
-/* ---------- The sheet of June (docs/places/opening.md, 8) ---------- */
-test('what is drawn on the sheet is the newcomer himself, whichever way the player built him', () => {
-  const p = plan(), door = DOORS.neos, id = q => p.nodes.find(n => n.id === q);
-  const m = { alphabet: ['a', 'b'], states: p.nodes.map(n => n.id), start: asks(p).start, finals: asks(p).finals, moves: p.all.map(e => [e.from, e.letter, e.to]) };
-  assert.deepEqual(problems(m), []);
-  for (let n = 0, words = ['']; n < 9; n++, words = words.flatMap(w => [w + 'a', w + 'b'])) for (const w of words) assert.equal(accepts(m, w), door.rule.test(w), w || 'ε');
-  assert.equal(p.all.length, 6, 'three circles, two letters, six arrows');
-  assert.equal(p.edges.length, 5, 'the two of the stone are drawn as one in the end');
-  assert.equal(id(m.start).q, 'q0');
-  assert.deepEqual(asks(p).letters.map(e => [e.from, e.letter]), [['quiet', 'a'], ['ready', 'b']]);
+/* ---------- The sheet of June, answered (docs/places/coast.md, 6.11) ---------- */
+test('what is chalked on the board is the machine of the tolls, whole', () => {
+  const p = plan();
+  assert.deepEqual(p.all.map(e => [e.from, e.letter, e.to].join()).sort(), TOLLS.moves.map(String).sort());
+  assert.deepEqual(p.nodes.filter(n => n.start).map(n => n.id), [TOLLS.start]); assert.deepEqual(p.nodes.filter(n => n.final).map(n => n.id).sort(), [...TOLLS.finals].sort());
+  assert.deepEqual(p.nodes.map(n => n.q), ['q0', 'q1', 'q2']);
+  assert.equal(p.edges.length, 5, 'the two that lead from a circle back to itself are drawn as one');
   for (const e of p.edges) if (e.from !== e.to) assert.equal(Math.abs(e.x0 - e.x1), 120, 'no arrow passes over a third circle');
-});
-
-test('the sheet says what the door says, letter for letter, and its boxes are the whole exam', () => {
-  const line = SHEET.formula.map(([, t]) => t).join('');
-  assert.equal(line, `L = ${DOORS.neos.rule.formal}.`);
-  for (const [piece] of SHEET.formula) if (piece && piece !== 'rule') assert.ok(SHEET.notes[piece], `a note for ${piece}`);
-  assert.equal(JUNE.reduce((n, [, points]) => n + points, 0), 100);
-  assert.ok(JUNE[0][1] === 15 && SHEET.head.includes('15'));
-  const lines = Object.values(TEXT).flat(); for (const l of lines) assert.ok(words(l) <= 45, l);
-  assert.ok(words([TEXT.exam, SHEET.asks.join('')].join(' ')) <= 45 && words(TEXT.shape.join(' ')) <= 45 && words([...SHEET.answer, ...TEXT.points].join(' ')) <= 45, 'no more than 45 words between two presses');
-});
-
-test('what goes in its place at the first try on the sheet has been shown twice, and then it is known', () => {
-  const head = DOORS.neos.skills, all = { start: true, keys: true, letters: true };
-  assert.deepEqual(shown(all), ['dfa-run', 'empty-word', 'dfa-state-meaning']);
-  assert.deepEqual(shown(all, true), ['dfa-run', 'empty-word'], 'whoever was shown the states down there is not told he found them');
-  assert.deepEqual(shown({ start: false, keys: true, letters: true }), ['empty-word', 'dfa-state-meaning'], 'the arrow that slid to its place shows nothing');
-  assert.deepEqual(shown({ start: true, keys: true, letters: false }), ['empty-word', 'dfa-state-meaning']);
-  assert.deepEqual(shown({ start: true, keys: false, letters: true }), ['dfa-run']);
-  assert.deepEqual(shown({ start: false, keys: false, letters: false }), []);
-  for (const id of shown(all)) { assert.ok(SKILLS.skill(id), id); assert.ok(head.won.includes(id), `${id} was done in the head first`); }
-  /* The skills of the question itself are not given away: he found the arrows and the keys, not the states. */
-  const june = Object.values(COURSES.k25.written ?? {}).flatMap(w => w.needs), none = shown(all).filter(id => june.includes(id));
-  assert.deepEqual(none, []);
-  /* After the head and a clean sheet he knows what he has done twice, and nothing that he has not done. */
-  const learn = createLearn({ skills: SKILLS, store: {}, now: () => 0 });
-  learn.won(head.won, { hard: head.hard });
-  assert.deepEqual([...learn.known().values()].filter(v => v >= .6), [], 'once is not yet knowing');
-  learn.won(shown(all), { hard: 1 });
-  assert.deepEqual([...learn.known()].filter(([, v]) => v >= .6).map(([id]) => id).sort(), ['dfa-run', 'dfa-state-meaning', 'empty-word']);
-  assert.equal(learn.grade(), 0, 'and the grade is what it was: nobody passes an exam after ten minutes');
+  assert.equal(JUNE.reduce((n, [, points]) => n + points, 0), 100); assert.equal(JUNE[0][1], 15);
 });

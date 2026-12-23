@@ -7,7 +7,7 @@
        look.fur, alt  colours of the coat and of its paler parts         look.eye, look.nose
        look.top, bottom, shoes   a name from wear.js, or [name, colour, second colour]
        look.extras    names from EXTRAS: glasses shades beanie cap headphones backpack frappe phone clipboard papers lanyard tie …
-                      and their colours: frames hat hat2 phones pack lanyard tie scarf scarf2 hair
+                      and their colours: frames hat hat2 phones pack lanyard tie scarf scarf2 shawl shawl2 hair
        look.face      { lids: 0 wide … 1 shut, frown: 1 cross … -1 sorry }, and look.marks: bags blush freckles scar patch
        look.style     { bounce, swagger, swing } for the walk, look.seed: so that a crowd does not breathe together
        look.tail      wag long bushy stub puff thin rope curl fan, if not the animal's own. look.ears: 'flop' (rabbit), look.pattern: 'plain' (cat)
@@ -72,7 +72,7 @@ const TAILS = {
 
 /* Everything a look may say: the extras' colours too. */
 const LOOK = ['species', 'build', 'fur', 'alt', 'eye', 'nose', 'top', 'bottom', 'shoes', 'extras', 'face', 'marks', 'style', 'seed', 'tail', 'ears', 'pattern',
-  'frames', 'hat', 'hat2', 'phones', 'pack', 'lanyard', 'tie', 'scarf', 'scarf2', 'hair'];
+  'frames', 'hat', 'hat2', 'phones', 'pack', 'lanyard', 'tie', 'scarf', 'scarf2', 'shawl', 'shawl2', 'hair'];
 const list = v => [v ?? []].flat();
 
 /* Which arms a pose needs for itself, so that a hand with a coffee in it does not let go. */

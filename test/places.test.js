@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { COURSES, PLACES, keeper, resumeAt, unlisted, ways } from '../src/game/places.js';
 import { createProgress, slip } from '../src/game/progress.js';
-import { createSave } from '../src/game/save.js';
+import { createSave, save } from '../src/game/save.js';
 import { unknown } from '../src/engine/input.js';
 import { behind, createLens, portrait, still, wide } from '../src/engine/shot.js';
 import { follow, look, reframe, track } from '../src/engine/camera.js';
@@ -69,7 +69,7 @@ test('whoever is rescued and whatever is awarded anywhere in a course is on its 
 });
 
 test('while we work on it, a place needs no line on the list', () => {
-  const load = () => {}, files = Object.fromEntries(['class', 'skills', 'lodge', 'cellar'].map(f => [`./courses/k25/${f}/index.js`, load]));
+  const load = () => {}, files = Object.fromEntries(['class', 'skills', 'coast', 'cellar'].map(f => [`./courses/k25/${f}/index.js`, load]));
   assert.deepEqual(unlisted(files), { 'k25/cellar': { name: 'cellar', mood: 'inside', course: 'k25', load } });
 });
 
@@ -128,12 +128,12 @@ test('what is won, written and saved comes out in the notebook', async t => {
   assert.ok(await p.study('x'));
   p.went('x', 'x/gate');
   const zero = p.of('x');
-  assert.deepEqual([zero, p.of('x') === zero], [{ saved: 0, seats: 4, bar: 0, signed: 0, doors: 0 }, true]);
+  assert.deepEqual([zero, p.of('x') === zero], [{ saved: 0, seats: 4, bar: 0 }, true]);
   p.lost('x', ['b'], { spot: 's' }); assert.equal(p.of('x'), zero, 'the same object while nothing in it changes');
   assert.deepEqual(p.won('x', ['a'], { hard: 3 }), ['a']);
   p.note('x', 'a'); p.note('x', 'a'); p.note('x', 'c'); p.rescue('x', 'cat'); p.rescue('x', 'cat'); p.rescue('x', 'porter'); p.award('x', 'fast');
   assert.deepEqual(told.map(t => [t.kind, t.title]), [['grade', '2,5 στα 10'], ['note', 'Skill a'], ['note', 'Skill c'], ['rescue', 'Cat'], ['rescue', 'Porter'], ['award', 'Fast']]);
-  assert.deepEqual(p.of('x'), { saved: 2, seats: 4, bar: .25, signed: 0, doors: 0 });
+  assert.deepEqual(p.of('x'), { saved: 2, seats: 4, bar: .25 });
   p.won('x', ['d'], {}); near(p.of('x').bar, 1 / 3, 1e-9); save.course('x').skills.d.won = 0; p.touch();   /* one usual win moves the bar */
   const m = p.model('x');
   assert.deepEqual([m.grade, m.bar, m.saved.map(s => s.name), m.awards[0].got > 0, m.exams.length], [2.5, .25, ['Cat', 'Porter'], true, 1]);
@@ -221,9 +221,9 @@ test('a spot is offered to whoever stands by it and looks at it', () => {
 });
 
 test('the yard: doors, the way back, and what each spot says', () => {
-  const said = [], went = [], yard = { setDoor() {}, knock() {}, update() {}, guard: { scold() {} } };
+  const said = [], went = [], yard = { setDoor() {}, knock() {}, update() {}, granny: { at: { x: -.4, y: 1.6, z: 4.2 }, has() {}, here() {}, offer() {}, give() {} }, guard: { scold() {} } };
   const p = { saved: 3, seats: 12, bar: .2 }, shown = [];
-  const game = { say: (l, o) => said.push([l, o]), sound() {}, resume: c => went.push(c), fetch() {}, audio: { near() {} }, ui: { saying: false }, about: null, progress: () => p };
+  const game = { mem: {}, keep() {}, goal() {}, scene: id => said.push([id]), hero: { x: 0, y: 0, z: 0, bag() {} }, say: (l, o) => said.push([l, o]), sound() {}, resume: c => went.push(c), fetch() {}, audio: { near() {} }, ui: { saying: false }, about: null, progress: () => p };
   const place = live(game, { ...yard, setDesks: s => shown.push(s), setBar: b => shown.push(b) });
   for (const s of place.spots) {
     assert.ok(s.id && s.verb && s.title && Number.isFinite(s.x + s.z), s.id);
@@ -340,31 +340,28 @@ test('our own test places are never on the list of the game', async () => {
   for (const id of Object.keys(ours)) assert.ok(!Object.hasOwn(PLACES, id), id);
 });
 
-/* The first minute of the game: granny sits near the start and calls nobody, the goal line says where to go, she hands the bag
-   over to whoever talks to her, and only then does the door open. */
-test('granny hands the bag over to whoever talks to her, and nobody goes in without it', () => {
-  const said = [], went = [], bags = [], seen = [], goals = [], granny = { at: { x: -.4, y: 1.6, z: 4.2 }, has: yes => seen.push(yes), point() {}, giving: false, give(to, done) { seen.push('give'); done(); } };
-  const now = { saved: 0, seats: 12, bar: 0, signed: 0, doors: 0 }, mem = {}, open = [];
-  const game = { mem, keep() {}, hero: { x: 0, y: 0, z: 0, bag: (n, o) => bags.push([n, !!o?.full]) }, say: l => said.push(l), goal: (t, o) => { if (t !== goals.at(-1)?.[0]) goals.push([t, o.at]); }, sound() {}, shake() {}, label: () => ({ remove() {} }), resume: c => went.push(c), fetch() {}, audio: { near() {} }, ui: { saying: false }, mode: 'play', progress: () => now };
-  const yard = { granny, setDoor: (id, yes) => open.push(yes), setDesks() {}, setBar() {}, knock() {}, update() {}, guard: { scold() {} } }, k25 = DOORS.find(d => d.id === 'k25');
+/* The first minute of the game (docs/places/coast.md, 6.0): granny sits near the start and calls nobody, the goal line says where to go, she
+   tells what has happened and hands the bag over. None of it is a lock: whoever walks past her walks in. */
+test('granny tells it, hands the bag over, says where to go, and has left once the player has been in Κ25', async () => {
+  const said = [], went = [], bags = [], seen = [], goals = [], granny = { at: { x: -.4, y: 1.6, z: 4.2 }, has: yes => seen.push(['has', yes]), here: yes => seen.push(['here', yes]), offer: yes => seen.push(['offer', yes]), giving: false, busy: false, give(to, done) { seen.push(['give']); done(); } };
+  const now = { saved: 0, seats: 12, bar: 0 }, mem = save.course('campus').places.yard = {}, rest = () => new Promise(r => setTimeout(r));
+  const game = { mem, keep() {}, hero: { x: 0, y: 0, z: 3, bag: yes => bags.push(yes) }, say: l => said.push(l), scene: async (id, f) => { await f({ say: async (who, text) => { assert.equal(who, granny); said.push(text); } }); }, goal: (t, o) => { if (t !== goals.at(-1)?.[0]) goals.push([t, o.at]); }, sound() {}, shake() {}, label: () => ({ remove() {} }), resume: c => went.push(c), fetch() {}, audio: { near() {} }, ui: { saying: false }, mode: 'play', progress: () => now };
+  const yard = { granny, setDoor() {}, setDesks() {}, setBar() {}, knock() {}, update() {}, guard: { scold() {} } }, k25 = DOORS.find(d => d.id === 'k25');
   const place = live(game, yard), door = place.spots.find(s => s.id === 'k25'), talk = place.spots.find(s => s.id === 'granny'), who = { x: -4.6, y: 0, z: 1.4 }, run = secs => { for (let t = 0; t < secs; t += .05) place.update(.05, 0, who); };
   place.start(null); run(60);
-  assert.deepEqual([said, bags, seen, door.when()], [[], [], [true], false], 'nothing begins by itself, however long the player looks around');
-  assert.deepEqual(goals.map(g => g[0]), [GRANNY.goals.bag], 'the goal says where to go, from the first moment'); assert.ok(Math.hypot(goals[0][1].x - granny.at.x, goals[0][1].z - granny.at.z) < .1 && goals[0][1].y > granny.at.y, 'and its arrow stands over her');
-  who.x = k25.x; who.z = k25.z + 2; run(2); assert.deepEqual([said, door.when(), mem.bag], [[], false, undefined], 'at the door without the bag: it stays shut, and nobody throws anything');
-  who.x = -2.5; who.z = 3; run(.3); assert.deepEqual(said, [GRANNY.hello], 'one hello for whoever comes near');
-  who.x = -4.6; who.z = 1.4; run(2); who.x = -2.5; who.z = 3; run(40); assert.deepEqual(said, [GRANNY.hello], 'and never again');
-  assert.ok(talk.when() && Math.hypot(talk.x - granny.at.x, talk.z - granny.at.z) < .1, 'she is talked to where she sits');
-  talk.do();
-  assert.deepEqual([bags, mem.bag, door.when(), said.at(-1), seen.at(-1)], [[[12, true]], true, true, GRANNY.bag[0], 'give'], 'talking to her is how the bag changes hands');
-  game.ui.saying = true; run(.1); assert.deepEqual([goals.at(-1)[0], goals.at(-1)[1].x], [GRANNY.goals.door, k25.x], 'with the bag the goal is the door of Κ25');
-  run(3); assert.equal(said.at(-1), GRANNY.bag[0], 'the next fact is not said over words that are still there');
-  game.ui.saying = false; run(.8); assert.equal(said.at(-1), GRANNY.bag[1]); run(.8); assert.equal(said.at(-1), GRANNY.bag[2]); run(60);
-  assert.deepEqual(said, [GRANNY.hello, ...GRANNY.bag], 'three short lines, and then she is quiet for good');
-  assert.ok(GRANNY.bag.length <= 3 && GRANNY.bag.every(l => l.split(' ').length <= 9), 'short ones');
-  now.signed = 1; now.doors = 1; now.saved = 1; place.start('k25'); assert.deepEqual([bags.at(-1), seen.at(-1)], [[11, false], false], 'afterwards the bag has as many as are not signed');
-  run(1); said.length = 0;
-  talk.do(); assert.equal(said.at(-1), GRANNY.visit.desk, 'she saw the desk leave the pile');
-  for (const line of [...GRANNY.turns, GRANNY.turns.at(-1)]) { talk.do(); assert.equal(said.at(-1), line); }
-  assert.equal(goals.at(-1)[0], GRANNY.goals.door, 'whoever comes back with the bag is told the same, without anybody having to say it again');
+  assert.deepEqual([said, bags, seen], [[], [], [['here', true], ['has', true], ['offer', false]]], 'nothing begins by itself, however long the player looks around');
+  assert.ok(!door.when || door.when(), 'and the door is open for whoever does not talk to her');
+  assert.deepEqual(goals.map(g => g[0]), [GRANNY.goals.talk], 'the goal says where to go, from the first moment'); assert.ok(Math.hypot(goals[0][1].x - granny.at.x, goals[0][1].z - granny.at.z) < .1 && goals[0][1].y > granny.at.y, 'and its arrow stands over her');
+  assert.ok(talk.when() && talk.verb() === GRANNY.verb && Math.hypot(talk.x - granny.at.x, talk.z - granny.at.z) < .1, 'she is talked to where she sits');
+  game.hero.x = 20; talk.do(); await rest(); assert.deepEqual([said, mem.told], [[], undefined], 'whoever has walked off is not told anything behind his back');
+  game.hero.x = 0; talk.do(); await rest(); run(.1);
+  assert.deepEqual([said, bags, seen.at(-1), goals.at(-1)[0], talk.verb()], [GRANNY.first, [], ['offer', true], GRANNY.goals.bag, GRANNY.bag.verb], 'four lines, and then she holds the bag out');
+  said.length = 0; talk.do(); await rest(); run(.1);
+  assert.deepEqual([said, bags, seen.at(-1), mem.pack], [GRANNY.then, [true], ['give'], true], 'it is taken with E, and she says where to go');
+  assert.deepEqual([goals.at(-1)[0], goals.at(-1)[1].x], [GRANNY.goals.door, k25.x], 'with the bag the goal is the door of Κ25');
+  for (const line of [...GRANNY.turns, GRANNY.turns.at(-1)]) { talk.do(); await rest(); assert.equal(said.at(-1), line); }
+  for (const l of [...GRANNY.first, ...GRANNY.then, ...GRANNY.turns]) assert.ok(l.split(' ').length <= 11, l);
+  door.do(); assert.deepEqual([went, mem.gone], [['k25'], true]);
+  place.start('k25'); run(1);
+  assert.ok(!talk.when() && seen.slice(-3).some(([w, yes]) => w === 'here' && !yes), 'then she is in the village'); assert.equal(goals.at(-1)[0], GRANNY.goals.door);
 });

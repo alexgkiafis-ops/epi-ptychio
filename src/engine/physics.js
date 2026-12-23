@@ -140,7 +140,7 @@ export function move(world, b, dt, gravity) {
       let clear = true;
       for (const s of nearby(world, b.x, b.z)) {
         /* Something you can stand under is a ceiling, handled below, and never pushes sideways. */
-        if (s.y1 <= b.y + STEP || s.y0 >= b.y + b.h || s.y0 >= b.ground + b.h || !overlap(s, b.x, b.z, b.r)) continue;
+        if (s.y1 <= b.y + STEP + 1e-6 || s.y0 >= b.y + b.h || s.y0 >= b.ground + b.h || !overlap(s, b.x, b.z, b.r)) continue;
         const { nx, nz, depth } = out;
         b.x += nx * depth; b.z += nz * depth;
         const into = b.vx * nx + b.vz * nz;
@@ -157,7 +157,7 @@ export function move(world, b, dt, gravity) {
       if (s.y0 >= b.ground + b.h && before + b.h <= s.y0 + 1e-6 && b.y + b.h > s.y0 && overlap(s, b.x, b.z, b.r)) { b.y = s.y0 - b.h; b.vy = 0; }
     /* A foot is narrower than the body, so you drop off an edge when you visibly leave it. */
     const top = b.ground = floorAt(world, b.x, b.z, b.r * .8, before);
-    if (b.vy <= 0 && (b.y <= top || (b.grounded && b.y - top < STEP))) {
+    if (b.vy <= 0 && (b.y <= top || (b.grounded && b.y - top <= STEP + 1e-6))) {
       b.y = top; b.vy = 0; b.grounded = true; b.floor = floorAt.solid;
     } else b.grounded = false;
   }

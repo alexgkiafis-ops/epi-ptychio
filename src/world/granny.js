@@ -1,10 +1,12 @@
-/* Γιαγιά Περιστέρα: forty years a postwoman, now on the kerb of the bed with the big trees, where an old lady would sit: in the shade,
-   at the height of your eyes, knitting something that has no end. Her basket of wool stands on one side of her and the player's bag
-   on the other, until she hands it over. Where she sits is GRANNY in layout.js, and there she is solid.
+/* Γιαγιά: the player's grandmother, who built the machines of the country before the Omniscient came. In the yard she sits on the kerb of the
+   bed with the big trees, where an old lady would sit: in the shade, at the height of your eyes, knitting something that has no end. Her
+   basket of wool stands on one side of her and the player's bag on the other, until she hands it over. Where she sits is GRANNY in
+   layout.js, and there she is solid. On her feet, in the country, she is role('granny') of src/people/cast.js.
      addSeat(b)       what never moves, into the yard's batch: her cushion, the basket, the wool
-     createGranny()   { root, name, voice, at, talk(yes), point(secs), has(yes), give(to, done), giving, update(dt, time, who) }
-       talk: her beak moves   point: a wing towards the door with the light   has: is the bag still beside her?
-       give: she picks it up and hands it over. It goes to `to` ({ x, y, z }, may be walking), and then done() */
+     createGranny()   { root, name, voice, at, talk(yes), here(yes), has(yes), offer(yes), give(to, done), giving, busy, update(dt, time, who) }
+       talk: her beak moves   here: she sits there, or has left for the village and only her wool is there
+       has: is the bag still beside her?   offer: she holds it out, until told otherwise or until it is taken
+       give: it goes to `to` ({ x, y, z }, may be walking), and then done()   busy: her wings are not free to knit */
 import * as THREE from 'three';
 import { POSES } from '../config.js';
 import { flat } from '../engine/batch.js';
@@ -13,12 +15,14 @@ import { feathers, fill } from '../engine/paint.js';
 import { loft, pose, shape } from '../engine/shapes.js';
 import { INK } from '../engine/ink.js';
 import { pouch } from '../player/bag.js';
-import { GRANNY, KERB } from './layout.js';
+import { GRANNY, KERB, unseat } from './layout.js';
 import { TAU, crate, pack, paint, pipe } from './kit.js';
 
 const RAD = Math.PI / 180, S = .85, CUSHION = .08;
 /** Where she sits: the top of her cushion on the kerb. And where the player's bag waits, standing on the same kerb. */
 const SEAT = { x: GRANNY.x, y: KERB + CUSHION, z: GRANNY.z }, YAW = GRANNY.yaw, REST = { x: GRANNY.bag.x, y: KERB + .15, z: GRANNY.bag.z };
+/** Where she holds it out: ahead of her, on the side it stood on. */
+const OUT = { x: SEAT.x + Math.sin(YAW) * .8 + Math.cos(YAW) * .6, y: SEAT.y + 1.06, z: SEAT.z + Math.cos(YAW) * .8 - Math.sin(YAW) * .6 };
 
 /* ---------- Her corner of the kerb ---------- */
 
@@ -105,43 +109,48 @@ export function createGranny() {
 
   const root = new THREE.Group(); root.name = 'granny'; root.add(g.root, bag.root);
   const j = g.joints, HAND = .5;   /* seconds for her to reach for it and hold it out */
-  let talking = false, pointing = 0, reach = 0, clock = 1, pose16 = 0, turn = 0, giving = null;
+  let talking = false, reach = 0, offering = false, hold = 0, clock = 1, pose16 = 0, turn = 0, giving = null;
+  const busy = () => reach > 0 || hold > .02 || !!giving;
   const strike = (time, who) => {
     const n = pose16++, beat = n % 8, stitch = [0, 1, 2, 1, 0, -1, -2, -1][beat], pause = n % 90 > 74;   /* now and then she looks up from it */
     const dx = who.x - SEAT.x, dz = who.z - SEAT.z, off = Math.atan2(Math.sin(Math.atan2(dx, dz) - YAW), Math.cos(Math.atan2(dx, dz) - YAW));
-    const see = talking || pause || reach > 0 || Math.hypot(dx, dz) < 3.2, want = see ? Math.max(-1.2, Math.min(1.2, off)) : 0;
+    const see = talking || pause || busy() || Math.hypot(dx, dz) < 3.2, want = see ? Math.max(-1.2, Math.min(1.2, off)) : 0;
     turn += (want - turn) * .45;
     const nod = talking ? [0, -7, 3, -4][n % 4] : 0;
     j.body.rotation.set(.05, turn * .2, .02 * Math.sin(time * 1.7)); j.body.scale.y = 1 + .012 * Math.sin(time * 2.2);
     j.neck.rotation.x = .12; j.head.rotation.set((see ? 16 : 30) * RAD + nod * RAD, turn * .8, talking ? .06 * Math.sin(n) : 0, 'YXZ');
-    j.needleL.rotation.set(0, 0, pointing > 0 ? 0 : stitch * .16); j.needleR.rotation.set(0, 0, pointing > 0 ? 0 : -stitch * .16); j.hands.position.y = .02 + (pointing > 0 ? 0 : .012 * Math.abs(stitch));
-    j.wingL.rotation.set(-64 * RAD + stitch * .05, 0, -22 * RAD);
-    if (pointing > 0) j.wingR.rotation.set((-96 + (n % 4 < 2 ? 4 : -4)) * RAD, 26 * RAD, 0); else j.wingR.rotation.set(-64 * RAD - stitch * .05, 0, 22 * RAD);
+    const knits = busy() ? 0 : stitch;
+    j.needleL.rotation.set(0, 0, knits * .16); j.needleR.rotation.set(0, 0, -knits * .16); j.hands.position.y = .02 + .012 * Math.abs(knits);
+    j.wingL.rotation.set(-64 * RAD + knits * .05, 0, -22 * RAD); j.wingR.rotation.set(-64 * RAD - knits * .05, 0, 22 * RAD);
     j.cloth.rotation.set(.04 * Math.sin(time * 1.3), 0, .05 * Math.sin(time * 1.1 + 1));
     const swing = .12 * Math.sin(time * 2.1);
     /* Her legs hang over the kerb, and her slippers just reach the ground. */
     j.legL.rotation.x = -.12 + swing * .5; j.legR.rotation.x = -.12 - swing * .5;
     /* The wing on the side of the bag goes down to it and holds it out. */
     if (reach > 0) j.wingL.rotation.set(-40 * RAD, 0, (-70 - 30 * Math.sin(Math.PI * Math.min(1, reach / HAND))) * RAD);
+    else if (hold > 0) j.wingL.rotation.set((-80 - 34 * hold) * RAD, 0, 40 * RAD * hold);
   };
   return {
     /* at: her head, for what is said and shown over her. */
-    root, name: 'Γιαγιά Περιστέρα', voice: 'peristera', at: { x: SEAT.x, y: SEAT.y + 1.36 * S, z: SEAT.z }, seat: SEAT,
+    root, name: 'Γιαγιά', voice: 'peristera', at: { x: SEAT.x, y: SEAT.y + 1.36 * S, z: SEAT.z }, seat: SEAT,
     talk(yes) { talking = !!yes; },
-    point(secs = 3) { pointing = secs; },
+    here(yes) { root.visible = !!yes; if (!yes) unseat(); },
     has(yes) { bag.root.visible = !!yes; if (yes) giving = null; },
-    give(to, done) { if (!bag.root.visible || giving) return; reach = HAND; giving = { to, done, t: 0 }; },
-    get giving() { return !!giving; },
+    offer(yes) { offering = !!yes; },
+    give(to, done) { if (!bag.root.visible || giving) return; reach = HAND; offering = false; giving = { from: bag.root.position.clone(), to, done, t: 0 }; },
+    get giving() { return !!giving; }, get busy() { return busy(); },
     update(dt, time, who) {
-      pointing -= dt; reach -= dt; clock += dt * POSES;
+      if (!root.visible) return;
+      reach -= dt; hold += ((offering ? 1 : 0) - hold) * (1 - Math.exp(-dt * 9)); if (hold < .01) hold = 0;
+      clock += dt * POSES;
       if (clock >= 1) { clock %= 1; strike(time, who); }
       if (giving) {
         /* Up from the kerb in a small arc and over to whoever it is for, wherever he has got to meanwhile. */
         const f = giving, u = Math.min(1, (f.t += dt) / HAND), e = u * u * (3 - 2 * u), y = f.to.y + .78;
-        bag.root.position.set(REST.x + (f.to.x - REST.x) * e, REST.y + (y - REST.y) * e + .35 * 4 * u * (1 - u), REST.z + (f.to.z - REST.z) * e);
+        bag.root.position.set(f.from.x + (f.to.x - f.from.x) * e, f.from.y + (y - f.from.y) * e + .35 * 4 * u * (1 - u), f.from.z + (f.to.z - f.from.z) * e);
         bag.root.rotation.set(0, YAW + .35 + e * 1.2, 0);
         if (u >= 1) { giving = null; bag.root.visible = false; f.done?.(); }
-      } else if (bag.root.visible) { bag.root.position.set(REST.x, REST.y, REST.z); bag.root.rotation.set(-.12, YAW + .35, 0); }
+      } else if (bag.root.visible) { bag.root.position.lerpVectors(REST, OUT, hold); bag.root.position.y += .03 * hold * Math.sin(time * 3); bag.root.rotation.set(-.12 * (1 - hold), YAW + .35 * (1 - hold), 0); }
     }
   };
 }

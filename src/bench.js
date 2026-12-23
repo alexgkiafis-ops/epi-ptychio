@@ -62,8 +62,8 @@ export async function run(game, secs = 4, tell = () => {}) {
     const r = await count(secs), ms = cost(game), { calls, triangles } = game.view.renderer.info.render;
     out.push({ name: 'αίθουσα, όλοι μέσα', ...r, ms, calls, triangles, size: `${game.view.width}×${game.view.height}` });
   }
-  /* The floor below, and the inside of a head. */
-  for (const [name, place, o] of [['θυρωρείο', 'k25/lodge'], ['κεφάλι του Καινούργιου', 'k25/head', { with: { door: 'neos' } }]]) {
+  /* The coast. */
+  for (const [name, place, o] of [['ακτή', 'k25/coast']]) {
     tell(name); await game.travel(place, o); await wait(2500);
     const r = await count(secs), ms = cost(game), { calls, triangles } = game.view.renderer.info.render;
     out.push({ name, ...r, ms, calls, triangles, size: `${game.view.width}×${game.view.height}` });

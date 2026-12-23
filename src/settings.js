@@ -8,7 +8,7 @@ try {
   for (const k in FIRST) if (typeof s[k] === typeof FIRST[k]) settings[k] = s[k];
   for (const k of ['music', 'effects']) settings[k] = Math.max(0, Math.min(1, settings[k])) || 0;
   settings.mouse = Math.max(.2, Math.min(3, settings.mouse)) || 1;
-  if (!['auto', 'normal', 'low'].includes(settings.lines)) settings.lines = 'auto';
+  if (!['auto', 'sharp', 'normal', 'low'].includes(settings.lines)) settings.lines = 'auto';
   if (!['press', 'auto'].includes(settings.talk)) settings.talk = 'press';
 } catch { /* private window: start from the defaults */ }
 

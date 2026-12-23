@@ -29,9 +29,12 @@
 :where([data-hands=keys]) .desk{user-select:text;-webkit-user-select:text}
 #ui .desk:focus-visible{outline:0}
 .book .how{flex:1;display:flex;justify-content:flex-end;gap:1.3rem;margin:0 .6rem 0 0;color:var(--dim);font-size:.85rem;font-weight:500;white-space:nowrap}
+.book .how u{text-decoration:none}
 .book .how span{display:flex;align-items:center;gap:.3rem}
 .book .how kbd{height:1.2rem;min-width:1.2rem;font-size:.95rem;background:none;color:var(--dim);box-shadow:inset 0 0 0 .1rem var(--line)}
 .book .how kbd+kbd{margin-right:.2rem}
+/* Three names fit on a narrow phone when the letters come closer. */
+@media(max-width:560px){#ui .book>header button{padding-inline:.5rem;font-size:1.3rem}.book>header{gap:.3rem;padding-inline:.5rem}.book .tabs{gap:.25rem}}
 .book[data-tab=progress] .how span:first-child,[data-hands=touch] .book .how{display:none}
 @media(max-width:760px){.book .how{display:none}}
 .book .nothing{margin:2.5rem auto;max-width:30rem;text-align:center;text-wrap:balance}
@@ -223,3 +226,32 @@
 #ui[data-hands=touch] .areas button{min-height:44px;padding-left:.7rem;padding-right:.7rem}
 [data-hands=touch] .entry .more summary{min-height:44px;padding-top:.7rem}
 [data-hands=touch] .exams .more summary{min-height:44px;padding:.7rem 1rem .8rem}
+
+/* ---------- Τα βιβλία ---------- */
+/* What has been picked up, and nothing about what has not. A cover is red cloth with a golden circle, as it lay in the world. */
+.shelf{display:flex;flex-wrap:wrap;justify-content:center;gap:1.6rem 2rem;width:min(64rem,100%);margin:1rem auto 0;padding:0;list-style:none}
+#ui .shelf button{position:relative;display:flex;flex-direction:column;align-items:center;width:15rem;min-height:19.5rem;padding:1.6rem 1.2rem 1.4rem 2rem;background:#c8322a;color:#fff2cf;text-align:center;box-shadow:inset .8rem 0 0 #9f241d,inset -.3rem -.3rem 0 #e9d9ae,.45rem .45rem 0 rgba(0,0,0,.4);transition:transform .12s var(--out)}
+.shelf b{font:700 1.75rem/1.05 var(--big);text-wrap:balance}
+.shelf .seal{width:4.2rem;height:4.2rem;margin:auto;border:.45rem solid #e0a82e;border-radius:50%}
+.shelf small{font-size:1rem;font-weight:500;line-height:1.35;text-wrap:balance}
+.shelf em{position:absolute;right:.7rem;top:-.55rem;padding:.1rem .6rem .25rem;background:var(--yellow);color:var(--ink);font:700 1.25rem/1 var(--big)}
+:where([data-hands=keys]) .shelf button:hover{transform:translateY(-.3rem)}
+#ui .shelf button:focus-visible{outline:.2rem solid var(--yellow);outline-offset:.35rem}
+@media(max-width:560px){
+  .shelf{gap:1rem}
+  .shelf li{width:100%}
+  #ui .shelf button{display:grid;grid-template-columns:3.4rem minmax(0,1fr);gap:.2rem .9rem;width:100%;min-height:0;padding:1rem 1.1rem 1.1rem 1.7rem;text-align:left}
+  .shelf .seal{grid-row:1/3;width:3rem;height:3rem;margin:auto;border-width:.32rem}
+  .shelf b,.shelf small{grid-column:2}
+}
+.book[data-tab=books] .how span:last-child{display:none}
+
+/* The slip of a book that was just picked up (books.js), among the other slips, and the one that can be pressed. */
+#ui .book-slip{display:flex;max-width:100%;padding:0;background:var(--ink);border:.125rem solid #c8322a;color:var(--cream);text-align:left;pointer-events:auto;animation:toast .22s var(--out)}
+.book-slip.out{animation:toast-out .2s forwards}
+.book-slip>i{flex:none;display:grid;place-items:center;width:3.3rem;background:#e9d9ae}
+.book-slip .pic{height:1.9rem}
+.book-slip>span{display:grid;gap:.15rem;padding:.45rem .9rem .55rem .75rem}
+.book-slip b{font-size:1.12rem;font-weight:650;line-height:1.25}
+.book-slip small{display:flex;align-items:center;gap:.4rem;color:var(--dim);font-size:.95rem;font-weight:500;line-height:1.3}
+[data-hands=touch] .book-slip{min-height:48px}

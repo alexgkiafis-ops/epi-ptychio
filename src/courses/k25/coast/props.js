@@ -1,0 +1,150 @@
+/* The things of the coast, as shapes: houses, the lighthouse, boats, trees, poles, lamps, booths, the turnstile, the bridge, and the small things
+   that make a village lived in. Each is a list of parts { s: shape, m: 'sheet' | 'plain' | …, tint, line }, with its feet at y 0 and its middle at
+   the origin unless it says where it stands. room.js puts them into the picture: still things into one batch(), moving ones each into its own.
+     createProps(at) → { house, plaque, lighthouse, boat, tree, pole, lamp, booth, … }      at: where each picture is on the sheet (look.js) */
+import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
+import { card, crate, pipe, wear } from '../../../world/kit.js';
+import { C, tones } from './look.js';
+
+const TAU = Math.PI * 2;
+/** A part of plain colour, and one that wears the sheet. */
+const P = (s, tint = '#ffffff', line = true) => ({ s, m: 'plain', tint, line }), bar = (x0, x1, y0, y1, z0, z1) => block(x0, x1, y0, y1, z0, z1, { size: 0 });
+export const moved = (parts, at) => parts.map(p => ({ ...p, s: placed(p.s, at) }));
+/** A four-sided roof or cap: from a rectangle up to a point. */
+const cap = (x0, x1, z0, z1, y0, y1) => shape(tri => { const c = [(x0 + x1) / 2, y1, (z0 + z1) / 2, .5, 1], q = [[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]]; q.forEach((a, i) => tri([...a, 0, 0], [...q[(i + 1) % 4], 1, 0], c)); }, { flat: true });
+
+export function createProps(at) {
+  const S = (s, tint = '#ffffff', line = true) => ({ s, m: 'sheet', tint, line }), W = tones(C.wood, .7, 1, 1.15), B = tones(C.bronze, .6, .82, 1), DARK = '#4b3a4c';
+
+  /** A picture on a wall. side: which way the wall looks ('N' 'S' 'E' 'W'). along: where on it, in x or z. A wall is { x0, x1, z0, z1 }. */
+  function plaque(side, wall, along, y, w, h, skin, out = .03) {
+    const a = along - w / 2, b = along + w / 2, { x0, x1, z0, z1 } = wall;
+    const q = side === 'S' ? [[a, z1 + out], [b, z1 + out]] : side === 'N' ? [[b, z0 - out], [a, z0 - out]] : side === 'E' ? [[x1 + out, b], [x1 + out, a]] : [[x0 - out, a], [x0 - out, b]];
+    const p = side === 'S' || side === 'N' ? q.map(([x, z]) => [x, z]) : q;
+    return card([p[0][0], y, p[0][1]], [p[1][0], y, p[1][1]], [p[1][0], y + h, p[1][1]], [p[0][0], y + h, p[0][1]], skin);
+  }
+  /** A white box with a flat roof, and what is on its walls: [side, along, 'door' | 'window', how high over its foot]. sill: the ground at that wall. */
+  function house({ x0, x1, z0, z1, y0 = 1, y1, tint = C.white, decor = [] }) {
+    const parts = [S(crate(x0, x1, y0, y1, z0, z1, { all: at.wall, Y: at.roof, y: null }), tint)];
+    for (const [side, along, kind, up = kind === 'door' ? 0 : 1.05, sill = y0] of decor)
+      parts.push(S(kind === 'door' ? plaque(side, { x0, x1, z0, z1 }, along, sill + up, 1.15, 2.1, at.door) : plaque(side, { x0, x1, z0, z1 }, along, sill + up, 1.4, 1.4, at.window), '#ffffff', false));
+    return parts;
+  }
+
+  /* What people keep on their roofs. */
+  const dome = r => [P(loft([[0, r], [r * .5, r * .87], [r * .87, r * .5], [r, r * .06]], 8), C.blue), P(block(-.03, .03, r, r + .5, -.03, .03, { size: 0, skip: 'yY' }), DARK, false)];
+  const chimney = () => [S(crate(-.25, .25, 0, .8, -.25, .25, { all: at.wall, y: null, Y: null }), C.white), P(block(-.32, .32, .8, .9, -.32, .32, { size: 0, skip: 'y' }), '#c9694a', false)];
+  const hut = () => [S(crate(-1, 1, 0, 2, -1.3, 1.3, { all: at.wall, y: null, Y: at.roof }), C.white), S(plaque('W', { x0: -1, x1: 1, z0: -1.3, z1: 1.3 }, 0, 0, .9, 1.8, at.door), '#ffffff', false)];
+  /** A line of washing between two sticks, 3 m along x. */
+  const wash = () => [P(block(-1.52, -1.46, 0, 1.5, -.03, .03, { size: 0, skip: 'yY' }), DARK, false), P(block(1.46, 1.52, 0, 1.5, -.03, .03, { size: 0, skip: 'yY' }), DARK, false),
+    ...[[-1.1, .5, .7, '#ffffff'], [-.45, .4, .5, C.blue], [.15, .6, .8, '#ffd772'], [.85, .45, .55, '#e58a8a']].map(([x, w, h, tint]) => P(card([x, 1.43 - h, 0], [x + w, 1.43 - h, 0], [x + w, 1.43, 0], [x, 1.43, 0], [0, 0, 1, 1], true), tint, false))];
+
+  /** 16 m of it: the body, the gallery at 12 with its low wall, the lantern room and the cap. Its door looks east. */
+  function lighthouse() {
+    const turn = pose(0, 0, 0, Math.PI / 2);
+    return [
+      S(placed(wear(loft([[0, 2.2], [1.2, 2.05], [11.6, 1.55], [12, 1.9]], 10), at.tower), turn), '#c9b3c4'),
+      P(loft([[11.9, 2.2], [12, 3]], 10), DARK), S(wear(loft([[12, 2.95], [12.6, 2.95]], 10), at.wall), '#d9c6d2'),
+      S(wear(loft([[12.1, 1.3], [14.3, 1.3]], 8), at.pane)), P(loft([[14.3, 1.7], [14.5, 1.6], [15.7, .16], [16, .12]], 8), C.blue), P(loft([[16, .2], [16.35, .2]], 5), C.bronze, false)
+    ];
+  }
+
+  /** A fishing boat, 3.4 m, its bow towards −x. Open, with two thwarts. */
+  function boat(stripe = '#ffffff') {
+    const st = [[-1.75, .04, .62], [-1.1, .46, .52], [0, .66, .44], [1.05, .58, .46], [1.55, .4, .5]];   /* along, half its width, how high its side is */
+    const hull = shape(tri => {
+      const u = i => i / (st.length - 1);
+      for (let i = 0; i + 1 < st.length; i++) for (const s of [-1, 1]) {
+        const [xa, wa, ha] = st[i], [xb, wb, hb] = st[i + 1], A = [xa, ha, s * wa, u(i), 1], Bq = [xb, hb, s * wb, u(i + 1), 1], Ka = [xa, i ? 0 : .3, s * wa * .25, u(i), 0], Kb = [xb, 0, s * wb * .3, u(i + 1), 0];
+        s > 0 ? (tri(Ka, Kb, Bq), tri(Ka, Bq, A)) : (tri(Kb, Ka, A), tri(Kb, A, Bq));
+        const ka = [xa, i ? 0 : .3, 0, u(i), 0], kb = [xb, 0, 0, u(i + 1), 0];
+        s > 0 ? (tri(ka, kb, Kb), tri(ka, Kb, Ka)) : (tri(kb, ka, Ka), tri(kb, Ka, Kb));
+      }
+      const [x, w, h] = st.at(-1); tri([x, 0, -w * .3, 0, 0], [x, 0, w * .3, 1, 0], [x, h, w, 1, 1]); tri([x, 0, -w * .3, 0, 0], [x, h, w, 1, 1], [x, h, -w, 0, 1]);
+    }, { flat: true });
+    const inside = shape(tri => { for (let i = 0; i + 1 < st.length; i++) { const [xa, wa] = st[i], [xb, wb] = st[i + 1], y = .3; tri([xa, y, wa * .86, 0, 0], [xb, y, wb * .86, 1, 0], [xb, y, -wb * .86, 1, 1]); tri([xa, y, wa * .86, 0, 0], [xb, y, -wb * .86, 1, 1], [xa, y, -wa * .86, 0, 1]); } }, { flat: true });
+    return [S(wear(hull, at.hull), stripe), S(wear(inside, at.wall), '#ffe2b8', false), P(bar(-.5, -.28, .3, .5, -.62, .62), W[2], false), P(bar(.6, .82, .3, .48, -.58, .58), W[2], false)];
+  }
+
+  /** plane: the old one of the square, cut back every year, low and wide. olive, tamarisk: small, bent by the wind from the sea. */
+  function tree(kind, size = 1, lean = 0) {
+    const blob = (x, y, z, r, h, skin, sides = 6) => placed(wear(loft(sides > 5 ? [[0, r * .5], [h * .32, r], [h * .72, r * .82], [h, r * .28]] : [[0, r * .55], [h * .5, r], [h, r * .3]], sides), skin), pose(x, y, z, x * 3 + z));
+    if (kind === 'plane') return [
+      S(wear(loft([[0, .62], [.5, .46], [2.2, .4], [2.7, .56]], 7), at.bark), '#ffffff'),
+      ...[[-1.6, 2.5, .5, 2.1, 1.7], [1.5, 2.7, -.9, 2.2, 1.6], [.2, 2.55, 1.8, 1.9, 1.7], [0, 3.1, -.2, 2.2, 1.5]].map(([x, y, z, r, h]) => S(blob(x, y, z, r, h, at.leafPlane, 7)))
+    ];
+    const olive = kind === 'olive', skin = olive ? at.leafOlive : at.leafTamarisk, h = (olive ? 1.2 : 1.5) * size;
+    return [
+      S(wear(pipe([[0, 0, 0, .17 * size], [lean * .4, h * .55, .05, .13 * size], [lean, h, 0, .1 * size]], 4, [0, 0, 1, 1], { ends: [null, null] }), at.bark), '#ffffff', false),
+      S(blob(lean, h * .8, 0, (olive ? 1.25 : 1.5) * size, (olive ? 1.5 : 1.15) * size, skin, 5)), ...(olive ? [] : [S(blob(lean - .7 * size, h * .7, .5 * size, .9 * size, .8 * size, skin, 5), '#ffffff', false)])
+    ];
+  }
+
+  /** A pole of the wires: 6.4 m, with a cross-arm. wire: where a wire is tied to it, above its foot. */
+  const POLE = 6.4;
+  const pole = (turn = 0) => moved([P(block(-.09, .09, 0, POLE, -.09, .09, { size: 0, skip: 'y' }), W[0], false), P(bar(-.07, .07, POLE - .62, POLE - .5, -.75, .75), W[0], false)], pose(0, 0, 0, turn));
+  /** A street lamp, 3.3 m: nobody lit it today. Its glass is a part of its own, so that the four on the road can be lit: lampGlass(). */
+  const lamp = () => [P(block(-.07, .07, 0, 2.7, -.07, .07, { size: 0, skip: 'yY' }), DARK, false), P(cap(-.26, .26, -.26, .26, 3.16, 3.42), DARK, false)];
+  const lampGlass = () => [S(crate(-.19, .19, 2.7, 3.16, -.19, .19, { all: at.lampGlass, y: null, Y: null }), '#ffffff')];
+
+  /** A booth of the harbour, 2.2 × 2.4 and 2.5 high: white, a blue lid, and a counter with a sill on the side that is told. */
+  function booth(side = 'S', w = 2.2, d = 2.2) {
+    const x = w / 2, z = d / 2, wall = { x0: -x, x1: x, z0: -z, z1: z }, sill = side === 'S' ? bar(-.7, .7, 1.02, 1.1, z, z + .3) : side === 'W' ? bar(-x - .3, -x, 1.02, 1.1, -.7, .7) : side === 'E' ? bar(x, x + .3, 1.02, 1.1, -.7, .7) : bar(-.7, .7, 1.02, 1.1, -z - .3, -z);
+    return [S(crate(-x, x, 0, 2.3, -z, z, { all: at.wall, y: null, Y: null }), C.white), P(bar(-x - .18, x + .18, 2.3, 2.46, -z - .18, z + .18), C.blue), P(cap(-x - .05, x + .05, -z - .05, z + .05, 2.46, 2.9), C.blue),
+      S(plaque(side, wall, 0, 1.1, 1.3, .95, at.pane), '#ffffff', false), P(sill, W[2])];
+  }
+
+  /* ---------- The turnstile ---------- */
+  /** What stands still of it: the post with the slot (at the origin, the slot looks east), and beside the way through, the bronze box the bar turns on. */
+  const slotPost = () => [S(crate(-.16, .16, 0, 1.25, -.2, .2, { all: at.brass, y: null }), '#ffffff'), P(bar(.16, .175, .95, 1.0, -.07, .07), C.ink, false), P(cap(-.2, .2, -.24, .24, 1.25, 1.36), B[1])];
+  const turnBox = () => [S(crate(-.2, .2, 0, .98, -.22, .22, { all: at.brass, y: null }), '#ffffff')];
+  /** The bar: three arms round an upright axle. It turns about y. */
+  const rotor = () => [P(loft([[0, .09], [.16, .09]], 6), B[0]), ...[0, 1, 2].map(i => P(placed(bar(.05, 1.02, .04, .12, -.04, .04), pose(0, 0, 0, i * TAU / 3)), C.bronze))];
+  /** A length of harbour fence along z, from 0 to l: two rails on posts. */
+  const fence = l => { const n = Math.max(2, Math.round(l / 1.1) + 1); return [P(bar(-.04, .04, .9, .98, 0, l), DARK, false), P(bar(-.04, .04, .45, .52, 0, l), DARK, false), ...Array.from({ length: n }, (_, i) => P(bar(-.05, .05, 0, 1, i / (n - 1) * l - .05, i / (n - 1) * l + .05), DARK, false))]; };
+  /** The little gate, hinged at the origin, 1 m along +z. */
+  const gate = () => [P(bar(-.035, .035, .2, .95, 0, 1), C.blue), P(bar(-.05, .05, 0, 1.05, -.05, .05), DARK, false)];
+  /** A coin. */
+  const coin = () => [P(placed(loft([[0, .09], [.025, .09]], 8), pose(0, 0, 0, 0, 1, Math.PI / 2)), C.gold)];
+
+  /** A lever on its stand: the stand is still, the handle moves about z. */
+  const leverStand = () => [S(crate(-.22, .22, 0, .8, -.3, .3, { all: at.brass, y: null }), '#ffffff'), P(bar(-.24, .24, .8, .86, -.32, .32), B[0])];
+  const leverArm = () => [P(bar(-.035, .035, 0, .62, -.035, .035), DARK, false), P(loft([[.6, .09], [.78, .09]], 6), C.red)];
+
+  /* ---------- The tolls and the bridge ---------- */
+  /** The bar before the bridge: hinged at the origin, 4.4 m along −x, and its weight the other way. */
+  const boom = () => [P(bar(-4.4, .5, -.06, .06, -.05, .05), C.white), ...[-3.6, -2.4, -1.2].map(x => P(bar(x, x + .6, -.065, .065, -.055, .055), C.blue, false)), P(bar(.5, .95, -.16, .16, -.12, .12), DARK)];
+  const boomPost = () => [S(crate(-.16, .16, 0, 1.25, -.16, .16, { all: at.brass, y: null }), '#ffffff')];
+  /** Half the bridge: 4 m wide (x 0 to 4), 4 m long along −z from its hinge at z 0, the deck at y 0. */
+  const leaf = () => [S(crate(0, 4, -.22, 0, -4, 0, { all: at.wood }), '#ffffff'), P(bar(-.08, .1, 0, .32, -4, 0), DARK), P(bar(3.9, 4.08, 0, .32, -4, 0), DARK)];
+  const bridgePost = () => [P(bar(-.22, .22, 0, 1.9, -.22, .22), DARK), P(cap(-.28, .28, -.28, .28, 1.9, 2.2), C.blue)];
+  /** The alarm bell on its post. The bell itself hangs from the origin of bell(). */
+  const bellPost = () => [P(bar(-.06, .06, 0, 2.3, -.06, .06), DARK, false), P(bar(-.05, .55, 2.2, 2.3, -.05, .05), DARK, false)];
+  const bell = () => [P(loft([[-.42, .24], [-.36, .2], [-.12, .13], [-.04, .05]], 7), C.bronze), P(bar(-.02, .02, -.04, 0, -.02, .02), DARK, false)];
+
+  /* ---------- Small things ---------- */
+  const bench = (l = 1.8) => [P(bar(-l / 2, l / 2, .4, .47, -.22, .22), W[2]), P(bar(-l / 2, l / 2, .47, .95, -.22, -.16), W[2]), P(bar(-l / 2 + .1, -l / 2 + .18, 0, .4, -.2, .2), DARK, false), P(bar(l / 2 - .18, l / 2 - .1, 0, .4, -.2, .2), DARK, false)];
+  /** A table of the café with two chairs. */
+  const table = () => [P(loft([[.7, .42], [.74, .42]], 6), C.white), P(block(-.04, .04, 0, .7, -.04, .04, { size: 0, skip: 'yY' }), DARK, false),
+    ...[-1, 1].flatMap(s => [P(block(s * .78 - .19, s * .78 + .19, 0, .46, -.19, .19, { size: 0, skip: 'y' }), C.blue, false), P(bar(s * .95 - .02, s * .95 + .02, .46, .9, -.19, .19), C.blue, false)])];
+  const nets = () => [S(wear(loft([[0, 1.1, .8], [.22, .9, .62], [.4, .4, .3]], 6), at.net), '#ffffff')];
+  const pot = (flower = '#e58a8a') => [P(loft([[0, .14], [.3, .2]], 5), '#c9694a', false), P(loft([[.3, .25], [.6, .1]], 4), flower === 'green' ? C.olive : flower, false)];
+  const crateBox = (s = .5) => [S(crate(-s / 2, s / 2, 0, s, -s / 2, s / 2, { all: at.wood, y: null }), '#ffffff')];
+  const barrel = () => [S(wear(loft([[0, .26], [.35, .32], [.7, .26]], 6), at.wood), '#ffffff')];
+  const bollard = () => [P(loft([[0, .16], [.36, .13], [.5, .19]], 5), DARK, false)];
+  /** The clock of the square on its post: a face to the east and one to the west, both at 7:12. */
+  const clock = () => [P(bar(-.09, .09, 0, 3.1, -.09, .09), DARK), P(bar(-.2, .2, 0, .35, -.2, .2), DARK), S(crate(-.16, .16, 3.1, 4.0, -.45, .45, { X: at.clock, x: at.clock, all: at.brass }), '#ffffff'), P(cap(-.2, .2, -.5, .5, 4, 4.25), C.blue)];
+  /** The telescope of the balcony on its stand. It looks along −x. */
+  const telescope = () => [P(bar(-.06, .06, 0, 1.15, -.06, .06), DARK, false), P(bar(-.18, .18, 0, .1, -.18, .18), DARK),
+    S(placed(wear(loft([[-.42, .13], [-.3, .1], [.34, .08], [.4, .1]], 7), at.brass), pose(0, 1.3, 0, 0, 1, 0, Math.PI / 2 - .12)), '#ffffff')];
+  /** A manual: red, with the circle of gold. It stands up, its cover to +z. */
+  const book = () => [S(crate(-.14, .14, 0, .38, -.035, .035, { Z: at.book, z: at.book, all: null }), '#ffffff', false), P(bar(-.14, .14, 0, .38, -.035, .035), C.red)];
+  /** An awning over an open front: w wide, d deep, sloping down to +z. */
+  const awning = (w, d = 1.6) => [S(card([-w / 2, -.5, d], [w / 2, -.5, d], [w / 2, 0, 0], [-w / 2, 0, 0], at.awning, true), '#ffffff', false)];
+  /** The shelf with the manuals, 2.4 wide, against a wall that looks to +z. */
+  const shelf = () => [S(crate(-1.2, 1.2, .5, 2, -.18, 0, { Z: at.shelf, all: at.wood }), '#ffffff')];
+  const workbench = () => [P(bar(-1.1, 1.1, .8, .88, -.4, .4), W[2]), P(bar(-1, -.9, 0, .8, -.3, .3), W[0], false), P(bar(.9, 1, 0, .8, -.3, .3), W[0], false), P(loft([[.88, .16], [.93, .16], [.96, .05]], 8), C.bronze), P(bar(.3, .7, .88, .94, -.2, .05), C.bronze)];
+
+  return { POLE, dome, chimney, hut, wash, plaque, house, lighthouse, boat, tree, pole, lamp, lampGlass, booth, slotPost, turnBox, rotor, fence, gate, coin, leverStand, leverArm, boom, boomPost, leaf, bridgePost, bellPost, bell,
+    bench, table, nets, pot, crateBox, barrel, bollard, clock, telescope, book, awning, shelf, workbench, bar, cap, P, S };
+}

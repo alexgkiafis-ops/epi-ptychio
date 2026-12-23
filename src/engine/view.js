@@ -10,6 +10,14 @@ THREE.ColorManagement.enabled = false;
 /** three.js divides light by π. Multiply by this to get the brightness you asked for. */
 export const LIGHT = Math.PI;
 
+/** How many pixels of a screen of w × h one drawn pixel is wide: the nearest whole number. For 360 lines: 1080 → 360, 768 → 384, 1440 → 360.
+    A picture narrower than 16:9 gets more lines, so that a phone held upright shows as many pixels as one on its side.
+    Whoever wants more lines than usual gets at least one step more, however small the window is. */
+export function whole(w, h, lines) {
+  const k = n => Math.max(1, Math.ceil(Math.min(h, Math.sqrt(w * h * 9 / 16)) / (n * 7 / 6)));
+  return lines > LINES.normal ? Math.max(1, Math.min(k(lines), k(LINES.normal) - 1)) : k(lines);
+}
+
 export function createView(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
@@ -20,9 +28,7 @@ export function createView(canvas) {
   const view = { renderer, camera, width: 0, height: 0, lines: LINES.normal };
   view.fit = () => {
     const dpr = devicePixelRatio || 1, w = Math.max(1, innerWidth * dpr), h = Math.max(1, innerHeight * dpr);
-    /* The nearest whole scale: 1080 → 360 lines, 768 → 384, 1440 → 360.
-       A picture narrower than 16:9 gets more lines, so that a phone held upright shows as many pixels as one on its side. */
-    const k = Math.max(1, Math.ceil(Math.min(h, Math.sqrt(w * h * 9 / 16)) / (view.lines * 7 / 6)));
+    const k = whole(w, h, view.lines);
     view.width = Math.ceil(w / k); view.height = Math.ceil(h / k);
     renderer.setSize(view.width, view.height, false);
     canvas.style.width = view.width * k / dpr + 'px';

@@ -1,0 +1,149 @@
+/* An open book (reader.js, pages.js): cream pages in a red cover on the dark desk. For reading: letters of 18 pixels and more, some sixty of them in a
+   line, and nothing that moves unless it was asked to. */
+.reader{--paper:#f7f0dc;--text:#2a2018;--soft:#6a5c48;--cover:#c8322a;--gold:#e0a82e;--yes:#2b7a3d;--no:#b2301f;
+  position:absolute;inset:0;z-index:7;display:grid;grid-template-rows:auto minmax(0,1fr) auto;background:#20150a;text-align:left;pointer-events:auto;visibility:hidden;opacity:0;transition:opacity .15s,visibility 0s .15s}
+.reader.on{visibility:inherit;opacity:1;transition-delay:0s}
+.reader>header{display:flex;align-items:center;gap:.7rem;padding:max(.55rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) .55rem max(1rem,env(safe-area-inset-left))}
+.reader .seal{flex:none;width:1.5rem;height:1.9rem;background:radial-gradient(circle,var(--gold) 0 .38rem,transparent .4rem),var(--cover);box-shadow:inset .25rem 0 0 rgba(0,0,0,.25)}
+.reader h1{flex:1;min-width:0;margin:0;color:var(--cream);font:700 1.7rem/1.05 var(--big)}
+#ui .reader>:is(header,nav) button{display:flex;align-items:center;gap:.55rem;min-height:2.5rem;padding:.15rem .8rem .25rem;border:.125rem solid var(--line);color:var(--cream);font-size:1.05rem;font-weight:600;line-height:1.15;text-align:left}
+#ui .reader>header .shut{font:700 1.5rem/1 var(--big)}
+:where([data-hands=keys]) .reader>:is(header,nav) button:hover{border-color:var(--yellow);color:var(--yellow)}
+#ui .reader button:disabled{visibility:hidden}
+.reader>:is(header,nav) kbd{flex:none;height:1.4rem;min-width:1.4rem;font-size:1.05rem}
+.reader>nav i{color:var(--yellow);font:700 1.7rem/.6 Commissioner,system-ui,sans-serif}
+[data-hands=touch] .reader>:is(header,nav) kbd,[data-hands=keys] .reader>nav :is(.back,.next)>i{display:none}
+
+/* ---------- The pages ---------- */
+.reader .leaves{justify-self:center;display:grid;width:min(100% - 2rem,84rem);min-height:0;margin:0 1rem;background:var(--paper);box-shadow:0 0 0 .5rem var(--cover),.5rem .6rem 0 .5rem rgba(0,0,0,.4)}
+.reader .leaves.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.reader .leaves.one{width:min(100% - 2rem,46rem)}
+.reader .page{position:relative;min-width:0;padding:1.5rem 2.6rem .8rem;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#cbb98e transparent;color:var(--text);font-size:1.22rem;line-height:1.5;background:var(--paper)}
+.reader .two .page:first-child{border-right:.06rem solid #c9b88d}
+#ui .reader .page:focus-visible{outline:0}
+:where([data-hands=keys]) .reader .page{user-select:text;-webkit-user-select:text}
+.reader .on-next{animation:leaf-next .24s var(--out)}
+.reader .on-back{animation:leaf-back .24s var(--out)}
+@keyframes leaf-next{from{transform:translateX(1.6rem)}}
+@keyframes leaf-back{from{transform:translateX(-1.6rem)}}
+.reader .page>:is(p,dl,ul,div){max-width:36rem}
+.reader .page h2{margin:0 0 .75rem;color:var(--no);font-size:1.65rem;font-weight:700;line-height:1.15;text-wrap:balance}
+.reader .page p{margin:0 0 .75em;text-wrap:pretty}
+.reader .page footer{margin-top:.8rem;color:var(--soft);font-size:.95rem;text-align:center}
+/* It stands on the last line of what one sees, and takes no room of its own. */
+.reader .below{display:none}
+.reader .more .below{position:sticky;bottom:-.3rem;display:block;width:2rem;height:1.2rem;margin:-1.2rem -.9rem 0 auto;background:var(--no);clip-path:polygon(0 0,100% 0,50% 100%);pointer-events:none}
+.reader .term{font-weight:700;color:#8c2618}
+.reader .small{color:var(--soft);font-size:.9em;line-height:1.42}
+.reader .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.reader :is(dl,ul){margin:0 0 1rem;padding:0;list-style:none}
+.reader dd{margin:0}
+.reader .terms>div{margin-bottom:.7rem;padding-left:.9rem;border-left:.25rem solid var(--gold)}
+.reader .terms dt{font-weight:700}
+.reader .signs-of{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.42rem 1.2rem;font-size:.95em;line-height:1.42}
+.reader .signs-of>div{display:grid;grid-column:1/-1;grid-template-columns:subgrid;padding-bottom:.42rem;border-bottom:.06rem solid #dccda3}
+.reader .signs-of dt{font-weight:650;white-space:nowrap}
+/* What holds and what does not: a tick or a cross drawn in the margin, so the colour is never the only sign. */
+.reader .cases-of li{display:grid;grid-template-columns:1.5rem minmax(0,1fr);gap:.8rem;margin-bottom:.6rem}
+.reader .cases-of li p{margin-bottom:.1em}
+.reader .cases-of .steps-of{margin:.5em 0 .4em!important}
+.reader .cases-of li>i{width:1.4rem;height:1.4rem;margin-top:.12rem;background:var(--no);clip-path:polygon(12% 0,50% 36%,88% 0,100% 12%,64% 50%,100% 88%,88% 100%,50% 64%,12% 100%,0 88%,36% 50%,0 12%)}
+.reader .cases-of .yes>i{background:var(--yes);clip-path:polygon(0 56%,14% 42%,37% 64%,86% 10%,100% 23%,38% 92%)}
+.reader .cases-of strong{font-weight:650}
+.reader .wrongs li{display:grid;grid-template-columns:1.5rem minmax(0,1fr);gap:.8rem;margin-bottom:1.05rem}
+.reader .wrongs i{width:1.25rem;height:1.25rem;margin-top:.2rem;background:var(--no);clip-path:polygon(12% 0,50% 36%,88% 0,100% 12%,64% 50%,100% 88%,88% 100%,50% 64%,12% 100%,0 88%,36% 50%,0 12%)}
+.reader .wrongs p{margin:0}
+.reader .claim{margin-bottom:.15em!important;color:var(--no);font-weight:650}
+.reader :is(.asked-of,.answer){margin-bottom:.9rem;padding:.7rem 1rem .8rem;border:.1rem solid #b9a778;background:#fffaeb}
+.reader :is(.asked-of,.answer) p{margin:0}
+.reader :is(.asked-of,.answer) small{display:block;margin-bottom:.15rem;color:var(--soft);font-size:.82em;font-weight:600}
+.reader .asked-of p{font-weight:600}
+.reader .answer{border:0;border-left:.3rem solid #1d3c96;background:#fffaeb}
+.reader .answer p{color:#1d3c96}
+
+/* ---------- A word, letter by letter ---------- */
+.reader .steps-of{display:flex;flex-wrap:wrap;align-items:center;gap:.3rem 1rem}
+.reader .way{display:flex;align-items:center}
+.reader .way b{display:grid;place-items:center;width:2.5rem;height:2.5rem;border:.12rem solid;border-radius:50%;font-size:1rem;font-style:italic}
+.reader .way b.final{outline:.1rem solid;outline-offset:-.36rem}
+.reader .hop{display:flex;align-items:center}
+.reader .hop i{position:relative;width:2.5rem;padding:0 0 1.5rem;text-align:center;font-style:normal;font-weight:700;line-height:1}
+.reader .hop i::before,.reader .hop i::after{content:'';position:absolute;right:.25rem;top:1.24rem;height:.12rem;width:2rem;background:currentColor}
+.reader .hop i::after{width:.5rem;height:.5rem;top:1.05rem;background:none;border:solid;border-width:.12rem .12rem 0 0;transform:rotate(45deg)}
+.reader :is(.steps-of,.said) em{font:700 1.7rem/1 var(--big);color:var(--no)}
+.reader :is(.steps-of,.said).yes em{color:var(--yes)}
+.reader .chain{display:flex;flex-wrap:wrap;gap:.1rem .5rem;font-weight:600;margin-bottom:.3em!important}
+.reader .chain span{white-space:nowrap}
+
+/* ---------- What one can try ---------- */
+.reader .live{margin-bottom:.8rem}
+.reader .dw{display:block;width:100%;max-height:20rem;--dw-ink:var(--text);--dw-cream:var(--paper)}
+.reader .tryout .dw{max-height:17.5rem}
+.reader .picture .dw{max-height:10.8rem}
+.reader .dw-formal{grid-template-columns:minmax(0,1fr) auto!important;column-gap:1.4rem!important;font-size:1.1rem!important}
+.reader .dw-formal>p{grid-column:1/-1}
+.reader .names text{font:500 56px Commissioner,system-ui,sans-serif;fill:var(--no);stroke:none}
+.reader .names path{stroke:var(--no);stroke-width:4;fill:none}
+.reader .tryout{display:grid;justify-items:center;gap:.6rem}
+.reader .live p{margin:0}
+.reader .tape-of{display:flex;padding-right:.1rem;min-height:2.4rem}
+.reader .tape-of b{display:grid;place-items:center;width:2.1rem;margin-right:-.1rem;height:2.4rem;border:.1rem solid var(--text);background:#fffaeb;font-size:1.35rem;font-weight:650;line-height:1}
+.reader .tape-of .read{color:#a8997c;border-color:#c9b88d}
+.reader .tape-of .at{background:var(--yellow)}
+.reader .tape-of .none{border-style:dashed;color:var(--soft)}
+.reader .keys-of{display:flex;gap:.45rem}
+#ui .reader .keys-of button{display:flex;align-items:center;justify-content:center;gap:.5rem;min-width:2.7rem;min-height:2.6rem;padding:.1rem .7rem .2rem;border:.13rem solid var(--text);background:#fffaeb;box-shadow:0 .2rem 0 var(--text);color:var(--text);font-size:1.3rem;font-weight:650;line-height:1}
+#ui .reader .keys-of .try{background:var(--yellow);font:700 1.5rem/1 var(--big)}
+#ui .reader .keys-of button:active{transform:translateY(.15rem);box-shadow:0 .05rem 0 var(--text)}
+:where([data-hands=keys]) .reader .keys-of button:hover{background:#ffe49a}
+.reader .keys-of kbd{height:1.25rem;font-size:.95rem;background:var(--ink);color:var(--yellow);box-shadow:none}
+[data-hands=touch] .reader .keys-of kbd{display:none}
+#ui[data-hands=touch] .reader .keys-of button{min-width:48px;min-height:46px}
+.reader .said{min-height:3em;line-height:1.45;text-align:center;text-wrap:balance}
+.reader .ribbon{display:grid;grid-template-columns:2rem minmax(0,1fr) auto auto;align-items:center;gap:.4rem .9rem;padding:.55rem .6rem}
+.reader .ribbon.both .long{grid-column:3/-1}
+.reader .ribbon.on{background:#fbe6a8}
+.reader .named{font-size:1.35rem;font-weight:650;font-style:italic}
+.reader .long{color:var(--soft);font-size:.95em;font-weight:600;white-space:nowrap}
+.reader .ribbon .x{background:#ffd98a}
+.reader .ribbon .y{background:#bfe0d3}
+.reader .ribbons .said{min-height:2em;margin-top:.5rem}
+
+/* ---------- Turning ---------- */
+.reader>nav{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:.8rem;padding:1rem max(1rem,env(safe-area-inset-right)) max(.6rem,env(safe-area-inset-bottom)) max(1rem,env(safe-area-inset-left))}
+.reader>nav .back{justify-self:start}.reader>nav .next{justify-self:end}
+.reader .dots{display:flex}
+#ui .reader .dots button{min-height:0;padding:.6rem .35rem;border:0}
+.reader .dots i{display:block;width:.65rem;height:.65rem;background:var(--line)}
+.reader .dots .on i{background:var(--yellow)}
+
+@media(max-width:899px),(max-height:480px){
+  .reader .page{padding:1.3rem 1.4rem .8rem;font-size:1.2rem}
+  .reader .leaves{margin:0 .5rem}
+}
+@media(max-width:560px){
+  .reader>nav .back span{display:none}
+  .reader>nav{grid-template-columns:auto auto minmax(0,1fr);gap:.5rem}
+  .reader .leaves,.reader .leaves.one{width:calc(100% - 1.4rem)}
+  .reader .signs-of{display:block}
+  .reader .signs-of>div{display:block;margin-bottom:.5rem}
+  .reader .way b{width:2.2rem;height:2.2rem}
+  .reader .hop i{width:2rem}.reader .hop i::before{width:1.5rem}
+  .reader .ribbon{grid-template-columns:1.8rem minmax(0,1fr) auto;padding-inline:.4rem}
+  .reader .ribbon .keys-of{grid-column:2/-1}
+  .reader .ribbon .tape-of b{width:1.85rem}
+  .reader .dw-formal{grid-template-columns:minmax(0,1fr)!important;font-size:1rem!important}
+}
+@media(max-height:480px) and (min-width:561px){
+  .reader>header{padding-block:.3rem}.reader h1{font-size:1.35rem}
+  .reader>nav{padding-block:.75rem .4rem}
+  #ui .reader>:is(header,nav) button{min-height:44px}
+  .reader .leaves.one{width:min(100% - 2rem,52rem)}
+  .reader .page>:is(p,dl,ul,div){max-width:none}
+  .reader .page{padding-top:.9rem}
+  .reader .tryout{grid-template-columns:minmax(0,1fr) auto;column-gap:1.4rem;align-items:center}
+  .reader .tryout .dw{grid-row:1/4;max-height:46vh}
+  .reader .tryout{row-gap:.35rem}
+  .reader .tryout .said{max-width:18rem;min-height:4.2em;font-size:.94em;line-height:1.35}
+  .reader .ribbons{display:grid;grid-template-columns:1fr 1fr}
+}

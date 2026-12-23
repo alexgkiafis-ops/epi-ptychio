@@ -1,11 +1,11 @@
 /* The pigeon from demos/stop-motion.html: same shapes, same paint, same poses.
-   pigeon() → the rig of engine/rig.js, with strike(pose), crown(to) and bag(n): with a bag that has n envelopes in it, null for none. */
+   pigeon() → the rig of engine/rig.js, with strike(pose), crown(to) and bag(yes): with its bag or without. */
 import * as THREE from 'three';
 import { feathers, fill, paint } from '../engine/paint.js';
 import { loft, pose } from '../engine/shapes.js';
 import { rig } from '../engine/rig.js';
 import { INK } from '../engine/ink.js';
-import { ENVELOPES, bagParts } from './bag.js';
+import { bagParts } from './bag.js';
 import { SHIN, SOLE, THIGH } from './moves.js';
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
@@ -106,13 +106,10 @@ export function pigeon() {
   const j = r.joints, wings = [j.wingL, j.wingR], legs = ['L', 'R'].map(s => ({ hip: j['hip' + s], knee: j['knee' + s], ankle: j['ankle' + s] }));
   const spine = [j.hips, j.torso, j.neck, j.head], top = new THREE.Matrix4();
 
-  /* The bag is the end of the list of corners, and its envelopes the end of that. */
+  /* The bag is the end of the list of corners. */
   const size = ps => ps.reduce((n, [s]) => n + s.pos.length / 3, 0), whole = r.triangles * 3, own = size(bag);
-  r.bag = n => {
-    const left = n === null || n === undefined ? -1 : Math.max(0, Math.min(ENVELOPES, Math.floor(n)));
-    for (const m of [r.body, r.line]) m.geometry.setDrawRange(0, left < 0 ? whole - own : whole - size(bag.slice(bag.length - ENVELOPES + left)));
-  };
-  r.bag(null);
+  r.bag = yes => { for (const m of [r.body, r.line]) m.geometry.setDrawRange(0, yes ? whole : whole - own); };
+  r.bag(false);
 
   /** Take a pose from moves.js. The legs are bent so that each foot ends up where the pose wants it. */
   r.strike = q => {

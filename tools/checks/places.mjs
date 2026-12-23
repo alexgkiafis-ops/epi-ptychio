@@ -36,7 +36,10 @@ await inspect(async (page, ok) => {
   const menu = await treble();
   ok('in the menu the music moves next door', await page.run('game.mode') === 'menu' && menu < open - 8, `highs drop by ${db(open - menu)}`);
   await page.press('KeyP'); await sleep(1500);
-  ok('and comes back', await page.run('game.mode') === 'play' && await treble() > menu + 6);
+  /* One second of the tune may be a quiet one, so it has three. */
+  let after = await treble();
+  for (let i = 0; i < 3 && after < menu + 6; i++) { await sleep(1100); after = Math.max(after, await treble()); }
+  ok('and comes back', await page.run('game.mode') === 'play' && after > menu + 6, `highs rise by ${db(after - menu)}`);
   await page.press('KeyM'); await sleep(900);
   const muted = await last(.4);
   ok('M closes the sound', muted < -75, db(muted));

@@ -1,13 +1,26 @@
 /* The people of the department, finished and ready to use. Every one is a look for person() with a name, a voice and one line.
-     CAST            id → { name, voice, line, look }
+     CAST            id → { name, voice, line, look, trim }     trim(model): what he alone has, put on afterwards
      cast(id, more)  → a model: person() with that look, and `more` over it (another colour, one more thing to carry)
      role(id, more)  → { id, name, voice, model }, to spread into game.actor({ ...role('porter'), x: 2, z: -3 })
+   The people of the way through Κ25 (docs/adventure.md) are here too, each in the clothes he has everywhere, on the coast and at his desk:
+     role('granny')    Γιαγιά, on her feet, in the shawl, the glasses and the slippers she has in the yard. In the yard itself she sits: src/world/granny.js
+     role('argyris')   the lighthouse     role('fani')   the tolls     role('stathis')   the telegraph
+   In a scene and in the talk box they have the names and voices written here.
    Somebody who is not in the CAST comes as a plain dog called by that id, and the console says who there is.
    src/people/gallery.js stands them all in a row. No name or face of a real person (docs/rules.md). */
 import { miss } from './names.js';
 import { person } from './people.js';
+import { trim as stamps } from './argyris.js';
 
 export const CAST = {
+  granny: { name: 'Γιαγιά', voice: 'peristera', line: 'Έφαγες, έτσι;',
+    look: { species: 'pigeon', build: { tall: 1.3, round: 1, legs: .24, head: .3, arms: 1.1 }, top: ['sweater', '#8d57b4', '#b586d6'], bottom: ['skirt', '#4a2467'], shoes: ['slippers', '#e8472c', '#fff2cf'], extras: ['glasses', 'bun', 'shawl'], frames: '#d99a35', shawl: '#8d57b4', shawl2: '#b586d6', face: { lids: .2, frown: -.35 }, style: { bounce: .6, swing: .5 } } },
+  argyris: { name: 'Αργύρης', voice: 'argyris', line: 'Σελίδα ένα. Δεν βιάζομαι.', trim: stamps,
+    look: { species: 'tortoise', build: ['short', { tall: 1.24, round: .85, legs: .27 }], top: ['vest', '#5b6a8a', '#e8d6b0'], bottom: ['trousers', '#4a4038'], shoes: ['slippers', '#7a3a2c', '#e8d6b0'], extras: ['glasses'], frames: '#2a2430', marks: ['bags'], face: { lids: .58, frown: -.1 }, style: { bounce: .3, swing: .3 } } },
+  fani: { name: 'Φανή', voice: { like: 'crow', pitch: 1.1, rough: .3 }, line: 'Κύκλοι, βέλη, αρχική, τελικές. Τώρα δεν αφήνω τίποτα λευκό.',
+    look: { species: 'crow', build: { tall: 1.5, round: .4 }, top: ['hoodie', '#6a78c9'], bottom: ['jeans', '#3d4f7a'], shoes: ['sneakers', '#f1ede2', '#d8321f'], extras: ['beanie'], hat: '#d8321f', hat2: '#f2c230', face: { lids: .12, frown: -.1 } } },
+  stathis: { name: 'Στάθης', voice: 'mouse', line: 'Στέλνουμε ερωτήσεις. Απαντήσεις δεν έχουμε.',
+    look: { species: 'mouse', build: 'short', top: ['hoodie', '#8f9ab8'], bottom: ['jeans', '#3d4f7a'], shoes: ['sneakers', '#f1ede2', '#4a8ac8'], extras: ['cap'], hat: '#3a6a5a', hat2: '#f2c230', face: { lids: .35 } } },
   porter: { name: 'Ο Πορτιέρης', voice: 'guard', line: 'Δεν περνάει κανείς. Εγώ απλώς το ανακοινώνω.',
     look: { species: 'bulldog', build: 'broad', top: ['uniform', '#26364f', '#f2c230'], bottom: ['trousers', '#26364f'], shoes: ['boots', '#2a2430'], extras: ['cap', 'badge'], hat: '#26364f', hat2: '#f2c230', face: { lids: .5, frown: .3 } } },
   freshman: { name: 'Η Πρωτοετής', voice: 'thought', line: 'Ψάχνω το αμφιθέατρο. Από τον Οκτώβριο.',
@@ -55,5 +68,5 @@ export const CAST = {
 };
 
 const found = id => CAST[id] ?? (miss('role', id, Object.keys(CAST)), { name: String(id), voice: 'door', look: {} });
-export const cast = (id, more) => person({ ...found(id).look, ...more });
-export const role = (id, more) => { const c = found(id); return { id, name: c.name, voice: c.voice, model: person({ ...c.look, ...more }) }; };
+export const cast = (id, more) => { const c = found(id), model = person({ ...c.look, ...more }); c.trim?.(model); return model; };
+export const role = (id, more) => { const { name, voice } = found(id); return { id, name, voice, model: cast(id, more) }; };

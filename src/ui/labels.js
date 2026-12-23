@@ -1,4 +1,5 @@
-/* Words over the 3D: the name of a state on its circle, a letter on an arrow, what somebody says over their head.
+/* Words over the 3D: what somebody says over their head, the number of a heap. They always face the player and lie over the whole picture.
+   So whatever is written ON a thing, on a board, a plate or the ground, is no label: that is game.writing (src/engine/writing.js).
    They are HTML, so they are as sharp as the screen, and each is a layer of its own that only ever gets a new transform.
    A label never changes size by being stretched: it steps between five sizes of letters, so it is always drawn at the size it has.
 
@@ -17,12 +18,14 @@
                as one comes nearer, a whole pixel at a time. Too small to be read, it is not shown
          when: () => true while it should be seen, asked once a frame. show(false) is the same by hand, until show(true)
          through: true for a label that is seen through walls, like a mark on what the player is looking for
-     place(camera, width, height, wide, world)   once a frame. camera: the THREE camera. width, height: the size of the picture in
+     place(camera, width, height, wide, world, me)   once a frame. camera: the THREE camera. width, height: the size of the picture in
                    CSS pixels. wide: how many times further back the camera stands on this screen (shot.js), so that a phone held
                    upright shows the same labels, at the same size.
                    world: { solids } of src/engine/physics.js. With it, a label with something solid between it and the camera is
                    not shown: see blocked(). What the camera goes through (cam: false) hides no label, unless the solid says
-                   hides: true. Without a world every label is seen through everything
+                   hides: true. Without a world every label is seen through everything.
+                   me: { x, y, z }, the feet of the player's own character. What is said (speech) and what is plain makes way for it,
+                   by the shortest way up or to a side: see aside()
      keep(rects)   [[left, top, right, bottom], …] in CSS pixels: no label is shown there (the buttons of a phone)
      count         how many are on the screen now
    }
@@ -100,8 +103,39 @@ export function blocked(solids, ex, ey, ez, x, y, z) {
   return false;
 }
 
+const TALL = 1.75, HALF = .3;   /* metres: the player's character, and half of what is seen of it from side to side */
+const point = { x: 0, y: 0, d: 0, front: false };
+/** Where on the screen the player's character is: fills out with { l, t, r, b } in pixels. false: it is not in front of the camera. */
+export function figure(view, lens, me, width, height, out) {
+  project(view, lens, me.x, me.y + TALL, me.z, point);
+  if (!point.front) return false;
+  const x = (point.x + 1) / 2 * width;
+  out.t = (1 - point.y) / 2 * height;
+  project(view, lens, me.x, me.y, me.z, point);
+  if (!point.front) return false;
+  out.b = (1 - point.y) / 2 * height;
+  const half = Math.max(out.b - out.t, 0) / TALL * HALF;
+  out.l = x - half; out.r = x + half;
+  return true;
+}
+/** The shortest way for a box to stop covering another: fills out with x and y to move it by, 0 and 0 if it does not cover it or there is
+    no room. box, me: { l, t, r, b } in pixels, y down. was: 'up', 'left' or 'right', the way it went the last time, which it leaves only
+    for a clearly shorter one. Returns the way, or ''. */
+export function aside(box, me, width, height, was, out) {
+  out.x = out.y = 0;
+  if (box.r <= me.l || box.l >= me.r || box.b <= me.t || box.t >= me.b) return '';
+  const up = box.b - me.t, left = box.r - me.l, right = me.r - box.l, far = Infinity;
+  const cost = { up: box.t - up < 0 ? far : up, left: box.l - left < 0 ? far : left, right: box.r + right > width ? far : right };
+  let way = 'up';
+  for (const k of ['left', 'right']) if (cost[k] < cost[way]) way = k;
+  if (was && cost[was] < cost[way] * 1.5) way = was;
+  if (cost[way] > height * .4) return '';
+  if (way === 'up') out.y = -up; else out.x = way === 'left' ? -left : right;
+  return way;
+}
+
 export function createLabels(layer) {
-  const all = [], p = { x: 0, y: 0, d: 0, front: false }, spot = { x: 0, y: 0, z: 0 };
+  const all = [], p = { x: 0, y: 0, d: 0, front: false }, spot = { x: 0, y: 0, z: 0 }, self = { l: 0, t: 0, r: 0, b: 0 }, box = { l: 0, t: 0, r: 0, b: 0 }, off = { x: 0, y: 0 };
   let zones = [], warned = false, turn = 0;
   /* A misspelled look is a plain label that looks like a choice, so it is said. The word stays a class, as it always was. */
   const known = (now, given, text) => {
@@ -114,11 +148,11 @@ export function createLabels(layer) {
     add({ text = '', at, look = 'plain', far = 14, tall = 0, when = null, through = false } = {}) {
       const el = document.createElement('div'), body = el.appendChild(document.createElement('span'));
       /* seen: is the way from the camera free? null: nobody has looked yet. */
-      const l = { el, at, far, tall, when, through, away: false, seen: null, lost: false, px: 0, look: known('plain', look, text), text: null, x: NaN, y: NaN, size: -1, on: false };
+      const l = { el, body, at, far, tall, when, through, way: '', w: 0, h: 0, away: false, seen: null, lost: false, px: 0, look: known('plain', look, text), text: null, x: NaN, y: NaN, size: -1, on: false };
       el.className = `label ${l.look} off`;
       const me = {
-        set(t) { t = String(t ?? ''); if (t !== l.text) { l.text = t; body.innerHTML = maths(t); } return me; },
-        look(given) { const next = known(l.look, given, l.text); if (next !== l.look) { l.look = next; el.className = `label ${next} s${Math.max(0, l.size)}${l.on ? '' : ' off'}`; } return me; },
+        set(t) { t = String(t ?? ''); if (t !== l.text) { l.text = t; l.w = 0; body.innerHTML = maths(t); } return me; },
+        look(given) { const next = known(l.look, given, l.text); if (next !== l.look) { l.look = next; l.w = 0; el.className = `label ${next} s${Math.max(0, l.size)}${l.on ? '' : ' off'}`; } return me; },
         show(yes = true) { l.away = !yes; return me; },
         remove() { const i = all.indexOf(l); if (i >= 0) all.splice(i, 1); el.remove(); }
       };
@@ -127,10 +161,11 @@ export function createLabels(layer) {
       return me;
     },
     keep(rects) { zones = rects ?? []; },
-    place(camera, width, height, wide = 1, world = null) {
+    place(camera, width, height, wide = 1, world = null, me = null) {
       if (!all.length) { api.count = 0; return; }
       camera.updateMatrixWorld?.();   /* the game may have moved the camera after the last picture */
       const view = camera.matrixWorldInverse.elements, lens = camera.projectionMatrix.elements, eye = camera.matrixWorld.elements, solids = world?.solids;
+      const room = !!me && figure(view, lens, me, width, height, self);
       let n = 0, fresh = NEW, again = AGAIN, last = -1;   /* last: the last one that had its turn */
       for (let i = 0; i < all.length; i++) {
         const l = all[i], at = l.away || l.when && !l.when() ? null : typeof l.at === 'function' ? l.at(spot) : l.at;
@@ -153,11 +188,19 @@ export function createLabels(layer) {
           }
         }
         if (on) {
-          const x = Math.round((p.x + 1) / 2 * width), y = Math.round((1 - p.y) / 2 * height), size = step(p.d, l.size);
+          let x = Math.round((p.x + 1) / 2 * width), y = Math.round((1 - p.y) / 2 * height);
+          const size = step(p.d, l.size);
+          if (room && !l.through && /^(speech|plain)/.test(l.look) && Math.abs(x - (self.l + self.r) / 2) < 400) {
+            if (!l.w) { l.w = l.body.offsetWidth || 0; l.h = l.body.offsetHeight || 0; }
+            const down = l.look.includes('down'), top = l.look.startsWith('plain') ? y - l.h / 2 : down ? y : y - l.h - 10;
+            box.l = x - l.w / 2; box.r = x + l.w / 2; box.t = top; box.b = top + l.h;
+            l.way = l.w ? aside(box, self, width, height, l.way, off) : '';
+            if (l.way) { x += Math.round(off.x); y += Math.round(off.y); }
+          }
           for (const z of zones) if (x > z[0] && x < z[2] && y > z[1] && y < z[3]) { on = false; break; }
           if (on) {
             if (x !== l.x || y !== l.y) { l.x = x; l.y = y; l.el.style.transform = `translate3d(${x}px,${y}px,0)`; }
-            if (size !== l.size) { l.el.classList.replace('s' + l.size, 's' + size) || l.el.classList.add('s' + size); l.size = size; }
+            if (size !== l.size) { l.el.classList.replace('s' + l.size, 's' + size) || l.el.classList.add('s' + size); l.size = size; l.w = 0; }
             n++;
           }
         }

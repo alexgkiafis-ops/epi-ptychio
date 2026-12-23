@@ -4,8 +4,9 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { inspect } from '../report.mjs';
 
-/* Pictures are at most 128 × 128 (atlas() in paint.js complains otherwise). Packed sheets, the sky and the map of light may be larger. */
-const LIMIT = { calls: 300, triangles: 30000, memory: 8, sizes: { sheet: [256, 1024], sky: [1536, 192], light: [320, 160], other: [128, 128] } };
+/* Pictures are at most 128 × 128 (atlas() in paint.js complains otherwise). Packed sheets, the sky, the map of light and
+   what is written on things (src/engine/writing.js) may be larger. */
+const LIMIT = { calls: 300, triangles: 30000, memory: 8, sizes: { sheet: [256, 1024], sky: [1536, 192], light: [320, 160], writing: [1024, 1024], other: [128, 128] } };
 const judge = list => {
   const big = list.filter(t => { const [w, h] = LIMIT.sizes[t.name] ?? LIMIT.sizes.other; return t.w > w || t.h > h; }), memory = list.reduce((a, t) => a + t.w * t.h * 4 * (t.mips ? 4 / 3 : 1), 0) / 1e6;
   return [!big.length && memory <= LIMIT.memory, `${list.length} textures, ${memory.toFixed(1)} of ${LIMIT.memory} MB` + (big.length ? '. Too big: ' + big.map(t => `${t.name || 'no name'} ${t.w}×${t.h}`).join(', ') : '')];

@@ -115,8 +115,8 @@ export function createStage(crew) {
       let left = 0, there = false;
       return until(c, {
         begin() { left = crew.limit(who, x, z, o); crew.walk(who, x, z, o).then(() => { there = true; }); },
-        tick: dt => there || (left -= dt) < 0 && (crew.put(who, x, z), true),
-        end: () => crew.put(who, x, z)
+        tick: dt => there || (left -= dt) < 0 && (crew.put(who, x, z, o), true),
+        end: () => crew.put(who, x, z, o)
       });
     },
     pose(who, pose) { if (!c.dead) crew.pose(who, pose); },

@@ -148,9 +148,22 @@ test('a pit: nobody walks into it. A way round is taken, and without one the wal
 
   /* walked into by the player at the very edge, it gives no more way than there is floor */
   const c = mouse();
-  c.place(0, EDGE + .3);
-  play([c], 3, t => ({ x: 0, y: 0, z: EDGE + .95 - Math.min(.6, t), moving: true }));
-  assert.ok(c.y === 0 && c.z < EDGE + .2 && c.z > EDGE - .16, `shoved, it stops at the edge: ${where(c)}`);
+  c.place(0, EDGE + .1);
+  play([c], 3, t => ({ x: 0, y: 0, z: EDGE + .75 - Math.min(.6, t), moving: true }));
+  assert.ok(c.y === 0 && c.z < EDGE - .05 && c.z > EDGE - .16, `shoved, it stops with a foot still on the edge: ${where(c)}`);
+  /* and the player in its way along the edge does not send it round him through the air */
+  c.place(3, EDGE + .25);
+  let there = null, low = 0;
+  c.walk(-3, EDGE + .25, { run: true }).then(v => { there = v; });
+  play([c], 12, { x: 0, y: 0, z: EDGE + .35, moving: false }, () => { low = Math.min(low, c.y); });
+  await null;
+  assert.ok(low === 0 && there !== null && c.z > EDGE - .16, `it stays on the floor: ${there}, ${where(c)}`);
+  /* nor does he push it over, walking into its side as it goes along the edge */
+  c.place(1, EDGE + .15); there = null;
+  c.walk(-3, EDGE + .15).then(v => { there = v; });
+  play([c], 6, () => ({ x: c.x, y: 0, z: EDGE + .3, moving: true }), () => { low = Math.min(low, c.y); });
+  await null;
+  assert.ok(low === 0 && there === true, `it goes on along the edge: ${there}, ${where(c)}`);
   /* but if it is the floor that goes, it falls like anybody */
   const d = mouse();
   d.place(-5.4, -1.4);

@@ -106,7 +106,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
       moved: the place took the pigeon away and has put it down here. On the way to a point that is the end: whoever steps on a plate that
       throws him over the pit has done what he came for, and must not walk back. On the way to a spot it goes on from there. */
   async function toward(goal, near) {
-    const from = await ready(), how = { fixed: false };
+    const from = await ready(), how = { fixed: !!p.still };
     let length = 0, why = '', moves = 0;
     await kit('mark');
     const bad = [];   /* corners that did not work: the next way keeps clear of them */
@@ -252,7 +252,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
         /* Turn to it, a step closer each time. */
         const a = await kit('towards', id);
         if (a === null) break;
-        if (!phone) await face(a);
+        if (!phone && !p.still) await face(a);
         await push(a, await now()); await pass(.13); await rest();
       }
     }

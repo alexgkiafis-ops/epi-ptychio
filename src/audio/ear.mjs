@@ -1,5 +1,5 @@
 /* Hears a sounds.js for those who cannot, and draws it. Run it in Node, from the folder of the project:
-     timeout 60 tools/cap.sh node src/audio/ear.mjs src/courses/k25/doors/sounds.js picture.png
+     timeout 60 tools/cap.sh node src/audio/ear.mjs src/courses/k25/yard/sounds.js picture.png
    It makes every sound the way the workshop does, writes what is worth knowing about each, and says what looks wrong. Not part of the game.
    In the picture up is pitch (a white tick for every octave from 110 Hz, the third one is 440), across is time, below is the strength. */
 import { relative, resolve } from 'node:path';

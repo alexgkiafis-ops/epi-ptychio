@@ -224,6 +224,26 @@ export function watch(game, { slow = false } = {}) {
   const talkable = () => ['.skip', '.talk', '.prompt.on'].find(s => $(s).length) ?? (p => [p.x, p.y])(open(.6, .35) ?? { x: innerWidth / 2, y: innerHeight / 2 });
 
   /* ---------- What a player would know ---------- */
+  /** What is written on things (game.writing) and can be read from here: size is how high its lines are on the screen, in pixels of the
+      picture, of which a letter needs ten. A pen is not asked twice, so what is hidden behind somebody is still told. */
+  function written() {
+    const out = [], cam = game.view.camera, eye = cam.matrixWorld.elements, v = cam.position.clone(), point = (e, x, y) => { v.set(x, y, 0).applyMatrix4({ elements: e }).project(cam); return { x: v.x, y: v.y, z: v.z }; };
+    cam.updateMatrixWorld();
+    for (const w of game.writings ?? []) {
+      let shown = true;
+      for (let o = w.mesh; o; o = o.parent) if (!o.visible) shown = false;
+      w.mesh.updateWorldMatrix(true, false);
+      const e = w.mesh.matrixWorld.elements;
+      if (!shown || (eye[12] - e[12]) * e[8] + (eye[13] - e[13]) * e[9] + (eye[14] - e[14]) * e[10] <= 0) continue;   /* seen from behind */
+      for (const t of w.words) {
+        const m = point(e, t.x, t.y), a = point(e, t.x, t.y - t.size / 2), b = point(e, t.x, t.y + t.size / 2), c = point(e, t.x - t.size / 2, t.y), d = point(e, t.x + t.size / 2, t.y);
+        if (m.z > 1 || Math.abs(m.x) > 1 || Math.abs(m.y) > 1) continue;
+        const long = (p, q) => Math.hypot((p.x - q.x) * game.view.width, (p.y - q.y) * game.view.height) / 2;
+        out.push({ text: t.text, x: Math.round((m.x + 1) * 50), y: Math.round((1 - m.y) * 50), size: round(Math.min(long(a, b), long(c, d)), 1), colour: w.tinted });
+      }
+    }
+    return out;
+  }
   function look() {
     const b = me(), all = spots().sort((p, q) => p.away - q.away), reach = p => p.away <= (p.s.reach ?? 1.6);
     const about = p => {
@@ -240,6 +260,7 @@ export function watch(game, { slow = false } = {}) {
       goal: ui.aim?.text ? { text: ui.aim.text, mark: ui.aim.mark, ...($('.aim:not(.off)')[0] ? middle($('.aim:not(.off)')[0]) : {}) } : null,
       panel: $('.panel.on').map(words)[0] || null,
       labels: $('.label:not(.off)').map(l => ({ text: words(l).replace(/\n/g, ' '), look: l.className.replace(/label|\bs\d\b/g, '').trim().replace(/\s+/g, ' '), ...middle(l) })).filter(l => l.x > -5 && l.x < 105 && l.y > -5 && l.y < 105),
+      written: written(),
       toasts: $('.toast').map(t => words(t).replace(/\n/g, ' · ')),
       menu: game.mode === 'menu' ? $('.book, .pause, .keep').map(words).join('\n') : game.mode === 'title' ? $('.title').map(words)[0] : null,
       near: all.filter(p => p.on && reach(p)).map(about), far: all.filter(p => !p.on || !reach(p)).map(about),

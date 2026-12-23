@@ -11,7 +11,7 @@
            weight: 0 to 1, how much the neck gives. Left out, it is guessed from the size: a letter .15, a desk 1.
            hold: both wings go up to steady it. Left out: for anything heavier than .3
            sink: metres the head goes up into it, for a hat, or for a desk that rests on its top with the legs hanging down
-       bag(n)                its bag with n envelopes in it, null for none
+       bag(yes)              its bag, on its back or not
        launch(m, to, done)   lets go: it flies in an arc and comes to stand at `to` ({ x, y, z }), in the scene. Then done(object),
                              or done(null) if there was nothing up there
      }
@@ -53,8 +53,8 @@ export function avatar() {
   const held = () => { if (load !== null && load.object.parent !== seat) { load = null; again = true; } return load; };
   const a = { root: model.root, shadow, triangles: model.triangles, strikes: 0, get carrying() { return held()?.object ?? null; }, get load() { return held(); } };
 
-  /* The first time it is thrown at it, and that shows: the knees give for a few poses, whatever the legs are doing. */
-  a.bag = n => { if (n !== null && !bagged) jolt = JOLT.length; bagged = n !== null; model.bag(n); again = true; };
+  /* Somebody has just hung it on, and that shows: the knees give for a few poses, whatever the legs are doing. */
+  a.bag = yes => { if (yes && !bagged) jolt = JOLT.length; bagged = !!yes; model.bag(bagged); again = true; };
 
   /* ---------- On the head ---------- */
 

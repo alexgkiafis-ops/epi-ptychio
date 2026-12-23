@@ -2,8 +2,7 @@
    blackboard, one forgotten chair, a clock that gave up, and the last of the afternoon coming in from the left. Whoever is freed
    brings a desk back and sits at it, busy with something; the blackboard counts them, the lamps come on one for every three,
    and the room gets warmer. Who sits where is in seats.js. Its own light, not the yard's.
-   In its east wall is κυρ Θόδωρος, a door with a face (../doors), and behind him the way down to k25/lodge. The first desk comes from
-   there on the pigeon's head, with Argyris in it: bring() puts it down, and reveal.js is what he takes out of his shell afterwards.
+   Where the third window was is an emergency exit, a door of glass with the evening in it: the way to the coast (docs/places/coast.md, 6.1).
    x: -W at the windows to W. z: -D at the blackboard to D at the way out. Those measures are in room.js, with where the pigeon comes
    in and goes out, and how somebody who sits is looked at while it speaks: it turns its head, and the camera goes round to its face.
 
@@ -12,39 +11,34 @@
                                         The room does it by itself from the save, whenever you walk in and whenever it changes
        count                            desks that are back
      Awards get a cup on the shelf by the east wall, a frame or a rosette on the cork board by the door, or a plant on a
-     window sill (AWARDS in seats.js). */
+     window sill (AWARDS in seats.js).
+   What is on the blackboard is really written on it (board.js), and written again when a desk comes back and when the sheet of June is done. */
 import * as THREE from 'three';
 import { box, circle } from '../../../engine/physics.js';
 import { batch, flat } from '../../../engine/batch.js';
 import { dice, fill, sheet, texture } from '../../../engine/paint.js';
 import { loft, pose, shape } from '../../../engine/shapes.js';
 import { save } from '../../../game/save.js';
+import { cast as dressed, role } from '../../../people/cast.js';
 import { person } from '../../../people/people.js';
-import { TAU, card, centred, crate, join, mix, pack, paint, part, tones, wear, write } from '../../../world/kit.js';
+import { TAU, card, centred, crate, join, mix, pack, paint, part, tones, wear } from '../../../world/kit.js';
 import { C } from '../../../world/palette.js';
 import { furniture } from '../../../world/desks.js';
-import { DOORS } from '../doors/data.js';
-import { createDoor } from '../doors/door.js';
-import { TEXT as LODGE } from '../lodge/lines.js';
-import { argyris } from '../doors/people.js';
 import { props, wetSign } from '../../../world/things.js';
+import { BOARD, CHALK, chalk } from './board.js';
 import { plan } from './plan.js';
 import { TEXT } from './lines.js';
-import { reveal } from './reveal.js';
-import { D, DOOR, EXIT, H, PORTRAIT, SIGHT, W, entry, heed } from './room.js';
-import { BLOCK, COLS, COURSE, EXAM, JUNE, ROOM, ROWS, SEATS, TILE, WRITTEN, board as chalked, boardSays, chair, lit, present, spot, trying, warmth } from './seats.js';
+import { BACK as RETURN, D, DOOR, EXIT, GLASS, H, PORTRAIT, SIGHT, W, entry, heed } from './room.js';
+import { BLOCK, COLS, COURSE, ROOM, ROWS, SEATS, TILE, boardSays, chair, lit, present, spot, trying, warmth } from './seats.js';
 import { BUSY, award, pictures as small, sitter } from './sitters.js';
 
 const POSES = 16, SEAT = .465;
-const DAIS = { x: 3.4, z: -D + 1.5, h: .16 }, BOARD = { x: 2.4, y0: .98, y1: 2.38 };
-const WINDOWS = [-.9, 1.1, 3.1].map(z => ({ z0: z - .75, z1: z + .75, y0: 1, y1: 2.6 }));
+const DAIS = { x: 3.4, z: -D + 1.5, h: .16 };
+const WINDOWS = [-.9, 1.1].map(z => ({ z0: z - .75, z1: z + .75, y0: 1, y1: 2.6 }));
 const SPARE = { x: -.75, z: 3.15, turn: Math.PI - .5 }, SIGN = { x: 1.75, z: 2.95 };
 /* Where the tiles of the floor begin, so that every desk stands in the middle of one. */
 const FLOOR = { x0: -W, z0: ROWS[0] - TILE.z / 2 - TILE.z * 2 };
 const LAMPS = [[-2.3, -1.7], [2.3, -1.7], [-2.3, 1.7], [2.3, 1.7]];
-/* The hole in the east wall where the door with the face stands, how deep the way behind it goes, and where that leads. */
-const EAST = { z: -.6, w: 1.2, h: 2.6, deep: 1.7, gone: .1 }, MAT = { x: 4.7, z: -1.4 };
-const FIRST = { x: COLS[1], z: ROWS[0] };
 const SHELF = { y: 1.44, z0: 1.2, z1: 4.3, deep: .3 }, CORK = { x0: 1.45, x1: 4.95, y0: 1.12, y1: 2.2 }, CLOCK = { x: .4, y: 2.82, r: .3 };
 /** A round picture: the circle inside a square of the sheet, as a fan of triangles that faces south. No corner of the square is ever seen. */
 const round = (r, [u0, v0, u1, v1], sides = 12, k = .97) => shape(tri => {
@@ -54,104 +48,24 @@ const round = (r, [u0, v0, u1, v1], sides = 12, k = .97) => shape(tri => {
 
 /* The sun is low and comes from the west, a little from the south: one metre of height throws 2.4 m of light. */
 const REACH = 2.4, DRIFT = [.95, -.31];
-const PATCHES = WINDOWS.map(({ z0, z1, y0, y1 }) => {
+const PATCHES = [...WINDOWS, { z0: GLASS.z0 + .05, z1: GLASS.z1 - .05, y0: .05, y1: GLASS.h - .05 }].map(({ z0, z1, y0, y1 }) => {
   const at = (y, z) => [-W + y * REACH * DRIFT[0], z + y * REACH * DRIFT[1]];
   return [at(y0, z0), at(y0, z1), at(y1, z1), at(y1, z0)];
 });
 const inPatch = (x, z) => PATCHES.some(p => p.every(([ax, az], i) => { const [bx, bz] = p[(i + 1) % 4]; return (bx - ax) * (z - az) - (bz - az) * (x - ax) <= 0; }));
 
-/* ---------- The blackboard ---------- */
+/* ---------- Pictures ---------- */
 
-const CHALK = '#f0eedc', JUNE0 = 268;
-/* Where things are on it, in the pixels of its picture, 384 × 112. Whatever has to be read is not in the picture: it is a label over it,
-   as sharp as the screen (SLATE says where their middles are). The picture keeps what is only looked at: Κ25, the smudges, a stroke for
-   every desk, the small line that was crossed out, the boxes of June, and the circles and arrows of the machine. */
-const SLATE = { count: [43, 60], tally: [85, 61], big: [[176, 13], [176, 29]], small: [176, 47, 59], exam: [318, 19], written: [318, 39], pass: [327, 62] };
-const ROW = [45, 57], PASS = [44, 65];
-/* The machine of the player stands under the box it is the answer to, clear of the pass mark: a circle of plan() at x, and the letter of an arrow. */
-const MX = v => Math.round(251 + v * .29), MY = 93;
-const letterAt = e => e.from === e.to ? [MX(e.x0) + e.side * 2, MY - 25] : [(MX(e.x0) + MX(e.x1)) / 2, MY + e.bend * 4 + (e.bend > 0 ? 6.5 : -6)];
-
-/** One board, 4.8 m long, painted in one go and kept as three pieces one under the other, because no picture may be wider than 128.
-    Returns { map, parts: [[u0, v0, u1, v1] × 3], write(n, june) }: what is drawn changes with the number of desks. */
-function blackboard() {
-  const G = tones('#2f5d48', .7, .85, 1, 1.16), yellow = '#f2dc7a', pale = '#a8c2a8', SLOT = 128, TALL = 112;
-  const canvas = sheet(128, SLOT * 3), all = canvas.getContext('2d'), map = texture(canvas, { repeat: false });
-  map.name = 'sheet';
-  const draw = (n, june) => paint(384, TALL, [...G, CHALK, yellow, pale], (g, w, h) => {
+/** The blackboard without a word on it. */
+function picture() {
+  const G = tones('#2f5d48', .7, .85, 1, 1.16);
+  return paint(Math.round(BOARD.x * 128), Math.round((BOARD.y1 - BOARD.y0) * 64), G, (g, w, h) => {
     fill(g, w, h, G[2], G[2], G[1]);
     g.fillStyle = G[3]; g.globalAlpha = .6;
-    for (const [x, y, rx, ry, a] of [[120, 40, 90, 24, -.08], [300, 30, 60, 18, .1], [70, 88, 60, 14, .05], [310, 86, 60, 16, -.04], [200, 70, 50, 10, 0]]) { g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, TAU); g.fill(); }
+    for (const [x, y, rx, ry, a] of [[120, 36, 90, 21, -.08], [300, 27, 60, 16, .1], [70, 79, 60, 12, .05], [310, 77, 60, 14, -.04], [200, 62, 50, 9, 0]]) { g.beginPath(); g.ellipse(x, y, rx, ry, a, 0, TAU); g.fill(); }
     g.globalAlpha = 1; g.fillStyle = G[0]; g.fillRect(0, 0, w, 2); g.fillRect(0, h - 2, w, 2); g.fillRect(0, 0, 2, h); g.fillRect(w - 2, 0, 2, h);
-  }, { grain: 7, after: g => {
-    const t = chalked(n), chalk = (text, x, y, o = {}, c = CHALK) => write(g, text, x, y, c, { wear: .1, ...o });
-    chalk('Κ25', 16, 10, { size: 40, wear: .05 });
-    g.fillStyle = CHALK; for (let x = 14; x < 76; x++) { if (x % 13 !== 5) g.fillRect(x, 43 + (x > 40 ? 1 : 0), 1, 1); if (x % 11 !== 3) g.fillRect(x, 47, 1, 1); }
-    /* the small line in two, because the right third belongs to the exam. The pigeon reads it aloud: here it is a smear, and a stroke through it */
-    const all = t.small.split(' '), half = Math.ceil(all.length / 2), [mid, ...rows] = SLATE.small;
-    [all.slice(0, half), all.slice(half)].forEach((l, i) => {
-      const text = l.join(' '), wide = write(g, text, 0, 0, pale, { dry: true }), x0 = Math.round(mid - wide / 2);
-      chalk(text, x0, rows[i], { wear: .16 }, pale);
-      if (t.struck) { g.fillStyle = CHALK; for (let x = x0 - 4; x < x0 + wide + 4; x++) if (x % 17 !== 4) g.fillRect(x, rows[i] + 3 + (x % 29 > 20 ? 1 : 0), 1, 1); }
-    });
-    /* one stroke for each desk, the fifth across the other four */
-    g.fillStyle = CHALK;
-    for (let i = 0; i < t.tally; i++) { const five = Math.floor(i / 5), x = 17 + five * 26; if (i % 5 < 4) g.fillRect(x + (i % 5) * 5, 84 + (i * 3) % 2, 1, 9); else for (let k = 0; k < 20; k++) g.fillRect(x - 2 + k, 91 - Math.round(k * .28), 1, 1); }
-    const ring = (x, y, r) => { for (let a = 0; a < 64; a++) g.fillRect(Math.round(x + Math.cos(a / 64 * TAU) * r), Math.round(y + Math.sin(a / 64 * TAU) * r), 1, 1); };
-    if (june) return after(g, ring, june);
-    /* A small machine that is in a state: q0 → q1 → q2, and q1 likes it where it is. */
-    g.fillStyle = yellow;
-    [[262, 'q0'], [306, 'q1'], [350, 'q2']].forEach(([x, name], i) => {
-      ring(x, 92, 10); if (i === 2) ring(x, 92, 7);
-      write(g, name, x - 5, 89, CHALK);
-      if (i < 2) { g.fillStyle = yellow; g.fillRect(x + 12, 92, 20, 1); for (let k = 0; k < 3; k++) { g.fillRect(x + 31 - k, 92 - k, 1, 1); g.fillRect(x + 31 - k, 92 + k, 1, 1); } write(g, i ? 'β' : 'α', x + 19, 82, yellow); }
-      g.fillStyle = yellow;
-    });
-    g.fillRect(240, 92, 10, 1); for (let k = 0; k < 3; k++) { g.fillRect(249 - k, 92 - k, 1, 1); g.fillRect(249 - k, 92 + k, 1, 1); }
-    for (let a = 0; a < 40; a++) { const q = Math.PI * (1.12 + a / 40 * .76); g.fillRect(Math.round(306 + Math.cos(q) * 7), Math.round(79 + Math.sin(q) * 6 + 1), 1, 1); }
-    write(g, 'α', 303, 63, yellow);
-  } });
-  /** Once the sheet of June has been written: its row of boxes, a pixel for every point, the pass mark, and the machine of the player where
-      the old one was. The mark is as tall as the boxes and a little more below them, where its name stands beside it: it never reaches the
-      line above. Names and letters are labels (written() in createPlace). */
-  function after(g, ring, { filled, plan }) {
-    let x = JUNE0;
-    const [top, foot] = ROW;
-    g.fillStyle = CHALK; g.fillRect(x, top, 100, 1); g.fillRect(x, foot, 101, 1); g.fillRect(x, top, 1, foot - top);
-    for (const [name, points] of JUNE) {
-      if (filled.includes(name)) for (let i = 1; i < points; i++) for (let k = top + 1; k < foot; k++) if ((i * 5 + k * 3) % 7 || k > top + 2 && k < foot - 2) g.fillRect(x + i, k, 1, 1);
-      x += points; g.fillStyle = CHALK; g.fillRect(x, top, 1, foot - top);
-    }
-    g.fillStyle = yellow; g.fillRect(JUNE0 + 50, PASS[0], 1, PASS[1] - PASS[0]);
-    if (!plan) return;
-    const y = MY, line = (x0, y0, x1, y1) => { const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)); for (let i = 0; i <= n; i++) g.fillRect(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), 1, 1); };
-    const tip = (x, y, dx, dy) => { for (let k = 0; k < 3; k++) { g.fillRect(x - dx * k - dy * k, y - dy * k - dx * k, 1, 1); g.fillRect(x - dx * k + dy * k, y - dy * k + dx * k, 1, 1); } };
-    for (const n of plan.nodes) {
-      const cx = MX(n.x);
-      g.fillStyle = yellow; ring(cx, y, 9); if (n.final) ring(cx, y, 6);
-      if (n.start) { g.fillRect(cx, y - 20, 1, 10); tip(cx, y - 10, 0, 1); }
-    }
-    for (const e of plan.edges) {
-      const a = MX(e.x0), b = MX(e.x1), d = Math.sign(b - a);
-      g.fillStyle = yellow;
-      if (!d) { const s = e.side; for (let k = 0; k < 26; k++) { const q = Math.PI * (.85 + k / 25 * 1.3); g.fillRect(Math.round(a + s * 2 + Math.cos(q) * 5), Math.round(y - 12 + Math.sin(q) * 7), 1, 1); } tip(a + s * 2 + 4, y - 9, 0, 1); }
-      else { const up = e.bend * 4; line(a + d * 9, y + up, b - d * 10, y + up); tip(b - d * 10, y + up, d, 0); }
-    }
-  }
-  return {
-    map, parts: [0, 1, 2].map(i => [0, 1 - (i * SLOT + TALL) / (SLOT * 3), 1, 1 - i * SLOT / (SLOT * 3)]),
-    write(n, june = null) {
-      const whole = draw(n, june);
-      for (let i = 0; i < 3; i++) {
-        all.drawImage(whole, i * 128, 0, 128, TALL, 0, i * SLOT, 128, TALL);
-        all.drawImage(whole, i * 128, TALL - 1, 128, 1, 0, i * SLOT + TALL, 128, SLOT - TALL);
-      }
-      map.needsUpdate = true;
-    }
-  };
+  }, { grain: 7 });
 }
-
-/* ---------- Pictures ---------- */
 
 function pictures() {
   const rnd = dice(25), P = small(), wall = tones(C.cream, .58, .76, .92, 1.04), dado = tones(mix(C.green, '#8fa89a', .62), .62, .8, 1, 1.12);
@@ -191,14 +105,34 @@ function pictures() {
   P.wood = paint(32, 32, wood, (g, w, h) => { fill(g, w, h, wood[3], wood[2]); g.fillStyle = wood[1]; for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 1, h); for (let i = 0; i < 20; i++) g.fillRect(rnd() * w, rnd() * h, 1, 3 + rnd() * 6); g.fillStyle = wood[0]; g.fillRect(0, h - 2, w, 2); }, { grain: 10 });
 
   /* What the glass lets in */
-  const sun = ['#ffe9a8', '#ffd070', '#ffb14a', '#f08a3a', '#c9643a'], frame = tones(C.green, .7, 1, 1.3);
-  P.window = paint(48, 52, [...sun, ...frame, '#fff6d8'], (g, w, h) => {
-    fill(g, w, h, sun[0], sun[1], sun[2], sun[3]);
-    g.fillStyle = '#fff6d8'; g.beginPath(); g.ellipse(30, 14, 9, 7, 0, 0, TAU); g.fill();
-    g.fillStyle = sun[4]; g.beginPath(); g.moveTo(0, h); g.lineTo(0, 40); g.quadraticCurveTo(8, 30, 15, 39); g.quadraticCurveTo(20, 33, 26, 42); g.lineTo(48, 46); g.lineTo(48, h); g.fill();
+  /* The same evening as on the coast (../coast/look.js): coral, with a dark sea. */
+  const sun = ['#e9785f', '#ef8e6c', '#f6a27c', '#ffc48a', '#8a4f63'], frame = tones(C.green, .7, 1, 1.3);
+  P.window = paint(48, 52, [...sun, ...frame, '#ffe2a8'], (g, w, h) => {
+    fill(g, w, h, sun[0], sun[1], sun[2], sun[3], '#ffe2a8');
+    g.fillStyle = sun[1]; for (const [x, y, r] of [[12, 11, 9], [34, 24, 11]]) { g.beginPath(); g.ellipse(x, y, r, 1.6, 0, 0, TAU); g.fill(); }
+    g.fillStyle = sun[4]; g.fillRect(0, 43, w, h); g.fillStyle = sun[3]; for (const [x, y, l] of [[6, 45, 7], [27, 46, 10], [16, 48, 5]]) g.fillRect(x, y, l, 1);
     g.fillStyle = frame[1]; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3); g.fillRect(0, 0, 3, h); g.fillRect(w - 3, 0, 3, h); g.fillRect(22.6, 0, 2.8, h); g.fillRect(0, 17, w, 2.4);
     g.fillStyle = frame[2]; g.fillRect(0, 0, w, 1); g.fillStyle = frame[0]; g.fillRect(0, h - 1, w, 1);
   }, { grain: 7 });
+  /* What is behind the door of glass, looking west: a strip of the evening as wide as one likes, and in the middle of it the sun that does not
+     move, the dark lighthouse right in front of it, and beside it the tower with its two lamps out. Both are as high as each other. */
+  const DARK = '#54304c', dusk = [...sun, '#ffe2a8', '#fff3cf', '#ffd070', '#a8607a', '#b5606c', '#9c5568', DARK], evening = (g, w) => {
+    fill(g, w, 66, sun[0], sun[1], sun[2], sun[3], '#ffe2a8'); g.fillStyle = '#b5606c'; g.fillRect(0, 65, w, 14); g.fillStyle = '#9c5568'; g.fillRect(0, 79, w, 18); g.fillStyle = sun[4]; g.fillRect(0, 97, w, 31); g.fillStyle = '#a8607a'; g.fillRect(0, 65, w, 1);
+  };
+  P.evening = paint(32, 128, dusk, evening, { grain: 3 });
+  P.sunset = paint(116, 128, dusk, (g, w, h) => {
+    evening(g, w);
+    g.fillStyle = sun[2]; for (const [x, y, r] of [[22, 34, 17], [88, 25, 20], [98, 46, 14]]) { g.beginPath(); g.ellipse(x, y, r, 1.7, 0, 0, TAU); g.fill(); }
+    for (const [r, c] of [[18, '#ffe2a8'], [14.5, '#fff3cf']]) { g.fillStyle = c; g.beginPath(); g.arc(66, 52, r, 0, TAU); g.fill(); }
+    g.fillStyle = '#a8607a'; g.beginPath(); g.moveTo(72, 65); g.lineTo(86, 61); g.lineTo(96, 60); g.lineTo(104, 54); g.lineTo(w, 58); g.lineTo(w, 65); g.fill();
+    for (const [y, c] of [[65, '#b5606c'], [79, '#9c5568'], [97, sun[4]]]) { g.fillStyle = c; g.fillRect(0, y, w, h); }
+    for (let y = 66, i = 0; y < 122; y += 2, i++) { const l = 16 + i * 1.1; g.fillStyle = i % 3 ? '#ffd070' : '#ffe2a8'; g.fillRect(66 - l / 2 + (i * 5 % 7 - 3), y, l, 1.3); }
+    /* the tower, far away, and the lighthouse, near */
+    g.fillStyle = '#8a4f63'; g.fillRect(91, 34, 5, 31); g.fillRect(89, 32, 9, 3); g.fillRect(89.6, 28, 2.4, 4); g.fillRect(95, 28, 2.4, 4);
+    g.fillStyle = DARK; g.beginPath(); g.moveTo(62.6, 66); g.lineTo(64, 44); g.lineTo(68, 44); g.lineTo(69.4, 66); g.fill(); g.fillRect(62.6, 42, 6.8, 2); g.fillRect(64, 38, 4, 4); g.beginPath(); g.moveTo(63, 38); g.lineTo(66, 34.6); g.lineTo(69, 38); g.fill(); g.fillRect(55, 65, 22, 2);
+  }, { grain: 3 });
+  P.bar = paint(24, 8, ['#8f170f', '#d8321f', '#f58a6a'], (g, w, h) => { fill(g, w, h, '#f58a6a', '#d8321f', '#8f170f'); }, { grain: 5 });
+  P.frame = paint(16, 32, frame, (g, w, h) => { fill(g, w, h, frame[2], frame[1], frame[1]); g.fillStyle = frame[0]; g.fillRect(0, h - 1, w, 1); }, { grain: 6 });
   const R = tones(C.white, .5, .68, .86);
   P.radiator = paint(32, 20, R, (g, w, h) => { fill(g, w, h, R[2], R[1]); g.fillStyle = R[0]; for (let x = 0; x < w; x += 4) g.fillRect(x + 2.6, 1, 1.4, h - 2); g.fillRect(0, h - 1.4, w, 1.4); g.fillStyle = R[2]; for (let x = 0; x < w; x += 4) g.fillRect(x, 1, 1, h - 3); }, { grain: 6 });
 
@@ -225,10 +159,6 @@ function pictures() {
   P.exit = paint(36, 12, ['#0c3a22', '#1f8a4c', '#8dffb4', '#e8fff0'], (g, w, h) => { g.fillStyle = '#1f8a4c'; g.fillRect(0, 0, w, h); g.fillStyle = '#0c3a22'; g.fillRect(0, 0, w, 1); g.fillRect(0, h - 1, w, 1); }, { grain: 3, after: (g, w) => centred(g, 'ΕΞΟΔΟΣ', w / 2, 3, '#e8fff0') });
   P.notice = paint(64, 40, ['#efe7cf', '#d9cfb0', C.red, C.ink, '#b8ae90'], (g, w, h) => { fill(g, w, h, '#efe7cf', '#efe7cf', '#d9cfb0'); g.fillStyle = '#b8ae90'; g.fillRect(0, h - 1, w, 1); g.fillRect(w - 1, 0, 1, h); g.fillStyle = C.red; g.fillRect(28, 0, 8, 2.4); },
     { grain: 4, after: (g, w) => { centred(g, 'ΜΗΝ', w / 2, 5, C.red); centred(g, 'ΜΕΤΑΚΙΝΕΙΤΕ', w / 2, 15, C.ink); centred(g, 'ΤΑ ΘΡΑΝΙΑ', w / 2, 25, C.ink); g.fillStyle = C.ink; g.fillRect(40, 35, 16, 1); } });
-  P.mat = paint(64, 42, ['#6a4a32', '#8f6844', '#3a2a20', '#e8d6b0'], (g, w, h) => { fill(g, w, h, '#8f6844', '#6a4a32'); g.strokeStyle = '#3a2a20'; g.lineWidth = 2; g.strokeRect(2, 2, w - 4, h - 4); for (let x = 0; x < w; x += 3) { g.fillStyle = '#3a2a20'; g.fillRect(x, 0, 1, 1.4); g.fillRect(x, h - 1.4, 1, 1.4); } },
-    { grain: 12, after: (g, w) => ['ΣΚΟΥΠΙΣΤΕ', 'ΤΑ ΠΟΔΙΑ', 'ΣΑΣ'].forEach((l, i) => centred(g, l, w / 2, 6 + i * 11, '#e8d6b0')) });
-  P.warm = paint(16, 32, ['#ffd45e', '#e8a040', '#9a5a2a', '#4a2c20'], (g, w, h) => fill(g, w, h, '#4a2c20', '#9a5a2a', '#e8a040', '#ffd45e'), { grain: 6 });
-  P.step = paint(32, 8, ['#c9a878', '#a07c50', '#6a4a30'], (g, w, h) => { fill(g, w, h, '#c9a878', '#a07c50'); g.fillStyle = '#6a4a30'; g.fillRect(0, h - 1.6, w, 1.6); }, { grain: 8 });
   P.lamp = paint(32, 8, ['#8f8a96', '#b9b3bd', '#55505c'], (g, w, h) => { fill(g, w, h, '#b9b3bd', '#8f8a96'); g.fillStyle = '#55505c'; g.fillRect(1, 3, w - 2, 2); g.fillRect(0, h - 1, w, 1); }, { grain: 5 });
   P.dark = paint(8, 8, ['#2a2430', '#3a3342'], (g, w, h) => fill(g, w, h, '#3a3342', '#2a2430'), { grain: 5 });
   P.chalk = paint(16, 6, ['#f0eedc', '#c9c7b8', '#f2dc7a', '#e89aa8', '#5a5048', '#8a7f72'], (g, w, h) => { g.fillStyle = '#5a5048'; g.fillRect(0, 0, w, h); g.fillStyle = '#f0eedc'; g.fillRect(1, 2, 4, 2); g.fillStyle = '#f2dc7a'; g.fillRect(6, 3, 3, 2); g.fillStyle = '#e89aa8'; g.fillRect(10, 2, 2, 2); g.fillStyle = '#8a7f72'; g.fillRect(12, 1, 4, 4); }, { grain: 3 });
@@ -309,9 +239,8 @@ export function createPlace(game = {}) {
       add(card([P[0], y0, P[1]], [Q[0], y0, Q[1]], [Q[0], y1, Q[1]], [P[0], y1, P[1]], [i % 2 ? u1 : u0, v0 + (v1 - v0) * y0 / H, i % 2 ? u0 : u1, v0 + (v1 - v0) * y1 / H]));
     }
   };
-  wall(-W, -D, W, -D); wall(-W, D, -W, -D);
-  const [E0, E1] = [EAST.z - EAST.w / 2, EAST.z + EAST.w / 2];
-  wall(W, -D, W, E0); wall(W, E1, W, D); wall(W, E0, W, E1, EAST.h, H);
+  wall(-W, -D, W, -D); wall(-W, GLASS.z0, -W, -D); wall(-W, D, -W, GLASS.z1); wall(-W, GLASS.z1, -W, GLASS.z0, GLASS.h, H);
+  wall(W, -D, W, D);
   wall(W, D, DOOR.w, D); wall(-DOOR.w, D, -W, D); wall(DOOR.w, D, -DOOR.w, D, DOOR.h, H);
   wall(DOOR.w, D, DOOR.w, D + DOOR.deep, 0, DOOR.h); wall(-DOOR.w, D + DOOR.deep, -DOOR.w, D, 0, DOOR.h);
   const nx = 8, nz = 7, sx = 2 * W / nx, sz = 2 * D / nz;
@@ -322,19 +251,21 @@ export function createPlace(game = {}) {
   add(card([-DOOR.w, DOOR.h, D], [DOOR.w, DOOR.h, D], [DOOR.w, DOOR.h, D + DOOR.deep], [-DOOR.w, DOOR.h, D + DOOR.deep], at.plain), { tint: '#cfc8d8' });
   add(card([-DOOR.w, 0, D + DOOR.deep], [DOOR.w, 0, D + DOOR.deep], [DOOR.w, 0, D], [-DOOR.w, 0, D], part(at.wet, 0, 0, 1, .6)));
 
-  /* the way down, behind the door with the face: a landing, stairs that go under the floor, and the light from below */
+  /* the emergency exit: the thickness of the wall, the balcony with its parapet, and behind it all the evening. The door itself moves (leaf) */
   {
-    const far = W + EAST.deep, lit = { lit: false };
-    add(card([W, 0, E1], [W + .5, 0, E1], [W + .5, 0, E0], [W, 0, E0], at.floor), lit);
-    for (let i = 0; i < 4; i++) {
-      const x = W + .5 + i * .3, y = -.19 * (i + 1);
-      add(card([x, y, E1], [x + .3, y, E1], [x + .3, y, E0], [x, y, E0], at.step), { ...lit, tint: ['#ffe0a8', '#ffd890', '#ffd078', '#ffc860'][i] });
-    }
-    add(card([W, -.8, E0], [far, -.8, E0], [far, EAST.h, E0], [W, EAST.h, E0], at.warm), lit); add(card([far, -.8, E1], [W, -.8, E1], [W, EAST.h, E1], [far, EAST.h, E1], at.warm), lit);
-    add(card([far, -.8, E0], [far, -.8, E1], [far, EAST.h, E1], [far, EAST.h, E0], at.warm), lit); add(card([W, EAST.h, E0], [far, EAST.h, E0], [far, EAST.h, E1], [W, EAST.h, E1], at.dark), lit);
+    const { z0, z1, split, h } = GLASS, far = -W - 2.3, lit = { lit: false }, rim = '#f0b49a';
+    add(card([-W - .3, 0, z1], [-W, 0, z1], [-W, 0, z0], [-W - .3, 0, z0], at.floor), { ...lit, tint: rim });
+    add(card([-W, 0, z1], [-W - .3, 0, z1], [-W - .3, h, z1], [-W, h, z1], at.plain), { ...lit, tint: '#c98a86' }); add(card([-W - .3, 0, z0], [-W, 0, z0], [-W, h, z0], [-W - .3, h, z0], at.plain), { ...lit, tint: rim });
+    add(card([-W, h, z0], [-W, h, z1], [-W - .3, h, z1], [-W - .3, h, z0], at.plain), { ...lit, tint: '#a86f78' });
+    for (let k = -1; k < 4; k++) add(card([far, -.02, 1.7 * k + 1.7], [-W - .3, -.02, 1.7 * k + 1.7], [-W - .3, -.02, 1.7 * k], [far, -.02, 1.7 * k], at.floor), { ...lit, tint: '#ffc8a4' });
+    add(crate(far, far + .22, 0, .92, -1.7, 6.8, at.plain), { ...lit, tint: '#e8a894', line: true }); add(crate(far - .05, far + .27, .92, 1, -1.7, 6.8, at.plain), { ...lit, tint: '#ffe0c4', line: true });
+    for (const [za, zb, pic] of [[8.9, 5.7, at.evening], [5.7, .7, at.sunset], [.7, -2.5, at.evening]]) add(card([far - 1.2, -.9, za], [far - 1.2, -.9, zb], [far - 1.2, 4.6, zb], [far - 1.2, 4.6, za], pic), lit);
+    /* its frame, and the pane beside the door */
+    const post = (za, zb, ya, yb) => add(crate(-W - .06, -W + .05, ya, yb, za, zb, at.frame), { line: true });
+    post(z0 - .07, z0, 0, h + .07); post(z1, z1 + .07, 0, h + .07); post(z0, z1, h, h + .07); post(split - .03, split + .03, 0, h); post(split + .03, z1, 0, .16); post(split + .03, z1, .98, 1.04);
+    /* the housing of the sign */
+    add(crate(-W, -W + .1, 2.53, 3.09, (z0 + z1) / 2 - 1.06, (z0 + z1) / 2 + 1.06, at.dark), { line: true });
   }
-  /* what he has in front of him for the feet of others */
-  add(card([MAT.x - .4, .012, MAT.z - .6], [MAT.x - .4, .012, MAT.z + .6], [MAT.x + .4, .012, MAT.z + .6], [MAT.x + .4, .012, MAT.z - .6], at.mat));
 
   /* the way out: far too bright */
   add(card([DOOR.w, 0, D + DOOR.deep], [-DOOR.w, 0, D + DOOR.deep], [-DOOR.w, DOOR.h, D + DOOR.deep], [DOOR.w, DOOR.h, D + DOOR.deep], at.outside), lit0);
@@ -371,7 +302,7 @@ export function createPlace(game = {}) {
   for (const p of PATCHES) {
     const q = (i, k) => { const a = [p[0][0] + (p[3][0] - p[0][0]) * k, p[0][1] + (p[3][1] - p[0][1]) * k], c = [p[1][0] + (p[2][0] - p[1][0]) * k, p[1][1] + (p[2][1] - p[1][1]) * k]; return [a[0] + (c[0] - a[0]) * i, .012, a[1] + (c[1] - a[1]) * i]; };
     for (const [i0, i1] of [[.04, .47], [.53, .96]]) for (const [k0, k1] of [[.03, .62], [.7, .97]])
-      b.add(card(q(i0, k0), q(i1, k0), q(i1, k1), q(i0, k1), [0, 0, 1, 1], true), glow, { lit: false, tint: k0 < .2 ? '#5a3c14' : '#4c300e' });
+      b.add(card(q(i0, k0), q(i1, k0), q(i1, k1), q(i0, k1), [0, 0, 1, 1], true), glow, { lit: false, tint: k0 < .2 ? '#5e3a18' : '#4e2d12' });
   }
   WINDOWS.forEach(({ z0, z1, y0, y1 }, i) => {
     const p = PATCHES[i];
@@ -386,8 +317,6 @@ export function createPlace(game = {}) {
 
   /* ---------- What changes ---------- */
 
-  /* the blackboard: three pieces of one picture that is painted again whenever a desk comes back */
-  const slate = blackboard(), third = BOARD.x * 2 / 3, front = -D + .07, chalk = new THREE.MeshBasicMaterial({ map: slate.map, color: '#bdb8cc', fog: false });
   const quads = (list, white = true) => {
     const g = new THREE.BufferGeometry(), pos = [], uv = [];
     for (const [[a, c, e, f], [u0, v0, u1, v1]] of list) { pos.push(...a, ...c, ...e, ...a, ...e, ...f); uv.push(u0, v0, u1, v0, u1, v1, u0, v0, u1, v1, u0, v1); }
@@ -396,7 +325,6 @@ export function createPlace(game = {}) {
     return g;
   };
   const still = o => { o.matrixAutoUpdate = false; o.updateMatrix(); scene.add(o); return o; };
-  still(new THREE.Mesh(quads(slate.parts.map((uv, i) => [[[-BOARD.x + i * third, BOARD.y0, front], [-BOARD.x + (i + 1) * third, BOARD.y0, front], [-BOARD.x + (i + 1) * third, BOARD.y1, front], [-BOARD.x + i * third, BOARD.y1, front]], uv])), chalk));
 
   /* the lamps: one object for the four tubes, and one for what they throw on the floor */
   const tubes = still(new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })));
@@ -427,10 +355,11 @@ export function createPlace(game = {}) {
 
   const wall3 = (...a) => box(...a, 0, H, { tag: 'wall' });
   const solids = [
-    wall3(-W - 2, W + 2, -D - 2, -D), wall3(-W - 2, -W, -D, D), wall3(W, W + 2, -D, E0), wall3(W, W + 2, E1, D), box(W, W + 2, E0, E1, EAST.h, H, { tag: 'wall' }), wall3(W + EAST.deep, W + 2, E0, E1), wall3(-W - 2, -DOOR.w, D, D + 2), wall3(DOOR.w, W + 2, D, D + 2),
+    wall3(-W - 2, W + 2, -D - 2, -D), wall3(-W - 2, -W, -D, GLASS.z0), wall3(-W - 2, -W, GLASS.z1, D), box(-W - 2, -W, GLASS.z0, GLASS.z1, GLASS.h, H, { tag: 'wall' }), box(-W - 2, -W, GLASS.split, GLASS.z1, 0, GLASS.h, { tag: 'glass' }), wall3(-W - 3, -W - 1.2, GLASS.z0, GLASS.split), wall3(W, W + 2, -D, D), wall3(-W - 2, -DOOR.w, D, D + 2), wall3(DOOR.w, W + 2, D, D + 2),
     box(-DOOR.w, DOOR.w, D + DOOR.deep, D + 2, 0, H, { tag: 'wall' }), box(-DOOR.w, DOOR.w, D, D + 2, DOOR.h, H + 1, { tag: 'wall' }), box(-W, W, -D, D, H, H + 1, { tag: 'wall' }),
     /* The camera has the mouth of the doorway to stand in when the pigeon comes in. Deeper, the leaves of the door would fill the side of the picture. */
     box(-DOOR.w, DOOR.w, D + .5, D + DOOR.deep, 0, DOOR.h, { tag: 'doorway', veil: true }),
+    box(-W - 1.2, -W, GLASS.z0, GLASS.split, 0, GLASS.h, { tag: 'doorway', veil: true }),
     box(-DAIS.x, DAIS.x, -D, DAIS.z, 0, DAIS.h, { tag: 'dais', cam: false }),
     box(-BOARD.x - .1, BOARD.x + .1, -D, -D + .2, BOARD.y0 - .1, BOARD.y1 + .1, { tag: 'board', cam: false }),
     ...WINDOWS.map(w => box(-W, -W + .22, w.z0 + .1, w.z1 - .1, 0, .82, { tag: 'radiator', cam: false })),
@@ -445,25 +374,18 @@ export function createPlace(game = {}) {
 
   const says = { n: -1, list: null }, cast = new Map(), sitting = [];
   const blackboardSpot = { id: 'blackboard', x: 0, z: -D + .2, w: BOARD.x * 2, reach: 1.7, verb: 'Διάβασε', title: 'Πίνακας', do: () => game.say?.(says.list) };
-  const mem = game.mem ?? {}, shared = game.shared ?? {};
-  const door = game.hero ? createDoor(game, DOORS.thodoros, { x: W, z: EAST.z, face: -Math.PI / 2, world, on: {
-    opened(e) { if (e.word.length > 30) game.award('novel'); }
-  } }) : null;
-  if (door) scene.add(door.group);
-  let busy = false, gone = false, him = null, first = null;   /* busy: the sheet is being written, and nothing else is offered */
-  const load = () => !!game.hero?.carrying, asleep = () => !!door && !shared.thodoros?.open;   /* asleep: nobody has opened the door in the east wall yet */
-  const spots = [blackboardSpot, ...door?.spots ?? [],
-    { id: 'desk', ...FIRST, w: 1.1, d: .5, reach: 1.7, verb: TEXT.put[0], title: TEXT.put[1], when: () => load() && !mem.desk, do: () => bring() },
-    { id: 'sheet', x: FIRST.x - .3, z: FIRST.z, w: .5, d: .5, reach: 1.5, peck: true, verb: TEXT.look[0], title: TEXT.look[1], when: () => !!mem.desk && !mem.sheet && !!him && fold.visible, do: () => write1a() }
-  ], own = spots.length;
-  let desks = null, block = [], shown = '', count = -1, warm = 0, flicker = -1, tick = -1, seen = null;
+  const pane = (GLASS.split + GLASS.z1) / 2, own = [blackboardSpot,
+    { id: 'note', x: -W, z: pane, w: .1, d: .4, reach: 1.5, verb: TEXT.note.verb, title: TEXT.note.title, do: () => game.say({ who: TEXT.note.title, voice: 'paper', text: TEXT.note.lines.join(' ') }) }
+  ], spots = [...own];
+  let him = null, first = null, going = false, open = false, ajar = 0;   /* him: who sits on his desk. going: on the way to the coast. open, ajar: the door of glass */
+  let desks = null, block = [], shown = '', written = false, count = -1, warm = 0, flicker = -1, tick = -1, seen = null, done = false;
 
   /** Somebody from src/people on a chair, or null if it will not be made: then a stand-in sits there (sitters.js). */
   function seated(seat, c) {
     if (cast.has(seat.id)) return cast.get(seat.id);
     let one = null;
     try {
-      const p = person(seat.look), gaze = seat.gaze ?? null, extra = { seat: SEAT, look: gaze, talk: false }, hips = p.joints.hips?.position.y ?? p.tall * .4;
+      const p = seat.cast ? dressed(seat.cast, seat.look) : person(seat.look), gaze = seat.gaze ?? null, extra = { seat: SEAT, look: gaze, talk: false }, hips = p.joints.hips?.position.y ?? p.tall * .4;
       p.root.position.set(c.x, 0, c.z + .04); p.root.rotation.y = Math.PI;
       p.strike('sit', 0, extra);
       /* face: how high its eyes are now that its hips are on the chair. side: where the camera goes when somebody speaks to it from straight
@@ -504,7 +426,7 @@ export function createPlace(game = {}) {
     for (const s of sitting) { scene.remove(s.p.root, ...s.stills); s.live = null; }
     /* Only what was put here by the last class: the list also has what characters stand on. */
     for (const s of block) solids.splice(solids.indexOf(s), 1);
-    block = []; spots.length = own; sitting.length = 0; him?.remove(); him = null;
+    block = []; spots.length = own.length; sitting.length = 0; him?.remove(); him = null;
     const fb = batch(bake), put = (s, o) => fb.add(s, m, o);
     for (const seat of here) {
       const { x, z } = spot(seat), c = chair(seat), lit = inPatch(x, z) ? '#fff0d8' : '#f0e4d8', turn = Math.PI + (seat.col % 2 ? .03 : -.04);
@@ -512,7 +434,7 @@ export function createPlace(game = {}) {
       set(seat.row === 1 && seat.col === 2 ? F.carved : F.desk, x, z, turn);
       if (seat.doing === 'on-desk') {
         const { desk: d } = BLOCK, sx = x + .3;
-        him = game.actor?.({ ...argyris(), x: sx, z: z + .06, yaw: -.35, y: 0, give: 0 }) ?? null;
+        him = game.actor?.({ ...role(seat.cast), x: sx, z: z + .06, yaw: -.35, y: 0, give: 0 }) ?? null;
         /* He sits on the desk with his legs over its edge, so his feet belong on the floor in the middle of it. Whoever is put inside
            something solid is stood on top of it (src/people/actor.js) and would sit in the air: so the desk is solid on both sides of
            him, and between them he is what is solid. The gap is narrower than a pigeon. */
@@ -522,7 +444,7 @@ export function createPlace(game = {}) {
         him.seat(d.h + .02); him.pose('sit'); him.look('hero');
         /* What is chalked on the board is not read through his head (hides, src/ui/labels.js). Above his own solid, so that he is not inside it. */
         block.push(circle(sx, z + .06, .22, him.tall * .9 + .01, 1.78, { tag: 'head', cam: false, hides: true }));
-        spots.push({ id: 'seat-' + seat.id, x: sx, z, w: .5, d: .5, reach: 1.45, verb: 'Μίλα', title: seat.name, when: () => !!mem.sheet, do: () => game.say(TEXT.argyris, { who: him }) });
+        spots.push({ id: 'seat-' + seat.id, x: sx, z, w: .5, d: .5, reach: 1.45, verb: 'Μίλα', title: seat.name, do: () => game.say(TEXT.argyris, { who: him }) });
         continue;
       }
       set(F.chair, c.x, c.z, Math.PI + .06 * seat.side); set(F.chair, x - seat.side * .3, z + .53, Math.PI - .4 * seat.side);
@@ -546,7 +468,7 @@ export function createPlace(game = {}) {
   function warmUp(n) {
     warm = warmth(n);
     for (const material of [m, wood, sign]) material.color.setRGB(1 + .3 * warm, 1 + .17 * warm, 1 - .03 * warm);
-    chalk.color.set('#bdb8cc').lerp(new THREE.Color('#e4dcc8'), warm);
+    slate?.tint(new THREE.Color('#dcd8e8').lerp(new THREE.Color('#fbf4e2'), warm));
     dusk.color.copy(COLD).lerp(WARM, warm); dusk.intensity = (.46 + .14 * warm) * Math.PI;
     scene.background.copy(BACK[0]).lerp(BACK[1], warm);
     flicker = trying(n);
@@ -559,114 +481,75 @@ export function createPlace(game = {}) {
   function fill({ saved = [], awards = [], count: back = 0 } = {}) {
     const { here, shown: got } = present({ saved, awards, count: back }), key = here.map(s => s.id).join() + '|' + got.map(a => a.id + a.n).join();
     if (key === shown) return;
-    shown = key;
+    shown = key; written = awards.includes('june-1a');
     furnish(here, got);
-    if (here.length !== count) { count = here.length; chalkUp(); says.n = count; says.list = boardSays(count); warmUp(count); }
+    if (here.length !== count || written) { count = here.length; chalkUp(); says.n = count; says.list = boardSays(count); warmUp(count); }
   }
-  /* What is read on the board: chalk as sharp as the screen, over the picture (SLATE). tall: how high its letters are there, in metres. */
-  const label = o => game.label?.({ look: 'slate', far: 14, ...o }), px = (x, y) => ({ x: -BOARD.x + x / 384 * BOARD.x * 2, y: BOARD.y1 - y / 112 * (BOARD.y1 - BOARD.y0), z: front + .02 });
-  const big = SLATE.big.map(at => label({ at: px(...at), tall: .2 })), tally = label({ at: px(...SLATE.tally), tall: .36 });
-  label({ text: chalked(0).count.join(' '), at: px(...SLATE.count), tall: .15 });
-  label({ text: EXAM, at: px(...SLATE.exam), look: 'slate two', tall: .19 });
+  const slate = game.writing?.({ at: { x: 0, y: (BOARD.y0 + BOARD.y1) / 2, z: -D + .06 }, w: BOARD.x * 2, h: BOARD.y1 - BOARD.y0, ground: picture(), ink: CHALK, worn: .2 });
   /** The board says how many are here and, once the sheet has been written, what is on it. */
-  function chalkUp() {
-    const t = chalked(count);
-    slate.write(count, mem.sheet ? { filled: ['1α'], plan: plan() } : null);
-    big.forEach((l, i) => l?.set(t.big[i] ?? '')); tally?.set(t.tally);
-  }
+  function chalkUp() { slate?.draw(pen => chalk(pen, { n: count, ...written && { filled: ['1α'], plan: plan() } })); }
 
-  /* ---------- The first desk ---------- */
-  let extra = false;
-  /** The line under the exam, the names of the boxes of June and of the pass mark, and the names and letters of the machine. */
-  function written() {
-    if (extra) return; extra = true;
-    label({ text: WRITTEN(1), at: px(...SLATE.written), tall: .135 });
-    let x = JUNE0;
-    for (const [name, points] of JUNE) { label({ text: name, at: px(x + points / 2, (ROW[0] + ROW[1]) / 2 + .5), look: name === '1α' ? 'slate dark' : 'slate', tall: .1 }); x += points; }
-    label({ text: TEXT.pass, at: px(...SLATE.pass), look: 'slate hot', tall: .1 });
-    const machine = plan();
-    for (const n of machine.nodes) label({ text: n.q.replace(/(\d)/, '_$1'), at: px(MX(n.x), MY - .5), tall: .12 });
-    for (const e of machine.edges) label({ text: e.both ? 'a, b' : e.letter, at: px(...letterAt(e)), look: 'slate hot', tall: .11 });
+  /* ---------- The emergency exit ---------- */
+  const { z0, split, z1, h: high } = GLASS, exitAt = { x: -W, z: (z0 + split) / 2 };
+  const leaf = new THREE.Group();
+  {
+    /* one leaf of glass, hung on its north side. x: out, z: from the hinge to where the pane begins */
+    const l = batch(), wide = split - z0 - .04, bit = (za, zb, ya, yb, o) => l.add(crate(-.05, .03, ya, yb, za, zb, at.frame), m, { line: true, ...o });
+    bit(0, .08, .02, high - .02); bit(wide - .08, wide, .02, high - .02); bit(.08, wide - .08, .02, .2); bit(.08, wide - .08, high - .14, high - .02);
+    l.add(crate(.03, .12, 1, 1.09, .1, wide - .1, at.bar), m, { line: true });
+    leaf.add(l.build()); leaf.position.set(-W, 0, z0 + .01); scene.add(leaf);
   }
-  if (mem.sheet) written();
-  /* where it goes, and the paper he puts on it */
-  const mark = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.3).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: pools.material.map, color: '#ffc42b', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
-  mark.position.set(FIRST.x, .02, FIRST.z); mark.visible = false; mark.renderOrder = 1; scene.add(mark);
-  const fold = new THREE.Mesh(new THREE.BoxGeometry(.2, .018, .15), new THREE.MeshBasicMaterial({ color: '#efe0b4', fog: false }));
-  fold.position.set(FIRST.x - .28, .79, FIRST.z + .02); fold.rotation.y = .25; fold.visible = !!mem.desk && !mem.sheet; scene.add(fold);
-  /** From its head to its place: up, over, and down on its four feet. The room counts it at the moment it touches the floor. */
-  async function bring() {
-    const h = game.hero;
-    game.scene('desk', async s => {
-      const thing = h.carry(null), from = { x: h.x, y: h.y + 1.72, z: h.z }, yaw = h.yaw, turn = Math.atan2(Math.sin(Math.PI / 2 - yaw), Math.cos(Math.PI / 2 - yaw));
-      h.freeze('calm'); h.speed = 1; h.face(FIRST.x, FIRST.z);
-      scene.add(thing); thing.rotation.order = 'YXZ';
-      await s.wait(.62, k => {
-        const e = k * k * (3 - 2 * k), y = from.y + (.79 - from.y) * k * k + .5 * 4 * k * (1 - k);
-        thing.position.set(from.x + (FIRST.x - from.x) * e, y, from.z + (FIRST.z - from.z) * e);
-        thing.rotation.set(0, yaw + turn * e, Math.PI * e);
-      });
-      scene.remove(thing); thing.rotation.set(0, 0, 0); thing.position.set(0, 0, 0);
-      mem.desk = true; game.keep(); game.rescue('argyris'); refresh();
-      game.sound('desk-down', { ...FIRST, far: 8 }); game.sound('board', { x: 0, z: -D, far: 8, delay: .5 }); game.shake(.35);
-      h.freeze(false); clear();
-      await s.wait(.6);
-      await s.say(him, TEXT.first);
-      fold.visible = true; game.sound('page', FIRST);
-      await s.say(him, TEXT.paper);
-    }, { free: true });
-  }
-  /** Nobody is left standing inside the desk that has just come down. */
-  function clear() { const h = game.hero, { desk: d } = BLOCK; if (Math.abs(h.x - FIRST.x) < d.x + .3 && Math.abs(h.z - FIRST.z) < .55) h.place(h.x, FIRST.z + (h.z < FIRST.z ? -.62 : .62), h.yaw); }
-  async function write1a() {
-    if (busy) return;
-    busy = true; fold.visible = false;
-    try {
-      await reveal(game, { argyris: him, thodoros: door, first: FIRST, helped: !!shared.neos?.helped,
-        board() { mem.sheet = true; shared.gates = true; game.keep(); chalkUp(); written(); } });
-    } finally { busy = false; fold.visible = !mem.sheet; }
-  }
+  const swing = () => { leaf.rotation.y = -1.75 * ajar; };
+  game.writing?.({ at: { x: -W + .1, y: 2.81, z: (z0 + z1) / 2 }, face: Math.PI / 2, w: 2.08, h: .52, ground: '#1f8a4c', ink: '#f2fff4', lift: .008, draw(pen) {
+    pen.text(TEXT.sign, 1.04, .17, { size: .29, wide: 1.96 }); pen.text(TEXT.only, 1.04, .4, { size: .165, wide: 1.96, ink: '#d8ffe2' });
+  } });
+  game.writing?.({ at: { x: -W + .03, y: 1.42, z: pane }, face: Math.PI / 2, w: .46, h: .5, ground: '#f6efdc', ink: '#2a2430', draw(pen) {
+    TEXT.note.lines.forEach((t, i) => pen.text(t, .23, .1 + i * .085 + (i > 2 ? .05 : 0), { size: .068, wide: .42 }));
+    pen.box(.17, 0, .12, .03, { fill: '#c9dfe8', ink: '#c9dfe8', line: .004 });
+  } });
+  const GOAL = { at: { x: -W + .1, y: 3.12, z: (z0 + z1) / 2 } };
 
   const ids = o => Object.keys(o ?? {}).filter(k => o[k]);
   function refresh() {
     const c = save.course(COURSE);
     seen = game.progress?.(COURSE) ?? null;
+    done = !!c.saved?.arrow;
     fill({ saved: ids(c.saved), awards: ids(c.awards), count: seen?.saved ?? 0 });
   }
   refresh();
 
   return {
     scene, world, mood: 'inside', fill,
-    get spots() { return busy ? [] : spots; },
-    ...door && { sounds: new URL('../doors/sounds.js', import.meta.url) },
+    spots,
     get count() { return count; },
     /* From the yard: well inside, and the camera in the doorway behind, so that the first thing seen is the room (entry() in room.js). */
-    spawn: from => from === 'k25/lodge' ? { x: W - 2.6, z: EAST.z + .3, yaw: -Math.PI / 2, look: -2 } : entry(asleep(), innerWidth < innerHeight),
+    spawn: from => from === 'k25/coast' ? RETURN : entry(innerWidth < innerHeight),
     exit: EXIT,
-    lightAt: (x, z) => inPatch(x, z) ? 1 : Math.hypot(x - W, z - EAST.z) < 1.9 ? .55 : .12 + .5 * warm,
+    lightAt: (x, z) => inPatch(x, z) || x < -W + .6 && z > z0 - .2 && z < split + .2 ? 1 : .12 + .5 * warm,
     start(from) {
-      gone = false; refresh();
-      /* The first picture has both of them in it: the count on the board, and who is asleep in the wall. An upright phone is too narrow, so it
-         reads the board first and then comes round to him by itself (SIGHT in room.js). It lets go at the first step. */
-      if (from !== 'k25/lodge' && asleep() && innerWidth < innerHeight) { first = { x: game.hero.x, z: game.hero.z, wait: SIGHT.hold }; game.frame(SIGHT, 0); }
-      if (load()) { game.hero.speed = .55; if (!mem.desk) door?.say(LODGE.up.thodoros, { secs: 3.4 }); }
+      going = false; refresh(); game.fetch?.('k25/coast');
+      /* An upright phone is too narrow for the board and the door of glass together, so it reads the board first and then comes round to the
+         door by itself (SIGHT in room.js). It lets go at the first step. */
+      if (from !== 'k25/coast' && innerWidth < innerHeight) { first = { x: game.hero.x, z: game.hero.z, wait: SIGHT.hold }; game.frame(SIGHT, 0); }
     },
-    stop() {
-      door?.stop(); busy = false; first = null; fold.visible = !!mem.desk && !mem.sheet;
-      if (load()) game.hero.carry(null);   /* the desk does not go for a walk: it is back where it was found */
-    },
+    stop() { first = null; },
     update(dt, time, who) {
       /* Somebody was freed, or the progress came from another computer, while the player stood here. */
       if (game.progress && game.progress(COURSE) !== seen) refresh();
-      door?.update(dt, time);
-      if (door && !gone && who.x > W + EAST.gone) { gone = true; game.travel('k25/lodge'); }
+      /* The sheet of June is the end of what there is: whoever comes back with it is not sent out again. */
+      game.goal?.(...done ? [TEXT.back] : [TEXT.goal, GOAL]);
+      /* The door of glass opens for whoever comes near, and whoever steps out of it is on his way. */
+      const away = Math.hypot(who.x - exitAt.x, who.z - exitAt.z), was = open;
+      open = away < GLASS.near + (open ? .5 : 0);
+      if (open !== was) game.sound?.(open ? 'open' : 'close', exitAt);
+      if (Math.abs((open ? 1 : 0) - ajar) > .001) { ajar += ((open ? 1 : 0) - ajar) * (1 - Math.exp(-dt * 7)); swing(); }
+      if (who.x > -W) going = false;   /* if the coast would not open, he tries again by walking out again */
+      else if (!going && who.x < -W - GLASS.out) { going = true; game.travel('k25/coast'); }
       if (first) {
         /* Whoever walks before the picture has turned keeps it as it looks, so that the stick does not change its mind under his thumb. */
         const moved = Math.hypot(who.x - first.x, who.z - first.z) > .35;
-        if (moved || (first.wait -= dt) <= 0) { first = null; if (!door.standing) { if (moved) game.frame({ yaw: SIGHT.yaw }); game.frame(null, moved ? 1 : SIGHT.turn); } }
+        if (moved || (first.wait -= dt) <= 0) { first = null; if (moved) game.frame({ yaw: SIGHT.yaw }); game.frame(null, moved ? 1 : SIGHT.turn); }
       }
-      mark.visible = load() && !mem.desk;
-      if (mark.visible) mark.material.opacity = .55 + .3 * Math.sin(time * 4);
       for (const s of sitting) {
         wake(s, s.extra.talk || s.heeds || (who.x - s.x) ** 2 + (who.z - s.z) ** 2 < NEAR[s.live ? 1 : 0]);
         const p = Math.floor(time * POSES + s.phase);

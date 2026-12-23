@@ -1,11 +1,21 @@
 /* The interface. It grows out of demos/stop-motion.html: ink, cream, yellow and red, square corners,
-   Handjet for anything big and Commissioner for anything you read.
+   Handjet for anything big and Commissioner for anything you read. Two small fonts of our own stand beside them
+   (signs/make.mjs draws them): the signs of the course, and a 0 that is not an 8.
    Rules that keep it cheap: only transform and opacity ever move, nothing is blurred,
    and nothing moves by itself while you play. Sizes are in rem, and 1rem follows the window.
    Keys or fingers: #ui carries data-hands (ui.hands in ui.js), and whatever differs between the two follows from it,
    mostly under «Fingers» near the end. It can change in the middle of anything. */
+/* ∈ ≠ ⊆ → ℕ … are not in Commissioner, so each computer took them from a font of its own, and one of them had no ≠ and wrote «=/».
+   Here they are one more part of the family Commissioner (its other parts are in index.html): whatever is written in Commissioner,
+   or falls back to it, has the same signs everywhere. One face for every weight: faces of a family are only joined when they are
+   for the same weights. The list is exactly what the file holds (test/ui.test.js). */
+@font-face{font-family:Commissioner;font-weight:100 900;font-display:swap;src:url(./signs/signs.ttf) format('truetype');
+  unicode-range:U+2115,U+211A,U+211D,U+2124,U+2190-2193,U+21D0,U+21D2,U+21D4,U+2200,U+2203,U+2205,U+2208-2209,U+2216,U+2218,U+221A,U+2227-222A,U+2260,U+2264-2265,U+2282-2283,U+2286-2287,U+2294,U+22A2,U+25B7,U+25CE,U+25E6,U+2713,U+27E8-27E9}
+/* The 0 of Handjet has a bar inside, and at the size of the 0 in q_0 it is an 8. This one is the same 0 without the bar. Its Δ is flat on top and reads as an O: this one has a point. It is a
+   family of its own, first in --big, so that the letters painted on the world (src/world), which ask for Handjet by name, stay as they are. */
+@font-face{font-family:Zero;font-weight:100 900;font-display:swap;src:url(./signs/zero.ttf) format('truetype');unicode-range:U+0030,U+0394}
 :root{color-scheme:dark;--ink:#1c1208;--cream:#fff2cf;--yellow:#ffc42b;--red:#e23a24;--dim:#cdb98f;--line:#6b5434;--door:#32554e;--door-dark:#1f3a36;
-  --big:Handjet,Commissioner,system-ui,sans-serif;--top:2.75rem;--out:cubic-bezier(.2,.7,.2,1)}
+  --big:Zero,Handjet,Commissioner,system-ui,sans-serif;--top:2.75rem;--out:cubic-bezier(.2,.7,.2,1)}
 html{font-size:clamp(14px,min(1.17vw,2.08vh),28px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* A phone must not answer a finger with anything of its own: no grey flash, no menu after a long press, no zoom, no page that stretches. */
 html,body{margin:0;height:100%;overflow:hidden;background:var(--ink);color:var(--cream);
@@ -195,15 +205,17 @@ kbd.wide{min-width:4.6rem}
 #ui .pause .go{margin:1.3rem 0 1.1rem 1.85rem;align-self:flex-start}
 .pause .go .face{font-size:2.1rem;padding:.15rem 1.3rem .42rem 1rem}
 
-/* Two papers lie in the menu: the crib sheet, torn from a squared notebook, and the slip the office would print about you.
+/* Three things lie in the menu: the crib sheet, torn from a squared notebook, the red books that were found, and the slip the office would print about you.
    Each says in a few words what is in it, so the menu is worth a look even when you only came to change the sound. */
-.docs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem;margin:0 0 1.1rem 1.5rem}
+.docs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;margin:0 0 1.1rem 1.5rem}
 #ui .doc{position:relative;display:grid;align-content:start;gap:.2rem;min-height:4.5rem;padding:.5rem .8rem .7rem;background:#f4ecd6;color:var(--ink);text-align:left;transition:transform .08s}
 .doc b{font:700 1.65rem/1 var(--big)}
 .doc small{font-size:.85rem;font-weight:600;line-height:1.2;color:#5d4a2c}
 .doc.crib{background:linear-gradient(90deg,transparent calc(50% - .06rem),rgba(28,18,8,.13) 0 50%,rgba(255,255,255,.7) 0 calc(50% + .06rem),transparent 0),
   repeating-linear-gradient(0deg,rgba(47,86,160,.2) 0 .06rem,transparent 0 .7rem),repeating-linear-gradient(90deg,rgba(47,86,160,.2) 0 .06rem,transparent 0 .7rem),#f4ecd6;transform:rotate(-1.2deg)}
 .doc.crib b{color:#1f3f96}
+#ui .doc.shelf{background:linear-gradient(90deg,rgba(28,18,8,.35) 0 .35rem,transparent 0),#c8322a;color:var(--cream);padding-left:1.1rem}
+.doc.shelf small{color:#ffe3b8}
 .doc.crib::before{content:'';position:absolute;left:50%;top:-.45rem;width:2.4rem;height:.8rem;margin-left:-1.2rem;background:var(--yellow);border:.125rem solid var(--ink);transform:rotate(3deg)}
 .doc kbd{position:absolute;right:.5rem;bottom:.5rem;height:1.3rem;min-width:1.3rem;font-size:1.05rem;background:none;color:#5d4a2c;box-shadow:inset 0 0 0 .1rem rgba(93,74,44,.6)}
 [data-hands=touch] .doc kbd{display:none}
@@ -288,6 +300,7 @@ kbd.wide{min-width:4.6rem}
 .row input[type=checkbox]:checked{border-color:var(--yellow);background:var(--yellow) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 7 6' shape-rendering='crispEdges'%3E%3Cpath fill='%231c1208' d='M6 0h1v1h-1zM5 1h2v1h-2zM0 2h1v1h-1zM4 2h2v1h-2zM0 3h2v1h-2zM3 3h2v1h-2zM1 4h3v1h-3zM2 5h1v1h-1z'/%3E%3C/svg%3E") center/1.05rem .9rem no-repeat}
 
 .pick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.3rem;padding:.4rem 0}
+.pick:has(>:nth-child(4)){grid-template-columns:repeat(2,minmax(0,1fr))}
 .pick label{position:relative;display:block;cursor:pointer}
 .pick input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .pick span{display:grid;place-content:center;justify-items:center;min-height:2.9rem;padding:.2rem .2rem .3rem;border:.125rem solid var(--line);font-weight:600;font-size:.92rem;line-height:1.15}

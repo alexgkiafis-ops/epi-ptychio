@@ -3,8 +3,8 @@
 
    What docs/engine.md does not say, because only the yard and the tools need it:
      game.resume(course)   through the door of a course, to where the player was in it. Without a course: back from the menu
-     game.fetch(course)    get that place ready, somebody is walking towards its door
-     game.progress(course) { saved, seats, bar, signed, doors }, the same object until something in it changes
+     game.fetch(course)    get that place ready, somebody is walking towards its door. 'k25/coast': exactly that one
+     game.progress(course) { saved, seats, bar }, the same object until something in it changes
      game.again()          the room the player is in forgets what was done in it and begins as on arrival: restart() of the place
      game.leave()          out of it: to `leave` of the place, else through its exit, else to the classroom of its course or the yard
      game.audio, game.ui   as they are
@@ -18,8 +18,10 @@ import { LINES } from './config.js';
 import { keep, settings } from './settings.js';
 import { EYE, follow, look, reframe, swing, track } from './engine/camera.js';
 import { createInput } from './engine/input.js';
+import { createPace } from './engine/pace.js';
 import { behind, createLens, portrait, still, title, wide } from './engine/shot.js';
 import { LIGHT, createView } from './engine/view.js';
+import { createWriting } from './engine/writing.js';
 import { createAudio } from './audio/audio.js';
 import { createHero } from './game/hero.js';
 import { COURSES, PLACES, keeper, resumeAt, unlisted, ways } from './game/places.js';
@@ -28,6 +30,7 @@ import { save } from './game/save.js';
 import { createStage } from './game/stage.js';
 import { copy, download } from './game/transfer.js';
 import { createActor } from './people/actor.js';
+import { footing } from './people/steer.js';
 import { avatar } from './player/avatar.js';
 import { RUN, drive, motor } from './player/motor.js';
 import { createUI } from './ui/ui.js';
@@ -66,7 +69,7 @@ async function start() {
   /** What belongs to one place. Its characters are often made before the place itself is there, so they live in a group that joins
       the scene afterwards, and what is solid of them waits in `early`. */
   function belong(name) {
-    const course = PLACES[name].course ?? CAMPUS, room = { name, course, place: null, actors: [], cast: new THREE.Group() }, early = [];
+    const course = PLACES[name].course ?? CAMPUS, room = { name, course, place: null, actors: [], writings: new Set(), cast: new THREE.Group() }, early = [];
     const light = (x, z) => room.place?.lightAt?.(x, z) ?? 1;
     const world = {
       get solids() { return room.place ? room.place.world.solids : early; }, get surface() { return room.place?.world.surface; }, get slide() { return room.place?.world.slide; }, get floor() { return room.place?.world.floor; },
@@ -84,8 +87,15 @@ async function start() {
       for (const a of room.actors) a.place(a.x, a.z, a.yaw, a.y);   /* now there is a floor */
     };
     room.game = Object.create(game, {
-      mem: { get: () => progress.mem(course, name) }, shared: { get: () => progress.mem(course, `${course}/doors`) },
+      mem: { get: () => progress.mem(course, name) }, shared: { get: () => progress.mem(course, `${course}/land`) },
       label: { value: ({ at, ...o }) => ui.label({ ...o, at: p => here !== room ? null : typeof at === 'function' ? at(p) : at }) },
+      /* on: something of the place that moves, and the writing with it. Otherwise it stands in the room. */
+      writing: { value({ on = room.cast, ...o }) {
+        const w = createWriting(o), { remove } = w;
+        w.remove = () => { room.writings.delete(w); remove(); };
+        room.writings.add(w); on.add(w.mesh);
+        return w;
+      } },
       /* What a place wants of the player is said only while he is in it. */
       goal: { value(text, o) { if (here === room) goal(text, o); } },
       actor: { value(o) {
@@ -136,6 +146,7 @@ async function start() {
       came = { from, with: o.with };
       enter(there, o.at ?? spawn(there.place, from, o.with));
       if (PLACES[name].course && !PLACES[name].inner) progress.went(PLACES[name].course, name);
+      peek = true;
     } else { const p = spawn(old.place, name); hero.place(p.x, p.z, p.yaw, p.y); track(cam, old.place.world, feel(), 0, true); }
     state = 'play';
     if (there) { mood(); safe(there.place, 'start', from, o.with); warn(); }
@@ -173,7 +184,7 @@ async function start() {
     held = null;
     if (one) show(one);
   }
-  /** Keys that belong to the place for now (input.take). If the ones that walk are among them, the stick, the jump button and the bag
+  /** Keys that belong to the place for now (input.take). If the ones that walk are among them, the stick and the jump button
       are away meanwhile. The mouse is free for what is on the screen, unless free is false. */
   function keys(map, { free = true } = {}) {
     input.take(map); input.free('keys', !!map && !!free);
@@ -238,11 +249,16 @@ async function start() {
     limit: (who, x, z, o) => 2 + 2 * Math.hypot(x - who.x, z - who.z) / (who === hero ? RUN : who.model?.gait?.speed[o?.run ? 'run' : 'walk'] ?? 1.2),
     walk(who, x, z, o) {
       /* Whoever finds no way is put there, unless he was sent somewhere else meanwhile. */
-      if (who !== hero) return who.walk(x, z, o).then(there => { if (!there && !who.walking) who.place(x, z, who.yaw, who.y); });
+      if (who !== hero) return who.walk(x, z, o).then(there => { if (!there && !who.walking) who.place(x, z, who.yaw, o?.y); });
       forget();
       return new Promise(done => { errand = { x, z, done }; });
     },
-    put(who, x, z) { if (who === hero) errand = null; who.place(x, z, who.yaw, who.y); },
+    /* On the floor that is there, unless the scene names another: the old height may be a balcony he has left. */
+    put(who, x, z, o) {
+      if (who !== hero) return who.place(x, z, who.yaw, o?.y);
+      errand = null;
+      who.place(x, z, who.yaw, o?.y ?? footing(here.place.world, x, z, m.body.r, m.body.y, m.body.h));
+    },
     pose(who, pose) { if (who === hero) hero.act(pose); else who.pose(pose); },
     hold(yes, skip) { hint = yes && skip; ui.bars(yes, { skip }); if (yes) offer(null); else forget(); },
     fail(id, e) { console.error(`The scene ${id} broke:`, e); },
@@ -341,7 +357,7 @@ async function start() {
   });
   function choose(name, value) {
     settings[name] = value; keep();
-    if (name === 'lines') pace.reset();
+    if (name === 'lines') { pace.reset(value); peek = dirty = true; }
     if (name === 'mouse') input.speed = value;
     if (name === 'fps') ui.fps(value ? pace.fps : null);
     if (name === 'mute') ui.muted(value);
@@ -376,26 +392,31 @@ async function start() {
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); audio.sleep(); } else audio.wake(); });
 
   /* ---------- Speed ---------- */
-  /* On «auto», drop to fewer lines if the game cannot keep 33 fps, and go back if that did not help. */
-  const pace = {
-    fps: 0, sum: 0, n: 0, wait: 2, tried: 0,
-    reset() { this.sum = this.n = 0; this.wait = 1; this.tried = 0; view.setLines(settings.lines === 'low' ? LINES.low : LINES.normal); },
-    tick(dt) {
-      this.count = (this.count ?? 0) + 1; this.span = (this.span ?? 0) + dt;
-      if (this.span >= 1) { this.fps = Math.round(this.count / this.span); this.count = this.span = 0; if (settings.fps) ui.fps(this.fps); }
-      if (settings.lines !== 'auto' || this.tried < 0 || dt > .25) return;
-      if (this.wait > 0) { this.wait -= dt; return; }
-      this.sum += dt; this.n++;
-      if (this.sum < 4) return;
-      const fps = this.n / this.sum;
-      this.sum = this.n = 0; this.wait = 1;
-      if (this.tried) { if (fps < this.tried * 1.12) view.setLines(LINES.normal); this.tried = -1; }
-      else if (fps < 33) { this.tried = fps; view.setLines(LINES.low); }
+  const one = new Uint8Array(4);
+  let peek = true, dirty = false;   /* peek: see at the next picture whether a sharper one would do. dirty: a still picture has to be drawn again */
+  /** ms for one picture of where he is, the best of a few: the first ones still bring the pictures of the place to the graphics card.
+      A computer that is slow anyway is not asked twice. */
+  function cost() {
+    const gl = view.renderer.getContext();
+    let best = Infinity;
+    for (let i = 0; i < 6 && (i < 2 || best < 16); i++) {
+      const from = performance.now();
+      view.draw(here.place.scene); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
+      if (i) best = Math.min(best, performance.now() - from);
     }
-  };
+    return best;
+  }
+  const pace = Object.assign(createPace({ show: step => view.setLines(LINES[step]), cost }), {
+    fps: 0, count: 0, span: 0,
+    /** The number at the top left (F3). */
+    beat(dt) {
+      this.count++; this.span += dt;
+      if (this.span >= 1) { this.fps = Math.round(this.count / this.span); this.count = this.span = 0; if (settings.fps) ui.fps(this.fps); }
+    }
+  });
 
   /* ---------- One step ---------- */
-  const hero = createHero({ motor: () => m, avatar: pigeon, count: (n, o) => ui.bag(n, { from: { x: m.body.x, y: m.body.y + .8, z: m.body.z }, ...o }) });
+  const hero = createHero({ motor: () => m, avatar: pigeon });
   const who = { x: 0, y: 0, z: 0, yaw: 0, moving: false }, want = { x: 0, z: 0, jump: false }, to = {};
   let fixed = null;   /* a frame that stands still: { from, at, across } */
   /** Where the pigeon is for the eye, which lags behind sudden corrections. */
@@ -469,7 +490,7 @@ async function start() {
 
     /* The picture is a little larger than the window, because it is scaled by a whole number. */
     if (drawn !== view.width * 1e5 + view.height) { drawn = view.width * 1e5 + view.height; width = parseFloat(picture.style.width); height = parseFloat(picture.style.height); }
-    ui.place(view.camera, width, height, far, place.world);
+    ui.place(view.camera, width, height, far, place.world, pigeon.root.visible ? who : null);
   }
 
   /* ---------- What a place gets ---------- */
@@ -479,6 +500,7 @@ async function start() {
   const spot = o => o?.spot ? { ...o, spot: own(o.spot) } : o;
   Object.defineProperties(game, {
     mode: { get: () => state === 'play' && stage.holds ? 'scene' : state },
+    writings: { get: () => here.writings },   /* what is written on things here (src/engine/writing.js) */
     place: { get: () => here.place }, name: { get: () => here.name }, spots: { get: () => here.place.spots },
     motor: { get: () => m }, camera: { get: () => cam },   /* new ones in every place */
     glide: { get: () => lens.k, set(v) { lens.k = v; } },   /* 1: the camera is where it wants to be */
@@ -487,9 +509,9 @@ async function start() {
   Object.assign(game, {
     hero, say, travel, frame, use, keys, quiet, goal, again, leave, audio, ui, view,
     resume: course => course ? travel(into(course)) : resume(),
-    fetch(course) { progress.study(course); rooms.fetch(into(course)); },
+    fetch(to) { if (to.includes('/')) return rooms.fetch(to); progress.study(to); rooms.fetch(into(to)); },
     scene: (id, script, o) => stage.play(own(id), script, o),
-    label: o => here.game.label(o), actor: o => here.game.actor(o),
+    label: o => here.game.label(o), actor: o => here.game.actor(o), writing: o => here.game.writing(o),
     panel: element => ui.panel(element), jumpLabel: text => ui.jumps(text),
     sound(name, o) { if (!stage.rushing) audio.play(name, o); },
     shake(k) { if (!calm.matches && !stage.rushing) lens.shake(k); },
@@ -503,18 +525,19 @@ async function start() {
   /* ---------- Go ---------- */
   const first = await rooms(FIRST);
   enter(first, spawn(first.place, null));
-  pace.reset();
+  pace.reset(settings.lines);
   ui.title(); ui.muted(settings.mute); ui.curtain(false);
   const study = () => { for (const id in COURSES) if (progress.begun(id)) progress.study(id); };
   study(); addEventListener('online', study);
-  let last = performance.now(), dirty = false;
+  let last = performance.now();
   const tick = now => {
     requestAnimationFrame(tick);
     const dt = (now - last) / 1000;
     last = now;
     if (game.held || state === 'menu' && !dirty) return; /* a still picture costs nothing */
-    if (state !== 'menu') { step(Math.max(0, Math.min(.1, dt))); pace.tick(dt); }
+    if (state !== 'menu') { step(Math.max(0, Math.min(.1, dt))); pace.beat(dt); pace.tick(dt); }
     dirty = false;
+    if (peek && state !== 'menu') { peek = false; pace.look(); }   /* the curtain is still closed */
     view.draw(here.place.scene);
   };
   addEventListener('resize', () => { cam.wide = wide(view.camera); dirty = true; });
@@ -534,7 +557,7 @@ async function start() {
 }
 
 /* Signs in the yard are painted with the game's own letters, so wait for them, but not for long. */
-const letters = Promise.all(['Handjet', 'Commissioner'].map(f => document.fonts.load(`700 32px ${f}`, 'Κ25 A')));
+const letters = Promise.all([...['Handjet', 'Commissioner'].map(f => document.fonts.load(`700 32px ${f}`, 'Κ25 A')), document.fonts.load('700 32px Zero', '0Δ')]);
 Promise.race([letters, new Promise(r => setTimeout(r, 2500))]).catch(() => {}).then(start).catch(e => {
   console.error(e);
   document.getElementById('ui').textContent = 'Το 3D δεν ξεκίνησε. Χρειάζεται browser με WebGL.';

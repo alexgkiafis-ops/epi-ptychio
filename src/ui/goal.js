@@ -6,17 +6,19 @@
      put(text | null, at)   the sentence, written as mathematics is everywhere (maths.js). null: none.
                             at: null, { x, y, z }, or a function that gives one (it gets a spare object to fill) or null
                             → true if the words changed: then the box moves, the sound plays, and a screen reader hears it
-     place(camera, width, height, time)   once a frame, after the camera is set
+     place(camera, width, height, time, me)   once a frame, after the camera is set. me: { x, y, z }, the feet of the player's character: an
+                            arrow that would lie on it stands over its head instead, as what it shows is right there or behind it
      text                   the sentence now, or null
      mark                   'seen': the arrow stands over the point. 'edge': it points out of the picture. null: there is none
    }
    aim(view, lens, x, y, z, width, height, pad, out)   where the arrow goes: out.x, out.y in pixels, out.edge, and out.turn, the angle
                             of the way there on the screen (0 right, π/2 down). pad: { left, right, top, bottom } kept free at the edges */
 import { pixels } from './keys.js';
-import { project } from './labels.js';
+import { figure, project } from './labels.js';
 import { maths, plain } from './maths.js';
 
 const ARROW = pixels(['..kkkkk..', '..kyyyk..', '..kyyyk..', '..kyyyk..', 'kkkyyykkk', 'kyyyyyyyk', '.kyyyyyk.', '..kyyyk..', '...kyk...', '....k....'], { k: '#1c1208', y: '#ffc42b' });
+const WIDE = 18, self = { l: 0, t: 0, r: 0, b: 0 };   /* WIDE: half of the arrow, in pixels */
 const BOB = 5, RATE = 5.2;   /* pixels up and down, and how fast */
 
 const spot = { x: 0, y: 0, d: 0, front: false };
@@ -59,11 +61,13 @@ export function createGoal(box, pin, { live = null, sound = () => {}, pad = () =
       sound('goal');
       return true;
     },
-    place(camera, width, height, time = 0) {
+    place(camera, width, height, time = 0, me = null) {
       const p = !at ? null : typeof at === 'function' ? at(to) : at;
       if (!p || !Number.isFinite(p.x + p.y + p.z)) return hide();
       camera.updateMatrixWorld?.();
       aim(camera.matrixWorldInverse.elements, camera.projectionMatrix.elements, p.x, p.y, p.z, width, height, pad(), out);
+      const { elements: view } = camera.matrixWorldInverse, { elements: lens } = camera.projectionMatrix;
+      if (me && !out.edge && figure(view, lens, me, width, height, self) && out.x + WIDE > self.l && out.x - WIDE < self.r && out.y > self.t && out.y - 2.4 * WIDE < self.b && self.t > pad().top) out.y = self.t;
       const now = out.edge ? 'edge' : 'seen', bob = Math.round(BOB * Math.sin(time * RATE)), x = Math.round(out.x), y = Math.round(out.y) + (out.edge ? 0 : bob - BOB);
       /* Over its point the arrow hangs with its tip on it. At the edge it lies along the way, and nods that way. */
       const turn = out.edge ? Math.round((out.turn - Math.PI / 2) * 100) / 100 : 0, step = out.edge ? bob : 0;

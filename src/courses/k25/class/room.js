@@ -4,9 +4,10 @@
 
      W, D, H             half its width, half its depth, its height        DOOR   the way out: { w: half its width, h, deep }
      EXIT                { x, z, r }: the circle of docs/engine.md that takes whoever steps into the doorway out to the yard
-     entry(shut, tall)   where the pigeon stands when it comes in from the yard: { x, z, yaw, pitch }
-                         shut: the door in the east wall has not been opened yet. tall: the screen is higher than it is wide
-     SIGHT               the first picture on an upright phone while that door is shut: { from, at, across } for game.frame, and hold, turn, yaw
+     GLASS               the emergency exit in the west wall, which leads to the coast
+     entry(tall)         where the pigeon stands when it comes in from the yard: { x, z, yaw, pitch }. tall: the screen is higher than it is wide
+     BACK                the same when it comes back from the coast
+     SIGHT               the first picture on an upright phone: { from, at, across } for game.frame, and hold, turn, yaw
      heed(dx, dz, was)   somebody who sits is spoken to from (dx, dz) away: { side, look, yaw, reach }
      PORTRAIT            how that somebody is filmed meanwhile: { tall, pitch, side, low, secs, leave } */
 
@@ -16,22 +17,24 @@ export const W = 5.5, D = 4.5, H = 3.2, DOOR = { w: .95, h: 2.4, deep: 1 };
     across the threshold, and its middle so deep that it does not reach anybody who only walks along the wall inside. */
 export const EXIT = { x: 0, z: D + .9, r: 1.05 };
 
-const IN = 3.5, ASKEW = .3, ROUND = .8;
-/** Well inside, on the way between the desks, on a line from the middle of the doorway. The camera looks along that line, so it stands
-    in the doorway behind the pigeon and the first thing seen is the room: who is back in it, the board, and in the east wall the
-    door that is asleep. And whoever presses S at once walks straight back out.
-    While that door is shut the line is ASKEW, so that the pigeon stands between the board and the door, turned to it.
-    An upright phone sees almost twice as far up and down and half as far to the sides. With the usual look half its picture is ceiling,
-    so it looks down more, and then the camera is under the ceiling and not in the doorway. And to have that door in its picture at all the
-    pigeon has to turn ROUND to it, further than a line through the doorway can lean: there S leads out only until the picture has turned. */
-export function entry(shut = false, tall = false) {
-  const turn = !shut ? 0 : tall ? ROUND : ASKEW, lean = tall ? 0 : turn;
-  return { x: IN * Math.sin(lean), z: D - IN * Math.cos(lean), yaw: Math.PI - turn, pitch: tall ? .42 : .16 };
-}
+/** The emergency exit in the west wall, where the third window was: a door of glass (z0 to split) and beside it a pane that does not open, with
+    a paper on it (split to z1). h: how high both are. Whoever is `out` beyond the wall is on his way to the coast. It opens by itself for whoever
+    is `near` its middle. */
+export const GLASS = { z0: 2.25, split: 3.4, z1: 3.95, h: 2.4, out: .3, near: 2.1 };
+const MIDDLE = (GLASS.z0 + GLASS.split) / 2;
 
-/** The first picture on an upright phone while that door is shut, for game.frame. The count on the board and the door are 44° apart
-    even from the best corner of the room, and such a phone sees 50°. So it reads the board for `hold` seconds, and then comes round
-    in `turn` to where the pigeon looks. across: 1 keeps a narrow screen from stepping back through the wall. */
+const PLACE = { x: .85, z: 1.2 }, WIDE = .9, TALL = 1.47;   /* how far the picture is turned from the blackboard to the west */
+/** Well inside, in the way between the desks. The camera stands in the corner behind the pigeon, so the first thing seen is the whole room: who is back in it,
+    the count on the board, and at the left the door of glass with the light of the evening.
+    An upright phone sees almost twice as far up and down and half as far to the sides, so it cannot have both in one picture. With the usual look half
+    its picture is ceiling, so it looks down more. It reads the board first (SIGHT), and then it looks at the door. */
+export const entry = (tall = false) => ({ ...PLACE, yaw: Math.PI + (tall ? TALL : WIDE), pitch: tall ? .3 : .16 });
+
+/** Back from the coast: just inside the door of glass, and looking at the class. */
+export const BACK = { x: -W + 2.6, z: MIDDLE + .13, yaw: 2.1, pitch: .16 };
+
+/** The first picture on an upright phone, for game.frame. It reads the board for `hold` seconds, and then comes round in `turn` to where the pigeon
+    looks. across: 1 keeps a narrow screen from stepping back through the wall. */
 export const SIGHT = { from: { x: .5, y: 2.6, z: 4.25 }, at: { x: 0, y: 0, z: .33 }, across: 1, hold: 1.4, turn: 1.6 };
 SIGHT.yaw = Math.atan2(SIGHT.at.x - SIGHT.from.x, SIGHT.at.z - SIGHT.from.z);   /* the way it looks: W goes there while it lasts */
 

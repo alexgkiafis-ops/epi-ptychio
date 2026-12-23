@@ -87,32 +87,27 @@ export const THINGS = {
   note: { name: 'Χαρτί στο παρμπρίζ', verb: 'Διάβασε', barrier: 'van' }
 };
 
-/** Γιαγιά Περιστέρα, on the kerb of the bed with the big trees (src/world/granny.js). Every word she says is here, so that it is easy
-    to replace when the story changes. Plain words, one fact in a line, no wordplay.
-    hello: once, to whoever comes near. bag: when she hands the bag over, at most three lines, said one by one as each has been read.
-    visit: the first that fits, once in each visit. turns: whenever somebody talks to her again, in this order, the last one from then on.
-    goals: what the goal line says in the yard (game.goal), first without the bag, then with it. */
+/** Γιαγιά, on the kerb of the bed with the big trees (src/world/granny.js). In the order somebody needs it who knows nothing: who she is,
+    what has happened, what is asked of him, where he goes. One fact in a line (docs/places/coast.md, 6.0).
+    first: to whoever talks to her. Then she holds out the bag. then: as soon as he has taken it. turns: for whoever stays with her, one for
+    each E, the last one from then on. goals: what the goal line says in the yard. */
 export const GRANNY = {
-  title: 'Γιαγιά', verb: 'Μίλα',
-  hello: 'Έλα, παιδί μου. Έχω την τσάντα σου.',
-  bag: [
-    'Δώδεκα φάκελοι, για τους φοιτητές της Κ25.',
-    'Γράφουν εξετάσεις σήμερα.',
-    'Η αίθουσά τους είναι η πόρτα με το φως.'
+  title: 'Γιαγιά', verb: 'Μίλα', bag: { title: 'Τσάντα', verb: 'Πάρε' },
+  first: [
+    'Έλα, παιδί μου. Η γιαγιά σου σε χρειάζεται.',
+    'Κοίτα τον ήλιο. Έχει σταματήσει εκεί από το πρωί.',
+    'Χάλασε ο Παντογνώστης, η μηχανή που κινεί όλο τον κόσμο.',
+    'Θέλω να πας να τον φτιάξεις. Θα σε βοηθήσω.'
   ],
-  visit: {
-    third: 'Τρεις μέρες έρχεσαι. Μπράβο σου.',
-    day: 'Καλώς το. Συνέχισε από εκεί που έμεινες.',
-    desk: 'Ένα θρανίο γύρισε στην αίθουσα. Το είδα από εδώ.',
-    below: 'Βρήκες τον δρόμο προς τα κάτω. Συνέχισε.',
-    still: 'Η αίθουσα Κ25 είναι η πόρτα με το φως.'
-  },
+  then: ['Μπες στην αίθουσα Κ25. Είναι η πόρτα με το φως.', 'Η πίσω πόρτα της βγάζει στην ακτή. Σε περιμένω εκεί.'],
   turns: [
-    'Ήμουν ταχυδρόμος σαράντα χρόνια. Τώρα πλέκω.',
-    'Όποτε κολλήσεις, έλα να καθίσεις λίγο εδώ.',
-    'Πήγαινε, παιδί μου. Εγώ εδώ είμαι.'
+    'Παλιά έφτιαχνα κι εγώ μηχανές. Θα σου δείξω πώς δουλεύουν.',
+    'Σε κάθε ερώτηση, ο Παντογνώστης απαντάει ναι ή όχι.',
+    'Σήμερα κάποιος τον ρώτησε κάτι δύσκολο, και ακόμα σκέφτεται την απάντηση.',
+    'Το πλεκτό; Κασκόλ. Δεν έχω αποφασίσει για ποιον.',
+    'Πήγαινε, παιδί μου. Έφαγες, έτσι;'
   ],
-  goals: { bag: 'Μίλα στη γιαγιά: κάθεται στο παρτέρι με τα δέντρα', door: 'Μπες στην αίθουσα Κ25: η πόρτα με το φως' }
+  goals: { talk: 'Μίλα στη γιαγιά σου, στο παρτέρι δίπλα σου', bag: 'Πάρε την τσάντα από τη γιαγιά', door: 'Μπες στην Κ25: η πόρτα με το φως' }
 };
 
 /** Buttons and labels. */

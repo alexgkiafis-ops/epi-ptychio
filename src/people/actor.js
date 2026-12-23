@@ -23,7 +23,7 @@
    place(x, z, yaw) stands it on the floor that is there: the one under the height it has now, and if that is inside something
    solid, a balcony or an island, on the nearest floor that has room for it. Never in it, beside it or in the air.
    place(x, z, yaw, y) is the word of whoever built the place: its feet are at y. In the air it falls from there, and what is solid at
-   that height pushes it out sideways, as it always did: the doorman of the lodge sits behind his desk that way.
+   that height pushes it out sideways, as it always did: somebody who sits behind a desk stays there that way.
    A pose or a place to look that does not exist is said in the console, once (names.js). So is a walk that finds no way, and a
    place() that something solid pushed it away from. */
 import * as THREE from 'three';

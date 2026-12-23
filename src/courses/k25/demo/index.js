@@ -9,6 +9,7 @@ import { fill, texture } from '../../../engine/paint.js';
 import { box, circle } from '../../../engine/physics.js';
 import { block, loft, pose } from '../../../engine/shapes.js';
 import { role } from '../../../people/cast.js';
+import { layout } from '../../../ui/drawing.js';
 import { button, row, stack, tape, word } from '../../../ui/pieces.js';
 import { paint, tones } from '../../../world/kit.js';
 
@@ -17,7 +18,7 @@ const GATE = { z0: -1, z1: 1, h: 2.3 }, LEVER = { x: 1.6, z: -D + .15 }, BOX = {
 /* Words that end in b: two states, and where each letter leads. */
 const PLATES = { q_0: { x: -5, z: 1.6 }, q_1: { x: -1.8, z: 1.6 } }, STEP = { q_0: { a: 'q_0', b: 'q_1' }, q_1: { a: 'q_0', b: 'q_1' } }, R = .75, WORD = 'abb', FINAL = 'q_1';
 const PULL = { at: { x: LEVER.x, y: 1.75, z: LEVER.z } }, THROUGH = { at: { x: WALL + .15, y: GATE.h + .55, z: 0 } };   /* where the arrow of the goal stands */
-const SKILL = 'dfa-state-meaning', TRAP = 'Για L(M) δίνει', NOTE = { a: 'G4', b: 'Bb4' };
+const SKILL = 'dfa-state-meaning', TRAP = 'Για L(M) δίνει', NOTE = { a: 'G4', b: 'Bb4' }, INK = '#1c1208', HOT = '#8a4b00';
 
 export function createPlace(game) {
   const { mem } = game, h = game.hero, scene = new THREE.Scene();
@@ -39,7 +40,6 @@ export function createPlace(game) {
   b.add(block(-1.2, 1.2, -.2, 0, D, D + 1.4, { size: 2, skip: 'xXyzZ' }), tile, { tint: '#ffe9a8' });
   const plate = loft([[0, R], [.05, R], [.07, R - .06], [.07, 0]], 16);
   for (const [q, p] of Object.entries(PLATES)) b.add(plate, plain, { at: pose(p.x, 0, p.z), tint: q === FINAL ? '#f2c230' : '#e8d6b0', line: true });
-  b.add(block(PLATES.q_0.x + R + .1, PLATES.q_1.x - R - .1, 0, .02, 1.3, 1.36, { size: 0 }), plain, { tint: '#1c1208' });
   b.add(block(LEVER.x - .25, LEVER.x + .25, .3, 1, -D, -D + .12, { size: 0 }), plain, { tint: '#4a4058', line: true });
   b.add(block(HEAP.x - .7, HEAP.x + .7, 0, HEAP.y, HEAP.z - .5, HEAP.z + .5, { size: 0 }), plain, { tint: '#6b5434', line: true });
   scene.add(b.build());
@@ -69,10 +69,29 @@ export function createPlace(game) {
   porter.look('hero');
   if (mem.open) { caught.place(1.4, -2.6, 0); caught.pose('wave'); caught.look('hero'); } else { caught.pose('sit'); caught.seat(.3); }
 
-  /* ---------- Words over the picture ---------- */
+  /* ---------- Words on things: the machine as an exam draws it, on the floor ---------- */
+  const names = {};
+  for (const [q, p] of Object.entries(PLATES)) names[q] = game.writing({ at: { x: p.x, y: .07, z: p.z }, face: 'up', w: 2 * R, h: 2 * R, text: null, draw: pen => {
+    pen.ring(R, R, R - .1, { ink: '#fff' }); if (q === FINAL) pen.ring(R, R, R - .2, { ink: '#fff' });
+    pen.text(q, R, R, { size: .62, ink: '#fff' });
+  }, tint: INK });
+  {
+    const FLOOR = { x: -3.4, z: 1.6, w: 6.4, h: 4.4 }, plan = layout({ states: Object.entries(PLATES).map(([id, p]) => ({ id, name: id, x: p.x, y: p.z, loop: 180 })), alphabet: ['a', 'b'], r: R }), on = ([x, z]) => [x - FLOOR.x + FLOOR.w / 2, z - FLOOR.z + FLOOR.h / 2];
+    game.writing({ at: { x: FLOOR.x, y: 0, z: FLOOR.z }, face: 'up', w: FLOOR.w, h: FLOOR.h, ink: '#ffe9a8', worn: .25, draw(pen) {
+      for (const q in STEP) for (const [letter, to] of Object.entries(STEP[q])) {
+        const l = plan.label(q, to, [letter]);
+        pen.arrow(plan.route(q, to).pts.map(on), { line: .06, tip: .26 });
+        pen.text(letter, ...on([l.x, l.y]), { size: .6 });
+      }
+      pen.line(plan.state('q_0').mark.pts.map(on), { line: .06 });
+    } });
+  }
+  const sign = game.writing({ at: { x: -W, y: 1.5, z: 1.6 }, face: Math.PI / 2, w: 3.4, h: .9, ground: '#32554e', text: 'L = { wb : w ∈ {a,b}^* }' });
+  /** colour: of the marks on that plate. */
+  const mark = (q, colour = INK) => names[q].tint(colour);
+
+  /* ---------- Words over the picture: only what somebody says, or what hangs over a thing ---------- */
   const signs = {
-    q_0: game.label({ text: 'q_0', at: { ...PLATES.q_0, y: .5 }, look: 'state' }), q_1: game.label({ text: 'q_1', at: { ...PLATES.q_1, y: .5 }, look: 'final' }),
-    b: game.label({ text: 'b', at: { x: -3.4, y: .3, z: 1.3 }, look: 'letter' }), a: game.label({ text: 'a', at: { x: PLATES.q_0.x, y: .3, z: 2.7 }, look: 'letter dim' }),
     small: game.label({ text: 'a^n b^n;', at: o => { o.x = mouse.x; o.y = mouse.y + .5; o.z = mouse.z; return o; }, look: 'speech', far: 9 }),
     heap: game.label({ text: String(mem.boxes ?? 0), at: { x: HEAP.x, y: HEAP.y + .9, z: HEAP.z }, look: 'plain' })
   };
@@ -84,12 +103,12 @@ export function createPlace(game) {
     if (on) return;
     over = false; on = { q: 'q_0', i: 0, view: word(WORD, { at: 0, name: 'Λέξη' }) };
     game.panel(row(on.view, button('Διάβασε γράμμα', read, { key: 'KeyR' }), button('Άσ’ το', end, { key: 'KeyX' })));
-    game.frame({ pitch: .85, reach: 8, across: 8 }); signs.q_0.look('hot'); game.audio.layer('busy', 1);
+    game.frame({ yaw: Math.PI, pitch: .85, reach: 8, across: 8 }); mark('q_0', HOT); game.audio.layer('busy', 1);
   }
   function end() {
     if (!on) return;
     on = null; game.panel(null); game.frame(null); game.audio.layer('busy', null);
-    signs.q_0.look('state'); signs.q_1.look('final');
+    mark('q_0'); mark('q_1');
   }
   function read() {
     if (over) return;
@@ -97,18 +116,18 @@ export function createPlace(game) {
     if (!here) return game.say('Πάτα πρώτα σε μια κατάσταση.');
     if (here !== right) {
       /* The word is thrown out of the wrong state, and starts again. */
-      signs[here].look('bad'); on.view.look('bad'); game.sound('wrong'); game.shake(.3); h.push(0, 2, -3);
+      mark(here, '#c22a16'); on.view.look('bad'); game.sound('wrong'); game.shake(.3); h.push(0, 2, -3);
       game.lost([SKILL], { spot: 'machine', sign: TRAP });
       trouble = game.stuck('machine');
       if (trouble) { game.note(trouble.skill); game.say({ who: porter, text: 'Το βέλος του a γυρίζει στο ίδιο σημείο. Μείνε εκεί που είσαι.' }); }
       over = true;   /* long enough to see where it went wrong */
       return void game.scene('refused', s => s.wait(.9), { free: true }).then(end);
     }
-    signs[on.q].look(on.q === FINAL ? 'final' : 'state'); signs[here].look('hot');
+    mark(on.q); mark(here, HOT);
     game.sound('read-' + NOTE[letter], PLATES[here]); game.sound('plate', PLATES[here]);
     on.q = here; on.view.at(++on.i);
     if (on.i < WORD.length) return;
-    over = true; signs[here].look('good'); on.view.look('good'); game.flash('#8dffb4');
+    over = true; mark(here, '#17803a'); on.view.look('good'); game.flash('#8dffb4');
     mem.words = (mem.words ?? 0) + 1; game.keep();
     game.won([SKILL], { spot: 'machine', hard: 2 });
     game.scene('accepted', async s => { await s.wait(.8); h.act('cheer'); await s.wait(.8); }, { free: true }).then(end);
@@ -167,7 +186,7 @@ export function createPlace(game) {
     caught.face(1.4, 5); caught.look('hero'); s.pose(caught, 'wave');
     await s.say(caught, 'Ψάχνω το αμφιθέατρο. Από τον Οκτώβριο.');
     /* All of it here, with no await in between: whoever closes the page before this finds the gate shut and the lever waiting. */
-    mem.open = true; game.keep(); game.rescue('loop'); game.award('novel');
+    mem.open = true; game.keep(); game.rescue('loop'); game.award('manuals');
   }, { once: true });
 
   /* ---------- What can be used ---------- */
@@ -216,6 +235,6 @@ export function createPlace(game) {
     },
     on: { land(e) { if (standing()) game.sound('plate', { x: h.x, z: h.z }); }, insist(e) { game.say({ who: porter, text: 'Κλειδωμένη. Κοίτα τον μοχλό.' }); }, key(code) { this.last = code; } },
     /* for tools/play/demo.mjs */
-    probe: { h, porter, caught, mouse, crate, signs, get bumps() { return bumps; }, get laps() { return laps; }, get trouble() { return trouble; }, get on() { return on; }, leave() { mouse.remove(); signs.small.remove(); } }
+    probe: { h, porter, caught, mouse, crate, signs, names, sign, get bumps() { return bumps; }, get laps() { return laps; }, get trouble() { return trouble; }, get on() { return on; }, leave() { mouse.remove(); signs.small.remove(); } }
   };
 }

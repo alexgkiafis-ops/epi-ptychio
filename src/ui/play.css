@@ -186,30 +186,14 @@
 .aim .pic{width:100%;height:100%}
 .aim.edge>i{left:-.8rem;top:-.89rem;width:1.6rem;height:1.78rem}
 
-/* ---------- The bag ---------- */
-/* How many envelopes are left, and the sealed one beside them. For a moment it says all of it, then only the number. */
-.bag{position:absolute;left:max(.6rem,env(safe-area-inset-left));top:calc(max(.6rem,env(safe-area-inset-top)) + var(--goal,0px));display:flex;align-items:center;gap:.5rem;padding:.3rem .65rem .4rem .5rem;background:var(--ink);border:.125rem solid var(--line);font:700 1.9rem/1 var(--big);animation:toast .22s var(--out)}
-.bag[hidden],:is([data-keys],[data-bars],[data-panel]) .bag{display:none}
-.bag svg{display:block;height:1.25rem;width:auto}
-.bag .seal{height:.95rem;margin-left:.1rem}
-.bag b{min-width:1.1ch;font-weight:700}
-.bag b.hop{animation:hop .34s var(--out)}
-.bag>span{color:var(--dim);font:500 1rem/1.2 Commissioner,system-ui,sans-serif;white-space:nowrap}
-.bag:not(.full)>span{display:none}
-.mail{position:absolute;left:0;top:0;height:2.4rem;width:auto;pointer-events:none;will-change:transform}
-@keyframes hop{35%{transform:translateY(-.45rem)}70%{transform:translateY(.1rem)}}
-
 /* ---------- Toasts (toast.js) ---------- */
-/* They come in at the top left, under whatever has that corner already. --slip: how far down that reaches (the counter, the bag).
+/* They come in at the top left, under whatever has that corner already. --slip: how far down that reaches (the counter of F3).
    A slip never lies on a piece of the panel: while one is up, they come in under it. --panel is its height (ui.js).
    What they measure by is set on the box itself and never on #ui: a custom property that changes up there would have every
    element of the interface, the notebook included, styled again. */
 .toasts{--top:calc(max(.6rem,env(safe-area-inset-top)) + var(--goal,0px));--slip:0rem;--up:var(--row,0px);--lead:0rem;position:absolute;left:max(.6rem,env(safe-area-inset-left));top:calc(var(--top) + var(--slip));width:min(22rem,100% - 1.2rem);display:flex;flex-direction:column;align-items:flex-start;gap:.4rem;pointer-events:none;text-align:left}
 [data-fps] .toasts{--slip:2.3rem}
-[data-bag] .toasts{--slip:3.1rem}
-[data-fps][data-bag] .toasts{--slip:5.4rem}
 [data-panel] .toasts{top:max(var(--top) + var(--slip),max(.8rem,env(safe-area-inset-top)) + var(--goal,0px) + var(--panel,0px) + .6rem)}
-[data-fps] .bag{top:calc(max(.6rem,env(safe-area-inset-top)) + max(2.3rem,var(--goal,0px)))}
 .toast{display:flex;max-width:100%;background:var(--ink);border:.125rem solid var(--line);animation:toast .22s var(--out)}
 [data-keys] .toasts{visibility:hidden}
 .toast.out{animation:toast-out .2s forwards}
@@ -284,7 +268,6 @@
 #ui[data-hands=touch] .ask.on button.down{background:var(--yellow);border-color:var(--yellow);color:var(--ink);transform:translateY(2px)}
 #ui[data-hands=touch] .ask button.took{transform:none}
 
-[data-hands=touch] .bag{left:var(--l);top:calc(var(--t) + var(--goal,0px))}
 [data-hands=touch] .jump b{position:absolute;inset:0;display:grid;place-items:center;font:700 1.35rem/1 var(--big);color:var(--ink)}
 [data-hands=touch] .jump.named .face::after{content:'';position:absolute;inset:18% 20% 22%;background:var(--yellow)}
 
@@ -299,35 +282,37 @@
 [data-hands=touch][data-panel] .toasts{top:max(var(--top) + var(--slip),var(--t) + var(--up) + var(--panel,0px) + .6rem)}
 [data-hands=touch][data-talk] .toasts{top:max(var(--top) + var(--slip),var(--t) + var(--up) + var(--lead) + var(--said,6rem) + .5rem)}
 @media(max-height:480px){
+  /* What a place shows stands on the left, below the sentence: the middle of a low picture is where the thing itself is. */
+  [data-hands=touch] .panel{justify-content:flex-start;padding-left:var(--l)}
   [data-hands=touch]:is([data-talk],[data-panel]) .toasts{left:var(--side);width:calc(100% - 2*var(--side));flex-direction:row;align-items:flex-start}
   [data-hands=touch]:is([data-talk],[data-panel]) .toast{flex:0 1 19rem;min-width:0}
-  /* The bag has the corner and the talk box what is left of the row. While the bag is written out it hangs one row lower. */
-  [data-hands=touch][data-bag]:not([data-exam]) .talk:not(.thought){left:calc(var(--l) + 8.4rem);right:var(--side);width:auto;margin:0}
-  [data-hands=touch][data-talk=said] .bag.full{top:calc(var(--t) + var(--goal,0px) + 1.15rem + var(--said,4.5rem) + .5rem)}
   /* Two answers lie side by side, four are two and two: the pigeon stays in sight above them. */
   [data-hands=touch] .ask,[data-hands=touch] .ask.bare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(48rem,100% - 2*var(--l));bottom:max(12px,env(safe-area-inset-bottom) + 8px)}
   [data-hands=touch][data-asking="3"] .ask button:nth-child(3){grid-column:1/-1}
   /* With a panel up there is no room under it: the stick and the jump button begin 165 pixels from the bottom, and a panel of two
      rows ends there. So while one is up, what is said stands at the bottom, in the gap between the two thumbs, where it can be
      pressed like the prompt whose place it takes; a thought sends its trail up again. The answers of a question stand on it, as
-     they do with keys (--talk, ask.js). The slips keep to the same gap under the panel, and wait while somebody talks (ui.js). */
+     they do with keys (--talk, ask.js). The slips keep to the same gap under the panel. When the panel is so tall that no row is left
+     between it and the line, they wait until the line has been read: data-full (slips() in ui.js). */
   #ui[data-hands=touch][data-panel] .talk{top:auto;bottom:max(10px,env(safe-area-inset-bottom) + 6px);left:calc(var(--l) + var(--base) + 12px);right:calc(var(--r) + var(--cap) + 24px);width:auto;max-width:none;margin:0 auto}
   #ui[data-hands=touch][data-panel] .talk.thought{width:-webkit-fit-content;width:fit-content}
   [data-hands=touch][data-panel] .talk .trail{top:auto;bottom:100%}
   [data-hands=touch][data-panel] .trail i:nth-child(1){top:auto;bottom:.45rem}
   [data-hands=touch][data-panel] .trail i:nth-child(2){top:auto;bottom:1.8rem}
   [data-hands=touch][data-panel][data-talk] .dock{visibility:hidden}
-  [data-hands=touch][data-panel] .ask{bottom:calc(max(10px,env(safe-area-inset-bottom) + 6px) + var(--talk,0px) + 8px)}
+  [data-hands=touch][data-panel] .ask{bottom:calc(max(10px,env(safe-area-inset-bottom) + 6px) + var(--talk,0px) + 1.9rem)}   /* clear of the name on the box */
   [data-hands=touch][data-panel] .toasts{left:calc(var(--l) + var(--base) + 12px);width:calc(100% - var(--l) - var(--base) - var(--r) - var(--cap) - 36px);top:calc(var(--t) + var(--up) + var(--panel,0px) + .6rem)}
-  [data-hands=touch][data-panel][data-talk] .toasts{visibility:hidden}
+  [data-full] .toasts{visibility:hidden}
 }
 
+/* The lowest phones: the box is as wide as the screen, so that its lines are few and the pigeon's head stays under it. */
+@media(max-height:340px){
+  #ui[data-hands=touch] .talk:not(.thought){margin-left:var(--l);width:calc(100% - var(--l) - var(--side));padding:.8rem 1.1rem .9rem}
+}
 @media(max-aspect-ratio:1/1){
   #ui{--band:max(2.6rem,7vh)}
   /* The corner buttons have a row of 52 pixels here, and the goal stands in it beside them. */
   [data-hands=touch] .hud{--row:max(52px,var(--goal,0px))}
-  /* The counter stands under the goal here, so what somebody says begins under the counter. */
-  [data-hands=touch][data-bag]:not([data-panel],[data-keys],[data-bars],[data-exam]) .talk:not(.thought){top:calc(var(--t) + var(--row,0px) + 1.15rem + 3rem)}
   [data-hands=touch] .goal{max-width:calc(100% - var(--l) - var(--e) - 102px)}
 }
 

@@ -31,7 +31,7 @@ export default async p => {
   /* ---------- Labels, characters, what the body does ---------- */
   await p.look(230, 25); await p.shot('02-labels');
   s = await p.state();
-  ok('labels: a state, a final one, a letter, mathematics', ['q_0', 'q_1', 'b'].every(t => s.labels.some(l => l.text === t)), s.labels.map(l => `${l.text} (${l.look})`).join(', '));
+  ok('on the floor: two states and the letters of their arrows, large enough to read', ['q_0', 'q_1', 'a', 'b'].every(t => s.written.some(l => l.text === t && l.size > 10)), s.written.map(l => `${l.text} ${l.size}`).join(', '));
   const mouse = () => get(`[${probe}.mouse.x, ${probe}.mouse.z]`), was = await mouse();
   await p.wait(.5);
   const now = await mouse();
@@ -117,9 +117,9 @@ export default async p => {
   s = await p.state(); await p.shot('08-machine');
   ok('a panel with a word and buttons', /abb/.test(s.panel) && /Διάβασε/.test(s.panel), s.panel?.replace(/\n/g, ' '));
   ok('game.frame looks down from higher', s.camera.pitch > 35, `${s.camera.pitch}°`);
-  ok('and the names of the states can still be read, on any screen', ['q_0', 'q_1', 'b'].every(t => s.labels.some(l => l.text === t)), s.labels.map(l => l.text).join(' '));
+  ok('and the names of the states can still be read, on any screen', ['q_0', 'q_1', 'b'].every(t => s.written.some(l => l.text === t && l.size > 10)), s.written.map(l => `${l.text} ${l.size}`).join(', '));
   await p.go(-1.8, 1.6, { near: .2 }); await p.key('KeyR'); await p.wait(.4); await p.shot('09-wrong');
-  ok('the wrong state shows it', (await p.state()).labels.some(l => l.text === 'q_1' && /bad/.test(l.look)));
+  ok('the wrong state shows it', (await p.state()).written.some(l => l.text === 'q_1' && l.colour === '#c22a16'));
   ok('a loss is written down', await get(`import('/src/game/save.js').then(m => !!m.save.course('k25').skills['@k25/demo/machine'])`));
   ok('one loss is not stuck', await get(`${probe}.trouble`) === null);
   await p.wait(1);
@@ -191,7 +191,8 @@ export default async p => {
   await p.use('gallery');
   ok('travel to another place', (await p.state()).place === 'gallery');
   await p.wait(.5); await p.shot('15-gallery');
-  ok('nothing of the old place stays on the screen', !(await p.state()).labels.some(l => /q_/.test(l.text)));
+  s = await p.state();
+  ok('nothing of the old place stays on the screen', ![...s.labels, ...s.written].some(l => /q_|a\^n/.test(l.text)));
   await p.run(`void game.travel('k25/demo')`); await p.until('game.name === "k25/demo" && game.mode === "play"');
   ok('spawn(from): in by the door of the gallery', await get(`${hero}.x > 6 && game.place.from === 'gallery'`));
   s = await p.state();
@@ -200,7 +201,7 @@ export default async p => {
   await p.wait(1);
   ok('exit: over the threshold into the yard, along the wall too', await get('game.name') === 'yard' && await get('Math.abs(game.hero.x - 5) < 2'));
   ok('one desk has left the pile', await get('game.place.step()') === 1);
-  await p.use('granny'); await p.until('game.mem.bag', 15); await p.read();   /* the door opens to whoever has his bag, and granny hands it over to whoever talks to her */
+  await p.use('granny'); await p.read(); await p.use('granny'); await p.until('game.mem.pack', 15); await p.read();   /* she tells it, and then she hands the bag over */
   await p.use('k25');
   ok('the door of the course leads back to where he was', (await p.state()).place === 'k25/demo');
 

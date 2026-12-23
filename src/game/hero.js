@@ -14,9 +14,7 @@
                                    The promise is kept when it is there: true, or false if place(), push(), another flight or
                                    leaving the place came first
      jumps                         false: the jump key makes no jump here, but on.jump of the place still hears it. true in every new place
-     bag(n)                        its bag, with n envelopes in it, and the number at the top left. null: no bag. Once it has one it
-                                   keeps it everywhere. bag(n, { to }) also sends an envelope flying from it to that point { x, y, z };
-                                   { full: true } says for three seconds what they are for
+     bag(yes)                      its bag, on its back or not. Once it has one it keeps it everywhere (src/content/bag.js hands it over)
      push(vx, vy, vz)              thrown or shoved, metres a second. For a moment the legs can do little about it
      carry(object3D | null, { weight, hold, sink }) → what it carried before, taken out of the scene
                                    The thing stands on the head on the middle of its underside. weight 0 to 1 is guessed from
@@ -50,7 +48,7 @@
    Sounds are asked for by what happens, through the motor's events: carry drop peck throw cheer knock (and land, flap, strain). */
 import { act, face, fly, freeze, push, put } from '../player/motor.js';
 
-export function createHero({ motor, avatar, count = () => {} }) {
+export function createHero({ motor, avatar }) {
   /* Whatever it promises, the motor of the moment has to keep. The avatar is told which one that is, and ends it when the place changes. */
   const now = () => { const m = motor(); avatar.follow(m); return m; };
   /* The throw that is on, from the call until the thing leaves the head: going(false) lets go of it now. */
@@ -73,7 +71,7 @@ export function createHero({ motor, avatar, count = () => {} }) {
     get jumps() { return motor().jumps; },
     set jumps(v) { motor().jumps = v !== false; },
     fly: (to, secs, o) => new Promise(done => fly(now(), to, secs, { ...o, done })),
-    bag(n, o) { avatar.bag(n); count(n, o); },
+    bag(yes = true) { avatar.bag(!!yes); },
     push(vx = 0, vy = 0, vz = 0) { push(motor(), vx, vy, vz); },
     freeze(on = true) { freeze(motor(), on); },
 

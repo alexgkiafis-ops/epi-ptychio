@@ -25,16 +25,15 @@
                       One that has gone takes no press, click or drag, whatever its own style says, and leaves the page when it has faded
      press(code)      a key that means nothing to the game: clicks the button of the panel that has it (button() in pieces.js)
      label(options) → { set, look, show, remove }   words over a point of the 3D: see labels.js
-     place(camera, width, height, wide, world)   once a frame, after the camera is set: puts the labels where they belong (labels.js).
+     place(camera, width, height, wide, world, me)   once a frame, after the camera is set: puts the labels where they belong (labels.js).
                       width and height are the size of the picture in CSS pixels (the window, if left out).
                       world: { solids } of the place (src/engine/physics.js). With it, a label behind a wall is not shown.
-     bag(n | null, { full, from, to })   how many envelopes are left, at the top left (bag.js)
      goal(text | null, at)   what to do now, in one sentence at the top left, and a mark over the point `at` of the 3D (goal.js).
                       → true if the words changed. aim: { text, mark } as it stands now, for the tools
      room({ name, restart, leave } | null)   what the menu offers for the place the player is in: «Ξεκίνα πάλι αυτό το δωμάτιο» if
                       restart is true, «Βγες από εδώ» if leave is. null, or neither: the two rows are not there
      jumps(text)      another word on the jump button of a phone, or null. The same word again costs nothing, so it may be said in every frame
-     keys(yes)        a place has taken the keys that walk: the stick, the jump button and the bag are away
+     keys(yes)        a place has taken the keys that walk: the stick and the jump button are away
      toast({ kind, title, text })   'note' | 'award' | 'rescue' | 'grade': a slip in the corner that goes by itself (toast.js)
      book(model | null, tab)   open the notebook on 'notes' or 'progress', show new numbers in it, or close it
      reading          true while the notebook is open. Its keys are its own (book.js): the game never sees Esc then.
@@ -60,7 +59,7 @@
                         awards: [{ id, name, text, got: date | null }],
                         notes: [{ area, items: [{ id, name, simple, yes, no, formal, symbols: [[sign, words]], asked: ['2024-06 1α'], strength: 0…1, fresh }] }],
                         exams: [{ id: '2026-06', name: 'Ιούνιος 2026', share: 0…1 }] }
-     on.book(tab)     the player pressed «Το σκονάκι» ('notes') or «Πρόοδος» ('progress') in the menu, or asked to close it (null).
+     on.book(tab)     the player pressed «Το σκονάκι» ('notes'), «Βιβλία» ('books') or «Πρόοδος» ('progress') in the menu, or asked to close it (null).
                       Answer with ui.book(…). If nothing answers, the notebook opens with on.model() and closes by itself.
      on.export()   on.copy()   on.import(text, from)   the progress as a file, on the clipboard, and back. from: 'file' or 'text'
                       (pasted), so that the words of the answer can fit what the player did.
@@ -71,13 +70,13 @@
 import { STICK, TITLE } from '../config.js';
 import { pickFile } from '../game/transfer.js';
 import { createAsk } from './ask.js';
-import { createBag } from './bag.js';
 import { createBook } from './book.js';
 import { createGoal } from './goal.js';
 import { BASE, HALT, JUMP, KEYS, KNOB, LOUD, QUIET } from './keys.js';
 import { createLabels } from './labels.js';
 import { maths } from './maths.js';
 import { rows, steer, wire } from './options.js';
+import { shelf } from './books.js';
 import { many, mark, tally } from './sheet.js';
 import { createSpeech } from './speech.js';
 import { createToasts } from './toast.js';
@@ -101,7 +100,6 @@ export function createUI(root, on) {
       <div class="ask" role="group" aria-label="Τι λες;" inert>${[1, 2, 3, 4].map(n => `<button tabindex="-1" hidden><kbd aria-hidden="true">${n}</kbd><span></span></button>`).join('')}</div>
       <div class="dock"><button class="prompt" tabindex="-1"><kbd></kbd><b><span></span></b><span class="what"><span class="code"></span><span class="name"></span></span></button></div>
       <button class="skip" tabindex="-1"><kbd aria-hidden="true">E</kbd><span>Παράλειψη</span></button>
-      <div class="bag" hidden><b></b><span></span></div>
       <div class="goal" hidden><i></i><p></p></div>
       <div class="toasts" aria-hidden="true"></div>
       <button class="mute" tabindex="-1" aria-label="Ο ήχος είναι κλειστός. Άνοιξέ τον." hidden>${QUIET}<kbd aria-hidden="true">M</kbd></button>
@@ -131,6 +129,7 @@ export function createUI(root, on) {
           </div>
           <div class="docs">
             <button class="doc crib" data-book="notes"><b>Το σκονάκι</b><small></small><kbd aria-hidden="true">N</kbd></button>
+            <button class="doc shelf" data-book="books"><b>Βιβλία</b><small></small></button>
             <button class="doc slip" data-book="progress"><b>Πρόοδος</b><small></small><i class="meter"><i></i></i></button>
           </div>
           ${rows(['music', 'effects', 'mute', 'talk', 'lines', 'mouse', 'fps'], 'pause')}
@@ -168,7 +167,7 @@ export function createUI(root, on) {
   const [heard, news] = root.querySelectorAll('.sr[aria-live]');
   const speech = createSpeech(talk, heard, on, root, () => slips());
   const asker = createAsk($('.ask'), { speech, live: heard, on, root, talk });
-  const labels = createLabels($('.labels')), toasts = createToasts($('.toasts'), news), bag = createBag($('.bag'), hud), leap = $('.jump');
+  const labels = createLabels($('.labels')), toasts = createToasts($('.toasts'), news), leap = $('.jump');
   /* The arrow of the goal keeps clear of the sentence itself and, under fingers, of the thumbs. */
   const edges = { left: 0, right: 0, top: 0, bottom: 0, for: '' };
   const goal = createGoal($('.goal'), $('.aim'), { live: news, sound: n => on.sound(n), pad() {
@@ -184,12 +183,17 @@ export function createUI(root, on) {
   let shownRate = null, slow = 0, held = false, page = '', stale = true, shownPanel = null, cleared = 0, named = '', penned = false;
   root.style.setProperty('--stick', STICK + 'px');
   stand.inert = true;
+  /* Our own two fonts (signs/make.mjs) are fetched now and not with the first ∈ or the first q_0, which would show in other letters first. */
+  for (const [font, text] of [['1rem Commissioner', '∈'], ['700 1rem Zero', '0Δ']]) document.fonts?.load(font, text).catch(() => {});
 
   /* A slip does not use up its time where nobody can read it: behind a menu, while a place has the keys that walk (in front of a door
-     or over a sheet it would cover what is played on), and on a phone on its side while somebody talks over a panel, because then
-     the panel, the line and the two thumbs have all of the screen (play.css, «Fingers»). */
+     or over a sheet it would cover what is played on), and on a phone on its side when a panel and a line of talk leave no row
+     between them: the panel hangs from the top there and the line stands at the bottom (play.css, «Fingers»). high: how tall each
+     is, as the browser reports it, so nothing is measured here. SLIP: what a slip needs, with the air around it. */
+  const high = { goal: 0, panel: 0, said: 0 }, SLIP = 92;
   const slips = () => {
-    const full = !!shownPanel && speech.saying && root.dataset.hands === 'touch' && low.matches;
+    const full = !!shownPanel && speech.saying && root.dataset.hands === 'touch' && low.matches && 16 + high.goal + high.panel + SLIP > innerHeight - 18 - high.said;
+    if (full !== root.hasAttribute('data-full')) root.toggleAttribute('data-full', full);
     if (root.dataset.screen !== 'play' || root.hasAttribute('data-keys') || full) toasts.hold(); else toasts.go();
   };
   /* Whoever is not in front cannot be reached with Tab or by a screen reader. */
@@ -248,9 +252,11 @@ export function createUI(root, on) {
     wanted = null;
   };
   const count = () => {
-    const t = tally(on.model?.()), [crib, slip] = root.querySelectorAll('.doc small');
+    const t = tally(on.model?.()), [crib, books, slip] = root.querySelectorAll('.doc small'), found = shelf(), unread = found.filter(b => b.fresh).length;
     crib.textContent = t.notes ? many(t.notes, 'σημείωση', 'σημειώσεις') + (t.fresh ? ` · ${many(t.fresh, 'νέα', 'νέες')}` : '') : 'Άδειο ακόμα';
     crib.parentNode.classList.toggle('fresh', t.fresh > 0);
+    books.textContent = unread ? many(unread, 'αδιάβαστο', 'αδιάβαστα') : found.length ? many(found.length, 'βιβλίο', 'βιβλία') : 'Κανένα ακόμα';
+    books.parentNode.classList.toggle('fresh', unread > 0);
     slip.textContent = t.grade === null ? 'Τίποτα ακόμα' : `${mark(t.grade)} στα 10`;
     $('.doc .meter i').style.setProperty('--k', t.bar);
   };
@@ -379,11 +385,11 @@ export function createUI(root, on) {
   /* The talk box of a phone stands under the panel, and the slips under both, so each has to know how tall the one above it is.
      The browser says so when that changes: nothing is measured by us. Only those who ask are told, not #ui: a custom property
      that changes on the root has every element under it styled again, the whole notebook included. */
-  const tall = (el, name, ...whom) => new ResizeObserver(([e]) => { const h = Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height) + 'px'; for (const w of whom) w.style.setProperty(name, h); }).observe(el);
-  tall(stand, '--panel', talk, $('.toasts')); tall(talk, '--said', $('.toasts'), $('.bag'));
+  const tall = (el, name, ...whom) => new ResizeObserver(([e]) => { const h = Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height); high[name.slice(2)] = h; for (const w of whom) w.style.setProperty(name, h + 'px'); slips(); }).observe(el);
+  tall(stand, '--panel', talk, $('.toasts')); tall(talk, '--said', $('.toasts'));
   /* The goal has the first row of the top left corner, and whatever else lives at the top begins under it: --goal, on the .hud, is how
      far down it reaches, with the gap. It changes a few times a minute at most, and only when the sentence takes another line. */
-  new ResizeObserver(([e]) => { const h = Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height); hud.style.setProperty('--goal', h ? h + 6 + 'px' : '0px'); stale = true; }).observe($('.goal'));
+  new ResizeObserver(([e]) => { const h = Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height); high.goal = h ? h + 6 : 0; hud.style.setProperty('--goal', high.goal + 'px'); stale = true; }).observe($('.goal'));
   /* What the menu offers for the room the player is in. The game does it, and closes the menu. */
   const roomy = $('.pause .here');
   for (const b of roomy.querySelectorAll('[data-room]')) b.onclick = () => { on.sound('click'); (b.dataset.room === 'again' ? on.again : on.leave)?.(); };
@@ -469,16 +475,14 @@ export function createUI(root, on) {
     },
 
     label: options => labels.add(options),
-    place(camera, width = innerWidth, height = innerHeight, wide = 1, world = null) {
+    place(camera, width = innerWidth, height = innerHeight, wide = 1, world = null, me = null) {
       if (stale && !held) labels.keep(zones());
-      labels.place(camera, width, height, wide, world);
-      bag.place(camera, width, height);
-      goal.place(camera, width, height, performance.now() / 1000);
+      labels.place(camera, width, height, wide, world, me);
+      goal.place(camera, width, height, performance.now() / 1000, me);
     },
     labels,
 
     toast(t) { toasts.show(t); },
-    bag: (n, o) => bag.put(n, o),
     goal: (text, at) => goal.put(text, at),
     get aim() { return { text: goal.text, mark: goal.mark }; },
     room(o) {

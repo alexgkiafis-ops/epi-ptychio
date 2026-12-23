@@ -29,7 +29,7 @@
    or beside it: { built: { n, text, whole: true } } or { built: { n, text }, whole: true }.
    Of two such, one wins with all it has: the whole one, however often the other was tried, and otherwise the larger n. */
 
-const KEY = 'study-project/progress', GAME = 'epi-ptychio', VERSION = 1;
+const KEY = 'study-project/progress', GAME = 'epi-ptychio', VERSION = 2;
 const SOON = 400;   /* ms */
 const DEEP = 24;    /* nobody nests this deep, except to break something */
 const PARTS = ['places', 'skills', 'notes', 'saved', 'awards', 'seen'];
@@ -87,6 +87,17 @@ const time = v => v > 0 && v < 4e12 ? +v : 0;
 const tooDeep = (v, n = 0) => typeof v === 'object' && v !== null && (n > DEEP || Object.values(v).some(w => tooDeep(w, n + 1)));
 const whole = (c = {}) => ({ ...c, at: typeof c.at === 'string' && c.at || null, ...Object.fromEntries(PARTS.map(part => [part, is(c[part]) ? c[part] : {}])) });
 
+/* Version 1 had another beginning of Κ25: doors that talked, a lodge under the classroom, twelve envelopes. Nothing of it happens any more, so
+   whoever has played it starts the new one from its first minute, and keeps what he has learned and the notes in his notebook. */
+const OLD = { k25: { places: ['k25', 'k25/doors', 'k25/lodge', 'k25/head'], saved: ['argyris'], awards: ['june-1a', 'first-try', 'nobody', 'novel'] } };
+function renew(id, c) {
+  const old = own(OLD, id);
+  if (!old) return c;
+  for (const [part, ids] of Object.entries(old)) for (const i of ids) delete c[part][i];
+  c.seen = {}; if (old.places.includes(c.at)) c.at = null;
+  return c;
+}
+
 /** Text to { data } or { error }. Whatever has the wrong shape is left out. If the shape ever changes, raise VERSION and bring old data up to it here. */
 function unpack(text) {
   /* Mail programs turn spaces into hard ones, and people copy a little more than they should. */
@@ -97,7 +108,7 @@ function unpack(text) {
   if (!is(d) || d.game !== GAME || tooDeep(d)) return { error: SAY.foreign };
   if (d.version > VERSION) return { error: SAY.newer, newer: true };
   if (!(d.version >= 1) || !is(d.courses)) return { error: SAY.half };
-  const courses = Object.fromEntries(Object.entries(d.courses).filter(([, c]) => is(c)).map(([id, c]) => [id, whole(c)]));
+  const courses = Object.fromEntries(Object.entries(d.courses).filter(([, c]) => is(c)).map(([id, c]) => [id, d.version < 2 ? renew(id, whole(c)) : whole(c)]));
   return { data: { when: time(d.when), wiped: time(d.wiped), courses } };
 }
 

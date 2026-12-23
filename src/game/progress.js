@@ -15,10 +15,8 @@
      seen(course, scene)   saw(course, scene)
      at(course)   went(course, place)     where to go on
      begun(course)        has anything happened in it?
-     of(course)           { saved, seats, bar, signed, doors }, bar: how strong all skills of the course are, on average, 0 to 1, so
-                          every win moves it. signed: how many
-                          envelopes (whoever has `signed` in what a place remembers), doors: how many doors are open (game.shared). The same object until
-                          something in it changes, so whoever looks at every frame only has to compare
+     of(course)           { saved, seats, bar }, bar: how strong all skills of the course are, on average, 0 to 1, so
+                          every win moves it. The same object until something in it changes, so whoever looks at every frame only has to compare
      model(course)        all of it for the notebook, see src/ui/ui.js. null before the first visit. late: true as long as the map is
                           missing: grade and bar are then those of the last time, and the notes are there without their words
      kept()   touch()     something was changed here, or it was changed somewhere else
@@ -109,10 +107,9 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, came
   const begun = id => { const c = save.course(id); return !!c.at || ['places', 'skills', 'notes', 'saved', 'awards', 'seen'].some(k => Object.keys(c[k]).length > 0); };
   const count = o => Object.values(o).filter(Boolean).length;
 
-  const marked = (id, name) => Object.values(save.course(id).places).flatMap(p => Object.values(p ?? {})).filter(v => v?.[name] === true).length;
   function measure(id) {
     const c = save.course(id), saved = count(c.saved), seats = courses[id]?.seats ?? 0;
-    return { saved: Math.min(saved, seats), seats, bar: known[id] ? bar(id) : +c.last?.bar || 0, signed: marked(id, 'signed'), doors: marked(id, 'open') };
+    return { saved: Math.min(saved, seats), seats, bar: known[id] ? bar(id) : +c.last?.bar || 0 };
   }
   function of(id) {
     const s = shown[id] ??= { version: -1, value: null };

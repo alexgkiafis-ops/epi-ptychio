@@ -22,6 +22,8 @@
                use('lever')              walks up to a spot, turns to it, presses E
                walk(right, ahead, secs)  pushes the stick, −1 to 1 as the camera sees it, whatever is in front
                jump()   act()            act() is E, wherever you are: the next line, the spot in front of you
+               still = true              from now on go() and use() leave the camera alone and walk as it looks (W A S D), as one does on
+                                         a floor that is read from above. false: they turn to where they go
    Talking     read()                    until they have finished, or somebody asks. → [{ who, text }…], .ask = { who, text, options } or null
                                          What was said since the last read(), or since travel(). Older lines are in heard
                                          For a picture of somebody talking: use(…), wait(2), shot(…), and then read()
@@ -32,8 +34,8 @@
                down('KeyR')  up('KeyR')  holds it over other steps      type('text')
                click(what)  drag(what, to)   what: a selector, a text on the screen, or [x, y] in pixels
    Time        wait(secs)                of the game, not yours       until('game.mem.open', 10)   some code of the page is true
-   Looking     state()                   what a player knows: place, what is written and where (labels: % of the screen from the left and
-                                         the top), what is near, what the place remembers. console.log it, or use its fields
+   Looking     state()                   what a player knows: place, what is written and where (labels over things, written on things: % of the screen
+                                         from the left and the top; size: how high the letters are, readable from 10), what is near, what the place remembers. console.log it, or use its fields
                shot('name')              a picture of the screen, with what it costs to draw
                run(code, …args)          a function or an expression in the page, where `game` is the game
                ok('label', true?, more)  a check that goes on when it fails (needs no await). A script with a failed one ends with 1

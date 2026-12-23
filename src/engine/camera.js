@@ -17,14 +17,15 @@ export const fit = (reach, across, wide) => Math.max(1, across / 2 * wide / SIDE
 /** wide: how much further away a frame has to be on this screen, see wide() in shot.js. */
 export const follow = (yaw = 0) => ({ yaw, pitch: PITCH.start, reach: FAR, tilt: PITCH.start, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, spinX: 0, spinY: 0, idle: 9, settled: false, frame: null, wide: 1 });
 
-/** Follow from another distance and height: { reach, pitch, yaw, up, across }, whichever matter. The player still turns the camera,
+/** Follow from another distance and height: { reach, pitch, yaw, up, across, about }, whichever matter. The player still turns the camera,
     but it no longer drifts behind him: whoever asks for a frame wants what lies on the ground to keep still. null: as before.
     across: metres from side to side round the player that every screen has to show. Without it, as many as it stands away: on a phone
     held upright it is then as near him as anywhere else, and he is not a dot.
+    about: { x, z, k } looks at a point between the player (k 0) and this one (1), so that what he walks on stays in the picture.
     It is there at the next track(). Getting there smoothly is the lens's work (shot.js). */
 export function reframe(c, f) {
   const was = c.frame ? c.frame.was : c.pitch;
-  c.frame = f ? { reach: f.reach ?? FAR, across: f.across ?? f.reach ?? FAR, up: f.up ?? EYE, top: Math.min(STEEP, Math.max(PITCH.max, (f.pitch ?? 0) + .2)), was } : null;
+  c.frame = f ? { reach: f.reach ?? FAR, across: f.across ?? f.reach ?? FAR, up: f.up ?? EYE, about: f.about ?? null, top: Math.min(STEEP, Math.max(PITCH.max, (f.pitch ?? 0) + .2)), was } : null;
   c.pitch = f?.pitch ?? was;
   if (f?.yaw !== undefined) c.yaw = f.yaw;
   c.settled = false;
@@ -78,7 +79,8 @@ export function track(c, world, who, dt, snap = false) {
   }
 
   const up = c.frame ? c.frame.up : EYE, close = c.frame ? Math.min(CLOSE, c.frame.reach * stretch(c) * .9) : CLOSE;
-  c.tx = who.x; c.tz = who.z;
+  const a = c.frame?.about, lean = a ? a.k ?? .6 : 0;
+  c.tx = a ? who.x + (a.x - who.x) * lean : who.x; c.tz = a ? who.z + (a.z - who.z) * lean : who.z;
   c.ty += (who.y + up - c.ty) * ease(13);
   const ground = Math.min(who.y, c.ty - up);
 

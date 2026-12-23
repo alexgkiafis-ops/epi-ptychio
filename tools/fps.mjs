@@ -56,7 +56,7 @@ try {
   await fresh.until('!!window.game && Object.values(game.audio.parts.shelves.voices).length === 5', 90000);
   const auto = await fresh.run(async s => {
     game.begin(); game.glide = 1; game.choose('lines', 'auto'); game.warp(9, 2, Math.PI / 2, .1);
-    for (const end = performance.now() + 14000; performance.now() < end && game.pace.tried >= 0;) await new Promise(r => setTimeout(r, 200));
+    for (const end = performance.now() + 14000; performance.now() < end && !game.pace.settled;) await new Promise(r => setTimeout(r, 200));
     const { cost, count } = await game.bench.tools(), r = await count(s), info = game.view.renderer.info.render;
     return { ...r, ms: cost(game), calls: info.calls, triangles: info.triangles, size: `${game.view.width}×${game.view.height}` };
   }, SECONDS);

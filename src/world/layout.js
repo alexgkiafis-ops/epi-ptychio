@@ -202,7 +202,7 @@ export const GATE = {
   bay: { x0: STOA_PILLARS[1][0] + .35, x1: STOA_PILLARS[2][0] - .35, z: STOA_PILLARS[1][1] + .12 }
 };
 
-/** Where Γιαγιά Περιστέρα sits: on the kerb of the bed with the big trees, near its corner by the place where the game starts, with her
+/** Where Γιαγιά sits: on the kerb of the bed with the big trees, near its corner by the place where the game starts, with her
     legs over its west edge. yaw: where she faces, a little towards whoever starts. wool, bag: her basket on one side of her and the
     player's bag on the other, on the same kerb. The points are worked out from the corner of the bed, so they move with it. */
 export const GRANNY = (() => {
@@ -302,6 +302,9 @@ export function stack(step) {
   world.grid = null;
   return world;
 }
+
+/** Granny has left for the village: nothing solid is on the kerb any more. */
+export function unseat() { const i = solids.findIndex(s => s.tag === 'granny'); if (i >= 0) { solids.splice(i, 1); world.grid = null; } }
 
 /** The same yard at any step, without touching the one that is being played. For the tests. */
 export const worldAt = step => ({ solids: [...solids.slice(0, FIXED), ...stacked(step)], surface, slide });

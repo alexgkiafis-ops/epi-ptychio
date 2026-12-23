@@ -344,6 +344,17 @@ const ANIMALS = {
     k.ears(.14, .92, k.leaf(.74, .11, .05), k.inner(C.fur, C.alt[1]), { rest: [-.1, 0, -.42], move: [.2, .4] });
   } },
 
+  /* The player's own kind: a round grey head, a green shimmer at the neck, orange eyes, a short soft beak with its white saddle. */
+  pigeon: { fur: '#a0a3b0', alt: '#dcdce0', eye: '#ff9d1e', nose: '#d99a74', hands: 'wing', feet: 'claw', tail: 'fan', lids: .16, open: 26, colours: ['#6e9a8a', '#8f7ab0'], make(k, C) {
+    const beak = ramp('#c98a68');
+    k.skull([[-.04, .3, .3], [.2, .45, .43], [.55, .46, .46, 0, .02], [.86, .33, .34], [1, .1, .1]]);
+    k.face((g, fx, fy, w, h) => { g.fillStyle = '#8f7ab0'; g.fillRect(0, h - 5, w, 5); g.fillStyle = '#6e9a8a'; g.fillRect(0, h - 9, w, 4); g.fillStyle = C.alt[2]; for (let i = 0; i < 18; i++) g.fillRect((i * 37) % 96, (i * 11) % 34, 3, 1.2); });
+    k.eye({ a: .125, v: .6, r: .1, front: .5, pupil: .5 });
+    k.snout(.4, .36, 22, [[0, .12, .1], [.2, .085, .07], [.36, .015, .02, 0, -.04]], { top: beak, nose: 0 });
+    k.put('head', lens(k.u(.1), k.u(.05), 6, k.u(.05), k.u(.01)), k.plain('#f4f1f0', 8, 8), 0, .5, .44);
+    k.jaw([[0, .09, .04], [.2, .06, .03], [.3, .01, .01]], { skin: beak });
+  } },
+
   gull: { fur: '#f4f2ea', alt: '#9aa2ae', nose: '#f0b21e', hands: 'wing', feet: 'web', tail: 'fan', lids: .3, frown: .3, open: 30, perch: .12, make(k, C) {
     const bill = ramp('#f0b21e');
     k.skull([[-.04, .26, .26], [.2, .42, .42], [.55, .43, .45, 0, .02], [.86, .31, .33], [1, .1, .1]]);

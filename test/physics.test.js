@@ -47,6 +47,16 @@ test('walking off a ledge falls, stepping off a kerb does not', () => {
   assert.ok(air > 5); near(c.y, 0);
 });
 
+test('a stair of steps exactly one step high is walked up and down without a jump and without leaving the ground', () => {
+  /* Heights as a lane from y 5 to y 1 has them: many of these sums round down. */
+  const steps = Array.from({ length: 20 }, (_, i) => box(1 + i, 30, -2, 2, 0, 1 + (i + 1) * .2)), world = { floor: 1, solids: steps };
+  const b = run(world, body(0, 1, 0), 3, 0, 8);
+  near(b.y, 5);
+  let air = 0;
+  for (let i = 0; i < 60 * 9 && b.x > 0; i++) { b.vx = -3; move(world, b, 1 / 60, 20); air += !b.grounded; }
+  near(b.y, 1); assert.equal(air, 0);
+});
+
 test('fast movement and long frames do not tunnel through walls', () => {
   const world = { solids: [box(2, 2.2, -10, 10, 0, 3)] };
   for (const dt of [1 / 240, 1 / 60, 1 / 10, .25]) {

@@ -279,6 +279,18 @@ export const EXTRA = {
     add('chest', tube([[y, r * 1.04, r * .86], [y + B.T * .2, r * .9, r * .74]], 8, { spin: .5, ends: [false, false] }), pic);
     add('chest', slab(r * .5, B.T * .42, r * .16), pic, pose(r * .46, y - B.T * .38, B.rz * .98, 0, 1, -.08, .1));
   } },
+  /* What a grandmother has: her hair in a knot, and a knitted shawl over her shoulders that is pinned in front. */
+  bun: { make(x) { const { k, add } = x, S = k.S, p = k.skin.at(0, .84).p; add('head', tube([[-S * .15, S * .07], [0, S * .2], [S * .16, S * .1]], 6), plain(ramp(x.look.hair ?? '#dcdce0'), 12, 8), pose(0, p[1] + S * .12, p[2] + S * .02, 0, 1, -.5)); } },
+  shawl: { make(x) {
+    const { B, add } = x, { T, br, rx, rz } = B, c = ramp(x.look.shawl ?? '#8d57b4'), a = ramp(x.look.shawl2 ?? '#b586d6'), wide = Math.max(br, rx);
+    add('chest', tube([[T * .36, wide * 1.1, rz * 1.2, 0, B.bulge], [T * .72, wide * 1.12, rz * 1.12, 0, B.bulge * .5], [T * .98, br * .74, br * .7], [T * 1.08, br * .5, br * .48]], 9, { spin: .5, ends: [false, false], warp: (i, j) => j ? 1 : i % 2 ? 1.05 : .97 }),
+      cloth(64, 24, [...c, ...a, '#d99a35'], (g, w, h) => {
+        fill(g, w, h, c[3], c[2], c[1]);
+        g.strokeStyle = a[3]; g.lineWidth = 1; for (const y of [7, 12, 17]) { g.beginPath(); for (let i = 0; i <= w; i += 4) g.lineTo(i, y + (i / 4 % 2 ? 1.6 : -1.6)); g.stroke(); }
+        g.fillStyle = c[0]; for (let i = 0; i < w; i += 4) g.fillRect(i, h - 3, 2, 3);
+        g.fillRect(w / 2 - .6, 5, 1.2, h); g.fillStyle = '#d99a35'; g.fillRect(w / 2 - 2, 4, 4, 4);
+      }));
+  } },
   bowtie: { make(x) { const { B, add } = x, r = B.br * .3, c = plain(ramp(x.look.tie ?? '#d8321f'), 8, 8); for (const s of [1, -1]) add('chest', tube([[0, r * .12, r * .12], [r, r * .2, r * .62]], 4, { spin: .5 }), c, pose(0, B.T * .92, B.rz * .78, 0, 1, 0, -s * Math.PI / 2)); } },
   bag: { before(x) { x.chest.push((g, w, h) => { g.strokeStyle = '#5a3a22'; g.lineWidth = 2.4; g.beginPath(); g.moveTo(w * .25, 0); g.lineTo(w * .75 + 4, h * .78); g.moveTo(w * .25, 0); g.lineTo(-6, h * .2); g.moveTo(w + 4, h * .15); g.lineTo(w * .75 + 4, h * .78); g.stroke(); }); },
     make(x) { const { B, add } = x, c = ramp(x.look.pack ?? '#8a5a2a'); add('chest', slab(B.rz * 1.5, B.T * .42, B.br * .5), cloth(16, 12, [...c, '#f2c230'], (g, w, h) => { fill(g, w, h, c[3], c[2], c[1]); g.fillStyle = c[0]; g.fillRect(0, 3, w, 1.2); g.fillStyle = '#f2c230'; g.fillRect(w / 2 - 1, 3, 2, 2.4); }), pose(B.rx * 1.12, -B.T * .16, 0, Math.PI / 2)); } },

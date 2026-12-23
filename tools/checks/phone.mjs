@@ -48,7 +48,9 @@ await inspect(async (page, ok) => {
   const first = (await talk()).text;
   ok('a tap on the words shows them all at once', await press('.talk') && (await sleep(80), (await talk()).saying && !(await talk()).typing));
   await page.tap(560, 90); await sleep(150);
-  ok('a tap on the picture goes on talking', (await talk()).typing && (await talk()).text !== first);
+  /* A line that has been read leaves with a tap, and the next one is asked for. */
+  ok('a tap on the picture sends the line away', !(await talk()).saying);
+  ok('and the prompt is back for the next one', await press('.prompt') && (await sleep(150), (await talk()).typing) && (await talk()).text !== first);
   await page.run(() => { game.ui.hush(); game.warp(-7, 3.5, Math.PI, .16); }); await sleep(300);
 
   /* ---------- Pausing ---------- */

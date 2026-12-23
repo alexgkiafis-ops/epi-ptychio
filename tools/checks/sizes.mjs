@@ -32,7 +32,7 @@ const playing = async ([side, bottom]) => {
   return { out, small };
 };
 const menu = () => {
-  const box = document.querySelector('.pause'), rows = [...box.querySelectorAll('.row')], out = [], at = e => e.getBoundingClientRect();
+  const box = document.querySelector('.pause'), rows = [...box.querySelectorAll('.row')].filter(e => e.getClientRects().length), out = [], at = e => e.getBoundingClientRect();
   const reach = (el, name) => {
     el.scrollIntoView({ block: 'nearest' });
     const r = at(el);

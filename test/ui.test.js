@@ -425,3 +425,76 @@ test('whatever a save file carries is shown as text', () => {
     + progress({ course: { code: bad, name: bad }, grade: 1, bar: 1, saved: [{ id: 'x', name: bad, line: bad }], awards: [{ id: 'x', name: bad, text: bad, got: bad }], exams: [{ id: 'x', name: bad, share: 1 }] });
   assert.ok(!html.includes('<img'));
 });
+
+/* ---------- The fonts of our own, and what the stylesheets must not lose ---------- */
+const sheetOf = name => readFileSync(new URL(`../src/ui/${name}`, import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '');
+/** Which signs a TrueType file holds and how wide each is, read from its own tables. */
+function readFont(file) {
+  const v = new DataView(file.buffer, file.byteOffset, file.byteLength), tables = {};
+  for (let i = 0; i < v.getUint16(4); i++) { const at = 12 + i * 16; tables[String.fromCharCode(...file.subarray(at, at + 4))] = { at: v.getUint32(at + 8), size: v.getUint32(at + 12) }; }
+  let sum = 0;
+  for (let i = 0; i < file.length; i += 4) sum = (sum + v.getUint32(i)) >>> 0;
+  const map = tables.cmap.at + 12, segs = v.getUint16(map + 6) / 2, signs = {};
+  for (let s = 0; s < segs - 1; s++) {
+    const to = v.getUint16(map + 14 + s * 2), from = v.getUint16(map + 16 + segs * 2 + s * 2), delta = v.getUint16(map + 16 + segs * 4 + s * 2);
+    for (let c = from; c <= to; c++) { const glyph = (c + delta) & 0xffff, a = v.getUint32(tables.loca.at + glyph * 4), b = v.getUint32(tables.loca.at + glyph * 4 + 4);
+      signs[String.fromCodePoint(c)] = { wide: v.getUint16(tables.hmtx.at + glyph * 4), drawn: b > a && v.getInt16(tables.glyf.at + a) > 0 }; }
+  }
+  return { sum, em: v.getUint16(tables.head.at + 18), up: v.getInt16(tables.hhea.at + 4), down: -v.getInt16(tables.hhea.at + 6), signs };
+}
+const ranged = css => new Set(css.split(',').flatMap(r => { const [a, b = a] = r.trim().replace(/^U\+/i, '').split('-').map(h => parseInt(h, 16)); return Array.from({ length: b - a + 1 }, (_, i) => String.fromCodePoint(a + i)); }));
+
+test('the signs of the course are a font of our own, the same on every computer, and part of the family Commissioner', async () => {
+  const { build, SIGNS } = await import('../src/ui/signs/make.mjs'), made = build();
+  for (const [name, file] of Object.entries(made)) assert.deepEqual(new Uint8Array(readFileSync(new URL(`../src/ui/signs/${name}`, import.meta.url))), file, `${name} is not what make.mjs draws: node src/ui/signs/make.mjs`);
+  const font = readFont(made['signs.ttf']);
+  assert.equal(font.sum, 0xb1b0afba, 'the file adds up as a font must');
+  assert.deepEqual([font.em, font.up, font.down], [1000, 1017, 206], 'a line of it is a line of Commissioner, so no sign makes a line taller');
+  assert.equal(Object.keys(font.signs).sort().join(''), [...SIGNS].sort().join(''));
+  for (const c of '∈∉∅⊆⊂∩∪≠≤≥→←⇒⇔ℕ∀∃◦⊢√') assert.ok(font.signs[c]?.drawn && font.signs[c].wide > 300, `${c} is drawn`);
+  /* The stylesheet asks for exactly these signs, for every weight: a face for other weights would not be joined to the letters. */
+  const face = sheetOf('style.css').match(/@font-face\{font-family:Commissioner;font-weight:100 900;[^}]*signs\.ttf[^}]*unicode-range:([^};]+)/);
+  assert.ok(face, 'style.css has the face');
+  assert.deepEqual([...ranged(face[1])].sort(), Object.keys(font.signs).sort());
+  /* What Commissioner has itself stays with it. */
+  for (const c of '−×·…′=+<>') assert.ok(!font.signs[c], `${c} is Commissioner's own`);
+});
+
+test('the 0 of the big letters has nothing inside it, so that q_0 is never q_8', async () => {
+  const { build } = await import('../src/ui/signs/make.mjs'), font = readFont(build()['zero.ttf']);
+  assert.deepEqual(Object.keys(font.signs).sort(), ['0', 'Δ'], 'and a Δ that is not an O');
+  assert.deepEqual([font.em, font.up, font.down, font.signs['0'].wide], [850, 750, 200, 350], 'the measures of Handjet, so that nothing moves');
+  const css = sheetOf('style.css');
+  assert.match(css, /@font-face\{font-family:Zero;[^}]*zero\.ttf[^}]*unicode-range:U\+0030,U\+0394\}/);
+  assert.match(css, /--big:Zero,Handjet,/, 'and it comes before Handjet wherever the big letters are used');
+});
+
+test('a panel that has gone takes no press, and neither does anything behind a menu', () => {
+  const css = sheetOf('play.css'), ui = readFileSync(new URL('../src/ui/ui.js', import.meta.url), 'utf8');
+  assert.match(css, /#ui \.panel:not\(\.on\) \*\{pointer-events:none!important\}/, 'whatever the place itself says about its buttons');
+  assert.match(ui, /stand\.inert = !el/); assert.match(ui, /hud\.inert = s !== 'play'/);
+});
+
+test('every shade does something on every kind of label: chalk and bare words change the colour of their letters', () => {
+  const css = sheetOf('play.css');
+  for (const shade of ['hot', 'good', 'bad']) assert.match(css, new RegExp(`\\.label:is\\(\\.slate,\\.bare\\)\\.${shade}\\{--pen:`), shade);
+  for (const shade of ['hot', 'good', 'bad']) assert.match(css, new RegExp(`\\.label\\.slate\\.dark\\.${shade}\\{--pen:`), `slate dark ${shade}`);
+  assert.match(css, /\.label\.slate>span\{[^}]*color:var\(--pen\)/); assert.match(css, /\.label\.speech\.bare>span\{[^}]*color:var\(--pen\)/);
+  assert.match(css, /\.label\.dim>span\{opacity/);
+});
+
+test('no layer of the crib sheet is as big as the sheet: each is a small tile, and the desk is a layer that scrolls', () => {
+  const css = sheetOf('book.css'), crib = css.match(/\.crib\{[^}]*\}/)[0];
+  const layers = crib.match(/background-image:([^;]+);/)[1].split(/,\s*(?=linear-gradient)/), sizes = crib.match(/background-size:([^;}]+)/)[1].split(',');
+  assert.equal(sizes.length, layers.length);
+  for (const size of sizes) assert.match(size, /^(100% 32px|32px (var\(--fold\)|calc\(2\*var\(--fold\)\))|var\(--sq\) var\(--sq\))$/, `${size}: a gradient as big as the sheet is painted again for every piece of the screen`);
+  assert.match(css, /\.desk\{[^}]*background:#[0-9a-f]{6}[^}]*will-change:transform/);
+});
+
+test('the cursor of a menu follows the mouse only when the mouse itself has moved', async () => {
+  globalThis.addEventListener ??= () => {};
+  const { wandered } = await import('../src/ui/options.js');
+  assert.equal(wandered({ x: NaN, y: NaN }, 100, 200), false, 'the first that is heard of it says nothing about moving');
+  assert.equal(wandered({ x: 100, y: 200 }, 100, 200), false, 'a menu that opens under a mouse lying still');
+  assert.equal(wandered({ x: 100, y: 200 }, 101, 200), true);
+});

@@ -1,14 +1,13 @@
-/* The settings as rows: sliders, ticks and one choice of three. A change goes out through on.set at once.
+/* The settings as rows: sliders, ticks and choices. A change goes out through on.set at once.
    The key printed in a row is hidden from a player who has no keys (style.css, data-hands). */
-import { LINES } from '../config.js';
 
-const percent = v => Math.round(v * 100), size = lines => `${Math.round(lines * 16 / 9)}×${lines}`;
+const percent = v => Math.round(v * 100);
 const SLOP = 8;   /* pixels a finger may wander before it means it */
 const ROWS = {
   music: { label: 'Μουσική', min: 0, max: 1, step: .05, show: percent },
   effects: { label: 'Εφέ', min: 0, max: 1, step: .05, show: percent },
   mute: { label: 'Σίγαση', key: 'M' },
-  lines: { label: 'Ανάλυση', pick: [['auto', 'Αυτόματη', 'όσο αντέχει'], ['normal', 'Κανονική', size(LINES.normal)], ['low', 'Χαμηλή', size(LINES.low)]] },
+  lines: { label: 'Εικόνα', pick: [['auto', 'Αυτόματη', 'όσο αντέχει'], ['sharp', 'Καθαρή', 'μικρά pixels'], ['normal', 'Κανονική', 'μεγάλα pixels'], ['low', 'Πρόχειρη', 'πιο γρήγορη']] },
   talk: { label: 'Διάλογοι', pick: [['press', 'Περιμένουν', 'μέχρι να πατήσεις'], ['auto', 'Μόνοι τους', 'με την ώρα τους']] },
   mouse: { label: 'Ταχύτητα κάμερας', min: .2, max: 3, step: .1, show: v => v.toFixed(1).replace('.', ',') + '×' },
   fps: { label: 'Μετρητής fps', key: 'F3' }

@@ -1,8 +1,9 @@
-/* The two papers of the notebook as HTML, made from the model the game hands over (its shape is in ui.js).
+/* The papers of the notebook as HTML, made from the model the game hands over (its shape is in ui.js).
    Nothing here touches the page, so it is tested without a browser. Style: book.css.
 
      notes(model, area) → HTML    «Το σκονάκι»: the crib sheet, showing the area with that index
      progress(model) → HTML       «Πρόοδος»: the grade today, who is back in class, awards, past exams
+     books(shelf) → HTML          «Βιβλία»: the covers of what has been found (shelf() of books.js), or a quiet line when there is nothing
      tally(model) → { notes, fresh, grade, bar }   for the two buttons of the pause menu
      first(model) → the index of the first area with something new in it, or −1
      asked('2024-06 1α') → 'Ιούν 2024 · 1α'      asked('2021-06-1500 1β') → 'Ιούν 2021 (15:00) · 1β', one of two sittings that month
@@ -44,6 +45,10 @@ export function tally(model) {
   return { notes: items.length, fresh: items.filter(i => i.fresh).length, grade: model?.grade ?? null, bar: unit(model?.bar) };
 }
 export const first = model => (model?.notes ?? []).findIndex(a => (a.items ?? []).some(i => i.fresh));
+
+/* ---------- Τα βιβλία ---------- */
+export const books = shelf => shelf.length ? `<ul class="shelf">${shelf.map(b => `<li><button type="button" data-read="${safe(b.id)}"><b>${safe(b.title)}</b><i class="seal" aria-hidden="true"></i><small>${safe(b.about)}</small>${b.fresh ? '<em>νέο</em>' : ''}</button></li>`).join('')}</ul>`
+  : '<p class="nothing">Άδειο ράφι. Ό,τι βιβλίο μαζέψεις μπαίνει εδώ.</p>';
 
 /* ---------- Το σκονάκι ---------- */
 /* Pen strokes, so that a tick looks the same on every machine and never like a form's. */

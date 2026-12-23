@@ -1,7 +1,7 @@
 /* The bag of the pigeon: a strap across its chest with a bronze pigeon for a buckle, a leather pouch behind its left hip, where whoever
-   plays always sees it, and in it a corner for every envelope that is left. They are ordinary parts of the pigeon (pigeon.js), the last
-   ones, so the bag costs no object of its own: with n envelopes only the first of its triangles are drawn.
-     pouch()      [[shape, picture], …] around its own middle, mouth up, front towards +z. The last ENVELOPES of them are the envelopes
+   plays always sees it, and the notebook sticking out of it. They are ordinary parts of the pigeon (pigeon.js), the last ones, so the
+   bag costs no object of its own: without it they are not drawn.
+     pouch()      [[shape, picture], …] around its own middle, mouth up, front towards +z
      bagParts()   the same on the pigeon, with the strap and the buckle, in the axes of its torso */
 import { fill, paint } from '../engine/paint.js';
 import { placed, pose, shape } from '../engine/shapes.js';
@@ -32,7 +32,7 @@ const art = () => ({
   strap: paint(12, 6, leather, (g, w, h) => { fill(g, w, h, '#a86c36', '#8a5429', '#6b3f20'); g.fillStyle = '#c68b4c'; g.fillRect(0, 1, w, .8); g.fillRect(0, h - 1.8, w, .8); }, { grain: 8 }),
   front: paint(30, 22, leather, (g, w, h) => {
     fill(g, w, h, '#a86c36', '#8a5429', '#6b3f20');
-    /* The flap, folded back so that the envelopes stick out. */
+    /* The flap, folded back so that the notebook sticks out. */
     g.fillStyle = '#4a2a16'; g.fillRect(0, h * .42, w, 1.2); g.fillStyle = '#c68b4c'; g.fillRect(1, 1, w - 2, .9);
     for (let x = 2; x < w - 1; x += 3) g.fillRect(x, h - 2.6, 1.4, .8);
     g.fillStyle = '#4a2a16'; g.fillRect(0, h - 1.2, w, 1.2);
@@ -40,7 +40,7 @@ const art = () => ({
   side: paint(8, 22, leather, (g, w, h) => fill(g, w, h, '#8a5429', '#6b3f20', '#4a2a16'), { grain: 8 }),
   bronze: paint(12, 12, ['#6b4312', '#a9701f', '#d99a35', '#ffd98a'], (g, w, h) => { fill(g, w, h, '#ffd98a', '#d99a35', '#a9701f'); }, { grain: 10 }),
   paper: paint(8, 10, ['#c9ab74', '#fff6df', '#ffffff'], (g, w, h) => { g.fillStyle = '#fff6df'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9ab74'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, h * .75); g.lineTo(w / 2, h * .35); g.lineTo(w, h * .75); g.stroke(); }, { grain: 4 }),
-  wax: paint(6, 6, ['#a81f16', '#d8321f', '#f58a6a'], (g, w, h) => fill(g, w, h, '#f58a6a', '#d8321f', '#a81f16'))
+  book: paint(12, 10, ['#1f4470', '#2f5fa8', '#5f8fd0', '#fff6df'], (g, w, h) => { fill(g, w, h, '#5f8fd0', '#2f5fa8', '#1f4470'); g.fillStyle = '#fff6df'; g.fillRect(3, 2, 6, 3); }, { grain: 6 })
 });
 
 /* The buckle: a small pigeon seen from its side, in one flat piece that stands out from the strap. */
@@ -50,27 +50,18 @@ const buckle = () => shape(tri => {
   OUTLINE.forEach((p, i) => { const q = OUTLINE[(i + 1) % n]; tri(v(mid, D * 1.5), v(p, D), v(q, D)); tri(v(p, 0), v(q, 0), v(q, D)); tri(v(p, 0), v(q, D), v(p, D)); });
 }, { flat: true });
 
-/* An envelope standing in the bag, of which only the upper part shows. */
-const letter = (x, z, tall, w, turn) => placed(crate(-w / 2, w / 2, -.04, tall, -.006, .006, { Z: ALL, z: ALL, Y: ALL }), pose(x, 0, z, 0, 1, 0, turn));
-
-export const ENVELOPES = 12;
 const W = .29, H = .4, D = .085, MOUTH = H / 2 - .02;
 let pictures = null;
 
 export function pouch() {
-  const P = pictures ??= art(), parts = [
+  const P = pictures ??= art();
+  return [
     [crate(-W, W, -H / 2, H / 2, D - .02, D, { all: ALL }), P.front],
     [crate(-W, W, -H / 2, H / 2 - .05, -D, D - .02, { x: ALL, X: ALL, y: ALL, z: ALL }), P.side],
-    /* The thirteenth, apart from the rest, and its wax. */
-    [letter(W - .07, .045, MOUTH + .2, .13, -.12), P.paper],
-    [placed(crate(-.045, .045, -.045, .045, 0, .02, { all: ALL }), pose(W - .085, MOUTH + .09, .05, 0, 1, 0, .78)), P.wax]
+    /* What sticks out of it: the notebook, a little askew, and a leaf that has come loose. */
+    [placed(crate(-.16, .16, -.04, .15, -.025, .025, { all: ALL }), pose(-.06, MOUTH, -.015, 0, 1, 0, .07)), P.book],
+    [placed(crate(-.07, .07, -.04, .13, -.006, .006, { Z: ALL, z: ALL, Y: ALL }), pose(W - .1, MOUTH, .035, 0, 1, 0, -.16)), P.paper]
   ];
-  /* Two rows of six. The back row stands higher, and the first to leave is the last one drawn. */
-  for (let i = 0; i < ENVELOPES; i++) {
-    const back = i < 6, k = i % 6;
-    parts.push([letter(-W + .055 + k * .078, back ? -.05 : 0, MOUTH + (back ? .23 : .13) + .025 * ((i * 5) % 3 - 1), .115, .09 * ((i * 7) % 3 - 1)), P.paper]);
-  }
-  return parts;
 }
 
 export function bagParts() {

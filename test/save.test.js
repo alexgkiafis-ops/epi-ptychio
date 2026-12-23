@@ -2,8 +2,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSave } from '../src/game/save.js';
-import { DOORS } from '../src/courses/k25/doors/data.js';
-import { built, judge, machine, mine, text, tie } from '../src/courses/k25/doors/mind.js';
 
 const KEY = 'study-project/progress', NOW = new Date(2026, 11, 23, 14, 46).getTime();
 /** One browser. Two saves over it are two tabs. */
@@ -15,7 +13,7 @@ function browser(kept = {}) {
 }
 const tab = (b, now = () => NOW) => createSave({ store: b.store, now });
 const plain = v => JSON.parse(JSON.stringify(v));
-const file = (courses, more) => JSON.stringify({ game: 'epi-ptychio', version: 1, when: NOW, courses, ...more });
+const file = (courses, more) => JSON.stringify({ game: 'epi-ptychio', version: 2, when: NOW, courses, ...more });
 /** Runs f as if in a page, and returns what fires its events. */
 function page(f) {
   const heard = {}, listen = (type, fn) => (heard[type] ??= []).push(fn), was = [globalThis.document, globalThis.addEventListener];
@@ -75,7 +73,7 @@ test('a file that is not ours, or half of it, or from the future, changes nothin
     'Δεν έχει τίποτα': ['', '  \n', null, undefined],
     'δεν αναγνωρίζει': ['καλημέρα', '{}', '[]', '42', 'null', '{"game":"tetris"}', '{ not json', '"epi"', '['.repeat(1e5), '\u0000\u0001PK', { courses: {} }],
     'Λείπει ένα κομμάτι': [whole.slice(0, -40), whole.slice(5, 60), '{"game":"epi-ptychio"}', file([]), file({}, { version: 'x' }), file({}, { version: 0 })],
-    'νεότερη έκδοση': [file({}, { version: 2 })]
+    'νεότερη έκδοση': [file({}, { version: 3 })]
   };
   for (const [message, texts] of Object.entries(cases)) for (const text of texts) for (const r of [a.read(text), a.merge(text)]) {
     assert.equal(r.ok, false); assert.ok(r.error.includes(message), `${String(text).slice(0, 30)} → ${r.error}`);
@@ -166,21 +164,15 @@ test('what is finished wins over what is not, however often the other was tried,
   }
 });
 
-test('a door that was finished stays finished, in the shape that the head writes: whole beside what was built', () => {
-  for (const id of ['voula', 'neos']) {
-    const door = DOORS[id], right = machine(door), [p, u] = right.moves.find(([p, u]) => mine(door, p, u)), hole = tie(door, right, p, u, null);
-    assert.ok(!judge(door, right) && judge(door, hole));
-    const finished = { been: true, built: { n: 2, text: text(right) }, whole: true, open: true }, turned = Object.fromEntries(Object.entries(finished).reverse());
-    const tried = { built: { n: 9, text: text(hole) }, been: true, invited: true }, long = { ...finished, built: { n: 12, text: text(right) } };
-    for (const [here, ...come] of [[finished, tried], [turned, tried], [tried, finished], [tried, turned], [finished, tried, finished], [tried, finished, tried], [tried, long, finished]]) for (const later of [1, -1]) {
-      const a = tab(browser(), () => NOW), mem = a.course('k25').places['k25/doors'] = { [id]: plain(here) }, memo = mem[id];
-      a.keep();
-      come.forEach((c, i) => a.merge(file({ k25: { places: { 'k25/doors': { [id]: c } } } }, { when: NOW + later * (i + 1) })));
-      assert.ok(mem[id] === memo && memo.whole && memo.open);
-      assert.equal(judge(door, built(door, memo.built)), null, `${id}: ${JSON.stringify(memo.built)}`);
-      assert.equal(memo.built.n, come.includes(long) ? 12 : 2, 'the number comes with its text');
-    }
-  }
+test('a save from the old beginning of Κ25 leads to the new one, and keeps what was learned', () => {
+  const old = { version: 1 }, k25 = { at: 'k25/lodge', places: { k25: { sheet: true, desk: true }, 'k25/doors': { neos: { open: true } }, 'k25/head': { x: 1 }, 'k25/coast': { at: 'tolls' } },
+    skills: { 'dfa-run': { n: 2 } }, notes: { 'dfa-run': 1 }, saved: { argyris: NOW }, awards: { 'june-1a': NOW, novel: NOW }, seen: { door: true } }, campus = { places: { yard: { bag: true, hello: true } } };
+  const fresh = { at: null, places: { 'k25/coast': { at: 'tolls' } }, skills: k25.skills, notes: k25.notes, saved: {}, awards: {}, seen: {} };
+  const a = tab(browser({ [KEY]: file({ k25, campus }, old) }));
+  assert.deepEqual(plain(a.course('k25')), fresh, 'out of the browser'); assert.deepEqual(plain(a.course('campus').places), campus.places);
+  const c = tab(browser()); assert.ok(c.merge(file({ k25 }, old)).ok); assert.deepEqual(plain(c.course('k25')), fresh, 'and out of a file');
+  const n = tab(browser()); n.merge(file({ k25 })); assert.deepEqual(plain(n.course('k25')), k25, 'whoever has done them in the new game keeps them');
+  assert.ok(tab(browser()).merge(file({ k25: { at: 'k25/head' }, k04: { saved: 7 } }, old)).ok, 'whatever is missing or broken in it');
 });
 
 test('you go on from where whoever has done more had got to', () => {
