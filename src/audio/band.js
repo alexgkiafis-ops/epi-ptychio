@@ -33,6 +33,8 @@ export const BAND = {
   kick: { sit: 0, wet: .04 }, snare: { sit: -3, wet: .14 }, clap: { sit: -5, wet: .2 }, hat: { sit: -12, wet: .05 },
   tom: { sit: -1, wet: .2 }, wood: { sit: -7, wet: .25 }, tamb: { sit: -7, wet: .15 }
 };
-/** Made at the start: what the yard needs, and every change from one piece to another. */
-export const FIRST = ['bouzouki', 'guitar', 'bass', 'flute', 'choir', 'cello', 'celesta', 'pad', 'timpani', 'doum', 'tek', 'shaker', 'tick', 'tock', 'crash', 'swell'];
+/** Made at the start, and kept. YARD: what is heard as soon as the game begins. FIRST: that, and then the change from one piece to another, the
+    classroom, and the door of a course. */
+export const YARD = ['bouzouki', 'guitar', 'bass', 'doum', 'tek', 'shaker', 'flute'];
+export const FIRST = [...YARD, 'swell', 'crash', 'timpani', 'celesta', 'pad', 'tick', 'tock', 'cello', 'choir'];
 export const isDrum = i => 'sit' in BAND[i];

@@ -9,14 +9,23 @@ const STEP = { KeyW: -1, ArrowUp: -1, KeyS: 1, ArrowDown: 1 };
 const DO = ['KeyE', 'Enter', 'NumpadEnter'], TURN = .0024;
 const WRITES = 'textarea, select, [contenteditable], input:not([type=range], [type=checkbox], [type=radio])';
 
+/* Every e.code that can arrive here. Control, Alt and the Windows key cannot: with them down, the press is the browser's. */
+const CODE = /^(Key[A-Z]|Digit\d|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal|Comma|Equal|Enter)|Arrow(Up|Down|Left|Right)|F\d\d?|Shift(Left|Right)|Space|Enter|Escape|Tab|Backspace|CapsLock|Insert|Delete|Home|End|PageUp|PageDown|Minus|Equal|Bracket(Left|Right)|Backslash|Semicolon|Quote|Backquote|Comma|Period|Slash|Intl\w+)$/;
+/** The names in this list that are no e.code, so that nobody can ever press them. */
+export const unknown = names => names.filter(n => !CODE.test(n));
+
 /** on: { jump(), act(), menu(), book(), mute(), key(e), other(code), lost(), hands(kind), stick(at, dx, dy), step(n), take(i) }.
     key gets every press first and returns true if it used it. other gets those that mean nothing here. stick: see touch.js.
     hands: the player went over to 'keys' (with or without a mouse) or to 'touch'. input.hands is the one in use.
     step, take: after input.choose(true), W, S and the arrows move through the answers, 1 to 4 take one, E takes the marked one (no i).
     playing(): 'play' when the game wants the keys, 'watch' when it does but nobody can walk, otherwise false.
-    input.free(why, yes): somebody needs the pointer of the mouse. When nobody does any more, the picture catches it again. */
+    input.free(why, yes): somebody needs the pointer of the mouse. When nobody does any more, the picture catches it again.
+    input.take(map): these keys belong to a place for now, and nothing else hears them: { KeyA: fn } or { KeyA: { down, up } }, by
+    e.code. up comes for every down, also when the keys are given back in between. null: they are the game's again.
+    A name that no key has, like keyA or a, is told to whoever wrote it. */
 export function createInput(stage, on, playing) {
-  const held = new Set(), loose = new Set();
+  const held = new Set(), loose = new Set(), down = new Set();
+  let taken = null;
   const input = { right: 0, ahead: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, speed: 1, locked: false, choosing: false, hands: matchMedia('(hover: none) and (pointer: coarse)').matches ? 'touch' : 'keys' };
   const sum = keys => {
     let x = 0, y = 0;
@@ -33,7 +42,8 @@ export function createInput(stage, on, playing) {
     turn: (dx, dy) => { input.turnX += dx * input.speed; input.turnY += dy * input.speed; },
     tap: on.act, stick: on.stick
   }, playing);
-  input.clear = () => { held.clear(); axes(); touch.clear(); input.turnX = input.turnY = 0; };
+  const release = code => { if (down.delete(code)) taken?.[code]?.up?.(); };
+  input.clear = () => { [...down].forEach(release); held.clear(); axes(); touch.clear(); input.turnX = input.turnY = 0; };
 
   /* A tablet with a keyboard, a laptop with a touch screen: whatever was used last decides what the screen shows. */
   const hands = kind => { if (kind !== input.hands) { input.hands = kind; on.hands(kind); } };
@@ -57,6 +67,14 @@ export function createInput(stage, on, playing) {
         return;
       }
     }
+    if (taken && Object.hasOwn(taken, e.code)) {
+      const t = taken[e.code];
+      e.preventDefault();
+      if (e.repeat) return;
+      down.add(e.code);
+      if ((t?.down ?? t)?.() !== false) return;
+      down.delete(e.code);   /* not now, it says: then the key means what it always does */
+    }
     if (e.code in WALK || e.code in LOOK) { held.add(e.code); axes(); e.preventDefault(); }
     else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) on.jump(); }
     else if (e.repeat) return;
@@ -66,7 +84,7 @@ export function createInput(stage, on, playing) {
     else if (e.code === 'KeyN') on.book?.();
     else on.other?.(e.code);
   });
-  addEventListener('keyup', e => { if (held.delete(e.code)) axes(); });
+  addEventListener('keyup', e => { release(e.code); if (held.delete(e.code)) axes(); });
   addEventListener('blur', input.clear);
 
   /* Mouse look: locked if the browser allows it, otherwise hold the button and drag. */
@@ -86,6 +104,14 @@ export function createInput(stage, on, playing) {
     if (yes) { const was = input.locked || again; loose.add(why); drag = null; input.unlock(); again = was; return; }
     loose.delete(why);
     if (!loose.size && again) { again = false; input.lock(); }
+  };
+  input.take = map => {
+    [...down].forEach(release);
+    taken = map ?? null;
+    const no = unknown(Object.keys(taken ?? {}));
+    if (no.length) console.warn(`game.keys: no key is called ${no.join(', ')}. The names are those of e.code: KeyA, Digit1, Space, ArrowLeft`);
+    for (const code in taken) held.delete(code);
+    axes();
   };
   input.choose = yes => { input.choosing = yes; input.free('answers', yes); };
   document.addEventListener('pointerlockchange', () => {

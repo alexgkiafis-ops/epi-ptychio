@@ -26,25 +26,37 @@
 .label.s2{--s:.84}
 .label.s3{--s:.76}
 .label.s4{--s:.68}
-/* The words are one line of ordinary text, so that what is below or above the line stays beside its letter. */
-.label span{position:absolute;left:0;top:0;display:block;transform:translate(-50%,-50%);background:var(--bg);color:var(--fg);white-space:nowrap;text-align:center}
-.label.plain span{padding:.2em .55em .3em;font:600 max(.56em,.95rem)/1.2 Commissioner,system-ui,sans-serif}
-.label:is(.state,.final,.letter) span{font:700 1em/1 var(--big)}
-.label:is(.state,.final) span{min-width:1.8em;height:1.8em;padding:0 .3em;border:.09em solid var(--edge);border-radius:1em;line-height:1.52em}
+/* The words are one line of ordinary text, so that what is below or above the line stays beside its letter.
+   Every rule here names the label's own box, `>span`: mathematics puts spans of its own inside it (⟨M⟩ is one), and they are only words. */
+.label>span{position:absolute;left:0;top:0;display:block;transform:translate(-50%,-50%);background:var(--bg);color:var(--fg);white-space:nowrap;text-align:center}
+.label.plain>span{padding:.2em .55em .3em;font:600 max(.56em,.95rem)/1.2 Commissioner,system-ui,sans-serif}
+.label:is(.state,.final,.letter)>span{font:700 1em/1 var(--big)}
+.label:is(.state,.final)>span{min-width:1.8em;height:1.8em;padding:0 .3em;border:.09em solid var(--edge);border-radius:1em;line-height:1.52em}
 #ui .label :is(sub,sup){font-size:.78em}
-.label.final span{box-shadow:inset 0 0 0 .08em var(--bg),inset 0 0 0 .16em var(--edge)}
-.label.letter span{min-width:1.1em;height:1.1em;padding:0 .2em;line-height:1em;box-shadow:0 .1em 0 var(--dim)}
+.label.final>span{box-shadow:inset 0 0 0 .08em var(--bg),inset 0 0 0 .16em var(--edge)}
+.label.letter>span{min-width:1.1em;height:1.1em;padding:0 .2em;line-height:1em;box-shadow:0 .1em 0 var(--dim)}
 /* What somebody says stands on the point it belongs to, with a tail down to it, and may take a few lines. */
-.label.speech span{display:block;width:max-content;max-width:15rem;padding:.45rem .75rem .55rem;border:.16rem solid var(--edge);font:600 max(.5em,.95rem)/1.3 Commissioner,system-ui,sans-serif;white-space:normal;text-align:center;transform:translate(-50%,calc(-100% - .55rem))}
-.label.speech span::after{content:'';position:absolute;left:50%;top:100%;width:.9rem;height:.6rem;margin-left:-.45rem;background:var(--edge);clip-path:polygon(0 0,100% 0,100% 34%,67% 34%,67% 67%,34% 67%,34% 100%,0 100%)}
+.label.speech{z-index:1}
+.label.speech>span{display:block;width:max-content;max-width:15rem;padding:.45rem .75rem .55rem;border:.16rem solid var(--edge);font:600 max(.5em,.95rem)/1.3 Commissioner,system-ui,sans-serif;white-space:normal;text-align:center;transform:translate(-50%,calc(-100% - .55rem))}
+.label.speech>span::after{content:'';position:absolute;left:50%;top:100%;width:.9rem;height:.6rem;margin-left:-.45rem;background:var(--edge);clip-path:polygon(0 0,100% 0,100% 34%,67% 34%,67% 67%,34% 67%,34% 100%,0 100%)}
+/* It hangs from its point, for a mouth with something above it that must stay in sight. */
+.label.speech.down>span{transform:translate(-50%,.55rem)}
+.label.speech.down>span::after{top:auto;bottom:100%;transform:scaleY(-1)}
+.label.speech.bare>span{padding:0;border:0;background:none;color:var(--cream);font:700 1em/1 var(--big);text-shadow:.07em .07em 0 var(--ink),-.07em .07em 0 var(--ink),.07em -.07em 0 var(--ink),-.07em -.07em 0 var(--ink)}
+.label.speech.bare>span::after{display:none}
+/* Chalk, on something that is dark already. */
+.label.slate>span{background:none;color:#f1f4ea;font:700 .95em/1.05 var(--big);letter-spacing:.03em}
+.label.slate.two>span{white-space:normal;width:8.4em}
+.label.slate.dark>span{color:#1f3a30}
+.label.slate.hot>span{color:var(--yellow)}
 .label:is(.letter,.speech){--bg:var(--cream);--fg:var(--ink);--edge:var(--ink)}
 .label.hot{--bg:var(--yellow);--fg:var(--ink);--edge:var(--ink)}
-.label.hot:is(.state,.final) span{outline:.1em solid var(--yellow)}
-.label.letter.hot span{box-shadow:0 .1em 0 #b9860c}
+.label.hot:is(.state,.final)>span{outline:.1em solid var(--yellow)}
+.label.letter.hot>span{box-shadow:0 .1em 0 #b9860c}
 .label.good{--bg:var(--good);--fg:#fff;--edge:#fff}
 .label.bad{--bg:var(--red);--fg:#fff;--edge:#fff}
-.label:is(.good,.bad).letter span{box-shadow:0 .1em 0 var(--ink)}
-.label.dim span{opacity:.5}
+.label:is(.good,.bad).letter>span{box-shadow:0 .1em 0 var(--ink)}
+.label.dim>span{opacity:.5}
 
 /* ---------- A scene: two bars, and the word that a press skips it ---------- */
 .scene i{position:absolute;left:0;right:0;height:var(--band);background:var(--ink);transition:transform .3s var(--out)}
@@ -117,7 +129,7 @@
 @keyframes lift{to{opacity:0;transform:translateY(-70%)}}
 
 /* ---------- Answers (ask.js) ---------- */
-/* They stand on the talk box, at its right end, and come in one after the other. --talk is the height of the box,
+/* They stand on the talk box, at its right end, and come in one after the other. --talk, on .ask, is the height of the box,
    read once when the question appears. The cursor is the same arrow as in the menus. */
 .ask{position:absolute;left:0;right:0;bottom:calc(2.3rem + var(--talk,0px) + 1.1rem);width:min(46rem,100% - 2rem);margin:0 auto;display:flex;flex-direction:column;align-items:flex-end;gap:.4rem;pointer-events:none}
 .ask.bare{bottom:3.2rem}
@@ -140,12 +152,34 @@
 #ui .ask button.took{opacity:0;background:var(--yellow);border-color:var(--yellow);color:var(--ink);transform:translateX(-.5rem);transition:opacity .16s .1s}
 .ask button.took kbd{background:var(--ink);color:var(--yellow);box-shadow:none}
 /* While a question waits, or a scene plays, nobody walks: the stick, the jump button and the prompt are away. */
-#ui:is([data-asking],[data-bars]) :is(.stick,.jump),#ui[data-asking] .dock{display:none}
+#ui:is([data-asking],[data-bars],[data-keys]) :is(.stick,.jump),#ui[data-asking] .dock{display:none}
+
+/* ---------- The bag ---------- */
+/* How many envelopes are left, and the sealed one beside them. For a moment it says all of it, then only the number. */
+.bag{position:absolute;left:max(.6rem,env(safe-area-inset-left));top:max(.6rem,env(safe-area-inset-top));display:flex;align-items:center;gap:.5rem;padding:.3rem .65rem .4rem .5rem;background:var(--ink);border:.125rem solid var(--line);font:700 1.9rem/1 var(--big);animation:toast .22s var(--out)}
+.bag[hidden],:is([data-keys],[data-bars],[data-panel]) .bag{display:none}
+.bag svg{display:block;height:1.25rem;width:auto}
+.bag .seal{height:.95rem;margin-left:.1rem}
+.bag b{min-width:1.1ch;font-weight:700}
+.bag b.hop{animation:hop .34s var(--out)}
+.bag>span{color:var(--dim);font:500 1rem/1.2 Commissioner,system-ui,sans-serif;white-space:nowrap}
+.bag:not(.full)>span{display:none}
+.mail{position:absolute;left:0;top:0;height:2.4rem;width:auto;pointer-events:none;will-change:transform}
+@keyframes hop{35%{transform:translateY(-.45rem)}70%{transform:translateY(.1rem)}}
 
 /* ---------- Toasts (toast.js) ---------- */
-.toasts{position:absolute;left:max(.6rem,env(safe-area-inset-left));top:max(.6rem,env(safe-area-inset-top));width:min(22rem,100% - 1.2rem);display:flex;flex-direction:column;align-items:flex-start;gap:.4rem;pointer-events:none;text-align:left}
-[data-fps] .toasts{top:calc(max(.6rem,env(safe-area-inset-top)) + 2.3rem)}
+/* They come in at the top left, under whatever has that corner already. --slip: how far down that reaches (the counter, the bag).
+   A slip never lies on a piece of the panel: while one is up, they come in under it. --panel is its height (ui.js).
+   What they measure by is set on the box itself and never on #ui: a custom property that changes up there would have every
+   element of the interface, the notebook included, styled again. */
+.toasts{--top:max(.6rem,env(safe-area-inset-top));--slip:0rem;--up:0px;--lead:0rem;position:absolute;left:max(.6rem,env(safe-area-inset-left));top:calc(var(--top) + var(--slip));width:min(22rem,100% - 1.2rem);display:flex;flex-direction:column;align-items:flex-start;gap:.4rem;pointer-events:none;text-align:left}
+[data-fps] .toasts{--slip:2.3rem}
+[data-bag] .toasts{--slip:3.1rem}
+[data-fps][data-bag] .toasts{--slip:5.4rem}
+[data-panel] .toasts{top:max(var(--top) + var(--slip),max(.8rem,env(safe-area-inset-top)) + var(--panel,0px) + .6rem)}
+[data-fps] .bag{top:calc(max(.6rem,env(safe-area-inset-top)) + 2.3rem)}
 .toast{display:flex;max-width:100%;background:var(--ink);border:.125rem solid var(--line);animation:toast .22s var(--out)}
+[data-keys] .toasts{visibility:hidden}
 .toast.out{animation:toast-out .2s forwards}
 .toast i{flex:none;display:grid;place-items:center;width:2.9rem;background:var(--yellow)}
 .toast .pic{height:1.5rem}
@@ -155,7 +189,7 @@
 .toast p{display:grid;gap:.1rem;min-width:0;margin:0;padding:.35rem .85rem .5rem .7rem}
 .toast small{color:var(--dim);font:700 1.1rem/1 var(--big);letter-spacing:.04em;text-transform:uppercase}
 .toast b{font-weight:600;line-height:1.25}
-.toast span{color:var(--dim);font-size:.9rem;line-height:1.3}
+.toast p>span{color:var(--dim);font-size:.9rem;line-height:1.3}
 @keyframes toast{from{opacity:0;transform:translateX(-1.2rem)}}
 @keyframes toast-out{to{opacity:0;transform:translateX(-1.2rem)}}
 
@@ -206,12 +240,26 @@
 #ui[data-hands=touch] .ask.on button.down{background:var(--yellow);border-color:var(--yellow);color:var(--ink);transform:translateY(2px)}
 #ui[data-hands=touch] .ask button.took{transform:none}
 
-/* Toasts come in under the talk box, not over it. On a phone on its side that leaves one row above the thumbs: two fit in it. */
-[data-hands=touch] .toasts{left:var(--l);top:calc(var(--t) + 7.4rem);width:min(19rem,100% - 2*var(--l))}
-[data-hands=touch][data-panel] .toasts{top:calc(var(--t) + var(--panel,0px) + 8rem)}
+[data-hands=touch] .bag{left:var(--l);top:var(--t)}
+[data-hands=touch] .jump b{position:absolute;inset:0;display:grid;place-items:center;font:700 1.35rem/1 var(--big);color:var(--ink)}
+[data-hands=touch] .jump.named .face::after{content:'';position:absolute;inset:18% 20% 22%;background:var(--yellow)}
+
+/* The slips have the top left corner here too, while nobody talks. The talk box of a phone lives at the top, so while a line is
+   on the screen (data-talk, speech.js) they come in under it, and under the panel while one is up. --up: the row of the corner
+   buttons on a phone held upright. --lead: from there down to the talk box, as style.css and the rules above put it.
+   --said: how tall the talk box is (ui.js). On a phone on its side that leaves one row above the thumbs: two fit in it. */
+[data-talk=said] .toasts{--lead:1.15rem}
+[data-panel][data-talk=said] .toasts{--lead:calc(var(--panel,0px) + 1.6rem)}
+[data-panel][data-talk=thought] .toasts{--lead:calc(var(--panel,0px) + .5rem)}
+[data-hands=touch] .toasts{--top:var(--t);left:var(--l);width:min(19rem,100% - 2*var(--l))}
+[data-hands=touch][data-panel] .toasts{top:max(var(--top) + var(--slip),var(--t) + var(--up) + var(--panel,0px) + .6rem)}
+[data-hands=touch][data-talk] .toasts{top:max(var(--top) + var(--slip),var(--t) + var(--up) + var(--lead) + var(--said,6rem) + .5rem)}
 @media(max-height:480px){
-  [data-hands=touch] .toasts{left:var(--side);width:calc(100% - 2*var(--side));flex-direction:row;align-items:flex-start}
-  [data-hands=touch] .toast{flex:0 1 19rem;min-width:0}
+  [data-hands=touch]:is([data-talk],[data-panel]) .toasts{left:var(--side);width:calc(100% - 2*var(--side));flex-direction:row;align-items:flex-start}
+  [data-hands=touch]:is([data-talk],[data-panel]) .toast{flex:0 1 19rem;min-width:0}
+  /* The bag has the corner and the talk box what is left of the row. While the bag is written out it hangs one row lower. */
+  [data-hands=touch][data-bag]:not([data-exam]) .talk:not(.thought){left:calc(var(--l) + 8.4rem);right:var(--side);width:auto;margin:0}
+  [data-hands=touch] .bag.full{top:calc(var(--t) + 5.6rem)}
   /* Two answers lie side by side, four are two and two: the pigeon stays in sight above them. */
   [data-hands=touch] .ask,[data-hands=touch] .ask.bare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(48rem,100% - 2*var(--l));bottom:max(12px,env(safe-area-inset-bottom) + 8px)}
   [data-hands=touch][data-asking="3"] .ask button:nth-child(3){grid-column:1/-1}
@@ -219,11 +267,10 @@
 
 @media(max-aspect-ratio:1/1){
   #ui{--band:max(2.6rem,7vh)}
+  .toasts{--up:52px}
   [data-hands=touch] .panel{top:calc(var(--t) + 52px)}
   [data-hands=touch][data-panel] .talk{top:calc(var(--t) + 52px + var(--panel,0px) + 1.6rem)}
   [data-hands=touch][data-panel] .talk.thought{top:calc(var(--t) + 52px + var(--panel,0px) + .5rem)}
-  [data-hands=touch] .toasts{left:var(--l);top:calc(var(--t) + 52px + 11rem)}
-  [data-hands=touch][data-panel] .toasts{top:calc(var(--t) + 52px + var(--panel,0px) + 11.5rem)}
 }
 
 @media(prefers-reduced-motion:reduce){

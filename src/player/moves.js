@@ -1,7 +1,7 @@
 /* The pigeon's animation: key poses, one for every sixteenth of a second. Angles in degrees, lengths in the pigeon's
    own units (it is 2.4 units tall). No three.js here, so the tests can read the poses.
 
-   ACTS    what the legs do by themselves: run idle jump slip reel frozen thaw. pose(u, m): the whole body at u (0 to 1)
+   ACTS    what the legs do by themselves: run idle jump slip reel frozen thaw, and fly drift in the air (hero.fly). pose(u, m): the whole body at u (0 to 1)
    MOVES   what is played on top, when somebody asks: peck throw cheer sad sit hurt (src/game/hero.js)
            still: the whole body, and the player waits. Otherwise only the top half, and the legs go on running.
            parts: [{ n: poses, t: table, loop: 'time' (for secs) | 'air' (until it lands) }]
@@ -185,6 +185,24 @@ export const ACTS = {
     flare: [0, 1].map(() => at([14, 16, 24, 118, 66, 124, 74, 112, 34, 16], u)),
     tie: at([2, 6, 14, -4, 24, 70, 96, 60, 8, 4], u), tail: at([66, 60, 52, 88, 80, 70, 62, 58, 80, 68], u)
   }) },
+  /* hero.fly: stretched out along the way with the legs behind it, one beat of the wings in four poses. */
+  fly: { loop: .25, pose: u => ({
+    hips: at([1.1, 1.02, 1.04, 1.12], u),
+    feet: [{ z: -.34, y: .34, pitch: 58 }, { z: -.5, y: .46, pitch: 70 }],
+    lean: at([34, 40, 38, 32], u), twist: 0, roll: at([3, 0, -3, 0], u), squash: at([1.06, .95, .98, 1.05], u),
+    headX: -6, headY: 0, bob: at([0, .05, .04, 0], u), reach: 1.08,
+    swing: [0, 1].map(() => at([-26, -8, 26, 6], u)), flare: [0, 1].map(() => at([152, 96, 44, 104], u)),
+    tie: at([86, 70, 62, 80], u), tail: at([88, 78, 72, 84], u)
+  }) },
+  /* A fall in a dream: it hangs from its own wings, and everything that is loose floats. */
+  drift: { loop: 1, pose: u => ({
+    hips: at([1.04, 1.07, 1.05, 1.02], u),
+    feet: [{ z: .16 + .16 * Math.sin(u * Math.PI * 2), y: .36, pitch: 16 }, { z: -.12 - .16 * Math.sin(u * Math.PI * 2), y: .28, pitch: 34 }],
+    lean: at([-14, -10, -15, -19], u), twist: at([8, 0, -8, 0], u), roll: at([0, 9, 0, -9], u), squash: at([1.05, 1.03, 1.05, 1.07], u),
+    headX: at([10, 4, -4, 4], u), headY: at([16, 0, -16, 0], u), bob: 0, reach: 1.06,
+    swing: [at([20, 8, -8, 6], u), at([-8, 6, 20, 8], u)], flare: [at([128, 140, 130, 118], u), at([130, 118, 128, 140], u)],
+    tie: at([104, 116, 122, 112], u), tail: at([96, 88, 98, 104], u), splay: 9
+  }) },
   /* Losing its footing on the wet floor. Feet pedal forwards, body leans back, wings paddle. */
   slip: { loop: .5, pose: slip },
   /* The same when somebody has pushed it: the feet run after the body, so they do not skate. */
@@ -212,6 +230,7 @@ export function phase(m) {
   if (m.act === 'run') return m.stride % 1;
   if (m.act === 'slip' || m.act === 'reel') return t / .5 % 1;
   if (m.act === 'idle') return t % 1;
+  if (m.act === 'fly' || m.act === 'drift') return t / ACTS[m.act].loop % 1;
   if (m.act === 'land') return Math.min(.95, .78 + t);
   const u = .27 + t;
   return u < .7 ? u : .5 + (u - .5) % .2; /* still falling: keep flapping */

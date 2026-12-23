@@ -13,8 +13,8 @@
    save.text()          everything, as JSON a person can read        save.fileName()   epi-ptychio-2026-12-23.json
    save.read(text)      { ok, error?, summary? }   is this a save, and what is in it? Changes nothing
    save.merge(text)     { ok, error?, summary? }   joins it with what is here. The summary says what came.
-                        error and summary are sentences for the player
-   save.reset()         forgets everything and returns the text of it, so merge(that) is «undo»
+                        error and summary are sentences for the player. ok: false changed nothing, neither here nor in the browser
+   save.reset()         { ok, error?, text? }   forgets everything. text is what was forgotten, so merge(text) is «undo»
    save.trouble         null, or a sentence for the player: this browser is not keeping the progress, and what to do
    save.on(fn)          fn(why) after a change that did not come from playing here: 'merge', 'reset', 'trouble', or 'tab' when the
                         game is open twice and the other tab did something. Returns a function that stops it.
@@ -24,7 +24,9 @@
    Two saves are joined like this: true wins, the larger number wins, two lists of names become one with all of them, of any other
    two lists the longer wins, objects are joined key by key, and of two texts the one written last wins. For saved and awards the
    first time counts. So a place may only remember things that grow, and whatever makes sense only as a whole, like a machine that
-   the player built, it remembers as one text: JSON.stringify(machine). */
+   the player built, it remembers as one text: JSON.stringify(machine).
+   If the player goes on changing it, it is { n, text } with n one higher every time, and { n, text, whole: true } once it is right.
+   Of two such, one wins with all it has: the whole one, however often the other was tried, and otherwise the larger n. */
 
 const KEY = 'study-project/progress', GAME = 'epi-ptychio', VERSION = 1;
 const SOON = 400;   /* ms */
@@ -53,6 +55,10 @@ function join(a, b, newer, number = Math.max) {
   if (!b) return a ?? b;
   if (!a) return b;
   if (is(a) && is(b)) {
+    if (a.n >= 0 && b.n >= 0 && 'text' in a && 'text' in b) {
+      const more = !!b.whole - !!a.whole || b.n - a.n;
+      return more > 0 || newer && !more ? Object.assign(a, b) : a;
+    }
     for (const k of Object.keys(b)) a[k] = join(own(a, k), b[k], newer, number);
     return a;
   }
@@ -180,20 +186,24 @@ export function createSave({ store = () => globalThis.localStorage, now = Date.n
       const { data: there, error } = unpack(text);
       if (!there) return { ok: false, error };
       look();
+      if (locked) return { ok: false, error: SAY.old };
       const had = count(data.courses), before = JSON.stringify(plain(data.courses));
       take(there);
       if (JSON.stringify(plain(data.courses)) === before) return { ok: true, summary: 'Τα είχες ήδη όλα εδώ.' };
       const have = count(data.courses), came = Object.fromEntries(KINDS.map(k => [k, have[k] - had[k]])), sum = came.saved + came.notes + came.awards;
       data.when = now(); dirty = true;
       write(); tell('merge');
-      return { ok: true, summary: sum ? `${sum === 1 ? 'Ήρθε' : 'Ήρθαν'} ${words(came)}.` : 'Ενώθηκε με ό,τι είχες εδώ.' };
+      const summary = sum ? `${sum === 1 ? 'Ήρθε' : 'Ήρθαν'} ${words(came)}.` : 'Ενώθηκε με ό,τι είχες εδώ.';
+      return { ok: true, summary: dirty ? `${summary} ${SAY.shut}` : summary };   /* it is here, but the browser did not take it */
     },
     reset() {
-      const old = save.text();
+      look();
+      if (locked) return { ok: false, error: SAY.old };
+      const text = save.text();
       Object.assign(data, { when: now(), wiped: Math.max(now(), data.wiped + 1), courses: {} });
       dirty = true;
       write(); tell('reset');
-      return old;
+      return { ok: true, text };
     },
     on(fn) { heard.add(fn); return () => heard.delete(fn); }
   };

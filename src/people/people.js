@@ -1,27 +1,33 @@
 /* People: one skeleton and one set of poses for every creature of the game, from one that fits in a hand to one of three metres.
    Two draw calls each (body and outline), up to 700 triangles. Metres, facing +z, its left is +x.
 
-     person(look) → { root, joints, triangles, strike(pose, t, extra), hold, tall, eye, r, gait, body, line }
+     person(look) → { root, joints, triangles, strike(pose, t, extra), free(), hold, tall, eye, r, gait, poses, body, line }
        look.species   an animal from SPECIES (heads.js): dog bulldog cat goat owl frog tortoise hedgehog fox rabbit crow fish …
        look.build     a name from BUILDS, or { tall, round, legs, head, arms, broad, neck } over 'student', or [name, { … }]
        look.fur, alt  colours of the coat and of its paler parts         look.eye, look.nose
        look.top, bottom, shoes   a name from wear.js, or [name, colour, second colour]
        look.extras    names from EXTRAS: glasses shades beanie cap headphones backpack frappe phone clipboard papers lanyard tie …
+                      and their colours: frames hat hat2 phones pack lanyard tie scarf scarf2 hair
        look.face      { lids: 0 wide … 1 shut, frown: 1 cross … -1 sorry }, and look.marks: bags blush freckles scar patch
        look.style     { bounce, swagger, swing } for the walk, look.seed: so that a crowd does not breathe together
+       look.tail      wag long bushy stub puff thin rope curl fan, if not the animal's own. look.ears: 'flop' (rabbit), look.pattern: 'plain' (cat)
      strike(pose, t, extra)   takes the pose at t seconds. Call it only when the picture should change: 16 times a second.
        pose    idle walk run talk sit sleep cheer sad angry point hold think wave stuck (poses.js)
        extra   { look: [to its left, up] in radians or null, talk: the mouth moves, seat: height of what it sits on, carry: arms under hold }
+     free()    gives back what it holds on the graphics card: its own, and the shapes others hung on its joints, but not what it
+               carries. An actor does it in remove(). Drawn again, it is all put back, so nothing breaks if it is still in use
      hold      an empty group between its hands: whatever is added to it is carried
      gait      { walk, run: seconds for two steps, speed: { walk, run } in metres a second, so that the feet do not skate }
-   SPECIES, BUILDS, TOPS, BOTTOMS, SHOES, EXTRAS, POSES: every name it understands. Finished characters: cast.js. */
+   SPECIES, BUILDS, TOPS, BOTTOMS, SHOES, EXTRAS, POSES: every name it understands. Finished characters: cast.js.
+   A name that does not exist is left out or replaced by the plainest, and the console says which and what there is (names.js). */
 import * as THREE from 'three';
 import { rig } from '../engine/rig.js';
 import { pose } from '../engine/shapes.js';
 import { RAD, lens, tube } from './form.js';
-import { coat, head, ramp } from './heads.js';
-import { POSE, blank, gait, mixed } from './poses.js';
-import { BODY, EXTRA, dress } from './wear.js';
+import { MARKS, coat, head, ramp } from './heads.js';
+import { miss } from './names.js';
+import { NAMES, POSE, blank, gait, mixed } from './poses.js';
+import { BODY, EXTRA, EXTRAS, dress } from './wear.js';
 import { fill } from '../engine/paint.js';
 import { paint } from '../world/kit.js';
 
@@ -44,7 +50,9 @@ export const BUILDS = {
 };
 
 function measure(build) {
-  const [name, more] = Array.isArray(build) ? build : typeof build === 'string' ? [build, {}] : ['student', build ?? {}];
+  const [name, more = {}] = Array.isArray(build) ? build : typeof build === 'string' ? [build] : ['student', build ?? {}];
+  if (!BUILDS[name]) miss('build', name, Object.keys(BUILDS));
+  for (const key in more) if (!(key in BUILDS.student)) miss('measure of a build', key, Object.keys(BUILDS.student));
   const b = { ...BUILDS.student, ...BUILDS[name], ...more };
   const H = b.tall, S = b.head * H, hipY = b.legs * H, headY = H - S - hipY, neck = b.neck * S, T = headY - neck + S * .06;
   const rx = H * (.085 + .125 * b.round), rz = rx * (.8 + .06 * b.round), br = rx * (.84 + .12 * (1 - b.round)) * b.broad;
@@ -62,6 +70,11 @@ const TAILS = {
   thin: [.34, .012, .5, 1.5, 'pink'], rope: [.3, .014, 2.2, 2.3, 'tuft'], curl: [.09, .016, .6, .6, 'fur'], fan: [.16, .07, 1.3, 2.2, 'fur', true]
 };
 
+/* Everything a look may say: the extras' colours too. */
+const LOOK = ['species', 'build', 'fur', 'alt', 'eye', 'nose', 'top', 'bottom', 'shoes', 'extras', 'face', 'marks', 'style', 'seed', 'tail', 'ears', 'pattern',
+  'frames', 'hat', 'hat2', 'phones', 'pack', 'lanyard', 'tie', 'scarf', 'scarf2', 'hair'];
+const list = v => [v ?? []].flat();
+
 /* Which arms a pose needs for itself, so that a hand with a coffee in it does not let go. */
 const OWN = { cheer: 'LR', angry: 'LR', hold: 'LR', think: 'LR', point: 'R', wave: 'R' };
 const NONE = {}, CARRY = [24, 4, 90, 14];
@@ -71,11 +84,13 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), bit = (n, k) => (n * 791
 let born = 0;
 
 export function person(look = {}) {
+  for (const key in look) if (!LOOK.includes(key)) miss('part of a look', key, LOOK);
+  for (const m of list(look.marks)) if (!MARKS.includes(m)) miss('mark', m, MARKS);
   const B = measure(look.build), R = coat(look.species), parts = [], add = (joint, shape, picture, matrix) => parts.push([joint, shape, picture, matrix]);
   const C = { fur: ramp(look.fur ?? R.fur), alt: ramp(look.alt ?? R.alt) }, base = [0, B.headY, B.headZ];
   const plain = (c, draw) => paint(16, 12, [...c, ...C.alt, '#3a2c2a', '#1c1208'], (g, w, h) => { fill(g, w, h, c[3], c[2], c[1]); draw?.(g, w, h); }, { grain: 7 });
   const x = { add, B, C, look, base, chest: [], habit: { L: null, R: null }, k: null };
-  const extras = (look.extras ?? []).filter(n => EXTRA[n]);
+  const extras = list(look.extras).filter(n => EXTRA[n] || miss('extra', n, EXTRAS));
   for (const n of extras) EXTRA[n].before?.(x);
 
   /* ---------- Body ---------- */
@@ -102,7 +117,8 @@ export function person(look = {}) {
   }
 
   /* ---------- Tail ---------- */
-  const tail = TAILS[look.tail ?? R.tail], J = {};
+  if (look.tail && !TAILS[look.tail]) miss('tail', look.tail, Object.keys(TAILS));
+  const tail = TAILS[look.tail] ?? TAILS[R.tail], J = {};
   if (tail) {
     const [len, wide, thin, back, colour, flat] = tail, l = len * B.H / 2, w = wide * B.H, deep = flat ? .25 : 1, m = pose(0, 0, 0, 0, 1, -back), up = [0, l * Math.cos(back), -l * Math.sin(back)];
     const pink = ramp('#e8a0a8'), pic = colour === 'pink' ? plain(pink) : colour === 'alt' ? plain(C.alt) : plain(C.fur, (g, a, h) => { if (flat) { g.fillStyle = C.fur[0]; for (let i = 2; i < a; i += 4) g.fillRect(i, 0, 1, h); } });
@@ -232,12 +248,19 @@ export function person(look = {}) {
   }
 
   function strike(name = 'idle', t = 0, extra = NONE) {
-    (POSE[name] ?? POSE.idle)(q, t, S);
+    (POSE[name] ?? (miss('pose', name, NAMES), POSE.idle))(q, t, S);
     /* the first pose of something new is halfway there, so nothing pops */
     if (last !== null && name !== last) mixed(shown, shown, q, .5); else mixed(shown, q, q, 0);
     last = name; n++;
     apply(shown, name, extra);
   }
   strike('idle', 0);
-  return { ...r, strike, hold, tall: B.H, eye: B.hipY + B.headY + B.S * .6, r: Math.max(rx, br) * 1.05, gait: g, look, measures: B };
+
+  /* Two shapes, one picture and the bones' own are on the graphics card for each of us. The steps of the light are everybody's. */
+  function free() {
+    r.root.traverse(o => { if (o.isMesh && !inHold(o)) o.geometry.dispose(); });
+    r.body.material.map.dispose(); r.body.material.dispose(); r.line.material.dispose(); r.body.skeleton.dispose();
+  }
+  const inHold = o => { for (; o; o = o.parent) if (o === hold) return true; return false; };
+  return { ...r, strike, free, hold, tall: B.H, eye: B.hipY + B.headY + B.S * .6, r: Math.max(rx, br) * 1.05, gait: g, poses: NAMES, look, measures: B };
 }

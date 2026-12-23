@@ -3,15 +3,26 @@
    A label never changes size by being stretched: it steps between five sizes of letters, so it is always drawn at the size it has.
 
    createLabels(layer) → {
-     add({ text, at, look = 'plain', far = 14 }) → { set(text), look(look), remove() }
+     add({ text, at, look = 'plain', far = 14, tall, when, through }) → { set(text), look(look), show(yes), remove() }
          at: { x, y, z } in the world, or a function that gives one, for what moves. It is asked once a frame, and gets
              a spare object it may fill and give back, so that nothing new is made each time: at: o => { o.x = …; return o; }
-         look: plain, state, final, letter or speech, and beside it hot, dim, good or bad: 'letter hot'.
+             null from it hides the label. Nothing at all, or a point without numbers, is a mistake, and the console says so.
+         look: plain, state, final, letter, speech or slate (chalk on a board), and beside it hot, dim, good or bad: 'letter hot'.
+               'speech down' hangs under its point with the tail on top. 'speech bare' is one word without a box: «ζζζ».
+               'slate two' breaks into two lines, 'slate dark' is for a filled box.
                look('hot') keeps the kind and changes the rest; look('final') changes the kind and clears the rest.
+               A word that is none of these is a mistake: it styles nothing, and the console says which words there are.
          far: metres from the camera beyond which it is not shown
-     place(camera, width, height, wide)   once a frame. camera: the THREE camera. width, height: the size of the picture in CSS pixels.
-                   wide: how many times further back the camera stands on this screen (shot.js), so that a phone held upright shows
-                   the same labels, at the same size
+         tall: metres. For what is written on something in the world, like a board: its letters are that high there, so they grow
+               as one comes nearer, a whole pixel at a time. Too small to be read, it is not shown
+         when: () => true while it should be seen, asked once a frame. show(false) is the same by hand, until show(true)
+         through: true for a label that is seen through walls, like a mark on what the player is looking for
+     place(camera, width, height, wide, world)   once a frame. camera: the THREE camera. width, height: the size of the picture in
+                   CSS pixels. wide: how many times further back the camera stands on this screen (shot.js), so that a phone held
+                   upright shows the same labels, at the same size.
+                   world: { solids } of src/engine/physics.js. With it, a label with something solid between it and the camera is
+                   not shown: see blocked(). What the camera goes through (cam: false) hides no label, unless the solid says
+                   hides: true. Without a world every label is seen through everything
      keep(rects)   [[left, top, right, bottom], …] in CSS pixels: no label is shown there (the buttons of a phone)
      count         how many are on the screen now
    }
@@ -19,8 +30,11 @@
 import { maths } from './maths.js';
 
 export const LIMIT = 60;
-const KINDS = ['plain', 'state', 'final', 'letter', 'speech'];
+const KINDS = ['plain', 'state', 'final', 'letter', 'speech', 'slate'], SHADES = ['hot', 'dim', 'good', 'bad'], MORE = ['down', 'bare', 'two', 'dark'];
+const BEHIND = .25, THIN = .02;            /* metres: what a label stands in or on does not hide it, and neither does a corner it only grazes */
+const NEW = 12, AGAIN = 6;                 /* how many labels are looked for behind walls in one frame: ones that just came, and old ones in turn */
 const NEAR = 6, SMALL = .68, STEPS = 4;   /* full size up to NEAR metres, then smaller in STEPS steps down to SMALL of it */
+const LEAST = 9;                           /* pixels: smaller letters than this are not shown (tall) */
 const EDGE = 1.25;                         /* how far outside the picture a label may be and still be kept ready, in half pictures */
 
 /** Where a point of the world is in the picture. view: camera.matrixWorldInverse.elements, lens: camera.projectionMatrix.elements.
@@ -46,19 +60,66 @@ export function looks(now, given) {
   const want = String(given ?? '').split(/\s+/).filter(Boolean), kind = want.find(w => KINDS.includes(w));
   return [kind ?? now.split(' ')[0], ...want.filter(w => !KINDS.includes(w))].join(' ');
 }
+/** The words of a look that mean nothing. */
+export const strange = given => String(given ?? '').split(/\s+/).filter(w => w && !KINDS.includes(w) && !SHADES.includes(w) && !MORE.includes(w));
+
+/* A mistake of whoever wrote the place is said once, not sixty times a second. */
+const said = new Set();
+function warn(text) { if (said.has(text) || said.size > 40) return; said.add(text); console.warn(text); }
+
+/** Is something solid between the eye and a point? solids: as src/engine/physics.js makes them. What the camera goes through
+    (cam: false, veil) hides nothing, unless it says hides: true: a board that hangs in the air stops no camera, and still nobody
+    reads through it. Neither does the solid the point itself is in or on: a label is written on its own wall.
+    Makes nothing new, so it can be asked many times a frame. */
+export function blocked(solids, ex, ey, ez, x, y, z) {
+  const dx = x - ex, dy = y - ey, dz = z - ez, d = Math.hypot(dx, dy, dz);
+  if (d < BEHIND) return false;
+  const x0 = Math.min(ex, x), x1 = Math.max(ex, x), z0 = Math.min(ez, z), z1 = Math.max(ez, z), end = 1 - BEHIND / d;
+  for (let i = 0; i < solids.length; i++) {
+    const s = solids[i];
+    if (s.cam === false && !s.hides || s.veil || s.x0 > x1 || s.x1 < x0 || s.z0 > z1 || s.z1 < z0) continue;
+    /* a to b: the part of the way, from 0 at the eye to 1 at the point, that is inside this solid. */
+    let a = 0, b = 1;
+    if (Math.abs(dy) < 1e-9) { if (ey < s.y0 || ey > s.y1) continue; }
+    else { const p = (s.y0 - ey) / dy, q = (s.y1 - ey) / dy; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); if (a >= b) continue; }
+    if (s.edges === undefined) {
+      const ox = ex - s.x, oz = ez - s.z, A = dx * dx + dz * dz, B = ox * dx + oz * dz, C = ox * ox + oz * oz - s.r * s.r;
+      if (A < 1e-12) { if (C > 0) continue; } else {
+        const D = B * B - A * C;
+        if (D <= 0) continue;
+        const r = Math.sqrt(D);
+        a = Math.max(a, (-B - r) / A); b = Math.min(b, (-B + r) / A);
+      }
+    } else for (let k = 0; k < s.edges.length && a < b; k++) {
+      const e = s.edges[k], out = (ex - e.x) * e.nx + (ez - e.z) * e.nz, slope = dx * e.nx + dz * e.nz;
+      if (Math.abs(slope) < 1e-9) { if (out > 0) b = a; }
+      else if (slope < 0) a = Math.max(a, -out / slope); else b = Math.min(b, -out / slope);
+    }
+    if (a < b && b < end && (b - a) * d > THIN) return true;
+  }
+  return false;
+}
 
 export function createLabels(layer) {
   const all = [], p = { x: 0, y: 0, d: 0, front: false }, spot = { x: 0, y: 0, z: 0 };
-  let zones = [], warned = false;
+  let zones = [], warned = false, turn = 0;
+  /* A misspelled look is a plain label that looks like a choice, so it is said. The word stays a class, as it always was. */
+  const known = (now, given, text) => {
+    const odd = strange(given);
+    if (odd.length) warn(`There is no look ${odd.join(' ')} (label «${text}»). There are: ${KINDS.join(' ')}, and ${SHADES.join(' ')} beside one. Also speech down, speech bare, slate two, slate dark.`);
+    return looks(now, given);
+  };
   const api = {
     count: 0,
-    add({ text = '', at, look = 'plain', far = 14 } = {}) {
+    add({ text = '', at, look = 'plain', far = 14, tall = 0, when = null, through = false } = {}) {
       const el = document.createElement('div'), body = el.appendChild(document.createElement('span'));
-      const l = { el, at, far, look: looks('plain', look), text: null, x: NaN, y: NaN, size: -1, on: false };
+      /* seen: is the way from the camera free? null: nobody has looked yet. */
+      const l = { el, at, far, tall, when, through, away: false, seen: null, lost: false, px: 0, look: known('plain', look, text), text: null, x: NaN, y: NaN, size: -1, on: false };
       el.className = `label ${l.look} off`;
       const me = {
         set(t) { t = String(t ?? ''); if (t !== l.text) { l.text = t; body.innerHTML = maths(t); } return me; },
-        look(given) { const next = looks(l.look, given); if (next !== l.look) { l.look = next; el.className = `label ${next} s${Math.max(0, l.size)}${l.on ? '' : ' off'}`; } return me; },
+        look(given) { const next = known(l.look, given, l.text); if (next !== l.look) { l.look = next; el.className = `label ${next} s${Math.max(0, l.size)}${l.on ? '' : ' off'}`; } return me; },
+        show(yes = true) { l.away = !yes; return me; },
         remove() { const i = all.indexOf(l); if (i >= 0) all.splice(i, 1); el.remove(); }
       };
       me.set(text);
@@ -66,18 +127,30 @@ export function createLabels(layer) {
       return me;
     },
     keep(rects) { zones = rects ?? []; },
-    place(camera, width, height, wide = 1) {
+    place(camera, width, height, wide = 1, world = null) {
       if (!all.length) { api.count = 0; return; }
       camera.updateMatrixWorld?.();   /* the game may have moved the camera after the last picture */
-      const view = camera.matrixWorldInverse.elements, lens = camera.projectionMatrix.elements;
-      let n = 0;
-      for (const l of all) {
-        const at = typeof l.at === 'function' ? l.at(spot) : l.at;
+      const view = camera.matrixWorldInverse.elements, lens = camera.projectionMatrix.elements, eye = camera.matrixWorld.elements, solids = world?.solids;
+      let n = 0, fresh = NEW, again = AGAIN, last = -1;   /* last: the last one that had its turn */
+      for (let i = 0; i < all.length; i++) {
+        const l = all[i], at = l.away || l.when && !l.when() ? null : typeof l.at === 'function' ? l.at(spot) : l.at;
+        if (!l.lost && (at === undefined || at && !Number.isFinite(at.x + at.y + at.z))) {
+          l.lost = true;
+          warn(at ? `The label «${l.text}» has an at without numbers for x, y and z, so it is never shown.` : `The label «${l.text}» has no at, so it is never shown: at: { x, y, z }, or a function that returns one (null hides it).`);
+        }
         let on = !!at && n < LIMIT;
         if (on) {
           project(view, lens, at.x, at.y, at.z, p);
           p.d /= wide;
           on = p.front && p.d <= l.far && Math.abs(p.x) < EDGE && Math.abs(p.y) < EDGE;
+          if (on && l.tall) { const px = Math.round(l.tall * lens[5] * height / 2 / (p.d * wide)); if (px !== l.px) { l.px = px; l.el.style.fontSize = px + 'px'; } on = px >= LEAST; }
+          /* Behind a wall? One that has just come into the picture is looked at before it is shown, the others in turn. */
+          if (!on || !solids || l.through) l.seen = null;
+          else {
+            const first = l.seen === null;
+            if (first ? fresh-- > 0 : i >= turn && again-- > 0) { l.seen = !blocked(solids, eye[12], eye[13], eye[14], at.x, at.y, at.z); if (!first) last = i; }
+            on = l.seen === true;
+          }
         }
         if (on) {
           const x = Math.round((p.x + 1) / 2 * width), y = Math.round((1 - p.y) / 2 * height), size = step(p.d, l.size);
@@ -90,6 +163,7 @@ export function createLabels(layer) {
         }
         if (on !== l.on) { l.on = on; l.el.classList.toggle('off', !on); }
       }
+      turn = again > 0 ? 0 : last + 1;
       if (all.length > LIMIT && n === LIMIT && !warned) { warned = true; console.warn(`More than ${LIMIT} labels at once: the rest are not shown.`); }
       api.count = n;
     }

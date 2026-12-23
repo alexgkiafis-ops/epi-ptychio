@@ -4,23 +4,30 @@
      createActor({ id, name, voice, model, x, z, yaw, y, scene, world, lightAt, give, shadow, bump }) → {
        id name voice model          as given          x y z yaw      where it is, kept up to date. r, tall: its size
        pose(name)                   what it does while it stands: idle talk sit sleep cheer sad angry point hold think wave stuck
-       look('hero' | { x, z } | another actor | null)    eyes, head, and if that is not enough the whole body
+       look('hero' | { x, z } | another actor | 'ahead' | null)    eyes, head, and if that is not enough the whole body
        walk(x, z, { run, yaw }) → Promise<true | false>   round whatever is in the way. false: it could not get there. A new walk cuts the old
        face(x, z)                   turns that way        place(x, z, yaw, y)   there at once. y: for a floor that is not the ground
        carry(object3D | null) → what it carried before    seat(height | null)  what it sits on while its pose is 'sit'
        talk(on)                     the mouth moves       spot(more) → a spot for the place's list: { id, who, title, verb: 'Μίλα', reach, …more }
        update(dt, time, who)        every frame. who: { x, y, z } of the player
-       remove()
+       remove()                     gone, and its model gives back what it held on the graphics card (free() in people.js)
      }
+   Whoever talks, talks to the player: with look(null), as it begins, it turns to him by itself when its mouth moves, stays so while
+   he is there to listen, and then stands again as it stood. Told to look at somebody or something else, it does that instead.
+   look('ahead'): straight on whatever happens, for those who do not lift their eyes from their papers. Asleep, nobody looks.
    give: metres it lets itself be pushed off its post before it stands firm (default .45). bump(actor): called when the player walks into it.
-   lightAt(x, z): the place's own, so that it is darker in the shade. All its shadows in a scene are one draw call. */
+   lightAt(x, z): the place's own, so that it is darker in the shade. All its shadows in a scene are one draw call.
+   A pose or a place to look that does not exist is said in the console, once (names.js). */
 import * as THREE from 'three';
 import { POSES } from '../config.js';
 import { body, circle, move } from '../engine/physics.js';
 import { sheet } from '../engine/paint.js';
+import { miss } from './names.js';
 import { route } from './steer.js';
 
 const GRAVITY = 20, HERO = .34, TURN = 7, ARRIVE = .08;
+/* After its last word it goes on looking at the player for LINGER seconds, and longer if he has not gone away. */
+const LINGER = 2.5, LOOKS = ['hero', 'ahead'];
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 /* ---------- Shadows: one mesh for everybody in a scene ---------- */
@@ -49,6 +56,9 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   const a = { id, name, voice, model, x, y, z, yaw, r, tall: model.tall, bump };
   const post = { x, z }, sway = { x: 0, z: 0, vx: 0, vz: 0 }, aim = [0, 0], extra = { look: null, talk: false, seat: undefined, carry: false };
   let standing = 'idle', act = 'idle', began = 0, shown = -1, target = null, way = null, turning = null, seat = null, light = 1, cells = -1, pushed = 0, calm = 9, home = false, slot = -1;
+  /* heed: it talks to the player, or did a moment ago. quiet: seconds since its mouth stopped. near: while he is within this, he is
+     still listening. back: how it stood before it turned to him. */
+  let heed = false, quiet = 0, near = 0, back = null;
   const tone = model.body?.material.color;
 
   /* ---------- Where it is ---------- */
@@ -142,7 +152,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
       }
     } else calm += dt;
     /* back to its post, once you have gone */
-    if (pushed && !way && calm > 1.2 && gap > touch + .6) { pushed = 0; home = true; a.walk(post.x, post.z, { yaw: a.yaw }).then(() => { home = false; }); }
+    if (pushed && !way && calm > 1.2 && gap > touch + .6) { pushed = 0; home = true; go(post.x, post.z, { yaw: a.yaw }).then(() => { home = false; }); }
   }
 
   /* ---------- Every frame ---------- */
@@ -150,11 +160,22 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     if (who && !way) shove(dt, who);
     if (way) walk(dt, who);
     else if (!b.grounded || b.y > b.ground) step(dt);
+    if (heed) {
+      const far = who ? Math.hypot(who.x - b.x, who.z - b.z) : Infinity;
+      if (extra.talk) { quiet = 0; near = Math.min(7, Math.max(r + 3.2, far + 1.5)); }
+      else if ((quiet += dt) > LINGER && far > near) {
+        heed = false;
+        if (back !== null) { if (way) way.yaw = back; else turning = back; back = null; }
+      }
+    }
     /* the body turns when the eyes cannot follow any more, or when it was told to */
-    const hero = target === 'hero', t = hero ? who : target;
+    const hero = target === 'hero' || heed && target === null && act !== 'sleep', t = hero ? who : target === 'ahead' ? null : target;
     if (!way) {
       if (turning !== null) { const d = turn(a.yaw, turning); a.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * TURN * .7); if (Math.abs(d) < .01) turning = null; }
-      else if (t && act !== 'sit' && act !== 'sleep' && Math.abs(turn(a.yaw, Math.atan2(t.x - b.x, t.z - b.z))) > 1.15) turning = Math.atan2(t.x - b.x, t.z - b.z);
+      else if (t && act !== 'sit' && act !== 'sleep' && Math.abs(turn(a.yaw, Math.atan2(t.x - b.x, t.z - b.z))) > 1.15) {
+        if (target === null && back === null) back = a.yaw;
+        turning = Math.atan2(t.x - b.x, t.z - b.z);
+      }
     }
     /* the rocking dies down */
     sway.vx -= (sway.x * 60 + sway.vx * 7) * dt; sway.vz -= (sway.z * 60 + sway.vz * 7) * dt; sway.x += sway.vx * dt; sway.z += sway.vz * dt;
@@ -168,7 +189,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     if (t) {
       const dx = t.x - b.x, dz = t.z - b.z, far = Math.hypot(dx, dz);
       /* the player's eyes, another actor's, or the point itself */
-      const high = hero ? t.y + 1.36 : t.tall ? t.y + t.tall * .8 : t.y ?? b.y + model.eye;
+      const high = hero ? (t.y ?? b.y) + 1.36 : t.tall ? t.y + t.tall * .8 : t.y ?? b.y + model.eye;
       aim[0] = turn(a.yaw, Math.atan2(dx, dz)); aim[1] = Math.atan2(high - b.y - model.eye, Math.max(.3, far));
       extra.look = Math.abs(aim[0]) < 2 ? aim : null;
     } else extra.look = null;
@@ -178,19 +199,29 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   };
 
   /* ---------- What it is told ---------- */
-  a.pose = name => { standing = name; if (!way) begin(name); };
-  a.look = to => { target = to ?? null; };
-  a.talk = on => { extra.talk = !!on; };
+  /* Sent somewhere or turned some way, it has other things to do than to listen: it will not turn back to the player, nor to how it stood. */
+  const obey = () => { heed = false; back = null; };
+  a.pose = name => {
+    if (model.poses && !model.poses.includes(name)) { miss('pose', name, model.poses); name = 'idle'; }
+    standing = name; if (!way) begin(name);
+  };
+  a.look = to => {
+    if (typeof to === 'string' && !LOOKS.includes(to)) { miss('place to look', to, [...LOOKS, '{ x, z }', 'another actor', 'null']); to = null; }
+    target = to ?? null;
+    if (target !== null) back = null;
+  };
+  a.talk = on => { extra.talk = !!on; if (on) { heed = true; quiet = 0; } };
   a.seat = h => { seat = h; };
-  a.face = (fx, fz) => { turning = Math.atan2(fx - b.x, fz - b.z); };
-  a.place = (px, pz, toYaw = a.yaw, py = b.y) => { if (way) stop(false); b.x = px; b.z = pz; b.y = py; b.vy = 0; b.grounded = true; a.yaw = toYaw; turning = null; post.x = px; post.z = pz; pushed = 0; step(0); settle(); show(); };
-  a.walk = (tx, tz, { run = false, yaw: end } = {}) => new Promise(done => {
+  a.face = (fx, fz) => { obey(); turning = Math.atan2(fx - b.x, fz - b.z); };
+  a.place = (px, pz, toYaw = a.yaw, py = b.y) => { obey(); if (way) stop(false); b.x = px; b.z = pz; b.y = py; b.vy = 0; b.grounded = true; a.yaw = toYaw; turning = null; post.x = px; post.z = pz; pushed = 0; step(0); settle(); show(); };
+  const go = (tx, tz, { run = false, yaw: end } = {}) => new Promise(done => {
     if (way) stop(false);
     if (!home) { post.x = tx; post.z = tz; pushed = 0; }
     way = { to: { x: tx, z: tz }, run, yaw: end, done, tries: 0 };
     turning = null;
     if (!plan()) stop(Math.hypot(tx - b.x, tz - b.z) < ARRIVE * 2);
   });
+  a.walk = (tx, tz, o) => { obey(); return go(tx, tz, o); };
   a.carry = object => { const old = model.hold.children[0] ?? null; if (old) model.hold.remove(old); if (object) model.hold.add(object); return old; };
   a.spot = more => ({ id, who: a, title: name, verb: 'Μίλα', reach: r + 1.3, ...more });
   a.remove = () => {
@@ -203,6 +234,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
       if (other !== moved) { shade.owners[slot] = other; other(slot); }
       shade.mesh.count = shade.owners.length; slot = -1;
     }
+    model.free?.();
   };
   /* When somebody leaves, the last shadow of the scene takes its place in the list. */
   const moved = i => { slot = i; show(); };

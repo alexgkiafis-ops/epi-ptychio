@@ -7,13 +7,17 @@ const STEP = 36, GAP = 16;   /* ms for a letter, and for the space between words
 const REST = { ',': 130, ':': 190, '·': 190, '\u0387': 190, '—': 160, '.': 290, '!': 290, '?': 290, ';': 290, '…': 290 };
 const READ = 2200, PER = 6;   /* a line stays this long once it is all there: READ + PER a letter. With the typing, a little over 2 s + 45 ms a letter. */
 
-/** box: the .talk element. live: where screen readers hear the whole line, once. */
-export function createSpeech(box, live, on) {
+/** box: the .talk element. live: where screen readers hear the whole line, once.
+    page: while a line is on the screen it carries data-talk, 'said' or 'thought', so that whatever shares the top of a phone
+    with the talk box can step aside (play.css, «Toasts»). */
+export function createSpeech(box, live, on, page = null) {
   const name = box.querySelector('.who'), text = box.querySelector('.text');
-  let line = null, letters = [], chars = [], due = [], first = new Set(), shown = 0, began = 0, ends = 0, timer = 0, held = null, waits = false;
+  let line = null, letters = [], chars = [], due = [], first = new Set(), shown = 0, began = 0, ends = 0, timer = 0, held = null, waits = false, whole = null;
 
   const stay = () => waits ? Infinity : READ + PER * letters.length;
-  const leave = () => { clearTimeout(timer); line = null; held = null; box.classList.remove('on'); };
+  const leave = () => { clearTimeout(timer); line = null; held = null; whole = null; box.classList.remove('on'); if (page) delete page.dataset.talk; };
+  /* The last letter is on the page: whoever waited for that hears it, once. */
+  const told = () => { const tell = whole; whole = null; tell?.(); };
   const tick = () => {
     const now = performance.now() - began;
     for (; shown < letters.length && due[shown] <= now; shown++) {
@@ -21,6 +25,7 @@ export function createSpeech(box, live, on) {
       if (first.has(shown)) on.letter(' ', line.voice); /* a new word: the voice starts from another pitch */
       on.letter(chars[shown], line.voice);
     }
+    if (shown === letters.length) told();
     if (shown === letters.length && !ends) ends = now + stay();
     if (shown === letters.length && now >= ends) leave();
     else if (shown < letters.length || ends < Infinity) timer = setTimeout(tick, (shown < letters.length ? due[shown] : ends) - now);
@@ -28,10 +33,11 @@ export function createSpeech(box, live, on) {
 
   return {
     /** wait: the line stays until hush() or the next line, for a question that waits for its answer.
-        heard: more for the screen reader, after the line. */
-    say(l, { wait = false, heard = '' } = {}) {
+        heard: more for the screen reader, after the line.
+        then: called once when the whole line is on the page, typed to the end or shown by finish(). Never, if it is taken away first. */
+    say(l, { wait = false, heard = '', then = null } = {}) {
       clearTimeout(timer);
-      line = l; letters = []; chars = []; due = []; first = new Set(); shown = 0; held = null; waits = wait;
+      line = l; letters = []; chars = []; due = []; first = new Set(); shown = 0; held = null; waits = wait; whole = then;
       /* A rest after punctuation only where a breath would be: before a space, not inside 3.141 or 11:05. */
       const all = signs(l.text), glue = glued(all), root = document.createDocumentFragment(), open = [], path = [root];
       let t = 90, word = 0;
@@ -63,6 +69,7 @@ export function createSpeech(box, live, on) {
       name.textContent = l.who ?? ''; name.hidden = !l.who;
       box.classList.toggle('thought', !l.who);
       box.classList.add('on');
+      if (page) page.dataset.talk = l.who ? 'said' : 'thought';
       live.textContent = (l.who ? l.who + ': ' : '') + plain(l.text) + (heard ? ' ' + heard : '');
       began = performance.now(); ends = 0;
       tick();
@@ -75,6 +82,7 @@ export function createSpeech(box, live, on) {
       shown = letters.length;
       text.classList.add('all');
       ends = (held ?? performance.now() - began) + stay();
+      told();
       if (held === null) { clearTimeout(timer); tick(); }
     },
     hush: leave,

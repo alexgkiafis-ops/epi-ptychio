@@ -53,7 +53,7 @@ export function createPlace(game) {
       const a = actors[p.id] = game.actor({ id: p.id, name: p.name, voice: p.voice, model: p.model, x: x + (k ? .5 : 0), z: ROWS[k], y, yaw: 0, give: .3 });
       x += p.model.r + .375;
       a.look('hero');
-      game.label({ text: p.id, at: () => ({ x: a.x, y: a.y + a.tall * 1.12 + .22, z: a.z }), look: 'plain', far: 16 });
+      game.label({ text: p.id, at: o => { o.x = a.x; o.y = a.y + a.tall * 1.12 + .22; o.z = a.z; return o; }, look: 'plain', far: 16 });
       let turn = 0;
       spots.push(a.spot({ do() {
         const name = NAMES[++turn % NAMES.length];
@@ -65,7 +65,7 @@ export function createPlace(game) {
 
   /* The one that fits in a hand: round and round, for ever. */
   const small = actors[WALKER] = game.actor({ ...role(WALKER), x: -3, z: 2.2, yaw: Math.PI / 2 }), ROUND = [[3, 2.2], [3.2, -1.2], [-3.2, -1.2], [-3, 2.2]];
-  game.label({ text: WALKER, at: () => ({ x: small.x, y: small.y + small.tall + .3, z: small.z }), look: 'plain', far: 16 });
+  game.label({ text: WALKER, at: o => { o.x = small.x; o.y = small.y + small.tall + .3; o.z = small.z; return o; }, look: 'plain', far: 16 });
   spots.push(small.spot({ reach: 1.2, do() { game.say({ who: small, text: CAST[WALKER].line }); } }));
   spots.push({ id: 'out', x: 0, z: SOUTH - .2, w: 4, reach: 1.6, verb: 'Φύγε', title: 'Αυλή', do: () => game.travel('yard') });
   let on = false, lap = 0;

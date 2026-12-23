@@ -2,23 +2,31 @@
 
      avatar() → { root, shadow, triangles, strikes,
        enter(scene)   show(m, dt, light)   hide(hidden)
+       follow(m | null)      the motor it has from now on. Every place has a new one, and the one before is given up (motor.js:
+                             quit): its flight and its move end, cut short. enter() and show() see to it, and so does the hero
+                             before it promises anything. On entering, what was in the air lands at once, in the scene it was thrown in
        carry(object3D | null, { weight, hold, sink }) → what it carried before. carrying: what is up there now, or null
            The thing stands on the head on the middle of its own underside, whatever its origin is, and keeps its size and its turn.
+           From then on it moves: a batch, which stands still for ever (matrixAutoUpdate = false), is told to follow its position.
            weight: 0 to 1, how much the neck gives. Left out, it is guessed from the size: a letter .15, a desk 1.
            hold: both wings go up to steady it. Left out: for anything heavier than .3
            sink: metres the head goes up into it, for a hat, or for a desk that rests on its top with the legs hanging down
-       launch(m, to, done)   lets go: it flies in an arc and comes to stand at `to` ({ x, y, z }), in the scene. Then done(object)
+       bag(n)                its bag with n envelopes in it, null for none
+       launch(m, to, done)   lets go: it flies in an arc and comes to stand at `to` ({ x, y, z }), in the scene. Then done(object),
+                             or done(null) if there was nothing up there
      }
    What is carried moves at the pigeon's own sixteen poses a second. What is thrown moves on every frame, like the world. */
 import * as THREE from 'three';
 import { PIGEON_SCALE } from '../config.js';
 import { sheet } from '../engine/paint.js';
 import { TIP, burden, sway } from './load.js';
+import { quit } from './motor.js';
 import { blend, figure } from './moves.js';
 import { pigeon } from './pigeon.js';
 
 const S = PIGEON_SCALE;
 /** A throw that nobody aimed lands this far ahead. Its arc is as high as this much gravity makes it. */
+const JOLT = [.05, .13, .22, .16];   /* how much the body gives, last first */
 const THROW = 3.6, FALL = 16, BOUNCE = .2;
 
 /** A dark spot on the ground: the only shadow a character has. */
@@ -39,16 +47,26 @@ export function avatar() {
   model.root.scale.setScalar(S);
   seat.scale.setScalar(1 / S); model.root.add(seat);
   pivot.rotation.order = 'YXZ';
-  let look = null, shown = null, light = 1, lift = 0, flash = 0, since = 0, again = false, scene = null, load = null, flight = null;
-  const a = { root: model.root, shadow, triangles: model.triangles, strikes: 0, get carrying() { return load?.object ?? null; }, get load() { return load; } };
+  let look = null, shown = null, light = 1, lift = 0, flash = 0, since = 0, again = false, scene = null, load = null, flight = null, bagged = false, jolt = 0;
+  let last = null;   /* the motor it follows */
+  /* Somebody took it off the head without a word: then it is not carried any more. */
+  const held = () => { if (load !== null && load.object.parent !== seat) { load = null; again = true; } return load; };
+  const a = { root: model.root, shadow, triangles: model.triangles, strikes: 0, get carrying() { return held()?.object ?? null; }, get load() { return held(); } };
+
+  /* The first time it is thrown at it, and that shows: the knees give for a few poses, whatever the legs are doing. */
+  a.bag = n => { if (n !== null && !bagged) jolt = JOLT.length; bagged = n !== null; model.bag(n); again = true; };
 
   /* ---------- On the head ---------- */
 
   a.carry = (object, { weight, hold, sink = 0 } = {}) => {
-    const old = load?.object ?? null;
+    const old = held()?.object ?? null;
     if (old) { seat.remove(old); old.position.set(0, 0, 0); }
     load = null; again = true;
     if (!object) return old;
+    /* Caught out of the air: for whoever threw it, it has landed. */
+    if (flight?.o === object) land();
+    /* Without this a batch keeps the matrix of the place where it stood, and is measured and shown over there. */
+    object.matrixAutoUpdate = true;
     object.removeFromParent(); object.position.set(0, 0, 0); object.updateMatrixWorld(true);
     box.setFromObject(object);
     if (box.isEmpty()) { box.min.set(-.15, 0, -.15); box.max.set(.15, .3, .15); }
@@ -67,7 +85,7 @@ export function avatar() {
   /* ---------- Through the air ---------- */
 
   a.launch = (m, to, done) => {
-    const l = load, b = m.body;
+    const l = held(), b = m.body;
     if (!l || !scene) return done?.(null);
     land();
     load = null; again = true;
@@ -97,27 +115,36 @@ export function avatar() {
     if (!f) return;
     flight = null;
     pivot.position.set(f.x1, f.y1, f.z1); pivot.rotation.x = 0;
-    f.scene.attach(f.o); f.scene.remove(pivot);
+    /* Taken out of the air meanwhile, it stays where they put it. */
+    if (f.o.parent === pivot) f.scene.attach(f.o);
+    f.scene.remove(pivot);
     f.done?.(f.o);
   }
 
   /* ---------- Every frame ---------- */
 
-  a.enter = s => { land(); scene = s; s.add(model.root, shadow); };
+  /* A motor that it does not follow any more will never be driven again, and whoever waits for it has to hear that. */
+  a.follow = m => {
+    const old = last;
+    if (m === old) return;
+    last = m;
+    if (old !== null) quit(old);
+  };
+  a.enter = s => { a.follow(null); land(); scene = s; s.add(model.root, shadow); };
   /** light: 0 in deep shade, 1 in the sun. */
   a.show = (m, dt, lit = 1) => {
     const b = m.body, x = b.x + m.soft.x, y = b.y + m.soft.y, z = b.z + m.soft.z;
+    a.follow(m);
     since += dt;
     if (m.fresh || again) {
-      /* Somebody took it off the head without a word: then it is not carried any more. */
-      if (load && load.object.parent !== seat) load = null;
-      if (load) sway(load, m, since);
-      const q = figure(m, load), d = m.doing, now = d ? d.name : m.act;
+      if (held()) sway(load, m, since);
+      const q = figure(m, load), give = m.fresh && jolt > 0 ? JOLT[--jolt] : 0, d = m.doing, now = d ? d.name : m.act;
       /* The first pose of a new act is halfway from the last one. A blow and a spell do not wait, and a blow shows white. */
       const sudden = now === 'hurt' || now === 'frozen';
       flash = now === 'hurt' && look !== 'hurt' ? 2 : Math.max(0, flash - 1);
       shown = now !== look && shown && !sudden ? blend(shown, q, .5) : q;
       look = now;
+      if (give) shown = { ...shown, hips: shown.hips - give, squash: shown.squash * (1 - give * .6), lean: shown.lean + give * 60, headX: shown.headX + give * 70 };
       model.strike(shown);
       lift = shown.air * S;
       if (load) rest();

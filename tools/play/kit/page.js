@@ -16,9 +16,13 @@ export function watch(game, { slow = false } = {}) {
   /* ---------- What happens, from the moment it happens ---------- */
   const news = [], scenes = new Map();
   let heard = {}, bars = null, asked = null, last = null, used = null, there = game.name, questions = 0;
-  const tell = (kind, more) => { news.push({ kind, at: round(game.time, 1), ...more }); if (news.length > 5000) news.shift(); return more; };
+  /** Noticed before anything else is written down, because a place may speak the moment it opens. */
+  const arrived = () => { if (game.name !== there && game.mode !== 'travel') { there = game.name; scenes.clear(); tell('place', { name: there }); } };
+  const tell = (kind, more) => { arrived(); news.push({ kind, at: round(game.time, 1), ...more }); if (news.length > 5000) news.shift(); return more; };
   const listen = (object, name, ear) => { const was = object?.[name]; if (typeof was === 'function') object[name] = function (...a) { const back = was.apply(this, a); ear(back, ...a); return back; }; };
   const plain = v => typeof v === 'object' && v ? JSON.stringify(v) : String(v ?? '');
+  /* Behind the curtain the old place is hushed. From here on it is a new arrival, even in the same place. */
+  listen(ui, 'hush', () => { if (game.mode === 'travel') there = null; });
   listen(ui, 'say', (_, line) => { last = tell('line', { who: line.who ?? '', text: line.text }); });
   listen(ui, 'ask', (answer, line, options) => {
     const mine = asked = tell('ask', { nr: ++questions, who: line?.who ?? '', text: line?.text ?? '', options: [...options].map(o => o.text ?? String(o)) }), over = () => { if (asked === mine) asked = null; };
@@ -27,7 +31,7 @@ export function watch(game, { slow = false } = {}) {
   listen(ui, 'toast', (_, t) => { tell('toast', { what: t.kind, title: t.title ?? '', text: t.text ?? '' }); });
   listen(ui, 'bars', (_, on, o) => { bars = on ? { skip: !!o?.skip } : null; });
   listen(game.audio, 'play', (_, name) => { if (name !== 'step' && name !== 'letter') heard[name] = (heard[name] ?? 0) + 1; });
-  listen(game, 'scene', (end, id, _, o) => { scenes.set(id, { free: !!o?.free }); const over = () => scenes.delete(id); end?.then?.(over, over); });
+  listen(game, 'scene', (end, id, _, o) => { arrived(); scenes.set(id, { free: !!o?.free }); const over = () => scenes.delete(id); end?.then?.(over, over); });
   /* What the place reports about the player. */
   for (const name of ['won', 'lost', 'stuck', 'note', 'award', 'rescue']) listen(game, name, (back, ...a) => { tell('game', { what: name, text: [...a, ...name === 'stuck' ? ['→', back] : []].map(plain).join(' ') }); });
 
@@ -45,7 +49,7 @@ export function watch(game, { slow = false } = {}) {
       await (game.mode === 'travel' ? nap(2) : breath());   /* a place has to be downloaded, and that takes real time */
     }
     frames++;
-    if (game.name !== there && game.mode !== 'travel') { there = game.name; scenes.clear(); tell('place', { name: there }); }
+    arrived();
   }
   /** Lets `secs` go by, or fewer: stop() is asked after every frame. Gives back how long it was. */
   async function pass(secs, stop) {
@@ -123,6 +127,16 @@ export function watch(game, { slow = false } = {}) {
   }
   /** There at once, without the way. */
   const warp = (x, z, yaw = game.motor.yaw) => { game.warp(x, z, yaw); };
+  /* A mouse that has just been caught counts its first move from wherever it was before: the button that began the game, an answer.
+     The hands therefore move it to the middle once, and the game does not hear of that. The release that follows ends it. */
+  let fresh = false;
+  document.addEventListener('pointerlockchange', () => { fresh = !!document.pointerLockElement; });
+  function centre() {
+    const deaf = e => e.stopImmediatePropagation(), over = () => { for (const t of ['pointermove', 'mousemove']) removeEventListener(t, deaf, true); };
+    for (const t of ['pointermove', 'mousemove']) addEventListener(t, deaf, true);
+    addEventListener('pointerup', over, { capture: true, once: true });
+    fresh = false;
+  }
   /** The direction from the pigeon to a spot. null when it stands on it. */
   function towards(id) {
     const { x0, x1, z0, z1 } = spot(id).at, b = me(), x = Math.max(x0, Math.min(x1, b.x)) - b.x, z = Math.max(z0, Math.min(z1, b.z)) - b.z;
@@ -221,7 +235,7 @@ export function watch(game, { slow = false } = {}) {
 
   if (!slow) { game.held = true; clock.hold(); renderer.render = blind; }
   return {
-    pass, next, land, arrive, paint, plan, walk, warp, towards, above, look, words, find, keyed, stick, open, talkable,
+    pass, next, land, arrive, paint, plan, walk, warp, centre, towards, above, look, words, find, keyed, stick, open, talkable,
     leaning, used: () => { const id = used; used = null; return id; },
     /** What happened since the last time somebody asked, and how many frames there were in how many seconds. */
     news() { const n = { time: game.time, frames, secs: spent, list: news.splice(0) }; frames = spent = 0; return n; },
@@ -229,7 +243,7 @@ export function watch(game, { slow = false } = {}) {
     now() {
       const b = me();
       return { mode: game.mode, name: game.name, time: game.time, x: b.x, y: b.y, z: b.z, speed: Math.hypot(b.vx, b.vz), grounded: b.grounded, yaw: facing(), pitch: game.camera?.pitch ?? 0,
-        spot: game.spot?.id ?? null, saying: !!ui.saying, typing: !!ui.typing, asking: !!ui.asking, asked, bars, scenes: scenes.size, locked: game.input.locked, turn: game.input.speed };
+        spot: game.spot?.id ?? null, saying: !!ui.saying, typing: !!ui.typing, asking: !!ui.asking, asked, bars, scenes: scenes.size, locked: game.input.locked, fresh, turn: game.input.speed };
     }
   };
 }

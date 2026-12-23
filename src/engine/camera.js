@@ -8,25 +8,36 @@ const FAR = 5.2, CLOSE = 2.7, MARGIN = .2; /* MARGIN clears the corners of the n
 export const PITCH = { min: -.42, start: .16, max: 1.15 };
 const STEEP = 1.54, LOW = .24;  /* how close the lens gets to the ground */
 
+/** Half of what a screen of 16:9 shows from side to side, for every metre of distance. */
+export const SIDE = Math.tan(LENS.fov * Math.PI / 360) * 16 / 9;
+/** How many times further back than `reach` to stand, so that `across` metres fit from side to side on this screen: as many as that
+    takes, and never nearer than was asked for. wide: see wide() in shot.js. */
+export const fit = (reach, across, wide) => Math.max(1, across / 2 * wide / SIDE / reach);
+
 /** wide: how much further away a frame has to be on this screen, see wide() in shot.js. */
 export const follow = (yaw = 0) => ({ yaw, pitch: PITCH.start, reach: FAR, tilt: PITCH.start, x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, spinX: 0, spinY: 0, idle: 9, settled: false, frame: null, wide: 1 });
 
-/** Follow from another distance and height: { reach, pitch, yaw, up }, whichever matter. The player still turns the camera, but it
-    no longer drifts behind him: whoever asks for a frame wants what lies on the ground to keep still. null: as before.
+/** Follow from another distance and height: { reach, pitch, yaw, up, across }, whichever matter. The player still turns the camera,
+    but it no longer drifts behind him: whoever asks for a frame wants what lies on the ground to keep still. null: as before.
+    across: metres from side to side round the player that every screen has to show. Without it, as many as it stands away: on a phone
+    held upright it is then as near him as anywhere else, and he is not a dot.
     It is there at the next track(). Getting there smoothly is the lens's work (shot.js). */
 export function reframe(c, f) {
   const was = c.frame ? c.frame.was : c.pitch;
-  c.frame = f ? { reach: f.reach ?? FAR, up: f.up ?? EYE, top: Math.min(STEEP, Math.max(PITCH.max, (f.pitch ?? 0) + .2)), was } : null;
+  c.frame = f ? { reach: f.reach ?? FAR, across: f.across ?? f.reach ?? FAR, up: f.up ?? EYE, top: Math.min(STEEP, Math.max(PITCH.max, (f.pitch ?? 0) + .2)), was } : null;
   c.pitch = f?.pitch ?? was;
   if (f?.yaw !== undefined) c.yaw = f.yaw;
   c.settled = false;
 }
 
+/** How many times further back than it was asked to it stands on this screen. */
+export const stretch = c => c.frame ? fit(c.frame.reach, c.frame.across, c.wide) : 1;
+
 /* yaw is the direction the camera looks along, so it stands on the other side.
    The ground stops it too, and very steep views stay closer, so it never rises above the roofs. */
 function reach(world, c, pitch, ground) {
   const up = Math.sin(pitch), out = Math.cos(pitch);
-  let max = c.frame ? c.frame.reach * c.wide : FAR - 2 * Math.max(0, pitch - .6);
+  let max = c.frame ? c.frame.reach * stretch(c) : FAR - 2 * Math.max(0, pitch - .6);
   if (up < 0) max = Math.min(max, Math.max(.4, (c.ty - ground - LOW) / -up));
   return cast(world, c.tx, c.ty, c.tz, -Math.sin(c.yaw) * out, up, -Math.cos(c.yaw) * out, max, MARGIN);
 }
@@ -66,7 +77,7 @@ export function track(c, world, who, dt, snap = false) {
     if (Math.abs(d) < 2.5) c.yaw += Math.sin(d) * 1.5 * dt;
   }
 
-  const up = c.frame ? c.frame.up : EYE, close = c.frame ? Math.min(CLOSE, c.frame.reach * c.wide * .9) : CLOSE;
+  const up = c.frame ? c.frame.up : EYE, close = c.frame ? Math.min(CLOSE, c.frame.reach * stretch(c) * .9) : CLOSE;
   c.tx = who.x; c.tz = who.z;
   c.ty += (who.y + up - c.ty) * ease(13);
   const ground = Math.min(who.y, c.ty - up);

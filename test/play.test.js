@@ -6,7 +6,9 @@ import { box as solid } from '../src/engine/physics.js';
 import { HEIGHT, drive, motor } from '../src/player/motor.js';
 import { SPAWN, world as yard } from '../src/world/layout.js';
 import { takeClock } from '../tools/play/kit/clock.js';
+import { createHands } from '../tools/play/kit/hands.mjs';
 import { JUMP, gap, route } from '../tools/play/kit/path.js';
+import { createPlayer } from '../tools/play/kit/player.mjs';
 import { lines, picture } from '../tools/play/kit/words.js';
 
 const box = (tag, x0, x1, z0, z1, y1 = 3) => solid(x0, x1, z0, z1, 0, y1, { tag });
@@ -70,6 +72,14 @@ test('it keeps out of a circle, unless the circle is where you want to go', () =
   assert.equal(route(room(), from, { x: 0, z: .2 }, { avoid }).legs.length, 1);
 });
 
+test('it keeps out of a rectangle too, up to its edge', () => {
+  const door = { x: 0, z: 0, w: 4, d: 1 }, { legs } = route(room(), from, { x: 0, z: -3 }, { avoid: [door] });
+  let at = from;
+  for (const l of legs) { for (let k = 0; k <= 1; k += .02) { const x = at.x + (l.x - at.x) * k, z = at.z + (l.z - at.z) * k; assert.ok(Math.abs(x) >= 2 || Math.abs(z) >= .5, `${x}, ${z}`); } at = l; }
+  assert.equal(route(room(), from, { x: 1.5, z: .2 }, { avoid: [door] }).legs.length, 1, 'unless that is where it goes');
+  assert.equal(route(room(), { x: 1, y: 0, z: 0 }, { x: 1, z: -3 }, { avoid: [door] }).legs.length, 1, 'or where it stands');
+});
+
 test('gap: to a point and to a rectangle', () => {
   assert.equal(gap({ x: 0, z: 0 }, 3, 4), 5);
   assert.equal(gap({ x0: -1, x1: 1, z0: 0, z1: 0 }, .5, 2), 2);
@@ -120,6 +130,36 @@ test('the same seed gives the same luck', () => {
   const list = five(a);
   assert.deepEqual(list, five(b));
   assert.ok(list.every(v => v >= 0 && v < 1) && new Set(list).size === 5);
+});
+
+test('a mouse that was just caught turns the camera sideways only', async () => {
+  /* As the browser does it: the first move counts from where the pointer was, here the button of the title. */
+  let deaf = false, at = { x: 158, y: 510 };
+  const heard = { x: 0, y: 0 }, s = { locked: true, fresh: true, turn: 1 };
+  const page = { run: async () => [1280, 720], async mouse(type, x, y) { if (type === 'mouseReleased') { deaf = false; at = { x, y }; return; } if (!deaf) { heard.x += x - at.x; heard.y += y - at.y; } at = { x, y }; } };
+  const hands = await createHands({ page, phone: false, pass: async () => {}, kit: async name => { assert.equal(name, 'centre'); deaf = true; s.fresh = false; } });
+  await hands.turn(.3, 0, s);
+  assert.ok(Math.abs(heard.x - .3 / .0024) < 1e-6 && heard.y === 0, `${heard.x}, ${heard.y}`);
+  await hands.turn(.3, 0, s);
+  assert.ok(Math.abs(heard.x - .6 / .0024) < 1e-6 && heard.y === 0);
+});
+
+test('travel begins a new count of lines, and heard keeps them all', async () => {
+  /* A page that only knows how to talk. */
+  const news = [], line = text => ({ kind: 'line', who: '', text }), now = { mode: 'play', name: 'yard', x: 0, z: 0, time: 0 };
+  const run = async code => {
+    if (code === '[innerWidth, innerHeight]') return [1280, 720];
+    if (code.startsWith('void game.travel("gate"')) { news.push(line('behind the curtain'), { kind: 'place', name: 'gate' }, line('who goes there')); now.name = 'gate'; return; }
+    if (code.startsWith('play.news(')) return { list: news.splice(0) };
+    if (code.startsWith('play.now(')) return { ...now };
+    return true;
+  };
+  const p = await createPlayer({ page: async () => ({ run, logs: [] }) }, '', { tell: () => {} }), texts = l => Array.from(l, o => o.text);
+  news.push(line('in the yard')); await p.wait(1);
+  await p.travel('gate');
+  assert.deepEqual(texts(await p.read()), ['who goes there']);
+  news.push(line('and then')); assert.deepEqual(texts(await p.read()), ['and then']);
+  assert.deepEqual(texts(p.heard), ['in the yard', 'behind the curtain', 'who goes there', 'and then']);
 });
 
 test('talk and state in words', () => {

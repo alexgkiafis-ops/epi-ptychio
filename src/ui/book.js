@@ -5,7 +5,8 @@
    createBook(root, { sound, shut }) → { open(model, tab), close(), reading, tab }
      tab: 'notes' or 'progress'. Without one it opens where it was. shut(): the player asked to close it.
    Keys while it is open, taken before the game sees them: Esc or Backspace closes, Q and E turn to the other paper,
-   A D or the arrows change area, W S or the arrows scroll. Tab walks through the buttons and stays inside. */
+   A D or the arrows change area, W S or the arrows scroll. Tab walks through the buttons, and through what opens with a press
+   («και άλλα …», a <summary>), and stays inside. */
 import { first, notes, progress } from './sheet.js';
 
 const TABS = [['notes', 'Το σκονάκι'], ['progress', 'Πρόοδος']];
@@ -43,12 +44,13 @@ export function createBook(root, { sound, shut }) {
     root.append(box);
     box.addEventListener('click', e => {
       const b = e.target.closest('button');
+      if (e.target.closest('summary')) sound('click');
       if (!b) return;
       if (b.dataset.tab) turn(b.dataset.tab);
       else if (b.dataset.area) { area = +b.dataset.area; sound('click'); draw(); desk.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); }
       else if (b.classList.contains('shut')) shut();
     });
-    box.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && e.target.closest('button') && !e.relatedTarget?.closest?.('button')) sound('hover'); });
+    box.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && e.target.closest('button, summary') && !e.relatedTarget?.closest?.('button, summary')) sound('hover'); });
     /* Before the game's own keys: Esc must close the paper, not the whole menu, and W must not be anything else. */
     addEventListener('keydown', e => {
       if (!reading || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -58,9 +60,9 @@ export function createBook(root, { sound, shut }) {
       else if (e.code === 'ArrowLeft' || e.code === 'KeyA') take(() => flip(-1));
       else if (e.code === 'ArrowRight' || e.code === 'KeyD') take(() => flip(1));
       else if (e.code === 'ArrowUp' || e.code === 'KeyW') take(() => scroll(-1));
-      else if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Space' && !e.target.closest?.('button')) take(() => scroll(1));
+      else if (e.code === 'ArrowDown' || e.code === 'KeyS' || e.code === 'Space' && !e.target.closest?.('button, summary')) take(() => scroll(1));
       else if (e.code === 'Tab') {
-        const stops = [...box.querySelectorAll('button')], i = stops.indexOf(document.activeElement), to = i + (e.shiftKey ? -1 : 1);
+        const stops = [...box.querySelectorAll('button, summary')], i = stops.indexOf(document.activeElement), to = i + (e.shiftKey ? -1 : 1);
         take(() => stops[(to + stops.length) % stops.length].focus());
       } else if (e.code === 'KeyP') take(() => {});   /* P would start the game again behind the paper */
     }, true);

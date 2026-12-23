@@ -1,6 +1,6 @@
 /* Who sits where in classroom Κ25, what each of them is busy with, and what the awards put on the shelf, the wall and the
    window sills. Plain data and a little arithmetic, no three.js: the story writes this file and the tests read it.
-   The twelve below are made up. When the story has names, only SEATS and AWARDS change.
+   Argyris is from the opening (docs/places/opening.md), the other eleven are made up. When the story has names, only SEATS changes.
 
      SEATS    [{ id, name, line, voice, row, col, side, doing, colour, look, gaze }]   in the order they come up when nobody
               says who is back
@@ -8,6 +8,7 @@
        name, line who it is, and what it says when you talk to it in class. voice: a name from src/audio/voice.js
        row, col   0 to 2 from the blackboard, 0 to 3 from the windows      side: -1 or 1, which of the two chairs
        doing      one of DOING: each is busy with something of its own       colour: of what it wears
+                  'on-desk': it sits on the desk itself, without a chair, and index.js gives it a body of its own
        look       for person() of src/people/people.js. gaze: [to its left, up] in radians, where it looks while it sits
      AWARDS   [{ id, name, text, kind, at }]   id: what goes to game.award(id). name, text: for the notebook. kind: 'cup', 'frame', 'plant' or 'rosette'.
               at: 'shelf', 'wall' or 'sill'. An award that is not listed here gets a cup on the shelf, if there is room
@@ -26,19 +27,18 @@ export const COURSE = 'k25';
     tiles of the floor (1.375 × 1.7), two and two with the way to the blackboard between them. */
 export const COLS = [-3.4375, -2.0625, 2.0625, 3.4375], ROWS = [-1.6, .1, 1.8], TILE = { x: 1.375, z: 1.7 };
 
-export const DOING = ['sleep', 'write', 'read', 'hand', 'think', 'phone', 'coffee', 'cards', 'tower', 'tape', 'back', 'draw'];
+export const DOING = ['on-desk', 'sleep', 'write', 'read', 'think', 'phone', 'coffee', 'cards', 'tower', 'tape', 'back', 'draw'];
 
 export const SEATS = [
+  { id: 'argyris', name: 'Ο Αργύρης', line: 'Σελίδα ένα. Δεν βιάζομαι.', voice: 'argyris', row: 0, col: 1, side: 1, doing: 'on-desk', colour: '#5b6a8a', look: { species: 'tortoise' }, gaze: [0, 0] },
   { id: 'epsilon', name: 'Ο Έψιλον', line: 'Παρών. Με μήκος μηδέν.', row: 1, col: 1, side: 1, doing: 'sleep', colour: '#8f9ab8',
     look: { species: 'mouse', build: 'short', top: ['hoodie', '#8f9ab8'], face: { lids: 1 } }, gaze: [.2, -.5] },
   { id: 'loop', name: 'Η Λούπα', line: 'Γράφω την ίδια γραμμή. Όσες φορές θέλω, ή και καμία.', row: 0, col: 2, side: -1, doing: 'write', colour: '#d8674a',
     look: { species: 'rabbit', top: ['sweater', '#d8674a'], extras: ['glasses'] }, gaze: [0, -.45] },
   { id: 'reverse', name: 'Ο Ανάποδος', line: 'Το διαβάζω από το τέλος. Έτσι βγάζει νόημα.', row: 2, col: 0, side: -1, doing: 'read', colour: '#5f9a6a',
     look: { species: 'owl', build: 'round', top: ['shirt', '#5f9a6a'], extras: ['papers'] }, gaze: [0, -.2] },
-  { id: 'maybe', name: 'Η Ίσως', line: 'Σηκώνω χέρι από το 2019. Κάποια στιγμή θα με δει.', row: 0, col: 1, side: -1, doing: 'hand', colour: '#e0b040',
-    look: { species: 'frog', build: 'thin', top: ['tee', '#e0b040'] }, gaze: [0, .3] },
   { id: 'halt', name: 'Ο Τερματίζει;', line: 'Κοιτάω το ρολόι. Ή θα κουνηθεί, ή όχι. Δεν γίνεται να το ξέρω από πριν.', row: 1, col: 3, side: 1, doing: 'think', colour: '#7a5f9f',
-    look: { species: 'tortoise', top: ['vest', '#7a5f9f'] }, gaze: [.25, .5] },
+    look: { species: 'frog', build: 'thin', top: ['vest', '#7a5f9f'] }, gaze: [.25, .5] },
   { id: 'sink', name: 'Η Καταβόθρα', line: 'Όποιος μπει εδώ δεν ξαναβγαίνει. Εννοώ στο κινητό.', row: 2, col: 2, side: 1, doing: 'phone', colour: '#3f5a78',
     look: { species: 'fox', top: ['hoodie', '#3f5a78'], extras: ['phone'] }, gaze: [0, -.6] },
   { id: 'pump', name: 'Ο Φουσκωτής', line: 'Τον πίνω διπλό. Μετά τριπλό. Η λέξη μένει στη γλώσσα.', row: 1, col: 0, side: 1, doing: 'coffee', colour: '#c9785f',
@@ -57,13 +57,13 @@ export const SEATS = [
 
 export const SAVED = Object.fromEntries(SEATS.map(s => [s.id, { name: s.name, line: s.line }]));
 
-export const ROOM = { shelf: 6, wall: 4, sill: 3 };
+export const ROOM = { shelf: 4, wall: 4, sill: 3 };
 
 export const AWARDS = [
-  { id: 'first-word', name: 'Πρώτη λέξη', text: 'Έφτιαξες την πρώτη σου λέξη. Ήταν και μικρή.', kind: 'cup', at: 'shelf' },
-  { id: 'no-hints', name: 'Χωρίς σκονάκι', text: 'Πέρασες χωρίς να ρωτήσεις κανέναν.', kind: 'rosette', at: 'wall' },
-  { id: 'night-before', name: 'Το προηγούμενο βράδυ', text: 'Διαβάζεις ενώ οι άλλοι κοιμούνται.', kind: 'plant', at: 'sill' },
-  { id: 'exam-level', name: 'Επίπεδο εξέτασης', text: 'Έλυσες κάτι που έχει πέσει στ’ αλήθεια.', kind: 'frame', at: 'wall' }
+  { id: 'june-1a', name: 'Θέμα 1α, Ιούνιος 2026', text: 'Έστησες τον Καινούργιο και το έγραψες στο φύλλο.', kind: 'frame', at: 'wall' },
+  { id: 'first-try', name: 'Με την πρώτη', text: 'Έστησες τον Καινούργιο χωρίς να μαζέψεις ούτε μία γέφυρα και χωρίς να ξεκρεμάσεις κλειδί.', kind: 'rosette', at: 'wall' },
+  { id: 'nobody', name: 'Ο κύριος Κανένας', text: 'Χτύπησες κουδούνι χωρίς χτύπημα και στους τρεις θυρωρούς.', kind: 'plant', at: 'sill' },
+  { id: 'novel', name: 'Μυθιστόρημα', text: 'Άνοιξες τον Θόδωρο με λέξη πάνω από 30 γράμματα.', kind: 'cup', at: 'shelf' }
 ];
 export const HONOURS = Object.fromEntries(AWARDS.map(a => [a.id, { name: a.name, text: a.text }]));
 
@@ -102,18 +102,22 @@ export function board(n, of = SEATS.length) {
   const full = n >= of;
   return {
     count: ['ΠΑΡΟΝΤΑ', 'ΘΡΑΝΙΑ'], tally: n,
-    big: full ? ['Το μάθημα αρχίζει.', ''] : ['Το μάθημα αρχίζει μόλις', 'γυρίσουν τα θρανία.'],
+    big: full ? ['Το μάθημα', 'αρχίζει.'] : ['Το μάθημα αρχίζει μόλις', 'γυρίσουν τα θρανία.'],
     small: full ? 'Όποιος ήρθε τώρα, έχει χάσει μόνο την εισαγωγή.' : 'Τα θρανία γυρίζουν μόλις αρχίσει το μάθημα.',
     struck: n > 0 && !full
   };
 }
 
+/** The sheet of June as a row of boxes on the board: [name, points]. Together they are 100, and the pass mark is at 50. */
+export const JUNE = [['1α', 15], ['1β', 10], ['2α', 15], ['2β', 10], ['3', 25], ['4', 25]];
+export const EXAM = 'ΕΞΕΤΑΣΗ Κ25: ΣΗΜΕΡΑ, ΜΕ ΤΗ ΔΥΣΗ', WRITTEN = n => `ΘΕΜΑΤΑ ΠΟΥ ΕΧΕΙΣ ΓΡΑΨΕΙ: ${n}`;
+
 /** What the pigeon reads there, in the shape of src/content/talk.js. */
 export function boardSays(n, of = SEATS.length) {
-  const b = board(n, of), who = 'Πίνακας', voice = 'paper';
-  if (n >= of) return [{ who, voice, text: `${b.big[0]} Από κάτω: «${b.small}»` }, { text: `Παρόντα θρανία: ${n}. Δεν λείπει κανένα. Δεν το πιστεύει ούτε ο πίνακας.` }];
+  const b = board(n, of), who = 'Πίνακας', voice = 'paper', big = b.big.join(' ');   /* it is chalked in two lines, and read as one sentence */
+  if (n >= of) return [{ who, voice, text: `${big} Από κάτω: «${b.small}»` }, { text: `Παρόντα θρανία: ${n}. Δεν λείπει κανένα. Δεν το πιστεύει ούτε ο πίνακας.` }];
   return [
-    { who, voice, text: `${b.big[0]} ${b.big[1]}` },
+    { who, voice, text: big },
     { text: n ? `Από κάτω, σβησμένο με μια γραμμή: «${b.small}» Γύρισαν ${n}, και μάθημα ακόμα τίποτα.` : `Από κάτω, με μικρά γράμματα: «${b.small}»` },
     { text: n ? `Παρόντα θρανία: ${n}. Λείπουν ${of - n}.` : 'Παρόντα θρανία: 0. Κάποιος το μέτρησε και το έγραψε.' }
   ];

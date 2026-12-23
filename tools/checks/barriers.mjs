@@ -13,7 +13,8 @@ await inspect(async (page, ok) => {
       for (let i = 0; i < 420; i++) {
         game.input.ahead = 1; game.step(1 / 60);
         far = yaw === 90 ? Math.max(far, game.motor.body.x) : Math.min(far, game.motor.body.x);
-        if (game.ui.saying && !lines.length) lines.push([game.about, +(i / 60).toFixed(1)]);
+        if (game.ui.saying && game.about && !lines.length)   /* granny calls from her lamp meanwhile: that is about nothing */
+          lines.push([game.about, +(i / 60).toFixed(1)]);
       }
       game.input.clear(); game.step(1 / 60, 90);
       out.push({ name, lines, far: +far.toFixed(2), end: +game.motor.body.x.toFixed(2), events: [...new Set(game.log.map(e => e.type + (e.barrier ? ' ' + e.barrier : '')))] });

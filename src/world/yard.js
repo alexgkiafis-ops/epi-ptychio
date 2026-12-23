@@ -24,6 +24,7 @@ import { GATE_SAYS, createDoors } from './doors.js';
 import { addThings } from './things.js';
 import { addTrees } from './trees.js';
 import { GUARD_SAYS, createGuard } from './guard.js';
+import { addLamp, createGranny } from './granny.js';
 import { createPile, pileSays } from './desks.js';
 
 /** Where the haze begins and where it has swallowed everything. The yard itself stays clear. */
@@ -56,10 +57,10 @@ export function createYard() {
   let loose = 0, calls = 9;
   for (const part of [sky, ground, doors.group]) part.traverse(o => { if (o.isMesh) { calls++; loose += (o.geometry.index ?? o.geometry.attributes.position).count / 3; } });
   scene.userData.setting = { triangles: Math.round(k.add.triangles + loose), calls };
-  addThings(b); addTrees(b);
+  addThings(b); addTrees(b); addLamp(b);
   const still = b.build(), mirror = still.children.filter(o => o.name === 'mirror'), view = new THREE.Frustum(), lens = new THREE.Matrix4();
-  const pile = createPile(bake), always = BARRIERS.cleaner;
-  scene.add(sky, ground, still, doors.group, guard.root, pile.group);
+  const granny = createGranny(), pile = createPile(bake), always = BARRIERS.cleaner;
+  scene.add(sky, ground, still, doors.group, guard.root, granny.root, pile.group);
   const tell = () => { BARRIERS.desks = pileSays(pile.step); BARRIERS.cleaner = [GUARD_SAYS[pile.step], ...always]; };
   BARRIERS.gate = GATE_SAYS;
   tell();
@@ -69,8 +70,8 @@ export function createYard() {
     for (const o of mirror) o.visible = seen;
   };
   return {
-    scene, world, spawn: SPAWN, lightAt: light.lightAt, guard,
-    update(dt, time, who) { guard.update(dt, time, who); doors.update(dt); ground.userData.watch(who); },
+    scene, world, spawn: SPAWN, lightAt: light.lightAt, guard, granny,
+    update(dt, time, who) { guard.update(dt, time, who); granny.update(dt, time, who); doors.update(dt); ground.userData.watch(who); },
     setDesks(share) {
       const step = stepOf(share);
       if (step === pile.step) return;

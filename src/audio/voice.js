@@ -43,7 +43,15 @@ const MORE = {
   grandpa: { f: 138, size: .92, breath: .42, gravel: .45, growl: 26, bend: -.1, melody: .6, speed: .7, len: .19, shake: [5.5, .9] },
   robot: { f: 146, size: 1, throat: 'pulse', breath: 0, gravel: 0, bend: 0, melody: 0, speed: 1.15, len: .1, hum: 73 },
   ghost: { f: 340, size: 1, throat: 'pipe', breath: .5, gravel: 0, bend: .1, melody: 1, speed: .55, len: .34, shake: [5.5, 1.4] },
-  oracle: { f: 110, size: .86, breath: .1, gravel: .1, bend: 0, melody: .12, speed: .55, len: .3, twin: [[1.498, .8], [.5, .9], [2.004, .4]] } /* three throats, one opinion */
+  oracle: { f: 110, size: .86, breath: .1, gravel: .1, bend: 0, melody: .12, speed: .55, len: .3, twin: [[1.498, .8], [.5, .9], [2.004, .4]] }, /* three throats, one opinion */
+  /* Whoever is met in the first ten minutes (docs/places/opening.md, 7) */
+  thodoros: { f: 65, size: .745, breath: .154, gravel: .45, bend: -.26, melody: .6, speed: .6, len: .3 },                    /* a door, half asleep */
+  voula: { f: 282, size: 1.252, breath: .06, gravel: 0, bend: .12, melody: 2.1, speed: .95, len: .17, shake: [5.5, .5] },    /* sings it */
+  neos: { f: 330, size: 1.274, breath: .1, gravel: 0, bend: .34, melody: 1.6, speed: 1.35, len: .1 },                        /* first day */
+  argyris: { f: 104, size: 1.055, breath: .22, gravel: 0, bend: -.02, melody: 0, speed: .42, len: .34 },                     /* not even a question goes up */
+  peristera: { f: 319, size: 1.285, breath: .33, gravel: .25, bend: -.06, melody: 1, speed: 1.125, len: .18, shake: [6.5, .9] },
+  'letter-a': { f: 587, size: 1.897, breath: .5, gravel: 0, bend: .06, melody: .3, speed: 1.6, len: .07, click: .6 },        /* paper, at the height of its knocker */
+  'letter-b': { f: 294, size: 1.438, breath: .5, gravel: 0, bend: .06, melody: .3, speed: 1.6, len: .08, click: .6 }
 };
 /* Other creatures borrow the nearest throat. */
 const LIKE = {

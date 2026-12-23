@@ -1,0 +1,118 @@
+/* The sheet of June (exam.js): yellowed paper folded in four, typed by an office, written on with a pencil. On a wide screen it takes the
+   left and leaves the right to the room and to whoever speaks. On a tall one it takes the bottom. */
+.exam-sheet{--pencil:#4a4a52;--typed:#2a2018;--tag:#ffd45e;position:absolute;z-index:4;left:max(.7rem,env(safe-area-inset-left));top:.7rem;bottom:.7rem;width:min(60%,54rem);display:flex;flex-direction:column;gap:.4rem;padding:1.1rem 1.5rem .8rem;
+  overflow:hidden;color:var(--typed);background:radial-gradient(circle at 88% 4%,rgba(150,96,30,.2),transparent 9rem),radial-gradient(circle at 0 100%,rgba(150,96,30,.24),transparent 15rem),#f0e3bd;box-shadow:.4rem .4rem 0 rgba(28,18,8,.5);outline:.16rem solid var(--ink);
+  pointer-events:auto;text-align:left;transform:translateX(-106%);clip-path:inset(-1rem -1rem 50% -1rem);transition:transform .38s var(--out),clip-path .3s .34s var(--out)}
+.exam-sheet.on{transform:none;clip-path:inset(-1rem)}
+.exam-sheet.away{transform:translate(-30%,40%) scale(.2);opacity:0;transition:transform .5s,opacity .2s .35s}
+.exam-sheet p,.exam-sheet ul{margin:0}
+.exam-sheet .crease{position:absolute;inset:0;pointer-events:none;background:linear-gradient(90deg,transparent calc(50% - 1px),rgba(90,60,20,.2) 0 50%,rgba(255,255,255,.7) 0 calc(50% + 1px),transparent 0),linear-gradient(transparent calc(50% - 1px),rgba(90,60,20,.2) 0 50%,rgba(255,255,255,.7) 0 calc(50% + 1px),transparent 0)}
+.exam-sheet .cup{position:absolute;right:-1.6rem;bottom:3.2rem;width:7.4rem;height:7.4rem;border:.42rem solid rgba(140,84,30,.16);border-radius:50%;pointer-events:none}
+.exam-sheet .words{position:relative;display:flex;flex-direction:column;gap:.35rem}
+.exam-sheet header{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding-bottom:.35rem;border-bottom:.1rem solid rgba(42,32,24,.4);font:500 1rem/1.25 'Courier New',Cousine,'Liberation Mono',monospace}
+.exam-sheet header b{font-weight:700}
+.exam-sheet .stamp{position:static;flex:none;padding:.15rem .5rem .1rem;border:.17rem solid #b23a2a;color:#b23a2a;font:700 1.35rem/1 var(--big);letter-spacing:.06em;transform:rotate(-7deg);opacity:.85}
+.exam-sheet .given,.exam-sheet .asks{font-size:1.1rem;line-height:1.35}
+.exam-sheet .line{position:relative;align-self:flex-start;margin:0 -.5rem}
+.exam-sheet .formula{padding:.25rem .5rem .35rem;font-size:1.42rem;font-weight:600;line-height:1.35;transition:background .3s}
+.exam-sheet .formula [data-id=rule]{white-space:normal}
+.exam-sheet .formula .p:not([data-id=rule]){white-space:nowrap}
+.exam-sheet .lit .formula{background:rgba(255,196,43,.5)}
+.exam-sheet .formula .known{box-shadow:inset 0 -.13em 0 -.02em rgba(74,74,82,.55)}
+.exam-sheet .plaque{position:absolute;inset:0;background:#33584f!important;color:#fff2cf;outline:.17rem solid #c9a548;opacity:0;transform:translateX(110%);transition:transform .8s var(--out),opacity .15s}
+.exam-sheet .plaque>:is([data-id=L],.j){opacity:0}
+.exam-sheet .same .plaque{opacity:1;transform:none}
+.exam-sheet .asks{animation:exam-in .4s}
+.exam-sheet .asks u{text-decoration-color:var(--pencil);text-decoration-thickness:.1em;text-underline-offset:.2em}
+.exam-sheet small,.exam-sheet .notes,.exam-sheet .corner,.exam-sheet .yes,.exam-sheet .regular{color:var(--pencil);font-family:Hand,Commissioner,system-ui,sans-serif;font-weight:400}
+.exam-sheet small{margin-left:.6em;font-size:1.2em;white-space:nowrap}
+.exam-sheet .notes{display:flex;flex-wrap:wrap;gap:0 1.5rem;padding:0;list-style:none;font-size:1.32rem;line-height:1.3}
+.exam-sheet .notes li{animation:exam-in .4s}
+.exam-sheet .notes b{color:var(--typed);font-weight:600;font-family:Commissioner,system-ui,sans-serif;font-size:.9em}
+.exam-sheet .space{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.exam-sheet .corner{position:absolute;right:.4rem;bottom:.2rem;font-size:1.7rem;transform:rotate(-5deg);transition:opacity .3s}
+.exam-sheet.drawn .corner{opacity:0;pointer-events:none}
+.exam-sheet .yes{font-size:1.6rem;line-height:1.25;animation:exam-in .5s}
+.exam-sheet .yes u{position:relative;text-decoration-thickness:.07em;text-underline-offset:.16em}
+.exam-sheet .yes small{position:absolute;left:0;top:92%;margin:0;color:#b23a2a;font-size:.8em}
+.exam-sheet .regular{color:#b23a2a;font-size:1.35rem;text-align:center;animation:exam-in .5s}
+@keyframes exam-in{from{opacity:0;clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
+
+.exam-sheet .plan{flex:1;min-height:0;opacity:0;transition:opacity .5s}
+.exam-sheet.drawn .plan{opacity:1}
+.exam-sheet svg{display:block;width:100%;height:100%;max-height:27rem;margin:0 auto;overflow:visible}
+.exam-sheet svg text{font:400 14px Hand,Commissioner,system-ui,sans-serif;fill:var(--pencil);text-anchor:middle}
+.exam-sheet svg :is(path,circle){fill:none;stroke:var(--pencil);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.exam-sheet svg circle.hit{stroke:none;fill:transparent;pointer-events:all}
+.exam-sheet .edge text{font-size:17px}
+.exam-sheet .edge:not(.set)[data-blank]{opacity:.45}
+.exam-sheet .edge.wants{opacity:1!important}
+.exam-sheet .edge.wants :is(path){stroke:#b23a2a}
+.exam-sheet .edge.wants text{fill:#b23a2a;font-size:22px;animation:exam-blink .7s infinite alternate}
+.exam-sheet .edge.bad :is(path){stroke:#b23a2a}
+.exam-sheet .edge.bad text{fill:#b23a2a}
+@keyframes exam-blink{to{opacity:.35}}
+.exam-sheet .edge.one,.exam-sheet .twice,.exam-sheet .q,.exam-sheet .ticks,.exam-sheet .arrow{opacity:0;transition:opacity .4s}
+.exam-sheet .edge.twin{transition:opacity .4s}
+.exam-sheet.ready .edge.twin{opacity:0}
+.exam-sheet.ready :is(.edge.one,.q,.ticks){opacity:1}
+.exam-sheet .arrow{transition:opacity .25s,transform .55s var(--out)}
+.exam-sheet .arrow.on{opacity:1}
+.exam-sheet .arrow .lamp{fill:var(--tag);opacity:0;transition:opacity .3s 1.2s}
+.exam-sheet .arrow.lost .lamp{opacity:0;animation:exam-lamp 1.5s}
+@keyframes exam-lamp{20%,75%{opacity:1}}
+.exam-sheet .node.final .twice{opacity:1}
+.exam-sheet .node .name{font-size:14px;fill:var(--typed)}
+.exam-sheet .node .q{font:italic 600 18px Commissioner,system-ui,sans-serif;fill:var(--typed)}
+.exam-sheet .node .low{font-size:12px}
+.exam-sheet .node .ticks{font-size:12px;fill:#2f7a3c}
+.exam-sheet[data-ask=node] .node{cursor:pointer}
+.exam-sheet[data-ask=node] .node>circle:nth-child(2){fill:rgba(255,255,255,.55)}
+[data-hands=keys] .exam-sheet .node.at>circle:nth-child(2),.exam-sheet[data-ask=node] .node:hover>circle:nth-child(2){fill:var(--tag);stroke-width:2.6}
+.exam-sheet .tag{animation:exam-tag .3s}
+.exam-sheet .tag rect{fill:var(--tag);stroke:rgba(42,32,24,.35);stroke-width:.6}
+.exam-sheet .tag text{font:700 10.5px Commissioner,system-ui,sans-serif;fill:var(--typed)}
+.exam-sheet .tag.pencil rect{fill:none;stroke:none}
+.exam-sheet .tag.pencil text{font:400 11px Hand,Commissioner,system-ui,sans-serif;fill:var(--pencil)}
+@keyframes exam-tag{from{opacity:0}}
+
+.exam-sheet .do{display:flex;align-items:center;justify-content:center;gap:1.1rem;min-height:3.6rem}
+.exam-sheet [hidden]{display:none!important}
+.exam-sheet .do>b{font:700 1.75rem/1 var(--big)}
+.exam-sheet .do>span{display:flex;gap:.7rem}
+#ui .exam-sheet .do button{display:flex;align-items:center;gap:.5rem;min-width:4rem;min-height:3rem;justify-content:center;padding:.2rem .9rem .35rem;background:var(--yellow);border:.16rem solid var(--ink);color:var(--ink);font:700 1.7rem/1 var(--big)}
+#ui .exam-sheet .do button:active{transform:translateY(.1rem)}
+.exam-sheet .do kbd{background:var(--ink);color:var(--yellow);box-shadow:none;height:1.25rem;min-width:1.25rem;font-size:1rem}
+[data-hands=touch] .exam-sheet .do kbd{display:none}
+
+/* Whoever speaks has the other side of the screen meanwhile, and nothing of the game lies under the paper. */
+#ui[data-exam] :is(.stick,.jump,.bag,.dock){display:none}
+#ui[data-exam] .talk{left:calc(min(60%,54rem) + 2rem);right:1rem;width:auto;margin:0}
+@media(max-height:480px) and (orientation:landscape){
+  .exam-sheet{flex-direction:row;gap:1rem;width:70%;padding:.7rem 1rem .5rem}
+  .exam-sheet .words{flex:0 0 40%;gap:.15rem}
+  .exam-sheet header{font-size:.72rem;gap:.4rem;padding-bottom:.2rem}
+  .exam-sheet .stamp{position:absolute;right:.6rem;top:auto;bottom:.3rem;font-size:1.15rem}
+  .exam-sheet :is(.given,.asks){font-size:.86rem;line-height:1.25}
+  .exam-sheet .formula{font-size:1.02rem;line-height:1.25}
+  .exam-sheet .notes{font-size:.88rem;line-height:1.15;flex-direction:column}
+  .exam-sheet .asks small{display:block;margin:0;font-size:1.05em}
+  .exam-sheet .do{min-height:3rem}
+  .exam-sheet .do>b{font-size:1.45rem}
+  .exam-sheet .yes{font-size:1.02rem}.exam-sheet .regular{font-size:.9rem}
+  #ui[data-exam] .talk{left:calc(70% + 1.4rem);right:.6rem;padding:.7rem .8rem .8rem}
+  #ui[data-exam] .talk .text{font-size:1.05rem}
+  #ui[data-exam][data-hands=touch] .talk{top:calc(var(--t) + 44px + 1.5rem)}
+}
+@media(orientation:portrait){
+  .exam-sheet{top:auto;left:.5rem;right:.5rem;bottom:max(.5rem,env(safe-area-inset-bottom));width:auto;height:61%;padding:.7rem .9rem .4rem;transform:translateY(106%)}
+  .exam-sheet header{font-size:.74rem;gap:.4rem;padding-bottom:.25rem}
+  .exam-sheet .stamp{position:absolute;right:.3rem;top:1.35rem;font-size:1.05rem}
+  .exam-sheet .asks small{display:block;margin:0}
+  .exam-sheet :is(.given,.asks){font-size:.95rem;line-height:1.25}
+  .exam-sheet .formula{font-size:1.12rem;line-height:1.25}
+  .exam-sheet .notes{font-size:.95rem;line-height:1.15;gap:0 .8rem}
+  .exam-sheet .yes{font-size:1.08rem}.exam-sheet .regular{font-size:.95rem}
+  .exam-sheet .do{min-height:3.2rem}
+  #ui[data-exam] .talk{left:.6rem;right:.6rem}
+}

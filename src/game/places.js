@@ -5,18 +5,24 @@
      load()    the module with its createPlace
      name      what the player calls it
      mood      which layer of the music plays there. The place itself can say something else
+     inner     true: nobody comes back into the middle of it. The course is resumed at the place before
      course    whose progress it belongs to. The course is resumed at the last of its places, so a place without one is only passed through
    COURSES   id → { code, name, first, seats, saved, awards }. The map of its skills is always src/courses/<id>/skills/index.js
      first     where its door leads, until the player has got any further
      seats     how many can be rescued
      saved     id → { name, line }   who, and what he says in the notebook, in the order they sit
-     awards    id → { name, text }   what for, in one sentence */
+     awards    id → { name, text }   what for, in one sentence
+
+   While we work on it (npm run dev, tools/play.mjs) nobody has to be on the list: every src/courses/<course>/<folder>/index.js can be
+   visited as '<course>/<folder>', see unlisted(). For the players it has to be here. */
 import { COURSES as DOORS } from '../content/talk.js';
 import { HONOURS, SAVED } from '../courses/k25/class/seats.js';
 
 export const PLACES = {
   yard: { name: 'Αυλή', mood: 'yard', load: () => import('../world/spots.js') },
-  k25: { name: 'Αίθουσα', mood: 'inside', course: 'k25', load: () => import('../courses/k25/class/index.js') }
+  k25: { name: 'Αίθουσα', mood: 'inside', course: 'k25', load: () => import('../courses/k25/class/index.js') },
+  'k25/lodge': { name: 'Θυρωρείο', mood: 'inside', course: 'k25', load: () => import('../courses/k25/lodge/index.js') },
+  'k25/head': { name: 'Στο κεφάλι μιας πόρτας', mood: 'mind', course: 'k25', inner: true, load: () => import('../courses/k25/head/index.js') }
 };
 
 export const COURSES = {
@@ -24,14 +30,26 @@ export const COURSES = {
 };
 
 /** Where to go on in a course. at: the place the player was last in. It may be gone by now, or belong to a newer version of the game. */
-export const resumeAt = (course, at, places = PLACES, courses = COURSES) => Object.hasOwn(places, at ?? '') && places[at].course === course ? at : courses[course].first;
+export const resumeAt = (course, at, places = PLACES, courses = COURSES) => Object.hasOwn(places, at ?? '') && places[at].course === course && !places[at].inner ? at : courses[course].first;
+
+/* Folders of a course with an index.js that is no place of its own: the classroom is the place «k25» itself. */
+const OTHER = ['class', 'skills'];
+/** files: { './courses/k25/gate/index.js': load }. The places among them that are not on the list yet, named after their folder. */
+export function unlisted(files, places = PLACES) {
+  const found = {};
+  for (const [file, load] of Object.entries(files)) {
+    const [course, folder] = file.split('/').slice(-3), name = `${course}/${folder}`;
+    if (!OTHER.includes(folder) && !Object.hasOwn(places, name)) found[name] = { name: folder, mood: 'inside', course, load };
+  }
+  return found;
+}
 
 /** get(name) → the place, made once however many ask for it. One that did not arrive is asked for again the next time.
     get.ready(name): is it here already?   get.fetch(name): only the download, so that the door opens at once later on */
 export function keeper(make, places = PLACES) {
   const asked = Object.create(null), here = Object.create(null);
   const get = name => asked[name] ??= (async () => {
-    if (!Object.hasOwn(places, name)) throw new Error(`There is no place called «${name}» in src/game/places.js`);
+    if (!Object.hasOwn(places, name)) throw new Error(`There is no place called «${name}»: not in src/game/places.js, and no src/courses/${name}/index.js`);
     return here[name] = await make(name, await places[name].load());
   })().catch(e => { delete asked[name]; throw e; });
   get.ready = name => here[name];

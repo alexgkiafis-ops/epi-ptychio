@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { PIGEON_SCALE, POSES } from '../src/config.js';
 import { createHero } from '../src/game/hero.js';
 import { burden, sway } from '../src/player/load.js';
-import { RUN, act, drive, freeze, motor, push, put } from '../src/player/motor.js';
+import { RUN, act, drive, fly, freeze, motor, push, put, quit } from '../src/player/motor.js';
 import { ACTS, MOVES, figure } from '../src/player/moves.js';
 import { box } from '../src/engine/physics.js';
 import { NORTH, SOUTH, SPAWN, WEST, world } from '../src/world/layout.js';
@@ -28,6 +28,8 @@ function run(m, secs, each, dt = DT, where = flat) {
   }
   return events;
 }
+/** What a promise has given by now, without waiting for one that nobody will ever keep. */
+const OPEN = 'still open', kept = promise => Promise.race([promise, new Promise(later => setImmediate(later, OPEN))]);
 /** Every number of a pose, to see that none is missing or broken. */
 const numbers = q => Object.values(q).flat().flatMap(v => typeof v === 'object' ? Object.values(v) : v);
 const inside = b => b.x > WEST - 1 && b.x < 21 && b.z > NORTH - 1 && b.z < SOUTH && b.y > -.01;
@@ -186,6 +188,12 @@ test('a new move cuts the old one short, and null lets it finish', () => {
   run(m, .5);
   assert.deepEqual(ends[2], ['sit', true]);
   assert.throws(() => act(m, 'moonwalk'), /cannot moonwalk/);
+  /* Given up, as when the player leaves the place: the flight and the move both hear of it, once. */
+  act(m, 'sad', { secs: 2, end: w => ends.push(['sad', w]) });
+  fly(m, { x: 1, y: 0, z: 1 }, 2, { done: w => ends.push(['fly', w]) });
+  run(m, .2); quit(m); quit(m);
+  assert.deepEqual(ends.slice(3), [['fly', false], ['sad', false]]);
+  assert.deepEqual([m.doing, m.flight], [null, null]);
 });
 
 test('a move keeps its own time when the legs begin something else', () => {
@@ -222,6 +230,31 @@ test('pushed, it goes where it was sent and then listens to the player again', (
   assert.equal(n.act, 'reel');
   run(n, 1);
   assert.ok(n.act === 'idle' && n.speed === 0 && n.body.z < -.5);
+});
+
+test('through the air: it gets there on time, through anything, and falls or stands afterwards', () => {
+  for (const dt of [1 / 144, 1 / 60, 1 / 15]) {
+    const m = motor(0, 0, 0, 2), where = { solids: [box(1, 2, -1, 1, 0, 9), box(3, 5, -1, 1, 0, 3)], floor: -30 }, ends = [];
+    assert.equal(m.body.y, 2, 'it began up there');
+    fly(m, { x: 4, y: 3, z: 0 }, .6, { done: whole => ends.push(whole) });
+    let top = 0;
+    const events = run(m, .7, () => { top = Math.max(top, m.body.y); return { x: -1, z: 0, jump: true }; }, dt, where);
+    assert.deepEqual(ends, [true]);
+    assert.ok(top > 3.3, 'in an arc'); assert.ok(events.some(e => e.type === 'flap'));
+    assert.ok(Math.abs(m.body.y - 3) < .7 && Math.abs(m.body.x - 4) < .6, 'the stick did nothing on the way');
+    fly(m, { x: 4, y: -5, z: 6 }, 1.2, { arc: 0, pose: 'drift', done: whole => ends.push(whole) });
+    run(m, .5, null, dt, where); assert.equal(m.act, 'drift'); assert.equal(m.flight !== null, true);
+    for (const v of numbers(figure(m))) assert.ok(Number.isFinite(v));
+    put(m, 4, 0, 0, 3); assert.deepEqual(ends, [true, false], 'put somewhere else, it never arrived');
+    run(m, .3, null, dt, where); assert.ok(m.body.grounded && m.body.y === 3);
+  }
+});
+
+test('where it must not jump it does not, and can again', () => {
+  const m = motor(0, 0); m.jumps = false;
+  assert.ok(!run(m, .5, () => ({ x: 0, z: 0, jump: true })).some(e => e.type === 'jump'));
+  m.jumps = true;
+  assert.ok(run(m, .5, () => ({ x: 0, z: 0, jump: true })).some(e => e.type === 'jump'));
 });
 
 test('frozen, nothing the player does moves it, and it shows that it tries', () => {
@@ -291,7 +324,8 @@ test('the hero that places see: promises are kept at the right moment', async ()
   const avatar = {
     carrying: null, load: null,
     carry(o, opts) { const old = this.carrying; this.carrying = o; this.load = o && { weight: opts?.weight ?? .5 }; calls.push(['carry', o]); return old; },
-    launch(m, to, done) { calls.push(['launch', to]); const o = this.carrying; this.carrying = this.load = null; done(o); }
+    launch(m, to, done) { calls.push(['launch', to]); const o = this.carrying; this.carrying = this.load = null; done(o); },
+    follow() {}
   };
   const h = createHero({ motor: () => m, avatar }), log = [], note = name => v => log.push([name, v]);
   const tick = async secs => { run(m, secs); await null; await null; };
@@ -319,6 +353,33 @@ test('the hero that places see: promises are kept at the right moment', async ()
   assert.equal(h.carry(null), thing);
   assert.deepEqual(m.events.map(e => e.type), ['drop']);
 
+  /* Thrown is thrown: asked twice it flies once, and the second one hears at once that there was nothing left to throw. */
+  h.carry(thing);
+  const first = h.throw({ x: 1, y: 0, z: 1 });
+  assert.equal(h.carrying, null, 'from the moment it is thrown it is not carried');
+  await tick(.11);
+  const pose = m.doing.pose, launches = calls.filter(c => c[0] === 'launch').length;
+  assert.equal(await kept(h.throw({ x: 9, y: 0, z: 9 })), null);
+  assert.deepEqual([m.doing.name, m.doing.pose, await kept(first)], ['throw', pose, OPEN], 'and the move goes on as it was');
+  await tick(.5);
+  assert.equal(await kept(first), thing);
+  assert.deepEqual(calls.at(-1), ['launch', { x: 1, y: 0, z: 1 }]);
+  assert.equal(calls.filter(c => c[0] === 'launch').length, launches + 1);
+  /* Another move, or another thing for its head, before it has let go: it goes at once. */
+  h.carry(thing); m.events.length = 0;
+  const cut = h.throw();
+  h.act('cheer');
+  assert.equal(await kept(cut), thing);
+  assert.deepEqual(m.events.map(e => e.type), ['throw'], 'and is heard, as if the move had come to its moment');
+  h.carry(thing);
+  const swapped = h.throw(), other = { name: 'letter' };
+  assert.equal(h.carry(other), null, 'what is being thrown is nobody\'s to take');
+  assert.equal(await kept(swapped), thing);
+  assert.equal(h.carrying, other);
+  await tick(.6);
+  assert.equal(h.carrying, other, 'and the throw that was cut does not take the new one with it');
+  h.carry(null); m.events.length = 0;
+
   h.speed = .5; h.freeze(); h.place(4, -2, 1.5);
   assert.deepEqual([h.x, h.z, h.yaw, h.speed, h.frozen, h.grounded], [4, -2, 1.5, .5, true, true]);
   h.speed = -3; assert.equal(h.speed, 0);
@@ -331,4 +392,104 @@ test('the hero that places see: promises are kept at the right moment', async ()
   h.freeze(); h.act('sit');
   m = motor(1, 1);
   assert.deepEqual([h.x, h.frozen, h.doing, h.speed], [1, false, null, 1]);
+});
+
+/* The real pigeon needs a canvas to be painted on. A blank one will do: nobody looks. */
+test('the real pigeon: a batch stays on its head, a thing is thrown once, and nobody is left waiting when the player leaves', async () => {
+  const blank = () => { const c = { width: 1, height: 1 }, g = new Proxy({}, { get: (o, k) => k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'canvas' ? c : (() => g), set: () => true }); c.getContext = () => g; return c; };
+  globalThis.document ??= { createElement: blank };
+  const THREE = await import('three'), { avatar } = await import('../src/player/avatar.js');
+  const { batch, flat: paint } = await import('../src/engine/batch.js'), { block } = await import('../src/engine/shapes.js');
+  const pigeon = avatar(), demo = new THREE.Scene(), yard = new THREE.Scene(), HEAP = { x: -3.6, y: .3, z: -4.2 };
+  let m = null;
+  const h = createHero({ motor: () => m, avatar: pigeon });
+  /* What main.js does: a new motor behind every door, and a picture after every step. */
+  const enter = (scene, x, z) => { pigeon.enter(scene); m = motor(x, z); };
+  const tick = async (secs, want = STILL) => { for (let t = 0; t < secs - 1e-9; t += DT) { drive(m, flat, want, DT); m.events.length = 0; pigeon.show(m, DT); } await null; await null; };
+  const at = o => { o.updateWorldMatrix(true, false); return [...o.matrixWorld.elements.slice(12, 15)]; };
+  const off = (o, x, y, z) => { const p = at(o); return Math.hypot(p[0] - x, p[1] - y, p[2] - z); };
+  /* Whose it is, in a word: a test that fails must not try to print a whole scene. */
+  const on = o => o.parent === demo ? 'demo' : o.parent === yard ? 'yard' : o.parent?.parent === pigeon.root ? 'head' : o.parent?.parent === demo ? 'air' : 'nowhere';
+  const got = v => v === crate ? 'the crate' : v;
+
+  /* A batch stands for ever where it was built, unless it is told to follow its position. */
+  enter(demo, -5, 2.6);
+  const crate = batch().add(block(-.3, .3, 0, .7, -.3, .3, { size: 0 }), paint(), { line: true }).build();
+  demo.add(crate); crate.position.set(-6, 0, 3.5); crate.updateMatrix();
+  assert.equal(got(h.carry(crate)), null);
+  await tick(.6, AHEAD);
+  let p = at(crate);
+  assert.ok(Math.hypot(p[0] - h.x, p[2] - h.z) < .5 && p[1] > 1.3 && p[1] < 2, `the crate is at ${p.map(v => v.toFixed(1))}, the pigeon at ${h.x.toFixed(1)}, ${h.z.toFixed(1)}`);
+
+  /* The heap of the test bench: whoever presses twice has still thrown one box. */
+  let boxes = 0;
+  const heap = async () => { if (!h.carrying) return; await h.throw(HEAP); boxes++; };
+  heap(); await tick(.11); heap(); await tick(.05); heap();
+  assert.deepEqual([on(crate), got(h.carrying)], ['head', null], 'it is still on the head, but not to be thrown again');
+  await tick(1.5);
+  assert.equal(boxes, 1);
+  assert.ok(on(crate) === 'demo' && off(crate, HEAP.x, HEAP.y, HEAP.z) < 1e-6, `it landed at ${at(crate)}, ${on(crate)}`);
+  crate.position.set(-6, 0, 3.5);
+  assert.ok(off(crate, -6, 0, 3.5) < 1e-6, 'and the place can put it back where it was');
+
+  /* Out of the door before it has let go, and again while the thing is in the air: it lands at once, in the room it was thrown in. */
+  for (const secs of [.05, .4]) {
+    enter(demo, -5, 2.6); await tick(.1);
+    h.carry(crate);
+    const thrown = h.throw(HEAP);
+    await tick(secs);
+    enter(yard, 0, 0);
+    assert.equal(got(await kept(thrown)), 'the crate', `left ${secs} s after the throw`);
+    assert.ok(on(crate) === 'demo' && off(crate, HEAP.x, HEAP.y, HEAP.z) < 1e-6 && h.carrying === null, `it is at ${at(crate)}, ${on(crate)}`);
+  }
+
+  /* A flight and a move that the door cut short say so. One that began before the first picture of the place, too. */
+  enter(demo, 0, 0); await tick(.1);
+  const flown = h.fly({ x: -3, y: 0, z: 3 }, 2), sad = h.act('sad', 2);
+  await tick(.3);
+  assert.deepEqual([await kept(flown), await kept(sad)], [OPEN, OPEN]);
+  enter(yard, 0, 0);
+  assert.deepEqual([await kept(flown), await kept(sad)], [false, false]);
+  const early = h.fly({ x: 2, y: 0, z: 2 }, 2);
+  enter(demo, 0, 0);
+  assert.equal(await kept(early), false);
+  assert.deepEqual([h.x, h.z, h.doing], [0, 0, null], 'and nothing of it came along');
+  /* And a motor that was changed without a door is given up at the next picture. */
+  const sat = h.act('sit', 5);
+  await tick(.2); m = motor(0, 0); await tick(.1);
+  assert.equal(await kept(sat), false);
+  const there = h.fly({ x: 1, y: 0, z: 1 }, .3);
+  await tick(.5);
+  assert.equal(await kept(there), true, 'in the new place it flies as always');
+
+  /* Caught out of the air, the thing is on the head and the one who threw it has it too. */
+  h.carry(crate);
+  const caught = h.throw({ x: 4, y: 0, z: 4 });
+  await tick(.4);
+  assert.equal(on(crate), 'air');
+  h.carry(crate);
+  assert.equal(got(await kept(caught)), 'the crate');
+  await tick(1.2);
+  assert.ok(h.carrying === crate && on(crate) === 'head' && off(crate, h.x, at(crate)[1], h.z) < .5, `and it stays on the head, not ${on(crate)}`);
+  /* Taken out of the air by the place itself, it stays where the place puts it, and the one who threw it hears all the same. */
+  const taken = h.throw({ x: 4, y: 0, z: 4 });
+  await tick(.4);
+  yard.add(crate); crate.position.set(1, 0, 1);
+  await tick(1);
+  assert.deepEqual([got(await kept(taken)), on(crate), off(crate, 1, 0, 1) < 1e-6], ['the crate', 'yard', true]);
+  /* Taken off the head without a word, it is not carried, and a throw has nothing to throw. */
+  h.carry(crate);
+  demo.add(crate);
+  assert.equal(got(h.carrying), null);
+  const empty = h.throw();
+  await tick(1);
+  assert.deepEqual([got(await kept(empty)), on(crate)], [null, 'demo']);
+  /* The same in the moment before it lets go, even with no picture in between: it throws nothing, and the place keeps what it took. */
+  h.carry(crate);
+  const late = h.throw(HEAP);
+  await tick(.05);
+  yard.add(crate); crate.position.set(1, 0, 1);
+  h.act('cheer');
+  await tick(1);
+  assert.deepEqual([got(await kept(late)), on(crate), off(crate, 1, 0, 1) < 1e-6], [null, 'yard', true]);
 });

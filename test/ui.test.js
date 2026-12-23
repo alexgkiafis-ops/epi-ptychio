@@ -1,11 +1,14 @@
-/* The parts of the interface that are only logic: mathematics as HTML and as spoken words, where a label goes and how
-   big it is, and the two papers of the notebook. */
+/* The parts of the interface that are only logic: mathematics as HTML and as spoken words, where a label goes, how big it is
+   and what hides it, who may answer a question and when, and the two papers of the notebook. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { PerspectiveCamera, Vector3 } from 'three';
+import { box, circle } from '../src/engine/physics.js';
+import { createAsk } from '../src/ui/ask.js';
 import { glued, maths, plain, signs } from '../src/ui/maths.js';
-import { LIMIT, looks, project, step } from '../src/ui/labels.js';
-import { asked, day, first, many, mark, notes, progress, tally } from '../src/ui/sheet.js';
+import { blocked, createLabels, LIMIT, looks, project, step, strange } from '../src/ui/labels.js';
+import { asked, day, fell, first, many, mark, notes, progress, tally } from '../src/ui/sheet.js';
 
 const bare = html => html.replace(/<svg.*?<\/svg>/g, '§');
 
@@ -98,6 +101,193 @@ test('look(): a kind replaces the look, anything else changes only what stands b
   assert.equal(looks('plain', undefined), 'plain');
 });
 
+/* ---------- Labels and what stands in front of them ---------- */
+/* Just enough of a page for a label: a box with classes and a style. */
+function page() {
+  const el = () => { const names = new Set(), e = { style: {}, children: [], innerHTML: '', gone: false,
+    classList: { add: (...n) => n.forEach(x => names.add(x)), remove: (...n) => n.forEach(x => names.delete(x)), contains: n => names.has(n),
+      toggle: (n, yes) => { yes ? names.add(n) : names.delete(n); }, replace: (a, b) => names.delete(a) && !!names.add(b) },
+    set className(v) { names.clear(); for (const n of String(v).split(/\s+/).filter(Boolean)) names.add(n); }, get className() { return [...names].join(' '); },
+    appendChild(c) { e.children.push(c); return c; }, append(c) { e.children.push(c); }, remove() { e.gone = true; } }; return e; };
+  globalThis.document = { createElement: el };
+  return el();
+}
+/* A camera at the height of a head, 6 m south of the middle, looking north. */
+function eye(x = 0, y = 1.6, z = 6) {
+  const camera = new PerspectiveCamera(52, 16 / 9, .1, 200);
+  camera.position.set(x, y, z); camera.lookAt(x, y, z - 10); camera.updateMatrixWorld();
+  return camera;
+}
+const frames = (labels, camera, world, n = 3) => { for (let i = 0; i < n; i++) labels.place(camera, 1280, 720, 1, world); };
+/** Whatever console.warn says while fn runs. */
+function warnings(fn) {
+  const was = console.warn, heard = [];
+  console.warn = (...a) => heard.push(a.join(' '));
+  try { fn(); } finally { console.warn = was; }
+  return heard;
+}
+
+test('something solid between the eye and a point: a wall, not what the camera goes through, not what the point is written on', () => {
+  const wall = box(-3, 3, 0, .3, 0, 3), see = (solids, x, y, z) => !blocked(solids, 0, 1.6, 6, x, y, z);
+  assert.ok(!see([wall], 0, 1, -2), 'behind the wall');
+  assert.ok(see([wall], 0, 1, 2), 'in front of it');
+  assert.ok(see([wall], 0, 1, .3) && see([wall], 0, 1, .32) && see([wall], 0, 1, .15), 'on its face, a little before it, and inside it');
+  assert.ok(see([wall], 5, 1, -2), 'past its end');
+  assert.ok(see([wall], 0, 3.4, -.2) && !blocked([wall], 0, 6, 6, 0, 3.6, -2), 'over its top');
+  assert.ok(see([box(-3, 3, 0, .3, 0, 3, { cam: false })], 0, 1, -2) && see([box(-3, 3, 0, .3, 0, 3, { veil: true })], 0, 1, -2), 'the camera goes through these, so they hide nothing');
+  assert.ok(!see([box(-3, 3, 0, .3, 0, 3, { cam: false, hides: true })], 0, 1, -2), 'unless it says so: a board in the air');
+  assert.ok(!see([circle(0, 2, .6, 0, 3)], 0, 1, -2) && see([circle(0, 2, .6, 0, 3)], 2, 1, -2) && see([circle(0, 2, .6, 0, 3)], 0, 1, 2), 'a round pillar');
+  assert.ok(!blocked([wall], 0, 1.6, 6, 0, 1.6, 6), 'the eye itself');
+  /* A room: nothing inside it is hidden from inside it, everything is from outside. */
+  const room = [box(-4, 4, -4.3, -4, 0, 3), box(-4, 4, 4, 4.3, 0, 3), box(-4.3, -4, -4, 4, 0, 3), box(4, 4.3, -4, 4, 0, 3)];
+  for (let i = 0; i < 40; i++) {
+    const x = Math.sin(i * 1.3) * 3.6, z = Math.cos(i * 2.1) * 3.6, y = .2 + (i % 5) * .6;
+    assert.ok(!blocked(room, Math.cos(i) * 3.5, 1.6, Math.sin(i * .7) * 3.5, x, y, z), `inside, point ${i}`);
+    assert.ok(blocked(room, 9 * Math.cos(i), 1.6, 9 * Math.sin(i), x, y, z), `from outside, point ${i}`);
+  }
+});
+
+test('a label behind a wall is not shown, and comes back when the wall goes', () => {
+  const labels = createLabels(page()), camera = eye(), gate = box(-3, 3, 0, .3, 0, 3), world = { solids: [gate] };
+  labels.add({ text: 'q_0', at: { x: 0, y: 1, z: -2 }, look: 'state' });
+  labels.add({ text: 'εδώ', at: { x: 1, y: 1, z: 3 } });
+  labels.add({ text: 'ΕΞΟΔΟΣ', at: { x: -1, y: 1, z: -2 }, through: true });
+  frames(labels, camera, world);
+  assert.equal(labels.count, 2, 'the one behind the gate is hidden, the one marked `through` is not');
+  world.solids.length = 0;
+  frames(labels, camera, world);
+  assert.equal(labels.count, 3, 'the gate has opened');
+  world.solids.push(gate);
+  frames(labels, camera, world);
+  assert.equal(labels.count, 2, 'and shut again');
+  frames(labels, camera, null);
+  assert.equal(labels.count, 3, 'without a world everything is seen through everything');
+});
+
+test('sixty labels behind walls are all looked at within a few frames, in turn', () => {
+  const labels = createLabels(page()), camera = eye(), wall = box(-30, 30, 0, .3, 0, 3), world = { solids: [wall] };
+  for (let i = 0; i < 50; i++) labels.add({ text: 'x' + i, at: { x: (i % 10 - 4.5) * .5, y: .4 + (i / 10 | 0) * .4, z: -2 }, far: 30 });
+  labels.place(camera, 1280, 720, 1, world);
+  assert.equal(labels.count, 0, 'none is shown before it has been looked at');
+  world.solids.length = 0;
+  frames(labels, camera, world, 12);
+  assert.equal(labels.count, 50);
+  world.solids.push(wall);
+  frames(labels, camera, world, 12);
+  assert.equal(labels.count, 0);
+});
+
+test('a label is easily switched off: when, show(false), and null from at', () => {
+  const labels = createLabels(page()), camera = eye();
+  let near = false, there = true;
+  const a = labels.add({ text: 'a', at: { x: 0, y: 1, z: 0 }, when: () => near }), b = labels.add({ text: 'b', at: { x: 1, y: 1, z: 0 } });
+  labels.add({ text: 'c', at: o => there ? (o.x = -1, o.y = 1, o.z = 0, o) : null });
+  frames(labels, camera); assert.equal(labels.count, 2);
+  near = true; frames(labels, camera); assert.equal(labels.count, 3);
+  assert.equal(b.show(false), b); frames(labels, camera); assert.equal(labels.count, 2);
+  b.show(); there = false; frames(labels, camera); assert.equal(labels.count, 2);
+  a.remove(); frames(labels, camera); assert.equal(labels.count, 1);
+});
+
+test('a misspelled look and a label without a place are said, once', () => {
+  assert.deepEqual(strange('state hot'), []); assert.deepEqual(strange('speech down'), []); assert.deepEqual(strange('slate two dark'), []);
+  assert.deepEqual(strange('stat'), ['stat']); assert.deepEqual(strange('letter hott'), ['hott']); assert.deepEqual(strange(undefined), []);
+  const labels = createLabels(page()), camera = eye();
+  const said = warnings(() => {
+    const l = labels.add({ text: 'πρώτη', at: { x: 0, y: 1, z: 0 }, look: 'stat' });
+    labels.add({ text: 'πρώτη', at: { x: 0, y: 1, z: 0 }, look: 'stat' });
+    l.look('hott'); l.look('hot');
+    labels.add({ text: 'χωρίς', look: 'plain' });
+    labels.add({ text: 'μισή', at: { x: 1, z: 2 } });
+    labels.add({ text: 'ξεχασμένη', at: o => { o.x = 1; } });
+    labels.add({ text: 'κρυμμένη', at: () => null });
+    frames(labels, camera, null, 5);
+  });
+  assert.equal(said.length, 5, said.join('\n'));
+  assert.match(said[0], /There is no look stat .*There are: plain state final letter speech slate, and hot dim good bad/);
+  assert.match(said[1], /no look hott/);
+  assert.ok(said.some(t => /«χωρίς» has no at/.test(t)) && said.some(t => /«ξεχασμένη» has no at/.test(t)) && said.some(t => /«μισή» has an at without numbers/.test(t)));
+  assert.equal(labels.count, 2, 'the misspelled ones are still shown, as plain labels');
+});
+
+test('in a label and in a slip, only its own box is styled: the spans of ⟨M⟩ inside it are words', () => {
+  assert.match(maths('⟨M⟩ ∈ L_u'), /^<span class="m-w">/, 'mathematics does put a span inside');
+  const css = readFileSync(new URL('../src/ui/play.css', import.meta.url), 'utf8').replace(/\/\*[^]*?\*\//g, '');
+  const loose = [...css.matchAll(/([^{}]+)\{/g)].flatMap(m => m[1].split(',')).map(s => s.trim()).filter(s => /\.(label|toast|bag)\b/.test(s) && /(^|[^>\s])\s+span\b/.test(s));
+  assert.deepEqual(loose, [], 'write `>span`, so that nothing mathematics adds is caught');
+  assert.ok(/\.label>span\{/.test(css) && /\.toast p>span\{/.test(css));
+});
+
+/* ---------- Questions ---------- */
+/* ask.js with a talk box that types as slowly as the test likes, and a clock of its own. */
+function asking(t) {
+  const button = () => { const names = new Set(), on = {}; return { hidden: false, lastChild: {}, on, setAttribute() {}, getBoundingClientRect: () => ({ left: 0, right: 10, top: 0, bottom: 10 }),
+    addEventListener: (type, fn) => { on[type] = fn; }, classList: { add: (...n) => n.forEach(x => names.add(x)), remove: (...n) => n.forEach(x => names.delete(x)), toggle: (n, yes) => { yes ? names.add(n) : names.delete(n); }, contains: n => names.has(n) } }; };
+  const buttons = [1, 2, 3, 4].map(button), names = new Set(), root = { dataset: {} };
+  const box = { inert: true, style: { setProperty() {} }, querySelectorAll: () => buttons, classList: { add: n => names.add(n), remove: n => names.delete(n), toggle: (n, yes) => { yes ? names.add(n) : names.delete(n); }, contains: n => names.has(n) } };
+  let whole = null, typing = false;
+  const speech = { say(line, o) { typing = true; whole = o.then; }, get typing() { return typing; }, finish() { if (typing) { typing = false; whole?.(); } }, hush() { typing = false; whole = null; } };
+  globalThis.addEventListener ??= () => {};
+  const picked = [], ask = createAsk(box, { speech, live: {}, on: { sound() {}, pick: i => picked.push(i) }, root, talk: { offsetHeight: 80 } });
+  return { ask, speech, picked, buttons, shown: () => names.has('on'), cursor: () => buttons.findIndex(b => b.classList.contains('at')), typed: () => speech.finish(),
+    press: (i, ms = 0) => { buttons[i].on.pointerdown({ preventDefault() {}, button: 0 }); t.mock.timers.tick(ms); return buttons[i].classList.contains('down'); } };
+}
+const LINE = { who: 'Ο Πορτιέρης', voice: 'guard', text: 'Η λέξη aabbb περνάει;' };
+
+test('first the question, then the answers: nothing can be taken while the line is still being written', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const now = t.mock.method(performance, 'now', () => Date.now());
+  const a = asking(t);
+  let got = null;
+  a.ask.ask(LINE, ['Περνάει.', 'Θέλει στοίβα.']).then(i => { got = i; });
+  assert.ok(a.ask.asking && !a.shown(), 'it is asking, and the answers are not there yet');
+  t.mock.timers.tick(2000);
+  assert.equal(a.ask.confirm(1), false, 'a number shows the rest of the line');
+  assert.ok(a.shown() && a.ask.asking && !a.picked.length);
+  assert.equal(a.ask.confirm(1), true, 'and the next one answers');
+  assert.deepEqual(a.picked, [1]); assert.ok(!a.ask.asking && !a.shown());
+  /* Typed to the end by itself. */
+  a.ask.ask(LINE, ['Ναι.', 'Όχι.', 'Ίσως.']);
+  t.mock.timers.tick(3000); assert.ok(!a.shown());
+  a.typed(); assert.ok(a.shown());
+  /* Without a line there is nothing to wait for. */
+  a.ask.ask(null, ['Ναι.', 'Όχι.']); assert.ok(a.shown());
+  a.ask.cancel(); assert.ok(!a.ask.asking);
+  now.mock.restore();
+  return Promise.resolve().then(() => assert.equal(got, 1));
+});
+
+test('whoever presses E to get through the talk does not answer: E counts after a moment without E, or after the cursor was moved', t => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const now = t.mock.method(performance, 'now', () => Date.now());
+  for (const per of [2, 4, 5, 6, 8]) {
+    const a = asking(t);
+    a.ask.ask(LINE, ['Περνάει.', 'Θέλει στοίβα.']);
+    for (let i = 0; i < per * 5; i++) { assert.equal(a.ask.confirm(), false, `${per} presses a second, press ${i + 1}`); t.mock.timers.tick(1000 / per); }
+    assert.ok(a.shown() && a.ask.asking && !a.picked.length, 'the first press showed the question, and none of the others answered it');
+    assert.equal(a.cursor(), -1, 'no answer is marked while he keeps pressing');
+    t.mock.timers.tick(700);
+    assert.equal(a.cursor(), 0, 'he stopped: the first answer is marked');
+    assert.equal(a.ask.confirm(), true); assert.deepEqual(a.picked, [0]);
+  }
+  /* Moving the cursor is reading: E counts at once. */
+  const a = asking(t);
+  a.ask.ask(LINE, ['Ένα.', 'Δύο.', 'Τρία.']);
+  a.ask.pick(1); assert.equal(a.cursor(), -1, 'not while it types');
+  a.typed(); a.ask.confirm();
+  a.ask.pick(-1); assert.equal(a.cursor(), 2, 'up from nowhere is the last');
+  a.ask.pick(1); assert.equal(a.cursor(), 0); a.ask.pick(1); assert.equal(a.cursor(), 1);
+  assert.equal(a.ask.confirm(), true); assert.deepEqual(a.picked, [1]);
+  /* The mouse and a finger wait only until the answers have stood for a moment. */
+  const b = asking(t);
+  b.ask.ask(LINE, ['Ένα.', 'Δύο.']);
+  b.typed();
+  assert.equal(b.press(1, 0), false, 'too soon');
+  t.mock.timers.tick(400);
+  assert.equal(b.press(1, 0), true);
+  now.mock.restore();
+});
+
 const MODEL = {
   course: { code: 'Κ25', name: 'Θεωρία Υπολογισμού' }, grade: 6.44, bar: .58, seats: 12,
   saved: [{ id: 'porter', name: 'Ο Πορτιέρης', line: 'Περνάς. Σήμερα.' }],
@@ -113,6 +303,8 @@ test('small words of the notebook', () => {
   assert.equal(asked('2024-06 1α'), 'Ιούν 2024 · 1α');
   assert.equal(asked('2023-09'), 'Σεπ 2023');
   assert.equal(asked('κάποτε'), 'κάποτε');
+  assert.equal(asked('2021-06-1500 1β'), 'Ιούν 2021 (15:00) · 1β', 'June 2021 had two sittings');
+  assert.equal(asked('2021-06-1300 4στ'), 'Ιούν 2021 (13:00) · 4στ'); assert.equal(asked('2021-06-0900'), 'Ιούν 2021 (9:00)');
   assert.equal(mark(6.44), '6,4'); assert.equal(mark(10), '10'); assert.equal(mark(-3), '0'); assert.equal(mark('x'), '0');
   assert.equal(day('2026-12-21'), '21/12/2026'); assert.equal(day(Date.UTC(2026, 0, 5, 12)), '5/1/2026');
   assert.equal(many(1, 'σημείωση', 'σημειώσεις'), '1 σημείωση'); assert.equal(many(3, 'σημείωση', 'σημειώσεις'), '3 σημειώσεις');
@@ -132,6 +324,33 @@ test('the crib sheet: simple words first, a case that works beside one that does
   assert.ok(notes(MODEL, 99).includes('Θυμάται') && notes(MODEL, -4).includes('Γράμματα'), 'an area that does not exist is the nearest one');
 });
 
+test('«έπεσε»: how often, the latest sittings, and the others one press away', () => {
+  assert.deepEqual(fell(['2024-06 1α']), { n: 1, text: 'Ιούν 2024 · 1α', rest: { n: 0, text: '' } });
+  assert.deepEqual(fell([]), { n: 0, text: '', rest: { n: 0, text: '' } }); assert.equal(fell(undefined).n, 0);
+  assert.equal(fell(['2025-09 2β', '2026-06 3', '2026-06 4δ']).text, 'Ιούν 2026 · 3 4δ, Σεπ 2025 · 2β', 'newest first, one entry a sitting');
+  assert.equal(fell(['2021-06-1300 4στ', '2021-06-1500 1β']).text, 'Ιούν 2021 (15:00) · 1β, Ιούν 2021 (13:00) · 4στ');
+  const many = ['2026-06 3', '2026-06 4δ', '2025-09 2β', '2025-06 1α', '2024-09 1α', '2024-06 2α', '2023-09 2α', '2022-06 3'], f = fell(many);
+  assert.equal(f.n, 8); assert.equal(f.text, 'Ιούν 2026 · 3 4δ, Σεπ 2025 · 2β, Ιούν 2025 · 1α'); assert.equal(f.rest.n, 4);
+  assert.ok(f.rest.text.startsWith('Σεπ 2024 · 1α') && f.rest.text.endsWith('Ιούν 2022 · 3'));
+  assert.equal(fell(many.slice(0, 5)).rest.n, 0, 'four sittings fit in the line');
+  const item = asked => ({ id: 'x', name: 'Χ', simple: 'χ', asked, strength: 1 }), sheet = list => notes({ course: MODEL.course, notes: [{ area: 'Α', items: [item(list)] }] });
+  assert.ok(sheet(['2024-06 1α']).includes('<b>έπεσε</b> Ιούν 2024 · 1α</p>'));
+  assert.ok(sheet(many.slice(0, 3)).includes('<b>έπεσε</b> 3 φορές: Ιούν 2026 · 3 4δ, Σεπ 2025 · 2β</p>'));
+  const long = sheet(many);
+  assert.ok(long.includes('<b>έπεσε</b> 8 φορές, τελευταία: Ιούν 2026 · 3 4δ, Σεπ 2025 · 2β, Ιούν 2025 · 1α</p>'));
+  assert.ok(long.includes('<summary>και σε άλλες 4 εξεταστικές</summary>') && long.indexOf('Ιούν 2022') > long.indexOf('<summary>'));
+});
+
+test('one or two notes lie across the fold, your words on one side and the exam\'s on the other', () => {
+  const html = notes(MODEL, 0);
+  assert.ok(html.includes('class="folds few"') && html.includes('class="mine"') && html.includes('class="theirs"'));
+  assert.ok(html.indexOf('class="cases"') < html.indexOf('class="theirs"') && html.indexOf('class="theirs"') < html.indexOf('class="exam"'));
+  const bare = notes({ course: MODEL.course, notes: [{ area: 'Α', items: [{ id: 'x', name: 'Χ', simple: 'χ', strength: 1 }] }] });
+  assert.ok(!bare.includes('class="theirs"'), 'nothing of the exam, no empty half');
+  const three = notes({ course: MODEL.course, notes: [{ area: 'Α', items: [1, 2, 3].map(i => ({ id: 'x' + i, name: 'Χ', simple: 'χ', strength: 1 })) }] });
+  assert.ok(three.includes('class="folds"'), 'from three on they run down two columns');
+});
+
 test('the papers before anything is known', () => {
   assert.ok(notes({ course: MODEL.course, notes: [] }).includes('Λευκή κόλλα'));
   assert.ok(notes(null).includes('Λευκή κόλλα'));
@@ -148,6 +367,19 @@ test('progress: the grade, which exams would be passed, who is back, awards', ()
   assert.ok(html.includes('1 από 12') && html.includes('Ο Πορτιέρης') && html.includes('Περνάς. Σήμερα.'));
   assert.ok(html.includes('1 από 2') && html.includes('21/12/2026') && html.includes('Αντλία'));
   assert.ok(progress({ ...MODEL, grade: 4.9 }).includes('Όχι ακόμα.'));
+  assert.ok(!html.includes('<details'), 'three exams need no «και άλλα»');
+});
+
+test('progress: who is back comes before the old exams, and of thirty exams only the latest stand open', () => {
+  const exams = Array.from({ length: 30 }, (_, i) => ({ id: `${2026 - (i >> 1)}-${i % 2 ? '06' : '09'}`, name: `Εξέταση ${i}`, share: i / 30 })).reverse();
+  exams.push({ id: '2021-06-1500', name: 'Ιούνιος 2021, 15:00', share: 0 });
+  const html = progress({ ...MODEL, exams }), order = ['class="grade', 'class="seats"', 'class="awards"', 'class="exams"'].map(s => html.indexOf(s));
+  assert.ok(order.every(i => i >= 0)); assert.deepEqual(order, [...order].sort((a, b) => a - b));
+  const [open, shut] = html.slice(html.indexOf('class="exams"')).split('<details');
+  assert.equal(open.match(/<li/g).length, 6); assert.equal(shut.match(/<li/g).length, 25);
+  assert.ok(html.includes('<summary>και άλλα 25</summary>') && html.includes('από 31'));
+  assert.ok(open.indexOf('Εξέταση 0') < open.indexOf('Εξέταση 1') && open.includes('Εξέταση 5') && !open.includes('Εξέταση 6'), 'the newest first');
+  assert.equal(progress({ ...MODEL, exams: exams.slice(0, 8) }).includes('<details'), false, 'two more are not worth a press');
 });
 
 test('whatever a save file carries is shown as text', () => {

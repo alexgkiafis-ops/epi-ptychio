@@ -2,7 +2,9 @@
      CAST            id → { name, voice, line, look }
      cast(id, more)  → a model: person() with that look, and `more` over it (another colour, one more thing to carry)
      role(id, more)  → { id, name, voice, model }, to spread into game.actor({ ...role('porter'), x: 2, z: -3 })
+   Somebody who is not in the CAST comes as a plain dog called by that id, and the console says who there is.
    src/people/gallery.js stands them all in a row. No name or face of a real person (docs/rules.md). */
+import { miss } from './names.js';
 import { person } from './people.js';
 
 export const CAST = {
@@ -52,5 +54,6 @@ export const CAST = {
     look: { species: 'bear', build: 'broad', top: ['suit', '#2a2430', '#f1ede2'], bottom: ['trousers', '#2a2430'], shoes: ['loafers', '#2a2430', '#b8b0a0'], extras: ['shades', 'tie'], tie: '#2a2430', face: { lids: .3, frown: .4 } } }
 };
 
-export const cast = (id, more) => person({ ...CAST[id].look, ...more });
-export const role = (id, more) => ({ id, name: CAST[id].name, voice: CAST[id].voice, model: cast(id, more) });
+const found = id => CAST[id] ?? (miss('role', id, Object.keys(CAST)), { name: String(id), voice: 'door', look: {} });
+export const cast = (id, more) => person({ ...found(id).look, ...more });
+export const role = (id, more) => { const c = found(id); return { id, name: c.name, voice: c.voice, model: person({ ...c.look, ...more }) }; };

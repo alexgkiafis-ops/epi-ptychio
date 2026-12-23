@@ -64,6 +64,17 @@ test('rays stop at walls, pillars and roofs, and ignore cam: false', () => {
   near(cast(world, 0, 5, 0, 1, 0, 0, 10, .25), 10);
 });
 
+test('a world without a floor lets you fall as far as it says', () => {
+  const w = { solids: [box(-1, 1, -1, 1, -.5, 0)], floor: -30 }, b = body(0, 0, 0);
+  for (let i = 0; i < 30; i++) move(w, b, 1 / 60, 20);
+  assert.equal(b.y, 0, 'on the platform');
+  b.x = 5;
+  for (let i = 0; i < 30; i++) move(w, b, 1 / 60, 20);
+  assert.ok(b.y < -1 && !b.grounded);
+  for (let i = 0; i < 300; i++) move(w, b, 1 / 60, 20);
+  assert.equal(b.y, -30); assert.ok(b.grounded);
+});
+
 test('the floor is the highest top you could step onto', () => {
   const world = { solids: [box(0, 2, 0, 2, 0, .1), box(0, 2, 0, 2, 0, 1)] };
   near(floorAt(world, 1, 1, .3, 0), .1); near(floorAt(world, 1, 1, .3, 1), 1); near(floorAt(world, 5, 5, .3, 1), 0);

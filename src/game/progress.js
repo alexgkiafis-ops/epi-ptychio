@@ -9,11 +9,12 @@
      study(id)            fetches the map. Never fails; true if it is there
      mem(course, place)   what this place remembers (game.mem)
      lost(…, { sign })    the first words of a `sign` in the map are enough
-     won(course, ids, o)   lost(course, ids, o)   stuck(course, spot)   note(course, skill)   award(course, id)   rescue(course, id)
+     won(course, ids, o)  o.quiet: nobody is told about the grade   lost(course, ids, o)   stuck(course, spot)   note(course, skill)   award(course, id)   rescue(course, id)
      seen(course, scene)   saw(course, scene)
      at(course)   went(course, place)     where to go on
      begun(course)        has anything happened in it?
-     of(course)           { saved, seats, bar }, bar: how much of the course the player knows, 0 to 1. The same object until
+     of(course)           { saved, seats, bar, signed, doors }, bar: how much of the course the player knows, 0 to 1. signed: how many
+                          envelopes (whoever has `signed` in what a place remembers), doors: how many doors are open (game.shared). The same object until
                           something in it changes, so whoever looks at every frame only has to compare
      model(course)        all of it for the notebook, see src/ui/ui.js. null before the first visit
      kept()   touch()     something was changed here, or it was changed somewhere else
@@ -47,17 +48,18 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, now 
   const begun = id => { const c = save.course(id); return !!c.at || ['places', 'skills', 'notes', 'saved', 'awards', 'seen'].some(k => Object.keys(c[k]).length > 0); };
   const count = o => Object.values(o).filter(Boolean).length;
 
+  const marked = (id, name) => Object.values(save.course(id).places).flatMap(p => Object.values(p ?? {})).filter(v => v?.[name] === true).length;
   function measure(id) {
     const all = known[id]?.SKILLS, learn = learner(id), saved = count(save.course(id).saved), seats = courses[id]?.seats ?? 0;
     const names = all ? Object.values(all).map(s => s.id) : [];
-    return { saved: Math.min(saved, seats), seats, bar: names.length ? names.filter(learn.knows).length / names.length : 0 };
+    return { saved: Math.min(saved, seats), seats, bar: names.length ? names.filter(learn.knows).length / names.length : 0, signed: marked(id, 'signed'), doors: marked(id, 'open') };
   }
   function of(id) {
     const s = shown[id] ??= { version: -1, value: null };
     if (s.version === version) return s.value;
     const v = measure(id), was = s.value;
     s.version = version;
-    return s.value = was && was.saved === v.saved && was.seats === v.seats && was.bar === v.bar ? was : v;
+    return s.value = was && Object.keys(v).every(k => was[k] === v[k]) ? was : v;
   }
 
   return {
@@ -75,7 +77,7 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, now 
       if (!learn) return [];
       const fresh = learn.won(ids, o), grade = Math.floor(learn.grade() / SMALL) * SMALL;
       /* Said once for every half grade, not again after a loss has been made up for. */
-      if (grade > (c.best ?? 0)) { c.best = grade; tell({ kind: 'grade', title: `${comma(grade)} στα 10`, text: grade >= 5 && grade - SMALL < 5 ? 'Αν έγραφες σήμερα, θα περνούσες.' : '' }); }
+      if (grade > (c.best ?? 0)) { c.best = grade; if (!o?.quiet) tell({ kind: 'grade', title: `${comma(grade)} στα 10`, text: grade >= 5 && grade - SMALL < 5 ? 'Αν έγραφες σήμερα, θα περνούσες.' : '' }); }
       kept();
       return fresh;
     },

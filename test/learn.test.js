@@ -87,11 +87,48 @@ test('stuck: after two losses at one spot, by the sign of the mistake, and never
   assert.equal(knows.stuck(spot).skill, 'pump', 'nothing below is missing, so it is the skill itself');
 });
 
+test('a mistake that goes on after the training leads to the skill they are losing at, and shows the same trap', () => {
+  const l = begin(), spot = 'gate-3', fail = () => { times(2, () => l.lost('nfa', { spot, sign: 'one-path' })); return l.stuck(spot); };
+  assert.equal(fail().skill, 'set'); assert.equal(l.stuck(spot).skill, 'set', 'asking twice changes nothing');
+  l.won('set'); assert.ok(!l.knows('set'));
+  for (let i = 0; i < 3; i++) {
+    const { skill, trap } = fail();
+    assert.equal(skill, 'nfa'); assert.equal(trap.sign, 'one-path');
+    l.won('nfa', { spot: 'training' }); assert.equal(l.stuck(spot), null);
+  }
+  l.won('nfa', { spot }); assert.equal(fail().skill, 'nfa', 'they were sent there once');
+  const other = begin(); times(2, () => other.lost('nfa', { spot, sign: 'one-path' })); other.won('set', { spot, hard: 2 });
+  times(2, () => other.lost('nfa', { spot: 'elsewhere', sign: 'one-path' })); assert.equal(other.stuck('elsewhere').skill, 'set', 'another spot has not sent them yet');
+  const full = begin(); full.won('set', { hard: 3 }); times(2, () => full.lost('nfa', { spot, sign: 'one-path' }));
+  assert.deepEqual(full.stuck(spot), { skill: 'nfa', trap: SMALL.skill('nfa').traps[0] }, 'nothing is left to train there');
+});
+
+test('a win at a spot is for good: an older file, or another tab, does not bring the trouble back', () => {
+  const save = () => createSave({ store: () => ({ getItem: () => null, setItem() {} }), now: () => 1 }), spot = 'g';
+  for (const later of [false, true]) for (const lost of [1, 2, 30, 150]) for (const asked of [false, true]) {
+    const a = save(), store = a.course('k25').skills, l = begin(SMALL, store);
+    times(lost, () => l.lost('nfa', { spot })); if (asked) l.stuck(spot);
+    const old = a.text().replace('"when": 0', `"when": ${later ? 9e11 : 0}`);
+    l.won('nfa', { spot, hard: 2 });
+    a.merge(old); assert.equal(l.stuck(spot), null);
+    l.lost('nfa', { spot }); a.merge(old); assert.equal(l.stuck(spot), null, 'one loss is one loss');
+    l.lost('nfa', { spot }); a.merge(old); assert.ok(l.stuck(spot));
+    l.won('nfa', { spot }); a.merge(old); assert.equal(l.stuck(spot), null);
+    /* The other way round: the old computer hears of the win. */
+    const b = save(); b.merge(old); b.merge(a.text()); assert.equal(begin(SMALL, b.course('k25').skills).stuck(spot), null);
+  }
+  /* Beaten here without a single loss, lost at there. */
+  const a = save(), b = save(), l = begin(SMALL, a.course('k25').skills);
+  l.won('nfa', { spot }); times(5, () => begin(SMALL, b.course('k25').skills).lost('nfa', { spot }));
+  a.merge(b.text()); assert.equal(l.stuck(spot), null);
+});
+
 test('a wrong id, or a memory full of rubbish, never stops the game', t => {
   const said = t.mock.method(console, 'error', () => {});
-  const l = begin(SMALL, { set: null, word: 'x', dfa: { won: 1e9, open: 'no' }, nfa: { won: -5, open: 99 }, 'gone-skill': { won: 3 }, '@a': 7, '@b': { times: 5, skills: 'nfa', signs: null } });
+  const l = begin(SMALL, { set: null, word: 'x', dfa: { won: 1e9, open: 'no' }, nfa: { won: -5, open: 99 }, 'gone-skill': { won: 3 }, '@a': 7, '@b': { n: 1e999, text: '{"times":5,"skills":["nfa",7,"gone-skill"],"signs":null,"sent":{},"been":"x"}' }, '@c': { n: 'x', text: '{' }, '@d': null });
   assert.deepEqual([...l.known()], [['dfa', 1]]);
   l.won(['dfaa', 'set'], { hard: NaN }); l.lost(['dfaa'], { spot: 'a' });
+  l.lost('nfa', { spot: 'c' }); l.lost('nfa', { spot: 'd' }); assert.equal(l.stuck('c'), null);
   assert.equal(said.mock.callCount(), 2); assert.match(said.mock.calls[0].arguments[0], /dfaa/);
   assert.equal(l.stuck('a'), null); assert.equal(l.stuck('b').skill, 'set', 'one win is not enough yet');
   l.lost('word', { spot: 'a' }); l.won('word', { spot: 'b' });
@@ -167,6 +204,22 @@ for (const [where, skills] of Object.entries(maps)) {
       play(top, { tries: 2, sign: trap.sign });
       const found = l.stuck(top);
       assert.equal(found.skill.id ?? found.skill, trap.fix); assert.ok(found.trap);
+    }
+  });
+
+  test(`${where}: no mistake sends anybody twice to what they have already trained, or to what they know fully`, () => {
+    const all = skills.SKILLS.flatMap(s => s.traps.map(trap => ({ top: s.id, trap })));
+    for (const { top, trap } of all) for (const full of [false, true]) {
+      const l = begin(skills), named = [];
+      if (full) below.get(top).forEach(b => l.won(b, { hard: 3 }));
+      for (let round = 0; round < 4; round++) {
+        times(2, () => l.lost(top, { spot: 'x', sign: trap.sign }));
+        const g = l.stuck('x'), skill = g.skill.id ?? g.skill;
+        assert.equal(g.trap?.sign, trap.sign); named.push(skill);
+        l.won(skill, { spot: 'training' });
+      }
+      assert.ok(named.slice(1).every(i => i === top), `${top}, «${trap.sign}»: ${named}`);
+      if (full && below.get(top).includes(trap.fix)) assert.equal(named[0], top);
     }
   });
 

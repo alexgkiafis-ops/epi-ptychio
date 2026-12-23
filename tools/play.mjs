@@ -12,13 +12,14 @@
    chance included. The keys, the mouse and the fingers are real, so what a player cannot do does not work here either.
 
    Where       begin()                   from the start screen into the yard
-               travel('k25/gate')        straight into a place, from anywhere (a player has to walk there)
+               travel('k25/gate')        straight into a place, from anywhere (a player has to walk there). read() begins anew
                warp(x, z, yaw)           straight to a point of this place, for what has been tested already
    Walking     go(x, z, { near: .3 })    finds the way round things, jumps if there is no other. Fails with what stands in the way
                use('lever')              walks up to a spot, turns to it, presses E
                walk(right, ahead, secs)  pushes the stick, −1 to 1 as the camera sees it, whatever is in front
                jump()   act()            act() is E, wherever you are: the next line, the spot in front of you
    Talking     read()                    until they have finished, or somebody asks. → [{ who, text }…], .ask = { who, text, options } or null
+                                         What was said since the last read(), or since travel(). Older lines are in heard
                                          For a picture of somebody talking: use(…), wait(2), shot(…), and then read()
                choose(1)   choose('Ναι') an answer, counted from 1 or by a part of it        skip()   a scene that was seen before
    Camera      turn(right, down)         in degrees from where it looks       look(yaw, pitch)   0 south, 90 east, 180 north, 270 west

@@ -56,6 +56,7 @@ export function createPlace(game) {
   };
   const lift = k => { gate.position.y = GATE.h * k; lever.rotation.x = .9 - 1.8 * k; };
   function open() { const i = world.solids.indexOf(shut); if (i >= 0) { world.solids.splice(i, 1); world.grid = null; } lift(1); }
+  /* What the scene of the gate achieves is one memory, written once at its end. So there is no in-between to come back to. */
   if (mem.open) open(); else { world.solids.push(shut); lift(0); }
 
   /* ---------- Who is here ---------- */
@@ -64,7 +65,7 @@ export function createPlace(game) {
   const mouse = game.actor({ ...role('mouse'), x: -6.8, z: 4.4, yaw: Math.PI });
   let bumps = 0, laps = 0, trouble = null, cold = 0, on = null;
   porter.look('hero');
-  if (mem.freed) { caught.place(1.4, -2.6, 0); caught.pose('wave'); caught.look('hero'); } else { caught.pose('sit'); caught.seat(.3); }
+  if (mem.open) { caught.place(1.4, -2.6, 0); caught.pose('wave'); caught.look('hero'); } else { caught.pose('sit'); caught.seat(.3); }
 
   /* ---------- Words over the picture ---------- */
   const signs = {
@@ -81,7 +82,7 @@ export function createPlace(game) {
     if (on) return;
     over = false; on = { q: 'q_0', i: 0, view: word(WORD, { at: 0, name: 'Λέξη' }) };
     game.panel(row(on.view, button('Διάβασε γράμμα', read, { key: 'KeyR' }), button('Άσ’ το', end, { key: 'KeyX' })));
-    game.frame({ pitch: .85, reach: 8 }); signs.q_0.look('hot'); game.audio.layer('busy', 1);
+    game.frame({ pitch: .85, reach: 8, across: 8 }); signs.q_0.look('hot'); game.audio.layer('busy', 1);
   }
   function end() {
     if (!on) return;
@@ -121,7 +122,7 @@ export function createPlace(game) {
       if (i > 2) { s.pop(); b.set('Τέλος'); t.look('good'); }
     }, { key: 'KeyT' });
     game.panel(row(t, s, b));
-    game.frame({ from: { x: -1, y: 3.4, z: 2 }, at: { x: -5, y: .6, z: -3 } });
+    game.frame({ from: { x: -1, y: 3.4, z: 2 }, at: { x: -5, y: .6, z: -3 }, across: 10 });
   }
 
   /* ---------- Scenes ---------- */
@@ -158,20 +159,20 @@ export function createPlace(game) {
     s.look({ from: { x: -1.5, y: 2.4, z: 3.6 }, at: { x: WALL + 1, y: .9, z: 0 } }, { secs: .5 });
     game.sound('gate', { x: WALL, z: 0 });
     await s.wait(1, lift);
-    open(); mem.open = true; game.keep();
+    open();
     caught.seat(null); caught.pose('idle');
     await s.walk(caught, WALL - .9, 0); await s.walk(caught, 1.4, -2.6, { run: true });
     caught.face(1.4, 5); caught.look('hero'); s.pose(caught, 'wave');
     await s.say(caught, 'Ψάχνω το αμφιθέατρο. Από τον Οκτώβριο.');
-    mem.freed = true; game.keep();
-    game.rescue('loop'); game.award('first-word');
+    /* All of it here, with no await in between: whoever closes the page before this finds the gate shut and the lever waiting. */
+    mem.open = true; game.keep(); game.rescue('loop'); game.award('novel');
   }, { once: true });
 
   /* ---------- What can be used ---------- */
   const spots = [
     { id: 'lever', ...LEVER, w: .5, d: .3, reach: 1.4, peck: true, verb: 'Ράμφισε', title: 'Μοχλός', when: () => !mem.open, do: pull },
     porter.spot({ do: talk }),
-    caught.spot({ when: () => !!mem.freed, do: () => game.say(['Ευχαριστώ.', 'Το αμφιθέατρο, λοιπόν, πού είναι;'], { who: caught }) }),
+    caught.spot({ when: () => !!mem.open, do: () => game.say(['Ευχαριστώ.', 'Το αμφιθέατρο, λοιπόν, πού είναι;'], { who: caught }) }),
     { id: 'box', get x() { return crate.position.x; }, get z() { return crate.position.z; }, reach: 1.1, verb: 'Σήκωσε', title: 'Κουτί', when: () => !h.carrying, do() { h.carry(crate, { weight: .5 }); } },
     { id: 'heap', x: HEAP.x, z: HEAP.z, w: 1.4, d: 1, reach: 2.6, verb: () => h.carrying ? 'Πέτα' : 'Κοίτα', title: () => `Στοίβα (${mem.boxes ?? 0})`, async do() {
       if (!h.carrying) return game.say('Θέλει κουτιά.');
@@ -197,7 +198,8 @@ export function createPlace(game) {
     lightAt: x => x < WALL ? .8 : .25,
     /* From the gallery one comes in by its own door. */
     spawn: from => from === 'gallery' ? { x: 6.9, z: 3.2, yaw: -Math.PI / 2 } : { x: 0, z: 3.6, yaw: Math.PI },
-    exit: { x: 0, z: D + .9, r: .6 },
+    /* From wall to wall, so that nobody walks past it into the light. */
+    exit: { x: 0, z: D + .8, w: 2.4, d: 1 },
     start(from) { mem.visits = (mem.visits ?? 0) + 1; game.keep(); this.from = from; hello().then(stroll); },
     stop() { end(); game.panel(null); game.frame(null); if (h.carrying) { h.carry(null); scene.add(crate); crate.position.set(BOX.x, 0, BOX.z); } },
     update(dt, time) {

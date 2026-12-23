@@ -9,7 +9,7 @@ import { writeFileSync } from 'node:fs';
 import { bounce } from './bounce.js';
 import { RATE } from './dsp.js';
 import { SMALL, heard, place as sits, pulse, slices } from './measure.js';
-import { place } from './workshop.js';
+import { MOST, place } from './workshop.js';
 
 /* ---------- Music on paper ---------- */
 const NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'G#', 'A', 'Bb', 'B'], called = n => NAMES[n % 12] + (Math.floor(n / 12) - 1);
@@ -79,9 +79,11 @@ function about(x, rate) {
 export async function listen(file, picture, say = console.log) {
   const module = await import(pathToFileURL(resolve(file)).href), id = relative(process.cwd(), resolve(file)), shelf = {}, tiles = [], takes = {};
   const { layers } = module.SCORE ?? {}, trouble = [], wrong = (who, list) => { for (const w of list) trouble.push(`${who}: ${w}`); };
-  let beds = [];
+  let beds = [], bytes = 0;
+  const twins = [];
   for (const [kind, name, key, rate, x, more] of place(id, module)) {
-    if (kind === 'fault') trouble.push(key); else if (kind === 'place') { trouble.push(...key.trouble); beds = key.air?.beds ?? []; }
+    if (kind !== 'band') bytes += x?.byteLength ?? 0;
+    if (kind === 'fault') trouble.push(key); else if (kind === 'as') twins.push(`${key.name} is ${key.as}`); else if (kind === 'place') { trouble.push(...key.trouble); beds = key.air?.beds ?? []; }
     else if (kind === 'band') (shelf[name] ??= []).push({ key, x, rate, loop: more.loop });
     else if (kind === 'loops') {
       const own = name.split(' ').pop(), n = x.length, bend = k => Math.abs(x[(k + 1) % n] - 2 * x[k % n] + x[(k - 1 + n) % n]);
@@ -93,6 +95,9 @@ export async function listen(file, picture, say = console.log) {
   }
   if (tiles.length) say('Sounds. dB: next to a thing that answers the player, with LOUD');
   tiles.forEach(([name, , , line, n, loud], i) => say(`  ${String(i + 1).padStart(2)}  ${name.padEnd(18)} ${(loud ?? '').padStart(8)}  ${line}${n?.[0] > 1 ? `, ${n[0]} takes` : ''}`));
+  if (twins.length) say(`Made once: ${twins.join(', ')}`);
+  say(`It takes ${(bytes / 2 ** 20).toFixed(1)} MB${module.SCORE ? ' without its instruments' : ''}. At most ${MOST}`);
+  if (bytes > MOST * 2 ** 20) trouble.push('Too heavy for a phone. A long sound costs .17 MB a second, and as much again for every take');
   if (beds.length) say(`Air: ${beds.map(b => `${b.name} ${b.loud ?? 1}${b.x === undefined ? '' : ` at ${b.x}, ${b.z}`}`).join(', ')}`);
   if (layers) {
     const s = module.SCORE, minutes = s.length * s.beat;

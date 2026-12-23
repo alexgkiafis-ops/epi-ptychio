@@ -18,12 +18,15 @@ const AHEAD = .9, LEAD = 1.2;
 
 export function createMusic(ctx, mixer, band, home = YARD) {
   const left = new Map(), extra = mixer.channel('music', .55, .35);   /* left: the beat where each piece was, the last time it was heard */
+  /* A place that was let go and comes back brings a copy of its piece, with the same number. */
+  const known = s => s.id ?? (s.name || s);
   const count = { at: 0, secs: .5, bar: 4 };
   let mood = 'silence', near = 0, off = false, on, coming = null, leaving = [];
 
-  /* A piece that is being played. zero: when its first beat was, or would have been. home: when it really began. long: seconds of its longest note */
+  /* A piece that is being played. needs: layer → its instruments. zero: when its first beat was, or would have been. home: when it really began. long: seconds of its longest note */
+  const cast = notes => { const needs = {}; for (const n of notes) (needs[n.l] ??= new Set()).add(n.i); return needs; };
   const deck = score => ({
-    score, notes: score.notes, pans: {}, needs: [...new Set(score.notes.map(n => n.i))], zero: null, home: -Infinity, next: 0, round: 0, ends: Infinity,
+    score, notes: score.notes, pans: {}, needs: cast(score.notes), zero: null, home: -Infinity, next: 0, round: 0, ends: Infinity,
     long: score.notes.reduce((m, n) => Math.max(m, n.d), 0) * score.beat + .1,
     layers: Object.fromEntries(Object.entries(score.layers).map(([name, { trim, wet }]) => [name, { fader: mixer.channel('music', 0, wet), trim, want: 0, awake: false, rest: 0, by: null }]))
   });
@@ -31,7 +34,8 @@ export function createMusic(ctx, mixer, band, home = YARD) {
   const close = d => { for (const l of Object.values(d.layers)) l.fader.close(); };
 
   const time = (d, i, r) => d.zero + (r * d.score.length + d.notes[i].t) * d.score.beat;
-  const ready = d => d.needs.every(i => band[i]?.full);
+  /* It begins as soon as the layers that are wanted now can be played. What is not made yet is left out, here and in strike(). */
+  const ready = d => Object.entries(d.layers).every(([name, l]) => !l.want || [...d.needs[name] ?? []].every(i => band[i]?.full));
   function pan(d, layer, p) {
     const id = layer + p;
     if (!d.pans[id]) { d.pans[id] = new StereoPannerNode(ctx, { pan: p }); d.pans[id].connect(d.layers[layer].fader.in); }
@@ -41,6 +45,7 @@ export function createMusic(ctx, mixer, band, home = YARD) {
   /* One note. d: seconds until it is let go. to: where it goes */
   function strike(i, n, v, at, secs, to, now) {
     const from = Math.max(at, now), late = from - at, tones = band[i];
+    if (!tones?.full) return;
     let best = tones[0];
     for (const t of tones) if (Math.abs(t.key - n) < Math.abs(best.key - n)) best = t;
     const rate = n ? 2 ** ((n - best.key) / 12) : 1, end = at + secs, fall = BAND[i].letgo, { loop, buffer } = best;
@@ -93,12 +98,12 @@ export function createMusic(ctx, mixer, band, home = YARD) {
     /* The old piece finishes its beat. */
     const from = quiet ? now + .1 : was.zero + Math.ceil((now + .1 - was.zero) / was.score.beat) * was.score.beat, home = from + (quiet ? .2 : beats * score.beat);
     /* It begins with the part after the one that was heard last. */
-    const old = left.get(score.name || score), start = old === undefined ? 0 : score.starts.find(b => b > old - .01) ?? 0;
+    const old = left.get(known(score)), start = old === undefined ? 0 : score.starts.find(b => b > old - .01) ?? 0;
     d.zero = home - start * score.beat; d.home = home - .001;
     while (d.next < d.notes.length && d.notes[d.next].t < start - .001) d.next++;
     if (d.next === d.notes.length) { d.next = 0; d.round++; }
     if (was.zero === null) return close(was);
-    left.set(was.score.name || was.score, ((now - was.zero) / was.score.beat) % was.score.length);
+    left.set(known(was.score), ((now - was.zero) / was.score.beat) % was.score.length);
     for (const l of Object.values(was.layers)) { glide(l.fader.level, 0, .24, from); l.want = 0; l.rest = from; }
     was.ends = from + 3; leaving.push(was);
     if (!quiet) lead(d, from, home, beats, now);
@@ -119,6 +124,7 @@ export function createMusic(ctx, mixer, band, home = YARD) {
       for (let k = 0; k < rolls; k++) strike('timpani', deep, .06 + .22 * (k / rolls) ** 1.5, from + k * (home - from) / rolls, .3, extra.in, now);
       strike('timpani', tonic, .4, home, 1, extra.in, now); strike('crash', 0, .2, home, 2, extra.in, now);
     }
+    if (!band.swell?.full) return;
     /* The cymbal is loudest at home, however short the way. */
     const s = new AudioBufferSourceNode(ctx, { buffer: band.swell[0].buffer }), g = new GainNode(ctx, { gain: .34 * much }), cut = Math.max(0, SWELL - (home - from));
     s.connect(g).connect(extra.in); s.start(home - SWELL + cut, cut);

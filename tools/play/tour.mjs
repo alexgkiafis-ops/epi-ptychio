@@ -4,7 +4,7 @@
 const MOST = 45;   /* words in a row (docs/rules.md) */
 
 export default async p => {
-  const place = p.options.place ?? 'yard', answer = +(p.options.answer ?? 1), done = new Set();
+  const place = p.options.place ?? 'yard', answer = +(p.options.answer ?? 1), done = new Set(), missed = new Map();
   await p.begin();
   if (place !== 'yard') await p.travel(place);
 
@@ -23,14 +23,25 @@ export default async p => {
   await p.shot('start');
   let now = await p.state();
   console.log(now);
-  for (let next; next = [...now.near, ...now.far].find(o => !o.off && !done.has(o.id)); now = await p.state()) {
-    done.add(next.id);
-    try { await p.use(next.id); } catch (e) { p.ok(next.id, false, e.message); continue; }
+  /* What could not be reached is tried again after everything else: a lever may have opened the way in the meantime. */
+  let worked = false;
+  const pick = () => {
+    const all = [...now.near, ...now.far].filter(o => !o.off && !done.has(o.id)), first = all.find(o => !missed.has(o.id));
+    if (first || !worked) return first;
+    worked = false; missed.clear();
+    return all[0];
+  };
+  for (let next; next = pick(); now = await p.state()) {
+    try { await p.use(next.id); } catch (e) { missed.set(next.id, e.message); continue; }
+    done.add(next.id); worked = true;
     await p.wait(1.2);
     await p.shot(next.id.replace(/\W/g, '-'));
     await talk();
-    if ((await p.state()).place !== place) await p.travel(place);
+    const { place: where, panel } = await p.state();
+    /* Somebody who stands at a door or at a machine cannot walk on. Coming in again puts that away. */
+    if (where !== place || panel || await p.run('!!game.hero.frozen')) { await p.travel(place); await talk(); }
   }
+  for (const [id, why] of missed) p.ok(id, false, why);
   p.ok(`${done.size} spots`, done.size > 0, [...done].join(' '));
   console.log(now);
 };

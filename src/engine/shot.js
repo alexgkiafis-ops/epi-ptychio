@@ -2,9 +2,10 @@
      { x, y, z, yaw, pitch, reach, lift, through }
      yaw: the direction it looks along   pitch > 0 looks down   reach: metres back from the point
      lift: raised above that line (camera.js does it over soil)   through: put there by hand, so walls do not count
-   Each kind of shot writes itself into `to` on every frame, because what it looks at may be walking. createLens() shows them,
+   Each kind of shot writes itself into `to` on every frame, because what it looks at may be walking, and returns how many times
+   further back than usual this screen makes it stand (the labels want to know). createLens() shows them,
    and goes from one to the next without a jump, whatever moves meanwhile. No three.js, so the tests can stand in every corner. */
-import { LENS } from './camera.js';
+import { SIDE, fit, stretch } from './camera.js';
 import { cast } from './physics.js';
 
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
@@ -12,7 +13,6 @@ const put = (to, x, y, z, yaw, pitch, reach, lift = 0, through = false) => { to.
 const LOW = .24, MARGIN = .2;   /* how close the lens gets to the ground, and to a wall */
 
 /** How much further away to stand, so that this screen shows as much from side to side as one of 16:9: about twice on a phone held upright. */
-const SIDE = Math.tan(LENS.fov * Math.PI / 360) * 16 / 9;
 export const wide = ({ fov, aspect }) => Math.max(1, SIDE / (Math.tan(fov * Math.PI / 360) * aspect));
 
 /* ---------- The kinds ---------- */
@@ -25,15 +25,19 @@ const TALL = { yaw: Math.PI - .5, pitch: -.16, reach: 3.4, up: 1.7, side: .1 };
 export function title(to, who, aspect, time) {
   const p = aspect < 1 ? TALL : POSTER, yaw = who.yaw + p.yaw + Math.sin(time * .35) * .1;
   put(to, who.x + Math.cos(yaw) * p.side, who.y + p.up, who.z - Math.sin(yaw) * p.side, yaw, p.pitch, p.reach);
+  return 1;
 }
 
 /** Behind the player: c from camera.js. */
-export const behind = (to, c) => put(to, c.tx, c.ty, c.tz, c.yaw, c.tilt, c.reach, c.y - c.ty - Math.sin(c.tilt) * c.reach);
+export const behind = (to, c) => { put(to, c.tx, c.ty, c.tz, c.yaw, c.tilt, c.reach, c.y - c.ty - Math.sin(c.tilt) * c.reach); return stretch(c); };
 
-/** Exactly from one point towards another. Straight down, north is at the top. */
-export function still(to, { from, at }, wide) {
-  const dx = at.x - from.x, dy = at.y - from.y, dz = at.z - from.z, flat = Math.hypot(dx, dz);
-  put(to, at.x, at.y, at.z, flat > .01 ? Math.atan2(dx, dz) : Math.PI, Math.atan2(-dy, flat), Math.hypot(flat, dy) * wide, 0, true);
+/** Exactly from one point towards another. Straight down, north is at the top. across: metres from side to side round `at` that every
+    screen has to show: a narrow one stands back along the same line, but only as far as that takes. Without it, `wide` times as far. */
+export function still(to, { from, at, across }, wide) {
+  const dx = at.x - from.x, dy = at.y - from.y, dz = at.z - from.z, flat = Math.hypot(dx, dz), own = Math.hypot(flat, dy);
+  const k = across ? fit(own, across, wide) : wide;
+  put(to, at.x, at.y, at.z, flat > .01 ? Math.atan2(dx, dz) : Math.PI, Math.atan2(-dy, flat), own * k, 0, true);
+  return k;
 }
 
 /* Where to stand, as an angle away from the line between the two: over the player's shoulder if there is room. */
@@ -66,7 +70,7 @@ export function portrait(world, of, player, o, yaw, wide) {
     if (score > top) { top = score; best = s; }
   }
   const { a, sin, cos, dx, dz } = best;
-  return to => { const x = of.x + dx, y = (of.y ?? 0) + height, z = of.z + dz; put(to, x, y, z, a, pitch, room(x, y, z, sin, cos)); };
+  return to => { const x = of.x + dx, y = (of.y ?? 0) + height, z = of.z + dz; put(to, x, y, z, a, pitch, room(x, y, z, sin, cos)); return far / dist; };
 }
 
 /* ---------- Showing them ---------- */

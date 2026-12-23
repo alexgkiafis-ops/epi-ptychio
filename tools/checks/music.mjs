@@ -1,5 +1,5 @@
 /* The music, rendered faster than real time: loudness, limits, loop, fades, and the way from the yard to a place and back.
-   Then a visit to every place that brings sounds: is all of it made? */
+   Then a visit to every place that brings sounds: is all of it made, and is it let go again? */
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ROOT } from '../browser.mjs';
@@ -75,6 +75,7 @@ await inspect(async (page, ok) => {
 
   /* ---------- Every place that brings sounds ---------- */
   await page.press('Enter'); await page.until('game.audio.parts.ctx?.state === "running"', 5000);
+  await page.run('game.held = true, 0');   /* or somebody in the yard asks for a sound of the yard */
   for (const file of PLACES) {
     const p = await page.run(async file => {
       const began = performance.now(), made = await Promise.race([game.audio.place(file), new Promise(r => setTimeout(r, 15000, 'late'))]), { here, shelves } = game.audio.parts;
@@ -83,4 +84,14 @@ await inspect(async (page, ok) => {
     }, file);
     ok(file, p.made === true && p.ms < 6000, `${p.effects} effects, ${p.music ? 'its own music' : 'no music'}, ${p.air} beds, after ${(p.ms / 1000).toFixed(1)} s`);
   }
+  const kept = await page.run(async () => {
+    const { ROOM } = await import('/src/audio/audio.js'), { weight } = game.audio.parts, full = weight(), MB = v => +(v / 2 ** 20).toFixed(1);
+    await game.audio.place(null); game.audio.mood('yard');
+    await new Promise(r => setTimeout(r, 9000));
+    const { shelves } = game.audio.parts, all = new Set(Object.values(shelves).flatMap(s => Object.values(s)).flat().map(t => t.buffer));
+    return { full: MB(full), left: MB(weight()), room: MB(ROOM), all: MB([...all].reduce((s, b) => s + b.length * b.numberOfChannels * 4, 0)), files: Object.keys(shelves).filter(s => s.includes('/')) };
+  });
+  ok('places left long ago are let go', kept.left <= kept.room, `${kept.full} MB of the places, then ${kept.left} (at most ${kept.room}). With the common ones ${kept.all}. Still here: ${kept.files.join(' ')}`);
+  const gone = PLACES.find(f => !kept.files.includes(f));
+  if (gone) ok('and made again for whoever comes back', await page.run(async file => await game.audio.place(file) && Object.keys(game.audio.parts.shelves[file]).length > 0, gone), gone);
 }, { begin: false });

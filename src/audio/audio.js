@@ -13,12 +13,18 @@
                                              at: beats, going up. A whole number is a beat. secs: how long one lasts. bar: how many in a bar
      letter(char, voice)                     one letter of what somebody is saying. voice: a name or { like, pitch, speed, rough } (voice.js) */
 import { createAmbience } from './ambience.js';
+import { FIRST } from './band.js';
 import { createMixer } from './mixer.js';
 import { createMusic } from './music.js';
 import { mumbler, voice as known } from './voice.js';
 
 /** The file of a place as the workshop knows it: from src on. The build writes it like that by itself (vite.config.js). */
 const fileOf = sounds => sounds ? decodeURIComponent(String(sounds)).replace(/^.*?(courses\/)/, '$1').replace(/[?#].*$/, '') : null;
+
+/** The sounds of the places may weigh this much together, in bytes. Beyond it, the place that was left the longest ago is let go, and made again
+    when somebody comes back. The one the player is in and the one he came from stay in any case: he may turn round at the door. */
+export const ROOM = 24 * 2 ** 20;
+const LATER = 8000;   /* ms, so that the music of the old place has faded */
 
 export function createAudio() {
   const shelves = { effects: {}, band: {}, loops: {}, voices: {}, throats: {} }, places = {}, last = {}, asked = new Set(), mumble = mumbler();
@@ -35,26 +41,49 @@ export function createAudio() {
   };
 
   /* ---------- Making the sounds, in the background ---------- */
+  const trail = [];   /* the files of the places he was in, the last one at the end */
+  let timer = 0;
+  const later = () => { clearTimeout(timer); timer = setTimeout(sweep, LATER); };
+  /** Everything that is here only because of the places. What several of them have counts once. */
+  function weight() {
+    const all = new Set(), add = list => list?.forEach(t => all.add(t.buffer));
+    for (const p of Object.values(places)) {
+      Object.values(shelves[p.file] ?? {}).forEach(add);
+      for (const b of p.about?.air?.beds ?? []) add(shelves.loops[b.loop]);
+      for (const i of new Set(p.score?.notes.map(n => n.i))) if (!FIRST.includes(i)) add(shelves.band[i]);
+    }
+    let sum = 0;
+    for (const b of all) sum += b.length * b.numberOfChannels * 4;
+    return sum;
+  }
+  function sweep() {
+    if (here.file && !here.made) return;   /* it comes back when that is done */
+    const old = trail.filter(f => places[f]?.made && places[f] !== here).slice(0, -1);
+    while (old.length && weight() > ROOM) { const file = old.shift(); trail.splice(trail.indexOf(file), 1); delete places[file]; order(['forget', file]); }
+  }
   const news = {
+    /* The worker says it, and not sweep(): until then it may still lend them to another place. */
+    gone(p, { loops, band }, _, file) { delete shelves[file]; for (const l of loops) delete shelves.loops[l]; for (const i of band) delete shelves.band[i]; },
+    as(p, { name, of, as, loud, pc }, _, file) { (shelves[file] ??= {})[name] = shelves[of][as].map(t => ({ ...t, loud, pc })); },
     place(p, about) { p.about = about; for (const t of about.trouble) console.warn(`${p.file}: ${t}`); },
     /* The same piece in two places is one object, so the music goes on from the one to the other. */
     score(p, score) { p.score = Object.values(places).find(q => q.score?.id === score.id)?.score ?? score; },
     /* All the common sounds are here. */
     whole() { whole = true; },
-    done(p) { p.about ??= {}; p.made = true; p.keep(true); },
+    done(p) { p.about ??= {}; p.made = true; p.keep(true); later(); },
     /* A sound that could not be made is missing, and everything else goes on. fatal: the whole file is. The next visit asks for it again. */
     fault(p, message, fatal) { console.error(`${p?.file ?? 'The sounds'}: ${message}`); if (fatal && p) { p.about = {}; p.keep(false); delete places[p.file]; } }
   };
   function store(item) {
     const [shelf, name, key, rate, x, more = {}] = item;
-    if (shelf in news) { const p = places[name]; news[shelf](p, key, rate); if (p === here) settle(); return; }
+    if (shelf in news) { const p = places[name]; news[shelf](p, key, rate, name); if (p === here) settle(); return; }
     const buffer = new AudioBuffer({ length: x.length, sampleRate: rate, numberOfChannels: more.right ? 2 : 1 }), list = (shelves[shelf] ??= {})[name] ??= [];
     buffer.copyToChannel(x, 0);
     if (more.right) buffer.copyToChannel(more.right, 1);
     list.push({ key, buffer, loop: more.loop, loud: more.loud ?? 1, pc: more.pc, duck: more.duck });
     if (more.last) list.full = true;
   }
-  let shop = null;
+  let shop = null, begun = 0;
   const requests = [], order = request => { requests.push(request); shop?.(request); };
   async function byHand() {
     /* No workers here: make them one by one between frames. */
@@ -62,13 +91,18 @@ export function createAudio() {
     const { ask } = createWorkshop(store, () => new Promise(r => setTimeout(r, 8)), PLACES);
     shop = ask; requests.forEach(ask);
   }
-  try {
-    const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
-    let any = false;
-    shop = request => w.postMessage(request);
-    w.onmessage = e => { any = true; store(e.data); };
-    w.onerror = () => { if (!any) { any = true; shop = null; byHand().catch(console.error); } };
-  } catch { shop = null; byHand().catch(console.error); }
+  /** On one core the workshop and the yard would share it, and the first picture came almost a second later. So it waits for that picture. */
+  function begin() {
+    begun = 2;
+    try {
+      const w = new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
+      let any = false;
+      shop = request => w.postMessage(request);
+      w.onmessage = e => { any = true; store(e.data); };
+      w.onerror = () => { if (!any) { any = true; shop = null; byHand().catch(console.error); } };
+      requests.forEach(shop);
+    } catch { shop = null; byHand().catch(console.error); }
+  }
 
   /* ---------- What is heard where ---------- */
   /** Everything as the place and the game want it, as far as it is here. Called whenever one of them changes. */
@@ -84,6 +118,7 @@ export function createAudio() {
     layers = {};
   }
   function wakeUp() {
+    if (begun < 2) begin();
     if (dead || !navigator.userActivation?.hasBeenActive && navigator.userActivation) return false;
     try {
       if (!ctx) {
@@ -169,19 +204,21 @@ export function createAudio() {
     place(sounds) {
       const file = fileOf(sounds);
       layers = {};
+      if (file) { const i = trail.indexOf(file); if (i >= 0) trail.splice(i, 1); trail.push(file); }
       if (!file) here = {};
       else {
-        if (!places[file]) { const p = places[file] = { file }; p.ready = new Promise(r => { p.keep = r; }); order(['place', file]); }
+        if (!places[file]) { const p = places[file] = { file }; p.ready = new Promise(r => { p.keep = r; }); order(['place', file, begun < 2]); }   /* true: the game opens here */
         here = places[file];
       }
-      music?.forget(); air?.forget();
+      music?.forget(); air?.forget(); later();
       return here.ready ?? Promise.resolve(true);
     },
     layer(name, v, secs) { layers[name] = [v, secs]; if (ctx && (!here.about?.music || here.score)) settle(); },
     bed(name, v, secs) { if (ctx && !dead) { air.turn(name, v, secs); air.tick(ear); } },
     get beat() { return ctx && !dead ? music.beat : null; },
     near(v) { if (ctx && !dead) music.near(v); },
-    listen(x, z, yaw) { ear.x = x; ear.z = z; ear.yaw = yaw; },
+    /** Once for every picture, before it is drawn. When the second one comes, the first is on the screen. */
+    listen(x, z, yaw) { ear.x = x; ear.z = z; ear.yaw = yaw; if (begun < 2 && ++begun === 2) begin(); },
     levels(s) { levels = { music: s.music, effects: s.effects, mute: s.mute }; if (ctx) { mixer.levels(levels); music.off = s.mute || !s.music; } },
     /** The menu is open: the music moves to the next room, the yard goes quiet. */
     pause() { if (ctx) { mixer.muffle(true); air.hush(true); } },
@@ -194,6 +231,6 @@ export function createAudio() {
     },
     wake() { if (!ctx || !asleep) return; asleep = false; ctx.resume().catch(() => {}); mixer.shut(false, .06); },
     /** For the checks in tools/ */
-    get parts() { return { ctx, mixer, music, air, shelves, ear, asleep, here }; }
+    get parts() { return { ctx, mixer, music, air, shelves, ear, asleep, here, weight }; }
   };
 }

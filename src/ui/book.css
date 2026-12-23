@@ -5,7 +5,8 @@
    The handwriting is Mynerve (hand/hand-OFL.txt), fetched the first time the menu opens. It has one weight, so nothing
    on the sheet is bold: what matters is bigger, underlined or highlighted, as on paper. Nothing here moves by itself. */
 @font-face{font-family:Hand;font-display:swap;src:url(./hand/hand-greek.woff2) format('woff2');unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
-@font-face{font-family:Hand;font-display:swap;src:url(./hand/hand-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215}
+/* Without its b, which looks like an h: in a course about a and b the other font writes it. */
+@font-face{font-family:Hand;font-display:swap;src:url(./hand/hand-latin.woff2) format('woff2');unicode-range:U+0000-0061,U+0063-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215}
 
 .book{--pen:#1d3c96;--red-pen:#c5281b;--green-pen:#1f7a3c;--pencil:#6a6253;--paper:#f7f0dc;--grid:rgba(47,86,160,.15);--typed:#fffdf6;--office:#6b5434;
   position:absolute;inset:0;z-index:6;display:grid;grid-template-rows:auto minmax(0,1fr);background:#20150a;text-align:left;pointer-events:auto;
@@ -35,15 +36,22 @@
 
 /* ---------- Το σκονάκι ---------- */
 /* From the top: the red line of the margin, the two creases of the folding with a light and a dark side each,
-   the panels between them, which catch the light differently, the squares, the paper. */
-.crib{position:relative;width:min(64rem,100%);margin:0 auto;padding:2.3rem 2.6rem 2.6rem 3.7rem;color:var(--pen);font:400 1.25rem/1.38 Hand,Commissioner,system-ui,sans-serif;font-synthesis:none;
-  background:linear-gradient(90deg,transparent 2.45rem,rgba(197,40,27,.5) 0 2.55rem,transparent 0),
+   the panels between them, which catch the light differently, the squares, the paper.
+   Whatever repeats is a small tile and not one gradient as long as the sheet: a square, or one fold of the paper. --sq, --hair
+   and --fold are its measures, on whole pixels where the browser can round, so every square is drawn like the one beside it
+   however long the page gets. A repeating gradient over thousands of pixels smeared its lines. */
+.crib{--sq:.8rem;--hair:.06rem;--fold:27rem;
+  position:relative;width:min(64rem,100%);margin:0 auto;padding:2.3rem 2.6rem 2.6rem 3.7rem;color:var(--pen);font:400 1.25rem/1.38 Hand,Commissioner,system-ui,sans-serif;font-synthesis:none;
+  background-color:var(--paper);
+  background-image:linear-gradient(90deg,transparent 2.45rem,rgba(197,40,27,.5) 0 2.55rem,transparent 0),
     linear-gradient(90deg,transparent calc(50% - .07rem),rgba(28,18,8,.14) 0 50%,rgba(255,255,255,.85) 0 calc(50% + .07rem),transparent 0),
-    repeating-linear-gradient(180deg,transparent 0 calc(27rem - .14rem),rgba(28,18,8,.14) 0 calc(27rem - .07rem),rgba(255,255,255,.85) 0 27rem),
+    linear-gradient(180deg,transparent calc(100% - 2*var(--hair)),rgba(28,18,8,.14) 0 calc(100% - var(--hair)),rgba(255,255,255,.85) 0),
     linear-gradient(90deg,rgba(28,18,8,.045) 50%,transparent 0),
-    repeating-linear-gradient(180deg,transparent 0 27rem,rgba(28,18,8,.035) 0 54rem),
-    repeating-linear-gradient(0deg,var(--grid) 0 .06rem,transparent 0 .8rem),repeating-linear-gradient(90deg,var(--grid) 0 .06rem,transparent 0 .8rem),var(--paper);
+    linear-gradient(180deg,transparent 50%,rgba(28,18,8,.035) 0),
+    linear-gradient(0deg,var(--grid) var(--hair),transparent 0),linear-gradient(90deg,var(--grid) var(--hair),transparent 0);
+  background-size:auto,auto,100% var(--fold),auto,100% calc(2*var(--fold)),var(--sq) var(--sq),var(--sq) var(--sq);
   box-shadow:.45rem .45rem 0 rgba(0,0,0,.4)}
+@supports(width:round(1rem,1px)){.crib{--sq:round(.8rem,1px);--hair:max(1px,round(.06rem,1px));--fold:round(27rem,1px)}}
 .crib :is(h2,h3,b,button,mark,dt,em,small){font-weight:400;font-style:normal}
 .crib .tape{position:absolute;left:50%;top:-.7rem;width:6.2rem;height:1.5rem;margin-left:-3.1rem;background:rgba(255,205,70,.82);border-left:.19rem dotted rgba(28,18,8,.25);border-right:.19rem dotted rgba(28,18,8,.25);transform:rotate(-1.6deg)}
 .crib>header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:.2rem 1.5rem;margin-bottom:.9rem}
@@ -64,9 +72,15 @@
 .crib h2.area{display:table;margin:0 0 1.2rem;padding:0 .6rem .55rem 0;font-size:1.9rem;line-height:1.1;
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 4c38-3 70 2 108 0s58-2 88 0c-40 1-92 2-150 5' fill='none' stroke='%231d3c96' stroke-width='1.6' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 100%/100% .6rem no-repeat}
 
-/* Entries run down one half of the sheet and then the other, on either side of the crease. */
+/* Entries run down one half of the sheet and then the other, on either side of the crease. One or two would leave the other
+   half of the paper empty, so each of them lies across the fold: your own words on the left, the exam's on the right. */
 .folds{columns:2;column-gap:4.6rem}
+.folds.few{columns:1}
 .entry{position:relative;break-inside:avoid;margin:0 0 1.9rem}
+.few .entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:4.6rem;align-items:start;margin-bottom:2.6rem}
+.few .entry>:only-child{grid-column:1/-1;max-width:40rem}
+.few .cases{grid-template-columns:minmax(0,1fr)}
+.few .theirs>.exam:first-child{margin-top:.3rem}
 .entry h3{display:flex;flex-wrap:wrap;align-items:center;gap:.15rem .8rem;margin:0 0 .3rem;font-size:1.55rem;line-height:1.2}
 .entry mark{margin-left:-.35em;padding:0 .4em;color:inherit;background:linear-gradient(101deg,transparent .32em,rgba(255,196,43,.85) 0 calc(100% - .32em),transparent 0) 0 60%/100% 1.05em no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 /* How well you know it: three small circles, filled in as it sinks in. */
@@ -84,15 +98,24 @@
 /* The exam's wording is not yours: a strip cut out of an exam paper with scissors, and above it a word of your own in red. */
 .exam{margin-top:.85rem}
 .exam small{display:block;margin:0 0 .12rem .2rem;color:var(--red-pen);font-size:1.02rem;line-height:1.2}
-.exam p{padding:.5rem .8rem .6rem;background:var(--typed);color:var(--ink);font:500 1rem/1.5 Commissioner,system-ui,sans-serif;box-shadow:.1rem .14rem 0 rgba(28,18,8,.28);clip-path:polygon(0 0,100% .22rem,calc(100% - .15rem) calc(100% + .2rem),.2rem calc(100% - .12rem));text-wrap:pretty}
+.exam p{white-space:pre-line;padding:.5rem .8rem .6rem;background:var(--typed);color:var(--ink);font:500 1rem/1.5 Commissioner,system-ui,sans-serif;box-shadow:.1rem .14rem 0 rgba(28,18,8,.28);clip-path:polygon(0 0,100% .22rem,calc(100% - .15rem) calc(100% + .2rem),.2rem calc(100% - .12rem));text-wrap:pretty}
 /* Every sign of it, explained beside an equals sign. */
 .signs{display:flex;flex-wrap:wrap;gap:.1rem 1.4rem;margin:.5rem 0 0 .2rem;font-size:1.1rem;line-height:1.3}
 .signs div{display:flex;align-items:baseline;gap:.4rem}
 .signs dt{color:var(--ink);font:600 1.02rem/1.3 Commissioner,system-ui,sans-serif;white-space:nowrap}
 .signs dd{margin:0}
 .signs dd::before{content:'= ';color:var(--red-pen)}
-.asked{margin-top:.5rem!important;color:var(--red-pen);font-size:1.08rem}
+.asked{margin-top:.5rem!important;color:var(--red-pen);font-size:1.08rem;text-wrap:pretty}
 .asked b{display:inline-block;margin-right:.25rem;padding:0 .5em .1em;border:.1rem solid;border-radius:50% 46% 52% 48%/62% 56% 64% 58%;transform:rotate(-3deg)}
+/* What does not fit in a line a student can use waits behind one press: the older sittings here, the older exams on the other paper. */
+.book .more summary{display:inline-block;list-style:none;cursor:pointer;user-select:none;-webkit-user-select:none}
+.book .more summary::-webkit-details-marker{display:none}
+.book .more summary::after{content:'';display:inline-block;width:.55em;height:.38em;margin-left:.4em;vertical-align:.08em;background:currentColor;clip-path:polygon(0 0,100% 0,50% 100%)}
+.book .more[open] summary::after{transform:scaleY(-1)}
+.entry .more{margin:.15rem 0 0 .2rem;color:var(--red-pen);font-size:1.02rem;line-height:1.35}
+.entry .more summary{padding:.1rem 0;text-decoration:underline dotted .08em;text-underline-offset:.2em}
+:where([data-hands=keys]) .entry .more summary:hover{text-decoration-style:solid}
+.entry .more p{margin-top:.1rem;text-wrap:pretty}
 
 /* ---------- Πρόοδος ---------- */
 .report{position:relative;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:1.7rem 2.6rem;width:min(60rem,100%);margin:0 auto;padding:1.9rem 2.4rem 2.4rem;
@@ -124,12 +147,13 @@
 .whole{display:grid;grid-template-columns:auto minmax(0,1fr) 3rem;align-items:center;gap:.7rem;margin:1.3rem 0 0;font-weight:600}
 .whole b,.exams li b{text-align:right;font:700 1.35rem/1 var(--big);white-space:nowrap}
 
-/* The classroom from above: twelve places. A desk that is back has its owner's name on it, and what they said. */
-.room{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+/* The classroom from above: twelve places. A desk that is back has its owner's name on it, and all of what they said:
+   three in a row leave room for the longest name on one line and for a line with its punchline. */
+.room{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
 .room li{min-height:3.5rem;border:.125rem dashed rgba(28,18,8,.3)}
-.room li.in{display:grid;align-content:start;gap:.1rem;padding:.25rem .45rem .4rem;background:#fff8e2;border:.125rem solid var(--ink);border-top-width:.45rem;box-shadow:.16rem .16rem 0 var(--ink)}
-.room b{font-size:.86rem;font-weight:700;line-height:1.2;overflow-wrap:anywhere}
-.room q{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--office);font-size:.76rem;font-style:italic;line-height:1.25;quotes:'«' '»'}
+.room li.in{display:grid;align-content:start;gap:.15rem;padding:.3rem .5rem .45rem;background:#fff8e2;border:.125rem solid var(--ink);border-top-width:.45rem;box-shadow:.16rem .16rem 0 var(--ink)}
+.room b{font-size:.86rem;font-weight:700;line-height:1.2;overflow-wrap:break-word}
+.room q{color:var(--office);font-size:.78rem;font-style:italic;line-height:1.3;quotes:'«' '»';text-wrap:pretty}
 
 /* Past exams: how much of each you could answer today. The red line is the 5. */
 .grade{grid-area:2/1}
@@ -137,6 +161,11 @@
 .exams{grid-area:3/1/4/-1}
 .awards{grid-area:4/1/5/-1}
 .exams ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(21rem,1fr));gap:.4rem 2.6rem}
+.exams .more{margin-top:.6rem}
+.exams .more summary{min-height:2rem;padding:.25rem .7rem .35rem;border:.125rem solid rgba(28,18,8,.4);color:var(--office);font-size:.86rem;font-weight:700;line-height:1.2}
+:where([data-hands=keys]) .exams .more summary:hover,.exams .more[open] summary{border-color:var(--ink);color:var(--ink)}
+.exams .more ul{margin-top:.6rem}
+#ui .report :focus-visible{outline:.14rem solid var(--ink);outline-offset:.12rem}
 .exams li{display:grid;grid-template-columns:minmax(0,10.5rem) minmax(2rem,1fr) 4.3rem;align-items:center;gap:.7rem;line-height:1.25}
 .exams li>span:first-child{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .exams li.pass .meter>i{background:#2f8a43}
@@ -154,18 +183,21 @@
 /* ---------- Small and narrow windows ---------- */
 @media(max-width:900px){
   .folds{columns:1}
-  .crib{padding:2rem 1.5rem 2.2rem 2.5rem;background-position:-.95rem 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0}
+  .few .entry{display:block;margin-bottom:1.9rem}
+  .crib{padding:2rem 1.5rem 2.2rem 2.5rem;background-position:-.95rem 0,0 0,0 0,0 0,0 0,0 0,0 0}
+  /* One column, in the order of the page itself: the grade, who is back, the awards, and the old exams last. */
   .report{grid-template-columns:minmax(0,1fr);padding:1.5rem 1.4rem 2rem}
   .report>*{grid-area:auto}
+  .room{grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 @media(max-width:480px){
   .desk{padding:1.3rem .5rem 2.5rem}
-  .crib{padding:1.8rem .9rem 2rem 2.05rem;font-size:1.2rem;background-position:-1.25rem 0,0 0,0 0,0 0,0 0,0 0,0 0,0 0}
+  .crib{padding:1.8rem .9rem 2rem 2.05rem;font-size:1.2rem;background-position:-1.25rem 0,0 0,0 0,0 0,0 0,0 0,0 0}
   .crib>header h2{font-size:1.8rem}
   .cases{grid-template-columns:minmax(0,1fr)}
   .report{padding:1.2rem 1rem 1.6rem}
   .report h2{font-size:2.2rem}
-  .room{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .room{grid-template-columns:repeat(2,minmax(0,1fr))}
   #ui .book>header button{padding:.15rem .7rem .3rem;font-size:1.4rem}
   .stamp{font-size:1.6rem}
 }
@@ -183,3 +215,5 @@
 [data-hands=touch] .book>header kbd{display:none}
 #ui[data-hands=touch] .book>header button{min-height:44px;padding-left:.9rem}
 #ui[data-hands=touch] .areas button{min-height:44px;padding-left:.7rem;padding-right:.7rem}
+[data-hands=touch] .entry .more summary{min-height:44px;padding-top:.7rem}
+[data-hands=touch] .exams .more summary{min-height:44px;padding:.7rem 1rem .8rem}

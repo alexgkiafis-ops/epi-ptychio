@@ -202,6 +202,9 @@ export const GATE = {
   bay: { x0: STOA_PILLARS[1][0] + .35, x1: STOA_PILLARS[2][0] - .35, z: STOA_PILLARS[1][1] + .12 }
 };
 
+/** The lamp post that granny sits on. y, arm: the height and the length of the arm, which goes west with the lantern at its end. */
+export const LAMP = { x: .4, z: -1, r: .09, h: 3.2, y: 2.7, arm: 1.1 };
+
 /* ---------- Where you start ---------- */
 
 /** From here you see the lit door of K25 on the left, the guard of the arcade ahead and Hymettus over the roofs.
@@ -249,6 +252,7 @@ export const solids = [
   box(-20.5, -19.5, PASSAGE.z0, PASSAGE.z1, 0, PASSAGE.top, { tag: 'backstop', cam: false }),
   ...SIGNS.map(s => circle(s.x, s.z, .07, 0, 2.6, { tag: 'sign', cam: false })),
   ...BINS.map(b => circle(b.x, b.z, .32, 0, .95, { tag: 'bin', cam: false })),
+  circle(LAMP.x, LAMP.z, LAMP.r + .01, 0, LAMP.h, { tag: 'lamp', cam: false }),
   ...BOLLARDS.map(b => circle(b.x, b.z, .1, 0, 1, { tag: 'bollard', cam: false })),
   ...COOLERS.map(([a, b, y0, y1]) => box(EAST - .42, EAST, a, b, y0, y1, { tag: 'cooler', cam: false })),
   box(NOTICE_BOARDS.x0, NOTICE_BOARDS.x1, SOUTH - .12, SOUTH, NOTICE_BOARDS.y0, NOTICE_BOARDS.y1, { tag: 'board', cam: false }),

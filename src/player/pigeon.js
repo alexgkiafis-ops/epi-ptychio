@@ -1,10 +1,11 @@
 /* The pigeon from demos/stop-motion.html: same shapes, same paint, same poses.
-   pigeon() → the rig of engine/rig.js, with strike(pose) and crown(to). */
+   pigeon() → the rig of engine/rig.js, with strike(pose), crown(to) and bag(n): with a bag that has n envelopes in it, null for none. */
 import * as THREE from 'three';
 import { feathers, fill, paint } from '../engine/paint.js';
 import { loft, pose } from '../engine/shapes.js';
 import { rig } from '../engine/rig.js';
 import { INK } from '../engine/ink.js';
+import { ENVELOPES, bagParts } from './bag.js';
 import { SHIN, SOLE, THIGH } from './moves.js';
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
@@ -94,15 +95,24 @@ const JOINTS = {
 };
 
 export function pigeon() {
-  const kit = art(), part = (joint, name, x = 0, y = 0, z = 0, rx = 0) => [joint, ...kit[name], pose(x, y, z, 0, 1, rx)];
+  const kit = art(), bag = bagParts(), part = (joint, name, x = 0, y = 0, z = 0, rx = 0) => [joint, ...kit[name], pose(x, y, z, 0, 1, rx)];
   const r = rig(JOINTS, [
     part('torso', 'torso', 0, .3, 0, .62), part('torso', 'collar', 0, .7, .285, .3), part('neck', 'neck'),
     part('head', 'head'), part('head', 'beak', 0, -.045, .215, 98 * RAD), part('head', 'cere', 0, .015, .265),
     part('tie', 'knot'), part('tie', 'tie', 0, -.05), part('tail', 'tail'), part('wingL', 'wing'), part('wingR', 'wing'),
-    ...['L', 'R'].flatMap(s => [part('hip' + s, 'thigh'), part('knee' + s, 'knee'), part('knee' + s, 'shin'), part('knee' + s, 'sock'), part('ankle' + s, 'sole'), part('ankle' + s, 'shoe')])
+    ...['L', 'R'].flatMap(s => [part('hip' + s, 'thigh'), part('knee' + s, 'knee'), part('knee' + s, 'shin'), part('knee' + s, 'sock'), part('ankle' + s, 'sole'), part('ankle' + s, 'shoe')]),
+    ...bag.map(([s, picture]) => ['torso', s, picture])
   ]);
   const j = r.joints, wings = [j.wingL, j.wingR], legs = ['L', 'R'].map(s => ({ hip: j['hip' + s], knee: j['knee' + s], ankle: j['ankle' + s] }));
   const spine = [j.hips, j.torso, j.neck, j.head], top = new THREE.Matrix4();
+
+  /* The bag is the end of the list of corners, and its envelopes the end of that. */
+  const size = ps => ps.reduce((n, [s]) => n + s.pos.length / 3, 0), whole = r.triangles * 3, own = size(bag);
+  r.bag = n => {
+    const left = n === null || n === undefined ? -1 : Math.max(0, Math.min(ENVELOPES, Math.floor(n)));
+    for (const m of [r.body, r.line]) m.geometry.setDrawRange(0, left < 0 ? whole - own : whole - size(bag.slice(bag.length - ENVELOPES + left)));
+  };
+  r.bag(null);
 
   /** Take a pose from moves.js. The legs are bent so that each foot ends up where the pose wants it. */
   r.strike = q => {

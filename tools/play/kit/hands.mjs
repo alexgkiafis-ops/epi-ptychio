@@ -42,6 +42,7 @@ export async function createHands({ page, phone, kit, pass }) {
       /* The game takes at most 160 pixels at a time. A caught mouse only moves, a free one drags. Letting go of a button that was
          never down puts the mouse back in the middle, and makes the browser hand over the move at once instead of with the next picture. */
       async turn(right, down, s) {
+        if (s.locked && s.fresh) { await kit('centre'); await Promise.all([page.mouse('mouseMoved', x, y), page.mouse('mouseReleased', x, y)]); }
         const k = .0024 * s.turn, n = Math.max(1, Math.ceil(Math.max(Math.abs(right), Math.abs(down)) / k / 150)), dx = right / k / n, dy = down / k / n;
         for (let i = 0; i < n; i++) await Promise.all(s.locked ? [page.mouse('mouseMoved', x + dx, y + dy), page.mouse('mouseReleased', x, y)]
           : [page.mouse('mousePressed', x, y), page.mouse('mouseMoved', x + dx, y + dy, true), page.mouse('mouseReleased', x + dx, y + dy)]);

@@ -1,0 +1,74 @@
+/* What is on the screen while you stand before a door (door.js, notice.js). The rules are those of src/ui/play.css: only transform and
+   opacity move, everything has the fonts and the colours of style.css. With a mouse the buttons lie on the knockers of the picture,
+   with a finger they are a row at the bottom. */
+.door-ui{position:absolute;inset:0;pointer-events:none}
+[data-screen=play] .door-ui button{pointer-events:auto;cursor:pointer;touch-action:manipulation}
+.door-ui.off .row{opacity:0}
+[data-screen=play] .door-ui.off .row button{pointer-events:none}
+.door-ui .row{transition:opacity .12s}
+#ui .door-ui button{margin:0;border:0;color:var(--cream);background:none}
+
+#ui .door-ui .back{position:absolute;left:max(.9rem,env(safe-area-inset-left));top:max(.8rem,env(safe-area-inset-top));display:flex;align-items:center;gap:.5rem;padding:.4rem .8rem .5rem .6rem;background:var(--ink);border:.125rem solid var(--line);font-size:1rem;font-weight:600;line-height:1.2}
+.door-ui .back i{width:.7rem;height:.8rem;background:var(--yellow);clip-path:polygon(100% 0,100% 100%,0 50%)}
+
+/* On the knockers: the ring itself is the button, and its key hangs under it. */
+#ui .door-ui .row button{position:absolute;left:0;top:0;width:5.2rem;height:5.2rem;margin:-2.6rem 0 0 -2.6rem;padding:0;transform:var(--at,none)}
+.door-ui .row b,.door-ui .row svg{display:none}
+.door-ui .row kbd{position:absolute;left:50%;top:100%;transform:translate(-50%,-.7rem)}
+#ui:not([data-hands=touch]) .door-ui .row button:hover::before{content:'';position:absolute;inset:.7rem;border:.16rem solid var(--yellow);border-radius:50%}
+#ui:not([data-hands=touch]) .door-ui[data-how=latch] .row button{width:auto;height:auto;margin:0;padding:.45rem .8rem .55rem;background:var(--ink);border:.16rem solid var(--cream);white-space:nowrap;display:flex;align-items:center;gap:.6rem;translate:-50% -50%}
+.door-ui[data-how=latch] .row b{display:block;font:700 1.5rem/1 var(--big)}
+.door-ui[data-how=latch] .row kbd{position:static;transform:none}
+#ui:not([data-hands=touch]) .door-ui[data-how=latch] .row .no{translate:-85% -50%}
+#ui:not([data-hands=touch]) .door-ui[data-how=latch] .row .yes{translate:-15% -50%}
+#ui:not([data-hands=touch]) .door-ui[data-how=latch] .row button:hover::before{display:none}
+
+[data-hands=touch] .door-ui .row{position:absolute;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom) + 8px);display:flex;justify-content:center;gap:16px}
+#ui[data-hands=touch] .door-ui .row button{position:relative;width:72px;height:72px;margin:0;transform:none;background:var(--cream);color:var(--ink);border:3px solid var(--ink);box-shadow:0 6px 0 var(--dim),0 6px 0 3px var(--ink);display:grid;place-items:center}
+#ui[data-hands=touch] .door-ui .row button:active{transform:translateY(5px);box-shadow:0 1px 0 var(--dim),0 1px 0 3px var(--ink)}
+[data-hands=touch] .door-ui .row b{display:block;font:700 44px/1 var(--big);margin-top:-6px}
+[data-hands=touch] .door-ui .row svg{display:block;width:42px;height:42px}
+[data-hands=touch] .door-ui .row kbd{display:none}
+#ui[data-hands=touch] .door-ui .row .bell{background:var(--yellow);box-shadow:0 6px 0 #b9860c,0 6px 0 3px var(--ink)}
+#ui[data-hands=touch] .door-ui[data-how=latch] .row button{width:138px}
+[data-hands=touch] .door-ui[data-how=latch] .row b{font-size:28px;margin-top:-3px}
+
+/* ---------- The notice: an old card, in the left third, over the back of the pigeon ---------- */
+.notice{position:absolute;left:max(.9rem,env(safe-area-inset-left));top:max(3.6rem,calc(env(safe-area-inset-top) + 3.2rem));width:min(26rem,34vw);padding:.8rem 1rem .9rem;background:#efe2bd;color:#2c2116;border:.16rem solid var(--ink);box-shadow:inset 0 0 0 .2rem #efe2bd,inset 0 0 0 .28rem #b89a63;text-align:left;transition:opacity .15s}
+#ui .notice p{margin:0}
+#ui .notice .said{font:600 1.28rem/1.28 Hand,Commissioner,system-ui,sans-serif;text-wrap:balance}
+#ui .notice .rule{margin-top:.6rem;padding-top:.55rem;border-top:.1rem dashed #b89a63;font:500 1.08rem/1.4 ui-monospace,'DejaVu Sans Mono','Courier New',monospace;letter-spacing:-.02em}
+.notice .rule b{font-weight:500}
+.notice i{font-style:normal;opacity:.42;transition:opacity .2s}
+.notice i.ink{opacity:1}
+.notice i.now{opacity:1;background:var(--yellow);box-shadow:0 0 0 .14rem var(--yellow)}
+#ui .notice .note{min-height:1.3em;margin-top:.2rem;font:500 1.02rem/1.25 Hand,Commissioner,system-ui,sans-serif;color:#5b6a8a;opacity:0;transition:opacity .2s}
+.notice.noting .note{opacity:1}
+#ui .notice .passed{margin:.3rem -.55rem -.35rem;padding:.4rem .6rem .5rem;background:#2f4a44;color:#f0eedc;font:600 1.12rem/1.2 var(--big);letter-spacing:.02em}
+.notice .passed .new{color:var(--yellow)}
+.notice .passed s{margin-left:.5rem;opacity:.75;text-decoration-thickness:.12em}
+.notice.back{opacity:0}
+.label.slate .m-head{color:transparent;-webkit-text-stroke:1px rgba(240,238,220,.7);border:0;padding:0;background:none}
+[data-door] .label.speech span{max-width:11rem}
+
+/* On a phone on its side the talk box stands beside the door, or it hides the slate, which is what one plays on. */
+@media (max-height:480px){
+  #ui[data-hands=touch][data-door] .talk:not(.thought){left:63%;right:var(--side);top:calc(var(--t) + 1.15rem);width:auto;margin:0;padding:.7rem .8rem .8rem}
+  #ui[data-hands=touch][data-door] .talk:not(.thought) .text{font-size:1rem;line-height:1.28}
+}
+@media (max-height:420px){
+  .notice{width:min(15.5rem,32vw);padding:.55rem .7rem .6rem;top:max(3.2rem,calc(env(safe-area-inset-top) + 3rem))}
+  #ui .notice .said{font-size:1.02rem}
+  .notice .rule,.notice .note,.notice .passed{display:none}
+  .notice.noting .said{display:none}
+  #ui .notice.noting :is(.rule,.note){display:block}
+  #ui .notice .rule{margin:0;padding:0;border:0;font-size:.82rem}
+  #ui .notice .note{font-size:.95rem}
+}
+/* Held upright there is floor between the door and the buttons: the talk box stands there, and the notice stays in sight. */
+@media (orientation:portrait) and (max-width:700px){
+  #ui[data-hands=touch][data-door] .talk:not(.thought){top:auto;bottom:calc(max(14px,env(safe-area-inset-bottom) + 8px) + 98px)}
+  .notice{left:.6rem;right:.6rem;width:auto;top:calc(max(8px,env(safe-area-inset-top) + 4px) + 3.4rem);padding:.6rem .8rem}
+  #ui .notice .said{font-size:1.12rem}
+  #ui .notice .rule{margin-top:.35rem;padding-top:.3rem;font-size:.85rem}
+}

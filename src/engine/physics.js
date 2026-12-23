@@ -5,6 +5,8 @@
 /** Ledges up to this height are walked over instead of bumped into. */
 export const STEP = .2;
 
+/* A world: { solids, grid, floor }. floor: how high the ground is where nothing stands, 0 if it does not say. Far below, it is a pit. */
+
 /* ---------- Building solids ---------- */
 
 /** Convex polygon from [x, z] points in any winding. `extra` may carry tag, barrier, surface, and
@@ -84,7 +86,7 @@ function nearby(world, x, z) {
 
 /** Height of the floor under a disc, counting only tops the character could step onto from `y`. */
 export function floorAt(world, x, z, r, y) {
-  let top = 0, solid = null;
+  let top = world.floor ?? 0, solid = null;
   for (const s of nearby(world, x, z))
     if (s.y1 > top && s.y1 <= y + STEP + 1e-6 && overlap(s, x, z, r)) { top = s.y1; solid = s; }
   floorAt.solid = solid;

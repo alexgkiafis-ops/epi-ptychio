@@ -1,19 +1,24 @@
 /* How the player moves and which act it is playing. No three.js here, so the tests can drive it.
    The body moves on every frame; the pose only changes POSES times a second.
 
-     motor(x, z, yaw)                  a new one, standing there
+     motor(x, z, yaw, y)               a new one, standing there. y: its feet, for a floor that is not the ground
      drive(m, world, want, dt)         one frame
      act(m, name | null, { secs, hit, end })   a move from moves.js on top of the legs: peck throw cheer sad sit hurt.
                                        null lets the one that is on come to its end. hit(): the moment it counts.
                                        A peck reaches 1.2 m ahead, or as far as there is room: m.doing.room
                                        end(whole): it is over. whole is false if something else cut it short
      push(m, vx, vy, vz)               thrown or shoved: from now on it moves like this, and for a moment the legs can do little about it
+     fly(m, to, secs, { arc, pose, done })   through the air to { x, y, z }, through anything: nothing stops it and the player waits.
+                                       arc: metres it rises above the straight line. pose: 'fly' beats its wings, 'drift' only hangs
      put(m, x, z, yaw, y)   face(m, x, z)   freeze(m, true | 'calm' | false)   m.rate (speed, 1 as usual)
+     m.jumps = false                   it stays on the ground. main.js still tells the place about the key
+     quit(m)                           nobody will drive it again, because the player has left the place: its flight and its move
+                                       end where they are, cut short, so that whoever waits for done or end hears of it
 
    m.events fills with what happened: step jump flap land slip insist, and peck throw cheer knock strain. */
-import { body, cast, move } from '../engine/physics.js';
+import { body, cast, floorAt, move } from '../engine/physics.js';
 import { PIGEON_SCALE, POSES } from '../config.js';
-import { MOVES, PECK_FAR, THAWING } from './moves.js';
+import { ACTS, MOVES, PECK_FAR, THAWING } from './moves.js';
 
 export { phase } from './moves.js';
 
@@ -38,12 +43,12 @@ const STRAIN = .45;
 const STRIDE = 1.15;
 
 /** world: { solids, slide?(x, z) → [dx, dz] | null, surface?(floor, x, z) → name } */
-export const motor = (x, z, yaw = 0) => ({
-  body: body(x, 0, z), yaw, act: 'idle', time: 0, pose: 0, fresh: true,
+export const motor = (x, z, yaw = 0, y = 0) => ({
+  body: body(x, y, z), yaw, act: 'idle', time: 0, pose: 0, fresh: true,
   sinceGround: 0, sinceAsk: 9, jumped: false, slipping: false, pushing: null, pushed: 0,
   /* What the eye sees lags behind sudden corrections, so nothing pops. */
   soft: { x: 0, y: 0, z: 0 }, speed: 0, events: [],
-  rate: 1, gait: 1, stride: 0, doing: null, frozen: false, strain: -1, sinceStrain: 9, pullX: 0, pullZ: 0, reel: 0, facing: null
+  jumps: true, flight: null, rate: 1, gait: 1, stride: 0, doing: null, frozen: false, strain: -1, sinceStrain: 9, pullX: 0, pullZ: 0, reel: 0, facing: null
 });
 
 const start = (m, act) => { m.act = act; m.time = 0; m.pose = 0; m.stride = 0; m.fresh = true; };
@@ -96,14 +101,56 @@ function advance(m, world) {
 
 export function push(m, vx, vy, vz) {
   const b = m.body;
+  ended(m, false);
   b.vx = vx; b.vz = vz;
   if (vy > 0) { b.vy = vy; b.grounded = false; m.jumped = true; m.sinceGround = 9; }
   m.reel = REEL;
 }
 
+/* ---------- Through the air ---------- */
+
+/** Beats of the wings are heard on every fourth pose. */
+const BEAT = 4;
+function ended(m, whole) { const f = m.flight; if (f) { m.flight = null; m.sinceGround = 9; f.done?.(whole); } }
+
+export function fly(m, to, secs = .6, { arc, pose = 'fly', done } = {}) {
+  const b = m.body, far = Math.hypot(to.x - b.x, to.z - b.z);
+  ended(m, false);
+  m.flight = { x0: b.x, y0: b.y, z0: b.z, x1: to.x, y1: to.y ?? b.y, z1: to.z, t: 0, secs: Math.max(.01, secs), arc: arc ?? .4 + far * .14, done };
+  if (far > .3) m.yaw = Math.atan2(to.x - b.x, to.z - b.z);
+  m.facing = null; m.slipping = false; m.jumped = true; m.soft.x = m.soft.y = m.soft.z = 0;
+  b.grounded = false; b.touching.length = 0;
+  start(m, ACTS[pose] ? pose : 'fly');
+  if (m.act === 'fly') say(m, 'flap');
+}
+function glide(m, world, dt) {
+  const f = m.flight, b = m.body, u = Math.min(1, (f.t += dt) / f.secs), x = b.x, y = b.y, z = b.z;
+  b.x = f.x0 + (f.x1 - f.x0) * u; b.z = f.z0 + (f.z1 - f.z0) * u; b.y = f.y0 + (f.y1 - f.y0) * u + 4 * f.arc * u * (1 - u);
+  b.ground = Math.min(b.y, floorAt(world, b.x, b.z, b.r * .8, b.y));
+  if (dt > 0) { b.vx = (b.x - x) / dt; b.vy = (b.y - y) / dt; b.vz = (b.z - z) / dt; }
+  m.speed = Math.hypot(b.vx, b.vz); m.sinceGround += dt; m.sinceAsk = 9; m.time += dt;
+  const pose = Math.floor(m.time * POSES + 1e-6);
+  if (pose !== m.pose) {
+    for (let p = m.pose + 1; p <= pose; p++) {
+      if (m.act === 'fly' && p % BEAT === 0 && u < 1) say(m, 'flap');
+      if (m.doing !== null) advance(m, world);
+    }
+    m.pose = pose; m.fresh = true;
+  }
+  /* There: from here on it falls like anything else, unless there is a floor under it. */
+  if (u >= 1) { b.vx = b.vz = 0; b.vy = Math.min(0, b.vy); ended(m, true); }
+}
+
+/** The last of a motor: every place gets a new one, and whatever this one was in the middle of will never come to its end. */
+export function quit(m) {
+  ended(m, false);
+  if (m.doing !== null) finish(m, false);
+}
+
 /** Stands there at once. y: its feet, for a floor that is not the ground. */
 export function put(m, x, z, yaw = m.yaw, y = 0) {
   const b = m.body;
+  ended(m, false);
   b.x = x; b.y = b.ground = y; b.z = z; b.vx = b.vy = b.vz = 0; b.grounded = true;
   m.yaw = yaw; m.soft.x = m.soft.y = m.soft.z = 0; m.speed = 0; m.reel = 0; m.facing = null; m.fresh = true;
   m.jumped = m.slipping = false; m.sinceGround = 0; m.sinceAsk = 9; m.pushing = null;
@@ -124,6 +171,7 @@ export function freeze(m, on) {
 
 /** want: { x, z } direction in the world with length up to 1, jump: true on the frame it was pressed. */
 export function drive(m, world, want, dt) {
+  if (m.flight !== null) return glide(m, world, dt);
   const b = m.body, d = m.doing, asked = Math.hypot(want.x, want.z);
 
   /* Who has the legs: the player, a move that takes the whole body, or whoever froze it. */
@@ -158,7 +206,7 @@ export function drive(m, world, want, dt) {
   if (slide && !m.slipping) { m.slipping = true; say(m, 'slip'); start(m, 'slip'); }
   if (!slide && m.slipping && b.grounded) m.slipping = false;
 
-  m.sinceAsk = want.jump && !held ? 0 : m.sinceAsk + dt;
+  m.sinceAsk = want.jump && !held && m.jumps ? 0 : m.sinceAsk + dt;
   if (m.sinceAsk <= EARLY && !held && !m.slipping && !m.jumped && (b.grounded || m.sinceGround <= LATE)) {
     b.vy = LIFT; b.grounded = false; m.jumped = true; m.sinceAsk = 9;
     start(m, 'jump'); say(m, 'jump', { surface: surface(m, world) });
@@ -227,7 +275,7 @@ export function drive(m, world, want, dt) {
   } else {
     m.sinceGround += dt;
     /* Off an edge, or thrown: it joins the jump where the feet have left the ground, with the two flaps of its beginning. */
-    if (m.act !== 'jump' && m.sinceGround > .05) { start(m, 'jump'); m.time = .25; m.pose = 4; say(m, 'flap'); say(m, 'flap'); }
+    if (m.act !== 'jump' && m.act !== 'drift' && m.sinceGround > .05) { start(m, 'jump'); m.time = .25; m.pose = 4; say(m, 'flap'); say(m, 'flap'); }
   }
 
   const pose = Math.floor(m.time * POSES + 1e-6);

@@ -1,8 +1,12 @@
-/* A first walk: from the title into the yard, a locked door, the guard, and through the door of Κ25.
+/* A first walk: from the title into the yard, the bag, a locked door, the guard, and through the door of Κ25.
      tools/turn.sh node tools/play.mjs tools/play/yard.mjs /tmp/yard */
 export default async p => {
   await p.begin();
   console.log(await p.state());          // where am I, what is written on the screen, what can I do, what is around
+
+  await p.go(-.8, -1.6, { near: .8 });   // under the lamp: granny throws the bag, and without it the door of Κ25 stays shut
+  await p.until('game.mem.bag', 15);
+  console.log(await p.read());
 
   await p.use('k04');                    // walks to a spot, turns to it, presses E
   console.log(await p.read());           // everything that is said, until nobody talks any more

@@ -166,5 +166,6 @@ export const LOUD = {
 };
 /** In D. audio.js turns them to the chord the music is on. */
 export const TUNED = ['right', 'wrong', 'choice', 'grade'];
-/** Made first: what can be asked for on the start screen and in the first steps. */
-export const EARLY = ['start', 'click', 'back', 'hover', 'tick', 'step-stone', 'step-tile', 'step-soil', 'step-metal', 'step-wet', 'jump', 'flap', 'land', 'slip', 'mop', 'open', 'close', 'locked', 'phone', 'chirp', 'coo', 'drip', 'scooter'];
+/** Made first: what can be asked for on the start screen and in the first steps. EARLY: that, and what the yard does by itself. */
+export const FIRST = ['start', 'click', 'back', 'hover', 'tick', 'step-stone', 'step-tile', 'step-soil', 'step-metal', 'step-wet', 'jump', 'flap', 'land', 'slip', 'mop', 'open', 'close', 'locked'];
+export const EARLY = [...FIRST, 'chirp', 'coo', 'drip', 'phone', 'scooter'];

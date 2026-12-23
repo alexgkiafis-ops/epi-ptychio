@@ -4,16 +4,18 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { BAND, isDrum } from '../src/audio/band.js';
+import { ROOM, createAudio } from '../src/audio/audio.js';
 import { bounce, ensemble } from '../src/audio/bounce.js';
 import { clashes, strays } from '../src/audio/ear.mjs';
 import { EARLY, EFFECTS, LOUD, TUNED } from '../src/audio/effects.js';
 import { INSTRUMENTS } from '../src/audio/instruments.js';
 import { drone, latch, note, takes, thump } from '../src/audio/kit.js';
 import { crest, heard, place as sits, weigh } from '../src/audio/measure.js';
+import { createMusic } from '../src/audio/music.js';
 import { chord, parse } from '../src/audio/notes.js';
 import { MUSIC, level, piece } from '../src/audio/score.js';
 import { FIRST, NAMES, makeVoice, mumbler, voice } from '../src/audio/voice.js';
-import { COMMON, createWorkshop, place, tidy } from '../src/audio/workshop.js';
+import { COMMON, MOST, createWorkshop, forget, place, tidy } from '../src/audio/workshop.js';
 import { BAR, LENGTH, SECTIONS, YARD, compose } from '../src/audio/yard.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url)), notes = compose();
@@ -179,7 +181,7 @@ test('the workshop: what nobody waits for is made with rests, and a place that a
 });
 
 test('the workshop: an award and a rescue are made only after the first place, and behind its own sounds', async () => {
-  const out = [], files = { '../courses/x/sounds.js': async () => ({ EFFECTS: { good: () => new Float32Array(4000).map((_, i) => Math.sin(i / 9)) } }) };
+  const out = [], file = async () => ({ EFFECTS: { good: () => new Float32Array(4000).map((_, i) => Math.sin(i / 9)) } }), files = { '../courses/x/sounds.js': file, '../courses/y/sounds.js': file };
   let over = false, yard = 0;
   await new Promise(done => {
     const shop = createWorkshop(item => {
@@ -188,9 +190,11 @@ test('the workshop: an award and a rescue are made only after the first place, a
       if (item[0] === 'whole') setTimeout(() => { yard = out.length; shop.ask(['place', 'courses/x/sounds.js']); }, 50);
       if (item[1] === 'award') { over = true; done(); }
     }, () => new Promise(r => { if (!over) setImmediate(r); }), files, (ms, next) => { if (!over) setImmediate(next); return next; });
+    /* The yard has a few sounds of its own. */
+    shop.ask(['place', 'courses/y/sounds.js', true]);
   });
   assert.equal(out[yard - 1], 'whole', 'the yard does not pay for them');
-  assert.ok(out.indexOf('done') > 0 && out.indexOf('done') < out.indexOf('award'));
+  assert.ok(out.lastIndexOf('done') > yard && out.lastIndexOf('done') < out.indexOf('award'));
 });
 
 test('the workshop: two places at once share an instrument and a piece', async () => {
@@ -210,10 +214,81 @@ test('the workshop: two places at once share an instrument and a piece', async (
   assert.deepEqual(keys, INSTRUMENTS.marimba[2]); assert.equal(scores.length, 2); assert.equal(scores[0].id, scores[1].id); assert.equal(scores[0].layers.a.trim, scores[1].layers.a.trim);
 });
 
+test('what two places share is made once, and goes when the last of them does', () => {
+  const door = () => thump(190, .1, 1), hall = () => thump(90, .2, 2), hum = () => note('organ', 'A4', .6), SCORE = piece({ key: 'Am', parts: { A: { chords: 'Am | Dm | E7 | Am' } }, layers: { a: { chords: 'marimba hold', bass: 'bass walk' } } });
+  const made = { pulses: {}, loops: new Set(), twins: new Map(), users: new Map() }, make = (file, m) => [...place(file, m, made)], kinds = list => list.map(([kind, name, k]) => kind === 'as' ? `${k.name} as ${k.of} ${k.as}` : kind === 'band' || kind === 'loops' ? kind : `${kind} ${name}`);
+  const AIR = { beds: ['hum', 'fire', 'room'] }, LOOPS = { hum };
+  assert.deepEqual([...new Set(kinds(make('a', { EFFECTS: { door, twin: door }, AIR, LOOPS, SCORE })))], ['place a', 'a door', 'twin as a door', 'loops', 'band', 'score a', 'done a']);
+  const second = make('b', { EFFECTS: { door, soft: door, hall }, LOUD: { door: 1.3, soft: .5 }, AIR, LOOPS, SCORE });
+  /* Louder is the same sound. Softer is rounded in another way. */
+  assert.deepEqual(kinds(second), ['place b', 'door as a door', 'b soft', 'b hall', 'score b', 'done b']);
+  assert.equal(second[1][2].loud, 1.3); assert.deepEqual(second[0][2].air.beds.map(b => b.loop), ['a hum', 'fire', 'room']);
+  /* The first one leaves. Whoever comes now finds the sound where it still is. */
+  assert.deepEqual(forget('a', made), ['gone', 'a', { loops: [], band: [] }]);
+  assert.deepEqual(kinds(make('c', { EFFECTS: { door } })), ['place c', 'door as b door', 'done c']);
+  /* The bass and the room belong to the yard. */
+  assert.deepEqual(forget('b', made), ['gone', 'b', { loops: ['a hum', 'fire'], band: ['marimba'] }]); forget('c', made);
+  assert.ok(!made.twins.size && !made.users.size && !made.pulses.marimba && made.pulses.bass);
+  assert.deepEqual([...new Set(kinds(make('a', { EFFECTS: { door }, AIR, LOOPS, SCORE })))], ['place a', 'a door', 'loops', 'band', 'score a', 'done a']);
+});
+
+test('audio: the workshop waits for the first picture, and places left long ago are let go', t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const sent = [], shops = [], was = { Worker: globalThis.Worker, AudioBuffer: globalThis.AudioBuffer };
+  Object.assign(globalThis, {
+    Worker: class { constructor() { shops.push(this); } postMessage(m) { sent.push(m.join(' ')); } },
+    AudioBuffer: class { constructor(o) { this.length = o.length; this.numberOfChannels = o.numberOfChannels; } copyToChannel() {} }
+  });
+  t.after(() => Object.assign(globalThis, was));
+  const audio = createAudio(), { shelves } = audio.parts, say = (...item) => shops[0].onmessage({ data: item });
+  audio.place('/src/courses/x/a/sounds.js'); audio.listen(0, 0, 0);
+  assert.equal(shops.length, 0, 'the first picture is not there yet');
+  audio.listen(0, 0, 0); audio.listen(0, 0, 0);
+  assert.equal(shops.length, 1); assert.deepEqual(sent, ['place courses/x/a/sounds.js true'], 'and what was asked for meanwhile is not lost');
+  /* Each place weighs a little less than half of what may stay. */
+  const file = n => `courses/x/${n}/sounds.js`, mine = { length: ROOM / 4 * .45, byteLength: 0 };
+  const go = (n, lent) => { audio.place('/src/' + file(n)); say('place', file(n), { air: null, music: false, trouble: [] }); say(file(n), 'own', 0, 44100, mine, { loud: 1 }); if (lent) say('as', file(n), { name: 'bell', of: file(lent), as: 'own', loud: .5 }); say('done', file(n)); t.mock.timers.tick(60000); };
+  go('a'); go('b', 'a');
+  assert.equal(sent.length, 2); assert.equal(shelves[file('b')].bell[0].buffer, shelves[file('a')].own[0].buffer); assert.equal(shelves[file('b')].bell[0].loud, .5);
+  go('c');
+  assert.equal(sent.at(-1), 'forget ' + file('a')); assert.ok(shelves[file('a')], 'until the workshop knows');
+  say('gone', file('a'), { loops: [], band: [] });
+  assert.ok(!shelves[file('a')] && shelves[file('b')].bell[0].buffer);
+  audio.place(null); t.mock.timers.tick(60000);
+  assert.equal(sent.at(-1), 'forget ' + file('b'), 'a still has its sound inside b, and that weighs too');
+  audio.place('/src/' + file('a'));
+  assert.equal(sent.at(-1), `place ${file('a')} false`, 'made again for whoever comes back');
+});
+
+test('music: a change of piece leaves out what has not been made yet', t => {
+  /* A context that only keeps the time. Whatever else is asked of it answers with itself. */
+  const played = [], still = new Proxy(function () {}, { get: (_, k) => k === Symbol.toPrimitive ? () => 0 : still, set: () => true, apply: () => still }), NODES = ['StereoPannerNode', 'AudioBufferSourceNode', 'GainNode'], was = NODES.map(n => globalThis[n]);
+  for (const n of NODES) globalThis[n] = function (_, o) { if (o.buffer) played.push(o.buffer.name); return still; };
+  t.after(() => NODES.forEach((n, i) => { globalThis[n] = was[i]; }));
+  const ctx = { currentTime: 0, createGain: () => still }, param = { value: 0, setTargetAtTime() {}, cancelScheduledValues() {}, setValueAtTime() {}, linearRampToValueAtTime() {}, cancelAndHoldAtTime() {} }, mixer = { channel: () => ({ in: still, level: param, close() {} }), stepBack() {} };
+  const band = {}, make = (...names) => { for (const name of names) band[name] = Object.assign([{ key: 60, buffer: { name, duration: 2 } }], { full: true }); }, music = createMusic(ctx, mixer, band), run = secs => { for (const end = ctx.currentTime + secs; ctx.currentTime < end; ctx.currentTime += .1) music.tick(); };
+  const next = piece({ name: 'next', key: 'Am', parts: { A: { chords: 'Am | Dm | E7 | Am', tune: 'E5:4 | D5:4 | B4:4 | A4:4' } }, layers: { a: { tune: 'clarinet', drums: 'folk' } } });
+  music.set('yard'); run(1);
+  assert.equal(music.beat, null, 'nothing to play with yet');
+  make('bouzouki', 'guitar', 'bass', 'doum', 'tek', 'shaker', 'flute'); run(3);
+  assert.ok(music.beat.at > 0 && played.includes('bouzouki'), 'the yard does not wait for the choir behind the door');
+  music.play(next); music.set('inside'); run(1);
+  assert.equal(music.piece, 'yard');
+  make(...new Set(next.notes.map(n => n.i))); played.length = 0; run(4);
+  assert.equal(music.piece, 'next'); assert.ok(played.includes('clarinet') && !played.includes('swell'));
+  make('swell', 'timpani', 'crash'); band.celesta = [{ key: 60, buffer: { name: 'celesta', duration: 2 } }]; played.length = 0;
+  music.play(null); music.set('yard'); run(4);
+  assert.ok(music.piece === 'yard' && played.includes('swell') && played.includes('timpani'));
+  music.set('inside'); run(4);
+  assert.ok(!played.includes('celesta'), 'half an instrument is none');
+});
+
 /** Everything a sounds.js brings, without the instruments. */
 function sound(name, m) {
-  const trouble = [...place(name, { ...m, SCORE: null })].flatMap(([kind, , what]) => kind === 'fault' ? [what] : kind === 'place' ? what.trouble : []);
+  let bytes = 0;
+  const trouble = [...place(name, { ...m, SCORE: null })].map(i => { bytes += i[4]?.byteLength ?? 0; return i; }).flatMap(([kind, , what]) => kind === 'fault' ? [what] : kind === 'place' ? what.trouble : []);
   assert.deepEqual(trouble, [], name);
+  assert.ok(bytes < MOST * 2 ** 20, `${name} weighs ${(bytes / 2 ** 20).toFixed(1)} MB. At most ${MOST}, for the phones: fewer takes, or shorter ones`);
   if (m.SCORE) { assert.ok(m.SCORE.length * m.SCORE.beat >= 8, `${name}: the music is over before it starts`); for (const t of [...strays(m.SCORE), ...clashes(m.SCORE)]) console.log(`# ${name}: ${t}`); }
 }
 const courses = join(ROOT, 'src/courses');

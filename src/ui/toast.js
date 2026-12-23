@@ -1,6 +1,6 @@
 /* Small slips that tell you what just changed for good: a note in the notebook, an award, somebody back in class,
-   a better grade. They come in at the top, stay long enough to read, and go by themselves. The newest is on top,
-   so nothing jumps when the oldest leaves. Style: play.css, «Toasts».
+   a better grade. They come in at the top left, stay long enough to read, and go by themselves. The newest is on top,
+   so nothing jumps when the oldest leaves. Where a talk box or a panel has the top, they come in under it. Style: play.css, «Toasts».
 
    createToasts(box, live) → { show({ kind, title, text }), hold(), go(), clear() }
      kind: 'note' | 'award' | 'rescue' | 'grade'. title: what it is, text: one more line, both optional and set as mathematics.

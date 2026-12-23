@@ -17,7 +17,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
   const page = await chrome.page(url, slow ? {} : { before: `(${takeClock})(window, ${seed})` });
   const kit = (name, ...args) => page.run(`play.${name}(${args.map(a => JSON.stringify(a) ?? 'undefined').join()})`), now = () => kit('now'), pass = secs => kit('pass', secs);
   const heard = [];   /* every line, question and message so far */
-  let read = 0, logs = 0, errors = 0, bad = 0;
+  let read = 0, moving = false, logs = 0, errors = 0, bad = 0;   /* read: how many of them p.read() has given. moving: p.travel() is on its way */
 
   /* ---------- Starting the page ---------- */
   async function open() {
@@ -162,6 +162,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     if (head) tell(`${time.toFixed(1).padStart(7)} s  ${head}${slow && secs > .5 ? `   ${Math.round(frames / secs)} fps` : ''}`);
     for (const n of list) {
       if (['line', 'ask', 'toast'].includes(n.kind)) heard.push(n);
+      if (n.kind === 'place' && moving) { read = heard.length; moving = false; }   /* what the old place said is over */
       tell('           ' + (n.kind === 'place' ? `→ ${n.name}` : n.kind === 'game' ? `* ${n.what} ${n.text}` : lines([n]).replace(/\n/g, '\n           ')));
     }
     for (const l of page.logs.slice(logs)) if (!HARMLESS.test(l)) { if (/^error/.test(l)) errors++; tell(`           ! ${l}`); }
@@ -202,6 +203,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     if ((await now()).mode === 'title') await begin();
     await ready();
     const said = page.logs.length;
+    moving = true;
     await page.run(`void game.travel(${JSON.stringify(name)}, ${JSON.stringify(from) ?? 'undefined'})`);
     await kit('arrive');
     if ((await now()).name !== name) throw new Stop(`${name} did not open, the player is in ${await here()}.\n${page.logs.slice(said).join('\n')}`);
@@ -288,6 +290,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
   word('reload', () => again());
   async function again() {
     await hands.stop(); going = false;
+    await diary(); read = heard.length;
     await page.run(`${store}.then(s => { s.keep(); window.play = null; dispatchEvent(new Event('pagehide')); }).catch(() => {})`);
     logs = page.logs.length;
     await page.run('window.game = null');   /* so that open() waits for the new one */

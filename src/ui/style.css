@@ -232,13 +232,16 @@ kbd.wide{min-width:4.6rem}
 #ui .keep textarea:focus{border-color:var(--yellow);outline:0}
 .keep textarea::placeholder{color:var(--line);font-family:Commissioner,system-ui,sans-serif;font-size:.9rem;word-break:normal}
 .keep .fine{margin:.5rem 0 0;color:var(--dim);font-size:.85rem;line-height:1.35}
-.keep .fine.again{color:var(--yellow)}
+/* The line over «Σβήσ’ τα όλα» says how, and after a press that was too short it says it again, louder. */
+.keep h3+.fine{margin-top:0}
+.keep .fine.again{color:var(--yellow);animation:again .28s var(--out)}
+@keyframes again{35%{transform:translateX(.4rem)}70%{transform:translateX(-.15rem)}}
 /* What came of it. It takes its line only when it has something to say. */
 .keep .said{margin:.6rem 0 0;padding:.45rem .7rem .55rem;border-left:.3rem solid var(--yellow);background:#2a1c0e;font-weight:600;line-height:1.35;text-wrap:pretty}
 .keep .said:empty{display:none}
 .keep .said.bad{border-color:var(--red)}
 /* It fills while it is held, and only a full one does anything (HOLD in ui.js). */
-#ui .hold{position:relative;align-self:flex-start;min-height:2.9rem;padding:.3rem 1.2rem .4rem;border:.125rem solid var(--red);color:#ff8f7c;font-weight:700;overflow:hidden}
+#ui .hold{position:relative;align-self:flex-start;min-height:2.9rem;margin-top:.55rem;padding:.3rem 1.2rem .4rem;border:.125rem solid var(--red);color:#ff8f7c;font-weight:700;overflow:hidden}
 .hold span{position:relative;z-index:1}
 .hold i{position:absolute;inset:0;background:var(--red);transform-origin:0 50%;transform:scaleX(0)}
 .hold.holding{color:#fff}
@@ -423,5 +426,5 @@ kbd.wide{min-width:4.6rem}
 
 @media(prefers-reduced-motion:reduce){
   #ui *,#ui ::before,#ui ::after{transition-duration:.01s!important;transition-delay:0s!important}
-  .title .go:focus .face::before,.note span,.stick{animation:none!important}
+  .title .go:focus .face::before,.note span,.stick,.keep .fine.again{animation:none!important}
 }

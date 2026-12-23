@@ -7,7 +7,8 @@
                                                    before it, { secs, dx, dz }: after running so long in that direction
      { legs: null, why, nearest, solids }          why: in words. nearest: the closest place that can be reached
    from: { x, y, z }.  goal: { x, z, y?, near } or { x0, x1, z0, z1, near }: anywhere within `near` metres of that point or rectangle.
-   most: squares it looks at before it gives up.   avoid: circles { x, z, r } to keep out of, such as the way out of a room. */
+   most: squares it looks at before it gives up.   avoid: circles { x, z, r } or rectangles { x, z, w, d } to keep out of,
+   such as the way out of a room. One you stand in, or that you want to go to, does not count. */
 import { STEP, body, floorAt, move } from '../../../src/engine/physics.js';
 import { HEIGHT, drive, motor } from '../../../src/player/motor.js';
 
@@ -20,6 +21,14 @@ const WAYS = Array.from({ length: 8 }, (_, i) => [Math.round(Math.sin(i * Math.P
 
 /** Metres from x, z to a point { x, z } or a rectangle { x0, x1, z0, z1 }. */
 export const gap = (g, x, z) => g.x0 === undefined ? Math.hypot(x - g.x, z - g.z) : Math.hypot(Math.max(g.x0 - x, 0, x - g.x1), Math.max(g.z0 - z, 0, z - g.z1));
+
+/** Something to keep out of, as gap() likes it, with r: how near is too near. A rectangle ends at its edge. */
+const zone = a => a.w === undefined ? a : { x0: a.x - a.w / 2, x1: a.x + a.w / 2, z0: a.z - a.d / 2, z1: a.z + a.d / 2, r: .01 };
+/** Metres between two of them. */
+function apart(a, b) {
+  const [p, q] = [a, b].map(g => g.x0 === undefined ? { x0: g.x, x1: g.x, z0: g.z, z1: g.z } : g);
+  return Math.hypot(Math.max(p.x0 - q.x1, 0, q.x0 - p.x1), Math.max(p.z0 - q.z1, 0, q.z0 - p.z1));
+}
 
 /** Where there is room to stand, at least `slack` metres clear of things. */
 export function feet(world, slack = 0, avoid = []) {
@@ -94,7 +103,7 @@ export function route(world, from, goal, { avoid = [], most = MOST } = {}) {
   const odd = world.solids.find(s => !s.edges && !Number.isFinite(s.r) || !Number.isFinite(s.y1));
   if (odd) return { legs: null, why: `the solid «${odd.id ?? odd.tag ?? JSON.stringify(odd).slice(0, 80)}» has no shape: make it with box(), turned(), circle() or poly() of src/engine/physics.js`, nearest: null, solids: [odd] };
   goal = { near: .15, ...goal };
-  avoid = avoid.filter(a => gap(goal, a.x, a.z) > a.r + goal.near && gap(a, from.x, from.z) > a.r);
+  avoid = avoid.map(zone).filter(a => apart(goal, a) > a.r + goal.near && gap(a, from.x, from.z) > a.r);
   const roomy = feet(world, .03, avoid), tight = feet(world, .004, avoid), places = new Map();
   let open = heap(), best = null, f = roomy;
   const there = n => gap(goal, n.x, n.z) <= goal.near && (goal.y === undefined || Math.abs(n.y - goal.y) < .25);

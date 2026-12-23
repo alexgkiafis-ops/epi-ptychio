@@ -59,7 +59,8 @@ test('a browser that keeps nothing never stops the game, and says so once', () =
     document.hidden = true;
     for (let i = 0; i < 3; i++) { a.course('k25').notes['n' + i] = 1; a.keep(); }
     assert.match(a.trouble, /αρχείο/); assert.deepEqual(said, ['trouble']);
-    assert.ok(a.merge(file({ k25: { notes: { other: 1 } } })).ok);
+    const r = a.merge(file({ k25: { notes: { other: 1 } } }));
+    assert.ok(r.ok); assert.match(r.summary, /^Ήρθε 1 σημείωση\. .*δεν κρατάει/, 'it came, but only until they leave');
     assert.equal(a.read(a.text()).summary, 'Πρόοδος από 23/12/2026: 4 σημειώσεις.', 'the file still works');
     a.reset(); fire('pagehide');
   });
@@ -116,9 +117,17 @@ test('progress that is broken in the browser is put aside, and progress from a n
   page(fire => {
     const a = tab(later);
     assert.match(a.trouble, /νεότερη/);
-    a.course('k25').seen.meet = true; a.keep(); fire('pagehide'); a.reset();
-    assert.equal(later.shelf.get(KEY), text);
+    a.course('k25').seen.meet = true; a.keep(); fire('pagehide');
+    const before = a.text(), said = [];
+    a.on(why => said.push(why));
+    for (const r of [a.merge(file({ k25: { saved: { porter: NOW } } })), a.reset()]) { assert.equal(r.ok, false); assert.match(r.error, /Ανανέωσε τη σελίδα/); }
+    assert.deepEqual([later.shelf.get(KEY), a.text(), said], [text, before, []], 'nothing was done, and nothing was said to be done');
   });
+  /* The other tab was opened after the game was updated, and this one has not heard of it yet. */
+  const behind = browser(), a = tab(behind);
+  a.course('k25').seen.meet = true;
+  behind.shelf.set(KEY, text);
+  assert.equal(a.reset().ok, false); assert.ok(a.course('k25').seen.meet); assert.equal(behind.shelf.get(KEY), text);
 });
 
 test('joining: every rule by name, in the objects that places already hold', () => {
@@ -134,6 +143,25 @@ test('joining: every rule by name, in the objects that places already hold', () 
   assert.ok(a.course('k06').seen.bell && k25.places.hall.lit);
   a.merge(file({ k25: { places: { gate: { who: 'older' } } } }, { when: NOW - 1 }));
   assert.equal(mem.who, 'new', 'of two texts the one written last');
+});
+
+test('a text with a number of its own: the later version wins whole, whichever file was written last', () => {
+  for (const [n, k, best] of [[3, 2, 'mine'], [2, 3, 'theirs']]) for (const [mine, theirs] of [[NOW, NOW + 9], [NOW + 9, NOW]]) {
+    const a = tab(browser(), () => mine), mem = a.course('k25').places.x = { built: { n, text: 'mine' } };
+    a.keep();
+    assert.ok(a.merge(file({ k25: { places: { x: { built: { n: k, text: 'theirs' } } } } }, { when: theirs })).ok);
+    assert.deepEqual(plain(mem.built), { n: Math.max(n, k), text: best });
+  }
+});
+
+test('what is finished wins over what is not, however often the other was tried, in whatever order they come', () => {
+  const saves = [{ n: 8, text: 'finished', whole: true }, { n: 16, text: 'tried more' }, { n: 5, text: 'finished sooner', whole: true }, { n: 16, text: 'tried as much' }];
+  const orders = l => l.length < 2 ? [l] : l.flatMap((x, i) => orders([...l.slice(0, i), ...l.slice(i + 1)]).map(o => [x, ...o]));
+  for (const order of orders([0, 1, 2, 3])) for (const later of [1, -1]) {
+    const a = tab(browser(), () => 1);
+    order.forEach((i, at) => a.merge(file({ k25: { places: { x: { built: saves[i] } } } }, { when: NOW + later * at })));
+    assert.deepEqual(plain(a.course('k25').places.x.built), saves[0], order.join());
+  }
 });
 
 test('you go on from where whoever has done more had got to', () => {
@@ -197,7 +225,8 @@ test('starting again empties every tab, old progress does not creep back, and it
   document.hidden = true;
   one.course('k25').saved.porter = NOW; one.keep(); fire('storage', { key: KEY });
   two.on(why => said.push(why)); one.on(why => said.push('here ' + why));
-  const old = one.reset();
+  const { ok, text: old } = one.reset();
+  assert.ok(ok);
   fire('storage', { key: KEY });
   assert.deepEqual(said, ['here reset', 'reset']);
   two.course('k25').seen.meet = true; two.keep();

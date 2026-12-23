@@ -9,17 +9,21 @@ import { pose } from '../engine/shapes.js';
 import { INK } from '../engine/ink.js';
 import { mix, paint, tones } from '../world/kit.js';
 import { RAD, TAU, disc, lens, slab, spread, stick, tube } from './form.js';
+import { colour, miss } from './names.js';
 
 const W = 96, H = 48, MOUTH = '#4a1220', TONGUE = '#e2708c', TOOTH = '#f6f0dc';
-export const ramp = c => tones(c, .56, .78, 1, 1.2);
+export const ramp = c => tones(colour(c), .56, .78, 1, 1.2);
+/** What look.marks may hold. */
+export const MARKS = ['bags', 'blush', 'freckles', 'scar', 'patch'];
 
 /* What every recipe starts from. fur, alt: the coat and the paler part of it. eye: the ball. nose. beak: for birds.
-   tail, hands, feet: what the body grows (people.js). lids, frown: the face at rest. open: how far the jaw drops, in degrees. */
-const BASE = { fur: '#c98a4b', alt: '#f1e6d2', eye: '#fbf8ee', nose: '#2a1c18', tail: null, hands: 'paw', feet: 'paw', lids: .16, frown: 0, open: 24, body: null };
+   tail, hands, feet: what the body grows (people.js). lids, frown: the face at rest. open: how far the jaw drops, in degrees.
+   perch: for a long face with its eyes at its sides, how many heads along the muzzle its glasses sit (wear.js). */
+const BASE = { fur: '#c98a4b', alt: '#f1e6d2', eye: '#fbf8ee', nose: '#2a1c18', tail: null, hands: 'paw', feet: 'paw', lids: .16, frown: 0, open: 24, body: null, perch: 0 };
 
 function kit(o, R) {
   const { S, C, add } = o, u = v => v * S, scaled = rings => rings.map(r => r.map(u));
-  const k = { C, S, eyes: [], joints: {}, earK: [0, 0], draw: [], skin: null };
+  const k = { C, S, eyes: [], joints: {}, earK: [0, 0], draw: [], skin: null, perch: R.perch };
   const fx = a => spread(.5 + a) * W, fy = v => (1 - v) * H;
 
   /** rings: [y, rx, rz, cx, cz]. The face is painted when everything else is known. */
@@ -108,7 +112,7 @@ function kit(o, R) {
   k.fx = fx; k.fy = fy; k.u = u;
 
   k.finish = () => {
-    const f = C.fur, marks = o.look.marks ?? [];
+    const f = C.fur, marks = [o.look.marks ?? []].flat();
     const pic = paint(W, H, [...f, ...C.alt, INK, '#ffffff', '#e8799b', '#6a5a78', ...(R.colours ?? [])], (g, w, h) => {
       fill(g, w, h, f[3], f[2], f[2], f[1]);
       for (const d of k.draw) d(g, fx, fy, w, h);
@@ -169,7 +173,7 @@ const ANIMALS = {
     k.ears(.19, .87, () => k.cone(.38, .19, 4, -.02), k.inner(), { rest: [0, 0, -.2] });
   } },
 
-  goat: { fur: '#e6dcc6', alt: '#f8f3e6', eye: '#e9c53e', nose: '#6a4a4a', tail: 'stub', hands: 'hoof', feet: 'hoof', lids: .2, open: 22, colours: ['#8a7a66', '#b8a68c', '#5e5246'], make(k, C) {
+  goat: { fur: '#e6dcc6', alt: '#f8f3e6', eye: '#e9c53e', nose: '#6a4a4a', tail: 'stub', hands: 'hoof', feet: 'hoof', lids: .2, open: 22, perch: .2, colours: ['#8a7a66', '#b8a68c', '#5e5246'], make(k, C) {
     const horn = ramp('#9c8a70');
     k.skull([[-.04, .2, .24], [.2, .31, .36, 0, .04], [.55, .35, .4, 0, .04], [.86, .27, .3], [1, .08, .1]]);
     k.eye({ a: .17, v: .62, r: .1, front: .2, px: 1.5, py: .36, pupil: .5 });
@@ -250,7 +254,7 @@ const ANIMALS = {
     k.ears(.09, .94, k.leaf(.8, .1, .05), k.inner(), { rest: look.ears === 'flop' ? [.25, 0, -2.5] : [-.08, 0, -.12], move: look.ears === 'flop' ? [0, -.25] : [.2, .4] });
   } },
 
-  crow: { fur: '#34364c', alt: '#5a5f86', eye: '#f4f4f0', nose: '#3a3a44', hands: 'wing', feet: 'claw', tail: 'fan', lids: .1, open: 28, make(k, C) {
+  crow: { fur: '#34364c', alt: '#5a5f86', eye: '#f4f4f0', nose: '#3a3a44', hands: 'wing', feet: 'claw', tail: 'fan', lids: .1, open: 28, perch: .12, make(k, C) {
     const beak = ramp('#565664');
     k.skull([[-.04, .26, .26], [.2, .42, .42], [.55, .44, .46, 0, .02], [.86, .32, .34], [1, .1, .1]], { warp: (i, j) => j === 3 && (i === 0 || i === 9) ? 1.5 : 1 });
     k.face((g, fx, fy) => { g.fillStyle = C.alt[3]; for (let i = 0; i < 22; i++) g.fillRect((i * 37) % 96, (i * 11) % 40, 3, 1.2); });
@@ -309,7 +313,7 @@ const ANIMALS = {
     k.ears(.24, .88, () => k.cone(.3, .16, 4, .16), k.inner(C.fur, '#e07a7e'), { rest: [.5, 0, -.5] });
   } },
 
-  sheep: { fur: '#f3eee0', alt: '#4a3c38', eye: '#e9c53e', nose: '#2a1c18', tail: 'puff', hands: 'hoof', feet: 'hoof', lids: .26, open: 20, make(k, C) {
+  sheep: { fur: '#f3eee0', alt: '#4a3c38', eye: '#e9c53e', nose: '#2a1c18', tail: 'puff', hands: 'hoof', feet: 'hoof', lids: .26, open: 20, perch: .14, make(k, C) {
     k.skull([[-.04, .3, .28], [.2, .52, .46], [.55, .56, .5], [.85, .46, .42], [1, .16, .16]], { warp: (i, j) => j > 0 && (i < 3 || i > 6 || j > 2) ? ((i + j) % 2 ? 1.1 : .97) : 1 });
     k.face((g, fx, fy) => {
       g.fillStyle = C.alt[2]; g.beginPath(); g.ellipse(fx(0), fy(.42), fx(.19) - fx(0), 17, 0, 0, TAU); g.fill();
@@ -330,7 +334,7 @@ const ANIMALS = {
     k.ears(.19, .9, () => lens(k.u(.15), k.u(.15), 6, k.u(.05), k.u(.05)), k.inner(C.fur, C.alt[2]), { rest: [0, .2, -.3], move: [.1, .15] });
   } },
 
-  donkey: { fur: '#8d8c94', alt: '#eee9e0', tail: 'rope', hands: 'hoof', feet: 'hoof', lids: .42, open: 26, colours: ['#3a3640'], make(k, C) {
+  donkey: { fur: '#8d8c94', alt: '#eee9e0', tail: 'rope', hands: 'hoof', feet: 'hoof', lids: .42, open: 26, perch: .22, colours: ['#3a3640'], make(k, C) {
     k.skull([[-.04, .22, .24], [.2, .34, .37, 0, .04], [.55, .38, .41, 0, .04], [.86, .28, .31], [1, .08, .1]]);
     k.face((g, fx, fy) => { g.fillStyle = '#3a3640'; g.fillRect(fx(0) - 3, 0, 6, fy(.72)); for (const s of [-1, 1]) { g.fillStyle = C.alt[3]; g.beginPath(); g.ellipse(fx(s * .15), fy(.62), 9, 8, 0, 0, TAU); g.fill(); } });
     k.eye({ a: .15, v: .62, r: .095, front: .25, pupil: .5 });
@@ -340,7 +344,7 @@ const ANIMALS = {
     k.ears(.14, .92, k.leaf(.74, .11, .05), k.inner(C.fur, C.alt[1]), { rest: [-.1, 0, -.42], move: [.2, .4] });
   } },
 
-  gull: { fur: '#f4f2ea', alt: '#9aa2ae', nose: '#f0b21e', hands: 'wing', feet: 'web', tail: 'fan', lids: .3, frown: .3, open: 30, make(k, C) {
+  gull: { fur: '#f4f2ea', alt: '#9aa2ae', nose: '#f0b21e', hands: 'wing', feet: 'web', tail: 'fan', lids: .3, frown: .3, open: 30, perch: .12, make(k, C) {
     const bill = ramp('#f0b21e');
     k.skull([[-.04, .26, .26], [.2, .42, .42], [.55, .43, .45, 0, .02], [.86, .31, .33], [1, .1, .1]]);
     k.eye({ a: .15, v: .64, r: .075, front: .3, pupil: .4, lid: '#9aa2ae' });
@@ -351,11 +355,14 @@ const ANIMALS = {
 
 export const SPECIES = Object.keys(ANIMALS);
 
+/** An animal before anybody has chosen its colours. One that does not exist is a dog, and the console says so. */
+export const coat = (kind = 'dog') => ({ ...BASE, ...(ANIMALS[kind] ?? (miss('species', kind, SPECIES), ANIMALS.dog)) });
+
 export function head(kind, o) {
-  const R = { ...BASE, ...(ANIMALS[kind] ?? ANIMALS.dog) }, k = kit(o, R);
+  const R = coat(kind), k = kit(o, R);
+  if (o.look.eye) R.eye = colour(o.look.eye);
+  if (o.look.nose) R.nose = colour(o.look.nose);
   R.make(k, o.C, o.look);
   k.finish();
   return { joints: k.joints, eyes: k.eyes, earK: k.earK, top: k.top * o.S, skin: k.skin, kit: k, ...R };
 }
-/** The colours of an animal before anybody has chosen others. */
-export const coat = kind => ({ ...BASE, ...(ANIMALS[kind] ?? ANIMALS.dog) });

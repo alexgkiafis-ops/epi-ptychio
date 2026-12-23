@@ -7,9 +7,10 @@
 import { fill } from '../engine/paint.js';
 import { pose, shape } from '../engine/shapes.js';
 import { INK } from '../engine/ink.js';
-import { paint } from '../world/kit.js';
-import { TAU, card, disc, lens, slab, tube } from './form.js';
+import { mix, paint } from '../world/kit.js';
+import { RAD, TAU, disc, lens, slab, tube } from './form.js';
 import { ramp } from './heads.js';
+import { miss } from './names.js';
 
 const WHITE = ramp('#f1ede2'), PAPER = '#f7f2e4';
 const cloth = (w, h, colours, draw, grain = 8) => paint(w, h, colours, draw, { grain });
@@ -116,11 +117,11 @@ const FEET = {
 };
 
 export const TOPS = Object.keys(TOP), BOTTOMS = Object.keys(BOTTOM), SHOES = [...Object.keys(SHOE), 'bare'];
-const named = (v, table, first) => { const [name, colour, second] = Array.isArray(v) ? v : [v]; return { kind: table[name] ? name : first, colour, second }; };
+const named = (v, what, table, names) => { const [name, colour, second] = Array.isArray(v) ? v : [v]; return { kind: table[name] || name === 'bare' || miss(what, name, names) ? name : 'bare', colour, second }; };
 
 /** The pictures the body wears. look.top, look.bottom, look.shoes: a name, or [name, colour, second colour]. */
 export function dress(look, C, R) {
-  const t = named(look.top ?? 'bare', TOP, 'bare'), b = named(look.bottom ?? 'bare', BOTTOM, 'bare'), s = named(look.shoes ?? 'bare', SHOE, 'bare');
+  const t = named(look.top ?? 'bare', 'top', TOP, TOPS), b = named(look.bottom ?? 'bare', 'bottom', BOTTOM, BOTTOMS), s = named(look.shoes ?? 'bare', 'shoes', SHOE, SHOES);
   const top = TOP[t.kind], bottom = BOTTOM[b.kind], fur = C.fur, bare = t.kind === 'bare';
   const tc = bare ? fur : ramp(t.colour ?? '#7a2a3a'), ta = bare ? C.alt : ramp(t.second ?? '#f1ede2'), bc = bottom.fur ? fur : ramp(b.colour ?? '#3d4f7a'), ba = ramp(b.second ?? '#f1ede2');
   const sc = ramp(s.colour ?? '#d8321f'), sa = ramp(s.second ?? '#f1ede2'), waist = top.waist ?? 1;
@@ -165,18 +166,70 @@ const hat = (x, from, colour, second, pom, brim) => {
 const inHand = (x, side, shape, picture, at = pose(), habit) => { x.add('prop' + side, shape, picture, at); if (habit) x.habit[side] = habit; };
 const size = x => x.B.H / 1.6 * (x.B.H > 2.2 ? .75 : 1);
 
-export const EXTRA = {
-  glasses: { make(x, dark) {
-    const { k, add } = x, c = dark ? ink : plain(ramp(x.look.frames ?? '#2a2430'), 8, 8);
-    const glint = dark ? cloth(8, 8, ['#1c1830', '#3a3660', '#8a8ac0'], (g, w, h) => { g.fillStyle = '#1c1830'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a3660'; g.fillRect(0, 0, w, 3); g.fillStyle = '#8a8ac0'; g.fillRect(1, 1, 3, 1); }, 0) : null;
-    for (const e of k.eyes) {
-      const r = Math.max(e.r * (dark ? 1.5 : 1.34), k.S * (dark ? .14 : .115)), m = pose().makeBasis(...['X', 'Y', 'Z'].map(a => ({ x: e[a][0], y: e[a][1], z: e[a][2] }))).setPosition(...e.c.map((v, i) => v + e.Z[i] * e.r * .62));
-      add('head', dark ? disc(r, r * .86, 6) : ring(r * .78, r, 6, .92), dark ? glint : c, m);
+/* ---------- Glasses ---------- */
+const SIDES = 8, sum = (p, d, k) => [p[0] + d[0] * k, p[1] + d[1] * k, p[2] + d[2] * k];
+const turned = (X, Y, Z, p) => pose().makeBasis(...[X, Y, Z].map(([x, y, z]) => ({ x, y, z }))).setPosition(...p);
+/** A flat band through the points, `half` to each side of them along `up`: the bridge and the arms. It is seen from the side
+    that has `up` on its left as it goes. */
+const strap = (points, half, up = [0, 1, 0]) => shape(tri => {
+  const lo = p => [...sum(p, up, -half), .5, .5], hi = p => [...sum(p, up, half), .5, .5];
+  for (let i = 0; i + 1 < points.length; i++) { const a = points[i], b = points[i + 1]; tri(lo(a), lo(b), hi(b)); tri(lo(a), hi(b), hi(a)); }
+}, { flat: true });
+/** A lens in its rim, for a disc() of SIDES corners: the glass is the coat seen through it, a shade lighter. thick: the rim's share. */
+const glass = (rim, coat, thick) => cloth(16, 16, [...rim, coat, '#ffffff'], (g, w, h) => {
+  g.fillStyle = rim[2]; g.fillRect(0, 0, w, h);
+  g.fillStyle = coat; g.beginPath();
+  for (let i = 0; i < SIDES; i++) { const a = (i + .5) / SIDES * TAU; g.lineTo(w / 2 + Math.sin(a) * w / 2 * (1 - thick), h / 2 - Math.cos(a) * h / 2 * (1 - thick)); }
+  g.fill();
+  g.fillStyle = '#ffffff'; g.beginPath(); g.moveTo(4, 8.6); g.lineTo(7.6, 4.4); g.lineTo(9, 5.4); g.lineTo(5.4, 9.6); g.fill();
+}, 0);
+
+/* Where the eyes look ahead, a rim stands in front of each. A long face with its eyes at its sides (perch, in heads.js) wears
+   the pair down its nose and looks over it: two rings on its temples would read as sore eyes. Shades cover the eyes on everybody.
+   Either way it is one pair: a bridge over the nose and an arm back to each ear. */
+function spectacles(x, dark) {
+  const { k, add } = x, S = k.S, thick = S * .045, tint = ramp(x.look.frames ?? '#2a2430'), rim = dark ? ink : plain(tint, 8, 8);
+  const shade = dark && cloth(8, 8, ['#1c1830', '#3a3660', '#8a8ac0'], (g, w, h) => { g.fillStyle = '#1c1830'; g.fillRect(0, 0, w, h); g.fillStyle = '#3a3660'; g.fillRect(0, 0, w, 3); g.fillStyle = '#8a8ac0'; g.fillRect(1, 1, 3, 1); }, 0);
+  const perched = !!k.perch && !!k.muzzle && !dark;
+  let pair, front = -Infinity;
+  if (perched) {
+    /* on the ridge of the muzzle, `perch` heads along it, standing a little back as the face slopes */
+    const [my, mz, pitch, , rings] = k.muzzle, t = k.perch, cos = Math.cos(pitch * RAD), sin = Math.sin(pitch * RAD);
+    let i = 1; while (i + 1 < rings.length && rings[i][0] < t) i++;
+    const [z0, , r0, , c0 = 0] = rings[i - 1], [z1, , r1, , c1 = 0] = rings[i], f = Math.max(0, Math.min(1, (t - z0) / (z1 - z0))), ridge = c0 + r0 + (c1 + r1 - c0 - r0) * f;
+    const top = [0, (my + ridge * cos - t * sin) * S, (mz + ridge * sin + t * cos) * S], lean = .2, wrap = .3, Y = [0, Math.cos(lean), -Math.sin(lean)], ahead = [0, Math.sin(lean), Math.cos(lean)];
+    const R = S * .135, ry = R * .9, lens = glass(tint, mix(x.C.fur[2], '#f4fbff', .55), thick / R);
+    pair = k.eyes.map(e => {
+      /* each glass turned a little outwards, so that from the side it is not only an edge */
+      const X = sum([Math.cos(wrap), 0, 0], ahead, -e.side * Math.sin(wrap)), Z = sum([e.side * Math.sin(wrap), 0, 0], ahead, Math.cos(wrap));
+      return { e, X, Y, Z, R, ry, c: sum(sum(top, Y, ry * .45), [e.side, 0, 0], S * .03 + R * Math.cos(wrap)) };
+    });
+    for (const { X, Y, Z, c } of pair) {
+      add('head', disc(R, ry, SIDES), lens, turned(X, Y, Z, sum(c, Z, S * .004)));
+      add('head', disc(R, ry, SIDES), lens, turned(sum([0, 0, 0], X, -1), Y, sum([0, 0, 0], Z, -1), sum(c, Z, -S * .004)));   /* and seen from behind */
     }
-    const [l, r] = k.eyes, mid = l.c.map((v, i) => (v + r.c[i]) / 2 + l.Z[i] * 0 + (i === 2 ? l.r * .5 : 0)), gap = Math.max(.01, l.c[0] - r.c[0] - l.r * 2.3);
-    add('head', card(gap, k.S * .03, {}), c, pose(mid[0], mid[1] + l.r * .2, mid[2] + l.r * .1));
-  } },
-  shades: { make(x) { EXTRA.glasses.make(x, true); } },
+  } else {
+    pair = k.eyes.map(e => { const R = Math.max(e.r * (dark ? 1.5 : 1.4), S * (dark ? .14 : .125)); return { e, X: e.X, Y: e.Y, Z: e.Z, R, ry: R * (dark ? .86 : .92), c: sum(e.c, e.Z, e.r * .62) }; });
+    for (const { X, Y, Z, R, ry, c } of pair) add('head', dark ? disc(R, ry, SIDES) : ring(R - thick, R, SIDES, ry / R), dark ? shade : rim, turned(X, Y, Z, c));
+    front = k.skin.at(.5, k.eyes[0].v).p[2] + S * .03;   /* the bridge goes round the brow, not through it */
+  }
+  const edge = ({ e, X, Y, R, ry, c }, out, up) => sum(sum(c, X, e.side * out * (R - thick / 2)), Y, ry * up);
+  /* An arm ends at the side of the head, under the eye if the pair sits lower, and never out on a spike or a curl of wool. */
+  const ear = o => {
+    const { e } = o, a = perched ? .27 : Math.min(.32, Math.max(.25, Math.abs(e.a ?? .1) + .13)), s = k.skin.at(.5 + a, e.v - (perched ? .14 : 0));
+    const p = sum(s.p, s.n, S * (perched ? -.02 : .01));   /* from the muzzle it goes in behind the cheek */
+    p[0] = e.side * Math.min(p[0], Math.abs(edge(o, 1, 0)[0]) + S * .1);
+    return p;
+  };
+  const [l, r] = pair, il = edge(l, -1, .3), ir = edge(r, -1, .3);
+  add('head', strap([ir, [0, Math.max(il[1], ir[1]) + thick * .3, Math.max(il[2], front)], il], thick / 2), rim);
+  add('head', strap([edge(l, 1, .1), ear(l)], thick / 2), rim);
+  add('head', strap([ear(r), edge(r, 1, .1)], thick / 2), rim);
+}
+
+export const EXTRA = {
+  glasses: { make(x) { spectacles(x, false); } },
+  shades: { make(x) { spectacles(x, true); } },
   beanie: { make(x) { hat(x, .66, x.look.hat ?? '#c8442a', x.look.hat2 ?? x.look.hat ?? '#c8442a', true); } },
   cap: { make(x) { hat(x, .74, x.look.hat ?? '#2a4fa8', x.look.hat2 ?? x.look.hat ?? '#2a4fa8', false, true); } },
   headphones: { make(x) {
