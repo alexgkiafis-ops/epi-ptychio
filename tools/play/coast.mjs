@@ -58,26 +58,26 @@ export default async p => {
   };
   const walking = async () => {
     const T = 'turnstile';
-    await p.wait(.5); await quiet(); await wants('Στάσου στον κύκλο Κλειδωμένο', true); await to(T, { state: 'locked' }); await p.wait(.6); await wants('Λέξη b: περπάτα τη ράγα b', true); await p.shot('14-walk-b');
+    await p.wait(.5); await quiet(); await wants('Στάσου στον κύκλο Κλειδωμένο', true); await to(T, { state: 'locked' }); await p.wait(.6); await wants('Λέξη b: περπάτα το βέλος b', true); await p.shot('14-walk-b');
     if (wrong) {
-      await to(T, { plate: ['locked', 'a'] }, .2); await p.wait(.4); await quiet(); heard('Αυτή η ράγα γράφει a. Η λέξη τώρα θέλει b.');
+      await to(T, { plate: ['locked', 'a'] }, .2); await p.wait(.4); await quiet(); heard('Αυτό το βέλος γράφει a. Η λέξη τώρα θέλει b.');
       await to(T, { state: 'locked' }, .5); await to(T, { plate: ['locked', 'b'] }, .2); await wants('μπες στον κύκλο Ξεκλείδωτο'); await p.shot('w1-half');
       await p.reload(); await p.begin(); await p.travel('k25/coast'); await p.wait(1); await read(); await wants('Στάσου στον κύκλο Κλειδωμένο'); ok('he stands by the turnstile', await get('Math.abs(game.hero.x) < 8 && Math.abs(game.hero.z) < 8')); await quiet(); await to(T, { state: 'locked' }); await p.wait(.4);
     }
     await rail(T, 'locked', 'b', 'open'); await p.wait(.6); await p.shot('15-yes'); await quiet(); heard('το αυτόματο δέχεται τη λέξη b'); ok('b', (await mem()).walked === 1);
-    await p.wait(.4); await to(T, { state: 'locked' }); await p.wait(.4); await wants('Λέξη a: περπάτα τη ράγα a');
-    if (wrong) { await to(T, { plate: ['locked', 'a'] }, .2); await p.go(-7.3, 0, { near: .3 }); await to(T, { state: 'open' }, .5); await p.wait(.4); await quiet(); heard('Κάνε τον γύρο'); await p.shot('w2-across'); await to(T, { state: 'locked' }); await p.wait(.3); }
+    await p.wait(.4); await to(T, { state: 'locked' }); await p.wait(.4); await wants('Λέξη a: περπάτα το βέλος a');
+    if (wrong) { await to(T, { plate: ['locked', 'a'] }, .2); await p.go(-7.3, 0, { near: .3 }); await to(T, { state: 'open' }, .5); await p.wait(.4); await quiet(); heard('κάνει γύρο'); await p.shot('w2-across'); await to(T, { state: 'locked' }); await p.wait(.3); }
     if ((await mem()).walked === 1) await rail(T, 'locked', 'a', 'locked'); await p.wait(.5); await p.shot('16-no'); await quiet(); heard('λέγεται κατάσταση');
-    await p.wait(.5); await quiet(); heard('Βλέπεις το σημάδι >');  await to(T, { state: 'locked' }); await p.wait(.4); await rail(T, 'locked', 'b', 'open'); await p.wait(.6); await p.shot('17-open'); await wants('Λέξη ba: περπάτα τη ράγα a');
-    if (wrong) { await p.wait(3); ok('the ring too early: nothing is lit', await get(`!${P}.F.turnstile.reading.over`)); await wants('ράγα a'); }
+    await p.wait(.5); await quiet(); heard('Βλέπεις το σημάδι >');  await to(T, { state: 'locked' }); await p.wait(.4); await rail(T, 'locked', 'b', 'open'); await p.wait(.6); await p.shot('17-open'); await wants('Λέξη ba: περπάτα το βέλος a');
+    if (wrong) { await p.wait(3); ok('the ring too early: nothing is lit', await get(`!${P}.F.turnstile.reading.over`)); await wants('βέλος a'); }
     await rail(T, 'open', 'a', 'locked'); await p.wait(.5); await quiet(); heard('Ο διπλός κύκλος λέγεται τελική κατάσταση'); await p.shot('18-ring'); ok('ba', (await mem()).walked === 3);
-    await p.wait(.5); await wants('ΝΑΙ'); await to(T, { state: 'locked' }); await p.wait(.3);
+    await p.wait(.5); await wants('διπλό κύκλο'); await to(T, { state: 'locked' }); await p.wait(.3);
     if (wrong) { await rail(T, 'locked', 'a', 'locked'); await p.key('KeyT'); await p.wait(.6); await quiet(); heard('Η a πήρε ΟΧΙ'); await p.key('KeyX'); await p.wait(.3); }
     await rail(T, 'locked', 'a', 'locked'); await rail(T, 'locked', 'b', 'open'); await rail(T, 'open', 'b', 'open'); await p.shot('19-own'); await p.key('KeyT'); await p.wait(.6); await quiet(); heard('Το αυτόματο τη δέχεται'); ok('abb', (await mem()).walked === 4);
-    await p.wait(.5); await wants('τριών γραμμάτων'); await to(T, { state: 'locked' }); await p.wait(.3); await rail(T, 'locked', 'b', 'open'); await rail(T, 'open', 'b', 'open'); await rail(T, 'open', 'a', 'locked'); await wants('Τέλος λέξης'); await p.key('KeyT'); await p.wait(.6); await quiet(); heard('πεπερασμένο αυτόματο'); await p.shot('20-language'); ok('the language', (await mem()).walked === 6);
+    await p.wait(.5); await wants('καινούργια λέξη'); await to(T, { state: 'locked' }); await p.wait(.3); await rail(T, 'locked', 'b', 'open'); await rail(T, 'open', 'b', 'open'); await rail(T, 'open', 'a', 'locked'); await wants('Τέλος λέξης'); await p.key('KeyT'); await p.wait(.6); await quiet(); heard('πεπερασμένο αυτόματο'); await p.shot('20-language'); ok('the language', (await mem()).walked === 6);
   };
   const light = async () => {
-    await wants('Πήγαινε στον φάρο', true); await p.go(-47, 0, { near: 1 }); await p.wait(1); await p.shot('21-light'); await quiet(); heard('Ο φάρος μόλις που φέγγει'); await to('light', { state: 'low' }); await p.wait(.6); await p.shot('22-low'); await quiet(); heard('Το βέλος a λείπει'); await wants('Πιάσε το βέλος a', true);
+    await wants('Πήγαινε στον φάρο', true); await p.go(-42, 0, { near: 1 }); await p.wait(.4); await wants('Αργύρη', true); await p.go(-46.6, -.8, { near: .6 }); await p.wait(1.2); await p.shot('21-light'); await quiet(); heard('Ο φάρος μόλις που φέγγει'); await to('light', { state: 'low' }); await p.wait(.6); await p.shot('22-low'); await quiet(); heard('Το βέλος a λείπει'); await wants('Πιάσε το βέλος a', true);
     if (wrong) {
       await p.use('up'); await p.wait(1.5); await quiet(); heard('Η ερώτηση πήγε στον πύργο');
       await carry('light', 'low', 'a', 'off'); await wants('Δυνάμωσε'); await p.use('up'); await p.wait(1.8); await p.shot('w3-dark'); await quiet(); heard('έσβησε'); await wants('Σήκωσε το βέλος a');
@@ -89,8 +89,8 @@ export default async p => {
   const F = 'tolls', RIGHT = [['locked', 'a', 'alarm'], ['locked', 'b', 'open'], ['open', 'a', 'locked'], ['open', 'b', 'open'], ['alarm', 'a', 'alarm'], ['alarm', 'b', 'alarm']];
   const pull = async () => { await p.use('lever'); await p.wait(1); await until(`!${P}.testing || !${P}.talking && false`, 1).catch(() => {}); for (let i = 0; i < 40 && await get(`${P}.testing`); i++) { await read(); await p.wait(.4); } await p.wait(.4); await read(); };
   const tolls = async () => {
-    if (way !== 'fast') await wants('Πήγαινε στα διόδια', true); await p.go(8, -30, { near: 1 }); await p.wait(.5); await p.shot('28-tolls'); await p.go(7, -38, { near: 1 }).catch(() => {}); await p.wait(1); await quiet(); heard('δεν σταματάει ποτέ'); ok('the wish', (await mem()).wish);
-    await to(F, { state: 'open' }); await p.wait(.5); await quiet(); heard('Άρα τρεις κύκλοι'); await p.shot('29-floor'); await wants('0 από 6');
+    if (way !== 'fast') await wants('Πήγαινε στα διόδια', true); await p.go(8, -30, { near: 1 }); await p.wait(.5); await p.shot('28-tolls'); await p.go(7, -38, { near: 1 }).catch(() => {}); await p.wait(1); await quiet(); heard('δεν σβήνει ποτέ'); ok('the wish', (await mem()).wish);
+    await to(F, { state: 'open' }); await p.wait(.5); await quiet(); heard('Λείπουν τα βέλη'); await p.shot('29-floor'); await wants('0 από 6');
     if (wrong) { await p.use('lever'); await p.wait(.8); await quiet(); await carry(F, 'locked', 'a', 'locked'); await quiet(); heard('Αν αλλάξεις γνώμη'); await p.use('lever'); await p.wait(.6); await quiet(); heard('Λείπουν ακόμα βέλη');
       await use('tolls-locked-b', 'tolls'); await p.wait(.3); await p.travel('k25'); await p.wait(.5); await p.travel('k25/coast'); await p.wait(.5); await quiet();
       ok('he left with an arrow in his beak: it is back in its socket, the other one lies there', await get(`!${P}.F.tolls.held && ${P}.F.tolls.missing.length === 5`)); await p.go(6, -36, { near: 1 }); await wants('1 από 6');
@@ -100,7 +100,7 @@ export default async p => {
     if (wrong) {
       await pull(); heard('Έσπρωξα χωρίς κέρμα'); await wants('Βγάλε το >'); await p.shot('w5-start'); await use('tolls-open-start', 'tolls'); await p.wait(.4); await use('tolls-locked-start', 'tolls'); await p.wait(.4);
       await pull(); heard('Δεν έκανα τίποτα ακόμα');
-      ok('two failures: grandma knows a lantern', await get(`!!${P}.help`)); await quiet(); await wants('φανάρι'); await p.shot('w6-help'); await p.go(13, -15, { near: 1 }); await p.wait(1); await p.shot('w7-lantern'); await wants('Πιάσε το βέλος a'); await carry('lantern-0', 'on', 'a', 'off'); await p.use('switch-0'); await p.wait(1.4); await quiet(); heard('έσβησε'); await wants('Σήκωσε'); await carry('lantern-0', 'on', 'a', 'on'); await p.use('switch-0'); await p.wait(1.4); await quiet(); heard('ένα βέλος για κάθε γράμμα'); await wants('Γύρνα στα διόδια');
+      ok('two failures: he is not sent anywhere', !await get(`!!${P}.help`)); await quiet(); await p.shot('w6-again');
       await p.go(7, -36, { near: 1 }); await p.wait(.5);
       await p.reload(); await p.begin(); await p.travel('k25/coast'); await p.wait(1); await quiet(); ok('his arrows are where he left them', await get(`${P}.F.tolls.missing.length === 0 && ${P}.F.tolls.start === 'locked'`)); await use('tolls-locked-final', 'tolls'); await p.wait(.4);
       await pull(); heard('Έσπρωξα χωρίς κέρμα, και άναψε το ΝΑΙ'); await wants('Σήκωσε το βέλος a του Κλειδωμένου'); await p.shot('w8-blame'); await carry(F, 'locked', 'a', 'alarm');

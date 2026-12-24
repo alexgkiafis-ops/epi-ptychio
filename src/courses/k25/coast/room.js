@@ -137,7 +137,7 @@ export function createRoom(game) {
   b.add(shape(tri => { const q = [[BEACH.x0, PAVE, BEACH.z0], [BEACH.x1, PAVE, BEACH.z0], [BEACH.x1, BEACH.low, BEACH.z1], [BEACH.x0, BEACH.low, BEACH.z1]].map(([x, y, z]) => [x, y, z, x / 3.2, -z / 3.2]); tri(q[0], q[3], q[2]); tri(q[0], q[2], q[1]); }, { flat: true }), mat.sand);
   ground(rect(PIER.x0 - 4, PIER.x1, -PIER.z, PIER.z), G - .03, 'flag', { line: true });   /* a little lower than the head, so that its end is inside it */
   ground(round(HEAD.x, HEAD.z, HEAD.r, 28), G - .02, 'flag', { line: true }); ground(round(TOWER.x, TOWER.z, 4, 14), G - .04, 'flag', { line: true });
-  ground(rect(-30, 90, -66, FAR), EARTH, 'field', { size: 6.4 }); ground(rect(BRIDGE.x0 - .5, BRIDGE.x1 + .5, -66, FAR), PAVE, 'cobble', { sides: false, tint: '#f1dccb' });
+  ground(rect(-30, 90, -66, FAR), G + .012, 'field', { size: 6.4, sides: false }); ground(rect(BRIDGE.x0 - .5, BRIDGE.x1 + .5, -66, FAR), G + .05, 'cobble', { sides: false, tint: '#f1dccb' });
   /* The rounds of the automata: smooth pale plaster with a darker rim, a place that somebody made for something. */
   const plaster = (points, y) => {
     const cx = points.reduce((a, p) => a + p[0], 0) / points.length, cz = points.reduce((a, p) => a + p[1], 0) / points.length, out = points.map(([x, z]) => { const d = Math.hypot(x - cx, z - cz); return [x + (x - cx) / d * .16, z + (z - cz) / d * .16]; });
@@ -283,7 +283,7 @@ export function createRoom(game) {
   })();
 
   /* ---------- The tolls and the bridge ---------- */
-  ground(rect(-20, 90, FAR - .01, FAR), G, 'flag', { top: false });
+  ground(rect(-20, 90, FAR, FAR + .16), G + .012, 'flag');   /* the wall of the canal stands well before whatever the country has there: two at the same place would flicker */
   town.place(T.booth('W'), BOOTH.x, G, BOOTH.z); solids.push(box(BOOTH.x - 1.1, BOOTH.x + 1.1, BOOTH.z - 1.1, BOOTH.z + 1.1, G, G + 3.8)); casts.push({ box: [BOOTH.x - 1.1, BOOTH.x + 1.1, BOOTH.z - 1.1, BOOTH.z + 1.1], h: 2.4 });
   const HINGE = { x: 8.3, y: G + 1.05, z: -45.3 };
   put(T.slotPost(), HINGE.x + .3, G, HINGE.z, -Math.PI / 2); solids.push(circle(HINGE.x + .3, HINGE.z, .2, G, G + 1.3, hide));
@@ -378,7 +378,7 @@ export function createRoom(game) {
     tree: town.points.tree, workshop: { x: 20.5, y: G, z: WORKSHOP.z1 }, shelf: { x: 19.3, y: G + 1.3, z: WORKSHOP.z0 + .5 }, cafe: town.points.cafe,
     granny: { hill: BENCH, square: { x: 20.5, y: G, z: -10.3, yaw: .62 }, pier: { x: -9.1, y: G, z: 1.7, yaw: 1.9 }, turnstile: { x: -9.5, y: G, z: 4.3, yaw: 1.2 }, light: { x: -52.6, y: G, z: 6, yaw: -1.5 }, tolls: { x: 1.2, y: G, z: -30.7, yaw: 2.9 }, lantern: { x: 10.2, y: G, z: -14.2, yaw: 2.6 } },
     bar: { x: BAR.x, y: G + 1, z: -.1, mark: .55 }, slot: { x: SLOT.x + .16, y: G + 1, z: SLOT.z }, gate: { x: GATE.x, y: G + .8, z: (GATE.z0 + GATE.z1) / 2, mark: .75 }, beyond: { x: BAR.x - 1.7, y: G, z: 0, yaw: -Math.PI / 2 }, bookAutomaton: { x: BOOKS.automaton.x, y: BOOKS.automaton.y, z: BOOKS.automaton.z }, tape: { x: SLOT.x + .17, y: G + .93, z: SLOT.z },
-    up: { x: LEVERS.up.x, y: G + 1.2, z: LEVERS.up.z }, down: { x: LEVERS.down.x, y: G + 1.2, z: LEVERS.down.z }, argyris: { x: TOWER.x + 2.62, y: G + TOWER.gallery, z: 0, yaw: Math.PI / 2 }, argyrisDown: { x: TOWER.x + 3.9, y: G, z: .9, yaw: Math.PI / 2 },
+    up: { x: LEVERS.up.x, y: G + 1.2, z: LEVERS.up.z }, down: { x: LEVERS.down.x, y: G + 1.2, z: LEVERS.down.z }, argyris: { x: TOWER.x + 2.62, y: G + TOWER.gallery, z: 0, yaw: Math.PI / 2 }, argyrisDown: { x: -48.4, y: G, z: -2.2, yaw: Math.PI / 2 },
     light: { x: lampRoom.x, y: lampRoom.y, z: lampRoom.z }, head: { x: HEAD.x, y: G, z: HEAD.z },
     lever: { x: LEVERS.test.x, y: G + 1.2, z: LEVERS.test.z }, tollBar: { x: 6, y: G + 1.05, z: HINGE.z }, tollSlot: { x: HINGE.x + .3, y: G + 1, z: HINGE.z + .16 }, bell: { x: -5.4, y: G + 1.9, z: -31.3 }, fani: { x: 7.3, y: G, z: -43, yaw: -.95 },
     bridge: { x: 6, y: G + 2, z: -50 }, across: { x: 6, y: G, z: -57, yaw: Math.PI }, beach: { x: 10, y: beachY(35), z: 35 }

@@ -4,10 +4,12 @@
 
 /** Ledges up to this height are walked over instead of bumped into. */
 export const STEP = .2;
+/** So much a slope may rise within one small step of the feet (a hundredth of a second). What rises more is a wall of earth. */
+const CLIMB = .5;
 
 /* A world: { solids, grid, floor }. floor: how high the ground is where nothing stands, 0 if it does not say. Far below, it is a pit.
-   ground(x, z): how high a slope is there, or undefined where there is none. One walks on it whatever its angle, the camera stays over it, and it
-   pushes nobody aside: what stops the feet is a solid that stands on it. */
+   ground(x, z): how high a slope is there, or undefined where there is none. One walks on it whatever its angle, and the camera stays over it. It is
+   full below: what rises under the feet lifts them, also in the middle of a jump, and earth that is higher than CLIMB stops them like a wall. */
 
 /* ---------- Building solids ---------- */
 
@@ -134,12 +136,27 @@ export const body = (x = 0, y = 0, z = 0, r = .34, h = 1.65) =>
 
 const MAX_STEP = 1 / 120;
 
+/** Nobody gets under a slope. from: where his feet were a moment ago. He slides along a wall of earth as along any other. Whoever is
+    inside already, wherever he came from, is put on top. */
+function earth(world, b, fromX, fromZ) {
+  const over = (x, z) => (world.ground(x, z) ?? -Infinity) - b.y;
+  let up = over(b.x, b.z);
+  if (up <= 1e-6) return;
+  if (up > CLIMB && over(fromX, fromZ) <= CLIMB) {
+    if (over(b.x, fromZ) <= CLIMB) { b.z = fromZ; b.vz = 0; } else if (over(fromX, b.z) <= CLIMB) { b.x = fromX; b.vx = 0; } else { b.x = fromX; b.z = fromZ; b.vx = b.vz = 0; }
+    up = over(b.x, b.z);
+    if (up <= 1e-6) return;
+  }
+  b.y += up;
+}
+
 /** Move for dt seconds: slide along walls, climb small ledges, fall, land.
     Afterwards b.touching lists the solids pushed against, as { solid, nx, nz }. */
 export function move(world, b, dt, gravity) {
   const n = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6)), h = dt / n;
   b.touching.length = 0;
   for (let i = 0; i < n; i++) {
+    const fromX = b.x, fromZ = b.z;
     b.x += b.vx * h; b.z += b.vz * h;
     for (let pass = 0; pass < 4; pass++) {
       let clear = true;
@@ -155,6 +172,7 @@ export function move(world, b, dt, gravity) {
       }
       if (clear) break;
     }
+    if (world.ground) earth(world, b, fromX, fromZ);
     const before = b.y;
     b.vy -= gravity * h;
     b.y += b.vy * h;

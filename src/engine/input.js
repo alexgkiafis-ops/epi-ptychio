@@ -6,7 +6,7 @@ const WALK = { KeyW: [0, 1], KeyS: [0, -1], KeyA: [-1, 0], KeyD: [1, 0] };
 const LOOK = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 /* The same keys, while there is something to choose. */
 const STEP = { KeyW: -1, ArrowUp: -1, KeyS: 1, ArrowDown: 1 };
-const DO = ['KeyE', 'Enter', 'NumpadEnter'], TURN = .0024;
+const DO = ['KeyE', 'Enter', 'NumpadEnter'], TURN = .0024, TWICE = 320;   /* ms between two presses of the same key that mean: run */
 const WRITES = 'textarea, select, [contenteditable], input:not([type=range], [type=checkbox], [type=radio])';
 
 /* Every e.code that can arrive here. Control, Alt and the Windows key cannot: with them down, the press is the browser's. */
@@ -18,6 +18,7 @@ export const unknown = names => names.filter(n => !CODE.test(n));
     key gets every press first and returns true if it used it. other gets those that mean nothing here. stick: see touch.js.
     hands: the player went over to 'keys' (with or without a mouse) or to 'touch'. input.hands is the one in use.
     step, take: after input.choose(true), W, S and the arrows move through the answers, 1 to 4 take one, E takes the marked one (no i).
+    input.dash: he pressed the same direction twice, or put his thumb down twice, and wants to run for as long as he holds any of them.
     playing(): 'play' when the game wants the keys, 'watch' when it does but nobody can walk, otherwise false.
     input.free(why, yes): somebody needs the pointer of the mouse. When nobody does any more, the picture catches it again.
     input.take(map): these keys belong to a place for now, and nothing else hears them: { KeyA: fn } or { KeyA: { down, up } }, by
@@ -26,19 +27,23 @@ export const unknown = names => names.filter(n => !CODE.test(n));
 export function createInput(stage, on, playing) {
   const held = new Set(), loose = new Set(), down = new Set();
   let taken = null;
-  const input = { right: 0, ahead: 0, turnX: 0, turnY: 0, lookX: 0, lookY: 0, speed: 1, locked: false, choosing: false, hands: matchMedia('(hover: none) and (pointer: coarse)').matches ? 'touch' : 'keys' };
+  const input = { right: 0, ahead: 0, dash: false, turnX: 0, turnY: 0, lookX: 0, lookY: 0, speed: 1, locked: false, choosing: false, hands: matchMedia('(hover: none) and (pointer: coarse)').matches ? 'touch' : 'keys' };
   const sum = keys => {
     let x = 0, y = 0;
     for (const c of held) if (c in keys) { x += keys[c][0]; y += keys[c][1]; }
     return [Math.sign(x), Math.sign(y)];
   };
+  let last = null, when = 0;   /* the direction that was pressed last */
+  const twice = (code, at) => { if (last === code && at - when < TWICE) input.dash = true; last = code; when = at; };
   const axes = () => {
     const [x, y] = sum(WALK), l = Math.hypot(x, y) || 1;
     input.right = x / l; input.ahead = y / l;
+    if (!x && !y) input.dash = false;
     [input.lookX, input.lookY] = sum(LOOK);
   };
   const touch = createTouch(stage, {
-    walk: (right, ahead) => { input.right = right; input.ahead = ahead; },
+    walk: (right, ahead) => { input.right = right; input.ahead = ahead; if (!right && !ahead) input.dash &&= touch.held; },
+    down: at => twice('thumb', at), up: () => { input.dash = false; },
     turn: (dx, dy) => { input.turnX += dx * input.speed; input.turnY += dy * input.speed; },
     tap: on.act, stick: on.stick
   }, playing);
@@ -75,7 +80,7 @@ export function createInput(stage, on, playing) {
       if ((t?.down ?? t)?.() !== false) return;
       down.delete(e.code);   /* not now, it says: then the key means what it always does */
     }
-    if (e.code in WALK || e.code in LOOK) { held.add(e.code); axes(); e.preventDefault(); }
+    if (e.code in WALK || e.code in LOOK) { if (!e.repeat && e.code in WALK) twice(e.code, e.timeStamp); held.add(e.code); axes(); e.preventDefault(); }
     else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) on.jump(); }
     else if (e.repeat) return;
     else if (DO.includes(e.code)) { e.preventDefault(); on.act(); }

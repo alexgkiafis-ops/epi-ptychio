@@ -574,6 +574,7 @@ async function start() {
       const yaw = heading.yaw(loose ? cam.yaw : to.yaw, input, cam.yaw - looked, loose && !cam.frame), sin = Math.sin(yaw), cos = Math.cos(yaw), { right, ahead } = input;
       want.x = ahead * sin - right * cos; want.z = ahead * cos + right * sin;
     }
+    want.dash = input.dash;
     want.jump = game.jump && !watching && !trip; game.jump = false;
     const on = trip?.tick(dt);
     if (on) { const b = m.body; b.x = on.x; b.y = b.ground = seat.floor = on.y; b.z = on.z; below.floor = on.ground ?? on.y; b.vx = b.vy = b.vz = 0; b.grounded = true; if (on.yaw !== undefined) { m.yaw = on.yaw; m.facing = null; } }

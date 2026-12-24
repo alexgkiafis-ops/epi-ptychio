@@ -14,7 +14,8 @@ export function push(at, x, y) {
   return { dx: dx * k, dy: dy * k, right: on ? dx / d : 0, ahead: on ? -dy / d : 0 };
 }
 
-/** on: { walk(right, ahead), turn(dx, dy) in radians, tap(), stick(at, dx, dy) }.
+/** on: { walk(right, ahead), turn(dx, dy) in radians, tap(), stick(at, dx, dy), down(ms), up() }. down, up: the thumb that walks.
+    held: is it down?
     stick is for drawing it: at is its middle in pixels, or null when nobody holds it.
     playing(): see input.js. While the player only watches, no finger walks. */
 export function createTouch(stage, on, playing) {
@@ -27,7 +28,7 @@ export function createTouch(stage, on, playing) {
     const x = e.clientX, y = e.clientY, f = { id: e.pointerId, x, y, at: { x, y }, from: [x, y], since: e.timeStamp, moved: false };
     /* On a phone held upright the thumb does not reach the upper half, so up there the whole width turns the camera. */
     const left = playing() !== 'watch' && x < innerWidth * .45 && (innerWidth > innerHeight || y > innerHeight * .45);
-    if (left && !thumb) hold(thumb = f); else eye ??= f;
+    if (left && !thumb) { on.down?.(e.timeStamp); hold(thumb = f); } else eye ??= f;
   });
   addEventListener('pointermove', e => {
     const f = whose(e);
@@ -41,12 +42,12 @@ export function createTouch(stage, on, playing) {
   for (const t of ['pointerup', 'pointercancel']) addEventListener(t, e => {
     const f = whose(e);
     if (!f) return;
-    if (f === thumb) { thumb = null; on.walk(0, 0); on.stick(null, 0, 0); } else eye = null;
+    if (f === thumb) { thumb = null; on.up?.(); on.walk(0, 0); on.stick(null, 0, 0); } else eye = null;
     if (t === 'pointerup' && !f.moved && e.timeStamp - f.since < TAP && playing()) on.tap();
   });
   /* Otherwise an iPhone answers a long press with its magnifying glass and a double tap with a zoom. */
   stage.addEventListener('touchstart', e => e.preventDefault(), { passive: false });
 
   /** Stop walking, even with the thumb still down. It takes hold again from where it is, as soon as it moves. */
-  return { clear() { if (thumb) { thumb.at = { x: thumb.x, y: thumb.y }; hold(thumb); } } };
+  return { get held() { return !!thumb; }, clear() { if (thumb) { thumb.at = { x: thumb.x, y: thumb.y }; hold(thumb); } } };
 }

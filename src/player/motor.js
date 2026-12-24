@@ -24,6 +24,8 @@ export { phase } from './moves.js';
 
 /** Speeds that match the animation, so the feet do not skate. */
 export const RUN = 6.4 * PIGEON_SCALE;
+/** Whoever is in a hurry (want.dash) is so many times as fast, a moment later. */
+const DASH = 1.7;
 export const HEIGHT = .95 * PIGEON_SCALE, AIR = .5;
 export const GRAVITY = 8 * HEIGHT / AIR ** 2, LIFT = GRAVITY * AIR / 2;
 
@@ -48,7 +50,7 @@ export const motor = (x, z, yaw = 0, y = 0) => ({
   sinceGround: 0, sinceAsk: 9, jumped: false, slipping: false, pushing: null, pushed: 0,
   /* What the eye sees lags behind sudden corrections, so nothing pops. */
   soft: { x: 0, y: 0, z: 0 }, speed: 0, events: [],
-  jumps: true, flight: null, rate: 1, gait: 1, stride: 0, doing: null, frozen: false, strain: -1, sinceStrain: 9, pullX: 0, pullZ: 0, reel: 0, facing: null
+  jumps: true, flight: null, rate: 1, hurry: 0, gait: 1, stride: 0, doing: null, frozen: false, strain: -1, sinceStrain: 9, pullX: 0, pullZ: 0, reel: 0, facing: null
 });
 
 const start = (m, act) => { m.act = act; m.time = 0; m.pose = 0; m.stride = 0; m.fresh = true; };
@@ -169,7 +171,7 @@ export function freeze(m, on) {
 
 /* ---------- One frame ---------- */
 
-/** want: { x, z } direction in the world with length up to 1, jump: true on the frame it was pressed. */
+/** want: { x, z } direction in the world with length up to 1, jump: true on the frame it was pressed, dash: he is in a hurry. */
 export function drive(m, world, want, dt) {
   if (m.flight !== null) return glide(m, world, dt);
   const b = m.body, d = m.doing, asked = Math.hypot(want.x, want.z);
@@ -212,9 +214,10 @@ export function drive(m, world, want, dt) {
     start(m, 'jump'); say(m, 'jump', { surface: surface(m, world) });
   }
 
-  const flung = d !== null && d.name === 'hurt', top = RUN * m.rate;
+  m.hurry += ((want.dash && wanted > .5 && !slide ? 1 : 0) - m.hurry) * (1 - Math.exp(-dt * 7));
+  const flung = d !== null && d.name === 'hurt', rate = m.rate * (1 + (DASH - 1) * m.hurry), top = RUN * rate;
   /* Half the speed is not the same run in slow motion: the strides get shorter and only a little slower. */
-  m.gait = Math.min(STRIDE, Math.sqrt(m.rate));
+  m.gait = Math.min(STRIDE + .2 * m.hurry, Math.sqrt(rate));
   const tx = slide ? slide[0] * SLIP + wx : wx * top, tz = slide ? slide[1] * SLIP + wz : wz * top;
   /* Knocked into the air it goes where it was sent. */
   const grip = flung && !b.grounded ? 0 : (slide ? SLIP_GRIP : b.grounded ? GRIP : AIR_GRIP) * (m.reel > 0 ? LOOSE : 1) * dt;
@@ -285,7 +288,7 @@ export function drive(m, world, want, dt) {
       if (m.act === 'run') {
         /* A foot lands an eighth and five eighths into the cycle, which at full speed is poses 1 and 5 of 8. */
         const before = Math.floor(m.stride * 2 - .25);
-        m.stride += (m.gait ? m.rate / m.gait : 0) / 8;
+        m.stride += (m.gait ? m.rate * (1 + (DASH - 1) * m.hurry) / m.gait : 0) / 8;
         const foot = Math.floor(m.stride * 2 - .25);
         if (foot !== before) say(m, 'step', { foot: foot & 1, surface: surface(m, world) });
       }

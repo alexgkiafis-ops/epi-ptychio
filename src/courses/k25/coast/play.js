@@ -81,11 +81,11 @@ export function goal(mem, now) {
   if (now.paper) return now.paper;
   if (now.help) return lantern(now);
   if (now.area === 'tolls' && !mem.sheet) return tolls(mem, now);
-  if (now.area === 'light' && !mem.lamp) return light(now);
+  if (now.area === 'light' && !mem.lamp) return now.met ? light(now) : { text: 'Μίλα στον Αργύρη, στο τέλος του μόλου', at: ['argyris'] };
   if (mem.sheet) return now.area === 'turnstile' && mem.met && walked < 6 ? turnstile(mem, now) : now.over ? { text: 'Ο Κάμπος χτίζεται ακόμα. Γύρνα στο χωριό', at: null } : { text: 'Πέρνα τη γέφυρα, ή γύρνα στο χωριό', at: ['bridge'] };
   if (mem.bridge) return { text: 'Πάρε το χαρτί από τη Φανή', at: ['fani'] };
   if (mem.lamp) return { text: 'Πήγαινε στα διόδια της γέφυρας', at: ['floor', 'tolls'] };
-  if (walked >= 6) return { text: 'Πήγαινε στον φάρο, στην άκρη του μόλου', at: ['floor', 'light'] };
+  if (walked >= 6) return { text: 'Πήγαινε στον φάρο, και μίλα στον Αργύρη', at: ['argyris'] };
   return turnstile(mem, now);
 }
 
@@ -107,13 +107,13 @@ function turnstile(mem, now) {
     if (!r?.ready) return { text: walked === 0 ? 'Στάσου στον κύκλο Κλειδωμένο' : walked === 1 ? 'Γύρνα στον κύκλο Κλειδωμένο' : 'Γύρνα στον κύκλο με το >', at: start };
     if (r.over) return { text: 'Άκου τη γιαγιά', at: ['granny'] };
     if (r.pressed) return { text: `Λέξη ${word}: ${r.pressed.from === r.pressed.to ? 'κάνε τον γύρο ως τον κύκλο' : 'μπες στον κύκλο'} ${name(TURNSTILE, r.pressed.to)}`, at: ['floor', 'turnstile', { state: r.pressed.to }] };
-    return { text: `Λέξη ${word}: περπάτα τη ράγα ${r.letter}`, at: ['floor', 'turnstile', { plate: [r.at, r.letter] }] };
+    return { text: `Λέξη ${word}: περπάτα το βέλος ${r.letter}`, at: ['floor', 'turnstile', { plate: [r.at, r.letter] }] };
   }
   const made = r?.word ?? '', n = made.length;
   if (r?.over) return { text: 'Άκου τη γιαγιά', at: ['granny'] };
-  if (!r?.ready && !n) return { text: yes ? 'Περπάτα μια λέξη που παίρνει ΝΑΙ' : 'Περπάτα μια λέξη τριών γραμμάτων με ΟΧΙ', at: start };
-  if (yes) return n ? { text: `Λέξη ${short(made)}: συνέχισε, ή πάτα «Τέλος λέξης»`, at: null } : { text: 'Περπάτα μια λέξη που παίρνει ΝΑΙ', at: null };
-  return { text: n === long ? `Λέξη ${made}: πάτα «Τέλος λέξης»` : n > long ? 'Πάνω από τρία γράμματα: «Σβήσε τη λέξη»' : n ? `Λέξη ${made}: θέλει τρία γράμματα, και ΟΧΙ` : 'Περπάτα μια λέξη τριών γραμμάτων με ΟΧΙ', at: null };
+  if (!r?.ready && !n) return { text: 'Πήγαινε στον κύκλο με το >, για καινούργια λέξη', at: start };
+  if (yes) return n ? { text: `Λέξη ${short(made)}: συνέχισε, ή πάτα «Τέλος λέξης»`, at: null } : { text: 'Φτιάξε μια λέξη που τελειώνει στον διπλό κύκλο', at: null };
+  return { text: n === long ? `Λέξη ${made}: πάτα «Τέλος λέξης»` : n > long ? 'Πάνω από τρία γράμματα: «Σβήσε τη λέξη»' : n ? `Λέξη ${made}: τρία γράμματα, τέλος στο Κλειδωμένο` : 'Τρία γράμματα, και τελείωσε στο Κλειδωμένο', at: null };
 }
 /** A long word shows its end, because that is what counts here. */
 export const short = w => w.length > 8 ? '…' + w.slice(-7) : w;
