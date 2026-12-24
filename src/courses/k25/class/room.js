@@ -20,14 +20,15 @@ export const EXIT = { x: 0, z: D + .9, r: 1.05 };
 
 export const WINDOWS = [-.9, 1.1, 3.1].map(z => ({ z0: z - .75, z1: z + .75, y0: 1, y1: 2.6 }));
 
-/** Two steps inside, in the way between the chairs, facing the class: the board with the count, the professor beside it, everybody who sleeps, and
-    at the right the one empty chair. An upright phone sees half as far to the sides, so it is turned a little to that chair. */
-export const entry = (tall = false) => ({ x: 0, z: 2.55, yaw: Math.PI - (tall ? .1 : 0), pitch: tall ? .24 : .12 });
+/** Two steps inside, in the way between the desks, facing the class: the professor beside the board, everybody who sleeps, and at the right the one
+    empty desk with its chair pulled out. The camera is turned a little to that desk, so that its chair is in the picture too, but no further:
+    it would lose the professor, who speaks, and go looking for him (aside in src/engine/shot.js). */
+export const entry = (tall = false) => ({ x: 0, z: 2.55, yaw: Math.PI - (tall ? .1 : .15), pitch: tall ? .24 : .12 });
 
-/** In his chair he looks over the heads at the board, and the camera is still his to turn. */
-export const SEATED = { yaw: Math.PI + .2, pitch: .1, reach: 1.75, up: 1.5, across: 1.6 };
-/** Between the heads of the row in front. Tall phones see the whole width of the board only from further back, so for them it is the same place. */
-export const DROWSY = { from: { x: 1.25, y: 1.62, z: 2.2 }, at: { x: 0, y: 1.58, z: -D } };
+/** At his desk he looks over the heads at the board, and the camera is still his to turn. */
+export const SEATED = { yaw: Math.PI + .3, pitch: .2, reach: 1.75, up: 1.3, across: 1.6 };
+/** From his own head, over the row in front. Tall phones see the whole width of the board only from further back, so for them it is the same place. */
+export const DROWSY = { from: { x: 1.9, y: 1.6, z: 2.3 }, at: { x: 0, y: 1.58, z: -D } };
 export const PROF = { left: { x: -4.05, z: -3.45, yaw: .5 }, right: { x: 4.05, z: -3.5, yaw: -.5 } };
 
 const NECK = 1.5, FRONT = .5, ASIDE = .8, BESIDE = .12, GAP = 1.15;

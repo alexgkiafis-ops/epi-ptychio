@@ -44,6 +44,18 @@
 .answer-sheet .rule i{font-style:normal;color:var(--pencil)}
 .answer-sheet .lines .rule.cur{background:#fff8e2;border-color:var(--ink)}
 .answer-sheet .caret{display:inline-block;width:.16rem;height:1.2em;margin-left:.15rem;vertical-align:-.2em;background:#c98a12}
+/* A line of a proof can change places. Its two arrows stand beside it on a wide screen, one above the other on a narrow one. */
+.answer-sheet .lines .moves{--mv:4.6rem;padding-right:calc(var(--mv) + 2.1rem);min-height:2.3rem;background:rgba(255,248,226,.45)}
+.answer-sheet .lines .move{position:absolute;top:.15rem;right:.1rem;display:flex;gap:.3rem}
+#ui .answer-sheet .move button{display:grid;place-items:center;width:2.1rem;height:2rem;padding:0;background:#fff8e2;border:.1rem solid var(--ink);box-shadow:none;color:var(--ink);font:700 1.25rem/1 Commissioner,system-ui,sans-serif;cursor:pointer;text-decoration:none}
+#ui .answer-sheet .move button:disabled{opacity:.25;cursor:default}
+#ui .answer-sheet .move button:not(:disabled):hover{background:var(--tag)}
+.answer-sheet .lines .moves.ok::after{right:calc(var(--mv) + .8rem)}
+/* What is below the edge of a box: a slip that says how much, and goes there. */
+#ui .answer-sheet .under:not([hidden]){align-self:end;justify-self:center;position:relative;z-index:2;display:block;flex:none;margin:0;padding:.28rem .9rem .36rem;background:var(--tag);border:.12rem solid var(--ink);box-shadow:.12rem .12rem 0 rgba(28,18,8,.35);color:var(--ink);font:700 1.05rem/1.2 Commissioner,system-ui,sans-serif;cursor:pointer}
+#ui .answer-sheet .under[data-of=lines]{grid-area:3/1}
+#ui .answer-sheet .do .under:not([hidden]){align-self:center;margin-top:-2.7rem}
+.answer-sheet[data-phase=read] .under[data-of=lines]{display:none!important}
 /* Whoever reads it: the line under his eyes, a tick, and a red line under what does not hold. */
 .answer-sheet .lines li.eyes{background:var(--tag)}
 .answer-sheet .lines li.ok::after{content:'';position:absolute;right:.7rem;top:.45rem;width:.45rem;height:.85rem;border:solid var(--mark);border-width:0 .17rem .17rem 0;transform:rotate(40deg)}
@@ -95,12 +107,17 @@
   #ui .answer-sheet .bits button{min-height:44px;align-items:center;padding:.2rem .6rem .28rem;font-size:1rem;line-height:1.28}
   #ui .answer-sheet .bits .tile{min-width:40px;min-height:44px;font-size:1.35rem}
   .answer-sheet[data-ask=grammar] .bits{gap:.3rem}
+  .answer-sheet .lines .moves{--mv:88px;min-height:42px}
+  #ui .answer-sheet .move button{width:42px;height:40px}
+  #ui .answer-sheet .do .under:not([hidden]){margin-top:-2.3rem}
+  #ui .answer-sheet .under:not([hidden]){font-size:.95rem;padding:.2rem .7rem .26rem}
 }
 @media(orientation:portrait){
   .exam-sheet.answer-sheet .notes b{max-width:9.2rem}
   .exam-sheet.answer-sheet{height:auto;top:calc(.5rem + var(--goal,0px));left:.4rem;right:.4rem;width:auto;margin:0;padding:.6rem .8rem;grid-template:auto auto minmax(6.5rem,1fr) auto/minmax(0,1fr);gap:.45rem}
   .exam-sheet.answer-sheet:not([data-phase=read]) .words,.answer-sheet :is(header,.words){grid-column:1}
   .answer-sheet .do{grid-area:4/1;max-height:52vh}
+  .answer-sheet[data-ask=order] .do{max-height:60vh}
   .exam-sheet.answer-sheet[data-phase=read] .words{grid-area:2/1/4/2}
   .exam-sheet.answer-sheet[data-phase=read] .do{grid-area:4/1}
   .exam-sheet.answer-sheet[data-phase=read]{grid-template-rows:auto minmax(0,1fr) 0 auto}
@@ -108,4 +125,7 @@
   .answer-sheet.told .tell{font-size:1.2rem;padding:.2rem 0}
   .exam-sheet.answer-sheet:not([data-phase=read]) .asks:not([hidden]){font-size:1rem}
   #ui .answer-sheet .bits button{min-height:46px;align-items:center;font-size:1.06rem;line-height:1.32}
+  .answer-sheet .lines .moves{--mv:48px;min-height:84px;padding-right:calc(var(--mv) + 1.7rem)}
+  .answer-sheet .lines .move{flex-direction:column;gap:3px}
+  #ui .answer-sheet .move button{width:46px;height:38px}
 }

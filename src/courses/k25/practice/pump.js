@@ -5,6 +5,7 @@ import { count, reverse } from '../../../theory/words.js';
 import { loop, run } from '../../../theory/automata.js';
 import { choice, near, num, ε } from './kit.js';
 import { ALL6, oneWord } from './asks.js';
+import { read } from './doing.js';
 import { draw, name, seen, spell } from './langs.js';
 
 const A = w => count(w, 'a'), B = w => count(w, 'b'), rowed = w => /^a*b*$/.test(w), half = w => w.slice(0, w.length / 2), double = w => w.length % 2 === 0 && half(w) + half(w) === w;
@@ -17,7 +18,7 @@ export const pumpWord = r => {
   const w = r.of(['aaabbb', 'aabb', 'ababab', 'aaab', 'aabaa', 'abbab']), c = r.of(splits(w, 3 + r.int(2))), i = r.of([0, 2, 3]), good = pump(c, i);
   const bad = [pump(c, 1), pump(c, i + 1), pump(c, i ? i - 1 : 2), c.x + c.y.repeat(i), c.y.repeat(i) + c.z, pump(c, 0)].filter(v => v !== good);
   return choice(r, {
-    ask: `Ποια λέξη είναι η xyⁱz για i = ${i};`, show: cutShow(w, c), right: [ε(good), i ? `Γράφεις το y ${i} φορές και αφήνεις τα x και z όπως είναι.` : 'Με i = 0 το y φεύγει και μένει η xz.'],
+    hand: 'word', ask: `Ποια λέξη είναι η xyⁱz για i = ${i};`, show: cutShow(w, c), right: [ε(good), i ? `Γράφεις το y ${i} φορές και αφήνεις τα x και z όπως είναι.` : 'Με i = 0 το y φεύγει και μένει η xz.'],
     wrong: bad.map(v => { const k = upto(5, j => pump(c, j) === v); return [ε(v), k !== undefined ? `Αυτή βγαίνει για i = ${k}. Για i = ${i} βγαίνει ${ε(good)}.` : `Λείπει ένα κομμάτι. Και το x και το z μένουν στη λέξη, άρα βγαίνει ${ε(good)}.`]; })
   });
 };
@@ -51,7 +52,10 @@ export const wordFor = r => {
   const lose = all.filter(([, f]) => !wins(has, f)).map(([k, f]) => { const p = [3, 4, 5].find(q => !beats(has, f(q), q)), c = splits(f(p), p).find(s => escape(has, s) === null); return [k, `Ανήκει στην L, αλλά για n = ${p} ο αντίπαλος κόβει x = ${ε(c.x)}, y = ${c.y}, και κάθε xyⁱz μένει μέσα στην L.`]; });
   const fixed = Object.entries(FIXED).filter(([, w]) => has(w)).map(([k, w]) => [k, `Έχει πάντα ${w.length} γράμματα. Αν ο αντίπαλος πει n = 100, η λέξη είναι πολύ μικρή.`]);
   const stray = Object.entries(STRAY).filter(([k, f]) => !of[k] && [3, 4, 5].every(p => !has(f(p)))).map(([k, f]) => [k, `Δεν ανήκει στην L: για n = 3 είναι η ${f(3)}. Η λέξη που δίνεις πρέπει να ανήκει.`]);
-  return choice(r, { ask: 'Θέλεις να δείξεις με το Θεώρημα Άντλησης ότι η L δεν είναι κανονική. Ο αντίπαλος λέει το n. Ποια λέξη δίνεις;', show: language(t), right: [good[0], 'Ανήκει στην L, έχει τουλάχιστον n γράμματα, και όπου κι αν κοπεί, κάποιο i βγάζει την xyⁱz έξω.'], wrong: [...r.some(lose, 2), ...r.some(fixed, 1), ...r.some(stray, 1)] });
+  const N = 3 + r.int(2), hand = { kind: 'write', tiles: ['a', 'b'], max: 5 * N, best: good[1](N), ask: `Δείχνεις ότι η L δεν είναι κανονική. Ο αντίπαλος λέει n = ${N}. Γράψε τη λέξη που του δίνεις.`, check: a => has(read(a)) && read(a).length >= N && beats(has, read(a), N),
+    why: a => { const w = read(a); if (!has(w)) return `Η ${ε(w)} δεν ανήκει στην L. Η λέξη που δίνεις πρέπει να ανήκει.`; if (w.length < N) return `Η ${ε(w)} έχει λιγότερα από ${N} γράμματα. Το θεώρημα θέλει τουλάχιστον n.`; const c = splits(w, N).find(s => escape(has, s) === null);
+      return c ? `Ο αντίπαλος κόβει x = ${ε(c.x)}, y = ${c.y}, z = ${ε(c.z)}. Τότε κάθε xyⁱz μένει μέσα στην L, και δεν έδειξες τίποτα.` : `Όπου κι αν την κόψει, κάποιο i βγάζει την xyⁱz έξω. Στην απόδειξη, για κάθε n, γράφεις ${good[0]}.`; } };
+  return choice(r, { hand, ask: 'Θέλεις να δείξεις με το Θεώρημα Άντλησης ότι η L δεν είναι κανονική. Ο αντίπαλος λέει το n. Ποια λέξη δίνεις;', show: language(t), right: [good[0], 'Ανήκει στην L, έχει τουλάχιστον n γράμματα, και όπου κι αν κοπεί, κάποιο i βγάζει την xyⁱz έξω.'], wrong: [...r.some(lose, 2), ...r.some(fixed, 1), ...r.some(stray, 1)] });
 };
 
 /* ---------- Which cut? ---------- */
@@ -61,7 +65,8 @@ export const legal = r => {
   for (let i = 0; i <= w.length; i++) for (let j = i; j <= w.length; j++) all.push({ x: w.slice(0, i), y: w.slice(i, j), z: w.slice(j) });
   const long = c => c.x.length + c.y.length, why = c => !c.y ? 'Το y είναι η ε, και το θεώρημα λέει y ≠ ε.' : long(c) > p ? `Το xy έχει ${long(c)} γράμματα, και επιτρέπονται το πολύ ${p}.` : `Το y δεν είναι η ε, και το xy έχει ${long(c) === 1 ? '1 γράμμα' : `${long(c)} γράμματα`}, όχι πάνω από ${p}.`;
   const one = r.of(all.filter(c => c.y && long(c) <= p)), empty = r.some(all.filter(c => !c.y && long(c) <= p), 1), far = r.some(all.filter(c => c.y && long(c) > p && long(c) < p + 4), 3);
-  return choice(r, { ask: `Ο αντίπαλος είπε n = ${p} και κόβει τη λέξη ${w} σε xyz. Ποιο κόψιμο επιτρέπει το Θεώρημα Άντλησης;`, right: [cutSay(one), why(one)], wrong: [...empty, ...far].map(c => [cutSay(c), why(c)]) });
+  const of3 = a => ({ x: w.slice(0, a[0]), y: w.slice(a[0], a[1]), z: w.slice(a[1]) }), k = 1 + r.int(p - 1), hand = { kind: 'cut', word: w, names: ['x', 'y', 'z'], best: [k, k + 1], ask: `Είσαι ο αντίπαλος, με n = ${p}. Κόψε τη λέξη σε xyz όπως επιτρέπει το Θεώρημα Άντλησης, με x ≠ ε.`, check: a => { const c = of3(a); return !!c.x && !!c.y && long(c) <= p; }, why: a => of3(a).x ? why(of3(a)) : 'Το x είναι η ε. Εδώ θέλουμε x ≠ ε.' };
+  return choice(r, { hand, ask: `Ο αντίπαλος είπε n = ${p} και κόβει τη λέξη ${w} σε xyz. Ποιο κόψιμο επιτρέπει το Θεώρημα Άντλησης;`, right: [cutSay(one), why(one)], wrong: [...empty, ...far].map(c => [cutSay(c), why(c)]) });
 };
 /** A word that was a bad choice: which cut saves the opponent? */
 export const survives = r => {
@@ -69,7 +74,9 @@ export const survives = r => {
   const w = r.of(words), p = 3 + r.int(2), all = splits(w, p).map(c => [c, escape(inside, c)]), safe = all.filter(([, i]) => i === null), lost = all.filter(([, i]) => Number.isInteger(i));
   if (!safe.length || lost.length < 2) return null;
   const [g] = r.of(safe);
-  return choice(r, { ask: `Κάποιος έδωσε για n = ${p} τη λέξη ${w}, και δεν ήταν καλή επιλογή. Με ποιο κόψιμο η xyⁱz μένει μέσα στην L για κάθε i;`, show: language(t, `w = ${w}`), right: [cutSay(g), `Για i = 0, 2, 3 βγαίνουν ${[0, 2, 3].map(i => ε(pump(g, i))).join(', ')}, και όλες ανήκουν στην L.`], wrong: lost.map(([c, i]) => [cutSay(c), `Με i = ${i} βγαίνει η ${ε(pump(c, i))}, που δεν ανήκει στην L.`]) });
+  const of3 = a => ({ x: w.slice(0, a[0]), y: w.slice(a[0], a[1]), z: w.slice(a[1]) }), out = a => { const c = of3(a), i = escape(inside, c); return !c.y ? 'Το y είναι η ε, και το θεώρημα λέει y ≠ ε.' : c.x.length + c.y.length > p ? `Το xy έχει πάνω από ${p} γράμματα.` : i === null ? null : `Με i = ${i} βγαίνει η ${ε(pump(c, i))}, που δεν ανήκει στην L.`; };
+  const hand = { kind: 'cut', word: w, names: ['x', 'y', 'z'], best: [g.x.length, g.x.length + g.y.length], ask: `Είσαι ο αντίπαλος, με n = ${p}. Κόψε τη λέξη ώστε η xyⁱz να μένει μέσα στην L για κάθε i.`, check: a => !out(a), why: a => out(a) ?? `Για i = 0, 2, 3 βγαίνουν ${[0, 2, 3].map(i => ε(pump(of3(a), i))).join(', ')}, και όλες ανήκουν στην L.` };
+  return choice(r, { hand, ask: `Κάποιος έδωσε για n = ${p} τη λέξη ${w}, και δεν ήταν καλή επιλογή. Με ποιο κόψιμο η xyⁱz μένει μέσα στην L για κάθε i;`, show: language(t, `w = ${w}`), right: [cutSay(g), `Για i = 0, 2, 3 βγαίνουν ${[0, 2, 3].map(i => ε(pump(g, i))).join(', ')}, και όλες ανήκουν στην L.`], wrong: lost.map(([c, i]) => [cutSay(c), `Με i = ${i} βγαίνει η ${ε(pump(c, i))}, που δεν ανήκει στην L.`]) });
 };
 export const cycle = r => {
   const m = draw(r, 2).machine, w = spell(r, 4 + r.int(2)), c = loop(m, w), at = run(m, w).map(s => s.at[0]), bad = [];

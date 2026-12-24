@@ -24,7 +24,7 @@ export const AT = {
   berth: { x: -13.6, z: -11.5, yaw: Math.PI / 2 }, ring: { x: -11, z: -12.5 }, plank: { x: -11.3, z: -11.5 }, sign: { x: .5, z: -11.6 }, signs: { x: 21, z: .1 },
   rope: { x: -10.3, y: 1, z: -12.6 }, engine: { x: -10.3, y: 1, z: -9.6 }, trial: { x: 24.7, y: 1, z: -11.2 },
   granny: { boat: { x: -8.9, z: -14.4, yaw: 1.2, y: 1 }, bench: { x: 22.2, z: -10.7, yaw: 0, y: 1 } }, stathis: { x: 17.8, z: -10.7, yaw: 0, y: 1 },
-  board: { x: 38.84, z: -3.86 }, keys: { x: 40.45, z: -3.3 }, seat: 37.45, book: { x: 14.6, z: 9.9 },
+  board: { x: 38.84, z: -3.86 }, keys: { x: 40.45, z: -3.3 }, seat: 37.45, book: { x: 14.8, z: 9.8 },
   /* The way of the boat with the crates, from the berth round to the bridge, and where one gets off at the far end. */
   way: [[-13.6, -11.5], [-20, -15], [-20, -41], [-13, -47.9], [-3.2, -47.9]], far: { x: -2.6, z: -45.3, yaw: 0 }, cable: { boat: { x: -9.4, y: 6, z: -7.6 }, bench: { x: 23.9, y: 6, z: -12.4 } }
 };

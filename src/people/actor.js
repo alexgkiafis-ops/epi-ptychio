@@ -18,6 +18,10 @@
    he is there to listen, and then stands again as it stood. Told to look at somebody or something else, it does that instead.
    look('ahead'): straight on whatever happens, for those who do not lift their eyes from their papers. Asleep, nobody looks.
    give: metres it lets itself be pushed off its post before it stands firm (default .45). bump(actor): called when the player walks into it.
+   The circle that stops whoever walks into it is r * .78, or model.girth if the model has one: a bird, with its wings (people.js).
+   A bird whose beak (model.beak) reaches further ahead than BEAK, a stork, keeps it out of the player's face: while he stands before it
+   and near, its head is turned aside, whether it talks to him, looks elsewhere or just stands there. A crow or a gull does so only
+   when he is as near as he can get.
    lightAt(x, z): the place's own, so that it is darker in the shade. All its shadows in a scene are one draw call.
    Floors: it walks as the pigeon does, a step of .2 up or down at a time, and steps off a ledge of up to LEDGE (steer.js). Where the
    floor ends deeper than that it stops: it is never walked or pushed over an edge.
@@ -35,6 +39,9 @@ import { miss, once } from './names.js';
 import { LEDGE, footing, pace, route } from './steer.js';
 
 const GRAVITY = 20, HERO = .34, TURN = 7, ARRIVE = .08;
+/* A beak that reaches further ahead than BEAK is a long one: its owner turns its head aside by up to ASIDE while the player is before it
+   within NEAR of its tip, whether it looks at him or not. One longer than SHORT does so only from BRIEF: when he is in its face. */
+const BEAK = .55, SHORT = .4, ASIDE = .78, NEAR = .8, BRIEF = .3;
 /* After its last word it goes on looking at the player for LINGER seconds, and longer if he has not gone away. */
 const LINGER = 2.5, LOOKS = ['hero', 'ahead'], SEATED = ['sit', 'sleep', 'knit', 'give'];
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), cm = v => +v.toFixed(2);
@@ -60,10 +67,13 @@ function shades(scene) {
 
 export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0, yaw = 0, y = 0, scene, world, lightAt = null, give = .45, shadow = true, bump = null }) {
   const r = model.r, b = body(x, y, z, r * .8, model.tall * .9), root = model.root, shade = shadow ? shades(scene) : null;
-  /* Others cannot walk through it, but the camera can. */
-  const solid = circle(x, z, r * .78, 0, model.tall * .9, { tag: 'actor', cam: false });
+  /* Others cannot walk through it, but the camera can. A bird is an egg with a wing at each side, wider than its build: its girth. */
+  const solid = circle(x, z, model.girth ?? r * .78, 0, model.tall * .9, { tag: 'actor', cam: false });
+  /* A beak as long as a stork's would be in the face of whoever it looks at from near. From there it looks with one eye, as birds do. */
+  const beak = (model.beak ?? 0) > SHORT ? model.beak : 0, wary = beak > BEAK ? NEAR : BRIEF;
   const a = { id, name, voice, model, x, y, z, yaw, r, tall: model.tall, bump };
-  const post = { x, z }, sway = { x: 0, z: 0, vx: 0, vz: 0 }, aim = [0, 0], extra = { look: null, talk: false, seat: undefined, carry: false };
+  const post = { x, z }, sway = { x: 0, z: 0, vx: 0, vz: 0 }, aim = [0, 0, 0], extra = { look: null, talk: false, seat: undefined, carry: false };
+  let eye = 1;   /* which way a long beak is turned aside */
   let standing = 'idle', act = 'idle', began = 0, shown = -1, target = null, way = null, turning = null, seat = null, light = 1, cells = -1, pushed = 0, calm = 9, home = false, slot = -1;
   /* heed: it talks to the player, or did a moment ago. quiet: seconds since its mouth stopped. near: while he is within this, he is
      still listening. back: how it stood before it turned to him. */
@@ -207,13 +217,25 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     if (p === shown) return;
     shown = p;
     if (began < 0) began = p;
+    /* how far a beak has to be from the player, as an angle: he is before it, and near */
+    let clear = 0, off = 0;
+    if (beak && who && act !== 'sleep' && Math.abs((who.y ?? 0) - b.y) < model.tall) {
+      const dx = who.x - b.x, dz = who.z - b.z;
+      off = turn(a.yaw, Math.atan2(dx, dz));
+      if (Math.abs(off) > .2) eye = off > 0 ? -1 : 1;
+      clear = ASIDE * Math.max(0, Math.min(1, (beak + HERO + wary - Math.hypot(dx, dz)) / wary)) * (hero ? 1 : Math.max(0, Math.min(1, (1.4 - Math.abs(off)) / .4)));
+    }
     if (t) {
       const dx = t.x - b.x, dz = t.z - b.z, far = Math.hypot(dx, dz);
       /* the player's eyes, another actor's, or the point itself */
       const high = hero ? (t.y ?? b.y) + 1.36 : t.tall ? t.y + t.tall * .8 : t.y ?? b.y + model.eye;
       aim[0] = turn(a.yaw, Math.atan2(dx, dz)); aim[1] = Math.atan2(high - b.y - model.eye, Math.max(.3, far));
+      /* looking at him, it turns one eye to him. Looking elsewhere, its head goes on by what is missing */
+      const by = Math.max(-1.5, Math.min(1.5, aim[0])) * .66 - off;
+      aim[2] = hero ? eye * clear : Math.abs(by) < clear ? (Math.abs(by) > .1 ? Math.sign(by) : eye) * (clear - Math.abs(by)) : 0;
       extra.look = Math.abs(aim[0]) < 2 ? aim : null;
-    } else extra.look = null;
+    } else if (clear) { aim[0] = aim[1] = 0; aim[2] = (Math.abs(off) > .1 ? -Math.sign(off) : eye) * Math.max(0, clear - Math.abs(off)); extra.look = aim; }
+    else extra.look = null;
     extra.seat = seat ?? undefined; extra.carry = model.hold.children.length > 0;
     model.strike(act, (p - began) / POSES, extra);
     if (tone && lightAt) { light += (lightAt(b.x, b.z) - light) * .4; tone.setRGB(.62 + .38 * light, .64 + .36 * light, .76 + .24 * light); }

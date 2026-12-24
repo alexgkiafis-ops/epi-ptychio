@@ -7,6 +7,7 @@
 
    Where things are and what moves is asked of room.js by the names in its header. Whatever is not there is left out, nothing breaks. */
 import { role } from '../../../people/cast.js';
+import { folk } from '../tower/folk.js';
 import { person } from '../../../people/people.js';
 import { differ } from '../../../theory/automata.js';
 import { accepts as gives, parse, toNFA } from '../../../theory/regex.js';
@@ -37,6 +38,9 @@ const LOOKS = {
   tasos: { name: 'Τάσος', voice: { like: 'argyris', pitch: .9 }, look: { species: 'bear', build: 'broad', top: ['tracksuit', '#c9785f'], bottom: 'tracksuit', extras: ['frappe'] } }
 };
 
+/* The carter of the coast: a hedgehog in a waistcoat, a cap against the sun. */
+const CARTER = { species: 'hedgehog', build: ['short', { tall: 1.34, round: .8 }], top: ['vest', '#6a7a4a', '#e8d6b0'], bottom: ['trousers', '#5a4a3a'], shoes: ['boots', '#5a3a22'], extras: ['cap'], hat: '#8a5a3a', hat2: '#e8d6b0', face: { lids: .3 } };
+
 export function createPlace(game) {
   const { mem, shared } = game, h = game.hero, keep = () => game.keep();
   const room = createRoom(game), { scene, world } = room, P = { ...room.points, marina: { ...room.points.marina, x: room.points.marina.x + 1.3 } }, spots = [], does = (what, ...a) => room[what]?.(...a);
@@ -46,7 +50,11 @@ export function createPlace(game) {
   /* ---------- People ---------- */
   const who = (id, at) => { const { look, ...o } = LOOKS[id]; return game.actor({ id, ...o, model: person(look), ...at, give: .1 }); };
   const granny = game.actor({ ...role('granny'), ...P.grannyDoor, give: .2 });
-  const WHO = { granny, lena: sheets().lena ? null : who('lena', P.lenaYard), marina: sheets().marina ? null : who('marina', P.marina), tasos: sheets().tasos ? null : who('tasos', P.tasos) };
+  /* Who else is in the plain. The carter brought the fish of the coast over the bridge and waits for the train as everybody does. The miller and the
+     station mistress stand in the queue of the tower (docs/world.md) until the sun has set: then they are home again. */
+  const carter = P.carter && game.actor({ id: 'carter', name: 'Καροτσέρης', voice: { like: 'guard', pitch: 1.08, rough: .2 }, model: person(CARTER), ...P.carter, give: .1 });
+  const home = shared.lit?.sun ? { miller: P.miller && game.actor({ ...folk('miller'), ...P.miller, give: .1 }), mistress: P.mistress && game.actor({ ...folk('stationmistress'), id: 'mistress', ...P.mistress, give: .1 }) } : {};
+  const WHO = { carter, ...home, granny, lena: sheets().lena ? null : who('lena', P.lenaYard), marina: sheets().marina ? null : who('marina', P.marina), tasos: sheets().tasos ? null : who('tasos', P.tasos) };
 
   /* ---------- Talk: one after the other, as on the coast ---------- */
   const line = [];
@@ -70,7 +78,7 @@ export function createPlace(game) {
   /** From the south, high enough for all of a line: what is written there stands upright, and it is read from left to right. */
   const desk_ = { from: { x: 27.2, y: 8.4, z: -16.2 }, at: { x: 27.2, y: 2.8, z: -28.6 }, across: 21 };   /* what Lena wants, what he has written, and the rails of it, under the panel */
   /** The whole automaton and the question painted under it, wherever he stands on it. */
-  const wide_ = f => ({ ...f.frame, reach: f.frame.reach + 2.2, across: 19, about: { ...f.frame.about, z: f.frame.about.z + .6, k: .8 } });
+  const wide_ = f => ({ ...f.frame, reach: f.frame.reach + 2.6, across: 19, about: { ...f.frame.about, z: f.frame.about.z + 2, k: .8 } });
   const over_ = r => { const { x0, x1, z0, z1 } = r.box, w = Math.max(10, x1 - x0), x = (x0 + x1) / 2, z = (z0 + z1) / 2; return { from: { x, y: 2.5 + w * .5, z: z + 3 + w * .42 }, at: { x, y: 1.4, z: z - .6 }, across: w + 3 }; };
   /** One thing at a time: whatever is being shown keeps the next lever waiting, and the goal says what it is. */
   let busy = null;
@@ -323,13 +331,14 @@ export function createPlace(game) {
     return tell('granny', L.BACK.after);
   });
   const sign = m => [m.sign.asks, m.sign.letters, ...m.sign.language && (m.id !== 'silo2' || mem.complement) ? [m.sign.language] : []].join('\n');
-  /* The question and the letters, painted large on the floor below the drawing, where one reads it from: the board on a post is too small for that. */
+  /* The question and the letters, painted large on the floor below the drawing, where one reads it from: the board on a post is too small for that.
+     It is there while the floor is framed, when all of it is in the picture and upright. Whoever walks past sees the drawing alone. */
   const signs = {};
-  /* On the paving beside every lantern of the road: what one practises there, painted for whoever comes along the road. */
-  ROADSIDE.forEach((text, i) => { const p = room.pads?.[i], w = p && p.w - .5; if (text && p) game.writing({ at: { x: p.x, y: 1.03, z: p.z }, face: 'up', look: i < 6 ? 0 : i < 10 ? Math.PI : Math.PI / 2, w: i < 10 ? w : p.d - .5, h: 3, fine: 30, tint: '#2a1a0c', fog: true, draw(pen) { pen.text(text, (i < 10 ? w : p.d - .5) / 2, 1.5, { size: .66, ink: '#fff' }); } }); });
+  /* On the post of every lantern of the road hangs a plate: what one practises there. It is written on both of its sides, and read whole from the road. */
+  ROADSIDE.forEach((text, i) => { if (text) for (const p of room.plates?.[i] ?? []) game.writing({ ...p, text }); });
   function paint(id) {
     const { x0, x1, z1 } = room.floors[id], lines = sign(FLOORS[id]).split('\n').flatMap(l => l.length > 44 ? l.split(/(?<=,) /) : [l]), h = lines.length * .74 + .1;
-    signs[id] ??= game.writing({ at: { x: (x0 + x1) / 2, y: 1.06, z: z1 - .35 - h / 2 }, face: 'up', look: Math.PI, w: x1 - x0 - .8, h, fine: 48, tint: '#2a1a0c', fog: true, draw() {} });
+    signs[id] ??= game.writing({ at: { x: (x0 + x1) / 2, y: 1.06, z: z1 - .35 - h / 2 }, face: 'up', look: Math.PI, w: x1 - x0 - .8, h, fine: 34, tint: '#2a1a0c', fog: true, draw() {} });
     signs[id].draw(pen => lines.forEach((l, i) => pen.text(l, (x1 - x0 - .8) / 2, .42 + i * .74, { size: i ? .6 : .7, ink: '#fff', wide: x1 - x0 - 1 })));
   }
   function dressSwitch() {
@@ -552,6 +561,9 @@ export function createPlace(game) {
   spots.push(granny.spot({ id: 'granny', when: free, do: talkGranny }));
   for (const [id, f] of [['lena', talkLena], ['marina', talkMarina], ['tasos', talkTasos]]) if (WHO[id]) spots.push(WHO[id].spot({ id, when: () => free() && !!WHO[id] && !exam.on, do: f }));
   thing('telescope', P.telescope, 'Κοίτα', 'Κιάλι', telescope); thing('clock', P.clock, 'Κοίτα', 'Ρολόι', () => tell(null, L.LOOKS.clock));
+  for (const [id, title] of [['scarecrow', 'Σκιάχτρο'], ['tank', 'Δεξαμενή νερού'], ['shed', 'Αποθήκη του σταθμού'], ['sackCart', 'Κάρο με σακιά']]) thing(id, P[id], 'Κοίτα', title, () => tell(null, L.LOOKS[id]), { reach: 2 });
+  if (carter) spots.push(carter.spot({ id: 'carter', when: free, do: () => { const t = L.LOCALS.carter; tell('carter', shared.lit?.train ? t.train : mem.carter ? t.again : t.first).then(() => { if (!mem.carter) did('carter'); }); } }));
+  for (const id of ['miller', 'mistress']) if (home[id]) spots.push(home[id].spot({ id, when: free, do: () => tell(id, L.LOCALS[id]) }));
   thing('mill', P.millDoor, 'Διάβασε', 'Χαρτί στον μύλο', () => tell(null, shared.lit?.mills ? L.LOOKS.millOpen : L.LOOKS.mill));
   thing('signal-lever', P.signalLever, 'Τράβα', 'Μοχλός της δοκιμής', pullSignal, { peck: true, when: () => !mem.signal && !R.signal.held });
   thing('board-lever', P.boardLever, 'Τράβα', 'Μοχλός της δοκιμής', () => mem.wish ? pullBoard() : tell(null, L.LOOKS.wire), { peck: true, when: () => !mem.sent });
@@ -641,9 +653,13 @@ export function createPlace(game) {
       if (!w && writing) { writing = false; if (shown === 'board') hidePanel(); }
       if (crating && !near(P.crate, h, 5)) { crating = null; hidePanel(); }
       move(); guests();
+      /* Whoever and whatever is too far to be made out is not drawn: the plain is 170 m long, and from one end one sees the other. */
+      for (const a of Object.values(WHO)) if (a?.model?.root) a.model.root.visible = near(a, h, a.model.root.visible ? 84 : 78);
+      for (const [id, f] of Object.entries(F)) { const q = room.floors?.[id]; if (q && f.group) f.group.visible = near({ x: (q.x0 + q.x1) / 2, z: (q.z0 + q.z1) / 2 }, h, f.group.visible ? 84 : 78); }
       const on = busy || paper ? frameOn : area === 'station' ? (reading && R[reading].inside(body.x, body.z, frameOn === R[reading] ? 2.6 : 1.5) ? R[reading] : writing ? desk : !mem.signal && mem.lena > 1 && R.signal.inside(body.x, body.z, frameOn === R.signal ? 1.9 : .5) ? R.signal : null)
         : area === 'switch' && !mem.switch ? ['mountain', 'silo2', 'back'].map(id => F[id]).find(f => f.inside(body.x, body.z, frameOn === f ? 1.9 : .5)) ?? null : area === 'silo' && !mem.crate && F.silo.inside(body.x, body.z, frameOn === F.silo ? 1.9 : .5) && !crating ? F.silo : null;
       if (on !== frameOn) { frameOn = on; game.frame(on ? on === desk ? desk_ : area === 'station' ? on.frame : wide_(on) : null, .9); }
+      for (const id in signs) { const seen = frameOn === F[id]; if (signs[id].seen !== seen) { signs[id].seen = seen; signs[id].show(seen); } }
       /* What the board of the signal says now, while he works on its rails: with a «?», and then with the star where he has put it. */
       if (on === R.signal && !busy && !paper) { const key = `signal ${R.signal.missing ? '?' : R.signal.words}`; if (shown !== key) { hidePanel(); show(() => row(written(R.signal.tree, R.signal.missing ? [] : null)), key); } } else if (shown?.startsWith?.('signal')) hidePanel();
       if ((glint -= dt) < 0) { glint = 4; for (const id of BOOKS) { const p = bookAt(id); if (p && !hasBook(game, id) && near(p, h, 7)) game.sound('glint', { x: p.x, z: p.z, far: 3 }); } }

@@ -2,11 +2,12 @@
    What a sheet looks like as data: the header of answer.js.
 
      open(part, state?) → a part being answered. state: plain data, what save() gave
-       rows()        what stands on the paper, from top to bottom: [{ id, html, press?, kind }]. kind: 'typed' | 'pencil' | 'slot' | 'rule'
+       rows()        what stands on the paper, from top to bottom: [{ id, html, press?, move?, kind }]. kind: 'typed' | 'pencil' | 'slot' | 'rule'. move: { up, down } where it may go
        ask()         { q, key, note?, pieces: [{ id, html, kind?, off? }] }   what is asked now. key: changes when the question does. off: tried already
-       press(kind, id) → true if something changed. kind: 'piece', or 'row' (a line or a hole on the paper)       undo()   the last thing back
+       press(kind, id) → true if something changed. kind: 'piece', 'row' (a line or a hole on the paper), or 'up' and 'down' (a line of a proof goes one place on)       undo()   the last thing back
        ready         may it be read?       count → [how many are before the one that is asked, of] or null
-       read()        → { passed: [row ids], fail: null | { row, id, says, marks: [ids], skill, more? } }       marks: every row or hole that is underlined. more: a help beside it
+       read()        → { passed: [row ids], fail: null | { row, id, says, marks: [ids], skill, more?, mend? } }       marks: every row or hole that is underlined. more: a help beside it
+                     mend: { ask, goal, kind } what he can do about it now, and which press does it: 'down', 'row', or 'other' (on another line)
        whole()       the lines for the finished paper: [{ html, kind: 'ink' | 'typed' }]      save()
      blank(part)     the state of the right answer, for a sheet that is only shown
      sheetProblems(sheet) → [text]    everything that a sheet promises and does not hold
@@ -30,21 +31,35 @@ function mix(list) {
 }
 const ink = text => ({ html: maths(text), kind: 'ink' });
 const fail = (row, id, says, marks = [id], skill) => ({ row, id, says, marks, skill });
+/* What to do about a line of a proof: it came too soon, what it needs is not on the paper, or it does not belong. */
+const MEND = {
+  early: { kind: 'down', ask: 'Η σημειωμένη γραμμή μπήκε νωρίς. Κατέβασέ την με το ↓, ώσπου να περάσει κάτω από αυτή που χρειάζεται.', goal: 'Κατέβασε τη σημειωμένη γραμμή με το ↓' },
+  lacks: { kind: 'other', ask: 'Κάποια άλλη γραμμή δεν ανήκει εδώ. Πάτα την για να φύγει, και βάλε στη θέση της αυτή που λείπει.', goal: 'Βγάλε μια γραμμή που δεν ανήκει στην απόδειξη' },
+  wrong: { kind: 'row', ask: 'Η σημειωμένη γραμμή δεν ανήκει εδώ. Πάτα την για να φύγει, και βάλε άλλη.', goal: 'Βγάλε τη σημειωμένη γραμμή' }
+};
 
 /* ----- the lines of a proof ----- */
 function order(part, state) {
   const cards = mix([...part.steps, ...part.wrong ?? []]), by = id => cards.find(c => c.id === id), N = part.steps.length;
   let put = [...state?.put ?? []], hole = state?.hole ?? put.length;
+  const room = () => put.length < N;
   return {
     rows() {
-      const rows = put.map(id => ({ id, html: maths(by(id).text), press: true, kind: 'pencil' }));
+      const rows = put.map((id, i) => ({ id, html: maths(by(id).text), press: true, move: { up: i > 0 || room() && !hole, down: i < put.length - 1 || room() && hole === put.length }, kind: 'pencil' }));
       if (put.length < N) rows.splice(hole, 0, { id: '', html: 'Εδώ μπαίνει η επόμενη πρόταση', kind: 'slot' });
       return rows;
     },
-    ask: () => ({ q: put.length < N ? put.length ? 'Ποια πρόταση μπαίνει μετά;' : 'Ποια πρόταση μπαίνει πρώτη;' : '', key: 'order', note: put.length < N && hole < put.length ? 'Η πρόταση που θα διαλέξεις μπαίνει στην κίτρινη θέση. Για να αλλάξεις τη σειρά, βγάλε και όσες γραμμές πρέπει να πάνε πιο κάτω.' : null, pieces: put.length < N ? cards.filter(c => !put.includes(c.id)).map(c => ({ id: c.id, html: maths(c.text), kind: 'card' })) : [] }),
+    ask: () => ({ q: put.length < N ? put.length ? 'Ποια πρόταση μπαίνει μετά;' : 'Ποια πρόταση μπαίνει πρώτη;' : '', key: 'order', note: put.length < N && hole < put.length ? 'Η πρόταση που θα διαλέξεις μπαίνει στην κίτρινη θέση.' : put.length > 1 ? 'Με το ↑ και το ↓ μια γραμμή αλλάζει θέση. Αν πατήσεις τη γραμμή, φεύγει.' : null, pieces: put.length < N ? cards.filter(c => !put.includes(c.id)).map(c => ({ id: c.id, html: maths(c.text), kind: 'card' })) : [] }),
     press(kind, id) {
       const at = put.indexOf(id);
       if (kind === 'row' && at >= 0) { hole = Math.min(put.length < N ? hole : N, at); put.splice(at, 1); return true; }
+      if ((kind === 'up' || kind === 'down') && at >= 0) {
+        /* The empty place is a row like the others: whoever stands beside it changes places with it. */
+        const d = kind === 'up' ? -1 : 1, to = at + d;
+        if (room() && (d < 0 ? hole === at : hole === at + 1)) { hole -= d; return true; }
+        if (to < 0 || to >= put.length) return false;
+        [put[at], put[to]] = [put[to], put[at]]; return true;
+      }
       if (kind === 'piece' && at < 0 && put.length < N && by(id)) { put.splice(hole++, 0, id); if (hole > put.length) hole = put.length; return true; }
       return false;
     },
@@ -54,9 +69,9 @@ function order(part, state) {
     read() {
       const r = check(part, put), id = put[r.at], c = by(id);
       if (r.ok) return { passed: put, fail: null };
-      if (r.kind === 'wrong') return { passed: put.slice(0, r.at), fail: fail(id, id, r.why, [id], c.skill) };
+      if (r.kind === 'wrong') return { passed: put.slice(0, r.at), fail: { ...fail(id, id, r.why, [id], c.skill), mend: MEND.wrong } };
       const need = r.needs?.[0], below = put.includes(need);
-      return { passed: put.slice(0, r.at), fail: fail(id, id, c?.early ?? `Αυτή η γραμμή στηρίζεται σε κάτι που ${below ? 'γράφεις πιο κάτω' : 'δεν έχεις γράψει'}: «${by(need)?.text}»`, [id], c?.skill) };
+      return { passed: put.slice(0, r.at), fail: { ...fail(id, id, c?.early ?? `Αυτή η γραμμή στηρίζεται σε κάτι που ${below ? 'γράφεις πιο κάτω' : 'δεν έχεις γράψει'}: «${by(need)?.text}»`, [id], c?.skill), mend: below ? MEND.early : MEND.lacks } };
     },
     whole: () => put.map(id => ink(by(id).text)),
     save: () => ({ put: [...put], hole })
@@ -119,7 +134,7 @@ export function ruled(rows, start) {
 const tilesOf = text => [...text.replace(/\s/g, '')];
 export const modelRows = part => Object.fromEntries(part.rows.map(a => [a, tilesOf(part.model[a] ?? '')]));
 function grammar(part, state) {
-  const rows = Object.fromEntries(part.rows.map(a => [a, [...state?.rows?.[a] ?? []]])), S = part.rows[0], max = part.upTo ?? 10, alphabet = [...part.alphabet];
+  const rows = Object.fromEntries(part.rows.map(a => [a, [...(state?.rows ?? part.given)?.[a] ?? []]])), S = part.rows[0], max = part.upTo ?? 10, alphabet = [...part.alphabet];
   let at = state?.at ?? S; const fails = { ...state?.fails };   /* nonterminal → how often it was its rule */
   const keys = [...part.tiles, '|', 'ε'], against = (g, n = max) => { const d = differ(g, part.has, n, { alphabet }); return d?.word === null && n > 5 ? against(g, n - 2) : d; };
   const show = body => maths(body.join('').replaceAll('|', ' | '));

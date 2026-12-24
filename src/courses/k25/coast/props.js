@@ -46,8 +46,8 @@ export function createProps(at) {
     return [
       S(placed(wear(loft([[0, 2.2], [2.6, 2.04]], 10), part(105 / 128, 1)), turn), '#fff6ea'),
       S(placed(wear(loft([[2.6, 2.04], [18.1, 1.62], [18.6, 2]], 10), part(0, 105 / 128)), turn), '#fff6ea'),
-      P(loft([[18.45, 2.3], [18.6, 3.1]], 10), DARK), S(wear(loft([[18.6, 3.05], [19.35, 3.05]], 10), at.wall), '#fff6ea', false),
-      S(wear(loft([[18.7, 1.45], [21.6, 1.45]], 8), at.pane)), P(loft([[21.6, 1.95], [21.85, 1.8], [23.6, .2], [24, .14]], 8), C.blue), P(loft([[24, .22], [24.5, .22]], 5), C.bronze, false)
+      P(loft([[18.45, 2.3], [18.6, 3.1]], 10), DARK, false), S(wear(loft([[18.6, 3.05], [19.35, 3.05]], 10), at.wall), '#fff6ea', false),
+      S(wear(loft([[18.7, 1.45], [21.6, 1.45]], 8), at.pane), '#ffffff', false), P(loft([[21.6, 1.95], [21.85, 1.8], [23.6, .2], [24, .14]], 8), C.blue), P(loft([[24, .22], [24.5, .22]], 5), C.bronze, false)
     ];
   }
 
@@ -66,10 +66,18 @@ export function createProps(at) {
       const [x, w, h] = st.at(-1); tri([x, 0, -w * .3, 0, 0], [x, 0, w * .3, 1, 0], [x, h, w, 1, 1]); tri([x, 0, -w * .3, 0, 0], [x, h, w, 1, 1], [x, h, -w, 0, 1]);
     }, { flat: true });
     const deck = rigged ? .62 : .4, inside = shape(tri => { for (let i = 0; i + 1 < st.length; i++) { const [xa, wa] = st[i], [xb, wb] = st[i + 1], y = deck; tri([xa, y, wa * .9, 0, 0], [xb, y, wb * .9, 1, 0], [xb, y, -wb * .9, 1, 1]); tri([xa, y, wa * .9, 0, 0], [xb, y, -wb * .9, 1, 1], [xa, y, -wa * .9, 0, 1]); } }, { flat: true });
-    const body = [S(wear(hull, at.hull), stripe), S(wear(inside, at.wall), '#ffe2b8', false)];
+    /* Its sides from within, and the stern: bare wood. Without them one would look into the boat and see the back of its black outline. */
+    const within = shape(tri => {
+      for (let i = 0; i + 1 < st.length; i++) for (const s of [-1, 1]) {
+        const [xa, wa, ha] = st[i], [xb, wb, hb] = st[i + 1], A = [xa, ha, s * wa, 0, 1], Bq = [xb, hb, s * wb, 1, 1], Ka = [xa, i ? 0 : .3, s * wa * .25, 0, 0], Kb = [xb, 0, s * wb * .3, 1, 0];
+        s > 0 ? (tri(Kb, Ka, Bq), tri(Bq, Ka, A)) : (tri(Ka, Kb, A), tri(A, Kb, Bq));
+      }
+      const [x, w, h] = st.at(-1); tri([x, 0, w * .3, 1, 0], [x, 0, -w * .3, 0, 0], [x, h, w, 1, 1]); tri([x, h, w, 1, 1], [x, 0, -w * .3, 0, 0], [x, h, -w, 0, 1]);
+    }, { flat: true });
+    const body = [S(wear(hull, at.hull), stripe), S(wear(within, at.wall), '#f2cf9e', false), S(wear(inside, at.wall), '#ffe2b8', false)];
     if (!rigged) return [...body, P(bar(-.7, -.42, .4, .62, -.8, .8), W[2], false), P(bar(.8, 1.08, .4, .6, -.76, .76), W[2], false)];
     return [...body,
-      S(crate(1, 2.2, deck, deck + .95, -.6, .6, { all: at.wall, y: null, Y: null }), '#fffaf0'), P(bar(.9, 2.3, deck + .95, deck + 1.05, -.7, .7), C.blue), S(plaque('W', { x0: 1, x1: 2.2, z0: -.6, z1: .6 }, 0, deck + .38, .6, .42, at.pane), '#ffffff', false),
+      S(crate(1, 2.2, deck, deck + .95, -.6, .6, { all: at.wall, y: null, Y: null }), '#fffaf0', false), P(bar(.9, 2.3, deck + .95, deck + 1.05, -.7, .7), C.blue, false), S(plaque('W', { x0: 1, x1: 2.2, z0: -.6, z1: .6 }, 0, deck + .38, .6, .42, at.pane), '#ffffff', false),
       P(block(-.07, .07, deck, 5.4, -.07, .07, { size: 0, skip: 'y' }), W[0], false), P(placed(bar(-.04, .04, 0, 3, -.04, .04), pose(-.1, 1.9, 0, 0, 1, 0, .15 - Math.PI / 2)), W[0], false),
       P(placed(loft([[.2, .13], [1.4, .17], [2.7, .1]], 4), pose(-.1, 2.06, 0, 0, 1, 0, .15 - Math.PI / 2)), '#fff3dc', false),
       S(placed(wear(loft([[0, .7, .5], [.36, .2, .16]], 5), at.net), pose(-1.5, deck, .1, .5)), '#ffffff', false)];
@@ -96,8 +104,8 @@ export function createProps(at) {
   /** A street lamp, 4.2 m: nobody lit it today. Its glass is a part of its own, so that the four on the road can be lit: lampGlass(). LAMP: how
       many times the measures below it is. */
   const LAMP = 4.2 / 3.42, tall = parts => moved(parts, pose(0, 0, 0, 0, LAMP));
-  const lamp = () => tall([P(block(-.05, .05, 0, 2.7, -.05, .05, { size: 0, skip: 'yY' }), DARK, false), P(block(-.09, .09, 0, .42, -.09, .09, { size: 0, skip: 'y' }), DARK, false), P(cap(-.26, .26, -.26, .26, 3.16, 3.42), DARK, false)]);
-  const lampGlass = () => tall([S(crate(-.19, .19, 2.7, 3.16, -.19, .19, { all: at.lampGlass, y: null, Y: null }), '#ffffff')]);
+  const lamp = () => tall([P(block(-.05, .05, 0, 2.7, -.05, .05, { size: 0, skip: 'yY' }), DARK, false), P(cap(-.26, .26, -.26, .26, 3.16, 3.42), DARK, false)]);
+  const lampGlass = () => tall([S(crate(-.19, .19, 2.7, 3.16, -.19, .19, { all: at.lampGlass, y: null, Y: null }), '#ffffff', false)]);
   /** The same lamp on an iron arm, for a wall that stands .76 m to its south (+z). In a lane a post would stand before the lens. */
   const lantern = () => tall([S(crate(-.19, .19, 2.7, 3.16, -.19, .19, { all: at.lampGlass, Y: null }), '#ffffff'), P(cap(-.26, .26, -.26, .26, 3.16, 3.42), DARK, false), P(bar(-.03, .03, 3.2, 3.26, .19, .62), DARK, false), P(bar(-.035, .035, 2.86, 3.3, .58, .62), DARK, false)]);
 
@@ -129,8 +137,9 @@ export function createProps(at) {
   /** The bar before the bridge: hinged at the origin, 4.4 m along −x, and its weight the other way. */
   const boom = () => [P(bar(-4.4, .5, -.06, .06, -.05, .05), C.white), ...[-3.6, -2.4, -1.2].map(x => P(bar(x, x + .6, -.065, .065, -.055, .055), C.blue, false)), P(bar(.5, .95, -.16, .16, -.12, .12), DARK)];
   const boomPost = () => [S(crate(-.16, .16, 0, 1.25, -.16, .16, { all: at.brass, y: null }), '#ffffff')];
-  /** Half the bridge: 4 m wide (x 0 to 4), 4 m long along −z from its hinge at z 0, the deck at y 0. */
-  const leaf = () => [S(crate(0, 4, -.22, 0, -4, 0, { all: at.wood }), '#ffffff'), P(bar(-.08, .1, 0, .32, -4, 0), DARK), P(bar(3.9, 4.08, 0, .32, -4, 0), DARK)];
+  /** Half the bridge: 4 m wide (x 0 to 4), 4 m long along −z from its hinge at z 0 (far: along +z), the deck at y 0. The far half is built the other
+      way round and not turned, so that the low sun lights both halves from the same side. */
+  const leaf = (far = false) => { const [z0, z1] = far ? [0, 4] : [-4, 0]; return [S(crate(0, 4, -.22, 0, z0, z1, { all: at.wood }), '#ffffff'), P(bar(-.08, .1, 0, .32, z0, z1), DARK), P(bar(3.9, 4.08, 0, .32, z0, z1), DARK)]; };
   const bridgePost = () => [P(bar(-.22, .22, 0, 1.9, -.22, .22), DARK), P(cap(-.28, .28, -.28, .28, 1.9, 2.2), C.blue)];
   /** The alarm bell on its post. The bell itself hangs from the origin of bell(). */
   const bellPost = () => [P(bar(-.06, .06, 0, 2.3, -.06, .06), DARK, false), P(bar(-.05, .55, 2.2, 2.3, -.05, .05), DARK, false)];

@@ -1,12 +1,13 @@
 /* The amphitheatre: the exam itself (docs/places/hall.md). Here is what happens. How it looks and who sits there: room.js. What is said: lines.js. What is remembered and
    what the goal says: play.js. The papers, the sheet and the examiner: papers/. Try it: ?place=k25/hall. From elsewhere: game.travel('k25/hall', { with: { exam, door } })
-     exam   true: the lecture is over, and this is the real one. It stays so. Not told: whether the award «sunset» is there, once a place can ask that (game.has)
+     exam   true: the lecture is over, and this is the real one. It stays so. Not told: whether the professor has ended his lecture (`answered` of the classroom)
      door   'up' (if not told) or 'down': where he comes in
    A paper goes with him wherever he walks: Q stands up, and he goes on from any seat. Nothing here is locked, and leaving loses nothing. */
 import { role, CAST } from '../../../people/cast.js';
 import { person } from '../../../people/people.js';
+import { save as store } from '../../../game/save.js';
 import { maths } from '../../../ui/marking.js';
-import { HONOURS } from '../class/seats.js';
+import { HONOURS, SEATS as CLASS } from '../class/seats.js';
 import { CHALK, HER, LINES } from './lines.js';
 import { PAPERS, paperOf, partsOf } from './papers/list.js';
 import { mark, num } from './papers/mark.js';
@@ -26,7 +27,7 @@ export function createPlace(game) {
 
   /* draft: the paper he has with him. seat: where he sits. sheet: what is open. sat: he has sat with it at this visit. result: of the paper handed in at this visit */
   let draft = null, seat = null, sheet = null, sat = false, result = null, kept = 0, shown = null, here = false, talking = false;
-  const has = id => !!game.has?.(id), exam = () => !!mem.exam || has('sunset'), written = () => ['june-1a', 'june-2a', 'june-2b', 'june-3', 'sept24-3'].filter(has);
+  const course = () => store.course('k25'), has = id => !!course().awards[id], exam = () => !!mem.exam || !!course().places.k25?.answered, written = () => ['june-1a', 'june-2a', 'june-2b', 'june-3', 'sept24-3'].filter(has);
   const isNew = () => { const p = game.progress?.('k25'); return !p?.saved && !(p?.bar > 0); };
   const filled = () => !!draft && partsOf(paperOf(draft.paper)).every(p => draft.kept[stampOf(+p.id[0])] || p.pieces.every(x => touched(x, draft.kept)));
   const award = id => { if (HONOURS[id]) game.award(id); };   /* those that seats.js does not know yet are asked for in docs/places/hall.md, 12 */
@@ -145,8 +146,8 @@ export function createPlace(game) {
   function dress() {
     const c = CHALK[exam() ? 'exam' : 'mock']; if (c.join() !== board) { board = c.join(); room.board?.(c); }
     room.ribbons?.(PAPERS.map(p => p.name));
-    /* Whoever is back sits here only at the real exam. A place cannot ask yet who they are, only how many. */
-    if (exam()) room.fill?.({ count: game.progress?.('k25')?.saved ?? 0 }); else room.fill?.({ count: 0 });
+    /* The class sits here only at the real exam. When the sun has set in the other country, all twelve are awake (class/index.js). */
+    if (exam()) room.fill?.({ saved: Object.keys(course().saved).filter(id => course().saved[id]), count: has('sunset') || course().places.k25?.end ? CLASS.length : game.progress?.('k25')?.saved ?? 0 }); else room.fill?.({ count: 0 });
     for (let i = spots.length - 1; i >= 0; i--) if (spots[i].sitter) spots.splice(i, 1);
     for (const s of room.sitters ?? []) spots.push({ id: `sitter-${s.id}`, sitter: true, x: s.x, z: s.z, w: .6, d: .6, y: s.y, reach: 1.3, verb: 'Μίλα', title: s.name, when: idle, do: () => hush(s) });
   }

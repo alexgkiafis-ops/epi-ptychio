@@ -1,10 +1,13 @@
 /* The yard as a place of the game (docs/engine.md): what you can use there, who answers, and the door of Κ25, which opens by itself
    when you come near and takes you in. What the yard looks like is in yard.js, and what is said there in src/content/talk.js.
    nearest() and within() serve every place: which spot is the player at, and has he walked out? */
+import { UPPER, back } from '../courses/k25/hall/ways.js';
 import { hasBag, takeBag, wear } from '../content/bag.js';
 import { BARRIERS, COURSES, GRANNY, THINGS, WORDS } from '../content/talk.js';
 import { save } from '../game/save.js';
 import { CLEANER, DOORS, GRANNY as SEAT, NOTICE_BOARDS, SOUTH, SPAWN, VANS, WET, door, facing } from './layout.js';
+
+const SAYS = { desks: BARRIERS.desks, cleaner: BARRIERS.cleaner };   /* as they are written, before the yard is built */
 
 /** The spot the player is at and turned towards. A spot is a rectangle on the ground, w × d around (x, z), or whoever walks (who).
     `held` is kept a little longer, so it does not flicker. A spot with a y of its own cannot be reached from another floor. */
@@ -34,23 +37,63 @@ const van = id => VANS.find(v => v.id === id), driver = van('driver'), parked = 
     as it has been taken she says where to go. None of it is needed to go through the door: whoever walks past her gets the
     bag in the village. She never leaves: she sits here and knits for as long as the game lasts, and she is in the other country too
     (docs/world.md, «Η γιαγιά που ξέρει»). Whoever comes back from there hears what she has seen of it, and then the rest.
-    → { start(), update(dt), spot } */
+    What she knits has a stripe for every region that is done. When the lecture is over it is finished: she gives it to him as she gave him the bag,
+    and after the exam she hears how it went (docs/world.md, «Το τέλος», docs/places/hall.md, 7).
+    needles: createNeedles() of src/player/scarf.js, or nothing in the tests.
+    → { start(), update(dt), spot, asks: { want, why } of the goal of the moment } */
 const FAR = 6.5;   /* metres. Whoever has gone this far is not listening any more */
-function grannyOf(game, granny) {
-  const mem = game.mem, { goals, turns } = GRANNY, { at } = granny, over = (p, up) => ({ at: { x: p.x, y: p.y + up, z: p.z } });
-  const TO = { talk: over(at, .75), bag: over(at, .75), door: over({ x: K25.x, y: K25.h, z: K25.z + .1 }, 1.5) };
+const K = () => save.course(K25.id);
+/** How far the story is: the sun has set in the other country, he has answered at the board, he has passed the exam and come out. */
+const over = () => !!(K().awards.sunset || K().places.k25?.end), answered = () => !!K().places.k25?.answered, passed = () => !!(K().awards.passed || K().places['k25/hall']?.ended);
+function grannyOf(game, granny, needles = null) {
+  const mem = game.mem, { goals, turns } = GRANNY, { at } = granny, above = (p, up) => ({ at: { x: p.x, y: p.y + up, z: p.z } });
+  const TO = { talk: above(at, .75), bag: above(at, .75), hall: above({ x: UPPER.x, y: UPPER.h, z: UPPER.z - .1 }, 1.45), door: above({ x: K25.x, y: K25.h, z: K25.z + .1 }, 1.5) };
   const near = () => Math.hypot(game.hero.x - at.x, game.hero.z - at.z) < FAR, offers = () => !!mem.told && !hasBag();
   /* What he has done there, and whether he has been there at all: she knows. */
   const land = () => save.course(K25.id).places, been = () => !!land()['k25/coast']?.seen, lit = () => land()['k25/land']?.lit ?? {};
-  let stitch = 1;
+  const E = GRANNY.end, scarfed = () => !!mem.scarf, holds = () => answered() && !!mem.scarfTold && !scarfed();
+  const done = () => GRANNY.stripes.filter(s => lit()[s.done] || s.done === 'sun' && over()).length;
+  let stitch = 1, busy = false, asks = { want: null, why: null };
+  /** The goal line, and what it asks and why: the tools read that back (probe.asks). */
+  const goal = (text, o) => { asks = { want: o?.want ?? null, why: o?.why ?? null }; game.goal(text, o); };
   /** Her lines, each when the one before has been read. true: all of them were heard. */
   const tell = (id, lines, done) => game.scene(id, async s => { for (const line of lines) { if (!near()) return; await (line.me ? s.say(null, line.me) : s.say(granny, line)); } done?.(); }, { free: true });
   function take() { granny.give(game.hero, () => { takeBag(game); tell('door', GRANNY.then); }); }
+  function put() {
+    const on = () => { mem.scarf = true; game.keep(); game.sound('bag'); game.hero.act?.('cheer'); };
+    if (needles) needles.give(game.hero, on); else on();
+  }
+  /** After the lecture: the scarf, and then she wants to hear about the exam. */
+  function ending() {
+    if (!scarfed()) return holds() ? put() : tell('scarf', E.first, () => { mem.scarfTold = true; game.keep(); needles?.offer(true); });
+    if (passed() && !mem.examTold) return heard();
+    const list = passed() ? E.after : E.turns, n = mem.ends ?? 0;
+    mem.ends = n + 1; game.keep();
+    return tell('ends', [list[n % list.length]]);
+  }
+  async function heard() {
+    if (busy) return;
+    busy = true;
+    const { leaf, story } = await import('../courses/k25/hall/story.js'), best = Math.max(0, ...(K().places['k25/hall']?.done ?? []).filter(d => d.exam).map(d => d.points));
+    game.scene('exam', async s => {
+      try {
+        await s.say(granny, E.asks);
+        game.hero.carry(leaf(best), { weight: .1, hold: true }); await s.wait(1.2);
+        await s.say(granny, E.passed); s.pose(game.hero, 'cheer'); await s.wait(.8);
+        await s.say(granny, E.warm);
+        mem.examTold = true; game.keep();
+        game.panel(story(K(), () => game.panel(null))); game.sound('page');
+      } finally { busy = false; game.hero.carry(null); }
+    });
+  }
   function talk() {
+    if (answered()) return ending();
+    if (over()) return tell('wait', E.wait);
     if (!mem.told) return tell('first', GRANNY.first, () => { mem.told = true; game.keep(); granny.offer(true); });
     if (offers()) return take();
     if (been()) {
       const news = Object.keys(GRANNY.did).reverse().find(id => lit()[id]), n = mem.asks ?? 0;
+      if (!mem.awake) return tell('awake', GRANNY.awake, () => { mem.awake = true; game.keep(); });
       if (news && !mem.heard?.[news]) { mem.heard = { ...mem.heard, ...Object.fromEntries(Object.keys(lit()).map(id => [id, true])) }; game.keep(); return tell('news', [GRANNY.did[news]]); }
       mem.asks = n + 1; game.keep();
       return tell('back', [GRANNY.back[n % GRANNY.back.length]]);
@@ -60,20 +103,30 @@ function grannyOf(game, granny) {
     return tell('turn', [turns[Math.min(n, turns.length - 1)]]);
   }
   return {
-    start() { granny.here(true); granny.has(!hasBag()); granny.offer(offers()); wear(game); },
-    update(dt) {
-      const now = hasBag() || been() ? 'door' : mem.told ? 'bag' : 'talk';
-      game.goal(goals[now], TO[now]);
+    get asks() { return asks; },
+    start() { granny.here(true); granny.has(!hasBag()); granny.offer(offers()); wear(game); needles?.stripes(done()); needles?.away(answered()); if (holds()) needles?.offer(true); busy = false; },
+    update(dt, time) {
+      needles?.update(dt, time);
+      if (over()) {
+        const now = !answered() ? 'board' : !scarfed() ? holds() ? 'scarf' : 'talk' : !passed() ? 'hall' : !mem.examTold ? 'back' : 'free';
+        goal(busy ? null : E.goals[now], { ...{ board: TO.door, scarf: TO.talk, talk: TO.talk, hall: TO.hall, back: TO.talk }[now], ...E.wants[now === 'scarf' ? 'talk' : now] });
+        if (answered()) return;   /* nothing is left to knit */
+      } else {
+        const now = hasBag() || been() ? 'door' : mem.told ? 'bag' : 'talk';
+        goal(goals[now], { ...TO[now], ...GRANNY.wants[now === 'door' ? been() ? 'again' : 'door' : 'bag'] });
+      }
       /* Two needles, never quite in time. They stop while she talks, and while she holds the bag out. */
       if ((stitch -= dt) <= 0) { stitch = .55 + Math.random() * .9; if (!game.ui.saying && !granny.busy) game.sound('needles', { x: at.x, z: at.z, far: 5 }); }
     },
-    spot: { id: 'granny', x: granny.seat?.x ?? at.x, z: granny.seat?.z ?? at.z, reach: 2, verb: () => offers() ? GRANNY.bag.verb : GRANNY.verb, title: () => offers() ? GRANNY.bag.title : GRANNY.title, when: () => !granny.giving, do: talk }
+    spot: { id: 'granny', x: granny.seat?.x ?? at.x, z: granny.seat?.z ?? at.z, reach: 2, verb: () => holds() ? E.scarf.verb : offers() ? GRANNY.bag.verb : GRANNY.verb, title: () => holds() ? E.scarf.title : offers() ? GRANNY.bag.title : GRANNY.title, when: () => !granny.giving && !needles?.giving, do: talk }
   };
 }
 
-/** yard: what createYard() returns. */
-export function live(game, yard) {
+/** yard: what createYard() returns. needles, doors: what the end of the story puts into it (src/player/scarf.js, src/courses/k25/hall/door.js). */
+export function live(game, yard, { needles = null, doors = null } = {}) {
   const bark = id => game.say(BARRIERS[id], { about: id, from: driver });
+  /* yard.js used to say other things about the pile for every desk that had left it. It never changes now: what is in talk.js stands. */
+  Object.assign(BARRIERS, { desks: SAYS.desks, cleaner: SAYS.cleaner });
   const thing = id => { const { name, verb, says, barrier } = THINGS[id]; return { id, title: name, verb, do: () => barrier ? bark(barrier) : game.say(says) }; };
   const entrance = d => {
     const { code, name, says, voice = 'door' } = COURSES[d.id], along = facing[d.face][0] ? 'd' : 'w';
@@ -83,9 +136,12 @@ export function live(game, yard) {
       game.say(says, { who: [code, name].filter(Boolean).join(' · '), voice });
     } };
   };
-  const { x0, x1 } = NOTICE_BOARDS, granny = grannyOf(game, yard.granny), go = () => game.resume(K25.id);
+  const { x0, x1 } = NOTICE_BOARDS, granny = grannyOf(game, yard.granny, needles), go = () => game.resume(K25.id);
   const spots = [
     ...DOORS.map(entrance), granny.spot,
+    /* The amphitheatre, where the exam is. Its door is on the wall only from the moment the lecture is over: until then the yard is as it always was.
+       The other door of it is in the court behind the old pile, and nobody gets there. */
+    { id: 'hall', x: UPPER.x, z: UPPER.z, w: 1.8, reach: 1.5, verb: WORDS.enter, title: WORDS.hall, when: answered, do: () => game.travel('k25/hall', { with: { door: 'up', exam: true } }) },
     { ...thing('board'), x: (x0 + x1) / 2, z: SOUTH, w: x1 - x0 },
     { ...thing('parked'), x: parked.x, z: parked.z, w: .6, d: .6, reach: 2.4 },
     { ...thing('note'), x: driver.x + 2.3, z: driver.z + .7, w: .4, d: 1, reach: 1.8 },
@@ -94,9 +150,10 @@ export function live(game, yard) {
 
   let open = false, ajar = 0, shown = null;
   return {
-    ...yard, spots, sounds: new URL('../courses/k25/yard/sounds.js', import.meta.url),
+    ...yard, spots, sounds: new URL('../courses/k25/yard/sounds.js', import.meta.url), probe: { get asks() { return granny.asks; } },
     /** Whoever comes back from a course steps out of its own door. */
-    spawn(from) {
+    spawn(from, how) {
+      if (from === 'k25/hall') return back('up');   /* whichever door he took inside: the court behind the pile has no way out */
       const d = door(from?.split('/')[0]);
       /* On a phone on its side the talk box is over the top of the picture, and the one who talks sits up there. */
       /* Held upright the picture is narrow: then it looks at granny, and not between her and the door. */
@@ -104,9 +161,9 @@ export function live(game, yard) {
       const [fx, fz] = facing[d.face];
       return { x: d.x + fx * OUT, z: d.z + fz * OUT, yaw: Math.atan2(fx, fz) };
     },
-    start() { granny.start(); },
+    start() { granny.start(); if (doors?.group) doors.group.visible = answered(); if (answered()) game.fetch('k25/hall'); },
     update(dt, time, who) {
-      if (game.mode !== 'title') granny.update(dt);
+      if (game.mode !== 'title') granny.update(dt, time);
       const away = Math.hypot(who.x - K25.x, who.z - K25.z), was = open;
       open = away < (open ? 4.6 : 3.4);
       if (open !== was) { game.sound(open ? 'open' : 'close', K25); if (open) game.fetch('k25'); }
@@ -114,9 +171,9 @@ export function live(game, yard) {
       yard.setDoor('k25', ajar);
       game.audio.near(Math.max(0, Math.min(1, (8.5 - away) / 5.5)));
       if (who.z < K25.z - .25 && Math.abs(who.x - K25.x) < K25.w / 2) go();
-      /* The desks that are back in class are missing from the pile. */
+      /* The glass tube over the door of Κ25 fills as the class gets on. The pile of old desks stays as it is. */
       const now = game.progress('k25');
-      if (now !== shown) { shown = now; yard.setDesks?.(now.saved / now.seats); yard.setBar?.(now.bar); }
+      if (now !== shown) { shown = now; yard.setBar?.(now.bar); }
       yard.update(dt, time, who);
     },
     on: {
@@ -127,4 +184,9 @@ export function live(game, yard) {
 }
 
 /** It draws on a canvas as soon as it is loaded, so not before somebody wants to see it: the tests do not. */
-export const createPlace = async game => live(game, (await import('./yard.js')).createYard());
+export async function createPlace(game) {
+  const [{ createYard }, { createNeedles }, { createDoors }] = await Promise.all([import('./yard.js'), import('../player/scarf.js'), import('../courses/k25/hall/door.js')]);
+  const yard = createYard(), doors = createDoors(game, yard.world);
+  yard.scene.add(doors.group);
+  return live(game, yard, { needles: createNeedles(yard.granny), doors });
+}

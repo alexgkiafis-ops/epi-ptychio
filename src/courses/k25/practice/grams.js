@@ -12,6 +12,8 @@
 import { accepts, derivation, differ, parse, print, variables, words } from '../../../theory/grammar.js';
 import { count, reverse } from '../../../theory/words.js';
 import { choice, near, ε } from './kit.js';
+import { read, sorted, steady } from './doing.js';
+import { making as build } from './asks.js';
 
 /** How many of each letter, when they stand in this order. null when they do not. */
 export const blocks = (w, order) => { const at = [...w].map(c => order.indexOf(c)); return at.some((k, i) => i && k < at[i - 1]) ? null : [...order].map(c => count(w, c)); };
@@ -123,7 +125,10 @@ export const missing = list => r => {
     const why = parts({ start: rules.start, rules: [...rest, [gone[0], side]] }, L, 'Με αυτόν τον κανόνα η γραμματική');
     if (why) bad.set(text, why);
   }
-  return bad.size < 2 ? null : choice(r, { ask: 'Από τη γραμματική λείπει ένας κανόνας. Ποιος, για να βγάζει ακριβώς τη γλώσσα L;', show: { ...grammarShow(left), language: L.text, text: `L = ${L.text}\n${lines(left)}` }, right: [ruleText(gone), L.why], wrong: [...bad] });
+  /* Whatever rule he writes is tried: the first word on which it goes wrong is said. */
+  const fault = a => { const side = [...read(a)]; return a === '' && !gone[1].length ? null : side.length === 1 && side[0] === gone[0] ? `Ο κανόνας ${gone[0]} → ${gone[0]} δεν αλλάζει τίποτα.` : parts({ start: rules.start, rules: [...rest, [gone[0], side]] }, L, 'Με αυτόν τον κανόνα η γραμματική'); };
+  const hand = { kind: 'write', lead: `${gone[0]} →`, tiles: [...L.letters, ...vars, 'ε'], max: 9, best: gone[1].join(''), check: a => !fault(a), why: a => fault(a) ?? L.why, ask: `Από τη γραμματική λείπει ένας κανόνας του ${gone[0]}. Γράψε τι γίνεται το ${gone[0]}, για να βγαίνει ακριβώς η γλώσσα L.` };
+  return bad.size < 2 ? null : choice(r, { hand, ask: 'Από τη γραμματική λείπει ένας κανόνας. Ποιος, για να βγάζει ακριβώς τη γλώσσα L;', show: { ...grammarShow(left), language: L.text, text: `L = ${L.text}\n${lines(left)}` }, right: [ruleText(gone), L.why], wrong: [...bad] });
 };
 const bentGrammar = (r, L) => {
   const { rules } = L, i = r.int(rules.rules.length), [v, side] = rules.rules[i], vars = variables(rules), drop = r.yes(.25) && rules.rules.filter(q => q[0] === v).length > 1, next = bent(r, side, L.letters, vars);
@@ -133,13 +138,18 @@ const bentGrammar = (r, L) => {
 export const whole = list => r => {
   const L = dress(r, r.of(list)), bad = new Map();
   for (let k = 0; k < 14 && bad.size < 5; k++) { const g = bentGrammar(r, L), why = g && parts(g, L); if (why) bad.set(lines(g), why); }
-  return bad.size < 3 ? null : choice(r, { ask: 'Ποια γραμματική βγάζει ακριβώς τις λέξεις της L;', show: language(L.text), right: [lines(L.rules), L.why], wrong: [...bad] });
+  const V = variables(L.rules), model = Object.fromEntries(V.map(v => [v, L.rules.rules.filter(q => q[0] === v).map(q => right(q[1])).join('|')]));
+  const part = { ask: 'grammar', rows: V, tiles: [...L.letters, ...V], has: L.has, alphabet: L.letters, why: () => L.why, model, upTo: 8, says: [{ lines: [] }] };
+  const hand = { kind: 'rules', part, best: model, ask: 'Γράψε μια γραμματική που βγάζει ακριβώς τις λέξεις της L.' };
+  return bad.size < 3 ? null : choice(r, { hand, ask: 'Ποια γραμματική βγάζει ακριβώς τις λέξεις της L;', show: language(L.text), right: [lines(L.rules), L.why], wrong: [...bad] });
 };
 export const making = (list, more = EVERY) => r => {
   const G0 = r.of(list), same = more.filter(o => o !== G0 && o.letters === G0.letters), L = { ...G0, rules: parse(G0.g, [...G0.letters]) };
   const bad = r.some(same, 5).map(o => { const d = differ(L.rules, parse(o.g, [...o.letters]), 6); return d && d.word !== null && [o.text, d.a ? `Η γραμματική βγάζει τη λέξη ${ε(d.word)}, που δεν ανήκει εδώ.` : `Εδώ ανήκει η λέξη ${ε(d.word)}, που δεν βγαίνει από τη γραμματική.`]; }).filter(Boolean);
-  return bad.length < 2 ? null : choice(r, { ask: 'Ποια γλώσσα βγάζει αυτή η γραμματική;', show: grammarShow(L.rules), right: [L.text, L.why], wrong: bad });
+  const yes = short(L.rules, 6), no = same.flatMap(o => short(parse(o.g, [...o.letters]), 5)).filter(w => !yes.includes(w)), hand = no.length < 2 ? undefined : sorted(r, { ask: 'Ποιες λέξεις βγαίνουν από αυτή τη γραμματική;', boxes: ['Βγαίνει', 'Δεν βγαίνει'], items: [...r.some(yes, 4).map(w => [ε(w), 0, `βγαίνει έτσι: ${way(L.rules, w)}.`]), ...r.some([...new Set(no)], 4).map(w => [ε(w), 1, 'όποιους κανόνες κι αν διαλέξεις, δεν βγαίνει.'])], right: `Η γραμματική βγάζει ακριβώς τη γλώσσα ${L.text}. ${L.why}` });
+  return bad.length < 2 ? null : choice(r, { hand, ask: 'Ποια γλώσσα βγάζει αυτή η γραμματική;', show: grammarShow(L.rules), right: [L.text, L.why], wrong: bad });
 };
+const way = (g, w) => (derivation(g, w) ?? []).map(s => right(s.form)).join(' ⇒ ');
 /* Every short word of a grammar, kept: the dressed grammars are few and come back. */
 const SHORT = new Map(), short = (rules, max) => { const k = `${max} ${lines(rules)}`; if (!SHORT.has(k)) SHORT.set(k, words(rules, max)); return SHORT.get(k); };
 export const word = (list, max = 6) => r => {
@@ -148,24 +158,27 @@ export const word = (list, max = 6) => r => {
   const turned = new Set(); for (let k = 0; k < 24 && turned.size < 4; k++) { const from = [...r.of(all.slice(-12))], i = r.int(from.length || 1); if (r.yes()) from.splice(i, 1); else if (r.yes()) from[i] = r.of([...L.letters]); else from.splice(i, 0, r.of([...L.letters])); const w = from.join(''); if (!accepts(L.rules, w)) turned.add(w); }
   const not = w => { const same = all.filter(v => v.length === w.length); return `Όποιους κανόνες κι αν διαλέξεις, δεν φτάνεις στην ${ε(w)}. ${w.length > max || same.length > 3 ? L.why : same.length ? `Με τόσα γράμματα ${same.length > 1 ? 'βγαίνουν' : 'βγαίνει'} μόνο ${same.length > 1 ? 'οι' : 'η'} ${same.map(ε).join(', ')}.` : 'Με τόσα γράμματα δεν βγαίνει καμία λέξη.'}`; };
   const how = w => (derivation(L.rules, w) ?? []).map(s => right(s.form)).join(' ⇒ ');
-  if (r.yes(.3) && turned.size) {
+  const wish = yes => build({ ask: `Φτιάξε μια λέξη που ${yes ? '' : 'δεν '}βγαίνει από αυτή τη γραμματική.`, tiles: [...L.letters], min: Math.min(yes ? inside.length : 2, 3), best: yes ? inside : [...turned].sort((a, b) => b.length - a.length)[0], inside: w => w.length < 11 && accepts(L.rules, w) === yes, say: w => accepts(L.rules, w) ? `Η ${ε(w)} βγαίνει: ${how(w)}.` : not(w) });
+  if (r.yes(.3) && [...turned].some(w => w.length > 1)) {
     const g = [...turned][0], ins = r.some(all, 4);
-    return choice(r, { ask: 'Ποια λέξη δεν βγαίνει από αυτή τη γραμματική;', show: grammarShow(L.rules), right: [ε(g), not(g)], wrong: ins.map(w => [ε(w), `Βγαίνει: ${how(w)}.`]) });
+    return choice(r, { hand: wish(false), ask: 'Ποια λέξη δεν βγαίνει από αυτή τη γραμματική;', show: grammarShow(L.rules), right: [ε(g), not(g)], wrong: ins.map(w => [ε(w), `Βγαίνει: ${how(w)}.`]) });
   }
-  return turned.size < 3 ? null : choice(r, { ask: 'Ποια λέξη βγαίνει από αυτή τη γραμματική;', show: grammarShow(L.rules), right: [inside, `${how(inside)}.`], wrong: [...turned].map(w => [ε(w), not(w)]) });
+  return turned.size < 3 ? null : choice(r, { hand: wish(true), ask: 'Ποια λέξη βγαίνει από αυτή τη γραμματική;', show: grammarShow(L.rules), right: [inside, `${how(inside)}.`], wrong: [...turned].map(w => [ε(w), not(w)]) });
 };
 /* Both of these walk along one derivation. */
 const walk = (r, L, min) => { const all = words(L.rules, 6).filter(w => w.length > 1), w = r.of(all), d = w && derivation(L.rules, w); return d && d.length > min ? { w, d } : null; };
+/** He makes the word himself, rule after rule, out of S. */
+const derive = (L, w) => ({ kind: 'derive', grammar: L.rules, word: w, ask: `Βγάλε τη λέξη ${ε(w)} από το S. Διάλεγε κάθε φορά τον κανόνα που θα χρησιμοποιήσεις.`, ...steady(`${way(L.rules, w)}. Αυτή λέγεται παραγωγή της ${ε(w)}.`) });
 export const stepBy = list => r => {
   const L = dress(r, r.of(list)), x = walk(r, L, 2); if (!x) return null;
   const i = r.int(x.d.length - 1), here = x.d[i], next = x.d[i + 1], used = L.rules.rules[here.rule], v = here.form[here.at], put = side => right([...here.form.slice(0, here.at), ...side, ...here.form.slice(here.at + 1)]);
   const other = L.rules.rules.filter(q => ruleText(q) !== ruleText(used)).map(q => [ruleText(q), q[0] === v ? `Με αυτόν τον κανόνα θα έβγαινε ${put(q[1])}.` : here.form.includes(q[0]) ? `Αυτός ο κανόνας αλλάζει ένα ${q[0]}. Εδώ όμως άλλαξε το ${v}.` : `Δεν υπάρχει ${q[0]} για να αλλάξει.`]);
   return new Set(L.rules.rules.filter(q => q[0] === v && put(q[1]) === right(next.form)).map(ruleText)).size > 1 || other.length < 2 ? null
-    : choice(r, { ask: `Σε ένα βήμα της παραγωγής, από το ${right(here.form)} βγήκε ${right(next.form)}. Ποιος κανόνας χρησιμοποιήθηκε στο πρώτο ${v};`, show: grammarShow(L.rules), right: [ruleText(used), `Το ${v} άλλαξε με το δεξί μέλος του κανόνα, δηλαδή με ${right(used[1])}. Όλα τα άλλα έμειναν όπως ήταν.`], wrong: other });
+    : choice(r, { hand: derive(L, x.w), ask: `Σε ένα βήμα της παραγωγής, από το ${right(here.form)} βγήκε ${right(next.form)}. Ποιος κανόνας χρησιμοποιήθηκε στο πρώτο ${v};`, show: grammarShow(L.rules), right: [ruleText(used), `Το ${v} άλλαξε με το δεξί μέλος του κανόνα, δηλαδή με ${right(used[1])}. Όλα τα άλλα έμειναν όπως ήταν.`], wrong: other });
 };
 export const stepsTo = list => r => {
   const L = dress(r, r.of(list)), x = walk(r, L, 2); if (!x) return null;
   const n = x.d.length - 1, how = x.d.map(s => right(s.form)).join(' ⇒ ');
-  return choice(r, { ask: `Πόσα βήματα ⇒ έχει η πιο σύντομη παραγωγή της λέξης ${x.w};`, show: grammarShow(L.rules), order: true, right: [String(n), `${how}.`], wrong: near(n, [n + 1, n - 1], 1).map(k => [String(k), k === n + 1 ? `Τόσες είναι οι γραμμές μαζί με το S της αρχής. Τα βήματα είναι ${n}: ${how}.` : `Τα βήματα είναι ${n}: ${how}.`]) });
+  return choice(r, { hand: derive(L, x.w), ask: `Πόσα βήματα ⇒ έχει η πιο σύντομη παραγωγή της λέξης ${x.w};`, show: grammarShow(L.rules), order: true, right: [String(n), `${how}.`], wrong: near(n, [n + 1, n - 1], 1).map(k => [String(k), k === n + 1 ? `Τόσες είναι οι γραμμές μαζί με το S της αρχής. Τα βήματα είναι ${n}: ${how}.` : `Τα βήματα είναι ${n}: ${how}.`]) });
 };
 export const showGrammar = text => grammarShow(parse(text));

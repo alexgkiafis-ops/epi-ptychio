@@ -2,7 +2,7 @@
    own units (it is 2.4 units tall). No three.js here, so the tests can read the poses.
 
    ACTS    what the legs do by themselves: run idle jump slip reel frozen thaw, and fly drift in the air (hero.fly). pose(u, m): the whole body at u (0 to 1)
-   MOVES   what is played on top, when somebody asks: peck throw cheer sad sit hurt (src/game/hero.js)
+   MOVES   what is played on top, when somebody asks: peck throw cheer sad sit hurt (src/game/hero.js), and at a desk: seat sat nap doze alight
            still: the whole body, and the player waits. Otherwise only the top half, and the legs go on running.
            parts: [{ n: poses, t: table, loop: 'time' (for secs) | 'air' (until it lands) }]
            hit: the pose of the first part at which it counts. free: the player may end it. secs: how long, if nobody says
@@ -10,7 +10,15 @@
 
    A pose: hips (height), feet [{ z, y, pitch }] left and right, lean twist roll squash (the body), headX headY bob reach
    (nod, turn, thrust, length of the neck), swing flare [left, right] (wings: forwards, sideways), tie, tail,
-   shift (hips forwards, feet stay), air (all of it off the ground), splay (legs apart). */
+   shift (hips forwards, feet stay), side (all of it to its left), air (all of it off the ground), splay (legs apart).
+
+   At a desk: the motor stands on the seat of a chair, CHAIR over the floor, a little before the middle of it, and the desk is in front.
+     seat    sits down on it and stays, like somebody with long thin legs: the thighs lie on the seat, the shins hang from its edge, and the
+             shoes just reach the floor. Until the player has had enough: then it turns to its left, where it will get off
+     sat     the same for somebody who sits there already
+     nap     asleep with its cheek on the desk, for secs, and then it lifts its head. Whoever asked goes on with `sat`
+     doze    the other way round: its head sinks, it catches itself once, and then it lies on the desk for secs
+     alight  on the floor, to the left of the chair it sat on a moment ago: it slides off the seat and stands. Whoever asked has put it there */
 import { PIGEON_SCALE, POSES } from '../config.js';
 
 export const THIGH = .46, SHIN = .52, SOLE = .14;
@@ -44,7 +52,7 @@ export function blend(p, q, k) {
 
 const FEET = [{ z: .09, y: G, pitch: 0 }, { z: -.07, y: G, pitch: 0 }];
 /** Standing still. Whatever a table leaves out is as it is here. */
-const STAND = { hips: 1.05, feet: FEET, lean: 3, twist: 0, roll: 0, squash: 1, headX: 0, headY: 0, bob: 0, reach: 1, swing: [-4, -4], flare: [16, 16], tie: 4, tail: 66, shift: 0, air: 0, splay: 0 };
+const STAND = { hips: 1.05, feet: FEET, lean: 3, twist: 0, roll: 0, squash: 1, headX: 0, headY: 0, bob: 0, reach: 1, swing: [-4, -4], flare: [16, 16], tie: 4, tail: 66, shift: 0, side: 0, air: 0, splay: 0 };
 
 const pick = (v, i) => typeof v === 'number' ? v : v[Math.min(i, v.length - 1)];
 /** Pose i of a table. A row is one number for all poses or one for each (the last is held). swing and flare: one row for
@@ -130,6 +138,44 @@ const HURT = [
   { ...SAT, squash: .98, flare: 26, headY: [22, 16, 0, -16, -22, -16, 0, 16], headX: [0, 10, 14, 10, 0, -10, -14, -10], roll: [4, 3, 0, -3, -4, -3, 0, 3] },
   { ...RISE, headY: [0, 0, 24, -22, 0] }
 ];
+/* ---------- On a chair, at a desk ---------- */
+
+/** A chair of the department is .465 m high, and so far to the side of it the pigeon stands when it has got off. */
+export const CHAIR = .465 / PIGEON_SCALE, ASIDE = .66 / PIGEON_SCALE;
+/* The feet as they hang from the edge of the seat, toes down to the floor. y from the seat. */
+const HANG = [{ z: .4, y: -CHAIR + .07, pitch: 22 }, { z: .37, y: -CHAIR + .06, pitch: 14 }];
+const SEATED = { hips: .24, shift: .04, feet: HANG, splay: 5, lean: -1, swing: 5, flare: 12, tie: 6, tail: 94 };
+/* Comes down on it: hangs over the seat for a pose, drops, and the springs of nobody answer. */
+const SEAT_DOWN = {
+  hips: [.52, .34, .19, .27, .24], shift: [-.04, 0, .04], lean: [12, 6, -6, 1, -1], squash: [.98, 1.04, .86, 1.05, 1], headX: [6, -4, 12, -4, 0],
+  feet: [{ z: [.2, .32, .4], y: [-CHAIR + .02, -CHAIR + .12, -CHAIR + .07], pitch: [0, 30, 22] }, { z: [.1, .26, .37], y: [-CHAIR + .02, -CHAIR + .1, -CHAIR + .06], pitch: [0, 26, 14] }],
+  splay: [0, 3, 5], swing: [-10, 8, 14, 6, 5], flare: [30, 44, 26, 14, 12], tie: [10, 40, 50, 14, 6], tail: [70, 84, 100, 96, 94]
+};
+/* Sits and listens: breathes, looks at the board, now and then at whoever sits beside it, and swings one foot. */
+const SEAT_STAY = { ...SEATED, squash: [1, 1.005, 1.012, 1.016, 1.018, 1.016, 1.012, 1.005, 1, .996, .992, .99, .989, .99, .992, .996],
+  headX: [-3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, 0, 0, -2, -3, -3], headY: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 14, 14, 8, 0, 0],
+  feet: [HANG[0], { ...HANG[1], z: [.37, .37, .37, .37, .39, .43, .45, .43, .39, .37], pitch: [14, 14, 14, 14, 10, 4, 0, 4, 10, 14] }] };
+/* Has had enough: leans out to its left, over the edge of the seat. */
+const SEAT_OFF = { ...SEATED, lean: [6, 10], twist: [10, 18], roll: [-5, -9], headY: [24, 34], side: [.05, .12], flare: [[20, 30], [12, 12]] };
+/* Asleep on the desk: the breast on its edge, the neck along it, one cheek down. It breathes with its back. */
+const SLEPT = { hips: .24, shift: .02, feet: [{ ...HANG[0], z: .3, pitch: 34 }, { ...HANG[1], z: .44, pitch: 8 }], splay: 5, lean: 41, roll: -3, headX: 86, headY: 78, reach: .84, swing: 20, flare: [[15], [11]], tie: 50, tail: 80 };
+const NAP = [
+  { ...SLEPT, squash: [1, 1.006, 1.014, 1.022, 1.028, 1.03, 1.028, 1.022, 1.014, 1.006, 1, .996, .994, .993, .994, .996], reach: [.84, .84, .845, .85, .855, .86, .855, .85, .845, .84] },
+  /* Lifts its head, not at the first try, blinks at the board, and is there. */
+  { ...SEATED, lean: [41, 34, 38, 22, 8, -4, 1, -1], roll: [-3, -2, -3, 0], squash: [1, 1.03, .99, 1.04, 1.05, .98, 1.01, 1], headX: [86, 70, 78, 46, 16, -10, 2, 0],
+    headY: [78, 60, 66, 30, 8, -10, 6, 0], reach: [.84, .9, .88, 1, 1.06, 1.04, 1, 1], swing: [20, 16, 18, 10, 4, 6, 5], flare: [13, 18, 16, 26, 30, 16, 12], tie: [50, 40, 44, 24, 10, 0, 6], tail: [80, 84, 82, 90, 98, 92, 94],
+    feet: [{ ...HANG[0], z: [.3, .3, .3, .34, .4], pitch: [34, 34, 34, 28, 22] }, { ...HANG[1], z: [.44, .44, .44, .4, .37], pitch: [8, 8, 8, 12, 14] }] }
+];
+/* Falls asleep where it sits: nods, catches itself, and the head goes down for good. */
+const DOZE = { ...SLEPT, lean: [2, 10, 4, 20, 34, 41], roll: [0, 0, 0, -1, -2, -3], headX: [10, 30, 8, 50, 76, 86], headY: [0, 0, 8, 34, 64, 78], reach: [1, .98, 1.02, .94, .88, .84], squash: [1, .98, 1.03, .97, .96, 1],
+  swing: [6, 10, 6, 14, 18, 20], tie: [10, 24, 8, 34, 46, 50], tail: [92, 90, 94, 86, 82, 80], feet: [{ ...HANG[0], z: [.4, .4, .4, .36, .32, .3], pitch: [22, 22, 22, 28, 32, 34] }, { ...HANG[1], z: [.37, .37, .37, .4, .43, .44], pitch: [14, 14, 14, 11, 9, 8] }] };
+/* Off the chair, which is to its right now: the hips slide over the edge of the seat, the left foot finds the floor, the other follows. */
+const ALIGHT = {
+  side: [-ASIDE, -ASIDE * .72, -ASIDE * .4, -ASIDE * .14, 0, 0], hips: [CHAIR + .24, CHAIR + .2, .98, 1.08, 1.04, 1.05], shift: [.04, .02, 0],
+  feet: [{ z: [.4, .16, .09], y: [.07, 0], pitch: [22, 0] }, { z: [.37, .3, .08, -.07], y: [.06, .14, .1, 0], pitch: [14, 20, 10, 0] }],
+  lean: [8, 14, 10, 2, 4, 3], roll: [-9, -12, -6, 3, 0], twist: [18, 10, 0], squash: [1, .96, 1.03, 1.05, .98, 1], headX: [4, 10, 4, -4, 0], headY: [34, 20, 0],
+  splay: [5, 3, 0], swing: [5, -10, -14, -6, -4], flare: [[30, 44, 30, 18, 16], [12, 20, 24, 18, 16]], tie: [6, 30, 20, 8, 4], tail: [94, 84, 72, 62, 66]
+};
 /* Caught: one jolt, then a statue on tiptoe with its wings half out. */
 const TOES = z => ({ z, y: [.1, .02, .06], pitch: [34, 6, 22] });
 const FROZEN = { hips: [1.15, 1.05, 1.11], feet: [TOES(.09), TOES(-.07)], lean: [-7, 2, -2], squash: [1.16, .94, 1.06], headX: [-16, 4, -6], reach: [1.18, .98, 1.1],
@@ -244,7 +290,12 @@ export const MOVES = {
   cheer: { still: true, parts: [{ n: 12, t: CHEER }], hit: 3, land: 8 },
   sad: { still: true, free: true, secs: 1.1, parts: [{ n: 4, t: SAD[0] }, { n: 16, t: SAD[1], loop: 'time' }, { n: 3, t: SAD[2] }] },
   sit: { still: true, free: true, secs: Infinity, parts: [{ n: 5, t: SIT[0] }, { n: 16, t: SIT[1], loop: 'time' }, { n: 5, t: SIT[2] }] },
-  hurt: { still: true, secs: .3, parts: [{ n: 2, t: HURT[0] }, { n: 4, t: HURT[1], loop: 'air' }, { n: 4, t: HURT[2] }, { n: 8, t: HURT[3], loop: 'time' }, { n: 5, t: HURT[4] }] }
+  hurt: { still: true, secs: .3, parts: [{ n: 2, t: HURT[0] }, { n: 4, t: HURT[1], loop: 'air' }, { n: 4, t: HURT[2] }, { n: 8, t: HURT[3], loop: 'time' }, { n: 5, t: HURT[4] }] },
+  seat: { still: true, free: true, secs: Infinity, parts: [{ n: 5, t: SEAT_DOWN }, { n: 16, t: SEAT_STAY, loop: 'time' }, { n: 2, t: SEAT_OFF }] },
+  sat: { still: true, free: true, secs: Infinity, parts: [{ n: 16, t: SEAT_STAY, loop: 'time' }, { n: 2, t: SEAT_OFF }] },
+  nap: { still: true, secs: 2, parts: [{ n: 16, t: NAP[0], loop: 'time' }, { n: 8, t: NAP[1] }] },
+  doze: { still: true, secs: 4, parts: [{ n: 6, t: DOZE }, { n: 16, t: NAP[0], loop: 'time' }, { n: 8, t: NAP[1] }] },
+  alight: { still: true, parts: [{ n: 6, t: ALIGHT }] }
 };
 
 /** What a load on the head does to a pose: the neck gives, the head keeps still, the body stays under it.

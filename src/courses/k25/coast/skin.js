@@ -1,10 +1,9 @@
-/* What the village of the coast wears: whitewash, doors, shutters, panes, iron rails, vines, washing, nets, roof tiles, a floor of pebbles.
+/* What the village of the coast wears: whitewash, doors, shutters, panes, iron rails, vines, washing, nets, a floor of pebbles.
    Doors, shutters and rails are painted in greys, so that every house gives them its own colour (tint). town.js, green.js, shore.js and
    life.js build with it.
 
-     createSkin() → { at: { name: [u0, v0, u1, v1] }, mat: { wall, pics, cut, tile, slab } }
-       wall   whitewash that goes on from wall to wall: 3.2 m to a picture       tile   roof tiles, 1.6 m to a picture
-       slab   pale flags for the edges of a square, 3.2 m to a picture
+     createSkin() → { at: { name: [u0, v0, u1, v1] }, mat: { wall, pics, cut } }
+       wall   whitewash that goes on from wall to wall: 3.2 m to a picture
        pics   the sheet                         cut    the same sheet for what has holes: both sides, nothing where the picture is clear
      TRIM     the colours a house may give its woodwork       WASH   the colours of walls */
 import * as THREE from 'three';
@@ -18,7 +17,6 @@ export const WASH = { white: '#fffaf0', cream: '#fff0d6', ochre: '#f7cf8e', rose
 
 const GREY = ['#ffffff', '#e4e4e4', '#c4c4c4', '#9c9c9c', '#6c6c6c', '#343434'];
 const FRAME = ['#fffaf0', '#ebe1d2', '#cfc2b8'], GLASS = ['#35345a', '#4d4a78', '#716a9c', '#f2a886', '#ffd9a0'], LACE = ['#f4ecdf', '#dccfc2'];
-const dab = (g, colours, n, w, h, rx = 2, ry = 1.2, y0 = 0) => { for (let i = 0; i < n; i++) { g.fillStyle = colours[Math.floor(rnd() * colours.length)]; g.beginPath(); g.ellipse(rnd() * w, y0 + rnd() * (h - y0), rx * (.6 + rnd() * .8), ry * (.6 + rnd() * .8), rnd() * 3, 0, TAU); g.fill(); } };
 
 /** Glass at sunset: dark, with the sky in one corner of it, and lace over its lower half. */
 function panes(g, x, y, w, h, { lace = .45, bars = [1, 2] } = {}) {
@@ -92,15 +90,15 @@ const PICTURES = {
     for (let i = 0; i < 170; i++) { const x = rnd() * w, y = h - rnd() ** 1.3 * h * (.5 + .5 * Math.sin(x / w * Math.PI) ** .5); g.fillStyle = T[Math.max(0, Math.min(3, Math.floor(3.6 - y / h * 3 + (rnd() - .5) * 1.5)))]; g.beginPath(); g.ellipse(x, y, 2.5, 1.5, rnd() * 3, 0, TAU); g.fill(); }
   }, { grain: 4, clear: true }),
   /* Washing on a line, 5 m of it: a sheet, shirts, trousers, a towel, socks. */
-  wash: () => paint(96, 34, ['#fffaf0', '#e2d8cc', '#3a6cc0', '#2a4f94', '#c8322a', '#8f1f1c', '#ffd772', '#d7a836', '#2f9a98', '#6a4a3a'], (g, w, h) => {
+  wash: () => paint(96, 34, ['#fffaf0', '#e2d8cc', '#3a6cc0', '#2a4f94', '#9db4dc', '#7f98c6', '#3a6cc0', '#2a4f94', '#e2d8cc', '#6a4a3a'], (g, w, h) => {
     g.clearRect(0, 0, w, h); g.fillStyle = '#6a4a3a'; g.fillRect(0, 1, w, 1);
     const hang = (x, wd, ht, c, d) => { g.fillStyle = c; g.fillRect(x, 2, wd, ht); g.fillStyle = d; g.fillRect(x + wd - 1.4, 2, 1.4, ht); g.fillRect(x, ht + .6, wd, 1.4); };
     hang(2, 19, 25, '#fffaf0', '#e2d8cc');
     g.fillStyle = '#3a6cc0'; g.fillRect(25, 2, 13, 17); g.fillRect(22.5, 2, 18, 6); g.fillStyle = '#2a4f94'; g.fillRect(31, 2, 1, 17); g.fillRect(25, 17.5, 13, 1.5);
-    g.fillStyle = '#c8322a'; g.fillRect(44, 2, 11, 8); g.fillRect(44, 2, 4.6, 24); g.fillRect(50.4, 2, 4.6, 24); g.fillStyle = '#8f1f1c'; g.fillRect(44, 24.5, 4.6, 1.5); g.fillRect(50.4, 24.5, 4.6, 1.5);
-    for (let i = 0; i < 12; i += 3) { g.fillStyle = i % 6 ? '#ffd772' : '#fffaf0'; g.fillRect(59 + i, 2, 3, 19); } g.fillStyle = '#d7a836'; g.fillRect(59, 20, 12, 1.4);
+    g.fillStyle = '#9db4dc'; g.fillRect(44, 2, 11, 8); g.fillRect(44, 2, 4.6, 24); g.fillRect(50.4, 2, 4.6, 24); g.fillStyle = '#7f98c6'; g.fillRect(44, 24.5, 4.6, 1.5); g.fillRect(50.4, 24.5, 4.6, 1.5);
+    for (let i = 0; i < 12; i += 3) { g.fillStyle = i % 6 ? '#3a6cc0' : '#fffaf0'; g.fillRect(59 + i, 2, 3, 19); } g.fillStyle = '#2a4f94'; g.fillRect(59, 20, 12, 1.4);
     g.fillStyle = '#fffaf0'; g.fillRect(75, 2, 9, 13); g.fillRect(73.5, 2, 12, 3); g.fillStyle = '#e2d8cc'; g.fillRect(75, 14, 9, 1.4);
-    for (const x of [88, 92]) { g.fillStyle = '#2f9a98'; g.fillRect(x, 2, 2.6, 9); g.fillRect(x, 9, 4, 2.4); }
+    for (const x of [88, 92]) { g.fillStyle = '#e2d8cc'; g.fillRect(x, 2, 2.6, 9); g.fillRect(x, 9, 4, 2.4); }
   }, { grain: 3, clear: true }),
   /* A fishing net hung up to dry: the mesh, and corks along its upper edge. */
   net: () => paint(64, 36, ['#c79a5a', '#a87a44', '#e2bd84', '#c8322a', '#fffaf0'], (g, w, h) => {
@@ -117,6 +115,8 @@ const PICTURES = {
     for (let i = 0; i < 6; i++) { const a0 = -Math.PI / 2 + i / 6 * Math.PI / 2, a1 = a0 + Math.PI / 24; g.fillStyle = '#cfc2b4'; g.beginPath(); g.arc(0, h, 58, a0, a1); g.arc(0, h, 44, a1, a0, true); g.fill(); g.beginPath(); g.arc(0, h, 41, a1, a1 + Math.PI / 24); g.arc(0, h, 27, a1 + Math.PI / 24, a1, true); g.fill(); }
     for (let i = 0; i < 260; i++) { g.fillStyle = ['#f3e9da', '#cfc2b4'][i % 2]; g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 1, 1); }
   }, { grain: 3 }),
+  /* Nothing: what has only a colour of its own wears this, and so is drawn together with the pictures. */
+  white: () => paint(8, 8, ['#ffffff'], (g, w, h) => { g.fillStyle = '#ffffff'; g.fillRect(0, 0, w, h); }, { grain: 0 }),
   /* A crate of fish for the plain, as it is stamped at the pier. */
   crate: () => { const T = tones('#b0764a', .55, .78, 1, 1.18); return paint(32, 24, [...T, '#2a1420'], (g, w, h) => { g.fillStyle = T[0]; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 8) { g.fillStyle = T[2]; g.fillRect(0, y, w, 7); g.fillStyle = T[3]; g.fillRect(0, y, w, 1); } g.fillStyle = T[1]; g.fillRect(0, 0, 3, h); g.fillRect(w - 3, 0, 3, h); }, { grain: 6, after: g => write(g, 'ΨΑΡΙΑ', 5, 9, '#2a1420') }); },
   sack: () => { const T = tones('#d9c39a', .6, .8, 1, 1.12); return paint(16, 16, T, (g, w, h) => { fill(g, w, h, T[3], T[2], T[1]); g.fillStyle = T[0]; for (let i = 0; i < 20; i++) g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 2, 1); }, { grain: 7 }); },
@@ -142,27 +142,12 @@ function wash() {
     g.strokeStyle = T[3]; g.lineWidth = .7; g.beginPath(); g.moveTo(9, 0); g.lineTo(13, 14); g.lineTo(11, 23); g.moveTo(44, 40); g.lineTo(50, 49); g.lineTo(49, 64); g.stroke();
   }, { grain: 3 });
 }
-/** Roof tiles: rows of half pipes, one over the other. */
-function tiles() {
-  const T = tones('#d9714a', .6, .8, 1, 1.18);
-  return paint(32, 32, T, (g, w, h) => {
-    g.fillStyle = T[1]; g.fillRect(0, 0, w, h);
-    for (let y = 0; y < h; y += 8) for (let x = 0; x < w; x += 6) { g.fillStyle = T[rnd() < .3 ? 3 : 2]; g.fillRect(x + 1, y, 4, 7); g.fillStyle = T[3]; g.fillRect(x + 2, y, 1.4, 7); g.fillStyle = T[0]; g.fillRect(x, y + 7, 6, 1); }
-  }, { grain: 7 });
-}
-/** Pale flags, .53 × .4 m, for the edge of a square and the top of a quay. */
-function flags() {
-  const T = tones('#ead2c2', .8, .92, 1, 1.07);
-  return paint(64, 64, T, (g, w, h) => {
-    g.fillStyle = T[0]; g.fillRect(0, 0, w, h);
-    for (let y = 0, r = 0; y < h; y += 8, r++) for (let x = r % 2 ? -5.3 : 0; x < w; x += 10.667) { g.fillStyle = T[1 + Math.floor(rnd() * 2.7)]; g.fillRect(x + .6, y + .6, 10, 7); }
-  }, { grain: 5 });
-}
-
 export function createSkin() {
   const s = pack(Object.fromEntries(Object.entries(PICTURES).map(([k, f]) => [k, f()])), 256);
-  const rep = (c, name) => { const m = flat(texture(c)); m.name = `town ${name}`; return m; };
+  /* Whitewash has so little in it that it needs no smaller copies for far away: one look into the picture for every dot, not two. */
+  const rep = (c, name, mips = true) => { const m = flat(texture(c, { mips })); m.name = `town ${name}`; return m; };
+  /* Two materials for one sheet: what has holes is seen from both sides and costs more for every dot of it, so only that is drawn so. */
   const pics = flat(s.map), cut = flat(s.map, { alphaTest: .5, side: THREE.DoubleSide });
   pics.name = 'town pics'; cut.name = 'town cut';
-  return { at: s.at, mat: { pics, cut, wall: rep(wash(), 'wall'), tile: rep(tiles(), 'tile'), slab: rep(flags(), 'slab') } };
+  return { at: s.at, mat: { pics, cut, wall: rep(wash(), 'wall', false) } };
 }

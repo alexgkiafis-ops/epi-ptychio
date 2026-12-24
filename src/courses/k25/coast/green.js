@@ -23,8 +23,7 @@ export function createGreen(at) {
       S(wear(loft([[0, 1.02, .95], [.4, .74], [3.4, .56], [4.3, .7]], 6), at.trunk), '#ffffff'),
       ...[[2.6, .5, 1.2], [-2.4, 1.4, -.4], [.3, -2.7, .6], [-.6, 2.2, 2.4]].map(([x, z, up]) => limb([[x * .1, 3.9, z * .1, .36], [x * .55, 5.3 + up * .2, z * .55, .26], [x, 6.3 + up * .4, z, .15]], 4)),
       lump(.2, 7.2, -.1, 3.6, 3.3, G[0], 6), lump(3.7, 5.9, .9, 3, 2.6, G[1], 5), lump(-3.6, 6.1, 1.6, 3, 2.5, G[2], 6), lump(.7, 5.8, -3.8, 3, 2.5, G[1], 5), lump(-.9, 6, 4, 3, 2.6, G[0], 6),
-      lump(3.2, 5.5, -3, 2.5, 2.1, G[3], 5), lump(-3.6, 5.4, -2.6, 2.7, 2.2, G[2], 5),
-      ...[[5.9, 4.9, 1.5, 0], [-5.6, 4.7, 2.6, 2], [1.6, 4.8, 5.6, 1], [-2, 4.9, -5.2, 3], [4.4, 4.7, -4.4, 4], [-4.6, 4.6, 4.4, 5]].map(([x, y, z, i]) => spray(x, y, z, 3, 1.7, i * 1.1, G[i % 4]))
+      lump(3.2, 5.5, -3, 2.5, 2.1, G[3], 5), lump(-3.6, 5.4, -2.6, 2.7, 2.2, G[2], 5)   /* and no flat sprays: beside so large a crown they hang in the air */
     ];
   }
   /** A tamarisk: the wind from the sea has bent it, and its crown is feathers. */
@@ -46,7 +45,7 @@ export function createGreen(at) {
     ];
   }
   /** A cypress beside a church: dark, narrow, the tallest green thing of the village. */
-  const cypress = (tall = 8, line = false) => [S(wear(loft([[.1, .3], [1.5, .92, .82], [tall * .62, .7, .62], [tall, .04]], 5), at.leaves), '#55806a', line)];
+  const cypress = (tall = 8, line = false) => [limb([[0, -.2, 0, .2], [0, 1.1, 0, .15]], 4), S(wear(loft([[.6, .34], [1.7, .92, .82], [tall * .62, .7, .62], [tall, .04]], 5), at.leaves), '#55806a', line)];   /* it stands on a trunk */
   /** A lemon tree in a garden, with a few lemons. */
   const lemon = () => [limb([[0, 0, 0, .13], [.2, 1.9, .1, .07]], 3), lump(.2, 1.6, .1, 1.3, 1.5, '#6fa052', 5, 1, false), lump(-.6, 2.3, -.4, 1, 1.1, '#7fb05c', 5, 1, false), spray(1.2, 1.9, .4, 1.6, 1, .6, '#7fb05c'), spray(-1.2, 2.2, .5, 1.6, 1, 3.4, '#6fa052'),
     ...[[.9, 2, .9], [-.7, 2.5, .5], [1.2, 2.5, -.4]].map(([x, y, z]) => P(block(x - .09, x + .09, y - .09, y + .09, z - .09, z + .09, { size: 0 }), '#ffd84a', false))];

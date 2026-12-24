@@ -3,7 +3,8 @@
      NAMES                     idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show
      gait(leg)                 how fast legs of that length walk and run, so that feet do not skate
    A record holds angles in degrees and lengths in leg lengths (hip to sole), so one set of poses fits a creature of
-   twenty centimetres and one of three metres. src/people/people.js turns it into joints, 16 times a second. */
+   twenty centimetres and one of three metres. src/people/people.js turns it into joints, 16 times a second.
+   Arms are written for whoever has arms. A bird takes the same pose with its wings (bird.js). */
 
 export const NAMES = ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show'];
 export const RATE = 16;

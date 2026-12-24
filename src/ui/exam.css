@@ -76,12 +76,10 @@
 .exam-sheet .now small{display:flex;align-items:center;gap:.3rem;color:var(--pencil);font-size:1.05rem;font-weight:500}
 .exam-sheet .now>span{display:flex;gap:.6rem;margin-left:auto}
 #ui .exam-sheet .now button{display:flex;align-items:center;justify-content:center;gap:.5rem;min-width:3.4rem;min-height:2.9rem;padding:.15rem .9rem .3rem;background:var(--yellow);border:.16rem solid var(--ink);color:var(--ink);font:700 1.5rem/1 var(--big);white-space:nowrap}
-#ui .exam-sheet[data-ask=letter] .now button b{font:600 1.35rem/1 Commissioner,system-ui,sans-serif}
 #ui .exam-sheet .now button:active{transform:translateY(.1rem)}
 .exam-sheet .now kbd{height:1.3rem;min-width:1.3rem;background:var(--ink);color:var(--yellow);box-shadow:none;font-size:1rem}
 [data-hands=touch] .exam-sheet .now kbd{display:none}
-/* With a floor to walk on, whoever has keys answers there: the buttons are for a finger. */
-#ui[data-hands=keys] .exam-sheet.walks[data-ask=letter] .now button,[data-hands=touch] .exam-sheet .now small{display:none}
+[data-hands=touch] .exam-sheet .now small{display:none}
 
 /* Whoever speaks has the other side of the screen meanwhile, and nothing of the game lies under the paper. */
 #ui[data-exam] :is(.stick,.jump,.bag,.dock,.prompt){display:none}

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { createStove, gap, parts, shift } from '../src/game/next.js';
-import { LANDMARKS, LINES, OFFSET, POLES, across, bearing, course, heightAt, toCountry, toRegion } from '../src/courses/k25/land/country.js';
+import { BAY, LANDMARKS, LINES, OFFSET, POLES, SUN, across, bearing, course, heightAt, inBay, toCountry, toRegion } from '../src/courses/k25/land/country.js';
 import { behind, createLens } from '../src/engine/shot.js';
 import { follow, reframe, track } from '../src/engine/camera.js';
 import { WAYS, journey } from '../src/courses/k25/land/ride.js';
@@ -36,6 +36,19 @@ test('from the hill one has the bay on the left and the shore on the right, all 
   for (const id of ['lighthouse', 'tower', 'plateau', 'quarry', 'peak', 'train', 'silo']) assert.ok(b(id) > 255 && b(id) < 340, `${id}: ${b(id)}`);
   /* 346 dots to a metre one metre away, at 360 lines. */
   for (const [id, dots] of [['tower', 40], ['lighthouse', 30], ['peak', 60], ['silo', 18]]) { const m = LANDMARKS[id]; assert.ok(m.h / Math.hypot(m.x - hill.x, m.z - hill.z) * 346 > dots, `${id} is too small to be seen`); }
+});
+
+test('the water is one closed bay: land on every side, from wherever one looks, and the sun over land', () => {
+  /* from the middle of the water, whichever way one goes, there is land within the kilometre, and beyond the kilometre nothing but land */
+  for (const [x, z] of [[-40, 10], [-300, 30], [-600, 20], [-800, -40]]) {
+    assert.ok(inBay(x, z) && heightAt(x, z) === 0, `${x}, ${z} is water`);
+    for (let a = 0; a < 360; a += 5) { const s = Math.sin(a * Math.PI / 180), c = Math.cos(a * Math.PI / 180); let d = 0; while (d < 1000 && heightAt(x + s * d, z + c * d) === 0) d += 4; assert.ok(d < 1000, `no shore ${a}° from ${x}, ${z}`); for (let e = 1000; e < 4000; e += 35) assert.ok(heightAt(x + s * e, z + c * e) > 0, `water ${a}° from ${x}, ${z}, at ${e} m`); }
+  }
+  /* the hills round it are higher than the eyes on the hill of the chapel, so the end of the land is never a flat line */
+  for (let a = 150; a <= 300; a += 10) { const s = Math.sin(a * Math.PI / 180), c = -Math.cos(a * Math.PI / 180); let high = 0; for (let d = 100; d < 1900; d += 25) high = Math.max(high, heightAt(79 + s * d, c * d)); assert.ok(high > 30, `${a}° from the hill: ${high}`); }
+  /* the tower, the lighthouse and the machines of the quay stand where they stood, the first on land, the pier in the water */
+  assert.ok(heightAt(LANDMARKS.tower.x, LANDMARKS.tower.z) > 40 && inBay(-40, 0) && !inBay(0, 0) && !inBay(0, -38) && inBay(6, -50));
+  assert.ok(heightAt(SUN.x / 2, SUN.z / 2) > 0 && BAY.every(([x]) => x > -900), 'the sun stands over land, west of all the water');
 });
 
 test('no pole stands in the water or in the air', () => {

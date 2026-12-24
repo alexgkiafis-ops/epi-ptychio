@@ -6,7 +6,9 @@
    Each kind of shot writes itself into `to` on every frame, because what it looks at may be walking, and returns how many times
    further back than usual this screen makes it stand (the labels want to know). createLens() shows them,
    and goes from one to the next without a jump, whatever moves meanwhile. No three.js, so the tests can stand in every corner.
-   aside(): for ordinary talk, where the camera stays the player's: the yaw to swing it to, so that the face of whoever talks is seen. */
+   aside(): for ordinary talk, where the camera stays the player's: the yaw to swing it to, so that the face of whoever talks is seen.
+   toward(): the same for somebody who talks from far away: the yaw from which he stands in the picture.
+   free(): is nothing that stands between a lens and a point? Both use it, so that no post, booth or sign is in front of who talks. */
 import { SIDE, fit, stretch } from './camera.js';
 import { cast } from './physics.js';
 
@@ -103,10 +105,53 @@ export function portrait(world, of, player, o, yaw, wide) {
 /* How far round to try, the nearest first. NEAR: metres beyond which a face is too small to turn for. The face has to be inside this
    share of the picture: EDGE to the sides (an upright phone has no room to give away), TOP and BOTTOM from its middle (the talk box is
    below, the goal above). It is never shown from behind: from there a face is the back of a head. */
-const SWINGS = Array.from({ length: 13 }, (_, i) => i * .13).flatMap(a => a ? [a, -a] : [0]), NEAR = 7, EDGE = .8, TOP = .74, BOTTOM = .5, GAP = .02;
-/** Somebody talks to the player while the camera is behind him (camera.js): is that face in the picture, clear of the pigeon and of the
-    edges? Then null. Otherwise the yaw from which it is: over the shoulder that leaves the face free, the nearest one where the camera
-    has room. null also if he is too far away to matter, or no place shows him.
+const SWINGS = Array.from({ length: 20 }, (_, i) => i * .13).flatMap(a => a ? [a, -a] : [0]), NEAR = 7, EDGE = .8, TOP = .74, BOTTOM = .5, GAP = .02, TIGHTLY = .9;
+const THIN = .12, FAT = .5, OWN = .45;   /* metres. THIN: what stands is this much wider for the eye than for the feet. FAT: so much air a good view keeps from it, for the roofs
+                                             and boards that hang over a wall. OWN: the end of the way belongs to the one looked at, with his seat or his counter */
+
+/** Is the way from a lens at ex, ey, ez to the point x, y, z free of everything that stands, with `grow` metres to spare? The camera's own
+    arm goes through posts, booths, signs and benches (cam: false), so that it does not jump; a face behind one of them is hidden all
+    the same, so here they count. Characters do not: they move, and the one looked at is one of them. Makes nothing new. */
+export function free(world, ex, ey, ez, x, y, z, grow = THIN) {
+  const dx = x - ex, dy = y - ey, dz = z - ez, d = Math.hypot(dx, dy, dz);
+  if (d <= OWN) return true;
+  const end = 1 - OWN / d, x0 = Math.min(ex, x) - grow, x1 = Math.max(ex, x) + grow, z0 = Math.min(ez, z) - grow, z1 = Math.max(ez, z) + grow, solids = world.solids;
+  if (world.ground) for (let t = .5; t < d - OWN; t += .5) if (world.ground(ex + dx * t / d, ez + dz * t / d) > ey + dy * t / d) return false;
+  for (let i = 0; i < solids.length; i++) {
+    const s = solids[i];
+    if (s.tag === 'actor' || s.x0 > x1 || s.x1 < x0 || s.z0 > z1 || s.z1 < z0) continue;
+    /* a to b: the part of the way, 0 at the lens and 1 at the point, that is inside this solid */
+    let a = 0, b = end;
+    if (Math.abs(dy) < 1e-9) { if (ey < s.y0 || ey > s.y1) continue; }
+    else { const p = (s.y0 - ey) / dy, q = (s.y1 - ey) / dy; a = Math.max(a, Math.min(p, q)); b = Math.min(b, Math.max(p, q)); if (a >= b) continue; }
+    if (s.edges === undefined) {
+      const ox = ex - s.x, oz = ez - s.z, R = s.r + grow, A = dx * dx + dz * dz, B = ox * dx + oz * dz, C = ox * ox + oz * oz - R * R;
+      if (A < 1e-12) { if (C > 0) continue; } else {
+        const D = B * B - A * C;
+        if (D <= 0) continue;
+        const r = Math.sqrt(D);
+        a = Math.max(a, (-B - r) / A); b = Math.min(b, (-B + r) / A);
+      }
+    } else for (let k = 0; k < s.edges.length && a < b; k++) {
+      const e = s.edges[k], out = (ex - e.x) * e.nx + (ez - e.z) * e.nz - grow, slope = dx * e.nx + dz * e.nz;
+      if (Math.abs(slope) < 1e-9) { if (out > 0) b = a; }
+      else if (slope < 0) a = Math.max(a, -out / slope); else b = Math.min(b, -out / slope);
+    }
+    if (a < b) return false;
+  }
+  return true;
+}
+/** A head, `half` metres wide across the way the lens looks (sa, ca), and the pigeon's own head: are both seen from the lens?
+    0: no. 1: yes. 2: yes, and with air around the way to each, so that no roof or board hangs into the picture in front of them. */
+function seen(world, ex, ey, ez, F, half, sa, ca, player) {
+  const py = player.y + 1.4;
+  if (!free(world, ex, ey, ez, F.x, F.y, F.z) || !free(world, ex, ey, ez, F.x + ca * half, F.y, F.z - sa * half) || !free(world, ex, ey, ez, F.x - ca * half, F.y, F.z + sa * half) || !free(world, ex, ey, ez, player.x, py, player.z)) return 0;
+  return free(world, ex, ey, ez, F.x, F.y, F.z, FAT) && free(world, ex, ey, ez, player.x, py, player.z, FAT) ? 2 : 1;
+}
+
+/** Somebody talks to the player while the camera is behind him (camera.js): is that face in the picture, clear of the pigeon, of the
+    edges and of whatever stands in between (free)? Then null. Otherwise the yaw from which it is: over the shoulder that leaves the
+    face free, the nearest one where the camera has room. null also if he is too far away to matter, or no place shows him.
     c: the camera. lens: { fov, aspect } of the picture, so that an upright phone gets its own answer.
     of: { x, y, z, yaw, tall } as an actor has them, or with at: { x, y, z }, the middle of his head. player: { x, y, z, yaw }. */
 export function aside(world, c, lens, of, player) {
@@ -131,13 +176,46 @@ export function aside(world, c, lens, of, player) {
       const wide = half < .1 ? size * .3 : size + GAP;
       good = !(near > 0 && near < deep && Math.abs(fx - sx) < half / near + wide && fy < hi + size && fy > lo - size);
     }
-    if (!good) continue;
-    if (!d) return null;
-    /* a little further round is better than pressed against a wall */
-    const cost = Math.abs(d) + (most - room) * .2;
-    if (cost < least) { least = cost; best = a; }
+    const air = good ? seen(world, ex, ey, ez, F, rf, sa, ca, player) : 0;
+    if (!air) continue;
+    if (!d && air > 1) return null;
+    /* a little further round is better than pressed against a wall, or under what hangs from one */
+    const cost = Math.abs(d) + (most - room) * .45 + (air > 1 ? 0 : TIGHTLY);
+    if (cost < least) { least = cost; best = d ? a : null; }
   }
   return best;
+}
+
+/* Beyond NEAR no face can be read, but one still wants to know who it is that talks and where he stands. SEEN: the share of the
+   picture, from its middle, in which he counts as found. OFFS: where the camera may put him, as shares of half the picture to one side,
+   the best first: beside the pigeon, not behind it. REACH: metres beyond which the camera stays where it is: the talk box says how far
+   he is. TIGHT: with less room than this behind the pigeon the camera climbs and looks at the floor (camera.js), which shows nobody. */
+const SEEN = .6, OFFS = [.3, -.3, .45, -.45, .15, -.15, .55, -.55], REACH = 60, TIGHT = 2.7;
+/** Somebody talks from further away than a face can be read (aside() said null). The yaw to swing the camera to, so that he stands in
+    the picture beside the pigeon with nothing in front of either, or null: he is close, he is seen already, he is too far away to turn
+    for, or no place the camera could take shows him: a wall close behind the pigeon, or something that stands in the way from everywhere.
+    Then the mark over his head and the name on the talk box say where he is (src/ui/voice.js). It tries the side he is on first.
+    world, c, lens, of, player: as for aside(). */
+export function toward(world, c, lens, of, player) {
+  const p = of.at ?? of, far = Math.hypot(p.x - player.x, p.z - player.z);
+  if (far <= NEAR || far > REACH) return null;
+  const F = of.at ?? { x: of.x, y: (of.y ?? 0) + (of.tall ?? 1.7) * .82, z: of.z };
+  const half = Math.atan(Math.tan(lens.fov * Math.PI / 360) * lens.aspect), to = Math.atan2(p.x - c.tx, p.z - c.tz), off = turn(c.yaw, to);
+  const sin = Math.sin(c.tilt), cos = Math.cos(c.tilt), most = Math.max(c.reach, 2.7), side = Math.sign(off) || 1;
+  const from = a => {
+    const sa = Math.sin(a), ca = Math.cos(a), room = Math.min(most, cast(world, c.tx, c.ty, c.tz, -sa * cos, sin, -ca * cos, most, MARGIN));
+    return { a, room, air: seen(world, c.tx - sa * cos * room, c.ty + sin * room, c.tz - ca * cos * room, F, .3, sa, ca, player) };
+  };
+  if (Math.abs(off) < half * SEEN) return null;
+  let best = null;
+  for (const o of OFFS) {
+    const s = from(to - side * o * half);
+    if (s.room < Math.min(TIGHT, most - .05) || !s.air) continue;
+    /* Where the arm of the camera is cut short it stands against a wall, under whatever hangs from that: such a place is taken last. */
+    if (s.air > 1 && s.room > most - .3) return s.a;
+    if (s.air > 1) best ??= s;
+  }
+  return best && best.a;
 }
 
 /* ---------- Showing them ---------- */

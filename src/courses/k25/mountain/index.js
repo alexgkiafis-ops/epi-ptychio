@@ -33,15 +33,23 @@ const VIEWS = {
   big: { from: { x: -24, y: 21, z: 17 }, at: { x: -50, y: 17, z: 0 }, across: 19 }, left: { from: { x: 13, y: 9, z: 7 }, at: { x: -3, y: 5, z: 0 }, across: 13 }, right: { from: { x: 13, y: 9, z: 7 }, at: { x: -3, y: 5, z: 0 }, across: 13 }
 };
 
+/* The two who live here, as they look everywhere (docs/world.md, «Οι ντόπιοι»). Δέσπω the stonemason: a goat of the mountain, broad in the shoulders, in an apron
+   white with dust, with a kerchief over her horns. Μήτσος who runs the lifts: a big brown bear in the blue of the railway, with the red cap
+   of the lift towers and a moustache. */
+const LOOKS = {
+  despo: { species: 'goat', build: ['broad', { tall: 1.66, round: .62, head: .28 }], fur: '#eadfca', alt: '#fbf5e8', top: ['apron', '#7c64a6', '#f3e8da'], bottom: ['trousers', '#6a5a52'], shoes: ['boots', '#4a3a30'], extras: ['beanie'], hat: '#d9725a', hat2: '#f3e0b0', marks: ['freckles'], face: { lids: .28, frown: .12 }, style: { bounce: .7, swing: .8 } },
+  mitsos: { species: 'bear', build: ['broad', { tall: 1.84, round: .8 }], fur: '#8f6540', alt: '#e2c39a', top: ['uniform', '#35557e', '#f2b530'], bottom: ['trousers', '#2f3a52'], shoes: ['boots', '#2a2430'], extras: ['cap', 'moustache', 'lanyard'], hat: '#c8322a', hat2: '#f2b530', hair: '#4a3020', lanyard: '#f2b530', face: { lids: .38, frown: .05 }, style: { bounce: .5, swing: .6 } }
+};
+
 export function createPlace(game) {
   const { mem, shared } = game, h = game.hero, keep = () => game.keep();
   const room = createRoom(game), { scene, world, points: P } = room, spots = [], G = P.granny;
   const did = (key, value = true) => { mem[key] = value; keep(); }, sheet = id => !!mem[`sheet${id}`]?.done;
 
-  /* ---------- People. The two students look as in class (seats.js: 'stack' and 'free'). Δέσπω and Μήτσος have borrowed looks until their own are drawn ---------- */
+  /* ---------- People. The two students look as in class (seats.js: 'stack' and 'free'). Δέσπω and Μήτσος have their own (LOOKS) ---------- */
   const who = (id, as, name, at) => game.actor({ ...typeof as === 'string' ? role(as) : as, id, name, ...at, give: .1 }), student = (id, voice) => ({ voice, model: person(SEATS.find(s => s.id === id).look) });
   const granny = game.actor({ ...role('granny'), ...G.station, give: .2 });
-  const WHO = { granny, despo: who('despo', 'sheep', 'Δέσπω', P.despo), mitsos: who('mitsos', 'technician', 'Μήτσος', P.mitsos.lift), stavros: mem.out ? null : who('stavros', student('stack', { like: 'mouse', pitch: .95 }), 'Σταύρος', P.stavros), eleftheria: sheet('B') ? null : who('eleftheria', student('free', { like: 'crow', pitch: .95 }), 'Ελευθερία', P.eleftheria.lift) };
+  const WHO = { granny, despo: who('despo', { voice: 'thought', model: person(LOOKS.despo) }, 'Δέσπω', P.despo), mitsos: who('mitsos', { voice: 'door', model: person(LOOKS.mitsos) }, 'Μήτσος', P.mitsos.lift), stavros: mem.out ? null : who('stavros', student('stack', { like: 'mouse', pitch: .95 }), 'Σταύρος', P.stavros), eleftheria: sheet('B') ? null : who('eleftheria', student('free', { like: 'crow', pitch: .95 }), 'Ελευθερία', P.eleftheria.lift) };
 
   /* ---------- Talk: one after the other, as on the coast ---------- */
   const line = [];
@@ -524,7 +532,9 @@ export function createPlace(game) {
       for (const f of Object.values(F)) f.update(dt, time, body);
       for (const b of Object.values(B)) b.update(dt, time, body);
       /* What is a hundred metres away and lies flat is not drawn: from the top the machines of the quarry, from below those of the deck. */
-      F.hoist.group.visible = B.yard.group.visible = h.x > -62; F.cargo.group.visible = F.door.group.visible = h.y > 12 || shown === 'film';
+      F.hoist.group.visible = B.yard.group.visible = B.shafts.group.visible = h.x > -62; F.cargo.group.visible = F.door.group.visible = h.y > 12 || shown === 'film'; B.lift.group.visible = h.x < 40 || h.y > 5 || shown === 'film';
+      /* Nor is whoever stands at the other end of the quarry. */
+      for (const [id, d] of [['despo', 95], ['mitsos', 95], ['eleftheria', 95], ['stavros', 70]]) { const a = WHO[id]; if (a?.model?.root) a.model.root.visible = shown === 'film' || Math.hypot(a.x - h.x, a.z - h.z) < d; }
       if (crossing) { const c = room.cabinAt(); granny.place(c.x + .75, .55, Math.PI / 2, c.y); }
       enter(place());
       if (!mem.met && mem.seen && !talking && !busy && area === 'station' && near(granny, h, 7) && !begun) { begun = true; meet(); }

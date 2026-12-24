@@ -5,7 +5,7 @@
        machine   { states: [{ id, name, x, y, loop }], alphabet, start, finals, moves, face }   face: where the reader looks (π: to the north, if not told)
        names     { id: 'q_0' }, or not told: q_0, q_1 … in the order of the states. The word of the ground becomes the note beside the circle
        may       only the arrows that this machine has, so the drawing is as small as it can be
-     tells(machine, { start, finals }) → { word, says } | null   the shortest word that shows why another start or other finals are not the same machine,
+     tells(machine, { start, finals, moves }) → { word, says } | null   the shortest word that shows why another start, other finals or other arrows are not the same machine,
                  and one sentence about it. null: nothing shows it, they take the same words */
 export function flat({ states, alphabet, start, finals, moves, face = Math.PI }, { names = {}, notes = true } = {}) {
   const sin = Math.sin(face), cos = Math.cos(face), up = (Math.atan2(sin, -cos) * 180 / Math.PI + 360) % 360, tidy = v => Math.round(v * 1000) / 1000 || 0;
@@ -15,15 +15,15 @@ export function flat({ states, alphabet, start, finals, moves, face = Math.PI },
   };
 }
 
-export function tells(m, { start = m.start, finals = m.finals }) {
-  const go = (q, l) => m.moves.find(x => x[0] === q && x[1] === l)?.[2], seen = new Set();
+export function tells(m, { start = m.start, finals = m.finals, moves = m.moves }) {
+  const go = (q, l, all = m.moves) => all.find(x => x[0] === q && x[1] === l)?.[2], seen = new Set();
   for (const list = [[m.start, start, '']]; list.length;) {
     const [right, his, word] = list.shift(), key = `${right} ${his}`;
     if (seen.has(key)) continue;
     seen.add(key);
     const yes = finals.includes(his);
-    if (yes !== m.finals.includes(right)) return { word, says: `Έτσι η ${word || 'ε'} ${yes ? 'θα' : 'δεν θα'} ήταν αποδεκτή. Πρέπει να πάρει ${yes ? 'ΟΧΙ' : 'ΝΑΙ'}.` };
-    for (const l of m.alphabet) list.push([go(right, l), go(his, l), word + l]);
+    if (yes !== m.finals.includes(right)) return { word, says: `Η ${word || 'κενή λέξη ε'} ${yes ? 'θα' : 'δεν θα'} ήταν αποδεκτή. Όμως πρέπει να πάρει ${yes ? 'ΟΧΙ' : 'ΝΑΙ'}.` };
+    for (const l of m.alphabet) list.push([go(right, l), go(his, l, moves), word + l]);
   }
   return null;
 }

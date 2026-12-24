@@ -1,7 +1,8 @@
-/* Whoever is back in class, at a desk, busy. Stand-ins until src/people can sit: somebody in a hood, with two eyes in the dark
-   of it, who does not move. They are part of the furniture, so twelve of them cost no more to draw than none.
+/* What lies on the desks of the class, what whoever is awake is busy with, and what the awards bring. Also stand-ins for whoever src/people
+   cannot make: somebody in a hood, with two eyes in the dark of it, who does not move. All of it is part of the furniture.
      pictures()                  what they and their things are painted with, to go on the room's sheet
-     sitter(put, at, seat, M)    adds one. put(shape, { at, tint, line }): into the room's batch. at: the sheet. M: where the chair
+     THINGS, thing(put, at, name, M)   one thing on a desk, a name from LAID in seats.js. M: where it lies, on the top of the desk
+     sitter(put, at, seat, M)    adds a stand-in. put(shape, { at, tint, line }): into the room's batch. at: the sheet. M: where the chair
                                  stands, facing the desk. Everything below is in that space: x to its left, z ahead, the floor at 0
      award(put, at, kind, M)     a cup, a frame, a plant or a rosette, standing or hanging at M */
 import { fill } from '../../../engine/paint.js';
@@ -70,6 +71,9 @@ export const BUSY = {
   read: { held: true, lean: .1, head: [.18, 0, 0], L: [.15, .97, .34], R: [-.15, .97, .34], eyes: 'eyes',
     /* the title is on the side that the blackboard sees, and it is the wrong way up */
     things(put, at) { put(crate(-.15, .15, -.2, .2, -.012, .012, { Z: [at.cover[2], at.cover[3], at.cover[0], at.cover[1]], z: at.page, all: part(at.page, 0, 0, .3, 1) }), { at: pose(0, 1, .36, 0, 1, -.3), line: true }); } },
+  /* an open book on the desk, and it is still at its first page */
+  page: { lean: .3, head: [.5, 0, 0], L: [.2, DESK + .04, .44], R: [-.2, DESK + .04, .44], eyes: 'down',
+    things(put, at) { const M = pose(0, DESK, .52, -.08); THINGS.open((s, o = {}) => put(s, { ...o, at: o.at ? M.clone().multiply(o.at) : M }), at); } },
   hand: { lean: -.02, head: [-.12, 0, 0], L: [.17, DESK + .04, .4], R: [-.24, 1.74, .04], eR: [-.04, .12, .02], eyes: 'wide' },
   think: { lean: .2, turn: .28, head: [-.08, .75, -.16], L: [.2, DESK + .04, .42], R: [-.02, 1.09, .23], eR: [-.1, -.16, .1], eyes: 'side' },
   phone: { held: true, lean: .3, head: [.8, 0, 0], L: [.07, .64, .3], R: [-.07, .64, .3], eyes: 'lit',
@@ -120,6 +124,26 @@ export function sitter(put, at, seat, M) {
   }
   o.things?.(add, at, o);
 }
+
+/* ---------- What lies on a desk ---------- */
+
+const closed = (put, at, y, turn, k = 0) => put(crate(-.11, .11, y, y + .04, -.15, .15, { all: part(at.spines, 0, k / 6, 1, (k + 1) / 6), Y: at.cover }), { at: pose(0, 0, 0, turn), line: true });
+export const THINGS = {
+  /* a pencil case with its zip open */
+  case(put, at) { put(wear(loft([[-.1, .012], [-.085, .034], [.085, .034], [.1, .012]], 5), at.knit), { at: pose(0, .034, 0, .3, 1, 0, Math.PI / 2), tint: '#c0584a', line: true }); put(wear(loft([[0, .008], [.15, .008]], 3), at.spines), { at: pose(.07, .012, .07, -.5, 1, 0, Math.PI / 2) }); },
+  /* what was being written, and the pen that fell out of the hand */
+  notes(put, at) { put(card([-.13, .004, -.15], [.13, .004, -.15], [.13, .004, .15], [-.13, .004, .15], at.page), {}); put(wear(loft([[0, .008], [.15, .008]], 3), at.spines), { at: pose(.17, .012, -.02, .7, 1, 0, Math.PI / 2) }); },
+  book(put, at) { closed(put, at, 0, .2, 2); },
+  books(put, at) { closed(put, at, 0, .12, 0); closed(put, at, .04, -.2, 3); },
+  /* open at page one */
+  open(put, at) { put(crate(-.16, .16, 0, .012, -.12, .12, { all: part(at.cover, 0, 0, .15, 1), Y: null }), { line: true }); for (const s of [-1, 1]) put(card([s * .155, .02, -.11], [s * .01, .014, -.11], [s * .01, .014, .11], [s * .155, .02, .11], at.page, true), {}); },
+  cup(put, at) { put(wear(loft([[0, .036], [.14, .046], [.15, .03]], 6), at.cup), { line: true }); },
+  /* a frappé that has been there since the break: cup, lid, straw */
+  frappe(put, at) { for (const [rows, tint, r] of [[[[0, .034], [.13, .045]], '#b98a5a', 0], [[[.13, .045], [.165, .043], [.165, .001]], '#f2e6d2', 0], [[[.16, .008], [.25, .008]], '#d8674a', .012]]) put(wear(loft(rows, 7), at.plain ?? at.knit), { at: pose(r, 0, 0), tint, line: !r }); },
+  /* face up, and somebody has just written to her */
+  phone(put, at) { put(crate(-.04, .04, 0, .012, -.07, .07, { Y: at.phone, all: part(at.phone, 0, 0, .15, .1) }), { lit: false, line: true }); }
+};
+export function thing(put, at, name, M) { THINGS[name]?.((s, o = {}) => put(s, { ...o, at: o.at ? M.clone().multiply(o.at) : M }), at); }
 
 /* ---------- What awards bring ---------- */
 

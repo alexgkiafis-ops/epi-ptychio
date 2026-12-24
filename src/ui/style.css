@@ -11,9 +11,10 @@
    for the same weights. The list is exactly what the file holds (test/ui.test.js). */
 @font-face{font-family:Commissioner;font-weight:100 900;font-display:swap;src:url(./signs/signs.ttf) format('truetype');
   unicode-range:U+2115,U+211A,U+211D,U+2124,U+2190-2193,U+21D0,U+21D2,U+21D4,U+2200,U+2203,U+2205,U+2208-2209,U+2216,U+2218,U+221A,U+2227-222A,U+2260,U+2264-2265,U+2282-2283,U+2286-2287,U+2294,U+22A2,U+25B7,U+25CE,U+25E6,U+2713,U+27E8-27E9}
-/* The 0 of Handjet has a bar inside, and at the size of the 0 in q_0 it is an 8. This one is the same 0 without the bar. Its Δ is flat on top and reads as an O: this one has a point. It is a
+/* The 0 of Handjet has a bar inside, and at the size of the 0 in q_0 it is an 8. This one is the same 0 without the bar. Its Δ is flat on top and reads as an O: this one has a point. Its ( ) had the
+   square corners of [ ], these are round. It is a
    family of its own, first in --big, so that the letters painted on the world (src/world), which ask for Handjet by name, stay as they are. */
-@font-face{font-family:Zero;font-weight:100 900;font-display:swap;src:url(./signs/zero.ttf) format('truetype');unicode-range:U+0030,U+0394}
+@font-face{font-family:Zero;font-weight:100 900;font-display:swap;src:url(./signs/zero.ttf) format('truetype');unicode-range:U+0028-0029,U+0030,U+0394}
 :root{color-scheme:dark;--ink:#1c1208;--cream:#fff2cf;--yellow:#ffc42b;--red:#e23a24;--dim:#cdb98f;--line:#6b5434;--door:#32554e;--door-dark:#1f3a36;
   --big:Zero,Handjet,Commissioner,system-ui,sans-serif;--top:2.75rem;--out:cubic-bezier(.2,.7,.2,1)}
 html{font-size:clamp(14px,min(1.17vw,2.08vh),28px);-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -38,7 +39,7 @@ body{font:1rem/1.5 Commissioner,system-ui,sans-serif}
 /* Each piece that stays on screen over the moving picture gets a layer of its own. Otherwise the browser blends
    one sheet as big as the window over every frame, which without a graphics card cost 17% of the frames on the
    start screen; like this it costs 3% (one processor thread, 1366×768). */
-.bar,.logo,.tagline,.go,.sound>button,.prompt,.talk,.fps,.mute,.stick,.knob,.jump,.halt{will-change:transform}
+.bar,.logo,.tagline,.go,.sound>button,.prompt,.talk,.fps,.mute,.stick,.knob,.jump,.halt,.log{will-change:transform}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* ---------- Keys and small pictures ---------- */
@@ -71,10 +72,14 @@ kbd{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;paddin
 [data-screen=title] .hud,[data-screen=menu] .hud{opacity:0}
 [data-screen=play][data-from=title] .hud{transition:opacity .3s .3s}
 /* The prompt and the mute sign are buttons, but only a finger can press them («Fingers»): a mouse goes through to the picture. */
-#ui :is(.prompt,.mute){pointer-events:none}
-.fps,#ui .mute{position:absolute;top:max(.6rem,env(safe-area-inset-top));margin:0;background:var(--ink)}
+#ui :is(.prompt,.mute,.log){pointer-events:none}
+.fps,#ui :is(.mute,.log){position:absolute;top:max(.6rem,env(safe-area-inset-top));margin:0;background:var(--ink)}
+/* What was said can be read again: the sign of its page is always there, with its key. Under a finger it is the button. */
+#ui .log{right:max(.6rem,env(safe-area-inset-right));display:flex;align-items:center;gap:.45rem;padding:.35rem .45rem .45rem .5rem}
+.log .pic{height:1.25rem}
+.log kbd,.row.heard kbd{height:1.3rem;min-width:1.3rem;font-size:1.05rem;background:none;color:var(--dim);box-shadow:inset 0 0 0 .1rem var(--line)}
 .fps{left:max(.6rem,env(safe-area-inset-left));z-index:7;padding:.22rem .55rem .3rem;font:700 1.25rem/1 var(--big)}
-#ui .mute{right:max(.6rem,env(safe-area-inset-right));display:flex;align-items:center;gap:.5rem;padding:.35rem .45rem .45rem .55rem}
+#ui .mute{right:calc(max(.6rem,env(safe-area-inset-right)) + 4.3rem);display:flex;align-items:center;gap:.5rem;padding:.35rem .45rem .45rem .55rem}
 
 /* The prompt sits on the bottom edge of the talk box, so neither has to move for the other. */
 .dock{position:absolute;left:.75rem;right:.75rem;bottom:1.1rem;display:flex;justify-content:center}
@@ -93,7 +98,30 @@ kbd{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;paddin
   opacity:0;transform:translateY(.5rem);transition:opacity .2s,transform .2s}
 .talk.on{opacity:1;transform:none;transition-duration:.1s}
 .talk .who{position:absolute;left:1rem;bottom:100%;max-width:calc(100% - 2rem);margin:0 0 -.8rem;padding:.2rem .7rem .34rem;background:var(--yellow);color:var(--ink);border:.19rem solid var(--ink);font:700 1.45rem/1 var(--big)}
-.talk .text{margin:0;font-size:1.25rem;font-weight:500;line-height:1.4;text-wrap:pretty}
+.talk :is(.text,.old){margin:0;font-size:1.3rem;font-weight:500;line-height:1.42;text-wrap:pretty}
+/* The name, and beside it where he is when the picture cannot show him: an arrow that points the way, and how far (voice.js). */
+.talk .who{display:flex;align-items:center}
+.talk .who .far{display:flex;align-items:center;gap:.35rem;margin-left:.6rem;padding-left:.6rem;border-left:.125rem solid var(--ink);font-size:1.25rem}
+.talk .who .far i{width:.95rem;height:.8rem;background:var(--ink);clip-path:polygon(0 34%,50% 34%,50% 0,100% 50%,50% 100%,50% 66%,0 66%)}
+.talk .who .far u{text-decoration:none}
+.talk.back .who .far{display:none}
+/* An older line of this conversation, read again (speech.js): the whole of it at once, in a box that looks put aside, and the
+   line that is being said waits under it unseen. ‹ goes further back, and is there as soon as there is a line to go back to. */
+.talk .old,.talk.back .text{display:none}
+.talk.back .old{display:block}
+.talk.back{border-style:dashed;border-color:var(--dim)}
+.talk.back .who{background:var(--dim)}
+.talk:is(.prior,.back){padding-bottom:2.2rem}
+#ui .talk .prev{position:absolute;left:.6rem;bottom:.45rem;display:flex;align-items:center;gap:.4rem;color:var(--dim);font-style:normal;font-weight:600;font-size:.95rem;line-height:1;opacity:0;pointer-events:none;transition:opacity .15s}
+#ui .talk:is(.prior,.back) .prev{opacity:1}
+.talk .prev kbd{background:none;color:var(--dim);box-shadow:inset 0 0 0 .1rem var(--line);font-size:1.05rem;height:1.4rem;min-width:1.4rem}
+.talk .prev i{border:.36rem solid transparent;border-right:.46rem solid var(--dim);border-left:0}
+.talk.back .prev{color:var(--yellow)}
+.talk.back .prev i{border-right-color:var(--yellow)}
+.talk.back:not(.prior) .prev :is(kbd,i){opacity:.35}
+/* Forward again is what E does while an older line is read. */
+.talk.back .next{opacity:1}
+.talk.back .next i{border:.36rem solid transparent;border-left:.46rem solid var(--yellow);border-right:0;animation:none}
 .talk .text span{visibility:hidden}
 .talk .text span.on,.talk .text.all span,.talk .text .m-w{visibility:inherit}
 /* A thought: no frame and no name, only as big as its words, with a trail of squares rising to the pigeon. It floats clear of the prompt. */
@@ -107,9 +135,31 @@ kbd{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;paddin
 .talk .next kbd{background:var(--yellow);box-shadow:0 .16rem 0 #b9860c;font-style:normal}
 .talk .next i{border:.36rem solid transparent;border-top:.46rem solid var(--yellow);border-bottom:0}
 .talk.more .next i{animation:next .5s steps(2) infinite alternate}
+/* The prompt has E now (ui.prompt): the line rests without a key of its own, and with keys the prompt stands on the box, clear of the name. */
+.talk.yield:not(.back) .next{opacity:0}
+[data-hands=keys][data-talk] .dock{bottom:calc(2.3rem + var(--said,5.6rem) + .5rem);justify-content:flex-end;right:max(1rem,50% - 23rem)}
+[data-hands=keys][data-talk=thought] .dock{bottom:calc(3.75rem + var(--said,3rem) + .5rem);justify-content:center;right:.75rem}
 @keyframes next{to{transform:translateY(.25rem)}}
-[data-hands=touch] .talk .next kbd{display:none}
+.talk .next b{display:none}
+[data-hands=touch] .talk :is(.next,.prev) kbd{display:none}
+/* Under a finger the box itself is the button, and nothing but a small corner said so. It says it in a word, on a row of its own
+   under the lines, where the ‹ stands too: somebody who has never played must not wait for a button that does not come. */
+[data-hands=touch] .talk .next b{display:block;color:var(--yellow);font-style:normal;font-weight:600;font-size:1rem;line-height:1}
+#ui[data-hands=touch] .talk{padding-bottom:2.5rem}
+#ui[data-hands=touch] .talk .next{right:.9rem;bottom:calc(.85rem + 6px);gap:.5rem}
+#ui[data-hands=touch] .talk.thought{min-width:11rem;padding-right:1.2rem}
+/* Under a finger the ‹ is a button of its own, tall and wide enough for a thumb. */
+#ui[data-hands=touch][data-screen=play] .talk:is(.prior,.back).on .prev{pointer-events:auto}
+[data-hands=touch] .talk:is(.prior,.back){padding-bottom:2.5rem}
+[data-hands=touch] .talk:is(.prior,.back) .next{bottom:.85rem}
+[data-hands=touch] .talk .prev{left:.2rem;bottom:0;min-width:44px;min-height:38px;padding:0 .6rem;gap:.55rem;font-size:1rem}
+[data-hands=touch] .talk .prev i{border-width:.5rem;border-right-width:.62rem}
+[data-hands=touch] .talk .prev::after{content:'';position:absolute;inset:-8px -10px -6px -6px}
+#ui[data-hands=touch] .talk .prev.down{color:var(--yellow)}
 .talk.thought{padding-right:4.2rem}
+/* A thought with a line before it: the ‹ has a row of its own under the words, and the box is wide enough for it and for the E. */
+#ui .talk.thought:is(.prior,.back){min-width:13.5rem;padding-bottom:2.2rem}
+#ui[data-hands=touch] .talk.thought:is(.prior,.back){padding-bottom:2.5rem}
 .trail i{position:absolute;background:var(--ink);border:.125rem solid var(--line)}
 .trail i:nth-child(1){left:-.55rem;bottom:.45rem;width:1.1rem;height:1.1rem}
 .trail i:nth-child(2){left:.45rem;bottom:1.8rem;width:.8rem;height:.8rem}
@@ -229,8 +279,12 @@ kbd.wide{min-width:4.6rem}
 #ui .doc.crib:active{transform:translateY(.1rem) rotate(-1.2deg)}
 /* The last row leads to the page where the progress leaves this browser. */
 #ui .row.more{width:100%;padding-left:1.5rem;text-align:left;border-top:.0625rem solid var(--line);border-bottom:.0625rem solid var(--line)}
+/* Over the papers: what was said so far, for whoever lost the thread. */
+#ui .row.heard{width:100%;grid-template-columns:minmax(0,10.5rem) minmax(0,1fr) auto 1.2rem;margin:0 0 1.1rem;padding-left:1.5rem;text-align:left;border-bottom:.0625rem solid var(--line)}
+[data-hands=touch] .row.heard kbd{display:none}
+#ui[data-hands=touch] .row.heard{grid-template-columns:minmax(0,10.5rem) minmax(0,1fr) 1.2rem}
 .row .sub{color:var(--dim);font-size:.85rem;line-height:1.2}
-.row:is(.more,.again,.out) i{justify-self:end;width:.6rem;height:.84rem;background:var(--dim);
+.row:is(.more,.again,.out,.heard) i{justify-self:end;width:.6rem;height:.84rem;background:var(--dim);
   clip-path:polygon(0 0,34% 0,34% 17%,67% 17%,67% 34%,100% 34%,100% 66%,67% 66%,67% 83%,34% 83%,34% 100%,0 100%)}
 /* For whoever is stuck in a room: the same room once more, or out of it. Each says under its name what it costs.
    Its box is .here and not .room: that name is the classroom on the progress paper (book.css), three desks in a row. */
@@ -325,13 +379,14 @@ kbd.wide{min-width:4.6rem}
   #ui .pause .go{margin:.7rem 0 .6rem 1.85rem}
   .row{min-height:2.6rem}
   .talk{padding:1rem 1.2rem 1.45rem;min-height:0}
-  .talk .text{font-size:1.15rem;line-height:1.32}
+  .talk :is(.text,.old){font-size:1.2rem;line-height:1.34}
   .talk.thought{bottom:3.55rem;padding:.55rem 1.2rem .7rem}
   .trail i:nth-child(3){display:none}
 }
 /* Six controls do not fit in one row here, so make it three and three. */
 @media(max-width:800px){
-  .keys{display:grid;grid-template-columns:repeat(3,auto);gap:.5rem 1.6rem}
+  .keys{display:grid;grid-template-columns:repeat(3,minmax(0,auto));gap:.5rem 1.6rem}
+  .keys li{white-space:normal;min-width:0}
 }
 @media(max-aspect-ratio:1/1){
   .title{justify-content:flex-start;padding-top:5vh}
@@ -373,7 +428,7 @@ kbd.wide{min-width:4.6rem}
 /* With keys none of this exists. With fingers it is there while you play, and nowhere else can it be pressed. */
 .stick,.jump,.halt{display:none}
 #ui :is(.jump,.halt){pointer-events:none}
-#ui[data-hands=touch][data-screen=play] :is(.jump,.halt,.mute,.prompt.on,.talk.on){pointer-events:auto}
+#ui[data-hands=touch][data-screen=play] :is(.jump,.halt,.mute,.log,.prompt.on,.talk.on,.goal.more .now){pointer-events:auto}
 
 /* The stick waits in its corner, to show where the left thumb goes. Held, it is wherever that thumb came down:
    ui.stick moves it there from the top left corner, and the knob inside it, with two transforms. The picture gets the touches. */
@@ -394,9 +449,13 @@ kbd.wide{min-width:4.6rem}
 /* Pause, in the top corner, and under it the sign that the sound is off: press it and the sound is back. */
 #ui[data-hands=touch] .halt{display:grid;place-items:center;position:absolute;top:var(--t);right:var(--e);width:44px;height:44px;background:var(--ink)}
 .halt .pic{height:21px}
-#ui[data-hands=touch] .mute{top:calc(var(--t) + 50px);right:var(--e);width:44px;height:44px;padding:0;justify-content:center}
-[data-hands=touch] .mute kbd{display:none}
-[data-hands=touch] .mute .pic{height:24px}
+#ui[data-hands=touch] :is(.mute,.log){right:var(--e);width:44px;height:44px;padding:0;justify-content:center}
+#ui[data-hands=touch] .log{top:calc(var(--t) + 50px)}
+#ui[data-hands=touch] .mute{top:calc(var(--t) + 100px)}
+[data-hands=touch] :is(.mute,.log) kbd{display:none}
+[data-hands=touch] :is(.mute,.log) .pic{height:24px}
+[data-hands=touch] .log .pic{height:22px}
+#ui[data-hands=touch] .log.down{background:var(--yellow)}
 
 /* The talk goes to the top: the thumbs have the bottom corners, and the pigeon stays in view between them. A thought hangs
    its trail down to the pigeon instead of sending it up. */
@@ -445,12 +504,74 @@ kbd.wide{min-width:4.6rem}
   /* Held upright: the thumbs sit level with each other, the prompt lies above them, and the talk box goes under the corner buttons. */
   #ui{--b:max(clamp(20px,4vh,48px),env(safe-area-inset-bottom) + 8px);--side:max(1rem,env(safe-area-inset-left),env(safe-area-inset-right))}
   #ui[data-hands=touch] .jump{bottom:calc(var(--b) + (var(--base) - var(--cap)*1.1)/2)}
-  #ui[data-hands=touch] .mute{top:var(--t);right:calc(var(--e) + 50px)}
+  #ui[data-hands=touch] .log{top:var(--t);right:calc(var(--e) + 50px)}
+  #ui[data-hands=touch] .mute{top:calc(var(--t) + 50px);right:var(--e)}
   [data-hands=touch] .dock{left:var(--l);right:var(--r);bottom:calc(var(--b) + var(--base) + 10px)}
-  [data-hands=touch] .thumbs{display:grid;grid-template-columns:repeat(2,auto);justify-content:space-evenly}
+  [data-hands=touch] .thumbs{display:grid;grid-template-columns:repeat(2,minmax(0,auto));justify-content:space-evenly}
+  /* A long word for a control takes two lines here: the list must never be wider than the screen, or the whole menu is. */
+  [data-hands=touch] .thumbs li{white-space:normal;min-width:0}
+  [data-hands=touch] .thumbs li>span:last-child{min-width:0}
 }
 
 @media(prefers-reduced-motion:reduce){
   #ui *,#ui ::before,#ui ::after{transition-duration:.01s!important;transition-delay:0s!important}
   .title .go:focus .face::before,.note span,.stick,.keep .fine.again{animation:none!important}
+}
+
+/* ---------- What was said (said.js) ---------- */
+/* A page over the menu, like the notebook: every conversation of this visit under the name of its place, the newest at the bottom,
+   and between the lines what the player was asked to do then. At the foot, what is asked now. It scrolls as a layer of its own. */
+.said{position:absolute;inset:0;z-index:6;display:grid;grid-template-rows:auto minmax(0,1fr);background:#20150a;text-align:left;pointer-events:auto;
+  visibility:hidden;opacity:0;transition:opacity .15s,visibility 0s .15s}
+.said.on{visibility:inherit;opacity:1;transition-delay:0s}
+.said>header{display:flex;align-items:center;gap:1rem;padding:max(.6rem,env(safe-area-inset-top)) max(1rem,env(safe-area-inset-right)) .6rem max(1rem,env(safe-area-inset-left));background:var(--ink);border-bottom:.19rem solid #120b04}
+.said h2{margin:0 0 .15rem;font:700 2.3rem/1 var(--big);color:var(--cream);white-space:nowrap}
+.said .how{flex:1;display:flex;justify-content:flex-end;gap:1.3rem;margin:0;color:var(--dim);font-size:.85rem;font-weight:500;white-space:nowrap}
+.said .how span{display:flex;align-items:center;gap:.3rem}
+.said .how kbd{height:1.2rem;min-width:1.2rem;font-size:.95rem;background:none;color:var(--dim);box-shadow:inset 0 0 0 .1rem var(--line)}
+.said .how kbd+kbd{margin-right:.2rem}
+#ui .said .shut{display:flex;align-items:center;gap:.55rem;min-height:2.5rem;margin-left:auto;padding:.15rem .9rem .3rem .5rem;border:.125rem solid var(--line);color:var(--dim);font:700 1.55rem/1 var(--big);white-space:nowrap}
+.said .shut kbd{height:1.4rem;min-width:1.4rem;font-size:1.05rem}
+:where([data-hands=keys]) .said .shut:hover{border-color:var(--yellow);color:var(--cream)}
+[data-hands=touch] .said .how,[data-hands=touch] .said .shut kbd{display:none}
+#ui[data-hands=touch] .said .shut{min-height:44px;padding:.15rem 1rem .3rem}
+.roll{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:var(--line) transparent;
+  padding:1.6rem max(1rem,env(safe-area-inset-right)) 3rem max(1rem,env(safe-area-inset-left));background:#20150a;will-change:transform}
+:where([data-hands=keys]) .roll{user-select:text;-webkit-user-select:text}
+#ui .roll:focus-visible{outline:0}
+.roll>*{width:min(46rem,100%);margin-inline:auto}
+.roll article{margin-bottom:1.9rem}
+.roll article.old{opacity:.62}
+.roll h3{display:flex;align-items:center;gap:.8rem;margin:0 0 .5rem;color:var(--dim);font:700 1.3rem/1 var(--big);letter-spacing:.06em;text-transform:uppercase}
+.roll h3::after{content:'';flex:1;height:.0625rem;background:var(--line)}
+.roll .task{display:flex;align-items:baseline;gap:.55rem;margin:.55rem 0 .35rem;color:var(--yellow);font-size:.98rem;font-weight:600;line-height:1.3}
+.roll .task i{flex:none;align-self:center;width:.5rem;height:.7rem;background:var(--yellow);clip-path:polygon(0 0,34% 0,34% 17%,67% 17%,67% 34%,100% 34%,100% 66%,67% 66%,67% 83%,34% 83%,34% 100%,0 100%)}
+.roll .line{display:grid;grid-template-columns:9rem minmax(0,1fr);gap:0 1rem;align-items:baseline;margin:0;padding:.28rem 0;font-size:1.15rem;font-weight:500;line-height:1.42}
+.roll .line b{justify-self:end;max-width:100%;color:var(--yellow);font:700 1.35rem/1.1 var(--big);text-align:right}
+.roll .line span{grid-column:2;text-wrap:pretty}
+.roll .line.thought span{color:var(--dim);font-style:italic;font-weight:400}
+.roll .line.mine b{color:var(--cream)}
+.roll .line.mine span{color:var(--cream);padding-left:.7rem;border-left:.19rem solid var(--line)}
+.roll .since{display:flex;align-items:center;gap:.8rem;margin-bottom:1.6rem;color:var(--dim);font-size:.9rem;font-weight:600}
+.roll .since::before,.roll .since::after{content:'';flex:1;height:.0625rem;background:var(--line)}
+.roll .nothing{margin:2.5rem auto;max-width:30rem;color:var(--dim);text-align:center;text-wrap:balance}
+/* What is asked now: the same card as the task at the top of the picture, with all of it open. */
+.roll .wanted{margin-top:.6rem;padding:.7rem 1rem .85rem;background:var(--ink);border:.125rem solid var(--yellow)}
+.roll .wanted h3{color:var(--yellow)}
+.roll .wanted h3::after{background:none}
+.roll .wanted .task{margin:0;color:var(--cream);font-size:1.2rem}
+.roll .wanted .want{margin:.5rem 0 0;font-size:1.1rem;line-height:1.4}
+.roll .wanted ul{list-style:none;margin:.5rem 0 0;padding:0;display:grid;gap:.2rem;font-weight:600}
+.roll .wanted li{position:relative;padding-left:1.5rem}
+.roll .wanted li::before{content:'';position:absolute;left:.1rem;top:.32rem;width:.8rem;height:.8rem;border:.125rem solid var(--yellow)}
+.roll .wanted li.done{color:var(--dim);font-weight:500}
+.roll .wanted li.done::before{background:#2f8a43;border-color:#2f8a43}
+.roll .wanted li.done::after{content:'';position:absolute;left:.26rem;top:.48rem;width:.54rem;height:.54rem;background:#fff;clip-path:polygon(0 50%,25% 50%,25% 75%,50% 75%,50% 50%,75% 50%,75% 25%,100% 25%,100% 0,75% 0,75% 25%,50% 25%,50% 50%,25% 50%)}
+.roll .wanted .why{margin:.55rem 0 0;padding-top:.45rem;border-top:.0625rem solid var(--line);color:var(--dim)}
+.roll .wanted .why b{margin-right:.35rem;color:var(--yellow);font:700 1.1rem/1 var(--big);letter-spacing:.05em;text-transform:uppercase}
+@media(max-width:620px){
+  .said h2{font-size:1.9rem}
+  .roll .line{display:block}
+  .roll .line{padding:.35rem 0}
+  .roll .line b{display:block;margin-bottom:.1rem;text-align:left;justify-self:start}
 }

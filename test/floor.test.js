@@ -15,6 +15,7 @@ function floor(machine, o = {}) {
   /** Straight there, a step of a fast runner at a time. */
   const go = (x, z) => { const n = Math.ceil(Math.hypot(x - at.x, z - at.z) / .4), from = at; if (from.x < 1e3) for (let i = 1; i < n; i++) hands.feel(from.x + (x - from.x) * i / n, from.z + (z - from.z) * i / n); at = { x, z }; hands.feel(x, z); };
   const f = {
+    jump(x, z) { at = { x, z }; hands.feel(x, z); },
     log, plan, hands, go, names: () => log.map(e => e[0]), last: name => log.filter(e => e[0] === name).at(-1)?.[1],
     disc(id) { const q = plan.state(id), w = plan.world(q.x, q.y); go(w.x, w.z); },
     plate(from, letter) { const p = plan.rails(hands.moves).find(w => w.from === from && w.letters.includes(letter)).plates[letter], w = plan.world(p.x, p.y); go(w.x, w.z); }
@@ -137,6 +138,123 @@ test('walking freely writes the word, and the end may come more than once', () =
   f.plate('open', 'a'); assert.equal(f.hands.reading.over, false); assert.equal(f.hands.end(), null, 'not in the middle of an arrow');
   f.disc('locked'); assert.deepEqual(f.hands.end(), { word: 'aba', at: 'locked', yes: false });
   f.hands.rest(); assert.equal(f.hands.reading, null);
+});
+
+/* ----- taken along an arrow (hands.js, lead): as floor.js does it with the pigeon, but here the test is the one who carries ----- */
+function led(machine) {
+  const taken = [], f = floor(machine, { lead: (arrow, from) => taken.push({ arrow, from }) });
+  /** Off the disc he stands on, where the arrow of this letter begins, or so many degrees beside it. */
+  f.off = (id, letter, beside = 0, out = .5) => { const q = f.plan.state(id), to = f.hands.to(id, letter), w = f.plan.way(id, to), deg = (w.loop ? q.loop : w.out) + beside, p = f.plan.world(q.x + Math.sin(deg * Math.PI / 180) * (f.plan.r + out), q.y - Math.cos(deg * Math.PI / 180) * (f.plan.r + out)); f.go(p.x, p.z); };
+  f.carry = () => { const t = taken.shift(), l = f.plan.land(t.arrow.from, t.arrow.to), w = f.plan.world(l.x, l.y); if (t.from === 'foot') f.hands.tread(t.arrow); f.hands.arrive(t.arrow); f.jump(w.x, w.z); return t; };
+  return Object.assign(f, { taken });
+}
+
+test('he steps off the disc where the arrow begins and is taken to its end: press on the plate, step on the disc', () => {
+  const f = led(TURNSTILE);
+  f.hands.walk('ba'); f.disc('locked'); f.off('locked', 'b');
+  assert.deepEqual(f.taken, [{ arrow: { from: 'locked', letter: 'b', to: 'open' }, from: 'foot' }]); assert.deepEqual(f.hands.reading.led, { from: 'locked', letter: 'b', to: 'open' });
+  assert.deepEqual(f.names(), ['ready'], 'nothing is read before he is on the plate');
+  f.plate('locked', 'a'); f.disc('locked'); assert.deepEqual(f.names(), ['ready'], 'while he is taken his feet read nothing');
+  f.hands.tread(f.taken[0].arrow); assert.deepEqual(f.hands.reading.pressed, { from: 'locked', letter: 'b', to: 'open' });
+  f.taken.unshift(f.taken[0]); f.taken[0] = { ...f.taken[1], from: 'plate' }; f.taken.splice(1, 1); f.carry();
+  assert.deepEqual(f.names(), ['ready', 'press', 'step']); assert.deepEqual([f.hands.reading.at, f.hands.reading.led, f.hands.over], ['open', null, 'open']);
+  f.disc('open'); f.off('open', 'a'); f.carry();
+  assert.deepEqual(f.last('end'), { word: 'ba', at: 'locked', yes: false }); assert.ok(!f.names().includes('wrong'));
+});
+
+test('towards the arrow is enough when it is the one the word wants, and the lane that comes back beside it takes nobody', () => {
+  const f = led(TURNSTILE), back = f.plan.way('open', 'locked').in - f.plan.way('locked', 'open').out;
+  f.hands.walk('b'); f.disc('locked'); f.off('locked', 'b', back);   /* on the point of the arrow that arrives there */
+  assert.equal(f.taken[0]?.arrow.letter, 'b'); f.carry(); assert.equal(f.last('end').yes, true);
+});
+
+test('an arrow with another letter does not take him: said once, and again only after he was back on the disc', () => {
+  const f = led(TURNSTILE);
+  f.hands.walk('b'); f.disc('locked'); f.off('locked', 'a'); f.off('locked', 'a', 4); f.plate('locked', 'a'); f.hands.feel(...Object.values(f.plan.world(f.plan.plate('locked', 'a', 'locked').x, f.plan.plate('locked', 'a', 'locked').y)), 1);
+  assert.equal(f.taken.length, 0); assert.equal(f.names().filter(n => n === 'wrong').length, 1);
+  assert.deepEqual(f.last('wrong'), { kind: 'letter', got: 'a', arrow: { from: 'locked', letter: 'a', to: 'locked' }, at: 'locked', want: 'b' });
+  f.disc('locked'); f.off('locked', 'a'); assert.equal(f.names().filter(n => n === 'wrong').length, 2);
+  f.disc('locked'); f.off('locked', 'b'); f.carry(); assert.equal(f.last('end').yes, true);
+});
+
+test('he leaves the disc between two arrows: nothing takes him. He comes onto the arrow from the side, shaft or point: it takes him', () => {
+  const f = led(TURNSTILE), q = f.plan.state('locked'), down = f.plan.world(q.x, q.y + f.plan.r + .6), w = f.plan.rails(TURNSTILE.moves).find(o => o.key === 'locked>open');
+  /** A point so far along the arrow from locked to open, and so many metres beside it, away from the lane that comes back. */
+  const [a, b] = [w.pts[0], w.pts.at(-1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), other = f.plan.way('open', 'locked').pts[0], out = Math.sign((other[0] - a[0]) * (b[1] - a[1]) - (other[1] - a[1]) * (b[0] - a[0])) || 1;
+  const spot = (k, beside = 0) => f.plan.world(a[0] + (b[0] - a[0]) * k - (b[1] - a[1]) / l * beside * out, a[1] + (b[1] - a[1]) * k + (b[0] - a[0]) / l * beside * out), jump = (f, p) => f.jump(p.x, p.z);
+  f.hands.walk('bb'); f.disc('locked'); f.go(down.x, down.z); assert.equal(f.taken.length, 0, 'out below, where no arrow is');
+  jump(f, spot(.3, 1)); assert.equal(f.taken.length, 0, 'beside the arrow');
+  jump(f, spot(.1, .2)); assert.deepEqual(f.taken, [{ arrow: { from: 'locked', letter: 'b', to: 'open' }, from: 'foot' }], 'on its shaft, from the side'); f.carry();
+  /* The word is at the other disc now, and this arrow does not begin there: it says so if he stays on it, and not if he only crosses it. */
+  const p = spot(.4); f.hands.feel(p.x, p.z, .1); assert.equal(f.taken.length, 0); assert.ok(!f.names().includes('wrong'), 'he only crosses it');
+  f.hands.feel(p.x, p.z, .5); assert.deepEqual(f.last('wrong'), { kind: 'away', arrow: { from: 'locked', letter: 'b', to: 'open' }, at: 'open', want: 'b' });
+  f.hands.feel(p.x, p.z, .5); assert.equal(f.names().filter(n => n === 'wrong').length, 1, 'once');
+  const g = led(TURNSTILE); g.hands.walk('b'); g.disc('locked'); g.go(down.x, down.z);
+  jump(g, spot(.72, .5)); assert.equal(g.taken.length, 1, 'on the wide point of the arrow, beside its shaft'); g.carry(); assert.equal(g.last('end').yes, true);
+  /* Walking as he likes, the arrow has to say which letter it is: one with two letters takes him from its plate only. */
+  const t = led({ ...TOLLS, miss: [] }), loop = t.plan.rails(TOLLS.moves).find(o => o.key === 'alarm>alarm'), top = t.plan.world(...loop.pts[4]);
+  t.hands.walk(null, { from: 'alarm' }); t.disc('alarm'); t.jump(top.x, top.z); assert.equal(t.taken.length, 0); t.plate('alarm', 'b'); assert.deepEqual([t.taken.length, t.taken[0]?.from, t.taken[0]?.arrow.letter], [1, 'plate', 'b']);
+});
+
+test('whoever reaches a plate another way is taken from there, and one who never arrives has read nothing', () => {
+  const f = led(TURNSTILE), q = f.plan.state('locked'), down = f.plan.world(q.x, q.y + f.plan.r + 1.4);
+  f.hands.walk('b'); f.disc('locked'); f.go(down.x, down.z); f.plate('locked', 'b');
+  assert.deepEqual([f.taken[0].from, f.names().at(-1)], ['plate', 'press']);
+  f.hands.lost(f.taken.shift().arrow); assert.deepEqual([f.names().at(-1), f.hands.reading.pressed, f.hands.reading.led, f.hands.reading.i], ['back', null, null, 0]);
+  f.disc('locked'); f.off('locked', 'b'); f.hands.rest(); f.hands.arrive(f.taken[0].arrow); assert.equal(f.hands.reading, null, 'a walk that was called off stays off');
+});
+
+test('every short word, taken along every arrow, ends as the theory says', () => {
+  const words = ['']; for (let i = 0; words[i].length < 4; i++) words.push(words[i] + 'a', words[i] + 'b');
+  for (const m of [TURNSTILE, LIGHT, TOLLS]) for (const w of words) {
+    const f = led({ ...m, miss: [] });
+    f.hands.walk(w); f.disc(m.start);
+    for (const l of w) { const at = f.hands.reading.at; f.disc(at); f.off(at, l); assert.equal(f.taken.length, 1, `${m.id} ${w}: ${l} from ${at}`); assert.equal(f.carry().arrow.letter, l); }
+    const M = { alphabet: m.alphabet, states: m.states.map(q => q.id), start: m.start, finals: m.finals, moves: m.moves };
+    assert.deepEqual([f.last('end')?.word, f.last('end')?.yes, f.names().includes('wrong')], [w, accepts(M, w), false], `${m.id} ${w}`);
+  }
+});
+
+test('where he lands is on the disc, clear of its name, and the picture holds the whole machine on every screen', () => {
+  for (const m of ALL) {
+    const p = createPlan(m);
+    for (const w of p.rails(m.moves)) { const l = p.land(w.from, w.to), q = p.state(w.to); assert.ok(far(l, q) < p.r * .75 && l.y >= q.y - p.r * .35, `${m.id} ${w.key}`); }
+    { const q0 = createPlan({ ...m, states: m.states.map((q, i) => ({ ...q, name: `q_${i}` })) }); for (const w of q0.rails(m.moves)) assert.ok(q0.land(w.from, w.to).y <= q0.state(w.to).y - q0.r * .3, 'a short name stands in the lower half of its disc, and he lands above it'); }
+    /* On every screen: all there is to read lies between the goal above and whoever speaks below, nothing is cut at the sides, and nothing lies
+       under the card in the top left corner. */
+    const read = [...p.states.flatMap(q => [[q.x, q.y - p.r], [q.x, q.y + p.r], [q.x - p.r, q.y], [q.x + p.r, q.y], ...(b => [[b.x - b.w / 2, b.y], [b.x + b.w / 2, b.y + b.h / 2]])(p.label(q.id))]), ...p.rails(m.moves).flatMap(w => [...w.pts, ...Object.values(w.plates).map(c => [c.x, c.y])]), ...m.miss.map(k => { const s = p.socket(...k); return [s.ask.x, s.ask.y]; })];
+    for (const [aspect, tan, top, low, card] of [[16 / 9, Math.tan(27.5 * Math.PI / 180), -.81, .61, true], [844 / 390, Math.tan(27.5 * Math.PI / 180), -.81, .61, true], [4 / 3, Math.tan(27.5 * Math.PI / 180), -.81, .61, true], [390 / 844, 1, -.37, .51, false]]) {
+      const f = p.fit(aspect, tan), c = f.home, deepest = f.lens.far;
+      assert.ok(Math.abs(deepest - f.reach - f.up / Math.sin(f.pitch)) < 1e-9 && far(p.page(f.about.x, f.about.z), { x: c.x, y: c.y + f.up / Math.tan(f.pitch) }) < 1e-9, 'the camera sees the ground at home');
+      for (const [x, y] of read) {
+        const t = y - c.y, deep = deepest - t * Math.cos(f.pitch), n = t * Math.sin(f.pitch) / deep / tan, side = (x - c.x) / deep / tan / aspect;   /* t: metres nearer than what it looks at. n: where on the screen, −1 its top, 1 its bottom */
+        assert.ok(n > top && n < low && Math.abs(side) < .96 && !(card && side < -.34 && n < -.4), `${m.id} on ${aspect.toFixed(2)}: something is out of the picture or under the writing of the screen, ${side.toFixed(2)} ${n.toFixed(2)}`);
+      }
+      /* Whoever walks out of it is followed, and the picture is back where it was when he is. */
+      const home = { ...f.about }, out = p.world(p.box.x + p.box.w / 2 + 25, p.box.y), back = p.world(p.box.x, p.box.y);
+      p.follow(out.x, out.z); assert.ok(Math.hypot(f.about.x - home.x, f.about.z - home.z) > 2, `${m.id}: it does not go with him`);
+      { const c = { x: f.home.x + f.shift.x, y: f.home.y + f.shift.y }, q = p.page(out.x, out.z), deep = deepest - (q.y - c.y) * Math.cos(f.pitch); assert.ok(Math.abs(q.x - c.x) / deep < tan * aspect * .9, `${m.id}: he is out of the picture`); }
+      p.follow(back.x, back.z); assert.ok(Math.hypot(f.about.x - home.x, f.about.z - home.z) < 1e-6);
+      for (const q of p.states) { const w = p.world(q.x, q.y); p.follow(w.x, w.z); assert.ok(Math.hypot(f.about.x - home.x, f.about.z - home.z) < 1e-6, `${m.id}: the picture moves while he is on a disc`); }
+    }
+  }
+});
+
+test('a long name has a plate of its own, where nothing else lies', () => {
+  for (const m of ALL) {
+    const p = createPlan(m), inside = (b, x, y, m = 0) => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(y - b.y) < b.h / 2 + m;
+    for (const q of p.states) {
+      const b = p.label(q.id); assert.ok(b, `${m.id} ${q.id}`);
+      assert.ok(Math.abs(Math.abs(b.y - q.y) - p.r - b.h / 2) < .1 && Math.abs(b.x - q.x) < b.w / 2, 'it touches its disc, above or below');
+      assert.ok(inside({ x: p.box.x, y: p.box.y, w: p.box.w, h: p.box.h }, b.x - b.w / 2, b.y + b.h / 2, .01) && inside({ x: p.box.x, y: p.box.y, w: p.box.w, h: p.box.h }, b.x + b.w / 2, b.y - b.h / 2, .01), 'and the picture holds it');
+      for (const w of p.rails(m.moves)) { for (const [x, y] of w.pts) assert.ok(!inside(b, x, y, p.size.rail / 2), `${m.id}: ${w.key} runs over the name of ${q.id}`); for (const c of Object.values(w.plates)) assert.ok(!inside(b, c.x, c.y, p.size.plate / 2), `${m.id}: a plate of ${w.key} lies on the name of ${q.id}`); }
+      for (const k of m.miss) { const s = p.socket(...k); for (const c of [s, s.ask]) assert.ok(!inside(b, c.x, c.y, .3 * p.s), `${m.id}: the socket ${k} lies on the name of ${q.id}`); }
+      for (const o of p.states) assert.ok(o === q || far(o, b) > p.r);
+    }
+  }
+  for (const m of ALL) for (const q of m.states) assert.equal(createPlan(m).label(q.id).up, false, `${m.id} ${q.id}: below, where no foot covers it`);
+  { const p = createPlan(TOLLS), b = p.label('locked'); assert.ok(b.x - b.w / 2 > p.state('locked').x - .6, 'beside the arrow that leaves downwards to the alarm'); assert.equal(p.label('open').x, p.state('open').x); }
+  assert.equal(createPlan({ ...TURNSTILE, states: TURNSTILE.states.map((q, i) => ({ ...q, name: `q_${i}` })) }).label('locked'), null, 'q_0 stands in its disc');
 });
 
 test('the empty word ends where it begins', () => {

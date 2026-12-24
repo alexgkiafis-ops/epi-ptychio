@@ -1,7 +1,12 @@
 /* One line of talk at a time, letter by letter. The whole line is laid out at once and its letters only
    become visible, so the box has its final size from the start and nothing is measured while it types.
-   Mathematics in a line is set as everywhere else (maths.js): q_0 types as a q and a small 0 below it. */
-import { glued, glyph, plain, signs, WRAPS } from './maths.js';
+   Mathematics in a line is set as everywhere else (maths.js): q_0 types as a q and a small 0 below it.
+
+   The box can turn back. Every line belongs to a conversation (said.js), and while one is on the screen turn(-1) shows the
+   line before it, whole and silent, and turn(1) the next one, up to the line that is being said. Meanwhile that line waits where
+   it was: its letters, its clock and whoever waits for it know nothing of this. .prior on the box: there is a line to go back to.
+   .back: an older one is shown, and .prev b says which, «2 από 5» (otherwise «πίσω»). A new line, or the end of this one, ends the looking back. */
+import { glued, glyph, maths, plain, signs, WRAPS } from './maths.js';
 
 const STEP = 36, GAP = 16;   /* ms for a letter, and for the space between words */
 const REST = { ',': 130, ':': 190, '·': 190, '\u0387': 190, '—': 160, '.': 290, '!': 290, '?': 290, ';': 290, '…': 290 };
@@ -12,16 +17,37 @@ const READ = 2600, PER = 38;
 /** box: the .talk element. live: where screen readers hear the whole line, once.
     page: while a line is on the screen it carries data-talk, 'said' or 'thought', so that whatever shares the top of a phone
     with the talk box can step aside (play.css, «Toasts»).
-    change(): called when a line comes onto the screen and when the last one leaves it, however it leaves. */
-export function createSpeech(box, live, on, page = null, change = null) {
-  const name = box.querySelector('.who'), text = box.querySelector('.text');
+    change(): called when a line comes onto the screen and when the last one leaves it, however it leaves.
+    book(line) → { lines }: writes the line down and gives the conversation it is now the last line of (said.js), or nothing. */
+export function createSpeech(box, live, on, page = null, change = null, book = null) {
+  const name = box.querySelector('.who b') ?? box.querySelector('.who'), tag = box.querySelector('.who'), text = box.querySelector('.text'), past = box.querySelector('.old'), where = box.querySelector('.prev b');
   let line = null, letters = [], chars = [], due = [], first = new Set(), shown = 0, began = 0, ends = 0, timer = 0, held = null, waits = false, rests = false, whole = null;
+  let talk = null, mine = -1, at = -1;   /* the conversation, which of its lines is being said, and which older one is shown instead (−1: none) */
+  const stops = new Set();   /* who holds the line: the menu, and whoever reads an older one */
 
   const stay = () => waits || rests ? Infinity : READ + PER * letters.length;
-  const leave = () => { const was = line; clearTimeout(timer); line = null; held = null; whole = null; rests = false; box.classList.remove('on', 'more'); if (page) delete page.dataset.talk; if (was) change?.(); };
+  /* who: the name on the box, or none for a thought. */
+  const dress = who => { name.textContent = who ?? ''; tag.hidden = !who; box.classList.toggle('thought', !who); if (page) page.dataset.talk = who ? 'said' : 'thought'; };
+  const show = i => {
+    at = i;
+    box.classList.toggle('back', i >= 0);
+    if (where) where.textContent = i >= 0 ? `${i + 1} από ${mine + 1}` : mine > 0 ? 'πίσω' : '';
+    if (i < 0) return dress(line.who);
+    const l = talk.lines[i];
+    if (past) past.innerHTML = maths(l.text);
+    dress(l.mine ? 'Εσύ' : l.who);
+    live.textContent = `Πριν, ${i + 1} από ${mine + 1}. ${l.who ? l.who + ': ' : ''}${plain(l.text)}`;
+  };
+  const hold = why => { stops.add(why); if (line && held === null) { held = performance.now() - began; clearTimeout(timer); } };
+  const go = why => { stops.delete(why); if (line && held !== null && !stops.size) { began = performance.now() - held; held = null; tick(); } };
+  const leave = () => {
+    const was = line;
+    clearTimeout(timer); line = null; held = null; whole = null; rests = false; talk = null; mine = at = -1; stops.delete('back');
+    box.classList.remove('on', 'more', 'back', 'prior'); if (page) delete page.dataset.talk; if (was) change?.();
+  };
   /* The last letter is on the page: whoever waited for that hears it, once. */
   const told = () => { const tell = whole; whole = null; box.classList.toggle('more', rests); tell?.(); };
-  const tick = () => {
+  function tick() {
     const now = performance.now() - began;
     for (; shown < letters.length && due[shown] <= now; shown++) {
       letters[shown].className = 'on';
@@ -32,7 +58,7 @@ export function createSpeech(box, live, on, page = null, change = null) {
     if (shown === letters.length && !ends) ends = now + stay();
     if (shown === letters.length && now >= ends) leave();
     else if (shown < letters.length || ends < Infinity) timer = setTimeout(tick, (shown < letters.length ? due[shown] : ends) - now);
-  };
+  }
 
   return {
     /** wait: the line stays until hush() or the next line, for a question that waits for its answer.
@@ -41,6 +67,8 @@ export function createSpeech(box, live, on, page = null, change = null) {
     say(l, { wait = false, heard = '', then = null } = {}) {
       clearTimeout(timer);
       line = l; letters = []; chars = []; due = []; first = new Set(); shown = 0; held = null; waits = wait; whole = then;
+      talk = book?.(l) ?? null; mine = talk ? talk.lines.length - 1 : -1; at = -1; stops.delete('back');
+      box.classList.remove('back'); box.classList.toggle('prior', mine > 0); if (where) where.textContent = mine > 0 ? 'πίσω' : '';
       rests = !wait && !l.flows && on.settings?.talk !== 'auto'; box.classList.remove('more');
       /* A rest after punctuation only where a breath would be: before a space, not inside 3.141 or 11:05. */
       const all = signs(l.text), glue = glued(all), root = document.createDocumentFragment(), open = [], path = [root];
@@ -71,15 +99,26 @@ export function createSpeech(box, live, on, page = null, change = null) {
       });
       text.replaceChildren(root);
       text.classList.remove('all');
-      name.textContent = l.who ?? ''; name.hidden = !l.who;
-      box.classList.toggle('thought', !l.who);
+      dress(l.who);
       box.classList.add('on');
-      if (page) page.dataset.talk = l.who ? 'said' : 'thought';
       live.textContent = (l.who ? l.who + ': ' : '') + plain(l.text) + (heard ? ' ' + heard : '');
       began = performance.now(); ends = 0;
       change?.();
-      tick();
+      if (stops.size) held = 0; else tick();
     },
+    /** step −1: the line before the one that is shown. 1: the one after it, as far as the line that is being said.
+        → true if another line is shown now. Nothing that happens in the game hears of it. */
+    turn(step) {
+      if (!line || !talk) return false;
+      const now = at < 0 ? mine : at, to = Math.max(0, Math.min(mine, now + Math.sign(step)));
+      if (to === now) return false;
+      if (to === mine) { show(-1); go('back'); } else { hold('back'); show(to); }
+      return true;
+    },
+    /** An older line is shown instead of the one that is being said. */
+    get back() { return at >= 0; },
+    /** Is there a line before the one that is shown? */
+    get prior() { return !!line && (at < 0 ? mine : at) > 0; },
     get typing() { return !!line && shown < letters.length; },
     get saying() { return !!line; },
     /** Will it stay until the player sends it away? */
@@ -95,7 +134,6 @@ export function createSpeech(box, live, on, page = null, change = null) {
     },
     hush: leave,
     /** The game is paused: the line waits. */
-    hold() { if (line && held === null) { held = performance.now() - began; clearTimeout(timer); } },
-    go() { if (line && held !== null) { began = performance.now() - held; held = null; tick(); } }
+    hold: () => hold('menu'), go: () => go('menu')
   };
 }

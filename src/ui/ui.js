@@ -9,10 +9,20 @@
      menu(settings)   pause menu over the frozen picture: continue, the notebook, progress, the settings, and a second page
                       for taking the progress to another computer and for starting over. It asks on.model() for the numbers.
      prompt(p)        what E does here: { key: 'E', verb, code?, title }, or null for nothing. For a finger it is the button itself.
-                      The title may hold mathematics, like every text below.
-     say(line)        { who?, voice, text } appears letter by letter. Calls on.letter(char, voice) per letter,
-                      and once with a space where a new word begins.
-                      Leaves by itself after enough time to read it. A new line replaces the old one.
+                      The title may hold mathematics, like every text below. While a line of talk stands there too it sits over
+                      the talk box, and the box hides its own E: the key is the prompt's (main.js decides when).
+     say(line)        { who?, voice, text, at? } appears letter by letter. Calls on.letter(char, voice) per letter,
+                      and once with a space where a new word begins. It stays until the player sends it away (act), unless he chose
+                      «Μόνοι τους». A new line replaces the old one. at: the top of the head of whoever says it, a point or a function
+                      that gives one: he gets a mark when he is far away or out of the picture, and the name says how far (voice.js).
+                      Every line is written down (said.js), with on.where() and the goal of that moment.
+     turn(step)       −1: the box shows the line before in this conversation, 1: the next one, up to the one being said. → true if
+                      it showed another line. back: an older line is shown now. Nothing in the game changes by it (speech.js).
+                      The wheel of the mouse and the ‹ in the box do the same; main.js gives it Q and the keys PageUp, PageDown.
+                      quiet(yes): Q belongs to the place now, so the box names PgUp instead.
+     said(yes)        open or close the page «Τι ειπώθηκε»: everything that was said on this visit, and what is asked now (said.js).
+                      It lies over the menu, like the notebook. listening: it is open. forget(): nothing was ever said.
+                      keyed(code): a button of the panel has that key now.
      typing           true while letters are still appearing      finish()   show the rest at once
      saying           true while a line is on screen              hush()     take it away, and any question with it
      ask(line, answers) → Promise<index>   the line stays, and when it is all written two to four answers come in beside it, until
@@ -29,8 +39,10 @@
                       width and height are the size of the picture in CSS pixels (the window, if left out).
                       world: { solids } of the place (src/engine/physics.js). With it, a label behind a wall is not shown.
      area(text)      where he has just come to, at the bottom left for three seconds
-     goal(text | null, at)   what to do now, in one sentence at the top left, and a mark over the point `at` of the 3D (goal.js).
-                      → true if the words changed. aim: { text, mark } as it stands now, for the tools
+     goal(text | null, at, { want, why, parts })   the task (goal.js): what to do now, in one sentence at the top left, a mark over the
+                      point `at` of the 3D, and under the sentence, when it is open, what is wanted in the end, its pieces and why.
+                      → true if the sentence changed. aim: { text, mark, want, why, parts, open } as it stands now, for the tools.
+                      task() opens or folds it, as its key G and a finger on it do → true if there was anything to open
      room({ name, restart, leave } | null)   what the menu offers for the place the player is in: «Ξεκίνα πάλι αυτό το δωμάτιο» if
                       restart is true, «Βγες από εδώ» if leave is, or «Ξύπνα» if he is asleep there (wake). null, or neither: the two rows are not there
      jumps(text)      another word on the jump button of a phone, or null. The same word again costs nothing, so it may be said in every frame
@@ -51,7 +63,7 @@
    and listens through `on`:
      on.settings      { music 0–1, effects 0–1, mute, lines: 'auto'|'normal'|'low', mouse .2–3, fps }
      on.set(name, value)   on.start()   on.resume()
-     on.jump()   on.act() (what E does)   on.pause()   from the buttons under a finger
+     on.jump()   on.act(from) (what E does; from is 'talk' for a finger on the talk box, which only sends the line on)   on.pause()   from the buttons under a finger
      on.sound(name)   'hover', 'click', 'back', 'tick' (slider moved)
      on.letter(char, voice)
      on.pick(i)       an answer was taken, however it was taken
@@ -60,6 +72,8 @@
                         awards: [{ id, name, text, got: date | null }],
                         notes: [{ area, items: [{ id, name, simple, yes, no, formal, symbols: [[sign, words]], asked: ['2024-06 1α'], strength: 0…1, fresh }] }],
                         exams: [{ id: '2026-06', name: 'Ιούνιος 2026', share: 0…1 }] }
+     on.where()       the name of the place the player is in, for the page of what was said
+     on.said(yes)     the player asked for the page «Τι ειπώθηκε», or to close it. Answer with ui.said(…)
      on.book(tab)     the player pressed «Το σκονάκι» ('notes'), «Βιβλία» ('books') or «Πρόοδος» ('progress') in the menu, or asked to close it (null).
                       Answer with ui.book(…). If nothing answers, the notebook opens with on.model() and closes by itself.
      on.export()   on.copy()   on.import(text, from)   the progress as a file, on the clipboard, and back. from: 'file' or 'text'
@@ -73,14 +87,16 @@ import { pickFile } from '../game/transfer.js';
 import { createAsk } from './ask.js';
 import { createBook } from './book.js';
 import { createGoal } from './goal.js';
-import { BASE, HALT, JUMP, KEYS, KNOB, LOUD, QUIET } from './keys.js';
+import { BASE, HALT, JUMP, KEYS, KNOB, LOUD, QUIET, SAID } from './keys.js';
 import { createLabels } from './labels.js';
 import { maths } from './maths.js';
 import { rows, steer, wire } from './options.js';
 import { shelf } from './books.js';
 import { many, mark, tally } from './sheet.js';
+import { createRecord, createSaid } from './said.js';
 import { createSpeech } from './speech.js';
 import { createToasts } from './toast.js';
+import { createVoice } from './voice.js';
 
 const HOLD = 1600;   /* ms «Σβήσ’ τα όλα» must be held. The same number is in style.css. */
 const CLEAR = 26;    /* pixels a label keeps away from a button of the phone */
@@ -94,16 +110,21 @@ export function createUI(root, on) {
   root.insertAdjacentHTML('afterbegin', `
     <div class="hud">
       <div class="aim off" aria-hidden="true"><i></i></div>
+      <div class="voice off" aria-hidden="true"><i></i></div>
       <div class="labels" aria-hidden="true"></div>
       <div class="scene" aria-hidden="true"><i></i><i></i></div>
       <div class="panel"></div>
-      <div class="talk" aria-hidden="true"><p class="who" hidden></p><p class="text"></p><span class="trail"><i></i><i></i><i></i></span><span class="next"><kbd>E</kbd><i></i></span></div>
+      <div class="talk" aria-hidden="true"><p class="who" hidden><b></b><span class="far" hidden><i></i><u></u></span></p><p class="text"></p><p class="old"></p><span class="trail"><i></i><i></i><i></i></span><button class="prev" tabindex="-1" aria-label="Η προηγούμενη ατάκα"><kbd>Q</kbd><i></i><b></b></button><span class="next"><kbd>E</kbd><b>συνέχεια</b><i></i></span></div>
       <div class="ask" role="group" aria-label="Τι λες;" inert>${[1, 2, 3, 4].map(n => `<button tabindex="-1" hidden><kbd aria-hidden="true">${n}</kbd><span></span></button>`).join('')}</div>
       <div class="dock"><button class="prompt" tabindex="-1"><kbd></kbd><b><span></span></b><span class="what"><span class="code"></span><span class="name"></span></span></button></div>
       <button class="skip" tabindex="-1"><kbd aria-hidden="true">E</kbd><span>Παράλειψη</span></button>
       <div class="area" aria-hidden="true"></div>
-      <div class="goal" hidden><i></i><p></p></div>
+      <div class="goal" hidden>
+        <button class="now" tabindex="-1" aria-expanded="false" aria-controls="goal-card" aria-label="Τι σου ζητάνε: άνοιξε ή κλείσε"><i></i><p></p><span class="fold" aria-hidden="true"><kbd>G</kbd><i></i></span></button>
+        <div class="card" id="goal-card"><p class="want" hidden></p><ul class="parts" hidden></ul><p class="why" hidden><b>Γιατί</b> <span></span></p></div>
+      </div>
       <div class="toasts" aria-hidden="true"></div>
+      <button class="log" tabindex="-1" aria-label="Τι ειπώθηκε">${SAID}<kbd aria-hidden="true">L</kbd></button>
       <button class="mute" tabindex="-1" aria-label="Ο ήχος είναι κλειστός. Άνοιξέ τον." hidden>${QUIET}<kbd aria-hidden="true">M</kbd></button>
       <div class="stick" aria-hidden="true">${BASE}<i class="knob">${KNOB}</i></div>
       <button class="jump" tabindex="-1" aria-label="Άλμα">${JUMP}<b></b></button>
@@ -129,6 +150,7 @@ export function createUI(root, on) {
             <button class="row again" data-room="again"><span class="name">Ξεκίνα πάλι αυτό το δωμάτιο</span><span class="sub">ξεχνιέται μόνο ό,τι έκανες εδώ μέσα</span><i></i></button>
             <button class="row out" data-room="leave"><span class="name">Βγες από εδώ</span><span class="sub">ό,τι έκανες μένει όπως είναι</span><i></i></button>
           </div>
+          <button class="row heard"><span class="name">Τι ειπώθηκε</span><span class="sub">οι κουβέντες ως τώρα</span><kbd aria-hidden="true">L</kbd><i></i></button>
           <div class="docs">
             <button class="doc crib" data-book="notes"><b>Το σκονάκι</b><small></small><kbd aria-hidden="true">N</kbd></button>
             <button class="doc shelf" data-book="books"><b>Βιβλία</b><small></small></button>
@@ -167,18 +189,30 @@ export function createUI(root, on) {
   const prompt = $('.prompt'), [key, { firstChild: verb }, what] = prompt.children, [code, name] = what.children, sign = $('.mute'), rate = $('.fps');
   const hud = $('.hud'), talk = $('.talk'), thumb = $('.stick'), knob = $('.knob'), skip = $('.skip'), stand = $('.panel');
   const [heard, news] = root.querySelectorAll('.sr[aria-live]');
-  const speech = createSpeech(talk, heard, on, root, () => slips());
+  /* Everything that is said is written down as it comes, and the page that shows it is built the first time somebody asks for it. */
+  const record = createRecord(), pages = createSaid(root, { record, sound: n => on.sound(n), shut: () => (on.said ?? ui.said)(false), task: () => ui.aim });
+  const speech = createSpeech(talk, heard, on, root, () => { if (!speech.saying) { record.rest(); voice.put(null); } slips(); },
+    l => { voice.put(l.at ?? null); return record.add(l, { where: on.where?.() ?? '', task: goal.text }); });
   const asker = createAsk($('.ask'), { speech, live: heard, on, root, talk });
   const labels = createLabels($('.labels')), toasts = createToasts($('.toasts'), news), leap = $('.jump');
   /* The arrow of the goal keeps clear of the sentence itself and, under fingers, of the thumbs. */
   const edges = { left: 0, right: 0, top: 0, bottom: 0, for: '' };
-  const goal = createGoal($('.goal'), $('.aim'), { live: news, sound: n => on.sound(n), pad() {
+  const pad = () => {
     const now = `${root.dataset.hands} ${innerWidth} ${innerHeight}`;
     if (now === edges.for) return edges;   /* measured again only when the window or the hands change */
     const touch = root.dataset.hands === 'touch', rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
     edges.for = now; edges.left = edges.right = touch ? 56 : 2.6 * rem; edges.top = Math.max(4.6 * rem, 76); edges.bottom = touch ? Math.min(innerHeight * .42, 190) : 3.4 * rem;
     return edges;
-  } });
+  };
+  /* Is somebody talking, or was a moment ago? Between two lines of one conversation nothing is said for an instant, and the card must not flap. */
+  let spoken = -1e9;
+  const talked = () => { if (speech.saying) spoken = performance.now(); return performance.now() - spoken < 700; };
+  /* A phone has the talk box at the top, under the task: while somebody talks the card is folded, or the two together cover what is
+     being talked about. On its side the panel needs the top as well. Over a sheet of the exam nothing lies but the sheet (data-exam). */
+  const goal = createGoal($('.goal'), $('.aim'), { live: news, sound: n => on.sound(n), pad, room: () => !(root.dataset.hands === 'touch' && (talked() || low.matches && shownPanel) || root.hasAttribute('data-exam')) });
+  /* The mark of who talks may stand higher than the arrow of the goal: it is small, and a head far away is near the top of the picture. */
+  const upper = { left: 0, right: 0, top: 0, bottom: 0 };
+  const voice = createVoice($('.voice'), $('.talk .far'), { pad() { const e = pad(); upper.left = e.left; upper.right = e.right; upper.bottom = e.bottom; upper.top = 34; return upper; } });
   const shows = [wire(box, on), wire(pause, on)], show = s => shows.forEach(f => f(s));
   const tick = (set, yes) => { for (const el of root.querySelectorAll(`[data-set=${set}]`)) el.checked = yes; };
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), low = matchMedia('(max-height: 480px)');
@@ -186,7 +220,7 @@ export function createUI(root, on) {
   root.style.setProperty('--stick', STICK + 'px');
   stand.inert = true;
   /* Our own two fonts (signs/make.mjs) are fetched now and not with the first ∈ or the first q_0, which would show in other letters first. */
-  for (const [font, text] of [['1rem Commissioner', '∈'], ['700 1rem Zero', '0Δ']]) document.fonts?.load(font, text).catch(() => {});
+  for (const [font, text] of [['1rem Commissioner', '∈'], ['700 1rem Zero', '0Δ()']]) document.fonts?.load(font, text).catch(() => {});
 
   /* A slip does not use up its time where nobody can read it: behind a menu, while a place has the keys that walk (in front of a door
      or over a sheet it would cover what is played on), and on a phone on its side when a panel and a line of talk leave no row
@@ -200,7 +234,7 @@ export function createUI(root, on) {
   };
   /* Whoever is not in front cannot be reached with Tab or by a screen reader. */
   const sync = () => {
-    const s = root.dataset.screen, away = notebook.reading;
+    const s = root.dataset.screen, away = notebook.reading || pages.reading;
     title.inert = s !== 'title'; pause.inert = s !== 'menu' || page !== '' || away; keep.inert = s !== 'menu' || page !== 'keep' || away;
     /* Behind a menu the HUD is not seen, and then it is not pressed either: a place's own buttons are in it. */
     hud.inert = s !== 'play' || away;
@@ -236,7 +270,7 @@ export function createUI(root, on) {
   /* A click on the picture takes the cursor out of the menu. Any key that moves it brings it back. */
   addEventListener('keydown', e => {
     const at = page ? keep : pause;
-    if (root.dataset.screen !== 'menu' || notebook.reading || at.contains(document.activeElement) || !/^(Arrow|Tab|Enter|Space|Key[WASD])/.test(e.code)) return;
+    if (root.dataset.screen !== 'menu' || notebook.reading || pages.reading || at.contains(document.activeElement) || !/^(Arrow|Tab|Enter|Space|Key[WASD])/.test(e.code)) return;
     e.preventDefault(); (page ? $('.keep .back') : back).focus({ preventScroll: true });
   });
 
@@ -367,7 +401,24 @@ export function createUI(root, on) {
   press($('.jump'), () => on.jump());
   press($('.halt'), () => on.pause());
   press(prompt, () => on.act());
-  press(talk, () => on.act());   /* finishes the line, or asks for the next */
+  press(talk, () => on.act('talk'));   /* finishes the line, or asks for the next: never what the prompt offers */
+  /* The ‹ in the box is its own button: the press must not reach the box, which would go on. */
+  const prev = $('.talk .prev');
+  prev.addEventListener('pointerdown', e => { e.stopPropagation(); prev.classList.add('down'); ui.turn(-1); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) prev.addEventListener(t, () => prev.classList.remove('down'));
+  press($('.goal .now'), () => ui.task());
+  press($('.log'), () => (on.said ?? ui.said)(true));
+  $('.pause .heard').onclick = () => { on.sound('click'); (on.said ?? ui.said)(true); };
+  /* The wheel turns the talk back and forth while a line is on the screen. One notch, one line, however the mouse counts it. */
+  let rolled = 0, notch = 0;
+  addEventListener('wheel', e => {
+    if (root.dataset.screen !== 'play' || !speech.saying || e.ctrlKey || e.target.closest?.('.panel')) return;
+    const now = performance.now();
+    if (now - notch > 400) rolled = 0;
+    notch = now; rolled += e.deltaY;
+    if (Math.abs(rolled) < 40) return;
+    ui.turn(Math.sign(rolled)); rolled = 0;
+  }, { passive: true });
   press(skip, () => on.act());
   press(sign, () => { on.set('mute', false); on.sound('click'); });
   /* No click follows a finger on the HUD. Otherwise the one that pauses would also press whatever the menu puts under it,
@@ -388,10 +439,29 @@ export function createUI(root, on) {
      The browser says so when that changes: nothing is measured by us. Only those who ask are told, not #ui: a custom property
      that changes on the root has every element under it styled again, the whole notebook included. */
   const tall = (el, name, ...whom) => new ResizeObserver(([e]) => { const h = Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height); high[name.slice(2)] = h; for (const w of whom) w.style.setProperty(name, h + 'px'); slips(); }).observe(el);
-  tall(stand, '--panel', talk, $('.toasts')); tall(talk, '--said', $('.toasts'));
-  /* The goal has the first row of the top left corner, and whatever else lives at the top begins under it: --goal, on the .hud, is how
-     far down it reaches, with the gap. It changes a few times a minute at most, and only when the sentence takes another line. */
-  new ResizeObserver(([e]) => { const h = Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height); high.goal = h ? h + 6 : 0; hud.style.setProperty('--goal', high.goal + 'px'); stale = true; }).observe($('.goal'));
+  tall(stand, '--panel', talk, $('.toasts')); tall(talk, '--said', $('.toasts'), $('.dock'));
+  /* The task has the top left corner, and whatever else lives at the top begins under its sentence, or beside or under its card while
+     that is open: --goal, --task and --beside on the .hud say how far down the sentence and the card reach, with the gap, and how
+     wide the open card is (play.css, «The task»). They change a few times a minute at most. */
+  const card = $('.goal'), row = $('.goal .now'), size = e => [Math.ceil(e.borderBoxSize?.[0]?.inlineSize ?? e.contentRect.width), Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height)];
+  const room = { goal: 0, task: 0, beside: 0, open: false, due: 0 };
+  /* Written on the next frame and not in the observer: what moves aside for the card is observed too (the panel), and a size
+     that changes again while the browser is still reporting sizes is an error to it. */
+  const settle = () => {
+    room.due = 0; high.goal = room.goal;
+    hud.style.setProperty('--goal', room.goal + 'px'); hud.style.setProperty('--task', room.task + 'px'); hud.style.setProperty('--beside', room.beside + 'px');
+    root.toggleAttribute('data-task', room.open);
+    stale = true; slips();
+  };
+  const sizes = new ResizeObserver(list => {
+    for (const e of list) {
+      const [w, h] = size(e);
+      if (e.target === row) room.goal = h ? h + 6 : 0;
+      else { room.open = goal.open && h > 0; room.task = h ? h + 6 : 0; room.beside = room.open ? w : 0; }
+    }
+    room.due ||= requestAnimationFrame(settle);
+  });
+  sizes.observe(card); sizes.observe(row);
   /* What the menu offers for the room the player is in. The game does it, and closes the menu. */
   const roomy = $('.pause .here');
   for (const b of roomy.querySelectorAll('[data-room]')) b.onclick = () => { on.sound('click'); (b.dataset.room === 'again' ? on.again : on.leave)?.(); };
@@ -405,6 +475,7 @@ export function createUI(root, on) {
     play() {
       const was = root.dataset.screen;
       if (notebook.reading) notebook.close();
+      if (pages.reading) pages.close();
       page = ''; root.dataset.page = '';
       screen('play'); listen(false); speech.go(); slips();
       if (was === 'title') go.classList.add('down');
@@ -415,7 +486,7 @@ export function createUI(root, on) {
       screen('menu'); show(settings); count(); speech.hold(); slips();
       /* The pen of the notebook is a font of its own: fetch it now, so that the paper never shows in other letters first. */
       if (!penned) { penned = true; document.fonts?.load('1rem Hand', 'αa').catch(() => {}); }
-      if (!notebook.reading) back.focus({ preventScroll: true });
+      if (!notebook.reading && !pages.reading) back.focus({ preventScroll: true });
     },
     settle() { root.dataset.from = 'now'; },
     hands(kind) { root.dataset.hands = kind; stale = true; slips(); },
@@ -434,10 +505,22 @@ export function createUI(root, on) {
         code.textContent = p.code ?? ''; code.hidden = !p.code;
       }
       prompt.classList.toggle('on', !!p);
+      /* Beside a line that rests, E is the prompt's now: the box takes its own E away, so that one thing answers to the key. */
+      talk.classList.toggle('yield', !!p);
       stale = true;
     },
 
     say(line) { asker.cancel(); speech.say(line); if (root.dataset.screen === 'menu') speech.hold(); },
+    turn(step) { const did = speech.turn(step); if (did) { on.sound('hover'); stale = true; } return did; },
+    get back() { return speech.back; },
+    quiet(yes) { const k = yes ? 'PgUp' : 'Q'; if (prev.firstChild.textContent !== k) prev.firstChild.textContent = k; },
+    keyed: code => !!shownPanel && !!stand.querySelector(`button[data-key="${code}"]:not(:disabled)`),
+    said(yes) {
+      if (!yes) { if (pages.reading) { pages.close(); sync(); on.sound('back'); } return; }
+      pages.open(); sync();
+    },
+    get listening() { return pages.reading; },
+    forget() { record.clear(); },
     get typing() { return speech.typing; },
     get saying() { return speech.saying; },
     get waiting() { return speech.waiting; },   /* the line stays until E or a tap: then nothing else is offered to E */
@@ -445,9 +528,15 @@ export function createUI(root, on) {
     hush() { asker.cancel(); speech.hush(); },
     area(text) { const a = $('.area'); a.textContent = text; a.classList.remove('on'); void a.offsetWidth; a.classList.add('on'); news.textContent = text; },
 
-    ask(line, answers) { const p = asker.ask(line, answers); stale = true; if (root.dataset.screen === 'menu') speech.hold(); return p.finally(() => { stale = true; }); },
+    ask(line, answers) {
+      const list = [...answers ?? []], p = asker.ask(line, answers); stale = true; if (root.dataset.screen === 'menu') speech.hold();
+      /* What he answered is part of the conversation too. */
+      p.then(i => { if (i >= 0 && list[i] !== undefined) record.add({ who: 'Εσύ', text: String(list[i]), mine: true }, { where: on.where?.() ?? '', task: goal.text }); });
+      return p.finally(() => { stale = true; });
+    },
     get asking() { return asker.asking; },
-    pick: asker.pick, confirm: asker.confirm,
+    /* While an older line is read, the keys that answer only turn back to the question. */
+    pick: step => { if (!speech.back) asker.pick(step); }, confirm: i => speech.back ? (ui.turn(1), false) : asker.confirm(i),
 
     bars(yes, { skip: hint = false } = {}) {
       root.toggleAttribute('data-bars', !!yes);
@@ -482,12 +571,14 @@ export function createUI(root, on) {
       if (stale && !held) labels.keep(zones());
       labels.place(camera, width, height, wide, world, me);
       goal.place(camera, width, height, performance.now() / 1000, me);
+      voice.place(camera, width, height, performance.now() / 1000, me, world);
     },
     labels,
 
     toast(t) { toasts.show(t); },
-    goal: (text, at) => goal.put(text, at),
-    get aim() { return { text: goal.text, mark: goal.mark }; },
+    goal: (text, at, more) => goal.put(text, at, more),
+    get aim() { return { text: goal.text, mark: goal.mark, want: goal.want, why: goal.why, parts: goal.parts, open: goal.open, voice: voice.mark }; },
+    task: () => goal.toggle(),
     room(o) {
       const [again, out] = roomy.children;
       again.hidden = !o?.restart; out.hidden = !o?.leave; roomy.hidden = again.hidden && out.hidden;

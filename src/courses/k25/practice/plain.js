@@ -5,8 +5,9 @@ import { accepts as matches, parse, toNFA } from '../../../theory/regex.js';
 import { count, reverse } from '../../../theory/words.js';
 import { choice, mixed, near, num, open, ε } from './kit.js';
 import * as L from './langs.js';
-import { ALL6, finals, oneWord, pairs, rule } from './asks.js';
-import { classOf, entry, FREE, REGULAR, signs } from './bank.js';
+import { ALL6, finals, making, oneWord, pairs, rule } from './asks.js';
+import { classHand, classOf, entry, FREE, REGULAR, signs } from './bank.js';
+import { asked, exact, read, same, setOf, sorted } from './doing.js';
 import * as S from './plain-says.js';
 import * as P from './pump.js';
 
@@ -42,7 +43,7 @@ const checkRule = r => {
   const t = r.of(x.answers.filter(q => q !== x.best)), tree = parse(t), read = q => q === 'ε' ? '' : String(q ?? '').trim(), fits = w => /^[ab]{0,60}$/.test(w), shows = w => matches(tree, w) !== lang.has(w), best = ALL6.find(shows);
   if (best === undefined) return null;
   return open({
-    wants: 'word', best: ε(best), show: regexShow(t), ask: `Αυτή η έκφραση έπρεπε να δίνει ακριβώς τις λέξεις από a και b που ${lang.all}, αλλά έχει λάθος. Γράψε μια λέξη που λείπει ή που περισσεύει.`, check: q => fits(read(q)) && shows(read(q)),
+    wants: 'word', best: ε(best), show: regexShow(t), ask: `Θέλαμε τις λέξεις από a και b που ${lang.all}. Αυτή η έκφραση έχει λάθος. Γράψε μια λέξη που λείπει ή που περισσεύει.`, check: q => fits(read(q)) && shows(read(q)),
     why: q => { const w = read(q); return !fits(w) ? 'Η λέξη πρέπει να έχει μόνο τα γράμματα a και b.' : `Η ${ε(w)} ${tell(lang, w)}, και από την έκφραση ${matches(tree, w) ? 'βγαίνει' : 'δεν βγαίνει'}. ${shows(w) ? 'Αυτή η λέξη δείχνει το λάθος.' : 'Σε αυτή τη λέξη η έκφραση είναι σωστή, άρα δεν δείχνει το λάθος.'}`; }
   });
 };
@@ -50,7 +51,7 @@ const spotWord = r => {
   const x = checkRule(r), words = ALL6.filter(w => w.length < 5), good = x ? words.filter(x.check) : [], fine = x ? words.filter(w => !x.check(w)) : [];
   if (!good.length || fine.length < 3) return null;
   const g = r.of(good.slice(0, 4));
-  return choice(r, { ask: x.ask.replace('Γράψε μια λέξη που λείπει ή που περισσεύει.', 'Ποια λέξη λείπει ή περισσεύει;'), show: x.show, right: [ε(g), x.why(g)], wrong: r.some(fine, 6).map(w => [ε(w), x.why(w)]) });
+  return choice(r, { ask: x.ask.replace('Γράψε μια λέξη που λείπει ή που περισσεύει.', 'Ποια λέξη λείπει ή περισσεύει;'), show: x.show, right: [ε(g), x.why(g)], wrong: r.some(fine, 6).map(w => [ε(w), x.why(w)]), hand: x.hand });
 };
 
 /* ---------- Tiles, groups, stars ---------- */
@@ -65,7 +66,7 @@ const builds = max => r => {
 const sameStar = r => {
   const s = r.of(SETS), mine = starred(s), extra = r.of([s[0] + s[1], s[1] + s[0], s[0] + s[0], s[1] + s[1]]);
   const pool = [...r.some(SETS.filter(t => t !== s), 4), s.slice(1), s.map(w => w + w), ...r.some(['a', 'b', 'aab', 'bba', 'ab', 'ba', 'bb', 'aa', 'bab'], 4).map(w => [...s, w])].map(t => [t, differ(starred(t), mine)]).filter(([, d]) => d);
-  return choice(r, { ask: `Έστω L = ${set(s)}. Ποια γλώσσα έχει ακριβώς το ίδιο αστέρι με την L;`, right: [set(byLength([...s, extra])), `Η ${extra} χτίζεται ήδη από λέξεις της L, άρα στο αστέρι δεν προσθέτει καμία λέξη.`],
+  return choice(r, { hand: sorted(r, { ask: `Έστω L = ${set(s)}. Ποιες γλώσσες έχουν το ίδιο αστέρι με την L;`, boxes: ['Ίδιο αστέρι', 'Άλλο αστέρι'], n: 3, items: [[set(byLength([...s, extra])), 0, `η ${extra} χτίζεται ήδη από λέξεις της L.`], [set(byLength([...s, extra, s[0] + s[0]])), 0, 'οι καινούργιες λέξεις χτίζονται ήδη από λέξεις της L.'], ...pool.slice(0, 3).map(([t, d]) => [set(byLength(t)), 1, `${d.a ? `από αυτήν χτίζεται η ${d.word}, που δεν χτίζεται από την L` : `από την L χτίζεται η ${d.word}, που δεν χτίζεται από αυτήν`}.`])], right: 'Αν μια καινούργια λέξη χτίζεται ήδη από λέξεις της L, το αστέρι μένει ίδιο.' }), ask: `Έστω L = ${set(s)}. Ποια γλώσσα έχει ακριβώς το ίδιο αστέρι με την L;`, right: [set(byLength([...s, extra])), `Η ${extra} χτίζεται ήδη από λέξεις της L, άρα στο αστέρι δεν προσθέτει καμία λέξη.`],
     wrong: pool.map(([t, d]) => [set(byLength(t)), d.a ? `Από αυτήν χτίζεται η ${d.word}, που δεν χτίζεται από την L.` : `Από την L χτίζεται η ${d.word}, που δεν χτίζεται από αυτήν.`]) });
 };
 /* Runs of the same letter, and how often ab and ba stand where one ends and the next begins. */
@@ -92,8 +93,9 @@ const tileRule = r => {
 };
 const whatTiles = r => {
   const x = letter(r), y = other(x), [lang, good, why] = r.of([[after(x), [y, x + y], `Κάθε ${x} μπαίνει μαζί με το ${y} που το ακολουθεί, και το ${y} μπαίνει και μόνο του.`], [before(x), [y, y + x], `Κάθε ${x} μπαίνει μαζί με το ${y} που είναι πριν από αυτό, και το ${y} μπαίνει και μόνο του.`], [mod(x, 1), [x, y], ''], [length(2), ['aa', 'ab', 'ba', 'bb'], 'Κάθε λέξη με άρτιο μήκος κόβεται σε δυάδες, και κάθε δυάδα είναι μία από αυτές τις τέσσερις.']].filter(t => t[2]));
+  const fault = a => { const l = read(a).split(',').filter(w => w && w !== 'ε'); if (!l.length) return 'Γράψε τουλάχιστον ένα κομμάτι.'; const d = differ(starred(l), lang.machine); return d ? d.a ? `Με αυτά χτίζεται και η ${ε(d.word)}, που ${lang.isnt}.` : `Με αυτά δεν χτίζεται η ${ε(d.word)}, που ${lang.is}.` : null; };
   const bad = [[y, x + y], [y, y + x], [x, y], [x + y], [y + x], [x + y, y + x], [x, y + x], [x, x + y], ['aa', 'bb']].filter(s => s.join() !== good.join()).map(s => [s, differ(starred(s), lang.machine)]).filter(([, d]) => d);
-  return choice(r, { ask: `Θέλουμε τις λέξεις που ${lang.all}. Τις χτίζουμε κολλώντας κομμάτια, όσες φορές θέλουμε το καθένα. Με ποια κομμάτια βγαίνουν ακριβώς αυτές;`, right: [good.join(', '), why], wrong: bad.map(([s, d]) => [s.join(', '), d.a ? `Με αυτά χτίζεται και η ${ε(d.word)}, που ${lang.isnt}.` : `Με αυτά δεν χτίζεται η ${ε(d.word)}, που ${lang.is}.`]) });
+  return choice(r, { hand: { ...setOf(good, why, { ask: `Θέλουμε τις λέξεις που ${lang.all}. Γράψε τα κομμάτια που χρειάζονται για να χτιστούν, όσες φορές θέλουμε το καθένα.`, max: 16 }), check: a => !fault(a), why: a => fault(a) ?? why }, ask: `Θέλουμε τις λέξεις που ${lang.all}. Τις χτίζουμε κολλώντας κομμάτια, όσες φορές θέλουμε το καθένα. Με ποια κομμάτια βγαίνουν ακριβώς αυτές;`, right: [good.join(', '), why], wrong: bad.map(([s, d]) => [s.join(', '), d.a ? `Με αυτά χτίζεται και η ${ε(d.word)}, που ${lang.isnt}.` : `Με αυτά δεν χτίζεται η ${ε(d.word)}, που ${lang.is}.`]) });
 };
 
 /* ---------- Languages and what is done to them ---------- */
@@ -104,7 +106,7 @@ const complements = r => {
 };
 const rest = r => {
   const [A, C, wrong] = complements(r), bad = wrong.map(o => [o, ALL6.find(w => o.has(w) !== C.has(w))]).filter(([, w]) => w !== undefined);
-  return bad.length < 2 ? null : choice(r, { ask: `Η L έχει τις λέξεις από a και b που ${A.all}. Ποιες λέξεις έχει το συμπλήρωμά της, δηλαδή όσες δεν ανήκουν στην L;`, right: [`Όσες ${C.all}`, 'Κάθε λέξη από a και b ανήκει ή στη μία ή στην άλλη, και ποτέ και στις δύο.'],
+  return bad.length < 2 ? null : choice(r, { hand: sorted(r, { ask: `Η L έχει τις λέξεις από a και b που ${A.all}. Βάλε κάθε λέξη στη γλώσσα της.`, boxes: ['L', 'Συμπλήρωμα της L'], items: ALL6.filter(w => w.length < 5).map(w => [ε(w), A.has(w) ? 0 : 1, `${tell(A, w)}.`]), right: `Το συμπλήρωμα έχει όσες λέξεις ${C.all}.` }), ask: `Η L έχει τις λέξεις από a και b που ${A.all}. Ποιες λέξεις έχει το συμπλήρωμά της, δηλαδή όσες δεν ανήκουν στην L;`, right: [`Όσες ${C.all}`, 'Κάθε λέξη από a και b ανήκει ή στη μία ή στην άλλη, και ποτέ και στις δύο.'],
     wrong: bad.map(([o, w]) => [`Όσες ${o.all}`, o.has(w) ? `Η ${ε(w)} ${o.is}, αλλά ανήκει και στην L. Στο συμπλήρωμα δεν μπαίνει καμία λέξη της L.` : `Η ${ε(w)} δεν ανήκει στην L, άρα πρέπει να είναι στο συμπλήρωμα. Όμως η ${ε(w)} ${tell(o, w)}.`]) });
 };
 const outside = r => {
@@ -113,22 +115,23 @@ const outside = r => {
 };
 const flipped = r => {
   const lang = draw(r, 2), m = lang.machine, x = finals(r, { ...lang, has: w => !lang.has(w), is: lang.isnt, isnt: lang.is, machine: { ...m, finals: m.states.filter(q => !m.finals.includes(q)) } });
-  return x && { ...x, ask: `Αυτό είναι ένα ντετερμινιστικό αυτόματο για την L, που έχει τις λέξεις που ${lang.all}. Κρατάμε τα ίδια βέλη. Ποιες καταστάσεις πρέπει να είναι τελικές για να δέχεται το συμπλήρωμα της L;`, show: seen(m) };
+  return x && { ...x, hand: { ...x.hand, machine: seen(m).machine, ask: `Το αυτόματο δέχεται τις λέξεις που ${lang.all}. Άλλαξε τους διπλούς κύκλους, για να δέχεται όλες τις άλλες λέξεις.` }, ask: `Αυτό είναι ένα ντετερμινιστικό αυτόματο για την L, που έχει τις λέξεις που ${lang.all}. Κρατάμε τα ίδια βέλη. Ποιες καταστάσεις πρέπει να είναι τελικές για να δέχεται το συμπλήρωμα της L;`, show: seen(m) };
 };
 const flippedGuess = r => {
   const m = guess(r), no = { ...m, finals: m.states.filter(q => !m.finals.includes(q)) }, both = w => accepts(m, w) && accepts(no, w), words = r.mix(ALL6.filter(w => w && w.length < 5)), good = words.find(both), bad = words.filter(w => !both(w)).slice(0, 5), say = w => { const at = run(m, w).at(-1).at; return at.length ? `Με την ${w} μπορεί να τελειώσει ${inStates(at)}.` : `Με την ${w} κάθε δρόμος κολλάει πριν τελειώσει η λέξη.`; };
-  return good && bad.length > 2 ? choice(r, { ask: 'Αυτό το αυτόματο είναι μη ντετερμινιστικό. Αλλάζουμε τις τελικές με τις μη τελικές. Ποια λέξη δέχεται και πριν και μετά την αλλαγή;', show: seen(m), right: [good, `${say(good)} Υπάρχει και τελική και μη τελική ανάμεσά τους, άρα τη δέχεται και πριν και μετά.`], wrong: bad.map(w => [w, `${say(w)} ${run(m, w).at(-1).at.length ? `Εκεί δεν υπάρχει ${accepts(m, w) ? 'μη τελική, άρα τη δέχεται μόνο πριν' : 'τελική, άρα τη δέχεται μόνο μετά'}.` : 'Δεν τη δέχεται ούτε πριν ούτε μετά.'}`]) }) : null;
+  return good && bad.length > 2 ? choice(r, { hand: making({ ask: 'Αυτό το αυτόματο είναι μη ντετερμινιστικό. Αλλάζουμε τις τελικές με τις μη τελικές. Φτιάξε μια λέξη που δέχεται και πριν και μετά την αλλαγή.', inside: both, best: good, max: 8, say: w => `${say(w)}${both(w) ? ' Υπάρχει και τελική και μη τελική ανάμεσά τους.' : ' Θέλουμε ανάμεσά τους και τελική και μη τελική.'}` }), ask: 'Αυτό το αυτόματο είναι μη ντετερμινιστικό. Αλλάζουμε τις τελικές με τις μη τελικές. Ποια λέξη δέχεται και πριν και μετά την αλλαγή;', show: seen(m), right: [good, `${say(good)} Υπάρχει και τελική και μη τελική ανάμεσά τους, άρα τη δέχεται και πριν και μετά.`], wrong: bad.map(w => [w, `${say(w)} ${run(m, w).at(-1).at.length ? `Εκεί δεν υπάρχει ${accepts(m, w) ? 'μη τελική, άρα τη δέχεται μόνο πριν' : 'τελική, άρα τη δέχεται μόνο μετά'}.` : 'Δεν τη δέχεται ούτε πριν ούτε μετά.'}`]) }) : null;
 };
 const glueAll = (X, Y) => byLength(X.flatMap(x => Y.map(y => x + y)));
 const glueSets = r => {
   const pool = ['a', 'b', 'ab', 'ba', 'aa', 'bb', ''], X = r.some(pool, 2), Y = r.some(pool, 2), good = glueAll(X, Y);
   const bad = [[glueAll(Y, X), 'Αυτή είναι η L₂ ◦ L₁. Στην L₁ ◦ L₂ η λέξη της L₁ γράφεται πρώτη.'], [byLength([...X, ...Y]), 'Αυτή είναι η ένωση. Στην παράθεση κάθε λέξη της L₁ κολλάει με μία λέξη της L₂.'], [byLength([X[0] + Y[0], X[1] + Y[1]]), 'Εδώ κόλλησε η πρώτη με την πρώτη και η δεύτερη με τη δεύτερη. Πρέπει να κολλήσουν όλες με όλες.'], [good.slice(0, -1), `Λείπει η ${ε(good.at(-1))}.`]].filter(([l]) => set(l) !== set(good));
-  return choice(r, { ask: `Έστω L₁ = ${set(X)} και L₂ = ${set(Y)}. Ποια είναι η L₁ ◦ L₂;`, right: [set(good), 'Κάθε λέξη της L₁ κολλάει με κάθε λέξη της L₂. Αν μια λέξη βγει δύο φορές, γράφεται μία.'], wrong: bad.map(([l, t]) => [set(l), t]) });
+  return choice(r, { hand: setOf(good, 'Κάθε λέξη της L₁ κολλάει με κάθε λέξη της L₂. Αν μια λέξη βγει δύο φορές, γράφεται μία.', { ask: `Έστω L₁ = ${set(X)} και L₂ = ${set(Y)}. Γράψε όλες τις λέξεις της L₁ ◦ L₂.` }), ask: `Έστω L₁ = ${set(X)} και L₂ = ${set(Y)}. Ποια είναι η L₁ ◦ L₂;`, right: [set(good), 'Κάθε λέξη της L₁ κολλάει με κάθε λέξη της L₂. Αν μια λέξη βγει δύο φορές, γράφεται μία.'], wrong: bad.map(([l, t]) => [set(l), t]) });
 };
 const emptySets = r => {
   const l = r.some(['a', 'b', 'ab', 'ba', 'aa', 'bb'], 2), X = set(l), E = set(['', ...l]), none = 'Χρειάζεσαι μία λέξη από κάθε πλευρά, και το ∅ δεν έχει καμία.', same = 'Κάθε λέξη κολλάει με την ε και μένει ίδια.';
   const [q, good, why] = r.of([[`${X} ◦ ∅`, '∅', none], [`∅ ◦ ${X}`, '∅', none], [`${X} ◦ {ε}`, X, same], [`{ε} ◦ ${X}`, X, same], [`${X} ∪ ∅`, X, 'Η ένωση με το ∅ δεν προσθέτει καμία λέξη.'], [`${X} ∪ {ε}`, E, 'Η ένωση προσθέτει μία λέξη ακόμα, την ε.']]);
-  return choice(r, { ask: `Ποια γλώσσα είναι η ${q};`, right: [good, why], wrong: ['∅', '{ε}', X, E].filter(x => x !== good).map(x => [x, `${why} Άρα βγαίνει ${good}.`]) });
+  const words = good === '∅' ? [] : good.replace(/[{} ]/g, '').split(',').map(w => w === 'ε' ? '' : w);
+  return choice(r, { hand: { ...setOf(words, why, { ask: `Γράψε όλες τις λέξεις της ${q}. Αν δεν έχει καμία, άφησέ την κενή.` }), empty: true }, ask: `Ποια γλώσσα είναι η ${q};`, right: [good, why], wrong: ['∅', '{ε}', X, E].filter(x => x !== good).map(x => [x, `${why} Άρα βγαίνει ${good}.`]) });
 };
 const howManyGlued = r => {
   const X = byLength(r.some(['', 'a', 'aa', 'aaa', 'b', 'ab'], 2 + r.int(2))), Y = byLength(r.some(['', 'a', 'aa', 'b', 'ba', 'ab'], 2 + r.int(2))), n = glueAll(X, Y).length, all = X.length * Y.length;
@@ -156,7 +159,7 @@ const DEFS = [
 ];
 const newWord = n => r => {
   const l = r.some(ALL6.filter(w => w.length > 1 && w.length < 5), n), [say, one] = r.of(DEFS), good = byLength(l.map(one)), bad = [...DEFS.map(d => byLength(l.map(d[1]))), byLength(l), byLength(l.map(reverse))].filter(x => set(x) !== set(good));
-  return choice(r, { ask: `Έστω L = ${set(l)}. ${say}. Ποια είναι η L′;`, right: [set(good), `Κάνεις το ίδιο σε κάθε λέξη. Για παράδειγμα, από την ${l[0]} βγαίνει η ${ε(one(l[0]))}.`],
+  return choice(r, { hand: setOf(l.map(one), 'Κάνεις το ίδιο σε κάθε λέξη της L.', { ask: `Έστω L = ${set(l)}. ${say}. Γράψε όλες τις λέξεις της L′.` }), ask: `Έστω L = ${set(l)}. ${say}. Ποια είναι η L′;`, right: [set(good), `Κάνεις το ίδιο σε κάθε λέξη. Για παράδειγμα, από την ${l[0]} βγαίνει η ${ε(one(l[0]))}.`],
     wrong: bad.map(x => { const w = l.find(v => !x.includes(one(v))); return [set(x), w ? `Από την ${w} πρέπει να βγει η ${ε(one(w))}, και εδώ δεν υπάρχει.` : `Εδώ υπάρχει η ${ε(x.find(v => !good.includes(v)))}, που δεν βγαίνει από καμία λέξη της L.`]; }) });
 };
 
@@ -174,17 +177,19 @@ const nfaWord = max => r => {
   return oneWord(r, { inside: w => accepts(m, w), max, show: seen(m), ask: yes => `Ποια λέξη ${yes ? 'δέχεται' : 'δεν δέχεται'} αυτό το μη ντετερμινιστικό αυτόματο;`,
     say: w => { const at = reach(m, w); return !at.length ? `Με την ${w} κάθε δρόμος κολλάει πριν τελειώσει η λέξη, άρα ΟΧΙ.` : `Με την ${w} μπορεί να τελειώσει ${inStates(at)}. ${accepts(m, w) ? at.length > 1 ? 'Ανάμεσά τους υπάρχει τελική, και φτάνει ένας δρόμος, άρα ΝΑΙ.' : 'Είναι τελική, άρα ΝΑΙ.' : at.length > 1 ? 'Καμία δεν είναι τελική, άρα ΟΧΙ.' : 'Δεν είναι τελική, άρα ΟΧΙ.'}`; } });
 };
-const setOf = l => l.length ? `{${l.map(name).join(', ')}}` : '∅', SUBSETS = [0, 1, 2, 3, 4, 5, 6, 7].map(k => ['q0', 'q1', 'q2'].filter((_, i) => k >> i & 1));
+const groupOf = l => l.length ? `{${l.map(name).join(', ')}}` : '∅', SUBSETS = [0, 1, 2, 3, 4, 5, 6, 7].map(k => ['q0', 'q1', 'q2'].filter((_, i) => k >> i & 1));
 const subsets = free => r => {
   const m = guess(r); if (silent(m) !== free) return null;
   const words = r.mix(ALL6.filter(w => w.length < 4)), w = words.find(x => reach(m, x).length > 1), l = letter(r); if (w === undefined) return null;
   const from = reach(m, w), good = reach(m, w + l), one = q => m.moves.filter(x => x[0] === q && x[1] === l).map(x => x[2]).sort();
   const how = `Με ${l}: ${from.map(q => `από την ${name(q)} ${one(q).length ? `πας ${inStates(one(q))}` : 'δεν πας πουθενά'}`).join(', ')}.${free ? ' Μετά παίρνεις και όσες φτάνεις με ε.' : ''}`;
-  return choice(r, { ask: `Κάνουμε το αυτόματο ντετερμινιστικό. Κάθε νέα κατάσταση είναι ένα σύνολο από παλιές. Από την ${setOf(from)}, πού πάει το βέλος ${l};`, show: seen(m), right: [setOf(good), `${how} Όλες μαζί: ${setOf(good)}.`], wrong: SUBSETS.filter(s => setOf(s) !== setOf(good)).map(s => { const miss = good.find(q => !s.includes(q)); return [setOf(s), `${miss ? `Λείπει η ${name(miss)}.` : `Η ${name(s.find(q => !good.includes(q)))} περισσεύει.`} ${how}`]; }) });
+  const all = () => `${how} Όλες μαζί: ${groupOf(good)}.`;
+  return choice(r, { hand: { kind: 'circles', machine: seen(m).machine, start: from, best: good, check: s => same(s ?? [], good), why: s => { const miss = good.find(q => !s.includes(q)), more = s.find(q => !good.includes(q)); return same(s, good) ? all() : `${miss ? `Λείπει η ${name(miss)}.` : `Η ${name(more)} περισσεύει.`} ${how}`; }, ask: `Μπορεί να βρίσκεσαι ${inStates(from)}. Διαβάζεις ${l}. Σημάδεψε όλες τις καταστάσεις όπου μπορεί να φτάσεις.` },
+    ask: `Κάνουμε το αυτόματο ντετερμινιστικό. Κάθε νέα κατάσταση είναι ένα σύνολο από παλιές. Από την ${groupOf(from)}, πού πάει το βέλος ${l};`, show: seen(m), right: [groupOf(good), `${how} Όλες μαζί: ${groupOf(good)}.`], wrong: SUBSETS.filter(s => groupOf(s) !== groupOf(good)).map(s => { const miss = good.find(q => !s.includes(q)); return [groupOf(s), `${miss ? `Λείπει η ${name(miss)}.` : `Η ${name(s.find(q => !good.includes(q)))} περισσεύει.`} ${how}`]; }) });
 };
 const subsetFinal = r => {
   const m = guess(r), old = m.finals[0], ends = s => s.includes(old), yes = r.yes(), one = r.of(SUBSETS.filter(s => ends(s) === yes)), say = s => !s.length ? 'Το ∅ δεν έχει μέσα καμία κατάσταση, άρα δεν είναι τελική. Είναι η παγίδα.' : ends(s) ? `Έχει μέσα την ${name(old)}, που ήταν τελική. Άρα είναι τελική.` : `Δεν έχει μέσα την ${name(old)}, τη μόνη παλιά τελική. Άρα δεν είναι τελική.`;
-  return choice(r, { ask: `Κάνουμε αυτό το αυτόματο ντετερμινιστικό. Κάθε νέα κατάσταση είναι ένα σύνολο από παλιές. Ποια από αυτές ${yes ? 'είναι' : 'δεν είναι'} τελική;`, show: seen(m), right: [setOf(one), say(one)], wrong: SUBSETS.filter(s => ends(s) !== yes).map(s => [setOf(s), say(s)]) });
+  return choice(r, { hand: sorted(r, { ask: 'Κάνουμε αυτό το αυτόματο ντετερμινιστικό. Κάθε νέα κατάσταση είναι ένα σύνολο από παλιές. Ποιες νέες είναι τελικές;', boxes: ['Τελική', 'Όχι τελική'], items: SUBSETS.map(s => [groupOf(s), ends(s) ? 0 : 1, say(s)]), right: `Τελικές είναι όσες έχουν μέσα την ${name(old)}, την παλιά τελική.` }), ask: `Κάνουμε αυτό το αυτόματο ντετερμινιστικό. Κάθε νέα κατάσταση είναι ένα σύνολο από παλιές. Ποια από αυτές ${yes ? 'είναι' : 'δεν είναι'} τελική;`, show: seen(m), right: [groupOf(one), say(one)], wrong: SUBSETS.filter(s => ends(s) !== yes).map(s => [groupOf(s), say(s)]) });
 };
 const labelled = r => {
   const t = r.of(['ab', 'ba', 'aba', 'bab', 'aab', 'bba']), m = { alphabet: AB, states: ['q0', 'q1'], start: 'q0', finals: ['q1'], moves: [['q0', letter(r), 'q0'], ['q0', t, 'q1'], ['q1', letter(r), 'q1']] };
@@ -196,6 +201,12 @@ const splitLabel = r => {
   return choice(r, { ask: `Ένα βέλος διαβάζει ολόκληρη τη λέξη ${t}. Το σπάμε σε βέλη που διαβάζουν ένα γράμμα το καθένα. Πόσες καινούργιες καταστάσεις μπαίνουν στη μέση;`, order: true, right: [String(k - 1), `Τα βέλη γίνονται ${k}, και ανάμεσά τους ${k === 2 ? 'χωράει 1 κατάσταση' : `χωράνε ${k - 1} καταστάσεις`}. Δεν είναι τελικές.`],
     wrong: near(k - 1, [k]).map(i => [String(i), i === k ? `Τόσα είναι τα βέλη. Οι καταστάσεις ανάμεσά τους είναι μία λιγότερη: ${k - 1}.` : `Τα γράμματα είναι ${k}, άρα τα βέλη είναι ${k} και οι καταστάσεις ανάμεσά τους ${k - 1}.`]) });
 };
+/** Both machines on one sheet, the first on the left. s: a new state before them. */
+const bench = (m, k, s) => {
+  const [A, B] = [seen(m).machine, seen(k).machine], far = 7 + Math.max(...A.states.map(q => q.x)) - Math.min(...B.states.map(q => q.x)), nice = q => q.replace(/^([qp])/, '$1_');
+  const states = [...A.states, ...B.states.map(q => ({ ...q, x: q.x + far }))].map(q => ({ ...q, name: nice(q.id) })); if (s) states.unshift({ id: 's', name: 's', x: Math.min(...states.map(q => q.x)) + far / 2, y: Math.min(...states.map(q => q.y)) - 7, loop: 0 });
+  return { id: 'bench', alphabet: ['a', 'b', 'ε'], states, moves: [...A.moves, ...B.moves] };
+};
 /* Two machines become one. Every set of ε arrows is tried out by the theory. The states of the second are called p. */
 const joined = how => r => {
   const m = r.of([exactly(letter(r), 1), ends(spell(r, 1)), atmost(letter(r), 1), order(letter(r)), length(2)]).machine, k0 = r.of([ends(spell(r, 1)), exactly(letter(r), 1), has(r.of(pairs)), length(2, 1)]).machine, p = q => q.replace('q', 'p');
@@ -205,7 +216,9 @@ const joined = how => r => {
     ? ['Θέλουμε ένα αυτόματο για την L₁ ◦ L₂. Αρχική είναι η q_0, και τελικές μένουν μόνο οι τελικές του δεύτερου. Ποια βέλη με ε προσθέτουμε;', m.start, k.finals, into(m.finals), [into([m.start]), m.finals.flatMap(x => k.finals.map(y => [x, y])), into(m.states), into(m.states.filter(x => !m.finals.includes(x))), k.finals.map(y => [y, m.start])], 'Μόλις τελειώσει μια λέξη της L₁, σε τελική του πρώτου, αρχίζει να διαβάζει τη λέξη της L₂ από την αρχική του δεύτερου.']
     : ['Θέλουμε ένα αυτόματο για την L₁ ∪ L₂. Βάζουμε νέα αρχική s, και τελικές μένουν όσες ήταν τελικές στα δύο αυτόματα. Ποια βέλη με ε προσθέτουμε;', 's', [...m.finals, ...k.finals], [['s', m.start], ['s', k.start]], [[['s', m.start]], [['s', k.start]], [['s', m.start], ...into(m.finals)], [...m.finals, ...k.finals].map(x => ['s', x]), [['s', k.start], ...k.finals.map(y => [y, m.start])]], 'Από την s μαντεύει ποιο από τα δύο αυτόματα θα διαβάσει τη λέξη, και ξεκινάει από την αρχική του.'];
   const right = make(good, start, end), bad = others.map(o => [o, differ(make(o, start, end), right)]).filter(([o, d]) => o.length && d), view = x => { const s = seen(x).machine; return { ...s, states: s.states.map(q => ({ ...q, name: nice(q.id) })) }; }, lines = x => L.table(x).replace(/(^|\s)([qp])(\d)/g, '$1$2_$3');
-  return bad.length < 2 ? null : choice(r, { ask, show: { kind: 'machines', machines: [{ ...view(m), id: 'one' }, { ...view(k), id: 'other' }], text: `Αυτόματο της L₁\n${lines(m)}\nΑυτόματο της L₂\n${lines(k)}` }, right: [say(good), because], wrong: bad.map(([o, d]) => [say(o), `Με αυτά τα βέλη η λέξη ${ε(d.word)} παίρνει ${d.a ? 'ΝΑΙ' : 'ΟΧΙ'}, ενώ ${d.b ? 'ανήκει' : 'δεν ανήκει'} στην ${how === 'cat' ? 'L₁ ◦ L₂' : 'L₁ ∪ L₂'}.`]) });
+  const wide = bench(m, k, how === 'or'), tried = list => differ(make(list, start, end), right), told = how === 'cat' ? 'Θέλουμε ένα αυτόματο για την L₁ ◦ L₂: πρώτα μια λέξη του πρώτου, μετά μια του δεύτερου. Βάλε τα βέλη ε που λείπουν.' : 'Θέλουμε ένα αυτόματο για την L₁ ∪ L₂. Από τη νέα αρχική s, βάλε τα βέλη ε που λείπουν.';
+  const hand = { kind: 'link', machine: { ...wide, start, finals: end }, best: good, ask: told, check: l => !!l?.length && !tried(l), why: l => { if (!l?.length) return 'Δεν έβαλες ακόμα κανένα βέλος.'; const d = tried(l); return d ? `Με αυτά τα βέλη η λέξη ${ε(d.word)} παίρνει ${d.a ? 'ΝΑΙ' : 'ΟΧΙ'}, ενώ ${d.b ? 'ανήκει' : 'δεν ανήκει'} στην ${how === 'cat' ? 'L₁ ◦ L₂' : 'L₁ ∪ L₂'}.` : because; } };
+  return bad.length < 2 ? null : choice(r, { hand, ask, show: { kind: 'machines', machines: [{ ...view(m), id: 'one' }, { ...view(k), id: 'other' }], text: `Αυτόματο της L₁\n${lines(m)}\nΑυτόματο της L₂\n${lines(k)}` }, right: [say(good), because], wrong: bad.map(([o, d]) => [say(o), `Με αυτά τα βέλη η λέξη ${ε(d.word)} παίρνει ${d.a ? 'ΝΑΙ' : 'ΟΧΙ'}, ενώ ${d.b ? 'ανήκει' : 'δεν ανήκει'} στην ${how === 'cat' ? 'L₁ ◦ L₂' : 'L₁ ∪ L₂'}.`]) });
 };
 const turnArrows = r => {
   const m = draw(r, 2).machine, [p, l, q] = r.of(m.moves.filter(x => x[0] !== x[2])), f = m.finals.map(name).join(', '), s = name(m.start), v = (x, y, c) => `Από την ${name(x)} στην ${name(y)}, με ${c}`;
@@ -226,9 +239,9 @@ const relabelled = r => {
 /* ---------- Memory ---------- */
 const memory = r => {
   const ask = 'Ένα αυτόματο διαβάζει τη λέξη από αριστερά, και έχει λίγες καταστάσεις για να θυμάται. Φτάνουν για την L;', grows = 'Όχι: οι λέξεις μεγαλώνουν χωρίς όριο';
-  if (r.yes()) { const [id, need, because] = r.of(REGULAR); return choice(r, { ask, show: signs(id), right: ['Ναι: φτάνουν λίγες καταστάσεις', because], wrong: [[`Όχι: πρέπει να ξέρει ${need}`, `Δεν χρειάζεται. ${because}`], [grows, `Η λέξη μεγαλώνει, αλλά το αυτόματο δεν χρειάζεται να τη θυμάται ολόκληρη. ${because}`]] }); }
+  if (r.yes()) { const [id, need, because] = r.of(REGULAR); return choice(r, { hand: classHand(entry(id), null, because), ask, show: signs(id), right: ['Ναι: φτάνουν λίγες καταστάσεις', because], wrong: [[`Όχι: πρέπει να ξέρει ${need}`, `Δεν χρειάζεται. ${because}`], [grows, `Η λέξη μεγαλώνει, αλλά το αυτόματο δεν χρειάζεται να τη θυμάται ολόκληρη. ${because}`]] }); }
   const [id, need] = r.of(FREE);
-  return choice(r, { ask, show: signs(id), right: [`Όχι: πρέπει να ξέρει ${need}`, 'Αυτό μεγαλώνει χωρίς όριο, και οι καταστάσεις είναι συγκεκριμένες σε πλήθος.'], wrong: [['Ναι: φτάνουν λίγες καταστάσεις', `Πρέπει να ξέρει ${need}, και αυτό δεν χωράει σε λίγες καταστάσεις.`], [grows, 'Και στην a* μεγαλώνουν χωρίς όριο, και φτάνει μία κατάσταση. Μετράει τι πρέπει να θυμάται.']] });
+  return choice(r, { hand: classHand(entry(id), need), ask, show: signs(id), right: [`Όχι: πρέπει να ξέρει ${need}`, 'Αυτό μεγαλώνει χωρίς όριο, και οι καταστάσεις είναι συγκεκριμένες σε πλήθος.'], wrong: [['Ναι: φτάνουν λίγες καταστάσεις', `Πρέπει να ξέρει ${need}, και αυτό δεν χωράει σε λίγες καταστάσεις.`], [grows, 'Και στην a* μεγαλώνουν χωρίς όριο, και φτάνει μία κατάσταση. Μετράει τι πρέπει να θυμάται.']] });
 };
 const TRICKY = ['wrapped', 'sameAtBothEnds', 'sameAbBa', 'evenTotal', 'evenProduct', 'oddPlusOdd', 'abOnce', 'differentAbBa', 'anbn', 'endsAsItBegins', 'oneMoreB', 'sameAroundB', 'doubleEitherWay'];
 const trickyWord = r => {

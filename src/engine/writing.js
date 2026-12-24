@@ -31,6 +31,9 @@
         g                                             the canvas itself, one unit is a metre
    lay(words, size, measure)   where each piece of a line goes, without a canvas (test/writing.test.js)
 
+   When it is painted: not when it is made, because a region has a hundred of them and the player waits, but at the last moment before it is seen, or a few
+   at a time while the region is made ready (map.userData.paint, game/next.js). So whatever draw() asks for has to be there until then.
+
    How it stays readable. The picture is drawn again for every smaller size it is seen at, with lines that never get thinner than a
    pixel, and not shrunk: a word far away is drawn small, not blurred. It is sampled a little sharper than usual (SHARP), and more
    finely along the way it leans away (SLANT). Of a surface with nothing under the marks only the parts that have marks are there. */
@@ -185,46 +188,64 @@ export function patches(alpha, w, h, nx, ny) {
   return out;
 }
 
-/** The picture of a writing, in all its sizes: { map, words, list, draw(fn), free(), users }. users: whoever wears it is told when it changes. */
+/** Where marks are drawn before they go onto their ground. One for each measure, for all of them: it is used at once. */
+const desks = new Map();
+let busy = false;   /* somebody is drawing: a picture that is asked for meanwhile takes a desk of its own */
+function desk(w, h) {
+  const up = v => 2 ** Math.ceil(Math.log2(v)), key = `${up(w)} ${up(h)}`;
+  if (!desks.has(key)) desks.set(key, sheet(up(w), up(h)));
+  return desks.get(key);
+}
+
+/** The picture of a writing, in all its sizes: { map, words, list, wet, draw(fn), paint(one), free(), users }. wet: not painted yet, so nobody knows what of it
+    is clear. users: whoever wears it is told when it changes. */
 function createPicture({ w, h, ink, ground, worn, fine }, draw) {
-  const { sizes: all } = sizes(w, h, fine), clear = !ground, levels = all.map(([a, b]) => sheet(a, b)), layer = clear ? null : sheet(...all[0]), words = [], users = new Set();
+  const { sizes: all } = sizes(w, h, fine), clear = !ground, levels = all.map(([a, b]) => sheet(a, b)), words = [], users = new Set();
   const map = new THREE.CanvasTexture(levels[0]);
   map.mipmaps = levels; map.generateMipmaps = false; map.name = 'writing';
   map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter; map.anisotropy = SLANT;
   /* The edge of a mark is half a mark over nothing, and nothing is black. So its colour comes with its strength already in it. */
   map.premultiplyAlpha = clear;
-  const me = { map, words, users, list: [[0, 0, 1, 1]], gone: false };
-  function paint() {
-    words.length = 0;
-    const note = (text, x, y, size) => { words.push({ text, x: x - w / 2, y: h / 2 - y, size }); };
-    levels.forEach((c, i) => {
-      const own = layer ?? c, g = brush(own), s = c.width / w;
-      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, own.width, own.height);
-      g.save(); g.scale(s, c.height / h);
-      draw?.(createPen(g, s, ink, i ? null : note));
-      g.restore();
-      if (worn && i < 3) { g.save(); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = worn / (1 + i * .7); g.fillStyle = g.createPattern(specks(), 'repeat'); g.fillRect(0, 0, c.width, c.height); g.restore(); }
-      if (!layer) return;
-      const q = brush(c);
-      if (typeof ground === 'string') { q.fillStyle = ground; q.fillRect(0, 0, c.width, c.height); } else { q.imageSmoothingEnabled = i > 1; q.drawImage(ground, 0, 0, c.width, c.height); }
-      q.drawImage(layer, 0, 0, c.width, c.height, 0, 0, c.width, c.height);
-    });
+  const whole = [[0, 0, 1, 1]], me = { map, get words() { me.paint(); return words; }, users, list: whole, wet: false, gone: false };
+  const note = (text, x, y, size) => { words.push({ text, x: x - w / 2, y: h / 2 - y, size }); };
+  /** One of its sizes. */
+  function size(i) {
+    const c = levels[i], layer = clear ? null : busy ? sheet(c.width, c.height) : desk(c.width, c.height), g = brush(layer ?? c), s = c.width / w, was = busy;
+    if (!i) words.length = 0;
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+    g.save(); g.scale(s, c.height / h);
+    busy = true;
+    try { draw?.(createPen(g, s, ink, i ? null : note)); } finally { busy = was; g.restore(); }
+    if (worn && i < 3) { g.save(); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = worn / (1 + i * .7); g.fillStyle = g.createPattern(specks(), 'repeat'); g.fillRect(0, 0, c.width, c.height); g.restore(); }
+    if (!layer) return;
+    const q = brush(c);
+    if (typeof ground === 'string') { q.fillStyle = ground; q.fillRect(0, 0, c.width, c.height); } else { q.imageSmoothingEnabled = i > 1; q.drawImage(ground, 0, 0, c.width, c.height); }
+    q.drawImage(layer, 0, 0, c.width, c.height, 0, 0, c.width, c.height);
+  }
+  /** All sizes that are left, or only the next one. true: that was the last. */
+  function paint(one) {
+    while (at < levels.length) { size(at++); if (one && at < levels.length) return false; }
+    at = 0;
     if (clear) {
       const c = levels.find(c => Math.max(c.width, c.height) <= 256) ?? levels[0], d = brush(c).getImageData(0, 0, c.width, c.height).data;
       me.list = patches((x, y) => d[(y * c.width + x) * 4 + 3] > 0, c.width, c.height, Math.max(1, Math.min(24, c.width >> 3)), Math.max(1, Math.min(24, c.height >> 3)));
     }
     map.needsUpdate = true;
-    for (const tell of users) tell();
+    return true;
   }
-  let asked = 0;
-  me.draw = fn => {
-    draw = fn; paint();
+  let asked = 0, at = 0;
+  me.draw = fn => { draw = fn; me.wet = true; asked++; at = 0; me.list = whole; for (const tell of users) tell(); };
+  me.paint = map.userData.paint = one => {
+    if (!me.wet || me.gone) return true;
+    if (!paint(one)) return false;
+    me.wet = false; for (const tell of users) tell();
     /* The letters may not have come yet: a browser fetches the ones for Greek, for signs and for our 0 when they are first asked for. */
-    const font = `700 32px ${FONT}`, now = ++asked, fonts = globalThis.document?.fonts, all = words.map(t => t.text).join('');
-    if (all && fonts && !fonts.check(font, all)) fonts.load(font, all).then(() => { if (!me.gone && now === asked) paint(); }, () => {});
+    const font = `700 32px ${FONT}`, now = asked, fonts = globalThis.document?.fonts, all = words.map(t => t.text).join('');
+    if (all && fonts && !fonts.check(font, all)) fonts.load(font, all).then(() => { if (!me.gone && now === asked && !me.wet) { paint(); for (const tell of users) tell(); } }, () => {});
+    return true;
   };
   me.free = () => { me.gone = true; map.dispose(); };
-  if (draw) me.draw(draw); else paint();
+  me.draw(draw);
   return me;
 }
 
@@ -240,6 +261,7 @@ function borrow(o, text) {
   return p;
 }
 
+let drawing = false;   /* a picture is being painted in the middle of a frame */
 export function createWriting({ at = { x: 0, y: 0, z: 0 }, face = 0, look = Math.PI, tilt = 0, w = 1, h = 1, draw = null, text = null, ink = '#fff2cf', ground = null, worn = 0, fine = 0, lift = .012, tint = '#ffffff', fog = false } = {}) {
   if (!Number.isFinite(at.x + at.y + at.z)) console.warn('A writing needs at: { x, y, z }.');
   const o = { w, h, ink, ground, worn, fine }, { right, top, out } = axes(face, look, tilt), clear = !ground, colour = new THREE.Color(tint);
@@ -254,8 +276,15 @@ export function createWriting({ at = { x: 0, y: 0, z: 0 }, face = 0, look = Math
   mesh.name = 'writing'; mesh.matrixAutoUpdate = false;
   mesh.matrix.set(right[0], top[0], out[0], at.x + out[0] * lift, right[1], top[1], out[1], at.y + out[1] * lift, right[2], top[2], out[2], at.z + out[2] * lift, 0, 0, 0, 1);
 
-  let picture = null, strength = 1, gone = false;
+  let picture = null, strength = 1, gone = false, late = false;
+  /* What has not been painted yet is never left out: so all that is there is painted for the first picture of a place, behind the curtain. A shape cannot
+     change while it is being drawn. The whole of the surface looks the same as only the parts with marks. */
+  mesh.onBeforeRender = () => { if (!picture?.wet) return; drawing = true; try { picture.paint(); } catch (e) { console.error(e); } finally { drawing = false; } };
+  mesh.onAfterRender = () => { if (late) spread(); };
+  const told = () => { if (drawing) late = true; else spread(); };
   function spread() {
+    late = false;
+    mesh.frustumCulled = !picture.wet;
     const pos = [], uv = [], g = new THREE.BufferGeometry();
     for (const [x0, y0, x1, y1] of picture.list) for (const [u, v] of [[x0, y1], [x1, y1], [x1, y0], [x0, y1], [x1, y0], [x0, y0]]) { pos.push((u - .5) * w, (.5 - v) * h, 0); uv.push(u, 1 - v); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -264,9 +293,9 @@ export function createWriting({ at = { x: 0, y: 0, z: 0 }, face = 0, look = Math
   }
   function put(next) {
     if (next === picture) return;
-    drop(); picture = next; picture.users.add(spread); material.map = picture.map; spread();
+    drop(); picture = next; picture.users.add(told); material.map = picture.map; spread();
   }
-  function drop() { if (picture) { picture.users.delete(spread); if (!picture.shared) picture.free(); picture = null; } }
+  function drop() { if (picture) { picture.users.delete(told); if (!picture.shared) picture.free(); picture = null; } }
   const colours = () => { material.color.copy(colour); if (clear) { material.color.multiplyScalar(strength); material.opacity = strength; } };
   const me = {
     mesh, get words() { return picture?.words ?? []; }, get tinted() { return '#' + colour.getHexString(); },

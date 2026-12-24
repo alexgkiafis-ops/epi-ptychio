@@ -175,7 +175,7 @@ export function createDiscs(game, { id: name = 'discs', face = Math.PI, r = 1.2,
   }
 
   /* ---------- Every frame ---------- */
-  for (const [from, letter] of hands.mine) { look.socket(from, letter); look.near.children.at(-1).removeFromParent(); /* the wire of a single socket: here the post has the only one */ }
+  for (const [from, letter] of hands.mine) look.socket(from, letter).wired = false;   /* the wire of a single socket: here the post has the only one */
   function lie() {
     const now = JSON.stringify([hands.moves, hands.held, [...up]]);
     if (now === drawn) return;
@@ -197,7 +197,7 @@ export function createDiscs(game, { id: name = 'discs', face = Math.PI, r = 1.2,
       if (!there && s.h < to) { s.h = to; s.v = 0; }
       s.warm = Math.max(0, s.warm - dt * .9);
       const high = turning ? RISE + Math.sin(turning * Math.PI) * .7 : s.h;
-      d.on = shown.floor && (turning > 0 || there || s.h > 0); d.k = d.on ? 1 : 0; d.named = false; d.high = high; d.spin = spin;
+      d.on = shown.floor && (turning > 0 || there || s.h > 0); d.k = d.on ? 1 : 0; d.named = false; d.high = high; d.spin = spin; d.lift = high - RISE; d.hide = high <= .004;
       d.twice = there && hands.finals.includes(d.id); d.gold = blamed?.final === d.id ? TINT.bad : TINT.brass;
       let glow = null, much = 0;
       if (s.warm > 0) { glow = TINT.hot; much = s.warm * .7; }
@@ -230,7 +230,6 @@ export function createDiscs(game, { id: name = 'discs', face = Math.PI, r = 1.2,
   function settle() {
     for (const d of look.discs.values()) {
       const s = seats.get(d.id), up3 = Math.max(0, d.high);
-      d.mesh.position.y = d.high - RISE; d.mesh.rotation.x = d.spin; d.mesh.visible &&= d.high > .004;
       if (s.sign) { s.sign.show(shown.floor && !turning); s.sign.mesh.position.y = s.base - RISE + (up3 > .004 ? up3 : .012); s.sign.fade(up.has(d.id) ? 1 : .62); }
     }
   }
@@ -249,7 +248,14 @@ export function createDiscs(game, { id: name = 'discs', face = Math.PI, r = 1.2,
     for (const [from, letter] of missing()) { const s = plan.socket(from, letter), d = Math.hypot(p.x - s.x, p.y - s.y) - (same(near, [from, letter]) ? .4 : 0); if (d < min) { min = d; best = [from, letter]; } }
     return best;
   }
+  /* From 20 metres away a finished floor is a line on the ground, and 80 things to draw: only its post stays. */
+  let away = null;
+  function afar(yes) {
+    if (away) { for (const [o, v] of away) o.visible = v; away = null; }
+    if (yes) { away = new Map(look.group.children.filter(o => !(plan.post && Math.hypot(o.position.x - plan.post.x, o.position.z - plan.post.y) < .01)).map(o => [o, o.visible])); for (const o of away.keys()) o.visible = false; }
+  }
   function update(dt, time, who = hero) {
+    afar(false);
     hero = who;
     const c = plan.world(plan.box.x, plan.box.y);
     far = Math.max(0, Math.hypot(who.x - c.x, who.z - c.z) - Math.max(plan.box.w, plan.box.h) / 2);
@@ -264,6 +270,7 @@ export function createDiscs(game, { id: name = 'discs', face = Math.PI, r = 1.2,
     } else if (going && (going.rest -= dt) <= 0) { const { done } = going; going = null; done(); }
     near = closest(); lie(); dress(dt, time); unroll(who); look.update(dt, time, far); settle();
     if (still) { still = false; look.now(); settle(); }
+    if (far > 20 && !going) afar(true);
   }
 
   const solids = states.map(q => { const w = plan.world(q.x, q.y); return circle(w.x, w.z, r, y, y + RISE, { cam: false, tag: 'disc' }); });   /* seven centimetres: a step nobody notices */
@@ -297,7 +304,7 @@ export function createDiscs(game, { id: name = 'discs', face = Math.PI, r = 1.2,
     get machine() { return { alphabet: [...alphabet], states: me.laid, start: hands.start, finals: hands.finals, moves: hands.moves }; },
     lamp(id) { stand(id); return me; }, get lit() { return lamp; }, roll: letter => roll(letter), run, rest: hands.rest, hurry() { const g = going; going = null; g?.done(); still = true; return me; },
     where, inside: plan.inside, drawing: plan.drawing,
-    frame: (() => { const c = plan.world(plan.box.x, plan.box.y + .5); return { yaw: plan.face, pitch: 1.02, reach: 12.4, across: 11, about: { x: c.x, z: c.z, k: .55 } }; })()
+    frame: plan.frame
   };
   return me;
 }

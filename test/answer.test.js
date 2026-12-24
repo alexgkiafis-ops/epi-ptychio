@@ -43,6 +43,23 @@ test('a proof: a line that does not belong says why, and more than one order is 
   const m = open(PROOF); lay(m, ['suppose', 'word', 'cut', 'pick', 'fact', 'y', 'twice', 'out']); assert.ok(m.ready); assert.equal(m.press('piece', 'end'), false);
   const r = m.read(); assert.equal(r.fail.id, 'pick'); assert.match(r.fail.says, /δεν το διαλέγουμε/); m.press('row', 'pick'); lay(m, ['end']); assert.equal(m.read().fail.id, 'end');
 });
+test('a proof: a line that came too soon goes down by itself, and nothing else has to be taken out', () => {
+  const m = open(PROOF); lay(m, ['fact', 'word', 'suppose', 'cut', 'y', 'twice', 'out', 'end']); const { fail } = m.read();
+  assert.equal(fail.mend.kind, 'down'); assert.match(fail.mend.ask, /↓/); assert.ok(m.rows()[0].move.down && !m.rows()[0].move.up); assert.equal(m.press('up', 'fact'), false);
+  assert.ok(m.press('down', 'word')); assert.ok(m.ready); assert.equal(m.read().fail, null); assert.ok(m.press('up', 'word')); assert.equal(m.read().fail.id, 'word');
+});
+test('a proof: a line passes the empty place too, and the next one still goes there', () => {
+  const m = open(PROOF); lay(m, ['suppose', 'fact', 'word']); m.press('row', 'fact'); assert.deepEqual(m.rows().map(r => r.id), ['suppose', '', 'word']);
+  assert.ok(m.press('down', 'suppose')); assert.deepEqual(m.rows().map(r => r.id), ['', 'suppose', 'word']); assert.ok(m.press('up', 'suppose')); assert.ok(m.press('up', 'word')); assert.deepEqual(m.rows().map(r => r.id), ['suppose', 'word', '']);
+  assert.equal(m.press('down', 'suppose'), true); assert.deepEqual(m.rows().map(r => r.id), ['word', 'suppose', '']);
+});
+test('a proof: a line that needs what is not there asks for another one to go, not for itself', () => {
+  const m = open(PROOF); lay(m, ['suppose', 'word', 'cut', 'pick', 'y', 'twice', 'out', 'end']); const { fail } = m.read(); assert.ok(['row', 'other'].includes(fail.mend.kind)); assert.ok(fail.mend.goal.length <= 50);
+});
+test('a grammar begins with the rules that are given, until he has rules of his own', () => {
+  const p = { ...GRAMMAR, given: { S: ['A', 'B'], A: ['a'] } }, text = m => m.save().rows;
+  assert.deepEqual(text(open(p)), { S: ['A', 'B'], A: ['a'], B: [] }); assert.deepEqual(text(open(p, { rows: { S: ['B'] } })), { S: ['B'], A: [], B: [] });
+});
 test('a proof: how many orders are right', () => { assert.equal(orders(PROOF), 6); const m = open(PROOF); lay(m, ['suppose', 'word', 'cut', 'y', 'fact', 'twice', 'out', 'end']); assert.equal(m.read().fail, null); });
 test('the cards never lie there in their order', () => each(p => { if (p.ask !== 'order') return; const ids = open(p).ask().pieces.map(x => x.id); assert.notEqual(ids[0], p.steps[0].id); assert.notDeepEqual(ids.filter(id => p.steps.some(s => s.id === id)), p.steps.map(s => s.id)); }));
 

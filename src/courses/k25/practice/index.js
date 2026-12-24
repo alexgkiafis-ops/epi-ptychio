@@ -1,6 +1,6 @@
 /* What the lanterns of the road ask: small exercises on one skill each, new ones every time, made from a seed and checked by src/theory. Pure data
    in plain Greek and no picture, so any place can put one on the ground, on a drawing or on a sheet. One file for each region, kit.js and langs.js
-   for what they share. test/practice.test.js makes thousands of each kind.
+   for what they share. Whoever shows one: `const a = await byHand(game, s, x)` of hands.js. test/practice.test.js makes thousands of each kind.
 
      next({ region, skill, level = 1, seed = 0, not }) → {
        key          the same key is the same exercise. `not`: a key, or a list of them, that must not come again
@@ -14,9 +14,10 @@
                       cut        { word, parts: { x, y, z } }       stack   { machine, trace }        tape       { machine, word } as src/theory/turing.js
                       table      { rows }                           text      nothing but show.text
        wants        'pick' one of the answers · 'arrow' the state the missing arrow leads to · 'word' a word he writes himself, 'ε' or '' for the empty one
-       answers      the texts to choose from, in the order to show them, null when he writes it himself. ids: state ids beside them, for 'arrow'
+       hand         null, or how he does it himself instead of choosing (doing.js). hands.js puts it on the screen, and it comes before answers
+       answers      the texts to choose from, three at most, in the order to show them, null when he writes it himself. ids: state ids beside them, for 'arrow'
        best         an answer that is right
-       hard         for game.won(…, { hard }): .5 where luck is enough, 1 otherwise
+       hard         for game.won(…, { hard }): .5 where luck is enough, 1 where he does it with his hands
        check(a)     boolean. a: the text of an answer, its place in the list or its id
        why(a)       one or two sentences: what is wrong with exactly this answer, or why it is right }
      Seeds one after the other never give the same exercise twice in a row, and the same seed always gives the same one.
@@ -46,7 +47,7 @@ function make(region, skill, level, seed, not, near = []) {
   for (let i = 0; i < (last ? THROWS : PATIENCE); i++) {
     const x = ALL[region][skill][level - 1](dice(`${skill} ${level} ${seed} ${i}`));
     if (!x) continue;
-    last = { key: `${skill} ${level} ${x.ask} ${x.show?.text ?? ''} ${x.best}`.replace(/\s+/g, ' '), region, skill, level, ...x, hard: x.answers && x.answers.length < 4 ? .5 : 1 };
+    last = { key: `${skill} ${level} ${x.ask} ${x.show?.text ?? ''} ${x.best}`.replace(/\s+/g, ' '), region, skill, level, ...x, hand: x.hand ?? null, hard: x.hand || !x.answers ? 1 : .5 };
     if (!not.includes(last.key) && !near.includes(last.key)) return last;
     if (!not.includes(last.key)) spare = last;
   }

@@ -10,8 +10,9 @@
    medium and its semibold). style.css makes them part of the family Commissioner, so every text of the game gets them without
    asking. One weight for all: a browser joins the faces of a family only when they are for the same weights, so a bold face of
    the signs would take the bold letters away from Commissioner.
-   zero.ttf: two signs. The 0 of Handjet without the bar inside it: at the size of the 0 in q_0 that bar made it an 8. And a Δ with a
-   point: Handjet's is flat on top, and small it was an O («ΟΙΟΟΙΑ» on the tolls). It is the first family of --big (style.css).
+   zero.ttf: four signs. The 0 of Handjet without the bar inside it: at the size of the 0 in q_0 that bar made it an 8. And a Δ with a
+   point: Handjet's is flat on top, and small it was an O («ΟΙΟΟΙΑ» on the tolls). And ( ) with a deep
+   bow: Handjet's have square corners, so (a ∪ b) read as [a ∪ b], and both are signs of the exam. It is the first family of --big (style.css).
 
    A sign is a few lines of a pen: stroke() gives the outline of a line that is t thick, with sharp corners, and clip() cuts its ends
    straight. Outlines may lie over each other. Everything is in thousandths of the letter's height (em), y up from the line. */
@@ -144,8 +145,10 @@ const PEN = 102;
 export const SIGNS = Object.keys(signs(PEN)).join('');
 
 /* The 0 of Handjet is its O with a bar inside. This is that O: the same measures, 850 to the em, and nothing inside. */
+const BOW = stroke(arc(322, 275, 232, 400, 112, 248, 14), 92);
 const ZERO = { '0': { wide: 350, shapes: [ink([[85, -15], [265, -15], [265, 35], [315, 35], [315, 515], [265, 515], [265, 565], [85, 565], [85, 515], [35, 515], [35, 35], [85, 35]]), hole([[115, 65], [235, 65], [235, 485], [115, 485]])] },
-  'Δ': { wide: 440, shapes: [ink([[15, 0], [15, 60], [170, 565], [270, 565], [425, 60], [425, 0]]), hole([[118, 80], [322, 80], [220, 430]])] } };
+  'Δ': { wide: 440, shapes: [ink([[15, 0], [15, 60], [170, 565], [270, 565], [425, 60], [425, 0]]), hole([[118, 80], [322, 80], [220, 430]])] },
+  '(': { wide: 320, shapes: BOW }, ')': { wide: 320, shapes: flipX(BOW, 160) } };
 
 /* ---------- The file ---------- */
 const bytes = (...parts) => { const all = parts.flat(Infinity); return Uint8Array.from(all); };

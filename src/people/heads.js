@@ -17,7 +17,8 @@ export const ramp = c => tones(colour(c), .56, .78, 1, 1.2);
 export const MARKS = ['bags', 'blush', 'freckles', 'scar', 'patch'];
 
 /* What every recipe starts from. fur, alt: the coat and the paler part of it. eye: the ball. nose. beak: for birds.
-   tail, hands, feet: what the body grows (people.js). lids, frown: the face at rest. open: how far the jaw drops, in degrees.
+   tail, hands, feet: what the body grows (people.js). hands 'wing': a bird, whose whole body is made by bird.js, where each has its own
+   outline. lids, frown: the face at rest. open: how far the jaw drops, in degrees.
    perch: for a long face with its eyes at its sides, how many heads along the muzzle its glasses sit (wear.js). */
 const BASE = { fur: '#c98a4b', alt: '#f1e6d2', eye: '#fbf8ee', nose: '#2a1c18', tail: null, hands: 'paw', feet: 'paw', lids: .16, frown: 0, open: 24, body: null, perch: 0 };
 
@@ -27,7 +28,7 @@ function kit(o, R) {
   const fx = a => spread(.5 + a) * W, fy = v => (1 - v) * H;
 
   /** rings: [y, rx, rz, cx, cz]. The face is painted when everything else is known. */
-  k.skull = (rings, { sides = 10, warp } = {}) => { k.skin = tube(scaled(rings), sides, { face: true, spin: .5, ends: [false, true], warp }); k.top = rings[rings.length - 1][0]; };
+  k.skull = (rings, { sides = 10, warp, shut = false } = {}) => { k.skin = tube(scaled(rings), sides, { face: true, spin: .5, ends: [shut, true], warp }); k.top = rings[rings.length - 1][0]; };
   k.face = draw => k.draw.push(draw);
 
   /** A muzzle or a beak: rings [z, rx, ry, cx, cy] forwards from (y, z), tipped down by pitch degrees.
@@ -66,8 +67,11 @@ function kit(o, R) {
 
   /** Two eyes. a: how far round from the nose (.25 is the side of the head). v: how far up the skull. r, ry: size.
       front: 0 flat on the skin, 1 straight ahead. pupil: its size in eyes, px and py squeeze it into a slit or a bar.
-      slant: degrees, outer corners up. lid: colour. at: [x, y, z, nx, ny, nz] of the left eye instead of a and v. */
-  k.eye = ({ a = .1, v = .6, r = .1, ry = r, front = .45, down = 0, pupil = .46, px = 1, py = 1, white = R.eye, slant = 0, lid = C.fur[1], at = null, shine = true }) => {
+      slant: degrees, outer corners up. lid: colour. at: [x, y, z, nx, ny, nz] of the left eye instead of a and v.
+      socket: a colour. An eye that is turned ahead stands off a round head at its outer edge: this closes it behind, in feathers, so
+      that nobody looks into the back of it. bulge: how far the ball and its lid stand out, 1 as usual. An eye at the side of a head
+      is on its outline when it is seen half from in front: flatter, it is a part of that outline and not a tuft on it. */
+  k.eye = ({ a = .1, v = .6, r = .1, ry = r, front = .45, down = 0, pupil = .46, px = 1, py = 1, white = R.eye, slant = 0, lid = C.fur[1], at = null, shine = true, socket = null, bulge = 1 }) => {
     const ball = paint(16, 16, [white, mix(white, '#3a2a4a', .28), INK, '#ffffff'], (g, w, h) => {
       g.fillStyle = INK; g.fillRect(0, 0, w, h);
       g.fillStyle = mix(white, '#3a2a4a', .28); g.beginPath(); g.arc(8, 8, 6.4, 0, TAU); g.fill();
@@ -79,9 +83,10 @@ function kit(o, R) {
       const s = side > 0 ? 'L' : 'R', spot = at ? { p: [u(at[0]) * side, u(at[1]), u(at[2])], n: [at[3] * side, at[4], at[5]] } : k.skin.at(.5 + side * a, v);
       const m = stick(spot, u(.012), { front, down, turn: side * slant * RAD }), e = m.elements, turn = m.clone().setPosition(0, 0, 0);
       const c = [e[12], e[13], e[14]], X = [e[0], e[1], e[2]], Y = [e[4], e[5], e[6]], Z = [e[8], e[9], e[10]];
-      add('head', disc(u(r), u(ry), 8, u(r * .22)), ball, m);
-      if (pupil) add('pup' + s, disc(u(r * pupil * px), u(ry * pupil * py), 6), dot, turn.clone().setPosition(Z[0] * u(r * .27), Z[1] * u(r * .27), Z[2] * u(r * .27)));
-      add('lid' + s, disc(u(r * 1.1), u(ry * 1.1), 8, u(r * .3)), cover, turn.clone().setPosition(Z[0] * u(r * .1), Z[1] * u(r * .1), Z[2] * u(r * .1)));
+      add('head', disc(u(r), u(ry), 8, u(r * .22 * bulge)), ball, m);
+      if (socket) add('head', disc(u(r * 1.05), u(ry * 1.05), 8), k.plain(socket, 8, 8), m.clone().multiply(pose(0, 0, -u(.004), Math.PI)));
+      if (pupil) add('pup' + s, disc(u(r * pupil * px), u(ry * pupil * py), 6), dot, turn.clone().setPosition(Z[0] * u(r * .27 * bulge), Z[1] * u(r * .27 * bulge), Z[2] * u(r * .27 * bulge)));
+      add('lid' + s, disc(u(r * 1.1), u(ry * 1.1), 8, u(r * .3 * bulge)), cover, turn.clone().setPosition(Z[0] * u(r * .1), Z[1] * u(r * .1), Z[2] * u(r * .1)));
       k.joints['pup' + s] = k.joints['lid' + s] = c;
       k.eyes.push({ s, side, c, X, Y, Z, r: u(ry), room: u(r * (1 - pupil * px) * .8), a: at ? null : side * a, v });
     }
@@ -201,7 +206,7 @@ const ANIMALS = {
       g.fillStyle = C.fur[0]; g.beginPath(); g.moveTo(fx(-.07), fy(.98)); g.lineTo(fx(0), fy(.6)); g.lineTo(fx(.07), fy(.98)); g.fill();
       g.fillStyle = C.fur[3]; for (let i = 0; i < 26; i++) g.fillRect((i * 37) % 96, 2 + (i * 13) % 12, 2, 1.4);
     });
-    k.eye({ a: .12, v: .55, r: .17, pupil: .56, front: .6, lid: C.fur[1] });
+    k.eye({ a: .12, v: .55, r: .17, pupil: .56, front: .6, lid: C.fur[1], socket: C.fur[1] });
     k.snout(.4, .4, 62, [[0, .1, .085], [.13, .075, .07], [.22, .015, .02]], { top: ramp('#d9a03a'), nose: 0 });
     k.jaw([[0, .06, .03], [.1, .04, .03], [.15, .01, .01]], { skin: ramp('#b9822a'), tongue: false });
     k.ears(.2, .9, () => k.cone(.26, .1, 4, -.04, .05), k.plain(C.fur), { rest: [0, 0, -.5], move: [0, .3] });
@@ -264,11 +269,13 @@ const ANIMALS = {
     k.ears(.09, .94, k.leaf(.8, .1, .05), k.inner(), { rest: look.ears === 'flop' ? [.25, 0, -2.5] : [-.08, 0, -.12], move: look.ears === 'flop' ? [0, -.25] : [.2, .4] });
   } },
 
-  crow: { fur: '#34364c', alt: '#5a5f86', eye: '#f4f4f0', nose: '#3a3a44', hands: 'wing', feet: 'claw', tail: 'fan', lids: .1, open: 28, perch: .12, make(k, C) {
+  crow: { fur: '#34364c', alt: '#5a5f86', eye: '#f4f4f0', nose: '#3a3a44', hands: 'wing', feet: 'claw', tail: 'fan', lids: .1, open: 28, perch: .4, make(k, C) {
+    /* A round skull, as the pigeon's is: the back of it goes up in a curve and in to the neck. Its eyes are large, low enough to be
+       under the band of a hat, and turned ahead as far as a pigeon's: both are seen from in front, and one from the side */
     const beak = ramp('#565664');
-    k.skull([[-.04, .26, .26], [.2, .42, .42], [.55, .44, .46, 0, .02], [.86, .32, .34], [1, .1, .1]], { warp: (i, j) => j === 3 && (i === 0 || i === 9) ? 1.5 : 1 });
+    k.skull([[-.04, .26, .25], [.2, .41, .41], [.55, .44, .45, 0, .02], [.84, .34, .35, 0, .01], [1, .1, .1]]);
     k.face((g, fx, fy) => { g.fillStyle = C.alt[3]; for (let i = 0; i < 22; i++) g.fillRect((i * 37) % 96, (i * 11) % 40, 3, 1.2); });
-    k.eye({ a: .15, v: .63, r: .082, front: .3, pupil: .36 });
+    k.eye({ a: .14, v: .54, r: .115, front: .34, pupil: .5, socket: C.fur[2], bulge: .6 });
     k.snout(.38, .34, 12, [[0, .17, .16], [.3, .12, .11], [.64, .02, .03, 0, -.05]], { top: beak, nose: 0 });
     k.jaw([[0, .12, .05], [.3, .08, .04], [.52, .01, .01]], { skin: beak, tongue: true });
   } },
@@ -299,9 +306,10 @@ const ANIMALS = {
 
   stork: { fur: '#f2f0e8', alt: '#fbfaf4', nose: '#d8432a', hands: 'wing', feet: 'claw', tail: 'fan', lids: .34, open: 16, colours: ['#2a2a34'], make(k, C) {
     const beak = ramp('#dc4a2c');
-    k.skull([[-1.3, .12, .12], [-.2, .13, .13], [.12, .3, .3], [.52, .37, .39, 0, .02], [.86, .27, .29], [1, .08, .08]], { sides: 8 });
-    k.face((g, fx, fy) => { for (const s of [-1, 1]) { g.fillStyle = '#2a2a34'; g.beginPath(); g.ellipse(fx(s * .12) + s * 2, fy(.8), 9, 5.4, 0, 0, TAU); g.fill(); } });
-    k.eye({ a: .12, v: .8, r: .095, front: .5, pupil: .4 });
+    /* its neck belongs to its body (bird.js), so that it stays there when the head drops: this is the head on top of it, closed below */
+    k.skull([[-.14, .1, .1], [.12, .3, .3], [.52, .37, .39, 0, .02], [.86, .27, .29], [1, .08, .08]], { sides: 8, shut: true });
+    k.face((g, fx, fy) => { for (const s of [-1, 1]) { g.fillStyle = '#2a2a34'; g.beginPath(); g.ellipse(fx(s * .16) + s * 2, fy(.6), 11, 9, 0, 0, TAU); g.fill(); } });
+    k.eye({ a: .16, v: .6, r: .105, front: .3, pupil: .46, socket: '#2a2a34', bulge: .6 });
     k.snout(.46, .32, 16, [[0, .12, .11], [.55, .07, .06], [1.15, .015, .015]], { top: beak, nose: 0 });
     k.jaw([[0, .08, .04], [.55, .05, .03], [1.02, .01, .01]], { skin: beak, tongue: false });
     k.both('head', s => k.cone(.2, .05, 3, -.12, 0), k.plain(C.fur), .05, .95, -.12, -.9);
@@ -367,10 +375,12 @@ const ANIMALS = {
     k.jaw([[0, .09, .04], [.2, .06, .03], [.3, .01, .01]], { skin: beak });
   } },
 
-  gull: { fur: '#f4f2ea', alt: '#9aa2ae', nose: '#f0b21e', hands: 'wing', feet: 'web', tail: 'fan', lids: .3, frown: .3, open: 30, perch: .12, make(k, C) {
+  gull: { fur: '#f4f2ea', alt: '#9aa2ae', nose: '#f0b21e', hands: 'wing', feet: 'web', tail: 'fan', lids: .3, frown: .3, open: 30, perch: .12, make(k, C, look) {
     const bill = ramp('#f0b21e');
     k.skull([[-.04, .26, .26], [.2, .42, .42], [.55, .43, .45, 0, .02], [.86, .31, .33], [1, .1, .1]]);
-    k.eye({ a: .15, v: .64, r: .075, front: .3, pupil: .4, lid: '#9aa2ae' });
+    /* a white eye on a white head needs a rim: grey, as the back of a gull is. Not under shades, which are larger than the eye, not the rim */
+    if (![look.extras ?? []].flat().includes('shades')) k.face((g, fx, fy) => { for (const s of [-1, 1]) { g.fillStyle = C.alt[1]; g.beginPath(); g.ellipse(fx(s * .16), fy(.62), 8.4, 7.4, 0, 0, TAU); g.fill(); } });
+    k.eye({ a: .16, v: .62, r: .095, front: .26, pupil: .48, lid: '#9aa2ae', socket: C.alt[1], bulge: .6 });
     k.snout(.4, .34, 10, [[0, .15, .13], [.3, .12, .1], [.5, .1, .09, 0, -.02], [.6, .02, .03, 0, -.09]], { top: bill, nose: 0, draw: (g, w, h) => { g.fillStyle = '#d8321f'; g.fillRect(0, 2, w * .22, 4); g.fillRect(w * .78, 2, w * .22, 4); } });
     k.jaw([[0, .11, .04], [.3, .09, .04], [.5, .02, .02]], { skin: bill });
   } }

@@ -53,15 +53,16 @@ test('pumping: every place of the y takes the word out, a^nb^n and a^nba^n win, 
   assert.ok(less(pump('aaabbb', [['y', 0, 2]], 0)) && !less(pump('aaabbb', [['y', 0, 2]], 2)));
 });
 
-test('the question of 2019: a^mbwa^m', () => {
-  const has = w => { const m = w.indexOf('b'); return m >= 0 && w.length - m - 1 >= m && w.endsWith('a'.repeat(m)); };
-  const slow = w => Array.from({ length: w.length }, (_, m) => m).some(m => 2 * m + 1 <= w.length && w.startsWith('a'.repeat(m) + 'b') && w.endsWith('a'.repeat(m)));
-  for (const w of upTo(AB, 9)) assert.equal(has(w), slow(w), w);
+test('the question of 2008: not as many a as b, by way of its complement', () => {
+  const K = w => count(w, 'a') === count(w, 'b');
   for (let n = 1; n < 7; n++) {
-    const s = 'a'.repeat(n) + 'b' + 'a'.repeat(n);
-    assert.equal(regular.beats(has, s, n), true);
-    for (let r = 1; r <= n; r++) { assert.equal(has(pump(s, [['y', 0, r]], 2)), false); assert.equal(has(pump(s, [['y', 0, r]], 0)), true); }
+    const s = 'a'.repeat(n) + 'b'.repeat(n);
+    assert.equal(regular.beats(K, s, n), true);
+    for (let r = 1; r <= n; r++) assert.equal(has2(s, r), 'a'.repeat(n + r) + 'b'.repeat(n));
   }
+  function has2(s, r) { const w = pump(s, [['y', 0, r]], 2); assert.equal(K(w), false); return w; }
+  /* The sheet of the silo is September 2019, 1(β): its answer must not stand in the book. */
+  assert.ok(!pumping.PAGES.some(p => /2019|a\^nba\^n/.test(p.html)));
 });
 
 test('grammars: what each of them is said to make', () => {

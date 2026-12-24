@@ -9,10 +9,13 @@
      DRAWN                         how many things that is, with the question: chalk(pen, { drawn }) goes from 0 to DRAWN, and in between a thing is half drawn
      GRID                          the sheet of June on it: june where its row of boxes begins, point the width of one point, row its top and
                                    its foot, tick how far down the pass mark goes. x(v) of a circle of plan(), y and r of all of them
-     chalk(pen, { n, drawn, filled, plan })   n desks are back. plan: the sheet has been written, so its machine is there in place of the two circles,
-                                   and filled: its boxes */
+     LAMP                          the third lamp, which only the player draws, at the end (answer.js): { x, y, r }. There has always been room for it under the other two
+     WORDS                         what he writes beside it: { text, x, y, size, w }, x where it begins, w how wide it comes out
+     chalk(pen, { drawn, filled, plan, answer })   top left the name of the lecture. plan: the sheet has been written, so its machine is there in place of the two circles,
+                                   and filled: its boxes. answer: what he has written himself: { strokes: [[[x, y]…]…], said: how many letters, lit,
+                                   guide: 'lamp' | 'words' | null: the pale marks he goes over */
 import { TEXT } from './lines.js';
-import { EXAM, JUNE, QUESTION, board } from './seats.js';
+import { EXAM, HEADING, JUNE, QUESTION } from './seats.js';
 
 export const BOARD = { x: 3, y0: .86, y1: 2.42 };
 export const CHALK = '#f4f2e4', YELLOW = '#ffe07a', PALE = '#a8c2a8';
@@ -22,9 +25,10 @@ const LEVEL = 1.2;
 export const SKETCH = {
   line: [[.12, LEVEL + .005], [1.5, LEVEL - .006], [3, LEVEL + .004], [4.6, LEVEL - .004], [5.88, LEVEL]],
   box: [[2.62, LEVEL], [2.61, .7], [2.625, .14], [2.86, .13], [3.11, .14], [3.12, .7], [3.115, LEVEL]],
-  lamps: [{ x: 2.865, y: .4, r: .18, text: 'ΝΑΙ' }, { x: 2.865, y: .85, r: .18, text: 'ΟΧΙ' }],
+  lamps: [{ x: 2.865, y: .325, r: .15, text: 'ΝΑΙ' }, { x: 2.865, y: .66, r: .15, text: 'ΟΧΙ' }],
   circles: [{ x: 4.05, y: .84, r: .23 }, { x: 5.25, y: .84, r: .23 }]
 };
+export const LAMP = { x: 2.865, y: .995, r: .15 }, WORDS = { text: 'ΔΕΝ ΓΝΩΡΙΖΩ', x: .92, y: .985, size: .31, w: 1.6 };
 export const DRAWN = 5;
 /** The first part of a stroke, k from 0 to 1 of its length. */
 export function part(points, k) {
@@ -35,16 +39,16 @@ export function part(points, k) {
   return out;
 }
 
-export function chalk(pen, { n, drawn = DRAWN, filled = [], plan = null }) {
-  const t = board(n), { text, line } = pen;
-  /* how many are here, above the heads of the first row */
-  text(t.count, .16, .25, { size: .25, align: 'left' });
-  text(String(t.tally), 2.21, .235, { size: .38, ink: YELLOW, wide: .36 });
-  /* one stroke for each desk, the fifth across the other four */
-  for (let i = 0; i < t.tally; i++) { const x = .2 + Math.floor(i / 5) * .5; if (i % 5 < 4) line([[x + (i % 5) * .09, .5 + (i * 3) % 2 * .014], [x + (i % 5) * .09 + .01, .74]], { line: .024 }); else line([[x - .05, .71], [x + .33, .55]], { line: .024 }); }
+export function chalk(pen, { drawn = DRAWN, filled = [], plan = null, answer = null }) {
+  const { text, line } = pen;
+  /* which lecture this is, as it stood there before anybody came in */
+  text(HEADING.code, .16, .24, { size: .36, align: 'left' });
+  text(HEADING.name, .16, .55, { size: .2, align: 'left' });
+  line([[.16, .7], [1, .692], [1.88, .704]], { line: .022, ink: PALE });
   sketch(pen, drawn, plan);
   const words = QUESTION.split(' '), said = words.slice(0, Math.round(words.length * Math.max(0, Math.min(1, drawn - 4)))).join(' ');
   if (said) text(said, .3, 1.39, { size: .222, align: 'left', wide: 5.5 * said.length / QUESTION.length, ink: YELLOW });
+  if (answer) own(pen, answer);
   if (!plan) return void text(EXAM.replace(', ', ',\n'), 4.65, .26, { size: .19, ink: PALE });
   june(pen, filled); machine(pen, plan);
 }
@@ -54,11 +58,21 @@ function sketch({ text, line, ring, arrow }, drawn, plan) {
   const { line: level, box, lamps, circles: [a, b] } = SKETCH, k = i => Math.max(0, Math.min(1, drawn - i));
   if (k(0)) line(part(level, k(0)), { line: .03 });
   if (k(1)) line(part(box, k(1)), { line: .03 });
-  lamps.forEach((l, i) => { if (k(2) > i * .5) { ring(l.x, l.y, l.r, { line: .024 }); text(l.text, l.x, l.y, { size: .15 }); } });
+  lamps.forEach((l, i) => { if (k(2) > i * .5) { ring(l.x, l.y, l.r, { line: .024 }); text(l.text, l.x, l.y, { size: .13 }); } });
   if (plan || !k(3)) return;
   ring(a.x, a.y, a.r, { line: .028 });
   if (k(3) > .35) ring(b.x, b.y, b.r, { line: .028 });
   if (k(3) > .7) arrow([[a.x + a.r + .03, a.y], [b.x - b.r - .03, b.y]], { line: .028, tip: .13 });
+}
+
+/** The answer, in the player's own hand and in his yellow. */
+function own({ text, line, ring }, { strokes = [], said = 0, lit = false, guide = null }) {
+  const { x, y, r } = LAMP, w = WORDS;
+  if (guide === 'lamp') ring(x, y, r, { line: .016, ink: PALE, dash: [.03, .034] });
+  if (lit) ring(x, y, r * .94, { line: 0, fill: 'rgba(255,224,122,.34)' });
+  for (const s of strokes) line(s, { line: .028, ink: YELLOW });
+  if (guide === 'words') text(w.text, w.x, w.y, { size: w.size, align: 'left', ink: 'rgba(168,194,168,.42)' });
+  if (said) text(w.text.slice(0, said), w.x, w.y, { size: w.size, align: 'left', ink: YELLOW });
 }
 
 /** The questions of June in a row, as wide as their points, and where half of them ends. */

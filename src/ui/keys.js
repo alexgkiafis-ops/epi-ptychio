@@ -12,6 +12,8 @@ export function pixels(rows, colours = {}) {
 const HORN = ['....#', '...##', '#####', '#####', '#####', '#####', '...##', '....#'];
 export const LOUD = pixels(HORN.map((r, y) => r + ['......', '...#..', '.#..#.', '..#.#.', '..#.#.', '.#..#.', '...#..', '......'][y]));
 export const QUIET = pixels(HORN.map((r, y) => r + ['......', '.x..x.', '.x..x.', '..xx..', '..xx..', '.x..x.', '.x..x.', '......'][y]), { x: '#e23a24' });
+/** What was said: a sheet with lines on it, and the corner of a speech bubble. */
+export const SAID = pixels(['kkkkkkkkkkk', 'kccccccccck', 'kckkkkkkcck', 'kccccccccck', 'kckkkkkccck', 'kccccccccck', 'kkkkkckkkkk', '....kck....', '.....k.....'], { k: '#1c1208', c: '#fff2cf' });
 const MOUSE = pixels(['.#######.', '#...#...#', '#...y...#', '#...y...#', '#...#...#', '#########', '#.......#', '#.......#', '#.......#', '#.......#', '#.......#', '.#######.'], { y: '#ffc42b' });
 
 /* ---------- What a thumb presses ---------- */

@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PIGEON_SCALE, POSES } from '../src/config.js';
+import '../src/game/save.js';   /* the scarf asks it, and it wants no half a document (see the real pigeon) */
 import { createHero } from '../src/game/hero.js';
 import { burden, sway } from '../src/player/load.js';
 import { RUN, act, drive, fly, freeze, motor, push, put, quit } from '../src/player/motor.js';
@@ -110,8 +111,8 @@ test('every move has its moment, comes to an end and gives the legs back', () =>
     act(m, name, { hit: () => { hit ??= t; }, end: whole => { end = whole; } });
     const events = [];
     for (; t < 6 && end === null; t += DT) {
-      /* Nobody gets up from the floor by itself: after two seconds the player has had enough. */
-      drive(m, flat, name === 'sit' && t > 2 ? AHEAD : STILL, DT);
+      /* Nobody gets up from the floor or from a chair by itself: after two seconds the player has had enough. */
+      drive(m, flat, ['sit', 'seat', 'sat'].includes(name) && t > 2 ? AHEAD : STILL, DT);
       events.push(...m.events.splice(0).map(e => e.type));
       if (m.fresh) { m.fresh = false; assert.ok(numbers(figure(m)).every(Number.isFinite), `a broken pose in ${name}`); }
     }

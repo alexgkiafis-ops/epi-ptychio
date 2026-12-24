@@ -17,6 +17,7 @@
      paper.remove()          gives everything back: keys, pigeon, screen. Call it in the stop() of the place too: a scene that is left never comes to its finally
    kept is plain data for mem. The paper takes nearly the whole screen: no floor, and the camera does not matter. The pigeon stands still meanwhile.
    Keys: W S A D or the arrows choose, E puts, 1 to 9 are the pieces (in a grammar the lines), X takes the last one back, R to the examiner, Q later. Mouse and finger: press the thing itself. No press counts in the first moment.
+   A line of a proof has ↑ and ↓ beside it, which move it one place. Where a box holds more than it shows, a yellow slip says how much, and a press on it goes there.
 
    A SHEET is plain data (src/courses/k25/sheets/, checked by sheetProblems() of marking.js, which is all of this without the page). All texts go through maths.js: a^n, L_1, ⟨⟨M⟩⟩.
      head title points stamp     as in exam.js: 'Θεωρία Υπολογισμού', 'Θέμα 1(β)', '15 μονάδες', 'ΣΕΠ 2019'
@@ -26,6 +27,7 @@
                                  Everything the sheet uses and the player has not met belongs here. ids of formula and of asks
      parts [part…]               the answer, one part after the other. What a part wrote stays on the paper above the next
    A PART has ask, the way it asks. All have
+     given                       optional, for a grammar: { S: ['X', 'Y'] } tiles that lie there already when he sits down
      tell                        what he does now and why, one or two plain sentences, shown before it begins
      goal                        up to 50 letters, with a verb: 'Βάλε την επόμενη πρόταση της απόδειξης'
      before [text…]              optional: what stands in ink above its lines, like 'Όχι, η L δεν είναι κανονική.'
@@ -51,10 +53,10 @@
 import './exam.css';
 import './answer.css';
 import { blank, maths, open } from './marking.js';
+import { STEPS, into, nextTo } from './ring.js';
 
 const GUARD = .45, AGAIN = .12, TICK = .03, READS = .42;   /* seconds: before a new question can be answered, between two presses, the clock, on each line that is read */
 const el = (tag, name, html = '') => { const e = document.createElement(tag); if (name) e.className = name; e.innerHTML = html; return e; };
-const STEPS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 
 export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', keep: hold = () => {} } = {}) {
   const root = document.getElementById('ui'), span = ([id, t]) => `<span${id ? ` data-id="${id}"` : ''}>${maths(t).replace(/^ | $/g, '&nbsp;')}</span>${id === 'bar' ? '<wbr>' : ''}`, who = reader.charAt(0).toLowerCase() + reader.slice(1);
@@ -62,8 +64,8 @@ export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', ke
     <header><span>${sheet.head}</span><b>${sheet.title}</b><span>${sheet.points}</span><i class="stamp">${sheet.stamp}</i></header>
     <div class="words"><p class="given">${maths(sheet.given)}</p>${sheet.formula ? `<p class="formula">${sheet.formula.map(span).join('')}</p>` : ''}
       <p class="asks" hidden>${sheet.asks.map(([id, t]) => id ? `<u data-id="${id}">${maths(t)}</u>` : maths(t)).join('')}</p><ul class="notes"></ul></div>
-    <ol class="lines"></ol>
-    <div class="do"><p class="why" role="status"></p><p class="tell"></p><p class="asked"></p><p class="hint"></p><div class="bits"></div><div class="now"></div></div>`);
+    <ol class="lines"></ol><button type="button" tabindex="-1" class="under" data-of="lines" hidden></button>
+    <div class="do"><p class="why" role="status"></p><p class="tell"></p><p class="asked"></p><p class="hint"></p><div class="bits"></div><button type="button" tabindex="-1" class="under" data-of="bits" hidden></button><div class="now"></div></div>`);
   element.dataset.phase = 'read'; element.classList.toggle('bare', !sheet.formula && !sheet.asks.length); element.setAttribute('role', 'group'); element.setAttribute('aria-label', `${sheet.title}, ${sheet.head}`);
   const $ = q => element.querySelector(q), notes = $('.notes'), lines = $('.lines'), pieces = $('.bits'), row = $('.now');
   const sound = (n, o) => game.sound(n, o), touch = () => root.dataset.hands === 'touch';
@@ -73,11 +75,20 @@ export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', ke
   /* ----- what can be pressed: every element with data-do ----- */
   const things = () => [...element.querySelectorAll('[data-do]:not([disabled])')], ring = e => { for (const x of element.querySelectorAll('.at')) x.classList.remove('at'); at = e ?? null; at?.classList.add('at'); };
   /** Into view, inside its own box only: scrollIntoView would move the whole screen too. */
-  function seen(e) {
-    const box = e?.closest('.lines, .bits, .words'); if (!box) return;
-    const a = box.getBoundingClientRect(), b = e.getBoundingClientRect();
-    if (b.top < a.top + 4) box.scrollTop += b.top - a.top - 4; else if (b.bottom > a.bottom - 4) box.scrollTop += Math.min(b.bottom - a.bottom + 4, b.top - a.top - 4);
-  }
+  const seen = e => into(e, e?.closest('.lines, .bits, .words'));
+  /** What lies below the edge of a box is counted on a slip there. A press on the slip brings it up. */
+  const slips = [lines, pieces].map(box => {
+    const slip = $(`.under[data-of=${box === lines ? 'lines' : 'bits'}]`);
+    const count = () => {
+      const unit = box === lines ? ['γραμμή', 'γραμμές'] : element.dataset.ask === 'order' ? ['πρόταση', 'προτάσεις'] : ['απάντηση', 'απαντήσεις'];
+      const end = box.getBoundingClientRect().bottom, n = box.clientHeight && box.scrollTop + box.clientHeight < box.scrollHeight - 8 && element.dataset.phase !== 'said' ? [...box.children].filter(c => c.getBoundingClientRect().bottom > end + 6).length : 0;
+      slip.hidden = !n; if (n) slip.textContent = `▼ ${n === 1 ? `Έχει ακόμα μία ${unit[0]}` : `Έχει ακόμα ${n} ${unit[1]}`} πιο κάτω`;
+    };
+    slip.addEventListener('click', e => { e.stopPropagation(); box.scrollBy({ top: box.clientHeight * .7, behavior: 'smooth' }); });
+    box.addEventListener('scroll', count, { passive: true });
+    return count;
+  });
+  const sized = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(() => { for (const f of slips) f(); }); for (const box of [lines, pieces]) sized?.observe(box);
   const button = (id, label, key, name = '') => `<button type="button" tabindex="-1" class="${name}" data-do="${id}">${key ? `<kbd>${key}</kbd>` : ''}<b>${label}</b></button>`;
   const press = e => { if (live && e && !e.disabled) got = e.dataset.do; };
   for (const t of ['pointerdown', 'touchstart']) element.addEventListener(t, e => e.stopPropagation(), { passive: true });   /* the .hud stops every touch, and with it the scrolling and the clicks */
@@ -105,15 +116,11 @@ export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', ke
     if (busy()) return false;
     if (scrolls) { lines.scrollBy({ top: dy * lines.clientHeight * .5, behavior: 'smooth' }); return; }
     if (!live) return;
-    const a = at?.isConnected ? at.getBoundingClientRect() : null; if (!a) return ring(things()[0]);
-    let best = null, least = Infinity;
-    for (const e of things()) if (e !== at) {
-      /* How far on it begins in that direction, and how far it lies to the side. Things that share a row or a column are not aside. */
-      const b = e.getBoundingClientRect(), on = dx ? (dx > 0 ? b.left - a.right : a.left - b.right) : dy > 0 ? b.top - a.bottom : a.top - b.bottom;
-      const side = dx ? Math.max(0, b.top - a.bottom, a.top - b.bottom) : Math.max(0, b.left - a.right, a.left - b.right), cross = dx ? Math.abs(b.top + b.height / 2 - a.top - a.height / 2) : Math.abs(b.left + b.width / 2 - a.left - a.width / 2);
-      if (on < -4) continue;
-      const far = on + 3 * side + .3 * cross; if (far < least) { least = far; best = e; }
-    }
+    if (!at?.isConnected) return ring(things()[0]);
+    /* The arrows beside a line lie inside it: to the right of its words, one after the other. */
+    const own = at.closest('li')?.querySelectorAll('.move [data-do]:not([disabled])') ?? [], i = [...own].indexOf(at), to = !own.length ? null : i < 0 ? dx > 0 && own[0] : dx ? own[i + dx] ?? (dx < 0 && at.closest('li')) : null;
+    if (to) { ring(to); return sound('click', { gain: .4 }); }
+    const best = nextTo(at, things().filter(e => !e.closest('.move')), dx, dy);
     if (best) { ring(best); seen(best); sound('click', { gain: .4 }); }
   }
   const digit = i => () => busy() ? false : press((element.dataset.ask === 'grammar' ? lines.querySelectorAll('.rule') : pieces.querySelectorAll('[data-do]:not([disabled])'))[i]);
@@ -124,18 +131,20 @@ export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', ke
 
   /* ----- the paper ----- */
   const li = (html, name, more = '') => `<li class="${name}" ${more}>${html}</li>`;
+  const arrows = r => r.move ? `<span class="move">${[['up', '↑', 'Πιο πάνω'], ['down', '↓', 'Πιο κάτω']].map(([d, sign, says]) => `<button type="button" tabindex="-1" data-do="${d}:${r.id}" aria-label="${says}"${r.move[d] ? '' : ' disabled'}>${sign}</button>`).join('')}</span>` : '';
   const inked = (part, m) => [...(part.before ?? []).map(t => li(maths(t), 'ink')), ...m.whole().map(l => li(l.html, l.kind))].join('');
   const heading = part => part.rough ? li('Πρόχειρο', 'head') : '';
   /** parts that are done, the one in hand, and what the examiner has to say to it: { ok: [ids], bad: [ids] } */
-  function lay(done, part, m, mark = {}, fresh = null) {
+  function lay(done, part, m, mark = {}, fresh = null, still = false) {
     const { ok = [], bad = [] } = mark, sign = id => bad.includes(id) ? ' bad' : ok.includes(id) ? ' ok' : '';
-    lines.innerHTML = done.map(([p, x]) => p.rough ? '' : inked(p, x)).join('') + (part ? heading(part) + (part.before ?? []).map(t => li(maths(t), 'ink')).join('') + m.rows().map(r => li(r.html, `${r.kind}${sign(r.id)}${r.now ? ' cur' : ''}${r.id === fresh ? ' new' : ''}`, `data-row="${r.id}"${r.press ? ` data-do="row:${r.id}"` : ''}`)).join('') : '');
+    lines.innerHTML = done.map(([p, x]) => p.rough ? '' : inked(p, x)).join('') + (part ? heading(part) + (part.before ?? []).map(t => li(maths(t), 'ink')).join('') + m.rows().map(r => li(r.html + (still ? '' : arrows(r)), `${r.kind}${r.move && !still ? ' moves' : ''}${sign(r.id)}${r.now ? ' cur' : ''}${r.id === fresh ? ' new' : ''}`, `data-row="${r.id}"${r.press ? ` data-do="row:${r.id}"` : ''}`)).join('') : '');
     for (const h of lines.querySelectorAll('.hole')) { if (h.classList.contains('full')) h.dataset.do = `row:${h.dataset.row}`; if (bad.includes(h.dataset.row)) h.classList.add('bad'); }
+    slips[0]();
   }
 
   async function read(part, m, done) {
     const r = m.read(); let ok = [];
-    lay(done, part, m); pieces.replaceChildren(); row.replaceChildren(); write('.asked', `${reader} διαβάζει…`); write('.hint'); write('.tell'); write('.why'); goal = `Περίμενε: ${who} διαβάζει`; ring(null); hurry = null;
+    lay(done, part, m, {}, null, true); pieces.replaceChildren(); slips[1](); row.replaceChildren(); write('.asked', `${reader} διαβάζει…`); write('.hint'); write('.tell'); write('.why'); goal = `Περίμενε: ${who} διαβάζει`; ring(null); hurry = null;
     for (const id of [...r.passed, ...r.fail ? [r.fail.row] : []]) {
       const e = lines.querySelector(`li[data-row="${id}"]`); e?.classList.add('eyes'); seen(e);
       for (let t = 0; t < READS && hurry === null; t += TICK) await s.wait(TICK);
@@ -147,35 +156,36 @@ export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', ke
 
   /** One part, from its first words until every line holds. false: he will go on later. */
   async function work(part, m, done, tally, save) {
-    lay(done, part, m); lines.lastElementChild && seen(lines.lastElementChild);
-    write('.tell', part.tell); write('.why'); write('.asked'); write('.hint'); pieces.replaceChildren(); element.classList.add('told'); sound('note', { gain: .5 });
+    lay(done, part, m, {}, null, true); lines.lastElementChild && seen(lines.lastElementChild);
+    write('.tell', part.tell); write('.why'); write('.asked'); write('.hint'); pieces.replaceChildren(); slips[1](); element.classList.add('told'); sound('note', { gain: .5 });
     await next('Συνέχεια', 'Διάβασε τι θα κάνεις τώρα: E'); element.classList.remove('told');
-    let mark = {}, key = null, fresh = null, keep = null, tidy = true;
+    let mark = {}, key = null, fresh = null, keep = null, tidy = true, mend = null;   /* mend: what the examiner's red line asks him to do */
     for (;;) {
       const a = m.ask(), c = m.count, ready = m.ready, full = !a.pieces.length, redo = tidy && !!mark.bad;   /* redo: something is marked, and he has not touched it yet */
       lay(done, part, m, mark, fresh); element.dataset.ask = part.ask;
-      write('.asked', !full ? a.q : redo ? 'Βγάλε τη σημειωμένη γραμμή και βάλε άλλη στη θέση της.' : 'Η απάντησή σου είναι έτοιμη για έλεγχο.'); write('.hint', a.note);
+      write('.asked', !full ? a.q : redo ? mend?.ask ?? 'Βγάλε τη σημειωμένη γραμμή και βάλε άλλη στη θέση της.' : 'Η απάντησή σου είναι έτοιμη για έλεγχο.'); write('.hint', a.note);
       const was = pieces.scrollTop;
       pieces.innerHTML = a.pieces.map((p, i) => `<button type="button" tabindex="-1" class="${p.kind}${p.off ? ' off' : ''}" data-do="piece:${p.id}"${p.off ? ' disabled' : ''}>${i < 9 && !p.off && p.kind !== 'back' && p.kind !== 'tile' ? `<kbd>${a.pieces.slice(0, i).filter(x => !x.off).length + 1}</kbd>` : ''}<span>${p.html}</span></button>`).join('');
       pieces.scrollTop = key === a.key ? was : 0;
-      row.innerHTML = button('later', 'Αργότερα', 'Q', 'quiet') + (part.ask === 'grammar' ? button('undo', 'Σβήσε', 'X', 'quiet') : '') + (ready && !redo ? button('read', 'Δώσ’ το για έλεγχο', full ? 'E' : 'R', 'main') : '');
-      goal = redo ? 'Διόρθωσε τη γραμμή που είναι σημειωμένη' : full ? `Δώσε την απάντηση για έλεγχο${touch() ? '' : ': E'}` : `${part.goal}${c && `${part.goal} (${c[0] + 1} από ${c[1]})`.length <= 50 ? ` (${Math.min(c[0] + 1, c[1])} από ${c[1]})` : ''}`;
-      ring((redo && lines.querySelector('li.bad[data-do]')) || (keep && things().find(e => e.dataset.do === keep)) || (full ? $('[data-do=read]') : pieces.querySelector('[data-do]:not([disabled])')));
-      seen(lines.querySelector(redo ? '.bad' : '.slot, .hole.cur, li.cur') ?? lines.lastElementChild);
+      row.innerHTML = button('later', 'Αργότερα', 'Q', 'quiet') + (part.ask === 'grammar' ? button('undo', 'Σβήσε', 'X', 'quiet') : '') + (ready && !redo ? button('read', 'Δώσ’ το για έλεγχο', 'R', 'main') : '');
+      goal = redo ? mend?.goal ?? 'Διόρθωσε τη γραμμή που είναι σημειωμένη' : full ? `Δώσε την απάντηση για έλεγχο${touch() ? '' : ': R'}` : `${part.goal}${c && `${part.goal} (${c[0] + 1} από ${c[1]})`.length <= 50 ? ` (${Math.min(c[0] + 1, c[1])} από ${c[1]})` : ''}`;
+      ring((redo && ((mend?.kind === 'down' && lines.querySelector('li.bad [data-do^="down:"]:not([disabled])')) || (mend?.kind === 'other' && lines.querySelector('li[data-do]:not(.bad):not(.ok)')) || lines.querySelector('li.bad[data-do]'))) || (keep && (things().find(e => e.dataset.do === keep) ?? things().find(e => e.closest('.move') && e.dataset.do.slice(e.dataset.do.indexOf(':')) === keep.slice(keep.indexOf(':'))))) || (full ? $('[data-do=read]') : pieces.querySelector('[data-do]:not([disabled])')));
+      seen((!redo && at?.closest('.lines li')) || (lines.querySelector(redo ? '.bad' : '.slot, .hole.cur, li.cur') ?? lines.lastElementChild)); for (const f of slips) f();
       const x = await answer(key !== a.key || redo); key = a.key; fresh = keep = null;
       if (x === 'later') return false;
       if (x === 'read') {
         const r = await read(part, m, done);
         if (!r.fail) { mark = {}; break; }
-        sound('wrong', { gain: .7 }); mark = { ok: r.ok, bad: r.fail.marks }; tidy = true; key = null; tally(r.fail); save();
+        sound('wrong', { gain: .7 }); mark = { ok: r.ok, bad: r.fail.marks }; mend = r.fail.mend ?? null; tidy = true; key = null; tally(r.fail); save();
         write('.why', r.fail.says); if (r.fail.more) $('.why').append(el('span', 'more', maths(r.fail.more))); continue;
       }
       const cut = x.indexOf(':'), kind = cut < 0 ? x : x.slice(0, cut), id = x.slice(cut + 1);
       if (x === 'undo' ? !m.undo() : !m.press(kind, id)) { sound('locked', { gain: .3 }); keep = x; continue; }
       save();
       sound(kind === 'piece' ? 'note' : 'wipe', { gain: .45 }); tidy = false; write('.tell');
-      mark = { ok: [], bad: mark.bad?.filter(b => b !== id) }; if (!mark.bad?.length || kind === 'piece') mark = {};
-      fresh = kind === 'piece' && part.ask === 'order' ? id : null; if (part.ask === 'grammar') keep = x;
+      const moved = kind === 'up' || kind === 'down';
+      mark = { ok: [], bad: mark.bad?.filter(b => moved || b !== id) }; if (!mark.bad?.length || kind === 'piece') mark = {};
+      fresh = kind === 'piece' && part.ask === 'order' ? id : null; if (part.ask === 'grammar' || moved) keep = x;
     }
     delete element.dataset.ask; return true;
   }
@@ -205,7 +215,7 @@ export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', ke
   }
   function remove() {
     if (gone) return;
-    gone = true; goal = null; element.remove(); root.removeAttribute('data-exam'); root.removeAttribute('data-answer');
+    gone = true; goal = null; sized?.disconnect(); element.remove(); root.removeAttribute('data-exam'); root.removeAttribute('data-answer');
     game.keys(null); game.quiet(false); game.hero.freeze(false);
   }
 

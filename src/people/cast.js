@@ -50,7 +50,7 @@ export const CAST = {
   gull: { name: 'Ο Γλάρος', voice: 'guard', line: 'Αυτό το κουλούρι το βρήκα. Στο χέρι σου.',
     look: { species: 'gull', build: { tall: 1.5, round: .55 }, top: ['tracksuit', '#2a2a34', '#f1ede2'], bottom: 'bare', shoes: 'bare', extras: ['shades', 'bag'], pack: '#2a2a34', face: { lids: .3, frown: .4 }, style: { swagger: 1.6 } } },
   crow: { name: 'Η Κουρούνα', voice: 'paper', line: 'Προβλέπω βροχή στις εξετάσεις. Κάθε χρόνο πέφτω μέσα.',
-    look: { species: 'crow', build: 'thin', top: ['coat', '#3a3048', '#d8321f'], bottom: ['trousers', '#2a2430'], shoes: ['boots', '#2a2430'], extras: ['scarf'], scarf: '#d8321f', scarf2: '#f2c230', face: { lids: .28, frown: -.2 } } },
+    look: { species: 'crow', build: 'thin', top: ['coat', '#5a4470', '#d8321f'], bottom: ['trousers', '#2a2430'], shoes: ['boots', '#2a2430'], extras: ['scarf'], scarf: '#d8321f', scarf2: '#f2c230', face: { lids: .28, frown: -.2 } } },
   rep: { name: 'Ο Εκπρόσωπος', voice: 'office', line: 'Ψήφισέ με. Υπόσχομαι περισσότερες υποσχέσεις.',
     look: { species: 'frog', build: ['short', { tall: 1.36, round: .85 }], top: ['suit', '#2a4fa8', '#d8321f'], bottom: ['trousers', '#2a4fa8'], shoes: ['loafers', '#2a2430', '#f2c230'], extras: ['tie', 'badge'], tie: '#d8321f', face: { lids: .1 } } },
   erasmus: { name: 'Ο Erasmus', voice: 'thought', line: 'Ήρθα για ένα εξάμηνο. Η γυάλα είναι για το κλίμα.',

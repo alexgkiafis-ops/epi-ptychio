@@ -1,4 +1,4 @@
-/* The bag of the pigeon: a strap across its chest with a bronze pigeon for a buckle, a leather pouch behind its left hip, where whoever
+/* The bag of the pigeon: a strap across its chest with a plain bronze buckle, a leather pouch behind its left hip, where whoever
    plays always sees it, and the notebook sticking out of it. They are ordinary parts of the pigeon (pigeon.js), the last ones, so the
    bag costs no object of its own: without it they are not drawn.
      pouch()      [[shape, picture], …] around its own middle, mouth up, front towards +z
@@ -38,17 +38,18 @@ const art = () => ({
     g.fillStyle = '#4a2a16'; g.fillRect(0, h - 1.2, w, 1.2);
   }, { grain: 10 }),
   side: paint(8, 22, leather, (g, w, h) => fill(g, w, h, '#8a5429', '#6b3f20', '#4a2a16'), { grain: 8 }),
-  bronze: paint(12, 12, ['#6b4312', '#a9701f', '#d99a35', '#ffd98a'], (g, w, h) => { fill(g, w, h, '#ffd98a', '#d99a35', '#a9701f'); }, { grain: 10 }),
+  /* A frame with the strap through it, and the pin across. */
+  bronze: paint(10, 12, ['#6b4312', '#a9701f', '#d99a35', '#ffd98a', '#6b3f20'], (g, w, h) => {
+    fill(g, w, h, '#ffd98a', '#d99a35', '#a9701f'); g.fillStyle = '#6b3f20'; g.fillRect(2.5, 2.5, w - 5, h - 5);
+    g.fillStyle = '#ffd98a'; g.fillRect(2, h / 2 - .8, w - 3, 1.6); g.fillStyle = '#6b4312'; g.fillRect(0, h - 1, w, 1); g.fillRect(w - 1, 0, 1, h);
+  }, { grain: 4 }),
   paper: paint(8, 10, ['#c9ab74', '#fff6df', '#ffffff'], (g, w, h) => { g.fillStyle = '#fff6df'; g.fillRect(0, 0, w, h); g.strokeStyle = '#c9ab74'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, h * .75); g.lineTo(w / 2, h * .35); g.lineTo(w, h * .75); g.stroke(); }, { grain: 4 }),
   book: paint(12, 10, ['#1f4470', '#2f5fa8', '#5f8fd0', '#fff6df'], (g, w, h) => { fill(g, w, h, '#5f8fd0', '#2f5fa8', '#1f4470'); g.fillStyle = '#fff6df'; g.fillRect(3, 2, 6, 3); }, { grain: 6 })
 });
 
-/* The buckle: a small pigeon seen from its side, in one flat piece that stands out from the strap. */
-const OUTLINE = [[-.13, -.01], [-.05, -.07], [.05, -.07], [.1, -.01], [.155, .035], [.1, .085], [.055, .07], [.02, .01], [-.06, .02], [-.14, .055]];
-const buckle = () => shape(tri => {
-  const D = .035, v = (p, z) => [p[0], p[1], z, (p[0] + .16) / .32, (p[1] + .1) / .2], n = OUTLINE.length, mid = [0, -.025];
-  OUTLINE.forEach((p, i) => { const q = OUTLINE[(i + 1) % n]; tri(v(mid, D * 1.5), v(p, D), v(q, D)); tri(v(p, 0), v(q, 0), v(q, D)); tri(v(p, 0), v(q, D), v(p, D)); });
-}, { flat: true });
+/* The buckle: a flat frame that stands out a little from the strap, as wide as the strap and no more. Anything larger hung on the
+   chest like a thing of its own, and nobody could say what it was. */
+const buckle = () => crate(-.062, .062, -.075, .075, 0, .03, { Z: ALL, all: [0, 0, .2, 1] });
 
 const W = .29, H = .4, D = .085, MOUTH = H / 2 - .02;
 let pictures = null;
@@ -70,7 +71,7 @@ export function bagParts() {
   const hang = pose(.4, -.05, -.38, Math.PI - .66, 1, -.1);
   return [
     [placed(strap(), LEANS), P.strap],
-    [placed(placed(buckle(), pose(chest[0], chest[1], chest[2], -.57, 1.4, 0, .45)), LEANS), P.bronze],
+    [placed(placed(buckle(), pose(chest[0], chest[1], chest[2], -.57, 1, 0, .45)), LEANS), P.bronze],
     ...all.map(([s, picture]) => [placed(s, hang), picture])
   ];
 }

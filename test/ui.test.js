@@ -241,7 +241,7 @@ test('the arrow of the goal stands on its point, and at the edge of the screen o
 
 test('a goal is one sentence: it moves and sounds when its words change, and only then', () => {
   const box = page(), words = box.appendChild(page()), pin = page(), arrow = pin.appendChild(page()), heard = [], live = {};
-  box.querySelector = () => words; pin.firstChild = arrow; Object.defineProperty(box, 'offsetWidth', { get: () => 0 });
+  box.querySelector = q => q === '.now p' ? words : null; pin.firstChild = arrow; Object.defineProperty(box, 'offsetWidth', { get: () => 0 });
   const goal = createGoal(box, pin, { live, sound: n => heard.push(n), pad: () => PAD }), camera = eye();
   assert.equal(goal.put('Πήγαινε στην πόρτα'), true); assert.equal(goal.put('Πήγαινε στην πόρτα'), false, 'the same words again change nothing');
   assert.deepEqual([heard, box.hidden, words.innerHTML, live.textContent, goal.text, goal.mark], [['goal'], false, 'Πήγαινε στην πόρτα', 'Τώρα: Πήγαινε στην πόρτα', 'Πήγαινε στην πόρτα', null]);
@@ -394,7 +394,7 @@ test('the papers before anything is known', () => {
   assert.ok(notes(null).includes('Λευκή κόλλα'));
   assert.ok(progress(null).includes('Δεν έχεις μπει ακόμα'));
   const empty = progress({ course: MODEL.course, grade: 0, bar: 0, saved: [], seats: 12, awards: [], exams: [] });
-  assert.ok(empty.includes('Όχι ακόμα.') && empty.includes('0 από 12') && empty.includes('Η αίθουσα είναι άδεια'));
+  assert.ok(empty.includes('Όχι ακόμα.') && empty.includes('0 από 12') && empty.includes('Κοιμούνται όλοι ακόμα') && empty.includes('Ξύπνησαν') && !empty.includes('θραν'));
   assert.equal(empty.match(/<li>/g).length, 12, 'twelve empty desks');
 });
 
@@ -462,10 +462,10 @@ test('the signs of the course are a font of our own, the same on every computer,
 
 test('the 0 of the big letters has nothing inside it, so that q_0 is never q_8', async () => {
   const { build } = await import('../src/ui/signs/make.mjs'), font = readFont(build()['zero.ttf']);
-  assert.deepEqual(Object.keys(font.signs).sort(), ['0', 'Δ'], 'and a Δ that is not an O');
+  assert.deepEqual(Object.keys(font.signs).sort(), ['(', ')', '0', 'Δ'], 'a Δ that is not an O, and ( ) that are not [ ]');
   assert.deepEqual([font.em, font.up, font.down, font.signs['0'].wide], [850, 750, 200, 350], 'the measures of Handjet, so that nothing moves');
   const css = sheetOf('style.css');
-  assert.match(css, /@font-face\{font-family:Zero;[^}]*zero\.ttf[^}]*unicode-range:U\+0030,U\+0394\}/);
+  assert.match(css, /@font-face\{font-family:Zero;[^}]*zero\.ttf[^}]*unicode-range:U\+0028-0029,U\+0030,U\+0394\}/);
   assert.match(css, /--big:Zero,Handjet,/, 'and it comes before Handjet wherever the big letters are used');
 });
 

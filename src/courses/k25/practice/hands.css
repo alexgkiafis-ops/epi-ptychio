@@ -1,0 +1,104 @@
+/* The board of a lantern (hands.js): a sheet of cream card at the foot of the screen, with the machine or the word on the left and the hands' work on the right. On a tall
+   screen the one is above the other. The world and the lantern stay in sight above it. */
+.lamp-board{--sheet:#f6ead2;--typed:#2a2018;--slip:#fffaea;--mark:#b23a2a;--good-ink:#1f7a3c;position:absolute;z-index:4;left:0;right:0;bottom:max(.7rem,env(safe-area-inset-bottom));margin:0 auto;width:min(64rem,100% - 1.4rem);max-height:calc(100% - 1.4rem - var(--goal,0px));
+  display:grid;grid-template:auto minmax(0,1fr) auto auto auto/minmax(0,1fr);gap:.55rem 1.4rem;padding:.9rem 1.2rem .8rem;color:var(--typed);background:var(--sheet);outline:.16rem solid var(--ink);box-shadow:.4rem .4rem 0 rgba(28,18,8,.5);
+  text-align:left;pointer-events:auto;transform:translateY(110%);transition:transform .3s var(--out)}
+.lamp-board.on{transform:none}
+.lamp-board>*{min-width:0}
+.lamp-board p{margin:0}
+.lamp-board .wish{font:600 1.3rem/1.35 Commissioner,system-ui,sans-serif;text-wrap:pretty}
+.lamp-board .stage:empty,.lamp-board .work:empty,.lamp-board .tiles:empty{display:none}
+.lamp-board .stage{display:flex;justify-content:center;align-items:center;gap:.8rem;min-height:0;overflow:auto;touch-action:pan-x pan-y}
+.lamp-board .stage .dw{display:block;width:100%;height:min(42vh,23rem);--dw-ink:#2a2018;--dw-cream:#f6ead2}
+.lamp-board .stage figure{flex:1 1 0;min-width:0;margin:0;text-align:center;font:600 1.05rem/1.2 Commissioner,system-ui,sans-serif}
+.lamp-board .stage .trial{display:grid;justify-items:center;gap:.4rem;width:100%}
+.lamp-board .stage .trial .dw{height:min(36vh,20rem)}
+.lamp-board .piece .verdict{padding:0 .5rem .1rem;background:var(--ink)}
+.lamp-board .piece .verdict.yes{color:#8fe0a0}.lamp-board .piece .verdict.no{color:#ff9a86}
+.lamp-board .lines{font:600 1.35rem/1.5 Commissioner,system-ui,sans-serif;max-height:100%}
+.lamp-board table{border-spacing:.9em .1em;text-align:center;font:600 1.3rem/1.3 Commissioner,system-ui,sans-serif}
+.lamp-board td:first-child{opacity:.75;text-align:left}
+.lamp-board .work{min-height:0;overflow:auto;touch-action:pan-y;padding:.15rem}
+/* What he writes: a line with a caret, as in the rules of an exam sheet. */
+.lamp-board .text{min-height:2.7rem;padding:.35rem .8rem .45rem;background:var(--slip);border:.12rem solid var(--ink);font:600 1.7rem/1.35 Commissioner,system-ui,sans-serif;overflow-wrap:anywhere}
+.lamp-board .text.small,.lamp-board .small{min-height:0;font-size:1.15rem;font-weight:500;line-height:1.35}
+.lamp-board .text i{font-style:normal;color:#6b5434}
+.lamp-board .text u{display:inline-block;width:.16rem;height:1.1em;margin-left:.12rem;vertical-align:-.2em;background:#c98a12}
+.lamp-board .form{font-size:1.45rem}.lamp-board .form span{opacity:.6}.lamp-board .form .now{opacity:1}
+.lamp-board .form mark{padding:0 .2rem;background:#ffd45e;color:inherit}
+.lamp-board .form+.small{margin-top:.35rem}
+.lamp-board .why{padding:.45rem .8rem .5rem;background:var(--slip);border-left:.3rem solid var(--mark);font:500 1.15rem/1.38 Commissioner,system-ui,sans-serif;text-wrap:pretty}
+.lamp-board .why:not([hidden]){display:block}
+/* Buttons. */
+#ui .lamp-board button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-width:3rem;min-height:2.7rem;padding:.2rem .7rem .3rem;background:var(--slip);border:.12rem solid var(--ink);box-shadow:.14rem .14rem 0 rgba(28,18,8,.35);color:var(--typed);font:600 1.3rem/1.15 Commissioner,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#ui .lamp-board button b{font-weight:600}
+#ui .lamp-board button:disabled{opacity:.35;box-shadow:none;cursor:default}
+#ui .lamp-board button.on{background:var(--ink);color:var(--yellow)}
+#ui .lamp-board button kbd{height:1.2rem;min-width:1.2rem;background:var(--ink);color:var(--yellow);box-shadow:none;font-size:.95rem}
+#ui .lamp-board button.on kbd{background:var(--yellow);color:var(--ink)}
+.lamp-board .tiles{display:flex;flex-wrap:wrap;justify-content:center;align-content:flex-start;align-items:flex-start;gap:.5rem}
+#ui .lamp-board .tile b{font-size:1.45rem}
+#ui .lamp-board .tiles.rules .tile b{font-size:1.25rem}
+#ui .lamp-board .tiles.acts .state{border-style:dashed}
+.lamp-board .foot{display:flex;flex-wrap:wrap;gap:.6rem;justify-content:flex-end}
+#ui .lamp-board .foot>:first-child{margin-right:auto}
+#ui .lamp-board .foot .quiet{background:none;box-shadow:none;border-color:rgba(42,32,24,.55)}
+#ui .lamp-board .foot .main{background:var(--yellow)}
+#ui[data-hands=keys] .lamp-board .at{outline:.22rem solid #c98a12;outline-offset:.08rem}
+[data-hands=touch] .lamp-board kbd,#ui[data-hands=touch] .lamp-board button kbd{display:none}
+/* Cards that are put into boxes. */
+.lamp-board ul{display:grid;gap:.4rem;margin:0;padding:0;list-style:none}
+.lamp-board li{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .8rem;padding:.35rem .6rem .4rem;background:rgba(255,250,234,.7);border-left:.3rem solid transparent}
+.lamp-board li.bad{border-left-color:var(--mark);background:rgba(178,58,42,.13)}
+.lamp-board li>span{flex:1 1 11rem;font:600 1.25rem/1.3 Commissioner,system-ui,sans-serif}
+.lamp-board li>div{display:flex;flex-wrap:wrap;gap:.35rem}
+#ui .lamp-board li button{min-height:2.4rem;font-size:1.1rem}
+/* The rules of a grammar. */
+.lamp-board.rules .work{display:grid;gap:.35rem}
+#ui .lamp-board .rule{display:grid;grid-template-columns:auto 1.6rem minmax(0,1fr);justify-content:start;justify-items:start;text-align:left;box-shadow:none;font-size:1.45rem}
+#ui .lamp-board .rule.now{background:#fff3c4;border-width:.16rem}
+#ui .lamp-board .rule i{font-style:normal}
+#ui .lamp-board .rule .caret{display:inline-block;width:.16rem;height:1.1em;margin-left:.15rem;vertical-align:-.2em;background:#c98a12}
+/* The knife. */
+.lamp-board .knife{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;padding:.3rem 0}
+.lamp-board .knife i{flex:none;width:2.1rem;text-align:center;font:700 2rem/1.2 var(--big);font-style:normal}
+#ui .lamp-board .gap{flex:0 1 2.4rem;min-width:0;min-height:3.2rem;padding:0;background:none;border-style:dashed;border-color:rgba(42,32,24,.35);box-shadow:none;font-size:1rem;color:rgba(42,32,24,.5)}
+#ui .lamp-board .gap.cut{opacity:1;background:var(--mark);border:.12rem solid var(--ink);color:#fff}
+.lamp-board .parts{display:flex;flex-wrap:wrap;justify-content:center;gap:.3rem 1.4rem;margin-top:.4rem;font:600 1.35rem/1.3 Commissioner,system-ui,sans-serif}
+.lamp-board .pieces-row span{padding:.05rem .45rem;font-size:1.5rem}
+.lamp-board .pieces-row .now{background:#ffd45e}.lamp-board .pieces-row .past{opacity:.45}
+.lamp-board .count{margin-top:.4rem;text-align:center}
+
+/* Beside each other, where there is room: the picture on the left. */
+@media(min-width:900px),(orientation:landscape){
+  .lamp-board:is(.write,.sort,.cut,.tape,.rules,.derive):has(.stage:not(:empty)){grid-template:auto minmax(0,1fr) auto auto auto/minmax(0,1fr) minmax(0,1fr)}
+  .lamp-board:is(.write,.sort,.cut,.tape,.rules,.derive):has(.stage:not(:empty)) .wish{grid-column:1/3}
+  .lamp-board:is(.write,.sort,.cut,.tape,.rules,.derive):has(.stage:not(:empty)) .stage{grid-area:2/1/5/2}
+  .lamp-board:is(.write,.sort,.cut,.tape,.rules,.derive):has(.stage:not(:empty)) :is(.work,.why,.tiles){grid-column:2}
+  .lamp-board:is(.write,.sort,.cut,.tape,.rules,.derive):has(.stage:not(:empty)) .foot{grid-column:1/3}
+}
+@media(max-height:480px) and (orientation:landscape){
+  .lamp-board{bottom:.35rem;width:calc(100% - .8rem - env(safe-area-inset-left) - env(safe-area-inset-right));max-height:calc(100% - .7rem - var(--goal,0px));padding:.45rem .7rem;gap:.3rem .9rem;grid-template-rows:auto minmax(0,1fr) auto auto auto}
+  .lamp-board .wish{font-size:1rem;line-height:1.25}
+  .lamp-board .stage .dw{height:min(46vh,13rem)}
+  .lamp-board .lines,.lamp-board table{font-size:1.05rem;line-height:1.3}
+  .lamp-board .text{min-height:2.2rem;padding:.15rem .6rem .25rem;font-size:1.3rem}
+  .lamp-board .why{font-size:.95rem;line-height:1.28;padding:.25rem .6rem .3rem}
+  #ui .lamp-board button{min-height:42px;min-width:42px;padding:.1rem .55rem .2rem;font-size:1.05rem}
+  #ui .lamp-board .tile b{font-size:1.2rem}
+  .lamp-board .tiles{gap:.3rem}
+  .lamp-board li{padding:.15rem .4rem .2rem}.lamp-board li>span{font-size:1.02rem}
+  #ui .lamp-board li button{min-height:40px;font-size:.95rem}
+}
+@media(orientation:portrait){
+  .lamp-board{left:.4rem;right:.4rem;bottom:.4rem;width:auto;padding:.7rem .8rem}
+  .lamp-board .wish{font-size:1.15rem}
+  .lamp-board .stage .dw{height:min(30vh,18rem)}
+  .lamp-board .stage .trial .dw{height:min(26vh,15rem)}
+  #ui .lamp-board button{min-height:46px;min-width:46px}
+  .lamp-board .foot{gap:.4rem}
+  #ui .lamp-board .foot button{padding:.15rem .55rem .25rem;font-size:1.12rem}
+  .lamp-board li>span{flex-basis:100%;font-size:1.15rem}
+  .lamp-board li>div{width:100%}#ui .lamp-board li button{flex:1 1 0;min-width:0;padding:.15rem .25rem .25rem;font-size:1rem;line-height:1.1}
+  .lamp-board .knife i{width:1.5rem;font-size:1.7rem}
+}

@@ -119,9 +119,9 @@ export function progress(model) {
       <p class="whole"><span>Το μάθημα</span>${meter(bar)}<b>${percent(bar)}</b></p>
     </section>
     <section class="seats">
-      <h3>Παρόντα θρανία<span>${saved.length} από ${room.length}</span></h3>
-      ${room.length ? `<ol class="room">${room.map(s => s ? `<li class="in"><b>${safe(s.name)}</b>${s.line ? `<q>${maths(s.line)}</q>` : ''}</li>` : '<li><span class="sr">άδειο θρανίο</span></li>').join('')}</ol>` : ''}
-      ${saved.length ? '' : '<p class="fine">Η αίθουσα είναι άδεια. Όποιον ελευθερώνεις φέρνει πίσω το θρανίο του.</p>'}
+      <h3>Ξύπνησαν<span>${saved.length} από ${room.length}</span></h3>
+      ${room.length ? `<ol class="room">${room.map(s => s ? `<li class="in"><b>${safe(s.name)}</b>${s.line ? `<q>${maths(s.line)}</q>` : ''}</li>` : '<li><span class="sr">κοιμάται ακόμα</span></li>').join('')}</ol>` : ''}
+      ${saved.length ? '' : '<p class="fine">Κοιμούνται όλοι ακόμα. Όποιον βοηθάς στο Ναιόχι ξυπνάει στην τάξη.</p>'}
     </section>
     <section class="awards">
       <h3>Διακρίσεις${awards.length ? `<span>${got} από ${awards.length}</span>` : ''}</h3>

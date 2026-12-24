@@ -1,4 +1,4 @@
-/* The country of Κ25 as one place (docs/world.md): where every region lies, what of each is seen from afar, and the sky, the far sea and
+/* The country of Κ25 as one place (docs/world.md): where every region lies, what of each is seen from afar, and the sky, the water of the bay and
    the far land round whoever looks. A region paints no horizon of its own: it asks for this one. What stands far off is a real shape at its true
    place in its true size, and gets nearer as one walks. So it is the same thing on both sides of a passage, and game.travel(…, { seamless: true })
    shows no cut. Only the sky is a picture.
@@ -13,7 +13,7 @@
      far.air                   the colours of the air where the player is (airAt): follow them, and your place goes on into the far one
      options   lights: false   leaves out the two lamps for whoever walks (they are the colour of the air otherwise)
                sea: false      nothing of yours goes under the water. Otherwise the water hides what is below y 0 of the country
-     It adds itself to the scene and sets scene.background. Do not set a background, a fog, a sky or a far sea. Shores, foam and boats are yours.
+     It adds itself to the scene and sets scene.background. Do not set a background, a fog, a sky or far water. Shores, foam and boats are yours.
      It leaves out what you build yourself (region of LANDMARKS), and the bridge in both regions that have it. Its ground goes on under and
      behind yours: end your ground at the edge of the region at the height of heightAt(x, z), in the colours of C, and nobody sees where it ends.
      All of it is drawn before the region and then the depth is wiped, so it never stands before anything of yours.
@@ -22,10 +22,12 @@
    DATA (no picture needed, the tests read it)
      OFFSET[name]              { x, y, z }: country = region + offset              toCountry(name, p)  toRegion(name, p)  across(from, to, p)
      LANDMARKS[id]             { x, y, z, h, region }: in the metres of the country, y: its foot, h: how tall
+     VILLAGE                   the houses of the village as [x0, x1, z0, z1, top], the same list as HOUSES of coast/town.js
      LINES, course(id)         track, cable, crossing: the ways of the train, the cabin and the boat through the country (land/ride.js)
      POLES                     the telegraph poles from the village to the tower, [x, y, z] of each foot. They are 6 m tall
      bearing(id, p)            degrees clockwise from the north, from a point of the country
      heightAt(x, z)            how high the far ground is there, in the country. 0: water
+     BAY, inBay(x, z)          the outline of all the water there is: one closed bay with land on every side, and the canal as an arm of it
      lit                       what game.shared.lit may say, and what is then seen from everywhere:
                                  lighthouse  the lamp of the coast goes round     tolls   the bridge is down
                                  train       it goes to and fro, with smoke       mills   they turn
@@ -35,7 +37,7 @@
    LOOK
      C                         the colours of things that more than one region has (train, silo, rock, tower, …)
      bakeAt(name)              bake for batch(): the light of the low sun in the west, tinted as the air is in that region
-     airAt(x, z, night)        the colours of the air at a spot of the country: sky (six steps, top first), haze, sea, cloud, sun, tint, ambient, lamp
+     airAt(x, z, night)        the colours of the air at a spot of the country: sky (six steps, top first), haze, sea, land, cloud, sun, tint, ambient, lamp
      SHAPES[id]()              the far things as shapes with colours: [{ s, tint }], foot at 0: tower, lighthouse, silo, mill, sails, station, engine,
                                wagon, cabin, upper, chapel, pine. A region that builds the real thing starts from these measures and adds detail,
                                so that it is known again on arriving */
@@ -60,7 +62,7 @@ export const toCountry = (name, p) => moved(p, offset(name), 1), toRegion = (nam
 export const across = (from, to, p) => toRegion(to, toCountry(from, p));
 
 export const LANDMARKS = {
-  village: { region: 'coast', x: 30, y: 1, z: 0, h: 6 }, hill: { region: 'coast', x: 84, y: 17, z: 0, h: 0 }, chapel: { region: 'coast', x: 91, y: 17, z: -7, h: 6 },
+  village: { region: 'coast', x: 30, y: 1, z: 0, h: 6 }, hill: { region: 'coast', x: 84, y: 17, z: 0, h: 0 }, chapel: { region: 'coast', x: 88, y: 17, z: -4.4, h: 6 },
   lighthouse: { region: 'coast', x: -70.5, y: 1, z: 0, h: 19 }, bridge: { region: 'coast', x: 6, y: 1, z: -50, h: 3 },
   station: { region: 'plain', x: 6, y: 1, z: -102, h: 7 }, silo: { region: 'plain', x: -114, y: 1, z: -148, h: 18 }, train: { region: 'plain', x: -54, y: 1, z: -110, h: 3.6 },
   mill1: { region: 'plain', x: -26, y: 1, z: -132, h: 11 }, mill2: { region: 'plain', x: -46, y: 1, z: -136, h: 11 }, mill3: { region: 'plain', x: -58, y: 1, z: -90, h: 11 },
@@ -97,6 +99,13 @@ export const SUN = { x: -2400, z: -215, up: 4.4, r: 5.2, bearing: 274 };
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = t => { t = clamp(t); return t * t * (3 - 2 * t); };
 /** A line through points [x, …values]: the values at x. */
 const through = (pts, x) => { if (x <= pts[0][0]) return pts[0].slice(1); if (x >= pts.at(-1)[0]) return pts.at(-1).slice(1); let i = 1; while (pts[i][0] < x) i++; const [a, ...p] = pts[i - 1], [b, ...q] = pts[i]; return p.map((v, k) => lerp(v, q[k], (x - a) / (b - a))); };
+/** All the water of the country: one bay between hills, closed on every side. Its outline: from the cape of the tower east along the north shore, into the
+    canal and out again, down the quay of the village to its beach, and back west along the south shore. Nowhere does it reach the horizon. */
+export const BAY = [[-866, -102], [-770, -102], [-768, -78], [-633, -78], [-633, -80], [-440, -80], [-370, -76], [-300, -70], [-215, -62], [-134, -54], [80, -54], [80, -46], [-11.5, -46], [-11.5, 43], [30, 43],
+  [31, 50], [26, 62], [6, 70], [-40, 80], [-110, 98], [-200, 122], [-300, 140], [-410, 148], [-520, 140], [-620, 116], [-710, 76], [-780, 30], [-835, -20], [-868, -62], [-874, -88]];
+export const inBay = (x, z) => { let odd = false; for (let i = 0, j = BAY.length - 1; i < BAY.length; j = i++) { const [a, b] = BAY[i], [c, d] = BAY[j]; if (b > z !== d > z && x < a + (c - a) * (z - b) / (d - b)) odd = !odd; } return odd; };
+/** How far a point of the land is from the water. */
+const offshore = (x, z) => { let best = Infinity; for (let i = 0, j = BAY.length - 1; i < BAY.length; j = i++) { const [a, b] = BAY[j], dx = BAY[i][0] - a, dz = BAY[i][1] - b, k = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz))); best = Math.min(best, Math.hypot(x - a - dx * k, z - b - dz * k)); } return best; };
 /** The north shore: how far south the land comes. */
 const SHORE = [[-440, -80], [-370, -76], [-300, -70], [-215, -62], [-134, -54], [90, -54]];
 export const shore = x => through(SHORE, x)[0];
@@ -113,12 +122,16 @@ const east = (x, z) => {
   const dx = x - HILL.x, top = HILL.y * soft(1 - (Math.hypot(dx, (z - HILL.z) * .75) - 9) / (dx < 0 ? lerp(11, 34, clamp(Math.abs(z) / 40)) : 38)), d = x - 112, rise = d <= 0 ? 0 : 74 * soft(d / 270) * (.72 + .28 * Math.sin(z * .012 + 1)) + noise(x, z) * Math.min(9, d * .06);
   return Math.max(1, 1 + rise * soft((420 - Math.abs(z)) / 260), top);
 };
+/** The land round the bay in the south and in the west: a strip of shore with a road, then hills that rise the further one goes from the water. Beside
+    the village it begins as low as the ground there, so that one goes on into the other. */
+const rim = (x, z) => { const d = offshore(x, z), w = x < 30 ? 1 : soft((z - 50) / 60); return 1 + w * (4 * soft((d - 25) / 50) + 50 * soft((d - 40) / 300) * (.62 + .38 * noise(x * .9, z * .9)) + 60 * soft((d - 300) / 500)); };
 /** How high the far ground is there. 0: water. */
 export function heightAt(x, z) {
-  if (x > 80 || x > -11.5 && z > -46 && z < 50) return x > 40 ? east(x, z) : 1;
-  if (x < -765) return Math.abs(z + 110) < (x < -809 ? 14 : 5) && x > -856 ? through([[-809, 48], [-763, 52]], x)[0] : 0;
-  if (x < -633) return z < -80 ? Math.max(50, 50 + massif(x, z) * .8) : 0;
-  if (z > shore(x)) return 0;
+  if (x > 80 || x > -11.5 && z > -46 && z < (x < 30 ? 43 : 50)) return x > 40 ? Math.max(east(x, z), z > 50 ? rim(x, z) : 0) : 1;
+  if (x < -765 && x > -856 && Math.abs(z + 110) < (x < -809 ? 14 : 5)) return through([[-809, 48], [-763, 52]], x)[0];
+  if (x < -633 && x > -880 && z < (x > -768 ? -80 : -142)) return Math.max(50, 50 + massif(x, z) * .8);
+  if (inBay(x, z)) return 0;
+  if (x < -633 || z > shore(x)) return rim(x, z);
   return x < -380 ? Math.max(foot(x), massif(x, z)) : Math.max(1, massif(x, z));
 }
 /* The poles: up the village, over the bridge, past the station, along the track, through the quarry, over the plateau, down the neck. */
@@ -135,24 +148,24 @@ export const C = {
   field: '#f2c14e', field2: '#e2b13c', field3: '#d9a146', stubble: '#e8c887', olive: '#93994e', sand: '#f3d29c', earth: '#c98e63', bank: '#d79c78', road: '#e4b89c',
   hill: '#c99a68', hill2: '#b98a72', ridge: '#b08496', rock: '#8d6cae', rockLight: '#b79ad6', rockDark: '#6b4f8f', cut: '#e6d4ea', snow: '#f4e2ee',
   plateau: '#8d9cc0', cliff: '#7f7fae', cliffLight: '#a6a8cc', cape: '#5c5482', tower: '#3a2750', towerDark: '#2a1c40', towerLight: '#6a5284',
-  train: '#2f6b4a', trainDark: '#23483a', roof: '#c8492f', silo: '#f6efe2', pine: '#5f8a52', bark: '#7d5a52', lampOff: '#a99ab8'
+  train: '#2f6b4a', trainDark: '#23483a', roof: '#c8492f', silo: '#f6efe2', pine: '#5f8a52', south: '#a9a458', south2: '#b3a75c', south3: '#9d9c54', strand: '#e4cf9e', bark: '#7d5a52', lampOff: '#a99ab8'
 };
 
 /* The air of each region. sky: six steps from the top down. glow: round the sun. haze: what is far fades into it, and warm: in the direction of the sun. */
 const AIRS = {
-  coast: { sky: ['#e9785f', '#ec8163', '#ef8b69', '#f29470', '#f49b76', '#f6a27c'], glow: ['#f9b37c', '#fcc47f', '#ffd88a'], disc: ['#ffe9a8', '#fff3c8'], haze: '#eda088', warm: '#fcc07e', sea: '#98465f', crest: '#c66a74', gold: '#ffd772', cloud: ['#f39a78', '#fbbd92'], lit: '#fff2e0', shade: '#cc99b8', ambient: '#f6c0b4', lamp: '#ffd9a8' },
-  plain: { sky: ['#e58a55', '#e9975c', '#eca364', '#efae6c', '#f2b974', '#f3c27a'], glow: ['#f8c97c', '#fcd482', '#ffe08e'], disc: ['#ffecae', '#fff6d0'], haze: '#eab383', warm: '#fccf82', sea: '#a1586a', crest: '#cc7f7c', gold: '#ffdf80', cloud: ['#efa878', '#fbcf98'], lit: '#fff4de', shade: '#cba0a8', ambient: '#f4cfa8', lamp: '#ffe0a8' },
-  mountain: { sky: ['#8f5f9c', '#a56a9c', '#bb7799', '#d08694', '#e29690', '#eea78e'], glow: ['#f4b48c', '#f9c48c', '#ffd592'], disc: ['#ffe6ac', '#fff0c8'], haze: '#cf98a6', warm: '#f3b592', sea: '#7c4a78', crest: '#a86e90', gold: '#ffcf86', cloud: ['#c98aa0', '#f2b7a2'], lit: '#fff0ea', shade: '#a68fc6', ambient: '#d6bce0', lamp: '#ffd6b8' },
-  plateau: { sky: ['#3d5c96', '#5272ab', '#6a89bd', '#839dc8', '#9cadce', '#b9b6cc'], glow: ['#dba9a6', '#ec9f86', '#f58c68'], disc: ['#ff7a54', '#ff9468'], haze: '#9ba8c8', warm: '#d8a6a8', sea: '#46588c', crest: '#6f82b4', gold: '#ffab84', cloud: ['#7f93bc', '#d6b0bc'], lit: '#f2ecff', shade: '#8c96cc', ambient: '#c0cbee', lamp: '#ffc8b0' },
-  tower: { sky: ['#1d2a5c', '#2e3268', '#473a70', '#69406f', '#864669', '#a24d62'], glow: ['#c8502f', '#d85a34', '#e8683a'], disc: ['#e2452b', '#f4643a'], haze: '#85507a', warm: '#c4584a', sea: '#1c2558', crest: '#34408a', gold: '#ff8a52', cloud: ['#4d3a6c', '#c25a52'], lit: '#e6c0c4', shade: '#7674b0', ambient: '#8f90c4', lamp: '#ff9a74' },
-  night: { sky: ['#0a1030', '#0d1437', '#11193f', '#161f48', '#1c2752', '#232f5c'], glow: ['#2a3562', '#343a66', '#403f69'], disc: ['#403f69', '#403f69'], haze: '#212c58', warm: '#2c325c', sea: '#10183c', crest: '#25305f', gold: '#1a2450', cloud: ['#141c44', '#1b2550'], lit: '#5d6aa8', shade: '#39427c', ambient: '#6470ac', lamp: '#8b96d6' }
+  coast: { sky: ['#e9785f', '#ec8163', '#ef8b69', '#f29470', '#f49b76', '#f6a27c'], glow: ['#f9b37c', '#fcc47f', '#ffd88a'], disc: ['#ffe9a8', '#fff3c8'], haze: '#eda088', warm: '#fcc07e', sea: '#566a9e', crest: '#93a3cc', land: '#a6a25a', gold: '#ffd772', cloud: ['#f39a78', '#fbbd92'], lit: '#fff2e0', shade: '#cc99b8', ambient: '#f6c0b4', lamp: '#ffd9a8' },
+  plain: { sky: ['#e58a55', '#e9975c', '#eca364', '#efae6c', '#f2b974', '#f3c27a'], glow: ['#f8c97c', '#fcd482', '#ffe08e'], disc: ['#ffecae', '#fff6d0'], haze: '#eab383', warm: '#fccf82', sea: '#5a6c9c', crest: '#98a6cc', land: '#b0a45a', gold: '#ffdf80', cloud: ['#efa878', '#fbcf98'], lit: '#fff4de', shade: '#cba0a8', ambient: '#f4cfa8', lamp: '#ffe0a8' },
+  mountain: { sky: ['#8f5f9c', '#a56a9c', '#bb7799', '#d08694', '#e29690', '#eea78e'], glow: ['#f4b48c', '#f9c48c', '#ffd592'], disc: ['#ffe6ac', '#fff0c8'], haze: '#cf98a6', warm: '#f3b592', sea: '#4e5a94', crest: '#8490c0', land: '#8f8a78', gold: '#ffcf86', cloud: ['#c98aa0', '#f2b7a2'], lit: '#fff0ea', shade: '#a68fc6', ambient: '#d6bce0', lamp: '#ffd6b8' },
+  plateau: { sky: ['#3d5c96', '#5272ab', '#6a89bd', '#839dc8', '#9cadce', '#b9b6cc'], glow: ['#dba9a6', '#ec9f86', '#f58c68'], disc: ['#ff7a54', '#ff9468'], haze: '#9ba8c8', warm: '#d8a6a8', sea: '#40568e', crest: '#7186b8', land: '#6f7f8e', gold: '#ffab84', cloud: ['#7f93bc', '#d6b0bc'], lit: '#f2ecff', shade: '#8c96cc', ambient: '#c0cbee', lamp: '#ffc8b0' },
+  tower: { sky: ['#1d2a5c', '#2e3268', '#473a70', '#69406f', '#864669', '#a24d62'], glow: ['#c8502f', '#d85a34', '#e8683a'], disc: ['#e2452b', '#f4643a'], haze: '#85507a', warm: '#c4584a', sea: '#1c2558', crest: '#34408a', land: '#3a3a5e', gold: '#ff8a52', cloud: ['#4d3a6c', '#c25a52'], lit: '#e6c0c4', shade: '#7674b0', ambient: '#8f90c4', lamp: '#ff9a74' },
+  night: { sky: ['#0a1030', '#0d1437', '#11193f', '#161f48', '#1c2752', '#232f5c'], glow: ['#2a3562', '#343a66', '#403f69'], disc: ['#403f69', '#403f69'], haze: '#212c58', warm: '#2c325c', sea: '#10183c', crest: '#25305f', land: '#1a2344', gold: '#1a2450', cloud: ['#141c44', '#1b2550'], lit: '#5d6aa8', shade: '#39427c', ambient: '#6470ac', lamp: '#8b96d6' }
 };
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const NUM = Object.fromEntries(Object.entries(AIRS).map(([k, a]) => [k, Object.fromEntries(Object.entries(a).map(([n, v]) => [n, Array.isArray(v) ? v.map(rgb) : rgb(v)]))]));
 const blend = (a, b, t) => t <= 0 ? a : t >= 1 ? b : Object.fromEntries(Object.keys(a).map(n => [n, Array.isArray(a[n][0]) ? a[n].map((c, i) => c.map((v, k) => lerp(v, b[n][i][k], t))) : a[n].map((v, k) => lerp(v, b[n][k], t))]));
 /* Along the shore, from west to east. Between two of them the air changes slowly, over the whole of the way. */
 const STOPS = [[-812, 'tower'], [-740, 'plateau'], [-650, 'plateau'], [-570, 'mountain'], [-440, 'mountain'], [-190, 'plain'], [90, 'plain']];
-/** The colours of the air at a spot of the country, [r, g, b] each. night: 0 to 1. The hill, the village and its bay are the coast. */
+/** The colours of the air at a spot of the country, [r, g, b] each. night: 0 to 1. The hill, the village and the water are the coast. */
 export function airAt(x, z, night = 0) {
   let i = 1; while (i < STOPS.length - 1 && STOPS[i][0] < x) i++;
   const [a, p] = STOPS[i - 1], [b, q] = STOPS[i], land = blend(NUM[p], NUM[q], soft((x - a) / (b - a)));
@@ -195,16 +208,17 @@ export const SHAPES = {
   wagon: () => [S(box(-3.2, 3.2, .7, 1.1, -1.15, 1.15, ''), C.iron), S(box(-3.1, 3.1, 1.1, 3.1, -1.25, 1.25), C.train), S(box(-3.3, 3.3, 3.1, 3.4, -1.4, 1.4, ''), C.trainDark), ...[-2, 0, 2].flatMap(x => [1.26, -1.3].map(z => S(box(x - .6, x + .6, 1.8, 2.7, z, z + .04, z > 0 ? 'xXyYz' : 'xXyYZ'), C.glow)))],
   cabin: () => [S(box(-1.5, 1.5, 0, 2.3, -1.2, 1.2, ''), C.red), S(box(-1.54, 1.54, 1, 1.8, -1.24, 1.24, 'yY'), C.glow), S(box(-.1, .1, 2.3, 6.5, -.1, .1), C.iron), S(box(-.8, .8, 6.4, 6.7, -.2, .2, ''), C.iron)],
   upper: () => [S(box(-4, 4, 0, 4.4, -5, 5), C.cut), S(box(-4.8, 5.4, 4.4, 5, -5.8, 5.8, ''), C.red), S(box(3, 4.6, 5, 7, -1, 1), C.iron)],
-  chapel: () => [S(box(-2.6, 2.6, 0, 3, -1.9, 1.9), C.white), S(loft([[2.9, 1.7], [3.7, 1.55], [4.5, 1], [4.9, .1]], 9), C.blue), S(box(-3, -2.6, 0, 4.4, -.9, .9), C.white), S(box(-2.64, -2.58, .1, 2, -.5, .5, ''), C.blue), S(box(-.08, .08, 4.8, 6, -.08, .08), C.white), S(box(-.09, .09, 5.3, 5.5, -.4, .4, ''), C.white)],
+  /* its front wall looks to −x, and is higher in the middle: there hangs the bell */
+  chapel: () => [S(box(-2.6, 2.6, 0, 3, -1.9, 1.9), C.white), S(loft([[2.9, 1.7], [3.7, 1.55], [4.5, 1], [4.9, .1]], 9), C.blue), S(box(-2.69, -2.25, 2.6, 4.5, -.95, .95), C.white), S(box(-2.67, -2.6, 0, 2.1, -.5, .5, ''), C.blue), S(box(-.08, .08, 4.8, 6, -.08, .08), C.white), S(box(-.09, .09, 5.3, 5.5, -.4, .4, ''), C.white)],
   pine: () => [S(loft([[0, .3], [4.4, .2, .2, -.5]], 6), C.bark), S(loft([[3.4, .4, .4, -.5], [4.2, 2.7, 2.5, -.7], [5.2, 2.5, 2.3, -.8], [6.6, .5, .5, -.9]], 8), C.pine)]
 };
 const TRAIN = () => [...at(SHAPES.engine(), -8.6, 0, 0), ...at(SHAPES.wagon(), -1.4, 0, 0), ...at(SHAPES.wagon(), 5.4, 0, 0), ...at(SHAPES.wagon(), 12.2, 0, 0)];
 
 /** Seen from afar only. */
-const tree = tint => [S(box(-.25, .25, 0, 2, -.25, .25, 'yYZz'), C.bark), S(hoop([[1.8, 1.2], [3.8, 2.7], [6.2, .02]], 4, 1), tint)];
-/** The houses of the village as coast/room.js has them: x0, x1, z0, z1, roof. */
-const HOUSES = [[50, 57.6, -9, -2.3, 4.5], [44, 49.6, -8.5, -2.3, 4.2], [28.4, 34, -9, -2.3, 4.3], [51, 57.6, 2.3, 8.5, 4.4], [45, 50.6, 2.3, 9, 4.6], [37.5, 44.6, 2.3, 8, 4.3], [28.4, 37, 2.3, 9, 4.2], [45, 56, -17, -10, 4], [58.5, 68, -16, -6.6, 4.4], [46, 56, 10, 17, 4.1], [58.5, 68, 6.6, 16, 4.5],
-  [34, 43, -18, -11.5, 4.1], [36, 44.6, 9.5, 16, 4.1], [57, 69, -27, -18, 4.3], [57, 70, 18, 27, 4.4], [44.8, 55, -28, -19, 3.9], [45, 56, 19, 28, 4], [28.4, 33.5, -18, -9.4, 3.9], [28.4, 35.5, 9.4, 17, 4], [2.5, 8.8, -17, -12.2, 3.9], [2.5, 9.4, 12.2, 19, 3.8], [18.6, 27.5, 12.2, 20, 3.9], [17.5, 23.5, -17, -12, 4.3], [4, 11, 21, 27.5, 3.7], [13, 20, 21.5, 28, 3.9], [22, 29, 21, 28, 3.7], [37, 46, 17.5, 25, 4.2], [54, 66, 28.5, 38, 4.8]];
+const tree = tint => [S(box(-.25, .25, 0, 2, -.25, .25, 'yYZz'), C.bark), S(hoop([[1.7, 1.3], [2.9, 2.6], [4.6, 2.2], [5.9, .5]], 6, 1), tint)];   /* a round crown: the nearest of them stand a stone's throw from the bridge */
+/** The houses of the village as coast/town.js has them (its HOUSES): x0, x1, z0, z1, roof. test/hill.test.js holds the two lists together. */
+export const VILLAGE = [[28.4, 34.5, -12.2, -3, 10.8], [43.5, 50.5, -11, -3, 9.6], [50.5, 58, -11, -3, 10.4], [28.4, 36.4, 3, 12.2, 10.8], [36.4, 44, 3, 10.5, 9.2], [44, 51, 3, 10.5, 10], [51, 58, 3, 10.5, 10.8], [58.5, 68, -16, -6, 8.9], [58.5, 68, 6, 16, 11.8],
+  [23.65, 30, -18.5, -12.2, 8], [2.5, 11, 12.2, 20, 10.8], [11, 19, 12.2, 18.5, 8.2], [19, 30, 12.2, 20, 7.6], [2.5, 8.1, -18.4, -13, 7.4], [5.9, 8.1, -13, -10.8, 13], [34.5, 43.5, -11.6, -5.2, 6.8], [17.5, 23.5, -17, -12, 8.1]], HOUSES = VILLAGE;
 
 /* ---------- What is drawn ---------- */
 /* Everything far has one material: colours that are baked, a fine grain on what is near enough, and the air between it and the eye. Its depth is
@@ -245,11 +259,11 @@ function grain() {
   a[0] = 255;
   return dots(64, 64, (x, y) => { const v = a[y * 64 + x]; return [v, v, v]; });
 }
-/** r: how dark the water is, g: how much of a crest, b: when the gold of the sun catches it. */
+/** r: how dark the water is, g: how much of a ripple, b: when the light of the sun catches it. The water is calm: a few short strokes, far apart. */
 function water() {
   const r = dice(5), a = Array.from({ length: 64 * 64 }, () => [128, 0, r() * 255]);
-  for (let i = 0; i < 30; i++) { const y = (r() * 32 | 0) * 2, x = r() * 64 | 0, n = 4 + r() * 10 | 0, c = [[112, 0], [146, 0], [146, 60], [150, 190]][r() * 4 | 0]; for (let k = 0; k < n; k++) { const p = a[y * 64 + (x + k) % 64]; p[0] = c[0]; p[1] = c[1]; } }
-  for (let y = 0; y < 64; y++) for (let x = 0; x < 64;) { const n = 3 + r() * 6 | 0, v = r() * 255; for (let k = 0; k < n && x < 64; k++, x++) a[y * 64 + x][2] = v; }
+  for (let i = 0; i < 13; i++) { const y = (r() * 32 | 0) * 2, x = r() * 64 | 0, n = 3 + r() * 7 | 0, c = [[118, 0], [140, 0], [140, 90], [146, 200]][r() * 4 | 0]; for (let k = 0; k < n; k++) { const p = a[y * 64 + (x + k) % 64]; p[0] = c[0]; p[1] = c[1]; } }
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 64;) { const n = 2 + r() * 5 | 0, v = r() * 255; for (let k = 0; k < n && x < 64; k++, x++) a[y * 64 + x][2] = v; }
   return dots(64, 64, (x, y) => a[y * 64 + x]);
 }
 
@@ -272,6 +286,14 @@ function sky() {
   }
   const t = new THREE.DataTexture(a, W, H, THREE.RedFormat); t.unpackAlignment = 1; t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.magFilter = t.minFilter = THREE.NearestFilter; t.needsUpdate = true;
   return t;
+}
+
+/** A flat outline cut into triangles: [[x, z]…] → [[x, z]…], three corners each. */
+function cut(points) {
+  const area = points.reduce((s, [x, z], i) => { const [a, b] = points[(i + 1) % points.length]; return s + x * b - a * z; }, 0), p = area < 0 ? [...points].reverse() : [...points], out = [];
+  const side = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), holds = (q, a, b, c) => side(a, b, q) >= 0 && side(b, c, q) >= 0 && side(c, a, q) >= 0;
+  for (let found = true; p.length > 3 && found;) { found = false; for (let i = 0; i < p.length && !found; i++) { const a = p[(i + p.length - 1) % p.length], b = p[i], c = p[(i + 1) % p.length]; if (side(a, b, c) <= 0 || p.some(q => q !== a && q !== b && q !== c && holds(q, a, b, c))) continue; out.push(a, b, c); p.splice(i, 1); found = true; } }
+  return p.length === 3 ? [...out, ...p] : out;
 }
 
 /** What each region has itself besides its own landmarks, how much of the ground round it, and whether water lies under it. */
@@ -339,8 +361,12 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     })), { cull: false }).name = 'far sun';
   }
 
-  /* ---------- The sea: one water, from under the feet to the horizon, with the road of gold under the sun ---------- */
-  const seaLook = { sea: { value: new THREE.Color() }, crest: { value: new THREE.Color() }, gold: { value: new THREE.Color() }, drift: { value: new THREE.Vector2() }, eye: { value: new THREE.Vector3() } };
+  /* ---------- The ground and the water ---------- */
+  /* Under everything lies land, out to the horizon: whatever height one looks from, no water goes that far. The water is the bay and nothing else, and
+     it is drawn over the ground, so it ends where its outline ends. Far off it takes the colour of the sky over the far shore, near the eye its own.
+     The light of the sun lies on it as one path of broken strokes: it begins at the far shore under the sun and comes towards the eye, few strokes near
+     and many far off, and it lies on the water only: where land is in between, there is none. */
+  const seaLook = { sea: { value: new THREE.Color() }, crest: { value: new THREE.Color() }, gold: { value: new THREE.Color() }, mirror: { value: new THREE.Color() }, land: { value: new THREE.Color() }, drift: { value: new THREE.Vector2() }, eye: { value: new THREE.Vector3() } };
   {
     /* No corner right under the eye, and none straight to its side: there w is 0, and a corner like that is not drawn right everywhere. */
     const pos = [], rings = [40, 110, 260, 600, 1400, 3400, 9000], n = 18, p = (r, k) => pos.push(Math.sin(k / n * TAU + .123) * r, 0, -Math.cos(k / n * TAU + .123) * r);
@@ -348,12 +374,29 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     rings.slice(1).forEach((r, i) => { const q = rings[i]; for (let k = 0; k < n; k++) { p(q, k); p(r, k + 1); p(r, k); p(q, k); p(q, k + 1); p(r, k + 1); } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     put(new THREE.Mesh(g, new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, uniforms: { ...air, ...seaLook, map: { value: waterMap } },
-      vertexShader: `uniform vec3 eye; uniform vec2 drift; varying vec2 g, r; varying vec3 a; varying float h; ${FAR_GLSL}
-        void main() { vec4 w = modelMatrix * vec4(position + vec3(eye.x, 0., eye.z), 1.); vec3 d = w.xyz - cameraPosition; h = airy(d, a); a *= h; g = (position.xz + eye.xz) / 12. + drift; r = vec2(dot(d.xz, sunward.xz), dot(d.xz, vec2(-sunward.z, sunward.x))); gl_Position = placedFar(w); }`,
-      fragmentShader: `uniform sampler2D map; uniform vec3 sea, crest, gold; varying vec2 g, r; varying vec3 a; varying float h;
-        void main() { vec3 t = texture2D(map, g).rgb; vec3 c = mix(sea * (t.r * 1.2 + .4), crest, t.g) * (1. - h) + a; float k = 1. - abs(r.y) / (5. + .075 * r.x); if (r.x > 6. && t.b < k * .86) c = mix(gold, c, .12); gl_FragColor = vec4(c, 1.); }`
-    })), { cull: false }).name = 'far sea';
+      side: THREE.DoubleSide, uniforms: { ...air, land: seaLook.land, eye: seaLook.eye },
+      vertexShader: `uniform vec3 eye, land, tint; varying vec3 c; ${FAR_GLSL}
+        void main() { vec4 w = modelMatrix * vec4(position + vec3(eye.x, 0., eye.z), 1.); vec3 a; float h = airy(w.xyz - cameraPosition, a); c = land * tint * (1. - h) + a * h; gl_Position = placedFar(w); }`,
+      fragmentShader: 'varying vec3 c; void main() { gl_FragColor = vec4(c, 1.); }'
+    })), { cull: false }).name = 'far ground';
+  }
+  {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(cut(BAY).flatMap(([x, z]) => [x, 0, z]), 3)); g.computeBoundingSphere();
+    put(new THREE.Mesh(g, new THREE.ShaderMaterial({
+      side: THREE.DoubleSide, depthFunc: THREE.AlwaysDepth, uniforms: { ...air, ...seaLook, map: { value: waterMap } },
+      vertexShader: `varying vec3 p; ${FAR_GLSL} void main() { vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = placedFar(w); }`,
+      fragmentShader: `uniform sampler2D map; uniform vec3 sea, crest, gold, mirror, tint, eye; uniform vec2 drift; varying vec3 p; ${FAR_GLSL.split('vec4 placedFar')[0]}
+        void main() {
+          vec3 d = p - cameraPosition, a; float l = length(d), h = airy(d, a), steep = -d.y / l;
+          vec2 at = p.zx + eye.zx - cameraPosition.zx; vec3 t = texture2D(map, at / 22. + drift).rgb, far = texture2D(map, at / 150.).rgb;
+          float k = floor(smoothstep(.012, .2, steep) * 4. + t.b * .8) / 4.;
+          vec3 c = mix(mirror, sea, min(1., k)) * (.9 + t.r * .2); c = mix(c, crest, t.g * .5);
+          vec2 r = vec2(dot(d.xz, sunward.xz), dot(d.xz, vec2(-sunward.z, sunward.x)));
+          float light = (1. - abs(r.y) / (3. + .045 * r.x)) * smoothstep(40., 110., r.x) * (.45 + .55 * step(.42, far.b));
+          if (t.b < light * mix(.46, .84, smoothstep(60., 420., r.x))) c = mix(gold, c, .16);
+          gl_FragColor = vec4(c * tint * (1. - h) + a * h, 1.);
+        }`
+    }))).name = 'far water';
   }
 
   /* ---------- The land ---------- */
@@ -376,22 +419,49 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     const ridge = (x0, x1, n, z, deep, high, tint, seed) => { let last = null; for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(x0, x1, t), e = Math.min(1, 7 * Math.min(t, 1 - t)), y = high * e * (.62 + .22 * Math.sin(i * 1.7 + seed) + .16 * Math.sin(i * .73 + seed * 2)), now = [[x, .5, z + deep], [x + 6 * Math.sin(i * 2.3), y * .55, z + deep * .42], [x, y, z]]; if (last) for (let k = 0; k < 2; k++) p.quad(now[k + 1], last[k + 1], last[k], now[k], tint, { grain: 40 }); last = now; } };
     ridge(-720, 760, 30, -640, 200, 62, C.hill, 1); ridge(-900, 900, 26, -1250, 300, 190, C.ridge, 4);
   }, { name: 'north' });
+  /* The land round the bay, in the south and in the west: from every station of the shore a row of points goes inland. A strand, a road along it, then
+     slopes with olives and pines, a few farmhouses, a small village, and hills that close the view. deg: which way inland is, 0 south, 90 west. */
   mesh(p => {
-    for (const [x, z, r, h] of [[-420, 1050, 130, 58], [-250, 1130, 90, 34], [-1050, 1500, 190, 90], [430, 900, 300, 120], [250, 700, 160, 60]]) { const n = 9, q = (k, f) => { const a = k / n * TAU; return [x + Math.sin(a) * r * f * (1 + .18 * Math.sin(k * 5)), 0, z - Math.cos(a) * r * f * .5]; }; for (let k = 0; k < n; k++) { const a = q(k, 1), b = q((k + 1) % n, 1), c = q((k + 1) % n, .45), d = q(k, .45); d[1] = h * .7; c[1] = h * .7; p.quad(d, c, b, a, C.ridge, { grain: 40 }); p.tri([x, h, z], c, d, C.hill2, { grain: 40 }); } }
+    const D = [0, 6, 15, 20, 46, 110, 220, 380, 600, 800], STATIONS = [[90, 50, 0], [60, 50, 0], [31, 50, 0], [26, 62, 0], [6, 70, 0], [-40, 80, 0], [-110, 98, 0], [-200, 122, 0], [-300, 140, 0], [-410, 148, 0], [-520, 140, 0], [-620, 116, 0], [-710, 76, 12], [-780, 30, 35], [-835, -20, 58],
+      [-868, -62, 78], [-874, -88, 90], [-884, -104, 90], [-886, -146, 90], [-886, -300, 90], [-886, -450, 90], [-886, -610, 105], [-870, -760, 150]];
+    const V = STATIONS.map(([x, z, deg]) => D.map(d => { const a = Math.min(90, x + d * -Math.sin(deg * R)), b = z + d * Math.cos(deg * R); return [a, d || x > 30 ? rim(a, b) : 1, b]; }));
+    const greens = [C.south, C.south2, C.south3], o = { grain: 14 }, road = i => i >= 1 && i < 12;
+    for (let i = 0; i + 1 < V.length; i++) for (let k = 0; k + 1 < D.length; k++) {
+      const a = V[i][k], b = V[i][k + 1], c = V[i + 1][k + 1], d = V[i + 1][k], tint = k === 0 ? C.strand : k === 2 && road(i) ? C.road : greens[(i * 2 + k * 5 + (k > 5 ? 1 : 0)) % 3];
+      if (i + k & 1) p.tri(a, c, b, tint, o).tri(a, d, c, tint, o); else p.tri(a, d, b, tint, o).tri(d, c, b, tint, o);
+    }
+    /* the strand goes down into the water, and the hollow behind the neck of the tower is dry ground */
+    for (let i = 2; i + 1 < 18; i++) { const [a, , b] = V[i][0], [c, , e] = V[i + 1][0], s = (STATIONS[i][2] + STATIONS[i + 1][2]) / 2 * R, x = Math.sin(s) * 5, z = -Math.cos(s) * 5; p.quad([a, 1, b], [c, 1, e], [c + x, -1.5, e + z], [a + x, -1.5, b + z], C.strand, { grain: 9 }); }
+    p.quad([-884, 1, -146], [-884, 1, -103], [-766, 1, -103], [-766, 1, -146], C.south3, o);
+    /* where the road leaves the village: over the low ground behind the gardens */
+    p.quad([56, 1.06, 50], [56, 1.06, 64], [61, 1.06, 64], [61, 1.06, 50], C.road, o);
+    const on = (i, k, s, t) => { const q = (a, b, e) => a.map((v, j) => lerp(v, b[j], e)); return q(q(V[i][k], V[i + 1][k], s), q(V[i][k + 1], V[i + 1][k + 1], s), t); };
+    /* olives low down, pines higher up */
+    const sprig = tint => [S(hoop([[.4, 1.3], [3.2, 2.6], [6.2, .02]], 3), tint)];
+    for (let n = 0; n < 32; n++) { const i = 1 + (rnd() * 20 | 0), k = 3 + (rnd() * 3.4 | 0), [x, y, z] = on(i, k, rnd(), .1 + rnd() * .8), pine = k > 4 || n % 5 === 0; p.add(sprig(pine ? C.pine : C.olive), x, y - 1, z, n, pine ? 1.5 + rnd() * .9 : .9 + rnd() * .5); }
+    /* farmhouses beside the road, and the village across the water: white cubes like those of the coast, each with its blue door to the bay */
+    const cot = (w, d, h) => [S(box(-w / 2, w / 2, -4, h, -d / 2, d / 2), C.white), S(box(-w / 2 - .2, w / 2 + .2, h, h + .3, -d / 2 - .2, d / 2 + .2), C.silo), S(box(-.6, .6, 0, 2.3, -d / 2 - .06, -d / 2, 'xXyYZ'), C.blue), S(box(w / 4 - .5, w / 4 + .5, h - 2.2, h - 1, -d / 2 - .06, -d / 2, 'xXyYZ'), C.blue)];
+    for (const [i, s, w, d, h] of [[5, .3, 9, 7, 4.2], [6, .55, 8, 6, 6.6], [8, .5, 10, 7, 4], [10, .4, 8, 7, 6.4], [12, .5, 9, 6, 4.2]]) { const [x, y, z] = on(i, 4, s, .12); p.add(cot(w, d, h), x, y, z); }
+    { const [x, y, z] = on(7, 4, .1, .1); for (const [dx, dz, w, d, h] of [[0, 0, 9, 8, 6.6], [12, 3, 8, 7, 4], [-11, 2, 8, 7, 6.8], [5, 13, 9, 7, 7], [-7, 14, 8, 8, 4.2], [20, 12, 8, 6, 6.4], [-20, 12, 7, 7, 4], [8, 26, 10, 7, 6.6], [-10, 27, 8, 7, 6.8], [26, 25, 8, 6, 4]]) p.add(cot(w, d, h), x + dx, rim(x + dx, z + dz), z + dz);
+      p.add(SHAPES.chapel(), x - 26, rim(x - 26, z + 24), z + 24, Math.PI / 2, 1.7); p.add(sprig(C.pine), x + 33, rim(x + 33, z + 8) - 1, z + 8, 1, 2.2); p.add(sprig(C.pine), x - 34, rim(x - 34, z + 10) - 1, z + 10, 2, 1.9); }
   }, { name: 'south' });
+  /* Higher hills behind them, far off: they close the south and the west, and the sun stands over them. */
+  mesh(p => {
+    for (const [x, z, r, h] of [[-420, 1050, 330, 150], [-60, 1130, 260, 120], [-1050, 900, 300, 170], [430, 900, 300, 130], [-1500, 300, 340, 190], [-1650, -300, 380, 230], [-1400, -900, 300, 170], [-760, 1300, 300, 140]]) { const n = 9, q = (k, f) => { const a = k / n * TAU; return [x + Math.sin(a) * r * f * (1 + .18 * Math.sin(k * 5)), 0, z - Math.cos(a) * r * f * (1 + .18 * Math.cos(k * 3))]; }; for (let k = 0; k < n; k++) { const a = q(k, 1), b = q((k + 1) % n, 1), c = q((k + 1) % n, .45), d = q(k, .45); d[1] = h * .7; c[1] = h * .7; p.quad(d, c, b, a, C.ridge, { grain: 40 }); p.tri([x, h, z], c, d, C.hill2, { grain: 40 }); } }
+  }, { name: 'ranges' });
   /* The hills behind the village, and for everybody else the hill of the chapel and the village itself. */
   mesh(p => {
-    const xs = self === 'coast' ? [104, 122, 146, 180, 230, 300, 400, 560] : [40, 56, 67, 77, 94, 108, 126, 146, 180, 230, 300, 400, 560], zs = [-420, -330, -250, -180, -120, -80, -50, -26, -9, 9, 26, 50, 90, 140, 200, 280, 420];
-    const v = (x, z) => [x, x < 60 ? 1 : east(x, z), z], tint = (x, z) => x > 70 && x < 112 && Math.abs(z) < 40 ? C.olive : ['#c99a68', '#c29062', '#cb9d62', '#b79a5c'][Math.abs(Math.round(x * 7 + z * 3)) % 4];
-    for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) { if (xs[i] < 90 && (zs[j] < -50 || zs[j] > 49)) continue; const a = v(xs[i], zs[j]), b = v(xs[i], zs[j + 1]), c = v(xs[i + 1], zs[j + 1]), d = v(xs[i + 1], zs[j]), k = tint(xs[i], zs[j]); p.tri(a, b, c, k, { grain: 14 }).tri(a, c, d, k, { grain: 14 }); }
+    const xs = self === 'coast' ? [90, 104, 122, 146, 180, 230, 300, 400, 560] : [40, 56, 67, 77, 94, 108, 126, 146, 180, 230, 300, 400, 560], zs = [-420, -330, -250, -180, -120, -80, -50, -26, -9, 9, 26, 50, 90, 140, 200, 280, 420];
+    const v = (x, z) => [x, x < 60 ? 1 : Math.max(east(x, z), z > 50 ? rim(x, z) : 0), z], tint = (x, z) => z > 49 ? [C.south, C.south2, C.south3][Math.abs(Math.round(x * 7 + z * 3)) % 3] : x > 70 && x < 112 && Math.abs(z) < 40 ? C.olive : ['#c99a68', '#c29062', '#cb9d62', '#b79a5c'][Math.abs(Math.round(x * 7 + z * 3)) % 4];
+    for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) { if (xs[i] < 90 && (zs[j] < -50 || zs[j] > 49) || self === 'coast' && xs[i] < 104 && zs[j] >= -50 && zs[j + 1] <= 50) continue; const a = v(xs[i], zs[j]), b = v(xs[i], zs[j + 1]), c = v(xs[i + 1], zs[j + 1]), d = v(xs[i + 1], zs[j]), k = tint(xs[i], zs[j]); p.tri(a, b, c, k, { grain: 14 }).tri(a, c, d, k, { grain: 14 }); }
     for (let i = 0; i < 18; i++) { const x = 118 + rnd() ** 1.6 * 330, z = (rnd() - .5) * 560; p.add(tree(i % 3 ? C.olive : C.pine), x, east(x, z) - .8, z, i, .8 + rnd() * .7); }
-    p.quad([90, 1, 420], [90, -2, 426], [560, -2, 426], [560, 60, 420], C.earth); p.quad([90, 1, 50], [84, -1.5, 50], [84, -1.5, 420], [90, 1, 420], C.sand);
+    p.quad([90, 1, 420], [90, -2, 426], [560, -2, 426], [560, 60, 420], C.earth);
   }, { name: 'east', region: 'coast', own: self === 'coast' });
   if (self !== 'coast') mesh(p => {
-    p.add([S(box(-11.5, 90, -2, .96, -46, 50, 'y'), C.road), S(box(-60, -11.5, -2, 1, -2.5, 2.5, 'y'), C.road), S(disc(-2, 1, 10, 10, 14, -58, 0), C.road), S(disc(-2, 1, 4, 4, 10, -70.5, 0), C.road), S(box(-68, -60, -2, 1, -2.2, 2.2, 'y'), C.road)]);
+    p.add([S(box(-11.5, 90, -2, .96, -46, 43, 'y'), C.road), S(box(30, 90, -2, .96, 43, 50, 'y'), C.road), S(box(-60, -11.5, -2, 1, -2.5, 2.5, 'y'), C.road), S(disc(-2, 1, 10, 10, 14, -58, 0), C.road), S(disc(-2, 1, 4, 4, 10, -70.5, 0), C.road), S(box(-68, -60, -2, 1, -2.2, 2.2, 'y'), C.road)]);
     p.add(HOUSES.map(([x0, x1, z0, z1, y]) => S(box(x0, x1, 0, y + .4, z0, z1), C.white))); p.add(HOUSES.filter((_, i) => i % 2).map(([x0, x1, z0, z1, y]) => S(box(x0 - .06, x0, 1.2, 3.1, (z0 + z1) / 2 - .7, (z0 + z1) / 2 + .7, 'XyYzZ'), C.blue)));
     p.add([S(box(58, 68, 0, 5, -6, 6), C.white), S(loft([[1, .5], [4, .3], [4.4, 3.4], [6.4, 3], [7.6, .6]].map(([y, r]) => [y, r, r, 14, 0]), 8), C.pine)]);
-    p.add(SHAPES.chapel(), 91, 17, -7); p.add(SHAPES.pine(), 79, 17, 6); p.add(SHAPES.lighthouse(), -70.5, 1, 0);
+    p.add(SHAPES.chapel(), 88, 17, -4.4); p.add(SHAPES.pine(), 82, 17, 4, 0, 1.4); p.add(SHAPES.lighthouse(), -70.5, 1, 0);
   }, { name: 'village', region: 'coast' });
 
   /* The mountains. Their feet are the quarry, and in the west the plateau. */
@@ -480,7 +550,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
 
   /* ---------- Lights: seen from as far as they burn, never smaller than two dots ---------- */
   const LAMPS = { lighthouse: [], tolls: [], train: [], cable: [], lights: [], tower: [], sun: [] }, lamp = (g, x, y, z, r = .5, c = '#ffe9a0') => LAMPS[g].push([x, y, z, r, c]);
-  if (self !== 'coast') { lamp('lighthouse', -70.5, 15, 0, 1.6, '#fff3c0'); lamp('tolls', 9.6, 4, -44, .5); for (const [x0, , z0, z1] of HOUSES.filter((_, i) => i % 2 === 0)) lamp('sun', x0 - .2, 3, (z0 + z1) / 2, .5); lamp('sun', 88.4, 19, -7, .4); }
+  if (self !== 'coast') { lamp('lighthouse', -70.5, 15, 0, 1.6, '#fff3c0'); lamp('tolls', 9.6, 4, -44, .5); for (const [x0, , z0, z1] of HOUSES.filter((_, i) => i % 2 === 0)) lamp('sun', x0 - .2, 3, (z0 + z1) / 2, .5); lamp('sun', 84.9, 18.5, -3.6, .4); }
   if (self !== 'plain') { lamp('train', 6, 4.4, -98.8, .6); lamp('train', -4, 4.6, -105, .5); lamp('train', 16, 4.6, -105, .5); lamp('train', -78, 4, -105, .4); }
   if (self !== 'mountain') for (const [x, y, z] of [[-517, 21.6, -105], [-517, 21.6, -115], [-564, 42, -105], [-564, 42, -115], [-590, 32, -100], [-590, 32, -120], [-446, 8, -106]]) lamp('cable', x, y, z, .7, '#ffd98a');
   if (self !== 'plateau') { lamp('cable', -627, 55.6, -105, .7, '#ffd98a'); lamp('cable', -627, 55.6, -115, .7, '#ffd98a'); for (let i = 0; i < 10; i++) lamp('lights', -677 - i * 8, 54.4, -113, .7); for (let i = 0; i < 5; i++) lamp('lights', -714 + i * 12, 52.6, -117.6, .6); lamp('lights', -637, 53, -92, .6); lamp('lights', -655, 53, -84, .6); lamp('lights', -755, 61, -114, .7); lamp('lights', -755, 61, -106, .7); }
@@ -523,9 +593,9 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     if (Math.abs(x - last.x) + Math.abs(z - last.z) < 1.5 && Math.abs(night - last.night) < .004) return;
     Object.assign(last, { x, z, night });
     const a = far.air = airAt(x, z, night), set = (c, v) => c.setRGB(v[0], v[1], v[2]);
-    set(air.haze.value, a.haze); set(air.warm.value, a.warm); set(seaLook.sea.value, a.sea); set(seaLook.crest.value, a.crest); set(seaLook.gold.value, a.gold); set(scene.background, a.sky[0]);
+    set(air.haze.value, a.haze); set(air.warm.value, a.warm); set(seaLook.sea.value, a.sea); set(seaLook.crest.value, a.crest); set(seaLook.gold.value, a.gold); set(seaLook.land.value, a.land); set(seaLook.mirror.value, a.sea.map((v, i) => lerp(a.sky[5][i], v, .42))); set(scene.background, a.sky[0]);
     air.tint.value.setRGB(lerp(1, .3, night), lerp(1, .34, night), lerp(1, .62, night));
-    const deep = a.sea.map((v, i) => lerp(v, a.haze[i], .9));
+    const deep = a.land.map((v, i) => lerp(v, a.haze[i], .9));
     const dye = (c, i) => c.forEach((v, k) => { palette[i * 4 + k] = v * 255; }); [...a.sky, ...a.cloud, deep].forEach(dye); a.sky.forEach((c, i) => dye(c.map((v, k) => lerp(v, [.86, .9, 1][k], night * .8)), 16 + i)); paint.needsUpdate = true;
     [...a.glow, ...a.disc].forEach((c, i) => set(sunColours.value[i], c)); { const [x, y, z] = sunAt(), l = Math.hypot(x, z); sunWay.value.set(x, y, z); air.sunward.value.set(x / l, 0, z / l); }
     if (lights) { set(lampLight.color, a.lamp); set(ambient.color, a.ambient); }

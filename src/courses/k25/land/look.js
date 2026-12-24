@@ -1,22 +1,45 @@
-/* How an automaton on the ground looks (floor.js): stone discs with black rings, brass strips that end in a big point, plates, sockets with a
-   wire, the lantern and the post. All of it is drawn in the measures of plan.js, on the page, and the group is turned once to lie in the world.
-   Rails and discs are painted by a small shader of their own, so that a line stays a clean line at any size and a colour can change at no cost.
+/* How an automaton on the ground looks (floor.js). It is one thing that somebody built into the ground, of four materials: dark iron that holds
+   everything, pale stone for the discs, brass for the arrows, and enamel for whatever carries a letter. A plate sits in an iron frame in its arrow,
+   goes down a little under a foot and comes up again, and never lower than its frame. All of it is drawn in the measures of plan.js, on the page,
+   and the group is turned once to lie in the world. From above it is the drawing of the exam.
 
-     createLook(game, plan) → { group, disc(id) name(id, words) mark(id) rail(key) plate(from, letter) socket(from, letter) lantern post strip sand(k), …, update }
-     Every piece has fields that say how it wants to be (on, dim, glow …), and update(dt, time) brings it there. floor.js only sets them. */
+   What it costs: the discs with their short names are one thing to draw, all arrows with the > one, everything that carries writing (plates, the
+   plates with the names, sockets, the «?») one. With the lantern and the post a machine is at most twelve. Every letter and name is on one small
+   sheet (createAtlas).
+
+     createLook(game, plan) → { group, near, discs, arms, rails, plates, sockets, set(list, now), plate(from, letter), socket(from, letter), reel, lantern, post,
+                                sand(k), awake, update(dt, time, far), now() }
+     Every piece has fields that say how it wants to be, and update() brings it there. floor.js only sets them:
+       disc    on named twice glow much gold words (then paint())   trod: somebody stands on it, it gives and a ring of light runs outwards
+               lift spin hide: for discs.js, which brings them up out of the ground and turns them over
+               A name of four letters or more is on an enamel plate at the rim (plan.label), where no foot and no lantern covers it, and is as
+               large as the letters on the arrows. A short one (q_0) stands in the disc, and then the plate keeps the long one
+       rail    on dim glow much   flow 0…1: light runs along its groove   light: metres from its tail where a lamp is now, or null   shine = -1: once along it
+       plate   on side ('none' 'word' 'letter') word down glow dim   shake = 1: it does not count, it rattles in its frame and stays up
+               g: a group that is where the plate is, for whoever writes on it himself. g.children[0].scale: how large it is beside size.plate
+       socket  on empty to glow dim lit    to: its arrow lies somewhere, and the tile is gone, as on paper
+     awake     false: nobody is at work on it, and it lies there dull. true: its brass shines
+     stroke(pts, width, { long, wide, edge, upto }) → a strip along points as a geometry (position, at, ink), for rails.js */
 import * as THREE from 'three';
 import { batch, flat } from '../../../engine/batch.js';
 import { INK } from '../../../engine/ink.js';
-import { dice, texture } from '../../../engine/paint.js';
+import { dice, sheet, texture } from '../../../engine/paint.js';
 import { block, loft } from '../../../engine/shapes.js';
+import { lay as spell } from '../../../engine/writing.js';
 import { along } from '../../../ui/drawing.js';
-import { paint, pipe, tones } from '../../../world/kit.js';
-import { RISE } from './plan.js';
+import { paint, pipe } from '../../../world/kit.js';
+import { RISE, short } from './plan.js';
 
 export const TINT = { brass: '#eaae2c', stone: '#f1deb4', cream: '#fff0c8', hot: '#ffd21f', bad: '#f0412a', good: '#3fae58', sand: '#edb98a' };
-const NOTCH = .26, PLATE = .1, FINE = 120, NONE = new THREE.Vector4(0, 0, 0, 0);
+/* PLATE: how high a plate stands, SINK: how far it goes down, BED: how high its frame is, RIM: how far the frame reaches round it. */
+const NOTCH = .26, PLATE = .1, SINK = .034, BED = .05, RIM = .075, FINE = 120, NONE = new THREE.Vector4(0, 0, 0, 0);
+const MOST = 32, DISCS = 24, CAPS = 160, PX = 64, FONT = 'Zero, Handjet, Commissioner, sans-serif';
 const colour = c => new THREE.Color(c), ease = (now, to, dt, speed) => { const v = now + (to - now) * (1 - Math.exp(-dt * speed)); return Math.abs(v - to) < .002 ? to : v; };
 const clock = { value: 0 };   /* one for every floor there is */
+const vec4s = n => Array.from({ length: n }, () => new THREE.Vector4());
+const known = new Map(), rgb = c => { if (!known.has(c)) known.set(c, colour(c)); return known.get(c); };
+/** Something heavy on a spring: it goes to `to`, a little too far, and settles. o: { h, v } */
+const spring = (o, to, dt, stiff = 520, damp = 24) => { const t = Math.min(dt, .03); o.v += ((to - o.h) * stiff - o.v * damp) * t; o.h += o.v * t; return o.h; };
 
 /* ---------- Lines that lie on the ground ---------- */
 
@@ -63,22 +86,96 @@ export function stroke(pts, width, { long = 0, wide = 0, edge = .07, upto = Infi
   return g;
 }
 
-/** glow: a colour and how much of it. dim: 0 to 1, only half there. run: how strongly the small points run along it. shine: metres, where a light is. */
-const strip = (tint = TINT.brass) => new THREE.ShaderMaterial({
+/** The same strip as two layers of corners: the brass, and the iron it lies in. */
+function strip(pts, width, o = {}) {
+  const out = [[], []], g = stroke(pts, width, { ...o, edge: o.edge ?? .085 }), p = g.attributes.position.array, a = g.attributes.at.array, k = g.attributes.ink.array;
+  for (let i = 0; i < k.length; i++) out[k[i]].push(p[i * 3], p[i * 3 + 2], a[i * 2], a[i * 2 + 1]);
+  g.dispose();
+  return out;
+}
+/** Strips [{ layers, slot, length }] as one geometry. length 0: a plain line without a groove, like the >. */
+function woven(list, heights = [.022, .014]) {
+  const pos = [], at = [], of = [];
+  for (const layer of [1, 0]) for (const o of list) { const v = o.layers[layer]; for (let i = 0; i < v.length; i += 4) { pos.push(v[i], heights[layer], v[i + 1]); at.push(v[i + 2], v[i + 3], o.length); of.push(layer, o.slot); } }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('at', new THREE.Float32BufferAttribute(at, 3)); g.setAttribute('of', new THREE.Float32BufferAttribute(of, 2));
+  return g;
+}
+
+/** Brass in iron. For each strip, by its slot: A alpha, dim, flow · B the colour of its glow and how much · C where a lamp is on it, in metres. */
+const brass = (half = .25, long = 1.25) => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
-  uniforms: { time: clock, tint: { value: colour(tint) }, dark: { value: colour(INK) }, dull: { value: colour('#bd8f62') }, glow: { value: NONE.clone() }, dim: { value: 0 }, run: { value: 1 }, alpha: { value: 1 }, shine: { value: -9 } },
-  vertexShader: 'attribute vec2 at; attribute float ink; varying vec2 p; varying float edge; void main() { p = at; edge = ink; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform float time, dim, run, alpha, shine; uniform vec3 tint, dark, dull; uniform vec4 glow; varying vec2 p; varying float edge;
+  uniforms: { time: clock, sleep: { value: 0 }, wide: { value: half }, tip: { value: long }, tint: { value: colour(TINT.brass) }, deep: { value: colour('#a8691a') }, dark: { value: colour(INK) }, dull: { value: colour('#bd8f62') }, A: { value: vec4s(MOST) }, B: { value: vec4s(MOST) }, C: { value: vec4s(MOST) } },
+  vertexShader: `attribute vec3 at; attribute vec2 of; uniform vec4 A[${MOST}], B[${MOST}], C[${MOST}]; varying vec3 p; varying float layer; varying vec4 a, b, c;
+    void main() { p = at; layer = of.x; int i = int(of.y + .5); a = A[i]; b = B[i]; c = C[i]; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: `uniform float time, sleep, wide, tip; uniform vec3 tint, deep, dark, dull; varying vec3 p; varying float layer; varying vec4 a, b, c;
     void main() {
-      vec3 c = mix(tint, glow.rgb, glow.a);
-      float s = (p.x + abs(p.y) * .9) / .62 - time * 1.5, k = fract(s), w = fwidth(s);
-      float chevron = smoothstep(0., w, k) * (1. - smoothstep(.3, .3 + w, k)) * (1. - smoothstep(.5, 1.2, w));
-      c = mix(c, dark, chevron * run * .62);
-      c = mix(c, vec3(1., .98, .85), exp(-pow((p.x - shine) * 1.6, 2.)));
-      c = mix(mix(c, dull, dim * .85), mix(dark, dull * .6, dim * .75), edge);
-      gl_FragColor = vec4(c, alpha);
+      if (a.x < .01) discard;
+      /* A bar of brass: a groove down its middle, one shoulder in the light from the top left of the picture and the other in its own shade. */
+      float t = abs(p.y), e = fwidth(p.y), body = step(.001, p.z) * step(p.x, p.z - tip * .8), groove = (1. - smoothstep(wide * .3 - e, wide * .3 + e, t)) * step(.001, p.z);
+      vec2 across = vec2(dFdx(p.y), dFdy(p.y)); float lit = dot(across / (length(across) + 1e-6), vec2(-.55, .83)) * sign(p.y), shoulder = smoothstep(wide * .62 - e, wide * .62 + e, t) * body;
+      vec3 k = mix(tint, b.rgb, b.a * .8);
+      k = mix(k, lit > 0. ? mix(k, vec3(1., .98, .8), .6) : k * vec3(.74, .66, .6), shoulder * min(1., abs(lit) * 2.5));
+      k = mix(k, k * vec3(.7, .58, .42), groove * .85);
+      float s = p.x / .5 - time * 3., w = fwidth(s), f = fract(s), dash = smoothstep(0., w, f) * (1. - smoothstep(.45, .45 + w, f)) * (1. - smoothstep(.5, 1.2, w));
+      k = mix(k, vec3(1., .98, .82), groove * dash * a.z);
+      k = mix(k, vec3(1., .99, .88), exp(-pow((p.x - c.x) * 1.4, 2.)) * .9);
+      k = mix(k, dull, max(a.y * .85, sleep * .5));
+      if (layer > .5) k = mix(dark, dull * .6, a.y * .75);
+      gl_FragColor = vec4(k, a.x);
     }`
 });
+
+/* ---------- Every letter and name of one machine, on one sheet ---------- */
+
+/** Words round x, y on a canvas, as game.writing writes them: k pixels are a metre, size is the height of a line, never wider than most.
+    bold: so much of the size fatter, for what is read from far above, where a thin stroke falls between two pixels. */
+function scribe(g, k, text, x, y, size, most = 0, bold = 0) {
+  const measure = (t, s) => { g.font = `700 64px ${FONT}`; return g.measureText(t).width * s / 64; }, rows = String(text).split('\n');
+  let lines = rows.map(t => spell(t, size, measure)), w = Math.max(...lines.map(l => l.w));
+  if (most && w > most) { size *= most / w; lines = rows.map(t => spell(t, size, measure)); }
+  g.textBaseline = 'alphabetic'; g.lineCap = 'butt';
+  lines.forEach((l, n) => {
+    const x0 = x - l.w / 2, base = y - (lines.length - 1) * size * 1.08 / 2 + size * .35 + n * size * 1.08;
+    for (const b of l.bits) {
+      const X = (x0 + b.x) * k, Y = (base - b.up) * k;
+      if (b.sign) { const u = .051 * b.size * k; g.save(); g.translate(X + u / 2, Y - 16.3 * u); g.scale(u, u); g.lineWidth = Math.max(2.1, 1.1 / u); g.stroke(new Path2D(b.sign.d)); g.restore(); }
+      else { g.font = `700 ${b.size * k}px ${FONT}`; g.fillText(b.t, X, Y); if (bold) { g.lineJoin = 'round'; g.lineWidth = bold * b.size * k; g.strokeText(b.t, X, Y); } }
+      if (b.bar) g.fillRect(X, Y - .87 * b.size * k, b.w * k, .075 * b.size * k);
+      if (b.head) g.fillRect(X, Y + .1 * b.size * k, b.w * k, .075 * b.size * k);
+    }
+  });
+}
+/** cell(key, w, h, draw) → where a picture of w × h metres is on the sheet, a Vector4 that stays true. draw(g, k): red is ink, green is yellow paint. */
+function createAtlas() {
+  const W = 512, cells = new Map(), canvas = sheet(W, 64), map = new THREE.CanvasTexture(canvas);
+  map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter; map.generateMipmaps = true; map.anisotropy = 4; map.name = 'floor letters';   /* read from the side as well, where it lies nearly flat before the eye */
+  let x = 2, y = 2, row = 0, H = 64, dirty = false, grew = false;
+  function cell(key, w, h, draw) {
+    if (cells.has(key)) return cells.get(key).rect;
+    const pw = Math.min(W - 4, Math.ceil(w * PX)), ph = Math.ceil(h * PX);
+    if (x + pw + 2 > W) { x = 2; y += row + 4; row = 0; }
+    const c = { x, y, w: pw, h: ph, k: pw / w, draw, rect: new THREE.Vector4() };
+    cells.set(key, c); x += pw + 4; row = Math.max(row, ph);
+    while (y + row + 2 > H) { H *= 2; grew = true; }
+    for (const o of cells.values()) o.rect.set(o.x / W, 1 - o.y / H, (o.x + o.w) / W, 1 - (o.y + o.h) / H);
+    dirty = true;
+    return c.rect;
+  }
+  function paint() {
+    if (!dirty) return;
+    dirty = false;
+    if (canvas.height !== H) { canvas.height = H; map.dispose(); }
+    const g = canvas.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
+    for (const c of cells.values()) { g.save(); g.beginPath(); g.rect(c.x, c.y, c.w, c.h); g.clip(); g.translate(c.x, c.y); g.fillStyle = g.strokeStyle = '#f00'; c.draw(g, c.k); g.restore(); }
+    map.needsUpdate = true;
+  }
+  /* A letter that was drawn before its font had arrived is drawn again. */
+  if (typeof document !== 'undefined') document.fonts?.ready?.then(() => { dirty = true; });
+  /** The sheet has become higher since this was last asked: whoever copied a place on it has to copy it again. */
+  return { map, cell, paint, grown() { const yes = grew; grew = false; return yes; } };
+}
 
 /* ---------- Discs ---------- */
 let stone = null;
@@ -88,32 +185,84 @@ const grain = () => stone ??= texture(paint(48, 48, ['#ffffff', '#f3ece0', '#e4d
   for (let i = 0; i < 60; i++) { g.globalAlpha = .5; g.fillStyle = i % 3 ? '#e4d9c8' : '#d3c5b1'; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 1 + rnd() * 4, .6 + rnd() * 2, rnd() * 3, 0, 7); g.fill(); }
 }, { grain: 16 }));
 
-function plinth(r, sides = 32) {
-  const pos = [], wall = [], put = (a, d, y, w) => { pos.push(Math.sin(a) * d, y, Math.cos(a) * d); wall.push(w); };
-  for (let i = 0; i < sides; i++) {
-    const a = i / sides * 2 * Math.PI, b = (i + 1) / sides * 2 * Math.PI, R = r + .05;
-    put(0, 0, RISE, 0); put(a, r, RISE, 0); put(b, r, RISE, 0);
-    put(a, R, 0, 1); put(b, R, 0, 1); put(b, r, RISE, 1); put(a, R, 0, 1); put(b, r, RISE, 1); put(a, r, RISE, 1);
-  }
+/** All discs as one geometry. q: where a corner is on its own disc, and whether it is of the wall. home: the middle of the disc, and which one it is. */
+function plinths(states, r, sides = 32) {
+  const pos = [], q = [], home = [];
+  states.forEach((s, i) => {
+    const put = (a, d, y, wall) => { const x = Math.sin(a) * d, z = Math.cos(a) * d; pos.push(s.x + x, y, s.y + z); q.push(x, z, wall); home.push(s.x, s.y, Math.min(i, DISCS - 1)); };
+    for (let n = 0; n < sides; n++) {
+      const a = n / sides * 2 * Math.PI, b = (n + 1) / sides * 2 * Math.PI, R = r + .06;
+      put(0, 0, RISE, 0); put(a, r, RISE, 0); put(b, r, RISE, 0);
+      put(a, R, 0, 1); put(b, R, 0, 1); put(b, r, RISE, 1); put(a, R, 0, 1); put(b, r, RISE, 1); put(a, r, RISE, 1);
+    }
+  });
   const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('wall', new THREE.Float32BufferAttribute(wall, 1));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('home', new THREE.Float32BufferAttribute(home, 3));
   return g;
 }
-/** twice: 0 to 1, how much of the second ring is there. gold: the colour between the two rings. */
-const top = r => new THREE.ShaderMaterial({
-  uniforms: { r: { value: r }, map: { value: grain() }, tint: { value: colour(TINT.stone) }, dark: { value: colour(INK) }, gold: { value: colour(TINT.brass) }, glow: { value: NONE.clone() }, twice: { value: 0 } },
-  vertexShader: 'attribute float wall; varying vec2 p; varying float w; void main() { p = position.xz; w = wall; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-  fragmentShader: `uniform float r, twice; uniform sampler2D map; uniform vec3 tint, dark, gold; uniform vec4 glow; varying vec2 p; varying float w;
+/** For each disc: T lift, spin, size, how far it has given · G the colour of its light and how much · H the colour between its two rings, and how much of
+    the second ring is there · N where its name is on the sheet · J how much of the name is there, how far the ring of light has run (below 0: none),
+    and how wide and high the name is written. box: where the middle of a name is on its disc. */
+const stoneware = (r, sheet, box) => new THREE.ShaderMaterial({
+  uniforms: { r: { value: r }, sleep: { value: 0 }, map: { value: grain() }, sheet: { value: sheet }, box: { value: box }, tint: { value: colour(TINT.stone) }, dark: { value: colour(INK) }, T: { value: vec4s(DISCS) }, G: { value: vec4s(DISCS) }, H: { value: vec4s(DISCS) }, N: { value: vec4s(DISCS) }, J: { value: vec4s(DISCS) } },
+  vertexShader: `attribute vec3 q, home; uniform vec4 T[${DISCS}], G[${DISCS}], H[${DISCS}], N[${DISCS}], J[${DISCS}]; varying vec3 p; varying vec4 g, h, n, j;
+    void main() {
+      int i = int(home.z + .5); vec4 t = T[i]; p = q; g = G[i]; h = H[i]; n = N[i]; j = J[i];
+      vec3 l = vec3(q.x, position.y - t.w * step(.01, position.y), q.y) * t.z;
+      float c = cos(t.y), s = sin(t.y); l.yz = vec2(l.y * c - l.z * s, l.y * s + l.z * c);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(home.x + l.x, l.y + t.x, home.y + l.z, 1.);
+    }`,
+  fragmentShader: `uniform float r, sleep; uniform sampler2D map, sheet; uniform vec3 tint, dark; uniform vec2 box; varying vec3 p; varying vec4 g, h, n, j;
     float band(float d, float a, float b, float e) { return smoothstep(a - e, a + e, d) * (1. - smoothstep(b - e, b + e, d)); }
     void main() {
-      float d = length(p) / r, e = fwidth(d) * .6, turn = fract(atan(p.x, -p.y) / 6.2831853 + 1.);
-      vec3 c = tint * texture2D(map, p * .42).rgb;
-      c = mix(c, glow.rgb, glow.a * (.35 + .65 * smoothstep(.1, .95, d)));
-      float there = step(turn, twice);
-      c = mix(c, gold, there * band(d, .815, .94, e));
+      float d = length(p.xy) / r, e = fwidth(d) * .6, turn = fract(atan(p.x, -p.y) / 6.2831853 + 1.);
+      vec3 c = tint * mix(vec3(1.), texture2D(map, p.xy * .42).rgb, .6) * (1. - .16 * sleep);
+      c = mix(c, g.rgb, g.a * (.14 + .86 * smoothstep(.4, .9, d)));
+      /* The stone lies in its collar: light on the edge that looks to the top left, shade under the one opposite. */
+      float lit = dot(p.xy / (length(p.xy) + 1e-5), vec2(-.55, -.83));
+      c = mix(c, lit > 0. ? vec3(1., .98, .9) : c * vec3(.62, .55, .52), band(d, .85, .93, e) * min(1., abs(lit) * 1.6) * .75);
+      if (j.y >= 0.) c = mix(c, vec3(1., .97, .74), band(d, j.y - .2, j.y, e * 2.) * (1. - j.y * j.y) * .9);
+      vec2 u = (p.xy - box) / j.zw + .5, v = clamp(u, 0., 1.);
+      c = mix(c, dark, smoothstep(.25, .6, texture2D(sheet, vec2(mix(n.x, n.z, v.x), mix(n.y, n.w, v.y)), -.9).r) * step(abs(u.x - .5), .5) * step(abs(u.y - .5), .5) * j.x * (1. - .3 * sleep));
+      float there = step(turn, h.a);
+      c = mix(c, h.rgb, there * band(d, .815, .94, e));
       c = mix(c, dark, there * band(d, .765, .82, e));
-      c = mix(c, dark, smoothstep(.93 - e, .93 + e, d));
-      gl_FragColor = vec4(mix(c, dark, w), 1.);
+      c = mix(c, dark, smoothstep(.925 - e, .925 + e, d));
+      gl_FragColor = vec4(mix(c, dark, p.z), 1.);
+    }`
+});
+
+/* ---------- Whatever carries a letter: a box, with its picture on top ---------- */
+function crate() {
+  const pos = [], nor = [], uv = [], face = (n, ...c) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...c[i].slice(0, 3)); nor.push(...n); uv.push(c[i][3] ?? 0, c[i][4] ?? 0); } };
+  face([0, 1, 0], [-.5, 1, -.5, 0, 0], [-.5, 1, .5, 0, 1], [.5, 1, .5, 1, 1], [.5, 1, -.5, 1, 0]);
+  face([0, 0, 1], [-.5, 0, .5], [.5, 0, .5], [.5, 1, .5], [-.5, 1, .5]); face([0, 0, -1], [.5, 0, -.5], [-.5, 0, -.5], [-.5, 1, -.5], [.5, 1, -.5]);
+  face([1, 0, 0], [.5, 0, .5], [.5, 0, -.5], [.5, 1, -.5], [.5, 1, .5]); face([-1, 0, 0], [-.5, 0, -.5], [-.5, 0, .5], [-.5, 1, .5], [-.5, 1, -.5]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setAttribute('cell', new THREE.InstancedBufferAttribute(new Float32Array(CAPS * 4), 4)); g.setAttribute('coat', new THREE.InstancedBufferAttribute(new Float32Array(CAPS * 4), 4));
+  return g;
+}
+/** coat: its colour, and how strong the ink on it is. Below 0 there is no box, only the marks, and −1 − k says how strong they are. */
+const enamel = sheet => new THREE.ShaderMaterial({
+  side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { sheet: { value: sheet }, sleep: { value: 0 }, dark: { value: colour(INK) }, hot: { value: colour(TINT.hot) }, ground: { value: colour('#d9b48c') } },
+  vertexShader: `attribute vec4 cell, coat; varying vec2 at; varying vec4 where, paint; varying vec3 n;
+    void main() { at = uv; where = cell; paint = coat; n = normal; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }`,
+  fragmentShader: `uniform sampler2D sheet; uniform float sleep; uniform vec3 dark, hot, ground; varying vec2 at; varying vec4 where, paint; varying vec3 n;
+    void main() {
+      float top = step(.5, n.y);
+      vec3 c = paint.rgb * (.72 + .28 * max(0., n.y) + .08 * n.z) * (1. - .14 * sleep);
+      vec4 m = texture2D(sheet, vec2(mix(where.x, where.z, at.x), mix(where.y, where.w, at.y)), -.9) * step(where.x + 1e-5, where.z);
+      vec2 px = min(at, 1. - at) / (fwidth(at) + 1e-6); float line = min(px.x, px.y);
+      if (paint.a < 0.) {
+        float k = -1. - paint.a;
+        if (top < .5 || max(m.r, m.g) < .45) discard;
+        c = m.r > m.g ? mix(ground * .78, dark, k) : mix(ground * 1.06, hot, k);
+      } else {
+        c = mix(c, vec3(1.), top * step(line, 1.) * .5 * step(.5, paint.a));   /* the edge of the enamel catches the light */
+        c = mix(c, dark, top * smoothstep(.25, .6, m.r) * paint.a);
+      }
+      gl_FragColor = vec4(c, 1.);
     }`
 });
 
@@ -123,65 +272,81 @@ const halo = tint => new THREE.ShaderMaterial({
   vertexShader: 'varying vec2 p; void main() { p = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: 'uniform vec3 tint; uniform float much; varying vec2 p; void main() { float k = max(0., 1. - length(p)); gl_FragColor = vec4(tint * k * k * much, 1.); }'
 });
-
 const shade = ([, ny, nz]) => { const k = .74 + .26 * Math.max(0, ny) + .08 * nz; return [k, k * .98, k * 1.02]; };
 /** Parts [shape, colour] as one thing with a black outline. */
 function thing(parts, line = .025) { const b = batch(shade), m = flat(); for (const [s, tint, o] of parts) b.add(s, m, { tint, line: true, ...o }); return b.build({ line }); }
-const copy = (made, name, build) => { if (!made.has(name)) made.set(name, build()); const c = made.get(name).clone(); c.matrixAutoUpdate = true; return c; };
 
 export function createLook(game, plan) {
-  const { r, s, size } = plan, group = new THREE.Group(), near = new THREE.Group(), made = new Map(), P = size.plate;
+  const { r, s, size } = plan, group = new THREE.Group(), near = new THREE.Group(), P = size.plate, atlas = createAtlas(), small = Math.max(s, .62);
   /* Local x and z are x and y of the page. */
   group.position.y = plan.y; group.rotation.y = plan.face - Math.PI; group.name = 'floor'; group.add(near);
-  const lay = (g, m, x = 0, y = 0, z = 0, order = 0, into = group) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.renderOrder = order; into.add(o); return o; };
-  /** Writing that lies on the ground, or on something that lies there. */
-  const write = o => game.writing({ on: group, face: 'up', look: Math.PI, fine: FINE, ink: INK, ...o });
-  const glow = (u, tint, much, dt, speed = 10) => { if (tint) u.value.set(...colour(tint).toArray(), u.value.w); u.value.w = ease(u.value.w, much, dt, speed); };
+  const lay = (g, m, x = 0, y = 0, z = 0, order = 0, into = group) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.renderOrder = order; o.frustumCulled = false; into.add(o); return o; };
+  const glow = (v, tint, much, dt, speed = 10) => { if (tint) { const c = rgb(tint); v.set(c.r, c.g, c.b, v.w); } v.w = ease(v.w, much, dt, speed); };
+  const me = { awake: true };
+  let sleep = 0;
 
-  /* ---------- Discs, their words, the > ---------- */
-  const round = plinth(r), discs = new Map();
-  for (const q of plan.states) {
-    const m = top(r), mesh = lay(round, m, q.x, 0, q.y), d = { id: q.id, on: true, k: 1, twice: false, glow: null, much: 0, gold: TINT.brass, named: true, words: q.name, mesh };
-    d.paint = () => { const w = r * 1.4, h = r * .42; d.sign?.remove(); d.sign = write({ at: { x: q.x, y: RISE, z: q.y + r * .2 }, w, h, draw: p => p.text(d.words, w / 2, h / 2, { size: r * .4, wide: w * .97 }) }); };
+  /* ---------- Discs, their names, the > ---------- */
+  const discs = new Map(), M = stoneware(r, atlas.map, new THREE.Vector2(0, r * .2)), U = M.uniforms, stones = plan.states.length ? lay(plinths(plan.states, r), M) : null;
+  plan.states.forEach((q, n) => {
+    const i = Math.min(n, DISCS - 1), d = { id: q.id, on: true, k: 1, twice: false, ring: 0, glow: null, much: 0, gold: TINT.brass, named: true, words: q.name, trod: false, was: false, wave: -1, give: { h: 0, v: 0 }, lift: 0, spin: 0, hide: false, cell: NONE };
+    /* q_0 is read from as far as a whole word: what is short is written large. */
+    const tag = plan.label(q.id);
+    d.paint = () => {
+      const all = String(d.words ?? ''), brief = short(all), words = tag && !brief ? '' : all, w = d.w = r * (brief ? .9 : 1.46), h = d.h = r * (brief ? .74 : .5);
+      d.cell = words.trim() ? atlas.cell(`name ${words}`, w, h, (g, k) => scribe(g, k, words, w / 2, h / 2, r * (brief ? .62 : .42), w * .96, .02)) : NONE;
+      d.tag = tag ? brief ? q.name : all : null;
+    };
+    d.sign = { show() {}, remove() {} }; d.tagged = 0;
     d.paint();
     d.update = dt => {
-      d.k = ease(d.k, d.on ? 1 : 0, dt, 9); mesh.visible = d.k > 0; mesh.scale.setScalar(Math.max(.001, d.k)); d.sign.show(d.on && d.named && d.k > .9);
-      m.uniforms.twice.value = d.twice ? Math.min(1, m.uniforms.twice.value + dt * 1.8) : Math.max(0, m.uniforms.twice.value - dt * 3);
-      m.uniforms.gold.value.set(d.gold); glow(m.uniforms.glow, d.glow, d.glow ? d.much : 0, dt);
+      d.k = ease(d.k, d.on ? 1 : 0, dt, 9);
+      if (d.trod && !d.was) d.wave = 0;
+      d.was = d.trod; if (d.wave >= 0 && (d.wave += dt * 2.4) > 1.2) d.wave = -1;
+      d.ring = d.twice ? Math.min(1, d.ring + dt * 1.8) : Math.max(0, d.ring - dt * 3);
+      U.T.value[i].set(d.lift, d.spin, d.hide ? 0 : d.k, Math.max(0, spring(d.give, d.trod ? 1 : 0, dt)) * .03);
+      glow(U.G.value[i], d.glow, d.glow ? d.much : 0, dt);
+      const c = rgb(d.gold); U.H.value[i].set(c.r, c.g, c.b, d.ring); U.N.value[i].copy(d.cell); U.J.value[i].set(d.on && d.named && d.k > .9 ? 1 : 0, d.wave, d.w, d.h);
+      /* Its name, on a plate of its own in an iron frame that reaches under the collar of the disc. */
+      d.tagged = ease(d.tagged, tag && d.tag && d.on && d.named && !d.hide && !d.lift ? 1 : 0, dt, 12);
+      if (d.tagged > .02) {
+        const k = d.tagged;
+        X.makeScale((tag.w + .14) * k, BED, tag.h + .14).setPosition(tag.x, 0, tag.y); cap(X, iron, null, 0);
+        X.makeScale(tag.w * k, BED + .035, tag.h).setPosition(tag.x, 0, tag.y); cap(X, cream, null, 1, atlas.cell(`tag ${d.tag}`, tag.w, tag.h, (g, n) => scribe(g, n, d.tag, tag.w / 2, tag.h / 2, tag.h * .86, tag.w * .93, .03)));
+      }
     };
-    d.now = () => { d.k = d.on ? 1 : 0; m.uniforms.twice.value = d.twice ? 1 : 0; };
+    d.now = () => { d.k = d.on ? 1 : 0; d.ring = d.twice ? 1 : 0; d.give.h = d.give.v = 0; d.wave = -1; d.tagged = tag && d.tag && d.on && d.named ? 1 : 0; };
     discs.set(q.id, d);
-  }
-  const arms = { on: false, id: null, k: 0, glow: null, much: 0, m: strip(), mesh: null };
-  arms.m.uniforms.run.value = 0;
-  arms.mesh = lay(new THREE.BufferGeometry(), arms.m, 0, .03, 0, 2);
-  arms.update = dt => {
-    arms.k = ease(arms.k, arms.on && arms.id ? 1 : 0, dt, 10); arms.mesh.visible = arms.k > .01;
-    if (arms.id && arms.drawn !== arms.id) { arms.drawn = arms.id; const { pts } = plan.mark(arms.id); arms.mesh.geometry.dispose(); arms.mesh.geometry = stroke(pts, .24 * Math.max(s, .6), { edge: .06 }); }
-    arms.m.uniforms.alpha.value = arms.k; glow(arms.m.uniforms.glow, arms.glow, arms.glow ? arms.much : 0, dt);
-  };
+  });
 
-  /* ---------- Arrows ---------- */
-  const rails = new Map(), gone = new Set(), shape = (w, upto) => stroke(w.pts, size.rail, { long: size.head.long, wide: size.head.wide * (w.loop ? .82 : 1), upto });
+  /* ---------- Arrows: all of them one thing to draw ---------- */
+  const rails = new Map(), gone = new Set(), free = Array.from({ length: MOST - 1 }, (_, i) => MOST - 2 - i), B = brass(size.rail / 2, size.head.long), tracks = lay(new THREE.BufferGeometry(), B, 0, 0, 0, 1);
+  const shape = (w, upto) => strip(w.pts, size.rail, { long: size.head.long, wide: size.head.wide * (w.loop ? .82 : 1), upto });
+  let stale = true;
+  const arms = { on: false, id: null, k: 0, glow: null, much: 0, slot: MOST - 1, length: 0, layers: null, drawn: null };
+  arms.update = dt => {
+    arms.k = ease(arms.k, arms.on && arms.id ? 1 : 0, dt, 10);
+    if (arms.id && arms.drawn !== arms.id) { arms.drawn = arms.id; arms.layers = strip(plan.mark(arms.id).pts, .24 * Math.max(s, .6), { edge: .065 }); stale = true; }
+    B.uniforms.A.value[arms.slot].set(arms.k, 0, 0, 0); glow(B.uniforms.B.value[arms.slot], arms.glow, arms.glow ? arms.much : 0, dt); B.uniforms.C.value[arms.slot].x = -99;
+  };
   function rail(w) {
-    const m = strip(), o = { ...w, on: true, grown: w.length, dim: 0, glow: null, much: 0, run: 1, m, mesh: lay(shape(w), m, 0, .025, 0, 1) };
-    o.redraw = () => { o.mesh.geometry.dispose(); o.mesh.geometry = shape(o, o.grown); };
+    const o = { ...w, on: true, grown: w.length, dim: 0, glow: null, much: 0, run: 1, flow: 0, light: null, shine: -9, alpha: 0, dimmed: 0, flowing: 0, slot: free.pop() ?? 0, layers: shape(w) };
+    o.redraw = () => { o.layers = shape(o, o.grown); stale = true; };
     o.update = dt => {
-      if (o.grown < o.length) { o.grown = Math.min(o.length, o.grown + dt * o.length / .4); o.redraw(); }
-      const u = m.uniforms;
-      u.alpha.value = ease(u.alpha.value, o.on ? 1 : 0, dt, o.on ? 14 : 9); u.dim.value = ease(u.dim.value, o.dim, dt, 8); u.run.value = ease(u.run.value, o.run, dt, 8);
-      glow(u.glow, o.glow, o.glow ? o.much : 0, dt);
-      if (u.shine.value > -9) { u.shine.value += dt * o.length / .8; if (u.shine.value > o.length + 2) u.shine.value = -9; }
-      o.mesh.visible = u.alpha.value > .01;
-      if (o.leaving && !o.mesh.visible) { o.mesh.removeFromParent(); o.mesh.geometry.dispose(); m.dispose(); gone.delete(o); }
+      if (o.grown < o.length) { o.grown = Math.min(o.length, o.grown + dt * o.length / .32); o.redraw(); }
+      o.alpha = ease(o.alpha, o.on ? 1 : 0, dt, o.on ? 14 : 9); o.dimmed = ease(o.dimmed, o.dim, dt, 8); o.flowing = ease(o.flowing, o.flow, dt, 10);
+      B.uniforms.A.value[o.slot].set(o.alpha, o.dimmed, o.flowing, 0); glow(B.uniforms.B.value[o.slot], o.glow, o.glow ? o.much : 0, dt);
+      if (o.shine > -9 && (o.shine += dt * o.length / .8) > o.length + 2) o.shine = -9;
+      B.uniforms.C.value[o.slot].x = o.light ?? (o.shine > -9 ? o.shine : -99);
+      if (o.leaving && o.alpha < .01) { gone.delete(o); free.push(o.slot); stale = true; }
     };
-    o.now = () => { o.grown = o.length; o.redraw(); m.uniforms.alpha.value = o.on ? 1 : 0; m.uniforms.dim.value = o.dim; };
+    o.now = () => { o.grown = o.length; o.redraw(); o.alpha = o.on ? 1 : 0; o.dimmed = o.dim; };
+    stale = true;
     return o;
   }
-  /** What lies there from now on. New ones grow from their tail. */
+  /** What lies there from now on. New ones grow from their tail, and their plates fall into their frames. */
   function set(list, now) {
     const keep = new Set(list.map(w => w.key));
-    for (const [k, o] of rails) if (!keep.has(k)) { rails.delete(k); o.on = false; o.leaving = true; gone.add(o); if (now) o.m.uniforms.alpha.value = 0; }
+    for (const [k, o] of rails) if (!keep.has(k)) { rails.delete(k); o.on = false; o.leaving = true; gone.add(o); if (now) o.alpha = 0; }
     for (const w of list) {
       if (rails.has(w.key)) { rails.get(w.key).letters = w.letters; continue; }
       const o = rail(w);
@@ -189,22 +354,35 @@ export function createLook(game, plan) {
       if (!now) { o.grown = .05; o.redraw(); }
     }
     const laid = new Set();
-    for (const w of list) for (const l of w.letters) { const k = `${w.from} ${l}`, p = plate(w.from, l); laid.add(k); p.lies = true; p.to = w.plates[l]; if (now || p.k < .05) { p.x = p.to.x; p.z = p.to.y; } if (now) p.now(); }
+    for (const w of list) w.letters.forEach((l, i) => { const k = `${w.from} ${l}`, p = plate(w.from, l); laid.add(k); if (!p.lies && !now) p.drop = { h: .5, v: 0 }; p.lies = true; p.more = i < w.letters.length - 1; p.loop = !!w.loop; p.to = w.plates[l]; if (now || p.k < .05) { p.x = p.to.x; p.z = p.to.y; } if (now) p.now(); });
     for (const [k, p] of plates) if (!laid.has(k)) { p.lies = false; if (now) p.now(); }
   }
 
-  /* ---------- Plates ---------- */
-  const plates = new Map(), body = () => copy(made, 'plate', () => thing([[block(-P / 2, P / 2, 0, PLATE, -P / 2, P / 2, { size: 0, skip: 'y' }), TINT.cream]]));
+  /* ---------- Plates, sockets and the «?»: boxes, all of them one thing to draw ---------- */
+  const box = crate(), E = enamel(atlas.map), caps = new THREE.InstancedMesh(box, E, CAPS), X = new THREE.Matrix4(), Y = new THREE.Matrix4(), cream = rgb(TINT.cream), iron = rgb('#241a1c');
+  caps.frustumCulled = false; caps.count = 0; near.add(caps);
+  let count = 0;
+  /** One box more in this frame. tint multiplies its colour. */
+  function cap(m, c, tint, ink, cell = NONE) {
+    if (count >= CAPS) return;
+    const t = tint ? rgb(tint) : null, i = count++;
+    caps.setMatrixAt(i, m); box.attributes.cell.setXYZW(i, cell.x, cell.y, cell.z, cell.w); box.attributes.coat.setXYZW(i, c.r * (t?.r ?? 1), c.g * (t?.g ?? 1), c.b * (t?.b ?? 1), ink);
+  }
+  const letters = (key, text, w, h, size) => atlas.cell(key, w, h, (g, k) => scribe(g, k, text, w / 2, h / 2, size, w * .86));
+
+  /* A word is as wide as it has to be to be read from where the whole machine is seen: on a loop there is room for it, between two discs less. */
+  const plates = new Map(), wordy = (word, loop) => [Math.min(loop ? 3 : 2.3, Math.max(1.5, .45 + .33 * [...String(word)].length)) * small, .72 * small];
   function plate(from, letter) {
     const key = `${from} ${letter}`;
     if (plates.has(key)) return plates.get(key);
-    const g = new THREE.Group(), o = { from, letter, lies: false, on: true, side: 'letter', shown: 'letter', word: letter, k: 0, x: 0, z: 0, to: { x: 0, y: 0 }, down: false, sunk: 0, glow: null, dim: 0, faded: 0, flip: 1, shake: 0, g, signs: {} };
-    const box = body(), dims = side => side === 'word' ? [1.72 * Math.max(s, .62), .62 * Math.max(s, .62)] : [P, P];
-    near.add(g); g.add(box);
+    const g = new THREE.Group(), body = new THREE.Object3D(), o = { from, letter, lies: false, more: false, on: true, side: 'letter', shown: 'letter', word: letter, k: 0, x: 0, z: 0, to: { x: 0, y: 0 }, down: false, sunk: 0, press: { h: 0, v: 0 }, drop: null, glow: null, dim: 0, faded: 0, flip: 1, shake: 0, g, inked: true, bare: false };
+    near.add(g); g.add(body);
+    /* Whoever writes on a plate himself takes the letter away: signs.letter.remove(), and puts his own writing on g. */
+    o.signs = { letter: { show(yes) { o.inked = yes; }, tint() {}, remove() { o.bare = true; } } };
+    const dims = side => side === 'word' ? wordy(o.word, o.loop) : [P, P];
     const face = side => {
-      if (side !== 'none' && !o.signs[side]) { const [w, h] = dims(side); o.signs[side] = write({ on: g, at: { x: 0, y: PLATE, z: 0 }, w, h, ground: TINT.cream, draw: p => { p.box(.03, .03, w - .06, h - .06, { line: .06 }); p.text(side === 'word' ? o.word : letter, w / 2, h / 2, { size: h * (side === 'word' ? .78 : .98), wide: w * .84 }); } }); }
       for (const k in o.signs) o.signs[k].show(k === side);
-      const [w, h] = dims(side === 'none' ? o.shown === 'none' ? 'letter' : o.shown : side); box.scale.set(w / P, 1, h / P);
+      const [w, h] = dims(side === 'none' ? o.shown === 'none' ? 'letter' : o.shown : side); body.scale.set(w / P, 1, h / P);
     };
     face('letter');
     o.update = dt => {
@@ -213,52 +391,58 @@ export function createLook(game, plan) {
       if (o.side !== o.shown && o.side !== 'none') { if (o.shown === 'none' || o.k < .1) { o.shown = o.side; face(o.side); } else { if (o.flip === 1) o.flip = 0; } }
       if (o.side === 'none' && o.k < .02) o.shown = 'none';
       if (o.flip < 1) { const was = o.flip; o.flip = Math.min(1, o.flip + dt * 2.4); if (was < .5 && o.flip >= .5) { o.shown = o.side; face(o.side); } }
-      o.x = ease(o.x, o.to.x, dt, 10); o.z = ease(o.z, o.to.y, dt, 10); o.sunk = ease(o.sunk, o.down ? 1 : 0, dt, 22); o.shake = Math.max(0, o.shake - dt * 2.5); o.faded = ease(o.faded, o.dim, dt, 8);
-      const half = o.flip < .5 ? o.flip : o.flip - 1;   /* it stands on its edge in the middle of the turn, and then it is the other side */
-      g.rotation.x = -half * Math.PI; g.position.set(o.x + Math.sin(o.shake * 26) * .07 * o.shake, -.075 * o.sunk + Math.abs(Math.sin(half * Math.PI)) * .5 * P, o.z); g.scale.setScalar(Math.max(.02, o.k));
+      o.x = ease(o.x, o.to.x, dt, 10); o.z = ease(o.z, o.to.y, dt, 10); o.shake = Math.max(0, o.shake - dt * 1.7); o.faded = ease(o.faded, o.dim, dt, 8);
+      /* A foot on it: down by SINK and up again, never as low as its frame. One that does not count rattles and stays up. */
+      o.sunk = Math.max(-.4, Math.min(1.25, spring(o.press, o.down ? 1 : 0, dt)));
+      if (o.drop && (spring(o.drop, 0, dt, 300, 15), Math.abs(o.drop.h) + Math.abs(o.drop.v) < .004)) o.drop = null;
+      const half = o.flip < .5 ? o.flip : o.flip - 1, rattle = o.shake * Math.abs(Math.sin(o.shake * 21));   /* it stands on its edge in the middle of the turn, and then it is the other side */
+      g.rotation.set(-half * Math.PI, Math.sin(o.shake * 34) * .1 * o.shake, 0);
+      g.position.set(o.x, -SINK * o.sunk + rattle * .05 + Math.max(0, o.drop?.h ?? 0) + Math.abs(Math.sin(half * Math.PI)) * .5 * P, o.z); g.scale.setScalar(Math.max(.02, o.k));
       const tint = o.glow ?? (o.faded > .5 ? '#c9a882' : '#ffffff');
-      if (o.tint !== tint) { o.tint = tint; for (const k in o.signs) o.signs[k].tint(tint); }
+      if (o.tint !== tint) { o.tint = tint; for (const k in o.signs) o.signs[k].tint?.(tint); }
+      if (!g.visible) return;
+      const w = P * body.scale.x, h = P * body.scale.z, word = o.shown === 'word', own = o.signs[o.shown] && o.signs[o.shown] !== o.signs.letter;
+      const cell = o.bare || own || !o.inked && !word || o.flip < 1 && Math.abs(half) > .2 ? NONE : word ? letters(`word ${o.word} ${w.toFixed(2)}`, o.word, w, h, h * .8) : letters(`letter ${letter}${o.more ? ',' : ''}`, o.more ? `${letter},` : letter, w, h, h * .98);
+      /* The frame stays where it is, in the arrow. Only the plate moves in it. */
+      const no = o.shake > .2 ? .1 : 0; X.makeScale((w + RIM * 2 + no) * o.k, BED, (h + RIM * 2 + no) * o.k).setPosition(o.x, 0, o.z); cap(X, no ? rgb(TINT.bad) : iron, null, 0);   /* it does not count: the frame is red and wider, and the plate rattles */
+      g.updateMatrix(); X.multiplyMatrices(g.matrix, Y.makeScale(w, PLATE, h)); cap(X, cream, tint, 1, cell);
     };
-    o.now = () => { o.k = o.lies && o.on && o.side !== 'none' ? 1 : 0; o.x = o.to.x; o.z = o.to.y; o.flip = 1; if (o.side !== o.shown) { o.shown = o.side; face(o.side); } };
+    o.now = () => { o.k = o.lies && o.on && o.side !== 'none' ? 1 : 0; o.x = o.to.x; o.z = o.to.y; o.flip = 1; o.drop = null; o.press.h = o.press.v = 0; if (o.side !== o.shown) { o.shown = o.side; face(o.side); } };
     plates.set(key, o);
     return o;
   }
 
-  /* ---------- Sockets: where an arrow is missing ---------- */
-  const sockets = new Map(), B = size.socket;
+  /* ---------- Sockets: where an arrow is missing. Its tile with the letter lies at the rim, and is gone when the arrow lies somewhere ---------- */
+  const sockets = new Map(), S = size.socket, bronze = rgb('#d79a26'), pad = rgb('#ffffff');
   function socket(from, letter) {
     const key = `${from} ${letter}`, at = plan.socket(from, letter);
     if (sockets.has(key) || !at) return sockets.get(key) ?? null;
-    const o = { from, letter, at, on: true, empty: true, glow: null, dim: 0, lit: .3, k: 1, wire: 1, tint: '' };
-    const box = copy(made, 'socket', () => thing([[block(-B / 2, B / 2, 0, .15, -B / 2, B / 2, { size: 0, skip: 'y' }), '#b97f1c']]));
-    const base = new THREE.Group(); base.position.set(at.x, 0, at.y); base.add(box); near.add(base);
-    const sign = write({ on: base, at: { x: 0, y: .15, z: 0 }, w: B, h: B, ground: TINT.brass, draw: p => { p.box(.03, .03, B - .06, B - .06, { line: .05 }); p.text(letter, B / 2, B / 2, { size: B * .95 }); } });
+    const o = { from, letter, at, on: true, empty: true, to: null, wired: false, glow: null, dim: 0, lit: .3, k: 1, fade: null, n: sockets.size };
     /* The dashes and the «?», as stub() of the drawing has them. */
     const [[ax, ay], [bx, by]] = at.pts, q = size.ask, x0 = Math.min(ax, bx, at.ask.x - q) - .1, x1 = Math.max(ax, bx, at.ask.x + q) + .1, y0 = Math.min(ay, by, at.ask.y - q) - .1, y1 = Math.max(ay, by, at.ask.y + q) + .1;
-    const ask = write({ on: near, at: { x: (x0 + x1) / 2, y: .02, z: (y0 + y1) / 2 }, w: x1 - x0, h: y1 - y0, fine: 100, draw: p => {
-      p.line([[ax - x0, ay - y0], [bx - x0, by - y0]], { line: .15 * Math.max(s, .6), dash: [.09, .27] });
-      p.ring(at.ask.x - x0, at.ask.y - y0, q - .04, { line: .07, fill: TINT.hot }); p.text('?', at.ask.x - x0, at.ask.y - y0, { size: q * 1.65 });
-    } });
-    /* The wire goes up to its pole. When it is pulled it falls, and lies there until the arrow is gone again. */
-    const dx = at.pole.x - at.x, dz = at.pole.y - at.y, h = at.pole.h, wire = new THREE.Mesh(copy(made, `wire ${key}`, () => thing([[pipe(Array.from({ length: 8 }, (_, i) => { const t = i / 7; return [dx * t, .15 + (h - .15) * t ** 1.4, dz * t, .024]; }), 3, [0, 0, 1, 1], { ends: [null, null] }), '#43324a']], 0)).children[0].geometry, flat());
-    wire.position.set(at.x, 0, at.y); near.add(wire);
+    const ask = () => atlas.cell(`ask ${key}`, x1 - x0, y1 - y0, (g, k) => {
+      g.lineCap = 'round'; g.lineWidth = .15 * Math.max(s, .6) * k; g.setLineDash([.09 * k, .27 * k]); g.beginPath(); g.moveTo((ax - x0) * k, (ay - y0) * k); g.lineTo((bx - x0) * k, (by - y0) * k); g.stroke(); g.setLineDash([]);
+      g.beginPath(); g.arc((at.ask.x - x0) * k, (at.ask.y - y0) * k, (q - .04) * k, 0, 7); g.fillStyle = '#0f0'; g.fill(); g.lineWidth = .07 * k; g.stroke();
+      g.fillStyle = '#f00'; scribe(g, k, '?', at.ask.x - x0, at.ask.y - y0, q * 1.65);
+    });
     o.update = dt => {
-      o.k = ease(o.k, o.on ? 1 : 0, dt, 12); o.size = ease(o.size ?? 1, o.to ? .74 : 1, dt, 10);   /* one that has its arrow steps back */
-      base.visible = o.k > .02; base.scale.setScalar(Math.max(.02, o.k * o.size));
-      o.wire = ease(o.wire, o.on && o.empty ? 1 : 0, dt, 7); wire.visible = o.wire > .03; wire.scale.y = Math.max(.01, o.wire);
-      const lit = o.on && o.empty ? o.lit : 0;
-      o.fade = ease(o.fade ?? lit, lit, dt, 12); ask.fade(o.fade); ask.show(o.fade > .02);
-      const tint = o.glow ?? (o.dim > .5 ? '#c9a882' : '#ffffff');
-      if (tint !== o.tint) { o.tint = tint; sign.tint(tint); }
+      o.k = ease(o.k, o.on && !o.to ? 1 : 0, dt, 12);
+      const lit = o.on && o.empty ? o.lit : 0, k = o.k;
+      o.fade = ease(o.fade ?? lit, lit, dt, 12);
+      if (o.k > .02) {
+        X.makeScale((S + .12) * k, BED, (S + .12) * k).setPosition(at.x, 0, at.y); cap(X, iron, null, 0);
+        X.makeScale(S * k, .13 * k, S * k).setPosition(at.x, 0, at.y); cap(X, bronze, o.glow ?? (o.dim > .5 ? '#c9a882' : null), 1, letters(`socket ${letter}`, letter, S, S, S * .98));
+      }
+      if (o.fade > .02) { X.makeScale(x1 - x0, .004, y1 - y0).setPosition((x0 + x1) / 2, .018, (y0 + y1) / 2); cap(X, pad, null, -1 - Math.min(1, o.fade), ask()); }
     };
-    o.now = () => { o.k = o.on ? 1 : 0; o.wire = o.on && o.empty ? 1 : 0; o.fade = o.on && o.empty ? o.lit : 0; };
+    o.now = () => { o.k = o.on && !o.to ? 1 : 0; o.fade = o.on && o.empty ? o.lit : 0; };
     sockets.set(key, o);
     return o;
   }
 
   /* ---------- The end that is held: from its socket to the pigeon ---------- */
-  const reel = { on: false, pts: null, m: strip(), was: '' };
-  reel.mesh = lay(new THREE.BufferGeometry(), reel.m, 0, RISE + .035, 0, 3); reel.mesh.frustumCulled = false;
+  const reel = { on: false, pts: null, m: brass(size.rail / 2, size.head.long), was: '', ghost: false, k: 0 };
+  reel.mesh = lay(new THREE.BufferGeometry(), reel.m, 0, RISE + .02, 0, 3);
   /** pts on the page. ghost: it is not laid yet, but this is how it would lie. */
   reel.set = (pts, ghost = false) => {
     reel.on = !!pts;
@@ -266,9 +450,12 @@ export function createLook(game, plan) {
     const now = pts.map(p => p.map(v => v.toFixed(2))).join() + ghost;
     reel.ghost = ghost;
     if (now === reel.was) return;
-    reel.was = now; reel.mesh.geometry.dispose(); reel.mesh.geometry = stroke(pts, size.rail, { long: size.head.long, wide: size.head.wide });
+    reel.was = now; reel.mesh.geometry.dispose(); reel.mesh.geometry = woven([{ layers: strip(pts, size.rail, { long: size.head.long, wide: size.head.wide }), slot: 0, length: 1 }]);
   };
-  reel.update = (dt, time) => { reel.mesh.visible = reel.on; reel.m.uniforms.glow.value.set(...colour('#fff3a0').toArray(), reel.ghost ? .5 + .4 * Math.sin(time * 7) : 0); };
+  reel.update = (dt, time) => {
+    reel.k = ease(reel.k, reel.on ? 1 : 0, dt, 16); reel.mesh.visible = reel.k > .02;
+    const c = rgb('#fff3a0'); reel.m.uniforms.A.value[0].set(reel.k, 0, reel.ghost ? 0 : 1, 0); reel.m.uniforms.B.value[0].set(c.r, c.g, c.b, reel.ghost ? .5 + .4 * Math.sin(time * 7) : 0); reel.m.uniforms.C.value[0].x = -99;
+  };
 
   /* ---------- The lantern ---------- */
   const lantern = { on: false, x: 0, z: 0, k: 0, moving: false, turn: 0, g: new THREE.Group() }, L = Math.max(.62, s);
@@ -283,7 +470,7 @@ export function createLook(game, plan) {
   group.add(lantern.g);
   lantern.update = (dt, time) => {
     lantern.k = ease(lantern.k, lantern.on ? 1 : 0, dt, 12); lantern.g.visible = pool.visible = lantern.k > .02;
-    const p = plan.world(lantern.x, lantern.z), up = plan.disc(p.x, p.z) ? RISE : .02;
+    const p = plan.world(lantern.x, lantern.z), up = plan.disc(p.x, p.z) ? RISE : .03;
     lantern.y = ease(lantern.y ?? up, up, dt, 18); if (lantern.moving) lantern.turn += dt * 7;
     lantern.g.position.set(lantern.x, lantern.y + (lantern.moving ? Math.abs(Math.sin(time * 14)) * .05 : 0), lantern.z); lantern.g.rotation.set(0, lantern.turn, lantern.moving ? Math.sin(time * 14) * .1 : lantern.no ? Math.sin(time * 34) * .22 * lantern.no : 0);
     lantern.no = Math.max(0, (lantern.no ?? 0) - dt * 1.6);
@@ -294,16 +481,16 @@ export function createLook(game, plan) {
   const post = { on: true, light: null, was: undefined, tags: [], board: null, text: null, ribbons: [] };
   const stand = plan.post, pillar = new THREE.Group();
   if (stand) {
-    const H = stand.tall, W = 1.3, E = .62, lamp = i => H - .4 - i * (E + .08);
+    const H = stand.tall, W = 1.3, T = .62, lamp = i => H - .4 - i * (T + .08);
     pillar.position.set(stand.x, 0, stand.y); pillar.rotation.y = stand.face - group.rotation.y; group.add(pillar);
     pillar.add(thing([
       [loft([[0, .2], [.1, .2], [.14, .09], [H, .08]], 8), '#5b3f63'], [loft([[H - .02, .16], [H + .1, .2], [H + .22, .02]], 8), TINT.brass],
-      [block(-W / 2 - .08, W / 2 + .08, lamp(1) - E / 2 - .08, lamp(0) + E / 2 + .08, -.14, .12, { size: 0 }), '#5b3f63']
+      [block(-W / 2 - .08, W / 2 + .08, lamp(1) - T / 2 - .08, lamp(0) + T / 2 + .08, -.14, .12, { size: 0 }), '#5b3f63']
     ]));
     const paper = o => game.writing({ on: pillar, face: 0, fine: FINE, ink: INK, ...o });
     for (const [i, yes, words, off, on, dull] of [[0, 'yes', 'ΝΑΙ', '#24402f', '#8dff9a', '#6f9c7c'], [1, 'no', 'ΟΧΙ', '#4b2230', '#ff7a5c', '#a8707a']]) {
-      const w = o => paper({ at: { x: 0, y: lamp(i), z: .12 }, w: W, h: E, lift: .02, ...o }), draw = ink => p => p.text(words, W / 2, E / 2, { size: E * .98, ink });
-      const aura = new THREE.Mesh(new THREE.PlaneGeometry(W * 2.3, E * 3.4), halo(on));
+      const w = o => paper({ at: { x: 0, y: lamp(i), z: .12 }, w: W, h: T, lift: .02, ...o }), draw = ink => p => p.text(words, W / 2, T / 2, { size: T * .98, ink });
+      const aura = new THREE.Mesh(new THREE.PlaneGeometry(W * 2.3, T * 3.4), halo(on));
       aura.position.set(0, lamp(i), .17); aura.renderOrder = 4; pillar.add(aura);
       post.tags.push({ yes, off: w({ ground: off, draw: draw(dull) }), on: w({ ground: on, draw: draw(INK) }), aura });
     }
@@ -311,7 +498,7 @@ export function createLook(game, plan) {
       if (text === post.text) return;
       post.text = text; if (post.board) { post.board.w.remove(); post.board.g.removeFromParent(); post.board = null; }
       if (!text) return;
-      const lines = String(text).split('\n'), row = .3, most = Math.max(...lines.map(l => l.length)), w = Math.min(4, Math.max(1.6, most * .128 + .4)), h = lines.length * row + .3, y = Math.max(h / 2 + .12, lamp(1) - E / 2 - .2 - h / 2), g = thing([[block(-w / 2 - .06, w / 2 + .06, y - h / 2 - .06, y + h / 2 + .06, -.05, .1, { size: 0 }), '#8a5a2c']]);
+      const lines = String(text).split('\n'), row = .3, most = Math.max(...lines.map(l => l.length)), w = Math.min(4, Math.max(1.6, most * .128 + .4)), h = lines.length * row + .3, y = Math.max(h / 2 + .12, lamp(1) - T / 2 - .2 - h / 2), g = thing([[block(-w / 2 - .06, w / 2 + .06, y - h / 2 - .06, y + h / 2 + .06, -.05, .1, { size: 0 }), '#8a5a2c']]);
       pillar.add(g); post.board = { g, w: paper({ at: { x: 0, y, z: .1 }, w, h, ground: '#fff0c8', draw: p => lines.forEach((l, i) => p.text(l, w / 2, .15 + row * (i + .5), { size: .29, wide: w - .2 })) }) };
     };
     /** Strips of paper beside the lamps, the newest on top. */
@@ -348,7 +535,7 @@ export function createLook(game, plan) {
   const dune = lay(new THREE.PlaneGeometry(plan.box.w + 3.2, plan.box.h + 3.2).rotateX(-Math.PI / 2), heap, plan.box.x, .16, plan.box.y, 5);
   dune.visible = false;
 
-  return {
+  return Object.assign(me, {
     group, near, discs, arms, rails, set, plate, plates, socket, sockets, reel, lantern, post,
     sand(k) { heap.uniforms.k.value = k; dune.visible = k > .001; },
     /** far: how far away the player is. From there nobody sees a letter, and the small things need not be drawn. */
@@ -356,13 +543,25 @@ export function createLook(game, plan) {
       group.visible = far < 95 * Math.max(.6, s); near.visible = far < 50 * Math.max(.5, s);
       if (!group.visible) return;
       clock.value = time;
-      for (const o of discs.values()) o.update(dt);
-      arms.update(dt); reel.update(dt, time); lantern.update(dt, time); post.update(dt, time);
-      for (const o of rails.values()) o.update(dt);
-      for (const o of [...gone]) o.update(dt);
-      for (const o of plates.values()) o.update(dt);
-      for (const o of sockets.values()) o.update(dt);
+      sleep = ease(sleep, me.awake ? 0 : 1, dt, 3); U.sleep.value = B.uniforms.sleep.value = E.uniforms.sleep.value = sleep;
+      const pass = dt => {
+        count = 0;
+        for (const o of discs.values()) o.update(dt);
+        arms.update(dt); reel.update(dt, time); lantern.update(dt, time); post.update(dt, time);
+        for (const o of rails.values()) o.update(dt);
+        for (const o of [...gone]) o.update(dt);
+        for (const o of plates.values()) o.update(dt);
+        for (const o of sockets.values()) o.update(dt);
+      };
+      pass(dt);
+      /* A new word has made the sheet higher: everything that was written before it lies elsewhere on it now, so it is all said again. */
+      if (atlas.grown()) { pass(0); atlas.grown(); }
+      if (stones) stones.visible = [...discs.values()].some(o => o.k > 0 && !o.hide);
+      if (stale) { stale = false; tracks.geometry.dispose(); tracks.geometry = woven([...gone, ...rails.values(), ...arms.layers ? [arms] : []].map(o => ({ layers: o.layers, slot: o.slot, length: o === arms ? 0 : o.length }))); }
+      tracks.visible = arms.k > .01 || gone.size > 0 || [...rails.values()].some(o => o.alpha > .01);
+      caps.count = count; caps.visible = count > 0; caps.instanceMatrix.needsUpdate = box.attributes.cell.needsUpdate = box.attributes.coat.needsUpdate = true;
+      atlas.paint();
     },
-    now() { for (const o of [...discs.values(), ...rails.values(), ...plates.values(), ...sockets.values()]) o.now(); arms.k = arms.on && arms.id ? 1 : 0; lantern.k = lantern.on ? 1 : 0; }
-  };
+    now() { for (const o of [...discs.values(), ...rails.values(), ...plates.values(), ...sockets.values()]) o.now(); arms.k = arms.on && arms.id ? 1 : 0; lantern.k = lantern.on ? 1 : 0; sleep = me.awake ? 0 : 1; }
+  });
 }

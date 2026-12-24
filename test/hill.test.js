@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ width: 9 }), set: () => true }) }) };
 const { BENCH, CHAPEL, LYING, PATH, PINE, STONE, WAKE, ground, slopeWalk } = await import('../src/courses/k25/coast/hill.js');
 import { HILL } from '../src/courses/k25/coast/lines.js';
-import { LANDMARKS, heightAt } from '../src/courses/k25/land/country.js';
+import { LANDMARKS, VILLAGE, heightAt } from '../src/courses/k25/land/country.js';
 import { body, cast, move } from '../src/engine/physics.js';
 import { route } from '../src/people/steer.js';
 import { box } from '../src/engine/physics.js';
@@ -20,14 +20,15 @@ test('the top is a place to stand on, high over the village, and the slope ends 
   assert.ok(Math.abs(ground(LANDMARKS.chapel.x, LANDMARKS.chapel.z) - LANDMARKS.chapel.y) < .5);
 });
 
-test('whoever walks straight down west, or up again, or along the path, is on the ground all the way', () => {
+test('whoever walks down anywhere, or up and down the path, is on the ground all the way', () => {
   const walk = (from, to) => {
     const w = world(), b = body(from.x, from.y, from.z);
     for (let i = 0; i < 60 * 40; i++) { const dx = to.x - b.x, dz = to.z - b.z, d = Math.hypot(dx, dz); if (d < .3) return b; b.vx = dx / d * 5; b.vz = dz / d * 5; move(w, b, 1 / 60, 20); const g = ground(b.x, b.z); if (g !== undefined) assert.ok(Math.abs(b.y - g) < .22 || b.y > g, `${b.x.toFixed(1)}, ${b.z.toFixed(1)}: at ${b.y.toFixed(2)}, and the ground is ${g.toFixed(2)}`); assert.ok(b.y > 3, 'fell'); }
     assert.fail(`stuck at ${b.x.toFixed(1)}, ${b.z.toFixed(1)}`);
   };
-  for (const z of [-9, -4, 0, 5, 9]) { assert.ok(Math.abs(walk({ x: 84, y: 17.2, z }, { x: 68.6, z: Math.max(-5, Math.min(5, z)) }).y - 5) < 1); assert.ok(walk({ x: 68.6, y: 5.2, z: Math.max(-5, Math.min(5, z)) }, { x: 84, z }).y > 16.5); }
-  let at = { x: 80.5, y: 17.2, z: .3 }; for (const p of slopeWalk.slice(1, 4)) at = walk(at, p);
+  for (const z of [-9, -4, 0, 5, 9]) { const end = walk({ x: 84, y: 17.2, z }, { x: 68.6, z: Math.max(-5, Math.min(5, z)) }); assert.ok(Math.abs(end.y - (ground(end.x, end.z) ?? 5)) < 3.2, `${z}: ${end.y.toFixed(2)}`); }
+  let up = { x: 66.5, y: 5.2, z: 3.6 }; for (const p of slopeWalk.filter(p => p.x > 66).reverse()) up = walk(up, p); assert.ok(up.y > 16.5, 'and the path leads up again');
+  let at = { x: 80.8, y: 17.2, z: -1.2 }; for (const p of slopeWalk.slice(1, 10)) at = walk(at, p);
 });
 
 test('grandma finds her way down it, and the path is never as steep as a stair', () => {
@@ -48,4 +49,12 @@ test('grandma on the hill: whole short sentences, and nobody says that it is a d
   const all = [HILL.told, HILL.new, HILL.why, HILL.wait, HILL.come].flat().map(l => Array.isArray(l) ? l[1] : l);
   for (const t of all) { assert.ok(words(t) <= 14, t); assert.doesNotMatch(t, /όνειρ/i); }
   assert.ok([...HILL.new, ...HILL.why].reduce((n, t) => n + words(t), 0) <= 45);
+});
+
+test('the village that the country shows from afar is the village one walks through, and the chapel stands where the hill has it', async () => {
+  const { HOUSES } = await import('../src/courses/k25/coast/town.js');
+  assert.deepEqual(VILLAGE.slice(0, HOUSES.length), HOUSES);
+  assert.ok(Math.hypot(LANDMARKS.chapel.x - CHAPEL.x, LANDMARKS.chapel.z - CHAPEL.z) < .1);
+  /* rows along streets: no house stands in the main street, in the square or on the road to the tolls */
+  for (const [x0, x1, z0, z1] of HOUSES) for (const [a, b, c, d, what] of [[28, 58, -3, 3, 'the main street'], [2.5, 28.4, -10.8, 12.2, 'the square'], [-11.5, 2.5, -46, 30, 'the quay'], [9, 14, -33, -19, 'the road north']]) assert.ok(x1 <= a || x0 >= b || z1 <= c || z0 >= d, `a house stands in ${what}`);
 });

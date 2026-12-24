@@ -395,14 +395,169 @@ test('the whole cast: two draw calls and at most 700 triangles each, every pose 
   assert.deepEqual(Object.keys(r), ['id', 'name', 'voice', 'model']); assert.equal(r.name, 'Ο Πορτιέρης');
 });
 
+test('whoever has wings is a bird all over: an egg on thin legs with one wing from each shoulder, and no arm, hand or trousers', async () => {
+  painted();
+  const { person, SPECIES } = await import('../src/people/people.js'), { coat } = await import('../src/people/heads.js'), { BIRDS } = await import('../src/people/bird.js'), { cast } = await import('../src/people/cast.js');
+  const birds = SPECIES.filter(s => coat(s).hands === 'wing').sort();
+  assert.deepEqual(birds, ['crow', 'gull', 'owl', 'pigeon', 'stork']);
+  assert.deepEqual(Object.keys(BIRDS).sort(), birds, 'each of them has an outline of its own');
+  /* How many triangles follow a joint, and where a joint is. */
+  const on = (p, name) => { const g = p.body.geometry, skin = g.getAttribute('skinIndex'), bone = Object.keys(p.joints).indexOf(name); let n = 0; for (let i = 0; i < g.index.count; i += 3) if (skin.getX(g.index.getX(i)) === bone) n++; return n; };
+  const at = (p, n) => { p.root.updateMatrixWorld(true); return new THREE.Vector3().setFromMatrixPosition(p.joints[n].matrixWorld); };
+  const struck = (p, pose, t, extra) => { for (let i = 0; i < 6; i++) p.strike(pose, t, extra); return p; };
+  /* Which way a wing goes, from its shoulder along its own length: [to its left, up, forwards], each -1 to 1. */
+  const way = (p, s) => { p.root.updateMatrixWorld(true); return new THREE.Vector3(0, -1, 0).transformDirection(p.joints['wing' + s].matrixWorld); };
+  /* The same, built by the places of others: the class and the plateau, the tower. */
+  const others = [{ species: 'owl', build: 'round', top: ['shirt', '#5f9a6a'], extras: ['papers'] }, { species: 'stork', build: 'tall', top: ['shirt', '#d9cfb8'] },
+    { species: 'gull', build: { tall: 1.5, round: .6 }, top: ['sweater', '#2f5d8a', '#f1ede2'], bottom: ['trousers', '#3a3a44'], shoes: ['boots', '#e8b21e'], extras: ['beanie'], hat: '#c8322a', hat2: '#f1ede2' }];
+  const all = [...birds.map(species => person({ species })), ...['fani', 'crow', 'nerd', 'official', 'gull'].map(id => cast(id)), ...others.map(look => person(look))];
+
+  for (const p of all) {
+    const kind = p.look.species, M = p.measures, j = p.joints;
+    assert.ok(p.triangles <= 700 && p.root.children.filter(o => o.isMesh).length === 2, `${kind}: ${p.triangles} triangles in two draw calls`);
+    /* a foot is closed underneath: seen from below, as when it sits on the ground or lifts a foot, it has a sole and no hole */
+    assert.ok(on(p, 'footL') === 30 && on(p, 'footR') === 30, `${kind}: a foot of two rings of five with both its ends`);
+    /* whoever walks into it is stopped at its feathers and its wings, not inside them */
+    assert.ok(p.girth >= M.armX && p.girth >= M.rz * .9 && p.girth > p.r * .78, `${kind}: its girth ${p.girth.toFixed(2)} holds the egg and the wings`);
+    for (const s of ['L', 'R']) {
+      for (const n of ['arm', 'fore', 'hand']) assert.ok(j[n + s] && on(p, n + s) === 0, `${kind}: nothing is drawn on its ${n}, but the joint is there for whoever moves it`);
+      assert.ok(on(p, 'wing' + s) >= 20 && on(p, 'wing' + s) === on(p, 'wingL'), `${kind}: a wing is one piece, the same on both sides`);
+      assert.ok(on(p, 'leg' + s) > 0 && on(p, 'shin' + s) > 0 && on(p, 'foot' + s) > 0, `${kind}: and it stands on legs`);
+    }
+    assert.ok(on(p, 'tail') > 0 && j.tail.parent === j.chest, `${kind}: a tail behind, on the egg`);
+    /* an egg: wider and deeper than a body of that build, and deepest in front. A stork is slender, and its egg stands */
+    const dog = person({ ...p.look, species: 'dog', extras: [], tail: undefined, pattern: undefined, ears: undefined });
+    assert.ok(M.rx > dog.measures.rx * (kind === 'stork' ? .9 : 1) && M.rz > dog.measures.rz * 1.1 && M.bulge > 0, `${kind}: a round body with a breast`);
+    assert.deepEqual([p.tall, p.eye, p.r, p.gait], [dog.tall, dog.eye, dog.r, dog.gait], `${kind}: as tall, as wide for the others and as fast as anybody of its build`);
+    for (const n in dog.joints) if (/^(hips|chest|head|(arm|fore|hand|prop|leg|shin|foot)[LR])$/.test(n)) assert.ok(j[n], `${kind}: the joint ${n} of everybody`);
+
+    /* at rest a wing lies down along the body and a little back. Pointing it is stretched out ahead, waving it is up */
+    const held = p.look.extras?.some(e => ['papers', 'clipboard', 'phone', 'frappe', 'tupper', 'chalk'].includes(e));
+    struck(p, 'idle', .4);
+    if (!held) for (const s of ['L', 'R']) { const w = way(p, s); assert.ok(w.y < -.85 && w.z < .1, `${kind}: its ${s} wing hangs along its body, ${w.toArray().map(v => v.toFixed(2))}`); }
+    struck(p, 'point', .4); assert.ok(way(p, 'R').z > .8, `${kind} points with a stretched wing`);
+    struck(p, 'wave', .4); assert.ok(way(p, 'R').y > .6, `${kind} waves with a raised one`);
+    /* what it presses to its breast with both wings is never left in the air: the left one keeps it, whatever the pose asks */
+    const hugs = p.look.extras?.some(e => ['papers', 'tupper'].includes(e)), onChest = n => j.chest.worldToLocal(at(p, n)), kept = hugs && onChest('propL', struck(p, 'idle', .4));
+    struck(p, 'cheer', .4); assert.ok(way(p, 'R').y > .4 && (hugs ? onChest('propL').distanceTo(kept) < .01 : way(p, 'L').y > .4), `${kind} cheers with both up, or with one if the other holds its papers`);
+    if (hugs) for (const name of ['think', 'angry', 'hold', 'point', 'wave', 'teach']) assert.ok(onChest('propL', struck(p, name, .4)).distanceTo(kept) < .01, `${kind} ${name}: its left wing stays at the papers`);
+    /* and what a wing holds is in the wing: in the middle of the blade, which is swept back from the line to its tip */
+    for (const name of ['idle', 'point', 'wave', 'talk']) { struck(p, name, .4); for (const s of ['L', 'R']) { const q = j['wing' + s].worldToLocal(at(p, 'prop' + s)); assert.ok(Math.abs(q.x) < 1e-3 && q.y < 0 && q.z < -.02, `${kind} ${name}: the place where its ${s} wing holds is in the blade, ${q.toArray().map(v => v.toFixed(2))}`); } }
+    struck(p, 'write', .4); assert.ok(way(p, 'R').z > .7 && way(p, 'R').y > 0, `${kind} writes with the tip of its wing, up at the board`);
+    if (!held) { struck(p, 'show', .4); assert.ok(way(p, 'L').x > .7, `${kind} shows with its left wing held out`); }
+    /* what it carries is in front of its breast with a wing at each side of it, and what it holds in one wing is at the end of that wing */
+    const box = new THREE.Group(); p.hold.add(box); struck(p, 'idle', .4, { carry: true });
+    const l = at(p, 'propL'), r = at(p, 'propR'), mid = p.hold.position, chest = at(p, 'chest');
+    assert.ok(l.x > mid.x && r.x < mid.x && l.x - r.x < 2 * M.rx && mid.z - chest.z > M.rz * .9 && Math.abs(mid.y - l.y) < .15, `${kind}: both wings round what it carries, before its breast`);
+    p.hold.remove(box);
+
+    /* in no pose a wing goes through the egg or what is worn on it: its middle line stays outside */
+    const full = at(struck(p, 'point', .4), 'wingR').distanceTo(at(p, 'propR'));
+    for (const name of NAMES) for (const [t, extra] of [[.3, {}], [1.1, { seat: .45 }], [.8, { carry: true }], [.5, { seat: .45, doze: { arms: 'crossed', nod: 30 } }], [.6, { seat: .45, doze: { arms: 'hang' } }]]) {
+      struck(p, name, t, extra);
+      for (const s of ['L', 'R']) for (const k of [.45, .7, 1]) {
+        const a = j.chest.worldToLocal(at(p, 'wing' + s)), b = j.chest.worldToLocal(at(p, 'prop' + s)), c = a.lerp(b, k);
+        if (c.y < 0 || c.y > M.T * .55) continue;
+        assert.ok((c.x / M.rx) ** 2 + (c.z / M.rz) ** 2 > .6, `${kind} ${name}: its ${s} wing is in its body at ${c.toArray().map(v => v.toFixed(2))}`);
+      }
+      for (const s of ['L', 'R']) { const long = at(p, 'wing' + s).distanceTo(at(p, 'prop' + s)) / full; assert.ok(long < 1.1 && long > .6, `${kind} ${name}: a wing folds a little, it never grows: ${long.toFixed(2)}`); }
+    }
+
+    /* on a seat: the egg on it, the wings at its sides, the legs hanging in front */
+    struck(p, 'sit', .4, { seat: .45 });
+    const hips = at(p, 'hips');
+    assert.ok(hips.y > .45 && hips.y < .45 + M.thigh && at(p, 'footL').z > hips.z + M.thigh * .5 && at(p, 'footL').y < .45, `${kind} sits on a chair as a bird does`);
+    if (!held) for (const s of ['L', 'R']) assert.ok(way(p, s).y < -.8, `${kind}: with its wings at its sides`);
+    /* a chair is made for somebody thin: the egg sits forwards on it, out of the backrest, and the tail is short and level under it */
+    const rump = j.chest.worldToLocal(at(p, 'tail')).z, tip = new THREE.Vector3(0, -1, 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), BIRDS[kind].tail[2] * Math.PI / 180).transformDirection(j.tail.matrixWorld);
+    assert.ok(hips.z > 0 && hips.z <= .13 + 1e-9 && j.tail.scale.y === .5 && tip.y > -.3 && tip.y < .1 && tip.z < -.9, `${kind} on a chair: ${hips.z.toFixed(2)} forwards, its tail drawn in and level, ${tip.toArray().map(v => v.toFixed(2))}`);
+    struck(p, 'sit', .4, { seat: .45, doze: { nod: 20, lean: 50 } });
+    const slumped = new THREE.Vector3(0, -1, 0).applyAxisAngle(new THREE.Vector3(1, 0, 0), BIRDS[kind].tail[2] * Math.PI / 180).transformDirection(j.tail.matrixWorld);
+    assert.ok(slumped.y < .1 && slumped.z < -.9, `${kind} asleep over a desk: its tail does not rise into the backrest, ${slumped.toArray().map(v => v.toFixed(2))}`);
+    if (!held) for (const s of ['L', 'R']) assert.ok(way(p, s).y < -.75, `${kind} asleep over a desk: its wings hang from its shoulders, ${way(p, s).y.toFixed(2)}`);
+    struck(p, 'idle', .4); assert.equal(j.tail.scale.y, 1, `${kind}: on its feet the tail is whole again`);
+    void rump;
+
+    /* a place that moves an arm by itself, as the hall does for whoever writes, takes the wing along */
+    j.armR.rotation.set(-1.2, 0, 0); j.foreR.rotation.set(-.3, 0, 0);
+    assert.ok(way(p, 'R').z > .8, `${kind}: the wing goes where the arm is put`);
+  }
+
+  /* clothes go round the breast, and there are no trousers: a top is a piece more, a bottom is nothing, shoes come with socks */
+  for (const species of birds) {
+    const bare = person({ species }), top = person({ species, top: ['hoodie', '#e8b43a'] }), legs = person({ species, top: ['hoodie', '#e8b43a'], bottom: ['jeans', '#3d4f7a'] }), shod = person({ species, shoes: 'sneakers' }), coat = person({ species, top: 'coat' });
+    assert.ok(top.triangles > bare.triangles + 40, `${species}: a hoodie over its feathers, and its hood`);
+    assert.equal(legs.triangles, top.triangles, `${species}: no trousers on thin legs`);
+    assert.ok(shod.triangles > bare.triangles, `${species}: socks in its shoes`);
+    assert.ok(coat.triangles > top.triangles - 12, `${species}: a coat is longer`);
+    assert.ok(person({ species, tail: 'bushy' }).joints.tail.parent !== bare.joints.chest, `${species}: another tail if somebody asks for one`);
+  }
+  /* A stork's neck is its body's, not its head's: when the head drops, the neck stays in the shoulders. Nothing that turns with the head
+     reaches further under its joint than a chin does, and the chest goes up to where the head begins. */
+  for (const look of [{ species: 'stork' }, { species: 'stork', build: 'tall', top: ['shirt', '#d9cfb8'] }, cast('official').look]) {
+    const p = person(look), M = p.measures, g = p.body.geometry, pos = g.getAttribute('position'), skin = g.getAttribute('skinIndex'), names = Object.keys(p.joints), v = new THREE.Vector3();
+    const headY = p.joints.head.position.y + M.hipY; let low = Infinity, high = -Infinity;
+    for (let k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k); if (names[skin.getX(k)] === 'head') low = Math.min(low, v.y); if (names[skin.getX(k)] === 'chest') high = Math.max(high, v.y); }
+    assert.ok(low > headY - M.S * .2 && high >= headY && headY - M.hipY - M.T > M.S * .3, `a ${look.build ?? 'plain'} stork: its head ends ${(headY - low).toFixed(2)} under its joint, and its neck comes up to it from the egg`);
+    assert.ok(M.T + M.thigh * .5 > M.rx * 1.6, `a ${look.build ?? 'plain'} stork: an egg that stands, ${(M.T).toFixed(2)} high on ${(M.rx * 2).toFixed(2)}`);
+  }
+  /* on a bird a bag has a strap of its own that lies on what it wears, and glasses have depth, to be seen from the side */
+  const tri = look => person(look).triangles;
+  assert.ok(tri({ species: 'gull', top: 'tracksuit', extras: ['bag'] }) >= tri({ species: 'gull', top: 'tracksuit' }) + 12 + 24, 'a bag and the strap it hangs from');
+  assert.ok(tri({ species: 'owl', extras: ['glasses'] }) - tri({ species: 'owl' }) > tri({ species: 'dog', extras: ['glasses'] }) - tri({ species: 'dog' }), 'rims with a wall behind them');
+  /* a scarf goes round the neck of a bird outside its coat: no corner of it is inside the egg in its clothes */
+  {
+    const { girth } = await import('../src/people/bird.js'), bare = person({ species: 'crow', build: 'thin', top: ['coat', '#3a3048'] }), p = person({ species: 'crow', build: 'thin', top: ['coat', '#3a3048'], extras: ['scarf'] });
+    const pos = p.body.geometry.getAttribute('position'), v = new THREE.Vector3(), M = p.measures; let n = 0;
+    /* the wings are made the same in both, so what is new are the corners of the scarf */
+    const old = new Set(); { const q = bare.body.geometry.getAttribute('position'); for (let k = 0; k < q.count; k++) old.add(v.fromBufferAttribute(q, k).toArray().map(c => c.toFixed(4)).join()); }
+    const solid = y => girth({ solid: [[0, M.rx * .4, M.rz * .4, 0, 0], [M.T * .56, M.rx * .95, M.rz * .92, 0, M.bulge], [M.T * 1.02, M.rx * .38, M.rz * .38, 0, 0]] }, y);
+    for (let k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k); if (old.has(v.toArray().map(c => c.toFixed(4)).join())) continue; n++; const y = v.y - M.hipY, [rx, rz, cz] = solid(y); assert.ok((v.x / rx) ** 2 + ((v.z - cz) / rz) ** 2 > .98, `a corner of the scarf is in the coat at ${v.toArray().map(c => c.toFixed(2))}`); }
+    assert.ok(n >= 24, `the scarf has corners of its own: ${n}`);
+  }
+  /* what is held is at the end of a wing */
+  for (const [thing, s] of [['phone', 'R'], ['clipboard', 'L'], ['frappe', 'R'], ['chalk', 'R']]) {
+    const p = struck(person({ species: 'crow', extras: [thing] }), 'idle', .4), tip = at(p, 'prop' + s), shoulder = at(p, 'wing' + s);
+    assert.ok(on(p, 'prop' + s) > 0 && tip.z > shoulder.z + .05, `${thing}: in its ${s} wing, held up before it`);
+  }
+  /* and what takes both is on its breast, in the middle, with the end of a wing at each side of it, however broad the bird is */
+  for (const thing of ['papers', 'tupper']) for (const build of ['thin', 'student', 'round', 'official']) for (const species of birds) {
+    const bare = person({ species, build }), p = struck(person({ species, build, extras: [thing] }), 'idle', .4), M = p.measures, g = p.body.geometry, v = new THREE.Vector3(), box = new THREE.Box3();
+    for (let k = bare.body.geometry.getAttribute('position').count; k < g.getAttribute('position').count; k++) box.expandByPoint(v.fromBufferAttribute(g.getAttribute('position'), k));
+    const l = p.joints.chest.worldToLocal(at(p, 'propL')), r = p.joints.chest.worldToLocal(at(p, 'propR')), size = box.getSize(new THREE.Vector3());
+    assert.ok(Math.abs(box.min.x + box.max.x) < 1e-3 && box.min.z > M.rz * .8, `${species} ${build} with ${thing}: in the middle, before its breast`);
+    assert.ok(Math.abs(l.x - size.x / 2) < .06 && Math.abs(r.x + size.x / 2) < .06 && l.z > box.min.z - .06 && l.z < box.max.z && l.y > box.min.y - M.hipY - .04 && l.y < box.max.y - M.hipY + .04, `${species} ${build} with ${thing}: a wing at each side of it, ${l.toArray().map(n => n.toFixed(2))} beside ${size.toArray().map(n => n.toFixed(2))}`);
+  }
+});
+
+test('a bird stops whoever walks into it at its feathers, and a stork looks at somebody near with one eye, its beak beside him', async () => {
+  painted();
+  const { person } = await import('../src/people/people.js');
+  const stand = model => { const world = { solids: [] }, a = createActor({ id: 'a', model, x: 0, z: 0, yaw: 0, scene: new THREE.Group(), world, shadow: false, give: 0 }); return { a, solid: world.solids[0] }; };
+  const dog = person({ species: 'dog' }), owl = person({ species: 'owl', build: 'round', top: ['shirt', '#5f9a6a'], extras: ['papers'] }), bare = person({ species: 'owl', build: 'round' });
+  assert.equal(stand(dog).solid.r, dog.r * .78, 'whoever is not a bird is as wide as he was');
+  assert.equal(stand(owl).solid.r, owl.girth);
+  assert.ok(bare.girth >= bare.measures.armX && owl.girth > bare.girth + .03 && owl.girth < owl.r * 2, `an owl is ${bare.girth.toFixed(2)} round, and ${owl.girth.toFixed(2)} with papers before it`);
+  /* the tip of the beak, seen from the bird: [to its left, forwards] */
+  const tip = m => { m.root.updateMatrixWorld(true); const h = new THREE.Vector3().setFromMatrixPosition(m.joints.head.matrixWorld), f = new THREE.Vector3(0, 0, 1).transformDirection(m.joints.head.matrixWorld); return [h.x + f.x * m.nose, h.z + f.z * m.nose]; };
+  const stork = person({ species: 'stork', build: 'tall', top: ['shirt', '#d9cfb8'] }), s = stand(stork).a, far = { x: 0, y: 0, z: 4, moving: false }, near = { x: 0, y: 0, z: 1, moving: false };
+  s.look('hero');
+  play([s], 2, far);
+  assert.ok(stork.nose > .55 && Math.abs(tip(stork)[0]) < .08, `from four metres it looks straight at him: ${tip(stork).map(v => v.toFixed(2))}`);
+  play([s], 2, near);
+  assert.ok(Math.abs(tip(stork)[0]) > .3 && tip(stork)[1] < .62, `from one metre its beak is beside him, not in his face: ${tip(stork).map(v => v.toFixed(2))}`);
+  const d = stand(dog).a; d.look('hero'); play([d], 2, near);
+  assert.ok(Math.abs(dog.joints.head.rotation.y) < .02, 'and a dog looks at him as it always did');
+});
+
 test('Γιαγιά on her feet is the one of the yard: the same pieces at the same size, her knitting out only while she knits, and legs that reach the ground', async () => {
   painted();
   const { cast, role } = await import('../src/people/cast.js'), { art } = await import('../src/world/granny.js'), g = cast('granny'), yard = art();
   const drawn = () => g.body.geometry.drawRange.count / 3, at = n => { g.root.updateMatrixWorld(true); return new THREE.Vector3().setFromMatrixPosition(g.joints[n].matrixWorld); };
   assert.deepEqual(Object.keys(yard), ['body', 'shawl', 'neck', 'head', 'bun', 'beak', 'cere', 'glass', 'wing', 'leg', 'ring', 'slipper', 'needle', 'knitting'], 'what the yard draws her with');
   /* every piece of the yard is on her, corner for corner: its triangles, and only the leg is in two halves */
-  const of = name => yard[name][0].pos.length / 9, cut = 2 * of('leg');
-  assert.equal(g.triangles, of('body') + of('shawl') + of('neck') + of('head') + of('bun') + of('beak') + of('cere') + 2 * of('glass') + 2 * of('wing') + 2 * cut + of('ring') + 2 * of('slipper'), 'her body is the yard\'s, piece for piece');
+  const of = name => yard[name][0].pos.length / 9, cut = 2 * of('leg'), LIDS = 2 * 8;
+  assert.equal(g.triangles, of('body') + of('shawl') + of('neck') + of('head') + of('bun') + of('beak') + of('cere') + 2 * of('glass') + 2 * of('wing') + 2 * cut + of('ring') + 2 * of('slipper') + LIDS, 'her body is the yard\'s, piece for piece, and the two lids that she shuts when she sleeps');
   assert.ok(g.triangles <= 700, `${g.triangles} triangles`);
   assert.equal(g.root.children.filter(o => o.isMesh).length, 2, 'two draw calls');
   g.strike('idle', 0); g.strike('idle', 0);

@@ -549,8 +549,8 @@ export async function createPlace(game) {
     update(dt, time, who) {
       room.update(dt, time, who); if (trip || riding) seat();
       /* The tower stands between the player and these two: nobody draws them then. Nor those below, for somebody in the middle of the hall. */
-      if (WHO.lefteris) WHO.lefteris.model.root.visible = h.y > 14 || !!film; if (WHO.stationmistress) WHO.stationmistress.model.root.visible = h.x < 9 && h.y < 19;
-      for (const id of ['miller', 'fisher', 'mirror', 'dafni']) if (WHO[id]) WHO[id].model.root.visible = !!film || WHO[id].y > 15 || h.y < 18.4 || h.x > 6.5;
+      if (WHO.lefteris) WHO.lefteris.model.root.visible = h.y > 14 || !!film; if (WHO.stationmistress) WHO.stationmistress.model.root.visible = !film && h.x < 9 && h.y < 19;
+      for (const id of ['miller', 'fisher', 'mirror', 'dafni']) if (WHO[id]) WHO[id].model.root.visible = film ? id !== 'miller' : WHO[id].y > 15 || h.y < 18.4 || h.x > 6.5;
       for (const m of machines) m.update(dt, time, who);
       if (two.spots[0] !== first) { first = two.spots[0]; fill(); }
       enter(where());

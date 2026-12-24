@@ -4,14 +4,18 @@
    answers as person() does, so that an actor and a role can be made of her (cast.js).
      granny() → { root, joints, body, line, triangles, strike(pose, t, extra), work(n), free(), hold, tall, eye, r, gait, poses, look, measures }
        strike   every pose of poses.js. extra: { look, talk, seat, carry } as for person(). On a seat she sits as in the yard: the egg
-                on it, her legs hanging in front. knit, give: her needles and what she knits are out, otherwise they are not drawn
+                on it, her legs hanging in front. knit, give: her needles and what she knits are out, otherwise they are not drawn.
+                A wing that hangs lies on her shawl, a little out from where it is on the kerb: the hem is wider than her shoulders.
+                One that is raised or held out to the side starts further in, inside the shawl. Asleep, her eyes are shut
        work(n)  n stripes at the end of what she knits, 0 to 5, one for each region that is done (docs/world.md): STRIPES
    Two draw calls, under 700 triangles, and 60 more while she knits. */
 import * as THREE from 'three';
 import { rig } from '../engine/rig.js';
 import { loft, pose } from '../engine/shapes.js';
 import { art } from '../world/granny.js';
+import { INK } from '../engine/ink.js';
 import { crate, paint } from '../world/kit.js';
+import { disc } from './form.js';
 import { NAMES, POSE, blank, gait, mixed } from './poses.js';
 
 export const STRIPES = ['#f08a6c', '#e8b030', '#9a6ac8', '#7cc4e8', '#2f4f9a'];
@@ -20,7 +24,7 @@ const U = .85, RAD = Math.PI / 180, T1 = .23 * U, T2 = .23 * U, ANKLE = .06 * U,
 /* The middle of the egg above the tops of her legs, and where they hang from when she sits: in front, as on the kerb. */
 const EGG = [0, .4 * U, -.04 * U], SAT = [.24 * U, .04 * U, .3 * U], BAND = .04 * U;
 const JOINTS = {
-  hips: [null, 0, L, 0], chest: ['hips', ...EGG], neck: ['chest', 0, .56 * U, .12 * U], head: ['neck', 0, .3 * U, .05 * U],
+  hips: [null, 0, L, 0], chest: ['hips', ...EGG], neck: ['chest', 0, .56 * U, .12 * U], head: ['neck', 0, .3 * U, .05 * U], lids: ['head', 0, 0, 0],
   work: ['chest', 0, .02 * U, .62 * U], needleL: ['work', .07 * U, 0, 0], needleR: ['work', -.07 * U, 0, 0], cloth: ['work', .3 * U, -.02 * U, .02 * U], stripes: ['cloth', 0, -.8 * U, 0]
 };
 for (const [s, side] of [['L', 1], ['R', -1]]) Object.assign(JOINTS, {
@@ -46,9 +50,16 @@ export function granny() {
   const late = [one('needleL', 'needle', 0, 0, 0, 0, 0, .9), one('needleR', 'needle', 0, 0, 0, 0, 0, -.9), one('cloth', 'knitting'),
     ['stripes', crate(-.17 * U, .17 * U, -5 * BAND, 0, -.02 * U, .02 * U, [0, 0, 1, 1]), bands]];
   const lens = side => one('head', 'glass', side * .15, .03, .195, side * .62);
+  /* Her eyes are painted on her glasses, and in the yard she never shuts them. Asleep she does: a lid of her own feathers behind each
+     glass, inside its rim, with the line of the lashes low on it. Awake it is not there */
+  const shut = paint(16, 16, ['#c0c2ca', '#a0a3b0', '#7d8191', INK], (g, w, h) => {
+    g.fillStyle = '#c0c2ca'; g.fillRect(0, 0, w, h); g.fillStyle = '#a0a3b0'; g.fillRect(0, h * .56, w, h);
+    g.strokeStyle = INK; g.lineWidth = 1.8; g.beginPath(); g.moveTo(2, h * .5); g.quadraticCurveTo(w / 2, h * .82, w - 2, h * .5); g.stroke();
+  }, { grain: 4 });
+  const lid = side => ['lids', disc(.112, .112, 8, .01), shut, pose(side * .15 * U, .03 * U, .195 * U, side * .62, U).multiply(pose(0, 0, .037))];
   const r = rig(JOINTS, [
     one('chest', 'body'), one('chest', 'shawl'), one('neck', 'neck'), one('head', 'head'), one('head', 'bun', 0, .25, -.08), one('head', 'beak', 0, -.06, .22, 0, 100 * RAD), one('head', 'cere', 0, 0, .27),
-    lens(1), lens(-1), one('wingL', 'wing'), one('wingR', 'wing'),
+    lens(1), lens(-1), lid(1), lid(-1), one('wingL', 'wing'), one('wingR', 'wing'),
     ...['L', 'R'].flatMap(s => [['leg' + s, thigh, skin, pose(0, 0, 0, 0, U)], ['shin' + s, shin, skin, pose(0, 0, 0, 0, U)], one('foot' + s, 'slipper')]), one('shinL', 'ring', 0, -.26 + cut, 0),
     ...late
   ], { line: .02, tall: 2 }), j = r.joints, hold = new THREE.Group();
@@ -116,12 +127,18 @@ export function granny() {
     j.neck.rotation.x = .12;
     const down = knit || give ? (see ? 16 : 30) : s.head[0] - s.lean * .6;
     j.head.rotation.set((down + nod) * RAD - gaze[1] * .7, (s.head[1] - s.twist * .7) * RAD + gaze[0] * .8, (s.head[2] - s.roll * .8) * RAD + (extra.talk ? .06 * Math.sin(n) : 0));
+    j.lids.scale.setScalar(s.brow > .6 ? 1 : .001);
 
     /* her wings: one piece each, from the shoulder. What an arm does with its elbow, a wing does by going further */
     const carry = extra.carry || hold.children.length > 0, stitch = knit ? STITCH[n % 8] : 0;
     for (const [side, sign, arm] of [['L', 1, s.aL], ['R', -1, s.aR]]) {
-      const a = carry ? CARRY : arm;
-      j['wing' + side].rotation.set(-(a[0] + a[2] * .45) * RAD, 0, sign * (a[1] - a[3] * .4) * RAD);
+      /* A wing that hangs lies on her shawl and not in it: the shawl is wider at its hem than her shoulders are, so the wing starts
+         a little further out and stands off as it goes down. Held out in front, as on the kerb, it is where it is in the yard */
+      /* Raised or held out to the side it comes out of the shawl: that narrows towards her neck, so the wing starts further in, by
+         as much as it is lifted, and its root is never in the air beside her */
+      const a = carry ? CARRY : arm, out = a[1] - a[3] * .4, lift = knit || give ? 0 : clamp((out - 14) / 56, 0, 1), hang = knit || give ? 0 : clamp(Math.cos((a[0] + a[2] * .45) * RAD), 0, 1) * (1 - lift);
+      j['wing' + side].position.x = sign * (.42 + .06 * hang - .15 * lift) * U;
+      j['wing' + side].rotation.set(-(a[0] + a[2] * .45) * RAD, 0, sign * (out + 8.5 * hang) * RAD);
       if (knit || give) j['wing' + side].rotation.set(-64 * RAD + sign * stitch * .05, 0, -sign * 22 * RAD);
     }
     /* what she was asked for is held out in her left wing, and the right one keeps her work */

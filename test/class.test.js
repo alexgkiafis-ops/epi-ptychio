@@ -1,29 +1,40 @@
-/* «Η άδεια αίθουσα είναι η πρόοδος»: who sits where in Κ25, what the blackboard says, when the lamps come on, where the pigeon
-   comes in and goes out, and how somebody who sits is looked at while it speaks.
+/* Who is awake is how far the game has got: who sits where in Κ25, at which desk, what the blackboard says, when the lamps come on, where the
+   pigeon comes in and goes out, and how somebody who sits is looked at while it speaks. Nobody counts desks, and none is ever missing.
    The room itself needs a browser (tools/checks). Here is what it is told. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { AWARDS, BLOCK, COLS, DOING, HONOURS, MINE, QUESTION, ROOM, ROWS, SAVED, SEATS, board, boardSays, chair, lit, present, spot, trying, warmth } from '../src/courses/k25/class/seats.js';
-import { LECTURE, TEXT } from '../src/courses/k25/class/lines.js';
+import { AWARDS, BLOCK, COLS, DOING, HEADING, HONOURS, LAID, LAST, MINE, PILLOW, QUESTION, ROOM, ROWS, SAVED, SEATS, boardSays, chair, lit, present, spot, trying, warmth } from '../src/courses/k25/class/seats.js';
+import { END, LECTURE, TEXT, WANTS } from '../src/courses/k25/class/lines.js';
 import { plan } from '../src/courses/k25/class/plan.js';
 import { TOLLS } from '../src/courses/k25/coast/play.js';
 import { D, DOOR, DROWSY, EXIT, PORTRAIT, PROF, W, entry, heed } from '../src/courses/k25/class/room.js';
 import { JUNE } from '../src/courses/k25/class/seats.js';
 import { COURSES } from '../src/game/places.js';
-import { STEPS } from '../src/world/layout.js';
+import { BARRIERS, GRANNY } from '../src/content/talk.js';
 
 const CAST = readFileSync(new URL('../src/people/cast.js', import.meta.url), 'utf8');
 const PIGEON = .68, words = t => t.trim().split(/\s+/).length;
 
-test('twelve places, one for each step of the pile in the yard, and nobody shares one', () => {
-  assert.equal(SEATS.length, 12); assert.equal(SEATS.length, STEPS);
+test('twelve of them, each at a desk of his own, and a thirteenth desk for the pigeon', () => {
+  assert.equal(SEATS.length, 12);
   assert.equal(new Set(SEATS.map(s => s.id)).size, 12);
-  assert.equal(new Set(SEATS.map(s => `${s.row},${s.col}`)).size, 12);
+  const desks = [...SEATS.map(spot), MINE.desk];
+  assert.equal(new Set(desks.map(d => `${d.x},${d.z}`)).size, 13, 'nobody shares a desk, and nobody sits at his');
   for (const s of SEATS) {
     assert.ok(s.row >= 0 && s.row < ROWS.length && s.col >= 0 && s.col < COLS.length && Math.abs(s.side) === 1, s.id);
     assert.ok(s.name && s.line && words(s.line) <= 45, `${s.id} has a name and a short line`);
     assert.ok(s.look?.species, `${s.id} is somebody`);
+  }
+});
+
+test('on every desk lie a few things, and every one of them sleeps on his own in his own way', () => {
+  assert.equal(new Set(SEATS.map(s => JSON.stringify(s.nap))).size, 12);
+  for (const s of SEATS) {
+    assert.ok(Array.isArray(s.has) && s.has.length <= 2 && s.has.every(name => LAID.includes(name)), `${s.id}: ${s.has}`);
+    assert.ok(s.nap.on in PILLOW && ['fold', 'reach', 'lap'].includes(s.nap.arms) && Math.abs(s.nap.turn) <= 90, `${s.id} lies on something that is there`);
+    assert.ok(!s.nap.with || LAID.includes(s.nap.with), s.id);
+    assert.ok(s.has.length + (s.nap.with ? 1 : 0) + (PILLOW[s.nap.on] && s.nap.on !== 'arms' ? 1 : 0) >= 1, `${s.id}: an empty desk is the pigeon's alone`);
   }
 });
 
@@ -33,21 +44,22 @@ test('each of them is busy with something of its own', () => {
 });
 
 test('the desks leave the way to the blackboard free, and a pigeon gets round every one of them', () => {
-  const { desk, chairs } = BLOCK;
-  for (const s of SEATS) {
-    const { x, z } = spot(s), c = chair(s);
+  const { desk, chair: k } = BLOCK;
+  for (const s of [...SEATS, { id: 'the pigeon', mine: true }]) {
+    const { x, z } = s.mine ? MINE.desk : spot(s), c = s.mine ? MINE.chair : chair(s);
     assert.ok(Math.abs(x) - desk.x > 1.3, `${s.id} stands in the way from the door to the blackboard`);
     assert.ok(Math.abs(x) + desk.x < W - .22 - PIGEON, `${s.id}: no way past along the wall`);
-    assert.ok(z + desk.z0 > -D + 1.5 + PIGEON && z + chairs.z1 < D - 1.6, `${s.id} is too near the blackboard or the door`);
-    assert.ok(Math.abs(c.x - x) < desk.x && c.z > z + chairs.z0 && c.z < z + chairs.z1, `${s.id} sits at its own desk`);
+    assert.ok(z + desk.z0 > -D + 1.5 + PIGEON && c.z + .24 < D - .2, `${s.id} is too near the blackboard or the wall of the door`);
+    assert.ok(Math.abs(x) - desk.x > DOOR.w + PIGEON || c.z + .24 < D - 1.5, `${s.id} is in the way of whoever comes in`);
+    assert.ok(c.x === x && c.z > z + k.z0 && c.z < z + 1, `${s.id} sits behind the middle of its own desk`);
   }
-  for (let i = 1; i < ROWS.length; i++) assert.ok(ROWS[i] + desk.z0 - (ROWS[i - 1] + chairs.z1) > PIGEON + .02, 'between two rows');
+  for (let i = 1; i < ROWS.length; i++) assert.ok(ROWS[i] + desk.z0 - (ROWS[i - 1] + k.z1) > PIGEON + .02, 'between two rows');
   for (let i = 1; i < COLS.length; i++) { const gap = COLS[i] - COLS[i - 1] - 2 * desk.x; assert.ok(gap < .3 || gap > PIGEON + .2, 'two desks stand together, or well apart'); }
 });
 
 test('whoever is named takes its own seat, whoever is not takes the first that is free', () => {
   const ids = l => l.map(s => s.id);
-  assert.deepEqual(present().here, []);
+  assert.deepEqual(present().here, [], 'nobody is awake at the beginning');
   assert.deepEqual(ids(present({ saved: ['tape', 'epsilon'] }).here), ['epsilon', 'tape']);
   assert.deepEqual(ids(present({ saved: ['tape', 'epsilon'] }).here), ids(present({ saved: ['epsilon', 'tape'] }).here), 'whoever came first');
   assert.deepEqual(ids(present({ count: 3 }).here), ids(SEATS.slice(0, 3)));
@@ -70,21 +82,48 @@ test('awards go where the list says, and the rest on the shelf, as long as there
   assert.equal(many.length, ROOM.shelf, 'no more than fit');
 });
 
-test('a lamp for every three desks, the next one tries, and the room only ever gets warmer', () => {
+test('a lamp for every three who are awake, the next one tries, and the room only ever gets warmer', () => {
   assert.deepEqual([0, 2, 3, 5, 6, 9, 11, 12].map(lit), [0, 0, 1, 1, 2, 3, 3, 4]);
   assert.equal(trying(0), 0); assert.equal(trying(7), 2); assert.equal(trying(12), -1);
   for (let n = 1; n <= 12; n++) assert.ok(warmth(n) > warmth(n - 1) && lit(n) >= lit(n - 1));
   assert.equal(warmth(0), 0); assert.equal(warmth(12), 1);
 });
 
-test('the blackboard counts the desks, and once the lecture is given the question stands under it for ever', () => {
-  for (let n = 0; n <= 12; n++) {
-    assert.equal(board(n).tally, n);
-    const says = boardSays(n), all = says.map(l => l.text).join(' ');
-    assert.ok(says[0].text.includes(QUESTION) && says.every(l => words(l.text) <= 14) && all.includes(`θρανία: ${n}.`), all);
-    assert.match(all, n === 12 ? /Δεν λείπει κανένα/ : n === 11 ? /Λείπει 1\./ : new RegExp(`Λείπουν ${12 - n}\\.`));
-    assert.doesNotMatch(boardSays(n, false).map(l => l.text).join(' '), /μηχανή/, 'nobody reads what has not been written yet');
+test('the blackboard counts nothing: the name of the lecture, and once it is given the question stands there for ever', () => {
+  const says = boardSays(), before = boardSays(false);
+  assert.ok(says[0].text.includes(QUESTION) && says.every(l => words(l.text) <= 14));
+  assert.ok(before[0].text.includes(HEADING.code) && before.every(l => words(l.text) <= 14));
+  assert.doesNotMatch(before.map(l => l.text).join(' '), /μηχανή/, 'nobody reads what has not been written yet');
+});
+
+test('nobody speaks of desks that are missing, counted, carried or shared: in the class, on the board and in the yard', () => {
+  const said = [...Object.values(TEXT.goals), TEXT.chair.first, TEXT.chair.title, ...TEXT.hello, ...TEXT.rules, TEXT.back, ...Object.values(END).flatMap(v => typeof v === 'string' ? [v] : Object.values(v)),
+    ...SEATS.map(s => s.line), ...[boardSays(), boardSays(false), boardSays(true, true)].flat().map(l => l.text), ...Object.values(WANTS).flatMap(w => [w.want, w.why]),
+    ...Object.values(BARRIERS).flat().map(l => l.text), ...[GRANNY.first, GRANNY.then, GRANNY.turns, GRANNY.back, GRANNY.end.first, GRANNY.end.turns, GRANNY.end.after].flat().map(l => l.me ?? l)];
+  for (const t of said) assert.doesNotMatch(t, /[Ππ]αρόντα|[Λλ]είπ|μοιρά|φέρν\S* το θρανίο|θρανίο του|Δεκαοχτώ|\d+ θραν/, t);
+  /* a desk is spoken of only as the place where one sits, and as the old pile in the yard */
+  for (const t of said.filter(t => /θραν/i.test(t))) assert.match(t, /θρανίο σου|[Άά]δειο θρανίο|[Ππ]αλιά θρανία/, t);
+  for (const w of [...Object.values(WANTS), ...Object.values(GRANNY.wants), ...Object.values(GRANNY.end.wants)]) {
+    assert.ok(w.want.split(/[.;!] /).length <= 2 && words(w.want) <= 28, w.want); assert.ok(w.why.split(/[.;!] /).length === 1 && words(w.why) <= 14, w.why);
   }
+});
+
+test('whoever is awake sits on his chair, and thinks that he has dreamt', () => {
+  assert.ok(!DOING.includes('on-desk') && SEATS.every(s => s.doing !== 'on-desk'), 'nobody sits on a desk');
+  for (const s of SEATS) if (!/[Οο]νειρεύτηκα|όνειρο/.test(s.line)) assert.doesNotMatch(s.line, /φάρο|τηλεγραφ|Ναιόχι|Παντογνώστ|χωριό|γέφυρα|όνειρ/i, `${s.name}: ${s.line}`);
+  /* a machine that has not stopped yet is not one that never stops: nobody sees that by looking */
+  assert.doesNotMatch(SEATS.find(s => s.id === 'halt').line, /δεν σταματάει ποτέ/);
+});
+
+test('what the goal says fits the moment: listening while he speaks, and no sending back to sleep when nothing more is built', () => {
+  assert.notEqual(WANTS.listen.want, WANTS.lecture.want); assert.doesNotMatch(WANTS.listen.want + WANTS.listen.why, /καθίσεις/, 'he sits already');
+  for (const t of [TEXT.goals.rest, TEXT.goals.meet, WANTS.wait.want, WANTS.wait.why]) assert.doesNotMatch(t, /[Κκ]οιμήσου|για να συνεχίσεις/, t);
+  assert.match(WANTS.wait.want + WANTS.wait.why, /σωθεί/);
+});
+
+test('the end says plainly that the answer is no, and promises no later lecture', () => {
+  assert.match(END.done[0], /δεν υπάρχει/); assert.match(END.done[1], /ΔΕΝ ΓΝΩΡΙΖΩ/);
+  for (const t of END.done) assert.doesNotMatch(t, /τελευταίο μάθημα|θα το αποδείξουμε/, t);
 });
 
 test('the lecture: whole sentences, one thing on the board for each, and the last of them is the question', () => {
@@ -95,13 +134,25 @@ test('the lecture: whole sentences, one thing on the board for each, and the las
   assert.ok([...LECTURE.map(l => l.text), ...TEXT.hello, ...TEXT.rules, TEXT.back, TEXT.sleepy].every(t => !/όνειρ/i.test(t)), 'nobody here knows of the other country');
 });
 
-test('your chair is the empty one: beside Δάφνη, where nobody else ever sits, and with room to get to it', () => {
-  for (const s of SEATS) { const c = chair(s); assert.ok(Math.hypot(c.x - MINE.x, c.z - MINE.z) > .55, s.id); }
+test('the end: he wakes up in the sentence he fell asleep in, and three lines close the course', () => {
+  assert.ok(QUESTION.endsWith(END.asks.slice(1)), 'the very end of the question on the board');
+  assert.equal(SEATS.find(s => s.id === LAST).name, 'Δάφνη'); assert.equal(spot(SEATS.find(s => s.id === LAST)).z, MINE.desk.z, 'in his own row');
+  for (const t of [END.asks, END.come, ...END.done, END.exam]) assert.ok(words(t) <= 14 && !/όνειρ|Παντογνώστ|Ναιόχι/i.test(t), t);
+  assert.ok(END.done.reduce((n, t) => n + words(t), 0) <= 45); for (const t of [END.go, END.door, END.after, ...Object.values(END.lamp), ...Object.values(END.write)]) assert.ok(words(t) <= 14, t);
+  assert.match(boardSays(true, true).map(l => l.text).join(' '), /ΔΕΝ ΓΝΩΡΙΖΩ/); assert.doesNotMatch(boardSays(true).map(l => l.text).join(' '), /ΔΕΝ ΓΝΩΡΙΖΩ/);
+});
+
+test('your desk is the empty one: beside Δάφνη, with its chair pulled out, a few steps from the door, and you get off it into the way', () => {
+  for (const s of SEATS) { const c = chair(s); assert.ok(Math.hypot(c.x - MINE.chair.x, c.z - MINE.chair.z) > 1.2, s.id); }
   const next = SEATS.map(s => ({ s, d: Math.hypot(chair(s).x - MINE.x, chair(s).z - MINE.z) })).sort((a, b) => a.d - b.d)[0];
   assert.equal(next.s.name, 'Δάφνη');
-  assert.equal(new Set(SEATS.map(s => JSON.stringify(s.nap))).size, 12, 'each sleeps in its own way');
+  assert.ok(MINE.chair.z - MINE.desk.z > .5 + .2, 'further from the desk than any other chair: a pigeon is round');
+  assert.ok(Math.abs(MINE.z - MINE.chair.z) < .2 && MINE.x === MINE.chair.x, 'he sits on its seat');
   assert.ok(Math.hypot(entry().x - MINE.x, entry().z - MINE.z) < 2.6, 'a few steps from where one comes in');
   assert.ok(Math.abs(DROWSY.from.x - MINE.x) < .7 && DROWSY.from.z < MINE.z + .1, 'the eyes that close are his own');
+  /* beside the chair, on the side of the way, clear of the chair, the desk and the next chair in his row */
+  const b = MINE.beside, BODY = PIGEON / 2;
+  assert.ok(Math.abs(b.x) < Math.abs(MINE.x) && MINE.chair.x - .2 - b.x >= BODY && b.z - BODY > MINE.desk.z + BLOCK.desk.z1, 'he stands beside it, not on it and not in his desk');
   for (const p of Object.values(PROF)) assert.ok(Math.abs(p.x) > 3.7 && Math.abs(p.x) < W - .7, 'beside the board, never before it');
 });
 
@@ -133,10 +184,10 @@ test('the pigeon comes in well inside, and sees the board, the professor and the
   for (const tall of [false, true]) {
     const e = entry(tall), name = tall ? 'tall' : 'wide', sin = Math.sin(e.yaw), cos = Math.cos(e.yaw), cam = { x: e.x - sin * 1.6, z: e.z - cos * 1.6 };
     assert.ok(inside(e.x, e.z) && !out(e.x, e.z), name);
-    for (const s of SEATS) assert.ok(Math.abs(e.x - spot(s).x) > BLOCK.desk.x + BODY || e.z - spot(s).z > BLOCK.chairs.z1 + BODY || spot(s).z - e.z > -BLOCK.desk.z0 + BODY, `${name}: it lands on the desk of ${s.id}`);
+    for (const s of SEATS) assert.ok(Math.abs(e.x - spot(s).x) > BLOCK.desk.x + BODY || e.z - spot(s).z > BLOCK.chair.z1 + BODY || spot(s).z - e.z > -BLOCK.desk.z0 + BODY, `${name}: it lands on the desk of ${s.id}`);
     assert.ok(inside(cam.x, cam.z), `${name}: the camera has its place behind it`);
     const off = p => { const a = Math.atan2(p.x - cam.x, p.z - cam.z) - e.yaw; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
-    if (!tall) for (const p of [MINE, PROF.left, { x: 0, z: -D }]) assert.ok(off(p) < .8, `${name}: ${off(p).toFixed(2)} aside, out of the picture`);
+    if (!tall) for (const p of [MINE.desk, PROF.left, { x: 0, z: -D }]) assert.ok(off(p) < .8, `${name}: ${off(p).toFixed(2)} aside, out of the picture`);
   }
   assert.ok(entry(true).pitch > entry(false).pitch, 'an upright phone looks further down, at the floor and not at the ceiling');
 });

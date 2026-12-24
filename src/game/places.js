@@ -26,7 +26,8 @@ import { HONOURS, SAVED } from '../courses/k25/class/seats.js';
 export const PLACES = {
   yard: { name: 'Αυλή', mood: 'yard', load: () => import('../world/spots.js') },
   k25: { name: 'Αίθουσα', mood: 'inside', course: 'k25', inner: true, load: () => import('../courses/k25/class/index.js') },
-  'k25/coast': { name: 'Ακτή', mood: 'coast', course: 'k25', load: () => import('../courses/k25/coast/index.js') }
+  'k25/coast': { name: 'Ακτή', mood: 'coast', course: 'k25', load: () => import('../courses/k25/coast/index.js') },
+  'k25/hall': { name: 'Αμφιθέατρο', mood: 'silence', course: 'k25', inner: true, load: () => import('../courses/k25/hall/index.js') }
 };
 
 export const COURSES = {

@@ -11,7 +11,7 @@
            weight: 0 to 1, how much the neck gives. Left out, it is guessed from the size: a letter .15, a desk 1.
            hold: both wings go up to steady it. Left out: for anything heavier than .3
            sink: metres the head goes up into it, for a hat, or for a desk that rests on its top with the legs hanging down
-       bag(yes)              its bag, on its back or not
+       bag(yes)              its bag, on its back or not. The scarf (scarf.js) it puts on by itself, as soon as it is his
        launch(m, to, done)   lets go: it flies in an arc and comes to stand at `to` ({ x, y, z }), in the scene. Then done(object),
                              or done(null) if there was nothing up there
      }
@@ -23,6 +23,7 @@ import { TIP, burden, sway } from './load.js';
 import { quit } from './motor.js';
 import { blend, figure } from './moves.js';
 import { pigeon } from './pigeon.js';
+import { hasScarf } from './scarf.js';
 
 const S = PIGEON_SCALE;
 /** A throw that nobody aimed lands this far ahead. Its arc is as high as this much gravity makes it. */
@@ -47,7 +48,7 @@ export function avatar() {
   model.root.scale.setScalar(S);
   seat.scale.setScalar(1 / S); model.root.add(seat);
   pivot.rotation.order = 'YXZ';
-  let look = null, shown = null, light = 1, lift = 0, flash = 0, since = 0, again = false, scene = null, load = null, flight = null, bagged = false, jolt = 0;
+  let look = null, shown = null, light = 1, lift = 0, flash = 0, since = 0, again = false, scene = null, load = null, flight = null, bagged = false, scarfed = false, jolt = 0;
   let last = null;   /* the motor it follows */
   /* Somebody took it off the head without a word: then it is not carried any more. */
   const held = () => { if (load !== null && load.object.parent !== seat) { load = null; again = true; } return load; };
@@ -136,6 +137,7 @@ export function avatar() {
     const b = m.body, x = b.x + m.soft.x, y = b.y + m.soft.y, z = b.z + m.soft.z;
     a.follow(m);
     since += dt;
+    if (scarfed !== hasScarf()) { scarfed = !scarfed; model.scarf(scarfed); again = true; if (scarfed) jolt = JOLT.length; }
     if (m.fresh || again) {
       if (held()) sway(load, m, since);
       const q = figure(m, load), give = m.fresh && jolt > 0 ? JOLT[--jolt] : 0, d = m.doing, now = d ? d.name : m.act;

@@ -7,13 +7,15 @@
      entry(id)    { id, text, has, alphabet, kind, … } and for regular ones what langs.js gives: machine, regex, is, isnt
      signs(id)    show: the language in signs
      fails(regex, L)   { word, extra } the first word on which an expression and L do not agree, null when there is none among the first 3000
+     classHand(L, need, because)   hand (doing.js) for that question: the expression, or «Δεν είναι κανονική»
      classOf(ids)      maker: «Είναι η L κανονική;» with the reason, on one of these ids, on any of them if not told */
 import { minimize } from '../../../theory/automata.js';
 import { LANGUAGES } from '../../../theory/languages.js';
 import { parse, print, toNFA } from '../../../theory/regex.js';
 import { nth } from '../../../theory/words.js';
 import { choice, ε } from './kit.js';
-import { change } from './asks.js';
+import { change, written } from './asks.js';
+import { NONE } from './doing.js';
 
 export const REGULAR = [
   ['bAfterA', 'πόσα a διάβασε', 'Αρκεί να θυμάται αν το τελευταίο a περιμένει ακόμα το b του.'],
@@ -78,6 +80,13 @@ function look(regex, L) {
   return null;
 }
 
+/** Question 1(α) as the exam puts it: he writes an expression, or says that there is none. need: what an automaton cannot remember, null when L is regular. */
+export function classHand(L, need, because) {
+  const ask = 'Είναι η γλώσσα L κανονική; Αν ναι, γράψε μια κανονική έκφραση για αυτήν. Αν όχι, πάτα «Δεν είναι κανονική».', none = { label: 'Δεν είναι κανονική', right: !!need };
+  if (!need) return written(L, ask, { ...none, why: `Είναι κανονική. ${because}` });
+  const why = `Δεν είναι κανονική: ένα αυτόματο θα έπρεπε να θυμάται ${need}. Αυτό μεγαλώνει χωρίς όριο, και οι καταστάσεις του είναι συγκεκριμένες.`;
+  return { ...written(L, ask, { ...none, why }), best: NONE, check: a => a === NONE, why: a => { if (a === NONE) return why; try { const f = fails(String(a).replace(/\s/g, ''), L); return f ? `Η έκφραση ${f.extra ? `βγάζει και την ${ε(f.word)}, που δεν ανήκει στην L` : `δεν βγάζει την ${ε(f.word)}, που ανήκει στην L`}.` : why; } catch (e) { return e.message; } } };
+}
 const INFINITE = ['Όχι: έχει άπειρες λέξεις', 'Και η a* έχει άπειρες λέξεις, και είναι κανονική. Μετράει τι πρέπει να θυμάται το αυτόματο, όχι πόσες είναι οι λέξεις.'];
 export const classOf = ids => r => {
   const pick = list => ids ? list.filter(([id]) => ids.includes(id)) : list, good = pick(REGULAR), bad = pick(FREE), ask = 'Είναι η γλώσσα L κανονική;';
@@ -87,11 +96,11 @@ export const classOf = ids => r => {
       const t = print(change(r, tree, L.alphabet), L.alphabet), f = t.length > 2 && fails(t, L);
       if (f) wrong.push([`Ναι: την παράγει η ${t}`, f.extra ? `Κανονική είναι, αλλά αυτή η έκφραση βγάζει και την ${ε(f.word)}, που δεν ανήκει στην L.` : `Κανονική είναι, αλλά αυτή η έκφραση δεν βγάζει την ${ε(f.word)}, που ανήκει στην L.`]);
     }
-    return choice(r, { ask, show: signs(id), right: [`Ναι: την παράγει η ${L.regex}`, because], wrong });
+    return choice(r, { hand: classHand(L, null, because), ask, show: signs(id), right: [`Ναι: την παράγει η ${L.regex}`, because], wrong });
   }
   const [id, need, loose] = r.of(bad), f = fails(loose, entry(id));
   return choice(r, {
-    ask, show: signs(id), right: [`Όχι: πρέπει να θυμάται ${need}`, 'Αυτό μεγαλώνει χωρίς όριο, και ένα πεπερασμένο αυτόματο έχει συγκεκριμένο αριθμό καταστάσεων.'],
+    hand: classHand(entry(id), need), ask, show: signs(id), right: [`Όχι: πρέπει να θυμάται ${need}`, 'Αυτό μεγαλώνει χωρίς όριο, και ένα πεπερασμένο αυτόματο έχει συγκεκριμένο αριθμό καταστάσεων.'],
     wrong: [[`Ναι: την παράγει η ${loose}`, `Αυτή η έκφραση ${f.extra ? `βγάζει και την ${ε(f.word)}, που δεν ανήκει στην L` : `δεν βγάζει την ${ε(f.word)}, που ανήκει στην L`}.`], INFINITE,
       ['Ναι: είναι ένωση των λέξεών της', 'Μόνο ένωση με πεπερασμένα πολλές λέξεις δίνει κανονική έκφραση. Η L έχει άπειρες, και η έκφραση δεν θα τελείωνε ποτέ.']]
   });

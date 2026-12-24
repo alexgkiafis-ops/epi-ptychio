@@ -23,7 +23,7 @@ import { keep, settings } from './settings.js';
 import { EYE, LENS, follow, look, reframe, swing, track } from './engine/camera.js';
 import { createInput } from './engine/input.js';
 import { createPace } from './engine/pace.js';
-import { aside, behind, createLens, portrait, still, title, wide } from './engine/shot.js';
+import { aside, behind, createLens, portrait, still, title, toward, wide } from './engine/shot.js';
 import { LIGHT, createView } from './engine/view.js';
 import { createWriting } from './engine/writing.js';
 import { createAudio } from './audio/audio.js';
@@ -165,6 +165,7 @@ async function start() {
     }
   }
   /** place.passages: [{ x, z, w, d, to, near, when }]. Ground on which the next region begins. It is made ready from `near` metres on. */
+  let toldToWait = false;   /* he was told to wait: that is no longer true once he may go on */
   function cross() {
     const { x, z } = m.body;
     for (const p of here.place.passages ?? []) {
@@ -172,8 +173,8 @@ async function start() {
       if (d > (p.near ?? FAR_WAY)) continue;
       prepare(p.to);
       if (d > 0) continue;
-      if (waits[p.to]?.done) return go(p.to, {});
-      if (!ui.saying) say('Το επόμενο κομμάτι του δρόμου κατεβαίνει ακόμα. Περίμενε λίγο.');
+      if (waits[p.to]?.done) { if (toldToWait) { toldToWait = false; ui.hush(); } return go(p.to, {}); }
+      if (!ui.saying) { toldToWait = true; say('Το επόμενο κομμάτι του δρόμου κατεβαίνει ακόμα. Περίμενε λίγο.'); }
     }
   }
   /** Into a place that is ready, in one frame: he keeps his step, his look, his line and his goal. Both places stand in one country, so only
@@ -201,7 +202,7 @@ async function start() {
     settle(there.place); sight(there.place);
     left[old.name] = game.time; waits[old.name] = Object.assign(Promise.resolve(true), { done: true });   /* it is still on the card, should he turn round */
     const { text, at: point } = asked;
-    if (text) goal(text, { at: !point ? null : typeof point !== 'function' ? { x: point.x + d.x, y: point.y + d.y, z: point.z + d.z } : p => { const q = point(p); return q && { x: q.x + d.x, y: q.y + d.y, z: q.z + d.z }; } });
+    if (text) goal(text, { ...asked, at: !point ? null : typeof point !== 'function' ? { x: point.x + d.x, y: point.y + d.y, z: point.z + d.z } : p => { const q = point(p); return q && { x: q.x + d.x, y: q.y + d.y, z: q.z + d.z }; } });
     audio.place(there.place.sounds ?? null)?.catch?.(console.error); mood();
     came = { from: from ?? old.name, with: what };
     if (PLACES[name].course && !PLACES[name].inner) progress.went(PLACES[name].course, name);
@@ -259,7 +260,7 @@ async function start() {
   /** What to do now, in one sentence with a verb, at the top left for as long as it holds. at: { x, y, z }, or a function that gives one
       or null: an arrow stands over that point, and at the edge of the screen when it is out of the picture. null: nothing is asked.
       It is gone when the player leaves the place. */
-  function goal(text, { at = null } = {}) { asked = { text: text ?? null, at }; ui.goal(asked.text, at); }
+  function goal(text, { at = null, want = null, why = null, parts = null } = {}) { asked = { text: text ?? null, at, want, why, parts }; ui.goal(asked.text, at, asked); }
   let asked = { text: null, at: null };
   /** The two ways out of a room that the menu offers (ways() in src/game/places.js). */
   const out = () => { const o = ways(here.name, here.place); return { ...o, wake: wakes(here.name, o.leave?.to) }; };
@@ -293,10 +294,12 @@ async function start() {
   /** Keys that belong to the place for now (input.take). If the ones that walk are among them, the stick and the jump button
       are away meanwhile. The mouse is free for what is on the screen, unless free is false. */
   function keys(map, { free = true } = {}) {
+    taken = map ?? null;
     input.take(map); input.free('keys', !!map && !!free);
     ui.keys(!!map && ['KeyA', 'KeyD', 'ArrowLeft', 'ArrowRight'].some(k => k in map));
   }
 
+  let taken = null;   /* the keys a place has now */
   /* A place that breaks must not take the picture with it. Each fault is written down once, not sixty times a second. */
   const told = new Set();
   function fault(e) {
@@ -310,27 +313,49 @@ async function start() {
   let since = null;   /* where the player stood when the line began, and by when anybody has read it */
   let lines = 0, talker = null;   /* lines: how many there have been. talker: whose mouth moves */
   let shows = null;   /* { who, yaw, speed }: the camera is on its way to where the face of whoever talks is seen */
+  let shown = null, spoke = -Infinity;   /* whom the camera has turned to already, and when anybody last had a line on the screen */
+  const AFAR = 9, LEVEL = .2;   /* metres: who talks from further away is hard to find, and whoever wrote the place hears of it. LEVEL: how far down the camera may look at somebody far away */
+  const afar = new Set();
   /** A line has begun. If the pigeon or the edge of the picture hides who says it, the camera goes gently round to the shoulder that
-      leaves his face free (aside, shot.js). Once for each line: the player's own hand on the camera, a step or another picture ends it. */
+      leaves his face free (aside, shot.js), and to where he stands if he is further away than a face can be read (toward).
+      Once, at his first line: the player's own hand on the camera, a step or another picture ends it, and it does not come back
+      while the same one goes on talking. */
   function reveal(dt, free) {
     const s = shows;
     if (!free || cam.frame || trip) return void (shows = null);
     /* whoever is still walking up is waited for, a little. Once it has begun, a step is his word that he wants his own picture */
     if (m.speed > 1) return void ((s.yaw !== undefined || (s.late += dt) > 2) && (shows = null));
-    if (s.yaw === undefined && (s.yaw = aside(here.place.world, cam, view.camera, s.who, feel())) === null) return void (shows = null);
+    if (s.yaw === undefined) {
+      s.yaw = aside(here.place.world, cam, view.camera, s.who, feel());
+      if (s.yaw === null && (s.yaw = toward(here.place.world, cam, view.camera, s.who, feel())) !== null) s.far = true;
+      if (s.yaw === null) return void (shows = null);
+    }
+    /* Whoever was looking at the ground looks up as well: far away he stands near the top of the picture. */
+    if (s.far && cam.pitch > LEVEL) cam.pitch = Math.max(LEVEL, cam.pitch - dt * (.3 + (cam.pitch - LEVEL) * 2.4));
     const d = Math.atan2(Math.sin(s.yaw - cam.yaw), Math.cos(s.yaw - cam.yaw)), want = Math.sign(d) * Math.min(1.9, .2 + Math.abs(d) * 2.4);
     s.speed += (want - s.speed) * (1 - Math.exp(-dt * 6));
     const by = Math.abs(s.speed * dt) < Math.abs(d) ? s.speed * dt : d;
     cam.yaw += by; cam.idle = 0;
     if (Math.abs(d - by) < .004) shows = null;
   }
+  /** The top of his head, for the mark of who talks (src/ui/voice.js). */
+  const crown = who => o => { if (who.at) { o.x = who.at.x; o.y = who.at.y + .3; o.z = who.at.z; } else { o.x = who.x; o.y = (who.y ?? 0) + (who.tall ?? 1.7) + .25; o.z = who.z; } return o; };
   function speak(line, who) {
     talker?.talk?.(false); talker = who ?? null; talker?.talk?.(true);
-    shows = talker && (talker.at || talker.yaw !== undefined) ? { who: talker, yaw: undefined, speed: 0, late: 0 } : null;
+    const placed = talker && (talker.at || talker.yaw !== undefined && Number.isFinite(talker.x + talker.z)) ? talker : null;
+    /* Somebody else, or the same one after a silence: that is a first line. */
+    if (placed !== shown || game.time - spoke > 8) { shown = placed; shows = placed && { who: placed, yaw: undefined, speed: 0, late: 0 }; }
+    spoke = Infinity;
+    if (import.meta.env.DEV && placed && !stage.rushing) {
+      const p = placed.at ?? placed, d = Math.hypot(p.x - hero.x, p.z - hero.z), id = `${here.name} ${line.who}`;
+      if (d > AFAR && !afar.has(id)) { afar.add(id); console.warn(`${line.who} talks in ${here.name} from ${d.toFixed(0)} m away («${line.text.slice(0, 40)}»). Beyond ${AFAR} m nobody knows who it is or where: bring him to the player, or the player to him (docs/engine.md, «Όποιος μιλάει φαίνεται»)`); }
+    }
     lines++; since = { x: hero.x, z: hero.z, until: game.time + 3 + line.text.length * .09 };
-    return { voice: 'thought', flows: hint, ...line };   /* where E skips the whole scene, its lines go by themselves */
+    ui.quiet(!!taken && Object.hasOwn(taken, 'KeyQ') || ui.keyed('KeyQ'));
+    return { voice: 'thought', flows: hint, ...line, at: placed && crown(placed) };   /* where E skips the whole scene, its lines go by themselves */
   }
-  const known = who => typeof who === 'string' ? here.actors.find(a => a.name === who) : typeof who?.talk === 'function' ? who : null;
+  /** who: a character, his name, or { who, at: { x, y, z } } for a voice with a place but no body: at is the middle of its head. */
+  const known = who => typeof who === 'string' ? here.actors.find(a => a.name === who) : typeof who?.talk === 'function' || who?.at && Number.isFinite(who.at.x + who.at.y + who.at.z) ? who : null;
   /** Who says it, as the talk box wants it. Nobody, or the pigeon: its own thought. */
   const named = who => !who || who === hero ? {} : typeof who === 'string' ? { who } : { who: who.name ?? who.who, voice: who.voice ?? 'door' };
   /** line: { who, voice, text, sound }, only its text, or a list of either, said one by one. who: a name or a character.
@@ -418,10 +443,14 @@ async function start() {
       await spot.do();
     } catch (e) { fault(e); }
   }
-  function act() {
+  /** from: 'talk' when it was a finger on the talk box itself, which only ever sends the line on. */
+  function act(from) {
     if (state !== 'play') return;
     /* A press on the picture answers nothing. The keys and the answers themselves do: see input.choose() and ui.ask(). */
+    if (ui.back) return void ui.turn(1);   /* he is reading an older line: forward again, and nothing else */
     if (ui.asking) return ui.finish();
+    /* A line that has been read long enough stands beside what E does here (play): he does it, and the line goes. */
+    if (game.spot && ui.waiting && !stage.holds && from !== 'talk') { const spot = game.spot; ui.hush(); return void use(spot); }
     if (stage.skip() || stage.next()) return;
     if (ui.typing) return ui.finish();
     if (stage.holds) return;
@@ -470,6 +499,12 @@ async function start() {
     pause();
     if (state === 'menu') { direct = true; book('notes'); }
   }
+  /* The page of what was said lies on the menu too, and whoever opened it with its own key goes straight back to the game. */
+  function said(yes = !ui.listening) {
+    if (!yes) { if (!ui.listening) return; ui.said(false); if (direct) resume(); return; }
+    if (state === 'play') { pause(); if (state === 'menu') direct = true; }
+    if (state === 'menu') { if (ui.reading) ui.book(null); ui.said(true); }
+  }
   /* The places were built from what they knew then, so a progress that came from somewhere else needs a new start. */
   let stale = false;
   save.on(why => {
@@ -487,13 +522,14 @@ async function start() {
   }
   const jump = () => { if (state === 'play' && !stage.holds && !ui.asking) game.jump = true; };
   const ui = createUI(document.getElementById('ui'), {
-    start: begin, resume: () => resume(), pause, jump, act, set: choose, settings, model, book, again, leave,
+    start: begin, resume: () => resume(), pause, jump, act, set: choose, settings, model, book, again, leave, said,
+    where: () => PLACES[here.name]?.name ?? '',
     sound: name => audio.play(name), letter: (char, voice) => audio.letter(char, voice),
     async export() {
       const how = await download(save.fileName(), save.text());
       return how === 'file' ? { ok: true } : how ? { ok: true, summary: 'Έφυγε. Άνοιξέ το από το ίδιο μενού στην άλλη συσκευή.' } : { ok: false, error: 'Δεν πήγε πουθενά. Η πρόοδός σου είναι ακόμα εδώ.' };
     },
-    copy: () => copy(save.text()), import: (text, from) => save.merge(text, from), reset: () => save.reset(), trouble: () => save.trouble ?? found
+    copy: () => copy(save.text()), import: (text, from) => save.merge(text, from), reset: () => { ui.forget(); return save.reset(); }, trouble: () => save.trouble ?? found
   });
   const input = createInput(picture, {
     jump, act, menu: pause, lost: pause, book: notes, mute: () => choose('mute', !settings.mute),
@@ -507,7 +543,12 @@ async function start() {
       if (state === 'title' && ['Enter', 'NumpadEnter', 'Space'].includes(e.code) && !e.target.closest?.('button, input, select, a')) return take(begin);
       if (state === 'menu' && (e.code === 'Escape' || e.code === 'KeyP')) return take(resume);
       if (state === 'menu' && e.code === 'KeyN') return take(notes);
+      if ((state === 'menu' || state === 'play') && e.code === 'KeyL') return take(() => said());
       if (state !== 'play' && e.code === 'KeyM') return take(() => choose('mute', !settings.mute));
+      if (state !== 'play') return;
+      /* The talk box turns back and forward, and the task opens and folds. Q is the place's own while it has it. */
+      const q = e.code === 'KeyQ' && !(taken && Object.hasOwn(taken, 'KeyQ')) && !ui.keyed('KeyQ');
+      if ((q || e.code === 'PageUp') && ui.turn(-1) || e.code === 'PageDown' && ui.turn(1) || e.code === 'KeyG' && ui.task()) return take(() => {});
     }
   }, () => state === 'play' && (stage.holds ? 'watch' : 'play'));
   input.speed = settings.mouse; ui.hands(input.hands);
@@ -587,14 +628,20 @@ async function start() {
       safe(here.place.on ?? {}, e.type, e);
     }
     /* A line waits for its reader. Whoever walks off has done with it. */
-    if (ui.waiting && !watching && !trip && since && game.time > since.until && Math.hypot(m.body.x - since.x, m.body.z - since.z) > 6) ui.hush();
-    offer(watching || ui.asking || ui.waiting ? null : trip ? trip.spot ?? null : nearest(here.place.spots, m.body.x, m.body.z, m.yaw, game.spot, m.body.y));
+    const gone = since ? Math.hypot(m.body.x - since.x, m.body.z - since.z) : 0;
+    if (ui.waiting && !watching && !trip && since && game.time > since.until && gone > 6) ui.hush();
+    /* While it is read, E is the line's alone. Once there has been time to read it, and he has walked on to something or waited
+       longer still, E is again what the thing in front of him offers: the line stays, and goes when he does that (act). Otherwise
+       somebody who is told «put it on the circle» stands on the circle with nothing to press. */
+    const reads = ui.waiting && !(since && !ui.typing && !ui.back && (gone > 1.5 ? game.time > since.until : game.time > since.until + 3));
+    offer(watching || ui.asking || reads ? null : trip ? trip.spot ?? null : nearest(here.place.spots, m.body.x, m.body.z, m.yaw, game.spot, m.body.y));
     stage.update(dt);
     const way = here.place.exit;
     if (!trip && way && within(way, m.body.x, m.body.z)) travel(way.to ?? FIRST); else if (!trip && !watching && !ui.asking) cross();
     sweep();
     if (shows) reveal(dt, loose && !hand);
     if (talker && !ui.typing) { talker.talk?.(false); talker = null; }
+    if (spoke === Infinity && !ui.saying) spoke = game.time;
   }
 
   let drawn = 0, width = 0, height = 0;
@@ -679,8 +726,8 @@ async function start() {
   /* For the checks in tools/ */
   window.game = Object.assign(game, {
     input, stage, settings, pace, choose, begin, pause,
-    /** Put the player and the camera somewhere, exactly. */
-    warp(x, z, yaw = 0, pitch, y = 0) { stand({ x, y, z, yaw }); if (pitch !== undefined) { cam.pitch = pitch; track(cam, here.place.world, feel(), 0, true); } ui.settle(); },
+    /** Put the player and the camera somewhere, exactly. Without y he stands on the floor that is there, the one nearest to the height 0: a quay, a terrace, a slope. */
+    warp(x, z, yaw = 0, pitch, y = footing(here.place.world, x, z, m.body.r, 0, m.body.h)) { stand({ x, y, z, yaw }); if (pitch !== undefined) { cam.pitch = pitch; track(cam, here.place.world, feel(), 0, true); } ui.settle(); },
     async showSolids() { here.place.scene.add((await import('./debug.js')).outlines(here.place.world.solids)); },
     /** Advance by hand while game.held is true. */
     step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) step(dt); view.draw(here.place.scene); },

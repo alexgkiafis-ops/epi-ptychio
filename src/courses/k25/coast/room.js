@@ -1,5 +1,5 @@
-/* The land of the coast (docs/places/coast.md, 2 and 3): the hill (hill.js), the balcony over the roofs, the steps, the square, the pier with its lighthouse in
-   front of the sun that does not move, the road to the tolls and the bridge. Ground with true heights, what is solid, what is in the shade, and
+/* The land of the village on the coast (docs/world.md, «Το χωριό»): the hill (hill.js), the platform at its foot, the main street of steps down to the square, the quay,
+   the pier with its lighthouse, the road to the tolls and the bridge. The water is the bay of land/country.js, with land on every side. Ground with true heights, what is solid, what is in the shade, and
    everything that stands there except the automata on the ground (src/courses/k25/land/floor.js) and the people. How it looks: look.js. The
    things themselves: props.js. The houses, the church, the trees and what people leave at their doors: town.js (with skin.js and green.js).
    The edge of the water: shore.js. What lives there: life.js, whose three people are room.spots, for whoever lists the spots of the place. x east, z south, y up. The sea is at y 0, the village at y 1, the balcony at y 5. The sun is due west.
@@ -25,7 +25,7 @@
                                                       Συναγερμός, Fani at her booth, the middle of the bridge, the first step in the Κάμπος
        beach                                          for a walk
        tower mountain plateau plain sun               far away, where they really are, to look at from the telescope
-     room.floors   { turnstile, light, tolls, lanterns: [4] }: where an automaton lies. Each { x, z, y, r } of the paved round that is left empty for it
+     room.floors   { turnstile, light, tolls, lanterns: [4] }: where an automaton lies (lanterns: kept for whoever still asks, nothing stands there). Each { x, z, y, r } of the paved round that is left empty for it
                    (y: createFloor's y), post: { x, z, face, tall } for its ΝΑΙ and ΟΧΙ, poles: { 'low a': { x, y, z } } where the cable of a socket goes up to
                    (the keys are `${from} ${letter}`), frame: { yaw } from where it is read. The four lanterns: their post is the lantern itself
      room.sign(id, lines)       'turnstile' 'light' 'tolls': the question, the letters and the language, painted large on the plaster below the drawing, where one
@@ -42,14 +42,13 @@
        room.lever('up' | 'down' | 'test', pulled)   a lever goes down and comes back up by itself: lever('up') alone is one pull
        room.tollBar(open)  room.tollBell(on)        the bar before the bridge. The bell swings as long as it is on
        room.bridge(k)                0: both halves stand up, and an unseen wall keeps one out of the canal (barrier 'bridge'). 1: down, and one walks over
-       room.lantern(i, on)           the four lanterns on the road, 0 nearest the village
-       room.wire(name, on)           the wire that leaves a pole towards the tower. name: 'light', 'tolls', 'lantern-0' … 'lantern-3'. false: it hangs
+       room.lantern(i, on)           does nothing: the four lanterns of the road are gone
+       room.wire(name, on)           the wire that leaves a pole towards the tower. name: 'light' or 'tolls' (any other: nothing). false: it hangs
                                      down dead. (From a socket up to the pole it is the floor's cable.)
        room.book(id, there)          'words' on the sill of the telegraph office, 'automaton' on the sill of the booth: false when it has been taken
 
    NOT AS docs/places/coast.md HAS IT, because two things would stand in the same place
-       The workshop is at (20.5, −14.5) and not at (14, −13): the road to the bridge leaves the square there, and its first lantern has its floor
-       at (13, −16). Grandma stands in front of it, and is the first thing one sees from the foot of the steps.
+       The workshop is at (20.5, −14.5) and not at (14, −13): the road to the bridge leaves the square there. Grandma stands in front of it, and is the first thing one sees from the foot of the steps.
        The quay ends at x −11.5, so that the booth of the turnstile at (−10, −4.5) stands on it. The pier begins there. */
 import * as THREE from 'three';
 import { batch } from '../../../engine/batch.js';
@@ -67,38 +66,40 @@ const TAU = Math.PI * 2, G = 1, PAVE = .985, EARTH = .955, WEST = -11.5, NORTH =
 
 /* ---------- The measures (docs/places/coast.md, 2) ---------- */
 export const BALCONY = { x0: 58, x1: 68, z0: -6, z1: 6, y: 5, wall: .95 };
-export const LANE = { x0: 28, x1: 58, z0: -2, z1: 2, steps: 20, rise: .2, tread: 1.5 };
+export const LANE = { x0: 28, x1: 58, z0: -3, z1: 3, steps: 20, rise: .2, tread: 1.5 };
 /** How high the steps are at x: 5 at the balcony, 1 in the square. */
 export const laneY = x => x >= LANE.x1 ? BALCONY.y : x <= LANE.x0 ? G : BALCONY.y - LANE.rise * (Math.floor((LANE.x1 - x) / LANE.tread) + 1);
-const TERRACE = { x0: 34.5, x1: 43.5, z0: -3.9, z1: -2, y: laneY(38) };                      /* before the telegraph office */
+const TERRACE = { x0: 34.5, x1: 43.5, z0: -5.2, z1: LANE.z0, y: laneY(38) };                      /* before the telegraph office */
 const SQUARE = { x0: 2, x1: 28, z0: -12, z1: 12 }, PIER = { x0: -48, x1: WEST, z: 2.5 }, HEAD = { x: -58, z: 0, r: 10 }, TOWER = { x: -70.5, z: 0, r: 2.2, h: 24.5, gallery: 18.6 };
 const TOLLS = { x: 0, z: -38, r: 8 }, BRIDGE = { x0: 4, x1: 8, z0: FAR, z1: NORTH }, BEACH = { x0: WEST, x1: 30, z0: 30, z1: 46, low: -.3 };
-/** The road to the bridge goes along its four lanterns: where their floors lie (coast/play.js has the same numbers). */
+/** The road to the bridge. Four lanterns stood along it once: their places are kept for whoever still asks (room.floors.lanterns), and nothing stands there. */
 const ROAD = [[13, -16], [11, -21.5], [9, -27], [7, -32]], roadX = z => 13 + .375 * (z + 16);
-const WORKSHOP = { x0: 17.5, x1: 23.5, z0: -17, z1: -12, h: 3.6 }, CAFE = { x0: 11, x1: 19, z0: 12.2, z1: 18.5, y1: 8.2 }, OFFICE = { x0: 34.5, x1: 43.5, z0: -10, z1: -3.9, y1: TERRACE.y + 4.6 };
+const WORKSHOP = { x0: 17.5, x1: 23.5, z0: -17, z1: -12, h: 3.6 }, CAFE = { x0: 11, x1: 19, z0: 12.2, z1: 18.5, y1: 8.2 }, OFFICE = { x0: 34.5, x1: 43.5, z0: -11.6, z1: TERRACE.z0, y1: TERRACE.y + 4.6 };
 const HILL = { x0: 68 };   /* from here on the ground is hill.js */
+const SCOPE = -2.2;        /* z of the telescope on the platform */
 const BAR = { x: -12, z: 0 }, SLOT = { x: -10.5, z: -.8 }, GATE = { x: -12, z0: 1.45, z1: 2.5 }, KIOSK = { x: -10, z: -4.5 }, BOOTH = { x: 9.6, z: -44 };
 
 /* ---------- Shapes of ground ---------- */
 /** A flat piece of ground with upright sides: points [x, z] of a convex outline, from y0 up to y1. Its picture lies the same way everywhere
     (size metres wide), so two pieces side by side go on without a seam. */
 function slab(points, y1, { y0 = -.4, size = 3.2, sides = true, top = true } = {}) {
+  const sided = typeof sides === 'function' ? sides : () => sides;   /* sides: all of them, none, or (x, z, a, c) → whether the side from [x, z] to [a, c] is there */
   let area = 0;
   points.forEach(([x, z], i) => { const [a, b] = points[(i + 1) % points.length]; area += x * b - a * z; });
   const p = area > 0 ? [...points].reverse() : points;   /* counter-clockwise seen from above (z down) */
   return shape(tri => {
     if (top) for (let i = 1; i + 1 < p.length; i++) tri(...[p[0], p[i], p[i + 1]].map(([x, z]) => [x, y1, z, x / size, -z / size]));
-    if (sides) { let u = 0; p.forEach(([x, z], i) => { const [a, b] = p[(i + 1) % p.length], l = Math.hypot(a - x, b - z) / size, v = (y1 - y0) / size; tri([x, y0, z, u, 0], [a, y1, b, u + l, v], [x, y1, z, u, v]); tri([x, y0, z, u, 0], [a, y0, b, u + l, 0], [a, y1, b, u + l, v]); u += l; }); }
+    if (sides) { let u = 0; p.forEach(([x, z], i) => { const [a, b] = p[(i + 1) % p.length], l = Math.hypot(a - x, b - z) / size, v = (y1 - y0) / size; if (sided(x, z, a, b)) { tri([x, y0, z, u, 0], [a, y1, b, u + l, v], [x, y1, z, u, v]); tri([x, y0, z, u, 0], [a, y0, b, u + l, 0], [a, y1, b, u + l, v]); } u += l; }); }
   }, { flat: true });
 }
 const rect = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
 const round = (x, z, r, n = 24) => Array.from({ length: n }, (_, i) => [x + Math.cos(i / n * TAU) * r, z + Math.sin(i / n * TAU) * r]);
-/** A round drawn out along one way: two half circles and what is between them. along: 'x' or 'z'. */
-const stadium = (x, z, r, half, along = 'z', n = 8) => Array.from({ length: (n + 1) * 2 }, (_, i) => { const s = i <= n ? 1 : -1, a = (i <= n ? i : i - n - 1) / n * Math.PI + (s > 0 ? 0 : Math.PI), c = Math.cos(a) * r, d = Math.sin(a) * r + s * half; return along === 'z' ? [x + c, z + d] : [x + d, z - c]; });
 
 /** The paved rounds where an automaton lies, as outlines. */
 const pad = (x0, x1, z0, z1, r = 1.7, n = 5) => [[x1 - r, z1 - r, 0], [x0 + r, z1 - r, 1], [x0 + r, z0 + r, 2], [x1 - r, z0 + r, 3]].flatMap(([x, z, q]) => Array.from({ length: n + 1 }, (_, i) => { const a = (q + i / n) * Math.PI / 2; return [x + Math.cos(a) * r, z + Math.sin(a) * r]; }));
-const ROUNDS = { turnstile: pad(-8.7, .7, -5.8, 5.8), light: round(HEAD.x, HEAD.z, 9.3, 28), tolls: round(TOLLS.x, TOLLS.z, TOLLS.r, 28), lanterns: ROAD.map(([x, z]) => stadium(x, z - .45, 1.75, 1.7, 'x', 6)) };
+/** Where the olive grove begins east of the road, and the gardens south of the square: walls one cannot climb. */
+const GROVE = [[17.5, -17.2], [12.7, -33], [12.7, -46]], GARDEN = [[2.5, 20], [2.5, 30], [30, 30], [30, 50]], GRASS = '#b4c88e';
+const ROUNDS = { turnstile: pad(-8.7, .7, -5.8, 5.8), light: round(HEAD.x, HEAD.z, 9.3, 28), tolls: round(TOLLS.x, TOLLS.z, TOLLS.r, 28) };
 
 export function createRoom(game) {
   const scene = new THREE.Scene(), { mat, at } = createLook(), T = createProps(at), solids = [], casts = [], hide = { cam: false };
@@ -110,7 +111,7 @@ export function createRoom(game) {
   /* What stands still is one picture for each part of the land, so that whatever is behind one's back is not drawn: the houses up the slope,
      the square, the pier, the road to the tolls. Ground that goes through all of them is a part of its own. */
   /* Thin things (poles, lamps, the clock) do not stop the camera. Where one would stand right before the lens it goes away in squares (thin() in look.js). */
-  const lands = {}, slim = batch(bake), landOf = (x, z, wide) => wide > 36 ? 'ground' : x > 68.4 && Math.abs(z) > 13 ? 'sides' : x > 90 ? 'back' : x > 83.4 ? 'top' : x > 68.4 ? 'hill' : x > 47 ? 'upper' : x > 30 ? 'slope' : x < WEST - .5 ? 'pier' : z < -19 ? 'road' : 'square';
+  const lands = {}, slim = batch(bake), landOf = (x, z, wide) => wide > 36 ? 'ground' : x > 68.4 && Math.abs(z) > 13 ? 'sides' : x > 90 ? 'back' : x > 79.9 ? 'top' : x > 68.4 ? 'hill' : x > 47 ? 'upper' : x > 30 ? 'slope' : x < WEST - .5 ? 'pier' : z < -19 ? 'road' : 'square';
   const b = {
     add(sh, material, { at: m, ...o } = {}) {
       const s = m ? placed(sh, m) : sh; let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
@@ -128,22 +129,28 @@ export function createRoom(game) {
   const wall = (x0, x1, z0, z1, y0 = 0, y1 = 4) => solids.push(box(x0, x1, z0, z1, y0, y1, hide));
 
   /* ---------- The land ---------- */
-  ground(rect(WEST, 2, NORTH, BEACH.z0), PAVE, 'flag');   /* the quay, all along the bay. Its black edge is only at the water: an outline would come up through the rounds of the machines */
+  /* the quay, all along the bay. Its black edge is only at the water: an outline would come up through the rounds of the machines. And it has sides only
+     there: inland it lies a finger over the earth, and a side would be a line of shade along the paving */
+  ground(rect(WEST, 2, NORTH, BEACH.z0), PAVE, 'flag', { sides: (x, z, a, c) => x === WEST && a === WEST || z === NORTH && c === NORTH });
   for (const e of [[WEST - .03, WEST + .03, NORTH, BEACH.z0], [WEST, BRIDGE.x0 - .5, NORTH - .03, NORTH + .03]]) b.add(block(e[0], e[1], PAVE - .1, PAVE + .012, e[2], e[3], { size: 0 }), mat.plain, { tint: C.ink, lit: false });
-  ground(rect(2, HILL.x0, NORTH, BEACH.z0), EARTH, 'sand', { tint: '#dcc4a8' }); ground(rect(BEACH.x1, HILL.x0, BEACH.z0, 50), EARTH, 'sand', { tint: '#dcc4a8' });
+  ground(rect(2, HILL.x0, NORTH, BEACH.z0), EARTH, 'sand', { tint: '#dcc4a8' }); ground(rect(BEACH.x1, HILL.x0, BEACH.z0, 50), EARTH, 'sand', { tint: GRASS });
+  /* grass under the olives of the grove and in the gardens: from the hill the town is white between two greens */
+  ground([[17.5, -19], [HILL.x0, -19], [HILL.x0, NORTH], [12.9, NORTH], [12.9, -33]], EARTH + .012, 'sand', { sides: false, tint: GRASS }); ground(rect(2.7, HILL.x0, 20, BEACH.z0), EARTH + .012, 'sand', { sides: false, tint: GRASS });
   ground(rect(SQUARE.x0, SQUARE.x1 + .4, SQUARE.z0, SQUARE.z1), PAVE, 'cobble', { sides: false });
   ground([[roadX(-12) - 3.6, -12], [roadX(-12) + 3.2, -12], [roadX(-33) + 3.2, -33], [roadX(-33) - 4.6, -33]], PAVE, 'cobble', { sides: false, tint: '#f6e6da' });
   ground(rect(2, 11, -46, -33), PAVE, 'flag', { sides: false });
   b.add(shape(tri => { const q = [[BEACH.x0, PAVE, BEACH.z0], [BEACH.x1, PAVE, BEACH.z0], [BEACH.x1, BEACH.low, BEACH.z1], [BEACH.x0, BEACH.low, BEACH.z1]].map(([x, y, z]) => [x, y, z, x / 3.2, -z / 3.2]); tri(q[0], q[3], q[2]); tri(q[0], q[2], q[1]); }, { flat: true }), mat.sand);
-  ground(rect(PIER.x0 - 4, PIER.x1, -PIER.z, PIER.z), G - .03, 'flag', { line: true });   /* a little lower than the head, so that its end is inside it */
-  ground(round(HEAD.x, HEAD.z, HEAD.r, 28), G - .02, 'flag', { line: true }); ground(round(TOWER.x, TOWER.z, 4, 14), G - .04, 'flag', { line: true });
-  ground(rect(-30, 90, -66, FAR), G + .012, 'field', { size: 6.4, sides: false }); ground(rect(BRIDGE.x0 - .5, BRIDGE.x1 + .5, -66, FAR), G + .05, 'cobble', { sides: false, tint: '#f1dccb' });
+  /* the pier, its head and the foot of the lighthouse are one height and one stone: where one ends inside the other there is no step, and no line of shade across the paving */
+  ground(rect(PIER.x0 - 4, PIER.x1, -PIER.z, PIER.z), G - .02, 'flag', { line: true });
+  ground(round(HEAD.x, HEAD.z, HEAD.r, 28), G - .02, 'flag', { line: true }); ground(round(TOWER.x, TOWER.z, 4, 14), G - .02, 'flag', { line: true });
+  /* Beyond the canal the ground is the plain itself (land/country.js): a second one over it would shimmer. Only the road is ours. */
+  ground(rect(BRIDGE.x0 - .5, BRIDGE.x1 + .5, -66, FAR), PAVE, 'cobble', { sides: false, tint: '#f1dccb' });
   /* The rounds of the automata: smooth pale plaster with a darker rim, a place that somebody made for something. */
   const plaster = (points, y) => {
     const cx = points.reduce((a, p) => a + p[0], 0) / points.length, cz = points.reduce((a, p) => a + p[1], 0) / points.length, out = points.map(([x, z]) => { const d = Math.hypot(x - cx, z - cz); return [x + (x - cx) / d * .16, z + (z - cz) / d * .16]; });
     ground(points, y, 'plaster', { sides: false }); ground(out, y - .008, 'plain', { sides: false, tint: '#b98d83' });
   };
-  plaster(ROUNDS.turnstile, G); plaster(ROUNDS.light, G); plaster(ROUNDS.tolls, G); ROUNDS.lanterns.forEach(r => plaster(r, G));
+  plaster(ROUNDS.turnstile, G); plaster(ROUNDS.light, G); plaster(ROUNDS.tolls, G);
 
   solids.push(box(WEST, 80, NORTH, BEACH.z0, -3, G), box(BEACH.x1, 80, BEACH.z0, 50, -3, G), box(PIER.x0 - 2, PIER.x1, -PIER.z, PIER.z, -3, G), circle(HEAD.x, HEAD.z, HEAD.r, -3, G), circle(TOWER.x, TOWER.z, 4, -3, G),
     box(-30, 90, -150, FAR, -3, G, { surface: 'soil' }));
@@ -166,8 +173,8 @@ export function createRoom(game) {
 
   /* ---------- Houses ---------- */
   /* Everything that is built: town.js. Here stay the ground, the machines, and what moves. */
-  const town = createTown({ solids, casts, mat, T, game, scene, laneY, measures: { TERRACE, OFFICE, WORKSHOP, CAFE, G } }), roofAt = town.roofAt;
-  const hill = createHill({ b, slim, put, solids, mat, T, game });
+  const town = createTown({ b, solids, casts, mat, T, game, scene, laneY, measures: { LANE, TERRACE, OFFICE, WORKSHOP, CAFE, G } }), roofAt = town.roofAt;
+  const hill = createHill({ b, slim, put, solids, mat, at, T, game });
   /* Where a house is lower than a wall would be, the steps have a low white wall of their own, two steps at a time. */
   for (let i = 0; i < LANE.steps; i += 2) for (const s of [-1, 1]) {
     const x1 = LANE.x1 - i * LANE.tread, x0 = x1 - 2 * LANE.tread, y = laneY(x1 - .1), z = s < 0 ? LANE.z0 : LANE.z1, inTerrace = s < 0 && x0 >= TERRACE.x0 - .6 && x1 <= TERRACE.x1 + .6;
@@ -178,7 +185,7 @@ export function createRoom(game) {
 
   /* ---------- The telegraph office, the workshop, the café ---------- */
   solids.push(box(OFFICE.x0, OFFICE.x1, OFFICE.z0, OFFICE.z1, 0, OFFICE.y1 + .5));
-  put(T.bench(1.9), 38, TERRACE.y, -3.55); put([T.P(T.bar(-.6, .6, 0, .07, 0, .32), C.wood)], 41, TERRACE.y + 1, TERRACE.z0 + .02);
+  put(T.bench(1.9), 38, TERRACE.y, TERRACE.z0 + .35); put([T.P(T.bar(-.6, .6, 0, .07, 0, .32), C.wood)], 41, TERRACE.y + 1, TERRACE.z0 + .02);
   { const { x0, x1, z0, z1, h } = WORKSHOP, y1 = G + h;
     b.add(block(x0 + .3, x1 - .3, EARTH, G, z0 + .3, z1, { size: 0, skip: 'xXyzZ' }), mat.plain, { tint: '#d9b49c' });
     put(T.awning(x1 - x0 + .3, 1.5), (x0 + x1) / 2, y1, z1 + .1); put(T.shelf(), (x0 + x1) / 2 - 1.2, G, z0 + .5); put(T.workbench(), x1 - 1.7, G, z0 + 1.5, .12);
@@ -188,23 +195,28 @@ export function createRoom(game) {
   put(T.awning(CAFE.x1 - CAFE.x0 - .6, 1.7), (CAFE.x0 + CAFE.x1) / 2, 3.9, CAFE.z0 - .05, Math.PI);
 
   /* ---------- Trees ---------- */
-  /* The plane tree of the square is town.js. Olives behind the road, tamarisks along the water. */
-  const TREES = [['olive', 24, -24, 1, .3], ['olive', 30, -29, 1.15, -.2], ['olive', 21, -31, .9, .25], ['olive', 36, -24, 1.1, .2], ['olive', 27, -36, 1, -.3], ['olive', 38, -33, 1.2, .1], ['olive', 17, -38, .95, .3],
-    ['tamarisk', -8.5, 14, 1, .4], ['tamarisk', -8.8, 23, 1.15, .5], ['tamarisk', -9, -19.6, 1, .45], ['tamarisk', 1, 31.5, 1.1, .4], ['tamarisk', -8.6, -27.5, .9, .5], ['tamarisk', 24, 31.6, 1.2, .35]];
+  /* The plane tree of the square is town.js. Olives in the grove behind the road, tamarisks along the water. */
+  const TREES = [['olive', 24, -24, 1, .3], ['olive', 30, -29, 1.15, -.2], ['olive', 21, -31, .9, .25], ['olive', 36, -24, 1.1, .2], ['olive', 27, -36, 1, -.3], ['olive', 38, -33, 1.2, .1], ['olive', 17, -38, .95, .3], ['olive', 34, -18.5, 1, .2], ['olive', 41, -41, 1.1, -.2], ['olive', 50, -30, 1.2, .25],
+    ['tamarisk', -8.5, 14, 1, .4], ['tamarisk', -8.8, 23, 1.15, .5], ['tamarisk', -9, -19.6, 1, .45], ['tamarisk', -8.6, -27.5, .9, .5]];
   for (const [kind, x, z, size, lean] of TREES) { town.place(town.green[kind](size * 1.15, lean), x, G, z, x * 1.7); solids.push(circle(x, z, .3, G, G + 2.2, hide), circle(x, z, 1.9 * size, G + 2.2, G + 4.8, { veil: true })); casts.push({ round: [x + .8, z, 1.8 * size], h: 1.8 }); }
-  /* A low wall of loose stones keeps the olives off the road. */
-  b.add(slab([[roadX(-18) + 3.5, -18], [roadX(-18) + 3.9, -18], [roadX(-33) + 3.9, -33], [roadX(-33) + 3.5, -33]], G + .6, { y0: EARTH, size: 1.6 }), mat.flag, { tint: '#e3c7c0', line: true });
-  solids.push(poly([[roadX(-18) + 3.5, -18], [roadX(-18) + 3.9, -18], [roadX(-33) + 3.9, -33], [roadX(-33) + 3.5, -33]], G, G + .6, hide));
+  /* A wall of stone along points [x, z]: as high as a shoulder, and nobody gets over it. */
+  const fenced = (points, high = 1.5, thick = .4) => points.slice(1).forEach(([x, z], i) => {
+    const [a, c] = points[i], d = Math.hypot(x - a, z - c), nx = -(z - c) / d * thick / 2, nz = (x - a) / d * thick / 2, q = [[a + nx, c + nz], [x + nx, z + nz], [x - nx, z - nz], [a - nx, c - nz]];
+    b.add(slab(q, G + high, { y0: EARTH, size: 1.6 }), mat.flag, { tint: '#e3c7c0', line: true }); solids.push(poly(q, G - .5, G + high + 1.6));
+  });
+  fenced(GROVE); fenced(GARDEN, 1.9);
 
   /* ---------- Poles, wires and lamps ---------- */
-  /* Few, and along the edges of things: from the first pole on the balcony to the mast of the telegraph office, from roof to roof round the
-     north of the square, and from the quay out to the lighthouse and up the road to the bridge. One wire between two of them. */
+  /* Wires only where the story has them (docs/world.md): one line from the first pole on the platform over the mast of the telegraph office and up the
+     road to the bridge, and one from the lighthouse along the pier and the quay to the one pole of the tolls, which stands at the corner of the canal
+     where it is before nobody's eyes. All of it goes on to the tower by land. No lamp has a wire. */
   const TOP = T.POLE - .56, wires = [], POLES = {
-    t1: [57.3, -6.6, 4.2], k1: [-9.4, -7.6], p1: [-19, -4.1, G + .001], p2: [-31, -4.1, G + .001], p3: [-43, -4.1, G + .001], h1: [-51, -5.8], light: [-63.5, -3.25],
-    r1: [16.3, -18.7, G, 1.2], r2: [14.2, -24.3, G, 1.2], r3: [12, -30.2, G, 1.2], A: [-7.6, -42.6, G, 1.57], B: [7.9, -37.4, G, 1.2], C: [-7.6, -33.6, G, 1.57], s1: [-10.4, -24, G, 1.57], s2: [-10.4, -14, G, 1.57]
+    t1: [67.3, -5.3, by], k1: [-9.4, -7.6], p1: [-19, -4.1, G + .001], p2: [-31, -4.1, G + .001], p3: [-43, -4.1, G + .001], h1: [-51, -5.8], light: [-63.5, -3.25],
+    r1: [16.3, -18.7, G, 1.2], r2: [14.2, -24.3, G, 1.2], r3: [12, -30.2, G, 1.2], A: [-9.6, -43.4, G, 1.57], s1: [-10.4, -31.2, G, 1.57], s2: [-10.4, -17, G, 1.57],
+    n1: [9, -58, EARTH, 1.45]   /* the first pole of the plain, just over the bridge: the wire of the road ends on it, and not in the air */
   };
-  /* Where a wire is tied to a house instead: the mast of the office, a corner of a roof, the bell tower. */
-  const HOOKS = { t0: [39, OFFICE.y1 + 3.3, -7], t2: [28.7, roofAt(29, -10) + .1, -9.6], q1: [23.9, roofAt(24, -13) + .1, -12.4], q2: [17.5, roofAt(18, -13) + .1, -12.1], q3: [8, 8.4, -10.9] };
+  /* Where a wire is tied to a house instead: the mast of the office, and a corner of two roofs on its way to the road. */
+  const HOOKS = { t0: [39, OFFICE.y1 + 5.6, (OFFICE.z0 + OFFICE.z1) / 2], t2: [29, roofAt(29, -11.6) + .2, -11.9], t3: [24, roofAt(24, -18) + .2, -18.2] };
   /** Where the two wires are tied to a pole (s: −1, 1), or its middle (0). */
   const tie = (name, s = 0) => { if (HOOKS[name]) return HOOKS[name]; const [x, z, y = G, turn = 0] = POLES[name]; return [x + Math.sin(turn) * .65 * s, y + TOP, z + Math.cos(turn) * .65 * s]; };
   for (const [name, [x, z, y = G, turn = 0]] of Object.entries(POLES)) { thinly(T.pole(turn), x, y, z); solids.push(circle(x, z, .12, y, y + T.POLE, hide)); if (y === G) casts.push({ box: [x - .1, x + .1, z - .12, z + .12], h: 4.5 }); }
@@ -212,22 +224,18 @@ export function createRoom(game) {
   const hang = (a, c, sag = .5, n = 6) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (c[2] - a[2]) * t]; });
   const span = (p, q, sag) => wires.push(hang(typeof p === 'string' ? tie(p) : p, typeof q === 'string' ? tie(q) : q, sag));
   const GALLERY = [TOWER.x + 1.4, G + TOWER.gallery + .9, -2.4];
-  for (const [p, q] of [['t1', 't0'], ['t0', 't2'], ['t2', 'q1'], ['q1', 'q2'], ['q2', 'q3'], ['q3', 'k1'], ['k1', 'p1'], ['p1', 'p2'], ['p2', 'p3'], ['p3', 'h1'], ['q2', 'r1'], ['r1', 'r2'], ['r2', 'r3'], ['A', 'C'], ['s1', 's2'], ['s2', 'k1']]) span(p, q, .7);
+  for (const [p, q, sag = .7] of [['t1', 't0', .25], ['t0', 't2', .3], ['t2', 't3', .3], ['t3', 'r1', .4], ['k1', 'p1'], ['p1', 'p2'], ['p2', 'p3'], ['p3', 'h1'], ['r1', 'r2'], ['r2', 'r3'], ['s1', 's2'], ['s2', 'k1']]) span(p, q, sag);
   /* over the bridge it goes on to the first pole of the plain (land/country.js) */
-  wires.push(hang(tie('h1'), GALLERY, .9), hang(tie('r3'), [9, 6.9, -58], 1.2));
-  /* Dead lamps: [x, z, ground]. The last four are those of the road, each with a little automaton at its foot. */
-  const LAMPS = [[47, 1.49, laneY(47), 'wall'], [37.4, 1.49, laneY(37.4), 'wall'], [26.9, 9.7], [2.7, 11], [2.7, -8.4], [-10.6, 8.2], [-10.6, -11], [11.2, -40.4], [-9.2, 26.5], ...ROAD.map(([x, z]) => [x + 2.4, z])];
-  const ties = [...Object.keys(POLES), ...Object.keys(HOOKS)], away = (n, x, z) => { const t = tie(n); return Math.hypot(t[0] - x, t[2] - z); };
-  const nearestPole = (x, z, among = ties) => among.reduce((best, n) => away(n, x, z) < away(best, x, z) ? n : best);
-  LAMPS.forEach(([x, z, y = G, where], i) => {
+  wires.push(hang(tie('h1'), GALLERY, .9), hang(tie('r3'), tie('n1'), 1.2));
+  /* Dead lamps, where a street needs one: [x, z, ground]. Those of the main street hang on a wall. */
+  const LAMPS = [[47, LANE.z1 - .51, laneY(47), 'wall'], [37.4, LANE.z1 - .51, laneY(37.4), 'wall'], [26.9, 9.7], [2.7, -8.4], [-10.6, 8.2], [11.2, -40.4]];
+  LAMPS.forEach(([x, z, y = G, where]) => {
     if (where) put(T.lantern(), x, y, z); else { thinly([...T.lamp(), ...T.lampGlass()], x, y, z); solids.push(circle(x, z, .14, y, y + 4.2, hide)); if (y === G) casts.push({ box: [x - .1, x + .1, z - .12, z + .12], h: 3.2 }); }
-    /* its wire goes to the nearest pole or roof. Where none is near, it runs under the stones */
-    const to = nearestPole(x, z); if (i < LAMPS.length - 4 && away(to, x, z) < 15) wires.push(hang([x, y + 3.4 * T.LAMP, z], tie(to), .5));
   });
   const line = new THREE.LineBasicMaterial({ color: '#4f2f44', fog: false }), asLines = list => list.flatMap(w => w.slice(1).flatMap((p, i) => [...w[i], ...p]));
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(asLines(wires), 3)); const m = new THREE.LineSegments(g, line); m.name = 'wires'; m.matrixAutoUpdate = false; scene.add(m); }
   /* The wires that leave a machine for the tower: they can come down. Each hangs from its first point. */
-  const LIVE = { light: [[tie('light'), tie('h1')]], tolls: [[tie('C'), tie('s1')], [tie('B'), tie('r3')]], ...Object.fromEntries(ROAD.map(([x, z], i) => [`lantern-${i}`, [[[x + 2.4, G + 3.4 * T.LAMP, z], tie(nearestPole(x, z, ['r1', 'r2', 'r3']))]]])) };
+  const LIVE = { light: [[tie('light'), tie('h1')]], tolls: [[tie('A'), tie('s1')]] };
   const liveNames = Object.keys(LIVE), liveK = Object.fromEntries(liveNames.map(n => [n, 1])), liveGeo = new THREE.BufferGeometry();
   /** Dead: down its own pole and a little way along the ground. */
   const dead = (a, c) => { const d = Math.hypot(c[0] - a[0], c[2] - a[2]) || 1, ux = (c[0] - a[0]) / d, uz = (c[2] - a[2]) / d, y = G + .03; return [a, [a[0] + ux * .25, a[1] - 1.6, a[2] + uz * .25], [a[0] + ux * .3, y + 1.2, a[2] + uz * .3], [a[0] + ux * .4, y, a[2] + uz * .4], [a[0] + ux * 1.1, y, a[2] + uz * 1.1 + .3], [a[0] + ux * 1.9, y, a[2] + uz * 1.9 - .2], [a[0] + ux * 2.6, y, a[2] + uz * 2.6]]; };
@@ -242,13 +250,12 @@ export function createRoom(game) {
   const haloMap = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 1, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; return t; })();
   const halo = (x, y, z, size, colour = C.glow) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloMap, color: colour, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.position.set(x, y, z); s.scale.setScalar(size); s.visible = false; scene.add(s); return s; };
   const bright = (shape3, colour, x, y, z) => { const k = batch(), g = new THREE.Group(); k.add(shape3, mat.plain, { tint: colour, lit: false }); g.add(k.build()); g.position.set(x, y, z); g.visible = false; scene.add(g); return g; };
-  const lanterns = ROAD.map(([x, z]) => ({ glass: bright(placed(block(-.2, .2, 2.69, 3.17, -.2, .2, { size: 0 }), pose(0, 0, 0, 0, T.LAMP)), C.glow, x + 2.4, G, z), halo: halo(x + 2.4, G + 2.95 * T.LAMP, z, 2.7) }));
 
   /* ---------- The turnstile ---------- */
   put(T.turnBox(), BAR.x, G, -.78); put(T.slotPost(), SLOT.x, G, SLOT.z);
   put(T.fence(1.05), BAR.x, G, -2.5); put(T.fence(.9), BAR.x, G, .55);
   for (const z of [-2.42, 2.42]) b.add(T.bar(-.09, .09, 0, 3.75, -.09, .09), mat.plain, { at: pose(BAR.x + .25, G, z), tint: '#4b3a4c', line: true });
-  town.place(T.booth('S'), KIOSK.x, G, KIOSK.z); casts.push({ box: [KIOSK.x - 1.1, KIOSK.x + 1.1, KIOSK.z - 1.1, KIOSK.z + 1.1], h: 1.1 });
+  put(T.booth('S'), KIOSK.x, G, KIOSK.z); casts.push({ box: [KIOSK.x - 1.1, KIOSK.x + 1.1, KIOSK.z - 1.1, KIOSK.z + 1.1], h: 1.1 });
   const rotor = thing(T.rotor(), BAR.x, G + .98, -.78, -Math.PI / 2), gateDoor = thing(T.gate(), GATE.x, G, GATE.z0), coin = thing(T.coin(), SLOT.x + .2, G + 1.3, SLOT.z);
   coin.visible = false;
   const lights = { red: bright(block(-.09, .09, 0, .14, -.09, .09, { size: 0 }), '#ff4a3a', BAR.x, G + .98, -.94), green: bright(block(-.09, .09, 0, .14, -.09, .09, { size: 0 }), '#6dff8a', BAR.x, G + .98, -.94) };
@@ -256,12 +263,13 @@ export function createRoom(game) {
   const barSolid = box(BAR.x - .1, BAR.x + .1, -.6, .5, G, G + 1.2, { barrier: 'bar', cam: false }), gateSolid = box(GATE.x - .08, GATE.x + .08, GATE.z0, GATE.z1, G, G + 1.2, { barrier: 'gate', cam: false });
   solids.push(box(BAR.x - .2, BAR.x + .2, -1, -.56, G, G + 1, hide), box(SLOT.x - .16, SLOT.x + .16, SLOT.z - .2, SLOT.z + .2, G, G + 1.3, hide), box(BAR.x - .06, BAR.x + .06, -2.5, -1.45, G, G + 1, hide), box(BAR.x - .06, BAR.x + .06, .5, GATE.z0, G, G + 1, hide),
     box(KIOSK.x - 1.1, KIOSK.x + 1.1, KIOSK.z - 1.1, KIOSK.z + 1.1, G, G + 3.8), barSolid, gateSolid);
-  const sandHeap = thing([[-.4, -4.9, 1.4], [.3, 3.6, 1.1], [-8.2, 5.7, 1.25], [-3.7, 6.3, 1], [-6.4, -6.2, 1.15], [-8.8, 1.9, .8]].map(([x, z, r]) => ({ s: loft([[0, r, r * .8, x, z], [.16, r * .7, r * .55, x, z], [.24, r * .3, r * .22, x + .1, z]], 7), m: 'sand', tint: '#ffffff', line: false })), 0, G, 0);
+  /* blown against the booth and the fence, where nobody stands: feet would sink into a heap that lies in the way */
+  const sandHeap = thing([[-8.35, -5.35, .95], [-11.4, -2.1, .7]].map(([x, z, r]) => ({ s: loft([[0, r, r * .8, x, z], [.1, r * .7, r * .55, x, z], [.16, r * .3, r * .22, x + .1, z]], 7), m: 'sand', tint: '#ffffff', line: false })), 0, G, 0);
 
   /* ---------- The pier and the lighthouse ---------- */
   for (const [x, s] of [[-16, 1], [-22, -1], [-28, 1], [-34, -1], [-40, 1], [-46, -1]]) { put(T.bollard(), x, G, s * 2.2); solids.push(circle(x, s * 2.2, .17, G, G + .5, hide)); }
   for (const [x, z] of [[WEST + .5, -12.5], [WEST + .5, 14], [WEST + .5, -30], [WEST + .5, 22]]) { put(T.bollard(), x, G, z); solids.push(circle(x, z, .17, G, G + .5, hide)); }
-  town.place(T.lighthouse(), TOWER.x, G, TOWER.z); casts.push({ box: [TOWER.x, TOWER.x + 2, -1.9, 1.9], h: 2 });
+  put(T.lighthouse(), TOWER.x, G, TOWER.z); casts.push({ box: [TOWER.x, TOWER.x + 2, -1.9, 1.9], h: 2 });
   solids.push(circle(TOWER.x, TOWER.z, TOWER.r, G, G + TOWER.h), circle(TOWER.x, TOWER.z, 3, G + TOWER.gallery - .2, G + TOWER.gallery, hide));
   /* A lever swings from side to side as one looks at it, and its word stands on a board behind it. face: where the board looks. */
   const LEVERS = { up: { x: -68, z: -1.5, word: 'ΔΥΝΑΜΩΣΕ', face: Math.PI / 2 }, down: { x: -68, z: 1.5, word: 'ΧΑΜΗΛΩΣΕ', face: Math.PI / 2 }, test: { x: 8, z: -41, word: 'ΔΟΚΙΜΗ', face: -Math.PI / 2 } };
@@ -283,8 +291,8 @@ export function createRoom(game) {
   })();
 
   /* ---------- The tolls and the bridge ---------- */
-  ground(rect(-20, 90, FAR, FAR + .16), G + .012, 'flag');   /* the wall of the canal stands well before whatever the country has there: two at the same place would flicker */
-  town.place(T.booth('W'), BOOTH.x, G, BOOTH.z); solids.push(box(BOOTH.x - 1.1, BOOTH.x + 1.1, BOOTH.z - 1.1, BOOTH.z + 1.1, G, G + 3.8)); casts.push({ box: [BOOTH.x - 1.1, BOOTH.x + 1.1, BOOTH.z - 1.1, BOOTH.z + 1.1], h: 2.4 });
+  ground(rect(-20, 90, FAR - .01, FAR), G, 'flag', { top: false });
+  put(T.booth('W'), BOOTH.x, G, BOOTH.z); solids.push(box(BOOTH.x - 1.1, BOOTH.x + 1.1, BOOTH.z - 1.1, BOOTH.z + 1.1, G, G + 3.8)); casts.push({ box: [BOOTH.x - 1.1, BOOTH.x + 1.1, BOOTH.z - 1.1, BOOTH.z + 1.1], h: 2.4 });
   const HINGE = { x: 8.3, y: G + 1.05, z: -45.3 };
   put(T.slotPost(), HINGE.x + .3, G, HINGE.z, -Math.PI / 2); solids.push(circle(HINGE.x + .3, HINGE.z, .2, G, G + 1.3, hide));
   const boom = thing(T.boom(), HINGE.x, HINGE.y, HINGE.z), boomSolid = box(3.8, HINGE.x, HINGE.z - .1, HINGE.z + .1, G, G + 1.25, { barrier: 'toll', cam: false });
@@ -292,17 +300,29 @@ export function createRoom(game) {
   put(T.bellPost(), -5.9, G, -31.3); solids.push(circle(-5.9, -31.3, .1, G, G + 2.3, hide));
   const bell = thing(T.bell(), -5.4, G + 2.2, -31.3);
   for (const [x, z] of [[3.75, NORTH - .3], [8.25, NORTH - .3], [3.75, FAR + .3], [8.25, FAR + .3]]) { put(T.bridgePost(), x, G, z); solids.push(box(x - .22, x + .22, z - .22, z + .22, G, G + 2.2, hide)); }
-  const near = thing(T.leaf(), BRIDGE.x0, G, NORTH), far = thing(T.leaf(), BRIDGE.x1, G, FAR, Math.PI);
+  const near = thing(T.leaf(), BRIDGE.x0, G, NORTH), far = thing(T.leaf(true), BRIDGE.x0, G, FAR);
   const bridgeWall = box(BRIDGE.x0 - .5, BRIDGE.x1 + .5, NORTH - .35, NORTH, G, G + 3, { barrier: 'bridge', cam: false }), deck = box(BRIDGE.x0, BRIDGE.x1, FAR, NORTH, G - .25, G, { surface: 'wood' });
   solids.push(bridgeWall, box(BRIDGE.x0 - .3, BRIDGE.x0, FAR, NORTH, G - 1, G + 2, hide), box(BRIDGE.x1, BRIDGE.x1 + .3, FAR, NORTH, G - 1, G + 2, hide));
   /* The Κάμπος begins over there: a road between the wheat, a hayrick, a first pole. */
-  for (const [x, z, r] of [[-3, -60, 1.5], [14, -66, 1.8], [22, -58.5, 1.3]]) b.add(loft([[0, r], [r * .7, r * .85], [r * 1.25, r * .1]], 6), mat.plain, { at: pose(x, EARTH, z), tint: '#f6c860', line: true });
-  wall(.7, 1, -62, FAR); wall(11, 11.3, -62, FAR); wall(.7, 11.3, -62.3, -62); wall(.7, BRIDGE.x0 - .3, FAR - .3, FAR); wall(BRIDGE.x1 + .3, 11.3, FAR - .3, FAR);
+  for (const [x, z, r] of [[-3, -60, 1.5], [14, -64, 1.8], [22, -58.5, 1.3]]) b.add(loft([[0, r], [r * .7, r * .85], [r * 1.25, r * .1]], 6), mat.plain, { at: pose(x, EARTH, z), tint: '#f6c860', line: true });
+  /* a fence of rails keeps the road between the fields, and a gate of the same rails closes it where the fields begin: it is shut */
+  for (const x of [BRIDGE.x0 - .9, BRIDGE.x1 + .9]) { for (let z = FAR - .4; z > -66.2; z -= 2.3) b.add(T.bar(-.07, .07, 0, 1.15, -.07, .07), mat.plain, { at: pose(x, EARTH, z), tint: '#8a5a3a' }); for (const y of [.55, .98]) b.add(T.bar(-.035, .035, y, y + .1, -66.2, FAR - .4), mat.plain, { at: pose(x, EARTH, 0), tint: '#a8683f' }); }
+  { const z = -65.9, x0 = BRIDGE.x0 - .9, x1 = BRIDGE.x1 + .9, mid = (x0 + x1) / 2, wood = '#a8683f', dark = '#8a5a3a';
+    for (const x of [x0, x1]) b.add(T.bar(-.11, .11, 0, 1.75, -.11, .11), mat.plain, { at: pose(x, EARTH, z), tint: dark, line: true });
+    for (const [a, c] of [[x0 + .16, mid - .04], [mid + .04, x1 - .16]]) {
+      for (const y of [.28, .58, .88, 1.18, 1.48]) b.add(T.bar(a, c, y, y + .11, -.04, .04), mat.plain, { at: pose(0, EARTH, z), tint: wood });
+      for (const x of [a, c - .1]) b.add(T.bar(x, x + .1, .2, 1.66, -.055, .055), mat.plain, { at: pose(0, EARTH, z), tint: dark });
+      b.add(shape(tri => { const q = [[a + .1, .3, .05], [c - .1, 1.44, .05], [c - .1, 1.57, .05], [a + .1, .43, .05]].map(v => [...v, 0, 0]); tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); tri(q[1], q[0], q[3]); tri(q[1], q[3], q[2]); }, { flat: true }), mat.plain, { at: pose(0, EARTH, z), tint: dark });
+    }
+    /* the bar that holds both leaves shut, and its iron */
+    b.add(T.bar(mid - .7, mid + .7, .98, 1.1, .06, .13), mat.plain, { at: pose(0, EARTH, z), tint: dark, line: true }); b.add(T.bar(mid - .09, mid + .09, .9, 1.18, .13, .17), mat.plain, { at: pose(0, EARTH, z), tint: '#4b3a4c' });
+    wall(x0 - .15, x1 + .15, z - .15, z + .15); }
+  wall(BRIDGE.x0 - 1.05, BRIDGE.x0 - .75, -66, FAR); wall(BRIDGE.x1 + .75, BRIDGE.x1 + 1.05, -66, FAR); wall(BRIDGE.x0 - 1.05, BRIDGE.x0 - .3, FAR - .3, FAR); wall(BRIDGE.x1 + .3, BRIDGE.x1 + 1.05, FAR - .3, FAR);
 
   /* ---------- Boats ---------- */
   const beachY = z => PAVE + (BEACH.low - PAVE) * (z - BEACH.z0) / (BEACH.z1 - BEACH.z0);
   for (const [x, z, turn, heel, tint] of [[5.5, 36.2, .5, .2, '#ffffff'], [14.5, 37.6, -.35, -.16, '#ffe9df'], [22, 35.4, 2.7, .18, '#ffffff']]) {
-    for (const p of T.boat(tint, false)) town.still.add(p.s, mat[p.m], { at: pose(x, beachY(z) - .04, z, turn, 1.15, 0, heel), tint: p.tint, line: p.line });
+    for (const p of T.boat(tint, false)) b.add(p.s, mat[p.m], { at: pose(x, beachY(z) - .04, z, turn, 1.15, 0, heel), tint: p.tint, line: p.line });
     solids.push(turned(x, z, 5, 1.9, turn, 0, beachY(z) + .8, hide));
   }
   put(T.nets(), 9.5, beachY(33.4), 33.4, .4); put(T.nets(), 18.6, beachY(34), 34, 2); put(T.nets(), -7.6, G, 18.5, 1, .8); put(T.nets(), -8.2, G, -22.5, 2.2, .9);
@@ -323,11 +343,12 @@ export function createRoom(game) {
   }
 
   /* ---------- Small things, each where somebody would have put it ---------- */
-  put(T.telescope(), bx0 + .62, by, -4); solids.push(circle(bx0 + .62, -4, .2, by, by + 1.4, hide));
-  { const pot = town.green.pot; town.small(pot(), bx0 + .15, by + bw, 4.6); town.small(pot('#ffd772'), bx0 + .15, by + bw, 5.3); town.small(pot('green'), bx1 - .5, by, -5.3, 0, 1.5); town.small(pot(), bx1 - .5, by, 5.2, 0, 1.4); }
+  /* at the head of the steps, beside them: before it lie the street, the square, the pier and the lighthouse, and no wall */
+  put(T.telescope(), bx0 + .62, by, SCOPE); solids.push(circle(bx0 + .62, SCOPE, .2, by, by + 1.4, hide));
+  { const pot = town.green.pot; town.small(pot('green'), bx1 - .5, by, 5.2, 0, 1.4); }
   put(T.bench(2), 63.6, by, bz0 + .58); solids.push(box(62.6, 64.6, bz0 + .3, bz0 + .85, by, by + .47, hide));
-  for (const [x, z, y, f] of [[36.2 + 1.1, TERRACE.z0 + .3, TERRACE.y, '#e58a8a'], [29.2, -2.6, G, 'green'], [27.6, 3.2, G, '#ffd772'], [9.2, 12, G, '#e58a8a'], [18.8, 12, G, 'green'], [3.4, -11.8, G, '#e58a8a'], [24.4, -11.9, G, '#ffd772']]) town.small(town.green.pot(f), x, y, z, x);
-  put(T.barrel(), -8, G, -6.2); put(T.crateBox(.5), -8.7, G, -6.5, .4); put(T.barrel(), 11.4, G, -43.4); put(T.crateBox(.5), -9.6, G, -34, .5);
+  for (const [x, z, y, f] of [[36.2 + 1.1, TERRACE.z0 + .3, TERRACE.y, 'green'], [9.2, 12, G, 'green'], [18.8, 12, G, 'green']]) town.small(town.green.pot(f), x, y, z, x);
+  put(T.barrel(), -8, G, -6.2); put(T.crateBox(.5), -8.7, G, -6.5, .4); put(T.barrel(), 11.4, G, -43.4);
   put(T.bench(1.8), 3.2, G, 4.5, Math.PI / 2); solids.push(box(2.95, 3.45, 3.6, 5.4, G, G + .47, hide));
   put(T.bench(1.8), -9.9, G, 11.5, -Math.PI / 2); solids.push(box(-10.15, -9.65, 10.6, 12.4, G, G + .47, hide));
   /* The two manuals, and a light that runs over each every few seconds. */
@@ -344,18 +365,20 @@ export function createRoom(game) {
   }
 
   /* ---------- Where one cannot go ---------- */
-  wall(WEST - .3, WEST, NORTH, -PIER.z); wall(WEST - .3, WEST, PIER.z, BEACH.z1); wall(WEST, BEACH.x1, BEACH.z1, BEACH.z1 + .3); wall(BEACH.x1, 44.6, 49.7, 50);
-  wall(WEST, BRIDGE.x0 - .5, NORTH - .3, NORTH); wall(BRIDGE.x1 + .5, 46, NORTH - .3, NORTH); wall(44.6, 44.9, NORTH, -8.5); wall(44.6, 44.9, 9, 50);
+  wall(WEST - .3, WEST, NORTH, -PIER.z); wall(WEST - .3, WEST, PIER.z, BEACH.z1); wall(WEST, BEACH.x1, BEACH.z1, BEACH.z1 + .3);
+  wall(WEST, BRIDGE.x0 - .5, NORTH - .3, NORTH); wall(BRIDGE.x1 + .5, 46, NORTH - .3, NORTH);
   wall(PIER.x0 - .4, WEST, -PIER.z - .3, -PIER.z); wall(PIER.x0 - .4, WEST, PIER.z, PIER.z + .3);
   for (let i = 0; i < 32; i++) { const a = (i + .5) / 32 * TAU, r = HEAD.r + .15; if (Math.cos(a) > .955) continue; solids.push(turned(HEAD.x + Math.cos(a) * r, HEAD.z + Math.sin(a) * r, .3, TAU * r / 32 + .1, -a, 0, 4, hide)); }
 
   /* ---------- Where the village meets the water, and what lives in it ---------- */
-  const shore = createShore({ town, solids, mat, T, scene, measures: { G, WEST, PIER, HEAD, TOWER, BEACH } }), life = createLife({ town, game, scene, solids, measures: { G } });
+  const shore = createShore({ town, b, solids, mat, T, scene, measures: { G, WEST, PIER, HEAD, TOWER, BEACH } }), life = createLife({ town, game, scene, solids, measures: { G, laneY } });
 
   /* ---------- Shade ---------- */
   const shade = createShade(casts, { area: [-76, 50, -64, 50] });
   town.build();
-  scene.add(b.build(), thinned(slim.build()), shade.mesh, hill.grass, hill.basket);
+  /* every part of the still picture is asked before each frame whether it is in it at all (town.js) */
+  const still = b.build(); town.watch(still.children);
+  scene.add(still, thinned(slim.build()), shade.mesh, hill.grass, hill.basket);
   const lightAt = (x, z) => x > HILL.x0 ? inShade(x, z) ? .35 : 1 : x > LANE.x0 + .3 && Math.abs(z) < 7 ? 1 : shade.at(x, z);
 
   /* ---------- What moves ---------- */
@@ -373,12 +396,12 @@ export function createRoom(game) {
   show();
 
   const points = {
-    wake: WAKE, stone: { ...STONE, y: by }, telescope: { x: bx0 + 1.5, y: by, z: -4, yaw: -Math.PI / 2 },
-    lamp: { x: 47, y: laneY(47) + 3.7, z: 1.75 }, clock: town.points.clock, stathis: { x: 38, y: TERRACE.y, z: -3.5, yaw: 0, seat: .45 }, bench: { x: 38, y: TERRACE.y, z: -3.5 }, bookWords: { x: BOOKS.words.x, y: BOOKS.words.y, z: BOOKS.words.z },
+    wake: WAKE, stone: { ...STONE, y: by }, telescope: { x: bx0 + 1.5, y: by, z: SCOPE, yaw: -Math.PI / 2 },
+    lamp: { x: 47, y: laneY(47) + 3.7, z: LANE.z1 - .25 }, clock: town.points.clock, stathis: { x: 38, y: TERRACE.y, z: TERRACE.z0 + .4, yaw: 0, seat: .45 }, bench: { x: 38, y: TERRACE.y, z: TERRACE.z0 + .4 }, bookWords: { x: BOOKS.words.x, y: BOOKS.words.y, z: BOOKS.words.z },
     tree: town.points.tree, workshop: { x: 20.5, y: G, z: WORKSHOP.z1 }, shelf: { x: 19.3, y: G + 1.3, z: WORKSHOP.z0 + .5 }, cafe: town.points.cafe,
     granny: { hill: BENCH, square: { x: 20.5, y: G, z: -10.3, yaw: .62 }, pier: { x: -9.1, y: G, z: 1.7, yaw: 1.9 }, turnstile: { x: -9.5, y: G, z: 4.3, yaw: 1.2 }, light: { x: -52.6, y: G, z: 6, yaw: -1.5 }, tolls: { x: 1.2, y: G, z: -30.7, yaw: 2.9 }, lantern: { x: 10.2, y: G, z: -14.2, yaw: 2.6 } },
     bar: { x: BAR.x, y: G + 1, z: -.1, mark: .55 }, slot: { x: SLOT.x + .16, y: G + 1, z: SLOT.z }, gate: { x: GATE.x, y: G + .8, z: (GATE.z0 + GATE.z1) / 2, mark: .75 }, beyond: { x: BAR.x - 1.7, y: G, z: 0, yaw: -Math.PI / 2 }, bookAutomaton: { x: BOOKS.automaton.x, y: BOOKS.automaton.y, z: BOOKS.automaton.z }, tape: { x: SLOT.x + .17, y: G + .93, z: SLOT.z },
-    up: { x: LEVERS.up.x, y: G + 1.2, z: LEVERS.up.z }, down: { x: LEVERS.down.x, y: G + 1.2, z: LEVERS.down.z }, argyris: { x: TOWER.x + 2.62, y: G + TOWER.gallery, z: 0, yaw: Math.PI / 2 }, argyrisDown: { x: -48.4, y: G, z: -2.2, yaw: Math.PI / 2 },
+    up: { x: LEVERS.up.x, y: G + 1.2, z: LEVERS.up.z }, down: { x: LEVERS.down.x, y: G + 1.2, z: LEVERS.down.z }, argyris: { x: TOWER.x + 2.62, y: G + TOWER.gallery, z: 0, yaw: Math.PI / 2 }, argyrisDown: { x: TOWER.x + 3.9, y: G, z: .9, yaw: Math.PI / 2 },
     light: { x: lampRoom.x, y: lampRoom.y, z: lampRoom.z }, head: { x: HEAD.x, y: G, z: HEAD.z },
     lever: { x: LEVERS.test.x, y: G + 1.2, z: LEVERS.test.z }, tollBar: { x: 6, y: G + 1.05, z: HINGE.z }, tollSlot: { x: HINGE.x + .3, y: G + 1, z: HINGE.z + .16 }, bell: { x: -5.4, y: G + 1.9, z: -31.3 }, fani: { x: 7.3, y: G, z: -43, yaw: -.95 },
     bridge: { x: 6, y: G + 2, z: -50 }, across: { x: 6, y: G, z: -57, yaw: Math.PI }, beach: { x: 10, y: beachY(35), z: 35 }
@@ -389,7 +412,7 @@ export function createRoom(game) {
     turnstile: { x: -4.2, z: 0, y: G, r: 7, post: { x: -8.4, z: -1.9, face: Math.PI / 2, tall: 2.6 }, poles: {}, frame: { yaw: -Math.PI / 2 } },
     light: { x: HEAD.x, z: HEAD.z, y: G, r: 9.3, post: { x: -63.6, z: 3.3, face: Math.PI / 2, tall: 2.8 }, poles: { 'low a': { x: tie('light', 1)[0], y: tie('light')[1], z: tie('light', 1)[2] } }, frame: { yaw: -Math.PI / 2 } },
     tolls: { x: TOLLS.x, z: TOLLS.z, y: G, r: TOLLS.r, post: { x: 0, z: -44.7, face: 0, tall: 2.8 }, frame: { yaw: Math.PI },
-      poles: Object.fromEntries([['locked', 'A'], ['open', 'B'], ['alarm', 'C']].flatMap(([q, p]) => ['a', 'b'].map((l, i) => { const [x, y, z] = tie(p, i ? 1 : -1); return [`${q} ${l}`, { x, y, z }]; }))) },
+      poles: Object.fromEntries(['locked', 'open', 'alarm'].flatMap(q => ['a', 'b'].map((l, i) => { const [x, y, z] = tie('A', i ? 1 : -1); return [`${q} ${l}`, { x, y, z }]; }))) },
     lanterns: ROAD.map(([x, z]) => lantern(x, z))
   };
 
@@ -404,7 +427,7 @@ export function createRoom(game) {
   }
 
   const room = {
-    sign, scene, world, lightAt, points, floors, country, town, spots: life.spots,
+    sign, scene, world, lightAt, points, floors, country, town, get spots() { return life.spots; },   /* the three stand there once somebody lists them */
     spawn: { x: WAKE.x, y: WAKE.y, z: WAKE.z, yaw: WAKE.yaw, look: WAKE.yaw, pitch: .12 },
     turnstile({ open: o, solid: s } = {}, { now } = {}) { if (o !== undefined) { open = !!o; show(); } if (s !== undefined) solid(barSolid, !!s); return room; },
     turnBar({ now } = {}) { turn.set(turn.to - TAU / 3, now); return room; },
@@ -422,7 +445,7 @@ export function createRoom(game) {
     tollBar(yes, { now } = {}) { lift.set(yes ? 1 : 0, now); solid(boomSolid, !yes); return room; },
     tollBell(on) { ringing = !!on; if (!ringing) bell.rotation.z = 0; return room; },
     bridge(k, { now } = {}) { span2.set(Math.max(0, Math.min(1, k)), now); return room; },
-    lantern(i, on) { const l = lanterns[i]; if (l) l.glass.visible = l.halo.visible = !!on; return room; },
+    lantern(i, on) { return room; },
     wire(name, on, { now } = {}) { slack[name]?.set(on ? 1 : 0, now); return room; },
     basket(there) { hill.basket.visible = !!there; return room; },
     book(id, there) { const k = BOOKS[id]; if (k) { k.g.visible = !!there; if (!there) k.glint.visible = false; } return room; },

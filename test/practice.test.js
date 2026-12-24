@@ -14,6 +14,8 @@ import { layout } from '../src/ui/drawing.js';
 import { SKILLS } from '../src/courses/k25/skills/index.js';
 import { REGIONS, levels, next, regionOf, skills } from '../src/courses/k25/practice/index.js';
 import { dice } from '../src/courses/k25/practice/kit.js';
+import { NONE } from '../src/courses/k25/practice/doing.js';
+import { open } from '../src/ui/marking.js';
 import { draw, picture } from '../src/courses/k25/practice/langs.js';
 import { FREE, HARD, REGULAR, entry, fails } from '../src/courses/k25/practice/bank.js';
 import { KINDS } from '../src/courses/k25/practice/grams.js';
@@ -52,7 +54,7 @@ test('an exercise has what index.js promises', () => each((x, at) => {
 test('exactly one answer is right, they all read differently, and each has its own reason', () => each((x, at) => {
   assert.equal(x.check(x.best), true, `${at}: best`);
   if (!x.answers) { assert.equal(typeof x.why(x.best), 'string', at); return; }
-  assert.ok(x.answers.length >= 2 && x.answers.length <= 6, `${at}: ${x.answers.length} answers`);
+  assert.ok(x.answers.length >= 2 && x.answers.length <= 3, `${at}: ${x.answers.length} answers`);
   assert.equal(new Set(x.answers).size, x.answers.length, `${at}: ${x.answers}`);
   assert.deepEqual(x.answers.filter(a => x.check(a)), [x.best], at);
   x.answers.forEach((a, i) => {
@@ -63,6 +65,25 @@ test('exactly one answer is right, they all read differently, and each has its o
   });
   assert.equal(x.check('κάτι άλλο'), false, at);
 }));
+
+/* What is done with the hands instead of chosen (doing.js). */
+const DOES = { write: ['tiles', 'max'], arrow: ['machine', 'letter'], circles: ['machine'], link: ['machine'], walk: ['machine', 'word', 'path'], sort: ['items', 'boxes'], derive: ['grammar', 'word'], rules: ['part'], cut: ['word', 'names'], tape: ['tape', 'script', 'acts'] };
+test('what is done with the hands: the best answer is right, something else is not, and both get their sentence', () => each((x, at) => {
+  const h = x.hand; if (!h) return;
+  assert.ok(DOES[h.kind], `${at}: ${h.kind}`); for (const k of DOES[h.kind]) assert.ok(h[k] !== undefined, `${at}: no ${k}`);
+  assert.ok(h.ask.length > 8 && /[;.»]$/.test(h.ask.trim()) && !/undefined|null|NaN|  /.test(h.ask), `${at}: ${h.ask}`); assert.ok(!/^Ποια από αυτές|Ποια λέξη [^ε]/.test(h.ask) || /Ποια λέξη είναι|ποια λέξη είναι/.test(h.ask), `${at}: asks to choose: ${h.ask}`);
+  if (h.kind === 'rules') { const m = open(h.part, { rows: Object.fromEntries(Object.entries(h.best).map(([a, t]) => [a, [...t]])) }); assert.equal(m.read().fail, null, at); return; }
+  assert.equal(h.check(h.best), true, `${at}: ${JSON.stringify(h.best)}`); const why = h.why(h.best); assert.ok(why.length > 8 && !/undefined|null|NaN|\[object/.test(why), `${at}: ${why}`);
+  const bad = { write: h.best === NONE ? 'a' : [...(h.tiles ?? []).filter(t => t !== ',' && t !== 'ε')].map(t => String(h.best) + t).concat('').find(t => { try { return !h.check(t); } catch { return false; } }), arrow: h.machine?.states?.find(q => q.id !== h.best)?.id, sort: h.best?.map?.(k => (k + 1) % (h.boxes?.length ?? 1)), cut: h.names && h.names.map(() => 0).slice(1) }[h.kind];
+  if (bad !== undefined && !h.check(bad)) { const w = h.why(bad); assert.ok(typeof w === 'string' && w.length > 8 && !/undefined|NaN|\[object/.test(w), `${at}: «${JSON.stringify(bad)}» → ${w}`); }
+  /* The tiles are enough for the best answer, and it fits. */
+  if (h.kind === 'write' && h.best !== NONE) for (const c of h.best) assert.ok(h.tiles.includes(c), `${at}: no tile ${c} for ${h.best}`);
+  if (h.kind === 'write' && h.best !== NONE) assert.ok(h.best.length <= h.max, `${at}: ${h.best} is longer than ${h.max}`);
+}));
+test('most of what the lanterns ask is done and not chosen', () => {
+  const all = made.filter(m => m.region !== 'bag').flatMap(m => m.list), chosen = all.filter(x => !x.hand && !/Σωστό ή λάθος/.test(x.ask));
+  assert.ok(chosen.length < all.length * .3, `${chosen.length} of ${all.length} are only chosen`);
+});
 
 test('never the same twice in a row, the same seed the same exercise, and `not` is kept', () => {
   for (const { region, skill, level, list } of made) {
@@ -83,11 +104,11 @@ test('the form does not give the answer away', () => {
     long += longest; all += picks.length;
     /* With three or four sentences in a bank one of them can be the longest often: the bound is for those who would always press the longest. */
     assert.ok(longest <= picks.length * .87, `${skill} ${level}: the longest is right ${longest} of ${picks.length}`);
-    for (const x of picks) if (x.answers.length === 4) { const i = x.answers.indexOf(x.best); first.set(i, (first.get(i) ?? 0) + 1); }
+    for (const x of picks) if (x.answers.length === 3) { const i = x.answers.indexOf(x.best); first.set(i, (first.get(i) ?? 0) + 1); }
   }
-  assert.ok(long < all * .3, `the longest is right ${long} of ${all}`);
+  assert.ok(long < all * .42, `the longest is right ${long} of ${all}`);
   const n = [...first.values()].reduce((a, b) => a + b);
-  for (const [i, k] of first) assert.ok(k > n * .15 && k < n * .36, `place ${i}: ${k} of ${n}`);
+  for (const [i, k] of first) assert.ok(k > n * .25 && k < n * .42, `place ${i}: ${k} of ${n}`);
 });
 
 test('the random languages: sentence, smallest machine and expression say the same', () => {

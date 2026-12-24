@@ -8,7 +8,7 @@ import { createSave, save } from '../src/game/save.js';
 import { unknown } from '../src/engine/input.js';
 import { behind, createLens, portrait, still, wide } from '../src/engine/shot.js';
 import { follow, look, reframe, track } from '../src/engine/camera.js';
-import { DOORS, SPAWN, world } from '../src/world/layout.js';
+import { DOORS, SPAWN, world, worldAt } from '../src/world/layout.js';
 import { live, nearest, within } from '../src/world/spots.js';
 import { GRANNY } from '../src/content/talk.js';
 
@@ -223,12 +223,13 @@ test('a spot is offered to whoever stands by it and looks at it', () => {
 test('the yard: doors, the way back, and what each spot says', () => {
   const said = [], went = [], yard = { setDoor() {}, knock() {}, update() {}, granny: { at: { x: -.4, y: 1.6, z: 4.2 }, has() {}, here() {}, offer() {}, give() {} }, guard: { scold() {} } };
   const p = { saved: 3, seats: 12, bar: .2 }, shown = [];
-  const game = { mem: {}, keep() {}, goal() {}, scene: id => said.push([id]), hero: { x: 0, y: 0, z: 0, bag() {} }, say: (l, o) => said.push([l, o]), sound() {}, resume: c => went.push(c), fetch() {}, audio: { near() {} }, ui: { saying: false }, about: null, progress: () => p };
+  const game = { mem: {}, keep() {}, goal() {}, scene: id => said.push([id]), hero: { x: 0, y: 0, z: 0, bag() {} }, say: (l, o) => said.push([l, o]), sound() {}, resume: c => went.push(c), travel: (to, o) => went.push(to, o.with), fetch() {}, audio: { near() {} }, ui: { saying: false }, about: null, progress: () => p };
   const place = live(game, { ...yard, setDesks: s => shown.push(s), setBar: b => shown.push(b) });
   for (const s of place.spots) {
     assert.ok(s.id && s.verb && s.title && Number.isFinite(s.x + s.z), s.id);
     said.length = went.length = 0; s.do();
     if (s.id === 'k25') assert.deepEqual(went, ['k25']);
+    else if (s.id === 'hall') { assert.ok(!s.when(), 'the door of the amphitheatre is there only when the lecture is over'); assert.deepEqual(went, ['k25/hall', { door: 'up', exam: true }]); }
     else assert.ok(said.length === 1 && [said[0][0]].flat().length && [said[0][0]].flat().every(l => (l.text ?? l).trim().length > 1), `${s.id} has something to say`);   /* a paper on a door needs one sentence */
   }
   assert.equal(place.spawn(null), SPAWN);
@@ -240,8 +241,8 @@ test('the yard: doors, the way back, and what each spot says', () => {
     near(c.tilt, c.pitch); assert.ok(c.reach > 2.7, `${d.id}: the camera has ${c.reach.toFixed(1)} m`);
   }
   went.length = 0;
-  place.update(.016, 0, { x: 0, y: 0, z: 0 }); assert.deepEqual([went.length, shown], [0, [.25, .2]]);
-  place.update(.016, 0, { x: 0, y: 0, z: 0 }); assert.equal(shown.length, 2, 'the pile is only touched when something changed');
+  place.update(.016, 0, { x: 0, y: 0, z: 0 }); assert.deepEqual([went.length, shown], [0, [.2]], 'the tube over the door fills, and the old pile is left alone');
+  place.update(.016, 0, { x: 0, y: 0, z: 0 }); assert.equal(shown.length, 1, 'and only when something changed');
   place.update(.016, 0, { x: k25.x, y: 0, z: k25.z - .5 }); assert.deepEqual(went, ['k25']);
   said.length = 0; place.on.insist({ barrier: 'nobody' }); place.on.insist({ barrier: 'van' }); assert.equal(said.length, 2);
 });
@@ -375,15 +376,43 @@ test('granny tells it, hands the bag over, says where to go, and still sits ther
   assert.ok(talk.when() && seen.slice(-3).some(([w, yes]) => w === 'here' && yes)); assert.equal(goals.at(-1)[0], GRANNY.goals.door);
   const { places } = save.course('k25'), next = async () => { talk.do(); await rest(); return said.at(-1); };
   places['k25/coast'] = { seen: true }; places['k25/land'] = { lit: { lighthouse: true } };
-  assert.deepEqual([await next(), await next(), await next()], [GRANNY.did.lighthouse, ...GRANNY.back.slice(0, 2)], 'first what is new, once, and then the rest');
-  places['k25/land'].lit.tolls = true; assert.equal(await next(), GRANNY.did.tolls); assert.equal(await next(), GRANNY.back[2]);
-  for (const l of [...Object.values(GRANNY.did), ...GRANNY.back]) assert.ok(l.split(' ').length <= 14, l);
+  assert.deepEqual([await next(), await next(), await next()], [GRANNY.awake.at(-1), GRANNY.did.lighthouse, GRANNY.back[0]], 'that she was on the hill too, then what is new, each once, and then the rest');
+  places['k25/land'].lit.tolls = true; assert.equal(await next(), GRANNY.did.tolls); assert.equal(await next(), GRANNY.back[0]);
+  for (const l of [...Object.values(GRANNY.did), ...GRANNY.awake, ...GRANNY.back]) assert.ok((l.me ?? l).split(' ').length <= 14, l.me ?? l);
   delete places['k25/coast']; delete places['k25/land'];
+});
+
+/* The end of the story (docs/world.md, «Το τέλος»; docs/places/hall.md, 7). */
+test('after the lecture granny gives him the scarf, then he goes to the exam by the door before the arcade, and then she wants to hear', async () => {
+  const said = [], goals = [], opened = [], mem = save.course('campus').places.yard = { told: true, pack: true }, c = save.course('k25'), rest = () => new Promise(r => setTimeout(r)), held = [];
+  const granny = { at: { x: -.4, y: 1.6, z: 4.2 }, has() {}, here() {}, offer() {}, give() {} }, needles = { stripes: n => { held.stripes = n; }, away: yes => { held.away = yes; }, offer: yes => { held.offer = yes; }, give(to, done) { done(); }, update() {} };
+  const piles = [], game = { mem, keep() {}, hero: { x: 0, y: 0, z: 3, bag() {} }, say() {}, scene: async (id, f) => { await f({ say: async (who, text) => { said.push(text); } }); }, goal: (t, o) => goals.push([t, o]), sound() {}, fetch() {}, resume() {}, audio: { near() {} }, ui: { saying: false }, progress: () => ({ saved: 11, seats: 12, bar: .9 }) };
+  const yard = { granny, setDoor() {}, setDesks: s => piles.push(s), setBar() {}, knock() {}, update() {}, guard: { scold() {} } }, doors = { group: { visible: true }, open: yes => opened.push(yes) }, place = live(game, yard, { needles, doors });
+  const talk = place.spots.find(s => s.id === 'granny'), exam = place.spots.find(s => s.id === 'hall'), run = () => { place.update(.05, 0, { x: 0, y: 0, z: 0 }); return goals.at(-1); }, next = async () => { talk.do(); await rest(); return said.at(-1); };
+  c.places['k25/land'] = { lit: { tolls: true, train: true } }; c.places['k25/coast'] = { seen: true };
+  place.start(); assert.deepEqual([held.stripes, held.away, doors.group.visible], [2, false, false], 'a stripe for each region that is done, and no new door on the wall'); assert.equal(run()[0], GRANNY.goals.door);
+  c.awards.sunset = 1; place.start(); assert.equal(run()[0], GRANNY.end.goals.board, 'the professor waits first'); assert.deepEqual(piles, [], 'the old pile never changes'); assert.equal(await next(), GRANNY.end.wait[0]); assert.ok(!exam.when()); assert.equal(held.stripes, 3, 'the tower has its stripe');
+  c.places.k25 = { answered: true }; place.start();
+  assert.deepEqual([run()[0], held.away, doors.group.visible, exam.when(), opened], [GRANNY.end.goals.talk, true, true, true, []], 'the door of the amphitheatre is there, and the court behind the pile stays shut');
+  assert.equal(await next(), GRANNY.end.first.at(-1)); assert.deepEqual([held.offer, talk.verb(), talk.title(), run()[0], !!mem.scarf], [true, 'Πάρε', 'Κασκόλ', GRANNY.end.goals.scarf, false]);
+  talk.do(); await rest(); assert.ok(mem.scarf, 'it is his, and it is remembered'); assert.equal(talk.verb(), GRANNY.verb);
+  const [text, { at }] = run(); assert.equal(text, GRANNY.end.goals.hall); assert.ok(Math.abs(at.x - exam.x) < .01);
+  c.places['k25/hall'] = { ended: true }; c.awards.passed = 1; assert.equal(run()[0], GRANNY.end.goals.back); mem.examTold = true; assert.equal(run()[0], GRANNY.end.goals.free); assert.ok(GRANNY.end.after.includes(await next()));
+  const lines = [...GRANNY.stripes.map(s => s.says), ...GRANNY.end.wait, ...GRANNY.end.first, ...GRANNY.end.turns, GRANNY.end.asks, GRANNY.end.passed, GRANNY.end.warm, ...GRANNY.end.after];
+  for (const l of lines) assert.ok(l.split(' ').length <= 14 && !/όνειρ/i.test(l), l);
+  /* out of the hall by the door before the arcade, whichever he took inside: with room behind him for the camera, and not in anything */
+  for (const [how, x] of [[{ door: 'down' }, 13.3], [undefined, 13.3]]) {
+    const s = place.spawn('k25/hall', how), f = follow(s.yaw), w = worldAt(12);
+    assert.ok(Math.abs(s.x - x) < 1.5 && s.z < 11); track(f, w, { ...s, y: 0, moving: false }, 0, true); assert.ok(f.reach > 2.7, `${x}: ${f.reach}`);
+    assert.deepEqual(w.solids.filter(q => q.y1 > .5 && q.y0 < 1 && s.x > q.x0 - .3 && s.x < q.x1 + .3 && s.z > q.z0 - .3 && s.z < q.z1 + .3).map(q => q.tag), []);
+  }
+  delete c.awards.sunset; delete c.awards.passed; for (const k of Object.keys(c.places)) delete c.places[k]; save.course('campus').places.yard = {};
 });
 
 test('the door of a course that is lived asleep always leads to its classroom, and whoever leaves for it from the other country wakes up', () => {
   assert.equal(entrance('k25', 'k25/coast'), 'k25'); assert.equal(entrance('k25', null), 'k25');
   assert.equal(resumeAt('k25', 'k25/coast'), 'k25/coast', 'and the chair in it leads to where he was');
   assert.equal(resumeAt('k25', 'k25'), 'k25', 'the classroom itself is never where he was');
+  assert.ok(!wakes('k25/hall', 'yard') && PLACES['k25/hall'].inner, 'in the amphitheatre he is awake, and the course never goes on from there');
   assert.ok(wakes('k25/coast', 'k25')); assert.ok(!wakes('k25', 'yard')); assert.ok(!wakes('k25/coast', 'yard')); assert.ok(!wakes('yard', 'k25'));
 });

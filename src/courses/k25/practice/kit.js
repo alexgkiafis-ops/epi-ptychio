@@ -3,13 +3,17 @@
    gave nothing good (two right answers, a trivial question): then index.js throws again.
 
      dice(text) → r()   0 to 1, always the same for the same text.   r.int(n)  r.of(list)  r.mix(list)  r.some(list, k)  r.yes(p)
-     choice(r, { ask, show, right: [text, why, id?], wrong: [[text, why, id?]…], most = 4, order })   one right answer among up to `most`. Wrong ones that
+     choice(r, { ask, show, right: [text, why, id?], wrong: [[text, why, id?]…], most = 3, order, hand })   one right answer among up to `most`: with a fourth there is no room for «Άλλη φορά». Wrong ones that
               read the same as another are left out. id: another name that check() takes too, 'q1' for 'q_1'. order: true keeps the numbers in order instead of mixing them
-     claim(bank)        maker for «Σωστό ή λάθος, και γιατί»: bank: [{ s: 'the claim', ok: [answer, why], no: [[answer, why]…] }…]
-     open({ ask, show, wants, best, check, why })   an answer the player writes himself. wants: 'word' | 'word-set' …, best: one that is right
+              hand: how it is done instead of chosen (doing.js): the thing itself, or 'word' | 'number' where the right answer is a text he can write. Numbers in order are
+              written without being told
+     claim(bank, note)  maker for «Σωστό ή λάθος, και γιατί»: bank: [{ s: 'the claim', ok: [answer, why], no: [[answer, why]…] }…]. The exam asks so too, so it stays a choice.
+                        note: a sentence before it, for a name that nobody has explained yet
+     open({ ask, show, wants, best, check, why, hand })   an answer the player writes himself. wants: 'word' | 'word-set' …, best: one that is right
      mixed(make, make…)   one of these makers each time
      ε(w)               the word as it is written, ε for ''        num(n, 'n' | 'f' | 'm')   ένα δύο τρία, as words up to twelve */
 import { show as ε } from '../../../theory/words.js';
+import { exact } from './doing.js';
 export { ε };
 
 export function dice(text) {
@@ -26,29 +30,31 @@ export function dice(text) {
 
 const alike = text => String(text).replace(/\s+/g, ' ').trim();
 
-export function choice(r, { ask, show = null, right, wrong, most = 4, order = false, wants = 'pick' }) {
+export function choice(r, { ask, show = null, right, wrong, most = 3, order = false, wants = 'pick', hand }) {
+  if (hand === undefined && order && /^\d+$/.test(right[0])) hand = 'number';
+  if (typeof hand === 'string') hand = exact(right, wrong, { ask, digits: hand === 'number' });
   const taken = new Set([alike(right[0])]), rest = r.mix(wrong).filter(([t]) => !taken.has(alike(t)) && taken.add(alike(t)));
   if (!rest.length) return null;
   /* The longest answer must not give itself away: of a few hands, prefer one where something is about as long. */
-  let hand = rest.slice(0, most - 1);
+  let few = rest.slice(0, most - 1);
   const size = alike(right[0]).length;
-  for (let i = 0; i < 4 && rest.length > most - 1 && hand.every(([t]) => alike(t).length < size); i++) hand = r.some(rest, most - 1);
-  let all = r.mix([right, ...hand]);
+  for (let i = 0; i < 4 && rest.length > most - 1 && few.every(([t]) => alike(t).length < size); i++) few = r.some(rest, most - 1);
+  let all = r.mix([right, ...few]);
   if (order) all = all.sort((a, b) => parseFloat(a[0]) - parseFloat(b[0]) || (alike(a[0]) < alike(b[0]) ? -1 : 1));
   const answers = all.map(([t]) => alike(t)), ids = all.map(([, , id]) => id ?? null), at = all.indexOf(right);
   const place = a => Number.isInteger(a) ? a : answers.includes(alike(a)) ? answers.indexOf(alike(a)) : ids.indexOf(a ?? '');
   return {
     wants, ask, show, answers, ...right[2] ? { ids } : {}, best: answers[at],
     check: a => place(a) === at,
-    why: a => all[place(a)]?.[1] ?? 'Διάλεξε μία από τις απαντήσεις.'
+    why: a => all[place(a)]?.[1] ?? 'Διάλεξε μία από τις απαντήσεις.', ...hand && { hand }
   };
 }
 
-export const open = ({ ask, show = null, wants, best, check, why }) => ({ wants, ask, show, answers: null, best, check, why });
+export const open = ({ ask, show = null, wants, best, check, why, hand = { tiles: ['a', 'b'], max: 14 } }) => ({ wants, ask, show, answers: null, best, check, why, hand: { kind: 'write', ask, best: best === 'ε' ? '' : best, check, why, ...hand } });
 
-export const claim = bank => r => {
-  const { s, ok, no, show } = r.of(bank);
-  return choice(r, { ask: `Σωστό ή λάθος, και γιατί; «${s.replace(/«/g, '“').replace(/»/g, '”')}»`, show: show ?? null, right: ok, wrong: no });
+export const claim = (bank, note = '') => r => {
+  const { s, ok, no, show } = r.of(bank), named = [s, ...ok, ...no.flat()].some(t => /(^|[\s«(])H̅?([\s,.»;]|$)/.test(t));
+  return choice(r, { ask: `${note && named ? `${note} ` : ''}Σωστό ή λάθος, και γιατί; «${s.replace(/«/g, '“').replace(/»/g, '”')}»`, show: show ?? null, right: ok, wrong: no });
 };
 export const mixed = (...makers) => r => r.of(makers)(r);
 /** Questions that are not a claim: { q, ok, no, show }. */

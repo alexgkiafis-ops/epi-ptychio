@@ -8,20 +8,49 @@
 
 | # | Τι είπε | Κατάσταση |
 |---|---|---|
-| 1 | «sometimes I am going through dialogue and I struggle to follow them, cannot really reread the dialogue» | ανοιχτό |
-| 2 | «Im left at the middle of a problem trying to figure out what exactly does it want me to do? … what am I supposed to do? why?» | ανοιχτό |
-| 3 | «the problem with the bridge where when you try to push without coin an alarm goes off and should stay on forever» (τα διόδια: δεν κατάλαβε τι ζητάει) | η Φανή εξηγεί πια σωστά και απλά τι πρέπει να κάνουν τα διόδια (04:00). Ένα βέλος τη φορά, με τη μηχανή να το δείχνει: στο ξαναχτίσιμο |
-| 4 | «at some point I have to make it say LOCKED with 3 letters?» (η λέξη τριών γραμμάτων στο πορτάκι) | λέγεται πια αλλιώς και με τον λόγο της (04:00). Λιγότερες λέξεις συνολικά: στο ξαναχτίσιμο |
-| 5 | «Argyris talks to me and I have no idea where he even is» | έτοιμο στην έκδοση της 24/12, 04:00: ο Αργύρης στέκεται στο τέλος του μόλου, μπροστά σου, και ο στόχος τον ονομάζει. Η κάμερα προς όποιον μιλάει: στο ξαναχτίσιμο |
-| 6 | «I want the desks on the class, it looks weird that there are only chairs, have desks, and its fine to leave the other desks on the lobby, they can be unrelated to the class» | ανοιχτό |
-| 7 | «I do not really like how the ocean looks in the view, the reflection of the sun for example, how I see it its passing under the mountain so it looks off» | ανοιχτό |
-| 8 | «The church near where we wake up has a weird door» | ανοιχτό |
+| 1 | «sometimes I am going through dialogue and I struggle to follow them, cannot really reread the dialogue» | στο παιχνίδι από τις 06:20: Q πάει πίσω στην κουβέντα, L ανοίγει ό,τι ειπώθηκε. Λυμένο κατά τους δύο παίκτες που το δοκίμασαν |
+| 2 | «Im left at the middle of a problem trying to figure out what exactly does it want me to do? … what am I supposed to do? why?» | στο παιχνίδι από τις 06:20: πάνω αριστερά γράφει πάντα τι κάνεις, τι θέλουμε και γιατί (G το ανοιγοκλείνει). Μένουν λίγα σημεία, διορθώνονται |
+| 3 | «the problem with the bridge where when you try to push without coin an alarm goes off and should stay on forever» (τα διόδια: δεν κατάλαβε τι ζητάει) | στο παιχνίδι από τις 06:20: ένα βέλος τη φορά, και τα διόδια κάνουν αμέσως ό,τι έβαλες. Λυμένο κατά τους δύο παίκτες |
+| 4 | «at some point I have to make it say LOCKED with 3 letters?» (η λέξη τριών γραμμάτων στο πορτάκι) | λυμένο κατά τους τρεις που το δοκίμασαν: εκείνη η άσκηση έφυγε |
+| 5 | «Argyris talks to me and I have no idea where he even is» | στέκεται στην πόρτα του φάρου και ο στόχος τον ονομάζει. Μένει να μην κρύβεται όποιος μιλάει, διορθώνεται |
+| 6 | «I want the desks on the class, it looks weird that there are only chairs, have desks, and its fine to leave the other desks on the lobby, they can be unrelated to the class» | στο παιχνίδι από τις 06:20, λυμένο κατά τους τρεις: δεκατρία θρανία, κοιμούνται πάνω τους. Η στοίβα της αυλής είναι άσχετη |
+| 7 | «I do not really like how the ocean looks in the view, the reflection of the sun for example, how I see it its passing under the mountain so it looks off» | ο κόλπος είναι κλειστός και η αντανάκλαση δεν περνάει πια κάτω από βουνό. Μένει να μη μοιάζει με δεύτερο ήλιο, διορθώνεται |
+| 8 | «The church near where we wake up has a weird door» | καινούργια πόρτα από τις 06:20. Μένει ένα χόρτο μπροστά της, διορθώνεται |
 | 9 | «Some dialogues look off, like "Κατεβαίνω, έχω και μάθημα" feels just weird» | η ατάκα του Αργύρη άλλαξε (04:00). Όλες οι ατάκες από την αρχή: στο ξαναχτίσιμο |
-| 10 | «when solving a problem wrong she takes me to some random lamp to show me something? and Im confused cause it felt pointless» | έτοιμο (04:00): κανείς δεν σε πάει πια σε φανάρι, και τα τέσσερα μικρά σχέδια του δρόμου έφυγαν. Βοήθεια επιτόπου για κάθε λάθος: στο ξαναχτίσιμο |
-| 11 | «Across the bridge river, the ground is glitching as I move» | έτοιμο (04:00): δύο τοίχοι στο ίδιο ακριβώς σημείο. Ελέγχθηκε με δύο εικόνες που απέχουν ένα εκατοστό |
-| 12 | «The world has gotten big, I need to be able to sprint if I press w twice» | έτοιμο (04:00): δύο φορές το ίδιο πλήκτρο, ή δύο αγγίγματα στον μοχλό. Από 4,6 σε 7,6 m/s |
-| 13 | «When trying to climb the mountain where I spawned, I glitched through the ground» | έτοιμο (04:00): η πλαγιά είναι γεμάτη από κάτω. 0 στις 77 διαδρομές αντί για 9, και όποιος βγει έξω από τον κόσμο επιστρέφει |
-| 14 | «When going back to lobby I wake up on top of the chair instead of sitting on it» | ανοιχτό |
-| 15 | «Cant say Im overall satisfied with the view around the world and the city itself, feels a bit chaotic maybe?» | ανοιχτό |
-| 16 | «Personally I think the fact that its a coast and the whole left and front of the world is just sea may be a big reason the world feels so weird» | ανοιχτό. Απόφαση: η θάλασσα γίνεται κλειστός κόλπος με στεριά ολόγυρα, και ο Πύργος στέκεται στη στεριά, στην άλλη άκρη του |
-| 17 | «maybe the minigames themselves look sloppy and smooth … partly for the reasons I said too but could also be how it looks, and how when I step on the boxes for example they just go under the arrows, its like all pretty cheaply made» | ανοιχτό. Απόφαση: οι μηχανές στο έδαφος (δίσκοι, βέλη, πλακάκια γραμμάτων, κάμερα) ξαναφτιάχνονται από Fable, και είναι το καλύτερο πράγμα του παιχνιδιού και όχι το πιο πρόχειρο |
+| 10 | «when solving a problem wrong she takes me to some random lamp to show me something? and Im confused cause it felt pointless» | λυμένο κατά τους τρεις που το δοκίμασαν |
+| 11 | «Across the bridge river, the ground is glitching as I move» | λυμένο: 30 σημεία, τρεις εικόνες στο καθένα, κανένα τρεμόπαιγμα |
+| 12 | «The world has gotten big, I need to be able to sprint if I press w twice» | λυμένο |
+| 13 | «When trying to climb the mountain where I spawned, I glitched through the ground» | λυμένο |
+| 14 | «When going back to lobby I wake up on top of the chair instead of sitting on it» | λυμένο κατά τους τρεις: κάθεται στην καρέκλα του, μπροστά στο θρανίο |
+| 15 | «Cant say Im overall satisfied with the view around the world and the city itself, feels a bit chaotic maybe?» | καινούργιο χωριό από τις 06:20: 13 σπίτια σε δρόμους αντί για 31, ένα χρώμα σε πόρτες και παράθυρα. Μένει η πλαγιά του λόφου |
+| 16 | «Personally I think the fact that its a coast and the whole left and front of the world is just sea may be a big reason the world feels so weird» | στο παιχνίδι από τις 06:20, λυμένο κατά τους τρεις |
+| 17 | «maybe the minigames themselves look sloppy and smooth … partly for the reasons I said too but could also be how it looks, and how when I step on the boxes for example they just go under the arrows, its like all pretty cheaply made» | στο παιχνίδι από τις 06:20: τα πλακάκια πατιούνται μέσα στο πλαίσιό τους και το βέλος σε πάει μόνο του. Μένουν τα διόδια, διορθώνεται |
+| 18 | «το flow της ιστορίας με μπερδεύει λίγο κατά μέρη, γιατί πρέπει να φτιάξουμε τον φάρο πρώτα πριν την γέφυρα;» | ανοιχτό. Απόφαση παρακάτω |
+| 19 | «λέει πως καμιά μηχανή δεν δουλεύει, εκτός από το μηχάνημα της πόρτας που βάζεις το κέρμα, αλλά και οι λάμπες δουλεύουν, και ο φάρος, και η γέφυρα, οπότε;» | ανοιχτό. Απόφαση παρακάτω |
+| 20 | «με κάποιους διαλόγους παθαίνω "cringe", είναι απλά πολύ κακοί οι διάλογοι, ειδικά της γιαγιάς, φάση, νομίζεις λέει κάτι έξυπνο ή κάτι αλλά απλά λέει κάτι περίεργο και πρέπει να σκεφτείς τι καν εννοεί με αυτό. "Αν φύγεις, εγώ θα θυμάμαι πού ήσουν", δηλαδή, απλά κριντζ. Ξέρω ότι εννοεί ότι κάνει save και load, αλλά είμαι σε φάση, τι εννοείς αν φύγω; για ποιο πράγμα μιλάς;» | ανοιχτό. Απόφαση: όλες οι ατάκες γράφονται από την αρχή από ένα χέρι, στο `docs/script.md`, και μπαίνουν στο παιχνίδι όπως είναι εκεί |
+
+## Απόφαση για τα 18 και 19: η λογική της ιστορίας (24/12/2026)
+
+Ισχύει πάνω από το `docs/world.md`, τα `docs/places/*.md` και ό,τι λένε τώρα οι ατάκες.
+
+**1. Η χώρα δεν χάλασε, κόλλησε.** Κάθε μηχανή ξέρει μόνη της τα εύκολα. Όταν φτάσει σε κάτι που δεν ξέρει, ρωτάει τον Παντογνώστη με το καλώδιο και περιμένει. Στις 7:12 το πρωί ο Παντογνώστης έπαψε να απαντάει. Από τότε όλες περιμένουν, και **έμειναν όπως ήταν εκείνη τη στιγμή**: όποια λάμπα έκαιγε, καίει ακόμα. Ο φάρος έμεινε στα χαμηλά. Η γέφυρα έμεινε ψηλά. Το τρένο έμεινε στη γραμμή, τα ρολόγια στις 7:12, ο ήλιος στον ορίζοντα.
+
+- Κανείς δεν λέει ποτέ «δεν δουλεύει καμία μηχανή», «σταμάτησαν όλες» ή «χάλασαν». Λέει «κόλλησε», «έμεινε έτσι», «περιμένει απάντηση». Ό,τι λέγεται ταιριάζει με ό,τι φαίνεται στην οθόνη.
+- **Το πορτάκι του μόλου δεν κόλλησε,** γιατί δεν έχει καλώδιο: ξέρει μόνο του τι να κάνει σε κάθε περίπτωση. Αυτό είναι και όλο το μάθημα της περιοχής: αν δώσουμε σε μια μηχανή όλα τα βέλη της, δεν χρειάζεται να ρωτάει κανέναν.
+
+**2. Η αλυσίδα.** Κάθε βήμα χρειάζεται για το επόμενο, και ο παίκτης έχει **δει** το εμπόδιο πριν τον στείλει κάποιος να το λύσει.
+
+1. Πάμε στον πύργο, να δούμε τι έπαθε ο Παντογνώστης.
+2. Ο δρόμος περνάει από τη γέφυρα, και η γέφυρα έμεινε σηκωμένη. Φαίνεται από την πλατεία.
+3. Τη γέφυρα την κατεβάζει η Φανή, που δουλεύει στα διόδια. Είναι έξω με τη βάρκα από το πρωί. Στο κουβούκλιο έχει αφήσει χαρτί: «Βγήκα με τη βάρκα. Γυρίζω μόλις δυναμώσει ο φάρος. Φανή».
+4. Οι βάρκες μπαίνουν στο λιμάνι μόνο όταν ο φάρος φέγγει δυνατά: αυτό είναι το σήμα τους. Ο φάρος έμεινε στα χαμηλά.
+5. Ο φάρος είναι στην άκρη του μόλου, και στην είσοδο του μόλου είναι το πορτάκι με το κέρμα.
+6. Μόλις δυναμώσει ο φάρος, οι βάρκες γυρίζουν (η σκηνή υπάρχει ήδη). Η Φανή πάει στα διόδια.
+7. Τα διόδια κόλλησαν κι αυτά. Η Φανή λέει τι πρέπει να κάνουν, τους δίνουμε τα βέλη τους, και κατεβάζει τη γέφυρα.
+
+Η γιαγιά στην πλατεία, για παράδειγμα: «Για τον πύργο περνάμε από τη γέφυρα. Έμεινε σηκωμένη, τη βλέπεις;» / «Την κατεβάζει η Φανή, που είναι ακόμα έξω με τη βάρκα.» / «Οι βάρκες γυρίζουν όταν ο φάρος φέγγει δυνατά. Κι αυτός έμεινε στα χαμηλά.» / «Πάμε λοιπόν πρώτα στον φάρο, στην άκρη του μόλου.»
+
+- Πριν δυναμώσει ο φάρος η Φανή **δεν είναι** στα διόδια, και εκεί δεν γίνεται τίποτα εκτός από το να διαβάσεις το χαρτί της. Ο στόχος στέλνει τότε στον φάρο και λέει τον λόγο.
+- Κάθε `why` λέει τον επόμενο κρίκο. Φάρος: «Μόλις δυναμώσει, γυρίζουν οι βάρκες, και μαζί η Φανή που κατεβάζει τη γέφυρα.» Διόδια: «Μόλις δουλέψουν, κατεβαίνει η γέφυρα και πάμε για τον πύργο.»
+
+**3. Το ίδιο σε κάθε περιοχή που θα ανοίξει μετά.** Πρώτα βλέπεις τι σου κλείνει τον δρόμο, μετά μαθαίνεις γιατί, μετά το φτιάχνεις.
