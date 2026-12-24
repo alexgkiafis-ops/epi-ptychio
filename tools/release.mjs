@@ -13,12 +13,13 @@ const SITE = 'https://epi-ptychio.vercel.app', DAYS = 5, MOST = 80, args = proce
 const dist = resolve(args.find(a => !a.startsWith('--')) ?? 'dist'), dry = args.includes('--dry'), more = args.filter(a => a.startsWith('--with=')).map(a => resolve(a.slice(7)));
 const fail = why => { console.error(`NOT PUBLISHED: ${why}`); process.exit(1); };
 const get = path => fetch(`${SITE}/${path}?${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(20000) });
-/** One file of the site. It cuts some connections off when it is asked for very many files, so whoever gets no answer asks again. */
-async function file(path, method = 'GET') {
+/** One file of the site. It cuts some connections off when it is asked for very many files, so whoever gets no answer asks again.
+    fresh: it has only just been uploaded, and may not be known everywhere for some seconds. Then «not found» is asked again too. */
+async function file(path, method = 'GET', fresh = false) {
   for (let i = 0; i < 5; i++) {
     const r = await fetch(`${SITE}/${path}`, { method, cache: 'no-store', signal: AbortSignal.timeout(20000) }).catch(() => null);
     if (r?.ok) return r;
-    if (r?.status === 404) return null;
+    if (r?.status === 404 && !fresh) return null;
     await new Promise(go => setTimeout(go, 400 * 2 ** i));
   }
   return null;
@@ -57,6 +58,6 @@ let live = false;
 for (let i = 0; i < 20 && !live; i++) { live = (await get('versions.json').then(a => a.ok ? a.json() : [], () => []))[0]?.at === at; if (!live) await new Promise(go => setTimeout(go, 1500)); }
 if (!live) fail('it was uploaded, but the site still gives the version before it. Look again in a minute');
 const missing = [];
-await each([...have], async f => { if (!await file(f, 'HEAD')) missing.push(f); });
+await each([...have], async f => { if (!await file(f, 'HEAD', true)) missing.push(f); });
 if (missing.length) fail(`it is live, but these files are missing: ${missing.join(', ')}`);
 console.log(`Live: ${SITE}, with every file of ${versions.length} versions`);
