@@ -354,7 +354,7 @@ test('remove() gives back what the model held on the graphics card, but not what
 test('glasses and shades are one pair on every animal: down the nose of a long face, before the eyes of the others', async () => {
   painted();
   const { person, SPECIES } = await import('../src/people/people.js'), { coat, head } = await import('../src/people/heads.js'), long = SPECIES.filter(s => coat(s).perch);
-  assert.deepEqual(long.sort(), ['bull', 'crow', 'donkey', 'dove', 'goat', 'gull', 'sheep']);
+  assert.deepEqual(long.sort(), ['bull', 'crow', 'donkey', 'goat', 'gull', 'sheep']);
   /* What a person has more than another: shapes are added in order, so it is the end of the list. */
   const added = (p, to) => { const at = p.body.geometry.getAttribute('position'), box = new THREE.Box3(), v = new THREE.Vector3(); for (let k = to.body.geometry.getAttribute('position').count; k < at.count; k++) box.expandByPoint(v.fromBufferAttribute(at, k)); return box; };
   const grey = ['#000000', '#000000', '#000000', '#000000'], middle = new THREE.Vector3();
@@ -395,24 +395,36 @@ test('the whole cast: two draw calls and at most 700 triangles each, every pose 
   assert.deepEqual(Object.keys(r), ['id', 'name', 'voice', 'model']); assert.equal(r.name, 'Ο Πορτιέρης');
 });
 
-test('Γιαγιά is one model: her knitting is out only while she knits, the scarf grows with its stripes, and she sits on what she is given', async () => {
+test('Γιαγιά on her feet is the one of the yard: the same pieces at the same size, her knitting out only while she knits, and legs that reach the ground', async () => {
   painted();
-  const { cast } = await import('../src/people/cast.js'), g = cast('granny'), drawn = () => g.body.geometry.drawRange.count / 3, top = () => { g.root.updateMatrixWorld(true); return new THREE.Vector3().setFromMatrixPosition(g.joints.head.matrixWorld).y; };
-  g.strike('idle', 0); g.strike('idle', 0);
-  const standing = top();
-  assert.equal(drawn(), g.triangles, 'on her feet the needles are put away');
+  const { cast, role } = await import('../src/people/cast.js'), { art } = await import('../src/world/granny.js'), g = cast('granny'), yard = art();
+  const drawn = () => g.body.geometry.drawRange.count / 3, at = n => { g.root.updateMatrixWorld(true); return new THREE.Vector3().setFromMatrixPosition(g.joints[n].matrixWorld); };
+  assert.deepEqual(Object.keys(yard), ['body', 'shawl', 'neck', 'head', 'bun', 'beak', 'cere', 'glass', 'wing', 'leg', 'ring', 'slipper', 'needle', 'knitting'], 'what the yard draws her with');
+  /* every piece of the yard is on her, corner for corner: its triangles, and only the leg is in two halves */
+  const of = name => yard[name][0].pos.length / 9, cut = 2 * of('leg');
+  assert.equal(g.triangles, of('body') + of('shawl') + of('neck') + of('head') + of('bun') + of('beak') + of('cere') + 2 * of('glass') + 2 * of('wing') + 2 * cut + of('ring') + 2 * of('slipper'), 'her body is the yard\'s, piece for piece');
   assert.ok(g.triangles <= 700, `${g.triangles} triangles`);
+  assert.equal(g.root.children.filter(o => o.isMesh).length, 2, 'two draw calls');
+  g.strike('idle', 0); g.strike('idle', 0);
+  assert.equal(drawn(), g.triangles, 'on her feet the needles are put away');
+  /* as large as on the kerb: there the middle of the egg is .5 of her units over the seat and her head 1.36, at .85 m a unit */
+  const egg = at('chest').y, head = at('head').y;
+  assert.ok(Math.abs(head - egg - .86 * .85) < .02, `from her middle to her head: ${(head - egg).toFixed(2)} m`);
+  assert.ok(Math.abs(g.tall - 1.67) < .03 && g.eye < g.tall && g.eye > g.tall - .2 && g.r > .3, `${g.tall.toFixed(2)} m tall`);
+  for (const s of ['L', 'R']) assert.ok(Math.abs(at('foot' + s).y - g.measures.ankle) < .02 && at('leg' + s).distanceTo(at('foot' + s)) > (g.measures.thigh + g.measures.shin) * .975, 'her legs stand straight under her, as they hang on the kerb');
+  g.strike('walk', .2); g.strike('walk', .25);
+  assert.ok(Math.max(at('footL').y, at('footR').y) > g.measures.ankle + .03, 'and one of them is lifted when she walks');
   g.strike('knit', 0, { seat: .42 }); g.strike('knit', .1, { seat: .42 });
-  assert.ok(drawn() > g.triangles && drawn() <= g.triangles + 60, `knitting costs ${drawn() - g.triangles} triangles more`);
-  assert.equal(g.line.geometry.drawRange.count, g.body.geometry.drawRange.count, 'and its outline comes with it');
-  assert.ok(Math.abs(top() - (.42 + g.measures.rx * .36 + g.measures.headY)) < .08 && Math.abs(standing - g.measures.hipY - g.measures.headY) < .08, `she sits on what she is given: ${top().toFixed(2)}, and stands ${standing.toFixed(2)}`);
-  const hands = ['propL', 'propR'].map(n => new THREE.Vector3().setFromMatrixPosition(g.joints[n].matrixWorld)), work = new THREE.Vector3().setFromMatrixPosition(g.joints.work.matrixWorld);
-  assert.ok(work.distanceTo(hands[0].add(hands[1]).multiplyScalar(.5)) < .08, 'the work is between her hands');
-  const long = () => g.joints.scarf.scale.y, uv = () => [...g.body.geometry.attributes.uv.array];
-  const short = long(), before = uv();
-  g.work(5); g.strike('knit', .2, { seat: .42 });
-  assert.ok(long() > short * 2 && long() === 1, 'five stripes: as long as it gets');
-  assert.ok(uv().some((v, i) => v !== before[i]), 'and it shows them');
+  assert.equal(drawn(), g.triangles + 2 * of('needle') + of('knitting'), 'knitting: two needles and the cloth of the yard');
+  assert.equal(g.line.geometry.drawRange.count, g.body.geometry.drawRange.count, 'and their outline');
+  assert.ok(Math.abs(at('chest').y - (.42 + .5 * .85)) < .01, 'she sits on what she is given, as on the kerb');
+  assert.ok(at('footL').y < .42 && at('footL').y > 0 && at('footL').z > .2, 'with her legs hanging in front of it');
+  const uv = () => [...g.body.geometry.attributes.uv.array], before = uv();
+  g.work(3); g.strike('knit', .2, { seat: .42 });
+  assert.ok(drawn() > g.triangles + 2 * of('needle') + of('knitting') && drawn() <= g.triangles + 70, 'three regions done: three stripes at the end of it');
+  assert.ok(uv().some((v, i) => v !== before[i]) && Math.abs(g.joints.stripes.scale.y - .6) < 1e-9);
   g.work(0); assert.deepEqual(uv(), before, 'none again');
   g.strike('talk', 0); assert.equal(drawn(), g.triangles, 'and when she gets up it is put away');
+  const r = role('granny');
+  assert.deepEqual([r.name, r.voice, typeof r.model.work, typeof r.model.free, r.model.hold.isGroup], ['Γιαγιά', 'peristera', 'function', 'function', true]);
 });

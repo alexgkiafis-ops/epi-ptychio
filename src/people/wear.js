@@ -11,7 +11,6 @@ import { mix, paint } from '../world/kit.js';
 import { RAD, TAU, disc, lens, slab, tube } from './form.js';
 import { ramp } from './heads.js';
 import { miss } from './names.js';
-import { OUTFIT } from './peristera.js';
 
 const WHITE = ramp('#f1ede2'), PAPER = '#f7f2e4';
 const cloth = (w, h, colours, draw, grain = 8) => paint(w, h, colours, draw, { grain });
@@ -318,7 +317,6 @@ export const EXTRA = {
     make(x) { const { B, add } = x, c = ramp(x.look.pack ?? '#8a5a2a'); add('chest', slab(B.rz * 1.5, B.T * .42, B.br * .5), cloth(16, 12, [...c, '#f2c230'], (g, w, h) => { fill(g, w, h, c[3], c[2], c[1]); g.fillStyle = c[0]; g.fillRect(0, 3, w, 1.2); g.fillStyle = '#f2c230'; g.fillRect(w / 2 - 1, 3, 2, 2.4); }), pose(B.rx * 1.12, -B.T * .16, 0, Math.PI / 2)); } },
   /* A piece of chalk, small in a large hand, and its dust on the sleeve. */
   chalk: { make(x) { const k = size(x); inHand(x, 'R', tube([[-.06 * k, .017 * k], [.08 * k, .017 * k]], 3), plain(WHITE, 8, 8), pose(0, -.01 * k, .05 * k, 0, 1, 1.35), { arm: [12, 6, 44, 10], tilted: true }); } },
-  ...OUTFIT,
   moustache: { make(x) { const { k, add } = x, S = k.S, t = k.lip ?? [0, S * .3, S * .5]; for (const s of [1, -1]) add('head', lens(S * .15, S * .055, 5, S * .03, S * .01), plain(ramp(x.look.hair ?? '#3a2a22'), 8, 8), pose(s * S * .12, t[1], t[2], 0, 1, 0, -s * .3)); } }
 };
 export const EXTRAS = Object.keys(EXTRA);

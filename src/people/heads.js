@@ -367,25 +367,6 @@ const ANIMALS = {
     k.jaw([[0, .09, .04], [.2, .06, .03], [.3, .01, .01]], { skin: beak });
   } },
 
-  /* Γιαγιά: an old pigeon. White round the face, a large pale cere over a short beak, heavy kind lids, and feather brows that say
-     the rest. Her glasses sit down her beak (perch), so she looks at you over them. */
-  dove: { fur: '#a9adbf', alt: '#f4f2f6', eye: '#f4a62a', nose: '#d99a74', hands: 'wing', feet: 'claw', tail: null, bars: true, lids: .2, frown: -.12, open: 26, perch: .1, colours: ['#6e9a8a', '#8f7ab0', '#e4e1ea', '#9a95ac'], make(k, C) {
-    const beak = ramp('#d89672');
-    k.skull([[-.04, .3, .3], [.2, .47, .44], [.55, .49, .47, 0, .02], [.86, .36, .36], [1, .1, .1]]);
-    k.face((g, fx, fy, w, h) => {
-      g.fillStyle = C.alt[3]; g.beginPath(); g.ellipse(fx(0), fy(.34), fx(.2) - fx(0), 19, 0, 0, TAU); g.fill();
-      /* her hair: silver, combed up and back into the knot */
-      g.fillStyle = '#e4e1ea'; g.fillRect(0, 0, w, fy(.9)); g.beginPath(); g.ellipse(fx(0), fy(.9), fx(.15) - fx(0), 3, 0, 0, TAU); g.fill();
-      g.fillStyle = '#9a95ac'; for (let x = 1; x < w; x += 4) g.fillRect(x, 0, 1, fy(.9) - 1);
-      g.fillStyle = '#8f7ab0'; g.fillRect(0, h - 4, w, 4); g.fillStyle = '#6e9a8a'; g.fillRect(0, h - 7, w, 3);
-    });
-    k.eye({ a: .125, v: .6, r: .12, front: .55, pupil: .56, lid: '#cdbfd8' });
-    k.brow(.125, .83, .12, .04, '#f4f2f6', 5);
-    k.snout(.4, .36, 24, [[0, .125, .105], [.2, .09, .075], [.36, .02, .025, 0, -.04]], { top: beak, nose: 0, sides: 5, spin: 0 });
-    k.put('head', lens(k.u(.12), k.u(.065), 5, k.u(.065), k.u(.01)), k.plain('#fbf8f6', 8, 8), 0, .5, .44);
-    k.jaw([[0, .095, .04], [.2, .065, .03], [.3, .012, .012]], { skin: beak, sides: 4 });
-  } },
-
   gull: { fur: '#f4f2ea', alt: '#9aa2ae', nose: '#f0b21e', hands: 'wing', feet: 'web', tail: 'fan', lids: .3, frown: .3, open: 30, perch: .12, make(k, C) {
     const bill = ramp('#f0b21e');
     k.skull([[-.04, .26, .26], [.2, .42, .42], [.55, .43, .45, 0, .02], [.86, .31, .33], [1, .1, .1]]);

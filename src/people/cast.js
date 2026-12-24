@@ -1,10 +1,11 @@
 /* The people of the department, finished and ready to use. Every one is a look for person() with a name, a voice and one line.
-     CAST            id → { name, voice, line, look, trim }     trim(model): what he alone has, put on afterwards
+     CAST            id → { name, voice, line, look, trim, make }   trim(model): what he alone has, put on afterwards. make(): his own model
      cast(id, more)  → a model: person() with that look, and `more` over it (another colour, one more thing to carry)
      role(id, more)  → { id, name, voice, model }, to spread into game.actor({ ...role('porter'), x: 2, z: -3 })
    The people of the way through Κ25 (docs/adventure.md) are here too, each in the clothes he has everywhere, on the coast and at his desk:
-     role('granny')    Γιαγιά, the same model wherever she is: what she wears is src/people/peristera.js. pose('knit') with seat(height)
-                       and she knits, model.work(n) gives her scarf n stripes. In the yard she sits on the kerb: src/world/granny.js
+     role('granny')    Γιαγιά on her feet: the grandmother of the yard (src/world/granny.js) with the same shapes and pictures, stood up
+                       by src/people/peristera.js. She is not made from the kit, but has every pose of it. pose('knit') with seat(height)
+                       and she knits as on the kerb, model.work(n) adds n stripes to the end of it
      role('professor') the bull who teaches Κ25, with his chalk: pose('teach') talks slowly, 'write' at the board, 'show' with a hand to it
      role('argyris')   the lighthouse     role('fani')   the tolls     role('stathis')   the telegraph
    In a scene and in the talk box they have the names and voices written here.
@@ -12,11 +13,11 @@
    src/people/gallery.js stands them all in a row. No name or face of a real person (docs/rules.md). */
 import { miss } from './names.js';
 import { person } from './people.js';
+import { granny } from './peristera.js';
 import { trim as stamps } from './argyris.js';
 
 export const CAST = {
-  granny: { name: 'Γιαγιά', voice: 'peristera', line: 'Έφαγες, έτσι;',
-    look: { species: 'dove', build: { tall: 1.5, round: 1, legs: .28, head: .32, arms: 1.05 }, top: ['sweater', '#f3e6c8', '#8d57b4'], bottom: ['skirt', '#4a3274'], shoes: ['slippers', '#e8472c', '#fff2cf'], extras: ['glasses', 'peristera'], frames: '#f2c230', marks: ['blush'], style: { bounce: .6, swing: .5 } } },
+  granny: { name: 'Γιαγιά', voice: 'peristera', line: 'Έφαγες, έτσι;', make: granny, look: { species: 'pigeon' } },
   argyris: { name: 'Αργύρης', voice: 'argyris', line: 'Σελίδα ένα. Δεν βιάζομαι.', trim: stamps,
     look: { species: 'tortoise', build: ['short', { tall: 1.24, round: .85, legs: .27 }], top: ['vest', '#5b6a8a', '#e8d6b0'], bottom: ['trousers', '#4a4038'], shoes: ['slippers', '#7a3a2c', '#e8d6b0'], extras: ['glasses'], frames: '#2a2430', marks: ['bags'], face: { lids: .58, frown: -.1 }, style: { bounce: .3, swing: .3 } } },
   fani: { name: 'Φανή', voice: { like: 'crow', pitch: 1.1, rough: .3 }, line: 'Κύκλοι, βέλη, αρχική, τελικές. Τώρα δεν αφήνω τίποτα λευκό.',
@@ -71,5 +72,6 @@ export const CAST = {
 };
 
 const found = id => CAST[id] ?? (miss('role', id, Object.keys(CAST)), { name: String(id), voice: 'door', look: {} });
-export const cast = (id, more) => { const c = found(id), model = person({ ...c.look, ...more }); c.trim?.(model); return model; };
+/* make: somebody who is not made from the kit, and builds himself. */
+export const cast = (id, more) => { const c = found(id), model = c.make ? c.make() : person({ ...c.look, ...more }); c.trim?.(model); return model; };
 export const role = (id, more) => { const { name, voice } = found(id); return { id, name, voice, model: cast(id, more) }; };

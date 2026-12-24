@@ -49,7 +49,8 @@ export function addSeat(b) {
 /* ---------- Herself ---------- */
 
 const GREY = ['#5c5f6e', '#7d8191', '#a0a3b0', '#c0c2ca', '#dcdce0'];
-function art() {
+/** Her shapes and her pictures, in her own units: [shape, picture] by name. src/people/peristera.js stands the same ones on their feet. */
+export function art() {
   const knit = ['#4a2467', '#6b3a8e', '#8d57b4', '#b586d6'];
   return {
     body: [loft([[-.5, .12], [-.42, .36, .34], [-.14, .53, .49], [.16, .5, .46], [.4, .34, .32]], 9),

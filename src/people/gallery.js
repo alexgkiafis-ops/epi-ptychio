@@ -1,7 +1,7 @@
 /* Everybody in src/people/cast.js lined up as for a school photograph, with their names over their heads: a place like any other
    (docs/engine.md), for looking at them and for trying things on them. Use one, and it says its line and takes its next pose.
    The smallest of them keeps walking round the others, so that walking, turning and being walked into can be seen too.
-   In front of them Γιαγιά sits once more, on a bench, at her knitting: use her, and the scarf gets its next stripe.
+   In front of them Γιαγιά sits once more, on a bench, at her knitting as on the kerb of the yard: use her, and it gets its next stripe.
    Only for us, while we work: ?place=gallery (src/game/dev.js). */
 import * as THREE from 'three';
 import { batch, flat } from '../engine/batch.js';
@@ -70,7 +70,7 @@ export function createPlace(game) {
   scene.add(b2.build());
   const knitter = actors.knitter = game.actor({ ...role('granny'), id: 'knitter', x: -6.7, z: 3.3, yaw: .3, give: 0 });
   knitter.pose('knit'); knitter.seat(SEAT); knitter.model.work(3);
-  spots.push(knitter.spot({ do() { knitter.model.work(++rows % 6); game.say({ who: knitter, text: `Το κασκόλ έχει ${rows % 6} λωρίδες.` }); } }));
+  spots.push(knitter.spot({ do() { knitter.model.work(++rows % 6); game.say({ who: knitter, text: `Το πλεκτό έχει ${rows % 6} λωρίδες.` }); } }));
 
   /* The one that fits in a hand: round and round, for ever. */
   const small = actors[WALKER] = game.actor({ ...role(WALKER), x: -3, z: 2.2, yaw: Math.PI / 2 }), ROUND = [[3, 2.2], [3.2, -1.2], [-3.2, -1.2], [-3, 2.2]];
