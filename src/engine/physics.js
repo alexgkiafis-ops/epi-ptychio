@@ -18,7 +18,8 @@ const CLIMB = .5;
     cam: 'foot'  only the camera of somebody who stands at the foot of it, in a narrow way, stops there (lid of cast)
     cam: 'out'   the other way round: only that of somebody who is in no narrow way
     keep: .05    the camera stays this much further away than usual, for ledges the feet do not care about
-    veil: true   the other way round: stops the camera but not the feet, and lets go of whoever stands inside it */
+    veil: true   the other way round: stops the camera but not the feet, and lets go of whoever stands inside it
+    air: true    nobody sees it, as the edge of the water: it stops the feet and hides nobody (free() in shot.js) */
 export function poly(points, y0, y1, extra = {}) {
   let area = 0;
   points.forEach(([x, z], i) => { const [a, b] = points[(i + 1) % points.length]; area += x * b - a * z; });

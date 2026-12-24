@@ -305,6 +305,25 @@ test('walk into somebody and they give way a little, then go back to their post'
   assert.ok(Math.hypot(a.x, a.z) < .02, 'back where it stood');
 });
 
+test('two who talk stand 1.4 m apart: a step back and no jump. Whoever has a wall behind stays, and its circle keeps him off', () => {
+  const him = { x: 0, y: 0, z: 1, moving: false }, gap = a => Math.hypot(a.x - him.x, a.z - him.z), open = { solids: [] };
+  const a = createActor({ id: 'a', model: model(), x: 0, z: 0, scene: new THREE.Group(), world: open, shadow: false });
+  let was = 0, most = 0;
+  play([a], .5, him); assert.ok(near(a, 0, 0, 0), 'nobody talks: it stays where it is');
+  a.talk(true); play([a], 1.5, him, () => { most = Math.max(most, Math.abs(a.z - was)); was = a.z; });
+  assert.ok(gap(a) > 1.37 && gap(a) < 1.45 && most < .03, `${gap(a).toFixed(2)} m apart, at most ${most.toFixed(3)} in a picture`);
+  a.talk(false); play([a], 9, { x: 9, y: 0, z: 9, moving: false }); assert.ok(near(a, 0, 0, 0, .05), `and at its post again when he has gone: ${where(a)}`);
+  const walled = { solids: [box(-2, 2, -.6, -.3, 0, 2)] }, b = createActor({ id: 'b', model: model(), x: 0, z: 0, scene: new THREE.Group(), world: walled, shadow: false }), solid = walled.solids[1];
+  b.talk(true); play([b], 1.5, him); assert.ok(b.z > -.12 && solid.r + .34 > gap(b) - .02 && solid.r + .34 < gap(b) + .1, `in front of the wall, ${b.z.toFixed(2)}, ${solid.r.toFixed(2)} round`);
+});
+
+test('whoever is carried may lean, and stands straight again on his own feet', () => {
+  const m = model(), a = createActor({ id: 'a', model: m, x: 0, z: 0, scene: new THREE.Group(), world: { solids: [] }, shadow: false }), on = { x: 1, y: 1.4, z: 2, yaw: 0, ground: 1, lean: 0 };
+  a.aboard(on); on.lean = .4; play([a], .1, null); assert.ok(Math.abs(m.root.rotation.x - .4) < 1e-6 && a.y === 1.4);
+  a.place(0, 0, 0, 0); play([a], .1, null); assert.ok(Math.abs(m.root.rotation.x) < 1e-6);
+  a.haste = 2; a.walk(9, 0); play([a], 2, null); const fast = a.x; a.place(0, 0, 0, 0); a.haste = 1; a.walk(9, 0); play([a], 2, null); assert.ok(fast > a.x * 1.7, 'whoever is left behind walks faster');
+});
+
 test('whoever talks turns to the player by itself, stays turned while he listens, and then stands as it stood', () => {
   const behind = { x: 0, y: 0, z: -2, moving: false }, gone = { x: 0, y: 0, z: -12, moving: false };
   const make = () => createActor({ id: 'a', model: model(), x: 0, z: 0, yaw: 0, scene: new THREE.Group(), world: { solids: [] }, shadow: false, give: 0 });

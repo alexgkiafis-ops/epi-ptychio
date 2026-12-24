@@ -206,7 +206,7 @@ export function createVillage(game, room, floors, { granny, stathis, tell }) {
     const two = twins(built)[0], had = built.finals.some(q => q === 'had' && q in examples(built));
     if (two) { f.hint({ states: two }); await explain(granny, WIRE.twins); f.hint(null); } else if (had) await explain(granny, WIRE.had);
     f.wire(false); game.sound('question', AT.cable.bench);
-    mem.wire = true; keep(); board.ticks(true); game.won(['dfa-pattern', 'dfa-design'], { spot: 'telegraph' }); game.note('dfa-pattern'); fails = 0; show(null);
+    mem.wire = true; keep(); board.ticks(true); game.won(['dfa-pattern', 'dfa-design'], { spot: 'telegraph' }); game.note('dfa-method'); game.note('dfa-pattern'); fails = 0; show(null);
     explain(granny, WIRE.works); explain(granny, WIRE.three);
   }
   const blameOf = b => b.kind === 'says' ? { arrow: b.arrow } : b.kind === 'start' ? { start: b.at } : { final: b.at };

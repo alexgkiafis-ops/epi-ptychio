@@ -17,8 +17,9 @@ const playing = async ([side, bottom]) => {
   game.ui.say({ who: 'Κ29 · Σχεδίαση και Χρήση Βάσεων Δεδομένων', voice: 'door', text: 'Το πρωτεύον κλειδί χάθηκε. Έχουμε ένα ξένο κλειδί, αλλά ανοίγει το Φυσικό. Έψαξα όλα τα κλειδιά.' }); game.ui.finish();
   await new Promise(r => setTimeout(r, 350));
   const out = [], small = [], list = ['.stick', 'button.jump', 'button.halt', '.mute', '.prompt', '.talk', '.talk .who'].map(s => {
-    const r = document.querySelector(s)?.getBoundingClientRect();
+    const e = document.querySelector(s), r = e?.getBoundingClientRect();
     if (!r?.width) { out.push(`no ${s}`); return null; }
+    if (s === '.mute' && getComputedStyle(e).visibility === 'hidden') return null;   /* upright it makes way for what is said */
     if (r.left < side - .5 || r.top < -.5 || r.right > innerWidth - side + .5 || r.bottom > innerHeight - (s === '.stick' || s === 'button.jump' ? bottom : 0) + .5) out.push(`${s} leaves the screen or is under the notch`);
     if (/button|prompt|mute/.test(s) && Math.min(r.width, r.height) < 43.5) small.push(`${s} ${Math.round(r.width)}×${Math.round(r.height)}`);
     return { s, l: r.left, t: r.top, r: r.right, b: r.bottom, area: r.width * r.height };
@@ -31,15 +32,15 @@ const playing = async ([side, bottom]) => {
   for (const e of list) if (x > e.l && x < e.r && y > e.t && y < e.b) out.push(`${e.s} hides the pigeon`);
   return { out, small };
 };
-const menu = () => {
+const menu = async () => {
   const box = document.querySelector('.pause'), rows = [...box.querySelectorAll('.row')].filter(e => e.getClientRects().length), out = [], at = e => e.getBoundingClientRect();
-  const reach = (el, name) => {
-    el.scrollIntoView({ block: 'nearest' });
+  const reach = async (el, name) => {
+    el.scrollIntoView({ block: 'nearest' }); for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);   /* the strip at the foot of the menu makes way when it has moved */
     const r = at(el);
     for (const y of [r.top + 3, r.bottom - 3]) if (!el.contains(document.elementFromPoint(r.right - 8, y))) return out.push(`cannot reach ${name}`);
   };
-  for (const r of rows) reach(r, r.textContent.slice(0, 20));
-  reach(box.querySelector('.go'), 'the button');
+  for (const r of rows) await reach(r, r.textContent.slice(0, 20));
+  await reach(box.querySelector('.go'), 'the button');
   rows.slice(1).forEach((r, i) => { if (Math.max(...[...rows[i].querySelectorAll('span, output, input')].map(e => at(e).bottom)) > at(r).top + 1) out.push(`${rows[i].textContent.slice(0, 12)} runs into ${r.textContent.slice(0, 12)}`); });
   if (box.scrollWidth > box.clientWidth + 1) out.push('wider than the screen');
   return out;

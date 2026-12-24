@@ -14,7 +14,8 @@ const CODE = /^(Key[A-Z]|Digit\d|Numpad(\d|Add|Subtract|Multiply|Divide|Decimal|
 /** The names in this list that are no e.code, so that nobody can ever press them. */
 export const unknown = names => names.filter(n => !CODE.test(n));
 
-/** on: { jump(), act(), menu(), book(), mute(), key(e), other(code), lost(), hands(kind), stick(at, dx, dy), step(n), take(i) }.
+/** on: { jump(), act(), tap(x, y), menu(), book(), mute(), key(e), other(code), lost(), hands(kind), stick(at, dx, dy), rest(), step(n), take(i) }.
+    tap: a finger, or the free mouse, on the picture at that point of the window. Whatever is not meant for a point does what E does. rest: see touch.js.
     key gets every press first and returns true if it used it. other gets those that mean nothing here. stick: see touch.js.
     hands: the player went over to 'keys' (with or without a mouse) or to 'touch'. input.hands is the one in use.
     step, take: after input.choose(true), W, S and the arrows move through the answers, 1 to 4 take one, E takes the marked one (no i).
@@ -45,7 +46,7 @@ export function createInput(stage, on, playing) {
     walk: (right, ahead) => { input.right = right; input.ahead = ahead; if (!right && !ahead) input.dash &&= touch.held; },
     down: at => twice('thumb', at), up: () => { input.dash = false; },
     turn: (dx, dy) => { input.turnX += dx * input.speed; input.turnY += dy * input.speed; },
-    tap: on.act, stick: on.stick
+    tap: on.tap ?? on.act, stick: on.stick, rest: on.rest
   }, playing);
   const release = code => { if (down.delete(code)) taken?.[code]?.up?.(); };
   input.clear = () => { [...down].forEach(release); held.clear(); axes(); touch.clear(); input.turnX = input.turnY = 0; };
@@ -139,7 +140,7 @@ export function createInput(stage, on, playing) {
   });
   addEventListener('pointerup', e => {
     /* While the pointer is free, a click on the picture still does what E does. */
-    if (drag && loose.size && e.target === stage && drag.far < 5 && e.timeStamp - drag.since < 300 && playing()) on.act();
+    if (drag && loose.size && e.target === stage && drag.far < 5 && e.timeStamp - drag.since < 300 && playing()) (on.tap ?? on.act)(e.clientX, e.clientY);
     drag = null;
   });
   addEventListener('pointercancel', () => { drag = null; });

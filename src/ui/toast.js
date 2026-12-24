@@ -15,7 +15,7 @@ const PAINT = { k: '#1c1208', c: '#fff2cf', y: '#ffc42b', r: '#e23a24' };
 const KINDS = {
   note: { says: 'Γράφτηκε στο σκονάκι', pic: pixels(['......kk.', '.....kyyk', '....kyyyk', '...kyyyk.', '..kyyyk..', '.kcyyk...', '.kcck....', 'kkck.....', 'kkk......'], PAINT) },
   award: { says: 'Διάκριση', pic: pixels(['....k....', '...kyk...', '...kyk...', 'kkkkykkkk', 'kyyyyyyyk', '.kyyyyyk.', '..kyyyk..', '.kyykyyk.', '.kkk.kkk.'], PAINT) },
-  rescue: { says: 'Ξύπνησε', pic: pixels(['kkkkkkkkk', 'kyyyyyyyk', 'kkkkkkkkk', '.kk...kk.', '.kk...kk.', '.kk...kk.', '.kk...kk.', '.kk...kk.'], PAINT) },
+  rescue: { says: 'Ξύπνησε στην τάξη', pic: pixels(['kkkkkkkkk', 'kyyyyyyyk', 'kkkkkkkkk', '.kk...kk.', '.kk...kk.', '.kk...kk.', '.kk...kk.', '.kk...kk.'], PAINT) },
   grade: { says: 'Ο βαθμός ανέβηκε', pic: pixels(['....k....', '...kck...', '..kccck..', '.kccccck.', 'kkkccckkk', '..kccck..', '..kccck..', '..kccck..', '..kkkkk..'], PAINT) }
 };
 

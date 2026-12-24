@@ -132,6 +132,8 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
     fine.add(quad([u - wide + .04, y, 0], [u - wide + .04, y, deep], [u - wide + .04, y + 1, deep], [u - wide + .04, y + 1, 0], side), M.cut, { at: w.at, tint: iron });
     fine.add(quad([u + wide - .04, y, deep], [u + wide - .04, y, 0], [u + wide - .04, y + 1, 0], [u + wide - .04, y + 1, deep], side), M.cut, { at: w.at, tint: iron });
     if (r() < .5) small(r() < .5 ? green.basil() : green.pot('green'), ...at3(w, u + (r() < .5 ? -1 : 1) * (wide - .3), y, deep - .28));
+    /* the lens does not stand in it: behind its rails one sees nothing of the street */
+    const [ax, , az] = at3(w, u - wide, y, 0), [cx, , cz] = at3(w, u + wide, y, deep); solids.push(box(Math.min(ax, cx), Math.max(ax, cx), Math.min(az, cz), Math.max(az, cz), y - .16, y + 1, { veil: true }));
   }
   /** A point of a wall in the world, for things that are put there: [x, y, z]. */
   const at3 = (w, u, y, d) => { const [x, z] = w.spot(u, d); return [x, y, z]; };

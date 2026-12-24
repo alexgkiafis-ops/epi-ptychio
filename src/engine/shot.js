@@ -122,7 +122,7 @@ const under = (over, x, y, w, h) => over.some(o => x + w > o.l && x - w < o.r &&
 
 /** Is the way from a lens at ex, ey, ez to the point x, y, z free of everything that stands, with `grow` metres to spare? The camera's own
     arm goes through posts, booths, signs and benches (cam: false), so that it does not jump; a face behind one of them is hidden all
-    the same, so here they count. So does another character who stands in the way, but not the one looked at. world.blocks, if somebody
+    the same, so here they count, but for a wall that nobody sees (air: true: the edge of the water). So does another character who stands in the way, but not the one looked at. world.blocks, if somebody
     has gathered it (sight.js): what is only seen and never felt, a board, a roof, a sail. Makes nothing new. */
 export function free(world, ex, ey, ez, x, y, z, grow = THIN) {
   const dx = x - ex, dy = y - ey, dz = z - ez, d = Math.hypot(dx, dy, dz);
@@ -131,7 +131,7 @@ export function free(world, ex, ey, ez, x, y, z, grow = THIN) {
   if (world.ground) for (let t = .5; t < d - OWN; t += .5) if (world.ground(ex + dx * t / d, ez + dz * t / d) > ey + dy * t / d) return false;
   for (let i = 0; i < solids.length; i++) {
     const s = solids[i];
-    if (s.x0 > x1 || s.x1 < x0 || s.z0 > z1 || s.z1 < z0 || s.tag === 'actor' && (Math.hypot(s.x - x, s.z - z) < BODY || Math.hypot(s.x - ex, s.z - ez) < s.r + .3)) continue;
+    if (s.air || s.x0 > x1 || s.x1 < x0 || s.z0 > z1 || s.z1 < z0 || s.tag === 'actor' && (Math.hypot(s.x - x, s.z - z) < BODY || Math.hypot(s.x - ex, s.z - ez) < s.r + .3)) continue;
     /* a to b: the part of the way, 0 at the lens and 1 at the point, that is inside this solid */
     let a = 0, b = end;
     if (Math.abs(dy) < 1e-9) { if (ey < s.y0 || ey > s.y1) continue; }
@@ -161,6 +161,20 @@ function seen(world, ex, ey, ez, F, half, sa, ca, player) {
   return free(world, ex, ey, ez, F.x, F.y, F.z, FAT) && free(world, ex, ey, ez, player.x, py, player.z, FAT) ? 2 : 1;
 }
 
+/** Somebody else stands between the lens and whoever talks, F, who is `far` away: how much of the width of the picture is his, 0 to 1. A sight line that is free
+    does not say that: somebody close to the lens is a wall beside it. see: of pose(). side, up: half of what the picture shows, as tangents. */
+const CROWD = .09, SHOVES = 2.4;   /* so much of it nobody minds. Then what it costs, in radians of swing */
+function crowded(world, F, far, see, side, up) {
+  let most = 0;
+  for (const s of world.solids) {
+    if (s.tag !== 'actor' || Math.hypot(s.x - F.x, s.z - F.z) < BODY) continue;
+    const [x, y, deep] = see(s.x, s.y1, s.z);
+    if (deep < .25 || deep > far - .3 || y < -up * BOTTOM) continue;
+    most = Math.max(most, (Math.min(side, x + s.r / deep) - Math.max(-side, x - s.r / deep)) / 2 / side);
+  }
+  return most > CROWD ? most : 0;
+}
+
 /** Somebody talks to the player while the camera is behind him (camera.js): is that face in the picture, clear of the pigeon, of the
     edges and of whatever stands in between (free)? Then null. Otherwise the yaw from which it is: over the shoulder that leaves the
     face free, the nearest one where the camera has room. null also if he is too far away to matter, or no place shows him.
@@ -188,9 +202,10 @@ export function aside(world, c, lens, of, player, over = []) {
     }
     const air = good ? seen(world, ex, ey, ez, F, rf, sa, ca, player) : 0;
     if (!air) continue;
-    if (!d && air > 1 && front > .2) return null;
-    /* a little further round is better than pressed against a wall, or under what hangs from one */
-    const cost = Math.abs(d) + (most - room) * .45 + (air > 1 ? 0 : TIGHTLY) + (front > .2 ? 0 : AWAY);
+    const others = crowded(world, F, deep, see, ty * lens.aspect, ty);
+    if (!d && air > 1 && front > .2 && !others) return null;
+    /* a little further round is better than pressed against a wall, or under what hangs from one, or at somebody's back */
+    const cost = Math.abs(d) + (most - room) * .45 + (air > 1 ? 0 : TIGHTLY) + (front > .2 ? 0 : AWAY) + others * SHOVES;
     if (cost < least) { least = cost; best = d ? a : null; }
   }
   return best;

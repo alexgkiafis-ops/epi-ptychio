@@ -79,8 +79,8 @@ const PICTURES = {
   tower: () => paint(64, 128, [...WHITE, ...BLUE, C.ink, C.glass, C.bronze], (g, w, h) => {
     fill(g, w, h, WHITE[3], WHITE[3], WHITE[2]); g.fillStyle = BLUE[2]; g.fillRect(0, 44, w, 20); g.fillStyle = BLUE[1]; g.fillRect(0, 62, w, 2); g.fillStyle = BLUE[3]; g.fillRect(0, 44, w, 1);
     for (const y of [20, 74]) { g.fillStyle = C.ink; g.fillRect(29, y, 6, 9); g.fillStyle = C.glass; g.fillRect(30, y + 1, 4, 7); }
-    g.fillStyle = C.ink; g.fillRect(27, 105, 10, 23); g.fillStyle = BLUE[2]; g.fillRect(28, 106, 8, 22); g.fillStyle = BLUE[1]; g.fillRect(28, 106, 8, 1); g.fillStyle = C.bronze; g.fillRect(33, 117, 2, 2);
     g.fillStyle = WHITE[1]; for (let y = 10; y < h; y += 17) for (let x = (y * 7) % 13; x < w; x += 13) g.fillRect(x, y, 4, 1);
+    g.fillStyle = C.ink; g.fillRect(28, 105, 8, 23);   /* the frame of its door, as wide as one side of the tower. The door itself opens: lightDoor() in props.js */
   }, { grain: 5 }),
   /* A lantern room: panes between bronze bars. Dark: nobody is at home. */
   pane: () => paint(32, 32, [C.glass, '#55507a', C.ink, ...BRASS], (g, w, h) => { fill(g, w, h, '#55507a', C.glass); g.fillStyle = BRASS[1]; g.fillRect(0, 0, w, 2); g.fillRect(0, h - 2, w, 2); for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 1, h); }, { grain: 4 }),

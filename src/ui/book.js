@@ -1,22 +1,25 @@
 /* The notebook: three papers on a dark desk, «Το σκονάκι» (what you have understood, written as you would write it yourself),
    «Βιβλία» (the ones you have picked up in the world: books.js, and reader.js opens them over the notebook) and «Πρόοδος» (what the Γραμματεία would print about you). The papers themselves are made in sheet.js; this file puts
    them on the page and makes keys, mouse and fingers work. It is built the first time it is opened. Style: book.css.
+   A sheet of an exam that has been written lies behind its card on «Πρόοδος» (finished() in exam.js, SHEETS of the course). Esc or «Πίσω» puts it away first.
 
    createBook(root, { sound, shut }) → { open(model, tab), close(), reading, tab }
      tab: 'notes', 'books' or 'progress'. Without one it opens where it was. shut(): the player asked to close it.
    Keys while it is open, taken before the game sees them: Esc or Backspace closes, Q and E turn to the paper before and after,
    A D or the arrows change area, or go from book to book, and Enter opens one, W S or the arrows scroll. Tab walks through the buttons, and through what opens with a press
    («και άλλα …», a <summary>), and stays inside. */
+import { SHEETS } from '../courses/k25/sheets/list.js';
 import { read, shelf } from './books.js';
 import { books, first, notes, progress } from './sheet.js';
 
 const TABS = [['notes', 'Σκονάκι'], ['books', 'Βιβλία'], ['progress', 'Πρόοδος']];
 
 export function createBook(root, { sound, shut }) {
-  let box = null, desk = null, model = null, tab = 'notes', area = null, reading = false, before = null;
+  let box = null, desk = null, model = null, tab = 'notes', area = null, reading = false, before = null, paper = null;   /* paper: the sheet that is read again */
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
   const draw = () => {
+    paper?.remove(); paper = null; box.classList.remove('papers');
     desk.innerHTML = tab === 'notes' ? notes(model, area) : tab === 'books' ? books(shelf()) : progress(model);
     desk.scrollTop = 0;
     desk.setAttribute('aria-label', TABS.find(t => t[0] === tab)[1]);
@@ -26,6 +29,15 @@ export function createBook(root, { sound, shut }) {
   const turn = to => { if (to === tab) return; tab = to; sound('click'); draw(); };
   const next = way => turn(TABS[Math.max(0, Math.min(TABS.length - 1, TABS.findIndex(t => t[0] === tab) + way))][0]);
   const open = id => read(id, { sound, shut() { if (!reading) return; draw(); desk.querySelector(`[data-read="${id}"]`)?.focus({ preventScroll: true }); } }).catch(console.error);
+  /** The sheet as he wrote it, from its card. */
+  async function again(id) {
+    const [{ finished }, { sheet, machine }] = await Promise.all([import('./exam.js'), SHEETS[id].load()]);
+    if (!reading || tab !== 'progress') return;
+    const { scrollTop } = desk;
+    paper = Object.assign(finished(sheet, machine), { id, scroll: scrollTop }); sound('page');
+    desk.replaceChildren(paper.element); desk.scrollTop = 0; box.classList.add('papers'); desk.focus({ preventScroll: true });
+  }
+  const back = () => { if (!paper) return shut(); const { scroll: was, id } = paper; sound('back'); draw(); desk.scrollTop = was; desk.querySelector(`[data-paper="${id}"]`)?.focus({ preventScroll: true }); };
   const flip = step => {
     if (tab === 'books') {
       const all = [...desk.querySelectorAll('[data-read]')], i = all.indexOf(document.activeElement);
@@ -56,15 +68,16 @@ export function createBook(root, { sound, shut }) {
       if (!b) return;
       if (b.dataset.tab) turn(b.dataset.tab);
       else if (b.dataset.read) open(b.dataset.read);
+      else if (b.dataset.paper) again(b.dataset.paper).catch(console.error);
       else if (b.dataset.area) { area = +b.dataset.area; sound('click'); draw(); desk.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); }
-      else if (b.classList.contains('shut')) shut();
+      else if (b.classList.contains('shut')) back();
     });
     box.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && e.target.closest('button, summary') && !e.relatedTarget?.closest?.('button, summary')) sound('hover'); });
     /* Before the game's own keys: Esc must close the paper, not the whole menu, and W must not be anything else. */
     addEventListener('keydown', e => {
       if (!reading || root.dataset.reader !== undefined || e.ctrlKey || e.metaKey || e.altKey) return;
       const take = then => { e.preventDefault(); e.stopImmediatePropagation(); then(); };
-      if (e.code === 'Escape' || e.code === 'Backspace') take(shut);
+      if (e.code === 'Escape' || e.code === 'Backspace') take(back);
       else if (e.code === 'KeyQ' || e.code === 'KeyE') take(() => next(e.code === 'KeyQ' ? -1 : 1));
       else if (e.code === 'ArrowLeft' || e.code === 'KeyA') take(() => flip(-1));
       else if (e.code === 'ArrowRight' || e.code === 'KeyD') take(() => flip(1));
@@ -81,6 +94,7 @@ export function createBook(root, { sound, shut }) {
     open(m, t) {
       if (!box) build();
       model = m;
+      if (reading && paper) return;   /* new numbers wait until he has put the sheet away */
       tab = TABS.some(x => x[0] === t) ? t : tab;
       /* It opens on whatever is new, and after that it stays where you left it. */
       if (!reading) { const fresh = first(model); area = fresh >= 0 ? fresh : area ?? 0; }
@@ -92,7 +106,7 @@ export function createBook(root, { sound, shut }) {
     },
     close() {
       if (!reading) return;
-      reading = false;
+      reading = false; if (paper) draw();
       box.inert = true; box.classList.remove('on'); delete root.dataset.book;
       if (before?.isConnected) before.focus({ preventScroll: true });
       before = null;

@@ -2,8 +2,9 @@
    with the skill it is in. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AREAS, SKILLS, below, gap, grade, missing, next, readiness, skill } from '../src/courses/k25/skills/index.js';
+import { AREAS, NOTES, SKILLS, below, gap, grade, missing, next, pages, readiness, skill } from '../src/courses/k25/skills/index.js';
 import { EXAMS } from '../src/courses/k25/skills/exams.js';
+import { TOLLS } from '../src/courses/k25/coast/play.js';
 
 const PARTS = ['basics', 'words', 'regular', 'pumping', 'contextfree', 'machines', 'undecidable'];
 const parts = await Promise.all(PARTS.map(async name => [name, (await import(`../src/courses/k25/skills/${name}.js`)).default]));
@@ -71,6 +72,23 @@ test('every symbol in the exam wording is explained there or in a skill below', 
     return [...SIGNS, ...LETTERS].filter(c => has(s.formal, c) && !told.includes(c)).map(c => `${c} is not explained`);
   });
   none(s => s.symbols.filter(p => p.length !== 2 || !p.every(filled)).map(p => `symbol ${JSON.stringify(p)}`));
+});
+
+test('a skill that is taught in two steps has a page for each, and the first says nothing that is only taught later', () => {
+  const two = SKILLS.filter(s => s.note); assert.ok(two.length);
+  assert.deepEqual(Object.values(NOTES).sort(), two.map(s => s.id).sort(), 'a page for the second step of each'); assert.ok(Object.keys(NOTES).every(n => !by.has(n)), 'and its name is no skill');
+  for (const s of two) {
+    const [[a, first], [b, second]] = pages(s); assert.deepEqual([a, NOTES[b], second], [s.id, s.id, s]);
+    for (const k of ['name', 'simple', 'formal']) assert.ok(filled(first[k]) && first[k] !== second[k], `${s.id}: ${k}`);
+    for (const t of [first.simple, first.example.yes, first.example.no]) assert.ok(words(t) <= 45, `${words(t)} words: ${t}`);
+  }
+  assert.deepEqual(pages(skill('dfa-run')), [['dfa-run', skill('dfa-run')]]);
+});
+
+test('the note after the tolls is the machine of the tolls: its arrows, and its two words', () => {
+  const { note } = skill('dfa-design'), name = { locked: 'q₀', open: 'q₁', alarm: 'q₂' }, go = w => [...w].reduce((q, l) => TOLLS.moves.find(m => m[0] === q && m[1] === l)[2], TOLLS.start);
+  for (const [p, l, q] of TOLLS.moves) assert.ok(note.formal.includes(`δ(${name[p]}, ${l}) = ${name[q]}`), `${p} ${l}`);
+  assert.equal(note.formal.match(/δ\(/g).length, TOLLS.moves.length); assert.ok(TOLLS.finals.includes(go('bab')) && note.example.yes.startsWith('Η bab:') && note.example.yes.includes(name[go('bab')])); assert.ok(!TOLLS.finals.includes(go('ab')) && note.example.no.startsWith('Η ab:'));
 });
 
 test('«αν και μόνο αν» is never written to somebody who has not met it', () => {

@@ -77,6 +77,9 @@ test('the menu offers a way out of every place but the yard, and the same room a
   const places = { yard: {}, k25: { course: 'k25' }, 'k25/lodge': { course: 'k25' }, 'k25/head': { course: 'k25', inner: true }, shed: {} }, courses = { k25: { first: 'k25' } }, w = (name, place) => ways(name, place, places, courses);
   assert.deepEqual(w('yard', { restart() {}, exit: { to: 'k25' } }), { restart: false, leave: null }, 'nothing to undo in the yard, and nowhere to go back to');
   assert.deepEqual(w('k25/head', { restart() {}, leave: { to: 'k25/lodge', with: { door: 'voula' } } }), { restart: true, leave: { to: 'k25/lodge', with: { door: 'voula' } } }, 'what the place says');
+  const row = { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγουν μόνο τα βέλη που έβαλες' };
+  assert.deepEqual(w('k25/coast', { restart() {}, begun: () => row, leave: { to: 'k25' } }).restart, row, 'out in a country it is a machine, and the place says so');
+  assert.equal(w('k25/coast', { restart() {}, begun: () => null, leave: { to: 'k25' } }).restart, false, 'and no machine begun: nothing to begin again');
   assert.deepEqual(w('k25/lodge', { exit: { x: 0, z: 0, r: 1, to: 'k25' } }), { restart: false, leave: { to: 'k25' } }, 'else through its own exit');
   assert.deepEqual(w('k25', { exit: { x: 0, z: 4, w: 2, d: 1 } }), { restart: false, leave: { to: 'yard' } }, 'an exit that names no place leads to the yard');
   assert.deepEqual(w('k25/head', {}), { restart: false, leave: { to: 'k25' } }, 'else to the classroom of its course');
@@ -147,6 +150,24 @@ test('what is won, written and saved comes out in the notebook', async t => {
   assert.deepEqual([p.of('x').bar, p.of('x').saved, p.begun('x')], [0, 0, false], 'nothing is left of it after a reset');
   p.won('x', ['b'], { hard: 3 });
   assert.ok(save.course('x').skills.b, 'and what is learned from then on is kept');
+});
+
+test('the start screen knows where he was and what he was about to do there', async () => {
+  const { p, save } = course();
+  assert.equal(p.doing('x'), null, 'nobody has been there');
+  p.does('x', 'x/gate'); assert.deepEqual(p.doing('x'), { place: 'x/gate', text: null });
+  p.does('x', 'x/gate', 'Πήγαινε στην πόρτα'); p.does('x', 'x/gate'); assert.deepEqual(p.doing('x'), { place: 'x/gate', text: 'Πήγαινε στην πόρτα' }, 'coming back to the same place does not forget it');
+  p.does('x', 'x/hill'); assert.deepEqual(p.doing('x'), { place: 'x/hill', text: null }, 'and in another place it is not asked of him');
+  save.reset(); assert.equal(p.doing('x'), null);
+});
+
+test('a skill that is learned in two steps has a page for each in the notebook, and they come one by one', async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { save } = course(), told = [], two = { ...map, pages: s => s.id === 'a' ? [['a', { ...s, name: 'First step', simple: 'one' }], ['a-more', s]] : [[s.id, s]] };
+  const p = createProgress({ save, courses: { x: { code: 'X', name: 'Ex', seats: 0, saved: {}, awards: {} } }, maps: { x: async () => two }, tell: m => told.push(m), now: () => 1 }), items = () => p.model('x').notes.flatMap(n => n.items.map(i => [i.id, i.name, i.simple]));
+  await p.study('x'); p.went('x', 'x/gate');
+  p.note('x', 'a'); assert.deepEqual(items(), [['a', 'First step', 'one']]);
+  p.note('x', 'a-more'); assert.deepEqual(items(), [['a', 'First step', 'one'], ['a-more', 'Skill a', 'a']]); assert.deepEqual(told.filter(m => m.kind === 'note').map(m => m.title), ['First step', 'Skill a']);
 });
 
 test('what is won before the map of skills is here waits in the save, and counts once', async t => {

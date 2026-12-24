@@ -36,6 +36,16 @@ test('lines are kept in the conversation they belong to: another place, or a sil
   assert.equal(r.talks.length, 3);
 });
 
+test('what was said several times in a row stands there once, one line or a few of them, and what is said between two of them is kept', () => {
+  let t = 0;
+  const r = createRecord({ store, now: () => t }), who = 'Γιαγιά', say = (...lines) => { for (const text of lines) r.add({ who, text }, { where: 'Χωριό' }); return r.talk.lines.map(l => l.text); };
+  assert.deepEqual(say('Έλα κι εσύ.', 'Έλα κι εσύ.', 'Έλα κι εσύ.'), ['Έλα κι εσύ.']);
+  assert.deepEqual(say('α', 'β', 'α', 'β', 'α', 'β'), ['Έλα κι εσύ.', 'α', 'β'], 'two lines, three times');
+  assert.deepEqual(say('α', 'γ', 'α'), ['Έλα κι εσύ.', 'α', 'β', 'α', 'γ', 'α'], 'not the same words: nothing is lost');
+  r.rest(); t = 30; say('Κλειστό.'); r.rest(); t = 60; say('Κλειστό.'); r.rest(); t = 90; say('Κλειστό.');
+  assert.equal(roll(r.talks).match(/Κλειστό/g).length, 1, 'and on the page also when a while lies between them');
+});
+
 test('the last lines come back after the page is loaded again, marked as old, and «Σβήσ’ τα όλα» forgets them', () => {
   const box = store(), keep = () => box;
   const r = createRecord({ store: keep, now: () => 0 });
@@ -141,6 +151,18 @@ test('the player opens and closes it himself, and his word stands until he comes
   t.at(0, 0); t.at(0, -25); assert.equal(t.goal.open, true, 'away and back: open again');
   t.goal.toggle(); t.goal.put('Βάλε το βέλος του a', MACHINE, { want: 'Άλλο θέλει τώρα.' }); assert.equal(t.goal.open, true, 'another task is shown, whatever he did to the last one');
   t.goal.put(null); assert.deepEqual([t.goal.open, t.goal.more, t.box.hidden], [false, false, true]);
+});
+
+test('whatever begins at the machine folds the card, also when the player had opened it, and over a machine it never opens by itself', () => {
+  let why = true;
+  const t = task(() => why);
+  t.at(0, -25); t.goal.put('Πήγαινε στο διόδιο', MACHINE, { want: WANT }); assert.equal(t.goal.open, true);
+  for (const now of ['machine', 'talk', 'panel', 'exam']) {
+    why = now; t.at(0, -25); assert.equal(t.goal.open, false, `${now}: folded`);
+    t.at(0, -26); t.goal.put('Και μετά αυτό', MACHINE, { want: `Άλλο: ${now}.` }); assert.equal(t.goal.open, false, `${now}: another task does not open it either`);
+    t.goal.toggle(); assert.equal(t.goal.open, true, 'he can open it himself'); t.at(0, -26); assert.equal(t.goal.open, true, 'and it stays open as long as nothing else begins');
+  }
+  why = true; t.at(0, -26); assert.equal(t.goal.open, true);
 });
 
 test('a task without a place opens where it was given, and the pieces that are left stand in it', () => {

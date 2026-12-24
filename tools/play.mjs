@@ -12,7 +12,7 @@
    If a step fails, it says which one, why, and leaves stopped.png in the folder. The same script gives the same run every time,
    chance included. The keys, the mouse and the fingers are real, so what a player cannot do does not work here either.
 
-   Where       begin()                   from the start screen into the yard
+   Where       begin()                   from the start screen into the yard, also with a progress. Straight on to where he was: click('.title .go')
                travel('k25/gate')        straight into a place, from anywhere (a player has to walk there). read() begins anew
                warp(x, z, yaw)           straight to a point of this place, for what has been tested already
    Walking     go(x, z, { near: .3 })    finds the way round things, jumps if there is no other. Fails with what stands in the way

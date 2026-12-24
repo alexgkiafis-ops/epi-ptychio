@@ -3,6 +3,7 @@
 
    save.course('k25')   the progress in one course. The same object every time, so a place can hold on to its own part of it:
      at       'k25/gate', where to continue from, or null before the first visit. That place may be gone by now
+     doing    { place, text }            where he was last and what was asked of him there, for the start screen
      places   { 'k25/gate': { … } }      what each place remembers (game.mem)
      skills   { 'dfa-build': { … } }     src/game/learn.js
      notes    { 'dfa-build': 1 }         written in the notebook: 1 fresh, 2 the player has seen it there

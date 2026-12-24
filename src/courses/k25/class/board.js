@@ -19,7 +19,7 @@ import { EXAM, HEADING, JUNE, QUESTION } from './seats.js';
 
 export const BOARD = { x: 3, y0: .86, y1: 2.42 };
 export const CHALK = '#f4f2e4', YELLOW = '#ffe07a', PALE = '#a8c2a8';
-export const GRID = { june: 3.42, point: .0242, row: [.1, .34], tick: .43, x: v => 3.62 + (v - 60) * .0071, y: .93, r: .19 };
+export const GRID = { june: 3.42, point: .0242, row: [.1, .34], tick: .43, x: v => 3.62 + (v - 60) * .0071, y: .9, r: .19 };
 
 const LEVEL = 1.2;
 export const SKETCH = {
@@ -90,8 +90,8 @@ function june({ text, line, box }, filled) {
   text(TEXT.pass, x + .04, GRID.tick - .02, { size: .13, align: 'left', ink: YELLOW });
 }
 
-/** Where the letter of an arrow stands. A loop has it on top, an arrow that bends on the outside. */
-export const letterAt = e => e.from === e.to ? [GRID.x(e.x0) + e.side * .03, GRID.y - GRID.r - .285] : [(GRID.x(e.x0) + GRID.x(e.x1)) / 2, GRID.y + (e.bend > 0 ? .2 : e.bend < 0 ? -.17 : -.12)];
+/** Where the letter of an arrow stands. A loop has it on top, an arrow that bends on the outside: over the long line of the lecture, which goes on right below it. */
+export const letterAt = e => e.from === e.to ? [GRID.x(e.x0) + e.side * .03, GRID.y - GRID.r - .265] : [(GRID.x(e.x0) + GRID.x(e.x1)) / 2, GRID.y + (e.bend > 0 ? .185 : e.bend < 0 ? -.17 : -.12)];
 
 /** The machine of the player, as an exam wants it: under the question it is the answer to. */
 function machine({ text, ring, arrow, line: stroke }, { nodes, edges }) {

@@ -115,7 +115,7 @@ export function watch(game, { slow = false } = {}) {
     if (typeof goal === 'string') {
       const p = spot(goal);
       if (!p) return { why: `there is no spot «${goal}» in ${game.name}. There are: ${spots().map(p => p.s.id).join(', ') || 'none'}` };
-      if (!p.on) return { why: `the spot «${goal}» is not there now: its when() says no` };
+      if (!p.on) return { off: true, why: `the spot «${goal}» is not there now: its when() says no` };
       if (!Number.isFinite(p.at.x0 + p.at.z0)) return { why: `the spot «${goal}» has no x and z (docs/engine.md), so nobody can ever stand at it` };
       goal = { ...p.at, near: near * (p.s.reach ?? 1.6), ...(p.s.y === undefined ? {} : { y: p.s.y }) };
     }

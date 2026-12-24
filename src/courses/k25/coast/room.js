@@ -9,6 +9,7 @@
        room.update(dt, time, who)         in every frame: whatever moves here moves by itself, to where the calls below send it
        room.spawn  { x, y, z, yaw, look, pitch }   on the hill over the village (hill.js), where one woke up, looking west
        room.basket(yes)                   grandma's basket of wool, beside her on the hill
+       room.boats                         the five fishing boats, as groups of the scene: they come in once the lamp is 'high'. The first is Φανή's
        room.country                       the far country (land/country.js): point('tower') and the others
 
    WHERE THINGS ARE   room.points, each { x, y, z } and yaw where somebody who stands there looks. y: the ground, or the thing itself if hands go there
@@ -16,14 +17,16 @@
        lamp  clock  stathis  bench  bookWords         the steps: a street lamp that burns, the clock at their foot, Stathis on the bench of the telegraph
                                                       office (seat .45), the sill with the first book
        tree  workshop  shelf  cafe                    the square. workshop: the middle of its open front. shelf: where the manuals stand in it
-       granny { hill, square, pier, turnstile, light, tolls }   where she stands in each moment, with yaw
+       granny { hill, square, pier, turnstile, light, beside, tolls }   where she stands in each moment, with yaw. Beside a drawing it is the side where neither
+                                                      the card of the task nor the talk covers her, so on an upright phone (turnstileTall) it is another one.
+                                                      beside: with him and Αργύρης at the lever, where she is not before the lens that shows Αργύρης
        bar slot gate beyond bookAutomaton tape        the turnstile: its bar, the slot in the post 1.5 m before it, the little gate, the first step
                                                       beyond the bar, the sill of the booth with the second book, where the ribbon hangs
-       up down  argyris argyrisDown  light  head      the lighthouse: its two levers (a: up «Δυνάμωσε», b: down «Χαμήλωσε»), the gallery at y 13, its
-                                                      door, the lantern room at the top (to look at), the middle of the head of the pier
+       up down  argyris argyrisDown  door  light  head   the lighthouse: its two levers (a: up «Δυνάμωσε», b: down «Χαμήλωσε»), the gallery at y 13, where he
+                                                      stands before its door, the door itself (in: x behind it), the lantern room at the top (to look at), the middle of the head of the pier
        tollNote                                       the paper that Φανή left on the window of her booth, for whoever stands before it
        tollBar tollPay tollTray fani                  the tolls: the bar over the lane to the bridge (its z is the line that counts), where one stands to pay, the
-                                                      tray under the window, Fani beside her booth
+                                                      tray under the window, Fani beside her booth. tollSeat: behind its window. tollDoor, tollCorner: the way in, on the far side of it
        tollWait tollFront tollBeyond                  where grandma stands there: beside the lane, before the bar, behind it
        tollEdge tollSide                              he and she before the bridge, while it comes down
        bridge across                                  the middle of the bridge, the first step in the Κάμπος
@@ -43,6 +46,7 @@
        room.print(word)              the ribbon that hangs out of the post, one letter under the other. '': none
        room.sand(k)                  1: sand lies heaped round the floor of the turnstile. 0: swept away. The sand over the drawing itself is floor.sand()
        room.lamp('off' | 'low' | 'high')   the lighthouse. high: its beam goes round over the bay, and the boats come into the harbour (once, for good)
+       room.door(open)               the blue door at the foot of the lighthouse
        room.lever('up' | 'down', pulled)   a lever goes down and comes back up by itself: lever('up') alone is one pull
        room.tollBar(open)            the bar before the bridge. Down it is solid (barrier 'toll'). room.under(f): does f() as if it were not there, for
                                      somebody who goes under it
@@ -138,7 +142,7 @@ export function createRoom(game) {
       is two or three dots. Its own `visible` stays its own business: what goes away is the group round it. */
   const tiny = [], upTo = (reach, x, z, ...things) => { const g = new THREE.Group(); g.matrixAutoUpdate = false; g.name = 'small'; scene.add(g); for (const o of things) g.add(o); tiny.push({ g, x, z, reach }); };
   const ground = (points, y, m, o = {}) => b.add(slab(points, y, o), mat[m], { tint: o.tint, line: o.line ?? false });
-  const wall = (x0, x1, z0, z1, y0 = 0, y1 = 4) => solids.push(box(x0, x1, z0, z1, y0, y1, hide));
+  const air = { cam: false, air: true }, wall = (x0, x1, z0, z1, y0 = 0, y1 = 12) => solids.push(box(x0, x1, z0, z1, y0, y1, air));   /* nobody sees it: whoever talks beyond it is not hidden (free() in shot.js), and nobody gets over it, whatever or whomever he stands on */
 
   /* ---------- The land ---------- */
   /* where the paving of the quay meets the ground of the village: a kerb, and not only a line between two colours. It ends before the floor of the tolls */
@@ -251,7 +255,7 @@ export function createRoom(game) {
   { const [x, y, z] = FAR_POLES.find(p => p[2] < -60); wires.push(hang(tie('h1'), GALLERY, .9), hang(tie('r3'), tie('n1'), 1.2), hang(tie('n1'), [x, y + 5.9, z], 1.2)); }
   /* Lamps, where a street needs one: [x, z, ground]. Those of the main street hang on a wall. They had just gone on yesterday evening at 7:12,
      when everything got stuck, and so they burn still (docs/feedback.md, 19; docs/script.md). */
-  const LAMPS = [[47, LANE.z1 - .51, laneY(47), 'wall'], [37.4, LANE.z1 - .51, laneY(37.4), 'wall'], [26.9, 9.7], [2.7, -8.4], [-10.6, 8.2], [12.1, -44.4]];
+  const LAMPS = [[45.1, LANE.z1 - .51, laneY(45.1), 'wall'], [37.4, LANE.z1 - .51, laneY(37.4), 'wall'], [26.9, 9.7], [2.7, -8.4], [-10.6, 8.2], [12.1, -44.4]];
   LAMPS.forEach(([x, z, y = G, where]) => {
     if (where) put(T.lantern(true), x, y, z); else { thinly([...T.lamp(), ...T.lampGlass(true)], x, y, z); solids.push(circle(x, z, .14, y, y + 4.2, hide)); if (y === G) casts.push({ box: [x - .1, x + .1, z - .12, z + .12], h: 3.2 }); }
   });
@@ -300,6 +304,8 @@ export function createRoom(game) {
   for (const [x, z] of [[WEST + .5, -12.5], [WEST + .5, 14], [WEST + .5, -30], [WEST + .5, 22]]) { put(T.bollard(), x, G, z); solids.push(circle(x, z, .17, G, G + .5, hide)); }
   put(T.lighthouse(), TOWER.x, G, TOWER.z); casts.push({ box: [TOWER.x, TOWER.x + 2, -1.9, 1.9], h: 2, most: .9 });
   solids.push(circle(TOWER.x, TOWER.z, TOWER.r, G, G + TOWER.h), circle(TOWER.x, TOWER.z, 3, G + TOWER.gallery - .2, G + TOWER.gallery, hide));
+  /* Its door, on the side of the pier: a leaf that opens inwards, and the dark behind it (P.door, room.door). */
+  const doorway = new THREE.Group(), leaf = thing(T.lightDoor[1]); doorway.add(thing(T.lightDoor[0]), leaf); doorway.position.set(TOWER.x + TOWER.r * Math.cos(Math.PI / 10) + .006, G, T.LEAF / 2); doorway.rotation.z = T.LEAN; scene.add(doorway);
   /* A lever swings from side to side as one looks at it, and its word stands on a board behind it. face: where the board looks. */
   const LEVERS = { up: { x: -68, z: -1.5, word: 'ΔΥΝΑΜΩΣΕ', face: Math.PI / 2 }, down: { x: -68, z: 1.5, word: 'ΧΑΜΗΛΩΣΕ', face: Math.PI / 2 } };
   for (const l of Object.values(LEVERS)) {
@@ -322,14 +328,16 @@ export function createRoom(game) {
   /* ---------- The tolls and the bridge ---------- */
   ground(rect(-20, 90, FAR - .01, FAR), G, 'flag', { top: false });
   const { x0: laneW, x1: laneE, z: line0 } = GATEWAY, H = T.TOLL, front = BOOTH.z + H.z;   /* front: the wall with the window */
-  put(T.tollhouse(), BOOTH.x, G, BOOTH.z); solids.push(box(BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, front, G, G + H.top), box(BOOTH.x - 1, BOOTH.x + 1, front, front + .46, G, G + H.sill, hide)); casts.push({ box: [BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, front], h: 2 });
+  put(T.tollhouse(), BOOTH.x, G, BOOTH.z); solids.push(box(BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, front, G, G + H.sill), box(BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, front, G + H.lintel, G + H.top), box(BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, BOOTH.z - H.z + .2, G, G + H.top),
+    ...[-1, 1].map(s => box(BOOTH.x + s * (H.x + H.half) / 2 - (H.x - H.half) / 2, BOOTH.x + s * (H.x + H.half) / 2 + (H.x - H.half) / 2, BOOTH.z - H.z, front, G, G + H.top)),   /* round the window: one sees in, and nobody fits through */
+    box(BOOTH.x - 1, BOOTH.x + 1, front, front + .7, G, G + H.sill, hide)); casts.push({ box: [BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, front], h: 2 });
   /* The lane from the bar to the bridge is closed on both sides: past the bar there is no other way than the bar. */
   town.place(town.green.bloom(2.1, 2.4, 6), BOOTH.x + .25, G - .1, BOOTH.z - H.z + .04, Math.PI);   /* on its back, which one sees from the bridge */
   put(T.boomPost(), laneE + .1, G, line0); put(T.fork(), laneW, G, line0); solids.push(box(laneE - .06, BOOTH.x - H.x, line0 - .3, line0 + .1, G, G + 1.5, hide), circle(laneW, line0, .1, G, G + 1.35, hide));
   for (const [x, to] of [[laneW, line0], [laneE + .16, BOOTH.z - H.z]]) { put(T.fence(to - NORTH - .1), x, G, NORTH + .1); solids.push(box(x - .06, x + .06, NORTH, to, G, G + 1.4, hide)); }
   /* What Φανή left on her window when she went out, at the height of the eyes: as long as it hangs there it is dark behind the glass. Both last until the lighthouse shines. */
-  const NOTE = { x: BOOTH.x, y: G + 1.62, z: front }, indoors = thing(T.tollLight().map(p => ({ ...p, lit: false })), BOOTH.x, G, BOOTH.z); let paper = null;
-  const leave = yes => { indoors.visible = !yes; if (yes === !!paper) return; paper?.remove(); paper = yes ? game.writing({ at: { ...NOTE, z: NOTE.z + .06 }, face: 0, w: 1.4, h: .95, ground: '#fff8ea', ink: C.ink, draw: pen => ['Βγήκα με τη βάρκα.', 'Γυρίζω μόλις', 'δυναμώσει ο φάρος.', 'Φανή'].forEach((t, i) => pen.text(t, i < 3 ? .7 : 1.04, .16 + i * .21, { size: .155 })) }) : null; };
+  const NOTE = { x: BOOTH.x, y: G + 1.62, z: front }, indoors = thing(T.tollLight().map(p => ({ ...p, lit: false })), BOOTH.x, G, BOOTH.z), shut = thing(T.tollShut(), BOOTH.x, G, BOOTH.z); let paper = null;
+  const leave = yes => { indoors.visible = !yes; shut.visible = yes; if (yes === !!paper) return; paper?.remove(); paper = yes ? game.writing({ at: { ...NOTE, z: NOTE.z + .06 }, face: 0, w: 1.4, h: .95, ground: '#fff8ea', ink: C.ink, draw: pen => ['Βγήκα με τη βάρκα.', 'Γυρίζω μόλις', 'δυναμώσει ο φάρος.', 'Φανή'].forEach((t, i) => pen.text(t, i < 3 ? .7 : 1.04, .16 + i * .21, { size: .155 })) }) : null; };
   leave(true);
   const HINGE = { x: laneE - .02, y: G + 1.2, z: line0 }, boom = thing(T.boom(), HINGE.x, HINGE.y, HINGE.z), boomSolid = box(laneW, laneE, line0 - .1, line0 + .1, G, G + 1.4, { barrier: 'toll', cam: false });
   solids.push(boomSolid);
@@ -377,22 +385,30 @@ export function createRoom(game) {
     solids.push(turned(x, z, 5.4, 1.9, turn, 0, beachAt(x, z) + .8, hide));
   }
   for (const [x, z, turn, size] of [[9.5, 33.4, .4, 1], [18.6, 34, 2, 1], [-7.6, 18.5, 1, .8], [-8.2, -22.5, 2.2, .9]]) { const y = beachAt(x, z) ?? G; put(T.nets(), x, y, z, turn, size); solids.push(turned(x, z, 1.7 * size, 1.2 * size, turn, y - .3, y + .36 * size, hide)); }
-  /* Five more lie at anchor outside, since the morning. way: from there round the head of the pier to a berth. */
-  const FLEET = [[[-86, 24], [-20, 4.7]], [[-74, 36], [-31, 4.8]], [[-96, -20], [-43, -4.8]], [[-82, -33], [-13.6, -11.5]], [[-104, 14], [-62, 13.6], [-41, 4.8]]].map((way, i) => {
-    const g = thing(T.boat(['#ffffff', '#ffe9df', '#fff3c8', '#ffffff', '#e8f0ff'][i]).map(p => ({ ...p, s: moved([p], pose(0, 0, 0, 0, 1.1))[0].s })), way[0][0], -.12, way[0][1], [.6, 2.4, -.8, 3.6, 1.4][i]);
+  /* Five more lie at anchor outside since yesterday. way: from there to a berth, late: the part of its way it sets off after the first. In the first one is Φανή, and the picture is hers
+     (index.js): the others follow behind it. Two of them end at the quay of the village, their bows to it, beside the bench of the harbour master. */
+  const FLEET = [
+    { way: [[-86, 24], [-20, 4.7]], late: 0, rest: .6, berth: 0 }, { way: [[-98, 20], [-62, 15], [-28, 10.6], [-15.7, 15.4]], late: .3, rest: 2.4, berth: Math.PI }, { way: [[-96, -20], [-24, -4.7]], late: .2, rest: -.8, berth: 0 },
+    { way: [[-82, -33], [-13.6, -11.5]], late: .3, rest: 3.6, berth: Math.PI / 2 }, { way: [[-104, 14], [-62, 14.4], [-29, 11.4], [-15.8, 18.4]], late: .5, rest: 1.4, berth: Math.PI }
+  ].map((f, i) => {
+    const { way, rest } = f, g = thing(T.boat(['#ffffff', '#ffe9df', '#fff3c8', '#ffffff', '#e8f0ff'][i]).map(p => ({ ...p, s: moved([p], pose(0, 0, 0, 0, 1.1))[0].s })), way[0][0], -.12, way[0][1], rest);
     const legs = way.slice(1).map((p, j) => Math.hypot(p[0] - way[j][0], p[1] - way[j][1])), total = legs.reduce((a, v) => a + v, 0);
     let ink = null; g.traverse(o => { if (o.material?.isShaderMaterial) ink = o; });   /* far out at anchor a boat has no black line: it would be thinner than a dot */
-    return { g, ink, way, legs, total, k: 0, rest: [.6, 2.4, -.8, 3.6, 1.4][i], berth: i === 3 ? Math.PI / 2 : 0 };
+    return { ...f, g, ink, legs, total };
   });
   /* As long as all of them lie still and he is far from them, they are one thing to draw and not five: at anchor, and later at home. */
   const lying = [0, 1].map(home => { const k = batch(bake), g = new THREE.Group(); FLEET.forEach((f, i) => { const [x, z] = home ? f.way.at(-1) : f.way[0], m = pose(x, -.12, z, home ? f.berth : f.rest, 1.1); for (const p of T.boat(['#ffffff', '#ffe9df', '#fff3c8', '#ffffff', '#e8f0ff'][i])) k.add(p.s, mat[p.m], { at: m, tint: p.tint, lit: p.lit }); }); g.add(k.build()); g.name = 'boats that lie'; g.visible = false; scene.add(g); return g; });
-  function sail(f, k, time, i) {
-    let d = k * k * (3 - 2 * k) * f.total, j = 0;
+  /** How far along its way: [x, z]. */
+  function along(f, d) {
+    let j = 0; d = Math.max(0, Math.min(f.total, d));
     while (j < f.legs.length - 1 && d > f.legs[j]) d -= f.legs[j++];
-    const [ax, az] = f.way[j], [cx, cz] = f.way[j + 1], t = d / f.legs[j], course = Math.atan2(-(cz - az), -(cx - ax)), going = Math.min(1, k * 8, (1 - k) * 8);
-    /* the bow is at −x: turn it the way it sails, and at both ends the way it lies */
+    const [ax, az] = f.way[j], [cx, cz] = f.way[j + 1], t = d / f.legs[j]; return [ax + (cx - ax) * t, az + (cz - az) * t];
+  }
+  function sail(f, k, time, i) {
+    const d = k * k * (3 - 2 * k) * f.total, [x, z] = along(f, d), [ax, az] = along(f, d - 3), [cx, cz] = along(f, d + 3), course = Math.atan2(-(cz - az), -(cx - ax)), going = Math.min(1, k * 8, (1 - k) * 8);
+    /* the bow is at −x: turn it the way it sails, round a corner of it in six metres, and at both ends the way it lies */
     const lie = k < .5 ? f.rest : f.berth, a = lie + Math.atan2(Math.sin(course - lie), Math.cos(course - lie)) * going;
-    f.g.position.set(ax + (cx - ax) * t, -.12 + Math.sin(time * 1.3 + i * 2) * .035, az + (cz - az) * t); f.g.rotation.set(Math.sin(time * 1.1 + i) * .04, a, 0);
+    f.g.position.set(x, -.12 + Math.sin(time * 1.3 + i * 2) * .035, z); f.g.rotation.set(Math.sin(time * 1.1 + i) * .04, a, 0);
   }
 
   /* ---------- Small things, each where somebody would have put it ---------- */
@@ -426,7 +442,7 @@ export function createRoom(game) {
   wall(WEST, BRIDGE.x0 - .5, NORTH - .3, NORTH); wall(BRIDGE.x1 + .5, 46, NORTH - .3, NORTH);
   wall(PIER.x0 - .4, WEST, -PIER.z - .3, -PIER.z); wall(PIER.x0 - .4, WEST, PIER.z, PIER.z + .3);
   for (const m of [-1, 1]) wall(PIER.x0 - 1, PIER.x0, m > 0 ? PIER.z : -PIER.z - 1.6, m > 0 ? PIER.z + 1.6 : -PIER.z);   /* the corner between the pier and its round head */
-  for (let i = 0; i < 32; i++) { const a = (i + .5) / 32 * TAU, r = HEAD.r + .15; if (Math.cos(a) > .955) continue; solids.push(turned(HEAD.x + Math.cos(a) * r, HEAD.z + Math.sin(a) * r, .3, TAU * r / 32 + .1, -a, 0, 4, hide)); }
+  for (let i = 0; i < 32; i++) { const a = (i + .5) / 32 * TAU, r = HEAD.r + .15; if (Math.cos(a) > .955) continue; solids.push(turned(HEAD.x + Math.cos(a) * r, HEAD.z + Math.sin(a) * r, .3, TAU * r / 32 + .1, -a, 0, 12, air)); }
 
   /* ---------- Where the village meets the water, and what lives in it ---------- */
   const shore = createShore({ town, b, solids, mat, T, scene, measures: { G, WEST, PIER, HEAD, TOWER } }), life = createLife({ town, game, scene, solids, measures: { G, laneY } });
@@ -446,8 +462,9 @@ export function createRoom(game) {
   const solid = (s, yes) => { const i = solids.indexOf(s); if (yes && i < 0) solids.push(s); else if (!yes && i >= 0) solids.splice(i, 1); else return; world.grid = null; };
   const world = { solids, floor: -1, ground: (x, z) => hillAt(x, z) ?? beachAt(x, z), narrow,   /* on the hill (hill.js, camera.js) */
     surface: (floor, x, z) => !floor && x > HILL.x0 ? 'grass' : !floor && z > BEACH.z0 ? 'sand' : floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : 'stone') };
+  const ajar = glide(0, 2.4, v => { leaf.rotation.y = 1.75 * v; });
   const turn = glide(-Math.PI / 2, TAU / 3 / .45, v => { rotor.rotation.y = v; }), swing = glide(0, 3.2, v => { gateDoor.rotation.y = v * 2.3; }), heap = glide(1, .7, v => { sandHeap.scale.y = Math.max(.001, v); sandHeap.visible = v > .02; });
-  const lift = glide(0, 1.8, v => { boom.rotation.z = -1.2 * v; }), span2 = glide(0, 1 / 6, v => { near.rotation.x = 1.2 * (1 - v); far.rotation.x = -1.2 * (1 - v); hangUp(1.2 * (1 - v)); solid(deck, v >= 1); solid(bridgeWall, v < 1); });
+  const lift = glide(0, 1.8, v => { boom.rotation.z = -1.52 * v; })   /* upright: slanting it stood before everything one looks at there */, span2 = glide(0, 1 / 5, v => { near.rotation.x = 1.2 * (1 - v); far.rotation.x = -1.2 * (1 - v); hangUp(1.2 * (1 - v)); solid(deck, v >= 1); solid(bridgeWall, v < 1); });
   const shine = glide(0, .5, v => { lampGlow.visible = v > .02; lampHalo.visible = v > .02; lampHalo.material.opacity = Math.min(1, v); lampHalo.scale.setScalar(2.4 + v * 5); lampGlow.scale.set(1, .1 + .9 * Math.min(1, v * 1.6) ** 2, 1);   /* low: a small flame behind the whole width of the glass, that one sees from afar */
      beam.visible = v > .62; });
   const home = glide(0, 1 / 22, () => {}), slack = Object.fromEntries(liveNames.map(n => [n, glide(1, 1.4, v => { liveK[n] = v * v; drawLive(); solid(rolls[n].solid, rolls[n].g.visible); })]));
@@ -457,15 +474,16 @@ export function createRoom(game) {
 
   const points = {
     wake: WAKE, stone: { ...STONE, y: by }, telescope: { x: SCOPE.x + .9, y: SCOPE.y, z: SCOPE.z, yaw: -Math.PI / 2 },
-    lamp: { x: 47, y: laneY(47) + 3.7, z: LANE.z1 - .25 }, clock: town.points.clock, stathis: { x: 38, y: TERRACE.y, z: TERRACE.z0 + .4, yaw: 0, seat: .45 }, bench: { x: 38, y: TERRACE.y, z: TERRACE.z0 + .4 }, bookWords: { x: BOOKS.words.x, y: BOOKS.words.y, z: BOOKS.words.z },
+    lamp: { x: 45.1, y: laneY(45.1) + 3.7, z: LANE.z1 - .25 }, clock: town.points.clock, stathis: { x: 38, y: TERRACE.y, z: TERRACE.z0 + .4, yaw: 0, seat: .45 }, bench: { x: 38, y: TERRACE.y, z: TERRACE.z0 + .4 }, bookWords: { x: BOOKS.words.x, y: BOOKS.words.y, z: BOOKS.words.z },
     tree: town.points.tree, workshop: { x: 20.5, y: G, z: WORKSHOP.z1 }, shelf: { x: 19.3, y: G + 1.3, z: WORKSHOP.z0 + .5 }, cafe: town.points.cafe,
-    granny: { hill: BENCH, square: { x: 20.5, y: G, z: -10.3, yaw: .62 }, pier: { x: -9.1, y: G, z: 1.7, yaw: 1.9 }, turnstile: { x: -9.5, y: G, z: 4.3, yaw: 1.2 }, light: { x: -62.8, y: G, z: 3.1, yaw: 2.15 }, tolls: { x: 10.9, y: G, z: -34, yaw: -1.3 } },
+    granny: { hill: BENCH, square: { x: 19.2, y: G, z: -5.9, yaw: .62 }, pier: { x: -9.1, y: G, z: 1.7, yaw: 1.9 }, turnstile: { x: -5.6, y: G, z: -7.1, yaw: .2 }, turnstileTall: { x: -9.5, y: G, z: 3.7, yaw: 1.2 }, light: { x: -63.1, y: G, z: -4.9, yaw: 1 }, beside: { x: -66.9, y: G, z: -3.5, yaw: .1 }, besideTall: { x: -66.3, y: G, z: 3.5, yaw: Math.PI - .1 }, tolls: { x: 10.9, y: G, z: -34, yaw: -1.3 } },
     bar: { x: BAR.x, y: G + 1, z: -.1, mark: .55 }, slot: { x: SLOT.x + .16, y: G + 1, z: SLOT.z }, gate: { x: GATE.x, y: G + .8, z: (GATE.z0 + GATE.z1) / 2, mark: .75 }, beyond: { x: BAR.x - 1.7, y: G, z: 0, yaw: -Math.PI / 2 }, bookAutomaton: { x: BOOKS.automaton.x, y: BOOKS.automaton.y, z: BOOKS.automaton.z }, tape: { x: SLOT.x + .17, y: G + .93, z: SLOT.z },
-    up: { x: LEVERS.up.x, y: G + 1.2, z: LEVERS.up.z }, down: { x: LEVERS.down.x, y: G + 1.2, z: LEVERS.down.z }, argyris: { x: TOWER.x + 2.62, y: G + TOWER.gallery, z: 0, yaw: Math.PI / 2 }, argyrisDown: { x: TOWER.x + 3.9, y: G, z: .9, yaw: Math.PI / 2 },
+    up: { x: LEVERS.up.x, y: G + 1.2, z: LEVERS.up.z }, down: { x: LEVERS.down.x, y: G + 1.2, z: LEVERS.down.z }, argyris: { x: TOWER.x + 2.62, y: G + TOWER.gallery, z: 0, yaw: Math.PI / 2 }, argyrisDown: { x: TOWER.x + 3.9, y: G, z: .9, yaw: Math.PI / 2 }, door: { x: TOWER.x + 2.98, y: G, z: 0, in: TOWER.x + 1.45 },
     light: { x: lampRoom.x, y: lampRoom.y, z: lampRoom.z }, head: { x: HEAD.x, y: G, z: HEAD.z },
-    tollBar: { x: 5.9, y: G + 1.2, z: line0, mark: .5 }, tollPay: { x: BOOTH.x, y: G, z: front + 1.05, yaw: Math.PI }, tollTray: { x: BOOTH.x, y: G + H.sill, z: front + .26, mark: 1.5 }, fani: { x: 7.95, y: G, z: -39.35, yaw: -.25 },
-    tollWait: { x: 3.6, y: G, z: line0 + 1.4, yaw: .5 }, tollFront: { x: 5.9, y: G, z: line0 + 1.15 }, tollBeyond: { x: 5.9, y: G, z: line0 - 1.25 }, tollEdge: { x: 6.2, y: G, z: NORTH + 1.9, yaw: Math.PI }, tollSide: { x: 4.8, y: G, z: NORTH + .95, yaw: 2.2 }, tollNote: { ...NOTE, yaw: Math.PI, mark: .7 }, bridge: { x: 6, y: G + 2, z: -50 }, across: { x: 6, y: G, z: -57, yaw: Math.PI }, beach: { x: 10, y: beachAt(10, 35), z: 35 }
+    tollBar: { x: 5.9, y: G + 1.2, z: line0, mark: .5 }, tollPay: { x: BOOTH.x, y: G, z: front + 1.05, yaw: Math.PI }, tollTray: { x: BOOTH.x, y: G + H.sill, z: front + .26, mark: 1.5 }, fani: { x: 7.95, y: G, z: -39.35, yaw: -.25 }, tollSeat: { x: BOOTH.x, y: G + .42, z: front - .58, yaw: 0 }, tollDoor: { x: BOOTH.x + H.x + .5, y: G, z: BOOTH.z, yaw: -Math.PI / 2 }, tollCorner: { x: BOOTH.x + H.x + .42, y: G, z: front + .35 },
+    tollWait: { x: 3.6, y: G, z: line0 + 1.4, yaw: .5 }, tollFront: { x: 5.9, y: G, z: line0 + 1.15 }, tollBeyond: { x: 5.9, y: G, z: line0 - 1.25 }, tollEdge: { x: 5, y: G, z: NORTH + 2.2, yaw: Math.PI }, tollSide: { x: 6.7, y: G, z: NORTH + 2.1, yaw: Math.PI + .3 }, tollNote: { ...NOTE, yaw: Math.PI, mark: .7 }, bridge: { x: 6, y: G + 2, z: -50 }, across: { x: 6, y: G, z: -57, yaw: Math.PI }, beach: { x: 10, y: beachAt(10, 35), z: 35 }
   };
+  points.lamps = LAMPS.map(([x, z, y = G]) => ({ x, y: y + 3.7, z }));   /* every lamp of the streets */
   for (const k of ['tower', 'plateau', 'mountain', 'plain', 'sun']) Object.defineProperty(points, k, { get: () => country.point({ mountain: 'peak', plain: 'station' }[k] ?? k) });
   const floors = {
     turnstile: { x: -4.2, z: 0, y: G, r: 7, post: { x: -8.4, z: -1.9, face: Math.PI / 2, tall: 2.6 }, poles: {}, frame: { yaw: -Math.PI / 2 } },
@@ -485,7 +503,7 @@ export function createRoom(game) {
   }
 
   const room = {
-    sign, scene, world, lightAt, points, floors, country, town, get spots() { return life.spots; },   /* the three stand there once somebody lists them */
+    sign, scene, world, lightAt, points, floors, country, town, boats: FLEET.map(f => f.g), get spots() { return life.spots; },   /* the three stand there once somebody lists them */
     spawn: { x: WAKE.x, y: WAKE.y, z: WAKE.z, yaw: WAKE.yaw, look: WAKE.yaw, pitch: .12 },
     turnstile({ open: o, solid: s } = {}, { now } = {}) { if (o !== undefined) { open = !!o; show(); } if (s !== undefined) solid(barSolid, !!s); return room; },
     turnBar({ now } = {}) { turn.set(turn.to - TAU / 3, now); return room; },
@@ -500,6 +518,7 @@ export function createRoom(game) {
     sand(k, { now } = {}) { heap.set(Math.max(0, Math.min(1, k)), now); return room; },
     lamp(state, { now } = {}) { shine.set({ off: 0, low: .3, high: 1 }[state] ?? 0, now); if (state === 'high') { home.set(1, now); leave(false); } return room; },
     note(there) { leave(!!there); return room; },
+    door(open, { now } = {}) { ajar.set(open ? 1 : 0, now); return room; },
     lever(name, pulled, { now } = {}) { const l = LEVERS[name]; if (!l) return room; if (pulled === undefined) { l.held = false; l.t = 1e-6; } else { l.held = !!pulled; l.t = l.held ? Math.max(l.t, 1e-6) : l.t; if (now) { l.t = l.held ? .5 : 0; } } return room; },
     tollBar(yes, { now } = {}) { lift.set(yes ? 1 : 0, now); solid(boomSolid, !yes); return room; },
     /** Whoever does this goes under the bar that is down. For everybody else it stays where it is. */
@@ -514,7 +533,7 @@ export function createRoom(game) {
       if (who) for (const { g, x, z, reach } of tiny) g.visible = Math.hypot(who.x - x, who.z - z) < reach;
       country.tick(time); hill.tick(time); if (who) town.update(who); shore.update(dt, time); life.update(dt, time, who);
       for (const g of moving) if (g.step(dt)) moving.delete(g);
-      FLEET.forEach((f, i) => { sail(f, Math.max(0, Math.min(1, home.v * 1.5 - i * .1)), time, i); if (f.ink && who) f.ink.visible = Math.hypot(f.g.position.x - who.x, f.g.position.z - who.z) < 50; });
+      FLEET.forEach((f, i) => { sail(f, Math.max(0, Math.min(1, home.v * 1.5 - f.late)), time, i); if (f.ink && who) f.ink.visible = Math.hypot(f.g.position.x - who.x, f.g.position.z - who.z) < 50; });
       { const far = who && FLEET.every(f => !f.ink?.visible) && (home.v === 0 || home.v === 1); lying.forEach((g, i) => { g.visible = far && home.v === i; }); for (const f of FLEET) f.g.visible = !far; }
       /* Where the beam comes straight at the eye it would be an upright board in the sky: there one sees only the lamp. */
       if (beam.visible) { beam.rotation.y = time * .55; const dx = (who?.x ?? 0) - beam.position.x, dz = (who?.z ?? 0) - beam.position.z, k = Math.abs(Math.cos(beam.rotation.y) * dx - Math.sin(beam.rotation.y) * dz) / (Math.hypot(dx, dz) || 1); beam.material.opacity = 1 - .9 * Math.max(0, Math.min(1, (k - .86) / .12)); }

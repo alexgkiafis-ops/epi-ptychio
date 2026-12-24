@@ -1,6 +1,7 @@
 /* The sheet of an exam question (exam.js): yellowed paper folded in four, printed by an office, written on with a pencil. On a wide screen it has the
-   left half and leaves the right to the floor. On a tall one it has the lower three fifths. First it is read (data-phase=read), then the drawing has
-   all the room (draw), and in the end the answer is in ink (said). */
+   left half and leaves the right to the floor. On a tall one it has the lower three fifths, and more where those are too few. First it is read
+   (data-phase=read), then the drawing has all the room (draw), and in the end the answer is in ink (said). What is read scrolls, and what is
+   pressed stands below it, always at the lower edge. */
 .exam-sheet{--pencil:#55555e;--typed:#2a2018;--sheet:#f0e3bd;--tag:#ffd45e;position:absolute;z-index:4;left:max(.7rem,env(safe-area-inset-left));top:calc(.7rem + var(--goal,0px));bottom:.7rem;width:min(50% - .7rem,46rem);
   display:flex;flex-direction:column;gap:.55rem;padding:1rem 1.6rem .9rem;overflow:hidden;overflow:clip;color:var(--typed);background:var(--sheet);box-shadow:.4rem .4rem 0 rgba(28,18,8,.5);outline:.16rem solid var(--ink);
   pointer-events:auto;text-align:left;transform:translateX(-106%);clip-path:inset(-1rem -1rem 50% -1rem);transition:transform .38s var(--out),clip-path .3s .34s var(--out)}
@@ -21,6 +22,12 @@
 
 /* ---------- What is printed ---------- */
 .exam-sheet .words{display:flex;flex-direction:column;gap:.35rem}
+.exam-sheet.reads[data-phase=read] .words{flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:rgba(42,32,24,.4) transparent}
+.exam-sheet.reads .words>*{flex:none}
+/* There is more below the edge: an arrow says so, between the two buttons, over no word. */
+.exam-sheet .below{position:relative;flex:none;height:0;margin-top:-.55rem;pointer-events:none}
+.exam-sheet.more .below::after{content:'';position:absolute;left:50%;top:1.7rem;width:2rem;height:1.2rem;margin-left:-1rem;background:#a3301f;clip-path:polygon(0 0,100% 0,50% 100%)}
+.exam-sheet:not([data-phase=read]) .below{display:none}
 .exam-sheet :is(.given,.asks){font-size:1.32rem;line-height:1.45;text-wrap:pretty}
 .exam-sheet .asks{margin-top:.5rem;animation:exam-in .4s}
 .exam-sheet .asks u{text-decoration-color:var(--pencil);text-decoration-thickness:.1em;text-underline-offset:.2em}
@@ -47,7 +54,7 @@
 .exam-sheet .plan>.dw{position:absolute;inset:0;width:100%;height:100%;--dw-ink:var(--pencil);--dw-cream:var(--sheet);transition:none}
 .exam-sheet[data-phase=said] .plan>.dw{--dw-ink:#1d3c96}
 .exam-sheet[data-phase=read] .plan{display:none}
-.exam-sheet[data-phase=read] .do{margin-top:auto}
+.exam-sheet[data-phase=read] .do{margin-top:auto;flex:none}
 .exam-sheet:not([data-phase=read]) :is(.notes,.asks,.given){display:none}
 .exam-sheet:not([data-phase=read]) .formula{font-size:1.25rem;line-height:1.45}
 .exam-sheet.nobody .dw .dw-ring,[data-hands=touch] .exam-sheet .dw .dw-ring{opacity:0!important}
@@ -64,8 +71,9 @@
 
 /* ---------- What is asked now ---------- */
 .exam-sheet .do{order:4;display:flex;flex-direction:column;justify-content:flex-end;gap:.4rem}
-/* Room for two lines of an answer is kept, or the drawing would change its size with every word. */
+/* Room for what a mistake gets to hear is kept, or the drawing would change its size with every word. */
 .exam-sheet:not([data-phase=read]) .do{min-height:7.6rem}
+.exam-sheet.reads[data-phase=draw] .do{min-height:12.4rem}
 .exam-sheet .why{font-size:1.15rem;font-weight:500;line-height:1.38;text-wrap:pretty}
 .exam-sheet .why.on{padding:.4rem .8rem .5rem;background:rgba(255,248,226,.85);border-left:.3rem solid #b23a2a;animation:exam-in .3s}
 .exam-sheet .why:not(.on){display:none}
@@ -75,6 +83,15 @@
 .exam-sheet .now>b:empty{display:none}
 .exam-sheet .now small{display:flex;align-items:center;gap:.3rem;color:var(--pencil);font-size:1.05rem;font-weight:500}
 .exam-sheet .now>span{display:flex;gap:.6rem;margin-left:auto}
+/* With what the exam calls the thing, in the same handwriting as every explanation, and the way back to those: the question has its own lines, and the last row is «πίσω» on the left and what E does on the right. */
+.exam-sheet.reads .now{gap:.2rem 1rem}
+.exam-sheet.reads .now>b,.exam-sheet .term{flex:0 0 100%}
+.exam-sheet .term{color:var(--pencil);font:400 1.42rem/1.18 Hand,Commissioner,system-ui,sans-serif;text-wrap:pretty}
+.exam-sheet .now>span{order:2}
+#ui .exam-sheet .now .back{order:1;gap:.45rem;min-width:0;padding:.15rem .7rem .2rem 0;background:none;border-color:transparent;color:var(--pencil);font:600 1.05rem/1 Commissioner,system-ui,sans-serif}
+.exam-sheet .back i{border:.38rem solid transparent;border-right:.5rem solid currentColor;border-left:0}
+.exam-sheet .back b{font-weight:600}
+.exam-sheet .now .back kbd{background:none;color:var(--pencil);box-shadow:inset 0 0 0 .1rem rgba(42,32,24,.45)}
 #ui .exam-sheet .now button{display:flex;align-items:center;justify-content:center;gap:.5rem;min-width:3.4rem;min-height:2.9rem;padding:.15rem .9rem .3rem;background:var(--yellow);border:.16rem solid var(--ink);color:var(--ink);font:700 1.5rem/1 var(--big);white-space:nowrap}
 #ui .exam-sheet .now button:active{transform:translateY(.1rem)}
 .exam-sheet .now kbd{height:1.3rem;min-width:1.3rem;background:var(--ink);color:var(--yellow);box-shadow:none;font-size:1rem}
@@ -106,11 +123,19 @@
   .exam-sheet .why{font-size:1rem;line-height:1.3}
   .exam-sheet .now{min-height:44px}
   .exam-sheet .now>b{font-size:1.1rem}
+  .exam-sheet .term{font-size:1.18rem}
+  .exam-sheet .bad~.now .term{display:none}
+  .exam-sheet.reads[data-phase=draw] .do{min-height:0}
+  .exam-sheet.reads[data-phase=read] .do{align-self:stretch}
+  .exam-sheet.reads .now{gap:.2rem .4rem}
+  #ui .exam-sheet.reads:not([data-phase=read]) .now span button{padding-inline:.6rem;font-size:1.25rem}
   .exam-sheet .run b{width:1.6rem;height:1.7rem;font-size:1.05rem}
   #ui[data-exam] .talk{left:calc(62% + 1.4rem);right:.6rem}
 }
 @media(orientation:portrait){
   .exam-sheet{top:auto;left:.5rem;right:.5rem;bottom:max(.5rem,env(safe-area-inset-bottom));width:auto;height:61%;padding:.75rem 1rem .7rem;transform:translateY(106%)}
+  /* With the bars of a browser on the screen three fifths are too few: it takes what it needs, up to the sentence of the task. */
+  .exam-sheet.reads{height:clamp(61%,33rem,100% - max(.8rem,env(safe-area-inset-top)) - max(var(--goal,0px),52px) - .5rem)}
   .exam-sheet header{gap:.1rem .8rem;font-size:.9rem}
   .exam-sheet header span:first-child{flex-basis:100%}
   .exam-sheet .stamp{position:absolute;right:.8rem;top:.8rem;font-size:1.15rem}
@@ -121,7 +146,23 @@
   .exam-sheet:not([data-phase=read]) .formula{font-size:1.06rem}
   .exam-sheet .notes b{max-width:7rem;white-space:normal}
   .exam-sheet .yes{font-size:1.42rem}
+  /* No room for both on a phone: what a mistake gets to hear takes the place of what the word means. */
+  .exam-sheet .bad~.now .term{display:none}
+  .exam-sheet .term{font-size:1.32rem}
   .exam-sheet .now{min-height:48px}
   #ui[data-exam] .talk{left:.6rem;right:.6rem}
 }
 #ui[data-hands=touch] .exam-sheet .now button{min-height:48px;min-width:52px}
+
+/* ---------- Written, and read again from its card on «Πρόοδος» (finished() in exam.js) ---------- */
+.exam-sheet.written{position:relative;inset:auto;width:min(46rem,100%);height:auto;margin:0 auto;padding:1.2rem 1.8rem 1.6rem;gap:.8rem;transform:none;clip-path:none;transition:none;overflow:hidden}
+.exam-sheet.written .formula [data-id]{opacity:1}
+.exam-sheet.written .plaque{display:none}
+.exam-sheet.written .yes{order:0;animation:none}
+.exam-sheet.written .plan{display:block;order:0;flex:none;height:21rem;max-height:70vh}
+.exam-sheet.written .plan>.dw{--dw-ink:#1d3c96}
+.exam-sheet.written .notes{margin-top:.4rem;padding-top:.9rem;border-top:.1rem dashed rgba(42,32,24,.4)}
+@media(max-width:560px){
+  .exam-sheet.written{padding:.9rem 1rem 1.2rem}
+  .exam-sheet.written .plan{height:17rem}
+}

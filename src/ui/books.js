@@ -51,7 +51,7 @@ function slip(game, id) {
   away?.();
   const root = document.getElementById('ui'), box = document.createElement('button');
   box.className = 'book-slip'; box.type = 'button'; box.tabIndex = -1;
-  box.innerHTML = `<i>${PIC}</i><span><b>${BOOKS[id].title}</b><small>${root.dataset.hands === 'touch' ? 'Άγγιξε για να το ανοίξεις' : '<kbd>B</kbd> Άνοιξέ το. Αλλιώς μένει στο σημειωματάριο.'}</small></span>`;
+  box.innerHTML = `<i>${PIC}</i><span><b>${BOOKS[id].title}</b><small>${root.dataset.hands === 'touch' ? 'Άγγιξέ το για να ανοίξει. Αλλιώς θα το βρεις στο μενού, στα «Βιβλία».' : '<kbd>B</kbd> Άνοιξέ το. Αλλιώς θα το βρεις στο μενού, στα «Βιβλία».'}</small></span>`;
   const playing = () => root.dataset.screen === 'play' && !root.hasAttribute('data-asking');
   const key = e => { if (e.code !== 'KeyB' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !playing()) return; e.preventDefault(); e.stopImmediatePropagation(); openBook(game, id); };
   const timer = setTimeout(() => away?.(), STAY);

@@ -197,6 +197,7 @@ test('the pigeon comes in well inside, and sees the board, the professor and the
     assert.ok(inside(cam.x, cam.z), `${name}: the camera has its place behind it`);
     const off = p => { const a = Math.atan2(p.x - cam.x, p.z - cam.z) - e.yaw; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
     if (!tall) for (const p of [MINE.desk, PROF.left, { x: 0, z: -D }]) assert.ok(off(p) < .8, `${name}: ${off(p).toFixed(2)} aside, out of the picture`);
+    else assert.ok(off(PROF.left) < .33 && off({ x: 0, z: -D }) < .43, `an upright phone sees .43 to each side: the professor, who speaks, ${off(PROF.left).toFixed(2)}, and the middle of the board`);
   }
   assert.ok(entry(true).pitch > entry(false).pitch, 'an upright phone looks further down, at the floor and not at the ceiling');
 });

@@ -88,9 +88,14 @@ export function track(c, world, who, dt, snap = false) {
     if (Math.abs(d) < 2.5) c.yaw += Math.sin(d) * 1.5 * dt;
   }
 
-  const tight = !c.frame && world.narrow?.(who.x, who.z), lid = tight ? who.y + BREAST : Infinity, room = tight ? cast(world, who.x, who.y + EYE, who.z, -Math.sin(c.yaw), 0, -Math.cos(c.yaw), FAR, MARGIN, lid) : FAR;
+  const narrow = !c.frame && world.narrow?.(who.x, who.z) || 0, tight = narrow === true, lid = tight ? who.y + BREAST : Infinity, room = tight ? cast(world, who.x, who.y + EYE, who.z, -Math.sin(c.yaw), 0, -Math.cos(c.yaw), FAR, MARGIN, lid) : FAR;
   const least = room < TIGHT ? steep(room) + Math.min(0, c.pitch - LEVEL) : -Infinity;
-  const up = (c.frame ? c.frame.up : EYE) + OVER * Math.max(0, Math.min(1, (TIGHT - room) / 1.1)), close = c.frame ? Math.min(CLOSE, c.frame.reach * stretch(c) * .9) : Math.min(CLOSE, room * .97);
+  /* A number: in a room whose walls he can lean on, how many metres behind him the lens may stand at the least. There it comes close and looks from over his head into the
+     room, instead of rising until it sees nothing but the floor. k: how much of that. */
+  let k = 0;
+  if (narrow && !tight) { const out = Math.cos(c.pitch); k = Math.max(0, Math.min(1, (CLOSE - cast(world, who.x, who.y + EYE, who.z, -Math.sin(c.yaw) * out, Math.sin(c.pitch), -Math.cos(c.yaw) * out, CLOSE, MARGIN)) / 1.6)); }
+  const up = (c.frame ? c.frame.up : EYE) + OVER * Math.max(0, Math.min(1, (TIGHT - room) / 1.1)) + .42 * k;
+  const close = c.frame ? Math.min(CLOSE, c.frame.reach * stretch(c) * .9) : k ? CLOSE - (CLOSE - narrow) * k : Math.min(CLOSE, room * .97);
   const a = c.frame?.about, lean = a ? a.k ?? .6 : 0;
   c.tx = a ? who.x + (a.x - who.x) * lean : who.x; c.tz = a ? who.z + (a.z - who.z) * lean : who.z;
   c.ty += (who.y + up - c.ty) * ease(13);

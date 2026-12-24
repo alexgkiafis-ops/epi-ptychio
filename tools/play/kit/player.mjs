@@ -111,7 +111,8 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     await kit('mark');
     const bad = [];   /* corners that did not work: the next way keeps clear of them */
     for (let tries = 0; tries < 16; tries++) {
-      const s = await ready(), way = await kit('plan', goal, near, bad);
+      const s = await ready(); let way = await kit('plan', goal, near, bad);
+      for (let i = 0; way.off && i < 15; i++) { await pass(.1); way = await kit('plan', goal, near, bad); }   /* whoever has just spoken answers again after a moment */
       if (s.name !== from.name) throw strayed(from.name, goal, s);
       if (!way.legs) throw new Stop(why ? `${why}. From there, ${way.why}` : way.why);
       let r = { how: 'there' }, at = null;
@@ -216,7 +217,8 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
 
   /* ---------- Words ---------- */
   async function begin() {
-    await hands.press('.title .go');
+    /* Whoever has played is offered to go on where he was. Into the yard is the smaller button beside it. */
+    await hands.press(await page.run(`!!document.querySelector('.title .anew:not([hidden])')`) ? '.title .anew' : '.title .go');
     /* A click on the button also catches the mouse, as it does for a player. The browser needs a moment. */
     if (!phone) for (let i = 0; i < 40 && !(await now()).locked; i++) await sleep(25);
     await pass(1.7);

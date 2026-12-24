@@ -16,11 +16,11 @@ export const NOT_AA = {
 NOT_AA.may = NOT_AA.moves.map(([from, , to]) => [from, to]);
 
 const [A, B] = GATE.states, [[mx, my]] = [layout({ ...GATE }).state(GATE.start).mark.pts[1]].map(p => [p[0] ?? p.x, p[1] ?? p.y]);
-/* Written beside the drawing in red, each with a line to the thing it names. */
-const LABELS = [
-  { text: 'βέλος: διάβασε a, πήγαινε εκεί', x: 0, y: A.y - 3.5, to: [0, A.y - 1.45, 0, A.y - 3.3] },
-  { text: 'εδώ ξεκινάς: αρχική', x: A.x - .4, y: A.y + 3.9, to: [mx, my + .55, mx - .1, A.y + 3.4] },
-  { text: 'διπλός κύκλος: τελική', x: B.x + .4, y: B.y + 3.9, to: [B.x + .3, B.y + 1.85, B.x + .4, B.y + 3.4] }
+/* Written beside the drawing in red, each with a line to the thing it names: over the loops, and under the names. No line goes through a word or an arrow (test/paper.test.js). */
+export const LABELS = [
+  { text: 'βέλος: διάβασε a, πήγαινε εκεί', x: 0, y: A.y - 4.3, to: [0, A.y - 1.5, 0, A.y - 4.05] },
+  { text: 'εδώ ξεκινάς: αρχική', x: A.x - .4, y: A.y + 3.9, to: [mx - .12, my + .62, mx - .45, A.y + 3.4] },
+  { text: 'διπλός κύκλος: τελική', x: B.x + .4, y: B.y + 3.9, to: [B.x + 1.5, B.y + 1, B.x + 2.3, B.y + 3.4] }
 ];
 
 export const PAGES = [
@@ -38,7 +38,7 @@ export const PAGES = [
   {
     title: 'Το πορτάκι του μόλου, σημάδι σημάδι',
     html: say('Κάθε κύκλος είναι μια κατάσταση. Το a είναι το σπρώξιμο, το b το κέρμα.') + '<div class="live tryout"></div>',
-    live: (box, tools) => tryout(box, GATE, { word: 'abb', labels: LABELS, room: { x: .3, top: 1.3, bottom: 1 }, tools })
+    live: (box, tools) => tryout(box, GATE, { word: 'abb', labels: LABELS, room: { x: .3, top: 2, bottom: 1 }, tools })
   },
   {
     title: 'Μία που δέχεται, μία που όχι',

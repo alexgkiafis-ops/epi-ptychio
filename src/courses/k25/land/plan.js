@@ -22,8 +22,10 @@
                             stands, and then the name gives way, to the right or left of it or above the disc
        box                  { x, y, w, h } everything there may ever be: discs, loops with their plates, sockets, names
        frame                for game.frame(): all of it in the picture, between what the screen writes above and below, and the picture stands still.
-                            fit(aspect, tan, taken) makes it right for a screen of that shape (tan: of half its angle up and down). taken: { x0, x1, y1 }, a strip
-                            that hangs from the top over the picture and hides what is behind it; frame.home: the middle it
+                            fit(aspect, tan, taken, thumbs) makes it right for a screen of that shape (tan: of half its angle up and down). taken: { x0, x1, y1 }, a strip
+                            that hangs from the top over the picture and hides what is behind it. thumbs: { top, left: { x, y }, right: { x, y } }, a phone on its
+                            side: what is said has the picture above `top`, and the thumbs and their buttons the corners outside and below these two points. All of the
+                            drawing is between them then. frame.home: the middle it
                             looks at, on the page. see: [{ x, z }…] other points of the world that belong into it, such as its lever: anywhere on the screen, if only
                             they are not cut off. follow(x, z, dt) lets it go with somebody who walks out of the picture, and back when he returns */
 import { along, bearing, layout, merge, rim } from '../../../ui/drawing.js';
@@ -193,8 +195,8 @@ export function createPlan(machine, { y = 0, post = machine.post, see = [] } = {
   const box = { x: (all.x0 + all.x1) / 2, y: (all.y0 + all.y1) / 2, w: all.x1 - all.x0, h: all.y1 - all.y0 };
   const stand = post === null ? null : post ? { ...page(post.x, post.z), face: post.face ?? face + Math.PI, tall: post.tall ?? 2.9, tilt: post.tilt ?? 0, asks: post.asks ?? null } : { x: all.x0 + .4, y: all.y0 - .6, face: face + Math.PI, tall: 2.9 };
   /* The picture from which one reads it. Everything of the machine as it should be lies between what the screen writes at its top (the goal) and
-     what it writes below (whoever speaks, or the thumbs of a phone), and not under the card that says what is wanted and why, which opens in the
-     top left corner beside a machine. All in halves of the screen from its middle: −1 is its top and its left edge. A screen that is held upright
+     what it writes below (whoever speaks, or the thumbs of a phone), and clear of the top left corner on a wide screen: behind the machine stand its post
+     with ΝΑΙ and ΟΧΙ and whoever explains it, and they are in the picture too as long as it does not come nearer than that. All in halves of the screen from its middle: −1 is its top and its left edge. A screen that is held upright
      looks down more steeply: it has the height to spare, and the letters are less squeezed. `home` is where the camera sees the ground. */
   const UP = 1, frame = { yaw: face, pitch: 1.06, reach: 10, across: 6, up: UP, about: { x: 0, z: 0, k: 1 }, home: { x: box.x, y: box.y }, lens: null };
   const aim = () => { const sh = frame.shift ??= { x: 0, y: 0 }, c = world(frame.home.x + sh.x, frame.home.y + sh.y + frame.lens.back); frame.about.x = c.x; frame.about.z = c.z; };
@@ -209,17 +211,19 @@ export function createPlan(machine, { y = 0, post = machine.post, see = [] } = {
   if (by(machine.start)) for (const [x, y] of by(machine.start).mark.pts) marks.push([x, y]);
   const span = marks.reduce((o, [x, y]) => ({ x0: Math.min(o.x0, x), x1: Math.max(o.x1, x), y0: Math.min(o.y0, y), y1: Math.max(o.y1, y) }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity });
   const more = see.map(o => page(o.x, o.z));
-  function fit(aspect = 16 / 9, tan = LENS, taken = null) {
-    const key = `${aspect.toFixed(3)} ${tan.toFixed(3)} ${taken ? [taken.x0, taken.x1, taken.y1].map(v => v.toFixed(2)) : ''}`;
+  function fit(aspect = 16 / 9, tan = LENS, taken = null, thumbs = null) {
+    if (thumbs) taken = null;   /* the band at the top is where it hangs */
+    const key = `${aspect.toFixed(3)} ${tan.toFixed(3)} ${taken ? [taken.x0, taken.x1, taken.y1].map(v => v.toFixed(2)) : ''} ${thumbs ? [thumbs.top, thumbs.left.x, thumbs.left.y, thumbs.right.x, thumbs.right.y].map(v => v.toFixed(2)) : ''}`;
     if (frame.lens?.key === key) return frame;
-    const upright = aspect < 1, pitch = upright ? 1.26 : 1.06, [top, low] = upright ? [-.36, .5] : [-.8, taken?.x0 === -1 ? .78 : .6] /* while a question hangs over it nobody talks for long */, card = upright ? null : { x: -.34, y: -.4 }, sin = Math.sin(pitch), cos = Math.cos(pitch), side = tan * aspect;
+    const upright = aspect < 1, pitch = upright ? 1.26 : 1.06, [top, low] = upright ? [-.36, .5] : thumbs ? [thumbs.top, .985] : [-.8, .6], corner = upright || thumbs ? null : { x: -.34, y: -.4 }, sin = Math.sin(pitch), cos = Math.cos(pitch), side = tan * aspect;
     /* How far towards the camera (a) and away from it (b) the band reaches on the ground, for every metre the camera stands back. */
     const a = low * tan / (sin + low * tan * cos), b = -top * tan / (sin + top * tan * cos), xs = [span.x0, span.x1, ...upright ? more.map(o => o.x) : []], x = (Math.min(...xs) + Math.max(...xs)) / 2, h = span.y1 - span.y0 + .3;
-    const on = (mx, my, cy, far) => { const t = my - cy, deep = far - t * cos; return [(mx - x) / deep / side, t * sin / deep / tan]; };
-    const seen = (far, cy) => marks.every(([mx, my]) => { const [nx, ny] = on(mx, my, cy, far); return Math.abs(nx) < .95 && ny > top && ny < low && !(card && nx < card.x && ny < card.y) && !(taken && nx > taken.x0 && nx < taken.x1 && ny < taken.y1); }) && more.every(o => { const [nx, ny] = on(o.x, o.y, cy, far); return Math.abs(nx) < .9 && ny > -.93 && ny < .93; });
+    const on = (mx, my, cy, far, cx) => { const t = my - cy, deep = far - t * cos; return [(mx - cx) / deep / side, t * sin / deep / tan]; }, held = (nx, ny) => thumbs && (nx < thumbs.left.x && ny > thumbs.left.y || nx > thumbs.right.x && ny > thumbs.right.y);
+    const seen = (far, cy, cx) => marks.every(([mx, my]) => { const [nx, ny] = on(mx, my, cy, far, cx); return Math.abs(nx) < .95 && ny > top && ny < low && !held(nx, ny) && !(corner && nx < corner.x && ny < corner.y) && !(taken && nx > taken.x0 && nx < taken.x1 && ny < taken.y1); }) && more.every(o => { const [nx, ny] = on(o.x, o.y, cy, far, cx); return Math.abs(nx) < .9 && ny > -.93 && ny < .93; });
     /* As near as that allows, and then as high on the screen as it allows: the room that is left is below, where a place writes on the ground. */
     let far = Math.max(3, h / (a + b)), home = null;
-    for (; !home && far < 90; far *= home ? 1 : 1.02) for (let i = 0; i <= 16 && !home; i++) { const cy = span.y0 - .15 + b * far - i / 16 * ((a + b) * far - h); if (seen(far, cy)) home = { x, y: cy }; }
+    /* Between two thumbs that take different corners it may stand a little to one side. */
+    for (; !home && far < 90; far *= home ? 1 : 1.02) for (const aside of thumbs ? [0, .08, -.08, .16, -.16] : [0]) for (let i = 0; i <= 16 && !home; i++) { const cy = span.y0 - .15 + b * far - i / 16 * ((a + b) * far - h), cx = x + aside * far * side; if (seen(far, cy, cx)) home = { x: cx, y: cy }; }
     home ??= { x, y: box.y };
     /* The camera looks at a point UP above the ground, so that the ground is not in its way: that point is nearer to it than `home`. */
     const reach = far - UP / sin;

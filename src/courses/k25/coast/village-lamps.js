@@ -11,7 +11,7 @@ import { LAMP } from './village-lines.js';
 import { LAMPS } from './village-play.js';
 
 /* As in room.js, LAMPS. y: the ground there. The last four are those of the road: their own arrow (index.js) comes first. */
-const AT = [[47, 1.49], [37.4, 1.49], [26.9, 9.7], [2.7, 11], [2.7, -8.4], [-10.6, 8.2], [-10.6, -11], [11.2, -40.4], [-9.2, 26.5], [15.4, -16], [13.4, -21.5], [11.4, -27], [9.4, -32]];
+const AT = [[45.1, 1.49], [37.4, 1.49], [26.9, 9.7], [2.7, 11], [2.7, -8.4], [-10.6, 8.2], [-10.6, -11], [11.2, -40.4], [-9.2, 26.5], [15.4, -16], [13.4, -21.5], [11.4, -27], [9.4, -32]];
 const NEW = ['sigma-star', 'cut-word', 'dfa-remainder', 'dfa-count-product', 'dfa-digits', 'hidden-palindrome', 'only-empty-solution'];
 const DONE = { tolls: m => m.sheet, boat: m => m.sails, telegraph: m => m.wire, ribbons: m => m.ribbons };
 

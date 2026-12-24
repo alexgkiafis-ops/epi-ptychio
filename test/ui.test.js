@@ -239,6 +239,23 @@ test('the arrow of the goal stands on its point, and at the edge of the screen o
   for (let i = 0; i < 300; i++) { const p = at(Math.sin(i) * 40, Math.cos(i * 1.7) * 20, Math.sin(i * 2.3) * 40); assert.ok(p.x >= 40 - 1e-6 && p.x <= 1240 + 1e-6 && p.y >= 80 - 1e-6 && p.y <= 660 + 1e-6 && Number.isFinite(p.turn), `point ${i} is on the screen`); }
 });
 
+test('the arrow stands on the thing itself down to the last pixels of the picture, and not over it on the edge', () => {
+  const camera = eye(), view = camera.matrixWorldInverse.elements, lens = camera.projectionMatrix.elements, low = { x: 0, y: -.9, z: 0 }, RIM = { left: 18, right: 18, top: 44, bottom: 6 };
+  const over = aim(view, lens, low.x, low.y, low.z, 1280, 720, PAD, {}), on = aim(view, lens, low.x, low.y, low.z, 1280, 720, PAD, {}, RIM), want = (1 - new Vector3(low.x, low.y, low.z).project(camera).y) * 360;
+  assert.ok(want > 660 && want < 714, `it is low in the picture: ${want}`); assert.ok(over.edge, 'with the room of the edge it would point past it'); assert.ok(!on.edge && Math.abs(on.y - want) < 1e-6, 'and it stands on it');
+});
+
+test('under a box there is no arrow: over the thing it is gone, and at the edge it stands beside the box, never off the screen', () => {
+  const box = page(), words = box.appendChild(page()), pin = page(), camera = eye(); pin.firstChild = pin.appendChild(page()); box.querySelector = q => q === '.now p' ? words : null;
+  let boxes = []; const covered = (l, t, r, b) => boxes.some(o => l < o[2] && r > o[0] && t < o[3] && b > o[1]), goal = createGoal(box, pin, { pad: () => PAD, covered }), at = () => pin.style.transform.match(/-?\d+/g).slice(1, 3).map(Number);
+  goal.put('Πήγαινε στην πόρτα', { x: 0, y: 1.6, z: 0 }); goal.place(camera, 1280, 720, 0); assert.equal(goal.mark, 'seen');
+  boxes = [[560, 300, 720, 350]]; goal.place(camera, 1280, 720, 0); assert.deepEqual([goal.mark, pin.classList.contains('off')], [null, true], 'what is said lies over it');
+  boxes = []; goal.place(camera, 1280, 720, 0); assert.equal(goal.mark, 'seen', 'and it comes back');
+  goal.put('Πήγαινε στην πόρτα', { x: 30, y: 1.6, z: 0 }); goal.place(camera, 1280, 720, 0); const [x, y] = at(); assert.deepEqual([goal.mark, x], ['edge', 1240]);
+  boxes = [[1200, y - 60, 1280, y + 30]]; goal.place(camera, 1280, 720, 0); const [x2, y2] = at(); assert.ok(goal.mark === 'edge' && x2 === 1240 && !covered(x2 - 18, y2 - 18, x2 + 18, y2 + 18) && y2 !== y, `beside it: ${y} to ${y2}`);
+  boxes = [[1200, 60, 1280, 720]]; goal.place(camera, 1280, 720, 0); assert.equal(goal.mark, null, 'no room on the screen: none');
+});
+
 test('a goal is one sentence: it moves and sounds when its words change, and only then', () => {
   const box = page(), words = box.appendChild(page()), pin = page(), arrow = pin.appendChild(page()), heard = [], live = {};
   box.querySelector = q => q === '.now p' ? words : null; pin.firstChild = arrow; Object.defineProperty(box, 'offsetWidth', { get: () => 0 });

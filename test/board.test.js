@@ -31,6 +31,13 @@ test('on the board nothing is chalked over anything else, and nothing over its e
   }
 });
 
+test('no letter of the machine is struck through by a line, neither by the long one of the lecture nor by the boxes over it', () => {
+  const p = plan(), level = SKETCH.line.map(q => q[1]), all = noted({ filled: ['1α'], plan: p }).filter(t => /^(a|b|a, b)$/.test(t.words));
+  assert.equal(all.length, p.edges.length);
+  /* a small letter is half as high as its line and sits low in it, one with a stem reaches up to its top */
+  for (const { words, size, y0, y1 } of all) { const mid = (y0 + y1) / 2; assert.ok(mid + size * .36 < Math.min(...level) - .03, `«${words}» stands clear of the long line`); assert.ok(mid - size * .36 > GRID.row[1] + .02, `«${words}» stands clear of the boxes`); }
+});
+
 test('whatever matters on the board can be read by whoever comes in, at the pixels everybody has', () => {
   /* From the camera behind whoever has just come in, seven metres from the wall, 360 lines, 55 degrees: a line has to be ten pixels high. The machine and its boxes are for whoever stands in the middle */
   const pixels = (size, far) => size * 360 / (2 * Math.tan(27.5 * Math.PI / 180) * far);

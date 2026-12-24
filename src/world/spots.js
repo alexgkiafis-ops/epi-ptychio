@@ -4,6 +4,7 @@
 import { UPPER, back } from '../courses/k25/hall/ways.js';
 import { hasBag, takeBag, wear } from '../content/bag.js';
 import { BARRIERS, COURSES, GRANNY, THINGS, WORDS } from '../content/talk.js';
+import { SOFAR, ended, through } from '../courses/k25/sofar.js';
 import { save } from '../game/save.js';
 import { CLEANER, DOORS, GRANNY as SEAT, NOTICE_BOARDS, SOUTH, SPAWN, VANS, WET, door, facing } from './layout.js';
 
@@ -35,11 +36,11 @@ const van = id => VANS.find(v => v.id === id), driver = van('driver'), parked = 
     as it has been taken she says where to go. None of it is needed to go through the door: whoever walks past her gets the
     bag in the village. She never leaves: she sits here and knits for as long as the game lasts, and she is in the other country too
     (docs/world.md, «Η γιαγιά που ξέρει»). Whoever comes back from there hears how that can be, then a word for each thing he has got going again,
-    and then how he gets back there. What she knits has a stripe for every region that is done. When the lecture is over it is finished: she gives it to him as she gave him the bag,
+    and then how he gets back there, or that the road does not go on yet (src/courses/k25/sofar.js). What she knits has a stripe for every region that is done. When the lecture is over it is finished: she gives it to him as she gave him the bag,
     and after the exam she hears how it went (docs/world.md, «Το τέλος», docs/places/hall.md, 7).
     needles: createNeedles() of src/player/scarf.js, or nothing in the tests.
     → { start(), update(dt), spot, asks: { want, why } of the goal of the moment } */
-const FAR = 6.5;   /* metres. Whoever has gone this far is not listening any more */
+const FAR = 6.5, PAUSE = 1;   /* metres. Whoever has gone this far is not listening any more. Seconds after her last line until she answers again: the E that closed it does not start it anew */
 const K = () => save.course(K25.id);
 /** How far the story is: the sun has set in the other country, he has answered at the board, he has passed the exam and come out. */
 const over = () => !!(K().awards.sunset || K().places.k25?.end), answered = () => !!K().places.k25?.answered, passed = () => !!(K().awards.passed || K().places['k25/hall']?.ended);
@@ -51,7 +52,7 @@ function grannyOf(game, granny, needles = null) {
   const land = () => save.course(K25.id).places, been = () => !!land()['k25/coast']?.seen, lit = () => land()['k25/land']?.lit ?? {};
   const E = GRANNY.end, scarfed = () => !!mem.scarf, holds = () => answered() && !!mem.scarfTold && !scarfed();
   const done = () => GRANNY.stripes.filter(id => lit()[id] || id === 'sun' && over()).length;
-  let stitch = 1, busy = false, asks = { want: null, why: null };
+  let stitch = 1, busy = false, spoken = -9, asks = { want: null, why: null };   /* spoken: when the last line was still on the screen */
   /** The goal line, and what it asks and why: the tools read that back (probe.asks). */
   const goal = (text, o) => { asks = { want: o?.want ?? null, why: o?.why ?? null }; game.goal(text, o); };
   /** Her lines, each when the one before has been read. done: as soon as line number `last` has been, the last of all if not told. */
@@ -95,7 +96,7 @@ function grannyOf(game, granny, needles = null) {
       const news = Object.keys(GRANNY.did).find(id => lit()[id] && !mem.heard?.[id]);
       if (!mem.woke) return tell('woke', GRANNY.woke[mem.sent ? 'told' : 'new'], () => { mem.woke = true; game.keep(); });
       if (news) return tell('news', [GRANNY.did[news]], () => { mem.heard = { ...mem.heard, [news]: true }; game.keep(); });
-      return tell('back', [GRANNY.back]);
+      return tell('back', [through(K()) ? SOFAR.granny : GRANNY.back]);
     }
     const n = mem.talks ?? 0;
     mem.talks = n + 1; game.keep();
@@ -106,18 +107,19 @@ function grannyOf(game, granny, needles = null) {
     start() { granny.here(true); granny.has(!hasBag()); granny.offer(offers()); wear(game); needles?.stripes(done()); needles?.away(answered()); if (holds()) needles?.offer(true); busy = false; },
     update(dt, time) {
       needles?.update(dt, time);
+      if (game.ui.saying) spoken = game.time;
       if (over()) {
         const now = !answered() ? 'board' : !scarfed() ? holds() ? 'scarf' : 'talk' : !passed() ? 'hall' : !mem.examTold ? 'back' : 'free';
         goal(busy ? null : E.goals[now], { ...{ board: TO.door, scarf: TO.talk, talk: TO.talk, hall: TO.hall, back: TO.talk }[now], ...E.wants[now === 'scarf' ? 'talk' : now] });
         if (answered()) return;   /* nothing is left to knit */
       } else {
         const now = hasBag() || been() ? 'door' : mem.told ? 'bag' : 'talk';
-        goal(goals[now], { ...TO[now], ...GRANNY.wants[now === 'door' && been() ? 'again' : now] });
+        if (ended(K())) goal(SOFAR.goal, SOFAR); else goal(goals[now], { ...TO[now], ...GRANNY.wants[now !== 'door' || !been() ? now : through(K()) ? 'awake' : 'again'] });
       }
       /* Two needles, never quite in time. They stop while she talks, and while she holds the bag out. */
       if ((stitch -= dt) <= 0) { stitch = .55 + Math.random() * .9; if (!game.ui.saying && !granny.busy) game.sound('needles', { x: at.x, z: at.z, far: 5 }); }
     },
-    spot: { id: 'granny', x: granny.seat?.x ?? at.x, z: granny.seat?.z ?? at.z, reach: 2, verb: () => holds() ? E.scarf.verb : offers() ? GRANNY.bag.verb : GRANNY.verb, title: () => holds() ? E.scarf.title : offers() ? GRANNY.bag.title : GRANNY.title, when: () => !granny.giving && !needles?.giving, do: talk }
+    spot: { id: 'granny', x: granny.seat?.x ?? at.x, z: granny.seat?.z ?? at.z, reach: 2, verb: () => holds() ? E.scarf.verb : offers() ? GRANNY.bag.verb : GRANNY.verb, title: () => holds() ? E.scarf.title : offers() ? GRANNY.bag.title : GRANNY.title, when: () => !granny.giving && !needles?.giving && !(game.time - spoken < PAUSE), do: talk }
   };
 }
 

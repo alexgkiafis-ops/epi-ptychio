@@ -4,13 +4,15 @@
      goals     what the goal line says: sit (the first time), listen, on (he has been there), seated (he has just woken up at his desk, and one E
                takes him back), and when the other country has nothing more to do for now: rest (at his desk), meet (on his feet)
      WANTS     what goes with a goal, for game.goal(text, { at, want, why }): lecture (until he sits), sleep (from the lecture on), wait (nothing more
-               is built over there), board, exam. want: what is asked of him in the end, why: what he gets from it, if there is more to say than the goal does
+               is built over there: ../sofar.js), board, exam. want: what is asked of him in the end, why: what he gets from it, if there is more to say than the goal does
      hello     the professor, as one comes in and walks to his desk
      LECTURE   [{ text, draw }]: line by line. draw: how much of the sketch is on the board when the line is over (chalk() of board.js)
      sleepy    the last line. His voice drops and slows with it
      END       the end of the story: asks (what he wakes up to, the end of the very sentence at which he fell asleep), come (to the board),
                go, lamp, write (the goal line; touch: with a finger), done (the three lines for his answer), door, after (goals), exam (whoever talks to him then)
      back      what he says when one wakes up for the first time, and rules: whoever talks to him then hears this */
+import { SOFAR } from '../sofar.js';
+
 export const TEXT = {
   goals: { sit: 'Κάθισε στο άδειο θρανίο', listen: 'Άκου τον καθηγητή', on: 'Κάθισε στο θρανίο σου για να ξανακοιμηθείς',
     seated: 'Κοιμήσου ξανά, ή σήκω από το θρανίο σου',
@@ -25,7 +27,7 @@ export const TEXT = {
 };
 export const WANTS = {
   lecture: { want: 'Το μάθημα έχει αρχίσει.' },
-  wait: { want: 'Ο δρόμος μετά τη γέφυρα δεν είναι έτοιμος ακόμα.', why: 'Η πρόοδός σου έχει σωθεί και συνεχίζεις όταν ανοίξει.' },
+  wait: { want: SOFAR.want, why: SOFAR.why },
   sleep: { want: 'Στο χωριό πας όταν σε παίρνει ο ύπνος.', why: 'Συνεχίζεις από εκεί που είχες μείνει.' },
   board: { want: 'Ο καθηγητής ρώτησε αν υπάρχει μηχανή που απαντάει σωστά σε όλα. Θέλει να γράψεις την απάντησή σου στον πίνακα.', why: 'Με την απάντησή σου τελειώνει το μάθημα.' },
   exam: { want: 'Το μάθημα τελείωσε. Η εξέταση της Κ25 γίνεται τώρα, στο αμφιθέατρο.', why: 'Αν περάσεις την εξέταση, πέρασες την Κ25.' }

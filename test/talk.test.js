@@ -29,6 +29,14 @@ test('straight behind the player the face is hidden, and the camera is sent to a
   }
 });
 
+test('nobody else stands between the lens and the one who speaks, and a wall that nobody sees hides nobody', () => {
+  const m = meet(1.5), first = aside(m.world, m.c, WIDE, m.man, m.me), sin = Math.sin(first), cos = Math.cos(first);
+  /* she stands right before the place the lens would have taken, beside the line of sight */
+  const crowd = { solids: [circle(-sin * 2.2 + cos * .7, -cos * 2.2 - sin * .7, .5, 0, 1.5, { tag: 'actor', cam: false })] }, yaw = aside(crowd, m.c, WIDE, m.man, m.me);
+  assert.ok(yaw !== null && Math.abs(turn(first, yaw)) > .3, `another place: ${first.toFixed(2)} → ${yaw?.toFixed(2)}`);
+  assert.equal(free({ solids: [box(-3, 3, -2, -1.8, 0, 9, { cam: false })] }, 0, 1.4, 3, 0, 1.4, -4), false); assert.equal(free({ solids: [box(-3, 3, -2, -1.8, 0, 9, { cam: false, air: true })] }, 0, 1.4, 3, 0, 1.4, -4), true, 'the edge of the water');
+});
+
 test('where the face is already free, nothing moves', () => {
   for (const lens of [WIDE, OLD, PHONE]) assert.ok(seen(meet(1.6, { round: lens === PHONE ? .7 : .9 }), lens), `from the side, ${lens.aspect.toFixed(2)}`);
   const far = meet(9);

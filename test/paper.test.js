@@ -2,7 +2,8 @@
    Neither needs a page: the drawing and the reader are looked at in a browser. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { GATE, NOT_AA, PAGES as MACHINE } from '../src/courses/k25/books/automaton.js';
+import { readFileSync } from 'node:fs';
+import { GATE, LABELS, NOT_AA, PAGES as MACHINE } from '../src/courses/k25/books/automaton.js';
 import { BOOKS } from '../src/courses/k25/books/list.js';
 import { PAGES as WORDS } from '../src/courses/k25/books/words.js';
 import { TOLLS, TURNSTILE } from '../src/courses/k25/coast/play.js';
@@ -11,7 +12,7 @@ import { accepts, differ, minimize } from '../src/theory/automata.js';
 import { LANGUAGES } from '../src/theory/languages.js';
 import { count, upTo } from '../src/theory/words.js';
 import { flat, tells } from '../src/ui/flat.js';
-import { layout, merge } from '../src/ui/drawing.js';
+import { layout, merge, wide } from '../src/ui/drawing.js';
 import { path } from '../src/ui/pages.js';
 import { books } from '../src/ui/sheet.js';
 
@@ -32,6 +33,23 @@ test('what the sheet says to a wrong circle is so: the word is judged one way by
   assert.deepEqual(Object.keys(JUNE_1A.wrong.final), m.states.map(s => s.id).filter(id => !m.finals.includes(id)));
   for (const [start, { word, says }] of Object.entries(JUNE_1A.wrong.start)) { const his = yes({ ...m, start }, word); assert.notEqual(his, rule(word)); assert.equal(!says.includes('δεν θα ήταν'), his, says); }
   for (const [id, { word }] of Object.entries(JUNE_1A.wrong.final)) { assert.equal(rule(word), false); assert.equal(yes({ ...m, finals: [...m.finals, id] }, word), true); }
+});
+
+test('a wrong arrow: why its word gets ΝΑΙ or ΟΧΙ is so, and the circle that is named the third time is the right one', () => {
+  const m = flat(TOLLS, { names: JUNE_1A.names }), rule = w => !/(^|a)a/.test(w), name = id => JUNE_1A.names[id], { because, help, blank } = JUNE_1A;
+  for (const w of SHORT) { const says = because(w); assert.ok(says.endsWith(rule(w) ? 'πρέπει να πάρει ΝΑΙ.' : 'πρέπει να πάρει ΟΧΙ.'), `${w}: ${says}`); assert.equal(says.includes('κανένα a,'), !w.includes('a')); if (says.startsWith('Πριν από το')) assert.equal(w[0], 'a', w); }
+  const asked = m.moves.filter(([p, , q]) => blank.some(b => b[0] === p && b[1] === q));
+  assert.deepEqual(Object.keys(help).sort(), ['start', 'finals', ...asked.map(([p, l]) => `${p} ${l}`)].sort(), 'every question has its two helps');
+  for (const [p, l, q] of asked) {
+    assert.ok(help[`${p} ${l}`][1].includes(`Το βέλος ${l} από το ${name(p)} ${p === q ? 'γυρίζει' : 'πάει'} στο ${name(q)}.`), help[`${p} ${l}`][1]);
+    for (const { id } of m.states) if (id !== q) { const { word, says } = tells(m, { moves: m.moves.map(x => x[0] === p && x[1] === l ? [p, l, id] : x) }, because); assert.ok(says.startsWith(`Η ${word} ${rule(word) ? 'δεν θα' : 'θα'} ήταν αποδεκτή. `) && says.endsWith(because(word)), says); }
+  }
+  assert.ok(help.start[1].includes(name(m.start))); for (const { id } of m.states) assert.equal(help.finals[1].includes(name(id)), m.finals.includes(id));
+});
+
+test('every word on the sheet stands in the script', () => {
+  const doc = readFileSync(new URL('../docs/script.md', import.meta.url), 'utf8').replace(/\n> /g, '\n').replace(/[*_]/g, ''), stands = t => assert.ok(doc.includes(t.replace(/[*_]/g, '')), `not in docs/script.md: ${t}`), J = JUNE_1A;
+  for (const t of [J.same, J.named, J.answer, ...J.steps.map(s => s.note[1]), ...J.asked.map(n => n[1]), ...Object.values(J.terms), ...Object.values(J.help).flat(), ...Object.values(J.wrong.start).map(w => w.says), J.wrong.final.alarm.says, ...['', 'a', 'ab', 'aa', 'bba'].map(J.because)]) stands(t);
 });
 
 test('for a machine without written answers, the word that shows the mistake is found', () => {
@@ -66,6 +84,19 @@ test('the book of the turnstile: abb and ba, step by step, and the words that en
   for (const w of SHORT) assert.equal(yes(GATE, w), w.endsWith('b'), w);
   const chain = text(MACHINE[3]);
   assert.match(chain.replace(/\s/g, ''), /\(q0,abb\)⊢\(q0,bb\)⊢\(q1,b\)⊢\(q1,ε\)/);
+});
+
+test('beside the drawing of the gate every label has its own place: no word lies on an arrow, a circle or another word, and no line goes through one', () => {
+  const l = layout({ ...GATE, pad: .2 }), box = ({ text, x, y }) => ({ x0: x - wide(text, .56) / 2, x1: x + wide(text, .56) / 2, y0: y - .42, y1: y + .14 }), words = LABELS.map(box);
+  const lines = merge(GATE.moves, GATE.alphabet).map(a => l.route(a.from, a.to).pts), tags = l.states.map(s => s.tag).map(t => ({ x0: t.x - t.w / 2, x1: t.x + t.w / 2, y0: t.y - t.h / 2, y1: t.y + t.h / 2 })), letters = merge(GATE.moves, GATE.alphabet).map(a => l.label(a.from, a.to, a.letters)).map(t => ({ x0: t.x - t.w / 2, x1: t.x + t.w / 2, y0: t.y - t.h / 2, y1: t.y + t.h / 2 }));
+  const inside = (b, [x, y], m = 0) => x > b.x0 - m && x < b.x1 + m && y > b.y0 - m && y < b.y1 + m, meet = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  for (const [i, w] of words.entries()) {
+    const { text, to: [ax, ay, bx, by] } = LABELS[i], dots = Array.from({ length: 41 }, (_, k) => [ax + (bx - ax) * k / 40, ay + (by - ay) * k / 40]);
+    for (const pts of lines) for (const q of pts) assert.ok(!inside(w, q, .05), `«${text}» lies on an arrow`);
+    for (const s of l.states) assert.ok(Math.hypot(Math.max(w.x0 - s.x, 0, s.x - w.x1), Math.max(w.y0 - s.y, 0, s.y - w.y1)) > l.r, `«${text}» lies on a circle`);
+    for (const t of [...tags, ...letters, ...words.filter(o => o !== w)]) assert.ok(!meet(w, t), `«${text}» lies on another word`);
+    for (const q of dots) { for (const t of [...tags, ...letters]) assert.ok(!inside(t, q), `the line of «${text}» goes through a word`); for (const pts of lines) for (const [x, y] of pts) assert.ok(Math.hypot(q[0] - x, q[1] - y) > .1, `the line of «${text}» goes through an arrow`); }
+  }
 });
 
 test('the solved question of 2015: the machine drawn there takes exactly the words that do not end in aa, with no state too many', () => {

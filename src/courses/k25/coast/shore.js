@@ -32,7 +32,7 @@ export function createShore({ town, b, solids, mat, T, scene, measures }) {
   /** Where the water ends on the sand, from east to west. */
   const level = y => [30, 27, 24, 21, 18, 15, 12, 9, 6, 3, 0, -3, -6, -8.5, -10.5, -12].map(x => { let z = 30; while (z < 46 && beachAt(x, z) > y) z += .1; return [x, z]; }), EDGE = [...level(.03), [-13.4, 30.6]];
   /* and how far one wades: to the ankles */
-  { const deep = [...level(-.26), [-12.9, 31], [-12.9, 29.6], [WEST, 29.6]]; deep.slice(1).forEach(([x, z], i) => { const [a, c] = deep[i], d = Math.hypot(x - a, z - c); solids.push(turned((a + x) / 2, (c + z) / 2, d + .3, .3, -Math.atan2(z - c, x - a), -2, 4, hide)); }); }
+  { const deep = [...level(-.26), [-12.9, 31], [-12.9, 29.6], [WEST, 29.6]]; deep.slice(1).forEach(([x, z], i) => { const [a, c] = deep[i], d = Math.hypot(x - a, z - c); solids.push(turned((a + x) / 2, (c + z) / 2, d + .3, .3, -Math.atan2(z - c, x - a), -2, 12, { cam: false, air: true })); }); }
 
   /* ---------- Water that is near ---------- */
   /* Along every wall that stands in the sea: a dark wet band on the stone, the shade of the wall on the water, and white water over it.

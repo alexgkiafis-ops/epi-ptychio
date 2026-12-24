@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PITCH, follow, look, swing, track } from '../src/engine/camera.js';
+import { box } from '../src/engine/physics.js';
 import { drive, motor } from '../src/player/motor.js';
 import { EAST, NORTH, ROOF_EAST, SOUTH, SPAWN, WEST, world } from '../src/world/layout.js';
 
@@ -51,6 +52,12 @@ test('a minute of running and swinging the mouse and the arrows', () => {
       check(c, m, `run ${n}, ${t.toFixed(1)} s`);
     }
   }
+});
+
+test('with his back to the wall of a small room he looks into it, and not at the floor', () => {
+  const room = { solids: [box(-5, 5, .5, .8, 0, 3)] }, him = { x: 0, y: 0, z: 0, yaw: Math.PI, moving: false }, stands = narrow => { const c = follow(Math.PI); track(c, { ...room, narrow }, him, 1 / 60, true); return c; };
+  assert.ok(stands().tilt > 1.1, 'as everywhere: it rises, and he sees his own head');
+  const c = stands(() => .12); assert.ok(c.tilt < PITCH.start + .05 && c.y > 1.7 && c.z < .5, `level, over his head and before the wall: ${c.tilt.toFixed(2)}, ${c.y.toFixed(2)}`);
 });
 
 test('the arrow keys turn the same way as the mouse, and as far on a slow computer as on a fast one', () => {

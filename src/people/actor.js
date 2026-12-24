@@ -9,10 +9,11 @@
        walk(x, z, { run, yaw, y }) → Promise<true | false>   round whatever is in the way, up and down stairs. false: it could not get
                                     there, and waits as near as it got. y: the floor to end on, where one is above another. A new walk cuts the old.
                                     If it is the player who stands in the only way, it stops before him, looks at him and goes on when he has moved
+       haste                        how many times as fast as its legs go it walks, 1 as usual: for whoever is out of the picture and has to catch up
        face(x, z)                   turns that way        place(x, z, yaw, y)   there at once. Without y: on the floor that is there
-       aboard({ x, y, z, yaw, ground } | null)   carried by something that moves, a boat: its feet are there and it looks that way, in every frame, and
-                                    no floor, wall or push is asked. The place changes the numbers. ground: how high the floor under it is, where
-                                    its shadow lies, if it is in the air. null, walk or place: on its own feet again
+       aboard({ x, y, z, yaw, ground, lean } | null)   carried by something that moves, a boat, or through a door: its feet are there and it looks that way, in
+                                    every frame, and no floor, wall or push is asked. The place changes the numbers. ground: how high the floor under it is, where
+                                    its shadow lies, if it is in the air. lean: radians it bends forwards. null, walk or place: on its own feet again
        carry(object3D | null) → what it carried before    seat(height | null)  what it sits on while its pose is 'sit'
        talk(on)                     the mouth moves       spot(more) → a spot for the place's list: { id, who, title, verb: 'Μίλα', reach, …more }
        update(dt, time, who)        every frame. who: { x, y, z } of the player
@@ -21,6 +22,8 @@
    Whoever talks, talks to the player: with look(null), as it begins, it turns to him by itself when its mouth moves, stays so while
    he is there to listen, and then stands again as it stood. Told to look at somebody or something else, it does that instead.
    look('ahead'): straight on whatever happens, for those who do not lift their eyes from their papers. Asleep, nobody looks.
+   Two who talk stand APART from each other, so that no beak and no wing is in the other. He has come nearer than that: as it begins to talk it takes a step
+   back from him, turned to him, and is at its post again when he has gone. Whoever sits, or has a wall or an edge behind, stays, and moves him that far.
    give: metres it lets itself be pushed off its post before it stands firm (default .45). bump(actor): called when the player walks into it.
    The circle that stops whoever walks into it is r * .78, or model.girth if the model has one: a bird, with its wings (people.js).
    model.berth, larger still, is for the player alone: how far off he is stopped, so that his beak is not in its face nor its beak in his
@@ -50,6 +53,8 @@ const GRAVITY = 20, HERO = .34, TURN = 7, ARRIVE = .08;
 const BEAK = .55, SHORT = .4, ASIDE = .78, NEAR = .8, BRIEF = .3;
 /* After its last word it goes on looking at the player for LINGER seconds, and longer if he has not gone away. */
 const LINGER = 2.5, LOOKS = ['hero', 'ahead'], SEATED = ['sit', 'sleep', 'knit', 'give'];
+/* Metres between the middles of two who talk, how fast one of them makes room, and how far from its post it goes for that. */
+const APART = 1.4, YIELD = 1.25, YIELDS = 1.2;
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), cm = v => +v.toFixed(2);
 /* world → those who keep the player further off than anybody else: { solid, own }. own: how wide their circle is for everybody but him */
 const BERTHS = new WeakMap();
@@ -78,17 +83,18 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   /* Others cannot walk through it, but the camera can. A bird is an egg with a wing at each side, wider than its build: its girth. */
   const solid = circle(x, z, model.girth ?? r * .78, 0, model.tall * .9, { tag: 'actor', cam: false }), own = solid.r, full = Math.max(own, model.berth ?? 0);
   if (!BERTHS.has(world)) BERTHS.set(world, []);
-  const berths = BERTHS.get(world), berth = full > own ? { solid, own } : null;
-  if (berth) berths.push(berth);
+  const berths = BERTHS.get(world), berth = { solid, own };
+  berths.push(berth);
   /* A beak as long as a stork's would be in the face of whoever it looks at from near. From there it looks with one eye, as birds do. */
   const beak = (model.beak ?? 0) > SHORT ? model.beak : 0, wary = beak > BEAK ? NEAR : BRIEF;
-  const a = { id, name, voice, model, x, y, z, yaw, r, tall: model.tall, bump };
+  const a = { id, name, voice, model, x, y, z, yaw, r, tall: model.tall, bump, haste: 1 };
   const post = { x, z }, sway = { x: 0, z: 0, vx: 0, vz: 0 }, aim = [0, 0, 0], extra = { look: null, talk: false, seat: undefined, carry: false };
   let eye = 1;   /* which way a long beak is turned aside */
   let standing = 'idle', act = 'idle', began = 0, shown = -1, target = null, way = null, turning = null, seat = null, light = 1, cells = -1, pushed = 0, calm = 9, home = false, slot = -1;
   /* heed: it talks to the player, or did a moment ago. quiet: seconds since its mouth stopped. near: while he is within this, he is
      still listening. back: how it stood before it turned to him. */
   let heed = false, quiet = 0, near = 0, back = null, deck = null;   /* deck: where it is carried to, see aboard() */
+  let parts = false, firm = false;   /* parts: it makes room for a talk now. firm: it cannot go back, so he does */
   const tone = model.body?.material.color;
 
   /* ---------- Where it is ---------- */
@@ -119,7 +125,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     const sin = Math.sin(a.yaw), cos = Math.cos(a.yaw);
     root.position.set(b.x, b.y, b.z);
     /* it leans the way it was pushed, whichever way it faces */
-    root.rotation.set((sway.x * sin + sway.z * cos) * .5, a.yaw, (sway.z * sin - sway.x * cos) * .5, 'YXZ');
+    root.rotation.set((sway.x * sin + sway.z * cos) * .5 + (deck?.lean ?? 0), a.yaw, (sway.z * sin - sway.x * cos) * .5, 'YXZ');
     if (shade && slot >= 0) {
       const size = r * 3.1;
       shade.mesh.setMatrixAt(slot, m4.compose(at.set(b.x, b.ground + .015, b.z), flat, wide.set(root.visible ? size : 0, 1, root.visible ? size : 0)));
@@ -160,7 +166,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
       if (gap < r + HERO + .5) { if (!plan(who)) { way.waits = { x: who.x, z: who.z }; return; } } else if (!plan()) return stop(false);
       way.waits = null; way.rounds = 0;
     }
-    const p = way.points[way.i], dx = p.x - b.x, dz = p.z - b.z, far = Math.hypot(dx, dz), speed = model.gait.speed[way.run ? 'run' : 'walk'];
+    const p = way.points[way.i], dx = p.x - b.x, dz = p.z - b.z, far = Math.hypot(dx, dz), speed = model.gait.speed[way.run ? 'run' : 'walk'] * a.haste;
     if (far < Math.max(ARRIVE, speed * dt)) {
       if (++way.i < way.points.length) return;
       if (way.whole) { b.x = p.x; b.z = p.z; }
@@ -216,7 +222,22 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
       }
     } else calm += dt;
     /* back to its post, once you have gone */
-    if (pushed && !way && calm > 1.2 && gap > touch + .6) { pushed = 0; home = true; go(post.x, post.z, { yaw: a.yaw }).then(() => { home = false; }); }
+    if (pushed && !way && calm > 1.2 && gap > Math.max(touch + .6, APART + .4)) { pushed = 0; home = true; go(post.x, post.z, { yaw: a.yaw }).then(() => { home = false; }); }
+  }
+
+  /** He stands too near for a talk: a step back from him. What is solid behind it, or the end of the floor, stops it, and then its circle grows and moves him. → true: it is at it */
+  function part(dt, who) {
+    const hx = b.x - who.x, hz = b.z - who.z, gap = Math.hypot(hx, hz) || 1e-4, lack = APART - gap, by = Math.min(lack, YIELD * dt);
+    if (lack < (parts ? .015 : .1) || !parts && who.moving || Math.abs((who.y ?? 0) - b.y) > model.tall * .9) { if (parts) { parts = false; begin(standing); } return false; }
+    parts = true;
+    if (!firm) {
+      const { x, z } = b;
+      if (Math.hypot(x - post.x, z - post.z) < YIELDS && tread(0, hx / gap * by, hz / gap * by) && Math.hypot(b.x - who.x, b.z - who.z) > gap + by * .5) { pushed = 1; calm = 0; home = false; begin('walk'); return true; }
+      b.x = x; b.z = z; firm = true; begin(standing);
+    }
+    /* never further than he can go: with a wall behind him too he would tremble between the two */
+    if (solid.r < gap - HERO + .06) { solid.r = Math.max(solid.r, gap - HERO) + by; settle(); }
+    return true;
   }
 
   /* Whoever stands on something that moves is where that is. A floor of its own there would be a frame late, and without one it falls a little in every frame. */
@@ -224,14 +245,14 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
 
   /* ---------- Every frame ---------- */
   a.update = (dt, time, who) => {
-    if (deck) carried(); else if (who && !way) { shove(dt, who); if (berth) widen(who); }
+    if (deck) carried(); else if (who && !way) { if (!(heed && quiet < 1 && part(dt, who))) { shove(dt, who); if (full > own) widen(who); } }
     if (way) walk(dt, who);
     else if (!deck && (!b.grounded || b.y > b.ground)) step(dt);
     if (heed) {
       const far = who ? Math.hypot(who.x - b.x, who.z - b.z) : Infinity;
       if (extra.talk) { quiet = 0; near = Math.min(7, Math.max(r + 3.2, far + 1.5)); }
       else if ((quiet += dt) > LINGER && far > near) {
-        heed = false;
+        heed = false; if (!way && !deck) { thin(); settle(); }
         if (back !== null) { if (way) way.yaw = back; else turning = back; back = null; }
       }
     }
@@ -279,7 +300,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
 
   /* ---------- What it is told ---------- */
   /* Sent somewhere or turned some way, it has other things to do than to listen: it will not turn back to the player, nor to how it stood. */
-  const obey = () => { heed = false; back = null; };
+  const obey = () => { heed = parts = false; back = null; };
   a.pose = name => {
     if (model.poses && !model.poses.includes(name)) { miss('pose', name, model.poses); name = 'idle'; }
     standing = name; if (!way) begin(name);
@@ -289,7 +310,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     target = to ?? null;
     if (target !== null) back = null;
   };
-  a.talk = on => { extra.talk = !!on; if (on) { heed = true; quiet = 0; } };
+  a.talk = on => { extra.talk = !!on; if (on) { if (!heed) firm = SEATED.includes(act); heed = true; quiet = 0; } };
   a.seat = h => { seat = h; };
   a.face = (fx, fz) => { obey(); turning = Math.atan2(fx - b.x, fz - b.z); };
   a.aboard = to => { obey(); if (way) stop(false); deck = to ?? null; thin(); if (deck) { carried(); settle(); show(); } else { post.x = b.x; post.z = b.z; pushed = 0; step(0); } };
@@ -318,7 +339,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     scene?.remove(root);
     const i = world.solids.indexOf(solid);
     if (i >= 0) { world.solids.splice(i, 1); world.grid = null; }
-    if (berth) berths.splice(berths.indexOf(berth), 1);
+    berths.splice(berths.indexOf(berth), 1);
     if (shade && slot >= 0) {
       const other = shade.owners.pop();
       if (other !== moved) { shade.owners[slot] = other; other(slot); }

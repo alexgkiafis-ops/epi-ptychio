@@ -23,8 +23,9 @@ export const WINDOWS = [-.9, 1.1, 3.1].map(z => ({ z0: z - .75, z1: z + .75, y0:
 
 /** Two steps inside, in the way between the desks, facing the class: the professor beside the board, everybody who sleeps, and at the right the one
     empty desk with its chair pulled out. The camera is turned a little to that desk, so that its chair is in the picture too, but no further:
-    it would lose the professor, who speaks, and go looking for him (aside in src/engine/shot.js). */
-export const entry = (tall = false) => ({ x: 0, z: 2.55, yaw: Math.PI - (tall ? .1 : .15), pitch: tall ? .24 : .12 });
+    it would lose the professor, who speaks, and go looking for him (aside in src/engine/shot.js). An upright phone sees half as much from side to side:
+    there it is turned to him, and the mark of the goal says where the desk is. */
+export const entry = (tall = false) => ({ x: 0, z: 2.55, yaw: Math.PI + (tall ? .34 : -.15), pitch: tall ? .24 : .12 });
 
 /** At his desk he looks over the heads at the board, and the camera is still his to turn. */
 export const SEATED = { yaw: Math.PI + .3, pitch: .2, reach: 1.75, up: 1.3, across: 1.6 };

@@ -94,12 +94,13 @@ export default async p => {
   ok('after a question a turn to the side is only that', Math.abs(await get('game.camera.pitch') - level) < .01, `${((await get('game.camera.pitch') - level) * 180 / Math.PI).toFixed(1)}°`);
   ok('both answers are remembered', JSON.stringify((await p.state()).memory.answers) === '{"0":true,"1":true}');
 
-  /* Beak to nose: the face of the one who speaks stays free, so the pigeon and its shadow are not in the picture. */
+  /* Beak to nose: whoever speaks takes a step back, so that his face is free and the pigeon stays in the picture with him. */
   await p.warp(2.2, 1.6, 90); await p.use('porter'); await p.wait(1.2); await p.shot('06-close');
   const shown = () => get(`(() => { const h = ${hero}; return game.place.scene.children.filter(o => !o.isLight && o.visible && Math.hypot(o.position.x - h.x, o.position.z - h.z) < .05).length; })()`);
-  ok('from close by the pigeon does not stand before his face', await shown() === 0);
+  const apart = await get(`(w => Math.hypot(w.x - ${hero}.x, w.z - ${hero}.z))(game.spots.find(s => s.id === 'porter').who)`);
+  ok('from close by he takes a step back, and both are in the picture', apart > 1.34 && await shown() === 2, `${apart.toFixed(2)} m`);
   await p.until('!game.ui.typing'); await p.choose(2); await p.wait(1.4);
-  ok('and comes back when it steps away', await shown() === 2);
+  ok('and it is still there when it steps away', await shown() === 2);
   await p.read(); await p.wait(.4);
 
   /* ---------- Carrying and throwing ---------- */

@@ -5,8 +5,8 @@
    The handwriting is Mynerve (hand/hand-OFL.txt), fetched the first time the menu opens. It has one weight, so nothing
    on the sheet is bold: what matters is bigger, underlined or highlighted, as on paper. Nothing here moves by itself. */
 @font-face{font-family:Hand;font-display:swap;src:url(./hand/hand-greek.woff2) format('woff2');unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
-/* Without its b, which looks like an h: in a course about a and b the other font writes it. */
-@font-face{font-family:Hand;font-display:swap;src:url(./hand/hand-latin.woff2) format('woff2');unicode-range:U+0000-0061,U+0063-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215}
+/* Without its b, which looks like an h, and without its q, which looks like a ς: in a course about a, b, q and σ the other font writes them. */
+@font-face{font-family:Hand;font-display:swap;src:url(./hand/hand-latin.woff2) format('woff2');unicode-range:U+0000-0061,U+0063-0070,U+0072-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215}
 
 .book{--pen:#1d3c96;--red-pen:#c5281b;--green-pen:#1f7a3c;--pencil:#6a6253;--paper:#f7f0dc;--grid:rgba(47,86,160,.15);--typed:#fffdf6;--office:#6b5434;
   position:absolute;inset:0;z-index:6;display:grid;grid-template-rows:auto minmax(0,1fr);background:#20150a;text-align:left;pointer-events:auto;
@@ -188,6 +188,16 @@
 .awards b{font-weight:700;line-height:1.25}
 .awards li>span{font-size:.86rem;line-height:1.3}
 .awards time{margin-top:.15rem;font:700 1.05rem/1 var(--big)}
+/* The card of a sheet that is written: all of it opens the sheet. */
+.awards li:has([data-paper]){position:relative;cursor:pointer}
+.awards li:has([data-paper]) i{grid-row:1/5}
+#ui .awards [data-paper]{grid-column:2;justify-self:start;margin-top:.3rem;padding:.3rem .7rem .38rem;background:var(--ink);color:var(--yellow);font-size:.92rem;font-weight:700;line-height:1.15;text-align:left}
+.awards [data-paper]::after{content:'';position:absolute;inset:0}
+:where([data-hands=keys]) .awards li:has([data-paper]):hover{transform:translate(-.06rem,-.06rem)}
+#ui[data-hands=touch] .awards [data-paper]{min-height:44px}
+.report .fine.why{margin:.4rem 0 0}
+/* The sheet itself on the desk (exam.css, .written). */
+.book.papers .tabs{visibility:hidden}
 
 /* ---------- Small and narrow windows ---------- */
 @media(max-width:900px){

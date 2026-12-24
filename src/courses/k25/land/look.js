@@ -482,7 +482,7 @@ export function createLook(game, plan) {
 
   /* ---------- The post: ΝΑΙ and ΟΧΙ, the board, the ribbons ---------- */
   const post = { on: true, light: null, was: undefined, tags: [], board: null, text: null, ribbons: [] };
-  const stand = plan.post, pillar = new THREE.Group();
+  const stand = plan.post, pillar = new THREE.Group(), PINS = { size: .43, wide: 1.6, x: 1.53 };   /* PINS: the board of post.hang(). x: its middle, right beside the lamps */
   if (stand) {
     const H = stand.tall, W = 1.3, T = .62, lamp = i => H - .4 - i * (T + .08), low = lamp(1) - T / 2 - .08, over = lamp(0) + T / 2 + .08;
     pillar.position.set(stand.x, 0, stand.y); pillar.rotation.y = stand.face - group.rotation.y; group.add(pillar);
@@ -508,16 +508,16 @@ export function createLook(game, plan) {
       const lines = String(text).split('\n'), row = .3, most = Math.max(...lines.map(l => l.length)), w = Math.min(4, Math.max(1.6, most * .128 + .4)), h = lines.length * row + .3, y = Math.max(h / 2 + .12, lamp(1) - T / 2 - .2 - h / 2), g = thing([[block(-w / 2 - .06, w / 2 + .06, y - h / 2 - .06, y + h / 2 + .06, -.05, .1, { size: 0 }), '#8a5a2c']]);
       pillar.add(g); post.board = { g, w: paper({ at: { x: 0, y, z: .1 }, w, h, ground: '#fff0c8', draw: p => lines.forEach((l, i) => p.text(l, w / 2, .15 + row * (i + .5), { size: .29, wide: w - .2 })) }) };
     };
-    /** Strips of paper beside the lamps, the newest on top. */
+    /** Strips of paper, pinned to a board of their own beside the lamps, as high as those: the newest on top, and as many as one can read from the discs. */
     post.hang = word => {
       if (post.ribbons.some(o => o.word === word)) return;
-      const size = .32, w = Math.min(1.5, .3 + .2 * [...word].length), t = paper({ at: { x: 0, y: 0, z: 0 }, w, h: size, ground: '#fffbe8', text: word }), arm = new THREE.Group();
-      t.mesh.removeFromParent(); arm.add(t.mesh); arm.add(thing([[block(-w / 2, w / 2, -size / 2, size / 2, -.02, 0, { size: 0, skip: 'Z' }), '#fffbe8']], .015)); pillar.add(arm);
-      post.ribbons.unshift({ word, t, arm, w });
-      for (const o of post.ribbons.splice(5)) { o.t.remove(); o.arm.removeFromParent(); }
-      post.ribbons.forEach((o, i) => { o.arm.position.set(W / 2 + .16 + o.w / 2, lamp(0) + .12 - i * .37, .05); o.arm.rotation.z = [-.05, .04, -.03, .05, -.04][i]; });
+      const { size, wide, x } = PINS, w = Math.min(wide - .14, .34 + .27 * [...word].length), t = paper({ at: { x: 0, y: 0, z: 0 }, w, h: size, ground: '#fffbe8', text: word }), arm = new THREE.Group();
+      if (!post.pins) head.add(post.pins = thing([[block(x - wide / 2, x + wide / 2, 0, over - low, -.12, .08, { size: 0 }), '#8a5a2c']]));
+      t.mesh.removeFromParent(); arm.add(t.mesh); arm.add(thing([[block(-w / 2, w / 2, -size / 2, size / 2, -.02, 0, { size: 0, skip: 'Z' }), '#fffbe8']], .015)); head.add(arm);
+      post.ribbons.unshift({ word, t, arm });
+      for (const o of post.ribbons.splice(3)) { o.t.remove(); o.arm.removeFromParent(); }
+      post.ribbons.forEach((o, i) => { o.arm.position.set(x, over - low - .08 - size / 2 - i * (size + .035), .11); o.arm.rotation.z = [-.03, .025, -.02][i]; });
     };
-    post.k = 0;
   } else { post.sign = post.hang = () => {}; }
   post.update = (dt, time) => {
     pillar.visible = post.on;

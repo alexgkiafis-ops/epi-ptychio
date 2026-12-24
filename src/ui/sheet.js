@@ -2,7 +2,7 @@
    Nothing here touches the page, so it is tested without a browser. Style: book.css.
 
      notes(model, area) → HTML    «Το σκονάκι»: the crib sheet, showing the area with that index
-     progress(model) → HTML       «Πρόοδος»: the grade today, who is back in class, awards, past exams
+     progress(model) → HTML       «Πρόοδος»: the grade today, who is back in class, awards, past exams. The card of a sheet that is written opens it (data-paper)
      books(shelf) → HTML          «Βιβλία»: the covers of what has been found (shelf() of books.js), or a quiet line when there is nothing
      tally(model) → { notes, fresh, grade, bar }   for the two buttons of the pause menu
      first(model) → the index of the first area with something new in it, or −1
@@ -11,6 +11,7 @@
                                   each sitting: 'Ιούν 2026 · 3 4δ, Σεπ 2025 · 2β'. Past LATEST sittings the others go to rest,
                                   and rest.n says how many sittings that is
      mark(6.5) → '6,5'      day(date) → '23/12/2026'      many(2, 'νέα', 'νέες') → '2 νέες' */
+import { SHEETS } from '../courses/k25/sheets/list.js';
 import { maths, safe } from './maths.js';
 
 const MONTHS = ['', 'Ιαν', 'Φεβ', 'Μάρ', 'Απρ', 'Μάι', 'Ιούν', 'Ιούλ', 'Αύγ', 'Σεπ', 'Οκτ', 'Νοέ', 'Δεκ'];
@@ -118,7 +119,7 @@ export function progress(model) {
       <p class="num" role="img" aria-label="${mark(grade)} στα 10"><b>${mark(grade)}</b><span>στα 10</span></p>
       <p class="verdict">${pass ? 'Περνάς.' : 'Όχι ακόμα.'}</p>`}
       <i class="stamp" aria-hidden="true">${pass ? 'Περνάει' : 'Εκκρεμεί'}</i>
-      ${sheet ? `<p class="whole today"><span>Αν έγραφες σήμερα</span>${meter(grade / 10, true)}<b>${mark(grade)}</b></p>` : ''}
+      ${sheet ? `<p class="whole today"><span>Αν έγραφες σήμερα</span>${meter(grade / 10, true)}<b>${mark(grade)}</b></p>${grade / 10 < sheet.points ? '<p class="fine why">Μετράει και τα θέματα που δεν έχεις δει ακόμα.</p>' : ''}` : ''}
       <p class="whole"><span>Το μάθημα</span>${meter(bar)}<b>${percent(bar)}</b></p>
     </section>
     <section class="seats">
@@ -128,7 +129,7 @@ export function progress(model) {
     </section>
     <section class="awards">
       <h3>Διακρίσεις${awards.length ? `<span>${got} από ${awards.length}</span>` : ''}</h3>
-      ${awards.length ? `<ul>${awards.map(a => `<li class="${a.got ? 'got' : ''}"><i aria-hidden="true"></i><b>${maths(a.name)}</b><span>${maths(a.text)}</span>${a.got ? `<time>${safe(day(a.got))}</time>` : '<span class="sr">, δεν την έχεις ακόμα</span>'}</li>`).join('')}</ul>` : '<p class="nothing">Καμία ακόμα.</p>'}
+      ${awards.length ? `<ul>${awards.map(a => `<li class="${a.got ? 'got' : ''}"><i aria-hidden="true"></i><b>${maths(a.name)}</b><span>${maths(a.text)}</span>${a.got ? `<time>${safe(day(a.got))}</time>` : '<span class="sr">, δεν την έχεις ακόμα</span>'}${a.got && Object.hasOwn(SHEETS, a.id) ? `<button type="button" data-paper="${safe(a.id)}">Δες ξανά το φύλλο</button>` : ''}</li>`).join('')}</ul>` : '<p class="nothing">Καμία ακόμα.</p>'}
     </section>
     <section class="exams">
       <h3>Παλιά θέματα${exams.length ? `<span>θα περνούσες ${passes} από ${exams.length}</span>` : ''}</h3>

@@ -220,15 +220,15 @@ test('where he lands is on the disc, clear of its name, and the picture holds th
     const p = createPlan(m);
     for (const w of p.rails(m.moves)) { const l = p.land(w.from, w.to), q = p.state(w.to); assert.ok(far(l, q) < p.r * .75 && l.y >= q.y - p.r * .35, `${m.id} ${w.key}`); }
     { const q0 = createPlan({ ...m, states: m.states.map((q, i) => ({ ...q, name: `q_${i}` })) }); for (const w of q0.rails(m.moves)) assert.ok(q0.land(w.from, w.to).y <= q0.state(w.to).y - q0.r * .3, 'a short name stands in the lower half of its disc, and he lands above it'); }
-    /* On every screen: all there is to read lies between the goal above and whoever speaks below, nothing is cut at the sides, and nothing lies
-       under the card in the top left corner. */
+    /* On every screen: all there is to read lies between the goal above and whoever speaks below, and nothing is cut at the sides. On a wide one the top left
+       corner stays free: that keeps the picture so far back that the post and whoever explains are in it. */
     const read = [...p.states.flatMap(q => [[q.x, q.y - p.r], [q.x, q.y + p.r], [q.x - p.r, q.y], [q.x + p.r, q.y], ...(b => [[b.x - b.w / 2, b.y], [b.x + b.w / 2, b.y + b.h / 2]])(p.label(q.id))]), ...p.rails(m.moves).flatMap(w => [...w.pts, ...Object.values(w.plates).map(c => [c.x, c.y])]), ...m.miss.map(k => { const s = p.socket(...k); return [s.ask.x, s.ask.y]; })];
-    for (const [aspect, tan, top, low, card] of [[16 / 9, Math.tan(27.5 * Math.PI / 180), -.81, .61, true], [844 / 390, Math.tan(27.5 * Math.PI / 180), -.81, .61, true], [4 / 3, Math.tan(27.5 * Math.PI / 180), -.81, .61, true], [390 / 844, 1, -.37, .51, false]]) {
+    for (const [aspect, tan, top, low, corner] of [[16 / 9, Math.tan(27.5 * Math.PI / 180), -.81, .61, true], [844 / 390, Math.tan(27.5 * Math.PI / 180), -.81, .61, true], [4 / 3, Math.tan(27.5 * Math.PI / 180), -.81, .61, true], [390 / 844, 1, -.37, .51, false]]) {
       const f = p.fit(aspect, tan), c = f.home, deepest = f.lens.far;
       assert.ok(Math.abs(deepest - f.reach - f.up / Math.sin(f.pitch)) < 1e-9 && far(p.page(f.about.x, f.about.z), { x: c.x, y: c.y + f.up / Math.tan(f.pitch) }) < 1e-9, 'the camera sees the ground at home');
       for (const [x, y] of read) {
         const t = y - c.y, deep = deepest - t * Math.cos(f.pitch), n = t * Math.sin(f.pitch) / deep / tan, side = (x - c.x) / deep / tan / aspect;   /* t: metres nearer than what it looks at. n: where on the screen, −1 its top, 1 its bottom */
-        assert.ok(n > top && n < low && Math.abs(side) < .96 && !(card && side < -.34 && n < -.4), `${m.id} on ${aspect.toFixed(2)}: something is out of the picture or under the writing of the screen, ${side.toFixed(2)} ${n.toFixed(2)}`);
+        assert.ok(n > top && n < low && Math.abs(side) < .96 && !(corner && side < -.34 && n < -.4), `${m.id} on ${aspect.toFixed(2)}: something is out of the picture or under the writing of the screen, ${side.toFixed(2)} ${n.toFixed(2)}`);
       }
       /* Whoever walks out of it is followed, and the picture is back where it was when he is. */
       const home = { ...f.about }, out = p.world(p.box.x + p.box.w / 2 + 25, p.box.y), back = p.world(p.box.x, p.box.y);
@@ -263,6 +263,23 @@ test('nothing of the machine lies behind a question that hangs over it, and its 
     for (const [x, y] of [...p.states.flatMap(q => [[q.x, q.y - p.r], [q.x + p.r, q.y], [q.x - p.r, q.y]]), ...p.rails(m.moves).flatMap(w => w.pts)]) { const [a, b] = on(x, y); assert.ok(!(a > taken.x0 && a < taken.x1 && b < taken.y1) && b < .8 && Math.abs(a) < .96, `${m.id} ${aspect.toFixed(2)}`); }
   }
   const p = createPlan(TOLLS, { see: [lever] }), f = p.fit(390 / 844, 1), l = p.page(lever.x, lever.z); assert.ok(Math.abs(l.x - f.home.x) / (f.lens.far - (l.y - f.home.y) * Math.cos(f.pitch)) / (390 / 844) < .91);
+});
+
+test('on a phone on its side the whole drawing lies under the band where people talk and between the two thumbs', () => {
+  for (const m of ALL) for (const [W, H] of [[844, 390], [750, 342], [667, 375], [932, 430]]) {
+    const at = (x, y) => [x / W * 2 - 1, y / H * 2 - 1], [lx, ly] = at(176, H - 163), [rx, ry] = at(W - 160, H - 235), T = Math.tan(27.5 * Math.PI / 180), thumbs = { top: 110 / H * 2 - 1, left: { x: lx, y: ly }, right: { x: rx, y: ry } };
+    const p = createPlan(m), f = p.fit(W / H, T, null, thumbs), on = (x, y) => { const t = y - f.home.y, deep = f.lens.far - t * Math.cos(f.pitch); return [(x - f.home.x) / deep / T / (W / H), t * Math.sin(f.pitch) / deep / T]; };
+    for (const [x, y] of [...p.states.flatMap(q => [[q.x, q.y - p.r], [q.x + p.r, q.y], [q.x - p.r, q.y], [q.x, q.y + p.r], ...(b => [[b.x - b.w / 2, b.y + b.h / 2], [b.x + b.w / 2, b.y + b.h / 2]])(p.label(q.id))]), ...p.rails(m.moves).flatMap(w => w.pts)]) {
+      const [a, b] = on(x, y); assert.ok(b > thumbs.top && b < 1 && Math.abs(a) < .96, `${m.id} on ${W}x${H}: under the talk or outside, ${a.toFixed(2)} ${b.toFixed(2)}`); assert.ok(!(a < lx && b > ly) && !(a > rx && b > ry), `${m.id} on ${W}x${H}: under a thumb, ${a.toFixed(2)} ${b.toFixed(2)}`);
+    }
+  }
+});
+
+test('whoever has just taken an arrow lays it nowhere until he has gone a little way with it, or a moment has passed', () => {
+  const p = createPlan(TOLLS), h = createHands(TOLLS, { plan: p, yours: {} }), s = p.socket('locked', 'a'), w = p.world(s.x, s.y), q = p.state('alarm'), there = p.world(q.x, q.y);
+  h.feel(w.x, w.z, .02); assert.equal(h.ready, false); assert.ok(h.take('locked', 'a')); h.feel(w.x, w.z, .02); assert.equal(h.ready, false, 'the second of two quick presses');
+  h.feel(w.x, w.z, .2); assert.equal(h.ready, false); h.feel(w.x, w.z, .4); assert.equal(h.ready, true, 'half a second'); h.drop(); assert.equal(h.ready, false);
+  h.take('locked', 'a'); h.feel(w.x, w.z, .02); h.feel(there.x, there.z, .1); assert.equal(h.ready, true, 'or a step');
 });
 
 test('a long name has a plate of its own, where nothing else lies', () => {

@@ -45,12 +45,11 @@ await inspect(async (page, ok) => {
   const talk = () => page.run(() => ({ typing: game.ui.typing, saying: game.ui.saying, text: document.querySelector('.talk .text').textContent }));
   await near(); await sleep(400);
   ok('the prompt is a button', await press('.prompt') && (await sleep(150), (await talk()).typing));
-  const first = (await talk()).text;
   ok('a tap on the words shows them all at once', await press('.talk') && (await sleep(80), (await talk()).saying && !(await talk()).typing));
   await page.tap(560, 90); await sleep(150);
-  /* A line that has been read leaves with a tap, and the next one is asked for. */
+  /* A line that has been read leaves with a tap, and the door can be asked again. */
   ok('a tap on the picture sends the line away', !(await talk()).saying);
-  ok('and the prompt is back for the next one', await press('.prompt') && (await sleep(150), (await talk()).typing) && (await talk()).text !== first);
+  ok('and the prompt is back, and the door speaks again', await press('.prompt') && (await sleep(150), (await talk()).typing));
   await page.run(() => { game.ui.hush(); game.warp(-7, 3.5, Math.PI, .16); }); await sleep(300);
 
   /* ---------- Pausing ---------- */

@@ -345,6 +345,7 @@ function write(text, size, attrs) {
   return t;
 }
 
+const SLIP = 16;   /* pixels a finger may slip on a circle and still mean it */
 let made = 0;
 export function createDrawing(given = {}) {
   const L = layout(given), { r, box } = L, alphabet = given.alphabet ?? [], k = U / r, n = v => +(v * k).toFixed(1);
@@ -377,10 +378,14 @@ export function createDrawing(given = {}) {
     start.setAttribute('style', `--n:${Math.ceil(2 * MARK.arm * U * 1.02)}`);
     layer.states.append(g); layer.starts.append(start);
     nodes.set(s.id, { g, start });
-    const down = e => { if (asking?.list.includes(s.id)) { e.preventDefault(); e.stopPropagation(); done(s.id); } };
+    /* The ring comes to the circle with the finger, and the answer is given when it lifts there: a swipe that began on a circle is no answer. */
+    let press = null;
+    const down = e => { if (!asking?.list.includes(s.id) || e.button) return; e.preventDefault(); e.stopPropagation(); asking.at = asking.list.indexOf(s.id); ring(); press = { id: e.pointerId, x: e.clientX, y: e.clientY }; };
+    const up = e => { const p = press; press = null; if (p?.id === e.pointerId && asking?.list.includes(s.id) && Math.hypot(e.clientX - p.x, e.clientY - p.y) < SLIP) done(s.id); }, lost = () => { press = null; };
     const over = e => { if (e.pointerType === 'mouse' && asking?.list.includes(s.id)) { asking.at = asking.list.indexOf(s.id); ring(); } };
-    hit.addEventListener('pointerdown', down); hit.addEventListener('pointerenter', over);
-    offs.push(() => { hit.removeEventListener('pointerdown', down); hit.removeEventListener('pointerenter', over); });
+    const on = { pointerdown: down, pointerup: up, pointercancel: lost, pointerenter: over };
+    for (const t in on) hit.addEventListener(t, on[t]);
+    offs.push(() => { for (const t in on) hit.removeEventListener(t, on[t]); });
   }
 
   /* ----- the arrows ----- */

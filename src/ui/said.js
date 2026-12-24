@@ -7,7 +7,7 @@
      add({ who, text, mine }, { where, task }) → the conversation it went into: { where, old, lines: [{ who, text, task, mine }] }
                     who: '' for a thought of the pigeon. mine: what the player answered. where: the name of the place.
                     task: the goal line then, or null. A new conversation begins in another place, and after APART seconds
-                    in which nothing was on the screen
+                    in which nothing was on the screen. What was said several times in a row, one line or a few of them, stands there once
      rest()         the box is empty now: the silence is counted from here
      talk           the conversation that is going on, or null     talks   all of them, the oldest first
      clear()        everything is forgotten, also what is kept
@@ -20,7 +20,7 @@
      Keys while it is open, before the game sees them: Esc, Backspace or L closes, W S and the arrows scroll, Home and End jump. */
 import { maths } from './maths.js';
 
-const KEEP = 'study-project/said', APART = 8, MOST = 600, LAST = 60;
+const KEEP = 'study-project/said', APART = 8, MOST = 600, LAST = 60, AGAIN = 6;
 const text = v => typeof v === 'string' ? v.slice(0, 2000) : '';
 
 export function createRecord({ store = () => globalThis.localStorage, now = () => performance.now() / 1000 } = {}) {
@@ -38,6 +38,9 @@ export function createRecord({ store = () => globalThis.localStorage, now = () =
     for (let i = talks.length; i-- && n > 0;) { const lines = talks[i].lines.slice(-n); n -= lines.length; out.unshift({ where: talks[i].where, lines }); }
     return out;
   };
+  const same = (a, b) => a.length === b.length && a.every((l, i) => l.who === b[i].who && l.text === b[i].text && !l.mine === !b[i].mine);
+  /** Whoever presses E once too often hears the same again. The end of a conversation that repeats what stands right before it goes. */
+  function once(lines) { for (let n = 1; n <= AGAIN && 2 * n <= lines.length; n++) if (same(lines.slice(-n), lines.slice(-2 * n, -n))) { lines.length -= n; count -= n; return; } }
   const keep = () => { try { store().setItem(KEEP, JSON.stringify(tail(LAST))); } catch { /* then it lasts as long as the page */ } };
   return {
     talks,
@@ -47,7 +50,8 @@ export function createRecord({ store = () => globalThis.localStorage, now = () =
       if (!open || open.where !== where || t - last > APART) talks.push(open = { where, lines: [] });
       open.lines.push({ who: line.who ?? '', text: String(line.text ?? ''), task: task || null, ...(line.mine && { mine: true }) });
       last = Infinity;   /* it is on the screen: no silence yet */
-      for (count++; count > MOST && talks[0] !== open;) count -= talks.shift().lines.length;
+      count++; once(open.lines);
+      for (; count > MOST && talks[0] !== open;) count -= talks.shift().lines.length;
       keep();
       return open;
     },
@@ -59,9 +63,13 @@ export function createRecord({ store = () => globalThis.localStorage, now = () =
 /** The page as HTML: one block for each conversation, and the task whenever it is another one than in the line before. */
 export function roll(talks, now = null) {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-  let out = '', was = null, old = false;
+  let out = '', was = null, old = false, last = null;
   for (const t of talks) {
     if (!t.lines.length) continue;
+    /* The same few words again after a while, and nothing in between: they stand there already. */
+    const all = `${t.where} ${!!t.old} ${JSON.stringify(t.lines.map(l => [l.who, l.text]))}`;
+    if (all === last) continue;
+    last = all;
     if (!t.old && old) out += '<p class="since">Από εδώ και κάτω: αυτή τη φορά</p>';
     old = !!t.old;
     out += `<article${t.old ? ' class="old"' : ''}>${t.where || t.old ? `<h3>${esc([t.where, t.old ? 'πριν' : ''].filter(Boolean).join(' · '))}</h3>` : ''}`;

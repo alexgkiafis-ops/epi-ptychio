@@ -115,6 +115,7 @@ kbd{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;paddin
 #ui .talk .prev{position:absolute;left:.6rem;bottom:.45rem;display:flex;align-items:center;gap:.4rem;color:var(--dim);font-style:normal;font-weight:600;font-size:.95rem;line-height:1;opacity:0;pointer-events:none;transition:opacity .15s}
 #ui .talk:is(.prior,.back) .prev{opacity:1}
 .talk .prev kbd{background:none;color:var(--dim);box-shadow:inset 0 0 0 .1rem var(--line);font-size:1.05rem;height:1.4rem;min-width:1.4rem}
+.talk .prev b{font-weight:600}
 .talk .prev i{border:.36rem solid transparent;border-right:.46rem solid var(--dim);border-left:0}
 .talk.back .prev{color:var(--yellow)}
 .talk.back .prev i{border-right-color:var(--yellow)}
@@ -145,21 +146,20 @@ kbd{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;paddin
 /* Under a finger the box itself is the button, and nothing but a small corner said so. It says it in a word, on a row of its own
    under the lines, where the ‹ stands too: somebody who has never played must not wait for a button that does not come. */
 [data-hands=touch] .talk .next b{display:block;color:var(--yellow);font-style:normal;font-weight:600;font-size:1rem;line-height:1}
-#ui[data-hands=touch] .talk{padding-bottom:2.5rem}
-#ui[data-hands=touch] .talk .next{right:.9rem;bottom:calc(.85rem + 6px);gap:.5rem}
+#ui[data-hands=touch] .talk{padding-bottom:40px}
+#ui[data-hands=touch] .talk .next{right:.9rem;bottom:calc(19px - .5rem);gap:.5rem}
 #ui[data-hands=touch] .talk.thought{min-width:11rem;padding-right:1.2rem}
 /* Under a finger the ‹ is a button of its own, tall and wide enough for a thumb. */
 #ui[data-hands=touch][data-screen=play] .talk:is(.prior,.back).on .prev{pointer-events:auto}
-[data-hands=touch] .talk:is(.prior,.back){padding-bottom:2.5rem}
-[data-hands=touch] .talk:is(.prior,.back) .next{bottom:.85rem}
-[data-hands=touch] .talk .prev{left:.2rem;bottom:0;min-width:44px;min-height:38px;padding:0 .6rem;gap:.55rem;font-size:1rem}
+#ui[data-hands=touch] .talk .prev{left:.2rem;bottom:0;min-width:44px;min-height:38px;padding:0 .6rem;gap:.55rem;font-size:1rem}
 [data-hands=touch] .talk .prev i{border-width:.5rem;border-right-width:.62rem}
 [data-hands=touch] .talk .prev::after{content:'';position:absolute;inset:-8px -10px -6px -6px}
 #ui[data-hands=touch] .talk .prev.down{color:var(--yellow)}
 .talk.thought{padding-right:4.2rem}
 /* A thought with a line before it: the ‹ has a row of its own under the words, and the box is wide enough for it and for the E. */
 #ui .talk.thought:is(.prior,.back){min-width:13.5rem;padding-bottom:2.2rem}
-#ui[data-hands=touch] .talk.thought:is(.prior,.back){padding-bottom:2.5rem}
+/* Under a finger a thought in the middle of a conversation has the same box as everything else that is said there: the ‹ stays under the thumb. */
+#ui[data-hands=touch] .talk.thought:is(.prior,.back){top:calc(var(--t) + var(--row,0px) + 1.15rem);width:min(46rem,100% - 2*var(--side));max-width:none;padding-bottom:40px}
 .trail i{position:absolute;background:var(--ink);border:.125rem solid var(--line)}
 .trail i:nth-child(1){left:-.55rem;bottom:.45rem;width:1.1rem;height:1.1rem}
 .trail i:nth-child(2){left:.45rem;bottom:1.8rem;width:.8rem;height:.8rem}
@@ -216,6 +216,15 @@ kbd.wide{min-width:4.6rem}
 .logo .tie{flex:1;height:.3em;margin-top:.05em;border:.065em solid var(--ink);background:repeating-linear-gradient(-45deg,var(--red) 0 .3em,var(--yellow) .3em .37em)}
 .tagline{margin:.55rem 0 0;padding:.3rem .9rem .42rem;background:var(--ink);font-size:1.4rem;font-weight:600;line-height:1.3}
 
+/* For whoever has played: the place he was at, and what he was about to do there. Under it «Συνέχισε», and beside that, smaller, the way through the yard. */
+.tagline.at{display:flex;align-items:baseline;gap:.15rem .8rem;max-width:min(36rem,100%);font-size:1.25rem;line-height:1.28}
+.tagline.at b{flex:none;color:var(--yellow);font:700 1.6rem/1 var(--big);letter-spacing:.03em}
+.starts{display:flex;align-items:flex-end;gap:1.4rem}
+#ui .anew{display:grid;justify-items:start;gap:.12rem;padding:.42rem .95rem .55rem;background:var(--ink);border:.125rem solid var(--line);text-align:left}
+.anew b{font-weight:600;font-size:1.05rem;line-height:1.15}
+.anew small{color:var(--dim);font-size:.82rem;line-height:1.15}
+:where([data-hands=keys]) .anew:is(:hover,:focus-visible){border-color:var(--yellow)}
+#ui[data-hands=touch] .anew{min-height:48px;align-content:center}
 /* A button is a slab of ink with a yellow face that sits up and to the left of it. Pressing pushes the face down. */
 #ui .go{position:relative;display:block;margin:1.5rem 0 0 .35rem;background:var(--ink)}
 .go .face{display:flex;align-items:center;gap:.7rem;padding:.2rem 1.5rem .5rem 1.15rem;background:var(--yellow);color:var(--ink);border:.19rem solid var(--ink);font:700 2.6rem/1 var(--big);
@@ -255,6 +264,18 @@ kbd.wide{min-width:4.6rem}
 #ui .pause .go{margin:1.3rem 0 1.1rem 1.85rem;align-self:flex-start}
 .pause .go .face{font-size:2.1rem;padding:.15rem 1.3rem .42rem 1rem}
 
+/* The strip at the lower edge while the menu goes on below it (fold() in ui.js): it covers the row that does not fit whole. It takes no room of its own. */
+.pause,.keep{--foot:1.2rem;scroll-padding-bottom:7.5rem}
+.deep{position:sticky;bottom:calc(-1*var(--foot));z-index:2;height:0}
+/* And it comes to rest where a row begins, so that the upper edge cuts none either. */
+.pause{scroll-snap-type:y mandatory}
+.pause>:is(h2,.row,.docs),.pause .here>*{scroll-snap-align:start}
+.pause h2{scroll-margin-top:var(--foot)}
+.pause .docs{scroll-margin-top:.6rem}
+.pause>.go{scroll-snap-align:start;scroll-margin-top:12rem}   /* whoever comes back up to the button comes to the very top, and is not carried past it */
+.deep p{position:absolute;left:-1rem;right:-1rem;bottom:0;display:flex;align-items:center;justify-content:center;gap:.6rem;margin:0;background:var(--ink);border-top:.0625rem solid var(--line);color:var(--yellow);font:700 1.3rem/1 var(--big);letter-spacing:.03em;cursor:pointer;visibility:hidden}
+.deep.on p{visibility:inherit}
+.deep i{border:.42rem solid transparent;border-top:.54rem solid var(--yellow);border-bottom:0}
 /* Three things lie in the menu: the crib sheet, torn from a squared notebook, the red books that were found, and the slip the office would print about you.
    Each says in a few words what is in it, so the menu is worth a look even when you only came to change the sound. */
 .docs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9rem;margin:0 0 1.1rem 1.5rem}
@@ -370,7 +391,7 @@ kbd.wide{min-width:4.6rem}
   .bar.bottom{padding:.45rem max(.75rem,env(safe-area-inset-right)) calc(.55rem + env(safe-area-inset-bottom)) max(.75rem,env(safe-area-inset-left))}
   .keys{gap:.45rem 1.4rem}
   #ui .go{margin-top:1rem}
-  .pause,.keep{padding-top:.6rem;padding-bottom:.6rem}
+  .pause,.keep{--foot:.6rem;padding-top:.6rem;padding-bottom:.6rem}
   :is(.pause,.keep)::before{content:none}
   .docs{margin-bottom:.8rem}
   .keep h2{font-size:2.6rem}
@@ -411,7 +432,9 @@ kbd.wide{min-width:4.6rem}
   .pause::before,.pause::after{content:none}
   .pause h2{flex:1 1 0;font-size:2.6rem}
   #ui .pause .go{margin:.4rem 0 .75rem}
-  .pause .row,.pause .docs,.pause .here{flex:0 0 100%}
+  .pause h2{scroll-snap-align:none!important}
+  .pause .go{scroll-snap-align:start;scroll-margin-top:calc(var(--foot) + .8rem)}
+  .pause .row,.pause .docs,.pause .here,.pause .deep{flex:0 0 100%}
   .pause .docs{margin-left:0}
   .keep::before,.keep::after{content:none}
 }
@@ -506,6 +529,7 @@ kbd.wide{min-width:4.6rem}
   #ui[data-hands=touch] .jump{bottom:calc(var(--b) + (var(--base) - var(--cap)*1.1)/2)}
   #ui[data-hands=touch] .log{top:var(--t);right:calc(var(--e) + 50px)}
   #ui[data-hands=touch] .mute{top:calc(var(--t) + 50px);right:var(--e)}
+  #ui[data-hands=touch]:is([data-talk],[data-panel]) .mute{visibility:hidden}   /* what is said or asked stands there. Afterwards it is back */
   [data-hands=touch] .dock{left:var(--l);right:var(--r);bottom:calc(var(--b) + var(--base) + 10px)}
   [data-hands=touch] .thumbs{display:grid;grid-template-columns:repeat(2,minmax(0,auto));justify-content:space-evenly}
   /* A long word for a control takes two lines here: the list must never be wider than the screen, or the whole menu is. */

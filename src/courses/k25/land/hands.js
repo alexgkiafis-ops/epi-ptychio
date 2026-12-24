@@ -13,7 +13,8 @@
                      read nothing: reading.led is the arrow.
                      An arrow with another letter than the word wants does not take him: wrong, kind 'letter', once until he is back on a disc. One that
                      begins at another disc than the word is at: kind 'away', if he stays on it for PAUSE.
-                     Without lead he walks every step himself, plate and disc, as the tests do */
+                     Without lead he walks every step himself, plate and disc, as the tests do
+     ready           may he let go of the arrow he holds? Not in the first moment, and not where he has just taken it: whoever presses twice has decided nothing */
 
 /* Degrees round the rim from where an arrow begins: within TIGHT he stands on it, within WIDE he went towards it, and it is the one the word wants. */
 const TIGHT = 17, WIDE = 45;
@@ -22,6 +23,8 @@ const TIGHT = 17, WIDE = 45;
 const EDGE = .3, NEAR = 1.1;
 /* Seconds on a plate that does not count before he is told: whoever only crosses it on his way has not chosen it. */
 const PAUSE = .7;
+/* An arrow he has just taken may be laid when he has gone so many metres with it, or after so many seconds. */
+const GONE = .5, SETTLED = .5;
 
 export function createHands(machine, { plan, yours = {}, on = {}, lead = null } = {}) {
   const key = (from, letter) => `${from} ${letter}`, ids = machine.states.map(q => q.id), alphabet = [...machine.alphabet], tell = (name, ...a) => on[name]?.(...a);
@@ -30,7 +33,7 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null } 
   let start = yours.start ? null : machine.start ?? null, finals = new Set(yours.finals ? [] : machine.finals ?? []);
   let lately = null, spent = 0;   /* the plate that does not count under his feet, and for how long */
   let busy = null, leaving = false, refused = null;   /* the arrow that takes him · he has just stepped off the disc · the arrow that would not take him */
-  let held = null, over = null, may = { arrows: true, centre: null }, R = null, wrong = null;   /* wrong: what he was told already, until he leaves it */
+  let held = null, since = 0, from0 = null, over = null, may = { arrows: true, centre: null }, R = null, wrong = null;   /* wrong: what he was told already, until he leaves it */
 
   const to = (from, letter) => laid.get(key(from, letter)) ?? null;
   const moves = () => ids.flatMap(p => alphabet.filter(l => laid.has(key(p, l))).map(l => [p, l, to(p, l)]));
@@ -39,7 +42,7 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null } 
   function grasp(from, letter) {
     if (held || !own.has(key(from, letter))) return false;
     const was = to(from, letter);
-    laid.delete(key(from, letter)); held = { from, letter };
+    laid.delete(key(from, letter)); held = { from, letter }; since = 0; from0 = null;
     tell('changed'); tell('take', { from, letter, lifted: was !== null, was });
     return true;
   }
@@ -119,6 +122,7 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null } 
   function feel(x, z, dt = Infinity) {
     const was = over;
     over = plan.disc(x, z);
+    if (held) { since += dt; from0 ??= { x, z }; if (Math.hypot(x - from0.x, z - from0.z) > GONE) since = Infinity; }
     if (!R || busy) return;
     if (!R.ready) {
       if (over !== R.at) return;
@@ -184,7 +188,7 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null } 
 
   return {
     get moves() { return moves(); }, get start() { return start; }, get finals() { return ids.filter(q => finals.has(q)); },
-    get held() { return held && { ...held }; }, get over() { return over; }, get allowed() { return may; },
+    get held() { return held && { ...held }; }, get ready() { return !!held && since >= SETTLED; }, get over() { return over; }, get allowed() { return may; },
     get missing() { return mine.filter(k => !laid.has(key(...k))); },   /* the one in his beak too */
     get machine() { return { alphabet: [...alphabet], states: [...ids], start, finals: ids.filter(q => finals.has(q)), moves: moves() }; },
     get reading() { return R && { free: R.free, word: word(), i: R.i, letter: due(), at: R.at, from: R.from, ready: R.ready, pressed: R.pressed && { ...R.pressed }, over: R.over, led: busy && { ...busy } }; },

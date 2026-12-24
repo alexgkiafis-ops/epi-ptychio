@@ -3,7 +3,7 @@
    the origin unless it says where it stands. room.js puts them into the picture: still things into one batch(), moving ones each into its own.
      createProps(at) → { house, plaque, lighthouse, boat, tree, pole, lamp, booth, … }      at: where each picture is on the sheet (look.js) */
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
-import { card, crate, join, pipe, wear } from '../../../world/kit.js';
+import { card, crate, join, part, pipe, wear } from '../../../world/kit.js';
 import { C, tones } from './look.js';
 
 const TAU = Math.PI * 2;
@@ -51,6 +51,10 @@ export function createProps(at) {
       S(wear(loft([[18.7, 1.45], [21.6, 1.45]], 8), at.pane), '#ffffff', false), P(loft([[21.6, 1.95], [21.85, 1.8], [23.6, .2], [24, .14]], 8), C.blue), P(loft([[24, .22], [24.5, .22]], 5), C.bronze, false)
     ];
   }
+
+  /** What is behind that door, and its leaf, hinged at the origin, LEAF wide along −z: both look east, and lean back as the wall does (LEAN). It opens inwards, into the dark. */
+  const LEAF = 1.22, LEAN = Math.atan2(.152, 2.6), lightDoor = [[P(bar(0, .012, 0, 2.45, -LEAF, 0), '#2a1a2e', false)],
+    [P(bar(.014, .06, .02, 2.42, -LEAF + .02, -.02), C.blue, false), ...[[.22, .98], [1.2, 2.2]].map(([a, b]) => P(bar(.06, .068, a, b, -LEAF + .16, -.16), '#2f5aa8', false)), P(bar(.068, .11, 1.02, 1.12, -LEAF + .1, -LEAF + .2), C.bronze, false)]];
 
   /** A fishing boat, its bow towards −x. rigged: a caique of 6.4 m with a mast, a furled sail, a small cabin aft and its nets on deck.
       Otherwise an open boat of 4.6 m with two thwarts, as they lie on the sand. */
@@ -137,21 +141,32 @@ export function createProps(at) {
 
   /* ---------- The tolls and the bridge ---------- */
   /** The booth of the tolls, 2.4 × 2, on the right of the lane. One pays at its window, which looks south to whoever comes up the road: a blue frame, a shelf
-      of wood that sticks out under it, and on the shelf a brass tray. Whether there is light behind the glass is for room.js (tollLight). Its flat roof has a blue edge,
-      and there is the name of the place. The door is on the side away from the lane. TOLL: how high the wall is, and the edge on it. */
+      of wood that sticks out under it, and on the shelf a brass tray. The window is a hole in the wall. Whether it is shut (tollShut) or there is light and a room behind it, where
+      Φανή can stand (tollLight), is for room.js. Its flat roof has a blue edge, and there is the name of the place. The door is on the side away from the lane. TOLL: how high the wall is, and the edge on it. */
   const TOLL = { x: 1.2, z: 1, wall: 2.68, top: 3.12, sill: 1.12, lintel: 2.12, half: .78 };
   const tollhouse = () => {
     const { x, z, wall, top, sill, lintel, half } = TOLL, box = { x0: -x, x1: x, z0: -z, z1: z };
-    return [S(crate(-x, x, 0, wall, -z, z, { all: at.wall, y: null, Y: null }), C.white), P(bar(-x - .03, x + .03, 0, .16, -z - .03, z + .03), C.stone, false),
+    const walls = shape(tri => {
+      const q = (a, b, c, d) => { const [u0, v0, u1, v1] = at.wall; tri([...a, u0, v0], [...b, u1, v0], [...c, u1, v1]); tri([...a, u0, v0], [...c, u1, v1], [...d, u0, v1]); }, h = wall;
+      q([x, 0, -z], [-x, 0, -z], [-x, h, -z], [x, h, -z]); q([x, 0, z], [x, 0, -z], [x, h, -z], [x, h, z]); q([-x, 0, -z], [-x, 0, z], [-x, h, z], [-x, h, -z]);
+      for (const [a, b, c, d] of [[-x, x, 0, sill], [-x, x, lintel, h], [-x, -half, sill, lintel], [half, x, sill, lintel]]) q([a, c, z], [b, c, z], [b, d, z], [a, d, z]);   /* round the window */
+    }, { flat: true });
+    return [S(walls, C.white), P(bar(-x - .03, x + .03, 0, .16, -z - .03, z + .03), C.stone, false),
       P(bar(-x - .14, x + .14, wall, top, -z - .14, z + .14), C.blue), P(bar(-x, x, top, top + .02, -z, z), '#dfe3ea', false),
-      S(card([-half, sill, z + .02], [half, sill, z + .02], [half, lintel, z + .02], [-half, lintel, z + .02], at.pane), '#ffffff', false),
       ...[[-half - .1, half + .1, lintel, lintel + .1], [-half - .1, -half, sill, lintel], [half, half + .1, sill, lintel]].map(([a, b, c, d]) => P(bar(a, b, c, d, z, z + .1), C.blue, false)),
       P(bar(-.98, .98, sill - .1, sill, z, z + .46), W[2]), ...[-.7, .7].map(a => P(bar(a - .04, a + .04, sill - .34, sill - .1, z, z + .3), W[0], false)),
       P(loft([[sill, .3, .15, 0, z + .26], [sill + .05, .34, .18, 0, z + .26]], 10), B[2]), P(loft([[sill + .05, .28, .13, 0, z + .26], [sill + .055, .28, .13, 0, z + .26]], 10), B[0], false),
       S(plaque('E', box, 0, 0, 1.05, 2.2, at.door, .045), '#ffffff', false), S(plaque('W', box, 0, 1.12, 1, 1, at.window), '#ffffff', false)];
   };
-  /** Its light: what one sees through the window when Φανή is there. */
-  const tollLight = () => [S(card([-TOLL.half, TOLL.sill, TOLL.z + .035], [TOLL.half, TOLL.sill, TOLL.z + .035], [TOLL.half, TOLL.lintel, TOLL.z + .035], [-TOLL.half, TOLL.lintel, TOLL.z + .035], at.payHere), '#ffffff', false)];
+  /** Its window shut: dark glass. And its light: the room one sees through the open window, with its back wall and a board to put the money on. */
+  const tollShut = () => [S(card([-TOLL.half, TOLL.sill, TOLL.z + .02], [TOLL.half, TOLL.sill, TOLL.z + .02], [TOLL.half, TOLL.lintel, TOLL.z + .02], [-TOLL.half, TOLL.lintel, TOLL.z + .02], at.pane), '#ffffff', false)];
+  const tollLight = () => {
+    const x = TOLL.x - .06, b = -TOLL.z + .06, f = TOLL.z - .01, h = TOLL.wall - .04, m = 1.02, wallOf = (skin, tint) => skin ? S(skin, tint, false) : null, plain = (s, tint) => P(s, tint, false), dot = [0, 0, 1, 1];
+    return [wallOf(card([-x, m, b], [x, m, b], [x, h, b], [-x, h, b], part(at.payHere, 0, 0, 1, .66)), '#ffffff'), plain(card([-x, 0, b], [x, 0, b], [x, m, b], [-x, m, b], dot), '#f0b24a'),
+      plain(card([-x, 0, f], [-x, 0, b], [-x, h, b], [-x, h, f], dot), '#ffdf92'), plain(card([x, 0, b], [x, 0, f], [x, h, f], [x, h, b], dot), '#ffd684'),
+      plain(card([-x, h, b], [x, h, b], [x, h, f], [-x, h, f], dot), '#fff0c4'), plain(card([-x, .02, f], [x, .02, f], [x, .02, b], [-x, .02, b], dot), '#b5742e'),
+      plain(bar(-TOLL.half, TOLL.half, TOLL.sill - .05, TOLL.sill, f - .24, f), '#c98a44')];
+  };
   /** The bar across the lane: hinged at the origin, BOOM long along −x, red and white, and its weight the other way. It is as thick as one sees from above. */
   const BOOM = 3.8, boom = () => [P(bar(-BOOM, .2, -.08, .08, -.07, .07), C.white), ...[0, 1, 2].map(i => P(bar(-BOOM + .02 + i * 1.28, -BOOM + .66 + i * 1.28, -.086, .086, -.076, .076), C.red, false)), P(bar(.2, .56, -.17, .17, -.13, .13), DARK)];
   /** What it turns on, 1.2 m up, and the fork at the other side of the lane that catches its end. */
@@ -188,6 +203,6 @@ export function createProps(at) {
   const shelf = () => [S(crate(-1.2, 1.2, .5, 2, -.18, 0, { Z: at.shelf, all: at.wood }), '#ffffff')];
   const workbench = () => [P(bar(-1.1, 1.1, .8, .88, -.4, .4), W[2]), P(bar(-1, -.9, 0, .8, -.3, .3), W[0], false), P(bar(.9, 1, 0, .8, -.3, .3), W[0], false), P(loft([[.88, .16], [.93, .16], [.96, .05]], 8), C.bronze), P(bar(.3, .7, .88, .94, -.2, .05), C.bronze)];
 
-  return { POLE, LAMP, lantern, dome, chimney, hut, wash, plaque, house, lighthouse, boat, tree, pole, lamp, lampGlass, booth, slotPost, turnBox, rotor, fence, gate, coin, leverStand, leverArm, TOLL, tollhouse, tollLight, BOOM, boom, boomPost, fork, siren, leaf, GANTRY, gantry,
+  return { POLE, LAMP, lantern, dome, chimney, hut, wash, plaque, house, lighthouse, LEAF, LEAN, lightDoor, boat, tree, pole, lamp, lampGlass, booth, slotPost, turnBox, rotor, fence, gate, coin, leverStand, leverArm, TOLL, tollhouse, tollShut, tollLight, BOOM, boom, boomPost, fork, siren, leaf, GANTRY, gantry,
     bench, table, nets, pot, crateBox, barrel, bollard, clock, telescope, book, awning, shelf, workbench, bar, cap, P, S };
 }

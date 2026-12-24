@@ -112,6 +112,11 @@
 [data-crowd] :is(.panel,.pieces){justify-content:flex-start}
 [data-crowd] .panel .asks{margin:0}
 
+/* «Άφησέ το», the button of Q, under a finger (ui.js): over what E does, always in the same place. */
+.hand{display:none}
+[data-hands=touch] .hand{display:block;position:absolute;right:var(--r);bottom:calc(var(--b) + 1.1*var(--cap) + 16px)}
+#ui[data-hands=touch] .hand .press{min-height:48px;background:var(--ink);border-color:var(--cream)}
+
 /* The word: what has been read fades, the letter being read is lit, and a small arrow under it points up at it. */
 .word .window{padding-bottom:.5rem}
 .word b.read{color:#8f7a55}
@@ -349,7 +354,10 @@
 [data-hands=touch][data-panel] .toasts{top:max(var(--top) + var(--slip),var(--t) + var(--up) + var(--panel,0px) + .6rem)}
 [data-hands=touch][data-talk] .toasts{top:max(var(--top) + var(--slip),var(--t) + var(--up) + var(--lead) + var(--said,6rem) + .5rem)}
 @media(min-height:481px) and (min-aspect-ratio:1/1){
-  /* A tablet: data-crowd as with keys */
+  /* A tablet: over a machine the question waits while somebody talks, and what is said has its place */
+  [data-hands=touch][data-machine][data-talk] .panel{opacity:0;visibility:hidden}
+  #ui[data-hands=touch][data-machine] .talk{top:calc(var(--t) + var(--row,0px) + 1.15rem)}
+  /* data-crowd as with keys */
   [data-hands=touch][data-crowd] .panel{padding-left:var(--l)}
   [data-hands=touch][data-crowd][data-task] .panel{top:var(--t);padding-left:calc(var(--l) + var(--beside,0px) + 10px)}
 }
@@ -358,7 +366,6 @@
      card of the task is open it stands to the right of it, from the top, so that both are read at once. */
   [data-hands=touch] .panel{justify-content:flex-start;padding-left:var(--l)}
   [data-hands=touch][data-task] .panel{top:var(--t);padding-left:calc(var(--l) + var(--beside,0px) + 10px)}
-  [data-hands=touch][data-crowd] .panel .press{position:absolute;right:var(--e);top:max(100% + .5rem,104px)}   /* a button: under the two in the corner */
   /* Low and wide: the card is wide, its letters a little smaller and its pieces two in a row, so that it ends above the stick. */
   [data-hands=touch] .goal.open{width:min(31rem,56%)}
   [data-hands=touch] .goal .card{padding:.3rem .7rem .45rem}
@@ -376,8 +383,9 @@
      up, the slips keep to the same gap under the panel. When the panel is so tall that no row is left
      between it and the line, they wait until the line has been read: data-full (slips() in ui.js). */
   #ui[data-hands=touch] .talk{top:auto;bottom:max(10px,env(safe-area-inset-bottom) + 6px);left:calc(var(--l) + var(--base) + 12px);right:calc(var(--r) + var(--cap) + 24px);width:auto;max-width:none;margin:0 auto}
-  #ui[data-hands=touch] .talk{padding:.8rem 1.1rem 1.95rem}
+  #ui[data-hands=touch] .talk{padding:.8rem 1.1rem 38px}
   #ui[data-hands=touch] .talk.thought{width:-webkit-fit-content;width:fit-content}
+  #ui[data-hands=touch] .talk.thought:is(.prior,.back){top:auto;width:auto;padding-bottom:38px}
   [data-hands=touch] .talk .trail{top:auto;bottom:100%}
   [data-hands=touch] .trail i:nth-child(1){top:auto;bottom:.45rem}
   [data-hands=touch] .trail i:nth-child(2){top:auto;bottom:1.8rem}
@@ -386,8 +394,21 @@
   [data-hands=touch][data-panel] .toasts{left:calc(var(--l) + var(--base) + 12px);width:calc(100% - var(--l) - var(--base) - var(--r) - var(--cap) - 36px);top:calc(var(--t) + var(--up) + var(--panel,0px) + .6rem)}
   [data-hands=touch][data-talk]:not([data-panel]) .toasts{top:calc(var(--top) + var(--slip))}
   [data-full] .toasts{visibility:hidden}
-  /* A machine that fills the low picture down to the names under its circles (data-crowd, the tolls in coast/index.js): what E does stands above the jump button. */
-  [data-hands=touch][data-crowd] .dock{left:auto;right:var(--r);bottom:calc(var(--b) + var(--cap) + 10px);max-width:16rem}
+  /* Over a machine (data-machine, ui.js). Its drawing has the picture below one band at the top, between the two thumbs. In that band stands what is said, and
+     meanwhile the task and the question wait: the name beside the words, and «πίσω» and «συνέχεια» in a row of their own under them. What E does and «Άφησέ το»
+     stand in a column over the jump button, and what E would do it with is said by the task. */
+  #ui[data-hands=touch][data-machine] .talk{top:var(--t);bottom:auto;left:var(--l);right:calc(var(--e) + 54px);display:flex;gap:.9rem;min-height:0!important;padding:.55rem .9rem 34px .75rem;text-align:left}
+  #ui[data-hands=touch][data-machine] .talk.thought{top:var(--t);width:auto;max-width:none}
+  #ui[data-hands=touch][data-machine] .talk .who{align-self:flex-start;flex:none;margin:.05rem 0 0}
+  #ui[data-hands=touch][data-machine] .talk .trail{display:none}
+  #ui[data-hands=touch][data-machine] .talk :is(.text,.old){flex:1;min-width:0;min-height:2.68em;text-wrap:wrap}
+  #ui[data-hands=touch][data-machine] .talk .next{bottom:calc(17px - .5rem)}
+  #ui[data-hands=touch][data-machine] .talk .prev{min-height:34px}
+  #ui[data-hands=touch][data-machine][data-talk] :is(.goal,.panel){opacity:0;visibility:hidden}
+  #ui[data-hands=touch][data-machine] .dock{left:auto;right:var(--r);bottom:calc(var(--b) + 1.1*var(--cap) + 12px)}
+  #ui[data-hands=touch][data-machine] .prompt{padding:5px}
+  #ui[data-hands=touch][data-machine] .prompt .what{display:none}
+  [data-hands=touch] .hand{bottom:calc(var(--b) + 1.1*var(--cap) + 66px)}
 }
 
 @media(max-aspect-ratio:1/1){
@@ -407,8 +428,10 @@
   [data-hands=touch][data-panel=word] .talk{top:calc(var(--t) + var(--row,0px) + 1.15rem)}
   [data-hands=touch][data-panel=word] .talk.thought{top:calc(var(--t) + var(--row,0px))}
   [data-hands=touch][data-panel=word]:not([data-talk]) .toasts{top:calc(var(--top) + var(--slip))}
-  /* data-crowd: a button stands over the prompt, down by the thumbs */
-  [data-hands=touch][data-crowd] .panel .press{position:absolute;right:var(--r);top:calc(100dvh - var(--t) - var(--row,0px) - var(--b) - var(--base) - 112px)}
+  /* «Άφησέ το» over the row of what E does. While somebody talks over a machine the question waits, and what is said has its place: under both, it would lie on the drawing. */
+  [data-hands=touch] .hand{bottom:calc(var(--b) + var(--base) + 68px)}
+  [data-hands=touch][data-machine][data-talk]:not([data-panel=word]) .panel{opacity:0;visibility:hidden}
+  #ui[data-hands=touch][data-machine] .talk{top:calc(var(--t) + var(--row,0px) + 1.15rem)}
   [data-hands=touch][data-panel=word][data-talk] .toasts{--lead:1.15rem}
 }
 

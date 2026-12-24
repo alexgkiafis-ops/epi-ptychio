@@ -5,6 +5,9 @@
    From KNOWN up a skill counts as learned. Below that it is missing, or shaky, which is treated the same.
 
    SKILLS                    every skill, each one after all that it needs. The shape is in the part files
+   NOTES                     names for the notebook that are no skill of their own: { 'dfa-method': 'dfa-design' }. Where the game teaches a skill in two steps, the
+                             skill has a `note`, the page of the first step, and its own words are the page with this name
+   pages(skill)              what the notebook may write of it: [[name of the note, its page]…]
    AREAS                     unit → its name for the player
    skill(id)                 the skill, or undefined
    below(id)                 ids of everything it stands on, however far down, simplest first
@@ -64,6 +67,9 @@ function under(id, into = () => true, found = new Set()) {
 }
 
 export const skill = id => by.get(id);
+
+export const NOTES = { 'dfa-method': 'dfa-design' };
+export const pages = s => s.note ? [[s.id, { ...s, ...s.note }], ...Object.entries(NOTES).filter(([, of]) => of === s.id).map(([name]) => [name, s])] : [[s.id, s]];
 
 const depths = new Map();
 export function below(id) {

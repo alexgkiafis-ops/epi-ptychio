@@ -14,6 +14,8 @@
      won(course, ids, o)  o.quiet: nobody is told about the grade   lost(course, ids, o)   stuck(course, spot)   note(course, skill)   award(course, id)   rescue(course, id)
      seen(course, scene)   saw(course, scene)
      at(course)   went(course, place)     where to go on
+     doing(course) → { place, text } | null   does(course, place, text)   where he is and what he is about to do there, for the start screen. It is written with whatever is
+                          kept next. Without a text the place alone, and what was asked of him there before still holds
      begun(course)        has anything happened in it?
      of(course)           { saved, seats, bar }, bar: how far along its way he is, 0 to 1: everybody who is awake and every step that is
                           done (`way` in places.js) counts as one, and all his skills together as one more, so every win moves it a little.
@@ -105,6 +107,7 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, came
   const lookup = (id, kind, name) => courses[id]?.[kind]?.[name] ?? (console.error(`${name} is not among the ${kind} of ${id} in src/game/places.js`), { name });
   const skill = (id, name) => { try { return known[id]?.skill(name) ?? null; } catch { return null; } };
   /** The mistakes the map can tell apart at these skills, and at what they stand on. */
+  const pages = (id, s) => known[id].pages?.(s) ?? [[s.id, s]], page = (id, name) => known[id] ? Object.values(known[id].SKILLS).flatMap(s => pages(id, s)).find(([n]) => n === name)?.[1] ?? null : null;   /* what the notebook writes: one page for each skill, or one for each step of it */
   const signs = (id, ids) => [...new Set([ids].flat().flatMap(i => [i, ...known[id].below(i) ?? []]).flatMap(i => skill(id, i)?.traps ?? []).map(t => t.sign))];
   const begun = id => { const c = save.course(id); return !!c.at || ['places', 'skills', 'notes', 'saved', 'awards', 'seen'].some(k => Object.keys(c[k]).length > 0); };
   const count = o => Object.values(o).filter(Boolean).length;
@@ -147,6 +150,8 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, came
     saw(id, scene) { save.course(id).seen[scene] = true; kept(); },
     at: id => save.course(id).at,
     went(id, place) { if (save.course(id).at !== place) { save.course(id).at = place; kept(); } },
+    doing: id => save.course(id).doing ?? null,
+    does(id, place, text = null) { const c = save.course(id); if (c.doing?.place !== place || text && c.doing.text !== text) c.doing = { place, text }; },
     kept,
     touch() { for (const id in known) settle(id); version++; },
 
@@ -173,9 +178,9 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, came
     note(id, name) {
       const { notes } = save.course(id);
       if (notes[name]) return;
-      if (known[id] && !skill(id, name)) return console.error(`No such skill: ${name}`);
+      if (known[id] && !page(id, name)) return console.error(`No such skill: ${name}`);
       notes[name] = 1; kept();
-      tell({ kind: 'note', title: skill(id, name)?.name ?? '' });
+      tell({ kind: 'note', title: page(id, name)?.name ?? '' });
     },
     award(id, name) {
       const { awards } = save.course(id), a = lookup(id, 'awards', name);
@@ -193,12 +198,12 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, came
     model(id) {
       if (!begun(id)) return null;
       const { code, name, saved, awards, seats } = courses[id], c = save.course(id), learn = learner(id), map = known[id], areas = new Map();
-      if (map) for (const s of Object.values(map.SKILLS)) {
-        if (!c.notes[s.id]) continue;
+      if (map) for (const s of Object.values(map.SKILLS)) for (const [name, p] of pages(id, s)) {
+        if (!c.notes[name]) continue;
         const area = String(s.area ?? map.AREAS?.[s.unit] ?? map.UNITS?.[s.unit] ?? s.unit ?? '');
         if (!areas.has(area)) areas.set(area, []);
-        const { id: name, name: title, simple, formal, symbols, asked, example } = s;
-        areas.get(area).push({ id: name, name: title, simple, yes: example?.yes, no: example?.no, formal, symbols, asked, strength: learn.strength(name), fresh: c.notes[name] === 1 });
+        const { name: title, simple, formal, symbols, asked, example } = p;
+        areas.get(area).push({ id: name, name: title, simple, yes: example?.yes, no: example?.no, formal, symbols, asked, strength: learn.strength(s.id), fresh: c.notes[name] === 1 });
       }
       const written = Object.keys(c.notes).filter(k => c.notes[k]);
       if (!map && written.length) areas.set('Περιμένει το δίκτυο', written.map((k, i) => ({ id: k, name: `Σημείωση ${i + 1}`, simple: i ? '' : 'Τα λόγια της δεν κατέβηκαν ακόμα. Δεν χάθηκε τίποτα: έρχονται μόλις γυρίσει το δίκτυο.', strength: 0, fresh: c.notes[k] === 1 })));

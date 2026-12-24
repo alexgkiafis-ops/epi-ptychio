@@ -3,15 +3,16 @@
    Folded it is one plain sentence, what to do next. Open, the whole problem stands under that sentence: what the machine or the
    person needs in the end (want: at most two whole sentences, the same for as long as the task lasts), the pieces of it with the ones
    that are done ticked off (parts), and what the player gets from it (why: one sentence). It opens by itself where the thing is, so
-   that nobody stands at a machine without knowing what it is for, and folds again when he walks away, so that the country is not
-   covered. The player opens and closes it himself as well, with its key or a finger on it, and his word stands until he comes to
-   the thing again, leaves it, or gets another task. On a phone on its side it folds while somebody talks or the place shows a panel:
-   they need the top there (room).
+   that nobody comes to a machine without knowing what it is for, and folds again when he walks away, so that the country is not
+   covered. While somebody talks, while a question is open, and over a machine that is seen from above it is folded and never opens by
+   itself: nothing lies over what he needs (room). The player opens and closes it himself as well, with its key or a finger on it, and
+   his word stands until he comes to the thing again, leaves it, gets another task, or something else begins there.
 
-   A mark stands over the thing to go to. When that is out of the picture it waits at the edge of the screen and points the way.
+   A mark stands over the thing to go to, on the thing itself. When that is out of the picture it waits at the edge of the screen and points
+   the way. Where a box lies over the thing there is no mark: it would point at something else, or be seen only by half (covered).
    Everything is HTML: one box, and one arrow that only ever gets a new transform. Style: play.css, «The task».
 
-   createGoal(box, pin, { live, sound, pad, room }) → {
+   createGoal(box, pin, { live, sound, pad, room, covered }) → {
      put(text | null, at, { want, why, parts })
                             the sentence, written as mathematics is everywhere (maths.js). null: none.
                             at: null, { x, y, z }, or a function that gives one (it gets a spare object to fill) or null
@@ -23,24 +24,27 @@
      text, want, why, parts   as they stand now, or null
      mark                   'seen': the arrow stands over the point. 'edge': it points out of the picture. null: there is none
    }
-   room(): may it open by itself now? pad(): { left, right, top, bottom } kept free at the edges for the arrow.
-   aim(view, lens, x, y, z, width, height, pad, out)   where the arrow goes: out.x, out.y in pixels, out.edge, and out.turn, the angle
-                            of the way there on the screen (0 right, π/2 down). pad: { left, right, top, bottom } kept free at the edges */
+   room(): may it open by itself now? true, or what is in the way: false or a word. pad(): { left, right, top, bottom } kept free at the edges for
+                            an arrow that points out of the picture.
+   covered(l, t, r, b): does a box of the screen lie there?
+   aim(view, lens, x, y, z, width, height, pad, out, rim)   where the arrow goes: out.x, out.y in pixels, out.edge, and out.turn, the angle
+                            of the way there on the screen (0 right, π/2 down). pad: { left, right, top, bottom } kept free at the edges. rim: the same for a
+                            point that is in the picture (pad, if not told): as long as it is within, the arrow stands on it */
 import { pixels } from './keys.js';
 import { figure, project } from './labels.js';
 import { maths, plain } from './maths.js';
 
 const ARROW = pixels(['..kkkkk..', '..kyyyk..', '..kyyyk..', '..kyyyk..', 'kkkyyykkk', 'kyyyyyyyk', '.kyyyyyk.', '..kyyyk..', '...kyk...', '....k....'], { k: '#1c1208', y: '#ffc42b' });
-const WIDE = 18, self = { l: 0, t: 0, r: 0, b: 0 };   /* WIDE: half of the arrow, in pixels */
+const WIDE = 18, TALL = 44, self = { l: 0, t: 0, r: 0, b: 0 };   /* WIDE: half of the arrow, in pixels, and how high it stands over its tip */
 const BOB = 5, RATE = 5.2;   /* pixels up and down, and how fast */
 const NEAR = 9, AWAY = 13;   /* metres from the thing at which the task opens, and at which it folds again */
 
 const spot = { x: 0, y: 0, d: 0, front: false };
 /** Where the mark of a point goes. In the picture: on the point. Out of it, or behind the camera: on the edge, on the side one has to turn to. */
-export function aim(view, lens, x, y, z, width, height, pad, out = {}) {
+export function aim(view, lens, x, y, z, width, height, pad, out = {}, rim = pad) {
   project(view, lens, x, y, z, spot);
   const px = (spot.x + 1) / 2 * width, py = (1 - spot.y) / 2 * height;
-  out.edge = !spot.front || px < pad.left || px > width - pad.right || py < pad.top || py > height - pad.bottom;
+  out.edge = !spot.front || px < rim.left || px > width - rim.right || py < rim.top || py > height - rim.bottom;
   if (!out.edge) { out.x = px; out.y = py; out.turn = Math.PI / 2; return out; }
   /* The way there, as the camera sees it: to its right and up. Behind the camera the picture would show it mirrored. */
   let dx = view[0] * x + view[4] * y + view[8] * z + view[12], dy = -(view[1] * x + view[5] * y + view[9] * z + view[13]);
@@ -53,7 +57,10 @@ export function aim(view, lens, x, y, z, width, height, pad, out = {}) {
   return out;
 }
 
-export function createGoal(box, pin, { live = null, sound = () => {}, pad = () => ({ left: 40, right: 40, top: 40, bottom: 40 }), room = () => true } = {}) {
+/** In the picture: with room for all of the arrow over its point. */
+const RIM = { left: WIDE, right: WIDE, top: TALL, bottom: 6 };
+
+export function createGoal(box, pin, { live = null, sound = () => {}, pad = () => ({ left: 40, right: 40, top: 40, bottom: 40 }), room = () => true, covered = () => false } = {}) {
   const $ = q => box.querySelector?.(q) ?? null;
   const words = $('.now p') ?? $('p') ?? box, head = $('.now'), wants = $('.want'), whys = $('.why span'), list = $('.parts'), arrow = pin.firstChild ?? pin, to = { x: 0, y: 0, z: 0 }, out = {};
   let text = null, at = null, mark = null, shown = '', want = null, why = null, parts = null, given = null, key = '';
@@ -63,14 +70,21 @@ export function createGoal(box, pin, { live = null, sound = () => {}, pad = () =
   const more = () => !!(want || why || parts);
   /** Open or folded, as it should be now. */
   function fit() {
-    /* Where the room for it has just gone, what he opened himself makes way too. He can open it again. */
-    const free = room();
-    if (!free && roomy) hand = null;
-    roomy = free;
+    /* Where something else has just taken its room, what he opened himself makes way too. He can open it again. */
+    const now0 = room(), free = now0 === true;
+    if (!free && now0 !== roomy) hand = null;
+    roomy = now0;
     const now = more() && (hand ?? (near && free));
     if (now === open) return;
     open = now;
     box.classList.toggle('open', open); head?.setAttribute('aria-expanded', open);
+  }
+  /** Is there a box where the arrow would be drawn? At the edge of the screen it may stand a little further along it. */
+  function hidden(o, width, height) {
+    const at = (x, y) => o.edge ? covered(x - WIDE, y - WIDE, x + WIDE, y + WIDE) : covered(x - WIDE, y - TALL, x + WIDE, y);
+    if (!at(o.x, o.y)) return false;
+    if (o.edge) for (let d = 24; d < 200; d += 24) for (const k of [-d, d]) { const up = Math.abs(Math.cos(o.turn)) > .7, x = up ? o.x : o.x + k, y = up ? o.y + k : o.y; if (x > WIDE && y > WIDE && x < width - WIDE && y < height - WIDE && !at(x, y)) { o.x = x; o.y = y; return false; } }
+    return true;
   }
   const far = p => !last || !p ? 0 : Math.hypot(p.x - last.x, p.z - last.z);
   return {
@@ -126,9 +140,10 @@ export function createGoal(box, pin, { live = null, sound = () => {}, pad = () =
       }
       if (!there) return hide();
       camera.updateMatrixWorld?.();
-      aim(camera.matrixWorldInverse.elements, camera.projectionMatrix.elements, p.x, p.y, p.z, width, height, pad(), out);
+      aim(camera.matrixWorldInverse.elements, camera.projectionMatrix.elements, p.x, p.y, p.z, width, height, pad(), out, RIM);
       const { elements: view } = camera.matrixWorldInverse, { elements: lens } = camera.projectionMatrix;
-      if (me && !out.edge && figure(view, lens, me, width, height, self) && out.x + WIDE > self.l && out.x - WIDE < self.r && out.y > self.t && out.y - 2.4 * WIDE < self.b && self.t > pad().top) out.y = self.t;
+      if (me && !out.edge && figure(view, lens, me, width, height, self) && out.x + WIDE > self.l && out.x - WIDE < self.r && out.y > self.t && out.y - 2.4 * WIDE < self.b && self.t > RIM.top) out.y = self.t;
+      if (hidden(out, width, height)) return hide();
       const now = out.edge ? 'edge' : 'seen', bob = Math.round(BOB * Math.sin(time * RATE)), x = Math.round(out.x), y = Math.round(out.y) + (out.edge ? 0 : bob - BOB);
       /* Over its point the arrow hangs with its tip on it. At the edge it lies along the way, and nods that way. */
       const turn = out.edge ? Math.round((out.turn - Math.PI / 2) * 100) / 100 : 0, step = out.edge ? bob : 0;

@@ -5,7 +5,8 @@
    The box can turn back. Every line belongs to a conversation (said.js), and while one is on the screen turn(-1) shows the
    line before it, whole and silent, and turn(1) the next one, up to the line that is being said. Meanwhile that line waits where
    it was: its letters, its clock and whoever waits for it know nothing of this. .prior on the box: there is a line to go back to.
-   .back: an older one is shown, and .prev b says which, «2 από 5» (otherwise «πίσω»). A new line, or the end of this one, ends the looking back. */
+   .back: an older one is shown, and .prev b says which, «2 από 5» (otherwise «πίσω»). A new line, or the end of this one, ends the looking back.
+   Under a finger the box never gets lower within a conversation, so the ‹ stays where the thumb is, however short the line before was. */
 import { glued, glyph, maths, plain, signs, WRAPS } from './maths.js';
 
 const STEP = 36, GAP = 16;   /* ms for a letter, and for the space between words */
@@ -22,6 +23,7 @@ const READ = 2600, PER = 38;
 export function createSpeech(box, live, on, page = null, change = null, book = null) {
   const name = box.querySelector('.who b') ?? box.querySelector('.who'), tag = box.querySelector('.who'), text = box.querySelector('.text'), past = box.querySelector('.old'), where = box.querySelector('.prev b');
   let line = null, letters = [], chars = [], due = [], first = new Set(), shown = 0, began = 0, ends = 0, timer = 0, held = null, waits = false, rests = false, whole = null;
+  let tall = 0;   /* how high the box has been in this conversation */
   let talk = null, mine = -1, at = -1;   /* the conversation, which of its lines is being said, and which older one is shown instead (−1: none) */
   const stops = new Set();   /* who holds the line: the menu, and whoever reads an older one */
 
@@ -38,6 +40,13 @@ export function createSpeech(box, live, on, page = null, change = null, book = n
     dress(l.mine ? 'Εσύ' : l.who);
     live.textContent = `Πριν, ${i + 1} από ${mine + 1}. ${l.who ? l.who + ': ' : ''}${plain(l.text)}`;
   };
+  const steady = () => {
+    const touch = page?.dataset.hands === 'touch';
+    if (!touch || mine < 1) tall = 0;
+    box.style.minHeight = tall ? `${tall}px` : '';
+    if (touch) tall = Math.max(tall, box.offsetHeight || 0);
+  };
+  globalThis.addEventListener?.('resize', () => { tall = 0; box.style.minHeight = ''; });
   const hold = why => { stops.add(why); if (line && held === null) { held = performance.now() - began; clearTimeout(timer); } };
   const go = why => { stops.delete(why); if (line && held !== null && !stops.size) { began = performance.now() - held; held = null; tick(); } };
   const leave = () => {
@@ -100,7 +109,7 @@ export function createSpeech(box, live, on, page = null, change = null, book = n
       text.replaceChildren(root);
       text.classList.remove('all');
       dress(l.who);
-      box.classList.add('on');
+      box.classList.add('on'); steady();
       live.textContent = (l.who ? l.who + ': ' : '') + plain(l.text) + (heard ? ' ' + heard : '');
       began = performance.now(); ends = 0;
       change?.();
