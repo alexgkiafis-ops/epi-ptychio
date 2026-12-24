@@ -35,7 +35,7 @@ export const BARRIERS = {
     { who: 'Φρουρός της Στοάς', voice: 'guard', text: 'Μόλις σφουγγάρισα.' },
     { who: 'Φρουρός της Στοάς', voice: 'guard', text: 'Δεν περνάει κανείς. Ούτε εγώ. Γι’ αυτό είμαι ακόμα εδώ.' },
     { who: 'Φρουρός της Στοάς', voice: 'guard', text: 'Τα παλιά θρανία περιμένουν το φορτηγό. Ο οδηγός είπε ότι έρχεται σε πέντε λεπτά.' },
-    { who: 'Φρουρός της Στοάς', voice: 'guard', text: 'Στεγνώνει. Από το πρωί. Μη ρωτάς ποιο.' }
+    { who: 'Φρουρός της Στοάς', voice: 'guard', text: 'Στεγνώνει από το πρωί. Από ποιο πρωί, μη με ρωτάς.' }
   ],
   desks: [
     { text: 'Παλιά θρανία, το ένα πάνω στο άλλο. Κλείνουν τον δρόμο για τη στοά.' },
@@ -66,57 +66,47 @@ export const THINGS = {
   note: { name: 'Χαρτί στο παρμπρίζ', verb: 'Διάβασε', barrier: 'van' }
 };
 
-/** Γιαγιά, on the kerb of the bed with the big trees (src/world/granny.js). In the order somebody needs it who knows nothing: who she is,
-    what has happened, what is asked of him, where he goes. One fact in a line (docs/places/coast.md, 6.0).
-    first: to whoever talks to her. Then she holds out the bag. then: as soon as he has taken it. turns: for whoever stays with her, one for
+/** Γιαγιά, on the kerb of the bed with the big trees (src/world/granny.js). Word for word as docs/script.md has it, «Αυλή»: whoever needs another
+    line writes it there first.
+    first: to whoever talks to her. Then she holds out the bag. then: as soon as he has taken it. turns: for whoever talks to her again, one for
     each E, the last one from then on. goals: what the goal line says in the yard. */
 export const GRANNY = {
   title: 'Γιαγιά', verb: 'Μίλα', bag: { title: 'Τσάντα', verb: 'Πάρε' },
-  /* The user's own idea, 24/12/2026, final (docs/world.md, moment 0): she knows the other world and tells the plain truth about it, and the
-     pigeon thinks she has lost it. No riddles: every word of hers turns out to be literally so. { me }: what the pigeon thinks. */
-  first: [
-    'Καλώς το παιδί μου! Ξέχασες την τσάντα σου στο σπίτι.',
-    'Σου την έφερα. Έχει και κέρματα μέσα, θα σου χρειαστούν.'
-  ],
-  then: [
-    'Και κάνε γρήγορα. Κόλλησαν όλες οι μηχανές.',
-    { me: 'Ποιες μηχανές;' },
-    'Θα σε περιμένω στον λόφο, κάτω από το πεύκο.',
-    { me: 'Εδώ δεν έχει κανέναν λόφο. Κάτι έχει μπερδέψει. Πάω στο μάθημα.' }
-  ],
-  turns: [
-    'Πήγαινε στο μάθημα, θα αργήσεις. Είναι η πόρτα με το φως.',
-    'Έφαγες τίποτα το πρωί;',
-    'Εγώ εδώ θα κάτσω, να πλέξω λίγο.'
-  ],
-  goals: { talk: 'Μίλα στη γιαγιά σου, στο παρτέρι δίπλα σου', bag: 'Πάρε την τσάντα από τη γιαγιά', door: 'Μπες στο μάθημα της Κ25: η πόρτα με το φως' },
+  /* The user's own idea, 24/12/2026, final (docs/world.md, moment 0): she knows the other world and speaks of it as of anything else, and the
+     pigeon thinks that she has mixed something up. Every word of hers turns out to be literally so. { me }: what the pigeon thinks. */
+  first: ['Καλώς το παιδί μου! Ξέχασες την τσάντα σου στο σπίτι.', 'Σου την έφερα. Έχει και κέρματα μέσα, θα σου χρειαστούν.'],
+  then: ['Και κάνε γρήγορα. Κόλλησαν όλες οι μηχανές.', { me: 'Ποιες μηχανές;' }, 'Θα σε περιμένω στον λόφο, κάτω από το πεύκο.', { me: 'Εδώ δεν έχει κανέναν λόφο. Κάτι έχει μπερδέψει. Πάω στο μάθημα.' }],
+  turns: ['Πήγαινε στο μάθημα, θα αργήσεις. Είναι η πόρτα με το φως.', 'Έφαγες τίποτα το πρωί;', 'Εγώ εδώ θα κάτσω, να πλέξω λίγο.'],
+  goals: { talk: 'Μίλα στη γιαγιά σου, δίπλα στα δέντρα', bag: 'Πάρε την τσάντα από τη γιαγιά', door: 'Μπες στο μάθημα της Κ25: η πόρτα με το φως' },
   /* What goes with a goal, for game.goal(text, { at, want, why }). bag: until he has it. door: the first time. again: he has been in the other country. */
   wants: {
-    bag: { want: 'Ξέχασες την τσάντα σου, και σου την έφερε.', why: 'Έχει μέσα κέρματα.' },
-    door: { want: 'Το μάθημα της Κ25 έχει αρχίσει.', why: 'Την Κ25 τη χρωστάς ακόμα.' },
-    again: { want: 'Στον άλλο κόσμο πας όταν σε παίρνει ο ύπνος στο θρανίο σου.', why: 'Συνεχίζεις από εκεί που είχες μείνει.' }
+    bag: { want: 'Ξέχασες την τσάντα σου και σου την έφερε.', why: 'Έχει μέσα κέρματα.' },
+    door: { want: 'Το μάθημα έχει αρχίσει.', why: 'Την Κ25 τη χρωστάς ακόμα.' },
+    again: { want: 'Στο χωριό πας όταν σε παίρνει ο ύπνος.', why: 'Συνεχίζεις από εκεί που είχες μείνει.' }
   },
-  /* He has been there and is awake again. did: what she says once, of the last thing he has repaired (`lit` of src/courses/k25/land/country.js).
-     back: whatever else she says then, one for each E, and then from the beginning. */
+  /* He has been there and is awake again, for the first time. told: she had said here that she would wait on the hill. new: he had walked past her. */
+  woke: {
+    told: ['Είδες; Σου το είπα ότι θα σε περιμένω στον λόφο.', { me: 'Μα εσύ ήσουν εδώ, στην αυλή.' }, 'Με παίρνει κι εμένα ο ύπνος, εδώ που πλέκω.'],
+    new: ['Καλώς το παιδί μου! Γύρισες;', { me: 'Μα εσύ ήσουν στον λόφο, κάτω από το πεύκο.' }, 'Με παίρνει κι εμένα ο ύπνος, εδώ που πλέκω.']
+  },
+  /* did: what she says then, once for each thing he has got going again, in the order of the road, one for each E (`lit` of
+     src/courses/k25/land/country.js). back: every other time. */
   did: {
     lighthouse: 'Μπράβο για τον φάρο! Γύρισαν όλες οι βάρκες.', tolls: 'Μπράβο! Κατέβηκε η γέφυρα.', train: 'Μπράβο! Ξεκίνησε το τρένο.',
     cable: 'Μπράβο! Ανεβαίνει πάλι το τελεφερίκ.', lights: 'Μπράβο! Άναψαν τα φώτα στο Οροπέδιο.'
   },
-  /* The scarf (docs/world.md, «Το κασκόλ»): a stripe for each region that is done, and what she says of it once, in the order of the road.
-     done: what of `lit` says that a region is done. */
-  stripes: [
-    { done: 'tolls', says: 'Για την Ακτή έβαλα μια κοραλλί λωρίδα στο κασκόλ.' }, { done: 'train', says: 'Για τον Κάμπο έβαλα μια χρυσή λωρίδα στο κασκόλ.' },
-    { done: 'cable', says: 'Για το Βουνό έβαλα μια μοβ λωρίδα στο κασκόλ.' }, { done: 'lights', says: 'Για το Οροπέδιο έβαλα μια γαλάζια λωρίδα στο κασκόλ.' },
-    { done: 'sun', says: 'Για τον Πύργο έβαλα μια σκούρα μπλε λωρίδα στο κασκόλ.' }
-  ],
+  back: 'Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος.',
+  /* The scarf (docs/world.md, «Το κασκόλ»): a stripe for each region that is done, in the order of the road, by what of `lit` says so. She says
+     nothing of it: it grows. */
+  stripes: ['tolls', 'train', 'cable', 'lights', 'sun'],
   /* The end of the story. The lecture is over: she has finished it, and it is his. She tells it, he takes it, he goes to the exam, and she waits for him. */
   end: {
-    wait: ['Το κασκόλ κοντεύει. Πήγαινε πρώτα στον πίνακα, σε περιμένουν.'],
+    wait: ['Το κασκόλ κοντεύει να τελειώσει. Πήγαινε πρώτα στον πίνακα, σε περιμένουν.'],
     first: ['Το κασκόλ τελείωσε. Είναι για σένα.', 'Στο αμφιθέατρο κάνει κρύο. Φόρεσέ το και πήγαινε να γράψεις.'],
     scarf: { title: 'Κασκόλ', verb: 'Πάρε' },
     turns: ['Σου πάει πολύ. Πήγαινε τώρα να γράψεις, κι εγώ εδώ θα είμαι.', 'Τα φώτα που άναψες φαίνονται ακόμα. Τα βλέπω από την πλατεία.', 'Έφαγες, έτσι; Με άδειο στομάχι δεν γράφει κανείς.'],
     asks: 'Σε περίμενα. Πώς πήγε η εξέταση;', passed: 'Πέρασες! Μπράβο, παιδί μου.', warm: 'Και το κασκόλ σού πάει πολύ. Κράτα το, κάνει κρύο.',
-    after: ['Νύχτωσε εκεί. Κοιμούνται όλοι με αναμμένα φώτα, χάρη σε σένα.', 'Αν θέλεις να τους δεις, κάθισε πάλι στην καρέκλα σου.', 'Έλα όποτε θέλεις. Εδώ είμαι.'],
+    after: ['Νύχτωσε εκεί. Κοιμούνται όλοι με αναμμένα φώτα, χάρη σε σένα.', 'Αν θέλεις να τους δεις, κάθισε πάλι στο θρανίο σου.', 'Έλα όποτε θέλεις. Εδώ είμαι.'],
     goals: { board: 'Μπες στην Κ25: ο καθηγητής σε περιμένει στον πίνακα', talk: 'Μίλα στη γιαγιά σου: τελείωσε το κασκόλ', scarf: 'Πάρε το κασκόλ από τη γιαγιά', hall: 'Πήγαινε στο αμφιθέατρο: η πράσινη πόρτα πριν από τη στοά', back: 'Μίλα στη γιαγιά σου, στο παρτέρι', free: 'Γράψε άλλο φύλλο στο αμφιθέατρο, ή γύρνα στην Κ25' },
     wants: {
       board: { want: 'Ο καθηγητής σε περιμένει στον πίνακα της Κ25. Θέλει την απάντησή σου στην ερώτησή του.', why: 'Με την απάντησή σου τελειώνει το μάθημα.' },
@@ -124,10 +114,7 @@ export const GRANNY = {
       hall: { want: 'Το μάθημα τελείωσε. Η εξέταση της Κ25 γίνεται τώρα, στο αμφιθέατρο.', why: 'Αν περάσεις την εξέταση, πέρασες την Κ25.' },
       back: { want: 'Η γιαγιά σου σε περίμενε όσο έγραφες. Θέλει να μάθει πώς πήγε η εξέταση.', why: 'Θα σου δείξει τι κατάφερες από την αρχή ως εδώ.' }
     }
-  },
-  /* the first time she sees him after he has been there, once, and what she says from then on */
-  awake: ['Είδες; Σου το είπα ότι θα σε περιμένω στον λόφο.', { me: 'Μα εσύ ήσουν εδώ, στην αυλή.' }, 'Με παίρνει κι εμένα ο ύπνος, εδώ που πλέκω.'],
-  back: ['Κάθισε στο θρανίο σου, και θα σε ξαναπάρει ο ύπνος.']
+  }
 };
 
 /** Buttons and labels. */

@@ -15,10 +15,12 @@
      seen(course, scene)   saw(course, scene)
      at(course)   went(course, place)     where to go on
      begun(course)        has anything happened in it?
-     of(course)           { saved, seats, bar }, bar: how strong all skills of the course are, on average, 0 to 1, so
-                          every win moves it. The same object until something in it changes, so whoever looks at every frame only has to compare
+     of(course)           { saved, seats, bar }, bar: how far along its way he is, 0 to 1: everybody who is awake and every step that is
+                          done (`way` in places.js) counts as one, and all his skills together as one more, so every win moves it a little.
+                          The same object until something in it changes, so whoever looks at every frame only has to compare
      model(course)        all of it for the notebook, see src/ui/ui.js. null before the first visit. late: true as long as the map is
-                          missing: grade and bar are then those of the last time, and the notes are there without their words
+                          missing: the grade is then that of the last time,
+                          paper: { name, points } the newest past exam, and how much of it he has written himself, 0 to 1; and the notes are there without their words
      kept()   touch()     something was changed here, or it was changed somewhere else
      read(course)         the notebook has been read: nothing in it is new any more
 
@@ -81,8 +83,8 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, came
     if (any) { raise(id, !loud); kept(); }
   }
   /** What the notebook and the yard say while the map is on its way. */
-  function remember(id) { const c = save.course(id); if (begun(id)) c.last = { grade: learner(id).grade(), bar: bar(id) }; }
-  function bar(id) {
+  function remember(id) { const c = save.course(id); if (begun(id)) c.last = { grade: learner(id).grade(), bar: strong(id) }; }
+  function strong(id) {
     const all = Object.values(known[id].SKILLS), learn = learner(id);
     return all.length ? all.reduce((n, s) => n + learn.strength(s.id), 0) / all.length : 0;
   }
@@ -109,7 +111,8 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, came
 
   function measure(id) {
     const c = save.course(id), saved = count(c.saved), seats = courses[id]?.seats ?? 0;
-    return { saved: Math.min(saved, seats), seats, bar: known[id] ? bar(id) : +c.last?.bar || 0 };
+    const way = courses[id]?.way ?? [], steps = Math.min(saved, seats) + way.filter(a => c.awards[a]).length, skills = known[id] ? strong(id) : +c.last?.bar || 0;
+    return { saved: Math.min(saved, seats), seats, bar: (steps + skills) / (seats + way.length + 1) };
   }
   function of(id) {
     const s = shown[id] ??= { version: -1, value: null };
@@ -125,6 +128,11 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, came
     const all = signs(id, ids), fit = all.includes(o.sign) ? [o.sign] : all.filter(s => s.startsWith(o.sign));
     if (fit.length !== 1) console.error(`«${o.sign}» fits ${fit.length} mistakes of ${ids}, so nobody learns from it. There are: ${all.join(' | ')}`);
     return { ...o, sign: fit.length === 1 ? fit[0] : undefined };
+  }
+  /** The newest exam the player has a hand in, and how much of it he has written. */
+  function paper(id, learn) {
+    const all = Object.entries(courses[id].written ?? {}), exam = all.map(([, w]) => w.exam).sort().at(-1); if (!exam) return null;
+    return { name: [learn?.readiness() ?? []].flat().find(e => e.id === exam)?.name ?? '', points: all.filter(([award, w]) => w.exam === exam && save.course(id).awards[award]).reduce((n, [, w]) => n + w.points, 0) };
   }
   /** What the player has written of a past exam counts there in full, whatever he could do again alone (`written` in places.js). */
   function exams(id, learn) {
@@ -200,7 +208,7 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, came
         saved: Object.keys(c.saved).filter(k => c.saved[k]).sort(first).map(k => ({ id: k, name: saved[k]?.name ?? k, line: saved[k]?.line })),
         awards: Object.entries(awards).map(([k, a]) => ({ id: k, name: a.name, text: a.text, got: c.awards[k] ?? null })),
         notes: [...areas].map(([area, items]) => ({ area, items })),
-        exams: learn ? exams(id, learn) : []
+        exams: learn ? exams(id, learn) : [], paper: paper(id, learn)
       };
     },
     read(id) {

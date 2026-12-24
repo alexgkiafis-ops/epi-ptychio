@@ -36,11 +36,21 @@ export const stretch = c => c.frame ? fit(c.frame.reach, c.frame.across, c.wide)
 
 /* yaw is the direction the camera looks along, so it stands on the other side.
    The ground stops it too, and very steep views stay closer, so it never rises above the roofs. */
-function reach(world, c, pitch, ground) {
+function reach(world, c, pitch, ground, lid) {
   const up = Math.sin(pitch), out = Math.cos(pitch);
   let max = c.frame ? c.frame.reach * stretch(c) : FAR - 2 * Math.max(0, pitch - .6);
   if (up < 0) max = Math.min(max, Math.max(.4, (c.ty - ground - LOW) / -up));
-  return cast(world, c.tx, c.ty, c.tz, -Math.sin(c.yaw) * out, up, -Math.cos(c.yaw) * out, max, MARGIN);
+  return cast(world, c.tx, c.ty, c.tz, -Math.sin(c.yaw) * out, up, -Math.cos(c.yaw) * out, max, MARGIN, lid);
+}
+
+/* world.narrow(x, z): there runs a way between walls (the ramps of the hill over the coast). There the lens stays on his side of every wall that is higher
+   than his BREAST, and does not climb over it: from the other side one saw the wall, and not him. So it comes near, looks over his head (OVER more than
+   usual), and as steeply as it takes to have him in the picture from the WAIST up. It never comes nearer to that point than ARM. TIGHT: with so much
+   room behind him all of that begins. LEVEL: whoever looks higher than this does so on purpose, and then the lens lets him. */
+const BREAST = .95, OVER = .22, WAIST = .8, ARM = .95, TIGHT = 2.2, LEVEL = .07, HALF = Math.tan((LENS.fov / 2 - 1) * Math.PI / 180);
+function steep(room) {
+  const m = (EYE + OVER - WAIST) / Math.max(.05, room);
+  return Math.max(m > HALF ? Math.atan((Math.sqrt(m * m * HALF * HALF + 4 * HALF * (m - HALF)) - m * HALF) / 2 / HALF) : 0, Math.acos(Math.min(1, room / ARM)));
 }
 
 export function look(c, dx, dy) {
@@ -78,30 +88,32 @@ export function track(c, world, who, dt, snap = false) {
     if (Math.abs(d) < 2.5) c.yaw += Math.sin(d) * 1.5 * dt;
   }
 
-  const up = c.frame ? c.frame.up : EYE, close = c.frame ? Math.min(CLOSE, c.frame.reach * stretch(c) * .9) : CLOSE;
+  const tight = !c.frame && world.narrow?.(who.x, who.z), lid = tight ? who.y + BREAST : Infinity, room = tight ? cast(world, who.x, who.y + EYE, who.z, -Math.sin(c.yaw), 0, -Math.cos(c.yaw), FAR, MARGIN, lid) : FAR;
+  const least = room < TIGHT ? steep(room) + Math.min(0, c.pitch - LEVEL) : -Infinity;
+  const up = (c.frame ? c.frame.up : EYE) + OVER * Math.max(0, Math.min(1, (TIGHT - room) / 1.1)), close = c.frame ? Math.min(CLOSE, c.frame.reach * stretch(c) * .9) : Math.min(CLOSE, room * .97);
   const a = c.frame?.about, lean = a ? a.k ?? .6 : 0;
   c.tx = a ? who.x + (a.x - who.x) * lean : who.x; c.tz = a ? who.z + (a.z - who.z) * lean : who.z;
   c.ty += (who.y + up - c.ty) * ease(13);
   const ground = Math.min(who.y, c.ty - up);
 
   /* If a wall is right behind, rise and look down instead of pressing into the player's neck. */
-  let tilt = c.pitch, room = reach(world, c, tilt, ground);
-  if (room < close) {
-    let lo = tilt, hi = null, best = room, bestTilt = tilt;
+  let tilt = Math.max(c.pitch, least), back = reach(world, c, tilt, ground, lid);
+  if (back < close) {
+    let lo = tilt, hi = null, best = back, bestTilt = tilt;
     for (let p = tilt; p < STEEP;) {
       p = Math.min(STEEP, p + .1);
-      const r = reach(world, c, p, ground);
+      const r = reach(world, c, p, ground, lid);
       if (r > best) { best = r; bestTilt = p; }
       if (r >= close) { hi = p; break; }
       lo = p;
     }
-    if (hi !== null) for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; reach(world, c, m, ground) >= close ? hi = m : lo = m; }
+    if (hi !== null) for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; reach(world, c, m, ground, lid) >= close ? hi = m : lo = m; }
     tilt = hi ?? bestTilt;
   }
   c.tilt += (tilt - c.tilt) * ease(tilt > c.tilt ? 12 : 5);
-  room = reach(world, c, c.tilt, ground);
-  /* In at once, out slowly. */
-  c.reach = room < c.reach ? room : c.reach + (room - c.reach) * ease(4);
+  back = reach(world, c, c.tilt, ground, lid);
+  /* In at once, out slowly. Where there is only air over a wall it need not be at once. */
+  c.reach = back > c.reach ? c.reach + (back - c.reach) * ease(4) : tight ? Math.min(reach(world, c, c.tilt, ground), c.reach + (back - c.reach) * ease(14)) : back;
 
   c.x = c.tx - Math.sin(c.yaw) * Math.cos(c.tilt) * c.reach;
   c.y = c.ty + Math.sin(c.tilt) * c.reach;

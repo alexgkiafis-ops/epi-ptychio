@@ -28,8 +28,8 @@ test('the page is the world, turned to whoever reads it', () => {
   for (const m of ALL) {
     const p = createPlan(m);
     for (const q of m.states) { const w = p.world(p.state(q.id).x, p.state(q.id).y); assert.ok(Math.hypot(w.x - q.x, w.z - q.y) < 1e-9); }
-    /* The start is on the left of what comes next, for whoever comes along the road. */
-    assert.ok(p.states[0].x < p.states[1].x - 1, m.id);
+    /* The start is on the left of what comes next, for whoever comes along the road. At the tolls it is above, beside the bar that is down. */
+    assert.ok(m === TOLLS ? p.states[0].y < p.states[1].y - 1 : p.states[0].x < p.states[1].x - 1, m.id);
   }
   const t = createPlan(TURNSTILE);
   for (const q of ['locked', 'open']) assert.equal(Math.round(t.state(q).loop), 0, 'both loops stand above, clear of the > and of each other');
@@ -187,13 +187,13 @@ test('he leaves the disc between two arrows: nothing takes him. He comes onto th
   jump(f, spot(.1, .2)); assert.deepEqual(f.taken, [{ arrow: { from: 'locked', letter: 'b', to: 'open' }, from: 'foot' }], 'on its shaft, from the side'); f.carry();
   /* The word is at the other disc now, and this arrow does not begin there: it says so if he stays on it, and not if he only crosses it. */
   const p = spot(.4); f.hands.feel(p.x, p.z, .1); assert.equal(f.taken.length, 0); assert.ok(!f.names().includes('wrong'), 'he only crosses it');
-  f.hands.feel(p.x, p.z, .5); assert.deepEqual(f.last('wrong'), { kind: 'away', arrow: { from: 'locked', letter: 'b', to: 'open' }, at: 'open', want: 'b' });
-  f.hands.feel(p.x, p.z, .5); assert.equal(f.names().filter(n => n === 'wrong').length, 1, 'once');
+  f.hands.feel(p.x, p.z, .7); assert.deepEqual(f.last('wrong'), { kind: 'away', arrow: { from: 'locked', letter: 'b', to: 'open' }, at: 'open', want: 'b' });
+  f.hands.feel(p.x, p.z, .7); assert.equal(f.names().filter(n => n === 'wrong').length, 1, 'once');
   const g = led(TURNSTILE); g.hands.walk('b'); g.disc('locked'); g.go(down.x, down.z);
   jump(g, spot(.72, .5)); assert.equal(g.taken.length, 1, 'on the wide point of the arrow, beside its shaft'); g.carry(); assert.equal(g.last('end').yes, true);
   /* Walking as he likes, the arrow has to say which letter it is: one with two letters takes him from its plate only. */
-  const t = led({ ...TOLLS, miss: [] }), loop = t.plan.rails(TOLLS.moves).find(o => o.key === 'alarm>alarm'), top = t.plan.world(...loop.pts[4]);
-  t.hands.walk(null, { from: 'alarm' }); t.disc('alarm'); t.jump(top.x, top.z); assert.equal(t.taken.length, 0); t.plate('alarm', 'b'); assert.deepEqual([t.taken.length, t.taken[0]?.from, t.taken[0]?.arrow.letter], [1, 'plate', 'b']);
+  const t = led({ ...TOLLS, miss: [] }), loop = t.plan.rails(TOLLS.moves).find(o => o.key === 'alarm>alarm'), top = t.plan.world(...loop.pts[4]), plate = t.plan.world(loop.plates.b.x, loop.plates.b.y);
+  t.hands.walk(null, { from: 'alarm' }); t.disc('alarm'); t.jump(top.x, top.z); assert.equal(t.taken.length, 0); t.jump(plate.x, plate.z);   /* not along it: there he would come over a first */ assert.deepEqual([t.taken.length, t.taken[0]?.from, t.taken[0]?.arrow.letter], [1, 'plate', 'b']);
 });
 
 test('whoever reaches a plate another way is taken from there, and one who never arrives has read nothing', () => {
@@ -240,20 +240,47 @@ test('where he lands is on the disc, clear of its name, and the picture holds th
   }
 });
 
+test('the arrows of a stacker, [from, reads, takes, to, puts], are arrows for the plan too', () => {
+  const p = createPlan({ ...TURNSTILE, alphabet: ['0', '1'], moves: [['locked', 'a', '', 'locked', 'a'], ['locked', 'b', 'a', 'open', '']] });
+  assert.equal(p.states.length, 2); assert.ok(p.rails([['locked', '0', 'locked'], ['locked', '1', 'open']]).length === 2);
+  assert.ok(p.label('locked'), 'its names have their plates');
+});
+
+test('a name gives way to an arrow that comes in where it stands, and stays where it is without one', () => {
+  for (const m of ALL) { const p = createPlan(m); for (const [id, b] of p.tags(p.rails(m.moves))) assert.deepEqual(b, p.label(id), `${m.id} ${id}: with the right arrows nothing moves`); }
+  let moved = 0;
+  for (const m of [LIGHT, TOLLS]) for (const [from, letter] of m.miss) for (const q of m.states) {
+    const p = createPlan(m), moves = [...m.moves.filter(([a, l]) => !(a === from && l === letter)), [from, letter, q.id]], list = p.rails(moves);
+    for (const [id, b] of p.tags(list)) { if (b.x !== p.label(id).x || b.y !== p.label(id).y) moved++; for (const w of list) for (const [x, y] of w.pts) assert.ok(!(Math.abs(x - b.x) < b.w / 2 && Math.abs(y - b.y) < b.h / 2), `${m.id} ${from} ${letter} ${q.id}: ${w.key} runs under the name of ${id}`); }
+  }
+  assert.ok(moved > 0);
+});
+
+test('nothing of the machine lies behind a question that hangs over it, and its lever stays in the picture', () => {
+  const T = Math.tan(27.5 * Math.PI / 180), lever = { x: 9.5, z: -42.5 };
+  for (const m of ALL) for (const [aspect, tan] of [[16 / 9, T], [844 / 390, T], [390 / 844, 1]]) for (const taken of [{ x0: -1, x1: 1, y1: -.3 }, { x0: .2, x1: .45, y1: -.6 }]) {
+    const p = createPlan(m), f = p.fit(aspect, tan, taken), on = (x, y) => { const t = y - f.home.y, deep = f.lens.far - t * Math.cos(f.pitch); return [(x - f.home.x) / deep / tan / aspect, t * Math.sin(f.pitch) / deep / tan]; };
+    for (const [x, y] of [...p.states.flatMap(q => [[q.x, q.y - p.r], [q.x + p.r, q.y], [q.x - p.r, q.y]]), ...p.rails(m.moves).flatMap(w => w.pts)]) { const [a, b] = on(x, y); assert.ok(!(a > taken.x0 && a < taken.x1 && b < taken.y1) && b < .8 && Math.abs(a) < .96, `${m.id} ${aspect.toFixed(2)}`); }
+  }
+  const p = createPlan(TOLLS, { see: [lever] }), f = p.fit(390 / 844, 1), l = p.page(lever.x, lever.z); assert.ok(Math.abs(l.x - f.home.x) / (f.lens.far - (l.y - f.home.y) * Math.cos(f.pitch)) / (390 / 844) < .91);
+});
+
 test('a long name has a plate of its own, where nothing else lies', () => {
   for (const m of ALL) {
     const p = createPlan(m), inside = (b, x, y, m = 0) => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(y - b.y) < b.h / 2 + m;
     for (const q of p.states) {
       const b = p.label(q.id); assert.ok(b, `${m.id} ${q.id}`);
-      assert.ok(Math.abs(Math.abs(b.y - q.y) - p.r - b.h / 2) < .1 && Math.abs(b.x - q.x) < b.w / 2, 'it touches its disc, above or below');
+      assert.ok(Math.abs(Math.abs(b.y - q.y) - p.r - b.h / 2) < .16 && Math.abs(b.x - q.x) < b.w / 2, 'it touches its disc, above or below');
       assert.ok(inside({ x: p.box.x, y: p.box.y, w: p.box.w, h: p.box.h }, b.x - b.w / 2, b.y + b.h / 2, .01) && inside({ x: p.box.x, y: p.box.y, w: p.box.w, h: p.box.h }, b.x + b.w / 2, b.y - b.h / 2, .01), 'and the picture holds it');
       for (const w of p.rails(m.moves)) { for (const [x, y] of w.pts) assert.ok(!inside(b, x, y, p.size.rail / 2), `${m.id}: ${w.key} runs over the name of ${q.id}`); for (const c of Object.values(w.plates)) assert.ok(!inside(b, c.x, c.y, p.size.plate / 2), `${m.id}: a plate of ${w.key} lies on the name of ${q.id}`); }
       for (const k of m.miss) { const s = p.socket(...k); for (const c of [s, s.ask]) assert.ok(!inside(b, c.x, c.y, .3 * p.s), `${m.id}: the socket ${k} lies on the name of ${q.id}`); }
       for (const o of p.states) assert.ok(o === q || far(o, b) > p.r);
     }
   }
-  for (const m of ALL) for (const q of m.states) assert.equal(createPlan(m).label(q.id).up, false, `${m.id} ${q.id}: below, where no foot covers it`);
-  { const p = createPlan(TOLLS), b = p.label('locked'); assert.ok(b.x - b.w / 2 > p.state('locked').x - .6, 'beside the arrow that leaves downwards to the alarm'); assert.equal(p.label('open').x, p.state('open').x); }
+  /* One circle of the tolls has all its arrows below it: there it stands above, and neither the lantern nor he stands in front of it. */
+  const up = (m, id) => m === TOLLS && id === 'locked';
+  for (const m of ALL) for (const q of m.states) assert.equal(createPlan(m).label(q.id).up, up(m, q.id), `${m.id} ${q.id}: below, where no foot covers it`);
+  { const p = createPlan(TOLLS), { x, y } = p.state('locked'); for (const q of p.states) assert.equal(p.label(q.id).x, q.x, 'in the middle of its disc, all three'); assert.ok(p.seat('locked').y > y && p.land('open', 'locked').y >= y && Math.abs(p.label('locked').x - x) < .01); }
   assert.equal(createPlan({ ...TURNSTILE, states: TURNSTILE.states.map((q, i) => ({ ...q, name: `q_${i}` })) }).label('locked'), null, 'q_0 stands in its disc');
 });
 

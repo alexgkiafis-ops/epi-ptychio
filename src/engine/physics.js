@@ -15,6 +15,8 @@ const CLIMB = .5;
 
 /** Convex polygon from [x, z] points in any winding. `extra` may carry tag, barrier, surface, and
     cam: false   the camera passes through
+    cam: 'foot'  only the camera of somebody who stands at the foot of it, in a narrow way, stops there (lid of cast)
+    cam: 'out'   the other way round: only that of somebody who is in no narrow way
     keep: .05    the camera stays this much further away than usual, for ledges the feet do not care about
     veil: true   the other way round: stops the camera but not the feet, and lets go of whoever stands inside it */
 export function poly(points, y0, y1, extra = {}) {
@@ -99,12 +101,14 @@ export function floorAt(world, x, z, r, y) {
   return top;
 }
 
-/** Distance along a ray (unit direction) to the first solid grown by `margin`, or `max`. Skips solids with cam: false. */
-export function cast(world, x, y, z, dx, dy, dz, max, margin) {
+/** Distance along a ray (unit direction) to the first solid grown by `margin`, or `max`. Skips solids with cam: false.
+    lid: whatever is higher than this goes on up to the sky: a wall that nobody looks over from its foot. */
+export function cast(world, x, y, z, dx, dy, dz, max, margin, lid = Infinity) {
   let hit = max;
   if (world.ground) for (let t = 0; t < hit; t += .3) if (world.ground(x + dx * t, z + dz * t) > y + dy * t - margin) { hit = Math.max(0, t - .15); break; }
   for (const s of world.solids) {
-    if (s.cam === false) continue;
+    const tall = s.y1 > lid && !s.veil;
+    if (s.cam === false || s.cam === 'foot' && !tall || s.cam === 'out' && lid < Infinity) continue;
     const side = margin + (s.keep ?? 0);
     let a = 0, b = hit;
     const clip = (dist, slope) => {
@@ -114,7 +118,7 @@ export function cast(world, x, y, z, dx, dy, dz, max, margin) {
       if (slope < 0) { if (t > a) a = t; } else if (t < b) b = t;
       return a < b;
     };
-    if (!clip(s.y0 - margin - y, -dy) || !clip(y - s.y1 - margin, dy)) continue;
+    if (!clip(s.y0 - margin - y, -dy) || !tall && !clip(y - s.y1 - margin, dy)) continue;
     if (s.edges === undefined) {
       const ox = x - s.x, oz = z - s.z, R = s.r + margin, A = dx * dx + dz * dz, B = ox * dx + oz * dz, C = ox * ox + oz * oz - R * R;
       if (A < 1e-9) { if (C > 0) continue; } else {

@@ -39,6 +39,11 @@
                       width and height are the size of the picture in CSS pixels (the window, if left out).
                       world: { solids } of the place (src/engine/physics.js). With it, a label behind a wall is not shown.
      area(text)      where he has just come to, at the bottom left for three seconds
+     lift(where)     the lower middle of the picture belongs to a machine for now, so what is said stands at the 'top' or in the lower
+                      'right' corner. null: where it always does. With keys only: under a finger it is at the top anyway. By itself the box
+                      moves aside when it has lain on the player's character for a moment, and stays there until that conversation is over
+     over()          what lies on the picture and would hide a face behind it: [{ l, r, b, t }] of the task, the panel and the talk box, from -1
+                      to 1 as the camera counts. It reads the page, so it is asked once for each speaker and not in every frame
      goal(text | null, at, { want, why, parts })   the task (goal.js): what to do now, in one sentence at the top left, a mark over the
                       point `at` of the 3D, and under the sentence, when it is open, what is wanted in the end, its pieces and why.
                       → true if the sentence changed. aim: { text, mark, want, why, parts, open } as it stands now, for the tools.
@@ -61,7 +66,7 @@
      stick(at, dx, dy)  the thumb on the picture (src/engine/touch.js): at { x, y } is the middle of the stick in the window,
                       dx, dy how far its knob is pushed. at null: nobody holds it, and it goes back to its corner.
    and listens through `on`:
-     on.settings      { music 0–1, effects 0–1, mute, lines: 'auto'|'normal'|'low', mouse .2–3, fps }
+     on.settings      { music 0–1, effects 0–1, mute, lines: 'auto'|'sharp'|'normal'|'low', mouse .2–3, fps }
      on.set(name, value)   on.start()   on.resume()
      on.jump()   on.act(from) (what E does; from is 'talk' for a finger on the talk box, which only sends the line on)   on.pause()   from the buttons under a finger
      on.sound(name)   'hover', 'click', 'back', 'tick' (slider moved)
@@ -71,7 +76,8 @@
                       { course: { code, name }, grade: 0…10, bar: 0…1, saved: [{ id, name, line }], seats: 12,
                         awards: [{ id, name, text, got: date | null }],
                         notes: [{ area, items: [{ id, name, simple, yes, no, formal, symbols: [[sign, words]], asked: ['2024-06 1α'], strength: 0…1, fresh }] }],
-                        exams: [{ id: '2026-06', name: 'Ιούνιος 2026', share: 0…1 }] }
+                        exams: [{ id: '2026-06', name: 'Ιούνιος 2026', share: 0…1 }],
+                        paper: { name: 'Ιούνιος 2026', points: 0…1 } or null: the exam he is filling in, and what he has written of it }
      on.where()       the name of the place the player is in, for the page of what was said
      on.said(yes)     the player asked for the page «Τι ειπώθηκε», or to close it. Answer with ui.said(…)
      on.book(tab)     the player pressed «Το σκονάκι» ('notes'), «Βιβλία» ('books') or «Πρόοδος» ('progress') in the menu, or asked to close it (null).
@@ -88,11 +94,11 @@ import { createAsk } from './ask.js';
 import { createBook } from './book.js';
 import { createGoal } from './goal.js';
 import { BASE, HALT, JUMP, KEYS, KNOB, LOUD, QUIET, SAID } from './keys.js';
-import { createLabels } from './labels.js';
+import { createLabels, figure } from './labels.js';
 import { maths } from './maths.js';
 import { rows, steer, wire } from './options.js';
 import { shelf } from './books.js';
-import { many, mark, tally } from './sheet.js';
+import { many, percent, tally } from './sheet.js';
 import { createRecord, createSaid } from './said.js';
 import { createSpeech } from './speech.js';
 import { createToasts } from './toast.js';
@@ -191,7 +197,7 @@ export function createUI(root, on) {
   const [heard, news] = root.querySelectorAll('.sr[aria-live]');
   /* Everything that is said is written down as it comes, and the page that shows it is built the first time somebody asks for it. */
   const record = createRecord(), pages = createSaid(root, { record, sound: n => on.sound(n), shut: () => (on.said ?? ui.said)(false), task: () => ui.aim });
-  const speech = createSpeech(talk, heard, on, root, () => { if (!speech.saying) { record.rest(); voice.put(null); } slips(); },
+  const speech = createSpeech(talk, heard, on, root, () => { low_ = null; if (!speech.saying) { record.rest(); voice.put(null); } slips(); },
     l => { voice.put(l.at ?? null); return record.add(l, { where: on.where?.() ?? '', task: goal.text }); });
   const asker = createAsk($('.ask'), { speech, live: heard, on, root, talk });
   const labels = createLabels($('.labels')), toasts = createToasts($('.toasts'), news), leap = $('.jump');
@@ -209,7 +215,29 @@ export function createUI(root, on) {
   const talked = () => { if (speech.saying) spoken = performance.now(); return performance.now() - spoken < 700; };
   /* A phone has the talk box at the top, under the task: while somebody talks the card is folded, or the two together cover what is
      being talked about. On its side the panel needs the top as well. Over a sheet of the exam nothing lies but the sheet (data-exam). */
-  const goal = createGoal($('.goal'), $('.aim'), { live: news, sound: n => on.sound(n), pad, room: () => !(root.dataset.hands === 'touch' && (talked() || low.matches && shownPanel) || root.hasAttribute('data-exam')) });
+  /* On a wide screen it stays, and the camera puts whoever talks beside it (over). Where a machine has the camera and his head is under
+     the card all the same, the card folds until he has finished. */
+  let veiled = 0;
+  const veils = () => {
+    if (!talked()) veiled = 0; else if (veiled < 1e9 && goal.open && voice.under(room.beside, room.task)) { veiled ||= performance.now(); if (performance.now() - veiled > 900) veiled = 1e9; } else if (veiled < 1e9) veiled = 0;
+    return veiled === 1e9;
+  };
+  const goal = createGoal($('.goal'), $('.aim'), { live: news, sound: n => on.sound(n), pad, room: () => !(veils() || root.dataset.hands === 'touch' && (talked() || low.matches && shownPanel) || root.hasAttribute('data-exam')) });
+  /* On a computer what is said stands at the bottom, where nothing happens. Seen from far above, the pigeon may be right there, small, on the circle
+     that is being talked about: then the box goes into the lower right corner, or to the top if he is there, and stays until the
+     conversation is over (data-aside, play.css). */
+  const self = { l: 0, t: 0, r: 0, b: 0 }, UP = 400;   /* ms */
+  let lifted = null, aside_ = null, since = 0, low_ = null;   /* low_: where the box is while it stands below */
+  const rise = to => { if (to === aside_) return; aside_ = to; since = 0; if (to) root.dataset.aside = to; else delete root.dataset.aside; };
+  const heights = (camera, width, height, me) => {
+    if (root.dataset.hands === 'touch' || asker.asking || !talked() || root.hasAttribute('data-exam')) return rise(null);
+    if (aside_) return;
+    if (lifted) return rise(lifted);
+    if (!me || !speech.saying || talk.classList.contains('thought')) return;
+    low_ ??= talk.getBoundingClientRect();
+    const on = figure(camera.matrixWorldInverse.elements, camera.projectionMatrix.elements, me, width, height, self) && self.b - self.t < height * .3 && self.r > low_.left && self.l < low_.right && self.b - (self.b - self.t) * .3 > low_.top - 12 && self.t < low_.bottom;
+    if (!on) since = 0; else if (!since) since = performance.now(); else if (performance.now() - since > UP) rise(self.r < width * .56 ? 'right' : 'top');
+  };
   /* The mark of who talks may stand higher than the arrow of the goal: it is small, and a head far away is near the top of the picture. */
   const upper = { left: 0, right: 0, top: 0, bottom: 0 };
   const voice = createVoice($('.voice'), $('.talk .far'), { pad() { const e = pad(); upper.left = e.left; upper.right = e.right; upper.bottom = e.bottom; upper.top = 34; return upper; } });
@@ -293,7 +321,7 @@ export function createUI(root, on) {
     crib.parentNode.classList.toggle('fresh', t.fresh > 0);
     books.textContent = unread ? many(unread, 'αδιάβαστο', 'αδιάβαστα') : found.length ? many(found.length, 'βιβλίο', 'βιβλία') : 'Κανένα ακόμα';
     books.parentNode.classList.toggle('fresh', unread > 0);
-    slip.textContent = t.grade === null ? 'Τίποτα ακόμα' : `${mark(t.grade)} στα 10`;
+    slip.textContent = t.grade === null ? 'Τίποτα ακόμα' : `${percent(t.bar)} του μαθήματος`;
     $('.doc .meter i').style.setProperty('--k', t.bar);
   };
 
@@ -434,7 +462,7 @@ export function createUI(root, on) {
     return [thumb, $('.jump'), $('.halt'), sign, skip, prompt].filter(el => el !== prompt || el.classList.contains('on')).map(el => el.getBoundingClientRect()).filter(r => r.width)
       .map(r => [r.left - CLEAR, r.top - CLEAR, r.right + CLEAR, r.bottom + CLEAR]);
   };
-  addEventListener('resize', () => { stale = true; });
+  addEventListener('resize', () => { stale = true; low_ = null; });
   /* The talk box of a phone stands under the panel, and the slips under both, so each has to know how tall the one above it is.
      The browser says so when that changes: nothing is measured by us. Only those who ask are told, not #ui: a custom property
      that changes on the root has every element under it styled again, the whole notebook included. */
@@ -506,7 +534,7 @@ export function createUI(root, on) {
       }
       prompt.classList.toggle('on', !!p);
       /* Beside a line that rests, E is the prompt's now: the box takes its own E away, so that one thing answers to the key. */
-      talk.classList.toggle('yield', !!p);
+      talk.classList.toggle('yield', !!p); stand.classList.toggle('lifted', !!p);
       stale = true;
     },
 
@@ -526,6 +554,11 @@ export function createUI(root, on) {
     get waiting() { return speech.waiting; },   /* the line stays until E or a tap: then nothing else is offered to E */
     finish: speech.finish,
     hush() { asker.cancel(); speech.hush(); },
+    lift(where) { lifted = where ?? null; },
+    over() {
+      const boxes = [row, room.open && card, shownPanel, speech.saying && talk].filter(Boolean).map(e => e.getBoundingClientRect()).filter(b => b.width);
+      return boxes.map(b => ({ l: b.left / innerWidth * 2 - 1, r: b.right / innerWidth * 2 - 1, t: 1 - b.top / innerHeight * 2, b: 1 - b.bottom / innerHeight * 2 }));
+    },
     area(text) { const a = $('.area'); a.textContent = text; a.classList.remove('on'); void a.offsetWidth; a.classList.add('on'); news.textContent = text; },
 
     ask(line, answers) {
@@ -555,7 +588,8 @@ export function createUI(root, on) {
       if (el) stand.replaceChildren(el); else cleared = later(() => stand.replaceChildren(), 200);
       stand.inert = !el;
       stand.classList.toggle('on', !!el);
-      root.toggleAttribute('data-panel', !!el);
+      /* 'word': a word that is being read, with its buttons. On a phone held upright that stands down by the thumbs (play.css). */
+      if (el) root.dataset.panel = el.querySelector?.('.word') && !el.querySelector('.asks') ? 'word' : ''; else delete root.dataset.panel;
       slips();
     },
 
@@ -570,6 +604,7 @@ export function createUI(root, on) {
     place(camera, width = innerWidth, height = innerHeight, wide = 1, world = null, me = null) {
       if (stale && !held) labels.keep(zones());
       labels.place(camera, width, height, wide, world, me);
+      heights(camera, width, height, me);
       goal.place(camera, width, height, performance.now() / 1000, me);
       voice.place(camera, width, height, performance.now() / 1000, me, world);
     },

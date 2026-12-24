@@ -1,10 +1,9 @@
 /* How the coast looks (docs/places/coast.md, 3): coral. Sky, haze and distance are one hue, the sea is darker, and on it stand white houses, warm
    where the low sun reaches them and blue violet in the shade, blue doors, bronze machines, red books. Here are the colours, the light that is baked into everything still, the
-   pictures that things wear, the white water at the beach and the shadows. room.js and props.js build with it.
+   pictures that things wear, and the shadows. The sky, the water and all that is far: land/country.js. room.js and props.js build with it.
 
      C                 the colours            bake(normal, position)   the light of a sun that stands low in the west, for batch()
      createLook() → { mat: { sheet, plain, cobble, flag, sand, field, plaster }, at: { name: [u0, v0, u1, v1] } }   at: where a picture is on the sheet
-     createSea()  → { foam(x0, x1, z), tick(time) }   white water along a beach. The sky, the sea and all that is far: land/country.js
      createShade(casts, { area }) → { mesh, at(x, z) }  every shadow of the place as one picture on the ground, and how light it is at a point */
 import * as THREE from 'three';
 import { flat } from '../../../engine/batch.js';
@@ -85,6 +84,15 @@ const PICTURES = {
   }, { grain: 5 }),
   /* A lantern room: panes between bronze bars. Dark: nobody is at home. */
   pane: () => paint(32, 32, [C.glass, '#55507a', C.ink, ...BRASS], (g, w, h) => { fill(g, w, h, '#55507a', C.glass); g.fillStyle = BRASS[1]; g.fillRect(0, 0, w, 2); g.fillRect(0, h - 2, w, 2); for (let x = 0; x < w; x += 8) g.fillRect(x, 0, 1, h); }, { grain: 4 }),
+  /* Behind the window of the tolls: warm light, a lamp that hangs, the back wall with its hooks and papers, and the glass open at the bottom, where one hands the money in. */
+  payHere: () => paint(56, 36, ['#fff6d2', '#ffe9a0', '#ffd772', '#f0b24a', '#b5742e', C.ink, '#fffaf0', C.blue], (g, w, h) => {
+    fill(g, w, h, '#ffe9a0', '#ffe9a0', '#ffd772'); g.fillStyle = '#fff6d2'; g.beginPath(); g.ellipse(w / 2, 5, 17, 11, 0, 0, 7); g.fill();
+    g.fillStyle = C.ink; g.fillRect(w / 2 - .5, 0, 1, 4); g.fillStyle = '#b5742e'; g.fillRect(w / 2 - 4, 4, 8, 2); g.fillStyle = '#fffaf0'; g.fillRect(w / 2 - 2, 6, 4, 2);
+    for (const [x, y, a, b] of [[6, 7, 7, 9], [15, 9, 6, 7], [40, 7, 10, 7]]) { g.fillStyle = '#b5742e'; g.fillRect(x, y, a, b); g.fillStyle = '#fffaf0'; g.fillRect(x + 1, y + 1, a - 2, b - 2); }
+    g.fillStyle = '#f0b24a'; g.fillRect(0, h - 11, w, 11); g.fillStyle = '#b5742e'; g.fillRect(0, h - 12, w, 1);
+    g.fillStyle = C.blue; g.fillRect(0, h - 10, 17, 1.4); g.fillRect(w - 17, h - 10, 17, 1.4); g.beginPath(); g.arc(w / 2, h - 1, 12.4, Math.PI, 0); g.lineTo(w / 2 + 11, h); g.arc(w / 2, h - 1, 11, 0, Math.PI, true); g.fill();
+    g.fillStyle = 'rgba(255,255,255,.55)'; g.beginPath(); g.moveTo(3, 22); g.lineTo(17, 1); g.lineTo(21, 1); g.lineTo(7, 22); g.fill();
+  }, { grain: 3 }),
   clock: () => paint(32, 32, [...WHITE, C.ink, C.bronze, BRASS[1]], (g, w, h) => {
     g.fillStyle = BRASS[1]; g.fillRect(0, 0, w, h); g.fillStyle = C.ink; g.beginPath(); g.arc(16, 16, 15, 0, 7); g.fill(); g.fillStyle = WHITE[3]; g.beginPath(); g.arc(16, 16, 13.4, 0, 7); g.fill();
     g.fillStyle = C.ink; for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.fillRect(Math.round(15.5 + Math.sin(a) * 11.4 - (i % 3 ? 0 : .5)), Math.round(15.5 - Math.cos(a) * 11.4 - (i % 3 ? 0 : .5)), i % 3 ? 1 : 2, i % 3 ? 1 : 2); }
@@ -132,29 +140,6 @@ export function createLook() {
   return { at: s.at, mat: { sheet: sheetMat, plain, thin: thin(flat()), thinSheet: thin(flat(s.map)), cobble: rep(stones(C.cobble, 8, 6.4, 6)), plaster: rep(plaster()), flag: rep(stones(C.flag, 64 / 6, 8, 5)), thinFlag: thin(rep(stones(C.flag, 64 / 6, 8, 5))), sand: rep(sandy()), field: rep(wheat()) } };
 }
 
-/* ---------- The sea ---------- */
-export function createSea() {
-  /* Short strokes of light, as on the road of gold under the sun. */
-  const strokes = sheet(32, 64), g = strokes.getContext('2d'), q = dice(9);
-  for (let y = 0; y < 64; y++) for (let n = 0; n < 3; n++) { const x = 16 + (q() + q() + q() - 1.5) * 15, wd = 2 + q() * 5; g.fillStyle = q() < .35 ? C.sun : C.gold; if (q() < .62) g.fillRect(Math.round(x - wd / 2), y, Math.round(wd), 1); }
-  const gold = texture(strokes, { mips: false });
-  gold.repeat.set(1, 20);
-  /** White water where the sea runs up the sand: a strip along x. */
-  const foam = (x0, x1, z, wide = 1.8) => {
-    const g = new THREE.PlaneGeometry(x1 - x0, wide).rotateX(-Math.PI / 2).translate((x0 + x1) / 2, .03, z), uv = g.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (x1 - x0) / 9, uv.getY(i) * wide / 250);
-    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: gold, color: '#ffe6dc', transparent: true, depthWrite: false, fog: false }));
-    m.name = 'coast foam'; m.matrixAutoUpdate = false; m.renderOrder = -3;
-    return m;
-  };
-  let beat = -1;
-  return {
-    foam,
-    /** Water moves like everything here: a few times a second, in steps. */
-    tick(time) { const b = Math.floor(time * 3); if (b === beat) return; beat = b; gold.offset.y = -(b % 64) / 64; }
-  };
-}
-
 /* ---------- Shadows ---------- */
 const TAU = Math.PI * 2, PX = 3;   /* pixels for a metre: large soft squares */
 /** casts: [{ box: [x0, x1, z0, z1], h } | { round: [x, z, r], h } | { clear: [x, z, r] }], on ground of one height. A thing of height h throws its
@@ -171,9 +156,9 @@ export function createShade(casts, { area, y = 1, long = 1.5, most = 12, cell = 
   g.globalCompositeOperation = 'destination-out';
   for (const s of casts) if (s.clear) { const [x, z, r] = s.clear; g.beginPath(); g.arc(X(x), Z(z), r * PX, 0, TAU); g.fill(); }
   const data = g.getImageData(0, 0, w, h).data, dark = (i, j) => i >= 0 && j >= 0 && i < w && j < h && data[(j * w + i) * 4 + 3] > 127;
-  /* Hard squares: what the brush left half dark is made dark or clear. */
-  const img = g.getImageData(0, 0, w, h); for (let i = 3; i < img.data.length; i += 4) img.data[i] = img.data[i] > 127 ? 255 : 0; g.putImageData(img, 0, 0);
-  const map = new THREE.CanvasTexture(c); map.name = 'coast shade'; map.magFilter = map.minFilter = THREE.NearestFilter; map.generateMipmaps = false;
+  /* Hard squares: what the brush left half dark is made dark or clear. One byte for each, and not four: it says only whether there is shade. */
+  const bits = new Uint8Array(w * h); for (let b = 0; b < h; b++) for (let a = 0; a < w; a++) bits[(h - 1 - b) * w + a] = data[(b * w + a) * 4 + 3] > 127 ? 255 : 0;
+  const map = new THREE.DataTexture(bits, w, h, THREE.RedFormat); map.name = 'coast shade'; map.magFilter = map.minFilter = THREE.NearestFilter; map.needsUpdate = true;
   /* Only the squares of ground that have a shadow in them are drawn. */
   const pos = [], uv = [], n = cell * PX;
   for (let j = 0; j < h; j += n) for (let i = 0; i < w; i += n) {
@@ -183,7 +168,8 @@ export function createShade(casts, { area, y = 1, long = 1.5, most = 12, cell = 
     for (const [a, b] of [[i, j1], [i1, j1], [i1, j], [i, j1], [i1, j], [i, j]]) { pos.push(x0 + a / PX, y + .012, z0 + b / PX); uv.push(a / w, 1 - b / h); }
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, color: '#2f2a80', transparent: true, opacity: .32, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ alphaMap: map, color: '#3d2aa8', transparent: true, opacity: .36, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+  mesh.material.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <alphamap_fragment>', 'diffuseColor.a *= texture2D(alphaMap, vAlphaMapUv).r;'); };
   mesh.name = 'coast shade'; mesh.matrixAutoUpdate = false; mesh.renderOrder = 1;
   return { mesh, at: (x, z) => dark(Math.floor(X(x)), Math.floor(Z(z))) ? .62 : 1 };
 }

@@ -6,7 +6,7 @@
      name:k25[,x,z,yaw,pitch]               the same as place/k25
      name:say,…                             any of these while pressing E: name:say,x,z,yaw,pitch or name:say,place/k25,x,z,yaw,pitch
      name:title                             the start screen      name:menu   the pause menu
-   Options: --size=1280x720  --phone (touch screen, 844x390 unless told otherwise)  --no-ui  --solids (draws what you can bump into)
+   Options: --size=1280x720  --phone (touch screen, 844x390 unless told otherwise)  --sharp (the picture as most players see it)  --no-ui  --solids (draws what you can bump into)
             --info (draw calls, triangles and memory of the pictures)  --save=progress.json (the world as this progress left it)
    For a picture in the middle of something that happens, play up to it: tools/play.mjs. */
 import { mkdir, readFile } from 'node:fs/promises';
@@ -20,7 +20,7 @@ const phone = 'phone' in opt, [width, height] = (opt.size ?? (phone ? '844x390' 
 const TABS = 3;   /* at once: each is a whole game, and more of them run out of memory */
 await mkdir(folder, { recursive: true });
 
-const site = await serve(), chrome = await launch({ width, height, phone });
+const site = await serve(), chrome = await launch({ width, height, phone, lines: 'sharp' in opt ? 'sharp' : 'normal' });
 const loaded = 'window.game && document.fonts.ready.then(() => true)';
 
 /** All tabs have one storage between them, so this is done once, before any of them. */

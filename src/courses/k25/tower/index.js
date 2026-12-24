@@ -471,7 +471,7 @@ export async function createPlace(game) {
     spot('crate', P.crate, 'Πάρε', 'Τρίτη λάμπα', takeLamp, () => !!mem.halting && !mem.lamp && !lampOn()),
     spot('hook', P.hook, 'Κρέμασε', 'Τρίτη λάμπα', hangs, () => lampOn()),
     spot('boat', P.boat, 'Μπες', 'Βάρκα', boat, () => !!mem.night),
-    ...[['halting', P.bookHalting], ['reductions', P.bookReductions]].map(([id, p]) => spot(`book-${id}`, p, 'Πάρε', 'Εγχειρίδιο', () => { collectBook(game, id); room.book(id, false); }, () => !hasBook(game, id)))
+    ...[['halting', P.bookHalting], ['reductions', P.bookReductions]].map(([id, p]) => spot(`book-${id}`, p, 'Πάρε', 'Βιβλίο', () => { collectBook(game, id); room.book(id, false); }, () => !hasBook(game, id)))
   );
   const lanterns = createLanterns(game, room, { tell, busy: () => !free() || talking || !!film, helped(i) { if (help !== i) return; help = null; after('granny', LANTERN.back); } });
   own_.push(...lanterns.spots); fill();

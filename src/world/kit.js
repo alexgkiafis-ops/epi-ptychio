@@ -22,8 +22,8 @@ export const tones = (c, ...ks) => ks.map(k => tone(c, k));
 
 /* ---------- Lettering ---------- */
 
-/* Two capitals that turn into boxes when they are this small. */
-const DRAWN = { 'Δ': ['..#..', '..#..', '.#.#.', '.#.#.', '#...#', '#...#', '#####'], 'Ω': ['.###.', '#...#', '#...#', '#...#', '.#.#.', '.#.#.', '##.##'] };
+/* Capitals that turn into boxes when they are this small. */
+const DRAWN = { 'Δ': ['..#..', '..#..', '.#.#.', '.#.#.', '#...#', '#...#', '#####'], 'Ω': ['.###.', '#...#', '#...#', '#...#', '.#.#.', '.#.#.', '##.##'], 'Ψ': ['#.#.#', '#.#.#', '#.#.#', '.###.', '..#..', '..#..', '..#..'] };
 const BOX = 192, pad = sheet(BOX, BOX), pg = pad.getContext('2d', { willReadFrequently: true }), glyphs = new Map();
 /* One letter as a list of pixels. It is drawn twice as large and halved, on whichever half-pixel makes it sharpest,
    because the font's squares do not always start on a whole pixel. */

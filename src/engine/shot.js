@@ -8,7 +8,8 @@
    and goes from one to the next without a jump, whatever moves meanwhile. No three.js, so the tests can stand in every corner.
    aside(): for ordinary talk, where the camera stays the player's: the yaw to swing it to, so that the face of whoever talks is seen.
    toward(): the same for somebody who talks from far away: the yaw from which he stands in the picture.
-   free(): is nothing that stands between a lens and a point? Both use it, so that no post, booth or sign is in front of who talks. */
+   free(): is nothing that stands between a lens and a point? Both use it, so that no post, booth, sign or neighbour is in front of who
+   talks. And neither lets him stand under what lies on the picture: the talk box, the open card of the task, a panel (over). */
 import { SIDE, fit, stretch } from './camera.js';
 import { cast } from './physics.js';
 
@@ -104,14 +105,25 @@ export function portrait(world, of, player, o, yaw, wide) {
 /* ---------- Whoever talks is seen ---------- */
 /* How far round to try, the nearest first. NEAR: metres beyond which a face is too small to turn for. The face has to be inside this
    share of the picture: EDGE to the sides (an upright phone has no room to give away), TOP and BOTTOM from its middle (the talk box is
-   below, the goal above). It is never shown from behind: from there a face is the back of a head. */
-const SWINGS = Array.from({ length: 20 }, (_, i) => i * .13).flatMap(a => a ? [a, -a] : [0]), NEAR = 7, EDGE = .8, TOP = .74, BOTTOM = .5, GAP = .02, TIGHTLY = .9;
-const THIN = .12, FAT = .5, OWN = .45;   /* metres. THIN: what stands is this much wider for the eye than for the feet. FAT: so much air a good view keeps from it, for the roofs
-                                             and boards that hang over a wall. OWN: the end of the way belongs to the one looked at, with his seat or his counter */
+   below, the goal above). It is never shown from behind: from there a face is the back of a head, and from the side only where nothing
+   better is found (AWAY, in radians of swing). HEAD: whoever talks turns his head to the player by this share of the way (actor.js). */
+const SWINGS = Array.from({ length: 20 }, (_, i) => i * .13).flatMap(a => a ? [a, -a] : [0]), NEAR = 7, EDGE = .8, TOP = .74, BOTTOM = .5, GAP = .02, TIGHTLY = .9, HEAD = .66, AWAY = .8;
+const THIN = .12, FAT = .5, OWN = .45, BODY = .7;   /* metres. THIN: what stands is this much wider for the eye than for the feet. FAT: so much air a good view keeps from it, for the roofs
+                                             and boards that hang over a wall. OWN: the end of the way belongs to the one looked at, with his seat or his counter.
+                                             BODY: a character so near the point is the one looked at himself */
+/** The picture of a camera that turns round c.tx, c.ty, c.tz: a, tilt: its angles, room: how far back it stands. → see(x, y, z), which
+    gives a point to the side, up, and how deep, the first two as tangents. */
+function pose(c, a, tilt, room) {
+  const sa = Math.sin(a), ca = Math.cos(a), sin = Math.sin(tilt), cos = Math.cos(tilt), ex = c.tx - sa * cos * room, ey = c.ty + sin * room, ez = c.tz - ca * cos * room;
+  return { a, sa, ca, room, ex, ey, ez, see: (x, y, z) => { const dx = x - ex, dy = y - ey, dz = z - ez, deep = dx * sa * cos - dy * sin + dz * ca * cos; return [(dz * sa - dx * ca) / deep, (dx * sa * sin + dy * cos + dz * ca * sin) / deep, deep]; } };
+}
+/** over: what lies on the picture, [{ l, r, b, t }] from -1 to 1. Is a head of that size, all in the same measure, under any of it? */
+const under = (over, x, y, w, h) => over.some(o => x + w > o.l && x - w < o.r && y + h > o.b && y - h < o.t);
 
 /** Is the way from a lens at ex, ey, ez to the point x, y, z free of everything that stands, with `grow` metres to spare? The camera's own
     arm goes through posts, booths, signs and benches (cam: false), so that it does not jump; a face behind one of them is hidden all
-    the same, so here they count. Characters do not: they move, and the one looked at is one of them. Makes nothing new. */
+    the same, so here they count. So does another character who stands in the way, but not the one looked at. world.blocks, if somebody
+    has gathered it (sight.js): what is only seen and never felt, a board, a roof, a sail. Makes nothing new. */
 export function free(world, ex, ey, ez, x, y, z, grow = THIN) {
   const dx = x - ex, dy = y - ey, dz = z - ez, d = Math.hypot(dx, dy, dz);
   if (d <= OWN) return true;
@@ -119,7 +131,7 @@ export function free(world, ex, ey, ez, x, y, z, grow = THIN) {
   if (world.ground) for (let t = .5; t < d - OWN; t += .5) if (world.ground(ex + dx * t / d, ez + dz * t / d) > ey + dy * t / d) return false;
   for (let i = 0; i < solids.length; i++) {
     const s = solids[i];
-    if (s.tag === 'actor' || s.x0 > x1 || s.x1 < x0 || s.z0 > z1 || s.z1 < z0) continue;
+    if (s.x0 > x1 || s.x1 < x0 || s.z0 > z1 || s.z1 < z0 || s.tag === 'actor' && (Math.hypot(s.x - x, s.z - z) < BODY || Math.hypot(s.x - ex, s.z - ez) < s.r + .3)) continue;
     /* a to b: the part of the way, 0 at the lens and 1 at the point, that is inside this solid */
     let a = 0, b = end;
     if (Math.abs(dy) < 1e-9) { if (ey < s.y0 || ey > s.y1) continue; }
@@ -139,7 +151,7 @@ export function free(world, ex, ey, ez, x, y, z, grow = THIN) {
     }
     if (a < b) return false;
   }
-  return true;
+  return !(grow === THIN && world.blocks?.(ex, ey, ez, x, y, z, OWN));
 }
 /** A head, `half` metres wide across the way the lens looks (sa, ca), and the pigeon's own head: are both seen from the lens?
     0: no. 1: yes. 2: yes, and with air around the way to each, so that no roof or board hangs into the picture in front of them. */
@@ -153,23 +165,21 @@ function seen(world, ex, ey, ez, F, half, sa, ca, player) {
     edges and of whatever stands in between (free)? Then null. Otherwise the yaw from which it is: over the shoulder that leaves the
     face free, the nearest one where the camera has room. null also if he is too far away to matter, or no place shows him.
     c: the camera. lens: { fov, aspect } of the picture, so that an upright phone gets its own answer.
-    of: { x, y, z, yaw, tall } as an actor has them, or with at: { x, y, z }, the middle of his head. player: { x, y, z, yaw }. */
-export function aside(world, c, lens, of, player) {
+    of: { x, y, z, yaw, tall } as an actor has them, or with at: { x, y, z }, the middle of his head. player: { x, y, z, yaw }.
+    over: what lies on the picture and would cover him, see under(). */
+export function aside(world, c, lens, of, player, over = []) {
   const tall = of.tall ?? 1.7, k = tall / 1.7, rf = FACE.half * k;
   const F = of.at ?? { x: of.x + Math.sin(of.yaw) * FACE.out * k, y: (of.y ?? 0) + tall * .82, z: of.z + Math.cos(of.yaw) * FACE.out * k };
   if (Math.hypot(F.x - player.x, F.z - player.z) > NEAR) return null;
   const ty = Math.tan(lens.fov * Math.PI / 360), tx = ty * lens.aspect * (lens.aspect < 1 ? .96 : EDGE), sin = Math.sin(c.tilt), cos = Math.cos(c.tilt), most = Math.max(c.reach, 2.7);
-  const turned = of.yaw !== undefined, ox = turned ? Math.sin(of.yaw) : 0, oz = turned ? Math.cos(of.yaw) : 0;
+  const turned = of.yaw !== undefined, looks = turned ? of.yaw + HEAD * Math.max(-1.5, Math.min(1.5, turn(of.yaw, Math.atan2(player.x - of.x, player.z - of.z)))) : 0, ox = turned ? Math.sin(looks) : 0, oz = turned ? Math.cos(looks) : 0;
   const parts = PLAYER.map(([ahead, half, low, high]) => [player.x + Math.sin(player.yaw) * ahead, player.z + Math.cos(player.yaw) * ahead, half, player.y + low, player.y + high]);
   let best = null, least = Infinity;
   for (const d of SWINGS) {
     if (Math.abs(d) > least) break;
-    const a = c.yaw + d, sa = Math.sin(a), ca = Math.cos(a), room = Math.min(most, cast(world, c.tx, c.ty, c.tz, -sa * cos, sin, -ca * cos, most, MARGIN));
-    const ex = c.tx - sa * cos * room, ey = c.ty + sin * room, ez = c.tz - ca * cos * room;
-    /* a point of the world in the picture: to the side, up, and how deep, as tangents */
-    const see = (x, y, z) => { const dx = x - ex, dy = y - ey, dz = z - ez, deep = dx * sa * cos - dy * sin + dz * ca * cos; return [(dz * sa - dx * ca) / deep, (dx * sa * sin + dy * cos + dz * ca * sin) / deep, deep]; };
-    const [fx, fy, deep] = see(F.x, F.y, F.z), size = rf / deep;
-    let good = deep > 1 && Math.abs(fx) + size < tx && fy + size < ty * TOP && fy - size > -ty * BOTTOM && (ex - F.x) * ox + (ez - F.z) * oz > -.15 * deep;
+    const a = c.yaw + d, { sa, ca, ex, ey, ez, room, see } = pose(c, a, c.tilt, Math.min(most, cast(world, c.tx, c.ty, c.tz, -Math.sin(a) * cos, sin, -Math.cos(a) * cos, most, MARGIN)));
+    const [fx, fy, deep] = see(F.x, F.y, F.z), size = rf / deep, front = turned ? ((ex - F.x) * ox + (ez - F.z) * oz) / deep : 1;
+    let good = deep > 1 && Math.abs(fx) + size < tx && fy + size < ty * TOP && fy - size > -ty * BOTTOM && front > -.1 && !under(over, fx / (ty * lens.aspect), fy / ty, size / (ty * lens.aspect), size / ty);
     for (let i = 0; good && i < parts.length; i++) {
       const [px, pz, half, low, high] = parts[i], [sx, lo, near] = see(px, low, pz), hi = see(px, high, pz)[1];
       /* the tip of a beak may touch the edge of a face, a body may not */
@@ -178,38 +188,46 @@ export function aside(world, c, lens, of, player) {
     }
     const air = good ? seen(world, ex, ey, ez, F, rf, sa, ca, player) : 0;
     if (!air) continue;
-    if (!d && air > 1) return null;
+    if (!d && air > 1 && front > .2) return null;
     /* a little further round is better than pressed against a wall, or under what hangs from one */
-    const cost = Math.abs(d) + (most - room) * .45 + (air > 1 ? 0 : TIGHTLY);
+    const cost = Math.abs(d) + (most - room) * .45 + (air > 1 ? 0 : TIGHTLY) + (front > .2 ? 0 : AWAY);
     if (cost < least) { least = cost; best = d ? a : null; }
   }
   return best;
 }
 
 /* Beyond NEAR no face can be read, but one still wants to know who it is that talks and where he stands. SEEN: the share of the
-   picture, from its middle, in which he counts as found. OFFS: where the camera may put him, as shares of half the picture to one side,
-   the best first: beside the pigeon, not behind it. REACH: metres beyond which the camera stays where it is: the talk box says how far
-   he is. TIGHT: with less room than this behind the pigeon the camera climbs and looks at the floor (camera.js), which shows nobody. */
-const SEEN = .6, OFFS = [.3, -.3, .45, -.45, .15, -.15, .55, -.55], REACH = 60, TIGHT = 2.7;
-/** Somebody talks from further away than a face can be read (aside() said null). The yaw to swing the camera to, so that he stands in
-    the picture beside the pigeon with nothing in front of either, or null: he is close, he is seen already, he is too far away to turn
-    for, or no place the camera could take shows him: a wall close behind the pigeon, or something that stands in the way from everywhere.
-    Then the mark over his head and the name on the talk box say where he is (src/ui/voice.js). It tries the side he is on first.
-    world, c, lens, of, player: as for aside(). */
-export function toward(world, c, lens, of, player) {
+   picture, from its middle, in which he counts as found. OFFS: how far to one side of him the camera may look, as shares of half of what
+   it sees, the best first: he stands beside the pigeon, not behind it, and on a phone held upright that takes more. REACH: metres beyond which the camera stays where it is: the talk box says how far
+   he is. TIGHT: with less room than this behind the pigeon the camera climbs and looks at the floor (camera.js), which shows nobody.
+   LEVEL: how far down the camera may look at somebody far away, who stands near the top of the picture. */
+const SEEN = .8, OFFS = [.3, -.3, .45, -.45, .15, -.15, .6, -.6, .8, -.8], REACH = 60, TIGHT = 2.7;
+export const LEVEL = .2;
+/** Somebody talks from further away than a face can be read (aside() said null). The yaw to swing the camera to, while its gaze is lifted
+    to LEVEL, so that he stands in the picture beside the pigeon with nothing in front of either and nothing over him. Or null: he is
+    close, he is seen already, he is too far away to turn for, or no place the camera could take shows him: a wall close behind the
+    pigeon, or something that stands in the way from everywhere. Then the mark over his head and the name on the talk box say where he is
+    (src/ui/voice.js). It tries the side he is on first. world, c, lens, of, player, over: as for aside(). */
+export function toward(world, c, lens, of, player, over = []) {
   const p = of.at ?? of, far = Math.hypot(p.x - player.x, p.z - player.z);
   if (far <= NEAR || far > REACH) return null;
   const F = of.at ?? { x: of.x, y: (of.y ?? 0) + (of.tall ?? 1.7) * .82, z: of.z };
-  const half = Math.atan(Math.tan(lens.fov * Math.PI / 360) * lens.aspect), to = Math.atan2(p.x - c.tx, p.z - c.tz), off = turn(c.yaw, to);
-  const sin = Math.sin(c.tilt), cos = Math.cos(c.tilt), most = Math.max(c.reach, 2.7), side = Math.sign(off) || 1;
-  const from = a => {
-    const sa = Math.sin(a), ca = Math.cos(a), room = Math.min(most, cast(world, c.tx, c.ty, c.tz, -sa * cos, sin, -ca * cos, most, MARGIN));
-    return { a, room, air: seen(world, c.tx - sa * cos * room, c.ty + sin * room, c.tz - ca * cos * room, F, .3, sa, ca, player) };
+  const ty = Math.tan(lens.fov * Math.PI / 360), tx = ty * lens.aspect, half = Math.atan(tx), to = Math.atan2(p.x - c.tx, p.z - c.tz), off = turn(c.yaw, to);
+  const most = Math.max(c.reach, 2.7), side = Math.sign(off) || 1;
+  /* air: 0 if he cannot be seen from there: something is before him, the pigeon itself is, or a box lies over him. */
+  const from = (a, tilt) => {
+    const sin = Math.sin(tilt), cos = Math.cos(tilt), q = pose(c, a, tilt, Math.min(most, cast(world, c.tx, c.ty, c.tz, -Math.sin(a) * cos, sin, -Math.cos(a) * cos, most, MARGIN)));
+    const [x, y, deep] = q.see(F.x, F.y, F.z), size = .3 / deep, [mx, high, near] = q.see(player.x, player.y + 1.85, player.z), low = q.see(player.x, player.y, player.z)[1];
+    const hid = deep < 1 || Math.abs(x) > tx * SEEN || y > ty * .96 || under(over, x / tx, y / ty, size / tx, size / ty) || Math.abs(x - mx) < .42 / near + size && y < high + size && y > low;
+    return { a, room: q.room, air: hid ? 0 : seen(world, q.ex, q.ey, q.ez, F, .3, q.sa, q.ca, player) };
   };
-  if (Math.abs(off) < half * SEEN) return null;
+  if (from(c.yaw, c.tilt).air) return null;
   let best = null;
+  const tilt = Math.min(c.tilt, LEVEL);
+  /* Was it only that he looked at the ground? Then his gaze is lifted, and nothing turns. */
+  if (tilt < c.tilt && from(c.yaw, tilt).air) return c.yaw;
   for (const o of OFFS) {
-    const s = from(to - side * o * half);
+    const s = from(to - side * o * half, tilt);
     if (s.room < Math.min(TIGHT, most - .05) || !s.air) continue;
     /* Where the arm of the camera is cut short it stands against a wall, under whatever hangs from that: such a place is taken last. */
     if (s.air > 1 && s.room > most - .3) return s.a;

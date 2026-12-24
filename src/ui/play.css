@@ -81,6 +81,8 @@
   opacity:0;transform:translateY(-.4rem);transition:opacity .15s,transform .15s}
 .panel.on{opacity:1;transform:none}
 .panel>*{max-width:100%}
+/* Beside the open card the row of the sentence is taken by the card alone, so the panel begins at the very top there. */
+@media(min-width:901px){[data-hands=keys][data-task] .panel{top:max(.6rem,env(safe-area-inset-top))}}
 /* One that has gone is still there while it fades, and for that long nothing in it can be pressed, whatever the place's own style says
    (ui.js makes it inert as well). Otherwise a button nobody sees would take the tap, and a drag from there would not turn the camera. */
 #ui .panel:not(.on) *{pointer-events:none!important}
@@ -105,6 +107,10 @@
 #ui .press{display:flex;align-items:center;gap:.55rem;min-height:2.6rem;padding:.3rem .8rem .4rem .5rem;background:var(--ink);border:.125rem solid var(--line);font-weight:600;line-height:1.15;touch-action:manipulation}
 #ui .press:active{background:var(--yellow);border-color:var(--yellow);color:var(--ink)}
 #ui .press:disabled{opacity:.45}
+/* Beside a machine that fills the picture (data-crowd, the tolls in coast/index.js): in the middle, the question and the button under it would lie on the bar and on
+   whoever goes under it. So both stand on the left, under the sentence of the task or beside its card. */
+[data-crowd] :is(.panel,.pieces){justify-content:flex-start}
+[data-crowd] .panel .asks{margin:0}
 
 /* The word: what has been read fades, the letter being read is lit, and a small arrow under it points up at it. */
 .word .window{padding-bottom:.5rem}
@@ -223,6 +229,20 @@
 .voice>i{position:absolute;left:-1rem;top:-1.64rem;width:2rem;height:1.64rem}
 .voice.edge>i{left:-.85rem;top:-.7rem;width:1.7rem;height:1.4rem}
 
+/* ---------- The talk box, out of the way of a machine (data-aside, ui.js) ---------- */
+/* In the lower right corner, narrower, or at the top: beside the open card of the task or under its sentence, and under a panel. Then
+   the prompt has the bottom of the screen again. */
+@media(min-width:901px){
+  [data-hands=keys][data-aside] .talk{animation:high .18s var(--out)}
+  [data-hands=keys][data-aside=right] .talk{left:auto;right:1rem;width:min(31rem,39vw)}
+  [data-hands=keys][data-aside=right][data-talk] .dock{right:1rem}
+  [data-hands=keys][data-aside=top] .talk{bottom:auto;top:calc(1.9rem + var(--goal,0px) + var(--shown,0px));left:var(--beside,0px);right:0}
+  [data-hands=keys][data-aside=top][data-task] .talk{top:calc(1.9rem + var(--shown,0px))}
+  [data-hands=keys][data-aside=top][data-panel] .talk{--shown:calc(var(--panel,0px) + .4rem)}
+  [data-hands=keys][data-aside=top][data-talk] .dock{bottom:1.1rem;left:.75rem;right:.75rem;justify-content:center}
+}
+@keyframes high{from{opacity:0;transform:translateY(-.6rem)}}
+
 /* ---------- Toasts (toast.js) ---------- */
 /* They come in at the top left, under whatever has that corner already. --slip: how far down that reaches (the counter of F3).
    A slip never lies on a piece of the panel: while one is up, they come in under it. --panel is its height (ui.js).
@@ -328,11 +348,17 @@
 [data-hands=touch] .toasts{--top:calc(var(--t) + var(--task,0px));left:var(--l);width:min(19rem,100% - 2*var(--l))}
 [data-hands=touch][data-panel] .toasts{top:max(var(--top) + var(--slip),var(--t) + var(--up) + var(--panel,0px) + .6rem)}
 [data-hands=touch][data-talk] .toasts{top:max(var(--top) + var(--slip),var(--t) + var(--up) + var(--lead) + var(--said,6rem) + .5rem)}
+@media(min-height:481px) and (min-aspect-ratio:1/1){
+  /* A tablet: data-crowd as with keys */
+  [data-hands=touch][data-crowd] .panel{padding-left:var(--l)}
+  [data-hands=touch][data-crowd][data-task] .panel{top:var(--t);padding-left:calc(var(--l) + var(--beside,0px) + 10px)}
+}
 @media(max-height:480px){
   /* What a place shows stands on the left, below the sentence: the middle of a low picture is where the thing itself is. While the
      card of the task is open it stands to the right of it, from the top, so that both are read at once. */
   [data-hands=touch] .panel{justify-content:flex-start;padding-left:var(--l)}
   [data-hands=touch][data-task] .panel{top:var(--t);padding-left:calc(var(--l) + var(--beside,0px) + 10px)}
+  [data-hands=touch][data-crowd] .panel .press{position:absolute;right:var(--e);top:max(100% + .5rem,104px)}   /* a button: under the two in the corner */
   /* Low and wide: the card is wide, its letters a little smaller and its pieces two in a row, so that it ends above the stick. */
   [data-hands=touch] .goal.open{width:min(31rem,56%)}
   [data-hands=touch] .goal .card{padding:.3rem .7rem .45rem}
@@ -344,26 +370,26 @@
   /* Two answers lie side by side, four are two and two: the pigeon stays in sight above them. */
   [data-hands=touch] .ask,[data-hands=touch] .ask.bare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(48rem,100% - 2*var(--l));bottom:max(12px,env(safe-area-inset-bottom) + 8px)}
   [data-hands=touch][data-asking="3"] .ask button:nth-child(3){grid-column:1/-1}
-  /* With a panel up there is no room under it: the stick and the jump button begin 165 pixels from the bottom, and a panel of two
-     rows ends there. So while one is up, what is said stands at the bottom, in the gap between the two thumbs, where it can be
-     pressed like the prompt whose place it takes; a thought sends its trail up again. The answers of a question stand on it, as
-     they do with keys (--talk, ask.js). The slips keep to the same gap under the panel. When the panel is so tall that no row is left
+  /* The top of a low picture is where things are: gates, signs, whoever stands further off. So what is said stands at the bottom, as it
+     does with keys, in the gap between the two thumbs, where it can be pressed like the prompt; a thought sends its trail up again. The
+     answers of a question stand on it, as they do with keys (--talk, ask.js), and so does the prompt beside a line that rests. With a panel
+     up, the slips keep to the same gap under the panel. When the panel is so tall that no row is left
      between it and the line, they wait until the line has been read: data-full (slips() in ui.js). */
-  #ui[data-hands=touch][data-panel] .talk{top:auto;bottom:max(10px,env(safe-area-inset-bottom) + 6px);left:calc(var(--l) + var(--base) + 12px);right:calc(var(--r) + var(--cap) + 24px);width:auto;max-width:none;margin:0 auto}
-  #ui[data-hands=touch][data-panel] .talk.thought{width:-webkit-fit-content;width:fit-content}
-  [data-hands=touch][data-panel] .talk .trail{top:auto;bottom:100%}
-  [data-hands=touch][data-panel] .trail i:nth-child(1){top:auto;bottom:.45rem}
-  [data-hands=touch][data-panel] .trail i:nth-child(2){top:auto;bottom:1.8rem}
-  [data-hands=touch][data-panel][data-talk] .dock{visibility:hidden}
-  [data-hands=touch][data-panel] .ask{bottom:calc(max(10px,env(safe-area-inset-bottom) + 6px) + var(--talk,0px) + 1.9rem)}   /* clear of the name on the box */
+  #ui[data-hands=touch] .talk{top:auto;bottom:max(10px,env(safe-area-inset-bottom) + 6px);left:calc(var(--l) + var(--base) + 12px);right:calc(var(--r) + var(--cap) + 24px);width:auto;max-width:none;margin:0 auto}
+  #ui[data-hands=touch] .talk{padding:.8rem 1.1rem 1.95rem}
+  #ui[data-hands=touch] .talk.thought{width:-webkit-fit-content;width:fit-content}
+  [data-hands=touch] .talk .trail{top:auto;bottom:100%}
+  [data-hands=touch] .trail i:nth-child(1){top:auto;bottom:.45rem}
+  [data-hands=touch] .trail i:nth-child(2){top:auto;bottom:1.8rem}
+  [data-hands=touch][data-talk] .dock{bottom:calc(max(10px,env(safe-area-inset-bottom) + 6px) + var(--said,6rem) + 8px)}
+  [data-hands=touch]:is([data-panel],[data-talk]) .ask{bottom:calc(max(10px,env(safe-area-inset-bottom) + 6px) + var(--talk,0px) + 1.9rem)}   /* clear of the name on the box */
   [data-hands=touch][data-panel] .toasts{left:calc(var(--l) + var(--base) + 12px);width:calc(100% - var(--l) - var(--base) - var(--r) - var(--cap) - 36px);top:calc(var(--t) + var(--up) + var(--panel,0px) + .6rem)}
+  [data-hands=touch][data-talk]:not([data-panel]) .toasts{top:calc(var(--top) + var(--slip))}
   [data-full] .toasts{visibility:hidden}
+  /* A machine that fills the low picture down to the names under its circles (data-crowd, the tolls in coast/index.js): what E does stands above the jump button. */
+  [data-hands=touch][data-crowd] .dock{left:auto;right:var(--r);bottom:calc(var(--b) + var(--cap) + 10px);max-width:16rem}
 }
 
-/* The lowest phones: the box is as wide as the screen, so that its lines are few and the pigeon's head stays under it. */
-@media(max-height:340px){
-  #ui[data-hands=touch] .talk:not(.thought){margin-left:var(--l);width:calc(100% - var(--l) - var(--side));padding:.8rem 1.1rem .9rem}
-}
 @media(max-aspect-ratio:1/1){
   #ui{--band:max(2.6rem,7vh)}
   /* The corner buttons have a row of 52 pixels here, and the goal stands in it beside them. */
@@ -373,6 +399,17 @@
   [data-hands=touch] .goal.open{width:auto;max-width:none;right:var(--l)}
   #ui[data-hands=touch] .goal.open .now{width:auto;max-width:calc(100% - var(--e) - 102px + var(--l));min-height:44px}
   [data-hands=touch] .goal.open .card{border-top:.125rem solid var(--yellow);margin-top:-.125rem}
+  /* The word that is being read, and its buttons, stand down by the thumbs, where the ground is empty: above them the lamp that answers
+     stays free, and what is said has the top for itself. The prompt has the row under them when it is there. */
+  [data-hands=touch][data-panel=word] .panel{top:auto;bottom:calc(var(--b) + var(--base) + 10px)}
+  [data-hands=touch][data-panel=word] .pieces{align-items:flex-end}
+  [data-hands=touch][data-panel=word] .panel.lifted{bottom:calc(var(--b) + var(--base) + 66px)}
+  [data-hands=touch][data-panel=word] .talk{top:calc(var(--t) + var(--row,0px) + 1.15rem)}
+  [data-hands=touch][data-panel=word] .talk.thought{top:calc(var(--t) + var(--row,0px))}
+  [data-hands=touch][data-panel=word]:not([data-talk]) .toasts{top:calc(var(--top) + var(--slip))}
+  /* data-crowd: a button stands over the prompt, down by the thumbs */
+  [data-hands=touch][data-crowd] .panel .press{position:absolute;right:var(--r);top:calc(100dvh - var(--t) - var(--row,0px) - var(--b) - var(--base) - 112px)}
+  [data-hands=touch][data-panel=word][data-talk] .toasts{--lead:1.15rem}
 }
 
 @media(prefers-reduced-motion:reduce){

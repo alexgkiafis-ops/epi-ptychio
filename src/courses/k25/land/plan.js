@@ -2,7 +2,7 @@
    Everything is measured on the page: x to the right and y down for whoever reads the floor from where `face` says, in metres. So it is the same
    drawing as on paper (layout() of src/ui/drawing.js), and the whole floor only has to be turned once to lie in the world.
 
-     createPlan(machine, { y, post }) → { face, r, s, y, alphabet, states, layout, drawing, world(px, py), page(x, z), … }
+     createPlan(machine, { y, post, see }) → { face, r, s, y, alphabet, states, layout, drawing, world(px, py), page(x, z), … }
        s                    how large everything is beside a floor of r 1.7
        rails(moves)         one for each pair of discs: [{ key, from, to, letters, pts, length, head, plates: { a: { x, y } } }]
        plate(from, letter, to)   where the plate of this arrow lies
@@ -18,18 +18,22 @@
        label(id)            { x, y, w, h, up } the plate with the name of a disc, at its rim: a name of four letters or more cannot be read inside the
                             disc from where the whole machine is seen, and nobody stands on a plate. Below the disc, or above it (up) where an arrow leaves
                             downwards. null: the name is short and stands in the disc, as q_0 does on paper
+       tags(rails)          where these plates are while those arrows lie there, id → { x, y, w, h, up }: an arrow of the player may come in just where a name
+                            stands, and then the name gives way, to the right or left of it or above the disc
        box                  { x, y, w, h } everything there may ever be: discs, loops with their plates, sockets, names
        frame                for game.frame(): all of it in the picture, between what the screen writes above and below, and the picture stands still.
-                            fit(aspect, tan) makes it right for a screen of that shape (tan: of half its angle up and down); frame.home: the middle it
-                            looks at, on the page. follow(x, z, dt) lets it go with somebody who walks out of the picture, and back when he returns */
+                            fit(aspect, tan, taken) makes it right for a screen of that shape (tan: of half its angle up and down). taken: { x0, x1, y1 }, a strip
+                            that hangs from the top over the picture and hides what is behind it; frame.home: the middle it
+                            looks at, on the page. see: [{ x, z }…] other points of the world that belong into it, such as its lever: anywhere on the screen, if only
+                            they are not cut off. follow(x, z, dt) lets it go with somebody who walks out of the picture, and back when he returns */
 import { along, bearing, layout, merge, rim } from '../../../ui/drawing.js';
 
 const D = Math.PI / 180;
 /** TURN: how far apart the two lanes between two discs lie. A foot wants more room than a pencil (13), and the paper gets the same. */
 export const R = 1.7, TURN = 20, RISE = .07;
 /** Metres at r 1.7. rail: how wide. head: the point of an arrow, long and wide. plate: a side. OUT: the middle of a socket, beyond the rim. */
-export const SIZE = { rail: .5, head: { long: 1.25, wide: 1.24 }, plate: .86, gap: .07, socket: .8, OUT: .2, dash: .5, ask: .33, label: .7 };
-const APART = 50;   /* degrees between two sockets of a disc: from one of them the other is out of reach */
+export const SIZE = { rail: .5, head: { long: 1.25, wide: 1.24 }, plate: .86, gap: .07, socket: .8, OUT: .2, dash: .5, ask: .33, label: .9 };
+const APART = 55;   /* degrees between two sockets of a disc: from one of them the other is out of reach */
 /** Metres beyond the rim: from OUT on he has left the disc, and as far as REACH he is at the beginning of what leaves it. */
 export const OUT = .1, REACH = 1.05;
 const turned = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
@@ -45,7 +49,7 @@ export const short = name => [...String(name ?? '').replace(/[_^{}]/g, '')].leng
 /* The lens of the game: half its angle up and down on a screen that is wider than high. */
 const LENS = Math.tan(27.5 * D);
 
-export function createPlan(machine, { y = 0, post = machine.post } = {}) {
+export function createPlan(machine, { y = 0, post = machine.post, see = [] } = {}) {
   const face = machine.face ?? Math.PI, r = machine.r ?? R, s = r / R, small = Math.max(s, .62), alphabet = [...machine.alphabet];
   const right = [-Math.cos(face), Math.sin(face)], ahead = [Math.sin(face), Math.cos(face)], north = Math.atan2(ahead[0], -ahead[1]) / D;
   const page = (x, z) => ({ x: x * right[0] + z * right[1], y: -(x * ahead[0] + z * ahead[1]) });
@@ -54,9 +58,9 @@ export function createPlan(machine, { y = 0, post = machine.post } = {}) {
 
   /* ----- the discs, and round each of them where the ends of its arrows are taken hold of ----- */
   const flat = machine.states.map(q => ({ id: q.id, name: q.name ?? q.id, ...page(q.x, q.y), loop: (((q.loop ?? 0) - north) % 360 + 360) % 360 }));
-  const missing = machine.miss ?? [], real = machine.moves ?? [];
+  const here = id => flat.some(q => q.id === id), missing = machine.miss ?? [], real = (machine.moves ?? []).map((m, i) => m.length > 3 ? [m[0], alphabet[i], m[3]] : m).filter(([p, , t]) => here(p) && here(t));   /* a stacker (stacker.js) writes [from, reads, takes, to, puts], and its letters are the numbers of its arrows */
   /* A disc that has no loop of its own may still get one from the player. It then sits beside the name, and not on it. */
-  const rect = (q, up, k = 0) => { const w = Math.min(4.1, .5 + .37 * [...String(q.name)].length) * small, h = size.label, y = q.y + (up ? -1 : 1) * (r + .03 + h / 2); return { x: q.x + k * (w / 2 - .12 * small), y, w, h, up }; };
+  const rect = (q, up, k = 0) => { const w = Math.min(4.1, .5 + .37 * [...String(q.name)].length) * small, h = size.label, y = q.y + (up ? -1 : 1) * (r - .12 * small + h / 2); return { x: q.x + k * (w / 2 - .12 * small), y, w, h, up }; };
   const hit = (b, pts, m) => pts.some(([x, y]) => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(y - b.y) < b.h / 2 + m);
   const trial = layout({ states: flat, alphabet, r, turn: TURN }), labels = new Map(), lines = real.filter(([p, , t]) => trial.route(p, t)).map(([p, , t]) => { const w = trial.route(p, t); return Array.from({ length: 41 }, (_, i) => { const a = along(w.pts, w.length * i / 40); return [a.x, a.y]; }); });
   for (const q of flat) if (!short(q.name)) {
@@ -65,13 +69,14 @@ export function createPlan(machine, { y = 0, post = machine.post } = {}) {
     const free = b => !lines.some(l => hit(b, l, size.rail / 2 + .12)) && ![...labels.values()].some(o => Math.abs(o.x - b.x) < (o.w + b.w) / 2 + .2 && Math.abs(o.y - b.y) < (o.h + b.h) / 2 + .1) && flat.every(o => o === q || Math.hypot(Math.max(0, Math.abs(o.x - b.x) - b.w / 2), Math.max(0, Math.abs(o.y - b.y) - b.h / 2)) > r + .2);
     labels.set(q.id, [rect(q, false), rect(q, false, 1), rect(q, false, -1), rect(q, true)].find(free) ?? rect(q, false));
   }
+  let moved = false;
   for (const q of flat) {
     const b = labels.get(q.id), side = b?.up ? 0 : 180;
     if (!b || turned(q.loop, side) >= 80 || real.some(([p, , t]) => p === q.id && t === q.id)) continue;
     const taken = real.filter(([p, , t]) => (p === q.id) !== (t === q.id)).map(([p, , t]) => bearing(q, flat.find(o => o.id === (p === q.id ? t : p)))), free = d => Math.min(360, ...taken.map(t => turned(t, d)));
-    q.loop = [45, 315, 135, 225].filter(d => turned(d, side) > 80).reduce((a, d) => free(d) > free(a) ? d : a);
+    moved = true; q.loop = [45, 315, 135, 225].filter(d => turned(d, side) > 80).reduce((a, d) => free(d) > free(a) ? d : a);
   }
-  const first = layout({ states: flat, alphabet, r, turn: TURN });
+  const first = moved ? layout({ states: flat, alphabet, r, turn: TURN }) : trial;
   function chairs(q) {
     const mine = alphabet.filter(l => missing.some(([from, k]) => from === q.id && k === l));
     if (!mine.length) return {};
@@ -83,7 +88,7 @@ export function createPlan(machine, { y = 0, post = machine.post } = {}) {
     const room = deg => Math.min(...busy.map(([d, half]) => turned(d, deg) - half));
     /* What reaches out further than the socket: the other discs, and the plates with the names. */
     const clear = deg => { const p = rim(q, deg, reach), line = [r + SIZE.OUT * s, reach - size.ask, reach].map(d => { const c = rim(q, deg, d); return [c.x, c.y]; }); return flat.every(o => o === q || dist(p, o) > r + size.ask) && ![...labels.values()].some(b => hit(b, line, size.socket / 2 + .08)) ? 0 : -60; };
-    const at = Array.from({ length: 72 }, (_, i) => i * 5), good = d => Math.min(room(d), 28) + clear(d) + Math.cos((d - 180) * D);   /* near the reader, where nothing else decides */
+    const at = Array.from({ length: 72 }, (_, i) => i * 5), known = at.map(d => Math.min(room(d), 28) + clear(d) + Math.cos((d - 180) * D)), good = d => known[d / 5];   /* near the reader, where nothing else decides */
     let best = null;
     const seek = (list, sum) => {
       if (list.length === mine.length) { if (!best || sum > best.sum) best = { sum, list }; return; }
@@ -118,7 +123,9 @@ export function createPlan(machine, { y = 0, post = machine.post } = {}) {
     const plates = Object.fromEntries(letters.map((l, i) => { const d = (i - (letters.length - 1) / 2) * step * turn; return [l, { x: p.x + p.dx * d, y: p.y + p.dy * d }]; }));
     return { key: w.key, from, to, letters, pts: w.pts, length: w.length, loop: w.loop, head: long, plates };
   }
-  const rails = moves => merge(moves, alphabet).filter(m => by(m.from) && by(m.to)).map(m => rail(m.from, m.to, m.letters));
+  /* Asked many times in a frame, and it changes only when an arrow is laid. */
+  let lying = [], last = null;
+  const rails = moves => { const now = moves.join(';'); if (now !== last) { last = now; lying = merge(moves, alphabet).filter(m => by(m.from) && by(m.to)).map(m => rail(m.from, m.to, m.letters)); } return lying; };
 
   const sockets = new Map();
   function socket(from, letter) {
@@ -130,7 +137,8 @@ export function createPlan(machine, { y = 0, post = machine.post } = {}) {
     }
     return sockets.get(key);
   }
-  const seat = id => { const q = by(id); return q && { x: q.x, y: q.y - r * .5 }; };
+  /* In the upper half, where it covers no name. Where the name lies over the disc: below the middle of it. */
+  const seat = id => { const q = by(id); return q && { x: q.x, y: q.y - r * (labels.get(id)?.up ? -.15 : .5) }; };
   function path(from, to) { const a = seat(from), b = seat(to), w = way(from, to); return [[a.x, a.y], ...w.pts, [b.x, b.y]]; }
 
   /* ----- what is under a foot ----- */
@@ -154,6 +162,18 @@ export function createPlan(machine, { y = 0, post = machine.post } = {}) {
     const p = page(x, z), half = size.rail / 2 + .1;
     return rails(moves).map(w => { const { d, s } = beside(w.pts, p), tip = w.length - s; return { from: w.from, to: w.to, letters: w.letters, off: d - Math.max(half, tip < w.head ? size.head.wide / 2 * Math.min(1, tip / w.head + .25) : 0) }; }).sort((a, b) => a.off - b.off);
   }
+  function tags(list) {
+    const out = new Map(), lines = list.flatMap(w => { const n = Math.ceil(w.length / .2), wide = size.head.wide * (w.loop ? .82 : 1) / 2; return Array.from({ length: n + 1 }, (_, i) => { const a = along(w.pts, w.length * i / n), tip = w.length * (1 - i / n); return [a.x, a.y, tip < w.head ? wide * Math.max(.2, tip / w.head) : size.rail / 2]; }); });
+    /* A socket is only there as long as its arrow is not. */
+    const stands = [...states.flatMap(q => Object.keys(q.stubs).filter(l => !list.some(w => w.from === q.id && w.letters.includes(l))).flatMap(l => { const o = socket(q.id, l); return [[o.x, o.y, size.socket / 2], [o.ask.x, o.ask.y, size.ask]]; })), ...list.flatMap(w => Object.values(w.plates).map(c => [c.x, c.y, size.plate / 2]))];
+    for (const q of states) {
+      const home = labels.get(q.id);
+      if (!home) continue;
+      const free = b => ![...lines, ...stands].some(([x, y, m]) => Math.abs(x - b.x) < b.w / 2 + m && Math.abs(y - b.y) < b.h / 2 + m) && states.every(o => o === q || Math.hypot(Math.max(0, Math.abs(o.x - b.x) - b.w / 2), Math.max(0, Math.abs(o.y - b.y) - b.h / 2)) > r) && ![...labels].some(([id, o]) => id !== q.id && (c => Math.abs(c.x - b.x) < (c.w + b.w) / 2 && Math.abs(c.y - b.y) < (c.h + b.h) / 2)(out.get(id) ?? o));
+      out.set(q.id, [home, rect(q, home.up, -.5), rect(q, home.up, .5), rect(q, false), rect(q, false, 1), rect(q, false, -1), rect(q, true), rect(q, true, 1), rect(q, true, -1)].find(free) ?? home);
+    }
+    return out;
+  }
   /* On the side he comes from. A short name is written across the lower half of its disc: there he lands in the upper one. A name on a plate above
      the disc: not in front of it. */
   const land = (from, to) => { const q = by(to), w = way(from, to), b = labels.get(to); if (!q || !w) return null; const p = rim(q, w.in, r * .56), y = b ? Math.max(p.y, q.y - r * (b.up ? 0 : .34)) : Math.min(p.y, q.y - r * .34), x = q.x + Math.max(-r * .5, Math.min(r * .5, p.x - q.x)); return { x, y }; };
@@ -171,7 +191,7 @@ export function createPlan(machine, { y = 0, post = machine.post } = {}) {
     const b = labels.get(q.id); if (b) hold(b.x, b.y, b.w / 2, b.h / 2);
   }
   const box = { x: (all.x0 + all.x1) / 2, y: (all.y0 + all.y1) / 2, w: all.x1 - all.x0, h: all.y1 - all.y0 };
-  const stand = post === null ? null : post ? { ...page(post.x, post.z), face: post.face ?? face + Math.PI, tall: post.tall ?? 2.9 } : { x: all.x0 + .4, y: all.y0 - .6, face: face + Math.PI, tall: 2.9 };
+  const stand = post === null ? null : post ? { ...page(post.x, post.z), face: post.face ?? face + Math.PI, tall: post.tall ?? 2.9, tilt: post.tilt ?? 0, asks: post.asks ?? null } : { x: all.x0 + .4, y: all.y0 - .6, face: face + Math.PI, tall: 2.9 };
   /* The picture from which one reads it. Everything of the machine as it should be lies between what the screen writes at its top (the goal) and
      what it writes below (whoever speaks, or the thumbs of a phone), and not under the card that says what is wanted and why, which opens in the
      top left corner beside a machine. All in halves of the screen from its middle: −1 is its top and its left edge. A screen that is held upright
@@ -188,20 +208,22 @@ export function createPlan(machine, { y = 0, post = machine.post } = {}) {
   for (const w of rails(real)) { for (const [x, y] of w.pts) for (const [i, j] of [[-1, -1], [1, 1]]) marks.push([x + i * size.rail / 2, y + j * size.rail / 2]); for (const c of Object.values(w.plates)) for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) marks.push([c.x + i * size.plate / 2, c.y + j * size.plate / 2]); }
   if (by(machine.start)) for (const [x, y] of by(machine.start).mark.pts) marks.push([x, y]);
   const span = marks.reduce((o, [x, y]) => ({ x0: Math.min(o.x0, x), x1: Math.max(o.x1, x), y0: Math.min(o.y0, y), y1: Math.max(o.y1, y) }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity });
-  function fit(aspect = 16 / 9, tan = LENS) {
-    const key = `${aspect.toFixed(3)} ${tan.toFixed(3)}`;
+  const more = see.map(o => page(o.x, o.z));
+  function fit(aspect = 16 / 9, tan = LENS, taken = null) {
+    const key = `${aspect.toFixed(3)} ${tan.toFixed(3)} ${taken ? [taken.x0, taken.x1, taken.y1].map(v => v.toFixed(2)) : ''}`;
     if (frame.lens?.key === key) return frame;
-    const upright = aspect < 1, pitch = upright ? 1.26 : 1.06, [top, low] = upright ? [-.36, .5] : [-.8, .6], card = upright ? null : { x: -.34, y: -.4 }, sin = Math.sin(pitch), cos = Math.cos(pitch), side = tan * aspect;
+    const upright = aspect < 1, pitch = upright ? 1.26 : 1.06, [top, low] = upright ? [-.36, .5] : [-.8, taken?.x0 === -1 ? .78 : .6] /* while a question hangs over it nobody talks for long */, card = upright ? null : { x: -.34, y: -.4 }, sin = Math.sin(pitch), cos = Math.cos(pitch), side = tan * aspect;
     /* How far towards the camera (a) and away from it (b) the band reaches on the ground, for every metre the camera stands back. */
-    const a = low * tan / (sin + low * tan * cos), b = -top * tan / (sin + top * tan * cos), x = (span.x0 + span.x1) / 2, h = span.y1 - span.y0 + .3;
-    const seen = (far, cy) => marks.every(([mx, my]) => { const t = my - cy, deep = far - t * cos, nx = (mx - x) / deep / side, ny = t * sin / deep / tan; return Math.abs(nx) < .95 && ny > top && ny < low && !(card && nx < card.x && ny < card.y); });
+    const a = low * tan / (sin + low * tan * cos), b = -top * tan / (sin + top * tan * cos), xs = [span.x0, span.x1, ...upright ? more.map(o => o.x) : []], x = (Math.min(...xs) + Math.max(...xs)) / 2, h = span.y1 - span.y0 + .3;
+    const on = (mx, my, cy, far) => { const t = my - cy, deep = far - t * cos; return [(mx - x) / deep / side, t * sin / deep / tan]; };
+    const seen = (far, cy) => marks.every(([mx, my]) => { const [nx, ny] = on(mx, my, cy, far); return Math.abs(nx) < .95 && ny > top && ny < low && !(card && nx < card.x && ny < card.y) && !(taken && nx > taken.x0 && nx < taken.x1 && ny < taken.y1); }) && more.every(o => { const [nx, ny] = on(o.x, o.y, cy, far); return Math.abs(nx) < .9 && ny > -.93 && ny < .93; });
     /* As near as that allows, and then as high on the screen as it allows: the room that is left is below, where a place writes on the ground. */
     let far = Math.max(3, h / (a + b)), home = null;
     for (; !home && far < 90; far *= home ? 1 : 1.02) for (let i = 0; i <= 16 && !home; i++) { const cy = span.y0 - .15 + b * far - i / 16 * ((a + b) * far - h); if (seen(far, cy)) home = { x, y: cy }; }
     home ??= { x, y: box.y };
     /* The camera looks at a point UP above the ground, so that the ground is not in its way: that point is nearer to it than `home`. */
     const reach = far - UP / sin;
-    Object.assign(frame, { pitch, reach, across: Math.min(span.x1 - span.x0, 2 * reach * side), home, lens: { key, a, b, cos, side, aspect, tan, far, back: UP * cos / sin } });
+    Object.assign(frame, { pitch, reach, across: Math.min(Math.max(...xs) - Math.min(...xs), 2 * reach * side), home, lens: { key, a, b, cos, side, aspect, tan, far, back: UP * cos / sin } });
     aim();
     return frame;
   }
@@ -215,7 +237,7 @@ export function createPlan(machine, { y = 0, post = machine.post } = {}) {
     aim();
   }
   return {
-    face, r, s, y, size, alphabet, states, layout: plan, box, post: stand, page, world, frame, fit, follow, on, label: id => labels.get(id) ?? null,
+    face, r, s, y, size, alphabet, states, layout: plan, box, post: stand, page, world, frame, fit, follow, on, label: id => labels.get(id) ?? null, tags,
     drawing: { states: flat, alphabet, r, turn: TURN },
     rails, way, socket, seat, path, disc, tread, foot, land,
     plate: (from, letter, to, letters = [letter]) => rail(from, to, letters).plates[letter],

@@ -470,7 +470,7 @@ export function createPlace(game) {
   thing('cabin', P.cabin, 'Ξεκίνα', 'Τελεφερίκ', cross, { reach: 1.4, when: () => mem.both && !cabinAt && inCabin() }); thing('cabin-top', P.cabinTop, 'Γύρνα κάτω', 'Με το τελεφερίκ', cross, { reach: 1.4, when: () => !!cabinAt && inCabin() });
   thing('west', P.west, 'Προχώρα', 'Στο Οροπέδιο', () => travel('k25/plateau', L.LOOKS.plateau), { reach: 2.6 });
   room.lanterns.forEach((p, i) => thing(`lantern-${i}`, p, () => burns(i) ? 'Άλλη μία άσκηση' : 'Άναψε', LAMPS[i].red ? 'Κόκκινο φανάρι' : 'Φανάρι', () => lamp(i), { reach: 1.4, y: p.y }));
-  for (const [id, there, p] of BOOKS) thing(`book-${id}`, p, 'Πάρε', 'Εγχειρίδιο', () => { collectBook(game, id); room.book(there, false); }, { reach: 1.7, when: () => !hasBook(game, id) && (id !== 'stack' || Math.abs(room.cars.right.y) < .3 || mem.out && Math.abs(h.y - room.cars.right.y) < 1) });
+  for (const [id, there, p] of BOOKS) thing(`book-${id}`, p, 'Πάρε', 'Βιβλίο', () => { collectBook(game, id); room.book(there, false); }, { reach: 1.7, when: () => !hasBook(game, id) && (id !== 'stack' || Math.abs(room.cars.right.y) < .3 || mem.out && Math.abs(h.y - room.cars.right.y) < 1) });
 
   /* ================ What to do now ================ */
   const mark = { x: 0, y: 0, z: 0 }, set = (p, up) => { if (!p) return null; mark.x = p.x; mark.y = (p.y ?? 0) + up; mark.z = p.z; return mark; };

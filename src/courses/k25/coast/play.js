@@ -2,26 +2,31 @@
    remembered. Plain data and arithmetic, so test/coast.test.js reads it in Node. index.js makes it happen, lines.js says it.
 
    The way, station by station. One new thing in each, and always first the thing itself, then its sign on the drawing, then its word in the exam:
-     hill, square   why he goes to the tower at all
-     little gate    1 it opens with a coin (his hands)   2 the drawing under the sand does what the gate does: circles, arrows   3 a and b on the arrows
+     hill           why he goes to the tower at all
+     square         what closes the way: the bridge is up, Φανή who lowers it is out with her boat, the boats come home when the lighthouse is bright
+     little gate    on the way to the lighthouse, and the one machine that never asks the tower: 1 it opens with a coin (his hands)   2 the drawing under the sand does what the gate does: circles, arrows   3 a and b on the arrows
      words          4 b gets ΝΑΙ: the double circle   5 ba passes it and gets ΟΧΙ: the >, and only the end counts   6 the word ε   7 one of his own,
-                    and then what the exam calls all this: γλώσσα, κατάσταση, αρχική, τελική. He asks her where they go now, and she says who Αργύρης is
-     lighthouse     8 one arrow is missing, he lays it and pulls the lever
-     tolls          9 six arrows, each a question about what one sees, and the tolls do at once what he has laid. Then the > and the double circles
+                    and then what the exam calls all this: γλώσσα, κατάσταση, αρχική, τελική
+     lighthouse     8 one arrow is missing, he lays it and pulls the lever. The boats come in, and with the first of them Φανή, who goes to the tolls
+     tolls          9 one pays at the booth, the bar goes up, one passes. Six arrows, each a question about what grandma does there at that moment, and the tolls do
+                    at once what he has laid. Then the > and the double circles, and then he tries them himself, on foot: without paying, and paying
      sheet          10 the same machine on paper: question 1(α) of June 2026
+   The chain is docs/feedback.md, 18 and 19. Until the lighthouse is bright only a paper of Φανή hangs at the tolls, and nothing can be built there.
 
-     PAPER        the tolls as the sheet draws them: the same machine, with one circle a little to the side, so that no arrow runs through a name
+     PAPER        the tolls as the sheet draws them: the same machine, with its circles exactly under and beside each other
+     FROM         { tolls(w, h), paper(w, h) } → { from, at, across }: the two pictures there, for a screen of that shape
      TURNSTILE LIGHT TOLLS   { id, names, states: [{ id, name, x, y, loop }], alphabet, start, finals, moves, miss, face, sign }, as they
                   should be. x, y of a state are x, z of the WORLD in metres (from above, as layout() of src/ui/drawing.js wants them), loop: where
                   its loop sits, degrees clockwise from the north. face: where somebody looks who reads it from left to right. miss: the arrows
                   that are not there, [[from, letter]…]
-     goal(mem, now) → { text, want, why, at }     what to do now, from memory and from what holds now (see there). want, why: TASK of lines.js.
+     goal(mem, now) → { text, want, why, at }     what to do now, from memory and from what holds now (see there), in the words of docs/script.md.
+                  want, why: TASK of lines.js, and none ('hill') where the sentence says it all.
                   at: what the sentence names, which index.js finds in the world: ['granny'], or ['floor', id, …] with what floor.where() takes
      ORDER        the six arrows of the tolls in the order in which they are asked. Two after each other always meet in the same circle, but for the
                   one time where grandma begins anew: so it is one story
      step(floor)  what is asked at the tolls now: { arrow: [from, letter] } { start: true } { finals: [ids still to come] } { ready: true }
      goes(from, letter)  where that arrow belongs      keepRight(text)  what somebody has built there in an older version, without what was wrong
-     aside(mem)   he has still to ask grandma where they go after the little gate
+     back(mem)    Φανή is back from the sea: the lighthouse is bright, or the bridge was already down in a save of an older version
      task(mem)    the word he walks now: 'b' 'ba' 'empty' 'own' or null     lesson(mem)  has he still to learn to read a drawing?
      keepText(mem, key, text)          a machine of the player as one text with a rising number (src/game/save.js) */
 import { TASK, HILL } from './lines.js';
@@ -41,15 +46,32 @@ export const LIGHT = {
   moves: [['off', 'a', 'low'], ['off', 'b', 'off'], ['low', 'a', 'high'], ['low', 'b', 'off'], ['high', 'a', 'high'], ['high', 'b', 'low']],
   words: { a: 'δυνάμωσε', b: 'χαμήλωσε' }, sign: { asks: 'Φέγγει ο φάρος;', letters: 'a: δυνάμωσε · b: χαμήλωσε' }
 };
+/* The bar and the booth stand at the corner of the drawing that is free (room.js): whoever lays an arrow sees in one picture what it does. */
 export const TOLLS = {
   id: 'tolls', face: Math.PI, alphabet: ['a', 'b'], start: 'locked', finals: ['locked', 'open'],
-  states: [{ id: 'locked', name: 'Κλειδωμένο', x: -3.5, y: -40, loop: 0 }, { id: 'open', name: 'Ξεκλείδωτο', x: 3.5, y: -40, loop: 0 }, { id: 'alarm', name: 'Συναγερμός', x: -3.5, y: -33.5, loop: 270 }],
+  states: [{ id: 'locked', name: 'Μπάρα κάτω', x: -.9, y: -42, loop: 80 }, { id: 'open', name: 'Μπάρα πάνω', x: -.5, y: -35.6, loop: 278 }, { id: 'alarm', name: 'Συναγερμός', x: 5.8, y: -36.4, loop: 0 }],
   moves: [['locked', 'a', 'alarm'], ['locked', 'b', 'open'], ['open', 'a', 'locked'], ['open', 'b', 'open'], ['alarm', 'a', 'alarm'], ['alarm', 'b', 'alarm']],
   miss: [['locked', 'a'], ['locked', 'b'], ['open', 'a'], ['open', 'b'], ['alarm', 'a'], ['alarm', 'b']],
-  words: { a: 'σπρώξιμο', b: 'κέρμα' },
-  sign: { asks: 'Ήρθε κάθε σπρώξιμο αμέσως μετά από κέρμα;', wish: 'Κάθε σπρώξιμο αμέσως μετά από κέρμα. Αλλιώς συναγερμός, για πάντα.', letters: 'a: σπρώξιμο · b: κέρμα', language: 'κάθε a αμέσως μετά από b' }
+  words: { a: 'κάποιος περνάει', b: 'κάποιος πληρώνει' },
+  sign: { asks: 'Πλήρωσαν όλοι;', wish: 'Πρώτα πληρώνεις, μετά περνάς. Αλλιώς συναγερμός.', letters: 'a: περνάει · b: πληρώνει', language: 'κάθε a αμέσως μετά από b' }
 };
-export const PAPER = { ...TOLLS, states: TOLLS.states.map(s => s.id === 'alarm' ? { ...s, x: s.x + 1.5 } : s) };
+const STRAIGHT = { locked: { x: -.5 }, alarm: { y: -35.6 } };
+export const PAPER = { ...TOLLS, states: TOLLS.states.map(s => ({ ...s, ...STRAIGHT[s.id] })) };
+/** Where the pictures there are taken from, on a screen of w × h (VIEWS in index.js). test/coast.test.js looks through them on screens of every shape. */
+export const FROM = {
+  /* All three circles with their names, the booth with its window, the bar and whoever goes under it, and the post, in what the talk leaves free: it is below
+     on a computer, and above on a phone. On a low screen that is not wide everything lies further to the right, clear of the left thumb. */
+  tolls(w, h) {
+    const [x, y, z, to, across] = w <= h ? [3.8, 17.95, -26.95, -37.55, 18.2] : h < 480 ? [Math.min(3.3, (w / 2 - 176) / h / .06 - 4.6), 16.3, -30.5, -41.58, 17] : [.3, 13.9, -27.4, -36.75, 25];
+    return { from: { x, y, z }, at: { x, y: 1, z: to }, across };
+  },
+  /* The floor in what the sheet leaves free: on its right, or above it on a phone that is held upright. On a low screen that is a strip, and it stands back
+     until the three names fit into it. */
+  paper(w, h) {
+    const low = 39.6 * h / w;
+    return w <= h ? { from: { x: 2.4, y: 16.5, z: -23.6 }, at: { x: 2.4, y: 1, z: -27.75 }, across: 6 } : h < 480 ? { from: { x: -9.75, y: 1 + .9 * low, z: -39.2 + .44 * low }, at: { x: -9.75, y: 1, z: -39.2 } } : { from: { x: -5, y: 17, z: -29 }, at: { x: -5, y: 1, z: -38 } };
+  }
+};
 /* Four small machines with one arrow missing. They are not on the coast any more: the bench of the floors (land/index.js) and test/floor.test.js use them. */
 export const LANTERNS = [[13, -16, 'on', 'a'], [11, -21.5, 'off', 'b'], [9, -27, 'on', 'b'], [7, -32, 'off', 'a']].map(([x, z, from, letter], i) => ({
   id: `lantern-${i}`, face: Math.PI, alphabet: ['a', 'b'], start: 'off', finals: ['on'], miss: [[from, letter]], post: { x: x + 2.4, z }, r: .8,
@@ -60,22 +82,21 @@ export const LANTERNS = [[13, -16, 'on', 'a'], [11, -21.5, 'off', 'b'], [9, -27,
 export const MACHINES = { turnstile: TURNSTILE, light: LIGHT, tolls: TOLLS };
 
 /* ---------- What is remembered ----------
-   seen hill   the hill: 'new', then 'told'       heard  he knows why the machines stand still
+   seen hill   the hill: 'new', then 'told'       heard  he knows what the tower is, and that everything is stuck
    met    the talk on the square                     pier   the talk at the pier               hands  0 pushed nothing yet · 1 it did not turn · 2 the coin is in or
    was · 3 he has passed · 4 he is back and the sand is swept away                            rails  { 'locked a': true … } the arrows he has seen
    letters  the plates say a and b                   walked  0 to 6: 1 b is done · 3 ba · 5 one of his own · 6 all of it. (2 and 4 are from an older way)
    empty  he has seen what the word without letters gets      hung   { abb: true } on the post
-   turn   'later': he can read a drawing, he says   called  Αργύρης has told him what is wrong      lamp   the lighthouse shines
+   noted  he has read the paper of Φανή               turn   'later': he can read a drawing, he says   hailed called  Αργύρης has told him what is wrong, and asked him to mend it      lamp   the lighthouse shines
    light toll  { n, text } what he has built there   wish   Fani has said what she wants         told  grandma has said why there are three circles
-   next   grandma has said where they go after the little gate
+   tried  { alarm, pass } at the tolls, on foot: he has set off the alarm · he has paid and passed. Both: the bridge comes down
    bridge  sheet                                     fails  { 'arrow open b': 2 } how often he was wrong there
    crossed  he has been over the bridge              at     { n, text } the last station */
 const WALKED = ['b', 'ba', 'ba', null, 'end', 'end', null];
 /** Which word is walked now. 'end': all are done, only what it is called in the exam is still to be said. */
 export const task = mem => { const n = mem.walked ?? 0; return n === 3 ? mem.empty ? 'own' : 'empty' : WALKED[n] ?? null; };
-export const lesson = mem => (mem.walked ?? 0) < 6 && mem.turn !== 'later';
-/** Whoever has done all of the little gate asks her where they go now, unless he has been there already. */
-export const aside = mem => (mem.walked ?? 0) > 5 && !mem.next && !mem.called && !mem.lamp && !mem.wish && !mem.bridge;
+export const lesson = mem => (mem.walked ?? 0) < 6 && mem.turn !== 'later' && !mem.bridge;
+export const back = mem => !!(mem.lamp || mem.bridge);
 export const keepText = (mem, key, text) => { if (mem[key]?.text !== text) mem[key] = { n: (mem[key]?.n ?? 0) + 1, text }; };
 const count = o => Object.keys(o ?? {}).length;
 export const railsSeen = mem => count(mem.rails);
@@ -105,7 +126,7 @@ export function lost(piece) {
 }
 
 /* ---------- What to do now ---------- */
-const name = (m, id) => m.states.find(s => s.id === id).name, circle = (m, id) => `στον κύκλο ${name(m, id)}`;
+const name = (m, id) => m.states.find(s => s.id === id).name, circle = (m, id) => `στον κύκλο «${name(m, id)}»`;
 const WHERE = { a: ['bar'], b: ['slot'] };
 
 /** Which letter grandma wants to see next at the little gate, from where the lantern stands. */
@@ -120,77 +141,88 @@ export function untried(mem, lamp) {
       area      'turnstile' 'light' 'tolls' null: on or beside which machine he stands
       lamp      where the lantern of the little gate stands      past   he is beyond the bar      away   far from the gate, so that nothing there can be named
       speaks    'granny' 'fani' 'argyris': who is talking to him, or null            told   he has heard what is missing in the drawing of the lighthouse
-      asks      grandma asks the next question at the tolls
+      asks      grandma does what the next question at the tolls is about
+      up  rings the bar of the tolls is up: he has paid · the alarm rings
+      comes     Φανή is on her way from the harbour to the tolls
       waits     he stands where he is wanted, and grandma is still on her way
       acts      the tolls or the lighthouse do what he has laid       about  what for: 'arrow' 'start' 'final'       film   'light' 'bridge': he looks on          help   the disc the arrow belongs on, after the third mistake
       paper     { text, at } what the sheet asks for       over   across the bridge
-      floor     { reading, held, missing, start, finals, blame } of the machine he is at */
+      floor     { reading, over, held, missing, start, finals, blame } of the machine he is at. over: the circle he stands on */
 export function goal(mem, now) {
   const to = (t, text, at = null) => ({ ...TASK[t], text, at });
   if (now.lying) return to('hill', HILL.goals.lie);
   if (mem.hill === 'new') return to('hill', HILL.goals.granny, ['granny']);
-  if (now.film) return to(now.film === 'light' ? 'light' : 'tolls', now.film === 'light' ? 'Δες: ο φάρος ανάβει' : 'Δες: η γέφυρα κατεβαίνει');
+  if (now.film) return to(now.film === 'light' ? 'light' : 'fani', now.film === 'light' ? 'Δες: ο φάρος δυνάμωσε και οι βάρκες γυρίζουν' : 'Δες: η γέφυρα κατεβαίνει');
   if (now.paper) return { want: null, why: null, ...now.paper };   /* the question is on the sheet itself, and nothing may lie over it */
-  if (mem.sheet && mem.lamp) return to('end', now.touch ? 'Γύρνα στην τάξη: άνοιξε το μενού, πάτα «Ξύπνα»' : 'Γύρνα στην τάξη: πάτα Esc, και μετά «Ξύπνα»');
-  if (lesson(mem) && !mem.bridge) return gate(mem, now, to);
-  if (mem.sheet) return light(mem, now, to);
-  if (aside(mem) && now.area !== 'tolls' && now.area !== 'light') return to('way', 'Ρώτα τη γιαγιά πού πάμε τώρα', ['granny']);
+  if (mem.sheet && mem.lamp) return to('end', `Ξύπνα: άνοιξε το μενού${now.touch ? '' : ' (Esc)'} και πάτα «Ξύπνα»`);
+  /* The tolls before the lighthouse is bright: a paper, and then the lighthouse, but for whoever has left grandma in the middle of her lesson. */
+  if (now.area === 'tolls' && !back(mem) && !(mem.noted && mem.pier && lesson(mem))) return mem.noted ? to('road', ROAD, ['argyris']) : to(mem.met ? 'road' : 'way', 'Διάβασε το χαρτί στα διόδια', ['note']);
+  if (lesson(mem)) return gate(mem, now, to);
+  if (mem.sheet) return light(mem, now, (t, ...more) => to(t === 'argyris' || t === 'light' ? 'late' : t, ...more));
   if (mem.bridge) return to('sheet', 'Πάρε το χαρτί από τη Φανή', ['fani']);
-  if (now.area === 'tolls' || mem.lamp) return tolls(mem, now, to);
-  return light(mem, now, to);
+  return mem.lamp ? tolls(mem, now, to) : light(mem, now, to);
 }
 
+const ROAD = 'Πήγαινε στον φάρο, στην άκρη του μόλου', BAG = ['bag', 'Πάρε την τσάντα από τη γιαγιά', ['granny']];
+/** The bar of the pier, whoever wants to get past it. */
+const pass = (lamp, to) => lamp === 'open' ? to('gate', 'Σπρώξε την μπάρα και πέρνα', ['bar']) : to('gate', 'Ρίξε ένα κέρμα στη σχισμή', ['slot']);
 /* What he does next at the little gate, from where the lantern stands. */
 const TRY = { 'locked b': 'Ρίξε κέρμα', 'open b': 'Ρίξε και δεύτερο κέρμα', 'open a': 'Τώρα σπρώξε', 'locked a': 'Σπρώξε χωρίς κέρμα' };
-const listen = (t, to, who = 'granny') => to(t, who === 'argyris' ? 'Άκου τον Αργύρη' : 'Άκου τη γιαγιά', [who]);   /* only while she really speaks */
+const listen = (t, to, who = 'granny') => to(t, { argyris: 'Άκου τον Αργύρη', fani: 'Άκου τη Φανή' }[who] ?? 'Άκου τη γιαγιά', [who]);   /* only while she really speaks */
 function gate(mem, now, to) {
-  const { hands = 0 } = mem, r = now.floor?.reading, W = task(mem);
-  if (!mem.met) return to('way', now.high ? HILL.goals.down : 'Μίλα στη γιαγιά, στην πλατεία', ['granny']);
-  if (!now.bag) return to('way', 'Πάρε την τσάντα από τη γιαγιά', ['granny']);
-  if (!mem.pier) return to('way', 'Ακολούθησε τη γιαγιά ως τον μόλο', ['granny']);
-  if (hands < 3 && !now.past) return now.lamp === 'open' ? to('gate', 'Σπρώξε την μπάρα και πέρνα', ['bar']) : hands < 1 ? to('gate', 'Σπρώξε την μπάρα, στην αρχή του μόλου', ['bar']) : to('gate', 'Ρίξε κέρμα στη σχισμή, δίπλα στην μπάρα', ['slot']);
-  if (hands < 4) return now.speaks && !now.past ? listen('gate', to) : to('gate', 'Γύρνα στη γιαγιά από την μπλε πόρτα', now.past ? ['gate'] : ['granny']);
-  if (now.away || now.past && !r) return now.past ? to('try', 'Γύρνα από την μπλε πόρτα, δίπλα στην μπάρα', ['gate']) : to('try', 'Γύρνα στη γιαγιά, στην αρχή του μόλου', ['granny']);
-  const n = railsSeen(mem);
-  if (n < 4) { const l = untried(mem, now.lamp); return to('try', n ? `${TRY[`${now.lamp} ${l}`]}. Είδες ${n} από τα 4 βέλη` : 'Ρίξε ένα κέρμα, και δες πού πάει το φανάρι', WHERE[l]); }
-  if (!mem.letters || W === 'end') return now.speaks ? listen(W === 'end' ? 'own' : 'try', to) : to(W === 'end' ? 'own' : 'try', 'Μίλα στη γιαγιά, στην αρχή του μόλου', ['granny']);
-  const t = W === 'empty' || W === 'own' ? W : 'words', start = ['floor', 'turnstile', { state: 'locked' }];
-  if (r?.over && now.speaks) return listen(t, to);
-  if (!r?.ready || r.over) return to(t, W === 'b' ? 'Στάσου στον κύκλο Κλειδωμένο' : W === 'ba' ? 'Γύρνα στον κύκλο Κλειδωμένο' : 'Γύρνα στον κύκλο με το >', start);
-  if (!r.free) {
-    if (r.pressed) return to(t, `Λέξη ${r.word}: ${r.pressed.from === r.pressed.to ? 'κάνε τον γύρο ως το' : 'πήγαινε ως το'} ${name(TURNSTILE, r.pressed.to)}`, ['floor', 'turnstile', { state: r.pressed.to }]);
-    return to(t, `Λέξη ${r.word}: ανέβα στο βέλος ${r.letter}, από το ${name(TURNSTILE, r.at)}`, ['floor', 'turnstile', { plate: [r.at, r.letter] }]);
-  }
-  const made = r.word ?? '';
-  if (W === 'empty') return made ? to(t, 'Αυτή έχει γράμματα: πάτα «Σβήσε τη λέξη»') : to(t, 'Μην ανέβεις σε βέλος: πάτα «Τέλος λέξης»');
-  return made ? to(t, `Λέξη ${short(made)}: συνέχισε, ή πάτα «Τέλος λέξης»`) : to(t, 'Ανέβα σε βέλη, για να γράψεις μια λέξη');
+  const { hands = 0 } = mem, r = now.floor?.reading, W = task(mem), n = railsSeen(mem), hears = now.speaks === 'granny', road = ['road', ROAD, ['argyris']];
+  if (now.speaks === 'argyris') return listen('argyris', to, 'argyris');
+  /* Whoever stands at the bar wants to get past it, whatever he has heard by then. */
+  if (now.area === 'turnstile' && now.bag && hands < 3 && !now.past) return pass(now.lamp, to);
+  /* Where they go: from the hill to the tower, and once he knows what is in the way, to the lighthouse. */
+  if (!mem.met) return now.high ? to('way', HILL.goals.down, ['granny']) : hands > 2 ? to(...road) : mem.noted ? to('road', 'Ρώτα τη γιαγιά πώς πάμε στον φάρο', ['granny']) : to('way', mem.heard ? 'Ρώτα τη γιαγιά πώς πάμε στον πύργο' : 'Μίλα στη γιαγιά, στην πλατεία', ['granny']);
+  if (!now.bag) return to(...BAG);
+  if (hands < 3 && !now.past) return mem.pier ? pass(now.lamp, to) : to(...road);
+  if (hands < 4) return now.past ? to('back', 'Γύρνα στη γιαγιά από την μπλε πόρτα', ['gate']) : hears ? listen('back', to) : to('back', 'Γύρνα στη γιαγιά, στην αρχή του μόλου', ['granny']);
+  const t = n < 4 || !mem.letters ? 'try' : W === 'end' || W === 'own' ? 'own' : W === 'empty' ? W : 'words';
+  if (now.away || now.past && !r) return now.past ? to(t, 'Γύρνα στη γιαγιά από την μπλε πόρτα', ['gate']) : to(t, 'Γύρνα στη γιαγιά, στην αρχή του μόλου', ['granny']);
+  if (n < 4) { const l = untried(mem, now.lamp); return to(t, TRY[`${now.lamp} ${l}`], WHERE[l]); }
+  if (!mem.letters || W === 'end') return hears ? listen(t, to) : to(t, 'Μίλα στη γιαγιά, στην αρχή του μόλου', ['granny']);
+  if (r?.over && hears) return listen(t, to);
+  /* Whoever stands there already is not sent there, for the moment until the next word begins. */
+  if (r?.over || !r?.ready && now.floor?.over !== 'locked') return to(t, t === 'words' ? 'Στάσου στον κύκλο «Κλειδωμένο»' : 'Στάσου στον κύκλο με το >', ['floor', 'turnstile', { state: 'locked' }]);
+  if (r ? !r.free : t === 'words') return to(t, `Λέξη ${r?.word ?? W}: ανέβα στο βέλος ${r?.letter ?? W[0]}`, ['floor', 'turnstile', { plate: [r?.at ?? 'locked', r?.letter ?? W[0]] }]);
+  return to(t, W === 'own' ? 'Φτιάξε μια λέξη που παίρνει ΝΑΙ' : r?.word ? 'Πάτα «Σβήσε τη λέξη»' : 'Πάτα «Τέλος λέξης»');
 }
 
 const hold = f => `Άφησε το βέλος ${f.held.letter} στον σωστό κύκλο`;   /* which one that is, is the question on the screen: no arrow gives it away */
 
 function light(mem, { area, floor: f, speaks, told, help, acts, bag, shut, lamp, waits }, to) {
   /* Whoever ran past grandma has no coin for the bar of the pier. */
-  if (shut) return !bag ? to('light', 'Πάρε την τσάντα από τη γιαγιά: έχει κέρματα', ['granny']) : lamp === 'open' ? to('light', 'Σπρώξε την μπάρα και πέρνα, για τον φάρο', ['bar']) : to('light', 'Ρίξε κέρμα στη σχισμή, να περάσεις στον φάρο', ['slot']);
-  if (!mem.called) return to('light', 'Μίλα στον Αργύρη, στην πόρτα του φάρου', ['argyris']);
+  if (shut) return !bag ? to(...BAG) : pass(lamp, to);
+  if (!mem.called) return to('argyris', 'Μίλα στον Αργύρη, στην πόρτα του φάρου', ['argyris']);
   if (area !== 'light') return to('light', 'Γύρνα στον φάρο, στην άκρη του μόλου', ['floor', 'light']);
   if (acts) return to('light', 'Δες τι κάνει ο φάρος');
-  if (f?.held) return help ? to('light', `Άφησε το βέλος ${circle(LIGHT, help)}`, ['floor', 'light', { state: help }]) : to('light', hold(f));
-  if (!told) return speaks && speaks !== 'nobody' ? listen('light', to, speaks) : waits ? to('light', 'Περίμενε τη γιαγιά: έρχεται', ['granny']) : to('light', 'Πήγαινε στο σχέδιο, μπροστά στον φάρο', ['floor', 'light']);
-  if (f?.missing.length) return to('light', `Πιάσε το βέλος a, δίπλα ${circle(LIGHT, 'low')}`, ['floor', 'light', { socket: ['low', 'a'] }]);
-  return to('light', 'Τράβα τον μοχλό «ΔΥΝΑΜΩΣΕ», στον φάρο', ['up']);
+  if (f?.held) return help ? to('light', `Βάλε το ${circle(LIGHT, help)}`, ['floor', 'light', { state: help }]) : to('light', 'Βάλε το στον κύκλο όπου πρέπει να πάει');
+  if (!told) return speaks === 'granny' || speaks === 'argyris' ? listen('light', to, speaks) : waits ? to('light', 'Περίμενε τη γιαγιά: έρχεται', ['granny']) : to('light', 'Πήγαινε στο σχέδιο, μπροστά στον φάρο', ['floor', 'light']);
+  if (f?.missing.length) return to('light', 'Πιάσε το βέλος a', ['floor', 'light', { socket: ['low', 'a'] }]);
+  return to('light', 'Τράβα «δυνάμωσε»', ['up']);
 }
 
-function tolls(mem, { area, floor: f, asks, acts, about, speaks, help, waits }, to) {
-  const at = (...o) => ['floor', 'tolls', ...o];
-  if (!mem.wish) return to('tolls', 'Μίλα στη Φανή, στα διόδια της γέφυρας', ['fani']);
-  if (area !== 'tolls' || !f) return to('tolls', 'Γύρνα στο σχέδιο των διοδίων', at());
-  const s = step(f), t = { arrow: 'tolls', start: 'start', final: 'finals' }[about] ?? (!mem.told || s.arrow || s.ready ? 'tolls' : s.start ? 'start' : 'finals');
-  if (asks) return listen(t, to);
+function tolls(mem, { area, floor: f, asks, acts, about, speaks, help, waits, comes, up, rings }, to) {
+  const at = (...o) => ['floor', 'tolls', ...o], tried = mem.tried ?? {};
+  if (comes && area === 'tolls') return to('fani', 'Περίμενε τη Φανή: έρχεται από το λιμάνι', ['fani']);
+  if (!mem.wish) return to('fani', 'Μίλα στη Φανή, στα διόδια', ['fani']);
+  const s = f && area === 'tolls' ? step(f) : null, pay = tried.alarm ? 'payLast' : 'pay', free = tried.pass ? 'freeLast' : 'free';
+  if (!s) return to('tolls', 'Γύρνα στα διόδια, δίπλα στη γέφυρα', ['tollBar']);
+  /* He tries them. In whatever order he does it: the goal says what is left, and what the bar lets him do now */
+  if (s.ready && !(acts && about && about !== 'ready')) {
+    const t = rings ? free : tried.alarm && tried.pass ? 'fani' : up || tried.alarm ? pay : free;
+    if (speaks && speaks !== 'nobody') return listen(t, to, speaks);
+    if (acts || tried.alarm && tried.pass) return to(t, 'Δες τι κάνουν τα διόδια');
+    return up ? to(t, 'Πέρνα, η μπάρα σηκώθηκε', ['tollBar']) : !tried.alarm ? to(t, 'Πέρνα κάτω από την μπάρα, χωρίς να πληρώσεις', ['tollBar']) : to(t, 'Πλήρωσε στο σπιτάκι', ['tollTray']);
+  }
+  const t = { arrow: 'tolls', start: 'start', final: 'finals' }[about] ?? (!mem.told || s.arrow ? 'tolls' : s.start ? 'start' : 'finals');
+  if (asks) return speaks === 'granny' ? listen(t, to) : to(t, 'Δες τι κάνει η γιαγιά', ['granny']);
   if (acts) return to(t, 'Δες τι κάνουν τα διόδια');
   if (!mem.told) return speaks === 'granny' ? listen('tolls', to) : waits ? to('tolls', 'Περίμενε τη γιαγιά: πάει στην μπάρα', ['granny']) : to('tolls', 'Πήγαινε στο σχέδιο των διοδίων', at());
-  if (f.held) return help ? to('tolls', `Άφησε το βέλος ${circle(TOLLS, help)}`, at({ state: help })) : to('tolls', hold(f));
+  if (f.held) return help ? to('tolls', `Βάλε το βέλος ${circle(TOLLS, help)}`, at({ state: help })) : to('tolls', 'Βάλε το βέλος στον κύκλο όπου πρέπει να πάει');   /* which one that is, is the question on the screen */
   if (s.arrow) return to('tolls', `Πιάσε το βέλος ${s.arrow[1]}, δίπλα ${circle(TOLLS, s.arrow[0])}`, at({ socket: s.arrow }));
-  if (s.start) return help ? to('start', `Βάλε το > ${circle(TOLLS, help)}`, at({ state: help })) : to('start', 'Βάλε το > εκεί απ’ όπου ξεκινάνε τα διόδια');
-  if (s.finals) return help ? to('finals', `Κάνε διπλό τον κύκλο ${name(TOLLS, help)}`, at({ state: help })) : to('finals', s.finals.length > 1 ? 'Κάνε διπλό κάθε κύκλο όπου πρέπει να ανάβει ΝΑΙ' : 'Κάνε διπλό και τον άλλον κύκλο που βγάζει ΝΑΙ');
-  return to('tolls', 'Τράβα τον μοχλό «ΔΟΚΙΜΗ»', ['lever']);
+  if (s.start) return help ? to('start', `Βάλε το > ${circle(TOLLS, help)}`, at({ state: help })) : to('start', 'Βάλε το > στον κύκλο απ’ όπου ξεκινάει κάθε λέξη');
+  return help ? to('finals', `Κάνε διπλό τον κύκλο «${name(TOLLS, help)}»`, at({ state: help })) : to('finals', s.finals.length > 1 ? 'Κάνε διπλό έναν κύκλο που παίρνει ΝΑΙ' : 'Κάνε διπλό και τον άλλον κύκλο που παίρνει ΝΑΙ');
 }

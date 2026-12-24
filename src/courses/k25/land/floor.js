@@ -4,14 +4,15 @@
    Where things stand comes from layout() of src/ui/drawing.js, so floor, page of a book and exam sheet are one drawing. Without a picture, for the
    tests: plan.js (where everything is) and hands.js (what the player did). How it looks: look.js. Try it: ?place=k25/land (index.js).
 
-     const floor = createFloor(game, machine, { y: 1, yours, post, poles, on, silent });   scene.add(floor.group)
+     const floor = createFloor(game, machine, { y: 1, yours, post, see, on, silent });   scene.add(floor.group)
      world.solids.push(...floor.solids);   spots: [...floor.spots, …]       floor.update(dt, time, who) in every frame
        machine    { id, states: [{ id, name, x, y, loop }], alphabet, start, finals, moves, miss, face, words, r } as in coast/play.js: x, y of a state are
                   x, z of the world, loop is degrees clockwise from the north, face is where somebody looks who reads it. miss: arrows that are not there yet
        y          how high the ground is             yours   { start: true, finals: true }: these begin empty, because the player sets them
        post       { x, z, face, tall } the post with ΝΑΙ and ΟΧΙ, and under its two lamps the board for floor.sign(). machine.post will do too.
+                  asks: the question it answers, on a board over the lamps, for good. tilt: radians that all of it leans back, where one looks down on it
                   Not told: beside the picture, on its left above, looking at whoever reads the floor. null: there is none
-       poles      no longer used: a socket has no wire of its own
+       see        [{ x, z }…] what else belongs into floor.frame: the lever that tries it, the bar it opens. poles: no longer used
        silent     true: it makes no sound. Otherwise it plays what belongs to it, by the names of coast/sounds.js: a b disc roll stuck unplug reel lay-…
                   lift back mark unmark blame flip shine yes no. Not the hum of the wires, which is the place's
        on         what the player did, each may be left out. An arrow is always { from, letter, to }:
@@ -80,16 +81,16 @@
    Asleep and awake
      floor.wake(true | false | null)  false: it lies there dull, and one only sees that something is there. true: its brass shines. null, as in the
                                     beginning: by itself, awake while he is on it or beside it, or its lantern is */
-import { circle } from '../../../engine/physics.js';
+import { circle, turned } from '../../../engine/physics.js';
 import { createHands } from './hands.js';
-import { TINT, createLook } from './look.js';
+import { TAG, TILE, TINT, createLook } from './look.js';
 import { RISE, createPlan } from './plan.js';
 
 const SPEED = 7.5;   /* the lantern, metres a second */
 const HOP = 7.5, ON = .068;   /* the pigeon along an arrow, metres a second · how high a plate is under a foot */
 
-export function createFloor(game, machine, { y = 0, yours = {}, post, poles, on = {}, silent = false } = {}) {
-  const plan = createPlan(machine, { y, post: post === undefined ? machine.post : post, poles }), look = createLook(game, plan), { r, states, alphabet } = plan;
+export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = {}, silent = false } = {}) {
+  const plan = createPlan(machine, { y, post: post === undefined ? machine.post : post, see }), look = createLook(game, plan), { r, states, alphabet } = plan;
   const name = id => plan.state(id)?.name ?? id, key = (from, letter) => `${from} ${letter}`, same = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
   const spot3 = (p, up) => { const w = plan.world(p.x, p.y); return { x: w.x, y: y + up, z: w.z }; };
   const tell = (what, ...a) => on[what]?.(...a), noise = (what, at, o) => { if (!silent) game.sound?.(what, { ...at && { x: at.x, z: at.z }, ...o }); };
@@ -237,7 +238,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, poles, on 
       const off = w.letters.every(l => soft(w.from, l)), away = focus && w.from !== focus;
       w.on = shown.rails && shown.discs; w.dim = off ? 1 : away ? .8 : 0; w.run = off || away ? 0 : 1; w.glow = TINT.hot; w.much = 0; w.flow = 0; w.light = null;
       /* The arrow that is being read: light runs along its groove, and a lamp goes with whoever is on it. */
-      if (pressed && w.from === pressed.from && w.letters.includes(pressed.letter)) { w.much = .55; w.dim = 0; w.run = w.flow = 1; if (led) w.light = reached(led.pts, plan.page(hero.x, hero.z)); }
+      if (pressed && w.from === pressed.from && w.letters.includes(pressed.letter)) { w.glow = '#fff3a0'; w.much = .9; w.dim = 0; w.run = w.flow = 1; if (led) w.light = reached(led.pts, plan.page(hero.x, hero.z)); }
       /* Whoever stands at the plate of an arrow of his sees which one E would lift. */
       if (touch && w.from === touch[0] && w.letters.includes(touch[1])) w.much = .8;
       const h = hint?.arrow; if (h && w.from === h[0] && w.letters.includes(h[1])) { w.much = blink; w.dim = 0; w.run = w.flow = 1; }
@@ -256,6 +257,20 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, poles, on 
     }
     look.post.on = shown.post; look.awake = wake ?? (far < 2.5 || !!lamp || !!going);
   }
+  /** Is the picture of the moment the one of this floor? Then its middle is where the camera looks. */
+  const ours = c => { const e = c.matrixWorld.elements, { about: a, up } = plan.frame, dx = a.x - e[12], dy = y + up - e[13], dz = a.z - e[14], l = Math.hypot(dx, dy, dz) || 1; return -(e[8] * dx + e[9] * dy + e[10] * dz) / l > .9995; };
+  /* What the place has hung up at the top (game.panel): the question, the word that is read. Nothing of the machine lies behind it. Once it was there the
+     room is kept until he goes away, or the picture would move with every word. While it is still on its way to its place it does not count. In halves
+     of the screen, −1 to 1. */
+  let strip = null, asked = 0, hung = '';
+  function hangs() {
+    const b = globalThis.document?.querySelector('.panel.on')?.firstElementChild?.getBoundingClientRect(), W = globalThis.innerWidth, H = globalThis.innerHeight;
+    const was = hung; hung = b?.width && b.bottom < H / 2 ? `${b.left | 0} ${b.bottom | 0} ${b.width | 0}` : '';
+    if (!hung || hung !== was) return;
+    const wide = b.width > W * .3, k = v => Math.ceil(v * 50) / 50, now = { x0: wide ? -1 : -k(-(b.left / W * 2 - 1) + .04), x1: wide ? 1 : k(b.right / W * 2 - 1 + .04), y1: k(b.bottom / H * 2 - 1 + .02) };
+    strip = strip ? { x0: Math.min(strip.x0, now.x0), x1: Math.max(strip.x1, now.x1), y1: Math.max(strip.y1, now.y1) } : now;
+  }
+  const fitted = c => plan.fit(c.aspect, Math.tan(c.fov * Math.PI / 360), strip);
   /** From the socket to his beak. On a disc: how it would lie if he let go of it here. The end he holds is heavy: it comes after him on a spring,
       swings past when he turns or stops, and settles. */
   const tip = { on: false, x: 0, y: 0, vx: 0, vy: 0 };
@@ -278,7 +293,11 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, poles, on 
     hands.feel(who.x, who.z, dt);
     /* The picture over it: for the screen as it is now, and with him if he walks out of it. */
     const lens = game.view?.camera;
-    if (far < 14) { if (lens && Math.abs(lens.aspect - plan.frame.lens.aspect) > .01) plan.fit(lens.aspect, Math.tan(lens.fov * Math.PI / 360)); plan.follow(who.x, who.z, dt); }
+    if (far > 9) strip = null;
+    if (lens && far < 14) {
+      if ((asked -= dt) < 0) { asked = .3; const was = ours(lens), f = plan.frame, { reach, pitch } = f, { x, y } = f.home; if (was) hangs(); fitted(lens); if (was && Math.abs(f.reach - reach) + Math.abs(f.pitch - pitch) + Math.hypot(f.home.x - x, f.home.y - y) > .15) game.frame?.(f, .6); }   /* a phone was turned, or something hangs over it now */
+      plan.follow(who.x, who.z, dt);
+    }
     for (const o of later.splice(0)) if ((o.secs -= dt) > 0) later.push(o); else o.done();
     if (going?.pts) {
       const g = going;
@@ -290,7 +309,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, poles, on 
       if (g.s >= g.long) g.done();
     } else if (going && (going.rest -= dt) <= 0) { const { done } = going; going = null; done(); }
     near = closest();
-    lie(); dress(time); unroll(who, dt); look.update(dt, time, far);
+    lie(); bed(); dress(time); unroll(who, dt); look.update(dt, time, far);
     if (still) { still = false; look.now(); }
   }
   function closest() {
@@ -300,7 +319,22 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, poles, on 
   }
 
   const solids = states.map(q => { const w = plan.world(q.x, q.y); return circle(w.x, w.z, r, y, y + RISE, { cam: false, tag: 'disc' }); });
-  if (plan.post) { const w = plan.world(plan.post.x, plan.post.y); solids.push(circle(w.x, w.z, .22, y, y + plan.post.tall, { cam: false, tag: 'post' })); }
+  if (plan.post) { const w = plan.world(plan.post.x, plan.post.y); solids.push(circle(w.x, w.z, .22, y, y + plan.post.tall, { cam: false, tag: 'post' }));
+    /* and its board, 1.46 m wide, which leans back at the tolls */
+    const { face, tall, tilt = 0 } = plan.post, lean = Math.sin(tilt) * tall; solids.push(turned(w.x - Math.sin(face) * lean / 2, w.z - Math.cos(face) * lean / 2, 1.46, .3 + lean, face, y + Math.max(.3, tall - 1.5), y + tall, { cam: false, tag: 'post' })); }
+  /* Whatever stands a hand high is a step: the plates with the names, those of the arrows as high as they are under a foot, the tiles of the sockets. Otherwise
+     he stands in them up to his laces, and his shadow lies under them. They come and go and give way to an arrow, and so do the steps. */
+  const steps = new Map(states.flatMap(q => [q.id, ...alphabet.flatMap(l => [key(q.id, l), `socket ${key(q.id, l)}`])]).map(k => [k, turned(0, 0, 1, 1, 0, y, y, { cam: false, tag: 'plate' })])); let bedded = '';
+  solids.push(...steps.values());
+  function bed() {
+    const now = `${drawn} ${JSON.stringify(shown)} ${[...sides]}`; if (now === bedded) return; bedded = now;
+    const there = new Map(), list = plan.rails(hands.moves), { size } = plan, put = (k, { x, y: v }, w, h, high) => { const p = plan.world(x, v), s = turned(p.x, p.z, w, h, plan.face - Math.PI, y, y + high); there.set(k, s); };
+    if (shown.discs && shown.names) for (const [id, b] of plan.tags(list)) put(id, b, b.w, b.h, TAG);
+    if (shown.discs && shown.rails) for (const w of list) for (const l of w.letters) if ((sides.get(key(w.from, l)) ?? shown.plates) !== 'none') put(key(w.from, l), w.plates[l], size.plate, size.plate, ON);
+    if (shown.discs && shown.sockets) for (const [from, l] of hands.mine) if (!hands.to(from, l) && plan.socket(from, l)) put(`socket ${key(from, l)}`, plan.socket(from, l), size.socket, size.socket, TILE);
+    for (const [k, s] of steps) if (there.has(k)) Object.assign(s, there.get(k)); else s.y1 = y;
+    if (game.place?.world) game.place.world.grid = null;
+  }
   const me = {
     group: look.group, solids, spots, plan, update,
     /* seen */
@@ -330,7 +364,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, poles, on 
     /* where */
     where, inside: plan.inside, drawing: plan.drawing,
     /* The picture stands still over the machine while he walks on it: all of it is in the picture, and he is, wherever he stands. He can still turn it. */
-    get frame() { const c = game.view?.camera; return c ? plan.fit(c.aspect, Math.tan(c.fov * Math.PI / 360)) : plan.frame; }
+    get frame() { const c = game.view?.camera; return c ? fitted(c) : plan.frame; }
   };
   return me;
 }

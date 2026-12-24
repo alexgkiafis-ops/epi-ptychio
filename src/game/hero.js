@@ -10,7 +10,8 @@
      face(x, z)                    turns to look at a point, e.g. before it pecks a button
      fly({ x, y, z }, secs, { arc, pose }) → Promise
                                    through the air to that point, through anything, .6 s if you do not say. arc: metres it rises above
-                                   the straight line (0 for a fall). pose: 'fly' beats its wings, 'drift' hangs as if in a dream.
+                                   the straight line (0 for a fall). pose: 'fly' beats its wings, 'drift' hangs as if in a dream,
+                                   'duck' (with arc: 0) runs along the ground, flat, under something low.
                                    The promise is kept when it is there: true, or false if place(), push(), another flight or
                                    leaving the place came first
      jumps                         false: the jump key makes no jump here, but on.jump of the place still hears it. true in every new place

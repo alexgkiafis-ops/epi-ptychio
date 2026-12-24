@@ -6,7 +6,8 @@
      EXIT                { x, z, r }: the circle of docs/engine.md that takes whoever steps into the doorway out to the yard
      WINDOWS             the three in the west wall: { z0, z1, y0, y1 }
      entry(tall)         where the pigeon stands when it comes in from the yard: { x, z, yaw, pitch }. tall: the screen is higher than it is wide
-     SEATED              the camera while one sits in his own chair, for game.frame
+     SEATED              the camera while one sits in his own chair and listens, for game.frame
+     RESTED              the same when he has woken up there: from higher, so that he sees what he sits on and at
      DROWSY              { from, at }: the eyes of whoever falls asleep there, for a still picture. at: the middle of the blackboard
      PROF                where the professor stands: left and right of the blackboard
      heed(dx, dz, was)   somebody who sits is spoken to from (dx, dz) away: { side, look, yaw, reach }
@@ -27,6 +28,8 @@ export const entry = (tall = false) => ({ x: 0, z: 2.55, yaw: Math.PI - (tall ? 
 
 /** At his desk he looks over the heads at the board, and the camera is still his to turn. */
 export const SEATED = { yaw: Math.PI + .3, pitch: .2, reach: 1.75, up: 1.3, across: 1.6 };
+/** Nobody speaks for long now, and what matters is that he sits: his chair with the bag on it, his desk before him, and still the whole board. */
+export const RESTED = { yaw: Math.PI + .44, pitch: .32, reach: 1.85, up: .94, across: 2 };
 /** From his own head, over the row in front. Tall phones see the whole width of the board only from further back, so for them it is the same place. */
 export const DROWSY = { from: { x: 1.9, y: 1.6, z: 2.3 }, at: { x: 0, y: 1.58, z: -D } };
 export const PROF = { left: { x: -4.05, z: -3.45, yaw: .5 }, right: { x: 4.05, z: -3.5, yaw: -.5 } };

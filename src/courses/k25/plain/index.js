@@ -573,7 +573,7 @@ export function createPlace(game) {
   thing('blackboard', P.blackboard, 'Γράψε', 'Μαυροπίνακας', chalkboard, { reach: 1.8, when: () => !!mem.crate && !mem.proof });
   thing('train', P.train, 'Ανέβα', 'Τρένο', board, { reach: 2.6, when: () => !!sheets().marina });
   P.lanterns?.forEach((p, i) => thing(`lantern-${i}`, p, () => burns(i) ? 'Άλλη μία άσκηση' : 'Άναψε', LAMPS[i].red ? 'Κόκκινο φανάρι' : 'Φανάρι', () => lamp(i), { reach: 1.3 }));
-  for (const id of BOOKS) { thing(`book-${id}`, bookAt(id), 'Πάρε', 'Εγχειρίδιο', () => { collectBook(game, id); does('book', id, false); }, { when: () => !hasBook(game, id) }); Object.defineProperty(spots.at(-1), 'x', { get: () => bookAt(id).x }); }   /* one of them goes with the train */
+  for (const id of BOOKS) { thing(`book-${id}`, bookAt(id), 'Πάρε', 'Βιβλίο', () => { collectBook(game, id); does('book', id, false); }, { when: () => !hasBook(game, id) }); Object.defineProperty(spots.at(-1), 'x', { get: () => bookAt(id).x }); }   /* one of them goes with the train */
 
   /* ================ What to do now ================ */
   const mark = { x: 0, y: 0, z: 0 }, set = (p, up) => { if (!p) return null; mark.x = p.x; mark.y = (p.y ?? 1) + up; mark.z = p.z; return mark; };

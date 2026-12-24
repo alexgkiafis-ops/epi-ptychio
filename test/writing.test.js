@@ -67,7 +67,7 @@ test('of a writing on the ground only the parts with marks are there', () => {
 /** A computer that needs `ms` for a normal picture and `ratio` times that for a sharp one. */
 function computer(ms, { ratio = 2, low = .6, hz = 60 } = {}) {
   const shown = [], c = { ms, now: 'normal', shown, asked: 0 }, takes = () => c.ms * { sharp: ratio, normal: 1, low }[c.now];
-  c.pace = createPace({ show: s => { c.now = s; shown.push(s); }, cost: () => { c.asked++; return takes(); } });
+  c.back = 0; c.pace = createPace({ show: s => { c.now = s; shown.push(s); }, cost: () => { c.asked++; return takes(); }, back: () => c.back++ });
   c.run = secs => { for (let t = 0; t < secs;) { const dt = Math.ceil(takes() / (1000 / hz) - 1e-9) / hz; c.pace.tick(dt); t += dt; } return c; };
   return c;
 }
@@ -114,6 +114,45 @@ test('fewer lines that do not help are taken back, and what the player chose is 
   assert.equal(d.now, 'sharp');
   d.pace.reset('low'); d.run(20); assert.equal(d.now, 'low');
   d.pace.reset('auto'); assert.equal(d.now, 'normal');
+});
+
+/* The game begins with «Καθαρή», and nobody has chosen it yet. */
+const begun = (ms, o) => { const c = computer(ms, o); c.pace.reset('sharp', false); c.shown.length = 0; return c; };
+
+test('the game begins with the sharp picture, also where it costs more than «Αυτόματη» would allow, and it stays', () => {
+  for (const ms of [2, 5, 8]) {
+    const c = begun(ms); c.pace.look(); c.run(60); c.pace.look();
+    assert.deepEqual([c.now, c.shown, c.back], ['sharp', [], 0], `${ms} ms for a normal one`);
+  }
+});
+
+test('from a weak computer the sharp picture is taken back before the curtain opens, and it ends where it always did', () => {
+  for (const [ms, end] of [[16, 'normal'], [45, 'low']]) {
+    const c = begun(ms); c.pace.look();
+    assert.deepEqual([c.now, c.back], ['normal', 1], `${ms} ms`);
+    c.run(30); c.pace.look(); c.run(10);
+    assert.deepEqual([c.now, c.back, c.shown.includes('sharp')], [end, 1, false], `${ms} ms`);
+  }
+});
+
+test('a computer that was only busy for a moment behind the curtain keeps it', () => {
+  const c = begun(4), asks = [90, 8]; let i = 0;
+  const pace = createPace({ show: s => c.shown.push(s), cost: () => asks[i++] ?? 8, back: () => c.back++ });
+  pace.reset('sharp', false); c.shown.length = 0; pace.look();
+  assert.deepEqual([pace.step, c.back, i], ['sharp', 0, 2]);
+});
+
+test('where it does not run smoothly it is taken back only if fewer pixels help', () => {
+  const c = begun(12); c.pace.look(); assert.equal(c.now, 'sharp');
+  c.run(14); assert.deepEqual([c.now, c.back], ['normal', 1], '24 ms against 12');
+  const d = begun(24, { ratio: 1.02 }); d.pace.look(); d.run(14);
+  assert.deepEqual([d.now, d.back], ['sharp', 0], 'it was not the pixels');
+  const shown = d.shown.length; d.run(60); assert.equal(d.shown.length, shown, 'and it does not go up and down for ever');
+});
+
+test('whoever chose the sharp picture himself keeps it, however slow it is', () => {
+  const c = computer(60); c.pace.reset('sharp'); c.pace.look(); c.run(60);
+  assert.deepEqual([c.now, c.back], ['sharp', 0]);
 });
 
 test('a drawn pixel is always a whole number of real ones, and «Καθαρή» is always sharper than «Κανονική»', () => {

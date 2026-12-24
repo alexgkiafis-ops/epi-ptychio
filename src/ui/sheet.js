@@ -38,7 +38,7 @@ const unit = v => Math.max(0, Math.min(1, +v || 0));
 export const mark = g => String(Math.round(Math.max(0, Math.min(10, +g || 0)) * 10) / 10).replace('.', ',');
 export const day = date => { const d = new Date(date); return isNaN(d) ? String(date ?? '') : `${d.getDate()}/${d.getMonth() + 1}/${d.getFullYear()}`; };
 export const many = (n, one, more) => `${n} ${n === 1 ? one : more}`;
-const percent = v => Math.round(unit(v) * 100) + '%';
+export const percent = v => Math.round(unit(v) * 100) + '%';
 
 export function tally(model) {
   const items = (model?.notes ?? []).flatMap(a => a.items ?? []);
@@ -101,7 +101,7 @@ const meter = (v, pass) => `<i class="meter${pass === undefined ? '' : ' line'}"
 export function progress(model) {
   if (!model?.course) return `<article class="report blank"><header><p class="office">Γραμματεία · ανεπίσημο αντίγραφο</p><h2>Κατάσταση προόδου</h2></header>
     <p class="nothing">Δεν έχεις μπει ακόμα σε μάθημα. Η καρτέλα σου είναι άδεια, και αυτό είναι το μόνο επίσημο πάνω της.</p></article>`;
-  const { course, grade = 0, bar = 0, saved = [], seats = saved.length, awards = [], exams = [] } = model;
+  const { course, grade = 0, bar = 0, saved = [], seats = saved.length, awards = [], exams = [], paper: sheet = null } = model;
   const passes = exams.filter(e => e.share >= .5).length, got = awards.filter(a => a.got).length, pass = grade >= 5;
   const room = Array.from({ length: Math.max(seats, saved.length) }, (_, i) => saved[i]);
   /* The newest exams first, and only a few of them: thirty rows of «0%» would stand between a new player and everything else. */
@@ -112,16 +112,19 @@ export function progress(model) {
     <header><p class="office">Γραμματεία · ανεπίσημο αντίγραφο</p><h2><b>${safe(course.code)}</b> ${safe(course.name)}</h2>
       <p class="fine">Δεν ισχύει ως πιστοποιητικό, ούτε ως δικαιολογία.</p></header>
     <section class="grade ${pass ? 'pass' : 'wait'}">
-      <h3>Αν έγραφες σήμερα</h3>
+      ${sheet ? `<h3>${safe(sheet.name || 'Το φύλλο της εξέτασης')}</h3>
+      <p class="num" role="img" aria-label="${Math.round(unit(sheet.points) * 100)} από 100 μονάδες"><b>${Math.round(unit(sheet.points) * 100)}</b><span>από 100</span></p>
+      <p class="verdict">${sheet.points > 0 ? 'Μονάδες που έχεις ήδη γράψει.' : 'Δεν έχεις γράψει κανένα θέμα του ακόμα.'}</p>` : `<h3>Αν έγραφες σήμερα</h3>
       <p class="num" role="img" aria-label="${mark(grade)} στα 10"><b>${mark(grade)}</b><span>στα 10</span></p>
-      <p class="verdict">${pass ? 'Περνάς.' : 'Όχι ακόμα.'}</p>
+      <p class="verdict">${pass ? 'Περνάς.' : 'Όχι ακόμα.'}</p>`}
       <i class="stamp" aria-hidden="true">${pass ? 'Περνάει' : 'Εκκρεμεί'}</i>
+      ${sheet ? `<p class="whole today"><span>Αν έγραφες σήμερα</span>${meter(grade / 10, true)}<b>${mark(grade)}</b></p>` : ''}
       <p class="whole"><span>Το μάθημα</span>${meter(bar)}<b>${percent(bar)}</b></p>
     </section>
     <section class="seats">
       <h3>Ξύπνησαν<span>${saved.length} από ${room.length}</span></h3>
       ${room.length ? `<ol class="room">${room.map(s => s ? `<li class="in"><b>${safe(s.name)}</b>${s.line ? `<q>${maths(s.line)}</q>` : ''}</li>` : '<li><span class="sr">κοιμάται ακόμα</span></li>').join('')}</ol>` : ''}
-      ${saved.length ? '' : '<p class="fine">Κοιμούνται όλοι ακόμα. Όποιον βοηθάς στο Ναιόχι ξυπνάει στην τάξη.</p>'}
+      ${saved.length ? '' : '<p class="fine">Κοιμούνται όλοι ακόμα. Όποιον βοηθάς στο χωριό ξυπνάει στην τάξη.</p>'}
     </section>
     <section class="awards">
       <h3>Διακρίσεις${awards.length ? `<span>${got} από ${awards.length}</span>` : ''}</h3>

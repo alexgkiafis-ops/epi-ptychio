@@ -1,7 +1,7 @@
 /* People: one skeleton and one set of poses for every creature of the game, from one that fits in a hand to one of three metres.
    Two draw calls each (body and outline), up to 700 triangles. Metres, facing +z, its left is +x.
 
-     person(look) → { root, joints, triangles, strike(pose, t, extra), free(), hold, tall, eye, r, girth, nose, gait, poses, body, line }
+     person(look) → { root, joints, triangles, strike(pose, t, extra), free(), hold, tall, eye, r, girth, berth, nose, gait, poses, body, line }
        look.species   an animal from SPECIES (heads.js): dog bulldog cat goat owl frog tortoise hedgehog fox rabbit crow fish …
                       crow owl stork gull pigeon are birds all over (bird.js): an egg of feathers with a breast and a tail on thin legs, and
                       one wing from each shoulder. Never an arm, a sleeve or a hand. What they wear goes round the breast, and no trousers
@@ -29,7 +29,8 @@
                nothing drawn on arm, fore and hand, and wingL wingR: move its arm yourself, as the hall does, and its wing goes along.
                Its prop and its tail hang from its chest: prop is the place in the wing where it holds
      r         the circle it needs to walk and to stand. girth: a bird's own, larger, with its wings and what it holds before it: nobody
-               walks into that (actor.js). nose: how far its face reaches ahead of its middle, 0 without a muzzle or a beak
+               walks into that (actor.js). berth: larger still, for the player alone: from there on neither beak is in the other's face
+               or breast. nose: how far its face reaches ahead of its middle, 0 without a muzzle or a beak
      gait      { walk, run: seconds for two steps, speed: { walk, run } in metres a second, so that the feet do not skate }
    SPECIES, BUILDS, TOPS, BOTTOMS, SHOES, EXTRAS, POSES: every name it understands. Finished characters: cast.js.
    A name that does not exist is left out or replaced by the plainest, and the console says which and what there is (names.js).
@@ -37,7 +38,7 @@
 import * as THREE from 'three';
 import { rig } from '../engine/rig.js';
 import { pose } from '../engine/shapes.js';
-import { armTo, plumage, wings } from './bird.js';
+import { armTo, plumage, rooted, wings } from './bird.js';
 import { RAD, lens, tube } from './form.js';
 import { MARKS, coat, head, ramp } from './heads.js';
 import { miss } from './names.js';
@@ -97,7 +98,7 @@ const NONE = {}, CARRY = [24, 4, 90, 14];
 const FOLDED = [4, 9, 6, 4], ROUND = [40, -2, 52, 16];
 /* A chair is made for somebody thin: its back is BACK behind the middle of its seat. A bird is an egg, so it sits forwards by what it
    has more behind it, up to EDGE, and its tail is drawn in and held level, under the backrest: at TUCK degrees from straight down. */
-const BACK = .17, EDGE = .13, TUCK = 80, SHORT = .5;
+const BACK = .17, EDGE = .13, TUCK = 80, SHORT = .5, BERTH = .54, LONG = .62;
 const e = new THREE.Euler(), a4 = new THREE.Matrix4(), b4 = new THREE.Matrix4(), qp = new THREE.Quaternion(), qt = new THREE.Quaternion(), qs = new THREE.Quaternion(), qi = new THREE.Quaternion();
 const Hp = new THREE.Vector3(), A = new THREE.Vector3(), d = new THREE.Vector3(), P = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), K = new THREE.Vector3();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), bit = (n, k) => (n * 7919 + k * 104729) % 97 / 96;
@@ -167,11 +168,12 @@ export function person(look = {}) {
   };
   for (const [s, side] of [['L', 1], ['R', -1]]) Object.assign(joints, {
     ['arm' + s]: ['chest', side * B.armX, B.armY, B.armZ], ['fore' + s]: ['arm' + s, 0, -B.ua, 0], ['hand' + s]: ['fore' + s, 0, -B.fa, 0],
-    ...(fowl ? { ['wing' + s]: fowl.joints['wing' + s], ['prop' + s]: fowl.joints['prop' + s] } : { ['prop' + s]: ['hand' + s, 0, -B.hand * .5, 0] }),
+    ...(fowl ? { ['wing' + s]: fowl.joints['wing' + s], ['root' + s]: fowl.joints['root' + s], ['prop' + s]: fowl.joints['prop' + s] } : { ['prop' + s]: ['hand' + s, 0, -B.hand * .5, 0] }),
     ['leg' + s]: ['hips', side * B.hipW, 0, 0], ['shin' + s]: ['leg' + s, 0, -B.thigh, 0], ['foot' + s]: ['shin' + s, 0, -B.shin, 0]
   });
   const r = rig(joints, parts, { line: Math.min(.02, B.H * .0125), tall: B.H * 1.25 }), j = r.joints, hold = new THREE.Group();
   r.root.add(hold);
+  if (fowl) rooted(r, fowl.wing);
   if (r.triangles > 700) console.warn(`A ${look.species} of ${r.triangles} triangles: 700 is the limit.`);
   j.head.rotation.order = j.foreL.rotation.order = j.foreR.rotation.order = 'YXZ';
   /* A wing has no elbow, so a hand at the chin is a wing folded into a lump at the shoulder. A bird that thinks lays its right wing across
@@ -318,5 +320,8 @@ export function person(look = {}) {
   const inHold = o => { for (; o; o = o.parent) if (o === hold) return true; return false; };
   /* how far its face reaches ahead of its middle, where that is far: a long beak */
   const mz = k.kit.muzzle, nose = mz ? B.headZ + (mz[1] + mz[4][mz[4].length - 1][0] * Math.cos(mz[2] * RAD)) * B.S : 0;
-  return { ...r, strike, free, hold, tall: B.H, eye: B.hipY + B.headY + B.S * .6, r: Math.max(rx, br) * 1.05, girth: fowl ? Math.max(fowl.girth, (x.ahead ?? 0) + .02) : undefined, nose, beak: fowl ? nose : 0, gait: g, poses: NAMES, look, measures: B };
+  /* The player's own beak reaches further than he is round. BERTH: whoever is kept so far off has it before its face and not in it, LONG: also a
+     stork, whose own beak is turned aside by then (actor.js). Something as small as a mouse is under all that */
+  const girth = fowl ? Math.max(fowl.girth, (x.ahead ?? 0) + .02) : undefined, berth = fowl && B.H > 1 ? Math.max(girth, BERTH, Math.min(LONG, nose - .06)) : undefined;
+  return { ...r, strike, free, hold, tall: B.H, eye: B.hipY + B.headY + B.S * .6, r: Math.max(rx, br) * 1.05, girth, berth, nose, beak: fowl ? nose : 0, gait: g, poses: NAMES, look, measures: B };
 }

@@ -6,7 +6,7 @@
                 bar               the arm turns and you pass, and the a is in it.   bar-locked   it does not turn: the a again, with a knock
                 coin              falls through the slot, and the b is in it
                 up  down          the levers of the lighthouse: an a and a b
-                So bar, toll, coin, up and down are never asked for together with a or b.
+                So bar, coin, up and down are never asked for together with a or b.
    The end of a word   yes  no    two notes up, the same two down and softer. On the last letter + .45 s
    The turnstile   green  red (its little light)   print (one letter on the ribbon)   tear (the ribbon is hung on the post)
                 sweep (granny brushes the sand away, 1.6 s)   shine (a rail is seen for the first time)   flip (a word turns into its letter)
@@ -18,7 +18,7 @@
                 question          a strip of paper leaves along the wire, and nothing comes back (2.6 s)
    The lighthouse  dim (it goes out)  low (it only just glows)  lighthouse (4 s: it catches, the lens turns, D major)   horn (the boats answer: 1.5 s after it)
                 Then game.audio.layer('lamp', 1, 4) and game.audio.bed('beam', 1, 3)
-   The tolls       toll (the bar of the bridge: heavy, with the a in it)   alarm (one stroke)   alarm-off (the key of Fani)      while it rings: game.audio.bed('alarm', 1, .03), then 0
+   The tolls       alarm (the siren begins)   alarm-off (the key of Fani)      while it rings: game.audio.bed('alarm', 1, .03), then 0. Its bar: lift, back. Somebody passes: a
                 bridge            6 s: the chains let go, it comes down, and at 5 s it lands.   Then game.audio.layer('bridge', 1, 4)
    Books, paper    glint (a book somewhere near: { x, z, far: 3 }, every 4 s or so)   book (it goes into the bag)   open-book
                 already everywhere: page  note  stamp  award  rescue  goal  switch  lever  choice
@@ -58,8 +58,9 @@ const letter = make => () => takes(2, k => finish(make(k), .8, .0005, .12));
 /** The same note under something that happens: at says when. */
 const with_ = (x, make, at, g = 1, fall = .8) => mix(x, make(2, fall), g, at);
 
-/* Bells: the hand bell of the alarm, and small ones */
-const brassbell = (secs, fall) => { const x = ring(secs, [[D5, .6, fall], [D5 * 2, 1, fall * .8], [D5 * 2.01, .4, fall * .7], [D5 * 3, .5, fall * .4], [D5 * 4.2, .3, fall * .2], [D5 * 5.4, .12, .1]], .0007); return mix(x, latch(8), .35); };
+/* The siren of the tolls: two notes, one after the other, A and D, so that it fits the letters and the music. Reedy and round: it says «look here», not «thief».
+   n seconds of it, whole turns of both notes, so that it can go on for ever. glide: how long it takes from one to the other */
+const SIREN = 1.2, siren = (n, up = 0) => { const lo = hz(69), hi = hz(74), glide = .05, x = tape(n); let p = 0; for (let i = 0; i < x.length; i++) { const t = i / RATE, u = t % SIREN, k = u < SIREN / 2 ? Math.min(1, u / glide) : 1 - Math.min(1, (u - SIREN / 2) / glide), f = (hi + (lo - hi) * k) * (1 + .004 * Math.sin(TAU * 5 * t)); p += f / RATE; const s = TAU * p; x[i] = (Math.sin(s) + .34 * Math.sin(3 * s) + .2 * Math.sin(2 * s) + .1 * Math.sin(5 * s)) * (up ? Math.min(1, t / up) : 1) * .5; } return x; };
 
 export const EFFECTS = {
   a: letter(low), b: letter(high),
@@ -135,10 +136,9 @@ export const EFFECTS = {
   horn: () => { const x = tape(3.6); for (const [n, at, secs, g] of [['D3', 0, 1.3, 1], ['A3', .9, 1.2, .7], ['F#3', 1.75, 1.6, .45]]) mix(x, shape(note('brass', n, secs), t => Math.min(1, t / .06)), g, at); return finish(filter(x, 'low', 2600), .7, .004, .3); },
 
   /* ---------- The tolls ---------- */
-  toll: () => { const x = tape(1.7); mix(x, creak(.4, 26, 70, 31), .5); mix(x, latch(4), .4); mix(x, thump(84, .3, 5), .9, .42); with_(x, low, .42, 1, 1.2); return finish(x, .85, .0008, .15); },
-  alarm: () => finish(brassbell(1.2, 1.1), .8, .0005, .2),
-  /* The key turns, and a hand closes on the bell */
-  'alarm-off': () => { const x = tape(.75); mix(x, shape(brassbell(.3, 1), t => t < .16 ? 1 : Math.exp(-(t - .16) * 60)), .6); mix(x, latch(3), .8, .16); mix(x, thump(172, .1, 3), 1, .3); mix(x, ring(.3, [[596, .5, .12], [1330, .3, .07]], .0008), .8, .3); return finish(x, .7, .0005, .06); },
+  alarm: () => { const x = tape(1.3); mix(x, latch(5), .6); mix(x, shape(siren(1.2, .06), t => Math.min(1, (1.2 - t) / .3))); return finish(x, .7, .001, .1); },
+  /* The key turns, and it runs down */
+  'alarm-off': () => { const x = tape(.75), f = t => 587 * 2 ** (-2.2 * t / .5); mix(x, shape(sine(.5, f), t => Math.min(1, t / .01) * (1 - t / .5)), .45); mix(x, shape(sine(.5, t => 3 * f(t)), t => (1 - t / .5) ** 2), .12); mix(x, latch(3), .8, .16); mix(x, thump(172, .1, 3), 1, .3); mix(x, ring(.3, [[596, .5, .12], [1330, .3, .07]], .0008), .8, .3); return finish(x, .7, .0005, .06); },
   bridge: () => {
     const x = tape(6.9), down = 5;
     for (const [i, t] of [0, .12, .2, .27].entries()) { mix(x, latch(i + 2), .5, t); mix(x, thump(120, .15, i), .6, t); }
@@ -191,7 +191,7 @@ Object.assign(EFFECTS, { pencil: DOOR.pencil, needles: DOOR.needles, bag: DOOR.b
 export const LOUD = {
   a: 1, b: 1, bar: 1, 'bar-locked': .95, coin: 1, yes: 1, no: .7, green: .5, red: .45, print: .6, tear: .6, sweep: .7, shine: .5, flip: .75,
   roll: .6, disc: .55, stuck: .7, unplug: .9, reel: .45, 'lay-a': 1.1, 'lay-b': 1.1, lift: .65, back: .65, mark: 1, unmark: .7, blame: .7, question: .75,
-  up: 1, down: 1, dim: .8, low: .8, lighthouse: 1.5, horn: 1.1, toll: 1.2, alarm: .9, 'alarm-off': .9, bridge: 1.5,
+  up: 1, down: 1, dim: .8, low: .8, lighthouse: 1.5, horn: 1.1, alarm: .8, 'alarm-off': .9, bridge: 1.5,
   glint: .4, book: .95, 'open-book': .65, telescope: .7, telegraph: .5, 'step-sand': .5, 'step-bronze': .5, lap: .8, boat: .7, gull: .6,
   pencil: DOOR_LOUD.pencil, needles: DOOR_LOUD.needles, bag: DOOR_LOUD.bag
 };
@@ -226,8 +226,8 @@ export const LOOPS = {
     for (let i = 0; i < n; i++) mix(x, ring(.06, [[i % 2 ? 1210 : 1500, .5, .03]], .0008, QUARTER), .3, i + .02, QUARTER);
     return [QUARTER, x];
   },
-  /* A hand bell on a spring, four strokes a second. It says «look here», not «thief» */
-  alarm: () => { const n = 1.5, x = tape(n + 1); for (let i = 0; i < 10; i++) mix(x, brassbell(1, .7), i % 2 ? .75 : 1, i * .25); return loop(x, n); }
+  /* The same two notes, over and over */
+  alarm: () => { const n = SIREN * 2, x = tape(n + .1); mix(x, siren(n + .1)); return loop(x, n); }
 };
 
 const PIER = [[-20, 2.6], [-28, -2.6], [-36, 2.6], [-44, -2.6], [-50, 7]], BOATS = [[-30, 9], [-22, -9], [2, 30], [14, 34]];
@@ -236,9 +236,9 @@ export const AIR = {
   beds: [
     { name: 'sea', loud: .5 }, { name: 'sea', loud: .85, x: -40, z: 6, far: 22 }, { name: 'sea', loud: .9, x: 8, z: 36, far: 14 },
     { name: 'wind', loud: .5 }, { name: 'wind', loud: .9, x: 64, z: 0, far: 9 }, { name: 'wind', loud: .9, x: 84, z: 0, far: 14 }, { name: 'cicada', loud: 1, x: 82.5, z: 4, far: 13 },
-    { name: 'beam', loud: 2.2, x: -70.5, z: 0, far: 12, on: 0 }, { name: 'alarm', loud: 3.2, x: -5.5, z: -33.5, far: 9, on: 0 },
+    { name: 'beam', loud: 2.2, x: -70.5, z: 0, far: 12, on: 0 }, { name: 'alarm', loud: 1.6, x: 9.4, z: -42, far: 9, on: 0 },
     { name: 'wire-lamp', loud: 2.2, x: -56.5, z: 0, far: 5 },
-    ...[['locked', -3.5, -40], ['unlocked', 3.5, -40], ['alarm', -3.5, -33.5]].flatMap(([s, x, z]) => [{ name: `wire-${s}-a`, loud: 1.6, x: x - 1.2, z, far: 3 }, { name: `wire-${s}-b`, loud: 1.6, x: x + 1.2, z, far: 3 }]),
+    ...[['locked', -.9, -42], ['unlocked', -.5, -35.6], ['alarm', 5.9, -35.6]].flatMap(([s, x, z]) => [{ name: `wire-${s}-a`, loud: 1.6, x: x - 1.2, z, far: 3 }, { name: `wire-${s}-b`, loud: 1.6, x: x + 1.2, z, far: 3 }]),
     ...[[13, -16], [11, -21.5], [9, -27], [7, -32]].map(([x, z], i) => ({ name: `wire-lantern-${i + 1}`, loud: 1.3, x: x + 2.4, z, far: 2.5 }))
   ],
   now: [

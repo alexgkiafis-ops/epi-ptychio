@@ -3,12 +3,12 @@
    The twelve fell asleep in the same lecture (docs/world.md, the table of the twelve), each on his own desk and in his own way (nap). Whoever is helped
    in the other country wakes up and sits up, busy with something (doing). Nobody counts anything: who is awake is how far the player has got.
    The three of the coast have the name, voice and clothes that they have everywhere, and `cast` says who they are in src/people/cast.js
-   (the test compares them). What they say here is of the class: nobody in this room knows of the other country, so no line names anything of it.
+   (the test compares them). Whoever is awake thinks that it was a dream, and tells it in one line, word for word as docs/script.md has it («Αίθουσα»).
 
      SEATS    [{ id, name, line, voice, row, col, side, doing, colour, look, gaze, has, nap }]   in the order they come up when nobody says who is awake
        id         what the place that frees them passes to game.rescue(id). The coast: 'argyris' (lighthouse), 'arrow' (Φανή, the sheet
                   at the tolls), 'epsilon' (Στάθης, the telegraph, later)
-       name, line who it is, and what it says when you talk to it in class. voice: a name from src/audio/voice.js
+       name, line who it is, and what it says when you talk to it in class, and on the card that says it is awake. voice: a name from src/audio/voice.js
        row, col   0 to 3 from the blackboard, 0 to 3 from the windows      side: -1 or 1, to which side its chair is turned a little, and its things lie
        doing      one of DOING, once it is awake: each is busy with something of its own, on his chair       colour: of what it wears
        look       for person() of src/people/people.js. With `cast`, what is different from there
@@ -53,39 +53,39 @@ export const DOING = ['page', 'hand', 'write', 'read', 'think', 'phone', 'coffee
 export const SEATS = [
   { id: 'argyris', name: 'Αργύρης', line: 'Είδα ένα περίεργο όνειρο. Πρόσεχα έναν φάρο.', voice: 'argyris', row: 0, col: 1, side: 1, doing: 'page', colour: '#5b6a8a', cast: 'argyris', look: { species: 'tortoise' }, gaze: [0, -.5],
     has: ['case'], nap: { on: 'book', turn: 0, nod: 22, arms: 'lap', rest: .34 } },
-  { id: 'epsilon', name: 'Στάθης', line: 'Έχω σηκώσει το χέρι μου από την αρχή. Κάποια στιγμή θα με δει.', voice: 'mouse', row: 1, col: 1, side: 1, doing: 'hand', colour: '#8f9ab8',
+  { id: 'epsilon', name: 'Στάθης', line: 'Ονειρεύτηκα ότι έστελνα τηλεγραφήματα και δεν απαντούσε κανείς.', voice: 'mouse', row: 1, col: 1, side: 1, doing: 'hand', colour: '#8f9ab8',
     cast: 'stathis', look: { species: 'mouse' }, gaze: [0, .1],
     has: ['notes'], nap: { on: 'arms', turn: 72, nod: 14, arms: 'fold' } },
-  { id: 'loop', name: 'Λένα', voice: { like: 'mouse', pitch: 1.05 }, line: 'Γράφω μόνη μου κανονικές εκφράσεις. Τις ελέγχω με μικρές λέξεις.', row: 0, col: 2, side: -1, doing: 'write', colour: '#d8674a',
+  { id: 'loop', name: 'Λένα', voice: { like: 'mouse', pitch: 1.05 }, line: 'Ονειρεύτηκα ότι έβαζα βαγόνια στη σειρά.', row: 0, col: 2, side: -1, doing: 'write', colour: '#d8674a',
     look: { species: 'rabbit', top: ['sweater', '#d8674a'], extras: ['glasses'] }, gaze: [0, -.45],
     has: ['book'], nap: { on: 'notes', turn: -64, nod: 18, arms: 'reach', mouth: .3 } },
-  { id: 'reverse', name: 'Ξένια', line: 'Όταν μια μηχανή απαντάει πάντα ΝΑΙ ή ΟΧΙ, η γλώσσα της είναι αναδρομική.', row: 2, col: 0, side: -1, doing: 'read', colour: '#5f9a6a',
+  { id: 'reverse', name: 'Ξένια', line: 'Ονειρεύτηκα ότι φύλαγα μια πύλη.', row: 2, col: 0, side: -1, doing: 'read', colour: '#5f9a6a',
     look: { species: 'owl', build: 'round', top: ['shirt', '#5f9a6a'], extras: ['papers'] }, gaze: [0, -.2],
     has: ['cup'], nap: { on: 'books', turn: -28, nod: 44, arms: 'lap', rest: .72, look: { extras: [] } } },
-  { id: 'halt', name: 'Λευτέρης', line: 'Η μηχανή μου τρέχει ακόμα. Αν θα σταματήσει, δεν το ξέρω.', row: 1, col: 3, side: 1, doing: 'think', colour: '#7a5f9f',
+  { id: 'halt', name: 'Λευτέρης', line: 'Ονειρεύτηκα ότι περίμενα ένα πρόγραμμα να τελειώσει.', row: 1, col: 3, side: 1, doing: 'think', colour: '#7a5f9f',
     look: { species: 'frog', build: 'thin', top: ['vest', '#7a5f9f'] }, gaze: [.25, .5],
     has: ['notes'], nap: { on: 'desk', turn: -80, nod: 8, arms: 'lap', mouth: .5 } },
-  { id: 'sink', name: 'Δάφνη', line: 'Αν δεν ξέρω, γράφω μόνο ΔΕΝ ΓΝΩΡΙΖΩ. Αν ξέρω την αναγωγή, τη γράφω ολόκληρη.', row: 2, col: 3, side: 1, doing: 'phone', colour: '#3f5a78',
+  { id: 'sink', name: 'Δάφνη', line: 'Ονειρεύτηκα ότι ήμουν σε έναν πύργο με τρομερή θέα.', row: 2, col: 3, side: 1, doing: 'phone', colour: '#3f5a78',
     look: { species: 'fox', top: ['hoodie', '#3f5a78'], extras: ['phone'] }, gaze: [0, -.6],
     has: ['case'], nap: { on: 'arms', turn: 78, nod: 10, arms: 'fold', with: 'phone', look: { extras: [] } } },
-  { id: 'pump', name: 'Τάσος', voice: { like: 'argyris', pitch: .9 }, line: 'Έγραψα ολόκληρη απόδειξη με το Θεώρημα Άντλησης. Και μετά ήπια τον καφέ μου.', row: 1, col: 0, side: 1, doing: 'coffee', colour: '#c9785f',
+  { id: 'pump', name: 'Τάσος', voice: { like: 'argyris', pitch: .9 }, line: 'Ονειρεύτηκα ότι μετρούσα σακιά. Κουράστηκα και στον ύπνο μου.', row: 1, col: 0, side: 1, doing: 'coffee', colour: '#c9785f',
     look: { species: 'bear', build: 'broad', top: ['tracksuit', '#c9785f'], bottom: 'tracksuit', extras: ['frappe'] }, gaze: [-.3, 0],
     has: [], nap: { on: 'desk', turn: 84, nod: 6, roll: 6, arms: 'reach', mouth: .35, with: 'frappe', look: { extras: [] } } },
-  { id: 'union', name: 'Μαρίνα', voice: { like: 'crow', pitch: 1 }, line: 'Για την ένωση βάζω μία νέα αρχική κατάσταση και δύο βέλη ε.', row: 2, col: 1, side: 1, doing: 'cards', colour: '#b8506e',
+  { id: 'union', name: 'Μαρίνα', voice: { like: 'crow', pitch: 1 }, line: 'Ονειρεύτηκα ότι είχα μείνει σε ένα τρένο που δεν ξεκινούσε.', row: 2, col: 1, side: 1, doing: 'cards', colour: '#b8506e',
     look: { species: 'goat', top: ['sweater', '#b8506e'] }, gaze: [0, -.4],
     has: ['book'], nap: { on: 'arms', turn: -70, nod: 16, arms: 'fold' } },
-  { id: 'stack', name: 'Σταύρος', line: 'Έμεινα έξι ώρες κλεισμένος στο ασανσέρ. Τώρα ανεβαίνω με τα πόδια.', row: 1, col: 2, side: -1, doing: 'tower', colour: '#4f8a8f',
+  { id: 'stack', name: 'Σταύρος', line: 'Ονειρεύτηκα ότι είχα κλειστεί σε ένα ασανσέρ.', row: 1, col: 2, side: -1, doing: 'tower', colour: '#4f8a8f',
     look: { species: 'hedgehog', build: 'short', top: ['sweater', '#4f8a8f'], extras: ['glasses'] }, gaze: [0, .1],
     has: ['cup'], nap: { on: 'books', turn: 66, nod: 12, arms: 'lap' } },
-  { id: 'tape', name: 'Παύλος', line: 'Γράφω, σβήνω και γυρίζω πίσω. Μια μηχανή Turing κάνει ακριβώς το ίδιο.', row: 0, col: 3, side: 1, doing: 'tape', colour: '#d9cfb8',
-    look: { species: 'stork', build: 'tall', top: ['shirt', '#d9cfb8'] }, gaze: [.3, -.5],
-    has: ['notes'], nap: { on: 'desk', turn: 70, nod: 30, arms: 'lap', rest: 1 } },
-  { id: 'free', name: 'Ελευθερία', line: 'Το θέμα 2 το έγραψα τελικά. Και τα δύο μισά.', row: 3, col: 0, side: -1, doing: 'back', colour: '#9a7a52',
+  { id: 'tape', name: 'Παύλος', line: 'Ονειρεύτηκα ότι έψαχνα σε ένα αρχείο χωρίς τέλος.', row: 0, col: 3, side: 1, doing: 'tape', colour: '#4a86b8',
+    look: { species: 'stork', build: 'tall', top: ['shirt', '#4a86b8'] }, gaze: [.3, -.5],
+    has: ['notes'], nap: { on: 'desk', turn: 90, nod: -4, arms: 'lap', rest: .38 } },
+  { id: 'free', name: 'Ελευθερία', line: 'Ονειρεύτηκα ότι περίμενα ένα τελεφερίκ.', row: 3, col: 0, side: -1, doing: 'back', colour: '#9a7a52',
     look: { species: 'donkey', top: ['tee', '#9a7a52'], extras: ['shades'] }, gaze: [-.5, .5],
     has: ['cup', 'book'], nap: { on: 'arms', turn: 60, nod: 20, roll: -5, arms: 'fold' } },
   { id: 'arrow', name: 'Φανή', line: 'Ονειρεύτηκα ότι δούλευα σε διόδια. Και είχε και συναγερμό.', voice: { like: 'crow', pitch: 1.1, rough: .3 }, row: 0, col: 0, side: 1, doing: 'draw', colour: '#6a78c9',
     cast: 'fani', look: { species: 'crow' }, gaze: [-.3, -.5],
-    has: ['case'], nap: { on: 'notes', turn: 32, nod: 48, arms: 'lap', rest: 1.05 } }
+    has: ['case'], nap: { on: 'notes', turn: -60, nod: 10, arms: 'lap', rest: .64 } }
 ];
 
 export const LAST = 'sink';
@@ -106,11 +106,11 @@ export const AWARDS = [
   { id: 'july-2014-3', name: 'Θέμα 3, Ιούλιος 2014', text: 'Έγραψες και το παλιό θέμα του Αρχείου.', kind: 'cup', at: 'shelf' },
   { id: 'sept21-3', name: 'Θέμα 3, Σεπτέμβριος 2021', text: 'Έγραψες την αναγωγή του ψαρά, στον Πύργο.', kind: 'cup', at: 'shelf' },
   { id: 'sept24-3', name: 'Θέμα 3, Σεπτέμβριος 2024', text: 'Έγραψες το δεύτερο φύλλο του Πύργου.', kind: 'cup', at: 'shelf' },
-  { id: 'sunset', name: 'Έδυσε ο ήλιος', text: 'Ο Παντογνώστης απαντάει ξανά, και η χώρα δουλεύει.', kind: 'plant', at: 'sill' },
+  { id: 'sunset', name: 'Έδυσε ο ήλιος', text: 'Ο Παντογνώστης απαντάει ξανά, και η χώρα ξεκόλλησε.', kind: 'plant', at: 'sill' },
   { id: 'mock', name: 'Η εξέταση', text: 'Έγραψες ολόκληρη εξέταση στο αμφιθέατρο.', kind: 'frame', at: 'wall' },
   { id: 'passed', name: 'Πέρασες την Κ25', text: 'Πήγες πάνω από τη βάση στην εξέταση του αμφιθεάτρου.', kind: 'frame', at: 'wall' },
   { id: 'clean', name: 'Έπαινος', text: 'Πήρες 100 στα 100 σε ολόκληρο φύλλο εξέτασης.', kind: 'rosette', at: 'wall' },
-  { id: 'manuals', name: 'Όλο το ράφι', text: 'Μάζεψες όλα τα εγχειρίδια της γιαγιάς.', kind: 'plant', at: 'sill' }
+  { id: 'manuals', name: 'Όλο το ράφι', text: 'Μάζεψες όλα τα βιβλία της γιαγιάς.', kind: 'plant', at: 'sill' }
 ];
 export const HONOURS = Object.fromEntries(AWARDS.map(a => [a.id, { name: a.name, text: a.text }]));
 
@@ -147,7 +147,7 @@ export const warmth = (n, of = SEATS.length) => Math.max(0, Math.min(1, n / of))
 /* ---------- The blackboard ---------- */
 
 /** What he writes there word by word and never wipes away, until the end of the game (docs/world.md). */
-export const QUESTION = 'Υπάρχει μηχανή που απαντάει σωστά σε κάθε ερώτηση;';
+export const QUESTION = 'Υπάρχει μηχανή που απαντάει σωστά σε όλα;';
 /** What stood there before he came in: which lecture this is. */
 export const HEADING = { code: 'Κ25', name: 'ΘΕΩΡΙΑ ΥΠΟΛΟΓΙΣΜΟΥ', read: '«Κ25, Θεωρία Υπολογισμού.»' };
 

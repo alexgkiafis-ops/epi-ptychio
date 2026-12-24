@@ -8,6 +8,8 @@
      far.tick(time)            in update(): moves the train, the cabin, the mills, the water and the lights, and takes over what lit() says now
      far.point('tower')        → { x, y, z } in the metres of the region, the thing where it really is: for telescopes, s.look({ from, at }) and arrows.
                                It may be 900 m away: a camera that looks there is right.   far.point('tower', 40): so many metres above its foot
+     far.ridge(eye, { yaw, side })   → up(yaw): how high the land reaches in every direction, against the sky, for an eye { x, y, z } of the region: the edge of the
+                               mountains as they stand there now, without what stands on them (ridge.js). For whoever draws them
      far.sun(k)                0 the sun stands, 1 it has gone down and it is night. By itself: 1 when lit.sun is true. For the end in the tower
      far.show(id, yes)         'train' or 'cabin', to see or to hide the far one while the real one is at the other end. Without yes: as it was at first
      far.air                   the colours of the air where the player is (airAt): follow them, and your place goes on into the far one
@@ -44,6 +46,14 @@
 import * as THREE from 'three';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
 import { share } from '../../../engine/share.js';
+import { ridge } from './ridge.js';
+import { clump, land, range, road } from './far/kit.js';
+import { KEEP, RANGES, patches, terrain } from './far/ground.js';
+import { raise } from './far/index.js';
+import { fronts } from './far/fronts.js';
+import { station, strand } from './far/strand.js';
+import { kit } from './far/kit.js';
+import { bald, front, grained, join, turned } from './far/thrift.js';
 
 const R = Math.PI / 180, TAU = Math.PI * 2;
 
@@ -101,11 +111,9 @@ const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max
 const through = (pts, x) => { if (x <= pts[0][0]) return pts[0].slice(1); if (x >= pts.at(-1)[0]) return pts.at(-1).slice(1); let i = 1; while (pts[i][0] < x) i++; const [a, ...p] = pts[i - 1], [b, ...q] = pts[i]; return p.map((v, k) => lerp(v, q[k], (x - a) / (b - a))); };
 /** All the water of the country: one bay between hills, closed on every side. Its outline: from the cape of the tower east along the north shore, into the
     canal and out again, down the quay of the village to its beach, and back west along the south shore. Nowhere does it reach the horizon. */
-export const BAY = [[-866, -102], [-770, -102], [-768, -78], [-633, -78], [-633, -80], [-440, -80], [-370, -76], [-300, -70], [-215, -62], [-134, -54], [80, -54], [80, -46], [-11.5, -46], [-11.5, 43], [30, 43],
+export const BAY = [[-866, -102], [-770, -102], [-768, -78], [-633, -78], [-633, -80], [-440, -80], [-370, -76], [-300, -70], [-215, -62], [-134, -54], [80, -54], [80, -46], [-11.5, -46], [-11.5, 30], [-8, 38], [30, 39.5],
   [31, 50], [26, 62], [6, 70], [-40, 80], [-110, 98], [-200, 122], [-300, 140], [-410, 148], [-520, 140], [-620, 116], [-710, 76], [-780, 30], [-835, -20], [-868, -62], [-874, -88]];
 export const inBay = (x, z) => { let odd = false; for (let i = 0, j = BAY.length - 1; i < BAY.length; j = i++) { const [a, b] = BAY[i], [c, d] = BAY[j]; if (b > z !== d > z && x < a + (c - a) * (z - b) / (d - b)) odd = !odd; } return odd; };
-/** How far a point of the land is from the water. */
-const offshore = (x, z) => { let best = Infinity; for (let i = 0, j = BAY.length - 1; i < BAY.length; j = i++) { const [a, b] = BAY[j], dx = BAY[i][0] - a, dz = BAY[i][1] - b, k = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz))); best = Math.min(best, Math.hypot(x - a - dx * k, z - b - dz * k)); } return best; };
 /** The north shore: how far south the land comes. */
 const SHORE = [[-440, -80], [-370, -76], [-300, -70], [-215, -62], [-134, -54], [90, -54]];
 export const shore = x => through(SHORE, x)[0];
@@ -116,23 +124,18 @@ const HILL = { x: 86, z: 0, y: 17 };
 /** What the mountains stand on: the plain, the quarry at 4, the plateau at 50. */
 const foot = x => through([[-640, 50], [-633, 49], [-604, 30], [-566, 22], [-520, 8], [-440, 4], [-380, 1]], x)[0];
 const massif = (x, z) => { let h = 0; for (const [px, pz, ph, pr] of PEAKS) { const d = Math.hypot(x - px, z - pz) / pr; if (d < 1) h = Math.max(h, ph * (1 - d) ** 1.25); } return h ? h + noise(x * 2.3, z * 2.3) * Math.min(12, h * .16) : 0; };
-/** The land behind the village: the hill of the chapel, and higher ones behind it. */
-const east = (x, z) => {
-  /* Flat on top, ten metres each way. Towards the village it falls steeply, so that one looks down on the roofs. */
-  const dx = x - HILL.x, top = HILL.y * soft(1 - (Math.hypot(dx, (z - HILL.z) * .75) - 9) / (dx < 0 ? lerp(11, 34, clamp(Math.abs(z) / 40)) : 38)), d = x - 112, rise = d <= 0 ? 0 : 74 * soft(d / 270) * (.72 + .28 * Math.sin(z * .012 + 1)) + noise(x, z) * Math.min(9, d * .06);
-  return Math.max(1, 1 + rise * soft((420 - Math.abs(z)) / 260), top);
-};
-/** The land round the bay in the south and in the west: a strip of shore with a road, then hills that rise the further one goes from the water. Beside
-    the village it begins as low as the ground there, so that one goes on into the other. */
-const rim = (x, z) => { const d = offshore(x, z), w = x < 30 ? 1 : soft((z - 50) / 60); return 1 + w * (4 * soft((d - 25) / 50) + 50 * soft((d - 40) / 300) * (.62 + .38 * noise(x * .9, z * .9)) + 60 * soft((d - 300) / 500)); };
+/** The hill of the chapel, over the village: flat on top, ten metres each way. Towards the village it falls steeply, so that one looks down on the roofs. */
+const chapelHill = (x, z) => { const dx = x - HILL.x; return HILL.y * soft(1 - (Math.hypot(dx, (z - HILL.z) * .75) - 9) / (dx < 0 ? lerp(11, 34, clamp(Math.abs(z) / 40)) : 38)); };
+KEEP(chapelHill);
 /** How high the far ground is there. 0: water. */
 export function heightAt(x, z) {
-  if (x > 80 || x > -11.5 && z > -46 && z < (x < 30 ? 43 : 50)) return x > 40 ? Math.max(east(x, z), z > 50 ? rim(x, z) : 0) : 1;
+  if (x > 80 && x <= 104 && Math.abs(z) <= 50) return Math.max(1, chapelHill(x, z));
+  if (x > -11.5 && x < 104 && z > -46 && z < (x < 30 ? 39.5 : 50) && (x > -8 || z < 30)) return x > 40 ? Math.max(1, chapelHill(x, z)) : 1;
   if (x < -765 && x > -856 && Math.abs(z + 110) < (x < -809 ? 14 : 5)) return through([[-809, 48], [-763, 52]], x)[0];
   if (x < -633 && x > -880 && z < (x > -768 ? -80 : -142)) return Math.max(50, 50 + massif(x, z) * .8);
   if (inBay(x, z)) return 0;
-  if (x < -633 || z > shore(x)) return rim(x, z);
-  return x < -380 ? Math.max(foot(x), massif(x, z)) : Math.max(1, massif(x, z));
+  if (z > 0 || x > -290 || x < -633) return terrain(x, z) ?? 1;   /* the hills of far/ground.js, exactly as they are drawn */
+  return Math.max(terrain(x, z) ?? 1, x < -380 ? foot(x) : 1, massif(x, z));
 }
 /* The poles: up the village, over the bridge, past the station, along the track, through the quarry, over the plateau, down the neck. */
 export const POLES = (() => {
@@ -148,7 +151,7 @@ export const C = {
   field: '#f2c14e', field2: '#e2b13c', field3: '#d9a146', stubble: '#e8c887', olive: '#93994e', sand: '#f3d29c', earth: '#c98e63', bank: '#d79c78', road: '#e4b89c',
   hill: '#c99a68', hill2: '#b98a72', ridge: '#b08496', rock: '#8d6cae', rockLight: '#b79ad6', rockDark: '#6b4f8f', cut: '#e6d4ea', snow: '#f4e2ee',
   plateau: '#8d9cc0', cliff: '#7f7fae', cliffLight: '#a6a8cc', cape: '#5c5482', tower: '#3a2750', towerDark: '#2a1c40', towerLight: '#6a5284',
-  train: '#2f6b4a', trainDark: '#23483a', roof: '#c8492f', silo: '#f6efe2', pine: '#5f8a52', south: '#a9a458', south2: '#b3a75c', south3: '#9d9c54', strand: '#e4cf9e', bark: '#7d5a52', lampOff: '#a99ab8'
+  train: '#2f6b4a', trainDark: '#23483a', roof: '#c8492f', silo: '#f6efe2', pine: '#5f8a52', south: '#a9a458', south2: '#ada559', south3: '#a3a056', strand: '#e4cf9e', bark: '#7d5a52', lampOff: '#a99ab8'
 };
 
 /* The air of each region. sky: six steps from the top down. glow: round the sun. haze: what is far fades into it, and warm: in the direction of the sun. */
@@ -214,8 +217,7 @@ export const SHAPES = {
 };
 const TRAIN = () => [...at(SHAPES.engine(), -8.6, 0, 0), ...at(SHAPES.wagon(), -1.4, 0, 0), ...at(SHAPES.wagon(), 5.4, 0, 0), ...at(SHAPES.wagon(), 12.2, 0, 0)];
 
-/** Seen from afar only. */
-const tree = tint => [S(box(-.25, .25, 0, 2, -.25, .25, 'yYZz'), C.bark), S(hoop([[1.7, 1.3], [2.9, 2.6], [4.6, 2.2], [5.9, .5]], 6, 1), tint)];   /* a round crown: the nearest of them stand a stone's throw from the bridge */
+export { box, drum, gable };
 /** The houses of the village as coast/town.js has them (its HOUSES): x0, x1, z0, z1, roof. test/hill.test.js holds the two lists together. */
 export const VILLAGE = [[28.4, 34.5, -12.2, -3, 10.8], [43.5, 50.5, -11, -3, 9.6], [50.5, 58, -11, -3, 10.4], [28.4, 36.4, 3, 12.2, 10.8], [36.4, 44, 3, 10.5, 9.2], [44, 51, 3, 10.5, 10], [51, 58, 3, 10.5, 10.8], [58.5, 68, -16, -6, 8.9], [58.5, 68, 6, 16, 11.8],
   [23.65, 30, -18.5, -12.2, 8], [2.5, 11, 12.2, 20, 10.8], [11, 19, 12.2, 18.5, 8.2], [19, 30, 12.2, 20, 7.6], [2.5, 8.1, -18.4, -13, 7.4], [5.9, 8.1, -13, -10.8, 13], [34.5, 43.5, -11.6, -5.2, 6.8], [17.5, 23.5, -17, -12, 8.1]], HOUSES = VILLAGE;
@@ -232,11 +234,11 @@ function heap(bake) {
   const pos = [], col = [], uv = [];
   const h = {
     get size() { return pos.length / 9; },
-    tri(a, b, c, tint, { light = true, grain = 0 } = {}) {
+    tri(a, b, c, tint, { light = true, grain = 0, glow = false } = {}) {
       const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n);
       if (l < 1e-9) return h;
-      const k = light ? bake(n.map(v => v / l)) : [1, 1, 1], t = rgb(tint).map((v, i) => v * k[i]), up = Math.abs(n[1] / l) > .6;
-      for (const p of [a, b, c]) { pos.push(...p); col.push(...t); uv.push(...(!grain ? [.01, .01] : up ? [p[0] / grain, p[2] / grain] : [(p[0] + p[2]) / grain, p[1] / grain])); }
+      const k = light && !glow ? bake(n.map(v => v / l)) : [1, 1, 1], t = rgb(tint).map((v, i) => v * k[i]), up = Math.abs(n[1] / l) > .6;
+      for (const p of [a, b, c]) { pos.push(...p); col.push(...t); uv.push(...(glow ? [1000.01, .01] : !grain ? [.01, .01] : up ? [p[0] / grain, p[2] / grain] : [(p[0] + p[2]) / grain, p[1] / grain])); }
       return h;
     },
     quad: (a, b, c, d, tint, o) => h.tri(a, b, c, tint, o).tri(a, c, d, tint, o),
@@ -297,6 +299,8 @@ function cut(points) {
 }
 
 /** What each region has itself besides its own landmarks, how much of the ground round it, and whether water lies under it. */
+/** The corners of the mountains as they are drawn, for what stands on them (far/west.js). Filled with the first country. */
+export const DRAWN = { massif: null };
 const HERE = { coast: { water: true }, plain: { water: true }, mountain: { water: false }, plateau: { water: false }, tower: { water: true } };
 const LENS = 260;
 const SHAPED = new Map();   /* what has been made: { shape, dice } */
@@ -309,23 +313,28 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   const sunAt = () => { const a = Math.atan2(SUN.x - eye.x - off.x, eye.z + off.z - SUN.z), e = (SUN.up - night * 13) * R; return [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)]; };
   const air = { haze: { value: new THREE.Color() }, warm: { value: new THREE.Color() }, sunward: { value: new THREE.Vector3(Math.sin(SUN.bearing * R), 0, -Math.cos(SUN.bearing * R)) }, tint: { value: new THREE.Color('#fff') } };
   const eye = new THREE.Vector3();
-  let night = 0, order = -40, thrown = 0;
+  let night = 0, order = -400, late = -190, thrown = 0;
   const die = dice(91), rnd = () => { thrown++; return die(); };
 
   /** One thing to draw. All of them stand in the country, and the group brings them into the region. */
-  function put(object, { cull = true } = {}) {
-    object.frustumCulled = false; object.matrixAutoUpdate = false; object.renderOrder = order++; object.updateMatrix(); group.add(object);
-    const c = { object, cull, on: true, ball: new THREE.Sphere() };
+  /* The water first, then all that is solid; behind it the bare ground, the sky and the sun, painted only where nothing stands before them (half of the
+     sky is never seen, and on a weak computer it is the dearest thing in the picture); then what shines through, and the end. at: its place in that row. */
+  function put(object, { cull = true, at = null } = {}) {
+    object.frustumCulled = false; object.matrixAutoUpdate = false; object.renderOrder = at === 'late' ? late++ : at ?? order++; object.updateMatrix(); group.add(object);
+    const c = { object, cull, on: true };
     chunks.push(c); object.userData.chunk = c;
     return object;
   }
   const solid = new THREE.ShaderMaterial({
     uniforms: { ...air, map: { value: grainMap } }, vertexColors: true,
     vertexShader: `uniform vec3 tint; varying vec3 c, a; varying float h; varying vec2 g; ${FAR_GLSL}
-      void main() { vec4 w = modelMatrix * vec4(position, 1.); h = airy(w.xyz - cameraPosition, a); c = color * tint * (1. - h); a *= h; g = uv; gl_Position = placedFar(w); }`,
+      void main() { vec4 w = modelMatrix * vec4(position, 1.); h = airy(w.xyz - cameraPosition, a); if (uv.x > 900.) { h *= .4; c = color * (1. - h); } else c = color * tint * (1. - h); a *= h; g = uv; gl_Position = placedFar(w); }`,
     fragmentShader: 'uniform sampler2D map; varying vec3 c, a; varying float h; varying vec2 g; void main() { gl_FragColor = vec4(c * texture2D(map, g).r + a, 1.); }'
   });
   solid.name = 'far';
+  /* What is on the hills all round takes the light of the place one looks from: violet at the plateau, dark at the tower. */
+  const dusk = { value: new THREE.Color('#fff') }, slopes = solid.clone(); Object.assign(slopes.uniforms, solid.uniforms, { tint: dusk }); slopes.name = 'far hills';
+  const smooth = new Map([solid, slopes].map(m => [m, bald(m)])), dress = (shape, m) => grained(shape, off) ? m : smooth.get(m);
   /* The shapes are the same for all regions, so they are made once, and what is on the card stays there from one region to the next. own: this
      region has it another way. The dice go on as if it had been made again, or the next thing would come out differently. */
   const mesh = (fill, o) => {
@@ -333,7 +342,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     let made = SHAPED.get(key);
     if (!made) { const p = heap(bakeAt(o.region ?? 'plain')), from = thrown; fill(p); SHAPED.set(key, made = { shape: p.size ? p.geometry() : null, dice: thrown - from }); } else for (let i = 0; i < made.dice; i++) rnd();
     if (!made.shape) return null;
-    const m = put(new THREE.Mesh(made.shape, solid)); m.name = `far ${o.name}`; return m;
+    const m = put(new THREE.Mesh(made.shape, dress(made.shape, o.hills ? slopes : solid))); m.name = `far ${o.name}`; return m;
   };
 
   /* ---------- Sky and sun ---------- */
@@ -343,10 +352,10 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     for (let i = 0; i < N; i++) { const p = (k, y, v) => { const a = k / N * TAU; pos.push(Math.sin(a) * D, y, -Math.cos(a) * D); uv.push(k / N, v); }; p(i, low, 1); p(i + 1, low, 1); p(i + 1, top, 0); p(i, low, 1); p(i + 1, top, 0); p(i, top, 0); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     put(new THREE.Mesh(g, new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, depthTest: false, depthWrite: false, uniforms: { map: { value: skyMap }, paint: { value: paint } },
-      vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); }',
+      side: THREE.DoubleSide, depthWrite: false, uniforms: { map: { value: skyMap }, paint: { value: paint } },
+      vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position.z = gl_Position.w * .9999999; }',
       fragmentShader: 'uniform sampler2D map, paint; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(paint, vec2((texture2D(map, u).r * 255. + .5) / 32., .5)).rgb, 1.); }'
-    })), { cull: false }).name = 'far sky';
+    })), { cull: false, at: -198 }).name = 'far sky';
   }
   const sunColours = { value: Array.from({ length: 5 }, () => new THREE.Color()) }, sunWay = { value: new THREE.Vector3() };
   {
@@ -355,21 +364,23 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     [[14, 8.6], [10.6, 6.9], [7.9, 6], [1, 1], [.84, .84]].forEach(([rx, ry], i) => { const k = i < 3 ? 1 : SUN.r; for (let j = 0; j < n; j++) { const p = b => pos.push(Math.sin(b / n * TAU) * rx * k * R, Math.cos(b / n * TAU) * ry * k * R, i); pos.push(0, 0, i); p(j + 1); p(j); } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
     put(new THREE.Mesh(g, new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, depthTest: false, depthWrite: false, uniforms: { way: sunWay, colours: sunColours },
-      vertexShader: 'uniform vec3 way, colours[5]; varying vec3 c; void main() { c = colours[int(position.z + .5)]; vec3 s = normalize(cross(way, vec3(0., 1., 0.))); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (way + s * position.x + cross(s, way) * position.y) * 20., 1.); }',
+      side: THREE.DoubleSide, depthWrite: false, uniforms: { way: sunWay, colours: sunColours },
+      vertexShader: 'uniform vec3 way, colours[5]; varying vec3 c; void main() { c = colours[int(position.z + .5)]; vec3 s = normalize(cross(way, vec3(0., 1., 0.))); gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * (way + s * position.x + cross(s, way) * position.y) * 20., 1.); gl_Position.z = gl_Position.w * .9999999; }',
       fragmentShader: 'varying vec3 c; void main() { gl_FragColor = vec4(c, 1.); }'
-    })), { cull: false }).name = 'far sun';
+    })), { cull: false, at: -197 }).name = 'far sun';
   }
 
   /* ---------- The ground and the water ---------- */
   /* Under everything lies land, out to the horizon: whatever height one looks from, no water goes that far. The water is the bay and nothing else, and
      it is drawn over the ground, so it ends where its outline ends. Far off it takes the colour of the sky over the far shore, near the eye its own.
      The light of the sun lies on it as one path of broken strokes: it begins at the far shore under the sun and comes towards the eye, few strokes near
-     and many far off, and it lies on the water only: where land is in between, there is none. */
+     and many far off, and it lies on the water only: where land is in between, there is none. Its strokes are rows of the picture and not of the water, each a
+     row and a half of a small screen high, counted from the horizon: so from the pier, where the whole bay is a finger high, it is the same path as from the
+     hill. In every other row there is often nothing, and none is as long as the next: it never closes to a shape, or there would be a second sun. */
   const seaLook = { sea: { value: new THREE.Color() }, crest: { value: new THREE.Color() }, gold: { value: new THREE.Color() }, mirror: { value: new THREE.Color() }, land: { value: new THREE.Color() }, drift: { value: new THREE.Vector2() }, eye: { value: new THREE.Vector3() } };
   {
     /* No corner right under the eye, and none straight to its side: there w is 0, and a corner like that is not drawn right everywhere. */
-    const pos = [], rings = [40, 110, 260, 600, 1400, 3400, 9000], n = 18, p = (r, k) => pos.push(Math.sin(k / n * TAU + .123) * r, 0, -Math.cos(k / n * TAU + .123) * r);
+    const pos = [], rings = [40, 110, 260, 600, 1400, 3400, 9000], n = 18, p = (r, k) => pos.push(Math.sin(k / n * TAU + .123) * r, -.8, -Math.cos(k / n * TAU + .123) * r);
     for (let k = 1; k + 1 < n; k++) { p(40, 0); p(40, k); p(40, k + 1); }
     rings.slice(1).forEach((r, i) => { const q = rings[i]; for (let k = 0; k < n; k++) { p(q, k); p(r, k + 1); p(r, k); p(q, k); p(q, k + 1); p(r, k + 1); } });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
@@ -378,32 +389,38 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
       vertexShader: `uniform vec3 eye, land, tint; varying vec3 c; ${FAR_GLSL}
         void main() { vec4 w = modelMatrix * vec4(position + vec3(eye.x, 0., eye.z), 1.); vec3 a; float h = airy(w.xyz - cameraPosition, a); c = land * tint * (1. - h) + a * h; gl_Position = placedFar(w); }`,
       fragmentShader: 'varying vec3 c; void main() { gl_FragColor = vec4(c, 1.); }'
-    })), { cull: false }).name = 'far ground';
+    })), { cull: false, at: -199 }).name = 'far ground';
   }
   {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(cut(BAY).flatMap(([x, z]) => [x, 0, z]), 3)); g.computeBoundingSphere();
     put(new THREE.Mesh(g, new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, depthFunc: THREE.AlwaysDepth, uniforms: { ...air, ...seaLook, map: { value: waterMap } },
+      side: THREE.DoubleSide, uniforms: { ...air, ...seaLook, map: { value: waterMap } },
       vertexShader: `varying vec3 p; ${FAR_GLSL} void main() { vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = placedFar(w); }`,
       fragmentShader: `uniform sampler2D map; uniform vec3 sea, crest, gold, mirror, tint, eye; uniform vec2 drift; varying vec3 p; ${FAR_GLSL.split('vec4 placedFar')[0]}
+        float dice(float n) { return fract(sin(n * 12.9898 + 4.1) * 43758.5453); }
         void main() {
           vec3 d = p - cameraPosition, a; float l = length(d), h = airy(d, a), steep = -d.y / l;
-          vec2 at = p.zx + eye.zx - cameraPosition.zx; vec3 t = texture2D(map, at / 22. + drift).rgb, far = texture2D(map, at / 150.).rgb;
+          vec2 at = p.zx + eye.zx - cameraPosition.zx; vec3 t = texture2D(map, at / 22. + drift).rgb;
           float k = floor(smoothstep(.012, .2, steep) * 4. + t.b * .8) / 4.;
           vec3 c = mix(mirror, sea, min(1., k)) * (.9 + t.r * .2); c = mix(c, crest, t.g * .5);
           vec2 r = vec2(dot(d.xz, sunward.xz), dot(d.xz, vec2(-sunward.z, sunward.x)));
-          float light = (1. - abs(r.y) / (3. + .045 * r.x)) * smoothstep(40., 110., r.x) * (.45 + .55 * step(.42, far.b));
-          if (t.b < light * mix(.46, .84, smoothstep(60., 420., r.x))) c = mix(gold, c, .16);
+          float u = r.y / max(1., r.x), wide = .021 + .075 * steep;
+          if (r.x > 14. && abs(u) < wide * 1.4) {
+            float row = floor(steep / .0036), n = row * 7.3 + floor((drift.x * 128. + 16. * dice(row)) / 8.) * 3.1, many = max(1. - smoothstep(.03, .18, steep), smoothstep(80., 420., r.x));
+            float there = step(dice(n), many * (mod(row, 2.) < 1. ? .97 : .4)), part = wide * (.3 + .7 * dice(n + 1.7)), from = wide * .75 * (dice(n + 4.1) - .5);
+            if (there > 0. && abs(u - from) < part) c = mix(gold, c, .16);
+          }
           gl_FragColor = vec4(c * tint * (1. - h) + a * h, 1.);
         }`
     }))).name = 'far water';
   }
 
   /* ---------- The land ---------- */
+  const hem = (p, a, b, tint, deep = 40) => p.quad([a[0], a[1] - deep, a[2]], [b[0], b[1] - deep, b[2]], b, a, tint).quad([b[0], b[1] - deep, b[2]], [a[0], a[1] - deep, a[2]], a, b, tint);
   const jig = k => (rnd() - .5) * k, coastLine = (p, pts, y, tint, low = -1.5, out = 5) => pts.slice(1).forEach(([x, z], i) => { const [a, b] = pts[i], d = Math.hypot(x - a, z - b), nx = -(z - b) / d * out, nz = (x - a) / d * out; p.quad([a, y, b], [a + nx, low, b + nz], [x + nx, low, z + nz], [x, y, z], tint, { grain: 9 }); });
   mesh(p => {
     /* Fields: strips that somebody ploughs, each its own gold. The track runs between two rows of them. */
-    const cols = [-440, -404, -366, -330, -292, -258, -222, -190, -160, -134, -104, -70, -40, -8, 24, 60, 96, 140, 190], rows = [-114.5, -138, -168, -205, -250, -305, -375, -460], tints = [C.field, C.field2, C.field3, C.stubble, C.field, C.field2, C.olive];
+    const cols = [-440, -404, -366, -330, -292, -258, -222, -190, -160, -134, -104, -70, -40, -8, 24, 60, 96], rows = [-114.5, -138, -168, -205, -250, -305, -375, -460], tints = [C.field, C.field2, C.field3, C.stubble, C.field, C.field2, C.olive];
     const lean = rows.map(() => cols.map((_, i) => i && i < cols.length - 1 ? jig(16) : 0)), Y = .95, o = { grain: 6 };
     for (let i = 0; i + 1 < cols.length; i++) {
       const a = cols[i], b = cols[i + 1], s = shore(a), t = shore(b), m = lerp(s, -105.5, .5), n = lerp(t, -105.5, .5);
@@ -414,52 +431,29 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     }
     coastLine(p, SHORE.map(([x, z]) => [x, z]), 1, C.sand);
   }, { name: 'fields' });
-  /* The hills in the north, two lines of them, and what lies in the south across the water. */
+  /* The hills round it all, one mesh for each side: their shape is far/ground.js, what stands on them far/{south,west,north,near}.js. */
+  const hillside = (side, tint, x0 = -1e4, x1 = 1e4) => mesh(p => { const q = patches().find(q => q.name === side); land(p, q, tint, { skip: i => q.us[i] < x0 || q.us[i] >= x1 }); }, { name: `${side} hills ${x0}`, hills: true });
+  const mix = (list, i, j) => list[Math.floor(Math.abs(Math.sin(i * 12.9 + j * 78.2) * 43758.5) % 1 * list.length)], greens = [C.south, C.south2, C.south3], dry = ['#b5a25b', '#b19d5a', '#baa65f'];   /* calm: what is on them makes them alive */
+  /* The bottom of a valley is fresh, and the higher a slope the more it has of the violet of the evening: so a meadow and the hill behind it are two things, also from afar. */
+  const blend = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+  const rise = (list, x, y, z, i, j) => { const near = Math.max(0, Math.min(1, (Math.hypot(x - 74, z - 20) - 40) / 60)), t = mix(list, i, j), k = Math.max(0, Math.min(1, (y - 7) / 46)); return y < 7 ? blend(t, '#bcc05e', .42 * near) :   /* round the village it is the green of the coast itself */ blend(t, '#8a7a74', (.1 + .34 * k) * near); };
+  for (const [x0, x1] of [[-1e4, -620], [-620, -225], [-225, 31], [31, 1e4]]) hillside('south', (x, y, z, i, j) => j === 0 && x < 30 && x > -888 ? C.strand : j === 2 && x > -700 && x < -40 ? C.road : rise(x > 90 ? dry : greens, x, y, z, i, j), x0, x1);
+  hillside('west', (x, y, z, i, j) => rise(greens, x, y, z, i, j)); hillside('east', (x, y, z, i, j) => x < 112 && Math.abs(z) < 40 ? C.olive : rise(dry, x, y, z, i, j)); hillside('north', (x, y, z, i, j) => rise(dry, x, y, z, i, j)); hillside('knoll', (x, y, z, i, j) => mix(dry, i, j));
   mesh(p => {
-    const ridge = (x0, x1, n, z, deep, high, tint, seed) => { let last = null; for (let i = 0; i <= n; i++) { const t = i / n, x = lerp(x0, x1, t), e = Math.min(1, 7 * Math.min(t, 1 - t)), y = high * e * (.62 + .22 * Math.sin(i * 1.7 + seed) + .16 * Math.sin(i * .73 + seed * 2)), now = [[x, .5, z + deep], [x + 6 * Math.sin(i * 2.3), y * .55, z + deep * .42], [x, y, z]]; if (last) for (let k = 0; k < 2; k++) p.quad(now[k + 1], last[k + 1], last[k], now[k], tint, { grain: 40 }); last = now; } };
-    ridge(-720, 760, 30, -640, 200, 62, C.hill, 1); ridge(-900, 900, 26, -1250, 300, 190, C.ridge, 4);
-  }, { name: 'north' });
-  /* The land round the bay, in the south and in the west: from every station of the shore a row of points goes inland. A strand, a road along it, then
-     slopes with olives and pines, a few farmhouses, a small village, and hills that close the view. deg: which way inland is, 0 south, 90 west. */
-  mesh(p => {
-    const D = [0, 6, 15, 20, 46, 110, 220, 380, 600, 800], STATIONS = [[90, 50, 0], [60, 50, 0], [31, 50, 0], [26, 62, 0], [6, 70, 0], [-40, 80, 0], [-110, 98, 0], [-200, 122, 0], [-300, 140, 0], [-410, 148, 0], [-520, 140, 0], [-620, 116, 0], [-710, 76, 12], [-780, 30, 35], [-835, -20, 58],
-      [-868, -62, 78], [-874, -88, 90], [-884, -104, 90], [-886, -146, 90], [-886, -300, 90], [-886, -450, 90], [-886, -610, 105], [-870, -760, 150]];
-    const V = STATIONS.map(([x, z, deg]) => D.map(d => { const a = Math.min(90, x + d * -Math.sin(deg * R)), b = z + d * Math.cos(deg * R); return [a, d || x > 30 ? rim(a, b) : 1, b]; }));
-    const greens = [C.south, C.south2, C.south3], o = { grain: 14 }, road = i => i >= 1 && i < 12;
-    for (let i = 0; i + 1 < V.length; i++) for (let k = 0; k + 1 < D.length; k++) {
-      const a = V[i][k], b = V[i][k + 1], c = V[i + 1][k + 1], d = V[i + 1][k], tint = k === 0 ? C.strand : k === 2 && road(i) ? C.road : greens[(i * 2 + k * 5 + (k > 5 ? 1 : 0)) % 3];
-      if (i + k & 1) p.tri(a, c, b, tint, o).tri(a, d, c, tint, o); else p.tri(a, d, b, tint, o).tri(d, c, b, tint, o);
-    }
+    /* Under the edge of what the coast builds the ground goes on: two edges that only meet let the light through. */
+    for (const [a, b] of [[31, 60], [60, 90], [90, 104]]) { const y = x => terrain(x, 50) - .25; p.quad([a, y(a), 41], [a, y(a), 52], [b, y(b), 52], [b, y(b), 41], C.south, { grain: 14 }); }
     /* the strand goes down into the water, and the hollow behind the neck of the tower is dry ground */
-    for (let i = 2; i + 1 < 18; i++) { const [a, , b] = V[i][0], [c, , e] = V[i + 1][0], s = (STATIONS[i][2] + STATIONS[i + 1][2]) / 2 * R, x = Math.sin(s) * 5, z = -Math.cos(s) * 5; p.quad([a, 1, b], [c, 1, e], [c + x, -1.5, e + z], [a + x, -1.5, b + z], C.strand, { grain: 9 }); }
-    p.quad([-884, 1, -146], [-884, 1, -103], [-766, 1, -103], [-766, 1, -146], C.south3, o);
-    /* where the road leaves the village: over the low ground behind the gardens */
-    p.quad([56, 1.06, 50], [56, 1.06, 64], [61, 1.06, 64], [61, 1.06, 50], C.road, o);
-    const on = (i, k, s, t) => { const q = (a, b, e) => a.map((v, j) => lerp(v, b[j], e)); return q(q(V[i][k], V[i + 1][k], s), q(V[i][k + 1], V[i + 1][k + 1], s), t); };
-    /* olives low down, pines higher up */
-    const sprig = tint => [S(hoop([[.4, 1.3], [3.2, 2.6], [6.2, .02]], 3), tint)];
-    for (let n = 0; n < 32; n++) { const i = 1 + (rnd() * 20 | 0), k = 3 + (rnd() * 3.4 | 0), [x, y, z] = on(i, k, rnd(), .1 + rnd() * .8), pine = k > 4 || n % 5 === 0; p.add(sprig(pine ? C.pine : C.olive), x, y - 1, z, n, pine ? 1.5 + rnd() * .9 : .9 + rnd() * .5); }
-    /* farmhouses beside the road, and the village across the water: white cubes like those of the coast, each with its blue door to the bay */
-    const cot = (w, d, h) => [S(box(-w / 2, w / 2, -4, h, -d / 2, d / 2), C.white), S(box(-w / 2 - .2, w / 2 + .2, h, h + .3, -d / 2 - .2, d / 2 + .2), C.silo), S(box(-.6, .6, 0, 2.3, -d / 2 - .06, -d / 2, 'xXyYZ'), C.blue), S(box(w / 4 - .5, w / 4 + .5, h - 2.2, h - 1, -d / 2 - .06, -d / 2, 'xXyYZ'), C.blue)];
-    for (const [i, s, w, d, h] of [[5, .3, 9, 7, 4.2], [6, .55, 8, 6, 6.6], [8, .5, 10, 7, 4], [10, .4, 8, 7, 6.4], [12, .5, 9, 6, 4.2]]) { const [x, y, z] = on(i, 4, s, .12); p.add(cot(w, d, h), x, y, z); }
-    { const [x, y, z] = on(7, 4, .1, .1); for (const [dx, dz, w, d, h] of [[0, 0, 9, 8, 6.6], [12, 3, 8, 7, 4], [-11, 2, 8, 7, 6.8], [5, 13, 9, 7, 7], [-7, 14, 8, 8, 4.2], [20, 12, 8, 6, 6.4], [-20, 12, 7, 7, 4], [8, 26, 10, 7, 6.6], [-10, 27, 8, 7, 6.8], [26, 25, 8, 6, 4]]) p.add(cot(w, d, h), x + dx, rim(x + dx, z + dz), z + dz);
-      p.add(SHAPES.chapel(), x - 26, rim(x - 26, z + 24), z + 24, Math.PI / 2, 1.7); p.add(sprig(C.pine), x + 33, rim(x + 33, z + 8) - 1, z + 8, 1, 2.2); p.add(sprig(C.pine), x - 34, rim(x - 34, z + 10) - 1, z + 10, 2, 1.9); }
-  }, { name: 'south' });
-  /* Higher hills behind them, far off: they close the south and the west, and the sun stands over them. */
-  mesh(p => {
-    for (const [x, z, r, h] of [[-420, 1050, 330, 150], [-60, 1130, 260, 120], [-1050, 900, 300, 170], [430, 900, 300, 130], [-1500, 300, 340, 190], [-1650, -300, 380, 230], [-1400, -900, 300, 170], [-760, 1300, 300, 140]]) { const n = 9, q = (k, f) => { const a = k / n * TAU; return [x + Math.sin(a) * r * f * (1 + .18 * Math.sin(k * 5)), 0, z - Math.cos(a) * r * f * (1 + .18 * Math.cos(k * 3))]; }; for (let k = 0; k < n; k++) { const a = q(k, 1), b = q((k + 1) % n, 1), c = q((k + 1) % n, .45), d = q(k, .45); d[1] = h * .7; c[1] = h * .7; p.quad(d, c, b, a, C.ridge, { grain: 40 }); p.tri([x, h, z], c, d, C.hill2, { grain: 40 }); } }
-  }, { name: 'ranges' });
-  /* The hills behind the village, and for everybody else the hill of the chapel and the village itself. */
-  mesh(p => {
-    const xs = self === 'coast' ? [90, 104, 122, 146, 180, 230, 300, 400, 560] : [40, 56, 67, 77, 94, 108, 126, 146, 180, 230, 300, 400, 560], zs = [-420, -330, -250, -180, -120, -80, -50, -26, -9, 9, 26, 50, 90, 140, 200, 280, 420];
-    const v = (x, z) => [x, x < 60 ? 1 : Math.max(east(x, z), z > 50 ? rim(x, z) : 0), z], tint = (x, z) => z > 49 ? [C.south, C.south2, C.south3][Math.abs(Math.round(x * 7 + z * 3)) % 3] : x > 70 && x < 112 && Math.abs(z) < 40 ? C.olive : ['#c99a68', '#c29062', '#cb9d62', '#b79a5c'][Math.abs(Math.round(x * 7 + z * 3)) % 4];
-    for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) { if (xs[i] < 90 && (zs[j] < -50 || zs[j] > 49) || self === 'coast' && xs[i] < 104 && zs[j] >= -50 && zs[j + 1] <= 50) continue; const a = v(xs[i], zs[j]), b = v(xs[i], zs[j + 1]), c = v(xs[i + 1], zs[j + 1]), d = v(xs[i + 1], zs[j]), k = tint(xs[i], zs[j]); p.tri(a, b, c, k, { grain: 14 }).tri(a, c, d, k, { grain: 14 }); }
-    for (let i = 0; i < 18; i++) { const x = 118 + rnd() ** 1.6 * 330, z = (rnd() - .5) * 560; p.add(tree(i % 3 ? C.olive : C.pine), x, east(x, z) - .8, z, i, .8 + rnd() * .7); }
-    p.quad([90, 1, 420], [90, -2, 426], [560, -2, 426], [560, 60, 420], C.earth);
-  }, { name: 'east', region: 'coast', own: self === 'coast' });
+    const line = BAY.slice(BAY.findIndex(([x, z]) => x === 31 && z === 50)); line.slice(1).forEach(([c, e], i) => { const [a, b] = line[i], d = Math.hypot(c - a, e - b), x = (e - b) / d * 5, z = -(c - a) / d * 5; p.quad([a, 1, b], [a - x, -1.5, b - z], [c - x, -1.5, e - z], [c, 1, e], C.strand, { grain: 9 }); });
+    p.quad([-884, 1, -146], [-884, 1, -103], [-766, 1, -103], [-766, 1, -146], C.south3, { grain: 14 });
+    road(p, [[59, 47], [57, 62], [44, 77], [20, 84], [-8, 91], [-42, 98]], { wide: 5, tint: C.road, step: 16 });   /* from the village to the road along the water */
+  }, { name: 'banks', hills: true });
+  /* Higher hills behind them, far off: they close the view all the way round, and the sun stands over them. */
+  mesh(p => RANGES.forEach((r, i) => range(p, r, { deep: i ? 330 : 300 })), { name: 'ranges', hills: true });
+  /* The hill of the chapel, for everybody but the coast, which builds it. */
+  if (self !== 'coast') mesh(p => { const xs = [40, 56, 67, 77, 94], zs = [-50, -26, -9, 9, 26, 50], v = (x, z) => [x, x < 60 ? 1 : Math.max(1, chapelHill(x, z)), z]; for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) { const a = v(xs[i], zs[j]), b = v(xs[i], zs[j + 1]), c = v(xs[i + 1], zs[j + 1]), d = v(xs[i + 1], zs[j]); p.tri(a, b, c, C.olive, { grain: 14 }).tri(a, c, d, C.olive, { grain: 14 }); } }, { name: 'hill', region: 'coast' });
   if (self !== 'coast') mesh(p => {
-    p.add([S(box(-11.5, 90, -2, .96, -46, 43, 'y'), C.road), S(box(30, 90, -2, .96, 43, 50, 'y'), C.road), S(box(-60, -11.5, -2, 1, -2.5, 2.5, 'y'), C.road), S(disc(-2, 1, 10, 10, 14, -58, 0), C.road), S(disc(-2, 1, 4, 4, 10, -70.5, 0), C.road), S(box(-68, -60, -2, 1, -2.2, 2.2, 'y'), C.road)]);
-    p.add(HOUSES.map(([x0, x1, z0, z1, y]) => S(box(x0, x1, 0, y + .4, z0, z1), C.white))); p.add(HOUSES.filter((_, i) => i % 2).map(([x0, x1, z0, z1, y]) => S(box(x0 - .06, x0, 1.2, 3.1, (z0 + z1) / 2 - .7, (z0 + z1) / 2 + .7, 'XyYzZ'), C.blue)));
+    p.add([S(box(-11.5, 90, -2, .96, -46, 30, 'y'), C.road), S(box(-8, 30, -2, .96, 30, 40, 'y'), C.strand), S(box(30, 90, -2, .96, 30, 50, 'y'), C.south), S(box(-60, -11.5, -2, 1, -2.5, 2.5, 'y'), C.road), S(disc(-2, 1, 10, 10, 14, -58, 0), C.road), S(disc(-2, 1, 4, 4, 10, -70.5, 0), C.road), S(box(-68, -60, -2, 1, -2.2, 2.2, 'y'), C.road)]);
+    p.add(HOUSES.map(([x0, x1, z0, z1, y]) => S(box(x0, x1, 0, y + .4, z0, z1), C.white))); fronts(p, HOUSES, { S, C, loft });
     p.add([S(box(58, 68, 0, 5, -6, 6), C.white), S(loft([[1, .5], [4, .3], [4.4, 3.4], [6.4, 3], [7.6, .6]].map(([y, r]) => [y, r, r, 14, 0]), 8), C.pine)]);
     p.add(SHAPES.chapel(), 88, 17, -4.4); p.add(SHAPES.pine(), 82, 17, 4, 0, 1.4); p.add(SHAPES.lighthouse(), -70.5, 1, 0);
   }, { name: 'village', region: 'coast' });
@@ -468,6 +462,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   mesh(p => {
     const xs = [-880, -835, -790, -750, -712, -676, -644, -615, -588, -560, -534, -508, -482, -455, -428, -398, -365, -330, -290], zs = [-142, -170, -198, -228, -260, -292, -325, -360, -400, -450, -520, -600];
     const y = (x, z) => x < -633 ? z > -165 ? 50 : 50 + massif(x, z) * .8 : Math.max(foot(x), massif(x, z)), pt = xs.map((x, i) => zs.map((z, j) => { const a = x + (j && i && i < xs.length - 1 ? jig(13) : 0), b = z + (j ? jig(12) : 0); return [a, y(a, b), b]; }));
+    DRAWN.massif = pt;
     for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) {
       const a = pt[i][j + 1], b = pt[i][j], c = pt[i + 1][j], d = pt[i + 1][j + 1], tint = (q, w, e) => { const h = (q[1] + w[1] + e[1]) / 3; return h > 128 ? C.snow : h < 9 && xs[i] > -440 ? C.field3 : h > 84 ? C.rockLight : (i * 7 + j * 5) % 3 ? C.rock : C.rockDark; };
       if (i + j & 1) p.tri(a, b, c, tint(a, b, c), { grain: 30 }).tri(a, c, d, tint(a, c, d), { grain: 30 }); else p.tri(a, b, d, tint(a, b, d), { grain: 30 }).tri(b, c, d, tint(b, c, d), { grain: 30 });
@@ -475,9 +470,18 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     /* Its edges go down into the ground, so that one never sees under it. */
     for (let i = 0; i + 1 < xs.length; i++) { const a = pt[i][0], b = pt[i + 1][0]; p.quad(a, [a[0], -3, a[2] + 4], [b[0], -3, b[2] + 4], b, i & 1 ? C.rock : C.rockDark, { grain: 30 }); }
     for (let j = 0; j + 1 < zs.length; j++) { const a = pt[0][j + 1], b = pt[0][j]; p.quad(a, [a[0] - 8, -3, a[2]], [b[0] - 8, -3, b[2]], b, j & 1 ? C.rock : C.cliff, { grain: 30 }); }
+    /* On the side of the fields it does not end like a cut: a last slope, or one looks through under it. */
+    for (let j = 0; j + 1 < zs.length; j++) { const a = pt.at(-1)[j], b = pt.at(-1)[j + 1], o = q => 6 + q[1] * .9; p.quad([a[0] + o(a), -1, a[2]], [b[0] + o(b), -1, b[2]], b, a, j & 1 ? C.rock : C.rockDark, { grain: 30 }); }
   }, { name: 'massif', region: 'mountain' });
-  /* Old steps of the quarry, high up beside the peak: too steep to work there any more. They are pale, and one sees from everywhere what the mountain is for. */
-  mesh(p => { [[-446, -186, 30, 15], [-458, -199, 27, 31], [-470, -212, 24, 47], [-482, -225, 20, 62]].forEach(([x, z, w, y]) => p.add([S(box(x - 30, x + 7, y - 24, y, z - w - 14, z + w), C.cut)])); }, { name: 'steps', region: 'mountain' });
+  /* Old steps of the quarry, high up beside the peak: too steep to work there any more. One sees from everywhere what the mountain is for: seams across the
+     stone where the blocks were sawn, a derrick that holds one since 7:12, the hut of the foreman, blocks that wait. */
+  mesh(p => { const steps = [[-446, -186, 30, 15], [-458, -199, 27, 31], [-470, -212, 24, 47], [-482, -225, 20, 62]];
+    steps.forEach(([x, z, w, y], i) => { p.add([S(box(x - 30, x + 7, y - 24, y, z - w - 14, z + w), '#bda2d2'), S(box(x - 30, x + 7.5, y - 1.6, y + .1, z - w - 14.4, z + w + .4, ''), '#d9c6e2')]);
+      for (const h of [4.6, 9.2]) p.add([S(box(x + 6.6, x + 7.35, y - h - .8, y - h, z - w - 14.2, z + w + .3, ''), C.rock)]);
+      for (let k = 0; k < 4 - i; k++) { const b = z + w - 7 - k * 9 - i * 4; p.add([S(box(x + 1, x + 5, y, y + 3 - k % 2, b - 2.4, b + 2.4), k % 2 ? '#d9c6e2' : '#cdb5da')]); } });
+    const [dx, dy, dz] = [-452, 31, -188]; p.add([S(box(dx - .7, dx + .7, dy, dy + 21, dz - .7, dz + .7), C.ink ?? '#4a3a55'), S(box(dx + 9.4, dx + 10.6, dy + 7.6, dy + 9.2, dz + 14, dz + 17), '#e9dcef')]);
+    const bar = (a, b) => { const w = .55; p.quad([a[0], a[1] - w, a[2]], [b[0], b[1] - w, b[2]], [b[0], b[1] + w, b[2]], [a[0], a[1] + w, a[2]], '#4a3a55').quad([b[0], b[1] - w, b[2]], [a[0], a[1] - w, a[2]], [a[0], a[1] + w, a[2]], [b[0], b[1] + w, b[2]], '#4a3a55'); }; bar([dx, dy + 2, dz], [dx + 10, dy + 19, dz + 15.5]); bar([dx, dy + 21, dz], [dx + 10, dy + 19, dz + 15.5]); bar([dx, dy + 21, dz], [dx - 9, dy, dz - 6]); bar([dx + 9.8, dy + 9, dz + 15.5], [dx + 10.2, dy + 19, dz + 15.5]);
+    p.add([S(box(-468, -462, 47, 51.4, -200, -192), '#f3dcc8'), S(box(-468.8, -461.2, 51.4, 53, -201, -191, ''), C.red)]); }, { name: 'steps', region: 'mountain' });
 
   if (self !== 'mountain') mesh(p => {
     p.add([S(box(-526, -436, -3, 4, -146, -80), C.rockLight), S(box(-440, -436, 4, 5.4, -118, -104), C.cut), S(box(-568, -526, -3, 13, -146, -80), C.cut), S(box(-633, -568, -3, 28, -146, -80), C.rockLight), S(box(-568.6, -567, 13, 27.6, -146, -80), C.cut)]);
@@ -497,7 +501,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   }, { name: 'plateau', region: 'plateau', own: self === 'plateau' });
   if (self !== 'plateau') mesh(p => {
     p.add([S(box(-719, -665, 50, 55.4, -134, -118), C.cut), S(box(-720, -664, 55.4, 56.4, -135, -117, ''), C.rockDark), ...Array.from({ length: 8 }, (_, i) => S(box(-714 + i * 6.4, -711.6 + i * 6.4, 51.4, 53.8, -118, -117.9), C.iron))]);
-    p.add([S(box(-756, -754, 50, 57, -132, -113), C.cliffLight), S(box(-756, -754, 50, 57, -107, -88), C.cliffLight), S(box(-757, -753, 50, 60, -115.4, -113), C.cliffLight), S(box(-757, -753, 50, 60, -107, -104.6), C.cliffLight), S(box(-756.6, -753.4, 57.6, 59.6, -113, -107, ''), C.bronze), S(box(-671, -667, 50, 53.6, -107, -103), C.white)]);
+    p.add([S(box(-756, -754, 50, 57, -132, -113), C.towerLight), S(box(-756, -754, 50, 57, -107, -88), C.towerLight), ...[-129, -124, -119, -101, -96, -91].map(z => S(box(-756, -754, 57, 58.4, z - 1.3, z + 1.3), C.towerLight)), S(box(-757, -753, 50, 60, -115.4, -113), C.towerLight), S(box(-757, -753, 50, 60, -107, -104.6), C.towerLight), S(box(-756.6, -753.4, 57.6, 59.6, -113, -107, ''), C.bronze), S(box(-671, -667, 50, 53.6, -107, -103), C.white)]);
     p.add([S(box(-756, -641, 50, 50.08, -112, -108), C.stubble)]);
   }, { name: 'archive', region: 'plateau' });
   if (self !== 'plateau' && self !== 'mountain') mesh(p => p.add(SHAPES.upper(), -633, 50, -110), { name: 'upper', region: 'plateau' });
@@ -512,7 +516,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
       p.quad([-765, 52, -114], [-811, 48, -114], [-811, 48, -106], [-765, 52, -106], C.towerLight);
       p.add([S(box(-826, -820, 48, 53, -124, -119), C.towerLight), S(box(-824, -822, -2, .5, -96, -84), C.wood)]);
     }, { name: 'cape', region: 'tower' });
-    mesh(p => p.add(SHAPES.tower(), -833, 48, -110), { name: 'tower', region: 'tower' });
+    const close = self === 'plateau' || self === 'mountain'; mesh(p => p.add(SHAPES.tower().filter((_, i) => close || i !== 1), -833, 48, -110), { name: close ? 'tower' : 'tower afar', region: 'tower' });   /* its stairs are thinner than a dot from the coast */
   }
 
   /* ---------- The plain: what stands on it ---------- */
@@ -521,9 +525,17 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     p.add(SHAPES.station(), 6, 1, -102, Math.PI); p.add([S(box(-8, 20, 1, 1.9, -108, -105), C.road), S(box(5, 7, 1, 1.06, -100, -54), C.road)]);
     p.add(SHAPES.silo(), -114, 1, -148); for (const i of [1, 2, 3]) { const m = LANDMARKS[`mill${i}`]; p.add(SHAPES.mill(), m.x, m.y, m.z); }
     p.add([S(box(-80, -76, 1, 4.2, -105, -101), C.white), S(gable(-80.5, -75.5, 4.2, 5.6, -105.5, -100.5), C.roof), S(box(-104.4, -103.6, 1, 4, -160.4, -159.6), C.wood), S(box(-105.4, -102.6, 4, 6.4, -161.4, -158.6), C.white), S(gable(-105.8, -102.2, 6.4, 7.8, -161.8, -158.2), C.roof)]);
-    for (const [x, z] of [[-90, -74], [-160, -92], [-176, -150], [-210, -84], [20, -76], [36, -140], [-20, -72], [-240, -140], [-300, -92], [-330, -132], [-366, -96]]) p.add(tree(C.pine), x, heightAt(x, z), z, x);
+    for (const [x, z, n] of [[-37, -126, 3], [22, -112, 3], [-172, -146, 3], [-296, -128, 2]]) clump(p, x, z, { n, seed: -x });   /* few, and never one alone */
+    strand(kit, p); station(kit, p);
   }, { name: 'plain', region: 'plain' });
-  if (self !== 'coast' && self !== 'plain') mesh(p => p.add([S(box(4, 8, .6, 1, -54.5, -45.5, ''), C.wood)]), { name: 'bridge' });
+  if (self !== 'coast' && self !== 'plain') mesh(p => p.add([S(box(4, 8, .6, 1, -54.5, -45.5, ''), C.wood), ...[-46.3, -53.7].flatMap(z => [S(box(3.55, 3.95, 1, 8, z - .2, z + .2), C.iron), S(box(8.05, 8.45, 1, 8, z - .2, z + .2), C.iron), S(box(3.95, 8.05, 7.5, 7.9, z - .16, z + .16, ''), C.blue)])]), { name: 'bridge' });
+
+  /* ---------- Towns, woods, roads and the machines that got stuck: docs/country.md, far/*.js ---------- */
+  const places = raise({ self, heap, bake: bakeAt('plain'), put, dress: shape => dress(shape, slopes), air: { ...air, tint: dusk }, glsl: FAR_GLSL, mesh });
+
+  /* From the bay the west is one side of the picture: what stands there still is drawn at once (far/thrift.js). */
+  if (self === 'coast' || self === 'plain') for (const [name, ...list] of [['west', 'steps', 'quarry', 'plateau', 'archive', 'upper', 'cape', 'tower afar', 'massif'], ['plain', 'plain', 'track'], ['west hills', 'south hills -10000', 'south hills -620', 'west hills -10000', 'ranges'], ['north hills', 'north hills -10000', 'knoll hills -10000']]) join(chunks, list.map(n => `far ${n}`), `far ${name}`);
+  for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) front(o, self);
 
   /* ---------- What moves ---------- */
   const sails = self === 'plain' ? [] : [1, 2, 3].map(i => { const m = LANDMARKS[`mill${i}`], g = mesh(p => p.add(SHAPES.sails()), { name: `sails ${i}`, region: 'plain' }); g.position.set(m.x - 2.8, m.y + 7.7, m.z); g.updateMatrix(); return g; });
@@ -533,7 +545,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
 
   /* ---------- Wires, poles and the rope, one dot thin ---------- */
   {
-    const pos = [], col = [], ink = rgb(C.iron).map(v => v * .8), line = (a, b) => { pos.push(...a, ...b); col.push(...ink, ...ink); }, near = { coast: [-12, 1e3, -47], plain: [-136, 70, -1e3], mountain: [-620, -436, -1e3], plateau: [-766, -628, -1e3], tower: [-1e3, -764, -1e3] }[self];
+    const pos = [], col = [], ink = rgb(C.iron).map(v => v * .8), line = (a, b) => { pos.push(...a, ...b); col.push(...ink, ...ink); }, near = { coast: [-12, 1e3, -59], plain: [-136, 70, -1e3], mountain: [-620, -436, -1e3], plateau: [-766, -628, -1e3], tower: [-1e3, -764, -1e3] }[self];
     const own = ([x, , z]) => near && x > near[0] && x < near[1] && z > near[2] && (self !== 'plain' || z < -52);
     POLES.forEach((q, i) => {
       if (own(q)) return;
@@ -564,23 +576,23 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
       vertexShader: `uniform float burn[${names.length}], lines; attribute vec2 more; varying vec3 c; void main() { float on = burn[int(more.y + .5)]; c = color; vec4 p = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); p.z = p.w - .83; gl_Position = on > .02 ? p : vec4(9., 9., 9., 1.); gl_PointSize = max(lines / 90., more.x * lines * 2.6 / p.w) * on; }`,
       fragmentShader: 'varying vec3 c; void main() { float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(c, d < .5 ? 1. : d < 1. ? .3 : 0.); }'
     }));
-    put(points, { cull: false }).name = 'far lights';
+    put(points, { cull: false, at: 'late' }).name = 'far lights';
     points.onBeforeRender = r => { points.material.uniforms.lines.value = r.domElement.height; };
   }
   /* The beam of the lighthouse goes round over the bay, for everybody but the coast, which has its own. */
   const beam = self === 'coast' ? null : (() => {
     const g = new THREE.BufferGeometry(), L = 130, pos = [], a = []; for (const s of [1, -1]) for (const [y, z] of [[0, 1], [1, 0]]) { pos.push(0, -y, -z, s * L, -y * 3.2, -z * 3.2, s * L, y * 3.2, z * 3.2, 0, -y, -z, s * L, y * 3.2, z * 3.2, 0, y, z); a.push(1, 0, 0, 1, 0, 1); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(a, 1));
-    const m = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute float k; varying float v; void main() { v = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = gl_Position.w - .8; }', fragmentShader: 'varying float v; void main() { gl_FragColor = vec4(1., .93, .68, v * .26); }' })), { cull: false });
+    const m = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute float k; varying float v; void main() { v = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = gl_Position.w - .8; }', fragmentShader: 'varying float v; void main() { gl_FragColor = vec4(1., .93, .68, v * .26); }' })), { cull: false, at: 'late' });
     m.name = 'far beam'; m.position.set(-70.5, 15, 0); return m;
   })();
 
   /* ---------- The end of the far picture: its depth is wiped, and the water hides what of the region lies under it ---------- */
   {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
-    const end = put(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })), { cull: false });
+    const end = put(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })), { cull: false, at: -100 });
     end.name = 'far end'; end.onAfterRender = r => r.clearDepth();
-    if (wet ?? HERE[self]?.water) { const m = put(new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ colorWrite: false })), { cull: false }); m.name = 'far surface'; m.userData.surface = true; }
+    if (wet ?? HERE[self]?.water) { /* turned a little: it goes with the eye, and a corner straight to the side of it has w 0. At exactly 45 degrees the whole quay was gone */ const m = put(new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2).rotateY(.123), new THREE.MeshBasicMaterial({ colorWrite: false })), { cull: false, at: -99 }); m.name = 'far surface'; m.userData.surface = true; }
   }
 
   /* ---------- Every frame ---------- */
@@ -595,6 +607,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     const a = far.air = airAt(x, z, night), set = (c, v) => c.setRGB(v[0], v[1], v[2]);
     set(air.haze.value, a.haze); set(air.warm.value, a.warm); set(seaLook.sea.value, a.sea); set(seaLook.crest.value, a.crest); set(seaLook.gold.value, a.gold); set(seaLook.land.value, a.land); set(seaLook.mirror.value, a.sea.map((v, i) => lerp(a.sky[5][i], v, .42))); set(scene.background, a.sky[0]);
     air.tint.value.setRGB(lerp(1, .3, night), lerp(1, .34, night), lerp(1, .62, night));
+    { const { lit: l, shade: d } = NUM.coast, t = [0, 1, 2].map(i => Math.min(1.05, (a.lit[i] / l[i] + a.shade[i] / d[i]) / 2)); dusk.value.setRGB(...t.map((v, i) => v * (night ? lerp(1, [.34, .4, .68][i], night) : 1))); }
     const deep = a.land.map((v, i) => lerp(v, a.haze[i], .9));
     const dye = (c, i) => c.forEach((v, k) => { palette[i * 4 + k] = v * 255; }); [...a.sky, ...a.cloud, deep].forEach(dye); a.sky.forEach((c, i) => dye(c.map((v, k) => lerp(v, [.86, .9, 1][k], night * .8)), 16 + i)); paint.needsUpdate = true;
     [...a.glow, ...a.disc].forEach((c, i) => set(sunColours.value[i], c)); { const [x, y, z] = sunAt(), l = Math.hypot(x, z); sunWay.value.set(x, y, z); air.sunward.value.set(x / l, 0, z / l); }
@@ -605,13 +618,16 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     before?.call(this, renderer, s, camera, ...more);
     eye.setFromMatrixPosition(camera.matrixWorld); seaLook.eye.value.set(eye.x + off.x, 0, eye.z + off.z);
     breathe(eye.x + off.x, eye.z + off.z);
+    turned(group.children, self, eye.x + off.x);
     seen.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const c of chunks) {
       const o = c.object;
       if (o.userData.surface) o.matrixWorld.makeTranslation(eye.x, -off.y, eye.z); else o.matrixWorld.multiplyMatrices(away, o.matrix);
       if (!c.cull) { o.visible = c.on; continue; }
-      ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);
-      o.visible = c.on && seen.planes.every((p, i) => i > 3 || p.distanceToPoint(ball.center) > -ball.radius);   /* the four sides: near and far do not count here */
+      /* The four sides and what lies behind the eye: how far something is does not count here. What stands is asked for its box, which is flat as the land is; what has moved for its ball. */
+      const e = o.matrix.elements, still = e[12] === 0 && e[13] === 0 && e[14] === 0 && e[0] === 1, g = o.geometry; if (still && !g.boundingBox) g.computeBoundingBox();
+      const { min, max } = g.boundingBox ?? {}; if (!still) ball.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
+      o.visible = c.on && seen.planes.every(({ normal: n, constant }, i) => i === 4 || (still ? n.x * ((n.x > 0 ? max.x : min.x) - off.x) + n.y * ((n.y > 0 ? max.y : min.y) - off.y) + n.z * ((n.z > 0 ? max.z : min.z) - off.z) + constant > 0 : n.dot(ball.center) + constant > -ball.radius));
     }
   };
   group.matrixWorldAutoUpdate = false;
@@ -621,6 +637,8 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   Object.assign(far, {
     group,
     point(id, up = LANDMARKS[id].h * .6) { if (id === 'sun') { const [x, y, z] = sunAt(); return { x: eye.x + x * 900, y: eye.y + y * 900, z: eye.z + z * 900 }; } const m = LANDMARKS[id]; return toRegion(here, { x: m.x, y: m.y + up, z: m.z }); },
+    /* All that is made in a heap() has colours of its own: the land and what stands on it. The sky, the water and the bare ground under everything (it ends 9000 m away) have none. */
+    ridge(p, o) { const e = toCountry(here, p); return ridge(chunks.filter(c => c.on && c.object.isMesh && c.object.geometry.attributes.color).map(c => c.object), e, { floor: -e.y / 9000, ...o }); },
     sun(k) { asked = k; night = clamp(k ?? 0); return far; },
     show(id, yes) { shown[id] = yes ?? usual[id]; return far; },
     tick(time) {
@@ -634,6 +652,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
       train.updateMatrix();
       visible(cabin, shown.cabin);
       { const c = course('cable'), { x, y, z } = c.at(l.cable ? (.5 - .5 * Math.cos(time / 24 * Math.PI)) * c.length : 0); cabin.position.set(x, y, z); cabin.updateMatrix(); }
+      places.tick(time, l);
       visible(beam, !!l.lighthouse && !!beam); if (beam) { beam.rotation.y = time * .55; beam.updateMatrix(); }
     }
   });

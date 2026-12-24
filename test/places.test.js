@@ -133,10 +133,10 @@ test('what is won, written and saved comes out in the notebook', async t => {
   assert.deepEqual(p.won('x', ['a'], { hard: 3 }), ['a']);
   p.note('x', 'a'); p.note('x', 'a'); p.note('x', 'c'); p.rescue('x', 'cat'); p.rescue('x', 'cat'); p.rescue('x', 'porter'); p.award('x', 'fast');
   assert.deepEqual(told.map(t => [t.kind, t.title]), [['grade', '2,5 στα 10'], ['note', 'Skill a'], ['note', 'Skill c'], ['rescue', 'Cat'], ['rescue', 'Porter'], ['award', 'Fast']]);
-  assert.deepEqual(p.of('x'), { saved: 2, seats: 4, bar: .25 });
-  p.won('x', ['d'], {}); near(p.of('x').bar, 1 / 3, 1e-9); save.course('x').skills.d.won = 0; p.touch();   /* one usual win moves the bar */
+  assert.deepEqual(p.of('x'), { saved: 2, seats: 4, bar: .45 }, 'two who are awake, and all skills together count as one more');
+  p.won('x', ['d'], {}); near(p.of('x').bar, (2 + 1 / 3) / 5, 1e-9); save.course('x').skills.d.won = 0; p.touch();   /* one usual win moves the bar */
   const m = p.model('x');
-  assert.deepEqual([m.grade, m.bar, m.saved.map(s => s.name), m.awards[0].got > 0, m.exams.length], [2.5, .25, ['Cat', 'Porter'], true, 1]);
+  assert.deepEqual([m.grade, m.bar, m.saved.map(s => s.name), m.awards[0].got > 0, m.exams.length], [2.5, .45, ['Cat', 'Porter'], true, 1]);
   assert.deepEqual(m.notes.map(n => [n.area, n.items.map(i => [i.id, i.fresh])]), [['One', [['a', true]]], ['Two', [['c', true]]]]);
   p.read('x');
   assert.ok(p.model('x').notes.every(n => n.items.every(i => !i.fresh)));
@@ -174,7 +174,7 @@ test('what is won before the map of skills is here waits in the save, and counts
   two.save.merge(text); two.p.touch(); assert.equal(skills.c.won, 1, 'the old file does not make it count twice');
   t.mock.timers.tick(5000); await calm();
   const three = open(); net = false; three.p.study('x'); const { bar, grade } = { ...three.p.model('x'), ...three.p.of('x') };
-  near(bar, 1 / 3, 1e-9); assert.equal(grade, 2.5, 'without the map it says what it said the last time');
+  near(bar, 1 / 15, 1e-9); assert.equal(grade, 2.5, 'without the map it says what it said the last time');
 });
 
 test('many messages become one slip, and the rarest has it', () => {
@@ -196,7 +196,9 @@ test('a question of a past exam that has been written counts there, and only the
   const p = createProgress({ save: createSave({ store: () => ({ getItem: () => null, setItem() {} }) }), courses: COURSES, maps: { k25: async () => skills } }), share = () => p.model('k25').exams.map(e => [e.id, +e.share.toFixed(3)]).filter(e => e[1]);
   await p.study('k25'); p.award('k25', 'june-1a'); assert.deepEqual([share(), p.model('k25').grade], [[['2026-06', .15]], 0]);
   for (const s of skills.SKILLS) p.won('k25', [s.id], { hard: 1, quiet: true });
-  const m = p.model('k25'); near(m.exams[0].share, .15 + .85 / 3, .001); near(m.exams[1].share, 1 / 3, .001); near(m.bar, 1 / 3, .001); near(m.grade, 10 / 3, .01);
+  const m = p.model('k25'); near(m.exams[0].share, .15 + .85 / 3, .001); near(m.exams[1].share, 1 / 3, .001); near(m.bar, (1 + 1 / 3) / 25, .001); near(m.grade, 10 / 3, .01);
+  assert.deepEqual(m.paper, { name: 'Ιούνιος 2026', points: .15 }, 'the exam he is filling in');
+  for (const c of Object.values(COURSES)) for (const step of c.way ?? []) assert.ok(Object.hasOwn(c.awards, step), `${step} is a step of the way and no award`);
 });
 
 test('two losses at one spot say what is missing', async t => {
@@ -365,7 +367,7 @@ test('granny tells it, hands the bag over, says where to go, and still sits ther
   game.hero.x = 0; talk.do(); await rest(); run(.1);
   assert.deepEqual([said, bags, seen.at(-1), goals.at(-1)[0], talk.verb()], [GRANNY.first, [], ['offer', true], GRANNY.goals.bag, GRANNY.bag.verb], 'she tells it, and then she holds the bag out');
   said.length = 0; talk.do(); await rest(); run(.1);
-  assert.deepEqual([said, bags, seen.at(-1), mem.pack], [GRANNY.then, [true], ['give'], true], 'it is taken with E, and she says where to go');
+  assert.deepEqual([said, bags, seen.at(-1), mem.pack, mem.sent], [GRANNY.then, [true], ['give'], true, true], 'it is taken with E, and she says that she will be on the hill');
   assert.deepEqual([goals.at(-1)[0], goals.at(-1)[1].x], [GRANNY.goals.door, k25.x], 'with the bag the goal is the door of Κ25');
   for (const line of [...GRANNY.turns, GRANNY.turns.at(-1)]) { talk.do(); await rest(); assert.equal(said.at(-1), line); }
   for (const l of [...GRANNY.first, ...GRANNY.then, ...GRANNY.turns]) assert.ok((l.me ?? l).split(' ').length <= 12, l.me ?? l);
@@ -376,9 +378,12 @@ test('granny tells it, hands the bag over, says where to go, and still sits ther
   assert.ok(talk.when() && seen.slice(-3).some(([w, yes]) => w === 'here' && yes)); assert.equal(goals.at(-1)[0], GRANNY.goals.door);
   const { places } = save.course('k25'), next = async () => { talk.do(); await rest(); return said.at(-1); };
   places['k25/coast'] = { seen: true }; places['k25/land'] = { lit: { lighthouse: true } };
-  assert.deepEqual([await next(), await next(), await next()], [GRANNY.awake.at(-1), GRANNY.did.lighthouse, GRANNY.back[0]], 'that she was on the hill too, then what is new, each once, and then the rest');
-  places['k25/land'].lit.tolls = true; assert.equal(await next(), GRANNY.did.tolls); assert.equal(await next(), GRANNY.back[0]);
-  for (const l of [...Object.values(GRANNY.did), ...GRANNY.awake, ...GRANNY.back]) assert.ok((l.me ?? l).split(' ').length <= 14, l.me ?? l);
+  assert.deepEqual([await next(), await next(), await next(), await next()], [GRANNY.woke.told.at(-1), GRANNY.did.lighthouse, GRANNY.back, GRANNY.back], 'how she can be here and there, then what is new, once, and then how he gets back');
+  assert.ok(GRANNY.woke.told.every(l => said.some(s => (s.me ?? s) === (l.me ?? l))), 'all of it, the first time');
+  places['k25/land'].lit = { tolls: true, train: true }; assert.deepEqual([await next(), await next(), await next()], [GRANNY.did.tolls, GRANNY.did.train, GRANNY.back], 'each thing once, in the order of the road, and not a word of the scarf');
+  /* Whoever had walked past her in the yard has never heard of the hill from her, and has his bag from the village. */
+  for (const k of ['told', 'sent', 'woke', 'heard']) delete mem[k]; said.length = 0; assert.equal(await next(), GRANNY.woke.new.at(-1)); assert.ok(!said.some(l => GRANNY.first.includes(l)), 'nobody has forgotten his bag who has it on his back');
+  for (const l of [...Object.values(GRANNY.did), GRANNY.back, ...Object.values(GRANNY.woke).flat()]) assert.ok((l.me ?? l).split(' ').length <= 14, l.me ?? l);
   delete places['k25/coast']; delete places['k25/land'];
 });
 
@@ -398,7 +403,7 @@ test('after the lecture granny gives him the scarf, then he goes to the exam by 
   talk.do(); await rest(); assert.ok(mem.scarf, 'it is his, and it is remembered'); assert.equal(talk.verb(), GRANNY.verb);
   const [text, { at }] = run(); assert.equal(text, GRANNY.end.goals.hall); assert.ok(Math.abs(at.x - exam.x) < .01);
   c.places['k25/hall'] = { ended: true }; c.awards.passed = 1; assert.equal(run()[0], GRANNY.end.goals.back); mem.examTold = true; assert.equal(run()[0], GRANNY.end.goals.free); assert.ok(GRANNY.end.after.includes(await next()));
-  const lines = [...GRANNY.stripes.map(s => s.says), ...GRANNY.end.wait, ...GRANNY.end.first, ...GRANNY.end.turns, GRANNY.end.asks, GRANNY.end.passed, GRANNY.end.warm, ...GRANNY.end.after];
+  const lines = [...GRANNY.end.wait, ...GRANNY.end.first, ...GRANNY.end.turns, GRANNY.end.asks, GRANNY.end.passed, GRANNY.end.warm, ...GRANNY.end.after];
   for (const l of lines) assert.ok(l.split(' ').length <= 14 && !/όνειρ/i.test(l), l);
   /* out of the hall by the door before the arcade, whichever he took inside: with room behind him for the camera, and not in anything */
   for (const [how, x] of [[{ door: 'down' }, 13.3], [undefined, 13.3]]) {

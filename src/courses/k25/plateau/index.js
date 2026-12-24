@@ -24,7 +24,7 @@ const SOUNDS = { move: 'tick', write: 'pencil', erase: 'rub' };
 const near = (a, b, r) => !!a && !!b && Math.hypot(a.x - b.x, a.z - b.z) < r, N = Math.PI;
 /* The two of this region. In class they sit at 'tape' and 'reverse' of class/seats.js, and look the same. */
 const LOOKS = {
-  pavlos: { name: 'Παύλος', look: { species: 'stork', build: 'tall', top: ['shirt', '#d9cfb8'] } },
+  pavlos: { name: 'Παύλος', look: { species: 'stork', build: 'tall', top: ['shirt', '#4a86b8'] } },
   xenia: { name: 'Ξένια', look: { species: 'owl', build: 'round', top: ['shirt', '#5f9a6a'], extras: ['papers'] } }
 };
 
@@ -408,7 +408,7 @@ export async function createPlace(game) {
   for (const n of EMPTY) thing(`shelf-${n}`, P.shelf[n], 'Βάλε', () => `Κορδέλα ${carries} στο ράφι ${n}`, () => put(n), { reach: 1.1, when: () => !!carries && !(mem.on ?? {})[catalogue(12)[n]] });
   thing('gate-shut', { x: P.gateway.x + 1, z: 0 }, 'Κοίτα', 'Πύλη του πύργου', () => tell(null, L.LOOKS.gate), { reach: 1.8, when: () => !mem.opened });
   room.lanterns.forEach((p, i) => thing(`lantern-${i}`, p, () => burns(i) ? 'Άλλη μία άσκηση' : 'Άναψε', LAMPS[i].red ? 'Κόκκινο φανάρι' : 'Φανάρι', () => lamp(i), { reach: 1.3 }));
-  for (const id of BOOKS) thing(`book-${id}`, bookAt(id), 'Πάρε', 'Εγχειρίδιο', () => { collectBook(game, id); does('book', id, false); }, { when: () => !hasBook(game, id) });
+  for (const id of BOOKS) thing(`book-${id}`, bookAt(id), 'Πάρε', 'Βιβλίο', () => { collectBook(game, id); does('book', id, false); }, { when: () => !hasBook(game, id) });
 
   /* ================ What to do now ================ */
   const mark = { x: 0, y: 0, z: 0 }, set = (p, up) => { if (!p) return null; mark.x = p.x; mark.y = (p.y ?? 0) + up; mark.z = p.z; return mark; };

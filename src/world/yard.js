@@ -1,13 +1,10 @@
 /* The yard of the department, late on a hazy afternoon. This file only puts the pieces together:
    buildings.js, ground.js, beyond.js, horizon.js and doors.js make what you see; layout.js says where it is.
-   What the yard shows of a player's progress:
-     setDesks(share)   how much of the class is back at its desks, 0 to 1. The pile across the way east gets lower by one desk
-                       for every twelfth, and only at 1 is it gone. What you bump into changes with it
-     setBar(share)     how far the class is, 0 to 1: the tube of light over the door of K25
+     setBar(share)     how far the class is, 0 to 1: the tube of light over the door of K25. All that the yard shows of a player's progress
+     setDesks(share)   how much of the old pile across the way east is taken away, 0 to 1, with what you bump into. The game never does:
+                       tools/checks/edges.mjs looks at what is behind it
      step()            where the pile is, 0 to STEPS
-   What is said about the pile depends on how much of it is left, so the yard keeps three lists of BARRIERS (src/content/talk.js)
-   up to date itself: `desks` (desks.js), `cleaner` (first what the guard has noticed, guard.js, then what it always says)
-   and `gate` (doors.js). Each is a new list after every step, so it is told from its beginning. */
+   What is said at the gate is in doors.js, and it is put among the BARRIERS here (src/content/talk.js). */
 import * as THREE from 'three';
 import { batch, flat } from '../engine/batch.js';
 import { BARRIERS } from '../content/talk.js';
@@ -23,9 +20,9 @@ import { createSky } from './horizon.js';
 import { GATE_SAYS, createDoors } from './doors.js';
 import { addThings } from './things.js';
 import { addTrees } from './trees.js';
-import { GUARD_SAYS, createGuard } from './guard.js';
+import { createGuard } from './guard.js';
 import { addSeat, createGranny } from './granny.js';
-import { createPile, pileSays } from './desks.js';
+import { createPile } from './desks.js';
 
 /** Where the haze begins and where it has swallowed everything. The yard itself stays clear. */
 const HAZE = [28, 100];
@@ -59,11 +56,9 @@ export function createYard() {
   scene.userData.setting = { triangles: Math.round(k.add.triangles + loose), calls };
   addThings(b); addTrees(b); addSeat(b);
   const still = b.build(), mirror = still.children.filter(o => o.name === 'mirror'), view = new THREE.Frustum(), lens = new THREE.Matrix4();
-  const granny = createGranny(), pile = createPile(bake), always = BARRIERS.cleaner;
+  const granny = createGranny(), pile = createPile(bake);
   scene.add(sky, ground, still, doors.group, guard.root, granny.root, pile.group);
-  const tell = () => { BARRIERS.desks = pileSays(pile.step); BARRIERS.cleaner = [GUARD_SAYS[pile.step], ...always]; };
   BARRIERS.gate = GATE_SAYS;
-  tell();
   /* The world upside down is drawn only while the wet floor is in the picture. */
   scene.onBeforeRender = (renderer, self, camera) => {
     const seen = view.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsBox(ground.userData.wet);
@@ -75,7 +70,7 @@ export function createYard() {
     setDesks(share) {
       const step = stepOf(share);
       if (step === pile.step) return;
-      pile.set(step); stack(step); tell();
+      pile.set(step); stack(step);
     },
     /** now: at once, for a picture. Otherwise the light creeps there while you watch. */
     setBar: doors.bar,

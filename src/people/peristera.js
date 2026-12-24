@@ -1,12 +1,13 @@
 /* Γιαγιά on her feet: the grandmother who sits on the kerb of the yard (src/world/granny.js), stood up. The same shapes, the same
-   pictures and the same size: art() of that file, nothing drawn anew. Only her legs are in two pieces, so that she can walk. She is
+   pictures and the same size: art() of that file, nothing drawn anew but her tail. Only her legs have a knee, so that she can walk. She is
    an egg with wings, not a body with arms, so she is not made from the kit: she takes its poses (poses.js) in her own way, and
    answers as person() does, so that an actor and a role can be made of her (cast.js).
-     granny() → { root, joints, body, line, triangles, strike(pose, t, extra), work(n), free(), hold, tall, eye, r, gait, poses, look, measures }
+     granny() → { root, joints, body, line, triangles, strike(pose, t, extra), work(n), free(), hold, tall, eye, r, berth, gait, poses, look, measures }
        strike   every pose of poses.js. extra: { look, talk, seat, carry } as for person(). On a seat she sits as in the yard: the egg
                 on it, her legs hanging in front. knit, give: her needles and what she knits are out, otherwise they are not drawn.
-                A wing that hangs lies on her shawl, a little out from where it is on the kerb: the hem is wider than her shoulders.
-                One that is raised or held out to the side starts further in, inside the shawl. Asleep, her eyes are shut
+                A wing grows out of her shoulder from inside the shawl, whatever it does. One that hangs lies round her: out over the knit, down
+                past the hem, and in to the egg below it (LIE). Its skin is one piece, and stretched, raised or knitting it is as straight as
+                in the yard. Asleep, her eyes are shut. On her feet she has a tail, under the knit. On a seat it is not there, as in the yard
        work(n)  n stripes at the end of what she knits, 0 to 5, one for each region that is done (docs/world.md): STRIPES
    Two draw calls, under 700 triangles, and 60 more while she knits. */
 import * as THREE from 'three';
@@ -14,6 +15,7 @@ import { rig } from '../engine/rig.js';
 import { loft, pose } from '../engine/shapes.js';
 import { art } from '../world/granny.js';
 import { INK } from '../engine/ink.js';
+import { fill } from '../engine/paint.js';
 import { crate, paint } from '../world/kit.js';
 import { disc } from './form.js';
 import { NAMES, POSE, blank, gait, mixed } from './poses.js';
@@ -25,14 +27,19 @@ const U = .85, RAD = Math.PI / 180, T1 = .23 * U, T2 = .23 * U, ANKLE = .06 * U,
 const EGG = [0, .4 * U, -.04 * U], SAT = [.24 * U, .04 * U, .3 * U], BAND = .04 * U;
 const JOINTS = {
   hips: [null, 0, L, 0], chest: ['hips', ...EGG], neck: ['chest', 0, .56 * U, .12 * U], head: ['neck', 0, .3 * U, .05 * U], lids: ['head', 0, 0, 0],
-  work: ['chest', 0, .02 * U, .62 * U], needleL: ['work', .07 * U, 0, 0], needleR: ['work', -.07 * U, 0, 0], cloth: ['work', .3 * U, -.02 * U, .02 * U], stripes: ['cloth', 0, -.8 * U, 0]
+  tail: ['chest', 0, -.2 * U, -.3 * U], work: ['chest', 0, .02 * U, .62 * U], needleL: ['work', .07 * U, 0, 0], needleR: ['work', -.07 * U, 0, 0], cloth: ['work', .3 * U, -.02 * U, .02 * U], stripes: ['cloth', 0, -.8 * U, 0]
 };
 for (const [s, side] of [['L', 1], ['R', -1]]) Object.assign(JOINTS, {
-  ['wing' + s]: ['chest', side * .42 * U, .42 * U, .14 * U], ['prop' + s]: ['wing' + s, 0, -.8 * U, -.14 * U],
+  ['wing' + s]: ['chest', side * .42 * U, .42 * U, .14 * U], ['bend' + s]: ['wing' + s, 0, -.25 * U, -.03 * U], ['bow' + s]: ['bend' + s, 0, -.175 * U, -.035 * U], ['tip' + s]: ['bow' + s, 0, -.175 * U, -.035 * U],
+  ['ink' + s]: ['bend' + s, 0, 0, 0], ['blot' + s]: ['bow' + s, 0, 0, 0], ['prop' + s]: ['tip' + s, 0, -.2 * U, -.04 * U],
   ['leg' + s]: ['hips', side * HIP, 0, 0], ['shin' + s]: ['leg' + s, 0, -T1, 0], ['foot' + s]: ['shin' + s, 0, -T2, 0]
 });
+/* How a wing lies on her when it hangs. root: where it starts in the shoulder, inside the shawl. Then degrees: out over the slope of the knit, back to
+   straight down where the shawl is widest and in again below the hem, a third of it at each of its three joints, so that it is a bow and has no
+   elbow. And how far all of it lies back, as on the pigeon. FORTH, UP: the root of one that is stretched ahead, and of one that is raised to the side. */
+const LIE = { root: [.325, .445, .02], out: 44, bow: [-16.5, -21, -18], back: 7.5 }, FORTH = [.36, .42, .14], UP = [.27, .42, .14];
 /* The four steps of a stitch, and how her head goes when she talks: as in the yard. */
-const STITCH = [0, 1, 2, 1, 0, -1, -2, -1], NOD = [0, -7, 3, -4], CARRY = [24, 4, 90, 14], NONE = {};
+const TAIL = 58 * RAD, STITCH = [0, 1, 2, 1, 0, -1, -2, -1], NOD = [0, -7, 3, -4], CARRY = [24, 4, 90, 14], NONE = {};
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const e = new THREE.Euler(), a4 = new THREE.Matrix4(), qp = new THREE.Quaternion(), qt = new THREE.Quaternion(), qs = new THREE.Quaternion(), qi = new THREE.Quaternion();
 const Hp = new THREE.Vector3(), A = new THREE.Vector3(), d = new THREE.Vector3(), P = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), K = new THREE.Vector3();
@@ -40,11 +47,10 @@ let born = 0;
 
 export function granny() {
   const kit = art(), one = (joint, name, x = 0, y = 0, z = 0, ry = 0, rx = 0, rz = 0) => [joint, ...kit[name], pose(x * U, y * U, z * U, ry, U, rx, rz)];
-  /* Her leg is one piece on the kerb: .42 long, .075 thick at the top and .05 at the end. Here it is cut at the knee, and each half
-     has its part of the same picture, so that a straight leg is the one of the yard. */
-  const skin = kit.leg[1], LEG = .42, cut = T1 / U, knee = .075 - .025 * cut / LEG, at = 1 - cut / LEG;
-  const half = (rings, v0, v1) => { const s = loft(rings, 5); return { ...s, uv: s.uv.map((v, i) => i % 2 ? v0 + (v1 - v0) * v : v) }; };
-  const thigh = half([[-cut, knee], [0, .075]], at, 1), shin = half([[cut - LEG, .05], [0, knee]], 0, at);
+  /* Her leg is one piece, as on the kerb: .42 long, .075 thick at the top and .05 at the end. Here it has a ring more where the knee is. */
+  const LEG = .42, cut = T1 / U, leg1 = [loft([[-LEG, .05], [-cut, .075 - .025 * cut / LEG], [0, .075]], 5), kit.leg[1]];
+  /* A wing is the one of the yard with a ring more, halfway between its widest place and its end: straight, it is the same wing. Hanging, it bends there too. */
+  const WING = [loft([[-.86, .02, .03, 0, -.16], [-.6, .06, .14, 0, -.1], [-.425, .0725, .17, 0, -.065], [-.25, .085, .2, 0, -.03], [.02, .05, .1]], 6), kit.wing[1]], wing = s => ['wing' + s, ...WING, pose(0, 0, 0, 0, U)];
   /* What she adds to her knitting, a band for each region. The picture has them all, and shows as many as there are. */
   const bands = paint(16, 20, [...STRIPES, '#fff2cf'], (g, w, h) => { STRIPES.forEach((c, i) => { g.fillStyle = c; g.fillRect(0, i * 4, w, 4); g.fillStyle = '#fff2cf'; for (let x = i % 2 ? 0 : 2; x < w; x += 4) g.fillRect(x, i * 4 + 2, 2, 1); }); }, { grain: 5 });
   const late = [one('needleL', 'needle', 0, 0, 0, 0, 0, .9), one('needleR', 'needle', 0, 0, 0, 0, 0, -.9), one('cloth', 'knitting'),
@@ -57,14 +63,33 @@ export function granny() {
     g.strokeStyle = INK; g.lineWidth = 1.8; g.beginPath(); g.moveTo(2, h * .5); g.quadraticCurveTo(w / 2, h * .82, w - 2, h * .5); g.stroke();
   }, { grain: 4 });
   const lid = side => ['lids', disc(.112, .112, 8, .01), shut, pose(side * .15 * U, .03 * U, .195 * U, side * .62, U).multiply(pose(0, 0, .037))];
+  /* A tail as the pigeon's, in her own greys: a dark band across it and a pale edge. It comes out of the egg under the knit. What nobody can ever
+     see makes room for it: the top of the egg inside the shawl, and the ends of her neck, her bun and her beak that are in her head */
+  const plumes = paint(32, 20, ['#5c5f6e', '#7d8191', '#a0a3b0', '#c0c2ca', '#dcdce0'], (g, w, h) => {
+    fill(g, w, h, '#a0a3b0', '#a0a3b0', '#7d8191'); g.fillStyle = '#5c5f6e'; g.fillRect(0, h * .56, w, h * .26); g.fillStyle = '#dcdce0'; g.fillRect(0, h * .84, w, h);
+  });
+  const tail = ['tail', loft([[-.44, .21, .018], [-.33, .2, .03], [0, .11, .08]], 6), plumes, pose(0, 0, 0, 0, U, TAIL)];
+  const seen = (part, hides) => { const o = part[1], keep = []; for (let i = 0; i < o.pos.length; i += 9) if (![0, 3, 6].every(k => hides(o.pos[i + k + 1]))) keep.push(i / 9);
+    const pick = (list, n) => keep.flatMap(t => list.slice(t * n, t * n + n)); return [part[0], { pos: pick(o.pos, 9), uv: pick(o.uv, 6), nor: pick(o.nor, 9), soft: pick(o.soft, 9) }, part[2], part[3]]; };
   const r = rig(JOINTS, [
-    one('chest', 'body'), one('chest', 'shawl'), one('neck', 'neck'), one('head', 'head'), one('head', 'bun', 0, .25, -.08), one('head', 'beak', 0, -.06, .22, 0, 100 * RAD), one('head', 'cere', 0, 0, .27),
-    lens(1), lens(-1), lid(1), lid(-1), one('wingL', 'wing'), one('wingR', 'wing'),
-    ...['L', 'R'].flatMap(s => [['leg' + s, thigh, skin, pose(0, 0, 0, 0, U)], ['shin' + s, shin, skin, pose(0, 0, 0, 0, U)], one('foot' + s, 'slipper')]), one('shinL', 'ring', 0, -.26 + cut, 0),
+    seen(one('chest', 'body'), y => y > .15), one('chest', 'shawl'), seen(one('neck', 'neck'), y => y > .15), one('head', 'head'), seen(one('head', 'bun', 0, .25, -.08), y => y < -.09), seen(one('head', 'beak', 0, -.06, .22, 0, 100 * RAD), y => y < .01), one('head', 'cere', 0, 0, .27),
+    lens(1), lens(-1), lid(1), lid(-1), wing('L'), wing('R'), tail,
+    ...['L', 'R'].flatMap(s => [['leg' + s, ...leg1, pose(0, 0, 0, 0, U)], one('foot' + s, 'slipper')]), one('shinL', 'ring', 0, -.26 + cut, 0),
     ...late
   ], { line: .02, tall: 2 }), j = r.joints, hold = new THREE.Group();
   r.root.add(hold);
   j.head.rotation.order = 'YXZ';
+
+  /* A wing and a leg are one piece each, over joints of their own: a corner follows the joint that `to` names for its place on the piece, in her units. A wing
+     follows its shoulder, its widest place, the middle of the rest and its end, so that it can lie round her, a leg its hip and its knee. Where nothing is
+     turned it is the one of the yard, corner for corner. The black line behind a wing (ink.js) would be in the wool it lies on: there what is behind it comes
+     out, by the joints `ink` and `blot` */
+  const names = Object.keys(j), skin = (joint, x, y, to) => { const own = names.indexOf(joint); for (const m of [r.body, r.line]) { const { position: p, skinIndex: k } = m.geometry.attributes;
+    for (let v = 0; v < p.count; v++) if (k.getX(v) === own) { const at = to((p.getX(v) - x) / U, (p.getY(v) - y) / U, m === r.line); if (at) k.setX(v, names.indexOf(at)); } } };
+  for (const [s, side] of [['L', 1], ['R', -1]]) {
+    skin('wing' + s, side * .42 * U, L + EGG[1] + .42 * U, (x, y, line) => y > -.1 ? null : (line && y > -.7 && side * x < -.01 ? y > -.3 ? 'ink' : 'blot' : y > -.3 ? 'bend' : y > -.5 ? 'bow' : 'tip') + s);
+    skin('leg' + s, side * HIP, L, (x, y) => y > -cut + .01 ? null : 'shin' + s);
+  }
 
   /* Her knitting is the end of the list of corners, as the bag is on the pigeon: put away, it is not drawn. So are its bands. */
   const count = p => p[1].pos.length / 9, band = count(late[3]), always = r.triangles - late.reduce((n, p) => n + count(p), 0);
@@ -82,6 +107,7 @@ export function granny() {
   }
   work(0);
 
+  const bows = { L: [j.bendL, j.bowL, j.tipL], R: [j.bendR, j.bowR, j.tipR] };
   const g = gait(L), seed = ++born, S = { phase: seed * .618 % 1, walk: g.walk, run: g.run, bounce: .6, swagger: 1.2, swing: .7 };
   const q = blank(), shown = blank(), gaze = [0, 0];
   let last = null, n = Math.floor(S.phase * 97);
@@ -132,15 +158,20 @@ export function granny() {
     /* her wings: one piece each, from the shoulder. What an arm does with its elbow, a wing does by going further */
     const carry = extra.carry || hold.children.length > 0, stitch = knit ? STITCH[n % 8] : 0;
     for (const [side, sign, arm] of [['L', 1, s.aL], ['R', -1, s.aR]]) {
-      /* A wing that hangs lies on her shawl and not in it: the shawl is wider at its hem than her shoulders are, so the wing starts
-         a little further out and stands off as it goes down. Held out in front, as on the kerb, it is where it is in the yard */
-      /* Raised or held out to the side it comes out of the shawl: that narrows towards her neck, so the wing starts further in, by
-         as much as it is lifted, and its root is never in the air beside her */
-      const a = carry ? CARRY : arm, out = a[1] - a[3] * .4, lift = knit || give ? 0 : clamp((out - 14) / 56, 0, 1), hang = knit || give ? 0 : clamp(Math.cos((a[0] + a[2] * .45) * RAD), 0, 1) * (1 - lift);
-      j['wing' + side].position.x = sign * (.42 + .06 * hang - .15 * lift) * U;
-      j['wing' + side].rotation.set(-(a[0] + a[2] * .45) * RAD, 0, sign * (out + 8.5 * hang) * RAD);
-      if (knit || give) j['wing' + side].rotation.set(-64 * RAD + sign * stitch * .05, 0, -sign * 22 * RAD);
+      const w = j['wing' + side], bow = bows[side], ink = j['ink' + side], blot = j['blot' + side];
+      if (knit || give) { w.position.set(sign * .42 * U, .42 * U, .14 * U); w.rotation.set(-64 * RAD + sign * stitch * .05, 0, -sign * 22 * RAD); for (const b of bow) b.rotation.z = 0; ink.position.x = blot.position.x = 0; continue; }
+      /* hang: 1 where it hangs, 0 where it is stretched ahead or raised to the side (lift). The knit is a cone, wide at its hem: a straight wing would be in the
+         air at the shoulder or in the wool at the hem. So one that hangs goes out over it, down, and in again under it */
+      const a = carry ? CARRY : arm, fwd = (a[0] + a[2] * .45) * RAD, out = Math.max(-20, a[1] - a[3] * .4), lift = clamp((out - 14) / 56, 0, 1), hang = clamp(Math.cos(fwd), 0, 1) * (1 - lift);
+      /* swing: how far it is from hanging straight, a little less than an arm goes. Its face turns with it to the side of her that it lies on, and it goes out a little, so that no edge
+         of it dips into the wool */
+      const at = i => (LIE.root[i] * hang + UP[i] * lift + FORTH[i] * (1 - hang - lift)) * U, swing = fwd * (1 - .3 * hang) - LIE.back * hang * RAD;
+      w.position.set(sign * (at(0) + .04 * hang * Math.abs(Math.sin(swing)) * U), at(1), at(2));
+      w.rotation.set(-swing, -sign * .7 * hang * swing, sign * (out * (1 - hang) + (LIE.out + Math.max(0, out - 4) * .5) * hang) * RAD);
+      for (let i = 0; i < 3; i++) bow[i].rotation.z = sign * LIE.bow[i] * hang * RAD;
+      ink.position.x = blot.position.x = sign * .062 * hang * U;
     }
+    j.tail.scale.setScalar(sit ? .001 : 1); j.tail.rotation.set(s.tail[0] * .3, s.tail[1] * .3, 0);
     /* what she was asked for is held out in her left wing, and the right one keeps her work */
     if (give) { const k = clamp((t - .3) / .3, 0, 1), h = k * k * (3 - 2 * k); j.wingL.rotation.set((-40 - 74 * h) * RAD, 0, (-70 + 110 * h) * RAD); }
     if (knit || give) {
@@ -182,6 +213,7 @@ export function granny() {
   }
   const inHold = o => { for (; o; o = o.parent) if (o === hold) return true; return false; };
   const tall = T1 + T2 + ANKLE + (.4 + .56 + .3 + .19) * U;
-  return { ...r, triangles: always, strike, work, free, hold, tall, eye: tall - .16 * U, r: .4, gait: g, poses: NAMES, look: { species: 'pigeon' },
+  /* berth: the player is stopped where his beak is before her glasses, and hers before his breast (actor.js) */
+  return { ...r, triangles: always, strike, work, free, hold, tall, eye: tall - .16 * U, r: .4, berth: .71, gait: g, poses: NAMES, look: { species: 'pigeon' },
     measures: { H: tall, S: .4 * U, hipY: L, ankle: ANKLE, thigh: T1, shin: T2, rx: .53 * U } };
 }

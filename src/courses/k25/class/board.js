@@ -4,7 +4,7 @@
 
      BOARD                         the board in the room: x half its width, y0 and y1 its foot and its top over the floor
      SKETCH                        what the professor draws in his lecture, one thing after the other (docs/world.md): { line, box, lamps, circles }.
-                                   They are places of the country: the horizon of the sea, the Tower, its two lamps. eyes.js draws the same strokes
+                                   They are places of the country: the edge of the mountains, the Tower, its two lamps. eyes.js draws the same strokes
                                    again on the inside of the eyelids, and there they fall on the real things
      DRAWN                         how many things that is, with the question: chalk(pen, { drawn }) goes from 0 to DRAWN, and in between a thing is half drawn
      GRID                          the sheet of June on it: june where its row of boxes begins, point the width of one point, row its top and

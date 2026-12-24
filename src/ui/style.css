@@ -104,7 +104,7 @@ kbd{display:inline-grid;place-items:center;min-width:1.5rem;height:1.5rem;paddin
 .talk .who .far{display:flex;align-items:center;gap:.35rem;margin-left:.6rem;padding-left:.6rem;border-left:.125rem solid var(--ink);font-size:1.25rem}
 .talk .who .far i{width:.95rem;height:.8rem;background:var(--ink);clip-path:polygon(0 34%,50% 34%,50% 0,100% 50%,50% 100%,50% 66%,0 66%)}
 .talk .who .far u{text-decoration:none}
-.talk.back .who .far{display:none}
+.talk .who .far.beside i,.talk.back .who .far{display:none}
 /* An older line of this conversation, read again (speech.js): the whole of it at once, in a box that looks put aside, and the
    line that is being said waits under it unseen. ‹ goes further back, and is there as soon as there is a line to go back to. */
 .talk .old,.talk.back .text{display:none}
@@ -457,8 +457,8 @@ kbd.wide{min-width:4.6rem}
 [data-hands=touch] .log .pic{height:22px}
 #ui[data-hands=touch] .log.down{background:var(--yellow)}
 
-/* The talk goes to the top: the thumbs have the bottom corners, and the pigeon stays in view between them. A thought hangs
-   its trail down to the pigeon instead of sending it up. */
+/* Held upright the talk goes to the top: the thumbs have the bottom corners, and the pigeon stays in view between them. A thought hangs
+   its trail down to the pigeon instead of sending it up. On its side a phone has it at the bottom, as with keys (play.css, «Fingers»). */
 [data-hands=touch] .talk{top:calc(var(--t) + var(--row,0px) + 1.15rem);bottom:auto;width:min(46rem,100% - 2*var(--side));min-height:0;padding:1rem 1.2rem 1.15rem;transform:translateY(-.25rem)}
 [data-hands=touch] .talk.on{transform:none}
 /* Up there a long name must not grow upwards, out of the screen or over the pause button. It stands on the same edge and grows down. */

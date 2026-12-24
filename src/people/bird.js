@@ -7,6 +7,7 @@
                            necked: it made a neck. down: the degrees its tail points back. behind: how far the egg reaches behind its
                            middle. tuck: how short the tails of its coat are drawn when it sits (the joint skirt), 0 without a coat.
                            girth: the circle that holds the egg at its shoulders, for whoever walks into it
+     rooted(r, P.wing)     hangs the upper end of each wing in the shoulder, once, right after the rig is made
      wings(j, P.wing)      makes the two wings follow the arms from now on, and returns { L(press), R(press) } to do it at once
      ends(P.wing, to)      where a wing really ends that is asked to end at a point: for what is carried with both (wear.js)
      girth(P.wing, y)      [half its width, half its depth, the middle of that] at a height of the chest, in what it wears
@@ -15,7 +16,8 @@
    somebody by itself, as the hall puts hands on a desk. A wing is one piece from the shoulder. It points to where the wrist of that arm is,
    and is as long as that is far, down to two thirds: a wing has no elbow, it folds. Hanging, it lies back along the body with its front edge
    turned in round the breast. Stretched out ahead that edge is on top, and raised to the side its face is to you. It is kept out of the
-   body, of what is worn on it, of the head, and of whatever else is put into P.wing.round as [x, y, z, radius] (a bag).
+   body, of what is worn on it, of the head, and of whatever else is put into P.wing.round as [x, y, z, radius] (a bag). Only its upper end
+   is in there, at the shoulder, whichever way it points: so it grows out of the bird and is not hung beside it.
    What it holds is in the wing, not beside it: the joint prop is the middle of the blade at GRIP of its length, and stays upright. The
    blade is swept back, so a wing that is stretched out ahead or presses something to the breast is turned until that place is where the
    wrist was asked to be: it lies on a desk with its lower edge, and what it holds is where a hand would hold it.
@@ -165,12 +167,12 @@ export function plumage({ add, B, C, look, draws = [], fan = true }, G) {
   Object.assign(B, { rx: A, rz: D, br: A * Math.max(.8, wide), T, bulge, armX: Math.max(sx, (A + gap) * .9) + t * .4, armY, armZ: sz });
   const joints = fan ? { tail: ['chest', 0, -drop * .5, rump[2] - rump[1] * .7], tip: ['tail', 0, 0, 0] } : {};
   if (tuck) joints.skirt = ['chest', 0, hem, 0];
-  for (const [s, side] of [['L', 1], ['R', -1]]) Object.assign(joints, { ['wing' + s]: ['chest', side * B.armX, armY, sz], ['prop' + s]: ['chest', side * B.armX, armY - len * GRIP, sz - swept] });
+  for (const [s, side] of [['L', 1], ['R', -1]]) Object.assign(joints, { ['wing' + s]: ['chest', side * B.armX, armY, sz], ['root' + s]: ['wing' + s, 0, 0, 0], ['prop' + s]: ['chest', side * B.armX, armY - len * GRIP, sz - swept] });
   /* how far it reaches: behind its middle, in front of it, and to each side with its wings */
   const behind = D * .95 + back * .3 + gap, ahead = D * .92 + bulge + gap, half = B.armX + t;
   return {
     joints, necked, sit: drop * .9, down, behind, tuck, girth: Math.max(half, ahead),
-    wing: { at: [B.armX, armY, sz], ua: B.ua, fa: B.fa, len, wide: w, thick: t, swept, solid, round: [[0, B.headY + S * .5, B.headZ + S * .04, S * .5]] }
+    wing: { at: [B.armX, armY, sz], root: sx + gap - t * .1 - B.armX, end: -len * .1, ua: B.ua, fa: B.fa, len, wide: w, thick: t, swept, solid, round: [[0, B.headY + S * .5, B.headZ + S * .04, S * .5]] }
   };
 }
 
@@ -227,10 +229,20 @@ export function armTo(B, to) {
 /** How wide and deep a bird is at a height of its chest, in what it wears: [half its width, half its depth, where the middle of that is]. */
 export function girth(M, y) { const s = M.solid; return across(s, Math.max(s[0][0], Math.min(s[s.length - 1][0], y))); }
 
+/** The upper end of each wing follows a joint of its own (root) that stays in the shoulder, whatever the wing does: it grows out of what the bird wears there, and all
+    the rest of it lies outside. r: the rig */
+export function rooted({ joints, body, line }, M) {
+  const names = Object.keys(joints);
+  for (const s of ['L', 'R']) {
+    const wing = names.indexOf('wing' + s), root = names.indexOf('root' + s), y0 = body.skeleton.boneInverses[wing].elements[13];
+    for (const { geometry: { attributes: { position: p, skinIndex: k } } } of [body, line]) for (let i = 0; i < p.count; i++) if (k.getX(i) === wing && p.getY(i) + y0 > M.end) k.setX(i, root);
+  }
+}
+
 export function wings(j, M) {
   const out = {};
   for (const [s, side] of [['L', 1], ['R', -1]]) {
-    const wing = j['wing' + s], prop = j['prop' + s], arm = j['arm' + s].quaternion, fore = j['fore' + s].quaternion, was = new Float64Array(9).fill(NaN), [sx, sy, sz] = M.at;
+    const wing = j['wing' + s], root = j['root' + s], prop = j['prop' + s], arm = j['arm' + s].quaternion, fore = j['fore' + s].quaternion, was = new Float64Array(9).fill(NaN), [sx, sy, sz] = M.at;
     const aim = (press = false) => {
       /* asked every time the picture is drawn: nothing to do, and nothing made, while the arm has not moved */
       if (was[0] === arm.x && was[1] === arm.y && was[2] === arm.z && was[3] === arm.w && was[4] === fore.x && was[5] === fore.y && was[6] === fore.z && was[7] === fore.w && was[8] === +press) return;
@@ -250,6 +262,8 @@ export function wings(j, M) {
       if (turnBy > 1e-4) { p.copy(Y); Y.multiplyScalar(cos).addScaledVector(Z, -sin); Z.multiplyScalar(cos).addScaledVector(p, sin); }
       X.crossVectors(Y, Z);
       wing.quaternion.setFromRotationMatrix(m4.makeBasis(X, Y, Z)); wing.scale.y = len * cos / M.len;
+      /* and its upper end stays in the shoulder, whichever way it goes */
+      root.position.set(X.x, Y.x / wing.scale.y, Z.x).multiplyScalar(side * M.root);
       /* what it holds is in the middle of the blade there */
       prop.position.set(side * sx, sy, sz).addScaledVector(Y, -far * cos).addScaledVector(Z, -c);
     };

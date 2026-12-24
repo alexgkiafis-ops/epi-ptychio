@@ -41,7 +41,7 @@ import { BOARD, CHALK, DRAWN, LAMP, SKETCH, WORDS, chalk } from './board.js';
 import { plan } from './plan.js';
 import { clear, eyes, seen as projected, shut, wake as openEyes } from './eyes.js';
 import { END, LECTURE, TEXT, WANTS } from './lines.js';
-import { D, DOOR, DROWSY, EXIT, H, PORTRAIT, PROF, SEATED, W, WINDOWS, entry, heed } from './room.js';
+import { D, DOOR, DROWSY, EXIT, H, PORTRAIT, PROF, RESTED, SEATED, W, WINDOWS, entry, heed } from './room.js';
 import { BLOCK, COURSE, MINE, PILLOW, ROOM, ROWS, SEATS, TILE, boardSays, chair, lit, present, spot, trying, warmth } from './seats.js';
 import { BUSY, award, pictures as small, sitter, thing } from './sitters.js';
 
@@ -200,8 +200,9 @@ function pressed(mesh, still) {
   still.matrix.copy(mesh.matrixWorld); still.matrixWorldNeedsUpdate = true;
 }
 
-/** The camera while he sits. On a phone on its side the talk box has the top of the picture: there it looks level, so that the board is under the box. */
-const seatedView = () => innerHeight < 480 ? { ...SEATED, pitch: .03, up: 1.5 } : SEATED;
+/** The camera while he sits. While he listens on a phone on its side the talk box has the top of the picture: there it looks level, so that the
+    board is under the box. woken: the lecture is over, and he has slept there. */
+const seatedView = (woken = false) => woken ? RESTED : innerHeight < 480 ? { ...SEATED, pitch: .03, up: 1.5 } : SEATED;
 
 /** Is he asleep in that place? The rest of the course, but not the lecture hall, which is a room of the department. */
 const dreamt = from => !!from?.startsWith(`${COURSE}/`) && from !== `${COURSE}/hall`;
@@ -357,7 +358,7 @@ export function createPlace(game = {}) {
   /* From his chair, too: whoever has just woken up there goes back with one E. */
   const chairSpot = { id: 'chair', x: MINE.chair.x, z: MINE.chair.z, w: .4, d: .4, get reach() { return lecturing || dozing || lifting || staging || onChair() && asked() ? 0 : 1.35; }, verb: () => onChair() ? TEXT.chair.again : TEXT.chair.verb, title: TEXT.chair.first, do: sit };
   const own = [blackboardSpot, chairSpot], spots = [...own];
-  let desks = null, block = [], shown = '', written = false, count = -1, warm = 0, flicker = -1, tick = -1, seen = null, anybody = false;
+  let desks = null, block = [], shown = '', written = false, count = -1, warm = 0, flicker = -1, tick = -1, seen = null;
 
   /** Asleep on its desk: the back comes forward until the head lies on what is there, a cheek goes down, and the arms go where it put them.
       A wing stays at the side (src/people). → what puts it there again after every strike. */
@@ -400,7 +401,7 @@ export function createPlace(game = {}) {
          behind or ahead: to where its two desks have a way past them and not another desk, 1 east, -1 west */
       one = { p, extra, gaze, stills: [copyOf(p.body), copyOf(p.line)], live: null, x: c.x, z: c.z, face: p.eye - hips + SEAT + .08, side: seat.col % 2 ? 1 : -1, heeds: false,
         name: seat.name, voice: seat.voice ?? 'office', phase: cast.size / 7, shown: -1, talk(on) { extra.talk = on; }, strike(t) { p.strike('sit', t, extra); fit?.(); } };
-      one.strike(0);
+      one.strike(0); one.strike(0);   /* twice: the first pose of something new is only halfway there, and this one stands still until its turn comes */
     } catch (e) { console.error(`${seat.id} cannot sit yet, a stand-in takes the chair:`, e); }
     cast.set(key, one);
     return one;
@@ -444,7 +445,7 @@ export function createPlace(game = {}) {
       /** On the top of the desk, as whoever sits there sees it: so far to his left, so far ahead of his chair. */
       const lay = (name, dx, dz, turn = 0) => thing(put, at, name, M.clone().multiply(pose(dx, DESK, dz, turn)));
       set(F.desk, x, z, Math.PI + (seat.col % 2 ? .03 : -.04));
-      set(F.chair, c.x, c.z, Math.PI + .06 * seat.side);
+      set(seat.look.species === 'tortoise' ? F.stool : F.chair, c.x, c.z, Math.PI + .06 * seat.side);   /* a shell would be in the back of a chair */
       /* its things: the first on the side it leans to, the second on the other */
       seat.has.forEach((name, i) => lay(name, (i ? -1 : 1) * seat.side * (.41 + .03 * i), .6 - .1 * i, ((n * 5 + i * 3) % 7 - 3) * .16));
       const title = { id: 'seat-' + seat.id, verb: 'Μίλα', title: seat.name };
@@ -505,13 +506,14 @@ export function createPlace(game = {}) {
 
   /* ---------- The professor ---------- */
   const prof = game.actor?.({ ...role('professor'), ...PROF.left, give: .15, y: 0 }) ?? null;
-  spots.push(own[own.length] = { id: 'professor', get x() { return prof?.x ?? 0; }, get z() { return prof?.z ?? 0; }, w: .7, d: .7, get reach() { return awake(1.5); }, verb: 'Μίλα', title: TEXT.professor, do: () => game.say(mem.answered ? END.exam : asked() ? END.come : mem.slept ? TEXT.rules : TEXT.hello.slice(1), { who: prof }) });
+  let says = [];   /* what he has still to say to whoever is on his feet, line by line (update). Whoever sits down has the lecture instead */
+  spots.push(own[own.length] = { id: 'professor', get x() { return prof?.x ?? 0; }, get z() { return prof?.z ?? 0; }, w: .7, d: .7, get reach() { return awake(1.5); }, verb: 'Μίλα', title: TEXT.professor, do: () => { says = [mem.answered ? END.exam : asked() ? END.come : mem.slept ? count > 6 ? TEXT.rules[1] : TEXT.rules : TEXT.hello[1]].flat(); } });   /* the first of his rules only as long as it is true */
   /* What he does while he speaks: he walks along the board, and each thing appears where his hand is. at: where he stands for it, secs: how long it takes.
      The first is the line, and it grows as he walks. */
   const TALE = [{ at: 3.75, z: -3.42, secs: 5 }, { at: -1.7, z: -3.3, secs: 2.4 }, { at: -1.7, z: -3.3, secs: 1.6 }, { at: 3.75, z: -3.42, secs: 1.8 }, { at: PROF.left.x, z: PROF.left.z, secs: 3 }];
   let want = drawn, sent = -1, scratch = 0, shownAt = -1, rush = false;   /* rush: he has said it all, and nobody waits for the chalk */
   function draws(dt) {
-    if (drawn > want - 1e-4 || !prof) { drawn = Math.min(drawn, want); return; }
+    if (drawn > want - 1e-4 || !prof) { drawn = want; return; }   /* a hair less than all of it, and the lecture would wait for the chalk */
     const i = Math.floor(drawn + 1e-4), t = TALE[i];
     if (sent !== i) {
       sent = i;
@@ -533,7 +535,7 @@ export function createPlace(game = {}) {
   /** The strokes of the board where the eye sees them now: the line, the box and its two lamps, and apart from them the two circles. */
   function onLids() {
     if (!lens) return;
-    const on = strokes => strokes.map(points => points.map(([x, y]) => projected(flat3(x, y), { camera: lens }) ?? [0, 0]));
+    const look = projected(lens), on = strokes => strokes.map(points => points.map(([x, y]) => look(flat3(x, y)) ?? [0, 0]));
     eyes.marks = on([SKETCH.line, SKETCH.box, loops[0], loops[1]]); eyes.rest = on([loops[2], loops[3], [[SKETCH.circles[0].x + .26, .84], [SKETCH.circles[1].x - .26, .84]]]);
   }
   /** Is there nothing left to do over there, for now? Today the village is all that is built: its sheet is written and its lighthouse is lit
@@ -550,7 +552,8 @@ export function createPlace(game = {}) {
   function sit() {
     if (dozing || lecturing) return;
     const h = game.hero;
-    if (!onChair()) { h.place(MINE.x, MINE.z, Math.PI, MINE.seat); h.act('seat'); game.sound?.('chair', MINE); game.frame(seatedView(), .9); seated0 = true; }
+    says = [];
+    if (!onChair()) { h.place(MINE.x, MINE.z, Math.PI, MINE.seat); h.act('seat'); game.sound?.('chair', MINE); game.frame(seatedView(!!mem.slept), .9); seated0 = true; }
     h.freeze('calm');
     if (mem.slept) return void nap();
     lecturing = true;
@@ -594,11 +597,17 @@ export function createPlace(game = {}) {
   /** He has had enough of sitting: he slides off the chair on the side of the way, and the camera is behind him again. */
   function getOff() { const h = game.hero; h.place(MINE.beside.x, MINE.beside.z, Math.PI, 0); h.act('alight'); game.frame(null); }
   /** Where he wakes up: with his head on his desk. He lifts it as his eyes open, and sits. */
-  function rest(secs) { const h = game.hero; lifting = true; h.act('nap', secs).then(whole => { lifting = false; if (whole) h.act('sat'); }); game.frame(seatedView(), 0); seated0 = true; }
-  /** He has heard the lecture: two seconds, and he is there. */
+  function rest(secs) { const h = game.hero; lifting = true; h.act('nap', secs).then(whole => { lifting = false; if (whole) h.act('sat'); }); game.frame(seatedView(true), 0); seated0 = true; }
+  /** He has heard the lecture: two seconds, and he is there. Whoever has not seen the hill yet takes the chalk with him this time too, if he has the box before his eyes. */
   function nap() {
     dozing = true;
-    game.scene('nap', async s => { await s.wait(.5); game.hero.act('doze', 30); await s.wait(.4); eyes.open = 1; game.audio?.mood('silence'); await s.wait(1.1, k => { eyes.open = 1 - k * k * (3 - 2 * k); eyes.dim = .5 * k; eyes.draw(); }); leave(); }, { free: true });
+    const m = save.course(COURSE).places['k25/coast'], hill = next() === 'k25/coast' && !(m?.hill && m?.seen), box = () => eyes.marks.slice(1).flat().every(([x, y]) => x > 0 && x < 1 && y > 0 && y < 1);
+    game.scene('nap', async s => {
+      await s.wait(.5); game.hero.act('doze', 30); await s.wait(.4); eyes.open = 1; game.audio?.mood('silence');
+      if (hill) { onLids(); if (!box()) eyes.marks = []; }
+      await s.wait(1.1, k => { eyes.open = 1 - k * k * (3 - 2 * k); eyes.dim = .5 * k; if (hill && eyes.marks.length) { onLids(); eyes.ink = k; } eyes.draw(); });
+      leave();
+    }, { free: true });
   }
 
   /** Six seconds: the words come slower and lower, the lids are heavy, and the chalk stays when everything else has gone. */
@@ -735,21 +744,22 @@ export function createPlace(game = {}) {
   function refresh() {
     const c = save.course(COURSE);
     seen = game.progress?.(COURSE) ?? null;
-    anybody = ids(c.saved).length > 0;
     fill({ saved: over() ? SEATS.map(s => s.id) : ids(c.saved), awards: ids(c.awards), count: seen?.saved ?? 0 });
   }
   refresh();
+  /** Whoever was helped over there is awake here, also if the pigeon left before they had finished talking (../coast/index.js). */
+  function helped() { const m = save.course(COURSE).places['k25/coast']; if (m?.lamp) game.rescue?.('argyris'); if (m?.sheet) game.rescue?.('arrow'); }
 
   return {
     scene, world, mood: 'inside', fill, probe: { get asks() { return asks; }, get hangs() { return hangs; } },
     spots,
     get count() { return count; },
     /* From the yard: two steps inside (entry() in room.js). From the other country: in his chair. */
-    spawn: from => dreamt(from) ? { x: MINE.x, z: MINE.z, y: MINE.seat, ...seatedView() } : entry(innerWidth < innerHeight),
+    spawn: from => dreamt(from) ? { x: MINE.x, z: MINE.z, y: MINE.seat, ...seatedView(true) } : entry(innerWidth < innerHeight),
     exit: EXIT, sounds: new URL('./sounds.js', import.meta.url),
     lightAt: (x, z) => inPatch(x, z) ? 1 : .12 + .5 * warm,
     start(from, how) {
-      dozing = lecturing = lifting = false; refresh(); game.fetch?.(next());
+      dozing = lecturing = lifting = false; says = []; if (dreamt(from)) helped(); refresh(); game.fetch?.(next());
       if (!mem.slept) { drawn = want = 0; sent = -1; chalkUp(); }
       prof?.place(PROF.left.x, PROF.left.z, PROF.left.yaw);
       game.audio?.bed('room', 1, .5);
@@ -779,16 +789,17 @@ export function createPlace(game = {}) {
       else if (answer.on) { const touch = document.querySelector('[data-hands=touch]') ? 'touch' : 'keys'; goal((his?.guide === 'words' ? END.write : END.lamp)[touch], WANTS.board); }
       else if (over() && !dozing && !(mem.answered && passed())) goal(...mem.answered ? [END.door, { at: { x: 0, y: DOOR.h + .15, z: D }, ...WANTS.exam }] : [END.go, { at: { ...at3(LAMP.x, .05), z: -D + .2 }, ...WANTS.board }]);
       else if (!lecturing && !dozing) goal(...!mem.slept ? [TEXT.goals.sit, { ...mine, ...WANTS.lecture }] : mem.answered ? [END.after] : through() ? [seated0 ? TEXT.goals.rest : TEXT.goals.meet, WANTS.wait]
-        : seated0 ? [TEXT.goals.seated, WANTS.sleep] : [anybody ? TEXT.goals.talk : TEXT.goals.on, { ...mine, ...WANTS.sleep }]);
-      else if (!dozing) { goal(TEXT.goals.listen, WANTS.listen); if (!onChair() && !lifting) game.hero.act('sat'); }
+        : seated0 ? [TEXT.goals.seated, WANTS.sleep] : [TEXT.goals.on, { ...mine, ...WANTS.sleep }]);
+      else if (!dozing) { goal(TEXT.goals.listen); if (!onChair() && !lifting) game.hero.act('sat'); }
       chairSpot.title = mem.slept ? TEXT.chair.title : TEXT.chair.first;
       hang(onChair() || lifting);
       draws(dt);
       answer.update(dt); marks();
       if (mem.text && !mem.answered && !staging && !dozing) closing();
       /* As he comes in and walks to his chair. */
-      if (!greeted && !mem.slept && !lecturing && prof) { greeted = true; prof.look('hero'); game.say(TEXT.hello, { who: prof }); }
-      if (!greeted && asked() && !staging && prof) { greeted = true; prof.look('hero'); game.say(END.come, { who: prof }); }
+      if (!greeted && !mem.slept && !lecturing && prof) { greeted = true; prof.look('hero'); says = [...TEXT.hello]; }
+      if (!greeted && asked() && !staging && prof) { greeted = true; prof.look('hero'); says = [END.come]; }
+      if (says.length && !game.ui?.saying) game.say(says.shift(), { who: prof });
       if (came && (seated0 || answer.on || staging || Math.hypot(who.x - came.x, who.z - came.z) > .5)) { came = null; if (!seated0 && !answer.on && !staging) game.frame(null, .7); }
       if (seated0 && !lecturing && !dozing && !lifting && !onChair()) { seated0 = false; getOff(); }
       for (const s of sitting) {

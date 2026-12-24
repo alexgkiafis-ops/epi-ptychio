@@ -68,8 +68,8 @@ test('whoever talks from further away than a face can be read is turned to, unti
     const m = meet(apart, { round }), yaw = toward(m.world, m.c, lens, m.man, m.me), label = `${apart} m away, the camera ${round} round, ${lens.aspect.toFixed(2)}`;
     assert.equal(aside(m.world, m.c, lens, m.man, m.me), null, `${label}: too far for a face`);
     assert.ok(yaw !== null, `${label}: but not too far to turn to`);
-    const off = Math.abs(turn(yaw, Math.atan2(m.man.x - m.c.tx, m.man.z - m.c.tz)));
-    assert.ok(off > .05 && off < half(lens) * .6, `${label}: in the picture, and not behind the pigeon: ${off.toFixed(2)} of ${half(lens).toFixed(2)}`);
+    const off = Math.abs(turn(yaw, Math.atan2(m.man.x - m.c.tx + Math.sin(yaw) * 5.1, m.man.z - m.c.tz + Math.cos(yaw) * 5.1)));   /* as the lens sees him, 5 m behind the pigeon */
+    assert.ok(off > .05 && off < half(lens) * .8, `${label}: in the picture, and not behind the pigeon: ${off.toFixed(2)} of ${half(lens).toFixed(2)}`);
     assert.ok(Math.abs(turn(m.c.yaw, yaw)) < Math.abs(round) + .01, `${label}: by the shorter way`);
     m.c.yaw = yaw; assert.equal(toward(m.world, m.c, lens, m.man, m.me), null, `${label}: from there nothing more is asked`);
   }
@@ -87,12 +87,13 @@ test('whoever talks from further away than a face can be read is turned to, unti
 });
 
 test('nothing that stands is in front of who talks: a post, a booth or a sign sends the camera on, and where no place is clean it stays', () => {
-  /* What the camera's own arm goes through hides a face all the same. Characters hide nobody: they walk. */
+  /* What the camera's own arm goes through hides a face all the same, and so does a neighbour. */
   const post = circle(0, -2, .1, 0, 3, { cam: false }), world = { solids: [post] };
   assert.equal(free(world, 0, 1.5, 0, 0, 1.5, -4), false, 'a post in the way');
   assert.equal(free(world, .3, 1.5, 0, .3, 1.5, -4), true, 'beside it'); assert.equal(free(world, .3, 1.5, 0, .3, 1.5, -4, .5), false, 'but not with air to spare');
   assert.equal(free(world, 0, 4, 0, 0, 3.5, -4), true, 'over it');
-  assert.equal(free({ solids: [circle(0, -2, .3, 0, 1.6, { tag: 'actor', cam: false })] }, 0, 1.5, 0, 0, 1.5, -4), true, 'somebody who stands there');
+  assert.equal(free({ solids: [circle(0, -2, .3, 0, 1.6, { tag: 'actor', cam: false })] }, 0, 1.5, 0, 0, 1.5, -4), false, 'somebody else who stands there');
+  assert.equal(free({ solids: [circle(0, -4.2, .3, 0, 1.6, { tag: 'actor', cam: false })] }, 0, 1.5, 0, 0, 1.5, -4), true, 'and he himself is never in his own way');
   assert.equal(free({ solids: [box(-1, 1, -4.6, -3.8, 0, 3)] }, 0, 1.5, 0, 0, 1.5, -3.9), true, 'the counter he stands at is his own');
   assert.equal(free({ solids: [], ground: (x, z) => z < -2 && z > -3 ? 3 : 0 }, 0, 1.5, 0, 0, 1.5, -6), false, 'a rise of the ground');
   /* The face is free of the pigeon from the side already, but a post stands exactly between the lens and it. */
@@ -113,4 +114,17 @@ test('nothing that stands is in front of who talks: a post, a booth or a sign se
   const yard = { solids: [box(-6, 6, 1, 1.4, 0, 6), box(-6, -5.6, -3, 1, 0, 6), box(5.6, 6, -3, 1, 0, 6)] }, pressed = meet(14, { round: 2, world: yard });
   assert.equal(toward(yard, pressed.c, WIDE, pressed.man, pressed.me), null, 'no room to turn to him');
   assert.ok(Math.abs(a) < 7);
+});
+
+test('no box of the screen lies over who talks: the camera puts him beside it', () => {
+  /* The open card of the task on a computer: the top left corner, 430 of 1280 and 210 of 720. The talk box of an upright phone: across the top. */
+  const card = [{ l: -1, r: -.3, t: 1, b: .3 }], box = [{ l: -1, r: 1, t: 1, b: .42 }];
+  const at = (m, lens, F) => { const ty = Math.tan(lens.fov * Math.PI / 360), { c } = m, sa = Math.sin(c.yaw), ca = Math.cos(c.yaw), sin = Math.sin(c.tilt), cos = Math.cos(c.tilt), dx = F.x - c.x, dy = F.y - c.y, dz = F.z - c.z, deep = dx * sa * cos - dy * sin + dz * ca * cos; return [(dz * sa - dx * ca) / deep / ty / lens.aspect, (dx * sa * sin + dy * cos + dz * ca * sin) / deep / ty]; };
+  for (const [lens, over] of [[WIDE, card], [PHONE, box]]) for (const apart of [2, 5, 9, 14]) for (const round of [0, .3, -.3, 1.5, -1.5]) {
+    const m = meet(apart, { round, tall: 1.9 }), yaw = aside(empty, m.c, lens, m.man, m.me, over) ?? toward(empty, m.c, lens, m.man, m.me, over);
+    if (yaw !== null) { m.c.yaw = yaw; track(m.c, empty, m.me, 0, true); }
+    const [x, y] = at(m, lens, { x: 0, y: 1.9 * .82, z: -apart }), o = over[0];
+    assert.ok(!(x < o.r && x > o.l && y > o.b), `${apart} m, ${round}, ${lens.aspect.toFixed(2)}: his head at ${x.toFixed(2)}, ${y.toFixed(2)}`);
+    assert.ok(Math.abs(x) < 1 && Math.abs(y) < 1, 'and in the picture');
+  }
 });

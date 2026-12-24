@@ -54,7 +54,9 @@
 /* What is below the edge of a box: a slip that says how much, and goes there. */
 #ui .answer-sheet .under:not([hidden]){align-self:end;justify-self:center;position:relative;z-index:2;display:block;flex:none;margin:0;padding:.28rem .9rem .36rem;background:var(--tag);border:.12rem solid var(--ink);box-shadow:.12rem .12rem 0 rgba(28,18,8,.35);color:var(--ink);font:700 1.05rem/1.2 Commissioner,system-ui,sans-serif;cursor:pointer}
 #ui .answer-sheet .under[data-of=lines]{grid-area:3/1}
-#ui .answer-sheet .do .under:not([hidden]){align-self:center;margin-top:-2.7rem}
+/* It has a row of its own, under the box: over it, it would lie on the last sentence that is in sight, and take the press for it. */
+#ui .answer-sheet .do .under:not([hidden]){align-self:center;margin-top:-.2rem}
+.answer-sheet .lines:has(+.under:not([hidden])){margin-bottom:2.6rem}
 .answer-sheet[data-phase=read] .under[data-of=lines]{display:none!important}
 /* Whoever reads it: the line under his eyes, a tick, and a red line under what does not hold. */
 .answer-sheet .lines li.eyes{background:var(--tag)}
@@ -109,7 +111,7 @@
   .answer-sheet[data-ask=grammar] .bits{gap:.3rem}
   .answer-sheet .lines .moves{--mv:88px;min-height:42px}
   #ui .answer-sheet .move button{width:42px;height:40px}
-  #ui .answer-sheet .do .under:not([hidden]){margin-top:-2.3rem}
+  .answer-sheet .lines:has(+.under:not([hidden])){margin-bottom:2.1rem}
   #ui .answer-sheet .under:not([hidden]){font-size:.95rem;padding:.2rem .7rem .26rem}
 }
 @media(orientation:portrait){

@@ -8,6 +8,7 @@
      const town = createTown({ b, solids, casts, mat, T, game, scene, laneY, measures })     b: the still picture of room.js, for ground and walls of stone
                                                                                          measures: { LANE, TERRACE, OFFICE, WORKSHOP, CAFE, G }
        town.roofAt(x, z)       how high the top of whatever stands there is, 0 where nothing does
+       town.cart(x, z, turn, load)   a hand cart that waits, its shafts on the ground. load: 'fish' or 'jars'
        town.points             { tree, clock, cafe, well } for room.points
        town.skin, town.green   the pictures and the plants, for shore.js and life.js. town.M: every material by name
        town.still              { add(shape, material, options) }: into the still picture of the village. It is drawn in three parts (square,
@@ -22,7 +23,7 @@
        town.watch(groups)      other still groups that are to be left out whenever their box is not in the picture
      HOUSES                    every house as [x0, x1, z0, z1, top]: for whoever draws the village from afar (land/country.js)
 
-   A house is { x0, x1, z0, z1, y0: the ground at its door, h, n: storeys, wash, trim, band, roof: 'slab' | 'terrace' | 'tile', f: { W: 'dw|bw' … } }.
+   A house is { x0, x1, z0, z1, y0: the ground at its door, h, n: storeys, wash, trim, band, roof: 'slab' | 'terrace', f: { W: 'dw|bw' … } }.
    f tells what each wall has, storey by storey from the ground up, as one sees it from outside from left to right:
      d door   g the wide door of a store   D the front of a shop   w window, shutters open   s shutters closed   b a tall window with a balcony
      o a small window high up   l a low one, under a sign   a a church window   v bougainvillea   . bare wall
@@ -32,7 +33,7 @@ import { batch } from '../../../engine/batch.js';
 import { dice } from '../../../engine/paint.js';
 import { box, circle, turned } from '../../../engine/physics.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
-import { crate, part } from '../../../world/kit.js';
+import { crate, join, part } from '../../../world/kit.js';
 import { createGreen } from './green.js';
 import { bake } from './look.js';
 import { TRIM, WASH, createSkin } from './skin.js';
@@ -42,26 +43,27 @@ const hex = v => '#' + v.map(x => Math.max(0, Math.min(255, Math.round(x))).toSt
 const mix = (a, b, k) => { const p = rgb(a), q = rgb(b); return hex(p.map((v, i) => v + (q[i] - v) * k)); };
 
 /* ---------- The plan ---------- */
-/* [name, x0, x1, z0, z1, ground at its door, height, what it is like]. lane: its doors stand on the steps of the main street. */
+/* [name, x0, x1, z0, z1, ground at its door, height, what it is like]. lane: its doors stand on the steps of the main street. out: so far its front and its
+   back stand before those of its neighbours. Walls of two houses in one plane would let their black edges through as a row of dots. */
 const BAND = '#c3cfe6', ROOF = '#f0dcc2';
 const PLAN = [
   /* the main street: the north row, whose fronts are in the shade */
   ['n1', 28.4, 34.5, -12.2, -3, 1, 9.8, { n: 3, band: BAND, lane: true, f: { W: 'wdw|wbw|w.w', S: '.w|wb|.w' }, tops: [['chimney', 32.4, -10]] }],
   ['n3', 43.5, 50.5, -11, -3, 3.4, 6.2, { n: 2, lane: true, f: { S: 'wdw|wbw' }, tops: [['chimney', 48.6, -9]] }],
-  ['n4', 50.5, 58, -11, -3, 4.4, 6, { n: 2, lane: true, f: { S: 'wd.|w.w', E: '..|w.' } }],
+  ['n4', 50.5, 58, -11, -3, 4.4, 6, { n: 2, lane: true, out: .07, f: { S: 'wd.|w.w', E: '..|w.' }, roof: 'terrace', tops: [['tank', 52, -9.4], ['pots', 56.4, -10.3], ['rug', 53.6, 55.8, -7.6, -6.2, '#d9694a'], ['rug', 53.6, 55.8, -5.7, -4.3, '#fff3e6']] }],
   /* and the south row, which the low sun reaches */
   ['s1', 28.4, 36.4, 3, 12.2, 1, 9.8, { n: 3, band: BAND, lane: true, f: { W: 'wdw|wbw|w.w', N: 'w.|bw|w.' }, tops: [['chimney', 34, 10]] }],
-  ['s2', 36.4, 44, 3, 10.5, 2.4, 6.8, { n: 2, lane: true, f: { N: 'wdw|wbw' } }],
+  ['s2', 36.4, 44, 3, 10.5, 2.4, 6.8, { n: 2, lane: true, out: .07, f: { N: 'wdw|wbw' } }],
   ['s3', 44, 51, 3, 10.5, 3.4, 6.6, { n: 2, lane: true, f: { N: 'dw.|wbw' }, tops: [['chimney', 49, 8.6]] }],
-  ['s4', 51, 58, 3, 10.5, 4.4, 6.4, { n: 2, lane: true, f: { N: 'wd.|w.w', E: '..|.w' } }],
+  ['s4', 51, 58, 3, 10.5, 4.4, 6.4, { n: 2, lane: true, out: .07, f: { N: 'wd.|w.w', E: '..|.w' }, roof: 'terrace', tops: [['hut', 52.3, 9.1], ['pots', 56.6, 9.8], ['rug', 54.4, 56.9, 5, 7.4, '#f0c869']] }],
   /* beside the platform at its top */
-  ['bn', 58.5, 68, -16, -6, 5, 3.9, { n: 1, f: { S: [['w', 60], ['w', 63.6], ['d', 66.3]], W: '.w.' }, roof: 'terrace', tops: [['pergola', 59.2, 64, -12, -6.8]] }],
-  ['bs', 58.5, 68, 6, 16, 5, 6.8, { n: 2, f: { N: 'wdw.|wbww', W: '.w.|w.w' } }],
+  ['bn', 58.5, 68, -16, -6, 5, 3.9, { n: 1, f: { S: [['w', 60], ['w', 63.6], ['d', 66.3]], W: '.w.' }, roof: 'terrace', tops: [['pergola', 59.2, 64, -12, -6.8], ['bloom', 'E', -7.8, 2.6, 1.5], ['bloom', 'E', -12.4, 3.2, 1.7], ['pots', 66.8, -14.9]] }],
+  ['bs', 58.5, 68, 6, 16, 5, 6.8, { n: 2, f: { N: 'wdw.|wbww', W: '.w.|w.w' }, roof: 'terrace', tops: [['hut', 60, 14.2], ['parasol', 64.2, 9.6], ['pots', 66.7, 14.8], ['rug', 59.8, 62.2, 7.4, 8.9, '#5f8fc8'], ['bloom', 'E', 13.2, 2.4, 2.2]] }],
   /* the square: beside the workshop on its north side, and the three houses of its south side, the café in the middle */
   ['nn', 23.65, 30, -18.5, -12.2, 1, 7, { n: 2, f: { S: [['d', 25], ['w', 27.1], ['b', 25, 1], ['w', 27.1, 1]], N: 'w.|.w' }, tops: [['chimney', 26.6, -16.6]] }],
-  ['captain', 2.5, 11, 12.2, 20, 1, 9.8, { n: 3, band: BAND, f: { W: 'wdw|wbw|w.w', N: 'w.w|wbw|w.w', S: '.w.|w.w|.w.' } }],
+  ['captain', 2.5, 11, 12.2, 20, 1, 9.8, { n: 3, band: BAND, out: .07, f: { W: 'wdw|wbw|w.w', N: 'w.w|wbw|w.w', S: '.w.|w.w|.w.' } }],
   ['cafe', 11, 19, 12.2, 18.5, 1, 7.2, { n: 2, f: { N: 'wDw|wbw' }, tops: [['chimney', 17.6, 17.2]] }],
-  ['s5', 19, 30, 12.2, 20, 1, 6.6, { n: 2, f: { N: 'wdw.|wbw.', S: 'w..w|.ww.' } }]
+  ['s5', 19, 30, 12.2, 20, 1, 6.6, { n: 2, out: .07, f: { N: 'wdw.|wbw.', S: 'w..w|.ww.' } }]
 ];
 const CHURCH = { x0: 2.5, x1: 8.1, z0: -18.4, z1: -13, y0: 1, h: 5 }, BELL = { x0: 5.9, x1: 8.1, z0: -13, z1: -10.8, top: 11.4 };
 const TREE = { x: 12.6, z: 4.8 }, WELL = { x: 8.4, z: 3.5 };
@@ -83,6 +85,9 @@ const quad = (p, q, r, s, [a, b, c, e] = [0, 0, 1, 1]) => shape(tri => { tri([..
 const bar = (x0, x1, y0, y1, z0, z1, skip = '') => block(x0, x1, y0, y1, z0, z1, { size: 0, skip });
 const stone = (x0, x1, y0, y1, z0, z1, skip = '') => block(x0, x1, y0, y1, z0, z1, { size: 1.6, skip });
 const white = (x0, x1, y0, y1, z0, z1, skip = '') => block(x0, x1, y0, y1, z0, z1, { size: 3.2, skip });
+/** Upright faces for an outline: ['N' 'S' 'E' 'W', where (z or x), from, to, y0, y1]. Where one house goes over into the next there is none, or its edge would show
+    through on the wall of the other, in dots. */
+const faces = list => shape(tri => { for (const [side, c, a, b, y0, y1] of list) { const q = side === 'N' ? [[b, c], [a, c]] : side === 'S' ? [[a, c], [b, c]] : side === 'E' ? [[c, b], [c, a]] : [[c, a], [c, b]], P = (i, y) => [q[i][0], y, q[i][1], 0, 0]; tri(P(0, y0), P(1, y0), P(1, y1)); tri(P(0, y0), P(1, y1), P(0, y1)); } }, { flat: true });
 
 export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY, measures }) {
   /* How many triangles each part of the village costs, outlines included: town.count, for whoever has to make room. */
@@ -103,7 +108,7 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
   const WHITE = [(at.white[0] + at.white[2]) / 2, (at.white[1] + at.white[3]) / 2], dotted = s => ({ ...s, uv: s.uv.map((_, i) => WHITE[i % 2]) });
   /* And what has holes (leaves, rails, nets, bougainvillea) always goes with the small things: so the still picture of a part is three draw
      calls, whitewash, the sheet and the outlines. */
-  const into = (set, near) => { const k = { add(sh, material, { at: m, ...o } = {}) { let s = m ? placed(sh, m) : sh; if (material === M.plain) { s = dotted(s); material = M.pics; } const to = material === M.cut ? fines : set; tally(s, o, to === fines ? ' (near)' : near); (to[areaOf(...centre(s))] ??= batch(bake)).add(s, material, o); return k; } }; return k; };
+  const into = (set, near) => { const k = { add(sh, material, { at: m, ...o } = {}) { let s = m ? placed(sh, m) : sh; if (material === M.plain) { s = dotted(s); material = M.pics; } const to = material === M.cut ? fines : set; tally(s, o, to === fines ? ' (near)' : near); (to[areaOf(...centre(s))] ??= batch(bake, { whole: true })).add(s, material, o); return k; } }; return k; };
   const b = into(lands, ''), fine = into(fines, ' (near)');
   const place = (parts, x = 0, y = 0, z = 0, turn = 0, size = 1, to = b) => { const m = pose(x, y, z, turn, size); for (const p of parts) to.add(p.s, M[p.m], { at: m, tint: p.tint, line: p.line }); };
   const small = (parts, x, y, z, turn, size) => place(parts, x, y, z, turn, size, fine);
@@ -133,12 +138,14 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
   /** One thing in a wall. y: the floor of its storey. */
   function opening(k, w, c, u, y, o) {
     const trim = o.trimTint, A = (s, m, more) => k.add(s, m, { at: w.at, ...more });
+    /** The step before a door, half as wide as `half`. One stands on it. */
+    const step = (half, deep) => { const [ax, az] = w.spot(u - half, 0), [bx, bz] = w.spot(u + half, deep); fine.add(bar(u - half, u + half, y - .5, y + .1, 0, deep, 'zy'), M.plain, { at: w.at, tint: '#eadccd' }); solids.push(box(Math.min(ax, bx), Math.max(ax, bx), Math.min(az, bz), Math.max(az, bz), y - .5, y + .1, hide)); };
     if (c === 'd') {
       A(rect(u - .66, u + .66, y + .1, y + 2.5, .03, at.door), M.pics, { tint: trim });
-      if (o.band) A(rect(u - .84, u + .84, y, y + 2.68, .016), M.plain, { tint: o.band });
-      if (!o.far) fine.add(bar(u - .9, u + .9, y - .5, y + .1, 0, .42, 'zy'), M.plain, { at: w.at, tint: '#eadccd' });
+      if (o.band) A(rect(u - .84, u + .84, y, y + 2.68, .021), M.plain, { tint: o.band });
+      if (!o.far) step(.9, .42);
     } else if (c === 'g') A(rect(u - 1.1, u + 1.1, y, y + 2.5, .03, at.gate), M.pics, { tint: trim });
-    else if (c === 'D') { A(rect(u - 1.6, u + 1.6, y + .1, y + 2.6, .03, at.shop), M.pics); fine.add(bar(u - 1.8, u + 1.8, y - .5, y + .1, 0, .5, 'zy'), M.plain, { at: w.at, tint: '#eadccd' }); }
+    else if (c === 'D') { A(rect(u - 1.6, u + 1.6, y + .1, y + 2.6, .03, at.shop), M.pics); step(1.8, .5); }
     else if (o.far && (c === 'w' || c === 's')) { if (c === 's' || r() < .4) A(rect(u - .5, u + .5, y + 1.06, y + 2.6, .05, at.shutter), M.pics, { tint: trim }); else A(rect(u - .5, u + .5, y + 1, y + 2.62, .03, at.window), M.pics); }
     else if (c === 'w' || c === 's') { const shut = c === 's' || r() < .2; if (!shut) A(rect(u - .5, u + .5, y + 1, y + 2.62, .03, at.window), M.pics); shutters(k, w, u, y + 1.06, y + 2.6, .5, trim, shut); if (!shut && !o.far && r() < .16) small(green.basil(), ...at3(w, u + .1, y + 1.06, .1), 0, .7); }
     else if (c === 'b') { A(rect(u - .5, u + .5, y + .04, y + 2.34, .03, at.tall), M.pics); shutters(k, w, u, y + .08, y + 2.3, .5, trim, false); balcony(w, u, y, trim); }
@@ -153,7 +160,6 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
     const list = Array.isArray(rows) ? rows.map(([c, v, i = 0]) => [c, w.local(v), i]) : rows.split('|').flatMap((row, i) => [...row].map((c, j, all) => [c, w.u0 + (j + .5) * (w.u1 - w.u0) / all.length, i]));
     for (const [c, u, i] of list) if (c !== '.') opening(k, w, c, u, i ? H.y0 + i * sh : foot(u), o);
     if (o.band) k.add(quad([w.u0, foot(w.u0) - .4, .012], [w.u1, foot(w.u1) - .4, .012], [w.u1, foot(w.u1) + .95, .012], [w.u0, foot(w.u0) + .95, .012]), M.plain, { at: w.at, tint: o.band });
-    if (o.roof !== 'terrace' && !o.far) k.add(rect(w.u0, w.u1, top - .3, top, .012), M.plain, { at: w.at, tint: mix(o.washTint, '#9a8fd0', .3) });
     return w;
   }
 
@@ -162,24 +168,10 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
   function terrace(k, { x0, x1, z0, z1 }, y, tint, t = .24, up = .5) {
     k.add(shape(tri => {
       const o = [[x0, z1], [x1, z1], [x1, z0], [x0, z0]], i = [[x0 + t, z1 - t], [x1 - t, z1 - t], [x1 - t, z0 + t], [x0 + t, z0 + t]], q = (p, h) => [p[0], h, p[1], p[0] / 3.2, -p[1] / 3.2];
-      tri(q(i[0], y), q(i[1], y), q(i[2], y)); tri(q(i[0], y), q(i[2], y), q(i[3], y));
       for (let n = 0; n < 4; n++) { const m = (n + 1) % 4; tri(q(o[n], y + up), q(o[m], y + up), q(i[m], y + up)); tri(q(o[n], y + up), q(i[m], y + up), q(i[n], y + up)); tri(q(i[m], y), q(i[n], y), q(i[n], y + up)); tri(q(i[m], y), q(i[n], y + up), q(i[m], y + up)); }
-    }, { flat: true }), M.wall, { tint });
-  }
-  /** Four slopes of red clay over a white eave. The ridge runs the long way. They wear the whitewash, tinted: tiles of their own would be one
-      more draw call in every part of the village, and from the street nobody sees them. */
-  function tiled(k, { x0, x1, z0, z1 }, y, out = .3, line = true) {
-    const a = x0 - out, c = x1 + out, e = z0 - out, f = z1 + out, long = c - a > f - e, half = (long ? f - e : c - a) / 2, up = half * .5, T2 = 1.6;
-    const R = long ? [[a + half, (e + f) / 2], [c - half, (e + f) / 2]] : [[(a + c) / 2, e + half], [(a + c) / 2, f - half]];
-    k.add(white(a, c, y - .02, y + .14, e, f, 'Y'), M.wall, { tint: WASH.white, line });
-    k.add(shape(tri => {
-      const E = [[a, f], [c, f], [c, e], [a, e]], P = ([x, z], h, u, v) => [x, y + .14 + h, z, u / T2, v / T2], slope = Math.hypot(half, up);
-      const four = (p, q, s, t2) => { const w = Math.hypot(q[0] - p[0], q[1] - p[1]), w2 = Math.hypot(s[0] - t2[0], s[1] - t2[1]), d = (w - w2) / 2; tri(P(p, 0, 0, 0), P(q, 0, w, 0), P(s, up, w - d, slope)); tri(P(p, 0, 0, 0), P(s, up, w - d, slope), P(t2, up, d, slope)); };
-      const three = (p, q, s) => { const w = Math.hypot(q[0] - p[0], q[1] - p[1]); tri(P(p, 0, 0, 0), P(q, 0, w, 0), P(s, up, w / 2, slope)); };
-      if (long) { four(E[0], E[1], R[1], R[0]); four(E[2], E[3], R[0], R[1]); three(E[1], E[2], R[1]); three(E[3], E[0], R[0]); }
-      else { four(E[1], E[2], R[0], R[1]); four(E[3], E[0], R[1], R[0]); three(E[0], E[1], R[1]); three(E[2], E[3], R[0]); }
-    }, { flat: true }), M.wall, { tint: '#e98a5c', line });
-    return y + .14 + up;
+    }, { flat: true }), M.wall, { tint: mix(tint, WASH.white, .72) });
+    /* the floor is warm and the wall round it white: so a roof seen from the hill is a place and no lid */
+    k.add(rect(0, 1, 0, 1, 0), M.wall, { at: new THREE.Matrix4().set(x1 - x0 - 2 * t, 0, 0, x0 + t, 0, 0, 1, y, 0, -(z1 - z0 - 2 * t), 0, z1 - t, 0, 0, 0, 1), tint: mix(tint, '#cf9870', .42) });
   }
   /** Posts, laths and a vine over them. */
   function pergola(x0, x1, z0, z1, y, tall = 2.3, walked = false) {
@@ -189,7 +181,10 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
     const n = Math.max(1, Math.round((long ? x1 - x0 : z1 - z0) / 2.4));
     /* the leaves on top are one closed sheet: holes in it would cost a test for every dot, and from below the fringe hides its edge */
     const c = [[x0 - .2, y + tall + .16, z1 + .2], [x1 + .2, y + tall + .16, z1 + .2], [x1 + .2, y + tall + .16, z0 - .2], [x0 - .2, y + tall + .16, z0 - .2]];
-    b.add(quad(c[0], c[1], c[2], c[3], at.leaves), M.pics, { tint: '#8fb65a', lit: false }); b.add(quad(c[3], c[2], c[1], c[0], at.leaves), M.pics, { tint: '#6f9a4c', lit: false });
+    b.add(quad(c[3], c[2], c[1], c[0], at.leaves), M.pics, { tint: '#6f9a4c', lit: false });
+    /* from above it is heaps of leaves with an edge that nobody has cut, and no green cloth */
+    { const nx = Math.max(2, Math.round((x1 - x0) / 1.25)), nz = Math.max(2, Math.round((z1 - z0) / 1.25)), v = (i, j) => { const k = Math.sin(i * 12.9 + j * 78.2 + x0) * 43758.5, h = k - Math.floor(k), rim = !i || !j || i === nx || j === nz; return [x0 - .2 + (x1 - x0 + .4) * i / nx + (rim ? (i ? i === nx ? 1 : 0 : -1) * h * .4 : (h - .5) * .5), y + tall + (rim ? -.05 : .16 + h * .55), z1 + .2 - (z1 - z0 + .4) * j / nz - (rim ? (j ? j === nz ? 1 : 0 : -1) * h * .4 : (h - .5) * .5)]; }, [a, e, f, g] = at.leaves;
+      for (const odd of [0, 1]) b.add(shape(tri => { for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { if ((i * 2 + j) % 3 % 2 !== odd) continue; const q = [v(i, j), v(i + 1, j), v(i + 1, j + 1), v(i, j + 1)].map((p, n) => [...p, n === 1 || n === 2 ? f : a, n > 1 ? g : e]); tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); } }, { flat: true }), M.pics, { tint: odd ? '#a3c26a' : '#84a854' }); }
     for (let i = 0; i < n; i++) {
       const k0 = i / n, k1 = (i + 1) / n;
       for (const s of [0, 1]) fine.add(long ? quad([x0 + (x1 - x0) * k0, y + tall - .75, s ? z1 : z0], [x0 + (x1 - x0) * k1, y + tall - .75, s ? z1 : z0], [x0 + (x1 - x0) * k1, y + tall + .15, s ? z1 : z0], [x0 + (x1 - x0) * k0, y + tall + .15, s ? z1 : z0], at.vine)
@@ -198,37 +193,47 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
   }
   const chimney = (x, z, y) => { fine.add(bar(x - .28, x + .28, y, y + .95, z - .28, z + .28, 'yY'), M.plain, { tint: WASH.white }); fine.add(bar(x - .36, x + .36, y + .95, y + 1.1, z - .36, z + .36, 'y'), M.plain, { tint: '#d98a5c' }); };
 
+  /* A chair is a seat of straw, a back and two sides. */
+  const chair = tint => [{ s: bar(-.21, .21, .42, .47, -.21, .21, 'y'), m: 'plain', tint: '#e2bd84', line: false }, { s: bar(-.21, .21, .62, .95, .17, .21, 'xXyY'), m: 'plain', tint, line: false },
+    ...[[-.21, -.21], [.17, -.21], [-.21, .17], [.17, .17]].map(([x, z]) => ({ s: bar(x, x + .04, 0, z > 0 ? .95 : .42, z, z + .04, 'yY'), m: 'plain', tint, line: false }))];
+  const table = () => [{ s: loft([[.72, .46], [.77, .46]], 6), m: 'plain', tint: '#fffaf0', line: false }, { s: bar(-.04, .04, 0, .72, -.04, .04, 'yY'), m: 'plain', tint: '#4b3a4c', line: false }];
+  /** What stands on a roof that somebody uses: [kind, …]. y: its floor. */
+  const roofThing = (kind, p, y, H) => {
+    const plain = (s, tint, more) => fine.add(s, M.plain, { tint, ...more });
+    if (kind === 'hut') { const [x, z] = p; b.add(white(x - .95, x + .95, y, y + 2.1, z - .95, z + .95, 'y'), M.wall, { tint: WASH.white, line: true }); fine.add(rect(-.42, .42, 0, 1.85, 0, at.door), M.pics, { at: pose(x + .97, y, z, Math.PI / 2), tint: TRIM.blue }); fine.add(rect(-.42, .42, 0, 1.85, 0, at.door), M.pics, { at: pose(x, y, z - .97, Math.PI), tint: TRIM.blue }); }   /* the end of the stairs */
+    else if (kind === 'tank') { const [x, z] = p; fine.add(loft([[.35, .62], [1.5, .62], [1.62, .5]], 7), M.plain, { at: pose(x, y, z), tint: '#dfe8f4', line: true }); for (const [a, c] of [[-.4, -.4], [.4, -.4], [-.4, .4], [.4, .4]]) plain(bar(x + a - .05, x + a + .05, y, y + .4, z + c - .05, z + c + .05, 'yY'), '#57506a'); }
+    else if (kind === 'rug') { const [a, c, e, f, tint] = p; fine.add(shape(tri => { const q = (u, v) => [u, y + .03, v, 0, 0]; tri(q(a, f), q(c, f), q(c, e)); tri(q(a, f), q(c, e), q(a, e)); }, { flat: true }), M.plain, { tint }); for (let i = 1; i < 4; i++) { const u = a + (c - a) * i / 4; fine.add(shape(tri => { const q = (u, v) => [u, y + .04, v, 0, 0]; tri(q(u - .12, f), q(u + .12, f), q(u + .12, e)); tri(q(u - .12, f), q(u + .12, e), q(u - .12, e)); }, { flat: true }), M.plain, { tint: mix(tint, i % 2 ? '#fff8ee' : '#7a3a4a', .45) }); } }
+    else if (kind === 'parasol') { const [x, z] = p; plain(bar(x - .04, x + .04, y, y + 2.2, z - .04, z + .04, 'yY'), '#6a4a3a'); for (let i = 0; i < 8; i++) { const v = (k, r, h) => [x + Math.sin(k / 8 * Math.PI * 2) * r, y + h, z + Math.cos(k / 8 * Math.PI * 2) * r, 0, 0]; for (const s of [1, -1]) fine.add(shape(tri => { const q = [v(i, 1.45, 1.95), v(i + 1, 1.45, 1.95), v(0, 0, 2.5)]; tri(...(s > 0 ? q : q.reverse())); }, { flat: true }), M.plain, { tint: i % 2 ? '#fffaf0' : TRIM.blue }); }
+      small(table(), x + .1, y, z - .1); for (const a of [.6, 3.6]) small(chair('#fffaf0'), x + Math.sin(a) * .85, y, z + Math.cos(a) * .85, a); }
+    else if (kind === 'bloom') { const [side, u, w, h] = p, c = side === 'E' ? H.x1 : H.x0; place(green.bloom(w, h, u, true), c, y + .62, u, side === 'E' ? Math.PI / 2 : -Math.PI / 2); }
+  };
+
   /* ---------- A house ---------- */
   function house(name, x0, x1, z0, z1, y0, h, o = {}) {
-    const H = { x0, x1, z0, z1, y0, h, n: o.n ?? Math.max(1, Math.round(h / 3.3)) }, top = y0 + h, roof = o.roof ?? 'slab', washTint = WASH[o.wash ?? 'white'], trimTint = TRIM[o.trim ?? 'blue'], q = { ...o, washTint, trimTint };
+    const out = o.out ?? 0, H = { x0, x1, z0: z0 - out, z1: z1 + out, y0, h, n: o.n ?? Math.max(1, Math.round(h / 3.3)) }, top = y0 + h, roof = o.roof ?? 'slab', washTint = WASH[o.wash ?? 'white'], trimTint = TRIM[o.trim ?? 'blue'], q = { ...o, washTint, trimTint };
     const line = !o.far;
-    b.add(white(x0, x1, o.lane ? G - .1 : y0 - .6, top + (roof === 'terrace' ? .5 : 0), z0, z1, 'yY'), M.wall, { tint: washTint, line });
+    const base = o.lane ? G - .1 : y0 - .6, over = top + (roof === 'terrace' ? .5 : 0);
+    b.add(white(x0, x1, base, over, H.z0, H.z1, 'yY'), M.wall, { tint: washTint });
+    if (line) b.add(faces([['N', H.z0, x0, x1, base, over], ['S', H.z1, x0, x1, base, over], ...['W', 'E'].flatMap(side => {
+      const x = side === 'W' ? x0 : x1, by = PLAN.find(p => p[side === 'W' ? 2 : 1] === x && p[3] < z1 && p[4] > z0); if (!by) return [[side, x, H.z0, H.z1, base, over]];
+      return [[H.z0, by[3], base], [Math.max(H.z0, by[3]), Math.min(H.z1, by[4]), by[5] + by[6] + .2], [by[4], H.z1, base]].filter(([a, c, y]) => c - a > .2 && over - y > .1).map(([a, c, y]) => [side, x, a, c, y, over]);
+    })]), null, { line });
     let high = top + .2;
-    if (roof === 'slab') b.add(white(x0 - .14, x1 + .14, top - .02, top + .2, z0 - .14, z1 + .14, 'y'), M.wall, { tint: ROOF, line });
-    else if (roof === 'terrace') { terrace(b, H, top, ROOF); high = top + .5; }
-    else high = tiled(b, H, top, .3, line);
+    /* the shade under the eave goes out to its edge: an open eave is a black crack from below, and from afar a row of dots */
+    if (roof === 'slab' && line) for (const side of 'NSEW') { const w = wallOf(side, H); b.add(quad([w.u0 - .012, top - .3, .012], [w.u1 + .012, top - .3, .012], [w.u1 + .13, top - .015, .13], [w.u0 - .13, top - .015, .13]), M.plain, { at: w.at, tint: mix(washTint, '#9a8fd0', .3) }); }
+    if (roof === 'slab') b.add(white(x0 - .14, x1 + .14, top - .02, top + .2, H.z0 - .14, H.z1 + .14, 'y'), M.wall, { tint: ROOF, line });
+    else { terrace(b, H, top, ROOF); high = top + .5; }
     q.roof = roof; for (const side in o.f ?? {}) face(b, H, side, o.f[side], q);
-    for (const [kind, ...p] of o.tops ?? []) { if (kind === 'chimney') chimney(p[0], p[1], top + (roof === 'slab' ? .2 : 0)); else if (kind === 'pergola') pergola(p[0], p[1], p[2], p[3], top); else if (kind === 'jar') small(green.jar(.9), p[0], top, p[1], p[0]); else if (kind === 'pots') { small(green.pot(), p[0], top + (roof === 'slab' ? .2 : 0), p[1]); small(green.basil(), p[0] + .6, top + (roof === 'slab' ? .2 : 0), p[1] + .1); small(green.tin(), p[0] - .5, top + (roof === 'slab' ? .2 : 0), p[1] - .1); } }
-    solids.push(box(x0, x1, z0, z1, 0, roof === 'terrace' ? top + .5 : top)); tops.push([x0, x1, z0, z1, high]);
+    for (const [kind, ...p] of o.tops ?? []) { if (kind === 'chimney') chimney(p[0], p[1], top + (roof === 'slab' ? .2 : 0)); else if (kind === 'pergola') pergola(p[0], p[1], p[2], p[3], top); else if (kind === 'jar') small(green.jar(.9), p[0], top, p[1], p[0]); else if (kind === 'pots') { small(green.pot(), p[0], top + (roof === 'slab' ? .2 : 0), p[1]); small(green.basil(), p[0] + .6, top + (roof === 'slab' ? .2 : 0), p[1] + .1); small(green.tin(), p[0] - .5, top + (roof === 'slab' ? .2 : 0), p[1] - .1); } else roofThing(kind, p, top, H); }
+    /* whoever walks along a wall does not walk through its open shutters */
+    const off = side => (o.f?.[side] ? .16 : 0) + ('NS'.includes(side) ? out : 0);
+    solids.push(box(x0 - off('W'), x1 + off('E'), z0 - off('N'), z1 + off('S'), 0, roof === 'terrace' ? top + .5 : top)); tops.push([x0, x1, z0, z1, high]);
     if (y0 < 1.5 && !o.far) casts.push({ box: [x0, x1, z0, z1], h: h, most: z1 < -12 && x1 < 13 + .375 * (z1 + 16) ? .5 : 12 });
     return H;
   }
-  /** Steps along a wall up to a landing at the height of the upper storey. They rise from a to c (x or z), and one may climb them. */
-  function stair(H, side, a, c, wide) {
-    const w = wallOf(side, H), y0 = H.y0, yTop = y0 + H.h / H.n, ua = w.local(a), uc = w.local(c), dir = Math.sign(uc - ua), n = Math.round((yTop - y0) / STEP), run = Math.abs(uc - ua) / n, land = 1.9;
-    const solid = (u0, u1, d0, d1, y1, y2, more) => { const [xa, za] = w.spot(u0, d0), [xb, zb] = w.spot(u1, d1); solids.push(box(Math.min(xa, xb), Math.max(xa, xb), Math.min(za, zb), Math.max(za, zb), y1, y2, more)); };
-    for (let i = 0; i < n; i++) { const p = ua + dir * run * i, q = p + dir * run, lo = Math.min(p, q), hi = Math.max(p, q), y = y0 + STEP * (i + 1); b.add(white(lo, hi, y0 - .3, y, 0, wide, 'zy' + (dir > 0 ? 'X' : 'x')), M.wall, { at: w.at, tint: i % 2 ? '#fff6ea' : WASH.white }); solid(lo, hi, 0, wide, y0 - .3, y, hide); }
-    const lo = Math.min(uc, uc + dir * land), hi = Math.max(uc, uc + dir * land), end = dir > 0 ? hi : lo;
-    b.add(white(lo, hi, y0 - .3, yTop, 0, wide, 'zy'), M.wall, { at: w.at, tint: WASH.white, line: true }); solid(lo, hi, 0, wide, y0 - .3, yTop);
-    b.add(white(lo, hi, yTop, yTop + .85, wide - .2, wide, 'y'), M.wall, { at: w.at, tint: WASH.white, line: true }); solid(lo, hi, wide - .2, wide, yTop, yTop + .85, hide);
-    b.add(white(end - (dir > 0 ? .2 : 0), end + (dir > 0 ? 0 : .2), yTop, yTop + .85, 0, wide - .2, 'yz'), M.wall, { at: w.at, tint: WASH.white }); solid(end - (dir > 0 ? .2 : 0), end + (dir > 0 ? 0 : .2), 0, wide, yTop, yTop + .85, hide);
-    b.add(rect((lo + hi) / 2 - .45, (lo + hi) / 2 + .45, y0, y0 + 1.5, wide + .02, at.gate), M.pics, { at: w.at, tint: TRIM.wood });
-    small(green.basil(), ...at3(w, uc + dir * .2, yTop + .85, wide - .1)); small(green.pot('#ee6a86'), ...at3(w, uc + dir * 1, yTop + .85, wide - .1));
-  }
-
   /* ---------- The houses ---------- */
   const built = {};
-  for (const [name, x0, x1, z0, z1, y0, h, o] of PLAN) { built[name] = house(name, x0, x1, z0, z1, y0, h, o); if (o.stair) stair(built[name], ...o.stair); }
+  for (const [name, x0, x1, z0, z1, y0, h, o] of PLAN) { built[name] = house(name, x0, x1, z0, z1, y0, h, o); }
 
   part0 = 'office, workshop, arch';
   /* The telegraph office: one tall storey on its terrace, and on its roof the mast where all the wires of the village meet. */
@@ -240,9 +245,10 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
     pergola(36.95, 43.3, TERRACE.z0 + .12, TERRACE.z1 - .2, y0, 3.4, true); }
 
   /* The workshop: an open front under a beam, and grandma's rooms over it, with her dovecote on the roof. */
-  { const { x0, x1, z0, z1, h } = WORKSHOP, y1 = G + h, top = y1 + 3.5, H = { x0: x0 - .12, x1: x1 + .12, z0: z0 - .1, z1: z1 + .1, y0: y1 + .1, h: top - y1 - .1, n: 1 }, o = { washTint: WASH.white, trimTint: TRIM.blue };
-    for (const [a, c, e, f] of [[x0, x1, z0, z0 + .3], [x0, x0 + .3, z0 + .3, z1], [x1 - .3, x1, z0 + .3, z1]]) b.add(white(a, c, 0, y1, e, f, 'yY'), M.wall, { tint: WASH.white, line: true });
-    b.add(white(H.x0, H.x1, y1 - .34, top, H.z0, H.z1, 'Y'), M.wall, { tint: WASH.white, line: true }); terrace(b, H, top - .5, ROOF);
+  /* From outside it is one wall from the ground to the roof, and only the beam over the front stands out: an edge a finger deep, seen from the road, is a line of dots. */
+  { const { x0, x1, z0, z1, h } = WORKSHOP, y1 = G + h, top = y1 + 3.5, H = { x0, x1, z0, z1: z1 + .1, y0: y1 + .1, h: top - y1 - .1, n: 1 }, o = { washTint: WASH.white, trimTint: TRIM.blue }, beam = y1 - .34;
+    b.add(join(white(x0, x1, 0, beam, z0, z1, 'yYZ'), white(x0, x0 + .3, 0, beam, z0, z1, 'xXyYz'), white(x1 - .3, x1, 0, beam, z0, z1, 'xXyYz')), M.wall, { tint: WASH.white, line: true }); for (const [a, c, e, f, skip] of [[x0 + .3, x1 - .3, z0, z0 + .3, 'xXyYz'], [x0, x0 + .3, z0 + .3, z1, 'xyYzZ'], [x1 - .3, x1, z0 + .3, z1, 'XyYzZ']]) b.add(white(a, c, 0, y1, e, f, skip), M.wall, { tint: WASH.white });
+    b.add(white(H.x0, H.x1, beam, top, H.z0, H.z1, 'Y'), M.wall, { tint: WASH.white, line: true }); terrace(b, H, top - .5, ROOF);
     face(b, H, 'S', 'wbw', o); face(b, H, 'W', '.w', o); tops.push([x0, x1, z0, z1, top]);
     b.add(rect(-14.9, -13.9, G + 1.05, G + 2.55, .03, at.window), M.pics, { at: wallOf('W', WORKSHOP).at });
     const cx = x1 - 1.5, cz = z0 + 1.6; fine.add(bar(cx - .55, cx + .55, top - .5, top + .7, cz - .55, cz + .55, 'y'), M.plain, { tint: WASH.white }); fine.add(loft([[top + .7, .86], [top + 1.25, .1]], 4), M.plain, { at: pose(cx, 0, cz, Math.PI / 4), tint: TRIM.blue });
@@ -253,7 +259,7 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
   part0 = 'church';
   /* The church of the harbour: a white vault, a blue dome, and the bell tower with the clock of the village on two sides. */
   { const { x0, x1, z0, z1, y0, h } = CHURCH, top = y0 + h, H = { x0, x1, z0, z1, y0, h, n: 1 }, o = { washTint: WASH.white, trimTint: TRIM.blue, band: '#c3cfe6' }, mid = (z0 + z1) / 2, half = (z1 - z0) / 2, rise = 1.7, n = 6;
-    b.add(white(x0, x1, 0, top, z0, z1, 'yY'), M.wall, { tint: WASH.white, line: true });
+    b.add(white(x0, x1, 0, top, z0, z1, 'yY'), M.wall, { tint: WASH.white }); b.add(faces([['N', z0, x0, x1, 0, top], ['W', x0, z0, z1, 0, top], ['E', x1, z0, z1, 0, top], ['S', z1, x0, BELL.x0, 0, top]]), null, { line: true });
     const P = (x, i) => { const a = i / n * Math.PI; return [x, top + Math.sin(a) * rise, mid + Math.cos(a) * half, x / 3.2, i * .4]; };
     b.add(shape(tri => { for (let i = 0; i < n; i++) { tri(P(x0, i), P(x1, i), P(x1, i + 1)); tri(P(x0, i), P(x1, i + 1), P(x0, i + 1)); } }), M.wall, { tint: '#fff6e8', line: true });
     b.add(shape(tri => { for (let i = 0; i < n; i++) { tri([x0, top, mid, 0, 0], P(x0, i), P(x0, i + 1)); tri([x1, top, mid, 0, 0], P(x1, i + 1), P(x1, i)); } }, { flat: true }), M.wall, { tint: WASH.white });
@@ -264,7 +270,7 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
     solids.push(box(x0, x1, z0, z1, 0, top + rise)); tops.push([x0, x1, z0, z1, top + rise]); casts.push({ box: [x0, x1, z0, z1], h: h, most: .5 });
     /* the tower */
     const { x0: a, x1: c, z0: e, z1: f, top: tt } = BELL, cx = (a + c) / 2, cz = (e + f) / 2, low = 8.3, B = { x0: a, x1: c, z0: e, z1: f, y0, h: low - y0, n: 2 };
-    b.add(white(a, c, 0, low, e, f, 'yY'), M.wall, { tint: WASH.white, line: true });
+    b.add(white(a, c, 0, low, e, f, 'yY'), M.wall, { tint: WASH.white }); b.add(faces([['S', f, a, c, 0, low], ['E', c, e, f, 0, low], ['W', a, e, f, 0, low], ['N', e, a, c, top, low]]), null, { line: true });
     for (const y of [4.6, low]) b.add(white(a - .12, c + .12, y - .1, y + .16, e - .12, f + .12, 'y'), M.wall, { tint: '#fff6e8' });
     for (const [px, pz] of [[a + .25, e + .25], [c - .25, e + .25], [a + .25, f - .25], [c - .25, f - .25]]) b.add(white(px - .25, px + .25, low + .16, tt - .5, pz - .25, pz + .25, 'yY'), M.wall, { tint: WASH.white });
     b.add(white(a, c, tt - .5, tt, e, f), M.wall, { tint: WASH.white, line: true }); b.add(white(a - .14, c + .14, tt, tt + .18, e - .14, f + .14), M.wall, { tint: '#fff6e8', line: true });
@@ -273,17 +279,18 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
     b.add(loft([[low + .9, .52], [low + 1.1, .4], [low + 1.9, .14]], 5), M.plain, { at: pose(cx, 0, cz), tint: '#e0a82e' }); b.add(bar(a + .3, c - .3, low + 1.9, low + 2.02, cz - .05, cz + .05), M.plain, { tint: '#6a4a3a' });
     for (const side of ['S', 'E', 'W']) { const w = wallOf(side, B), m = (w.u0 + w.u1) / 2; b.add(rect(m - .78, m + .78, 5.5, 7.06, .04, at.clock), M.pics, { at: w.at }); b.add(rect(m - .3, m + .3, 2.6, 3.2, .03, at.peep), M.pics, { at: w.at }); }
     solids.push(box(a, c, e, f, 0, tt + 1)); tops.push([a, c, e, f, tt + 1]); casts.push({ box: [a, c, e, f], h: 12, most: 9 });
-    place(green.cypress(8.5), 1.5, G, -19.7, 1); place(green.cypress(7), 4.3, G, -19.5, 2); for (const [x, z] of [[1.5, -19.7], [4.3, -19.5]]) { solids.push(circle(x, z, .5, G, G + 6)); casts.push({ round: [x + .5, z, .8], h: 2.4 }); } }
+  }
 
   part0 = 'ground and garden';
   /* ---------- The ground the houses stand on, up the slope ---------- */
   const ground = (x0, x1, z0, z1, y, tint = '#e6cdc0') => land.add(stone(x0, x1, .9, y, z0, z1, 'y'), M.flag, { tint, line: true });
-  ground(43.5, 58, -19, LANE.z0, 3.2); ground(44, 58, LANE.z1, 19, 3.2); ground(58, 68.4, -18.4, -6, 4.98); ground(58, 68.4, 6, 18.4, 4.98);
+  /* It begins a finger inside the walls that stand on it: two surfaces in one plane fight, and the whole street sees it. */
+  ground(43.54, 58, -19, LANE.z0 - .04, 3.2); ground(44.04, 58, LANE.z1 + .04, 19, 3.2); ground(58, 68.4, -18.4, -6, 4.98); ground(58, 68.4, 6, 18.4, 4.98);
   /* On the terraces behind the rows: a cypress and an olive. */
   place(green.cypress(7), 55.4, 3.2, -15.6, 3); place(green.olive(1.1, .2), 48.5, 3.2, 15, 2);
 
   /* ---------- The lane: every step has a whitewashed edge ---------- */
-  for (let x = 28; x < 58; x += 1.5) { const y = laneY(x + .1); b.add(white(x - .012, x + .15, y - STEP, y + .006, LANE.z0, LANE.z1, 'XzZy'), M.wall, { tint: '#fffdf6' }); }
+  for (let x = 28; x < 58.1; x += 1.5) { const y = laneY(x + .1); b.add(white(x - .012, x + .15, y - STEP, y + .006, LANE.z0, LANE.z1, 'XzZy'), M.wall, { tint: '#fffdf6' }); }
 
   part0 = 'square';
   /* ---------- The square ---------- */
@@ -296,26 +303,30 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
   place(green.plane(), TREE.x, G, TREE.z, .4);
   b.add(loft([[0, 1.75], [.46, 1.75], [.46, 1.25], [.3, 1.25]], 12), M.wall, { at: pose(TREE.x, G, TREE.z), tint: WASH.white, line: true });
   solids.push(circle(TREE.x, TREE.z, .8, G, G + 4), circle(TREE.x, TREE.z, 1.75, G, G + .46, hide), circle(TREE.x, TREE.z, 5.6, G + 5.2, G + 10.5, { veil: true })); casts.push({ round: [TREE.x + 1, TREE.z, 6], h: 6 });   /* its shade is the one large shadow of the square: half of it lies in it, and the café */
-  /* The café puts its tables where the shade is. A chair is a seat of straw, a back and two sides. */
-  const chair = tint => [{ s: bar(-.21, .21, .42, .47, -.21, .21, 'y'), m: 'plain', tint: '#e2bd84', line: false }, { s: bar(-.21, .21, .62, .95, .17, .21, 'xXyY'), m: 'plain', tint, line: false },
-    ...[[-.21, -.21], [.17, -.21], [-.21, .17], [.17, .17]].map(([x, z]) => ({ s: bar(x, x + .04, 0, z > 0 ? .95 : .42, z, z + .04, 'yY'), m: 'plain', tint, line: false }))];
-  const table = () => [{ s: loft([[.72, .46], [.77, .46]], 6), m: 'plain', tint: '#fffaf0', line: false }, { s: bar(-.04, .04, 0, .72, -.04, .04, 'yY'), m: 'plain', tint: '#4b3a4c', line: false }];
+  /* The café puts its tables where the shade is. */
   for (const [x, z, seats] of [[10.4, 9.4, [1.2, 3.4]], [14.8, 9.8, [0, 2.4]], [16.2, 6.6, [1.6, 5]]]) {
     small(table(), x, G, z, x); solids.push(circle(x, z, .46, G, G + .76, hide));
-    for (const a of seats) small(chair(TRIM.blue), x + Math.sin(a) * .82, G, z + Math.cos(a) * .82, a);
+    for (const a of seats) { const cx = x + Math.sin(a) * .82, cz = z + Math.cos(a) * .82; small(chair(TRIM.blue), cx, G, cz, a); solids.push(circle(cx, cz, .25, G, G + .95, hide)); }
   }
   /* The well at the foot of the lane: a trough, a slab with a tap, and whoever passes leaves a jar. */
   { const { x, z } = WELL; land.add(stone(x - .9, x + .9, G - .1, G + .62, z - .4, z + .45, 'y'), M.flag, { tint: '#f1e2d6', line: true }); b.add(bar(x - .72, x + .72, G + .5, G + .56, z - .25, z + .3, 'y'), M.plain, { tint: '#6f6a9c', lit: false });
     b.add(white(x - 1, x + 1, G - .1, G + 2, z + .45, z + .8, 'y'), M.wall, { tint: WASH.white, line: true }); b.add(bar(x - 1.06, x + 1.06, G + 2, G + 2.12, z + .4, z + .86), M.plain, { tint: TRIM.blue });
-    fine.add(bar(x - .04, x + .04, G + 1.02, G + 1.1, z + .2, z + .45), M.plain, { tint: '#e0a82e' }); small(green.jar(.8), x + 1.5, G, z + .5, 1); small(green.jar(.6), x - 1.45, G, z + .55, 2);
+    fine.add(bar(x - .04, x + .04, G + 1.02, G + 1.1, z + .2, z + .45), M.plain, { tint: '#e0a82e' }); for (const [dx, dz, size, turn] of [[1.5, .5, .8, 1], [-1.45, .55, .6, 2]]) { small(green.jar(size), x + dx, G, z + dz, turn); solids.push(circle(x + dx, z + dz, .42 * size, G, G + 1.17 * size, hide)); }
     solids.push(box(x - 1, x + 1, z - .4, z + .8, G, G + .62, hide), box(x - 1, x + 1, z + .45, z + .8, G, G + 2)); casts.push({ box: [x - 1, x + 1, z + .45, z + .8], h: 1.2 }); }
 
   /* A cart of fish for the plain. It stands where the road to the bridge begins, since the bridge went up: its shafts on the ground, the crates still on it. */
-  { const x = 10.9, z = -9.2, m = pose(x, G, z, .5), wood = '#9a6a48', on = (sh, tint, more) => b.add(sh, M.plain, { at: m, tint, ...more });
-    on(bar(-1.15, 1.15, .62, .74, -.62, .62), wood, { line: true }); for (const s of [-1, 1]) { on(placed(loft([[-.05, .56], [.05, .56]], 8), pose(-.1, .56, s * .7, 0, 1, Math.PI / 2)), '#6f4a36'); on(bar(-1.15, 1.15, .74, 1, s * .6 - .03, s * .6 + .03, 'y'), wood); on(placed(bar(0, 1.95, -.04, .04, -.04, .04), pose(1.1, .66, s * .5, 0, 1, 0, -.34)), wood); }
+  const cart = (x, z, turn, load) => { const m = pose(x, G, z, turn), wood = '#9a6a48', on = (sh, tint, more) => b.add(sh, M.plain, { at: m, tint, ...more });
+    on(bar(-1.15, 1.15, .62, .74, -.62, .62), wood, { line: true }); for (const s of [-1, 1]) { on(placed(loft([[-.05, .58], [.05, .58]], 12), pose(-.1, .58, s * .7, 0, 1, Math.PI / 2)), '#a87850');
+      /* a wheel is a rim, dark between its spokes, and an iron nave */
+      const face = s * .756, out = (p, q, r) => s > 0 ? [p, q, r] : [r, q, p], at2 = (a, r, z = face) => [-.1 + Math.sin(a) * r, .58 + Math.cos(a) * r, z, 0, 0];
+      on(shape(tri => { for (let i = 0; i < 12; i++) tri(...out([-.1, .58, face, 0, 0], at2((i + 1) / 12 * Math.PI * 2, .47), at2(i / 12 * Math.PI * 2, .47))); }, { flat: true }), '#4a3340');
+      on(shape(tri => { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, u = Math.cos(a) * .035, w = Math.sin(a) * .035, z = face + s * .008, q = (d, m) => [-.1 + Math.sin(a) * d + u * m, .58 + Math.cos(a) * d - w * m, z, 0, 0]; tri(...out(q(.05, 1), q(.5, 1), q(.5, -1))); tri(...out(q(.05, 1), q(.5, -1), q(.05, -1))); } }, { flat: true }), '#b98d68');
+      on(bar(-.18, -.02, .5, .66, s > 0 ? face : face - .07, s > 0 ? face + .07 : face), '#57506a'); on(bar(-1.15, 1.15, .74, 1, s * .6 - .03, s * .6 + .03, 'y'), wood); on(placed(bar(0, 1.95, -.04, .04, -.04, .04), pose(1.1, .66, s * .5, 0, 1, 0, -.34)), wood); }
     on(bar(-1.02, -.96, 0, .62, -.05, .05, 'yY'), wood);
-    for (const [cx, cy, cz, t] of [[-.55, .74, -.26, .1], [-.5, .74, .3, -.15], [.4, .74, -.2, .2], [.42, .74, .32, 0], [-.1, 1.24, .05, .6]]) fine.add(placed(crateOf(), pose(cx, cy, cz, t)), M.pics, { at: m });
-    solids.push(turned(x, z, 2.5, 1.5, .5, G, G + 1.3, hide)); casts.push({ box: [x - 1, x + 1, z - .8, z + .8], h: .9 }); }
+    if (load === 'fish') for (const [cx, cy, cz, t] of [[-.55, .74, -.26, .1], [-.5, .74, .3, -.15], [.4, .74, -.2, .2], [.42, .74, .32, 0], [-.1, 1.24, .05, .6]]) fine.add(placed(crateOf(), pose(cx, cy, cz, t)), M.pics, { at: m });
+    else for (const [cx, cz, size] of [[-.7, -.24, .8], [-.62, .32, .7], [.05, .06, .9], [.7, -.26, .7], [.74, .3, .8]]) for (const p of green.jar(size)) fine.add(placed(p.s, pose(cx, .72, cz, cx * 9)), M[p.m], { at: m, tint: p.tint, line: p.line });
+    solids.push(turned(x, z, 2.5, 1.5, turn, G, G + 1.3, hide)); for (const s of [-1, 1]) for (const [along, high] of [[1.6, .66], [2.5, .34]]) solids.push(turned(x + Math.cos(turn) * along + Math.sin(turn) * s * .5, z - Math.sin(turn) * along + Math.cos(turn) * s * .5, .9, .1, turn, G, G + high, hide)); casts.push({ box: [x - 1, x + 1, z - .8, z + .8], h: .9 }); };
+  cart(10.9, -9.2, .5, 'fish');
 
   part0 = 'streets';
   /* ---------- The gardens behind the south row ---------- */
@@ -323,25 +334,42 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
 
   /* Each part is asked before every picture whether its box is in it at all: the ball three.js asks about is so large for a whole quarter of the
      village that it is nearly always seen. */
-  const groups = [], inks = [], wholes = [], others = [], frustum = new THREE.Frustum(), view = new THREE.Matrix4(), before = scene.onBeforeRender;
+  let near = null;
+  const groups = [], inks = [], wholes = [], others = [], frustum = new THREE.Frustum(), view = new THREE.Matrix4(), eye = new THREE.Vector3(), before = scene.onBeforeRender;
+  /* Whoever has his lens inside the box of a part is asked about what stands in it, piece by piece of four metres and two high: so the east end of the hill is
+     not drawn for somebody who looks from there to the sea, and is as soon as he turns his head. (What stands still has its corners in metres of the place.) */
+  const bits = g => { const cells = new Map(), { min, max, floor } = Math;
+    g.traverse(o => { if (!o.isMesh) return; const p = o.geometry.attributes.position.array, q = o.geometry.index?.array;
+      for (let i = 0, n = (q ?? p).length / (q ? 3 : 9); i < n; i++) {
+        const [a, b, c] = q ? [q[i * 3] * 3, q[i * 3 + 1] * 3, q[i * 3 + 2] * 3] : [i * 9, i * 9 + 3, i * 9 + 6], x0 = min(p[a], p[b], p[c]), x1 = max(p[a], p[b], p[c]), y0 = min(p[a + 1], p[b + 1], p[c + 1]), y1 = max(p[a + 1], p[b + 1], p[c + 1]), z0 = min(p[a + 2], p[b + 2], p[c + 2]), z1 = max(p[a + 2], p[b + 2], p[c + 2]);
+        const key = (floor((x0 + x1) / 8) + 500) * 1e6 + (floor((z0 + z1) / 8) + 500) * 1e3 + floor((y0 + y1) / 4) + 500, l = cells.get(key);
+        if (l) { l[0] = min(l[0], x0); l[1] = min(l[1], y0); l[2] = min(l[2], z0); l[3] = max(l[3], x1); l[4] = max(l[4], y1); l[5] = max(l[5], z1); } else cells.set(key, [x0, y0, z0, x1, y1, z1]);
+      } });
+    return [...cells.values()].map(l => new THREE.Box3(new THREE.Vector3(l[0], l[1], l[2]), new THREE.Vector3(l[3], l[4], l[5]))); };
+  const seen = g => { const { box } = g.userData; return frustum.intersectsBox(box) && (!box.containsPoint(eye) || g.userData.bits.some(b => frustum.intersectsBox(b))); };
   scene.onBeforeRender = function (r, s, camera, ...more) {
     before?.call(this, r, s, camera, ...more);
     frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    for (const g of groups) g.visible = g.userData.on && frustum.intersectsBox(g.userData.box);
-    for (const g of wholes) g.visible = g.userData.on && frustum.intersectsBox(g.userData.box);
-    for (const g of others) g.visible = frustum.intersectsBox(g.userData.box);
+    eye.setFromMatrixPosition(camera.matrixWorld);
+    for (const g of groups) g.visible = g.userData.on && seen(g);
+    for (const g of wholes) g.visible = g.userData.on && seen(g);
+    for (const g of others) g.visible = seen(g);
+    /* The nearest is drawn first: then a dot that lies behind a wall is not painted at all. On a weak computer that is worth more than anything one could leave out.
+       (renderOrder of a group counts before that of what is in it. 0 is everybody who moves, and the far country, which wipes the depth after itself.) */
+    const all = near ??= [...groups, ...wholes, ...others]; if (all.length !== groups.length + wholes.length + others.length) near = null;
+    for (const g of all) g.userData.away = g.visible ? g.userData.box.distanceToPoint(eye) : 1e9; all.sort((a, b) => a.userData.away - b.userData.away); all.forEach((g, i) => { g.renderOrder = i + 1; });
   };
   return {
-    roofAt, skin, green, fine, place, small, wallOf, at3, rect, quad, M, count, crateOf, part(name) { part0 = name; },
+    roofAt, skin, green, fine, place, small, cart, wallOf, at3, rect, quad, M, count, crateOf, part(name) { part0 = name; },
     points: { tree: { x: TREE.x, y: G, z: TREE.z }, clock: { x: (BELL.x0 + BELL.x1) / 2, y: G + 5.6, z: BELL.z1 + .5 }, cafe: { x: (CAFE.x0 + CAFE.x1) / 2, y: G, z: CAFE.z0 }, well: { x: WELL.x, y: G, z: WELL.z } },
     still: b,
     build() {
-      const boxed = g => { g.userData.box = new THREE.Box3().setFromObject(g); g.userData.on = true; scene.add(g); return g; };
+      const boxed = g => { g.userData.box = new THREE.Box3().setFromObject(g); g.userData.bits = bits(g); g.userData.on = true; scene.add(g); return g; };
       for (const [name, k] of Object.entries(fines)) { const g = k.build(); g.name = `fine ${name}`; g.userData.near = AREAS[name]; groups.push(boxed(g)); }
       for (const [name, k] of Object.entries(lands)) { const g = k.build(); g.name = `town ${name}`; wholes.push(boxed(g)); for (const m of g.children) if (m.material.isShaderMaterial) { m.userData.near = AREAS[name]; inks.push(m); } }
     },
     /** Other still things of the place that should be asked the same question: the parts of the picture of room.js. */
-    watch(list) { for (const g of list) { g.userData.box = new THREE.Box3().setFromObject(g); others.push(g); } },
+    watch(list) { for (const g of list) { g.userData.box = new THREE.Box3().setFromObject(g); g.userData.bits = bits(g); others.push(g); } },
     within,
     update(who) {
       const where = within(who);

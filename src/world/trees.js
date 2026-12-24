@@ -1,6 +1,7 @@
 /* The trees of the yard, as they stand in the panorama: one big dark conifer with several trunks, two cut-back
    ones that kept a few tufts, three clipped bitter oranges, and the bushy corner. Also grass and weeds.
-   The camera flies through all of it, so leaves near the lens dissolve, and so does their outline. */
+   The camera flies through all of it, so leaves near the lens dissolve, and so does their outline.
+   Another place plants the same: gardener(b, ground).leaves(bough(…) or lump(…), pose(…), tint) and .limb(…), as on the hill over the coast. */
 import * as THREE from 'three';
 import { flat } from '../engine/batch.js';
 import { INK, pixel } from '../engine/ink.js';
@@ -21,11 +22,12 @@ const VEIL = `
     ivec2 p = ivec2(gl_FragCoord.xy) & 3;
     if ((1. / gl_FragCoord.w - ${NEAR}) / (${FAR} - ${NEAR}) < (B[p.x + p.y * 4] + .5) / 16.) discard; }`;
 
-function veiled(map) {
-  const m = flat(map);
+/** Makes a material that does so, for whatever grows somewhere else too. */
+export function dissolves(m) {
   m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + VEIL); };
   return m;
 }
+const veiled = map => dissolves(flat(map));
 
 /* The outline, like engine/ink.js, but it dissolves too. The batch only carries position, uv and colour, so:
    a lump of leaves stores its centre in the colour and its size in uv.x; it grows away from the centre, and
@@ -127,7 +129,7 @@ export function plants() {
     rings: [height, radius] of each ring between the top (at peak) and the bottom (at -keel), in units of ry and rx.
     Odd points of a ring stick out by `jag`. */
 const BALL = [[.62, .62], [.08, 1], [-.46, .7]], GEM = [[.48, .66], [-.08, 1]];
-function lump(rnd, [u0, v0, u1, v1], { n = 6, rx = 1, ry = .7, rz = rx, jag = .2, peak = 1, keel = .6, rings = GEM, wobble = .22 } = {}) {
+export function lump(rnd, [u0, v0, u1, v1], { n = 6, rx = 1, ry = .7, rz = rx, jag = .2, peak = 1, keel = .6, rings = GEM, wobble = .22 } = {}) {
   const wob = k => 1 + (rnd() - .5) * k, turn = rnd() * TAU;
   const R = rings.map(([y, r], k) => Array.from({ length: n }, (_, i) => {
     const a = (i + k / 2) / n * TAU + turn, m = r * (i % 2 ? 1 + jag : 1 - jag * .5) * wob(wobble);
@@ -149,7 +151,7 @@ function lump(rnd, [u0, v0, u1, v1], { n = 6, rx = 1, ry = .7, rz = rx, jag = .2
 }
 
 /** A bough of a conifer, reaching along +x from a ridge near the branch: a ragged hem whose teeth hang. */
-function bough(rnd, [u0, v0, u1, v1], { n = 8, len = 1.4, wide = 1, thick = .45, droop = .4 } = {}) {
+export function bough(rnd, [u0, v0, u1, v1], { n = 8, len = 1.4, wide = 1, thick = .45, droop = .4 } = {}) {
   const hem = Array.from({ length: n }, (_, i) => {
     const a = i / n * TAU + (rnd() - .5) * .25, tooth = i % 2 === 0, k = (tooth ? 1 : .56) * (1 + (rnd() - .5) * .22), out = Math.cos(a);
     return [len * (.2 + out * k * .8), -thick * (tooth ? droop + .5 : .2) - Math.max(0, out) * len * .22 * (tooth ? 1 : .6), Math.sin(a) * wide * k * .62];
@@ -181,7 +183,7 @@ export function tuft(rnd, skin, size = .22) {
 
 const far = new THREE.Vector3();
 
-function gardener(b) {
+export function gardener(b, ground = GROUND) {
   const { at, leaf, ink } = plants(), LIMB = new THREE.Color(0, -1000, 0);
   const g = { at, count: 0 };
   /** Leaves: shape round the origin, moved by a matrix. */
@@ -195,7 +197,7 @@ function gardener(b) {
   };
   /** Wood: a tube through points given from the foot of the tree, which stands at (x, z). cut: sawn off flat at the top. */
   g.limb = (x, z, path, { sides = 5, cut = false, line = true, tint, skin = at.bark } = {}) => {
-    const s = pipe(path.map(([px, py, pz, r]) => [x + px, GROUND + py, z + pz, r]), sides, skin, { ends: [null, cut ? at.cut : skin], slant: cut ? [-.2, .85] : null });
+    const s = pipe(path.map(([px, py, pz, r]) => [x + px, ground + py, z + pz, r]), sides, skin, { ends: [null, cut ? at.cut : skin], slant: cut ? [-.2, .85] : null });
     b.add(s, leaf, { tint });
     g.count += s.pos.length / 9;
     if (!line) return;

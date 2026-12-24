@@ -50,7 +50,7 @@ export default async p => {
     }
     await p.wait(1); await p.shot('11-written'); await p.wait(2.6); await p.shot('12-right');
     const lines = []; for (let i = 0; i < 3; i++) { await p.act(); await p.wait(.1); await p.act(); await p.wait(1.6); if (i < 2) await p.shot(`13-line-${i}`); } lines.push(...await said());
-    for (const t of ['Καμία μηχανή δεν απαντάει σωστά', 'Εσύ το έκανες ήδη', 'στο αμφιθέατρο']) heard(p.heard.map(l => l.text), t);
+    for (const t of ['Μηχανή που απαντάει σωστά σε όλα δεν υπάρχει', 'η καλύτερη μηχανή λέει μόνο ΔΕΝ ΓΝΩΡΙΖΩ', 'στο αμφιθέατρο']) heard(p.heard.map(l => l.text), t);
     await p.wait(1); await p.shot('14-over'); await wants('Βγες στην αυλή'); ok('his answer is kept', JSON.parse(await get('game.mem.text')).length > 0 && await get('game.mem.answered'));
     await p.use('blackboard'); await said(); await p.use('blackboard'); heard(await said(), 'έγραψα εγώ'); await p.use('professor').catch(() => {}); await said();
     await p.go(0, 2.9); await p.walk(0, 0, .1); await p.look(0, 5); await p.shot('15-door'); await p.go(0, 4.4, { near: .4 }).catch(() => {}); await p.walk(0, 1, .8).catch(() => {}); await there('yard');

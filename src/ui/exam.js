@@ -6,7 +6,7 @@
        paper = createExam(game, JUNE_1A, TOLLS, { floor });       TOLLS: { states: [{ id, name, x, y, loop }], alphabet, start, finals, moves, face }
        try { return await paper.write(s); } finally { paper.remove(); paper = null; }
      }, { free: true });
-     paper.write(s)     all of moment 10: the sheet comes in, is read piece by piece with E, asks for the start, the finals and where
+     paper.write(s)     all of moment 10: the sheet comes in and is read, piece by piece, asks for the start, the finals and where
                         some arrows lead, is answered, and folds away. → { start, finals, arrows }: true where the first try was right
      paper.goal         what the goal line has to say at this moment (null: only before and after). Read it in update()
      paper.remove()     gives everything back: keys, pigeon, screen. After write() too
@@ -72,6 +72,13 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
     return got;
   }
   const next = (label = 'Συνέχεια', g = 'Διάβασε το χαρτί: E για το επόμενο') => wait('next', '', [g, g.replace(/: E.*/, ''), g], [[label, true, 'E']]);
+
+  /** What comes next on the paper comes by itself after so many seconds, and at once for whoever presses. Nothing goes away meanwhile. */
+  async function beat(secs) {
+    ask = 'next'; live = false; got = undefined; goal = 'Διάβασε το χαρτί'; row.firstElementChild.innerHTML = ''; row.lastElementChild.replaceChildren();
+    for (let t = 0; t < secs && got === undefined; t += TICK) { live = t > GUARD * .6; await s.wait(TICK); }
+    ask = null; live = false;
+  }
 
   /* false: this key means what it always does. Whoever is still talking hears it first. */
   const busy = () => !ask || game.ui?.saying;
@@ -166,11 +173,11 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
       sound('page'); requestAnimationFrame(() => requestAnimationFrame(() => element.classList.add('on')));
       await s.wait(.7);
 
-      /* 1. It is read, one piece with each E. */
-      for (const step of sheet.steps) {
+      /* 1. It is read. The pieces of the line come one after the other, each with its note, and stay: one E when he has read them all. */
+      for (const [i, step] of sheet.steps.entries()) {
         for (const p of element.querySelectorAll('.formula [data-id]')) p.classList.toggle('lit', step.show.includes(p.dataset.id));
         for (const p of element.querySelectorAll('.formula .lit')) p.classList.add('on');
-        note(step.note); sound('note', { gain: .5 }); await next();
+        note(step.note); sound('note', { gain: .5 }); await (i < sheet.steps.length - 1 ? beat(1.2 + step.note.join('').length * .035) : next());
       }
       for (const p of element.querySelectorAll('.formula .lit')) p.classList.remove('lit');
       /* 2. The notice of the machine slides over it. */
@@ -178,8 +185,7 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
       /* 3. The question. */
       notes.replaceChildren(); $('.asks').hidden = false; for (const n of sheet.asked) note(n); for (const li of notes.children) li.className = ''; sound('note', { gain: .5 }); await next();
       /* 4. The circles, in pencil. */
-      element.dataset.phase = 'draw'; floor?.show?.({ start: false, finals: false, rails: false, sockets: false }); await s.wait(.25); draw(); say(sheet.named); await next();
-      clean();
+      element.dataset.phase = 'draw'; floor?.show?.({ start: false, finals: false, rails: false, sockets: false }); await s.wait(.25); draw(); say(sheet.named);   /* it stands there while the first question is asked */
 
       const start = await askStart(), finals = await askFinals();
       const asked = ([from, , to]) => sheet.blank.some(b => b[0] === from && b[1] === to);

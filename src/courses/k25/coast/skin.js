@@ -10,6 +10,7 @@ import * as THREE from 'three';
 import { flat } from '../../../engine/batch.js';
 import { dice, fill, texture } from '../../../engine/paint.js';
 import { pack, paint, tones, write } from '../../../world/kit.js';
+import { dissolves } from '../../../world/trees.js';
 
 const TAU = Math.PI * 2, rnd = dice(73);
 export const TRIM = { blue: '#3a6cc0', sea: '#2f9a98', green: '#4a8c5c', ochre: '#eeb040', red: '#b0463a', grey: '#9fb0d0', wood: '#b0764a', iron: '#57506a' };
@@ -129,7 +130,7 @@ const PICTURES = {
   }, { grain: 2 }),
   /* The trunk of a tree whose foot is whitewashed, as on every quay. */
   trunk: () => { const T = tones('#7d5a52', .62, .82, 1, 1.2); return paint(16, 48, [...T, '#fffaf0', '#e2d8cc'], (g, w, h) => { g.fillStyle = T[2]; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 3) { g.fillStyle = T[x % 2 ? 1 : 3]; g.fillRect(x, 0, 1, h); } g.fillStyle = T[0]; g.fillRect(5, 9, 2, 5); g.fillRect(11, 20, 2, 4); g.fillStyle = '#fffaf0'; g.fillRect(0, h - 17, w, 17); g.fillStyle = '#e2d8cc'; for (let x = 1; x < w; x += 4) g.fillRect(x, h - 17 + (x % 3), 2, 2); }, { grain: 6 }); },
-  leaves: () => { const T = tones('#ffffff', .46, .62, .8, 1); return paint(32, 32, T, (g, w, h) => { fill(g, w, h, T[3], T[2], T[2], T[1], T[0]); for (let i = 0; i < 80; i++) { const x = rnd() * w, y = rnd() * h, k = y / h; g.fillStyle = T[rnd() < .3 ? (k < .5 ? 3 : 1) : k < .3 ? 3 : k < .65 ? 2 : k < .85 ? 1 : 0]; g.beginPath(); g.ellipse(x, y, 2 + rnd(), 1.1 + rnd() * .6, rnd() * 3, 0, TAU); g.fill(); } }, { grain: 9 }); }
+  leaves: () => { const T = tones('#ffffff', .46, .62, .8, 1); return paint(32, 32, T, (g, w, h) => { fill(g, w, h, T[3], T[2], T[2], T[1], T[0]); for (let i = 0; i < 80; i++) { const x = rnd() * w, y = rnd() * h, k = y / h; g.fillStyle = T[rnd() < .3 ? (k < .5 ? 3 : 1) : k < .3 ? 3 : k < .65 ? 2 : k < .85 ? 1 : 0]; g.beginPath(); g.ellipse(x, y, 2 + rnd(), 1.1 + rnd() * .6, rnd() * 3, 0, TAU); g.fill(); } }, { grain: 9 }); },
 };
 
 /** Whitewash: nearly nothing. A brush mark, a patch that was done again last spring, a hairline. */
@@ -146,8 +147,9 @@ export function createSkin() {
   const s = pack(Object.fromEntries(Object.entries(PICTURES).map(([k, f]) => [k, f()])), 256);
   /* Whitewash has so little in it that it needs no smaller copies for far away: one look into the picture for every dot, not two. */
   const rep = (c, name, mips = true) => { const m = flat(texture(c, { mips })); m.name = `town ${name}`; return m; };
-  /* Two materials for one sheet: what has holes is seen from both sides and costs more for every dot of it, so only that is drawn so. */
-  const pics = flat(s.map), cut = flat(s.map, { alphaTest: .5, side: THREE.DoubleSide });
+  /* Two materials for one sheet: what has holes is seen from both sides and costs more for every dot of it, so only that is drawn so. It is leaves, rails
+     and nets, and right before the lens it goes away in squares like the trees of the yard. */
+  const pics = flat(s.map), cut = dissolves(flat(s.map, { alphaTest: .5, side: THREE.DoubleSide }));
   pics.name = 'town pics'; cut.name = 'town cut';
   return { at: s.at, mat: { pics, cut, wall: rep(wash(), 'wall', false) } };
 }

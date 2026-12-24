@@ -23,7 +23,8 @@ import { keep, settings } from './settings.js';
 import { EYE, LENS, follow, look, reframe, swing, track } from './engine/camera.js';
 import { createInput } from './engine/input.js';
 import { createPace } from './engine/pace.js';
-import { aside, behind, createLens, portrait, still, title, toward, wide } from './engine/shot.js';
+import { gather } from './engine/sight.js';
+import { LEVEL, aside, behind, createLens, portrait, still, title, toward, wide } from './engine/shot.js';
 import { LIGHT, createView } from './engine/view.js';
 import { createWriting } from './engine/writing.js';
 import { createAudio } from './audio/audio.js';
@@ -313,30 +314,40 @@ async function start() {
   let since = null;   /* where the player stood when the line began, and by when anybody has read it */
   let lines = 0, talker = null;   /* lines: how many there have been. talker: whose mouth moves */
   let shows = null;   /* { who, yaw, speed }: the camera is on its way to where the face of whoever talks is seen */
+  let his = false;   /* the player has turned the camera or taken a step since this one began to talk: the camera is his */
   let shown = null, spoke = -Infinity;   /* whom the camera has turned to already, and when anybody last had a line on the screen */
-  const AFAR = 9, LEVEL = .2;   /* metres: who talks from further away is hard to find, and whoever wrote the place hears of it. LEVEL: how far down the camera may look at somebody far away */
+  const AFAR = 9;   /* metres: who talks from further away is hard to find, and whoever wrote the place hears of it */
   const afar = new Set();
-  /** A line has begun. If the pigeon or the edge of the picture hides who says it, the camera goes gently round to the shoulder that
-      leaves his face free (aside, shot.js), and to where he stands if he is further away than a face can be read (toward).
-      Once, at his first line: the player's own hand on the camera, a step or another picture ends it, and it does not come back
-      while the same one goes on talking. */
-  function reveal(dt, free) {
+  /** A line has begun. If the pigeon, the edge of the picture, a box on it or anything that stands there hides who says it, the camera
+      goes gently round to the shoulder that leaves his face free (aside, shot.js), and to where he stands if he is further away than a
+      face can be read (toward). Every line of his asks again, as a scene may have taken the picture elsewhere meanwhile. But the
+      player's own hand on the camera or a step ends it, and it does not come back while the same one goes on talking (his).
+      free: the camera is behind the player now. A scene or a machine that has it is waited for, as long as the line is there. */
+  function reveal(dt, free, hand, step) {
     const s = shows;
-    if (!free || cam.frame || trip) return void (shows = null);
+    if (!ui.saying || hand) return void (his = true, shows = null);
     /* whoever is still walking up is waited for, a little. Once it has begun, a step is his word that he wants his own picture */
-    if (m.speed > 1) return void ((s.yaw !== undefined || (s.late += dt) > 2) && (shows = null));
+    if (step || m.speed > 1) return void ((s.yaw !== undefined || (s.late += dt) > 2) && (his = true, shows = null));
+    if (!free || cam.frame || trip) return;
     if (s.yaw === undefined) {
-      s.yaw = aside(here.place.world, cam, view.camera, s.who, feel());
-      if (s.yaw === null && (s.yaw = toward(here.place.world, cam, view.camera, s.who, feel())) !== null) s.far = true;
+      /* Whoever begins to talk to him turns to him first: only then is it known where his face will be. */
+      const { yaw } = s.who;
+      s.wait += dt; s.still = yaw === undefined || Math.abs(yaw - s.was) < .002 ? s.still + 1 : 0; s.was = yaw;
+      if (s.still < 4 && s.wait < .9) return;
+      const over = ui.over(), h = feel(), p = s.who.at ?? s.who;
+      here.place.world.blocks = Math.hypot(p.x - h.x, p.z - h.z) > 60 ? null : gather(here.place.scene, h, { x: p.x, y: p.y ?? 0, z: p.z }, [pigeon.root, s.who.model?.root]);
+      s.yaw = aside(here.place.world, cam, view.camera, s.who, feel(), over);
+      if (s.yaw === null && (s.yaw = toward(here.place.world, cam, view.camera, s.who, feel(), over)) !== null) s.far = true;
       if (s.yaw === null) return void (shows = null);
     }
     /* Whoever was looking at the ground looks up as well: far away he stands near the top of the picture. */
-    if (s.far && cam.pitch > LEVEL) cam.pitch = Math.max(LEVEL, cam.pitch - dt * (.3 + (cam.pitch - LEVEL) * 2.4));
+    const down = s.far && cam.pitch > LEVEL;
+    if (down) { cam.pitch = Math.max(LEVEL, cam.pitch - dt * (.3 + (cam.pitch - LEVEL) * 2.4)); cam.idle = 0; }
     const d = Math.atan2(Math.sin(s.yaw - cam.yaw), Math.cos(s.yaw - cam.yaw)), want = Math.sign(d) * Math.min(1.9, .2 + Math.abs(d) * 2.4);
     s.speed += (want - s.speed) * (1 - Math.exp(-dt * 6));
     const by = Math.abs(s.speed * dt) < Math.abs(d) ? s.speed * dt : d;
     cam.yaw += by; cam.idle = 0;
-    if (Math.abs(d - by) < .004) shows = null;
+    if (Math.abs(d - by) < .004 && !down) shows = null;
   }
   /** The top of his head, for the mark of who talks (src/ui/voice.js). */
   const crown = who => o => { if (who.at) { o.x = who.at.x; o.y = who.at.y + .3; o.z = who.at.z; } else { o.x = who.x; o.y = (who.y ?? 0) + (who.tall ?? 1.7) + .25; o.z = who.z; } return o; };
@@ -344,7 +355,8 @@ async function start() {
     talker?.talk?.(false); talker = who ?? null; talker?.talk?.(true);
     const placed = talker && (talker.at || talker.yaw !== undefined && Number.isFinite(talker.x + talker.z)) ? talker : null;
     /* Somebody else, or the same one after a silence: that is a first line. */
-    if (placed !== shown || game.time - spoke > 8) { shown = placed; shows = placed && { who: placed, yaw: undefined, speed: 0, late: 0 }; }
+    if (placed !== shown || game.time - spoke > 8) { shown = placed; shows = null; his = false; }
+    if (!placed) shows = null; else if (!his) shows ??= { who: placed, yaw: undefined, was: 0, still: 0, wait: 0, speed: 0, late: 0 };
     spoke = Infinity;
     if (import.meta.env.DEV && placed && !stage.rushing) {
       const p = placed.at ?? placed, d = Math.hypot(p.x - hero.x, p.z - hero.z), id = `${here.name} ${line.who}`;
@@ -513,7 +525,8 @@ async function start() {
     if (why !== 'tab' && state !== 'title') { stale = true; pause(); }
   });
   function choose(name, value) {
-    settings[name] = value; keep();
+    settings[name] = value; if (name === 'lines') settings.picked = true;
+    keep();
     if (name === 'lines') { pace.reset(value); peek = dirty = true; }
     if (name === 'mouse') input.speed = value;
     if (name === 'fps') ui.fps(value ? pace.fps : null);
@@ -569,7 +582,7 @@ async function start() {
     }
     return best;
   }
-  const pace = Object.assign(createPace({ show: step => view.setLines(LINES[step]), cost }), {
+  const pace = Object.assign(createPace({ show: step => view.setLines(LINES[step]), cost, back() { settings.lines = 'auto'; keep(); } }), {
     fps: 0, count: 0, span: 0,
     /** The number at the top left (F3). */
     beat(dt) {
@@ -590,7 +603,9 @@ async function start() {
     who.x = m.body.x + m.soft.x; who.y = m.body.y + m.soft.y; who.z = m.body.z + m.soft.z; who.yaw = m.yaw; who.moving = m.speed > 1;
     return who;
   }
+  /** f.talk: 'top' or 'right': the machine needs the bottom of the picture, so what is said stands there. */
   function frame(f, secs = .8) {
+    ui.lift(f?.talk);
     heading.keep(heading.yaw(!fixed && !shot ? cam.yaw : to.yaw, input), input);
     fixed = f?.from ? f : null;
     reframe(cam, fixed ? null : f);
@@ -639,9 +654,10 @@ async function start() {
     const way = here.place.exit;
     if (!trip && way && within(way, m.body.x, m.body.z)) travel(way.to ?? FIRST); else if (!trip && !watching && !ui.asking) cross();
     sweep();
-    if (shows) reveal(dt, loose && !hand);
+    const step = !errand && !!(want.x || want.z);
+    if (shows) reveal(dt, loose, hand, step); else if (ui.saying && (hand || step)) his = true;
     if (talker && !ui.typing) { talker.talk?.(false); talker = null; }
-    if (spoke === Infinity && !ui.saying) spoke = game.time;
+    if (spoke === Infinity && !ui.saying) { spoke = game.time; here.place.world.blocks = null; }
   }
 
   let drawn = 0, width = 0, height = 0;
@@ -705,7 +721,7 @@ async function start() {
   /* ---------- Go ---------- */
   const first = await rooms(FIRST);
   enter(first, spawn(first.place, null));
-  pace.reset(settings.lines);
+  pace.reset(settings.lines, settings.picked);
   ui.title(); ui.muted(settings.mute); ui.curtain(false);
   const study = () => { for (const id in COURSES) if (progress.begun(id)) progress.study(id); };
   study(); addEventListener('online', study);

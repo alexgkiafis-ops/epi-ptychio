@@ -3,16 +3,18 @@
    the hill over the village opens them, and the menu closes them again («Ξύπνα»).
 
      eyes.open     1 wide open … 0 shut           eyes.dim    0 to 1: how dark it is between them
-     eyes.ink      0 to 1: how much of the chalk is seen on the inside of the eyelids       eyes.marks   [[[x, y]…]…], strokes in parts of the picture,
-                   0 to 1 from its top left corner. They are drawn over the lids too
+     eyes.ink      0 to 1: how much of the chalk is seen on the inside of the eyelids       eyes.marks   [[[x, y, wide = 1]…]…], strokes in parts of the
+                   picture, 0 to 1 from its top left corner. They are drawn over the lids too. wide: that many times as thick as chalk is, never under a dot
      eyes.faint, eyes.rest   the same for strokes that go away before the others
      eyes.draw()   after a change. Whoever changes them in a scene calls it in every frame: a pause of the game holds it
      shut(secs)    → Promise   they fall, and stay shut            wake(secs)   → Promise   they open, not at the first try, and are gone
      clear()       wide open and gone, at once
-     seen(point, view)   { x, y, z } of the world → [x, y] in parts of the picture as the camera stands now, or null behind it
-     between(a, b, k)    strokes on their way from one place to another. Both have the same strokes with the same number of points */
+     seen(camera)        → ({ x, y, z } of the world) → [x, y] in parts of the picture as that camera stands now, or null behind it
+     between(a, b, k)    strokes on their way from one place to another. Both have the same strokes with the same number of points
+     thick(w, h)         how many dots wide a stroke of chalk is in a picture of w × h, not yet rounded. It goes by how large things are in it: held upright a phone shows them small */
 import * as THREE from 'three';
 
+export const thick = (w, h) => Math.min(h, w * 1.3) / 230;
 const LID = '#0d070c', CHALK = '#f6f4e8', STEPS = 40;
 let node = null, g = null, turn = 0;
 
@@ -45,14 +47,23 @@ function lids(open) {
   g.globalAlpha = 1;
 }
 
-/** Chalk: a stroke with crumbs missing, always the same ones. */
+const rough = n => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1;
+/** Chalk on a rough ground: a crumb that is missing is missing at that place of the lid, whatever is drawn there. So a line that moves does not crawl, and one that
+    gets longer only goes on. A little of the lid stays dark round it, one dot wide, or nobody would see it before the sun. All strokes are one shape and are
+    filled once: where dabs lie on each other they are not brighter while they fade. */
 function strokes(marks, ink) {
-  const { width: w, height: h } = node, fat = Math.max(1, Math.round(h / 230));
-  g.globalAlpha = Math.min(1, ink); g.fillStyle = CHALK;
-  for (const points of marks) for (let i = 1, n = 0; i < points.length; i++) {
-    const [ax, ay] = points[i - 1], [bx, by] = points[i], dx = (bx - ax) * w, dy = (by - ay) * h, long = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy))));
-    if (long > w * 6) continue;
-    for (let k = 0; k <= long; k++, n++) { const crumb = Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1; if (crumb > .16) g.fillRect(Math.round(ax * w + dx * k / long + (crumb > .93 ? 1 : 0)), Math.round(ay * h + dy * k / long), fat, fat); }
+  const { width: w, height: h } = node, own = thick(w, h);
+  for (const [more, colour, alpha] of [[1, LID, .36], [0, CHALK, 1]]) {
+    g.globalAlpha = Math.min(1, ink) * alpha; g.fillStyle = colour; g.beginPath();
+    for (const points of marks) for (let i = 1; i < points.length; i++) {
+      const [ax, ay, aw = 1] = points[i - 1], [bx, by, bw = 1] = points[i], dx = (bx - ax) * w, dy = (by - ay) * h, level = Math.abs(dx) >= Math.abs(dy), long = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)))), dot = Math.abs(dx) + Math.abs(dy) < .3;
+      if (long > w * 6) continue;
+      for (let k = 0; k <= long; k++) {
+        const u = k / long, fat = Math.max(1, Math.round(own * (aw + (bw - aw) * u))), x = Math.round(ax * w + dx * u - fat / 2), y = Math.round(ay * h + dy * u - fat / 2), crumb = dot || more ? .5 : rough(level ? x : y + 4096), thin = fat < 2;   /* of a line one dot wide a whole piece would be missing */
+        if (crumb > (thin ? .05 : .16) && x > -fat && x < w) g.rect(x - more + (crumb > .93 && !thin ? 1 : 0), y - more, fat + 2 * more, fat + 2 * more);
+      }
+    }
+    g.fill();
   }
   g.globalAlpha = 1;
 }
@@ -92,12 +103,10 @@ export function wake(secs = 1.6) {
 }
 export function clear() { turn++; Object.assign(eyes, { open: 1, dim: 0, ink: 0, marks: [], faint: 0, rest: [] }); eyes.draw(); }
 
-const v = new THREE.Vector3();
-export function seen({ x, y, z }, { camera }) {
+const all = new THREE.Matrix4();
+export function seen(camera) {
   camera.updateMatrixWorld();
-  v.set(x, y, z).applyMatrix4(camera.matrixWorldInverse.copy(camera.matrixWorld).invert());
-  if (v.z > -.05) return null;
-  v.applyMatrix4(camera.projectionMatrix);
-  return [(v.x + 1) / 2, (1 - v.y) / 2];
+  const e = all.copy(camera.matrixWorld).invert().premultiply(camera.projectionMatrix).elements.slice();
+  return ({ x, y, z }) => { const w = e[3] * x + e[7] * y + e[11] * z + e[15]; return w < .05 ? null : [((e[0] * x + e[4] * y + e[8] * z + e[12]) / w + 1) / 2, (1 - (e[1] * x + e[5] * y + e[9] * z + e[13]) / w) / 2]; };
 }
-export const between = (a, b, k) => a.map((stroke, i) => stroke.map(([x, y], j) => [x + (b[i][j][0] - x) * k, y + (b[i][j][1] - y) * k]));
+export const between = (a, b, k) => a.map((stroke, i) => stroke.map(([x, y, wide = 1], j) => { const [u, v, to = 1] = b[i][j]; return [x + (u - x) * k, y + (v - y) * k, wide + (to - wide) * k]; }));

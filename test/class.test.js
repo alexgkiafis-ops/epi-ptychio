@@ -38,6 +38,18 @@ test('on every desk lie a few things, and every one of them sleeps on his own in
   }
 });
 
+test('a head that sleeps is down: whoever has a long neck lays it on his desk too, and a shell sits on a stool', async () => {
+  /* the crow stands on her beak, with her eyes under her hat. Nobody else holds his head up in his sleep: from the door he would look awake */
+  for (const s of SEATS) assert.ok((s.nap.rest ?? .4) < .8 || s.look.species === 'crow', `${s.id}: his head is ${s.nap.rest} heads over his desk`);
+  const blank = () => { const c = { width: 1, height: 1 }, g = new Proxy({}, { get: (o, k) => k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'canvas' ? c : (() => g), set: () => true }); c.getContext = () => g; return c; }, own = globalThis.document;
+  globalThis.document = { createElement: blank };
+  try {
+    const { furniture } = await import('../src/world/desks.js'), F = furniture(), top = piece => Math.max(...piece.wood.pos.filter((v, i) => i % 3 === 1), ...piece.legs.pos.filter((v, i) => i % 3 === 1));
+    assert.ok(top(F.chair) > .84 && Math.abs(top(F.stool) - .465) < 1e-9, `a chair ends at ${top(F.chair)}, a stool at ${top(F.stool)}: nothing for a shell to be in`);
+    assert.deepEqual(SEATS.filter(s => s.look.species === 'tortoise').map(s => s.id), ['argyris']);
+  } finally { globalThis.document = own; }
+});
+
 test('each of them is busy with something of its own', () => {
   assert.equal(new Set(SEATS.map(s => s.doing)).size, 12);
   for (const s of SEATS) assert.ok(DOING.includes(s.doing), `${s.id}: ${s.doing}`);
@@ -98,25 +110,22 @@ test('the blackboard counts nothing: the name of the lecture, and once it is giv
 
 test('nobody speaks of desks that are missing, counted, carried or shared: in the class, on the board and in the yard', () => {
   const said = [...Object.values(TEXT.goals), TEXT.chair.first, TEXT.chair.title, ...TEXT.hello, ...TEXT.rules, TEXT.back, ...Object.values(END).flatMap(v => typeof v === 'string' ? [v] : Object.values(v)),
-    ...SEATS.map(s => s.line), ...[boardSays(), boardSays(false), boardSays(true, true)].flat().map(l => l.text), ...Object.values(WANTS).flatMap(w => [w.want, w.why]),
-    ...Object.values(BARRIERS).flat().map(l => l.text), ...[GRANNY.first, GRANNY.then, GRANNY.turns, GRANNY.back, GRANNY.end.first, GRANNY.end.turns, GRANNY.end.after].flat().map(l => l.me ?? l)];
+    ...SEATS.map(s => s.line), ...[boardSays(), boardSays(false), boardSays(true, true)].flat().map(l => l.text), ...Object.values(WANTS).flatMap(w => [w.want, w.why ?? '']),
+    ...Object.values(BARRIERS).flat().map(l => l.text), ...[GRANNY.first, GRANNY.then, GRANNY.turns, ...Object.values(GRANNY.woke), GRANNY.back, GRANNY.end.first, GRANNY.end.turns, GRANNY.end.after].flat().map(l => l.me ?? l)];
   for (const t of said) assert.doesNotMatch(t, /[Ππ]αρόντα|[Λλ]είπ|μοιρά|φέρν\S* το θρανίο|θρανίο του|Δεκαοχτώ|\d+ θραν/, t);
   /* a desk is spoken of only as the place where one sits, and as the old pile in the yard */
   for (const t of said.filter(t => /θραν/i.test(t))) assert.match(t, /θρανίο σου|[Άά]δειο θρανίο|[Ππ]αλιά θρανία/, t);
   for (const w of [...Object.values(WANTS), ...Object.values(GRANNY.wants), ...Object.values(GRANNY.end.wants)]) {
-    assert.ok(w.want.split(/[.;!] /).length <= 2 && words(w.want) <= 28, w.want); assert.ok(w.why.split(/[.;!] /).length === 1 && words(w.why) <= 14, w.why);
+    assert.ok(w.want.split(/[.;!] /).length <= 2 && words(w.want) <= 28, w.want); if (w !== WANTS.lecture) assert.ok(w.why.split(/[.;!] /).length === 1 && words(w.why) <= 14, w.why);
   }
 });
 
-test('whoever is awake sits on his chair, and thinks that he has dreamt', () => {
+test('whoever is awake sits on his chair, and thinks that it was a dream', () => {
   assert.ok(!DOING.includes('on-desk') && SEATS.every(s => s.doing !== 'on-desk'), 'nobody sits on a desk');
-  for (const s of SEATS) if (!/[Οο]νειρεύτηκα|όνειρο/.test(s.line)) assert.doesNotMatch(s.line, /φάρο|τηλεγραφ|Ναιόχι|Παντογνώστ|χωριό|γέφυρα|όνειρ/i, `${s.name}: ${s.line}`);
-  /* a machine that has not stopped yet is not one that never stops: nobody sees that by looking */
-  assert.doesNotMatch(SEATS.find(s => s.id === 'halt').line, /δεν σταματάει ποτέ/);
+  for (const s of SEATS) { assert.match(s.line, /όνειρο|Ονειρεύτηκα/, `${s.name}: ${s.line}`); assert.doesNotMatch(s.line, /Ναιόχι|Παντογνώστ/, 'nobody here knows that it is a real place'); assert.ok(words(s.line) <= 14, s.line); }
 });
 
-test('what the goal says fits the moment: listening while he speaks, and no sending back to sleep when nothing more is built', () => {
-  assert.notEqual(WANTS.listen.want, WANTS.lecture.want); assert.doesNotMatch(WANTS.listen.want + WANTS.listen.why, /καθίσεις/, 'he sits already');
+test('what the goal says fits the moment: no sending back to sleep when nothing more is built', () => {
   for (const t of [TEXT.goals.rest, TEXT.goals.meet, WANTS.wait.want, WANTS.wait.why]) assert.doesNotMatch(t, /[Κκ]οιμήσου|για να συνεχίσεις/, t);
   assert.match(WANTS.wait.want + WANTS.wait.why, /σωθεί/);
 });
@@ -131,7 +140,7 @@ test('the lecture: whole sentences, one thing on the board for each, and the las
   assert.ok(LECTURE.reduce((n, l) => n + words(l.text), 0) <= 45);
   for (let i = 1; i < LECTURE.length; i++) assert.ok(LECTURE[i].draw >= LECTURE[i - 1].draw);
   assert.equal(LECTURE.at(-1).text, QUESTION);
-  assert.ok([...LECTURE.map(l => l.text), ...TEXT.hello, ...TEXT.rules, TEXT.back, TEXT.sleepy].every(t => !/όνειρ/i.test(t)), 'nobody here knows of the other country');
+  assert.ok([...LECTURE.map(l => l.text), ...TEXT.hello, ...TEXT.rules, TEXT.back, TEXT.sleepy].every(t => !/όνειρ/i.test(t)), 'he knows of no other country');
 });
 
 test('the end: he wakes up in the sentence he fell asleep in, and three lines close the course', () => {

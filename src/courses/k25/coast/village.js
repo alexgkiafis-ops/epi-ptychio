@@ -371,7 +371,7 @@ export function createVillage(game, room, floors, { granny, stathis, tell }) {
     { id: 'v-board', x: AT.board.x, z: AT.board.z + .3, w: 1.6, d: .4, reach: 1.7, verb: () => eq().turned ? 'Γράψε' : 'Γύρνα', title: () => eq().turned ? 'Χαρτί' : 'Κορδέλα', when: () => phase(mem) === 'ribbons' && !listen && !answers && !!eq().y && (!eq().turned || !equation() && !mem.truth), do: () => eq().turned ? truth() : turn() },
     { id: 'v-ride', x: AT.plank.x, z: AT.plank.z, w: .8, d: .8, reach: 1.1, verb: 'Μπες', title: 'Βάρκα', when: () => !!mem.sails && boat.waits() === 'berth' && !boat.riding, do: () => boat.board() },
     { id: 'v-ride-far', x: AT.far.x, z: AT.far.z, w: 1.6, d: 1, reach: 1.3, verb: 'Μπες', title: 'Βάρκα', when: () => !!mem.sails && boat.waits() === 'far' && !boat.riding, do: () => boat.board() },
-    { id: 'v-book', x: AT.book.x, z: AT.book.z, w: .5, d: .5, reach: 1.4, verb: 'Πάρε', title: 'Εγχειρίδιο', when: () => !hasBook(game, 'memory'), do: () => { collectBook(game, 'memory'); board.book(false); tell(granny, BOOK); } }
+    { id: 'v-book', x: AT.book.x, z: AT.book.z, w: .5, d: .5, reach: 1.4, verb: 'Πάρε', title: 'Βιβλίο', when: () => !hasBook(game, 'memory'), do: () => { collectBook(game, 'memory'); board.book(false); tell(granny, BOOK); } }
   );
   const lamps = createLamps(game, room, { tell, mem, busy: () => !!(busy || listen || answers || paper) });
   spots.push(...lamps.spots); scene.add(lamps.group);

@@ -177,7 +177,10 @@ export function layout({ states = [], alphabet = [], r = 1.7, turn = 13, pad = 1
     const told = s.stubs?.[letter];
     for (const deg of told === undefined ? Array.from({ length: 72 }, (_, i) => i * 5) : [told]) for (const side of [1, -1]) {
       const t = shape(deg, side), far = t.ask.r * 1.2, spill = Math.max(0, core.x0 - t.ask.x + far, t.ask.x + far - core.x1, core.y0 - t.ask.y + far, t.ask.y + far - core.y1);
-      const score = (free(t) ? 1000 : 0) + room(s, deg, LEFT) - 60 * spill / r + (side > 0 ? .5 : 0);
+      /* Whether it is free takes long to find out, so it is asked only where that can still make it the best. */
+      const rest = room(s, deg, LEFT) - 60 * spill / r + (side > 0 ? .5 : 0);
+      if (best && 1000 + rest <= best.score) continue;
+      const score = (free(t) ? 1000 : 0) + rest;
       if (!best || score > best.score) best = { ...t, score };
     }
     const { score, ...t } = best;

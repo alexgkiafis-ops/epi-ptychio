@@ -4,6 +4,7 @@
 
    Options: --phone (two thumbs, 844x390)   --phone --size=390x844 (held upright)   --size=1280x720   --save=progress.json (start with it)
             --slow (one weak core, no graphics card, real time)   --seed=2 (other luck)   --limit=600 (seconds it may take, 300 if not told)
+            --sharp (the picture as most players see it. Slower: without a graphics card it is four times the work)
 
    A script is `export default async p => { … }`. Copy one from tools/play/: yard.mjs (a first walk), tour.mjs (uses everything in
    any place), progress.mjs (what is remembered), demo.mjs (all of docs/engine.md on the test bench). Every word below is a promise: write `await` before each.
@@ -40,7 +41,7 @@
                run(code, …args)          a function or an expression in the page, where `game` is the game
                ok('label', true?, more)  a check that goes on when it fails (needs no await). A script with a failed one ends with 1
                heard                     every line so far          options    whatever stood on the command line
-               goals                     every goal line so far, [{ at, text }…]: null where the game asked for nothing.
+               goals                     every goal line so far, [{ at, text, want, why }…]: null where the game asked for nothing.
                                          The goal of the moment is state().goal: { text, mark: 'seen' | 'edge' | null, x, y }
    Progress    save('file.json')         into the folder     load('file.json')   instead of what is there, and starts the page again
                reload()                  leaves and comes back, to the start screen */
@@ -87,7 +88,7 @@ try {
   site = await serve();
   /* A weak computer: one core, two threads, no graphics card (docs/tech.md). Several at once take different ones. */
   const core = 2 * (process.pid % 3);
-  chrome = await launch({ width, height, phone, ...(slow && { cores: `${core},${core + 1}` }) });
+  chrome = await launch({ width, height, phone, lines: 'sharp' in options ? 'sharp' : slow ? null : 'normal', ...(slow && { cores: `${core},${core + 1}` }) });
   p = await createPlayer(chrome, site.url, { folder, phone, slow, seed: +(options.seed ?? 1), options: { ...options, script: script && basename(script) } });
   if (options.save) await p.load(options.save);
   const limit = +(options.limit ?? 300), late = setTimeout(() => stopped(new Error(`The script did not end in ${limit} s. A longer one needs --limit=${2 * limit}`)), limit * 1000);

@@ -40,11 +40,11 @@ export function cost(game, each) {
 }
 
 export async function run(game, secs = 4, tell = () => {}) {
-  const lines = game.settings.lines, out = [], wait = ms => new Promise(r => setTimeout(r, ms));
+  const out = [], wait = ms => new Promise(r => setTimeout(r, ms));
   game.begin(); game.glide = 1;
   for (const v of VIEWS) {
     tell(v.name);
-    game.choose('lines', v.lines ?? 'normal');
+    game.pace.reset(v.lines ?? 'normal');
     game.warp(v.x, v.z, v.yaw * deg, v.pitch * deg);
     await wait(700);
     const move = v.run && (() => { game.input.ahead = 1; game.input.turnX += .03; });
@@ -52,7 +52,7 @@ export async function run(game, secs = 4, tell = () => {}) {
     game.input.clear();
     out.push({ name: v.name, ...r, ms, calls, triangles, size: `${game.view.width}×${game.view.height}` });
   }
-  game.choose('lines', 'normal');
+  game.pace.reset('normal');
   tell('αίθουσα');
   await game.travel('k25'); await wait(1200);
   out.push({ name: 'αίθουσα', ...await count(secs), ms: cost(game), calls: game.view.renderer.info.render.calls, triangles: game.view.renderer.info.render.triangles, size: `${game.view.width}×${game.view.height}` });
@@ -68,7 +68,7 @@ export async function run(game, secs = 4, tell = () => {}) {
     const r = await count(secs), ms = cost(game), { calls, triangles } = game.view.renderer.info.render;
     out.push({ name, ...r, ms, calls, triangles, size: `${game.view.width}×${game.view.height}` });
   }
-  game.choose('lines', lines);
+  game.pace.reset(game.settings.lines, game.settings.picked);
   return out;
 }
 

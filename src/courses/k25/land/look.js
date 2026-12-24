@@ -24,7 +24,7 @@ import * as THREE from 'three';
 import { batch, flat } from '../../../engine/batch.js';
 import { INK } from '../../../engine/ink.js';
 import { dice, sheet, texture } from '../../../engine/paint.js';
-import { block, loft } from '../../../engine/shapes.js';
+import { block, loft, placed, pose } from '../../../engine/shapes.js';
 import { lay as spell } from '../../../engine/writing.js';
 import { along } from '../../../ui/drawing.js';
 import { paint, pipe } from '../../../world/kit.js';
@@ -33,6 +33,8 @@ import { RISE, short } from './plan.js';
 export const TINT = { brass: '#eaae2c', stone: '#f1deb4', cream: '#fff0c8', hot: '#ffd21f', bad: '#f0412a', good: '#3fae58', sand: '#edb98a' };
 /* PLATE: how high a plate stands, SINK: how far it goes down, BED: how high its frame is, RIM: how far the frame reaches round it. */
 const NOTCH = .26, PLATE = .1, SINK = .034, BED = .05, RIM = .075, FINE = 120, NONE = new THREE.Vector4(0, 0, 0, 0);
+/** How high the plate with a name is, and the tile of a socket: floor.js makes steps of them, so that nobody's shoes sink in. */
+export const TAG = BED + .035, TILE = .13;
 const MOST = 32, DISCS = 24, CAPS = 160, PX = 64, FONT = 'Zero, Handjet, Commissioner, sans-serif';
 const colour = c => new THREE.Color(c), ease = (now, to, dt, speed) => { const v = now + (to - now) * (1 - Math.exp(-dt * speed)); return Math.abs(v - to) < .002 ? to : v; };
 const clock = { value: 0 };   /* one for every floor there is */
@@ -129,9 +131,9 @@ const brass = (half = .25, long = 1.25) => new THREE.ShaderMaterial({
 /* ---------- Every letter and name of one machine, on one sheet ---------- */
 
 /** Words round x, y on a canvas, as game.writing writes them: k pixels are a metre, size is the height of a line, never wider than most.
-    bold: so much of the size fatter, for what is read from far above, where a thin stroke falls between two pixels. */
-function scribe(g, k, text, x, y, size, most = 0, bold = 0) {
-  const measure = (t, s) => { g.font = `700 64px ${FONT}`; return g.measureText(t).width * s / 64; }, rows = String(text).split('\n');
+    gap: so much of the size between two letters, for what is read from far above: there the letters of a word run into each other. */
+function scribe(g, k, text, x, y, size, most = 0, gap = 0) {
+  const wide = (t, s) => { g.font = `700 64px ${FONT}`; return g.measureText(t).width * s / 64; }, measure = (t, s) => wide(t, s) + gap * s * [...t].length, rows = String(text).split('\n');
   let lines = rows.map(t => spell(t, size, measure)), w = Math.max(...lines.map(l => l.w));
   if (most && w > most) { size *= most / w; lines = rows.map(t => spell(t, size, measure)); }
   g.textBaseline = 'alphabetic'; g.lineCap = 'butt';
@@ -140,7 +142,7 @@ function scribe(g, k, text, x, y, size, most = 0, bold = 0) {
     for (const b of l.bits) {
       const X = (x0 + b.x) * k, Y = (base - b.up) * k;
       if (b.sign) { const u = .051 * b.size * k; g.save(); g.translate(X + u / 2, Y - 16.3 * u); g.scale(u, u); g.lineWidth = Math.max(2.1, 1.1 / u); g.stroke(new Path2D(b.sign.d)); g.restore(); }
-      else { g.font = `700 ${b.size * k}px ${FONT}`; g.fillText(b.t, X, Y); if (bold) { g.lineJoin = 'round'; g.lineWidth = bold * b.size * k; g.strokeText(b.t, X, Y); } }
+      else { let u = X + gap * b.size * k / 2; const em = b.size; for (const c of gap ? b.t : [b.t]) { const w = wide(c, em); g.font = `700 ${em * k}px ${FONT}`; g.fillText(c, u, Y); u += (w + gap * em) * k; } }
       if (b.bar) g.fillRect(X, Y - .87 * b.size * k, b.w * k, .075 * b.size * k);
       if (b.head) g.fillRect(X, Y + .1 * b.size * k, b.w * k, .075 * b.size * k);
     }
@@ -293,10 +295,10 @@ export function createLook(game, plan) {
     const tag = plan.label(q.id);
     d.paint = () => {
       const all = String(d.words ?? ''), brief = short(all), words = tag && !brief ? '' : all, w = d.w = r * (brief ? .9 : 1.46), h = d.h = r * (brief ? .74 : .5);
-      d.cell = words.trim() ? atlas.cell(`name ${words}`, w, h, (g, k) => scribe(g, k, words, w / 2, h / 2, r * (brief ? .62 : .42), w * .96, .02)) : NONE;
+      d.cell = words.trim() ? atlas.cell(`name ${words}`, w, h, (g, k) => scribe(g, k, words, w / 2, h / 2, r * (brief ? .62 : .42), w * .96, brief ? 0 : .04)) : NONE;
       d.tag = tag ? brief ? q.name : all : null;
     };
-    d.sign = { show() {}, remove() {} }; d.tagged = 0;
+    d.sign = { show() {}, remove() {} }; d.tagged = 0; d.at = tag && { x: tag.x, y: tag.y }; d.to = tag;
     d.paint();
     d.update = dt => {
       d.k = ease(d.k, d.on ? 1 : 0, dt, 9);
@@ -309,12 +311,12 @@ export function createLook(game, plan) {
       /* Its name, on a plate of its own in an iron frame that reaches under the collar of the disc. */
       d.tagged = ease(d.tagged, tag && d.tag && d.on && d.named && !d.hide && !d.lift ? 1 : 0, dt, 12);
       if (d.tagged > .02) {
-        const k = d.tagged;
-        X.makeScale((tag.w + .14) * k, BED, tag.h + .14).setPosition(tag.x, 0, tag.y); cap(X, iron, null, 0);
-        X.makeScale(tag.w * k, BED + .035, tag.h).setPosition(tag.x, 0, tag.y); cap(X, cream, null, 1, atlas.cell(`tag ${d.tag}`, tag.w, tag.h, (g, n) => scribe(g, n, d.tag, tag.w / 2, tag.h / 2, tag.h * .86, tag.w * .93, .03)));
+        const k = d.tagged; d.at.x = ease(d.at.x, d.to.x, dt, 9); d.at.y = ease(d.at.y, d.to.y, dt, 9);
+        X.makeScale((tag.w + .14) * k, BED, tag.h + .14).setPosition(d.at.x, 0, d.at.y); cap(X, iron, null, 0);
+        X.makeScale(tag.w * k, TAG, tag.h).setPosition(d.at.x, 0, d.at.y); cap(X, cream, null, 1, atlas.cell(`tag ${d.tag}`, tag.w, tag.h, (g, n) => scribe(g, n, d.tag, tag.w / 2, tag.h / 2, tag.h * .96, tag.w * .95, .06)));
       }
     };
-    d.now = () => { d.k = d.on ? 1 : 0; d.ring = d.twice ? 1 : 0; d.give.h = d.give.v = 0; d.wave = -1; d.tagged = tag && d.tag && d.on && d.named ? 1 : 0; };
+    d.now = () => { d.k = d.on ? 1 : 0; d.ring = d.twice ? 1 : 0; d.give.h = d.give.v = 0; d.wave = -1; d.tagged = tag && d.tag && d.on && d.named ? 1 : 0; if (tag) Object.assign(d.at, { x: d.to.x, y: d.to.y }); };
     discs.set(q.id, d);
   });
 
@@ -353,6 +355,7 @@ export function createLook(game, plan) {
       rails.set(w.key, o);
       if (!now) { o.grown = .05; o.redraw(); }
     }
+    for (const [id, b] of plan.tags(list)) discs.get(id).to = b;   /* a name gives way to an arrow that comes in where it stands */
     const laid = new Set();
     for (const w of list) w.letters.forEach((l, i) => { const k = `${w.from} ${l}`, p = plate(w.from, l); laid.add(k); if (!p.lies && !now) p.drop = { h: .5, v: 0 }; p.lies = true; p.more = i < w.letters.length - 1; p.loop = !!w.loop; p.to = w.plates[l]; if (now || p.k < .05) { p.x = p.to.x; p.z = p.to.y; } if (now) p.now(); });
     for (const [k, p] of plates) if (!laid.has(k)) { p.lies = false; if (now) p.now(); }
@@ -368,10 +371,10 @@ export function createLook(game, plan) {
     const t = tint ? rgb(tint) : null, i = count++;
     caps.setMatrixAt(i, m); box.attributes.cell.setXYZW(i, cell.x, cell.y, cell.z, cell.w); box.attributes.coat.setXYZW(i, c.r * (t?.r ?? 1), c.g * (t?.g ?? 1), c.b * (t?.b ?? 1), ink);
   }
-  const letters = (key, text, w, h, size) => atlas.cell(key, w, h, (g, k) => scribe(g, k, text, w / 2, h / 2, size, w * .86));
+  const letters = (key, text, w, h, size, gap = 0) => atlas.cell(key, w, h, (g, k) => scribe(g, k, text, w / 2, h / 2, size, w * (gap ? .94 : .86), gap));
 
   /* A word is as wide as it has to be to be read from where the whole machine is seen: on a loop there is room for it, between two discs less. */
-  const plates = new Map(), wordy = (word, loop) => [Math.min(loop ? 3 : 2.3, Math.max(1.5, .45 + .33 * [...String(word)].length)) * small, .72 * small];
+  const plates = new Map(), wordy = (word, loop) => [Math.min(loop ? 3.3 : 2.3, Math.max(1.5, .4 + .37 * [...String(word)].length)) * small, .86 * small];
   function plate(from, letter) {
     const key = `${from} ${letter}`;
     if (plates.has(key)) return plates.get(key);
@@ -402,7 +405,7 @@ export function createLook(game, plan) {
       if (o.tint !== tint) { o.tint = tint; for (const k in o.signs) o.signs[k].tint?.(tint); }
       if (!g.visible) return;
       const w = P * body.scale.x, h = P * body.scale.z, word = o.shown === 'word', own = o.signs[o.shown] && o.signs[o.shown] !== o.signs.letter;
-      const cell = o.bare || own || !o.inked && !word || o.flip < 1 && Math.abs(half) > .2 ? NONE : word ? letters(`word ${o.word} ${w.toFixed(2)}`, o.word, w, h, h * .8) : letters(`letter ${letter}${o.more ? ',' : ''}`, o.more ? `${letter},` : letter, w, h, h * .98);
+      const cell = o.bare || own || !o.inked && !word || o.flip < 1 && Math.abs(half) > .2 ? NONE : word ? letters(`word ${o.word} ${w.toFixed(2)}`, o.word, w, h, h * .94, .05) : letters(`letter ${letter}${o.more ? ',' : ''}`, o.more ? `${letter},` : letter, w, h, h * .98);
       /* The frame stays where it is, in the arrow. Only the plate moves in it. */
       const no = o.shake > .2 ? .1 : 0; X.makeScale((w + RIM * 2 + no) * o.k, BED, (h + RIM * 2 + no) * o.k).setPosition(o.x, 0, o.z); cap(X, no ? rgb(TINT.bad) : iron, null, 0);   /* it does not count: the frame is red and wider, and the plate rattles */
       g.updateMatrix(); X.multiplyMatrices(g.matrix, Y.makeScale(w, PLATE, h)); cap(X, cream, tint, 1, cell);
@@ -431,7 +434,7 @@ export function createLook(game, plan) {
       o.fade = ease(o.fade ?? lit, lit, dt, 12);
       if (o.k > .02) {
         X.makeScale((S + .12) * k, BED, (S + .12) * k).setPosition(at.x, 0, at.y); cap(X, iron, null, 0);
-        X.makeScale(S * k, .13 * k, S * k).setPosition(at.x, 0, at.y); cap(X, bronze, o.glow ?? (o.dim > .5 ? '#c9a882' : null), 1, letters(`socket ${letter}`, letter, S, S, S * .98));
+        X.makeScale(S * k, TILE * k, S * k).setPosition(at.x, 0, at.y); cap(X, bronze, o.glow ?? (o.dim > .5 ? '#c9a882' : null), 1, letters(`socket ${letter}`, letter, S, S, S * .98));
       }
       if (o.fade > .02) { X.makeScale(x1 - x0, .004, y1 - y0).setPosition((x0 + x1) / 2, .018, (y0 + y1) / 2); cap(X, pad, null, -1 - Math.min(1, o.fade), ask()); }
     };
@@ -481,17 +484,21 @@ export function createLook(game, plan) {
   const post = { on: true, light: null, was: undefined, tags: [], board: null, text: null, ribbons: [] };
   const stand = plan.post, pillar = new THREE.Group();
   if (stand) {
-    const H = stand.tall, W = 1.3, T = .62, lamp = i => H - .4 - i * (T + .08);
+    const H = stand.tall, W = 1.3, T = .62, lamp = i => H - .4 - i * (T + .08), low = lamp(1) - T / 2 - .08, over = lamp(0) + T / 2 + .08;
     pillar.position.set(stand.x, 0, stand.y); pillar.rotation.y = stand.face - group.rotation.y; group.add(pillar);
-    pillar.add(thing([
-      [loft([[0, .2], [.1, .2], [.14, .09], [H, .08]], 8), '#5b3f63'], [loft([[H - .02, .16], [H + .1, .2], [H + .22, .02]], 8), TINT.brass],
-      [block(-W / 2 - .08, W / 2 + .08, lamp(1) - T / 2 - .08, lamp(0) + T / 2 + .08, -.14, .12, { size: 0 }), '#5b3f63']
+    /* asks: its question on a board over the lamps, a line for each row. tilt: from the lamps up it leans back, for whoever reads it from above. */
+    const asks = stand.asks?.split('\n') ?? null, head = new THREE.Group(), ROW = .46, AW = asks && Math.max(W + .16, .3 + .178 * Math.max(...asks.map(l => l.length))), AH = asks && asks.length * ROW + .12;
+    head.position.y = low; head.rotation.x = -(stand.tilt ?? 0); pillar.add(head);
+    pillar.add(thing([[loft([[0, .2], [.1, .2], [.14, .09], [stand.tilt ? low + .1 : H, .08]], 8), '#5b3f63'], ...stand.tilt ? [[block(-.62, .62, 0, .09, -.62, .3, { size: 0 }), '#5b3f63'], ...[-.5, .5].map(x => [placed(block(-.05, .05, 0, Math.hypot(low + .5, .52), -.05, .05, { size: 0 }), pose(x, .05, -.56, 0, 1, Math.atan2(.3, low + .5))), '#4a3352'])] : []]));   /* one that leans back has a broad foot and two stays behind it */
+    head.add(thing([...asks ? [[block(-AW / 2, AW / 2, over - low, over - low + AH, -.14, .12, { size: 0 }), '#5b3f63']] : [[loft([[H - low - .02, .16], [H - low + .1, .2], [H - low + .22, .02]], 8), TINT.brass]],
+      [block(-W / 2 - .08, W / 2 + .08, 0, over - low, -.14, .12, { size: 0 }), '#5b3f63']
     ]));
-    const paper = o => game.writing({ on: pillar, face: 0, fine: FINE, ink: INK, ...o });
+    const paper = o => game.writing({ on: pillar, face: 0, fine: FINE, ink: INK, ...o }), high = o => paper({ ...o, on: head, at: { ...o.at, y: o.at.y - low } });
+    if (asks) high({ at: { x: 0, y: over + AH / 2 - .02, z: .12 }, w: AW - .14, h: AH - .1, lift: .02, ground: '#fff0c8', draw: p => asks.forEach((l, i) => p.text(l, (AW - .14) / 2, .03 + ROW * (i + .5), { size: .47, wide: AW - .24 })) });
     for (const [i, yes, words, off, on, dull] of [[0, 'yes', 'ΝΑΙ', '#24402f', '#8dff9a', '#6f9c7c'], [1, 'no', 'ΟΧΙ', '#4b2230', '#ff7a5c', '#a8707a']]) {
-      const w = o => paper({ at: { x: 0, y: lamp(i), z: .12 }, w: W, h: T, lift: .02, ...o }), draw = ink => p => p.text(words, W / 2, T / 2, { size: T * .98, ink });
+      const w = o => high({ at: { x: 0, y: lamp(i), z: .12 }, w: W, h: T, lift: .02, ...o }), draw = ink => p => p.text(words, W / 2, T / 2, { size: T * .98, ink });
       const aura = new THREE.Mesh(new THREE.PlaneGeometry(W * 2.3, T * 3.4), halo(on));
-      aura.position.set(0, lamp(i), .17); aura.renderOrder = 4; pillar.add(aura);
+      aura.position.set(0, lamp(i) - low, .17); aura.renderOrder = 4; head.add(aura);
       post.tags.push({ yes, off: w({ ground: off, draw: draw(dull) }), on: w({ ground: on, draw: draw(INK) }), aura });
     }
     post.sign = text => {

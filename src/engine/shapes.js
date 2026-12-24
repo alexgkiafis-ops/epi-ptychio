@@ -24,6 +24,19 @@ export function shape(emit, { flat = false } = {}) {
   return { pos, uv, nor: flat ? raw.flatMap(unit) : soft, soft };
 }
 
+/** Which way every corner of a shape goes so that each face beside it moves out by one: for a black edge that is as wide everywhere as it was asked to be, and a
+    whole dot wide far away. soft is only the way between the faces, and the larger face pulls it to its side: the upper edge of a long wall gets a quarter of
+    its line, which then breaks into dashes. Never further than twice. */
+export function outward({ pos }) {
+  const key = [], at = new Map(), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); };
+  for (let i = 0; i < pos.length; i += 9) {
+    const e = [0, 1, 2].map(k => pos[i + 3 + k] - pos[i + k]), f = [0, 1, 2].map(k => pos[i + 6 + k] - pos[i + k]), n = unit([e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]);
+    for (const c of [0, 3, 6]) { const id = [0, 1, 2].map(k => Math.round(pos[i + c + k] * 1e4)).join(), all = at.get(id) ?? []; key.push(id); at.set(id, all); if (!all.some(m => dot(m, n) > .999)) all.push(n); }
+  }
+  const out = new Map([...at].map(([id, all]) => { const way = unit(all.reduce((s, n) => s.map((v, k) => v + n[k]), [0, 0, 0])), least = Math.max(.5, Math.min(...all.map(n => dot(n, way)))); return [id, way.map(v => v / least)]; }));
+  return key.flatMap(id => out.get(id));
+}
+
 /** Rings stacked along y, each [y, radiusX, radiusZ, centreX, centreZ]. */
 export function loft(rings, sides, flat = false) {
   const P = rings.map(([y, rx, rz = rx, cx = 0, cz = 0]) =>
@@ -68,6 +81,13 @@ export function block(x0, x1, y0, y1, z0, z1, { size = 1, skip = '' } = {}) {
 }
 
 const v = new THREE.Vector3(), nm = new THREE.Matrix3();
+/** How far a wall of that thickness goes to its left at each point [x, z] of its line, as [dx, dz], and to its right the other way: where it turns, its two pieces
+    meet as the corner of a frame does, and neither shows its end. */
+export function mitre(points, thick) {
+  const across = i => { const [[ax, az], [bx, bz]] = [points[i], points[i + 1]], l = Math.hypot(bx - ax, bz - az); return [-(bz - az) / l, (bx - ax) / l]; };
+  return points.map((_, i) => { const p = across(Math.max(0, i - 1)), q = across(Math.min(points.length - 2, i)), k = thick / 2 / (1 + p[0] * q[0] + p[1] * q[1]); return [(p[0] + q[0]) * k, (p[1] + q[1]) * k]; });
+}
+
 /** A moved copy of a shape. */
 export function placed(s, matrix) {
   nm.getNormalMatrix(matrix);

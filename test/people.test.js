@@ -250,6 +250,51 @@ test('an actor walks round what is in the way, turns as it goes, and says if it 
   assert.equal(world.solids.length, 5); assert.equal(scene.children.length, 0);
 });
 
+test('the player who stands in the way is gone round, and if there is no way round him he is waited for: nobody treads on the spot, and nobody gives up', async () => {
+  /* a passage nine tenths wide between two long walls, and he stands in the middle of it */
+  const world = { solids: [box(-3, 3, .45, .75, 0, 2), box(-3, 3, -.75, -.45, 0, 2), box(-3.3, -3, -9, -.45, 0, 2), box(-3.3, -3, .45, 9, 0, 2), box(3, 3.3, -9, -.45, 0, 2), box(3, 3.3, .45, 9, 0, 2)] }, scene = new THREE.Group();
+  const acts = [], m = model(), strike = m.strike; m.strike = function (pose, t, extra) { acts.push(pose); strike.call(this, pose, t, extra); };
+  const a = createActor({ id: 'a', name: 'Α', model: m, x: -5, z: 0, yaw: 0, scene, world, shadow: false }), him = { x: 0, y: 0, z: 0, moving: false };
+  let there = null, near2 = Infinity;
+  a.walk(5, 0).then(v => { there = v; });
+  play([a], 12, him, () => { near2 = Math.min(near2, Math.hypot(a.x - him.x, a.z - him.z)); });
+  await null;
+  assert.ok(there === null && a.walking && a.x < -.4 && a.x > -1.4, `it waits before him: ${there}, ${where(a)}`);
+  assert.ok(near2 > a.r * .8 + .33, `and is never in him: ${near2.toFixed(2)}`);
+  acts.length = 0; const at = [a.x, a.z]; play([a], 4, him);
+  assert.ok(acts.every(p => p === 'idle') && Math.hypot(a.x - at[0], a.z - at[1]) < 1e-9, `it stands, and does not tread: ${[...new Set(acts)]}`);
+  const to = a.yaw - Math.atan2(him.x - a.x, him.z - a.z); assert.ok(Math.abs(Math.atan2(Math.sin(to), Math.cos(to))) < .05 && m.look, `and looks at him: ${to.toFixed(2)} aside, ${m.look}`);
+  play([a], 6, t => ({ x: Math.min(4.2, t * 2), y: 0, z: t > 2.1 ? Math.min(2, (t - 2.1) * 2) : 0, moving: true }));
+  await null;
+  assert.ok(there === true && near(a, 5, 0, 0), `he has made room, and it is there: ${there}, ${where(a)}`);
+  /* but where there is room beside him it does not wait: a post on one side, the wall on the other, and the way that is left goes round the post */
+  const yard2 = { solids: [box(-1, 1, .5, .8, 0, 2), box(-3, 3, -1.3, -1, 0, 2)] }, b = createActor({ id: 'b', name: 'Β', model: model(), x: -3, z: 0, scene, world: yard2, shadow: false });
+  there = null; b.walk(3, 0).then(v => { there = v; });
+  play([b], 14, { x: 0, y: 0, z: -.2, moving: false });
+  await null;
+  assert.ok(there === true && near(b, 3, 0, 0), `round the post: ${there}, ${where(b)}`);
+});
+
+test('the player is stopped further off from a bird than anybody else, so that no beak is in a face, and he is never pushed', async () => {
+  painted();
+  const { cast } = await import('../src/people/cast.js'), { person } = await import('../src/people/people.js');
+  const world = { solids: [] }, scene = new THREE.Group(), stand2 = (id, model, o) => createActor({ id, model, scene, world, shadow: false, give: 0, ...o });
+  const g = cast('granny'), f = cast('fani'), dog = person({ species: 'dog' }), stork = person({ species: 'stork', build: 'tall' });
+  assert.ok(g.berth > .65 && f.berth > f.girth + .2 && stork.berth > f.berth && dog.berth === undefined && person({ species: 'crow', build: 'mite' }).berth === undefined, `${g.berth} ${f.berth} ${stork.berth}`);
+  const a = stand2('granny', g, { x: 0, z: 0 }), solid = world.solids[0], own = solid.r;
+  play([a], .5, { x: 0, y: 0, z: 4, moving: false });
+  assert.ok(Math.abs(solid.r - g.berth) < 1e-9 && solid.x1 - solid.x0 > 2 * g.berth - 1e-9, 'he is far away: as wide as she needs');
+  /* somebody else walks by as close as ever */
+  const m = stand2('mouse', { ...model(), tall: .9, r: .2 }, { x: -2, z: .55 }); let there = null, least = Infinity;
+  m.walk(2, .55).then(v => { there = v; }); play([a, m], 6, { x: 0, y: 0, z: 6, moving: false }, () => { least = Math.min(least, Math.hypot(m.x - a.x, m.z - a.z)); }); await null;
+  assert.ok(there === true && least < g.berth && least > own, `a mouse goes past her at ${least.toFixed(2)}`);
+  /* she comes up to him and stops: the circle ends before him, and grows only when he goes */
+  const him = { x: 0, y: 0, z: 3, moving: false }; a.walk(0, 2.25); play([a], .4, him); assert.equal(solid.r, own, 'on her way she is narrow'); play([a], 5, him);
+  assert.ok(near(a, 0, 0, 2.25) && solid.r + .34 < .75 && solid.r >= own, `three quarters of a metre before him, and ${solid.r.toFixed(2)} round`);
+  play([a], 1, { ...him, z: 3.2 }); assert.ok(solid.r > .5 && solid.r + .34 < .95, `he goes back a little: ${solid.r.toFixed(2)}`); play([a], 1, { ...him, z: 5 }); assert.ok(Math.abs(solid.r - g.berth) < 1e-9);
+  a.remove(); m.remove(); assert.equal(world.solids.length, 0);
+});
+
 test('walk into somebody and they give way a little, then go back to their post', () => {
   const world = { solids: [] }, bumps = [];
   const a = createActor({ id: 'a', model: model(), x: 0, z: 0, scene: new THREE.Group(), world, shadow: false, bump: who => bumps.push(who.id) });
@@ -408,7 +453,7 @@ test('whoever has wings is a bird all over: an egg on thin legs with one wing fr
   /* Which way a wing goes, from its shoulder along its own length: [to its left, up, forwards], each -1 to 1. */
   const way = (p, s) => { p.root.updateMatrixWorld(true); return new THREE.Vector3(0, -1, 0).transformDirection(p.joints['wing' + s].matrixWorld); };
   /* The same, built by the places of others: the class and the plateau, the tower. */
-  const others = [{ species: 'owl', build: 'round', top: ['shirt', '#5f9a6a'], extras: ['papers'] }, { species: 'stork', build: 'tall', top: ['shirt', '#d9cfb8'] },
+  const others = [{ species: 'owl', build: 'round', top: ['shirt', '#5f9a6a'], extras: ['papers'] }, { species: 'stork', build: 'tall', top: ['shirt', '#4a86b8'] },
     { species: 'gull', build: { tall: 1.5, round: .6 }, top: ['sweater', '#2f5d8a', '#f1ede2'], bottom: ['trousers', '#3a3a44'], shoes: ['boots', '#e8b21e'], extras: ['beanie'], hat: '#c8322a', hat2: '#f1ede2' }];
   const all = [...birds.map(species => person({ species })), ...['fani', 'crow', 'nerd', 'official', 'gull'].map(id => cast(id)), ...others.map(look => person(look))];
 
@@ -450,6 +495,15 @@ test('whoever has wings is a bird all over: an egg on thin legs with one wing fr
     const l = at(p, 'propL'), r = at(p, 'propR'), mid = p.hold.position, chest = at(p, 'chest');
     assert.ok(l.x > mid.x && r.x < mid.x && l.x - r.x < 2 * M.rx && mid.z - chest.z > M.rz * .9 && Math.abs(mid.y - l.y) < .15, `${kind}: both wings round what it carries, before its breast`);
     p.hold.remove(box);
+
+    /* a wing grows out of the shoulder, in every pose: the ring at its upper end is in what the bird wears there, and what hangs on it is one piece with it */
+    { const g = p.body.geometry, pos = g.getAttribute('position'), skin = g.getAttribute('skinIndex'), bones = Object.keys(j), v = new THREE.Vector3(), trunk = [], out = new THREE.Vector3();
+      for (const name of ['idle', 'walk', 'talk', 'wave', 'cheer', 'point', 'sit']) {
+        struck(p, name, .4, name === 'sit' ? { seat: .45 } : {}); p.root.updateMatrixWorld(true); p.body.skeleton.update();
+        const there = k => p.body.getVertexPosition(k, new THREE.Vector3()), on2 = (n, k) => bones[skin.getX(k)] === n; trunk.length = 0;
+        for (let i = 0; i < g.index.count; i += 3) { const q = [0, 1, 2].map(k => g.index.getX(i + k)); if (q.every(k => on2('chest', k))) trunk.push(new THREE.Triangle(...q.map(there))); }
+        for (const s of ['L', 'R']) { let least = Infinity, n = 0; for (let k = 0; k < pos.count; k++) if (on2('root' + s, k)) { n++; v.copy(there(k)); for (const t of trunk) least = Math.min(least, t.closestPointToPoint(v, out).distanceTo(v)); } assert.ok(n >= 6 && least < .02, `${kind} ${name}: the upper end of its ${s} wing is ${(100 * least).toFixed(1)} cm beside it`); }
+      } }
 
     /* in no pose a wing goes through the egg or what is worn on it: its middle line stays outside */
     const full = at(struck(p, 'point', .4), 'wingR').distanceTo(at(p, 'propR'));
@@ -494,7 +548,7 @@ test('whoever has wings is a bird all over: an egg on thin legs with one wing fr
   }
   /* A stork's neck is its body's, not its head's: when the head drops, the neck stays in the shoulders. Nothing that turns with the head
      reaches further under its joint than a chin does, and the chest goes up to where the head begins. */
-  for (const look of [{ species: 'stork' }, { species: 'stork', build: 'tall', top: ['shirt', '#d9cfb8'] }, cast('official').look]) {
+  for (const look of [{ species: 'stork' }, { species: 'stork', build: 'tall', top: ['shirt', '#4a86b8'] }, cast('official').look]) {
     const p = person(look), M = p.measures, g = p.body.geometry, pos = g.getAttribute('position'), skin = g.getAttribute('skinIndex'), names = Object.keys(p.joints), v = new THREE.Vector3();
     const headY = p.joints.head.position.y + M.hipY; let low = Infinity, high = -Infinity;
     for (let k = 0; k < pos.count; k++) { v.fromBufferAttribute(pos, k); if (names[skin.getX(k)] === 'head') low = Math.min(low, v.y); if (names[skin.getX(k)] === 'chest') high = Math.max(high, v.y); }
@@ -540,7 +594,7 @@ test('a bird stops whoever walks into it at its feathers, and a stork looks at s
   assert.ok(bare.girth >= bare.measures.armX && owl.girth > bare.girth + .03 && owl.girth < owl.r * 2, `an owl is ${bare.girth.toFixed(2)} round, and ${owl.girth.toFixed(2)} with papers before it`);
   /* the tip of the beak, seen from the bird: [to its left, forwards] */
   const tip = m => { m.root.updateMatrixWorld(true); const h = new THREE.Vector3().setFromMatrixPosition(m.joints.head.matrixWorld), f = new THREE.Vector3(0, 0, 1).transformDirection(m.joints.head.matrixWorld); return [h.x + f.x * m.nose, h.z + f.z * m.nose]; };
-  const stork = person({ species: 'stork', build: 'tall', top: ['shirt', '#d9cfb8'] }), s = stand(stork).a, far = { x: 0, y: 0, z: 4, moving: false }, near = { x: 0, y: 0, z: 1, moving: false };
+  const stork = person({ species: 'stork', build: 'tall', top: ['shirt', '#4a86b8'] }), s = stand(stork).a, far = { x: 0, y: 0, z: 4, moving: false }, near = { x: 0, y: 0, z: 1, moving: false };
   s.look('hero');
   play([s], 2, far);
   assert.ok(stork.nose > .55 && Math.abs(tip(stork)[0]) < .08, `from four metres it looks straight at him: ${tip(stork).map(v => v.toFixed(2))}`);
@@ -555,9 +609,12 @@ test('Γιαγιά on her feet is the one of the yard: the same pieces at the sa
   const { cast, role } = await import('../src/people/cast.js'), { art } = await import('../src/world/granny.js'), g = cast('granny'), yard = art();
   const drawn = () => g.body.geometry.drawRange.count / 3, at = n => { g.root.updateMatrixWorld(true); return new THREE.Vector3().setFromMatrixPosition(g.joints[n].matrixWorld); };
   assert.deepEqual(Object.keys(yard), ['body', 'shawl', 'neck', 'head', 'bun', 'beak', 'cere', 'glass', 'wing', 'leg', 'ring', 'slipper', 'needle', 'knitting'], 'what the yard draws her with');
-  /* every piece of the yard is on her, corner for corner: its triangles, and only the leg is in two halves */
-  const of = name => yard[name][0].pos.length / 9, cut = 2 * of('leg'), LIDS = 2 * 8;
-  assert.equal(g.triangles, of('body') + of('shawl') + of('neck') + of('head') + of('bun') + of('beak') + of('cere') + 2 * of('glass') + 2 * of('wing') + 2 * cut + of('ring') + 2 * of('slipper') + LIDS, 'her body is the yard\'s, piece for piece, and the two lids that she shuts when she sleeps');
+  /* every piece of the yard is on her, corner for corner. Left out is only what is inside another piece and never seen: the top of the egg in her shawl, and the
+     ends of neck, bun and beak in her head. Her leg has a ring more for the knee and her wing one for its bow, and her own are two lids and a tail */
+  const of = name => yard[name][0].pos.length / 9, inside = (name, hidden) => { const p = yard[name][0].pos; let n = 0; for (let i = 0; i < p.length; i += 9) if ([1, 4, 7].every(k => hidden(p[i + k]))) n++; return n; };
+  const gone = inside('body', y => y > .15) + inside('neck', y => y > .15) + inside('bun', y => y < -.09) + inside('beak', y => y < .01), KNEE = 2 * 5, BOW = 2 * 6, LIDS = 2 * 8, TAIL = 36;
+  assert.equal(gone, 27 + 7 + 6 + 5);
+  assert.equal(g.triangles, of('body') + of('shawl') + of('neck') + of('head') + of('bun') + of('beak') + of('cere') + 2 * of('glass') + 2 * (of('wing') + BOW) + 2 * (of('leg') + KNEE) + of('ring') + 2 * of('slipper') - gone + LIDS + TAIL, 'her body is the yard\'s, piece for piece');
   assert.ok(g.triangles <= 700, `${g.triangles} triangles`);
   assert.equal(g.root.children.filter(o => o.isMesh).length, 2, 'two draw calls');
   g.strike('idle', 0); g.strike('idle', 0);
@@ -582,4 +639,115 @@ test('Γιαγιά on her feet is the one of the yard: the same pieces at the sa
   g.strike('talk', 0); assert.equal(drawn(), g.triangles, 'and when she gets up it is put away');
   const r = role('granny');
   assert.deepEqual([r.name, r.voice, typeof r.model.work, typeof r.model.free, r.model.hold.isGroup], ['Γιαγιά', 'peristera', 'function', 'function', true]);
+});
+
+/* How far a point is outside a piece made of rings with the same number of corners (loft): negative inside it, Infinity above and below it. */
+const outside = piece => {
+  const rings = new Map(); for (let i = 0; i < piece.pos.length; i += 3) { const [x, y, z] = piece.pos.slice(i, i + 3), k = y.toFixed(4), r = rings.get(k) ?? rings.set(k, { y, at: new Map() }).get(k); if (Math.hypot(x, z) > 1e-6) r.at.set(Math.round(Math.atan2(x, z) * 100), [x, z]); }
+  const R = [...rings.values()].sort((a, b) => a.y - b.y).map(r => ({ y: r.y, at: [...r.at].sort((a, b) => a[0] - b[0]).map(e => e[1]) }));
+  return p => {
+    if (p.y < R[0].y || p.y > R.at(-1).y) return Infinity;
+    let i = 1; while (i + 1 < R.length && R[i].y < p.y) i++;
+    const a = R[i - 1], b = R[i], k = (p.y - a.y) / (b.y - a.y), c = a.at.map(([x, z], n) => [x + (b.at[n][0] - x) * k, z + (b.at[n][1] - z) * k]);
+    return Math.max(...c.map(([x, z], n) => { const [u, w] = c[(n + 1) % c.length], l = Math.hypot(u - x, w - z), nx = (w - z) / l, nz = (x - u) / l, s = nx * (x + u) + nz * (z + w) < 0 ? -1 : 1; return s * ((p.x - x) * nx + (p.z - z) * nz); }));
+  };
+};
+
+test('Γιαγιά: her wings grow out of the shawl at her shoulder and lie round her, never in the air and never in the wool, and she has a tail on her feet', async () => {
+  painted();
+  const { cast } = await import('../src/people/cast.js'), { art } = await import('../src/world/granny.js'), g = cast('granny'), yard = art(), U = .85, V = () => new THREE.Vector3();
+  const shawl = outside(yard.shawl[0]), egg = outside(yard.body[0]), off = p => Math.min(shawl(p), egg(p));
+  const names = Object.keys(g.joints), { position, skinIndex } = g.body.geometry.attributes, bones = g.body.skeleton.boneInverses, rest = V().setFromMatrixPosition(bones[names.indexOf('chest')].clone().invert());
+  /* the corners of a wing by their place on the wing of the yard: how far down it, and which way from its middle: -1 its back edge, 1 its front edge */
+  const wing = s => { const root = V().setFromMatrixPosition(bones[names.indexOf('wing' + s)].clone().invert()), own = names.map((n, i) => ['wing' + s, 'bend' + s, 'bow' + s, 'tip' + s].includes(n) ? i : -1);
+    const all = []; for (let k = 0; k < position.count; k++) if (own.includes(skinIndex.getX(k))) all.push({ k, p: V().fromBufferAttribute(position, k).sub(root).divideScalar(U) });
+    return [.02, -.25, -.425, -.6, -.86].map(y => { const ring = all.filter(c => Math.abs(c.p.y - y) < .001), z = ring.map(c => c.p.z), x = ring.map(c => c.p.x * (s === 'L' ? 1 : -1)); return { front: ring[z.indexOf(Math.max(...z))].k, back: ring[z.indexOf(Math.min(...z))].k, face: ring[x.indexOf(Math.max(...x))].k }; }); };
+  const W = { L: wing('L'), R: wing('R') }, at = k => g.joints.chest.worldToLocal(g.body.getVertexPosition(k, V())).divideScalar(U);
+  assert.ok(rest.y > .5);
+  const FEET = NAMES.filter(n => !['sit', 'knit', 'give'].includes(n));
+  for (const name of FEET) for (let t = 0; t < 8; t += .25) {
+    for (let i = 0; i < 4; i++) g.strike(name, t + i / 100);
+    g.root.updateMatrixWorld(true); g.body.skeleton.update();
+    for (const s of ['L', 'R']) {
+      const R = W[s].map(r => ({ front: at(r.front), back: at(r.back) })), root = off(R[0].front.clone().lerp(R[0].back, .5));
+      assert.ok(root < .04, `${name} at ${t}: the root of her ${s} wing is ${(root * U * 100).toFixed(1)} cm beside the shawl`);
+      /* from its widest place on, both edges are over the wool and the egg, all the way to the tip: no hem goes through it */
+      for (const edge of ['front', 'back']) for (let i = 1; i < 4; i++) for (let k = 0; k <= 8; k++) { const d = off(R[i][edge].clone().lerp(R[i + 1][edge], k / 8)); assert.ok(d > -.03, `${name} at ${t}: the ${edge} edge of her ${s} wing is ${(-d * U * 100).toFixed(1)} cm in the wool`); }
+      if (['idle', 'walk', 'stuck', 'sleep', 'sad'].includes(name)) { const tip = R[4].front; assert.ok(off(tip) < .27, `${name}: a hanging wing lies along her, its tip is ${(off(tip) * U * 100).toFixed(0)} cm off`); }
+    }
+    assert.ok(Math.abs(g.joints.tail.scale.x - 1) < 1e-9, `${name}: her tail is there`);
+  }
+  g.strike('idle', 0); g.strike('idle', 0); g.root.updateMatrixWorld(true); g.body.skeleton.update();
+  /* seen from in front a hanging wing is a bow round her: it turns a little at each of its rings and nowhere much, as an elbow would */
+  for (const [s, side] of [['L', 1], ['R', -1]]) {
+    const line = W[s].map(r => at(r.face)), way = line.slice(1).map((p, i) => Math.atan2(side * (p.x - line[i].x), line[i].y - p.y) * 180 / Math.PI), bends = way.slice(1).map((a, i) => way[i] - a);
+    assert.ok(bends.every(b => b > 5 && b < 32), `the bends of her ${s} wing, from the shoulder down: ${bends.map(b => b.toFixed(0))} degrees`);
+  }
+  const tail = []; for (let k = 0; k < position.count; k++) if (names[skinIndex.getX(k)] === 'tail') tail.push(at(k));
+  const end = tail.reduce((a, b) => b.z < a.z ? b : a);
+  assert.ok(end.z < -.62 && end.y < -.1 && end.y > -.6 && egg(end) > .1, `it points back from under the knit, ${end.toArray().map(v => v.toFixed(2))}`);
+  assert.ok(tail.some(p => egg(p) < 0), 'and grows out of the egg');
+
+  /* on a seat she is the one of the kerb: no tail, and her wings straight, each corner where the yard has it */
+  g.strike('knit', 0, { seat: .45 }); for (let i = 0; i < 8; i++) g.strike('knit', 0, { seat: .45 });
+  g.root.updateMatrixWorld(true); g.body.skeleton.update();
+  assert.ok(g.joints.tail.scale.x < .01, 'no tail to sit on');
+  for (const [s, side] of [['L', 1], ['R', -1]]) {
+    const stitch = g.joints['wing' + s].rotation.x + 64 * Math.PI / 180, m = new THREE.Matrix4().compose(V().set(side * .42, .42, .14), new THREE.Quaternion().setFromEuler(new THREE.Euler(-64 * Math.PI / 180 + stitch, 0, -side * 22 * Math.PI / 180)), V().set(1, 1, 1));
+    assert.ok(Math.abs(stitch) < .11);
+    const want = []; for (let i = 0; i < yard.wing[0].pos.length; i += 3) want.push(V().fromArray(yard.wing[0].pos, i).applyMatrix4(m));
+    for (const [i, r] of W[s].entries()) for (const k of ['front', 'back']) {
+      const p = at(r[k]), flat = i === 2 && at(W[s][1][k]).lerp(at(W[s][3][k]), .5);   /* the ring she has more lies in the straight line between its neighbours */
+      assert.ok(flat ? flat.distanceTo(p) < 1e-4 : want.some(q => q.distanceTo(p) < 1e-4), `her ${s} wing at her needles is not the wing of the yard`);
+    }
+  }
+});
+
+test('an eye of a crow or an owl lies flat on the side of its head: seen from in front and from the side, and nothing of it from behind', async () => {
+  painted();
+  const { head } = await import('../src/people/heads.js'), { person } = await import('../src/people/people.js'), grey = ['#000000', '#000000', '#000000', '#000000'];
+  for (const species of ['crow', 'owl']) {
+    const parts = [], k = head(species, { S: 1, C: { fur: grey, alt: grey }, look: {}, add: (joint, s, picture, m) => parts.push([joint, s, m]), base: [0, 0, 0] }), [eye] = k.eyes, turn = Math.atan2(eye.Z[0], eye.Z[2]) * 180 / Math.PI;
+    assert.ok(turn > 35 && turn < 60, `${species}: its eye looks ${turn.toFixed(0)} degrees to the side`);
+    assert.equal(eye.side, 1);
+    /* the skull by its outline, for whoever is behind it, straight or half to one side: the furthest it reaches there at each height */
+    const skull = parts.find(q => q[1] === k.skin)[1].pos, reach = (list, a, y0, y1) => { let far = -Infinity; for (let i = 0; i < list.length; i += 3) if (list[i + 1] >= y0 && list[i + 1] <= y1) far = Math.max(far, list[i] * Math.cos(a) + list[i + 2] * Math.sin(a)); return far; };
+    for (const [joint, s, m] of parts) if (joint === 'lidL' || joint === 'pupL' || joint === 'head' && s.pos.length === 8 * 9 && m && m.elements[12] > .1) {
+      const c = joint === 'head' ? [0, 0, 0] : eye.c, pos = []; for (let i = 0; i < s.pos.length; i += 3) { const v = new THREE.Vector3().fromArray(s.pos, i).applyMatrix4(m); pos.push(v.x + c[0], v.y + c[1], v.z + c[2]); }
+      for (const deg of [0, 20, 40]) assert.ok(reach(pos, deg * Math.PI / 180, -1, 2) < reach(skull, deg * Math.PI / 180, .1, .7) + .035, `${species}: from behind, ${deg} degrees aside, its ${joint} sticks out of its head`);
+    }
+    assert.ok(person({ species }).triangles <= 700);
+  }
+});
+
+test('a stork that sleeps has no black round its eyes: from some metres away a pale lid in a black patch is an eye wide open', async () => {
+  /* what a canvas is told to paint, colour by colour */
+  const used = []; const own = globalThis.document; globalThis.document = { createElement: () => { const c = { width: 1, height: 1 }, g = new Proxy({}, { get: (o, k) => k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'canvas' ? c : k === 'ellipse' ? () => used.push(o.fillStyle) : (() => g), set: (o, k, v) => { o[k] = v; return true; } }); c.getContext = () => g; return c; } };
+  try {
+    const { head } = await import('../src/people/heads.js'), grey = ['#111111', '#222222', '#333333', '#444444'], made = look => { used.length = 0; const parts = [], k = head('stork', { S: 1, C: { fur: grey, alt: grey }, look, add: (joint, s) => parts.push([joint, s]), base: [0, 0, 0] }); return { k, parts, black: used.includes('#2a2a34') }; };
+    const awake = made({}), nods = made({ face: { lids: .5 } }), asleep = made({ face: { lids: 1 } });
+    assert.ok(awake.black && nods.black && !asleep.black, 'the patch is there as long as the eye is');
+    assert.ok(awake.parts.some(([n]) => n === 'pupL') && !asleep.parts.some(([n]) => n === 'pupL') && asleep.parts.some(([n]) => n === 'lidL'), 'asleep: a lid, and nothing that looks');
+  } finally { globalThis.document = own; }
+});
+
+test('aboard: whoever is carried stands exactly there, over no floor and through a wall, and then goes on by himself', async () => {
+  const world = { floor: -3, solids: [box(-20, 20, 2, 2.3, -3, 4), box(-20, 20, 2.3, 9, -3, 1)] }, a = createActor({ id: 'fani', name: 'Η Φανή', model: model(), x: -5, z: 6, y: 1, scene: new THREE.Group(), world, shadow: false });
+  const at = { x: 0, y: .56, z: 0, yaw: 1 };
+  a.aboard(at);
+  let worst = 0;
+  /* a tenth of a second for each frame, as on a very slow computer: she does not sink into the deck in between */
+  for (let t = 0; t < 3; t += .1) { at.x = t; at.y = .56 + .04 * Math.sin(t); at.z = Math.max(0, t - 1) * 1.6; a.update(.1, t, { x: at.x + .3, y: at.y, z: at.z, moving: true }); worst = Math.max(worst, Math.hypot(a.x - at.x, a.y - at.y, a.z - at.z), Math.abs(a.yaw - 1), Math.abs(a.model.root.position.y - at.y)); }
+  assert.ok(worst < 1e-9, `never beside it, not even by a push or a wall: ${worst}`);
+  a.place(3, 4, Math.PI, 1); at.x = 50; play([a], .5);
+  assert.ok(near(a, 3, 1, 4), `off it, on the quay: ${where(a)}`);
+  a.aboard(at); a.update(1 / 60, 9, null); assert.equal(a.x, 50);
+  /* in the air between a boat and a pier its shadow is on the water, and not under its feet */
+  { painted(); const scene = new THREE.Group(), e = createActor({ id: 'e', model: model(), x: 0, z: 0, scene, world: { solids: [] } }), on = { x: 1, y: 1.4, z: 2, yaw: 0, ground: 0 }, m = new THREE.Matrix4(), low = () => { scene.getObjectByName('shadows').getMatrixAt(0, m); return m.elements[13]; };
+    e.aboard(on); e.update(1 / 60, 0, null); assert.ok(Math.abs(low() - .015) < 1e-6 && e.model.root.position.y === 1.4, `${low()}`);
+    on.ground = undefined; e.update(1 / 60, .1, null); assert.ok(Math.abs(low() - 1.415) < 1e-6, 'and without a word about it at its feet'); e.remove(); }
+  at.x = 3; at.y = 1; at.z = 5; a.update(1 / 60, 9.1, null);
+  const w = send(a, 6, 5, { run: true });
+  await null;
+  assert.ok(w.there === true && near(a, 6, 1, 5), `sent away, she walks from where she was: ${where(a)}`);
 });

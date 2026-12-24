@@ -1,0 +1,92 @@
+/* Puts the places of the far country (south, west, north, near, folk: docs/country.md) into country.js. What stands still is made once and kept for every
+   region; what moves is made for each. One mesh for every p.part(), and one object each for all wires, all lamps and all smoke together.
+   Everybody who moves (p.folk, people.js) is one mesh for each side of the hill. */
+import * as THREE from 'three';
+import { kit } from './kit.js';
+import { crowd } from './people.js';
+import * as south from './south.js';
+import * as west from './west.js';
+import * as north from './north.js';
+import * as near from './near.js';
+import * as folk from './folk.js';
+
+const PLACES = { south, west, north, near, folk }, KEPT = new Map();
+const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+const geometry = lists => { const g = new THREE.BufferGeometry(); for (const [n, [list, size]] of Object.entries(lists)) g.setAttribute(n, new THREE.Float32BufferAttribute(list, size)); g.computeBoundingSphere(); return g; };
+
+/** The heap that build() gets: one or more heaps of country.js, and what is no triangle. */
+function gather(heap, bake) {
+  const parts = [], wires = { pos: [], col: [], far: [] }, lamps = [], smoke = [], folk = [];
+  let now;
+  const p = {
+    part(name) { now = parts.find(q => q.name === name)?.heap; if (!now) parts.push({ name, heap: now = heap(bake) }); return p; },
+    get size() { return parts.reduce((n, q) => n + q.heap.size, 0); },
+    get sizes() { return Object.fromEntries(parts.map(q => [q.name, q.heap.size])); },
+    tri(...a) { now.tri(...a); return p; }, quad(...a) { now.quad(...a); return p; }, add(...a) { now.add(...a); return p; },
+    wire(pts, { tint = '#5d5066', far = 700 } = {}) { const c = rgb(tint); for (let i = 1; i < pts.length; i++) { wires.pos.push(...pts[i - 1], ...pts[i]); wires.col.push(...c, ...c); wires.far.push(far, far); } return p; },
+    lamp(x, y, z, { r = .6, on = null, tint = '#ffe39a' } = {}) { lamps.push({ x, y, z, r, on, tint }); return p; },
+    smoke(x, y, z, { size = 1 } = {}) { smoke.push([x, y, z, size]); return p; },
+    folk(x, z, o = {}) { folk.push({ x, z, ...o }); return p; }
+  };
+  return { p, done: () => ({ parts: parts.filter(q => q.heap.size).map(q => ({ name: q.name, size: q.heap.size, shape: q.heap.geometry() })), wires, lamps, smoke, folk }) };
+}
+
+export function raise({ self, heap, bake, put, dress, air, glsl, mesh }) {
+  const all = Object.entries(PLACES).map(([name, place]) => {
+    const key = place.own ? `${name} ${self}` : name;
+    if (!KEPT.has(key)) { const g = gather(heap, bake); g.p.part(name); place.build(kit, g.p, { self }); KEPT.set(key, g.done()); }
+    return KEPT.get(key);
+  });
+  for (const { parts } of all) for (const { name, shape } of parts) put(new THREE.Mesh(shape, dress(shape))).name = `far ${name}`;
+
+  const pos = all.flatMap(a => a.wires.pos);
+  if (pos.length) {
+    const m = new THREE.ShaderMaterial({
+      vertexColors: true, uniforms: air,
+      vertexShader: `uniform vec3 tint; attribute float reach; varying vec3 c; ${glsl} void main() { vec4 w = modelMatrix * vec4(position, 1.); vec3 a; float h = airy(w.xyz - cameraPosition, a); c = mix(color * tint, a, h); gl_Position = distance(w.xyz, cameraPosition) > reach ? vec4(9., 9., 9., 1.) : placedFar(w); }`,
+      fragmentShader: 'varying vec3 c; void main() { gl_FragColor = vec4(c, 1.); }'
+    });
+    put(new THREE.LineSegments(geometry({ position: [pos, 3], color: [all.flatMap(a => a.wires.col), 3], reach: [all.flatMap(a => a.wires.far), 1] }), m)).name = 'far lines';
+  }
+
+  const lamps = all.flatMap(a => a.lamps), words = [...new Set(lamps.map(l => l.on))], burn = { value: words.map(() => 0) }, lines = { value: 360 };
+  const sized = o => { o.onBeforeRender = r => { lines.value = r.domElement.height; }; return o; };
+  if (lamps.length) {
+    const m = new THREE.ShaderMaterial({
+      vertexColors: true, depthWrite: false, transparent: false, blending: THREE.CustomBlending, uniforms: { burn, lines },
+      vertexShader: `uniform float burn[${words.length}], lines; attribute vec2 more; varying vec3 c; void main() { vec4 p = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); p.z = p.w - .83; c = color; gl_Position = burn[int(more.y + .5)] > .02 ? p : vec4(9., 9., 9., 1.); gl_PointSize = max(lines / 120., more.x * lines * 2.6 / p.w); }`,
+      fragmentShader: 'varying vec3 c; void main() { float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(c, d < .5 ? 1. : d < 1. ? .3 : 0.); }'
+    });
+    sized(put(new THREE.Points(geometry({ position: [lamps.flatMap(l => [l.x, l.y, l.z]), 3], color: [lamps.flatMap(l => rgb(l.tint)), 3], more: [lamps.flatMap(l => [l.r, words.indexOf(l.on)]), 2] }), m), { cull: false, at: 'late' })).name = 'far lamps';
+  }
+
+  /* Smoke goes on rising, whatever else stands still: seven round puffs over each chimney, a step four times a second. It leans with the wind from the
+     west, gets thin on the way and goes away dot by dot: what ends in a point is a flame and no smoke. */
+  const smoke = all.flatMap(a => a.smoke), now = { value: 0 }, N = 7;
+  if (smoke.length) {
+    const m = new THREE.ShaderMaterial({
+      uniforms: { ...air, lines, now, puff: { value: new THREE.Color(kit.K.smoke) } },
+      vertexShader: `uniform float lines, now; uniform vec3 tint, puff; attribute vec3 more; varying vec3 c; varying float old; ${glsl}
+        void main() { float t = fract(more.x + now + more.y), s = more.z; vec3 q = position + s * vec3(t * t * 15. + sin(t * 9. + more.y * 40.) * .5 * t, t * 9. + t * (1. - t) * 5., t * 3.); vec4 w = modelMatrix * vec4(q, 1.); vec3 a; float h = airy(w.xyz - cameraPosition, a);
+          old = t; c = mix(puff * tint, a, min(.86, h + .1 + t * .75)); gl_Position = placedFar(w); gl_PointSize = s * (.8 + 1.7 * t) * projectionMatrix[1][1] * lines / gl_Position.w; }`,
+      fragmentShader: `varying vec3 c; varying float old; void main() { vec2 p = mod(floor(gl_FragCoord.xy), 2.); if (length(gl_PointCoord - .5) > .5 || old > .5 + .11 * (p.x + 2. * abs(p.x - p.y) + 1.)) discard; gl_FragColor = vec4(c, 1.); }`
+    }), list = smoke.flatMap(([x, y, z, size], k) => Array.from({ length: N }, (_, i) => ({ q: [x, y, z], more: [i / N, k * .37 % 1, size] })));
+    sized(put(new THREE.Points(geometry({ position: [list.flatMap(l => l.q), 3], more: [list.flatMap(l => l.more), 3] }), m), { cull: false })).name = 'far chimneys';
+  }
+
+  /* Everybody: people.js. One mesh for the west, the south, the east and the north, as one sees them from the hill. */
+  /* not in the region that is there itself: its own people stand in it */
+  const HERE = { plain: ({ x, z }) => x > -140 && z < -52 && z > -176 && x < 98 }[self], crowds = HERE ? `crowds ${self}` : 'crowds';
+  if (!KEPT.has(crowds)) {
+    const side = ({ x, z, act }) => { if (act === 'row' || z > -100 && x < (z < 0 ? 40 : 0)) return 3;   /* what one sees with the tower */ const a = (Math.atan2(x - 80, z) / Math.PI * 180 + 405) % 360; return Math.floor(a / 90); }, sides = [[], [], [], []]; for (const f of all.flatMap(a => a.folk)) if (!HERE?.(f)) sides[side(f)].push(f);
+    KEPT.set(crowds, sides.map((l, i) => { if (!l.length) return null; const c = crowd(l, { bake, ground: kit.ground }), g = new THREE.BufferGeometry(), [a, b, d, e, f, h] = c.box, place = new THREE.BufferAttribute(new Float32Array(c.corners * 3), 3); place.setUsage(THREE.DynamicDrawUsage);
+      g.setAttribute('position', place); g.setAttribute('color', new THREE.Float32BufferAttribute(c.color, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c.corners * 2).fill(.01), 2)); g.setIndex(c.index); g.boundingBox = new THREE.Box3(new THREE.Vector3(a, d, f), new THREE.Vector3(b, e, h)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); return { g, pose: c.pose, name: ['south', 'east', 'north', 'west'][i] }; }));
+  }
+  const people = KEPT.get(crowds).filter(Boolean).map((c, i) => { const m = put(new THREE.Mesh(c.g, dress(c.g))); m.name = `far people ${c.name}`; m.userData.moves = true; return { ...c, m, i, beat: null }; });
+  /* Each side has its own moment in the fifth of a second, so that no frame has to pose them all. */
+  const live = (time, lit) => { for (const q of people) { const beat = Math.floor(time * 5 + q.i / 4); if (beat === q.beat || q.beat !== null && !q.m.visible) continue; q.beat = beat; q.pose(q.g.attributes.position.array, time, lit); q.g.attributes.position.needsUpdate = true; } };
+
+  const ticks = [];
+  for (const [name, place] of Object.entries(PLACES)) place.live?.(kit, { self, mesh: (n, fill) => { const m = mesh(fill, { name: `${name} ${n}` }); m.userData.moves = true; return m; }, tick: fn => ticks.push(fn) });
+  return { tick(time, lit) { now.value = Math.floor(time * 4) / 4 / 9; live(time, lit); words.forEach((w, i) => { burn.value[i] = !w || lit[w] ? 1 : 0; }); for (const fn of ticks) fn(time, lit); } };
+}

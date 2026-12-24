@@ -33,7 +33,7 @@ export function watch(game, { slow = false } = {}) {
   });
   listen(ui, 'toast', (_, t) => { tell('toast', { what: t.kind, title: t.title ?? '', text: t.text ?? '' }); });
   /* The goal line, whenever its words change: what the game wants of the player now. */
-  listen(ui, 'goal', (changed, text) => { if (changed) tell('goal', { text: text ?? null }); });
+  listen(ui, 'goal', (changed, text, _, o) => { if (changed) tell('goal', { text: text ?? null, want: o?.want ?? null, why: o?.why ?? null }); });
   listen(ui, 'bars', (_, on, o) => { bars = on ? { skip: !!o?.skip } : null; });
   listen(game.audio, 'play', (_, name) => { if (name !== 'step' && name !== 'letter') heard[name] = (heard[name] ?? 0) + 1; });
   listen(game, 'scene', (end, id, _, o) => { arrived(); scenes.set(id, { free: !!o?.free }); const over = () => scenes.delete(id); end?.then?.(over, over); });

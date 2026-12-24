@@ -9,7 +9,8 @@
                                        end(whole): it is over. whole is false if something else cut it short
      push(m, vx, vy, vz)               thrown or shoved: from now on it moves like this, and for a moment the legs can do little about it
      fly(m, to, secs, { arc, pose, done })   through the air to { x, y, z }, through anything: nothing stops it and the player waits.
-                                       arc: metres it rises above the straight line. pose: 'fly' beats its wings, 'drift' only hangs
+                                       arc: metres it rises above the straight line. pose: 'fly' beats its wings, 'drift' only hangs,
+                                       'duck' goes along the ground, flat (arc: 0)
      put(m, x, z, yaw, y)   face(m, x, z)   freeze(m, true | 'calm' | false)   m.rate (speed, 1 as usual)
      m.jumps = false                   it stays on the ground. main.js still tells the place about the key
      quit(m)                           nobody will drive it again, because the player has left the place: its flight and its move

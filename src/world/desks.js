@@ -1,9 +1,8 @@
-/* Every desk and chair of classroom K25, carried out so the floor could dry, and stacked the only way
-   a stack is allowed to be touched: from the top. Where each piece stands, and when it leaves, is in layout.js (PILE).
+/* Desks and chairs of the department: the pieces themselves, which stand in classroom Κ25 too, and the pile of old ones that is in the way to
+   the arcade. The pile has nothing to do with the class and never changes in the game. Where each piece of it stands is in layout.js (PILE).
      furniture()        the pieces themselves, also used indoors
      createPile(bake)   { group, set(step), step, triangles }: the pile as two objects that draw less and less.
-                        set(step): how many desks have gone back, 0 to STEPS
-     pileSays(step)     what the pigeon makes of it when it leans on it */
+                        set(step): how many desks are gone, 0 to STEPS: only the checks ask for that, to look at what is behind it */
 import { batch, flat } from '../engine/batch.js';
 import { dice, fill } from '../engine/paint.js';
 import { pose } from '../engine/shapes.js';
@@ -45,8 +44,8 @@ function pictures() {
 }
 
 let kit = null;
-/** { material, desk, bare, carved, chair }: each piece is { wood, legs }. Wood takes the outline, legs do not need one.
-    A desk is 1.2 long (x) and .45 deep, .76 high. `bare` has lost the board at the front. A chair's back is at -z. */
+/** { material, desk, bare, carved, chair, stool }: each piece is { wood, legs }. Wood takes the outline, legs do not need one.
+    A desk is 1.2 long (x) and .45 deep, .76 high. `bare` has lost the board at the front. A chair's back is at -z, and a stool is a chair without one. */
 export function furniture() {
   if (kit) return kit;
   const { map, at } = pack(pictures(), 128), leg = (x, z, y0, y1, r = .027) => pipe([[x, y0, z, r], [x, y1, z, r]], 3, at.tube, { ends: [null, null], smooth: false });
@@ -57,7 +56,8 @@ export function furniture() {
     wood: join(crate(-.2, .2, .43, .465, -.2, .2, { all: at.seat }), crate(-.2, .2, .62, .85, -.22, -.185, { all: part(at.seat, 0, 0, 1, .55) })),
     legs: join(leg(-.18, .18, 0, .43, .022), leg(.18, .18, 0, .43, .022), leg(-.18, -.2, 0, .85, .022), leg(.18, -.2, 0, .85, .022))
   };
-  return kit = { at, material: flat(map), desk: desk(at.board), bare: { wood: top, legs }, carved: desk(at.carved), chair };
+  const stool = { wood: crate(-.2, .2, .43, .465, -.2, .2, { all: at.seat }), legs: join(...[[-.18, .18], [.18, .18], [-.18, -.18], [.18, -.18]].map(([x, z]) => leg(x, z, 0, .43, .022))) };
+  return kit = { at, material: flat(map), desk: desk(at.board), bare: { wood: top, legs }, carved: desk(at.carved), chair, stool };
 }
 
 /* ---------- The pile ---------- */
@@ -87,16 +87,4 @@ export function createPile(bake) {
     }
   };
   return pile;
-}
-
-/** Lines for the barrier 'desks' at this step, in the shape of src/content/talk.js. The second one knows how high the top is. */
-export function pileSays(step) {
-  const last = step >= STEPS - 1, top = 'Σε στοίβα πειράζεις μόνο το πάνω πάνω. Και το πάνω πάνω είναι ';
-  return [
-    { text: last ? 'Η κάτω σειρά, από την κολόνα ως τον τοίχο. Με καρέκλες ανάποδα σε κάθε θρανίο.'
-      : step ? 'Τα θρανία της Κ25 που δεν γύρισαν ακόμα. Όποιος γυρίζει στην τάξη παίρνει το δικό του.'
-        : 'Όλα τα θρανία της Κ25, το ένα πάνω στο άλλο. Βγήκαν για να στεγνώσει η αίθουσα.' },
-    { text: last ? 'Ούτε από πάνω περνάς, ούτε από κάτω. Τα πόδια από τις καρέκλες σού φτάνουν ως το στήθος.' : top + (step < 5 ? 'στα τρία μέτρα.' : 'στα δύο μέτρα.') },
-    { text: 'Κάποιος έχει χαράξει σε ένα: «Φέτος τελειώνω. 1998».' }
-  ];
 }

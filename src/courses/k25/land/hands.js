@@ -21,7 +21,7 @@ const TIGHT = 17, WIDE = 45;
 /* How far from a plate a foot may pass and still have meant it. EDGE: beside the right one. NEAR: when he then arrives on the right disc. */
 const EDGE = .3, NEAR = 1.1;
 /* Seconds on a plate that does not count before he is told: whoever only crosses it on his way has not chosen it. */
-const PAUSE = .45;
+const PAUSE = .7;
 
 export function createHands(machine, { plan, yours = {}, on = {}, lead = null } = {}) {
   const key = (from, letter) => `${from} ${letter}`, ids = machine.states.map(q => q.id), alphabet = [...machine.alphabet], tell = (name, ...a) => on[name]?.(...a);

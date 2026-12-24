@@ -1,7 +1,7 @@
 /* The pigeon's animation: key poses, one for every sixteenth of a second. Angles in degrees, lengths in the pigeon's
    own units (it is 2.4 units tall). No three.js here, so the tests can read the poses.
 
-   ACTS    what the legs do by themselves: run idle jump slip reel frozen thaw, and fly drift in the air (hero.fly). pose(u, m): the whole body at u (0 to 1)
+   ACTS    what the legs do by themselves: run idle jump slip reel frozen thaw, and fly drift duck while hero.fly has it. pose(u, m): the whole body at u (0 to 1)
    MOVES   what is played on top, when somebody asks: peck throw cheer sad sit hurt (src/game/hero.js), and at a desk: seat sat nap doze alight
            still: the whole body, and the player waits. Otherwise only the top half, and the legs go on running.
            parts: [{ n: poses, t: table, loop: 'time' (for secs) | 'air' (until it lands) }]
@@ -249,6 +249,14 @@ export const ACTS = {
     swing: [at([20, 8, -8, 6], u), at([-8, 6, 20, 8], u)], flare: [at([128, 140, 130, 118], u), at([130, 118, 128, 140], u)],
     tie: at([104, 116, 122, 112], u), tail: at([96, 88, 98, 104], u), splay: 9
   }) },
+  /* Under something low: folded flat, the neck stretched out before it and the wings along its sides, with short quick steps. Nothing of it is higher than 1 m. */
+  duck: { loop: .3, pose: u => ({
+    hips: at([.66, .6, .66, .6], u),
+    feet: [0, .5].map(o => ({ z: .3 * Math.cos((u + o) * Math.PI * 2), y: G + Math.max(0, .2 * Math.sin((u + o) * Math.PI * 2)), pitch: 16 * Math.sin((u + o) * Math.PI * 2) })),
+    lean: at([70, 74, 70, 74], u), twist: at([5, 0, -5, 0], u), roll: 0, squash: at([.96, .92, .96, .92], u),
+    headX: at([44, 50, 44, 50], u), headY: 0, bob: at([.06, 0, .06, 0], u), reach: 1.04,
+    swing: [-6, -6], flare: [9, 9], tie: at([64, 74, 64, 74], u), tail: at([22, 16, 22, 16], u)
+  }) },
   /* Losing its footing on the wet floor. Feet pedal forwards, body leans back, wings paddle. */
   slip: { loop: .5, pose: slip },
   /* The same when somebody has pushed it: the feet run after the body, so they do not skate. */
@@ -276,7 +284,7 @@ export function phase(m) {
   if (m.act === 'run') return m.stride % 1;
   if (m.act === 'slip' || m.act === 'reel') return t / .5 % 1;
   if (m.act === 'idle') return t % 1;
-  if (m.act === 'fly' || m.act === 'drift') return t / ACTS[m.act].loop % 1;
+  if (m.act === 'fly' || m.act === 'drift' || m.act === 'duck') return t / ACTS[m.act].loop % 1;
   if (m.act === 'land') return Math.min(.95, .78 + t);
   const u = .27 + t;
   return u < .7 ? u : .5 + (u - .5) % .2; /* still falling: keep flapping */

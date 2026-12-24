@@ -1,7 +1,7 @@
 /* The books of the world as things one picks up (docs/places/coast.md, 7). For whoever builds a place:
 
      import { collectBook, hasBook, openBook } from '../../../ui/books.js';
-     { id: 'book-words', x, z, w, d, reach, verb: 'Πάρε', title: 'Εγχειρίδιο', when: () => !hasBook(game, 'words'), do: () => collectBook(game, 'words') }
+     { id: 'book-words', x, z, w, d, reach, verb: 'Πάρε', title: 'Βιβλίο', when: () => !hasBook(game, 'words'), do: () => collectBook(game, 'words') }
 
      collectBook(game, id) → true the first time   it goes into the notebook, on its sheet «Βιβλία», with a sound, and a slip on the
                   screen says so and offers to open it at once: key B, or a press on the slip. The slip goes by itself
