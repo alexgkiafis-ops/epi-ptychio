@@ -3,7 +3,7 @@
      hasBag()     has the player got it? True for good, in every place and after closing the page
      takeBag(game)   now he has: it is on his back, it sounds, and it is remembered. Does nothing the second time
      wear(game)   puts it on his back if it is his. The yard does it at the start, so nobody else has to
-   goneAhead(), leave(): has granny left the yard for the village? She leaves when the player walks into Κ25. */
+   goneAhead(), leave(): has the player been in Κ25 before? */
 import { save } from '../game/save.js';
 
 const mem = () => save.course('campus').places.yard ??= {};   /* what the yard remembers: game.mem there. `pack`, because `bag` was the one with the envelopes */

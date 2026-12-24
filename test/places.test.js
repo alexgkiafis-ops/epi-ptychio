@@ -349,7 +349,7 @@ test('our own test places are never on the list of the game', async () => {
 
 /* The first minute of the game (docs/places/coast.md, 6.0): granny sits near the start and calls nobody, the goal line says where to go, she
    tells what has happened and hands the bag over. None of it is a lock: whoever walks past her walks in. */
-test('granny tells it, hands the bag over, says where to go, and has left once the player has been in Κ25', async () => {
+test('granny tells it, hands the bag over, says where to go, and is still there when he comes back from Κ25', async () => {
   const said = [], went = [], bags = [], seen = [], goals = [], granny = { at: { x: -.4, y: 1.6, z: 4.2 }, has: yes => seen.push(['has', yes]), here: yes => seen.push(['here', yes]), offer: yes => seen.push(['offer', yes]), giving: false, busy: false, give(to, done) { seen.push(['give']); done(); } };
   const now = { saved: 0, seats: 12, bar: 0 }, mem = save.course('campus').places.yard = {}, rest = () => new Promise(r => setTimeout(r));
   const game = { mem, keep() {}, hero: { x: 0, y: 0, z: 3, bag: yes => bags.push(yes) }, say: l => said.push(l), scene: async (id, f) => { await f({ say: async (who, text) => { assert.equal(who, granny); said.push(text); } }); }, goal: (t, o) => { if (t !== goals.at(-1)?.[0]) goals.push([t, o.at]); }, sound() {}, shake() {}, label: () => ({ remove() {} }), resume: c => went.push(c), fetch() {}, audio: { near() {} }, ui: { saying: false }, mode: 'play', progress: () => now };
@@ -370,5 +370,6 @@ test('granny tells it, hands the bag over, says where to go, and has left once t
   for (const l of [...GRANNY.first, ...GRANNY.then, ...GRANNY.turns]) assert.ok(l.split(' ').length <= 11, l);
   door.do(); assert.deepEqual([went, mem.gone], [['k25'], true]);
   place.start('k25'); run(1);
-  assert.ok(!talk.when() && seen.slice(-3).some(([w, yes]) => w === 'here' && !yes), 'then she is in the village'); assert.equal(goals.at(-1)[0], GRANNY.goals.door);
+  assert.ok(talk.when() && !seen.some(([w, yes]) => w === 'here' && !yes), 'she never leaves'); assert.equal(goals.at(-1)[0], GRANNY.goals.door);
+  for (const line of [GRANNY.back, GRANNY.turns.at(-1)]) { talk.do(); await rest(); assert.equal(said.at(-1), line, 'and always has a word for him'); }
 });

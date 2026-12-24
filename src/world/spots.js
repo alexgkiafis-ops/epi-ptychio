@@ -31,34 +31,35 @@ const van = id => VANS.find(v => v.id === id), driver = van('driver'), parked = 
 /** Granny, the bag, and what is to be done in the yard (docs/places/coast.md, 6.0). She sits on the kerb near the place where the game starts
     and calls nobody: the goal line says to talk to her. Then she tells what has happened, line by line, holds the bag out, and as soon
     as it has been taken she says where to go. None of it is needed to go through the door: whoever walks past her gets the
-    bag in the village. That is where she is once the player has been in Κ25, and only her wool stays on the kerb.
-    → { start(), update(dt), off(), spot }   off: the player leaves for Κ25, and she for the village */
+    bag in the village. She never leaves: whoever comes back from Κ25 finds her sitting here again, and she always has a word for him.
+    → { start(), update(dt), off(), spot }   off: the player leaves for Κ25 */
 const FAR = 6.5;   /* metres. Whoever has gone this far is not listening any more */
 function grannyOf(game, granny) {
   const mem = game.mem, { goals, turns } = GRANNY, { at } = granny, over = (p, up) => ({ at: { x: p.x, y: p.y + up, z: p.z } });
   const TO = { talk: over(at, .75), bag: over(at, .75), door: over({ x: K25.x, y: K25.h, z: K25.z + .1 }, 1.5) };
-  const near = () => Math.hypot(game.hero.x - at.x, game.hero.z - at.z) < FAR, offers = () => !!mem.told && !hasBag() && !goneAhead();
-  let stitch = 1;
+  const near = () => Math.hypot(game.hero.x - at.x, game.hero.z - at.z) < FAR, offers = () => !!mem.told && !hasBag();
+  let stitch = 1, greeted = false;
   /** Her lines, each when the one before has been read. true: all of them were heard. */
   const tell = (id, lines, done) => game.scene(id, async s => { for (const line of lines) { if (!near()) return; await s.say(granny, line); } done?.(); }, { free: true });
   function take() { granny.give(game.hero, () => { takeBag(game); tell('door', GRANNY.then); }); }
   function talk() {
     if (!mem.told) return tell('first', GRANNY.first, () => { mem.told = true; game.keep(); granny.offer(true); });
     if (offers()) return take();
+    if (goneAhead() && !greeted) { greeted = true; return tell('back', [GRANNY.back]); }
     const n = mem.talks ?? 0;
     mem.talks = n + 1; game.keep();
     return tell('turn', [turns[Math.min(n, turns.length - 1)]]);
   }
   return {
-    start() { const gone = goneAhead(); granny.here(!gone); granny.has(!hasBag()); granny.offer(offers()); wear(game); },
+    start() { greeted = false; granny.here(true); granny.has(!hasBag()); granny.offer(offers()); wear(game); },
     off() { leave(game); },
     update(dt) {
       const now = goneAhead() || hasBag() ? 'door' : mem.told ? 'bag' : 'talk';
       game.goal(goals[now], TO[now]);
       /* Two needles, never quite in time. They stop while she talks, and while she holds the bag out. */
-      if ((stitch -= dt) <= 0) { stitch = .55 + Math.random() * .9; if (!goneAhead() && !game.ui.saying && !granny.busy) game.sound('needles', { x: at.x, z: at.z, far: 5 }); }
+      if ((stitch -= dt) <= 0) { stitch = .55 + Math.random() * .9; if (!game.ui.saying && !granny.busy) game.sound('needles', { x: at.x, z: at.z, far: 5 }); }
     },
-    spot: { id: 'granny', x: granny.seat?.x ?? at.x, z: granny.seat?.z ?? at.z, reach: 2, verb: () => offers() ? GRANNY.bag.verb : GRANNY.verb, title: () => offers() ? GRANNY.bag.title : GRANNY.title, when: () => !goneAhead() && !granny.giving, do: talk }
+    spot: { id: 'granny', x: granny.seat?.x ?? at.x, z: granny.seat?.z ?? at.z, reach: 2, verb: () => offers() ? GRANNY.bag.verb : GRANNY.verb, title: () => offers() ? GRANNY.bag.title : GRANNY.title, when: () => !granny.giving, do: talk }
   };
 }
 

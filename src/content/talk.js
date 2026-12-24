@@ -64,7 +64,7 @@ export const THINGS = {
 /** Γιαγιά, on the kerb of the bed with the big trees (src/world/granny.js). In the order somebody needs it who knows nothing: who she is,
     what has happened, what is asked of him, where he goes. One fact in a line (docs/places/coast.md, 6.0).
     first: to whoever talks to her. Then she holds out the bag. then: as soon as he has taken it. turns: for whoever stays with her, one for
-    each E, the last one from then on. goals: what the goal line says in the yard. */
+    each E, the last one from then on. back: the first thing, to whoever comes back from Κ25. goals: what the goal line says in the yard. */
 export const GRANNY = {
   title: 'Γιαγιά', verb: 'Μίλα', bag: { title: 'Τσάντα', verb: 'Πάρε' },
   first: [
@@ -81,6 +81,7 @@ export const GRANNY = {
     'Το πλεκτό; Κασκόλ. Δεν έχω αποφασίσει για ποιον.',
     'Πήγαινε, παιδί μου. Έφαγες, έτσι;'
   ],
+  back: 'Σε πρόλαβα. Ξέρω πιο σύντομο δρόμο.',
   goals: { talk: 'Μίλα στη γιαγιά σου, στο παρτέρι δίπλα σου', bag: 'Πάρε την τσάντα από τη γιαγιά', door: 'Μπες στην Κ25: η πόρτα με το φως' }
 };
 

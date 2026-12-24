@@ -126,6 +126,12 @@ async function start() {
   }
   const mood = () => audio.mood(here.place.mood ?? PLACES[here.name].mood);
 
+  /** Has a newer version come out since this page was opened? Then a place may be missing because its file has another name by now, and
+      not because of the network. tools/release.mjs keeps the old files for some days, so this is for a page that was open for very long. */
+  const outdated = async () => {
+    const mine = document.querySelector('script[type=module][src]')?.getAttribute('src');
+    try { const r = await fetch(location.pathname, { cache: 'no-store' }); return !!mine && r.ok && !(await r.text()).includes(mine); } catch { return false; }
+  };
   /** how: { at, from, with, again }, all optional. again: the place is told to restart() first (the menu's «Ξεκίνα πάλι»).
       The rest: at: { x, y, z, yaw, look } there, else where its spawn(from, with) says. from: the name
       of the place to come from, else the one the player is in. with: whatever start(from, with) of the place needs to know.
@@ -151,7 +157,7 @@ async function start() {
     } else { const p = spawn(old.place, name); hero.place(p.x, p.z, p.yaw, p.y); track(cam, old.place.world, feel(), 0, true); }
     state = 'play';
     if (there) { mood(); safe(there.place, 'start', from, o.with); warn(); }
-    else say({ text: 'Η πόρτα κόλλησε. Μάλλον φταίει το δίκτυο.' });
+    else say({ text: await outdated() ? 'Βγήκε καινούργια έκδοση του παιχνιδιού. Ανανέωσε τη σελίδα: η πρόοδός σου είναι κρατημένη.' : 'Η πόρτα κόλλησε. Μάλλον φταίει το δίκτυο.' });
     ui.curtain(false);
     return !!there;
   }

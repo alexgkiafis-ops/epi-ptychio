@@ -10,7 +10,7 @@
     "test": "node --test --test-concurrency=4 \"test/*.test.js\"",
     "check": "node tools/check.mjs",
     "fps": "node tools/fps.mjs",
-    "deploy": "npm test && vite build && vercel deploy dist --prod --yes --project epi-ptychio --scope papertrail4"
+    "deploy": "npm test && vite build && node tools/release.mjs"
   },
   "dependencies": {
     "three": "^0.188.0"

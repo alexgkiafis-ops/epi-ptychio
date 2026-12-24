@@ -34,8 +34,8 @@ export default async p => {
   await p.wait(1);
   await p.shot('coast');
 
-  await p.travel('yard');                // granny has gone ahead: only her wool is on the kerb
-  p.ok('she is in the village', !(await p.state()).near?.some?.(n => n.id === 'granny'));
-  await p.go(-1.8, 3.6); await p.look(80, 14); await p.wait(.6);
-  await p.shot('gone');
+  await p.travel('yard');                // granny sits where she sat, and has a word for whoever comes back
+  await p.use('granny');
+  p.ok('she is still there and talks to him', (await p.read()).length > 0);
+  await p.shot('back');
 };
