@@ -13,9 +13,19 @@ const SITE = 'https://epi-ptychio.vercel.app', DAYS = 5, MOST = 80, args = proce
 const dist = resolve(args.find(a => !a.startsWith('--')) ?? 'dist'), dry = args.includes('--dry'), more = args.filter(a => a.startsWith('--with=')).map(a => resolve(a.slice(7)));
 const fail = why => { console.error(`NOT PUBLISHED: ${why}`); process.exit(1); };
 const get = path => fetch(`${SITE}/${path}?${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(20000) });
+/** One file of the site. It cuts some connections off when it is asked for very many files, so whoever gets no answer asks again. */
+async function file(path, method = 'GET') {
+  for (let i = 0; i < 5; i++) {
+    const r = await fetch(`${SITE}/${path}`, { method, cache: 'no-store', signal: AbortSignal.timeout(20000) }).catch(() => null);
+    if (r?.ok) return r;
+    if (r?.status === 404) return null;
+    await new Promise(go => setTimeout(go, 400 * 2 ** i));
+  }
+  return null;
+}
 const assets = async folder => (await readdir(join(folder, 'assets'))).map(f => `assets/${f}`).sort();
-/** The same for many, eight at a time. */
-async function each(list, what) { const rest = [...list]; await Promise.all(Array.from({ length: 8 }, async () => { while (rest.length) await what(rest.shift()); })); }
+/** The same for many, four at a time. */
+async function each(list, what) { const rest = [...list]; await Promise.all(Array.from({ length: 4 }, async () => { while (rest.length) await what(rest.shift()); })); }
 
 const files = await assets(dist).catch(() => fail(`${dist} has no assets. First: npx vite build`)), have = new Set(files), at = Date.now();
 const answer = await get('versions.json').catch(e => fail(`the site does not answer (${e.message})`));
@@ -31,8 +41,8 @@ const seen = new Set([files.join()]);
 const kept = old.sort((a, b) => b.at - a.at).filter(v => { const key = [...v.files].sort().join(); return at - v.at < DAYS * 864e5 && !seen.has(key) && seen.add(key); }).slice(0, MOST - 1), lost = [];
 await each([...new Set(kept.flatMap(v => v.files))].filter(f => !have.has(f)), async f => {
   if (!/^assets\/[\w.-]+$/.test(f)) return lost.push(f);
-  const r = await get(f).catch(() => null);
-  if (!r?.ok || r.headers.get('content-type')?.includes('text/html')) return lost.push(f);
+  const r = await file(f);
+  if (!r || r.headers.get('content-type')?.includes('text/html')) return lost.push(f);
   await mkdir(dirname(join(dist, f)), { recursive: true }); await writeFile(join(dist, f), Buffer.from(await r.arrayBuffer())); have.add(f);
 });
 const versions = [{ at, files }, ...kept.map(v => ({ at: v.at, files: v.files.filter(f => have.has(f)) }))];
@@ -47,6 +57,6 @@ let live = false;
 for (let i = 0; i < 20 && !live; i++) { live = (await get('versions.json').then(a => a.ok ? a.json() : [], () => []))[0]?.at === at; if (!live) await new Promise(go => setTimeout(go, 1500)); }
 if (!live) fail('it was uploaded, but the site still gives the version before it. Look again in a minute');
 const missing = [];
-await each([...have], async f => { const a = await fetch(`${SITE}/${f}`, { method: 'HEAD', signal: AbortSignal.timeout(20000) }).catch(() => null); if (!a?.ok) missing.push(f); });
+await each([...have], async f => { if (!await file(f, 'HEAD')) missing.push(f); });
 if (missing.length) fail(`it is live, but these files are missing: ${missing.join(', ')}`);
 console.log(`Live: ${SITE}, with every file of ${versions.length} versions`);
