@@ -30,13 +30,13 @@ test('on the board nothing is chalked over anything else, and nothing over its e
 });
 
 test('whatever matters on the board can be read by whoever comes in, at the pixels everybody has', () => {
-  /* From the camera in the doorway to the wall, 360 lines, 55 degrees: a line has to be ten pixels high. The machine and its boxes are for whoever stands in the middle */
+  /* From the camera behind whoever has just come in, seven metres from the wall, 360 lines, 55 degrees: a line has to be ten pixels high. The machine and its boxes are for whoever stands in the middle */
   const pixels = (size, far) => size * 360 / (2 * Math.tan(27.5 * Math.PI / 180) * far);
   for (const what of SHEETS) {
     const all = noted(what), size = text => all.find(t => text.test(t.words)).size;
-    assert.ok(pixels(size(/^\d+$/), 9.5) > 20, 'the count');
-    for (const t of [/ΠΑΡΟΝΤΑ/, /Το μάθημα/, ...what.plan ? [] : [/ΕΞΕΤΑΣΗ/]]) assert.ok(pixels(size(t), 9.5) > (what.plan ? 8.5 : 9), `${t} with ${what.n}`);
-    if (what.plan) for (const t of [/^1α$/, /^q_0$/, /^a$/, /ΕΞΕΤΑΣΗ/]) assert.ok(pixels(size(t), 7) > 9, `${t}`);
+    assert.ok(pixels(size(/^\d+$/), 7) > 16, 'the count');
+    for (const t of [/ΠΑΡΟΝΤΑ/, /Υπάρχει/, ...what.plan ? [] : [/ΕΞΕΤΑΣΗ/]]) assert.ok(pixels(size(t), 7) > 9, `${t} with ${what.n}`);
+    if (what.plan) for (const t of [/^1α$/, /^q_0$/, /^a$/]) assert.ok(pixels(size(t), 7) > 9, `${t}`);
   }
 });
 

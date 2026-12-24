@@ -4,11 +4,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { AWARDS, BLOCK, COLS, DOING, HONOURS, ROOM, ROWS, SAVED, SEATS, board, boardSays, chair, lit, present, spot, trying, warmth } from '../src/courses/k25/class/seats.js';
-import { TEXT } from '../src/courses/k25/class/lines.js';
+import { AWARDS, BLOCK, COLS, DOING, HONOURS, MINE, QUESTION, ROOM, ROWS, SAVED, SEATS, board, boardSays, chair, lit, present, spot, trying, warmth } from '../src/courses/k25/class/seats.js';
+import { LECTURE, TEXT } from '../src/courses/k25/class/lines.js';
 import { plan } from '../src/courses/k25/class/plan.js';
 import { TOLLS } from '../src/courses/k25/coast/play.js';
-import { BACK, D, DOOR, EXIT, GLASS, H, PORTRAIT, SIGHT, W, entry, heed } from '../src/courses/k25/class/room.js';
+import { D, DOOR, DROWSY, EXIT, PORTRAIT, PROF, W, entry, heed } from '../src/courses/k25/class/room.js';
 import { JUNE } from '../src/courses/k25/class/seats.js';
 import { COURSES } from '../src/game/places.js';
 import { STEPS } from '../src/world/layout.js';
@@ -60,9 +60,11 @@ test('whoever is named takes its own seat, whoever is not takes the first that i
 
 test('awards go where the list says, and the rest on the shelf, as long as there is room', () => {
   for (const a of AWARDS) assert.ok(['cup', 'frame', 'plant', 'rosette'].includes(a.kind) && a.at in ROOM, a.id);
-  const { shown } = present({ awards: [...AWARDS.map(a => a.id), 'new-one'] });
-  assert.equal(shown.length, AWARDS.length + 1);
-  assert.deepEqual(shown.at(-1), { id: 'new-one', kind: 'cup', at: 'shelf', n: AWARDS.filter(a => a.at === 'shelf').length });
+  assert.equal(new Set(AWARDS.map(a => a.id)).size, AWARDS.length);
+  assert.deepEqual(present({ awards: ['june-1a', 'manuals', 'new-one'] }).shown.at(-1), { id: 'new-one', kind: 'cup', at: 'shelf', n: 0 });
+  /* There are more of them than the room holds. The first ones stay up, the notebook has them all. */
+  const { shown } = present({ awards: AWARDS.map(a => a.id) });
+  for (const at in ROOM) assert.equal(shown.filter(a => a.at === at).length, Math.min(ROOM[at], AWARDS.filter(a => a.at === at).length), at);
   for (const at in ROOM) { const here = shown.filter(a => a.at === at); assert.deepEqual(here.map(a => a.n), here.map((_, i) => i), `${at}: one after the other`); }
   const many = present({ awards: Array.from({ length: 30 }, (_, i) => 'x' + i) }).shown;
   assert.equal(many.length, ROOM.shelf, 'no more than fit');
@@ -75,29 +77,32 @@ test('a lamp for every three desks, the next one tries, and the room only ever g
   assert.equal(warmth(0), 0); assert.equal(warmth(12), 1);
 });
 
-test('the blackboard counts the desks, and changes what it says when the last one is back', () => {
+test('the blackboard counts the desks, and once the lecture is given the question stands under it for ever', () => {
   for (let n = 0; n <= 12; n++) {
-    const b = board(n), says = boardSays(n);
-    assert.equal(b.tally, n);
-    assert.equal(b.struck, n > 0 && n < 12);
-    assert.ok(says.length >= 2 && says.every(l => l.text && words(l.text) <= 45));
-    assert.ok(says.some(l => l.text.includes(String(n))), `at ${n} it says how many`);
+    assert.equal(board(n).tally, n);
+    const says = boardSays(n), all = says.map(l => l.text).join(' ');
+    assert.ok(says[0].text.includes(QUESTION) && says.every(l => words(l.text) <= 14) && all.includes(`θρανία: ${n}.`), all);
+    assert.match(all, n === 12 ? /Δεν λείπει κανένα/ : n === 11 ? /Λείπει 1\./ : new RegExp(`Λείπουν ${12 - n}\\.`));
+    assert.doesNotMatch(boardSays(n, false).map(l => l.text).join(' '), /μηχανή/, 'nobody reads what has not been written yet');
   }
-  assert.notEqual(board(12).big[0], board(11).big[0]);
-  assert.equal(board(0).big.join(' '), 'Το μάθημα αρχίζει μόλις γυρίσουν τα θρανία.');
 });
 
-test('the pigeon reads the big line whole, both halves of it, whatever the count', () => {
-  for (let n = 0; n <= 12; n++) assert.ok(boardSays(n)[0].text.startsWith(board(n).big.join(' ')), `at ${n}: ${boardSays(n)[0].text}`);
-  assert.equal(boardSays(0)[0].text, 'Το μάθημα αρχίζει μόλις γυρίσουν τα θρανία.');
-  assert.equal(boardSays(12)[0].text, 'Το μάθημα αρχίζει. Από κάτω: «Όποιος ήρθε τώρα, έχει χάσει μόνο την εισαγωγή.»', 'the last sentence of the course');
+test('the lecture: whole sentences, one thing on the board for each, and the last of them is the question', () => {
+  for (const { text } of LECTURE) assert.ok(words(text) <= 14, text);
+  assert.ok(LECTURE.reduce((n, l) => n + words(l.text), 0) <= 45);
+  for (let i = 1; i < LECTURE.length; i++) assert.ok(LECTURE[i].draw >= LECTURE[i - 1].draw);
+  assert.equal(LECTURE.at(-1).text, QUESTION);
+  assert.ok([...LECTURE.map(l => l.text), ...TEXT.hello, ...TEXT.rules, TEXT.back, TEXT.sleepy].every(t => !/όνειρ/i.test(t)), 'nobody here knows of the other country');
 });
 
-test('one desk came back and one is missing: the board counts in the singular too', () => {
-  const all = n => boardSays(n).map(l => l.text).join(' ');
-  assert.match(all(1), /Γύρισε 1,/); assert.match(all(1), /Λείπουν 11\./);
-  assert.match(all(2), /Γύρισαν 2,/); assert.match(all(11), /Γύρισαν 11,/); assert.match(all(11), /Λείπει 1\./);
-  for (let n = 0; n <= 12; n++) assert.doesNotMatch(all(n), /Γύρισαν 1,|Λείπουν 1\.|Γύρισε [02-9]|Λείπει (?!1\.)/, `at ${n}: ${all(n)}`);
+test('your chair is the empty one: beside Δάφνη, where nobody else ever sits, and with room to get to it', () => {
+  for (const s of SEATS) { const c = chair(s); assert.ok(Math.hypot(c.x - MINE.x, c.z - MINE.z) > .55, s.id); }
+  const next = SEATS.map(s => ({ s, d: Math.hypot(chair(s).x - MINE.x, chair(s).z - MINE.z) })).sort((a, b) => a.d - b.d)[0];
+  assert.equal(next.s.name, 'Δάφνη');
+  assert.equal(new Set(SEATS.map(s => JSON.stringify(s.nap))).size, 12, 'each sleeps in its own way');
+  assert.ok(Math.hypot(entry().x - MINE.x, entry().z - MINE.z) < 2.6, 'a few steps from where one comes in');
+  assert.ok(Math.abs(DROWSY.from.x - MINE.x) < .7 && DROWSY.from.z < MINE.z + .1, 'the eyes that close are his own');
+  for (const p of Object.values(PROF)) assert.ok(Math.abs(p.x) > 3.7 && Math.abs(p.x) < W - .7, 'beside the board, never before it');
 });
 
 test('whoever is met on the coast is the same here: one name, one voice, one kind', () => {
@@ -124,40 +129,16 @@ test('whoever steps into the doorway is out, wherever in its width he crosses, a
 });
 
 const inside = (x, z) => Math.abs(x) < W - .2 && z > -D + .2 && z < D - .2;
-test('the pigeon comes in well inside, and sees the count on the board and the door of glass in one picture', () => {
-  const door = { x: -W, z: (GLASS.z0 + GLASS.split) / 2 };
+test('the pigeon comes in well inside, and sees the board, the professor and the empty chair in one picture', () => {
   for (const tall of [false, true]) {
-    const e = entry(tall), name = tall ? 'tall' : 'wide', sin = Math.sin(e.yaw), cos = Math.cos(e.yaw), cam = { x: e.x - sin * 3.6, z: e.z - cos * 3.6 };
+    const e = entry(tall), name = tall ? 'tall' : 'wide', sin = Math.sin(e.yaw), cos = Math.cos(e.yaw), cam = { x: e.x - sin * 1.6, z: e.z - cos * 1.6 };
     assert.ok(inside(e.x, e.z) && !out(e.x, e.z), name);
     for (const s of SEATS) assert.ok(Math.abs(e.x - spot(s).x) > BLOCK.desk.x + BODY || e.z - spot(s).z > BLOCK.chairs.z1 + BODY || spot(s).z - e.z > -BLOCK.desk.z0 + BODY, `${name}: it lands on the desk of ${s.id}`);
     assert.ok(inside(cam.x, cam.z), `${name}: the camera has its place behind it`);
     const off = p => { const a = Math.atan2(p.x - cam.x, p.z - cam.z) - e.yaw; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); };
-    if (!tall) for (const p of [door, { x: -1.4, z: -D }]) assert.ok(off(p) < .78, `${name}: ${off(p).toFixed(2)} aside, out of the picture`);
+    if (!tall) for (const p of [MINE, PROF.left, { x: 0, z: -D }]) assert.ok(off(p) < .8, `${name}: ${off(p).toFixed(2)} aside, out of the picture`);
   }
   assert.ok(entry(true).pitch > entry(false).pitch, 'an upright phone looks further down, at the floor and not at the ceiling');
-});
-
-test('the door of glass: wide enough for a pigeon, over its head, and whoever comes back through it stands in the room', () => {
-  assert.ok(GLASS.split - GLASS.z0 > PIGEON + .3 && GLASS.h > 1.9 && GLASS.h < H - .5 && GLASS.z1 < D - .3);
-  assert.ok(inside(BACK.x, BACK.z) && Math.hypot(BACK.x + W, BACK.z - (GLASS.z0 + GLASS.split) / 2) > GLASS.near, 'far enough for it to be shut again');
-  for (const s of SEATS) assert.ok(Math.abs(BACK.x - spot(s).x) > BLOCK.desk.x + BODY || BACK.z - spot(s).z > BLOCK.chairs.z1 + BODY, `on the desk of ${s.id}`);
-  assert.ok(TEXT.note.lines.join(' ').split(' ').length <= 45);
-});
-
-test('an upright phone reads the board first, from inside the room, and does not step back through the wall', () => {
-  const f = SIGHT;
-  assert.ok(Math.abs(f.from.x) < W - .2 && Math.abs(f.from.z) < D - .2 && f.from.y > 1.7 && f.from.y < H - .2, 'over the head of a pigeon, under the ceiling');
-  assert.ok(f.at.z < f.from.z && f.at.y < f.from.y, 'it looks into the room, and down');
-  /* still() of src/engine/shot.js goes back by across / 2 * wide / SIDE / own times, never less than once: an upright phone has wide 2 */
-  const own = Math.hypot(f.at.x - f.from.x, f.at.y - f.from.y, f.at.z - f.from.z), SIDE = Math.tan(55 * Math.PI / 360) * 16 / 9;
-  assert.ok(f.across / 2 * 2 / SIDE / own <= 1, 'it stays where it was put');
-  /* it sees 45° up and down: the pigeon is whole in the picture, and so is the board */
-  const e = entry(true), flat = Math.hypot(f.at.x - f.from.x, f.at.z - f.from.z), pitch = Math.atan2(f.from.y - f.at.y, flat), up = (y, far) => Math.atan2(y - f.from.y, far) + pitch;
-  const far = Math.hypot(e.x - f.from.x, e.z - f.from.z);
-  assert.ok(far > 2.8 && up(0, far) > -.7 && up(1.7, far) < .7, 'the pigeon from its feet to its head, not too near');
-  assert.ok(up(2.4, D + f.from.z) < .7 && up(H, D + f.from.z) > .45, 'the board, and not much ceiling over it');
-  assert.ok(f.hold > .8 && f.hold + f.turn <= 3.5, 'time to read the count, and not long before it rests on the door');
-  assert.ok(Math.cos(f.yaw) < -.9, 'it looks at the board');
 });
 
 test('whoever sits turns to the one who speaks to it, and the camera goes round to its face', () => {

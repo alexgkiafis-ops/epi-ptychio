@@ -5,7 +5,9 @@
 /** Ledges up to this height are walked over instead of bumped into. */
 export const STEP = .2;
 
-/* A world: { solids, grid, floor }. floor: how high the ground is where nothing stands, 0 if it does not say. Far below, it is a pit. */
+/* A world: { solids, grid, floor }. floor: how high the ground is where nothing stands, 0 if it does not say. Far below, it is a pit.
+   ground(x, z): how high a slope is there, or undefined where there is none. One walks on it whatever its angle, the camera stays over it, and it
+   pushes nobody aside: what stops the feet is a solid that stands on it. */
 
 /* ---------- Building solids ---------- */
 
@@ -87,6 +89,8 @@ function nearby(world, x, z) {
 /** Height of the floor under a disc, counting only tops the character could step onto from `y`. */
 export function floorAt(world, x, z, r, y) {
   let top = world.floor ?? 0, solid = null;
+  const slope = world.ground?.(x, z);
+  if (slope > top && slope <= y + STEP + 1e-6) top = slope;
   for (const s of nearby(world, x, z))
     if (s.y1 > top && s.y1 <= y + STEP + 1e-6 && overlap(s, x, z, r)) { top = s.y1; solid = s; }
   floorAt.solid = solid;
@@ -96,6 +100,7 @@ export function floorAt(world, x, z, r, y) {
 /** Distance along a ray (unit direction) to the first solid grown by `margin`, or `max`. Skips solids with cam: false. */
 export function cast(world, x, y, z, dx, dy, dz, max, margin) {
   let hit = max;
+  if (world.ground) for (let t = 0; t < hit; t += .3) if (world.ground(x + dx * t, z + dz * t) > y + dy * t - margin) { hit = Math.max(0, t - .15); break; }
   for (const s of world.solids) {
     if (s.cam === false) continue;
     const side = margin + (s.keep ?? 0);

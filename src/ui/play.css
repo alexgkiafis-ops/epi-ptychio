@@ -171,6 +171,11 @@
    under it. --row is the same with the corner buttons of a phone held upright, which stand in that row too. A new sentence comes in
    from the side, once. The arrow over the thing to go to is moved by goal.js, one transform a frame. */
 .hud{--row:var(--goal,0px)}
+/* The name of the region, for three seconds, over the stick on a phone. */
+.area{position:absolute;z-index:6;left:max(1.4rem,env(safe-area-inset-left) + .8rem);bottom:max(1.5rem,env(safe-area-inset-bottom) + 1rem);font:700 2rem/1 var(--big);letter-spacing:.03em;color:var(--cream);text-shadow:.12rem .12rem 0 var(--ink),-.06rem 0 0 var(--ink),0 -.06rem 0 var(--ink);opacity:0;pointer-events:none}
+.area.on{animation:area 3.4s ease-out both}
+@keyframes area{0%{opacity:0;transform:translateX(-.6rem)}12%,84%{opacity:1;transform:none}100%{opacity:0}}
+[data-hands=touch] .area{bottom:calc(var(--base) + 1.8rem + max(1rem,env(safe-area-inset-bottom)));font-size:1.6rem}
 .goal{position:absolute;z-index:6;left:max(.6rem,env(safe-area-inset-left));top:max(.6rem,env(safe-area-inset-top));max-width:min(40rem,100% - 1.2rem);display:flex;align-items:stretch;background:var(--ink);border:.125rem solid var(--yellow);pointer-events:none;text-align:left}
 .goal>i{flex:none;display:grid;place-items:center;width:1.7rem;background:var(--yellow)}
 .goal>i::before{content:'';width:.6rem;height:.84rem;background:var(--ink);clip-path:polygon(0 0,34% 0,34% 17%,67% 17%,67% 34%,100% 34%,100% 66%,67% 66%,67% 83%,34% 83%,34% 100%,0 100%)}

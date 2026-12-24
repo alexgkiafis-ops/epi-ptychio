@@ -1,4 +1,4 @@
-/* A first walk: from the title into the yard, granny and the bag, a locked door, the guard, the classroom, and out of its door of glass to the coast.
+/* A first walk: from the title into the yard, granny and the bag, a locked door, the guard, the classroom, the lecture that puts him to sleep, and the hill where he wakes up.
      tools/turn.sh node tools/play.mjs tools/play/yard.mjs /tmp/yard */
 export default async p => {
   await p.begin();
@@ -27,15 +27,16 @@ export default async p => {
   console.log(await p.read());
   await p.shot('classroom');
 
-  await p.use('note');                   // the paper on the door of glass
+  await p.use('chair');                  // his own seat: the lecture begins, his eyes close, and the coast opens them
   console.log(await p.read());
-  await p.go(-5.95, 2.82, { near: .15 }); // out of the door, which opens by itself
-  p.ok('the door of glass leads to the coast', (await p.state()).place === 'k25/coast');
-  await p.wait(1);
-  await p.shot('coast');
+  await p.until("game.name === 'k25/coast'", 90);
+  p.ok('he sleeps, and wakes up on the hill', (await p.state()).place === 'k25/coast');
+  await p.wait(4.5);
+  await p.shot('hill');
 
-  await p.travel('yard');                // granny sits where she sat, and has a word for whoever comes back
-  await p.use('granny');
-  p.ok('she is still there and talks to him', (await p.read()).length > 0);
-  await p.shot('back');
+  await p.travel('yard');                // she is here too, on her kerb, and knits
+  await p.use('granny').catch(() => {});
+  p.ok('grandma never leaves the yard', (await p.read()).some(l => l.who === 'Γιαγιά'));
+  await p.go(-1.8, 3.6); await p.look(80, 14); await p.wait(.6);
+  await p.shot('still-there');
 };

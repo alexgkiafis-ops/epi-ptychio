@@ -4,10 +4,11 @@
 
      W, D, H             half its width, half its depth, its height        DOOR   the way out: { w: half its width, h, deep }
      EXIT                { x, z, r }: the circle of docs/engine.md that takes whoever steps into the doorway out to the yard
-     GLASS               the emergency exit in the west wall, which leads to the coast
+     WINDOWS             the three in the west wall: { z0, z1, y0, y1 }
      entry(tall)         where the pigeon stands when it comes in from the yard: { x, z, yaw, pitch }. tall: the screen is higher than it is wide
-     BACK                the same when it comes back from the coast
-     SIGHT               the first picture on an upright phone: { from, at, across } for game.frame, and hold, turn, yaw
+     SEATED              the camera while one sits in his own chair, for game.frame
+     DROWSY              { from, at }: the eyes of whoever falls asleep there, for a still picture. at: the middle of the blackboard
+     PROF                where the professor stands: left and right of the blackboard
      heed(dx, dz, was)   somebody who sits is spoken to from (dx, dz) away: { side, look, yaw, reach }
      PORTRAIT            how that somebody is filmed meanwhile: { tall, pitch, side, low, secs, leave } */
 
@@ -17,26 +18,17 @@ export const W = 5.5, D = 4.5, H = 3.2, DOOR = { w: .95, h: 2.4, deep: 1 };
     across the threshold, and its middle so deep that it does not reach anybody who only walks along the wall inside. */
 export const EXIT = { x: 0, z: D + .9, r: 1.05 };
 
-/** The emergency exit in the west wall, where the third window was: a door of glass (z0 to split) and beside it a pane that does not open, with
-    a paper on it (split to z1). h: how high both are. Whoever is `out` beyond the wall is on his way to the coast. It opens by itself for whoever
-    is `near` its middle. */
-export const GLASS = { z0: 2.25, split: 3.4, z1: 3.95, h: 2.4, out: .3, near: 2.1 };
-const MIDDLE = (GLASS.z0 + GLASS.split) / 2;
+export const WINDOWS = [-.9, 1.1, 3.1].map(z => ({ z0: z - .75, z1: z + .75, y0: 1, y1: 2.6 }));
 
-const PLACE = { x: .85, z: 1.2 }, WIDE = .9, TALL = 1.47;   /* how far the picture is turned from the blackboard to the west */
-/** Well inside, in the way between the desks. The camera stands in the corner behind the pigeon, so the first thing seen is the whole room: who is back in it,
-    the count on the board, and at the left the door of glass with the light of the evening.
-    An upright phone sees almost twice as far up and down and half as far to the sides, so it cannot have both in one picture. With the usual look half
-    its picture is ceiling, so it looks down more. It reads the board first (SIGHT), and then it looks at the door. */
-export const entry = (tall = false) => ({ ...PLACE, yaw: Math.PI + (tall ? TALL : WIDE), pitch: tall ? .3 : .16 });
+/** Two steps inside, in the way between the chairs, facing the class: the board with the count, the professor beside it, everybody who sleeps, and
+    at the right the one empty chair. An upright phone sees half as far to the sides, so it is turned a little to that chair. */
+export const entry = (tall = false) => ({ x: 0, z: 2.55, yaw: Math.PI - (tall ? .1 : 0), pitch: tall ? .24 : .12 });
 
-/** Back from the coast: just inside the door of glass, and looking at the class. */
-export const BACK = { x: -W + 2.6, z: MIDDLE + .13, yaw: 2.1, pitch: .16 };
-
-/** The first picture on an upright phone, for game.frame. It reads the board for `hold` seconds, and then comes round in `turn` to where the pigeon
-    looks. across: 1 keeps a narrow screen from stepping back through the wall. */
-export const SIGHT = { from: { x: .5, y: 2.6, z: 4.25 }, at: { x: 0, y: 0, z: .33 }, across: 1, hold: 1.4, turn: 1.6 };
-SIGHT.yaw = Math.atan2(SIGHT.at.x - SIGHT.from.x, SIGHT.at.z - SIGHT.from.z);   /* the way it looks: W goes there while it lasts */
+/** In his chair he looks over the heads at the board, and the camera is still his to turn. */
+export const SEATED = { yaw: Math.PI + .2, pitch: .1, reach: 1.75, up: 1.5, across: 1.6 };
+/** Between the heads of the row in front. Tall phones see the whole width of the board only from further back, so for them it is the same place. */
+export const DROWSY = { from: { x: 1.25, y: 1.62, z: 2.2 }, at: { x: 0, y: 1.58, z: -D } };
+export const PROF = { left: { x: -4.05, z: -3.45, yaw: .5 }, right: { x: 4.05, z: -3.5, yaw: -.5 } };
 
 const NECK = 1.5, FRONT = .5, ASIDE = .8, BESIDE = .12, GAP = 1.15;
 /** Whoever sits faces the blackboard, and somebody speaks to it from (dx, dz) away from its chair.

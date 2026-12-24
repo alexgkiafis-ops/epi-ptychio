@@ -28,10 +28,11 @@
      place(camera, width, height, wide, world, me)   once a frame, after the camera is set: puts the labels where they belong (labels.js).
                       width and height are the size of the picture in CSS pixels (the window, if left out).
                       world: { solids } of the place (src/engine/physics.js). With it, a label behind a wall is not shown.
+     area(text)      where he has just come to, at the bottom left for three seconds
      goal(text | null, at)   what to do now, in one sentence at the top left, and a mark over the point `at` of the 3D (goal.js).
                       → true if the words changed. aim: { text, mark } as it stands now, for the tools
      room({ name, restart, leave } | null)   what the menu offers for the place the player is in: «Ξεκίνα πάλι αυτό το δωμάτιο» if
-                      restart is true, «Βγες από εδώ» if leave is. null, or neither: the two rows are not there
+                      restart is true, «Βγες από εδώ» if leave is, or «Ξύπνα» if he is asleep there (wake). null, or neither: the two rows are not there
      jumps(text)      another word on the jump button of a phone, or null. The same word again costs nothing, so it may be said in every frame
      keys(yes)        a place has taken the keys that walk: the stick and the jump button are away
      toast({ kind, title, text })   'note' | 'award' | 'rescue' | 'grade': a slip in the corner that goes by itself (toast.js)
@@ -100,6 +101,7 @@ export function createUI(root, on) {
       <div class="ask" role="group" aria-label="Τι λες;" inert>${[1, 2, 3, 4].map(n => `<button tabindex="-1" hidden><kbd aria-hidden="true">${n}</kbd><span></span></button>`).join('')}</div>
       <div class="dock"><button class="prompt" tabindex="-1"><kbd></kbd><b><span></span></b><span class="what"><span class="code"></span><span class="name"></span></span></button></div>
       <button class="skip" tabindex="-1"><kbd aria-hidden="true">E</kbd><span>Παράλειψη</span></button>
+      <div class="area" aria-hidden="true"></div>
       <div class="goal" hidden><i></i><p></p></div>
       <div class="toasts" aria-hidden="true"></div>
       <button class="mute" tabindex="-1" aria-label="Ο ήχος είναι κλειστός. Άνοιξέ τον." hidden>${QUIET}<kbd aria-hidden="true">M</kbd></button>
@@ -441,6 +443,7 @@ export function createUI(root, on) {
     get waiting() { return speech.waiting; },   /* the line stays until E or a tap: then nothing else is offered to E */
     finish: speech.finish,
     hush() { asker.cancel(); speech.hush(); },
+    area(text) { const a = $('.area'); a.textContent = text; a.classList.remove('on'); void a.offsetWidth; a.classList.add('on'); news.textContent = text; },
 
     ask(line, answers) { const p = asker.ask(line, answers); stale = true; if (root.dataset.screen === 'menu') speech.hold(); return p.finally(() => { stale = true; }); },
     get asking() { return asker.asking; },
@@ -488,6 +491,8 @@ export function createUI(root, on) {
     room(o) {
       const [again, out] = roomy.children;
       again.hidden = !o?.restart; out.hidden = !o?.leave; roomy.hidden = again.hidden && out.hidden;
+      out.querySelector('.name').textContent = o?.wake ? 'Ξύπνα' : 'Βγες από εδώ';
+      out.querySelector('.sub').textContent = o?.wake ? 'ξυπνάς στην αίθουσα, και συνεχίζεις από εδώ όποτε θέλεις' : 'ό,τι έκανες μένει όπως είναι';
     },
     /** A place may say its word in every frame: the page is only written when the word is another one. */
     jumps(text) {

@@ -8,6 +8,10 @@
      game.again()          the room the player is in forgets what was done in it and begins as on arrival: restart() of the place
      game.leave()          out of it: to `leave` of the place, else through its exit, else to the classroom of its course or the yard
      game.audio, game.ui   as they are
+     game.board(way | null)   somebody carries the player: way.tick(dt) → { x, y, z, yaw, ground } says every frame where he sits, or null when it is over,
+                           ground: how low the camera may go,
+                           and may travel seamlessly in between. way.spot: what E does meanwhile. way.lost(): the place was left another way
+                           (src/courses/k25/land/ride.js)
    and of a place: spawn may be a function of the name of the place the player comes from. exit: { x, z, w, d, to }, a piece of
    ground that leads to another place (to the yard, if it does not say), or a circle { x, z, r, to }. on.key(code): a key that means nothing to the game, and that
    no button of the panel has written on it.
@@ -16,7 +20,7 @@
 import * as THREE from 'three';
 import { LINES } from './config.js';
 import { keep, settings } from './settings.js';
-import { EYE, follow, look, reframe, swing, track } from './engine/camera.js';
+import { EYE, LENS, follow, look, reframe, swing, track } from './engine/camera.js';
 import { createInput } from './engine/input.js';
 import { createPace } from './engine/pace.js';
 import { aside, behind, createLens, portrait, still, title, wide } from './engine/shot.js';
@@ -24,7 +28,8 @@ import { LIGHT, createView } from './engine/view.js';
 import { createWriting } from './engine/writing.js';
 import { createAudio } from './audio/audio.js';
 import { createHero } from './game/hero.js';
-import { COURSES, PLACES, keeper, resumeAt, unlisted, ways } from './game/places.js';
+import { createStove, gap, shift } from './game/next.js';
+import { COURSES, PLACES, entrance, keeper, unlisted, wakes, ways } from './game/places.js';
 import { CAMPUS, createProgress, slip } from './game/progress.js';
 import { save } from './game/save.js';
 import { createStage } from './game/stage.js';
@@ -33,7 +38,7 @@ import { createActor } from './people/actor.js';
 import { createHeading } from './engine/heading.js';
 import { footing } from './people/steer.js';
 import { avatar } from './player/avatar.js';
-import { RUN, drive, motor } from './player/motor.js';
+import { RUN, drive, freeze, motor } from './player/motor.js';
 import { createUI } from './ui/ui.js';
 import { nearest, within } from './world/spots.js';
 
@@ -73,7 +78,7 @@ async function start() {
     const course = PLACES[name].course ?? CAMPUS, room = { name, course, place: null, actors: [], writings: new Set(), cast: new THREE.Group() }, early = [];
     const light = (x, z) => room.place?.lightAt?.(x, z) ?? 1;
     const world = {
-      get solids() { return room.place ? room.place.world.solids : early; }, get surface() { return room.place?.world.surface; }, get slide() { return room.place?.world.slide; }, get floor() { return room.place?.world.floor; },
+      get solids() { return room.place ? room.place.world.solids : early; }, get surface() { return room.place?.world.surface; }, get slide() { return room.place?.world.slide; }, get floor() { return room.place?.world.floor; }, get ground() { return room.place?.world.ground; },
       get grid() { return room.place ? room.place.world.grid : null; }, set grid(v) { if (room.place) room.place.world.grid = v; }
     };
     room.open = place => {
@@ -114,17 +119,96 @@ async function start() {
     room.open(await module.createPlace(room.game));
     return room;
   });
+  /** How far one sees here: scene.userData.far. Else as far as the lens is made for. */
+  function sight(place) {
+    const far = place.scene.userData.far ?? LENS.far;
+    if (view.camera.far !== far) { view.camera.far = far; view.camera.updateProjectionMatrix(); }
+  }
   function stand({ x, y = 0, z, yaw = 0, look: at = yaw, pitch }) {
     m = motor(x, z, yaw, y); cam = follow(at); if (pitch !== undefined) cam.pitch = cam.tilt = pitch; cam.wide = wide(view.camera);
     fixed = null; errand = null; lens.k = 1;
     track(cam, here.place.world, feel(), 0, true);
   }
   function enter(room, at) {
-    here = room;
-    pigeon.enter(room.place.scene); stand(at);
+    here = room; trip?.lost?.(); trip = null;
+    pigeon.enter(room.place.scene); sight(room.place); stand(at);
     audio.place(room.place.sounds ?? null)?.catch?.(console.error);
   }
   const mood = () => audio.mood(here.place.mood ?? PLACES[here.name].mood);
+
+  /* ---------- The next place, while he still walks in this one ---------- */
+  const rests = [], waits = {}, left = {};   /* who waits for the next frame, the places on their way, and when he was last in or near one */
+  /** Kept when a new frame has begun, so that long work can be done in slices. Behind the curtain nobody waits for anything. */
+  const breathe = () => state === 'play' ? new Promise(go => { rests.push(go); }) : Promise.resolve();
+  function rest() { if (state === 'play') rests.shift()?.(); else for (const go of rests.splice(0)) go(); }
+  const stove = createStove({ renderer: view.renderer, camera: view.camera, breathe });
+  /** Built, and on the graphics card. get.ready() of the keeper says only the first. */
+  function prepare(name) {
+    left[name] = game.time;
+    return waits[name] ??= (async () => {
+      const room = await rooms(name);
+      await stove.heat(room.place.scene);
+      waits[name].done = true;
+      return true;
+    })().catch(e => { console.error(e); setTimeout(() => { delete waits[name]; }, 4000); return false; });
+  }
+  const AWAY = 45, FAR_WAY = 60;   /* seconds until what was left is given back, and metres from a passage at which the next place is made ready */
+  let swept = 0;
+  function sweep() {
+    if (game.time - swept < 5) return;
+    swept = game.time;
+    for (const name in left) {
+      const room = rooms.ready(name);
+      if (room === here || !room || game.time - left[name] < AWAY || waits[name] && !waits[name].done) continue;
+      delete left[name]; delete waits[name];
+      stove.cool(room.place.scene, here.place.scene, ...Object.keys(waits).map(n => rooms.ready(n)?.place.scene).filter(Boolean));
+    }
+  }
+  /** place.passages: [{ x, z, w, d, to, near, when }]. Ground on which the next region begins. It is made ready from `near` metres on. */
+  function cross() {
+    const { x, z } = m.body;
+    for (const p of here.place.passages ?? []) {
+      const d = p.when && !p.when() ? Infinity : gap(p, x, z);
+      if (d > (p.near ?? FAR_WAY)) continue;
+      prepare(p.to);
+      if (d > 0) continue;
+      if (waits[p.to]?.done) return go(p.to, {});
+      if (!ui.saying) say('Το επόμενο κομμάτι του δρόμου κατεβαίνει ακόμα. Περίμενε λίγο.');
+    }
+  }
+  /** Into a place that is ready, in one frame: he keeps his step, his look, his line and his goal. Both places stand in one country, so only
+      the numbers change (shift). at: there instead, with the camera as it stood to him. */
+  function go(name, { at, from, with: what }) {
+    const there = rooms.ready(name), old = here, b = m.body, by = shift(old.place.scene, there.place.scene);
+    const d = at ? { x: at.x - b.x, y: (at.y ?? b.y + by.y) - b.y, z: at.z - b.z } : by, moved = p => { p.x += d.x; p.y += d.y; p.z += d.z; };
+    offer(null); keys(null); if (!trip) stage.cut();
+    safe(old.place, 'stop');
+    ui.panel(null); ui.jumps(null); quiet(false);
+    if (!trip && (fixed || cam.frame)) frame(null);
+    /* What is left of an old shot is kept as a difference to the new one. So that has to be worked out before the numbers change, and once more after. */
+    const settle = place => { const around = trip ? below : place.world; feel(); track(cam, around, who, 0); if (fixed) still(to, fixed, cam.wide); else behind(to, cam); lens.take(to, 0, around); };
+    settle(old.place);
+    moved(b); moved(cam); cam.tx += d.x; cam.ty += d.y; cam.tz += d.z; b.ground += d.y; b.floor = null; b.touching.length = 0;
+    if (since) { since.x += d.x; since.z += d.z; }
+    if (m.flight) { const f = m.flight; for (const k of ['x', 'y', 'z']) { f[`${k}0`] += d[k]; f[`${k}1`] += d[k]; } }
+    if (at?.yaw !== undefined) m.yaw = at.yaw;
+    here = there;
+    /* The same motor goes on, so what it is in the middle of is not cut short. */
+    const { doing, flight } = m;
+    m.doing = m.flight = null; pigeon.enter(there.place.scene); Object.assign(m, { doing, flight, jumps: true, rate: 1 });
+    if (!trip) freeze(m, false);
+    if (trip) below.floor += d.y;
+    settle(there.place); sight(there.place);
+    left[old.name] = game.time; waits[old.name] = Object.assign(Promise.resolve(true), { done: true });   /* it is still on the card, should he turn round */
+    const { text, at: point } = asked;
+    if (text) goal(text, { at: !point ? null : typeof point !== 'function' ? { x: point.x + d.x, y: point.y + d.y, z: point.z + d.z } : p => { const q = point(p); return q && { x: q.x + d.x, y: q.y + d.y, z: q.z + d.z }; } });
+    audio.place(there.place.sounds ?? null)?.catch?.(console.error); mood();
+    came = { from: from ?? old.name, with: what };
+    if (PLACES[name].course && !PLACES[name].inner) progress.went(PLACES[name].course, name);
+    region(name);
+    safe(there.place, 'start', came.from, { ...what, seamless: true });
+    return true;
+  }
 
   /** Has a newer version come out since this page was opened? Then a place may be missing because its file has another name by now, and
       not because of the network. tools/release.mjs keeps the old files for some days, so this is for a page that was open for very long. */
@@ -132,13 +216,19 @@ async function start() {
     const mine = document.querySelector('script[type=module][src]')?.getAttribute('src');
     try { const r = await fetch(location.pathname, { cache: 'no-store' }); return !!mine && r.ok && !(await r.text()).includes(mine); } catch { return false; }
   };
-  /** how: { at, from, with, again }, all optional. again: the place is told to restart() first (the menu's «Ξεκίνα πάλι»).
+  /** how: { at, from, with, again, seamless }, all optional. seamless: no curtain, see go(). It happens at once if the place is ready
+      (game.near), and else as soon as it is. again: the place is told to restart() first (the menu's «Ξεκίνα πάλι»).
       The rest: at: { x, y, z, yaw, look } there, else where its spawn(from, with) says. from: the name
       of the place to come from, else the one the player is in. with: whatever start(from, with) of the place needs to know.
       Only a point or only a name will do too.
       Promises true when he has arrived. If the place does not come, he stays where he was. */
   async function travel(name, how) {
     if (state !== 'play') return false;
+    if (how?.seamless) {
+      if (waits[name]?.done) return go(name, how);
+      const was = here;
+      return await prepare(name) && state === 'play' && here === was && go(name, how);
+    }
     const o = typeof how === 'string' ? { from: how } : Number.isFinite(how?.x) ? { at: how } : how ?? {}, old = here, from = o.from ?? old.name;
     state = 'travel';
     offer(null); input.clear(); keys(null);
@@ -149,10 +239,11 @@ async function start() {
       stage.cut();   /* first, so that nobody takes the end of a question for an answer */
       safe(old.place, 'stop');
       ui.hush(); ui.panel(null); ui.jumps(null); game.about = null; quiet(false); goal(null);
+      left[old.name] = game.time;
       if (o.again) safe(there.place, 'restart');
       came = { from, with: o.with };
       enter(there, o.at ?? spawn(there.place, from, o.with));
-      if (PLACES[name].course && !PLACES[name].inner) progress.went(PLACES[name].course, name);
+      if (PLACES[name].course && !PLACES[name].inner) { progress.went(PLACES[name].course, name); region(name); }
       peek = true;
     } else { const p = spawn(old.place, name); hero.place(p.x, p.z, p.yaw, p.y); track(cam, old.place.world, feel(), 0, true); }
     state = 'play';
@@ -161,14 +252,17 @@ async function start() {
     ui.curtain(false);
     return !!there;
   }
-  const into = course => resumeAt(course, progress.at(course));
+  /** Where he is now, at the bottom left for three seconds. Only of what lies out in a country: a room needs no name. */
+  function region(name = here.name) { const { course, inner, name: called } = PLACES[name], land = COURSES[course]?.land; if (land && !inner) ui.area(`${land} · ${called}`); }
+  const into = course => entrance(course, progress.at(course));
 
   /** What to do now, in one sentence with a verb, at the top left for as long as it holds. at: { x, y, z }, or a function that gives one
       or null: an arrow stands over that point, and at the edge of the screen when it is out of the picture. null: nothing is asked.
       It is gone when the player leaves the place. */
-  function goal(text, { at = null } = {}) { ui.goal(text ?? null, at); }
+  function goal(text, { at = null } = {}) { asked = { text: text ?? null, at }; ui.goal(asked.text, at); }
+  let asked = { text: null, at: null };
   /** The two ways out of a room that the menu offers (ways() in src/game/places.js). */
-  const out = () => ways(here.name, here.place);
+  const out = () => { const o = ways(here.name, here.place); return { ...o, wake: wakes(here.name, o.leave?.to) }; };
   let came = {};   /* how the player got into this place: from where, and with what */
   /** The same room once more, as it was when he came in: behind the curtain it is left, told to forget (restart), and entered again. */
   function again() {
@@ -176,11 +270,16 @@ async function start() {
     resume();
     return travel(here.name, { ...came, again: true });
   }
-  function leave() {
-    const { leave: to } = out();
+  async function leave() {
+    const { leave: to, wake } = out();
     if (state !== 'menu' || !to) return;
     resume();
-    return travel(to.to, { with: to.with });
+    /* He wakes up in his chair: his eyelids close here, and the classroom opens them again (src/courses/k25/class/eyes.js). */
+    const lids = wake && await COURSES[here.course].asleep().catch(() => null);
+    if (lids) { await lids.shut(.55); if (state !== 'play') return lids.clear(); }
+    const there = await travel(to.to, { with: to.with });
+    if (!there) lids?.clear();
+    return there;
   }
 
   /** Good news waits while something matters more. Afterwards it comes as one slip, however much there was. */
@@ -215,7 +314,7 @@ async function start() {
       leaves his face free (aside, shot.js). Once for each line: the player's own hand on the camera, a step or another picture ends it. */
   function reveal(dt, free) {
     const s = shows;
-    if (!free || cam.frame) return void (shows = null);
+    if (!free || cam.frame || trip) return void (shows = null);
     /* whoever is still walking up is waited for, a little. Once it has begun, a step is his word that he wants his own picture */
     if (m.speed > 1) return void ((s.yaw !== undefined || (s.late += dt) > 2) && (shows = null));
     if (s.yaw === undefined && (s.yaw = aside(here.place.world, cam, view.camera, s.who, feel())) === null) return void (shows = null);
@@ -443,6 +542,8 @@ async function start() {
   const who = { x: 0, y: 0, z: 0, yaw: 0, moving: false }, want = { x: 0, z: 0, jump: false }, to = {};
   const heading = createHeading();   /* a key that is held keeps its direction while the picture changes */
   let fixed = null;   /* a frame that stands still: { from, at, across } */
+  let trip = null;   /* what carries him, see game.board() */
+  const seat = { solids: [], floor: 0, surface: () => 'wood' }, below = { solids: [], floor: 0 };   /* while he is carried: the only floor there is, and what the camera stays over */
   /** Where the pigeon is for the eye, which lags behind sudden corrections. */
   function feel() {
     who.x = m.body.x + m.soft.x; who.y = m.body.y + m.soft.y; who.z = m.body.z + m.soft.z; who.yaw = m.yaw; who.moving = m.speed > 1;
@@ -468,14 +569,16 @@ async function start() {
     want.x = want.z = 0;
     const watching = stage.holds;
     if (errand) march();
-    else if (!watching && !ui.asking) {
+    else if (!watching && !ui.asking && !trip) {
       /* W goes where the picture looks. */
       const yaw = heading.yaw(loose ? cam.yaw : to.yaw, input, cam.yaw - looked, loose && !cam.frame), sin = Math.sin(yaw), cos = Math.cos(yaw), { right, ahead } = input;
       want.x = ahead * sin - right * cos; want.z = ahead * cos + right * sin;
     }
-    want.jump = game.jump && !watching; game.jump = false;
+    want.jump = game.jump && !watching && !trip; game.jump = false;
+    const on = trip?.tick(dt);
+    if (on) { const b = m.body; b.x = on.x; b.y = b.ground = seat.floor = on.y; b.z = on.z; below.floor = on.ground ?? on.y; b.vx = b.vy = b.vz = 0; b.grounded = true; if (on.yaw !== undefined) { m.yaw = on.yaw; m.facing = null; } }
     if (want.jump && !m.jumps) { want.jump = false; safe(here.place.on ?? {}, 'jump', { type: 'jump', x: m.body.x, z: m.body.z }); }
-    drive(m, here.place.world, want, dt);
+    drive(m, on ? seat : here.place.world, want, dt);
     if (m.events.length) for (const e of m.events.splice(0)) {
       if (e.type !== 'insist') audio.play(e.type, e);
       game.log.push({ ...e, at: game.time, act: m.act, pose: m.pose });
@@ -483,11 +586,12 @@ async function start() {
       safe(here.place.on ?? {}, e.type, e);
     }
     /* A line waits for its reader. Whoever walks off has done with it. */
-    if (ui.waiting && !watching && since && game.time > since.until && Math.hypot(m.body.x - since.x, m.body.z - since.z) > 6) ui.hush();
-    offer(watching || ui.asking || ui.waiting ? null : nearest(here.place.spots, m.body.x, m.body.z, m.yaw, game.spot, m.body.y));
+    if (ui.waiting && !watching && !trip && since && game.time > since.until && Math.hypot(m.body.x - since.x, m.body.z - since.z) > 6) ui.hush();
+    offer(watching || ui.asking || ui.waiting ? null : trip ? trip.spot ?? null : nearest(here.place.spots, m.body.x, m.body.z, m.yaw, game.spot, m.body.y));
     stage.update(dt);
     const way = here.place.exit;
-    if (way && within(way, m.body.x, m.body.z)) travel(way.to ?? FIRST);
+    if (!trip && way && within(way, m.body.x, m.body.z)) travel(way.to ?? FIRST); else if (!trip && !watching && !ui.asking) cross();
+    sweep();
     if (shows) reveal(dt, loose && !hand);
     if (talker && !ui.typing) { talker.talk?.(false); talker = null; }
   }
@@ -497,15 +601,15 @@ async function start() {
     game.time += dt;
     if (state === 'play') play(dt);
     else if (state === 'title') { want.x = want.z = 0; want.jump = false; drive(m, here.place.world, want, dt); m.events.length = 0; }
-    const { place, actors } = here, { eye } = lens;
+    const { place, actors } = here, { eye } = lens, around = trip ? below : place.world;
     feel();
-    track(cam, place.world, who, dt);
+    track(cam, around, who, dt);
     try { place.update?.(dt, game.time, who); } catch (e) { fault(e); }
     for (let i = actors.length; i--;) actors[i]?.update(dt, game.time, who);
     pigeon.show(m, dt, place.lightAt?.(who.x, who.z) ?? 1);
 
     const far = state === 'title' ? title(to, who, view.camera.aspect, game.time) : shot ? shot(to) : fixed ? still(to, fixed, cam.wide) : behind(to, cam);
-    lens.take(to, dt, place.world);
+    lens.take(to, dt, around);
     view.aim(eye.x, eye.y, eye.z, eye.yaw, eye.pitch, eye.roll);
     audio.listen(who.x, who.z, eye.yaw);
     /* Nobody wants to look out of its head, nor, while somebody else is filmed, at half a beak in the corner or at the back of its
@@ -517,6 +621,7 @@ async function start() {
     /* The picture is a little larger than the window, because it is scaled by a whole number. */
     if (drawn !== view.width * 1e5 + view.height) { drawn = view.width * 1e5 + view.height; width = parseFloat(picture.style.width); height = parseFloat(picture.style.height); }
     ui.place(view.camera, width, height, far, place.world, pigeon.root.visible ? who : null);
+    rest();
   }
 
   /* ---------- What a place gets ---------- */
@@ -533,8 +638,9 @@ async function start() {
     mem: { get: () => here.game.mem }, shared: { get: () => here.game.shared }
   });
   Object.assign(game, {
-    hero, say, travel, frame, use, keys, quiet, goal, again, leave, audio, ui, view,
-    resume: course => course ? travel(into(course)) : resume(),
+    hero, say, travel, frame, use, keys, quiet, goal, again, leave, audio, ui, view, breathe, prepare,
+    near: name => !!waits[name]?.done, board(way) { trip = way; },
+    region, resume: course => course ? travel(into(course)) : resume(),
     fetch(to) { if (to.includes('/')) return rooms.fetch(to); progress.study(to); rooms.fetch(into(to)); },
     scene: (id, script, o) => stage.play(own(id), script, o),
     label: o => here.game.label(o), actor: o => here.game.actor(o), writing: o => here.game.writing(o),

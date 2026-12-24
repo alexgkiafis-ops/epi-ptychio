@@ -1,0 +1,43 @@
+/* The sheet of an exam question whose automaton grows while the player builds it on the floor (village-paper.js). It is the sheet of src/ui/exam.css. New
+   is only that he walks and carries arrows meanwhile, so the stick, the prompt and the panel stay, in the half that the paper leaves free. */
+#ui[data-paper] .exam-sheet .formula :not([data-id=rule])[data-id]{white-space:normal}
+/* Whatever is written, the button that leads on stays on the sheet: the notes move up instead. */
+#ui[data-paper=read] .exam-sheet .words{flex:0 1 auto;min-height:0;overflow:auto;scrollbar-width:none}
+#ui[data-paper] .exam-sheet .do{flex:none}
+.exam-sheet .vp-off{display:none}
+.exam-sheet .vp-red .dw-rim .dw-l{stroke:var(--red,#e23a24)}
+.exam-sheet[data-phase=draw] .do{min-height:0}
+.exam-sheet[data-phase=draw]:not(.reads) .do{display:none}
+.exam-sheet .means{display:none;margin:0;padding:0;list-style:none;color:#1d3c96;font:400 1.35rem/1.25 Hand,Commissioner,system-ui,sans-serif}
+.exam-sheet[data-phase=said] .means{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.1rem .7rem;order:4}
+.exam-sheet .means li{display:contents}
+.exam-sheet .means b{font-weight:600}
+.exam-sheet[data-phase=said] .do{order:5;min-height:0}
+#ui[data-paper=draw] .talk{left:calc(min(50%,46rem) + 1.4rem);right:1rem;width:auto;margin:0}
+#ui[data-paper=draw] .panel{left:calc(min(50%,46rem) + .7rem)}
+#ui[data-paper=draw] .bag{display:none}
+@media(orientation:landscape){
+  #ui[data-paper=draw]:not([data-hands=touch]) .dock{left:calc(min(50%,46rem) + 1.4rem);right:1rem;width:auto;transform:none}
+  /* With thumbs the lower left corner belongs to the stick: the sheet is only the drawing, over it. */
+  #ui[data-hands=touch] .exam-sheet[data-phase=draw]:not(.reads){display:flex;width:42%;height:52%;bottom:auto;padding:.3rem .5rem;pointer-events:none}
+  #ui[data-hands=touch] .exam-sheet[data-phase=draw]:not(.reads) .words{display:none}
+  #ui[data-hands=touch][data-paper=draw] .panel{left:calc(42% + .7rem);right:4rem}
+}
+/* A phone held upright: while he builds, the sheet is a strip with the drawing under the goal, and the lower half is the floor. */
+@media(orientation:portrait){
+  #ui[data-paper=read] .exam-sheet{height:74%}
+  .exam-sheet[data-phase=draw]:not(.reads){top:calc(.5rem + var(--t,env(safe-area-inset-top)) + var(--goal,0px));bottom:auto;height:30%;padding:.3rem .5rem;transform:translateY(-140%);pointer-events:none}
+  .exam-sheet.on[data-phase=draw]:not(.reads){transform:none}
+  .exam-sheet[data-phase=draw]:not(.reads) .words{display:none}
+  #ui[data-paper=draw] .panel{left:0;top:calc(30% + 1.2rem + var(--t,env(safe-area-inset-top)) + var(--goal,0px))}
+  #ui[data-paper=draw] .talk{left:.6rem;right:.6rem}
+  #ui[data-paper=draw]:not([data-reads]) .talk{top:calc(30% + 1.2rem + var(--t,env(safe-area-inset-top)) + var(--goal,0px));bottom:auto}
+}
+@media(max-height:480px) and (orientation:landscape){
+  #ui[data-paper=said] .exam-sheet[data-phase=said]{grid-template:auto minmax(0,1fr) auto/minmax(0,11fr) minmax(0,9fr)}
+  .exam-sheet[data-phase=said] .words{display:none}
+  .exam-sheet[data-phase=said] .yes{grid-area:1/1}
+  .exam-sheet[data-phase=said] .means{grid-area:2/1;align-content:start;font-size:1.15rem}
+  .exam-sheet[data-phase=said] .plan{grid-area:1/2/4/3}
+  .exam-sheet[data-phase=said] .do{grid-area:3/1}
+}

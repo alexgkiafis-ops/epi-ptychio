@@ -1,0 +1,63 @@
+/* The pieces of works.js, on the cream pages of reader.css. */
+.reader .live :is(.cut-of,.twins-of) em,.reader .cut-keys em{font-style:italic;font-weight:650}
+.reader .cut-of{display:flex;flex-wrap:wrap;align-items:flex-start;padding-left:calc(50% - 12.5rem);min-height:3.5rem;margin-bottom:.35rem}
+.reader .cut-of>em{min-width:5rem;margin:.3rem .8rem 0 0;text-align:right;font-size:1.15rem;white-space:nowrap}
+.reader :is(.part span,.twins-of span){display:flex;padding-right:.1rem}
+.reader .part>i{display:block;margin-top:.15rem;font-size:1rem;font-weight:650;line-height:1.1;text-align:center}
+.reader :is(.part,.twins-of) b{display:grid;place-items:center;width:1.7rem;height:2rem;margin-right:-.1rem;border:.1rem solid var(--text);background:#fffaeb;font-size:1.15rem;font-weight:650;line-height:1}
+.reader .part.y b,.reader .cut-keys em.y{background:#ffd05c}
+.reader .part.v b,.reader .cut-keys em.v{background:#a9dcc8}
+.reader :is(.cutter,.twins) .said em{font:700 1.15rem Commissioner,system-ui,sans-serif}
+.reader .cut-keys em:is(.y,.v){padding:0 .55rem .1rem}
+.reader .cut-is{display:flex;flex-wrap:wrap;justify-content:center;gap:0 1.1rem;margin-bottom:.6rem!important;color:var(--soft);font-weight:600}
+.reader .cut-is span{white-space:nowrap}
+.reader .cut-keys{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem 1.6rem;margin-bottom:.7rem}
+.reader .cut-keys .keys-of{align-items:center}
+.reader .cut-keys em{white-space:nowrap}
+#ui .reader .keys-of button[aria-disabled=true]{opacity:.35;box-shadow:none;cursor:default}
+#ui .reader .keys-of button[aria-pressed=true]{background:var(--yellow)}
+#ui .reader .cut-keys button{min-width:2.4rem;padding-inline:.4rem}
+
+.reader .form-of{display:flex;flex-wrap:wrap;justify-content:center;gap:0 .5rem;font-size:1.3rem;font-weight:600}
+.reader .form-of em{color:var(--soft);font-size:1.05rem;font-style:normal;align-self:center}
+.reader .form-of b{color:var(--no)}
+.reader .tree-of svg{display:block;width:100%;height:14.5rem}
+.reader .tree-of text{font:600 .46px Commissioner,system-ui,sans-serif;fill:var(--text);text-anchor:middle}
+.reader .tree-of text.big{fill:var(--no);font-weight:700}
+.reader .tree-of path{stroke:var(--text);stroke-width:.035;fill:none}
+.reader .tree-of .names text{font:500 .28px Commissioner,system-ui,sans-serif;fill:var(--no);text-anchor:start}
+.reader .tree-of .names path{stroke:var(--no);stroke-width:.02}
+.reader :is(.deriver,.stacker,.twins)>.keys-of{justify-content:center;margin:.3rem 0 .6rem}
+
+.reader .named-of{display:flex;justify-content:center;margin:.2rem 0 .9rem;padding:.5rem .3rem .4rem;background:#fffaeb}
+.reader .named-of span{display:grid;justify-items:center;gap:.15rem;padding:0 .1rem}
+.reader .named-of b{font-size:1.45rem;font-weight:650;line-height:1.2;white-space:pre}
+.reader .named-of small{max-width:5.4rem;color:var(--no);font-size:.92rem;line-height:1.15;text-align:center}
+.reader .stacker-of{display:grid;grid-template-columns:auto 1fr auto;gap:0 1.2rem;align-items:start;min-height:13.6rem}
+.reader .moves-of{margin:0;padding:0 0 0 1.4rem;font-weight:600}
+.reader .moves-of li{padding:.1rem .4rem;white-space:nowrap}
+.reader .moves-of li.on{background:#ffd98a}
+.reader .run-of{border-collapse:collapse;font-size:1.05rem;line-height:1.3}
+.reader .run-of th{padding:0 .5rem .2rem;border-bottom:.1rem solid var(--text);font-size:.9rem;font-weight:600;color:var(--soft)}
+.reader .run-of td{padding:.12rem .5rem;border-bottom:.06rem solid #dccda3;font-weight:600;text-align:center}
+.reader .run-of .on td{background:#ffd98a}
+.reader .pile-of{align-self:end;justify-self:center;display:grid;justify-items:center;gap:.25rem}
+.reader .pile-of span{display:grid;align-content:end;width:2.9rem;min-height:2rem;border:.12rem solid var(--text);border-top:0}
+.reader .pile-of b{display:grid;place-items:center;height:1.45rem;border-top:.1rem solid var(--text);background:#ffd05c;font-size:1.05rem;font-weight:650;line-height:1}
+.reader .pile-of small{color:var(--soft);font-size:.9rem;font-weight:600;white-space:nowrap}
+.reader .rules-of{display:flex;flex-wrap:wrap;gap:0 2rem;margin:.2rem 0 .4rem!important;font-weight:600}
+.reader .rules-of span{white-space:nowrap}
+
+.reader .twins-of{display:grid;grid-template-columns:auto auto;justify-content:center;gap:.5rem 1rem;align-items:center}
+.reader .twins-of em{font-size:1.2rem;text-align:right}
+.reader .twins-of b.off{background:#f3b7a8;color:#8c1d10}
+.reader .twins{min-height:16rem}
+.reader .twins .said{min-height:3em}
+@media (max-width:480px){
+  .reader .stacker-of{grid-template-columns:1fr auto}
+  .reader .stacker-of .run-of{grid-column:1/-1;margin-top:.6rem}
+  .reader .cut-of{padding-left:0}
+  .reader .cut-of>em{min-width:3.4rem;margin-right:.6rem}
+  .reader .named-of b{font-size:1.25rem}
+  .reader .named-of small{max-width:4.1rem;font-size:.85rem}
+}

@@ -108,4 +108,7 @@ export function track(c, world, who, dt, snap = false) {
   c.z = c.tz - Math.cos(c.yaw) * Math.cos(c.tilt) * c.reach;
   /* Raised beds do not stop the camera, so lift it out of their soil. */
   c.y = Math.max(c.y, floorAt(world, c.x, c.z, MARGIN, .5) + LOW);
+  /* On a slope the ground rises behind whoever walks down: it stays well over the grass and the steps. */
+  const slope = world.ground?.(c.x, c.z);
+  if (slope !== undefined) c.y = Math.max(c.y, slope + 1.15);
 }

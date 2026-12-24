@@ -39,19 +39,22 @@ export function createProps(at) {
   const wash = () => [P(block(-1.52, -1.46, 0, 1.5, -.03, .03, { size: 0, skip: 'yY' }), DARK, false), P(block(1.46, 1.52, 0, 1.5, -.03, .03, { size: 0, skip: 'yY' }), DARK, false),
     ...[[-1.1, .5, .7, '#ffffff'], [-.45, .4, .5, C.blue], [.15, .6, .8, '#ffd772'], [.85, .45, .55, '#e58a8a']].map(([x, w, h, tint]) => P(card([x, 1.43 - h, 0], [x + w, 1.43 - h, 0], [x + w, 1.43, 0], [x, 1.43, 0], [0, 0, 1, 1], true), tint, false))];
 
-  /** 16 m of it: the body, the gallery at 12 with its low wall, the lantern room and the cap. Its door looks east. */
+  /** 24.5 m of it: a foot with the door, the body with its blue band, the gallery at 18.6 with its low wall, the lantern room and the cap. Its
+      door looks east. The picture goes once round: its lowest fifth is the door, 2.6 m high. */
   function lighthouse() {
-    const turn = pose(0, 0, 0, Math.PI / 2);
+    const turn = pose(0, 0, 0, Math.PI / 2), part = (y0, y1) => [at.tower[0], at.tower[3] - (at.tower[3] - at.tower[1]) * y1, at.tower[2], at.tower[3] - (at.tower[3] - at.tower[1]) * y0];
     return [
-      S(placed(wear(loft([[0, 2.2], [1.2, 2.05], [11.6, 1.55], [12, 1.9]], 10), at.tower), turn), '#c9b3c4'),
-      P(loft([[11.9, 2.2], [12, 3]], 10), DARK), S(wear(loft([[12, 2.95], [12.6, 2.95]], 10), at.wall), '#d9c6d2'),
-      S(wear(loft([[12.1, 1.3], [14.3, 1.3]], 8), at.pane)), P(loft([[14.3, 1.7], [14.5, 1.6], [15.7, .16], [16, .12]], 8), C.blue), P(loft([[16, .2], [16.35, .2]], 5), C.bronze, false)
+      S(placed(wear(loft([[0, 2.2], [2.6, 2.04]], 10), part(105 / 128, 1)), turn), '#fff6ea'),
+      S(placed(wear(loft([[2.6, 2.04], [18.1, 1.62], [18.6, 2]], 10), part(0, 105 / 128)), turn), '#fff6ea'),
+      P(loft([[18.45, 2.3], [18.6, 3.1]], 10), DARK), S(wear(loft([[18.6, 3.05], [19.35, 3.05]], 10), at.wall), '#fff6ea', false),
+      S(wear(loft([[18.7, 1.45], [21.6, 1.45]], 8), at.pane)), P(loft([[21.6, 1.95], [21.85, 1.8], [23.6, .2], [24, .14]], 8), C.blue), P(loft([[24, .22], [24.5, .22]], 5), C.bronze, false)
     ];
   }
 
-  /** A fishing boat, 3.4 m, its bow towards −x. Open, with two thwarts. */
-  function boat(stripe = '#ffffff') {
-    const st = [[-1.75, .04, .62], [-1.1, .46, .52], [0, .66, .44], [1.05, .58, .46], [1.55, .4, .5]];   /* along, half its width, how high its side is */
+  /** A fishing boat, its bow towards −x. rigged: a caique of 6.4 m with a mast, a furled sail, a small cabin aft and its nets on deck.
+      Otherwise an open boat of 4.6 m with two thwarts, as they lie on the sand. */
+  function boat(stripe = '#ffffff', rigged = true) {
+    const st = rigged ? [[-3.3, .05, 1.3], [-2.4, .78, 1], [-.9, 1.16, .84], [.9, 1.14, .82], [2.3, .86, .9], [3, .5, 1.02]] : [[-2.4, .05, .86], [-1.5, .62, .7], [0, .88, .6], [1.4, .78, .62], [2.1, .52, .68]];   /* along, half its width, how high its side is */
     const hull = shape(tri => {
       const u = i => i / (st.length - 1);
       for (let i = 0; i + 1 < st.length; i++) for (const s of [-1, 1]) {
@@ -62,8 +65,14 @@ export function createProps(at) {
       }
       const [x, w, h] = st.at(-1); tri([x, 0, -w * .3, 0, 0], [x, 0, w * .3, 1, 0], [x, h, w, 1, 1]); tri([x, 0, -w * .3, 0, 0], [x, h, w, 1, 1], [x, h, -w, 0, 1]);
     }, { flat: true });
-    const inside = shape(tri => { for (let i = 0; i + 1 < st.length; i++) { const [xa, wa] = st[i], [xb, wb] = st[i + 1], y = .3; tri([xa, y, wa * .86, 0, 0], [xb, y, wb * .86, 1, 0], [xb, y, -wb * .86, 1, 1]); tri([xa, y, wa * .86, 0, 0], [xb, y, -wb * .86, 1, 1], [xa, y, -wa * .86, 0, 1]); } }, { flat: true });
-    return [S(wear(hull, at.hull), stripe), S(wear(inside, at.wall), '#ffe2b8', false), P(bar(-.5, -.28, .3, .5, -.62, .62), W[2], false), P(bar(.6, .82, .3, .48, -.58, .58), W[2], false)];
+    const deck = rigged ? .62 : .4, inside = shape(tri => { for (let i = 0; i + 1 < st.length; i++) { const [xa, wa] = st[i], [xb, wb] = st[i + 1], y = deck; tri([xa, y, wa * .9, 0, 0], [xb, y, wb * .9, 1, 0], [xb, y, -wb * .9, 1, 1]); tri([xa, y, wa * .9, 0, 0], [xb, y, -wb * .9, 1, 1], [xa, y, -wa * .9, 0, 1]); } }, { flat: true });
+    const body = [S(wear(hull, at.hull), stripe), S(wear(inside, at.wall), '#ffe2b8', false)];
+    if (!rigged) return [...body, P(bar(-.7, -.42, .4, .62, -.8, .8), W[2], false), P(bar(.8, 1.08, .4, .6, -.76, .76), W[2], false)];
+    return [...body,
+      S(crate(1, 2.2, deck, deck + .95, -.6, .6, { all: at.wall, y: null, Y: null }), '#fffaf0'), P(bar(.9, 2.3, deck + .95, deck + 1.05, -.7, .7), C.blue), S(plaque('W', { x0: 1, x1: 2.2, z0: -.6, z1: .6 }, 0, deck + .38, .6, .42, at.pane), '#ffffff', false),
+      P(block(-.07, .07, deck, 5.4, -.07, .07, { size: 0, skip: 'y' }), W[0], false), P(placed(bar(-.04, .04, 0, 3, -.04, .04), pose(-.1, 1.9, 0, 0, 1, 0, .15 - Math.PI / 2)), W[0], false),
+      P(placed(loft([[.2, .13], [1.4, .17], [2.7, .1]], 4), pose(-.1, 2.06, 0, 0, 1, 0, .15 - Math.PI / 2)), '#fff3dc', false),
+      S(placed(wear(loft([[0, .7, .5], [.36, .2, .16]], 5), at.net), pose(-1.5, deck, .1, .5)), '#ffffff', false)];
   }
 
   /** plane: the old one of the square, cut back every year, low and wide. olive, tamarisk: small, bent by the wind from the sea. */
@@ -80,18 +89,23 @@ export function createProps(at) {
     ];
   }
 
-  /** A pole of the wires: 6.4 m, with a cross-arm. wire: where a wire is tied to it, above its foot. */
-  const POLE = 6.4;
-  const pole = (turn = 0) => moved([P(block(-.09, .09, 0, POLE, -.09, .09, { size: 0, skip: 'y' }), W[0], false), P(bar(-.07, .07, POLE - .62, POLE - .5, -.75, .75), W[0], false)], pose(0, 0, 0, turn));
-  /** A street lamp, 3.3 m: nobody lit it today. Its glass is a part of its own, so that the four on the road can be lit: lampGlass(). */
-  const lamp = () => [P(block(-.07, .07, 0, 2.7, -.07, .07, { size: 0, skip: 'yY' }), DARK, false), P(cap(-.26, .26, -.26, .26, 3.16, 3.42), DARK, false)];
-  const lampGlass = () => [S(crate(-.19, .19, 2.7, 3.16, -.19, .19, { all: at.lampGlass, y: null, Y: null }), '#ffffff')];
+  /** A pole of the wires: 8.6 m, with a cross-arm and two white insulators. wire: where a wire is tied to it, above its foot. */
+  const POLE = 8.6;
+  const pole = (turn = 0) => moved([P(block(-.08, .08, 0, POLE, -.08, .08, { size: 0, skip: 'y' }), W[0], false), P(block(-.06, .06, POLE - .62, POLE - .52, -.75, .75, { size: 0, skip: 'zZ' }), W[0], false),
+    ...[-.65, .65].map(z => P(block(-.06, .06, POLE - .5, POLE - .34, z - .06, z + .06, { size: 0, skip: 'yzZ' }), '#fff8ee', false))], pose(0, 0, 0, turn));
+  /** A street lamp, 4.2 m: nobody lit it today. Its glass is a part of its own, so that the four on the road can be lit: lampGlass(). LAMP: how
+      many times the measures below it is. */
+  const LAMP = 4.2 / 3.42, tall = parts => moved(parts, pose(0, 0, 0, 0, LAMP));
+  const lamp = () => tall([P(block(-.05, .05, 0, 2.7, -.05, .05, { size: 0, skip: 'yY' }), DARK, false), P(block(-.09, .09, 0, .42, -.09, .09, { size: 0, skip: 'y' }), DARK, false), P(cap(-.26, .26, -.26, .26, 3.16, 3.42), DARK, false)]);
+  const lampGlass = () => tall([S(crate(-.19, .19, 2.7, 3.16, -.19, .19, { all: at.lampGlass, y: null, Y: null }), '#ffffff')]);
+  /** The same lamp on an iron arm, for a wall that stands .76 m to its south (+z). In a lane a post would stand before the lens. */
+  const lantern = () => tall([S(crate(-.19, .19, 2.7, 3.16, -.19, .19, { all: at.lampGlass, Y: null }), '#ffffff'), P(cap(-.26, .26, -.26, .26, 3.16, 3.42), DARK, false), P(bar(-.03, .03, 3.2, 3.26, .19, .62), DARK, false), P(bar(-.035, .035, 2.86, 3.3, .58, .62), DARK, false)]);
 
   /** A booth of the harbour, 2.2 × 2.4 and 2.5 high: white, a blue lid, and a counter with a sill on the side that is told. */
   function booth(side = 'S', w = 2.2, d = 2.2) {
     const x = w / 2, z = d / 2, wall = { x0: -x, x1: x, z0: -z, z1: z }, sill = side === 'S' ? bar(-.7, .7, 1.02, 1.1, z, z + .3) : side === 'W' ? bar(-x - .3, -x, 1.02, 1.1, -.7, .7) : side === 'E' ? bar(x, x + .3, 1.02, 1.1, -.7, .7) : bar(-.7, .7, 1.02, 1.1, -z - .3, -z);
-    return [S(crate(-x, x, 0, 2.3, -z, z, { all: at.wall, y: null, Y: null }), C.white), P(bar(-x - .18, x + .18, 2.3, 2.46, -z - .18, z + .18), C.blue), P(cap(-x - .05, x + .05, -z - .05, z + .05, 2.46, 2.9), C.blue),
-      S(plaque(side, wall, 0, 1.1, 1.3, .95, at.pane), '#ffffff', false), P(sill, W[2])];
+    return [S(crate(-x, x, 0, 3, -z, z, { all: at.wall, y: null, Y: null }), C.white), P(bar(-x - .18, x + .18, 3, 3.18, -z - .18, z + .18), C.blue), P(cap(-x - .05, x + .05, -z - .05, z + .05, 3.18, 3.8), C.blue),
+      S(plaque(side, wall, 0, 1.1, 1.3, 1.25, at.pane), '#ffffff', false), P(sill, W[2])];
   }
 
   /* ---------- The turnstile ---------- */
@@ -145,6 +159,6 @@ export function createProps(at) {
   const shelf = () => [S(crate(-1.2, 1.2, .5, 2, -.18, 0, { Z: at.shelf, all: at.wood }), '#ffffff')];
   const workbench = () => [P(bar(-1.1, 1.1, .8, .88, -.4, .4), W[2]), P(bar(-1, -.9, 0, .8, -.3, .3), W[0], false), P(bar(.9, 1, 0, .8, -.3, .3), W[0], false), P(loft([[.88, .16], [.93, .16], [.96, .05]], 8), C.bronze), P(bar(.3, .7, .88, .94, -.2, .05), C.bronze)];
 
-  return { POLE, dome, chimney, hut, wash, plaque, house, lighthouse, boat, tree, pole, lamp, lampGlass, booth, slotPost, turnBox, rotor, fence, gate, coin, leverStand, leverArm, boom, boomPost, leaf, bridgePost, bellPost, bell,
+  return { POLE, LAMP, lantern, dome, chimney, hut, wash, plaque, house, lighthouse, boat, tree, pole, lamp, lampGlass, booth, slotPost, turnBox, rotor, fence, gate, coin, leverStand, leverArm, boom, boomPost, leaf, bridgePost, bellPost, bell,
     bench, table, nets, pot, crateBox, barrel, bollard, clock, telescope, book, awning, shelf, workbench, bar, cap, P, S };
 }

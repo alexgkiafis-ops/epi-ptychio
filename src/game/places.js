@@ -9,6 +9,9 @@
      course    whose progress it belongs to. The course is resumed at the last of its places, so a place without one is only passed through
    COURSES   id → { code, name, first, seats, saved, awards, written }. The map of its skills is always src/courses/<id>/skills/index.js
      first     where its door leads, until the player has got any further
+     asleep    () => Promise of its eyelids. Its adventure is lived asleep, in the classroom `first` (docs/world.md). So its door always leads there, and there one sits down
+               to go on where one was. Whoever leaves for it wakes up: the menu says so (wakes()), and the eyelids close first
+     land      the country its places lie in. Its name and theirs are written at the bottom left as one gets there
      seats     how many can be rescued
      saved     id → { name, line }   who, and what he says in the notebook, in the order they sit
      awards    id → { name, text }   what for, in one sentence
@@ -22,16 +25,21 @@ import { HONOURS, SAVED } from '../courses/k25/class/seats.js';
 
 export const PLACES = {
   yard: { name: 'Αυλή', mood: 'yard', load: () => import('../world/spots.js') },
-  k25: { name: 'Αίθουσα', mood: 'inside', course: 'k25', load: () => import('../courses/k25/class/index.js') },
+  k25: { name: 'Αίθουσα', mood: 'inside', course: 'k25', inner: true, load: () => import('../courses/k25/class/index.js') },
   'k25/coast': { name: 'Ακτή', mood: 'coast', course: 'k25', load: () => import('../courses/k25/coast/index.js') }
 };
 
 export const COURSES = {
-  k25: { ...DOORS.k25, first: 'k25', seats: 12, saved: SAVED, awards: HONOURS, written: { 'june-1a': { exam: '2026-06', points: .15, needs: ['for-every', 'regex-tiles', 'dfa-pattern', 'exam-regular-answer'] } } }
+  k25: { ...DOORS.k25, first: 'k25', land: 'Ναιόχι', asleep: () => import('../courses/k25/class/eyes.js'), seats: 12, saved: SAVED, awards: HONOURS, written: { 'june-1a': { exam: '2026-06', points: .15, needs: ['for-every', 'regex-tiles', 'dfa-pattern', 'exam-regular-answer'] } } }
 };
 
 /** Where to go on in a course. at: the place the player was last in. It may be gone by now, or belong to a newer version of the game. */
 export const resumeAt = (course, at, places = PLACES, courses = COURSES) => Object.hasOwn(places, at ?? '') && places[at].course === course && !places[at].inner ? at : courses[course].first;
+
+/** Where the door of a course leads. */
+export const entrance = (course, at, places = PLACES, courses = COURSES) => courses[course].asleep ? courses[course].first : resumeAt(course, at, places, courses);
+/** Does whoever goes from one place to the other wake up in his chair? */
+export const wakes = (name, to, places = PLACES, courses = COURSES) => { const c = courses[places[name]?.course]; return !!c?.asleep && name !== c.first && to === c.first; };
 
 /** What the menu offers whoever is stuck in a place: { restart, leave }. restart: the place has a restart(), which forgets what was done
     in that room only. leave: { to, with } for game.travel: what the place says (`leave`), else where its own exit leads, else the

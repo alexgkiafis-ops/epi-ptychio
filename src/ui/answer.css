@@ -1,0 +1,111 @@
+/* The sheet of an answer that is written (answer.js), on the paper of exam.css. It takes nearly the whole screen: what is on the paper on the left, what can be
+   put there on the right, slips of whiter paper. On a phone held upright the one is above the other. Pencil while it is being written, ink when it holds,
+   red for whoever reads it. */
+.exam-sheet.answer-sheet{--pen:#1d3c96;--mark:#b23a2a;left:0;right:0;margin:0 auto;width:min(100% - 1.4rem,78rem);display:grid;grid-template:auto auto minmax(0,1fr)/minmax(0,11fr) minmax(0,10fr);gap:.5rem 1.8rem;padding:.9rem 1.6rem .9rem}
+.answer-sheet>*{min-width:0}
+.answer-sheet header{grid-area:1/1/2/3}
+.answer-sheet .words{grid-area:2/1/3/3}
+.answer-sheet .lines{grid-area:3/1}
+.answer-sheet .do{grid-area:3/2}
+
+/* ---------- It is read ---------- */
+.exam-sheet.answer-sheet[data-phase=read]{grid-template-rows:auto minmax(0,1fr) auto}
+.answer-sheet[data-phase=read] .words{overflow-y:auto;margin-left:-.4rem;padding-left:.4rem}
+.answer-sheet[data-phase=read] .lines{display:none}
+.answer-sheet[data-phase=read] .do{grid-area:3/1/4/3}
+.answer-sheet :is(.words,.lines,.bits){touch-action:pan-y}
+[data-hands=touch] .exam-sheet.answer-sheet{top:max(calc(.5rem + var(--goal,0px)),56px)}
+.answer-sheet .words .lit{background:var(--tag)}
+/* ---------- It is written: of the question only the line itself and what it asks are left ---------- */
+.exam-sheet.answer-sheet.bare:not([data-phase=read]) .words{display:none}
+.exam-sheet.answer-sheet:not([data-phase=read]) .words{grid-area:2/1/3/3;flex-flow:row wrap;align-items:baseline;gap:0 1.4rem;padding-bottom:.45rem;border-bottom:.1rem dashed rgba(42,32,24,.35)}
+.exam-sheet.answer-sheet:not([data-phase=read]) .asks:not([hidden]){display:block;margin:0;font-size:1.12rem;line-height:1.35;animation:none}
+.answer-sheet .lines{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.3rem;margin:0;padding:.2rem .5rem .4rem 0;list-style:none;font-size:1.22rem;line-height:1.42;scrollbar-width:thin;scrollbar-color:rgba(42,32,24,.4) transparent}
+.answer-sheet .lines li{position:relative;padding:.12rem 2.1rem .16rem .6rem;border-left:.22rem solid transparent}
+.answer-sheet .lines .ink{color:var(--pen);font-weight:500}
+.answer-sheet .lines .pencil{color:#33333c;font-weight:500}
+.answer-sheet .lines .head{color:var(--pencil);font:400 1.5rem/1.2 Hand,Commissioner,system-ui,sans-serif;text-decoration:underline .08em}
+.answer-sheet .lines .slot{color:var(--pencil);border:.12rem dashed var(--pencil);background:rgba(255,212,94,.35);font-size:1.08rem}
+.answer-sheet .lines .new{animation:exam-write .45s steps(14)}
+.answer-sheet .lines em{display:block;color:var(--pen);font-style:normal;font-weight:500}
+.answer-sheet .why .more{display:block;margin-top:.35rem;color:var(--pencil)}
+.answer-sheet .lines .typed.cur{background:rgba(255,212,94,.35);border-left-color:#c98a12}
+.answer-sheet .lines [data-do]{cursor:pointer}
+/* A hole in the text, empty and filled. */
+.answer-sheet .hole{padding:0 .4rem .05rem;border-bottom:.14rem solid var(--pencil);color:var(--pencil);font-weight:600;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+.answer-sheet .hole.cur{background:var(--tag)}
+.answer-sheet .hole.full{color:var(--pen)}
+.answer-sheet .hole.bad{border-bottom-color:var(--mark);background:rgba(178,58,42,.16)}
+/* The rules of a grammar. */
+.answer-sheet .lines .rule{display:grid;grid-template-columns:auto 1.4rem 1.8rem minmax(0,1fr);column-gap:.3rem;align-items:center;min-height:2.9rem;font-size:1.6rem;font-weight:600;background:rgba(255,248,226,.6);border:.1rem solid rgba(42,32,24,.3)}
+.answer-sheet .rule b{font-weight:700}
+.answer-sheet .rule kbd{height:1.3rem;min-width:1.3rem;margin-right:.3rem;background:var(--ink);color:var(--yellow);box-shadow:none;font-size:1rem}
+[data-hands=touch] .answer-sheet .rule{grid-template-columns:1.4rem 1.8rem minmax(0,1fr)}
+.answer-sheet .rule i{font-style:normal;color:var(--pencil)}
+.answer-sheet .lines .rule.cur{background:#fff8e2;border-color:var(--ink)}
+.answer-sheet .caret{display:inline-block;width:.16rem;height:1.2em;margin-left:.15rem;vertical-align:-.2em;background:#c98a12}
+/* Whoever reads it: the line under his eyes, a tick, and a red line under what does not hold. */
+.answer-sheet .lines li.eyes{background:var(--tag)}
+.answer-sheet .lines li.ok::after{content:'';position:absolute;right:.7rem;top:.45rem;width:.45rem;height:.85rem;border:solid var(--mark);border-width:0 .17rem .17rem 0;transform:rotate(40deg)}
+.answer-sheet .lines li.bad{border-left-color:var(--mark);background:rgba(178,58,42,.12);text-decoration:underline .1em var(--mark);text-underline-offset:.25em}
+.answer-sheet .lines li.rule.bad{border-color:var(--mark);text-decoration:none}
+
+/* ---------- What can be put there ---------- */
+.exam-sheet.answer-sheet .do{min-height:0;justify-content:flex-start;gap:.5rem}
+.answer-sheet .do .why:not([hidden]){display:block;padding:.45rem .8rem .55rem;background:rgba(255,248,226,.9);border-left:.3rem solid var(--mark);animation:exam-in .3s}
+.answer-sheet .tell{font-size:1.18rem;line-height:1.42;text-wrap:pretty}
+.answer-sheet.told .tell{font-size:1.4rem;padding:.6rem 0}
+.answer-sheet .asked{font-size:1.28rem;font-weight:700;line-height:1.25}
+.answer-sheet .hint{font-size:1.08rem;line-height:1.35;color:var(--pencil);font-weight:500}
+.answer-sheet .bits{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.45rem;padding:.25rem .5rem .35rem .25rem;scrollbar-width:thin;scrollbar-color:rgba(42,32,24,.4) transparent}
+.answer-sheet .bits:empty{display:none}
+#ui .answer-sheet .bits button{display:flex;align-items:baseline;gap:.6rem;flex:none;padding:.42rem .8rem .5rem;background:#fff8e2;border:.12rem solid var(--ink);box-shadow:.14rem .14rem 0 rgba(28,18,8,.35);color:var(--typed);font:500 1.14rem/1.36 Commissioner,system-ui,sans-serif;text-align:left;cursor:pointer}
+#ui .answer-sheet .bits kbd{flex:none;height:1.3rem;min-width:1.3rem;background:var(--ink);color:var(--yellow);box-shadow:none;font-size:1rem}
+#ui .answer-sheet .bits .off{opacity:.5;text-decoration:line-through;box-shadow:none;cursor:default}
+#ui .answer-sheet .bits .verdict{font-size:1.5rem;font-weight:700}
+#ui .answer-sheet .bits .back{background:none;box-shadow:none;border-style:dashed}
+.answer-sheet[data-ask=grammar] .bits{flex-flow:row wrap}
+#ui .answer-sheet .bits .tile{justify-content:center;min-width:3.4rem;min-height:3rem;font-size:1.6rem;font-weight:600}
+.answer-sheet .now:is(div){margin-top:auto;justify-content:flex-end;flex:none}
+.exam-sheet.answer-sheet .now:is(div){opacity:1}
+#ui .answer-sheet .now button.quiet{min-height:2.5rem;background:none;border:.12rem solid rgba(42,32,24,.55);font-size:1.25rem}
+#ui .answer-sheet .now button.quiet:first-child{margin-right:auto}
+#ui[data-hands=keys] .answer-sheet .at{outline:.22rem solid #c98a12;outline-offset:.06rem}
+[data-hands=touch] .answer-sheet kbd,#ui[data-hands=touch] .answer-sheet .bits kbd{display:none}
+
+/* ---------- It stands there whole ---------- */
+.exam-sheet.answer-sheet[data-phase=said]{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr)}
+.exam-sheet.answer-sheet[data-phase=said] :is(header,.words){grid-column:1}
+.answer-sheet[data-phase=said] .do{grid-area:4/1}
+.answer-sheet[data-phase=said] .lines{font-size:1.28rem;line-height:1.48}
+
+@media(max-height:480px) and (orientation:landscape){
+  .exam-sheet.answer-sheet{width:calc(100% - 1rem);padding:.4rem .8rem;gap:.3rem 1rem;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .exam-sheet.answer-sheet:not([data-phase=read]) .formula{font-size:1.05rem}
+  .exam-sheet.answer-sheet:not([data-phase=read]) .words{padding-bottom:.15rem}
+  .exam-sheet.answer-sheet:not([data-phase=read]) .asks:not([hidden]){font-size:.95rem;line-height:1.25}
+  .exam-sheet.answer-sheet:not([data-phase=read]) .do{align-self:stretch}
+  .answer-sheet .do{gap:.3rem}
+  .answer-sheet .lines{font-size:1.02rem;line-height:1.35;gap:.15rem}
+  .answer-sheet .lines .rule{min-height:44px;font-size:1.35rem}
+  .answer-sheet.told .tell{font-size:1.15rem;padding:0}
+  .answer-sheet:not(.told) .tell{display:none}
+  .answer-sheet .asked{font-size:1.08rem}
+  .answer-sheet .hint,.answer-sheet .do .why{font-size:.98rem;line-height:1.3}
+  #ui .answer-sheet .bits button{min-height:44px;align-items:center;padding:.2rem .6rem .28rem;font-size:1rem;line-height:1.28}
+  #ui .answer-sheet .bits .tile{min-width:40px;min-height:44px;font-size:1.35rem}
+  .answer-sheet[data-ask=grammar] .bits{gap:.3rem}
+}
+@media(orientation:portrait){
+  .exam-sheet.answer-sheet .notes b{max-width:9.2rem}
+  .exam-sheet.answer-sheet{height:auto;top:calc(.5rem + var(--goal,0px));left:.4rem;right:.4rem;width:auto;margin:0;padding:.6rem .8rem;grid-template:auto auto minmax(6.5rem,1fr) auto/minmax(0,1fr);gap:.45rem}
+  .exam-sheet.answer-sheet:not([data-phase=read]) .words,.answer-sheet :is(header,.words){grid-column:1}
+  .answer-sheet .do{grid-area:4/1;max-height:52vh}
+  .exam-sheet.answer-sheet[data-phase=read] .words{grid-area:2/1/4/2}
+  .exam-sheet.answer-sheet[data-phase=read] .do{grid-area:4/1}
+  .exam-sheet.answer-sheet[data-phase=read]{grid-template-rows:auto minmax(0,1fr) 0 auto}
+  .answer-sheet .lines{font-size:1.1rem;line-height:1.38}
+  .answer-sheet.told .tell{font-size:1.2rem;padding:.2rem 0}
+  .exam-sheet.answer-sheet:not([data-phase=read]) .asks:not([hidden]){font-size:1rem}
+  #ui .answer-sheet .bits button{min-height:46px;align-items:center;font-size:1.06rem;line-height:1.32}
+}

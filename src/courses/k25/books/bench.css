@@ -1,0 +1,82 @@
+/* What one can try in the books about Turing machines (bench.js), on the cream paper of reader.css. */
+.reader .bench{display:grid;justify-items:center;gap:.65rem}
+.reader .long-of p+p{margin-top:.45em}
+.reader .bench .said{min-height:3em;max-width:33rem}
+.reader .bench .still{text-align:center}
+.reader .bench .still:empty{display:none}
+.reader .own{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5rem 1.1rem}
+.reader .lanes{display:grid;gap:1rem;width:100%}
+.reader .lane{display:grid;justify-items:center;gap:.4rem;min-width:0}
+.reader .lane+.lane{padding-top:.8rem;border-top:.06rem solid #dccda3}
+.reader .lane-name{justify-self:stretch;font-weight:650;text-align:center}
+.reader .lanes:has(.lane+.lane) .said{min-height:1.5em}
+
+/* The tape: --c is the side of a square. The sign with the state stands over the square that is read. */
+.reader .tape-tm{--c:min(2.5rem,9.6cqw);position:relative;padding-top:2.05rem}
+.reader .lanes{container-type:inline-size}
+.reader .cells{display:flex;border-block:.12rem solid var(--text);border-left:.12rem solid var(--text)}
+.reader .cells b{display:grid;place-items:center;width:var(--c);height:2.5rem;border-right:.1rem solid #b9a778;background:#fffaeb;font-size:1.35rem;font-weight:650;line-height:1}
+.reader .cells b:last-child{border-right:0;-webkit-mask-image:linear-gradient(90deg,#000,transparent);mask-image:linear-gradient(90deg,#000,transparent)}
+.reader .cells.far{border-left:0}
+.reader .cells.far b:first-child{-webkit-mask-image:linear-gradient(270deg,#000,transparent);mask-image:linear-gradient(270deg,#000,transparent)}
+.reader .cells .blank{color:#b3a37f}
+.reader .cells .at{background:var(--yellow);color:var(--text)}
+.reader .reads{position:absolute;top:0;left:calc(.12rem + var(--c)*(var(--at) + .5));width:0;height:1.9rem;transition:left .12s linear}
+.reader .reads::after{content:'';position:absolute;bottom:-.1rem;left:-.45rem;border:.45rem solid transparent;border-top-color:var(--text);border-bottom:0}
+.reader .reads i{position:absolute;left:0;min-width:1.7rem;padding:.05rem .45rem .12rem;transform:translateX(min(0px,-50%));background:var(--text);color:#fffaeb;font-style:normal;font-weight:650;font-size:1.05rem;line-height:1.3;text-align:center;white-space:nowrap}
+.reader .reads i{translate:0;margin-left:0}
+.reader .under{display:flex;margin-top:.2rem!important;color:var(--no);font-size:.86rem;line-height:1.15}
+.reader .under[hidden]{display:none}
+.reader .under span{box-sizing:border-box;flex:none;width:var(--c);padding-top:.4rem;background:linear-gradient(var(--no),var(--no)) 50% 0/.08rem .35rem no-repeat;text-align:center}
+.reader .under span:first-child{margin-left:calc(var(--c)*-.35);width:calc(var(--c)*1.35);background-position:63% 0}
+.reader .under span:last-child{width:auto;margin-left:.2rem;padding-inline:.3rem;background:linear-gradient(var(--no),var(--no)) .2rem 0/calc(100% - .4rem) .08rem no-repeat}
+
+/* The moves, as the slides write them. The one that was just taken is lit. */
+.reader .delta{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.6rem,11.4rem));justify-content:center;gap:.1rem .7rem;width:100%;margin:0!important;font-size:1rem}
+.reader .delta li{padding:.08rem .5rem .14rem;font-weight:600;white-space:nowrap;text-align:center}
+.reader .delta .on{background:var(--yellow)}
+
+/* Which one: buttons of which one stays pressed. */
+.reader .picks{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.4rem .6rem}
+.reader .picks[hidden]{display:none}
+.reader .picks>span{font-weight:650}
+#ui .reader .picks button{min-height:2.4rem;padding:.2rem .8rem .3rem;border:.13rem solid var(--text);background:#fffaeb;color:var(--text);font-size:1.05rem;font-weight:600;line-height:1.2}
+#ui .reader .picks .on{background:var(--yellow)}
+:where([data-hands=keys]) .reader .picks button:hover{background:#ffe49a}
+#ui[data-hands=touch] .reader .picks button{min-height:46px}
+
+/* The list of languages, and the one that is not in it. */
+.reader .square{display:grid;grid-template-columns:auto repeat(var(--n),minmax(0,3.2rem));gap:.3rem;align-items:center}
+.reader .square>b{min-width:0;font-size:1.05rem;font-weight:650;text-align:center}
+.reader .square .who{padding-right:.7rem}
+#ui .reader .square button{min-height:2.35rem;padding:0;border:.1rem solid #b9a778;background:#fffaeb;color:var(--text);font-size:1.2rem;font-weight:600;line-height:1}
+#ui .reader .square .diag{border:.13rem solid var(--text);background:var(--yellow);font-weight:700}
+:where([data-hands=keys]) .reader .square button:hover{border-color:var(--no)}
+.reader .square .mine{padding:.35rem 0;margin-top:.35rem;color:var(--no);font-size:1.25rem}
+.reader .square .mine:not(.who){border:.13rem solid var(--no);background:#fffaeb}
+.reader .square .new{outline:.16rem solid var(--no);outline-offset:.06rem}
+#ui[data-hands=touch] .reader .square button{min-height:44px}
+
+/* The machine that does the opposite. */
+.reader .flow{display:grid;justify-items:center;width:100%;max-width:31rem}
+.reader .flow .in{position:relative;padding:.15rem .9rem .25rem;border:.12rem solid var(--text);background:#fffaeb;font-weight:650}
+.reader .flow .in::after{content:'';justify-self:center;display:block;position:absolute;left:50%;top:100%;height:1rem;border-left:.13rem solid var(--text)}
+.reader .frame{position:relative;width:100%;margin-top:1rem;padding:1.7rem .8rem .8rem;border:.13rem solid var(--text)}
+.reader .frame .tag{position:absolute;left:.6rem;top:.2rem;color:var(--no);font-size:.95rem;font-weight:600}
+.reader .ask-q{padding:.45rem .7rem .55rem;border:.12rem solid var(--text);background:#fffaeb;text-align:center}
+.reader .ways{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.reader .ways>div{display:grid;justify-items:center}
+.reader .wire{display:grid;align-content:center;min-height:2.3rem;padding-left:.6rem;border-left:.13rem solid var(--text);margin-left:2.6rem;font-weight:700}
+.reader .ways b{width:100%;padding:.35rem .4rem .45rem;border:.12rem solid var(--text);font-weight:650;text-align:center}
+.reader .ways .off{opacity:.38}
+.reader .ways .hot b{background:var(--yellow)}
+.reader .ways .hot .wire{color:var(--no)}
+
+@media(max-width:560px){
+  .reader .own .keys-of{gap:.3rem}
+  #ui .reader .own .keys-of button{padding-inline:.45rem}
+  #ui .reader .own .keys-of .one{font-size:1.12rem}
+  .reader .delta{font-size:.98rem;grid-template-columns:repeat(auto-fit,minmax(8.6rem,1fr));gap:.1rem .3rem}
+  .reader .delta li{padding-inline:.2rem}
+  .reader .wire{margin-left:2rem}
+}

@@ -4,6 +4,14 @@
    Never more than 45 words before the player does something again: test/coast.test.js counts them. */
 
 /* ---------- 2 and 3: the balcony and the steps, only for whoever wants to ---------- */
+/* Before that, on the hill (docs/world.md, moment 2). Grandma tells what has happened to whoever speaks to her. told: she said in the yard that she would
+   be there, and his own thought about that. new: he never talked to her. wait: he has gone down without a word. come: she is on her way to the square */
+export const HILL = {
+  goals: { lie: 'Σήκω: κουνήσου προς όποια μεριά θες', granny: 'Μίλα στη γιαγιά σου, κάτω από το πεύκο', down: 'Κατέβα στην πλατεία: εκεί πάει η γιαγιά' },
+  told: ['Ξύπνησες, παιδί μου. Σου είπα ότι θα σε περιμένω.', [null, 'Δηλαδή τα έλεγε στα σοβαρά.']], new: ['Ξύπνησες, παιδί μου. Κοιμόσουν από το πρωί.'],
+  why: ['Σήμερα το πρωί σταμάτησαν όλες οι μηχανές της χώρας.', 'Τις κουμαντάρει ο Παντογνώστης, μία μεγάλη μηχανή. Σήμερα δεν απαντάει.', 'Θα πάω ως τον πύργο του, και σε θέλω μαζί μου.', 'Κατεβαίνω στο χωριό. Έλα στην πλατεία όποτε θέλεις.'],
+  wait: 'Περίμενε, παιδί μου. Έρχομαι κι εγώ.', come: 'Πήγαινε μπροστά. Θα τα πούμε στην πλατεία.'
+};
 /** at: what the telescope looks at, a name of a point in room.js */
 export const TELESCOPE = [
   { at: 'light', text: 'Ο φάρος. Σβηστός.', lamp: 'Ο φάρος. Φέγγει.' },
@@ -20,7 +28,7 @@ export const LOOKS = {
 };
 export const STATHIS = [
   ['Εδώ είναι το τηλεγραφείο. Στέλνουμε ερωτήσεις στον πύργο.', 'Γυρίζει πίσω ένα ΝΑΙ ή ένα ΟΧΙ. Τίποτε άλλο.', 'Από το πρωί δεν γύρισε καμία απάντηση.', 'Δουλεύει μόνο το πορτάκι του μόλου, που ανοίγει με κέρμα.', 'Ρώτα τη γιαγιά σου γιατί.'],
-  ['Ακόμα τίποτα. Ούτε ΝΑΙ ούτε ΟΧΙ.']
+  ['Ακόμα τίποτα. Ούτε ΝΑΙ ούτε ΟΧΙ.', 'Ο ψαράς πήγε με τη βάρκα στον πύργο, να ρωτήσει ο ίδιος.']
 ];
 
 /* ---------- 4: the square and the pier ---------- */

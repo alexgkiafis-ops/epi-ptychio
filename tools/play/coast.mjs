@@ -1,4 +1,4 @@
-/* Plays the coast (docs/places/coast.md, 6) from the balcony to the sheet of June 2026. Three ways:
+/* Plays the coast (docs/places/coast.md, 6) from the hill to the sheet of June 2026. Three ways:
      tools/turn.sh node tools/play.mjs tools/play/coast.mjs /tmp/coast [--way=intended|mistakes|fast] [--phone] [--size=390x844] [--limit=600] [--from=title|light|tolls|sheet] [--breaks]
    intended   as the design has it: every step, every line read
    mistakes   the plate with another letter, the arrow to the wrong disc, stopping on the double ring too early, a word that took the other lamp, levers
@@ -32,8 +32,9 @@ export default async p => {
   if (from !== 'title') await p.travel('k25/coast');
 
   const balcony = async () => {
-    await p.wait(1.5); await p.shot('01-arrive'); await until(`game.mode === 'play'`, 20); await p.wait(.8); await p.shot('02-balcony');
-    await wants('Κατέβα στην πλατεία', true);
+    await p.wait(1.5); await p.shot('01-dark'); await p.wait(3); await p.shot('01-lying'); await wants('Σήκω');
+    await p.walk(0, 1, .3); await p.wait(1); await p.shot('02-hill'); await wants('Μίλα στη γιαγιά', true); await p.use('granny'); await p.wait(.6); await p.shot('02b-granny'); await quiet(); heard('Θα πάω ως τον πύργο του');
+    await wants('Κατέβα στην πλατεία', true); ok('she goes down', (await mem()).hill === 'told'); await p.go(75.5, -7, { near: 1 }); await p.shot('02c-path'); await p.go(71.5, 3.4, { near: 1 }); await p.go(65, 0, { near: 1 });
     await p.use('telescope'); await p.wait(1.2); await p.shot('03-telescope'); await quiet(); heard('Ο Πύργος του Παντογνώστη');
     await p.use('stathis'); await p.shot('03b-stathis'); await quiet(); heard('Εδώ είναι το τηλεγραφείο');
     await p.use('book-words'); await p.wait(.5); ok('the first book is in the bag', await get('!!game.shared.books?.words')); await quiet();
@@ -92,7 +93,7 @@ export default async p => {
     await to(F, { state: 'open' }); await p.wait(.5); await quiet(); heard('Άρα τρεις κύκλοι'); await p.shot('29-floor'); await wants('0 από 6');
     if (wrong) { await p.use('lever'); await p.wait(.8); await quiet(); await carry(F, 'locked', 'a', 'locked'); await quiet(); heard('Αν αλλάξεις γνώμη'); await p.use('lever'); await p.wait(.6); await quiet(); heard('Λείπουν ακόμα βέλη');
       await use('tolls-locked-b', 'tolls'); await p.wait(.3); await p.travel('k25'); await p.wait(.5); await p.travel('k25/coast'); await p.wait(.5); await quiet();
-      ok('he left with an arrow in his beak: it is back in its socket, the other one lies there', await get(`!${P}.F.tolls.held && ${P}.F.tolls.missing.length === 5`)); await wants('Πήγαινε στα διόδια'); await p.go(6, -36, { near: 1 }); await wants('1 από 6');
+      ok('he left with an arrow in his beak: it is back in its socket, the other one lies there', await get(`!${P}.F.tolls.held && ${P}.F.tolls.missing.length === 5`)); await p.go(6, -36, { near: 1 }); await wants('1 από 6');
       await p.key('Escape'); await p.wait(.4); await get('(game.again(), 1)'); await p.wait(2); ok('from the beginning: only this machine is empty again', await get(`${P}.F.tolls.missing.length === 6 && game.mem.lamp && ${P}.area === 'tolls'`)); await wants('0 από 6'); await carry(F, 'locked', 'a', 'locked'); await quiet(); }
     for (const [q, l, r] of RIGHT) { if (wrong && q === 'locked' && l === 'a') continue; await carry(F, q, l, r); await quiet(); }
     await p.shot('30-six'); await wants('Βάλε το >'); await use(`tolls-${way === 'fast' ? 'locked' : wrong ? 'open' : 'locked'}-start`, 'tolls'); await p.wait(.4); await quiet(); heard('ως εδώ έγιναν όλα σωστά'); await wants('Κάνε διπλούς'); await use('tolls-open-final', 'tolls'); await p.wait(.4); await wants('Κι άλλον διπλό');
@@ -127,30 +128,29 @@ export default async p => {
     ok('the sheet is written', (await mem()).sheet); await p.shot('37-written'); await quiet(); await wants('Πέρνα τη γέφυρα'); await p.go(6, -56, { near: 1.5 }); await p.wait(1); await p.shot('38-across');
   };
 
-  /** From the start screen: the yard, grandma's bag, the class, the door of glass. */
+  /** From the start screen: the yard, grandma's bag, the class, his chair, the lecture. */
   const title = async () => {
     await p.begin(); await p.shot('00-yard'); await wants('γιαγιά', true); await p.use('granny'); await read();
     if (!await get('!!game.mem.pack')) { await p.use('granny'); await read(); }
     ok('he has the bag', await get('!!game.mem.pack')); await wants('Κ25', true); await p.use('k25'); await p.wait(1.2); ok('the class', (await p.state()).place === 'k25'); await p.shot('00b-class'); await read();
-    console.log('  goal in the class:', await goal()); await p.go(-5.95, 2.82, { near: .15 }); ok('the coast', (await p.state()).place === 'k25/coast');
+    await wants('Κάθισε', true); await p.use('chair'); await p.wait(1); await p.shot('00c-seated'); await read(); heard('Υπάρχει μηχανή που απαντάει σωστά'); await p.wait(4); await p.shot('00d-lids'); await until(`game.name === 'k25/coast'`, 90); ok('he fell asleep, and it is the coast', (await p.state()).place === 'k25/coast');
   };
   /** And back again: who has been found sits in the class. */
   const back = async () => {
-    await p.go(P0.x - 1.5, P0.z, { near: .6 }); await p.go(P0.x, P0.z, { near: .2 }).catch(e => ok('the way home', false, e.message)); await p.wait(1.5);
-    ok('he is in the class', (await p.state()).place === 'k25'); await p.shot('39-class'); console.log(await p.state());
+    if (p.phone) await p.click('.halt'); else await p.key('Escape'); await p.wait(.6); ok('the menu says «Ξύπνα»', await get(`document.querySelector('[data-room=leave]').textContent.includes('Ξύπνα')`)); await p.shot('38-menu'); await p.click('[data-room=leave]'); await until(`game.name === 'k25' && game.mode === 'play'`, 20); await p.wait(2.5);
+    ok('he is in the class', (await p.state()).place === 'k25'); await p.shot('39-class'); console.log(await p.state()); await read(); await p.walk(0, 1, .5); await p.wait(.5); await p.shot('40-class-up'); await p.use('chair'); await until(`game.name === 'k25/coast'`, 40); await p.wait(2); ok('he sat down again, and is where he was', (await p.state()).place === 'k25/coast'); await p.shot('41-again');
   };
-  let P0 = { x: 0, z: 0 };
   /** --breaks: at every station he goes out by the menu, closes the page, and starts the place again. What he did stays, and there is always a goal. */
   const breaks = async name => {
     const kept = await mem(), g = await goal(), same = async what => { const m = await mem(), lost = Object.keys(kept).filter(k => k !== 'at' && JSON.stringify(m[k]) !== JSON.stringify(kept[k])); ok(`${name}: ${what} keeps everything`, !lost.length, lost.join(' ')); };
     const menu = async what => { if (p.phone) await p.click('.halt'); else await p.key('Escape'); await p.wait(.6); await p.click(what); await p.wait(2.5); };
     const now = async what => { const at = await p.state(), t = at.goal?.text; ok(`${name}: a goal after ${what}`, !!t, t); console.log(`  ${what}: ${g} → ${t}, at ${at.x?.toFixed?.(1) ?? ''} ${at.z?.toFixed?.(1) ?? ''}`); await p.shot(`x-${name}-${what}`); };
-    await menu('[data-room=leave]'); ok(`${name}: out by the menu`, (await p.state()).place === 'k25'); await p.travel('k25/coast'); await p.wait(1.5); await same('leaving'); await now('leave');
+    await menu('[data-room=leave]'); await until(`game.name === 'k25' && game.mode === 'play'`, 20); ok(`${name}: out by the menu`, (await p.state()).place === 'k25'); await p.travel('k25/coast'); await p.wait(1.5); await same('leaving'); await now('leave');
     await p.reload(); await p.travel('k25/coast'); await p.wait(1.5); await same('a reload'); await now('reload');
     await menu('[data-room=again]'); await now('again'); await quiet();
   };
 
   const parts = { title: [title], start: [balcony, square, hands, letters, walking], walk: [walking], light: [light], tolls: [tolls], sheet: [sheet, back] }, order = ['title', 'start', 'walk', 'light', 'tolls', 'sheet'];
-  for (const name of order.slice(order.indexOf(from))) if (!(name === 'walk' && order.indexOf(from) < 2)) for (const part of parts[name]) { if ('breaks' in p.options && !['title', 'balcony', 'back'].includes(part.name)) await breaks(part.name); console.log(`\n--- ${part.name}`); await part(); P0 = await get('game.place.exit && { x: game.place.exit.x, z: game.place.exit.z }') ?? P0; }
+  for (const name of order.slice(order.indexOf(from))) if (!(name === 'walk' && order.indexOf(from) < 2)) for (const part of parts[name]) { if ('breaks' in p.options && !['title', 'balcony', 'back'].includes(part.name)) await breaks(part.name); console.log(`\n--- ${part.name}`); await part(); }
   console.log(JSON.stringify(await mem()));
 };

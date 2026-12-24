@@ -44,6 +44,7 @@ export function createSpeech(box, live, on, page = null, change = null) {
       rests = !wait && !l.flows && on.settings?.talk !== 'auto'; box.classList.remove('more');
       /* A rest after punctuation only where a breath would be: before a space, not inside 3.141 or 11:05. */
       const all = signs(l.text), glue = glued(all), root = document.createDocumentFragment(), open = [], path = [root];
+      const slow = l.slow ?? 1;   /* a voice that falls asleep: so many times slower */
       let t = 90, word = 0;
       all.forEach((sign, i) => {
         /* The same wrappers as maths(): a word that must stay on one line, a bar, below or above the line, the line under the head. */
@@ -61,12 +62,12 @@ export function createSpeech(box, live, on, page = null, change = null) {
           open.push(want[k]); path.push(el);
         }
         const c = sign.c, into = path.at(-1);
-        if (/\s/.test(c)) { into.append(c); t += GAP; first.add(letters.length); return; }
+        if (/\s/.test(c)) { into.append(c); t += GAP * slow; first.add(letters.length); return; }
         const s = document.createElement('span'), drawn = glyph(c);
         if (drawn) s.innerHTML = drawn; else s.textContent = c;
         into.append(s); letters.push(s); chars.push(c); due.push(t);
         /* «Έρχομαι.» rests after the closing mark, for as long as its full stop asks. */
-        t += STEP + (/\s/.test(all[i + 1]?.c ?? '') ? REST[/[»”’)]/.test(c) ? all[i - 1]?.c : c] ?? 0 : 0);
+        t += STEP * slow + (/\s/.test(all[i + 1]?.c ?? '') ? REST[/[»”’)]/.test(c) ? all[i - 1]?.c : c] ?? 0 : 0);
       });
       text.replaceChildren(root);
       text.classList.remove('all');

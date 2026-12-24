@@ -3,35 +3,62 @@
    the rest is for whoever walks up to it. All in metres from its top left corner.
 
      BOARD                         the board in the room: x half its width, y0 and y1 its foot and its top over the floor
+     SKETCH                        what the professor draws in his lecture, one thing after the other (docs/world.md): { line, box, lamps, circles }.
+                                   They are places of the country: the horizon of the sea, the Tower, its two lamps. eyes.js draws the same strokes
+                                   again on the inside of the eyelids, and there they fall on the real things
+     DRAWN                         how many things that is, with the question: chalk(pen, { drawn }) goes from 0 to DRAWN, and in between a thing is half drawn
      GRID                          the sheet of June on it: june where its row of boxes begins, point the width of one point, row its top and
                                    its foot, tick how far down the pass mark goes. x(v) of a circle of plan(), y and r of all of them
-     chalk(pen, { n, filled, plan })   n desks are back. plan: the sheet has been written, so its machine is there, and filled: its boxes */
+     chalk(pen, { n, drawn, filled, plan })   n desks are back. plan: the sheet has been written, so its machine is there in place of the two circles,
+                                   and filled: its boxes */
 import { TEXT } from './lines.js';
-import { EXAM, JUNE, board } from './seats.js';
+import { EXAM, JUNE, QUESTION, board } from './seats.js';
 
 export const BOARD = { x: 3, y0: .86, y1: 2.42 };
 export const CHALK = '#f4f2e4', YELLOW = '#ffe07a', PALE = '#a8c2a8';
-export const GRID = { june: 3.42, point: .0242, row: [.4, .66], tick: .76, x: v => 3.62 + (v - 60) * .0071, y: 1.2, r: .19 };
+export const GRID = { june: 3.42, point: .0242, row: [.1, .34], tick: .43, x: v => 3.62 + (v - 60) * .0071, y: .93, r: .19 };
 
-export function chalk(pen, { n, filled = [], plan = null }) {
+const LEVEL = 1.2;
+export const SKETCH = {
+  line: [[.12, LEVEL + .005], [1.5, LEVEL - .006], [3, LEVEL + .004], [4.6, LEVEL - .004], [5.88, LEVEL]],
+  box: [[2.62, LEVEL], [2.61, .7], [2.625, .14], [2.86, .13], [3.11, .14], [3.12, .7], [3.115, LEVEL]],
+  lamps: [{ x: 2.865, y: .4, r: .18, text: 'ΝΑΙ' }, { x: 2.865, y: .85, r: .18, text: 'ΟΧΙ' }],
+  circles: [{ x: 4.05, y: .84, r: .23 }, { x: 5.25, y: .84, r: .23 }]
+};
+export const DRAWN = 5;
+/** The first part of a stroke, k from 0 to 1 of its length. */
+export function part(points, k) {
+  if (k >= 1) return points;
+  const long = points.slice(1).map(([x, y], i) => Math.hypot(x - points[i][0], y - points[i][1])), out = [points[0]];
+  let left = k * long.reduce((a, b) => a + b);
+  for (let i = 0; i < long.length && left > 0; i++) { const u = Math.min(1, left / long[i]), [x, y] = points[i], [a, b] = points[i + 1]; out.push([x + (a - x) * u, y + (b - y) * u]); left -= long[i]; }
+  return out;
+}
+
+export function chalk(pen, { n, drawn = DRAWN, filled = [], plan = null }) {
   const t = board(n), { text, line } = pen;
-  /* how many are here, above the heads of the first row. Which room this is, everybody knows by now */
-  text(t.count.join(' '), .16, .24, { size: .29, align: 'left', wide: 1.68 });
-  text(String(t.tally), 1.32, .74, { size: .72, ink: YELLOW });
-  text('Κ25', .18, .74, { size: .44, align: 'left' });
-  line([[.18, .96], [.55, .965], [.94, .955]], { line: .02 }); line([[.2, 1], [.6, 1.005], [.88, 1]], { line: .014 });
+  /* how many are here, above the heads of the first row */
+  text(t.count, .16, .25, { size: .25, align: 'left' });
+  text(String(t.tally), 2.21, .235, { size: .38, ink: YELLOW, wide: .36 });
   /* one stroke for each desk, the fifth across the other four */
-  for (let i = 0; i < t.tally; i++) { const x = .2 + Math.floor(i / 5) * .42; if (i % 5 < 4) line([[x + (i % 5) * .075, 1.22 + (i * 3) % 2 * .012], [x + (i % 5) * .075 + .008, 1.4]], { line: .02 }); else line([[x - .05, 1.38], [x + .29, 1.25]], { line: .02 }); }
-  /* what everybody waits for. The line under it is small on purpose, and the pigeon reads it aloud */
-  const mid = plan ? 2.56 : 3.08, wide = plan ? 1.42 : 2.34;
-  /* beside the machine there is less room, so a long sentence goes into more lines and not into smaller letters */
-  if (plan && t.big.length > 2) text(t.big.join(' '), mid, .6, { size: .236, wrap: 1.46 }); else text(t.big.join('\n'), mid, plan ? .58 : .6, { size: plan ? .25 : t.big.length > 2 ? .335 : .44, wide });
-  const small = text(t.small, mid, plan ? 1.36 : 1.34, { size: plan ? .1 : .13, wrap: wide * .8, ink: PALE });
-  if (t.struck) for (const d of [-1, 1]) line([[mid - small.w / 2 - .03, 1.35 + d * small.size * .54], [mid, 1.34 + d * small.size * .54], [mid + small.w / 2 + .03, 1.355 + d * small.size * .54]], { line: .015 });
-  line([[plan ? 3.31 : 4.32, .14], [plan ? 3.315 : 4.33, .8], [plan ? 3.305 : 4.32, 1.42]], { line: .014, ink: PALE });
-  if (!plan) { text(EXAM.split(' ', 2).join('\n') + '\n' + EXAM.split(' ').slice(2).join(' '), 5.14, .6, { size: .335, wide: 1.5 }); return; }
-  text(EXAM, (GRID.june + GRID.june + 100 * GRID.point) / 2, .22, { size: .25, wide: 100 * GRID.point });
+  for (let i = 0; i < t.tally; i++) { const x = .2 + Math.floor(i / 5) * .5; if (i % 5 < 4) line([[x + (i % 5) * .09, .5 + (i * 3) % 2 * .014], [x + (i % 5) * .09 + .01, .74]], { line: .024 }); else line([[x - .05, .71], [x + .33, .55]], { line: .024 }); }
+  sketch(pen, drawn, plan);
+  const words = QUESTION.split(' '), said = words.slice(0, Math.round(words.length * Math.max(0, Math.min(1, drawn - 4)))).join(' ');
+  if (said) text(said, .3, 1.39, { size: .222, align: 'left', wide: 5.5 * said.length / QUESTION.length, ink: YELLOW });
+  if (!plan) return void text(EXAM.replace(', ', ',\n'), 4.65, .26, { size: .19, ink: PALE });
   june(pen, filled); machine(pen, plan);
+}
+
+/** One thing for each line of the lecture. */
+function sketch({ text, line, ring, arrow }, drawn, plan) {
+  const { line: level, box, lamps, circles: [a, b] } = SKETCH, k = i => Math.max(0, Math.min(1, drawn - i));
+  if (k(0)) line(part(level, k(0)), { line: .03 });
+  if (k(1)) line(part(box, k(1)), { line: .03 });
+  lamps.forEach((l, i) => { if (k(2) > i * .5) { ring(l.x, l.y, l.r, { line: .024 }); text(l.text, l.x, l.y, { size: .15 }); } });
+  if (plan || !k(3)) return;
+  ring(a.x, a.y, a.r, { line: .028 });
+  if (k(3) > .35) ring(b.x, b.y, b.r, { line: .028 });
+  if (k(3) > .7) arrow([[a.x + a.r + .03, a.y], [b.x - b.r - .03, b.y]], { line: .028, tip: .13 });
 }
 
 /** The questions of June in a row, as wide as their points, and where half of them ends. */
@@ -46,7 +73,7 @@ function june({ text, line, box }, filled) {
   }
   x = GRID.june + 50 * GRID.point;
   line([[x, top - .03], [x, GRID.tick]], { line: .024, ink: YELLOW });
-  text(TEXT.pass, x + .04, GRID.tick - .02, { size: .15, align: 'left', ink: YELLOW });
+  text(TEXT.pass, x + .04, GRID.tick - .02, { size: .13, align: 'left', ink: YELLOW });
 }
 
 /** Where the letter of an arrow stands. A loop has it on top, an arrow that bends on the outside. */

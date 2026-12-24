@@ -1,0 +1,142 @@
+/* The sheet of the exam in the hall (sheet.js), on the paper of src/ui/exam.css. The question and what can be put there on the left, what he wrote on the right. Ink is
+   blue, the examiner is red, the notebook is pencil. On a phone held upright the one is under the other and the whole page moves. */
+.exam-sheet.hall-sheet{--pen:#1d3c96;--mark:#b23a2a;left:0;right:0;margin:0 auto;width:min(100% - 1.4rem,84rem);gap:.5rem;padding:.7rem 1.4rem .8rem}
+.exam-sheet.hall-sheet[data-mode]{display:flex}
+.exam-sheet.hall-sheet[data-mode] header{display:flex}
+.hall-sheet header{flex:none;gap:.45rem .9rem;padding-bottom:.45rem}
+.hall-sheet header .part:empty{display:none}
+.hall-sheet nav{display:flex;flex-wrap:wrap;gap:.35rem}
+.hall-sheet .clock{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:600}
+.hall-sheet[data-mode=read] .clock{display:none}
+.hall-sheet[data-mode=read] .out{margin-left:auto}
+#ui .hall-sheet button{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:.4rem;min-height:2.4rem;padding:.22rem .75rem .32rem;background:#fff8e2;border:.12rem solid var(--ink);color:var(--typed);font:600 1.08rem/1.25 Commissioner,system-ui,sans-serif;text-align:left;cursor:pointer}
+#ui .hall-sheet button b{font-weight:700}
+#ui .hall-sheet button:disabled{opacity:.45;cursor:default}
+#ui .hall-sheet button.on{background:var(--pen);border-color:var(--pen);color:#fff8e2}
+#ui .hall-sheet button.quiet{background:none;border-color:rgba(42,32,24,.45);font-weight:500}
+#ui .hall-sheet button.main{background:var(--yellow);font-weight:700}
+#ui .hall-sheet nav button.on{background:var(--ink);border-color:var(--ink)}
+.hall-sheet kbd{height:1.25rem;min-width:1.25rem;background:var(--ink);color:var(--yellow);box-shadow:none;font-size:.95rem}
+[data-hands=touch] .hall-sheet kbd{display:none}
+.hall-sheet .dot{width:.55rem;height:.55rem;border-radius:50%;background:#c98a12}
+#ui[data-hands=keys] .hall-sheet .at{outline:.22rem solid #c98a12;outline-offset:.08rem;z-index:1}
+.hall-sheet .unseen{position:absolute;opacity:0;pointer-events:none}
+
+.hall-sheet .page{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:.5rem 1.5rem}
+.hall-sheet .which{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.hall-sheet .part{order:1;flex-basis:100%;font-weight:700;font-size:1.15rem}
+.hall-sheet .part small{font-size:.9rem;font-weight:500;opacity:.8}
+.hall-sheet :is(.asked-side,.mine,.all){min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;display:flex;flex-direction:column;gap:.55rem;padding:.25rem .5rem .5rem .25rem;scrollbar-width:thin;scrollbar-color:rgba(42,32,24,.4) transparent}
+.hall-sheet :is(.asked-side,.mine,.all)>*{flex:none}
+.hall-sheet .all{grid-column:1/3}
+.hall-sheet .print{display:flex;flex-direction:column;gap:.35rem;font-size:1.2rem;line-height:1.42;font-weight:500;padding-bottom:.5rem;border-bottom:.1rem dashed rgba(42,32,24,.35);text-wrap:pretty}
+.hall-sheet h4{margin:.1rem 0 0;font:700 1.08rem/1.3 Commissioner,system-ui,sans-serif}
+.hall-sheet .how{font-size:1.08rem;line-height:1.38;color:#3f3a40;font-weight:500;text-wrap:pretty}
+.hall-sheet .small{font-size:.98rem;line-height:1.35;color:var(--pencil)}
+.hall-sheet .verdict{display:flex;flex-wrap:wrap;gap:.5rem}
+.hall-sheet .verdict span{display:flex;align-items:center;gap:.4rem;font-size:1.15rem;font-weight:600;opacity:.6}
+.hall-sheet .verdict span.on{opacity:1;color:var(--pen)}
+.hall-sheet .box{display:grid;place-items:center;width:1.4rem;height:1.4rem;border:.12rem solid currentColor;font:700 1.15rem/1 Commissioner,system-ui,sans-serif}
+.hall-sheet .rack{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center}
+.hall-sheet .for>span{font-weight:700;margin-right:.2rem}
+#ui .hall-sheet button.tile{min-width:3rem;min-height:2.9rem;font-size:1.45rem;box-shadow:.12rem .12rem 0 rgba(28,18,8,.35)}
+.hall-sheet .strip{display:flex;align-items:center;gap:.4rem;min-height:3.2rem;padding:.25rem .4rem;background:rgba(255,248,226,.55);border:.1rem solid rgba(42,32,24,.3)}
+.hall-sheet .strip.nowrow{background:#fff8e2;border-color:var(--ink)}
+.hall-sheet .tiles{display:flex;flex-wrap:wrap;align-items:center;gap:.1rem 0}
+#ui .hall-sheet .strip .name{background:none;border-color:transparent;font-size:1.45rem;white-space:nowrap}
+#ui .hall-sheet .strip .set{min-width:1.7rem;padding:.1rem .25rem .2rem;background:none;border-color:transparent;color:var(--pen);font-size:1.5rem}
+.hall-sheet .caret{width:.16rem;height:1.8rem;background:#c98a12}
+#ui .hall-sheet .card{display:block;width:100%;padding:.4rem .75rem .5rem;font-size:1.06rem;line-height:1.36;font-weight:500;box-shadow:.12rem .12rem 0 rgba(28,18,8,.3)}
+.hall-sheet .offers{display:flex;flex-direction:column;gap:.45rem}
+.hall-sheet .lines{counter-reset:n;display:flex;flex-direction:column;gap:.4rem;margin:0;padding:0;list-style:none;font-size:1.1rem;line-height:1.4}
+.hall-sheet .lines li{position:relative;counter-increment:n;padding:.35rem .6rem .4rem 2.1rem;background:rgba(255,248,226,.6);border:.1rem solid rgba(42,32,24,.25);color:var(--pen);font-weight:500}
+.hall-sheet .lines li::before{content:counter(n);position:absolute;left:.65rem;top:.38rem;color:var(--pencil);font-weight:700}
+.hall-sheet .lines .slot{border-style:dashed;color:var(--pencil);background:none}
+.hall-sheet .moves{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.3rem;margin-top:.25rem}
+#ui .hall-sheet .moves button{min-height:1.95rem;padding:.05rem .6rem .12rem;font-size:.98rem}
+.hall-sheet .hole{padding:0 .35rem;border-bottom:.14rem solid currentColor;text-decoration:none;color:#8a5a00;font-weight:700}
+.hall-sheet .hole.full{color:inherit}
+.hall-sheet .gaps{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;margin-top:.35rem;padding:.4rem .5rem .5rem;background:rgba(255,212,94,.4);color:var(--typed)}
+.hall-sheet .gaps span{font-weight:700}
+.hall-sheet .none{display:flex;flex-direction:column;align-items:flex-start;gap:.3rem;margin-top:.4rem;padding-top:.6rem;border-top:.1rem dashed rgba(42,32,24,.35)}
+.hall-sheet .dont{align-self:center;margin:auto!important;color:var(--pen);font:700 2.6rem/1.2 var(--big);text-align:center}
+/* The drawing: the circles are buttons that lie over it, so the frame has the same shape as the picture. */
+.hall-sheet .plan{position:relative;flex:1 1 auto!important;order:0;min-height:15rem;container-type:size}
+.hall-sheet .plan .dw{position:absolute;inset:0;width:100%;height:100%;--dw-ink:var(--pen);--dw-cream:var(--sheet);transition:none}
+.hall-sheet .plan.small{flex:none!important;height:15rem;min-height:0}
+.hall-sheet .over{position:absolute;inset:0;margin:auto;width:min(100cqw,100cqh*var(--shape))}
+#ui .hall-sheet .spot{position:absolute;min-height:0;padding:0;background:none;border:.16rem solid transparent;border-radius:50%}
+#ui .hall-sheet .spot.on{border-color:#c98a12;background:rgba(255,212,94,.3)}
+#ui .hall-sheet .spot.wants{border:.16rem dashed #c98a12}
+.hall-sheet .empty{position:absolute;inset:0;display:grid;place-items:center;border:.12rem dashed rgba(42,32,24,.35);color:var(--pencil);font-size:1.1rem}
+
+.hall-sheet .truths{display:flex;flex-direction:column;margin:0;padding:0;list-style:none;font-size:1.12rem;line-height:1.4}
+.hall-sheet .truths li{display:grid;grid-template-columns:2.6rem minmax(0,1fr) auto;gap:.2rem .7rem;align-items:center;padding:.45rem .3rem;border-bottom:.1rem solid rgba(42,32,24,.2)}
+.hall-sheet .truths li>span{display:flex;gap:.35rem}
+#ui .hall-sheet .truths button{min-width:2.9rem;min-height:2.7rem;font-size:1.3rem;font-weight:700}
+
+/* ---------- Corrected ---------- */
+.hall-sheet .points{color:var(--mark);font:700 2.5rem/1 var(--big)}
+.hall-sheet .points small{font-size:1.3rem}
+.hall-sheet .red{display:flex;flex-direction:column;gap:.2rem;padding:.35rem .7rem .45rem;border-left:.28rem solid var(--mark);background:rgba(178,58,42,.09);font-size:1.08rem;line-height:1.38;font-weight:500}
+.hall-sheet .red b{color:var(--mark)}
+.hall-sheet .red.good{border-color:#2f7a3c;background:rgba(47,122,60,.1)}
+.hall-sheet .red.good b{color:#2f7a3c}
+.hall-sheet .sum{font-size:1.15rem;font-weight:600}
+.hall-sheet .rule{color:var(--pen);font-size:1.4rem;font-weight:600;line-height:1.4}
+.hall-sheet .pencil{color:var(--pencil);font:400 1.4rem/1.2 Hand,Commissioner,system-ui,sans-serif}
+.hall-sheet .because{color:var(--mark);font-weight:500}
+.hall-sheet .ok .because{color:#3f3a40}
+.hall-sheet .lines li.bad{border-color:var(--mark);background:rgba(178,58,42,.09)}
+.hall-sheet .lines.ours li{background:none;border-color:transparent;padding-block:.1rem}
+.hall-sheet .lines.ours li.gone{border-left:.28rem solid var(--mark)}
+.hall-sheet .truths li>span b{display:grid;place-items:center;width:2.4rem;height:2.4rem;border:.14rem solid var(--mark);color:var(--mark);font-size:1.3rem}
+.hall-sheet .truths li>span .on{border-color:#2f7a3c;color:#2f7a3c}
+.hall-sheet[data-mode=read] .truths li{align-items:start}
+.hall-sheet .total{font-size:1.18rem;line-height:1.42}
+.hall-sheet .total .points{font-size:4.2rem}
+.hall-sheet .pass{font-size:1.4rem;font-weight:700}
+.hall-sheet :is(.sums,.losses){margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:.35rem 1.6rem}
+.hall-sheet .sums li{display:flex;gap:.5rem}
+.hall-sheet .losses{flex-direction:column}
+
+@media(max-height:480px) and (orientation:landscape){
+  .exam-sheet.hall-sheet{width:calc(100% - 1rem);top:max(calc(.4rem + var(--goal,0px)),52px);bottom:.4rem;padding:.35rem .7rem;gap:.25rem}
+  .hall-sheet header>b{display:none}
+  .hall-sheet .part{order:0;flex-basis:auto;font-size:1rem}
+  .hall-sheet .part small{display:none}
+  .exam-sheet.hall-sheet header{gap:.3rem .5rem;font-size:.95rem;padding-bottom:.25rem;flex-wrap:nowrap}
+  .hall-sheet nav{flex-wrap:nowrap;gap:.25rem}
+  #ui .hall-sheet header button{padding-inline:.5rem;font-size:.98rem;white-space:nowrap}
+  .hall-sheet .print{font-size:1.02rem;line-height:1.34}
+  .hall-sheet .page{gap:.25rem .9rem}
+  .hall-sheet .plan{min-height:9rem}
+  .hall-sheet :is(.lines,.truths,.how,#x){font-size:1rem}
+  .hall-sheet[data-mode=write] .asked-side>:is(.how:has(~.rack),.small){order:1}
+}
+[data-hands=touch] .exam-sheet.hall-sheet{top:max(calc(.4rem + var(--goal,0px)),52px)}
+#ui[data-hands=touch] .hall-sheet :is(button:not(.spot,.set,.name)){min-height:42px}
+[data-hands=touch] .hall-sheet[data-mode=read] nav button{gap:.2rem}
+@media(orientation:portrait){
+  .exam-sheet.hall-sheet{height:auto;left:.4rem;right:.4rem;bottom:.4rem;width:auto;margin:0;padding:.5rem .7rem}
+  .hall-sheet .page{display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+  .hall-sheet .page>*{flex:none}
+  .hall-sheet :is(.asked-side,.mine,.all){overflow:visible}
+  .hall-sheet .plan{flex:none!important;height:19rem}
+  .hall-sheet[data-mode=write] .asked-side{display:contents}
+  .hall-sheet[data-mode=write] .mine{order:1;min-height:0}
+  .hall-sheet[data-mode=write] .asked-side>:is(.rack,.offers,.small){order:2}
+  .hall-sheet[data-mode=write] .asked-side>.none{order:3}
+  .exam-sheet.hall-sheet header{gap:.35rem .5rem;font-size:1rem}
+  .hall-sheet header>b{flex-basis:auto}
+  .hall-sheet nav{order:1;flex-basis:100%;gap:.3rem;flex-wrap:nowrap}
+  .hall-sheet .part{order:2}
+  #ui .hall-sheet nav button{flex:1;padding-inline:.25rem;font-size:1rem;gap:.25rem;white-space:nowrap}
+}
+
+/* She speaks while he writes: her words lie on the sheet, low, and not under it. */
+#ui[data-exam] .hud:has(.hall-sheet)~.talk,#ui[data-exam] .hud:has(.hall-sheet) .talk{z-index:6;left:1rem;right:1rem;top:auto;bottom:1.6rem;width:min(42rem,100% - 2rem);margin:0 auto}
+
+/* What stands on the screen in front of a stack of papers (../index.js). */
+.hall-stack{display:flex;flex-direction:column;gap:.1rem;padding:.5rem 1rem .6rem;background:#f0e3bd;color:#2a2018;outline:.14rem solid var(--ink);font-size:1.1rem;line-height:1.35;text-align:left}
+.hall-stack b{font-size:1.25rem}

@@ -9,6 +9,7 @@
      tell()       one talk after the other, every line waits for E, and the player walks on meanwhile
    Turnstile (5, 6, 7), lighthouse (8), tolls (9), lanterns, sheet (10), in this order below. tools/play/coast.mjs plays it. */
 import { hasBag, takeBag } from '../../../content/bag.js';
+import { save } from '../../../game/save.js';
 import { box } from '../../../engine/physics.js';
 import { role } from '../../../people/cast.js';
 import { collectBook, hasBook } from '../../../ui/books.js';
@@ -16,9 +17,12 @@ import { createExam } from '../../../ui/exam.js';
 import { button, row, word } from '../../../ui/pieces.js';
 import { createFloor } from '../land/floor.js';
 import { JUNE_1A } from '../sheets/june.js';
-import { ASTRAY, BAG, HANDS, HELD, IDLE, LANGUAGE, LANTERN, LETTERS, LIGHT as SAID, LOOKS, PIER, RIBBON, ROAD, SHEET, SQUARE, STATHIS, TELESCOPE, TOLL, WALK } from './lines.js';
+import { ASTRAY, BAG, HANDS, HELD, HILL, IDLE, LANGUAGE, LANTERN, LETTERS, LIGHT as SAID, LOOKS, PIER, RIBBON, ROAD, SHEET, SQUARE, STATHIS, TELESCOPE, TOLL, WALK } from './lines.js';
 import { LANTERNS, LIGHT, TOLLS, TURNSTILE, WALKS, check, goal, keepText, railsSeen } from './play.js';
+import { Sphere } from 'three';
+import { LYING, slopeWalk } from './hill.js';
 import { createRoom } from './room.js';
+import { between, clear as wideOpen, eyes, seen as onLids, wake as openEyes } from '../class/eyes.js';
 
 const step = (m, q, l) => m.moves.find(([p, k]) => p === q && k === l)[2];
 const near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r;
@@ -480,6 +484,7 @@ export function createPlace(game) {
   }
   /** Where grandma waits: where the next thing is, or where the player has run ahead to. */
   function stand() {
+    if (mem.hill === 'new') return 'hill';
     if (help) return help.lit ? 'tolls' : 'help';
     if (area === 'tolls' && !mem.sheet) return 'tolls';
     if (area === 'light' && !mem.lamp) return 'light';
@@ -494,9 +499,16 @@ export function createPlace(game) {
     if (to === post || testing || talking && !now) return;
     post = to;
     const far = now || !near(granny, h, 30) || Math.hypot(granny.x - p.x, granny.z - p.z) > 45;
-    granny.pose('idle');
+    granny.seat(p.seat ?? null); granny.pose(p.seat ? 'knit' : 'idle'); room.basket(!!p.seat);
+    if (to === 'square' && granny.x > 66 && !now) return void descend(p);
     if (far) { granny.place(p.x, p.z, p.yaw, p.y); return; }
     stroll(p).then(ok => { if (!ok && post === to) granny.place(p.x, p.z, p.yaw, p.y); });
+  }
+  /** Down the path and the steps, at her own pace. If he is far ahead of her she is there when he comes (update). */
+  async function descend(p) {
+    for (const c of slopeWalk) if (post !== 'square' || !await granny.walk(c.x, c.z)) break;
+    if (post !== 'square' || near(granny, p, 6)) return;
+    if (!await stroll(p) && post === 'square') granny.place(p.x, p.z, p.yaw, p.y);
   }
   /** The road to the bridge is too long for one look: she takes it from corner to corner. */
   const ROADSIDE = [{ x: 14.5, z: -12.5 }, { x: 8.8, z: -24 }, { x: 6.5, z: -34 }];
@@ -509,6 +521,8 @@ export function createPlace(game) {
 
   function talkGranny() {
     const read = ['words', 'automaton'].find(b => hasBook(game, b) && !mem.shown?.[b]);
+    if (mem.hill === 'new') return void hillTalk();
+    if (!mem.met && granny.x > 30) return void tell(granny, HILL.come);
     if (!mem.met) return void tell(granny, [...SQUARE, ...hasBag() ? [] : [BAG]]).then(() => { if (!hasBag()) takeBag(game); mem.met = true; keep(); move(); });
     if (!hasBag()) return void tell(granny, BAG).then(() => takeBag(game));
     if (area === 'turnstile' && swept() && railsSeen(mem) > 3 && !mem.letters) return letters();
@@ -518,18 +532,65 @@ export function createPlace(game) {
   }
   const telescope = () => game.scene('telescope', async s => {
     for (const t of TELESCOPE) {
-      const at = P[t.at], d = Math.hypot(at.x - P.telescope.x, at.z - P.telescope.z), k = Math.max(0, (d - (d > 130 ? 90 : 26)) / d);
+      const at = P[t.at], d = Math.hypot(at.x - P.telescope.x, at.z - P.telescope.z), k = Math.max(0, (d - (d > 130 ? 90 + d * .16 : 26)) / d);
       game.sound('telescope', P.telescope);
       await s.look({ from: { x: P.telescope.x + (at.x - P.telescope.x) * k, y: 7 + at.y * .4, z: P.telescope.z + (at.z - P.telescope.z) * k }, at, across: 4 }, { secs: .7 });
       await s.say(null, t[t.at === 'light' && mem.lamp ? 'lamp' : t.at === 'bridge' && mem.bridge ? 'bridge' : 'text']);
     }
     await s.look(null);
   });
-  const arrive = () => game.scene('arrive', async s => {
-    granny.look('hero'); granny.pose('wave');
-    await film(s, room.sights.map(v => ({ across: 4, ...v, secs: 1.1, hold: .15 })));
-    granny.pose('idle'); s.look(null); mem.seen = true; keep();
-  });
+  /* ================ The hill ================ */
+  let lens = null, lying = false;
+  const eye = scene.onBeforeRender;
+  /* One sees the whole village at once from the hill, and half of it from anywhere. What is far has no black outlines then: they would be a third of
+     the triangles, for lines thinner than a dot. A shape goes by its nearest side, a figure by its feet. */
+  const FAR = 34, ball = new Sphere();
+  let inks = [], count = 0;
+  scene.onBeforeRender = function (r, s, camera, ...more) {
+    lens = camera; eye?.call(this, r, s, camera, ...more);
+    if (count++ % 30 === 0 || !inks.some(o => o.isSkinnedMesh)) { inks = []; scene.traverse(o => { if (o.isMesh && o.material.isShaderMaterial && o.material.fragmentShader.includes('away < ')) inks.push(o); }); }
+    const c = camera.position, back = scene.getObjectByName('back');
+    /* Whoever looks west from the hill has its east end behind him, and stands too near to it for the usual sum to notice. */
+    if (back) back.visible = !(c.x < 89.5 && camera.matrixWorld.elements[8] > .8);
+    for (const o of inks) {
+      if (o.isSkinnedMesh) { const m = o.matrixWorld.elements; const d = Math.hypot(m[12] - c.x, m[14] - c.z); o.visible = d < FAR + 4; for (const b of o.parent.children) if (b !== o && b.isSkinnedMesh) b.visible = d < 76; continue; }
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); o.visible = ball.distanceToPoint(c) < FAR;
+    }
+  };
+  /** The strokes of the blackboard (SKETCH in class/board.js), where the real things are: the horizon of the sea, the Tower, its two lamps. */
+  function country() {
+    const e = LYING.from, on = p => onLids(p, { camera: lens }) ?? [.5, .5], tower = (z, up) => { const p = room.country.point('tower', up); return on({ ...p, z: p.z + z }); };
+    const round = z => Array.from({ length: 19 }, (_, i) => tower(z + Math.cos(i / 18 * Math.PI * 2) * 5, 27 - Math.sin(i / 18 * Math.PI * 2) * 5));
+    return [[50, 25, 0, -25, -50].map(a => on({ x: e.x - Math.cos(a * Math.PI / 180) * 1e5, y: 0, z: e.z + Math.sin(a * Math.PI / 180) * 1e5 })),
+      [[9, 0], [6.5, 60], [4, 112], [0, 118], [-4, 112], [-6.5, 60], [-9, 0]].map(([z, up]) => tower(z, up)), round(0), round(-8.3)];
+  }
+  /** He opens his eyes in the grass. The chalk that is still on his eyelids lies over what it was drawn after, and fades. The first key, or a finger on the
+      glass, gets him up, and then the camera is his. */
+  const rise = () => game.scene('rise', async s => {
+    let up = false;
+    const soft = k => k * k * (3 - 2 * k), wants = e => { if (!e.repeat && !['Escape', 'KeyM'].includes(e.code)) up = true; }, marks = eyes.marks;
+    lying = true; h.freeze('calm'); eyes.open = 0; eyes.draw();
+    try {
+      s.look(LYING, { secs: 0 });
+      await s.wait(.3);
+      for (let i = 0; i < 20 && !lens; i++) await s.wait(.05);
+      if (marks.length && lens) { const to = country(); await s.wait(1.2, k => { eyes.marks = between(marks, to, soft(k)); eyes.draw(); }); await s.wait(.5); } else eyes.ink = 0;
+      addEventListener('keydown', wants); addEventListener('pointerdown', wants);
+      await s.wait(2.2, k => { eyes.open = k < .35 ? .34 * soft(k / .35) : k < .5 ? .34 - .2 * soft((k - .35) / .15) : .14 + .86 * soft((k - .5) / .5); eyes.dim = .5 * (1 - k); if (marks.length && lens) eyes.marks = country(); eyes.draw(); });
+      for (let t = 0; t < 2 && !up; t += .05) { eyes.ink = Math.min(eyes.ink, 1 - soft(t / 2)); eyes.draw(); await s.wait(.05); }
+      wideOpen(); if (!up) game.region?.();
+      while (!up) await s.wait(.05);
+      s.look(null, { secs: .55 }); game.sound('step-grass', h);
+      await s.wait(.35);
+    } finally { removeEventListener('keydown', wants); removeEventListener('pointerdown', wants); wideOpen(); lying = false; h.freeze(false); mem.seen = true; keep(); }
+  }, { free: true });
+  /** Whoever played here before there was a hill opens his eyes on it too, once. Then his goal leads him back to where he was. */
+  const first = how => !!how?.asleep && !!mem.seen && !mem.hill;
+  function hillTalk() {
+    const told = !!save.course('campus').places.yard?.told;
+    tell(granny, [...told ? HILL.told : HILL.new, ...HILL.why]).then(() => { if (mem.hill === 'new') { mem.hill = 'told'; keep(); move(); } });
+  }
 
   /* ================ What can be used ================ */
   const on = ({ x, z }) => ({ x, z });   /* a point is where the hands go. The spot is on whatever floor is there */
@@ -583,12 +644,14 @@ export function createPlace(game) {
   return {
     scene, world, spots, lightAt: room.lightAt, mood: 'silence',
     sounds: new URL('./sounds.js', import.meta.url),
-    leave: { to: 'k25' }, exit: { ...room.exit, to: 'k25' },
-    spawn(from) {
+    leave: { to: 'k25' },
+    spawn(from, how) {
       if (restarted) { const p = STATIONS[restarted]; restarted = null; return p; }
-      return from === 'k25' || !mem.at ? room.spawn : STATIONS[mem.at.text] ?? room.spawn;
+      return first(how) ? room.spawn : STATIONS[mem.at?.text] ?? room.spawn;
     },
-    start() {
+    start(from, how) {
+      const wakes = first(how);
+      if (!mem.hill) mem.hill = mem.seen ? wakes ? 'told' : undefined : 'new';
       line.length = 0; talking = turning = pulling = testing = walkOn = shining = lowering = hushed = false; linger = 0; sweep.on = language.on = sheet.on = wishing = false; made = ''; lamp = 'locked'; help = null; area = post = frameOn = shown = null;
       room.turnstile({ open: false, now: true }); room.print('');
       dress(); dressLight(); dressTolls(); for (const m of LANTERNS) F[m.id].dressed(); hums(.01);
@@ -597,7 +660,7 @@ export function createPlace(game) {
       if (mem.lamp && argyris) { argyris.remove(); argyris = null; }
       if (mem.sheet) sheetGiver = null;
       enter(place()); move(true);
-      if (!mem.seen && h.x > 55) arrive();
+      if ((wakes || mem.hill === 'new' && !mem.seen) && h.x > 70) rise(); else if (eyes.open < 1) setTimeout(() => openEyes(1.6), 280);
     },
     stop() { if (walkOn) leaveWalk(); for (const f of floors) f.drop?.(); game.panel(null); game.frame(null); game.audio.layer('calm', null); ring(false); },
     /** Only the machine that is not finished yet, and he stands beside it. What lives stays alive. */
@@ -633,6 +696,9 @@ export function createPlace(game) {
         if (help.lit && area === 'tolls') help = null;
       }
       move();
+      /* He goes down without a word to her. */
+      if (mem.hill === 'new' && !lying && !talking && h.x < 73.5) { mem.hill = 'told'; keep(); tell(granny, HILL.wait); }
+      if (post === 'square' && granny.x > 30 && h.x < granny.x - 18) { const p = P.granny.square; post = null; granny.place(p.x, p.z, p.yaw, p.y); }
       /* From above only while there is something to be read or laid on the floor. */
       const busy = f && (f === T ? swept() && walked() < 6 : f === L ? !mem.lamp : f === B ? mem.wish && !mem.bridge : help || f.held || !f.missing.length);
       if (!pulling && linger > 0) linger -= dt;
@@ -644,7 +710,7 @@ export function createPlace(game) {
       Object.assign(now, { bag: hasBag(), area, high: h.x > 27, lamp, past: past(), made: made.length, paper: paper?.goal ? asGoal(paper.goal) : null, help: help ?? (bench && (bench.held || !bench.missing.length) ? { machine: ALL[bench.id], near: true, lit: false } : null), busy: testing, sweeping: !!sweep.on, over: h.z < P.bridge.z - 4 });
       /* Standing on a lantern of the road is not yet working on it: the goal counts the arrows of the machine it speaks of. */
       now.floor = look(now.help ? f : area ? F[area] : null);
-      const g = shining ? { text: 'Ο φάρος ανάβει', at: null } : lowering ? { text: 'Η γέφυρα κατεβαίνει', at: null } : goal(mem, now);
+      const g = lying ? { text: HILL.goals.lie, at: null } : mem.hill === 'new' ? { text: HILL.goals.granny, at: ['granny'] } : mem.hill && !mem.met && h.x > 27 ? { text: HILL.goals.down, at: ['granny'] } : shining ? { text: 'Ο φάρος ανάβει', at: null } : lowering ? { text: 'Η γέφυρα κατεβαίνει', at: null } : goal(mem, now);
       want = g.at; game.goal(g.text, target);
     },
     on: { insist() {} },

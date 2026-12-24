@@ -35,6 +35,7 @@ export const BARRIERS = {
     { who: 'Φρουρός της Στοάς', voice: 'guard', text: 'Μόλις σφουγγάρισα.' },
     { who: 'Φρουρός της Στοάς', voice: 'guard', text: 'Δεν περνάει κανείς. Ούτε εγώ. Γι’ αυτό είμαι ακόμα εδώ.' },
     { who: 'Φρουρός της Στοάς', voice: 'guard', text: 'Έβγαλα τα θρανία για να κάνω την αίθουσα. Τώρα κάνω τη στοά, για να ξαναμπούν τα θρανία.' },
+    { who: 'Φρουρός της Στοάς', voice: 'guard', text: 'Θρανίο δίνω μόνο σε όποιον είναι ξύπνιος. Οι άλλοι δεν μπορούν να υπογράψουν.' },
     { who: 'Φρουρός της Στοάς', voice: 'guard', text: 'Στεγνώνει. Από το πρωί. Μη ρωτάς ποιο.' }
   ],
   slip: [
@@ -64,25 +65,38 @@ export const THINGS = {
 /** Γιαγιά, on the kerb of the bed with the big trees (src/world/granny.js). In the order somebody needs it who knows nothing: who she is,
     what has happened, what is asked of him, where he goes. One fact in a line (docs/places/coast.md, 6.0).
     first: to whoever talks to her. Then she holds out the bag. then: as soon as he has taken it. turns: for whoever stays with her, one for
-    each E, the last one from then on. back: the first thing, to whoever comes back from Κ25. goals: what the goal line says in the yard. */
+    each E, the last one from then on. goals: what the goal line says in the yard. */
 export const GRANNY = {
   title: 'Γιαγιά', verb: 'Μίλα', bag: { title: 'Τσάντα', verb: 'Πάρε' },
+  /* The user's own idea, 24/12/2026, final (docs/world.md, moment 0): she knows the other world and tells the plain truth about it, and the
+     pigeon thinks she has lost it. No riddles: every word of hers turns out to be literally so. { me }: what the pigeon thinks. */
   first: [
-    'Έλα, παιδί μου. Η γιαγιά σου σε χρειάζεται.',
-    'Κοίτα τον ήλιο. Έχει σταματήσει εκεί από το πρωί.',
-    'Χάλασε ο Παντογνώστης, η μηχανή που κινεί όλο τον κόσμο.',
-    'Θέλω να πας να τον φτιάξεις. Θα σε βοηθήσω.'
+    'Έλα, παιδί μου. Σου έφερα την τσάντα σου.',
+    'Θα τη χρειαστείς. Χάλασε ο Παντογνώστης και σταμάτησαν τα τρένα.',
+    'Είναι μια μηχανή που απαντάει ΝΑΙ ή ΟΧΙ σε όλα.',
+    'Θα πας να τον φτιάξεις. Θα σου δείξω πώς.',
+    { me: 'Μα τα τρένα δουλεύουν. Με το μετρό ήρθα.' }
   ],
-  then: ['Μπες στην αίθουσα Κ25. Είναι η πόρτα με το φως.', 'Η πίσω πόρτα της βγάζει στην ακτή. Σε περιμένω εκεί.'],
+  then: [
+    'Πήγαινε τώρα στο μάθημα της Κ25. Είναι η πόρτα με το φως.',
+    'Αν σε πάρει ο ύπνος, μην ντραπείς. Έτσι πας εκεί.',
+    'Θα σε περιμένω πάνω στον λόφο, κάτω από το πεύκο.',
+    { me: 'Η γιαγιά τα έχει χάσει λίγο. Πάω στο μάθημά μου.' }
+  ],
   turns: [
-    'Παλιά έφτιαχνα κι εγώ μηχανές. Θα σου δείξω πώς δουλεύουν.',
-    'Σε κάθε ερώτηση, ο Παντογνώστης απαντάει ναι ή όχι.',
-    'Σήμερα κάποιος τον ρώτησε κάτι δύσκολο, και ακόμα σκέφτεται την απάντηση.',
-    'Το πλεκτό; Κασκόλ. Δεν έχω αποφασίσει για ποιον.',
+    'Δεν με πιστεύεις. Δεν πειράζει, ούτε η μάνα σου με πίστευε.',
+    'Παλιά έφτιαχνα εγώ όλες τις μηχανές εκεί. Με το χέρι.',
+    'Το πλεκτό; Κασκόλ. Στον λόφο φυσάει.',
     'Πήγαινε, παιδί μου. Έφαγες, έτσι;'
   ],
-  back: 'Σε πρόλαβα. Ξέρω πιο σύντομο δρόμο.',
-  goals: { talk: 'Μίλα στη γιαγιά σου, στο παρτέρι δίπλα σου', bag: 'Πάρε την τσάντα από τη γιαγιά', door: 'Μπες στην Κ25: η πόρτα με το φως' }
+  goals: { talk: 'Μίλα στη γιαγιά σου, στο παρτέρι δίπλα σου', bag: 'Πάρε την τσάντα από τη γιαγιά', door: 'Μπες στο μάθημα της Κ25: η πόρτα με το φως' },
+  /* He has been there and is awake again. did: what she says once, of the last thing he has repaired (`lit` of src/courses/k25/land/country.js).
+     back: whatever else she says then, one for each E, and then from the beginning. */
+  did: {
+    lighthouse: 'Άναψε ο φάρος. Σε είδα από την πλατεία.', tolls: 'Περνάνε πάλι κάρα από τη γέφυρα.', train: 'Σφύριξε το τρένο. Ωραία δουλειά, παιδί μου.',
+    cable: 'Ανεβαίνει πάλι η καμπίνα. Μπράβο, παιδί μου.', lights: 'Άναψαν τα φώτα στο Οροπέδιο. Φαίνονται ως την πλατεία.'
+  },
+  back: ['Πώς πάει το μάθημα; Το κασκόλ πάντως μεγαλώνει.', 'Στην πλατεία σε περιμένω. Κι εδώ, όπως βλέπεις.', 'Αν φύγεις, εγώ θα θυμάμαι πού έμεινες.']
 };
 
 /** Buttons and labels. */

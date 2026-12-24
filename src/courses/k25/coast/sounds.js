@@ -209,6 +209,13 @@ const hum = midi => () => {
 /* Fourths and fifths of A and D: all six of the tolls together are one open chord, and each that stops leaves a gap in it. */
 const D3 = hum(50), A3_ = hum(57), D4 = hum(62), E4 = hum(64), A4 = hum(69), E3 = hum(52);
 export const LOOPS = {
+  /* Three cicadas in the pine on the hill. Each scrapes in short strokes, swells, tires, and starts again before the other two have stopped */
+  cicada: () => {
+    const n = 6, x = tape(n + 1);
+    [[4700, 17, 0, 1, 5], [5400, 21, .37, .7, 8], [4100, 14, .7, .55, 11]].forEach(([f, beat, ph, g, seed]) =>
+      mix(x, shape(filter(noise(n + 1, seed), 'band', f, 9), t => (.25 + .75 * Math.max(0, Math.sin(TAU * beat * t)) ** 2) * (.18 + .82 * (.5 - .5 * Math.cos(TAU * (t / 3 + ph))) ** .8)), g));
+    return loop(x, n);
+  },
   'wire-lamp': A3_,
   'wire-locked-a': A3_, 'wire-locked-b': D4, 'wire-unlocked-a': E4, 'wire-unlocked-b': A4, 'wire-alarm-a': D3, 'wire-alarm-b': E3,
   'wire-lantern-1': D4, 'wire-lantern-2': A3_, 'wire-lantern-3': E4, 'wire-lantern-4': D3,
@@ -228,7 +235,7 @@ export const AIR = {
   echo: .14,
   beds: [
     { name: 'sea', loud: .5 }, { name: 'sea', loud: .85, x: -40, z: 6, far: 22 }, { name: 'sea', loud: .9, x: 8, z: 36, far: 14 },
-    { name: 'wind', loud: .5 }, { name: 'wind', loud: .9, x: 64, z: 0, far: 9 },
+    { name: 'wind', loud: .5 }, { name: 'wind', loud: .9, x: 64, z: 0, far: 9 }, { name: 'wind', loud: .9, x: 84, z: 0, far: 14 }, { name: 'cicada', loud: 1, x: 82.5, z: 4, far: 13 },
     { name: 'beam', loud: 2.2, x: -70.5, z: 0, far: 12, on: 0 }, { name: 'alarm', loud: 3.2, x: -5.5, z: -33.5, far: 9, on: 0 },
     { name: 'wire-lamp', loud: 2.2, x: -56.5, z: 0, far: 5 },
     ...[['locked', -3.5, -40], ['unlocked', 3.5, -40], ['alarm', -3.5, -33.5]].flatMap(([s, x, z]) => [{ name: `wire-${s}-a`, loud: 1.6, x: x - 1.2, z, far: 3 }, { name: `wire-${s}-b`, loud: 1.6, x: x + 1.2, z, far: 3 }]),
