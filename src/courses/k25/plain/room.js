@@ -52,7 +52,7 @@
        The wire of the telegraph goes over the mast of the signal: that is how the signal asked the Tower, and no pole stands near a drawing. The machine in the store has two poles of its own. */
 import * as THREE from 'three';
 import { batch } from '../../../engine/batch.js';
-import { box, circle } from '../../../engine/physics.js';
+import { box, circle, turned } from '../../../engine/physics.js';
 import { block, placed, pose, shape } from '../../../engine/shapes.js';
 import { createEye, herd, sieve } from '../../../engine/sieve.js';
 import { OFFSET, POLES as WIRED, createCountry, toRegion } from '../land/country.js';
@@ -370,7 +370,7 @@ export function createRoom(game) {
   /* ---------- The road from the bridge ---------- */
   /* The fence, the gate and the ricks are the ones of the village (far/gateway.js). A cart of flour for the coast, which waited for the bridge to come down. Poplars on the east side: their shadows lie on the wheat, the west is open to the sun. */
   put(moved(gateway(true), pose(-OFF.x, 0, -OFF.z)), 0, G, 0); for (const [x, z, r] of RICKS) solids.push(circle(x - OFF.x, z - OFF.z, r, G, G + r * 1.7)); for (const [x, z, r] of RICKS) casts.push({ round: [x - OFF.x, z - OFF.z, r], h: r * 1.6 });
-  for (const x of [37.1, 42.9]) solids.push(box(x - .08, x + .08, 47.8, 59.6, G, G + 1.3, hide));
+  for (const s of [1, -1]) { const x = 40 - s * 2.9, a = Math.atan2(.55, 2.8); solids.push(box(x - .08, x + .08, 47.8, 57.3, G, G + 1.3, hide), turned(x + s * .275, 58.7, .16, Math.hypot(.55, 2.8), s * a, G, G + 1.3, hide)); }   /* its last piece turns in to the tower of the bridge (far/gateway.js) */
   put(T.cart('sacks'), 46, G, 55, 2.5); solids.push(circle(46, 55, 1.3, G, G + 1.4, hide)); tag(46 + Math.sin(2.5 + N) * .72, G + 1.08, 55 + Math.cos(2.5 + N) * .72, 2.5 + N, 'ΚΑΜΠΟΣ · ΓΙΑ ΤΗΝ ΑΚΤΗ', 1.7);
   set(T.sacks(), 44.6, G, 52.6, 1.9);
   for (const [x, z] of [[45.8, 44.4], [46.1, 38.4], [45.6, 33.2], [46, 26.4]]) poplar(x, z);
