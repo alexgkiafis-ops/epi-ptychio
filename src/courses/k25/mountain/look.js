@@ -5,7 +5,8 @@
 
      C                     the colours
      LONG                  a thing h metres high throws its shadow LONG × h to the east (the sun is low in the west: docs/world.md)
-     shaded(x, y, z)       is this point in the shadow of one of the three cliffs?      levelAt(x)   how high the ground is there
+     shaded(x, y)          is this point in the shadow of one of the three cliffs, or of the far bank of the ravine?
+     levelAt(x, z)         how high the ground is there. Without z: the land as it is at that x, without the two BENCHES
      bake(normal, position), force(true | false | null), split(shape) → [in shade, in the sun]   as src/world/light.js has them for the yard
      createShade({ area, px }) → { cast(points, y0, y1), box, round, rail, mesh(yAt, cuts), at(x, z) }   every shadow that lies on the ground, as one picture
      createLook() → { mat: { plain, rock, sawn, cut, floor, gravel, wall, slate, plank, pale, block, ties, water, thin, sheet, thinSheet }, at, T }
@@ -29,7 +30,9 @@ export const LONG = 1.4;
 /** The far bank of the ravine and the three cliffs: where each stands (x) and how high its top is. East of each lies its shadow. GROUND: how high the land is from each x on, the
     water of the ravine (x 10 to 29) among it. */
 const CLIFFS = [[10, 0], [-5, 9], [-52, 24], [-107, 46]], GROUND = [[29, 0], [10, -4], [-5, 0], [-52, 9], [-107, 23.85], [-Infinity, 46]];
-export const levelAt = x => GROUND.find(([edge]) => x >= edge)[1];
+/** The two benches of rock that still stand before the second cliff, [x0, x1, z0, z1, y of the top]: the second stairs go up over them. */
+export const BENCHES = [[-41.2, -30.4, 8.65, 30, 14], [-52, -41.2, 8.65, 30, 19]];
+export const levelAt = (x, z) => (z === undefined ? null : BENCHES.find(([a, c, e, f]) => x >= a && x < c && z >= e && z < f)?.[4]) ?? GROUND.find(([edge]) => x >= edge)[1];
 export const shaded = (x, y) => CLIFFS.some(([X, Y]) => x > X - .02 && y < Y - (x - X) / LONG - .02);
 /** What the sun, and the open shade under a violet sky, do to a colour. */
 export const LIT = [1, .96, .87], SHADE = [.5, .52, .84];
@@ -68,21 +71,21 @@ export function split(s) {
 
 /* ---------- Shadows on the ground ---------- */
 /** One picture of every shadow that lies on the ground, seen from above. cast(points, y0, y1, ground): what stands on `points` ([[x, z]…]) between two
-    heights, swept to the east. It falls on every step of the land below it too. mesh(yAt, cuts): the squares of ground that have a shadow in them, laid
+    heights, swept to the east. It falls on every step of the land below it too, and on each of the BENCHES at its own height. mesh(yAt, cuts): the squares of ground that have a shadow in them, laid
     at the height yAt(x, z) (null: nothing lies there), cut along cuts.x and cuts.z. at(x, z): 1 in the sun … 0 in shade. */
 export function createShade({ area: [x0, x1, z0, z1], px = 4 }) {
   const w = Math.ceil((x1 - x0) * px), h = Math.ceil((z1 - z0) * px), c = sheet(w, h), g = c.getContext('2d', { willReadFrequently: true });
   g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.setTransform(px, 0, 0, px, -x0 * px, -z0 * px); g.fillStyle = g.strokeStyle = '#000'; g.lineWidth = 1 / px; g.lineJoin = 'round';
   const area = pts => { g.beginPath(); pts.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.closePath(); g.fill(); g.stroke(); };
   /* the steps of the land from the west to the east: a shadow falls on the one where the thing stands, and on those below it */
-  const steps = GROUND.map(([edge, y], i) => ({ a: Math.max(x0, edge), b: i ? GROUND[i - 1][0] : x1, y })).reverse();
+  const steps = [...GROUND.map(([edge, y], i) => ({ a: Math.max(x0, edge), b: i ? GROUND[i - 1][0] : x1, e: z0, f: z1, y })).reverse().map(st => ({ ...st, holes: BENCHES.filter(h => h[0] >= st.a && h[1] <= st.b) })), ...BENCHES.map(([a, b, e, f, y]) => ({ a, b, e, f, y, holes: [] }))];
   const s = {
     cast(pts, y0, y1) {
       const from = Math.min(...pts.map(p => p[0]));
       for (const st of steps) {
         if (st.b <= from || y1 <= st.y + .02) continue;
         const lo = Math.max(0, y0 - st.y) * LONG, hi = (y1 - st.y) * LONG, a = pts.map(([x, z]) => [x + lo, z]), b = pts.map(([x, z]) => [x + hi, z]);
-        g.save(); g.beginPath(); g.rect(st.a, z0, st.b - st.a, z1 - z0); g.clip();
+        g.save(); g.beginPath(); g.rect(st.a, st.e, st.b - st.a, st.f - st.e); for (const [a, b, e, f] of st.holes) g.rect(a, e, b - a, f - e); g.clip('evenodd');
         area(a); area(b); a.forEach((p, i) => { const j = (i + 1) % a.length; area([p, a[j], b[j], b[i]]); });
         g.restore();
       }
