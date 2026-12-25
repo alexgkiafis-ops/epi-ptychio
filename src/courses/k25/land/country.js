@@ -15,7 +15,8 @@
      far.air                   the colours of the air where the player is (airAt): follow them, and your place goes on into the far one
      far.real(name, metres)    the region `name` is drawn itself beside this one, as far as so many metres from the eye (game/next.js, «beside»): whatever stands in for it here and is
                                nearer than that is left out, and comes back with 0. Whatever stands in for a region says so when it is made: `of`, below
-     far.aside(yes)            this region is the one that is drawn beside another: its own sky, water and far land are not, and nothing of them is moved or asked
+     far.aside(yes, metres)    this region is the one that is drawn beside another: its own sky, water and far land are not, and nothing of them is moved or asked. metres: so far from the eye
+                               it is drawn at all (Infinity: all of it). What is sifted with scene.userData.eye leaves out the rest; an eye of your own takes over its `far` (plain/room.js)
      options   lights: false   leaves out the two lamps for whoever walks (they are the colour of the air otherwise)
                sea: false      nothing of yours goes under the water. Otherwise the water hides what is below y 0 of the country
      It adds itself to the scene and sets scene.background. Do not set a background, a fog, a sky or far water. Shores, foam and boats are yours.
@@ -691,7 +692,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     ridge(p, o) { const e = toCountry(here, p); return ridge(chunks.filter(c => c.on && c.object.isMesh && c.object.geometry.attributes.color).map(({ object: { geometry: g, matrix } }) => ({ geometry: { attributes: g.attributes, index: { array: whole(g) }, boundingSphere: g.boundingSphere }, matrix })), e, { floor: -e.y / 9000, ...o }); },
     sun(k) { asked = k; night = clamp(k ?? 0); return far; },
     real(name, metres = 0) { const b = REGIONS.indexOf(name.split('/').at(-1)); if (b >= 0 && b !== REGIONS.indexOf(self)) { realm.value[b] = metres; lens.clear(b, metres); } return far; },
-    aside(yes) { if (resting && !yes) places.wake(); resting = !!yes; group.visible = !resting; return far; },
+    aside(yes, metres = Infinity) { if (resting && !yes) places.wake(); resting = !!yes; group.visible = !resting; lens.limit(resting ? metres : Infinity); return far; },
     show(id, yes) { shown[id] = yes ?? usual[id]; return far; },
     tick(time) {
       const l = says() ?? {}; if (asked === null) night = l.sun ? 1 : 0;

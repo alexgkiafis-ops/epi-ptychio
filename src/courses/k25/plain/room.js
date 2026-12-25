@@ -531,7 +531,7 @@ export function createRoom(game) {
   const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL });
   scene.add(b.build(), b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 });
   /* An eye of its own: that of the far country looks in the metres of the country. */
-  { const before = scene.onBeforeRender, eye = createEye(); scene.onBeforeRender = function (r, s, camera, ...more) { before.call(this, r, s, camera, ...more); eye.whole = scene.userData.eye.whole; b.look(eye.look(camera)); folk.userData.sift(scene.userData.eye); }; }
+  { const before = scene.onBeforeRender, eye = createEye(); scene.onBeforeRender = function (r, s, camera, ...more) { before.call(this, r, s, camera, ...more); eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera)); folk.userData.sift(scene.userData.eye); }; }
   const lightAt = (x, z) => shade.at(x, z);
 
   /* ---------- Where things are ---------- */

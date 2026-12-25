@@ -9,6 +9,7 @@
      createEye(blocks) → eye      what looks. eye.look(camera, off) before each picture. off: where the metres of the camera begin in those of the meshes, { x, y, z }
                                   blocks() → [[x0, x1, z0, z1, top]…]: solid as houses are, from the ground up to top. What lies behind them is hidden. Asked once
          eye.hides(x0, y0, z0, x1, y1, z1)   is this box behind them, all of it?      eye.whole = true   for the tools: everything is drawn, and one sees whether something was missing
+         eye.limit(metres)   nothing further away than that is drawn
      sieve(mesh, { cell, rim, slack, made })   its geometry gets an index of its own, the corners stay what they are, so that several meshes may share them. mesh.matrix has to stay as it is: 1.
                                   A mesh or LineSegments
          cell   metres of a cell, or (x, z) → metres      slack   metres that its corners may move (grass in the wind)
@@ -34,9 +35,11 @@ export function createEye(blocks = () => []) {
   const P = new Float64Array(24), over = new Float32Array(DEEP.length * COLUMNS), into = new Float64Array(COLUMNS + 1), m = new THREE.Matrix4(), t = new THREE.Matrix4(), last = new THREE.Matrix4();
   let list = null, fx = 0, fz = 1, flat = false, open = false;
   const e = {
-    x: 0, y: 0, z: 0, planes: P, whole: false, least: 0, turn: 0, gone: null,   /* turn: another number whenever it has moved. least: how wide a dot is for every metre away, where what is less than that is left out: nowhere in a sharp picture (pace.js) */
+    x: 0, y: 0, z: 0, planes: P, whole: false, least: 0, turn: 0, gone: null, far: Infinity,   /* turn: another number whenever it has moved. least: how wide a dot is for every metre away, where what is less than that is left out: nowhere in a sharp picture (pace.js) */
     /** The owner with that bit is drawn itself, as far as `reach` metres from here: his stand-ins nearer than that are left out (userData.of). */
     clear(bit, reach) { e.gone ??= new Float32Array(8); if (e.gone[bit] !== reach) { e.gone[bit] = reach; e.turn++; } return e; },
+    /** Nothing further than so many metres from here is drawn: whoever looks draws only that far (a region beside another one, as it comes into the picture). Infinity: as far as it goes. */
+    limit(metres) { if (e.far !== metres) { e.far = metres; e.turn++; } return e; },
     look(camera, off = null) {
       const w = camera.matrixWorld.elements; e.x = w[12] + (off?.x ?? 0); e.y = w[13] + (off?.y ?? 0); e.z = w[14] + (off?.z ?? 0);
       m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); if (off) m.multiply(t.makeTranslation(-off.x, -off.y, -off.z));
@@ -162,7 +165,7 @@ export function sieve(mesh, { cell = 9, large = Infinity, rim = 0, slack = rim ?
   mesh.geometry = g; let count = index.length, asked = -1;
   return eye => {
     if (asked === eye.turn) return count / K;   /* he stands still */
-    const { x: ex, y: ey, z: ez, planes: P, whole, gone } = eye; let same = true; asked = eye.turn;
+    const { x: ex, y: ey, z: ez, planes: P, whole, gone, far } = eye, short = far < 1e9; let same = true; asked = eye.turn;
     for (let i = 0, k = 0; i < C; i++, k += 6) {
       const x0 = box[k], y0 = box[k + 1], z0 = box[k + 2], x1 = box[k + 3], y1 = box[k + 4], z1 = box[k + 5]; let yes = 1;
       const d = Math.sqrt(Math.max(ex - x0, x1 - ex) ** 2 + Math.max(ey - y0, y1 - ey) ** 2 + Math.max(ez - z0, z1 - ez) ** 2), r = slack + d * rim;
@@ -171,7 +174,8 @@ export function sieve(mesh, { cell = 9, large = Infinity, rim = 0, slack = rim ?
         for (let q = 0; q < 20; q += 4) { const a = P[q], b = P[q + 1], c = P[q + 2]; if (a * (a > 0 ? x1 : x0) + b * (b > 0 ? y1 : y0) + c * (c > 0 ? z1 : z0) + P[q + 3] < -r) { yes = 0; break; } }
         if (yes && eye.hides(x0 - r, y0 - r, z0 - r, x1 + r, y1 + r, z1 + r)) yes = 0;
       }
-      const near = yes && (fine || away?.[i]) ? Math.hypot(Math.max(x0 - ex, 0, ex - x1), Math.max(y0 - ey, 0, ey - y1), Math.max(z0 - ez, 0, ez - z1)) : 0;
+      const near = yes && (fine || short || away?.[i]) ? Math.hypot(Math.max(x0 - ex, 0, ex - x1), Math.max(y0 - ey, 0, ey - y1), Math.max(z0 - ez, 0, ez - z1)) : 0;
+      if (near > far) yes = 0;
       if (away?.[i] && near > away[i] + (there[i] ? 4 : 0)) yes = 0;   /* four metres more once it is there: whoever stands just where it goes sees it come once */
       if (!yes && !there[i]) continue; there[i] = yes;
       const line = thin ? 1.8 * Math.max(.02, 1.2 * d * pixel.value) : 0;   /* so far a black edge may be from its shape. What is as thin as that may show its back though its shape does not: a pole */

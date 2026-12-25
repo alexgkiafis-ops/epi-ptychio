@@ -31,7 +31,7 @@
                                twice: [Object3D…] what this place has built of the neighbour for whoever looks from afar. It goes where the real one has come, and is never drawn while this place itself is the neighbour.
                                Build it a finger behind or below the real thing, so that the real one covers it as it comes
      scene.userData.real(name, metres)   the place `name` is drawn itself as far as so many metres from the eye: leave out what stands in for it there. 0: it is gone (land/country.js: far.real)
-     scene.userData.aside(yes)           this scene is drawn beside another one now: without its own sky and far land (far.aside)
+     scene.userData.aside(yes, metres)   this scene is drawn beside another one now: without its own sky and far land, and only so far from the eye (far.aside)
      dress()                   of the place itself: everything stands as the story has left it, at once, without a sound and without a word. Asked once, before the place is drawn beside another one,
                                if he has not been in it since it was built (whoever goes on in the Κάμπος sees the village from there, and its bridge has to be down). room.started says that he has
      Nobody is in two places: somebody of the neighbour with the name of somebody who is here is not drawn (Γιαγιά, who comes along: game/walks.js) */
@@ -153,7 +153,7 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
   /** Everything is as if nobody were beside: what was put away is back. */
   function mend() { for (const o of hidden.splice(0)) o.visible = true; if (told) { told.scene.userData.real?.(told.name, 0); told = null; } }
   /** A scene hears it when it begins to be the neighbour, and when that is over: not in every frame. */
-  function role() { const s = now && now.k > 0 ? now.room.place.scene : null; if (s === aside) return; aside?.userData.aside?.(false); s?.userData.aside?.(true); aside = s; }
+  function role() { const s = now && now.k > 0 ? now.room.place.scene : null; if (s !== aside) { aside?.userData.aside?.(false); aside = s; } s?.userData.aside?.(true, now.reach); }
   const ball = o => { let b = balls.get(o); if (!b) { o.updateWorldMatrix(true, true); balls.set(o, b = box.setFromObject(o).getBoundingSphere(new THREE.Sphere())); } return b; };
 
   function draw(r, camera) {
@@ -191,22 +191,23 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
       const to = best ? best.want : 0, by = dt / SWEEP;
       now.k = to > now.k ? Math.min(to, now.k + by) : Math.max(to, now.k - by);
       if (now.k <= 0) now = null;
-      role(); if (!now) return;
+      if (!now) return void role();
       const there = now.room, d = shift(here.place.scene, there.place.scene), e = camera.position;
       keep(there.name);
-      now.reach = reach(now.k, now.p ? gap(now.p, e.x, e.z) : 0, camera.far);
+      now.reach = reach(now.k, now.p ? gap(now.p, e.x, e.z) : 0, camera.far); role();
       const full = now.reach * (1 - BAND);
       /* what stands in for it goes where it is itself: the far land of this place, and what this place has built of it */
       if (here.place.scene.userData.real) { here.place.scene.userData.real(there.name, full); told = { scene: here.place.scene, name: there.name }; }
       for (const o of now.p?.twice ?? []) { const s = ball(o); if (Math.hypot(s.center.x - e.x, s.center.y - e.y, s.center.z - e.z) + s.radius < full) hide(o); }
       for (const p of there.place.passages ?? []) if (p.to === here.name) for (const o of p.twice ?? []) hide(o);
-      /* nobody is in two places */
-      for (const a of there.actors) if (a.name && a.model?.root && here.actors.some(o => o.name === a.name)) hide(a.model.root);
-      /* its life, with him and the lens where they are over there */
+      /* its life, with him and the lens where they are over there. And nobody is in two places */
       const w = { ...who, x: who.x + d.x, y: who.y + d.y, z: who.z + d.z };
       e.x += d.x; e.y += d.y; e.z += d.z; camera.updateMatrixWorld();
-      try { there.place.alive?.(dt, time, w); for (let i = there.actors.length; i--;) there.actors[i]?.update(dt, time, w); } catch (x) { fault(x); }
-      finally { e.x -= d.x; e.y -= d.y; e.z -= d.z; camera.updateMatrixWorld(); }
+      try {
+        there.place.alive?.(dt, time, w);
+        for (const a of there.actors) if (a.name && a.model?.root && here.actors.some(o => o.name === a.name)) hide(a.model.root);
+        for (let i = there.actors.length; i--;) there.actors[i]?.update(dt, time, w);
+      } catch (x) { fault(x); } finally { e.x -= d.x; e.y -= d.y; e.z -= d.z; camera.updateMatrixWorld(); }
     }
   };
   return b;
