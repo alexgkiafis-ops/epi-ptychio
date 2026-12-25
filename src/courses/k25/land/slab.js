@@ -177,7 +177,7 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
   function wipe() { const { pen } = hands, body = hands.lines[pen]?.body; if (!body) return no(); const k = Math.max(0, body.length - 1), p = spot(pen, k), s = body[k] ?? 'ε'; hands.unsign(); show(p, s, true); }
   function done() { if (!hands.whole) return no(); hands.finish(); heard(hands.pen === null ? 'switch' : 'tock'); }
   const other = by => { if (hands.other(by)) heard('tock'); }, leave = () => { hands.write(null); heard('switch'); };
-  function write(line) { const was = hands.pen, ok = !work && hands.write(line); if (line === null) settle(); else if (ok && was !== hands.pen) heard('tock'); return ok; }
+  function write(line) { const was = hands.pen, ok = (line === null || !work) && hands.write(line); if (line === null) settle(); else if (ok && was !== hands.pen) heard('tock'); return ok; }   /* down it goes at any time, also while the lines of Y are still coming */
   function keys() {
     const map = {}, up = () => { leave(); return false; }, go = () => game.ui?.waiting ? false : void (talked > 0 || done()), by = d => () => hands.opens > 1 ? other(d) : up(), both = {};
     let shift = false;
