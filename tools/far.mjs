@@ -34,8 +34,8 @@ async function look() {
 function known(command) {
   let c = [...command];
   while (/(^|\/)(turn|cap)\.sh$/.test(c[0] ?? '')) { c.shift(); while (/^(\d+[MG]|--alone)$/.test(c[0] ?? '')) { if (c[0] === '--alone') return null; c.shift(); } }
-  if (c[0] === 'npm' && c[1] === 'test' && c.length === 2) return ['node', '--test', `--test-concurrency=4`, 'test/*.test.js'];
-  if (c[0] === 'node' && c[1] === '--test') return c;
+  if (c[0] === 'npm' && c[1] === 'test' && c.length === 2) return ['node', '--test', '--test-reporter=spec', '--test-concurrency=8', 'test/*.test.js'];   /* the same words as here, whichever Node is there */
+  if (c[0] === 'node' && c[1] === '--test') return c.some(a => a.startsWith('--test-reporter')) ? c : [...c.slice(0, 2), '--test-reporter=spec', ...c.slice(2)];
   return c[0] === 'node' && /^(\.\/)?tools\/(play|shot)\.mjs$/.test(c[1] ?? '') ? c : null;
 }
 
