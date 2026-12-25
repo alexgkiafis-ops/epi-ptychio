@@ -14,7 +14,9 @@
      room.train.coaches()              the same train for createRide(): along +z, the way it goes to the Mountain, with the place of the player over its middle.
                                        userData of it: seat { x, y, pose }, trail { y, z } and look, which land/ride.js asks for
      room.train.people(n)              so many are behind the windows, 0 to 8: six while it waits, four after off()     room.train.doors(open)   by themselves they open at the platform and shut when it goes
-     await room.train.off(first, { now })   they get off and stay on the platform: first an actor of the place, if there is one (Μαρίνα), then the two of room.train.riders: { man, lady }.
+                                       Four more sit in the open coach as long as it waits (GUESTS), so that one sees in both of them what the b says. Nobody speaks to them: whoever wants to get on hears the driver
+     await room.train.off(first, { now })   they get off and stay on the platform: first an actor of the place, if there is one (Μαρίνα), then the two of room.train.riders: { man, lady }. Those of the open coach hop
+                                       down as well, and go away through the station. From then on its benches are empty.
                                        He stands beside the train, she sits down on the bench. Kept when the last one is on the platform. now: they are there already
      await room.train.board()          three others come, one after the other, and get on, and are behind the windows from then on: that is what it waits for while a paper is written, at the light from the
                                        station, at the stop from the shelter. About half a minute. Once for each place. If it goes meanwhile, whoever has not come yet stays behind
@@ -36,7 +38,7 @@ import { card, crate, part, wear } from '../../../world/kit.js';
 import { RIDERS, T, bake, createSteam } from './look.js';
 
 const TAU = Math.PI * 2, RAIL = 1.06, LINE = 4;
-/** Metres. Further away than INKED the outline of somebody is thinner than a dot (room.js takes it away). Further than FACES whoever is on the train is painted on its windows. */
+/** Metres. Further from the lens than INKED the outline of somebody is thinner than a dot (room.js takes it away). Further than FACES whoever is on the train is painted on its windows. */
 export const INKED = 30;
 const FACES = 44;
 
@@ -141,6 +143,17 @@ function createShapes(on) {
   const goods = () => [...under(), S(crate(-2.6, 2.6, FLOOR + .02, FLOOR + .06, -1.2, 1.2, { Y: on.wood })), S(hung(1, -2.7, 1.3, FLOOR, 2.28, 1.3, part(on.goods, 0, 0, 4 / 5.4, 1))), S(hung(1, 2.46, 2.7, FLOOR, 2.28, 1.3, part(on.goods, .955, 0, 1, 1))), S(hung(-1, -2.7, 2.7, FLOOR, 2.28, 1.3, on.goods)),
     S(hung(-1, -2.62, 1.3, FLOOR, 2.28, -1.2, on.wood)), S(hung(1, -2.62, 2.62, FLOOR, 2.28, -1.2, on.wood)), ...[1, -1].map(e => S(e > 0 ? card([2.7, FLOOR, 1.3], [2.7, FLOOR, -1.3], [2.7, 2.28, -1.3], [2.7, 2.28, 1.3], part(on.goods, .03, 0, .5, 1)) : card([-2.7, FLOOR, -1.3], [-2.7, FLOOR, 1.3], [-2.7, 2.28, 1.3], [-2.7, 2.28, -1.3], part(on.goods, .03, 0, .5, 1)))), ...[1, -1].map(e => S(e > 0 ? card([2.6, FLOOR, -1.2], [2.6, FLOOR, 1.2], [2.6, 2.28, 1.2], [2.6, 2.28, -1.2], on.wood) : card([-2.6, FLOOR, 1.2], [-2.6, FLOOR, -1.2], [-2.6, 2.28, -1.2], [-2.6, 2.28, 1.2], on.wood))),
     P(bar(-2.74, 2.74, 2.26, 2.34, -1.34, -1.18), T.black, true), P(bar(-2.74, 1.34, 2.26, 2.34, 1.18, 1.34), T.black, true), P(bar(2.42, 2.74, 2.26, 2.34, 1.18, 1.34), T.black), P(bar(-2.74, -2.58, 2.26, 2.34, -1.18, 1.18), T.black), P(bar(2.58, 2.74, 2.26, 2.34, -1.18, 1.18), T.black), ...rail(-2.5, 1.2, 2.1), ...step(-2.6, -2.1)];
+  /** Somebody of the open coach, cheap: a coat down to his feet, a head with what his kind has on it, and the face that is painted in the windows. He stands on y 0 and looks along +z. */
+  const guest = (kind, coat, fur) => {
+    /* What lies flat at one of these heights nobody ever sees: a sole, a neck, the root of an ear. */
+    const T_ = (rings, sides_, tint, line, ...hid) => { const s = loft(rings, sides_), out = { pos: [], uv: [], nor: [], soft: [] }; for (let i = 0; i < s.pos.length; i += 9) if (!hid.some(y => [1, 4, 7].every(k => Math.abs(s.pos[i + k] - y) < 1e-6))) for (const [k, n] of [['pos', 9], ['uv', 6], ['nor', 9], ['soft', 9]]) out[k].push(...s[k].slice(i / 9 * n, (i / 9 + 1) * n)); return P(out, tint, line); };
+    const two = f => [-1, 1].map(f), top = {
+      rabbit: () => two(s => T_([[1.52, .05, .04, s * .09], [1.8, .065, .035, s * .11, -.02], [2, .01, .01, s * .12, -.05]], 3, fur, true, 1.52)), bear: () => two(s => T_([[1.48, .03, .02, s * .16], [1.58, .085, .05, s * .19], [1.68, .02, .02, s * .19]], 4, fur, true, 1.48)),
+      goat: () => two(s => T_([[1.52, .05, .05, s * .1], [1.72, .035, .035, s * .13, -.08], [1.84, .01, .01, s * .15, -.17]], 3, '#f0e2c4', true, 1.52)), hat: () => [T_([[1.5, .37], [1.54, .36]], 8, '#e3c27a', true), T_([[1.53, .21], [1.72, .16]], 6, '#e3c27a', true, 1.53)]
+    }[kind]();
+    return [T_([[0, .31, .27], [1.06, .28, .22], [1.2, .13, .12]], 6, coat, true, 0, 1.2), ...two(s => T_([[.62, .06, .08, s * .36, .06], [1.08, .08, .09, s * .27]], 3, coat, false, .62)), T_([[1.14, .11, .11, 0, .02], [1.23, .22, .21, 0, .03], [1.43, .23, .22, 0, .03], [1.6, .1, .1, 0, .01]], 6, fur, true, 1.14, ...kind === 'hat' ? [1.6] : []),
+      S(card([-.14, 1.22, .25], [.14, 1.22, .25], [.14, 1.46, .26], [-.14, 1.46, .26], part(on[`${kind}0`], 4.6 / 18, 9.2 / 21, 11 / 18, 14.4 / 21))), ...top];
+  };
   const flap = () => [S(card([0, 0, .1], [1.12, 0, .1], [1.12, 1.28, .1], [0, 1.28, .1], part(on.goods, .3, 0, .5, 1))), S(card([1.12, 0, 0], [0, 0, 0], [0, 1.28, 0], [1.12, 1.28, 0], on.wood)), P(bar(0, 1.12, 1.26, 1.36, -.03, .13), T.black, true), P(bar(-.02, .05, 0, 1.3, 0, .13), T.black), P(bar(1.07, 1.14, 0, 1.3, 0, .13), T.black)];
 
   /** The engine: water in two tanks beside the boiler, a cabin with a window on each side that has no pane, coal behind it. */
@@ -162,7 +175,7 @@ function createShapes(on) {
     ...step(-2.66, -2.1), ...rail(-2.7, 1.3, 2.6),
     /* its lamps burn: one large one over the door of the boiler, two small ones on the beam */
     P(lying(loft([[2.5, .24], [2.86, .27]], 9), 0, 3.42, 0), T.brass, true), P(lying(loft([[2.862, .22], [2.89, .2]], 9), 0, 3.42, 0), '#fff3c4', false, { lit: false }), ...[-1, 1].flatMap(s => [P(bar(2.7, 2.94, 1.22, 1.5, s * .98 - .13, s * .98 + .13), T.black), P(bar(2.94, 2.96, 1.27, 1.45, s * .98 - .09, s * .98 + .09), '#fff3c4', false, { lit: false })])];
-  return { engine, coach, open, goods, flap };
+  return { engine, coach, open, goods, flap, guest };
 }
 /** A round picture of radius r that looks along +x.   A wheel of radius 1 that looks along z: nobody ever sees its other side. */
 const faced = (r, x, y, [u0, v0, u1, v1]) => shape(tri => { const n = 12, p = i => { const a = i / n * TAU; return [x, y + Math.cos(a) * r, Math.sin(a) * r, (u0 + u1) / 2 - Math.sin(a) * (u1 - u0) / 2, (v0 + v1) / 2 + Math.cos(a) * (v1 - v0) / 2]; }; for (let i = 1; i + 1 < n; i++) tri(p(0), p(i), p(i + 1)); }, { flat: true });
@@ -184,12 +197,17 @@ const TRAVELLERS = [{ species: 'hedgehog', build: ['short', { tall: 1 }], top: [
 const FROM = { red: [40, 9.9, 1.2], stop: [-88.7, 10.7, 1] };
 /** Where they are afterwards, on the platform: x, z, yaw. seat: how high she sits. */
 const POSTS = { first: [45.2, 7.2, .4], man: [43, 8.7, Math.PI + .5], lady: [44.85, 9.72, Math.PI, .47] };
+/** Who sits on the open benches while it waits: his kind and the fur it has in the windows (look.js), his coat, the bench, how far across it (−: towards the drawing, +: towards the road), and where he looks: 0 west, as the benches
+    do, − towards the drawing, + towards the road. Loud coats: from the road each of them is a few dots. On the third bench lies a book. */
+const GUESTS = [['rabbit', '#a8683f', '#d8674a', 0, -.62, -.75], ['hat', '#c79a6a', '#5f8fc8', 0, .66, .8], ['bear', '#7d4a34', '#e8b43a', 1, -.4, -.5], ['goat', '#c79a6a', '#5f9a7a', 2, -.66, -1.1]];
+/** Where they go from the platform: through the station, and round the corner of its wing, where nobody sees them any more. */
+const HOME = [[39.6, 9], [39.9, 12.4], [39.6, 16.2], [35, 17.2]];
 /** Which window he leans out of, and how: his feet over the rail and out of the middle, how far he bends. */
 const SILL = { bay: 2, y: 1.5, z: .74, lean: .55 };
 /** Without his legs: they are behind the wall of the engine all his life. */
 function bust(model) { const hidden = Object.keys(model.joints).flatMap((n, i) => /^(leg|shin|foot)/.test(n) ? [i] : []); for (const { geometry: g } of [model.body, model.line]) { const list = g.index.array, of = g.attributes.skinIndex.array, keep = []; for (let i = 0; i < list.length; i += 3) if (!hidden.includes(of[list[i] * 4])) keep.push(list[i], list[i + 1], list[i + 2]); g.setIndex(keep); } return model; }
 
-export function createTrain({ game, scene, look, solids, world, heard = () => {} }) {
+export function createTrain({ game, scene, look, solids, world, heard = () => {}, hides = () => false }) {
   const { mat, on } = look, shapes = createShapes(on), root = new THREE.Group(); root.name = 'train'; scene.add(root);
   const built = (parts, line) => { const k = batch(bake); for (const p of parts) if (p?.s) k.add(p.s, mat.train, { tint: p.tint, line: p.line, lit: p.lit ?? true }); return k.build(line); };
   const cars = [shapes.engine(), shapes.coach(), shapes.open(), shapes.goods()].map((parts, i) => { const g = new THREE.Group(); g.name = ['engine', 'coach', 'open coach', 'goods wagon'][i]; g.add(built(parts)); root.add(g); return g; });
@@ -220,6 +238,22 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
   const bays = WINDOWS.map((_, i) => ({ i, who: [], now: 0, turned: 0, next: 1 + i * .7 })), show = b => panes.set(b.i, b.who.length ? on[`${b.who[b.now % b.who.length]}${b.turned}`] : on.rider0);
   let many = 6;
   function people(n) { many = Math.max(0, Math.min(8, Math.round(n))); const free = [1, 0, 3, 2].filter(i => i !== SILL.bay || !leans); for (const b of bays) { b.who = []; b.now = b.turned = 0; } for (let i = 0; i < many; i++) bays[free[i % free.length]].who.push(RIDERS[i % RIDERS.length]); bays.forEach(show); return many; }
+
+  /* ---------- On the open benches ---------- */
+  /* They look about while it waits. At the platform one after the other hops over the side, as the pigeon and his grandmother do, and goes home. at: where he is on that way, in metres of the place; null: he sits */
+  const guests = GUESTS.map(([kind, fur, coat, bench, z, yaw], i) => { const g = new THREE.Group(); g.add(built(shapes.guest(kind, coat, fur).map(p => ({ ...p, s: placed(p.s, pose(0, 0, 0, -Math.PI / 2 + yaw)) })))); g.name = 'guest'; return { g, i, x: BENCH[bench] - .02, z, yaw, at: null, wait: 0, line: g.children[0].children.find(m => m.material.isShaderMaterial) }; });
+  function sits(yes) { for (const o of guests) { o.at = null; o.g.visible = yes; if (yes) { cars[2].add(o.g); o.g.position.set(o.x, FLOOR + .06, o.z); o.g.rotation.set(0, 0, 0); } } }
+  function hop() { for (const o of guests) if (o.g.visible && !o.at) { const { x } = cars[2].position; scene.add(o.g); o.at = { from: [x + o.x, RAIL + FLOOR + .06, LINE + o.z], k: 0, way: [[x + o.x, LINE + 2.9 + .3 * (o.i % 2)], ...HOME] }; o.wait = .5 + [1, 0, 2, 3][o.i] * 1.1; } }
+  function guest(o, dt, time) {
+    const { g, at } = o;
+    if (!at) { const to = Math.sin(Math.floor(time * .4 + o.i * 1.7) * 2.3) * .4; g.rotation.y += (to - g.rotation.y) * (1 - Math.exp(-dt * 5)); return; }
+    if ((o.wait -= dt) > 0) return;
+    if (at.k < 1) { const [x, y, z] = at.from, k = at.k = Math.min(1, at.k + dt / .75); g.position.set(x, y + (1.2 - y) * k + 6.6 * k * (1 - k), z + (at.way[0][1] - z) * k); if (k === 1) { heard('step', { x, y: 1.2, z: at.way[0][1] }); at.way.shift(); } return; }
+    const [to] = at.way; if (!to) return void (g.visible = false);
+    const dx = to[0] - g.position.x, dz = to[1] - g.position.z, d = Math.hypot(dx, dz), by = dt * 1.7, turn = Math.atan2(dx, dz) + Math.PI / 2 - o.yaw - g.rotation.y;
+    if (d <= by) { at.way.shift(); return; }
+    g.position.x += dx / d * by; g.position.z += dz / d * by; g.position.y = (g.position.z < 10.2 ? 1.2 : 1) + Math.abs(Math.sin(time * 9 + o.i)) * .05; g.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, dt * 8); g.rotation.z = Math.sin(time * 9 + o.i) * .06;
+  }
 
   /* ---------- Steam and smoke: round puffs that rise, grow and go away dot by dot, in steps ---------- */
   const PUFFS = 44, cloud = createSteam(PUFFS), puffs = Array.from({ length: PUFFS }, () => ({ t: 9, long: 1 })); scene.add(cloud.mesh);
@@ -254,7 +288,7 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
     finish(false); at = where; root.visible = where !== 'away'; driver.model.root.visible = root.visible;
     if (where in STANDS) { middle = STANDS[where]; chain.put(middle); }
     doorTo = doorAt = where === 'platform' ? 1 : 0; flapAt = where === 'stop' ? 1 : 0; for (const p of puffs) p.t = 9;
-    clouded = true; place(); fence(); aboard();
+    clouded = true; sits(where === 'wait'); place(); fence(); aboard();
     return me;
   }
   function go(where, { pass = null, fast = null } = {}) {
@@ -273,15 +307,15 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
   function lean(yes) { leans = yes; if (opened) riders.man.aboard(yes ? sill : none); people(many); }
   const waits = [], later = (secs, each) => new Promise(done => waits.push({ t: 0, secs, each, done }));
   async function off(first = null, { now = false } = {}) {
-    const all = [['first', first], ...Object.entries(riders)].filter(([, a]) => a), sits = id => { const [x, z, yaw, seat] = POSTS[id]; if (seat) { const a = riders[id]; a.seat(seat); a.pose('sit'); a.aboard({ x, y: 1.2, z, yaw, ground: 1.2 }); } };
+    const all = [['first', first], ...Object.entries(riders)].filter(([, a]) => a), down = id => { const [x, z, yaw, seat] = POSTS[id]; if (seat) { const a = riders[id]; a.seat(seat); a.pose('sit'); a.aboard({ x, y: 1.2, z, yaw, ground: 1.2 }); } };
     out = all.map(([, a]) => a); many = Math.min(many, 4); lean(false);
-    if (now) { for (const [id, a] of all) { const [x, z, yaw, seat] = POSTS[id]; if (seat) sits(id); else a.place(x, z, yaw, 1.2); } return true; }
-    doorTo = 1; heard('doors', { x: chain.x[1] + DOOR.x, y: 2.6, z: LINE + 1.4 }); await later(.7);
+    if (now) { sits(false); for (const [id, a] of all) { const [x, z, yaw, seat] = POSTS[id]; if (seat) down(id); else a.place(x, z, yaw, 1.2); } return true; }
+    hop(); doorTo = 1; heard('doors', { x: chain.x[1] + DOOR.x, y: 2.6, z: LINE + 1.4 }); await later(.7);
     const x = chain.x[1] + DOOR.x;
     for (const [n, [id, a]] of all.entries()) {
       /* Through the door, down two steps, and he is on the platform: from there on he walks by himself. */
       const deck = { x, y: RAIL + FLOOR + .06, z: LINE + .3, yaw: 0, ground: RAIL + FLOOR }, [to, z, yaw, seat] = POSTS[id]; a.aboard(deck);
-      const way = later(1.15, k => { const u = Math.min(1, k * 1.05); deck.z = LINE + .3 + u * 2.55; deck.y = u < .42 ? RAIL + FLOOR + .06 : u < .62 ? RAIL + .68 : u < .8 ? RAIL + .36 : 1.2; deck.ground = u < .5 ? RAIL + FLOOR : 1.2; }).then(() => { heard('step', { x, y: 1.2, z: LINE + 2.8 }); a.aboard(null); a.place(x, LINE + 2.85, 0, 1.2); a.walk(to, seat ? z - .75 : z, { yaw }).then(ok => { if (seat) sits(id); else if (!ok) a.place(to, z, yaw, 1.2); }); });
+      const way = later(1.15, k => { const u = Math.min(1, k * 1.05); deck.z = LINE + .3 + u * 2.55; deck.y = u < .42 ? RAIL + FLOOR + .06 : u < .62 ? RAIL + .68 : u < .8 ? RAIL + .36 : 1.2; deck.ground = u < .5 ? RAIL + FLOOR : 1.2; }).then(() => { heard('step', { x, y: 1.2, z: LINE + 2.8 }); a.aboard(null); a.place(x, LINE + 2.85, 0, 1.2); a.walk(to, seat ? z - .75 : z, { yaw }).then(ok => { if (seat) down(id); else if (!ok) a.place(to, z, yaw, 1.2); }); });
       if (n === all.length - 1) await way; else await later(1.35);
     }
     return true;
@@ -342,6 +376,7 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
     for (const p of puffs) if (p.t <= p.long) p.t += dt;
     /* behind the windows somebody turns his head now and then */
     if (near) for (const b of bays) if (b.who.length && (b.next -= dt) < 0) { b.next = 1.6 + (b.i * 37 % 11) / 5; if (b.turned) b.now++; b.turned ^= 1; show(b); }
+    const eye = game.view?.camera.position ?? who; for (const o of guests) if (o.g.visible) { o.line.visible = !eye || Math.hypot(eye.x - middle, eye.z - LINE) < INKED; o.g.children[0].visible = !o.at || !game.view || !hides(o.g.position, 2); guest(o, dt, time); }
     const close = !who || Math.hypot(who.x - chain.x[0], who.z - LINE) < FACES; driver.model.root.visible = root.visible && close;
     if (opened && !out.includes(riders.man) && leans !== (at === 'wait' && close)) lean(!leans);
   }
@@ -362,6 +397,6 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
     /** Of one of its wagons, in the metres of the place: for whatever lies in it (room.js). */
     spot: (car, x, y, z = 0) => ({ x: chain.x[car] + x, y: RAIL + y, z: LINE + z })
   };
-  people(6); place(); fence();
+  people(6); sits(true); place(); fence();
   return me;
 }

@@ -124,6 +124,17 @@ test('one can come nowhere where the land ends', () => {
 });
 
 /* ---------- What it promises ---------- */
+test('both wagons with a b have people in them as long as it waits; those on the open benches hop down at the platform and go home through the station, and nobody sits where he will sit', async () => {
+  const { room: R, run } = build(), T = R.train, all = () => { const l = []; R.scene.traverse(o => { if (o.name === 'guest') l.push(o); }); return l; }, there = () => all().filter(o => o.visible), at = o => { o.updateWorldMatrix(true, false); return new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); }, box = new THREE.Box3();
+  await run(3); assert.equal(there().length, 4); assert.ok(T.people(6) === 6);
+  for (const o of there()) { R.scene.updateMatrixWorld(true); box.setFromObject(o); assert.ok(o.parent === T.cars[2] && Math.abs(at(o).x - T.cars[2].position.x) < 1.9, 'on a bench'); assert.ok(box.max.y - 1.06 - 2.12 > .45, `one sees his head over the side, from the road too: ${box.max.y.toFixed(2)}`); assert.ok(box.min.z > 4 - 1.24 && box.max.z < 4 + 1.24, 'and he is inside it'); }
+  assert.ok(there().some(o => at(o).z < 4) && there().some(o => at(o).z > 4), 'on both sides'); let tris = 0; there().forEach(o => o.traverse(m => { if (m.isMesh) tris += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3; })); assert.ok(tris < 900, `cheap: ${tris}`);
+  await run(30, T.go('platform')); assert.equal(there().filter(o => o.parent === T.cars[2]).length, 4, 'nobody jumps off while it goes');
+  const marina = { place() {}, aboard() {}, walk: () => Promise.resolve(true) }, off = T.off(marina), high = new Map(); for (let i = 0; i < 100; i++) { await run(.05); for (const o of there()) if (o.parent !== T.cars[2]) high.set(o, Math.max(high.get(o) ?? 0, at(o).z > 5 && at(o).z < 5.5 ? at(o).y : 0)); }
+  assert.equal(high.size, 4); await off; await run(14); assert.equal(there().length, 0); for (const o of all()) assert.ok(at(o).z > 16 && at(o).x < 37, 'gone behind the house, not in the middle of the platform');
+  T.put('red'); await run(.2); assert.equal(there().length, 0); T.put('wait'); await run(.2); assert.equal(there().length, 4, 'and for somebody who begins anew they are there again'); T.put('platform'); await T.off(null, { now: true }); assert.equal(there().length, 0);
+});
+
 test('the train comes in, they get off, it goes back to the red light and on to the stop, and he sits in it all the while', async () => {
   const { room: R, run, told, actors } = build(), T = R.train, passed = [], pass = (l, i) => passed.push(l + i);
   assert.equal(T.at, 'wait'); await run(.2); assert.ok(R.points.driver.z > 6); assert.ok(Math.abs(T.driver.x - R.points.driver.x) < .01, 'one speaks to him at his window'); assert.ok(Math.abs(R.points.window.x - T.window.x) < .01);
@@ -133,7 +144,7 @@ test('the train comes in, they get off, it goes back to the red light and on to 
   await run(75); assert.equal(told.filter(t => t[0] === 'stone').length, 6, 'the crane has unloaded all of it');
   const seat = T.seat(0), beside = T.seat(1); assert.equal(await run(20, T.go('red', { pass })), true); assert.deepEqual(passed.splice(0), ['a0', 'b1']); assert.equal(seat, T.seat(0), 'the same object: whoever sits there goes with it'); assert.ok(Math.abs(seat.x - 24) < 2.5 && Math.abs(seat.z - 3.44) < .1 && beside.z > seat.z + .8); assert.equal(T.door().y, 1);
   /* others get on meanwhile, once, and whoever has not come yet stays behind */
-  assert.equal(await run(40, T.board()), true); assert.equal(actors.filter(a => a.gone).length, 3); assert.equal(await run(1, T.board()), false); assert.equal(told.filter(t => t[0] === 'step').length, 6);
+  assert.equal(await run(40, T.board()), true); assert.equal(actors.filter(a => a.gone).length, 3); assert.equal(await run(1, T.board()), false); assert.equal(told.filter(t => t[0] === 'step').length, 10, 'three out of the door, four from the open benches, three in');
   let last = seat.x; const going = T.go('switch', { fast: () => true }); for (let i = 0; i < 60; i++) { await run(.05); assert.ok(Math.abs(seat.x - last) < 1.2); last = seat.x; } assert.equal(await run(30, going), true); assert.equal(await run(30, T.go('stop')), true); assert.ok(Math.abs(seat.x - (STANDS.stop - 4.2)) < .3); assert.equal(T.door().y, 1.2);
   const names = new Set(told.map(t => t[0])); for (const n of ['steam', 'chuff', 'clank', 'brakes', 'jolt', 'rest', 'doors', 'step', 'crane', 'a', 'b']) assert.ok(names.has(n), `nobody hears «${n}»`);
   /* out into the sun, as long as there is no Mountain */

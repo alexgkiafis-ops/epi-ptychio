@@ -25,7 +25,8 @@ import { CIRCLES, ENTRY, GOALS as G } from './lines.js';
 export { keepText, steady } from '../coast/play.js';
 
 /* ---------- What is remembered ----------
-   met      grandma has said at the bridge where the train goes          lena     1 she has asked him to mend the signal · 2 she has read him the question on the tape, and he has said whether he knows the signs
+   met      grandma has said at the bridge where the train goes          stuck    the driver or the signal has told him that it is red
+   lena     1 she has asked him to mend the signal · 2 she has read him the question on the tape, and he has said whether he knows the signs
    entry    { n, text } the drawing of the entry                         entered  the train stands at the platform
    signs    ['ba', 'a ∪ b', 'a*', '(ba)*'] those he has tried in the yard         known    he knows the signs, he says
    board    { n, text } what he has written at the telegraph             tries    how often he has sent something          sent     the line is open
@@ -77,8 +78,8 @@ export function entry({ missing = [], finals = [] }) {
 /* ---------- What to do now ---------- */
 const at = (g, where = null) => ({ ...g, at: where });
 /** What each station tells in `now`:
-      entry    touch  he has a phone       here   he is at the drawing        told   he has stood on the first circle and heard what is missing        held   he has an arrow in his beak        asks   [from, letter] the arrow that is asked for, in
-               names, or null      doubles   how many circles are double       mark   where the arrow of the goal stands: the socket, or the place to lay it when she does it with him
+      entry    touch  he has a phone       here   he is at the drawing        told   he has stood on the first circle and heard what is missing        held   he has an arrow in his beak        to   she has told him where it goes: a name, 'fresh' for an
+               empty place, or null       asks   [from, letter] the arrow that is asked for, in names, or null      doubles   how many circles are double       mark   where the arrow of the goal stands: the socket, or that place
       wire     platform   he is there, or beside Lena       writes   he sits at the telegraph       lost   twice wrong, and he has never gone round a star       line   null · 'begin' · 'walk' · 'round': he is at one
                of the four lines, before it, on it, or he has passed its star by       mark
       exit     sits   he is on the bench       here       step   'turn' 'away' 'begin' 'start' 'single': what he does on the drawing now       turned  0 1 2       started  0 1 2 arrows ε laid        mark
@@ -86,11 +87,11 @@ const at = (g, where = null) => ({ ...g, at: where });
       silo     far    he is still on his way         here   he is on the drawing          ramp   he stands with Tasos at the ramp          pebble   { put: 1 } { take: 1 }: it is the turn of this one       mark
       leave    sits */
 export const GOAL = {
-  road: () => at(G.road, 'lena'),
-  entry(mem, { touch, here, told, held, asks, doubles = 0, mark = null } = {}) {
+  road: (mem = {}) => at(mem.stuck ? G.road.red : G.road.stands, 'lena'),
+  entry(mem, { touch, here, told, held, to = null, asks, doubles = 0, mark = null } = {}) {
     if (!here) return at(G.entry.go, ['entry']);
     if (!told) return at(G.entry.stand, mark);
-    if (asks) return held ? at(G.entry.lay(ENTRY.arrows[asks.join(' ')].asks), mark) : at(touch && asks === ASKED[0] ? G.entry.tap : G.entry.take(asks[1], CIRCLES[asks[0]]), mark);
+    if (asks) return held ? at(G.entry.lay(ENTRY.arrows[asks.join(' ')].asks, to), mark) : at(touch && asks === ASKED[0] ? G.entry.tap : G.entry.take(asks[1], CIRCLES[asks[0]]), mark);
     return at(G.entry.finals[Math.min(1, doubles)], mark);
   },
   wire(mem, { platform, writes, lost, line = null, mark = null } = {}) {

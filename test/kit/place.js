@@ -13,6 +13,7 @@
      g.hero  g.place  g.probe  g.mem  g.game  g.time
      g.leave()  g.back({ from, how })      out of it, as to the class, and in again. g.back({ mem, bag, met }): in again as somebody else, who remembers that. It is three times
                              as quick as another enter(), but whoever has gone for good from this place (a rescued one) is not there any more
+     g.panel                 what the place has hung on the screen (game.panel()), or null
      g.sheet                 the exam sheet that lies there (ui/exam.js and ui/answer.js are a stand-in here), or null. g.sheet.done()   it has been written
                              g.sheet.leave()   put away: a sheet of ui/exam.js        g.sheet.later()   put away: a paper of ui/answer.js
    Chance is the same in every run. */
@@ -81,7 +82,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
   const scene = new Scene(), actors = [], early = [], said = [], calls = [], camera = new PerspectiveCamera(55, size[0] / size[1], .1, 160); camera.rotation.order = 'YXZ';
   const half = Math.max(Math.tan(55 * Math.PI / 360), Math.min(1, .62 / camera.aspect)); camera.fov = Math.atan(half) * 360 / Math.PI; camera.updateProjectionMatrix();
   let trip = null; const seat = { solids: [], floor: 0, surface: () => 'wood' };   /* what carries him, game.board(), and the only floor there is meanwhile */
-  let built = null, m = null, cam = null, fixed = null, shot = null, errand = null, asks = null, line = 0, talker = null, paper = null, want = { x: 0, z: 0 }, spot = null, since = 0;
+  let built = null, m = null, cam = null, fixed = null, shot = null, errand = null, asks = null, line = 0, talker = null, paper = null, hung = null, want = { x: 0, z: 0 }, spot = null, since = 0;
   const words = { saying: false, text: '' }, lens = createLens(), to = {}, who = { x: 0, y: 0, z: 0, yaw: 0, moving: false }, answers = [];
   const world = { get solids() { return built ? built.world.solids : early; }, get surface() { return built?.world.surface; }, get floor() { return built?.world.floor; }, get ground() { return built?.world.ground; }, get grid() { return built ? built.world.grid : null; }, set grid(v) { if (built) built.world.grid = v; } };
   const hero = createHero({ motor: () => m, avatar: { follow() {}, bag() {}, carry: () => null, carrying: null, load: null, launch: (_, __, done) => done(null) } });
@@ -101,7 +102,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
   const nothing = () => {}, writing = () => ({ mesh: new Group(), remove: nothing, show: nothing, draw: nothing, tint: nothing });
   const game = {
     time: 0, name, hero, stage, mem, shared, ui: { get saying() { return words.saying; }, hush, get asking() { return !!asks; } }, view: { camera, width: size[0] / 2 | 0, height: size[1] / 2 | 0 }, get motor() { return m; }, get place() { return built; }, get spots() { return built.spots; }, mode: 'play', log: calls,
-    audio: { layer: nothing, bed: nothing, mood: nothing, near: nothing }, sound: nothing, shake: nothing, flash: nothing, region: nothing, writing, label: () => ({ remove: nothing }), panel: nothing, quiet: nothing, keys: nothing, note: nothing, fetch: nothing, pause: nothing, resume: nothing,
+    audio: { layer: nothing, bed: nothing, mood: nothing, near: nothing }, sound: nothing, shake: nothing, flash: nothing, region: nothing, writing, label: () => ({ remove: nothing }), panel(el) { hung = el ?? null; }, quiet: nothing, keys: nothing, note: nothing, fetch: nothing, pause: nothing, resume: nothing,
     board(way) { trip = way; }, input: { get right() { return want.x; }, get ahead() { return -want.z; } },
     keep: () => save.keep(), won: nothing, lost: nothing, stuck: nothing, award: id => { all.awards[id] ??= 1; }, rescue: id => { all.saved[id] ??= 1; }, progress: () => ({ saved: Object.keys(all.saved).length, seats: 12, bar: 0 }),
     goal(text, o = {}) { game.asked = text ? { text, ...o } : null; }, asked: null, travel: async to => { calls.push(to); return true; },
@@ -138,7 +139,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
   /* The promises of the scenes come between two frames, as in a browser. */
   const g = {
     hero, game, mem, said, place: built, get probe() { return built.probe; }, get time() { return game.time; }, get goal() { const a = game.asked; if (!a) return null; const p = typeof a.at === 'function' ? a.at({}) : a.at; return { text: a.text, want: a.want, why: a.why, at: p ? { x: p.x, y: p.y, z: p.z } : null }; },
-    get sheet() { return paper; }, get talking() { return words.saying ? { who: talker, text: words.text } : null; }, get asked() { return asks; },
+    get panel() { return hung; }, get sheet() { return paper; }, get talking() { return words.saying ? { who: talker, text: words.text } : null; }, get asked() { return asks; },
     async run(secs, each) { for (let i = 0, n = Math.round(secs / DT); i < n; i++) { frame(); await null; await null; if (i % 8 === 0) await soon(); g.watch?.(); if (each?.()) return true; } return false; }, watch: null,
     until: (when, secs = 20) => when() ? Promise.resolve(true) : g.run(secs, when),
     stand(x, z, yaw, y) { m.body.vx = m.body.vz = 0; hero.place(x, z, yaw ?? m.yaw, y ?? footing(built.world, x, z, m.body.r, 1, m.body.h)); feel(); cam.yaw = m.yaw; track(cam, built.world, who, 0, true); lens.k = 1; aim(0); },

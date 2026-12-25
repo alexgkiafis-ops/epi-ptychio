@@ -5,7 +5,8 @@
         floor.js promises for building and for walking: take lay drop put clear text load walk end rest, and
         feel(x, z, dt)   where the player is now, every frame, and the seconds since the last one. Everything he does by walking comes out of this.
                      Without dt there is no patience: a plate that does not count is told at once, and not after PAUSE
-        may({ arrows, centre })
+        may({ arrows, centre, to })
+        takes(id)    may what he holds be laid here now?
      on: what floor.js tells, and changed(): something lies elsewhere now
      lead(arrow, from)   somebody who can take the player along an arrow (floor.js). Then walking a word is: he steps off the disc where an arrow
                      begins, or onto any part of it, shaft or point ('foot'), or on its plate ('plate'), and is taken to its end. Whoever takes him says
@@ -43,6 +44,7 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null, o
   let held = null, since = 0, from0 = null, over = null, may = { arrows: true, centre: null }, R = null, wrong = null;   /* wrong: what he was told already, until he leaves it */
 
   const to = (from, letter) => laid.get(key(from, letter)) ?? null;
+  const takes = id => ids.includes(id) && open(id) && (!may.to || may.to.includes(id));
   const moves = () => ids.flatMap(p => alphabet.filter(l => laid.has(key(p, l))).map(l => [p, l, to(p, l)]));
 
   /* ---------- Building ---------- */
@@ -54,7 +56,7 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null, o
     return true;
   }
   function lay(id = over) {
-    if (!held || !ids.includes(id) || !open(id)) return false;
+    if (!held || !takes(id)) return false;
     const { from, letter } = held, fresh = hid.delete(id);
     laid.set(key(from, letter), id); held = null;
     tell('changed'); tell('lay', { from, letter, to: id, ...fresh && { fresh } });
@@ -221,7 +223,7 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null, o
     get moves() { return moves(); }, get start() { return start; }, get finals() { return ids.filter(q => finals.has(q)); },
     get held() { return held && { ...held }; }, get ready() { return !!held && since >= SETTLED; }, get over() { return over; }, get allowed() { return may; },
     get missing() { return mine.filter(k => !laid.has(key(...k)) && there(k[0])); },   /* the one in his beak too */
-    get down() { return ids.filter(id => !there(id)); }, there, open, raise, sink, wire,
+    get down() { return ids.filter(id => !there(id)); }, there, open, takes, raise, sink, wire,
     get machine() { return { alphabet: [...alphabet], states: ids.filter(there), start, finals: ids.filter(q => finals.has(q)), moves: moves() }; },
     get reading() { return R && { free: R.free, word: word(), i: R.i, letter: due(), at: R.at, from: R.from, ready: R.ready, pressed: R.pressed && { ...R.pressed }, over: R.over, led: busy && { ...busy } }; },
     mine, to, isMine: (from, letter) => own.has(key(from, letter)) && there(from),

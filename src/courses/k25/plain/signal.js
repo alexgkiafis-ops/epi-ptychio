@@ -14,10 +14,11 @@ import { GOAL, WHOLE, calls, entry as asked, goes, keepText } from './play.js';
 import { SEP25_1B } from './papers.js';
 
 /* ---------- Pictures ---------- */
-/* waits: the train as one reads it from the drawing, bba. comes: the drawing with the line behind it, while it rolls in or out. marina: she gets off. other: from the south side, abb, with the mast of the signal between two letters */
+/* waits: the train as one reads it from the drawing, bba. comes: the drawing with the signal and the line behind it, while it rolls in or out. Held upright a phone looks along the diagonal, from the last circle to the signal: so they lie over each
+   other and not beside each other, twice as large, and the wagon is in the picture before the lantern moves for it. marina: she gets off. other: from the south side, abb, with the mast of the signal between two letters */
 const tall = (w, h) => w <= h, VIEWS = {
   waits: (w, h) => tall(w, h) ? { from: { x: 7.4, y: 8.4, z: -11 }, at: { x: 7, y: 1.8, z: 3.4 }, across: 15 } : { from: { x: 15, y: 4, z: -13.5 }, at: { x: 10.2, y: 2, z: 4 }, across: 25 },
-  comes: { from: { x: 12.4, y: 13.6, z: -17.6 }, at: { x: 12.4, y: 1, z: -3.2 }, across: 27 }, marina: { from: { x: 49.8, y: 3.3, z: 9.5 }, at: { x: 45, y: 2.4, z: 6.4 }, across: 5 },
+  comes: (w, h) => tall(w, h) ? { from: { x: -1.8, y: 6.6, z: -14.5 }, at: { x: 4.1, y: 1, z: -9.55 }, across: 8.8 } : { from: { x: 12.4, y: 13.6, z: -17.6 }, at: { x: 12.4, y: 1, z: -3.2 }, across: 27 }, marina: { from: { x: 49.8, y: 3.3, z: 9.5 }, at: { x: 45, y: 2.4, z: 6.4 }, across: 5 },
   other: (w, h) => tall(w, h) ? { from: { x: 23.2, y: 7, z: 20 }, at: { x: 23.8, y: 1.8, z: 4.6 }, across: 15.6 } : { from: { x: 18.2, y: 6, z: 18.2 }, at: { x: 25.4, y: 2.2, z: 4.6 }, across: 15 },
   /* hers: Marina on her suitcase, and behind her the train as the signal reads it: a, b, b */
   hers: { from: { x: 19.8, y: 3.4, z: 19.6 }, at: { x: 24.6, y: 2.3, z: 10 }, across: 8 },
@@ -29,14 +30,20 @@ const tall = (w, h) => w <= h, VIEWS = {
 export function createEntry(ctx) {
   const { game, mem, room, P, WHO, hero: h, lines: { ENTRY: T, CIRCLES, GOALS, IDLE, ROAD }, tell, act, lay, on, near, wrong, panel, button, row, word, busy, talking, keep, pause, sides } = ctx;
   const name = id => Object.keys(CIRCLES).find(k => CIRCLES[k] === D.words(id)) ?? null, id = called => D.find(CIRCLES[called]);
-  const D = lay(createDiscs(game, placed(ENTRY, room.floors.signalIn), { y: 1, words: (at, { from, letter }) => CIRCLES[calls(name(from), letter)], on: { take: hands, drop: hands, lay: laid, final: ringed } }), 'entry');
+  const D = lay(createDiscs(game, placed(ENTRY, room.floors.signalIn), { y: 1, words: (at, { from, letter }) => CIRCLES[calls(name(from), letter)], on: { take: may, drop: may, lay: laid, final: ringed } }), 'entry');
   const aside = sides(P.granny.signalIn, { x: 16.6, y: 1, z: -8.4, yaw: -Math.PI / 2 }, [{ x: .2, z: -13.4 }, { x: 15.6, z: -13.4 }]);
-  let told = false, said = null, thinks = false, help = null, mine = false, waited = 0;   /* told: he knows what is missing. said: the question that has been asked. thinks: somebody says what became of his arrow. mine: it is me who moves a ring, not he */
+  let told = false, said = null, thinks = false, help = null, mine = false, waited = 0;   /* told: he knows what is missing. said: the question that has been asked. thinks: somebody says what became of his arrow. help: after the third mistake she has said where it goes. mine: it is me who moves a ring, not he */
 
   /** What is there and what is missing, in names. */
   const now = () => asked({ missing: D.missing.filter(([p]) => D.laid.includes(p)).map(([p, l]) => [name(p), l]).filter(([p]) => p && p !== 'mess'), finals: D.finals.map(name) });
   const store = () => { keepText(mem, 'entry', D.text()); keep(); }, socket = ([p, l]) => ({ socket: [id(p), l] }), place = to => to === 'fresh' ? D.down[0] : id(to);
-  function hands() { D.hint(D.held && help ? { state: place(help) } : !D.held && now().arrow ? socket(now().arrow) : null); asks(); }
+  /** One arrow is asked for at a time, and he can take that one and no other, anywhere on its circle: so the question, the goal, the wagon on its rails and the answer always speak of the letter that he holds. He lays it where
+      he likes, or, once she has said where it goes, only there. */
+  function may() {
+    const { arrow, finals } = now(), free = told && !thinks && !comes.on && !mem.entered;
+    D.may({ arrows: free && !!arrow && [[id(arrow[0]), arrow[1]]], to: help && (help === 'fresh' ? D.down : [id(help)]), centre: free && finals !== undefined ? 'final' : null });
+    D.hint(!free || !arrow ? null : !D.held ? socket(arrow) : help && { state: place(help) }); asks();
+  }
   /** The question stands there for as long as he thinks, and with an arrow in his beak the way to put it back. */
   const question = document.createElement('p'), back = button('Άκυρο', () => D.drop(), { key: 'KeyQ' }); question.className = 'piece asks';
   function asks() { const { arrow } = now(), text = told && !thinks && !busy() && arrow && on(D, .4) ? T.arrows[arrow.join(' ')].asks : null; if (!text) return panel(null); question.textContent = text; panel(`entry ${arrow} ${!!D.held}`, () => D.held ? row(question, back) : row(question)); }
@@ -47,14 +54,14 @@ export function createEntry(ctx) {
     if (said === key) return;
     said = key; help = null;
     if (s.ready) return comes();
-    D.may({ arrows: !!s.arrow, centre: s.arrow ? null : 'final' }); hands();
+    may();
     if (s.arrow) { const [p, l] = s.arrow; D.lamp(id(p)); D.passes(l); tell('granny', T.arrows[s.arrow.join(' ')].say); }
     else if (!s.finals) tell('granny', T.finals.say);
   }
   function laid({ from, letter, to, fresh }) {
     if (thinks) return;
     const p = name(from), q = name(to), k = `${p} ${letter}`, Q = T.arrows[k], right = goes(p, letter), there = !fresh || D.laid.some(i => i !== to && name(i) === right), good = fresh ? !there : q === right;
-    thinks = true; D.may({ arrows: false }); D.hint(null); asks();
+    thinks = true; may();
     D.passes(letter);
     (async () => {
       D.lamp(from); await pause(.15); await D.roll(letter);
@@ -69,23 +76,23 @@ export function createEntry(ctx) {
         D.blame(null); D.lamp(from); if (fresh) D.sink(to); else { D.take(from, letter); D.drop(); }
         if (D.inside(h.x, h.z, 2)) D.take(from, letter);   /* it is in his beak again */
       }
-    })().finally(() => { thinks = false; if (!now().arrow || good) said = null; D.may({ arrows: !!now().arrow }); hands(); });
+    })().finally(() => { thinks = false; if (!now().arrow || good) said = null; may(); });
   }
   function ringed(at, yes) {
     if (mine || thinks) return;
-    const q = name(at), F = T.finals, then = f => { thinks = true; D.may({ centre: null }); f().finally(() => { thinks = false; if (now().finals !== undefined) D.may({ centre: 'final' }); }); }, put = () => { mine = true; D.put('final', at); mine = false; };
+    const q = name(at), F = T.finals, then = f => { thinks = true; may(); f().finally(() => { thinks = false; may(); }); }, put = () => { mine = true; D.put('final', at); mine = false; };
     if (!yes) return void put();   /* what was right stays */
     if (q === 'mess') return then(async () => { D.blame({ final: at }); const n = wrong('entry final'); D.light('no'); await tell('granny', n > 1 ? F.no : F.no[0]); D.blame(null); D.light(null); put(); });
     then(async () => { D.lamp(at); D.light('yes'); store(); const n = D.finals.length; await tell('granny', F.yes[n - 1]); D.light(null); if (n < 2) said = JSON.stringify(now()); });
   }
 
   /* ---------- The real train ---------- */
-  /** Every wagon that passes the signal takes the lantern one step along the drawing, and its letter is on the tape. */
+  /** Every wagon that passes the signal takes the lantern one step along the drawing, and its letter is on the tape, bright until the step is done. */
   let tape = null;
-  const steps = async (letter, i, all) => { tape.set(all.slice(0, i + 1), i + 1); D.passed = D.roll(letter); await D.passed; };
+  const steps = async (letter, i, all) => { tape.set(all.slice(0, i + 1), i); D.passed = D.roll(letter); await D.passed; tape.at(i + 1); };
   function comes() {
     if (comes.on || mem.entered) return;
-    comes.on = true; D.may(null); D.close(true); D.hint(null);
+    comes.on = true; may(); D.close(true);
     act(GOALS.entry.comes, async s => {
       tape = word('', { name: 'Λέξη' });   /* it hangs there from the first wagon on: before that there is no word yet */
       D.lamp(id('clear')); D.light(null); room.signal('in', true); game.sound('signal', P.signal ?? { x: 25.5, z: 5.6 }); tell('lena', T.comes[0][1]);
@@ -100,7 +107,7 @@ export function createEntry(ctx) {
   }
 
   return {
-    goal: ({ touch }) => thinks ? null : GOAL.entry(mem, (s => ({ touch, here: on(D, 3), told, held: !!D.held, asks: s.arrow ?? null, doubles: s.finals ?? 0, mark: !told ? ['entry', { state: 'p0' }] : D.held ? help && ['entry', { state: place(help) }] : s.arrow ? ['entry', socket(s.arrow)] : null }))(now())),
+    goal: ({ touch }) => thinks ? null : GOAL.entry(mem, (s => ({ touch, here: on(D, 3), told, held: !!D.held, to: help, asks: s.arrow ?? null, doubles: s.finals ?? 0, mark: !told ? ['entry', { state: 'p0' }] : D.held ? help && ['entry', { state: place(help) }] : s.arrow ? ['entry', socket(s.arrow)] : null }))(now())),
     talk: {
       granny() { const s = now(); tell('granny', !on(D, 3) ? IDLE.toEntry : !told ? IDLE.first : s.arrow ? T.arrows[s.arrow.join(' ')].asks : IDLE.finals); },
       lena() { tell('lena', on(D, 4) ? T.hello.slice(0, 2).map(l => l[1]) : ROAD.again); }
@@ -120,7 +127,7 @@ export function createEntry(ctx) {
     load() {
       hello.on = hello.said = hello.first = comes.on = thinks = false; said = help = null; waited = 0;
       D.load(mem.entered && !whole() ? WHOLE.entry : mem.entry?.text ?? ''); D.blame(null); D.hint(null); D.light(null);
-      told = D.machine.moves.length > 0; hello.on = hello.said = told; D.close(!!id('mess'), { now: true }); D.may(mem.entered || !told ? null : {}); D.lamp(mem.entered ? null : 'p0');
+      told = D.machine.moves.length > 0; hello.on = hello.said = told; D.close(!!id('mess'), { now: true }); may(); D.lamp(mem.entered ? null : 'p0');
     },
     get thinks() { return thinks; }, begun: () => !mem.entered && D.machine.moves.length > 0, restart() { D.clear(); keepText(mem, 'entry', ''); }, stop() { D.drop(); }
   };
@@ -190,10 +197,10 @@ export function createExit(ctx) {
     act(GOALS.exit.ride, async s => {
       const D = things.entry, tape = word('', { name: 'Λέξη' }); let steps = Promise.resolve();
       game.shared.lit = { ...game.shared.lit, train: true }; game.audio.layer('train', 1, 3);
-      s.look(VIEWS.comes, { secs: 1.4 }); D.lamp(D.find('Χωρίς φορτίο'));
-      await ctx.ride('red', { pass(l, i) { if (!i) panel('red', () => row(tape)); tape.set('abb'.slice(0, i + 1), i + 1); steps = steps.then(() => D.roll(l)).then(() => { if (l === 'b') { D.light('no'); tape.look('bad'); room.signal('out', false); game.sound('no', { x: 25.5, z: 5.6 }); game.audio.layer('train', 0, 2); } }); } });
-      await steps; await s.wait(.8); panel(null); s.look(null);
-    }).then(async () => {
+      D.lamp(D.find('Χωρίς φορτίο'));
+      await ctx.ride('red', { pass(l, i) { if (!i) panel('red', () => row(tape)); tape.set('abb'.slice(0, i + 1), i); steps = steps.then(() => D.roll(l)).then(() => { tape.at(i + 1); if (l === 'b') { D.light('no'); tape.look('bad'); room.signal('out', false); game.sound('no', { x: 25.5, z: 5.6 }); game.audio.layer('train', 0, 2); } }); } });
+      await steps; await s.wait(.8); panel(null);
+    }, VIEWS.comes).then(async () => {
       if (!ctx.sits()) return void (backs = false);
       await tell(null, T.red, { shows: [views.driver], between(i) { if (i === T.red.length - 1) { backs = false; did('red'); } } });
       things.entry.light(null); things.entry.lamp(null); bench.may = true;

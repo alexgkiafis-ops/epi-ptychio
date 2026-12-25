@@ -48,6 +48,7 @@
      sides(west, east, round)                        → a function for people(): where grandma stands beside a drawing, on the side where he is. round: the corners from west to east, so that she never walks across it
      views                                           pictures that more than one needs: driver, at his window, wherever the train stands
      pause(secs)                                     so many seconds of the game */
+import { fades } from '../../../engine/batch.js';
 import { createWalks } from '../../../game/walks.js';
 import { OPEN } from '../../../game/places.js';
 import { role } from '../../../people/cast.js';
@@ -103,7 +104,8 @@ export function createPlace(game) {
     driver: room.train.driver ?? null, carter: P.carter ? person_('carter', P.carter) : null, reaper: P.reaper ? person_('reaper', P.reaper) : null, man: riders.man ?? null, lady: riders.lady ?? null }, granny = WHO.granny;
   /** Whoever looks out of the train, wherever it stands: seen from the road. */
   const looksOut = p => lower({ from: { get x() { return p().x - 1.4; }, y: 3.1, z: 9.3 }, at: { get x() { return p().x + .3; }, y: 3, z: 4.7 }, across: 4.6 }, .6), views = { driver: looksOut(() => P.driver), window: looksOut(() => P.window) };
-  const walks = createWalks(game, { world, talks: () => WHO[speaker] ?? null });
+  const walks = createWalks(game, { world, talks: () => WHO[speaker] ?? null, wanted: () => WHO[want] ?? null });
+  for (const a of Object.values(WHO)) if (a && a !== WHO.driver) fades(a.model.root, 1.6, 2.4);   /* whoever stands right before the lens dissolves: the back of a head would fill the screen of a phone. Whoever talks is further away */
   /** Somebody goes away for good, on his own feet, and is taken out as soon as nobody sees it. */
   function leaves(id, way) { const who = WHO[id]; if (!who || gone.has(id)) return; const [last, ...rest] = [...way].reverse(); gone.add(id); walks.send(who, last, { way: rest.reverse(), run: false, gone: true, then: () => { who.remove(); WHO[id] = null; } }); }
   const gone = new Set(), INTO = [[36, 8.6], [40, 9.6], [40, 13], [40, 24], [40, 46]].map(([x, z]) => ({ x, z }));   /* INTO: from the platform through the station and away */
@@ -276,7 +278,7 @@ export function createPlace(game) {
   const ctx = { game, mem, shared, room, P, WHO, hero: h, lines: L, views, keep, did, tell, ask, act, film, exam, lay, things, on, near, wrong, panel, button, row, word, busy, talking: () => talking, sit, blow, ride: go, rise, bench, sides, sits: () => bench.on, walks, leaves, pause, seat: id => SEATS[id] };
   const onPlatform = () => h.x > 25.5 && h.x < 54.5 && h.z > 5.6 && h.z < 10.6;
   const road = {
-    goal: () => GOAL.road(),
+    goal: () => GOAL.road(mem),
     talk: {
       granny: () => { tell('granny', onPlatform() ? L.IDLE.platform : L.IDLE.road); },
       lena() { mem.met = true; tell(null, L.ROAD.lena, { shows: [null, VIEWS.light, room.views.signalIn] }).then(() => did('lena', Math.max(1, mem.lena ?? 0))); }
@@ -287,10 +289,10 @@ export function createPlace(game) {
       road.on = true; tell('granny', L.ROAD.bridge, { shows: [VIEWS.ditch, VIEWS.train] }).then(() => { road.on = false; did('met'); });
     }, load() { road.on = false; }
   };
-  /** The last station. As long as the next region is not there the train leaves with him all the same, and he falls asleep in it: he wakes up in class. Whoever comes back finds it at the stop. */
-  const leave = {
-    goal: now => mem.gone && !open() && !now.sits ? { text: SOFAR.goal, want: SOFAR.want, why: SOFAR.why, at: null } : GOAL.leave(mem, now),
-    talk: { granny: () => { tell('granny', mem.gone && !open() ? SOFAR.granny : L.IDLE.train); }, driver: () => { tell('driver', L.LEAVING.ready); } }, load() { leave.said = false; },
+  /** The last station. As long as the next region is not there the train leaves with him all the same, and he falls asleep in it: he wakes up in class. Whoever comes back finds it at the stop, and there it waits: ended. */
+  const ended = () => !!mem.gone && !open(), leave = {
+    goal: now => ended() && !now.sits ? { text: SOFAR.goal, want: SOFAR.want, why: SOFAR.why, at: null } : GOAL.leave(mem, now),
+    talk: { granny: () => { tell('granny', ended() ? SOFAR.granny : L.IDLE.train); }, driver: () => { tell('driver', ended() ? L.LEAVING.waits : L.LEAVING.ready); } }, load() { leave.said = false; },
     update(dt, time, who, mine) { if (mine && !mem.gone && !leave.said && !busy() && !talking && near(WHO.driver, h, 16)) { leave.said = true; tell('driver', L.LEAVING.ready, { shows: [views.driver] }); } },
     async board() {
       if (!await sit() || !await blow()) return;
@@ -343,6 +345,8 @@ export function createPlace(game) {
   function beside() { for (const a of [E, -E, Math.PI, 2.2, -2.2]) { const p = { x: h.x + Math.sin(h.yaw + a) * 1.5, z: h.z + Math.cos(h.yaw + a) * 1.5, yaw: h.yaw, y: h.y }; if (!world.solids.some(s => s.y1 > h.y + .3 && s.y0 < h.y + 1.4 && s.x0 < p.x + .4 && s.x1 > p.x - .4 && s.z0 < p.z + .4 && s.z1 > p.z - .4)) return p; } return { x: h.x, z: h.z + 1.5, yaw: h.yaw, y: h.y }; }
 
   /* ---------- What can be used ---------- */
+  /** The driver or the signal has told him why the train stands there. From then on he asks in the station why it stays red. */
+  const red = () => { if (id === 'road' && !mem.stuck) did('stuck'); };
   /** Whoever is spoken to and has nothing of this station to say. */
   const says = {
     granny: () => L.IDLE.train, lena: () => !mem.entered ? L.ROAD.again : mem.red ? L.EXIT.lena : L.EXIT.whistle, marina: () => L.EXIT.marina[mem.red ? 1 : 0], tasos: () => mem.lamp ? L.SILO.again : L.SILO.before,
@@ -357,7 +361,7 @@ export function createPlace(game) {
     walks.asked(WHO[who]);
     if (who === 'granny') { const b = BOOKS.find(b => hasBook(game, b) && !mem.shown?.[b]); if (b) { mem.shown = { ...mem.shown, [b]: true }; keep(); return void tell('granny', L.IDLE.book); } }
     const own = paperOf(who) ?? S[id].talk?.[who]; if (own && own() !== false) return;
-    const text = says[who]?.(); if (text) tell(who, text, ['driver', 'man'].includes(who) && !mem.entered ? { shows: [who === 'man' ? views.window : views.driver] } : {});
+    const text = says[who]?.(); if (text) tell(who, text, ['driver', 'man'].includes(who) && !mem.entered ? { shows: [who === 'man' ? views.window : views.driver] } : {}).then(() => { if (who === 'driver') red(); });
   }
   for (const who of Object.keys(WHO)) if (WHO[who] && who !== 'driver') spots.push(rested(WHO[who].spot({ id: who, do: () => speak(who), when: () => !!WHO[who] && WHO[who].model.root.visible && !gone.has(who) && (!RIDERS.includes(who) || !!mem.entered) })));
   /* Whoever looks out of the train is spoken to from below. */
@@ -366,12 +370,12 @@ export function createPlace(game) {
   function middleOf(floor) { const { x0, x1, z0, z1 } = room.floors[floor]; return { x: (x0 + x1) / 2, z: (z0 + z1) / 2 }; }
   const look = (what, p, verb, title, text, o = {}) => p && spots.push(rested({ id: what, x: p.x, z: p.z, w: .5, d: .5, reach: 1.6, verb, title, do: () => tell(null, typeof text === 'function' ? text() : text), ...o }));
   look('clock', P.clock, 'Κοίτα', 'Ρολόι', L.LOOKS.clock); (P.lanterns ?? []).forEach((p, i) => look(`lantern-${i}`, p, 'Κοίτα', 'Φανάρι', L.LOOKS.lantern, { reach: 1.3 }));
-  look('signal', P.signal, 'Κοίτα', 'Σήμα', L.LOOKS.signal, { when: () => !mem.entered }); look('plan', middleOf('signalIn'), 'Κοίτα', 'Σχέδιο του σήματος', L.LOOKS.plan, { reach: 3, when: () => !mem.lena });
+  look('signal', P.signal, 'Κοίτα', 'Σήμα', L.LOOKS.signal, { when: () => !mem.entered, do: () => { tell(null, L.LOOKS.signal).then(red); } }); look('plan', middleOf('signalIn'), 'Κοίτα', 'Σχέδιο του σήματος', L.LOOKS.plan, { reach: 3, when: () => !mem.lena });
   for (const [floor, there, title] of [['toSilo', 'atSwitch', 'Σχέδιο για το σιλό'], ['toMountain', 'atSwitch', 'Σχέδιο για το Βουνό'], ['counter', 'lamp', 'Σχέδιο του σιλό']]) look(`later-${floor}`, middleOf(floor), 'Κοίτα', title, L.LOOKS.later, { reach: 3, when: () => !mem[there] });
   look('handcar', P.handcar, 'Διάβασε', 'Χαρτί στην άδεια γραμμή', L.LOOKS.handcar); look('mill', P.millDoor, 'Διάβασε', 'Χαρτί στην πόρτα του μύλου', L.LOOKS.mill, { when: () => !shared.lit?.mills }); look('scarecrow', P.scarecrow, 'Κοίτα', 'Σκιάχτρο', L.LOOKS.scarecrow); look('tank', P.tank, 'Κοίτα', 'Δεξαμενή', L.LOOKS.tank, { reach: 2 });
   look('sacks', P.sacks, 'Κοίτα', 'Σακιά', L.LOOKS.sacks); look('dovecote', P.dovecote, 'Κοίτα', 'Περιστερώνας', L.LOOKS.dovecote, { reach: 2.2 }); look('rails', P.ditch, 'Κοίτα', 'Γραμμές', L.LOOKS.rails, { reach: 2.4 });
-  /* He gets on at the open coach, wherever the train stands. Only at the platform they unload first. */
-  spots.push(rested({ id: 'train', get x() { return room.train.door().x; }, get z() { return room.train.door().z; }, w: 1.4, d: .6, reach: 1.9, verb: 'Ανέβα', title: 'Τρένο', when: () => room.train.at !== 'away' && !room.train.moving, do() {
+  /* He gets on at the open coach, wherever the train stands. Only at the platform they unload first, and at the very end, as long as nothing comes after it, it takes nobody. */
+  spots.push(rested({ id: 'train', get x() { return room.train.door().x; }, get z() { return room.train.door().z; }, w: 1.4, d: .6, reach: 1.9, verb: 'Ανέβα', title: 'Τρένο', when: () => room.train.at !== 'away' && !room.train.moving && !(id === 'leave' && ended()), do() {
     if (!mem.entered) return void tell('driver', L.ROAD.early.board, { shows: [views.driver] });
     const { board } = S[turn(mem)]; if (board) board(); else tell('driver', says.driver(), { shows: [views.driver] });
   } }));
@@ -386,7 +390,7 @@ export function createPlace(game) {
   function camera(dt) {
     const v = doing?.film ? framed : paper ? paper.view : shown ?? doing?.view ?? (bench.on || away ? null : S[id].view?.()) ?? null, wide = innerWidth / innerHeight;
     if (v !== framed || typeof v === 'function' && shape !== wide) {
-      const to = picture(v), lens = game.view.camera.position, far = to?.from && Math.hypot(to.from.x - lens.x, to.from.z - lens.z) > 60;   /* from one end of the plain to the other nobody flies: there the picture changes at once */
+      const to = picture(v), lens = game.view.camera.position, far = to?.from && Math.hypot(to.from.x - lens.x, to.from.z - lens.z) > 45;   /* from one end of the plain to the other nobody flies, nor from the first drawing to the platform, through the engine: there the picture changes at once */
       framed = v; shape = wide; game.frame(to, far ? .01 : .9);
     }
     /* What is written on a floor stays upright: if he has turned the picture and leaves it alone for a while, it comes back. */
@@ -448,8 +452,9 @@ export function createPlace(game) {
       const next = turn(mem); if (next !== id) { S[id].stop?.(); id = next; keepText(mem, 'at', id); keep(); }
       for (const [k, s] of Object.entries(S)) s.update?.(dt, time, who, k === id);
       move(); walks.update(dt); camera(dt); goal(dt);
-      /* Whoever and whatever is too far to be made out is not drawn: the plain is 170 m long, and from one end one sees the other. Nor is who stands behind a house or the train. */
-      for (const [k, a] of Object.entries(WHO)) if (a?.model?.root && k !== 'driver') { const { root, line } = a.model; root.visible = (k !== 'marina' || !!mem.entered) && near(a, h, root.visible ? 58 : 54) && (near(a, h, 8) || k === speaker || !room.hides(a, a.tall + .4)); line.visible = near(a, h, line.visible ? 27 : 25); }   /* further away an outline is thinner than a dot */
+      /* Whoever and whatever is too far to be made out is not drawn: the plain is 170 m long, and from one end one sees the other. Nor is who stands behind a house or the train; beside him everybody is, as long as the picture is his. */
+      const his = !framed || !!framed.frame;
+      for (const [k, a] of Object.entries(WHO)) if (a?.model?.root && k !== 'driver') { const { root, line } = a.model; root.visible = (k !== 'marina' || !!mem.entered) && near(a, h, root.visible ? 58 : 54) && (his && near(a, h, 8) || k === speaker || !room.hides(a, a.tall + .4)); line.visible = near(a, game.view.camera.position, line.visible ? 27 : 25); }   /* further from the lens an outline is thinner than a dot */
       if (speaker === 'driver') WHO.driver.model.root.visible = true;   /* the picture shows him, however far away he is */
       for (const t of laid) t.group.visible = near(middle(t), h, t.group.visible ? 58 : 54);
       if ((glint -= dt) < 0) { glint = 4; for (const b of BOOKS) { const p = bookAt(b); if (p && !hasBook(game, b) && near(p, h, 7)) game.sound('glint', { x: p.x, z: p.z, far: 3 }); } }

@@ -46,11 +46,13 @@ test('no paper holds the train: only that of Lena is on the way, until they have
 });
 
 /** What somebody may do between two goals, however he wanders: nothing he has not done yet may send him back to an earlier one. */
-test('a goal never goes back: on the road there is one, wherever he walks', () => { assert.deepEqual([{}, { met: true }].flatMap(more => [{}, { platform: true }].map(now => GOAL[turn({ ...more })](more, now).text)), Array(4).fill(L.GOALS.road.text)); });
+test('a goal never goes back: on the road there is one, wherever he walks, and once he has heard that it is red he asks why it stays so', () => {
+  for (const [more, g] of [[{}, 'stands'], [{ met: true }, 'stands'], [{ stuck: true }, 'red'], [{ met: true, stuck: true }, 'red']]) for (const now of [{}, { platform: true }]) assert.equal(GOAL[turn(more)](more, now).text, L.GOALS.road[g].text); assert.equal(turn({ stuck: true }), 'road');
+});
 
 /** Every state somebody can be in: what he has done of a station, piece by piece, and what may hold at that moment. */
 const PIECES = {
-  road: [{}, { met: true }], entry: [{}], wire: [{}, { lena: 2 }, { lena: 2, signs: ['ba'] }, { lena: 2, signs: ['ba', 'a ∪ b', 'a*', '(ba)*'] }, { lena: 2, known: true }, { lena: 2, known: true, tries: 3 }, { lena: 2, sent: true }],
+  road: [{}, { met: true }, { met: true, stuck: true }], entry: [{}], wire: [{}, { lena: 2 }, { lena: 2, signs: ['ba'] }, { lena: 2, signs: ['ba', 'a ∪ b', 'a*', '(ba)*'] }, { lena: 2, known: true }, { lena: 2, known: true, tries: 3 }, { lena: 2, sent: true }],
   exit: [{}, { red: true }, { red: true, copied: true }], switch: [{}, { atSwitch: true }],
   silo: [{}, { atStop: true }, { tasos: 1 }, { tasos: 1, fooled: 1 }, { tasos: 1, fooled: 1, upto: 3 }, { tasos: 1, fooled: 1, upto: 4 }, { tasos: 1, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3, letter: true }], leave: [{}, { gone: true }]
 };
