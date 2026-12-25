@@ -44,7 +44,7 @@
 import * as THREE from 'three';
 import { box, circle } from '../../../engine/physics.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
-import { C, levelAt, tones } from './look.js';
+import { C, LIT, LONG, SHADE, levelAt, tones } from './look.js';
 
 const TAU = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), seg = (t, a, b) => clamp((t - a) / (b - a)), ease = t => t * t * (3 - 2 * t);
 export const MOST = 8, STEP = 2.6, X1 = -58.4;
@@ -55,6 +55,8 @@ export const BENCH = { x: -66.4, z: 2.6, long: 1.9, yaw: Math.PI / 2 };
    the shelves hide none of the three numbers. PLATE: the letter on top of each thing, over the foot of it, as wide as high */
 const FLOOR = .6, SAG = .42, WHEEL = { x: -54.6, z: -1.3, r: 1.3 }, BACK = -2.6, HOME = 8, CART = .45, LADDER = { w: 1, z0: .9, tread: .4 }, CAB = { x: 1, z: .85, door: .4, tall: 2.3 }, PLATE = { a: 2.55, b: 1.4, size: .96 }, IRON_LOW = FLOOR + PLATE.a - PLATE.b;
 const SHELF = { a: { x: X1 + 2.33, stock: [X1 + 4.6], w: 2.1 }, b: { x: X1 - 1.75, stock: [X1 - 2.95], w: 1.1 } };
+/** What throws the shadow of each: half as wide as it is, and from how low to how high over its foot. */
+const SHADOW = { a: { half: CAB.x, low: -.14, high: CAB.tall + .2 }, b: { half: .5, low: 0, high: 1.14 } };
 /** The two letters as strips of paint, [x0, x1, y0, y1] in metres from the middle of their plate. */
 const LETTER = { a: [[-.2, .16, .18, .3], [.13, .25, -.3, .2], [-.19, .13, -.05, .06], [-.25, -.13, -.21, -.02], [-.19, .13, -.3, -.19]], b: [[-.24, -.12, -.35, .35], [-.12, .16, .02, .14], [.12, .24, -.27, .06], [-.12, .16, -.35, -.23]] };
 
@@ -147,7 +149,7 @@ export function createDeck(kit) {
     for (const [k, sh] of Object.entries(SHELF)) { const out = Math.sign(sh.x - X1), x0 = sh.x - out * (sh.w / 2 + .15), x1 = sh.stock.at(-1) + out * (sh.w / 2 + .2), d = k === 'a' ? 1.05 : .7, [a, c] = [Math.min(x0, x1), Math.max(x0, x1)];
       b.add(block(a, c, Y + CART - .1, Y + CART, HOME - d, HOME + d, { size: 2 }), mat.plank, { tint: '#e9d2c0', line: true, light: 'sun' });
       for (const z of [HOME - d + .14, HOME + d - .14]) b.add(bar(a + .05, c - .05, Y, Y + CART - .1, z - .12, z + .12, 'yY'), mat.plain, { tint: WOOD[0], line: true });
-      solids.push(box(a, c, HOME - d, HOME + d, Y, Y + (k === 'a' ? 2.6 : 1.7), hide)); shade.box(a, c, HOME - d, HOME + d, Y, Y + (k === 'a' ? 2.3 : 1.3));
+      solids.push(box(a, c, HOME - d, HOME + d, Y, Y + (k === 'a' ? 2.6 : 1.7), hide)); shade.box(a, c, HOME - d, HOME + d, Y, Y + (k === 'a' ? 3 : 1.6));
       for (const x of sh.stock) put(k === 'a' ? cabin() : weight(), x, Y + CART, HOME);
       /* the handle that lets the next one go */
       sh.handle = { x: X1 + out * 1.25, y: Y + 1.05, z: HOME + 1.45 };
@@ -205,6 +207,18 @@ export function createDeck(kit) {
     for (let i = 0; i < N; i++) { const a = WHEEL.x - span * i / N, c = WHEEL.x - span * (i + 1) / N; stick(a, ROPE - sagAt(a), 0, c, ROPE - sagAt(c), .045, true); }
     for (const l of lines) if (l) { stick(l[0], l[1], 0, l[0], l[2], .035, false); stick(l[0] - .26, l[2], 0, l[0] + .26, l[2], .1, true); }
     geo.setDrawRange(0, n * 24); geo.attributes.position.needsUpdate = true;
+  }
+
+  /* What hangs, or rolls on the cart, throws its shadow to the east as everything here does: strips on the planks, joined, so that none is dark twice */
+  const joined = list => list.sort((a, c) => a[0] - c[0]).reduce((o, [x0, x1]) => { const e = o.at(-1); if (e && x0 <= e[1]) e[1] = Math.max(e[1], x1); else o.push([x0, x1]); return o; }, []), without = (list, cuts) => cuts.reduce((rest, [a, c]) => rest.flatMap(([x0, x1]) => [[x0, Math.min(x1, a)], [Math.max(x0, c), x1]].filter(([p, q]) => q - p > .02)), list);
+  const strips = new Float32Array(2 * (MOST + 2) * 18), flat = new THREE.BufferGeometry(); flat.setAttribute('position', new THREE.BufferAttribute(strips, 3)); flat.boundingSphere = new THREE.Sphere(new THREE.Vector3(-64, Y, 3), 16);
+  const shadows = new THREE.Mesh(flat, new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(...LIT.map((v, i) => SHADE[i] / v)), transparent: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+  shadows.name = 'shadows of the rope'; shadows.renderOrder = 1; shadows.matrixAutoUpdate = false; scene.add(shadows);
+  function darken() {
+    let k = 0; const lay = (list, z, half) => { for (const [a, c] of list) { const x0 = Math.max(D.x0, a), x1 = Math.min(D.x1, c); if (x1 > x0 && k < strips.length) for (const [x, w] of [[x0, half], [x1, half], [x1, -half], [x0, half], [x1, -half], [x0, -half]]) { strips[k++] = x; strips[k++] = Y + .035; strips[k++] = z + w; } } };
+    const falls = t => { const { half, low, high } = SHADOW[t.kind], up = t.g.position.y - Y; return [t.x - half + LONG * (up + low), t.x + half + LONG * (up + high)]; }, of = kind => hung.filter(t => t.kind === kind && t.g.visible && t.x > BEND - .5).map(falls);
+    const wide = joined(of('a')); lay(wide, 0, CAB.z); lay(without(joined(of('b')), wide), 0, .5); if (carried?.g.visible) lay([falls(carried)], carried.g.position.z, SHADOW[carried.kind].half);
+    flat.setDrawRange(0, k / 3); flat.attributes.position.needsUpdate = true;
   }
 
   /* ---------- What is solid under the rope: a thing that hangs still over the planks, and the cabin at the ladder, into which one walks ---------- */
@@ -315,7 +329,7 @@ export function createDeck(kit) {
     const open = rope.open && !jobs.length && gone === 0 && !!atLadder() && !away; if (open !== (swing.to === 1)) { swing.set(open ? 1 : 0); solid(gateBox, !open); heard('gate', points.ladder); }
     if (wobble > 0) wobble = Math.max(0, wobble - dt * 1.6); wheel.rotation.y = -turned / WHEEL.r + Math.sin(wobble * 19) * wobble * .1;
     if (ring < 3) { ring += dt; bell.rotation.z = Math.sin(ring * 9) * .5 * Math.exp(-ring * 1.3); }
-    if (dirty) { if (!jobs.length) hung.forEach((t, i) => hangAt(t, restS(i))); ladder(); lines = [...hung, carried].map(t => t?.line); draw(); }
+    if (dirty) { if (!jobs.length) hung.forEach((t, i) => hangAt(t, restS(i))); ladder(); lines = [...hung, carried].map(t => t?.line); draw(); darken(); }
     shut(who);
   }
   return { api, points, update };
