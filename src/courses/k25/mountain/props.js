@@ -53,8 +53,8 @@ export function createProps() {
   }
   /** A gate of bars before a landing: w wide along z, round the origin, feet at 0. It goes up when it opens. */
   function grille(w = 2.6, tall = 2.3) {
-    const parts = [P(bar(-.05, .05, tall - .1, tall, -w / 2, w / 2), BRASS[1], false), P(bar(-.05, .05, 0, .1, -w / 2, w / 2), BRASS[1], false), P(bar(-.04, .04, tall * .5, tall * .5 + .08, -w / 2, w / 2), BRASS[1], false)];
-    for (let i = 0; i <= 6; i++) parts.push(P(bar(-.035, .035, .1, tall - .1, -w / 2 + i * w / 6 - .035, -w / 2 + i * w / 6 + .035, 'yY'), BRASS[0], false));
+    const parts = [[tall - .1, tall], [0, .1], [tall * .5, tall * .5 + .08]].map(([a, c]) => P(bar(-.05, .05, a, c, -w / 2, w / 2, 'yzZ'), BRASS[1], false));
+    for (let i = 0; i <= 6; i++) parts.push(P(bar(-.035, .035, .1, tall - .1, -w / 2 + i * w / 6 - .035, -w / 2 + i * w / 6 + .035, 'yYzZ'), BRASS[0], false));   /* one looks through them from the east or the west, never along them */
     return parts;
   }
   /** The cabin of the cable car: floor at y 0, 2.6 long (x) and 2.2 wide, windows all round, and the arm that holds it to the rope 6.6 m above. */
