@@ -1,43 +1,58 @@
 /* The page of the notebook that writes itself when the bridge stands: «Τα γεφύρια της εξέτασης», word for word as docs/script-mountain.md has it. Every way in which question 2(α)
    has asked for a grammar since 2018 is a small bridge, drawn with the pen of the crib sheet: a word whose stones come in from both banks. Under it stand its rules, and where it
-   was asked. Style: notebook.css. Nothing here touches the page, so test/mountain-papers.test.js holds every drawing and every rule against src/theory.
+   was asked. Below the bridges are the few sentences that go with them, and when both lights of the cable car are on, two more: what question 2(β) asks for. Style: notebook.css.
+   Nothing here touches the page, so test/mountain-papers.test.js holds every drawing, every rule and every date against src/theory and the exams.
 
-     BRIDGES                 { id, name, rows, last }: what is written, as plain data. Of a row (its id is for the test):
-       name words rules      what one sees, the words of it as an exam writes them, its rules, a line each. more: the rules of X and Y, so that no grammar stands there unfinished
-       asked | fell          where it was asked, as everywhere: ['2026-06 2α'], or a sentence of its own
-       draw                  the drawing: [arch…]. Beside each other they stand on one pier, and a text between two of them is written between two bridges
+     BRIDGES                 { id, name, first, rows, lines }: what is written, as plain data. first: the line above all bridges
+     LIGHTS                  { id, name, lines }: what comes in later, under the rest of the same page
+       a line                { text, asked }: a sentence, and where it was asked, as everywhere: ['2023-09 2α']. A rule or a set in it is printed like one: typed()
+       a row                 { id, name, words, rules, asked | fell, draw }, its id is for the test
+         name words rules    what one sees, the words of it as an exam writes them, its rules, a line each. more: the rules of X and Y, so that no grammar stands there unfinished
+         asked | fell        where it was asked, or a sentence of its own
+         draw                the drawing: [arch…]. Beside each other they stand on one pier, and a text between two of them is written between two bridges
      bridge(draw) → SVG      an arch is { pairs: ['a b', …], road: 'ddd', over: ['D', 2], tie, walks }. pairs: from the banks to the middle, what ONE rule puts in at once, left and right of the
                              capital: 'aaa bb' three here and two there, ' b' nothing here. road: the flat stones on top. over: a capital, and how many pairs lie outside of what it
                              builds: its board hangs over exactly those stones. Whatever came in together is tied with a red thread, and the outermost of it is yellow, like
                              the piece of the rule that puts it there. tie: a word on the lowest thread. walks: whoever wrote the page stands on it
      word(arch) → 'aaabbb'   what is read from one bank to the other
-     PAGE                    { id, name, area, sheet }: sheet is the whole page as HTML, for notes() of src/ui/sheet.js
+     PAGES                   [{ id, name, area, sheet }, …]: the two parts of the page, in their order. sheet is the part as HTML, for notes() of src/ui/sheet.js, and `area` puts both under one name
 
    Where it hangs, a line or two in files of others:
-     skills/index.js         pages() of the skill 'exam-grammar-answer' also gives [PAGE.id, PAGE], so that game.note('exam-bridges') knows it. That file is loaded on every phone,
-                             so nothing in here may be too new for an old one, and the page is only made when somebody opens the notebook
+     skills/index.js         pages() of the skill 'exam-grammar-answer' also gives [p.id, p] for each of PAGES, so that game.note() knows both. That file is loaded on every phone,
+                             so nothing in here may be too new for an old one, and a page is only made when somebody opens the notebook
      src/game/progress.js    model(): the area is p.area before s.area, and `sheet: p.sheet` goes along with the entry
      src/ui/sheet.js         entry(): if (it.sheet) return it.sheet
      src/ui/book.js          the import of notebook.css
-     the flow                game.note('exam-bridges') when the bridge stands */
+     the flow                game.note('exam-bridges') when the bridge stands, game.note('exam-lights') when both lights are on */
 import { fell } from '../../../ui/sheet.js';
 import { maths, safe } from '../../../ui/maths.js';
 
 const AB = 'a b';
 export const BRIDGES = {
-  id: 'exam-bridges', name: 'Τα γεφύρια της εξέτασης',
+  id: 'exam-bridges', name: 'Τα γεφύρια της εξέτασης', first: 'Το | ανάμεσα σε κανόνες θα πει «ή»: το S → aSb | ε είναι δύο κανόνες, S → aSb και S → ε.',
   rows: [
-    { id: 'one', name: 'Ένα γεφύρι: όσα a, τόσα b', words: 'a^nb^n', rules: ['S → aSb | ε'], fell: 'μέσα σε 10 από τα 14 που έχουμε από το 2018', draw: [{ pairs: [AB, AB, AB], tie: 'μαζί', walks: true }] },
-    { id: 'road', name: 'Με δρόμο στη μέση', words: 'a^nd^mb^n', rules: ['S → aSb | D', 'D → dD | ε'], asked: ['2025-09 2α'], draw: [{ pairs: [AB, AB, AB], road: 'ddd', over: ['D', 3] }] },
+    { id: 'one', name: 'Ένα γεφύρι: όσα a, τόσα b', words: 'a^nb^n', rules: ['S → aSb | ε'], fell: 'μέσα σε 10 από τα 14 θέματα που έχουμε από το 2018', draw: [{ pairs: [AB, AB, AB], tie: 'μαζί', walks: true }] },
+    { id: 'road', name: 'Με ίσιες στη μέση', words: 'a^nd^mb^n', rules: ['S → aSb | D', 'D → dD | ε'], asked: ['2025-09 2α'], draw: [{ pairs: [AB, AB, AB], road: 'ddd', over: ['D', 3] }] },
     { id: 'inside', name: 'Το ένα μέσα στο άλλο', words: 'a^mb^nd^{m+n}', rules: ['S → aSd | T', 'T → bTd | ε'], asked: ['2020-07 2α', '2019-09 2α'], draw: [{ pairs: ['a d', 'a d', 'b d', 'b d'], over: ['T', 2] }] },
-    { id: 'row', name: 'Δύο στη σειρά', words: 'a^ib^{i+k}c^k', rules: ['S → XY'], more: ['X → aXb | ε', 'Y → bYc | ε'], asked: ['2026-06 2α', '2020-09 2α', '2019-06 2α'], draw: [{ pairs: [AB, AB, AB], over: ['X', 0] }, { pairs: ['b c', 'b c'], over: ['Y', 0] }] },
+    { id: 'row', name: 'Δύο στη σειρά', words: 'a^ib^{i+k}c^k', rules: ['S → XY'], more: ['X → aXb | ε', 'Y → bYc | ε'], asked: ['2026-06 2α', '2020-09 2α', '2020-07 2α', '2019-06 2α'], draw: [{ pairs: [AB, AB, AB], over: ['X', 0] }, { pairs: ['b c', 'b c'], over: ['Y', 0] }] },
     { id: 'or', name: 'Ή το ένα γεφύρι ή το άλλο', words: 'a^nb^n ή b^nc^n', rules: ['S → X | Y'], more: ['X → aXb | ε', 'Y → bYc | ε'], asked: ['2022-06 2α', '2021-09 2α'], draw: [{ pairs: [AB, AB], over: ['X', 0] }, 'ή', { pairs: ['b c', 'b c'], over: ['Y', 0] }] },
     { id: 'mirror', name: 'Το ίδιο γράμμα απέναντι', words: 'w = w^R', rules: ['S → aSa | bSb | a | b | ε'], asked: ['2024-09 2α'], draw: [{ pairs: ['a a', 'b b', 'b b'], road: 'a' }] },
     { id: 'three-two', name: 'Τρία εδώ, δύο εκεί', words: 'a^{3n}b^{2n}', rules: ['S → aaaSbb | ε'], asked: ['2020-09 2α'], draw: [{ pairs: ['aaa bb', 'aaa bb'] }] },
     { id: 'up-to-two', name: 'Ως δύο a για κάθε b', words: 'a^mb^n, m ≤ 2n', rules: ['S → aaSb | aSb | Sb | ε'], asked: ['2024-06 2α'], draw: [{ pairs: ['aa b', 'a b', ' b'] }] },
     { id: 'more', name: 'Περισσότερα a παρά b', words: 'a^mb^n, m > n', rules: ['S → aSb | P', 'P → aP | a'], asked: ['2022-06 2α', '2021-09 2α'], draw: [{ pairs: [AB, AB], road: 'aa', over: ['P', 2] }] }
   ],
-  last: 'Κάτω από κάθε γραμματική γράφεις ποιο μπαίνει με ποιο, και από ποια μεριά. Μετράει κι αυτό.'
+  lines: [
+    { text: 'Κάτω από κάθε γραμματική γράφεις ποιο μπαίνει με ποιο, και από ποια μεριά. Μετράει κι αυτό.' },
+    { text: 'Τα ζευγάρια μπαίνουν δίπλα δίπλα ή το ένα μέσα στο άλλο, ποτέ σταυρωτά. Γι’ αυτό η a^nb^nc^n και η a^nb^mc^nd^m δεν έχουν τέτοια γραμματική.' },
+    { text: 'Αν σου δίνουν τη γραμματική, κάνε ό,τι κάνει ο γερανός: ξεκίνα από S και γράψε τις πιο μικρές λέξεις, ώσπου να δεις τι κοινό έχουν.', asked: ['2023-09 2α', '2019-06 2β', '2018-06 2α'] }
+  ]
+};
+export const LIGHTS = {
+  id: 'exam-lights', name: BRIDGES.name,
+  lines: [
+    { text: 'Από μια L χωρίς συμφραζόμενα κρατάς μόνο όσες λέξεις ανήκουν και σε μια κανονική R: αυτό είναι L ∩ R, πάντα χωρίς συμφραζόμενα.', asked: ['2026-06 2β', '2023-09 2β', '2022-06 2β', '2019-09 2β'] },
+    { text: 'Κάθε κανονική γλώσσα είναι και χωρίς συμφραζόμενα: το αυτόματό της είναι αυτόματο στοίβας που δεν αγγίζει τη στοίβα.', asked: ['2025-09 2β', '2021-06-1500 2α', '2021-06-1300 2α', '2020-09 2β'] }
+  ]
 };
 
 /* ---------- The drawing. One unit is a pixel where a letter of the sheet is 18.7 px high; the svg is as many rem wide, so it grows with the letters ---------- */
@@ -51,7 +66,7 @@ const hand = seed => { let h = Math.imul(seed + 17, 2654435761); return (k = 1) 
 
 /** Whoever wrote the page, on the first bridge: tail, back, head, beak, breast, then the wing, the eye and the legs. */
 const PIGEON = 'M.4-6.2Q7.5-13.6 14.6-14.6Q16.2-19.8 20.2-19.6Q23.2-19.3 23.2-16.8L26-15.4L22.9-14.8Q23.6-8.6 17.4-5.6Q11.5-3.9 6.6-6L-.6-3.6ZM7.6-9.8Q12.6-5.8 17.8-10.6M20.6-17.1v.1M12.4-4.8V0h2.4M16-5.2V0h2.4';
-/** One arch with its left foot at x 0 and the feet at y 0: { w, h, up, svg }. up: how high it reaches, with its board. */
+/** One arch with its left foot at x 0 and both feet at y 0: { w, up, svg }. up: how high it reaches, with its board. */
 function arch({ pairs, road = '', over = null, tie = '', walks = false }, seed) {
   const layers = pairs.map(split), size = layers.map(l => Math.max(1, l[0].length, l[1].length)), n = size.reduce((a, b) => a + b, 0), shake = hand(seed);
   const mean = Math.max(n * LONG * 2 / Math.PI, THICK / 2 + 13), r = mean - THICK / 2, R = mean + THICK / 2, flat = road.length * LONG, w = 2 * R + flat, turn = Math.PI / 2 / n;
@@ -91,7 +106,7 @@ function arch({ pairs, road = '', over = null, tie = '', walks = false }, seed) 
   }
   if (tie) board += `<text class="red-word" x="${n1(R + flat / 2)}" y="6">${safe(tie)}</text>`;
   if (walks) { board += `<path class="pigeon" transform="translate(${n1(R + flat / 2 - 14)} ${n1(-R - .8)})" d="${PIGEON}"/>`; top = R + 23; }
-  return { w, r, R, flat, up: top, svg: `${ties.join('')}${stones.join('')}${board}` };
+  return { w, up: top, svg: `${ties.join('')}${stones.join('')}${board}` };
 }
 
 const DEEP = 26, SHORE = 15, PIER = 23, OR = 62;
@@ -120,7 +135,16 @@ function rule(text, draw) {
   const outer = draw.filter(d => d.pairs).map(d => split(d.pairs[0]).map(s => s.join('')));
   return text.split(' ').map(t => { const s = maths(t); return outer.some(([l, r]) => t.length === l.length + r.length + 1 && t.startsWith(l) && t.endsWith(r) && /[A-Z]/.test(t[l.length])) ? `<i>${s}</i>` : s; }).join('\u00a0');
 }
-const row = r => `<li><header><h3><mark>${maths(r.name)}</mark></h3><b>${maths(r.words.replace(/ /g, '\u00a0'))}</b></header>${bridge(r.draw)}<p class="rules">${[...r.rules, ...r.more ?? []].map(t => `<span>${rule(t, r.draw)}</span>`).join('')}</p>
-  <p class="asked"><b>έπεσε</b> ${r.fell ? maths(r.fell) : safe(fell(r.asked).text.replaceAll(' · ', '\u00a0·\u00a0').replace(/ (?=\d)/g, '\u00a0'))}</p></li>`;
-let made = null;
-export const PAGE = { id: BRIDGES.id, name: BRIDGES.name, area: BRIDGES.name, get sheet() { return made ??= `<ul class="bridges">${BRIDGES.rows.map(row).join('')}<li class="last">${maths(BRIDGES.last)}</li></ul>`; } };
+/** A sentence of the hand with its signs in print: 'S → aSb | ε', 'L ∩ R', 'a^nb^nc^n' and a single S, each on one line. */
+export function typed(text) {
+  const out = []; let signs = [];
+  const print = (end = '') => { if (signs.length) out.push(`<b>${maths(signs.join('\u00a0'))}</b>${end}`); signs = []; };
+  for (const w of text.split(' ')) { const [, t, end] = /^(.*?)([.,:]*)$/.exec(w); if (/^([A-Za-z|∩→^{}]+|ε)$/.test(t)) { signs.push(t); if (end) print(end); } else { print(); out.push(maths(w)); } }
+  print(); return out.join(' ');
+}
+const where = ({ asked, fell: own }) => asked || own ? `<p class="asked"><b>έπεσε</b> ${own ? maths(own) : safe(fell(asked).text.replaceAll(' · ', '\u00a0·\u00a0').replace(/ (?=\d|\()/g, '\u00a0'))}</p>` : '';
+const row = r => `<li><header><h3><mark>${maths(r.name)}</mark></h3><b>${maths(r.words.replace(/ /g, '\u00a0'))}</b></header>${bridge(r.draw)}<p class="rules">${[...r.rules, ...r.more ?? []].map(t => `<span>${rule(t, r.draw)}</span>`).join('')}</p>${where(r)}</li>`;
+const line = l => `<li class="line"><p>${typed(l.text)}</p>${where(l)}</li>`, list = inside => `<ul class="bridges">${inside}</ul>`;
+/** Made when it is first asked for. */
+const page = ({ id, name }, make) => { let made = null; return { id, name, area: BRIDGES.name, get sheet() { return made ??= make(); } }; };
+export const PAGES = [page(BRIDGES, () => list(`<li class="first"><p>${typed(BRIDGES.first)}</p></li>${BRIDGES.rows.map(row).join('')}${BRIDGES.lines.map(line).join('')}`)), page(LIGHTS, () => list(LIGHTS.lines.map(line).join('')))];
