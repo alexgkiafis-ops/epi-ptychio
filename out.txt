@@ -1,0 +1,45 @@
+✔ every board of the script gets the row that it has there, and every right one is right (155.3669ms)
+✖ what the crane builds is what the script describes (8.1148ms)
+✔ the first step: every board of two lines with up to four signs, also half written (1230.1059ms)
+✔ the second step: S → aSb stays, one line for S and two for D (700.4735ms)
+✔ the third step: one line for S and two for Y, the others stay (875.0325ms)
+✔ the ladder of the cable car: every expression of up to four signs, and many longer ones (180.3913ms)
+✔ the rope: both lamps say what is so, and Μήτσος has a line for everything that can hang there (2.0362ms)
+﹣ the names are those of docs/script-mountain.md, and each of them was met (2.1177ms) # the script has no names yet
+ℹ tests 8
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 3359.9741
+
+✖ failing tests:
+
+test at test\mountain-check.test.js:134:1
+✖ what the crane builds is what the script describes (8.1148ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
+  + actual - expected
+  
+    [
+  +   '......... ccbb',
+  -   'aaadddbbb ccbb',
+      'turned',
+      '9 10 11 12'
+    ]
+  
+      at TestContext.<anonymous> (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-1/test/mountain-check.test.js:139:113)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: [ '......... ccbb', 'turned', '9 10 11 12' ],
+    expected: [ 'aaadddbbb ccbb', 'turned', '9 10 11 12' ],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
