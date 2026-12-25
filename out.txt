@@ -1,0 +1,37 @@
+✖ every board of the script gets the row that it has there, and every right one is right (248.1773ms)
+✔ what the crane builds is what the script describes (16.2804ms)
+✔ the first step: every board of two lines with up to four signs, also half written (1144.6237ms)
+✔ the second step: S → aSb stays, one line for S and two for D (483.7544ms)
+✔ the third step: one line for S and two for Y, the others stay (769.7311ms)
+✔ the ladder of the cable car: every expression of up to four signs, and many longer ones (191.5941ms)
+✔ the rope: both lamps say what is so, and Μήτσος has a line for everything that can hang there (1.9088ms)
+﹣ the names are those of docs/script-mountain.md, and each of them was met (10.8286ms) # the script has no names yet
+ℹ tests 8
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 3072.1176
+
+✖ failing tests:
+
+test at test\mountain-check.test.js:122:1
+✖ every board of the script gets the row that it has there, and every right one is right (248.1773ms)
+  AssertionError [ERR_ASSERTION]: S → XY, X → aXb | D, D → dD | ε, Y → bbYcc | bc
+  
+  'one' !== 'other'
+  
+      at TestContext.<anonymous> (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-1/test/mountain-check.test.js:123:200)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'one',
+    expected: 'other',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
