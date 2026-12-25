@@ -46,6 +46,7 @@ const WAITS = 3.05;               /* so far the camera goes without knowing wher
 const COMES = 1.55, GOES = 3, HOME = 4.5;   /* by when the camera has come from the game to where the film begins. From when on it goes back there, once the book is nearly in the bag, and when it is there: a moment after the film */
 export const TIMES = { top: TOP, end: END, rewind: REWIND, pace: PACE, home: HOME };
 const FADE = .4;                  /* seconds after which the pages have covered the paper (.32 in held.css) */
+const NEAREST = 1, WIDEST = tan(42 * RAD);   /* m from the middle of him, where something is in the way of the lens. And how far it opens for that */
 /* The lens of the film: 29° on a picture of 16:9. SEEN: how much of that picture, from side to side, the narrowest screen has to show. */
 const TELE = tan(14.5 * RAD), SEEN = .56;
 
@@ -174,6 +175,8 @@ export function createLap({ view, picture, avatar }) {
   let s = null, maps = null, bare = null;   /* what is on the paper, for each half of the book: of the pages (maps), or of a page with nothing on it (bare) */
 
   const pair = canvas => { const t = new THREE.CanvasTexture(canvas); t.anisotropy = Math.min(8, view.renderer.capabilities.getMaxAnisotropy()); return [t, t.clone()]; };
+  /** Is he himself in the picture? By his layer and not by `visible`: that belongs to the place, which says before each picture who is near enough to be drawn (coast/index.js). */
+  const seen = yes => { rig.body.layers.mask = rig.line.layers.mask = yes ? 1 : 0; };
   /** What stands on the paper from now on. */
   function paint(canvas) {
     for (const m of maps ?? []) m.dispose();
@@ -244,8 +247,9 @@ export function createLap({ view, picture, avatar }) {
       from.set(b.x + r * sin(a), mix(s.eye.y, from.y, k), b.z + r * cos(a)); to.lerpVectors(s.look, to, k);
     }
     const reach = from.distanceTo(to), free = k > 0 ? cast(s.world, to.x, to.y, to.z, (from.x - to.x) / reach, (from.y - to.y) / reach, (from.z - to.z) / reach, reach, .2) : reach;
-    if (free < reach) from.lerpVectors(to, from, Math.max(.3, free) / reach);
-    const wide = Math.max(TELE, SEEN * TELE * 16 / 9 / lens.aspect), half = mix(s.half, mix(wide, lies?.half ?? .46, g.zoom), k);
+    const wide = Math.max(TELE, SEEN * TELE * 16 / 9 / lens.aspect); let half = mix(s.half, mix(wide, lies?.half ?? .46, g.zoom), k);
+    /* A wall lets it no further back: then it opens as much more, and he is as large as he would have been. */
+    if (free < reach) { const nearer = Math.max(NEAREST, free) / reach; if (nearer < 1) { from.lerpVectors(to, from, nearer); half = Math.max(half, Math.min(WIDEST, half / mix(1, nearer, k * (1 - g.zoom)))); } }
     film(from, to, half, Math.max(LENS.near, g.near * S));
     /* The middle of the pages is not always the middle of the screen: the lens moves along the paper by as much. */
     if (lies && g.zoom) {
@@ -253,7 +257,7 @@ export function createLap({ view, picture, avatar }) {
       const d = AWAY * S * half * g.zoom; lens.position.addScaledVector(across.setFromMatrixColumn(lens.matrixWorld, 0), -s.paper.x * d * lens.aspect - lies.aside * S * g.zoom).addScaledVector(across.setFromMatrixColumn(lens.matrixWorld, 1), -s.paper.y * d);
     }
     s.gone = s.clean ? 1 : g.gone;
-    rig.body.visible = rig.line.visible = s.gone < 1;
+    seen(s.gone < 1);
   }
 
   /** The dark under him, and what flies up when he sits down. */
@@ -278,7 +282,7 @@ export function createLap({ view, picture, avatar }) {
     const { target, over, glass } = film2;
     if (target.width !== view.width || target.height !== view.height) target.setSize(view.width, view.height);
     r.setRenderTarget(target); view.draw(scene); r.setRenderTarget(null);
-    rig.body.visible = rig.line.visible = false; view.draw(scene); rig.body.visible = rig.line.visible = true;
+    seen(false); view.draw(scene); seen(true);
     glass.opacity = 1 - gone; r.autoClear = false; r.render(over, film2.lens); r.autoClear = true;
   }
 
@@ -288,7 +292,7 @@ export function createLap({ view, picture, avatar }) {
     removeEventListener('resize', again);
     for (const w of [j.wingL, j.wingR]) w.scale.set(1, 1, 1);
     for (const o of [book, ...dust, ...dark]) o.removeFromParent();
-    rig.body.visible = rig.line.visible = true; rig.root.visible = was; avatar.shadow.rotation.y = 0; avatar.again();
+    seen(true); rig.root.visible = was; avatar.shadow.rotation.y = 0; avatar.again();
     lens.near = LENS.near; view.fit(); view.aim(eye.x, eye.y, eye.z, eye.yaw, eye.pitch);
     s = null;
     for (const f of done) f();
@@ -305,8 +309,10 @@ export function createLap({ view, picture, avatar }) {
       const stands = figure(m);
       /* What it looked at: the point of its line that is as far away as he is. */
       const look = V(e.x + sin(e.yaw) * out * r0, e.y - sin(e.pitch) * r0, e.z + cos(e.yaw) * out * r0);
-      /* Before him on his left, as in the film, if nothing stands there. Else on his right. */
-      const high = b.y + 1.15 * S, room = side => [.81, 1.2, 1.7].reduce((n, a) => n + cast(world, b.x, high, b.z, sin(m.yaw + side * a) * .985, .17, cos(m.yaw + side * a) * .985, 6.1 * S, .2), 0) / 3;
+      /* Before him on his left, as in the film, if nothing stands there. Else on his right, if there is more room. Here a tree counts too: the camera of the game goes through it, but it
+         would stand before him for as long as he takes the book out. */
+      const high = b.y + 1.15 * S, all = { ground: world.ground, solids: world.solids.map(o => o.cam === false && o.y1 > high - .5 ? { ...o, cam: true } : o) };
+      const room = side => [.81, .81, .7, .95, 1.4].reduce((n, a) => n + cast(all, b.x, high, b.z, sin(m.yaw + side * a) * .985, .17, cos(m.yaw + side * a) * .985, 6.1 * S, .05), 0) / 5;
       const side = room(1) > 5.4 * S || room(1) >= room(-1) - .2 ? 1 : -1, a1 = m.yaw + side * .81;
       s = { world, m, pages, show, eye: Object.assign(V(e.x, e.y, e.z), { yaw: e.yaw, pitch: e.pitch }), look, half, a0, r0, a1, da: turn(a0, a1), side, ground, stood, stands, t: 0, c: 0, u: null, from: null, gone: 0, shown: false, clean: false, fresh: false, jump: cut, cut, paper: null, rests: 0, was: root.visible, done: [] };
       paint(null);

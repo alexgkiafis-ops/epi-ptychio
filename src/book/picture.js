@@ -6,7 +6,7 @@
        stale()  something has changed. When it has been quiet for a while a new one is made, so that there is one when he shuts the book
    The browser draws it itself: the same HTML and the same rules inside an SVG that is as large as the window (else vh and the rules for small screens would mean something else),
    with everything it needs in it, as a data: address. From a blob: one WebGL would not take it. */
-const FAMILIES = ['Commissioner', 'Handjet', 'Zero', 'Hand'], QUIET = 700, MOST = 2;   /* ms. Pixels of the canvas for one of CSS, at most */
+const FAMILIES = ['Commissioner', 'Handjet', 'Zero', 'Hand'], QUIET = 700, MOST = 1.5, AREA = 1.1e6;   /* ms. Pixels of the canvas for one of CSS, at most, and all of them: more than that the game does not draw either */
 let faces = null, never = false, sure = false;
 
 const whole = async url => { const r = await fetch(url); if (!r.ok) throw Error(url); const b = await r.blob(); return new Promise((ok, no) => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = no; f.readAsDataURL(b); }); };
@@ -57,11 +57,12 @@ export function createPicture({ root, sheets, rect }) {
       const faces = escaped(await letters()); await wake(`<style>${faces}</style>`);
       head ??= encodeURIComponent(`<style>${faces}\n${escaped(`${sheets.join('\n').replace(/:host\((\.[\w-]+)\)/g, '.host$1').replaceAll(':host', '.host')}`)}</style>`);
       const r = rect(); if (!r?.width) return null;
-      const k = Math.min(MOST, devicePixelRatio || 1), img = new Image(), canvas = document.createElement('canvas');
+      const k = Math.min(MOST, devicePixelRatio || 1, Math.max(1, Math.sqrt(AREA / (r.width * r.height)))), img = new Image(), canvas = document.createElement('canvas');
       img.src = svg(innerWidth, innerHeight, `${encodeURIComponent('<div xmlns="http://www.w3.org/1999/xhtml" class="host on" lang="el">')}${head}${encodeURIComponent(`${copied(root)}</div>`)}`);
       await img.decode();
       canvas.width = Math.round(r.width * k); canvas.height = Math.round(r.height * k);
-      const g = canvas.getContext('2d'); g.scale(canvas.width / r.width, canvas.height / r.height); g.drawImage(img, -r.left, -r.top);
+      /* Painted by the processor: on the graphics card the first one of a visit held up every picture of the game for 0.7 s, while he takes the book out. */
+      const g = canvas.getContext('2d', { willReadFrequently: true }); g.scale(canvas.width / r.width, canvas.height / r.height); g.drawImage(img, -r.left, -r.top);
       if (!sure) g.getImageData(0, 0, 1, 1);   /* it throws where nobody may have the pixels */
       sure = true;
       return canvas;
