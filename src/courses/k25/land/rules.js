@@ -1,127 +1,95 @@
-/* What the hands do at a slab with rules and at its bench (slab.js): which rule stands in which line, which one is held or being written, and the word that is
-   made step by step. No picture, and no opinion about what is right. test/land-mountain.test.js plays it in Node. A rule is ['S', ['a', 'S', 'b']], [] is ε.
+/* What stands on the board of the crane (slab.js), without a picture. In every line stands one rule: what is left of the arrow is given, what comes after it the player writes, sign by sign.
+   What stands there is what holds. There is no draft: a line he leaves half done is a rule like any other, and the crane will show him. No opinion here about what is right, that is
+   mountain/check.js. test/land-mountain.test.js plays it in Node.
 
-     createRules({ grammar, lines, letters, vars, spare, yours }, { on }) → everything of slab.js that has no picture, by the same names, and
-       options(at)   [{ line, rule }] for the stone at this place       isVar(sign)       pen   null or { line, left, body: [] | null } while he writes a rule
-       choices()     the signs that may come next while he writes       sign('X') the next one: first the left side    unsign()  the last one goes
-       sealed        the rule is whole and may be finished               finish()  it is put into its line               cancel()
-       on: what slab.js tells, and changed(): anything at all is another now
-     spell(rule) → 'S → aSb'    chain(forms) → 'S ⇒ aSb ⇒ ab' */
-import { parse } from '../../../theory/grammar.js';
+     createRules({ on }) → everything of slab.js that has no picture, by the same names, and
+       set({ lines, letters })   lines: [{ left: 'S', body: ['a', 'S', 'b'] | [] (ε) | null (nothing yet), open: may he write here }…]   letters: ['a', 'b', 'S', 'ε'], in the order of their keys
+       lines          the same list as it is now      letters      missing   how many open lines have nothing after the arrow yet
+       write(line)    the pen goes to this line. Without a line to the one whose turn it is: next(), or else the first that is open. write(null): the pen is put down
+       next()         the line that is to blame, the one that is asked for (hint), the first open one with nothing in it, or null
+       pen            the line it is at, or null      cell   the place of the next sign: 0 is the first after the arrow. An ε gives way to it
+       can(sign)      may this sign come next? ε only where there is nothing yet, and no more than MOST signs in a line
+       sign('a')  unsign()    one more, one less      whole   there is something in the line, so that it may be finished
+       finish()       done with this line: the pen goes to the next that has nothing in it, or is put down     other(1 | -1)   to the next open line below or above
+       places('S')    [{ line, at }…] wherever this sign stands, line by line, at −1: left of the arrow          change({ line, at }, 'X')   there it is this sign now
+       on             write({ line, body, was })   the pen has left a line that says something else than before        changed()   anything at all is another now
+     spell({ left, body }) → 'S → aSb'      capital('S')   is it a sign that still changes (μη τερματικό), or a stone? */
+export const MOST = 7;
+export const capital = sign => /^\p{Lu}/u.test(sign), spell = ({ left, body }) => `${left} → ${body === null ? '' : body.join('') || 'ε'}`.trimEnd();
+const same = (a, b) => a === b || !!a && !!b && a.join('\n') === b.join('\n'), copy = r => ({ ...r, body: r.body && [...r.body] });
 
-export const MOST = 14, BODY = 6;   /* stones on a bench, symbols on a right side */
-export const bodyText = body => body.length ? body.join('') : 'ε', spell = ([left, body]) => `${left} → ${bodyText(body)}`;
-export const chain = forms => forms.map(bodyText).join(' ⇒ ');
-const same = (a, b) => !!a && !!b && spell(a) === spell(b);
+export function createRules({ on = {} } = {}) {
+  let rows = [], letters = [], pen = null, was = null, locked = false, bad = null, asked = null;
+  const changed = () => { on.changed?.(); return true; }, open = i => !locked && !!rows[i]?.open, any = f => { const i = rows.findIndex((_, i) => open(i) && f(rows[i], i)); return i < 0 ? null : i; };
 
-export function createRules({ grammar = { start: 'S', rules: [] }, lines = 0, letters = null, vars = null, spare = [], yours = false } = {}, { on = {} } = {}) {
-  const tell = (name, ...a) => on[name]?.(...a), start = grammar.start ?? 'S', every = [...grammar.rules, ...spare], capital = s => /^\p{Lu}/u.test(s);
-  const V = [...new Set(vars ?? [start, ...every.map(r => r[0]), ...every.flatMap(r => r[1]).filter(capital)])], L = [...letters && !letters[Symbol.iterator] ? Object.keys(letters) : letters ?? new Set(every.flatMap(r => r[1]).filter(s => !capital(s)))];
-  const rows = Array.from({ length: Math.max(lines, grammar.rules.length) }, (_, i) => ({ rule: grammar.rules[i] ?? null, mine: i >= grammar.rules.length }));
-  const heap = spare.map(rule => ({ rule, there: true }));
-  let held = null, pen = null, may = { bench: true, lines: true }, locked = false;
-  let form = [start], trail = [{ form: [start], at: null, rule: null, line: null }], open = null, want = null, ghost = null;
-  const isVar = s => V.includes(s) || capital(s), done = () => !form.some(isVar), changed = () => { tell('changed'); return true; };
-
-  /* ---------- The bench ---------- */
-  function clear(quiet) { form = [start]; trail = [{ form, at: null, rule: null, line: null }]; open = null; ghost = null; changed(); if (!quiet) tell('again'); return true; }
-  const options = at => isVar(form[at]) ? rows.flatMap(({ rule }, line) => rule?.[0] === form[at] ? [{ line, rule }] : []) : [];
-  function opened(at) {
-    if (at === null) { open = null; return changed(); }
-    if (locked || ghost !== null || form[at] === undefined) return false;
-    if (!isVar(form[at])) { tell('letter', { at, sign: form[at] }); return false; }
-    open = at; changed(); tell('open', { at, sign: form[at], rules: options(at) });
-    return true;
-  }
-  /** The rule of this line on the stone that is open, or at `at`. */
-  function use(line, at = open) {
-    const rule = rows[line]?.rule;
-    if (locked || ghost !== null || !rule || form[at] !== rule[0]) return false;
-    const next = [...form.slice(0, at), ...rule[1], ...form.slice(at + 1)], was = form;
-    if (want !== null && next.filter(s => !isVar(s)).length > [...want].length) { open = null; changed(); tell('over', { at, rule, line }); return false; }
-    if (next.length > MOST) { open = null; changed(); tell('full', { at, rule, line }); return false; }
-    form = next; open = null; trail.push({ form, at, rule, line });
-    changed(); tell('rule', { at, line, rule, form: [...form], was });
-    if (done()) tell('word', form.join(''));
-    return true;
-  }
-  function back() {
-    if (locked) return false;
-    if (ghost !== null) { ghost = null; return changed(); }
-    if (trail.length < 2) return false;
-    trail.pop(); form = trail.at(-1).form; open = null; changed(); tell('undo', [...form]);
-    return true;
-  }
-  /** A word that was made with a rule which is no longer there is no word of this slab. */
-  function check() { ghost = null; open = null; if (trail.some(t => t.rule && !same(rows[t.line].rule, t.rule))) clear(true); }
-
-  /* ---------- The lines ---------- */
-  const free = () => rows.findIndex(r => r.mine && !r.rule), home = rule => { const h = heap.find(h => !h.there && same(h.rule, rule)); if (h) h.there = true; };
-  const mine = line => !locked && !!rows[line]?.mine;
-  function take(j) { if (locked || held || !heap[j]?.there) return false; heap[j].there = false; held = heap[j].rule; changed(); tell('take', { rule: held, from: null }); return true; }
-  function lift(line) { if (held || pen || !mine(line) || !rows[line].rule || !heap.length) return false; held = rows[line].rule; rows[line].rule = null; check(); changed(); tell('take', { rule: held, from: line }); return true; }
-  function lay(line = free()) {
-    if (!held || !mine(line)) return false;
-    const rule = held, was = rows[line].rule;
-    if (was) home(was);
-    rows[line].rule = rule; held = null; check(); changed(); tell('lay', { rule, line });
-    return true;
-  }
-  function drop() { if (!held) return false; const rule = held; held = null; home(rule); changed(); tell('drop', { rule }); return true; }
-  function put(line, rule) { if (!rows[line]?.mine) return false; rows[line].rule = rule; check(); return changed(); }
-
-  /* ---------- Writing ---------- */
-  function write(line = free()) {
-    if (line === null) return cancel();
-    if (!yours || held || !mine(line)) return false;
-    const r = rows[line].rule;
-    pen = { line, left: r?.[0] ?? null, body: r ? [...r[1]] : null };
+  function set({ lines = [], letters: signs = letters } = {}) {
+    pen = was = bad = asked = null; letters = [...signs];
+    rows = lines.map(({ left, body = null, open = false }) => ({ left, body: body && [...body], open: !!open }));
     return changed();
   }
-  const choices = () => !pen ? [] : pen.left === null ? V : pen.body?.length >= BODY ? [] : [...L, ...V, ...pen.body?.length ? [] : ['ε']];
-  function sign(s) {
-    if (!pen || !choices().includes(s)) return false;
-    if (pen.left === null) pen.left = s; else if (s === 'ε') pen.body = []; else pen.body = [...pen.body ?? [], s];
+
+  /* ---------- The pen ---------- */
+  /** It leaves the line it is at. Whoever listens may do anything then, also put the pen somewhere else. */
+  function leave() {
+    if (pen === null) return;
+    const line = pen, body = rows[line].body, before = was;
+    pen = was = null; changed();
+    if (same(body, before)) return;
+    if (asked === line) asked = null;
+    on.write?.({ line, body: body && [...body], was: before });
+  }
+  const next = () => open(bad) ? bad : open(asked) ? asked : any(r => r.body === null);
+  function write(line = next() ?? any(() => true)) {
+    if (line === null) { const had = pen !== null; leave(); return had; }
+    if (!open(line)) return false;
+    if (pen === line) return true;
+    leave(); if (pen !== null || !open(line)) return false;
+    pen = line; was = rows[line].body && [...rows[line].body];
     return changed();
   }
-  function unsign() { if (!pen || pen.left === null) return false; if (pen.body === null) pen.left = null; else pen.body = pen.body.length > 1 ? pen.body.slice(0, -1) : null; return changed(); }
   function finish() {
-    if (!pen || pen.left === null || pen.body === null) return false;
-    const { line, left, body } = pen, was = rows[line].rule, rule = [left, body];
-    pen = null; rows[line].rule = rule; check(); changed(); tell('write', { line, rule, was });
+    if (pen === null || rows[pen].body === null) return false;
+    const at = pen; leave();
+    if (pen !== null) return true;
+    const empty = i => open(i) && rows[i].body === null, n = rows.length, to = rows.map((_, k) => (at + 1 + k) % n).find(empty);
+    if (to !== undefined) write(to);
     return true;
   }
-  function cancel() { if (!pen) return false; pen = null; return changed(); }
-  function erase(line) { if (!mine(line) || !rows[line].rule) return false; const was = rows[line].rule; pen = null; home(was); rows[line].rule = null; check(); changed(); tell('erase', { line, was }); return true; }
-  function wipe() { if (locked) return false; if (held) { home(held); held = null; } pen = null; for (const r of rows) if (r.mine && r.rule) { home(r.rule); r.rule = null; } check(); changed(); tell('clear'); return true; }
+  function other(by = 1) {
+    if (pen === null) return false;
+    const n = rows.length, to = Array.from({ length: n - 1 }, (_, k) => (pen + by * (k + 1) + n * n) % n).find(open);
+    return to === undefined ? false : write(to);
+  }
 
-  const text = () => rows.filter(r => r.mine && r.rule).map(r => spell(r.rule)).join('\n');
+  /* ---------- Signs ---------- */
+  const can = s => pen !== null && letters.includes(s) && (s === 'ε' ? rows[pen].body === null : (rows[pen].body?.length ?? 0) < MOST);
+  const edit = body => { rows[pen].body = body; if (bad === pen) bad = null; return changed(); };   /* whoever changes a line is not told any more that it is wrong */
+  const sign = s => can(s) && edit(s === 'ε' ? [] : [...rows[pen].body ?? [], s]);
+  const unsign = () => pen !== null && rows[pen].body !== null && edit(rows[pen].body.length > 1 ? rows[pen].body.slice(0, -1) : null);
+  const places = s => rows.flatMap((r, line) => [r.left, ...r.body ?? []].flatMap((c, i) => c === s ? [{ line, at: i - 1 }] : []));
+  function change({ line, at }, to) { const r = rows[line]; if (at < 0) r.left = to; else r.body[at] = to; return changed(); }
+
+  /* ---------- As one text ---------- */
+  const text = () => rows.map(spell).join('\n');
+  /** Each line of the board takes the next line of the text that has the same sign on the left. A text that was cut off, or one with signs that this board does not know, says nothing. */
   function load(words) {
-    let rules = [];
-    try { rules = String(words ?? '').trim() ? parse(words, L).rules : []; } catch { /* a text that was cut off is no text */ }
-    held = pen = null; for (const h of heap) h.there = true;
-    for (const r of rows) if (r.mine) r.rule = null;
-    for (const [left, body] of rules) {
-      const line = free(), rule = [left, body], h = heap.find(h => h.there && same(h.rule, rule));
-      if (line < 0 || !V.includes(left) || body.some(s => !V.includes(s) && !L.includes(s)) || heap.length && !h) continue;
-      if (h) h.there = false;
-      rows[line].rule = rule;
+    const known = new Set([...letters, ...rows.flatMap(r => [r.left, ...r.body ?? []])]), said = String(words ?? '').split('\n').map(t => t.split('→').map(p => p.trim())).filter(p => p.length === 2);
+    pen = was = bad = asked = null;
+    for (const r of rows) {
+      const i = said.findIndex(([left]) => left === r.left); if (i < 0) continue;
+      const [[, right]] = said.splice(i, 1), body = right === '' ? null : right === 'ε' ? [] : [...right];
+      if (!body || body.length <= MOST && body.every(s => s !== 'ε' && known.has(s))) r.body = body;
     }
-    clear(true);
+    return changed();
   }
 
   return {
-    start, vars: V, letters: L, yours, isVar, heap, choices, options, sign, unsign, finish, cancel, write, erase, wipe, put, take, lift, lay, drop, text, load, use, back, clear: () => locked ? false : clear(), opened,
-    get lines() { return rows.map(r => ({ rule: r.rule, mine: r.mine })); }, get missing() { return rows.filter(r => !r.rule).length; }, free,
-    get grammar() { return { start, rules: rows.filter(r => r.rule).map(r => r.rule) }; },
-    get held() { return held; }, get pen() { return pen && { ...pen }; }, get sealed() { return !!pen && pen.left !== null && pen.body !== null; }, get busy() { return !!pen || open !== null; },
-    get form() { return [...form]; }, get trail() { return trail.map(t => ({ ...t })); }, get open() { return open; }, get word() { return done() ? form.join('') : null; },
-    derivation: () => chain(trail.map(t => t.form)),
-    get want() { return want; }, set want(w) { want = w ?? null; }, get ghost() { return ghost; },
-    haunt(w) { ghost = w ?? null; open = null; return changed(); },
-    /** The bench as somebody else made it: derive() of slab.js. at: which stone, by which line. */
-    force(line, at) { const rule = rows[line]?.rule; if (!rule || form[at] !== rule[0]) return false; form = [...form.slice(0, at), ...rule[1], ...form.slice(at + 1)]; trail.push({ form, at, rule, line }); return changed(); },
-    fresh: () => clear(true),
-    may(o) { may = { ...may, ...o }; changed(); }, get allowed() { return may; }, lock(yes = true) { locked = !!yes; open = null; pen = null; changed(); }, get locked() { return locked; }
+    set, write, finish, other, next, can, sign, unsign, places, change, text, load,
+    get lines() { return rows.map(copy); }, get letters() { return [...letters]; }, get missing() { return rows.filter(r => r.open && r.body === null).length; }, get opens() { return rows.filter((_, i) => open(i)).length; },
+    get pen() { return pen; }, get cell() { return pen === null ? null : rows[pen].body?.length ?? 0; }, get whole() { return pen !== null && rows[pen].body !== null; },
+    /** What judge() of mountain/check.js wants. */
+    rules: () => rows.map(({ left, body }) => ({ sign: left, body: body && [...body] })),
+    get blamed() { return bad; }, set blamed(line) { bad = line ?? null; changed(); }, get hinted() { return asked; }, set hinted(line) { asked = line ?? null; changed(); },
+    get locked() { return locked; }, lock(yes = true) { if (yes) leave(); locked = !!yes; changed(); }
   };
 }
