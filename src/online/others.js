@@ -333,7 +333,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
     const pick = (asked -= dt) <= 0;
     if (pick) {
       asked = PICK; order = [...all.values()].sort((a, b) => a.far - b.far);
-      for (const v of all.values()) v.walled = v.next && !!v.s && v.far < FAR && hidden(eye, v.s);
+      for (const v of all.values()) v.walled = v.next && !!v.s && v.far < FAR * reach && hidden(eye, v.s);
     }
     for (const v of order) {
       const { s, m } = v;
