@@ -66,7 +66,7 @@ const hand = seed => { let h = Math.imul(seed + 17, 2654435761); return (k = 1) 
 
 /** Whoever wrote the page, on the first bridge: tail, back, head, beak, breast, then the wing, the eye and the legs. */
 const PIGEON = 'M.4-6.2Q7.5-13.6 14.6-14.6Q16.2-19.8 20.2-19.6Q23.2-19.3 23.2-16.8L26-15.4L22.9-14.8Q23.6-8.6 17.4-5.6Q11.5-3.9 6.6-6L-.6-3.6ZM7.6-9.8Q12.6-5.8 17.8-10.6M20.6-17.1v.1M12.4-4.8V0h2.4M16-5.2V0h2.4';
-/** One arch with its left foot at x 0 and the feet at y 0: { w, h, up, svg }. up: how high it reaches, with its board. */
+/** One arch with its left foot at x 0 and both feet at y 0: { w, up, svg }. up: how high it reaches, with its board. */
 function arch({ pairs, road = '', over = null, tie = '', walks = false }, seed) {
   const layers = pairs.map(split), size = layers.map(l => Math.max(1, l[0].length, l[1].length)), n = size.reduce((a, b) => a + b, 0), shake = hand(seed);
   const mean = Math.max(n * LONG * 2 / Math.PI, THICK / 2 + 13), r = mean - THICK / 2, R = mean + THICK / 2, flat = road.length * LONG, w = 2 * R + flat, turn = Math.PI / 2 / n;
@@ -106,7 +106,7 @@ function arch({ pairs, road = '', over = null, tie = '', walks = false }, seed) 
   }
   if (tie) board += `<text class="red-word" x="${n1(R + flat / 2)}" y="6">${safe(tie)}</text>`;
   if (walks) { board += `<path class="pigeon" transform="translate(${n1(R + flat / 2 - 14)} ${n1(-R - .8)})" d="${PIGEON}"/>`; top = R + 23; }
-  return { w, r, R, flat, up: top, svg: `${ties.join('')}${stones.join('')}${board}` };
+  return { w, up: top, svg: `${ties.join('')}${stones.join('')}${board}` };
 }
 
 const DEEP = 26, SHORE = 15, PIER = 23, OR = 62;
