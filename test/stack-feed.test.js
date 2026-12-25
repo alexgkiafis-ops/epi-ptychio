@@ -100,7 +100,8 @@ test('the rows of the script: what balances, what is too much, and what comes in
 
 test('thousands of letters, come and gone in any order and at any speed: the lamp says what the theory says', async () => {
   for (const [M, turns] of [[ROPE, 1500], [STATION, 700], [MIRROR, 700], [SUM, 400]]) {
-    const f = beside(M), { m } = f, d = dice(M.id.length); let word = '', open = [], was = null, ways = 0, since = 0;
+    const f = beside(M), { m } = f, d = dice(M.id.length); f.who.z = 400;   /* from there nothing of it need be drawn, and that is most of the work */
+    let word = '', open = [], was = null, ways = 0, since = 0;
     /* It never jumps: from picture to picture it goes no further than all the arrows between where it was and where it has to go allow, in .45 s. */
     const long = Math.max(...M.moves.map(([p, , , to]) => m.plan.path(p, to).reduce((n, b, i, l) => i ? n + Math.hypot(b[0] - l[i - 1][0], b[1] - l[i - 1][1]) : 0, 0)));
     const goes = () => { const p = m.where({ lantern: true }), k = Math.hypot(p.x - was.x, p.z - was.z); assert.ok(k < 1e-6 + ways * long / .45 / 30 * 1.01, `${M.id} ${word}: it jumped ${k.toFixed(2)} m`); was = p; if (!m.lit) since += 1 / 30; };
@@ -170,7 +171,7 @@ function sacks({ most = Infinity } = {}) {
 }
 
 test('true things on the pile: it moves them by its calls alone, one by one, and tells every one of them', async () => {
-  const s = sacks(), f = beside(STATION, { pile: s.pile }), { m } = f, d = dice(21), sum = []; let word = '';
+  const s = sacks(), f = beside(STATION, { pile: s.pile }), { m } = f, d = dice(21), sum = []; let word = ''; f.who.z = 400;
   assert.equal(m.group.children.length, 1, 'the place draws them'); assert.equal(m.pile, s.pile); assert.deepEqual(m.where({ pile: true }), { x: 11, y: 3, z: 0 }); assert.equal(m.solids.some(o => o.r > .45 && Math.hypot(o.x - 11, o.z) < 1), false, 'and their solid is its own');
   m.put(''); s.calls.length = 0; f.log.length = 0;
   for (let i = 0; i < 2500; i++) {
@@ -239,12 +240,15 @@ test('the station as in the script: three down, two loaded, ΟΧΙ, the last one
 test('whoever goes straight from one circle to the other is taken along the arrow that is open', async () => {
   const f = await yard(), { m } = f; m.walk(null, { begun: 'aa' }).may({ shut: [['q_0', 'a']] }); assert.deepEqual([m.reading.word, m.reading.stack], ['aa', ['a', 'a']]);
   for (const z of [-.5, 0, .5]) { await f.g.stand(0, z); await f.g.run(.2); await f.off(EAST); assert.deepEqual([m.reading.at, m.reading.word], ['q_1', 'aab'], `from ${z}`); m.walk(null, { begun: 'aa' }); }
+  /* And whoever only wants to go away can: past the loop, though it is open, and past an arrow that is shut. */
+  m.walk(null).may({ shut: [['q_0', 'b']] }); f.log.length = 0; for (const way of [[-1, 0], [-.85, .53], [0, -1], [.6, -.8]]) { await f.g.stand(0, 0); await f.g.run(.2); await f.g.push(...way, .9); assert.ok(Math.hypot(f.hero.x, f.hero.z) > 2.9, `${way}`); } assert.deepEqual(f.told('press', 'shut', 'wrong'), []);
 });
 
 test('back in the middle of it: as far as he had come, and the sacks lie as they lay', async () => {
   const f = await yard(), { m, s } = f; for (const [begun, at, lies] of [['', 'q_0', ''], ['aa', 'q_0', 'aa'], ['aaa', 'q_0', 'aaa'], ['aaabb', 'q_1', 'a'], ['aab', 'q_1', 'a']]) { m.walk(null, { begun }); assert.deepEqual([m.reading.at, m.reading.word, s.lying.join('')], [at, begun, lies]); }
   m.walk(null, { begun: 'aaa' }); s.calls.length = 0; m.rest(); assert.equal(s.lying.length, 3, 'he goes away, and true sacks do not go with him'); m.walk(null, { begun: 'aaa' }); assert.ok(!s.calls.some(c => c[0] === 'set'), 'what lies there already is not laid again');
   m.walk(null, { begun: 'aabbb' }); assert.deepEqual([m.reading.word, m.reading.stack], ['aabb', []], 'as far as it can be read');
+  m.walk(null); assert.equal(m.end(), null, 'nothing has begun yet'); m.walk(null, { begun: 'aaabb' }); assert.equal(m.end().yes, false, 'the word is over before he stands on his disc again'); assert.equal(m.says, 'no'); await f.on('q_1'); assert.equal(m.says, null); await f.off(LOOP); assert.equal(m.end().yes, true);
   m.walk(null, { begun: 'aaab' }); await f.on('q_1'); await f.off(LOOP); assert.deepEqual([m.reading.word, s.lying], ['aaabb', ['a']]);
 });
 

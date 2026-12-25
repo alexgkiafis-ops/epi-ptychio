@@ -24,10 +24,11 @@
    Walking   m.walk('aabb', { from, stack = [] })   he reads this word. It is over with its last letter, unless an arrow with ε can still be taken: such a one may be taken whenever the stack
                                       allows it
              m.walk(null, { begun, once })   he walks as he likes, and what he walks is the word. m.end() ends it, and he may go on from there, or nothing more is read, if once is true.
-                                      begun: 'aaa', as far as he had come. In the middle of an arrow m.end() counts as soon as he is at the end of it
+                                      begun: 'aaa', as far as he had come: he goes on when he stands on the disc where that leads, which blinks, and m.end() counts already. In the middle of an
+                                      arrow m.end() counts as soon as he is at the end of it
              As on a floor an arrow takes him, from where he steps off his disc or onto any part of it, in two hops: to the plate (press) and to its disc (step). If it is the only one that is
              open he need only go more or less its way
-             m.may({ shut: [['q_0', 'b']] })   these arrows are shut and lie there dull, all others are open. []: none is shut
+             m.may({ shut: [['q_0', 'b']] })   these arrows are shut, and dull as long as somebody walks. All others are open. []: none is shut. It holds for every walk that comes
              m.rest()   nobody reads any more. A pile that was built here is empty then. True things stay where they lie, until walk() or put() needs them otherwise
              m.reading → null or { free, word, i, letter, left, at, ready, pressed, led, over, yes, stack, open: [arrows he may take now] }
    Fed       A word that hangs somewhere else, letter by letter, while nobody walks: the rope of the cable car. The machine is always as it is after the whole of that word, so what is taken
@@ -238,14 +239,14 @@ export function createStacker(game, machine, { y = 0, pile: place = null, post, 
   /* ---------- Every frame ---------- */
   function dress(time) {
     const R = hands.reading, focus = R?.ready && (!R.over || R.free) ? R.at : null, blink = .5 + .5 * Math.sin(time * 6.5), lamp = here && !dark ? trail.at : null, under = here ? trail.on : null, pressed = R?.pressed ?? led ?? (under === null ? null : hands.arrow(under));
-    const shut = hands.allowed.shut.length ? new Set(hands.arrows.filter(a => hands.shut(a.i)).map(a => a.i)) : null, soft = i => dims === true || dims.has?.(i) || shut?.has(i), feet = Math.abs((hero.y ?? y) - y) < RISE + .1 && !led ? hands.over : null;
+    const shut = R && hands.allowed.shut.length ? new Set(hands.arrows.filter(a => hands.shut(a.i)).map(a => a.i)) : null, soft = i => dims === true || dims.has?.(i) || shut?.has(i), feet = Math.abs((hero.y ?? y) - y) < RISE + .1 && !led ? hands.over : null;
     if (feet !== trodden) { trodden = feet; if (feet) noise('disc', where({ state: feet }), R ? {} : { gain: .5 }); }
     for (const d of look.discs.values()) {
       d.on = shown.discs; d.named = shown.names; d.twice = shown.finals && machine.finals.includes(d.id); d.trod = feet === d.id;
       let glow = null, much = 0;
       if (lamp === d.id || focus === d.id) { glow = TINT.hot; much = .62; }
       if (R?.over && R.at === d.id) { glow = R.yes ? TINT.good : TINT.bad; much = .55; }
-      if (R && !R.ready && R.at === d.id || R?.pressed?.to === d.id) { glow = TINT.hot; much = .25 + .5 * blink; }
+      if (R && !R.ready && !R.over && R.at === d.id || R?.pressed?.to === d.id) { glow = TINT.hot; much = .25 + .5 * blink; }
       if (hint?.state === d.id) { glow = TINT.hot; much = .25 + .55 * blink; }
       if (blamed?.state === d.id) { glow = TINT.bad; much = .55 + .25 * blink; }
       if (glow) d.glow = glow; d.much = much;

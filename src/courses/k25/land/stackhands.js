@@ -11,15 +11,17 @@
                           round if this one is not wanted any more. done: it is there, or has to go somewhere else now
        tick(dt)  hurry()  x  y  on the page     at  the disc it stands on, null on its way     on  the arrow it is on, null when it stands     way  the arrows to where it goes     from  long(i)
      createStackHands(machine, { plan, tread, lead, on }) → every call that stacker.js promises for walking and for writing cells, and feel(x, z, dt) in every frame, dt as in hands.js
-       on         what stacker.js tells, and stack(list, undone) and laid(list): what is on the stack from now on, after one arrow or at once. changed(): a cell is another now
+       on         what stacker.js tells, and stack(list, undone) and laid(list, over): what is on the stack from now on, after one arrow or at once. over: nobody reads any more (rest). changed():
+                  a cell is another now
        lead(arrow, from)   somebody who can take him along an arrow, as in hands.js. Then he steps off the disc where an arrow begins, or onto any part of it, 'foot', or on its plate, 'plate',
                   and whoever takes him says trod(arrow) on the plate, arrive(arrow) on the disc, or lost(arrow). 'back': the arrow is right but it is shut, or the stack has something
-                  else on top: he is set back on his disc. Where two arrows lie side by side as one, only a plate says which of them is meant
+                  else on top: he is set back on his disc. Where two arrows lie side by side as one, only a plate says which of them is meant. How near to where an arrow begins he has to
+                  step off: SOME degrees beside a straight one, and WIDE if it is the only one that takes him. TIGHT beside a loop, which is broad as it is, and for one that does not count
        shut(i)    is this one shut        stop()   nothing is read any more, and nobody is told */
 import { accepts, run } from '../../../theory/pushdown.js';
 import { along } from '../../../ui/drawing.js';
 
-const EDGE = .3, NEAR = 1.1, TIGHT = 17, WIDE = 45, PAUSE = .7;   /* as in hands.js. WIDE: also where it is the only one that is open */
+const EDGE = .3, NEAR = 1.1, TIGHT = 17, WIDE = 45, PAUSE = .7;   /* as in hands.js */
 const SOME = 26;   /* degrees: whoever goes straight from one disc to the next passes 20 beside where the arrow begins, and he means it */
 const NONE = { write: false, shut: [] };
 export const CELLS = ['read', 'out', 'in'];
@@ -105,7 +107,7 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
     tell('laid', [...R.stack]);
   }
   function finish() {
-    if (!R?.ready || R.over) return null;
+    if (!R || R.over || !R.ready && !(R.free && R.letters.length)) return null;   /* what he had walked before he went away can be over before he stands on his disc again */
     if (R.pressed || busy) { R.ends = true; return null; }   /* as soon as he is on a disc again */
     R.over = true; R.ends = false;
     const e = { word: word(), left: left(), at: R.at, stack: [...R.stack], final: finals.has(R.at), empty: !R.stack.length, yes: yes() };
@@ -152,11 +154,12 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
   function rail(x, z, was, dt) {
     if (over) leaving = false; else if (was === R.at) leaving = true;
     const list = arrows(moves).map(a => [a.from, key(a.i), a.to]), of = w => w.letters.map(l => arrow(+l.slice(1))), one = w => { const t = of(w).filter(takes); return t.length === 1 ? t[0] : null; }, why = w => refuse(of(w).find(fits) ?? of(w)[0]);
-    const foot = leaving ? plan.foot(R.at, x, z, list) : [], first = foot[0], mine = foot.find(one), sure = open().length === 1;
+    const foot = leaving ? plan.foot(R.at, x, z, list) : [], first = foot[0], mine = foot.find(one), sure = open().length === 1, loop = w => w.from === w.to;
     if (leaving && !first) { const q = plan.state(R.at), p = plan.page(x, z); if (Math.hypot(p.x - q.x, p.y - q.y) > plan.r * 1.2) leaving = false; }   /* gone past every beginning */
-    const apt = !!first && of(first).some(fits);   /* the word would allow it, only the stack or the place does not */
-    if (mine && mine.off < (sure ? WIDE : SOME) && (mine === first || sure && first.off >= (apt ? SOME : TIGHT / 2))) { take(one(mine), 'foot'); return true; }
-    if (first?.off < (apt ? SOME : TIGHT) && !of(first).some(takes) && why(first)) return true;
+    /* apt: the word would allow the nearest, only the stack or the place does not. A loop is broad as it is, and whoever walks as he likes has to have room to walk away. */
+    const apt = !!first && of(first).some(fits), about = apt && !loop(first) ? SOME : TIGHT, wide = mine && (sure && !(R.free && loop(mine)) ? WIDE : loop(mine) ? TIGHT : SOME);
+    if (mine && mine.off < wide && (mine === first || sure && first.off >= (apt ? about : TIGHT / 2))) { take(one(mine), 'foot'); return true; }
+    if (first?.off < about && !of(first).some(takes) && why(first)) return true;
     const side = over ? null : plan.on(x, z, list).find(w => w.off < 0);
     if (!side) return false;
     if (one(side)) take(one(side), 'foot'); else if (!of(side).some(takes) && stays(`rail ${side.from}>${side.to}`, dt)) why(side);
