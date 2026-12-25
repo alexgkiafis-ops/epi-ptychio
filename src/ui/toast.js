@@ -9,7 +9,8 @@ import { pixels } from './keys.js';
 import { maths, plain } from './maths.js';
 
 const STAY = 3400, PER = 45;   /* ms on screen, and more for every letter */
-/* How many at once: the rest wait their turn. A phone has room for two: on its side beside each other (play.css), and held upright three of them cover half of what he looks at. */
+/* How many at once: the rest wait their turn. A phone has room for two: on its side beside each other (play.css), and held upright three of them cover half of what he looks at.
+   Whatever hangs in the box counts: the slip of a book comes by itself (books.js). */
 const small = matchMedia('(max-height: 480px), (max-aspect-ratio: 1/1)'), most = () => small.matches ? 2 : 3;
 const PAINT = { k: '#1c1208', c: '#fff2cf', y: '#ffc42b', r: '#e23a24' };
 const KINDS = {
@@ -22,7 +23,7 @@ const KINDS = {
 export function createToasts(box, live) {
   const waiting = [], shown = [];
   let held = false;
-  const next = () => { while (!held && shown.length < most() && waiting.length) put(waiting.shift()); };
+  const next = () => { while (!held && waiting.length && box.children.length < most()) put(waiting.shift()); };
   const drop = t => {
     clearTimeout(t.timer);
     const i = shown.indexOf(t);
@@ -44,7 +45,7 @@ export function createToasts(box, live) {
   return {
     show(toast) { waiting.push(toast ?? {}); next(); },
     hold() { if (held) return; held = true; for (const t of shown) { clearTimeout(t.timer); t.left = Math.max(600, t.left - (performance.now() - t.since)); } },
-    go() { if (!held) return; held = false; shown.forEach(run); next(); },
+    go() { if (held) { held = false; shown.forEach(run); } next(); },
     clear() { waiting.length = 0; [...shown].forEach(drop); }
   };
 }
