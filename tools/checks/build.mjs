@@ -1,6 +1,6 @@
 /* The game as players will get it: built, served as plain files, and small. Does every place that is open arrive there, and is nothing in it that is only for us?
-   What a view costs in each of them is in edges.mjs and land.mjs. The book has had a page of its own on the site since 25/12/2026, and lies in the bag in the game as well. Nothing of it is
-   sent before he opens it (src/book/ingame.js), so its files are counted apart. */
+   What a view costs in each of them is in edges.mjs and land.mjs. The book lies in the bag, and nothing of it is sent before he opens it (src/book/ingame.js), so its files are counted apart.
+   On the site it has no page of its own (vite.config.js). */
 import { readdir, readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -10,16 +10,16 @@ import { COMING, inspect } from '../report.mjs';
 await inspect(async (page, ok, server) => {
   const files = (await readdir(server.outDir, { recursive: true, withFileTypes: true })).filter(f => f.isFile() && !f.parentPath.endsWith('.vite')).map(f => join(f.parentPath, f.name)), size = new Map(), text = new Map();
   for (const f of files) { const all = await readFile(f), words = /\.(js|css|html|svg)$/.test(f); size.set(f, words ? gzipSync(all).length : all.length); text.set(f, words ? all.toString() : ''); }
-  /* All that one page can ever ask for: whatever it names, and whatever that names. The site has two pages, the game and the book of the course (vite.config.js), and nobody is sent both at once. */
+  /* All that one page can ever ask for: whatever it names, and whatever that names. */
   const asks = page => { const seen = new Set([join(server.outDir, page)]); for (const f of seen) for (const g of files) if (!seen.has(g) && !g.endsWith('.html') && text.get(f).includes(basename(g))) seen.add(g); return [...seen]; }, kB = list => (list.reduce((s, f) => s + size.get(f), 0) / 1000).toFixed(0);
-  /* And of that, what only the open book asks for. The build says itself who asks for whom, at once (imports) or later (dynamicImports). Doors: what the game fetches later and the book's own page has too. */
+  /* And of that, what only the open book asks for. The build says itself who asks for whom, at once (imports) or later (dynamicImports). Doors: what the game fetches of the book, later. */
   const parts = JSON.parse(await readFile(join(server.outDir, '.vite/manifest.json'), 'utf8')), theirs = keys => [...keys].flatMap(k => [parts[k].file, ...parts[k].css ?? [], ...parts[k].assets ?? []]).map(f => join(server.outDir, f));
   const reach = (from, shut = () => false) => { const seen = new Set(from); for (const k of seen) for (const n of [...parts[k].imports ?? [], ...(parts[k].dynamicImports ?? []).filter(n => !shut(n))]) seen.add(n); return seen; };
-  const book = reach(['vivlio/index.html']), doors = new Set(), played = theirs(reach(['index.html'], n => (book.has(n) || n.startsWith('src/book/')) && doors.add(n)));
+  const doors = new Set(), played = theirs(reach(['index.html'], n => n.startsWith('src/book/') && doors.add(n)));
   const read = theirs(reach(doors)).filter((f, i, all) => !played.includes(f) && all.indexOf(f) === i), whole = asks('index.html').filter(f => !read.includes(f)), pages = files.filter(f => !whole.includes(f) && !read.includes(f));
   ok('the game is small', kB(whole) < 1500, `${whole.length} files, ${kB(whole)} of 1500 kB to download, if one goes everywhere`);
   ok('the book comes when he opens it, and not before', read.length > 40, `${read.length} files, ${kB(read)} kB, if one reads it all, behind ${[...doors].map(n => basename(n).replace(/^_|-[^-]*\.js$|\.js$/g, '')).join(', ')}`);
-  ok.note(`and on a page of its own: ${pages.length} files, ${kB(pages)} kB`);
+  ok.note(`and beside them, which no page names by itself: ${pages.length} files, ${kB(pages)} kB`);
   const code = [...text.values()].join('\n');
   ok('nor any of our test places', !/Δοκιμαστήριο|Φωτογραφία τμήματος|Εδώ δοκιμάζονται όλα/.test(code));
   ok('no sound files inside', !files.some(f => /\.(wav|mp3|ogg|m4a|webm)$/.test(f)));
