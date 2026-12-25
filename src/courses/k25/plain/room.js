@@ -251,9 +251,9 @@ export function createRoom(game) {
   /* The sacks have their label on a stake before them, towards the line. */
   const STAKE = [{ s: block(-.03, .03, 0, 1.36, -.98, -.92, { size: 0, skip: 'y' }), m: 'plain', tint: '#7a5238', line: false }, { s: block(-.88, .88, 1.04, 1.36, -1.01, -.98, { size: 0 }), m: 'plain', tint: '#f6ead2', line: true }];
   const goods = thing([...moved(T.stack(3), pose(0, 0, 0, 1.2)), ...STAKE], 50.4, PLATFORM.y, 7.7), goodsSolid = box(49.4, 51.4, 6.9, 8.5, G, PLATFORM.y + 1, hide); tag(50.4, PLATFORM.y + 1.2, 6.68, N, 'ΚΑΜΠΟΣ · ΓΙΑ ΤΟ ΒΟΥΝΟ', 1.7, true);
-  /* Stones of the Mountain where a way begins: the name of the country, and what lies where in true metres, the Tower last. */
+  /* Stones of the Mountain where a way begins: the name of the country, and what lies where in true metres, the Tower last. That of the station stands aside of the way down to the second drawing: Marina waits there, and nothing is to be before her. */
   const TOWER = far.point('tower'), WHERE = { 'ΣΤΑΘΜΟΣ': { x: 40, z: 12 }, 'ΣΙΛΟ': SILO, 'ΑΚΤΗ': { x: 40, z: 70 }, 'ΒΟΥΝΟ': toRegion('k25/plain', { x: -448, y: 4, z: -110 }), 'ΠΥΡΓΟΣ': TOWER };
-  for (const [x, z, face, names] of [[36.2, 46.4, 0, ['ΣΤΑΘΜΟΣ', 'ΒΟΥΝΟ', 'ΠΥΡΓΟΣ']], [24.6, 11.2, E, ['ΣΙΛΟ', 'ΑΚΤΗ', 'ΒΟΥΝΟ', 'ΠΥΡΓΟΣ']], [-72.4, 10.7, E, ['ΣΤΑΘΜΟΣ', 'ΒΟΥΝΟ', 'ΠΥΡΓΟΣ']]]) {
+  for (const [x, z, face, names] of [[36.2, 46.4, 0, ['ΣΤΑΘΜΟΣ', 'ΒΟΥΝΟ', 'ΠΥΡΓΟΣ']], [28.4, 11.4, E, ['ΣΙΛΟ', 'ΑΚΤΗ', 'ΒΟΥΝΟ', 'ΠΥΡΓΟΣ']], [-72.4, 10.7, E, ['ΣΤΑΘΜΟΣ', 'ΒΟΥΝΟ', 'ΠΥΡΓΟΣ']]]) {
     const fx = Math.sin(face), fz = Math.cos(face);
     put(T.stone(), x, G, z, face); post(x, z, 2.3, .34);
     game.writing({ at: { x: x + fx * .15, y: G + .64, z: z + fz * .15 }, face, w: .74, h: 1.14, ground: '#f4ece0', ink: '#2f5fa8', fine: 120, draw(pen) {

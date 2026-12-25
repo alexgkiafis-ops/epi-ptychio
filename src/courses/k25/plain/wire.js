@@ -14,13 +14,13 @@ import { GOAL, keepText } from './play.js';
 import { SHORT, SIGNS, half, may, next, reply, tidy } from './wire-text.js';
 
 const W = -Math.PI / 2;
-/** x, z: where its > lies. */
-export const YARD = [{ sign: 'ba', x: 24, z: -2.7 }, { sign: 'a ∪ b', x: 36.4, z: -2.5 }, { sign: 'a*', x: 24, z: -12.9 }, { sign: '(ba)*', x: 35.6, z: -12.9 }], FIFTH = { x: 25.8, z: -24.4, fit: 17.4, tall: 6.4 };
+/** x, z: where its > lies. tilt: the crane of the station turns right behind whoever reads the first one, so its lens looks down more steeply, and stands over the line and not in the crane. */
+export const YARD = [{ sign: 'ba', x: 24, z: -2.7, tilt: 1.2 }, { sign: 'a ∪ b', x: 36.4, z: -2.5 }, { sign: 'a*', x: 24, z: -12.9 }, { sign: '(ba)*', x: 35.6, z: -12.9 }], FIFTH = { x: 25.8, z: -24.4, fit: 17.4, tall: 6.4 };
 const star = sign => sign.includes('*'), spaced = text => text.replace(/∪/g, ' ∪ ');
 const lies = (w, h) => w > h && h < 480;   /* a phone on its side */
-/* What one is shown while somebody speaks of it: the arm that says whether a train may leave, and the four lines with their boards. */
+/* What one is shown while somebody speaks of it: the arm that says whether a train may leave, and the four lines with their boards, from so high up that the crane is before none of them. */
 const ARM = { from: { x: 22, y: 3.2, z: 8.8 }, at: { x: 25.7, y: 5.5, z: 5.6 }, across: 4.5 };
-const FOUR = (w, h) => ({ from: { x: 34, y: 16.5, z: lies(w, h) ? 9.4 : 7.6 }, at: { x: 34, y: 1, z: lies(w, h) ? -4.8 : -6.6 }, across: 24 });
+export const FOUR = (w, h) => ({ from: { x: 34, y: 22, z: lies(w, h) ? 2.4 : 1 }, at: { x: 34, y: 1, z: lies(w, h) ? -6.2 : -7.6 }, across: 24 });
 const KEYS = { KeyA: 'a', KeyB: 'b', KeyU: '∪', Digit8: '*', NumpadMultiply: '*', Digit9: '(', Digit0: ')' }, SHOWN = { a: 'KeyA', b: 'KeyB', '∪': 'KeyU', '*': 'Digit8', '(': 'Digit9', ')': 'Digit0' };
 
 export function createWire(ctx) {
@@ -31,14 +31,14 @@ export function createWire(ctx) {
   /* ================ The four lines ================ */
   let line = null, straight = null;   /* line: the one he is at. straight: the line with a star that he has passed without a round */
   const yard = YARD.map(({ sign, x, z }, i) => lay(createRails(game, parse(sign), { id: `line-${i}`, x, z, y: 1, sign: true, on: { ready() { if (straight !== i) straight = null; }, turn() { straight = null; }, end: e => ended(i, e.word) } }), `line-${i}`));
-  /* Grandma at the end of each, on the far side, and the way she takes there: between the line and its train, where no plate lies and nobody else walks. */
-  const ends = yard.map(r => { const { x, z } = r.where({ end: true }), a = r.where({ start: true }), back = z + r.net.box.y0 - .55; return { x: x + .5, y: 1, z: z - 1.3, yaw: W + .5, way: [{ x: a.x + .4, z: back }, { x: x - 1.4, z: back }] }; }), views = yard.map(r => (w, h) => r.view(w, h));
+  /* Grandma at the end of each, on the far side, and the way she takes there: between the line and its train, where no plate lies and nobody else walks. She runs, because he does. */
+  const ends = yard.map(r => { const { x, z } = r.where({ end: true }), a = r.where({ start: true }), back = z + r.net.box.y0 - .55; return { x: x + .5, y: 1, z: z - 1.3, yaw: W + .5, run: true, way: [{ x: a.x + .4, z: back }, { x: x - 1.4, z: back }] }; }), views = yard.map((r, i) => (w, h) => r.view(w, h, YARD[i].tilt));
   async function ended(i, word) {
     const { sign } = YARD[i], goes = !star(sign) || !!word, last = goes && !signs().includes(sign) && signs().length === YARD.length - 1;
     straight = goes ? null : i;
     if (goes && !signs().includes(sign)) { mem.signs = [...signs(), sign]; keep(); }
     game.sound('whistle', { ...h, gain: .5 });
-    for (let t = 0; t < 4 && !near(WHO.granny, h, 6); t += .2) await pause(.2);   /* she stands at its end, or she is on her way there */
+    for (let t = 0; t < 4 && !near(WHO.granny, mine ? ends[i] : h, mine ? 2.5 : 6); t += .2) await pause(.2);   /* she stands at its end, or nearly: not behind its board. Before it is the turn of the lines she is beside him */
     await tell('granny', SAY.signs[sign](word));
     if (last && mine && asked() && !mem.sent) tell('granny', SAY.done);
   }
@@ -148,6 +148,8 @@ export function createWire(ctx) {
     spots: [{ id: 'telegraph', x: P.telegraph.x, z: P.telegraph.z - 1.4, w: 1.6, d: .8, reach: 1.7, verb: 'Γράψε', title: 'Τηλέγραφος', when: () => mine && asked() && !mem.sent && !writing && !asking, do: () => { sits(); } }],
     update(dt, time, who, turn) {
       mine = turn; line = place(); desk.tick(dt);
+      /* A word that he has left in the middle is over: he may come by the other end of that line much later, on his way to somewhere else. */
+      for (const [i, r] of yard.entries()) { const R = i === line ? null : r.reading; if (R?.ready && !R.over && !r.inside(h.x, h.z, 1.7)) r.walk(); }
       if (!mine || mem.sent || asked() || busy()) return;
       if (!called) { if (!talking() && WHO.lena && !room.train.moving) calls(); return; }
       if ((rings -= dt) < 0 && !asking) { rings = 7; room.bell(); game.sound('bell', { ...P.telegraph, far: 14 }); }

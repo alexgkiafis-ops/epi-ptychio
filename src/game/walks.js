@@ -13,7 +13,8 @@
        walks.update(dt)          every frame
 
    Only who is out of the picture for a while and LOST metres from the player is set down where he was going, and only where that is out of the picture too, or so far from the lens that nobody is
-   told apart there (TINY). Whoever has been left behind makes haste as long as nobody sees it, and whoever comes up behind him while he walks stays out of the line between him and the lens. */
+   told apart there (TINY). Whoever has been left behind makes haste as long as nobody sees it, and whoever comes up behind him while he walks stays out of the line between him and the lens.
+   So does she who stands beside him, as soon as somebody else talks to him. */
 import { free as clearWay } from '../engine/shot.js';
 import { body } from '../engine/physics.js';
 import { clear, glide, pace, route } from '../people/steer.js';
@@ -34,8 +35,10 @@ export function createWalks(game, { world, talks = () => null }) {
     return [[0, 1.3], [.45, .7], [-.45, .7]].some(([side, up]) => clearWay(world, e[12], e[13], e[14], x + e[0] * side, y + up, z + e[2] * side));
   }
   const farFromLens = p => { const e = game.view.camera.position; return Math.hypot(p.x - e.x, p.z - e.z); };
+  /** The line from the lens to him: far long, x, z its direction, and how far beside it somebody stands, on which side (aside), and how far along it (on). */
+  function line(who) { const e = game.view.camera.position, x = h.x - e.x, z = h.z - e.z, far = Math.hypot(x, z) || 1, sx = who.x - e.x, sz = who.z - e.z; return { far, x: x / far, z: z / far, on: (sx * x + sz * z) / far, aside: (sz * x - sx * z) / far }; }
   /** Between him and the lens? Then one sees her and not him. */
-  function hides(who) { const e = game.view.camera.position, x = h.x - e.x, z = h.z - e.z, far = Math.hypot(x, z) || 1, sx = who.x - e.x, sz = who.z - e.z, k = (sx * x + sz * z) / far; return k > -.6 && k < far && Math.abs(sx * z - sz * x) / far < .9; }
+  function hides(who) { const { far, on, aside } = line(who); return on > -.6 && on < far && Math.abs(aside) < .9; }
 
   /* ---------- Somewhere ---------- */
   /* treks: who → { way: the corners still to come, p: the last of them, out: seconds out of the picture, asked: seconds until he goes on, after he has been spoken to } */
@@ -80,10 +83,15 @@ export function createWalks(game, { world, talks = () => null }) {
     if (!c) return;
     pals.delete(who); if (c.held) { who.pose('idle'); who.aboard(null); }
   }
-  /** Where she wants to be: at his side, on the one where she is already, if there is room. While he stands she stays where she is, as long as that is beside him. */
-  function spot(c) {
-    const { b } = c, dx = b.x - h.x, dz = b.z - h.z, d = Math.hypot(dx, dz) || 1e-3;
-    if (last.speed < .6) return d > FAR || d < NEAR ? { x: h.x + dx / d * 1.6, z: h.z + dz / d * 1.6 } : null;
+  /** Where she wants to be: at his side, on the one where she is already, if there is room. While he stands she stays where she is, as long as that is beside him, and not before the lens while somebody
+      else talks to him: then she goes to the side where nobody stands. */
+  function spot(c, who) {
+    const { b } = c, dx = b.x - h.x, dz = b.z - h.z, d = Math.hypot(dx, dz) || 1e-3, word = talks();
+    if (last.speed < .6) {
+      const p = d > FAR || d < NEAR ? { x: h.x + dx / d * 1.6, z: h.z + dz / d * 1.6 } : null;
+      if (!word || word === who || game.view.camera.position.y > h.y + 4 || !hides(p ?? b)) return p;
+      const { x, z } = line(h), s = line(word).aside > 0 ? -1 : 1; return [s, -s].map(s => ({ x: h.x - z * s * 1.5, z: h.z + x * s * 1.5 })).find(q => clear(world, h.x, h.z, q.x, q.z, b.r, h.y, b.h)) ?? p;
+    }
     const fx = last.vx / last.speed, fz = last.vz / last.speed, right = dx * -fz + dz * fx;
     if (Math.abs(right) > .5) c.side = Math.sign(right);
     for (const off of OFF) for (const s of [c.side, -c.side]) { const p = { x: h.x - fz * s * off + fx * .25, z: h.z + fx * s * off + fz * .25 }; if (clear(world, h.x, h.z, p.x, p.z, b.r, h.y, b.h)) { c.side = s; return p; } }
@@ -98,7 +106,7 @@ export function createWalks(game, { world, talks = () => null }) {
     /* She was left behind, and nobody sees her nor the place: from there on she is with him again. */
     if (c.out > .6 && gap > 26) for (const back of [7, 9, 12]) { const y = game.camera?.yaw ?? h.yaw, p = { x: h.x - Math.sin(y) * back, z: h.z - Math.cos(y) * back }, at = without(c, () => glide(world, h.x, h.z, p.x, p.z, b.r, h.y, b.h)); if (at === at && !seen({ ...p, y: at })) { b.x = p.x; b.z = p.z; b.y = b.ground = at; b.vx = b.vz = 0; c.path = null; if (!c.held) who.place(p.x, p.z, h.yaw, at); break; } }
     /* Now and then she looks how to get there: straight, or round what is in the way. */
-    const to = without(c, () => spot(c));
+    const to = without(c, () => spot(c, who));
     if ((c.next -= dt) <= 0 || c.path && !to) {
       c.next = NEXT;
       const e = to && without(c, () => clear(world, b.x, b.z, to.x, to.z, b.r, b.y, b.h));

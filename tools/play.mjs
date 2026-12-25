@@ -16,6 +16,7 @@
                travel('k25/gate')        straight into a place, from anywhere (a player has to walk there). read() begins anew
                warp(x, z, yaw)           straight to a point of this place, for what has been tested already
    Walking     go(x, z, { near: .3 })    finds the way round things, jumps if there is no other. Fails with what stands in the way
+                                         near: so near will do where nobody can stand right there. People step aside when they are walked against
                                          Ends early, and without an error, where the place takes the pigeon away (hero.fly, place or push):
                                          a plate that carries it off is go(x, z, { near: .2 }), with near smaller than the plate.
                                          → { place, x, y, z, moved }: where it stands now. moved: the same point if the place put it there, or null
@@ -37,7 +38,7 @@
    Time        wait(secs)                of the game, not yours       until('game.mem.open', 10)   some code of the page is true
    Looking     state()                   what a player knows: place, what is written and where (labels over things, written on things: % of the screen
                                          from the left and the top; size: how high the letters are, readable from 10), what is near, what the place remembers. console.log it, or use its fields
-               shot('name')              a picture of the screen, with what it costs to draw
+               shot('name')              a picture of the screen, with what it costs to draw. picture: of the last one, { calls, triangles, colours }. Fewer than 60 colours: the lens is in a wall
                run(code, …args)          a function or an expression in the page, where `game` is the game
                ok('label', true?, more)  a check that goes on when it fails (needs no await). A script with a failed one ends with 1
                heard                     every line so far          options    whatever stood on the command line
