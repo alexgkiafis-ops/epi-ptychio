@@ -388,7 +388,7 @@ export function createRoom(game) {
     [-66, -37, Y2 + 5.85, 1.8], [-98, -36.8, Y2 + 8.85, 2], [-100, 20, Y2 - .15, 2.1], [-97, 23.6, Y2 - .15, 1.5], [-92, -22, Y2 - .15, 1.9], [-86, 24, Y2 - .15, 2.2], [92, 22, 0, 2], [95, 18.6, 0, 1.5], [93, -24, 0, 2.2], [-121, 17, Y3, 2], [-113, -19, Y3, 1.8]]) pine(x, z, y, size);
 
   /* ---------- Words ---------- */
-  const word = (text, x, y, z, face, w, h = .36, on) => game.writing({ at: { x, y, z }, face, w, h, text, ink: C.white, ...(on ? { on } : {}) });
+  const word = (text, x, y, z, face, w, h = .36, on) => game.writing({ at: { x, y, z }, face, w, h, text, ink: C.white, ...(w > 2.4 ? { fine: 100 } : {}), ...(on ? { on } : {}) });
   b.add(M.bar(-1.7, 1.7, -.4, .4, -.07, -.01), mat.plain, { at: pose(80.6, PLAT.y + 3.5, -3.6), tint: C.blue, line: true }); word('ΒΟΥΝΟ', 80.6, PLAT.y + 3.5, -3.58, 0, 3.2, .6);
 
   /* ---------- Rubble at the foot of what is being cut, and what the workers left where they stopped ---------- */
