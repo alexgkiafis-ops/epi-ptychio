@@ -56,6 +56,8 @@ const CARD = process.env.STUDY_GPU ? process.env.STUDY_GPU !== '0' : process.pla
 export async function launch({ gpu = CARD, cores = null, width = 1280, height = 720, phone = false, lines = 'normal', flags = [], memory = '2G' } = {}) {
   const profile = await mkdtemp(join(tmpdir(), 'study-chrome-'));
   const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--mute-audio', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
+    '--disable-component-update', '--disable-background-networking', '--disable-sync', '--disable-default-apps', '--disable-domain-reliability', '--no-pings',
+    '--disable-features=OptimizationHints,OptimizationGuideModelDownloading,MediaRouter', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--hide-scrollbars', '--force-device-scale-factor=1', `--window-size=${width},${height}`,
     ...(gpu ? ['--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), ...flags, 'about:blank'];
   const most = join(profile, 'peak.txt'), [first, ...rest] = capped(memory, [chromeHere(), ...args], { cores, peak: most }), child = spawn(first, rest, { stdio: 'ignore', windowsHide: true });
