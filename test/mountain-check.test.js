@@ -58,8 +58,8 @@ const TRUE = {
   empty: ({ v, rules, p }) => !rules.some(r => r.sign === v.sign && r.body) && p.hang.some(b => b.sign === v.sign) && v.end.how === 'gap',
   noStop: ({ v, rules, p }) => isEmpty(grammar(rules, v.sign)) && rules.some(r => r.sign === v.sign && r.body) && v.end.how === 'pile' && (p.heap === 3 || !v.steps.slice(-3).some(s => s.lay.length)),
   noMate: ({ v, p, l, r, fell, o }) => fell.length > 1 && fell.every(c => c === v.letter) && [l, r].includes(v.letter) && v.end.places.every(i => p.at[o * 2 + (o ? 3 : 8) - i] !== (v.letter === l ? r : l)),
-  beside: ({ s, l, r }) => { const at = s.lay.map(x => x.place), own = s.boards[0].space; return s.lay.some(x => x.letter === l) && s.lay.some(x => x.letter === r) && (at.every(i => i < own[0] || own[0] === own[1] && i < own[0]) || at.every(i => i >= own[1])); },
-  one: ({ v, p, name, text, can }) => !can(2) && !p.hang.length && (name === 'middle' ? /^aaad\.\.bbb$/.test(p.near) : text === (v.sign === 'Y' ? 'b..c' : 'a.......b')),
+  beside: ({ s, l, r }) => { const at = s.lay.map(x => x.place), own = s.boards[0].space; return s.lay.some(x => x.letter === l) && s.lay.some(x => x.letter === r) && (at.every(i => i < own[0]) || at.every(i => i >= own[1])); },
+  one: ({ p, name, text, can }) => !can(2) && !p.hang.length && text === { pairs: 'a.......b', middle: 'aaad..bbb', pieces: 'b..c' }[name],
   noPair: ({ v, p, text }) => !p.hang.length && !letters(v.sign === 'S' ? p.near + p.far : text),
   lean: ({ v, s, l, r, p }) => { const n = s.lay.filter(x => x.letter === l).length, own = s.space[0] < 9 ? p.near : p.far; return s.lay.length === 3 && (n === 1 || n === 2) && s.lay.every(x => x.letter === (first(s, x) ? l : r)) && v.end.places.length === letters(own).length; },
   turned: ({ s, l, r, fell }) => fell.length > 1 && s.lay.every(x => x.letter === (first(s, x) ? r : l)),
@@ -67,14 +67,14 @@ const TRUE = {
   swapped: ({ v, p }) => { const b = v.steps[0].boards, y = b.findIndex(b => b.sign === 'Y'); return y >= 0 && b[y].space[1] <= 9 && b.slice(y).some(b => b.sign === 'X') && (/c/.test(p.near) || /a/.test(p.far)); },
   under: ({ p, v, fell }) => (/^[^.]*d+a/.test(p.near) || /bd+[^.]*$/.test(p.near) || v.steps.some((s, i) => s.lay.some(x => x.letter === 'd') && v.steps.slice(i + 1).some(s => s.lay.some(x => x.letter === 'a')))) && fell.some(c => c !== 'd') && v.table === 'middle',
   kept: ({ p }) => p.near === 'aaa...bbb' && !p.hang.length,
-  twoByTwo: ({ p, name, can }) => !can(1) && !can(3) && !p.hang.length && ({ pairs: 'aa.....bb', pieces: 'aaadddbbb' }[name] === p.near || name === 'middle' && letters(p.near) === 'aaaddbbb' || name === 'pieces') && (name !== 'pieces' || p.far === 'bbcc'),
+  twoByTwo: ({ p, name, can }) => !can(1) && !can(3) && !p.hang.length && { pairs: p.near === 'aa.....bb', middle: letters(p.near) === 'aaaddbbb', pieces: p.far === 'bbcc' }[name],
   onlyHere: ({ v, name, can }) => v.end.how === 'stands' && !can(name === 'pieces' ? 3 : 5),
   onePiece: ({ p }) => !p.hang.length && (p.near === 'aaadddbbb' && p.far === '....' || p.near === '.........' && p.far === 'bbcc'),
   atLeast: ({ v, rules, name, can }) => { const next = judge(rules.with(v.fix.line, { sign: v.sign, body: v.fix.body }), name); return v.end.how === 'stands' && !can(0) && next.ok && v.line === v.fix.line && v.fix.body.length === 0; },
   other: ({ v, p }) => v.kind === 'missing' || p.heap > 0 || letters(p.near + p.far) === v.word
 };
 
-const N = { pairs: n => 'a'.repeat(n) + 'b'.repeat(n), middle: n => `ab${'d'.repeat(n)}`.replace(/b(d*)/, '$1b'), pieces: n => 'b'.repeat(n) + 'c'.repeat(n) };
+const N = { pairs: n => 'a'.repeat(n) + 'b'.repeat(n), middle: n => `a${'d'.repeat(n)}b`, pieces: n => 'b'.repeat(n) + 'c'.repeat(n) };
 /** The right words of each step up to seven letters, without the empty one. */
 const GOOD = Object.fromEntries(Object.entries(STAGES).map(([name, s]) => [name, words(grammar(s.right), 7).filter(Boolean)]));
 /** One board: judge() answers, and everything about its answer is true. */
@@ -143,7 +143,7 @@ test('what the crane builds is what the script describes', () => {
   const see = (t, name) => { const rules = board(t), v = judge(rules, name), p = play(rules, v, name, t); return [p.near + (p.far && ' ' + p.far), v.end.how, v.end.places.join(' ')]; };
   assert.deepEqual(see('S → aSb | _', 'pairs'), ['aaa...bbb', 'pile', '3 4 5']); assert.deepEqual(see('S → aS | ε', 'pairs'), ['aaa......', 'drop', '0 1 2']); assert.deepEqual(see('S → abS | ε', 'pairs'), ['abab.....', 'air', '0 1 2 3']); assert.deepEqual(see('S → aaSb | ε', 'pairs'), ['aa......b', 'lean', '0 1 8']);
   assert.deepEqual(see('S → bSa | ε', 'pairs'), ['bbb...aaa', 'turned', '0 1 2 6 7 8']); assert.deepEqual(see('S → aaSbb | ε', 'pairs'), ['aa.....bb', 'gap', '']); assert.deepEqual(see('S → ab | ε', 'pairs'), ['a.......b', 'gap', '']); assert.deepEqual(see('S → aaabbb | ε', 'pairs'), ['aaa...bbb', 'stands', '']);
-  assert.deepEqual(see('S → aSb | dS, D → dD | ε', 'middle'), ['ada...bb.'.replace('bb.', '.bb'), 'drop', '2 7']); assert.deepEqual(see('S → aSb | D, D → dDd | ε', 'middle'), ['aaad.dbbb', 'gap', '']); assert.deepEqual(see('S → aSb | D, D → dD | _', 'middle'), ['aaadddbbb', 'pile', '5']);
+  assert.deepEqual(see('S → aSb | dS, D → dD | ε', 'middle'), ['ada....bb', 'drop', '2 7']); assert.deepEqual(see('S → aSb | D, D → dDd | ε', 'middle'), ['aaad.dbbb', 'gap', '']); assert.deepEqual(see('S → aSb | D, D → dD | _', 'middle'), ['aaadddbbb', 'pile', '5']);
   assert.deepEqual(see(`S → YX, ${X}, Y → bYc | ε`, 'pieces'), ['bb.....cc ....', 'turned', '0 1 7 8']); assert.deepEqual(see(`S → XY, ${X}, Y → cYb | ε`, 'pieces'), ['aaadddbbb ccbb', 'turned', '9 10 11 12']); assert.deepEqual(see(`S → XY, ${X}, Y → bbYc | ε`, 'pieces'), ['aaadddbbb bb.c', 'lean', '9 10 12']);
   /* The right one, stone by stone */
   const steps = judge(board(`S → XY, ${X}, Y → bYc | ε`), 'pieces').steps.map(s => `${s.sign} ${s.space.join('-')} ${s.lay.map(l => l.letter + l.place).join(' ')} ${s.boards.map(b => `${b.sign}[${b.space.join('-')}]`).join(' ')}`.trim());
