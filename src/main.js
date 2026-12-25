@@ -42,6 +42,7 @@ import { wear } from './content/bag.js';
 import { createActor } from './people/actor.js';
 import { createHeading } from './engine/heading.js';
 import { footing, route } from './people/steer.js';
+import { playerStyle } from './player/plumage.js';
 import { avatar } from './player/avatar.js';
 import { RUN, drive, freeze, motor } from './player/motor.js';
 import { createUI } from './ui/ui.js';
@@ -64,7 +65,7 @@ function arrive() {
 async function start() {
   if (import.meta.env.DEV) Object.assign(PLACES, unlisted(import.meta.glob('./courses/*/*/index.js')), (await import('./game/dev.js')).PLACES);
   arrive();
-  const view = createView(picture), audio = createAudio(), pigeon = avatar(), lens = createLens();
+  const view = createView(picture), audio = createAudio(), pigeon = avatar(playerStyle()), lens = createLens();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const game = { time: 0, spot: null, about: null, jump: false, log: [] };
   /* state: title, play, menu, read or travel. here: the place the player is in, see belong(). */

@@ -43,8 +43,8 @@ export function spot(size = 1.2) {
   return m;
 }
 
-export function avatar() {
-  const model = pigeon(), shadow = spot(), tone = model.body.material.color;
+export function avatar(style = 0) {
+  const model = pigeon(style), shadow = spot(), tone = model.body.material.color;
   const seat = new THREE.Group(), pivot = new THREE.Group(), crown = new THREE.Vector3(), box = new THREE.Box3();
   model.root.scale.setScalar(S);
   seat.scale.setScalar(1 / S); model.root.add(seat);

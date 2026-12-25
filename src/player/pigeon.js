@@ -5,6 +5,7 @@ import { feathers, fill, paint } from '../engine/paint.js';
 import { loft, pose } from '../engine/shapes.js';
 import { rig } from '../engine/rig.js';
 import { INK } from '../engine/ink.js';
+import { plumage } from './plumage.js';
 import { bagParts } from './bag.js';
 import { BACK, scarfParts } from './scarf.js';
 import { SHIN, SOLE, THIGH } from './moves.js';
@@ -14,7 +15,8 @@ const RAD = Math.PI / 180, TAU = Math.PI * 2;
 const CROWN = .2;
 const grey = ['#3f4a60', '#58657d', '#74829b', '#8f9db4', '#abb8c9', '#ccd6de'];
 
-const art = () => {
+const art = ({ coat, neck, accent }) => {
+  const tie = accent.slice(0, 4), shoe = [...accent.slice(4), '#ffffff'];
   const bare = paint(20, 16, ['#b04a34', '#d8694a', '#ee8a63', '#f8aa82'], (g, w, h) => fill(g, w, h, '#ee8a63', '#ee8a63', '#d8694a'), { grain: 16 });
   return {
     torso: [loft([[-.62, .03], [-.52, .17, .13], [-.3, .33, .29], [-.05, .44, .41], [.18, .46, .45], [.38, .38, .38], [.52, .24, .24]], 12),
@@ -23,16 +25,16 @@ const art = () => {
         g.fillStyle = '#ccd6de'; g.beginPath(); g.ellipse(w / 2, h * .42, w * .15, h * .46, 0, 0, TAU); g.fill();
         feathers(g, w, h, '#74829b', 7, 5, 4);
         g.fillStyle = 'rgba(63,74,96,.55)'; g.fillRect(0, 0, 9, h); g.fillRect(w - 9, 0, 9, h);
-      })],
+      }, { recolour: coat })],
     neck: [loft([[-.1, .25], [.08, .2], [.24, .165, .17], [.38, .15, .16]], 10),
       paint(44, 18, ['#2c5f5a', '#3b8a74', '#58b08a', '#574a86', '#7c5aa6', '#a27cc0'], (g, w, h) => {
         fill(g, w, h, '#3b8a74', '#58b08a', '#7c5aa6', '#574a86');
         feathers(g, w, h, '#2c5f5a', 5, 4, 2);
-      }, { grain: 22 })],
+      }, { recolour: neck, grain: 22 })],
     head: [loft([[-.2, .08, .09], [-.13, .18, .2], [0, .225, .255], [.1, .21, .24], [.18, .13, .155], [.215, .03]], 12),
       paint(56, 26, ['#3f4a60', '#58657d', '#74829b', '#8f9db4'], (g, w, h) => {
         fill(g, w, h, '#8f9db4', '#74829b', '#58657d', '#3f4a60');
-      }, { after: (g, w) => {
+      }, { recolour: coat, after: (g, w) => {
         for (const side of [-1, 1]) {
           const px = (x, y, n, m, c) => { g.fillStyle = c; g.fillRect(side < 0 ? w / 2 - 10 + x : w / 2 + 10 - x - n, 11 + y, n, m); };
           px(-4, -3, 8, 7, INK);
@@ -47,13 +49,13 @@ const art = () => {
       paint(16, 12, ['#8a5a4a', '#b5785c', '#d99a74'], (g, w, h) => fill(g, w, h, '#8a5a4a', '#b5785c', '#d99a74'))],
     cere: [loft([[-.045, .03], [0, .06, .05], [.04, .025]], 7), paint(8, 6, ['#d9d3c8', '#ffffff'], (g, w, h) => fill(g, w, h, '#ffffff', '#d9d3c8'))],
     collar: [loft([[-.05, .275], [.05, .235]], 12), paint(32, 6, ['#d8dbe2', '#ffffff'], (g, w, h) => fill(g, w, h, '#ffffff', '#ffffff', '#d8dbe2'))],
-    knot: [loft([[-.07, .035, .025], [.04, .065, .04]], 4), paint(8, 6, ['#a81f16', '#d8321f', '#f25a3c'], (g, w, h) => fill(g, w, h, '#f25a3c', '#a81f16'))],
+    knot: [loft([[-.07, .035, .025], [.04, .065, .04]], 4), paint(8, 6, ['#a81f16', '#d8321f', '#f25a3c'], (g, w, h) => fill(g, w, h, '#f25a3c', '#a81f16'), { recolour: tie })],
     tie: [loft([[-.56, .008], [-.46, .11, .018], [-.05, .05, .018], [0, .035, .018]], 4),
       paint(24, 24, ['#a81f16', '#d8321f', '#f25a3c', '#ffd24a'], (g, w, h) => {
         fill(g, w, h, '#d8321f', '#d8321f');
         g.strokeStyle = '#ffd24a'; g.lineWidth = 1.6;
         for (let i = -2; i < 6; i++) { g.beginPath(); g.moveTo(-2, i * 8); g.lineTo(w + 2, i * 8 + 12); g.stroke(); }
-      }, { grain: 6 })],
+      }, { recolour: tie, grain: 6 })],
     wing: [loft([[-.98, .012, .02, 0, -.27], [-.8, .045, .1, 0, -.2], [-.55, .07, .19, 0, -.12], [-.28, .085, .245, 0, -.05], [-.08, .08, .2], [.02, .05, .11]], 10),
       paint(56, 40, grey, (g, w, h) => {
         fill(g, w, h, '#abb8c9', '#8f9db4', '#8f9db4');
@@ -62,28 +64,28 @@ const art = () => {
         g.fillRect(0, h * .44, w, 3); g.fillRect(0, h * .58, w, 3); g.fillRect(0, h * .76, w, h);
         g.fillStyle = '#74829b';
         for (let x = 0; x < w; x += 7) g.fillRect(x, h * .66, 1.2, h);
-      })],
+      }, { recolour: coat })],
     tail: [loft([[-.52, .25, .02], [-.4, .24, .03], [0, .12, .08]], 6),
       paint(32, 20, grey, (g, w, h) => {
         fill(g, w, h, '#8f9db4', '#8f9db4');
         g.fillStyle = '#3f4a60'; g.fillRect(0, h * .62, w, h * .24);
         g.fillStyle = '#ccd6de'; g.fillRect(0, h * .86, w, h);
-      })],
+      }, { recolour: coat })],
     thigh: [loft([[-.44, .07], [-.34, .1], [-.14, .165, .175], [.06, .17, .18]], 9),
-      paint(36, 18, grey, (g, w, h) => { fill(g, w, h, '#8f9db4', '#74829b', '#58657d'); feathers(g, w, h, '#58657d', 6, 5, 3); })],
+      paint(36, 18, grey, (g, w, h) => { fill(g, w, h, '#8f9db4', '#74829b', '#58657d'); feathers(g, w, h, '#58657d', 6, 5, 3); }, { recolour: coat })],
     knee: [loft([[-.08, .035], [0, .083, .088], [.08, .035]], 8), bare],
     shin: [loft([[-.3, .052], [-.12, .06, .066], [0, .06]], 8), bare],
     sock: [loft([[-.5, .066], [-.44, .066], [-.27, .078], [-.22, .072]], 8),
       paint(20, 12, ['#c9ccd6', '#ffffff', '#d8321f'], (g, w, h) => {
         fill(g, w, h, '#ffffff', '#ffffff', '#c9ccd6');
         g.fillStyle = '#d8321f'; g.fillRect(0, 2, w, 1); g.fillRect(0, 4, w, 1);
-      }, { grain: 4 })],
+      }, { recolour: ['#c9ccd6', '#ffffff', accent[1]], grain: 4 })],
     sole: [loft([[-SOLE, .105, .215, 0, .07], [-.085, .112, .228, 0, .07]], 10), paint(24, 4, ['#cfd2da', '#ffffff'], (g, w, h) => fill(g, w, h, '#ffffff', '#cfd2da'))],
     shoe: [loft([[-.085, .102, .21, 0, .066], [-.03, .098, .19, 0, .052], [.03, .083, .125, 0, -.008], [.08, .075, .088, 0, -.03]], 10),
       paint(36, 14, ['#8f170f', '#c42a1a', '#e8472c', '#ffffff'], (g, w, h) => {
         fill(g, w, h, '#e8472c', '#c42a1a', '#8f170f');
         g.fillStyle = '#ffffff'; g.fillRect(w * .2, h * .45, 5, 2); g.fillRect(w * .67, h * .45, 5, 2); g.fillRect(w / 2 - 2, h * .2, 4, 1); g.fillRect(w / 2 - 2, h * .42, 4, 1);
-      }, { grain: 5 })]
+      }, { recolour: shoe, grain: 5 })]
   };
 };
 
@@ -95,8 +97,8 @@ const JOINTS = {
   hipR: ['hips', -.19, 0, 0], kneeR: ['hipR', 0, -THIGH, 0], ankleR: ['kneeR', 0, -SHIN, 0]
 };
 
-export function pigeon() {
-  const kit = art(), bag = bagParts(), scarf = scarfParts(), part = (joint, name, x = 0, y = 0, z = 0, rx = 0) => [joint, ...kit[name], pose(x, y, z, 0, 1, rx)];
+export function pigeon(style = 0) {
+  const kit = art(plumage(style)), bag = bagParts(), scarf = scarfParts(), part = (joint, name, x = 0, y = 0, z = 0, rx = 0) => [joint, ...kit[name], pose(x, y, z, 0, 1, rx)];
   const r = rig(JOINTS, [
     part('torso', 'torso', 0, .3, 0, .62), part('torso', 'collar', 0, .7, .285, .3), part('neck', 'neck'),
     part('head', 'head'), part('head', 'beak', 0, -.045, .215, 98 * RAD), part('head', 'cere', 0, .015, .265),
