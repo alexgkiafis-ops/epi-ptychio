@@ -9,7 +9,7 @@
      pile.blink(true | false)  its weights blink: they should not be there any more   pile.shake()  it was asked for a weight and has none
      pile.hint(true)           all of it blinks: «κοίτα τη στοίβα»                    pile.show(false)   it is not there
      pile.hurry()              whatever moves is there at once                        pile.where   { x, y, z } over it, for the arrow of a goal, .topAt of its top weight
-     Sounds, unless silent: 'push' and 'pop' (a thud, and the same higher), 'stuck' from the coast for shake()
+     Sounds, unless silent: 'push' when a weight has landed (a thud), 'pop' when one goes out (the same, higher), 'stuck' from the coast for shake()
    Another pile may stand in its place, of true things: the sacks of the station. createStacker(…, { pile }) moves it by nothing but push pop set items blink shake hint hurry where. What it
    has to keep: items is right as soon as push(), pop() or set() is over, also while the thing is still on its way, and push() gives false only if there is no room. push(symbol, { back })
    and pop({ back }): back is true when a letter is taken back, and then the thing goes to where it had come from, a sack onto the train and not into the wagonette. where is there from the
@@ -30,18 +30,16 @@ export function createPile(game, { id = 'pile', x = 0, y = 0, z = 0, face = 0, m
   sheet(game, group, { at: { x: 0, y: FOOT / 2 - .02, z: .56 }, w: 1.2, h: .25, ground: C.cream, draw: p => p.text(name, .6, .125, { size: .24, wide: 1.1 }) });
 
   /* ---------- Weights ---------- */
-  const lying = [], leaving = [];
+  const lying = [], leaving = [], spare = [];   /* spare: they have been here, and the next one with the same symbol is one of them */
+  const h = H - .03, body = thing([[bar(-W / 2, W / 2, 0, h, -D / 2, D / 2), '#c99a4a'], ...[-1, 1].map(a => [bar(...[a * W / 2, a * (ROD.x + EAR)].sort((p, q) => p - q), h * .3, h * .7, ROD.z - EAR, ROD.z + EAR), '#a87a30'])]);
   let blink = false, hint = false, shake = 0, seen = true;
-  function weight(sign) {
-    const g = new THREE.Group(), h = H - .03, ears = [-1, 1].map(a => [bar(...[a * W / 2, a * (ROD.x + EAR)].sort((p, q) => p - q), h * .3, h * .7, ROD.z - EAR, ROD.z + EAR), '#a87a30']);
-    g.add(thing([[bar(-W / 2, W / 2, 0, h, -D / 2, D / 2), '#c99a4a'], ...ears]));
-    const label = (face, x, z, w) => game.writing({ on: g, face, at: { x, y: h / 2, z }, w: w - .06, h: h - .06, ground: '#f0cf86', fine: 130, ink: '#1c1208', text: sign });
-    const signs = [label(0, 0, D / 2, W), label(Math.PI / 2, W / 2, .12, D - .3), label(-Math.PI / 2, -W / 2, .12, D - .3)];
-    const lid = game.writing({ on: g, face: 'up', look: Math.PI, at: { x: 0, y: h, z: 0 }, w: W - .06, h: D - .06, ground: '#f0cf86', fine: 130, ink: '#1c1208', draw: p => p.text(sign, (W - .06) / 2, (D - .06) / 2, { size: .95 }) });
-    signs.push(lid); group.add(g);
-    return { sign, g, signs, lid, y: 0, k: 1, tint: '' };
+  function cast(sign) {
+    const g = new THREE.Group(), paper = { on: g, ground: '#f0cf86', fine: 130, ink: '#1c1208' }, label = (face, x, z, w) => game.writing({ ...paper, face, at: { x, y: h / 2, z }, w: w - .06, h: h - .06, text: sign }); g.add(body.clone());
+    const lid = game.writing({ ...paper, face: 'up', look: Math.PI, at: { x: 0, y: h, z: 0 }, w: W - .06, h: D - .06, draw: p => p.text(sign, (W - .06) / 2, (D - .06) / 2, { size: .95 }) });
+    return { sign, g, lid, signs: [label(0, 0, D / 2, W), label(Math.PI / 2, W / 2, .12, D - .3), label(-Math.PI / 2, -W / 2, .12, D - .3), lid], tint: '' };
   }
-  const away = o => { for (const s of o.signs) s.remove(); o.g.removeFromParent(); }, seat = i => FOOT + i * H;
+  function weight(sign) { const i = spare.findIndex(o => o.sign === sign), o = i < 0 ? cast(sign) : spare.splice(i, 1)[0]; group.add(o.g); return Object.assign(o, { y: 0, k: 1, fall: null }); }
+  const away = o => { o.g.removeFromParent(); spare.push(o); }, seat = i => FOOT + i * H;
   const place = o => { o.g.position.y = o.y; o.g.scale.setScalar(Math.max(.02, o.k)); };
 
   const pile = {
@@ -50,7 +48,7 @@ export function createPile(game, { id = 'pile', x = 0, y = 0, z = 0, face = 0, m
     push(sign) {
       if (lying.length >= most) { pile.shake(); return false; }
       const o = leaving.at(-1)?.sign === sign ? leaving.pop() : Object.assign(weight(sign), { y: Math.max(tall + .1, (lying.at(-1)?.y ?? 0) + H) });   /* above one that is still falling */
-      o.k = 1; o.fall = 0; lying.push(o); place(o); noise('push', { delay: .16 });
+      o.k = 1; o.fall = 0; lying.push(o); place(o);
       return true;
     },
     pop() { const o = lying.pop(); if (!o) { pile.shake(); return null; } leaving.push(o); noise('pop'); return o.sign; },
@@ -64,7 +62,7 @@ export function createPile(game, { id = 'pile', x = 0, y = 0, z = 0, face = 0, m
       guide.rotation.z = Math.sin(shake * 24) * .035 * shake; guide.scale.setScalar(1 + (hint ? .05 * pulse(time) : 0));
       lying.forEach((o, i) => {
         const to = seat(i);
-        if (o.fall !== null) { o.fall += dt * 16; o.y -= o.fall * dt; if (o.y <= to) { o.y = to; o.fall = null; } place(o); } else if (o.y !== to) { o.y = to; place(o); }
+        if (o.fall !== null) { o.fall += dt * 16; o.y -= o.fall * dt; if (o.y <= to) { o.y = to; o.fall = null; noise('push'); } place(o); } else if (o.y !== to) { o.y = to; place(o); }
         const top = i === lying.length - 1; o.lid.show(top);
         const tint = blink ? pulse(time) > .5 ? C.bad : '#ffffff' : top ? '#ffffff' : '#d9c7a4';
         if (tint !== o.tint) { o.tint = tint; for (const s of o.signs) s.tint(tint); }

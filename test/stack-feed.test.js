@@ -196,8 +196,8 @@ test('a pile that is full holds what it can, and is right again as soon as there
 });
 
 test('the pile that is built here: weights fall in, go out at the top, and end where they belong', () => {
-  const p = createPile({ writing, sound() {} }, { most: 3 }), go = secs => { for (let t = secs, i = 0; t > 0; t -= 1 / 60) p.update(1 / 60, i += 1 / 60); }, heights = () => p.group.children.filter(c => c.isGroup && c.children.length > 4).map(g => +g.position.y.toFixed(2));
-  assert.ok(p.push('a')); go(.05); p.push('b'); assert.deepEqual([p.items, p.top, p.full], [['a', 'b'], 'b', false]); go(1.5); assert.deepEqual(heights(), [.32, .77]);
+  const heard = [], p = createPile({ writing, sound: name => { heard.push(name); } }, { most: 3 }), go = secs => { for (let t = secs, i = 0; t > 0; t -= 1 / 60) p.update(1 / 60, i += 1 / 60); }, heights = () => p.group.children.filter(c => c.isGroup && c.children.length > 4).map(g => +g.position.y.toFixed(2));
+  assert.ok(p.push('a')); go(.05); p.push('b'); assert.deepEqual([p.items, p.top, p.full, heard], [['a', 'b'], 'b', false, []]); go(1.5); assert.deepEqual([heights(), heard], [[.32, .77], ['push', 'push']], 'each is heard when it lands');
   assert.equal(p.pop(), 'b'); p.push('b'); assert.deepEqual(p.items, ['a', 'b'], 'it comes back while it is still in the air'); go(1.5); assert.deepEqual(heights(), [.32, .77]);
   p.push('a'); assert.equal(p.push('a'), false); assert.equal(p.items.length, 3); p.pop(); p.pop(); p.pop(); assert.equal(p.pop(), null); assert.deepEqual([p.items, p.top], [[], null]); go(2); assert.deepEqual(heights(), [], 'nothing stays in the air');
   p.set(['b', 'a']); assert.deepEqual([p.items, heights()], [['b', 'a'], [.32, .77]], 'at once'); p.push('b'); p.hurry(); assert.deepEqual(heights(), [.32, .77, 1.22]); p.pop(); go(.05); p.hurry(); assert.deepEqual(heights(), [.32, .77], 'nor does it hang there when there is no time');
@@ -208,7 +208,7 @@ test('the pile that is built here: weights fall in, go out at the top, and end w
 async function yard(o = {}) {
   const s = sacks(), log = []; let m = null; const make = o.machine ?? STATION;
   const g = await enter({ async createPlace(game) {
-    const scene = new Scene(), old = game.writing; game.writing = e => { const w = old(e); for (const k of ['show', 'tint', 'draw']) w[k] = () => w; return w; };
+    const scene = new Scene();
     m = createStacker(game, make, { pile: s.pile, legend: true, ...o, on: Object.fromEntries(LISTEN.map(k => [k, (...e) => { log.push([k, ...e]); o.hears?.[k]?.(...e); }])) }); scene.add(m.group);
     return { scene, spots: m.spots, spawn: { x: 3, z: 7, yaw: Math.PI }, world: { solids: m.solids, surface: () => 'stone' }, update(dt, time, who) { m.update(dt, time, who); } };
   } }, { name: 'k25/yard' });
@@ -248,7 +248,7 @@ test('back in the middle of it: as far as he had come, and the sacks lie as they
   const f = await yard(), { m, s } = f; for (const [begun, at, lies] of [['', 'q_0', ''], ['aa', 'q_0', 'aa'], ['aaa', 'q_0', 'aaa'], ['aaabb', 'q_1', 'a'], ['aab', 'q_1', 'a']]) { m.walk(null, { begun }); assert.deepEqual([m.reading.at, m.reading.word, s.lying.join('')], [at, begun, lies]); }
   m.walk(null, { begun: 'aaa' }); s.calls.length = 0; m.rest(); assert.equal(s.lying.length, 3, 'he goes away, and true sacks do not go with him'); m.walk(null, { begun: 'aaa' }); assert.ok(!s.calls.some(c => c[0] === 'set'), 'what lies there already is not laid again');
   m.walk(null, { begun: 'aabbb' }); assert.deepEqual([m.reading.word, m.reading.stack], ['aabb', []], 'as far as it can be read');
-  m.walk(null); assert.equal(m.end(), null, 'nothing has begun yet'); m.walk(null, { begun: 'aaabb' }); assert.equal(m.end().yes, false, 'the word is over before he stands on his disc again'); assert.equal(m.says, 'no'); await f.on('q_1'); assert.equal(m.says, null); await f.off(LOOP); assert.equal(m.end().yes, true);
+  m.walk(null); assert.equal(m.end(), null, 'nothing has begun yet'); m.walk(null, { begun: 'aaabb' }); assert.equal(m.end().yes, false, 'the word is over before he stands on his disc again'); assert.equal(m.says, 'no'); await f.on('q_1'); assert.equal(m.says, 'no'); await f.off(LOOP); assert.equal(m.says, null, 'until he goes on'); assert.equal(m.end().yes, true);
   m.walk(null, { begun: 'aaab' }); await f.on('q_1'); await f.off(LOOP); assert.deepEqual([m.reading.word, s.lying], ['aaabb', ['a']]);
 });
 
@@ -270,16 +270,20 @@ test('whoever moves the machine last is the only one who does, also while he is 
   const f = await yard(), { m, s } = f; m.walk(null); await f.on('q_0'); await f.leave(LOOP); assert.ok(await f.g.until(() => m.reading.pressed, 2)); f.g.stand(3, 7); await f.g.run(.5); assert.deepEqual(s.moved(), [['push', 'a', false], ['pop', 'a', true]]); assert.deepEqual(f.told('press', 'step', 'back').map(e => e[0]), ['press', 'back']); assert.deepEqual([m.reading.word, m.reading.at], ['', 'q_0']);
 });
 
-test('whoever is told something may do anything with it there and then', () => {
-  const d = dice(77); let deep = 0, m = null;
-  const acts = [() => m.feed(d.one(AB)), () => m.unfeed(), () => m.put('aab'), () => m.walk('aabb'), () => m.walk(null, { begun: 'aa' }), () => m.rest(), () => m.end(), () => m.may({ shut: d.chance(.5) ? [['q_0', 'b']] : [] }), () => m.run('ab'), () => m.lamp('q_1'), () => m.hurry()];
-  const hears = Object.fromEntries(LISTEN.map(k => [k, () => { if (deep < 3 && d.chance(.5)) { deep++; try { d.one(acts)(); } finally { deep--; } } }])), s = sacks(), f = beside(STATION, { pile: s.pile, hears }); m = f.m;
+test('whoever is told something may do anything with it there and then, and what was begun last is what is true', () => {
+  const d = dice(77), t = after(lean(STATION), ''); let deep = 0, m = null, mover = null, seenFed = 0, seenWalk = 0; assert.equal(t.at, 'q_0');
+  const moves = { feed: () => m.feed(d.one(AB)), unfeed: () => m.unfeed(), put: () => m.put(d.one(['aab', '', 'abb', 'aabb'])), word: () => m.walk('aabb'), walk: () => m.walk(null, { begun: d.one(['', 'aa', 'aab']) }), rest: () => m.rest(), run: () => m.run('ab'), lamp: () => m.lamp('q_1') };
+  const others = [() => m.end(), () => m.may({ shut: d.chance(.5) ? [['q_0', 'b']] : [] }), () => m.hurry()], act = () => { if (d.chance(.3)) return void d.one(others)(); const k = d.one(Object.keys(moves)); if (k !== 'unfeed' || m.fed) mover = k; moves[k](); };
+  const hears = Object.fromEntries(LISTEN.map(k => [k, () => { if (deep < 3 && d.chance(.35)) { deep++; try { act(); } finally { deep--; } } }])), s = sacks(), f = beside(STATION, { pile: s.pile, hears }); m = f.m;
   const fresh = beside(STATION, { pile: sacks().pile }); fresh.m.put('aab'); const then = still(fresh), feet = [[0, 0], [0, 2.7], [2.6, .6], [6.5, 0], [6.5, 2.7], [3.2, -2]];
-  for (let i = 0; i < 1500; i++) {
-    if (d.chance(.3)) d.one(acts)(); const [x, z] = d.one(feet); Object.assign(f.who, { x, z, y: .07 }); f.go(d.one([.02, .1, .3]));
-    if (m.reading) assert.deepEqual(s.lying, m.reading.stack, 'one stack, whoever moved it last'); else if (m.fed && m.burns && m.lit) assert.ok(m.fed.word !== null);
-    if (i % 50 === 0) { deep = 9; m.may({ shut: [] }).put('aab'); assert.deepEqual(s.lying, ['a']); Object.assign(f.who, fresh.who, { y: 0 }); same(still(f), then, `after ${i}`); m.rest(); deep = 0; }
+  for (let i = 0; i < 3000; i++) {
+    if (d.chance(.3)) act(); const [x, z] = d.one(feet); Object.assign(f.who, { x, z, y: .07 }); f.go(d.one([.03, .1, .5]));
+    if (['feed', 'unfeed', 'put'].includes(mover)) { assert.equal(m.reading, null); if (m.lit) { const t = after(lean(STATION), m.fed.word); seenFed++; assert.deepEqual([s.lying, m.lit, m.burns, m.says], [t.stack, t.at, !t.stuck, t.yes ? 'yes' : 'no'], `${i}: ${m.fed.word}`); } }
+    else if (mover === 'walk' || mover === 'word') { const R = m.reading; seenWalk++; assert.deepEqual([s.lying, m.lit, m.fed, m.says], [R.stack, null, null, R.over ? R.yes ? 'yes' : 'no' : null], `${i}: ${R.word}`); }
+    else if (mover === 'rest') assert.deepEqual([m.reading, m.fed, m.lit, m.says], [null, null, null, null]);
+    if (i % 100 === 0) { deep = 9; m.put('aab'); assert.deepEqual(s.lying, ['a']); Object.assign(f.who, fresh.who, { y: 0 }); same(still(f), then, `after ${i}`); deep = 0; m.rest(); mover = 'rest'; }
   }
+  assert.ok(seenFed > 200 && seenWalk > 200, `${seenFed} ${seenWalk}`);
 });
 
 test('a lantern that runs alone: every step on its way, and only its answer when somebody has overtaken it', async () => {
@@ -303,11 +307,11 @@ test('the three cells are as large as the room between two discs allows, and hid
 
 test('the pile is in the picture as much as the machine, on every screen, and what is read together with it too', () => {
   const lens = new PerspectiveCamera(), at = new Vector3(), other = beside({ ...ROPE, states: down(0, 6.5).map(s => ({ ...s, y: -8 })) });
-  for (const o of [{}, { pile: sacks().pile }, { also: [other.m] }, { see: [{ x: -6, z: 2 }] }]) for (const [w, h] of [[1280, 720], [844, 390], [390, 844]]) {
+  for (const o of [{}, { pile: sacks().pile, legend: true }, { also: [other.m] }, { see: [{ x: -6, z: 2 }] }]) for (const [w, h] of [[1280, 720], [844, 390], [390, 844]]) {
     const { m } = beside(STATION, o), tall = Math.tan(27.5 * Math.PI / 180), side = Math.min(1, tall * w / h), half = w > h ? tall : side * h / w; m.plan.fit(w / h, half); const { about, yaw, pitch, reach, up } = m.frame;
     lens.fov = Math.atan(half) * 360 / Math.PI; lens.aspect = w / h; lens.updateProjectionMatrix(); lens.position.set(about.x - Math.sin(yaw) * Math.cos(pitch) * reach, up + Math.sin(pitch) * reach, about.z - Math.cos(yaw) * Math.cos(pitch) * reach); lens.lookAt(about.x, up, about.z); lens.updateMatrixWorld();
     const inside = (x, y, z, text) => { at.set(x, y, z).project(lens); assert.ok(Math.max(Math.abs(at.x), Math.abs(at.y)) < 1, `${text} at ${w} × ${h}: ${at.x.toFixed(2)} ${at.y.toFixed(2)}`); };
     for (const i of [0, 1, 2]) { const p = m.where({ arrow: i }); inside(p.x, 0, p.z, `arrow ${i}`); } for (const s of STATION.states) inside(s.x, 0, s.y, s.id);
-    for (const x of [10.3, 11.7]) for (const y of [0, 2]) inside(x, y, 0, 'the pile'); if (o.see) inside(-6, 0, 2, 'what the place asked for'); if (o.also && w > h) for (const s of [0, 6.5]) inside(s, 0, -8, 'the other machine');
+    for (const x of [10.3, 11.7]) for (const y of [0, 2]) inside(x, y, 0, 'the pile'); if (o.see) inside(-6, 0, 2, 'what the place asked for'); if (o.legend) { const b = m.plan.box; at.set(b.x, 0, b.y + b.h / 2 + 1.1).project(lens); assert.ok(at.y > (w > h ? -.62 : -1), `the words in front of it are not where somebody speaks: ${at.y.toFixed(2)}`); } if (o.also && w > h) for (const s of [0, 6.5]) inside(s, 0, -8, 'the other machine');
   }
 });
