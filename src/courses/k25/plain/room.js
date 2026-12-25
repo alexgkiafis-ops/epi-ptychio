@@ -230,7 +230,11 @@ export function createRoom(game) {
   const twice = []; { const g = thing(T.bridge(BRIDGE.x0, BRIDGE.x1, EDGE.south, 68), 0, G, 0); g.name = 'the bridge of the coast'; twice.push(g); }
 
   /* ---------- The wheat: one field with everything else cut out of it ---------- */
-  const X0 = -104, Z0 = -64, CELL = 2, NX = 88, NZ = 62, grows = (i, j) => i < 0 || j < 0 || i >= NX || j >= NZ || !open(X0 + (i + .5) * CELL, Z0 + (j + .5) * CELL), rows = [];
+  const X0 = -104, Z0 = -64, CELL = 2, NX = 88, NZ = 62, sown = Uint8Array.from({ length: NX * NZ }, (_, k) => +!open(X0 + (k % NX + .5) * CELL, Z0 + (Math.floor(k / NX) + .5) * CELL)), grows = (i, j) => i < 0 || j < 0 || i >= NX || j >= NZ || !!sown[j * NX + i], rows = [];
+  /** Does wheat stand at that point? Beyond the squares: the fields behind the ditch, as their sheets lie. */
+  const wheatAt = (x, z) => { const i = Math.floor((x - X0) / CELL), j = Math.floor((z - Z0) / CELL); return i >= 0 && j >= 0 && i < NX && j < NZ ? !!sown[j * NX + i] : z < Z0 || (x < X0 ? z < 2 || z > 6 : x >= X0 + NX * CELL) && z < EDGE.south - 2.4; };
+  /** For the ears that stand round whoever walks (engine/tufts.js): 1 in the wheat, .8 a hand outside its edge, where its rows of ears stand, 0 elsewhere. */
+  const stands = (x, z) => wheatAt(x, z) ? 1 : wheatAt(x - .3, z) || wheatAt(x + .3, z) || wheatAt(x, z - .3) || wheatAt(x, z + .3) ? .8 : 0;
   const tops = shape(tri => {
     const c = (x, z) => [x, TOP, z, x / 3.2, -z / 3.2], quad = (x0, x1, z0, z1) => { tri(c(x0, z1), c(x1, z1), c(x1, z0)); tri(c(x0, z1), c(x1, z0), c(x0, z0)); };
     /* Squares in a row are one strip, and strips of one width under each other one sheet. */
@@ -255,8 +259,8 @@ export function createRoom(game) {
     run(NX, i => !grows(i, 0), (a, c) => long(X0 + a * CELL, Z0, X0 + c * CELL, Z0)); run(NZ, j => !grows(NX - 1, j), (a, c) => long(X0 + NX * CELL, Z0 + a * CELL, X0 + NX * CELL, Z0 + c * CELL));
   }, { flat: true });
   b.add(tops, mat.field); b.add(stalks, mat.stalk);
-  const wheat = createWheat(rows);
-  scene.add(wheat.mesh);
+  const wheat = createWheat(rows, { mat, grows: stands, light: (x, z) => shade.at(x, z) < 1 ? 0 : 1, y: G, lid: TOP - G, on: { land: e => heard('swish', e), flush: e => heard('lark', e), brush: e => room.brushed?.(e) } });
+  scene.add(wheat.mesh, wheat.tufts.group);
   /** How high whatever a shadow falls on is. */
   const heightAt = (x, z) => x > PLATFORM.x0 && x < PLATFORM.x1 && z > PLATFORM.z0 && z < PLATFORM.z1 ? PLATFORM.y : x > STOP.x0 && x < STOP.x1 && z > STOP.z0 && z < STOP.z1 ? STOP.y : open(x, z) ? G : TOP;
 
@@ -455,7 +459,7 @@ export function createRoom(game) {
   LANTERNS.forEach(([x, z], i) => { const y = i < 2 ? PLATFORM.y : G; put(T.lantern(), x, y, z); post(x, z, y + 3, .14); set(T.knot(), x + .1, y + 2.22, z); flames.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, y, z)); });
 
   /* ---------- What moves ---------- */
-  const world = { solids, floor: G, narrow: () => true, surface: floor => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof */
+  const world = { solids, floor: G, narrow: () => true, surface: (floor, x, z) => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : wheatAt(x, z) ? 'straw' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof */
   const train = createTrain({ game, scene, look, solids, world, heard, hides });
   /* Lamps that say something: a ball of light, and a soft one round it, which one sees across the fields. */
   const RED = '#ff4a34', GREEN_ = '#4df088', DEAD = '#6a6472', ball = new THREE.OctahedronGeometry(.27, 1), glow = createGlow(4); scene.add(glow.mesh); let burning = 0;
@@ -560,7 +564,7 @@ export function createRoom(game) {
   const outlined = ({ x, z }) => scene.traverse(o => { if (o.isSkinnedMesh && o.material.isShaderMaterial) { const at = o.parent.position; o.visible = Math.hypot(x - at.x, z - at.z) < (o === train.driver.model.line ? INSIDE : INKED); } });
 
   const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL });
-  scene.add(b.build(), b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 });
+  scene.add(b.build(), b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 }); wheat.tufts.opens(shade.mesh.material);   /* no shadow hangs in the air where the sheet is open: the ears there are in the shade themselves (light) */
   /* An eye of its own: that of the far country looks in the metres of the country. */
   { const before = scene.onBeforeRender, eye = createEye(); scene.onBeforeRender = function (r, s, camera, ...more) { before.call(this, r, s, camera, ...more); eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera)); folk.userData.sift(scene.userData.eye); }; }
   const lightAt = (x, z) => shade.at(x, z);
@@ -581,8 +585,9 @@ export function createRoom(game) {
     tower: far.point('tower', 60), mountain: far.point('peak', 100), village: far.point('village', 4)
   };
 
+  const lone = [null];   /* whoever walks, when nobody says who else does (room.crowd) */
   const room = {
-    scene, world, lightAt, points, boards, floors: FLOORS, hides, train, ramp, heard: null, views: VIEWS, field: hands,
+    scene, world, lightAt, points, boards, floors: FLOORS, hides, train, ramp, heard: null, views: VIEWS, field: hands, wheat: wheat.tufts, stands, crowd: [], brushed: null,
     spawn: { x: 40, y: G, z: 62.6, yaw: N, look: N + .5, pitch: .08 }, exit: { x: 40, z: 67.4, w: 4.4, d: 5.8 }, twice,
     signal(id, green) { const a = arms[id]; if (!a) return room; a.to = green ? -.72 : 0; a.l.set(green ? GREEN_ : RED); return room; },
     lamp(id, on) { guards[id]?.set(GREEN_, !!on); if (on) bladeTo = id === 'silo' ? -.12 : 0; return room; },
@@ -595,7 +600,7 @@ export function createRoom(game) {
     book(id, there) { if (BOOKS[id]) BOOKS[id].visible = !!there; return room; },
     suitcase(where) { const c = CASE[where]; suitcase.visible = !!c; if (c) { suitcase.position.set(c[0], c[1], c[2]); suitcase.rotation.y = c[3]; } return room; },
     update(dt, time, who) {
-      far.tick(time); wheat.tick(time); look.wind(time);
+      if (!room.crowd.length) lone[0] = who ?? game.hero; wheat.tick(dt, time, room.crowd.length ? room.crowd : lone, game.view?.camera); far.tick(time); look.wind(time);
       const hx = who?.x ?? game.hero?.x ?? 40, hz = who?.z ?? game.hero?.z ?? 60, tick = Math.floor(time * 4), step = Math.floor(time * 6) / 6, beat = Math.floor(time * 8);
       const eye = game.view?.camera.position, close = (x, z, r) => Math.hypot(hx - x, hz - z) < r || !!eye && Math.hypot(eye.x - x, eye.z - z) < r;   /* near him, or near the lens: some pictures are taken where he is not */
       /* What is written small is there only for whoever is near it. Looked at four times a second. */

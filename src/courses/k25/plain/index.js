@@ -104,6 +104,20 @@ export function createPlace(game) {
   const farm = createFarm({ game, room, speaks: () => speaker });
   const riders = room.train.riders ?? {}, WHO = { granny: game.actor({ ...role('granny'), ...P.granny.bridge, give: .2 }), lena: mem.atSwitch && mem.sheets?.lena ? null : person_('lena', P.lena.platform), marina: mem.sheets?.marina ? null : person_('marina', P.marina), tasos: mem.loaded ? null : person_('tasos', P.tasos.ramp),
     driver: room.train.driver ?? null, carter: P.carter ? person_('carter', P.carter) : null, ...farm.who, man: riders.man ?? null, lady: riders.lady ?? null }, granny = WHO.granny;
+  /* Who walks about, for the wheat that gives way (room.crowd, engine/tufts.js): he first, then everybody of the story who is there, who works in the fields, and the friends who play at this
+     moment (src/online/others.js), each as his own game shows him. The same objects in every frame. And what one hears of it: a brush of ears for every half metre somebody goes through
+     them, the louder the faster he is, his own loudest, and a swish where somebody comes down (room.heard). */
+  const me = { x: 0, y: 0, z: 0, lying: false }, mates = new Map();
+  const mate = v => { if (!v.s || !v.on) return; let o = mates.get(v.id); if (!o) mates.set(v.id, o = { x: 0, y: 0, z: 0, lying: false }); o.x = v.s.x; o.y = v.s.y; o.z = v.s.z; o.lying = v.s.doing === 'hurt' && v.s.y < 1.3; o.seen = crowded; room.crowd.push(o); };
+  let crowded = 0;
+  function crowd(who) {
+    const list = room.crowd, all = game.online?.all; list.length = 0; crowded++;
+    me.x = who.x; me.y = who.y; me.z = who.z; me.lying = h.doing === 'hurt' && !!h.grounded; list.push(me);
+    for (const k in WHO) { const a = WHO[k]; if (a && a.model?.root?.visible !== false) list.push(a); }
+    if (all?.size) all.forEach(mate);
+    if (mates.size && !all?.size) mates.clear(); else if (mates.size > (all?.size ?? 0)) for (const [id, o] of mates) if (o.seen !== crowded) mates.delete(id);
+  }
+  room.brushed = e => { const fast = Math.min(1, e.speed / 7.8); game.sound('brush', e.first ? { gain: .25 + .75 * fast, rate: .92 + .16 * fast } : { x: e.x, z: e.z, far: 5, gain: .2 + .6 * fast }); };
   /** Whoever looks out of the train, wherever it stands: seen from the road. */
   const looksOut = p => lower({ from: { get x() { return p().x - 1.4; }, y: 3.1, z: 9.3 }, at: { get x() { return p().x + .3; }, y: 3, z: 4.7 }, across: 4.6 }, .6), views = { driver: looksOut(() => P.driver), window: looksOut(() => P.window) };
   const walks = createWalks(game, { world, talks: () => WHO[speaker] ?? null, wanted: () => WHO[want] ?? null });
@@ -453,7 +467,7 @@ export function createPlace(game) {
     stop() { walks.part(granny); bench.on = null; for (const s of Object.values(S)) s.stop?.(); for (const t of laid) t.drop?.(); game.panel(null); game.frame(null); },
     begun: () => S[id].begun?.() ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγουν μόνο τα βέλη που έβαλες' } : null,
     restart() { S[id].restart?.(); keep(); },
-    alive(dt, time, who) { room.update(dt, time, who); farm.update(dt, who); far(who); },   /* the wheat, the mills, the train and who works in the fields, while he takes his book out, or looks over from the village */
+    alive(dt, time, who) { crowd(who); room.update(dt, time, who); farm.update(dt, who); far(who); },   /* the wheat, the mills, the train and who works in the fields, while he takes his book out, or looks over from the village */
     /** As the story has left it, at once, without a sound and without a word: for whoever sees the plain from the village and has not been in it today (game/next.js, «beside»). Γιαγιά is with him, over there. */
     dress() {
       const heard = room.heard; room.heard = null;   /* the ribbon of the telegraph is laid out without its noise */
@@ -463,7 +477,7 @@ export function createPlace(game) {
     },
     update(dt, time, who) {
       if (game.ui?.saying) spoken = game.time;
-      room.update(dt, time, who); carried(dt); farm.update(dt, h);
+      crowd(who); room.update(dt, time, who); carried(dt); farm.update(dt, h);
       for (const t of laid) t.update(dt, time, who);
       if (mem.lamp && !mem.atStop && room.train.at === 'stop' && !room.train.moving) did('atStop');
       unloads(dt); if (mem.atSwitch && mem.sheets?.lena) leaves('lena', INTO);   /* she stays as long as there is something to see to */
