@@ -111,7 +111,7 @@ test('whoever can be seen has something to say, whatever has happened', () => {
 
 /** What is said one after the other without a moment in which he does something: the names of the pieces, in this order. */
 const BREATHS = [
-  ['PILE.wrong.allAtOnce', 'PILE.done'], ['GROUND.here'], ['CRANE.middle.done', 'CRANE.pieces.hello'], ['CRANE.pieces.done'], ['CROSSING.written', 'ROPE.up'], ['ROPE.sees.ready', 'ROPE.why'], ['ROPE.sees.both', 'BOTH.done'], ['BARRIERS.crank', 'PEOPLE.three'],
+  ['PILE.wrong.allAtOnce', 'PILE.done'], ['GROUND.here'], ['CRANE.middle.done', 'CRANE.pieces.hello'], ['CRANE.pieces.done'], ['CROSSING.written', 'ROPE.up'], ['ROPE.sees.ready', 'ROPE.why'], ['ROPE.sees.both', 'BOTH.done'],
   ...['pairs', 'middle', 'pieces'].flatMap(s => Object.keys(L.CRANE[s]).filter(k => !['hello', 'second', 'help', 'done', 'atLeast', 'noMate', 'other'].includes(k) && typeof L.CRANE[s][k] === 'string').flatMap(k => [[...s === 'pairs' ? ['CRANE.alone', 'CRANE.dips.0'] : [], `CRANE.${s}.${k}`], ...['second', 'line', 'third'].map((h, i) => [...s === 'pairs' ? [`CRANE.dips.${i > 1 ? 2 : 1}`] : [], `CRANE.${s}.${k}`, `CRANE.${s}.help.${h}`])])),
   ...Object.keys(L.RULE.wrong).flatMap(k => ['second', 'third'].map(h => [`RULE.wrong.${k}`, `RULE.help.${h}`]))
 ];

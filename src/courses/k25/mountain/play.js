@@ -42,7 +42,7 @@ export { keepText, steady } from '../coast/play.js';
    letter   Δέσπω has read it                                         ground    0 to 3 pairs that lie on the ground · 4 and the S is gone
    rules    { n, text } the board of the crane                        tries     how often he has pulled its lever                          step   0 to 3: the pairs, the middle, the pieces are right
    gap      he has stood at the edge, and knows what is missing in the middle                             crossed   he has walked over his own word
-   mitsos   1 he has said what hangs on the rope · 2 and why it does not start                            three     and whom he wound up by hand (once, when somebody tries the crank)
+   mitsos   1 he has said what hangs on the rope · 2 and why it does not start                            terrace   he has looked down from the first terrace
    row      { n, text } what hangs there, the first letter the farthest away                              even      it has balanced, and no cabin stood at the ladder
    stairs   { n, text } his expression                                lamp      right: the machine of the ladder works, and the rope is empty again          both     both lamps burn
    sheets   { stavros, eleftheria } written     drafts { … } of a paper that was put away      over { stavros, eleftheria } he has gone on without it
