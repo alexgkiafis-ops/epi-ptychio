@@ -176,3 +176,6 @@ export function createShade(casts, { area, y = 1, long = 1.5, most = 12, cell = 
   return { mesh, at: (x, z) => dark(Math.floor(X(x)), Math.floor(Z(z))) ? .62 : 1 };
 }
 export { tones };
+
+/* The same boats and their gear on the other side of the bay (plain/shore.js). */
+export const { hull } = PICTURES;

@@ -33,3 +33,6 @@ material/
 
 # The cache of the Cloudflare tool: it knows where this computer is
 .wrangler/
+
+# Local views of the plain
+/shore-pictures/

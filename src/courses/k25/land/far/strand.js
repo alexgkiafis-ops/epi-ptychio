@@ -1,33 +1,64 @@
 /* The golden plain as one sees it from the village, the pier and the bridge: where it meets the water, and what stands along its line. In the
    region of the plain itself all this is built there, so only the others have it (country.js, mesh «plain»). In the metres of the country.
-     strand(kit, p)     reeds in tufts, never evenly, two landing stages, a hut of the fishermen with its boat pulled up, nets hung up to dry, buoys on the water
+     strand(kit, p, off)   STRAND of plain/shore.js from afar, off: the origin of the plain. offshore(p, edge): the reeds beyond the ditch and the buoys
      station(kit, p)    the station of brick with its upper storey and its clock, the store and the house of the engines behind it, the tank, the signal with its red light, the ramp, the chute
                         from the silo and the stop. Whoever moves one of them in plain/room.js moves it here: test/near-plain.test.js holds the two together
      build(kit, p, …)   what shines and smokes there, as for every place of far/index.js: the lamps of the signal and the stove. The plain has its own, so this is made for each region (own) */
-import { ground } from './kit.js';
+import { dice } from './kit.js';
 const TAU = Math.PI * 2, WOOD = '#7a5644', DARK = '#5b3f3a';
-/* the water's edge: SHORE in country.js */
-const EDGE = [[-300, -70], [-215, -62], [-134, -54], [90, -54]], edge = x => { let i = 1; while (i < EDGE.length - 1 && EDGE[i][0] < x) i++; const [a, p] = EDGE[i - 1], [b, q] = EDGE[i]; return p + (q - p) * (x - a) / (b - a); };
+/* Where the plain meets the water, in its own metres. Each hut has its own stage, boat afloat, boat ashore and rack for the nets.
+   The same walk is built in plain/shore.js. A tuft has a heart that one sees from the hill and finer leaves when one passes it. */
+export const STRAND = {
+  bank: 60, wall: 3, width: 2.56, deck: 1.18, start: 58.8,
+  homes: [
+    { x: -18, end: 73, hut: [-28, 54.9], net: [-40, 56.4, .18], tied: [-15.5, 67, 1.53], dry: [-33.7, 57.7, -.29] },
+    { x: -62, end: 74, hut: [-72, 54.4], net: [-66, 55.4, -.16], tied: [-64.5, 67, 1.62], dry: [-78.4, 56.9, .16] }
+  ],
+  posts: end => [60, 63.5, 67, end - 3, end - .78],
+  reeds: []
+};
+const random = dice(31);
+for (const [from, n] of [[-98, 3], [-87, 5], [-59, 2], [-53, 4], [-45, 2], [-36, 2], [-25, 3], [-12, 4], [-4, 2], [1, 2], [-109, 3], [-120, 2]]) for (let i = 0; i < n; i++) {
+  STRAND.reeds.push([from + i * 1.18 + random() * .85, 60.8 + random() * 2.1, 1.1 + random() * 1.28, ['#8c9a4e', '#a3a856', '#7d8f4a'][random() * 3 | 0]]);
+}
 
-export function strand(kit, p) {
-  const { box, K } = kit, r = kit.dice(31);
-  /* Reeds: a tuft is five blades that lean with the wind. They stand in groups, and between two groups the sand is free. */
-  for (const [from, n] of [[-262, 3], [-228, 5], [-176, 4], [-117, 6], [-88, 3], [-31, 6], [-17, 3]]) for (let i = 0; i < n; i++) {
-    const x = from + i * 2.8 + r() * 1.8, z = edge(x) + 1.2 + r() * 2.6, h = 2 + r() * 1.8, w = .9 + r() * .5, t = ['#8c9a4e', '#a3a856', '#7d8f4a'][r() * 3 | 0];
-    for (const s of [-1, 0, 1]) { const b = x + s * w * .7, lean = .5 + s * .35, a = [b - .32, -.2, z], c = [b + .32, -.2, z], d = [b + lean, h * (s ? .78 : 1), z]; p.tri(a, c, d, t); if (from > -60) p.tri(c, a, d, t); } }   /* only the near ones have a back */
-  /* Two landing stages on posts. At the first one lies a boat. */
-  const stage = (x, long, turn = 0) => { const z = edge(x) - 2, c = Math.cos(turn), s = Math.sin(turn), q = (a, y, b) => [x + a * c + b * s, y, z - a * s + b * c]; p.quad(q(-1.1, 1.25, long), q(1.1, 1.25, long), q(1.1, 1.25, 0), q(-1.1, 1.25, 0), '#b98d68'); p.quad(q(-1.1, .95, long), q(1.1, .95, long), q(1.1, 1.25, long), q(-1.1, 1.25, long), WOOD).quad(q(1.1, .95, long), q(1.1, .95, 0), q(1.1, 1.25, 0), q(1.1, 1.25, long), WOOD).quad(q(-1.1, .95, 0), q(-1.1, .95, long), q(-1.1, 1.25, long), q(-1.1, 1.25, 0), WOOD); for (let b = 3; b <= long; b += 5) for (const a of [-1, 1]) { const [u, , v] = q(a * 1.1, 0, b); p.add([{ s: box(u - .14, u + .14, -1.2, 1.9, v - .14, v + .14, 'y'), tint: DARK }]); } return q; };
-  stage(-52, 13); stage(-198, 15, .12);
-  /* The hut: planks on a low wall, a red roof, its door to the water, nets on a rack, a boat on the sand. */
-  for (const [x, turn] of [[-62, .1], [-208, -.1]]) { const z = edge(x) - 3.6; p.add([{ s: box(-3, 3, -.4, 2.7, -2, 2), tint: '#f3dcc8' }, { s: kit.gable(-3.5, 3.5, 2.7, 4.5, -2.6, 2.6), tint: K.tile[0] }, { s: box(-.7, .7, 0, 2.1, 2, 2.08, 'z'), tint: '#2f5fa8' }, { s: box(1.5, 2.4, .9, 1.9, 2, 2.08, 'z'), tint: K.pane }], x, .95, z, turn); }
-  for (const x of [-72, -76.4]) p.add([{ s: box(x - .1, x + .1, 0, 3.2, edge(x) - 2.1, edge(x) - 1.9, 'y'), tint: DARK }]); { const z = edge(-74) - 2; p.quad([-76.4, 1.6, z], [-72, 1.6, z], [-72, 3.1, z], [-76.4, 3.1, z], '#c79a5a').quad([-72, 1.6, z], [-76.4, 1.6, z], [-76.4, 3.1, z], [-72, 3.1, z], '#c79a5a'); }
-  for (const [x, turn, tint] of [[-67, 1.3, '#2f6f9e'], [-46, 1.8, '#c2503f'], [-191, 1.4, '#2f6f9e']]) hull(p, x, 1, edge(x) + .6, turn, tint);
+/** The part of the bay that stays in the country even when the plain is drawn beside the village. */
+export function offshore(p, edge) {
+  const r = dice(31);
+  for (const [from, n] of [[-262, 3], [-228, 5], [-176, 4]]) for (let i = 0; i < n; i++) {
+    const x = from + i * 2.8 + r() * 1.8;
+    reeds(p, x, edge(x) + 1.2 + r() * 2.6, 2 + r() * 1.8, '#8c9a4e');
+  }
   /* What the nets hang from out there: two rows of buoys, a red one after each three white ones. */
   for (const [x0, z0, dx, dz, n] of [[-122, -26, 6.5, 3.2, 8], [-70, 46, -6.5, 2.4, 8]]) for (let i = 0; i < n; i++) { const x = x0 + i * dx, z = z0 + i * dz + Math.sin(i * 1.3) * 1.2, s = i % 4 ? .5 : .8, t = i % 4 ? '#fff3e4' : '#d9502f', q = [0, 1, 2, 3].map(k => [x + Math.cos(-k / 4 * TAU) * s, -.05, z + Math.sin(-k / 4 * TAU) * s]); q.forEach((a, k) => p.tri(a, q[(k + 1) % 4], [x, s * 1.5, z], t)); }
 }
+function reeds(p, x, z, h, tint) {
+  for (const s of [-1, 0, 1]) {
+    const b = x + s * .42, a = [b - .22, -.2, z], c = [b + .22, -.2, z], d = [b + .35 + s * .48, h * (s ? .78 : 1), z];
+    p.tri(a, c, d, tint).tri(c, a, d, tint);
+  }
+}
+
+export function strand(kit, p, off) {
+  const { box, K } = kit, { wall, start, bank, deck, width, homes } = STRAND, w = width / 2;
+  const q = (x, y, z) => [x + off.x, y, z + off.z], put = (shape, tint, x = 0, z = 0, yaw = 0) => p.add([{ s: shape, tint }], ...q(x, 0, z), yaw);
+  p.quad(q(-99, 1, bank), q(wall, 1, bank), q(wall, 1, 54), q(-99, 1, 54), '#f3d29c');
+  for (const [x, z, h, tint] of STRAND.reeds) reeds(p, x + off.x, z + off.z, h, tint);
+  for (const { x, end, hut: [a, b], net: [u, v, yaw], tied, dry } of homes) {
+    put(box(-w, w, deck - .24, deck, start, end, 'y'), '#b98d68', x);
+    for (const z of STRAND.posts(end)) for (const s of [-1, 1]) put(box(-.14, .14, -.4, 1.8, -.14, .14, 'y'), DARK, x + s * w, z);
+    put(box(-3, 3, .92, 3.7, -2, 2, 'y'), '#f3dcc8', a, b);
+    put(kit.gable(-3.4, 3.4, 3.48, 5.2, -2.5, 2.5), K.tile[0], a, b);
+    put(box(-.64, .64, 1, 3.12, 2, 2.08, 'z'), '#2f5fa8', a, b);
+    put(box(1.35, 2.35, 1.9, 2.9, 2, 2.08, 'z'), K.pane, a, b);
+    for (const s of [-1, 1]) put(box(s * 2.2 - .1, s * 2.2 + .1, .9, 3.15, -.1, .1, 'y'), DARK, u, v, yaw);
+    put(box(-2.2, 2.2, 1.5, 2.93, -.04, .04, 'xXyY'), '#bf9058', u, v, yaw);
+    for (const [boat, y, tint] of [[tied, -.15, '#3569a2'], [dry, 1, '#bc4e41']]) hull(p, ...q(boat[0], y, boat[1]), boat[2] - Math.PI / 2, tint);
+  }
+}
 function hull(p, x, y, z, turn, tint) {
   const c = Math.cos(turn), s = Math.sin(turn), q = (a, h, b) => [x + a * c + b * s, y + h, z - a * s + b * c], l = [[0, 2.7], [.8, 1], [.85, -.8], [.6, -2.1]];
-  for (let i = 0; i < 3; i++) for (const m of [1, -1]) { const [a, b] = l[i], [d, e] = l[i + 1], f = [q(m * a * .5, 0, b * .9), q(m * d * .5, 0, e * .9), q(m * d, .8, e), q(m * a, .8 + (i ? 0 : .25), b)]; p.quad(...(m > 0 ? f : f.reverse()), i % 2 ? tint : '#fff3e4'); p.quad(...[...(m > 0 ? f : f)].reverse(), '#a97852'); }
+  for (let i = 0; i < 3; i++) for (const m of [1, -1]) { const [a, b] = l[i], [d, e] = l[i + 1], f = [q(m * a * .5, 0, b * .9), q(m * d * .5, 0, e * .9), q(m * d, .8, e), q(m * a, .8 + (i ? 0 : .25), b)]; if (m < 0) f.reverse(); p.quad(...f, i % 2 ? tint : '#fff3e4'); p.quad(...f.reverse(), '#a97852'); }
   p.quad(q(.6, .8, -2.1), q(-.6, .8, -2.1), q(-.3, 0, -1.9), q(.3, 0, -1.9), '#ecd9cf');
 }
 export const own = true;
