@@ -1,7 +1,7 @@
 /* Whoever goes somewhere goes there on his own feet: nobody is gone in the middle of the picture, and nobody stands there all at once. And somebody who walks beside the player
    (Γιαγιά in the Κάμπος) keeps up with him, on the side where there is room, and stops when he stops.
 
-     const walks = createWalks(game, { world, talks });      world: of the place. talks(): the actor who has the word now, or null
+     const walks = createWalks(game, { world, talks, wanted });      world: of the place. talks(): the actor who has the word now, or null. wanted(): the one the goal sends him to, or null
        walks.send(who, { x, z, yaw, y }, { way, run, gone, then })    from corner to corner. way: [{ x, z }…] the corners before the last one. gone: he does not stay there, but is taken away as soon as
                                  nobody sees it. then(): he is there, or gone. Whoever is spoken to on the way stands still, answers and goes on (walks.asked(who))
        walks.beside(who)         he goes beside the player from now on, until send(), halt() or anybody else moves him
@@ -14,7 +14,7 @@
 
    Only who is out of the picture for a while and LOST metres from the player is set down where he was going, and only where that is out of the picture too, or so far from the lens that nobody is
    told apart there (TINY). Whoever has been left behind makes haste as long as nobody sees it, and whoever comes up behind him while he walks stays out of the line between him and the lens.
-   So does whoever is beside him, walking or standing. */
+   So does whoever is beside him, walking or standing. While he stands she also keeps out of the line to whoever the goal sends him to: the arrow would hang over her head, as if she were the one. */
 import { free as clearWay } from '../engine/shot.js';
 import { body } from '../engine/physics.js';
 import { clear, glide, pace, route } from '../people/steer.js';
@@ -25,7 +25,7 @@ const OFF = [1.35, .95], NEAR = .9, FAR = 2.5, TOP = 5.6, HASTE = 9.5, NEXT = .4
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r;
 
 let along = null;   /* where she was beside him when he went over */
-export function createWalks(game, { world, talks = () => null }) {
+export function createWalks(game, { world, talks = () => null, wanted = () => null }) {
   const treks = new Map(), pals = new Map(), h = game.hero, last = { x: 0, z: 0, vx: 0, vz: 0, speed: 0, fresh: true };
 
   /** Does one see somebody who stands there? */
@@ -35,10 +35,10 @@ export function createWalks(game, { world, talks = () => null }) {
     return [[0, 1.3], [.45, .7], [-.45, .7]].some(([side, up]) => clearWay(world, e[12], e[13], e[14], x + e[0] * side, y + up, z + e[2] * side));
   }
   const farFromLens = p => { const e = game.view.camera.position; return Math.hypot(p.x - e.x, p.z - e.z); };
-  /** The line from the lens to him: far long, x, z its direction, and how far beside it somebody stands, on which side (aside), and how far along it (on). */
-  function line(who) { const e = game.view.camera.position, x = h.x - e.x, z = h.z - e.z, far = Math.hypot(x, z) || 1, sx = who.x - e.x, sz = who.z - e.z; return { far, x: x / far, z: z / far, on: (sx * x + sz * z) / far, aside: (sz * x - sx * z) / far }; }
+  /** The line from the lens to him, or to somebody else: far long, x, z its direction, and how far beside it somebody stands, on which side (aside), and how far along it (on). */
+  function line(who, to = h) { const e = game.view.camera.position, x = to.x - e.x, z = to.z - e.z, far = Math.hypot(x, z) || 1, sx = who.x - e.x, sz = who.z - e.z; return { far, x: x / far, z: z / far, on: (sx * x + sz * z) / far, aside: (sz * x - sx * z) / far }; }
   /** Between him and the lens? Then one sees her and not him. */
-  function hides(who) { const { far, on, aside } = line(who); return on > -.6 && on < far && Math.abs(aside) < .9; }
+  function hides(who, to = h) { const { far, on, aside } = line(who, to); return on > -.6 && on < far && Math.abs(aside) < .9; }
 
   /* ---------- Somewhere ---------- */
   /* treks: who → { way: the corners still to come, p: the last of them, out: seconds out of the picture, asked: seconds until he goes on, after he has been spoken to } */
@@ -84,13 +84,19 @@ export function createWalks(game, { world, talks = () => null }) {
     pals.delete(who); if (c.held) { who.pose('idle'); who.aboard(null); }
   }
   /** Where she wants to be: at his side, on the one where she is already, if there is room, and never between him and the lens. While he stands she stays where she is, as long as that is beside him. If one
-      sees her then and not him she goes to the side: at once when somebody else talks to him, and there to the one where nobody stands, otherwise when it lasts, for he may only be turning the picture. */
+      sees her then and not him, or not the one he is sent to, she goes to the side: at once when somebody else talks to him, and there to the one where nobody stands, otherwise when it lasts, for he may only be turning the picture. */
   function spot(c, who, dt) {
-    const { b } = c, dx = b.x - h.x, dz = b.z - h.z, d = Math.hypot(dx, dz) || 1e-3, word = talks(), before = p => game.view.camera.position.y < h.y + 4 && hides(p), room = p => clear(world, h.x, h.z, p.x, p.z, b.r, h.y, b.h);
+    const { b } = c, dx = b.x - h.x, dz = b.z - h.z, d = Math.hypot(dx, dz) || 1e-3, word = talks(), before = (p, to) => game.view.camera.position.y < h.y + 4 && hides(p, to), room = p => clear(world, h.x, h.z, p.x, p.z, b.r, h.y, b.h);
     if (last.speed < .6) {
+      /** There, and round him if he stands in the way: on the side that is further from the lens. */
+      const { x, z } = line(h), round = q => { const ux = q.x - b.x, uz = q.z - b.z, k = Math.max(0, Math.min(1, -(dx * ux + dz * uz) / (ux * ux + uz * uz || 1))), past = { x: h.x + x * 1.4, z: h.z + z * 1.4 }; return Math.hypot(dx + ux * k, dz + uz * k) < .8 && room(past) ? past : q; };
+      if (c.aside && near(c.aside.from, h, .4) && !near(b, c.aside, .35) && (c.aside.left -= dt) > 0) return round(c.aside);   /* she has begun it, and goes there */
+      c.aside = null;
       const p = d > FAR || d < NEAR ? { x: h.x + dx / d * 1.6, z: h.z + dz / d * 1.6 } : null;
-      c.hid = word !== who && before(p ?? b) ? c.hid + dt : 0; if (!c.hid || !word && c.hid < PATIENT) return p;
-      const { x, z } = line(h), s = word ? line(word).aside > 0 ? -1 : 1 : line(b).aside < 0 ? -1 : 1; return [s, -s].map(s => ({ x: h.x - z * s * 1.5, z: h.z + x * s * 1.5 })).find(room) ?? p;
+      const to = word ? null : wanted(), stands = q => before(q) || !!to && to !== who && before(q, to);
+      c.hid = word !== who && stands(p ?? b) ? c.hid + dt : 0; if (!c.hid || !word && c.hid < PATIENT) return p;
+      const s = word ? line(word).aside > 0 ? -1 : 1 : line(b).aside < 0 ? -1 : 1, all = [s, -s, s * 1.5, s * -1.5].map(s => ({ x: h.x - z * s * 1.5, z: h.z + x * s * 1.5 })).filter(room), q = all.find(q => !stands(q)) ?? all[0]; if (!q) return p;   /* on one side of him there may be a wall: then a step further out on the other */
+      c.aside = { ...q, from: { x: h.x, z: h.z }, left: 4 }; return round(q);
     }
     const fx = last.vx / last.speed, fz = last.vz / last.speed, right = dx * -fz + dz * fx;
     if (Math.abs(right) > .5) c.side = Math.sign(right);
