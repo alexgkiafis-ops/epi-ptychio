@@ -195,7 +195,7 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
   const cars = [shapes.engine(), shapes.coach(), shapes.open(), shapes.goods()].map((parts, i) => { const g = new THREE.Group(); g.name = ['engine', 'coach', 'open coach', 'goods wagon'][i]; g.add(built(parts)); root.add(g); return g; });
   /* The letters: the same plate as on the arrows of the drawings, so that whoever sees the one knows the other. */
   const plate = letter => pen => { const s = PLATE.size; pen.box(.04, .04, s - .08, s - .08, { line: .05, ink: '#2a1420' }); pen.text(letter, s / 2, s / 2 - .02, { size: s * 1.06, ink: '#2a1420' }); };
-  LETTERS.forEach((l, i) => { if (l) for (const face of [0, Math.PI]) game.writing({ on: cars[i], at: { x: 0, y: PLATE.y, z: face ? -PLATE.z : PLATE.z }, face, w: PLATE.size, h: PLATE.size, ground: '#f6ead2', fine: 90, draw: plate(l) }); });
+  LETTERS.forEach((l, i) => { if (l) for (const face of [0, Math.PI]) game.writing({ on: cars[i], at: { x: 0, y: PLATE.y, z: face ? -PLATE.z : PLATE.z }, face, w: PLATE.size, h: PLATE.size, ground: '#f6ead2', fine: 90, same: `wagon ${l}`, draw: plate(l) }); });
 
   /* ---------- Wheels: one thing to draw for all of them ---------- */
   const wheel = (() => { const k = batch(() => [.92, .86, .84]); k.add(spokes(on.wheel), mat.train, {}); k.add(wear(hoop(-.07, .07), on.white), mat.train, { tint: '#4a4452' }); return k.build().children[0].geometry; })();

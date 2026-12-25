@@ -82,6 +82,21 @@ test('whoever speaks stands on firm ground, in nothing, and no wheat hides him',
   for (const p of everybody) assert.ok(fromWheat(spot(p)) >= 3, `wheat ${fromWheat(spot(p)).toFixed(1)} m from ${p.x}, ${p.z}`);
 });
 
+test('whoever is not drawn, because he is behind a house or the train, would not have been seen', async () => {
+  const { room: R, game, run } = build(), eye = new THREE.Vector3(), ray = new THREE.Raycaster(), to = new THREE.Vector3(), who = [...Object.values(R.points.lena), R.points.marina.platform, R.points.marina.signalOut, R.points.carter, { x: 40, y: 1.2, z: 8 }, { x: 44, y: 1.2, z: 9 }, { x: 36, y: 1, z: 17 }]; game.view = { camera: { position: eye } };
+  let n = 0, k = 7; const luck = (a, b) => a + (b - a) * (k = k * 16807 % 2147483647) / 2147483647;
+  for (const at of ['platform', 'red']) {
+    R.train.put(at); await run(.1); R.scene.updateMatrixWorld(true); const walls = [...still]; R.train.root.traverse(o => { if (o.isMesh && !o.isInstancedMesh) walls.push(o); });
+    for (let i = 0, found = 0; i < 6000 && found < 40; i++) {
+      eye.set(luck(20, 62), luck(2, 3.6), luck(-28, 30)); const p = who[i % who.length]; if (!R.hides(p, 2) || R.world.solids.some(q => q.y1 > eye.y - .3 && q.x0 < eye.x + .3 && q.x1 > eye.x - .3 && q.z0 < eye.z + .3 && q.z1 > eye.z - .3)) continue; found++; n++;
+      /* from his hips up: under a wagon, between its wheels, there is a gap as high as a boot */
+      for (const side of [-.4, .4]) for (const up of [1, 1.9]) { const dx = p.x - eye.x, dz = p.z - eye.z, l = Math.hypot(dx, dz); to.set(p.x - dz / l * side, p.y + up, p.z + dx / l * side); const far = eye.distanceTo(to); ray.set(eye, to.sub(eye).normalize()); ray.far = far; assert.ok(ray.intersectObjects(walls, false).length, `${at}: from ${eye.toArray().map(v => v.toFixed(1))} one sees ${up} m of whoever stands at ${p.x}, ${p.z}`); }
+    }
+  }
+  assert.ok(n > 60, `${n} times somebody was hidden`);
+  eye.set(42.3, 2.5, -11.2); assert.ok(!R.hides({ x: 34.6, y: 1.2, z: 7.2 }, 2), 'under the tanks of the engine one sees through');
+});
+
 test('what one sees from the village is what stands here', () => {
   const off = OFFSET['k25/plain'], here = p => toRegion('k25/plain', p);
   assert.deepEqual(FAR.map(x => x - off.x), Object.values(STANDS)); room.points.mills.forEach((m, i) => { const l = here(LANDMARKS[`mill${i + 1}`]); assert.ok(Math.hypot(l.x - m.x, l.z - m.z) < .01, `mill ${i + 1}`); });

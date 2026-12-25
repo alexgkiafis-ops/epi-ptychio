@@ -445,8 +445,8 @@ export function createPlace(game) {
       const next = turn(mem); if (next !== id) { S[id].stop?.(); id = next; keepText(mem, 'at', id); keep(); }
       for (const [k, s] of Object.entries(S)) s.update?.(dt, time, who, k === id);
       move(); walks.update(dt); camera(dt); goal(dt);
-      /* Whoever and whatever is too far to be made out is not drawn: the plain is 170 m long, and from one end one sees the other. */
-      for (const [k, a] of Object.entries(WHO)) if (a?.model?.root && k !== 'driver') { const { root, line } = a.model; root.visible = (k !== 'marina' || !!mem.entered) && near(a, h, root.visible ? 58 : 54); line.visible = near(a, h, line.visible ? 27 : 25); }   /* further away an outline is thinner than a dot */
+      /* Whoever and whatever is too far to be made out is not drawn: the plain is 170 m long, and from one end one sees the other. Nor is who stands behind a house or the train. */
+      for (const [k, a] of Object.entries(WHO)) if (a?.model?.root && k !== 'driver') { const { root, line } = a.model; root.visible = (k !== 'marina' || !!mem.entered) && near(a, h, root.visible ? 58 : 54) && (near(a, h, 8) || k === speaker || !room.hides(a, a.tall + .4)); line.visible = near(a, h, line.visible ? 27 : 25); }   /* further away an outline is thinner than a dot */
       if (speaker === 'driver') WHO.driver.model.root.visible = true;   /* the picture shows him, however far away he is */
       for (const t of laid) t.group.visible = near(middle(t), h, t.group.visible ? 58 : 54);
       if ((glint -= dt) < 0) { glint = 4; for (const b of BOOKS) { const p = bookAt(b); if (p && !hasBook(game, b) && near(p, h, 7)) game.sound('glint', { x: p.x, z: p.z, far: 3 }); } }

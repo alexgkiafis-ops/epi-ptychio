@@ -13,6 +13,7 @@
                  size the picture is kept in, so it only draws, and always the same
      text        instead of draw: these words, as large as they fit. set('…') changes them. The same words of the same size, for a
                  letter on many plates, are one picture. ink: their colour
+     same        beside draw: a name for what it draws. Whatever has the same name, size and colours is one picture as well, until one of them calls draw(fn). Not with a canvas as ground
      tint, fade  the whole of it in another colour (white marks take any), and 0 to 1 how strong the marks are. Both cost nothing
      ground      null: only the marks are there, over whatever the surface looks like. A colour or a canvas: this is the surface itself,
                  which is cheaper than two on top of each other. Its pixels stay square
@@ -251,18 +252,18 @@ function createPicture({ w, h, ink, ground, worn, fine }, draw) {
 
 /* The same word on ten plates is one picture. When nobody wears it any more it is kept for a while: plates turn over and back again. */
 const shared = new Map(), IDLE = 24;
-function borrow(o, text) {
-  const key = JSON.stringify([text, o.w, o.h, o.ink, o.ground, o.worn, o.fine]);
+function borrow(o, text, draw = null) {
+  const key = JSON.stringify([text, !!draw, o.w, o.h, o.ink, o.ground, o.worn, o.fine]);
   let p = shared.get(key);
   shared.delete(key);
-  p ??= Object.assign(createPicture(o, pen => { pen.text(text, o.w / 2, o.h / 2, { size: o.h / (text.split("\n").length * ROW + .08), wide: o.w * .92 }); }), { shared: true });
+  p ??= Object.assign(createPicture(o, draw ?? (pen => { pen.text(text, o.w / 2, o.h / 2, { size: o.h / (text.split("\n").length * ROW + .08), wide: o.w * .92 }); })), { shared: true });
   shared.set(key, p);
   if (shared.size > IDLE) for (const [k, q] of shared) { if (shared.size <= IDLE) break; if (q !== p && !q.users.size) { shared.delete(k); q.free(); } }
   return p;
 }
 
 let drawing = false;   /* a picture is being painted in the middle of a frame */
-export function createWriting({ at = { x: 0, y: 0, z: 0 }, face = 0, look = Math.PI, tilt = 0, w = 1, h = 1, draw = null, text = null, ink = '#fff2cf', ground = null, worn = 0, fine = 0, lift = .012, tint = '#ffffff', fog = false } = {}) {
+export function createWriting({ at = { x: 0, y: 0, z: 0 }, face = 0, look = Math.PI, tilt = 0, w = 1, h = 1, draw = null, text = null, same = null, ink = '#fff2cf', ground = null, worn = 0, fine = 0, lift = .012, tint = '#ffffff', fog = false } = {}) {
   if (!Number.isFinite(at.x + at.y + at.z)) console.warn('A writing needs at: { x, y, z }.');
   const o = { w, h, ink, ground, worn, fine }, { right, top, out } = axes(face, look, tilt), clear = !ground, colour = new THREE.Color(tint);
   const material = new THREE.MeshBasicMaterial({ fog, ...clear && { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
@@ -307,6 +308,6 @@ export function createWriting({ at = { x: 0, y: 0, z: 0 }, face = 0, look = Math
     remove() { if (gone) return; gone = true; mesh.removeFromParent(); mesh.geometry.dispose(); material.dispose(); drop(); }
   };
   colours();
-  if (text !== null) { const t = text; text = null; me.set(t); } else put(createPicture(o, draw));
+  if (text !== null) { const t = text; text = null; me.set(t); } else put(same === null ? createPicture(o, draw) : borrow(o, same, draw));
   return me;
 }
