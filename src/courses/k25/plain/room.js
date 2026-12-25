@@ -48,7 +48,7 @@ import * as THREE from 'three';
 import { batch } from '../../../engine/batch.js';
 import { box, circle } from '../../../engine/physics.js';
 import { block, placed, pose, shape } from '../../../engine/shapes.js';
-import { createEye } from '../../../engine/sieve.js';
+import { createEye, herd, sieve } from '../../../engine/sieve.js';
 import { OFFSET, POLES as WIRED, createCountry, toRegion } from '../land/country.js';
 import { FIELD } from '../land/far/folk.js';
 import { RICKS, gateway } from '../land/far/gateway.js';
@@ -362,7 +362,7 @@ export function createRoom(game) {
   set(T.cart('hay'), -32.6, G, -2.4, .25); solids.push(circle(-32.6, -2.4, 1.3, G, G + 1.6, hide));
   put(T.scarecrow(), -6, G, 13.8, N); post(-6, 13.8, 3, .2);
   /* Who works in them. The far country has the same four at the same places (far/folk.js), so that from the village one sees them as well. The one beside the road is the place's own: he talks (points.reaper). */
-  const field = crowd(FIELD.filter(f => !f.own).map(f => ({ ...f, y: G })), { bake: n => bake(n, [0, 3, 0]), ground: () => G }), folk = new THREE.Mesh(new THREE.BufferGeometry(), mat.plain); { const g = folk.geometry, p = new THREE.BufferAttribute(new Float32Array(field.corners * 3), 3); p.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', p); g.setAttribute('color', new THREE.Float32BufferAttribute(field.color, 3)); g.setIndex(field.index); folk.name = 'people in the fields'; folk.position.set(-OFF.x, 0, -OFF.z); folk.frustumCulled = false; scene.add(folk); }
+  const field = crowd(FIELD.filter(f => !f.own).map(f => ({ ...f, y: G })), { bake: n => bake(n, [0, 3, 0]), ground: () => G }), folk = new THREE.Mesh(new THREE.BufferGeometry(), mat.plain); { const g = folk.geometry, p = new THREE.BufferAttribute(new Float32Array(field.corners * 3), 3); p.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', p); g.setAttribute('color', new THREE.Float32BufferAttribute(field.color, 3)); g.setIndex(field.index); folk.name = 'people in the fields'; folk.position.set(-OFF.x, 0, -OFF.z); folk.frustumCulled = false; scene.add(folk); folk.userData.sift = sieve(folk, { made: herd(field.each, g.index.array) }); }   /* each of them only where one sees him: asked with the eye of the country, whose metres are theirs */
 
   /* ---------- Where the rails part, its cabin ---------- */
   /* A room of brick for the levers, and over it a cabin of boards with glass all round, from which one sees both lines. A stair of wood goes up its south side. */
@@ -517,14 +517,14 @@ export function createRoom(game) {
   /* Books. */
   const CASE = { platform: [44, PLATFORM.y, 7.4, .5], signalOut: [STAND.marina.signalOut[0], G, STAND.marina.signalOut[1], -1.2] }, suitcase = thing(T.trunk('#b8506e'), 0, -9, 0); suitcase.visible = false;
   const BOOKS = { expressions: thing(T.book(), 45.9, PLATFORM.y + .47, 9.9, .4), guessing: thing(T.book(), HUT.x - .5, G + 1.06, HUT.z - 1.72, -.3), closure: thing(T.book(), 1.42, .48 + .98, .5, .5, train.cars[2]), pumping: thing(T.book(), COTE.x - .6, G, COTE.z + .5, .9) };
-  let millsOn = false, spin = 0, seen = -1;
+  let millsOn = false, spin = 0, seen = -1, posed = false;
   /** The outline of everybody who stands in this place, whoever put him there (engine/rig.js: the second skin of a figure): from INKED metres on it is thinner than a dot, and costs as much as he does. */
   const outlined = (hx, hz) => scene.traverse(o => { if (o.isSkinnedMesh && o.material.isShaderMaterial) { const { x, z } = o.parent.position; o.visible = Math.hypot(hx - x, hz - z) < INKED; } });
 
   const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL });
   scene.add(b.build(), b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 });
   /* An eye of its own: that of the far country looks in the metres of the country. */
-  { const before = scene.onBeforeRender, eye = createEye(); scene.onBeforeRender = function (r, s, camera, ...more) { before.call(this, r, s, camera, ...more); eye.whole = scene.userData.eye.whole; b.look(eye.look(camera)); }; }
+  { const before = scene.onBeforeRender, eye = createEye(); scene.onBeforeRender = function (r, s, camera, ...more) { before.call(this, r, s, camera, ...more); eye.whole = scene.userData.eye.whole; b.look(eye.look(camera)); folk.userData.sift(scene.userData.eye); }; }
   const lightAt = (x, z) => shade.at(x, z);
 
   /* ---------- Where things are ---------- */
@@ -570,7 +570,7 @@ export function createRoom(game) {
       if (typed && typed.n < typed.text.length) { typed.t += dt; const n = Math.min(typed.text.length, Math.floor(typed.t * 34 / 4) * 4 + 1 + (typed.t * 34 >= typed.text.length ? 9 : 0)); if (n > typed.n) { typed.n = Math.min(typed.text.length, n); type(typed.text, typed.n); } }
       if (ringing > 0 || bell.rotation.x) { ringing = Math.max(0, ringing - dt); bell.rotation.x = ringing ? Math.sin(time * 26) * .42 * Math.min(1, ringing) : 0; }
       { const t = Math.floor(time * 2.5) / 2.5; dog.scale.y = 1 + Math.sin(t * 1.9) * .035; dog.visible = Math.hypot(hx - 43.7, hz - 16.5) < 46; }
-      if (Math.floor(time * 5) !== Math.floor((time - dt) * 5) || !folk.geometry.boundingSphere) { field.pose(folk.geometry.attributes.position.array, time, {}); folk.geometry.attributes.position.needsUpdate = true; folk.geometry.boundingSphere ??= new THREE.Sphere(new THREE.Vector3(), 400); }
+      if (Math.floor(time * 5) !== Math.floor((time - dt) * 5) || !posed) { posed = true; field.pose(folk.geometry.attributes.position.array, time, {}); folk.geometry.attributes.position.needsUpdate = true; }
       /* Hens: a few steps, then they peck. Only while somebody can see them. */
       const henSeen = Math.hypot(hx - YARD0.x, hz - YARD0.z) < 46;
       for (const [i, n] of hens.entries()) {

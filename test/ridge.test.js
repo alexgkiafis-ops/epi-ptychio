@@ -61,7 +61,7 @@ test('the real country from where he lies: only the tower is taken off before th
   assert.ok(up(to('tower')) < (LANDMARKS.tower.y + LANDMARKS.tower.h * .4 - LYING.from.y) / away('tower'), 'and the line goes along behind its foot');
   const right = Math.max(...[10, 15, 20, 25, 30].map(a => up(yaw - a * DEG))), left = Math.max(...[10, 15, 20, 25, 30].map(a => up(yaw + a * DEG))); assert.ok(right > left * 1.4, 'the high one is on the right');
   let last = up(yaw - 60 * DEG); for (let a = -60; a <= 60; a += .125) { const h = up(yaw + a * DEG); assert.ok(h >= -.003 && h < .4, `${a}°: ${h}`); assert.ok(Math.abs(h - last) < .03, `a jump at ${a}°`); last = h; }
-  let best = Infinity; for (let i = 0; i < 12; i++) { const t = performance.now(); far.ridge(LYING.from, { yaw }); best = Math.min(best, performance.now() - t); } assert.ok(best < 25, `${best.toFixed(1)} ms`);
+  let best = Infinity; for (let i = 0; i < 12; i++) { const t = performance.now(); far.ridge(LYING.from, { yaw }); best = Math.min(best, performance.now() - t); } assert.ok(best < 75, `${best.toFixed(1)} ms`);   /* three times what a free computer needs at most, as in theory-player.test.js: ours are never free */
 });
 
 /* ---------- Strokes on the eyelids ---------- */

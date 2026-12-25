@@ -12,7 +12,7 @@ import { CHAPTERS, fetchSoon, load, PLAN, words } from './library.js';
 import { keep, theme } from './keep.js';
 import { lived, mine } from './lived.js';
 import { slug } from './names.js';
-import { chapterOf, contents, lexicon, nameOf, running, thumb } from './shell.js';
+import { chapterOf, contents, heading, lexicon, nameOf, running, thumb } from './shell.js';
 import { maths, safe } from '../ui/maths.js';
 
 const HASTE = 9, IDLE = 60, SOON = 700;   /* words that nobody reads faster in a second. Seconds without a move after which nobody sits there. ms before the place is written down */
@@ -38,7 +38,7 @@ export function mount(root, { mode = 'page', at = '', sound = () => {}, shut = (
     else { old.nextElementSibling && [...root.children].forEach(e => { if (e !== old && e.tagName !== 'SCRIPT') e.remove(); }); label(part, chapter); }
     $('.running').insertAdjacentHTML('afterend', main + under);
   }
-  function label(part, chapter, section = '') { const w = $('.where'); w.innerHTML = `${part ? `<span class="in-part">${maths(part)}</span>` : ''}<span class="in-chapter">${chapter ? maths(chapter) : 'Το βιβλίο'}</span><span class="in-section"${section ? '' : ' hidden'}>${maths(section)}</span>`; }
+  function label(part, chapter, section = '') { const w = $('.where'); w.innerHTML = `${part ? `<span class="in-part">${maths(part)}</span>` : ''}<span class="in-chapter">${chapter ? maths(chapter) : 'Το βιβλίο'}</span><span class="in-section"${section ? '' : ' hidden'}>${heading(section)}</span>`; }
 
   /** Goes to a place. y: how far down, for whoever comes back. */
   async function go(target, { push = true, y = null, first = false } = {}) {
@@ -113,7 +113,7 @@ export function mount(root, { mode = 'page', at = '', sound = () => {}, shut = (
     let sec = null; for (const s of secs) if (s.getBoundingClientRect().top - edge < line) sec = s;
     if (sec !== current) {
       current = sec; const s = c.sections.find(s => s.id === sec?.id), t = $('.in-section');
-      if (t) { t.innerHTML = s ? maths(s.title) : ''; t.hidden = !s; }
+      if (t) { t.innerHTML = s ? heading(s.title) : ''; t.hidden = !s; }
       for (const a of $$('.sections a')) if (a.dataset.at === sec?.id) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current');
     }
     clearTimeout(later); later = setTimeout(() => { keep.stand(sec ? `${c.id}#${sec.id}` : c.id); if (!game && here.id === c.id) history.replaceState({ y: top() }, '', address({ id: c.id, at: sec?.id ?? '' })); here.at = sec?.id ?? ''; }, SOON);
@@ -138,7 +138,7 @@ export function mount(root, { mode = 'page', at = '', sound = () => {}, shut = (
     box = document.createElement('div'); box.className = 'search'; box.setAttribute('role', 'search');
     box.innerHTML = '<label class="sr" for="book-find">Ψάξε στο βιβλίο</label><input type="text" id="book-find" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Όρος, σημάδι ή τίτλος"><button class="quiet" type="button" data-shut>Κλείσε</button><ol aria-live="polite"></ol>';
     $('.running').after(box); const input = box.querySelector('input'), list = box.querySelector('ol'); input.focus();
-    const all = await words().catch(() => ({ terms: [], signs: [] })), places = CHAPTERS.flatMap(c => [{ key: slug(c.title), html: `<b>${maths(nameOf(c))}</b>`, go: c.id }, ...c.sections.map(s => ({ key: slug(s.title), html: `<b>${maths(s.title)}</b> <small>${s.no}</small>`, go: `${c.id}#${s.id}` }))]);
+    const all = await words().catch(() => ({ terms: [], signs: [] })), places = CHAPTERS.flatMap(c => [{ key: slug(c.title), html: `<b>${maths(nameOf(c))}</b>`, go: c.id }, ...c.sections.map(s => ({ key: slug(s.title), html: `<b>${heading(s.title)}</b> <small>${s.no}</small>`, go: `${c.id}#${s.id}` }))]);
     const items = [...all.terms.map(t => ({ key: `${t.slug} ${slug(t.en)}`, html: `<b>${maths(t.lemma)}</b>${t.en ? ` <small lang="en">${safe(t.en)}</small>` : ''}<span>${t.html}</span>`, go: `${t.at.chapter}${t.at.id ? `#${t.at.id}` : ''}` })), ...all.signs.map(s => ({ key: s.sign.replace(/`/g, ''), sign: true, html: `<b>${maths(s.sign.replace(/`/g, ''))}</b><span>${s.html}</span>`, go: `${s.chapter}${s.id ? `#${s.id}` : ''}` })), ...places];
     const look = () => {
       const raw = input.value.trim(), q = slug(raw);
@@ -199,6 +199,8 @@ export function mount(root, { mode = 'page', at = '', sound = () => {}, shut = (
   on(window, 'beforeprint', papers);
 
   /* ---------- Begin ---------- */
+  /* The address changes while one turns the pages, and with it what «../favicon.svg» would mean. */
+  if (!game) for (const l of document.querySelectorAll('link[rel=icon]')) l.setAttribute('href', l.href);
   if (!game) { history.scrollRestoration = 'manual'; on(window, 'popstate', e => go(now(), { push: false, y: e.state?.y ?? null })); on(window, 'hashchange', () => { const n = now(); if (n.id !== here.id || n.at !== here.at) go(n, { push: false }); }); }
   else if (theme()) root.dataset.theme = theme();
   offs.push(keep.on(why => { if (why === 'tab' || why === 'merge' || why === 'reset') { const c = CHAPTERS[by(here.id)]; if (c) dress(c); else if (here.id === '') go('', { push: false, y: top(), first: true }); } }));

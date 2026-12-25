@@ -6,16 +6,19 @@
      sheet({ mode, up, part, chapter, section, main, thumb })     the whole sheet          running(…)  thumb(back, next, up)  turn(back, next, up)
      contents(CHAPTERS, { read, solved, lived, here, up, plan })        read: id → 'all' | 'some' | 'none', solved: id → how many, lived: id → boolean, here: { id, at }
                                                                   plan: [{ number, id, part, title }…], chapters that are not written yet: grey, and nothing to press
-     lexicon({ terms, signs }, chapters, up)      chapterOf(chapter, back, next, up)      nameOf(chapter) → '5 · Πώς βρίσκω τις καταστάσεις' */
+     lexicon({ terms, signs }, chapters, up)      chapterOf(chapter, back, next, up)      nameOf(chapter) → '5 · Πώς βρίσκω τις καταστάσεις'
+     heading(title) → the title of a section as HTML: x^R or (a ∪ b)* in it is one piece, which goes to the next line whole and gives way to «…» whole */
 import { maths, safe } from '../ui/maths.js';
 
 export const PARTS = [['Πριν αρχίσεις', 'Όσα χρειάζονται, και τίποτα παραπάνω', ''], ['Θέμα 1', 'Κανονικές γλώσσες', '25 μονάδες'], ['Θέμα 2', 'Γλώσσες χωρίς συμφραζόμενα', '25 μονάδες'],
   ['Θέμα 3', 'Μηχανές Turing, και όσα δεν λύνονται', '25 μονάδες'], ['Θέμα 4', 'Τα δέκα Σωστό ή Λάθος', '25 μονάδες'], ['Στο τέλος', 'Ολόκληρα διαγωνίσματα και λεξικό', '']];
+const PIECE = /(?:[^\s(){}α-ωά-ώϊϋΐΰ]|[({](?:(?![α-ωά-ώ]{2})[^(){}])*[)}])+/u, FORMULA = new RegExp(`${PIECE.source}(?: [=≠≤≥∈∉⊆⊂∪∩⊢⇒→·+−] ${PIECE.source})*`, 'gu');
+export const heading = title => { let out = '', from = 0; for (const { 0: f, index } of String(title ?? '').matchAll(FORMULA)) if (/[\s^_]/.test(f)) { out += `${maths(title.slice(from, index))}<span class="piece">${maths(f)}</span>`; from = index + f.length; } return out + maths(String(title ?? '').slice(from)); };
 export const nameOf = c => `${c.number} · ${c.short}`;
 const name = c => maths(nameOf(c)), link = (id, up) => `${up}${id}/`;
 
 export const running = ({ mode = 'page', up = '', part = '', chapter = '', section = '' }) => `<header class="running"><a class="home" href="${up || './'}" data-go="" aria-label="Τα περιεχόμενα του βιβλίου"><i class="seal"></i><span>Κ25</span></a>
-<p class="where">${part ? `<span class="in-part">${maths(part)}</span>` : ''}<span class="in-chapter">${chapter ? maths(chapter) : 'Το βιβλίο'}</span><span class="in-section"${section ? '' : ' hidden'}>${maths(section)}</span></p>
+<p class="where">${part ? `<span class="in-part">${maths(part)}</span>` : ''}<span class="in-chapter">${chapter ? maths(chapter) : 'Το βιβλίο'}</span><span class="in-section"${section ? '' : ' hidden'}>${heading(section)}</span></p>
 <button class="find" type="button" aria-label="Ψάξε μια λέξη στο βιβλίο"><i></i></button>${mode === 'game' ? '<button class="to-game" type="button"><kbd>Esc</kbd><span>Πίσω στο παιχνίδι</span></button>' : ''}<button class="theme" type="button" aria-label="Σκούρο ή ανοιχτό χαρτί"><i></i></button><i class="read-line" aria-hidden="true"></i></header>`;
 
 export const turn = (back, next, up = '../') => `<nav class="turn" aria-label="Το προηγούμενο και το επόμενο κεφάλαιο">${back ? `<a class="key back" href="${link(back.id, up)}"><small>Πίσω</small><span>${name(back)}</span></a>` : ''}${next ? `<a class="key next" href="${link(next.id, up)}"><small>Επόμενο</small><span>${name(next)}</span></a>` : ''}</nav>`;
@@ -35,7 +38,7 @@ export function contents(chapters, { read = () => 'none', solved = () => 0, live
   const parts = PARTS.map(([p, about, points]) => { const own = [...chapters, ...plan].filter(c => c.part === p).sort((a, b) => a.number - b.number), last = p === 'Στο τέλος'; return own.length || last ? `<section class="part"><h2><span class="no">${p}</span>${about}${points ? `<small>${points}</small>` : ''}</h2><ol class="chapters">${own.map(row).join('')}${last ? `<li data-read="none"><a href="${up}lexiko/"><span class="no">Α</span><span class="title">Λεξικό</span><small>Κάθε όρος και κάθε σημάδι, στα ελληνικά και στα αγγλικά</small></a></li>` : ''}</ol></section>` : ''; }).join('');
   const done = sum(c => read(c.id) === 'all' ? 1 : 0), ok = sum(c => Math.min(hard(c), solved(c.id))), been = sum(c => lived(c.id) ? 1 : 0);
   return `<main class="contents"><header class="cover"><p class="course">Κ25 · Το βιβλίο του μαθήματος</p><h1>Θεωρία Υπολογισμού</h1><p class="lead">Όλο το μάθημα, από το μηδέν ως την εξέταση. Διαβάζεις όποια σελίδα θέλεις, με όποια σειρά. Τίποτα δεν είναι κλειδωμένο.</p></header>
-<p class="resume">${at ? `<a class="key go" href="${link(at.id, up)}${section ? `#${section.id}` : ''}">Συνέχισε</a><span>${name(at)}${section ? `<br><small>Ενότητα ${section.no}, «${maths(section.title)}»</small>` : ''}</span>` : chapters.length ? `<a class="key go" href="${link(chapters[0].id, up)}">Άρχισε</a><span>${name(chapters[0])}</span>` : ''}</p>
+<p class="resume">${at ? `<a class="key go" href="${link(at.id, up)}${section ? `#${section.id}` : ''}">Συνέχισε</a><span>${name(at)}${section ? `<br><small>Ενότητα ${section.no}, «${heading(section.title)}»</small>` : ''}</span>` : chapters.length ? `<a class="key go" href="${link(chapters[0].id, up)}">Άρχισε</a><span>${name(chapters[0])}</span>` : ''}</p>
 <ul class="legend" aria-label="Τι σημαίνουν τα τρία σημάδια"><li data-read="all"><i class="m-read"></i><span>διαβάστηκε: <b>${done}</b> από ${chapters.length}</span></li><li><span class="m-solved" aria-hidden="true"><i class="on"></i><i class="on"></i><i></i></span><span>λυμένα προβλήματα: <b>${ok}</b> από ${all}</span></li><li data-lived><i class="m-lived"></i><span>το έζησες στο παιχνίδι: <b>${been}</b> ${been === 1 ? 'κεφάλαιο' : 'κεφάλαια'}</span></li></ul>
 ${parts}<p class="whole"><a href="${up}ola/">Όλο το βιβλίο σε μία σελίδα, για εκτύπωση</a></p></main>`;
 }

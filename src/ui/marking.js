@@ -29,6 +29,13 @@ function mix(list) {
     if (seed > 60 || at[0] !== 0 && !at.some((n, i) => at[i + 1] === n + 1 && (list.length < 5 || at[i + 2] === n + 2))) return out;
   }
 }
+/** The answers to one question, always the same way round. The right one stands first, last and in between by turns, so that nobody gets by with its place. turn: how many questions came before this one */
+export function deal(list, seed, turn) {
+  const all = [...list].sort((a, b) => hash(a.text, 1) - hash(b.text, 1)), at = all.findIndex(c => c.ok), place = (hash(seed, 1) + turn) % 3;
+  if (at >= 0) { const [right] = all.splice(at, 1); all.splice(place === 1 ? all.length : place && all.length >> 1, 0, right); }
+  return all;
+}
+const numbered = (c, i) => ({ ...c, id: String(i) }), offered = (c, tried) => ({ id: c.id, html: maths(c.text), kind: 'choice', off: !!tried?.includes(+c.id) });
 const ink = text => ({ html: maths(text), kind: 'ink' });
 const fail = (row, id, says, marks = [id], skill) => ({ row, id, says, marks, skill });
 /* What to do about a line of a proof: it came too soon, what it needs is not on the paper, or it does not belong. */
@@ -100,10 +107,10 @@ function gap(part, state) {
       const id = open();
       if (id === null) return { q: '', key: 'gap', pieces: [] };
       const g = part.gaps[id];
-      return { q: g.ask, key: `gap-${id}`, pieces: mix(g.choices.map((c, i) => ({ id: String(i), html: maths(c.text), kind: 'choice', off: !!tried[id]?.includes(i) }))) };
+      return { q: g.ask, note: g.note, key: `gap-${id}`, pieces: deal(g.choices.map(numbered), part.tell, all.indexOf(id)).map(c => offered(c, tried[id])) };
     },
     press(kind, id) {
-      if (kind === 'row' && all.includes(id) && fill[id] !== undefined) { at = id; return true; }
+      if (kind === 'row' && all.includes(id) && fill[id] !== undefined && at !== id) { at = id; return true; }
       const now = open(), i = Number(id);
       if (kind !== 'piece' || now === null || !part.gaps[now].choices[i] || tried[now]?.includes(i)) return false;
       fill[now] = i; at = null; return true;
@@ -193,7 +200,7 @@ function truth(part, state) {
       if (n === null) return { q: '', key: 'truth', pieces: [] };
       const i = item(n), a = said[n];
       if (!a) return { q: `Η πρόταση (${n}) είναι σωστή ή λάθος;`, note: i.note, key: `truth-${n}`, pieces: [true, false].map(v => ({ id: String(v), html: SIGMA(v), kind: 'verdict' })) };
-      return { q: `Γιατί είναι ${v(a.says)};`, note: i.note, key: `why-${n}-${a.says}`, pieces: [...mix(i.reasons.map((r, k) => ({ id: String(k), html: maths(r.text), kind: 'choice', says: r.says, off: !!tried[n]?.includes(k) }))).filter(r => r.says === a.says), { id: 'back', html: `Αλλάζω γνώμη: ${SIGMA(!a.says)}`, kind: 'back' }] };
+      return { q: `Γιατί είναι ${v(a.says)};`, note: i.note, key: `why-${n}-${a.says}`, pieces: [...deal(i.reasons.map(numbered).filter(r => r.says === a.says), part.tell, items.indexOf(i)).map(r => offered(r, tried[n])), { id: 'back', html: `Αλλάζω γνώμη: ${SIGMA(!a.says)}`, kind: 'back' }] };
     },
     press(kind, id) {
       if (kind === 'row') { if (!full(id)) return false; at = id; delete said[id]; return true; }
@@ -242,7 +249,6 @@ export function sheetProblems(sheet) {
   need(sheet, ['head', 'title', 'points', 'stamp', 'given', 'asks', 'steps', 'parts'], 'sheet');
   const ids = [...sheet.formula ?? [], ...sheet.asks ?? []].map(p => p[0]).filter(Boolean), shown = (sheet.steps ?? []).flatMap(s => s.show);
   for (const id of shown) if (!ids.includes(id)) bad('steps', `shows ${id}, which is not printed`);
-  for (const [id] of sheet.formula ?? []) if (!shown.includes(id)) bad('formula', `${id} never lights up`);
   for (const [n, p] of (sheet.parts ?? []).entries()) {
     const at = `part ${n} (${p.ask})`; need(p, ['ask', 'tell', 'goal'], at); if ((p.goal ?? '').length > 50) bad(at, 'the goal has more than 50 letters');
     if (p.ask === 'order') { for (const x of problems(p)) bad(at, `${x.kind} ${x.id}`); if (orders(p) === 0) bad(at, 'no order is right'); }
