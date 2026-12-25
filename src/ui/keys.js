@@ -14,6 +14,8 @@ export const LOUD = pixels(HORN.map((r, y) => r + ['......', '...#..', '.#..#.',
 export const QUIET = pixels(HORN.map((r, y) => r + ['......', '.x..x.', '.x..x.', '..xx..', '..xx..', '.x..x.', '.x..x.', '......'][y]), { x: '#e23a24' });
 /** What was said: a sheet with lines on it, and the corner of a speech bubble. */
 export const SAID = pixels(['kkkkkkkkkkk', 'kccccccccck', 'kckkkkkkcck', 'kccccccccck', 'kckkkkkccck', 'kccccccccck', 'kkkkkckkkkk', '....kck....', '.....k.....'], { k: '#1c1208', c: '#fff2cf' });
+/** The book of the course: red cloth, a ring of gold, the pages at its foot. */
+export const TOME = pixels(['.kkkkkkkkkk', 'kdrrrrrrrrk', 'kdrrryyrrrk', 'kdrryrryrrk', 'kdrryrryrrk', 'kdrrryyrrrk', 'kdrrrrrrrrk', 'kdrrrrrrrrk', 'kdkkkkkkkkk', 'kdccccccck.', '.kkkkkkkkk.'], { k: '#1c1208', d: '#9f241d', r: '#d23a2e', y: '#ffc42b', c: '#fff2cf' });
 const MOUSE = pixels(['.#######.', '#...#...#', '#...y...#', '#...y...#', '#...#...#', '#########', '#.......#', '#.......#', '#.......#', '#.......#', '#.......#', '.#######.'], { y: '#ffc42b' });
 
 /* ---------- What a thumb presses ---------- */
@@ -66,6 +68,7 @@ export const KEYS = `<ul class="keys" aria-label="Χειρισμός">
   <li>${shown('Ποντίκι', MOUSE)}<em>ή</em>${pad('βέλη', ['up', 'left', 'down', 'right'].map(to))}<span>Κάμερα</span></li>
   <li>${key('Space', true)}<span>Άλμα</span></li>
   <li>${key('E')}<span>Άνοιγμα, ομιλία</span></li>
+  <li>${key('B')}<span>Το βιβλίο</span></li>
   <li>${key('Esc')}<span>Παύση</span></li>
   <li>${key('M')}<span>Σίγαση</span></li>
 </ul>
@@ -74,4 +77,5 @@ export const KEYS = `<ul class="keys" aria-label="Χειρισμός">
   <li>${shown('Σύρε το δάχτυλο στην εικόνα', DRAG)}<span>Κάμερα</span></li>
   <li>${shown('Το κουμπί, κάτω δεξιά', SMALL.jump)}<span>Άλμα</span></li>
   <li>${shown('Άγγιξε την εικόνα', TAP)}<span>Άνοιγμα, ομιλία</span></li>
+  <li>${shown('Το κόκκινο βιβλίο, πάνω δεξιά', TOME)}<span>Το βιβλίο</span></li>
 </ul>`;

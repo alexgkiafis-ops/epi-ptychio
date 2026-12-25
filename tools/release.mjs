@@ -51,7 +51,7 @@ await writeFile(join(dist, 'versions.json'), JSON.stringify(versions));
 console.log(`${versions.length} versions, ${have.size} files (${files.length} of the new one)${lost.length ? `. Not found any more: ${lost.join(', ')}` : ''}`);
 if (dry) process.exit(0);
 
-const r = spawnSync('npx', ['vercel', 'deploy', dist, '--prod', '--yes', '--project', 'epi-ptychio', '--scope', 'papertrail4'], { encoding: 'utf8', timeout: 180000 });
+const r = spawnSync('npx', ['vercel', 'deploy', dist, '--prod', '--yes', '--project', 'epi-ptychio', '--scope', 'papertrail4'], { encoding: 'utf8', timeout: 600000 });
 if (r.status !== 0) fail(`vercel: ${(r.stderr || r.error?.message || '').trim().split('\n').slice(-3).join(' ')}`);
 /* What counts is what a player gets: the new version, and every file of every version. */
 let live = false;

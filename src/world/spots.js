@@ -7,6 +7,7 @@ import { BARRIERS, COURSES, GRANNY, THINGS, WORDS } from '../content/talk.js';
 import { SOFAR, ended, through } from '../courses/k25/sofar.js';
 import { save } from '../game/save.js';
 import { CLEANER, DOORS, GRANNY as SEAT, NOTICE_BOARDS, SOUTH, SPAWN, VANS, WET, door, facing } from './layout.js';
+import { box } from '../engine/physics.js';
 
 /** The spot the player is at and turned towards. A spot is a rectangle on the ground, w × d around (x, z), or whoever walks (who).
     `held` is kept a little longer, so it does not flicker. A spot with a y of its own cannot be reached from another floor. */
@@ -33,13 +34,14 @@ const van = id => VANS.find(v => v.id === id), driver = van('driver'), parked = 
 
 /** Granny, the bag, and what is to be done in the yard (docs/places/coast.md, 6.0). She sits on the kerb near the place where the game starts
     and calls nobody: the goal line says to talk to her. Then she tells what has happened, line by line, holds the bag out, and as soon
-    as it has been taken she says where to go. None of it is needed to go through the door: whoever walks past her gets the
-    bag in the village. She never leaves: she sits here and knits for as long as the game lasts, and she is in the other country too
+    as it has been taken she says where to go. Nobody goes to the class without it (user, 25/12/2026): whoever walks past her to the door hears her call
+    after him, sees her hold it out, and the door stays shut until he has it. Whoever has been in the village without it, in an older save, goes in, and
+    has it from her there (lacks). She never leaves: she sits here and knits for as long as the game lasts, and she is in the other country too
     (docs/world.md, «Η γιαγιά που ξέρει»). Whoever comes back from there hears how that can be, then a word for each thing he has got going again,
     and then how he gets back there, or that the road does not go on yet (src/courses/k25/sofar.js). What she knits has a stripe for every region that is done. When the lecture is over it is finished: she gives it to him as she gave him the bag,
     and after the exam she hears how it went (docs/world.md, «Το τέλος», docs/places/hall.md, 7).
     needles: createNeedles() of src/player/scarf.js, or nothing in the tests.
-    → { start(), update(dt), spot, asks: { want, why } of the goal of the moment } */
+    → { start(), update(dt), spot, lacks: he may not go in yet, call(): she calls after him, asks: { want, why } of the goal of the moment } */
 const FAR = 6.5, PAUSE = 1;   /* metres. Whoever has gone this far is not listening any more. Seconds after her last line until she answers again: the E that closed it does not start it anew */
 const K = () => save.course(K25.id);
 /** How far the story is: the sun has set in the other country, he has answered at the board, he has passed the exam and come out. */
@@ -57,6 +59,14 @@ function grannyOf(game, granny, needles = null) {
   const goal = (text, o) => { asks = { want: o?.want ?? null, why: o?.why ?? null }; game.goal(text, o); };
   /** Her lines, each when the one before has been read. done: as soon as line number `last` has been, the last of all if not told. */
   const tell = (id, lines, done, last = lines.length - 1) => game.scene(id, async s => { for (const [i, line] of lines.entries()) { if (!near()) return; await (line.me ? s.say(null, line.me) : s.say(granny, line)); if (i === last) done?.(); } }, { free: true });
+  /** He is at the door without it. The first time the picture shows him where she sits and what she holds out to him: from then on one E takes it. */
+  let calling = false;
+  function call() {
+    if (calling) return;
+    const first = !mem.called, { x, z, yaw } = SEAT, before = (d, turn, y) => ({ x: x + Math.sin(yaw + turn) * d, y, z: z + Math.cos(yaw + turn) * d });
+    calling = mem.called = mem.told = true; game.keep(); granny.offer(true);
+    game.scene('call', async s => { try { if (first) s.look({ from: before(3.9, .3, 1.7), at: before(.4, .3, 1.25) }, { secs: .6 }); await s.say(granny, GRANNY.calls); } finally { calling = false; } }, { free: !first });
+  }
   /** sent: he has heard that she will be on the hill (the coast asks for it). Whoever has been there already is not told. */
   function take() { granny.give(game.hero, () => { takeBag(game); if (!been()) tell('door', GRANNY.then, () => { mem.sent = true; game.keep(); }, 2); }); }
   function put() {
@@ -103,8 +113,8 @@ function grannyOf(game, granny, needles = null) {
     return tell('turn', [turns[Math.min(n, turns.length - 1)]]);
   }
   return {
-    get asks() { return asks; },
-    start() { granny.here(true); granny.has(!hasBag()); granny.offer(offers()); needles?.stripes(done()); needles?.away(answered()); if (holds()) needles?.offer(true); busy = false; },
+    get asks() { return asks; }, get lacks() { return !hasBag() && !been(); }, call,
+    start() { calling = false; granny.here(true); granny.has(!hasBag()); granny.offer(offers()); needles?.stripes(done()); needles?.away(answered()); if (holds()) needles?.offer(true); busy = false; },
     update(dt, time) {
       needles?.update(dt, time);
       if (game.ui.saying) spoken = game.time;
@@ -135,7 +145,10 @@ export function live(game, yard, { needles = null, doors = null } = {}) {
       game.say(says, { who: [code, name].filter(Boolean).join(' · '), voice });
     } };
   };
-  const { x0, x1 } = NOTICE_BOARDS, granny = grannyOf(game, yard.granny, needles), go = () => game.resume(K25.id);
+  const { x0, x1 } = NOTICE_BOARDS, granny = grannyOf(game, yard.granny, needles), go = () => granny.lacks ? granny.call() : game.resume(K25.id);
+  /* Without the bag the two leaves stay where they are, and one bumps into them. They are drawn already, this is only what is solid of them. */
+  const leaves = box(K25.x - K25.w / 2, K25.x + K25.w / 2, K25.z - .3, K25.z, 0, K25.h, { tag: 'door', barrier: K25.id, cam: false });
+  function bar(yes) { const { solids } = yard.world ?? {}; if (!solids || yes === solids.includes(leaves)) return; if (yes) solids.push(leaves); else solids.splice(solids.indexOf(leaves), 1); yard.world.grid = null; }
   const spots = [
     ...DOORS.map(entrance), granny.spot,
     /* The amphitheatre, where the exam is. Its door is on the wall only from the moment the lecture is over: until then the yard is as it always was.
@@ -147,7 +160,7 @@ export function live(game, yard, { needles = null, doors = null } = {}) {
     { ...thing('guard'), x: CLEANER.x, z: CLEANER.z, reach: CLEANER.x - WET.x0 + 1 }
   ];
 
-  let open = false, ajar = 0, shown = null;
+  let open = false, ajar = 0, shown = null, called = false, last = -99;   /* called: she has, since he came to the door. Before he touches it, so that it is never just a locked door. last: when. Whoever goes on pushing does not hear it at once again */
   return {
     ...yard, spots, sounds: new URL('../courses/k25/yard/sounds.js', import.meta.url), probe: { get asks() { return granny.asks; } },
     /** Whoever comes back from a course steps out of its own door. */
@@ -160,23 +173,24 @@ export function live(game, yard, { needles = null, doors = null } = {}) {
       const [fx, fz] = facing[d.face];
       return { x: d.x + fx * OUT, z: d.z + fz * OUT, yaw: Math.atan2(fx, fz) };
     },
-    start() { granny.start(); if (doors?.group) doors.group.visible = answered(); if (answered()) game.fetch('k25/hall'); },
+    start() { granny.start(); bar(granny.lacks); called = false; if (doors?.group) doors.group.visible = answered(); if (answered()) game.fetch('k25/hall'); },
     update(dt, time, who) {
       if (game.mode !== 'title') granny.update(dt, time);
-      const away = Math.hypot(who.x - K25.x, who.z - K25.z), was = open;
-      open = away < (open ? 4.6 : 3.4);
+      const away = Math.hypot(who.x - K25.x, who.z - K25.z), was = open, shut = granny.lacks;
+      bar(shut); open = !shut && away < (open ? 4.6 : 3.4);
+      if (!shut || away > 8) called = false; else if (away < 4 && !called && game.mode !== 'title' && !game.ui.saying) { called = true; last = game.time; granny.call(); }
       if (open !== was) { game.sound(open ? 'open' : 'close', K25); if (open) game.fetch('k25'); }
       ajar += ((open ? 1 : 0) - ajar) * (1 - Math.exp(-dt * 7));
       yard.setDoor('k25', ajar);
       game.audio.near(Math.max(0, Math.min(1, (8.5 - away) / 5.5)));
-      if (who.z < K25.z - .25 && Math.abs(who.x - K25.x) < K25.w / 2) go();
+      if (!shut && who.z < K25.z - .25 && Math.abs(who.x - K25.x) < K25.w / 2) go();
       /* The glass tube over the door of Κ25 fills as the class gets on. The pile of old desks stays as it is. */
       const now = game.progress('k25');
       if (now !== shown) { shown = now; yard.setBar?.(now.bar); }
       yard.update(dt, time, who);
     },
     on: {
-      insist(e) { if (!game.ui.saying || game.about !== e.barrier) bark(e.barrier); },
+      insist(e) { if (e.barrier === K25.id) { if (!game.ui.saying && game.time - last > 9) { last = game.time; granny.call(); } } else if (!game.ui.saying || game.about !== e.barrier) bark(e.barrier); },
       slip() { bark('slip'); yard.guard.scold(); }
     }
   };
