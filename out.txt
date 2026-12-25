@@ -1,0 +1,15 @@
+    2.5 s  begin                    yard, at -4.6, 1.4
+           ▶ Μίλα στη γιαγιά σου, δίπλα στα δέντρα
+    4.7 s  travel k25/land-deck     k25/land-deck, at -58.4, 8.1
+           ▶ (no goal)
+           → k25/land-deck
+           ! warning: Ελευθερία was put at -66.3, 1.95, height 24, where something solid is: it stands beside it, at -65.86, 1.95
+    5.9 s  wait 1.2
+    5.9 s  run show('bbbaaa'); game.frame(room.rope.frame, .01)
+    6.7 s  wait 0.8
+    6.7 s  shot w-bbbaaa            C:\Users\alexg\AppData\Local\Temp\epi-far\place-4\.far\out\0\w-bbbaaa.png   143 objects, 31697 triangles   TOO MANY (docs/rules.md: 300 and 30000)
+    6.7 s  run show('bbbbaaba', true)
+    7.5 s  wait 0.8
+    7.5 s  shot w-eight             C:\Users\alexg\AppData\Local\Temp\epi-far\place-4\.far\out\0\w-eight.png   147 objects, 31779 triangles   TOO MANY (docs/rules.md: 300 and 30000)
+
+Done in 14.3 s, 805 MB.
