@@ -16,6 +16,8 @@ steps.generateMipmaps = false;
 /* Where one sun and one light of the sky are all there is, and that is everywhere so far, a dot needs only its picture, its step of light and two colours. three.js asks for a dozen uniforms, and
    without a graphics card each of them costs as much as the picture (steady.js): with the lens close behind him the pigeon alone was an eighth of the whole. */
 const ONE = 'NUM_DIR_LIGHTS == 1 && NUM_POINT_LIGHTS == 0 && NUM_SPOT_LIGHTS == 0 && NUM_HEMI_LIGHTS == 0 && defined(OPAQUE)';
+/** So many metres from the lens the black line of somebody has dissolved (at detail.reach 1): from there on it is as wide as his arm. Whoever wants to save it takes `line` away from there on, and nobody sees it. */
+export const LINED = 40;
 export function toon(map) {
   const m = new THREE.MeshToonMaterial({ map, gradientMap: steps, fog: false });
   m.onBeforeCompile = s => {
@@ -73,6 +75,6 @@ export function rig(joints, parts, { line = .022, tall = 2.6 } = {}) {
     return m;
   };
   const body = add(share({ position: [pos, 3], normal: [nor, 3], uv: [uv, 2], ...skin }), toon(map));
-  const outline = add(share({ position: [pos, 3], normal: [soft, 3], ...skin }), ink({ line }));
+  const outline = add(share({ position: [pos, 3], normal: [soft, 3], ...skin }), ink({ line, gone: LINED }));
   return { root, joints: bone, body, line: outline, triangles: n / 3 };
 }

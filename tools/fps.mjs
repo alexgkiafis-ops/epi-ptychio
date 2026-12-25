@@ -8,7 +8,7 @@
                                                               and half as long again as the usual one. --profile: which code was at work in those
      … node tools/fps.mjs k25/coast --beside --at=…           with the places behind its passages made ready first, and the passages left in place: near one of them the next place is drawn as well
                                                               (docs/engine.md, «Περάσματα»). Stand where no passage is, or he is taken over
-   Options  --reach=1…2.5  use a sharp picture at this distance    --root=<folder>  another copy of the game (one with src and node_modules), to compare    --rounds=5 --frames=16  how often
+   Options  --reach=1…2.5  how far one sees: 1.6 as everybody, 2.5 as in a sharp picture, which it then is (--lines=normal: not)    --root=<folder>  another copy of the game (one with src and node_modules), to compare    --rounds=5 --frames=16  how often
             --gpu  this computer's own graphics card    --all  everything in the country is lit    --mem='{"entered":true}'  what the place remembers, for one that is heavier later on. For several places: --mem='{"k25/coast":{"bridge":true},"k25/plain":{…}}'
 
    ms      one frame, from the first line of code until it is really painted: the median, and the worst of all. Below 16.7 there is room for 60 fps
@@ -25,7 +25,7 @@ import { ROOT, launch, sleep } from './browser.mjs';
 import { RULER, VIEWS, WAYS } from './fps.list.mjs';
 
 const args = process.argv.slice(2), opt = Object.fromEntries(args.filter(a => a.startsWith('--')).map(a => { const [, k, v] = a.match(/^--([^=]+)=?([^]*)$/); return [k, v]; }));
-const reach = Number(opt.reach ?? 1);
+const reach = Number(opt.reach ?? 1.6), LINES = opt.lines ?? (reach > 1.6 ? 'sharp' : 'normal');   /* 1.6 in 360 lines is what a weak computer has (src/engine/pace.js) */
 if (!(reach >= 1 && reach <= 2.5)) throw new Error('--reach must be between 1 and 2.5');
 const words = args.filter(a => !a.startsWith('--') && a !== 'gpu'), gpu = 'gpu' in opt || args.includes('gpu'), root = resolve(opt.root ?? ROOT), ROUNDS = +(opt.rounds ?? 5), FRAMES = +(opt.frames ?? 16);
 const { serve } = await import(pathToFileURL(join(root, 'tools/browser.mjs')));
@@ -111,7 +111,7 @@ async function open(place, { still = true } = {}) {
   await page.run(`(${PAGE})()`);
   if ('all' in opt) await page.run(() => { try { game.shared.lit = Object.fromEntries(['lighthouse', 'tolls', 'train', 'mills', 'cable', 'lights', 'tower'].map(k => [k, true])); } catch { /* the yard has none */ } });
   if (opt.mem && place !== 'yard') await remember(page, place);
-  await page.run(async (place, lines) => { game.settings.lines = lines; game.pace.reset(lines); game.begin(); await new Promise(r => setTimeout(r, 300)); if (place !== 'yard' && !await game.travel(place)) throw new Error(`Nobody arrives in ${place}`); }, place, 'reach' in opt ? 'sharp' : 'normal');
+  await page.run(async (place, lines) => { game.settings.lines = lines; game.pace.reset(lines); game.begin(); await new Promise(r => setTimeout(r, 300)); if (place !== 'yard' && !await game.travel(place)) throw new Error(`Nobody arrives in ${place}`); }, place, LINES);
   if ('beside' in opt && place !== 'yard') await page.run(async () => { fps.beside = true; for (const p of game.place.passages ?? []) await Promise.race([game.prepare(p.to), new Promise(r => setTimeout(r, 150000))]); });
   if (still) { await sleep(1500); await page.run('fps.hold(), fps.arrived = { x: game.hero.x, y: game.hero.y, z: game.hero.z, yaw: game.camera.yaw * 180 / Math.PI, pitch: 6 }'); }
   return page;

@@ -62,7 +62,7 @@ import { FIELD } from '../land/far/folk.js';
 import { RICKS, gateway } from '../land/far/gateway.js';
 import { STRAND } from '../land/far/strand.js';
 import { crowd } from '../land/far/people.js';
-import { createBuilder, createStill } from './built.js';
+import { createBuilder, createStill, whole } from './built.js';
 import { C, bake, createGlow, createLook, createShade, createWheat } from './look.js';
 import { createProps, moved } from './props.js';
 import { bare, createShore, ground, pictures } from './shore.js';
@@ -126,11 +126,10 @@ export async function createRoom(game) {
   const far = createCountry('k25/plain', { scene, lit: () => game.shared?.lit ?? {} });
 
   await rest();
-  /* What stands still: a few things to draw, and of each only what is in the picture (built.js). What is small is drawn only from as near as one can make it out: NEAR metres, or as many as it says. */
-  const b = createStill({ bake }), NEAR = 30, small = { add(sh, material, o = {}) { b.add(sh, material, { reach: NEAR, ...o }); return small; } }, K = { far: b, near: small };
-  const put = (parts, x = 0, y = 0, z = 0, turn = 0, size = 1) => { const m = pose(x, y, z, turn, size); for (const p of parts) b.add(p.s, mat[p.m], { at: m, tint: p.tint, line: p.line, lit: p.lit, reach: p.fine === true ? NEAR : p.fine || 0 }); };
-  /** The same for what is small and stands about: all of it is drawn only from near. far: metres */
-  const set = (parts, x, y, z, turn, size, far_ = 34) => put(parts.map(p => ({ ...p, fine: p.fine ? Math.min(NEAR, far_) : far_ })), x, y, z, turn, size);
+  /* What stands still: a few things to draw, and of each only what is in the picture (built.js). What is small goes when it is a few dots large, the parts of one thing together: what belongs to a house as if it were SILL metres */
+  const b = createStill({ bake }), SILL = .7, small = { add(sh, material, o = {}) { b.add(sh, material, { whole: SILL, ...o }); return small; } }, K = { far: b, near: small };
+  const put = (parts, x = 0, y = 0, z = 0, turn = 0, size = 1) => { const m = pose(x, y, z, turn, size), all = whole(parts) * size; for (const p of parts) b.add(p.s, mat[p.m], { at: m, tint: p.tint, line: p.line, lit: p.lit, whole: all }); };
+  const set = put;   /* what is small and stands about. It had a distance of its own, and sprang up before one's feet */
   /** Many of one thing that move or go, as one thing to draw. */
   const instanced = (parts, n, material, to, name) => { const k = batch(bake); for (const p of parts) k.add(p.s, material, { tint: p.tint, lit: p.lit ?? true }); const m = new THREE.InstancedMesh(k.build().children[0].geometry, material, n); m.name = name; m.frustumCulled = false; to.add(m); return m; };
   /** A thing that moves: a group of its own. */
@@ -645,7 +644,7 @@ export async function createRoom(game) {
       const eye = game.view?.camera.position, close = (x, z, metres) => { const r = metres * detail.reach; return Math.hypot(hx - x, hz - z) < r || !!eye && Math.hypot(eye.x - x, eye.z - z) < r; };   /* near him, or near the lens: some pictures are taken where he is not */
       shore.update(time, close);
       /* What is written small is there only for whoever is near it. Looked at four times a second. */
-      if (tick !== seen) { seen = tick; outlined(game.view?.camera.position ?? { x: hx, z: hz }); for (const l of labels) { const on = Math.hypot(hx - l.x, hz - l.z) < (l.on ? 34 : 30) * detail.reach && !(l.goes && game.shared?.lit?.train); if (on !== l.on) { l.on = on; l.t.show(on); } }
+      if (tick !== seen) { seen = tick; outlined(game.view?.camera.position ?? { x: hx, z: hz }); for (const l of labels) { const on = Math.hypot(hx - l.x, hz - l.z) < (l.on ? 50 : 46) * detail.reach && !(l.goes && game.shared?.lit?.train); if (on !== l.on) { l.on = on; l.t.show(on); } }
         const went = !!game.shared?.lit?.train, i = solids.indexOf(goodsSolid); shipped = went; flour.visible = went; if (went === i >= 0) { if (went) solids.splice(i, 1); else solids.push(goodsSolid); world.grid = null; } }
       const was = train.at, standing = !train.moving; train.update(dt, time, who); if (train.moving || standing !== !train.moving || was !== moored) { if (was !== moored && !train.moving) unloaded(was !== 'wait'); moored = train.at; shut(); far.show?.('train', false); if (stones.some(s => s.on === 'wagon')) placeStones(); }
       crane(dt); carry(dt); roll(dt, Math.hypot(hx - TRAY.x, hz - TRAY.z));

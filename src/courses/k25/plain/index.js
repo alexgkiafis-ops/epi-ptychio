@@ -49,6 +49,7 @@
      sides(west, east, round)                        → a function for people(): where grandma stands beside a drawing, on the side where he is. round: the corners from west to east, so that she never walks across it
      views                                           pictures that more than one needs: driver, at his window, wherever the train stands
      pause(secs)                                     so many seconds of the game */
+import { LINED } from '../../../engine/rig.js';
 import { slices } from '../../../game/next.js';
 import { detail, trial } from '../../../engine/pace.js';
 import { fades } from '../../../engine/batch.js';
@@ -441,14 +442,14 @@ export async function createPlace(game) {
   function far(he) {
     const his = !framed || !!framed.frame, eye = game.view.camera.position, about = (p, r) => near(p, he, r * detail.reach) || near(p, eye, r * detail.reach);
     for (const [k, a] of Object.entries(WHO)) if (a?.model?.root && k !== 'driver' && !farm.who[k] && !fishers.who[k]) {
-      const { root, line } = a.model, metres = FAINT.includes(k) ? 34 : 54;
+      const { root, line } = a.model, metres = 64;
       root.visible = (k !== 'marina' || !!mem.entered) && about(a, metres + (root.visible ? 4 : 0)) && (his && near(a, he, 8) || k === speaker || !room.hides(a, a.tall + .4));
       a.distant = detail.reach > 1 && !near(a, eye, metres) && !near(a, he, metres);
-      line.visible = near(a, eye, (line.visible ? 27 : 25) * detail.reach);
+      line.visible = near(a, eye, LINED * detail.reach);
     }
     fishers.update(he, eye, room.hides);
     if (speaker === 'driver') WHO.driver.model.root.visible = true;   /* the picture shows him, however far away he is */
-    for (const t of laid) t.group.visible = !framed?.bare && about(middle(t), t.group.visible ? 36 : 32);   /* flat on the ground: from further away a circle is two dots high */
+    for (const t of laid) t.group.visible = !framed?.bare && about(middle(t), t.group.visible ? 54 : 50);   /* flat on the ground: from further away a circle is two dots high */
   }
   /* Give every trial the same starting picture, including what was already near enough to stay. */
   let prior;

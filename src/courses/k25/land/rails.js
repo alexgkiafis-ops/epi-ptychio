@@ -39,7 +39,7 @@ import { TRACK, chain, createNet, createWalk, picture, point, round, route, spel
 const T = TRACK, MOST = 56, LEFT = MOST + 6, TRAIN = MOST + 7, DISCS = 6;   /* in the list of states: the edges, then six discs, the > and the track of the train */
 const GAUGE = .3, SLEEPER = { long: .54, wide: .1, high: .06, every: .5 }, RAIL = { wide: .034, high: .125 }, TOP = .05;   /* halves of what is wide or long. TOP: of a disc */
 const PLATE = { high: .15, sink: .045 }, WAGON = 1.46, OFF = 1.75;   /* WAGON: from one to the next. OFF: from the outermost bed to the track of the train: whoever stands on the line hides nothing of it */
-const NEAR = 18, FAR = 90;   /* metres: from here on the rails are only painted on their bed, and nothing at all is drawn */
+const NEAR = 26, SIGNS = 70, FAR = 130;   /* metres: from here on the rails are only painted on their bed, and nothing at all is drawn */
 const clock = { value: 0 }, colour = c => new THREE.Color(c), ease = (now, to, dt, speed) => { const v = now + (to - now) * (1 - Math.exp(-dt * speed)); return Math.abs(v - to) < .002 ? to : v; };
 
 /* ---------- What lies on the ground is one thing to draw, or two for whoever is near ---------- */
@@ -340,7 +340,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     const c = net.world((net.box.x0 + net.box.x1) / 2, (net.box.y0 + net.box.y1) / 2), off = who ? Math.max(0, Math.hypot(who.x - c.x, who.z - c.z) - (net.box.x1 - net.box.x0) / 2) : 0, blink = .5 + .5 * Math.sin(time * 6.5);
     feel(who);
     const g = going; if (g && runs) { runs.s += dt * 8 * net.s; if (runs.s >= g.to) { runs.s = g.to; finish(); } }
-    k = ease(k, seen ? 1 : 0, dt, 9); m.uniforms.alpha.value = solid.uniforms.alpha.value = k; group.visible = off < FAR * detail.reach && k > .01; near.visible = off < (NEAR + 22) * detail.reach; iron.visible = off < NEAR * detail.reach; paint.visible = !iron.visible;
+    k = ease(k, seen ? 1 : 0, dt, 9); m.uniforms.alpha.value = solid.uniforms.alpha.value = k; group.visible = off < FAR * detail.reach && k > .01; near.visible = off < SIGNS * detail.reach; iron.visible = off < NEAR * detail.reach; paint.visible = !iron.visible;
     write();
     /* Each piece is laid from its beginning, and the next one begins when the one before it lies. */
     let first = true, left = 0; for (const e of net.edges) left += Math.max(0, e.length / net.s + 1 - grown.get(e.key));

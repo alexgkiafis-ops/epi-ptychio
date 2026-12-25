@@ -5,6 +5,7 @@
      createShore   builds with the room's still things and shadows. update(time, close) rocks the boats and lets the smoke rise.
      createFishers(game, room.shore)   who, spots(tell), speak(id, tell), update(he, eye, hides) for index.js
    Metres of the plain. All the little pictures of the boats and the catch share one sheet. */
+import { LINED } from '../../../engine/rig.js';
 import * as THREE from 'three';
 import { box, circle, turned } from '../../../engine/physics.js';
 import { block, loft, pose, shape } from '../../../engine/shapes.js';
@@ -260,7 +261,7 @@ export function createShore({ scene, b, mat, at, T, house, band, lay, solids, ca
   const smoke = createSteam(6); smoke.mesh.name = 'grill smoke'; scene.add(smoke.mesh);
   smoke.mesh.geometry.boundingSphere = new THREE.Sphere(V(fire, 2.9, table), 2); smoke.mesh.frustumCulled = true;
   ticking.push((time, close) => {
-    smoke.mesh.visible = close(fire, table, 40);
+    smoke.mesh.visible = close(fire, table, 75);
     if (smoke.mesh.visible) for (let i = 0; i < 6; i++) {
       const t = (time * .45 + i / 6) % 1;
       smoke.set(i, fire + 1.18 * t * t + .13 * Math.sin(i * 7 + t * 9), 1.89 + t * 1.95, table + .12 * Math.cos(i * 4 + t * 5), .12 + t * .36, t, .87);
@@ -330,9 +331,9 @@ export function createFishers(game, { sit, mend, rod, nets }) {
     update(he, eye = he, hides = null) {
       for (const [id, a] of Object.entries(who)) {
         const { root, line } = a.model, from = p => Math.hypot(a.x - p.x, a.z - p.z), d = Math.min(from(he), from(eye));
-        root.visible = speaking === id || d < (54 + (root.visible ? 4 : 0)) * detail.reach && !hides?.(a, a.tall + .4);
-        a.distant = detail.reach > 1 && d > 54;
-        line.visible = from(eye) < (line.visible ? 27 : 25) * detail.reach;   /* further from the lens an outline is thinner than a dot */
+        root.visible = speaking === id || d < (64 + (root.visible ? 4 : 0)) * detail.reach && !hides?.(a, a.tall + .4);
+        a.distant = detail.reach > 1 && d > 64;
+        line.visible = from(eye) < LINED * detail.reach;
       }
       rod.mesh.visible = captain.model.root.visible;
     }
