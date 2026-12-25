@@ -2,30 +2,34 @@
    exam writes them: what it reads, what it takes off the stack, what it puts on. ε is ''. He walks it, or somebody feeds it a word from outside. It never says what is right, it only does what
    a stack machine does. Without a picture, for the tests: stackhands.js. The whole of it in Node: test/stack-feed.test.js. Try it: ?place=k25/land-mountain
 
-     const m = createStacker(game, machine, { y, pile, post, on, silent, legend });   scene.add(m.group), world.solids.push(...m.solids), m.spots, m.update(dt, time, who)
+     const m = createStacker(game, machine, { y, pile, post, see, also, on, silent, legend });   scene.add(m.group), world.solids.push(...m.solids), m.spots, m.update(dt, time, who)
        machine   as src/theory/pushdown.js: { id, alphabet: ['a', 'b'], stack: ['a'], states: [{ id, name, x, z?, y, loop }], start, finals,
                  moves: [['q_0', 'a', '', 'q_0', 'a'], …] }, and face, r, post as for createFloor (there too y of a state is the z of the world)
-                 A cell that is null is a «?» which the player writes (see Writing)
+                 A cell that is null is a «?» which the player writes (see Writing). Discs 6.5 m apart give the plates their full size, nearer than that they are narrower
        pile      { x, z, y, face, most } → the pile is built and is m.pile. Or one that is there already, of true things (pile.js says which calls it needs): it is only moved from here, and
                  the place draws it, updates it and adds its solids. Left out: a pile without a picture
+       see also  what else belongs into m.frame, as for createFloor. The pile does, as well as the discs
        legend    true: a plate without an arrow in front of the drawing that says what the three cells are: «διαβάζει», «βγάζει», «βάζει». { x, z }: there
        An arrow is told as { i, from, to, read, out, in }: i is its place in machine.moves. Where an arrow is asked for, i or [from, read] will do
        on        ready(id)   press(arrow)   the plate goes down, and the stack changes with it     back(arrow)   he went back, and so did the stack
                  step({ …arrow, n, left, word, stack })   he has arrived. n: letters read, left: those still to come, stack: from the bottom up
                  end({ word, left, at, stack, final, empty, yes })   the word is over: final and empty are the two things, yes is both (and nothing left)
-                 shut({ arrow })      he has stepped on one that is shut (may): its plate stays up, nothing is read, he is back on his disc. The place says why
-                 wrong({ kind, … , at, want })   'stack': { arrow, top } the right letter, but the stack has not on top what the plate takes off (top: null, it is empty)
+                 shut({ arrow })      he went for one that is shut (may): its plate stays up, nothing is read, he is back on his disc. Every time he tries. The place says why
+                 wrong({ kind, … , at, want })   'stack': { arrow, top } the right letter, but the stack has not on top what the plate takes off (top: null, it is empty). He is back on his disc
                                       'letter' { arrow }   'disc' { to }   'away' { arrow } it begins at another disc   as in a floor
                  stuck({ at, want, left, stack, arrow })   with 'stack' or without any arrow: from here nothing can be read. It is for the place to call m.end()
-                 push(symbol, back)  pop(symbol, back)   the pile has just moved by one, whoever moved the machine. back: a letter was taken back, so this thing goes to where it had come from
+                 push(symbol, back)  pop(symbol, back)   the pile has just moved by one, whoever moved the machine. back: a letter was taken back, so this thing goes to where it had come from.
+                                      What is there at once (walk, put, more than two things together) is not told
                  cell({ i, cell, sign })  write({ i, cells })
    Walking   m.walk('aabb', { from, stack = [] })   he reads this word. It is over with its last letter, unless an arrow with ε can still be taken: such a one may be taken whenever the stack
                                       allows it
              m.walk(null, { begun, once })   he walks as he likes, and what he walks is the word. m.end() ends it, and he may go on from there, or nothing more is read, if once is true.
                                       begun: 'aaa', as far as he had come. In the middle of an arrow m.end() counts as soon as he is at the end of it
-             As on a floor an arrow takes him, from where he steps off his disc or onto any part of it, in two hops: to the plate (press) and to its disc (step)
+             As on a floor an arrow takes him, from where he steps off his disc or onto any part of it, in two hops: to the plate (press) and to its disc (step). If it is the only one that is
+             open he need only go more or less its way
              m.may({ shut: [['q_0', 'b']] })   these arrows are shut and lie there dull, all others are open. []: none is shut
-             m.rest()   m.reading → null or { free, word, i, letter, left, at, ready, pressed, led, over, yes, stack, open: [arrows he may take now] }
+             m.rest()   nobody reads any more. A pile that was built here is empty then. True things stay where they lie, until walk() or put() needs them otherwise
+             m.reading → null or { free, word, i, letter, left, at, ready, pressed, led, over, yes, stack, open: [arrows he may take now] }
    Fed       A word that hangs somewhere else, letter by letter, while nobody walks: the rope of the cable car. The machine is always as it is after the whole of that word, so what is taken
              back is as it was, whatever came in between
              m.feed('b')   the lantern goes over the arrow that reads it, and the pile moves with it. No arrow: it stands and is dark, until this letter is taken back
@@ -35,10 +39,11 @@
              A machine that has a choice is on the way that accepts, or else on the one that gets furthest, and may have to go back for it
    Alone     await m.run('aabb', { from, each, fast })   the lantern reads it → { word, left, at, stack, final, empty, yes, stuck, path: [ids] }   each(arrow, n, stack): after every arrow
              m.lamp(id | null)   m.lit  the disc it stands on   m.burns  is it there, and alight      m.hurry()  whatever moves is there at once
-             Whoever moves the machine last is the only one who does: a run that something else has overtaken only gives its answer
+             Whoever moves the machine last is the only one who does: a run that something else has overtaken only gives its answer, and whoever is on his way along an arrow comes down where this
+             hop ends, and nothing is read
    Seen      show  dim  hint  blame  name  sand  light  sign  hang  where  inside  frame  drawing   as in a floor, where an arrow is { arrow: i }. where({ pile: true }), where({ lantern: true })
-             m.says  'yes', 'no' or null: what the post shows
-             m.cell(i, 0 | 1 | 2 | null)   this cell of the plate has a yellow ground while somebody talks about it     m.plates('none' | 'cells')   all plates
+             m.says  'yes', 'no' or null: what the post shows, also where there is no post
+             m.cell(i, 0 | 1 | 2 | null)   this cell of the plate has a yellow ground while somebody talks about it, and its word in the legend     m.plates('none' | 'cells')   all plates
    Writing   m.write(i | null)   the plate is open: m.panel() has the symbols as buttons, one cell after the other (on.panel(): it is another now). on.write when all three are there. m.may({ write: true }):
              E at a plate with cells of the player's does the same     m.choose(sign)   m.text()  m.load(text)  m.clear()   what the player wrote, as one text
              m.machine   { alphabet, stack, states: [ids], start, finals, moves } as it lies there, for src/theory/pushdown.js
@@ -61,9 +66,9 @@ const DULL = new THREE.Color('#5a5370'), CLEAR = new THREE.Color('#ffffff');   /
 
 export function createStacker(game, machine, { y = 0, pile: place = null, post, see = [], also = [], on = {}, silent = false, legend = false } = {}) {
   const theirs = !!place?.push, pile = place === null ? { ...nothing, items: [] } : theirs ? place : createPile(game, { id: machine.id, y, face: (machine.face ?? Math.PI) + Math.PI, silent, ...place });
-  /* The pile belongs into the picture as much as the discs: its foot is read with them, and the first things on it are not cut off. */
-  const at = pile.where, face = machine.face ?? Math.PI, foot = at ? [-.8, .8].map(d => [(at.z * Math.sin(face) - at.x * Math.cos(face)) + d, -(at.x * Math.sin(face) + at.z * Math.cos(face)) + .5, ['pile']]) : [];
-  const ids = machine.moves.map((_, i) => key(i)), plan = createPlan({ ...machine, alphabet: ids, miss: [] }, { y, post: post === undefined ? machine.post : post, see: [...see, ...at ? [{ x: at.x, z: at.z, up: Math.min(2.2, at.y - y - .7) }] : []], also: [...also.map(f => f.plan), { marks: foot }] });
+  /* The pile belongs into the picture as much as the discs: its foot is read with them, on the page as plan.js has it, and the first things that lie on it are not cut off. */
+  const at = pile.where, face = machine.face ?? Math.PI, sin = Math.sin(face), cos = Math.cos(face), sides = at ? [-.8, .8].map(d => ({ x: at.x - d * cos, z: at.z + d * sin, up: Math.min(2.2, at.y - y - .7) })) : [];
+  const ids = machine.moves.map((_, i) => key(i)), plan = createPlan({ ...machine, alphabet: ids, miss: [] }, { y, post: post === undefined ? machine.post : post, see: [...see, ...sides], also: [...also.map(f => f.plan), { marks: sides.map(p => [p.z * sin - p.x * cos, .5 - p.x * sin - p.z * cos, ['pile']]) }] });
   const { r, states } = plan, s = Math.max(plan.s, .6), room = Math.min(...machine.moves.map(([p, , , q]) => p === q ? Infinity : (plan.way(p, q)?.length ?? Infinity) - .75 * plan.size.head.long));   /* most of the point of an arrow is seen beside its plate */
   const size = { w: 3 * Math.max(SMALL * s, Math.min(CELL * s, room / 3)), h: HIGH * s }, plates = cellplan(plan, machine.moves, size), look = createLook(game, plan), view = createView(game, plan);
   const tell = (what, ...e) => on[what]?.(...e), noise = (what, at, o) => { if (!silent) game.sound?.(what, { ...at && { x: at.x, z: at.z }, ...o }); };
