@@ -1,7 +1,7 @@
 /* Does one see where one region ends and the next begins? He walks over a passage and back, looking ahead and looking back, and every frame is held against the one before.
      tools/turn.sh node tools/seam.mjs <folder>                      k25/coast → k25/plain, the bridge: 30 m before the line to 30 m behind it, both ways, both looks
      … node tools/seam.mjs <folder> --runs=there-ahead,back-behind   only these of there-ahead, there-behind, back-ahead, back-behind
-   Options  --root=<folder>  another copy of the game, to compare    --metres=30  --step=.5    --lines=sharp | normal | low    --weak  one core and no graphics card, as tools/fps.mjs
+   Options  --root=<folder>  another copy of the game, to compare    --metres=30  --step=.5    --lines=sharp | normal | low    --reach=1…2.5  as tools/fps.mjs    --weak  one core and no graphics card, as tools/fps.mjs
             --from=k25/coast --to=k25/plain    --mem='{…}'  what the first place has to remember so that the way is open (for the coast it is known here)
 
    What it writes into the folder, for each run
@@ -93,7 +93,7 @@ const PAGE = () => {
 };
 
 /* ---------- Out here ---------- */
-const site = await serve(), chrome = await launch({ lines: opt.lines ?? 'sharp', ...(weak ? { gpu: false, cores: '0,1', memory: '3G' } : {}) }), p = await chrome.page(`${site.url}?fast`);
+const site = await serve(), chrome = await launch({ lines: opt.lines ?? 'sharp', reach: +(opt.reach ?? 1), ...(weak ? { gpu: false, cores: '0,1', memory: '3G' } : {}) }), p = await chrome.page(`${site.url}?fast`);
 const png = (name, url) => writeFile(join(folder, name), Buffer.from(url.split(',')[1], 'base64'));
 const num = (v, n = 6, d = 2) => v.toFixed(d).padStart(n);
 let bad = 0;
