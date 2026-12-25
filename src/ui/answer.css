@@ -20,6 +20,7 @@
 .exam-sheet.answer-sheet.bare:not([data-phase=read]) .words{display:none}
 .exam-sheet.answer-sheet:not([data-phase=read]) .words{grid-area:2/1/3/3;flex-flow:row wrap;align-items:baseline;gap:0 1.4rem;padding-bottom:.45rem;border-bottom:.1rem dashed rgba(42,32,24,.35)}
 .exam-sheet.answer-sheet:not([data-phase=read]) .asks:not([hidden]){display:block;margin:0;font-size:1.12rem;line-height:1.35;animation:none}
+.exam-sheet.answer-sheet.holds:not([data-phase=read]) .given{display:block;font-size:1.05rem;line-height:1.3}
 .answer-sheet .lines{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.3rem;margin:0;padding:.2rem .5rem .4rem 0;list-style:none;font-size:1.22rem;line-height:1.42;scrollbar-width:thin;scrollbar-color:rgba(42,32,24,.4) transparent}
 .answer-sheet .lines li{position:relative;padding:.12rem 2.1rem .16rem .6rem;border-left:.22rem solid transparent}
 .answer-sheet .lines .ink{color:var(--pen);font-weight:500}
@@ -77,8 +78,10 @@
 .answer-sheet .bits{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:.45rem;padding:.25rem .5rem .35rem .25rem;scrollbar-width:thin;scrollbar-color:rgba(42,32,24,.4) transparent}
 .answer-sheet .bits:empty{display:none}
 #ui .answer-sheet .bits button{display:flex;align-items:baseline;gap:.6rem;flex:none;padding:.42rem .8rem .5rem;background:#fff8e2;border:.12rem solid var(--ink);box-shadow:.14rem .14rem 0 rgba(28,18,8,.35);color:var(--typed);font:500 1.14rem/1.36 Commissioner,system-ui,sans-serif;text-align:left;cursor:pointer}
+#ui:where([data-hands=touch]) .answer-sheet .bits button{min-height:44px;align-items:center}
 #ui .answer-sheet .bits kbd{flex:none;height:1.3rem;min-width:1.3rem;background:var(--ink);color:var(--yellow);box-shadow:none;font-size:1rem}
 #ui .answer-sheet .bits .off{opacity:.5;text-decoration:line-through;box-shadow:none;cursor:default}
+.answer-sheet[data-ask=gap] .bits .off{order:1}   /* behind those that are left: where there is little room, it is the tried one that lies below the edge */
 #ui .answer-sheet .bits .verdict{font-size:1.5rem;font-weight:700}
 #ui .answer-sheet .bits .back{background:none;box-shadow:none;border-style:dashed}
 .answer-sheet[data-ask=grammar] .bits{flex-flow:row wrap}
@@ -87,6 +90,7 @@
 .exam-sheet.answer-sheet .now:is(div){opacity:1}
 #ui .answer-sheet .now button.quiet{min-height:2.5rem;background:none;border:.12rem solid rgba(42,32,24,.55);font-size:1.25rem}
 #ui .answer-sheet .now button.quiet:first-child{margin-right:auto}
+#ui[data-hands=touch] .answer-sheet .now button.quiet{min-height:44px}
 #ui[data-hands=keys] .answer-sheet .at{outline:.22rem solid #c98a12;outline-offset:.06rem}
 [data-hands=touch] .answer-sheet kbd,#ui[data-hands=touch] .answer-sheet .bits kbd{display:none}
 
@@ -100,6 +104,8 @@
   .exam-sheet.answer-sheet.beside[data-phase=read]{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
   .answer-sheet.beside[data-phase=read] .do{grid-area:3/1}
   .answer-sheet.beside[data-phase=said] .lines{font-size:1.2rem;max-height:none}
+  .answer-sheet.beside .notes{gap:.4rem 1rem;margin-top:.6rem;font-size:1.32rem}
+  .answer-sheet.beside .notes b{max-width:9rem;white-space:normal}
   .answer-sheet.beside:not(.told):not([data-phase=read]) .tell{display:none}
 }
 
@@ -149,7 +155,7 @@
 }
 
 /* ---------- Written, and read again from its card on «Πρόοδος» (finished() in answer.js) ---------- */
-.exam-sheet.answer-sheet.written{display:flex;width:min(46rem,100%);margin:0 auto;padding:1.2rem 1.8rem 1.6rem}
+.exam-sheet.answer-sheet.written{inset:auto;display:flex;width:min(46rem,100%);margin:0 auto;padding:1.2rem 1.8rem 1.6rem}
 .answer-sheet.written .words{margin:0;padding:0;overflow:visible}
 .answer-sheet.written[data-phase=read] .lines{display:flex;overflow:visible;padding:0}
 .answer-sheet.written .lines li{padding-right:0}

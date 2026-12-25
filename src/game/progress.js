@@ -200,10 +200,10 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, came
       const { code, name, saved, awards, seats } = courses[id], c = save.course(id), learn = learner(id), map = known[id], areas = new Map();
       if (map) for (const s of Object.values(map.SKILLS)) for (const [name, p] of pages(id, s)) {
         if (!c.notes[name]) continue;
-        const area = String(s.area ?? map.AREAS?.[s.unit] ?? map.UNITS?.[s.unit] ?? s.unit ?? '');
+        const area = String(p.area ?? s.area ?? map.AREAS?.[s.unit] ?? map.UNITS?.[s.unit] ?? s.unit ?? '');
         if (!areas.has(area)) areas.set(area, []);
         const { name: title, simple, formal, symbols, asked, example } = p;
-        areas.get(area).push({ id: name, name: title, simple, yes: example?.yes, no: example?.no, formal, symbols, asked, strength: learn.strength(s.id), fresh: c.notes[name] === 1 });
+        areas.get(area).push({ id: name, name: title, simple, yes: example?.yes, no: example?.no, formal, symbols, asked, sheet: p.sheet, strength: learn.strength(s.id), fresh: c.notes[name] === 1 });
       }
       const written = Object.keys(c.notes).filter(k => c.notes[k]);
       if (!map && written.length) areas.set('Περιμένει το δίκτυο', written.map((k, i) => ({ id: k, name: `Σημείωση ${i + 1}`, simple: i ? '' : 'Τα λόγια της δεν κατέβηκαν ακόμα. Δεν χάθηκε τίποτα: έρχονται μόλις γυρίσει το δίκτυο.', strength: 0, fresh: c.notes[k] === 1 })));

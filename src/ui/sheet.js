@@ -69,6 +69,7 @@ function where(list) {
 /* An entry has two halves: what you understood, in your own hand, and what the exam makes of it. With many notes they follow
    each other down a column. With one or two, each half takes its side of the fold (book.css, .folds.few). */
 function entry(it) {
+  if (it.sheet) return it.sheet;   /* a page that is drawn, like the bridges of the mountain */
   const signs = (it.symbols ?? []).filter(s => s?.[0]);
   const theirs = `${it.formal ? `<div class="exam"><small>στην εξέταση το γράφουν</small><p>${maths(it.formal)}</p></div>` : ''}
       ${signs.length ? `<dl class="signs">${signs.map(([sign, words]) => `<div><dt>${maths(sign)}</dt><dd>${maths(words)}</dd></div>`).join('')}</dl>` : ''}

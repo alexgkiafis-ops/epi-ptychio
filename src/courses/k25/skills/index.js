@@ -30,6 +30,7 @@ import contextfree from './contextfree.js';
 import machines from './machines.js';
 import undecidable from './undecidable.js';
 import { EXAMS } from './exams.js';
+import { PAGES as BRIDGES } from '../mountain/notebook.js';
 
 const KNOWN = .6;        /* the same line as in src/game/learn.js */
 const SINCE = '2018';    /* older exams had other habits, so they do not count in the grade */
@@ -69,7 +70,9 @@ function under(id, into = () => true, found = new Set()) {
 export const skill = id => by.get(id);
 
 export const NOTES = { 'dfa-method': 'dfa-design' };
-export const pages = s => s.note ? [[s.id, { ...s, ...s.note }], ...Object.entries(NOTES).filter(([, of]) => of === s.id).map(([name]) => [name, s])] : [[s.id, s]];
+/* Pages that are no skill at all, drawn by the place that gives them (`sheet`): beside which skill they stand. */
+const LEAVES = { 'exam-grammar-answer': BRIDGES };
+export const pages = s => [...s.note ? [[s.id, { ...s, ...s.note }], ...Object.entries(NOTES).filter(([, of]) => of === s.id).map(([name]) => [name, s])] : [[s.id, s]], ...(LEAVES[s.id] ?? []).map(p => [p.id, p])];
 
 const depths = new Map();
 export function below(id) {

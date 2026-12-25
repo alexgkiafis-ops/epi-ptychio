@@ -23,7 +23,7 @@
 
    A SHEET is plain data (src/courses/k25/sheets/, checked by sheetProblems() of marking.js, which is all of this without the page). All texts go through maths.js: a^n, L_1, ⟨⟨M⟩⟩.
      head title points stamp     as in exam.js: 'Θεωρία Υπολογισμού', 'Θέμα 1(β)', '15 μονάδες', 'ΣΕΠ 2019'
-     given                       what is printed before the line: 'Έστω η γλώσσα'
+     given                       what is printed before the line: 'Έστω η γλώσσα'.   holds true: it says more than that, and the answer stands on it, so it stays there while he writes
      formula [[id, text]…]       the line itself in pieces, or null         asks [[id | null, text]…]   the question that follows it, or []
      steps [{ show: [id…], note: [sign, words] }…]                          one with each E: these pieces light up and this pencil note is written.
                                  Everything the sheet uses and the player has not met belongs here. ids of formula and of asks
@@ -73,7 +73,7 @@ export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', be
       <p class="asks" hidden>${sheet.asks.map(([id, t]) => id ? `<u data-id="${id}">${maths(t)}</u>` : maths(t)).join('')}</p><ul class="notes"></ul></div>
     <ol class="lines"></ol><button type="button" tabindex="-1" class="under" data-of="lines" hidden></button>
     <div class="do"><p class="why" role="status"></p><p class="tell"></p><p class="asked"></p><p class="hint"></p><div class="bits"></div><button type="button" tabindex="-1" class="under" data-of="bits" hidden></button><div class="now"></div></div>`);
-  element.dataset.phase = 'read'; element.classList.toggle('beside', beside); element.classList.toggle('bare', !sheet.formula && !sheet.asks.length); element.setAttribute('role', 'group'); element.setAttribute('aria-label', `${sheet.title}, ${sheet.head}`);
+  element.dataset.phase = 'read'; element.classList.toggle('beside', beside); element.classList.toggle('bare', !sheet.formula && !sheet.asks.length); element.classList.toggle('holds', !!sheet.holds); element.setAttribute('role', 'group'); element.setAttribute('aria-label', `${sheet.title}, ${sheet.head}`);
   const $ = q => element.querySelector(q), notes = $('.notes'), lines = $('.lines'), pieces = $('.bits'), row = $('.now');
   const sound = (n, o) => game.sound(n, o), touch = () => root.dataset.hands === 'touch';
   let s = null, goal = null, asking = false, live = false, got, gone = false, at = null, hurry = false, scrolls = false;   /* at: the thing that E presses. hurry: E while it is being read. scrolls: the arrows move the paper */
@@ -82,13 +82,13 @@ export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', be
   /* ----- what can be pressed: every element with data-do ----- */
   const things = () => [...element.querySelectorAll('[data-do]:not([disabled])')], ring = e => { for (const x of element.querySelectorAll('.at')) x.classList.remove('at'); at = e ?? null; at?.classList.add('at'); };
   /** Into view, inside its own box only: scrollIntoView would move the whole screen too. */
-  const seen = e => into(e, e?.closest('.lines, .bits, .words'));
+  const seen = e => { for (const f of slips) f(); into(e, e?.closest('.lines, .bits, .words')); };   /* the slips first: one that comes takes a line from its box */
   /** What lies below the edge of a box is counted on a slip there. A press on the slip brings it up. */
   const slips = [lines, pieces].map(box => {
     const slip = $(`.under[data-of=${box === lines ? 'lines' : 'bits'}]`);
     const count = () => {
       const unit = box === lines ? ['γραμμή', 'γραμμές'] : element.dataset.ask === 'order' ? ['πρόταση', 'προτάσεις'] : ['απάντηση', 'απαντήσεις'];
-      const end = box.getBoundingClientRect().bottom, n = box.clientHeight && box.scrollTop + box.clientHeight < box.scrollHeight - 8 && element.dataset.phase !== 'said' ? [...box.children].filter(c => c.getBoundingClientRect().bottom > end + 6).length : 0;
+      const end = box.getBoundingClientRect().bottom, n = box.clientHeight && box.scrollTop + box.clientHeight < box.scrollHeight - 8 && element.dataset.phase !== 'said' ? [...box.children].filter(c => !c.disabled && c.getBoundingClientRect().bottom > end + 6).length : 0;
       slip.hidden = !n; if (n) slip.textContent = `▼ ${n === 1 ? `Έχει ακόμα μία ${unit[0]}` : `Έχει ακόμα ${n} ${unit[1]}`} πιο κάτω`;
     };
     slip.addEventListener('click', e => { e.stopPropagation(); box.scrollBy({ top: box.clientHeight * .7, behavior: 'smooth' }); });

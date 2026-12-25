@@ -8,6 +8,7 @@
    Keys while it is open, taken before the game sees them: Esc or Backspace closes, Q and E turn to the paper before and after,
    A D or the arrows change area, or go from book to book, and Enter opens one, W S or the arrows scroll. Tab walks through the buttons, and through what opens with a press
    («και άλλα …», a <summary>), and stays inside. */
+import '../courses/k25/mountain/notebook.css';
 import { SHEETS } from '../courses/k25/sheets/list.js';
 import { read, shelf } from './books.js';
 import { books, first, notes, progress } from './sheet.js';
