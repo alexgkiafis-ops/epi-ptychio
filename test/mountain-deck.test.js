@@ -54,8 +54,8 @@ test('all letters of the row stand in one line, and only where it does not balan
   assert.ok(await deep('bbbbaa') < PLACE(3), 'with too many weights on their side'); assert.ok(await deep('baaaaa') > PLACE(4), 'with too many cabins on theirs');
 });
 
-test('the wheel creaks once when the row stops to balance', async () => {
-  rope.put(''); heard.length = 0; rope.hang('b'); await calm(); rope.hang('a'); await calm(); assert.deepEqual(heard.filter(h => h === 'creak' || h === 'taut'), ['creak', 'taut']); assert.equal(heard.filter(h => h === 'hook').length, 2);
+test('the wheel creaks whenever the row has moved and does not balance', async () => {
+  rope.put(''); heard.length = 0; for (const c of 'bbaa') { rope.hang(c); await calm(); } assert.deepEqual(heard.filter(h => h === 'creak' || h === 'taut'), ['creak', 'creak', 'creak', 'taut']); assert.equal(heard.filter(h => h === 'hook').length, 4);
 });
 
 test('the gate of the ladder opens only onto a cabin that hangs still at place 3, and stops whoever is too early', async () => {

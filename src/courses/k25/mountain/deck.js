@@ -22,8 +22,8 @@
      room.rope.seat  seat2          { x, y, z, yaw, look }: the two places on the bench of the cabin at the ladder, they look back east. look: the yaw for his camera, a little to the
                                     south, because uphill, right behind him, hang the weights. They go with it, in every frame, and are always the same objects
      room.rope.floor                { x, y, z }: the middle of its floor now, for somebody who stands
-     room.rope.door(open)           the small gate on top of the ladder, which is the door of the cabin that hangs there. It opens only while a cabin hangs still at place 3,
-                                    and shuts by itself when the row moves. Shut: barrier 'cabin'
+     room.rope.door(open)           the small gate on top of the ladder, which is the door of the cabin that hangs there. It opens only while a cabin hangs still at place 3 and
+                                    the rope is level, and shuts by itself when the row moves. Shut: barrier 'cabin'
      room.rope.vehicle()            a cabin with its line, floor at y 0, looking along +z: for ride('cable', { vehicle }) of land/ride.js. room.rope.away(yes): ours is hidden meanwhile
      room.rope.frame                { from, at, across } for game.frame(): the one picture, for the screen as it is now (wide, a phone on its side, a phone held upright). Ask again when it turns
      room.lamp('balance' | 'stairs', on)   the two lamps over the rope, «ΙΣΟΡΡΟΠΕΙ» and «ΣΚΑΛΑ», and their names light up with them
@@ -34,7 +34,7 @@
                                     lie on each other. post: null, neither has one: what the machine says is the lamp with its name, which is painted beside each drawing too
      points   stand  shelfA shelfB (the handles beside him)  unhook (the lever before him)  mitsos (he sits: y is his crate, on: 'sit', foot)  crank  rule  ladder  bell
               bench (Ελευθερία sits, y the planks, the seat .47 higher)  bookWhich  places (the numbers)  lampDark  up (where the rope leaves)  granny { deck, rule, ladder }
-     what kit.heard is told   'cart' 'hook' (it hangs) 'unhook' 'creak' (the wheel, when the row stops to balance) 'taut' (when it does again) 'gate' 'bell' 'start' 'arrive'
+     what kit.heard is told   'cart' 'hook' (it hangs) 'unhook' 'creak' (the wheel, whenever the row has moved and does not balance) 'taut' (when it does again) 'gate' 'bell' 'start' 'arrive'
      solid with a name   'crank' the capstan · 'cabin' the gate of the ladder
    Exported for whoever builds beside it: PLACE(n), STEP, MOST, BENCH. In Node, with the real pigeon: test/mountain-deck.test.js.
 
@@ -61,7 +61,7 @@ const SHADOW = { a: { half: CAB.x, low: -.14, high: CAB.tall + .2 }, b: { half: 
 const LETTER = { a: [[-.2, .16, .18, .3], [.13, .25, -.3, .2], [-.19, .13, -.05, .06], [-.25, -.13, -.21, -.02], [-.19, .13, -.3, -.19]], b: [[-.24, -.12, -.35, .35], [-.12, .16, .02, .14], [.12, .24, -.27, .06], [-.12, .16, -.35, -.23]] };
 
 export function createDeck(kit) {
-  const { game, scene, world, solids, hide, mat, T, M, b, shade, put, thinly, thing, fence, glide, solid, halo, bright, word, Y2: Y, Y3, DECK: D, CABLE } = kit, { P, bar, strut } = M;
+  const { game, scene, world, solids, hide, mat, T, M, b, shade, put, thinly, thing, fence, glide, solid, halo, bright, word, Y2: Y, Y3, DECK: D, CABLE, STAIRS2 } = kit, { P, bar, strut } = M;
   const HANG = CABLE.hang, ROPE = Y + FLOOR + HANG, BEND = CABLE.a[0], TOP = CABLE.b[0], X3 = PLACE(3), heard = kit.heard;
   const IRON = tones(C.rust, .7, 1, 1.22), WOOD = tones(C.wood, .68, 1, 1.16), BLACK = tones('#3a3040', .72, 1, 1.5), CREAM = '#fbe7c8', DARK = '#a82a26';
 
@@ -76,13 +76,12 @@ export function createDeck(kit) {
   b.add(block(D.x0, D.x1, Y - .15, Y, D.z0, D.z1, { size: 2, skip: 'y' }), mat.plank, { tint: '#f1e2d6', line: true, light: 'sun' }); solids.push(box(D.x0, D.x1, D.z0, D.z1, Y - .3, Y, { surface: 'wood' }));
   for (const z of [D.z0 + .14, D.z1 - .14]) b.add(bar(D.x0, D.x1, Y, Y + .07, z - .14, z + .14, 'y'), mat.plain, { tint: WOOD[0], light: 'sun' });
   for (const x of [D.x0 + .14, D.x1 - .14]) b.add(bar(x - .14, x + .14, Y, Y + .07, D.z0 + .28, D.z1 - .28, 'y'), mat.plain, { tint: WOOD[0], light: 'sun' });
-  const stairs = kit.STAIRS2 ? [kit.STAIRS2.z0, kit.STAIRS2.z1] : [9, 13];
   fence(D.x0, D.z0, D.x1, D.z0, Y); fence(D.x0, D.z1, D.x1, D.z1, Y); fence(D.x0, D.z0, D.x0, BACK - 1.15, Y); fence(D.x0, 1.15, D.x0, D.z1, Y);
-  fence(D.x1, D.z0, D.x1, -1.5, Y); fence(D.x1, 1.5, D.x1, stairs[0], Y); fence(D.x1, stairs[1], D.x1, D.z1, Y);
+  fence(D.x1, D.z0, D.x1, -1.5, Y); fence(D.x1, 1.5, D.x1, STAIRS2.z0, Y); fence(D.x1, STAIRS2.z1, D.x1, D.z1, Y);
   /* where the row leaves the planks: a beam that the feet do not pass and the things hang over */
   b.add(bar(D.x0 - .08, D.x0 + .2, Y, Y + .3, BACK - 1.15, 1.15, 'y'), mat.plain, { tint: WOOD[0], line: true, light: 'sun' }); solids.push(box(D.x0 - .1, D.x0 + .2, BACK - 1.15, 1.15, Y, Y + 1.3, hide));
 
-  /* ---------- The tower of the great wheel: four legs that lean together, the bearing on top, and the blue board over the capstan ---------- */
+  /* ---------- The tower of the great wheel: four legs that lean together, and the bearing on top ---------- */
   const TW = { half: 2, top: .55, tall: ROPE - Y - .75 }, legAt = h => TW.half - (TW.half - TW.top) * h / TW.tall;
   { const { x, z } = WHEEL, parts = [], ring = h => { const k = legAt(h); for (const [a, c, e, f] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) parts.push(P(strut([a * k, h, c * k], [e * k, h, f * k], .2), WOOD[0], false)); };
     for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { parts.push(P(strut([a * TW.half, 0, c * TW.half], [a * TW.top, TW.tall, c * TW.top], .32), WOOD[1])); parts.push(P(bar(a * TW.half - .3, a * TW.half + .3, 0, .16, c * TW.half - .3, c * TW.half + .3, 'y'), IRON[0], false)); solids.push(circle(x + a * (TW.half - .1), z + c * (TW.half - .1), .26, Y, Y + 2.4, hide)); }
@@ -92,7 +91,7 @@ export function createDeck(kit) {
     put(parts, x, Y, z); shade.box(x - 1.2, x + 1.2, z - 1.2, z + 1.2, Y, Y + TW.tall); }
   /* The crate on which Μήτσος sits, beside the capstan that he cannot turn any more */
   const CRATE = { x: WHEEL.x - 1.3, z: WHEEL.z + 2.8, r: .31, tall: .47 };
-  { const { x, z, r, tall } = CRATE; put([P(bar(-r, r, .06, tall - .06, -r, r, 'yY'), WOOD[1], false, 'plank'), P(bar(-r - .03, r + .03, tall - .06, tall, -r - .03, r + .03), WOOD[2]), P(bar(-r - .03, r + .03, 0, .06, -r - .03, r + .03, 'y'), WOOD[0], false)], x, Y, z, .35); solids.push(circle(x, z, r, Y, Y + tall, hide)); shade.box(x - r, x + r, z - r, z + r, Y, Y + tall); }
+  { const { x, z, r, tall } = CRATE; put([P(block(-r, r, .06, tall - .06, -r, r, { size: 1, skip: 'yY' }), WOOD[2], false, 'plank'), P(bar(-r - .03, r + .03, tall - .06, tall, -r - .03, r + .03), WOOD[2]), P(bar(-r - .03, r + .03, 0, .06, -r - .03, r + .03, 'y'), WOOD[0], false)], x, Y, z, .35); solids.push(circle(x, z, r, Y, Y + tall, hide)); shade.box(x - r, x + r, z - r, z + r, Y, Y + tall); }
 
   /* ---------- The wheel, its shaft and the capstan: one thing that turns ---------- */
   const flatRing = (r0, r1, y0, y1, n) => shape(tri => { for (let i = 0; i < n; i++) { const a = i / n * TAU, c = (i + 1) / n * TAU, v = (r, t, y) => [Math.sin(t) * r, y, Math.cos(t) * r, 0, 0];
@@ -129,7 +128,7 @@ export function createDeck(kit) {
       l.glass = bright(placed(loft([[-.04, .47], [.04, .47]], 14), pose(0, 0, 0, 0, 1, Math.PI / 2)), C.glow, x, y, .15); l.halo = halo(x, y, .4, 4.2); } }
 
   /* ---------- The rails of the cart, the two shelves with what stands on them, the handles and the lever ---------- */
-  const RED = C.red, WHITE = '#fffaf0';
+  const RED = C.red, WHITE = '#fffaf0', shelf = { a: { ...SHELF.a }, b: { ...SHELF.b } };   /* what stands ready on each, and its handle, belong to this room */
   /** The blue plate with its letter that every thing carries on top, so that the row is a word also from far away, and the ring over it that the rope takes hold of. y: its lower edge. */
   const plate = (kind, y) => { const r = PLATE.size / 2, paint = shape(tri => { for (const [x0, x1, y0, y1] of LETTER[kind]) { const v = (x, h) => [x, y + r + h, .065, 0, 0]; tri(v(x0, y0), v(x1, y0), v(x1, y1)); tri(v(x0, y0), v(x1, y1), v(x0, y1)); } });
     for (let i = 0; i < paint.nor.length; i += 3) { paint.nor[i] = -.81; paint.nor[i + 1] = .58; paint.nor[i + 2] = 0; }   /* as bright as if it looked into the sun */
@@ -146,8 +145,8 @@ export function createDeck(kit) {
   { const z0 = -.9, z1 = HOME + 1.1;
     for (const s of [-1, 1]) { b.add(bar(X1 + s * .7 - .05, X1 + s * .7 + .05, Y, Y + .09, z0, z1), mat.plain, { tint: IRON[0], light: 'sun' }); }
     for (const z of [z0, z1]) put([P(bar(-.95, .95, 0, .34, -.14, .14, 'y'), WOOD[0]), P(bar(-.8, -.6, .34, .62, -.12, .12, 'y'), IRON[1], false), P(bar(.6, .8, .34, .62, -.12, .12, 'y'), IRON[1], false)], X1, Y, z);
-    solids.push(box(X1 - .95, X1 + .95, z1 - .16, z1 + .16, Y, Y + .7, hide));
-    for (const [k, sh] of Object.entries(SHELF)) { const out = Math.sign(sh.x - X1), x0 = sh.x - out * (sh.w / 2 + .15), x1 = sh.stock.at(-1) + out * (sh.w / 2 + .2), d = k === 'a' ? 1.05 : .7, [a, c] = [Math.min(x0, x1), Math.max(x0, x1)];
+    solids.push(box(X1 - 1.1, X1 + 1.1, HOME - .9, z1 + .16, Y, Y + .7, hide), box(X1 - .95, X1 + .95, z0 - .14, z0 + .14, Y, Y + .5, hide));   /* where the cart waits, as far as the lever, and the other end of the rails */
+    for (const [k, sh] of Object.entries(shelf)) { const out = Math.sign(sh.x - X1), x0 = sh.x - out * (sh.w / 2 + .15), x1 = sh.stock.at(-1) + out * (sh.w / 2 + .2), d = k === 'a' ? 1.05 : .7, [a, c] = [Math.min(x0, x1), Math.max(x0, x1)];
       b.add(block(a, c, Y + CART - .1, Y + CART, HOME - d, HOME + d, { size: 2 }), mat.plank, { tint: '#e9d2c0', line: true, light: 'sun' });
       for (const z of [HOME - d + .14, HOME + d - .14]) b.add(bar(a + .05, c - .05, Y, Y + CART - .1, z - .12, z + .12, 'yY'), mat.plain, { tint: WOOD[0], line: true });
       solids.push(box(a, c, HOME - d, HOME + d, Y, Y + (k === 'a' ? 2.6 : 1.7), hide)); shade.box(a, c, HOME - d, HOME + d, Y, Y + (k === 'a' ? 3 : 1.6));
@@ -225,7 +224,6 @@ export function createDeck(kit) {
   /* ---------- What is solid under the rope: a thing that hangs still over the planks, and the cabin at the ladder, into which one walks ---------- */
   const under = Array.from({ length: 7 }, (_, i) => ({ a: box(PLACE(i + 1) - CAB.x, PLACE(i + 1) + CAB.x, -CAB.z, CAB.z, Y + .1, Y + 3.2, hide), b: box(PLACE(i + 1) - .55, PLACE(i + 1) + .55, -.55, .55, Y + 1, Y + 4, hide), on: null }));
   const walls = [[-CAB.x, CAB.x, -CAB.z, CAB.z, -.14, 0, { surface: 'wood' }], [-CAB.x, CAB.x, -CAB.z - .04, -CAB.z + .06, 0, 2, hide], [-CAB.x - .04, -CAB.x + .06, -CAB.z, CAB.z, 0, 2, hide], [CAB.x - .06, CAB.x + .04, -CAB.z, CAB.z, 0, 2, hide], [-CAB.x, -CAB.door, CAB.z - .06, CAB.z + .04, 0, 2, hide], [CAB.door, CAB.x, CAB.z - .06, CAB.z + .04, 0, 2, hide], [-CAB.x + .06, -CAB.x + .5, -CAB.z, CAB.z, 0, .47, hide]].map(w => ({ w, s: box(0, 1, 0, 1, 0, 1, w[6]) }));
-  const sill = box(X3 - CAB.door, X3 + CAB.door, CAB.z - .25, LADDER.z0 + .1, Y, Y + FLOOR, { surface: 'wood' });   /* half a step in the doorway of a cabin that hangs low */
   let inside = false, cabAt = {};
   const seat = { x: 0, y: 0, z: -.38, yaw: Math.PI / 2, look: 1.14 }, seat2 = { ...seat, z: .38 }, floor = { x: 0, y: 0, z: 0 };
   function cabinAt(x, y) { cabAt = { x, y }; for (const { w, s } of walls) Object.assign(s, box(x + w[0], x + w[1], w[2], w[3], y + w[4], y + w[5], w[6])); world.grid = null; }
@@ -235,10 +233,9 @@ export function createDeck(kit) {
     const t = atLadder(), q = way.at(2 * STEP + gone * RIDE), y = gripY(q.x, q.y) - HANG;
     for (const p of [seat, seat2]) { p.x = q.x - CAB.x + .3; p.y = y + .47; } Object.assign(floor, { x: q.x, y });
     bell.visible = !!t && t.g.visible; bell.position.set(q.x + .66, y + CAB.tall, 0);
-    const still = !!t && (!jobs.length || !!jobs[0].ride);
+    const still = !!t && !jobs.length;   /* whoever rides in it is carried by game.board() */
     if (still && (cabAt.x !== q.x || cabAt.y !== y)) cabinAt(q.x, y);
     if (still !== inside) { inside = still; for (const { s } of walls) solid(s, still); }
-    const low = still && gone === 0 && Y + FLOOR - y > .19; if (low) { sill.y1 = (Y + FLOOR + y) / 2; world.grid = null; } solid(sill, low);
   }
   /** After everything that moved: what is solid, how the rope hangs, and whether the wheel creaks. */
   function settle(quiet) {
@@ -247,7 +244,7 @@ export function createDeck(kit) {
     /* it gives way in the middle of whatever is too much there, or of the whole row if only the order is wrong */
     const many = hung.map((t, i) => [t.kind, WHEEL.x - PLACE(n - i)]).filter(([kind]) => bs * 2 === n || kind === (bs * 2 > n ? 'b' : 'a')), mid = many.reduce((sum, [, x]) => sum + x, 0) / (many.length || 1) / span;
     if (!ok) hangs.p.set(clamp(mid, .12, .88), quiet || sag.d < .02); hangs.d.set(ok || gone ? 0 : SAG, quiet);
-    if (!quiet && rope.balances !== ok) heard(ok ? 'taut' : 'creak', { x: WHEEL.x, y: ROPE, z: WHEEL.z }); if (!quiet && !ok) wobble = 1;
+    if (!quiet && (!ok || !rope.balances)) heard(ok ? 'taut' : 'creak', { x: WHEEL.x, y: ROPE, z: WHEEL.z }); if (!quiet && !ok) wobble = 1;
     rope.balances = ok; dirty = true;
   }
   const hangs = { d: glide(0, .9, v => { sag.d = v; dirty = true; }), p: glide(.5, .5, v => { sag.p = v; dirty = true; }) };
@@ -260,22 +257,22 @@ export function createDeck(kit) {
   }
 
   /* ---------- What moves, one after the other: each is begun, shown from 0 to 1, and ended. A second call waits for the first, and hurries it ---------- */
-  const sh = k => SHELF[k], onCart = (t, z, up = 0) => stand(t, X1, z, up), hangY = k => gripY(X1, Y + FLOOR) - HANG + FEET[k] - FLOOR - Y - CART;
-  const refill = k => { const t = take(k); stand(t, sh(k).stock[0], HOME); sh(k).ready = t; };
+  const hangY = k => gripY(X1, Y + FLOOR) - HANG + FEET[k] - FLOOR - Y - CART;
+  const refill = k => { const t = take(k); stand(t, shelf[k].stock[0], HOME); shelf[k].ready = t; };
   const JOBS = {
     hang: kind => { let t, from, z0, turn0, x0; return { secs: 1.8,
-      begin() { carried = t = sh(kind).ready; x0 = t.x; refill(kind); from = hung.map(h => h.s); z0 = cart.z; turn0 = turned; heard('cart', { x: X1, y: Y, z: HOME }); },
+      begin() { carried = t = shelf[kind].ready; x0 = t.x; refill(kind); from = hung.map(h => h.s); z0 = cart.z; turn0 = turned; heard('cart', { x: X1, y: Y, z: HOME }); },
       show(k) { const on = ease(seg(k, 0, .2)), run = ease(seg(k, .2, .84)), push = ease(seg(k, .22, .8)), up = ease(seg(k, .84, 1)), z = k < .2 ? lerp(z0, HOME, on) : lerp(HOME, 0, run);
         cart.set(z); stand(t, lerp(x0, X1, on), k < .2 ? HOME : z, hangY(kind) * up); if (k > .7) t.line = [X1, lerp(gripY(X1, Y + FLOOR), t.g.position.y + HEAD[kind], seg(k, .7, .84)), gripY(X1, Y + FLOOR)];
         hung.forEach((h, i) => hangAt(h, from[i] + STEP * push)); turned = turn0 + STEP * push; },
       end() { carried = null; hung.push(t); cart.to = HOME; heard('hook', { x: X1, y: Y + 2, z: 0 }); } }; },
     off: () => { let t, from, z0, turn0, old, kind; return { secs: 2,
-      begin() { carried = t = hung.pop(); kind = t.kind; old = sh(kind).ready; sh(kind).ready = t; from = hung.map(h => h.s); z0 = cart.z; turn0 = turned; pull.set(1, true); pull.set(0); heard('unhook', { x: X1, y: Y + 2, z: 0 }); },
+      begin() { carried = t = hung.pop(); kind = t.kind; old = shelf[kind].ready; shelf[kind].ready = t; from = hung.map(h => h.s); z0 = cart.z; turn0 = turned; pull.set(1, true); pull.set(0); heard('unhook', { x: X1, y: Y + 2, z: 0 }); },
       show(k) { const come = ease(seg(k, 0, .3)), down = ease(seg(k, .3, .42)), back = ease(seg(k, .36, .8)), run = ease(seg(k, .42, .86)), offIt = ease(seg(k, .86, 1)), z = k < .42 ? lerp(z0, 0, come) : lerp(0, HOME, run);
-        cart.set(z); stand(t, lerp(X1, sh(kind).x, offIt), k < .42 ? 0 : z, hangY(kind) * (1 - down)); if (k < .5) t.line = [X1, lerp(t.g.position.y + HEAD[kind], gripY(X1, Y + FLOOR), seg(k, .42, .5)), gripY(X1, Y + FLOOR)];
-        if (old) stand(old, lerp(sh(kind).x, sh(kind).stock[0], offIt), HOME);
+        cart.set(z); stand(t, lerp(X1, shelf[kind].x, offIt), k < .42 ? 0 : z, hangY(kind) * (1 - down)); if (k < .5) t.line = [X1, lerp(t.g.position.y + HEAD[kind], gripY(X1, Y + FLOOR), seg(k, .42, .5)), gripY(X1, Y + FLOOR)];
+        if (old) stand(old, lerp(shelf[kind].x, shelf[kind].stock[0], offIt), HOME);
         hung.forEach((h, i) => hangAt(h, from[i] - STEP * back)); turned = turn0 - STEP * back; },
-      end() { carried = null; if (old) free(old); stand(t, sh(kind).x, HOME); cart.set(HOME); cart.to = HOME; } }; },
+      end() { carried = null; if (old) free(old); stand(t, shelf[kind].x, HOME); cart.set(HOME); cart.to = HOME; } }; },
     leave: (end, secs) => { let from, turn0; const ramp = .16, soft = k => k < ramp ? k * k / (2 * ramp * (1 - ramp)) : k > 1 - ramp ? 1 - (1 - k) * (1 - k) / (2 * ramp * (1 - ramp)) : (k - ramp / 2) / (1 - ramp); return { ride: true, secs: 1,
       begin() { from = gone; turn0 = turned; this.secs = Math.max(.01, Math.abs(end - from) * secs); if (end !== from) heard('start', { x: X3, y: Y + 2, z: 0 }); },
       show(k) { gone = lerp(from, end, soft(k)); turned = turn0 + (gone - from) * RIDE; hung.forEach((t, i) => hangAt(t, restS(i))); },
@@ -283,7 +280,7 @@ export function createDeck(kit) {
   };
   const queue = (job, { now, fast } = {}) => new Promise(done => { jobs.push(Object.assign(job, { done, fast })); if (now) flush(); });
   /** Everything that waits is there at once. */
-  function flush() { for (const j of jobs.splice(0)) { if (!j.begun) j.begin(); j.show(1); j.end(); j.done(true); } swing.set(swing.to, true); settle(true); cart.set(HOME); for (const k of 'ab') stand(sh(k).ready, sh(k).x, HOME); ladder(); }
+  function flush() { for (const j of jobs.splice(0)) { if (!j.begun) j.begin(); j.show(1); j.end(); j.done(true); } swing.set(swing.to, true); settle(true); cart.set(HOME); for (const k of 'ab') stand(shelf[k].ready, shelf[k].x, HOME); ladder(); }
 
   /* The one picture for a wide screen, for a phone on its side (lower: the goal takes more of it) and for one that is held upright */
   const seen = (x, z, pitch, far, across) => ({ from: { x, y: Y + 1 + far * Math.sin(pitch), z: z + far * Math.cos(pitch) }, at: { x, y: Y + 1, z }, ...across && { across } }), VIEWS = { wide: seen(-65.5, 4, .63, 21.4), low: seen(-65.5, 3.5, .63, 22.8), upright: seen(-66.9, 2.6, .8, 24, 22) };
@@ -309,10 +306,10 @@ export function createDeck(kit) {
     stairs: { x: -67.7, z: 11.2, y: Y, r: 1.2, discs: [[-74, 11.2], [-69.8, 11.2], [-65.6, 11.2], [-61.4, 11.2]], pile: null, post: null }
   };
   const N_ = Math.PI, points = {
-    stand: { x: X1, y: Y, z: HOME + 2.1, yaw: N_ }, shelfA: sh('a').handle, shelfB: sh('b').handle, unhook: { x: LEVER.x, y: Y + 1.5, z: LEVER.z },
+    stand: { x: X1, y: Y, z: HOME + 2.1, yaw: N_ }, shelfA: shelf.a.handle, shelfB: shelf.b.handle, unhook: { x: LEVER.x, y: Y + 1.5, z: LEVER.z },
     mitsos: { x: CRATE.x, y: Y + CRATE.tall, z: CRATE.z, yaw: -.35, on: 'sit', foot: { x: CRATE.x, y: Y, z: CRATE.z + .75, yaw: -.35 } }, crank: { x: WHEEL.x - 1.2, y: Y + 1.04, z: WHEEL.z + 1 }, rule: { x: RULE.x, y: Y, z: RULE.z + 1.35, yaw: N_ },
     ladder: { x: X3, y: Y, z: LADDER.z0 + 3 * LADDER.tread + .7, yaw: N_ }, bell: { x: X3 + .66, y: Y + FLOOR + 1.2, z: 0 }, bench: { x: BENCH.x, y: Y, z: BENCH.z - .35, yaw: BENCH.yaw }, bookWhich: { x: BENCH.x, y: Y + .47, z: BENCH.z + .55 },
-    places: { x: PLACE(2), y: Y, z: 3.2 }, lampDark: { x: SIGN.x1, y: Y, z: SIGN.z }, up: { x: D.x0 + .7, y: Y, z: 1.7 },
+    places: { x: PLACE(2), y: Y, z: 3.2 }, lampDark: { x: SIGN.x1, y: Y, z: -.4 }, up: { x: D.x0 + .7, y: Y, z: 1.7 },
     granny: { deck: { x: X1 + 2.6, y: Y, z: HOME + 3.2, yaw: N_ + .5 }, rule: { x: RULE.x - 2.9, y: Y, z: RULE.z + 1.2, yaw: N_ - .5 }, ladder: { x: X3 + 1.5, y: Y, z: 3.4, yaw: N_ + .5 } }
   };
   const api = { rope, floors, rule: RULE, lamp(name, on) { const l = LAMPS[name]; if (l) { l.glass.visible = l.halo.visible = !!on; l.word.tint?.(on ? C.glow : DIM); } return kit.room; },
@@ -326,8 +323,8 @@ export function createDeck(kit) {
       j.k = Math.min(1, j.k + dt / (j.secs * (j.ride ? j.fast ? .25 : 1 : j.fast || jobs.length > 1 ? .4 : 1))); j.show(j.k); dirty = true;
       if (j.k >= 1) { jobs.shift(); j.end(); j.done(true); settle(); }
     } else if (cart.z !== cart.to) cart.set(cart.z + clamp(cart.to - cart.z, -12 * dt, 12 * dt));
-    for (const k of 'ab') { const t = sh(k).ready; if (t && t !== carried && t.x !== sh(k).x) stand(t, t.x + clamp(sh(k).x - t.x, -5 * dt, 5 * dt), HOME); }
-    const open = rope.open && !jobs.length && gone === 0 && !!atLadder() && !away; if (open !== (swing.to === 1)) { swing.set(open ? 1 : 0); solid(gateBox, !open); heard('gate', points.ladder); }
+    for (const k of 'ab') { const t = shelf[k].ready; if (t && t !== carried && t.x !== shelf[k].x) stand(t, t.x + clamp(shelf[k].x - t.x, -5 * dt, 5 * dt), HOME); }
+    const open = rope.open && !jobs.length && gone === 0 && !!atLadder() && sag.d < .02 && !away; if (open !== (swing.to === 1)) { swing.set(open ? 1 : 0); solid(gateBox, !open); heard('gate', points.ladder); }
     if (wobble > 0) wobble = Math.max(0, wobble - dt * 1.6); wheel.rotation.y = -turned / WHEEL.r + Math.sin(wobble * 19) * wobble * .1;
     if (ring < 3) { ring += dt; bell.rotation.z = Math.sin(ring * 9) * .5 * Math.exp(-ring * 1.3); }
     if (dirty) { if (!jobs.length) hung.forEach((t, i) => hangAt(t, restS(i))); ladder(); lines = [...hung, carried].map(t => t?.line); draw(); darken(); }
