@@ -305,7 +305,9 @@ export function createMany(game, given, { y = 0, yours = {}, post, see = [], on 
   }
 
   const tops = states.map(q => { const w = plan.world(q.x, q.y); return circle(w.x, w.z, r, y, hands.here(q.id) ? y + RISE : y, { cam: false, tag: 'disc' }); }), solids = [...tops];
-  if (plan.post) { const w = plan.world(plan.post.x, plan.post.y); solids.push(circle(w.x, w.z, .22, y, y + plan.post.tall, { cam: false, tag: 'post' })); }
+  if (plan.post) { const w = plan.world(plan.post.x, plan.post.y), { face, tall, wide, tilt = 0, asks } = plan.post, lean = Math.sin(tilt) * tall; solids.push(circle(w.x, w.z, .22, y, y + tall, { cam: false, tag: 'post' }));
+    /* and its board, with the question over the lamps: nobody walks through it, and the lens of whoever stands behind it stays on his side (look.js has its measures) */
+    if (wide) solids.push(turned(w.x - Math.sin(face) * lean / 2, w.z - Math.cos(face) * lean / 2, 2.98, .3 + lean, face, y, y + tall + (asks ? asks.split('\n').length * .6 + .12 : 0), { tag: 'post' })); }
   /* What stands a hand high is a step, as in floor.js: otherwise he stands in it up to his laces. */
   const steps = begin ? Array.from({ length: states.length + machine.moves.length + loose.length * 2 }, () => turned(0, 0, 1, 1, 0, y, y, { cam: false, tag: 'plate' })) : []; solids.push(...steps);
   function bed() {
