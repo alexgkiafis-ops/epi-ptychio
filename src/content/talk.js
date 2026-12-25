@@ -74,8 +74,10 @@ export const GRANNY = {
   title: 'Γιαγιά', verb: 'Μίλα', bag: { title: 'Τσάντα', verb: 'Πάρε' },
   /* The user's own idea, 24/12/2026, final (docs/world.md, moment 0): she knows the other world and speaks of it as of anything else, and the
      pigeon thinks that she has mixed something up. Every word of hers turns out to be literally so. { me }: what the pigeon thinks. */
-  first: ['Καλώς το παιδί μου! Ξέχασες την τσάντα σου στο σπίτι.', 'Σου την έφερα. Έχει και κέρματα μέσα, θα σου χρειαστούν.'],
+  first: ['Καλώς το παιδί μου! Ξέχασες την τσάντα σου στο σπίτι.', 'Σου την έφερα. Έχει μέσα κέρματα και το βιβλίο του μαθήματος.'],
   then: ['Και κάνε γρήγορα. Κόλλησαν όλες οι μηχανές.', { me: 'Ποιες μηχανές;' }, 'Θα σε περιμένω στον λόφο, κάτω από το πεύκο.', { me: 'Εδώ δεν έχει κανέναν λόφο. Κάτι έχει μπερδέψει. Πάω στο μάθημα.' }],
+  /* At the door of Κ25 without the bag: it stays shut, for the book of the course is in there. */
+  without: 'Δεν μπαίνω χωρίς την τσάντα μου. Την έχει η γιαγιά, δίπλα στα δέντρα.',
   turns: ['Πήγαινε στο μάθημα, θα αργήσεις. Είναι η πόρτα με το φως.', 'Έφαγες τίποτα το πρωί;', 'Εγώ εδώ θα κάτσω, να πλέξω λίγο.'],
   goals: { talk: 'Μίλα στη γιαγιά σου, δίπλα στα δέντρα', bag: 'Πάρε την τσάντα από τη γιαγιά', door: 'Μπες στο μάθημα της Κ25: η πόρτα με το φως' },
   /* What goes with a goal, for game.goal(text, { at, want, why }). bag: until he has it. door: the first time. again: he has been in the other country. awake: he has done there

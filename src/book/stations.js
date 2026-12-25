@@ -1,0 +1,32 @@
+/* Which page of the book explains what he has in front of him: from a station of the game to a chapter. Only the table, no page and no game (test/book-game.test.js).
+
+     STATIONS        'place/station' → the file of the chapter without .md. '14-closure#complement' would be one section of it, and where there is no such section the chapter opens at its top
+     page(station)   → what open() of index.js takes: 'automata'. '' for no station, or one that is not in the table: then the book opens where he was
+     BY_ITSELF       the stations that offer their page without being asked, by what the place says when they are done: game.won(…, { spot }). attach() of ingame.js does it.
+                     Every other place says tellPage(game, station) itself */
+export const STATIONS = {
+  /* The village: the gate that is a drawing on the ground, the words he walked there, the arrow that is missing, the machine that is all his, and June's question on paper */
+  'coast/gate': '08-automata',
+  'coast/gate-words': '03-words',
+  'coast/lighthouse': '08-automata',
+  'coast/tolls': '09-states',
+  'coast/tolls-sheet': '19-question-1',
+
+  /* The plain: the train comes in, the question on the tape and its four lines, the train goes out backwards, the switch, the silo that no automaton can count, and the three sheets */
+  'plain/signal-in': '09-states',
+  'plain/telegraph': '11-expressions',
+  'plain/line-ba': '11-expressions',
+  'plain/line-union': '11-expressions',
+  'plain/line-star': '11-expressions',
+  'plain/line-group': '11-expressions',
+  'plain/lena-sheet': '11-expressions',
+  'plain/signal-out': '15-rewiring',
+  'plain/marina-sheet': '15-rewiring',
+  'plain/switch': '14-closure',
+  'plain/silo': '16-nonregular',
+  'plain/tasos-letter': '16-nonregular',
+  'plain/tasos-sheet': '17-pumping'
+};
+export const page = station => Object.hasOwn(STATIONS, station ?? '') ? STATIONS[station].replace(/^\d+-/, '') : '';
+
+export const BY_ITSELF = { 'k25/coast/turnstile': 'coast/gate', 'k25/coast/tolls': 'coast/tolls' };

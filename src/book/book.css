@@ -1,0 +1,793 @@
+/* The book of the course: one sheet of whitewashed paper that is read for hours. On its own address it is the whole page (<body class="vivlio">), in the
+   game the same sheet lies on the dark desk (.vivlio.in-game inside .vivlio-desk), and on A4 it is a textbook with a wide outer margin.
+   The HTML is that of src/book/render.js, figure.js and shell.js. What works on it (src/book/live) and what only a machine needs is in basic.css, which
+   is read after this. The rules that keep it good:
+
+   - The letters come first. Text is Commissioner at 17 to 19 pixels, about 65 letters in a line. Handjet only names things (a label, a number,
+     ΝΑΙ and ΟΧΙ). The hand (Mynerve) writes only what somebody wrote in the margin, never something one has to learn.
+   - Everything hangs on .vivlio and is measured in em of it: one number (--size) makes the whole book bigger. No rem: in the game 1rem
+     belongs to the window. Whatever depends on width asks the sheet (@container vivlio), not the window, so it is right inside the game too.
+   - What can be pressed has a hard edge under it and goes down when pressed. What is only read is flat. Corners are square.
+   - Right and wrong are a drawn tick or cross AND a word, never a colour alone. A solid line holds, a dashed one does not.
+   - Nothing is blurred, no shadow is soft, nothing moves by itself, and what moves is transform or opacity. prefers-reduced-motion stops that too.
+   - Colours only through the variables below. Each pair of letters and ground has a contrast of 4.5 or more, in both themes.
+   - The faces are not here: the page says where Commissioner (with the signs of the course in it), Handjet, Zero and Hand come from (fonts.css,
+     or index.html, style.css and book.css of the game). Nothing comes from another server.
+   - In the game #ui has rules for every button. One rule here is written with «:is(…,#_)»: no element is called _, the name only makes that rule
+     stronger than the game's. Every kind of button then sets nothing but variables (--b-…), with the strength of an ordinary class. In --b-font stands
+     the name of a face and never «inherit», which is no name there: --b-face says which face it really is. */
+
+/* ---------- Paper, ink and the few colours ---------- */
+.vivlio{
+  --size:clamp(17px,calc(16.2px + .22vw),19px);
+  --measure:34em;            /* the text: about 65 letters */
+  --margin:13em;             /* the outer margin, where there is one */
+  --gap:2em;
+  --pad:max(1em,env(safe-area-inset-left),env(safe-area-inset-right));
+  --head:3em;                /* the running head */
+
+  --paper:#f9f4e6; --paper-2:#f1e9d4; --paper-3:#e7dcc0;
+  --ink:#241a10; --soft:#5d5040; --line:#d3c6a6; --rule:#8b7b5d;
+  --cloth:#a3241a;           /* the red of the manuals, as letters */
+  --cloth-fill:#b02a1e; --on-cloth:#fff2cf;
+  --gold:#e0a82e; --sun:#ffc42b; --sun-soft:#fde7a6; --on-sun:#241a10;
+  --door:#1c4391;            /* the blue of the doors: whatever leads somewhere */
+  --sea:#285a50;             /* the green of the game's doors: «Στο παιχνίδι» */
+  --yes:#1c6a35; --no:#a3241a; --yes-soft:#dcebd0; --no-soft:#f6ddd2;
+  --pen:#1d3c96; --red-pen:#c0261a; --pencil:#655b4b;
+  --ruled:rgba(29,60,150,.2);
+  --big:Zero,Handjet,Commissioner,system-ui,sans-serif;
+  --hand:Hand,Commissioner,system-ui,sans-serif;
+  --out:cubic-bezier(.2,.7,.2,1);
+
+  /* What the hand drew. Each is a mask: the colour is that of the pen that holds it. */
+  --m-tick:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4.6 18.2c2.7 1.7 5.2 4.9 6.9 8.8C15 17.4 20.4 9.5 28.2 4' fill='none' stroke='%23000' stroke-width='3.3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --m-cross:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M6.6 6.2c5.4 5.8 11.8 12.6 19 19.6M25.8 5.6C19.2 12 12.4 19.2 6 26.8' fill='none' stroke='%23000' stroke-width='3.3' stroke-linecap='round'/%3E%3C/svg%3E");
+  --m-ring:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 32' preserveAspectRatio='none'%3E%3Cpath d='M36.5 8.6C29 1.9 11.6 2.3 5.4 10.6c-5.4 7.2 1 16.4 14.6 17.8 13 1.4 22.6-5 21.2-13C40.2 9.6 33.4 5 24.6 4.2' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  --m-brace:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 48' preserveAspectRatio='none'%3E%3Cpath d='M10 1.6C5.2 2.6 5 7.6 5.6 13.6c.5 5.2-.6 8.9-3.8 10.3 3.2 1.5 4.3 5.2 3.8 10.4C5 40.4 5.2 45.4 10 46.4' fill='none' stroke='%23000' stroke-width='1.7' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+
+  container:vivlio/inline-size;
+  position:relative;margin:0;min-height:100%;
+  background:var(--paper);color:var(--ink);
+  font:400 var(--size)/1.62 Commissioner,system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans','Helvetica Neue',Arial,sans-serif;
+  font-synthesis-weight:none;font-kerning:normal;font-variant-numeric:lining-nums;
+  text-align:left;text-rendering:optimizeLegibility;-webkit-text-size-adjust:100%;text-size-adjust:100%;
+  overflow-wrap:break-word;-webkit-tap-highlight-color:transparent;
+  pointer-events:auto;user-select:text;-webkit-user-select:text;touch-action:pan-y pinch-zoom   /* what goes sideways turns the chapter (page.js) */
+}
+.vivlio :is(.stage,.table,.formula,.run .tape){touch-action:pan-x pan-y pinch-zoom}
+/* After sunset: the same paper by lamplight. Warm, never black, never white. */
+.vivlio[data-theme=dark],[data-theme=dark] .vivlio:not([data-theme=light]){
+  --paper:#1c150d; --paper-2:#271d12; --paper-3:#35281a;
+  --ink:#ece2ca; --soft:#b9ab8d; --line:#4b3d29; --rule:#978563;
+  --cloth:#f39079; --cloth-fill:#a5271c; --on-cloth:#fff2cf;
+  --gold:#e0a82e; --sun:#ffc42b; --sun-soft:#5a4313; --on-sun:#241a10;
+  --door:#9dbbf5; --sea:#86c8b6;
+  --yes:#86d59b; --no:#f59a85; --yes-soft:#1f3423; --no-soft:#40211a;
+  --pen:#a6bff6; --red-pen:#f58a76; --pencil:#b8ad97;
+  --ruled:rgba(166,191,246,.22);
+  color-scheme:dark
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme=light]) .vivlio:not([data-theme=light]):not(.in-game){
+    --paper:#1c150d; --paper-2:#271d12; --paper-3:#35281a;
+    --ink:#ece2ca; --soft:#b9ab8d; --line:#4b3d29; --rule:#978563;
+    --cloth:#f39079; --cloth-fill:#a5271c; --on-cloth:#fff2cf;
+    --gold:#e0a82e; --sun:#ffc42b; --sun-soft:#5a4313; --on-sun:#241a10;
+    --door:#9dbbf5; --sea:#86c8b6;
+    --yes:#86d59b; --no:#f59a85; --yes-soft:#1f3423; --no-soft:#40211a;
+    --pen:#a6bff6; --red-pen:#f58a76; --pencil:#b8ad97;
+    --ruled:rgba(166,191,246,.22);
+    color-scheme:dark
+  }
+}
+.vivlio *,.vivlio ::before,.vivlio ::after{box-sizing:border-box}
+.vivlio [hidden]{display:none!important}
+.vivlio .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.vivlio ::selection{background:var(--sun);color:var(--on-sun)}
+
+/* ---------- Text ---------- */
+.vivlio :is(p,ul,ol,dl,table,figure,blockquote,pre){margin:0 0 1em}
+.vivlio p{text-wrap:pretty}
+.vivlio :is(h1,h2,h3,h4){margin:0;font-weight:720;line-height:1.16;text-wrap:balance}
+.vivlio h2{margin:2.6em 0 .7em;font-size:1.56em;letter-spacing:-.005em}
+.vivlio h3{margin:1.9em 0 .5em;font-size:1.17em;line-height:1.25}
+.vivlio h4{margin:1.4em 0 .3em;font-size:1em}
+/* The number of a section stands in front of its name, in the red of the cover. */
+.vivlio :is(h2,h3)>.no{display:inline-block;margin-right:.55em;color:var(--cloth);font:700 1.02em/1 var(--big);letter-spacing:.02em}
+.vivlio :is(ul,ol){padding-left:1.35em}
+.vivlio li{margin-bottom:.35em}
+.vivlio li>p:last-child{margin-bottom:.4em}
+.vivlio li::marker{color:var(--cloth);font-weight:650}
+.vivlio :is(strong,b){font-weight:680}
+.vivlio small,.vivlio .small{font-size:.87em;line-height:1.5;color:var(--soft)}
+.vivlio hr{height:.1em;margin:2.4em auto;width:5em;border:0;background:var(--line)}
+.vivlio a{color:var(--door);text-decoration:underline;text-decoration-thickness:.07em;text-underline-offset:.2em}
+.vivlio a:hover{text-decoration-thickness:.14em}
+.vivlio.vivlio :is(:focus-visible,#_){outline:.16em solid var(--door);outline-offset:.14em}
+/* A term where it is first said: it leads to the glossary. */
+.vivlio .term{color:var(--cloth);font-weight:700;text-decoration:underline dotted .08em;text-underline-offset:.22em}
+/* Words of the languages and signs: a little heavier than the sentence round them, and never broken in the middle. */
+.vivlio :is(code,.signs){font:inherit;font-weight:560;font-variant-numeric:tabular-nums;letter-spacing:.012em;white-space:nowrap}
+.vivlio .signs.long{white-space:normal}
+.vivlio :is(h1,h2,h3,h4,strong,b,th,dt,.claim,.label) :is(code,.signs){font-weight:inherit}
+.vivlio kbd{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;padding:0 .35em .08em;border:.08em solid var(--rule);border-bottom-width:.2em;background:var(--paper);color:var(--ink);font:700 .86em/1 var(--big);box-shadow:none;white-space:nowrap}
+/* A line of mathematics on its own. It breaks in front of ⇒ and ⊢ and between words, what follows stands further in, and only a sign too long for the sheet scrolls. */
+.vivlio .formula{margin:0 0 1em;padding:.15em 0 .15em 1.4em;border-left:.12em solid var(--line);font-weight:560;font-size:1.04em;line-height:1.7;overflow-x:auto}
+.vivlio .formula>*{display:block;padding-left:1.4em;text-indent:-1.4em}
+.vivlio .formula>*+*{margin-top:.15em}
+
+/* Mathematics as maths.js writes it. */
+.vivlio :is(sub,sup){position:relative;font-size:.72em;line-height:0;vertical-align:baseline}
+.vivlio sup{top:-.44em}
+.vivlio sub{top:.26em}
+.vivlio .m-bar{display:inline-block;line-height:.8;padding:.13em .05em 0;border-top:.085em solid;text-decoration:none}
+.vivlio .m-head{padding-bottom:.04em;border-bottom:.1em solid;text-decoration:none}
+.vivlio .m-w{white-space:nowrap}
+.vivlio .m-g{display:inline-block;height:1.02em;width:auto;margin:0 .02em;vertical-align:-.19em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:miter;overflow:visible}
+
+/* A table of the text. */
+.vivlio .table{margin:0 0 1.2em;overflow-x:auto;overscroll-behavior-x:contain}
+.vivlio table{border-collapse:collapse;font-size:.94em;line-height:1.4;font-variant-numeric:tabular-nums}
+.vivlio .table>table{margin:0;min-width:100%}
+.vivlio :is(th,td){padding:.5em .9em .5em 0;border-bottom:.06em solid var(--line);text-align:left;vertical-align:top}
+.vivlio th{font-weight:680}
+.vivlio thead th{border-bottom:.12em solid var(--ink);vertical-align:bottom}
+.vivlio :is(th,td):last-child{padding-right:0}
+.vivlio caption{padding:0 0 .5em;color:var(--soft);font-size:.92em;text-align:left;caption-side:top}
+
+/* ---------- The marks of the hand ---------- */
+.vivlio .mark{display:inline-block;flex:none;width:1.15em;height:1.15em;vertical-align:-.2em;background:currentColor;-webkit-mask:var(--m-tick) center/contain no-repeat;mask:var(--m-tick) center/contain no-repeat;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .mark.tick{color:var(--yes)}
+.vivlio .mark.cross{color:var(--no);-webkit-mask-image:var(--m-cross);mask-image:var(--m-cross)}
+/* What somebody wrote beside the text: on a wide sheet out in the margin, on a narrow one between the lines. */
+.vivlio .margin{position:relative;margin:0 0 1em;padding:.1em 0 .1em 1em;color:var(--pencil);font:400 1.06em/1.34 var(--hand);font-synthesis:none}
+.vivlio .margin::before{content:'';position:absolute;left:0;top:0;bottom:0;width:.5em;background:currentColor;-webkit-mask:var(--m-brace) center/100% 100% no-repeat;mask:var(--m-brace) center/100% 100% no-repeat;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .margin :is(p,figure){margin:0 0 .4em}
+.vivlio .margin :is(code,.signs){font-weight:400;letter-spacing:0}
+.vivlio .margin.pen{color:var(--pen)}
+.vivlio .margin.red{color:var(--red-pen)}
+/* Your own drawing from the game: a scrap of squared paper under a piece of tape. */
+.vivlio .mine{position:relative;width:min(100%,14em);margin:1.4em 0 1.2em .4em;padding:.9em .6em .5em;background-color:var(--paper-2);
+  background-image:linear-gradient(0deg,var(--ruled) 1px,transparent 0),linear-gradient(90deg,var(--ruled) 1px,transparent 0);background-size:.8em .8em;
+  border:.06em solid var(--line);color:var(--pencil);font:400 1.02em/1.3 var(--hand);font-synthesis:none;transform:rotate(-1.2deg);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .mine::before{content:'';position:absolute;left:50%;top:-.55em;width:4.4em;height:1.1em;margin-left:-2.2em;background:var(--sun);opacity:.85;transform:rotate(2deg)}
+.vivlio .mine :is(.dw,.machine){--dw-ink:var(--pencil);--dw-cream:var(--paper-2);--ink:var(--pencil);--paper:var(--paper-2);width:100%;max-height:9em}
+.vivlio .mine figcaption{margin-top:.3em;text-align:center}
+
+/* ---------- Whatever is pressed ---------- */
+/* One rule for all of them. A kind of button only sets --b-… */
+.vivlio :is(button,.key,#_){
+  display:inline-flex;flex-direction:var(--b-dir,row);align-items:var(--b-align,center);justify-content:var(--b-just,center);gap:var(--b-gap,.5em);
+  min-width:var(--b-min,2.75em);min-height:var(--b-min,2.75em);margin:0 0 var(--b-drop,.2em);padding:var(--b-pad,.42em .95em .5em);
+  border:.1em solid var(--b-edge,var(--ink));border-radius:0;background:var(--b-bg,var(--paper));color:var(--b-ink,var(--ink));box-shadow:0 var(--b-drop,.2em) 0 var(--b-edge,var(--ink));
+  font:var(--b-font,650 1em/1.15 Commissioner);font-family:var(--b-face,inherit);text-align:center;text-decoration:none;cursor:pointer;
+  touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:transform .06s,box-shadow .06s;pointer-events:auto
+}
+.vivlio :is(button,.key,#_):active{transform:translateY(calc(var(--b-drop,.2em) - .05em));box-shadow:0 .05em 0 var(--b-edge,var(--ink))}
+.vivlio :is(button,.key,#_):disabled{opacity:.45;cursor:default;transform:none}
+.vivlio :is(button,.key,#_)[aria-pressed=true]{background:var(--sun-soft);box-shadow:0 var(--b-drop,.2em) 0 var(--b-edge,var(--ink)),inset 0 0 0 .1em var(--b-edge,var(--ink))}
+.vivlio .key{--b-font:650 1.12em/1 Commissioner;--b-pad:.3em .7em .4em}
+/* The one that sends the answer, and whatever is the next step: the yellow of the game. */
+.vivlio .go{--b-bg:var(--sun);--b-ink:var(--on-sun);--b-font:700 1.3em/1 Handjet;--b-face:var(--big);--b-pad:.36em 1em .46em}
+.vivlio .quiet{--b-bg:transparent;--b-edge:var(--rule);--b-drop:0em;--b-font:600 .92em/1.15 Commissioner;--b-pad:.4em .8em .45em}
+.vivlio .keys{display:flex;flex-wrap:wrap;align-items:center;gap:.5em}
+
+/* ---------- The running head: where am I ---------- */
+.vivlio .running{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:.8em;height:calc(var(--head) + env(safe-area-inset-top));
+  padding:env(safe-area-inset-top) var(--pad) 0;background:var(--paper);border-bottom:.06em solid var(--line);font-size:.9em;line-height:1.2}
+.vivlio .running .home{flex:none;display:flex;align-items:center;gap:.5em;min-height:2.6em;color:var(--ink);font:700 1.3em/1 var(--big);text-decoration:none}
+/* The manual with the golden circle, as small as a letter. */
+.vivlio .seal{flex:none;display:inline-block;width:1.05em;height:1.32em;background:radial-gradient(circle at 56% 46%,var(--gold) 0 .25em,transparent .27em),var(--cloth-fill);box-shadow:inset .18em 0 0 rgba(0,0,0,.25);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .where{flex:1;min-width:0;display:flex;align-items:baseline;gap:.55em;margin:0;white-space:nowrap;overflow:hidden;color:var(--soft)}
+.vivlio .where>*{overflow:hidden;text-overflow:ellipsis}
+.vivlio .where>*+*::before{content:'›';margin-right:.55em;color:var(--rule)}
+.vivlio .where .in-part{flex:none}
+.vivlio .where .in-chapter{flex:0 1 auto;color:var(--ink);font-weight:650;text-decoration:none}
+.vivlio .where .in-section{flex:1 100000 auto;min-width:0}
+.vivlio .running :is(button,.key){--b-min:2.5em;--b-drop:0em;--b-edge:var(--rule);--b-bg:transparent;--b-pad:.2em .6em .3em;--b-font:600 .95em/1 Commissioner;flex:none}
+/* How far through the chapter: a line that grows. The page sets --read from 0 to 1. */
+.vivlio .read-line{position:absolute;left:0;right:0;bottom:-.06em;height:.16em;background:var(--gold);transform:scaleX(var(--read,0));transform-origin:0 50%;print-color-adjust:exact}
+/* Light or dark: half a sun. */
+.vivlio .theme>i{width:1.15em;height:1.15em;border:.12em solid currentColor;border-radius:50%;background:linear-gradient(90deg,currentColor 50%,transparent 0)}
+
+/* ---------- The sheet of a chapter ---------- */
+/* overflow: whatever should ever be too wide is cut at the edge of the sheet, and does not make a phone show the whole page smaller. */
+.vivlio .chapter,.vivlio .contents{display:block;overflow-x:clip;max-width:calc(var(--measure) + 2*var(--pad));margin:0 auto;padding:0 var(--pad) 3em}
+.vivlio :is(h2,h3,section,figure,aside,[id]){scroll-margin-top:calc(var(--head) + 1em)}
+.vivlio .chapter::after{content:'';display:block;clear:both}
+
+/* The head of a chapter */
+.vivlio .head{position:relative;padding:2.2em 0 1.6em;margin-bottom:1.4em;border-bottom:.12em solid var(--ink)}
+.vivlio .head .part{margin:0 0 1.1em;color:var(--soft);font-size:.9em;font-weight:600;letter-spacing:.01em}
+.vivlio .head .part b{color:var(--cloth);font:700 1.3em/1 var(--big);margin-right:.5em;letter-spacing:.03em}
+/* The number: the cloth cover of a manual, its golden circle over the numeral. */
+.vivlio .head .number{float:left;display:grid;place-items:end center;width:2.05em;height:2.6em;margin:.08em .42em 0 0;padding-bottom:.14em;background:radial-gradient(circle at 50% 30%,var(--gold) 0 .23em,transparent .25em),var(--cloth-fill);
+  box-shadow:inset .2em 0 0 rgba(0,0,0,.22);color:var(--on-cloth);font:700 1.9em/1 var(--big);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .head h1{display:flex;align-items:center;min-height:2.1em;font-size:clamp(1.75em,1.2em + 3.2cqi,2.5em);line-height:1.08;font-weight:760;letter-spacing:-.012em}
+.vivlio .head .lead{clear:both;margin:1.1em 0 0;font-size:1.1em;line-height:1.5}
+.vivlio .head .after{clear:both;margin:0;padding-top:1.4em}
+.vivlio .head .after>:is(h2,p:first-child){margin:0 0 .45em;font:700 1.25em/1.1 var(--big);color:var(--cloth);letter-spacing:.02em}
+.vivlio .head .after :is(ul,ol){margin:0;padding:0;list-style:none}
+.vivlio .head .after li{position:relative;margin:0 0 .3em;padding-left:1.6em}
+.vivlio .head .after li::before{content:'';position:absolute;left:.1em;top:.42em;width:.78em;height:.78em;border:.11em solid var(--ink);border-radius:50%;background:var(--gold);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .head .facts{clear:both;display:grid;justify-items:start;gap:.45em;margin:0;padding-top:1.5em;color:var(--soft);font-size:.9em;line-height:1.45}
+.vivlio .head .facts>*{margin:0}
+.vivlio .head .facts>.worth-stamp{margin:0 0 .45em}
+/* What it is worth: the stamp of the office. */
+.vivlio .worth-stamp{display:inline-block;padding:.16em .6em .26em;border:.14em solid var(--cloth);color:var(--cloth);font:700 1.34em/1 var(--big);letter-spacing:.05em;transform:rotate(-2.5deg);white-space:nowrap}
+
+/* The sections of this chapter: on a wide sheet a quiet list that stays at the left, else a list under the head. */
+.vivlio .sections{margin:0 0 1.6em;font-size:.9em;line-height:1.3}
+.vivlio .sections>:is(h2,p){margin:0 0 .5em;font:700 1.2em/1.1 var(--big);color:var(--soft);letter-spacing:.02em}
+.vivlio .sections ol{margin:0;padding:0;list-style:none;border-left:.12em solid var(--line)}
+.vivlio .sections li{margin:0}
+.vivlio .sections a{display:flex;align-items:baseline;gap:.6em;margin-left:-.12em;padding:.38em 0 .38em .8em;border-left:.12em solid transparent;color:var(--soft);text-decoration:none}
+.vivlio .sections a .no{flex:none;min-width:2.1em;font:700 1.12em/1 var(--big)}
+.vivlio .sections a:hover{color:var(--ink)}
+.vivlio .sections a[aria-current]{border-left-color:var(--cloth);color:var(--ink);font-weight:650}
+/* A section that was read to its end has a tick, in ink. */
+.vivlio .sections a.read::after{content:'';flex:none;align-self:center;width:.9em;height:.9em;margin-left:auto;background:var(--soft);-webkit-mask:var(--m-tick) center/contain no-repeat;mask:var(--m-tick) center/contain no-repeat}
+
+/* ---------- The pieces ---------- */
+/* The name of a piece. */
+.vivlio .label{margin:0 0 .35em;font:700 1.26em/1.1 var(--big);letter-spacing:.025em;color:var(--soft)}
+.vivlio .label b{font-weight:700;color:var(--ink)}
+.vivlio .label :is(code,.signs){font:680 .76em/1 Commissioner,system-ui,sans-serif;letter-spacing:0}
+.vivlio :is(.def,.recipe,.solved,.try,.mistake,.problem,.game,.pair,.paper,.draw){margin:1.7em 0}
+.vivlio :is(.def,.recipe,.try,.mistake,.game,.pair,.draw){break-inside:avoid}
+.vivlio :is(.def,.recipe,.solved,.try,.mistake,.problem,.game)>:last-child{margin-bottom:0}
+.vivlio :is(.def,.recipe,.solved,.try,.mistake,.problem) h3{margin:0 0 .55em;font-size:1.17em}
+/* A piece inside a piece (a drawing in a solution, a paper in a solved one) needs less room round it. */
+.vivlio :is(.def,.recipe,.solved,.try,.mistake,.problem,.game,li,details) :is(.paper,.draw){margin-block:1em}
+
+/* def: in plain words, then as the exam writes it, then sign by sign. A bar of red cloth holds it. */
+.vivlio .def{padding:.2em 0 .3em 1.15em;border-left:.3em solid var(--cloth-fill)}
+.vivlio .def>.label{color:var(--cloth)}
+.vivlio .def>h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:.1em .7em}
+.vivlio .def>h3 .term{color:var(--ink);font-weight:720}
+.vivlio .def>h3 small{font-weight:500;font-style:normal}
+.vivlio .def .plain{font-size:1.05em;line-height:1.55}
+.vivlio .def .exam{margin:1em 0;padding:.8em 1em .2em;border:.08em solid var(--rule);background:var(--paper-2)}
+.vivlio .def .exam>.label{font-size:1.08em}
+/* Each sign and how to read it. */
+.vivlio .signs-of{display:grid;grid-template-columns:fit-content(8.5em) minmax(0,1fr);gap:0 1.1em;margin:0 0 1em;font-size:.94em;line-height:1.45}
+.vivlio .signs-of>div{display:grid;grid-column:1/-1;grid-template-columns:subgrid;padding:.42em 0;border-top:.06em solid var(--line)}
+.vivlio .signs-of>div:last-child{border-bottom:.06em solid var(--line)}
+.vivlio .signs-of dt{font-weight:680;line-height:1.35;text-wrap:balance}
+.vivlio .signs-of dd{margin:0}
+@supports not (grid-template-columns:subgrid){.vivlio .signs-of,.vivlio .signs-of>div{display:block}}
+.vivlio .formal{max-width:26em;margin-inline:auto}
+
+/* example and counter: what holds, and beside it what does not. */
+.vivlio .pair{display:grid;gap:1.1em}
+.vivlio :is(.example,.counter){position:relative;margin:1.7em 0;padding:.75em 0 0 2.1em;border-top:.14em solid var(--yes);break-inside:avoid}
+.vivlio .pair>:is(.example,.counter){margin:0}
+.vivlio .counter{border-top:.14em dashed var(--no)}
+.vivlio :is(.example,.counter)>.label{color:var(--yes)}
+.vivlio .counter>.label{color:var(--no)}
+.vivlio :is(.example,.counter)>.label::before{content:'';position:absolute;left:0;top:.5em;width:1.5em;height:1.5em;background:currentColor;-webkit-mask:var(--m-tick) center/contain no-repeat;mask:var(--m-tick) center/contain no-repeat;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .counter>.label::before{-webkit-mask-image:var(--m-cross);mask-image:var(--m-cross)}
+.vivlio :is(.example,.counter)>:last-child{margin-bottom:0}
+.vivlio .claim{font-weight:680}
+/* Words that are in and words that are out: «Δέχεται» with its tick, «Δεν δέχεται» with its cross, each word in a small box. */
+.vivlio .words{display:flex;flex-wrap:wrap;align-items:center;gap:.35em .45em;margin:.6em 0;font-size:.94em;line-height:1.3}
+.vivlio .words>b{display:inline-flex;align-items:center;gap:.3em;margin-right:.2em;font-weight:680;color:var(--yes)}
+.vivlio .words>b::before{content:'';width:1.05em;height:1.05em;background:currentColor;-webkit-mask:var(--m-tick) center/contain no-repeat;mask:var(--m-tick) center/contain no-repeat;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .words.no>b{color:var(--no)}
+.vivlio .words.no>b::before{-webkit-mask-image:var(--m-cross);mask-image:var(--m-cross)}
+.vivlio .words>.signs{margin:0;padding:.1em .5em .16em;border:.08em solid var(--yes);font-weight:620}
+.vivlio .words.no>.signs{border:.08em dashed var(--no)}
+.vivlio .draw>.words,.vivlio .draw>.who,.vivlio .holds .who{justify-content:center;text-align:center}
+.vivlio .who{margin:.3em 0 .6em;color:var(--soft);font-size:.92em}
+
+/* recipe: a method in numbered steps, and then the same steps on one example. */
+.vivlio .recipe{padding:1em 0 1.1em;border-top:.14em solid var(--ink);border-bottom:.14em solid var(--ink)}
+.vivlio .steps{margin:0 0 1em;padding:0;list-style:none;counter-reset:step}
+.vivlio .steps>li{position:relative;margin:0 0 .7em;padding-left:2.5em;min-height:1.7em;counter-increment:step}
+.vivlio .steps>li::before{content:counter(step);position:absolute;left:0;top:-.04em;display:grid;place-items:center;width:1.36em;height:1.36em;padding-bottom:.06em;background:var(--ink);color:var(--paper);font:700 1.25em/1 var(--big);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .steps>li>:last-child{margin-bottom:0}
+.vivlio .recipe .applied{margin-top:1.1em;padding-top:.9em;border-top:.08em dashed var(--rule)}
+.vivlio .recipe .applied>:last-child{margin-bottom:0}
+.vivlio .recipe .applied .steps>li::before{background:var(--sun);color:var(--on-sun);box-shadow:inset 0 0 0 .08em var(--on-sun)}
+
+/* solved: the thinking, step by step down a pencil line, and at the end what is written. */
+.vivlio .solved>.label{color:var(--door)}
+.vivlio .ask{margin:0 0 1em;font-weight:560}
+.vivlio .ask>:last-child{margin-bottom:0}
+.vivlio .solved>.ask{padding:.8em 1em;border:.08em solid var(--rule);background:var(--paper-2)}
+.vivlio .thinking{margin:0;padding:0;list-style:none}
+.vivlio .thinking>li{position:relative;margin:0 0 0 .4em;padding:0 0 1.1em 1.5em;border-left:.1em dashed var(--rule)}
+.vivlio .thinking>li:last-child{border-left-color:transparent;padding-bottom:0}
+.vivlio .thinking>li::before{content:'';position:absolute;left:-.46em;top:.32em;width:.8em;height:.8em;border:.11em solid var(--ink);border-radius:50%;background:var(--paper)}
+.vivlio .thinking>li>b:first-child{display:block;margin:0 0 .2em;font:700 1.22em/1.2 var(--big);letter-spacing:.02em;color:var(--soft)}
+.vivlio .thinking>.trouble::before{left:-.56em;top:.2em;width:1em;height:1em;border:0;border-radius:0;background:var(--no);-webkit-mask:var(--m-cross) center/contain no-repeat;mask:var(--m-cross) center/contain no-repeat;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .thinking>.trouble>b:first-child{color:var(--no)}
+.vivlio .thinking>.write::before{background:var(--ink)}
+.vivlio .thinking>li>:last-child{margin-bottom:0}
+
+/* mistake: what one writes, underlined by the corrector, why, and what is right. */
+.vivlio .mistake{padding:.1em 0 .2em 1.15em;border-left:.2em dashed var(--no)}
+.vivlio .mistake>.label{color:var(--no)}
+.vivlio .mistake>.wrong,.vivlio .mistake>.wrong>p{margin:0 0 .6em;color:var(--pen);font-size:1.05em;font-weight:560;line-height:1.75;text-decoration:underline wavy var(--red-pen) .08em;text-underline-offset:.28em}
+.vivlio .mistake>.wrong>p{font-size:1em}
+.vivlio .mistake>.wrong :is(code,.signs){font-weight:680}
+.vivlio .mistake>:is(.why,.instead){margin:0 0 .7em}
+.vivlio .mistake>:is(.why,.instead)>:last-child{margin-bottom:0}
+.vivlio .mistake>:is(.why,.instead) b:first-child{margin-right:.15em}
+.vivlio .mistake>.instead b:first-child{color:var(--yes)}
+.vivlio .mistake>.instead b:first-child::before{content:'';display:inline-block;width:1em;height:1em;margin-right:.3em;vertical-align:-.15em;background:currentColor;-webkit-mask:var(--m-tick) center/contain no-repeat;mask:var(--m-tick) center/contain no-repeat;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+
+/* paper: exactly what one writes in the exam. Ruled, in pen, with the margin line of the office. Every line of letters sits on a line of the sheet. */
+.vivlio .paper{--row:1.85em;position:relative;padding:calc(var(--row)*.5) 1em calc(var(--row)*.5 + 1px) 2.4em;background-color:var(--paper-2);
+  background-image:linear-gradient(90deg,transparent 1.5em,var(--red-pen) 0,var(--red-pen) calc(1.5em + 1.5px),transparent 0),linear-gradient(transparent calc(100% - 1px),var(--ruled) 0);
+  background-size:100% 32px,100% var(--row);background-position:0 0,0 calc(var(--row)*.5);
+  border:.06em solid var(--line);color:var(--pen);font-weight:470;line-height:var(--row);print-color-adjust:exact;-webkit-print-color-adjust:exact;break-inside:avoid}
+.vivlio .paper>.label{margin:0;height:var(--row);display:flex;align-items:center;gap:.4em;font-size:1.08em;line-height:1;color:var(--soft)}
+.vivlio .paper>.label b{font:680 .9em/1 Commissioner,system-ui,sans-serif;letter-spacing:0;color:var(--soft)}
+.vivlio .paper :is(p,ul,ol,.formula){margin:0}
+.vivlio .paper .formula{padding-block:0;line-height:var(--row);border-left-color:var(--ruled)}
+.vivlio .paper li{margin:0}
+.vivlio .paper :is(strong,b){font-weight:680}
+/* What the corrector gives for a line: in his red, at the end of it, with a ring round it. */
+.vivlio .credit{position:relative;display:inline-block;margin-left:.6em;padding:0 .45em;color:var(--red-pen);font:400 1.05em/1 var(--hand);font-synthesis:none;white-space:nowrap}
+.vivlio .credit::after{content:'';position:absolute;inset:-.28em -.15em -.3em;background:var(--red-pen);-webkit-mask:var(--m-ring) center/100% 100% no-repeat;mask:var(--m-ring) center/100% 100% no-repeat;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+
+/* game: where the player has lived this. A ribbon of the manual hangs over it. */
+.vivlio .game{position:relative;padding:.9em 3.4em .95em 1.1em;border:.08em solid var(--sea);border-left-width:.3em;background:var(--paper-2)}
+.vivlio .game>.label{color:var(--sea)}
+.vivlio .ribbon{position:absolute;right:1em;top:-.08em;width:1.5em;height:2.9em;background:radial-gradient(circle at 50% 34%,var(--gold) 0 .3em,transparent .32em),var(--cloth-fill);clip-path:polygon(0 0,100% 0,100% 100%,50% 80%,0 100%);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+/* Not lived yet: a dashed edge, the ribbon only hatched, and the words «Δεν το έχεις ζήσει ακόμα» from the page. Lived: «Το έζησες». */
+.vivlio .game.waiting{border-style:dashed}
+.vivlio .game.waiting .ribbon{background:repeating-linear-gradient(135deg,var(--rule) 0 .1em,transparent 0 .34em)}
+.vivlio .game .when{display:block;margin:0 0 .2em;font-weight:680}
+.vivlio .game .go{margin-top:.3em}
+/* A section that was lived has a small ribbon after its name. */
+.vivlio h2 .lived{display:inline-block;width:.6em;height:1.05em;margin-left:.45em;vertical-align:-.1em;background:var(--cloth-fill);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+
+/* ---------- draw: figures ---------- */
+.vivlio .draw{margin:1.9em 0}
+.vivlio .stage{display:flex;flex-wrap:wrap;justify-content:safe center;align-items:flex-end;gap:1em 2.4em;overflow-x:auto;overscroll-behavior-x:contain;padding:.2em 0 .5em;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
+.vivlio .stage>*{flex:none;margin:0;max-width:none}
+.vivlio .stage>:is(.dw,svg.machine,.holds,.grammar,.snaps){flex:0 1 auto;min-width:0;max-width:100%}
+.vivlio .stage+.stage{margin-top:.6em}
+.vivlio .draw figcaption{margin-top:.55em;color:var(--soft);font-size:.87em;line-height:1.45;text-wrap:pretty}
+.vivlio .draw figcaption>b:first-child{margin-right:.4em;color:var(--ink);font:700 1.22em/1 var(--big);letter-spacing:.02em}
+/* An automaton of the game's drawing.js, where a page uses that. The automata of the book are svg.machine (basic.css), drawn with the same ink. */
+.vivlio .dw{--dw-ink:var(--ink);--dw-cream:var(--paper);--dw-hot:var(--sun);--dw-good:var(--yes);--dw-bad:var(--no);display:block;width:100%;max-height:15.5em}
+/* Any other drawing: lines in ink, a wash of the marker where the eye should go. One unit of its viewBox is a pixel at 18 pixel letters. */
+.vivlio svg.fig{display:block;max-width:100%;height:auto;overflow:visible;font-family:Commissioner,system-ui,sans-serif}
+.vivlio svg.fig :is(line,path,circle,rect,polyline){fill:none;stroke:var(--ink);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.vivlio svg.fig text{fill:var(--ink);stroke:none;font-size:18px;font-weight:560;text-anchor:middle}
+.vivlio svg.fig .var{font-weight:720}
+.vivlio svg.fig .leaf{fill:var(--pen);font-weight:680}
+.vivlio svg.fig .sub{font-size:12px}
+.vivlio svg.fig .soft{stroke:var(--rule)}
+.vivlio svg.fig text.soft{fill:var(--soft);stroke:none;font-size:14px;font-weight:500}
+.vivlio svg.fig .wash{fill:var(--sun-soft);stroke:none}
+.vivlio svg.fig .hand{stroke:var(--red-pen);stroke-width:2}
+.vivlio svg.fig text.hand{fill:var(--red-pen);stroke:none;font:400 19px var(--hand)}
+.vivlio svg.tree line{stroke:var(--rule)}
+
+/* A word in boxes, letter by letter. Also the tape of a machine, and the word that an automaton reads. */
+.vivlio .tape{display:inline-flex;flex-wrap:nowrap;margin:0;padding:0 .08em .08em 0;list-style:none;font-weight:650;line-height:1;vertical-align:middle}
+.vivlio .tape>b,.vivlio .tape .part>b{flex:none;display:grid;place-items:center;min-width:2em;height:2.2em;margin:0 -.08em -.08em 0;padding:0 .3em;border:.08em solid var(--ink);background:var(--paper);font-size:1.12em;font-weight:650;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .tape .read{color:var(--soft);border-color:var(--rule);background:var(--paper-2)}
+/* Where the machine is now: the marker, a heavier edge, and a point under it. */
+.vivlio .tape .at{position:relative;z-index:1;background:var(--sun);color:var(--on-sun);box-shadow:inset 0 0 0 .08em var(--on-sun)}
+.vivlio .tape .at::after{content:'';position:absolute;left:50%;top:calc(100% + .2em);margin-left:-.36em;border:.36em solid transparent;border-top:0;border-bottom:.46em solid var(--ink)}
+.vivlio .tape :is(.none,.blank){border-style:dashed;color:var(--soft)}
+.vivlio .tape.small>b,.vivlio .tape.small .part>b{min-width:1.5em;height:1.7em;font-size:1em}
+/* Under the head of a Turing machine stands its state. */
+.vivlio .tape .at[data-q]::before{content:attr(data-q);position:absolute;left:50%;top:calc(100% + .8em);transform:translateX(-50%);font-size:.8em;font-weight:650;color:var(--ink);white-space:nowrap}
+.vivlio .tape.turing{margin-bottom:1.9em}
+.vivlio .tapes{display:grid;gap:.5em;justify-content:center;margin:0 0 1em;padding:0;list-style:none}
+.vivlio .tapes li{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 1.2em;margin:0}
+.vivlio .tapes small{padding-top:.62em}
+/* A word cut in parts: each part has its name under a bracket. The part that is repeated is washed with the marker AND has a heavier bracket. */
+.vivlio .tape .part{position:relative;display:inline-flex;margin:0 0 1.75em;padding:0}
+.vivlio .tape .part+.part{margin-left:.5em}
+.vivlio .tape .part::before{content:'';position:absolute;left:.1em;right:.18em;top:calc(100% + .32em);height:.38em;border:.09em solid var(--ink);border-top:0}
+.vivlio .tape .part::after{content:attr(data-name);position:absolute;left:-.6em;right:-.52em;top:calc(100% + .82em);text-align:center;font-size:.92em;font-weight:680;white-space:nowrap}
+.vivlio .tape .part.y>b{background:var(--sun-soft)}
+.vivlio .tape .part.y::before{border-width:.2em;border-top:0}
+.vivlio .tape .part.again>b{border-style:dashed}
+.vivlio .tape .part:empty{width:1.5em;height:2.45em;border-bottom:.08em dashed var(--rule)}
+
+/* A word that runs: the tape, the keys, and what the machine says. */
+.vivlio .run{display:grid;justify-items:center;gap:.7em;margin-top:.4em;padding:.9em 0 .2em;border-top:.08em dashed var(--rule)}
+.vivlio .run>*{margin:0}
+.vivlio .run .tape{min-height:2.3em;margin-bottom:.7em;max-width:100%;overflow-x:auto}
+.vivlio .said{min-height:3.1em;max-width:30em;text-align:center;line-height:1.5;text-wrap:balance}
+/* ΝΑΙ and ΟΧΙ, as the board of the lighthouse says them: with the mark in front. */
+.vivlio .verdict{display:inline-flex;align-items:center;gap:.3em;margin:0 .45em;padding:.04em .5em .12em .35em;border:.1em solid currentColor;font:700 1.3em/1 var(--big);letter-spacing:.04em;vertical-align:-.12em;white-space:nowrap;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .verdict::before{content:'';width:.8em;height:.8em;background:currentColor;-webkit-mask:var(--m-tick) center/contain no-repeat;mask:var(--m-tick) center/contain no-repeat}
+.vivlio .verdict.yes{color:var(--yes);background:var(--yes-soft)}
+.vivlio .verdict.no{color:var(--no);background:var(--no-soft);border-style:dashed}
+.vivlio .verdict.no::before{-webkit-mask-image:var(--m-cross);mask-image:var(--m-cross)}
+/* The way of a word, state by state. */
+.vivlio .way{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:.5em 0;margin:.5em 0 1em;font-weight:650}
+.vivlio .way>.signs{margin-right:.9em;padding:.1em .5em .16em;border:.08em solid var(--ink)}
+.vivlio .way>b{display:grid;place-items:center;min-width:2.5em;height:2.5em;padding:0 .3em;border:.1em solid var(--ink);border-radius:50%;font-size:.94em;font-weight:650}
+.vivlio .way>b.final{outline:.1em solid var(--ink);outline-offset:-.34em}
+.vivlio .way>b.twice{background:var(--sun);color:var(--on-sun);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .way>i{position:relative;width:2.3em;padding-bottom:1.3em;text-align:center;font-style:normal;line-height:1}
+.vivlio .way>i::before{content:'';position:absolute;left:.2em;right:.3em;top:1.2em;height:.1em;background:currentColor}
+.vivlio .way>i::after{content:'';position:absolute;right:.3em;top:1.02em;width:.46em;height:.46em;border:solid currentColor;border-width:.1em .1em 0 0;transform:rotate(45deg)}
+.vivlio .way>.verdict{margin:0 0 0 .8em}
+
+/* A table of moves: δ, a row for each state. The cell that is used now is washed and has a heavy edge. */
+.vivlio .moves{margin:0;font-size:1em;text-align:center}
+.vivlio .moves :is(th,td){padding:.4em 1.1em;text-align:center;vertical-align:middle}
+.vivlio .moves thead th{font-weight:650}
+.vivlio .moves tbody th{font-weight:650;border-right:.12em solid var(--ink);white-space:nowrap}
+.vivlio .moves :is(.at,.on){background:var(--sun-soft);font-weight:720;box-shadow:inset 0 0 0 .12em var(--ink);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .moves tr.at>*{box-shadow:none;background:var(--sun-soft)}
+.vivlio .moves tr.at>:first-child{box-shadow:inset .28em 0 0 var(--ink)}
+.vivlio .moves.of-stack td:nth-child(2){text-align:left;white-space:nowrap}
+.vivlio .moves .does{text-align:left;color:var(--soft);font-size:.92em;min-width:9em}
+.vivlio .moves caption{text-align:center}
+/* A state in a table or in a sentence: a circle, > in front of the start, a double edge for a final one. */
+.vivlio .q{position:relative;display:inline-grid;place-items:center;min-width:2.1em;height:2.1em;padding:0 .3em;border:.09em solid var(--ink);border-radius:50%;font-weight:650;line-height:1}
+.vivlio .q.final{outline:.09em solid var(--ink);outline-offset:-.3em}
+.vivlio .q.start::before{content:'>';position:absolute;right:calc(100% + .22em);top:50%;transform:translateY(-54%);font-weight:720}
+.vivlio .moves tbody th:has(.start){padding-left:1.7em}
+
+/* A grammar: one rule in a line, the left sides under each other. */
+.vivlio .grammar{display:inline-grid;grid-template-columns:auto auto minmax(0,auto);gap:.15em .6em;margin:0;padding:0;list-style:none;font-weight:560;font-size:1.06em;line-height:1.7;text-align:left}
+.vivlio .grammar>li{display:grid;grid-column:1/-1;grid-template-columns:subgrid;margin:0;align-items:baseline}
+.vivlio .grammar>li>b{font-weight:720;text-align:right}
+.vivlio .grammar>li>i{font-style:normal;color:var(--soft)}
+.vivlio .grammar>li>span>i{font-style:normal;color:var(--rule);margin:0 .45em}
+.vivlio .grammar small{margin-left:1.2em;font-weight:400}
+/* A derivation, or the configurations of a machine one after the other: it breaks only in front of an arrow, and the letter that is replaced next is underlined. */
+.vivlio .derivation{display:flex;flex-wrap:wrap;gap:.2em .5em;margin:0 0 1em;font-weight:560;font-size:1.06em;line-height:1.7}
+.vivlio .draw>.derivation{justify-content:center}
+.vivlio .derivation>span{white-space:nowrap}
+.vivlio .derivation u{text-decoration:none;border-bottom:.16em solid var(--cloth-fill);font-weight:720}
+/* A stack: the top is on top, washed. Several of them side by side show a run. */
+.vivlio .stack{display:inline-flex;flex-direction:column;justify-content:flex-end;margin:0;padding:0 0 .12em;list-style:none;border-bottom:.2em solid var(--ink);font-weight:650;line-height:1}
+.vivlio .stack>li{display:grid;place-items:center;width:2.4em;height:2em;margin:0 .3em -.08em;border:.08em solid var(--ink);background:var(--paper)}
+.vivlio .stack>li:first-child:not(.none){background:var(--sun-soft);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .stack>.none{height:1.1em;border:0;background:none}
+.vivlio .stack>.none::before{content:'άδεια';color:var(--soft);font-size:.78em;font-weight:500}
+.vivlio .snaps{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:1.1em 1.3em;margin:0;padding:0 .2em;list-style:none}
+.vivlio .snaps>li{display:grid;justify-items:center;align-content:end;gap:.45em;margin:0;text-align:center}
+.vivlio .snaps small{display:block;max-width:6.5em;min-height:2.6em;line-height:1.25}
+/* Classes one inside the other, and a construction as boxes with arrows. */
+.vivlio .class{padding:.5em .7em .7em;border:.1em solid var(--ink)}
+.vivlio .class .class{margin:0;background:var(--paper-2)}
+.vivlio .class .class .class{background:var(--paper)}
+.vivlio .class .class .class .class{background:var(--sun-soft)}
+.vivlio .class>p{margin:0 0 .4em;line-height:1.3}
+.vivlio .class .signs{margin-left:.5em;color:var(--soft);font-weight:500;white-space:normal}
+.vivlio .flow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5em .55em;margin:0 0 .8em;line-height:1.3;text-align:center}
+.vivlio .flow>b{padding:.45em .8em;border:.12em solid var(--ink);background:var(--paper-2);font-weight:620}
+.vivlio .flow>i{font-style:normal;font-weight:700;color:var(--rule)}
+.vivlio .broken{padding:.6em .8em;border:.1em dashed var(--no);color:var(--no)}
+
+/* ---------- try and problem ---------- */
+.vivlio .try{padding:.9em 1.1em 1.1em;border:.08em solid var(--door);border-top-width:.3em;background:var(--paper-2)}
+.vivlio .try>.label,.vivlio .try>.label b{color:var(--door)}
+.vivlio .problem{padding:1em 0 0;border-top:.14em solid var(--ink)}
+.vivlio .problem>header{display:flex;flex-wrap:wrap;align-items:center;gap:.3em 1.1em;margin:0 0 .6em}
+.vivlio .problem>header>*{margin:0}
+.vivlio .problem>header .label b{font-size:1.1em}
+/* How hard: four squares, as many filled as the level, and the word. */
+.vivlio .level{display:inline-flex;align-items:center;gap:.22em;color:var(--soft);font-size:.86em;font-weight:600;white-space:nowrap}
+.vivlio .level>i{width:.62em;height:.62em;border:.1em solid var(--ink)}
+.vivlio .level>span{margin-left:.4em}
+.vivlio [data-level='1'] .level>i:nth-child(-n+1),.vivlio [data-level='2'] .level>i:nth-child(-n+2),.vivlio [data-level='3'] .level>i:nth-child(-n+3),.vivlio [data-level='4'] .level>i:nth-child(-n+4){background:var(--ink);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio [data-level='4'] .level>span{color:var(--cloth);font-weight:700}
+.vivlio .problem .from{color:var(--soft);font-size:.86em}
+/* Solved: a tick and the word, at the right of its head. The page sets data-state="right" (or data-done) on the piece. */
+.vivlio .problem>header .done{display:none;align-items:center;gap:.3em;margin-left:auto;color:var(--yes);font-size:.86em;font-weight:680;white-space:nowrap}
+.vivlio .problem>header .done::before{content:'';width:1.1em;height:1.1em;background:currentColor;-webkit-mask:var(--m-tick) center/contain no-repeat;mask:var(--m-tick) center/contain no-repeat}
+.vivlio .problem:is([data-state=right],[data-done]) .done{display:inline-flex}
+
+/* The answer */
+.vivlio .answer{display:grid;gap:.8em;margin:0 0 1em}
+.vivlio .answer:empty{display:none}
+.vivlio .answer>*{margin:0}
+.vivlio .field{display:grid;gap:.25em}
+.vivlio .field>label,.vivlio .answer legend{padding:0;color:var(--soft);font-size:.87em;font-weight:600}
+.vivlio :is(input[type=text],textarea){display:block;width:100%;min-height:2.75em;margin:0;padding:.4em .7em .45em;border:.1em solid var(--ink);border-radius:0;background:var(--paper);color:var(--pen);
+  font:600 1.12em/1.3 Commissioner,system-ui,sans-serif;letter-spacing:.02em;box-shadow:inset 0 .16em 0 var(--paper-3);pointer-events:auto;user-select:text;-webkit-user-select:text;appearance:none;-webkit-appearance:none}
+.vivlio :is(input[type=text],textarea)::placeholder{color:var(--soft);font-weight:400;opacity:1}
+.vivlio textarea{min-height:5.6em;resize:vertical}
+.vivlio .answer .row{display:flex;flex-wrap:wrap;align-items:flex-end;gap:.7em}
+.vivlio .answer .row>.field{flex:1 1 12em}
+.vivlio .answer .send{display:flex;flex-wrap:wrap;align-items:center;gap:.7em 1em}
+/* One of several: each as wide as the sheet allows. On paper and before any script it is a square and its words. Once it can be pressed (a label or a
+   button, or inside .live) it has the hard edge. The chosen one has a filled square AND a heavy edge AND the wash. */
+.vivlio .options{display:grid;gap:.55em;margin:0;padding:0;border:0;min-width:0}
+.vivlio .options.two{grid-template-columns:1fr 1fr}
+.vivlio .option{position:relative;display:flex;align-items:flex-start;gap:.7em;margin:0;padding:.3em 0;line-height:1.4;text-align:left}
+.vivlio .option>input{position:absolute;opacity:0;pointer-events:none}
+.vivlio .option>i{flex:none;width:1.05em;height:1.05em;margin-top:.2em;border:.1em solid var(--ink);background:var(--paper)}
+.vivlio .option>input[type=radio]+i{border-radius:50%}
+.vivlio label.option,.vivlio .live .option{min-height:2.75em;margin:0 0 .2em;padding:.55em .9em .6em .75em;border:.1em solid var(--ink);background:var(--paper);box-shadow:0 .2em 0 var(--ink);cursor:pointer;pointer-events:auto;user-select:none;-webkit-user-select:none}
+.vivlio .option:is(:has(>input:checked),[aria-checked=true]){background:var(--sun-soft);box-shadow:0 .2em 0 var(--ink),inset 0 0 0 .1em var(--ink)}
+.vivlio .option:is(:has(>input:checked),[aria-checked=true])>i{background:var(--ink);box-shadow:inset 0 0 0 .16em var(--paper)}
+.vivlio .option:has(>input:focus-visible){outline:.16em solid var(--door);outline-offset:.14em}
+.vivlio label.option:active,.vivlio .live .option:active{transform:translateY(.15em);box-shadow:0 .05em 0 var(--ink)}
+/* After it was judged: the tick or the cross takes the place of the square, and a wrong one has a dashed edge. */
+.vivlio .option.was-right.was-right>i{border:0;border-radius:0;background:var(--yes);box-shadow:none;-webkit-mask:var(--m-tick) center/contain no-repeat;mask:var(--m-tick) center/contain no-repeat;transform:scale(1.3)}
+.vivlio .option.was-wrong.was-wrong>i{border:0;border-radius:0;background:var(--no);box-shadow:none;-webkit-mask:var(--m-cross) center/contain no-repeat;mask:var(--m-cross) center/contain no-repeat;transform:scale(1.3)}
+.vivlio .option.was-wrong{border-style:dashed}
+/* Steps to put in order: each has its place number and two arrows. Before any script, and on paper, an empty square to write the number in. */
+.vivlio .order{margin:0;padding:0;list-style:none;counter-reset:place}
+.vivlio .order>li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.7em;margin:0 0 .5em;padding:.4em .5em .4em .6em;border:.1em solid var(--ink);background:var(--paper);counter-increment:place;line-height:1.35}
+.vivlio .order>li::before{content:'';display:grid;place-items:center;width:1.3em;height:1.3em;border:.1em solid var(--ink);font:700 1.2em/1 var(--big)}
+.vivlio .order.live>li::before{content:counter(place);border:0;background:var(--ink);color:var(--paper)}
+.vivlio .order>li.was-wrong{border-style:dashed;border-color:var(--no)}
+.vivlio .order .keys{flex-wrap:nowrap;gap:.3em}
+.vivlio .order .key{--b-min:2.4em;--b-pad:0;--b-drop:.14em}
+/* Gaps in a text, and the words that may go in them. Things, and the boxes they belong to. */
+.vivlio .blanks{line-height:2.2}
+.vivlio .blanks>p{margin:0 0 .4em}
+.vivlio .hole{display:inline-block;min-width:3.6em;margin:0 .15em;padding:0 .3em;border-bottom:.12em solid var(--ink);color:var(--pen);font-weight:650;text-align:center;line-height:1.5}
+.vivlio .hole>b{color:var(--soft);font:700 .9em/1 var(--big)}
+.vivlio .hole.was-wrong{border-bottom-style:dashed;border-bottom-color:var(--no)}
+.vivlio .choices{margin:0;padding-left:1.6em;color:var(--soft);font-size:.94em}
+.vivlio .choices i{font-style:normal;margin:0 .3em}
+.vivlio .things{margin:0;padding:0;list-style:none}
+.vivlio .things>li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.4em .8em;margin:0;padding:.5em 0;border-top:.06em solid var(--line)}
+.vivlio .boxes{color:var(--soft);font-size:.94em}
+.vivlio .boxes span{font-weight:650;color:var(--ink)}
+/* A plus and a minus round a number (how many times y is written). */
+.vivlio .stepper{display:inline-flex;align-items:center;gap:.5em;font-weight:650}
+.vivlio .stepper output{min-width:3.4em;text-align:center;font-size:1.15em;font-weight:720}
+/* By hand: nobody can check a free proof. Before any script every answer is by hand. */
+.vivlio .by-hand{display:flex;gap:.7em;align-items:flex-start;margin:0;padding:.7em .9em;border:.08em dashed var(--rule);color:var(--soft);font-size:.94em}
+.vivlio .by-hand::before{content:'';flex:none;width:.5em;height:1.5em;margin-top:.05em;background:var(--pen);clip-path:polygon(0 0,100% 0,100% 72%,50% 100%,0 72%)}
+
+/* What the code found. Right: a tick, the word «Σωστό», a solid edge. Wrong: a cross, the words, a dashed edge, and the word on which it fails in boxes. */
+.vivlio .result{position:relative;margin:0 0 1em;padding:.7em .9em .75em 2.9em;border:.1em solid var(--yes);background:var(--yes-soft);line-height:1.5;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .result>:last-child{margin-bottom:0}
+.vivlio .result::before{content:'';position:absolute;left:.7em;top:.62em;width:1.6em;height:1.6em;background:var(--yes);-webkit-mask:var(--m-tick) center/contain no-repeat;mask:var(--m-tick) center/contain no-repeat}
+.vivlio .result>p:first-child>b:first-child{margin-right:.35em;color:var(--yes);font-weight:720}
+.vivlio .result.wrong{border:.1em dashed var(--no);background:var(--no-soft)}
+.vivlio .result.wrong::before{background:var(--no);-webkit-mask-image:var(--m-cross);mask-image:var(--m-cross)}
+.vivlio .result.wrong>p:first-child>b:first-child{color:var(--no)}
+.vivlio .result .tape{margin:.1em .4em .5em 0}
+/* What your answer says about the word, and what the language says. */
+.vivlio .differs{display:grid;grid-template-columns:auto auto;justify-content:start;gap:.1em 1.2em;margin:.3em 0 .6em;font-size:.94em}
+.vivlio .differs dt{font-weight:500}
+.vivlio .differs dd{margin:0;font-weight:720}
+
+/* Hints: one after the other. The next shows itself only when the one before is open. */
+.vivlio .hints{margin:0 0 .9em}
+.vivlio details{margin:0}
+.vivlio summary{list-style:none;cursor:pointer;pointer-events:auto;user-select:none;-webkit-user-select:none}
+.vivlio summary::-webkit-details-marker{display:none}
+.vivlio .hint{margin:0 0 .5em}
+.vivlio .hint:not([open])~.hint{display:none}
+.vivlio :is(.hint,.solution)>summary{display:inline-flex;align-items:center;gap:.55em;min-height:2.75em;margin-bottom:.2em;padding:.3em .95em .4em .8em;border:.1em solid var(--ink);background:var(--paper);box-shadow:0 .2em 0 var(--ink);font-weight:650;line-height:1.15}
+.vivlio :is(.hint,.solution)>summary:active{transform:translateY(.15em);box-shadow:0 .05em 0 var(--ink)}
+.vivlio :is(.hint,.solution)>summary::before{content:'';width:.5em;height:.5em;border:solid currentColor;border-width:0 .14em .14em 0;transform:translateY(-.12em) rotate(45deg)}
+.vivlio :is(.hint,.solution)[open]>summary::before{transform:translateY(.12em) rotate(225deg)}
+.vivlio :is(.hint,.solution)>summary small{font-weight:500}
+.vivlio .hint[open]>summary{min-height:2.2em;border-color:var(--rule);background:transparent;box-shadow:none;color:var(--soft)}
+.vivlio .hint>:not(summary){margin:.5em 0 .9em;padding-left:1em;border-left:.2em solid var(--sun)}
+.vivlio .hint>:not(summary)>:last-child{margin-bottom:0}
+.vivlio .solution>summary{background:var(--paper-2)}
+.vivlio .solution[open]>summary{margin-bottom:1em}
+.vivlio .solution>:last-child{margin-bottom:0}
+.vivlio .try>.solution>summary{background:var(--paper)}
+
+/* The corrector: what he wants to see, point by point. You tick what you had, he ticks in red, and the sum stands below. */
+.vivlio .corrector{margin:1.3em 0 0;padding:.9em 1em 1em;border:.1em solid var(--red-pen);background:var(--paper)}
+.vivlio .corrector>.label{color:var(--red-pen)}
+.vivlio .point{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:.75em;margin:0;padding:.5em 0;border-top:.06em solid var(--line);cursor:pointer;line-height:1.4;pointer-events:auto}
+.vivlio .point>input{position:absolute;opacity:0;pointer-events:none}
+.vivlio .point>.box{position:relative;width:1.25em;height:1.25em;margin-top:.1em;border:.1em solid var(--ink);background:var(--paper)}
+.vivlio .point>.box::after{content:'';position:absolute;left:-.12em;bottom:.02em;width:1.9em;height:1.9em;background:var(--red-pen);-webkit-mask:var(--m-tick) center/contain no-repeat;mask:var(--m-tick) center/contain no-repeat;opacity:0;transform:scale(.6);transform-origin:20% 80%;transition:opacity .08s,transform .14s var(--out);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .point>input:checked~.box::after{opacity:1;transform:none}
+.vivlio .point:has(>input:focus-visible){outline:.16em solid var(--door);outline-offset:.1em}
+.vivlio .point>.worth{min-width:2.2em;color:var(--soft);font-weight:650;text-align:right;white-space:nowrap}
+.vivlio .point>input:checked~.worth{color:var(--red-pen)}
+.vivlio .point>input:checked~.worth::before{content:'+'}
+.vivlio .corrector .sum{display:flex;justify-content:flex-end;align-items:baseline;gap:.4em;margin:0;padding-top:.6em;border-top:.12em solid var(--ink);font-weight:600}
+.vivlio .corrector .sum output{min-width:1.2em;color:var(--red-pen);font:400 1.7em/1 var(--hand);font-synthesis:none;text-align:center}
+
+/* ---------- Turning: next and back ---------- */
+/* At the end of a chapter: two wide doors. */
+.vivlio .turn{clear:both;display:grid;grid-template-columns:1fr 1fr;gap:1em;margin:3.5em 0 0;padding-top:1.4em;border-top:.12em solid var(--ink)}
+.vivlio .turn a{--b-pad:.7em 1em .8em;--b-font:650 1em/1.25 Commissioner;--b-dir:column;--b-align:flex-start;--b-gap:.15em;min-height:4.4em;text-align:left}
+.vivlio .turn a.next{--b-align:flex-end;grid-column:2;text-align:right}
+.vivlio .turn small{color:var(--soft);font:700 1.2em/1 var(--big);letter-spacing:.02em}
+/* Under the thumb, on a narrow sheet: back, the contents, next. It stays at the lower edge. */
+.vivlio .thumb{position:sticky;bottom:0;z-index:5;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:.5em;padding:.5em var(--pad) calc(.55em + env(safe-area-inset-bottom));background:var(--paper);border-top:.06em solid var(--line);font-size:.9em;transition:transform .2s var(--out)}
+.vivlio .thumb.away{transform:translateY(110%)}
+.vivlio .thumb a{--b-min:3.1em;--b-pad:.2em .8em .3em;--b-font:650 1em/1.15 Commissioner;--b-drop:.16em;min-width:0}
+.vivlio .thumb a>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vivlio .thumb .back{--b-just:flex-start}
+.vivlio .thumb .next{--b-just:flex-end}
+.vivlio .thumb .all{--b-pad:.2em 1em .3em}
+/* The small drawn signs of these buttons. */
+.vivlio .i-back,.vivlio .i-next{flex:none;width:.6em;height:.6em;border:solid currentColor;border-width:0 0 .16em .16em;transform:rotate(45deg);margin-left:.2em}
+.vivlio .i-next{border-width:.16em .16em 0 0;margin:0 .2em 0 0}
+.vivlio .i-all{flex:none;width:1.1em;height:.86em;background:linear-gradient(currentColor 0 0) 0 0/100% .16em no-repeat,linear-gradient(currentColor 0 0) 0 50%/100% .16em no-repeat,linear-gradient(currentColor 0 0) 0 100%/70% .16em no-repeat}
+
+/* ---------- The contents ---------- */
+/* The cover: red cloth and the golden circle. */
+.vivlio .cover{position:relative;margin:1.2em 0 0;padding:1.5em 1.4em 1.6em 2.2em;background:var(--cloth-fill);color:var(--on-cloth);box-shadow:inset .7em 0 0 rgba(0,0,0,.22);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .cover::before{content:'';float:right;width:4.2em;height:4.2em;margin:.1em 0 .6em 1em;border-radius:50%;background:var(--gold)}
+.vivlio .cover .course{margin:0 0 .5em;font:700 1.35em/1 var(--big);letter-spacing:.05em;color:var(--on-cloth)}
+.vivlio .cover h1{font:700 clamp(2.5em,1.6em + 5cqi,3.9em)/.95 var(--big);letter-spacing:.01em}
+.vivlio .cover .lead{clear:both;max-width:30em;margin:0;padding-top:1em;line-height:1.5}
+.vivlio .resume{display:flex;flex-wrap:wrap;align-items:center;gap:.8em 1.2em;margin:1.3em 0 0;line-height:1.35}
+.vivlio .resume>span{flex:1 1 12em;font-weight:620}
+.vivlio .resume small{display:block;font-weight:400}
+/* What the three marks mean: said once, in words. */
+.vivlio .legend{display:flex;flex-wrap:wrap;gap:.4em 1.6em;margin:1.4em 0 0;padding:0;list-style:none;color:var(--soft);font-size:.87em}
+.vivlio .legend li{display:flex;align-items:center;gap:.5em;margin:0}
+.vivlio .contents .part{margin:2.4em 0 0}
+.vivlio .contents .part>h2{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2em .7em;margin:0 0 .3em;padding-bottom:.4em;border-bottom:.12em solid var(--ink);font-size:1.3em}
+.vivlio .contents .part>h2 .no{margin:0;font-size:1.1em}
+.vivlio .contents .part>h2 small{margin-left:auto;font-size:.68em;font-weight:600;white-space:nowrap}
+.vivlio .chapters{margin:0;padding:0;list-style:none}
+.vivlio .chapters>li{display:grid;grid-template-columns:minmax(0,1fr);gap:.1em 1em;align-items:center;margin:0;padding:.55em 0 .6em;border-bottom:.06em solid var(--line)}
+.vivlio .chapters a{display:grid;grid-template-columns:2.1em minmax(0,1fr);align-items:baseline;gap:0 .2em;color:var(--ink);text-decoration:none;font-weight:620;line-height:1.3}
+.vivlio .chapters a .no{color:var(--cloth);font:700 1.3em/1 var(--big)}
+.vivlio .chapters a small{grid-column:2;font-weight:400}
+.vivlio .chapters a:hover .title{text-decoration:underline;text-decoration-thickness:.08em;text-underline-offset:.2em}
+/* Where you stopped: the marker over the whole row, and the words «εδώ είσαι». */
+.vivlio .chapters>li.here{margin-inline:-.6em;padding-inline:.6em;background:var(--sun-soft);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .chapters .here-word{margin-left:.6em;padding:.05em .45em .12em;border:.08em solid var(--ink);font:700 1.02em/1 var(--big);white-space:nowrap}
+/* The three marks of a chapter: read (the golden circle fills), solved (how many of how many), lived (the ribbon). Each has its word beside it on a narrow sheet. */
+.vivlio .marks{display:flex;flex-wrap:wrap;align-items:center;gap:.3em 1.2em;margin:0 0 0 2.3em;color:var(--soft);font-size:.82em;line-height:1.2}
+.vivlio .marks>*{display:inline-flex;align-items:center;gap:.4em;white-space:nowrap}
+.vivlio .m-read{flex:none;width:1em;height:1em;border:.11em solid var(--rule);border-radius:50%;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio [data-read=some] .m-read{border-color:var(--ink);background:linear-gradient(90deg,var(--gold) 50%,transparent 0)}
+.vivlio [data-read=all] .m-read{border-color:var(--ink);background:var(--gold)}
+.vivlio .m-solved{display:inline-flex;gap:.12em}
+.vivlio .m-solved>i{width:.4em;height:.9em;border:.08em solid var(--rule)}
+.vivlio .m-solved>i.on{border-color:var(--ink);background:var(--ink);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .m-lived{flex:none;width:.7em;height:1.15em;background:repeating-linear-gradient(135deg,var(--rule) 0 .08em,transparent 0 .26em);clip-path:polygon(0 0,100% 0,100% 100%,50% 76%,0 100%);print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio [data-lived] .m-lived{background:var(--cloth-fill)}
+.vivlio .marks b{color:var(--ink);font-weight:650}
+/* The glossary: every term with its English, and where it is explained. */
+.vivlio .glossary{margin:0}
+.vivlio .glossary>div{padding:.6em 0;border-bottom:.06em solid var(--line)}
+.vivlio .glossary dt{font-weight:700;color:var(--cloth)}
+.vivlio .glossary dt small{margin-left:.6em;font-weight:500}
+.vivlio .glossary dd{margin:.1em 0 0}
+
+/* ---------- A sheet with room ---------- */
+@container vivlio (min-width:34em){
+  .vivlio .pair{grid-template-columns:1fr 1fr;gap:1.6em}
+  .vivlio .options.short{grid-template-columns:1fr 1fr}
+}
+@container vivlio (max-width:26em){
+  .vivlio .where .in-part,.vivlio .where .in-section{display:none}
+  .vivlio .thumb a>span>small{display:none}
+  .vivlio .tape>b,.vivlio .tape .part>b{min-width:1.72em;height:2em;padding:0 .15em}
+  .vivlio .try{margin-inline:calc(-1*var(--pad) + .35em);padding-inline:calc(var(--pad) - .35em)}
+  .vivlio .moves :is(th,td){padding-inline:.7em}
+  .vivlio .snaps{gap:1em .7em}
+  .vivlio .tape.many>b,.vivlio .tape.many .part>b{min-width:1.42em;padding:0 .04em;font-size:1.02em}
+  .vivlio .tape.many .part+.part{margin-left:.3em}
+}
+/* What a rule does stands under it where there is no room beside it. */
+@container vivlio (max-width:34em){
+  .vivlio .grammar small{display:block;margin:-.2em 0 .5em;line-height:1.35}
+  .vivlio :is(th,td){padding-right:.6em}
+}
+/* The marks of the contents go to the right, in three columns. */
+@container vivlio (min-width:40em){
+  .vivlio .chapters>li{grid-template-columns:minmax(0,1fr) auto}
+  .vivlio .marks{display:grid;grid-template-columns:1.4em 9.6em 1em;gap:0 1em;margin:0;justify-items:start}
+  .vivlio .marks .word{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .vivlio .cover{padding:2em 2em 2.1em 3em}
+}
+/* A margin at the right: notes, your own drawing, and whatever a figure needs more than the text. */
+@container vivlio (min-width:54em){
+  .vivlio{--pad:2em}
+  .vivlio .chapter{max-width:calc(var(--measure) + var(--gap) + var(--margin) + 2*var(--pad));padding-right:calc(var(--pad) + var(--gap) + var(--margin))}
+  .vivlio .contents{max-width:calc(var(--measure) + 12em + 2*var(--pad))}
+  .vivlio :is(.margin,.mine){float:right;clear:right;width:var(--margin);margin:.2em calc(-1*(var(--gap) + var(--margin))) 1em 0}
+  .vivlio .mine{margin-top:.6em;margin-bottom:1.4em}
+  .vivlio .draw.wide,.vivlio .head,.vivlio .turn{margin-right:calc(-1*(var(--gap) + var(--margin)))}
+  .vivlio .thumb{display:none}
+  .vivlio .head h1{max-width:calc(var(--measure) + 4em)}
+  .vivlio .head .lead,.vivlio .head .after,.vivlio .head .facts{max-width:var(--measure)}
+  .vivlio .head .facts>.worth-stamp{position:absolute;right:0;top:1.9em;margin:0}
+}
+/* And at the left the sections of the chapter, which stay in sight. */
+@container vivlio (min-width:66em){
+  .vivlio .chapter{--rail:12em;max-width:calc(var(--rail) + 2.5em + var(--measure) + var(--gap) + var(--margin) + 2*var(--pad));padding-left:calc(var(--pad) + var(--rail) + 2.5em)}
+  .vivlio .head{margin-left:calc(-1*(var(--rail) + 2.5em))}
+  .vivlio .sections{float:left;position:sticky;top:calc(var(--head) + 1.2em);width:var(--rail);max-height:calc(100vh - var(--head) - 2.4em);overflow-y:auto;scrollbar-width:none;margin:.3em 0 0 calc(-1*(var(--rail) + 2.5em))}
+  .vivlio .sections::-webkit-scrollbar{display:none}
+}
+
+/* ---------- In the game: the same sheet on the dark desk ---------- */
+/* The desk has the whole window and scrolls. It is as dark as the desks of the game and one cannot see through it. */
+.vivlio-desk{position:absolute;inset:0;z-index:8;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#6b5434 transparent;
+  padding:0 max(.5rem,env(safe-area-inset-right)) 1.2rem max(.5rem,env(safe-area-inset-left));background:#20150a;text-align:left;pointer-events:auto;will-change:transform}
+.vivlio.in-game{--size:max(17px,1.22rem);--head:2.9em;width:min(100%,54em);min-height:calc(100% - .8em);margin:0 auto;box-shadow:0 0 0 .34em var(--cloth-fill),.5em .6em 0 .34em rgba(0,0,0,.4)}
+/* Its head carries the red edge of the sheet at its sides, so that the sheet does not seem to pass behind it. */
+.vivlio.in-game .running{box-shadow:-.34em 0 0 var(--cloth-fill),.34em 0 0 var(--cloth-fill)}
+/* One press goes back to the game: the only yellow thing in the head. */
+.vivlio .running .to-game{--b-bg:var(--sun);--b-ink:var(--on-sun);--b-edge:var(--ink);--b-font:700 1.3em/1 Handjet;--b-face:var(--big);--b-pad:.2em .7em .3em;--b-drop:.14em}
+.vivlio .running .to-game kbd{font-size:.72em;border-color:var(--on-sun);background:var(--on-sun);color:var(--sun)}
+/* A low window (a phone on its side, a small window of the game): the head gets thinner and so does the bar under the thumb. */
+@media (max-height:480px){
+  .vivlio,.vivlio.in-game{--head:2.5em}
+  .vivlio .thumb{padding-block:.3em calc(.3em + env(safe-area-inset-bottom))}
+  .vivlio .thumb a{--b-min:2.4em}
+  .vivlio .head{padding-top:1.3em}
+  .vivlio .dw{max-height:min(15.5em,62vh)}
+}
+
+/* ---------- On paper: A4 ---------- */
+.vivlio .print-only,.vivlio .solutions{display:none}
+@page{size:A4;margin:17mm 16mm 19mm 18mm}
+@media print{
+  html,body{background:#fff!important;height:auto!important;overflow:visible!important}
+  .vivlio,.vivlio[data-theme],[data-theme] .vivlio,:root:not([data-theme=light]) .vivlio:not([data-theme=light]):not(.in-game){
+    --size:10.4pt;--pad:0em;--head:0em;--measure:34em;--margin:12em;--gap:1.6em;
+    --paper:#fff;--paper-2:#f6f1e3;--paper-3:#e9e0c8;--ink:#000;--soft:#4a4338;--line:#bdb39a;--rule:#7a705c;
+    --cloth:#8f1f16;--cloth-fill:#a3241a;--door:#16367a;--sea:#1f4a41;--yes:#155228;--no:#8f1f16;--yes-soft:#eef4e8;--no-soft:#f9ece6;
+    --pen:#16307c;--red-pen:#a81f14;--pencil:#4f4739;--sun-soft:#fbe9b4;--ruled:rgba(22,48,124,.22);
+    color-scheme:light;background:#fff;min-height:0;orphans:3;widows:3
+  }
+  .vivlio-desk{position:static;overflow:visible;padding:0;background:none}
+  .vivlio.in-game{width:auto;box-shadow:none}
+  /* Nothing that is pressed, and nothing that only leads somewhere. */
+  .vivlio :is(.running,.thumb,.turn,.sections,.keys,.send,.result,.hints,.solution,.resume,.done,.run,.no-print),.vivlio :is(button,.go){display:none!important}
+  .vivlio .print-only{display:block}
+  .vivlio a{color:inherit;text-decoration:none}
+  .vivlio .term{color:var(--cloth)}
+  /* The text at the left, a wide margin at the right for notes and for one's own pencil. */
+  .vivlio .chapter{max-width:none;margin:0;padding:0 calc(var(--gap) + var(--margin)) 0 0}
+  .vivlio .contents{max-width:none;margin:0;padding:0}
+  .vivlio :is(.margin,.mine){float:right;clear:right;width:var(--margin);margin:.2em calc(-1*(var(--gap) + var(--margin))) .8em 0}
+  .vivlio .draw.wide,.vivlio .head{margin-right:calc(-1*(var(--gap) + var(--margin)));margin-left:0}
+  .vivlio .head{padding-top:0}
+  .vivlio .head .facts>.worth-stamp{position:absolute;right:0;top:0;margin:0}
+  .vivlio .pair{grid-template-columns:1fr 1fr;gap:1.4em}
+  /* Nothing is torn between two pages, and no name stands alone at the foot of one. */
+  .vivlio :is(h1,h2,h3,h4,.label,.ask,.problem>header){break-after:avoid;page-break-after:avoid}
+  .vivlio :is(.def,.try,.mistake,.paper,.game,.example,.counter,.draw,.corrector,.point,.table,table,tr,li,.tape,.grammar,.snaps,.formula,.class,.flow,.words,.stage){break-inside:avoid;page-break-inside:avoid}
+  .vivlio :is(.recipe,.solved,.problem){break-inside:auto}
+  .vivlio .stage{overflow:visible}
+  .vivlio .dw{max-height:12em}
+  /* Where one wrote on the screen, one writes on the paper: empty lines. What is asked with things to choose from stays as it is (.answer.keep). */
+  .vivlio .answer{display:block;margin-bottom:.6em}
+  .vivlio .answer>*{display:none}
+  .vivlio .answer .by-hand{display:block;margin:0;padding:0;border:0;color:var(--soft)}
+  .vivlio [data-ask=paper] .by-hand,.vivlio .game .when{display:none}
+  .vivlio .by-hand::before{content:none}
+  .vivlio .answer:not(.keep)::after{content:'';display:block;height:5.55em;background:linear-gradient(transparent calc(100% - .6pt),var(--rule) 0) 0 0/100% 1.85em;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .vivlio .answer.keep>*{display:block}
+  .vivlio .answer.keep .options{display:grid;gap:.2em}
+  .vivlio .answer.keep .stage{display:flex}
+  .vivlio .steps>li::before{top:0}
+  .vivlio .answer.keep>:is(.send,.keys,.row,.field){display:none}
+  .vivlio .option,.vivlio label.option,.vivlio .live .option{min-height:0;margin:0;padding:.2em 0;border:0;background:none;box-shadow:none}
+  .vivlio .option>i,.vivlio .option:is(:has(>input:checked),[aria-checked=true])>i{background:none;box-shadow:none}
+  .vivlio .order>li{padding:.25em .5em}
+  .vivlio .order.live>li::before{content:'';border:.1em solid var(--ink);background:none}
+  .vivlio .try{background:none;padding:.6em 0 0;border-width:.2em 0 0}
+  /* The solutions come at the end, on a page of their own: render.js writes them there a second time (.solutions). */
+  .vivlio .solutions{display:block;break-before:page;page-break-before:always}
+  .vivlio .solutions>h2{margin-top:0}
+  .vivlio .solutions>article{margin:0 0 1.6em;padding-top:.7em;border-top:.1em solid var(--ink)}
+  .vivlio .solutions>article>h3{margin:0 0 .5em}
+  .vivlio .solutions .hint-list{margin:0 0 .8em;padding-left:1.3em;color:var(--soft);font-size:.94em}
+  .vivlio .solutions .hint-list::before{content:'Υποδείξεις';display:block;margin-left:-1.3em;font:700 1.2em/1.4 var(--big)}
+  .vivlio .point{cursor:auto}
+  .vivlio .point>.box::after{display:none}
+  .vivlio .point>input:checked~.worth{color:var(--soft)}
+  .vivlio .point>input:checked~.worth::before{content:none}
+  .vivlio .corrector .sum output{visibility:hidden}
+  .vivlio .game.waiting .ribbon{display:none}
+}
+
+/* ---------- Whoever wants no movement ---------- */
+@media (prefers-reduced-motion:reduce){
+  .vivlio *,.vivlio ::before,.vivlio ::after{transition-duration:.01s!important;animation-duration:.01s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
+}

@@ -1,0 +1,125 @@
+/* The book in the hands of the player: who has it, how it comes over the game, what the menu and the notebook say of it, and the slips that offer a page.
+   It lies in the bag that grandma gives him, in the yard or in the village (src/content/bag.js). So whoever has the bag has the book, also from an older save.
+
+     hasTheBook()            has he got it?
+     openAt(game, station)   lays it over the game at the page of that station (stations.js), or where he was last. The game stands still behind it, and Esc or «Πίσω» goes
+                             straight back to where he stood: into the game, the menu or the notebook. → false if it stays shut: he has none, or somebody speaks or a scene plays.
+                             B is this, everywhere (src/main.js), and so is B on a slip
+     tellPage(game, station) a small slip «Στο βιβλίο: …». It waits until nobody speaks, and goes by itself after nine seconds. Whoever begins to speak sends it
+                             away, and it comes back afterwards if there was no time to read it
+     attach(game)            once, from src/main.js: a slip when he gets the bag, and one at each station of BY_ITSELF
+     fromMenu(sound)         the same book over the menu or the notebook. sound(name): 'page', 'back'
+     mine()                  what they say of it: { at: { chapter, section } | null, read, chapters, solved, problems, lived }, or null as long as he has none. Before the list of
+                             the chapters has come it is only { at, waits: true }, and onChange tells when it is there
+     onChange(f)             f() when the list has come, and each time the book was closed: something may have been read
+     counts(chapters, keep, lived)   those numbers, from any list. For mine() and the tests
+     SAYS                    every word of the slips. They stand in docs/script.md as well */
+import { hasBag } from '../content/bag.js';
+import { slip } from '../ui/books.js';
+import { maths } from '../ui/maths.js';
+import { fence } from './fence.js';
+import { close, open, opened, soon } from './index.js';
+import { keep } from './keep.js';
+import { lived } from './lived.js';
+import { BY_ITSELF, page } from './stations.js';
+
+/* Under a title: [with keys, under a finger]. */
+export const SAYS = {
+  title: 'Το βιβλίο της Κ25', page: 'Στο βιβλίο:',
+  got: ['Άνοιξέ το, τώρα ή όποτε θέλεις.', 'Άγγιξέ το για να ανοίξει. Αλλιώς θα το βρεις στο μενού.'],
+  there: ['Άνοιξέ το σε αυτή τη σελίδα.', 'Άγγιξέ το για να ανοίξει εκεί.']
+};
+const STAY = 9000, READ = 4000, CALM = 600, TICK = 200;   /* ms a slip stays, after which it has been read, of silence before it comes, between two looks */
+const ui = () => document.getElementById('ui');
+
+export const hasTheBook = hasBag;
+
+/* ---------- What is in it, and what he has done with it ---------- */
+const heard = new Set();
+const tell = () => { for (const f of heard) f(); };
+export const onChange = f => { heard.add(f); };
+
+let list = null, coming = null;
+/** The chapters, a small list. It is fetched when somebody asks for it and not with the game. */
+const chapters = () => coming ??= import('./library.js').then(m => list = m.CHAPTERS).catch(e => { coming = null; throw e; });
+
+export function counts(all, keep, lived) {
+  const [id = '', section = ''] = keep.at().split(/[#/]/), here = all.find(c => c.id === id), hard = c => c.problems.filter(p => p.kind === 'problem'), sum = f => all.reduce((n, c) => n + f(c), 0);
+  return {
+    at: here ? { chapter: `${here.number} · ${here.short}`, section: here.sections.find(s => s.id === section)?.title ?? '' } : null,
+    chapters: all.length, read: sum(c => { const got = keep.read(c.id); return +(got.size > 0 && c.sections.every(s => got.has(s.id))); }),
+    problems: sum(c => hard(c).length), solved: sum(c => hard(c).filter(p => keep.solved(c.id, p.id) === 2).length),
+    lived: sum(c => +lived(c.lived))
+  };
+}
+export function mine() {
+  if (!hasTheBook()) return null;
+  if (list) return counts(list, keep, lived);
+  chapters().then(tell, () => {});
+  return { at: keep.at() ? { chapter: '', section: '' } : null, waits: true };
+}
+
+/* ---------- Open and shut ---------- */
+/** Over whatever is there. What lies under it hears no key and cannot be reached with Tab until it is gone. data-reader: the notebook leaves the keys alone (src/ui/book.js). */
+let lies = null;   /* the time it lies there now, from the press that opened it. null: it does not */
+function lay(at, { sound, shut }) {
+  if (lies) { if (opened()) open(at); return; }
+  const mine = lies = {};
+  const root = ui(), under = [...root.children].filter(e => !e.inert), was = document.activeElement;
+  offer?.(); root.dataset.reader = ''; for (const e of under) e.inert = true;
+  const back = () => {
+    if (lies !== mine) return;
+    lies = null; removeEventListener('keydown', wait, true);
+    delete root.dataset.reader; for (const e of under) e.inert = false;
+    if (was?.isConnected) was.focus({ preventScroll: true });
+    shut(); tell();
+  };
+  /* The first time it is on its way for a moment. Until it is there no key does anything behind it, and Esc calls it off. */
+  const wait = e => { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); if (opened()) close(); else back(); } };
+  addEventListener('keydown', wait, true);
+  looks().then(() => { if (lies !== mine) return; fence(); return open(at, { sound, shut: back }); }).then(() => removeEventListener('keydown', wait, true), e => { console.error(e); back(); });
+}
+/** It is never shown before its style sheets are there, and never without the fence round it (fence.js). */
+const looks = () => import('./looks.js'), fetchSoon = () => { looks().catch(() => {}); soon(); };
+export const fromMenu = sound => lay('', { sound, shut: () => sound('back') });
+
+/** He walks about, and nobody speaks to him, asks him anything or plays a scene. */
+const free = game => game.mode === 'play' && !game.ui.saying && !game.ui.asking;
+export function openAt(game, station = '') {
+  if (!hasTheBook()) return false;
+  if (game.ui.listening) game.ui.unsaid();   /* the page of what was said is put away first, and it may lie over the game or the menu */
+  const at = page(station), sound = n => game.sound(n);
+  if (game.mode === 'menu') { lay(at, { sound, shut: () => sound('back') }); return true; }
+  if (!free(game)) return false;
+  game.pause(); lay(at, { sound, shut: () => game.resume() });
+  return true;
+}
+
+/* ---------- The slips ---------- */
+let offer = null;   /* takes the one that is there, or still waits, away for good */
+/** Where nobody would see it, it does not come either: over a sheet or a machine that has the keys (play.css, «Toasts»). */
+const clear = game => free(game) && !['data-keys', 'data-exam', 'data-full'].some(a => ui().hasAttribute(a));
+function present(game, title, station, [keys, fingers]) {
+  offer?.();
+  let drop = null, shown = 0, calm = 0;
+  const clock = setInterval(() => {
+    const now = clear(game);
+    calm = now ? calm + TICK : 0;
+    if (!drop) { if (calm >= CALM) drop = slip(title, () => openAt(game, station), [`<kbd>B</kbd> ${keys}`, fingers]); return; }
+    shown += TICK;
+    if (shown >= STAY || !now && shown >= READ) end(); else if (!now) { drop(); drop = null; }
+  }, TICK);
+  const end = offer = () => { clearInterval(clock); drop?.(); if (offer === end) offer = null; };
+}
+export function tellPage(game, station) {
+  const at = page(station);
+  if (!at || !hasTheBook()) return;
+  chapters().then(all => { const c = all.find(c => c.id === at.split('#')[0]); if (c) { fetchSoon(); present(game, `${SAYS.page} ${maths(c.title)}`, station, SAYS.there); } }, () => {});
+}
+
+export function attach(game) {
+  const { won } = game;
+  game.won = (ids, o) => { const r = won(ids, o), station = BY_ITSELF[`${game.name}/${o?.spot}`]; if (station) tellPage(game, station); return r; };
+  if (hasTheBook()) return;
+  const clock = setInterval(() => { if (!hasTheBook()) return; clearInterval(clock); fetchSoon(); present(game, SAYS.title, '', SAYS.got); }, TICK);
+}
