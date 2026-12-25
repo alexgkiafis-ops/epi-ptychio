@@ -40,7 +40,8 @@
                                         of the deck (points.bookWhich of deck.js, or left of its points.bench): false when it has been taken
        room.lights(on)                  the lamps on the towers of the lifts, on the upper wheel and under the roof of the platform
    WHAT STOPS THE FEET WITH A NAME   barrier 'ravine': the two ends of the road at the ravine, as long as room.bridge.under(x) knows no stone there (bridge.js; without it they stay shut).
-       barrier 'lift': the four doors of the lifts, for ever. Whoever gets into the ravine all the same is set back on the nearer bank.
+       barrier 'lift': the doors of the lifts, for ever. barrier 'wall': the stacks of blocks north and south of the yard of the station, as its own wall (yard.js): one gets out of the
+       station only through the yard. Whoever gets into the ravine all the same is set back on the nearer bank.
    Nothing here plays a sound or remembers anything.
 
    NOT AS docs/places/mountain.md HAS IT, because the map of the country (land/country.js) and the feet say otherwise

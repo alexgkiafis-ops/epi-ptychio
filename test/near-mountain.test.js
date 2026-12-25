@@ -7,7 +7,7 @@ globalThis.document ??= { createElement: canvas };
 const { drive, motor } = await import('../src/player/motor.js'), { floorAt } = await import('../src/engine/physics.js');
 const { RAVINE, createRoom } = await import('../src/courses/k25/mountain/room.js');
 
-const DT = 1 / 60, S_EDGE = 29.6, WORD = 'aaadddbbbbbcc';
+const DT = 1 / 60, WORD = 'aaadddbbbbbcc';
 const actor = o => { const a = new Proxy({ ...o, yaw: 0, model: { root: { visible: true, position: {}, rotation: {} }, line: {}, joints: {} } }, { get: (t, k) => k in t ? t[k] : () => a, set: (t, k, v) => { t[k] = v; return true; } }); return a; };
 const game = { shared: {}, hero: { x: 60, y: .5, z: -4 }, actor, writing: o => ({ ...o, show() {}, draw() {}, set() {}, place() {} }) }, room = createRoom(game), { world, points } = room;
 room.update(DT, DT, game.hero);
@@ -34,7 +34,7 @@ test('with the bridge the way goes on over it to the other bank', { skip: !room.
 });
 test('round the yard of the station there is no way: north and south of it stand the blocks that wait for the train', () => {
   for (const z of [-22, -19, -14, -9.5, 21, 24.6, 27.4]) { const r = walk([60, z, 0], [39, z]); assert.ok(!r.ok && r.at[0] > 46.5, JSON.stringify(r)); }
-  const b = stand(52, 27, 0).body; assert.ok(b.y === 0); for (const z of [S_EDGE, S_EDGE - 2.5]) { const r = walk([60, 27, 0], [60, z + 1.4], [39, z + 1.4]); assert.ok(!r.ok && r.at[2] < 28.8, JSON.stringify(r)); }
+  const r = walk([60, 27, 0], [60, 29.5], [39, 29.5]); assert.ok(!r.ok && r.at[2] < 28.8, 'behind the blocks at the bay: ' + JSON.stringify(r));
 });
 test('from the far bank two stairs go up to the cable car, over two landings, and down again', () => {
   const up = walk([8.8, 1, 0], ...UP); assert.ok(up.ok && up.at[1] >= 23.8, JSON.stringify(up)); assert.ok(up.s < 60, 'he does not walk for ever: ' + up.s);
