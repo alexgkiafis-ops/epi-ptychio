@@ -32,6 +32,10 @@ test('with the bridge the way goes on over it to the other bank', { skip: !room.
   room.bridge.put(WORD, { now: true }); room.bridge.open?.(true); for (let i = 0; i < 4; i++) room.update(DT, DT * i, game.hero);
   const r = walk([RAVINE.x1 + 1.2, 0, 0], [RAVINE.x0 - 1.2, 0]); assert.ok(r.ok && r.at[1] === 0, JSON.stringify(r));
 });
+test('round the yard of the station there is no way: north and south of it stand the blocks that wait for the train', () => {
+  for (const z of [-22, -19, -14, -9.5, 21, 24.6, 27.4]) { const r = walk([60, z, 0], [39, z]); assert.ok(!r.ok && r.at[0] > 46.5, JSON.stringify(r)); }
+  const r = walk([60, 27, 0], [60, 29.5], [39, 29.5]); assert.ok(!r.ok && r.at[2] < 28.8, 'behind the blocks at the bay: ' + JSON.stringify(r));
+});
 test('from the far bank two stairs go up to the cable car, over two landings, and down again', () => {
   const up = walk([8.8, 1, 0], ...UP); assert.ok(up.ok && up.at[1] >= 23.8, JSON.stringify(up)); assert.ok(up.s < 60, 'he does not walk for ever: ' + up.s);
   const down = walk([-53.3, 11, up.at[1]], ...UP.slice(0, -1).reverse(), [8.8, 1]); assert.ok(down.ok && down.at[1] === 0, JSON.stringify(down));
