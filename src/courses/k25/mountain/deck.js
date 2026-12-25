@@ -136,7 +136,8 @@ export function createDeck(kit) {
     return [P(bar(-r, r, y, y + 2 * r, 0, .06), C.blue), P(paint, WHITE, false), P(placed(loft([[-.05, .16], [.05, .16]], 8), pose(0, y + 2 * r + .1, 0, 0, 1, Math.PI / 2)), IRON[1], false)]; };
   const cabin = () => {
     const { x, z, door: d, tall } = CAB, t = .06, h = 1, parts = [P(bar(-x, x, -.14, 0, -z, z), DARK), P(bar(-x, x, 0, h, -z, -z + t, 'y'), RED), P(bar(-x, -x + t, 0, h, -z + t, z - t, 'yzZ'), RED), P(bar(x - t, x, 0, h, -z + t, z - t, 'yzZ'), RED), P(bar(-x, -d, 0, h, z - t, z, 'y'), RED), P(bar(d, x, 0, h, z - t, z, 'y'), RED)];
-    for (const [x0, x1, z0, z1] of [[-x, x, -z, -z + t], [-x, -x + t, -z, z], [x - t, x, -z, z], [-x, -d, z - t, z], [d, x, z - t, z]]) parts.push(P(bar(x0 - .03, x1 + .03, h, h + .1, z0 - .03, z1 + .03), CREAM, false));
+    /* its walls: a rail of cream all round on top, and a band of cream round its waist */
+    for (const [x0, x1, z0, z1, inner] of [[-x, x, -z, -z + t, 'Z'], [-x, -x + t, -z, z, 'X'], [x - t, x, -z, z, 'x'], [-x, -d, z - t, z, 'z'], [d, x, z - t, z, 'z']]) parts.push(P(bar(x0 - .03, x1 + .03, h, h + .1, z0 - .03, z1 + .03), CREAM, false), P(bar(x0 - .015, x1 + .015, .42, .56, z0 - .015, z1 + .015, `yY${inner}`), CREAM, false));
     for (const [a, c] of [[-x + .04, -z + .04], [x - .04, -z + .04], [-x + .04, z - .04], [x - .04, z - .04], [-d - .04, z - .04], [d + .04, z - .04]]) parts.push(P(bar(a - .04, a + .04, h + .1, tall, c - .04, c + .04, 'yY'), DARK, false));
     parts.push(P(bar(-x - .12, x + .12, tall, tall + .14, -z - .12, z + .12), CREAM), P(bar(-x + .2, x - .2, tall + .14, tall + .27, -z + .18, z - .18, 'y'), RED), ...plate('a', PLATE.a));
     parts.push(P(bar(-x + t, -x + .5, .4, .47, -z + t, z - t, 'x'), WOOD[2], false), P(bar(-x + .42, -x + .5, 0, .4, -z + t, z - t, 'xyY'), WOOD[0], false));
@@ -167,7 +168,7 @@ export function createDeck(kit) {
     for (const s of [-1, 1]) { const x = s * (w / 2 + .05); parts.push(P(strut([x, 0, z0 + 3 * tread], [x, FLOOR, z0 + tread - .1], .1), WOOD[0], false), P(bar(x - .05, x + .05, FLOOR - .2, FLOOR + 1.05, z0 - .05, z0 + .05, 'y'), IRON[1], false), P(bar(x - .05, x + .05, 0, 1, z0 + 3 * tread - .05, z0 + 3 * tread + .05, 'y'), IRON[1], false), P(strut([x, 1, z0 + 3 * tread], [x, FLOOR + 1.05, z0], .07), IRON[2], false));
       solids.push(box(X3 + x - .06, X3 + x + .06, z0, z0 + 3 * tread, Y, Y + 1.5, hide)); }
     put(parts, X3, Y, 0); shade.box(X3 - w / 2, X3 + w / 2, z0, z0 + 3 * tread, Y, Y + .5); solids.push(gateBox); }
-  const gate = thing([P(bar(0, LADDER.w - .12, .08, .95, -.03, .03), RED, false), P(bar(0, LADDER.w - .12, .95, 1.03, -.045, .045), CREAM, false)], X3 - LADDER.w / 2 + .06, Y + FLOOR, LADDER.z0, 0, scene, false), swing = glide(0, 2.6, v => { gate.rotation.y = -1.75 * ease(v); });
+  const gate = thing([P(bar(0, LADDER.w - .12, .08, .95, -.03, .03), RED, false), P(bar(0, LADDER.w - .12, .95, 1.03, -.045, .045), CREAM, false)], X3 - LADDER.w / 2 + .06, Y + FLOOR, LADDER.z0, 0, scene, false), swing = glide(0, 2.6, v => { gate.rotation.y = -1.5 * ease(v); });
   { const { x, z, long } = BENCH; put([P(bar(-.24, .24, .4, .47, -long / 2, long / 2), WOOD[2]), P(bar(-.3, -.22, .47, .98, -long / 2, long / 2), WOOD[1]), ...[-1, 1].flatMap(s => [P(bar(-.28, .22, 0, .4, s * (long / 2 - .12) - .05, s * (long / 2 - .12) + .05, 'y'), IRON[1], false)])], x, Y, z); solids.push(box(x - .3, x + .24, z - long / 2, z + long / 2, Y, Y + .5, hide)); shade.box(x - .3, x + .24, z - long / 2, z + long / 2, Y, Y + .8); }
   const paint = (x0, x1, z0, z1, draw) => game.writing({ at: { x: (x0 + x1) / 2, y: Y + .02, z: (z0 + z1) / 2 }, face: 'up', look: Math.PI, w: x1 - x0, h: z1 - z0, worn: .2, draw });
   { const x0 = PLACE(3) - 1.3, z0 = -.3, foot = 3.2;
