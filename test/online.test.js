@@ -209,10 +209,10 @@ test('nobody stands before the lens or in a scene, and a weak computer draws the
   assert.deepEqual(seen({ step: 'low' }), [2, 5], 'whoever is not drawn takes nobody else his turn'); me.x = 9.5; assert.deepEqual(seen({ step: 'low' }), [5, 6]);
 });
 
-/** Two who both play, 50 ms of wire each way: he runs from 0, 0 for secs, and then stands. She stands at 3, aside. free: can she be pushed? stands: her game stands still (the menu).
+/** Two who both play, 50 ms of wire each way: he runs from 0, 0 for secs, and then stands. She stands at 3 (at), aside. free: can she be pushed? stands: her game stands still (the menu).
     hers(i, m): where she wants to go. pause: from then to then, in s, he has the menu open.
     → what happened, 60 times a second: { he, she: where they are, sees: where he sees her, act: how, feels: her own act, firm: does she stop him } */
-function meets(secs, { world = flat, free = true, stands = false, place = {}, aside = 0, dir = { x: 1, z: 0 }, after = 1.5, dash = false, bang = () => {}, wire = () => 100, hers = () => still, pause = [9e9, 9e9] } = {}) {
+function meets(secs, { world = flat, free = true, stands = false, place = {}, aside = 0, dir = { x: 1, z: 0 }, after = 1.5, dash = false, bang = () => {}, wire = () => 100, hers = () => still, pause = [9e9, 9e9], at = 3 } = {}) {
   let t = 1e4; const room = fresh(), post = [], log = [];
   const player = (x, z, style) => {
     const g = guest(room), p = { g, m: motor(x, z, Math.PI / 2), others: createOthers({ now: () => t, bang }), sent: 0, free: 0 }; p.others.hear(['you', g.ws.kept.id]); p.others.enter({ scene: new THREE.Scene(), world, ...place });
@@ -220,7 +220,7 @@ function meets(secs, { world = flat, free = true, stands = false, place = {}, as
     p.tell = (free, still) => { const f = pack(p.m, { ...p.others.push, free, still }, t), l = p.last; if (p.fresh || !l || f[5] !== l[5] || f[7] !== l[7] || f[6] !== l[6] || f[8] !== l[8] || p.others.push.leaves && (f[9] !== l[9] || f[10] !== l[10]) || t - p.sent >= EVERY && [1, 3, 4].some(i => f[i] !== l[i])) { p.fresh = false; p.last = f; p.sent = t; g.say(f); } };
     g.say(['at', 'yard', style]); return p;
   };
-  const he = player(0, 0, 1), she = player(3, aside, 2);
+  const he = player(0, 0, 1), she = player(at, aside, 2);
   const step = (p, want, free) => { want = { ...want, dash: dash && p === he }; free &&= !p.m.doing; drive(p.m, world, want, 1 / 60, p.others.meet(p.m, want, 1 / 60, free)); p.m.events.length = 0; }, look = p => p.others.show(1 / 60, { x: p.m.body.x, y: p.m.body.y, z: p.m.body.z }, { eye: { x: 0, y: 9, z: 20 } });
   for (let i = 0; i < (secs + after) * 60 + 40; i++) {
     t += 1000 / 60; for (const due of post.filter(o => o[0] <= t)) { post.splice(post.indexOf(due), 1); due[1](); }
@@ -273,6 +273,14 @@ test('over an edge he comes down where the other sees it too, and a knock takes 
   for (const dir of [1, -1]) for (const world of [edge, flat]) {
     const all = meets(2, { world, dash: true, aside: -dir * .7, after: 3, hers: (i, m) => ({ x: 0, z: i > 40 && i < 80 ? dir : 0, jump: m.body.grounded && i > 45 }) }), fast = Math.max(...all.slice(1).map((l, i) => l.does[0] === 'hurt' ? Math.hypot(l.she[0] - all[i].she[0], l.she[1] - all[i].she[1]) * 60 : 0));
     assert.ok(all.some(l => l.does[0] === 'hurt')); assert.ok(fast < RUN * DASH * 1.04, `${fast.toFixed(1)} m/s`); assert.ok(Math.max(...all.map(l => l.high[0])) < HEIGHT + .02, 'and she was jumping when it happened');
+  }
+});
+test('two who run at each other and both go on pushing: one of them gives way, and nobody pushes a mere picture before him', () => {
+  for (const slow of [40, 110, 180]) for (const [x, z] of [[1, 0], [-.8, .6], [0, 1]]) for (const dash of [false, true]) {
+    /* She starts opposite him, wherever he goes. */
+    const log = meets(6, { dir: { x, z }, dash, after: 1, wire: () => slow, aside: z * 3, at: x * 3, hers: i => i > 40 && i < 400 ? { x: -x, z: -z, dash } : still }), late = Math.round((slow + 200) / 1000 * 60), n = `${slow} ms, towards ${x} ${z}${dash ? ', sprinting' : ''}`;
+    const off = log.map((l, i) => l.sees && i > late ? Math.min(...log.slice(Math.max(0, i - late - 30), i + 1).map(o => Math.hypot(o.she[0] - l.sees[0], o.she[1] - l.sees[1]))) : 0), long = off.reduce(([n, most], d) => d > 1.5 ? [n + 1, Math.max(most, n + 1)] : [0, most], [0, 0])[1] / 60;
+    assert.ok(long < .75, `${n}: she is not where he sees her for ${long.toFixed(2)} s`); assert.ok(off.at(-1) < .05, `${n}: at the end she is ${off.at(-1).toFixed(2)} m from there`);
   }
 });
 test('whoever walks away after he has been pushed is not drawn back, also when he stands again', () => {
