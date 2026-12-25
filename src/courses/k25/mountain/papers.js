@@ -48,9 +48,10 @@ export const JUN26_2A = {
 
 export const JUN26_2B = {
   id: 'june-2b', head: HEAD, title: 'Θέμα 2(β)', points: '10 μονάδες', stamp: 'ΙΟΥΝ 2026',
-  given: 'Έστω L ⊆ {a,b}* μια γλώσσα χωρίς συμφραζόμενα, και έστω', formula: [['L2', 'L′ = {'], ['w', 'w ∈ L'], ['bar', ' | '], ['rule', 'το τρίτο σύμβολο από το τέλος της w είναι a'], ['end', '}']],
+  given: 'Έστω L ⊆ {a,b}* μια γλώσσα χωρίς συμφραζόμενα, και έστω', holds: true, formula: [['L2', 'L′ = {'], ['w', 'w ∈ L'], ['bar', ' | '], ['rule', 'το τρίτο σύμβολο από το τέλος της w είναι a'], ['end', '}']],
   asks: [[null, 'Είναι η L′ '], ['must', 'υποχρεωτικά'], [null, ' '], ['cf', 'χωρίς συμφραζόμενα'], [null, '; Δικαιολόγησε την απάντησή σου.']],
-  /* The first three explain the sentence that is printed from the beginning, so nothing else lights up yet, and the last one a sign that he needs in a moment. */
+  /* holds: what L is stands only in that first sentence, so it stays on the paper while he writes. The first three notes explain it, and nothing else lights up yet. The last one is about a sign
+     that he needs in a moment. */
   steps: [
     { show: [], note: ['L ⊆ {a,b}*', 'η L έχει μόνο λέξεις με a και b'] },
     { show: [], note: ['χωρίς συμφραζόμενα', 'έχει γραμματική ή αυτόματο στοίβας. Όποια γλώσσα έχει το ένα, έχει και το άλλο'] },
