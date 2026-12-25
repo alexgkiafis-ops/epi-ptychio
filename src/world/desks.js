@@ -106,8 +106,11 @@ export function addDesks(b) {
   const n = Math.floor((B.x1 - B.x0 - .2) / 1.3), zb = (B.z0 + B.z1) / 2;
   for (let i = 0; i < n; i++) {
     const x = B.x0 + .72 + i * 1.3, near = i < 3;
-    put(near ? F.desk : F.bare, x + j(.1), 0, zb + j(.16), j(.14), 0, 0, near);
-    if (i % 2) put(F.bare, x + j(.2), H, zb + j(.2), SIDE + j(.5), 0, 0, near); else over(F.bare, x + j(.2), H, zb + j(.2), j(.3), H, near);
-    if (i % 2 === 0) hat(x, H * 2, zb, j(2)); else if (near) put(F.chair, x + j(.2), H * 2, zb + j(.1), j(2));
+    /* The desks are only 45 cm deep. Keep the four feet over the plank, and nest chairs between upturned legs. */
+    const dx = x + j(.1), z = zb + j(.16), turn = j(.14);
+    put(near ? F.desk : F.bare, dx, 0, z, turn, 0, 0, near);
+    if (i % 2) put(F.bare, dx + j(.04), H, z + j(.02), turn + j(.08), 0, 0, near);
+    else over(F.bare, dx + j(.08), H, z + j(.04), turn + j(.14), H, near);
+    if (i % 2 === 0 || near) put(F.chair, dx, i % 2 ? H * 2 : H + .05, z + (i % 2 ? 0 : .04), turn + j(.12), 0, 0, near);
   }
 }

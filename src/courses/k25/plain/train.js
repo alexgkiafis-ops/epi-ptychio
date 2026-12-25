@@ -30,6 +30,7 @@
    Whoever stands on the rails before it is pushed aside.
    Nothing here plays a sound. room.heard(what, { x, y, z }) is told: 'steam' 'chuff' 'clank' 'brakes' 'jolt' 'rest' 'doors' 'step' and the letter of each wagon that passes. */
 import * as THREE from 'three';
+import { createEye, sieve } from '../../../engine/sieve.js';
 import { batch } from '../../../engine/batch.js';
 import { box, poly } from '../../../engine/physics.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
@@ -114,20 +115,21 @@ const FLOOR = .98, ROOF = [[1.46, 3.28], [1.2, 3.6], [.62, 3.82], [0, 3.88], [-.
 export const PLATE = { size: 1.06, y: 1.53, z: 1.34 };   /* where the letter is on every wagon: at one height, as a word is written on one line */
 const DRIVE = { r: .68, x: [-1.62, -.1], pin: .27 }, WHEELS = [[...DRIVE.x.map(x => [x, DRIVE.r]), [1.72, .42]], ...[1, 2, 3].map(() => [[-1.65, .46], [1.65, .46]])];
 
-function createShapes(on) {
+function createShapes(on, small = false) {
   const P = (s, tint, line = false, o = {}) => ({ s: wear(s, on.white), tint, line, ...o }), S = (s, line = false, tint = '#ffffff', o = {}) => ({ s, tint, line, ...o });
   /** A picture on a side: s 1 looks south, −1 north. x from its left end to its right as one sees it from the south, so on the north side it is turned round. */
   const hung = (s, x0, x1, y0, y1, z, skin) => s > 0 ? card([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], skin) : card([x1, y0, -z], [x0, y0, -z], [x0, y1, -z], [x1, y1, -z], turned(skin));
   /** A bar on both sides, from z0 to z1 out of the middle.   A bar at both ends, from x0 to x1. */
   const sides = (x0, x1, y0, y1, z0, z1, tint, line) => [1, -1].map(s => P(bar(x0, x1, y0, y1, Math.min(s * z0, s * z1), Math.max(s * z0, s * z1)), tint, line));
   const ends = (x0, x1, y0, y1, z0, z1, tint, line) => [1, -1].map(e => P(bar(Math.min(e * x0, e * x1), Math.max(e * x0, e * x1), y0, y1, z0, z1), tint, line));
-  const stub = (rings, sides_, x) => P(placed(loft(rings, sides_), pose(x, 0, 0)), T.black), pads = (x, r) => [1, -1].flatMap(e => [-.82, .82].map(z => P(placed(loft([[0, .1], [.13, .1], [.13, r], [.19, r]], 7), pose(e * x, .9, z, 0, 1, 0, -e * Math.PI / 2)), T.black)));
+  const stub = (rings, sides_, x) => P(placed(loft(rings, sides_), pose(x, 0, 0)), T.black), pads = (x, r) => [1, -1].flatMap(e => [-.82, .82].map(z => P(placed(loft([[0, .1], [.13, .1], [.13, r], [.19, r]], 5), pose(e * x, .9, z, 0, 1, 0, -e * Math.PI / 2)), T.black)));
   /** Frame, springs, buffers and hooks: what is the same under all of them. */
-  const under = () => [P(bar(-2.72, 2.72, .74, FLOOR, -1.18, 1.18), T.black), ...[1, -1].map(s => S(hung(s, -2.7, 2.7, .3, .94, 1.12, on.gear))), ...ends(2.72, 2.79, .72, 1.04, -1.28, 1.28, T.red, true), ...pads(2.78, .2), ...ends(2.72, 2.98, .82, .92, -.06, .06, '#5a5462')];
-  const step = (x0, x1) => [...sides(x0, x1, .62, .68, 1.2, 1.46, '#6a4a34'), ...sides(x0, x1, .3, .36, 1.2, 1.52, '#6a4a34')], rail = (x, y0, y1) => sides(x - .025, x + .025, y0, y1, 1.34, 1.39, T.brass);
+  const frame = () => [P(bar(-2.72, 2.72, .6, FLOOR, -1.14, 1.14), T.black), P(bar(-3, 3, .72, .96, -.95, .95), T.black), ...[1, -1].map(s => S(hung(s, -2.7, 2.7, .3, .94, 1.15, on.gear)))];
+  const under = () => small ? frame() : [P(bar(-2.72, 2.72, .74, FLOOR, -1.18, 1.18), T.black), ...[1, -1].map(s => S(hung(s, -2.7, 2.7, .3, .94, 1.12, on.gear))), ...ends(2.72, 2.79, .72, 1.04, -1.28, 1.28, T.red, true), ...pads(2.78, .2), ...ends(2.72, 2.98, .82, .92, -.06, .06, '#5a5462')];
+  const step = (x0, x1) => small ? [] : [...sides(x0, x1, .62, .68, 1.2, 1.46, '#6a4a34'), ...sides(x0, x1, .3, .36, 1.2, 1.52, '#6a4a34')], rail = (x, y0, y1) => small ? [] : sides(x - .025, x + .025, y0, y1, 1.34, 1.39, T.brass);
 
   const coach = () => [...under(), S(crate(-2.7, 2.7, FLOOR, 3.32, -1.3, 1.3, { Z: on.coach, z: turned(on.coach), X: on.end, x: on.end }), true), S(arch(-2.84, 2.84, ROOF, on.roof), true),
-    ...sides(-2.84, 2.84, 3.2, 3.3, 1.4, 1.47, T.cream), ...[-1.8, 0, 1.8].map(x => stub([[3.84, .1], [4.05, .1], [4.05, .2], [4.13, .05]], 6, x)),
+    ...sides(-2.84, 2.84, 3.2, 3.3, 1.4, 1.47, T.cream), ...(small ? [] : [-1.8, 0, 1.8]).map(x => stub([[3.84, .1], [4.05, .1], [4.05, .2], [4.13, .05]], 6, x)),
     ...step(1.7, 2.62), ...rail(1.7, 1.4, 2.6),
     /* what one sees in the door when it is open: a lamp burns in there */
     ...[1, -1].map(s => S(hung(s, DOOR.x - DOOR.w / 2, DOOR.x + DOOR.w / 2, DOOR.y0, DOOR.y1, 1.306, on.inside), false, '#ffffff', { lit: false }))];
@@ -137,7 +139,7 @@ function createShapes(on) {
     /* its ends: the one in the west is low, so that one looks over it to where it goes, the one in the east has a board that bows, and a lamp on it */
     S(crate(-2.72, -2.62, FLOOR, 1.86, -1.3, 1.3, { all: part(on.end, 0, .3, 1, 1), y: null })), P(bar(-2.76, -2.58, 1.84, 1.92, -1.34, 1.34), '#a8683f', true),
     S(crate(2.62, 2.72, FLOOR, 2.5, -1.3, 1.3, { all: on.end, y: null })), P(shape(tri => { const top = [[1.34, 2.5], [.9, 2.78], [.4, 2.9], [-.4, 2.9], [-.9, 2.78], [-1.34, 2.5]]; for (let i = 5; i > 1; i--) for (const [x, f] of [[2.74, 1], [2.6, 0]]) { const t = [top[0], top[i], top[i - 1]].map(([z, y]) => [x, y, z, .5, .5]); f ? tri(...t) : tri(t[0], t[2], t[1]); } top.slice(1).forEach(([z, y], i) => { const [b, a] = top[i]; tri([2.6, a, b, 0, 0], [2.74, a, b, 1, 0], [2.74, y, z, 1, 1]); tri([2.6, a, b, 0, 0], [2.74, y, z, 1, 1], [2.6, y, z, 0, 1]); }); }, { flat: true }), T.green, true),
-    ...BENCH.flatMap(x => [P(bar(x - .27, x + .25, SEAT - .07, SEAT, -1.16, 1.16), '#b9794a', true), P(bar(x + .25, x + .31, SEAT + .1, 2.16, -1.16, 1.16), '#a8683f', true), ...[-1, 0, 1].map(z => P(bar(x - .2, x + .28, FLOOR + .06, SEAT - .07, z - .04, z + .04, 'yY'), T.black))]),
+    ...BENCH.flatMap(x => small ? [P(bar(x - .27, x + .31, FLOOR, SEAT, -1.16, 1.16), '#b9794a'), P(bar(x + .25, x + .31, SEAT, 2.16, -1.16, 1.16), '#a8683f')] : [P(bar(x - .27, x + .25, SEAT - .07, SEAT, -1.16, 1.16), '#b9794a', true), P(bar(x + .25, x + .31, SEAT + .1, 2.16, -1.16, 1.16), '#a8683f', true), ...[-1, 0, 1].map(z => P(bar(x - .2, x + .28, FLOOR + .06, SEAT - .07, z - .04, z + .04, 'yY'), T.black))]),
     P(bar(2.5, 2.62, 2.42, 2.52, -.1, .1), T.black), P(loft([[2.5, .11, .11, 2.5, 0], [2.6, .17, .17, 2.5, 0], [2.86, .17, .17, 2.5, 0], [2.98, .03, .03, 2.5, 0]], 6), T.lit, false, { lit: false }), P(loft([[2.86, .2, .2, 2.5, 0], [3, .03, .03, 2.5, 0]], 6), T.black),
     ...step(-2.56, -1.78), ...rail(-1.72, 1.2, 2.1), ...rail(-2.62, 1.2, 1.9)];
   /** Four walls and no lid: stone goes in from above, and sacks through the flap at its east end on the south side (flap: a thing of its own, that opens). */
@@ -159,7 +161,15 @@ function createShapes(on) {
 
   /** The engine: water in two tanks beside the boiler, a cabin with a window on each side that has no pane, coal behind it. */
   const W = { x0: -1.98, x1: -1.02, y0: 1.92, y1: 2.98 };
-  const engine = () => [P(bar(-2.78, 2.78, .72, 1.06, -1.05, 1.05), T.black), ...ends(2.74, 2.88, .66, 1.2, -1.3, 1.3, T.red, true), ...pads(2.88, .22),
+  /* Across the yard the brass rails are hairlines. Keep the same painted panels, chimney, lamps and moving gear. */
+  const engine = () => small ? [...frame(), ...ends(2.72, 2.86, .66, 1.2, -1.3, 1.3, T.red),
+    S(lying(wear(loft([[-.78, .9], [2.65, .9]], 8), on.boiler), 0, 2.3, 0), true), S(faced(.93, 2.665, 2.3, on.face)),
+    S(crate(-.78, 1.5, 1, 2.62, -1.34, 1.34, { Z: on.tank, z: turned(on.tank), all: part(on.tank, .1, .4, .6, .8) }), true),
+    S(crate(-2.8, -.78, .98, 1.92, -1.3, 1.3, { Z: on.cabin, z: turned(on.cabin), all: on.end }), true),
+    ...[-2.8, -.92].map(x => P(bar(x, x + .14, 1.92, 3.52, -1.3, 1.3), T.green)), P(bar(-2.8, -.78, 2.98, 3.52, -1.3, 1.3), T.green),
+    S(arch(-3, -.6, [[1.5, 3.46], [.9, 3.9], [0, 4.06], [-.9, 3.9], [-1.5, 3.46]], on.roof), true, '#b4a48e'),
+    stub([[3, .3], [4.12, .38]], 6, 2.3), P(loft([[3, .36, .36, .42], [3.7, .26, .26, .42]], 6), T.brass),
+    P(bar(2.46, 2.9, 3.13, 3.63, -.25, .25), T.lit, false, { lit: false }), ...sides(1.28, 2.32, .58, 1.12, 1, 1.4, T.black)] : [P(bar(-2.78, 2.78, .72, 1.06, -1.05, 1.05), T.black), ...ends(2.74, 2.88, .66, 1.2, -1.3, 1.3, T.red, true), ...pads(2.88, .22),
     S(lying(wear(loft([[-.78, .88], [2.1, .88]], 12), on.boiler), 0, 2.3, 0), true),
     P(lying(loft([[2.02, .93], [2.66, .93]], 12), 0, 2.3, 0), T.black, true), S(faced(.93, 2.665, 2.3, on.face)), P(bar(2.05, 2.62, 1.06, 1.6, -.7, .7), T.black),
     /* chimney with its rim, a dome of brass, a box for sand, the whistle */
@@ -212,6 +222,26 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
   const { mat, on } = look, shapes = createShapes(on), root = new THREE.Group(); root.name = 'train'; scene.add(root);
   const built = (parts, line) => { const k = batch(bake); for (const p of parts) if (p?.s) k.add(p.s, mat.train, { tint: p.tint, line: p.line, lit: p.lit ?? true }); return k.build(line); };
   const cars = [shapes.engine(), shapes.coach(), shapes.open(), shapes.goods()].map((parts, i) => { const g = new THREE.Group(); g.name = ['engine', 'coach', 'open coach', 'goods wagon'][i]; g.add(built(parts)); root.add(g); return g; });
+  /* Change a whole body at once, keeping the load, wheels and letters on the same wagon. The separate copy for a ride always gets the full shape. */
+  const simple = createShapes(on, true), local = new THREE.Camera(), bodies = cars.map((car, i) => {
+    const group = car.children[0], full = group.children.map(m => m.geometry), light = built(simple[['engine', 'coach', 'open', 'goods'][i]]());
+    /* Ask the same question as for the station walls, in the metres of each rocking wagon. */
+    const versions = [group, light].map(g => {
+      const eye = createEye(), sift = g.children.map(m => sieve(m, m.material.side === THREE.BackSide ? { rim: .01 } : {})), geometry = g.children.map(m => m.geometry);
+      return (camera, whole) => {
+        local.projectionMatrix.copy(camera.projectionMatrix);
+        local.matrixWorldInverse.multiplyMatrices(camera.matrixWorldInverse, car.matrixWorld);
+        local.matrixWorld.copy(local.matrixWorldInverse).invert(); eye.whole = whole; eye.look(local);
+        group.children.forEach((m, j) => { m.geometry = geometry[j]; m.layers.mask = sift[j](eye) ? 1 : 0; });
+      };
+    });
+    return { full, versions };
+  });
+  const lookAt = (camera, whole) => {
+    if (!root.visible) return;
+    const small = !whole && Math.hypot(camera.position.x - middle, camera.position.z - LINE) > INSIDE;
+    for (const body of bodies) body.versions[+small](camera, whole);
+  };
   /* The letters: the same plate as on the arrows of the drawings, so that whoever sees the one knows the other. At the stop of the silo, as soon as the flap is open, they are turned away: there a and b
      are what Tasos writes down for his sacks. */
   const plate = letter => pen => { const s = PLATE.size; pen.box(.04, .04, s - .08, s - .08, { line: .05, ink: '#2a1420' }); pen.text(letter, s / 2, s / 2 - .02, { size: s * 1.06, ink: '#2a1420' }); };
@@ -386,14 +416,15 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
   /** That way it is pushed: the wagon of goods goes first, towards +z, the engine is at −z, and the bench of the player stands over the middle. */
   function coaches() {
     const g = new THREE.Group(), round = new THREE.Group(), all = new THREE.Group(), bench = SPOT[2] + BENCH[0];
-    for (const o of [...cars, wheels]) all.add(o.clone());
+    cars.forEach((car, i) => { const copy = car.clone(); copy.children[0].children.forEach((m, j) => { m.geometry = bodies[i].full[j]; m.layers.enable(0); }); all.add(copy); });
+    all.add(wheels.clone());
     all.position.set(-middle - bench, .06 - RAIL, -LINE); round.rotation.y = Math.PI / 2; round.add(all); g.add(round);
     g.userData = { seat: { x: -.56, y: .06 + SEAT, pose: 'seat' }, trail: { y: 4.4, z: bench - SPOT[0] - 2.3 }, look: .62 };
     return g;
   }
 
   const me = {
-    STANDS, cars, root, get at() { return at; }, get moving() { return !!going; }, get x() { return middle; }, chain, put, go, seat: (i = 0) => seats[i] ?? seats[0], door: () => step, coaches, people, off, board, driver, riders, get window() { return sill; },
+    STANDS, cars, root, lookAt, get at() { return at; }, get moving() { return !!going; }, get x() { return middle; }, chain, put, go, seat: (i = 0) => seats[i] ?? seats[0], door: () => step, coaches, people, off, board, driver, riders, get window() { return sill; },
     doors(yes) { doorTo = yes ? 1 : 0; return me; }, whistle() { whistling = 1.1; }, flap: () => flapAt, update,
     /** Of one of its wagons, in the metres of the place: for whatever lies in it (room.js). */
     spot: (car, x, y, z = 0) => ({ x: chain.x[car] + x, y: RAIL + y, z: LINE + z })

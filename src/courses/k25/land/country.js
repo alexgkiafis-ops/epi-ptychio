@@ -56,7 +56,7 @@ import { ridge } from './ridge.js';
 import { clump, land, range, road } from './far/kit.js';
 import { KEEP, RANGES, patches, terrain } from './far/ground.js';
 import { raise } from './far/index.js';
-import { fronts } from './far/fronts.js';
+import { fronts, quay } from './far/fronts.js';
 import { station, strand } from './far/strand.js';
 import { kit } from './far/kit.js';
 import { bald, grained, join } from './far/thrift.js';
@@ -81,7 +81,7 @@ export const across = (from, to, p) => toRegion(to, toCountry(from, p));
 
 export const LANDMARKS = {
   village: { region: 'coast', x: 30, y: 1, z: 0, h: 6 }, hill: { region: 'coast', x: 84, y: 17, z: 0, h: 0 }, chapel: { region: 'coast', x: 88, y: 17, z: -4.4, h: 6 },
-  lighthouse: { region: 'coast', x: -70.5, y: 1, z: 0, h: 19 }, bridge: { region: 'coast', x: 6, y: 1, z: -50, h: 3 },
+  lighthouse: { region: 'coast', x: -70.5, y: 1, z: 0, h: 24.5 }, bridge: { region: 'coast', x: 6, y: 1, z: -50, h: 3 },
   station: { region: 'plain', x: 6, y: 1, z: -102, h: 9 }, silo: { region: 'plain', x: -114, y: 1, z: -148, h: 18 }, train: { region: 'plain', x: -24, y: 1, z: -110, h: 4.2 },
   mill1: { region: 'plain', x: -34, y: 1, z: -150, h: 11 }, mill2: { region: 'plain', x: -46, y: 1, z: -136, h: 11 }, mill3: { region: 'plain', x: -58, y: 1, z: -90, h: 11 },
   quarry: { region: 'mountain', x: -545, y: 4, z: -110, h: 24 }, lift1: { region: 'mountain', x: -520, y: 4, z: -110, h: 16 }, lift2: { region: 'mountain', x: -570, y: -4, z: -110, h: 44 },
@@ -150,7 +150,7 @@ export function heightAt(x, z) {
 /* The poles: up the village, over the bridge, past the station, over the mast of its signal (−8.5, −108.4), along the north side of the track, through the quarry, over the plateau, down the
    neck. In the plain they stand exactly here from near as well (plain/room.js). */
 export const POLES = (() => {
-  const way = [[62, 0], [30, -8], [11, -30], [9, -58], [12.6, -84], [-8.5, -108.4], [-40, -113], [-72, -113], [-104.5, -113], [-139.5, -113], [-250, -103], [-436, -104], [-520, -101], [-566, -100], [-598, -99], [-634, -102], [-700, -106], [-763, -106], [-812, -106]], out = [];
+  const way = [[62, 0], [30, -8], [12, -30.2], [9, -58], [12.6, -84], [-8.5, -108.4], [-40, -113], [-72, -113], [-104.5, -113], [-139.5, -113], [-250, -103], [-436, -104], [-520, -101], [-566, -100], [-598, -99], [-634, -102], [-700, -106], [-763, -106], [-812, -106]], out = [];
   way.slice(1).forEach(([x, z], i) => { const [a, b] = way[i], n = Math.max(1, Math.round(Math.hypot(x - a, z - b) / 31)); for (let k = 0; k < n; k++) out.push([lerp(a, x, k / n), lerp(b, z, k / n)]); });
   out.push(way.at(-1));
   return out.map(([x, z]) => [x, x > 20 && z > -46 ? lerp(1, 6, soft((x - 28) / 30)) : x < -526 && x > -566 ? 13 : x <= -566 && x > -606 ? 28 : x < -606 ? heightAt(x, z) || 48 : Math.min(4, heightAt(x, z)), z]);
@@ -202,6 +202,8 @@ const hoop = (rings, sides, lids = 0) => { const s = loft(rings, sides), from = 
 const drum = (y0, y1, r0, r1 = r0, sides = 10, x = 0, z = 0) => hoop([[y0, r0, r0, x, z], [y1, r1, r1, x, z]], sides);
 const box = (x0, x1, y0, y1, z0, z1, skip = 'y') => block(x0, x1, y0, y1, z0, z1, { size: 0, skip });
 const gable = (x0, x1, y0, y1, z0, z1) => shape(t => { const m = (z0 + z1) / 2, v = (x, y, z) => [x, y, z, 0, 0]; t(v(x0, y0, z1), v(x1, y0, z1), v(x1, y1, m)); t(v(x0, y0, z1), v(x1, y1, m), v(x0, y1, m)); t(v(x1, y0, z0), v(x0, y0, z0), v(x0, y1, m)); t(v(x1, y0, z0), v(x0, y1, m), v(x1, y1, m)); t(v(x1, y0, z1), v(x1, y0, z0), v(x1, y1, m)); t(v(x0, y0, z0), v(x0, y0, z1), v(x0, y1, m)); }, { flat: true });
+/* Local metres of the plain. The axles must point the same way on either side of the bridge. */
+export const MILLS = [{ x: 0, z: -36, face: .85 }, { x: -12, z: -22, face: -.3 }, { x: -24, z: 24, face: 2.4 }];
 export const SHAPES = {
   /* Its foot is the yard, 48 m over the sea. r 6 up to the hall at 18 (the floor of the machine), a wide crown, and on the side of the bay the beam with
      three hooks: ΝΑΙ, ΟΧΙ, and one that is empty. Then it gets thinner up to the mast, 118 m over the yard: from the hill of the village, 920 m away,
@@ -213,13 +215,19 @@ export const SHAPES = {
       ...[-8.3, 0].flatMap(z => [S(loft([[24.4, .7, .7, 9, z], [25.4, 2.3, 2.3, 9, z], [27.6, 2.3, 2.3, 9, z], [28.6, .9, .9, 9, z]], 8), C.lampOff)]),
       S(loft([[29.4, 6.6], [66, 4.4], [68, 7.4], [72, 7.4], [74, 3.4], [98, 1.5]], 8), C.tower), S(drum(98, 118, .8, .2, 4), C.towerDark), S(loft([[46, 5.7], [47, 6.5], [49, 6.4], [50, 5.4]], 8), C.towerLight)];
   },
-  lighthouse: () => [S(drum(0, 5.6, 2.5, 2.35, 10), C.white), S(drum(5.6, 9.2, 2.35, 2.15, 10), C.blue), S(drum(9.2, 12, 2.15, 2, 10), C.white), S(disc(12, 12.5, 3, 3, 10), C.blue), S(drum(12.5, 15.6, 1.5, 1.5, 8), C.iron), S(loft([[15.6, 1.9], [17.4, .8], [19, .12]], 8), C.blue)],
+  lighthouse: () => [S(drum(0, 8.8, 2.2, 1.86), C.white), S(drum(8.8, 11.9, 1.86, 1.78), C.blue), S(drum(11.9, 18.5, 1.78, 1.62), C.white), S(disc(18.45, 19.35, 3.05), C.white), S(drum(19.35, 21.6, 1.45, 1.45, 8), C.iron), S(loft([[21.6, 1.95], [24.5, .15]], 8), C.blue)],
   silo: () => [S(drum(0, 15, 5, 5, 12), C.silo), S(loft([[15, 5.3], [18, .7]], 12), C.roof), S(box(4.6, 6.4, 0, 16.5, -.8, .8), C.wood), S(drum(6.6, 7.4, 5.06, 5.06, 12), C.field3)],
   mill: () => [S(drum(0, 7.6, 2.6, 2.1, 9), C.white), S(loft([[7.6, 2.4], [10.6, .15]], 9), C.wood), S(box(-2.9, -2, 7.4, 8, -.25, .25, ''), C.iron)],
-  sails: () => [0, 1, 2, 3].flatMap(i => { const a = i * TAU / 4 + .35, m = pose(0, 0, 0, 0, 1, a); return [S(placed(box(-.08, .08, .3, 5.4, -.1, .1, ''), m), C.wood), S(placed(shape(t => { const v = (y, z) => [0, y, z, 0, 0]; t(v(1.2, .1), v(5.3, .1), v(5.3, 1.5)); t(v(1.2, .1), v(5.3, 1.5), v(1.2, .9)); t(v(5.3, .1), v(1.2, .1), v(5.3, 1.5)); t(v(5.3, 1.5), v(1.2, .1), v(1.2, .9)); }, { flat: true }), m), C.white)]; }),
+  sails: () => [0, 1, 2, 3].flatMap(i => {
+    const m = pose(0, 0, 0, 0, 1, 0, i * TAU / 4), sheet = (x0, x1, y0, y1, tint) => S(placed(shape(t => {
+      const a = [x0, y0, 0, 0, 0], b = [x1, y0, 0, 0, 0], c = [x1, y1, 0, 0, 0], d = [x0, y1, 0, 0, 0];
+      t(a, b, c); t(a, c, d); t(c, b, a); t(d, c, a);
+    }, { flat: true }), m), tint);
+    return [sheet(-.2, .2, 0, 5.4, C.wood), sheet(.2, 1.3, .9, 5.3, C.white)];
+  }),
   /* The train of the plain as plain/train.js has it, one wagon each, along x with the engine at +x: a tank on each side of the boiler, a lamp in front · a coach with lit windows · an open one with
      benches · one for goods. The cream square is the plate of the letter. */
-  engine: () => [S(box(-2.8, 2.8, .4, 1.1, -1.15, 1.15), C.iron), S(placed(drum(0, 3.4, .92, .92, 8), pose(-.78, 2.3, 0, 0, 1, 0, -Math.PI / 2)), C.train), S(box(-.78, 1.5, 1.1, 2.62, -1.34, 1.34), C.train), S(box(-2.8, -.78, 1.1, 3.5, -1.3, 1.3), C.trainDark), S(box(-3, -.6, 3.5, 3.95, -1.45, 1.45, ''), '#8d8672'), S(drum(3.1, 4.14, .27, .4, 6, 2.3), C.iron), S(drum(3.1, 3.7, .36, .24, 6, .42), C.bronze), S(box(2.62, 2.7, 1.5, 3.1, -.7, .7, 'xyYzZ'), C.iron), S(box(2.86, 2.9, 3.16, 3.68, -.26, .26, 'xyYzZ'), '#fff3c4'), S(box(2.76, 2.9, .66, 1.2, -1.3, 1.3), C.red), ...[1, -1].map(s => S(box(-1.98, -1.02, 1.95, 2.95, s > 0 ? 1.31 : -1.35, s > 0 ? 1.35 : -1.31, s > 0 ? 'xXyYz' : 'xXyYZ'), '#4a3550'))],
+  engine: () => [S(box(-2.8, 2.8, .4, 1.1, -1.15, 1.15), C.iron), S(placed(drum(0, 3.4, .92, .92, 8), pose(-.78, 2.3, 0, 0, 1, 0, -Math.PI / 2)), C.train), S(box(-.78, 1.5, 1.1, 2.62, -1.34, 1.34), C.train), S(box(-2.8, -.78, 1.1, 3.5, -1.3, 1.3), C.trainDark), S(box(-3, -.6, 3.5, 3.95, -1.45, 1.45, ''), '#8d8672'), S(drum(3.1, 4.14, .27, .4, 6, 2.3), C.iron), S(drum(3.1, 3.7, .36, .24, 6, .42), C.bronze), S(box(2.62, 2.7, 1.5, 3.1, -.7, .7, 'xyYzZ'), C.iron), S(box(2.62, 2.9, 3.12, 3.68, -.26, .26, 'x'), '#fff3c4'), S(box(2.76, 2.9, .66, 1.2, -1.3, 1.3), C.red), ...[1, -1].map(s => S(box(-1.98, -1.02, 1.95, 2.95, s > 0 ? 1.31 : -1.35, s > 0 ? 1.35 : -1.31, s > 0 ? 'xXyYz' : 'xXyYZ'), '#4a3550'))],
   coach: () => [S(box(-2.7, 2.7, .4, .98, -1.1, 1.1), C.iron), S(box(-2.7, 2.7, .98, 3.32, -1.3, 1.3), C.train), S(box(-2.84, 2.84, 3.3, 3.78, -1.42, 1.42, ''), '#8d8672'), ...[1, -1].flatMap(s => [...[-2.02, -.97, .08, 1.14].map(x => S(box(x - .4, x + .4, 2.1, 3.05, s > 0 ? 1.31 : -1.35, s > 0 ? 1.35 : -1.31, s > 0 ? 'xXyYz' : 'xXyYZ'), C.glow)), S(box(-.53, .53, 1, 2.06, s > 0 ? 1.31 : -1.36, s > 0 ? 1.36 : -1.31, s > 0 ? 'xXyYz' : 'xXyYZ'), '#f6ead2')])],
   open: () => [S(box(-2.7, 2.7, .4, .98, -1.1, 1.1), C.iron), S(box(-2.7, 2.7, .98, 2.08, -1.3, 1.3), C.train), S(box(-2.5, 2.5, 2.08, 2.12, -1.1, 1.1, 'xXyzZ'), C.wood), S(box(2.6, 2.74, 2.08, 2.8, -1.3, 1.3), C.train), ...[-.9, .4, 1.7].map(x => S(box(x - .05, x + .05, 2.1, 2.24, -1.1, 1.1), '#7a5238')), ...[1, -1].map(s => S(box(-.53, .53, 1, 2.06, s > 0 ? 1.31 : -1.36, s > 0 ? 1.36 : -1.31, s > 0 ? 'xXyYz' : 'xXyYZ'), '#f6ead2'))],
   goods: () => [S(box(-2.7, 2.7, .4, .98, -1.1, 1.1), C.iron), S(box(-2.7, 2.7, .98, 2.32, -1.3, 1.3), C.train), S(box(-1.7, 1.7, 2.32, 2.36, -.8, .8), C.cut), S(box(-.6, .6, 2.32, 3.3, -.5, .5), '#f3e8ef'), ...[1, -1].map(s => S(box(-.53, .53, 1, 2.06, s > 0 ? 1.31 : -1.36, s > 0 ? 1.36 : -1.31, s > 0 ? 'xXyYz' : 'xXyYZ'), '#f6ead2'))],
@@ -229,7 +237,7 @@ export const SHAPES = {
   chapel: () => [S(box(-2.6, 2.6, 0, 3, -1.9, 1.9), C.white), S(loft([[2.9, 1.7], [3.7, 1.55], [4.5, 1], [4.9, .1]], 9), C.blue), S(box(-2.69, -2.25, 2.6, 4.5, -.95, .95), C.white), S(box(-2.67, -2.6, 0, 2.1, -.5, .5, ''), C.blue), S(box(-.08, .08, 4.8, 6, -.08, .08), C.white), S(box(-.09, .09, 5.3, 5.5, -.4, .4, ''), C.white)],
   pine: () => [S(loft([[0, .3], [4.4, .2, .2, -.5]], 6), C.bark), S(loft([[3.4, .4, .4, -.5], [4.2, 2.7, 2.5, -.7], [5.2, 2.5, 2.3, -.8], [6.6, .5, .5, -.9]], 8), C.pine)]
 };
-const TRAIN = () => ['engine', 'coach', 'open', 'goods'].flatMap((id, i) => at(SHAPES[id](), 9 - i * 6, .06, 0));
+const TRAIN = () => ['engine', 'coach', 'open', 'goods'].flatMap((id, i) => at([...SHAPES[id](), S(box(-2.44, 2.44, 0, .45, -.98, .98, 'yY'), C.iron), S(box(-3.04, 3.04, .69, .98, -.36, .36), C.iron)], 9 - i * 6, .06, 0));
 /** Where it stands, the x of its middle: 0 before the red light, 1 at the platform, 2 back at the red light, 3 where the rails part, 4 at the silo (STANDS of plain/train.js). game.shared.lit.stands says which. */
 export const STANDS = [10, 40, 27.2, -30, -71].map(x => x + OFFSET['k25/plain'].x);
 
@@ -488,9 +496,9 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   if (self !== 'coast') mesh(p => { const xs = [40, 56, 67, 77, 94], zs = [-50, -26, -9, 9, 26, 50], v = (x, z) => [x, x < 60 ? 1 : Math.max(1, chapelHill(x, z)), z]; for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) { const a = v(xs[i], zs[j]), b = v(xs[i], zs[j + 1]), c = v(xs[i + 1], zs[j + 1]), d = v(xs[i + 1], zs[j]); p.tri(a, b, c, C.olive, { grain: 14 }).tri(a, c, d, C.olive, { grain: 14 }); } }, { name: 'hill', region: 'coast', of: 'coast' });
   if (self !== 'coast') mesh(p => {
     p.add([S(box(-11.5, 90, -2, .96, -46, 30, 'y'), C.road), S(box(-8, 30, -2, .96, 30, 40, 'y'), C.strand), S(box(30, 90, -2, .96, 30, 50, 'y'), C.south), S(box(-60, -11.5, -2, 1, -2.5, 2.5, 'y'), C.road), S(disc(-2, 1, 10, 10, 14, -58, 0), C.road), S(disc(-2, 1, 4, 4, 10, -70.5, 0), C.road), S(box(-68, -60, -2, 1, -2.2, 2.2, 'y'), C.road)]);
-    p.add(HOUSES.map(([x0, x1, z0, z1, y]) => S(box(x0, x1, 0, y + .4, z0, z1), C.white))); fronts(p, HOUSES, { S, C, loft });
-    p.add([S(box(58, 68, 0, 5, -6, 6), C.white), S(loft([[1, .5], [4, .3], [4.4, 3.4], [6.4, 3], [7.6, .6]].map(([y, r]) => [y, r, r, 14, 0]), 8), C.pine)]);
-    p.add(SHAPES.chapel(), 88, 17, -4.4); p.add(SHAPES.pine(), 82, 17, 4, 0, 1.4); p.add(SHAPES.lighthouse(), -70.5, 1, 0);
+    p.add(HOUSES.filter(([, x1]) => x1 !== 8.1).map(([x0, x1, z0, z1, y]) => S(box(x0, x1, 0, y + .4, z0, z1), C.white))); fronts(p, HOUSES, { C }); quay(p, { S, C, loft, box, hoop });
+    p.add([S(box(58, 68, 0, 5, -6, 6), C.road), S(hoop([[1, .6], [5, .45], [6.4, 6], [9, 5.4], [11.4, .2]].map(([y, r]) => [y, r, r, 12.6, 4.8]), 7), C.pine)]);
+    p.add(SHAPES.chapel(), 88, 17, -4.4); p.add([S(drum(0, 5.4, .52, .35, 5), C.bark), S(hoop([[4.8, .32, .32], [5.4, 3.8, 4.7], [6.8, 3.2, 4], [7.6, .35, .35]], 7), C.pine)], 82, 17, 4); p.add(SHAPES.lighthouse(), -70.5, 1, 0);
   }, { name: 'village', region: 'coast', of: 'coast' });
 
   /* The mountains. Their feet are the quarry, and in the west the plateau. */
@@ -558,8 +566,8 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   mesh(p => { p.quad([-448, 4.1, -111.2], [-448, 4.1, -108.8], [-250, 1.7, -108.8], [-250, 1.7, -111.2], C.iron); p.quad([-250, 1.7, -111.2], [-250, 1.7, -108.8], [-130, 1.12, -108.8], [-130, 1.12, -111.2], C.iron); if (self !== 'plain') p.of(whose('plain')).quad([-130, 1.12, -111.2], [-130, 1.12, -108.8], [40, 1.12, -108.8], [40, 1.12, -111.2], C.iron).of(0); }, { name: 'track', own: self === 'plain' });
   if (self !== 'plain') mesh(p => {
     p.add([S(box(-8, 20, 1, 1.2, -108.1, -103.8), C.road), S(box(4.2, 7.8, 1, 1.06, -94.8, -54), C.road)]);
-    p.add(SHAPES.silo(), -114, 1, -148); for (const i of [1, 2, 3]) { const m = LANDMARKS[`mill${i}`]; p.add(SHAPES.mill(), m.x, m.y, m.z); }
-    p.add([S(box(-79.6, -76.4, 1, 4.1, -102.9, -99.9), C.brick), S(box(-79.9, -76.1, 4.1, 6.6, -103.2, -99.6), '#d9c9ac'), S(box(-79.95, -76.05, 4.95, 6.2, -103.25, -99.55, 'yY'), '#4c4a78'), S(gable(-80.4, -75.6, 6.6, 8, -103.7, -99.1), C.roof), S(box(-104.4, -103.6, 1, 4, -160.4, -159.6), C.wood), S(box(-105.4, -102.6, 4, 6.4, -161.4, -158.6), C.white), S(gable(-105.8, -102.2, 6.4, 7.8, -161.8, -158.2), C.roof)]);
+    p.add(SHAPES.silo(), -114, 1, -148); for (const i of [1, 2, 3]) { const m = LANDMARKS[`mill${i}`]; p.add(SHAPES.mill(), m.x, m.y, m.z, MILLS[i - 1].face + Math.PI / 2); }
+    p.add([S(box(-79.6, -76.4, 1, 4.1, -102.9, -99.9), C.brick), S(box(-79.9, -76.1, 4.1, 6.6, -103.2, -99.6), '#d9c9ac'), S(box(-79.95, -76.05, 4.95, 6.2, -103.25, -99.55, 'yY'), '#4c4a78'), S(gable(-80.4, -75.6, 6.6, 8, -103.7, -99.1), C.roof), S(box(-104.2, -103.8, 1, 4.1, -160.2, -159.8), C.wood), S(box(-104.9, -103.1, 4.1, 4.95, -160.45, -159.55), C.white), S(gable(-105.05, -102.95, 4.85, 5.5, -160.62, -159.38), C.roof)]);
     for (const [x, z, n] of [[-172, -146, 3], [-296, -128, 2]]) clump(p, x, z, { n, seed: -x });   /* few, and never one alone */
     strand(kit, p); station(kit, p);
   }, { name: 'plain', region: 'plain', of: 'plain' });
@@ -574,7 +582,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) o.userData.sift = sieve(o, { cell: (x, z) => 12 * 2 ** Math.max(0, Math.round(Math.log2(Math.hypot(x - off.x, z - off.z) / 110))) });
 
   /* ---------- What moves ---------- */
-  const sails = self === 'plain' ? [] : [1, 2, 3].map(i => { const m = LANDMARKS[`mill${i}`], g = mesh(p => p.add(SHAPES.sails()), { name: `sails ${i}`, region: 'plain', of: 'plain' }); g.position.set(m.x - 2.8, m.y + 7.7, m.z); g.updateMatrix(); return g; });
+  const sails = self === 'plain' ? [] : [1, 2, 3].map(i => { const m = LANDMARKS[`mill${i}`], g = mesh(p => p.add(SHAPES.sails()), { name: `sails ${i}`, region: 'plain', of: 'plain' }); const { face } = MILLS[i - 1]; g.position.set(m.x + Math.sin(face) * 2.75, m.y + 7.6, m.z + Math.cos(face) * 2.75); g.rotation.set(0, face, .4 + (i - 1) * .5, 'YXZ'); g.updateMatrix(); return g; });
   const train = mesh(p => p.add(TRAIN()), { name: 'train', region: 'plain', of: 'plain mountain' }), cabin = mesh(p => p.add(SHAPES.cabin()), { name: 'cabin', region: 'mountain', of: 'mountain plateau' });
   const puffs = mesh(p => { for (const [x, y, r] of [[0, 0, .7], [2.6, 1, 1.1], [5.8, 1.9, 1.5], [9.6, 2.5, 1.9]]) p.add([S(loft([[y - r * .8, r * .5, r * .5, x], [y, r, r, x], [y + r * .8, r * .4, r * .4, x]], 6), C.white)]); }, { name: 'smoke', region: 'plain', of: 'plain mountain' });
   const usual = { train: self !== 'plain' && self !== 'mountain', cabin: self !== 'mountain' && self !== 'plateau' }, shown = { ...usual };
@@ -584,11 +592,24 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     const pos = [], col = [], tags = [], ink = rgb(C.iron).map(v => v * .8), line = (a, b) => { pos.push(...a, ...b); col.push(...ink, ...ink); tags.push(tag); }, NEARS = { coast: [-12, 1e3, -59], plain: [-136, 70, -1e3], mountain: [-620, -436, -1e3], plateau: [-766, -628, -1e3], tower: [-1e3, -764, -1e3] };
     const has = (name, [x, , z]) => { const near = NEARS[name]; return !!near && x > near[0] && x < near[1] && z > near[2] && (name !== 'plain' || z < -52); }, own = q => has(self, q);
     let tag = 0;
+    /* The telegraph reaches the quay on the roofs, not on posts through the houses. */
+    if (self !== 'coast') {
+      tag = whose('coast');
+      const pole = (x, y, z) => { line([x, y, z], [x, y + 8.6, z]); line([x - .7, y + 8.04, z], [x + .7, y + 8.04, z]); return [x, y + 8.04, z]; };
+      const span = (...points) => points.slice(1).forEach((b, i) => { const a = points[i], mid = a.map((v, j) => (v + b[j]) / 2 - (j === 1 ? .75 : 0)); line(a, mid); line(mid, b); });
+      line([39, 6.8, -8.4], [39, 12.4, -8.4]);
+      span(pole(58.8, 5, -5.5), [39, 12.4, -8.4], [29, 11, -11.9], [24, 8.2, -18.2], pole(16.3, 1, -18.7), pole(12, 1, -30.2));
+      span(pole(-10.4, 1, -31.2), pole(-10.4, 1, -17), pole(-9.4, 1, -7.6), pole(-35.5, 1, -4.1), pole(-51, 1, -5.8), [-69.1, 20.3, -2.4]);
+    }
     POLES.forEach((q, i) => {
       if (own(q)) return;
       tag = REGIONS.reduce((m, name, b) => has(name, q) ? m | 1 << b : m, 0);   /* another region has this pole itself, and the wires that leave it */
-      const [x, y, z] = q, n = POLES[i + 1]; line([x, y, z], [x, y + 6, z]); line([x - .5, y + 5.4, z], [x + .5, y + 5.4, z]);
-      if (n && !own(n)) for (const s of [5.4, 5.9]) { const mid = [(x + n[0]) / 2, (y + n[1]) / 2 + s - 1.1, (z + n[2]) / 2]; line([x, y + s, z], mid); line(mid, [n[0], n[1] + s, n[2]]); }
+      const [x, y, z] = q, n = POLES[i + 1]; if (z > -46) return;
+      line([x, y, z], [x, y + 6, z]); line([x - .5, y + 5.4, z], [x + .5, y + 5.4, z]);
+      if (n && !own(n)) for (const s of [5.4, 5.9]) {
+        const a = [x, y + s, z], b = [n[0], n[1] + s, n[2]], hang = (u, v) => { const mid = u.map((t, j) => (t + v[j]) / 2 - (j === 1 ? 1.1 : 0)); line(u, mid); line(mid, v); };
+        if (z === -84) { hang(a, [13, s + .05, -101.6]); hang([-1, s + .05, -101.6], b); } else hang(a, b);
+      }
     });
     tag = 0;
     if (shown.cabin) { const c = course('cable'), n = 8, p = i => { const q = c.at(c.length * i / n); return [q.x, q.y + ROPE, -110]; }; line([-570, 41, -110], p(0)); for (let i = 0; i < n; i++) line(p(i), p(i + 1)); line([-627, 28, -112], [-627, 57, -110]); line([-627, 28, -108], [-627, 57, -110]); }
@@ -603,7 +624,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   const LAMPS = { lighthouse: [], tolls: [], train: [], cable: [], lights: [], tower: [], sun: [] }, lamp = (g, x, y, z, r = .5, c = '#ffe9a0') => LAMPS[g].push([x, y, z, r, c, owner]);
   let owner = 0;   /* whose lamps these are: 1 + its place in REGIONS. It has them itself, so they go where it is drawn beside this one */
   const lampsOf = (name, fill) => { if (self !== name) { owner = 1 + REGIONS.indexOf(name); fill(); owner = 0; } };
-  lampsOf('coast', () => { lamp('lighthouse', -70.5, 15, 0, 1.6, '#fff3c0'); lamp('tolls', 9.6, 4, -44, .5); for (const [x0, , z0, z1] of HOUSES.filter((_, i) => i % 2 === 0)) lamp('sun', x0 - .2, 3, (z0 + z1) / 2, .5); lamp('sun', 84.9, 18.5, -3.6, .4); });
+  lampsOf('coast', () => { lamp('lighthouse', -70.5, 21.15, 0, 1.6, '#fff3c0'); lamp('tolls', 9.6, 4, -44, .5); for (const [x0, , z0, z1] of HOUSES.filter((_, i) => i % 2 === 0)) lamp('sun', x0 - .2, 3, (z0 + z1) / 2, .5); lamp('sun', 84.9, 18.5, -3.6, .4); });
   lampsOf('plain', () => { lamp('train', 6, 4.4, -98.8, .6); lamp('train', -4, 5.2, -104.4, .5); lamp('train', 16, 5.2, -104.4, .5); lamp('train', -78, 6.6, -98.8, .4); });
   lampsOf('mountain', () => { for (const [x, y, z] of [[-517, 21.6, -105], [-517, 21.6, -115], [-564, 42, -105], [-564, 42, -115], [-590, 32, -100], [-590, 32, -120], [-446, 8, -106]]) lamp('cable', x, y, z, .7, '#ffd98a'); });
   lampsOf('plateau', () => { lamp('cable', -627, 55.6, -105, .7, '#ffd98a'); lamp('cable', -627, 55.6, -115, .7, '#ffd98a'); for (let i = 0; i < 10; i++) lamp('lights', -677 - i * 8, 54.4, -113, .7); for (let i = 0; i < 5; i++) lamp('lights', -714 + i * 12, 52.6, -117.6, .6); lamp('lights', -637, 53, -92, .6); lamp('lights', -655, 53, -84, .6); lamp('lights', -755, 61, -114, .7); lamp('lights', -755, 61, -106, .7); });
@@ -625,7 +646,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     const g = new THREE.BufferGeometry(), L = 130, pos = [], a = []; for (const s of [1, -1]) for (const [y, z] of [[0, 1], [1, 0]]) { pos.push(0, -y, -z, s * L, -y * 3.2, -z * 3.2, s * L, y * 3.2, z * 3.2, 0, -y, -z, s * L, y * 3.2, z * 3.2, 0, y, z); a.push(1, 0, 0, 1, 0, 1); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(a, 1));
     const m = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute float k; varying float v; void main() { v = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = gl_Position.w - .8; }', fragmentShader: 'varying float v; void main() { gl_FragColor = vec4(1., .93, .68, v * .26); }' })), { cull: false, at: 'late', of: whose('coast') });
-    m.name = 'far beam'; m.position.set(-70.5, 15, 0); return m;
+    m.name = 'far beam'; m.position.set(-70.5, 21.15, 0); return m;
   })();
 
   /* ---------- The end of the far picture: its depth is wiped, and the water hides what of the region lies under it ---------- */
@@ -699,7 +720,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
       if (resting) return;
       const b = Math.floor(time * 3); if (b !== beat) { beat = b; seaLook.drift.value.set((b % 16) / 128, ((b * 3) % 32) / 256); }
       names.forEach((n, i) => { const on = n === 'sun' ? night : l[n] ? 1 : 0; burn.value[i] = on * (n === 'lighthouse' ? .7 + .8 * Math.max(0, Math.cos(time * .55 * 2)) ** 6 : 1); });
-      sails.forEach((g, i) => { if (l.mills) { g.rotation.x = time * .7 + i * 1.3; g.updateMatrix(); } });
+      sails.forEach((g, i) => { if (l.mills) { g.rotation.z = .4 + i * .5 + time * .7 * (1 - i * .08); g.updateMatrix(); } });
       /* The train waits before the red light of the station, or wherever the player has brought it. Once it goes, it goes to and fro between the station and the mountain, and stands a while at both ends. */
       visible(train, shown.train); visible(puffs, shown.train && !!l.train);
       if (l.train) { const T = 150, t = (time / T) % 2, back = t > 1, k = soft(clamp(((t % 1) - .12) / .76)), d = lerp(40 - STANDS[1], 472, back ? 1 - k : k), { x, y, z } = course('track').at(d); train.position.set(x, y, z); puffs.position.set(x + 11.3, y + 5 + Math.floor(time * 4) % 2 * .3, z); puffs.updateMatrix(); } else train.position.set(STANDS[l.stands ?? 0] ?? STANDS[0], 1, -110);

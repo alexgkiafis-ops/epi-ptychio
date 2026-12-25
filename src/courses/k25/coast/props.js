@@ -12,7 +12,7 @@ const TAU = Math.PI * 2;
 const P = (s, tint = '#ffffff', line = true) => ({ s, m: 'plain', tint, line }), bar = (x0, x1, y0, y1, z0, z1) => block(x0, x1, y0, y1, z0, z1, { size: 0 });
 export const moved = (parts, at) => parts.map(p => ({ ...p, s: placed(p.s, at) }));
 /** A four-sided roof or cap: from a rectangle up to a point. */
-const cap = (x0, x1, z0, z1, y0, y1) => shape(tri => { const c = [(x0 + x1) / 2, y1, (z0 + z1) / 2, .5, 1], q = [[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]]; q.forEach((a, i) => tri([...a, 0, 0], [...q[(i + 1) % 4], 1, 0], c)); }, { flat: true });
+const cap = (x0, x1, z0, z1, y0, y1) => shape(tri => { const c = [(x0 + x1) / 2, y1, (z0 + z1) / 2, .5, 1], q = [[x0, y0, z1], [x1, y0, z1], [x1, y0, z0], [x0, y0, z0]]; q.forEach((a, i) => tri([...a, 0, 0], [...q[(i + 1) % 4], 1, 0], c)); tri([...q[0], 0, 0], [...q[2], 1, 1], [...q[1], 1, 0]); tri([...q[0], 0, 0], [...q[3], 0, 1], [...q[2], 1, 1]); }, { flat: true });
 
 export function createProps(at) {
   const S = (s, tint = '#ffffff', line = true) => ({ s, m: 'sheet', tint, line }), W = tones(C.wood, .7, 1, 1.15), B = tones(C.bronze, .6, .82, 1), DARK = '#4b3a4c';
@@ -112,11 +112,11 @@ export function createProps(at) {
     ...[-.65, .65].map(z => P(block(-.06, .06, POLE - .5, POLE - .34, z - .06, z + .06, { size: 0, skip: 'yzZ' }), '#fff8ee', false))], pose(0, 0, 0, turn));
   /** A street lamp, 4.2 m. Its glass is a part of its own: lampGlass(burns), dark or alight. LAMP: how many times the measures below it is. */
   const LAMP = 4.2 / 3.42, tall = parts => moved(parts, pose(0, 0, 0, 0, LAMP));
-  const lamp = () => tall([P(block(-.05, .05, 0, 2.7, -.05, .05, { size: 0, skip: 'yY' }), DARK, false), P(cap(-.26, .26, -.26, .26, 3.16, 3.42), DARK, false)]);
+  const lamp = () => tall([P(block(-.05, .05, 0, 2.7, -.05, .05, { size: 0, skip: 'yY' }), DARK, false), P(bar(-.2, .2, 2.64, 2.7, -.2, .2, 'Y'), DARK, false), P(cap(-.26, .26, -.26, .26, 3.16, 3.42), DARK, false)]);
   const flame = () => ({ ...P(bar(-.17, .17, 2.74, 3.16, -.17, .17), C.glow, false), lit: false }), pane = () => P(bar(-.2, .2, 2.66, 2.74, -.2, .2), DARK, false);
   const lampGlass = burns => burns ? tall([flame(), pane()]) : tall([S(crate(-.19, .19, 2.7, 3.16, -.19, .19, { all: at.lampGlass, y: null, Y: null }), '#ffffff', false)]);
   /** The same lamp on an iron arm, for a wall that stands .76 m to its south (+z). In a lane a post would stand before the lens. */
-  const lantern = burns => tall([...burns ? [flame(), pane()] : [S(crate(-.19, .19, 2.7, 3.16, -.19, .19, { all: at.lampGlass, Y: null }), '#ffffff')], P(cap(-.26, .26, -.26, .26, 3.16, 3.42), DARK, false), P(bar(-.03, .03, 3.2, 3.26, .19, .62), DARK, false), P(bar(-.035, .035, 2.86, 3.3, .58, .62), DARK, false)]);
+  const lantern = burns => tall([...burns ? [flame(), pane()] : [S(crate(-.19, .19, 2.7, 3.16, -.19, .19, { all: at.lampGlass, Y: null }), '#ffffff')], P(cap(-.26, .26, -.26, .26, 3.16, 3.42), DARK, false), P(bar(-.03, .03, 3.2, 3.26, .12, .68), DARK, false), P(bar(-.035, .035, 2.86, 3.3, .58, .62), DARK, false)]);
 
   /** A booth of the harbour, 2.2 × 2.4 and 2.5 high: white, a blue lid, and a counter with a sill on the side that is told. */
   function booth(side = 'S', w = 2.2, d = 2.2) {

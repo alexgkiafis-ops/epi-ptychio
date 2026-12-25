@@ -329,7 +329,9 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
     for (const a of seats) { const cx = x + Math.sin(a) * .82, cz = z + Math.cos(a) * .82; small(chair(TRIM.blue), cx, G, cz, a); solids.push(circle(cx, cz, .25, G, G + .95, hide)); }
   }
   /* The well at the foot of the lane: a trough, a slab with a tap, and whoever passes leaves a jar. */
-  { const { x, z } = WELL; land.add(stone(x - .9, x + .9, G - .1, G + .62, z - .4, z + .45, 'y'), M.flag, { tint: '#f1e2d6', line: true }); b.add(bar(x - .72, x + .72, G + .5, G + .56, z - .25, z + .3, 'y'), M.plain, { tint: '#6f6a9c', lit: false });
+  { const { x, z } = WELL; land.add(stone(x - .9, x + .9, G - .1, G + .62, z - .4, z + .45, 'yY'), M.flag, { tint: '#f1e2d6', line: true }); b.add(bar(x - .72, x + .72, G + .6, G + .62, z - .25, z + .3, 'xXyzZ'), M.plain, { tint: '#6f6a9c', lit: false });
+    /* A rim round the water. A lid on the trough hid the water altogether. */
+    for (const [a, c, e, f] of [[-.9, .9, -.4, -.25], [-.9, .9, .3, .45], [-.9, -.72, -.25, .3], [.72, .9, -.25, .3]]) land.add(stone(x + a, x + c, G + .6, G + .62, z + e, z + f, 'xXyzZ'), M.flag, { tint: '#f1e2d6' });
     b.add(white(x - 1, x + 1, G - .1, G + 2, z + .45, z + .8, 'y'), M.wall, { tint: WASH.white, line: true }); b.add(bar(x - 1.06, x + 1.06, G + 2, G + 2.12, z + .4, z + .86), M.plain, { tint: TRIM.blue });
     fine.add(bar(x - .04, x + .04, G + 1.02, G + 1.1, z + .2, z + .45), M.plain, { tint: '#e0a82e' }); for (const [dx, dz, size, turn] of [[1.5, .5, .8, 1], [-1.45, .55, .6, 2]]) { small(green.jar(size), x + dx, G, z + dz, turn); solids.push(circle(x + dx, z + dz, .42 * size, G, G + 1.17 * size, hide)); }
     solids.push(box(x - 1, x + 1, z - .4, z + .8, G, G + .62, hide), box(x - 1, x + 1, z + .45, z + .8, G, G + 2)); casts.push({ box: [x - 1, x + 1, z + .45, z + .8], h: 1.2 }); }

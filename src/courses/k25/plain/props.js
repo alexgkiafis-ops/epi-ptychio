@@ -5,10 +5,15 @@
      createProps(at) → { mill, rotor, silo, chute, table, signal, arm, guard, crane, jib, telegraph, rack, bell, sack, tray, … }
      moved(parts, matrix)   the same somewhere else */
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
-import { card, crate, part, wear } from '../../../world/kit.js';
+import { card, crate, join, part, wear } from '../../../world/kit.js';
 import { C, tones } from './look.js';
 
 const P = (s, tint = '#ffffff', line = true, fine = false) => ({ s, m: 'plain', tint, line, fine }), bar = (x0, x1, y0, y1, z0, z1, skip = '') => block(x0, x1, y0, y1, z0, z1, { size: 0, skip });
+/* Keep the rungs and both stiles in a single piece, including when a whole row of faces is culled. */
+function ladder(low, high, z, half, count) {
+  return join(...[-half, half].map(x => bar(x - .05, x + .05, low, high, z - .06, z + .06, 'y')),
+    ...Array.from({ length: count }, (_, i) => { const y = low + (high - low) * (i + 1) / (count + 1); return bar(-half, half, y - .04, y + .04, z - .04, z + .04, 'xX'); }));
+}
 export const moved = (parts, at) => parts.map(p => ({ ...p, s: placed(p.s, at) }));
 const small = parts => parts.map(p => ({ ...p, fine: true }));
 /** The picture of a shape that goes round, so many times round and up. */
@@ -47,7 +52,7 @@ export function createProps(at) {
     S(hung('S', 2.6, 0, .12, 1.3, 2.5, at.door, .12), '#ffffff', false), M('stone', block(-.95, .95, 0, .12, 2.5, 3.15, { size: 1.6, skip: 'yz' }), C.stone), M('stone', block(-.9, -.65, .12, 2.62, 2.5, 2.82, { size: 1.6, skip: 'yYz' }), '#f6ead8'), M('stone', block(.65, .9, .12, 2.62, 2.5, 2.82, { size: 1.6, skip: 'yYz' }), '#f6ead8'), M('stone', block(-.9, .9, 2.62, 2.9, 2.45, 2.84, { size: 1.6, skip: 'z' }), '#f6ead8'),
     ...[[4.3, 0, 2.45], [5.9, 2.2, 2.3], [3.4, -2.0, 2.52]].flatMap(([y, a, r]) => { const m = pose(0, 0, 0, a); return [S(placed(hung('S', r, 0, y, .7, 1.02, at.window, .0), m), '#ffffff', false), M('stone', placed(block(-.47, .47, y - .14, y, r - .1, r + .1, { size: 1.6, skip: 'yz' }), m), C.stone, false, true)]; }),
     /* the beam with which the cap is turned into the wind, down to the ground behind */
-    P(placed(bar(-.07, .07, 0, 8.6, -.07, .07), pose(0, 8.2, -2.2, 0, 1, -2.52)), W[0], false), P(placed(tube([[-.5, .2], [.6, .2]], 5), pose(0, 7.6, 2.1, 0, 1, Math.PI / 2)), DARK, false)];
+    P(placed(bar(-.07, .07, 0, 10.15, -.07, .07), pose(0, 8.2, -2.2, 0, 1, -2.52)), W[0], false), P(placed(tube([[-.5, .2], [.6, .2]], 5), pose(0, 7.6, 2.1, 0, 1, Math.PI / 2)), DARK, false)];
   const HUB = { y: 7.6, z: 2.75 };
   /** Four sails of 5.4 m, turning round z. */
   const rotor = () => [0, 1, 2, 3].flatMap(k => { const m = pose(0, 0, 0, 0, 1, 0, k * Math.PI / 2); return [{ ...P(placed(bar(-.08, .08, 0, 5.4, -.06, .06), m), W[0], false) }, { ...S(placed(card([.08, .9, .02], [1.3, .9, .02], [1.3, 5.3, .02], [.08, 5.3, .02], at.sail, true), m), '#ffffff', false) }]; }).concat([P(placed(loft([[-.14, .26], [.14, .26]], 5), pose(0, 0, 0, 0, 1, Math.PI / 2)), DARK, false)]);
@@ -59,12 +64,12 @@ export function createProps(at) {
     P(tube([[6.6, 5.03], [7.4, 5.03]], 14), '#e3b14a', false), P(tube([[11.2, 5.03], [11.4, 5.03]], 14), '#cdbcae', false, true),
     /* the porch of brick, open to the east, and its roof */
     M('brick', block(4.4, 5.9, 0, 3.2, -1.55, -1.25, { size: 1.6, skip: 'yx' }), C.brick), M('brick', block(4.4, 5.9, 0, 3.2, 1.25, 1.55, { size: 1.6, skip: 'yx' }), C.brick), M('brick', block(4.4, 5.9, 2.75, 3.2, -1.25, 1.25, { size: 1.6, skip: 'xY' }), C.brick),
-    P(bar(5.3, 5.36, 0, 2.75, -1.25, 1.25, 'xyYzZ'), '#2a1a22', false), M('tile', placed(gable(-1.9, 1.9, -.2, 2.2, 0, .9), pose(4.3, 3.2, 0, Math.PI / 2)), '#ffffff', true), M('stone', block(5.9, 6.3, 0, .14, -1.3, 1.3, { size: 1.6, skip: 'y' }), C.stone),
+    P(bar(5.3, 5.36, 0, 2.75, -1.25, 1.25, 'xyYzZ'), '#2a1a22', false), M('tile', gable(4.1, 6.5, -1.85, 1.85, 3.05, 4), '#ffffff', true), P(ends(4.4, 5.9, -1.55, 1.55, 3.2, 4), C.brick, false), M('stone', block(5.9, 6.3, 0, .14, -1.3, 1.3, { size: 1.6, skip: 'y' }), C.stone),
     /* the lift */
-    M('plank', block(4.75, 6.3, 3.9, 16.4, -.8, .8, { size: 1.6, skip: 'yYx' }), '#b98a62', true), M('plank', block(4.5, 6.6, 16.4, 17.7, -1.05, 1.05, { size: 1.6, skip: 'Y' }), '#a87a56', true), M('tile', gable(4.3, 6.8, -1.25, 1.25, 17.7, 18.5), '#ffffff'),
+    M('plank', block(4.75, 6.3, 3.2, 16.4, -.8, .8, { size: 1.6, skip: 'Y' }), '#b98a62', true), M('plank', block(4.5, 6.6, 16.4, 17.7, -1.05, 1.05, { size: 1.6, skip: 'Y' }), '#a87a56', true), M('tile', gable(4.3, 6.8, -1.25, 1.25, 17.7, 18.5), '#ffffff'), P(ends(4.5, 6.6, -1.05, 1.05, 17.7, 18.5), '#a87a56', false),
     P(placed(bar(-.22, .22, 0, 2.5, -.22, .22), pose(4.6, 17.3, 0, 0, 1, 0, 1.89)), GREY[0], false), S(hung('E', 6.3, 0, 12.2, .8, 1.1, at.window, .03), '#ffffff', false, true),
     /* a ladder up the south side */
-    ...Array.from({ length: 12 }, (_, i) => P(bar(-.35, .35, 1.6 + i * 1.12, 1.68 + i * 1.12, 5.02, 5.1, 'z'), DARK, false, true)), P(bar(-.4, -.33, .4, 14.6, 5.02, 5.12, 'yz'), DARK, false), P(bar(.33, .4, .4, 14.6, 5.02, 5.12, 'yz'), DARK, false)];
+    P(ladder(0, 15, 5.16, .36, 30), DARK, false), ...[6.9, 13.9].map(y => P(bar(-.4, .4, y, y + .12, 4.9, 5.15, 'z'), DARK, false))];
   /** A dovecote on a post of 3 m, four holes that look south, and five who live there: in the last one there are two. */
   const dovecote = () => [P(bar(-.11, .11, 0, 3.05, -.11, .11), W[0]), P(bar(-.95, .95, 3.05, 3.15, -.6, .7), W[1]), M('plank', block(-.9, .9, 3.15, 3.95, -.45, .45, { size: 1.6, skip: 'yY' }), C.white), M('tile', gable(-1.05, 1.05, -.62, .62, 3.92, 4.5)), P(ends(-.9, .9, -.45, .45, 3.95, 4.42), C.white, false),
     ...[-.6, -.2, .2, .62].map((x, i) => P(bar(x - (i > 2 ? .2 : .13), x + (i > 2 ? .2 : .13), 3.34, 3.68, .45, .465), '#2a1a22', false)), ...[[-.6, '#8f93a4'], [-.2, '#f0e8de'], [.2, '#6f7488'], [.53, '#8f93a4'], [.72, '#f0e8de']].flatMap(([x, tint]) => [P(tube([[3.34, .075, .06, x, .5], [3.47, .065, .06, x, .53], [3.56, .055, .055, x, .55], [3.6, .01, .01, x, .55]], 5), tint, false, 26), P(bar(x - .012, x + .012, 3.5, 3.525, .59, .66), '#e9a33c', false, 26)]), ...[-1, 1].map(s => P(placed(bar(-.04, .04, 0, 1.1, -.04, .04), pose(s * .1, 2.2, 0, 0, 1, 0, -s * .75)), W[0], false, true))];
@@ -107,14 +112,14 @@ export function createProps(at) {
   const pole = () => [S(wear(tube([[0, .12], [6, .08]], 4), at.grey), '#ffffff', true), P(bar(-.05, .05, 5.34, 5.44, -.62, .62), GREY[0], false), P(placed(bar(-.03, .03, 0, .7, -.03, .03), pose(0, 4.85, .08, 0, 1, .75)), GREY[0], false, true),
     ...[[5.44, -.5], [5.44, .5], [5.9, 0]].map(([y, z]) => P(bar(-.05, .05, y, y + .13, z - .05, z + .05), C.white, false)), P(bar(-.02, .13, 1.62, 1.86, -.17, .17), '#2f5fa8', false, true)];
   /** A lantern of the road: an iron post painted green with a foot, a cage of glass with the light in it, a small roof. */
-  const lantern = () => [P(bar(-.06, .06, .3, 2.5, -.06, .06, 'yY'), C.green), P(bar(-.16, .16, 0, .3, -.16, .16, 'y'), C.green, false), P(bar(-.1, .1, 1.05, 1.13, -.1, .1), C.brass, false, true), S(crate(-.21, .21, 2.5, 3.02, -.21, .21, { all: at.lampGlass, y: null, Y: null }), '#ffffff', false), P(tube([[3.02, .33], [3.28, .04]], 4), C.green, false)];
+  const lantern = () => [P(bar(-.06, .06, .3, 2.5, -.06, .06, 'yY'), C.green), P(bar(-.16, .16, 0, .3, -.16, .16, 'y'), C.green, false), P(bar(-.1, .1, 1.05, 1.13, -.1, .1), C.brass, false, true), S(crate(-.21, .21, 2.5, 3.02, -.21, .21, { all: at.lampGlass, Y: null }), '#ffffff', false), P(loft([[3.02, .33], [3.28, .04]], 4), C.green, false)];
   /** What burns in it: the panes. */
   const flame = () => [{ s: bar(-.17, .17, 2.55, 2.97, -.215, .215, 'yYxX'), m: 'plain', tint: '#ffe9a0', line: false, lit: false }, { s: bar(-.215, .215, 2.55, 2.97, -.17, .17, 'yYzZ'), m: 'plain', tint: '#ffe08a', line: false, lit: false }];
   /** A board in a frame of wood, looking south: w wide, from y0 to y1. No posts: it hangs on something. */
   const plaque = (w, y0, y1, tint = C.slate) => [P(bar(-w / 2, w / 2, y0, y1, -.02, .05, 'z'), tint, false), P(bar(-w / 2 - .1, w / 2 + .1, y0 - .1, y1 + .12, -.08, .02), W[0])];
   /** The same on two posts of its own, where there is nothing to hang it on. */
-  const board = (w, y0, y1, tint = C.slate) => [...[-1, 1].map(s => P(bar(s * (w / 2 + .1) - .08, s * (w / 2 + .1) + .08, 0, y1 + .3, -.08, .08, 'y'), W[0])), ...plaque(w, y0, y1, tint), M('tile', gable(-w / 2 - .35, w / 2 + .35, -.3, .3, y1 + .28, y1 + .5), '#ffffff', false, true)];
-  const bench = (w = 2.4) => [P(bar(-w / 2, w / 2, .4, .47, -.25, .25), W[1]), P(bar(-w / 2, w / 2, .55, 1, -.3, -.24), W[1], false), ...[-1, 1].map(s => P(bar(s * (w / 2 - .12) - .05, s * (w / 2 - .12) + .05, 0, .4, -.22, .22), DARK, false))];
+  const board = (w, y0, y1, tint = C.slate) => [...[-1, 1].map(s => P(bar(s * (w / 2 + .1) - .08, s * (w / 2 + .1) + .08, 0, y1 + .48, -.08, .08, 'y'), W[0])), ...plaque(w, y0, y1, tint), M('tile', gable(-w / 2 - .35, w / 2 + .35, -.3, .3, y1 + .28, y1 + .5), '#ffffff', false, true)];
+  const bench = (w = 2.4) => [P(bar(-w / 2, w / 2, .4, .47, -.25, .25), W[1]), P(bar(-w / 2, w / 2, .45, 1, -.3, -.24), W[1], false), ...[-1, 1].map(s => P(bar(s * (w / 2 - .12) - .05, s * (w / 2 - .12) + .05, 0, .4, -.22, .22), DARK, false))];
   /** A red book lying flat. */
   const book = () => [S(crate(-.16, .16, 0, .07, -.22, .22, { Y: at.book, all: part(at.book, 0, 0, .12, 1) }))];
   /** A sack as it lies: full in the middle, tied at both ends. flat: only a block, for the ones under others. rough: for a heap, where nobody looks at one alone. */
@@ -133,7 +138,7 @@ export function createProps(at) {
   const AT = { in: 5.9, out: 4.1 };
   const signal = () => [P(bar(-.5, .5, 0, .24, -.5, .5, 'y'), '#cfc0ac'), P(bar(-.15, .15, .24, 1.5, -.15, .15, 'yY'), DARK, true), P(loft([[1.5, .17], [7.1, .11]], 4), '#fbf3e4', true), ...[2.6, 5].map(y => P(bar(-.16, .16, y, y + .2, -.16, .16), DARK, false)), P(loft([[7.1, .17], [7.2, .2], [7.34, .06], [7.5, .12], [7.62, .1], [7.8, .02]], 6), C.red),
     ...Object.values(AT).flatMap(y => [P(bar(.16, 2.72, y - .36, y + .36, -.05, .05), '#2f5fa8', true), P(bar(.1, 2.78, y + .36, y + .43, -.09, .09), DARK, false), P(bar(-.2, .2, y - .26, y + .26, -.2, .2), DARK, true)]),
-    ...[-.09, .09].map(x => P(bar(x - .015, x + .015, .3, 6.6, -.3, -.27, 'yY'), DARK, false, true)), ...Array.from({ length: 15 }, (_, i) => P(bar(-.09, .09, .6 + i * .4, .63 + i * .4, -.3, -.27), DARK, false, true))];
+    P(ladder(.24, 6.6, -.32, .25, 14), DARK, false, true), P(bar(-.3, .3, 6.42, 6.5, -.32, 0), DARK, false, true)];
   /** One of its arms, along −x from where it turns: red, a white band, white at the back so that both sides are told apart by nobody but the driver. */
   const arm = () => [P(bar(-1.85, .3, -.17, .17, -.035, .035), C.red, true), P(bar(-1.6, -1.34, -.17, .17, -.045, .045), C.white, false), P(bar(-1.95, -1.85, -.24, .24, -.035, .035), C.red, false)];
   /** Where the rails part: a lamp on a post beside each track, and its name. The lamp itself is room.js's, because it burns or not. It looks south. */
@@ -180,8 +185,8 @@ export function createProps(at) {
   /** What stands on it, as parts of its own: crates of fish, sacks of flour, hay.   A cart with two big wheels and a shaft, along x. */
   const load = { fish: () => [[-.6, .9, 0], [.3, .9, .05], [-.15, 1.3, 0]].map(([x, y, z]) => S(crate(x - .4, x + .4, y, y + .4, z - .32, z + .32, { all: at.plank }), '#d9e3e6')),
     sacks: () => [[-.55, .9, 0, 0], [.45, .9, .05, .2], [-.05, 1.24, 0, 1.5]].flatMap(([x, y, z, r]) => moved(sack(false, true), pose(x, y, z, r))), hay: () => [S(wear(loft([[.9, 1.2, .75], [1.6, 1.3, .8], [2.2, .7, .4]], 6), at.straw), '#ffffff', true)] };
-  const cart = (on = null) => [M('plank', block(-1.3, 1.3, .78, .9, -.7, .7, { size: 1.6 }), '#c9a07a', true), ...[-.78, .78].map(z => S(card([-.62, .08, z], [.62, .08, z], [.62, 1.32, z], [-.62, 1.32, z], at.wheel, true), '#ffffff', false)),
-    ...[-.66, .66].map(z => M('plank', block(-1.3, 1.3, .9, 1.28, z - .03, z + .03, { size: 1.6, skip: 'y' }), '#b98a62')), P(placed(bar(0, 1.9, -.04, .04, -.04, .04), pose(1.3, .84, -.5, 0, 1, 0, -.42)), W[0], false), P(placed(bar(0, 1.9, -.04, .04, -.04, .04), pose(1.3, .84, .5, 0, 1, 0, -.42)), W[0], false), P(bar(-.06, .06, .08, .78, -.3, -.2, 'y'), W[0], false, true), ...(on ? load[on]() : [])];
+  const cart = (on = null) => [M('plank', block(-1.3, 1.3, .78, .9, -.7, .7, { size: 1.6 }), '#c9a07a', true), ...[-.78, .78].map(z => S(card([-.62, 0, z], [.62, 0, z], [.62, 1.24, z], [-.62, 1.24, z], at.wheel, true), '#ffffff', false)),
+    ...[-.66, .66].map(z => M('plank', block(-1.3, 1.3, .9, 1.54, z - .03, z + .03, { size: 1.6, skip: 'y' }), '#b98a62')), P(placed(bar(0, 1.9, -.04, .04, -.04, .04), pose(1.3, .80, -.5, 0, 1, 0, -.42)), W[0], false), P(placed(bar(0, 1.9, -.04, .04, -.04, .04), pose(1.3, .80, .5, 0, 1, 0, -.42)), W[0], false), P(bar(-.09, .09, .55, .79, -.8, .8), W[0], false), ...(on ? load[on]() : [])];
   /** A barrow on two small wheels that a porter tips back: a sack on it. */
   const barrow = () => [P(placed(bar(-.3, .3, 0, 1.4, -.03, .03), pose(0, .16, 0, 0, 1, -.42)), W[0]), P(bar(-.3, .3, .1, .16, -.02, .3), W[0], false), ...[-.34, .34].map(x => P(placed(loft([[-.03, .16], [.03, .16]], 7), pose(x, .16, 0, 0, 1, 0, Math.PI / 2)), DARK, false)), ...moved(sack(false, true), pose(0, .2, .18, 0, 1, -.42))];
   /** A stone that ground wheat for fifty years, leaning on a wall. */
@@ -195,12 +200,12 @@ export function createProps(at) {
   const tub = () => [M('plank', block(-.3, .3, 0, .46, -.3, .3, { size: 1.6, skip: 'y' }), '#6f9a8a', true), M('leaves', tube([[.4, .26], [.62, .36], [.82, .12], [.84, .01]], 5), C.leafDark, false), ...moved(small(cross(at.poppies, .7, .35)), pose(0, .62, 0))];
   /** The tank from which engines drink: a drum of brick, a tank of iron on beams, a roof, an arm with a hose to the west. 9.2 m. */
   const tank = () => [M('brick', scaled(tube([[0, 1.75], [.5, 1.7], [.5, 1.55], [5, 1.45]], 9), 14, 3.1), C.brick, true), M('stone', scaled(tube([[5, 1.45], [5, 1.7], [5.3, 1.7], [5.3, 2.15]], 9), 6, .3), C.stone, false), S(wear(tube([[5.3, 2.15], [7.7, 2.15]], 10), at.iron), '#ffffff', true),
-    M('plank', scaled(tube([[7.7, 2.15], [7.7, 2.35], [7.82, 2.35], [8.7, .1]], 10), 9, 1.2), '#8a5a44', true), P(placed(bar(-3.1, 0, -.09, .09, -.09, .09), pose(-2.1, 5.9, 0, 0, 1, 0, .22)), IRON, false), P(bar(-5.2, -5.02, 3.4, 5.25, -.09, .09), '#5a4a3a', false),
-    S(hung('N', -1.76, 0, 0, 1.0, 2.2, part(at.gate, 0, 0, .48, 1), .02), '#ffffff', false), ...Array.from({ length: 9 }, (_, i) => P(bar(1.52, 1.62, .9 + i * .48, .95 + i * .48, -1.2, -.8), IRON, false, true))];
+    M('plank', scaled(tube([[7.7, 2.15], [7.7, 2.35], [7.82, 2.35], [8.7, .1]], 10), 9, 1.2), '#8a5a44', true), P(placed(bar(-3.3, 0, -.09, .09, -.09, .09), pose(-1.9, 5.9, 0, 0, 1, 0, .22)), IRON, false), P(bar(-5.2, -5.02, 3.4, 5.25, -.09, .09), '#5a4a3a', false),
+    S(hung('N', -1.76, 0, 0, 1.0, 2.2, part(at.gate, 0, 0, .48, 1), .02), '#ffffff', false), P(placed(ladder(0, 5.3, 1.78, .3, 11), pose(0, 0, 0, 2.14)), IRON, false, true)];
   /** A heap of coal between three low walls of brick, open to the west. */
   const bunker = () => [M('brick', block(-1.5, 1.5, 0, 1.1, -1.3, -1.05, { size: 1.6, skip: 'y' }), C.brick), M('brick', block(-1.5, 1.5, 0, 1.1, 1.05, 1.3, { size: 1.6, skip: 'y' }), C.brick), M('brick', block(1.25, 1.5, 0, 1.1, -1.05, 1.05, { size: 1.6, skip: 'y' }), C.brick), S(wear(loft([[0, 1.3, 1.05, -.1, 0], [.5, 1.1, .9, .1, 0], [1.25, .2, .2, .3, 0]], 7), at.coal), '#ffffff', false)];
   /** Sleepers and rails that wait to be laid. */
-  const sleepers = () => [...[[0, 0], [0, .24], [0, .48]].flatMap(([x, y], i) => [-.9, -.3, .3, .9].slice(0, 4 - i).map(z => M('plank', block(-1.25, 1.25, y, y + .22, z - .13 + i * .3, z + .13 + i * .3, { size: 1.6, skip: 'y' }), '#6a4a3a', i === 2))), P(bar(-2.4, 2.4, 0, .12, 1.5, 1.58), '#8a8f92', false), P(bar(-2.2, 2.6, 0, .12, 1.72, 1.8), '#8a8f92', false)];
+  const sleepers = () => [...[[0, 0], [0, .22], [0, .44]].flatMap(([x, y], i) => [-.9, -.3, .3, .9].slice(0, 4 - i).map(z => M('plank', block(-1.25, 1.25, y, y + .22, z - .13 + i * .3, z + .13 + i * .3, { size: 1.6, skip: 'y' }), '#6a4a3a', i === 2))), P(bar(-2.4, 2.4, 0, .12, 1.5, 1.58), '#8a8f92', false), P(bar(-2.2, 2.6, 0, .12, 1.72, 1.8), '#8a8f92', false)];
   /** A roller of stone with which a floor is made hard, and its shaft. */
   const roller = () => [M('stone', scaled(placed(loft([[-.6, .42], [.6, .42]], 9), pose(0, .42, 0, 0, 1, 0, Math.PI / 2)), 3, .6), '#e6ddd0', true), P(bar(-.75, .75, .38, .46, -.04, .04), W[0], false), P(bar(-.75, -.68, .38, .46, 0, 1.5), W[0], false), P(bar(.68, .75, .38, .46, 0, 1.5), W[0], false), P(bar(-.75, .75, .38, .46, 1.44, 1.52), W[0], false)];
   /** A fork and a rake against something: along z they lean back. */
@@ -229,6 +234,6 @@ export function createProps(at) {
   const pot = () => [P(tube([[0, .09], [.17, .13]], 5), '#b9583a', true), M('leaves', tube([[.13, .11], [.27, .17], [.39, .01]], 5), C.leafDark, false), ...[[-.07, .33, .07], [.08, .36, .03], [0, .31, .13]].map(([x, y, z]) => P(bar(x - .04, x + .04, y - .03, y + .045, z - .04, z + .04, 'yz'), '#e0402c', false))];
   /** A knot in a cable: a coil that hangs, and its end. */
   const knot = () => [P(loft([[0, .05], [.05, .11], [.14, .11], [.19, .05]], 6), C.ink, false), P(bar(-.012, .012, -.3, 0, -.012, .012), C.ink, false)];
-  return { AT, cart, load, blocks, stone, mill, rotor, HUB, silo, chute, table, dovecote, hen, stork, nest, duck, dog, pole, lantern, flame, plaque, board, bench, note, hurdle, tray, pebble, PEBBLE, book, sack, sacks, stack, crates, churn, barrel, signal, arm, guard, crane, jib, runner, hook, telegraph, rack, bracket, bell,
+  return { AT, ends, cart, load, blocks, stone, mill, rotor, HUB, silo, chute, table, dovecote, hen, stork, nest, duck, dog, pole, lantern, flame, plaque, board, bench, note, hurdle, tray, pebble, PEBBLE, book, sack, sacks, stack, crates, churn, barrel, signal, arm, guard, crane, jib, runner, hook, telegraph, rack, bracket, bell,
     bridge, chains, buffer, trestle, parked, axles, poplar, tree, sheaf, bundle, rick, poppies, reeds, tuft, fence, scarecrow, barrow, millstone, trolley, trunk, tub, pot, tank, bunker, sleepers, roller, tools, knot, strut };
 }
