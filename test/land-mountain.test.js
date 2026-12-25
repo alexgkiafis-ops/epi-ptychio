@@ -1,6 +1,7 @@
 /* What stands on the ground of the Βουνό (src/courses/k25/land): a stack machine that is walked, and the board of the crane, first its rules and then the whole of it with the real pigeon before it.
    No picture. */
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { Object3D, Scene, Vector3 } from 'three';
 import { enter } from './kit/place.js';
@@ -128,6 +129,7 @@ test('from line to line, over those that are shut', () => {
   r.write(); assert.equal(r.pen, 0); assert.equal(r.other(1), true); assert.equal(r.pen, 5); r.other(1); assert.equal(r.pen, 6); r.other(1); assert.equal(r.pen, 0); r.other(-1); assert.equal(r.pen, 6);
   type('bYc/'); assert.equal(r.pen, 0, 'round to the top, where one is still empty'); type('XY/'); assert.equal(r.pen, 5); type('ε/'); assert.equal(r.pen, null); assert.equal(r.other(1), false);
   assert.equal(differ(parse(r.text()), parse('S → XY\nX → aXb | D\nD → dD | ε\nY → bYc | ε'), 7), null);
+  const { r: down, type: t } = sit(PIECES); down.write(5); t('bYc/'); assert.equal(down.pen, 6, 'done with a line he goes on below it, though one above is empty too');
   const one = sit({ ...PAIRS, lines: [line('S', null, true), line('S', 'ε')] }).r; one.write(); assert.equal(one.other(1), false); assert.equal(one.pen, 0);
 });
 
@@ -207,9 +209,10 @@ test('a hundred thousand presses at random: the board is always one that can sta
 
 test('capitals are the signs that still change', () => { assert.deepEqual(['S', 'X', 'D', 'a', 'd', 'ε'].map(capital), [true, true, true, false, false, false]); assert.equal(spell({ left: 'S', body: [] }), 'S → ε'); });
 
-test('every sound the board asks for is there', async () => {
-  const { EFFECTS: here } = await import('../src/courses/k25/mountain/sounds.js'), { EFFECTS: all } = await import('../src/audio/effects.js');
-  for (const s of ['chalk', 'wipe', 'tock', 'switch', 'stuck', 'blame', 'a', 'b', 'c', 'd']) assert.ok(here[s] ?? all[s], s);
+test('every sound the board asks for is there, and stands in its head comment', async () => {
+  const { EFFECTS: here } = await import('../src/courses/k25/mountain/sounds.js'), { EFFECTS: all } = await import('../src/audio/effects.js'), code = readFileSync(new URL('../src/courses/k25/land/slab.js', import.meta.url), 'utf8');
+  const asked = new Set([...code.matchAll(/heard\((?:[^()']*\? )?'(\w+)'(?: : '(\w+)')?/g)].flatMap(m => m.slice(1).filter(Boolean)).concat('a', 'b', 'c', 'd')); assert.ok(asked.size > 9, [...asked].join(' '));
+  for (const s of asked) { assert.ok(here[s] ?? all[s], s); assert.ok(code.slice(0, code.indexOf('*/')).includes(`'${s}'`), `the head says nothing of ${s}`); }
 });
 
 /* ---------- The whole of it: the real pigeon before it, in a place of its own (test/kit/place.js) ---------- */
@@ -271,6 +274,16 @@ test('a finger on a line opens it, and the game does not pull the lever beside h
   f.g.game.say('Το D βάζει μία d και μετά πάλι D, ή φεύγει.'); assert.equal(f.finger(...f.line(1)), true, 'while somebody talks it sends the talk on'); assert.equal(slab.writing, 3); g.leave(); assert.equal(f.hands.size, 0);
 });
 
+test('the E that sends on what somebody says does not finish his line as well', async () => {
+  const f = await at(PAIRS), { g, slab } = f; await f.sits(); await f.press('KeyA'); f.game.ui.waiting = true; await f.press('KeyE'); assert.equal(f.gives, false, 'it is the business of the talk'); f.game.ui.waiting = false; await f.press('KeyE', 'KeyE'); assert.equal(slab.writing, 0); assert.deepEqual(f.told, []);
+  await g.run(.7); await f.press('KeyE'); assert.equal(slab.writing, 1); g.leave();
+});
+
+test('d is the stone, and D with Shift the board', async () => {
+  const f = await at(MIDDLE), { g, slab } = f; slab.hint(1); await f.sits(); assert.equal(slab.writing, 1, 'the one that is asked for'); await f.press('KeyZ'); f.keys.ShiftLeft.down(); await f.press('KeyD'); f.keys.ShiftLeft.up(); await f.press('KeyE'); assert.equal(slab.text(), 'S → aSb\nS → D\nD →\nD →');
+  await f.press('KeyD'); f.keys.ShiftRight.down(); await f.press('KeyD'); f.keys.ShiftRight.up(); await f.press('KeyE', 'Digit6', 'KeyE'); assert.equal(slab.text(), 'S → aSb\nS → D\nD → dD\nD → ε'); assert.equal(slab.next(), null); g.leave();
+});
+
 test('S becomes X before his eyes, one after the other, and then the board of the two pieces', async () => {
   const f = await at(MIDDLE), { g, slab } = f; slab.load('S → aSb\nS → D\nD → dD\nD → ε'); let done = false; slab.rename('S', 'X').then(() => { done = true; }); assert.equal(slab.busy, true); assert.equal(slab.write(), false, 'meanwhile nobody writes');
   assert.deepEqual(await texts(f, 6), ['S → aSb\nS → D\nD → dD\nD → ε', 'X → aSb\nS → D\nD → dD\nD → ε', 'X → aXb\nS → D\nD → dD\nD → ε', 'X → aXb\nX → D\nD → dD\nD → ε']); assert.equal(done, true); assert.equal(slab.busy, false); assert.deepEqual(f.heard, ['tock', 'wipe', 'chalk', 'tock', 'wipe', 'chalk', 'tock', 'wipe', 'chalk']); assert.deepEqual(f.told, []);
@@ -291,12 +304,13 @@ test('whoever leaves the place, or hurries, gets the end of it at once: nothing 
     const f = await at(MIDDLE), { g, slab } = f; slab.load(S); let kept = null; begin(slab).then(() => { kept = slab.text(); }, e => { kept = e; }); await g.run(secs); g.leave(); assert.equal(slab.busy, false, name); assert.equal(slab.text(), end, `${name} after ${secs}`); await g.run(0); await null; assert.equal(kept, end, `${name}: whoever waits for it hears of it`);
     await g.back(); slab.set(next, { now: true }); const t = slab.text(); await g.run(4); assert.equal(slab.text(), t); assert.equal(slab.busy, false); await f.sits(); assert.equal(slab.writing, 0); g.leave();
   }
-  const f = await at(MIDDLE), { g, slab } = f; slab.load(S); let n = 0; slab.rename('S', 'X').then(() => n++); slab.rename('X', 'S').then(() => n++); slab.set(PAIRS).then(() => n++); assert.equal(slab.text(), 'S →\nS →', 'one thing at a time: what was on is over before the next begins'); slab.hurry(); await g.run(.1); assert.equal(n, 3); g.leave();
+  const f = await at(MIDDLE), { g, slab } = f; slab.load(S); let n = 0; slab.rename('S', 'X').then(() => n++); slab.rename('X', 'S').then(() => n++); slab.set(PAIRS).then(() => n++); assert.equal(slab.text(), 'S →\nS →', 'one thing at a time: what was on is over before the next begins'); slab.hurry(); await g.run(.1); assert.equal(n, 3);
+  slab.set(MIDDLE, { now: true }); slab.rename('S', 'X'); await g.run(.6); slab.load('X → aXb\nX →\nD → dD'); await g.run(6); assert.equal(slab.text(), 'X → aXb\nX →\nD → dD\nD →'); g.leave();
 });
 
 test('whoever leaves while he writes: the line stands, is told, and nothing of the board is left on the screen', async () => {
-  const f = await at(PAIRS), { g, slab } = f; await f.sits(); await f.press('KeyA', 'KeyS'); g.leave(); assert.deepEqual(f.told, [{ line: 0, body: ['a', 'S'], was: null }]); assert.equal(f.keys, null); assert.equal(f.hung, null); assert.equal(f.hands.size, 0);
-  const text = slab.text(); await g.back(); slab.set({ ...PAIRS, lines: slab.lines }, { now: true }); assert.equal(slab.text(), text); await f.sits(); assert.equal(slab.writing, 0); assert.equal(g.hero.frozen, 'calm'); g.leave();
+  const f = await at(PAIRS), { g, slab } = f; await f.sits(); await f.press('KeyA', 'KeyS'); g.leave(); assert.deepEqual(f.told, [{ line: 0, body: ['a', 'S'], was: null, leaves: true }]); assert.equal(f.keys, null); assert.equal(f.hung, null); assert.equal(f.hands.size, 0);
+  const text = slab.text(); await g.back(); slab.set({ ...PAIRS, lines: slab.lines }, { now: true }); assert.equal(slab.text(), text); await f.sits(); assert.equal(slab.writing, 0); assert.equal(g.hero.frozen, 'calm'); await f.press('KeyB', 'KeyQ'); assert.deepEqual(f.told.at(-1), { line: 0, body: ['a', 'S', 'b'], was: ['a', 'S'] }); g.leave();
 });
 
 test('as soon as the board is shut its keys are the game’s, so that a film can have them', async () => {
@@ -341,10 +355,10 @@ test('ten minutes of somebody who presses everything, runs off, comes back, and 
   let seed = 5; const rnd = n => { seed = seed * 48271 % 2147483647; return seed % n; }, waits = [], kept = p => { waits.push(false); const i = waits.length - 1; p.then(() => { waits[i] = true; }); };
   const f = await at(PAIRS), { g, slab } = f;
   for (let i = 0; i < 900; i++) {
-    const k = rnd(26), codes = Object.keys(f.keys ?? {});
+    const k = rnd(27), codes = Object.keys(f.keys ?? {});
     if (k < 14 && codes.length) { const c = codes[rnd(codes.length)], m = f.keys[c]; (m.down ?? m)(); } else if (k < 16) { await g.go(.95, 1.6, { secs: 2 }); await g.act(); } else if (k === 16) g.stand(rnd(8) - 4, 2 + rnd(4), rnd(6)); else if (k === 17) kept(slab.set([PAIRS, MIDDLE, PIECES][rnd(3)], rnd(3) ? {} : { now: true }));
     else if (k === 18) kept(slab.rename(...[['S', 'X'], ['X', 'S'], ['D', 'S']][rnd(3)])); else if (k === 19) kept(slab.rewrite(rnd(slab.lines.length), [null, [], ['a', 'b']][rnd(3)])); else if (k === 20) { slab.lock(); assert.equal(f.keys, null); if (rnd(2)) slab.shine(rnd(slab.lines.length)); } else if (k === 21) { slab.lock(false); slab.shine(null); slab.blame(rnd(3) ? null : rnd(slab.lines.length)); }
-    else if (k === 22) { g.leave(); assert.ok(waits.every((_, i) => i < waits.length)); assert.equal(slab.busy, false); await g.back(); } else if (k === 23) slab.hurry(); else if (k === 24) slab.write([undefined, null, 1, 9][rnd(4)]); else if (f.hands.size) f.finger(rnd(5) - 2, rnd(40) / 10, 0);
+    else if (k === 22) { g.leave(); assert.ok(waits.every((_, i) => i < waits.length)); assert.equal(slab.busy, false); await g.back(); } else if (k === 23) slab.hurry(); else if (k === 24) slab.write([undefined, null, 1, 9][rnd(4)]); else if (k === 25) slab.load(['S → aS\nS → ε', '', 'D →\nS → XY'][rnd(3)]); else if (f.hands.size) f.finger(rnd(5) - 2, rnd(40) / 10, 0);
     await g.run([.03, .1, .1, .7][rnd(4)]);
     if (slab.writing === null && !f.keys) assert.equal(f.hung, null); assert.equal(!!f.keys, slab.writing !== null); assert.equal(!!f.hung, slab.writing !== null); if (slab.writing === null) assert.equal(g.hero.frozen, false); else assert.ok(!slab.busy && slab.lines[slab.writing].open); assert.ok(slab.lines.every(l => l.body === null || l.body.length <= MOST));
   }

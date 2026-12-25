@@ -5,7 +5,7 @@
 
      const slab = createSlab(game, null, { id: 'crane', x, z, y, face, beside, title, heads, on });   null, or the first board as set() takes it
      scene.add(slab.group), world.solids.push(...slab.solids), spots: [...slab.spots], slab.update(dt, time, who) in every frame
-     slab.stop()                when he leaves the place: the chalk is put down, and if he was in the middle of a line on.write hears of it: write it down then, and say nothing any more
+     slab.stop()                when he leaves the place: the chalk is put down, and whatever the board does by itself is over at once
        x, z     the middle of the slate, on the ground. face: where it looks. It takes SIZE: 5.2 m along, 1.7 m deep (1.1 m of it behind the slate), 4.6 m high, and SIZE.before metres before it have to be free: there he
                 stands, and the camera
        beside   { x, z }: the middle of something behind it that he is to see while he writes (the opening of the bridge). It comes into the picture on its side of the slate
@@ -31,7 +31,8 @@
      slab.hint(line | null)     this one is asked for: it blinks, and E begins there     slab.lock(yes)   nobody writes, while the crane works. His keys are given back at once
      slab.where(line)           { x, y, z } for the arrow of a goal, the whole board without a line. null while he writes: then the chalk shows where
 
-   on   write({ line, body, was })   he has left a line that says something else than before      panel()   see above
+   on   write({ line, body, was, leaves })   he has left a line that says something else than before. leaves: because he is going away from this place. Then write it down and say nothing: the scenes of
+                                     this place are over, and what begins now would go on in the next one      panel()   see above
         heard(what, { x, y, z })     a sound is due. If nobody takes it, it is game.sound(what). 'chalk' each sign, and for a stone its letter: 'a' 'b' 'c' 'd' · 'wipe' a sign goes · 'tock' the hand stops at
                                      another line · 'switch' the chalk is put down · 'stuck' that does not go · 'blame'
    His keys while he writes: 1 to 7 the signs (and their own letters, Shift+D for D), Z or Backspace the last one goes, E or Enter done with the line, ↑ ↓ or a press on it: another line, Q or a step (W, and
@@ -52,8 +53,8 @@ export const CHALK = { stone: '#fff8e8', board: '#8fd2ff', arrow: '#c9c3ea', slo
 /* The light on a line: he writes there, the crane is at it, it is to blame, it is asked for. How strong, and how much of that comes and goes. */
 const LIGHT = { writes: ['#6a66b4', .5, 0], crane: ['#c08a3c', .5, 0], blamed: ['#ff5a3c', .52, .2], asked: ['#ffd21f', .24, .24] };
 /* The slate, how high the lowest line may reach and how high the ledge under it lies, how thick a beam is. A line as it is painted: how far it is to the next one, the picture of it, the size of its letters, and where they stand, from its left end.
-   On the slate it is as large as the lines have room, up to BIG times that. PALE: how strong a line is that is not his, while he writes. REST: seconds. The E that finished the last line is often pressed once
-   more, and must not take the chalk up again. */
+   On the slate it is as large as the lines have room, up to BIG times that. PALE: how strong a line is that is not his, while he writes. REST: seconds. An E is often pressed once
+   more than is needed: the one that finished the last line must not take the chalk up again, and the one that sent on what somebody said must not finish the line. */
 const W = 3.6, H = 2.8, FOOT = .8, LEDGE = .7, POST = .24, PITCH = .6, RW = 3.6, RH = .56, SIGN = .54, LEFT = .2, ARROW = .47, FIRST = .98, WIDE = .3, WIDER = .37, EDGE = .24, BIG = 1.3, PALE = .55, REST = .6;
 const wide = s => capital(s) ? WIDER : WIDE;
 /** The middle of every sign after the arrow, and of the place for the next one. */
@@ -89,9 +90,9 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
   const S = stand({ x, y, z }, face), { group } = S, { hero } = game, sin = Math.sin(face), cos = Math.cos(face), TOP = FOOT + H;
   /* He stands before the right half, where no line reaches down to him. */
   const seat = S.world(.95, 0, 1.15), front = S.world(0, 0, .9);
-  let stale = true, still = true, holds = false, came = false, work = null, lit = null, desk = null, nod = 0, rests = 0, aim = null, at = null;   /* holds: he has the chalk. came: and stands there. aim: where the next sign comes, and is an ε there now. work: what the board does by itself, and at: the sign it is at then. rests: so long E does not take the chalk up again */
+  let stale = true, still = true, holds = false, came = false, leaves = false, work = null, lit = null, desk = null, nod = 0, rests = 0, talked = 0, aim = null, at = null;   /* holds: he has the chalk. came: and stands there. leaves: he is going away from this place. aim: where the next sign comes, and is an ε there now. work: what the board does by itself, and at: the sign it is at then. rests: so long E does not take the chalk up again. talked: so long after a line of talk E is not «Έτοιμο» yet */
   const heard = (what, p = front) => { if (on.heard) on.heard(what, p); else game.sound?.(what, { x: p.x, z: p.z }); };
-  const hands = createRules({ on: { changed() { stale = true; }, write: e => on.write?.(e) } });
+  const hands = createRules({ on: { changed() { stale = true; }, write: e => on.write?.(leaves ? { ...e, leaves } : e) } });
   group.name = `slab ${id}`;
 
   /* ---------- What stands still ---------- */
@@ -177,7 +178,7 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
   const other = by => { if (hands.other(by)) heard('tock'); }, leave = () => { hands.write(null); heard('switch'); };
   function write(line) { const was = hands.pen, ok = !work && hands.write(line); if (line === null) settle(); else if (ok && was !== hands.pen) heard('tock'); return ok; }
   function keys() {
-    const map = {}, up = () => { leave(); return false; }, go = () => game.ui?.waiting ? false : done(), by = d => () => hands.opens > 1 ? other(d) : up(), both = {};
+    const map = {}, up = () => { leave(); return false; }, go = () => game.ui?.waiting ? false : void (talked > 0 || done()), by = d => () => hands.opens > 1 ? other(d) : up(), both = {};
     let shift = false;
     for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) map[k] = up;
     hands.letters.forEach((s, i) => { map[`Digit${i + 1}`] = map[`Numpad${i + 1}`] = () => type(s); if (/[a-z]/i.test(s)) (both[`Key${s.toUpperCase()}`] ??= []).push(s); });
@@ -281,17 +282,17 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
       when: () => !work && !holds && rests <= 0 && hands.pen === null && hands.opens > 0, do() { write(); } }],
     set, rename, rewrite, write, view, next: hands.next, panel: () => holds ? desk.element : null,
     get writing() { return hands.pen; }, get lines() { return hands.lines; }, get missing() { return hands.missing; }, get busy() { return !!work; }, rules: hands.rules, text: hands.text,
-    load(text) { hands.load(text); still = true; return slab; }, lock(yes = true) { hands.lock(yes); settle(); return slab; }, get locked() { return hands.locked; },
+    load(text) { quiet(); hands.load(text); still = true; return slab; }, lock(yes = true) { hands.lock(yes); settle(); return slab; }, get locked() { return hands.locked; },
     blame(line = null) { if (line !== null && line !== hands.blamed) heard('blame'); hands.blamed = line; return slab; }, hint(line = null) { hands.hinted = line; return slab; },
     shine(line = null) { if (line !== null && line !== lit) heard('tock', rows[line] ? put({ x: -W / 2, y: yOf(line) }) : front); lit = line; return slab; },
     where: line => hands.pen !== null ? null : line === undefined ? S.world(0, SIZE.h + .5, 0) : rows[line] ? S.world(-W / 2 + .3, yOf(line) + .2, .3) : null,
     /** The signs as a player presses them, for the tools: type('a')  wipe()  done()  other(1)  leave() */
     type, wipe, done, other, leave,
     hurry() { if (work) goes(true); still = true; for (const r of rows) r.late = 0; return slab; },
-    stop() { hands.write(null); settle(); slab.hurry(); },
+    stop() { leaves = true; hands.write(null); leaves = false; settle(); slab.hurry(); },
     update(dt, time, who = hero) {
       if (work && ((work.left -= dt) <= 0 || work.fast())) goes();
-      rests -= dt;
+      rests -= dt; talked = game.ui?.waiting ? REST : talked - dt;
       if (came && Math.hypot(who.x - seat.x, who.z - seat.z) > 3) hands.write(null);   /* somebody has taken him away */
       settle(); if (stale) dress();
       const go = (now, to, speed) => still ? to : ease(now, to, dt, speed), blink = pulse(time), { pen, blamed, hinted } = hands, here = pen ?? at?.line ?? lit ?? blamed ?? hinted;
