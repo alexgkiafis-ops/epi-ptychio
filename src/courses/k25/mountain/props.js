@@ -53,8 +53,8 @@ export function createProps() {
   }
   /** A gate of bars before a landing: w wide along z, round the origin, feet at 0. It goes up when it opens. */
   function grille(w = 2.6, tall = 2.3) {
-    const parts = [P(bar(-.05, .05, tall - .1, tall, -w / 2, w / 2), BRASS[1], false), P(bar(-.05, .05, 0, .1, -w / 2, w / 2), BRASS[1], false), P(bar(-.04, .04, tall * .5, tall * .5 + .08, -w / 2, w / 2), BRASS[1], false)];
-    for (let i = 0; i <= 6; i++) parts.push(P(bar(-.035, .035, .1, tall - .1, -w / 2 + i * w / 6 - .035, -w / 2 + i * w / 6 + .035, 'yY'), BRASS[0], false));
+    const parts = [[tall - .1, tall], [0, .1], [tall * .5, tall * .5 + .08]].map(([a, c]) => P(bar(-.05, .05, a, c, -w / 2, w / 2, 'yzZ'), BRASS[1], false));
+    for (let i = 0; i <= 6; i++) parts.push(P(bar(-.035, .035, .1, tall - .1, -w / 2 + i * w / 6 - .035, -w / 2 + i * w / 6 + .035, 'yYzZ'), BRASS[0], false));   /* one looks through them from the east or the west, never along them */
     return parts;
   }
   /** The cabin of the cable car: floor at y 0, 2.6 long (x) and 2.2 wide, windows all round, and the arm that holds it to the rope 6.6 m above. */
@@ -114,8 +114,11 @@ export function createProps() {
   function roof(w, d, tall, rise = 1.7, { over = .45, lean = false } = {}) {
     const a = w / 2 + over, c = d / 2 + over, y0 = tall - over * rise / (lean ? d : d / 2) * .6, y1 = tall + rise, t = .16, run = Math.hypot(lean ? 2 * c : c, y1 - y0);
     const slope = (z0, z1, ya, yb, up) => shape(tri => { const A = [-a, ya, z0, 0, 0], B = [a, ya, z0, a, 0], D = [a, yb, z1, a, run / 2], E = [-a, yb, z1, 0, run / 2]; if (up) { tri(A, B, D); tri(A, D, E); } else { tri(B, A, E); tri(B, E, D); } }, { flat: true });
-    const parts = lean ? [P(slope(c, -c, y0, y1, true), '#ffffff', true, 'slate'), P(bar(-a, a, y0 - t, y0, c - .12, c), C.seam, false), P(bar(-a, a, y1 - t - .1, y1, -c, -c + .12), C.seam, false)]
-      : [P(slope(c, 0, y0, y1, true), '#ffffff', true, 'slate'), P(slope(-c, 0, y0, y1, false), '#ffffff', true, 'slate'), P(bar(-a, a, y0 - t, y0, c - .12, c), C.seam, false), P(bar(-a, a, y0 - t, y0, -c, -c + .12), C.seam, false), P(bar(-a - .04, a + .04, y1 - .06, y1 + .1, -.12, .12), C.seam, false)];
+    /* a slab and not a sheet: slate above, boards below for whoever stands under it, and its edge at both ends */
+    const slab = (z0, z1, ya, yb, up) => [P(slope(z0, z1, ya, yb, up), '#ffffff', true, 'slate'), P(slope(z0, z1, ya - t, yb - t, !up), '#e2c3b4', false, 'plank'),
+      P(shape(tri => { for (const s of [-1, 1]) { const Q = [[ya - t, z0], [yb - t, z1], [yb, z1], [ya, z0]].map(([y, z]) => [s * a, y, z, 0, 0]); for (const [e, f] of [[1, 2], [2, 3]]) s * (z0 - z1) > 0 ? tri(Q[0], Q[e], Q[f]) : tri(Q[0], Q[f], Q[e]); } }, { flat: true }), C.seam, false)];
+    const parts = lean ? [...slab(c, -c, y0, y1, true), P(bar(-a, a, y0 - t, y0, c - .12, c), C.seam, false), P(bar(-a, a, y1 - t - .1, y1, -c, -c + .12), C.seam, false)]
+      : [...slab(c, 0, y0, y1, true), ...slab(-c, 0, y0, y1, false), P(bar(-a, a, y0 - t, y0, c - .12, c), C.seam, false), P(bar(-a, a, y0 - t, y0, -c, -c + .12), C.seam, false), P(bar(-a - .04, a + .04, y1 - .06, y1 + .1, -.12, .12), C.seam, false)];
     return parts;
   }
   /** A house of cut stone, w × d and `tall` to the eaves, its middle at the origin and its front to +z: walls, a plinth that stands out, corner stones, and the
