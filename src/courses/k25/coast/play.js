@@ -162,7 +162,7 @@ export function goal(mem, now) {
   if (now.film) return to(now.film === 'light' ? 'light' : 'fani', now.film === 'light' ? 'Δες: ο φάρος δυνάμωσε και οι βάρκες γυρίζουν' : 'Δες: η γέφυρα κατεβαίνει');
   if (now.paper) return { want: null, why: null, ...now.paper };   /* the question is on the sheet itself, and nothing may lie over it */
   if (now.ended && mem.sheet && mem.lamp) return { text: SOFAR.goal, want: SOFAR.want, why: SOFAR.why, at: null };   /* whoever has left something here on his way is still sent to it */
-  if (mem.sheet && mem.lamp && now.goesOn) return { ...OVER.goal, at: ['bridge'] };
+  if (mem.sheet && mem.lamp && now.goesOn) return { ...OVER.goal, at: ['across'] };   /* over there, and not on the bridge: whoever stands in the middle of it has it before him, and not over his head */
   if (mem.sheet && mem.lamp) return to('end', `Ξύπνα: άνοιξε το μενού${now.touch ? '' : ' (Esc)'} και πάτα «Ξύπνα»`);
   /* The tolls before the lighthouse is bright: a paper, and then the lighthouse, but for whoever has left grandma in the middle of her lesson. */
   if (now.area === 'tolls' && !back(mem) && !(mem.noted && mem.pier && lesson(mem))) return mem.noted ? to('road', ROAD, ['argyris']) : to(mem.met ? 'road' : 'way', 'Διάβασε το χαρτί στα διόδια', ['note']);

@@ -330,7 +330,7 @@ export function createRoom(game) {
   })();
 
   /* ---------- The tolls and the bridge ---------- */
-  ground(rect(-20, 90, FAR - .01, FAR), G, 'flag', { top: false });
+  ground(rect(-20, 90, FAR - .01, FAR), G, 'flag', { top: false, tint: '#f2c980' });   /* the bank over there, in the brown stone it has in the plain: one takes over from the other in the middle of the bridge */
   const { x0: laneW, x1: laneE, z: line0 } = GATEWAY, H = T.TOLL, front = BOOTH.z + H.z;   /* front: the wall with the window */
   put(T.tollhouse(), BOOTH.x, G, BOOTH.z); solids.push(box(BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, front, G, G + H.sill), box(BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, front, G + H.lintel, G + H.top), box(BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, BOOTH.z - H.z + .2, G, G + H.top),
     ...[-1, 1].map(s => box(BOOTH.x + s * (H.x + H.half) / 2 - (H.x - H.half) / 2, BOOTH.x + s * (H.x + H.half) / 2 + (H.x - H.half) / 2, BOOTH.z - H.z, front, G, G + H.top)),   /* round the window: one sees in, and nobody fits through */
@@ -468,7 +468,7 @@ export function createRoom(game) {
     up: { x: LEVERS.up.x, y: G + 1.2, z: LEVERS.up.z }, down: { x: LEVERS.down.x, y: G + 1.2, z: LEVERS.down.z }, argyris: { x: TOWER.x + 2.62, y: G + TOWER.gallery, z: 0, yaw: Math.PI / 2 }, argyrisDown: { x: TOWER.x + 3.9, y: G, z: .9, yaw: Math.PI / 2 }, door: { x: TOWER.x + 2.98, y: G, z: 0, in: TOWER.x + 1.45 },
     light: { x: lampRoom.x, y: lampRoom.y, z: lampRoom.z }, head: { x: HEAD.x, y: G, z: HEAD.z },
     tollBar: { x: 5.9, y: G + 1.2, z: line0, mark: .5 }, tollPay: { x: BOOTH.x, y: G, z: front + 1.05, yaw: Math.PI }, tollTray: { x: BOOTH.x, y: G + H.sill, z: front + .26, mark: 1.5 }, fani: { x: 7.95, y: G, z: -39.35, yaw: -.25 }, tollSeat: { x: BOOTH.x, y: G + .42, z: front - .58, yaw: 0 }, tollDoor: { x: BOOTH.x + H.x + .5, y: G, z: BOOTH.z, yaw: -Math.PI / 2 }, tollCorner: { x: BOOTH.x + H.x + .42, y: G, z: front + .35 }, tollGap: { x: 10.55, y: G, z: -40.32 },
-    tollWait: { x: 3.6, y: G, z: line0 + 1.4, yaw: .5 }, tollFront: { x: 5.9, y: G, z: line0 + 1.15 }, tollBeyond: { x: 5.9, y: G, z: line0 - 1.25 }, tollEdge: { x: 5, y: G, z: NORTH + 2.2, yaw: Math.PI }, tollSide: { x: 6.7, y: G, z: NORTH + 2.1, yaw: Math.PI + .3 }, tollNote: { ...NOTE, yaw: Math.PI, mark: .7 }, bridge: { x: 6, y: G + 2, z: -50 }, across: { x: 6, y: G, z: -57, yaw: Math.PI }, beach: { x: 10, y: beachAt(10, 35), z: 35 }
+    tollWait: { x: 3.6, y: G, z: line0 + 1.4, yaw: .5 }, tollFront: { x: 5.9, y: G, z: line0 + 1.15 }, tollBeyond: { x: 5.9, y: G, z: line0 - 1.25 }, tollEdge: { x: 5, y: G, z: NORTH + 2.2, yaw: Math.PI }, tollSide: { x: 6.7, y: G, z: NORTH + 2.1, yaw: Math.PI + .3 }, tollNote: { ...NOTE, yaw: Math.PI, mark: .7 }, bridge: { x: 6, y: G + 2, z: -50 }, across: { x: 6, y: G, z: -57, yaw: Math.PI, mark: 2.4 }, beach: { x: 10, y: beachAt(10, 35), z: 35 }
   };
   points.lamps = LAMPS.map(([x, z, y = G]) => ({ x, y: y + 3.7, z }));   /* every lamp of the streets */
   for (const k of ['tower', 'plateau', 'mountain', 'plain', 'sun']) Object.defineProperty(points, k, { get: () => country.point({ mountain: 'peak', plain: 'station' }[k] ?? k) });
