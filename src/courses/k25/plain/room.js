@@ -66,7 +66,7 @@ const YARDS = [{ x0: 15.7, x1: 62.5, z0: -32.4, z1: 1.6 }, { x0: 14, x1: 15.7, z
 const STORE = { x0: 19.6, x1: 43.6, z0: -38.4, z1: -31.68, h: 4.9, top: 7.2 }, SHED = { x0: 51.6, x1: 61.6, z0: -21.8, z1: -4.2, h: 6.2, top: 8.7 }, TANK = { x: 64.4, z: -1 }, GREEN = { x: 54, z: 17.6 }, WIRE = { x: 21.3, z: -31.2, w: 7.6, rack: 24.9 };
 const MILLS = [{ x: 0, z: -36, face: .85 }, { x: -12, z: -22, face: -.3 }, { x: -24, z: 24, face: 2.4 }];
 const HUT = { x: -44, z: 12.6 }, SILO = { x: -80, z: -34, r: 5 }, COTE = { x: -70, z: -46 }, STOP = { x0: -88, x1: -72, z0: 6.2, z1: 10, y: G + .2 };
-const SIDING = [[-46, 4], [-52, 2.4], [-58, -1.6], [-64, -8], [-70, -16], [-75, -24]], PATH = [[-44, 6.6], [-44, .4], [-50, -3.4], [-57, -9.6], [-63, -17.4], [-66.5, -25.2]];
+const SIDING = [[-46, 4], [-52, 2.4], [-58, -1.6], [-64, -8], [-70, -16], [-75, -24]], PATH = [[-44, 6.5], [-44, .4], [-50, -3.4], [-57, -9.6], [-63, -17.4], [-66.5, -25.2]];
 /** Swept ground for the five drawings. face: where somebody looks who reads it. signalIn lies so far to the west that the word of the train that waits is in its picture on every screen, and the lines of the
     yard, which are read from the other side, are not. */
 export const FLOORS = { signalIn: { x0: 1, x1: 15, z0: -12, z1: 0, face: 0 }, signalOut: { x0: 7, x1: 21, z0: 11, z1: 22, face: N }, toSilo: { x0: -60.4, x1: -50, z0: 11, z1: 23, face: N }, toMountain: { x0: -72, x1: -61.6, z0: 11, z1: 23, face: N }, counter: { x0: -97, x1: -75, z0: 12, z1: 21, face: N } };
@@ -128,10 +128,12 @@ export function createRoom(game) {
   const lay = (x0, x1, z0, z1, y, m, { tint, size = 3.2, lit = true, worn = 0 } = {}) => b.add(shape(tri => { const c = (x, z) => [x, y, z, x / size, -z / size], n = worn ? Math.ceil((x1 - x0) / worn) : 1, k = worn ? Math.ceil((z1 - z0) / worn) : 1; for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = x0 + (x1 - x0) * i / n, d = x0 + (x1 - x0) * (i + 1) / n, e = z0 + (z1 - z0) * j / k, f = z0 + (z1 - z0) * (j + 1) / k; tri(c(a, f), c(d, f), c(d, e)); tri(c(a, f), c(d, e), c(a, e)); } }, { flat: true }), mat[m], { tint, lit, mix: worn ? cloudy : null });
   /** A band along points, wide metres across: u runs along it, v across. */
   const band = (pts, wide, y, m, { tint, size = 2.4, lit = true } = {}) => b.add(shape(tri => {
-    let u = 0;
+    let u = 0; const across = i => { const [ax, az] = pts[i - 1], [bx, bz] = pts[i], l = Math.hypot(bx - ax, bz - az); return [-(bz - az) / l, (bx - ax) / l]; };
+    /** From the middle to the edge at point i. In a bend both pieces end on one line: if each ended square, they would lie over each other there and flicker. */
+    const side = i => { const [ax, az] = across(Math.max(1, i)), [bx, bz] = across(Math.min(pts.length - 1, i + 1)), k = wide / (1 + ax * bx + az * bz); return [(ax + bx) * k / 2, (az + bz) * k / 2]; };
     for (let i = 1; i < pts.length; i++) {
-      const [ax, az] = pts[i - 1], [bx, bz] = pts[i], l = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / l * wide / 2, nz = (bx - ax) / l * wide / 2, v = u + l / size;
-      const p = [[ax + nx, y, az + nz, u, 0], [bx + nx, y, bz + nz, v, 0], [bx - nx, y, bz - nz, v, 1], [ax - nx, y, az - nz, u, 1]];
+      const [ax, az] = pts[i - 1], [bx, bz] = pts[i], v = u + Math.hypot(bx - ax, bz - az) / size, [nx, nz] = side(i - 1), [mx, mz] = side(i);
+      const p = [[ax + nx, y, az + nz, u, 0], [bx + mx, y, bz + mz, v, 0], [bx - mx, y, bz - mz, v, 1], [ax - nx, y, az - nz, u, 1]];
       tri(p[0], p[1], p[2]); tri(p[0], p[2], p[3]); u = v;
     }
   }, { flat: true }), mat[m], { tint, lit });
@@ -144,12 +146,12 @@ export function createRoom(game) {
   const poplar = (x, z, k = 1) => { put(T.poplar(k, (Math.round(x + z) & 1) ? C.poplar : '#7a9a4e'), x, G, z, x); solids.push(circle(x, z, .3, G, G + 11 * k, hide)); casts.push({ crown: [x, z, 1.25 * k], h: 11 * k, from: 2.4 * k }); };
 
   /* ---------- The ground ---------- */
-  /* In pieces, and none under the yard, the drawings and the ditch. A sheet as wide as the country is not drawn exactly where it passes behind the eye: it came out
+  /* In pieces, and none under the yard, the drawings, the ditch and the end of the bridge, which lies in the ground: two floors at one height flicker into each other. A sheet as wide as the country is not drawn exactly where it passes behind the eye: it came out
      over the discs of a floor (seen with the graphics of a computer that has no card). Where no wheat stands and nothing else is laid, it is a mown field. */
   const W1 = EDGE.west, W0 = W1 - WIDE, N1 = EDGE.north, N0 = N1 - WIDE, E0 = EDGE.east, E1 = E0 + WIDE;
   {
     const DITCH = [{ x0: W0, x1: W1, z0: N0, z1: EDGE.south }, { x0: W0, x1: E1, z0: N0, z1: N1 }, { x0: E0, x1: E1, z0: N0, z1: EDGE.south }];
-    const HOLES = [...YARDS, ...Object.values(FLOORS).map(f => ({ x0: f.x0 - .2, x1: f.x1 + .2, z0: f.z0 - .2, z1: f.z1 + .2 })), ...DITCH];
+    const HOLES = [...YARDS, { ...BRIDGE, z1: EDGE.south }, ...Object.values(FLOORS).map(f => ({ x0: f.x0 - .2, x1: f.x1 + .2, z0: f.z0 - .2, z1: f.z1 + .2 })), ...DITCH];
     const cuts = (a, b, marks) => { const all = [...new Set([a, ...marks.filter(v => v > a && v < b), b])].sort((p, q) => p - q), out = [all[0]]; for (let k = 1; k < all.length; k++) { const from = all[k - 1], to = all[k], n = Math.max(1, Math.round((to - from) / 24)); for (let q = 1; q <= n; q++) out.push(from + (to - from) * q / n); } return out; };
     const xs = [-FAR, ...cuts(W0, E1, HOLES.flatMap(h => [h.x0, h.x1])), FAR], zs = cuts(N0, EDGE.south, HOLES.flatMap(h => [h.z0, h.z1]));
     for (let j = 1; j < zs.length; j++) for (let i = 1, from = 0; i < xs.length; i++) {
@@ -181,17 +183,17 @@ export function createRoom(game) {
   /* Trodden earth where people and carts go: the yard of the silo, round the hut and the mills, before the stop. */
   const DUST = { tint: '#ffe9c4', size: 6.4, worn: 4.4 };
   lay(-88, -67, -50, -26.4, G + .004, 'gravel', DUST); lay(HUT.x - 4.2, HUT.x + 3.2, 9.9, 16.4, G + .004, 'gravel', DUST); for (const m of MILLS) lay(m.x - 3.6, m.x + 3.6, m.z - 3.6, m.z + 3.6, G + .004, 'gravel', DUST);
-  lay(43.2, 50, 48.6, 58.2, G + .004, 'gravel', DUST); lay(62, 67.4, -4.4, 1.6, G + .004, 'gravel', { size: 6.4, worn: 3.2 }); lay(47.8, 56, 10.2, 18.4, G + .005, 'dust', { worn: 3.4 }); lay(-98.4, -88, 6, 11.4, G + .005, 'gravel', DUST); lay(-73.4, -48.8, 9.6, 10.6, G + .005, 'gravel', DUST);
-  /* Grass under the old tree, and along the bank of the canal. */
-  lay(50.6, 57.4, 15.4, 21.4, G + .008, 'stubble', { tint: '#b4cf78' }); lay(W1, 90, EDGE.south - 2.3, EDGE.south - .35, G + .005, 'stubble', { tint: '#b4cf78', size: 2.4 });
+  const CART = { x0: 43.2, x1: 50, z0: 48.6, z1: 58.2 }; lay(CART.x0, CART.x1, CART.z0, CART.z1, G + .004, 'gravel', DUST); lay(62, 67.4, -4.4, 1.6, G + .004, 'gravel', { size: 6.4, worn: 3.2 }); lay(47.8, 56, 10.2, 18.4, G + .005, 'dust', { worn: 3.4 }); lay(-98.4, -88, 6, 11.4, G + .005, 'gravel', DUST); lay(-73.4, -48.8, 9.6, 10.6, G + .005, 'gravel', DUST);
+  /* Grass under the old tree, and along the bank of the canal, as far as the bridge and the place of the cart. */
+  lay(50.6, 57.4, 15.4, 21.4, G + .008, 'stubble', { tint: '#b4cf78' }); for (const [x0, x1, z0 = EDGE.south - 2.3, z1 = EDGE.south - .35] of [[W1, BRIDGE.x0], [BRIDGE.x0, BRIDGE.x1, , BRIDGE.z0], [BRIDGE.x1, CART.x0], [CART.x0, CART.x1, CART.z1], [CART.x1, 90]]) lay(x0, x1, z0, z1, G + .005, 'stubble', { tint: '#b4cf78', size: 2.4 });
   /* Roads: two ruts and grass at the edges. Setts before the station and through it. */
   band([[40, 57.6], [40, 19.2]], 3.6, G + .008, 'road', { size: 3.2 }); lay(33, 47.8, 14.6, 19.2, G + .011, 'pave', { size: 1.8 }); band([[40, 14.6], [40, 10.2]], 3, G + .014, 'pave', { size: 1.8 });
-  band([[26, ROAD], [-72, ROAD]], 3, G + .008, 'road', { size: 3.2 }); band(PATH, 2.2, G + .009, 'road', { size: 3.2 }); band([[-77.6, -27], [-77.6, 1.4]], 2.2, G + .009, 'road', { size: 3.2 });
+  band([[21.6, ROAD], [-72, ROAD]], 3, G + .008, 'road', { size: 3.2 }); band(PATH, 2.2, G + .009, 'road', { size: 3.2 }); band([[-77.6, -27], [-77.6, 1.4]], 2.2, G + .009, 'road', { size: 3.2 });
   band([[-24, 9.4], [-24, 20.4]], 1.8, G + .009, 'road', { size: 3.2 }); band([[14.4, -22.6], ...MILLWAY.slice(1)], 1.8, G + .009, 'road', { size: 3.2 });
   /* The railway: sleepers in ballast, and two rails that shine all the way to the sun. Over the ditch there is nothing between them. */
   const irons = (x0, x1) => { for (const z of [-.72, .72]) for (let a = x0; a < x1; a += 28) { const c = Math.min(x1, a + 28); b.add(block(a, c, G + .02, G + .06, LINE + z - .05, LINE + z + .05, { size: 0, skip: 'yYxX' }), mat.plain, { tint: '#7a5a4c' }); lay(a, c, LINE + z - .065, LINE + z + .065, G + .061, 'plain', { tint: '#fff1b8', lit: false }); } };
   const bed = (x0, x1) => band([[x0, LINE], [x1, LINE]], 3.4, G + .02, 'track');
-  bed(66, W1 + .3); bed(W0 - .3, -FAR); irons(-FAR, 66);
+  bed(66, W1 + .5); bed(W0 - .5, -FAR); irons(-FAR, 66);
   { const rails = SIDING.map(([x, z], i) => { const [ax, az] = SIDING[Math.max(0, i - 1)], [bx, bz] = SIDING[Math.min(SIDING.length - 1, i + 1)], l = Math.hypot(bx - ax, bz - az); return [x, z, -(bz - az) / l, (bx - ax) / l]; }); band(SIDING, 3.4, G + .015, 'track'); for (const s of [-.72, .72]) band(rails.map(([x, z, nx, nz]) => [x + nx * s, z + nz * s]), .13, G + .055, 'plain', { tint: '#fff1b8', lit: false }); }
   put(T.trestle(W0 - .5, W1 + .5, G - WET + .3), 0, G + .02, LINE); for (const [x, s] of [[W1, 1], [W0, -1]]) for (const z of [LINE - 1.9, LINE + 1.9]) b.add(block(x - .35, x + .35, G - .7, G + .5, z - .28, z + .28, { size: 1.6, skip: 'y' }), mat.stone, { tint: '#e2cfb4', line: true });
   put(T.buffer(), 66.3, G, LINE); put(T.buffer(), SIDING.at(-1)[0] - .4, G, SIDING.at(-1)[1] - .7, .56);

@@ -27,6 +27,22 @@ test('a train is a word: bba from the north, abb from the south, and at the red 
   assert.ok(STANDS.platform + SPOT[3] - 2.7 > 28 && STANDS.platform + SPOT[3] + 2.7 < 34, 'the goods are at the ramp'); assert.ok(STANDS.switch - 12 >= -46, 'it stops before the rails part');
 });
 
+test('no two floors lie at one height: they flicker into each other, as they did where the bridge lands and in the bends of the siding', () => {
+  const D = .25, cells = new Map(), v = [0, 1, 2].map(() => new THREE.Vector3()), twice = {}; room.scene.updateMatrixWorld(true);
+  room.scene.traverse(m => {
+    const M = m.material; if (!m.isMesh || !/^plain /.test(M?.name ?? '') || M.side === THREE.BackSide || M.depthWrite === false || M.polygonOffset) return;
+    const p = m.geometry.attributes.position, ix = m.geometry.index;
+    for (let i = 0; i < (ix ? ix.count : p.count); i += 3) {
+      v.forEach((q, k) => q.fromBufferAttribute(p, ix ? ix.getX(i + k) : i + k).applyMatrix4(m.matrixWorld)); const [a, b, c] = v; if (v.some(q => q.y < .98 || q.y > 1.1 || Math.abs(q.y - a.y) > 1e-4) || (b.x - a.x) * (c.z - a.z) - (c.x - a.x) * (b.z - a.z) > -1e-4) continue;   /* flat, on the ground, and seen from above */
+      const lo = k => Math.floor((Math.max(-130, Math.min(a[k], b[k], c[k])) + 200) / D), hi = k => Math.ceil((Math.min(80, Math.max(a[k], b[k], c[k])) + 200) / D), left = (p, q, x, z) => (q.x - p.x) * (z - p.z) - (q.z - p.z) * (x - p.x) < 0;
+      for (let j = lo('z'); j <= hi('z'); j++) for (let h = lo('x'); h <= hi('x'); h++) { const x = h * D - 200 + .037, z = j * D - 200 + .059; if (!left(a, b, x, z) || !left(b, c, x, z) || !left(c, a, x, z)) continue; const key = h + ',' + j; if (!cells.has(key)) cells.set(key, []); cells.get(key).push([a.y, M.name]); }
+    }
+  });
+  assert.ok(cells.size > 1e5, 'the ground has been found');
+  for (const [key, l] of cells) { const [a, b] = l.sort((p, q) => q[0] - p[0]); if (b && a[0] - b[0] < .0009 && (a[1] !== b[1] || a[1] !== 'plain stubble')) (twice[`${a[1]} on ${b[1]}`] ??= []).push(key.split(',').map(k => k * D - 200)); }   /* grass on the same grass is one picture */
+  assert.deepEqual(Object.entries(twice).map(([k, l]) => `${k}, ${l.length * D * D} m² from ${l[0]}`), []);
+});
+
 test('it goes as something heavy goes: steam first, slowly, a long brake, and hard at the red light', () => {
   const ride = (a, b, o, rate = 1) => { const r = createRun(STANDS[a], STANDS[b], o), at = []; let t = 0, last = r.x, top = 0, brakes = null; for (; !r.done && t < 90; t += DT) { r.tick(DT, rate); assert.ok((r.x - last) * r.dir >= -1e-9, 'never back'); assert.ok(Math.abs(r.x - last) < .3, 'never a jump'); last = r.x; top = Math.max(top, Math.abs(r.v)); at.push(Math.abs(r.x - STANDS[a])); if (r.braking) brakes ??= Math.abs(STANDS[b] - r.x); } assert.equal(r.x, STANDS[b]); return { t, top, at, brakes }; };
   const slow = ride('wait', 'platform', { top: 3.1, up: .42, down: .5 }), hard = ride('platform', 'red', { top: 2.7, up: .45, down: 1.35 });
