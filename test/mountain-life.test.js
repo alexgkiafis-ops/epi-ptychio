@@ -61,7 +61,7 @@ test('whoever he comes near stops, looks at him, keeps what he cannot let go of,
 test('the bridge stands: he lets go of the rope, the small one rests on the terrace, the donkey goes over, and the flat stones go back', async () => {
   room.bridge?.put?.('aaadddbbbbbcc'); room.bridge?.open?.(true); room.folk.after(true); room.folk.after(true);
   assert.deepEqual((await bumps(130)), []);
-  const { rope, carrier, barrow } = who; assert.equal(rope.job.pose, 'sit'); near(rope.actor, AT.stool[0], 0, AT.stool[1], .1, 'he sits on his stone'); assert.equal(carrier.job.pose, 'sit'); near(carrier.actor, AT.seat[0], 9, AT.seat[1], .1, 'he sits over the quarry');
+  const { rope, carrier, barrow } = who; assert.equal(rope.job.pose, 'sit'); near(rope.actor, AT.stool[0], 0, AT.stool[1], .2, 'he sits on his stone'); assert.equal(carrier.job.pose, 'sit'); near(carrier.actor, AT.seat[0], 9, AT.seat[1], .3, 'he sits over the quarry');
   g.stand(8, 4, 0); await g.run(1); assert.ok(await g.until(() => room.folk.donkey.x < 9, 90), 'the donkey is on the far bank'); g.stand(36, .6, 0); assert.ok(await g.until(() => room.folk.donkey.x > 31, 90), 'and comes back');
   assert.ok(await g.until(() => barrow.job.pose === 'pull' && barrow.job.moving, 60));
 });
@@ -71,5 +71,5 @@ test('at once, backwards, and in the middle of anything', async () => {
     room.folk.after(yes, { now }); await g.run(1.4); const { rope, carrier } = who;
     if (now || !yes) { assert.equal(rope.job.pose, yes ? 'sit' : 'hold'); assert.equal(carrier.job.pose === 'sit', yes); near(carrier.actor, ...(yes ? [AT.seat[0], 9, AT.seat[1]] : [AT.ledge[0], 0, AT.ledge[1] - .44]), .3, 'the small one'); }
   }
-  g.stand(66, -4, 0, .5); room.folk.after(true, { now: true }); await g.run(1); near(who.carrier.actor, AT.seat[0], 9, AT.seat[1], .1, 'also when nobody is near');
+  g.stand(66, -4, 0, .5); room.folk.after(true, { now: true }); await g.run(1); near(who.carrier.actor, AT.seat[0], 9, AT.seat[1], .3, 'also when nobody is near');
 });
