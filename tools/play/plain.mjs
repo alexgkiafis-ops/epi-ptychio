@@ -11,6 +11,7 @@
 import { ASKED, STATIONS, before, goes } from '../../src/courses/k25/plain/play.js';
 import * as L from '../../src/courses/k25/plain/lines.js';
 import * as PAPERS from '../../src/courses/k25/plain/papers.js';
+import { JUN21_1A } from '../../src/courses/k25/sheets/abb.js';
 
 export default async p => {
   const { ok } = p, way = p.options.way ?? 'intended', wrong = way === 'mistakes', from = p.options.from || 'road', to = p.options.to ?? null, P = 'game.place.probe';
@@ -63,11 +64,24 @@ export default async p => {
         const g = gaps.find(x => plain(q).includes(plain(x.ask)) && x.choices.length >= ids.length), no = g?.choices.findIndex(c => !c.ok), yes = g?.choices.findIndex(c => c.ok), key = g?.ask, first = wrong && !bad.has(key) && no >= 0;
         if (late && !left && bad.size > 0) { left = true; await p.wait(.6); if (p.phone) await p.click('.exam-sheet [data-do=later]'); else await p.key('KeyQ'); await p.wait(1.4); await quiet(); ok(`${id}: he has put it away, and nothing is lost`, await get(`!document.querySelector('.exam-sheet') && !!game.mem.drafts`)); await use(id); await quiet(); continue; }
         if (pics < 2) { pics++; await shot(`${id}-gap-${pics}`); }
-        const pick = ids[first ? no : yes] ?? ids[0]; if (first) bad.add(key); await p.click(`.exam-sheet [data-do="piece:${pick}"]`);
+        const pick = [String(first ? no : yes)].find(i => ids.includes(i)) ?? ids[0]; if (first) bad.add(key); await p.click(`.exam-sheet [data-do="piece:${pick}"]`);
       } else { const tap = p.phone && await get(`['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null`); if (tap) await p.click(`.exam-sheet ${tap}`); else await p.key('KeyE'); }
       await p.wait(.55);
     }
     ok(`${id}: the paper is written`, await get(done), `${n} rounds`); await shot(`${id}-written`); await quiet();
+  };
+
+  /** The paper that is drawn: for each arrow the circle where it goes, or the empty place. With mistakes: a wrong one first, every time. */
+  const draws = async (id, { finds, machine }, done) => {
+    const asks = what => until(`(e => e?.classList.contains('live') && e.dataset.ask === '${what}')(document.querySelector('.exam-sheet'))`, 30), on = async () => { await asks('next'); if (p.phone) await p.click('.exam-sheet .now button'); else await p.key('KeyE'); };
+    const circle = q => get(`(g => { const r = g?.querySelector('.dw-fill').getBoundingClientRect(); return r ? [r.x + r.width / 2, r.y + r.height / 2] : null; })([...document.querySelectorAll('.exam-sheet .dw-state.dw-on')].find(g => g.classList.contains('dw-empty') ? '${q}' === '+' : g.querySelector('.dw-name').textContent === '${q}'))`);
+    await until(`!!${P}.paper`, 25); await p.wait(.8); await shot(`${id}-paper`); await on(); const there = [machine.start];
+    for (const [from, l] of finds) {
+      const to = machine.moves.find(m => m[0] === from && m[1] === l)[2], yes = there.includes(to) ? to : '+', no = there.find(q => q !== to) ?? '+';
+      if (wrong) { await asks('circle'); await p.click(await circle(no)); await p.wait(.4); await asks('circle'); ok(`${id}: ${l} from ${from} does not go to ${no}, and it says why`, await get(`document.querySelector('.exam-sheet .why').classList.contains('bad')`)); }
+      await asks('circle'); await p.click(await circle(yes)); await p.wait(.4); if (yes === '+') { there.push(to); await p.wait(.6); await shot(`${id}-${to}`); }
+    }
+    await asks('next'); await shot(`${id}-written`); await on(); await until(done, 10); ok(`${id}: the paper is drawn`, await get(done)); await quiet();
   };
 
   /* ================ The stations ================ */
@@ -114,7 +128,7 @@ export default async p => {
       await line(2, [{ disc: '' }, 'E', 'E'], 'line-star'); heard('Έκανες 2 γύρους, και βγήκε η λέξη aa'); await line(3, [{ disc: '' }, 'E'], 'line-pair'); heard('Σε κάθε γύρο μπαίνουν και τα δύο'); heard('Αυτά τα σημάδια φτάνουν'); await wants('Γράψε στον τηλέγραφο ποια τρένα δεχόμαστε', true);
       await go({ x: 24, z: -20 }, 1.5); await sits(); await shot('wire-writes'); if (wrong) { await type('<<'); await type('b*('); await send('wire-open'); await type('<'); await send('wire-3'); heard('δεν δίνει το bba, που μόλις μπήκε'); heard('Οι επιβάτες γράφονται b*'); await type('<<bba'); await send('wire-4'); heard('Μπαίνουν και τρένα μόνο με φορτίο'); heard('Πάμε μαζί: b, *, a, *'); await type('<<<'); }
       await type('b*a*'); await p.wait(.6); await shot('wire-right'); if (p.phone) await p.click('.telegraph .main'); else await p.key('KeyE'); await until('game.mem.sent', 20); await p.wait(2.4); await shot('wire-green'); await settle(); heard('Πάω να το πω στον μηχανοδηγό'); heard('λέγεται κανονική έκφραση'); heard('Εδώ έχεις και τα δύο'); await wants('Γύρνα στη Λένα, στην αποβάθρα', true);
-      await go({ x: 23.4, z: -8 }, 1.5); await go({ x: 23.6, z: 7.6 }, 1); await go({ x: 31, z: 8.4 }, 1); await wants('Πάρε το χαρτί από τη Λένα', true); await until(`!${P}.walks.on(${P}.WHO.lena)`, 25); await use('lena'); await p.wait(1.2); await seen(); await shot('lena-gives'); await quiet(); await fill('lena', PAPERS.july('b*a*'), '!!game.mem.sheets?.lena'); heard('Με μία έκφραση και δύο προτάσεις');
+      await go({ x: 23.4, z: -8 }, 1.5); await go({ x: 23.6, z: 7.6 }, 1); await go({ x: 31, z: 8.4 }, 1); await wants('Δείξε στη Λένα πώς βρίσκεις τους κύκλους', true); await until(`!${P}.walks.on(${P}.WHO.lena)`, 25); await use('lena'); await p.wait(1.2); await seen(); await shot('lena-gives'); await quiet(); await draws('lena', JUN21_1A, '!!game.mem.sheets?.lena'); heard('σε κάθε γράμμα ρωτάς το ίδιο');
     },
     exit: async () => {
       await go({ x: 36, z: 8.6 }, 1); await hears('Πάρε τη σφυρίχτρα'); await p.wait(1); await seen(); await shot('whistle'); await quiet(); heard('Πάρε τη σφυρίχτρα της σταθμάρχισσας'); await wants('Μπες στο τρένο, στο ανοιχτό βαγόνι', true);
@@ -154,9 +168,13 @@ export default async p => {
       await word('aaabb', 'silo-fooled', 'κι όμως έμεινε σακί στη ράμπα'); heard('ήσουν στον κύκλο «2»'); heard('Να της βάλουμε κι άλλον κύκλο'); await wants('Βάλε τον κύκλο «3»', true); await disc(3); await p.act(); await p.wait(1); await shot('silo-three'); await settle(); heard('Τώρα μετράει ως το τρία'); await wants('Βρες πάλι μια λέξη όπου απαντάει λάθος');
       if (wrong) { await disc(4); await p.act(); await settle(); heard('Τώρα μετράει ως το τέσσερα'); for (const w of ['ab', 'aabb']) await word(w, `silo-again-${w}`, 'Μπήκαν όλα και λέει ΝΑΙ'); heard('Κατέβασε πέντε και φόρτωσε τέσσερα'); }
       await word(wrong ? 'aaaaabbbb' : 'aaaabbb', 'silo-never', 'κι όμως έμεινε σακί στη ράμπα'); heard('δεν είναι κανονική γλώσσα'); heard('Τότε θα τα μετράω με πετραδάκια'); await wants('Μίλα στον Τάσο, στη ράμπα με τα σακιά', true);
-      await use('tasos'); await p.wait(1.2); await seen(); await shot('letter-asks'); await wants('Γράψε το γράμμα του Τάσου για το Βουνό'); await quiet(); await fill('tasos', PAPERS.LETTER, '!!game.mem.letter'); heard('δεν μπορεί να διαφωνήσει κανείς');
+      await use('tasos'); await p.wait(1.2); await seen(); await shot('letter-asks'); await wants('Γράψε το γράμμα του Τάσου για το Βουνό'); await quiet();
+      const may = b => get(`!!document.querySelector('.round ${b}:not(:disabled)')`), sends = async (b, key) => { for (let i = 0; i < 60 && !await may(b); i++) { await read(); await p.wait(.3); } if (p.phone) await p.click(`.round ${b}`); else await p.key(key); await p.wait(.4); };   /* the round, before the letter */
+      await until(`!!document.querySelector('.round')`, 20); await wants('Στείλε το φανάρι στον γύρο'); await sends('.main', 'KeyE'); heard('το a κάνει γύρο'); ok('one round is not enough', !await may('.press:not(.main)')); await sends('.main', 'KeyE'); await sends('.main', 'KeyE'); await p.wait(1.6); await shot('round-three'); await sends('.press:not(.main)', 'KeyT');
+      await until(`${P}.speaker === 'tasos' && !!game.ui.saying`, 25); await p.wait(1); await seen(); await shot('round-yes'); await quiet(); heard('Έμειναν τρία σακιά, και λέει ΝΑΙ'); heard('Αυτό λέγεται Θεώρημα Άντλησης'); await fill('tasos', PAPERS.LETTER, '!!game.mem.letter'); heard('δεν μπορεί να διαφωνήσει κανείς');
       const B = await get(`${P}.P.pebbles`); await go(B, .6); for (const [way, goal, line] of [['put', 'Βάλε ένα πετραδάκι', 'Μένουν πέντε'], ['take', 'Βγάλε ένα πετραδάκι', 'Τώρα τα φορτώνω']]) { await hears(line); await p.wait(1.2); await seen(); await shot(`pebbles-${way}-says`); await quiet(); await wants(`${goal} για κάθε σακί`, true); for (let i = 1; i <= 5; i++) { await until(`(f => f.way === '${way}' && f.goes && f.done === ${i - 1} && f.there > ${i - 1})(${P}.S.silo.probe.five)`, 20); if (i === 3) await shot(`pebbles-${way}`); await p.use('pebble'); await p.wait(.3); } }
-      await until('game.mem.loaded || game.place.probe.talking', 12); await quiet(); heard('Άδειασε το κουτί, άρα μπήκαν όλα'); heard('Έχω κι ένα θέμα εξέτασης'); ok('loaded', (await mem()).loaded); await wants('Μπες στο τρένο για το Βουνό', true); await use('tasos'); await p.wait(1); await seen(); await quiet(); await fill('tasos', PAPERS.SEP19_1B, '!!game.mem.sheets?.tasos'); heard('πάω να ανοίξω τους μύλους'); await p.wait(2); await shot('mills-1'); await p.wait(2); await shot('mills-2'); await until(`!${P}.busy`, 20);
+      await until('game.mem.loaded || game.place.probe.talking', 12); await quiet(); heard('Άδειασε το κουτί, άρα μπήκαν όλα'); heard('Πάω να ανοίξω τους μύλους'); ok('loaded', (await mem()).loaded); await p.wait(1.4); await shot('mills-1'); await p.wait(2); await shot('mills-2'); await until(`!${P}.busy`, 20); await wants('Μπες στο τρένο για το Βουνό', true);
+      if (way !== 'strays') { await use('box'); await fill('box', PAPERS.SEP19_1B, '!!game.mem.sheets?.tasos'); heard('Έτσι το γράφεις και στην εξέταση'); ok('the box is empty', !await get(`game.place.spots.find(s => s.id === 'box').when()`)); }
     },
     leave: async () => {
       await go({ x: -70, z: 8 }, 2); await hears('Φορτώσαμε! Ανεβείτε'); await p.wait(1); await seen(); await shot('ready'); await quiet(); heard('Φορτώσαμε! Ανεβείτε'); await wants('Μπες στο τρένο για το Βουνό', true); await rides('leave'); await p.wait(2); await wants('Ξεκουράσου'); await shot('leaves'); await until(`${P}.talking`, 12); await p.wait(.8); await seen(); await shot('sleeps'); await quiet(); heard('Κλείσε λίγο τα μάτια σου');
@@ -193,7 +211,8 @@ export default async p => {
     },
     switch: async () => {
       await go({ x: 23, z: 9 }, 1); await use('train'); await p.wait(1.3); ok('nobody holds the train for a paper', await get(`!game.mem.sheets?.marina && !!${P}.bench.on`)); await quiet(); await p.act(); await p.wait(2); await p.act(); for (let i = 0; i < 120 && !(await mem()).atSwitch; i++) { await p.act(); await p.wait(.5); } ok('he is there, however often he presses', (await mem()).atSwitch); await quiet(); await p.walk(0, 1, .4); await p.wait(1.2);
-      await go({ x: 24, z: 8.6 }, 2); await goals('back at the station'); ok('grandma came along', await get(`Math.hypot(${P}.WHO.granny.x - game.hero.x, ${P}.WHO.granny.z - game.hero.z) < 9`)); await go({ x: 31, z: 8.2 }, 1); await use('lena'); await quiet(); await until(`!!${P}.paper`, 20); await p.wait(.8); await shot('stray-lena-paper'); for (let i = 0; i < 12 && !await get(`!!document.querySelector('.exam-sheet [data-do=later]')`); i++) { await p.key('KeyE'); await p.wait(.6); } await p.key('KeyQ'); await p.wait(1.2); await quiet(); heard(L.LATER); await goals('with the paper put away');
+      await go({ x: 24, z: 8.6 }, 2); await goals('back at the station'); ok('grandma came along', await get(`Math.hypot(${P}.WHO.granny.x - game.hero.x, ${P}.WHO.granny.z - game.hero.z) < 9`)); await use('marina'); await quiet(); await until(`!!${P}.paper`, 20); await p.wait(.8); await shot('stray-marina-paper'); for (let i = 0; i < 12 && !await get(`!!document.querySelector('.exam-sheet [data-do=later]')`); i++) { await p.key('KeyE'); await p.wait(.6); } await p.key('KeyQ'); await p.wait(1.2); await quiet(); heard(L.LATER); await goals('with the paper put away');
+      await go({ x: 31, z: 8.2 }, 1); await use('lena'); await quiet(); await until(`!!${P}.paper`, 20); await p.wait(1.6); await shot('stray-lena-paper'); if (p.phone) await p.click('.exam-sheet .back'); else await p.key('KeyQ'); await p.wait(1.4); await quiet(); ok('the paper of Lena can be put away as well', await get(`!document.querySelector('.exam-sheet')`));
       await go({ x: -52, z: 12.5 }, 1); await p.wait(1); await quiet(); for (const q of ['engine', 'people']) { await onto('mountain', { state: q }); await p.act(); await settle(); } await until('game.mem.lamp', 20); await quiet(); await goals('with the light on'); await p.go(-70, 13, { near: 1.5 }); await until(`${P}.room.train.at === 'stop' && !${P}.room.train.moving`, 40);
     },
     leave: async () => {

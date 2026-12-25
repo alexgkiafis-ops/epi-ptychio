@@ -7,10 +7,10 @@
      wire     the question on the tape of the telegraph, the four lines with the boards, b*a*, and the paper of Lena while they unload                      wire.js
      exit     he sits down in the train and blows the whistle, it backs out, red. The same drawing turned round                                             signal.js
      switch   with the train to where the lines part, two drawings side by side, and the train rolls on to the stop                                         switch.js
-     silo     the word that fools the counter, a circle more, and once more; the letter and the pebbles                                                     silo.js
+     silo     the word that fools the counter, a circle more, and once more; the round of the lantern, the letter, and the pebbles                          silo.js
      leave    on to the Mountain, or, as long as nothing is open there, asleep in the train that goes there                                                 index.js
-   Three have a paper of the exam for him (PAPERS), and keep it until he writes it. Only that of Lena is on the way, and not for long: when they have unloaded (UNLOAD) the train goes without it.
-   Marina and Tasos say that they have one, and the way goes on.
+   Two have a paper of the exam for him (PAPERS), and keep it until he writes it. Only that of Lena is on the way, and not for long: when they have unloaded (UNLOAD) the train goes without it.
+   Marina says that she has one, and the way goes on. The one that Tasos leaves in the empty box is for whoever wants it as well: no goal speaks of either.
 
      turn(mem)            the station that has its turn          standing(mem)   where the train is now: a name of room.train.put()
      DONE[station]        what mem holds as soon as that station is over        before(station)   all of mem for somebody who begins with it: for tests and tools
@@ -34,19 +34,20 @@ export { keepText, steady } from '../coast/play.js';
    atSwitch the train has come to where the lines part                   mountain { n, text } the double circles there     lamp     the light for the Mountain burns
    atStop   the train stands at the stop, and he has got there           tasos    1 he has told what is wrong · 2 he has asked for the letter
    fooled   how often a word has fooled the counter, 0 to 2              upto     how far it counts: 2 at first, 3, 4       loaded   the sacks are in the wagon
-   letter   the letter for the Mountain is written
-   sheets   { lena, marina, tasos } written      drafts { … } of a paper that was put away       unloaded  the train waits no longer for him and the paper of Lena
+   round    he has sent the lantern round           letter   the letter for the Mountain is written
+   sheets   { lena, marina, tasos } written      papers { … } what he has drawn on the sheet of Lena (src/ui/exam.js)      drafts { … } of a paper that was put away
+   unloaded the train waits no longer for him and the paper of Lena
    gone     he has left with the train           fails { 'entry clear a': 2 } how often he was wrong there          at { n, text } the last station          shown { book: true } grandma has seen it
-   game.shared.lit: train as soon as it has left the station, mills after the paper of Tasos */
+   game.shared.lit: train as soon as it has left the station, mills after the pebbles */
 
 export const STATIONS = ['road', 'entry', 'wire', 'exit', 'switch', 'silo', 'leave'];
 export const turn = mem => !mem.lena ? 'road' : !mem.entered ? 'entry' : !mem.sent || !mem.sheets?.lena && !mem.unloaded ? 'wire' : !mem.out ? 'exit' : !mem.lamp ? 'switch' : !mem.loaded ? 'silo' : 'leave';
-/** The three who have a paper: from when on, and the station that hands it out. UNLOAD: so many seconds beside Lena, and they have unloaded. */
-export const PAPERS = { lena: { after: 'sent', station: 'wire' }, marina: { after: 'out', station: 'exit' }, tasos: { after: 'loaded', station: 'silo' } }, UNLOAD = 60;
+/** The two who have a paper: from when on, and the station that hands it out. UNLOAD: so many seconds beside Lena, and they have unloaded. */
+export const PAPERS = { lena: { after: 'sent', station: 'wire' }, marina: { after: 'out', station: 'exit' } }, UNLOAD = 60;
 export const standing = mem => !mem.entered ? 'wait' : !mem.red ? 'platform' : !mem.atSwitch ? 'red' : !mem.lamp ? 'switch' : 'stop';
 export const DONE = {
   road: { met: true, lena: 1 }, entry: { entered: true }, wire: { lena: 2, signs: ['ba', 'a ∪ b', 'a*', '(ba)*'], board: { n: 1, text: 'b*a*' }, tries: 1, sent: true, sheets: { lena: true } },
-  exit: { red: true, copied: true, out: true, sheets: { marina: true } }, switch: { atSwitch: true, lamp: true }, silo: { atStop: true, tasos: 2, fooled: 2, upto: 3, letter: true, loaded: true, sheets: { tasos: true } }, leave: { gone: true }
+  exit: { red: true, copied: true, out: true, sheets: { marina: true } }, switch: { atSwitch: true, lamp: true }, silo: { atStop: true, tasos: 2, fooled: 2, upto: 3, round: true, letter: true, loaded: true }, leave: { gone: true }
 };
 export function before(station) {
   const mem = {};

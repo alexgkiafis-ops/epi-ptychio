@@ -217,7 +217,7 @@ test('a question of a past exam that has been written counts there, and only the
   const p = createProgress({ save: createSave({ store: () => ({ getItem: () => null, setItem() {} }) }), courses: COURSES, maps: { k25: async () => skills } }), share = () => p.model('k25').exams.map(e => [e.id, +e.share.toFixed(3)]).filter(e => e[1]);
   await p.study('k25'); p.award('k25', 'june-1a'); assert.deepEqual([share(), p.model('k25').grade], [[['2026-06', .15]], 0]);
   for (const s of skills.SKILLS) p.won('k25', [s.id], { hard: 1, quiet: true });
-  const m = p.model('k25'); near(m.exams[0].share, .15 + .85 / 3, .001); near(m.exams[1].share, 1 / 3, .001); near(m.bar, (1 + 1 / 3) / 25, .001); near(m.grade, 10 / 3, .01);
+  const m = p.model('k25'); near(m.exams[0].share, .15 + .85 / 3, .001); near(m.exams[1].share, 1 / 3, .001); near(m.bar, (1 + 1 / 3) / (COURSES.k25.seats + COURSES.k25.way.length + 1), .001); near(m.grade, 10 / 3, .01);
   assert.deepEqual([m.paper.name, m.paper.points], ['Ιούνιος 2026', .15], 'the exam he is filling in'); near(m.paper.today, m.exams[0].share); assert.ok(m.paper.today >= m.paper.points, 'today he would not get less than what he has written');
   /* nobody is promised an award that no open place gives: only what can be won today is listed, and what he has */
   for (const [id, c] of Object.entries(COURSES)) {

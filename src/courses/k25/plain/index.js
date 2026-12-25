@@ -53,6 +53,7 @@ import { OPEN } from '../../../game/places.js';
 import { role } from '../../../people/cast.js';
 import { person } from '../../../people/people.js';
 import { createAnswer } from '../../../ui/answer.js';
+import { createExam } from '../../../ui/exam.js';
 import { collectBook, hasBook } from '../../../ui/books.js';
 import { button, row, word } from '../../../ui/pieces.js';
 import { clear as wideOpen, shut } from '../class/eyes.js';
@@ -97,7 +98,7 @@ export function createPlace(game) {
   /* ---------- People ---------- */
   const person_ = (id, at) => { const { look, ...o } = LOOKS[id]; return game.actor({ id, ...o, model: person(look), ...at, give: .1 }); };
   room.heard = (what, { x, z }) => game.sound(HEARD[what] ?? what, { x, z });
-  const riders = room.train.riders ?? {}, WHO = { granny: game.actor({ ...role('granny'), ...P.granny.bridge, give: .2 }), lena: mem.atSwitch && mem.sheets?.lena ? null : person_('lena', P.lena.platform), marina: mem.sheets?.marina ? null : person_('marina', P.marina), tasos: mem.sheets?.tasos ? null : person_('tasos', P.tasos.ramp),
+  const riders = room.train.riders ?? {}, WHO = { granny: game.actor({ ...role('granny'), ...P.granny.bridge, give: .2 }), lena: mem.atSwitch && mem.sheets?.lena ? null : person_('lena', P.lena.platform), marina: mem.sheets?.marina ? null : person_('marina', P.marina), tasos: mem.loaded ? null : person_('tasos', P.tasos.ramp),
     driver: room.train.driver ?? null, carter: P.carter ? person_('carter', P.carter) : null, reaper: P.reaper ? person_('reaper', P.reaper) : null, man: riders.man ?? null, lady: riders.lady ?? null }, granny = WHO.granny;
   /** Whoever looks out of the train, wherever it stands: seen from the road. */
   const looksOut = p => lower({ from: { get x() { return p().x - 1.4; }, y: 3.1, z: 9.3 }, at: { get x() { return p().x + .3; }, y: 3, z: 4.7 }, across: 4.6 }, .6), views = { driver: looksOut(() => P.driver), window: looksOut(() => P.window) };
@@ -166,13 +167,13 @@ export function createPlace(game) {
     try {
       if (!mem.drafts?.[name]) await tell(id, give);
       const got = await game.scene('sheet', async s => {
-        panel(null); paper = createAnswer(game, sheet, { reader: 'Η γιαγιά', beside: true, keep: kept => { mem.drafts = { ...mem.drafts, [name]: { kept } }; keep(); } });   /* whoever leaves by the menu finds it as it was */
+        panel(null); paper = sheet.machine ? createExam(game, sheet, sheet.machine) : createAnswer(game, sheet, { reader: 'Η γιαγιά', beside: true, keep: kept => { mem.drafts = { ...mem.drafts, [name]: { kept } }; keep(); } });   /* whoever leaves by the menu finds it as it was */
         paper.view = view;
-        try { return await paper.write(s, mem.drafts?.[name]?.kept); } finally { paper.remove(); paper = null; hung = null; }
+        try { const r = await paper.write(s, mem.drafts?.[name]?.kept); return sheet.machine ? { ...r, done: !!r } : r; } finally { paper.remove(); paper = null; hung = null; }
       }, { free: true });
       for (const w of got.wrong ?? []) if (w.skill) game.lost([w.skill], { spot: `sheet-${name}` });
       mem.drafts = { ...mem.drafts, [name]: { kept: got.kept } };
-      if (!got.done) { keep(); if (!key) { if (id === 'lena') did('unloaded'); await tell(id, L.LATER); } return false; }
+      if (!got.done) { keep(); if (PAPERS[id]) { if (id === 'lena') did('unloaded'); await tell(id, L.LATER); } return false; }
       if (key) mem[key] = true; else mem.sheets = { ...mem.sheets, [id]: true };
       keep(); if (award) game.award(award); if (seat) game.rescue(seat); if (skills.length) game.won(skills, { spot: `sheet-${name}`, hard: 2 });
       await tell(id, after);
@@ -423,7 +424,7 @@ export function createPlace(game) {
       seamless = !!how?.seamless; line.length = 0; talking = away = false; doing = paper = speaker = shown = framed = hung = last = null; exam.on = false; bench.on = bench.blows = null; bench.leaves = false; left = UNLOAD; walks.clear(); card.clear(); counts.clear(); for (const k in posts) delete posts[k];
       id = turn(mem); load();
       for (const b of BOOKS) room.book(b, !hasBook(game, b));
-      for (const [who, seat] of Object.entries(SEATS)) if (mem.sheets?.[who]) game.rescue(seat);   /* whoever left before they had finished talking. Nothing happens the second time */
+      for (const [who, seat] of Object.entries(SEATS)) if (who === 'tasos' ? mem.loaded : mem.sheets?.[who]) game.rescue(seat);   /* whoever left before they had finished talking. Nothing happens the second time */
       if (mem.entered) room.train.off(null, { now: true });
       move(true);
     },

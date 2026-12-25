@@ -25,7 +25,7 @@ const options = Object.fromEntries(process.argv.slice(3).filter(a => a.startsWit
 
 /** What waits, what is done and who is there. One question to GitHub */
 async function look() {
-  const refs = (await gitLater(['ls-remote', 'origin', `${HEADS}*`])).split('\n').filter(Boolean).map(l => l.split('\t')).map(([id, ref]) => [id, ref.slice(HEADS.length)]);
+  const refs = (await gitLater(['ls-remote', 'origin', `${HEADS}*`], { timeout: 7000 })).split('\n').filter(Boolean).map(l => l.split('\t')).map(([id, ref]) => [id, ref.slice(HEADS.length)]);
   const of = kind => refs.filter(([, r]) => r.startsWith(`${kind}/`)).map(([commit, r]) => ({ commit, id: r.slice(kind.length + 1) }));
   const alive = of('alive').map(({ id }) => { const [at, places] = id.split('.').map(Number); return { at, places, id }; }).filter(a => Math.abs(Date.now() - a.at) < STALE).sort((a, b) => b.at - a.at)[0] ?? null;
   return { alive, jobs: of('jobs'), done: of('done'), refs };
@@ -44,9 +44,10 @@ function known(command) {
 const NOTE = join(tmpdir(), 'epi-ptychio-turns', 'far.json');
 async function takes(command) {
   if (!known(command) || !quiet(['rev-parse', '--show-toplevel']) || !quiet(['remote', 'get-url', 'origin'])) return false;   /* a copy without git stays here */
-  /* Many ask at once: what one has heard holds for the others for a few seconds, and whoever hears yes has taken a place. */
+  /* Many ask at once: what one has heard holds for the others for a few seconds, and whoever hears yes has taken a place. Nobody there, or a bad line: asked again after five minutes,
+     so that nobody waits for GitHub before every run. */
   const note = o => { mkdirSync(dirname(NOTE), { recursive: true }); writeFileSync(NOTE, JSON.stringify(o)); };
-  try { const n = JSON.parse(readFileSync(NOTE, 'utf8')); if (Date.now() - n.at < (n.there ? 5e3 : 20e3)) { if (n.free > 0) note({ ...n, free: n.free - 1 }); return n.free > 0; } } catch { /* nobody has asked yet */ }
+  try { const n = JSON.parse(readFileSync(NOTE, 'utf8')); if (Date.now() - n.at < (n.there ? 5e3 : 300e3)) { if (n.free > 0) note({ ...n, free: n.free - 1 }); return n.free > 0; } } catch { /* nobody has asked yet */ }
   let free = 0, there = false;
   try { const { alive, jobs } = await look(); there = !!alive; free = alive ? alive.places + 1 - jobs.length : 0; } catch { /* no line */ }   /* one more than there are places: it is on its way while another one ends */
   note({ at: Date.now(), there, free: Math.max(0, free - 1) });

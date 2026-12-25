@@ -16,6 +16,8 @@
 .answer-sheet :is(.words,.lines,.bits){touch-action:pan-y}
 [data-hands=touch] .exam-sheet.answer-sheet{top:max(calc(.5rem + var(--goal,0px)),56px)}
 .answer-sheet .words .lit{background:var(--tag)}
+.answer-sheet .formula [data-id]{opacity:1}
+.answer-sheet[data-phase=read] .do .tell{font-size:1.28rem;font-weight:600}
 /* ---------- It is written: of the question only the line itself and what it asks are left ---------- */
 .exam-sheet.answer-sheet.bare:not([data-phase=read]) .words{display:none}
 .exam-sheet.answer-sheet:not([data-phase=read]) .words{grid-area:2/1/3/3;flex-flow:row wrap;align-items:baseline;gap:0 1.4rem;padding-bottom:.45rem;border-bottom:.1rem dashed rgba(42,32,24,.35)}
@@ -25,9 +27,6 @@
 .answer-sheet .lines .ink{color:var(--pen);font-weight:500}
 .answer-sheet .lines .pencil{color:#33333c;font-weight:500}
 .answer-sheet .lines .head{color:var(--pencil);font:400 1.5rem/1.2 Hand,Commissioner,system-ui,sans-serif;text-decoration:underline .08em}
-.answer-sheet .lines .aside{color:var(--pencil);font:400 1.5rem/1.2 Hand,Commissioner,system-ui,sans-serif}
-.answer-sheet .lines .aside b{color:var(--typed);font:600 .8em/1.3 Commissioner,system-ui,sans-serif}
-.answer-sheet .lines .ink+.aside{margin-top:.6rem}
 .answer-sheet .lines .slot{color:var(--pencil);border:.12rem dashed var(--pencil);background:rgba(255,212,94,.35);font-size:1.08rem}
 .answer-sheet .lines .new{animation:exam-write .45s steps(14)}
 .answer-sheet .lines em{display:block;color:var(--pen);font-style:normal;font-weight:500}
@@ -119,7 +118,8 @@
   .answer-sheet .lines{font-size:1.02rem;line-height:1.35;gap:.15rem}
   .answer-sheet .lines .rule{min-height:44px;font-size:1.35rem}
   .answer-sheet.told .tell{font-size:1.15rem;padding:0}
-  .answer-sheet:not(.told) .tell{display:none}
+  .answer-sheet:not(.told):not([data-phase=read]) .tell{display:none}
+  .answer-sheet[data-phase=read] .do .tell{font-size:1.05rem;line-height:1.3}
   .answer-sheet .asked{font-size:1.08rem}
   .answer-sheet .hint,.answer-sheet .do .why{font-size:.98rem;line-height:1.3}
   #ui .answer-sheet .bits button{min-height:44px;align-items:center;padding:.2rem .6rem .28rem;font-size:1rem;line-height:1.28}
