@@ -264,11 +264,11 @@ export function createPlace(game) {
   const lap = { x: 0, y: 0, z: 0, yaw: 0 };
   function rides({ id: by, on: goes }) {
     away = goes ? by : null;
-    if (by === 'train') room.train?.put?.(goes ? 'away' : 'stop'); else room.rope?.put?.(goes ? '' : stands(mem).row);
+    if (by === 'train') room.train?.put?.(goes ? 'away' : 'stop'); else room.rope?.away?.(goes);
     if (goes) { besides(); hops('granny', lap, { sits: 'knit', now: true }); } else hops('granny', beside()).then(() => { post = null; });
   }
-  /** On his left, as wide as the bench. In the cabin he may turn round, and she stays where she is. */
-  function besides() { const yaw = away === 'cable' ? -E : h.yaw; Object.assign(lap, { x: h.x + Math.cos(yaw) * 1.06, y: h.y, z: h.z - Math.sin(yaw) * 1.06, yaw }); }
+  /** On his left, as wide as the bench of the train. In the cabin he may turn round, and she stays on her side of it. */
+  function besides() { const { seat, seat2 } = room.rope ?? {}, cabin = away === 'cable' && seat2, yaw = cabin ? seat2.yaw : h.yaw; Object.assign(lap, { x: h.x + (cabin ? seat2.x - seat.x : Math.cos(yaw) * 1.06), y: h.y, z: h.z + (cabin ? seat2.z - seat.z : -Math.sin(yaw) * 1.06), yaw }); }
 
   /* ---------- The stations ---------- */
   const ctx = { game, mem, shared, room, P, WHO, hero: h, lines: L, views: VIEWS, keep, did, tell, ask, act, film, exam, lay, things, on, near, wrong, panel, button, row, word, busy, talking: () => talking, sides, sit, ring, rise, bench, sits: () => bench.on, hops, dress, walks, pause };
@@ -290,7 +290,7 @@ export function createPlace(game) {
     goal: now => mem.gone && !open() && !now.sits ? { ...L.SOFAR, text: L.SOFAR.goal, at: null, hint: L.IDLE.leave } : GOAL.leave(mem, now),
     async board() {
       if (!await sit() || !await ring()) return;
-      if (open()) { did('gone'); ride('cable', { start: 'cable', say: [...L.LEAVING.ride, L.LEAVING.cold].map((text, i) => ({ at: .1 + i * .2, who: granny, text })) }); return; }
+      if (open()) { did('gone'); ride('cable', { vehicle: room.rope.vehicle?.(), start: 'cable', say: [...L.LEAVING.ride, L.LEAVING.cold].map((text, i) => ({ at: .1 + i * .2, who: granny, text })) }); return; }
       bench.may = false;
       act(L.GOALS.leave.ride, async s => {
         game.sound('cable', h); room.rope.leave(1);
@@ -311,7 +311,7 @@ export function createPlace(game) {
   /** The whole place as mem has it, at once. */
   function dress() {
     const { cart, sacks, bridge, open: over, hold, ground, closed, row: hangs, lamps } = stands(mem);
-    room.cart?.put?.(cart); room.sacks?.put?.(sacks); room.bridge?.put?.(bridge, { now: true }); room.bridge?.open?.(over); room.crane?.hold?.(hold); room.ground?.put?.(ground); if (closed) room.ground?.close?.({ now: true });
+    room.cart?.put?.(cart); room.sacks?.put?.(sacks); room.bridge?.put?.(bridge, { now: true }); room.bridge?.open?.(over); room.crane?.hold?.(hold); room.ground?.put?.(ground); if (closed) room.ground?.close?.({ fast: true });
     room.rope?.put?.(hangs); room.rope?.door?.(!!mem.both); room.folk?.after?.(over, { now: true }); for (const [name, yes] of Object.entries(lamps)) room.lamp?.(name, yes);
     for (const [layer, plays] of [['hoist', mem.cart], ['shafts', mem.step], ['lift', mem.step > 2], ['cable', mem.both]]) game.audio.layer(layer, plays ? 1 : 0, .05);
   }

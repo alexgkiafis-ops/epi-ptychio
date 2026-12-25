@@ -13,7 +13,7 @@
      load, stop    a stone on his head is gone. Nobody can leave one lying about: whoever walks off with it keeps it
 
    createCrane     T = lines.CRANE[stage], stage = STAGE[mem.step]: 'pairs' 'middle' 'pieces'. The same for the crane, as rules on its board
-     the board     one for all three: B = lay(createSlab(game, null, { id: 'crane', x, z, y, face, beside, on: { write, panel } }), 'crane') at the point the bridge keeps for it. What stands on it is always
+     the board     one for all three: B = lay(createSlab(game, null, { id: 'crane', x, z, y, face, beside, on: { write, panel } }), 'crane') at room.slabAt, which the bridge keeps for it. What stands on it is always
                    board(mem.step, mem.rules?.text) of play.js: B.set(…, { now }) in load(), at the beginning of a step, and in the third step again as soon as the line of S says something (the lines of Y come out, T.second).
                    on.write: keepText(mem, 'rules', B.text()), keep()
      hello         before he may write, once per visit and only while the step has nothing written yet. pairs: T.hello at the board. middle: first the goal sends him to the edge (P.edge): there T.hello (a list with who
@@ -22,10 +22,11 @@
      writing       E at the board: B.write(). view: B.writing ? B.view : null. panel: ctx.panel(`crane ${…}`, () => B.panel()) in on.panel. A step away and the chalk is put down
      the lever     E at P.lever «Τράβα», also when lines are empty: then the crane stops where it does not know on, and that has a row as well (empty)
      building      act(lines.GOALS.crane.builds, …, views.gap): room.crane.lever(true), B.lock(true), the first time T of the table: lines.CRANE.alone (Δέσπω, when it takes the stones away). v = judge(B.rules(), stage) of
-                   check.js. await room.bridge.clear({ fast }), then for each of v.steps: B.shine(step.line), await room.bridge.step(step, { fast }). fast: () => s.skipped
-     wrong         as long as Σταύρος sits up there: await room.crane.dip(), and CRANE.dips[min(n, 3) − 1]. await room.bridge.fall(v.end), then Δέσπω: despo(stage, v) of play.js, and B.blame(v.line). n = ctx.wrong(`crane ${stage}`):
+                   check.js. await room.bridge.clear({ fast, over }), over: 'one', in the third step 'both'. Then for each of v.steps: B.shine(step.line), await room.bridge.step(step, { fast }). fast: () => s.skipped. While Σταύρος sits up there and the board is right: spare: true, the a
+                   of place 2 is left for his stone
+     wrong         as long as Σταύρος sits up there: await room.crane.dip(), and CRANE.dips[min(n, 3) − 1]. await room.bridge.fall(v.end, { fast }), then Δέσπω: despo(stage, v) of play.js, and B.blame(v.line). n = ctx.wrong(`crane ${stage}`):
                    the second time grandma after her: T.help.second, or T.help.line if the line it is about is the other one; from the third time on T.help.third. mem.tries counts every pull
-                   Then the bridge that is right already stands again: room.bridge.put(BUILT[mem.step], { now: false })
+                   Then the bridge that is right already stands again: room.bridge.put(BUILT[mem.step]), as soon as nobody looks at it any more (after what is said)
                    Row 'atLeast' is right all but one line: she says both her lines, changes it herself (v.fix), and it goes on as if he had written it
      right         keepText(mem, 'rules', B.text()) and did('step', mem.step + 1) as soon as it stands. pairs: his own hook comes down with the third a: await room.crane.down(), ctx.hops('stavros', …) off the stone,
                    T.done. middle: T.done. pieces: room.bridge.open(true), await room.cart.go('over') with views.gap, T.done, and the page of the notebook (notebook.js, if it is there)

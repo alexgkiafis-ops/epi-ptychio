@@ -50,7 +50,7 @@ export default async p => {
   const go = async (w, near = .5) => { await far(w); await p.go(w.x, w.z, { near }); }, onto = async (id, o, near = .45) => { const w = await where(id, o); p.still = await over(id); await go(w, near); p.still = false; await p.wait(.15); };
   const use = async id => { const s = await get(`(s => s && { x: s.who?.x ?? s.x, z: s.who?.z ?? s.z })(game.place.spots.find(s => s.id === '${id}'))`); if (s) await far(s); await p.wait(1.1); await p.use(id); };   /* whoever has just spoken answers again after a moment */
   const says = async (who, part) => { await use(who); await p.wait(.4); await quiet(); heard(part); };
-  const shuts = async (barrier, part, at, [right, ahead] = [0, 1]) => { await go(at, .6); await p.walk(right, ahead, 1.6); await p.wait(.4); await quiet(); heard(part ?? L.BARRIERS[barrier]); };
+  const shuts = async (barrier, part, at, [right, ahead] = [0, 1]) => { await go(at, .6); await p.walk(right, ahead, 1.6); await p.wait(.4); await quiet(); heard(part ?? [L.BARRIERS[barrier]].flat()[0]); };
   const again = async () => { await p.reload(); await p.begin(); await p.travel('k25/mountain'); await p.wait(1.5); await quiet(); };
 
   /** A paper from its first E to the last. With mistakes: a wrong piece first in every hole, and once it is put away and taken again. */
@@ -81,7 +81,7 @@ export default async p => {
     leave: async () => {
       await wants(L.GOALS.leave.board.text, true); await shot('cabin'); await use('cabin'); await p.wait(1.4); await wants(L.GOALS.leave.ring.text); await shot('sits'); ok('grandma sits beside him', await get(`Math.hypot(${P}.WHO.granny.x - game.hero.x, ${P}.WHO.granny.z - game.hero.z) < 2.5`));
       await p.act(); await p.wait(3); await shot('leaves'); for (let i = 0; i < 40 && await get(`game.name === 'k25/mountain'`); i++) { await quiet(); await p.wait(.5); if (i === 1) await shot('on-the-way'); } for (const line of [...L.LEAVING.ride, L.LEAVING.sleep].flat()) heard(line); ok('he wakes up in class', await get(`game.name === 'k25'`)); await p.wait(2); await shot('class');
-      await p.travel('k25/mountain'); await p.wait(1.5); await wants(L.SOFAR.goal); await shot('back'); await says('granny', L.SOFAR.granny);
+      await p.travel('k25/mountain'); await p.wait(1.5); await wants(L.SOFAR.goal); await shot('back'); await says('granny', L.IDLE.leave);
     }
   };
   const kit = { p, ok, way, wrong, L, STEPS, get, mem, goal, until, quiet, settle, asked: () => asked, heard, hears, showing, wants, shot, seen, go, use, onto, where, says, shuts, fill, again }, stray = {};

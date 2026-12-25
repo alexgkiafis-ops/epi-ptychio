@@ -2,8 +2,9 @@
    stands the ladder. Two machines read it and two lamps say what they found: ΙΣΟΡΡΟΠΕΙ has a stack and works, ΣΚΑΛΑ is dark. Three stations of the way as the header of index.js has them. They share the rope and
    the two drawings, so there is one deck(ctx) for all three, made by whichever comes first (ctx.things.cargo is there already then).
 
-   the rope        E at P.shelfB hangs a weight, at P.shelfA a cabin (await room.rope.hang('b')), at P.unhook the last one goes back (await room.rope.off()). It holds what the deck says. The word is room.rope.row, its last
-                   letter hangs at place 1. After each: keepText(mem, 'row', row), keep(). These spots are there from mem.mitsos on, but not while the board of the ladder has its turn, and not with mem.both
+   the rope        E at P.shelfB hangs a weight, at P.shelfA a cabin (room.rope.hang('b')), at P.unhook the last one goes back (room.rope.off()). Both from one place, P.stand, and 8 at most (false: it is full). The word is
+                   room.rope.row, at once, its last letter hangs at place 1. After each: keepText(mem, 'row', row), keep(). These spots are there from mem.mitsos on, but not while the board of the ladder has its turn,
+                   and not with mem.both. view, while he hangs: room.rope.frame, the lamps, the rope, the row, the three places and both drawings in one picture
    the machines    C = lay(createStacker(game, settle(CARGO, room.floors.cargo), { y, pile, … }), 'cargo'): C.feed(letter), C.unfeed(), C.put(word). D = lay(createMany(game, settle(LADDER, room.floors.stairs), …), 'stairs'):
                    D.lamps([…]), the circles where the word has led its lanterns. D lies under the dust and is still until mem.lamp. In the same frame the lamps: lamps(row, mem.lamp) of play.js → room.lamp(name, on)
    what he sees    When nothing has been hung for about two seconds: Μήτσος says lines.ROPE.sees[rope(row, mem.lamp).row] of check.js. Not the same one twice in a row, and never while something is on its way.
