@@ -54,22 +54,22 @@ test('words stay over a head for three seconds and longer for more of them, nine
   assert.ok(stay('α'.repeat(100)) <= 9000);
 });
 
-test('with nobody on the line there is nothing; alone there is the count; from two on there is the field', () => {
+test('without a line there is nothing; with one there are the count and the field, also for whoever is alone', () => {
   const p = page();
   p.chat.with(null);
   assert.ok(p.sign.hidden && p.box.hidden); assert.equal(p.chat.open(), false);
   p.chat.with(0);
-  assert.ok(!p.sign.hidden && !p.box.hidden); assert.equal(p.count.textContent, '1', 'himself included'); assert.ok(p.sign.classList.contains('alone'));
-  assert.equal(p.chat.open(), false, 'nobody to write to');
+  assert.ok(!p.sign.hidden && !p.box.hidden); assert.equal(p.count.textContent, '1', 'himself included');
+  assert.equal(p.chat.open(), true, 'he may write also when he is alone'); p.type('είναι κανείς εδώ;'); p.key('Enter'); assert.deepEqual(p.wrote.splice(0), ['είναι κανείς εδώ;']);
   p.chat.with(3);
-  assert.equal(p.count.textContent, '4'); assert.ok(!p.sign.classList.contains('alone')); assert.match(p.sign.attributes['aria-label'], /4/);
+  assert.equal(p.count.textContent, '4'); assert.match(p.sign.attributes['aria-label'], /4/);
   assert.equal(p.chat.open(), true); assert.equal(p.chat.writing, true); assert.equal(document.activeElement, p.field, 'the field has the keyboard');
   assert.equal(p.chat.open(), false, 'it is open already');
   assert.deepEqual(p.marks, [null, 0, 3], 'the page is told, to make room for the count');
   /* The others leave, or the line breaks, in the middle of a word: he keeps his field, for the rest of the word would be keys of the game. Sent to nobody, it waits for him. */
   p.type('πες μου'); p.chat.with(0); p.chat.with(null);
   assert.equal(p.chat.writing, true); assert.ok(p.sign.hidden && !p.box.hidden); p.key('Enter');
-  assert.deepEqual(p.wrote, []); assert.equal(p.chat.writing, false); assert.ok(p.box.hidden, 'and now there is nothing of it'); p.chat.with(1); p.chat.open(); assert.equal(p.field.value, 'πες μου');
+  assert.deepEqual(p.wrote, []); assert.equal(p.chat.writing, false); assert.ok(p.box.hidden, 'and now there is nothing of it'); p.chat.with(0); p.chat.open(); assert.equal(p.field.value, 'πες μου');
 });
 
 test('it does not open in a scene, under a sheet or behind a menu', () => {

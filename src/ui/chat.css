@@ -6,14 +6,12 @@
 .online,.chat{will-change:transform}
 
 /* ---------- How many play now ---------- */
-/* A pigeon and a number, himself included, beside the signs for the log and the book. With somebody else there it carries the key that opens
-   the field. The sign that the sound is off stands one further to the left. */
+/* A pigeon and a number, himself included, beside the signs for the log and the book. It carries the key that opens the field. The sign that the sound is off stands one further to the left. */
 #ui .online{position:absolute;top:max(.6rem,env(safe-area-inset-top));right:calc(max(.6rem,env(safe-area-inset-right)) + 4.3rem);display:flex;align-items:center;gap:.4rem;margin:0;padding:.35rem .45rem .45rem .5rem;background:var(--ink);pointer-events:none;transition:opacity .15s}
 #ui[data-tome] .online{right:calc(max(.6rem,env(safe-area-inset-right)) + 8.6rem)}
 .online .pic{height:1.3rem}
 .online b{min-width:.75rem;font:700 1.45rem/.9 var(--big);text-align:center}
 .online kbd{height:1.3rem;min-width:1.3rem;margin-left:.05rem;font-size:1.05rem;background:none;color:var(--dim);box-shadow:inset 0 0 0 .1rem var(--line)}
-.online.alone kbd{display:none}
 #ui[data-with] .mute{right:calc(max(.6rem,env(safe-area-inset-right)) + 10.9rem)}
 #ui[data-with][data-tome] .mute{right:calc(max(.6rem,env(safe-area-inset-right)) + 15.2rem)}
 
@@ -76,7 +74,7 @@
 [data-hands=touch] .online .pic{height:20px}
 [data-hands=touch] .online b{font-size:22px}
 [data-hands=touch] .online::after{content:'';position:absolute;inset:-3px}
-#ui[data-hands=touch][data-screen=play] .online:not(.alone){pointer-events:auto}
+#ui[data-hands=touch][data-screen=play] .online{pointer-events:auto}
 #ui[data-hands=touch] .online.down{background:var(--yellow);color:var(--ink)}
 #ui[data-hands=touch][data-with] .mute{right:var(--e)}
 @media not all and (max-aspect-ratio:1/1){

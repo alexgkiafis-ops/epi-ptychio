@@ -3,13 +3,14 @@
    to one line of LETTERS letters before it is shown. Style: chat.css.
 
    createChat({ sign, count, box, list, write, field, left, send, label, on, can, hands, most, mark, sound }) → {
-     with(n)      so many OTHERS play now. null: there is no line to them, and nothing of this is seen. 0: he is alone, and only
-                  the count is there, himself included. From 1 on he can write. Whoever writes at that moment keeps his field: it would
-                  shut in the middle of a word, and the rest of the word would be keys of the game. Sent to nobody, it waits for him
+     with(n)      so many OTHERS play now. null: there is no line to them, and nothing of this is seen. The count has himself
+                  in it, and he can write also while he is alone (the user, 25/12/2026: «it should always be available»). Whoever writes at
+                  the moment the line breaks keeps his field: it would shut in the middle of a word, and the rest of the word would be keys
+                  of the game. What cannot be sent then waits for him
      line({ id, name, text, mine })   somebody has written. id: as over() has it. It stands in the box for SEEN ms after the last line that came, with the few
                   before it, and then the box goes quietly. The last LINES are kept for whoever opens it
      open()       he writes now: the field has the keyboard, and all the lines that are kept stand over it and scroll.
-                  → true if it opened. false: nobody else plays, can() says no (a scene, a sheet, a menu), or it is open already
+                  → true if it opened. false: there is no line, can() says no (a scene, a sheet, a menu), or it is open already
      close(drop, torn)  the field is put away. What he had typed waits for the next time, unless drop. torn: not by him. What he goes
                   on typing for a moment is nothing then, and no key of the game
      writing      true while he writes
@@ -52,7 +53,7 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
   };
   const send_ = () => {
     const text = tidy(field.value);
-    if (text && !(n >= 1)) { sound('back'); return api.close(); }   /* they have gone meanwhile: it waits */
+    if (text && n === null) { sound('back'); return api.close(); }   /* the line has broken meanwhile: it waits */
     if (text && on.write?.(text) === false) {
       clearTimeout(slow); left.textContent = 'Λίγο πιο αργά'; sound('back'); slow = setTimeout(() => { slow = 0; counted(); }, SLOW);
       return;
@@ -67,8 +68,7 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
       mark(n);
       if (n === null) return;
       count.textContent = String(n + 1);
-      sign.classList.toggle('alone', n < 1);
-      sign.setAttribute('aria-label', n < 1 ? 'Παίζεις μόνος τώρα' : `Παίζετε ${n + 1} τώρα. Γράψε στους άλλους`);
+      sign.setAttribute('aria-label', `${n < 1 ? 'Παίζεις μόνος τώρα' : `Παίζετε ${n + 1} τώρα`}. Γράψε στους άλλους`);
     },
     line({ id = null, name, text, mine = false } = {}) {
       text = tidy(text);
@@ -90,7 +90,7 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
       if (!mine && !writing && can() && now - heard > 1500) { heard = now; sound('hover'); }
     },
     open() {
-      if (writing || !(n >= 1) || scene || !can()) return false;
+      if (writing || n === null || scene || !can()) return false;
       writing = true;
       box.classList.add('open');
       field.value = draft; counted();
