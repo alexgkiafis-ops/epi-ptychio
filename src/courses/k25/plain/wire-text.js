@@ -4,10 +4,12 @@
      SIGNS             the six signs, as they stand on the tiles       MOST   so many of them are the most he can write
      may(text, sign)   does this sign make sense behind that text? Only a bracket that closes nothing does not: everything else may be wrong, and he is told what is
      half(text)        the tree of src/theory/regex.js for the rails, also of half a text. null: a piece that is still missing
-     reply(text)       → { kind, word }     'right' · 'unread', word: which fault: 'open' 'star' 'or' · or the shortest word on which his own and the rule of the station differ: 'extra' he makes a train
-                       that is not let in, and trains that are let in and he does not make: 'empty' the one without wagons, 'bba' the one that has just come in, 'cargo' 'people' only one kind, 'other'
+     reply(text)       → { kind, word }     'right' · 'unread', word: which fault: 'open' 'star' 'or' · or one word on which his own and the rule of the station differ. First what he makes and nobody
+                       lets in, the shortest: 'extra'. Then what is let in and he does not make: 'bba', the train that has just come in, or the shortest one: 'cargo' 'people' only one kind of
+                       wagon, 'other'. The one without wagons, 'empty', only when nothing else is missing: it is the strangest of all, and 85 of 100 wrong texts lack it
+     hint(text, n)     what grandma adds when he is wrong for the n-th time: null, or which of L.WIRE.hints: 0 the star of the passengers, unless he has it already, 1 the goods, 2 all of it
      next(text)        the sign that comes next in b*a*, 'back' if the last one has to go first, null when it stands there       tidy(text)   as the exam prints it */
-import { differ } from '../../../theory/automata.js';
+import { accepts, product, shortest, words } from '../../../theory/automata.js';
 import { parse, print, toNFA } from '../../../theory/regex.js';
 
 const AB = ['a', 'b'];
@@ -41,11 +43,13 @@ const FAULTS = { open: 'open', star: 'star', side: 'or' };
 export function reply(text) {
   let tree;
   try { tree = parse(text, AB); } catch (e) { return { kind: 'unread', word: FAULTS[e.kind] ?? 'open' }; }
-  const d = differ(RULE, toNFA(tree, AB));
-  if (!d) return { kind: 'right', word: null };
-  const w = d.word;
-  return { kind: d.b ? 'extra' : !w ? 'empty' : w === 'bba' ? 'bba' : /^a+$/.test(w) ? 'cargo' : /^b+$/.test(w) ? 'people' : 'other', word: w };
+  const his = toNFA(tree, AB), extra = shortest(product(his, RULE, 'minus'));
+  if (extra !== null) return { kind: 'extra', word: extra };
+  if (!accepts(his, 'bba')) return { kind: 'bba', word: 'bba' };
+  const left = words(product(RULE, his, 'minus'), 2), word = left.find(w => w) ?? left[0];
+  return word === undefined ? { kind: 'right', word: null } : { kind: !word ? 'empty' : /^a+$/.test(word) ? 'cargo' : /^b+$/.test(word) ? 'people' : 'other', word };
 }
+export const hint = (text, n) => n < 2 ? null : Math.min(2, Math.max(n - 2, signs(text).join('').startsWith('b*') ? 1 : 0));
 
 export function next(text) { const t = signs(text).join(''); return t === SHORT ? null : SHORT.startsWith(t) ? SHORT[t.length] : 'back'; }
 export const tidy = text => { try { return print(parse(text, AB)); } catch { return SHORT; } };
