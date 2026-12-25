@@ -37,7 +37,7 @@ export const SAYS = {
   got: ['Άνοιξέ το, τώρα ή όποτε θέλεις.', 'Άγγιξέ το για να ανοίξει. Αλλιώς πάτα το μικρό κόκκινο βιβλίο, πάνω δεξιά.'],
   there: ['Άνοιξέ το σε αυτή τη σελίδα.', 'Άγγιξέ το για να ανοίξει εκεί.']
 };
-const STAY = 9000, READ = 4000, CALM = 600, TICK = 200, AHEAD = 4000;   /* ms a slip stays, after which it has been read, of silence before it comes, between two looks, after which the book is fetched once he has it */
+const STAY = 9000, READ = 4000, CALM = 600, TICK = 200, AHEAD = 4000, STILL = 800;   /* ms a slip stays, after which it has been read, of silence before it comes, between two looks, after which the book is fetched once he has it, and that he has stood when it is made ready */
 const ui = () => document.getElementById('ui');
 
 export const hasTheBook = hasBag;
@@ -169,11 +169,13 @@ export function tellPage(game, station) {
 
 export function attach(game) {
   const { won } = game, button = ui().querySelector('.tomekey');
-  const fetched = setInterval(() => { if (hasTheBook()) { clearInterval(fetched); setTimeout(soon, AHEAD); } }, TICK);
+  /* Made ready while nothing moves that he looks at: before he begins, in the pause, while a line waits for him, or when he has stood still for a moment. */
+  let still = 0; const quiet = () => ['title', 'menu'].includes(game.mode) || still >= STILL && (game.mode === 'play' || !!game.ui.waiting);
+  const fetched = setInterval(() => { if (hasTheBook()) { clearInterval(fetched); setTimeout(() => soon({ quiet, busy: () => game.pace?.rest(1.5) }), AHEAD); } }, TICK);
   game.won = (ids, o) => { const r = won(ids, o), station = BY_ITSELF[`${game.name}/${o?.spot}`]; if (station) tellPage(game, station); return r; };
   let told = false;   /* he has seen the card, or it is on its way */
   const look = () => {
-    const his = hasTheBook();
+    const his = hasTheBook(); still = (game.motor?.speed ?? 0) < .05 ? still + TICK : 0;
     if (button && button.hidden === his) { button.hidden = !his; ui().toggleAttribute('data-tome', his); }
     if (!his || keep.card()) told = his;
     else if (!told) { told = true; present(game, SAYS.title, '', SAYS.got, seen => { if (seen) keep.carded(); else told = false; }); }

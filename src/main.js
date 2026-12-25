@@ -682,7 +682,7 @@ async function start() {
     }
     return best;
   }
-  const pace = Object.assign(createPace({ show: step => view.setLines(LINES[step]), cost, back() { settings.lines = 'auto'; keep(); } }), {
+  const pace = Object.assign(createPace({ show: step => view.setLines(LINES[step]), cost, back() { settings.lines = 'auto'; settings.slow++; keep(); }, fine() { if (settings.slow) { settings.slow = 0; keep(); } } }), {
     fps: 0, count: 0, span: 0,
     /** The number at the top left (F3). */
     beat(dt) {

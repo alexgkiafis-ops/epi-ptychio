@@ -2,13 +2,14 @@
    prototype, with its markup, its measures and its numbers. Look: held.css. Its leaves are cut once and for all (leaves.js), so every page has the same number on every screen: two pages
    where there is room, one where there is not. It lies in a shadow root on one element in #ui: no rule of the game comes in and none of these goes out.
 
-     hold({ at, start, left, sound, shut }) → { host, ready, paper(), picture(), show(), hide(), go(at), close() }
+     hold({ at, start, left, sound, shut, trial }) → { host, ready, paper(), picture(), show(), hide(), go(at), close() }
        at      where it opens: 'automata', 'automata#run/3' (keep.js), or '' for where he was: in the same visit the very page, as he left it, and else the page that was kept. Whoever
                has never read anything gets the title page. A chapter he was reading already opens at the very page too
        start   the chapter to which «Άρχισε το διάβασμα» leads him then, for what he has before him
        left    where he had been reading, when the game opens another chapter for him: «Πίσω» leads there
        sound(name)     'page' when a leaf turns, and what the exercises say of themselves        shut()   he wants to put it away: Esc, B, «Κλείσε», the back button of a phone. Nothing has
                        happened yet: whoever holds the book does the rest
+       trial   nobody is going to read it: it is only laid out, and leaves nothing behind (warm.js)
        host    its element in #ui
        ready   a promise: the pages are laid out, with their letters and everything that works on them. Broken when the chapter could not be downloaded
        paper() → { left, top, width, height, span, side } | null     where the paper lies in the window, in pixels of CSS. span: how many pages are seen. side: if it is one, 0 for the left
@@ -77,7 +78,7 @@ const normal = s => s.toLocaleLowerCase('el').normalize('NFD').replace(/\p{M}/gu
 const wasRead = n => { const at = addressOf(n), { id, at: section } = parse(at); return keep.turned(at) || !!section && keep.read(id).has(section); };
 let before = null;   /* as he left it the last time in this visit: { n, restore, history } */
 
-export function hold({ at = '', start = '', left = '', sound = () => {}, shut = () => {} } = {}) {
+export function hold({ at = '', start = '', left = '', sound = () => {}, shut = () => {}, trial = false } = {}) {
   const ui = document.getElementById('ui'), host = document.createElement('div'), root = host.attachShadow({ mode: 'open' }), offs = [], opened = new Map();
   host.className = 'held'; host.inert = true; root.innerHTML = `<style>${SHEETS.join('\n')}</style>${PAGE}`;
   const $ = q => root.querySelector(q), on = (el, type, fn, o) => { el.addEventListener(type, fn, o); offs.push(() => el.removeEventListener(type, fn, o)); };
@@ -306,7 +307,7 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
 
   /* ---------- It comes, and it goes ---------- */
   /* The back button of a phone puts the book away, and not the game. Its step in the history stays for the next time: taking it back would be one more step back. */
-  if (!history.state?.vivlio) history.pushState({ ...history.state, vivlio: 1 }, '');
+  if (!trial && !history.state?.vivlio) history.pushState({ ...history.state, vivlio: 1 }, '');
   on(window, 'popstate', () => close());
   const close = () => { if (!gone) shut(); };
   function show() {
@@ -316,7 +317,7 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
   }
   function hide() {
     if (gone) return;
-    if (laid) before = { n: focusPage, restore: scrolls(), history: historyStack };
+    if (laid && !trial) before = { n: focusPage, restore: scrolls(), history: historyStack };
     gone = true; revision++; clearInterval(readTimer); picture.stop(); if (drawer.open) drawer.close();
     for (const off of offs) off();
     live.forEach(l => l.remove()); live = []; opened.clear(); forget();
