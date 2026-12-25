@@ -3,7 +3,7 @@
    Many run on one computer, so Chrome gets a hard limit on its memory (as in cap.sh) and on its life: if the tool that opened it
    is killed, it does not stay behind for ever. Where there is no systemd it runs without them. */
 import { spawn, spawnSync } from 'node:child_process';
-import { readFileSync, rmSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -39,11 +39,14 @@ const capped = (memory, command) => {
 let signals = false;
 const heed = () => { if (!signals) for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(s, () => process.exit(1)); signals = true; };
 
+/* Where there is a graphics card it draws, without being asked: a run takes 27 s instead of 95 and leaves the processor to the others (25/12/2026).
+   STUDY_GPU=0 turns it off. A weak computer (fps.mjs, play.mjs --slow) says gpu: false itself. */
+const CARD = process.env.STUDY_GPU ? process.env.STUDY_GPU !== '0' : process.platform !== 'linux' || existsSync('/dev/dri/renderD128');
 /** gpu: use the graphics card. cores: '0,1' pins Chrome to those processor threads. phone: a touch screen with fine pixels, no mouse.
     memory: what all of Chrome may use together. One tab of the game needs about half a GB.
     lines: how sharp the game draws. It begins with 'sharp' for the players, and without a graphics card that is four times the work, so the tools
     look at 'normal' unless they are told otherwise. null: whatever the game itself decides. */
-export async function launch({ gpu = false, cores = null, width = 1280, height = 720, phone = false, lines = 'normal', flags = [], memory = '2G' } = {}) {
+export async function launch({ gpu = CARD, cores = null, width = 1280, height = 720, phone = false, lines = 'normal', flags = [], memory = '2G' } = {}) {
   const profile = await mkdtemp(join(tmpdir(), 'study-chrome-'));
   const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--mute-audio', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--hide-scrollbars', '--force-device-scale-factor=1', `--window-size=${width},${height}`,
