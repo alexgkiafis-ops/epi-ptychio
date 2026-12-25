@@ -7,12 +7,17 @@ import { test } from 'node:test';
 import { BRIDGES, PAGE, bridge, word } from '../src/courses/k25/mountain/notebook.js';
 import { JUN26_2A, JUN26_2B } from '../src/courses/k25/mountain/papers.js';
 import { EXAMS } from '../src/courses/k25/skills/exams.js';
-import { SKILLS } from '../src/courses/k25/skills/index.js';
+import * as MAP from '../src/courses/k25/skills/index.js';
+import { SHEETS } from '../src/courses/k25/sheets/list.js';
+import { COURSES } from '../src/game/places.js';
+import { createProgress } from '../src/game/progress.js';
+import { createSave } from '../src/game/save.js';
 import { accepts as reads, differ as same } from '../src/theory/automata.js';
 import { accepts, differ, intersect, isEmpty, parse, terminals, words } from '../src/theory/grammar.js';
 import { parse as regex, toNFA } from '../src/theory/regex.js';
 import { upTo } from '../src/theory/words.js';
 import { blank, open, sheetProblems } from '../src/ui/marking.js';
+import { notes } from '../src/ui/sheet.js';
 
 const AB = ['a', 'b'], ABC = ['a', 'b', 'c'], BOTH = [JUN26_2A, JUN26_2B], bare = t => t.replace(/\\([|*])/g, '$1').replace(/\s+/g, ' ').trim();
 const gaps = s => s.parts[0].gaps, right = g => bare(g.choices.find(c => c.ok).text), wrong = (g, text) => { const c = g.choices.find(c => !c.ok && bare(c.text) === text); assert.ok(c, `no such wrong piece: ${text}`); return c.why; };
@@ -24,7 +29,7 @@ const when = (order, f) => w => { const n = counts(w, order); return !!n && f(..
 const sum = w => [...w].every((c, i) => !i || w[i - 1] <= c) && of(w, 'b') === of(w, 'a') + of(w, 'c');
 
 test('nothing is missing in any of them, and each mistake names a skill of the map', () => {
-  const known = new Set(SKILLS.map(s => s.id));
+  const known = new Set(MAP.SKILLS.map(s => s.id));
   for (const s of BOTH) { assert.deepEqual(sheetProblems(s), [], s.title); for (const [id, g] of Object.entries(gaps(s))) assert.ok(known.has(g.skill), `${s.title} ${id}: ${g.skill}`); }
 });
 
@@ -188,6 +193,20 @@ test('the page: it has everything of every row, the piece of the rule that is ye
     const outer = arches(r).map(a => { const [x, y] = halves(a.pairs[0]), v = a.over && !a.over[1] ? a.over[0] : 'S'; return `${x}${v}${y}`; }); assert.deepEqual([...items[i].matchAll(/<i>(.*?)<\/i>/g)].map(m => m[1]), outer, r.name);
   }
   for (const tag of ['ul', 'li', 'p', 'span', 'svg', 'g', 'h3', 'header', 'b', 'i', 'mark']) assert.equal(html.match(new RegExp(`<${tag}[ >]`, 'g')).length, html.match(new RegExp(`</${tag}>`, 'g')).length, tag);
+});
+
+/* ----- hung into the game: lines in files of others (the head of notebook.js), so it is skipped until they are there ----- */
+test('the page is written into the notebook by its name, as an area of its own', { skip: !MAP.pages(MAP.skill('exam-grammar-answer')).some(([name]) => name === PAGE.id) && 'src/courses/k25/skills/index.js does not have it yet' }, async t => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const told = [], p = createProgress({ save: createSave({ store: () => ({ getItem: () => null, setItem() {} }) }), courses: COURSES, maps: { k25: async () => MAP }, tell: m => told.push(m) }); await p.study('k25'); p.went('k25', 'k25/coast');
+  p.note('k25', PAGE.id); p.note('k25', 'grammar-outside-in'); assert.equal(told[0].title, BRIDGES.name);
+  const model = p.model('k25'), at = model.notes.findIndex(a => a.area === BRIDGES.name); assert.deepEqual(model.notes[at].items.map(i => i.id), [PAGE.id]); assert.equal(model.notes.length, 2);
+  assert.ok(notes(model, at).includes(PAGE.sheet)); assert.ok(!notes(model, 1 - at).includes('class="bridges"'));
+});
+test('both papers are found again under «Πρόοδος», and count for June 2026', { skip: !Object.hasOwn(SHEETS, 'june-2a') && 'src/courses/k25/sheets/list.js does not have them yet' }, async () => {
+  for (const [s, q] of [[JUN26_2A, '2α'], [JUN26_2B, '2β']]) {
+    assert.equal((await SHEETS[s.id].load()).sheet, s); assert.deepEqual(COURSES.k25.written[s.id], { exam: '2026-06', points: EXAMS['2026-06'].points[q] / 100, needs: EXAMS['2026-06'].needs[q] }); assert.equal(s.points, `${EXAMS['2026-06'].points[q]} μονάδες`);
+  }
 });
 
 /* ----- every word as the script has it ----- */
