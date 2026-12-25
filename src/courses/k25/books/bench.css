@@ -72,7 +72,7 @@
 .reader .ways .hot b{background:var(--yellow)}
 .reader .ways .hot .wire{color:var(--no)}
 
-@media(max-width:560px){
+@container (max-width:30rem){
   .reader .own .keys-of{gap:.3rem}
   #ui .reader .own .keys-of button{padding-inline:.45rem}
   #ui .reader .own .keys-of .one{font-size:1.12rem}

@@ -5,7 +5,7 @@
 
      collectBook(game, id) → true the first time   it goes into the notebook, on its sheet «Βιβλία», with a sound, and a slip on the
                   screen says so and offers to open it at once: key B, or a press on the slip. The slip goes by itself
-     openBook(game, id)     opens it on the spot: the game stands still behind it, and Esc or «Πίσω» goes straight back to the game
+     openBook(game, id)     opens it on the spot: the game stands still behind it, and Esc, B or «Κλείσε» goes straight back to the game
      slip(title, open, says) → away()   the slip itself, for whoever has something else to open: the book of the course (src/book/ingame.js). title: HTML. says: the line under it,
                             [with keys, under a finger]. away() takes it back, if it is still there
      hasBook(game, id)      is it on the shelf? For whether it still lies there, and for grandma's own shelf

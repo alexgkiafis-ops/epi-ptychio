@@ -3,7 +3,7 @@
 
      Addresses are relative to where they stand: up is '' on the first page of the book and '../' in a chapter. 'dfa-design/#memory' is a section, 'lexiko/' the glossary.
      PARTS      [name, what it is about, points]
-     sheet({ mode, up, part, chapter, section, main, thumb })     the whole sheet          running(…)  thumb(back, next, up)  turn(back, next, up)
+     sheet({ up, part, chapter, section, main, thumb })           the whole sheet          running(…)  thumb(back, next, up)  turn(back, next, up)
      contents(CHAPTERS, { read, solved, lived, here, up, plan })        read: id → 'all' | 'some' | 'none', solved: id → how many, lived: id → boolean, here: { id, at }
                                                                   plan: [{ number, id, part, title }…], chapters that are not written yet: grey, and nothing to press
      lexicon({ terms, signs }, chapters, up)      chapterOf(chapter, back, next, up)      nameOf(chapter) → '5 · Πώς βρίσκω τις καταστάσεις'
@@ -17,9 +17,9 @@ export const heading = title => { let out = '', from = 0; for (const { 0: f, ind
 export const nameOf = c => `${c.number} · ${c.short}`;
 const name = c => maths(nameOf(c)), link = (id, up) => `${up}${id}/`;
 
-export const running = ({ mode = 'page', up = '', part = '', chapter = '', section = '' }) => `<header class="running"><a class="home" href="${up || './'}" data-go="" aria-label="Τα περιεχόμενα του βιβλίου"><i class="seal"></i><span>Κ25</span></a>
+export const running = ({ up = '', part = '', chapter = '', section = '' }) => `<header class="running"><a class="home" href="${up || './'}" data-go="" aria-label="Τα περιεχόμενα του βιβλίου"><i class="seal"></i><span>Κ25</span></a>
 <p class="where">${part ? `<span class="in-part">${maths(part)}</span>` : ''}<span class="in-chapter">${chapter ? maths(chapter) : 'Το βιβλίο'}</span><span class="in-section"${section ? '' : ' hidden'}>${heading(section)}</span></p>
-<button class="find" type="button" aria-label="Ψάξε μια λέξη στο βιβλίο"><i></i></button>${mode === 'game' ? '<button class="to-game" type="button"><kbd>Esc</kbd><span class="long">Πίσω στο παιχνίδι</span><span class="short">Κλείσε</span></button>' : ''}<button class="theme" type="button" aria-label="Σκούρο ή ανοιχτό χαρτί"><i></i></button><i class="read-line" aria-hidden="true"></i></header>`;
+<button class="find" type="button" aria-label="Ψάξε μια λέξη στο βιβλίο"><i></i></button><button class="theme" type="button" aria-label="Σκούρο ή ανοιχτό χαρτί"><i></i></button><i class="read-line" aria-hidden="true"></i></header>`;
 
 export const turn = (back, next, up = '../') => `<nav class="turn" aria-label="Το προηγούμενο και το επόμενο κεφάλαιο">${back ? `<a class="key back" href="${link(back.id, up)}"><small>Πίσω</small><span>${name(back)}</span></a>` : ''}${next ? `<a class="key next" href="${link(next.id, up)}"><small>Επόμενο</small><span>${name(next)}</span></a>` : ''}</nav>`;
 export const thumb = (back, next, up = '../') => `<nav class="thumb" aria-label="Γύρισμα">${back ? `<a class="key back" href="${link(back.id, up)}" aria-label="Πίσω: ${safe(nameOf(back))}"><i class="i-back"></i><span><small>Πίσω · </small>${back.number}</span></a>` : '<span></span>'}<a class="key all" href="${up || './'}" data-go=""><i class="i-all"></i><span>Περιεχόμενα</span></a>${next ? `<a class="key next" href="${link(next.id, up)}" aria-label="Επόμενο: ${safe(nameOf(next))}"><span><small>Επόμενο · </small>${next.number}</span><i class="i-next"></i></a>` : '<span></span>'}</nav>`;

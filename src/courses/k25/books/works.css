@@ -53,7 +53,7 @@
 .reader .twins-of b.off{background:#f3b7a8;color:#8c1d10}
 .reader .twins{min-height:16rem}
 .reader .twins .said{min-height:3em}
-@media (max-width:480px){
+@container (max-width:30rem){
   .reader .stacker-of{grid-template-columns:1fr auto}
   .reader .stacker-of .run-of{grid-column:1/-1;margin-top:.6rem}
   .reader .cut-of{padding-left:0}

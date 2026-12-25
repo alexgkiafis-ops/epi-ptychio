@@ -1,10 +1,11 @@
-/* Where the book lies over the game, the rules of the game end. Both call things .title, .note, .label or .ask, and «#ui button» is stronger than anything the book says. So before
-   it is shown every rule of the game that is on the page gets «but not inside the book» behind it. That weighs nothing (:where), so between the rules of the game nothing changes.
-   What comes later, with a place or with a sheet of the exam, gets it at the next opening. A browser that does not know the sign leaves the rule as it was.
+/* On the pages of the book of the course the rules of the game end. Both call things .title, .note, .label or .ask, and «#ui button» is stronger than anything the book says. So
+   before it is shown every rule of the game that is on the page gets «but not on the pages of the book» behind it. That weighs nothing (:where), so between the rules of the game
+   nothing changes. What comes later, with a place or with a sheet of the exam, gets it at the next opening. A browser that does not know the sign leaves the rule as it was.
+   The pages are whatever is inside .vivlio-in (src/ui/folio.js puts it round them). The open book itself, its cover and its tabs, is a thing of the game and outside.
 
-     fence()                      all style sheets of the page, without those of the book
+     fence()                      all style sheets of the page, without those of the book (.vivlio) and of the open book that holds it (.folio)
      fenced('.a, .b::before')     → the same selectors, each with it, in front of ::before. No page needed */
-const OUT = ':not(:where(.vivlio-desk *))', done = new WeakSet();
+const OUT = ':not(:where(.vivlio-in *))', done = new WeakSet();
 
 export function fenced(text) {
   let deep = 0, end = -1, out = '', from = 0;   /* end: where the name of a part of an element begins, such as ::before */
@@ -22,7 +23,7 @@ export function fenced(text) {
 function rules(list) {
   for (const r of list) {
     if (!r.selectorText) { if (r.cssRules) rules(r.cssRules); }   /* @media and the like */
-    else if (!r.selectorText.includes('.vivlio')) r.selectorText = fenced(r.selectorText);
+    else if (!/\.vivlio|\.folio/.test(r.selectorText)) r.selectorText = fenced(r.selectorText);
   }
 }
 export function fence() {

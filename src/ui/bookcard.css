@@ -43,9 +43,6 @@
 :where([data-hands=keys]) .volume:hover{transform:translateY(-.25rem)}
 #ui .volume:focus-visible{outline:.2rem solid var(--yellow);outline-offset:.35rem}
 
-/* Over the game, under a finger: the way back needs no name of a key, and without it stands in one line on a phone held upright. (.vivlio: fence.js lets it in.) */
-#ui[data-hands=touch] .vivlio .to-game kbd{display:none}
-
 /* The volumes he has found, under it and smaller. */
 .shelf.small{gap:1.1rem 1.4rem;margin-top:1.9rem}
 #ui .shelf.small button{width:11.5rem;min-height:13.5rem;padding:1.1rem .9rem 1rem 1.5rem;box-shadow:inset .6rem 0 0 #9f241d,inset -.25rem -.25rem 0 #e9d9ae,.35rem .35rem 0 rgba(0,0,0,.4)}
@@ -84,7 +81,7 @@
 #ui[data-hands=touch] .tomekey{top:calc(var(--t) + 100px);right:var(--e);width:44px;height:44px;padding:0;justify-content:center}
 #ui[data-hands=touch][data-screen=play] .tomekey{pointer-events:auto}
 [data-hands=touch] .tomekey .pic{height:26px}
-#ui[data-hands=touch] .tomekey.down{background:var(--yellow)}
+#ui[data-hands=touch] .tomekey.down,#ui[data-tome-comes] .tomekey{background:var(--yellow)}
 #ui[data-hands=touch][data-tome] .mute{top:calc(var(--t) + 150px);right:var(--e)}
 @media(max-aspect-ratio:1/1){
   /* Held upright it stands in the row of the other two, and the line of the goal leaves room for it. */
@@ -93,8 +90,3 @@
   [data-hands=touch][data-tome] .goal:not(.open){max-width:calc(100% - var(--l) - var(--e) - 152px)}
   #ui[data-hands=touch][data-tome] .goal.open .now{max-width:calc(100% - var(--e) - 152px + var(--l))}
 }
-/* On its way, the first time: the same paper that comes. */
-#ui .tome-wait{position:fixed;inset:0;z-index:60;display:grid;place-content:center;justify-items:center;gap:1rem;background:#fbf4e3;color:#1c1208;font-size:1.2rem;font-weight:600}
-.tome-wait .seal{width:3.4rem;height:3.4rem;border:.4rem solid #e0a82e;border-radius:50%;animation:turns 1.2s ease-in-out infinite alternate}
-@keyframes turns{to{transform:scale(.8);opacity:.6}}
-@media(prefers-reduced-motion:reduce){.tome-wait .seal{animation:none}}
