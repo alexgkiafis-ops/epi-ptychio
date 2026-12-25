@@ -25,7 +25,7 @@
 import { PIGEON_SCALE, POSES } from '../config.js';
 import { circle, floorAt, move, body as solid } from '../engine/physics.js';
 import { avatar } from '../player/avatar.js';
-import { GRAVITY, GRIP, RUN, act, motor, push, shove } from '../player/motor.js';
+import { DASH, GRAVITY, GRIP, HEIGHT, RUN, act, motor, push, shove } from '../player/motor.js';
 import { MOVES } from '../player/moves.js';
 import { EVERY, unpack } from './line.js';
 import { createReader } from './reader.js';
@@ -40,7 +40,9 @@ const INSIDE = .6, LENS = .42, PICK = .5;   /* metres between two who stand in e
 const WIDE = .3, TALL = 1.6, DEEP = .12, HIGH = 2.2;   /* m: how wide and tall he is for whoever bumps into him, how far in him one is no more outside, and how far over him it is another floor */
 const PUSH = 3.4, TOUCHES = .06, STRAIGHT = .5, NEAR = 3;   /* m/s of both while one pushes the other. m between them. How straight one has to go at him (a cosine). m between them, by the word of the other, beyond which he cannot mean it: he is somewhere else by now */
 const THROWN = 5.5, UP = 4.4, SITS = .6, DOWN = 1, WORD = .6, SAFE = 4500, TELLS = 250;   /* a knock: m/s along the ground and upwards, s that he sees stars, that this is shown before his own word of it has to come, and that it may be late. ms in which he cannot be knocked over once more, and that it is said */
-const REACH = 7, HARDEST = 12, FLIES = 2 * UP / GRAVITY;   /* m that he may have run on, in his own game, since he was hit in the other's, the m/s with which he is brought down at the right spot all the same, and s in the air */
+const BEND = .3, REACH = 7, HARDEST = RUN * DASH;   /* s in which his flight is bent to where he really comes down. m that he may have run on, in his own game, since he was hit in the other's, and the m/s with which he is brought down at the right spot all the same: no more than he sprints himself */
+/** m/s upwards for whoever is knocked over, up m over the floor already: he never gets higher than he jumps by himself. So nobody is thrown to where he could not go: over a gate that is shut, or out of the land. */
+const lift = up => Math.min(UP, Math.sqrt(Math.max(0, 2 * GRAVITY * (HEIGHT - up))));
 const STUCK = .4, LEAVES = 700, PULL = 8, THERE = .04;  /* s that one pushes somebody against a wall until one is let through. ms that it is said where one has left him, how quickly he makes up for what he is behind, and m that are no difference */
 const CALM = .3, OWN = .5, WAITS = 1.8, HOME = 5, QUICK = 4;   /* s that he has to stand there, and s after the last push: from then on he may have gone somewhere by himself, and by then he has to be where he was left. Then his own word counts, and what is still between fades away: so quickly, and with so many m/s at most */
 const SEATS = ['seat', 'sat', 'nap', 'doze'], CHAIR = .3;   /* in the class everybody has the same chair, each in his own world: there too only one is drawn */
@@ -103,7 +105,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       const was = all.get(id);
       if (was && what === 'in') { was.name = more[2] ?? ''; if (was.style !== more[0]) { was.style = more[0]; was.a?.paint(was.style); } return; }
       if (was) drop(was);
-      if (what === 'in') { all.set(id, { id, style: more[0], name: more[2] ?? '', trail: [], off: null, lag: null, s: null, on: false, firm: false, shoved: false, pred: null, up: 0, wall: circle(0, 0, WIDE, 0, 1, { tag: 'player', cam: false }), m: motor(0, 0), a: null, reader: null, speed: 0, far: Infinity, took: -Infinity, seen: -Infinity, heard: 0, hit: null, hurts: false, walks: false, own: null }); asked = 0; }
+      if (what === 'in') { all.set(id, { id, style: more[0], name: more[2] ?? '', trail: [], off: null, lag: null, s: null, on: false, firm: false, shoved: false, pred: null, up: 0, wall: circle(0, 0, WIDE, 0, 1, { tag: 'player', cam: false }), m: motor(0, 0), a: null, reader: null, speed: 0, far: Infinity, took: -Infinity, seen: -Infinity, heard: 0, hit: null, went: false, hurts: false, walks: false, own: null }); asked = 0; }
       return;
     }
     const v = all.get(what);
@@ -125,14 +127,23 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
 
   /** Somebody who is not where his own word says. x, y, z: where he is seen. He is pushed (at: when last), or has been knocked over (fly, until then at least; told: his own word speaks of it),
       or his own word counts again (over) and dx, dy, dz is what is left between the two (gone: measured already). */
-  const guess = s => Object.assign(solid(s.x, s.y, s.z, WIDE, TALL), { stuck: 0, calm: 0, at: 0, fly: false, over: false, gone: false, dx: 0, dy: 0, dz: 0 });
+  const guess = s => Object.assign(solid(s.x, s.y, s.z, WIDE, TALL), { stuck: 0, calm: 0, at: 0, fly: false, bends: null, over: false, gone: false, dx: 0, dy: 0, dz: 0 });
   /** One step of whoever has been knocked over here, as it goes in his own game (drive() with «hurt»): through the air, and then he slides a little. */
   function flies(p, dt) {
     const u = Math.hypot(p.vx, p.vz), f = p.down && u ? Math.max(0, u - GRIP * dt) / u : 1;
     p.vx *= f; p.vz *= f; move(place.world, p, dt, GRAVITY); p.down ||= p.grounded;
   }
   /** Where he will lie: his own game brings him down there. */
-  function lands(p) { const q = { ...p, touching: [] }; for (let i = 0; i < 60 && !(q.down && !q.vx && !q.vz); i++) flies(q, 1 / 60); return { x: q.x, z: q.z }; }
+  function lands(p) { const q = { ...p, touching: [] }; for (let i = 0; i < 180 && !(q.down && !q.vx && !q.vz); i++) flies(q, 1 / 60); return { x: q.x, z: q.z }; }
+  /** Somebody at b, thrown that way (x, z) with v m/s. */
+  const thrown = (b, x, z, v) => Object.assign(solid(b.x, b.y, b.z, b.r, b.h), { vx: x * v, vz: z * v, vy: lift(b.y - b.ground), grounded: false, down: false });
+  /** With how many m/s that way (x, z) he comes to lie nearest to the spot. It is tried out over the ground that is really there: off an edge he flies longer than on the flat, and by a formula he shot over all the ramps of the hill. */
+  function aims(b, x, z, to) {
+    let best = 0, miss = Infinity;
+    const tries = v => { if (v < 0 || v > HARDEST) return; const q = lands(thrown(b, x, z, v)), d = Math.hypot(q.x - to.x, q.z - to.z); if (d < miss - .01) { miss = d; best = v; } };
+    for (let v = 0; v <= HARDEST; v++) tries(v); for (const d of [.5, .25, .12]) { const v = best; tries(v - d); tries(v + d); }
+    return best;
+  }
 
   const walls = [], along = { x: 0, z: 0, hard: false };
   const says = { whom: 0, to: null, hard: false, leaves: false }, spot = { x: 0, z: 0 };
@@ -155,8 +166,8 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
         /* He goes before him the way he runs, and not the way they touch: so he does not slip off to the side. */
         const p = v.pred ??= guess(s), x = p.x, z = p.z;
         if (want.dash && m.hurry > .5 && time > v.up) {
-          Object.assign(p, { fly: true, down: false, told: false, over: false, gone: false, until: time + DOWN * 1000, vx: want.x / asked * THROWN, vz: want.z / asked * THROWN, vy: UP, grounded: false });
-          v.up = time + SAFE; v.firm = false; m.hurry = 0; knocked = { v, until: time + TELLS, to: lands(p) }; bang({ x: s.x, z: s.z });
+          Object.assign(p, { fly: true, down: false, told: false, over: false, gone: false, until: time + DOWN * 1000, vx: want.x / asked * THROWN, vz: want.z / asked * THROWN, vy: lift(s.y - v.m.body.ground), grounded: false, bends: null }); p.to = lands(p);
+          v.up = time + SAFE; v.firm = false; m.hurry = 0; knocked = { v, until: time + TELLS, to: p.to }; bang({ x: s.x, z: s.z });
           continue;
         }
         p.vx = want.x * PUSH; p.vz = want.z * PUSH;
@@ -177,7 +188,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
     const it = knocked?.v ?? held ?? left?.v ?? null;
     says.whom = it?.pred ? it.id : 0; says.hard = !!knocked; says.leaves = !knocked && !held && !!left; says.to = says.whom ? Object.assign(spot, knocked?.to ?? { x: it.pred.x, z: it.pred.z }) : null;
     const by = free ? pushed(b, time, asked > .1) : null;
-    if (by?.hard) { push(m, by.x, UP, by.z); act(m, 'hurt', { secs: SITS }); safe = time + SAFE; } else if (by) shove(m, by.x, by.z);
+    if (by?.hard) { push(m, by.x, lift(b.y - b.ground), by.z); act(m, 'hurt', { secs: SITS }); safe = time + SAFE; } else if (by) shove(m, by.x, by.z);
     return walls.length ? walls : null;
   }
   /** How fast somebody pushes him now, or knocks him over (hard), and which way, in m/s. Or null. goes: he wants to go somewhere himself. What counts is the newest word of them, and not where they are drawn: he is to feel it soon. */
@@ -188,16 +199,16 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       const s = v.trail.at(-1), h = v.hit;
       v.hit = null;
       if (h && time >= safe && Math.abs(h.y - b.y) <= 1.5 && Math.hypot(h.x - b.x, h.z - b.z) <= REACH) {
-        /* Through the air to where the other sees him lie, less what he slides once he is down. */
-        const dx = h.to.x - b.x, dz = h.to.z - b.z, far = Math.hypot(dx, dz) || 1, v = Math.min(HARDEST, GRIP * (Math.sqrt(FLIES * FLIES + 2 * far / GRIP) - FLIES));
+        /* To where the other sees him lie. If that is right beside the other it is no such spot: a page that is still open from before 25/12/2026 says where he stood. */
+        const old = Math.hypot(h.to.x - h.x, h.to.z - h.z) < 1, dx = old ? Math.sin(h.yaw) : h.to.x - b.x, dz = old ? Math.cos(h.yaw) : h.to.z - b.z, far = Math.hypot(dx, dz) || 1, v = old ? THROWN : aims(b, dx / far, dz / far, h.to);
         along.x = dx / far * v; along.z = dz / far * v; along.hard = true;
         return along;
       }
       if (!my || s?.whom !== my || time - v.heard > LOST || Math.abs(s.y - b.y) > 1.5 || Math.hypot(s.x - b.x, s.z - b.z) > NEAR) continue;
       const sin = Math.sin(s.yaw), cos = Math.cos(s.yaw);
       if (s.hard) continue;
-      /* To where the other has him, and on from there for as long as his word is old. Let go, to that very spot, unless he goes away himself. */
-      if (s.leaves && goes) continue;
+      /* To where the other has him, and on from there for as long as his word is old. Let go, to that very spot, unless he goes away himself: then that is over, also when he stands again. */
+      if (!s.leaves) v.went = false; else if (v.went ||= goes) continue;
       const age = s.leaves ? 0 : Math.min(.25, (time - v.heard) / 1000), run = s.leaves ? 0 : PUSH, dx = s.to.x + sin * PUSH * age - b.x, dz = s.to.z + cos * PUSH * age - b.z;
       if (s.leaves && Math.hypot(dx, dz) < .01) continue;
       x += sin * run + dx * PULL; z += cos * run + dz * PULL; n++;
@@ -217,7 +228,11 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
     const p = v.pred, held = { ...s, x: p.x, y: p.y, z: p.z };
     if (v.shoved) { p.fly = p.over = p.gone = false; p.calm = 0; return { ...held, act: 'reel' }; }
     if (p.fly) {
-      const more = (p.until - time) / 1000; p.told ||= s.doing === 'hurt'; if (dt > 0) flies(p, dt);
+      const more = (p.until - time) / 1000, w = v.trail.at(-1); p.told ||= s.doing === 'hurt'; if (dt > 0) flies(p, dt);
+      /* The first word of his that he flies says where he really was when he was hit. His own game throws him from there to that spot as well as it can: where he then comes down is worked out here in the same way, and the rest
+         of his flight goes there. Else he would come down here, and slide to the true place while he sits. */
+      if (!p.bends && w.doing === 'hurt') { const b = solid(w.x, w.y, w.z, WIDE, TALL), dx = p.to.x - b.x, dz = p.to.z - b.z, far = Math.hypot(dx, dz) || 1, end = lands(thrown(b, dx / far, dz / far, aims(b, dx / far, dz / far, p.to))); p.bends = { secs: BEND, x: (end.x - p.to.x) / BEND, z: (end.z - p.to.z) / BEND }; }
+      if (p.bends?.secs > 0) { const t = Math.min(dt, p.bends.secs); p.bends.secs -= t; p.x += p.bends.x * t; p.z += p.bends.z * t; }
       if (more > 0 || more > -WAITS && (p.told ? s.doing === 'hurt' && s.part < 2 : more > -WORD)) return { ...held, x: p.x, y: p.y, z: p.z, act: 'idle', doing: 'hurt', part: p.down ? 2 : 0 };
       p.fly = false; p.over = true;
     } else if (!p.over) {
@@ -242,8 +257,9 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       const to = v.off + LATE, slip = dt * 1000 * SLIDE;
       v.lag = v.lag === null || Math.abs(to - v.lag) > STOPPED ? to : v.lag + Math.max(-slip, Math.min(slip, to - v.lag));
       const was = v.s; let s = v.trail.length ? between(v.trail, time - v.lag) : null;
-      /* Not a word of somebody who was on his way: he stands, and if that was in mid air he comes down first. */
-      const still = time - v.heard - SILENT; if (s && still > 0 && !['idle', 'frozen', 'thaw'].includes(s.act) && !s.doing) s = { ...s, act: 'idle', y: s.y - Math.max(0, s.y - v.m.body.ground) * Math.min(1, still / 150) };
+      /* Not a word of somebody who was on his way: he stands, and if that was in mid air he comes down first. From no higher than one jumps: what he runs over may be there in his world only. And nobody hangs there with his stars for minutes because his line has died. */
+      const still = time - v.heard - SILENT, up = s ? s.y - v.m.body.ground : 0;
+      if (s && still > 0 && (s.doing ? s.doing === 'hurt' && still > LOST : !['idle', 'frozen', 'thaw'].includes(s.act))) s = { ...s, act: 'idle', doing: null, y: up > 0 && up < LOW ? s.y - up * Math.min(1, still / 150) : s.y };
       if (s) { if (s.doing === 'hurt' && !v.hurts) v.up = Math.max(v.up, time + SAFE); v.hurts = s.doing === 'hurt'; }   /* whoever it was: his own game lets nobody else do it now */
       if (!steps) v.shoved = false;
       /* His line has stopped for a moment, and now all of it comes at once: he runs there, quickly, and does not hop. */

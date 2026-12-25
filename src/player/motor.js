@@ -27,7 +27,7 @@ export { phase } from './moves.js';
 /** Speeds that match the animation, so the feet do not skate. */
 export const RUN = 6.4 * PIGEON_SCALE;
 /** Whoever is in a hurry (want.dash) is so many times as fast, a moment later. */
-const DASH = 1.7;
+export const DASH = 1.7;
 export const HEIGHT = .95 * PIGEON_SCALE, AIR = .5;
 export const GRAVITY = 8 * HEIGHT / AIR ** 2, LIFT = GRAVITY * AIR / 2;
 
