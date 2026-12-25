@@ -12,7 +12,7 @@ const S = { phase: .3, ...gait(.58), bounce: 1, swagger: 1, swing: 1 };
 const numbers = q => Object.values(q).flat();
 
 test('every pose of docs/engine.md exists, and gives a whole body at any moment', () => {
-  assert.deepEqual(NAMES, ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show']);
+  assert.deepEqual(NAMES, ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show', 'mow', 'wipe', 'stoop']);
   const q = blank();
   for (const name of NAMES) for (let p = 0; p < 200; p++) {
     POSE[name](q, p / RATE, S);
@@ -811,4 +811,62 @@ test('aboard: whoever is carried stands exactly there, over no floor and through
   const w = send(a, 6, 5, { run: true });
   await null;
   assert.ok(w.there === true && near(a, 6, 1, 5), `sent away, she walks from where she was: ${where(a)}`);
+});
+
+/* ---------- The scythe (wear.js), the pose that goes with it, and whoever carries the sheaves ---------- */
+test('who mows goes on with every stroke, and a foot on the ground stays where it is: the right one steps while the blade goes back, the left one before it comes', () => {
+  for (const leg of [.3, .58, .9]) {
+    const g = gait(leg), q = blank(), style = { ...S, ...g }, n = Math.round(g.mow * RATE), step = g.speed.mow * g.mow; let lifts = { fL: 0, fR: 0 };
+    assert.equal(n, g.mow * RATE, 'a stroke is a whole number of poses'); assert.ok(g.mow >= 1 && g.mow <= 3 && step > .08 && step < .4, `legs of ${leg} m: ${g.mow} s, ${step} m`);
+    for (let i = 0; i < n * 4; i++) {
+      const t = i / RATE / 4, at = {}; POSE.mow(q, t, style); const up = { fL: q.fL[1], fR: q.fR[1] }, tool = [...q.tool]; for (const f of ['fL', 'fR']) at[f] = q[f][2] * leg + g.speed.mow * t;
+      assert.ok(!(up.fL > 0 && up.fR > 0), `both feet in the air at ${t}`); assert.equal(tool[5], 1); assert.ok(tool[1] > .015 && tool[1] < .15, `the blade is ${tool[1]} of its length over the ground`);
+      POSE.mow(q, t + 1 / RATE / 4, style);
+      for (const f of ['fL', 'fR']) { if (up[f] > 0) lifts[f]++; else if (q[f][1] === 0) assert.ok(Math.abs(q[f][2] * leg + g.speed.mow * (t + 1 / RATE / 4) - at[f]) < 1e-9, `${f} skates at ${t}`); }
+      /* the blade goes round from his right to his left while he pulls, and back the other way, higher */
+      const next = q.tool; if (Math.atan2(next[0], next[2]) > Math.atan2(tool[0], tool[2]) + .05) assert.ok(tool[1] < .04, `it cuts at ${tool[1]} of its length over the ground`);
+    }
+    for (const f of ['fL', 'fR']) assert.ok(lifts[f] > 0 && lifts[f] < n * 4 * .25, `${f} is in the air for ${lifts[f]} of ${n * 4}`);
+    POSE.idle(q, 1, style); assert.equal(q.tool[5], 0, 'no other pose says where it is');
+  }
+});
+
+test('a scythe: both hands at its two grips, the blade flat over the ground and far from his legs. On his shoulder when he walks, beside him on its blade when he stands', async () => {
+  painted();
+  const { person } = await import('../src/people/people.js'), V = () => new THREE.Vector3();
+  for (const build of ['student', 'thin', 'round', 'short', 'broad']) {
+    const p = person({ species: 'dog', build, extras: ['straw', 'scythe'], seed: 3 }), j = p.joints, at = n => j[n].getWorldPosition(V()), grip = s => j.tool.localToWorld(V().fromArray(p.tool.grips[s]));
+    const blade = () => [0, .5, 1].map(k => j.tool.localToWorld(V().set(p.tool.far * k, 0, -.16 * p.tool.far * k * k)));
+    assert.ok(p.triangles <= 700, `${build}: ${p.triangles} triangles`); assert.equal(p.root.children.filter(o => o.isMesh).length, 2); assert.ok(p.tool.long > .5 * p.tall && p.tool.long < .8 * p.tall, 'made to his measure');
+    assert.ok(grip('L').distanceTo(grip('R')) > .15 * p.tall, 'two grips');
+    for (let i = 0; i < 6 * RATE; i++) {
+      p.strike('mow', i / RATE); p.root.updateMatrixWorld(true); if (i < 4) continue;
+      for (const s of ['L', 'R']) assert.ok(at('prop' + s).distanceTo(grip(s)) < .012, `${build}: his ${s} hand is ${(at('prop' + s).distanceTo(grip(s)) * 100).toFixed(1)} cm from its grip at pose ${i}`);
+      for (const b of blade()) { assert.ok(b.y > .012 && b.y < .2, `${build}: the blade is ${(b.y * 100).toFixed(1)} cm over the ground at pose ${i}`); for (const f of ['footL', 'footR', 'shinL', 'shinR', 'hips']) assert.ok(Math.hypot(b.x - at(f).x, b.z - at(f).z) > .45, `${build}: the blade is at his ${f} at pose ${i}`); }
+      assert.ok(at('propL').y > at('propR').y, 'the left hand has the upper grip');
+    }
+    /* its heel goes round him: to his right, before him, to his left */
+    const sides = new Set(); for (let i = 0; i < 3 * RATE; i++) { p.strike('mow', i / RATE); const h = j.tool.position; assert.ok(h.z > 0, 'never behind him'); sides.add(Math.sign(Math.round(h.x * 2))); } assert.equal(sides.size, 3);
+    /* and from one thing to the next it never goes through the ground: he stops, talks, wipes his brow, walks back and begins again */
+    let t = 0; for (const [pose, secs] of [['idle', 1], ['talk', 2], ['wipe', 3], ['walk', 2], ['idle', .5], ['mow', 2], ['walk', 1], ['mow', 1], ['idle', 1]]) for (let i = 0; i < secs * RATE; i++, t++) {
+      p.strike(pose, i / RATE); p.root.updateMatrixWorld(true);
+      for (const b of blade()) assert.ok(b.y > -.01, `${build}, ${pose}: the blade is ${(-b.y * 100).toFixed(1)} cm in the ground at pose ${i}`);
+      if (i > 5) assert.ok(at('propR').distanceTo(grip('R')) < .012, `${build}, ${pose}: his right hand let go of it at pose ${i}`);
+      if (i > 6 && pose === 'walk') assert.ok(j.tool.position.y > p.tall * .5, 'on his shoulder'); if (i > 10 && pose === 'idle') assert.ok(j.tool.position.y < .05 && j.tool.position.x < 0, `on the ground at his right: ${j.tool.position.toArray().map(v => v.toFixed(2))}`);
+    }
+  }
+  /* a bird has no hands for it, and nobody without one has the joint */
+  assert.equal(person({ species: 'crow', extras: ['scythe'] }).tool, null); assert.equal(person({ species: 'dog' }).joints.tool, undefined);
+});
+
+test('who stoops with something in his arms takes it down to the ground and up again, and who wipes his brow has his own wrist at it', async () => {
+  painted();
+  const { person } = await import('../src/people/people.js'), V = () => new THREE.Vector3();
+  for (const build of ['student', 'thin', 'round', 'short', 'broad']) {
+    const p = person({ species: 'rabbit', build, extras: ['straw'] }), load = new THREE.Object3D(), y = t => { for (let i = 0; i <= t * RATE; i++) p.strike('stoop', i / RATE, { carry: true }); return p.hold.position.y; }; p.hold.add(load);
+    const up = y(0), down = y(.75), again = y(1.7); assert.ok(down < up * .45 && down > 0, `${build}: from ${up.toFixed(2)} m to ${down.toFixed(2)}`); assert.ok(Math.abs(again - up) < .03, 'and up again');
+    p.hold.remove(load); for (let i = 0; i <= 1.2 * RATE; i++) p.strike('wipe', i / RATE); p.root.updateMatrixWorld(true);
+    const hand = p.joints.handL.getWorldPosition(V()), head = p.joints.head.getWorldPosition(V()); assert.ok(hand.y > head.y + p.measures.S * .3 && hand.y < head.y + p.measures.S, `${build}: his wrist is ${(hand.y - head.y).toFixed(2)} m over his chin`); assert.ok(Math.abs(hand.x) < p.measures.S * .5 && hand.z > 0, 'before his face');
+    for (let i = 0; i <= 2 * RATE; i++) p.strike('wipe', 3 + i / RATE); p.root.updateMatrixWorld(true); assert.ok(p.joints.handL.getWorldPosition(V()).y < head.y, 'and down again');
+  }
 });
