@@ -17,6 +17,8 @@ import { SEP25_1B } from './papers.js';
 const tall = (w, h) => w <= h, VIEWS = {
   waits: { from: { x: 14.5, y: 3.6, z: -13.5 }, at: { x: 11, y: 2, z: 4 }, across: 25 }, comes: (w, h) => tall(w, h) ? { from: { x: 17, y: 19, z: -20 }, at: { x: 17, y: 1, z: -3 }, across: 17 } : { from: { x: 17, y: 13.4, z: -17.4 }, at: { x: 17, y: 1, z: -3.2 }, across: 24 },
   marina: { from: { x: 49.8, y: 3.3, z: 9.5 }, at: { x: 45, y: 2.4, z: 6.4 }, across: 5 }, other: { from: { x: 18.2, y: 6, z: 18.2 }, at: { x: 25.4, y: 2.2, z: 4.6 }, across: 15 },
+  /* hers: Marina on her suitcase, and behind her the train as the signal reads it: a, b, b */
+  hers: { from: { x: 19.8, y: 3.4, z: 19.6 }, at: { x: 24.6, y: 2.3, z: 10 }, across: 8 },
   /* beside the paper: the drawing lies in the right half */
   paper: (w, h) => w > h ? { from: { x: 5, y: 17.6, z: 30.6 }, at: { x: 5, y: 1, z: 17.4 }, across: 32 } : { from: { x: 14, y: 20, z: 31 }, at: { x: 14, y: 1, z: 20 }, across: 15 }
 };

@@ -59,8 +59,12 @@ import { clear as wideOpen, shut } from '../class/eyes.js';
 import { createRide } from '../land/ride.js';
 import { ENDS } from '../sofar.js';
 import * as L from './lines.js';
-import { DONE, GOAL, PAPERS, STATIONS, UNLOAD, keepText, standing, steady, turn } from './play.js';
+import { GOAL, PAPERS, UNLOAD, keepText, standing, steady, turn } from './play.js';
 import { createRoom } from './room.js';
+import { createEntry, createExit } from './signal.js';
+import { createSilo } from './silo.js';
+import { createSwitch } from './switch.js';
+import { createWire } from './wire.js';
 
 const near = (a, b, r) => !!a && !!b && Math.hypot(a.x - b.x, a.z - b.z) < r, E = Math.PI / 2;
 /* The three of this region. In class they sit at 'loop', 'union' and 'pump' of class/seats.js, in the same clothes. */
@@ -81,11 +85,8 @@ const HEARD = { a: 'wagon-a', b: 'wagon-b', step: 'step-stone' };
    higher, and what is spoken of stands clear of it. */
 let onTop = () => false;
 const lies = (w, h) => w > h && h < 480, lower = ({ at, ...shot }, by) => (w, h) => ({ ...shot, at: lies(w, h) ? { ...at, y: at.y + (onTop() ? by : -by) } : at });
-const VIEWS = { train: lower({ from: { x: 34.5, y: 6.4, z: 33 }, at: { x: 17.5, y: 2.9, z: 3 }, across: 22 }, 2), light: lower({ from: { x: 29.4, y: 3.6, z: 10 }, at: { x: 25.2, y: 5, z: 5.4 }, across: 5 }, 1) };
-
-/* Every station that is there. One that is not yet is skipped (24/12: as long as they are being built). */
-const FILES = import.meta.glob(['./signal.js', './wire.js', './switch.js', './silo.js'], { eager: true });
-const MAKE = { entry: ['signal', 'createEntry'], wire: ['wire', 'createWire'], exit: ['signal', 'createExit'], switch: ['switch', 'createSwitch'], silo: ['silo', 'createSilo'] };
+/* ditch: far in the west the rails go over the water on bare beams, and on to the Mountain. There nobody walks */
+const VIEWS = { ditch: lower({ from: { x: -90, y: 4.2, z: 12 }, at: { x: -103, y: 2.2, z: 2 }, across: 12 }, 1), train: lower({ from: { x: 34.5, y: 6.4, z: 33 }, at: { x: 17.5, y: 2.9, z: 3 }, across: 22 }, 2), light: lower({ from: { x: 29.4, y: 3.6, z: 10 }, at: { x: 25.2, y: 5, z: 5.4 }, across: 5 }, 1) };
 
 export function createPlace(game) {
   const { mem, shared } = game, h = game.hero, keep = () => game.keep(), room = createRoom(game), { scene, world, points: P } = room, spots = [], ui = document.getElementById('ui');
@@ -277,12 +278,12 @@ export function createPlace(game) {
     goal: () => GOAL.road(),
     talk: {
       granny: () => { tell('granny', onPlatform() ? L.IDLE.platform : L.IDLE.road); },
-      lena() { mem.met = true; tell(null, L.ROAD.lena, { shows: [null, VIEWS.light, things.entry] }).then(() => did('lena', Math.max(1, mem.lena ?? 0))); }
+      lena() { mem.met = true; tell(null, L.ROAD.lena, { shows: [null, VIEWS.light, room.views.signalIn] }).then(() => did('lena', Math.max(1, mem.lena ?? 0))); }
     },
     update(dt, time, who, mine) {
       if (!mine || mem.met || road.on || h.z > 57.5 || !near(granny, h, 5)) return;
       if (h.z < 30) return void did('met');   /* he has run past her: the train and the light he sees by himself */
-      road.on = true; tell('granny', L.ROAD.bridge, { shows: [null, VIEWS.train] }).then(() => { road.on = false; did('met'); });
+      road.on = true; tell('granny', L.ROAD.bridge, { shows: [VIEWS.ditch, VIEWS.train] }).then(() => { road.on = false; did('met'); });
     }, load() { road.on = false; }
   };
   /** The last station. As long as the next region is not there the train leaves with him all the same, and he falls asleep in it: he wakes up in class. Whoever comes back finds it at the stop. */
@@ -299,9 +300,7 @@ export function createPlace(game) {
       });
     }
   };
-  /** Not there yet: it says so to us, and is done after two seconds. */
-  const skipped = id => { let t = 0; return { goal: () => ({ text: `(Λείπει ο σταθμός ${id}: περνάμε στον επόμενο)`, want: null, why: null, at: null }), update(dt, time, who, mine) { if (mine && !talking && (t += dt) > 2) { Object.assign(mem, structuredClone(DONE[id]), { sheets: { ...mem.sheets, ...DONE[id].sheets } }); keep(); t = 0; load(); } } }; };
-  const S = Object.fromEntries(STATIONS.map(id => { const [file, make] = MAKE[id] ?? [], built = FILES[`./${file}.js`]?.[make]; return [id, id === 'road' ? road : id === 'leave' ? leave : built ? built(ctx) : skipped(id)]; }));
+  const S = { road, entry: createEntry(ctx), wire: createWire(ctx), exit: createExit(ctx), switch: createSwitch(ctx), silo: createSilo(ctx), leave };
   for (const s of Object.values(S)) spots.push(...(s.spots ?? []).map(quietly));
   let id = turn(mem);   /* the station that has its turn */
   const load = () => { for (const s of Object.values(S)) s.load?.(); room.train.put(standing(mem)); room.signal('in', !!mem.entered); room.signal('out', !!(mem.red ? mem.out : mem.sent)); room.lamp('silo', true); room.lamp('mountain', !!mem.lamp); room.mills(!!shared.lit?.mills);
@@ -381,7 +380,10 @@ export function createPlace(game) {
   const picture = v => !v ? null : typeof v === 'function' ? v(document.documentElement.clientWidth, document.documentElement.clientHeight) : v.frame ?? v;
   function camera(dt) {
     const v = doing?.film ? framed : paper ? paper.view : shown ?? doing?.view ?? (bench.on || away ? null : S[id].view?.()) ?? null, wide = innerWidth / innerHeight;
-    if (v !== framed || typeof v === 'function' && shape !== wide) { framed = v; shape = wide; game.frame(picture(v), .9); }
+    if (v !== framed || typeof v === 'function' && shape !== wide) {
+      const to = picture(v), lens = game.view.camera.position, far = to?.from && Math.hypot(to.from.x - lens.x, to.from.z - lens.z) > 60;   /* from one end of the plain to the other nobody flies: there the picture changes at once */
+      framed = v; shape = wide; game.frame(to, far ? .01 : .9);
+    }
     /* What is written on a floor stays upright: if he has turned the picture and leaves it alone for a while, it comes back. */
     if (!v?.frame) return void (calm = 0);
     const e = game.view.camera.matrixWorld.elements, yaw = Math.atan2(-e[8], -e[10]), aside = Math.abs(Math.atan2(Math.sin(yaw - v.frame.yaw), Math.cos(yaw - v.frame.yaw)));

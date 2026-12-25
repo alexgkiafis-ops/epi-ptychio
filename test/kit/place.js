@@ -13,7 +13,7 @@
      g.hero  g.place  g.probe  g.mem  g.game  g.time
      g.leave()  g.back({ from, how })      out of it, as to the class, and in again. g.back({ mem, bag, met }): in again as somebody else, who remembers that. It is three times
                              as quick as another enter(), but whoever has gone for good from this place (a rescued one) is not there any more
-     g.sheet                 the exam sheet that lies there (ui/exam.js is a stand-in here), or null. g.sheet.done()   it has been written
+     g.sheet                 the exam sheet that lies there (ui/exam.js and ui/answer.js are a stand-in here), or null. g.sheet.done()   it has been written.   g.sheet.later()   he puts it away
    Chance is the same in every run. */
 import { registerHooks } from 'node:module';
 import { PerspectiveCamera, Group, Scene } from 'three';
@@ -22,7 +22,7 @@ import { PerspectiveCamera, Group, Scene } from 'three';
 registerHooks({
   load(url, context, next) {
     if (url.endsWith('.css')) return { format: 'module', source: '', shortCircuit: true };
-    if (url.endsWith('/src/ui/exam.js')) return { format: 'module', source: 'export const createExam = (...a) => globalThis.examSheet(...a);', shortCircuit: true };
+    const [, sheet] = /\/src\/ui\/(exam|answer)\.js$/.exec(url) ?? []; if (sheet) return { format: 'module', source: `export const ${{ exam: 'createExam', answer: 'createAnswer' }[sheet]} = (...a) => globalThis.examSheet(...a);`, shortCircuit: true };
     return next(url, context);
   }
 });
@@ -33,14 +33,17 @@ const brush = c => new Proxy({ canvas: c }, {
   set: (t, k, v) => { t[k] = v; return true; }
 });
 class Element {
-  constructor(tag) { Object.assign(this, { tagName: tag.toUpperCase(), children: [], parentNode: null, dataset: {}, attributes: {}, className: '', textContent: '', innerHTML: '', width: 64, height: 64 }); this.style = { setProperty(k, v) { this[k] = v; } };
+  #html = '';
+  constructor(tag) { Object.assign(this, { tagName: tag.toUpperCase(), children: [], parentNode: null, dataset: {}, attributes: {}, className: '', textContent: '', width: 64, height: 64 }); this.style = { setProperty(k, v) { this[k] = v; } };
     const names = () => new Set(this.className.split(/\s+/).filter(Boolean)), set = s => { this.className = [...s].join(' '); };
     this.classList = { add: (...n) => set(new Set([...names(), ...n])), remove: (...n) => set([...names()].filter(c => !n.includes(c))), contains: n => names().has(n), toggle: (n, on = !names().has(n)) => { this.classList[on ? 'add' : 'remove'](n); return on; } }; }
   #put(kids, i) { const l = kids.map(k => typeof k === 'string' ? Object.assign(new Element('#text'), { textContent: k }) : k); for (const k of l) { k.remove(); k.parentNode = this; } this.children.splice(i, 0, ...l); return kids[0]; }
   append(...kids) { this.#put(kids, this.children.length); } prepend(...kids) { this.#put(kids, 0); } appendChild(kid) { return this.#put([kid], this.children.length); }
   insertBefore(kid, mark) { return this.#put([kid], Math.max(0, this.children.indexOf(mark))); } after(kid) { this.parentNode?.insertBefore(kid, null); } replaceChildren(...kids) { for (const k of [...this.children]) k.remove(); this.append(...kids); }
   remove() { const l = this.parentNode?.children; if (l) l.splice(l.indexOf(this), 1); this.parentNode = null; }
-  get isConnected() { return !!this.parentNode; } get firstChild() { return this.children[0] ?? null; } get firstElementChild() { return this.children[0] ?? null; }
+  /* Of what is written as HTML only the outer tags are there. */
+  get innerHTML() { return this.#html; } set innerHTML(t) { this.#html = String(t); this.replaceChildren(...[...this.#html.matchAll(/<([a-z]+)\b[^>]*>[^]*?<\/\1>/g)].map(([, tag]) => new Element(tag))); }
+  get isConnected() { return !!this.parentNode; } get firstChild() { return this.children[0] ?? null; } get lastChild() { return this.children.at(-1) ?? null; } get firstElementChild() { return this.children[0] ?? null; }
   setAttribute(k, v) { this.attributes[k] = String(v); } getAttribute(k) { return this.attributes[k] ?? null; } hasAttribute(k) { return k in this.attributes; } removeAttribute(k) { delete this.attributes[k]; } toggleAttribute(k, on = !(k in this.attributes)) { if (on) this.attributes[k] = ''; else delete this.attributes[k]; return on; }
   querySelectorAll(q) { const tag = /^[a-z]+/.exec(q)?.[0], name = /^[a-z]*\.([\w-]+)/.exec(q)?.[1], out = []; const walk = e => { for (const k of e.children) { if ((!tag || k.tagName === tag.toUpperCase()) && (!name || k.classList.contains(name))) out.push(k); walk(k); } }; if (tag || name) walk(this); return out; }
   querySelector(q) { return this.querySelectorAll(q)[0] ?? null; }
@@ -76,6 +79,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
 
   const scene = new Scene(), actors = [], early = [], said = [], calls = [], camera = new PerspectiveCamera(55, size[0] / size[1], .1, 160); camera.rotation.order = 'YXZ';
   const half = Math.max(Math.tan(55 * Math.PI / 360), Math.min(1, .62 / camera.aspect)); camera.fov = Math.atan(half) * 360 / Math.PI; camera.updateProjectionMatrix();
+  let trip = null; const seat = { solids: [], floor: 0, surface: () => 'wood' };   /* what carries him, game.board(), and the only floor there is meanwhile */
   let built = null, m = null, cam = null, fixed = null, shot = null, errand = null, asks = null, line = 0, talker = null, paper = null, want = { x: 0, z: 0 }, spot = null, since = 0;
   const words = { saying: false, text: '' }, lens = createLens(), to = {}, who = { x: 0, y: 0, z: 0, yaw: 0, moving: false }, answers = [];
   const world = { get solids() { return built ? built.world.solids : early; }, get surface() { return built?.world.surface; }, get floor() { return built?.world.floor; }, get ground() { return built?.world.ground; }, get grid() { return built ? built.world.grid : null; }, set grid(v) { if (built) built.world.grid = v; } };
@@ -97,13 +101,14 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
   const game = {
     time: 0, name, hero, stage, mem, shared, ui: { get saying() { return words.saying; }, hush, get asking() { return !!asks; } }, view: { camera, width: size[0] / 2 | 0, height: size[1] / 2 | 0 }, get motor() { return m; }, get place() { return built; }, get spots() { return built.spots; }, mode: 'play', log: calls,
     audio: { layer: nothing, bed: nothing, mood: nothing, near: nothing }, sound: nothing, shake: nothing, flash: nothing, region: nothing, writing, label: () => ({ remove: nothing }), panel: nothing, quiet: nothing, keys: nothing, note: nothing, fetch: nothing, pause: nothing, resume: nothing,
+    board(way) { trip = way; }, input: { get right() { return want.x; }, get ahead() { return -want.z; } },
     keep: () => save.keep(), won: nothing, lost: nothing, stuck: nothing, award: id => { all.awards[id] ??= 1; }, rescue: id => { all.saved[id] ??= 1; }, progress: () => ({ saved: Object.keys(all.saved).length, seats: 12, bar: 0 }),
     goal(text, o = {}) { game.asked = text ? { text, ...o } : null; }, asked: null, travel: async to => { calls.push(to); return true; },
     say(l, o = {}) { const one = Array.isArray(l) ? l[0] : l; crew.say(o.who ?? one.who ?? null, one.text ?? one); },
     frame(f, secs = .8) { fixed = f?.from ? f : null; reframe(cam, fixed ? null : f); lens.go(secs); }, scene: (id, script, o) => stage.play(`${name}/${id}`, script, o),
     actor(o) { const a = createActor({ scene, world, lightAt: () => 1, ...o }), { remove } = a; a.remove = () => { actors.splice(actors.indexOf(a), 1); remove.call(a); }; actors.push(a); return a; }
   };
-  globalThis.examSheet = () => { let written = false; const s = { goal: 'Διάβασε το χαρτί', done() { written = true; }, remove() { if (paper === s) paper = null; }, async write(scene) { while (!written) await scene.wait(.05); return {}; } }; return paper = s; };
+  globalThis.examSheet = () => { let got = null; const s = { goal: 'Διάβασε το χαρτί', done() { got = { done: true, wrong: [] }; }, later() { got = { done: false, wrong: [] }; }, remove() { if (paper === s) paper = null; }, async write(scene) { while (!got) await scene.wait(.05); return got; } }; return paper = s; };
 
   built = await place.createPlace(game);
   built.spots ??= []; built.scene.add(scene); built.world.solids.push(...early); built.world.grid = null;
@@ -119,10 +124,11 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     game.time += DT;
     const w = { x: want.x, z: want.z, jump: false, dash: false };
     if (errand) { const dx = errand.x - m.body.x, dz = errand.z - m.body.z, d = Math.hypot(dx, dz); if (d > Math.max(.05, m.speed ** 2 / 90)) { w.x = dx / d; w.z = dz / d; } else { const { done } = errand; errand = null; w.x = w.z = 0; done(); } } else if (stage.holds || asks) w.x = w.z = 0;
-    drive(m, built.world, w, DT); for (const e of m.events.splice(0)) built.on?.[e.type]?.(e);
+    const on = trip?.tick(DT); if (on) { const b = m.body; w.x = w.z = 0; b.x = on.x; b.y = b.ground = seat.floor = on.y; b.z = on.z; b.vx = b.vy = b.vz = 0; b.grounded = true; if (on.yaw !== undefined) { m.yaw = on.yaw; m.facing = null; } }
+    drive(m, on ? seat : built.world, w, DT); for (const e of m.events.splice(0)) built.on?.[e.type]?.(e);
     /* A line waits for its reader, but not for one who has walked off: main.js. */
-    if (words.saying && !stage.holds && !asks && talker && game.time - since > 3 + words.text.length * .09 && Math.hypot(m.body.x - (talker.x ?? m.body.x), m.body.z - (talker.z ?? m.body.z)) > 9) hush();
-    spot = stage.holds || asks ? null : nearest(built.spots, m.body.x, m.body.z, m.yaw, spot, m.body.y);
+    if (words.saying && !stage.holds && !asks && !trip && talker && game.time - since > 3 + words.text.length * .09 && Math.hypot(m.body.x - (talker.x ?? m.body.x), m.body.z - (talker.z ?? m.body.z)) > 9) hush();
+    spot = g.here();
     stage.update(DT);
     feel(); track(cam, built.world, who, DT); built.update?.(DT, game.time, who);
     for (let i = actors.length; i--;) actors[i]?.update(DT, game.time, who);
@@ -147,11 +153,11 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
         want = { x: dx / d, z: dz / d }; cam.yaw += Math.atan2(Math.sin(Math.atan2(dx, dz) - cam.yaw), Math.cos(Math.atan2(dx, dz) - cam.yaw)) * .1; return false;
       }); want = { x: 0, z: 0 }; await g.run(.15); return ok;
     },
-    here: () => stage.holds || asks ? null : nearest(built.spots, m.body.x, m.body.z, m.yaw, spot, m.body.y), offered: () => g.here()?.id ?? null,
+    here: () => stage.holds || asks ? null : trip ? trip.spot ?? null : nearest(built.spots, m.body.x, m.body.z, m.yaw, spot, m.body.y), offered: () => g.here()?.id ?? null,
     async act() { if (stage.next()) return void await g.run(.05); const s = g.here(); if (!s) return void hush(); if (s.peck) { hero.face((s.who ?? s).x, (s.who ?? s).z); await Promise.race([hero.act('peck'), g.run(.6)]); } s.do(); await g.run(.05); },
     async read(secs = 40) { let quiet = 0; await g.run(secs, () => { if (asks) return true; if (words.saying && game.time - since > .12) { stage.next() || hush(); quiet = 0; } else quiet += DT; return quiet > .5; }); },
     answer(i) { if (asks) asks.done(i); else answers.push(i); },
-    leave() { stage.cut(); built.stop?.(); hush(); asks = null; paper = null; answers.length = 0; },
+    leave() { stage.cut(); built.stop?.(); trip?.lost?.(); trip = null; hush(); asks = null; paper = null; answers.length = 0; },
     async back({ from = 'k25', how, ...now } = {}) { if (now.mem) { for (const k of Object.keys(mem)) delete mem[k]; Object.assign(mem, now.mem); said.length = 0; Math.random = dice(7); remember(now); } begin(from, how); await g.run(.1); }
   };
   begin(from, how); await g.run(.05);
