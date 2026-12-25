@@ -43,8 +43,9 @@ const THROWN = 5.5, UP = 4.4, SITS = .6, DOWN = 1, WORD = .6, SAFE = 4500, TELLS
 const BEND = .3, REACH = 7, HARDEST = RUN * DASH;   /* s in which his flight is bent to where he really comes down. m that he may have run on, in his own game, since he was hit in the other's, and the m/s with which he is brought down at the right spot all the same: no more than he sprints himself */
 /** m/s upwards for whoever is knocked over, up m over the floor already: he never gets higher than he jumps by himself. So nobody is thrown to where he could not go: over a gate that is shut, or out of the land. */
 const lift = up => Math.min(UP, Math.sqrt(Math.max(0, 2 * GRAVITY * (HEIGHT - up))));
+const AWAY = 2.8;   /* m between where one pushes him and his own newest word: he does not go along, and one pushes nothing but his picture */
 const STUCK = .4, LEAVES = 700, PULL = 8, THERE = .04;  /* s that one pushes somebody against a wall until one is let through. ms that it is said where one has left him, how quickly he makes up for what he is behind, and m that are no difference */
-const CALM = .3, OWN = .5, WAITS = 1.8, HOME = 5, QUICK = 4;   /* s that he has to stand there, and s after the last push: from then on he may have gone somewhere by himself, and by then he has to be where he was left. Then his own word counts, and what is still between fades away: so quickly, and with so many m/s at most */
+const CALM = .3, OWN = .5, WAITS = 1.8, HOME = 5, QUICK = 4, FARTHEST = 7;   /* s that he has to stand there, and s after the last push: from then on he may have gone somewhere by himself, and by then he has to be where he was left. Then his own word counts, and what is still between fades away: so quickly, and with so many m/s at most, or more if it is far. Further than that he is simply there */
 const SEATS = ['seat', 'sat', 'nap', 'doze'], CHAIR = .3;   /* in the class everybody has the same chair, each in his own world: there too only one is drawn */
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
@@ -105,7 +106,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       const was = all.get(id);
       if (was && what === 'in') { was.name = more[2] ?? ''; if (was.style !== more[0]) { was.style = more[0]; was.a?.paint(was.style); } return; }
       if (was) drop(was);
-      if (what === 'in') { all.set(id, { id, style: more[0], name: more[2] ?? '', trail: [], off: null, lag: null, s: null, on: false, firm: false, shoved: false, pred: null, up: 0, wall: circle(0, 0, WIDE, 0, 1, { tag: 'player', cam: false }), m: motor(0, 0), a: null, reader: null, speed: 0, far: Infinity, took: -Infinity, seen: -Infinity, heard: 0, hit: null, went: false, hurts: false, walks: false, own: null }); asked = 0; }
+      if (what === 'in') { all.set(id, { id, style: more[0], name: more[2] ?? '', trail: [], off: null, lag: null, s: null, on: false, firm: false, shoved: false, pred: null, up: 0, wall: circle(0, 0, WIDE, 0, 1, { tag: 'player', cam: false }), m: motor(0, 0), a: null, reader: null, speed: 0, far: Infinity, took: -Infinity, seen: -Infinity, heard: 0, hit: null, went: false, hurts: false, walks: false, turned: 0, own: null }); asked = 0; }
       return;
     }
     const v = all.get(what);
@@ -145,6 +146,9 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
     return best;
   }
 
+  /** Both push each other, and only one of them can be right: else each pushes a picture of the other before him, and in truth they get further and further apart. Both games know who it is by where they stand, so that
+      it is not always the same of two friends. */
+  const wins = (v, w, b) => { const k = (w.x - b.x) * .8 + (w.z - b.z) * .6; return Math.abs(k) > .2 ? k > 0 : my < v.id; };
   const walls = [], along = { x: 0, z: 0, hard: false };
   const says = { whom: 0, to: null, hard: false, leaves: false }, spot = { x: 0, z: 0 };
   let my = 0, held = null, left = null, knocked = null, safe = 0, met = -Infinity, steps = false;   /* met: when he went his last step. steps: has he gone one since the last picture? Not in the menu, and not while he reads. held: the one he pushes. left, knocked: { v, until } the one he has just let go, or knocked over. safe: until then nobody knocks him over */
@@ -170,11 +174,16 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
           v.up = time + SAFE; v.firm = false; m.hurry = 0; knocked = { v, until: time + TELLS, to: p.to }; bang({ x: s.x, z: s.z });
           continue;
         }
-        p.vx = want.x * PUSH; p.vz = want.z * PUSH;
-        move(place.world, p, dt, 20);
-        p.stuck = (p.x - x) * want.x + (p.z - z) * want.z < .3 * PUSH * dt * asked * asked ? p.stuck + dt : 0;
-        if (p.stuck > STUCK) { v.firm = false; continue; }
-        v.shoved = true; held = v; p.at = time; v.s = { ...s, x: p.x, y: p.y, z: p.z };
+        const word = v.trail.at(-1);
+        if (Math.hypot(p.x - word.x, p.z - word.z) > AWAY) { v.firm = p.gone = false; p.over = true; continue; }
+        if (word.whom === my && my && !word.leaves && !word.hard && time - v.heard < LOST && !wins(v, word, b)) { if (!p.over) { p.over = true; p.gone = false; } }
+        else {
+          p.vx = want.x * PUSH; p.vz = want.z * PUSH;
+          move(place.world, p, dt, 20);
+          p.stuck = (p.x - x) * want.x + (p.z - z) * want.z < .3 * PUSH * dt * asked * asked ? p.stuck + dt : 0;
+          if (p.stuck > STUCK) { v.firm = false; continue; }
+          v.shoved = true; held = v; p.at = time; v.s = { ...s, x: p.x, y: p.y, z: p.z };
+        }
       }
       /* He stops whoever goes towards him, and nobody else: he ran into somebody who stood there and took him along at his own speed, without a step of his legs. Whoever is to be moved hears it in his word (pushed). */
       if (dx * (want.x * RUN + b.vx) + dz * (want.z * RUN + b.vz) <= 0) continue;
@@ -206,7 +215,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       }
       if (!my || s?.whom !== my || time - v.heard > LOST || Math.abs(s.y - b.y) > 1.5 || Math.hypot(s.x - b.x, s.z - b.z) > NEAR) continue;
       const sin = Math.sin(s.yaw), cos = Math.cos(s.yaw);
-      if (s.hard) continue;
+      if (s.hard || v === held) continue;   /* held: he pushes that one himself, and is the stronger */
       /* To where the other has him, and on from there for as long as his word is old. Let go, to that very spot, unless he goes away himself: then that is over, also when he stands again. */
       if (!s.leaves) v.went = false; else if (v.went ||= goes) continue;
       const age = s.leaves ? 0 : Math.min(.25, (time - v.heard) / 1000), run = s.leaves ? 0 : PUSH, dx = s.to.x + sin * PUSH * age - b.x, dz = s.to.z + cos * PUSH * age - b.z;
@@ -230,19 +239,19 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
     if (p.fly) {
       const more = (p.until - time) / 1000, w = v.trail.at(-1); p.told ||= s.doing === 'hurt'; if (dt > 0) flies(p, dt);
       /* The first word of his that he flies says where he really was when he was hit. His own game throws him from there to that spot as well as it can: where he then comes down is worked out here in the same way, and the rest
-         of his flight goes there. Else he would come down here, and slide to the true place while he sits. */
-      if (!p.bends && w.doing === 'hurt') { const b = solid(w.x, w.y, w.z, WIDE, TALL), dx = p.to.x - b.x, dz = p.to.z - b.z, far = Math.hypot(dx, dz) || 1, end = lands(thrown(b, dx / far, dz / far, aims(b, dx / far, dz / far, p.to))); p.bends = { secs: BEND, x: (end.x - p.to.x) / BEND, z: (end.z - p.to.z) / BEND }; }
-      if (p.bends?.secs > 0) { const t = Math.min(dt, p.bends.secs); p.bends.secs -= t; p.x += p.bends.x * t; p.z += p.bends.z * t; }
-      if (more > 0 || more > -WAITS && (p.told ? s.doing === 'hurt' && s.part < 2 : more > -WORD)) return { ...held, x: p.x, y: p.y, z: p.z, act: 'idle', doing: 'hurt', part: p.down ? 2 : 0 };
+         of his flight goes there. Only as long as he is in the air: once he sits he stays there until he is up, and then he walks to where he really is. On a slow line he shot along the ground on his bottom. */
+      if (!p.bends && !p.down && w.doing === 'hurt') { const b = solid(w.x, w.y, w.z, WIDE, TALL), dx = p.to.x - b.x, dz = p.to.z - b.z, far = Math.hypot(dx, dz) || 1, end = lands(thrown(b, dx / far, dz / far, aims(b, dx / far, dz / far, p.to))); p.bends = { secs: BEND, x: (end.x - p.to.x) / BEND, z: (end.z - p.to.z) / BEND }; }
+      if (p.bends?.secs > 0 && !p.down) { const t = Math.min(dt, p.bends.secs); p.bends.secs -= t; p.x += p.bends.x * t; p.z += p.bends.z * t; }
+      if (more > 0 || more > -WAITS && (p.told ? s.doing === 'hurt' : more > -WORD)) return { ...held, x: p.x, y: p.y, z: p.z, act: 'idle', doing: 'hurt', part: p.down ? Math.max(2, s.doing === 'hurt' ? s.part : 0) : 0 };
       p.fly = false; p.over = true;
     } else if (!p.over) {
       const since = (time - p.at) / 1000; p.calm = Math.hypot(s.x - p.x, s.z - p.z) < THERE ? p.calm + dt : 0;
       p.over = !s.free || since > .1 && (p.calm > CALM || since > OWN && ['run', 'jump'].includes(s.act) || since > WAITS);   /* not free: his menu is open or he is busy, and there nobody moves him */
-      if (!p.over) return { ...held, act: s.act === 'reel' ? 'idle' : s.act };
+      if (!p.over) return { ...held, act: since < .1 ? 'reel' : s.act === 'reel' ? 'idle' : s.act };   /* he does not touch her in every single picture while he pushes her, and she staggers all the same */
     }
     /* His own word again, in everything. What is still between fades away, however fast he goes meanwhile. */
     if (!p.gone) { p.gone = true; p.dx = p.x - s.x; p.dy = p.y - s.y; p.dz = p.z - s.z; }
-    const d = Math.hypot(p.dx, p.dy, p.dz), k = d > LEAP ? 0 : Math.max(0, 1 - Math.min(QUICK, Math.max(.1, d * HOME)) * dt / (d || 1));
+    const d = Math.hypot(p.dx, p.dy, p.dz), k = d > FARTHEST ? 0 : Math.max(0, 1 - Math.min(Math.max(QUICK, d * 1.5), Math.max(.1, d * HOME)) * dt / (d || 1));
     p.dx *= k; p.dy *= Math.min(k, Math.max(0, 1 - 10 * dt)); p.dz *= k;
     if (d * k < .005) { v.pred = null; return s; }
     p.x = s.x + p.dx; p.y = s.y + p.dy; p.z = s.z + p.dz;
@@ -273,9 +282,11 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       if (!s) continue;
       const gone = was ? Math.hypot(s.x - was.x, s.z - was.z) : 0;
       if (dt > 0) v.speed += ((gone > LEAP ? 0 : gone / dt) - v.speed) * (1 - Math.exp(-dt * 10));
-      /* Whoever goes over the ground walks, and nobody slides along like a statue, whatever the reason (the user, 25/12/2026: «moving without walk animation»). */
-      v.walks = v.speed > (v.walks ? STANDS : WALKS);
-      if (v.walks && s.act === 'idle' && !s.doing && s.y - v.m.body.ground < LOW) v.s = { ...s, act: 'run' };
+      /* Whoever goes over the ground walks, and nobody slides along like a statue, whatever the reason (the user, 25/12/2026: «moving without walk animation»). And on the way back to where he really is he looks where he goes. */
+      const goes = dt > 0 && gone < LEAP ? gone / dt : 0; v.walks = goes > STANDS && (v.walks || v.speed > WALKS);
+      const legs = v.walks && s.act === 'idle' && !s.doing && s.y - v.m.body.ground < LOW, back = goes > WALKS && (legs || s.act === 'run' && !!v.pred?.over);
+      v.turned += ((back ? turn(s.yaw, Math.atan2(s.x - was.x, s.z - was.z)) : 0) - v.turned) * (1 - Math.exp(-dt * 14));
+      if (legs || Math.abs(v.turned) > .01) v.s = { ...s, yaw: s.yaw + v.turned, ...legs && { act: 'run' } };
       v.far = Math.hypot(s.x - me.x, s.z - me.z);
       if (s.reads !== !!was?.reads) v.took = was ? time : -Infinity;   /* when he took his book out. Whoever has it already when one comes sits there */
     }
