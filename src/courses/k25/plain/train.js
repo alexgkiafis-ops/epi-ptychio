@@ -193,9 +193,10 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
   const { mat, on } = look, shapes = createShapes(on), root = new THREE.Group(); root.name = 'train'; scene.add(root);
   const built = (parts, line) => { const k = batch(bake); for (const p of parts) if (p?.s) k.add(p.s, mat.train, { tint: p.tint, line: p.line, lit: p.lit ?? true }); return k.build(line); };
   const cars = [shapes.engine(), shapes.coach(), shapes.open(), shapes.goods()].map((parts, i) => { const g = new THREE.Group(); g.name = ['engine', 'coach', 'open coach', 'goods wagon'][i]; g.add(built(parts)); root.add(g); return g; });
-  /* The letters: the same plate as on the arrows of the drawings, so that whoever sees the one knows the other. */
+  /* The letters: the same plate as on the arrows of the drawings, so that whoever sees the one knows the other. At the stop of the silo, as soon as the flap is open, they are turned away: there a and b
+     are what Tasos writes down for his sacks. */
   const plate = letter => pen => { const s = PLATE.size; pen.box(.04, .04, s - .08, s - .08, { line: .05, ink: '#2a1420' }); pen.text(letter, s / 2, s / 2 - .02, { size: s * 1.06, ink: '#2a1420' }); };
-  LETTERS.forEach((l, i) => { if (l) for (const face of [0, Math.PI]) game.writing({ on: cars[i], at: { x: 0, y: PLATE.y, z: face ? -PLATE.z : PLATE.z }, face, w: PLATE.size, h: PLATE.size, ground: '#f6ead2', fine: 90, same: `wagon ${l}`, draw: plate(l) }); });
+  const letters = LETTERS.flatMap((l, i) => !l ? [] : [0, Math.PI].map(face => game.writing({ on: cars[i], at: { x: 0, y: PLATE.y, z: face ? -PLATE.z : PLATE.z }, face, w: PLATE.size, h: PLATE.size, ground: '#f6ead2', fine: 90, same: `wagon ${l}`, draw: plate(l) })));
 
   /* ---------- Wheels: one thing to draw for all of them ---------- */
   const wheel = (() => { const k = batch(() => [.92, .86, .84]); k.add(spokes(on.wheel), mat.train, {}); k.add(wear(hoop(-.07, .07), on.white), mat.train, { tint: '#4a4452' }); return k.build().children[0].geometry; })();
@@ -246,7 +247,7 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
     for (const [i, s] of seats.entries()) { s.x = chain.x[2] + BENCH[0] - .02; s.y = RAIL + SEAT; s.z = LINE + (i ? .5 : -.56); }
     const b = chain.x[2] - 2.16; step.x = b; step.y = b > 26 && b < 54 || b > -88 && b < -72 ? 1.2 : 1; step.z = LINE + 2.7;
     desk.x = chain.x[0] - 1.5; sill.x = chain.x[1] + WINDOWS[SILL.bay];
-    leaf.rotation.y = doorAt * 1.9; flap.rotation.x = flapAt * 1.72;
+    leaf.rotation.y = doorAt * 1.9; flap.rotation.x = flapAt * 1.72; for (const l of letters) l.show(flapAt < .5);
   }
   function finish(yes) { const g = going; going = null; g?.done(yes); }
   function put(where) {

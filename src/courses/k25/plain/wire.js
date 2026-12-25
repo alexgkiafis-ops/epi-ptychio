@@ -62,7 +62,7 @@ export function createWire(ctx) {
     if (asking) return;
     asking = true; WHO.lena.look('hero');
     try {
-      while (heard < SAY.asks.length) { await tell('lena', SAY.asks.slice(heard), { shows: [null, null, ARM].slice(heard), still: () => near(WHO.lena, h, 8), between: () => { heard++; } }); if (!near(WHO.lena, h, 8)) return; }
+      while (heard < SAY.asks.length) { await tell('lena', SAY.asks.slice(heard), { shows: [room.views.wire, room.views.wire, ARM].slice(heard), still: () => near(WHO.lena, h, 8), between: () => { heard++; } }); if (!near(WHO.lena, h, 8)) return; }
       const yes = all() || await ask('lena', SAY.ask, SAY.options);
       mem.lena = 2; if (yes) mem.known = true; keep();
       await tell('lena', yes ? SAY.yes : SAY.no, { shows: [yes ? null : FOUR] });
@@ -134,6 +134,7 @@ export function createWire(ctx) {
   const onPlatform = () => h.z > 5.6 && h.z < 10.6 && h.x > 25.5 && h.x < 54.5;
   return {
     goal(now) {
+      if (!called) return null;   /* first she calls him, and then he is sent there */
       const r = line === null ? null : yard[line], R = r?.reading, on = R?.ready && !R.over, begin = to => to.where({ start: true });
       const what = !r ? null : straight === line ? 'round' : on ? 'walk' : 'begin';
       return GOAL.wire(mem, { ...now, platform: onPlatform(), writes: writing && !lostStar(), lost: lostStar(), line: writing ? null : what,
@@ -143,7 +144,7 @@ export function createWire(ctx) {
       lena() { if (mem.sent) { exam('lena', july(tidy(mem.board?.text ?? SHORT)), { ...L.LENA_SHEET, award: 'july-1a', seat: 'loop', skills: ['exam-regular-answer'], view: beside }); return; } if (!asked()) { if (near(WHO.lena, P.lena.wire, 2)) asks(); else tell('lena', SAY.call); return; } tell('lena', SAY.again); },
       granny() { tell('granny', mem.sent ? onPlatform() ? L.IDLE.lena : L.IDLE.toLena : !asked() ? L.IDLE.toWire : writing || near(h, P.telegraph, 5) || all() || mem.known ? L.IDLE.write : L.IDLE.yard); }
     },
-    people: () => ({ granny: writing || sending || !mem.sent && near(h, P.telegraph, 4) ? P.granny.wire : line !== null ? ends[line] : 'beside', lena: stays ?? (mem.sent && !sending ? ROUND : P.lena.wire) }),
+    people: () => ({ granny: writing || sending || !mem.sent && near(h, P.telegraph, 4) ? P.granny.wire : line !== null ? ends[line] : 'beside', lena: stays ?? (mem.sent && !sending ? ROUND : called ? P.lena.wire : P.lena.signal) }),
     view: () => writing || sending && !mem.sent ? deskView() : line !== null ? views[line] : null,
     spots: [{ id: 'telegraph', x: P.telegraph.x, z: P.telegraph.z - 1.4, w: 1.6, d: .8, reach: 1.7, verb: 'Γράψε', title: 'Τηλέγραφος', when: () => mine && asked() && !mem.sent && !writing && !asking, do: () => { sits(); } }],
     update(dt, time, who, turn) {

@@ -2,7 +2,7 @@
    the second rings. test/land-plain.test.js plays it in Node.
 
      createCrowd(machine, { plan, yours, on }) → { turn put away clear text load may feel, begin take lay drop, moves machine start finals held missing }  as many.js promises
-                                    feel(x, z, dt): where he is, in every frame     over: the disc he stands on, or null     ready: may he let go of the arrow he holds?
+                                    feel(x, z, dt): where he is, in every frame     over: the disc he stands on, or null. place: the same, though it is not there yet     ready: may he let go of the arrow he holds?
      spread(moves, start)           → [ids] the lanterns before the first letter: from a start that has only arrows without a letter one goes along each of them and none stays
      read(moves, ids, letter)       → { lights, went: [[from, letter, to]…], out: [ids] }   one letter for all lanterns. out: they had no arrow for it
      trace(machine, word)           → [ids], one way that ends on a double ring, disc after disc, ε arrows too. null: there is none */
@@ -26,7 +26,7 @@ export function trace({ moves, start, finals }, word) {
 
 export function createCrowd(machine, { plan, yours = {}, on = {} } = {}) {
   const ids = machine.states.map(q => q.id), first = machine.moves.map(m => [...m]), alphabet = [...machine.alphabet].filter(l => !empty(l)), tell = (name, ...a) => on[name]?.(...a);
-  let turned = new Set(), gone = new Set(), start = machine.start ?? null, finals = new Set(machine.finals ?? []), allowed = { turn: false, centre: null, arrows: true }, over = null;
+  let turned = new Set(), gone = new Set(), start = machine.start ?? null, finals = new Set(machine.finals ?? []), allowed = { turn: false, centre: null, arrows: true, away: null, begin: false }, place = null;
   /* The new start: it is not there yet, and its arrows are missing. held: the one he has in his beak. */
   const begins = machine.begin?.id ?? null, loose = (machine.miss ?? []).map(([from, letter]) => ({ from, letter, to: null }));
   let begun = !begins, held = null, since = 0, from0 = null;
@@ -62,7 +62,7 @@ export function createCrowd(machine, { plan, yours = {}, on = {} } = {}) {
     tell('changed'); tell('take', { from, letter, lifted });
     return true;
   }
-  function lay(id = over) {
+  function lay(id = place) {
     if (!held || !here(id)) return false;
     const { from, letter } = held, twice = loose.some(o => o.from === from && o.to === id);
     arrow(from, letter).to = id; held = null;
@@ -87,17 +87,17 @@ export function createCrowd(machine, { plan, yours = {}, on = {} } = {}) {
 
   /** Where he stands, and whether he has had the arrow in his beak long enough to lay it: it does not fall on the disc he took it from. */
   function feel(x, z, dt = Infinity) {
-    over = plan.disc(x, z); if (over && !here(over)) over = null;
+    place = plan.disc(x, z);
     if (held) { since += dt; from0 ??= { x, z }; if (Math.hypot(x - from0.x, z - from0.z) > GONE) since = Infinity; }
   }
 
   return {
     ids, first, turn, put, away, clear, text, load, feel, begin, take, lay, drop, here, get held() { return held && { ...held }; }, get ready() { return !!held && since >= SETTLED; }, get missing() { return loose.filter(o => !o.to && here(o.from)).map(o => [o.from, o.letter]); }, to: (from, letter) => arrow(from, letter)?.to ?? null, loose: loose.map(o => [o.from, o.letter]),
-    may(o) { allowed = o === null ? { turn: false, centre: null, arrows: false } : { ...allowed, ...o }; },
+    may(o) { allowed = o === null ? { turn: false, centre: null, arrows: false, away: null, begin: false } : { ...allowed, ...o }; },
     mayTurn: (from, letter, to) => { const i = find(from, letter, to); return i !== undefined && mayTurn(i); },
     /** The arrows as they were given, and how each lies now, or null when it is away. */
     get arrows() { return first.map((m, i) => ({ i, was: m, now: there(i) ? lies(i) : null })); },
-    get turned() { return [...turned].map(i => [...first[i]]); }, get gone() { return ids.filter(q => !here(q)); }, get allowed() { return allowed; }, get over() { return over; },
+    get turned() { return [...turned].map(i => [...first[i]]); }, get gone() { return ids.filter(q => !here(q)); }, get allowed() { return allowed; }, get place() { return place; }, get over() { return here(place) ? place : null; },
     get moves() { return moves(); }, get start() { return start; }, get finals() { return ids.filter(q => finals.has(q) && !gone.has(q)); },
     get machine() { return { alphabet: [...alphabet], states: ids.filter(here), start, finals: ids.filter(q => finals.has(q) && !gone.has(q)), moves: moves().map(([p, l, q]) => [p, empty(l) ? '' : l, q]) }; }
   };

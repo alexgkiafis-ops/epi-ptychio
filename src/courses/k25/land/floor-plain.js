@@ -45,7 +45,7 @@ export function exitOf(text, fresh = null) {
   /* The post right behind the last loop of the upper row: the nearer it is to them, the nearer comes the picture of a phone that is held upright. */
   const last = Math.max(...[...two, place(at.mess), here].filter(q => q.y < 0).map(q => q.x));
   return {
-    id: 'signalOut', face: N, r: ENTRY.r, rows: 2, near: true, finds: true, alphabet: AB, start: 'clear', finals: ['clear', 'cargo'], moves: IN.moves, miss: [['fresh', 'ε'], ['fresh', 'ε2']], post: { ...ENTRY.post, x: last + 2.71 },
+    id: 'signalOut', face: N, r: ENTRY.r, rows: 2, near: true, finds: true, alphabet: AB, start: 'clear', finals: ['clear', 'cargo'], moves: IN.moves, miss: [['fresh', 'ε'], ['fresh', 'ε2']], post: { ...ENTRY.post, x: last + 2.71, asks: 'Σωστή σειρά,\nανάποδα;' },
     states: ['clear', 'cargo', 'mess'].map(q => { const { stubs, ...p } = place(at[q]); return { ...p, id: q, name: NAMES[q] }; }),
     begin: { id: 'fresh', name: ' ', x: here.x, y: here.y, loop: here.loop, arms: best.arms, stubs: { ε: best.one, ε2: best.other } }
   };

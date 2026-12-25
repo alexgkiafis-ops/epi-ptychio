@@ -34,7 +34,8 @@
          near: true         its picture comes as near as the screen allows, and its post is in it too. Otherwise the top left corner stays free, for whoever explains the machine there
          below: metres      so much under the middle of its discs belongs into the picture: somebody writes there. On a screen that is held upright only while lower(true) says that it is written
          window: metres     a row that is much wider than high: on a screen that is held upright so much of it is seen at a time, and it goes along with him
-         also: [plan]       other drawings that are read together with this one: on a wide screen all of them are in the picture
+         also: [plan]       other drawings that are read together with this one: all of them are in the picture, with the boards that tell them apart. On a screen that is held upright
+                            they are small then: alone(true), and there it is only this one, as long as he is at work on it
        focus(ids | null, ways)   only these discs have to be in the picture from now on, and not the post: so it comes nearer. null: all of it again
                             ways() → [moves…]: the arrows that lie there now, and those that will. Wherever the names are then, they are in the picture
        frame                for game.frame(): all of it in the picture, between what the screen writes above and below, and the picture stands still.
@@ -264,10 +265,11 @@ export function createPlan(machine, { y = 0, post = machine.post, see = [], also
   if (by(machine.start)) for (const [x, y] of by(machine.start).mark.pts) marks.push([x, y, ['>']]);
   if (machine.below) for (const q of states) marks.push([q.x, q.y + machine.below, ['below']]);
   if (machine.passes) for (const x of [-1, 2, 5]) marks.push([Math.min(box.x + box.w / 2, x), track - 1, ['pass']]);   /* as high as a wagon looks from there. On the left it may go behind the line of the goal */
+  const posts = machine.near && stand ? [-1, 1].flatMap(k => [0, 1].map(up => ({ x: stand.x + k * (stand.wide ? 1.45 : .75), y: stand.y - up * Math.sin(stand.tilt) * (stand.tall + .7), up: up * (stand.tall + (stand.wide ? .1 + .6 * (stand.asks?.split('\n').length ?? 1) : 1)) }))) : [];   /* its foot and its head */
   const reach = list => list.reduce((o, [x, y]) => ({ x0: Math.min(o.x0, x), x1: Math.max(o.x1, x), y0: Math.min(o.y0, y), y1: Math.max(o.y1, y) }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity });
-  const more = [...see.map(o => ({ ...page(o.x, o.z), up: o.up })), ...machine.near && stand ? [-1, 1].flatMap(k => [0, 1].map(up => ({ x: stand.x + k * (stand.wide ? 1.45 : .75), y: stand.y - up * Math.sin(stand.tilt) * (stand.tall + .7), up: up * (stand.tall + (stand.wide ? .7 : 1)) }))) : []],   /* its foot and its head */ together = also.length ? [...marks, ...also.flatMap(o => o.marks)] : marks;
-  let only = null, deep = false;
-  const lower = yes => { deep = !!yes; };
+  const more = [...see.map(o => ({ ...page(o.x, o.z), up: o.up })), ...posts, ...also.flatMap(o => o.posts)], together = also.length ? [...marks, ...also.flatMap(o => o.marks)] : marks;
+  let only = null, deep = false, single = false;
+  const lower = yes => { deep = !!yes; }, alone = yes => { single = !!yes; };
   function focus(ids, ways = () => []) {
     if (ids?.join() === only?.key) return;
     const corners = b => [-1, 1].flatMap(i => [-1, 1].map(j => [b.x + i * b.w / 2, b.y + j * b.h / 2]));
@@ -275,13 +277,13 @@ export function createPlan(machine, { y = 0, post = machine.post, see = [], also
   }
   function fit(aspect = 16 / 9, tan = LENS, taken = null, thumbs = null, base = null) {
     if (thumbs) taken = null;   /* the band at the top is where it hangs */
-    const key = `${only?.key ?? ''} ${deep} ${base?.toFixed(2)} ${aspect.toFixed(3)} ${tan.toFixed(3)} ${taken ? [taken.x0, taken.x1, taken.y1].map(v => v.toFixed(2)) : ''} ${thumbs ? [thumbs.top, thumbs.left.x, thumbs.left.y, thumbs.right.x, thumbs.right.y].map(v => v.toFixed(2)) : ''}`;
+    const key = `${only?.key ?? ''} ${deep} ${single} ${base?.toFixed(2)} ${aspect.toFixed(3)} ${tan.toFixed(3)} ${taken ? [taken.x0, taken.x1, taken.y1].map(v => v.toFixed(2)) : ''} ${thumbs ? [thumbs.top, thumbs.left.x, thumbs.left.y, thumbs.right.x, thumbs.right.y].map(v => v.toFixed(2)) : ''}`;
     if (frame.lens?.key === key) return frame;
-    const upright = aspect < 1, slice = upright && machine.window, list = only ? only.list : upright ? marks.filter(([x, , of]) => (deep || of[0] !== 'below') && (!slice || Math.abs(x - box.x) < slice / 2)) : together, posts = only ? [] : more, span = reach(list), pitch = upright ? 1.26 : 1.06, [top, low] = upright ? [-.36, Math.max(-.05, Math.min(.5, base ?? .5))] : thumbs ? [thumbs.top, .985] : [-.8, .6], corner = upright || thumbs || machine.near ? null : { x: -.34, y: -.4 }, sin = Math.sin(pitch), cos = Math.cos(pitch), side = tan * aspect;
+    const upright = aspect < 1, slice = upright && machine.window, list = only ? only.list : upright && (single || !also.length) ? marks.filter(([x, , of]) => (deep || of[0] !== 'below') && (!slice || Math.abs(x - box.x) < slice / 2)) : together, boards = only ? [] : upright && single ? posts : more, span = reach(list), pitch = upright ? 1.26 : 1.06, [top, low] = upright ? [-.36, Math.max(-.05, Math.min(.5, base ?? .5))] : thumbs ? [thumbs.top, .985] : [-.8, .6], corner = upright || thumbs || machine.near ? null : { x: -.34, y: -.4 }, sin = Math.sin(pitch), cos = Math.cos(pitch), side = tan * aspect;
     /* How far towards the camera (a) and away from it (b) the band reaches on the ground, for every metre the camera stands back. */
-    const a = low * tan / (sin + low * tan * cos), b = -top * tan / (sin + top * tan * cos), xs = [span.x0, span.x1, ...upright && !slice ? posts.map(o => o.x) : []], x = (Math.min(...xs) + Math.max(...xs)) / 2, h = span.y1 - span.y0 + .3;
+    const a = low * tan / (sin + low * tan * cos), b = -top * tan / (sin + top * tan * cos), xs = [span.x0, span.x1, ...upright && !slice ? boards.map(o => o.x) : []], x = (Math.min(...xs) + Math.max(...xs)) / 2, h = span.y1 - span.y0 + .3;
     const on = (mx, my, cy, far, cx, up = 0) => { const t = my - cy, deep = far - t * cos - up * sin; return [(mx - cx) / deep / side, (t * sin - up * cos) / deep / tan]; }, held = (nx, ny) => thumbs && (nx < thumbs.left.x && ny > thumbs.left.y || nx > thumbs.right.x && ny > thumbs.right.y);
-    const seen = (far, cy, cx) => list.every(([mx, my]) => { const [nx, ny] = on(mx, my, cy, far, cx); return Math.abs(nx) < .95 && ny > top && ny < low && !held(nx, ny) && !(corner && nx < corner.x && ny < corner.y) && !(taken && nx > taken.x0 && nx < taken.x1 && ny < taken.y1); }) && (slice ? [] : posts).every(o => { const [nx, ny] = on(o.x, o.y, cy, far, cx, o.up); return Math.abs(nx) < .9 && ny > -.93 && ny < .93; });
+    const seen = (far, cy, cx) => list.every(([mx, my]) => { const [nx, ny] = on(mx, my, cy, far, cx); return Math.abs(nx) < .95 && ny > top && ny < low && !held(nx, ny) && !(corner && nx < corner.x && ny < corner.y) && !(taken && nx > taken.x0 && nx < taken.x1 && ny < taken.y1); }) && (slice ? [] : boards).every(o => { const [nx, ny] = on(o.x, o.y, cy, far, cx, o.up); return Math.abs(nx) < .9 && ny > (thumbs && also.length ? top : -.93) && ny < .93; });
     /* As near as that allows, and then as high on the screen as it allows: the room that is left is below, where a place writes on the ground. */
     let far = Math.max(3, h / (a + b)), home = null;
     /* Between two thumbs that take different corners it may stand a little to one side. */
@@ -304,7 +306,7 @@ export function createPlan(machine, { y = 0, post = machine.post, see = [], also
     aim();
   }
   return {
-    face, r, s, y, size, alphabet, states, layout: plan, box, post: stand, page, world, frame, fit, focus, lower, follow, on, label: id => labels.get(id) ?? null, tags, marks, track, stands, crossed,
+    face, r, s, y, size, alphabet, states, layout: plan, box, post: stand, page, world, frame, fit, focus, lower, alone, follow, on, label: id => labels.get(id) ?? null, tags, marks, posts, track, stands, crossed,
     near: !!machine.near, down: new Set(machine.down ?? []), words, rows: two ? 2 : 1, sign: l => machine.signs?.[l] ?? l,
     drawing: { states: flat, alphabet, r, turn: TURN },
     rails, way, socket, seat, path, disc, tread, foot, land,
