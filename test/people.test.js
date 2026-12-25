@@ -52,6 +52,17 @@ test('a way is found round a wall, and no way through a closed room', () => {
   assert.ok(free(cell, 0, 0, .3) && !free(cell, .9, 0, .3));
 });
 
+test('a place right before a wall is found from everywhere, however the squares fall that the way is thought in', () => {
+  /* the window of the tolls: grandma stood before it and was told that there is no way, because the middle of a square was in the shelf */
+  const shelf = { solids: [box(-1, 1, -1, 0, 0, 1.1), box(-.9, -.5, 1.2, 1.6, 0, 1)] };
+  for (const r of [.17, .32]) for (const spare of [.02, .05]) for (let x = -4; x < 4; x += .53) for (let z = 1.9; z < 5; z += .47) {
+    const to = { x: .1, z: r + spare }, way = route(shelf, { x, y: 0, z }, to, r); let here = { x, z };
+    assert.ok(way.whole && Math.hypot(way.points.at(-1).x - to.x, way.points.at(-1).z - to.z) < 1e-9, `from ${x.toFixed(2)}, ${z.toFixed(2)}, ${r} m round`);
+    for (const p of way.points) { assert.ok(clear(shelf, here.x, here.z, p.x, p.z, r), 'every stretch is free'); here = p; }
+  }
+  assert.ok(!route(shelf, { x: 3, y: 0, z: 3 }, { x: .1, z: .2 }, .32).whole, 'and into the shelf there is none');
+});
+
 test('in the yard: from the start to the door of Κ25, in no time', () => {
   const k25 = door('k25'), began = performance.now(), way = route(yard, SPAWN, { x: k25.x, z: k25.z + 1.4 }, .3);
   assert.ok(way.whole, 'the door can be reached');
@@ -273,6 +284,20 @@ test('the player who stands in the way is gone round, and if there is no way rou
   play([b], 14, { x: 0, y: 0, z: -.2, moving: false });
   await null;
   assert.ok(there === true && near(b, 3, 0, 0), `round the post: ${there}, ${where(b)}`);
+});
+
+test('through: whoever has to arrive goes straight there, through walls and over a pit, on the floor that is there, and never through the player', async () => {
+  /* a closed room, a step up, a pit two metres wide, and behind it the floor again */
+  const world = { floor: -3, solids: [box(-9, 4, -4, 4, -3, 0), box(6, 14, -4, 4, -3, 0), box(-1, 1, -1, -.8, 0, 2), box(-1, 1, .8, 1, 0, 2), box(-1, -.8, -1, 1, 0, 2), box(.8, 1, -1, 1, 0, 2), box(2, 3, -1, 1, 0, .2)] }, scene = new THREE.Group();
+  const a = createActor({ id: 'a', name: 'Α', model: model(), x: -4, z: 0, scene, world, shadow: false }), high = {}, go = (x, o, who, each) => { let there = null; a.walk(x, 0, o).then(v => { there = v; }); play([a], 14, who, each); return () => there; };
+  const no = go(0, {}, null); await null; assert.equal(no(), false, 'there is no way into the room');
+  const yes = go(0, { through: true }, null); await null; assert.ok(yes() === true && near(a, 0, 0, 0), `straight in: ${where(a)}`);
+  const over = go(9, { through: true, run: true }, null, () => { high[Math.round(a.x)] = Math.max(high[Math.round(a.x)] ?? -9, a.y); }); await null;
+  assert.ok(over() === true && near(a, 9, 0, 0), `out again and over the pit: ${where(a)}`); assert.ok(Math.abs(high[3] - .2) < .02 && high[5] > -.01, `up on the step (${high[3]}), and she does not fall into the pit (${high[5]})`);
+  /* he stands on the line in a passage: she waits before him as always, and goes on when he has gone */
+  a.place(-8, 0, 0, 0); let there = null, least = 9; const him = { x: -4, y: 0, z: 0, moving: false }; a.walk(-1.5, 0, { through: true }).then(v => { there = v; });
+  play([a], 6, him, () => { least = Math.min(least, Math.hypot(a.x - him.x, a.z - him.z)); }); assert.ok(least > a.r * .8 + .33, `never in him: ${least.toFixed(2)}`); play([a], 6, { ...him, z: 3 }); await null; assert.ok(there === true && near(a, -1.5, 0, 0), where(a));
+  a.remove();
 });
 
 test('the player is stopped further off from a bird than anybody else, so that no beak is in a face, and he is never pushed', async () => {

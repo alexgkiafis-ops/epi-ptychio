@@ -133,10 +133,12 @@ export function route(world, from, to, r, { y = from.y ?? 0, h = TALL, cell = Ma
       /* never out of the box, and never across a corner */
       const up = !inside || d > 3 && (Number.isNaN(side[di > 0 ? 0 : 1]) || Number.isNaN(side[dk > 0 ? 2 : 3])) ? NaN : step(s, a + b * W, e);
       if (d < 4) side[d] = up;
-      if (up !== up) continue;
+      /* Somebody who is to stand right before a wall: the middle of his square may be too near to it, and the place itself is not. */
+      if (up !== up) { if (inside && a + b * W === goal && fits(glide(world, cx(s), cz(s), to.x, to.z, r, e, h))) { end = n; break; } continue; }
       const m = node(a + b * W, up), c = cost[n] + len * cell;
       if (c < cost[m]) { cost[m] = c; came[m] = n; push(m, c + far(at[m])); }
     }
+    if (end >= 0) break;
   }
   const cells = [];
   for (let n = end < 0 ? best : end; n !== start; n = came[n]) cells.push({ x: cx(at[n]), y: high[n], z: cz(at[n]) });

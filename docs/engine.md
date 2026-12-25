@@ -329,9 +329,11 @@ import { person } from '../../../people/people.js';     // ή δικός σου:
 const porter = game.actor({ ...role('porter'), x: 2, z: -3, yaw: 0, give: 0, bump: () => {} });
 porter.pose('point');            // idle talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show
 porter.look('hero' | { x, z } | άλλος χαρακτήρας | null);
-await porter.walk(x, z, { run, yaw, y });   // true αν έφτασε. false αν δεν βρήκε δρόμο: πήγε όσο πιο κοντά γίνεται. y: σε ποιον όροφο, αν υπάρχουν δύο
+await porter.walk(x, z, { run, yaw, y, through });   // true αν έφτασε. false αν δεν βρήκε δρόμο: πήγε όσο πιο κοντά γίνεται. y: σε ποιον όροφο, αν υπάρχουν δύο
                                  // ανεβαίνει σκαλιά ως 0,2 m και κατεβαίνει ως 0,5 m
                                  // αν στέκεται ο παίκτης στον δρόμο του, πάει γύρω του. Αν δεν υπάρχει άλλος δρόμος, σταματάει μπροστά του, τον κοιτάει και συνεχίζει μόλις κάνει πέρα
+                                 // through: true, ίσια ως εκεί, μέσα από ό,τι είναι στερεό, αλλά ποτέ μέσα από τον παίκτη. Για όποιον δεν βρήκε δρόμο και πρέπει να φτάσει, γιατί κάτι τον περιμένει
+                                 // (όπως το send() του coast/index.js). Αν ο παίκτης χρειάζεται αυτόν τον χαρακτήρα, το σημείο του απαντάει και όσο περπατάει: ποτέ when που περιμένει να τελειώσει ένα walk
 porter.face(x, z);  porter.place(x, z, yaw, y);  // χωρίς y: στο πάτωμα που υπάρχει εκεί
 porter.seat(.45);                // ύψος καθίσματος όσο κάθεται, null: όρθιος
 porter.carry(object3D | null);   // γυρίζει ό,τι είχε πριν

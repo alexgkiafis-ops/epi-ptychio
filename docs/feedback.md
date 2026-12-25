@@ -35,6 +35,12 @@
 | 25 | «when we fall asleep the animation that plays, it used to have that one line and tower that form at the horizon. the straight line no longer really matches the horizon cause of the mountains» | **κλειστό** (24/12, 11:00): «the best minute of the game» |
 | 26 | «τα κιάλια για να βλέπεις μακριά θα έπρεπε να είναι στον λόφο που ξυπνάς, όχι κάτω πίσω από ένα κτίριο. εκεί δεν έχει θέα» | **κλειστό** (24/12, 11:30): το βρήκαν και οι τρεις |
 
+## 25/12/2026, 02:00, παίζοντας ως το φύλλο της εξέτασης
+
+| # | Τι είπε | Κατάσταση |
+|---|---|---|
+| 27 | «Im stuck at "πάρε το χαρτί απο τον φάνη" I cannot interact with him there appears no e near him», «at first he was outside the ΔΙΟΔΙΑ and I could not interact with him, then I Went to the gate across the bridge interacted with it it told me I Need to talk to φάνη and he suddenly is in ΔΙΟΔΙΑ and now I can talk to him. Issue is, he was stuck before» | λυμένο (25/12, 03:15). Η Φανή πήγαινε να μπει στο σπιτάκι, δεν χωρούσε να περάσει ανάμεσα στο ράφι και στην πινακίδα ΝΑΙ/ΟΧΙ, και όσο πήγαινε δεν απαντούσε. Έφτανε μόνο όταν απομακρυνόσουν, γι’ αυτό δεν το είδε κανείς στις δοκιμές. Τώρα χωράει, απαντάει στο E και όσο περπατάει, και όποιος πάει κάπου φτάνει πάντα. Μετά το φύλλο βγαίνει έξω και έρχεται κοντά σου. Βρέθηκε και κάτι ίδιο σε παλιά αποθήκευση: ο στόχος έστελνε στον Αργύρη, που είχε ήδη πάει να ξαπλώσει. Μένει να το δοκιμάσει κάποιος που δεν το διόρθωσε |
+
 ## Απόφαση για το 24: τα διόδια της γέφυρας είναι κανονικά διόδια
 
 Όπως τα ξέρει όποιος έχει περάσει από διόδια, και μόνο με ό,τι φαίνεται εκεί: το σπιτάκι, η μπάρα και η σειρήνα πάνω στη στέγη.

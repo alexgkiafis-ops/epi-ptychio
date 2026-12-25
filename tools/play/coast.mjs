@@ -167,10 +167,13 @@ export default async p => {
     await set('locked'); await settle(); heard('Πριν έρθει κανείς, η μπάρα είναι κάτω'); await wants('Κάνε διπλό έναν κύκλο που παίρνει ΝΑΙ'); await p.shot('32-finals');
     if (wrong) { for (let i = 0; i < 3; i++) { await set('alarm'); await p.wait(1.4); await p.shot(`w8-${i + 1}-final`); await settle(); } heard('Άρα ΟΧΙ'); heard('Κάνε διπλό τον κύκλο «Μπάρα κάτω»'); ok('the alarm is not double', await get(`!${P}.F.tolls.finals.length`)); await wants('Κάνε διπλό τον κύκλο «Μπάρα κάτω»', true); }
     await set('locked'); await settle(); heard('Υπάρχει άλλος ένας'); await wants('Κάνε διπλό και τον άλλον κύκλο'); await edge(F, 'open'); await p.act(); await settle(); heard('Η παγίδα μένει μονή'); heard('πρώτα πέρνα χωρίς να πληρώσεις');
+    /* he has not gone anywhere: from far off she is set down there, and nobody saw that she had no way to her door (docs/feedback.md, 27) */
+    await until(`${P}.her.at === 'booth'`, 9).catch(() => {}); ok('Φανή has gone in, and stands behind her window', await get(`${P}.her.at === 'booth'`), await get(`[${P}.her.at, ${P}.fani.x.toFixed(2), ${P}.fani.z.toFixed(2)].join(' ')`));
     await wants('Πέρνα κάτω από την μπάρα, χωρίς να πληρώσεις', true); await p.shot('33-ready');
     await (wrong ? paysFirst : onFoot)();
     await until(`${P}.film === 'bridge' || game.mem.bridge`, 20); await p.wait(2.6); await p.shot('34-bridge'); ok('he stands before the bridge, and grandma beside him', await get(`((a, b) => Math.hypot(game.hero.x - a.x, game.hero.z - a.z) < 1 && Math.hypot(${P}.granny.x - b.x, ${P}.granny.z - b.z) < 1)(${P}.P.tollEdge, ${P}.P.tollSide)`));
     await until('game.mem.bridge', 20); await quiet(); heard('κάθε a αμέσως μετά από b'); heard('κάθε πέρασμα αμέσως μετά από πληρωμή'); await p.wait(.5); await p.shot('35-down');
+    await wants('Πάρε το χαρτί', true); ok('and Φανή, whom the goal names, answers at once', await here('fani'), await get(`${P}.her.at`));
     ok('the bar stays up for him', await at({ up: true, rings: false, lit: 'open' })); await p.go(6, -57, { near: 1 }); await p.go(6, -64.6, { near: .4 }); await p.wait(.6); await p.shot('35b-gate'); await quiet(); heard('Κλειστό. Καλύτερα να μιλήσω πρώτα στη Φανή.'); await p.go(6, -40, { near: 1 }); ok('over the bridge and back, and nothing rings', await at({ rings: false }));
   };
   /** As he is told: under the bar, and then he pays and walks through. */
@@ -263,6 +266,7 @@ export default async p => {
   const count = () => {
     const all = p.goals.map((g, i) => ({ ...g, stood: (p.goals[i + 1]?.at ?? Infinity) - g.at, film: p.goals[i + 1] && !p.goals[i + 1].text })).filter(g => g.text && g.want !== null && g.stood >= 0 && !/αμφιθέατρο|Κ25|θρανίο/.test(g.text)), short = all.filter(g => g.stood < (g.film ? .9 : 1.9)), at = all.filter(g => /διοδίων|διόδια|βέλος [ab], δίπλα|Βάλε το|Κάνε διπλό|μπάρα|σπιτάκι|Φανή/.test(g.text));
     console.log(`\n--- ${all.length} goal lines, ${at.length} of them at the tolls. The shortest: ${[...all].sort((a, b) => a.stood - b.stood).slice(0, 4).map(g => `${g.stood.toFixed(1)} s «${g.text}»`).join(', ')}`); ok('no goal line is gone before it can be read', !short.length, short.map(g => `${g.stood.toFixed(1)} s «${g.text}»`).join(' | '));
+    const stuck = p.page.logs.filter(l => /finds no way/.test(l)); ok('everybody who was sent somewhere found the way', !stuck.length, stuck.join(' | '));
   };
   /** --breaks: at every station he goes out by the menu, closes the page, and starts the place again. What he did stays, and there is always a goal. */
   const breaks = async name => {

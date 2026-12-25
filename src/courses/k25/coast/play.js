@@ -179,8 +179,9 @@ const TRY = { 'locked b': 'Ρίξε κέρμα', 'open b': 'Ρίξε και δε
 const listen = (t, to, who = 'granny') => to(t, who === 'argyris' ? 'Άκου τον Αργύρη' : 'Άκου τη γιαγιά', [who]);   /* only while somebody explains, and he cannot know yet what he will do */
 function gate(mem, now, to) {
   const { hands = 0 } = mem, r = now.floor?.reading, W = task(mem), n = railsSeen(mem), hears = now.speaks === 'granny', road = ['road', ROAD, ['argyris']];
-  /* At the door of the lighthouse stands somebody who asks him whether he can read a drawing. Whoever has said no goes back and learns it. */
-  if (now.area === 'light' && !mem.hailed) return to(...MAN);
+  /* At the door of the lighthouse stands somebody who asks him whether he can read a drawing. Whoever has said no goes back and learns it. In a save of an older version he
+     has asked already, or has gone to bed since: then nobody is sent to him. */
+  if (now.area === 'light' && !mem.hailed && !mem.called && !mem.lamp) return to(...MAN);
   if (now.stops) return listen('back', to);
   /* Whoever stands at the bar wants to get past it, once he knows what for: from her, or from the paper of Φανή. */
   if (now.area === 'turnstile' && now.bag && hands < 3 && !now.past && (mem.met || mem.noted)) return pass(now.lamp, to);

@@ -1,0 +1,159 @@
+/* A place of the game in Node: its real rooms, people, scenes and camera, and the real pigeon that walks, talks and presses E. No picture and no browser, and thirty frames
+   a second, as on a weak computer: a minute of the game takes a second or two. For what depends on who stands where, and for how long: test/meet.test.js.
+
+     const g = await enter(place, { course, name, mem, bag, met, size, from, how })
+       place    a module with createPlace(game)      mem   what is remembered there (game.mem)      bag   false: he has none      size   of the screen, [1280, 720]
+       met      { saved, places… } more of the course, for the class
+     g.run(secs, each)       time goes by. each(): called in every frame, and true ends it      g.until(when, secs) → was it true in the end?
+     g.watch = () => …       called in every frame from now on, whatever he does
+     g.go(x, z, { near, secs })     he walks there, round whatever is in the way → has he got there?      g.stand(x, z, yaw)   he is there at once
+     g.push(x, z, secs)      he pushes that way (of the world), whatever is there      g.face(p)      turns to it
+     g.offered()             id of what E does now, or null      g.act()    E      g.read(secs)   E, until nobody says anything      g.answer(i)   the next question, from 0
+     g.goal                  { text, want, why, at: {x, y, z} | null } of the moment      g.said        every line, [who, text]
+     g.hero  g.place  g.probe  g.mem  g.game  g.time
+     g.leave()  g.back({ from, how })      out of it, as to the class, and in again. g.back({ mem, bag, met }): in again as somebody else, who remembers that. It is three times
+                             as quick as another enter(), but whoever has gone for good from this place (a rescued one) is not there any more
+     g.sheet                 the exam sheet that lies there (ui/exam.js is a stand-in here), or null. g.sheet.done()   it has been written
+   Chance is the same in every run. */
+import { registerHooks } from 'node:module';
+import { PerspectiveCamera, Group, Scene } from 'three';
+
+/* Style sheets are nothing here, and the sheet of an exam is written by whoever tests: it is a page of its own, with its own tests (paper.test.js). */
+registerHooks({
+  load(url, context, next) {
+    if (url.endsWith('.css')) return { format: 'module', source: '', shortCircuit: true };
+    if (url.endsWith('/src/ui/exam.js')) return { format: 'module', source: 'export const createExam = (...a) => globalThis.examSheet(...a);', shortCircuit: true };
+    return next(url, context);
+  }
+});
+
+/* ---------- As much of a page as a place asks for ---------- */
+const brush = c => new Proxy({ canvas: c }, {
+  get: (t, k) => k in t ? t[k] : k === 'measureText' ? s => ({ width: String(s).length * 6 }) : /ImageData$/.test(String(k)) ? (a, b, w = a, h = b) => ({ width: w, height: h, data: new Uint8ClampedArray(4 * Math.max(1, w | 0) * Math.max(1, h | 0)) }) : () => ({ addColorStop() {}, width: 9 }),
+  set: (t, k, v) => { t[k] = v; return true; }
+});
+class Element {
+  constructor(tag) { Object.assign(this, { tagName: tag.toUpperCase(), children: [], parentNode: null, dataset: {}, attributes: {}, className: '', textContent: '', innerHTML: '', width: 64, height: 64 }); this.style = { setProperty(k, v) { this[k] = v; } };
+    const names = () => new Set(this.className.split(/\s+/).filter(Boolean)), set = s => { this.className = [...s].join(' '); };
+    this.classList = { add: (...n) => set(new Set([...names(), ...n])), remove: (...n) => set([...names()].filter(c => !n.includes(c))), contains: n => names().has(n), toggle: (n, on = !names().has(n)) => { this.classList[on ? 'add' : 'remove'](n); return on; } }; }
+  #put(kids, i) { const l = kids.map(k => typeof k === 'string' ? Object.assign(new Element('#text'), { textContent: k }) : k); for (const k of l) { k.remove(); k.parentNode = this; } this.children.splice(i, 0, ...l); return kids[0]; }
+  append(...kids) { this.#put(kids, this.children.length); } prepend(...kids) { this.#put(kids, 0); } appendChild(kid) { return this.#put([kid], this.children.length); }
+  insertBefore(kid, mark) { return this.#put([kid], Math.max(0, this.children.indexOf(mark))); } after(kid) { this.parentNode?.insertBefore(kid, null); } replaceChildren(...kids) { for (const k of [...this.children]) k.remove(); this.append(...kids); }
+  remove() { const l = this.parentNode?.children; if (l) l.splice(l.indexOf(this), 1); this.parentNode = null; }
+  get isConnected() { return !!this.parentNode; } get firstChild() { return this.children[0] ?? null; } get firstElementChild() { return this.children[0] ?? null; }
+  setAttribute(k, v) { this.attributes[k] = String(v); } getAttribute(k) { return this.attributes[k] ?? null; } hasAttribute(k) { return k in this.attributes; } removeAttribute(k) { delete this.attributes[k]; } toggleAttribute(k, on = !(k in this.attributes)) { if (on) this.attributes[k] = ''; else delete this.attributes[k]; return on; }
+  querySelectorAll(q) { const tag = /^[a-z]+/.exec(q)?.[0], name = /^[a-z]*\.([\w-]+)/.exec(q)?.[1], out = []; const walk = e => { for (const k of e.children) { if ((!tag || k.tagName === tag.toUpperCase()) && (!name || k.classList.contains(name))) out.push(k); walk(k); } }; if (tag || name) walk(this); return out; }
+  querySelector(q) { return this.querySelectorAll(q)[0] ?? null; }
+  getContext() { return this.brush ??= brush(this); } getBoundingClientRect() { return { left: 0, top: 0, right: 0, bottom: 0, x: 0, y: 0, width: 0, height: 0 }; }
+  addEventListener() {} removeEventListener() {} animate() { return { finished: Promise.resolve() }; } focus() {} click() { this.onclick?.(); }
+}
+const ids = {}, page = globalThis.document = Object.assign(new Element('document'), {
+  createElement: t => new Element(t), createElementNS: (_, t) => new Element(t), getElementById: id => ids[id] ??= Object.assign(new Element('div'), { id }), documentElement: { clientWidth: 1280, clientHeight: 720 }, head: new Element('head'), hidden: false, fonts: { load: async () => [], ready: Promise.resolve(), status: 'loaded' }
+});
+const kept = new Map(), ground = Object.assign(globalThis, { innerWidth: 1280, innerHeight: 720, matchMedia: () => ({ matches: false, addEventListener() {} }), requestAnimationFrame: () => 0, devicePixelRatio: 1 }), heard = new Map();
+Object.defineProperty(ground, 'localStorage', { configurable: true, value: { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v), removeItem: k => kept.delete(k) } });
+ground.addEventListener = (type, f) => { if (!heard.has(type)) heard.set(type, new Set()); heard.get(type).add(f); }; ground.removeEventListener = (type, f) => heard.get(type)?.delete(f);
+
+const at = path => new URL(`../../src/${path}`, import.meta.url).href;
+const [{ save }, { createStage }, { createActor }, { route, footing }, { createHero }, { drive, freeze, motor }, { follow, reframe, track, EYE }, { behind, createLens, still, portrait, wide }, { nearest }] =
+  await Promise.all(['game/save.js', 'game/stage.js', 'people/actor.js', 'people/steer.js', 'game/hero.js', 'player/motor.js', 'engine/camera.js', 'engine/shot.js', 'world/spots.js'].map(p => import(at(p))));
+
+const DT = 1 / 30, soon = () => new Promise(r => { setImmediate(r); });
+/** The same chance in every run (mulberry32). */
+const dice = seed => () => { let t = seed += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {}, bag = true, met = {}, shared = {}, size = [1280, 720], from = 'k25', how } = {}) {
+  Math.random = dice(7);
+  [ground.innerWidth, ground.innerHeight] = size; [page.documentElement.clientWidth, page.documentElement.clientHeight] = size;
+  const ui = page.getElementById('ui'); ui.dataset = { hands: size[0] < 1000 ? 'touch' : 'keys', screen: 'play' }; ui.attributes = {};
+  /* What is remembered: everything else in the save is as on the first day. */
+  const all = save.course(course), remember = ({ met = {}, bag = true }) => {
+    const clean = { at: null, saved: {}, awards: {}, skills: {}, notes: {}, seen: {} };
+    Object.assign(save.course('k25'), clean, { saved: { ...met.saved }, awards: { ...met.awards }, places: { ...met.places } }); Object.assign(save.course('campus'), clean, { places: { yard: { ...bag && { pack: true } } } });
+    if (name === 'yard') Object.assign(mem, save.course('campus').places.yard); Object.assign(all, { at: name }); all.places[name] = mem; save.course('k25').places['k25/land'] = shared;
+  };
+  remember({ met, bag });
+
+  const scene = new Scene(), actors = [], early = [], said = [], calls = [], camera = new PerspectiveCamera(55, size[0] / size[1], .1, 160); camera.rotation.order = 'YXZ';
+  const half = Math.max(Math.tan(55 * Math.PI / 360), Math.min(1, .62 / camera.aspect)); camera.fov = Math.atan(half) * 360 / Math.PI; camera.updateProjectionMatrix();
+  let built = null, m = null, cam = null, fixed = null, shot = null, errand = null, asks = null, line = 0, talker = null, paper = null, want = { x: 0, z: 0 }, spot = null, since = 0;
+  const words = { saying: false, text: '' }, lens = createLens(), to = {}, who = { x: 0, y: 0, z: 0, yaw: 0, moving: false }, answers = [];
+  const world = { get solids() { return built ? built.world.solids : early; }, get surface() { return built?.world.surface; }, get floor() { return built?.world.floor; }, get ground() { return built?.world.ground; }, get grid() { return built ? built.world.grid : null; }, set grid(v) { if (built) built.world.grid = v; } };
+  const hero = createHero({ motor: () => m, avatar: { follow() {}, bag() {}, carry: () => null, carrying: null, load: null, launch: (_, __, done) => done(null) } });
+  const feel = () => Object.assign(who, { x: m.body.x + m.soft.x, y: m.body.y + m.soft.y, z: m.body.z + m.soft.z, yaw: m.yaw, moving: m.speed > 1 });
+
+  /* ---------- Talking, filming and walking, as src/main.js does it for the stage ---------- */
+  const hush = () => { words.saying = false; talker?.talk?.(false); talker = null; }, crew = {
+    seen: () => false, saw() {}, get line() { return line; }, get saying() { return words.saying; }, typing: false, finish() {}, hush, hold(yes) { if (!yes && errand) { errand.done(); errand = null; } },
+    say(by, text) { hush(); words.saying = true; words.text = text; since = game.time; said.push([by?.name ?? by?.who ?? (by ? String(by) : null), text]); talker = by ?? null; talker?.talk?.(true); return ++line; },
+    ask(by, text, options) { crew.say(by, text); return new Promise(done => { asks = { text, options, done: i => { asks = null; hush(); done(i); } }; if (answers.length) asks.done(answers.shift()); }); },
+    look(target, { secs = .7, ...o }) { shot = !target ? null : target.from ? p => still(p, target, cam.wide) : p => portrait(world, target === hero ? feel() : target, feel(), o, lens.eye.yaw, cam.wide); lens.go(secs); return secs; },
+    limit: (by, x, z, o) => 2 + 2 * Math.hypot(x - by.x, z - by.z) / (by === hero ? 4 : by.model?.gait?.speed[o?.run ? 'run' : 'walk'] ?? 1.2),
+    walk: (by, x, z, o) => by !== hero ? by.walk(x, z, o).then(there => { if (!there && !by.walking) by.place(x, z, by.yaw, o?.y); }) : new Promise(done => { errand = { x, z, done }; }),
+    put(by, x, z, o) { if (by !== hero) return by.place(x, z, by.yaw, o?.y); errand = null; by.place(x, z, by.yaw, o?.y ?? footing(world, x, z, m.body.r, m.body.y, m.body.h)); },
+    pose(by, pose) { if (by === hero) hero.act(pose); else by.pose(pose); }, fail(id, e) { throw Object.assign(e, { message: `the scene ${id}: ${e.message}` }); }, long() {}
+  }, stage = createStage(crew);
+  const nothing = () => {}, writing = () => ({ mesh: new Group(), remove: nothing, show: nothing, draw: nothing, tint: nothing });
+  const game = {
+    time: 0, name, hero, stage, mem, shared, ui: { get saying() { return words.saying; }, hush, get asking() { return !!asks; } }, view: { camera, width: size[0] / 2 | 0, height: size[1] / 2 | 0 }, get motor() { return m; }, get place() { return built; }, get spots() { return built.spots; }, mode: 'play', log: calls,
+    audio: { layer: nothing, bed: nothing, mood: nothing, near: nothing }, sound: nothing, shake: nothing, flash: nothing, region: nothing, writing, label: () => ({ remove: nothing }), panel: nothing, quiet: nothing, keys: nothing, note: nothing, fetch: nothing, pause: nothing, resume: nothing,
+    keep: () => save.keep(), won: nothing, lost: nothing, stuck: nothing, award: id => { all.awards[id] ??= 1; }, rescue: id => { all.saved[id] ??= 1; }, progress: () => ({ saved: Object.keys(all.saved).length, seats: 12, bar: 0 }),
+    goal(text, o = {}) { game.asked = text ? { text, ...o } : null; }, asked: null, travel: async to => { calls.push(to); return true; },
+    say(l, o = {}) { const one = Array.isArray(l) ? l[0] : l; crew.say(o.who ?? one.who ?? null, one.text ?? one); },
+    frame(f, secs = .8) { fixed = f?.from ? f : null; reframe(cam, fixed ? null : f); lens.go(secs); }, scene: (id, script, o) => stage.play(`${name}/${id}`, script, o),
+    actor(o) { const a = createActor({ scene, world, lightAt: () => 1, ...o }), { remove } = a; a.remove = () => { actors.splice(actors.indexOf(a), 1); remove.call(a); }; actors.push(a); return a; }
+  };
+  globalThis.examSheet = () => { let written = false; const s = { goal: 'Διάβασε το χαρτί', done() { written = true; }, remove() { if (paper === s) paper = null; }, async write(scene) { while (!written) await scene.wait(.05); return {}; } }; return paper = s; };
+
+  built = await place.createPlace(game);
+  built.spots ??= []; built.scene.add(scene); built.world.solids.push(...early); built.world.grid = null;
+  for (const a of actors) a.place(a.x, a.z, a.yaw, a.y);
+  function begin(from, how, spawn = built.spawn) {
+    const p = typeof spawn === 'function' ? spawn(from, how) : spawn;
+    m = motor(p.x, p.z, p.yaw ?? 0, p.y ?? 0); cam = follow(p.look ?? p.yaw ?? 0); if (p.pitch !== undefined) cam.pitch = cam.tilt = p.pitch; cam.wide = wide(camera); fixed = errand = shot = null; want = { x: 0, z: 0 }; lens.k = 1; hush(); track(cam, built.world, feel(), 0, true); aim(0); built.start?.(from, how);
+  }
+
+  /* ---------- One frame ---------- */
+  function aim(dt) { const far = shot ? shot(to) : fixed ? still(to, fixed, cam.wide) : behind(to, cam); lens.take(to, dt, built.world); const { eye } = lens; camera.position.set(eye.x, eye.y, eye.z); camera.rotation.set(-eye.pitch, eye.yaw + Math.PI, eye.roll); camera.updateMatrixWorld(); return far; }
+  function frame() {
+    game.time += DT;
+    const w = { x: want.x, z: want.z, jump: false, dash: false };
+    if (errand) { const dx = errand.x - m.body.x, dz = errand.z - m.body.z, d = Math.hypot(dx, dz); if (d > Math.max(.05, m.speed ** 2 / 90)) { w.x = dx / d; w.z = dz / d; } else { const { done } = errand; errand = null; w.x = w.z = 0; done(); } } else if (stage.holds || asks) w.x = w.z = 0;
+    drive(m, built.world, w, DT); for (const e of m.events.splice(0)) built.on?.[e.type]?.(e);
+    /* A line waits for its reader, but not for one who has walked off: main.js. */
+    if (words.saying && !stage.holds && !asks && talker && game.time - since > 3 + words.text.length * .09 && Math.hypot(m.body.x - (talker.x ?? m.body.x), m.body.z - (talker.z ?? m.body.z)) > 9) hush();
+    spot = stage.holds || asks ? null : nearest(built.spots, m.body.x, m.body.z, m.yaw, spot, m.body.y);
+    stage.update(DT);
+    feel(); track(cam, built.world, who, DT); built.update?.(DT, game.time, who);
+    for (let i = actors.length; i--;) actors[i]?.update(DT, game.time, who);
+    aim(DT);
+  }
+  /* The promises of the scenes come between two frames, as in a browser. */
+  const g = {
+    hero, game, mem, said, place: built, get probe() { return built.probe; }, get time() { return game.time; }, get goal() { const a = game.asked; if (!a) return null; const p = typeof a.at === 'function' ? a.at({}) : a.at; return { text: a.text, want: a.want, why: a.why, at: p ? { x: p.x, y: p.y, z: p.z } : null }; },
+    get sheet() { return paper; }, get talking() { return words.saying ? { who: talker, text: words.text } : null; }, get asked() { return asks; },
+    async run(secs, each) { for (let i = 0, n = Math.round(secs / DT); i < n; i++) { frame(); await null; await null; if (i % 8 === 0) await soon(); g.watch?.(); if (each?.()) return true; } return false; }, watch: null,
+    until: (when, secs = 20) => when() ? Promise.resolve(true) : g.run(secs, when),
+    stand(x, z, yaw, y) { m.body.vx = m.body.vz = 0; hero.place(x, z, yaw ?? m.yaw, y ?? footing(built.world, x, z, m.body.r, 1, m.body.h)); feel(); cam.yaw = m.yaw; track(cam, built.world, who, 0, true); lens.k = 1; aim(0); },
+    face(p) { hero.yaw = Math.atan2(p.x - hero.x, p.z - hero.z); cam.yaw = hero.yaw; },
+    async push(x, z, secs) { const l = Math.hypot(x, z) || 1; want = { x: x / l, z: z / l }; await g.run(secs); want = { x: 0, z: 0 }; },
+    async go(x, z, { near = .5, secs = 25 } = {}) {
+      const there = () => Math.hypot(hero.x - x, hero.z - z) < near; let way = [], again = 0;
+      const ok = await g.run(secs, () => {
+        if (there()) return true;
+        if (!way.length || (again -= DT) < 0) { way = route(built.world, { x: hero.x, y: hero.y, z: hero.z }, { x, z }, m.body.r, { h: m.body.h, y: hero.y }).points; again = 1.2; }
+        const p = way[0]; if (!p) return false;
+        const dx = p.x - hero.x, dz = p.z - hero.z, d = Math.hypot(dx, dz); if (d < .12) { way.shift(); return false; }
+        want = { x: dx / d, z: dz / d }; cam.yaw += Math.atan2(Math.sin(Math.atan2(dx, dz) - cam.yaw), Math.cos(Math.atan2(dx, dz) - cam.yaw)) * .1; return false;
+      }); want = { x: 0, z: 0 }; await g.run(.15); return ok;
+    },
+    here: () => stage.holds || asks ? null : nearest(built.spots, m.body.x, m.body.z, m.yaw, spot, m.body.y), offered: () => g.here()?.id ?? null,
+    async act() { if (stage.next()) return void await g.run(.05); const s = g.here(); if (!s) return void hush(); if (s.peck) { hero.face((s.who ?? s).x, (s.who ?? s).z); await Promise.race([hero.act('peck'), g.run(.6)]); } s.do(); await g.run(.05); },
+    async read(secs = 40) { let quiet = 0; await g.run(secs, () => { if (asks) return true; if (words.saying && game.time - since > .12) { stage.next() || hush(); quiet = 0; } else quiet += DT; return quiet > .5; }); },
+    answer(i) { if (asks) asks.done(i); else answers.push(i); },
+    leave() { stage.cut(); built.stop?.(); hush(); asks = null; paper = null; answers.length = 0; },
+    async back({ from = 'k25', how, ...now } = {}) { if (now.mem) { for (const k of Object.keys(mem)) delete mem[k]; Object.assign(mem, now.mem); said.length = 0; Math.random = dice(7); remember(now); } begin(from, how); await g.run(.1); }
+  };
+  begin(from, how); await g.run(.05);
+  return g;
+}

@@ -199,8 +199,8 @@ test('at the tolls everything he has to read is in the picture, on every screen,
   const p = createPlan(TOLLS, { y: 1, post: null }), at = (x, y) => { const w = p.world(x, y); return [w.x, 1.05, w.z]; }, read = [];
   for (const q of p.states) { const b = p.label(q.id); for (const i of [-1, 1]) for (const j of [-1, 1]) read.push([`the name of ${q.id}`, at(b.x + i * b.w / 2, b.y + j * b.h / 2)], [`the circle ${q.id}`, at(q.x + i * 1.7, q.y)]); for (const l of 'ab') { const s = p.socket(q.id, l); read.push([`the end of ${q.id} ${l}`, at(s.x, s.y)], [`the end of ${q.id} ${l}`, at(s.ask.x, s.ask.y)]); } }
   for (const w of p.rails(TOLLS.moves)) for (const [l, c] of Object.entries(w.plates)) for (const i of [-1, 1]) read.push([`${l} on ${w.key}`, at(c.x + i * .43, c.y + i * .43)]);
-  /* the bar, the window with its tray, the siren, and the post with its question: from room.js */
-  for (const v of [[3.9, 2.2, -42.4], [7.9, 2.2, -42.4], [8.4, 1.9, -41.3], [10.4, 3, -41.3], [9.4, 4.6, -42], [10.6, 1.3, -39.8], [12.5, 3.6, -41]]) read.push(['the tolls', v]);
+  /* the bar, the window with its tray, the siren, and the post, its question over the lamps and its foot: from room.js */
+  for (const v of [[3.9, 2.2, -42.4], [7.9, 2.2, -42.4], [8.4, 1.9, -41.3], [10.4, 3, -41.3], [9.4, 4.6, -42], [10.53, 3.65, -40.2], [12.27, 3.65, -40.2], [12.14, 1.25, -39.25], [10.7, 1, -39]]) read.push(['the tolls', v]);
   for (const [w, h] of SCREENS) {
     const on = screen(FROM.tolls(w, h), w, h), rem = Math.max(14, Math.min(28, 1.17 * w / 100, 2.08 * h / 100));
     for (const [what, v] of read) {

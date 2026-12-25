@@ -26,7 +26,8 @@
                                                       stands before its door, the door itself (in: x behind it), the lantern room at the top (to look at), the middle of the head of the pier
        tollNote                                       the paper that Φανή left on the window of her booth, for whoever stands before it
        tollBar tollPay tollTray fani                  the tolls: the bar over the lane to the bridge (its z is the line that counts), where one stands to pay, the
-                                                      tray under the window, Fani beside her booth. tollSeat: behind its window. tollDoor, tollCorner: the way in, on the far side of it
+                                                      tray under the window, Fani beside her booth. tollSeat: behind its window. tollGap, tollCorner, tollDoor: the way in, between the
+                                                      shelf of the window and the post with ΝΑΙ and ΟΧΙ, round the corner, to the door on the far side of it
        tollWait tollFront tollBeyond                  where grandma stands there: beside the lane, before the bar, behind it
        tollEdge tollSide                              he and she before the bridge, while it comes down
        bridge across                                  the middle of the bridge, the first step in the Κάμπος
@@ -480,7 +481,7 @@ export function createRoom(game) {
     bar: { x: BAR.x, y: G + 1, z: -.1, mark: .55 }, slot: { x: SLOT.x + .16, y: G + 1, z: SLOT.z }, gate: { x: GATE.x, y: G + .8, z: (GATE.z0 + GATE.z1) / 2, mark: .75 }, beyond: { x: BAR.x - 1.7, y: G, z: 0, yaw: -Math.PI / 2 }, bookAutomaton: { x: BOOKS.automaton.x, y: BOOKS.automaton.y, z: BOOKS.automaton.z }, tape: { x: SLOT.x + .17, y: G + .93, z: SLOT.z },
     up: { x: LEVERS.up.x, y: G + 1.2, z: LEVERS.up.z }, down: { x: LEVERS.down.x, y: G + 1.2, z: LEVERS.down.z }, argyris: { x: TOWER.x + 2.62, y: G + TOWER.gallery, z: 0, yaw: Math.PI / 2 }, argyrisDown: { x: TOWER.x + 3.9, y: G, z: .9, yaw: Math.PI / 2 }, door: { x: TOWER.x + 2.98, y: G, z: 0, in: TOWER.x + 1.45 },
     light: { x: lampRoom.x, y: lampRoom.y, z: lampRoom.z }, head: { x: HEAD.x, y: G, z: HEAD.z },
-    tollBar: { x: 5.9, y: G + 1.2, z: line0, mark: .5 }, tollPay: { x: BOOTH.x, y: G, z: front + 1.05, yaw: Math.PI }, tollTray: { x: BOOTH.x, y: G + H.sill, z: front + .26, mark: 1.5 }, fani: { x: 7.95, y: G, z: -39.35, yaw: -.25 }, tollSeat: { x: BOOTH.x, y: G + .42, z: front - .58, yaw: 0 }, tollDoor: { x: BOOTH.x + H.x + .5, y: G, z: BOOTH.z, yaw: -Math.PI / 2 }, tollCorner: { x: BOOTH.x + H.x + .42, y: G, z: front + .35 },
+    tollBar: { x: 5.9, y: G + 1.2, z: line0, mark: .5 }, tollPay: { x: BOOTH.x, y: G, z: front + 1.05, yaw: Math.PI }, tollTray: { x: BOOTH.x, y: G + H.sill, z: front + .26, mark: 1.5 }, fani: { x: 7.95, y: G, z: -39.35, yaw: -.25 }, tollSeat: { x: BOOTH.x, y: G + .42, z: front - .58, yaw: 0 }, tollDoor: { x: BOOTH.x + H.x + .5, y: G, z: BOOTH.z, yaw: -Math.PI / 2 }, tollCorner: { x: BOOTH.x + H.x + .42, y: G, z: front + .35 }, tollGap: { x: 10.55, y: G, z: -40.32 },
     tollWait: { x: 3.6, y: G, z: line0 + 1.4, yaw: .5 }, tollFront: { x: 5.9, y: G, z: line0 + 1.15 }, tollBeyond: { x: 5.9, y: G, z: line0 - 1.25 }, tollEdge: { x: 5, y: G, z: NORTH + 2.2, yaw: Math.PI }, tollSide: { x: 6.7, y: G, z: NORTH + 2.1, yaw: Math.PI + .3 }, tollNote: { ...NOTE, yaw: Math.PI, mark: .7 }, bridge: { x: 6, y: G + 2, z: -50 }, across: { x: 6, y: G, z: -57, yaw: Math.PI }, beach: { x: 10, y: beachAt(10, 35), z: 35 }
   };
   points.lamps = LAMPS.map(([x, z, y = G]) => ({ x, y: y + 3.7, z }));   /* every lamp of the streets */
@@ -488,7 +489,7 @@ export function createRoom(game) {
   const floors = {
     turnstile: { x: -4.2, z: 0, y: G, r: 7, post: { x: -8.4, z: -1.9, face: Math.PI / 2, tall: 2.6 }, poles: {}, frame: { yaw: -Math.PI / 2 } },
     light: { x: HEAD.x, z: HEAD.z, y: G, r: 9.3, post: { x: -63.6, z: 3.3, face: Math.PI / 2, tall: 2.8 }, poles: { 'low a': { x: tie('light', 1)[0], y: tie('light')[1], z: tie('light', 1)[2] } }, frame: { yaw: -Math.PI / 2 } },
-    tolls: { x: TOLLS.x, z: TOLLS.z, y: G, r: TOLLS.r, post: { x: 11.55, z: -39.9, face: 0, tall: 1.75, tilt: .34, asks: 'Πλήρωσαν\nόλοι;' }, frame: { yaw: Math.PI },
+    tolls: { x: TOLLS.x, z: TOLLS.z, y: G, r: TOLLS.r, post: { x: 11.4, z: -39.3, face: 0, tall: 1.75, tilt: .34, asks: 'Πλήρωσαν\nόλοι;' }, frame: { yaw: Math.PI },   /* .62 m between it and the shelf of the window (tollGap): there Φανή gets to her door, and the player does not. On an upright phone it is as near to the edge of the picture as it may be */
       poles: Object.fromEntries(['locked', 'open', 'alarm'].flatMap(q => ['a', 'b'].map((l, i) => { const [x, y, z] = tie('A', i ? 1 : -1); return [`${q} ${l}`, { x, y, z }]; }))) }
   };
 

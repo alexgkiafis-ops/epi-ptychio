@@ -6,9 +6,11 @@
        pose(name)                   what it does while it stands: idle talk sit sleep cheer sad angry point hold think wave stuck
                                     knit give (on a seat, Γιαγιά) teach write show (at a blackboard)
        look('hero' | { x, z } | another actor | 'ahead' | null)    eyes, head, and if that is not enough the whole body
-       walk(x, z, { run, yaw, y }) → Promise<true | false>   round whatever is in the way, up and down stairs. false: it could not get
+       walk(x, z, { run, yaw, y, through }) → Promise<true | false>   round whatever is in the way, up and down stairs. false: it could not get
                                     there, and waits as near as it got. y: the floor to end on, where one is above another. A new walk cuts the old.
-                                    If it is the player who stands in the only way, it stops before him, looks at him and goes on when he has moved
+                                    If it is the player who stands in the only way, it stops before him, looks at him and goes on when he has moved.
+                                    through: true, straight there on the floor that is there, through whatever is solid, but never through the player: for
+                                    somebody who found no way and has to arrive all the same, because something waits for it
        haste                        how many times as fast as its legs go it walks, 1 as usual: for whoever is out of the picture and has to catch up
        face(x, z)                   turns that way        place(x, z, yaw, y)   there at once. Without y: on the floor that is there
        aboard({ x, y, z, yaw, ground, lean } | null)   carried by something that moves, a boat, or through a door: its feet are there and it looks that way, in
@@ -42,7 +44,7 @@
    place() that something solid pushed it away from. */
 import * as THREE from 'three';
 import { POSES } from '../config.js';
-import { body, circle } from '../engine/physics.js';
+import { body, circle, floorAt } from '../engine/physics.js';
 import { sheet } from '../engine/paint.js';
 import { miss, once } from './names.js';
 import { LEDGE, footing, pace, route } from './steer.js';
@@ -121,6 +123,13 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     step(0);   /* and if it was the floor that went from under it, it falls like anybody */
     return false;
   }
+  /** The same without a wall that stops it: only the floor counts, step by step. Where that ends deeper than a ledge it goes on at the height it has, and comes down when it is there. */
+  function wade(dt, dx = 0, dz = 0) {
+    b.x += b.vx * dt + dx; b.z += b.vz * dt + dz;
+    const floor = floorAt(world, b.x, b.z, b.r * .8, b.y), up = floor - b.y;
+    if (up >= -LEDGE) b.y += Math.sign(up) * Math.min(Math.abs(up), dt * 4);
+    b.ground = floor; b.vy = 0; b.grounded = true;
+  }
   function show() {
     const sin = Math.sin(a.yaw), cos = Math.cos(a.yaw);
     root.position.set(b.x, b.y, b.z);
@@ -142,6 +151,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   }
   /** him: the player, who does not make room. Then only a way that goes round him counts, from here, or from where it was when it came up to him: it may have gone into a corner. */
   function plan(him = null) {
+    if (way.through) { way.points = [way.to]; way.whole = true; way.i = 0; way.still = 0; way.near = Infinity; return true; }
     const post = him && circle(him.x, him.z, HERO - .03, him.y ?? b.y, (him.y ?? b.y) + 1.6), from = way.met;
     if (post) { world.solids.push(post); world.grid = null; }
     aside();
@@ -166,7 +176,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
       if (gap < r + HERO + .5) { if (!plan(who)) { way.waits = { x: who.x, z: who.z }; return; } } else if (!plan()) return stop(false);
       way.waits = null; way.rounds = 0;
     }
-    const p = way.points[way.i], dx = p.x - b.x, dz = p.z - b.z, far = Math.hypot(dx, dz), speed = model.gait.speed[way.run ? 'run' : 'walk'] * a.haste;
+    const p = way.points[way.i], dx = p.x - b.x, dz = p.z - b.z, far = Math.hypot(dx, dz), speed = model.gait.speed[way.run ? 'run' : 'walk'] * a.haste, tramp = way.through ? wade : tread;
     if (far < Math.max(ARRIVE, speed * dt)) {
       if (++way.i < way.points.length) return;
       if (way.whole) { b.x = p.x; b.z = p.z; }
@@ -187,11 +197,11 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
       }
     }
     b.vx = vx * speed; b.vz = vz * speed;
-    tread(dt);
+    tramp(dt);
     if (who) {
       /* never through the player */
       const hx = b.x - who.x, hz = b.z - who.z, gap = Math.hypot(hx, hz), least = b.r + HERO;
-      if (gap < least && gap > 1e-4 && Math.abs((who.y ?? 0) - b.y) < model.tall) tread(0, who.x + hx / gap * least - b.x, who.z + hz / gap * least - b.z);
+      if (gap < least && gap > 1e-4 && Math.abs((who.y ?? 0) - b.y) < model.tall) tramp(0, who.x + hx / gap * least - b.x, who.z + hz / gap * least - b.z);
     }
     a.yaw += turn(a.yaw, Math.atan2(b.vx || vx, b.vz || vz)) * Math.min(1, dt * TURN * 1.4);
     if (!his) way.met = null;
@@ -324,10 +334,10 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     if (Math.hypot(b.x - px, b.z - pz) > r) once(`${name || id} was put at ${cm(px)}, ${cm(pz)}, height ${cm(py ?? b.y)}, where something solid is: it stands beside it, at ${cm(b.x)}, ${cm(b.z)}`);
     settle(); show();
   };
-  const go = (tx, tz, { run = false, yaw: end, y: floor } = {}) => new Promise(done => {
+  const go = (tx, tz, { run = false, yaw: end, y: floor, through = false } = {}) => new Promise(done => {
     if (way) stop(false);
     if (!home) { post.x = tx; post.z = tz; pushed = 0; }
-    way = { to: { x: tx, y: floor, z: tz }, run, yaw: end, done, tries: 0, rounds: 0, waits: null, met: null };
+    way = { to: { x: tx, y: floor, z: tz }, run, yaw: end, through, done, tries: 0, rounds: 0, waits: null, met: null };
     turning = null; thin();
     if (!plan()) stop(Math.hypot(tx - b.x, tz - b.z) < ARRIVE * 2 && (floor === undefined || Math.abs(floor - b.y) < LEDGE));
   });
