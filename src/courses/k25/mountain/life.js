@@ -1,30 +1,33 @@
 /* The people of the quarry who break and carry stone with their hands, because a hand asks nobody (yesterday every machine got stuck asking the Tower), and what lives
-   around them: the fire with the pot from which all eat, the table under a cloth against the sun, the washing, the tools, the donkey. notes/mountain/contract.md, 1 and 3.
+   around them: the fire with the pot from which all will eat at eight, the table laid under a cloth against the sun, the washing, the tools, the donkey. Contract of the Mountain, 1 and 3.
+   What each of them does is what he says he does (docs/script-mountain.md, «Όποιος φαίνεται, απαντάει»), before the bridge stands and after it. test/mountain-life.test.js.
 
      createLife(kit) → { api: { folk }, points: {}, update(dt, time, who) }
-       room.folk                 [{ id, actor, spot }…]   hammer barrow carrier donkey cauldron rope. spot: actor.spot() without a `do`: the flow gives the words,
-                                 spots.push({ ...f.spot, do: () => tell(f.actor, room.folk.say(f.id)) }). The names over their heads are NAMES below: actor.name and spot.title
+       room.folk                 [{ id, actor, spot, job }…]   hammer barrow carrier donkey cauldron rope. spot: actor.spot() without a `do`: the flow gives the words,
+                                 spots.push({ ...f.spot, do: () => tell(f.actor, room.folk.say(f.id)) }). The names over their heads are NAMES below: actor.name and spot.title.
+                                 job: { pose, k… } what he does now
        room.folk.say             the flow's own: id => lines. Nothing here reads it, nobody here says a word
-       room.folk.after(yes, { now })   the bridge stands: the donkey goes over it to the far bank with its two stones and comes back without, the heap at our end of the road
-                                 gets small and one grows over there, and everybody rests less. Without it: as game.shared.lit.bridge says when the place is made.
-                                 now: everybody is at once where that work begins. Otherwise the donkey walks over from where it is. Safe twice and in the middle of anything
+       room.folk.after(yes, { now })   the bridge stands. By itself it happens when game.shared.lit.bridge turns true. now: everybody is at once where his new work begins. Otherwise he
+                                 finishes what he has in his hands and goes there on his feet. Safe twice, backwards and in the middle of anything
        room.folk.donkey          { x, y, z } of the animal, kept up to date
        room.folk.heed            true. false: nobody stops for him, for the seconds in which the camera is not his
-     kit.heard(what, at)         'hammer' as the sledge meets the wedge, 'thud' a stone is put down, 'drag' the block on its sledge moves, 'bray' the donkey says no
+     kit.heard(what, at)         'hammer' as the sledge meets the wedge, 'thud' a stone is put down or taken up, 'bray' the donkey says no, 'rope' the rope of the crane is let go
 
-   WHO DOES WHAT, each in a rhythm with a rest in it. Whoever the player comes near lets go, turns to him and waits until he has gone (MEET, LEAVE): so nobody walks into
-   him or pushes him, and whoever blocks a way has stopped and can be walked round.
+   WHO DOES WHAT, each in a rhythm with a rest in it. Whoever the player comes near stops, turns to him and waits until he has gone (MEET, LEAVE): so nobody walks into him. Who has something
+   in his hands that he cannot let go of stays as he is and turns only his head.
      hammer    a vixen at a block beside the road: three blows on the wedges in its split, chips fly, she leans on the sledge and wipes her brow
-     barrow    a frog with flat stones (the d of the road): loads at the stack in the south, pushes up his lane, unloads at the stack by the road, comes back empty
-     donkey    a tom cat who leads a small donkey with a stone at each side of its saddle. It stops when it wants: he pulls, gives up, and then it goes by itself
-     cauldron  a sow who stirs the pot over the fire, and looks up
-     rope      a bulldog on the far bank, a block on a sledge behind him and the rope over his shoulder: three heaves, a breath. When he is there he sits on it,
-               and begins again only while nobody is within AWAY to see the block go back
-     carrier   a mouse on the terrace with a stone as big as himself: lifts, staggers, puts it down, pants, lifts again, lays it on the heap and walks back for the next
-   WHAT IT COSTS. A person is one skinned shape and its outline, 2 draw calls, 420 to 640 triangles (measured: tools/… --info). The donkey is a rig of its own: 2 calls.
-   All ropes are one shape, all smoke, flames and chips one, all shadows of what moves one. Everything that stands still is in the batches of the land and costs no call.
-   Beyond FAR (40 m) somebody goes on to the next rest of his work and then stands as he is: he is not asked anything any more, 16 times a second, until one comes near.
-   Beyond GONE he is not drawn. Where everybody stands is AT: change it there. */
+     barrow    a frog with the flat stones, the d of the road: he loads in the south, pushes them up his lane, lays them on the stack by the road and draws the barrow back. After: those that
+               are left go back
+     carrier   a mouse who takes a stone as big as himself onto his back, from one like it on a ledge, carries it to the heap by the road where the crane should fetch it, with a halt on the way,
+               and lays it on one like it. After: he goes over the bridge and up the stairs, sits at the edge of the terrace and looks
+     donkey    a cat who leads a small donkey with a stone at each side of its saddle. It stops when it wants: she pulls, gives up, and then it goes by itself. After: it goes over the bridge,
+               its stones stay on the far bank and it comes back for more. The heap here gets small and one grows over there
+     cauldron  a boar who stirs the pot, and wipes his brow
+     rope      a bulldog who holds a rope of the crane with his whole weight, since yesterday. Now and then it draws him a hand's width over the ground. After: he lets go, the rope swings to the
+               mast, nothing falls, and he sits down on a stone and shakes his hands out
+   WHAT IT COSTS, measured: a person is one skinned shape of 570 to 660 triangles in one call, and as much again for his black rim, which goes away from RIM (15 m) on, where it is thinner than a
+   dot. The donkey is a rig of its own. All ropes are one shape, all smoke, flames and chips one, all shadows of what moves one. What stands still is in the batches of the land.
+   Beyond FAR (40 m) somebody goes on to the next rest of his work and then stands as he is, until one comes near. Beyond GONE he is not drawn. Where everybody stands is AT: change it there. */
 import * as THREE from 'three';
 import { box, circle } from '../../../engine/physics.js';
 import { paint } from '../../../engine/paint.js';
@@ -35,16 +38,16 @@ import { POSE } from '../../../people/poses.js';
 import { C, levelAt } from './look.js';
 import { P, bar, moved, strut } from './props.js';
 
-const TAU = Math.PI * 2, RAD = Math.PI / 180, N = Math.PI, W = -Math.PI / 2, E = Math.PI / 2, FAR = 40, GONE = 115, MEET = 3.1, LEAVE = 4.3;
+const TAU = Math.PI * 2, RAD = Math.PI / 180, N = Math.PI, W = -Math.PI / 2, E = Math.PI / 2, RIM = 15, FAR = 40, GONE = 115, MEET = 3.1, LEAVE = 4.3;
 const ease = k => k * k * (3 - 2 * k), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), turn = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
 /* ---------- Where everybody stands (x, z). Our bank south of the road, the far bank south of the stairs, the terrace ---------- */
-const AT = {
+export const AT = {
   block: [35.6, 6.3], hammer: [35.6, 8.17], rubble: [35.3, 4.5], depot: [38.3, 5.6], rack: [39.3, 12.6],
   lane: 32.3, slabsN: [31.15, 10.3], slabsS: [31.15, 21.6],
   loop: [[33.8, 22.4], [33.8, 11.2], [34.35, 10.65], [34.9, 11.2], [34.9, 22.4], [34.35, 22.95]],
   /* from the heap by the road over the bridge along its south side, round on the far bank where the stones come off (UNLOAD), and back */
-  over: [[38.4, 7.7], [37.65, 7.1], [36.95, 7.7], [36.6, 9.4], [34.4, 9.9], [33.8, 6.4], [33, 2.7], [29.6, 1.15], [8.9, 1.15], [7.7, 3], [6.6, 5.6], [5.6, 5], [6.9, 2.4], [8.9, 1.15], [29.6, 1.15], [33.2, 2.9], [34, 6.6], [34.3, 10.5], [36.4, 10.6], [38.4, 9.4]],
+  over: [[38.4, 7.7], [37.65, 7.1], [36.95, 7.7], [36.6, 9.4], [34.4, 9.9], [33.8, 6.4], [33, 2.7], [30.4, 1.1], [8.9, 1.15], [7.7, 3], [6.6, 5.6], [5.6, 5], [6.9, 2.4], [8.9, 1.15], [30.4, 1.1], [33.2, 2.9], [34, 6.6], [34.3, 10.5], [36.4, 10.6], [38.4, 9.4]],
   heap: [6.2, 7.2], fire: [36.9, 16.6], table: [37.4, 22.2], jug: [36.05, 23.7], wash: [32.9, 38.5, 26.4],
   /* the head of the mast of the crane (bridge.js, MAST), who holds its rope, and the stone on which he sits when he has let go */
   mast: [33.2, 10.55, -6.65], hold: [31.9, 5], stool: [31.5, 6.8],
@@ -52,15 +55,15 @@ const AT = {
   ledge: [38.3, 15.35], off: [37.35, 5.6], seat: [-7.3, 15.3], up: [[37.2, 9.7], [33.9, 9.6], [33.5, 3.1], [29.6, 1.15], [8.7, 1.15], [8.9, 8.4], [8.7, 12.2], [-6.4, 12.2], [-7.7, 14.6]]
 }, UNLOAD = 10;
 /* how high the heads of the wedges are; how high a stone lies that goes onto a back, how far behind his middle, where it is on his back, how much nearer to him than the middle of what it lies on, and how large it is; which way somebody on the stool looks: to the bridge */
-const WEDGE = .8, REST = .36, BACK = .35, ONBACK = [0, .055, -BACK], EDGE = .09, LOAD = [.58, .44, .42], SEES = Math.atan2(24 - AT.stool[0], -AT.stool[1]);
-const NAMES = { hammer: 'Ρήνα', barrow: 'Θανάσης', carrier: 'Φώτης', donkey: 'Παντελής', cauldron: 'Κούλα', rope: 'Γιάννος' };
+export const WEDGE = .8, REST = .36, BACK = .35, ONBACK = [0, .055, -BACK], EDGE = .09, LOAD = [.58, .44, .42], SEES = Math.atan2(24 - AT.stool[0], -AT.stool[1]);
+const NAMES = { hammer: 'Ρήνα', barrow: 'Θανάσης', carrier: 'Φώτης', donkey: 'Λίτσα', cauldron: 'Μπάμπης', rope: 'Γιάννος' };
 /* Animals of this world, no two alike and none like Δέσπω (goat), Σταύρος (hedgehog), Μήτσος (bear), Ελευθερία (donkey) or the driver (tortoise). */
 const LOOKS = {
   hammer: { voice: { like: 'dog', pitch: 1.25 }, look: { species: 'fox', build: ['student', { tall: 1.7, round: .38, arms: 1.08 }], fur: '#d9783c', alt: '#fbeede', top: ['vest', '#5d7fa3', '#f3e2c8'], bottom: ['skirt', '#6a4a7a'], shoes: ['boots', '#4a3a30'], extras: ['bun', 'scarf'], scarf: '#e0a82e', scarf2: '#c8322a', hair: '#a8502a', face: { lids: .22, frown: .2 } } },
   barrow: { voice: 'frog', look: { species: 'frog', build: ['short', { tall: 1.3, round: .85, arms: 1.1 }], fur: '#7aa85a', alt: '#e6e8a8', top: ['tee', '#c9785f'], bottom: ['shorts', '#5a4a3a'], extras: ['cap'], hat: '#f3e2c8', hat2: '#b2603c', face: { lids: .3 } } },
   carrier: { voice: { like: 'mouse', pitch: 1.1 }, look: { species: 'mouse', build: ['short', { tall: 1.08, round: .45, head: .4 }], fur: '#b9a89a', alt: '#f6e6da', top: ['tee', '#6f8fc8'], bottom: ['trousers', '#7a5a3a'], shoes: ['boots', '#4a3a30'], extras: ['beanie'], hat: '#c8322a', hat2: '#f3e2c8', face: { lids: .12, frown: -.3 } } },
-  donkey: { voice: { like: 'grandpa', pitch: 1.1 }, look: { species: 'cat', build: ['thin', { tall: 1.72 }], fur: '#e2b06a', alt: '#fff3e0', top: ['shirt', '#f3e8da'], bottom: ['trousers', '#5a6a7a'], shoes: ['boots', '#5a3a22'], extras: ['cap', 'moustache'], hat: '#e8c887', hat2: '#8a5a3a', hair: '#f3e8da', face: { lids: .42, frown: -.15 } } },
-  cauldron: { voice: 'pig', look: { species: 'pig', build: ['round', { tall: 1.52 }], fur: '#f0b2a6', alt: '#fbd9d0', top: ['apron', '#f3e8da', '#c8322a'], bottom: ['skirt', '#7a5a8a'], shoes: ['boots', '#4a3a30'], extras: ['shawl'], shawl: '#5d7fa3', shawl2: '#f3e2c8', face: { lids: .3, frown: -.1 } } },
+  donkey: { voice: { like: 'thought', pitch: .94 }, look: { species: 'cat', build: ['student', { tall: 1.62, round: .4 }], fur: '#e2b06a', alt: '#fff3e0', top: ['shirt', '#7a9a6a'], bottom: ['skirt', '#5a6a7a'], shoes: ['boots', '#5a3a22'], extras: ['cap', 'scarf'], hat: '#e8c887', hat2: '#8a5a3a', scarf: '#c8322a', scarf2: '#f3e2c8', face: { lids: .38, frown: -.15 } } },
+  cauldron: { voice: 'pig', look: { species: 'pig', build: ['round', { tall: 1.56 }], fur: '#f0b2a6', alt: '#fbd9d0', top: ['apron', '#f3e8da', '#c8322a'], bottom: ['trousers', '#5a4a6a'], shoes: ['boots', '#4a3a30'], extras: ['beanie', 'moustache'], hat: '#f6f0e6', hat2: '#e2d6c8', hair: '#7a4a3a', face: { lids: .3, frown: -.1 } } },
   rope: { voice: { like: 'bear', pitch: 1.1 }, look: { species: 'bulldog', build: ['broad', { tall: 1.78, round: .82 }], fur: '#c9b08a', alt: '#f6ead6', top: ['tee', '#f3e8da'], bottom: ['trousers', '#4a4a62'], shoes: ['boots', '#2a2430'], extras: ['lanyard'], lanyard: '#c8322a', face: { lids: .4, frown: .3 } } }
 };
 
@@ -159,7 +162,7 @@ export function createLife(kit) {
     put([P(bar(-.05, .05, 0, 1.2, -1.05, -.95, 'y'), WOOD[0], true), P(bar(-.05, .05, 0, 1.2, .95, 1.05, 'y'), WOOD[0], true), P(bar(-.04, .04, 1.06, 1.14, -1.15, 1.15), WOOD[1], true),
       ...lean(-.62, 1.42, [[-.03, .3, -.1, .07], [-.1, .3, -.03, .07]]), ...lean(-.2, 1.38, [[-.03, .28, -.1, .07], [-.1, .28, -.03, .07]]), ...lean(.25, 1.6, []), ...lean(.65, 1.3, [[-.02, .13, -.02, .15]])], x, y, z, 0, 1, small); shade.box(x - .5, x + .05, z - 1.05, z + 1.05, 0, 1.1); }
   /* the flat stones of the road, two stacks, and what waits at our end of the road for the bridge */
-  const slabs = (n, seed = 0) => Array.from({ length: n }, (_, i) => { const dx = ((i * 7 + seed) % 5 - 2) * .025, dz = ((i * 3 + seed) % 4 - 1.5) * .03; return P(bar(-.52 + dx, .52 + dx, i * .1, i * .1 + .09, -.34 + dz, .34 + dz, i ? 'y' : 'y'), i % 3 === 1 ? '#fbe6dc' : '#ffffff', true, 'block'); });
+  const slabs = (n, seed = 0) => Array.from({ length: n }, (_, i) => { const dx = ((i * 7 + seed) % 5 - 2) * .025, dz = ((i * 3 + seed) % 4 - 1.5) * .03; return P(bar(-.52 + dx, .52 + dx, i * .1, i * .1 + .09, -.34 + dz, .34 + dz, 'y'), i % 3 === 1 ? '#fbe6dc' : '#ffffff', i % 2 === (n - 1) % 2, 'block'); });
   for (const [[x, z], n] of [[AT.slabsN, 5], [AT.slabsS, 9]]) { const y = levelAt(x); put(slabs(n, n), x, y, z); put(slabs(n - 3, n + 2), x, y, z + (n > 6 ? -1 : 1) * .95, .08); solids.push(box(x - .55, x + .55, z - (n > 6 ? 1.35 : .4), z + (n > 6 ? .4 : 1.35), y, y + n * .1)); shade.box(x - .52, x + .52, z - .4, z + .4, 0, n * .1); }
   /* the fire: stones round it, three logs, a tripod of poles, and the pot on its chain */
   { const [x, z] = AT.fire, y = levelAt(x), top = [0, 2.05, 0];
@@ -195,13 +198,13 @@ export function createLife(kit) {
     return { lay(i, a, b, t = .022) { const o = i * 36, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, nx = -dz / l * t, nz = dx / l * t; let k = o;
       for (const [ux, uy, uz] of [[0, t, 0], [nx, 0, nz]]) for (const [p, s] of [[a, 1], [b, 1], [b, -1], [a, 1], [b, -1], [a, -1]]) { pos[k++] = p.x + ux * s; pos[k++] = p.y + uy * s; pos[k++] = p.z + uz * s; } geo.attributes.position.needsUpdate = true; }, hide(i) { pos.fill(0, i * 36, i * 36 + 36); geo.attributes.position.needsUpdate = true; } }; })();
   /* smoke, flames, chips and dust: boxes in one shape, as the air of the land has them */
-  const air = (() => { const n = 20, pos = new Float32Array(n * 108), col = new Float32Array(n * 108), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const air = (() => { const n = 21, pos = new Float32Array(n * 108), col = new Float32Array(n * 108), geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false })); mesh.name = 'smoke and chips'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; scene.add(mesh);
     const BOX = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], QUADS = [[4, 5, 6, 7, .92], [1, 0, 3, 2, .8], [5, 1, 2, 6, .74], [0, 4, 7, 3, 1], [7, 6, 2, 3, 1.06], [0, 1, 5, 4, .7]];
     return { set(i, x, y, z, s, c, spin = 0) { let k = i * 108; const cs = Math.cos(spin) * s, sn = Math.sin(spin) * s; for (const [a, b, e, f, lit] of QUADS) for (const v of [a, b, e, a, e, f]) { const [bx, by, bz] = BOX[v]; pos[k] = x + bx * cs + bz * sn; pos[k + 1] = y + by * s; pos[k + 2] = z - bx * sn + bz * cs; col[k] = c[0] * lit; col[k + 1] = c[1] * lit; col[k + 2] = c[2] * lit; k += 3; } },
       done() { geo.attributes.position.needsUpdate = geo.attributes.color.needsUpdate = true; } }; })();
-  const SMOKE = [0, 5], FLAME = [5, 3], STEAM = [8, 2], CHIP = [10, 8], DUST = [18, 2], chips = Array.from({ length: 10 }, () => ({ t: 9, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }));
-  for (let i = 0; i < 20; i++) air.set(i, 0, -50, 0, 0, [1, 1, 1]); air.done();
+  const SMOKE = [0, 6], FLAME = [6, 3], STEAM = [9, 2], CHIP = [11, 10], chips = Array.from({ length: 10 }, () => ({ t: 9, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }));
+  for (let i = 0; i < 21; i++) air.set(i, 0, -50, 0, 0, [1, 1, 1]); air.done();
   /* the shadows of what moves and is no person */
   const blots = (() => { const c = document.createElement('canvas'); c.width = c.height = 16; const g = c.getContext('2d'), r = g.createRadialGradient(8, 8, 2, 8, 8, 8); r.addColorStop(0, 'rgba(38,20,20,.6)'); r.addColorStop(.6, 'rgba(38,20,20,.4)'); r.addColorStop(1, 'rgba(38,20,20,0)'); g.fillStyle = r; g.fillRect(0, 0, 16, 16);
     const map = new THREE.CanvasTexture(c); map.magFilter = THREE.NearestFilter; const mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), 3);
@@ -263,7 +266,7 @@ export function createLife(kit) {
   { const [x, z] = AT.hold, [mx, my, mz] = AT.mast, yaw = Math.atan2(mx - x, mz - z), sx = Math.sin(yaw), cz = Math.cos(yaw), w = worker('rope', x, z, yaw), top = { x: mx, y: my, z: mz }, end = { x: 0, y: 0, z: 0 }, [qx, qz] = AT.stool; let loose = 0, long = 1, wide = 0;
     const holds = rounds(w, [{ t: 7, pose: 'hold', yaw, run(k) { const a = clamp((k - .5) / .07), c = ease(clamp((k - .66) / .3)); w.job.k = a - c; w.deck.lean = -.3 + .13 * (a - c); w.deck.x = x + sx * .24 * (a - c); w.deck.z = z + cz * .24 * (a - c); } }, { t: 4.5, pose: 'hold', yaw, rest: true }]);
     const free = rounds(w, [{ t: 2.6, pose: 'letgo', yaw, begin() { const h = held(w); wide = Math.hypot(h.x - mx, h.z - mz); long = Math.hypot(wide, my - h.y); wide = Math.asin(wide / long); heard('rope', w.deck); }, run(k) { w.job.k = k; w.deck.lean = -.3 * (1 - clamp(k * 5)); loose = ease(clamp(k * 1.7)); } },
-      { to: () => [qx + Math.sin(SEES) * .5, qz + Math.cos(SEES) * .5], v: () => 1, pose: 'walk' }, { until: () => false, pose: 'sit', yaw: SEES, rest: true, begin() { w.a.seat(.46); w.deck.x = qx; w.deck.z = qz; } }]);
+      { to: () => [qx + Math.sin(SEES) * .6, qz + Math.cos(SEES) * .6], v: () => 1, pose: 'walk' }, { until: () => false, pose: 'sit', yaw: SEES, rest: true, begin() { w.a.seat(.46); w.deck.x = qx; w.deck.z = qz; } }]);
     w.firm = ['hold', 'sit']; w.job.tired = true;
     w.rope = () => { if (loose) { const a = wide * (1 - loose), l = long + (my - .75 - long) * loose; end.x = mx - sx * Math.sin(a) * l; end.y = my - Math.cos(a) * l; end.z = mz - cz * Math.sin(a) * l; cords.lay(0, top, end, .03); cords.hide(3); return; }
       const h = held(w, 'L'); cords.lay(0, top, h, .03); end.x = h.x - sx * .5; end.y = levelAt(x) + .03; end.z = h.z - cz * .5; cords.lay(3, h, end, .03); };
@@ -300,7 +303,7 @@ export function createLife(kit) {
       else if (mode === 'load' && t > 3.4) { loaded = !!left; beast.load(loaded); heard('thud', D); mode = 'walk'; left = 9; }
       show(dt);
       /* he: ahead of it and looking where they go, or turned to it with the rope in both hands, or beside its saddle */
-      const d = w.deck, side = mode === 'load', want = side ? .1 : LEAD + (balk ? .25 : 0), by = clamp(want - lead, -dt * 1.3, dt * 1.3), across = clamp((side ? .62 : 0) - off, -dt, dt); lead += by; off += across;
+      const d = w.deck, side = mode === 'load', want = side ? .1 : LEAD + (balk ? .25 : 0), by = clamp(want - lead, -dt * 1.3, dt * 1.3), across = clamp((side ? (left ? -.62 : .62) : 0) - off, -dt, dt);   /* between it and the heap */ lead += by; off += across;
       at(s + lead, P0); d.x = P0.x + Math.cos(P0.yaw) * off; d.z = P0.z - Math.sin(P0.yaw) * off;
       const shifts = Math.abs(by) + Math.abs(across) > 1e-4, back = by < 0 ? Math.PI : 0; w.heading = shifts ? P0.yaw + back : mode === 'walk' || mode === 'balk' ? P0.yaw : Math.atan2(D.x - d.x, D.z - d.z);
       d.yaw += Math.sign(turn(d.yaw, w.heading)) * Math.min(Math.abs(turn(d.yaw, w.heading)), dt * 4); w.job.moving = mode === 'walk' || shifts; if (shifts) w.job.walked += Math.abs(by) + Math.abs(across);
@@ -327,7 +330,7 @@ export function createLife(kit) {
     clock = time; if (lit() !== was) { was = !was; if (was) folk.after(true); }
     for (const w of all) {
       const d = w.deck, dx = who ? who.x - d.x : 20, dz = who ? who.z - d.z : 0; w.d = Math.hypot(dx, dz);
-      const meets = folk.heed && !!who && Math.abs((who.y ?? 0) - d.y) < 2.2 && w.d < (w.met ? LEAVE : MEET); w.m.root.visible = w.d < GONE; if (w.id === 'donkey') beast.root.visible = w.d < GONE;
+      const meets = folk.heed && !!who && Math.abs((who.y ?? 0) - d.y) < 2.2 && w.d < (w.met ? LEAVE : MEET); for (const m of w.id === 'donkey' ? [w.m, beast] : [w.m]) { m.root.visible = w.d < GONE; m.line.visible = w.d < (m.line.visible ? RIM + 1 : RIM - 1); }
       if (meets !== w.met) { w.met = meets; w.a.look(meets ? 'hero' : null); if (meets) w.was = w.job.pose; else { w.job.pose = w.was; w.was = null; } }
       /* he is spoken to: whoever has something in his hands that he cannot let go of stays as he is and turns only his head */
       if (w.met) { w.still = w.job.moving = false; if (!w.firm?.includes(w.was)) { w.job.pose = w.meet ?? 'idle'; const by = turn(d.yaw, Math.atan2(dx, dz)); d.yaw += Math.sign(by) * Math.min(Math.abs(by), dt * 3.4); } w.stand?.(); }
@@ -339,7 +342,7 @@ export function createLife(kit) {
     const n = Math.floor(time * 16); if (n === tick) return; const step = Math.min(.2, (n - tick) / 16); tick = n;
     const dk = W_.donkey; if (dk.d < FAR + 20) beast.strike(beast.mode ?? 'stand', time, beast.u ?? 0);
     const [fx, fz] = AT.fire, fy = levelAt(fx);
-    for (let i = 0; i < SMOKE[1]; i++) { const k = (time / 6 + i / SMOKE[1]) % 1, g = .66 + .3 * k; air.set(SMOKE[0] + i, fx + .1 + k * 1.7 + .12 * Math.sin(k * 9 + i), fy + 1 + k * 3.8, fz + .2 * Math.sin(k * 6 + i * 2), (.07 + .17 * k) * (k > .75 ? (1 - k) * 4 : 1), [g, g * .9, g * .98], k * 3 + i); }
+    for (let i = 0; i < SMOKE[1]; i++) { const k = (time / 5.4 + i / SMOKE[1]) % 1, g = .7 + .24 * k; air.set(SMOKE[0] + i, fx + .12 + k * k * 1.2 + .05 * Math.sin(k * 9), fy + .92 + k * 2.5, fz + .1 * Math.sin(k * 6), (.09 + .15 * k) * (k < .1 ? k * 10 : k > .7 ? (1 - k) * 3.3 : 1), [g, g * .9, g * .98], k * 2 + i * .4); }
     for (let i = 0; i < FLAME[1]; i++) { const f = .5 + .5 * Math.sin(n * 2.4 + i * 2.1); air.set(FLAME[0] + i, fx + Math.sin(i * 2.1) * .14, fy + .14 + .1 * f, fz + Math.cos(i * 2.1) * .14, .07 + .06 * f, i ? [1, .62 + .2 * f, .18] : [1, .86, .4], n + i); }
     for (let i = 0; i < STEAM[1]; i++) { const k = (time / 2.6 + i / 2) % 1; air.set(STEAM[0] + i, fx + .12 * Math.sin(i * 3 + k * 4), fy + .86 + k * .5, fz + .1 * Math.cos(i * 3), .02 + .035 * k * (1 - k) * 4, [1, .97, .92], k * 2); }
     chips.forEach((c, i) => { if (c.t > 1.2) return void air.set(CHIP[0] + i, 0, -50, 0, 0, [1, 1, 1]); c.t += step; c.vy -= 9 * step; c.x += c.vx * step; c.y = Math.max(levelAt(c.x) + .03, c.y + c.vy * step); c.z += c.vz * step; if (c.y < levelAt(c.x) + .04) c.vx = c.vz = 0;
