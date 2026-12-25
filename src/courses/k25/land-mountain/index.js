@@ -1,7 +1,8 @@
 /* An empty place to try what stands on the ground of the Βουνό, only for us: ?place=k25/land-mountain. The board of the crane (land/slab.js) with a lever and with something of the yard of
    the department beside it for size, and the stack machines (land/stacker.js, land/pile.js) in floors.js.
    The board goes through its three steps as in docs/script-mountain.md: he writes, pulls the lever, the crane is at one line after the other, and the next step comes. Nobody judges here, that is
-   mountain/check.js. window.slab, window.stack and window.mountLog have them, for the tools, and window.step(n, { now }) goes to a step: 0 the pairs, 1 the middle, 2 the two pieces. */
+   mountain/check.js. window.slab, window.stack and window.mountLog have them, for the tools, and window.step(n, { now }) goes to a step: 0 the pairs, 1 the middle, 2 the two pieces. The words are those of the script of
+   24/12/2026: they are here only so that one sees how much room they take. */
 import * as THREE from 'three';
 import { person } from '../../../people/people.js';
 import { batch, flat } from '../../../engine/batch.js';
@@ -42,7 +43,7 @@ export async function createPlace(game) {
   for (let i = 0; i < 5; i++) put(bar(38.3, 38.42, i, i + 1, -8.3, -8.18), i % 2 ? '#fff6e0' : '#3a3f63');
   put(bar(LEVER.x - .12, LEVER.x + .12, 0, .5, LEVER.z - .12, LEVER.z + .12), '#8a5a24', true); put(bar(LEVER.x - .04, LEVER.x + .04, .5, 1.25, LEVER.z - .04, LEVER.z + .04), '#e0a336', true);
   scene.add(b.build());
-  const mason = game.actor({ name: 'Δέσπω', voice: 'thought', model: person({ species: 'goat', build: ['broad', { tall: 1.66, round: .62, head: .28 }], fur: '#eadfca', top: ['apron', '#7c64a6', '#f3e8da'], shoes: ['boots', '#4a3a30'] }), x: 37.6, z: -10.6, yaw: -2.6, give: .1 });
+  game.actor({ name: 'Δέσπω', voice: 'thought', model: person({ species: 'goat', build: ['broad', { tall: 1.66, round: .62, head: .28 }], fur: '#eadfca', top: ['apron', '#7c64a6', '#f3e8da'], shoes: ['boots', '#4a3a30'] }), x: 37.6, z: -10.6, yaw: -2.6, give: .1 });
 
   const slab = createSlab(game, STEPS[0], { id: 'crane', x: 34, z: -8, face: Math.PI, beside: gap, on: { ...told(['write', 'panel']), panel() { log.push(['panel']); game.panel(slab.panel()); aim(); } } });
   scene.add(slab.group); solids.push(...slab.solids);
@@ -51,9 +52,10 @@ export async function createPlace(game) {
   async function step(n, o = {}) {
     now = n;
     if (n === 2) await slab.rename('S', 'X', { ...o });
-    /* what he has written stays as it is: only what is new comes */
-    const have = slab.lines, next = STEPS[n], keep = l => { const i = have.findIndex(h => h.left === l.left && !(n === 2 && 'SY'.includes(l.left))); return i < 0 ? l : { ...l, body: have.splice(i, 1)[0].body }; };
+    /* what he has written stays as it is, only what is new comes. After the last step it begins anew */
+    const have = n ? slab.lines : [], next = STEPS[n], keep = l => { const i = have.findIndex(h => h.left === l.left && !(n === 2 && 'SY'.includes(l.left))); return i < 0 ? l : { ...l, body: have.splice(i, 1)[0].body }; };
     await slab.set({ ...next, lines: next.lines.map(keep) }, o);
+    if (n === 1) slab.hint(1);   /* this one is written anew */
   }
   let asked = '';
   /** The goal, as the flow of the place sets it. */
@@ -73,7 +75,7 @@ export async function createPlace(game) {
   Object.assign(globalThis, { slab, stack, step, mountLog: log });
   return {
     scene, spots: [...slab.spots, { id: 'lever', ...LEVER, reach: 1.4, verb: 'Τράβα', title: 'Τον μοχλό του γερανού', when: () => !slab.busy && slab.writing === null, do() { pull(); } }, ...floors.flatMap(f => f.spots ?? [])],
-    mood: 'silence', sounds: new URL('../mountain/sounds.js', import.meta.url), spawn: { x: 33.6, z: -15, yaw: 0 }, actors: [mason],
+    mood: 'silence', sounds: new URL('../mountain/sounds.js', import.meta.url), spawn: { x: 33.6, z: -15, yaw: 0 },
     world: { solids: [box(-70, 70, -52, -50, 0, 5), box(-70, 70, 50, 52, 0, 5), box(-72, -70, -50, 50, 0, 5), box(70, 72, -50, 50, 0, 5), box(LEVER.x - .25, LEVER.x + .25, LEVER.z - .25, LEVER.z + .25, 0, 1.3), ...solids, ...floors.flatMap(f => f.solids ?? [])], surface: () => 'stone' },
     stop() { slab.stop(); game.panel(null); game.frame(null); },
     update(dt, time, who) { slab.update(dt, time, who); aim(); if (!slab.busy) ask(); for (const f of floors) f.update(dt, time, who); }
