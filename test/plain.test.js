@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as L from '../src/courses/k25/plain/lines.js';
 import { TURNS, exitOf } from '../src/courses/k25/land/floor-plain.js';
-import { ASKED, DONE, GOAL, RIGHT, STATIONS, WAITS, WHOLE, before, calls, entry, goes, standing, turn } from '../src/courses/k25/plain/play.js';
+import { ASKED, DONE, GOAL, PAPERS, RIGHT, STATIONS, WHOLE, before, calls, entry, goes, standing, turn } from '../src/courses/k25/plain/play.js';
 import { accepts, complement, differ, isDeterministic, problems, reversal } from '../src/theory/automata.js';
 import { parse, toNFA } from '../src/theory/regex.js';
 import { plain } from '../src/ui/maths.js';
@@ -25,7 +25,7 @@ test('whoever is past the signal without a drawing of his own finds both of them
 
 test('the four arrows of the entry: each is asked for once its circle is there, and a new circle has its name from the arrow that led to it', () => {
   const up = new Set(['clear']), laid = [];
-  for (const [from, l] of ASKED) { assert.ok(up.has(from), `${from} is there before ${l} is asked for`); const to = goes(from, l), fresh = !up.has(to); if (fresh) assert.equal(calls(from, l), to); up.add(to); laid.push([from, l, to]); assert.equal(!L.ENTRY.arrows[`${from} ${l}`].no.fresh, fresh); assert.equal(/^Ναι/.test(L.ENTRY.arrows[`${from} ${l}`].yes[0]), fresh); }
+  for (const [from, l] of ASKED) { assert.ok(up.has(from), `${from} is there before ${l} is asked for`); const to = goes(from, l), fresh = !up.has(to); if (fresh) assert.equal(calls(from, l), to); up.add(to); laid.push([from, l, to]); const Q = L.ENTRY.arrows[`${from} ${l}`]; assert.equal(!Q.no.fresh, fresh); assert.ok(Q.yes[0][1].startsWith(fresh ? 'Σωστά, αλλάζει:' : 'Σωστά, δεν αλλάζει τίποτα:'), 'the first word tells him that he was right, and then the question over the drawing is answered in its own words'); }
   assert.deepEqual([...up], RIGHT.entry.states);
   /* every circle where he may lay it wrongly has its sentence */
   const there = ['clear']; for (const [from, l] of ASKED) { const Q = L.ENTRY.arrows[`${from} ${l}`], right = goes(from, l), no = [...there, 'fresh'].filter(c => c !== right && !(c === 'fresh' && !there.includes(right))); assert.deepEqual(Object.keys(Q.no).sort(), no.sort(), `${from} ${l}`); if (!there.includes(right)) there.push(right); }
@@ -38,22 +38,24 @@ test('the stations have their turn one after the other, and the train stands whe
   assert.equal(standing({ ...before('switch'), atSwitch: true }), 'switch'); for (const s of STATIONS) assert.ok(DONE[s]);
 });
 
-test('no paper holds the train: put away, or not written in time, the way goes on, and nothing before it is skipped by that', () => {
-  for (const [who, { after, station }] of Object.entries(WAITS)) {
-    const next = STATIONS[STATIONS.indexOf(station) + 1], mem = before(next); delete mem.sheets[who];
-    assert.equal(turn(mem), station); assert.equal(turn({ ...mem, over: { [who]: true } }), next); assert.equal(turn({ ...mem, over: { [who]: true }, [after]: undefined }), station);
-    assert.equal(turn({ ...before('leave'), sheets: {}, over: { lena: true, marina: true, tasos: true } }), 'leave');
-  }
+test('no paper holds the train: only that of Lena is on the way, until they have unloaded, and nobody is sent for the other two', () => {
+  const none = s => ({ ...before(s), sheets: {} });
+  assert.equal(turn(none('exit')), 'wire'); assert.equal(turn({ ...none('exit'), unloaded: true }), 'exit'); assert.equal(turn({ ...none('exit'), unloaded: true, sent: undefined }), 'wire', 'nothing before it is skipped by that');
+  for (const s of ['switch', 'silo', 'leave']) assert.equal(turn({ ...none(s), unloaded: true }), s);
+  for (const [who, { after, station }] of Object.entries(PAPERS)) assert.ok(after in DONE[station], `${who} has it as soon as that is done`);
 });
+
+/** What somebody may do between two goals, however he wanders: nothing he has not done yet may send him back to an earlier one. */
+test('a goal never goes back: on the road there is one, wherever he walks', () => { assert.deepEqual([{}, { met: true }].flatMap(more => [{}, { platform: true }].map(now => GOAL[turn({ ...more })](more, now).text)), Array(4).fill(L.GOALS.road.text)); });
 
 /** Every state somebody can be in: what he has done of a station, piece by piece, and what may hold at that moment. */
 const PIECES = {
   road: [{}, { met: true }], entry: [{}], wire: [{}, { lena: 2 }, { lena: 2, signs: ['ba'] }, { lena: 2, signs: ['ba', 'a ∪ b', 'a*', '(ba)*'] }, { lena: 2, known: true }, { lena: 2, known: true, tries: 3 }, { lena: 2, sent: true }],
-  exit: [{}, { red: true }, { red: true, copied: true }, { red: true, copied: true, out: true }], switch: [{}, { atSwitch: true }],
-  silo: [{}, { atStop: true }, { tasos: 1 }, { tasos: 1, fooled: 1 }, { tasos: 1, fooled: 1, upto: 3 }, { tasos: 1, fooled: 1, upto: 4 }, { tasos: 1, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3, letter: true }, { tasos: 2, fooled: 2, upto: 3, letter: true, loaded: true }], leave: [{}, { gone: true }]
+  exit: [{}, { red: true }, { red: true, copied: true }], switch: [{}, { atSwitch: true }],
+  silo: [{}, { atStop: true }, { tasos: 1 }, { tasos: 1, fooled: 1 }, { tasos: 1, fooled: 1, upto: 3 }, { tasos: 1, fooled: 1, upto: 4 }, { tasos: 1, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3, letter: true }], leave: [{}, { gone: true }]
 };
 const NOW = {
-  road: [{}, { platform: true }], entry: [{}, { here: true }, ...ASKED.flatMap(asks => [{ here: true, told: true, asks }, { here: true, told: true, asks, touch: true }, { here: true, told: true, asks, held: true }]), ...[0, 1, 2].map(doubles => ({ here: true, told: true, doubles }))],
+  road: [{}], entry: [{}, { here: true }, ...ASKED.flatMap(asks => [{ here: true, told: true, asks }, { here: true, told: true, asks, touch: true }, { here: true, told: true, asks, held: true }]), ...[0, 1, 2].map(doubles => ({ here: true, told: true, doubles }))],
   wire: [{}, { platform: true }, { writes: true }, { lost: true }, ...['begin', 'walk', 'round'].map(line => ({ line }))],
   exit: [{}, { sits: true }, { here: true }, ...[0, 1].map(turned => ({ here: true, step: 'turn', turned })), ...['away', 'begin', 'single'].map(step => ({ here: true, step, turned: 2 })), ...[0, 1].map(started => ({ here: true, step: 'start', turned: 2, started }))], switch: [{}, { sits: true }, { here: true }, { here: true, doubles: 1 }],
   silo: [{}, { far: true }, { here: true }, { ramp: true }, ...[1, 5].flatMap(n => [{ pebble: { put: n } }, { pebble: { take: n } }])], leave: [{}, { sits: true }]

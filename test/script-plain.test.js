@@ -40,7 +40,9 @@ test('and every line of the script is said by somebody', () => {
   /* The tables: the arrows, the end of each line, the answers of the Mountain, whoever can be seen, and what one looks at. */
   stands(dreams(['k25/plain']).loop.line); stands(ENDS['k25/plain'].asleep); stands(ENDS['k25/plain'].awake(['loop', 'union', 'pump']));
   const cell = c => flat(even(c)).split(/ \/ | · (?=\()/).map(t => t.replace(/^\([^)]*\) /, '').trim()).filter(Boolean);
-  for (const [, says, asks, yes, no, hint] of rows('Βέλος')) { for (const t of [says, asks, hint, ...yes.replace(/^\*[^*]*\*/, '').split(' / ')]) assert.ok(have.has(flat(even(t))), `arrow: ${t}`); for (const t of no.split(' · ')) if (!t.includes('όπως στο πρώτο')) assert.ok(have.has(flat(even(t.replace(/^\*[^*]*\*/, '')))), `arrow: ${t}`); }
+  /* of an arrow also who says it: *ίδιος, Λ:* */
+  const NAME = { Λ: 'lena', Γ: 'granny' }, by = Object.values(L.ENTRY.arrows).flatMap(a => [...a.yes, ...Object.values(a.no)]);
+  for (const [, says, asks, yes, no, hint] of rows('Βέλος')) { for (const t of [says, asks, hint]) assert.ok(have.has(flat(even(t))), `arrow: ${t}`); for (const t of [...yes.split(' / '), ...no.split(' · ')]) if (!t.includes('όπως στο πρώτο')) { const [, who, line] = /^\*.*([ΛΓ]):\* (.*)$/.exec(t); assert.ok(by.some(([w, l]) => w === NAME[who] && l === line), `arrow: ${t}`); } }
   for (const [, end] of rows('Ταμπέλα')) for (const t of cell(end)) assert.ok(have.has(t), `sign: ${t}`);
   for (const [, tape, lena] of rows('Τι έστειλε')) { assert.ok(have.has(flat(even(tape.replace(/\*\(.*\)\*/, '')))), `tape: ${tape}`); for (const t of cell(lena.replace(/^\*[^*]*\*/, ''))) assert.ok(have.has(t), `Lena: ${t}`); }
   for (const [, now, then] of rows('Ποιος, πού')) for (const t of [now, ...cell(then)]) assert.ok(have.has(flat(even(t))), `who can be seen: ${t}`);

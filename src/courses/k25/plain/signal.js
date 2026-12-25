@@ -19,6 +19,8 @@ const tall = (w, h) => w <= h, VIEWS = {
   waits: (w, h) => tall(w, h) ? { from: { x: 7.4, y: 8.4, z: -11 }, at: { x: 7, y: 1.8, z: 3.4 }, across: 15 } : { from: { x: 15, y: 4, z: -13.5 }, at: { x: 10.2, y: 2, z: 4 }, across: 25 },
   comes: { from: { x: 12.4, y: 13.6, z: -17.6 }, at: { x: 12.4, y: 1, z: -3.2 }, across: 27 }, marina: { from: { x: 49.8, y: 3.3, z: 9.5 }, at: { x: 45, y: 2.4, z: 6.4 }, across: 5 },
   other: (w, h) => tall(w, h) ? { from: { x: 23.2, y: 7, z: 20 }, at: { x: 23.8, y: 1.8, z: 4.6 }, across: 15.6 } : { from: { x: 18.2, y: 6, z: 18.2 }, at: { x: 25.4, y: 2.2, z: 4.6 }, across: 15 },
+  /* hers: Marina on her suitcase, and behind her the train as the signal reads it: a, b, b */
+  hers: { from: { x: 19.8, y: 3.4, z: 19.6 }, at: { x: 24.6, y: 2.3, z: 10 }, across: 8 },
   /* beside the paper: the drawing lies in the right half */
   paper: (w, h) => w > h ? { from: { x: 5, y: 17.6, z: 30.6 }, at: { x: 5, y: 1, z: 17.4 }, across: 32 } : { from: { x: 14, y: 20, z: 31 }, at: { x: 14, y: 1, z: 20 }, across: 15 }
 };
@@ -100,7 +102,7 @@ export function createEntry(ctx) {
   return {
     goal: ({ touch }) => thinks ? null : GOAL.entry(mem, (s => ({ touch, here: on(D, 3), told, held: !!D.held, asks: s.arrow ?? null, doubles: s.finals ?? 0, mark: !told ? ['entry', { state: 'p0' }] : D.held ? help && ['entry', { state: place(help) }] : s.arrow ? ['entry', socket(s.arrow)] : null }))(now())),
     talk: {
-      granny() { const s = now(); tell('granny', !on(D, 3) ? IDLE.toEntry : !told ? T.first[0] : s.arrow ? T.arrows[s.arrow.join(' ')].asks : IDLE.finals); },
+      granny() { const s = now(); tell('granny', !on(D, 3) ? IDLE.toEntry : !told ? IDLE.first : s.arrow ? T.arrows[s.arrow.join(' ')].asks : IDLE.finals); },
       lena() { tell('lena', on(D, 4) ? T.hello.slice(0, 2).map(l => l[1]) : ROAD.again); }
     },
     people: () => ({ granny: aside(), lena: P.lena.signal }),
@@ -110,7 +112,7 @@ export function createEntry(ctx) {
       if (D.held && !D.inside(who.x, who.z, 3)) D.drop();   /* an arrow does not leave its machine */
       const here = D.inside(who.x, who.z, 3.5), close = near(WHO.lena, h, 9) && near(WHO.granny, h, 9);
       waited = here ? waited + dt : 0;
-      if (!hello.on && !told && here && (close || waited > 5)) { hello.on = true; tell(null, T.hello, { shows: [room.views.crane, null, null, VIEWS.waits] }).then(() => { hello.said = true; }); }
+      if (!hello.on && !told && here && (close || waited > 5)) { hello.on = true; tell(null, T.hello, { shows: [room.views.crane, null, VIEWS.waits] }).then(() => { hello.said = true; }); }
       if (hello.said && !told && !hello.first && D.over === 'p0') { hello.first = true; tell('granny', T.first).then(() => { told = true; }); }
       if (told && !thinks && !talking() && (here || now().ready)) next();
       if (!busy()) asks();
@@ -201,7 +203,7 @@ export function createExit(ctx) {
   return {
     goal: () => thinks || backs ? null : GOAL.exit(mem, !X ? {} : { sits: !!ctx.sits(), here: on(X, 1), step: step(), turned: turned(), started: laid(), mark: marks() }),
     talk: {
-      granny() { const names = mem.out && on(X, 1) && !heard.names; if (names) heard.names = true; tell('granny', !mem.red ? IDLE.train : names ? IDLE.names : mem.out ? IDLE.marina : !on(X, 1) ? IDLE.exit : !mem.copied ? IDLE.copy : { turn: IDLE.turn, away: T.trap, begin: T.from, start: IDLE.start, single: IDLE.single }[step()]); },
+      granny() { tell('granny', !mem.red ? IDLE.train : !on(X, 1) ? IDLE.exit : !mem.copied ? IDLE.copy : { turn: IDLE.turn, away: T.trap, begin: T.from, start: IDLE.start, single: IDLE.single }[step()]); },
       marina() { if (!mem.out) return false; exam('marina', SEP25_1B, { ...MARINA_SHEET, award: 'sept-1b', seat: ctx.seat('marina'), skills: ['rewire-arrows', 'exam-regular-property'], view: VIEWS.paper }).then(ok => { if (ok) ctx.leaves('marina', [[27, 13], [34, 16.6], [40, 24], [40, 46]].map(([x, z]) => ({ x, z }))); }); }
     },
     people: () => ({ granny: mem.red ? aside() : 'beside' }),
@@ -213,10 +215,11 @@ export function createExit(ctx) {
     ],
     update(dt, time, who, turn) {
       if (mem.entered && !busy()) make();
+      if (mem.out && !heard.offer && !mem.sheets?.marina && !busy() && !talking() && near(WHO.marina, h, 8.5)) { heard.offer = true; tell('marina', T.offer, { shows: [VIEWS.hers] }); }   /* it is green, and the way goes on: then she calls him */
       if (!turn || !X || busy()) return;
       if (X.held && !X.inside(who.x, who.z, 3)) X.drop();
       if (!mem.red && !heard.whistle && !talking() && near(WHO.lena, h, 9)) { heard.whistle = true; tell('lena', T.whistle); }
-      if (mem.red && !mem.copied && !heard.hello && X.inside(who.x, who.z, .6) && near(WHO.granny, h, 9)) { heard.hello = true; tell('granny', T.hello, { shows: [VIEWS.other, null, things.entry] }); }   /* what he copies: the first drawing */
+      if (mem.red && !mem.copied && !heard.hello && X.inside(who.x, who.z, .6) && near(WHO.granny, h, 9) && near(WHO.marina, P.marina.signalOut, 1)) { heard.hello = true; tell(null, T.hello, { shows: [VIEWS.other, VIEWS.hers, things.entry] }); }   /* and what he copies: the first drawing */
       if (mem.copied && !mem.out && !thinks && !talking() && newcomer() && laid() > 1 && !X.finals.includes('cargo') && on(X, 1)) trial();   /* he went away in the middle of it */
       hands();
     },

@@ -46,7 +46,7 @@ export function createSwitch(ctx) {
     game.audio.layer('train', 1, 3);
     act(GOALS.switch.ride, () => ctx.ride('switch', { say: [T.road] })).then(async () => {
       if (!ctx.sits()) return;
-      stops = true; await tell('driver', T.stops, { shows: [views.driver, LIGHTS], between(i) { if (i) { stops = false; did('atSwitch'); } } }); bench.may = true;
+      stops = true; await tell('driver', T.stops, { shows: [views.driver, views.driver, LIGHTS], between(i) { if (i === T.stops.length - 1) { stops = false; did('atSwitch'); } } }); bench.may = true;
     });
   }
   return {
