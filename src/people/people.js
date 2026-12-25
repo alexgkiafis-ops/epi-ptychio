@@ -8,13 +8,18 @@
        look.build     a name from BUILDS, or { tall, round, legs, head, arms, broad, neck } over 'student', or [name, { … }]
        look.fur, alt  colours of the coat and of its paler parts         look.eye, look.nose
        look.top, bottom, shoes   a name from wear.js, or [name, colour, second colour]. A bird wears no bottom: socks in its shoes
-       look.extras    names from EXTRAS: glasses shades beanie cap headphones backpack frappe phone clipboard papers lanyard tie …
+       look.extras    names from EXTRAS: glasses shades beanie cap straw headphones backpack frappe phone clipboard papers lanyard tie scythe …
                       and their colours: frames hat hat2 phones pack lanyard tie scarf scarf2 shawl shawl2 hair
+                      scythe: he works with it in both hands. At work the pose says where the heel of its blade is ('mow'), so it lies flat over the
+                      ground whoever he is, and his hands are brought to its two grips. While he walks it is over his right shoulder, and while he
+                      stands it stands beside him on its blade with his right hand at it: the left one talks. Only for whoever has hands
        look.face      { lids: 0 wide … 1 shut, frown: 1 cross … -1 sorry }, and look.marks: bags blush freckles scar patch
-       look.style     { bounce, swagger, swing } for the walk, look.seed: so that a crowd does not breathe together
+       look.style     { bounce, swagger, swing } for the walk, mow: seconds for a stroke of the scythe. look.seed: so that a crowd does not breathe together
        look.tail      wag long bushy stub puff thin rope curl fan, if not the animal's own. look.ears: 'flop' (rabbit), look.pattern: 'plain' (cat)
      strike(pose, t, extra)   takes the pose at t seconds. Call it only when the picture should change: 16 times a second.
-       pose    idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show (poses.js)
+       pose    idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show mow wipe stoop (poses.js)
+               mow: he goes on meanwhile, gait.speed.mow metres a second: whoever moves him so has no foot that skates (aboard() of an actor)
+               stoop: down to the ground with both hands and up again. With carry, what he carries goes down and comes up in his hands
                A pose is written for arms. A wing has no elbow: it points to where the wrist of that arm is, and folds a little when that is
                near. So a bird points with a stretched wing, waves with a raised one, and writes and shows with the tip of it
        extra   { look: [to its left, up, aside] in radians or null, talk: the mouth moves, seat: height of what it sits on, carry: arms under hold,
@@ -28,10 +33,11 @@
      joints    by name. arm, fore, hand, prop (what a hand holds), leg, shin, foot, each with L or R, hips chest head. A bird has them all, with
                nothing drawn on arm, fore and hand, and wingL wingR: move its arm yourself, as the hall does, and its wing goes along.
                Its prop and its tail hang from its chest: prop is the place in the wing where it holds
+     tool      what it works with in both hands, or null: { long, lie, grips: { L, R }, far } as its joint `tool` has them (wear.js)
      r         the circle it needs to walk and to stand. girth: a bird's own, larger, with its wings and what it holds before it: nobody
                walks into that (actor.js). berth: larger still, for the player alone: from there on neither beak is in the other's face
                or breast. nose: how far its face reaches ahead of its middle, 0 without a muzzle or a beak
-     gait      { walk, run: seconds for two steps, speed: { walk, run } in metres a second, so that the feet do not skate }
+     gait      { walk, run: seconds for two steps, mow: for a stroke, speed: { walk, run, mow } in metres a second, so that the feet do not skate }
    SPECIES, BUILDS, TOPS, BOTTOMS, SHOES, EXTRAS, POSES: every name it understands. Finished characters: cast.js.
    A name that does not exist is left out or replaced by the plainest, and the console says which and what there is (names.js).
    Γιαγιά is not made here: she is the one of the yard, stood up (peristera.js), and answers as a person() does. */
@@ -42,7 +48,7 @@ import { armTo, plumage, rooted, wings } from './bird.js';
 import { RAD, lens, tube } from './form.js';
 import { MARKS, coat, head, ramp } from './heads.js';
 import { miss } from './names.js';
-import { NAMES, POSE, blank, gait, mixed } from './poses.js';
+import { NAMES, POSE, WIPE, blank, gait, mixed } from './poses.js';
 import { BODY, EXTRA, EXTRAS, dress, plume } from './wear.js';
 import { fill } from '../engine/paint.js';
 import { paint } from '../world/kit.js';
@@ -92,14 +98,18 @@ const LOOK = ['species', 'build', 'fur', 'alt', 'eye', 'nose', 'top', 'bottom', 
 const list = v => [v ?? []].flat();
 
 /* Which arms a pose needs for itself, so that a hand with a coffee in it does not let go. */
-const OWN = { cheer: 'LR', angry: 'LR', hold: 'LR', think: 'LR', point: 'R', wave: 'R', knit: 'LR', give: 'LR', teach: 'R', write: 'R' };
+const OWN = { cheer: 'LR', angry: 'LR', hold: 'LR', think: 'LR', point: 'R', wave: 'R', knit: 'LR', give: 'LR', teach: 'R', write: 'R', mow: 'LR', wipe: 'L', stoop: 'LR' };
 const NONE = {}, CARRY = [24, 4, 90, 14];
+/* A scythe that is not at work. STOOD: beside him, [where its blade points, where its shaft goes up] as he sees it, and how far to his right of his foot its heel
+   is, in its own lengths. SHOULDERED: the same on his chest while he walks, and where his right hand has its lower grip: [of his shoulder's width, under his
+   shoulder, before his breast], the last two in lengths of the scythe. ELBOW: where an arm bends to when a hand is brought somewhere, for the left arm. */
+const STOOD = { blade: [-.7, 0, -.7], shaft: [.07, 1, .05], out: .17 }, SHOULDERED = { blade: [.8, -.6, 0], shaft: [.16, -.36, .92], hand: [.9, .1, .17] }, ELBOW = [.62, -.3, -.72];
 /* Wings: at the sides of a bird on a seat, and round what it carries, which is in front of its breast. */
 const FOLDED = [4, 9, 6, 4], ROUND = [40, -2, 52, 16];
 /* A chair is made for somebody thin: its back is BACK behind the middle of its seat. A bird is an egg, so it sits forwards by what it
    has more behind it, up to EDGE, and its tail is drawn in and held level, under the backrest: at TUCK degrees from straight down. */
 const BACK = .17, EDGE = .13, TUCK = 80, SHORT = .5, BERTH = .54, LONG = .62;
-const e = new THREE.Euler(), a4 = new THREE.Matrix4(), b4 = new THREE.Matrix4(), qp = new THREE.Quaternion(), qt = new THREE.Quaternion(), qs = new THREE.Quaternion(), qi = new THREE.Quaternion();
+const e = new THREE.Euler(), a4 = new THREE.Matrix4(), b4 = new THREE.Matrix4(), c4 = new THREE.Matrix4(), qp = new THREE.Quaternion(), qt = new THREE.Quaternion(), qs = new THREE.Quaternion(), qi = new THREE.Quaternion();
 const Hp = new THREE.Vector3(), A = new THREE.Vector3(), d = new THREE.Vector3(), P = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3(), K = new THREE.Vector3();
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), bit = (n, k) => (n * 7919 + k * 104729) % 97 / 96;
 let born = 0;
@@ -161,6 +171,7 @@ export function person(look = {}) {
   if (!fowl?.necked && B.neck > B.S * .12 && k.skin.at(0, 0).p[1] > -B.S * .3) add('chest', tube([[B.T * .96, B.S * .17], [B.headY + B.S * .1, B.S * .15]], 6, { ends: [false, false] }), plain(C.fur));
   if (k.body) BODY[k.body](x);
   for (const n of extras) EXTRA[n].make?.(x);
+  if (x.tool) J.tool = [null, 0, 0, 0];   /* nobody's child: it is where its work is */
 
   const joints = {
     hips: [null, 0, B.hipY, 0], chest: ['hips', 0, 0, 0], head: ['chest', ...base], ...J,
@@ -179,18 +190,65 @@ export function person(look = {}) {
   /* A wing has no elbow, so a hand at the chin is a wing folded into a lump at the shoulder. A bird that thinks lays its right wing across
      its breast instead, long, with its tip under its beak */
   const chin = fowl && armTo(B, [-B.armX * .08, B.headY + B.S * .1, B.headZ + B.S * .5]);
+  /* An arm is as long as it is, and a brow as high: whoever wipes his has the wrist before it, a little to that side */
+  const temple = k.skin.at(.5, .58).p, brow = !fowl && armTo(B, [B.S * .08, B.headY + temple[1], B.headZ + temple[2] + B.S * .05 + B.hand * .3]);
   const fly = fowl && wings(j, fowl.wing), bottom = fowl ? fowl.sit : rx * .36, forth = fowl ? clamp(fowl.behind - BACK, 0, EDGE) : 0;
 
   /* ---------- Posing ---------- */
   const seed = look.seed ?? ++born, L = B.hipY, g = gait(L), face = { lids: R.lids, frown: R.frown, ...look.face };
-  const S = { phase: seed * .618 % 1, walk: g.walk, run: g.run, bounce: 1.25 - B.round * .5, swagger: .55 + B.round * .9, swing: 1 - B.round * .3, ...look.style };
-  const q = blank(), shown = blank(), gaze = [0, 0, 0], limbs = [['L', 1, 'aL', 'fL'], ['R', -1, 'aR', 'fR']], droop = [...FOLDED];
+  const S = { phase: seed * .618 % 1, walk: g.walk, run: g.run, mow: g.mow, bounce: 1.25 - B.round * .5, swagger: .55 + B.round * .9, swing: 1 - B.round * .3, ...look.style };
+  if (S.mow !== g.mow) { g.speed.mow *= g.mow / S.mow; g.mow = S.mow; }
+  const q = blank(), shown = blank(), gaze = [0, 0, 0], limbs = [['L', 1, 'aL', 'fL'], ['R', -1, 'aR', 'fR']], droop = [...FOLDED], bent = [0, 0, 0, 0];
   const eyes = k.eyes.map(o => {
     const E = new THREE.Matrix4().makeBasis(new THREE.Vector3(...o.X), new THREE.Vector3(...o.Y), new THREE.Vector3(...o.Z)), back = E.clone().transpose();
     j['lid' + o.s].matrixAutoUpdate = false;
     return { ...o, E: E.setPosition(...o.c), back, lid: j['lid' + o.s], pup: j['pup' + o.s], rl: o.r * 1.1 };
   });
   let last = null, n = Math.floor(S.phase * 97);
+
+  /* ---------- What he works with in both hands ---------- */
+  const tool = x.tool && wielded(x.tool);
+  function wielded({ long, lie, grips }) {
+    const own = j.tool, V = (...v) => new THREE.Vector3(...v), GL = V(...grips.L), GR = V(...grips.R), to = V(), turn = new THREE.Quaternion(), work = new THREE.Quaternion(), g = V();
+    /* how it is turned when its blade points along `blade` and its shaft goes from the heel along `shaft` */
+    const frame = (blade, shaft) => { const u = V(...shaft).normalize(), bx = V(...blade); bx.addScaledVector(u, -bx.dot(u)).normalize(); const w = V().crossVectors(bx, u); return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(bx, u.clone().multiplyScalar(Math.sin(lie)).addScaledVector(w, Math.cos(lie)), w.multiplyScalar(Math.sin(lie)).addScaledVector(u, -Math.cos(lie)))); };
+    const stood = { q: frame(STOOD.blade, STOOD.shaft), p: V(-(B.stance + B.footW + STOOD.out * long), .014, B.footL * .25) };
+    const borne = { q: frame(SHOULDERED.blade, SHOULDERED.shaft), p: V(-B.armX * SHOULDERED.hand[0], B.armY - SHOULDERED.hand[1] * long, Math.max(B.rz, B.br * .76) + SHOULDERED.hand[2] * long) }; borne.p.sub(g.copy(GR).applyQuaternion(borne.q));
+    let was = -1;
+    for (const m of [r.body, r.line]) m.boundingSphere.radius = Math.max(m.boundingSphere.radius, long * 2.2);   /* its blade is further from him than his own hands */
+    /** → 2: both hands are at it, 1: the right one */
+    return (s, name) => {
+      const on = Math.min(1, s.tool[5]), goes = name === 'walk' || name === 'run';
+      j.hips.updateMatrix(); j.chest.updateMatrix(); b4.multiplyMatrices(j.hips.matrix, j.chest.matrix); c4.copy(b4).invert();
+      if (goes) { to.copy(borne.p).applyMatrix4(b4); turn.copy(qp).multiply(j.chest.quaternion).multiply(borne.q); } else { to.copy(stood.p); turn.copy(stood.q); }
+      if (on > 0) {
+        /* a pose that is half of another one has half of every number, and of the last one too */
+        e.set(s.tool[4] / on * RAD, s.tool[3] / on * RAD, 0, 'YXZ');
+        to.lerp(g.set(s.tool[0], s.tool[1], s.tool[2]).multiplyScalar(long / on), on); turn.slerp(work.setFromEuler(e), on);
+      }
+      /* from one way of having it to another it goes in a few poses, and a little higher meanwhile: no blade goes through the ground on its way */
+      if (was < 0 || on === 1 && was === 1) { own.position.copy(to); own.quaternion.copy(turn); } else { const left = own.quaternion.angleTo(turn); own.position.lerp(to, .5); own.quaternion.slerp(turn, .5); own.position.y += Math.min(.12, left * .1) * long; }
+      was = on;
+      reach('R', -1, g.copy(GR).applyQuaternion(own.quaternion).add(own.position).applyMatrix4(c4));
+      if (on <= .5) return 1;
+      reach('L', 1, g.copy(GL).applyQuaternion(own.quaternion).add(own.position).applyMatrix4(c4));
+      return 2;
+    };
+  }
+  /** A hand to a point, as the chest sees it: the elbow goes out, down and back. As leg() does it for a foot. */
+  function reach(s, side, at) {
+    const ua = B.ua, la = B.fa + B.hand * .5;
+    Hp.set(side * B.armX, B.armY, B.armZ); d.subVectors(at, Hp);
+    const far = clamp(d.length(), .02, ua + la - .001);
+    d.normalize(); P.set(side * ELBOW[0], ELBOW[1], ELBOW[2]); P.addScaledVector(d, -P.dot(d)).normalize();
+    const cos = (ua * ua + far * far - la * la) / (2 * ua * far), sin = Math.sqrt(Math.max(0, 1 - cos * cos));
+    X.crossVectors(P, d); Y.copy(d).multiplyScalar(-cos).addScaledVector(P, -sin);
+    K.copy(Hp).addScaledVector(Y, -ua);
+    j['arm' + s].quaternion.setFromRotationMatrix(a4.makeBasis(X, Y, Z.crossVectors(X, Y)));
+    qt.copy(j['arm' + s].quaternion);
+    A.copy(Hp).addScaledVector(d, far); Y.subVectors(K, A).normalize();
+    j['fore' + s].quaternion.copy(qi.copy(qt).invert()).multiply(qs.setFromRotationMatrix(a4.makeBasis(X, Y, Z.crossVectors(X, Y))));
+  }
 
   function leg(s, side, f, sit, chair, yaw) {
     const T1 = B.thigh, T2 = B.shin, toes = side * f[4] * RAD;
@@ -263,12 +321,16 @@ export function person(look = {}) {
 
     /* arms. A hand that holds something keeps it, unless the pose needs that arm */
     /* a bird whose left wing is full shows and gives with its right one */
-    const lend = !!fly && !extra.carry && !!habit.L && (name === 'show' || name === 'give' && !!habit.L.press);
+    const lend = !!fly && !extra.carry && !!habit.L && (name === 'show' || name === 'give' && !!habit.L.press), grip = tool ? tool(s, name) : 0;
     for (const [side, sign, arm] of limbs) {
+      if (grip > (side === 'R' ? 0 : 1)) continue;   /* that hand is at its work */
       let a = lend && side === 'R' ? s.aL : s[arm], sip = 0;
       /* what a bird presses to its breast with both wings is not let go: the left one keeps it, whatever the right one is asked to do */
       const h = habit[side], kept = h && !extra.carry && !(lend && side === 'R') && (!own.includes(side) || !!fly && h.press && side === 'L');
-      if (extra.carry) a = fly ? ROUND : CARRY;
+      /* whoever bends down with something in his arms takes it down with him: they go where the pose has them, by as much as he bends */
+      if (extra.carry && name === 'stoop' && !fly) { const b = clamp((s.lean - 3) / 60, 0, 1); for (let i = 0; i < 4; i++) bent[i] = CARRY[i] + (a[i] - CARRY[i]) * b; a = bent; }
+      else if (extra.carry) a = fly ? ROUND : CARRY;
+      else if (brow && name === 'wipe' && side === 'L' && !kept) { const f = clamp((a[2] - 16) / (WIPE[2] - 16), 0, 1); for (let i = 0; i < 4; i++) bent[i] = a[i] + (brow[i] - WIPE[i]) * f; a = bent; }
       else if (fly && name === 'think' && !kept) a = side === 'R' ? chin : FOLDED;
       else if (fly && name === 'sit' && !kept && extra.doze?.arms !== 'crossed') { a = FOLDED; if (extra.doze) { droop[0] = FOLDED[0] + s.lean * .6; a = droop; } }   /* a bird on a seat keeps its wings at its sides. Asleep over a desk they hang from its shoulders */
       else if (kept) {
@@ -323,5 +385,5 @@ export function person(look = {}) {
   /* The player's own beak reaches further than he is round. BERTH: whoever is kept so far off has it before its face and not in it, LONG: also a
      stork, whose own beak is turned aside by then (actor.js). Something as small as a mouse is under all that */
   const girth = fowl ? Math.max(fowl.girth, (x.ahead ?? 0) + .02) : undefined, berth = fowl && B.H > 1 ? Math.max(girth, BERTH, Math.min(LONG, nose - .06)) : undefined;
-  return { ...r, strike, free, hold, tall: B.H, eye: B.hipY + B.headY + B.S * .6, r: Math.max(rx, br) * 1.05, girth, berth, nose, beak: fowl ? nose : 0, gait: g, poses: NAMES, look, measures: B };
+  return { ...r, strike, free, hold, tall: B.H, eye: B.hipY + B.headY + B.S * .6, r: Math.max(rx, br) * 1.05, girth, berth, nose, beak: fowl ? nose : 0, gait: g, poses: NAMES, look, measures: B, tool: x.tool ?? null };
 }

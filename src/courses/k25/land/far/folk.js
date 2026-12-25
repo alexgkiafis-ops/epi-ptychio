@@ -16,9 +16,13 @@ import { ground } from './kit.js';
 import { ROPE, cabinsAt, on as along } from './south.js';
 
 const RAD = 180 / Math.PI, lerp = (a, b, t) => a + (b - a) * t;
-/** Who cuts the wheat of the plain. plain/room.js puts the same people at the same places, so that whoever comes over the bridge finds the ones he has seen from the village. own: this one is
-    somebody there, beside the road, who talks (room.points.reaper). */
-export const FIELD = [{ x: -4.2, z: -76.6, act: 'work', yaw: 90, own: true }, { x: -20, z: -74, act: 'work', yaw: 60 }, { x: -15, z: -79, act: 'work', yaw: 80 }, { x: 30, z: -76, act: 'work', yaw: 250 }, { x: -8, z: -70, act: 'walk', yaw: 285, long: 16, hat: true }];
+/** Who cuts the wheat of the plain, west of the road: four with a scythe, each along an edge of the standing wheat with the wheat on his right, and a boy who carries the sheaves to where
+    they stand. There they are people one talks to (plain/farm.js, by id), and plain/room.js draws these in their places as long as he is far from them, so whoever comes over the bridge
+    finds the ones he has seen from the village. x, z: where he begins. yaw: where he goes, long: so many metres. From far the four stay where they begin. coat, head, size: as he looks there. */
+export const FIELD = [
+  { id: 'reaper', x: .4, z: -80.85, act: 'work', yaw: 270, long: 4.8, coat: '#e8d6b0', head: '#b8743a', size: 1.12 }, { id: 'ewe', x: -9.5, z: -78.85, act: 'work', yaw: 270, long: 5, coat: '#b8506e', head: '#f1ede2', size: .96 },
+  { id: 'uncle', x: -11.5, z: -73.15, act: 'work', yaw: 90, long: 5.5, coat: '#6a7a4a', head: '#c98a52', size: 1.2 }, { id: 'elder', x: -18.85, z: -78.6, act: 'work', yaw: 0, long: 4, coat: '#d8c8a0', head: '#8aa05a', size: .85 },
+  { id: 'lad', x: -14.2, z: -76.1, act: 'walk', yaw: 90, long: 10.8, coat: '#9db8c9', head: '#c9a57a', size: .78, hat: true, step: 0 }];
 export const MONASTERY = { x: 306, z: 49, y: 81 }, BUS = { x: 212, z: -64, yaw: 153 }, HOIST = { x: 288, z: 63.1, top: 91.6 };
 const DARK = '#40323f', CABIN = (() => { let q; return { *[Symbol.iterator]() { yield* q ??= (([x, y, z]) => [x, y - 8, z])(along(ROPE({ ground }), cabinsAt(-1)[0])); } }; })();   /* the floor of the cabin that hangs lower */
 /** A cypress seen from far: five sides and a point. */
@@ -99,7 +103,7 @@ export function south(kit, p) {
   p.folk(-300, 146, { act: 'walk', yaw: 100, long: 40, small: true, size: 2 }); p.folk(-331, 140, { act: 'wave', y: 1.7, yaw: 60, small: true, size: 2 });
 }
 function north(kit, p) {
-  for (const { x, z, own, ...o } of FIELD) p.folk(x, z, o);   /* over the bridge, in the first field */
+  for (const { x, z, id, ...o } of FIELD) p.folk(x, z, o);   /* over the bridge, in the first field */
   p.folk(-46, -192, { act: 'work', yaw: 180, size: 1.6 }); p.folk(-34, -193, { yaw: 250, size: 1.6 }); p.folk(-66, -206, { act: 'walk', yaw: 80, long: 18, size: 1.6, hat: true });
   p.folk(104, -140, { act: 'work', yaw: 90, size: 1.35 }); p.folk(112, -128, { act: 'work', yaw: 200, size: 1.35 }); p.folk(118, -88, { act: 'wave', yaw: 200, size: 1.4, until: 'tolls' }); p.folk(131, -85, { act: 'stand', yaw: 200, size: 1.4, until: 'tolls' });   /* they stand under the wheel and look up */
   p.folk(-236, -92, { act: 'walk', yaw: 90, long: 60, small: true, size: 1.8 });

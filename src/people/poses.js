@@ -1,12 +1,12 @@
 /* The poses that every person shares, whatever it looks like. Numbers only, no three.js, so the tests can check them.
      POSE[name](q, t, style)   fills the record q with the pose at t seconds
-     NAMES                     idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show
-     gait(leg)                 how fast legs of that length walk and run, so that feet do not skate
+     NAMES                     idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show mow wipe stoop
+     gait(leg)                 how fast legs of that length walk and run, and go on behind a scythe, so that feet do not skate
    A record holds angles in degrees and lengths in leg lengths (hip to sole), so one set of poses fits a creature of
    twenty centimetres and one of three metres. src/people/people.js turns it into joints, 16 times a second.
    Arms are written for whoever has arms. A bird takes the same pose with its wings (bird.js). */
 
-export const NAMES = ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show'];
+export const NAMES = ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show', 'mow', 'wipe', 'stoop'];
 export const RATE = 16;
 
 const TAU = Math.PI * 2;
@@ -24,28 +24,31 @@ const set = (list, ...v) => { for (let i = 0; i < v.length; i++) list[i] = v[i];
     pelvis, head: [pitch, turn to its left, tilt to its right]. lean, twist, roll, squash: the chest.
     aL, aR: [arm forwards, arm out, elbow, forearm turned inwards]. fL, fR: [out, up, forwards, toes down, toes out].
     brow: 0 as the face is at rest, 1 shut, -1 wide open. frown: 1 angry, -1 sorry. mouth: 0 to 1. gaze: [to its left, up]. ears: 1 pricked, -1 flat.
-    tail: [raised, to its left]. still: 1 does not even blink. */
+    tail: [raised, to its left]. still: 1 does not even blink.
+    tool: what he works with in both hands, a scythe (wear.js): [to its left, up, forwards] of the heel of its blade, in lengths of the tool and not of his legs,
+    [turned to its left, tipped up] in degrees: at 0 the blade lies flat and points to his left, and the shaft comes back to him. The last: 1 the pose says
+    where it is, 0 he has it as he has it when he does nothing with it (people.js). */
 export const blank = () => ({
   hx: 0, hy: 1, hz: 0, sit: 0, pelvis: [0, 0, 0], lean: 0, twist: 0, roll: 0, squash: 1, head: [0, 0, 0],
   aL: [0, 0, 0, 0], aR: [0, 0, 0, 0], fL: [0, 0, 0, 0, 0], fR: [0, 0, 0, 0, 0],
-  brow: 0, frown: 0, mouth: 0, gaze: [0, 0], ears: 0, tail: [0, 0], still: 0
+  brow: 0, frown: 0, mouth: 0, gaze: [0, 0], ears: 0, tail: [0, 0], still: 0, tool: [0, 0, 0, 0, 0, 0]
 });
 
 /** Loop lengths and speeds for legs of a given length in metres. Short legs are quick, long ones take their time. */
 export function gait(leg) {
   const pace = Math.sqrt(Math.max(.04, leg) / .5), whole = (secs, least) => Math.max(least, Math.round(secs * pace * RATE)) / RATE;
-  const walk = whole(.75, 4), run = whole(.5, 4);
-  return { walk, run, speed: { walk: 2 * STEP.walk * leg / (.5 * walk), run: 2 * STEP.run * leg / (STANCE * run) } };
+  const walk = whole(.75, 4), run = whole(.5, 4), mow = whole(1.9, 16);
+  return { walk, run, mow, speed: { walk: 2 * STEP.walk * leg / (.5 * walk), run: 2 * STEP.run * leg / (STANCE * run), mow: STEP.mow * leg / mow } };
 }
-/* Half a step, in leg lengths, and the part of a running stride with a foot on the ground. */
-const STEP = { walk: .4, run: .46 }, STANCE = .36;
+/* Half a step, in leg lengths, and the part of a running stride with a foot on the ground. mow: how far he goes on with every stroke of the scythe. */
+const STEP = { walk: .4, run: .46, mow: .34 }, STANCE = .36;
 
 function stand(q) {
   q.hx = 0; q.hy = .975; q.hz = 0; q.sit = 0; q.lean = 1; q.twist = 0; q.roll = 0; q.squash = 1;
   set(q.pelvis, 0, 0, 0); set(q.head, 0, 0, 0);
   set(q.aL, 2, 9, 16, 12); set(q.aR, 2, 9, 16, 12);
   set(q.fL, 0, 0, .03, 0, 10); set(q.fR, 0, 0, -.03, 0, 10);
-  q.brow = 0; q.frown = 0; q.mouth = 0; set(q.gaze, 0, 0); q.ears = 0; set(q.tail, 0, 0); q.still = 0;
+  q.brow = 0; q.frown = 0; q.mouth = 0; set(q.gaze, 0, 0); q.ears = 0; set(q.tail, 0, 0); q.still = 0; set(q.tool, 0, 0, 0, 0, 0, 0);
 }
 
 /* One foot through a step: on the ground it goes straight back, so the body can go straight on. s: 0 as the heel lands. */
@@ -61,6 +64,22 @@ function stride(f, s, half, lift, stance, kick) {
     f[3] = k < .3 ? 40 + (kick - 40) * k / .3 : kick + (-18 - kick) * ((k - .3) / .7) ** .8;
   }
 }
+
+/* A foot that goes on by `step` in every loop while the body goes on evenly: on the ground it goes straight back, and from `from` on, for LIFT of the loop, it is put
+   forwards. c: where it is in the middle of all that. */
+const LIFT = .17;
+function shuffle(f, u, from, c, step) {
+  const k = Math.max(0, Math.min(1, (u - from) / LIFT)), e = k * k * (3 - 2 * k);
+  f[2] = c + step * (e - u - (.5 - from - LIFT / 2)); f[1] = k < 1 ? .07 * Math.sin(Math.PI * k) : 0; f[3] = k < 1 ? -12 * Math.sin(Math.PI * k) : 0;
+}
+/* One stroke of the scythe in sixteen parts. SWING: where the heel of the blade is, degrees to his left of straight ahead. BACK: how high it is carried back, in its
+   own lengths. CUT: how hard he pulls. */
+const SWING = [54, 47, 30, 6, -22, -46, -61, -68, -68, -55, -14, 32, 57, 61, 57, 55], BACK = [.03, .06, .085, .095, .09, .075, .05, .025, .005, 0, 0, 0, 0, 0, .005, .015], CUT = [0, 0, 0, 0, 0, 0, 0, .05, .3, .85, 1, .85, .4, .1, 0, 0];
+/* The scythe at work. REACH: how far the heel of its blade is from the point it goes round, which is AHEAD of him: both in its own lengths. OPEN: degrees its shaft is
+   turned off that point, so that its upper grip is before his left hip. */
+export const SCYTHE = { reach: .95, ahead: .1, open: 7, low: .024 };
+/* The left arm at the brow, for somebody of the usual build. Whoever is built otherwise has his own brow elsewhere, and people.js takes his wrist there. */
+export const WIPE = [112, 14, 128, 74];
 
 export const POSE = {
   /* Breathing, and the weight going slowly from one leg to the other. */
@@ -253,6 +272,42 @@ export const POSE = {
     q.twist = 14; q.lean += 1; q.roll = 3;
     set(q.aL, 30 + 2 * b, 58 + 3 * b, 34 + 12 * nod, -30); set(q.aR, 6, 8, 40, 16);
     set(q.head, -2 + 4 * nod, -12, 3); q.brow = -.2; q.ears = .3;
+  },
+
+  /* With a scythe: the blade goes back to his right, high and slowly, waits there, and comes round to his left flat over the ground, with his whole body behind it and
+     his weight going from the right foot to the left. With every stroke a small step: the right foot while the blade goes back, the left one before it comes. He goes
+     on evenly, at gait().speed.mow, and then no foot skates. Without a scythe (wear.js) it is only the body. */
+  mow(q, t, S) {
+    stand(q);
+    const u = ((t / (S.mow ?? 2)) % 1 + 1) % 1, swing = at(SWING, u), back = Math.max(0, at(BACK, u)), cut = Math.max(0, at(CUT, u)), k = swing / 60, a = swing * Math.PI / 180;
+    q.hx = .13 * k; q.hy = .86 - .035 * cut + .25 * back; q.hz = .02 + .05 * cut;
+    set(q.pelvis, 5, .3 * swing, 2.5 * k); q.lean = 25 + 7 * cut - 30 * back; q.twist = .56 * swing + .22 * Math.max(0, swing); q.roll = -4.5 * k;
+    set(q.head, 17 - 40 * back, .3 * swing, 0); set(q.gaze, 0, -.5);
+    shuffle(q.fR, u, .04, -.05, STEP.mow); shuffle(q.fL, u, .27, .05, STEP.mow);
+    q.fL[0] = q.fR[0] = .17; q.fL[4] = 20; q.fR[4] = 14;
+    set(q.aR, 30 - 10 * k, 8, 40 + 12 * k, 8); set(q.aL, 28 + 12 * k, 4, 60 - 10 * k, 20);
+    set(q.tool, SCYTHE.reach * Math.sin(a), SCYTHE.low + back, SCYTHE.ahead + SCYTHE.reach * Math.cos(a), swing - SCYTHE.open, 0, 1);
+    q.brow = .15 + .2 * cut; q.frown = .25 * cut; q.mouth = .22 * Math.max(0, at(CUT, u - .22)); q.ears = -.2 * cut; set(q.tail, .2, -.8 * k);
+  },
+
+  /* A breath between two rows: he stands up straight, the back of his left arm goes over his brow, twice, and comes down again. After that he only stands and breathes. */
+  wipe(q, t, S) {
+    POSE.idle(q, t, S);
+    const up = Math.max(0, Math.min(1, t / .45)) * Math.max(0, Math.min(1, (2.6 - t) / .5)), e = up * up * (3 - 2 * up), rub = e * Math.sin(Math.max(0, t - .45) * TAU / 1.05), puff = Math.max(0, Math.min(1, (t - 2.5) / .5)) * Math.max(0, Math.min(1, (4 - t) / .9));
+    set(q.aL, q.aL[0] + (WIPE[0] - q.aL[0]) * e + 3 * rub, 9 + (WIPE[1] - 9) * e + 8 * rub, 16 + (WIPE[2] - 16) * e, 12 + (WIPE[3] - 12) * e);
+    q.lean += -4 * e + 5 * puff; q.squash += .03 * e - .05 * puff; q.head[0] += -9 * e + 7 * puff; q.head[2] += 5 * e - 4 * rub;
+    q.brow = .75 * e + .2 * puff; q.mouth = .3 * puff; q.ears = -.3 * e;
+  },
+
+  /* Down to the ground with both hands and up again, a second and a half, and then he stands: to take something up, or to put it down. What he carries meanwhile
+     stays in his hands all the way (people.js). */
+  stoop(q, t, S) {
+    POSE.idle(q, t, S);
+    const k = Math.max(0, Math.min(1, t / .55)) * Math.max(0, Math.min(1, (1.5 - t) / .6)), b = k * k * (3 - 2 * k);
+    q.hx *= 1 - b; q.hy -= .28 * b; q.hz = -.16 * b; q.pelvis[0] = 12 * b; q.lean += 62 * b; q.roll *= 1 - b; q.squash = 1 + (q.squash - 1) * (1 - b);
+    q.head[0] += 16 * b; set(q.gaze, 0, -.6 * b);
+    for (const arm of [q.aL, q.aR]) set(arm, arm[0] + (62 - arm[0]) * b, 9 - 3 * b, 16 + 26 * b, 12 + 8 * b);
+    q.fL[0] = q.fR[0] = .07 * b; q.tail[0] = .5 * b;
   },
 
   /* In a loop: the first half of a step, then back at the start with a jolt, for ever. */

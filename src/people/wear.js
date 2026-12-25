@@ -8,6 +8,8 @@
    pressed to its breast with a wing at each side (hug: x.ahead is how far it reaches then), and the left one never lets go. Its scarf
    goes round its neck outside what it wears, its bag hangs from a strap of its own in front of the wing, which stays out of it, and the
    rims of its glasses have depth.
+   x.tool: what is worked with in both hands, a scythe. It follows a joint of its own, and people.js says where that is and brings the hands
+   to its grips: { long, lie, grips: { L, R }, far }. Only for whoever has hands.
    A picture is drawn upright: its top is the top of the piece. The chest is 64 × 40 with its middle in front. */
 import { fill } from '../engine/paint.js';
 import { pose, shape } from '../engine/shapes.js';
@@ -239,6 +241,23 @@ const hat = (x, from, colour, second, pom, brim) => {
   if (pom) add('head', tube([[0, S * .03], [S * .08, S * .1], [S * .17, S * .03]], 4), plain(a, 8, 8), pose(0, y + S * .4, cz));
   if (brim) add('head', lens(rx * .82, rz * .62, 6, S * .025, S * .025), plain(c, 8, 8), pose(0, y + S * .03, cz + rz * .98, 0, 1, -Math.PI / 2 + .22));
 };
+/* A hat of straw for the fields: a low crown, a ribbon, and a brim all the way round that keeps the sun out of the eyes, worn pushed back so that one still
+   sees them. colour: the straw, second: the ribbon. wide: the brim, in heads. */
+const sunhat = (x, colour, second, wide = .42) => {
+  const { k, add } = x, c = ramp(colour), a = ramp(second), S = k.S, [y, rx, rz, , cz] = band(k, .74, 1.06), W = S * wide;
+  const rings = [[-S * .02, rx * .96, rz * .96], [-S * .07, rx + W, rz + W], [S * .01, rx * 1.02, rz * 1.02], [S * .21, rx * .9, rz * .9]];
+  /* where along the picture each ring is, as tube() lays it: the ribbon is round the foot of the crown */
+  const len = [0]; for (let i = 1; i < rings.length; i++) len.push(len[i - 1] + Math.hypot(rings[i][0] - rings[i - 1][0], rings[i][1] - rings[i - 1][1]) + 1e-6);
+  const v = i => 1 - len[i] / len[rings.length - 1];
+  const pic = cloth(32, 32, [...c, ...a], (g, w, h) => {
+    fill(g, w, h, c[3], c[2], c[2]);
+    g.fillStyle = c[1]; for (let j = 1; j < h; j += 3) for (let i = j % 2 ? 0 : 2; i < w; i += 4) g.fillRect(i, j, 2, 1);
+    g.fillStyle = c[1]; g.fillRect(0, v(1) * h, w, h);         /* what is under the brim is in its own shade */
+    g.fillStyle = c[0]; g.fillRect(0, v(1) * h - 1.6, w, 1.6);   /* the rim, plaited round */
+    const top = v(2) * h, deep = (v(2) - v(3)) * h * .46; g.fillStyle = a[2]; g.fillRect(0, top - deep, w, deep); g.fillStyle = a[0]; g.fillRect(0, top - 1, w, 1); g.fillStyle = a[3]; g.fillRect(0, top - deep, w, 1);
+  });
+  add('head', tube(rings, 8, { spin: .5, ends: [false, true] }), pic, pose(0, y, cz - S * .02, 0, 1, -.13));
+};
 const inHand = (x, side, shape, picture, at = pose(), habit) => { x.add('prop' + side, shape, picture, at); if (habit) x.habit[side] = habit; };
 const size = x => x.B.H / 1.6 * (x.B.H > 2.2 ? .75 : 1);
 /* What a bird carries with both wings is before its breast, in the middle, pressed to it, and the end of a wing is at each side of it
@@ -345,6 +364,7 @@ export const EXTRA = {
   shades: { make(x) { spectacles(x, true); } },
   beanie: { make(x) { hat(x, .66, x.look.hat ?? '#c8442a', x.look.hat2 ?? x.look.hat ?? '#c8442a', true); } },
   cap: { make(x) { hat(x, .74, x.look.hat ?? '#2a4fa8', x.look.hat2 ?? x.look.hat ?? '#2a4fa8', false, true); } },
+  straw: { make(x) { sunhat(x, x.look.hat ?? '#e3bd62', x.look.hat2 ?? '#8a4a2a'); } },
   headphones: { make(x) {
     const { k, add } = x, S = k.S, c = plain(ramp(x.look.phones ?? '#2a2430'), 8, 8), soft = plain(ramp('#d8321f'), 8, 8);
     for (const s of [1, -1]) { const p = k.skin.at(.5 + s * .25, .5); add('head', tube([[0, S * .14, S * .16], [S * .09, S * .11, S * .13]], 6, { ends: [false, true] }), soft, pose(p.p[0], p.p[1], p.p[2], 0, 1, 0, -s * Math.PI / 2)); }
@@ -436,6 +456,33 @@ export const EXTRA = {
     } },
   /* A piece of chalk, small in a large hand, and its dust on the sleeve. A wing that hangs lies back, so a bird holds it out a little further. */
   chalk: { make(x) { const k = size(x); inHand(x, 'R', tube([[-.06 * k, .017 * k], [.08 * k, .017 * k]], 3), plain(WHITE, 8, 8), pose(0, -.01 * k, .05 * k, 0, 1, 1.35), { arm: x.fowl ? [36, 4, 62, 10] : [12, 6, 44, 10], tilted: true }); } },
+  /* A scythe, made to his measure: a shaft of ash with two grips, the left hand at the upper one and the right hand at the lower, and a blade that lies flat on the
+     ground when the shaft comes up to his hands. It is drawn with the heel of its blade in the middle, the blade along x, to his left, and the shaft coming back
+     and up. people.js holds it: at work as the pose says ('mow'), on his shoulder when he walks, and beside him on its blade when he stands. */
+  scythe: { make(x) {
+    if (x.fowl) return;   /* a wing has no grip */
+    const k = size(x), long = 1.06 * k, whole = long + .08 * k, lie = 37 * RAD, low = .8 * k, sag = .04 * k, knee = .36 * whole, set = pose(0, 0, 0, 0, 1, lie - Math.PI / 2);
+    const wood = plain(ramp('#b98a4c'), 8, 8), dark = plain(ramp('#7d5630'), 8, 8), bent = at => at < knee ? sag * at / knee : sag * (whole - at) / (whole - knee);
+    x.add('tool', tube([[-.02 * k, .024 * k], [knee, .025 * k, .025 * k, 0, sag], [whole, .02 * k]], 3, { ends: [false, true] }), wood, set);
+    /* a grip stands off the shaft, the upper one a little to his left and the lower one to his right: a hand closes round its middle */
+    const grips = {};
+    for (const [side, at, lean] of [['L', long, -.5], ['R', low, .5]]) {
+      const peg = set.clone().multiply(pose(0, at, bent(at), 0, 1, Math.PI / 2, lean)), m = peg.elements, mid = .058 * k;
+      x.add('tool', tube([[0, .02 * k], [.11 * k, .023 * k]], 3, { ends: [false, true] }), dark, peg);
+      grips[side] = [m[4] * mid + m[12], m[5] * mid + m[13], m[6] * mid + m[14]];
+    }
+    /* the blade: its back is thick and away from him, its edge thin and towards him, and its point comes round to him */
+    const B = [[0, .058, -.042], [.24, .046, -.058], [.47, -.006, -.084], [.66, -.108, -.108]].map(p => p.map(v => v * k)), rib = .016 * k, n = B.length - 1;
+    x.add('tool', shape(tri => {
+      for (let i = 0; i < n; i++) {
+        const [x0, b0, e0] = B[i], [x1, b1, e1] = B[i + 1], u0 = i / n, u1 = (i + 1) / n, r1 = i + 1 < n ? rib : .002 * k;
+        const A = [x0, 0, e0, u0, 0], C = [x1, 0, e1, u1, 0], D = [x1, r1, b1, u1, 1], E = [x0, rib, b0, u0, 1], F = [x0, -.002 * k, b0, u0, .6], G = [x1, -.002 * k, b1, u1, .6];
+        tri(A, D, C); tri(A, E, D); tri(A, C, G); tri(A, G, F); tri(E, F, G); tri(E, G, D);
+      }
+      const [, b0, e0] = B[0]; tri([0, 0, e0, 0, 0], [0, -.002 * k, b0, 0, .6], [0, rib, b0, 0, 1]);
+    }, { flat: true }), cloth(16, 8, ['#e9eef0', '#b9c1c6', '#8d979e', '#5e686f'], (g, w, h) => { fill(g, w, h, '#8d979e', '#b9c1c6', '#b9c1c6'); g.fillStyle = '#5e686f'; g.fillRect(0, 0, w, 1.4); g.fillStyle = '#e9eef0'; g.fillRect(0, h - 2, w, 2); }, 4));
+    x.tool = { long, lie, grips, far: .66 * k };
+  } },
   moustache: { make(x) { const { k, add } = x, S = k.S, t = k.lip ?? [0, S * .3, S * .5]; for (const s of [1, -1]) add('head', lens(S * .15, S * .055, 5, S * .03, S * .01), plain(ramp(x.look.hair ?? '#3a2a22'), 8, 8), pose(s * S * .12, t[1], t[2], 0, 1, 0, -s * .3)); } }
 };
 export const EXTRAS = Object.keys(EXTRA);
