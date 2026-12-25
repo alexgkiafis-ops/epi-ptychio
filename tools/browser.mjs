@@ -24,7 +24,7 @@ export async function serve({ built = false } = {}) {
     return { url: s.resolvedUrls.local[0], close: () => s.close() };
   }
   const outDir = await mkdtemp(join(tmpdir(), 'study-build-'));
-  await vite.build({ ...quiet, build: { outDir, emptyOutDir: true } });
+  await vite.build({ ...quiet, build: { outDir, emptyOutDir: true, manifest: true } });   /* .vite/manifest.json: which file asks for which (checks/build.mjs) */
   const s = await vite.preview({ ...quiet, build: { outDir }, preview: { host: '127.0.0.1', port: 0 } });
   return { url: s.resolvedUrls.local[0], outDir, close: async () => { await s.close(); await rm(outDir, { recursive: true, force: true }); } };
 }

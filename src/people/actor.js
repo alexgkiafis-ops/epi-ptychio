@@ -48,6 +48,7 @@ import * as THREE from 'three';
 import { POSES } from '../config.js';
 import { body, circle, floorAt } from '../engine/physics.js';
 import { sheet } from '../engine/paint.js';
+import { APART, ASKEW, LACK, NEARLY } from '../engine/shot.js';
 import { miss, once } from './names.js';
 import { LEDGE, clear, footing, pace, route } from './steer.js';
 
@@ -57,8 +58,8 @@ const GRAVITY = 20, HERO = .34, TURN = 7, ARRIVE = .08;
 const BEAK = .55, SHORT = .4, ASIDE = .78, NEAR = .8, BRIEF = .3;
 /* After its last word it goes on looking at the player for LINGER seconds, and longer if he has not gone away. */
 const LINGER = 2.5, LOOKS = ['hero', 'ahead'], SEATED = ['sit', 'sleep', 'knit', 'give'];
-/* Metres between the middles of two who talk, how fast one of them makes room, and how far from its post it goes for that. */
-const APART = 1.4, YIELD = 1.25, YIELDS = 1.2, INSISTS = .7;
+/* How fast one of two who talk makes room, until they stand APART, and how far from its post it goes for that. */
+const YIELD = 1.25, YIELDS = 1.2, INSISTS = .7;
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), cm = v => +v.toFixed(2);
 /* world → those who keep the player further off than anybody else: { solid, own }. own: how wide their circle is for everybody but him */
 const BERTHS = new WeakMap();
@@ -260,7 +261,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   /** He stands too near for a talk: a step back from him. What is solid behind it, or the end of the floor, stops it, and then its circle grows and moves him. → true: it is at it */
   function part(dt, who) {
     const hx = b.x - who.x, hz = b.z - who.z, gap = Math.hypot(hx, hz) || 1e-4, lack = APART - gap, by = Math.min(lack, YIELD * dt);
-    if (lack < (parts ? .015 : .1) || !parts && who.moving || Math.abs((who.y ?? 0) - b.y) > model.tall * .9) { if (parts) { parts = false; begin(standing); } return false; }
+    if (lack < (parts ? NEARLY : LACK) || !parts && who.moving || Math.abs((who.y ?? 0) - b.y) > model.tall * .9) { if (parts) { parts = false; begin(standing); } return false; }
     parts = true;
     if (!firm) {
       const { x, z } = b;
@@ -293,7 +294,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     const hero = target === 'hero' || (heed || way?.waits) && target === null && act !== 'sleep', t = hero ? who : target === 'ahead' ? null : target;
     if (!way) {
       if (turning !== null) { const d = turn(a.yaw, turning); a.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * TURN * .7); if (Math.abs(d) < .01) turning = null; }
-      else if (t && !SEATED.includes(act) && Math.abs(turn(a.yaw, Math.atan2(t.x - b.x, t.z - b.z))) > 1.15) {
+      else if (t && !SEATED.includes(act) && Math.abs(turn(a.yaw, Math.atan2(t.x - b.x, t.z - b.z))) > ASKEW) {
         if (target === null && back === null) back = a.yaw;
         turning = Math.atan2(t.x - b.x, t.z - b.z);
       }

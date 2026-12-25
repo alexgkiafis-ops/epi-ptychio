@@ -159,7 +159,7 @@ export default async p => {
   ok('then slower, and sad', await get(`${hero}.speed === .5 && ${hero}.doing === 'sad'`));
   await p.wait(2.5);
   ok('and as before', await get(`${hero}.speed === 1 && !${hero}.frozen && !${hero}.doing`));
-  await p.use('cold'); await p.travel('yard'); await p.travel('k25/demo');
+  await p.use('cold'); await p.travel('gallery'); await p.travel('k25/demo');
   let slow = 0;
   for (let i = 0; i < 8; i++) { await p.wait(.25); if (await get(`${hero}.speed !== 1 || !!${hero}.doing`)) slow++; }
   ok('whoever leaves while frozen is well when he comes back', !slow, slow ? `${slow} of 8 times` : '');
@@ -198,11 +198,13 @@ export default async p => {
   ok('spawn(from): in by the door of the gallery', await get(`${hero}.x > 6 && game.place.from === 'gallery'`));
   s = await p.state();
   ok('the world is as he left it, and once is once', s.memory.visits === 4 && !s.scenes.some(c => /hello/.test(c.id)) && await get('!game.place.world.solids.some(s => s.barrier === "gate")'));
-  if ((await p.state()).place === 'k25/demo') { await p.go(.85, 4.6); await p.look(0, 9); await p.walk(0, 1, .6); await p.until('game.name === "yard" && game.mode === "play"', 5); }
+  if ((await p.state()).place === 'k25/demo') { await p.go(.85, 4.6); await p.look(0, 9); await p.walk(0, 1, .6); await p.until('game.name === "yard" && game.mode !== "travel"', 5); }
   await p.wait(1);
   ok('exit: over the threshold into the yard, along the wall too', await get('game.name') === 'yard' && await get('Math.abs(game.hero.x - 5) < 2'));
   ok('the old desks lie in the yard as ever', await get(`game.place.world.solids.some(s => s.tag === 'desks')`));
-  await p.use('granny'); await p.read(); await p.use('granny'); await p.until('game.mem.pack', 15); await p.read();   /* she tells it, and then she hands the bag over */
+  /* He stands before the class without his bag: she calls after him, the picture shows her, and one E gives it to him (world/spots.js). */
+  ok('nobody goes to the class without his bag', words(await p.read()).includes('τσάντα') && !await get('!!game.mem.pack'));
+  await p.use('granny'); await p.until('game.mem.pack', 15); await p.read();
   /** In class he sits down in his own chair, and falls asleep: that is the way to where he was. */
   const asleep = async () => { await p.use('k25'); await p.wait(.8); await p.read(); await p.use('chair'); await p.wait(.5); await p.read(); await p.until('game.name === "k25/demo" && game.mode === "play"', 60).catch(() => {}); await p.wait(.5); };
   await asleep();

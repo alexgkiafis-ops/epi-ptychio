@@ -1,8 +1,9 @@
 /* Steps, jumps, doors that stay shut, voices: is the right sound heard at the right moment? */
 import { sleep } from '../browser.mjs';
-import { db, inspect, record } from '../report.mjs';
+import { db, inspect, patient, record } from '../report.mjs';
 
 await inspect(async (page, ok) => {
+  const { pass } = patient(page);
   ok('silent until the first key', await page.run('game.audio.parts.ctx === null'));
   const ear = await record(page);
   ok('the start button answers', await page.run('asked.some(a => a.name === "start")'));
@@ -10,14 +11,14 @@ await inspect(async (page, ok) => {
   /* Music off, so that only the effects are heard. First a jump on the spot, then a run. */
   await page.run(() => { game.choose('music', 0); game.warp(-9, 2, Math.PI / 2); game.glide = 1; asked.length = 0; });
   await sleep(2000);
-  await page.press('Space'); await sleep(900);
-  await page.down('KeyW'); await sleep(2600); await page.up('KeyW'); await sleep(350);
+  await page.press('Space'); await pass(.9);
+  await page.down('KeyW'); await pass(2.6); await page.up('KeyW'); await sleep(350);
   const heard = await page.run(() => {
     const rate = game.audio.parts.ctx.sampleRate;
     return asked.map((a, i) => {
       const x = tape.cut(a.at - .03, a.at + .1), n = Math.round(.03 * rate), top = y => y.reduce((m, v) => Math.max(m, Math.abs(v)), 0), before = top(x.subarray(0, n)), peak = top(x);
       let k = n; while (k < x.length && Math.abs(x[k]) < Math.max(before * 1.5, peak * .2)) k++;
-      return { ...a, delay: k < x.length ? (k - n) / rate * 1000 : null, peak, gap: i && asked[i - 1].name === 'step' ? a.at - asked[i - 1].at : null };
+      return { ...a, delay: k < x.length ? (k - n) / rate * 1000 : null, peak, gap: i && asked[i - 1].name === 'step' ? a.time - asked[i - 1].time : null };
     });
   });
   const steps = heard.filter(h => h.name === 'step'), late = Math.max(...steps.map(s => s.delay ?? 999)), gaps = steps.map(s => s.gap).filter(g => g && g < .4), mean = gaps.reduce((a, b) => a + b, 0) / gaps.length;

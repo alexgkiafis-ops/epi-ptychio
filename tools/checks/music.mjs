@@ -1,9 +1,9 @@
 /* The music, rendered faster than real time: loudness, limits, loop, fades, and the way from the yard to a place and back.
-   Then a visit to every place that brings sounds: is all of it made, and is it let go again? */
+   Then a visit to every place that brings sounds: is all of it made, and is it let go again? A place that is not open to the players yet only warns. */
 import { readFile, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ROOT } from '../browser.mjs';
-import { inspect } from '../report.mjs';
+import { COMING, inspect } from '../report.mjs';
 
 /* The place is the example of docs/sound.md, word for word. */
 const EXAMPLE = (await readFile(join(ROOT, 'docs/sound.md'), 'utf8')).match(/```js\n(\/\*[^\n]*sounds\.js[\s\S]*?)```/)[1];
@@ -74,16 +74,20 @@ await inspect(async (page, ok) => {
   ok('nothing of the old piece is left behind', t.leaving === 0);
 
   /* ---------- Every place that brings sounds ---------- */
-  await page.press('Enter'); await page.until('game.audio.parts.ctx?.state === "running"', 5000);
+  await page.press('Enter'); await page.until('game.audio.parts.ctx?.state === "running"', 10000);
+  const coming = ok.apart(true), of = file => COMING.some(name => file.startsWith(`courses/${name}/`)) ? coming : ok;
   await page.run('game.held = true, 0');   /* or somebody in the yard asks for a sound of the yard */
   for (const file of PLACES) {
     const p = await page.run(async file => {
-      const began = performance.now(), made = await Promise.race([game.audio.place(file), new Promise(r => setTimeout(r, 15000, 'late'))]), { here, shelves } = game.audio.parts;
+      const began = performance.now(), made = await Promise.race([game.audio.place(file), new Promise(r => setTimeout(r, 40000, 'late'))]), ms = performance.now() - began, { here, shelves } = game.audio.parts;
       game.audio.mood('inside');
-      return { made, ms: performance.now() - began, effects: Object.keys(shelves[file] ?? {}).length, music: !!here.score, air: here.about?.air?.beds?.length ?? 0 };
+      /* How busy is the computer now? The same sum takes about 60 ms when nothing else runs. */
+      const from = performance.now(); let sum = 0; for (let i = 0; i < 3e7; i++) sum += Math.sqrt(i);
+      return { made, ms, busy: Math.max(1, (performance.now() - from) / 60 + sum * 0), effects: Object.keys(shelves[file] ?? {}).length, music: !!here.score, air: here.about?.air?.beds?.length ?? 0 };
     }, file);
-    ok(file, p.made === true && p.ms < 6000, `${p.effects} effects, ${p.music ? 'its own music' : 'no music'}, ${p.air} beds, after ${(p.ms / 1000).toFixed(1)} s`);
+    of(file)(file, p.made === true && p.ms < 6000 * p.busy, `${p.effects} effects, ${p.music ? 'its own music' : 'no music'}, ${p.air} beds, after ${(p.ms / 1000).toFixed(1)} s${p.busy > 1.5 ? ` on a computer that is ${p.busy.toFixed(1)} times as slow as it is alone` : ''}`);
   }
+  coming.flush();
   const kept = await page.run(async () => {
     const { ROOM } = await import('/src/audio/audio.js'), { weight } = game.audio.parts, full = weight(), MB = v => +(v / 2 ** 20).toFixed(1);
     await game.audio.place(null); game.audio.mood('yard');

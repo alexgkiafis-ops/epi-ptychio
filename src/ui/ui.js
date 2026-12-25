@@ -328,20 +328,22 @@ export function createUI(root, on) {
 
   /* No row is cut through by the lower edge: whatever does not fit whole lies under a strip that says that it goes on, and leads there. */
   const folds = [pause, keep].map(box => {
-    const deep = box.querySelector('.deep'), strip = deep.firstChild, rows = () => [...box.children].flatMap(e => e.matches('.here') ? [...e.children] : e === deep ? [] : [e]);
+    const deep = box.querySelector('.deep'), strip = deep.firstChild, rows = () => [...box.children].flatMap(e => e.matches('.here, .docs') ? [...e.children] : e === deep ? [] : [e]);
+    let next = null;   /* the first that lies under the strip: there it leads. Going on by so much of the page instead, it jumped over the papers where the page is low */
     const fold = () => {
       const more = box.scrollHeight - box.clientHeight - box.scrollTop > 6;
       if (more !== deep.classList.contains('on')) deep.classList.toggle('on', more);
       if (!more) return;
       const { top, bottom } = box.getBoundingClientRect();
       let edge = bottom - Math.max(LEAST, 2.6 * parseFloat(getComputedStyle(document.documentElement).fontSize));
-      for (const r of rows()) { const b = r.getBoundingClientRect(); const from = b.top - (r.matches('.docs') ? 12 : 0); if (b.height && from < edge && b.bottom > edge + 1 && from > top + 60) { edge = from; break; } }   /* the tape of the paper stands out of its row */
+      next = null;
+      for (const r of rows()) { const b = r.getBoundingClientRect(), from = b.top - (r.matches('.doc') ? 12 : 0); if (b.height && b.bottom > edge + 1 && from > top + 60) { edge = Math.min(edge, from); next = r.closest('.docs') ?? r; break; } }   /* the tape of the paper stands out of its row */
       strip.style.height = Math.round(bottom - edge) + 'px';
     };
     let due = 0;
     const soon = () => { due ||= requestAnimationFrame(() => { due = 0; fold(); }); };
     box.addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon);
-    strip.addEventListener('click', () => { on.sound('hover'); box.scrollBy({ top: box.clientHeight * .7, behavior: calm.matches ? 'auto' : 'smooth' }); });
+    strip.addEventListener('click', () => { on.sound('hover'); box.scrollBy({ top: next ? next.getBoundingClientRect().top - box.getBoundingClientRect().top : box.clientHeight * .7, behavior: calm.matches ? 'auto' : 'smooth' }); });
     return fold;
   });
   const fold = () => { for (const f of folds) f(); };

@@ -503,8 +503,10 @@ kbd.wide{min-width:4.6rem}
 [data-hands=touch] .prompt .what{flex:1 1 auto;align-items:center}
 [data-hands=touch] .prompt .name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;font-size:.95rem;line-height:1.2}
 
-/* The list of controls: four in a row. */
+/* The list of controls: five in a row. On a small phone the long one breaks its line, and none of the others gives up a letter for it. */
 [data-hands=touch] .thumbs{display:flex;flex-wrap:nowrap;gap:.5rem 1.8rem}
+[data-hands=touch] .thumbs li{min-width:min-content}
+@media(max-width:800px) and (min-aspect-ratio:1/1){[data-hands=touch] .thumbs{gap:.5rem 1.8vw}}
 
 /* Menus. Nothing has a cursor or a ring, because nothing is aimed at before it is pressed; no row names a key;
    every row is tall enough for a finger; and a slider is moved by its row (options.js). */
