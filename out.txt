@@ -1,0 +1,87 @@
+A goat of 709 triangles: 700 is the limit.
+✔ a train is a word: bba from the north, abb from the south, and at the red light it is read from its end (1.5988ms)
+✔ it goes as something heavy goes: steam first, slowly, a long brake, and hard at the red light (7.3636ms)
+✔ the wagons take up their slack one after the other, never further than their couplings, and come to rest where they belong (7.0909ms)
+✔ five drawings have clear ground: nothing solid, no wheat within three metres, and nothing between them and the lens (189.9488ms)
+✔ whoever speaks stands on firm ground, in nothing, and no wheat hides him (5.1993ms)
+✔ what one sees from the village is what stands here (0.7573ms)
+✔ the gate stands open as soon as the plain is on the list, and nothing else decides it (0.1918ms)
+✔ one can come nowhere where the land ends (16.8098ms)
+✔ the train comes in, they get off, it goes back to the red light and on to the stop, and he sits in it all the while (886.3414ms)
+✔ sacks come down the chute and go into the wagon one by one, and pebbles count them (353.8204ms)
+✔ few things to draw, and of each only what is in the picture (1.8969ms)
+✔ nothing is missing in any of them (3.7261ms)
+✔ they are short: what is written there is read in about a minute (1.0847ms)
+✔ July: b*a* is exactly the words without ab, and the wrong ones give ab (43.3406ms)
+✔ September 2025: one start, one final, every arrow round, and it is the language backwards (19.6578ms)
+✔ September 2019: which words belong, and what the round does to them (4.1007ms)
+✔ the drawings are the languages of their questions (11.1286ms)
+✔ whoever is past the signal without a drawing of his own finds both of them whole, and the second is the first one copied (43.4515ms)
+✔ the four arrows of the entry: each is asked for once its circle is there, and a new circle has its name from the arrow that led to it (1.072ms)
+✔ the stations have their turn one after the other, and the train stands where it belongs (1.2927ms)
+✔ no paper holds the train: only that of Lena is on the way, until they have unloaded, and nobody is sent for the other two (0.6242ms)
+✔ a goal never goes back: on the road there is one, wherever he walks (0.2982ms)
+✖ there is a goal in every state, with what is wanted and why, and short enough for a phone (4.1799ms)
+✖ no line is long, and nobody talks for more than 45 words before he does something (23.8265ms)
+✔ every line that is said stands in the script (6.1225ms)
+✔ and every line of the script is said by somebody (6.3351ms)
+✔ and every goal, with what is wanted and why (5.8224ms)
+✔ with two circles, with three, with four: there is always a word that fools it, in both ways (20.4684ms)
+✔ the words that grandma names in the end do it (1.7442ms)
+✔ what is said at the end of a word is true: what the machine answers, and what is left on the ramp (0.5215ms)
+✔ the rule of the station: no b behind an a (9.8333ms)
+✔ every case of the table in the script, and nothing else (11.4336ms)
+✔ what the Mountain says is true for whatever he can write, and somebody has words for it (43.4376ms)
+✔ the only thing he cannot write is a bracket that closes nothing (0.345ms)
+✔ half a text lies there as far as it goes, and a whole one as what it is (12.8052ms)
+✔ whatever he can write has room on the fifth line, or says that it has none (1.5576ms)
+✔ the fourth time she does it with him, sign by sign (1.5548ms)
+ℹ tests 37
+ℹ suites 0
+ℹ pass 35
+ℹ fail 2
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3110.6833
+
+✖ failing tests:
+
+test at test\plain.test.js:63:1
+✖ there is a goal in every state, with what is wanted and why, and short enough for a phone (4.1799ms)
+  AssertionError [ERR_ASSERTION]: ["exit",{"red":true,"copied":true,"out":true},{}]
+  
+  'switch' !== 'exit'
+  
+      at TestContext.<anonymous> (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-6/test/plain.test.js:67:12)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: 'switch',
+    expected: 'exit',
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\plain.test.js:75:1
+✖ no line is long, and nobody talks for more than 45 words before he does something (23.8265ms)
+  AssertionError [ERR_ASSERTION]: .SWITCH.done: 47 words
+      at TestContext.<anonymous> (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-6/test/plain.test.js:85:91)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
