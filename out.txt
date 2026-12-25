@@ -1,0 +1,619 @@
+    2.5 s  begin                    yard, at -4.6, 1.4
+           ▶ Μίλα στη γιαγιά σου, δίπλα στα δέντρα
+    2.5 s  run import('/src/content/bag.js').then(m => m.takeBag(game))
+    2.5 s  run (async () => { const { save } = await import('/src/game/save.js'); Object.assign(save.course('k25').places['k25/coast'] ??= {}, {"at":{"n":1,"text":"tolls"},…
+    4.0 s  travel k25/coast         k25/coast, at 7, -29.6
+           ▶ Μπες στο μάθημα της Κ25: η πόρτα με το φως
+           ▶ (no goal)
+           → k25/coast
+           ▶ Πάρε το χαρτί από τη Φανή
+
+--- sheet
+    4.0 s  run game.place.probe.F.tolls.missing.length === 0
+    4.0 s  run game.place.probe.F.tolls.text() + JSON.stringify(game.mem)
+       ok  the machine lies there whole: {"moves":[["locked","a","alarm"],["locked","b","open"],["open","a","locked"],["open","b","open"],["alarm","a","alarm"],["alarm","b","alarm"]],"start":"locked","finals":["locked","open"]}{"at":{"n":1,"text":"tolls"},"seen":true,"hill":"told","turn":"later","wish":true,"told":true,"bridge":true}
+    4.0 s  state
+       ok  goal: Πάρε το χαρτί: Πάρε το χαρτί από τη Φανή
+    4.0 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να γράψεις τα διόδια όπως τα θέλει η εξέταση.","why":"Είναι αληθινό θέμα και πιάνει 15 μονάδες.","at":{"x":9.42,"y":3.42,"z":-41.879999999999995}}
+    4.0 s  state
+       ok    and its arrow is there
+    6.6 s  use fani                 «Μίλα Φανή»
+           Φανή: Πριν φύγεις, δες αυτό. Έπεσε στην εξέταση τον Ιούνιο.
+    7.1 s  wait 0.5
+           Φανή: Ζητάει ακριβώς αυτό που μόλις έφτιαξες.
+           ▶ Διάβασε το χαρτί
+           ▶ Διάβασε το χαρτί: E για το επόμενο
+   12.6 s  read
+   12.9 s  wait 0.3
+   12.9 s  run game.place.probe.talking
+       ok  «Έπεσε στην εξέταση τον Ιούνιο»: Πριν φύγεις, δες αυτό. Έπεσε στην εξέταση τον Ιούνιο. | Ζητάει ακριβώς αυτό που μόλις έφτιαξες.
+   12.9 s  until !!game.place.probe.paper, 15 after 0 s
+   14.4 s  wait 1.5
+   14.4 s  shot 36-sheet            C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\36-sheet.png   81 objects, 26199 triangles
+   14.4 s  run JSON.parse(JSON.stringify(game.mem))
+   14.4 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   14.4 s  state
+   14.5 s  act
+   15.1 s  wait 0.6
+   15.1 s  run JSON.parse(JSON.stringify(game.mem))
+   15.1 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   15.1 s  state
+   15.2 s  act
+   15.8 s  wait 0.6
+   15.8 s  run JSON.parse(JSON.stringify(game.mem))
+   15.8 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   15.8 s  state
+   16.0 s  act
+   16.6 s  wait 0.6
+   16.6 s  run JSON.parse(JSON.stringify(game.mem))
+   16.6 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   16.6 s  state
+   16.7 s  act
+   17.3 s  wait 0.6
+   17.3 s  run JSON.parse(JSON.stringify(game.mem))
+   17.3 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   17.3 s  state
+   17.4 s  act
+   18.0 s  wait 0.6
+           ▶ Στάσου στην αρχική κατάσταση: E
+   18.0 s  run JSON.parse(JSON.stringify(game.mem))
+   18.0 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   18.0 s  state
+   18.0 s  shot 37-start            C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\37-start.png   78 objects, 25891 triangles
+   18.0 s  run game.place.probe.F['tolls'].where({"state":"locked"})
+   18.0 s  run game.place.probe.F['tolls'].inside(game.hero.x, game.hero.z, .4)
+   20.1 s  go -0.9, -42, { near: 0.45 } 12.2 m
+   20.3 s  wait 0.15
+   21.0 s  wait 0.7
+   21.1 s  act
+   21.7 s  wait 0.6
+           ▶ Στάσου σε τελική κατάσταση: E
+   21.7 s  run JSON.parse(JSON.stringify(game.mem))
+   21.7 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   21.7 s  state
+   21.7 s  run document.querySelectorAll('.exam-sheet .final').length
+   21.7 s  run game.place.probe.F['tolls'].where({"state":"open"})
+   21.7 s  run game.place.probe.F['tolls'].inside(game.hero.x, game.hero.z, .4)
+   23.3 s  go -0.5, -35.6, { near: 0.45 } 6.6 m
+   23.4 s  wait 0.15
+   24.1 s  wait 0.7
+   24.2 s  act
+   24.8 s  wait 0.6
+   24.8 s  run JSON.parse(JSON.stringify(game.mem))
+   24.8 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   24.8 s  state
+   24.8 s  run document.querySelectorAll('.exam-sheet .final').length
+   24.8 s  run game.place.probe.F['tolls'].where({"state":"locked"})
+   24.8 s  run game.place.probe.F['tolls'].inside(game.hero.x, game.hero.z, .4)
+   26.4 s  go -0.9, -42, { near: 0.45 } 6.3 m
+   26.6 s  wait 0.15
+   27.3 s  wait 0.7
+   27.4 s  act
+   28.0 s  wait 0.6
+   28.0 s  run JSON.parse(JSON.stringify(game.mem))
+   28.0 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   28.0 s  state
+   28.0 s  run document.querySelectorAll('.exam-sheet .final').length
+   28.0 s  run game.place.probe.F['tolls'].where({"state":"open"})
+   28.0 s  run game.place.probe.F['tolls'].inside(game.hero.x, game.hero.z, .4)
+   29.6 s  go -0.5, -35.6, { near: 0.45 } 6.3 m
+           ▶ Στάσου εκεί που πάει το βέλος b από το q_1: E
+   29.7 s  wait 0.15
+   30.4 s  wait 0.7
+   30.5 s  act
+   31.1 s  wait 0.6
+   31.1 s  run JSON.parse(JSON.stringify(game.mem))
+   31.1 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   31.1 s  state
+   31.1 s  shot 38-arrow-9          C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\38-arrow-9.png   79 objects, 26075 triangles
+   31.1 s  run game.place.probe.F['tolls'].where({"state":"alarm"})
+   31.1 s  run game.place.probe.F['tolls'].inside(game.hero.x, game.hero.z, .4)
+   32.7 s  go 5.8, -36.4, { near: 0.45 } 6.5 m
+           ▶ Στάσου εκεί που πάει το βέλος a από το q_0: E
+   32.8 s  wait 0.15
+   33.5 s  wait 0.7
+   33.7 s  act
+   34.3 s  wait 0.6
+           ▶ Στάσου εκεί που πάει το βέλος a από το q_2: E
+   34.3 s  run JSON.parse(JSON.stringify(game.mem))
+   34.3 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   34.3 s  state
+   34.3 s  shot 38-arrow-10         C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\38-arrow-10.png   79 objects, 26075 triangles
+   34.3 s  run game.place.probe.F['tolls'].where({"state":"open"})
+   34.3 s  run game.place.probe.F['tolls'].inside(game.hero.x, game.hero.z, .4)
+   35.9 s  go -0.5, -35.6, { near: 0.45 } 6.4 m
+   36.0 s  wait 0.15
+   36.7 s  wait 0.7
+   36.8 s  act
+   37.4 s  wait 0.6
+   37.4 s  run JSON.parse(JSON.stringify(game.mem))
+   37.4 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   37.4 s  state
+   37.4 s  shot 38-arrow-11         C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\38-arrow-11.png   79 objects, 26075 triangles
+   37.4 s  run game.place.probe.F['tolls'].where({"state":"locked"})
+   37.4 s  run game.place.probe.F['tolls'].inside(game.hero.x, game.hero.z, .4)
+   39.0 s  go -0.9, -42, { near: 0.45 } 6.3 m
+   39.1 s  wait 0.15
+   39.8 s  wait 0.7
+   40.0 s  act
+   40.6 s  wait 0.6
+   40.6 s  run JSON.parse(JSON.stringify(game.mem))
+   40.6 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   40.6 s  state
+   40.6 s  shot 38-arrow-12         C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\38-arrow-12.png   79 objects, 26075 triangles
+   40.6 s  run game.place.probe.F['tolls'].where({"state":"alarm"})
+   40.6 s  run game.place.probe.F['tolls'].inside(game.hero.x, game.hero.z, .4)
+   42.7 s  go 5.8, -36.4, { near: 0.45 } 8.7 m
+   42.8 s  wait 0.15
+   43.5 s  wait 0.7
+   43.7 s  act
+   44.3 s  wait 0.6
+           ▶ Στάσου εκεί που πάει το βέλος b από το q_2: E
+   44.3 s  run JSON.parse(JSON.stringify(game.mem))
+   44.3 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   44.3 s  state
+   44.3 s  shot 38-arrow-13         C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\38-arrow-13.png   79 objects, 26075 triangles
+   44.3 s  run game.place.probe.F['tolls'].where({"state":"open"})
+   44.3 s  run game.place.probe.F['tolls'].inside(game.hero.x, game.hero.z, .4)
+   45.8 s  go -0.5, -35.6, { near: 0.45 } 6.4 m
+   46.0 s  wait 0.15
+   46.7 s  wait 0.7
+   46.8 s  act
+   47.4 s  wait 0.6
+   47.4 s  run JSON.parse(JSON.stringify(game.mem))
+   47.4 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   47.4 s  state
+   47.4 s  shot 38-arrow-14         C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\38-arrow-14.png   79 objects, 26075 triangles
+   47.4 s  run game.place.probe.F['tolls'].where({"state":"locked"})
+   47.4 s  run game.place.probe.F['tolls'].inside(game.hero.x, game.hero.z, .4)
+   49.0 s  go -0.9, -42, { near: 0.45 } 6.3 m
+   49.1 s  wait 0.15
+   49.8 s  wait 0.7
+   50.0 s  act
+   50.6 s  wait 0.6
+   50.6 s  run JSON.parse(JSON.stringify(game.mem))
+   50.6 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   50.6 s  state
+   50.6 s  shot 38-arrow-15         C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\38-arrow-15.png   79 objects, 26075 triangles
+   50.6 s  run game.place.probe.F['tolls'].where({"state":"alarm"})
+   50.6 s  run game.place.probe.F['tolls'].inside(game.hero.x, game.hero.z, .4)
+   52.7 s  go 5.8, -36.4, { near: 0.45 } 8.8 m
+   52.9 s  wait 0.15
+   53.6 s  wait 0.7
+   53.7 s  act
+   54.3 s  wait 0.6
+   54.3 s  run JSON.parse(JSON.stringify(game.mem))
+   54.3 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   54.3 s  state
+   54.3 s  shot 38-arrow-16         C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\38-arrow-16.png   79 objects, 26075 triangles
+   54.3 s  run game.place.probe.F['tolls'].where({"state":"open"})
+   54.3 s  run game.place.probe.F['tolls'].inside(game.hero.x, game.hero.z, .4)
+   55.9 s  go -0.5, -35.6, { near: 0.45 } 6.4 m
+           ▶ Γράψε την απάντηση: E
+   56.0 s  wait 0.15
+   56.7 s  wait 0.7
+   56.8 s  act
+   57.4 s  wait 0.6
+   57.4 s  run JSON.parse(JSON.stringify(game.mem))
+   57.4 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   57.4 s  state
+   57.6 s  act
+   58.2 s  wait 0.6
+           ▶ Δίπλωσε το χαρτί: E
+   58.2 s  run JSON.parse(JSON.stringify(game.mem))
+   58.2 s  run document.querySelector('.exam-sheet')?.dataset.ask ?? null
+   58.2 s  state
+   58.3 s  act
+   58.9 s  wait 0.6
+           [award] Θέμα 1α, Ιούνιος 2026: Έφτιαξες το αυτόματο των διοδίων και το έγραψες στο φύλλο.
+           * award june-1a
+   58.9 s  run JSON.parse(JSON.stringify(game.mem))
+   58.9 s  run JSON.parse(JSON.stringify(game.mem))
+       ok  the sheet is written
+   58.9 s  shot 39-written          C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\39-written.png   72 objects, 23994 triangles
+   62.3 s  until game.place.probe.talking, 8 after 3.4 s
+           ▶ Ρίξε ένα κέρμα στη σχισμή
+           Φανή: Το έλυσες! Πιάνει δεκαπέντε μονάδες.
+           [rescue] Φανή: Ονειρεύτηκα ότι δούλευα σε διόδια. Και είχε και συναγερμό.
+           * rescue arrow
+           Γιαγιά: Εδώ είχες έτοιμους τους κύκλους. Στην εξέταση θα τους βρίσκεις εσύ.
+           Γιαγιά: Αυτό θα το μάθουμε μετά. Πάμε τώρα στον φάρο, οι βάρκες περιμένουν.
+   67.3 s  read
+   67.6 s  wait 0.3
+   67.6 s  run game.place.probe.talking
+       ok  «Πιάνει δεκαπέντε μονάδες»: Το έλυσες! Πιάνει δεκαπέντε μονάδες. | Ονειρεύτηκα ότι δούλευα σε διόδια. Και είχε και συναγερμό. | Εδώ είχες έτοιμους τους κύκλους. Στην εξέταση θα τους βρίσκεις εσύ. | Αυτό θα το μάθουμε μετά. Πάμε τώρα στον φάρο, οι βάρκες περιμένουν.
+   67.6 s  run JSON.parse(JSON.stringify(game.mem))
+       ok  «Πάμε τώρα στον φάρο»: Το έλυσες! Πιάνει δεκαπέντε μονάδες. | Ονειρεύτηκα ότι δούλευα σε διόδια. Και είχε και συναγερμό. | Εδώ είχες έτοιμους τους κύκλους. Στην εξέταση θα τους βρίσκεις εσύ. | Αυτό θα το μάθουμε μετά. Πάμε τώρα στον φάρο, οι βάρκες περιμένουν.
+   68.1 s  wait 0.5
+   68.1 s  run JSON.parse(JSON.stringify(game.mem))
+   68.1 s  state
+       ok  goal: Ρίξε ένα κέρμα στη σχισμή: Ρίξε ένα κέρμα στη σχισμή
+   68.1 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Ρίχνεις κέρμα, σπρώχνεις, περνάς.","why":"Από εδώ πας στον φάρο.","at":{"x":-10.34,"y":3.2,"z":-0.8}}
+   68.1 s  shot 40-after            C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\40-after.png   96 objects, 33942 triangles   TOO MANY (docs/rules.md: 300 and 30000)
+
+--- late
+   73.0 s  go 3, -2, { near: 1 }    34.7 m
+   73.8 s  wait 0.8
+   73.8 s  shot l1-pier             C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\l1-pier.png   86 objects, 38400 triangles   TOO MANY (docs/rules.md: 300 and 30000)
+   73.8 s  state
+       ok  goal: Ρίξε ένα κέρμα στη σχισμή: Ρίξε ένα κέρμα στη σχισμή
+   73.8 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Ρίχνεις κέρμα, σπρώχνεις, περνάς.","why":"Από εδώ πας στον φάρο.","at":{"x":-10.34,"y":3.2,"z":-0.8}}
+   73.8 s  state
+       ok    and its arrow is there
+   77.7 s  use bar                  «Σπρώξε Μπάρα»
+           (thinks): Είναι κλειδωμένο. Θέλει κέρμα.
+   79.1 s  wait 1.4
+   79.9 s  read
+   80.2 s  wait 0.3
+   80.2 s  run game.place.probe.talking
+       ok  «Θέλει κέρμα»: Ονειρεύτηκα ότι δούλευα σε διόδια. Και είχε και συναγερμό. | Εδώ είχες έτοιμους τους κύκλους. Στην εξέταση θα τους βρίσκεις εσύ. | Αυτό θα το μάθουμε μετά. Πάμε τώρα στον φάρο, οι βάρκες περιμένουν. | Είναι κλειδωμένο. Θέλει κέρμα.
+   81.2 s  use slot                 «Ρίξε κέρμα Σχισμή»
+           ▶ Σπρώξε την μπάρα και πέρνα
+   82.6 s  wait 1.4
+   83.0 s  read
+   83.3 s  wait 0.3
+   83.3 s  run game.place.probe.talking
+   83.3 s  state
+       ok  goal: Σπρώξε την μπάρα και πέρνα: Σπρώξε την μπάρα και πέρνα
+   83.3 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Ρίχνεις κέρμα, σπρώχνεις, περνάς.","why":"Από εδώ πας στον φάρο.","at":{"x":-12,"y":2.55,"z":-0.1}}
+   84.1 s  use bar                  «Σπρώξε Μπάρα»
+   85.5 s  wait 1.4
+           ▶ Μίλα στον Αργύρη, στην πόρτα του φάρου
+   85.9 s  read
+   86.2 s  wait 0.3
+   86.2 s  run game.place.probe.talking
+   86.2 s  run game.hero.x < game.place.probe.P.bar.x
+       ok  he is through
+   86.2 s  run JSON.parse(JSON.stringify(game.mem))
+   86.2 s  state
+       ok  goal: Μίλα στον Αργύρη, στην πόρτα του φάρου: Μίλα στον Αργύρη, στην πόρτα του φάρου
+   86.2 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Ο φάρος πρέπει να φέγγει δυνατά για να γυρίσουν οι βάρκες.","why":"Οι βάρκες περιμένουν ακόμα έξω.","at":{"x":-66.6,"y":2.74,"z":0.9}}
+   86.2 s  state
+       ok    and its arrow is there
+   87.2 s  go -9, 2, { near: 1 }    5.6 m
+   89.7 s  wait 2.5
+   91.2 s  go -16, 1, { near: 1.5 } 7.1 m
+   95.4 s  go -47, 0, { near: 1 }   31.1 m
+   96.4 s  wait 1
+   96.4 s  shot 21-light            C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\21-light.png   86 objects, 23607 triangles
+   96.4 s  run game.place.probe.talking
+       ok  nobody has said a word yet
+  100.7 s  use argyris              «Μίλα Αργύρης»
+           Αργύρης: Γεια σου. Εγώ προσέχω τον φάρο.
+  102.2 s  wait 1.5
+  102.2 s  shot 21b-argyris         C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\21b-argyris.png   78 objects, 21437 triangles
+           Αργύρης: Κόλλησε στα χαμηλά. Τραβάω τον μοχλό και δεν δυναμώνει.
+           Αργύρης: Κι οι βάρκες περιμένουν να δυναμώσει για να γυρίσουν.
+           Αργύρης: Το σχέδιό του είναι εδώ μπροστά. Μπορείς να δεις τι φταίει;
+           ▶ Πήγαινε στο σχέδιο, μπροστά στον φάρο
+  105.3 s  read
+  105.6 s  wait 0.3
+  105.6 s  run game.place.probe.talking
+       ok  «Εγώ προσέχω τον φάρο»: Γεια σου. Εγώ προσέχω τον φάρο. | Κόλλησε στα χαμηλά. Τραβάω τον μοχλό και δεν δυναμώνει. | Κι οι βάρκες περιμένουν να δυναμώσει για να γυρίσουν. | Το σχέδιό του είναι εδώ μπροστά. Μπορείς να δεις τι φταίει;
+       ok  «Μπορείς να δεις τι φταίει;»: Γεια σου. Εγώ προσέχω τον φάρο. | Κόλλησε στα χαμηλά. Τραβάω τον μοχλό και δεν δυναμώνει. | Κι οι βάρκες περιμένουν να δυναμώσει για να γυρίσουν. | Το σχέδιό του είναι εδώ μπροστά. Μπορείς να δεις τι φταίει;
+  105.6 s  state
+       ok  goal: Πήγαινε στο σχέδιο, μπροστά στον φάρο: Πήγαινε στο σχέδιο, μπροστά στον φάρο
+  105.6 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Ο φάρος πρέπει να φέγγει δυνατά για να γυρίσουν οι βάρκες.","why":"Οι βάρκες περιμένουν ακόμα έξω.","at":{"x":-58,"y":2.6,"z":0}}
+  105.6 s  state
+       ok    and its arrow is there
+  106.7 s  use down                 «Τράβα Χαμήλωσε»
+           Αργύρης: Είδες; Τίποτα. Κοίτα το σχέδιο, εδώ μπροστά.
+  107.9 s  wait 1.2
+  107.9 s  shot 21c-lever           C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\21c-lever.png   73 objects, 19355 triangles
+  109.1 s  read
+  109.4 s  wait 0.3
+  109.4 s  run game.place.probe.talking
+       ok  «Είδες; Τίποτα. Κοίτα το σχέδιο, εδώ μπροστά.»: Κόλλησε στα χαμηλά. Τραβάω τον μοχλό και δεν δυναμώνει. | Κι οι βάρκες περιμένουν να δυναμώσει για να γυρίσουν. | Το σχέδιό του είναι εδώ μπροστά. Μπορείς να δεις τι φταίει; | Είδες; Τίποτα. Κοίτα το σχέδιο, εδώ μπροστά.
+  109.4 s  run game.place.probe.F.light.lit === 'low'
+       ok  and nothing has happened
+  109.4 s  run game.place.probe.F['light'].where({"state":"low"})
+  109.4 s  run game.place.probe.F['light'].inside(game.hero.x, game.hero.z, .4)
+  111.6 s  go -58, 0, { near: 0.45 } 9.5 m
+           Γιαγιά: Εδώ a είναι το «δυνάμωσε» και b το «χαμήλωσε».
+           ▶ Άκου τη γιαγιά
+  111.8 s  wait 0.15
+  112.4 s  wait 0.6
+  112.4 s  shot 22-low              C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\22-low.png   60 objects, 17071 triangles
+           Γιαγιά: Στα «Χαμηλά» το a δεν πάει πουθενά. Γι’ αυτό ο φάρος ρωτάει τον πύργο.
+           Γιαγιά: Πιάσε το a και βάλ’ το στον κύκλο όπου πρέπει να πάει.
+           ▶ Πιάσε το βέλος a
+  114.7 s  read
+  115.0 s  wait 0.3
+  115.0 s  run game.place.probe.talking
+       ok  «Στα «Χαμηλά» το a δεν πάει πουθενά»: Είδες; Τίποτα. Κοίτα το σχέδιο, εδώ μπροστά. | Εδώ a είναι το «δυνάμωσε» και b το «χαμήλωσε». | Στα «Χαμηλά» το a δεν πάει πουθενά. Γι’ αυτό ο φάρος ρωτάει τον πύργο. | Πιάσε το a και βάλ’ το στον κύκλο όπου πρέπει να πάει.
+  115.0 s  state
+       ok  goal: Πιάσε το βέλος a: Πιάσε το βέλος a
+  115.0 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Ο φάρος πρέπει να φέγγει δυνατά για να γυρίσουν οι βάρκες.","why":"Οι βάρκες περιμένουν ακόμα έξω.","at":{"x":-56.910204770933014,"y":2.1,"z":-1.556388884149084}}
+  115.0 s  state
+       ok    and its arrow is there
+  115.0 s  shot 22b-task            C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\22b-task.png   60 objects, 17071 triangles
+  116.7 s  use granny               «Μίλα Γιαγιά»
+           Γιαγιά: Φέγγει χαμηλά και τον δυναμώνεις. Πώς πρέπει να φέγγει μετά;
+  117.9 s  read
+  118.2 s  wait 0.3
+  118.2 s  run game.place.probe.talking
+       ok  «Πώς πρέπει να φέγγει μετά;»: Εδώ a είναι το «δυνάμωσε» και b το «χαμήλωσε». | Στα «Χαμηλά» το a δεν πάει πουθενά. Γι’ αυτό ο φάρος ρωτάει τον πύργο. | Πιάσε το a και βάλ’ το στον κύκλο όπου πρέπει να πάει. | Φέγγει χαμηλά και τον δυναμώνεις. Πώς πρέπει να φέγγει μετά;
+  118.6 s  use granny               «Μίλα Γιαγιά»
+           Γιαγιά: Πιάσε το βέλος a, δίπλα στον κύκλο «Χαμηλά», και βάλ’ το στον κύκλο «Δυνατά».
+  119.8 s  read
+  120.1 s  wait 0.3
+  120.1 s  run game.place.probe.talking
+       ok  «δίπλα στον κύκλο «Χαμηλά», και βάλ’ το στον κύκλο «Δυνατά»»: Στα «Χαμηλά» το a δεν πάει πουθενά. Γι’ αυτό ο φάρος ρωτάει τον πύργο. | Πιάσε το a και βάλ’ το στον κύκλο όπου πρέπει να πάει. | Φέγγει χαμηλά και τον δυναμώνεις. Πώς πρέπει να φέγγει μετά; | Πιάσε το βέλος a, δίπλα στον κύκλο «Χαμηλά», και βάλ’ το στον κύκλο «Δυνατά».
+  120.1 s  run game.place.probe.F['light'].inside(game.hero.x, game.hero.z, .4)
+  121.5 s  use light-low-a          «Πιάσε Βέλος a · Χαμηλά»
+  122.0 s  wait 0.5
+           ▶ Βάλε το στον κύκλο όπου πρέπει να πάει
+  122.0 s  shot 23-held             C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\23-held.png   63 objects, 17397 triangles
+  122.0 s  state
+       ok  goal: Βάλε το στον κύκλο όπου πρέπει να πάει: Βάλε το στον κύκλο όπου πρέπει να πάει
+  122.0 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Ο φάρος πρέπει να φέγγει δυνατά για να γυρίσουν οι βάρκες.","why":"Οι βάρκες περιμένουν ακόμα έξω.","at":null}
+  122.0 s  key KeyQ
+  122.4 s  wait 0.4
+  122.4 s  state
+  122.6 s  wait 0.2
+  122.6 s  state
+  122.8 s  wait 0.2
+  122.8 s  state
+  123.0 s  wait 0.2
+  123.0 s  state
+  123.2 s  wait 0.2
+  123.2 s  state
+  123.4 s  wait 0.2
+  123.4 s  state
+  123.6 s  wait 0.2
+  123.6 s  state
+  123.8 s  wait 0.2
+           ▶ Πιάσε το βέλος a
+  123.8 s  state
+       ok  goal: Πιάσε το βέλος a: Πιάσε το βέλος a
+  123.8 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Ο φάρος πρέπει να φέγγει δυνατά για να γυρίσουν οι βάρκες.","why":"Οι βάρκες περιμένουν ακόμα έξω.","at":{"x":-56.910204770933014,"y":2.1,"z":-1.556388884149084}}
+  123.8 s  run game.place.probe.F['light'].where({"socket":["low","a"]})
+  123.8 s  run game.place.probe.F['light'].inside(game.hero.x, game.hero.z, .4)
+  124.1 s  go -56.91, -1.56, { near: 0.3 } 1 m
+  124.3 s  wait 0.15
+  124.4 s  act                      at «light-low-a»
+  124.7 s  wait 0.3
+  124.7 s  run !!game.place.probe.F['light'].held
+       ok  holds a of low
+  124.7 s  run game.place.probe.F['light'].where({"state":"high"})
+  124.7 s  run game.place.probe.F['light'].inside(game.hero.x, game.hero.z, .4)
+  125.9 s  go -58, -6.5, { near: 0.5 } 5 m
+           ▶ Βάλε το στον κύκλο όπου πρέπει να πάει
+  126.1 s  wait 0.15
+  126.2 s  act                      at «light-high»
+  126.6 s  wait 0.4
+  127.5 s  use granny               «Μίλα Γιαγιά»
+           Γιαγιά: Τράβα «δυνάμωσε», να δούμε αν δουλεύει.
+           ▶ Τράβα «δυνάμωσε»
+  128.6 s  read
+  128.9 s  wait 0.3
+  128.9 s  run game.place.probe.talking
+       ok  «να δούμε αν δουλεύει»: Πιάσε το a και βάλ’ το στον κύκλο όπου πρέπει να πάει. | Φέγγει χαμηλά και τον δυναμώνεις. Πώς πρέπει να φέγγει μετά; | Πιάσε το βέλος a, δίπλα στον κύκλο «Χαμηλά», και βάλ’ το στον κύκλο «Δυνατά». | Τράβα «δυνάμωσε», να δούμε αν δουλεύει.
+  128.9 s  shot 24-laid             C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\24-laid.png   60 objects, 17297 triangles
+  128.9 s  state
+       ok  goal: Τράβα «δυνάμωσε»: Τράβα «δυνάμωσε»
+  128.9 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Ο φάρος πρέπει να φέγγει δυνατά για να γυρίσουν οι βάρκες.","why":"Οι βάρκες περιμένουν ακόμα έξω.","at":{"x":-68,"y":3.4000000000000004,"z":-1.5}}
+  130.8 s  use up                   «Τράβα Δυνάμωσε»
+  131.5 s  wait 0.7
+  131.5 s  shot 24b-pull            C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\24b-pull.png   88 objects, 23220 triangles
+  134.3 s  wait 2.8
+           ▶ (no goal)
+  134.3 s  shot 25-shines           C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\25-shines.png   91 objects, 23767 triangles
+  137.3 s  wait 3
+           Αργύρης: Δυνάμωσε! Κοίτα, γυρίζουν οι βάρκες!
+  137.3 s  shot 26-boats            C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\26-boats.png   94 objects, 28186 triangles
+           * won ["dfa-state-meaning"] {"spot":"lighthouse"}
+           Αργύρης: Σ’ ευχαριστώ. Τώρα μπορώ να πάω να ξαπλώσω λίγο.
+           ▶ Πέρνα τη γέφυρα μαζί με τη γιαγιά
+           [rescue] Αργύρης: Είδα ένα περίεργο όνειρο. Πρόσεχα έναν φάρο.
+           * rescue argyris
+           Γιαγιά: Η γέφυρα είναι κάτω. Πάμε απέναντι, στον σταθμό.
+  142.3 s  read
+  142.6 s  wait 0.3
+  142.6 s  run game.place.probe.talking
+  142.6 s  until game.mem.lamp, 20  after 0 s
+  143.0 s  read
+  143.3 s  wait 0.3
+  143.3 s  run game.place.probe.talking
+       ok  «Κοίτα, γυρίζουν οι βάρκες!»: Δυνάμωσε! Κοίτα, γυρίζουν οι βάρκες! | Σ’ ευχαριστώ. Τώρα μπορώ να πάω να ξαπλώσω λίγο. | Είδα ένα περίεργο όνειρο. Πρόσεχα έναν φάρο. | Η γέφυρα είναι κάτω. Πάμε απέναντι, στον σταθμό.
+       ok  «Τώρα μπορώ να πάω να ξαπλώσω λίγο»: Δυνάμωσε! Κοίτα, γυρίζουν οι βάρκες! | Σ’ ευχαριστώ. Τώρα μπορώ να πάω να ξαπλώσω λίγο. | Είδα ένα περίεργο όνειρο. Πρόσεχα έναν φάρο. | Η γέφυρα είναι κάτω. Πάμε απέναντι, στον σταθμό.
+  143.3 s  run JSON.parse(JSON.stringify(game.mem))
+     FAIL  «Για σήμερα φτάνει»: Δυνάμωσε! Κοίτα, γυρίζουν οι βάρκες! | Σ’ ευχαριστώ. Τώρα μπορώ να πάω να ξαπλώσω λίγο. | Είδα ένα περίεργο όνειρο. Πρόσεχα έναν φάρο. | Η γέφυρα είναι κάτω. Πάμε απέναντι, στον σταθμό.
+  143.8 s  wait 0.5
+  143.8 s  shot 27-after            C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\27-after.png   70 objects, 20880 triangles
+  143.8 s  run !!game.place.probe.argyris
+       ok  Αργύρης has gone in through the blue door
+  143.8 s  run JSON.parse(JSON.stringify(game.mem))
+  143.8 s  state
+       ok  goal: Πέρνα τη γέφυρα μαζί με τη γιαγιά: Πέρνα τη γέφυρα μαζί με τη γιαγιά
+  143.8 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Θέλουμε να φτάσουμε στον πύργο, στην άλλη άκρη του κόλπου.","why":"Απέναντι είναι ο σταθμός, και στον πύργο πάμε με το τρένο.","at":{"x":6,"y":4.2,"z":-50}}
+
+--- back
+  143.8 s  key Escape
+  143.8 s  wait 0.6
+  143.8 s  run document.querySelector('[data-room=leave]').textContent.includes('Ξύπνα')
+       ok  the menu says «Ξύπνα»
+  143.8 s  shot 38-menu             C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\38-menu.png   70 objects, 20880 triangles
+  143.8 s  click [data-room=leave]
+  144.7 s  until game.name === 'k25' && game.mode === 'play', 20 after 0.9 s
+           ▶ (no goal)
+           → k25
+           * rescue argyris
+           * rescue arrow
+           ▶ Κοιμήσου ξανά, ή σήκω από το θρανίο σου
+  147.2 s  wait 2.5
+           Ο Καθηγητής: Ξύπνησες; Δεν έχασες και πολλά.
+  147.2 s  state
+       ok  he is in the class
+  147.2 s  shot 39-class            C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\39-class.png   39 objects, 21806 triangles
+  147.2 s  state
+k25 · play · 147.2 s · at 2.06, 2.46, 0.47 m up, facing 205°, camera 205° and 18° down
+  scene    back (walk on meanwhile)
+  says     Ο Καθηγητής: Ξύπνησες; Δεν έχασες και πολλά. (still appearing)
+  goal     Κοιμήσου ξανά, ή σήκω από το θρανίο σου
+  near     chair 0 m
+  others   seat-sink 1.2 m E (not now) · seat-stack 1.7 m N (not now) · seat-halt 2 m NE (not now) · seat-loop 3.4 m N (not now) · seat-tape 3.6 m N (not now) · seat-union 3.9 m W (not now) · seat-epsilon 4.3 m NW (not now) · seat-argyris 5.2 m NW (not now) · seat-reverse 5.3 m W (not now) · seat-free 5.5 m W (not now) · seat-pump 5.6 m W (not now) · seat-arrow 6.3 m NW (not now) · blackboard 6.8 m N · professor 8 m NW (not now)
+  memory   {"slept":true,"back":true}
+  148.4 s  read
+  148.9 s  walk 0, 1, 0.5           k25, at 1.4, 2.5
+           ▶ Κάθισε στο θρανίο σου για να ξανακοιμηθείς
+  149.4 s  wait 0.5
+  149.4 s  shot 40-class-up         C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\40-class-up.png   37 objects, 21830 triangles
+  149.4 s  state
+       ok  goal: Κάθισε στο θρανίο σου: Κάθισε στο θρανίο σου για να ξανακοιμηθείς
+  149.4 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Άνοιξε ο δρόμος μετά τη γέφυρα!","why":"Στο χωριό πας όταν σε παίρνει ο ύπνος."}
+       ok  class: it says that the road goes on: {"kind":"goal","at":148.6,"text":"Κάθισε στο θρανίο σου για να ξανακοιμηθείς","want":"Άνοιξε ο δρόμος μετά τη γέφυρα!","why":"Στο χωριό πας όταν σε παίρνει ο ύπνος."}
+  149.4 s  shot 42-news-class       C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\42-news-class.png   37 objects, 21830 triangles
+  150.5 s  use seat-argyris         «Μίλα Αργύρης»
+           Αργύρης: Είδα ένα περίεργο όνειρο. Πρόσεχα έναν φάρο.
+  151.7 s  read
+  152.0 s  wait 0.3
+  152.0 s  run game.place.probe.talking
+  153.5 s  use seat-arrow           «Μίλα Φανή»
+           Φανή: Ονειρεύτηκα ότι δούλευα σε διόδια. Και είχε και συναγερμό.
+  154.6 s  read
+  154.9 s  wait 0.3
+  154.9 s  run game.place.probe.talking
+       ok  «Και είχε και συναγερμό»: Η γέφυρα είναι κάτω. Πάμε απέναντι, στον σταθμό. | Ξύπνησες; Δεν έχασες και πολλά. | Είδα ένα περίεργο όνειρο. Πρόσεχα έναν φάρο. | Ονειρεύτηκα ότι δούλευα σε διόδια. Και είχε και συναγερμό.
+  155.5 s  use professor            «Μίλα Ο Καθηγητής»
+           Ο Καθηγητής: Κοιμούνται σχεδόν όλοι. Το έχω συνηθίσει.
+           Ο Καθηγητής: Αν νυστάζεις ακόμα, κάθισε στο θρανίο σου.
+  157.4 s  read
+  157.7 s  wait 0.3
+  157.7 s  run game.place.probe.talking
+       ok  «Αν νυστάζεις ακόμα, κάθισε στο θρανίο σου»: Είδα ένα περίεργο όνειρο. Πρόσεχα έναν φάρο. | Ονειρεύτηκα ότι δούλευα σε διόδια. Και είχε και συναγερμό. | Κοιμούνται σχεδόν όλοι. Το έχω συνηθίσει. | Αν νυστάζεις ακόμα, κάθισε στο θρανίο σου.
+  158.3 s  travel yard              yard, at 5, -9
+           ▶ (no goal)
+           → yard
+           ▶ Μπες στο μάθημα της Κ25: η πόρτα με το φως
+  158.3 s  state
+       ok  goal: Μπες στο μάθημα της Κ25: Μπες στο μάθημα της Κ25: η πόρτα με το φως
+  158.3 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Άνοιξε ο δρόμος μετά τη γέφυρα!","why":"Στο χωριό πας όταν σε παίρνει ο ύπνος."}
+       ok  yard: it says that the road goes on: {"kind":"goal","at":158,"text":"Μπες στο μάθημα της Κ25: η πόρτα με το φως","want":"Άνοιξε ο δρόμος μετά τη γέφυρα!","why":"Στο χωριό πας όταν σε παίρνει ο ύπνος."}
+  158.3 s  shot 42-news-yard        C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\42-news-yard.png   37 objects, 26577 triangles
+  161.4 s  use granny               «Μίλα Γιαγιά»
+           Γιαγιά: Καλώς το παιδί μου! Γύρισες;
+           (thinks): Μα εσύ ήσουν στον λόφο, κάτω από το πεύκο.
+           Γιαγιά: Με παίρνει κι εμένα ο ύπνος, εδώ που πλέκω.
+  164.1 s  read
+  164.4 s  wait 0.3
+  164.4 s  run game.place.probe.talking
+  164.8 s  use granny               «Μίλα Γιαγιά»
+           Γιαγιά: Μπράβο για τον φάρο! Γύρισαν όλες οι βάρκες.
+  166.0 s  read
+  166.3 s  wait 0.3
+  166.3 s  run game.place.probe.talking
+  166.7 s  use granny               «Μίλα Γιαγιά»
+           Γιαγιά: Άνοιξε ο δρόμος μετά τη γέφυρα! Κάθισε στο θρανίο σου.
+  167.9 s  read
+  168.2 s  wait 0.3
+  168.2 s  run game.place.probe.talking
+  168.6 s  use granny               «Μίλα Γιαγιά»
+           Γιαγιά: Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος.
+  169.8 s  read
+  170.1 s  wait 0.3
+  170.1 s  run game.place.probe.talking
+  170.5 s  use granny               «Μίλα Γιαγιά»
+           Γιαγιά: Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος.
+  171.6 s  read
+  171.9 s  wait 0.3
+  171.9 s  run game.place.probe.talking
+  172.4 s  use granny               «Μίλα Γιαγιά»
+           Γιαγιά: Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος.
+  173.5 s  read
+  173.8 s  wait 0.3
+  173.8 s  run game.place.probe.talking
+       ok  «Άνοιξε ο δρόμος μετά τη γέφυρα! Κάθισε στο θρανίο σου.»: Άνοιξε ο δρόμος μετά τη γέφυρα! Κάθισε στο θρανίο σου. | Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος. | Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος. | Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος.
+       ok  «θα σε ξαναπάρει ο ύπνος»: Άνοιξε ο δρόμος μετά τη γέφυρα! Κάθισε στο θρανίο σου. | Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος. | Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος. | Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος.
+  174.4 s  travel k25, k25/coast    k25, at 2.1, 2.5
+           ▶ (no goal)
+           → k25
+           * rescue argyris
+           * rescue arrow
+           ▶ Κοιμήσου ξανά, ή σήκω από το θρανίο σου
+  176.9 s  wait 2.5
+  177.3 s  read
+  177.6 s  wait 0.3
+  177.6 s  run game.place.probe.talking
+  177.8 s  use chair                «Κοιμήσου ξανά Το θρανίο σου»
+  180.0 s  until game.name === 'k25/coast', 40 after 2.2 s
+           ▶ (no goal)
+           → k25/coast
+           * rescue argyris
+           * rescue arrow
+  182.0 s  wait 2
+  182.0 s  state
+       ok  he sat down again, and is where he was
+  182.1 s  until !!game.ui.aim.text, 15 after 0.1 s
+           ▶ Πέρνα τη γέφυρα μαζί με τη γιαγιά
+  182.1 s  state
+  182.1 s  state
+       ok  goal: Πέρνα τη γέφυρα μαζί με τη γιαγιά: Πέρνα τη γέφυρα μαζί με τη γιαγιά
+  182.1 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Θέλουμε να φτάσουμε στον πύργο, στην άλλη άκρη του κόλπου.","why":"Απέναντι είναι ο σταθμός, και στον πύργο πάμε με το τρένο.","at":{"x":6,"y":4.2,"z":-50}}
+  182.1 s  shot 43-again            C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\43-again.png   77 objects, 21764 triangles
+  182.4 s  use granny               «Μίλα Γιαγιά»
+           Γιαγιά: Η γέφυρα είναι κάτω. Πάμε απέναντι, στον σταθμό.
+  183.6 s  read
+  183.9 s  wait 0.3
+  183.9 s  run game.place.probe.talking
+       ok  «Πάμε απέναντι, στον σταθμό»: Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος. | Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος. | Κάθισε στο θρανίο σου και θα σε ξαναπάρει ο ύπνος. | Η γέφυρα είναι κάτω. Πάμε απέναντι, στον σταθμό.
+  198.7 s  go 6, -48, { near: 0.6 } 89.3 m
+  198.7 s  run (g => Math.hypot(g.x - game.hero.x, g.z - game.hero.z) < 5)(game.place.probe.granny ?? game.place.probe.WHO.granny)
+       ok  grandma walks beside him onto the bridge
+  198.7 s  shot 44-bridge           C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\44-bridge.png   70 objects, 22773 triangles
+  200.2 s  walk 0, 1, 1.4           k25/plain, at 41.7, 59.8
+           → k25/plain
+           ▶ Πήγαινε στον σταθμό
+  200.2 s  state
+       ok  over the bridge begins the plain
+  200.6 s  wait 0.4
+  200.6 s  run (g => Math.hypot(g.x - game.hero.x, g.z - game.hero.z) < 5)(game.place.probe.granny ?? game.place.probe.WHO.granny)
+       ok  grandma walks beside him into the plain
+  200.6 s  shot 45-plain            C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\45-plain.png   118 objects, 25912 triangles
+  200.6 s  state
+       ok  goal: Πήγαινε στον σταθμό: Πήγαινε στον σταθμό
+  200.6 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Θέλουμε να φτάσουμε στον πύργο. Πρώτα με το τρένο ως το Βουνό.","why":"Στο Βουνό πάνε μόνο οι γραμμές του τρένου. Δρόμος δεν υπάρχει.","at":{"x":40,"y":2.6,"z":15.2}}
+  200.6 s  state
+       ok    and its arrow is there
+  201.0 s  read
+  201.3 s  wait 0.3
+  201.3 s  run game.place.probe.talking
+  202.2 s  go 40, 63, { near: 0.5 } 3.7 m
+  203.5 s  walk 0, 1, 1.2           k25/coast, at 4.3, -43.3
+           → k25/coast
+           * rescue argyris
+           * rescue arrow
+           ▶ Πέρνα τη γέφυρα μαζί με τη γιαγιά
+  203.5 s  state
+       ok  and back over it the village
+  203.9 s  wait 0.4
+  203.9 s  run (g => Math.hypot(g.x - game.hero.x, g.z - game.hero.z) < 5)(game.place.probe.granny ?? game.place.probe.WHO.granny)
+       ok  grandma walks beside him back into the village
+  203.9 s  shot 46-back             C:\Users\alexg\AppData\Local\Temp\epi-far\place-1\.far\out\0\46-back.png   124 objects, 36197 triangles   TOO MANY (docs/rules.md: 300 and 30000)
+  203.9 s  state
+       ok  goal: Πέρνα τη γέφυρα μαζί με τη γιαγιά: Πέρνα τη γέφυρα μαζί με τη γιαγιά
+  203.9 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Θέλουμε να φτάσουμε στον πύργο, στην άλλη άκρη του κόλπου.","why":"Απέναντι είναι ο σταθμός, και στον πύργο πάμε με το τρένο.","at":{"x":6,"y":4.2,"z":-50}}
+
+--- 15 goal lines, 4 of them at the tolls. The shortest: 2.0 s «Πιάσε το βέλος a», 2.0 s «Βάλε το στον κύκλο όπου πρέπει να πάει», 2.1 s «Βάλε το στον κύκλο όπου πρέπει να πάει», 2.9 s «Πήγαινε στον σταθμό»
+       ok  no goal line is gone before it can be read
+       ok  everybody who was sent somewhere found the way
+  203.9 s  run JSON.parse(JSON.stringify(game.mem))
+{"at":{"n":5,"text":"tolls"},"seen":true,"hill":"told","turn":"later","wish":true,"told":true,"bridge":true,"papers":{"june-1a":{"n":13,"text":"{\"page\":3,\"start\":\"locked\",\"finals\":[\"open\",\"locked\"],\"moves\":[[\"locked\",\"b\",\"open\"],[\"open\",\"a\",\"locked\"],[\"open\",\"b\",\"open\"],[\"locked\",\"a\",\"alarm\"],[\"alarm\",\"a\",\"alarm\"],[\"alarm\",\"b\",\"alarm\"]],\"tries\":{\"alarm a\":1,\"alarm b\":1},\"clean\":{\"start\":true,\"finals\":true,\"arrows\":false}}"}},"sheet":true,"hands":3,"called":true,"light":{"n":1,"text":"{\"moves\":[[\"low\",\"a\",\"high\"]]}"},"lamp":true}
+
+1 FAILED. Done in 63.6 s, 1025 MB.
