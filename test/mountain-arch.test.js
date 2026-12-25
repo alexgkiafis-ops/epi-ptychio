@@ -7,9 +7,9 @@ const blank = () => { const c = { width: 1, height: 1, style: {}, dataset: {}, c
 globalThis.document ??= { createElement: blank }; globalThis.matchMedia ??= () => ({ matches: false, addEventListener() {} }); globalThis.innerWidth ??= 1280; globalThis.innerHeight ??= 720;
 const { MATES, asked, createCrane, createCrossing, createGround, rewrites, teaches, undone } = await import('../src/courses/k25/mountain/arch.js'), { createRoom } = await import('../src/courses/k25/mountain/room.js');
 const L = await import('../src/courses/k25/mountain/lines.js'), { judge } = await import('../src/courses/k25/mountain/check.js');
-const { BUILT, RIGHT, STAGE, STEPS, WORD, before, board, despo, stands, turn } = await import('../src/courses/k25/mountain/play.js');
+const { BUILT, RIGHT, STAGE, before, board, despo, stands, turn } = await import('../src/courses/k25/mountain/play.js');
 
-const rules = text => text.split(' ').map(t => t.split('→')).map(([sign, body]) => ({ sign, body: body === '' ? null : body === 'ε' ? [] : [...body] }));
+const WORD = BUILT.slice(1), rules = text => text.split(' ').map(t => t.split('→')).map(([sign, body]) => ({ sign, body: body === '' ? null : body === 'ε' ? [] : [...body] }));
 /** A board of this step on which the open lines say this, one after the other: 'aSb ε'. '·': nothing yet. */
 const boardOf = (step, text, was = step ? RIGHT[step - 1] : '') => { const b = board(step, was), open = b.lines.filter(l => l.open), full = step === 2 ? board(2, `S → XY\n${undone(2, RIGHT[2])}`) : b, list = step === 2 ? full.lines.filter(l => l.open) : open; text.split(' ').forEach((t, i) => { if (list[i]) list[i].body = t === '·' ? null : t === 'ε' ? [] : [...t]; }); return step === 2 ? full.lines : b.lines; };
 
@@ -89,73 +89,75 @@ function place(memory = {}) {
   enter(); return { P, S, WHO, game, hero, mem, log, slab: things.crane, enter, tick, run, rest, calm, go, use, offered, press, reads: v => { reading = v; }, get doing() { return doing; }, get id() { return id; } };
 }
 const plain = list => list.map(x => Array.isArray(x) ? x[1] : x), has = (log, text) => log.said.some(t => t.endsWith(`: ${text}`));
+const onRow = g => g.go(g.P.layA.x, g.P.layA.z);
 /** Everything up to the row: the letter is read, and he stands between the two heaps. */
-async function toRow(g) { await g.run(() => has(g.log, L.GROUND.hello[2][1])); g.S.ground.talk.despo(); await g.run(() => g.mem.letter); await g.go(43.6, -8); await g.run(() => has(g.log, L.GROUND.here[1])); await g.calm(); }
-const lays = async (g, n) => { await g.go(45, -8.1); await g.use('heap-a'); assert.ok(g.hero.carrying); await g.go(45.1 - .9 * (n - 1), -8); await g.use('lay-a'); await g.run(() => g.mem.ground === n, 12); await g.calm(); };
+async function toRow(g) { await g.run(() => has(g.log, L.GROUND.hello[2][1])); g.S.ground.talk.despo(); await g.run(() => g.mem.letter); await onRow(g); await g.run(() => has(g.log, L.GROUND.here)); await g.calm(); }
+const lays = async (g, n) => { await g.go(g.P.heapA.x, g.P.heapA.z); await g.use('heap-a'); assert.ok(g.hero.carrying); await onRow(g); await g.use('lay-a'); await g.run(() => g.mem.ground === n, 12); await g.calm(); };
+const toSlate = g => g.go(g.P.board.x, g.P.board.z), toLever = g => g.go(g.P.lever.x, g.P.lever.z - 1);
 /** He writes: each open line one after the other. '·' is left alone. */
 async function writes(g, text) {
-  const S = g.slab; await g.go(32.6, -16.4); await g.run(() => !S.locked && !S.busy, 12);
+  const S = g.slab; await toSlate(g); await g.run(() => !S.locked && !S.busy, 12);
   for (const [k, body] of text.split(' ').entries()) { if (body === '·') continue; const i = S.lines.flatMap((l, i) => l.open ? [i] : [])[k]; assert.ok(S.write(i), `he may write line ${i}`); while (S.lines[i].body !== null) S.wipe(); for (const c of body) S.type(c); S.done(); S.write(null); await g.rest(.3); await g.calm(); await g.run(() => !S.busy, 6); }
 }
-const pulls = async (g, fast = true) => { await g.go(P0.x - 6.4, -10.2); await g.run(() => g.offered('crane-lever'), 8); await g.use('crane-lever'); assert.ok(g.doing); if (fast) for (let i = 0; i < 40 && g.press('KeyE') === false; i++) await g.rest(.25); if (fast) g.press('KeyE'); await g.run(() => !g.doing, 120); await g.rest(.1); await g.calm(); await g.rest(.2); };
+const pulls = async (g, fast = true) => { await toLever(g); await g.run(() => g.offered('crane-lever'), 8); await g.use('crane-lever'); assert.ok(g.doing); if (fast) for (let i = 0; i < 40 && g.press('KeyE') === false; i++) await g.rest(.25); if (fast) g.press('KeyE'); await g.run(() => !g.doing, 120); await g.rest(.1); await g.calm(); await g.rest(.2); };
 
 test('on the ground: the letter, three pairs that come in together, and the board that goes', async () => {
   const g = place(before('ground')); await toRow(g); assert.equal(g.mem.letter, true); assert.ok(!g.offered('lay-a'), 'with nothing on his head there is nothing to lay');
-  for (const n of [1, 2, 3]) { await lays(g, n); assert.ok(has(g.log, L.GROUND.laid[n - 1][1])); assert.equal(g.hero.carrying, null); assert.equal(g.WHO.despo.holds === null || n < 3, true); }
-  assert.ok(!g.offered('heap-a'), 'no place is left'); await g.go(42.6, -8); await g.use('sign-s'); await g.run(() => g.mem.ground === 4, 8); await g.calm(); assert.ok(has(g.log, L.GROUND.done)); assert.equal(turn(g.mem), 'crane');
-  const said = g.log.said.map(t => t.replace(/^\w+: /, '')); assert.deepEqual(said, plain([...L.GROUND.hello, ...L.GROUND.letter, ...L.GROUND.here, ...L.GROUND.laid, L.GROUND.done]), 'every line once, in the order of the script');
+  for (const n of [1, 2, 3]) { await lays(g, n); for (const [, t] of L.GROUND.laid[n - 1]) assert.ok(has(g.log, t)); assert.equal(g.hero.carrying, null); assert.equal(g.WHO.despo.holds === null || n < 3, true); }
+  assert.ok(!g.offered('heap-a'), 'no place is left'); await onRow(g); await g.use('sign-s'); await g.run(() => g.mem.ground === 4, 8); await g.calm(); assert.ok(has(g.log, L.GROUND.done)); assert.equal(turn(g.mem), 'crane');
+  const said = g.log.said.map(t => t.replace(/^\w+: /, '')); assert.deepEqual(said, plain([...L.GROUND.hello, ...L.GROUND.letter, L.GROUND.here, ...L.GROUND.laid.flat(), L.GROUND.done]), 'every line once, in the order of the script');
 });
 
 test('on the ground nothing gets stuck: early, twice, in the middle, gone and back', async () => {
-  const g = place(before('ground')); await g.go(43.6, -8); await g.rest(8); assert.ok(!g.offered('heap-a') && !has(g.log, L.GROUND.here[0]), 'before the letter nobody lays anything');
+  const g = place(before('ground')); await onRow(g); await g.rest(8); assert.ok(!g.offered('heap-a') && !has(g.log, L.GROUND.here), 'before the letter nobody lays anything');
   g.enter(); g.S.ground.talk.despo(); g.S.ground.talk.despo(); await g.run(() => g.mem.letter); await g.calm(); assert.equal(g.log.said.filter(t => t.endsWith(L.GROUND.letter[0][1])).length, 1, 'twice asked, once read'); assert.ok(g.log.said.findIndex(t => t.endsWith(L.GROUND.hello[2][1])) < g.log.said.findIndex(t => t.endsWith(L.GROUND.letter[0][1])));
-  await g.go(43.6, -8); await g.run(() => has(g.log, L.GROUND.here[1])); await g.calm(); await g.go(45, -8.1); await g.use('heap-a'); await g.go(20, 20); assert.ok(g.hero.carrying, 'he walks off with it, and keeps it'); g.S.ground.stop(); assert.equal(g.hero.carrying, null, 'but not into another place'); g.enter();
-  await g.go(43.6, -8); await g.run(() => g.offered('heap-a') || g.hero.x !== 43.6 || !g.doing && has(g.log, L.GROUND.here[1])); await g.calm(); await lays(g, 1);
-  await g.go(45, -8.1); await g.use('heap-a'); await g.go(44.2, -8); await g.use('lay-a'); await g.rest(.4); g.enter(); assert.equal(g.mem.ground, 1, 'gone in the middle of a pair: it does not count'); await g.go(43.6, -8); await g.calm(); await lays(g, 2); g.enter(); await g.go(43.6, -8); await g.calm(); await lays(g, 3); g.enter();
-  await g.go(42.6, -8); await g.calm(); await g.use('sign-s'); await g.run(() => g.mem.ground === 4, 8);
+  await onRow(g); await g.run(() => has(g.log, L.GROUND.here)); await g.calm(); await g.go(g.P.heapA.x, g.P.heapA.z); await g.use('heap-a'); await g.go(20, 20); assert.ok(g.hero.carrying, 'he walks off with it, and keeps it'); g.S.ground.stop(); assert.equal(g.hero.carrying, null, 'but not into another place'); g.enter();
+  await onRow(g); await g.rest(6); await g.calm(); await lays(g, 1);
+  await g.go(g.P.heapA.x, g.P.heapA.z); await g.use('heap-a'); await onRow(g); await g.use('lay-a'); await g.rest(.4); g.enter(); assert.equal(g.mem.ground, 1, 'gone in the middle of a pair: it does not count'); await onRow(g); await g.calm(); await lays(g, 2); g.enter(); await onRow(g); await g.calm(); await lays(g, 3); g.enter();
+  await onRow(g); await g.calm(); await g.use('sign-s'); await g.run(() => g.mem.ground === 4, 8);
 });
 
-/* The boards of the script, row by row. */
-const TABLE = {
-  0: { empty: ['· ·'], noStop: ['aSb ·'], noMate: ['aS ε', 'Sb ε'], beside: ['abS ε', 'Sab ε'], one: ['ab ·'], noPair: ['ε ·'], lean: ['aaSb ε', 'aSbb ε'], turned: ['bSa ε'], twoByTwo: ['aaSbb ε'], onlyHere: ['aaabbb ·'], other: ['aSb b', 'aSbS ε', 'ab aabb'] },
-  1: { empty: ['D · ·'], kept: ['ε · ·', 'ε dD ε'], noStop: ['D dD ·', 'D Dd ·'], under: ['dS dD ε'], one: ['D d ·', 'd · ·'], twoByTwo: ['D dd ·', 'D dDd ε'], onlyHere: ['D ddd ·'], other: ['D da ε', 'D aDb ε'] },
-  2: { empty: ['XY · ·'], swapped: ['YX bYc ε'], onePiece: ['X bYc ε'], noStop: ['XY bYc ·'], noMate: ['XY bY ε', 'XY Yc ε'], beside: ['XY bcY ε'], one: ['XY bc ·'], noPair: ['XY ε ·'], lean: ['XY bbYc ε'], turned: ['XY cYb ε'], copied: ['XY aYb ε'], twoByTwo: ['XY bbYcc ε'], onlyHere: ['XY bbcc ·'], other: ['XYY bYc ε', 'XY XY ε'] }
-};
+/* The boards of the script, row by row, as far as they do not stand. What each of them is called is check.js and its test. */
+const TABLE = [
+  '· · | aSb · | aS ε | Sb ε | abS ε | Sab ε | ab · | ε · | aaSb ε | aSbb ε | bSa ε | aaSbb ε | aaabbb · | aSb b | aSbS ε | ab aabb',
+  'D · · | ε · · | ε dD ε | D dD · | D Dd · | S dD ε | dS dD ε | D ε · | D d · | d · · | D dd d | D dd · | D dDd ε | D ddd · | D da ε | D aDb ε',
+  'XY · · | YX bYc ε | X bYc ε | aSb bYc ε | ε bYc ε | XY bYc · | XY bY ε | XY Yc ε | XY bcY ε | XY bc · | XY ε · | XY bbYc ε | XY cYb ε | XY aYb ε | XYY bYc ε | XY XY ε'
+].map(row => row.split(' | '));
 /** At the board of this step, with everything of before it. */
-async function toBoard(step) { const mem = before('crane', [0, 2, 3][step]), g = place(mem); await g.go(32.6, -16.4); await g.run(() => !g.slab.locked && !g.slab.busy, 30); return g; }
+async function toBoard(step) { const mem = before('crane', [0, 2, 3][step]), g = place(mem); await toSlate(g); await g.run(() => !g.slab.locked && !g.slab.busy, 30); return g; }
 for (const step of [0, 1, 2]) test(`the crane, step ${step + 1}: every wrong board of the script is built, falls as it should, and Δέσπω says why`, async () => {
   const g = await toBoard(step), stage = STAGE[step]; let n = 0;
-  for (const [row, boards] of Object.entries(TABLE[step])) for (const text of boards) {
-    if (text !== '· ·') await writes(g, text); const list = g.slab.rules(), v = judge(list, stage), from = g.log.said.length; assert.equal(v.row, row, `${text}: ${v.row}`);
+  for (const text of TABLE[step]) {
+    if (text !== '· ·') await writes(g, text); const list = g.slab.rules(), v = judge(list, stage), from = g.log.said.length; assert.ok(!v.ok && despo(stage, v).length === 1, `${text} does not stand: ${v.row}`);
     await pulls(g, n++ > 0); const said = g.log.said.slice(from).map(t => t.replace(/^\w+: /, '')), help = teaches(stage, L.CRANE[stage].help, v, list, n);
     const want = [...n === 1 ? [L.CRANE.alone] : [], ...!step && v.steps.length ? [L.CRANE.dips[Math.min(n, 3) - 1]] : [], ...despo(stage, v), ...help ? [help] : []]; assert.deepEqual(said, want, `${text}`);
     assert.equal(g.mem.step ?? 0, step); assert.equal(g.mem.tries, n); assert.equal(g.hero.frozen, false); assert.equal(room.bridge.word, stands({ step }).bridge.replace('S', ''), `${text}: what stood there stands there again`);
     /* and on the board he may put it right, and is asked for the line that did it */
     if (v.line !== null) { const a = asked(stage, g.slab.lines, { bad: v.line }); assert.ok(a.asks, text); }
     for (const l of g.slab.lines) if (!l.open) assert.ok(l.body, 'what is given stays');
-    g.mem.rules = { n: 1, text: undone(step, g.slab.text()) }; g.enter({ x: 32.6, y: 0, z: -16.4 }); await g.run(() => !g.slab.locked && !g.slab.busy, 30); await g.calm();
+    g.mem.rules = { n: 1, text: undone(step, g.slab.text()) }; g.enter({ x: g.P.board.x, y: 0, z: g.P.board.z }); await g.run(() => !g.slab.locked && !g.slab.busy, 30); await g.calm();
   }
   assert.ok(g.log.lost.length === n && !g.log.won.length);
 });
 
 test('right: the third a is the one of Σταύρος, the middle closes, and both arches stand', async () => {
-  const g = place(before('crane')); await g.go(32.6, -16.4); await g.run(() => has(g.log, L.CRANE.pairs.hello[1])); await writes(g, 'aSb ε'); assert.equal(g.mem.rules.text, RIGHT[0]); await pulls(g, false);
+  const g = place(before('crane')); await toSlate(g); await g.run(() => has(g.log, L.CRANE.pairs.hello[1])); await writes(g, 'aSb ε'); assert.equal(g.mem.rules.text, RIGHT[0]); await pulls(g, false);
   assert.equal(g.mem.step, 1); assert.equal(room.bridge.word, 'aaabbb'); for (const [, t] of L.CRANE.pairs.done) assert.ok(has(g.log, t)); assert.equal(g.slab.lines.length, 2, 'D is not there before anybody has spoken of it');
-  await g.go(30.6, 1.2); await g.run(() => g.mem.gap, 20); await g.calm(); await writes(g, 'D dD ε'); await pulls(g, false); assert.equal(g.mem.step, 2); assert.equal(room.bridge.word, 'aaadddbbb'); for (const [, t] of [...L.CRANE.middle.done, ...L.CRANE.pieces.hello]) assert.ok(has(g.log, t));
+  await g.go(g.P.edge.x, 1.2); await g.run(() => g.mem.gap, 20); await g.calm(); await writes(g, 'D dD ε'); await pulls(g, false); assert.equal(g.mem.step, 2); assert.equal(room.bridge.word, 'aaadddbbb'); for (const [, t] of [...L.CRANE.middle.done, ...L.CRANE.pieces.hello]) assert.ok(has(g.log, t));
   assert.deepEqual(g.slab.lines.map(l => l.left), ['S', 'X', 'X', 'D', 'D'], 'every S on the board is an X now'); await writes(g, 'XY'); assert.ok(has(g.log, L.CRANE.pieces.second)); assert.deepEqual(g.slab.lines.map(l => l.left), ['S', 'X', 'X', 'D', 'D', 'Y', 'Y']); await writes(g, 'XY bYc ε'); await pulls(g, false);
   assert.equal(g.mem.step, 3); assert.equal(room.bridge.word, WORD[2]); assert.equal(room.cart.at, 'over'); assert.equal(turn(g.mem), 'crossing'); assert.equal(g.log.won.length, 3); assert.ok(!g.log.lost.length); assert.ok(g.log.won.every(([, o]) => o.hard === 2)); assert.equal(new Set(g.log.said).size, g.log.said.length, 'nothing is said twice');
 });
 
 test('right all but one line: Δέσπω changes it herself, and it goes on', async () => {
-  for (const [step, text, line] of [[0, 'aSb ab', 1], [1, 'D dD d', 3], [2, 'XY bYc bc', 6]]) {
-    const g = await toBoard(step); await writes(g, text); await pulls(g); const T = L.CRANE[STAGE[step]]; for (const t of T.atLeast) assert.ok(has(g.log, t), t); assert.equal(g.mem.step, step + 1); assert.equal(room.bridge.word, WORD[step]);
+  for (const [step, text, line] of [[0, 'aSb ab', 1], [1, 'D dD d', 3], [2, 'XY bYc bc', 6], [2, 'XY bbYcc ε', 6], [2, 'XY bbcc ·', 6]]) {
+    const g = await toBoard(step); await writes(g, text); const two = despo(STAGE[step], judge(g.slab.rules(), STAGE[step])); assert.equal(two.length, 2); await pulls(g); for (const t of two) assert.ok(has(g.log, t), t); assert.equal(g.mem.step, step + 1); assert.ok(!g.log.lost.length, 'that is no mistake');  assert.equal(room.bridge.word, WORD[step]);
     assert.ok(g.mem.rules.text.split('\n')[line].endsWith('→ ε'), g.mem.rules.text); assert.equal(judge(rules(g.mem.rules.text.replaceAll('\n', ' ').replaceAll(' → ', '→')), STAGE[step]).ok, true);
   }
 });
 
 test('the crane: early, twice, in the middle, gone and back', async () => {
   const g = place(before('crane')); await pulls(g); assert.ok(has(g.log, L.CRANE.pairs.empty), 'the lever before anything is written'); await writes(g, 'aSb ·'); g.enter(); assert.equal(g.slab.lines[0].body.join(''), 'aSb', 'half a board is remembered');
-  await g.go(31, -10.2); await g.run(() => g.offered('crane-lever')); await g.use('crane-lever'); await g.rest(5); g.enter(); assert.equal(room.bridge.word, 'aabb', 'gone while it builds'); assert.equal(g.mem.step ?? 0, 0); await g.rest(6); assert.equal(room.bridge.word, 'aabb');
+  await toLever(g); await g.run(() => g.offered('crane-lever')); await g.use('crane-lever'); await g.rest(5); g.enter(); assert.equal(room.bridge.word, 'aabb', 'gone while it builds'); assert.equal(g.mem.step ?? 0, 0); await g.rest(6); assert.equal(room.bridge.word, 'aabb');
   await writes(g, '· ε'); await pulls(g); assert.equal(g.mem.step, 1); await pulls(g).catch(() => {}); await g.run(() => g.mem.gap, 30); assert.ok(has(g.log, L.CRANE.middle.hello[0][1]), 'the lever before he has looked: from here one sees it as well'); assert.equal(g.mem.step, 1);
 });
 test('over his own word: letter by letter, back again and over, and the paper holds nobody', async () => {
@@ -163,4 +165,3 @@ test('over his own word: letter by letter, back again and over, and the paper ho
   g.log.refuses = true; g.S.crossing.talk.stavros(); await g.run(() => has(g.log, L.ROPE.up), 20); assert.ok(has(g.log, L.LATER)); g.log.refuses = false; g.S.crossing.talk.stavros(); await g.run(() => g.mem.sheets?.stavros, 10); await g.calm(); assert.ok(has(g.log, L.CROSSING.written)); assert.equal(g.log.said.filter(t => t.endsWith(L.ROPE.up)).length, 1, 'she says it once');
   const later = place({ ...before('rope') }); await later.rest(3); assert.ok(!has(later.log, L.ROPE.up), 'and not to somebody who comes back');
 });
-void BUILT; void STEPS;

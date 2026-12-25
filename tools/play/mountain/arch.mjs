@@ -12,17 +12,17 @@ const FEW = { pairs: ['aS ε', 'aSb ·', 'aaSb ε'], middle: ['ε dD ε', 'D dD 
 
 export default kit => {
   const { p, ok, way, wrong, L, get, mem, quiet, settle, heard, hears, showing, wants, shot, go, use, says, shuts, fill, again } = kit, P = 'game.place.probe', B = `${P}.things.crane`, G = L.GOALS, bridge = () => get(`${P}.room.bridge.word`);
-  const lines = () => get(`${B}.lines`), key = async (code, secs) => { await p.key(code, secs); await p.wait(.12); }, step = async () => (await mem()).step ?? 0;
+  const at = async (name, dx = 0, dz = 0) => { const q = await get(`${P}.P.${name}`); return { x: q.x + dx, z: q.z + dz }; }, lines = () => get(`${B}.lines`), key = async (code, secs) => { await p.key(code, secs); await p.wait(.12); }, step = async () => (await mem()).step ?? 0;
 
   /* ---------- On the ground ---------- */
   const pair = async n => {
     await wants(G.ground.take.text, true); await use('heap-a'); await p.wait(.5); ok('he has a stone on his head', await get('!!game.hero.carrying')); await wants(G.ground.lay(n).text, true); if (n === 1) await shot('carries');
-    await use('lay-a'); await p.wait(1.2); if (n < 3) await shot(`pair-${n}`); await p.until(`(game.mem.ground ?? 0) >= ${n}`, 15); await settle(); heard(L.GROUND.laid[n - 1][1]); ok(`${n} pairs lie there`, (await mem()).ground === n && !await get('!!game.hero.carrying'));
+    await use('lay-a'); await p.wait(1.2); if (n < 3) await shot(`pair-${n}`); await p.until(`(game.mem.ground ?? 0) >= ${n}`, 15); await settle(); for (const [, t] of L.GROUND.laid[n - 1]) heard(t); ok(`${n} pairs lie there`, (await mem()).ground === n && !await get('!!game.hero.carrying'));
   };
   async function ground() {
     await hears(L.GROUND.hello[0][1]); await p.wait(1.6); await shot('stavros-up'); await showing(L.GROUND.hello[2][1], 'opening'); await quiet(); for (const [, t] of L.GROUND.hello) heard(t);
     await wants(G.ground.give.text, true); await use('despo'); await p.wait(.6); await shot('letter'); await showing(L.GROUND.letter[1][1], 'stones-stand'); await quiet(); for (const [, t] of L.GROUND.letter) heard(t); ok('the letter is read', (await mem()).letter);
-    await wants(G.ground.there.text, true); await go({ x: 43.4, z: -8 }, .5); await hears(L.GROUND.here[0]); await p.wait(1); await shot('row'); await quiet(); for (const t of L.GROUND.here) heard(t);
+    await wants(G.ground.there.text, true); await go(await at('layA'), .5); await hears(L.GROUND.here); await p.wait(1); await shot('row'); await quiet(); heard(L.GROUND.here);
     for (const n of [1, 2, 3]) await pair(n);
     await wants(G.ground.close.text, true); await shot('no-place-left'); await use('sign-s'); await p.wait(1.5); await shot('closed'); await settle(); heard(L.GROUND.done); ok('the S is gone', (await mem()).ground === 4);
   }
@@ -67,22 +67,22 @@ export default kit => {
       ok(`${text}: ${secs} s, and he may write again`, await step() === was && await get(`!${B}.locked`)); void t;
     }
   }
-  const right = async (stage, name) => { await writes(RIGHT[STAGE.indexOf(stage)]); await wants(G.crane[stage].lever.text, true); const secs = await pulls(name, { pics: [14, 24, 36, 50, 70] }); console.log(`  ${name}: ${secs} s`); ok(`${stage}: it stands`, await bridge() === WORD[STAGE.indexOf(stage)], await bridge()); };
+  const right = async (stage, name) => { await writes(RIGHT[STAGE.indexOf(stage)]); if (stage === 'pairs') heard(L.CRANE.pairs.chooses); await wants(G.crane[stage].lever.text, true); const secs = await pulls(name, { pics: [14, 24, 36, 50, 70] }); console.log(`  ${name}: ${secs} s`); ok(`${stage}: it stands`, await bridge() === WORD[STAGE.indexOf(stage)], await bridge()); };
   async function crane() {
     if (!await step()) {
-      await wants(G.crane.pairs.go.text, true); await go({ x: 33, z: -16 }, 1); await hears(L.CRANE.pairs.hello[0]); await p.wait(.8); await shot('board'); await quiet(); for (const t of L.CRANE.pairs.hello) heard(t); await wants(G.crane.pairs.rule.text, true);
+      await wants(G.crane.pairs.go.text, true); await go(await at('board'), 1); await hears(L.CRANE.pairs.hello[0]); await p.wait(.8); await shot('board'); await quiet(); for (const t of L.CRANE.pairs.hello) heard(t); await wants(G.crane.pairs.rule.text, true);
       if (wrong) await wrongs('pairs', p.options.rows === 'all' ? WRONG.pairs : FEW.pairs);
       if (way === 'atLeast') { await writes('aSb ab'); await pulls('at-least', { pics: ['says', 20, 30] }); for (const t of L.CRANE.pairs.atLeast) heard(t); } else await right('pairs', 'pairs');
       for (const [, t] of L.CRANE.pairs.done) heard(t);
     }
     if (await step() === 1) {
-      if (!(await mem()).gap) { await wants(G.crane.middle.look.text, true); await go({ x: 31.4, z: -2.4 }, 1.4).catch(() => {}); await hears(L.CRANE.middle.hello[0][1]); await p.wait(1.2); await shot('gap'); await quiet(); for (const [, t] of L.CRANE.middle.hello) heard(t); }
-      await wants(G.crane.middle.go.text, true); await go({ x: 33, z: -16 }, 1); await p.wait(1.4); await shot('board-middle'); await wants(G.crane.middle.rule.text, true);
+      if (!(await mem()).gap) { await wants(G.crane.middle.look.text, true); await go(await at('edge', .6, 2.2), 1.4).catch(() => {}); await hears(L.CRANE.middle.hello[0][1]); await p.wait(1.2); await shot('gap'); await showing(L.CRANE.middle.hello[1][1], 'steep'); await quiet(); for (const [, t] of L.CRANE.middle.hello) heard(t); }
+      await wants(G.crane.middle.go.text, true); await go(await at('board'), 1); await hears(L.CRANE.middle.board); await p.wait(1.4); await shot('board-middle'); await quiet(); heard(L.CRANE.middle.board); await wants(G.crane.middle.rule.text, true);
       if (wrong) await wrongs('middle', p.options.rows === 'all' ? WRONG.middle : FEW.middle);
       await right('middle', 'middle'); heard(L.CRANE.middle.done[0][1]);
     }
     if (await step() === 2) {
-      for (const [, t] of L.CRANE.pieces.hello) heard(t); await wants(G.crane.pieces.rule.text, true); await go({ x: 33, z: -16 }, 1); await p.wait(.6); await shot('board-pieces');
+      for (const [, t] of L.CRANE.pieces.hello) heard(t); await wants(G.crane.pieces.rule.text, true); await go(await at('board'), 1); await p.wait(.6); await shot('board-pieces');
       if (wrong) await wrongs('pieces', p.options.rows === 'all' ? WRONG.pieces : FEW.pieces);
       await right('pieces', 'pieces'); heard(L.CRANE.pieces.second); for (const [, t] of L.CRANE.pieces.done) heard(t);
     }
@@ -100,10 +100,10 @@ export default kit => {
   /* ---------- Nobody listens ---------- */
   const strays = {
     async ground() {
-      await shuts('gap.water', null, { x: 30.6, z: 4 }, [0, 1]).catch(() => {}); await go({ x: 43, z: -8 }, .6); ok('nothing lies there yet, and nothing answers', !await get(`!!game.spot && ['heap-a', 'lay-a'].includes(game.spot.id)`));
-      await use('despo'); await quiet(); await p.wait(.4); if (!(await mem()).letter) { await use('despo'); await quiet(); } ok('the letter is read, whatever came before', (await mem()).letter); await go({ x: 43.4, z: -8 }, .5); await settle();
+      await shuts('gap.water', null, { x: 30.6, z: 4 }, [0, 1]).catch(() => {}); await go(await at('layA'), .6); ok('nothing lies there yet, and nothing answers', !await get(`!!game.spot && ['heap-a', 'lay-a'].includes(game.spot.id)`));
+      await use('despo'); await quiet(); await p.wait(.4); if (!(await mem()).letter) { await use('despo'); await quiet(); } ok('the letter is read, whatever came before', (await mem()).letter); await go(await at('layA'), .5); await settle();
       await use('heap-a'); await p.wait(.5); await go({ x: 37, z: 1.6 }, 1); ok('he walks off with it, and it stays with him', await get('!!game.hero.carrying')); await again(); ok('whoever comes back has none', !await get('!!game.hero.carrying'));
-      await go({ x: 43.4, z: -8 }, .5); await settle(); for (const n of [1, 2]) { await use('heap-a'); await p.wait(.4); await use('lay-a'); await p.until(`game.mem.ground >= ${n}`, 15); } await again(); ok('two pairs are still there', (await mem()).ground === 2); await go({ x: 43.4, z: -8 }, .5); await settle();
+      await go(await at('layA'), .5); await settle(); for (const n of [1, 2]) { await use('heap-a'); await p.wait(.4); await use('lay-a'); await p.until(`game.mem.ground >= ${n}`, 15); } await again(); ok('two pairs are still there', (await mem()).ground === 2); await go(await at('layA'), .5); await settle();
       await use('heap-a'); await p.wait(.4); await use('lay-a'); await p.until('game.mem.ground >= 3', 15); await settle(); await use('sign-s'); await p.until('game.mem.ground === 4', 10); await settle();
     },
     async crane() {

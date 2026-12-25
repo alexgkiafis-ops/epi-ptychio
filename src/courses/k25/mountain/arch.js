@@ -7,7 +7,7 @@
      here          He stands on her ground, and she is there: T.here. Then he may take a stone
      a pair        E at the heap: a stone a on his head. She has her b ready by then (she fetches it while he fetches his). E at the end of the plank: it leaves him, she lays hers, and between them lies the
                    plank, shorter → did('ground', n), T.laid. After the third: E takes the plank away → did('ground', 4), T.done
-     the picture   as long as he is on her ground: from the north, so that the row reads as the word does, a … b from left to right
+     the picture   as long as he is on her ground: room.ground.frame, over the row and under its beam at the true bridge. The row reads as the word does, a … b from left to right
 
    createCrane     T = lines.CRANE[stage], stage = STAGE[mem.step]. The same for the crane, as rules on its board
      the board     one for all three steps, always board(mem.step, mem.rules?.text) of play.js. The two lines of D come out when he is back from the edge, the two of Y as soon as the line of S says something
@@ -30,11 +30,10 @@
 import { createSlab } from '../land/slab.js';
 import { bar, moving } from '../land/tools.js';
 import { judge } from './check.js';
-import { PAGE } from './notebook.js';
 import { JUN26_2A } from './papers.js';
-import { BUILT, GOAL, RIGHT, STAGE, WORD, board, despo as verdict, keepText } from './play.js';
+import { BUILT, GOAL, RIGHT, STAGE, board, despo as verdict, keepText } from './play.js';
 
-const HEARS = 9, HALF_TURN = Math.PI, near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r;
+const HEARS = 9, WORD = BUILT[3], near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r;
 
 /* ================ What there is to know without a picture ================ */
 const S_ = 'S', is = (l, text) => l.body?.join('') === text, capital = c => /[A-Z]/.test(c);
@@ -70,30 +69,25 @@ const lies = (w, h) => w > h && h < 480, tall = (w, h) => h > w, shot = (from, a
 const FIRST = (w, h) => tall(w, h) ? shot({ x: 23.4, y: 5.4, z: -14 }, { x: 23.2, y: -.4, z: 0 }, 13.4) : lies(w, h) ? shot({ x: 23.4, y: 4.4, z: -12.2 }, { x: 22.9, y: -.5, z: 0 }, 16) : shot({ x: 23.4, y: 4.3, z: -12.2 }, { x: 23, y: .4, z: 0 }, 16);
 const SECOND = (w, h) => tall(w, h) ? shot({ x: 12, y: 3.8, z: -10 }, { x: 12.7, y: -.7, z: 0 }, 8.6) : shot({ x: 11.8, y: 3.4, z: -9.4 }, { x: 13, y: lies(w, h) ? -.8 : -.1, z: 0 }, 12);
 const WHOLE = (w, h) => tall(w, h) ? shot({ x: 20, y: 8, z: -18 }, { x: 19.6, y: -1.5, z: 0 }, 21) : shot({ x: 20.2, y: 6, z: -16.6 }, { x: 19.6, y: lies(w, h) ? -1.4 : -.3, z: 0 }, 24);
-const UP = (w, h) => shot({ x: 25.6, y: 5.8, z: -12.8 }, { x: 23.5, y: lies(w, h) ? 6 : 5.7, z: -7.4 }, 5);
-/** Her ground: the row, both heaps, he and she. The roof over her bench is not to stand before the heap of b. */
-const ROW = (w, h) => tall(w, h) ? shot({ x: 44.2, y: 6.8, z: -13 }, { x: 42.2, y: -.1, z: -7.6 }, 7.6) : shot({ x: 44.6, y: 6.6, z: -13 }, { x: 42.3, y: lies(w, h) ? -.5 : 0, z: -7.4 }, 8);
-
-/* ================ A stone as one carries it ================ */
-/* The same as those that lie in the row: two treads, .87 m wide, and its letter on both ends and on top. */
-const TINT = { a: '#ecd3a6', b: '#dfa884' }, CARVED = '#4d335c';
-function stone(game, letter) {
-  const s = letter === 'a' ? 1 : -1, half = .56, g = moving([[bar(s < 0 ? -.43 : 0, s < 0 ? 0 : .43, 0, .15, -half, half), TINT[letter]], [bar(s < 0 ? 0 : -.43, s < 0 ? .43 : 0, 0, .3, -half, half), TINT[letter]]], .02);
-  for (const [at, face, h] of [[{ x: 0, y: .15, z: half }, 0, .3], [{ x: 0, y: .15, z: -half }, HALF_TURN, .3], [{ x: -.215 * s, y: .3, z: 0 }, 'up', .42]]) game.writing({ on: g, at, face, w: .4, h, text: letter, ink: CARVED });
-  g.name = `stone ${letter}`; return g;
-}
+/** The steps that lead up to the gap, from beside them: a fourth pair would be the next. */
+const STEEP = (w, h) => tall(w, h) ? shot({ x: 27.4, y: 3.4, z: -7.4 }, { x: 25.2, y: -.2, z: 0 }, 5.6) : shot({ x: 26.8, y: 2.8, z: -6.6 }, { x: 25, y: lies(w, h) ? 0 : .7, z: 0 }, 7.4);
+/** Σταύρος on his stone, and under it what the crane has left undone. */
+const UP = (w, h) => shot({ x: 30.6, y: 5.6, z: -16 }, { x: 27, y: lies(w, h) ? 4 : 3.4, z: -8 }, 5);
 
 /* ================ On the ground ================ */
+/* The row in its own measures, as room.ground has it: x to the left of whoever stands before it, z away from him. Six places of .9 m, the a from the left end on. */
+const PLACE = .9, END = 2.25;
 export function createGround(ctx) {
-  const { game, mem, room, P, WHO, hero: h, lines: L, did, tell, act, busy, talking, pause, walks, views } = ctx, T = L.GROUND, G = L.GOALS.ground, { despo } = WHO, laid = () => mem.ground ?? 0;
-  const A = stone(game, 'a'), B = stone(game, 'b'), LETTER = moving([[bar(-.15, .15, 0, .015, -.1, .1), '#fffaea']], .01);
-  let mine = false, over = false, visit = 0, hailed = false, heard = false, reads = false, waits = 0, hers = null, hail = null;   /* over: he is on her ground. hailed, heard: T.hello and T.here have been said. waits: how long he has waited for her. hers: 'way' she fetches her b, 'ready' she holds it */
-  const inside = more => h.x > 39.4 - more && h.x < 46.4 + more && h.z > -11 - more && h.z < -6.9 + more;
-  const GRANNY = { x: 39.2, y: 0, z: -5.9, yaw: 1.9 };   /* at the west end of the row, where she hides nothing of it and has not to go through it */
-  const place = i => ({ x: P.despo.ground.x + .9 * i, z: P.despo.ground.z }), may = () => mine && !!mem.letter && over && (heard || laid() > 0);
+  const { game, mem, room, P, WHO, hero: h, lines: L, did, tell, act, busy, talking, pause, walks } = ctx, T = L.GROUND, G = L.GOALS.ground, { despo } = WHO, row = room.ground, { yaw, about } = row.frame, laid = () => mem.ground ?? 0;
+  const sin = Math.sin(yaw), cos = Math.cos(yaw), on = (x, z, more) => ({ x: about.x + x * cos + z * sin, z: about.z - x * sin + z * cos, ...more }), own = p => { const x = p.x - about.x, z = p.z - about.z; return { x: x * cos - z * sin, z: x * sin + z * cos }; };
+  const LETTER = moving([[bar(-.15, .15, 0, .015, -.1, .1), '#fffaea']], .01);
+  let mine = false, over = false, visit = 0, hail = null, hailed = false, here = null, reads = false, waits = 0, his = null, hers = null;   /* over: he is on her ground. hailed: T.hello has been said. here: T.here, 'says' or 'said'. waits: how long he has waited for her. his: the stone on his head. hers: 'way' she fetches her b, 'ready' she holds it */
+  const inside = more => { const { x, z } = own(h); return Math.abs(x) < 4.2 + more && z > -4 - more && z < .4 + more; }, may = () => mine && !!mem.letter && over && (here === 'said' || laid() > 0);
+  /** Where she stands to lay the next b, and where the next a goes. */
+  const place = n => on(PLACE * n - END, -1.75), next = () => on(END - PLACE * laid(), -.55);
 
   /* ---------- The letter ---------- */
-  const hello = () => hail ??= tell('despo', T.hello, { shows: [UP, null, views.gap] }).then(() => { hailed = true; });
+  const hello = () => hail ??= tell('despo', T.hello, { shows: [UP, null, FIRST] }).then(() => { hailed = true; });
   /** The two pairs that stand, one after the other: each a with its b. */
   async function pairs() { for (const [a, b] of [[0, 8], [1, 7]]) { await pause(.5); room.bridge.light(a, reads); room.bridge.light(b, reads); } }
   const dark = () => { for (const p of [0, 1, 7, 8]) room.bridge.light(p, false); };
@@ -101,7 +95,7 @@ export function createGround(ctx) {
     if (reads) return;
     reads = true; await hello(); despo.carry(LETTER);
     await tell('despo', T.letter, { shows: [null, FIRST, null], between: i => { if (i === 1) pairs(); if (i === 2) { reads = false; dark(); } } });
-    reads = false; despo.carry(null); room.ground.put(0); did('letter');
+    reads = false; despo.carry(null); row.put(0); did('letter');
   }
 
   /* ---------- A pair ---------- */
@@ -110,46 +104,43 @@ export function createGround(ctx) {
     if (hers || laid() > 2 || walks.on(despo)) return;
     const me = visit, to = place(laid()); hers = 'way';
     (async () => {
-      const stays = near(despo, P.despo.ground, .5); if (!stays) await despo.walk(P.despo.ground.x, P.despo.ground.z); if (me !== visit) return;
-      despo.face(P.heapB.x - .4, P.heapB.z - .8); await pause(.45); if (me !== visit) return;
-      despo.carry(B); game.sound('lift', despo); await pause(.2); if (me !== visit) return;
-      await despo.walk(to.x, to.z, { yaw: 0 }); if (me !== visit) return;
+      if (!near(despo, P.despo.ground, .5)) await despo.walk(P.despo.ground.x, P.despo.ground.z, { yaw: P.heapB.yaw }); if (me !== visit) return;
+      const heap = on(-4.3, -.6); despo.face(heap.x, heap.z); await pause(.45); if (me !== visit) return;
+      despo.carry(row.take('b')); game.sound('lift', despo); await pause(.2); if (me !== visit) return;
+      await despo.walk(to.x, to.z, { yaw }); if (me !== visit) return;
       hers = 'ready';
     })();
   }
-  function take() { h.carry(A, { weight: .45 }); }
+  function take() { his = row.take('a'); h.carry(his, { weight: .45 }); }
   function lays() {
-    if (h.carrying !== A) return;
-    const n = laid() + 1;
-    h.carry(null);
+    if (!carries()) return;
+    const n = laid() + 1; h.carry(his = null);
     act(G.lay(n), async s => {
       const see = async p => { await p; await s.wait(0); };
-      await see(room.ground.lay('a')); for (let t = 0; t < 4 && hers !== 'ready'; t += .1) await s.wait(.1);
-      despo.carry(null); await see(room.ground.lay('b')); hers = null; if (n > 2) despo.walk(P.despo.ground.x, P.despo.ground.z, { yaw: P.despo.ground.yaw }); did('ground', n);
-    }, ROW).then(() => tell('despo', [T.laid[n - 1]]));
+      await see(row.lay('a')); for (let t = 0; t < 4 && hers !== 'ready'; t += .1) await s.wait(.1);
+      despo.carry(null); await see(row.lay('b')); hers = null; if (n > 2) despo.walk(P.despo.ground.x, P.despo.ground.z, { yaw: P.despo.ground.yaw }); did('ground', n);
+    }, row).then(() => tell('despo', T.laid[n - 1]));
   }
-  function closes() { act(G.close, async s => { await room.ground.close(); await s.wait(.3); did('ground', 4); }, ROW).then(() => tell('granny', T.done, { shows: [ROW] })); }
+  function closes() { act(G.close, async s => { await row.close(); await s.wait(.3); did('ground', 4); }, row).then(() => tell('granny', T.done, { shows: [row] })); }
 
-  const drops = () => { visit++; hers = null; if (h.carrying === A) h.carry(null); despo.carry(null); };
+  const carries = () => !!his && h.carrying === his, drops = () => { visit++; hers = null; if (carries()) h.carry(null); his = null; despo.carry(null); };
   return {
-    view: () => over && mem.letter ? ROW : null,
-    goal: now => GOAL.ground(mem, { ...now, far: !hailed, there: may(), carries: h.carrying === A, mark: !may() ? undefined : laid() > 2 ? P.signS : h.carrying === A ? { x: P.layA.x - .9 * laid(), y: .9, z: -6.5 } : undefined }),
-    talk: { despo() { if (mem.letter) return false; letter(); } }, people: () => mem.letter ? { granny: GRANNY } : {},
+    view: () => over && mem.letter ? row : null,
+    goal: now => GOAL.ground(mem, { ...now, far: !hailed, there: may(), carries: carries(), mark: may() && laid() < 3 && carries() ? next() : undefined }),
+    talk: { despo() { if (mem.letter) return false; letter(); } },
     spots: [
-      { id: 'heap-a', get x() { return P.heapA.x; }, get z() { return P.heapA.z; }, w: 1.2, d: .8, reach: 1.4, verb: 'Πάρε', title: 'Πέτρα a', peck: true, when: () => may() && laid() < 3 && !h.carrying, do: take },
-      { id: 'lay-a', get x() { return P.layA.x - .9 * laid(); }, z: -7.1, w: .8, d: .2, reach: 1.5, verb: 'Βάλε', title: 'Πέτρα a', when: () => may() && laid() < 3 && h.carrying === A, do: lays },
-      { id: 'sign-s', get x() { return P.signS.x; }, z: -7.1, w: 1.4, d: .2, reach: 1.6, verb: 'Βγάλε', title: 'Πινακίδα S', peck: true, when: () => may() && laid() === 3, do: closes }
+      { id: 'heap-a', ...on(4.2, -.7), w: 1.4, d: 1.4, reach: 2, verb: 'Πάρε', title: 'Πέτρα a', peck: true, when: () => may() && laid() < 3 && !h.carrying, do: take },
+      { id: 'lay-a', get x() { return next().x; }, get z() { return next().z; }, w: .5, d: .5, reach: 1.7, verb: 'Βάλε', title: 'Πέτρα a', when: () => may() && laid() < 3 && carries(), do: lays },
+      { id: 'sign-s', x: P.signS.x, z: P.signS.z, w: .5, d: .5, reach: 1.9, verb: 'Βγάλε', title: 'Πινακίδα S', peck: true, when: () => may() && laid() === 3, do: closes }
     ],
     update(dt, time, who, mine_) {
       mine = mine_; if (!mine) return;
       if (!mem.letter) { if (!hail && near(h, P.despo.ravine, HEARS) && !busy()) hello(); return; }
       over = inside(over ? 1.6 : 0);
-      if (over && !heard && !laid() && !talking() && !busy()) {   /* she says it when she is there, and if she does not come he hears it all the same */
-        waits += dt; if (near(despo, P.despo.ground, 2.5) || waits > 6) { heard = null; waits = -1e9; tell('despo', T.here).then(() => { heard = true; }); }
-      }
-      if ((heard || laid()) && laid() < 3 && near(h, P.despo.ground, 12)) fetches();
+      if (over && !here && !laid() && !talking() && !busy() && (near(despo, P.despo.ground, 2.5) || (waits += dt) > 6)) { here = 'says'; tell('despo', T.here).then(() => { here = 'said'; }); }   /* if she does not come he hears it all the same */
+      if ((here === 'said' || laid()) && laid() < 3 && near(h, P.despo.ground, 12)) fetches();
     },
-    load() { drops(); hail = null; hailed = heard = reads = over = false; waits = 0; }, stop() { drops(); dark(); over = false; }
+    load() { drops(); hail = here = null; hailed = reads = over = false; waits = 0; }, stop() { drops(); dark(); over = false; }
   };
 }
 
@@ -162,13 +153,18 @@ export function createCrane(ctx) {
   const step = () => mem.step ?? 0, stage = () => STAGE[step()], T = () => L.CRANE[stage()], up = () => !step();   /* up: Σταύρος sits on his stone */
   let mine = false, greets = null, slate = null, builds = false, haste = false, wrecked = false, said = 0, pens = 0, bad = null, waits = 0;   /* greets: the step whose first words have been said. slate: the step whose board hangs there. wrecked: a wrong bridge has fallen, and what stood there before is gone. bad: the line that is red */
   const EDGE = { despo: P.despo.ravine };   /* she stands where the bridge begins and looks on: so one sees her beside what she speaks of */
-  const seen = new Set();   /* the rules he has seen build what they should, 'S → aSb', and by the name they have afterwards, 'X → aXb' */
+  const seen = new Set(), once = new Set();   /* the rules he has seen build what they should, 'S → aSb', and by the name they have afterwards, 'X → aXb'. once: what is said once per visit */
 
   /* ---------- The board ---------- */
   const B = lay(createSlab(game, board(0), {
     id: 'crane', ...slabAt,
     on: {
-      write({ line }) { if (line === bad) bad = null; keepText(mem, 'rules', text()); keep(); if (step() === 2 && !line && !B.lines.some(l => l.left === 'Y')) { dresses(); tell('despo', L.CRANE.pieces.second, { shows: [SECOND] }); } },
+      write({ line, leaves }) {
+        if (line === bad) bad = null;
+        keepText(mem, 'rules', text()); keep(); if (leaves) return;
+        if (!step() && !once.has('chooses') && B.missing === 1) { once.add('chooses'); tell('granny', T().chooses); }
+        if (step() === 2 && !line && !B.lines.some(l => l.left === 'Y')) { dresses(); if (!once.has('second')) { once.add('second'); tell('despo', T().second, { shows: [SECOND] }); } }
+      },
       panel() { const el = B.panel(); if (el) panel(`slate ${++pens}`, () => el); else if (!builds) panel(null); }
     }
   }), 'crane');
@@ -182,8 +178,8 @@ export function createCrane(ctx) {
   async function hello() {
     if (greets === step()) return;
     greets = step();
-    if (step() === 1 && !mem.gap) { await tell('despo', T().hello, { shows: [FIRST, FIRST, FIRST, FIRST] }); did('gap'); return; }
-    await tell('granny', T().hello, { shows: step() ? [SECOND, SECOND, B.view] : [null, B.view] });
+    if (step() === 1 && !mem.gap) { greets = null; await tell('despo', T().hello, { shows: [FIRST, STEEP, FIRST] }); did('gap'); return; }
+    await tell('granny', step() === 1 ? T().board : T().hello, { shows: [[null, B.view], [B.view], [SECOND, WHOLE, B.view]][step()] });
   }
 
   /** Whoever is to speak is there. If somebody cannot come he hears it all the same. */
@@ -202,7 +198,7 @@ export function createCrane(ctx) {
     if (builds || busy()) return;
     if (step() === 1 && !mem.gap) return void hello();   /* he has not seen yet what is missing, and from here one sees it */
     if (slate !== step()) await dresses(true);
-    const at = stage(), rules = B.rules(), v = judge(rules, at), fine = v.ok || !!v.fix, first = !mem.tries, all = step() > 1;
+    const at = stage(), rules = B.rules(), v = judge(rules, at), said_ = v.ok ? [] : verdict(at, v), fine = v.ok || said_.length > 1, first = !mem.tries, all = step() > 1;
     mem.tries = (mem.tries ?? 0) + 1; keep();
     builds = true; haste = false; let help = null;
     await act(G.builds, async s => {
@@ -219,7 +215,7 @@ export function createCrane(ctx) {
           if (fine && up() && x.lay.some(l => l.place === 2 && l.letter === 'a')) await on(crane.down({ fast }));   /* the third a is his */
         }
         B.shine(null); ui.rule(null); ui.look(fine ? 'good' : 'bad'); crane.lever(false); ui.quick.hidden = true;
-        if (fine) await right(s, v, ui, on, fast); else help = await fails(s, v, ui, on, fast, at, rules);
+        if (fine) await right(s, said_, v, ui, on, fast); else help = await fails(s, v, ui, on, fast, at, rules);
       } finally { builds = false; game.keys(null); h.freeze(false); B.lock(false); B.shine(null); panel(null); s.look(null, { secs: .8 }); }
     });
     builds = false; if (help) tell('granny', help);
@@ -236,24 +232,25 @@ export function createCrane(ctx) {
   }
 
   /** It stands. */
-  async function right(s, v, ui, on, fast) {
+  async function right(s, said, v, ui, on, fast) {
     const at = stage(), T = L.CRANE[at], was = step();
-    if (v.fix) {   /* all but one line: she changes it herself, and it goes on as if he had written it */
-      await on(tell('despo', T.atLeast[0])); see(s, slateView()); await s.wait(.7);
-      const changes = B.set({ lines: B.lines.map((l, i) => i === v.fix.line ? { ...l, body: [...v.fix.body] } : l) }); await on(Promise.all([changes, tell('despo', T.atLeast[1])]));
-      see(s, was > 1 ? WHOLE : FIRST);
+    if (said.length) {   /* all but a line or two: she changes them herself, and it goes on as if he had written it */
+      await on(tell('despo', [said[0]])); see(s, slateView()); await s.wait(.7);
+      await on(Promise.all([B.rewrite(v.fix ?? truth(v.sign), { fast }), tell('despo', [said[1]])])); await s.wait(.4); see(s, was > 1 ? WHOLE : FIRST);
     }
     keepText(mem, 'rules', text()); for (const r of text().split('\n')) seen.add(r).add(r.replaceAll(S_, 'X')); wrecked = false;
-    game.won(SKILLS[at](v), { spot: `crane ${at}`, hard: mem.fails?.[`crane ${at}`] ? 1 : 2 }); did('step', was + 1); game.sound('yes', h);
-    if (was > 1) { see(s, WHOLE); ui.word([...WORD[2]].map(c => ({ c }))); bridge.open(true); await goes(s); game.note(PAGE.id); }
+    game.won(SKILLS[at](v, true), { spot: `crane ${at}`, hard: mem.fails?.[`crane ${at}`] ? 1 : 2 }); did('step', was + 1); game.sound('yes', h);
+    if (was > 1) { see(s, WHOLE); ui.word([...WORD].map(c => ({ c }))); bridge.open(true); await goes(s); game.note('exam-bridges'); }
     await on(tell('despo', T.done));
     if (was === 1) await second(s, on);
   }
+  /** The lines of this sign as they should be, for the lines of the board that are his. */
+  const truth = sign => { const say = board(step(), RIGHT[step()]).lines.filter(l => l.left === sign); return B.lines.flatMap((l, line) => l.left === sign ? [{ line, body: say.shift().body }] : []); };
   /** The wagonette goes over it, and in a hurry as soon as he is in one. */
   async function goes(s) { let there = false, quick = haste; const go = () => { room.cart.go('over', { fast: quick }).then(() => { there = true; }); }; go(); while (!there) { await s.wait(.1); if (haste && !quick) { quick = true; go(); } } }
   /** From the first arch to both of them: S is all of it now, so what builds the first one is called X from here on. */
   async function second(s, on) {
-    greets = 2; panel(null); see(s, SECOND); await on(tell('despo', L.CRANE.pieces.hello.slice(0, 2)));
+    greets = 2; panel(null); see(s, SECOND); await on(tell('despo', L.CRANE.pieces.hello.slice(0, 1))); see(s, WHOLE); await on(tell('granny', L.CRANE.pieces.hello.slice(1, 2)));
     see(s, slateView()); await on(tell('granny', [L.CRANE.pieces.hello[2]])); await on(B.rename('S', 'X')); await on(dresses()); await s.wait(.5);
   }
 
@@ -272,7 +269,7 @@ export function createCrane(ctx) {
       mine = mine_; if (!mine) return void (B.locked || B.lock(true));
       if (step() === 1 && !mem.gap) {
         if (!B.locked) B.lock(true);
-        if (greets !== 1 && !busy() && !talking() && near(h, P.edge, 4.4) && comes(WHO.despo, dt)) hello();
+        if (!busy() && !talking() && near(h, P.edge, 4.4) && comes(WHO.despo, dt)) hello();
       } else if (!builds && !busy()) {
         if (slate !== step() && there(9)) dresses();
         if (!greeted() && there(6.5) && !talking() && comes(WHO.granny, dt)) hello();
@@ -280,15 +277,15 @@ export function createCrane(ctx) {
       }
       mends();
     },
-    load() { builds = haste = wrecked = false; greets = slate = bad = null; waits = 0; seen.clear(); dresses(true); B.lock(true); },
+    load() { builds = haste = wrecked = false; greets = slate = bad = null; waits = 0; seen.clear(); once.clear(); dresses(true); B.lock(true); },
     begun: () => step() < 3 && written(), restart() { keepText(mem, 'rules', undone(step(), mem.rules?.text)); },
     stop() { B.write(null); }
   };
 }
 /** What a mistake says about him, and what a bridge that stands does. */
 const SKILLS = {
-  pairs: () => ['grammar-outside-in'], middle: v => v.ok || v.fix ? ['grammar-outside-in', 'grammar-step-count'] : ['twoByTwo', 'one', 'noStop', 'onlyHere'].includes(v.row) ? ['grammar-step-count'] : ['grammar-outside-in'],
-  pieces: v => v.ok || v.fix ? ['grammar-side-by-side', 'grammar-split-sum'] : v.sign === S_ ? ['grammar-side-by-side'] : ['grammar-split-sum']
+  pairs: () => ['grammar-outside-in'], middle: (v, stands) => stands ? ['grammar-outside-in', 'grammar-step-count'] : v.sign === S_ ? ['grammar-outside-in'] : ['grammar-step-count'],
+  pieces: (v, stands) => stands ? ['grammar-side-by-side', 'grammar-split-sum'] : v.sign === S_ ? ['grammar-side-by-side'] : ['grammar-split-sum']
 };
 
 /* ================ Over it ================ */
@@ -296,7 +293,7 @@ export function createCrossing(ctx) {
   const { game, mem, room, P, WHO, hero: h, lines: L, did, tell, exam, panel, word, busy, talking, pause } = ctx, T = L.CROSSING, { bridge } = room;
   const EDGE = { despo: P.despo.ravine }, THERE = {};
   let count = 0, over = false, asks = false, told = false, chip = null;   /* count: so many letters of the word he has walked over. told: grandma has said where one goes from here */
-  const lights = (list, on) => { for (const p of list) bridge.light(p, on); }, dark = () => lights([...WORD[2]].keys(), false), done = () => !!(mem.sheets?.stavros || mem.over?.stavros);
+  const lights = (list, on) => { for (const p of list) bridge.light(p, on); }, dark = () => lights([...WORD].keys(), false), done = () => !!(mem.sheets?.stavros || mem.over?.stavros);
   function anew() { count = 0; dark(); panel(null); chip = null; }
   /** Every b with its a or its c. */
   async function mates() { dark(); for (const two of MATES) { await pause(.45); lights(two, true); } }
@@ -313,7 +310,7 @@ export function createCrossing(ctx) {
       const p = Math.abs(h.z) < 1.9 ? bridge.under(h.x) : null; over = p !== null || h.x < 29 && h.x > 10;
       if (h.x > 29.4 && count) anew();
       const far = h.x < 9.7, to = far ? 12 : p ?? -1;
-      while (count <= to) { bridge.light(count, true); game.sound(WORD[2][count], h); count++; chip ??= word('', { name: 'Λέξη' }); chip.set(WORD[2].slice(0, count)); panel('word', () => chip); }
+      while (count <= to) { bridge.light(count, true); game.sound(WORD[count], h); count++; chip ??= word('', { name: 'Λέξη' }); chip.set(WORD.slice(0, count)); panel('word', () => chip); }
       if (far) crossed();
     },
     load() { count = 0; over = asks = false; chip = null; told = done(); }, stop() { over = false; dark(); }
