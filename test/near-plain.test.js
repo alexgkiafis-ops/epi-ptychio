@@ -18,7 +18,7 @@ function build(shared = {}) {
   const run = async (secs, until = null) => { let done = false, value; until?.then(v => { done = true; value = v; }); for (let t = 0; t < secs && !done; t += DT) { time += DT; room.update(DT, time, game.hero); await 0; await 0; } if (until) assert.ok(done, `not kept after ${secs} seconds`); return value; };
   return { room, game, actors, told, run, get time() { return time; } };
 }
-const P = build(), { room } = P, people = { lena: Object.values(room.points.lena), granny: Object.values(room.points.granny).flat(), marina: [room.points.marina.platform, room.points.marina.signalOut], tasos: Object.values(room.points.tasos), rest: [room.points.carter, room.points.reaper] }, everybody = Object.values(people).flat();
+const P = build(), { room } = P, people = { lena: Object.values(room.points.lena), granny: Object.values(room.points.granny).flat(), marina: [room.points.marina.platform, room.points.marina.signalOut], tasos: Object.values(room.points.tasos), rest: [room.points.carter] }, everybody = Object.values(people).flat();
 
 test('a train is a word: bba from the north, abb from the south, and at the red light it is read from its end', () => {
   const north = [...LETTERS].filter(Boolean).join(''); assert.equal(north, 'bba'); assert.equal([...north].reverse().join(''), 'abb');
@@ -90,6 +90,34 @@ test('whoever speaks stands on firm ground, in nothing, and no wheat hides him',
     if (p.seat === undefined) { for (let i = 0; i < 20; i++) move(room.world, b, DT, 0); assert.ok(Math.hypot(b.x - p.x, b.z - p.z) < .1, `${at}: something is there already`); }
   }
   for (const p of everybody) assert.ok(fromWheat(spot(p)) >= 3, `wheat ${fromWheat(spot(p)).toFixed(1)} m from ${p.x}, ${p.z}`);
+});
+
+/* Who works in the fields (farm.js) is not one who stands and waits: a mower goes along the edge of the standing wheat, which he cuts. */
+test('who mows has the standing wheat on his right, within reach of his blade, and open ground on his left: from there one sees all of him. The boy with the sheaves walks in the open', async () => {
+  const { FIELD } = await import('../src/courses/k25/land/far/folk.js'), off = OFFSET['k25/plain'], hands = room.field.hands, firm = (x, z, what) => { const b = body(x, 1, z, .3); assert.ok(Math.abs(floorAt(room.world, x, z, .2, 1.1) - 1) < .02, `${what}: no floor at ${x.toFixed(1)}, ${z.toFixed(1)}`); for (let i = 0; i < 20; i++) move(room.world, b, DT, 0); assert.ok(Math.hypot(b.x - x, b.z - z) < .1, `${what}: something stands at ${x.toFixed(1)}, ${z.toFixed(1)}`); };
+  assert.deepEqual(hands.map(w => w.id), ['reaper', 'ewe', 'uncle', 'elder', 'lad']); assert.equal(room.points.reaper, undefined, 'he is no longer one who stands at a point');
+  hands.forEach((w, i) => { assert.ok(Math.abs(w.x - FIELD[i].x + off.x) < 1e-9 && Math.abs(w.z - FIELD[i].z + off.z) < 1e-9, `${w.id} is where one sees him from the village`); assert.ok(w.x > 13 && w.x < 36 && w.z > 32 && w.z < 43, `${w.id} is west of the road, in the piece that is cut today`); });
+  for (const w of hands.filter(o => o.act === 'work')) for (let d = 0; d <= w.long + 1e-9; d += .4) {
+    const x = w.x + Math.sin(w.yaw) * d, z = w.z + Math.cos(w.yaw) * d, side = k => spot({ x: x - Math.cos(w.yaw) * k, z: z + Math.sin(w.yaw) * k });   /* k metres to his right */
+    firm(x, z, w.id); const near = fromWheat(spot({ x, z }));
+    assert.ok(near > .9 && near < 1.4, `${w.id}: the wheat is ${near.toFixed(2)} m from him`); assert.equal(fromWheat(side(1.5)), 0, `${w.id}: it is not on his right`);
+    for (const k of [-1, -2, -3]) assert.ok(fromWheat(side(k)) >= 1, `${w.id}: wheat ${-k} m to his left`);
+  }
+  const boy = hands.find(o => o.act === 'walk'); for (let d = -2.4; d <= boy.long + 1.2; d += .4) { const x = boy.x + Math.sin(boy.yaw) * d, z = boy.z + Math.cos(boy.yaw) * d; firm(x, z, 'the boy'); assert.ok(fromWheat(spot({ x, z })) >= 2, `wheat ${fromWheat(spot({ x, z })).toFixed(1)} m from his way`); }
+  /* and none of them goes through another: a mower's blade goes round from his right to his left, as far as his own scythe reaches (poses.js, wear.js) */
+  const { HANDS } = await import('../src/courses/k25/plain/farm.js'), { person } = await import('../src/people/people.js'), { SCYTHE } = await import('../src/people/poses.js'), reach = Object.fromEntries(hands.filter(o => o.act === 'work').map(w => { const t = person(HANDS[w.id].look).tool; return [w.id, t.long * (SCYTHE.reach + SCYTHE.ahead) + t.far + .1]; }));
+  assert.ok(Object.values(reach).every(r => r > 1.3 && r < 2.3), JSON.stringify(reach));
+  const swath = w => { const out = []; for (let d = 0; d <= w.long; d += .5) for (let a = -1.3; a <= 1.9; a += .2) for (const r of [0, 1, reach[w.id]]) out.push([w.x + Math.sin(w.yaw) * d + Math.sin(w.yaw + a) * r, w.z + Math.cos(w.yaw) * d + Math.cos(w.yaw + a) * r]); return out; }, mowers = hands.filter(o => o.act === 'work');
+  for (const a of mowers) for (const b of mowers) if (a !== b) for (const [x, z] of swath(a)) for (let d = 0; d <= b.long; d += .5) assert.ok(Math.hypot(x - b.x - Math.sin(b.yaw) * d, z - b.z - Math.cos(b.yaw) * d) > .5, `the blade of ${a.id} reaches the row of ${b.id}`);
+  for (const a of mowers) for (const [x, z] of swath(a)) for (let d = -2.4; d <= boy.long + .8; d += .4) assert.ok(Math.hypot(x - boy.x - Math.sin(boy.yaw) * d, z - boy.z - Math.cos(boy.yaw) * d) > .35, `the blade of ${a.id} reaches the way of the boy at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+});
+
+test('a small figure stands for each of them until he is there himself, and the one that walks goes on where the boy left off', async () => {
+  const { room: R, run } = build(), folk = R.scene.getObjectByName('people in the fields'), p = folk.geometry.attributes.position, F = R.field, seen = () => { const at = new Set(); for (let i = 0; i < p.count; i++) at.add(`${p.getX(i).toFixed(2)},${p.getY(i).toFixed(2)},${p.getZ(i).toFixed(2)}`); return at.size; };
+  await run(.3); const all = seen(); F.real('uncle', true); await run(.3); const fewer = seen(); assert.ok(fewer < all - 20, `${all} corners, ${fewer} without him`); F.real('uncle', false); await run(.3); assert.equal(seen(), all);
+  for (const [at, back] of [[3, false], [7.4, true], [.5, false], [9, true]]) { F.from(at, back); const w = F.walker(); assert.ok(Math.abs(w.at - at) < .3 && w.back === back, `${at} ${back}: the figure is at ${w.at.toFixed(2)}, ${w.back}`); await run(1); const next = F.walker(); assert.ok(next.back !== back || (next.at - w.at) * (back ? -1 : 1) > .8, 'and goes on'); }
+  assert.equal(F.sheaves.n, 6); F.sheaves.put(2, new THREE.Matrix4().makeTranslation(20, 1, 38)); const s = F.sheaves.mesh.geometry.attributes.position, V = s.count / 6; let low = 9, high = -9; for (let i = 2 * V; i < 3 * V; i++) { low = Math.min(low, s.getY(i)); high = Math.max(high, s.getY(i)); assert.ok(Math.hypot(s.getX(i) - 20, s.getZ(i) - 38) < .25); }
+  assert.ok(Math.abs(low - 1) < 1e-6 && Math.abs(high - 2) < 1e-6, 'a sheaf of a metre'); assert.ok(s.getY(0) < 0 && s.getY(3 * V) < 0, 'the others are not there yet');
 });
 
 test('whoever is not drawn, because he is behind a house or the train, would not have been seen', async () => {

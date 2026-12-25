@@ -176,7 +176,10 @@ export const LEAVING = { ready: 'Φορτώσαμε! Ανεβείτε.', waits: 
 /* ---------- Whoever can be seen has an answer ---------- */
 /** The first now, the next once that has changed which is said beside it. carter: when the train has left. driver: at the platform, when the line is open, when they have unloaded, at the stop of the silo */
 export const PEOPLE = {
-  man: ['Είχα ραντεβού χθες στις οκτώ. Αφού δεν πήγε οκτώ, δεν άργησα.'], woman: ['Δεν έκλεισα μάτι στο τρένο. Θα κάτσω λίγο εδώ, να συνέλθω.'], reaper: ['Θερίζω ώσπου να νυχτώσει. Δεν νυχτώνει.'],
+  man: ['Είχα ραντεβού χθες στις οκτώ. Αφού δεν πήγε οκτώ, δεν άργησα.'], woman: ['Δεν έκλεισα μάτι στο τρένο. Θα κάτσω λίγο εδώ, να συνέλθω.'],
+  /* in the fields west of the road (farm.js): four with a scythe and the boy with the sheaves */
+  reaper: ['Θερίζω ώσπου να νυχτώσει. Δεν νυχτώνει.'], ewe: ['Το ρολόι του σταθμού λέει εφτά και δώδεκα. Το στομάχι μου λέει μεσάνυχτα.'], uncle: ['Εγώ δεν ρωτάω τον πύργο για να θερίσω.'],
+  elder: ['Εμένα μη με βιάζεις. Έχουμε όλη τη μέρα, απ’ ό,τι φαίνεται.'], lad: ['Κουβαλάω δεμάτια από χθες. Σταμάτησα να μετράω στα εκατό.'],
   carter: ['Έφερα ψάρια για το Βουνό. Χθες ήταν φρέσκα.', 'Έφυγαν τα ψάρια! Τώρα φορτώνω αλεύρι για το χωριό.'], driver: ['Περιμένω να ανοίξει η γραμμή. Θα το γράψει ο τηλέγραφος.', 'Μόλις ξεφορτώσουν, φεύγουμε.', 'Ξεφορτώσαμε! Ανεβείτε.', 'Περιμένω τον Τάσο.']
 };
 /** plan: the drawing of the signal, before he has spoken with Lena. later: those of the switch and of the stop, before the train is there. rails: over the ditch in the west, and ditch anywhere else */

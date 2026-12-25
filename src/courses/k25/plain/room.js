@@ -28,16 +28,20 @@
    WHERE THINGS ARE   room.points, each { x, y, z, yaw }: yaw is where somebody who stands there looks
        bridge station crane · lena { platform, signal, wire, train } · granny { bridge, platform, signalIn, yard [4], wire, train, signalOut, switch, silo } · marina { platform, signalOut }
        tasos { ramp, letter } · pebbles: before the box · telegraph: where one writes · driver window: where one stands to talk to him or to the passenger who looks out, they go with the train ·
-       carter reaper · clock millDoor scarecrow tank sacks handcar
+       carter · clock millDoor scarecrow tank sacks handcar
        signal ditch · mills [3] · bookExpressions bookGuessing bookClosure bookPumping · lanterns [7]
      room.floors   { signalIn signalOut toSilo toMountain counter }: { x0, x1, z0, z1, face }: ground that is swept for a drawing. Nothing stands between it and the lens that reads it
      room.hides(p, tall)   is all of somebody who stands at p, tall metres high, behind one of the big houses or a wagon of the train, as the lens stands now? Then there is no need to draw him
      room.boards.five   { at, face, w, h, ground, ink, … }: a board on the wall of the store beside the ribbon, over the line that shows what he writes. It looks south. The other four lines bring signs of their own
      room.views    { signalIn signalOut switch counter wire pebbles crane waits }: pictures for game.frame() that show a drawing with what stands behind it, tried with a stand-in for each
      barriers      whoever pushes against the edge of the land is told by on.insist: 'rails' where the line goes over the ditch, 'ditch' elsewhere, 'canal' in the south
+     room.field    who works in the fields, for farm.js: hands [{ id, act, x, z, yaw, long }] in the metres of this place, yaw in radians: FIELD of land/far/folk.js. A small figure stands for each
+                   of them as long as nobody says otherwise: real(id, on): he is there himself now, and the figure is gone. walker() → { at, back }: how far the figure of the one who
+                   walks has come, and whether it is on its way back. from(at, back): it goes on from there. sheaves: put(i, matrix | null), n of them in one mesh, to be carried about
 
    BY ITSELF   the wheat sways, bands of wind go over it, the water runs, smoke rises from the station, hens peck at a mill, ducks swim under the bridge, a stork stands on the water
-               tank, a dog sleeps before the station, four people cut wheat in the fields: the same four that one sees from the village (far/folk.js). What is small is not drawn from far away (built.js).
+               tank, a dog sleeps before the station. Five work in the fields west of the road, the same that one sees from the village (far/folk.js): from far a small figure each, near by
+               themselves (farm.js). What is small is not drawn from far away (built.js).
 
    NOT AS docs/places/plain.md HAS IT
        At the red light the train stands at x 27.2 and not at 28: at 28 the mast of the signal is right before the letter of the open coach, for whoever reads it from the south.
@@ -76,11 +80,11 @@ const LAMPS = { mountain: { x: -51.8, z: 6.35 }, silo: { x: -47.4, z: 1.1 } };
 const LANTERNS = [[30, 9.5], [50, 9.5], [-4, 10.3], [-21, 10.3], [-38, 10.3], [-52.6, -9.2], [-76.2, -18]];
 /** Where somebody stands and speaks, and where one stands to listen: no wheat hides him to the waist (docs/places/plain.md, 8). room.points has them by name, and test/near-plain.test.js holds the two together. */
 const STAND = { lena: { platform: [27.4, 7.5], signal: [15.2, -2.4], wire: [23.2, -29.4], train: [34.6, 7.2] }, granny: { bridge: [41.2, 58.4], platform: [29.6, 8.6], signalIn: [.9, -5.5], wire: [19.3, -29], train: [36.6, 8.3], signalOut: [7, 18], switch: [-48.8, 18.4], silo: [-73.7, 17.6] },
-  marina: { platform: [45.2, 7.2], signalOut: [23.1, 14.6] }, tasos: { ramp: [-76.5, 8.4], letter: [-75.4, 8.9] }, carter: [49.1, 13.4], reaper: [29.8, 37.4], tray: [-80.6, 10.8], window: [13, 7.4] };
+  marina: { platform: [45.2, 7.2], signalOut: [23.1, 14.6] }, tasos: { ramp: [-76.5, 8.4], letter: [-75.4, 8.9] }, carter: [49.1, 13.4], tray: [-80.6, 10.8], window: [13, 7.4] };
 /* The ditch that waters the plain runs all round it, DEEP down and WIDE across. EDGE: its near bank. FAR: so far goes the wheat, under the foot of the hills: the far country leaves out its own fields for it. */
 const FAR = 360, EDGE = { west: -99.2, north: -59.8, east: 68.2, south: 60 }, WIDE = 4.2, WET = .64, BRIDGE = { x0: 38, x1: 42, z0: 58.6, z1: 70 };
-/* Three fields that are mown already: sheaves stand on them. */
-const MOWN = [{ x0: -9, x1: 5.4, z0: 9.8, z1: 21.6 }, { x0: -42.4, x1: -29.6, z0: -13, z1: 1.6 }, { x0: 26.6, x1: 37, z0: 31.4, z1: 43 }];
+/* Three fields that are mown already: sheaves stand on them. And the piece beside the third that is being cut today: who works there has the standing wheat at its edges on his right (FIELD). */
+const MOWN = [{ x0: -9, x1: 5.4, z0: 9.8, z1: 21.6 }, { x0: -42.4, x1: -29.6, z0: -13, z1: 1.6 }, { x0: 26.6, x1: 37, z0: 31.4, z1: 43 }, { x0: 14.2, x1: 26.6, z0: 34.2, z1: 43 }];
 
 /* ---------- Where no wheat stands ---------- */
 const rect = (x0, x1, z0, z1) => (x, z) => x > x0 && x < x1 && z > z0 && z < z1, disc = (cx, cz, r) => (x, z) => Math.hypot(x - cx, z - cz) < r;
@@ -91,7 +95,7 @@ const OPEN = [rect(35.4, 43.1, 47, 61), rect(36.9, 43.1, 14, 61), rect(43, 51, 4
   ...Object.values(FLOORS).map(f => round(f, CLEAR)), ...Object.values(STAND).flatMap(s => Array.isArray(s) ? [s] : Object.values(s)).map(([x, z]) => disc(x, z, CLEAR)), rect(STORE.x0 - .6, STORE.x1 + .6, STORE.z0 - .6, -32), rect(62, 67.6, -4.6, 1.8), rect(HUT.x - 4.4, HUT.x + 3.4, 9.8, 20.2),
   rect(-100, -44, 9.8, 13), rect(-55, -44, -1.4, 9.8), along(SIDING, 4.6), along(PATH, 4), rect(-88, -66, -51, -26), rect(-85, -73, -28, 2), rect(STOP.x0 - 12, STOP.x1 + 2, 1.6, 12),
   ...MILLS.map(m => disc(m.x, m.z, 5)), along([[-24, 9.8], [-24, 20]], 1.3), along(MILLWAY, 1.3), along([[-2, -33.6], [-9.4, -24.6]], 1.2), ...LANTERNS.map(([x, z]) => disc(x, z, 1.5)),
-  ...MOWN.map(m => round(m, 0)), ...FIELD.filter(f => !f.own).map(f => disc(f.x - OFF.x, f.z - OFF.z, 3.4)), ...RICKS.map(([x, z, r]) => disc(x - OFF.x, z - OFF.z, r + 1)),
+  ...MOWN.map(m => round(m, 0)), ...RICKS.map(([x, z, r]) => disc(x - OFF.x, z - OFF.z, r + 1)),
   rect(EDGE.west - WIDE - .6, EDGE.west + .4, -70, 62), rect(-106, 74, EDGE.north - WIDE - .6, EDGE.north + .4), rect(EDGE.east - .4, EDGE.east + WIDE + .6, -70, 62), rect(-500, 500, EDGE.south - 2.4, 200)];
 const open = (x, z) => OPEN.some(f => f(x, z));
 
@@ -122,6 +126,22 @@ export function createRoom(game) {
   /** Many of one thing that move or go, as one thing to draw. */
   const instanced = (parts, n, material, to, name) => { const k = batch(bake); for (const p of parts) k.add(p.s, material, { tint: p.tint, lit: p.lit ?? true }); const m = new THREE.InstancedMesh(k.build().children[0].geometry, material, n); m.name = name; m.frustumCulled = false; to.add(m); return m; };
   /** A thing that moves: a group of its own. */
+  /** n of something that is carried about, as one mesh: put(i, matrix) lays one somewhere, in the light that falls on it as it lies there, put(i, null) takes it away. All of it of one material. */
+  const loose = (parts, n) => {
+    const pos = parts.flatMap(p => p.s.pos), nor = parts.flatMap(p => p.s.nor), uv = parts.flatMap(p => p.s.uv), c = new THREE.Color(), tint = parts.flatMap(p => { c.set(p.tint ?? '#ffffff'); return Array.from({ length: p.s.pos.length / 3 }, () => [c.r, c.g, c.b]).flat(); });
+    const V = pos.length / 3, g = new THREE.BufferGeometry(), at = new THREE.BufferAttribute(new Float32Array(V * 3 * n).fill(-9), 3), col = new THREE.BufferAttribute(new Float32Array(V * 3 * n), 3), v = new THREE.Vector3(), w = new THREE.Vector3(), turned = new THREE.Matrix3();
+    at.setUsage(THREE.DynamicDrawUsage); col.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', at); g.setAttribute('uv', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => uv).flat(), 2)); g.setAttribute('color', col);
+    const mesh = new THREE.Mesh(g, mat[parts[0].m]); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; scene.add(mesh);
+    return { mesh, n, put(i, m) {
+      if (m) turned.getNormalMatrix(m);
+      for (let k = 0, o = i * V * 3; k < V; k++, o += 3) {
+        if (!m) { at.array[o] = at.array[o + 2] = 0; at.array[o + 1] = -9; continue; }
+        v.fromArray(pos, k * 3).applyMatrix4(m); w.fromArray(nor, k * 3).applyMatrix3(turned).normalize(); const light = bake([w.x, w.y, w.z], [0, v.y, 0]);
+        at.array[o] = v.x; at.array[o + 1] = v.y; at.array[o + 2] = v.z; col.array[o] = tint[k * 3] * light[0]; col.array[o + 1] = tint[k * 3 + 1] * light[1]; col.array[o + 2] = tint[k * 3 + 2] * light[2];
+      }
+      at.needsUpdate = col.needsUpdate = true;
+    } };
+  };
   const thing = (parts, x = 0, y = 0, z = 0, turn = 0, to = scene) => { const k = batch(bake), g = new THREE.Group(); for (const p of parts) k.add(p.s, mat[p.m], { tint: p.tint, line: p.line, lit: p.lit }); g.add(k.build()); g.position.set(x, y, z); g.rotation.y = turn; to.add(g); return g; };
   /** Flat ground: its picture lies the same way everywhere, size metres wide. worn: metres of the squares in which it gets lighter and darker as if by itself, so that no yard is one colour from end to end. */
   const cloudy = (x, z) => 1 + .075 * Math.sin(x * .53 + Math.sin(z * .37) * 1.9) * Math.cos(z * .47 - Math.sin(x * .29) * 1.4) + .045 * Math.sin(x * 1.31 + z * .83);
@@ -355,14 +375,16 @@ export function createRoom(game) {
   tree(-27.6, 26.8, 5.6, 2.3, C.leafDark);
 
   /* ---------- What the fields leave ---------- */
-  /* Three fields are mown: sheaves stand in rows, as they were bound. On the northern one the ricks of last summer and a cart half loaded. */
-  const SHEAVES = [[9, 4.6, 2.2], [5, 2.6, 2.4], [5, 2.7, 2.6]];
-  for (const [k, m] of MOWN.entries()) for (let i = 0; i < SHEAVES[k][0]; i++) { const [, dx, dz] = SHEAVES[k], x = m.x0 + 1.6 + (i % 3) * dx + (i * 37 % 10) / 14, z = k === 1 ? m.z1 - 2 - Math.floor(i / 3) * dz - (i % 3) * .5 : m.z0 + (k ? 1.8 : 6.4) + Math.floor(i / 3) * dz + (i * 53 % 10) / 12; set(T.sheaf(), x, G, z, i * 1.3); }
+  /* Three fields are mown: sheaves stand in rows, as they were bound. On the northern one the ricks of last summer and a cart half loaded. Beside the road they stand in the middle, in one row:
+     along its edges the scythes go. */
+  const SHEAVES = [[9, 4.6, 2.2], [5, 2.6, 2.4], [3, 2.7, 2.6], [0, 1, 1]];
+  for (const [k, m] of MOWN.entries()) for (let i = 0; i < SHEAVES[k][0]; i++) { const [, dx, dz] = SHEAVES[k], x = m.x0 + 1.6 + (i % 3) * dx + (i * 37 % 10) / 14, z = k === 1 ? m.z1 - 2 - Math.floor(i / 3) * dz - (i % 3) * .5 : m.z0 + (k ? 4.2 : 6.4) + Math.floor(i / 3) * dz + (i * 53 % 10) / 12; set(T.sheaf(), x, G, z, i * 1.3); }
   for (const [x, z] of [[-33.6, -8.6], [-38.9, -6.6]]) { put(T.rick(), x, G, z, x); solids.push(circle(x, z, 2.1, G, G + 3.5)); casts.push({ round: [x, z, 1.9], h: 3 }); }
   set(T.cart('hay'), -32.6, G, -2.4, .25); solids.push(circle(-32.6, -2.4, 1.3, G, G + 1.6, hide));
   put(T.scarecrow(), -6, G, 13.8, N); post(-6, 13.8, 3, .2);
-  /* Who works in them. The far country has the same four at the same places (far/folk.js), so that from the village one sees them as well. The one beside the road is the place's own: he talks (points.reaper). */
-  const field = crowd(FIELD.filter(f => !f.own).map(f => ({ ...f, y: G })), { bake: n => bake(n, [0, 3, 0]), ground: () => G }), folk = new THREE.Mesh(new THREE.BufferGeometry(), mat.plain); { const g = folk.geometry, p = new THREE.BufferAttribute(new Float32Array(field.corners * 3), 3); p.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', p); g.setAttribute('color', new THREE.Float32BufferAttribute(field.color, 3)); g.setIndex(field.index); folk.name = 'people in the fields'; folk.position.set(-OFF.x, 0, -OFF.z); folk.frustumCulled = false; scene.add(folk); folk.userData.sift = sieve(folk, { made: herd(field.each, g.index.array) }); }   /* each of them only where one sees him: asked with the eye of the country, whose metres are theirs */
+  /* Who works in them. The far country has the same five at the same places (far/folk.js), so that from the village one sees them as well, and here a small figure of the same kind stands for each
+     as long as he is far away. Near by he is somebody (farm.js), and his figure is gone: until. The one who walks goes on where the other left off: PACE, as in far/people.js. */
+  const PACE = 1.25, fieldwork = { real: {}, ahead: 0 }, field = crowd(FIELD.map(f => ({ ...f, y: G, until: f.id })), { bake: n => bake(n, [0, 3, 0]), ground: () => G }), folk = new THREE.Mesh(new THREE.BufferGeometry(), mat.plain); { const g = folk.geometry, p = new THREE.BufferAttribute(new Float32Array(field.corners * 3), 3); p.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', p); g.setAttribute('color', new THREE.Float32BufferAttribute(field.color, 3)); g.setIndex(field.index); folk.name = 'people in the fields'; folk.position.set(-OFF.x, 0, -OFF.z); folk.frustumCulled = false; scene.add(folk); folk.userData.sift = sieve(folk, { made: herd(field.each, g.index.array) }); }   /* each of them only where one sees him: asked with the eye of the country, whose metres are theirs */
 
   /* ---------- Where the rails part, its cabin ---------- */
   /* A room of brick for the levers, and over it a cabin of boards with glass all round, from which one sees both lines. A stair of wood goes up its south side. */
@@ -518,7 +540,12 @@ export function createRoom(game) {
   /* Books. */
   const CASE = { platform: [44, PLATFORM.y, 7.4, .5], signalOut: [STAND.marina.signalOut[0], G, STAND.marina.signalOut[1], -1.2] }, suitcase = thing(T.trunk('#b8506e'), 0, -9, 0); suitcase.visible = false;
   const BOOKS = { expressions: thing(T.book(), 45.9, PLATFORM.y + .47, 9.9, .4), guessing: thing(T.book(), HUT.x - .5, G + 1.06, HUT.z - 1.72, -.3), closure: thing(T.book(), 1.42, .48 + .98, .5, .5, train.cars[2]), pumping: thing(T.book(), COTE.x - .6, G, COTE.z + .5, .9) };
-  let millsOn = false, spin = 0, seen = -1, posed = false, shipped = false;
+  let millsOn = false, spin = 0, seen = -1, posed = false, shipped = false, now = 0;
+  const RAD = Math.PI / 180, walks = FIELD.find(f => f.act === 'walk'), turn = (2 * walks.long) / PACE;
+  const hands = { hands: FIELD.map(f => ({ id: f.id, act: f.act, x: f.x - OFF.x, y: G, z: f.z - OFF.z, yaw: f.yaw * RAD, long: f.long })), sheaves: loose(T.bundle(), 6),
+    real(id, on) { if (!!fieldwork.real[id] !== !!on) { fieldwork.real[id] = !!on; posed = false; } },
+    walker() { const d = ((Math.floor((now + fieldwork.ahead) * 5) / 5 * PACE) % (2 * walks.long) + 2 * walks.long) % (2 * walks.long), back = d > walks.long; return { at: back ? 2 * walks.long - d : d, back }; },
+    from(at, back) { fieldwork.ahead = ((((back ? 2 * walks.long - at : at) / PACE - now) % turn) + turn) % turn; posed = false; } };
   /** The outline of everybody who stands in this place, whoever put him there (engine/rig.js: the second skin of a figure): INKED metres from the lens it is thinner than a dot, and costs as much as he does. The driver sits in the dark: INSIDE. */
   const outlined = ({ x, z }) => scene.traverse(o => { if (o.isSkinnedMesh && o.material.isShaderMaterial) { const at = o.parent.position; o.visible = Math.hypot(x - at.x, z - at.z) < (o === train.driver.model.line ? INSIDE : INKED); } });
 
@@ -537,7 +564,7 @@ export function createRoom(game) {
     marina: { ...onCase, platform: P(...STAND.marina.platform, .4, PY), signalOut: { ...onCase } },
     tasos: { ramp: P(...T_.ramp, -.6, STOP.y), letter: P(...T_.letter, -.2, STOP.y) }, pebbles: P(...STAND.tray, N), telegraph: P(WIRE.x + .3, WIRE.z + 1.7, N),
     get driver() { const { x } = train.spot(0, -1.5, 0), z = LINE + 3.1; return { x, y: x > 26 && x < 54 ? PY : G, z, yaw: N }; }, get window() { const { x } = train.window; return P(x, LINE + 3.4, N, x > 26 && x < 54 ? PY : G); },
-    carter: P(...STAND.carter, Wt), reaper: P(...STAND.reaper, E), clock: P(40, 16.4, N), millDoor: P(...out(MILLS[0], 3.4), MILLS[0].face + N), scarecrow: P(-6, 12.9, 0), tank: P(TANK.x - 2.6, TANK.z + 1.4, E), sacks: P(48.7, 7.7, E, PY), handcar: P(PARK.x + .2, PARK.z + 3.1, N), ditch: P(-96.8, 5.2, Wt),
+    carter: P(...STAND.carter, Wt), clock: P(40, 16.4, N), millDoor: P(...out(MILLS[0], 3.4), MILLS[0].face + N), scarecrow: P(-6, 12.9, 0), tank: P(TANK.x - 2.6, TANK.z + 1.4, E), sacks: P(48.7, 7.7, E, PY), handcar: P(PARK.x + .2, PARK.z + 3.1, N), ditch: P(-96.8, 5.2, Wt),
     mills: MILLS.map(m => ({ x: m.x, y: G + 6, z: m.z })), millDoors: MILLS.map(m => P(...out(m, 3.4), m.face + N)),
     bookExpressions: P(45.9, 9.9, 0, PY + .47), bookGuessing: P(HUT.x - .5, HUT.z - 1.72, 0, G + 1.06), get bookClosure() { const p = train.spot(2, 1.42, 1.46, .5); return { ...p, yaw: 0 }; }, bookPumping: P(COTE.x - .6, COTE.z + .5),
     lanterns: LANTERNS.map(([x, z], i) => P(x, z, 0, i < 2 ? PY : G)),
@@ -545,7 +572,7 @@ export function createRoom(game) {
   };
 
   const room = {
-    scene, world, lightAt, points, boards, floors: FLOORS, hides, train, ramp, heard: null, views: VIEWS,
+    scene, world, lightAt, points, boards, floors: FLOORS, hides, train, ramp, heard: null, views: VIEWS, field: hands,
     spawn: { x: 40, y: G, z: 62.6, yaw: N, look: N + .5, pitch: .08 }, exit: { x: 40, z: 67.4, w: 4.4, d: 5.8 },
     signal(id, green) { const a = arms[id]; if (!a) return room; a.to = green ? -.72 : 0; a.l.set(green ? GREEN_ : RED); return room; },
     lamp(id, on) { guards[id]?.set(GREEN_, !!on); if (on) bladeTo = id === 'silo' ? -.12 : 0; return room; },
@@ -572,7 +599,7 @@ export function createRoom(game) {
       if (typed && typed.n < typed.text.length) { typed.t += dt; const n = Math.min(typed.text.length, Math.floor(typed.t * 34 / 4) * 4 + 1 + (typed.t * 34 >= typed.text.length ? 9 : 0)); if (n > typed.n) { typed.n = Math.min(typed.text.length, n); type(typed.text, typed.n); } }
       if (ringing > 0 || bell.rotation.x) { ringing = Math.max(0, ringing - dt); bell.rotation.x = ringing ? Math.sin(time * 26) * .42 * Math.min(1, ringing) : 0; }
       { const t = Math.floor(time * 2.5) / 2.5; dog.scale.y = 1 + Math.sin(t * 1.9) * .035; dog.visible = close(43.7, 16.5, 26); goods.visible = fish.visible = !shipped && close(50, 9, 38); }
-      if (Math.floor(time * 5) !== Math.floor((time - dt) * 5) || !posed) { posed = true; field.pose(folk.geometry.attributes.position.array, time, {}); folk.geometry.attributes.position.needsUpdate = true; }
+      now = time; if (Math.floor(time * 5) !== Math.floor((time - dt) * 5) || !posed) { posed = true; field.pose(folk.geometry.attributes.position.array, time + fieldwork.ahead, fieldwork.real); folk.geometry.attributes.position.needsUpdate = true; }
       /* Hens: a few steps, then they peck. Only while somebody can see them. */
       const henSeen = Math.hypot(hx - YARD0.x, hz - YARD0.z) < 46;
       for (const [i, n] of hens.entries()) {

@@ -91,6 +91,8 @@ export function createProps(at) {
     ...[[0, h * .4, 0, r, h * .26, 1], [-r * .3, h * .6, r * .14, r * .72, h * .2, .9], [r * .34, h * .72, -r * .1, r * .5, h * .19, 1.08]].map(([x, y, z, w, t, lum]) => M('leaves', scaled(tube([[y - t * .1, w * .3, w * .3, x, z], [y, w, w * .92, x, z], [y + t * .55, w * .84, w * .8, x, z], [y + t, w * .3, w * .3, x, z], [y + t * 1.08, .02, .02, x, z]], 6), 5, 1.4), tones(tint, lum)[0], true))];
   /** A sheaf, bound and stood up to dry. */
   const sheaf = () => [S(wear(tube([[0, .46], [.82, .24], [.9, .14], [1.3, .36], [1.3, .02]], 4), at.straw), '#ffffff', false)];
+  /** A sheaf as one carries it: a metre of stalks along y, bound once, the ears at its upper end. */
+  const bundle = () => [S(wear(tube([[0, .03], [0, .17], [.48, .1], [.58, .1], [1, .2], [1, .03]], 5), at.straw), '#ffffff', false), S(wear(tube([[.47, .114], [.59, .114]], 5), at.straw), '#b0803e', false)];
   /** A rick: the straw of a summer, 3.6 m high, with a post through it. */
   const rick = () => [S(wear(tube([[0, 2.1], [1.5, 2.3], [2.6, 1.6], [3.6, .15]], 7), at.straw), '#ffffff', true), P(bar(-.05, .05, 3.5, 4.2, -.05, .05), W[0], false)];
   const poppies = (w = 1.6) => cross(at.poppies, w, w / 2), reeds = (w = 1.4) => cross(at.reeds, w, w), tuft = (w = .7) => cross(at.tuft, w, w / 2);
@@ -223,5 +225,5 @@ export function createProps(at) {
   /** A knot in a cable: a coil that hangs, and its end. */
   const knot = () => [P(loft([[0, .05], [.05, .11], [.14, .11], [.19, .05]], 6), C.ink, false), P(bar(-.012, .012, -.3, 0, -.012, .012), C.ink, false)];
   return { AT, cart, load, blocks, stone, mill, rotor, HUB, silo, chute, table, dovecote, hen, stork, nest, duck, dog, pole, lantern, flame, plaque, board, bench, note, hurdle, tray, pebble, PEBBLE, book, sack, sacks, stack, crates, churn, barrel, signal, arm, guard, crane, jib, runner, hook, telegraph, rack, bracket, bell,
-    bridge, buffer, trestle, parked, axles, poplar, tree, sheaf, rick, poppies, reeds, tuft, fence, scarecrow, barrow, millstone, trolley, trunk, tub, pot, tank, bunker, sleepers, roller, tools, knot, strut };
+    bridge, buffer, trestle, parked, axles, poplar, tree, sheaf, bundle, rick, poppies, reeds, tuft, fence, scarecrow, barrow, millstone, trolley, trunk, tub, pot, tank, bunker, sleepers, roller, tools, knot, strut };
 }
