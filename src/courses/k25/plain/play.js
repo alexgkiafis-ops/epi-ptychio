@@ -4,17 +4,18 @@
    The way, station by station (STATIONS). turn(mem) says whose turn it is, from memory alone: so a reload, a way out in the middle and somebody who runs ahead need no case of their own.
      road     over the bridge to the platform: Lena asks him to mend the signal                                                                             index.js
      entry    he finds the circles of the signal himself, and the real train comes in                                                                       signal.js
-     wire     the question on the tape of the telegraph, the four lines with the boards, b*a*, and the paper of Lena                                        wire.js
-     exit     he sits down in the train and blows the whistle, it backs out, red. The same drawing turned round, and the paper of Marina                    signal.js
+     wire     the question on the tape of the telegraph, the four lines with the boards, b*a*, and the paper of Lena while they unload                      wire.js
+     exit     he sits down in the train and blows the whistle, it backs out, red. The same drawing turned round                                             signal.js
      switch   with the train to where the lines part, two drawings side by side, and the train rolls on to the stop                                         switch.js
-     silo     the word that fools the counter, a circle more, and once more; the letter, the pebbles, and the paper of Tasos                                silo.js
+     silo     the word that fools the counter, a circle more, and once more; the letter and the pebbles                                                     silo.js
      leave    on to the Mountain, or, as long as nothing is open there, asleep in the train that goes there                                                 index.js
-   No paper holds the train: it waits for him as long as they unload, get on or load (LINGER), and then the way goes on. A paper that was put away stays with whoever has it (WAITS).
+   Three have a paper of the exam for him (PAPERS), and keep it until he writes it. Only that of Lena is on the way, and not for long: when they have unloaded (UNLOAD) the train goes without it.
+   Marina and Tasos say that they have one, and the way goes on.
 
      turn(mem)            the station that has its turn          standing(mem)   where the train is now: a name of room.train.put()
      DONE[station]        what mem holds as soon as that station is over        before(station)   all of mem for somebody who begins with it: for tests and tools
      GOAL[station](mem, now) → { text, want, why, at }     what to do now, in the words of lines.js. A station gives it what it knows in `now` (see there) and hands it on as its goal()
-                          at: where the arrow of the goal stands: null · somebody: 'lena' · a point of room.points: 'station', 'granny.wire' · a machine that was laid: ['entry', { socket: […] }], with
+                          at: where the arrow of the goal stands: null · somebody: 'lena' · a point of room.points: 'telegraph', 'granny.wire' · a machine that was laid: ['entry', { socket: […] }], with
                           what its where() takes, or its middle without it · a point { x, y, z } of the world
      ASKED                the four arrows of the entry in the order in which they are asked           entry(built)   what is still to be done there
      RIGHT                entry exit silo mountain: each of the drawings as it should be, for src/theory/automata.js          WHOLE   entry, exit: the two of the signal as text
@@ -34,17 +35,14 @@ export { keepText, steady } from '../coast/play.js';
    atStop   the train stands at the stop, and he has got there           tasos    1 he has told what is wrong · 2 he has asked for the letter
    fooled   how often a word has fooled the counter, 0 to 2              upto     how far it counts: 2 at first, 3, 4       loaded   the sacks are in the wagon
    letter   the letter for the Mountain is written
-   sheets   { lena, marina, tasos } written      drafts { … } of a paper that was put away       over { lena, marina, tasos } they have unloaded, got on, loaded: the train waits no longer
+   sheets   { lena, marina, tasos } written      drafts { … } of a paper that was put away       unloaded  the train waits no longer for him and the paper of Lena
    gone     he has left with the train           fails { 'entry clear a': 2 } how often he was wrong there          at { n, text } the last station          shown { book: true } grandma has seen it
    game.shared.lit: train as soon as it has left the station, mills after the paper of Tasos */
 
 export const STATIONS = ['road', 'entry', 'wire', 'exit', 'switch', 'silo', 'leave'];
-export function turn(mem) {
-  const paper = who => mem[WAITS[who].after] && (mem.sheets?.[who] || mem.over?.[who]);
-  return !mem.lena ? 'road' : !mem.entered ? 'entry' : !paper('lena') ? 'wire' : !paper('marina') ? 'exit' : !mem.lamp ? 'switch' : !paper('tasos') ? 'silo' : 'leave';
-}
-/** The three who have a paper: from when on, and at which station. LINGER: so many seconds beside them, and the train is ready. */
-export const WAITS = { lena: { after: 'sent', station: 'wire' }, marina: { after: 'out', station: 'exit' }, tasos: { after: 'loaded', station: 'silo' } }, LINGER = 60;
+export const turn = mem => !mem.lena ? 'road' : !mem.entered ? 'entry' : !mem.sent || !mem.sheets?.lena && !mem.unloaded ? 'wire' : !mem.out ? 'exit' : !mem.lamp ? 'switch' : !mem.loaded ? 'silo' : 'leave';
+/** The three who have a paper: from when on, and the station that hands it out. UNLOAD: so many seconds beside Lena, and they have unloaded. */
+export const PAPERS = { lena: { after: 'sent', station: 'wire' }, marina: { after: 'out', station: 'exit' }, tasos: { after: 'loaded', station: 'silo' } }, UNLOAD = 60;
 export const standing = mem => !mem.entered ? 'wait' : !mem.red ? 'platform' : !mem.atSwitch ? 'red' : !mem.lamp ? 'switch' : 'stop';
 export const DONE = {
   road: { met: true, lena: 1 }, entry: { entered: true }, wire: { lena: 2, signs: ['ba', 'a ∪ b', 'a*', '(ba)*'], board: { n: 1, text: 'b*a*' }, tries: 1, sent: true, sheets: { lena: true } },
@@ -78,7 +76,6 @@ export function entry({ missing = [], finals = [] }) {
 /* ---------- What to do now ---------- */
 const at = (g, where = null) => ({ ...g, at: where });
 /** What each station tells in `now`:
-      road     platform   he stands on it
       entry    here   he is at the drawing        told   he has stood on the first circle and heard what is missing        held   he has an arrow in his beak        asks   [from, letter] the arrow that is asked for, in
                names, or null      doubles   how many circles are double       mark   where the arrow of the goal stands: the socket, or the place to lay it when she does it with him
       wire     platform   he is there, or beside Lena       writes   he sits at the telegraph       lost   twice wrong, and he has never gone round a star       line   null · 'begin' · 'walk' · 'round': he is at one
@@ -88,7 +85,7 @@ const at = (g, where = null) => ({ ...g, at: where });
       silo     far    he is still on his way         here   he is on the drawing          ramp   he stands with Tasos at the ramp          pebble   { put: 1 } { take: 1 }: it is the turn of this one       mark
       leave    sits */
 export const GOAL = {
-  road: (mem, { platform } = {}) => platform ? at(G.road.lena, 'lena') : at(G.road.go, 'station'),
+  road: () => at(G.road, 'lena'),
   entry(mem, { here, told, held, asks, doubles = 0, mark = null } = {}) {
     if (!here) return at(G.entry.go, ['entry']);
     if (!told) return at(G.entry.stand, mark);
@@ -103,7 +100,6 @@ export const GOAL = {
   },
   exit(mem, { sits, here, turned = 0, newcomer, started = 0, mark = null } = {}) {
     if (!mem.red) return sits ? at(G.exit.blow) : at(G.exit.board, 'train');
-    if (mem.out) return at(G.exit.paper, 'marina');
     if (sits || !here) return at(sits ? G.exit.go : G.exit.there, ['exit']);
     if (!mem.copied) return at(G.exit.copy, mark);
     if (turned < 2 && !newcomer) return at(G.exit.turn[turned], mark);
@@ -114,7 +110,6 @@ export const GOAL = {
     return sits || !here ? at(sits ? G.switch.go : G.switch.there, ['mountain']) : at(G.switch.finals[Math.min(1, doubles)], mark);
   },
   silo(mem, { far, here, ramp, pebble, mark = null } = {}) {
-    if (mem.loaded) return at(G.silo.paper, 'tasos');
     if (pebble) return at(pebble.put ? G.silo.put(pebble.put) : G.silo.take(pebble.take), mark);
     if (!mem.tasos) return far || !mem.atStop ? at(G.silo.go, 'tasos.ramp') : at(G.silo.talk, 'tasos');
     if ((mem.fooled ?? 0) > 1) return (mem.tasos ?? 0) > 1 || ramp ? at(G.silo.letter, 'tasos') : at(G.silo.ramp, 'tasos');

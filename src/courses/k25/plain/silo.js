@@ -107,7 +107,7 @@ export function createSilo(ctx) {
   function loads() { works = true; ramp.wagon(0); C.run(fooling(2), { each: sack }).then(() => moves).then(() => { works = 'done'; }); }
   function hello() {
     greets = true; mem.atStop = true; keep();
-    tell('tasos', SAY.hello, { shows: [null, null, LEFT, null, null, HAND], between: i => { WHO.tasos?.pose(i === 2 ? 'point' : 'idle'); if (i === 5) sack('b'); } }).then(() => { greets = false; mem.tasos = 1; keep(); blank(); });
+    tell('tasos', SAY.hello, { shows: [null, null, LEFT, HAND], between: i => { WHO.tasos?.pose(i === 2 ? 'point' : 'idle'); if (i === 3) sack('b'); } }).then(() => { greets = false; mem.tasos = 1; keep(); blank(); });
   }
   async function letter() {
     mem.tasos = 2; keep(); chalk(true, fooling(C.upto));
@@ -155,7 +155,7 @@ export function createSilo(ctx) {
         if (pebbles()) return void (five.goes ? tell('tasos', L.PEBBLES_SAID[five.way === 'put' ? 'in' : 'out']) : 0);
         if (!mem.tasos) hello(); else if (fooled() > 1) letter(); else tell('tasos', SAY.again);
       },
-      granny() { const I = L.IDLE; tell('granny', mem.loaded ? I.paper : mem.letter ? I.pebbles : fooled() > 1 ? I.letter : asked() ? I.three : mem.tasos ? I.silo : near(h, P.tasos.ramp, 16) ? I.tasos : I.toStop); }
+      granny() { const I = L.IDLE; tell('granny', mem.letter ? I.pebbles : fooled() > 1 ? I.letter : asked() ? I.three : mem.tasos ? I.silo : near(h, P.tasos.ramp, 16) ? I.tasos : I.toStop); }
     },
     people: () => stays() ? { granny: granny(), tasos: tasos() } : { granny: pebbles() ? watches : 'beside', tasos: P.tasos.ramp },
     view: () => open() && !greets && (on(C) || telling) ? C : pebbles() && near(h, P.pebbles, 2) ? BOX : null,
