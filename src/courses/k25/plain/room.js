@@ -124,6 +124,7 @@ export async function createRoom(game) {
   await rest();
   const far = createCountry('k25/plain', { scene, lit: () => game.shared?.lit ?? {} });
 
+  await rest();
   /* What stands still: a few things to draw, and of each only what is in the picture (built.js). What is small is drawn only from as near as one can make it out: NEAR metres, or as many as it says. */
   const b = createStill({ bake }), NEAR = 30, small = { add(sh, material, o = {}) { b.add(sh, material, { reach: NEAR, ...o }); return small; } }, K = { far: b, near: small };
   const put = (parts, x = 0, y = 0, z = 0, turn = 0, size = 1) => { const m = pose(x, y, z, turn, size); for (const p of parts) b.add(p.s, mat[p.m], { at: m, tint: p.tint, line: p.line, lit: p.lit, reach: p.fine === true ? NEAR : p.fine || 0 }); };
@@ -174,6 +175,7 @@ export async function createRoom(game) {
   /* ---------- The ground ---------- */
   /* In pieces, and none under the yard, the drawings and the ditch. The bridge ends at the edge of the bank and does not lie on it: two floors at one height flicker into each other. A sheet as wide as the country is not drawn exactly where it passes behind the eye: it came out
      over the discs of a floor (seen with the graphics of a computer that has no card). Where no wheat stands and nothing else is laid, it is a mown field. */
+  await rest();
   const W1 = EDGE.west, W0 = W1 - WIDE, N1 = EDGE.north, N0 = N1 - WIDE, E0 = EDGE.east, E1 = E0 + WIDE;
   {
     const DITCH = [{ x0: W0, x1: W1, z0: N0, z1: EDGE.south }, { x0: W0, x1: E1, z0: N0, z1: N1 }, { x0: E0, x1: E1, z0: N0, z1: EDGE.south }];
@@ -187,6 +189,7 @@ export async function createRoom(game) {
       lay(xs[from], xs[i], zs[j - 1], zs[j], G, 'stubble', { size: 3.2 }); from = i;
     }
   }
+  await rest();
   /* The ditch itself: two banks of earth with grass at their rim, and the water between them, so high that one sees it as one comes. One does not jump it. */
   { const S = .72, lip = .5, y = WET, rim = '#b4cf78', soil = '#d9a878', cut = (a, b, n) => Array.from({ length: n }, (_, i) => [a + (b - a) * i / n, a + (b - a) * (i + 1) / n]);
     lay(W0 + S - .1, W1 - S + .1, N0 + S, EDGE.south, y, 'water', { size: 4 }); lay(E0 + S - .1, E1 - S + .1, N0 + S, EDGE.south, y, 'water', { size: 4 });
@@ -200,6 +203,7 @@ export async function createRoom(game) {
     for (const [a, c] of cut(W0, E1, 6)) { const f = v => Math.max(W0 + S, Math.min(E1 - S, v)); bank([c, G, N0], [a, G, N0], [f(a), y, N0 + S], [f(c), y, N0 + S], 'gravel', soil); } for (const [a, c] of cut(W1, E0, 6)) { const f = v => v === W1 ? W1 - S : v === E0 ? E0 + S : v; bank([a, G, N1], [c, G, N1], [f(c), y, N1 - S], [f(a), y, N1 - S], 'gravel', soil); }
     lay(W1, W1 + lip, N1, EDGE.south - .4, G + .005, 'stubble', { tint: rim, size: 2.4 }); lay(E0 - lip, E0, N1, EDGE.south - .4, G + .005, 'stubble', { tint: rim, size: 2.4 }); lay(W1, E0, N1, N1 + lip, G + .005, 'stubble', { tint: rim, size: 2.4 }); lay(W0 - .5, W0, N0, EDGE.south - .4, G + .005, 'stubble', { tint: rim, size: 2.4 });
     for (const z of [-46, -33, -18, -9, 17, 28, 41, 52]) put(T.reeds(1.5), z % 2 ? W1 - .9 : W0 + .9, WET - .1, z, z); for (const x of [-84, -52, -20, 12, 44]) put(T.reeds(1.5), x, WET - .1, N1 - .9, x); }
+  await rest();
   for (const y of YARDS) lay(y.x0, y.x1, y.z0, y.z1, G + .01, 'gravel', { size: 6.4, worn: 4.4 }); lay(21.6, 26.5, 1.6, 13.4, G + .01, 'gravel', { size: 6.4, worn: 4 }); lay(-.4, 21.6, .6, 2.4, G + .006, 'gravel', { size: 6.4 });
   /* The drawings: calm flags, and a rim of cut stone round them as a threshing floor has. */
   for (const { x0, x1, z0, z1 } of Object.values(FLOORS)) {
@@ -207,6 +211,7 @@ export async function createRoom(game) {
     lay(x0, x1, z0, z1, G + .012, 'flag', { tint: '#fff6e4', size: 1.7 }); rim(x0 - R, x1 + R, z0 - R, z0); rim(x0 - R, x1 + R, z1, z1 + R); rim(x0 - R, x0, z0, z1); rim(x1, x1 + R, z0, z1);
     casts.push({ clear: [x0 - R, x1 + R, z0 - R, z1 + R] });
   }
+  await rest();
   /* Trodden earth where people and carts go: the yard of the silo, round the hut and the mills, before the stop. */
   const DUST = { tint: '#ffe9c4', size: 6.4, worn: 4.4 };
   lay(-88, -67, -50, -26.4, G + .004, 'gravel', DUST); lay(HUT.x - 4.2, HUT.x + 3.2, 9.9, 16.4, G + .004, 'gravel', DUST); for (const m of MILLS) lay(m.x - 3.6, m.x + 3.6, m.z - 3.6, m.z + 3.6, G + .004, 'gravel', DUST);
@@ -217,6 +222,7 @@ export async function createRoom(game) {
   band([[40, 57.6], [40, 19.2]], 3.6, G + .008, 'road', { size: 3.2 }); lay(33, 47.8, 14.6, 19.2, G + .011, 'pave', { size: 1.8 }); band([[40, 14.6], [40, 10.2]], 3, G + .014, 'pave', { size: 1.8 });
   band([[21.6, ROAD], [-72, ROAD]], 3, G + .008, 'road', { size: 3.2 }); band(PATH, 2.2, G + .009, 'road', { size: 3.2 }); band([[-77.6, -27], [-77.6, 1.4]], 2.2, G + .009, 'road', { size: 3.2 });
   band([[-24, 9.4], [-24, 20.4]], 1.8, G + .009, 'road', { size: 3.2 }); band([[14.4, -22.6], ...MILLWAY.slice(1)], 1.8, G + .009, 'road', { size: 3.2 });
+  await rest();
   /* The railway: sleepers in ballast, and two rails that shine all the way to the sun. Over the ditch there is nothing between them. */
   const irons = (x0, x1) => { for (const z of [-.72, .72]) for (let a = x0; a < x1; a += 28) { const c = Math.min(x1, a + 28); b.add(block(a, c, G + .02, G + .06, LINE + z - .05, LINE + z + .05, { size: 0, skip: 'yYxX' }), mat.plain, { tint: '#7a5a4c' }); lay(a, c, LINE + z - .065, LINE + z + .065, G + .061, 'plain', { tint: '#fff1b8', lit: false }); } };
   const bed = (x0, x1) => band([[x0, LINE], [x1, LINE]], 3.4, G + .02, 'track');
@@ -224,12 +230,14 @@ export async function createRoom(game) {
   { const rails = SIDING.map(([x, z], i) => { const [ax, az] = SIDING[Math.max(0, i - 1)], [bx, bz] = SIDING[Math.min(SIDING.length - 1, i + 1)], l = Math.hypot(bx - ax, bz - az); return [x, z, -(bz - az) / l, (bx - ax) / l]; }); band(SIDING, 3.4, G + .015, 'track'); for (const s of [-.72, .72]) band(rails.map(([x, z, nx, nz]) => [x + nx * s, z + nz * s]), .13, G + .055, 'plain', { tint: '#fff1b8', lit: false }); }
   put(T.trestle(W0 - .5, W1 + .5, G - WET + .3), 0, G + .02, LINE); for (const [x, s] of [[W1, 1], [W0, -1]]) for (const z of [LINE - 1.9, LINE + 1.9]) b.add(block(x - .35, x + .35, G - .7, G + .5, z - .28, z + .28, { size: 1.6, skip: 'y' }), mat.stone, { tint: '#e2cfb4', line: true });
   put(T.buffer(), 66.3, G, LINE); put(T.buffer(), SIDING.at(-1)[0] - .4, G, SIDING.at(-1)[1] - .7, .56);
+  await rest();
   /* The canal in the south with its wall of stone, which leaves the mouths of the ditch open. Its water is the bay's (land/country.js), the same from here and from the village, and it ends where that says: 79.6 of the country. */
   for (const [a, c] of [[-FAR, W0], [W1, E0], [E1, 79.6 - OFF.x]]) b.add(block(a, c, -.4, G, EDGE.south - .4, EDGE.south, { size: 1.6, skip: 'yY' }), mat.stone, { tint: '#d2b99c' });
   const canal = { barrier: 'canal', cam: false }, ditch = { barrier: 'ditch', cam: false };
   solids.push(box(-FAR, BRIDGE.x0, EDGE.south - .5, EDGE.south, G, G + 4, canal), box(BRIDGE.x1, FAR, EDGE.south - .5, EDGE.south, G, G + 4, canal),
     box(BRIDGE.x0 - .4, BRIDGE.x0, EDGE.south - .5, BRIDGE.z1, G, G + 4, hide), box(BRIDGE.x1, BRIDGE.x1 + .4, EDGE.south - .5, BRIDGE.z1, G, G + 4, hide), box(BRIDGE.x0, BRIDGE.x1, BRIDGE.z1, BRIDGE.z1 + .4, G, G + 4, hide),
     box(W1 - .5, W1, N0, .8, G, G + 4, ditch), box(W1 - .5, W1, .8, 7.4, G, G + 4, { barrier: 'rails', cam: false }), box(W1 - .5, W1, 7.4, EDGE.south, G, G + 4, ditch), box(W0, E1, N1 - .5, N1, G, G + 4, ditch), box(E0, E0 + .5, N0, EDGE.south, G, G + 4, ditch));
+  await rest();
   /* The bridge is the village's. Here stands one like it, for whoever comes when the village is not there. */
   const twice = []; { const g = thing(T.bridge(BRIDGE.x0, BRIDGE.x1, EDGE.south, 68), 0, G, 0); g.name = 'the bridge of the coast'; twice.push(g); }
 
