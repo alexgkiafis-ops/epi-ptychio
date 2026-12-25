@@ -61,7 +61,9 @@ const DULL = new THREE.Color('#5a5370'), CLEAR = new THREE.Color('#ffffff');   /
 
 export function createStacker(game, machine, { y = 0, pile: place = null, post, see = [], also = [], on = {}, silent = false, legend = false } = {}) {
   const theirs = !!place?.push, pile = place === null ? { ...nothing, items: [] } : theirs ? place : createPile(game, { id: machine.id, y, face: (machine.face ?? Math.PI) + Math.PI, silent, ...place });
-  const top = pile.where, ids = machine.moves.map((_, i) => key(i)), plan = createPlan({ ...machine, alphabet: ids, miss: [] }, { y, post: post === undefined ? machine.post : post, see: [...see, ...top ? [0, top.y - y - .7].map(up => ({ x: top.x, z: top.z, up })) : []], also: also.map(f => f.plan) });
+  /* The pile belongs into the picture as much as the discs: its foot is read with them, and the first things on it are not cut off. */
+  const at = pile.where, face = machine.face ?? Math.PI, foot = at ? [-.8, .8].map(d => [(at.z * Math.sin(face) - at.x * Math.cos(face)) + d, -(at.x * Math.sin(face) + at.z * Math.cos(face)) + .5, ['pile']]) : [];
+  const ids = machine.moves.map((_, i) => key(i)), plan = createPlan({ ...machine, alphabet: ids, miss: [] }, { y, post: post === undefined ? machine.post : post, see: [...see, ...at ? [{ x: at.x, z: at.z, up: Math.min(2.2, at.y - y - .7) }] : []], also: [...also.map(f => f.plan), { marks: foot }] });
   const { r, states } = plan, s = Math.max(plan.s, .6), room = Math.min(...machine.moves.map(([p, , , q]) => p === q ? Infinity : (plan.way(p, q)?.length ?? Infinity) - .75 * plan.size.head.long));   /* most of the point of an arrow is seen beside its plate */
   const size = { w: 3 * Math.max(SMALL * s, Math.min(CELL * s, room / 3)), h: HIGH * s }, plates = cellplan(plan, machine.moves, size), look = createLook(game, plan), view = createView(game, plan);
   const tell = (what, ...e) => on[what]?.(...e), noise = (what, at, o) => { if (!silent) game.sound?.(what, { ...at && { x: at.x, z: at.z }, ...o }); };
