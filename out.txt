@@ -1,0 +1,27 @@
+    4.4 s  travel k25/plain         k25/plain, at 40, 62.6
+           ▶ Μίλα στη γιαγιά σου, δίπλα στα δέντρα
+           ▶ (no goal)
+           → k25/plain
+           ▶ Πήγαινε στον σταθμό
+    5.6 s  wait 1.2
+    5.6 s  shot 0-arrive            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\0-arrive.png   164 objects, 23148 triangles
+    5.7 s  warp -95, 5, 4.71        k25/plain, at -95, 5
+    6.1 s  look 270, 2
+    7.1 s  wait 1
+    7.1 s  shot w-far               C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\w-far.png   51 objects, 12725 triangles
+    7.2 s  warp -30, 7, 4.71        k25/plain, at -30, 7
+    7.6 s  look 270, 3
+    8.6 s  wait 1
+    8.6 s  shot w-mid               C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\w-mid.png   101 objects, 17057 triangles
+    8.7 s  warp 30, 7.6, 4.71       k25/plain, at 30, 7.6
+    9.1 s  look 270, 4
+           ▶ Μίλα στη Λένα, στην αποβάθρα
+   10.1 s  wait 1
+   10.1 s  shot w-plat              C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\w-plat.png   157 objects, 24683 triangles
+   10.2 s  warp 40, 60, 0           k25/plain, at 40, 60
+   10.6 s  look 0, 4
+   11.6 s  wait 1
+           ▶ Πήγαινε στον σταθμό
+   11.6 s  shot back                C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\back.png   43 objects, 12715 triangles
+
+Done in 20.5 s, 1023 MB.
