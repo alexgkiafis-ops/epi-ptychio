@@ -708,8 +708,11 @@
 /* ---------- In the game: the same sheet on the dark desk ---------- */
 /* The desk has the whole window and scrolls. It is as dark as the desks of the game and one cannot see through it. */
 .vivlio-desk{position:absolute;inset:0;z-index:8;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#6b5434 transparent;
-  padding:0 max(.5rem,env(safe-area-inset-right)) 1.2rem max(.5rem,env(safe-area-inset-left));background:#20150a;text-align:left;pointer-events:auto;will-change:transform}
-.vivlio.in-game{--size:max(17px,1.22rem);--head:2.9em;width:min(100%,54em);min-height:calc(100% - .8em);margin:0 auto;box-shadow:0 0 0 .34em var(--cloth-fill),.5em .6em 0 .34em rgba(0,0,0,.4)}
+  padding:0 max(.5rem,env(safe-area-inset-right)) 0 max(.5rem,env(safe-area-inset-left));background:#20150a;text-align:left;pointer-events:auto;will-change:transform}
+/* clip: on a low window the bar slides out under the lower edge, and that made the desk longer than the sheet. */
+.vivlio.in-game{--size:max(17px,1.22rem);--head:2.9em;width:min(100%,54em);min-height:100%;margin:0 auto;overflow-y:clip;box-shadow:0 0 0 .34em var(--cloth-fill),.5em .6em 0 .34em rgba(0,0,0,.4)}
+/* Where there is room one sees the desk under the end of the sheet. It is the margin of the sheet and not room inside the desk: the bar under the thumb would stay that far from the lower edge. */
+@media (min-width:621px) and (min-height:481px){.vivlio.in-game{min-height:calc(100% - 2rem);margin-bottom:1.2rem}}
 /* Its head carries the red edge of the sheet at its sides, so that the sheet does not seem to pass behind it. */
 .vivlio.in-game .running{box-shadow:-.34em 0 0 var(--cloth-fill),.34em 0 0 var(--cloth-fill)}
 /* One press goes back to the game: the only yellow thing in the head, and as high as its neighbours, so that the whole of it is in there. */
@@ -718,6 +721,7 @@
 /* A low window (a phone on its side, a small window of the game): the head gets thinner and so does the bar under the thumb. */
 @media (max-height:480px){
   .vivlio,.vivlio.in-game{--head:2.5em}
+  .vivlio .running .to-game{--b-drop:0em}
   .vivlio .thumb{padding-block:.3em calc(.3em + env(safe-area-inset-bottom))}
   .vivlio .thumb a{--b-min:2.4em}
   .vivlio .head{padding-top:1.3em}
