@@ -56,8 +56,8 @@
                                                      top of the seat. Without it he stands on his own feet afterwards → a promise
      dress()                                         the whole place as stands(mem) has it, at once
      walks                                           send(), seen() … of src/game/walks.js
-     views                                           pictures that more than one needs: cable (the cabins over the rocks, and the Tower behind), gate (the wagonette in the only opening), gap (the opening of the
-                                                     bridge, from where one writes), below (bridge and station, from the first terrace)
+     views                                           pictures that more than one needs: cable (its station up on the rock, and the Tower behind), gate (the wagonette in the only opening), gap (the first opening of the
+                                                     bridge), second (the other one), below (bridge and station, from the first terrace)
      pause(secs)                                     so many seconds of the game */
 import { createWalks } from '../../../game/walks.js';
 import { OPEN } from '../../../game/places.js';
@@ -93,8 +93,9 @@ const HEARD = { step: 'step-stone' };
 let onTop = () => false;
 const lies = (w, h) => w > h && h < 480, lower = ({ at, ...shot }, by) => (w, h) => ({ ...shot, at: lies(w, h) ? { ...at, y: at.y + (onTop() ? by : -by) } : at });
 const VIEWS = {
-  cable: lower({ from: { x: 66, y: 4.4, z: -4.4 }, at: { x: -40, y: 19, z: 0 }, across: 26 }, 3), gate: lower({ from: { x: 52, y: 4.6, z: 7 }, at: { x: 40, y: 1, z: 0 }, across: 9 }, 1),
-  gap: lower({ from: { x: 33, y: 5, z: 11 }, at: { x: 20, y: .5, z: 0 }, across: 20 }, 1.5), below: lower({ from: { x: -9.6, y: 13.4, z: 13.6 }, at: { x: 24, y: 0, z: 1 }, across: 30 }, 3)
+  cable: lower({ from: { x: -20, y: 22, z: 32 }, at: { x: -74, y: 30, z: -2 }, across: 24 }, 5), gate: lower({ from: { x: 47.5, y: 3, z: -2.6 }, at: { x: 40.4, y: 1, z: .4 }, across: 7 }, .8), below: lower({ from: { x: -9.6, y: 13.4, z: 13.6 }, at: { x: 24, y: 0, z: 1 }, across: 30 }, 3),
+  /* the bridge always from the north: there one reads it as one walks */
+  gap: lower({ from: { x: 23, y: 5, z: -13 }, at: { x: 20.6, y: .2, z: 0 }, across: 21 }, 1.4), second: lower({ from: { x: 14, y: 4.5, z: -11 }, at: { x: 12.4, y: -.2, z: 0 }, across: 9 }, 1)
 };
 
 /* Every station that is there. */
@@ -108,7 +109,7 @@ export function createPlace(game) {
   /* ---------- People ---------- */
   const person_ = (id, at) => { const { look, ...o } = LOOKS[id]; return game.actor({ id, ...o, model: person(look), ...at, give: .1 }); };
   room.heard = (what, { x, z }) => game.sound(HEARD[what] ?? what, { x, z });
-  const WHO = { granny: game.actor({ ...role('granny'), ...P.granny.station, give: .2 }), driver: person_('driver', P.driver?.platform ?? P.arrive), despo: person_('despo', P.despo.ravine ?? P.despo), stavros: person_('stavros', P.stavros.down ?? P.stavros), mitsos: person_('mitsos', P.mitsos.deck ?? P.mitsos), eleftheria: person_('eleftheria', P.bench ?? P.eleftheria?.deck) }, granny = WHO.granny;
+  const WHO = { granny: game.actor({ ...role('granny'), ...P.granny.station, give: .2 }), driver: person_('driver', P.driver.gate), despo: person_('despo', P.despo.ravine), stavros: person_('stavros', P.stavros.bank), mitsos: person_('mitsos', P.mitsos), eleftheria: person_('eleftheria', P.granny.deck) }, granny = WHO.granny;
   for (const { id, actor } of room.folk ?? []) WHO[id] = actor;   /* those who work here (life.js) */
   const walks = createWalks(game, { world, talks: () => WHO[speaker] ?? null });
 
@@ -319,13 +320,14 @@ export function createPlace(game) {
   function lights() { for (const k of Object.keys(lit(mem))) if (!shared.lit?.[k]) { shared.lit = { ...shared.lit, [k]: true }; keep(); } }
 
   /* ---------- Who stands where ---------- */
-  const STONE = { on: true }, HOME = { mitsos: P.mitsos.deck ?? P.mitsos, eleftheria: { seat: .45, ...P.bench ?? P.eleftheria?.deck } };
+  /* on: he sits on something, y is its top: the stone of the crane, which moves, the bench on the deck, the stairs. GREETS: where the driver is when he gets off the train */
+  const STONE = { on: 'sit' }, HOME = { mitsos: P.mitsos, eleftheria: { ...P.bench, y: P.bench.y + .47, on: 'sit' } }, GREETS = { x: P.arrive.x - 2.9, y: P.arrive.y, z: P.arrive.z + .7, yaw: E }, STEP = { on: 'sit', x: 7.3, y: .62, z: P.stavros.step.z, yaw: E, foot: { x: 8.8, y: 0, z: P.stavros.step.z, yaw: E } };
   /** Where everybody is when no station says anything else. */
   const homes = () => {
     const { ground = 0, step = 0 } = mem, { granny: hers, despo = {}, stavros = {}, driver = {} } = P;
     return {
-      granny: { pile: mem.blocked ? hers.pile : hers.gate, ground: mem.letter ? hers.ground : hers.ravine, crane: step === 1 && !mem.gap ? hers.ravine : hers.board, crossing: mem.crossed ? hers.far : null, rope: mem.mitsos ? hers.deck : null, rule: hers.rule, both: hers.deck, leave: hers.ladder }[id] ?? 'beside', driver: !mem.met || mem.letter ? driver.platform : mem.blocked ? driver.pile : driver.gate, despo: !mem.letter ? despo.ravine : ground < 4 ? despo.ground : mem.crossed ? despo.far : despo.board,
-      stavros: !step ? STONE : step < 3 ? stavros.bank ?? stavros.down : stavros.step, ...HOME
+      granny: { pile: mem.blocked ? hers.pile : hers.gate, ground: mem.letter ? hers.ground : hers.ravine, crane: step === 1 && !mem.gap ? hers.ravine : hers.board, crossing: mem.crossed ? hers.far : null, rope: mem.mitsos ? hers.deck : null, rule: hers.rule, both: hers.deck, leave: hers.ladder }[id] ?? 'beside', driver: !mem.met ? GREETS : mem.letter ? driver.platform : mem.blocked ? driver.pile : driver.gate, despo: !mem.letter ? despo.ravine : ground < 4 ? despo.ground : mem.crossed ? despo.far : despo.board,
+      stavros: !step ? STONE : step < 3 ? stavros.bank : STEP, ...HOME
     };
   };
   let seamless = false;   /* he has come with the train just now, and she with him */
@@ -340,7 +342,12 @@ export function createPlace(game) {
     for (const who of ['driver', 'despo', 'stavros', 'mitsos', 'eleftheria']) {
       const a = WHO[who], p = to[who];
       if (!p || posts[who] === p || talking && speaker === who && !now) continue;
-      if (p === STONE) { if (now || !room.crane?.seat) continue; posts[who] = p; hops(who, room.crane.seat, { sits: 'sit', now: true }); continue; }   /* when a place opens everybody is put on its floor once: he goes up in the frame after that */
+      if (p.on) {   /* when a place opens everybody is put on its floor once: he sits down in the frame after that. Otherwise he walks there first */
+        if (now) continue;
+        const fresh = !posts[who], seat = p === STONE ? room.crane.seat : p, sits = p.on; posts[who] = p;
+        if (fresh) hops(who, seat, { sits, now: true }); else { a.seat(null); a.pose('idle'); walks.send(a, p.foot, { then: () => hops(who, seat, { sits }) }); }
+        continue;
+      }
       posts[who] = p; const sits = () => { a.seat(p.seat ?? null); a.pose(p.seat ? 'sit' : 'idle'); };
       if (now) { stand(who); a.place(p.x, p.z, p.yaw ?? 0, p.y); sits(); }
       else if (carried.has(who)) hops(who, P[who]?.down ?? p).then(() => a.walk(p.x, p.z, { y: p.y, yaw: p.yaw, through: true })).then(sits);   /* off his stone, and down over the others: for everybody else the bridge is still shut */
@@ -428,7 +435,7 @@ export function createPlace(game) {
   /* ---------- The place ---------- */
   let glint = 0;
   /** Where he goes on, station by station: the points of the place, and a step back from them, so that he sees what it is about. */
-  const AT = () => { const road = { x: 37.4, y: 0, z: 1.4, yaw: -E }, p = { pile: mem.blocked ? P.drawing : null, ground: mem.letter ? P.signS : road, crane: mem.step === 1 && !mem.gap ? road : P.board, crossing: mem.crossed ? P.far : P.edge, rope: mem.mitsos ? P.shelfB : P.far, rule: P.rule, both: P.shelfB, leave: P.ladder }[id]; if (!p) return null; const yaw = p.yaw ?? -E; return { x: p.x - Math.sin(yaw) * 1.2, y: p.y ?? 0, z: p.z - Math.cos(yaw) * 1.2, yaw }; };   /* road: behind the wagonette, as long as it stands at the edge */
+  const AT = () => { const road = { x: 37.4, y: 0, z: 1.4, yaw: -E }, p = { pile: mem.blocked ? P.drawing : null, ground: mem.letter ? P.signS : road, crane: mem.step === 1 && !mem.gap ? road : P.board, crossing: mem.crossed ? P.far : P.edge, rope: mem.mitsos ? P.stand : P.far, rule: P.rule, both: P.stand, leave: P.ladder }[id]; if (!p) return null; const yaw = p.yaw ?? -E; return { x: p.x - Math.sin(yaw) * 1.2, y: p.y ?? 0, z: p.z - Math.cos(yaw) * 1.2, yaw }; };   /* road: behind the wagonette, as long as it stands at the edge */
   return {
     scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' },
     spawn(from) { const p = from === 'k25/plain' ? null : from === 'k25/plateau' ? P.ladder : AT(); return p ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, look: p.yaw } : room.spawn; },
