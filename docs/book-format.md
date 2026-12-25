@@ -5,6 +5,7 @@
 ```sh
 timeout 120 tools/cap.sh 2G node tools/book.mjs check dfa-design    # κάθε λάθος, με γραμμή και τι θα ήταν σωστό
 timeout 120 tools/cap.sh 2G node tools/book.mjs html dfa-design     # μια απλή σελίδα για να το δεις. Λέει πού την έβαλε
+STUDY_FAR=0 tools/turn.sh tools/cap.sh 2G node tools/book.mjs leaves   # στο τέλος, μία φορά: μετράει ξανά τις σελίδες (leaves.json). Αλλιώς αποτυγχάνει το npm test
 ```
 
 Στη θέση του ονόματος μπαίνει και η διαδρομή ενός αρχείου που είναι αλλού. **Έτοιμο είναι όταν το `check` λέει «Όλα στέκουν».** Οι σημειώσεις δεν σε σταματάνε, αλλά διάβασέ τες. Ολόκληρο κεφάλαιο με ένα από όλα: `src/courses/k25/book/00-dokimi.md`.

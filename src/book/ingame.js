@@ -2,37 +2,43 @@
    It lies in the bag that grandma gives him, in the yard or in the village (src/content/bag.js). So whoever has the bag has the book, also from an older save.
 
      hasTheBook()            has he got it?
-     openAt(game, station)   lays it over the game at the page of that station (stations.js). Without one: at the chapter for what he has before him, the first time he opens it
-                             there, and after that where he was reading. The game stands still behind it and is not drawn, and Esc, «Πίσω» or the back button of a phone goes
-                             straight back to where he stood: into the game, the menu or the notebook. → false if it stays shut: he has none, or he is between
-                             two places. B is this, everywhere (src/main.js), and so are B on a slip and the little book beside the button for the pause (src/ui/ui.js)
+     openAt(game, station)   he takes it out, open at the page of that station (stations.js). Without one: the very first time at its title, then at the chapter for what he has before
+                             him, the first time he opens it there, and after that at the very page where he was reading. The game stands still, and no menu comes. Where he can he
+                             sits down with it, and the lens goes round behind him and down to the pages (lap.js). Where he cannot, he reads as he is, and they come over the last
+                             picture. Out of the menu and the notebook it is the same: they go, and he takes it out where he stands, open where he was reading (the user, 25/12/2026:
+                             «the animation should play when I select the book from the menu too»). Esc, B, «Κλείσε» or the back button of a phone puts it away: he gets up, and
+                             the game goes on.
+                             On the way there and back Esc, Enter, Space, B, a press anywhere and «Παράλειψη ›» go to the end at once.
+                             → false if it stays shut: he has none, or he is between two places. B is this, everywhere (src/main.js), and so are B on a slip and the little book
+                             beside the button for the pause (src/ui/ui.js)
      tellPage(game, station) a small slip «Στο βιβλίο: …». It waits until nobody speaks, and goes by itself after nine seconds. Whoever begins to speak sends it
                              away, and it comes back afterwards if there was no time to read it
      attach(game)            once, from src/main.js: the card that says he has it and which key opens it, once for everybody, also for whoever comes with an older save; a slip at
                              each station of BY_ITSELF; and the little book on the screen as long as he has it
-     fromMenu(sound)         the same book over the menu or the notebook, where he was reading. sound(name): 'page', 'back'
      mine()                  what they say of it: { at: { chapter, section } | null, read, chapters, solved, problems, lived }, or null as long as he has none. Before the list of
                              the chapters has come it is only { at, waits: true }, and onChange tells when it is there
      onChange(f)             f() when the list has come, and each time the book was closed: something may have been read
      counts(chapters, keep, lived)   those numbers, from any list. For mine() and the tests
      SAYS                    every word of the slips. They stand in docs/script.md as well
-   There is no other way to it (user, 25/12/2026: «I really only want them to be able to open it inside the game only»). Nothing of it is downloaded with the game: the pages come when he opens it for the first time, and what was made of them is thrown away when he shuts it. */
+   There is no other way to it (user, 25/12/2026: «I really only want them to be able to open it inside the game only»).
+   Nothing of it is downloaded with the game: the book comes a little after he has got it, a chapter when he opens it, and what was made of the chapters is thrown away when he
+   shuts it. */
 import { hasBag } from '../content/bag.js';
 import { slip } from '../ui/books.js';
 import { maths } from '../ui/maths.js';
-import { fence } from './fence.js';
-import { close, open, opened } from './index.js';
-import { keep } from './keep.js';
+import { open, soon } from './index.js';
+import { keep, parse } from './keep.js';
 import { lived } from './lived.js';
 import { BY_ITSELF, around, page } from './stations.js';
 
 /* Under a title: [with keys, under a finger]. */
 export const SAYS = {
-  title: 'Το βιβλίο της Κ25', page: 'Στο βιβλίο:', opens: 'Ανοίγει…',
+  title: 'Το βιβλίο της Κ25', page: 'Στο βιβλίο:',
   got: ['Άνοιξέ το, τώρα ή όποτε θέλεις.', 'Άγγιξέ το για να ανοίξει. Αλλιώς πάτα το μικρό κόκκινο βιβλίο, πάνω δεξιά.'],
-  there: ['Άνοιξέ το σε αυτή τη σελίδα.', 'Άγγιξέ το για να ανοίξει εκεί.']
+  there: ['Άνοιξέ το σε αυτή τη σελίδα.', 'Άγγιξέ το για να ανοίξει εκεί.'],
+  lost: 'Το βιβλίο δεν ήρθε. Μάλλον φταίει το δίκτυο.'   /* he gets up again with nothing in his wings, and says why */
 };
-const STAY = 9000, READ = 4000, CALM = 600, TICK = 200;   /* ms a slip stays, after which it has been read, of silence before it comes, between two looks */
+const STAY = 9000, READ = 4000, CALM = 600, TICK = 200, AHEAD = 4000, STILL = 800;   /* ms a slip stays, after which it has been read, of silence before it comes, between two looks, after which the book is fetched once he has it, and that he has stood when it is made ready */
 const ui = () => document.getElementById('ui');
 
 export const hasTheBook = hasBag;
@@ -47,7 +53,7 @@ let list = null, coming = null;
 const chapters = () => coming ??= import('./library.js').then(m => list = m.CHAPTERS).catch(e => { coming = null; throw e; });
 
 export function counts(all, keep, lived) {
-  const [id = '', section = ''] = keep.at().split(/[#/]/), here = all.find(c => c.id === id), hard = c => c.problems.filter(p => p.kind === 'problem'), sum = f => all.reduce((n, c) => n + f(c), 0);
+  const { id, at: section } = parse(keep.at()), here = all.find(c => c.id === id), hard = c => c.problems.filter(p => p.kind === 'problem'), sum = f => all.reduce((n, c) => n + f(c), 0);
   return {
     at: here ? { chapter: `${here.number} · ${here.short}`, section: here.sections.find(s => s.id === section)?.title ?? '' } : null,
     chapters: all.length, read: sum(c => { const got = keep.read(c.id); return +(got.size > 0 && c.sections.every(s => got.has(s.id))); }),
@@ -63,47 +69,79 @@ export function mine() {
 }
 
 /* ---------- Open and shut ---------- */
-/** Over whatever is there. What lies under it hears no key and cannot be reached with Tab until it is gone. data-reader: the notebook leaves the keys alone (src/ui/book.js). */
-let lies = null;   /* the time it lies there now, from the press that opened it, or null */
-function lay(at, { sound, shut, left = '' }) {
-  if (lies) { if (opened()) open(at); return; }
-  const mine = lies = {};
-  const root = ui(), under = [...root.children].filter(e => !e.inert), was = document.activeElement;
-  offer?.(); root.dataset.reader = ''; for (const e of under) e.inert = true;
-  /* Until it has come there is paper, not the menu of the pause. */
-  const cover = document.createElement('div');
-  cover.className = 'tome-wait'; cover.innerHTML = `<i class="seal" aria-hidden="true"></i><p role="status">${SAYS.opens}</p>`; root.append(cover);
-  /* The back button of a phone shuts the book and not the game. Its step in the history stays for the next time: to take it away again would be one more step back. */
-  const step = () => { if (opened()) close(); else back(); };
-  if (!history.state?.vivlio) history.pushState({ ...history.state, vivlio: 1 }, '');
-  addEventListener('popstate', step);
-  const back = () => {
-    if (lies !== mine) return;
-    lies = null; removeEventListener('keydown', wait, true); removeEventListener('popstate', step); cover.remove();
-    delete root.dataset.reader; for (const e of under) e.inert = false;
-    if (was?.isConnected) was.focus({ preventScroll: true });
-    shut(); tell();
+/* What one may press while he sits down and while he gets up again: these go to the end at once, as a click does and the button «Παράλειψη ›». The others do nothing. */
+const SKIPS = ['Escape', 'Enter', 'Space', 'KeyB'], LAST = 300;   /* ms he waits for a picture of the pages when he shuts the book. After that the one before will do */
+const sleep = ms => new Promise(ok => setTimeout(ok, ms));
+/** While it comes and while it goes nobody but this hears a key or a press. skip(): he does not want to wait. → off() */
+function guard(skip, films) {
+  const button = films && Object.assign(document.createElement('button'), { type: 'button', className: 'lap-skip', textContent: 'Παράλειψη ›' }); let down = false;
+  const key = e => { if (SKIPS.includes(e.code)) { e.preventDefault(); if (!e.repeat) skip(e); } if (e.key !== 'Tab') e.stopImmediatePropagation(); };
+  /* A press is a finger that lands and leaves again: over the picture of the game no click follows it. The one that opened the book has landed before (ui.js), and its leaving is no
+     press. A click that does follow is for nobody: the pages may be there by then. */
+  const press = e => {
+    if (down || !/up|cancel/.test(e.type)) e.stopPropagation();   /* the little red book has to hear that the finger has left it */
+    if (e.type === 'pointerdown') down = true; else if (e.type === 'pointercancel') down = false;
+    else if (e.type === 'click') { e.preventDefault(); if (films && !e.detail) skip(e); }   /* no finger and no mouse: whoever has the screen read to him */
+    else if (down) { down = false; if (films) { swallow(); skip(e); } }
   };
-  /* The first time it is on its way for a moment. Until it is there no key does anything behind it, and Esc calls it off. */
-  const wait = e => { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); if (opened()) close(); else back(); } };
-  addEventListener('keydown', wait, true);
-  looks().then(() => { if (lies !== mine) return; fence(); return open(at, { sound, shut: back, left }); }).then(() => { removeEventListener('keydown', wait, true); cover.remove(); }, e => { console.error(e); back(); });
+  const TYPES = ['pointerdown', 'pointerup', 'pointercancel', 'click'];
+  addEventListener('keydown', key, true); for (const t of TYPES) addEventListener(t, press, true);
+  if (button) ui().append(button);
+  return () => { removeEventListener('keydown', key, true); for (const t of TYPES) removeEventListener(t, press, true); if (button) { button.classList.add('done'); setTimeout(() => button.remove(), 320); } };
 }
-/** It is never shown before its style sheets are there, and never without the fence round it (fence.js). */
-const looks = () => import('./looks.js');
-export const fromMenu = sound => lay('', { sound, shut: () => sound('back') });
+/** The click that belongs to the press that has just ended, if one comes. */
+function swallow() {
+  const none = e => { e.stopPropagation(); e.preventDefault(); done(); }, done = () => { removeEventListener('click', none, true); removeEventListener('pointerdown', done, true); clearTimeout(clock); }, clock = setTimeout(done, 500);
+  addEventListener('click', none, true); addEventListener('pointerdown', done, true);
+}
+
+/** Out of the bag, over whatever is there. sit(o) → { sits, skip(), up(canvas) → Promise, paint?(canvas) } of game.read(): where he walks about. It is called at once, before anything is
+    waited for, so no menu can come in between, and one that is there goes.
+    The pages are laid out while he sits down, and appear (show) when the paper of the book in his wings lies exactly where theirs is (held.js, paper()). canvas: a picture of the pages for
+    that paper, so that the one goes over into the other. */
+let lies = null;   /* the time he holds it now, { phase: 'comes' | 'open' | 'goes', book }, or null */
+function lay(at, { sound, shut, sit, lost, left = '', start = '' }) {
+  if (lies) { if (lies.phase === 'open') lies.book.go(at); return; }
+  const me = { phase: 'comes', book: null }; let off = null, painted = null, hurry = false;
+  const show = () => {
+    if (lies !== me || me.phase !== 'comes' || !me.book) return;
+    me.phase = 'open'; off(); ui().dataset.lap = 'open'; ui().removeAttribute('data-tome-comes'); me.book.show(); sound('page');
+  };
+  const end = () => { off(); lies = null; ui().removeAttribute('data-lap'); shut(); tell(); if (me.lost) lost(); };
+  /** He shuts it, or it never came. */
+  async function back() {
+    if (lies !== me || me.phase === 'goes') return;
+    const seen = me.phase === 'open'; if (!seen) off();
+    me.phase = 'goes'; hurry = false; ui().removeAttribute('data-tome-comes');
+    off = guard(() => { hurry = true; sat.skip(); }, sat.sits); ui().dataset.lap = 'goes';
+    const last = seen && sat.sits ? await Promise.race([me.book.picture(), sleep(LAST)]) ?? painted : null;
+    const up = sat.up(last); if (hurry) sat.skip();
+    me.book?.hide(); await up; end();
+  }
+  const sat = sit({ pages: () => me.book?.paper() ?? null, show }); lies = me;
+  /* A chapter that never comes, over a bad line, must not hold him: a second Esc calls it off, and where there is nothing to skip the first. */
+  off = guard(e => { if (sat.sits && !hurry) { hurry = true; sat.skip(); } else if (e.code === 'Escape') back(); }, sat.sits);
+  ui().setAttribute('data-tome-comes', ''); ui().dataset.lap = 'comes';   /* the little red book is lit meanwhile (bookcard.css) */
+  offer?.();
+  open({ at, start, left, sound, shut: back }).then(async book => {
+    if (lies !== me || me.phase !== 'comes') return book.hide();
+    me.book = book; await book.ready;
+    if (!sat.sits) return show();
+    painted = await book.picture(); if (lies === me && painted) sat.paint(painted);
+  }).catch(e => { console.error(e); me.lost = true; back(); });
+}
 
 /** He walks about, and nobody speaks to him, asks him anything or plays a scene. */
 const free = game => game.mode === 'play' && !game.ui.saying && !game.ui.asking;
 export function openAt(game, station = '') {
   if (!hasTheBook()) return false;
   if (game.ui.listening) game.ui.unsaid();   /* the page of what was said is put away first, and it may lie over the game or the menu */
-  const sound = n => game.sound(n);
-  if (game.mode === 'menu') { lay(page(station), { sound, shut: () => sound('back') }); return true; }
-  if (game.mode !== 'play' && game.mode !== 'scene') return false;
-  const here = station || around(game.name, game.place?.probe?.area), at = station || here !== keep.from() ? page(here) : '', was = keep.at();
-  if (here) keep.come(here);
-  game.pause(); lay(at, { sound, shut: () => game.resume(), left: at && was.split('#')[0] !== at.split('#')[0] ? was : '' });
+  const menu = game.mode === 'menu';   /* there it says «Συνέχισε από: …», and that is where it opens */
+  if (!menu && !lies && game.mode !== 'play' && game.mode !== 'scene') return false;
+  /* The very first time it opens at its title, and «Άρχισε το διάβασμα» leads to the chapter for what he has before him. */
+  const here = station || around(game.name, game.place?.probe?.area), was = keep.at(), at = station || was && !menu && here !== keep.from() ? page(here) : '';
+  if (here && !menu) keep.come(here);
+  lay(at, { sound: n => game.sound(n), start: page(here), sit: o => game.read(o), shut: () => game.resume(), lost: () => game.say({ text: SAYS.lost }), left: at && was.split('#')[0] !== at.split('#')[0] ? was : '' });
   return true;
 }
 
@@ -132,10 +170,13 @@ export function tellPage(game, station) {
 
 export function attach(game) {
   const { won } = game, button = ui().querySelector('.tomekey');
+  /* Made ready while nothing moves that he looks at: before he begins, in the pause, while a line waits for him, or when he has stood still for a moment. */
+  let still = 0; const quiet = () => ['title', 'menu'].includes(game.mode) || still >= STILL && (game.mode === 'play' || !!game.ui.waiting);
+  const fetched = setInterval(() => { if (hasTheBook()) { clearInterval(fetched); setTimeout(() => soon({ quiet, busy: () => game.pace?.rest(1.5) }), AHEAD); } }, TICK);
   game.won = (ids, o) => { const r = won(ids, o), station = BY_ITSELF[`${game.name}/${o?.spot}`]; if (station) tellPage(game, station); return r; };
   let told = false;   /* he has seen the card, or it is on its way */
   const look = () => {
-    const his = hasTheBook();
+    const his = hasTheBook(); still = (game.motor?.speed ?? 0) < .05 ? still + TICK : 0;
     if (button && button.hidden === his) { button.hidden = !his; ui().toggleAttribute('data-tome', his); }
     if (!his || keep.card()) told = his;
     else if (!told) { told = true; present(game, SAYS.title, '', SAYS.got, seen => { if (seen) keep.carded(); else told = false; }); }

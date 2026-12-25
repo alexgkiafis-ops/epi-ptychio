@@ -7,6 +7,7 @@
      game.progress(course) { saved, seats, bar }, the same object until something in it changes
      game.again()          the room the player is in forgets what was done in it and begins as on arrival: restart() of the place
      game.leave()          out of it: to `leave` of the place, else through its exit, else to the classroom of its course or the yard
+     game.read({ pages, show })   he takes his book out: the game stands still, without its menu, and where he can he sits down with it (src/book/lap.js, src/book/ingame.js)
      game.audio, game.ui   as they are
      game.board(way | null)   somebody carries the player: way.tick(dt) → { x, y, z, yaw, ground } says every frame where he sits, or null when it is over,
                            ground: how low the camera may go,
@@ -29,6 +30,7 @@ import { LIGHT, createView } from './engine/view.js';
 import { createWriting } from './engine/writing.js';
 import { createAudio } from './audio/audio.js';
 import { attach, openAt } from './book/ingame.js';
+import { createLap } from './book/lap.js';
 import { createHero } from './game/hero.js';
 import { createStove, gap, shift } from './game/next.js';
 import { COURSES, PLACES, entrance, keeper, resumeAt, unlisted, wakes, ways } from './game/places.js';
@@ -40,6 +42,7 @@ import { wear } from './content/bag.js';
 import { createActor } from './people/actor.js';
 import { createHeading } from './engine/heading.js';
 import { footing, route } from './people/steer.js';
+import { playerStyle } from './player/plumage.js';
 import { avatar } from './player/avatar.js';
 import { RUN, drive, freeze, motor } from './player/motor.js';
 import { createUI } from './ui/ui.js';
@@ -62,10 +65,10 @@ function arrive() {
 async function start() {
   if (import.meta.env.DEV) Object.assign(PLACES, unlisted(import.meta.glob('./courses/*/*/index.js')), (await import('./game/dev.js')).PLACES);
   arrive();
-  const view = createView(picture), audio = createAudio(), pigeon = avatar(), lens = createLens();
+  const view = createView(picture), audio = createAudio(), pigeon = avatar(playerStyle()), lens = createLens();
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const game = { time: 0, spot: null, about: null, jump: false, log: [] };
-  /* state: title, play, menu or travel. here: the place the player is in, see belong(). */
+  /* state: title, play, menu, read or travel. here: the place the player is in, see belong(). */
   let state = 'title', here = null, m = null, cam = null;
   audio.levels(settings);
 
@@ -515,8 +518,18 @@ async function start() {
     state = 'menu'; progress.kept();   /* also what he was about to do: a browser that is put away may never come back */
     input.clear(); input.unlock(); ui.room(out()); ui.menu(settings); audio.pause();
   }
+  /** He takes his book out (src/book/ingame.js): the game stands still as behind the menu, but no menu comes. Where he can, he sits down with it (src/book/lap.js), and
+      o says where the pages are and when they appear. → { sits, paint(canvas), skip(), up(canvas) → Promise }: paint and up take a picture of the pages for his book, skip goes to the end of
+      the way there or back, up() is the way back to his feet, and after it resume(). null: the game does not stand.
+      Out of the pause, or the notebook that lies on it, it is the same: they go, and he takes it out where he stands («the animation should play when I select the book from the menu too»). */
+  function read(o) {
+    if (state === 'menu') { direct = false; ui.play(); } else if (state === 'play') { progress.kept(); input.clear(); input.unlock(); audio.pause(); } else return null;
+    state = 'read';
+    const sits = !stage.holds && !trip && lap.begin({ world: here.place.world, m, eye: lens.eye, cut: calm.matches || pace.step === 'low', ...o });
+    return { sits, paint: canvas => { if (sits) lap.paint(canvas); }, skip: () => lap.skip(), up: canvas => lap.up(canvas) };
+  }
   function resume() {
-    if (state !== 'menu') return;
+    if (state !== 'menu' && state !== 'read') return;
     /* Where nothing is kept and nothing can be carried over either, the old places are better than an empty progress. */
     if (stale) return void ui.curtain(true).then(() => { if (!save.trouble || carry()) return location.reload(); stale = false; ui.curtain(false); resume(); });
     state = 'play'; direct = false;
@@ -672,7 +685,7 @@ async function start() {
     }
     return best;
   }
-  const pace = Object.assign(createPace({ show: step => view.setLines(LINES[step]), cost, back() { settings.lines = 'auto'; keep(); } }), {
+  const pace = Object.assign(createPace({ show: step => view.setLines(LINES[step]), cost, back() { settings.lines = 'auto'; settings.slow++; keep(); }, fine() { if (settings.slow) { settings.slow = 0; keep(); } } }), {
     fps: 0, count: 0, span: 0,
     /** The number at the top left (F3). */
     beat(dt) {
@@ -682,7 +695,7 @@ async function start() {
   });
 
   /* ---------- One step ---------- */
-  const hero = createHero({ motor: () => m, avatar: pigeon });
+  const hero = createHero({ motor: () => m, avatar: pigeon }), lap = createLap({ view, picture, avatar: pigeon });
   const who = { x: 0, y: 0, z: 0, yaw: 0, moving: false, wx: 0, wz: 0 }, want = { x: 0, z: 0, jump: false }, to = {};
   const heading = createHeading();   /* a key that is held keeps its direction while the picture changes */
   let fixed = null;   /* a frame that stands still: { from, at, across } */
@@ -779,6 +792,17 @@ async function start() {
     rest();
   }
 
+  /** He sits down with his book, or gets up again. Meanwhile the sea and the people go on, and nothing else: no place is asked whether something is to happen. While he reads all of it
+      stands still, unless the window changes. → is there a new picture? */
+  function reads(dt) {
+    if (lap.going) {
+      game.time += dt;
+      try { here.place.alive?.(dt, game.time, who); } catch (e) { fault(e); }
+      for (let i = here.actors.length; i--;) here.actors[i]?.update(dt, game.time, who);
+    }
+    return lap.step(dt);
+  }
+
   /* ---------- What a place gets ---------- */
   const glow = Object.assign(document.createElement('div'), { ariaHidden: 'true' });
   glow.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0';
@@ -793,7 +817,7 @@ async function start() {
     mem: { get: () => here.game.mem }, shared: { get: () => here.game.shared }
   });
   Object.assign(game, {
-    hero, say, travel, frame, use, keys, quiet, goal, again, leave, audio, ui, view, breathe, prepare,
+    hero, say, travel, frame, use, keys, quiet, goal, again, leave, audio, ui, view, breathe, prepare, read,
     near: name => !!waits[name]?.done, board(way) { trip = way; },
     region, resume: course => course ? travel(into(course)) : resume(),
     fetch(to) { if (to.includes('/')) return rooms.fetch(to); progress.study(to); rooms.fetch(into(to)); },
@@ -822,6 +846,7 @@ async function start() {
     requestAnimationFrame(tick);
     const dt = (now - last) / 1000;
     last = now;
+    if (state === 'read') { if (!game.held && (reads(Math.max(0, Math.min(.1, dt))) || dirty)) { dirty = false; lap.draw(here.place.scene); } return; }
     if (game.held || state === 'menu' && !dirty) return; /* a still picture costs nothing */
     if (state !== 'menu') { step(Math.max(0, Math.min(.1, dt))); pace.beat(dt); pace.tick(dt); }
     dirty = false;
@@ -838,7 +863,7 @@ async function start() {
     warp(x, z, yaw = 0, pitch, y = footing(here.place.world, x, z, m.body.r, 0, m.body.h)) { stand({ x, y, z, yaw }); if (pitch !== undefined) { cam.pitch = pitch; track(cam, here.place.world, feel(), 0, true); } ui.settle(); },
     async showSolids() { here.place.scene.add((await import('./debug.js')).outlines(here.place.world.solids)); },
     /** Advance by hand while game.held is true. */
-    step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) step(dt); view.draw(here.place.scene); },
+    step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) if (state === 'read') reads(dt); else step(dt); lap.draw(here.place.scene); }, lap,
     bench: Object.assign(async secs => (await import('./bench.js')).run(game, secs), { tools: () => import('./bench.js') })
   });
   attach(game);

@@ -64,7 +64,7 @@
      book(model | null, tab)   open the notebook on 'notes' or 'progress', show new numbers in it, or close it
      reading          true while the notebook is open. Its keys are its own (book.js): the game never sees Esc then.
                       The menu prints N on the notebook's button, the key that src/engine/input.js gives it.
-                      Whatever has data-vivlio on it, here or in the notebook, opens the book of the course (src/book/ingame.js), which lies over both
+                      Whatever has data-vivlio on it, here or in the notebook, opens the book of the course (src/book/ingame.js): both go, and he takes it out where he stands
      curtain(down)    cover or uncover the picture, for going through doors. Returns a promise.
      muted(yes)       sound is off (key M): show it in the HUD. A finger turns it back on there.
      fps(n)           show the number, or null to hide it
@@ -98,7 +98,7 @@
      on.reset()       «Σβήσ’ τα όλα» was held down to the end
      on.again()   on.leave()   the two rows of ui.room() were pressed. The game closes the menu itself */
 import { STICK, TITLE } from '../config.js';
-import { fromMenu, mine, onChange } from '../book/ingame.js';
+import { mine, onChange } from '../book/ingame.js';
 import { pickFile } from '../game/transfer.js';
 import { createAsk } from './ask.js';
 import { createBook } from './book.js';
@@ -362,7 +362,7 @@ export function createUI(root, on) {
     wanted = null;
   };
   /* The book of the course, from its button on the menu and from the top of «Βιβλία». */
-  root.addEventListener('click', e => { if (!e.target.closest('[data-vivlio]')) return; e.preventDefault(); e.stopPropagation(); fromMenu(on.sound); }, true);
+  root.addEventListener('click', e => { if (!e.target.closest('[data-vivlio]')) return; e.preventDefault(); e.stopPropagation(); on.vivlio?.(); }, true);
   onChange(() => {
     if (root.dataset.screen !== 'menu') return;
     count();

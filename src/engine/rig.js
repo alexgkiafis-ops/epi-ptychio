@@ -1,5 +1,5 @@
 /* A character as one skinned mesh and one outline, so it costs two draw calls however many parts it has.
-   Every part follows exactly one joint. */
+   Every part follows exactly one joint. toon(map): its paint, for a thing that it holds and that has to stand in the same light (src/book/lap.js). */
 import * as THREE from 'three';
 import { atlas, sheet } from './paint.js';
 import { placed } from './shapes.js';
@@ -16,7 +16,7 @@ steps.generateMipmaps = false;
 /* Where one sun and one light of the sky are all there is, and that is everywhere so far, a dot needs only its picture, its step of light and two colours. three.js asks for a dozen uniforms, and
    without a graphics card each of them costs as much as the picture (steady.js): with the lens close behind him the pigeon alone was an eighth of the whole. */
 const ONE = 'NUM_DIR_LIGHTS == 1 && NUM_POINT_LIGHTS == 0 && NUM_SPOT_LIGHTS == 0 && NUM_HEMI_LIGHTS == 0 && defined(OPAQUE)';
-function toon(map) {
+export function toon(map) {
   const m = new THREE.MeshToonMaterial({ map, gradientMap: steps, fog: false });
   m.onBeforeCompile = s => {
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>

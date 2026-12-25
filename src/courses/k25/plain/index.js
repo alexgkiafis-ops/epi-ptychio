@@ -443,6 +443,7 @@ export function createPlace(game) {
     stop() { walks.part(granny); bench.on = null; for (const s of Object.values(S)) s.stop?.(); for (const t of laid) t.drop?.(); game.panel(null); game.frame(null); },
     begun: () => S[id].begun?.() ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγουν μόνο τα βέλη που έβαλες' } : null,
     restart() { S[id].restart?.(); keep(); },
+    alive(dt, time, who) { room.update(dt, time, who); },   /* the wheat, the mills and the train, while he takes his book out */
     update(dt, time, who) {
       if (game.ui?.saying) spoken = game.time;
       room.update(dt, time, who); carried(dt);

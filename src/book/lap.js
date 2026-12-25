@@ -1,0 +1,356 @@
+/* He takes the book out and reads it, where he stands: he reaches into his bag, takes out the red book with the gold, opens it and sits down with it. The camera goes round behind
+   him and looks straight down at the open pages, and he himself fades, so that nothing lies on them. On the way back he shuts it, gets up and puts it into his bag.
+   The film is the one that Codex made and the user approved (25/12/2026, /home/alexturing/pigeon-book: camera.js, camera-path.js), number for number and on its clock, which runs
+   PACE times as fast as ours. Its garden is not here: he is in the world, as himself, and in its light. What only the world asks for is added here, and nothing of it is his:
+     - the camera comes from where the game had it, and goes back there; it stands on his other side, or nearer, where a wall is in its way
+     - a screen that is not as wide as the film sees more above and below him, and at the end the paper lies on the pages of that screen to the pixel (test/lap.test.js)
+     - while the pages are still on their way he goes on reading, and the camera waits
+
+   The pages are no business of this file. Whoever shows them (src/book/ingame.js) gives two things:
+     pages() → { left, top, width, height, span, side } | null
+                the rectangle of the paper on the screen, in the pixels of CSS: of both pages together (span 2), or of the one in sight (span 1, side 0: a left one, 1: a right one)
+     show()     the moment to appear: the paper of the book lies exactly there now. After FADE it is taken away behind them, and what stays is the ground he sits on
+   and a picture of them, paint(canvas), which is then on the paper. Until it comes, or where the browser cannot make one, the paper is blank.
+
+     createLap({ view, picture, avatar }) → lap
+     lap.begin({ world, m, eye, pages, show, cut }) → true if he sits down. false: he cannot sit here (no level ground under him and before him, in the air, in the middle
+                of a move, something on his head), and nothing has changed: he reads as he is. world, m: the place and the motor of the moment, and he stands still from now on.
+                eye: where the camera is ({ x, y, z, yaw, pitch }), and where it will be again. cut: no way there, only the last picture (less motion wished for, a weak computer)
+     lap.step(dt) → true if there is a new picture to draw, with lap.draw(scene). Whoever holds the game still calls it for every frame instead of the step of the game
+     lap.paint(canvas)      lap.skip()    to the end of the film at once, there or back
+     lap.up(canvas) → Promise    the way back: he is on his feet where he stood, with the camera where it was. Kept when he is there
+     lap.on        is he at it?        lap.going     does he move: on the way there or back?
+     moves(t, u, c), path(c, y, z), laid(p, aspect), TIMES    what the film works out for a moment, without a page and without a place. level(world, m): can he sit there? For the tests */
+import * as THREE from 'three';
+import { PIGEON_SCALE as S } from '../config.js';
+import { LENS } from '../engine/camera.js';
+import { pixel } from '../engine/ink.js';
+import { sheet } from '../engine/paint.js';
+import { cast } from '../engine/physics.js';
+import { toon } from '../engine/rig.js';
+import { block, placed, pose } from '../engine/shapes.js';
+import { share } from '../engine/share.js';
+import { footing } from '../people/steer.js';
+import { spot } from '../player/avatar.js';
+import { put } from '../player/motor.js';
+import { blend, figure } from '../player/moves.js';
+
+const { sin, cos, tan, atan, atan2, hypot, PI: pi } = Math, RAD = pi / 180;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), smooth = x => (x = clamp(x), x * x * (3 - 2 * x)), mix = (a, b, k) => a + (b - a) * k;
+const turn = (a, b) => atan2(sin(b - a), cos(b - a));
+
+/* The clock of the film. There it runs from 0 to TOP, when the lens looks straight down at the paper. Back it runs from 0 to END, and the camera goes the same way as it came, REWIND times as fast. */
+const PACE = 1.25, TOP = 5.25, END = 100 / 24, REWIND = 1.6;
+const WAITS = 3.05;               /* so far the camera goes without knowing where the pages are: after that the lens is made for them */
+const COMES = 1.55, GOES = 3, HOME = 4.5;   /* by when the camera has come from the game to where the film begins. From when on it goes back there, once the book is nearly in the bag, and when it is there: a moment after the film */
+export const TIMES = { top: TOP, end: END, rewind: REWIND, pace: PACE, home: HOME };
+const FADE = .4;                  /* seconds after which the pages have covered the paper (.32 in held.css) */
+const NEAREST = 1, WIDEST = tan(42 * RAD);   /* m from the middle of him, where something is in the way of the lens. And how far it opens for that */
+/* The lens of the film: 29° on a picture of 16:9. SEEN: how much of that picture, from side to side, the narrowest screen has to show. */
+const TELE = tan(14.5 * RAD), SEEN = .56;
+
+/* ---------- The book: the boxes of camera.js in its colours, as one piece for everything that moves together ---------- */
+const DARK = 0, RED = 1, GOLD = 2, BLOCK = 3, PAGE = 4, EDGE = 5, BAND = 6, LEAF = 7, FAINT = 8, DUST = 9;
+const PAINT = ['#501d27', '#ab2331', '#ffcc61', '#f8dc9c', '#ffefc6', '#e1ad6b', '#208282', '#ffedbf', '#ac8669', '#ffdb9c'];
+const FACE = { w: .55, h: .704, z: -.051 };   /* the paper of one page: its size, and how far it is before the fold */
+const AWAY = .91 + FACE.z;                    /* from the lens to the paper, at the end */
+
+function tome() {
+  const c = sheet(16, 1), g = c.getContext('2d');
+  PAINT.forEach((p, i) => { g.fillStyle = p; g.fillRect(i, 0, 1, 1); });
+  const map = new THREE.CanvasTexture(c);
+  map.magFilter = map.minFilter = THREE.NearestFilter; map.generateMipmaps = false;
+  const paint = toon(map);
+  /** boxes: [colour, x, y, z, w, h, d, turned] */
+  const made = shapes => {
+    const pos = [], nor = [], uv = [];
+    for (const [colour, s] of shapes) { for (const v of s.pos) pos.push(v); for (const v of s.nor) nor.push(v); for (let i = 0; i < s.pos.length; i += 3) uv.push((colour + .5) / 16, .5); }
+    return share({ position: [pos, 3], normal: [nor, 3], uv: [uv, 2] });
+  };
+  const piece = (parent, boxes, x = 0, y = 0, z = 0) => {
+    const group = new THREE.Group();
+    group.add(new THREE.Mesh(made(boxes.map(([colour, bx, by, bz, w, h, d, turned = 0]) => [colour, placed(block(-w / 2, w / 2, -h / 2, h / 2, -d / 2, d / 2, { size: 0 }), pose(bx, by, bz, 0, 1, 0, turned))])), paint));
+    group.position.set(x, y, z); parent.add(group);
+    return group;
+  };
+  const book = new THREE.Group(), faces = [], halves = [-1, 1].map(s => {
+    const b = [[DARK, .282 * s, 0, .047, .571, .722, .047], [RED, .282 * s, 0, .071, .56, .71, .021], [BLOCK, .276 * s, 0, -.006, .527, .661, .068], [PAGE, .276 * s, 0, -.043, .53, .663, .009]];
+    for (const a of [-1, 1]) b.push([GOLD, s * .282, .303 * a, .083, .46, .012, .005], [GOLD, s * (.282 + .23 * a), 0, .083, .01, .614, .005], [EDGE, .54 * s, 0, -.004 + .015 * a, .004, .661, .004]);
+    b.push([GOLD, s * .282, .03, .086, .165, .165, .009, pi / 4], [DARK, s * .282, .03, .092, .11, .11, .009, pi / 4], [GOLD, s * .282, .03, .097, .04, .04, .01, pi / 4]);
+    for (let k = 0; k < 3; k++) b.push([GOLD, s * .282, -.159 - k * .032, .087, k === 1 ? .26 : .15, .012, .006]);
+    const half = piece(book, b);
+    /* The paper shows its own colours, as in the film: it is what one reads, whatever light there is. */
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(FACE.w, FACE.h), new THREE.MeshBasicMaterial({ fog: false }));
+    face.rotation.y = pi; face.position.set(s * FACE.w / 2, 0, FACE.z); half.add(face); faces.push(face.material);
+    return half;
+  });
+  piece(book, [[DARK, 0, 0, .064, .071, .73, .081], ...[-.29, -.23, .23, .29].map(y => [GOLD, 0, y, .067, .077, .022, .087])]);
+  const ribbon = piece(book, [[BAND, 0, 0, 0, .055, .19, .018]], .065, -.354, .02);
+  const leaf = piece(book, [[LEAF, .256, 0, 0, .501, .653, .006], ...Array.from({ length: 9 }, (_, i) => [FAINT, .249, .248 - i * .057, -.004, .34, .012, .003])], 0, 0, -.057);
+  book.rotation.order = 'YXZ';
+  /* What flies up where he sits down, and what is dark under him and under his shoes. */
+  const crumb = new THREE.IcosahedronGeometry(1, 0), at = crumb.attributes, flat = { pos: [...at.position.array], nor: [...at.normal.array] }, one = made([[DUST, flat]]);
+  const dust = Array.from({ length: 11 }, () => new THREE.Mesh(one, paint)), dark = [spot(1), spot(1), spot(1)];
+  return { book, halves, faces, ribbon, leaf, dust, dark, tone: paint.color };
+}
+
+/** Both pages with nothing on them but the lines where the words will be. */
+function blank() {
+  const c = sheet(256, 164), g = c.getContext('2d');
+  for (const x of [0, 128]) {
+    const r = g.createLinearGradient(x, 0, x + 128, 0), fold = x ? 0 : 1; r.addColorStop(1 - fold, '#ecd6a5'); r.addColorStop(fold ? .06 : .94, '#fbefd0'); r.addColorStop(fold ? .88 : .12, '#faecc9'); r.addColorStop(fold, '#d9bc8e');
+    g.fillStyle = r; g.fillRect(x, 0, 128, 164); g.fillStyle = '#cbb587'; g.fillRect(x + 9, 12, 110, 1); g.fillRect(x + 9, 151, 110, 1);
+    g.fillStyle = 'rgba(115,94,67,.38)'; for (let i = 0; i < 11; i++) g.fillRect(x + 9, 24 + i * 11, 60 + (i * 37 + x) % 50, 3);
+  }
+  return c;
+}
+
+/* ---------- The film ---------- */
+/** All that frame() of camera.js works out for a moment. t: its clock on the way there. u: on the way back, else null. c: how far the camera is, if it had to wait.
+    → the pose (q, for strike() of the pigeon), the book in his own measure, and how far each move has come. */
+export function moves(t, u = null, c = t) {
+  const shut = u !== null, ease = (a, b) => smooth((t - a) / (b - a)), pulse = (a, b, c) => ease(a, b) - ease(b, c), move = (a, b) => shut ? smooth((u - a) / (b - a)) : 0, arc = (a, b, c) => move(a, b) - move(b, c);
+  const gather = arc(1.34, 1.82, 2.38), rise = move(1.75, 2.39), settle = arc(2.16, 2.38, 2.61);
+  const { reach, lift, front, open, sit, read, fall, land, bounce, dip } = shut
+    ? { reach: arc(2.48, 3.28, 3.88), lift: 1 - move(2.97, 3.44), front: 1 - move(2.49, 3.05), open: 1 - move(1.04, 1.59), sit: 1 - rise, read: 1 - move(.93, 1.55), fall: 1 - rise, land: 0, bounce: 0, dip: 0 }
+    : { reach: pulse(.55, 1.14, 1.98), lift: ease(1.05, 1.66), front: ease(1.53, 2.1), open: ease(1.93, 2.56), sit: ease(2.84, 3.21), read: ease(3.43, 4), fall: clamp((t - 2.85) / .36) ** 2, land: pulse(3.14, 3.23, 3.4), bounce: pulse(3.21, 3.39, 3.64), dip: pulse(2.48, 2.75, 2.98) };
+  const breath = sin(((shut ? TOP + u : t) - 4) * pi * 1.2), cycle = ((t - 4) % 5 + 5) % 5;
+  const flip = smooth((cycle - 2.78) / .7), flipLift = read * sin(pi * flip), scan = sin(cycle * 2 * pi / 2.5), nod = sin(4 * pi * cycle / 2.5);
+  const hips = .045 * settle - .024 * gather + 1.05 - .81 * fall - .065 * reach - .09 * dip - .026 * land + .072 * bounce + .012 * breath;
+  const shift = shut ? -.22 * (1 - move(1.57, 2.17)) : -.22 * sit, tilt = 3 + 9 * reach + 7 * dip - 12 * sit - 9 * land + 6 * bounce + 2 * read;
+  const q = {
+    hips, shift, feet: [1, -1].map(s => ({ z: (s === 1 ? .09 : -.07) * (1 - sit) + .72 * sit, y: .14 + .03 * sit + .18 * sin(sit * pi) + .038 * bounce, pitch: -64 * sit - 7 * bounce + 4 * read * sin(2 * pi * cycle / 2.5 + s) })),
+    lean: tilt, twist: 17 * reach, roll: -7 * reach + 3 * land, squash: 1 - .06 * dip - .16 * land + .07 * bounce + .009 * breath,
+    headX: 2 + 14 * reach + 11 * open - 17 * pulse(2.76, 3.15, 3.32) + 14 * land + read * (16 + 3 * nod - 5 * flipLift), headY: 18 * pulse(.02, .36, .78) + 60 * reach + read * (13 * scan - 8 * flipLift),
+    bob: .014 * breath - .04 * land, reach: 1 - .11 * land + .035 * bounce, swing: [-5, -4], flare: [16, 16], tie: 5 + 16 * reach + 33 * land, tail: 65 + 37 * sit, splay: 24 * sit
+  };
+  if (shut) {
+    q.feet = [1, -1].map(s => { const plant = move(1.38 + .08 * s, 1.96 + .08 * s); return { z: .72 * (1 - plant) + (s === 1 ? .09 : -.07) * plant, y: .17 - .03 * plant + .087 * sin(pi * plant), pitch: -64 * (1 - plant) }; });
+    q.lean += 24 * gather - 4 * settle; q.squash += .048 * settle - .065 * gather; q.tie += 17 * gather - 9 * settle;
+    q.headX = 2 + 20 * read + 9 * gather - 6 * settle + 16 * reach; q.headY = 7 * read + 62 * arc(2.33, 3.19, 3.8) - 9 * arc(3.55, 3.87, 4.14);
+  }
+  /* The book as he holds it, and (pov) how far it has come to where the lens looks down at it */
+  const h = hips + .03 + .55 * lift - .11 * front - .09 * sit + (shut ? .11 * gather : .18 * sin(pi * sit)) - .035 * read + .016 * nod * read + .035 * flipLift, pov = shut ? 1 - move(.02, 1.17) : smooth((c - 3.32) / 1.89);
+  const at = [.5 + .28 * lift - .78 * front - .19 * front * (1 - open), h, .19 * gather + shift - .36 + .33 * lift + .79 * front + .18 * front * (1 - open) - .01 * read].map((v, i) => mix(v, [0, .54, .64][i], pov));
+  const turned = [mix(.26 * lift + .24 * open + .12 * read + .21 * land + .015 * breath, 1.1, pov), -1.13 * (1 - open), -.24 * sin(pi * front) + .09 * reach + .04 * flipLift - .21 * arc(2.81, 3.21, 3.53)];
+  return {
+    q, t, reach, lift, front, open, sit, read, land, flip, flipLift, shift, hips, pov, at, turned, size: .075 + .925 * lift, fold: ((1 - open) * 1.47 + .31 * open) * (1 - pov), out: shut ? u < 3.44 : t > 1.05,
+    ribbon: .14 * sin(2 * pi * t) + .18 * land, wings: shut ? [1 - move(3.35, 3.88), 1 - move(2.53, 2.92)] : [ease(.57, 1.07), ease(1.59, 2.04)],
+    follow: shut ? move(1.64, 2.46) - smooth((TOP - REWIND * u - 3.82) / (2.72 - 3.82)) : 0   /* on the way back the lens stays low until both feet are under him */
+  };
+}
+
+/** Where the lens is, in his own measure: he looks along +Z, and on his left is +X (camera-path.js). y, z: where the book is. near: it cuts away what is right before it. gone: how much of him has faded. */
+export function path(c, y, z) {
+  const ease = (a, b) => smooth((c - a) / (b - a)), orbit = ease(2.55, 5.25), tilt = ease(2.78, 5.23), zoom = ease(3.08, 5.25);
+  return {
+    angle: .81 + (pi - .81) * orbit, up: .17 + .93 * tilt + .43 * sin(pi * tilt), radius: .91 + (5.2 - .84 * ease(2.64, 3.98)) * (1 - zoom) ** 1.5, zoom, near: .05 + .72 * ease(4.21, 4.95), gone: c >= 4.5 ? 1 : ease(4.02, 4.5),
+    y: (1.15 - .42 * ease(2.72, 3.82)) * (1 - zoom) + y * zoom, z: .055 + (z - .055) * ease(3.1, 4.35) + .15 * sin(pi * zoom)
+  };
+}
+
+/** The lens and the book of the last picture, for this rectangle on this screen. p: { x, y: its middle, from −1 to 1, w, h: how much of the screen it takes, span, side }, aspect: of the screen.
+    → half: how wide the lens is (the tangent of half its angle, up and down), tall: how much the book is drawn out in its height, aside: how far beside the fold the lens looks,
+    whole: do both halves of the book carry the paper? One page alone that is wider than high lies across both of them: on one it would be a third as high as it is. */
+export function laid(p, aspect) {
+  const shape = p.w * aspect / p.h, one = FACE.w / FACE.h, whole = p.span !== 1 || shape * shape > one * 2 * one, across = whole ? 2 * FACE.w : FACE.w, half = across / (2 * AWAY * p.w * aspect);
+  return { whole, half, tall: p.h * 2 * AWAY * half / FACE.h, aside: whole ? 0 : p.side ? -FACE.w / 2 : FACE.w / 2 };
+}
+
+/** Is there level ground for him to sit on, with room for his legs, and is he doing nothing else? */
+export function level(world, m, laden) {
+  const b = m.body, fx = sin(m.yaw), fz = cos(m.yaw);
+  if (laden || !b.grounded || m.doing || m.flight || m.frozen || !['idle', 'walk', 'run', 'land'].includes(m.act)) return false;
+  for (const [side, ahead] of [[0, -.3], [0, .35], [-.6, .75], [.6, .75], [0, 1.05]]) {
+    const x = b.x + (fx * ahead + fz * side) * S, z = b.z + (fz * ahead - fx * side) * S;
+    if (Math.abs(footing(world, x, z, b.r * .5, b.y, b.h) - b.y) > .07) return false;
+  }
+  return cast(world, b.x, b.y + .3, b.z, fx, 0, fz, 1.1 * S, .05) > S;
+}
+
+export function createLap({ view, picture, avatar }) {
+  const rig = avatar.model, j = rig.joints, lens = view.camera, { book, halves, faces, ribbon, leaf, dust, dark, tone } = tome();
+  const at = V(), to = V(), from = V(), across = V(), aim = new THREE.Quaternion(), rest = V(0, -.8, -.2).normalize(), white = new THREE.Color(1, 1, 1);
+  let s = null, maps = null, bare = null;   /* what is on the paper, for each half of the book: of the pages (maps), or of a page with nothing on it (bare) */
+
+  const pair = canvas => { const t = new THREE.CanvasTexture(canvas); t.anisotropy = Math.min(8, view.renderer.capabilities.getMaxAnisotropy()); return [t, t.clone()]; };
+  /** Is he himself in the picture? By his layer and not by `visible`: that belongs to the place, which says before each picture who is near enough to be drawn (coast/index.js). */
+  const seen = yes => { rig.body.layers.mask = rig.line.layers.mask = yes ? 1 : 0; };
+  /** What stands on the paper from now on. */
+  function paint(canvas) {
+    for (const m of maps ?? []) m.dispose();
+    maps = null;
+    if (canvas) {
+      const g = canvas.getContext('2d');   /* the corners of the pages are round, and nothing would be black on the book */
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#e6cf9f'; g.fillRect(0, 0, canvas.width, canvas.height); g.restore();
+      maps = pair(canvas);
+    }
+    if (s?.shown) s.fresh = true;
+  }
+  /** Which part of it lies on which half: the left page is on his left (halves[1]). Beside a single page that has only one half the other one is bare. */
+  function deal(p, lies) {
+    if (!bare) { bare = pair(blank()); bare[0].offset.x = .5; for (const t of bare) t.repeat.x = .5; }
+    const both = lies?.whole ?? true;
+    faces.forEach((f, i) => {
+      const t = maps && (both || i === (p.side ? 0 : 1)) ? maps[i] : bare[i], fresh = !f.map;
+      if (t !== bare[i]) { t.repeat.x = both ? .5 : 1; t.offset.x = both && !i ? .5 : 0; }
+      f.map = t; if (fresh) f.needsUpdate = true;
+    });
+  }
+
+  /** Where the picture is taken from, towards what, how wide (the tangent of half its angle) and from how near on. */
+  function film(p, look, half, near) {
+    const dx = look.x - p.x, dy = look.y - p.y, dz = look.z - p.z;
+    view.aim(p.x, p.y, p.z, atan2(dx, dz), atan2(-dy, hypot(dx, dz)));
+    lens.near = near; lens.fov = 2 * atan(half) / RAD; lens.updateProjectionMatrix(); pixel.value = 2 * half / view.height;
+  }
+  /** The rectangle of the paper as the lens knows it. */
+  function paper() {
+    const r = s.pages(), p = picture.getBoundingClientRect();
+    if (!r?.width || !p.width) return null;
+    return { x: (r.left + r.width / 2 - p.left) / p.width * 2 - 1, y: 1 - (r.top + r.height / 2 - p.top) / p.height * 2, w: r.width / p.width, h: r.height / p.height, span: r.span === 1 ? 1 : 2, side: r.side ? 1 : 0 };
+  }
+
+  /** The moment as it is now: his pose, the book, the lens. */
+  function strike() {
+    const back = s.u !== null, c = back ? TOP - REWIND * s.u : s.c, now = moves(back ? Math.max(0, c) : s.t, s.u, c), root = rig.root, { q, sit, front, open, flipLift, pov } = now;
+    /* He begins as he stood, and ends as he will stand. */
+    rig.strike(!back && s.t < .3 ? blend(s.stood, q, smooth(s.t / .3)) : back && s.from && s.u - s.from.u < .3 ? blend(s.from.q, q, smooth((s.u - s.from.u) / .3)) : back && s.u > HOME - .4 ? blend(q, s.stands, smooth((s.u - HOME + .4) / .4)) : q);
+    s.q = q;
+    const lies = s.paper && laid(s.paper, lens.aspect), g = path(c, now.at[1], now.at[2]);
+    book.visible = now.out && !s.clean;
+    book.position.fromArray(now.at); book.rotation.set(...now.turned); book.scale.set(now.size, now.size * mix(1, lies?.tall ?? 1, pov), now.size);
+    halves[0].rotation.y = -now.fold; halves[1].rotation.y = now.fold;
+    leaf.visible = !back && now.read > 0 && now.flip > 0 && now.flip < 1; leaf.rotation.y = now.fold + (pi - 2 * now.fold) * now.flip;
+    ribbon.rotation.z = now.ribbon;
+    tone.copy(rig.body.material.color); for (const f of faces) f.color.copy(tone).lerp(white, .5 + .5 * pov);
+    deal(s.paper, lies);
+    root.updateMatrixWorld(true);
+    /* His wings: each tip goes for a lower corner of the book. What is added to a point is added in his own measure. */
+    for (let i = 0; i < 2; i++) {
+      const side = i ? -1 : 1, wing = j[i ? 'wingR' : 'wingL'], pt = root.worldToLocal(halves[1 - i].localToWorld(at.set(side * .49, -.205 - .28 * pov, .112 + .22 * pov))), u = now.wings[i];
+      if (i === 0) { pt.x -= .09 * (1 - front); pt.z += .18 * front * (1 - open) + .13 * flipLift; pt.y += .23 * flipLift; } else { pt.x -= .4 * (1 - open); pt.z += .1 * front * (1 - open); }
+      const far = wing.parent.worldToLocal(root.localToWorld(pt)).sub(wing.position), length = far.length();
+      wing.quaternion.slerp(aim.setFromUnitVectors(rest, far.normalize()), u); wing.scale.set(1, 1 + u * (clamp(length / (.845 + .13 * (1 - front)), .56, 1.19) - 1), 1);
+    }
+    root.updateMatrixWorld(true);
+    ground(now, back);
+
+    /* ---------- The lens ---------- */
+    const out = g.radius * cos(g.up), k = back ? 1 - smooth((s.u - GOES) / (HOME - GOES)) : smooth(s.t / COMES), side = s.side;
+    from.set(side * out * sin(g.angle), g.y + g.radius * sin(g.up) + .43 * now.follow, g.z + out * cos(g.angle)); to.set(0, g.y + .43 * now.follow, g.z);
+    root.localToWorld(from); root.localToWorld(to);
+    /* From the game's own place it goes round him to there, and the same way back. */
+    if (k < 1) {
+      const b = s.m.body, a = s.a0 + (s.da + turn(s.a1, atan2(from.x - b.x, from.z - b.z))) * k, r = mix(s.r0, hypot(from.x - b.x, from.z - b.z), k);
+      from.set(b.x + r * sin(a), mix(s.eye.y, from.y, k), b.z + r * cos(a)); to.lerpVectors(s.look, to, k);
+    }
+    const reach = from.distanceTo(to), free = k > 0 ? cast(s.world, to.x, to.y, to.z, (from.x - to.x) / reach, (from.y - to.y) / reach, (from.z - to.z) / reach, reach, .2) : reach;
+    const wide = Math.max(TELE, SEEN * TELE * 16 / 9 / lens.aspect); let half = mix(s.half, mix(wide, lies?.half ?? .46, g.zoom), k);
+    /* A wall lets it no further back: then it opens as much more, and he is as large as he would have been. */
+    if (free < reach) { const nearer = Math.max(NEAREST, free) / reach; if (nearer < 1) { from.lerpVectors(to, from, nearer); half = Math.max(half, Math.min(WIDEST, half / mix(1, nearer, k * (1 - g.zoom)))); } }
+    film(from, to, half, Math.max(LENS.near, g.near * S));
+    /* The middle of the pages is not always the middle of the screen: the lens moves along the paper by as much. */
+    if (lies && g.zoom) {
+      lens.updateMatrixWorld(true);
+      const d = AWAY * S * half * g.zoom; lens.position.addScaledVector(across.setFromMatrixColumn(lens.matrixWorld, 0), -s.paper.x * d * lens.aspect - lies.aside * S * g.zoom).addScaledVector(across.setFromMatrixColumn(lens.matrixWorld, 1), -s.paper.y * d);
+    }
+    s.gone = s.clean ? 1 : g.gone;
+    seen(s.gone < 1);
+  }
+
+  /** The dark under him, and what flies up when he sits down. */
+  function ground(now, back) {
+    const { q, sit } = now, own = avatar.shadow, k = back ? 1 - smooth((s.u - GOES) / (HOME - GOES)) : smooth(s.t / COMES);
+    own.position.copy(rig.root.localToWorld(at.set(.22 * k * .5, 0, now.shift - .12 * k))); own.position.y = s.ground + .015; own.scale.set(1 + .3 * k, 1, 1 + .08 * k); own.rotation.y = s.m.yaw; own.visible = true;
+    dark[0].position.set(0, .012, now.shift); dark[0].scale.set(1.4, 1, 1); dark[0].material.opacity = .6 * sit;
+    for (let i = 0; i < 2; i++) { const f = rig.root.worldToLocal(j[i ? 'ankleR' : 'ankleL'].getWorldPosition(at)), m = dark[i + 1]; m.position.set(f.x, .014, f.z + .06); m.scale.set(.49, 1, .66); m.material.opacity = Math.max(0, .66 - 1.6 * (q.feet[i].y - .14)) * k; }
+    dust.forEach((p, i) => { const a = i * 2.4, u = back ? 1 : clamp((now.t - 3.19) / (.38 + .04 * (i % 4))); p.visible = u > 0 && u < 1; p.position.set((.31 + .68 * u) * cos(a), .04 + .15 * sin(u * pi), now.shift + (.27 + .5 * u) * sin(a)); p.scale.setScalar(.095 * sin(u * pi)); });
+  }
+
+  /* ---------- He fades: a picture with him over one without him, as in the film ---------- */
+  let film2 = null;
+  function draw(scene) {
+    const gone = s?.gone ?? 0, r = view.renderer;
+    if (!(gone > 0 && gone < 1)) return view.draw(scene);
+    if (!film2) {
+      const target = new THREE.WebGLRenderTarget(view.width, view.height, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }), over = new THREE.Scene();
+      over.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: target.texture, transparent: true, depthTest: false, depthWrite: false, fog: false })));
+      film2 = { target, over, lens: new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), glass: over.children[0].material };
+    }
+    const { target, over, glass } = film2;
+    if (target.width !== view.width || target.height !== view.height) target.setSize(view.width, view.height);
+    r.setRenderTarget(target); view.draw(scene); r.setRenderTarget(null);
+    seen(false); view.draw(scene); seen(true);
+    glass.opacity = 1 - gone; r.autoClear = false; r.render(over, film2.lens); r.autoClear = true;
+  }
+
+  /** Everything is his own again: the pose that his motor wants, the lens of the game. */
+  function end() {
+    const { done, was, eye } = s;
+    removeEventListener('resize', again);
+    for (const w of [j.wingL, j.wingR]) w.scale.set(1, 1, 1);
+    for (const o of [book, ...dust, ...dark]) o.removeFromParent();
+    seen(true); rig.root.visible = was; avatar.shadow.rotation.y = 0; avatar.again();
+    lens.near = LENS.near; view.fit(); view.aim(eye.x, eye.y, eye.z, eye.yaw, eye.pitch);
+    s = null;
+    for (const f of done) f();
+  }
+  const again = () => { if (s) s.fresh = true; };
+
+  return {
+    get on() { return !!s; }, get going() { return !!s && !s.shown; }, paint, draw,
+    begin({ world, m, eye: e, pages, show, cut = false }) {
+      if (s || !level(world, m, !!avatar.carrying)) return false;
+      const b = m.body, root = rig.root, r0 = hypot(e.x - b.x, e.z - b.z), a0 = atan2(e.x - b.x, e.z - b.z), half = tan(lens.fov * RAD / 2), out = cos(e.pitch), stood = avatar.pose, ground = b.y;
+      /* He stands still, also in the eyes of the game: it goes on from here. */
+      put(m, b.x, b.z, m.yaw, b.y); m.act = 'idle'; m.time = m.pose = 0;
+      const stands = figure(m);
+      /* What it looked at: the point of its line that is as far away as he is. */
+      const look = V(e.x + sin(e.yaw) * out * r0, e.y - sin(e.pitch) * r0, e.z + cos(e.yaw) * out * r0);
+      /* Before him on his left, as in the film, if nothing stands there. Else on his right, if there is more room. Here a tree counts too: the camera of the game goes through it, but it
+         would stand before him for as long as he takes the book out. */
+      const high = b.y + 1.15 * S, all = { ground: world.ground, solids: world.solids.map(o => o.cam === false && o.y1 > high - .5 ? { ...o, cam: true } : o) };
+      const room = side => [.81, .81, .7, .95, 1.4].reduce((n, a) => n + cast(all, b.x, high, b.z, sin(m.yaw + side * a) * .985, .17, cos(m.yaw + side * a) * .985, 6.1 * S, .05), 0) / 5;
+      const side = room(1) > 5.4 * S || room(1) >= room(-1) - .2 ? 1 : -1, a1 = m.yaw + side * .81;
+      s = { world, m, pages, show, eye: Object.assign(V(e.x, e.y, e.z), { yaw: e.yaw, pitch: e.pitch }), look, half, a0, r0, a1, da: turn(a0, a1), side, ground, stood, stands, t: 0, c: 0, u: null, from: null, gone: 0, shown: false, clean: false, fresh: false, jump: cut, cut, paper: null, rests: 0, was: root.visible, done: [] };
+      paint(null);
+      root.visible = true; root.add(book, ...dust, ...dark); book.visible = false; for (const p of dust) p.visible = false;
+      addEventListener('resize', again);
+      return true;
+    },
+    step(dt) {
+      if (!s) return false;
+      const go = dt * PACE;
+      if (s.u !== null) {
+        s.u = s.jump || s.cut ? HOME : s.u + go;
+        if (s.u >= HOME) { end(); return true; }
+      } else if (s.shown) {
+        if (s.rests > 0 && (s.rests -= dt) <= 0) s.clean = s.fresh = true;   /* the pages have covered it */
+        if (!s.fresh) return false;
+        s.fresh = false; s.paper = paper() ?? s.paper;
+      } else {
+        const there = !!(s.paper = paper() ?? s.paper);
+        if (s.cut && !there) return false;   /* no picture of the way there */
+        if (s.jump && there) s.t = s.c = TOP;
+        else { s.t += go; s.c = Math.min(TOP, there || s.c + go < WAITS ? s.c + go : s.c); }
+        if (s.c >= TOP) { strike(); s.shown = true; s.rests = FADE; s.show(); return true; }
+      }
+      strike();
+      return true;
+    },
+    skip() { if (s && !s.shown) s.jump = true; },
+    up(canvas = null) {
+      if (!s) return Promise.resolve();
+      const p = new Promise(f => s.done.push(f));
+      if (s.u !== null) return p;
+      if (canvas) paint(canvas);
+      s.paper = paper() ?? s.paper; s.jump = s.clean = false;
+      /* Called back before he was there: from where the camera is now, and out of the pose he is in. */
+      if (s.shown) s.u = 0; else { s.u = s.t < 2.84 ? 3 : (TOP - s.c) / REWIND; s.from = { u: s.u, q: s.q ?? s.stood }; }
+      s.shown = false;
+      return p;
+    }
+  };
+}

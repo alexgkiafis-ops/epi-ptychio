@@ -150,6 +150,15 @@ test('where it does not run smoothly it is taken back only if fewer pixels help'
   const shown = d.shown.length; d.run(60); assert.equal(d.shown.length, shown, 'and it does not go up and down for ever');
 });
 
+test('a minute with it says that the computer is well, and a second in which we hold it up ourselves says nothing', () => {
+  const c = begun(4); let well = 0; const pace = createPace({ show() {}, cost: () => 8, back: () => c.back++, fine: () => well++ }); pace.reset('sharp', false);
+  const run = (secs, dt) => { for (let t = 0; t < secs; t += dt) pace.tick(dt); };
+  run(65, 1 / 60); assert.equal(well, 0); run(15, 1 / 60); assert.equal(well, 1); run(120, 1 / 60); assert.equal(well, 1, 'once');
+  /* the book is made ready: five times a fifth of a second in which nothing is drawn (warm.js) */
+  const slow = rests => { const p = createPace({ show() {}, cost: () => 8, back: () => c.back++ }), at = dt => p.tick(dt); p.reset('sharp', false); for (let t = 0; t < 2; t += 1 / 60) at(1 / 60); for (let k = 0; k < 5; k++) { if (rests) p.rest(1.5); at(.2); for (let t = 0; t < .4; t += 1 / 60) at(1 / 60); } for (let t = 0; t < 12; t += 1 / 60) at(1 / 60); return p.step; };
+  assert.equal(slow(true), 'sharp'); const was = c.back; slow(false); assert.equal(c.back, was + 1, 'without it the sharp picture would have been taken back');
+});
+
 test('whoever chose the sharp picture himself keeps it, however slow it is', () => {
   const c = computer(60); c.pace.reset('sharp'); c.pace.look(); c.run(60);
   assert.deepEqual([c.now, c.back], ['sharp', 0]);

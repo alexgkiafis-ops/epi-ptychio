@@ -822,17 +822,22 @@ export function createPlace(game = {}) {
       if (says.length && !game.ui?.saying) game.say(says.shift(), { who: prof });
       if (came && (seated0 || answer.on || staging || Math.hypot(who.x - came.x, who.z - came.z) > .5)) { came = null; if (!seated0 && !answer.on && !staging) game.frame(null, .7); }
       if (seated0 && !lecturing && !dozing && !lifting && !onChair()) { seated0 = false; getOff(); }
-      for (const s of sitting) {
-        wake(s, s.extra.talk || s.heeds || (who.x - s.x) ** 2 + (who.z - s.z) ** 2 < NEAR[s.live ? 1 : 0]);
-        const p = Math.floor(time * POSES + s.phase);
-        if (s.live && p !== s.shown) { s.shown = p; s.strike(time); }
-      }
-      const p = Math.floor(time * POSES);
-      if (p === tick) return;
-      tick = p;
-      if (p % 8 === 0 && sitting.length) { const s = sitting[(p / 8) % sitting.length]; if (!s.live) { s.strike(time); press(s); } }
-      /* the next lamp tries: mostly dead, sometimes a few goes in a row */
-      if (flicker >= 0) paintLamp(flicker, (p * 7919 % 97 < 9) || (p % 160 > 128 && p * 31 % 5 < 2));
-    }
+      sits(time, who);
+    },
+    alive(dt, time, who) { sits(time, who); }
   };
+  /** Whoever sits there moves a little, and the lamp that is next in turn tries. */
+  function sits(time, who) {
+    for (const s of sitting) {
+      wake(s, s.extra.talk || s.heeds || (who.x - s.x) ** 2 + (who.z - s.z) ** 2 < NEAR[s.live ? 1 : 0]);
+      const p = Math.floor(time * POSES + s.phase);
+      if (s.live && p !== s.shown) { s.shown = p; s.strike(time); }
+    }
+    const p = Math.floor(time * POSES);
+    if (p === tick) return;
+    tick = p;
+    if (p % 8 === 0 && sitting.length) { const s = sitting[(p / 8) % sitting.length]; if (!s.live) { s.strike(time); press(s); } }
+    /* the next lamp tries: mostly dead, sometimes a few goes in a row */
+    if (flicker >= 0) paintLamp(flicker, (p * 7919 % 97 < 9) || (p % 160 > 128 && p * 31 % 5 < 2));
+  }
 }

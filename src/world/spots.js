@@ -176,6 +176,7 @@ export function live(game, yard, { needles = null, doors = null } = {}) {
       return { x: d.x + fx * OUT, z: d.z + fz * OUT, yaw: Math.atan2(fx, fz) };
     },
     start() { granny.start(); bar(granny.lacks); called = false; if (doors?.group) doors.group.visible = answered(); if (answered()) game.fetch('k25/hall'); },
+    alive(dt, time, who) { yard.update(dt, time, who); },
     update(dt, time, who) {
       if (game.mode !== 'title') granny.update(dt, time);
       const away = Math.hypot(who.x - K25.x, who.z - K25.z), was = open, shut = granny.lacks;

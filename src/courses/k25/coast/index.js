@@ -1159,6 +1159,7 @@ export function createPlace(game) {
       if (which) { F[which].clear(); keepText(mem, KEPT[which], F[which].text()); if (which === 'tolls') delete mem.tried; keep(); }
       restarted = which || (mem.at?.text ?? null);
     },
+    alive(dt, time, who) { room.update(dt, time, who); },   /* the sea, the gulls and the boats, while he takes his book out */
     update(dt, time, who) {
       if (game.ui?.saying) spoken = game.time;
       room.update(dt, time, who); if (sight.shut && (tube.width !== game.view.width || tube.height !== game.view.height)) narrow(sight.near, sight.shut);   /* the window has changed */

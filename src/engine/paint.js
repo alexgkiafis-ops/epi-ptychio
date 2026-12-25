@@ -15,8 +15,9 @@ const rnd = dice();
 
 /** Paint a w × h pixel picture. draw(g, w, h) works in final pixels but on a canvas `over` times larger.
     Every pixel then snaps to the nearest of `colours`, after a little noise (`grain`).
+    recolour replaces palette entries after matching, keeping the shading and pattern.
     after(g, w, h) may add exact pixels on top. `clear: true` keeps transparent pixels, for alphaTest. */
-export function paint(w, h, colours, draw, { grain = 12, over = 8, after, clear = false } = {}) {
+export function paint(w, h, colours, draw, { grain = 12, over = 8, after, recolour, clear = false } = {}) {
   const big = sheet(w * over, h * over), b = desk(big);
   b.scale(over, over);
   draw(b, w, h);
@@ -24,6 +25,7 @@ export function paint(w, h, colours, draw, { grain = 12, over = 8, after, clear 
   g.imageSmoothingQuality = 'high';
   g.drawImage(big, 0, 0, w, h);
   const img = g.getImageData(0, 0, w, h), d = img.data, pal = colours.map(rgb);
+  if (recolour) pal.forEach((p, i) => { p.out = rgb(recolour[i]); });
   for (let i = 0; i < d.length; i += 4) {
     if (clear && d[i + 3] < 128) { d[i + 3] = 0; continue; }
     const n = (rnd() - .5) * 2 * grain;
@@ -32,6 +34,7 @@ export function paint(w, h, colours, draw, { grain = 12, over = 8, after, clear 
       const e = (d[i] + n - p[0]) ** 2 + (d[i + 1] + n - p[1]) ** 2 + (d[i + 2] + n - p[2]) ** 2;
       if (e < min) { min = e; best = p; }
     }
+    if (recolour) best = best.out;
     d[i] = best[0]; d[i + 1] = best[1]; d[i + 2] = best[2]; d[i + 3] = 255;
   }
   g.putImageData(img, 0, 0);

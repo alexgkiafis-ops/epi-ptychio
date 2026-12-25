@@ -1,5 +1,5 @@
 /* The book of the course: one sheet of whitewashed paper that is read for hours. On its own address it is the whole page (<body class="vivlio">), in the
-   game the same sheet lies on the dark desk (.vivlio.in-game inside .vivlio-desk), and on A4 it is a textbook with a wide outer margin.
+   game its pieces lie on the leaves of the open book that the pigeon holds (.vivlio.text, held.css), and on A4 it is a textbook with a wide outer margin.
    The HTML is that of src/book/render.js, figure.js and shell.js. What works on it (src/book/live) and what only a machine needs is in basic.css, which
    is read after this. The rules that keep it good:
 
@@ -69,7 +69,7 @@
   color-scheme:dark
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme=light]) .vivlio:not([data-theme=light]):not(.in-game){
+  :root:not([data-theme=light]) .vivlio:not([data-theme=light]){
     --paper:#1c150d; --paper-2:#271d12; --paper-3:#35281a;
     --ink:#ece2ca; --soft:#b9ab8d; --line:#4b3d29; --rule:#978563;
     --cloth:#f39079; --cloth-fill:#a5271c; --on-cloth:#fff2cf;
@@ -705,43 +705,18 @@
   .vivlio .sections::-webkit-scrollbar{display:none}
 }
 
-/* ---------- In the game: the same sheet on the dark desk ---------- */
-/* The desk has the whole window and scrolls. It is as dark as the desks of the game and one cannot see through it. */
-.vivlio-desk{position:absolute;inset:0;z-index:8;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:thin;scrollbar-color:#6b5434 transparent;
-  padding:0 max(.5rem,env(safe-area-inset-right)) 0 max(.5rem,env(safe-area-inset-left));background:#20150a;text-align:left;pointer-events:auto;will-change:transform}
-/* clip: on a low window the bar slides out under the lower edge, and that made the desk longer than the sheet. */
-.vivlio.in-game{--size:max(17px,1.22rem);--head:2.9em;width:min(100%,54em);min-height:100%;margin:0 auto;overflow-y:clip;box-shadow:0 0 0 .34em var(--cloth-fill),.5em .6em 0 .34em rgba(0,0,0,.4)}
-/* Where there is room one sees the desk under the end of the sheet. It is the margin of the sheet and not room inside the desk: the bar under the thumb would stay that far from the lower edge. */
-@media (min-width:621px) and (min-height:481px){.vivlio.in-game{min-height:calc(100% - 2rem);margin-bottom:1.2rem}}
-/* Its head carries the red edge of the sheet at its sides, so that the sheet does not seem to pass behind it. */
-.vivlio.in-game .running{box-shadow:-.34em 0 0 var(--cloth-fill),.34em 0 0 var(--cloth-fill)}
-/* One press goes back to the game: the only yellow thing in the head, and as high as its neighbours, so that the whole of it is in there. */
-.vivlio .running .to-game{--b-bg:var(--sun);--b-ink:var(--on-sun);--b-edge:var(--ink);--b-font:700 1.3em/1 Handjet;--b-face:var(--big);--b-pad:.1em .7em .2em;--b-min:1.8em;--b-drop:.14em}
-.vivlio .running .to-game kbd{font-size:.72em;border-color:var(--on-sun);background:var(--on-sun);color:var(--sun)}
-/* A low window (a phone on its side, a small window of the game): the head gets thinner and so does the bar under the thumb. */
-@media (max-height:480px){
-  .vivlio,.vivlio.in-game{--head:2.5em}
-  .vivlio .running .to-game{--b-drop:0em}
-  .vivlio .thumb{padding-block:.3em calc(.3em + env(safe-area-inset-bottom))}
-  .vivlio .thumb a{--b-min:2.4em}
-  .vivlio .head{padding-top:1.3em}
-  .vivlio .dw{max-height:min(15.5em,62vh)}
-}
-
 /* ---------- On paper: A4 ---------- */
 .vivlio .print-only,.vivlio .solutions{display:none}
 @page{size:A4;margin:17mm 16mm 19mm 18mm}
 @media print{
   html,body{background:#fff!important;height:auto!important;overflow:visible!important}
-  .vivlio,.vivlio[data-theme],[data-theme] .vivlio,:root:not([data-theme=light]) .vivlio:not([data-theme=light]):not(.in-game){
+  .vivlio,.vivlio[data-theme],[data-theme] .vivlio,:root:not([data-theme=light]) .vivlio:not([data-theme=light]){
     --size:10.4pt;--pad:0em;--head:0em;--measure:34em;--margin:12em;--gap:1.6em;
     --paper:#fff;--paper-2:#f6f1e3;--paper-3:#e9e0c8;--ink:#000;--soft:#4a4338;--line:#bdb39a;--rule:#7a705c;
     --cloth:#8f1f16;--cloth-fill:#a3241a;--door:#16367a;--sea:#1f4a41;--yes:#155228;--no:#8f1f16;--yes-soft:#eef4e8;--no-soft:#f9ece6;
     --pen:#16307c;--red-pen:#a81f14;--pencil:#4f4739;--sun-soft:#fbe9b4;--ruled:rgba(22,48,124,.22);
     color-scheme:light;background:#fff;min-height:0;orphans:3;widows:3
   }
-  .vivlio-desk{position:static;overflow:visible;padding:0;background:none}
-  .vivlio.in-game{width:auto;box-shadow:none}
   /* Nothing that is pressed, and nothing that only leads somewhere. */
   .vivlio :is(.running,.thumb,.turn,.sections,.keys,.send,.result,.hints,.solution,.resume,.done,.run,.no-print),.vivlio :is(button,.go){display:none!important}
   .vivlio .print-only{display:block}
@@ -796,18 +771,4 @@
 /* ---------- Whoever wants no movement ---------- */
 @media (prefers-reduced-motion:reduce){
   .vivlio *,.vivlio ::before,.vivlio ::after{transition-duration:.01s!important;animation-duration:.01s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
-}
-
-/* The game has opened the chapter for the machine he stands at, and he had been reading another one: the way back there. */
-.vivlio .left-off{margin:.9em auto 0;text-align:center;font-size:.95em}
-@media print{.vivlio .left-off{display:none}}
-/* On a phone, over the game: the sheet and the bar under the thumb reach the lower edge, and the way out is one word that fits into the head: «Πίσω» was read as the page before. */
-[data-hands=touch] .vivlio .to-game kbd,.vivlio .to-game .short{display:none}
-@media(max-width:620px){
-  .vivlio-desk{padding-bottom:0}
-  .vivlio.in-game{min-height:100%}
-  .vivlio.in-game .running{gap:.6em}
-  .vivlio.in-game .running .home span,.vivlio .running .to-game .long{display:none}
-  .vivlio .running .to-game .short{display:inline}
-  .vivlio .running .to-game{--b-font:700 1.3em/1 Handjet;--b-pad:.1em .7em .2em;--b-min:1.95em;--b-drop:0em}
 }
