@@ -71,6 +71,8 @@ test('whatever changes at once takes its time all the same', () => {
   w.ready.b = true;
   for (let i = 1, last = 0; i <= Math.ceil(SWEEP / DT); i++) { const { k } = w.run(2); assert.ok(k - last <= DT / SWEEP + 1e-9); last = k; if (i < SWEEP / DT - 1) assert.ok(!beside.whole('b'), 'he is not taken over before all of it is there'); }
   w.run(2, 2); assert.ok(beside.whole('b'));
+  /* but whoever is put somewhere has not walked there: what belongs to that spot is there in the next frame (a tool that stands at a hundred points, the curtain that opens) */
+  beside.snap(); assert.equal(w.run(SEE.sharp + 9), null); beside.snap(); assert.equal(w.run(2).k, 1); beside.snap(); assert.ok(Math.abs(w.run((SEE.sharp - WHOLE) / 2 + WHOLE - 1).k - .5) < .01);
   /* and a way that is not open yet (a bridge that is up) shows nothing, however near he stands */
   const shut = { yes: false }, v = world({ open: shut }); v.beside.enter(v.a);
   assert.equal(v.run(2, 60), null); assert.ok(v.beside.blind(v.a.place.passages[0])); shut.yes = true; assert.ok(v.run(2, 2).k > 0);

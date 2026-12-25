@@ -138,7 +138,7 @@ async function start() {
   }
   function stand({ x, y = 0, z, yaw = 0, look: at = yaw, pitch }) {
     m = motor(x, z, yaw, y); cam = follow(at); if (pitch !== undefined) cam.pitch = cam.tilt = pitch; cam.wide = wide(view.camera);
-    fixed = errand = amble = null; lens.k = 1; overlook(null);
+    fixed = errand = amble = null; lens.k = 1; overlook(null); beside.snap();
     track(cam, here.place.world, feel(), 0, true);
   }
   function enter(room, at) {

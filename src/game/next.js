@@ -17,6 +17,7 @@
      over(old, room)           he has stepped from `old` into `room`: what was here is beside him now, all of it. (After a ride: nothing is.)
      step(dt, time, who, camera, quiet)   once a frame, when the place has had its update and the camera stands: who is beside, how much of it, and its life
      whole(name)               all of that place is in the picture already: now the step over shows nothing            blind(passage)   it is not to be shown at all
+     snap()                    he was put somewhere else, he has not walked there: in the next frame as much of the neighbour is there as belongs to that spot, at once
      now                       { room, p, k, reach } or null, for tools and tests
    }
    How it goes. From SEE metres before a passage (fewer where the picture is not sharp: a weak computer) the place behind it comes into the picture, and WHOLE metres before the
@@ -153,7 +154,7 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
   hook.frustumCulled = false; hook.matrixAutoUpdate = false; hook.renderOrder = 1e9; hook.name = 'beside';
   const eye = new THREE.PerspectiveCamera(), veil = createVeil(renderer), hidden = [], balls = new WeakMap(), box = new THREE.Box3();
   eye.matrixWorldAutoUpdate = false; eye.matrixAutoUpdate = false;
-  let here = null, now = null, drawing = false, told = null, aside = null;   /* aside: the scene that has been told it is drawn beside another one */
+  let here = null, now = null, drawing = false, told = null, aside = null, sudden = false;   /* aside: the scene that has been told it is drawn beside another one */
   const hide = o => { if (o.visible) { o.visible = false; hidden.push(o); } };
   /** What was put away is back: it is put away anew in every frame, as far as the real one has come by then. */
   const mend = () => { for (const o of hidden.splice(0)) o.visible = true; };
@@ -191,7 +192,7 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
     get now() { return now; }, get on() { return !!now && now.k > 0; },
     enter(room_) { mend(); tell(null); here = room_; now = null; role(); room_.place.scene.add(hook); },
     over(old, room_) { mend(); tell(null); now = now?.room === room_ && now.k >= 1 ? { room: old, p: null, k: 1, reach: Infinity } : null; here = room_; role(); room_.place.scene.add(hook); },
-    whole: name => !!now && now.room.name === name && now.k >= 1, blind,
+    whole: name => !!now && now.room.name === name && now.k >= 1, blind, snap() { sudden = true; },
     step(dt, time, who, camera, quiet = false) {
       mend();
       let best = null;
@@ -200,6 +201,8 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
         const there = room(p.to), want = there ? part(gap(p, who.x, who.z), p.see ?? SEE[sharp()] ?? SEE.normal) : 0;
         if (there && (there === now?.room || want > 0) && (!best || want > best.want)) best = { there, p, want };
       }
+      const jump = sudden; sudden = false;
+      if (jump && now && best?.there !== now.room) { now = null; tell(null); role(); }
       if (now && best && best.there !== now.room) best = null;   /* first the one that is there goes */
       if (!now && best) {
         now = { room: best.there, p: best.p, k: 0, reach: 0 };
@@ -207,7 +210,7 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
       }
       if (!now) return;
       if (best) now.p = best.p;
-      const to = best ? best.want : 0, by = dt / SWEEP;
+      const to = best ? best.want : 0, by = jump ? 1 : dt / SWEEP;
       now.k = to > now.k ? Math.min(to, now.k + by) : Math.max(to, now.k - by);
       if (now.k <= 0) now = null;
       if (!now) { tell(null); return void role(); }
