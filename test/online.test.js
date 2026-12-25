@@ -294,6 +294,13 @@ test('whose line falls silent stays on what he runs over, although it is not the
 test('an old page, which says where it has hit him and not where he will lie, throws him as before', () => {
   const { others, seen } = crowd({}, [7, -.7, 0]); others.hear(['you', 1]); seen(); const m = motor(0, 0); others.meet(m, { ...still }, 1 / 60); others.hear([7, 3000, -70, 0, 0, 157, 1, 0, 24, 1, 4, 0]); others.meet(m, { ...still }, 1 / 60); assert.ok(m.body.vx > 5 && Math.abs(m.body.vz) < .1);
 });
+test('both sprint at each other and both go over: whoever sits there with his stars stays where he fell until he is up, over a slow line too; and whoever is pushed staggers all the time', () => {
+  for (const slow of [60, 120, 180]) for (const at of [4, 5.2]) {
+    const log = meets(1.2, { dash: true, at, after: 4, wire: () => slow, hers: i => i > 40 && i < 112 ? { x: -1, z: 0, dash: true } : still }), sits = log.map((l, i) => l.does[1] === 'hurt' && l.part >= 2 && log[i - 9]?.part >= 2 && log[i - 9].does[1] === 'hurt' ? Math.hypot(l.sees[0] - log[i - 9].sees[0], l.sees[1] - log[i - 9].sees[1]) : 0), end = log.at(-1);
+    assert.ok(log.some(l => l.does[0] === 'hurt') && log.some(l => l.does[1] === 'hurt')); assert.ok(Math.max(...sits.slice(0, -1).filter((d, i) => i > log.findIndex(l => l.part >= 2) + 18)) < .12, `${slow} ms: she slides ${(Math.max(...sits)).toFixed(2)} m in a sixth of a second while she sits`); assert.ok(Math.hypot(end.she[0] - end.sees[0], end.she[1] - end.sees[1]) < .03, 'and in the end she is where he sees her');
+  }
+  const log = meets(2.2, {}), from = log.findIndex(l => l.pushes), to = log.findLastIndex(l => l.pushes); assert.deepEqual([...new Set(log.slice(from + 1, to).map(l => l.act))], ['reel']);
+});
 test('no knock is lost when two words come in one breath, and none strikes him later, when he was busy', () => {
   const word = (t, hard) => [7, t, -60, 0, 0, 157, 1, 0, 16 + 8 * hard, ...hard ? [1, 250, 0] : []], strikes = (free, again) => { const { others, seen } = crowd({}, [7, -2, 0]); others.hear(['you', 1]); seen(); const m = motor(0, 0); others.meet(m, { ...still }, 1 / 60); others.hear(word(3000, 1)); others.hear(word(3040, 0)); others.meet(m, { ...still }, 1 / 60, free); if (again) others.meet(m, { ...still }, 1 / 60, true); return m; };
   const m = strikes(true); assert.equal(m.doing?.name, 'hurt'); assert.ok(m.body.vx > 4 && Math.abs(m.body.vz) < .01, 'to where the other sees him lie'); assert.equal(strikes(false, true).doing, null);
