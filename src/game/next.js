@@ -122,31 +122,36 @@ export function createStove({ renderer, camera, breathe, now = () => performance
 /* ---------- Beside: the next place, itself, near a passage ---------- */
 /* SEE: from so many metres before the passage. WHOLE: from here on all of it, and it has to be more than the two strips of a border lie apart. SWEEP: seconds from nothing to all.
    BAND: the part of its reach over which it thins out. */
-export const SEE = { sharp: 46, normal: 30, low: 22 }, WHOLE = 6, SWEEP = 1.6, BAND = .3;
+export const SEE = { sharp: 46, normal: 24, low: 18 }, WHOLE = 6, SWEEP = 1.6, BAND = .3;
 /** How much of the neighbour is there, 0 to 1, for somebody s metres from the passage. */
 export const part = (s, see) => Math.max(0, Math.min(1, (see - s) / Math.max(.01, see - WHOLE)));
 /** So many metres from the eye it is drawn then. away: from the eye to the passage. far: how far the lens sees. Infinity: everything. */
 export const reach = (k, away, far) => k >= 1 ? Infinity : k <= 0 ? 0 : away + far * 1.3 * k * k;
 
 /** A depth over the whole picture, `reach` metres from the eye and nearer by up to BAND of that from dot to dot: what is drawn after it comes through where it is nearer. */
-function createVeil() {
+function createVeil(renderer) {
   const scene = new THREE.Scene(), g = new THREE.BufferGeometry(), front = { value: new THREE.Vector4() }, lens = { value: new THREE.Vector2() };
   g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
-  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+  /* The squares of fades() in engine/batch.js, sixteen steps; where the picture is not sharp, a weak computer, four steps of two dots: every dot of the whole picture pays for this once.
+     f: reach, band, and the two numbers that make a depth of a distance */
+  const squares = { fine: 'vec2 q = mod(floor(gl_FragCoord.xy), 4.), a = mod(q, 2.), b = floor(q * .5); float t = (mod(2. * a.x + 3. * a.y, 4.) * 4. + mod(2. * b.x + 3. * b.y, 4.) + .5) / 16.;', coarse: 'vec2 a = mod(floor(gl_FragCoord.xy), 2.); float t = (mod(2. * a.x + 3. * a.y, 4.) + .5) / 4.;' };
+  const kinds = Object.fromEntries(Object.entries(squares).map(([name, t]) => [name, new THREE.ShaderMaterial({
     uniforms: { front, lens }, colorWrite: false,
     vertexShader: 'uniform vec4 front; uniform vec2 lens; varying vec2 ray; flat varying vec4 f; void main() { ray = position.xy * lens; f = front; gl_Position = vec4(position.xy, 0., 1.); }',
-    /* the squares of fades() in engine/batch.js. f: reach, band, and the two numbers that make a depth of a distance */
-    fragmentShader: 'varying vec2 ray; flat varying vec4 f; void main() { vec2 q = mod(floor(gl_FragCoord.xy), 4.), a = mod(q, 2.), b = floor(q * .5); float t = (mod(2. * a.x + 3. * a.y, 4.) * 4. + mod(2. * b.x + 3. * b.y, 4.) + .5) / 16.; gl_FragDepth = clamp(f.z + f.w / (f.x * (1. - f.y * t) * inversesqrt(1. + dot(ray, ray))), 0., 1.); }'
-  }));
+    fragmentShader: `varying vec2 ray; flat varying vec4 f; void main() { ${t} gl_FragDepth = clamp(f.z + f.w / (f.x * (1. - f.y * t) * inversesqrt(1. + dot(ray, ray))), 0., 1.); }`
+  })]));
+  const mesh = new THREE.Mesh(g, kinds.fine);
   mesh.frustumCulled = false; scene.add(mesh); scene.matrixWorldAutoUpdate = false;
-  return (renderer, camera, metres) => { const p = camera.projectionMatrix.elements; front.value.set(metres, BAND, .5 - .5 * p[10], .5 * p[14]); lens.value.set(1 / p[0], 1 / p[5]); renderer.render(scene, camera); };
+  /* made now, behind the first curtain, and not on the bridge */
+  for (const m of Object.values(kinds)) { mesh.material = m; try { renderer.compile?.(scene, new THREE.PerspectiveCamera()); } catch { /* then when it is first drawn */ } }
+  return (renderer, camera, metres, fine) => { const p = camera.projectionMatrix.elements; mesh.material = fine ? kinds.fine : kinds.coarse; front.value.set(metres, BAND, .5 - .5 * p[10], .5 * p[14]); lens.value.set(1 / p[0], 1 / p[5]); renderer.render(scene, camera); };
 }
 
 export function createBeside({ renderer, room, keep = () => {}, sharp = () => 'sharp', fault = e => console.error(e) }) {
   /* Something that is drawn last of all that is solid in the place he is in: after it comes the neighbour (three.js draws what is see-through later still). */
   const hook = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false }));
   hook.frustumCulled = false; hook.matrixAutoUpdate = false; hook.renderOrder = 1e9; hook.name = 'beside';
-  const eye = new THREE.PerspectiveCamera(), veil = createVeil(), hidden = [], balls = new WeakMap(), box = new THREE.Box3();
+  const eye = new THREE.PerspectiveCamera(), veil = createVeil(renderer), hidden = [], balls = new WeakMap(), box = new THREE.Box3();
   eye.matrixWorldAutoUpdate = false; eye.matrixAutoUpdate = false;
   let here = null, now = null, drawing = false, told = null, aside = null;   /* aside: the scene that has been told it is drawn beside another one */
   const hide = o => { if (o.visible) { o.visible = false; hidden.push(o); } };
@@ -162,7 +167,7 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
     eye.matrixWorldInverse.copy(eye.matrixWorld).invert(); eye.position.set(e[12], e[13], e[14]); eye.quaternion.copy(camera.quaternion); eye.rotation.copy(camera.rotation);
     eye.near = camera.near; eye.far = camera.far; eye.fov = camera.fov; eye.aspect = camera.aspect; eye.zoom = camera.zoom;
     drawing = true; r.autoClear = false; r.info.autoReset = false; scene.background = null;
-    try { if (now.reach * (1 - BAND) < camera.far) veil(r, eye, now.reach); r.render(scene, eye); } catch (x) { fault(x); }
+    try { if (now.reach * (1 - BAND) < camera.far) veil(r, eye, now.reach, sharp() === 'sharp'); r.render(scene, eye); } catch (x) { fault(x); }
     finally { scene.background = sky; r.autoClear = clear; r.info.autoReset = count; drawing = false; }
   }
   hook.onAfterRender = (r, scene, camera) => { if (now && now.k > 0 && !drawing && scene === here?.place.scene) draw(r, camera); };

@@ -108,12 +108,14 @@ async function open(place, { still = true } = {}) {
   await page.until('!!window.game && !!game.place', 120000);
   await page.run(`(${PAGE})()`);
   if ('all' in opt) await page.run(() => { try { game.shared.lit = Object.fromEntries(['lighthouse', 'tolls', 'train', 'mills', 'cable', 'lights', 'tower'].map(k => [k, true])); } catch { /* the yard has none */ } });
-  if (opt.mem && place !== 'yard') await page.run(async (place, mem) => { const { save } = await import('/src/game/save.js'), [course] = place.split('/'), each = Object.keys(mem).some(k => k.includes('/')) ? mem : { [place]: mem }; for (const [name, m] of Object.entries(each)) Object.assign(save.course(course).places[name] ??= {}, m); }, place, JSON.parse(opt.mem));
+  if (opt.mem && place !== 'yard') await remember(page, place);
   await page.run(async (place, lit) => { game.settings.lines = 'normal'; game.pace.reset('normal'); game.begin(); await new Promise(r => setTimeout(r, 300)); if (place !== 'yard' && !await game.travel(place)) throw new Error(`Nobody arrives in ${place}`); }, place);
   if ('beside' in opt && place !== 'yard') await page.run(async () => { fps.beside = true; for (const p of game.place.passages ?? []) await Promise.race([game.prepare(p.to), new Promise(r => setTimeout(r, 150000))]); });
   if (still) { await sleep(1500); await page.run('fps.hold(), fps.arrived = { x: game.hero.x, y: game.hero.y, z: game.hero.z, yaw: game.camera.yaw * 180 / Math.PI, pitch: 6 }'); }
   return page;
 }
+/** --mem: what a place remembers, or several places. */
+const remember = (page, place) => page.run(async (place, mem) => { const { save } = await import('/src/game/save.js'), [course] = place.split('/'), each = Object.keys(mem).some(k => k.includes('/')) ? mem : { [place]: mem }; for (const [name, m] of Object.entries(each)) Object.assign(save.course(course).places[name] ??= {}, m); }, place, JSON.parse(opt.mem));
 const close = page => page.send('Page.close').catch(() => {});
 const points = s => s.split('/').map(p => { const [x, z, yaw = 0, pitch = 6, y = 0] = p.split(',').map(Number); return { name: p, x, z, yaw, pitch, y }; });
 const show = v => `{ name: '${v.name ?? ''}', x: ${v.x}, z: ${v.z}, yaw: ${v.yaw}, pitch: ${v.pitch}${v.y ? `, y: ${v.y}` : ''} }`;
@@ -135,6 +137,7 @@ async function moving(page, name, run, ...a) {
 async function moves(place) {
   const wait = `(s => new Promise(r => setTimeout(r, s * 1000)))`, ways = WAYS[place] ?? [];
   const page = await open('yard', { still: false });
+  if (opt.mem && place !== 'yard') await remember(page, place);
   if (place !== 'yard') await moving(page, `${place}: the first 8 seconds`, `(async () => { if (!await game.travel('${place}')) throw new Error('not there'); fps.seen.length = 0; await fps.round(8); })()`);
   await page.run(`(async () => { game.stage.cut(); game.frame(null); await ${wait}(6); })()`);
   await moving(page, `${place}: standing there`, `${wait}(5)`);

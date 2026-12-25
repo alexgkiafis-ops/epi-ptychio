@@ -9,6 +9,7 @@
                       («changed»: the mean difference of a dot, 0 to 255, and the part of all dots that changed by more than 24). Then the same for every single frame round the line
      <run>-NN.png     the pictures of those half metres, twenty to a sheet, from the first to the last. The frame of the line has a white bar under it
      <run>-line-….png the three frames round the line as they are: the last one of the old place, the first of the new one, and the one after
+     times.json       what every frame cost, in ms, until it was really painted: for the frame in which the next place first comes into the picture, and for the one of the line
    and it says at the end, for each run, how the frame of the line stands among the frames round it. Only the 3D picture is looked at: what lies over it (the goal, the name of the region) is HTML.
    Then he stands on the line and looks north, east, south and west, and the two places change over under him while no time passes: both pictures should be one.
      still-<look>-0.png, -1.png   with the first place as his own, and with the second            still-<look>-differs.png   white where a dot is another one
@@ -53,11 +54,13 @@ const PAGE = () => {
       const long = Math.hypot(to.x - from.x, to.z - from.z), frames = [], steps = [], tiles = [], near = [];
       game.camera.yaw = yaw; game.step(1 / 60);   /* what was drawn before this task is no longer there to be read */
       let last = s.grab(), kept = last, next = step, name = game.name, line = -1; tiles.push(s.canvas(last, tile[0], tile[1])); steps.push({ far: 0, name, mean: 0, part: 0 });
+      const gl = game.view.renderer.getContext(), one = new Uint8Array(4);
       for (let i = 0; i < 4000; i++) {
-        game.camera.yaw = yaw; game.camera.idle = 0; game.step(1 / 60);
+        game.camera.yaw = yaw; game.camera.idle = 0;
+        const t0 = performance.now(); game.step(1 / 60); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one); const ms = performance.now() - t0, k = game.beside?.now?.k ?? 0;   /* until it is really painted */
         const now = s.grab(), p = s.at(), far = Math.hypot(p.x - from.x, p.z - from.z), [mean, part] = s.differ(last, now), swapped = game.name !== name; name = game.name;
         if (swapped) line = frames.length;
-        frames.push({ far, name, mean, part }); near.push(last); if (near.length > 2) near.shift();
+        frames.push({ far, name, mean, part, ms, k }); near.push(last); if (near.length > 2) near.shift();
         if (line >= 0 && frames.length - line === 2) s.round = [...near, now].map(q => s.canvas(q).toDataURL('image/png'));   /* the last of the old place, the first of the new one, the one after */
         last = now;
         if (far >= next) { const [m, q] = s.differ(kept, now); steps.push({ far, name, mean: m, part: q, line: line >= 0 && !steps.some(t => t.line) }); tiles.push(s.canvas(now, tile[0], tile[1])); kept = now; next += step; }
@@ -94,6 +97,7 @@ const site = await serve(), chrome = await launch({ lines: opt.lines ?? 'sharp',
 const png = (name, url) => writeFile(join(folder, name), Buffer.from(url.split(',')[1], 'base64'));
 const num = (v, n = 6, d = 2) => v.toFixed(d).padStart(n);
 let bad = 0;
+const times = [];
 try {
   await p.until('!!window.game && !!game.place', 60000); await p.run(`(${PAGE})()`);
   await p.run('game.begin(), 1'); await sleep(500);
@@ -132,8 +136,12 @@ try {
     const halves = steps.slice(1).map(t => t.mean), lineStep = steps.find(t => t.line), others = steps.slice(1).filter(t => !t.line).map(t => t.mean).sort((a, b) => a - b), worst = steps.slice(1).reduce((a, t) => t.mean > a.mean ? t : a, steps[1]);
     const seen = at < 0 ? 'NO LINE WAS CROSSED' : cut > most * 1.15 ? `the frame of the line changes ${cut.toFixed(2)}: ${(cut / (usual || 1)).toFixed(1)} × the usual frame round it (${usual.toFixed(2)}), ${(cut / (most || 1)).toFixed(1)} × the largest (${most.toFixed(2)})   ← IT IS SEEN` : `the frame of the line changes ${cut.toFixed(2)}, the usual frame round it ${usual.toFixed(2)}, the largest ${most.toFixed(2)}`;
     if (at < 0 || cut > most * 1.15 || r.stuck) bad++;
-    console.log(`${run.padEnd(13)} ${seen}${r.stuck ? '   HE GOT STUCK' : ''}\n${' '.repeat(14)}half metres: the one of the line ${lineStep ? lineStep.mean.toFixed(2) : '?'}, the usual one ${(others[others.length >> 1] ?? 0).toFixed(2)}, the largest ${worst.mean.toFixed(2)} at ${(METRES - worst.far).toFixed(1)} m before the line (${halves.length} of them)`);
+    /* What a frame costs: the usual one, the one in which the next place first comes into the picture, the one of the line, and the dearest */
+    const cost = frames.map(f => f.ms).sort((a, b) => a - b), mid = cost[cost.length >> 1], first = frames.findIndex(f => f.k > 0 && f.name === place), dear = frames.map((f, i) => ({ ...f, i })).sort((a, b) => b.ms - a.ms).slice(0, 4);
+    times.push({ run, ms: frames.map(f => f.ms), first, at });
+    console.log(`${run.padEnd(13)} ${seen}${r.stuck ? '   HE GOT STUCK' : ''}\n${' '.repeat(14)}a frame costs ${mid.toFixed(1)} ms${first >= 0 ? `, the one in which ${other} first comes into the picture ${frames[first].ms.toFixed(1)}` : ''}${at >= 0 ? `, the one of the line ${frames[at].ms.toFixed(1)}` : ''}; the dearest: ${dear.map(f => `${f.ms.toFixed(0)} at ${(METRES - f.far).toFixed(1)} m`).join(', ')}\n${' '.repeat(14)}half metres: the one of the line ${lineStep ? lineStep.mean.toFixed(2) : '?'}, the usual one ${(others[others.length >> 1] ?? 0).toFixed(2)}, the largest ${worst.mean.toFixed(2)} at ${(METRES - worst.far).toFixed(1)} m before the line (${halves.length} of them)`);
   }
+  if (times.length) await writeFile(join(folder, 'times.json'), JSON.stringify(times));   /* ms of every frame, for whoever wants to hold several runs against each other */
   /* On the line itself, without a step and without time: the two places change over. */
   console.log('\nStanding on the line while the places change over, no time between the two pictures. Mean change of a dot, and the part of the dots that changed much:');
   const mid = { x: (lineThere.x + lineBack.x) / 2, z: (lineThere.z + lineBack.z) / 2 };
