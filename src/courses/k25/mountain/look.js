@@ -5,10 +5,11 @@
 
      C                     the colours
      LONG                  a thing h metres high throws its shadow LONG × h to the east (the sun is low in the west: docs/world.md)
-     shaded(x, y, z)       is this point in the shadow of one of the three cliffs?      levelAt(x)   how high the ground is there
+     shaded(x, y)          is this point in the shadow of one of the three cliffs, or of the far bank of the ravine?
+     levelAt(x, z)         how high the ground is there. Without z: the land as it is at that x, without the two BENCHES
      bake(normal, position), force(true | false | null), split(shape) → [in shade, in the sun]   as src/world/light.js has them for the yard
      createShade({ area, px }) → { cast(points, y0, y1), box, round, rail, mesh(yAt, cuts), at(x, z) }   every shadow that lies on the ground, as one picture
-     createLook() → { mat: { plain, rock, sawn, cut, floor, gravel, wall, slate, plank, pale, thin, sheet, thinSheet }, at, T }
+     createLook() → { mat: { plain, rock, sawn, cut, floor, gravel, wall, slate, plank, pale, block, ties, water, thin, sheet, thinSheet }, at, T }
                            at, T: the sheet and the things of the coast (coast/look.js, coast/props.js): a lamp, a pole or a lever is the same thing here */
 import * as THREE from 'three';
 import { flat } from '../../../engine/batch.js';
@@ -26,9 +27,12 @@ export { mix, tones };
 
 /* ---------- Light ---------- */
 export const LONG = 1.4;
-/** The three cliffs: where each stands (x) and how high its top is. East of each lies its shadow. */
-const CLIFFS = [[-5, 9], [-52, 24], [-107, 46]], GROUND = [[-5, 0], [-52, 9], [-107, 23.85], [-Infinity, 46]];
-export const levelAt = x => GROUND.find(([edge]) => x >= edge)[1];
+/** The far bank of the ravine and the three cliffs: where each stands (x) and how high its top is. East of each lies its shadow. GROUND: how high the land is from each x on, the
+    water of the ravine (x 10 to 29) among it. */
+const CLIFFS = [[10, 0], [-5, 9], [-52, 24], [-107, 46]], GROUND = [[29, 0], [10, -4], [-5, 0], [-52, 9], [-107, 23.85], [-Infinity, 46]];
+/** The two benches of rock that still stand before the second cliff, [x0, x1, z0, z1, y of the top]: the second stairs go up over them. */
+export const BENCHES = [[-41.2, -30.4, 8.65, 30, 14], [-52, -41.2, 8.65, 30, 19]];
+export const levelAt = (x, z) => (z === undefined ? null : BENCHES.find(([a, c, e, f]) => x >= a && x < c && z >= e && z < f)?.[4]) ?? GROUND.find(([edge]) => x >= edge)[1];
 export const shaded = (x, y) => CLIFFS.some(([X, Y]) => x > X - .02 && y < Y - (x - X) / LONG - .02);
 /** What the sun, and the open shade under a violet sky, do to a colour. */
 export const LIT = [1, .96, .87], SHADE = [.5, .52, .84];
@@ -36,11 +40,13 @@ const l = Math.hypot(LONG, 1), S = [-LONG / l, 1 / l];
 let forced = null;
 /** Say that everything baked next is in shade (true) or in the sun (false). null: each corner by where it is. */
 export const force = v => { forced = v; };
-/** West faces and tops are in the sun, south faces get its last raking light, east and north faces are in shade. Near the ground all is a little darker. */
+/** West faces and tops are in the sun, south faces get its last raking light, east and north faces are in shade. Near the ground all is a little darker, and the walls of the ravine
+    are darker the deeper they go, most of all the one in the shade: so from the road it is a dark cut through the pale floor. */
 export function bake([nx, ny, nz = 0], [x, y]) {
   const d = nx * S[0] + ny * S[1] + .3 * Math.max(0, nz), sun = (forced ?? shaded(x, y)) ? 0 : Math.min(1, Math.max(0, d) / .56) ** .6;
   const sky = .9 + .1 * ny, low = .88 + .12 * Math.min(1, Math.max(0, y - levelAt(x)) / 1.2), open = sun ? 1 : .94 + .06 * Math.max(0, -nx);
-  return LIT.map((v, i) => (SHADE[i] + (v - SHADE[i]) * sun) * sky * low * open);
+  const deep = x > 9.99 && x < 29.01 && y < .01 && ny < .5 ? 1 - (.52 - .3 * sun) * Math.min(1, .18 - y / 5) : 1;
+  return LIT.map((v, i) => (SHADE[i] + (v - SHADE[i]) * sun) * sky * low * open * deep);
 }
 /** Cuts a shape along the edge of the shadow of every cliff east of which it lies: [the part in shade, the part in the sun]. */
 export function split(s) {
@@ -67,21 +73,21 @@ export function split(s) {
 
 /* ---------- Shadows on the ground ---------- */
 /** One picture of every shadow that lies on the ground, seen from above. cast(points, y0, y1, ground): what stands on `points` ([[x, z]…]) between two
-    heights, swept to the east. It falls on every step of the land below it too. mesh(yAt, cuts): the squares of ground that have a shadow in them, laid
+    heights, swept to the east. It falls on every step of the land below it too, and on each of the BENCHES at its own height. mesh(yAt, cuts): the squares of ground that have a shadow in them, laid
     at the height yAt(x, z) (null: nothing lies there), cut along cuts.x and cuts.z. at(x, z): 1 in the sun … 0 in shade. */
 export function createShade({ area: [x0, x1, z0, z1], px = 4 }) {
   const w = Math.ceil((x1 - x0) * px), h = Math.ceil((z1 - z0) * px), c = sheet(w, h), g = c.getContext('2d', { willReadFrequently: true });
   g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.setTransform(px, 0, 0, px, -x0 * px, -z0 * px); g.fillStyle = g.strokeStyle = '#000'; g.lineWidth = 1 / px; g.lineJoin = 'round';
   const area = pts => { g.beginPath(); pts.forEach(([x, z], i) => i ? g.lineTo(x, z) : g.moveTo(x, z)); g.closePath(); g.fill(); g.stroke(); };
   /* the steps of the land from the west to the east: a shadow falls on the one where the thing stands, and on those below it */
-  const steps = GROUND.map(([edge, y], i) => ({ a: Math.max(x0, edge), b: i ? GROUND[i - 1][0] : x1, y })).reverse();
+  const steps = [...GROUND.map(([edge, y], i) => ({ a: Math.max(x0, edge), b: i ? GROUND[i - 1][0] : x1, e: z0, f: z1, y })).reverse().map(st => ({ ...st, holes: BENCHES.filter(h => h[0] >= st.a && h[1] <= st.b) })), ...BENCHES.map(([a, b, e, f, y]) => ({ a, b, e, f, y, holes: [] }))];
   const s = {
     cast(pts, y0, y1) {
       const from = Math.min(...pts.map(p => p[0]));
       for (const st of steps) {
         if (st.b <= from || y1 <= st.y + .02) continue;
         const lo = Math.max(0, y0 - st.y) * LONG, hi = (y1 - st.y) * LONG, a = pts.map(([x, z]) => [x + lo, z]), b = pts.map(([x, z]) => [x + hi, z]);
-        g.save(); g.beginPath(); g.rect(st.a, z0, st.b - st.a, z1 - z0); g.clip();
+        g.save(); g.beginPath(); g.rect(st.a, st.e, st.b - st.a, st.f - st.e); for (const [a, b, e, f] of st.holes) g.rect(a, e, b - a, f - e); g.clip('evenodd');
         area(a); area(b); a.forEach((p, i) => { const j = (i + 1) % a.length; area([p, a[j], b[j], b[i]]); });
         g.restore();
       }
@@ -210,6 +216,11 @@ function pale() {
   const T = tones('#f1e8f0', .9, .96, 1, 1.03);
   return paint(64, 64, T, (g, w, h) => { g.fillStyle = T[2]; g.fillRect(0, 0, w, h); for (let i = 0; i < 24; i++) { g.fillStyle = T[1 + Math.floor(rnd() * 3)]; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 3 + rnd() * 7, 2 + rnd() * 4, rnd() * 3, 0, 7); g.fill(); } speck(g, w, h, [T[0], T[3]], 36); }, { grain: 4 });
 }
+/** The water of the ravine from above, 6 m: deep and still as the bay, with a few short strokes far apart. room.js moves it in steps. */
+function water() {
+  const T = ['#4b5290', '#5a609a', '#666ca6', '#959cc8'];
+  return paint(64, 64, T, (g, w, h) => { g.fillStyle = T[1]; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = T[i % 2 ? 0 : 2]; g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 5 + Math.floor(rnd() * 11), 1); } for (let i = 0; i < 5; i++) { g.fillStyle = T[3]; g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 3 + Math.floor(rnd() * 4), 1); } }, { grain: 3 });
+}
 /** Planks that have seen weather: grey in the grain, warm where feet keep them clean. */
 function plank() {
   const T = ['#5e4038', '#8a5c44', C.wood, '#c58a5c', '#a39088'];
@@ -235,5 +246,5 @@ export function createLook() {
   plain.name = 'mountain plain';
   const ground = rep(floor(), 'floor');
   return look = { at: coast.at, T: coastProps(coast.at),
-    mat: { plain, rock: rep(rock(), 'rock'), sawn: rep(sawn(), 'sawn'), cut: rep(cut(), 'cut'), floor: ground, gravel: ground, wall: rep(wall(), 'wall'), slate: rep(slate(), 'slate'), pale: rep(pale(), 'pale'), block: rep(blockFace(), 'block'), ties: rep(ties(), 'ties'), plank: rep(plank(), 'plank'), thin: thin(flat()), sheet: coast.mat.sheet, thinSheet: coast.mat.thinSheet } };
+    mat: { plain, rock: rep(rock(), 'rock'), sawn: rep(sawn(), 'sawn'), cut: rep(cut(), 'cut'), floor: ground, gravel: ground, wall: rep(wall(), 'wall'), slate: rep(slate(), 'slate'), pale: rep(pale(), 'pale'), block: rep(blockFace(), 'block'), ties: rep(ties(), 'ties'), plank: rep(plank(), 'plank'), water: rep(water(), 'water'), thin: thin(flat()), sheet: coast.mat.sheet, thinSheet: coast.mat.thinSheet } };
 }
