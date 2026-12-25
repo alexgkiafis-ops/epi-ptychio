@@ -25,7 +25,7 @@
      cauldron  a boar who stirs the pot, and wipes his brow
      rope      a bulldog who holds a rope of the crane with his whole weight, since yesterday. Now and then it draws him a hand's width over the ground. After: he lets go, the rope swings to the
                mast, nothing falls, and he sits down on a stone and shakes his hands out
-   WHAT IT COSTS, measured: a person is one skinned shape of 570 to 660 triangles in one call, and as much again for his black rim, which goes away from RIM (15 m) on, where it is thinner than a
+   WHAT IT COSTS, measured: a person is one skinned shape of 570 to 660 triangles in one call, and as much again for his black rim, which goes away from RIM (13 m) on, where it is thinner than a
    dot. The donkey is a rig of its own. All ropes are one shape, all smoke, flames and chips one, all shadows of what moves one. What stands still is in the batches of the land.
    Beyond FAR (40 m) somebody goes on to the next rest of his work and then stands as he is, until one comes near. Beyond GONE he is not drawn. Where everybody stands is AT: change it there. */
 import * as THREE from 'three';
@@ -38,7 +38,7 @@ import { POSE } from '../../../people/poses.js';
 import { C, levelAt } from './look.js';
 import { P, bar, moved, strut } from './props.js';
 
-const TAU = Math.PI * 2, RAD = Math.PI / 180, N = Math.PI, W = -Math.PI / 2, E = Math.PI / 2, RIM = 15, FAR = 40, GONE = 115, MEET = 3.1, LEAVE = 4.3;
+const TAU = Math.PI * 2, RAD = Math.PI / 180, N = Math.PI, W = -Math.PI / 2, E = Math.PI / 2, RIM = 13, FAR = 40, GONE = 115, MEET = 3.1, LEAVE = 4.3;
 const ease = k => k * k * (3 - 2 * k), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), turn = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
 
 /* ---------- Where everybody stands (x, z). Our bank south of the road, the far bank south of the stairs, the terrace ---------- */
@@ -159,11 +159,11 @@ export function createLife(kit) {
     const [rx, rz] = AT.rubble; put(M.heap(.95, .45, 2), rx, y, rz); put(M.heap(.55, .28, 1), rx + 1.5, y, rz - .2); shade.round(rx, rz, .75, 0, .3); }
   /* the tools, leaning on a rail between two posts: two picks, a crowbar, a spare sledge */
   { const [x, z] = AT.rack, y = levelAt(x), lean = (dz, long, head) => [P(strut([-.5, 0, dz], [.03, long, dz], .05), WOOD[1], false), ...head.map(([c, e, f, t]) => P(strut([.03, long + c, dz - e], [.03, long + f, dz + e], t), IRON[0], false))];
-    put([P(bar(-.05, .05, 0, 1.2, -1.05, -.95, 'y'), WOOD[0], true), P(bar(-.05, .05, 0, 1.2, .95, 1.05, 'y'), WOOD[0], true), P(bar(-.04, .04, 1.06, 1.14, -1.15, 1.15), WOOD[1], true),
+    put([P(bar(-.05, .05, 0, 1.2, -1.05, -.95, 'y'), WOOD[0], false), P(bar(-.05, .05, 0, 1.2, .95, 1.05, 'y'), WOOD[0], false), P(bar(-.04, .04, 1.06, 1.14, -1.15, 1.15), WOOD[1], false),
       ...lean(-.62, 1.42, [[-.03, .3, -.1, .07], [-.1, .3, -.03, .07]]), ...lean(-.2, 1.38, [[-.03, .28, -.1, .07], [-.1, .28, -.03, .07]]), ...lean(.25, 1.6, []), ...lean(.65, 1.3, [[-.02, .13, -.02, .15]])], x, y, z, 0, 1, small); shade.box(x - .5, x + .05, z - 1.05, z + 1.05, 0, 1.1); }
   /* the flat stones of the road, two stacks, and what waits at our end of the road for the bridge */
   const slabs = (n, seed = 0) => Array.from({ length: n }, (_, i) => { const dx = ((i * 7 + seed) % 5 - 2) * .025, dz = ((i * 3 + seed) % 4 - 1.5) * .03; return P(bar(-.52 + dx, .52 + dx, i * .1, i * .1 + .09, -.34 + dz, .34 + dz, 'y'), i % 3 === 1 ? '#fbe6dc' : '#ffffff', i % 2 === (n - 1) % 2, 'block'); });
-  for (const [[x, z], n] of [[AT.slabsN, 5], [AT.slabsS, 9]]) { const y = levelAt(x); put(slabs(n, n), x, y, z); put(slabs(n - 3, n + 2), x, y, z + (n > 6 ? -1 : 1) * .95, .08); solids.push(box(x - .55, x + .55, z - (n > 6 ? 1.35 : .4), z + (n > 6 ? .4 : 1.35), y, y + n * .1)); shade.box(x - .52, x + .52, z - .4, z + .4, 0, n * .1); }
+  for (const [[x, z], n] of [[AT.slabsN, 4], [AT.slabsS, 7]]) { const y = levelAt(x); put(slabs(n, n), x, y, z); put(slabs(n - 3, n + 2), x, y, z + (n > 6 ? -1 : 1) * .95, .08); solids.push(box(x - .55, x + .55, z - (n > 6 ? 1.35 : .4), z + (n > 6 ? .4 : 1.35), y, y + n * .1)); shade.box(x - .52, x + .52, z - .4, z + .4, 0, n * .1); }
   /* the fire: stones round it, three logs, a tripod of poles, and the pot on its chain */
   { const [x, z] = AT.fire, y = levelAt(x), top = [0, 2.05, 0];
     put([...Array.from({ length: 7 }, (_, i) => { const a = i / 7 * TAU + .2; return P(placed(bar(-.14, .14, 0, .17 + (i % 3) * .03, -.1, .1, 'y'), pose(Math.sin(a) * .56, 0, Math.cos(a) * .56, a)), i % 2 ? '#e8d5cc' : '#d9c2bd', false, 'block'); }),
@@ -179,9 +179,9 @@ export function createLife(kit) {
     thinly([...[[-w, -d, hi], [w, -d, hi], [-w, d, lo], [w, d, lo]].flatMap(([a, c, h]) => [P(bar(a - .05, a + .05, 0, h + .12, c - .05, c + .05, 'y'), WOOD[0], false), P(strut([a, h, c], [a + Math.sign(a) * .15, 0, c + Math.sign(c) * 1.15], .03), C.rope, false)])], x, y, z);
     put([P(bar(-1.2, 1.2, .76, .82, -.42, .42), '#ffffff', true, 'plank'), ...[-.85, .85].flatMap(a => [P(strut([a, 0, -.36], [a, .76, .2], .07), WOOD[0], false), P(strut([a, 0, .36], [a, .76, -.2], .07), WOOD[0], false)]),
       ...[-.78, .78].flatMap(c => [P(bar(-1.1, 1.1, .42, .48, c - .15, c + .15), '#f3e0c8', true, 'plank'), P(bar(-.95, -.7, 0, .42, c - .13, c + .13, 'y'), '#e8d5cc', false, 'block'), P(bar(.7, .95, 0, .42, c - .13, c + .13, 'y'), '#e8d5cc', false, 'block')])], x, y, z);
-    put([...[[-.8, -.2], [-.25, .2], [.35, -.22], [.85, .18]].map(([a, c]) => P(loft([[.82, .06, .06, a, c], [.89, .12, .12, a, c]], 6), a > .5 ? '#6f8fc8' : C.white, false)), P(loft([[.82, .1, .16, .1, -.05], [.92, .13, .2, .1, -.05], [.96, .06, .1, .1, -.05]], 6), '#d9a05a', false),
+    put([...[[-.8, -.2], [-.25, .2], [.35, -.22], [.85, .18]].map(([a, c]) => P(loft([[.82, .06, .06, a, c], [.89, .12, .12, a, c]], 5), a > .5 ? '#6f8fc8' : C.white, false)), P(loft([[.82, .1, .16, .1, -.05], [.92, .13, .2, .1, -.05], [.96, .06, .1, .1, -.05]], 6), '#d9a05a', false),
       P(loft([[.82, .07, .07, -.55, .15], [.98, .1, .1, -.55, .15], [1.1, .05, .05, -.55, .15]], 6), C.brick, false)], x, y, z, 0, 1, small);
-    const [jx, jz] = AT.jug; put([P(loft([[0, .1, .1], [.16, .22, .22], [.46, .24, .24], [.64, .09, .09], [.74, .12, .12]], 7), C.brick, true), P(loft([[0, .17, .17, .55, .1], [.34, .2, .2, .55, .1]], 7), WOOD[1], true), P(loft([[.3, .17, .17, .55, .1], [.33, .17, .17, .55, .1]], 7), '#6f8fc8', false)], jx, y, jz, 0, 1, small);
+    const [jx, jz] = AT.jug; put([P(loft([[0, .1, .1], [.16, .22, .22], [.46, .24, .24], [.64, .09, .09], [.74, .12, .12]], 6), C.brick, false), P(loft([[0, .17, .17, .55, .1], [.34, .2, .2, .55, .1]], 6), WOOD[1], false), P(loft([[.3, .17, .17, .55, .1], [.35, .17, .17, .55, .1]], 6), '#6f8fc8', false)], jx, y, jz, 0, 1, small);
     solids.push(box(x - 1.2, x + 1.2, z - .95, z + .95, y, y + .8)); shade.box(x - 1.2, x + 1.2, z - .42, z + .42, .7, .82); shade.cast([[x - w, z - d], [x + w, z - d], [x + w, z + d], [x - w, z + d]], lo - .1, hi); shade.round(jx, jz, .2, 0, .6); }
   /* the washing between two poles, at the south end where the bay is behind it */
   { const [x0, x1, z] = AT.wash, y = levelAt(x0), top = 2.3, dip = u => top - .22 * Math.sin(Math.PI * u), at = u => [x0 + (x1 - x0) * u, dip(u), z], hang = (u, w, h, tint, more = []) => { const [x, t] = at(u); return [cloth([x - w / 2, t - h, z], [x + w / 2, t - h, z], [x + w / 2, t + .02, z], [x - w / 2, t + .02, z], tint), ...more.map(([a, c, e, f]) => cloth([x + a, t - e, z], [x + c, t - e, z], [x + c, t - f, z], [x + a, t - f, z], tint))]; };
