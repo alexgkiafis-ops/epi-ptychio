@@ -643,7 +643,6 @@ async function start() {
       if (state === 'menu' && e.code === 'KeyN') return take(notes);
       if ((state === 'menu' || state === 'play') && e.code === 'KeyL') return take(() => said());
       /* The book of the course (src/book/ingame.js). While he plays, a place that has B for itself keeps it. */
-      if (e.code === 'KeyB' && state === 'title') return take(() => document.querySelector('.title .read')?.click());
       if (e.code === 'KeyB' && (state === 'menu' || !(taken && Object.hasOwn(taken, 'KeyB')) && !ui.keyed('KeyB')) && openAt(game)) return take(() => {});
       if (state !== 'play' && e.code === 'KeyM') return take(() => choose('mute', !settings.mute));
       if (state !== 'play') return;

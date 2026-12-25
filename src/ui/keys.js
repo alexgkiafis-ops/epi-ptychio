@@ -62,13 +62,13 @@ const to = way => `<kbd class="to ${way}"></kbd>`;
 const shown = (label, picture) => `<span role="img" aria-label="${label}">${picture}</span>`;
 
 /** What each key does, and next to it the same for fingers: style.css shows the list that fits the player's hands.
-    Keys are read by position (src/engine/input.js), so the letters are the ones printed on the keyboard. */
+    Keys are read by position (src/engine/input.js), so the letters are the ones printed on the keyboard. own: only once he has it, and never on the start screen (bookcard.css). */
 export const KEYS = `<ul class="keys" aria-label="Χειρισμός">
   <li>${pad('W, A, S, D', ['W', 'A', 'S', 'D'].map(k => key(k)))}<span>Κίνηση. Δύο φορές το ίδιο: τρέχεις</span></li>
   <li>${shown('Ποντίκι', MOUSE)}<em>ή</em>${pad('βέλη', ['up', 'left', 'down', 'right'].map(to))}<span>Κάμερα</span></li>
   <li>${key('Space', true)}<span>Άλμα</span></li>
   <li>${key('E')}<span>Άνοιγμα, ομιλία</span></li>
-  <li>${key('B')}<span>Το βιβλίο</span></li>
+  <li class="own">${key('B')}<span>Το βιβλίο</span></li>
   <li>${key('Esc')}<span>Παύση</span></li>
   <li>${key('M')}<span>Σίγαση</span></li>
 </ul>
@@ -77,5 +77,5 @@ export const KEYS = `<ul class="keys" aria-label="Χειρισμός">
   <li>${shown('Σύρε το δάχτυλο στην εικόνα', DRAG)}<span>Κάμερα</span></li>
   <li>${shown('Το κουμπί, κάτω δεξιά', SMALL.jump)}<span>Άλμα</span></li>
   <li>${shown('Άγγιξε την εικόνα', TAP)}<span>Άνοιγμα, ομιλία</span></li>
-  <li>${shown('Το κόκκινο βιβλίο, πάνω δεξιά', TOME)}<span>Το βιβλίο</span></li>
+  <li class="own">${shown('Το κόκκινο βιβλίο, πάνω δεξιά', TOME)}<span>Το βιβλίο</span></li>
 </ul>`;
