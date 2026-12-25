@@ -176,6 +176,8 @@ export const LEAVING = { ready: 'Φορτώσαμε! Ανεβείτε.', waits: 
 /* ---------- Whoever can be seen has an answer ---------- */
 /** The first now, the next once that has changed which is said beside it. carter: when the train has left. driver: at the platform, when the line is open, when they have unloaded, at the stop of the silo */
 export const PEOPLE = {
+  captain: ['Τα ψάρια τσιμπάνε μόνο όσο δύει ο ήλιος. Από χθες δεν έχω σηκωθεί.', 'Ένα τελευταίο και πάω. Της το λέω από χθες.'],
+  wife: ['Του φωνάζω από χθες να έρθει να φάει. Δεν αφήνει το καλάμι.', 'Ένα τελευταίο, σου είπε; Το ίδιο έλεγε και χθες.'],
   man: ['Είχα ραντεβού χθες στις οκτώ. Αφού δεν πήγε οκτώ, δεν άργησα.'], woman: ['Δεν έκλεισα μάτι στο τρένο. Θα κάτσω λίγο εδώ, να συνέλθω.'],
   /* in the fields west of the road (farm.js): four with a scythe and the boy with the sheaves */
   reaper: ['Θερίζω ώσπου να νυχτώσει. Δεν νυχτώνει.'], ewe: ['Το ρολόι του σταθμού λέει εφτά και δώδεκα. Το στομάχι μου λέει μεσάνυχτα.'], uncle: ['Εγώ δεν ρωτάω τον πύργο για να θερίσω.'],
@@ -184,6 +186,7 @@ export const PEOPLE = {
 };
 /** plan: the drawing of the signal, before he has spoken with Lena. later: those of the switch and of the stop, before the train is there. rails: over the ditch in the west, and ditch anywhere else */
 export const LOOKS = {
+  net: 'Δίχτυ. Ό,τι μπει, δεν ξαναβγαίνει.',
   clock: 'Έχει κολλήσει στις εφτά και δώδεκα.', lantern: 'Το φανάρι έμεινε αναμμένο από χθες.', signal: 'Το σήμα του σταθμού. Κόλλησε στο κόκκινο.', plan: 'Έχει μόνο έναν κύκλο. Ας ρωτήσω στον σταθμό.', later: 'Πρώτα πρέπει να φτάσει ως εδώ το τρένο. Ας πάω στον σταθμό.',
   handcar: 'Πήρα το βαγονάκι που πάει με τα χέρια. Πάω στον πύργο. Η σταθμάρχισσα', mill: 'Πήγα στον πύργο με τη σταθμάρχισσα. Το κλειδί το έχει ο Τάσος. Ο μυλωνάς', scarecrow: 'Φοράει ένα παλιό καπέλο σταθμάρχη.', tank: 'Από εδώ παίρνει νερό το τρένο. Πάνω έχει φωλιά πελαργού.', sacks: 'Σιτάρι για το Βουνό.',
   dovecote: 'Πέντε περιστέρια, τέσσερις τρύπες. Σε μία τρύπα μένουν δύο.', rails: 'Από εδώ περνάει μόνο το τρένο.', ditch: 'Πίσω από το χαντάκι έχει μόνο στάχυα.'

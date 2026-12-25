@@ -57,7 +57,7 @@ import { clump, land, range, road } from './far/kit.js';
 import { KEEP, RANGES, patches, terrain } from './far/ground.js';
 import { raise } from './far/index.js';
 import { fronts } from './far/fronts.js';
-import { station, strand } from './far/strand.js';
+import { offshore, station, STRAND, strand } from './far/strand.js';
 import { kit } from './far/kit.js';
 import { bald, grained, join } from './far/thrift.js';
 
@@ -464,7 +464,11 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
       quad([a, g(a), -114.5], [a, g(a), -105.5], [b, g(b), -105.5], [b, g(b), -114.5], C.bank, o);
       for (let j = 0; j + 1 < rows.length; j++) { const A = j ? lean[j][i] : 0, B = j ? lean[j][i + 1] : 0, D = lean[j + 1][i], E = lean[j + 1][i + 1], k = j ? 1 : 0; quad([a + D, g(a), rows[j + 1]], [a + A, g(a), rows[j]], [b + B, g(b), rows[j]], [b + E, g(b), rows[j + 1]], tints[(i * 5 + j * 3 + (rnd() * 3 | 0)) % (j > 3 ? 7 : 6)], o); }
     }
-    coastLine(p, SHORE.map(([x, z]) => [x, z]), 1, C.sand);
+    /* The plain draws the sand down to the water, leaving a gap for the ditch. Keep only the distant bank and the canal here. */
+    const wall = STRAND.wall + OFFSET['k25/plain'].x, split = [wall, shore(wall)];
+    coastLine(p, SHORE.slice(0, 2), 1, C.sand);
+    if (self !== 'plain') { p.of(whose('plain')); coastLine(p, [...SHORE.slice(1, -1), split], 1, C.sand); p.of(0); }
+    coastLine(p, [split, SHORE.at(-1)], 1, C.sand); offshore(p, shore);
   }, { name: 'fields', own: self === 'plain' });
   /* The hills round it all, one mesh for each side: their shape is far/ground.js, what stands on them far/{south,west,north,near}.js. */
   const hillside = (side, tint, x0 = -1e4, x1 = 1e4) => mesh(p => { const q = patches().find(q => q.name === side); land(p, q, tint, { skip: i => q.us[i] < x0 || q.us[i] >= x1 }); }, { name: `${side} hills ${x0}`, hills: true, bald: x1 <= -225 });
@@ -561,7 +565,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     p.add(SHAPES.silo(), -114, 1, -148); for (const i of [1, 2, 3]) { const m = LANDMARKS[`mill${i}`]; p.add(SHAPES.mill(), m.x, m.y, m.z); }
     p.add([S(box(-79.6, -76.4, 1, 4.1, -102.9, -99.9), C.brick), S(box(-79.9, -76.1, 4.1, 6.6, -103.2, -99.6), '#d9c9ac'), S(box(-79.95, -76.05, 4.95, 6.2, -103.25, -99.55, 'yY'), '#4c4a78'), S(gable(-80.4, -75.6, 6.6, 8, -103.7, -99.1), C.roof), S(box(-104.4, -103.6, 1, 4, -160.4, -159.6), C.wood), S(box(-105.4, -102.6, 4, 6.4, -161.4, -158.6), C.white), S(gable(-105.8, -102.2, 6.4, 7.8, -161.8, -158.2), C.roof)]);
     for (const [x, z, n] of [[-172, -146, 3], [-296, -128, 2]]) clump(p, x, z, { n, seed: -x });   /* few, and never one alone */
-    strand(kit, p); station(kit, p);
+    strand(kit, p, OFFSET['k25/plain']); station(kit, p);
   }, { name: 'plain', region: 'plain', of: 'plain' });
   if (self !== 'coast' && self !== 'plain') mesh(p => p.add([S(box(4, 8, .6, 1, -54.5, -45.5, ''), C.wood), ...[-46.3, -53.7].flatMap(z => [S(box(3.55, 3.95, 1, 8, z - .2, z + .2), C.iron), S(box(8.05, 8.45, 1, 8, z - .2, z + .2), C.iron), S(box(3.95, 8.05, 7.5, 7.9, z - .16, z + .16, ''), C.blue)])]), { name: 'bridge', of: 'coast plain' });
 

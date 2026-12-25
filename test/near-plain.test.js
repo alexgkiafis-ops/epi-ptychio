@@ -159,11 +159,98 @@ test('what one sees from the village is what stands here', () => {
   for (const [x, y, z] of POLES) { const p = here({ x, y, z }); if (p.x < -99 || p.x > 68 || p.z > 57) continue; assert.ok(room.world.solids.some(q => q.r && Math.hypot(q.x - p.x, q.z - p.z) < .5), `no pole at ${p.x}, ${p.z}`); }
 });
 
+test('the two stages the village sees are the two one can walk onto, with their own huts, racks and boats', async () => {
+  const { STRAND } = await import('../src/courses/k25/land/far/strand.js'), { createCountry } = await import('../src/courses/k25/land/country.js');
+  const scene = new THREE.Scene(), off = OFFSET['k25/plain'];
+  createCountry('k25/coast', { scene });
+  const views = scene => {
+    const far = [];
+    scene.traverse(o => { if (o.isMesh && /^far /.test(o.name)) far.push(o.geometry.attributes.position); });
+    return far;
+  };
+  const far = views(scene), here = views(room.scene);
+  const has = (p, x, y, z) => {
+    for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i) - x) < .001 && Math.abs(p.getY(i) - y) < .001 && Math.abs(p.getZ(i) - z) < .001) return true;
+    return false;
+  };
+  const distant = (x, y, z) => far.some(p => has(p, x + off.x, y, z + off.z));
+  const { homes, width, deck } = STRAND;
+  assert.deepEqual(homes.map(h => h.x), [-18, -62]);
+  for (const p of far) for (let j = 0; j < p.count; j++) {
+    if (Math.abs(p.getX(j) + 198) < 4 && p.getZ(j) > -57 && p.getZ(j) < -43) assert.ok(p.getY(j) <= 0, 'the old second stage has gone');
+  }
+  for (const [i, { x, end, hut: [a, b], net: [u, v, angle], tied: [bx, bz, yaw] }] of homes.entries()) {
+    assert.ok(room.world.solids.some(s => s.surface === 'wood' && s.x0 === x - width / 2 && s.z1 === end && s.y1 === deck));
+    for (const s of [-1, 1]) {
+      const edge = x + s * width / 2;
+      assert.ok(distant(edge, deck, end) && still.some(o => has(o.geometry.attributes.position, edge, deck, end)));
+      assert.ok(!here.some(p => has(p, edge + off.x, deck, end + off.z)), 'only one deck in the plain');
+    }
+    assert.ok(distant(a - 3, 3.7, b + 2) && room.world.solids.some(s => s.x0 === a - 3 && s.z1 === b + 2));
+    assert.ok(distant(u + 2.2 * Math.cos(angle) - .04 * Math.sin(angle), 2.93, v - 2.2 * Math.sin(angle) - .04 * Math.cos(angle)));
+    assert.ok(distant(bx - 2.7 * Math.cos(yaw), .9, bz + 2.7 * Math.sin(yaw)), 'the bow is beside the deck');
+    assert.deepEqual([room.shore.nets[i].x, room.shore.nets[i].z], [u, v]);
+    assert.ok(room.scene.children.some(o => o.name === 'moored boat' && o.geometry.boundingSphere.center.distanceTo(new THREE.Vector3(bx, 1, bz)) < .01));
+  }
+});
+
+test('one can walk through the wicket and to both ends, but even a shove or a jump stops at the water', async () => {
+  const { circle } = await import('../src/engine/physics.js'), { homes, deck, width } = (await import('../src/courses/k25/land/far/strand.js')).STRAND;
+  const walk = (b, x, z, n = 60) => { for (let i = 0; i < n; i++) { b.vx = x; b.vz = z; move(room.world, b, DT, 24); } return b; };
+  assert.ok(walk(body(39, 1, 53.8), -5, 0).x < 35);
+  for (const z of [52, 56]) assert.ok(walk(body(39, 1, z), -5, 0).x > 37);
+  const stopped = b => assert.ok(b.touching.some(t => t.solid.barrier === 'canal'), 'stopped at ' + [b.x, b.z]);
+  for (const { x, end } of homes) {
+    const b = walk(body(x - .42, 1, 57), 0, 5, 240);
+    stopped(b); assert.equal(b.y, deck); assert.ok(Math.abs(end - b.r - b.z) < .001);
+    for (const side of [-1, 1]) {
+      const jump = body(x, deck, 65); jump.vy = 9; walk(jump, side * 6, 0, 26);
+      stopped(jump); assert.ok(jump.y > 2 && Math.abs(jump.x - x) < width / 2 - .3);
+    }
+    for (let i = 0; i < 10; i++) move(room.world, b, DT, 24, [circle(b.x, b.z - .39, .34, 1, 3)]);
+    stopped(b); assert.ok(b.z <= end - b.r + .001);
+  }
+  const bank = walk(body(-30, 1, 59), 0, 6);
+  stopped(bank); assert.ok(bank.y < .2); walk(bank, 0, -4); assert.equal(bank.y, 1);
+});
+
+test('the two friends sit side by side over the bay and can get up by hand or by walking', async () => {
+  const { seats } = await import('../src/courses/k25/plain/shore.js');
+  let seat, pose, frozen, standing;
+  const game = { input: {}, board(s) { seat = s; }, hero: { act(p) { pose = p; }, freeze(f) { frozen = f; }, place(x, z, yaw, y) { standing = { x, z, y }; } } };
+  const spots = seats(game); assert.equal(spots.length, 4);
+  for (const [i, s] of spots.entries()) {
+    if (i % 2) assert.ok(s.x - spots[i - 1].x > .7 && s.z === spots[i - 1].z);
+    game.input.ahead = 1; s.do(); assert.ok(seat.tick(), 'the last step onto the stage does not make him get up');
+    game.input.ahead = 0; const p = seat.tick(); assert.equal(p.x, s.x); assert.equal(p.y, 1.18); assert.equal(p.yaw, 0);
+    assert.equal(pose, 'seat'); assert.equal(frozen, 'calm'); assert.equal(seat.spot.verb, 'Σήκω');
+    if (i % 2) seat.spot.do(); else { game.input.ahead = 1; seat.tick(); game.input.ahead = 0; }
+    assert.equal(pose, null); assert.equal(frozen, false); assert.equal(seat, null); assert.ok(standing.z < s.z && standing.y === p.y);
+  }
+});
+
+test('one last fish, in either order of meeting them, and a bite every ten seconds', async () => {
+  const { createFishers, bite } = await import('../src/courses/k25/plain/shore.js'), { PEOPLE } = await import('../src/courses/k25/plain/lines.js');
+  for (const first of ['captain', 'wife']) {
+    const mem = {}, kept = [], game = { mem, keep() { kept.push({ ...mem }); }, actor(o) { return { ...o, seat() {}, look() {}, pose() {}, face() {} }; } };
+    const f = createFishers(game, room.shore), other = first === 'wife' ? 'captain' : 'wife';
+    for (const [id, n] of [[first, 0], [first, 0], [other, 0], ['wife', 0], ['captain', 1], ['wife', 1]]) {
+      f.update(f.who[id]); assert.deepEqual(Object.keys(f.who).filter(k => f.who[k].model.root.visible), [id]);
+      await f.speak(id, (who, line) => { assert.equal(who, id); assert.equal(line, PEOPLE[id][n]); });
+    }
+    f.update(room.spawn); assert.ok(!room.shore.rod.mesh.visible);
+    assert.equal(kept.length, 4); assert.deepEqual(kept.at(-1), { captain: 2, wife: 2 });
+  }
+  assert.equal(bite(7.2).dip, 1); assert.ok(bite(7.48).bend > .95);
+  assert.ok(bite(8).fly > 0 && bite(8).fly < 1); assert.equal(bite(9).fly, 1); assert.deepEqual(bite(8), bite(18));
+});
+
 test('the gate stands open as soon as the plain is on the list, and nothing else decides it', () => { assert.equal(onward(), OPEN.includes('k25/plain')); });
 
 test('one can come nowhere where the land ends', () => {
   const edge = [[-95, 4, -1, 0], [-95, 30, -1, 0], [-95, -40, -1, 0], [0, -55, 0, -1], [60, -55, 0, -1], [64, 20, 1, 0], [0, 57, 0, 1], [60, 57, 0, 1], [-60, 57, 0, 1]];
-  for (const [x, z, dx, dz] of edge) { const b = body(x, 1, z, .34); for (let t = 0; t < 6; t += DT) { b.vx = dx * 5; b.vz = dz * 5; move(room.world, b, DT, 24); } assert.ok(b.x > -99.3 && b.x < 68.4 && b.z > -59.9 && b.z < 60.1 && b.y > .9, `from ${x}, ${z} he comes to ${b.x.toFixed(1)}, ${b.y.toFixed(1)}, ${b.z.toFixed(1)}`); }
+  for (const [x, z, dx, dz] of edge) { const b = body(x, 1, z, .34); for (let t = 0; t < 6; t += DT) { b.vx = dx * 5; b.vz = dz * 5; move(room.world, b, DT, 24); } const sand = dz > 0 && x < 3;
+    assert.ok(b.x > -99.3 && b.x < 68.4 && b.z > -59.9 && (sand ? b.z > 61.6 && b.z < 62 && b.y > .1 && b.y < .21 : b.z < 60.1 && b.y > .9), `from ${x}, ${z} he comes to ${b.x.toFixed(1)}, ${b.y.toFixed(1)}, ${b.z.toFixed(1)}`); }
   const over = body(40, 1, 56, .34); for (let t = 0; t < 4; t += DT) { over.vz = 5; move(room.world, over, DT, 24); } assert.ok(over.z > 66, 'the bridge is open');
 });
 

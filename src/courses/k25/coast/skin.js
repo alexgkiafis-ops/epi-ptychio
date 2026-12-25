@@ -103,9 +103,9 @@ const PICTURES = {
     for (const x of [88, 92]) { g.fillStyle = '#e2d8cc'; g.fillRect(x, 2, 2.6, 9); g.fillRect(x, 9, 4, 2.4); }
   }, { grain: 3, clear: true }),
   /* A fishing net hung up to dry: the mesh, and corks along its upper edge. */
-  net: () => paint(64, 36, ['#c79a5a', '#a87a44', '#e2bd84', '#c8322a', '#fffaf0'], (g, w, h) => {
+  net: (light = '#c79a5a', dark = '#a87a44', step = 4) => paint(64, 36, [light, dark, '#e2bd84', '#c8322a', '#fffaf0'], (g, w, h) => {
     g.clearRect(0, 0, w, h); const edge = x => 3 + Math.sin(x / w * Math.PI) * 6, low = x => h - 3 - Math.abs(Math.sin(x * .22)) * 5;
-    g.lineWidth = 1; for (let i = -h; i < w + h; i += 4) for (const s of [1, -1]) { g.strokeStyle = (i >> 2) % 3 ? '#c79a5a' : '#a87a44'; g.beginPath(); for (let t = 0; t <= h; t += 2) { const x = i + s * t; if (x < 0 || x > w) continue; const y = edge(x) + t * (low(x) - edge(x)) / h; t ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
+    g.lineWidth = 1; for (let i = -h; i < w + h; i += step) for (const s of [1, -1]) { g.strokeStyle = (i >> 2) % 3 ? light : dark; g.beginPath(); for (let t = 0; t <= h; t += 2) { const x = i + s * t; if (x < 0 || x > w) continue; const y = edge(x) + t * (low(x) - edge(x)) / h; t ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke(); }
     g.strokeStyle = '#e2bd84'; g.lineWidth = 1.5; g.beginPath(); for (let x = 0; x <= w; x += 2) x ? g.lineTo(x, edge(x)) : g.moveTo(x, edge(x)); g.stroke();
     for (let x = 3; x < w; x += 7) { g.fillStyle = (x >> 1) % 2 ? '#c8322a' : '#fffaf0'; g.beginPath(); g.ellipse(x, edge(x), 2, 1.5, 0, 0, TAU); g.fill(); }
   }, { grain: 4, clear: true }),
@@ -154,3 +154,6 @@ export function createSkin() {
   pics.name = 'town pics'; cut.name = 'town cut'; veil.name = 'town veil';
   return { at: s.at, mat: { pics, cut, veil, wall: rep(wash(), 'wall', false) } };
 }
+
+/* The same boats and their gear on the other side of the bay (plain/shore.js). */
+export const { net, crate } = PICTURES;

@@ -32,7 +32,28 @@ export function gateway(open) {
   const { x0, x1, z0, z1 } = ROAD, mid = (x0 + x1) / 2, w = (x1 - x0) / 2 - .2, out = [];
   /* The last piece turns in and ends at the tower of the bridge. It ended beside it with a post, and of that whoever came over the bridge saw nothing but a lone log on either side (the user). */
   const turn = z1 - 2.7, end = z1 + .1, into = .55, long = Math.hypot(into, end - turn);
-  for (const x of [x0, x1]) { const s = x === x0 ? 1 : -1; for (let z = turn; z > z0 - .3; z -= 2.3) out.push(P(placed(bar(-.07, .07, 0, 1.15, -.07, .07), pose(x, 0, z)), DARK)); for (const y of [.55, .98]) out.push(P(bar(x - .035, x + .035, y, y + .1, z0 - .3, turn), WOOD), P(placed(bar(-.035, .035, y, y + .1, 0, long), pose(x, 0, turn, s * Math.atan2(into, end - turn))), WOOD)); out.push(P(bar(x - .11, x + .11, 0, 1.75, z0 - .11, z0 + .11), DARK, true)); }
+  for (const x of [x0, x1]) {
+    const s = x === x0 ? 1 : -1;
+    for (let z = turn; z > z0 - .3; z -= 2.3) if (s < 0 || z < -61.3 || z > -59) out.push(P(placed(bar(-.07, .07, 0, 1.15, -.07, .07), pose(x, 0, z)), DARK));
+    for (const y of [.55, .98]) {
+      for (const [a, b] of s < 0 ? [[z0 - .3, turn]] : [[z0 - .3, -61], [-59.4, turn]]) out.push(P(bar(x - .035, x + .035, y, y + .1, a, b), WOOD));
+      out.push(P(placed(bar(-.035, .035, y, y + .1, 0, long), pose(x, 0, turn, s * Math.atan2(into, end - turn))), WOOD));
+    }
+    out.push(P(bar(x - .11, x + .11, 0, 1.75, z0 - .11, z0 + .11), DARK, true));
+  }
+  /* The wicket to the sand stands open against the wheat. On the high post, a white fish with a blue back. */
+  for (const z of [-61, -59.4]) out.push(P(bar(x0 - .09, x0 + .09, 0, z === -61 ? 1.92 : 1.34, z - .09, z + .09), DARK, true));
+  for (const p of leaf(1.86, -1)) out.push({ ...p, s: placed(p.s, pose(x0, 0, -61, -.24, .76)) });
+  const sign = pose(x0 + .15, 1.68, -61, 1.06);
+  out.push(P(placed(bar(-.61, .61, -.31, .31, -.065, .065), sign), '#9e5332', true));
+  const paint = (tint, pts) => out.push(P(placed(shape(t => {
+    const v = ([x, y]) => [x, y, .077, 0, 0];
+    for (let i = 2; i < pts.length; i++) t(v(pts[0]), v(pts[i - 1]), v(pts[i]));
+  }, { flat: true }), sign), tint));
+  paint('#fff5cc', [[-.54, 0], [-.24, -.18], [.06, -.15], [.33, 0]]);
+  paint('#63c6c3', [[-.54, 0], [.33, 0], [.05, .18], [-.25, .2]]);
+  paint('#fff5cc', [[.26, 0], [.49, -.17], [.49, .17]]);
+  out.push(P(placed(bar(-.34, -.26, .015, .095, .08, .09), sign), IRON));
   /* Open, each leaf stands along its fence, turned into the field a little more than a quarter: there it is in nobody's way, and one sees that somebody has opened it. */
   for (const s of [1, -1]) { const m = pose(s > 0 ? x0 + .16 : x1 - .16, 0, z0, open ? s * 1.78 : 0); for (const p of leaf(w, s)) out.push({ ...p, s: placed(p.s, m) }); }
   if (!open) out.push(P(bar(mid - .7, mid + .7, .98, 1.1, z0 + .06, z0 + .13), DARK, true), P(bar(mid - .09, mid + .09, .9, 1.18, z0 + .13, z0 + .17), IRON));   /* the bar that holds both leaves, and its iron */

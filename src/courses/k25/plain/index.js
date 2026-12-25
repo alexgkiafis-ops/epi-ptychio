@@ -26,8 +26,8 @@
 
    CTX   what a station gets
      game mem shared room hero lines                 lines: all of lines.js            P   room.points
-     WHO                                             { granny, lena, marina, tasos, driver, carter, reaper, ewe, uncle, elder, lad, man, lady }: the characters, null for somebody who is not here (yet, or
-                                                     any more). The five from reaper to lad work in the fields: farm.js makes them, and says when each is there
+     WHO                                             { granny, lena, marina, tasos, driver, carter, reaper, ewe, uncle, elder, lad, captain, wife, man, lady }: the characters, null for somebody who is not here (yet, or
+                                                     any more). The five from reaper to lad work in the fields: farm.js makes them. shore.js makes the captain and his wife
      keep()   did(key, value = true)                 writes the memory down · mem[key] = value, and writes it down
      tell(who, lines, { between, shows, still, first })   → a promise, kept when it has been read. who: a name of WHO, or null for what the pigeon thinks. lines: a text, a list, or [[who, text]…].
                                                      between(i): before each line. shows: [null, picture]: what the camera shows while line i is there. still(): false, and what is left is not said.
@@ -64,6 +64,7 @@ import { ENDS } from '../sofar.js';
 import * as L from './lines.js';
 import { GOAL, PAPERS, UNLOAD, keepText, standing, steady, turn } from './play.js';
 import { createRoom } from './room.js';
+import { ashore, createFishers } from './shore.js';
 import { createFarm } from './farm.js';
 import { createEntry, createExit } from './signal.js';
 import { createSilo } from './silo.js';
@@ -101,9 +102,9 @@ export function createPlace(game) {
   /* ---------- People ---------- */
   const person_ = (id, at) => { const { look, ...o } = LOOKS[id]; return game.actor({ id, ...o, model: person(look), ...at, give: .1 }); };
   room.heard = (what, { x, z }) => game.sound(HEARD[what] ?? what, { x, z });
-  const farm = createFarm({ game, room, speaks: () => speaker });
+  const farm = createFarm({ game, room, speaks: () => speaker }), fishers = createFishers(game, room.shore);
   const riders = room.train.riders ?? {}, WHO = { granny: game.actor({ ...role('granny'), ...P.granny.bridge, give: .2 }), lena: mem.atSwitch && mem.sheets?.lena ? null : person_('lena', P.lena.platform), marina: mem.sheets?.marina ? null : person_('marina', P.marina), tasos: mem.loaded ? null : person_('tasos', P.tasos.ramp),
-    driver: room.train.driver ?? null, carter: P.carter ? person_('carter', P.carter) : null, ...farm.who, man: riders.man ?? null, lady: riders.lady ?? null }, granny = WHO.granny;
+    driver: room.train.driver ?? null, carter: P.carter ? person_('carter', P.carter) : null, ...farm.who, ...fishers.who, man: riders.man ?? null, lady: riders.lady ?? null }, granny = WHO.granny;
   /** Whoever looks out of the train, wherever it stands: seen from the road. */
   const looksOut = p => lower({ from: { get x() { return p().x - 1.4; }, y: 3.1, z: 9.3 }, at: { get x() { return p().x + .3; }, y: 3, z: 4.7 }, across: 4.6 }, .6), views = { driver: looksOut(() => P.driver), window: looksOut(() => P.window) };
   const walks = createWalks(game, { world, talks: () => WHO[speaker] ?? null, wanted: () => WHO[want] ?? null });
@@ -325,7 +326,7 @@ export function createPlace(game) {
   function move(now = false) {
     const to = { ...homes(), ...S[id].people?.() };
     if (!bench.on && !bench.leaves && !away && !(talking && speaker === 'granny' && !now)) {
-      const p = to.granny, there = p !== 'beside' && p && near(h, p, post === p ? 16 : 11) ? p : 'beside';
+      const p = to.granny, there = ashore(h) || (p !== 'beside' && p && near(h, p, post === p ? 16 : 11) ? p : 'beside');
       if (now) { post = there; walks.halt(granny); stands(); if (there !== 'beside' || !seamless || !walks.meet(granny)) { const q = there === 'beside' ? beside() : there; granny.place(q.x, q.z, q.yaw ?? h.yaw, q.y); } if (there === 'beside') walks.beside(granny); }
       else if (there !== post) { post = there; if (there === 'beside') walks.beside(granny); else walks.send(granny, there, { way: there.way, run: there.run }); }
     }
@@ -362,11 +363,13 @@ export function createPlace(game) {
   /** The station whose paper he still has. */
   const paperOf = who => { const p = PAPERS[who]; return p && mem[p.after] && !mem.sheets?.[who] ? S[p.station].talk?.[who] : null; };
   function speak(who) {
+    if (fishers.who[who]) return fishers.speak(who, tell);
     walks.asked(WHO[who]); farm.asked(who);
     if (who === 'granny') { const b = BOOKS.find(b => hasBook(game, b) && !mem.shown?.[b]); if (b) { mem.shown = { ...mem.shown, [b]: true }; keep(); return void tell('granny', L.IDLE.book); } }
     const own = paperOf(who) ?? S[id].talk?.[who]; if (own && own() !== false) return;
     const text = says[who]?.(); if (text) tell(who, text, ['driver', 'man'].includes(who) && !mem.entered ? { shows: [who === 'man' ? views.window : views.driver] } : {}).then(() => { if (who === 'driver') red(); });
   }
+  spots.push(...fishers.spots(tell).map(rested));
   for (const who of Object.keys(WHO)) if (WHO[who] && who !== 'driver') spots.push(rested(WHO[who].spot({ id: who, do: () => speak(who), when: () => !!WHO[who] && WHO[who].model.root.visible && !gone.has(who) && (!RIDERS.includes(who) || !!mem.entered) })));
   /* Whoever looks out of the train is spoken to from below. */
   spots.push(rested({ id: 'window', get x() { return P.window.x; }, get z() { return P.window.z; }, w: .6, d: .6, reach: 1.5, verb: 'Μίλα', title: WHO.man?.name, when: () => !mem.entered && room.train.at === 'wait' && !room.train.moving, do: () => speak('man') }));
@@ -430,7 +433,8 @@ export function createPlace(game) {
       the picture is his. he: where he is in the metres of the plain. That is not always the hero: from the village one sees the plain too (alive). */
   function far(he) {
     const his = !framed || !!framed.frame, eye = game.view.camera.position, about = (p, r) => near(p, he, r) || near(p, eye, r);
-    for (const [k, a] of Object.entries(WHO)) if (a?.model?.root && k !== 'driver' && !farm.who[k]) { const { root, line } = a.model; root.visible = (k !== 'marina' || !!mem.entered) && about(a, (FAINT.includes(k) ? 34 : 54) + (root.visible ? 4 : 0)) && (his && near(a, he, 8) || k === speaker || !room.hides(a, a.tall + .4)); line.visible = near(a, eye, line.visible ? 27 : 25); }   /* further from the lens an outline is thinner than a dot */
+    for (const [k, a] of Object.entries(WHO)) if (a?.model?.root && k !== 'driver' && !farm.who[k] && !fishers.who[k]) { const { root, line } = a.model; root.visible = (k !== 'marina' || !!mem.entered) && about(a, (FAINT.includes(k) ? 34 : 54) + (root.visible ? 4 : 0)) && (his && near(a, he, 8) || k === speaker || !room.hides(a, a.tall + .4)); line.visible = near(a, eye, line.visible ? 27 : 25); }   /* further from the lens an outline is thinner than a dot */
+    fishers.update(he);
     if (speaker === 'driver') WHO.driver.model.root.visible = true;   /* the picture shows him, however far away he is */
     for (const t of laid) t.group.visible = !framed?.bare && about(middle(t), t.group.visible ? 36 : 32);   /* flat on the ground: from further away a circle is two dots high */
   }

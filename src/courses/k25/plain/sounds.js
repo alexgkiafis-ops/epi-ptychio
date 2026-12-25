@@ -79,7 +79,7 @@ export const LOOPS = {
   cicada: EVENING.cicada
 };
 /* The trees: on the green east of the station, along the road from the bridge, and beside the hut where the lines part. */
-export const AIR = { echo: .1, beds: [{ name: 'wind', loud: .5 }, { name: 'wheat', loud: .5 }, ...[[54, 17.6], [46, 44], [-42, 17]].map(([x, z]) => ({ name: 'cicada', loud: .8, x, z, far: 12 }))] };
+export const AIR = { echo: .1, beds: [{ name: 'wind', loud: .5 }, { name: 'wheat', loud: .5 }, ...[-94, -70, -46, -22, 2, 26].map(x => ({ name: 'sea', loud: .75, x, z: 63, far: 22 })), ...[[54, 17.6], [46, 44], [-42, 17]].map(([x, z]) => ({ name: 'cicada', loud: .8, x, z, far: 12 }))] };
 
 /* A harmonica is a flute with an accordion behind it here. The tune answers the one of the coast: A D F# E, at the pace of somebody who walks beside rails. */
 export const SCORE = piece({
