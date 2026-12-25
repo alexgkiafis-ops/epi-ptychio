@@ -171,9 +171,17 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
     eye.projectionMatrix.copy(camera.projectionMatrix); eye.projectionMatrixInverse.copy(camera.projectionMatrixInverse); eye.matrixWorld.copy(camera.matrixWorld); e[12] += d.x; e[13] += d.y; e[14] += d.z;
     eye.matrixWorldInverse.copy(eye.matrixWorld).invert(); eye.position.set(e[12], e[13], e[14]); eye.quaternion.copy(camera.quaternion); eye.rotation.copy(camera.rotation);
     eye.near = camera.near; eye.far = camera.far; eye.fov = camera.fov; eye.aspect = camera.aspect; eye.zoom = camera.zoom;
+    /* While it is only partly there, whatever stands by itself beyond its reach is put away for this one picture: the veil would hide every dot of it, but each thing that is sent to the
+       card costs a weak computer as much as some hundred triangles. Asked as three.js asks whether a thing is in the picture: by the ball round it. */
+    const partly = now.reach * (1 - BAND) < camera.far, away = [];
+    if (partly) scene.traverseVisible(o => {
+      const b = o.geometry && o.frustumCulled && o.layers.mask ? o.boundingSphere ?? o.geometry.boundingSphere : null; if (!b) return;
+      const m = o.matrixWorld.elements, x = b.center.x, y = b.center.y, z = b.center.z, size = Math.sqrt(Math.max(m[0] * m[0] + m[1] * m[1] + m[2] * m[2], m[4] * m[4] + m[5] * m[5] + m[6] * m[6], m[8] * m[8] + m[9] * m[9] + m[10] * m[10]));
+      if (Math.hypot(m[0] * x + m[4] * y + m[8] * z + m[12] - e[12], m[1] * x + m[5] * y + m[9] * z + m[13] - e[13], m[2] * x + m[6] * y + m[10] * z + m[14] - e[14]) - b.radius * size > now.reach) { o.visible = false; away.push(o); }
+    });
     drawing = true; r.autoClear = false; r.info.autoReset = false; scene.background = null;
-    try { if (now.reach * (1 - BAND) < camera.far) veil(r, eye, now.reach, sharp() === 'sharp'); r.render(scene, eye); } catch (x) { fault(x); }
-    finally { scene.background = sky; r.autoClear = clear; r.info.autoReset = count; drawing = false; }
+    try { if (partly) veil(r, eye, now.reach, sharp() === 'sharp'); r.render(scene, eye); } catch (x) { fault(x); }
+    finally { for (const o of away) o.visible = true; scene.background = sky; r.autoClear = clear; r.info.autoReset = count; drawing = false; }
   }
   /* Only in a picture of the place he is in, as he sees it: not while its things are sent to the card one by one, beside the edge of the canvas (the stove above) */
   hook.onAfterRender = (r, scene, camera) => { if (now && now.k > 0 && !drawing && scene === here?.place.scene && camera.layers.mask & 1) draw(r, camera); };
