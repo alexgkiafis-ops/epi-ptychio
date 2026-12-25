@@ -27,3 +27,10 @@ t=t.replace(a,'''## 25/12/2026, 08:00 ως 08:40, το βιβλίο και η τ
 import os
 said=os.path.join(os.path.dirname(os.path.abspath(__file__)),'players.txt'); say=open(said,encoding='utf8').read().strip() if os.path.exists(said) else 'Δεν το έχει δοκιμάσει ακόμα άλλος'
 t=t.replace('PLAYERS',say); open(p,'w',encoding='utf8').write(t); print('docs')
+p=F+'/docs/next-session.md'
+if os.path.exists(p):
+    L=open(p,encoding='utf8').read().split('\n')
+    L=[l for l in L if not l.startswith('| Το βιβλίο μέσα στο παιχνίδι:')]
+    for i,l in enumerate(L):
+        if l.startswith('- Το βιβλίο ολόκληρο, 40 κεφάλαια'): L[i]='- Το βιβλίο ολόκληρο, 40 κεφάλαια και τρία δοκιμαστικά φύλλα: μέσα στο παιχνίδι με το B ή το μικρό κόκκινο βιβλίο (`docs/book.md`), και μόνο του στο `/vivlio/`. Η γιαγιά το δίνει με την τσάντα, και χωρίς αυτήν δεν μπαίνεις στην Κ25.'
+    open(p,'w',encoding='utf8').write('\n'.join(L))

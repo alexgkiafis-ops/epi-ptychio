@@ -31,19 +31,19 @@ change('src/world/spots.js',
  "  const leaves = box(K25.x - K25.w / 2, K25.x + K25.w / 2, K25.z - .3, K25.z, 0, K25.h, { tag: 'door', barrier: K25.id, cam: false });\n"
  "  function bar(yes) { const { solids } = yard.world ?? {}; if (!solids || yes === solids.includes(leaves)) return; if (yes) solids.push(leaves); else solids.splice(solids.indexOf(leaves), 1); yard.world.grid = null; }\n"),
 ("  let open = false, ajar = 0, shown = null;\n",
- "  let open = false, ajar = 0, shown = null, called = false;   /* called: she has, since he came to the door. Before he touches it, so that it is never just a locked door */\n"),
+ "  let open = false, ajar = 0, shown = null, called = false, last = -99;   /* called: she has, since he came to the door. Before he touches it, so that it is never just a locked door. last: when. Whoever goes on pushing does not hear it at once again */\n"),
 ("    start() { granny.start(); if (doors?.group)", "    start() { granny.start(); bar(granny.lacks); called = false; if (doors?.group)"),
 ("      const away = Math.hypot(who.x - K25.x, who.z - K25.z), was = open;\n      open = away < (open ? 4.6 : 3.4);\n",
  "      const away = Math.hypot(who.x - K25.x, who.z - K25.z), was = open, shut = granny.lacks;\n      bar(shut); open = !shut && away < (open ? 4.6 : 3.4);\n"
- "      if (!shut || away > 8) called = false; else if (away < 4 && !called && game.mode !== 'title' && !game.ui.saying) { called = true; granny.call(); }\n"),
+ "      if (!shut || away > 8) called = false; else if (away < 4 && !called && game.mode !== 'title' && !game.ui.saying) { called = true; last = game.time; granny.call(); }\n"),
 ("      if (who.z < K25.z - .25 && Math.abs(who.x - K25.x) < K25.w / 2) go();\n",
  "      if (!shut && who.z < K25.z - .25 && Math.abs(who.x - K25.x) < K25.w / 2) go();\n"),
 ("      insist(e) { if (!game.ui.saying || game.about !== e.barrier) bark(e.barrier); },\n",
- "      insist(e) { if (e.barrier === K25.id) { if (!game.ui.saying) granny.call(); } else if (!game.ui.saying || game.about !== e.barrier) bark(e.barrier); },\n"))
+ "      insist(e) { if (e.barrier === K25.id) { if (!game.ui.saying && game.time - last > 9) { last = game.time; granny.call(); } } else if (!game.ui.saying || game.about !== e.barrier) bark(e.barrier); },\n"))
 change('src/content/talk.js',
 ("    each E, the last one from then on. goals: what the goal line says in the yard. */",
  "    each E, the last one from then on. calls: after whoever goes to the class without it. goals: what the goal line says in the yard. */"),
-("  turns: ['Πήγαινε στο μάθημα, θα αργήσεις.", "  calls: 'Πού πας χωρίς την τσάντα σου; Σου την έφερα.',\n  turns: ['Πήγαινε στο μάθημα, θα αργήσεις."))
+("  turns: ['Πήγαινε στο μάθημα, θα αργήσεις.", "  calls: 'Πού πας χωρίς την τσάντα σου; Έχει μέσα το βιβλίο του μαθήματος.',\n  turns: ['Πήγαινε στο μάθημα, θα αργήσεις."))
 change('src/content/bag.js',
 ("granny gives it in the yard (src/world/spots.js), or on the square of the coast to whoever walked\n   past her.",
  "granny gives it in the yard (src/world/spots.js), and nobody goes to the class without it. Whoever did, in an\n   older save, has it from her where he meets her next: on the hill, or on the square of the coast."))
@@ -58,6 +58,10 @@ change('src/courses/k25/coast/index.js',
 print('done', F)
 change('docs/script.md',
 ("**Αν της ξαναμιλήσεις**\n> Γ: «Πήγαινε στο μάθημα, θα αργήσεις.",
- "**Αν πας στην πόρτα της Κ25 χωρίς την τσάντα.** Η πόρτα μένει κλειστή, η εικόνα δείχνει μια στιγμή τη γιαγιά που σου απλώνει την τσάντα, και ο στόχος με το βέλος του δείχνει αυτήν. Από εκεί και πέρα την παίρνεις με ένα πάτημα.\n> Γ: «Πού πας χωρίς την τσάντα σου; Σου την έφερα.»\n\n**Αν της ξαναμιλήσεις**\n> Γ: «Πήγαινε στο μάθημα, θα αργήσεις."),
+ "**Αν πας στην πόρτα της Κ25 χωρίς την τσάντα.** Η πόρτα μένει κλειστή, η εικόνα δείχνει μια στιγμή τη γιαγιά που σου απλώνει την τσάντα, και ο στόχος με το βέλος του δείχνει αυτήν. Από εκεί και πέρα την παίρνεις με ένα πάτημα.\n> Γ: «Πού πας χωρίς την τσάντα σου; Έχει μέσα το βιβλίο του μαθήματος.»\n\n**Αν της ξαναμιλήσεις**\n> Γ: «Πήγαινε στο μάθημα, θα αργήσεις."),
 ("Αν δεν της είχες μιλήσει: «Καλώς ήρθες! Σε πήρε ο ύπνος στο μάθημα;»\n",
  "Αν δεν της είχες μιλήσει: «Καλώς ήρθες! Σε πήρε ο ύπνος στο μάθημα;»\n\nΑν έφτασες ως εδώ χωρίς την τσάντα, από παλιό αρχείο: «Καλώς ήρθες! Πάρε την τσάντα σου, την ξέχασες.» *(και την έχεις στην πλάτη)*\n"))
+
+change('src/content/talk.js', ("    bag: { want: 'Ξέχασες την τσάντα σου και σου την έφερε.', why: 'Έχει μέσα κέρματα που θα σου χρειαστούν.' },", "    bag: { want: 'Ξέχασες την τσάντα σου και σου την έφερε.', why: 'Έχει μέσα κέρματα και το βιβλίο του μαθήματος.' },"))
+import re as _re
+p=os.path.join(F,'docs/script.md'); t=open(p,encoding='utf8').read(); a='| Πάρε την τσάντα από τη γιαγιά | Ξέχασες την τσάντα σου και σου την έφερε. | Έχει μέσα κέρματα που θα σου χρειαστούν. |'; i=t.index(a); t=t[:i]+a.replace('κέρματα που θα σου χρειαστούν','κέρματα και το βιβλίο του μαθήματος')+t[i+len(a):]; open(p,'w',encoding='utf8').write(t)
