@@ -18,6 +18,20 @@ const letters = () => faces ??= Promise.all([...document.styleSheets].flatMap(s 
   });
 })).then(all => [...new Set(all)].join('\n')).catch(e => { faces = null; throw e; });
 
+const svg = (w, h, inside) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><foreignObject width="100%" height="100%">`)}${inside}${encodeURIComponent('</foreignObject></svg>')}`;
+/* A picture does not wait for its letters: the first one of a visit was painted without them, and only after that did the browser read the files. So one sign of each file is painted,
+   again and again, until it looks other than without them. From then on every picture has them at once, as long as somebody holds this one. */
+const SIGNS = { Commissioner: 'ΩQ⊢', Handjet: 'ΩQ', Zero: '0', Hand: 'ΩQ' }, CELL = 32, LONG = 2500;
+let awake = null, held = null;
+const wake = css => awake ??= (async () => {
+  const cells = Object.entries(SIGNS).flatMap(([family, signs]) => [...signs].map(c => [family, c])), w = cells.length * CELL, canvas = document.createElement('canvas'), g = canvas.getContext('2d', { willReadFrequently: true });
+  canvas.width = w; canvas.height = CELL;
+  const image = async style => { const img = new Image(); img.src = svg(w, CELL, encodeURIComponent(`<div xmlns="http://www.w3.org/1999/xhtml" style="display:flex">${style}${cells.map(([f, c]) => `<b style="flex:none;width:${CELL}px;height:${CELL}px;overflow:hidden;font:400 ${CELL * .8}px/1 ${f},monospace">${c}</b>`).join('')}</div>`)); await img.decode(); return img; };
+  const look = img => { g.clearRect(0, 0, w, CELL); g.drawImage(img, 0, 0); return cells.map((_, i) => g.getImageData(i * CELL, 0, CELL, CELL).data.join()); };
+  const without = look(await image('')); held = await image(css);
+  for (const till = performance.now() + LONG; performance.now() < till && look(held).some((c, i) => c === without[i]);) await new Promise(ok => setTimeout(ok, 30));
+})().catch(e => { awake = null; throw e; });
+
 const escaped = css => css.replaceAll('&', '&amp;').replaceAll('<', '&lt;');
 /** The page as it stands. A copy alone would forget what is written in the fields, what is ticked, and how far anything was scrolled. */
 function copied(root) {
@@ -40,10 +54,11 @@ export function createPicture({ root, sheets, rect }) {
   let turn = 0, last = null, head = null, clock = 0, idle = 0;   /* last: { turn, made: a promise } */
   async function make() {
     try {
-      head ??= encodeURIComponent(`<style>${escaped(`${await letters()}\n${sheets.join('\n').replace(/:host\((\.[\w-]+)\)/g, '.host$1').replaceAll(':host', '.host')}`)}</style>`);
+      const faces = escaped(await letters()); await wake(`<style>${faces}</style>`);
+      head ??= encodeURIComponent(`<style>${faces}\n${escaped(`${sheets.join('\n').replace(/:host\((\.[\w-]+)\)/g, '.host$1').replaceAll(':host', '.host')}`)}</style>`);
       const r = rect(); if (!r?.width) return null;
       const k = Math.min(MOST, devicePixelRatio || 1), img = new Image(), canvas = document.createElement('canvas');
-      img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${innerWidth}" height="${innerHeight}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml" class="host on" lang="el">`)}${head}${encodeURIComponent(`${copied(root)}</div></foreignObject></svg>`)}`;
+      img.src = svg(innerWidth, innerHeight, `${encodeURIComponent('<div xmlns="http://www.w3.org/1999/xhtml" class="host on" lang="el">')}${head}${encodeURIComponent(`${copied(root)}</div>`)}`);
       await img.decode();
       canvas.width = Math.round(r.width * k); canvas.height = Math.round(r.height * k);
       const g = canvas.getContext('2d'); g.scale(canvas.width / r.width, canvas.height / r.height); g.drawImage(img, -r.left, -r.top);
