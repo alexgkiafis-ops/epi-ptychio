@@ -1,0 +1,689 @@
+# Three readers of docs/script-mountain.md, on paper (25/12/2026)
+
+
+## ear
+
+It holds: from the train to the cabin every stop first shows what is in the way, almost every line is something a person would say there, and only the woman with the hammer tries to be clever. The weakest place is the bridge, where the signs change meaning without a word: S is explained only when it is taken away and later silently becomes the whole bridge, d and D arrive together, the second arch is «σαν το πρώτο» although it has no flat stones, and «ίσες πέτρες» (as many) stands beside «ίσιες πέτρες» (flat). After that comes the cable car, where the ladder is up there for getting out and then down here for getting in, the cabin is ready and still on its way at the same time, and the sheets ask for | and ∩, which nobody has shown.
+
+### Lines
+
+- now: «Τέρμα! Εδώ τελειώνουν οι γραμμές.»
+  - better: «Τέρμα! Το τρένο δεν πάει πιο πέρα.»
+  - why: The wagonette's rails begin right in front of the train and run on to the bridge: I see lines that do not end here.
+- **must** now: «Το τελεφερίκ είναι εκεί πάνω. Με αυτό πάμε παρακάτω, για τον πύργο.»
+  - better: «Το τελεφερίκ είναι εκεί πάνω. Με αυτό συνεχίζουμε για τον πύργο.»
+  - why: The cable car goes up, and after «εκεί πάνω» a Greek ear hears «παρακάτω» as «further down».
+- **must** now: | Βγες από τον σταθμό, στον δρόμο για το τελεφερίκ | Θέλουμε να φτάσουμε στον πύργο. Τώρα με το τελεφερίκ. | Από το Βουνό μόνο αυτό ανεβαίνει ως εκεί πάνω. |
+  - better: | Βγες από τον σταθμό, στον δρόμο για το τελεφερίκ | Θέλουμε να φτάσουμε στον πύργο. Τώρα με το τελεφερίκ. | Πιο πάνω από το Βουνό ανεβαίνει μόνο αυτό. |
+  - why: In the line just before, «εκεί πάνω» is where the cable car hangs, so this says that only the cable car goes up to the cable car.
+- **must** now: > Ο: «Φεύγει μόνο όταν μπουν μέσα όλα τα σακιά. Θες να τα ξεφορτώσεις;»
+  - better: > Ο: «Φεύγει μόνο όταν πάρει τρία σακιά. Τα κατεβάζεις εσύ από το τρένο;»
+> Ο: «Το σχέδιο για το ξεφόρτωμα είναι εκεί, δίπλα στο τρένο.»
+  - why: No one has said that there is a plan, and the next goal sends me to it. «Όλα τα σακιά» is not true either: the wagon was filled at the silo, the goal asks for three, and later the driver still waits for it to empty. And «μπουν μέσα … ξεφορτώσεις» pulls in two directions.
+- **must** now: | Να φύγει το βαγονέτο και να βγούμε. | Φεύγει μόνο όταν μπουν μέσα όλα τα σακιά. |
+  - better: | Να φύγει το βαγονέτο και να βγούμε. | Φεύγει μόνο όταν πάρει τρία σακιά. |
+  - why: Goes with the driver's line, and gives the next goal its reason for three.
+- **must** now: «Έχει μόνο δύο κύκλους. Έχει όμως και στοίβα, όπως εσύ τα πετραδάκια.»
+  - better: «Έχει μόνο δύο κύκλους. Έχει όμως και στοίβα: εκεί μπαίνουν τα σακιά που κατεβαίνουν.»
+  - why: «Όπως εσύ τα πετραδάκια» has no verb, and the picture shows an empty stone base. What is a stack here? It is the new word of the region.
+- **must** now: > Γ: «Κάθε βέλος γράφει τρία πράγματα: τι διαβάζει, τι βγάζει, τι βάζει.» *(όσο το λέει, ανάβει κάθε φορά το κουτάκι του)*
+  - better: > Γ: «Κάθε βέλος γράφει τι διαβάζει, τι βγάζει από τη στοίβα και τι βάζει.» *(όσο το λέει, ανάβει κάθε φορά το κουτάκι του)*
+> Γ: «Το ε σημαίνει «τίποτα».»
+  - why: Every arrow shows an ε in one of its three boxes (land/stacker.js), and no one says what it means there. «Βγάζει» from where is not said either. With this the speech has 44 words.
+- now: «Στα τρία μπερδευόταν το σιλό. Φόρτωσε δύο και πάτα «Τέλος λέξης», να δούμε.»
+  - better: «Με τρία σακιά μπερδεύτηκε η μηχανή του σιλό. Φόρτωσε δύο και πάτα «Τέλος λέξης».»
+  - why: A silo does not get confused, its machine did, and the agreed name is «η μηχανή του σιλό».
+- now: Με την aaabb η μηχανή του σιλό έλεγε ΝΑΙ.
+  - better: Στην aaabb η μηχανή του σιλό έλεγε ΝΑΙ, κι ας έμενε ένα σακί.
+  - why: That it said ΝΑΙ is no reason by itself. What was wrong with that is missing.
+- **must** now: «Το βρήκε! Δεν μέτρησε. Βλέπει ότι η στοίβα δεν άδειασε.»
+  - better: «Δεν ξεγελάστηκε! Δεν χρειάζεται να μετράει: βλέπει ότι έμεινε σακί στη στοίβα.»
+  - why: «Δεν μέτρησε» right after «Το βρήκε!» sounds like a complaint that it failed to count, and «το» is nothing she has named. The goal was to see whether it gets fooled, so answer that.
+- **must** now: «Τελείωσε σε διπλό κύκλο και άδειασε η στοίβα. Θέλει και τα δύο.»
+  - better: «Λέει ΝΑΙ μόνο αν τελειώσεις σε διπλό κύκλο και έχει αδειάσει η στοίβα.»
+  - why: Who «τελείωσε», and who «θέλει και τα δύο»? This is the rule of the whole machine and it has no subject.
+- **must** now: «Λέγεται αυτόματο στοίβας. Από τη στοίβα παίρνεις μόνο το πάνω πάνω.»
+  - better: «Μια τέτοια μηχανή λέγεται αυτόματο στοίβας. Από τη στοίβα παίρνει μόνο το πάνω πάνω.»
+  - why: What is called so? The last things named are a double circle and a stack. At the pier she said «Μια τέτοια μηχανή λέγεται αυτόματο».
+- now: «Άδειασε με την πρώτη! Το σιλό στα τρία μπερδευόταν.»
+  - better: «Άδειασε η στοίβα, άρα ΝΑΙ. Με τρία η μηχανή του σιλό μπερδευόταν.»
+  - why: What emptied? And again the silo instead of its machine.
+- **must** now: «Μετράει μόνο ως το δύο. Για το τρίτο ζευγάρι ρωτούσε τον πύργο.»
+  - better: «Μετράει μόνο ως το δύο. Για την τρίτη πέτρα ρώτησε τον πύργο, και περιμένει.»
+  - why: No one has said yet that stones go in pairs, that comes only after the letter. What hangs there with Σταύρος on it is one stone, the third.
+- **must** now: Οι σανίδες έσπασαν χθες, και άλλος δρόμος δεν υπάρχει.
+  - better: Το γράμμα λέει γιατί ούτε ο γερανός μπορεί να μετράει όσο θέλει.
+  - why: «Οι σανίδες»: which? No one has mentioned any. And it does not say what a letter has to do with a bridge, which is what I ask myself at this step.
+- **must** now: «Με κύκλους δεν γίνεται, γράφει. Το ίδιο έπαθε κι ο γερανός μου.»
+  - better: «Γράφει ότι με κύκλους δεν μετράς όσα θέλεις. Γι’ αυτό κόλλησε κι ο γερανός.»
+  - why: What «δεν γίνεται»? And nothing has happened in the sentence for «το ίδιο έπαθε» to point to.
+- **must** now: «Δεν χρειάζεται να μετράει. Κάθε πέτρα εδώ μπαίνει μαζί με μία εκεί.»
+  - better: «Δεν χρειάζεται να μετράει. Κάθε a από εδώ μπαίνει με ένα b από εκεί.»
+  - why: At the station a and b were sacks. No one says what they are here, and the next words are «Πάρε εσύ μία a».
+- **must** now: «Για να το δούμε πρώτα στο χώμα. Πάρε εσύ μία a.»
+  - better: «Πάμε να το δοκιμάσουμε στο χώμα. Όπου έχει S, λείπουν ακόμα πέτρες.»
+  - why: S hangs in the picture from the start and the goal says «αριστερά από το S», but it is explained only in the goal that removes it.
+- **must** now: Βάλ’ τη αριστερά από το S
+  - better: Βάλ’ την αριστερά από το S
+  - why: Grammar: before a vowel the ν stays.
+- **must** now: Η καμάρα στέκεται μόνο αν έχει ίσες πέτρες από τις δύο μεριές.
+  - better: Η καμάρα στέκεται μόνο αν έχει τόσες πέτρες από εδώ όσες κι από εκεί.
+  - why: «Ίσες πέτρες» are stones of the same size. And one letter away are the «ίσιες πέτρες» of the next step, the flat ones.
+- **must** now: «Κάθε φορά, στη θέση του S μπήκαν ένα a, το S και ένα b.»
+  - better: «Κάθε φορά το S έγινε a, S, b: στη μέση έμεινε πάλι S.»
+  - why: On the ground the S never moved, and «στη θέση του S μπήκε το S» is a riddle. The rule he writes next stands on this sentence.
+- **must** now: > Γ: «Γράψ’ το στον πίνακα του γερανού: τι μπαίνει στη θέση του S.»
+  - better: > Γ: «Γράψε τον κανόνα στον πίνακα του γερανού.»
+> Γ: «Το S → σημαίνει: στη θέση του S μπαίνει…»
+  - why: The goals speak of «κανόνες» and the board has a →, and no one has said what either is.
+- **must** now: Να ξέρει ο γερανός τι κάνει όπου βλέπει S.
+  - better: Να ξέρει ο γερανός τι να κάνει όπου βλέπει S.
+  - why: «Να ξέρει τι κάνει» means that the crane knows what it is doing.
+- now: Γράψε και τι μπήκε στο τέλος, όταν έφυγε το S
+  - better: Γράψε και το τέλος: το S φεύγει, και στη θέση του δεν μπαίνει τίποτα
+  - why: She has just said that nothing went in, and now I am asked what went in.
+- now: «Στο χώμα, το S το αντικατέστησαν τρία πράγματα: a, S, b.»
+  - better: «Στο χώμα το S έγινε κάθε φορά a, S, b. Γράψε αυτά τα τρία.»
+  - why: «Το S το αντικατέστησαν» is how a manual talks, not a grandmother, and S replaced by S is the same riddle.
+- now: Δεν σταματάει! Πρέπει κάποτε να φεύγει το S.
+  - better: Δεν σταματάει! Κάποια στιγμή πρέπει να φύγει το S.
+  - why: No one says «πρέπει κάποτε να φεύγει». «Κάποτε» sounds like «once upon a time».
+- **must** now: Το ζευγάρι μπήκε δίπλα στο S, όχι γύρω του.
+  - better: Το a και το b μπήκαν από την ίδια μεριά του S.
+  - why: I have been told again and again to put them «δίπλα στο S». Now that very phrase names the mistake.
+- **must** now: | S → ab | μία καμάρα στενή, με κενό γύρω της | Ένα ζευγάρι και τέλος. Το άνοιγμα θέλει κι άλλα. |
+  - better: | S → ab | στέκεται, και ο γερανός σταματάει | Για το τρίτο ζευγάρι φτάνει. Αν έλειπαν κι άλλα, τι θα έκανε; |
+  - why: Two pairs already stand, so this rule puts in the third and S goes: exactly the picture of the right answer. «Το άνοιγμα θέλει κι άλλα» is false on the screen. Ask what would be missing, as with D → dDd.
+- **must** now: «Θυμήσου το χώμα. Ένα a, στη μέση πάλι το S, και ένα b.»
+  - better: «Θυμήσου τι κάναμε στο χώμα: ένα a, στη μέση πάλι S, ένα b.»
+  - why: «Θυμήσου το χώμα» sounds like a line from a patriotic poem, not like help.
+- **must** now: «Τώρα ο γερανός έχει όλους τους κανόνες του. Δεν ρωτάει πια τον πύργο.»
+  - better: «Ο γερανός ξέρει τώρα τι να κάνει με το S. Δεν ρωτάει τον πύργο.»
+  - why: Not all of them: a moment later the middle is missing and the rules change. Say the old line after «Στέκεται! Πέρνα.», where it is true and nobody says it.
+- **must** now: > Γ: «Άρα στο τέλος το S δεν φεύγει. Γίνεται κάτι άλλο: η μέση, D.»
+  - better: > Γ: «Άρα στο τέλος, στη θέση του S μπαίνει η μέση: D.»
+> Γ: «Το κεφαλαίο D δείχνει πού λείπουν πέτρες. Το μικρό d είναι η πέτρα.»
+  - why: «Γίνεται κάτι άλλο» also means «something else happens». And d and D come one sentence after the other, sound the same, and no one says that one is a stone and the other a sign. With this the speech has 45 words.
+- **must** now: Ο γερανός βάζει ώσπου να γεμίσει το κενό.
+  - better: Το κενό μπορεί να είναι μικρό, μεγάλο, ή και να μην υπάρχει.
+  - why: It promises that the crane stops by itself, and in the table below it does not: with only D → dD the road never ends.
+- now: Δεν σταματάει! Πρέπει κάποτε να φεύγει το D.
+  - better: Δεν σταματάει! Κάποια στιγμή πρέπει να φύγει το D.
+  - why: As for S.
+- now: Η ίσια μπήκε στα πόδια. Εκεί πάνε μόνο ζευγάρια.
+  - better: Η ίσια μπήκε κάτω από ζευγάρι. Πρώτα τα ζευγάρια, στο τέλος οι ίσιες.
+  - why: Whose feet? No one has called anything on the bridge «πόδια».
+- **must** now: «Μένει το δεύτερο άνοιγμα. Απέναντι οι πέτρες είναι c.»
+  - better: «Μένει το δεύτερο άνοιγμα. Εδώ δεν θέλει ίσιες, και απέναντι οι πέτρες είναι c.»
+  - why: The last thing I learnt is that after the pairs comes a middle. No one says that this arch has none.
+- **must** now: «Όσα έγραψες για το S, τα κάνει τώρα το X.»
+  - better: «Ό,τι έγραψες είναι για το X. Το S είναι τώρα όλο το γεφύρι.»
+  - why: S disappears from the board, and the next goal asks from which two pieces it is made. No one says that S is now the whole bridge.
+- **must** now: Και αυτή η καμάρα θέλει ίσες πέτρες από τις δύο μεριές.
+  - better: Κι αυτή στέκεται μόνο αν έχει τόσες πέτρες από εδώ όσες κι από εκεί.
+  - why: A minute ago Δέσπω said «Εδώ θέλει ίσιες πέτρες». Read quickly, this asks for them again, in the one arch that has none.
+- now: Δεν σταματάει! Πρέπει κάποτε να φεύγει το Y.
+  - better: Δεν σταματάει! Κάποια στιγμή πρέπει να φύγει το Y.
+  - why: As for S.
+- **must** now: Το ζευγάρι μπήκε δίπλα στο Y, όχι γύρω του.
+  - better: Το b και το c μπήκαν από την ίδια μεριά του Y.
+  - why: «Δίπλα» is where the stones belong, as with S.
+- **must** now: «Το Y είναι σαν το X, με άλλες πέτρες: b και c.»
+  - better: «Το Y είναι σαν το X, χωρίς ίσιες, με άλλες πέτρες: b και c.»
+  - why: On the board X also has X → D. Whoever copies X looks for a D button, and there is none here.
+- **must** now: «Κάθε κανόνας κοιτάει μόνο ένα κεφαλαίο, όχι τις πέτρες δίπλα του.»
+  - better: «Ο γερανός κοιτούσε μόνο το γράμμα στην πινακίδα, ποτέ τις πέτρες δίπλα.»
+  - why: Rules do not look at anything, the crane does, and «κεφαλαίο» is said here for the first time.
+- **must** now: «Γι’ αυτό τη λένε γραμματική χωρίς συμφραζόμενα.»
+  - better: «Γι’ αυτό η γραμματική του λέγεται «χωρίς συμφραζόμενα»: δεν κοιτάει τα διπλανά.»
+  - why: «Τη»: whom? And the hardest word of the region is left without its meaning.
+- **must** now: «Αυτό το γεφύρι ήταν θέμα τον Ιούνιο του 2026, χωρίς τις ίσιες.»
+  - better: «Αυτό που έχτισες έπεσε στην εξέταση τον Ιούνιο του 2026, χωρίς τις ίσιες.»
+  - why: A bridge is not an exam question, and the word «εξέταση» is missing: θέμα of what?
+- now: «Αν το ήξερα τότε! Πάω να κάτσω κάπου χαμηλά.»
+  - better: «Αν το ήξερα τότε! Πάω να φάω κάτι, από χθες είμαι νηστικός.»
+  - why: He says it sitting on the lowest step, so the joke does not work: he is already low.
+- **must** now: - «a^ib^jc^k»: πρώτα όλα τα a, μετά όλα τα b, μετά όλα τα c
+  - better: - «a^ib^jc^k»: i φορές το a, μετά j φορές το b, μετά k φορές το c
+  - why: i, j and k are explained nowhere, and the next note already counts with them.
+- **must** now: - «χωρίς συμφραζόμενα»: τη φτιάχνει μια γραμματική σαν τη δική σου. Φτάνει να τη δώσεις και να πεις γιατί είναι σωστή
+  - better: - «χωρίς συμφραζόμενα»: οι λέξεις της L βγαίνουν από μια γραμματική σαν τη δική σου. Φτάνει να γράψεις τη γραμματική και να πεις γιατί είναι σωστή
+  - why: Two «τη» for two things: first the language, then the grammar.
+- now: Μετά λες γιατί τα b βγαίνουν σωστά.
+  - better: Μετά λες γιατί τα b βγαίνουν όσα τα a και τα c μαζί.
+  - why: «Βγαίνουν σωστά» does not say what is right about them.
+- **must** now: Πώς κόβονται τα b;
+  - better: Πόσα b πάνε με τα a και πόσα με τα c;
+  - why: Cut? No one has cut anything. Ask what the gap needs.
+- **must** now: Γιατί είναι ίσα;
+  - better: Γιατί τα a βγαίνουν όσα και τα b;
+  - why: What is equal? The line with the gap names a, b and c.
+- **must** now: «Το τελεφερίκ το έχει ο Μήτσος. Είναι πάνω, στο τέλος από τα σκαλοπάτια.»
+  - better: «Το τελεφερίκ το δουλεύει ο Μήτσος. Είναι πάνω, εκεί που τελειώνουν τα σκαλοπάτια.»
+  - why: No Greek says «στο τέλος από τα σκαλοπάτια». And «το έχει» sounds as if he owned it.
+- **must** now: | Ανέβα τα σκαλοπάτια ως το τελεφερίκ | Θέλουμε να φτάσουμε στον πύργο. Τώρα με το τελεφερίκ. | Από το Βουνό μόνο αυτό ανεβαίνει ως εκεί πάνω. |
+  - better: | Ανέβα τα σκαλοπάτια ως το τελεφερίκ | Θέλουμε να φτάσουμε στον πύργο. Τώρα με το τελεφερίκ. | Πιο πάνω από το Βουνό ανεβαίνει μόνο αυτό. |
+  - why: The same cell as at the station, and here my own feet deny it: I am climbing «εκεί πάνω» by the steps.
+- **must** now: | Να ξεκινήσει το τελεφερίκ. | Με αυτό πάμε παρακάτω, για τον πύργο. |
+  - better: | Να ξεκινήσει το τελεφερίκ. | Με αυτό συνεχίζουμε για τον πύργο. |
+  - why: «Παρακάτω» again, for something that goes up.
+- **must** now: «Η άλλη ελέγχει τη σκάλα. Αυτή κόλλησε. Δες την πινακίδα.»
+  - better: «Η άλλη ελέγχει την πάνω σκάλα, και κόλλησε. Δες την πινακίδα.»
+  - why: I have just climbed a long flight of steps, and every Greek calls that «σκάλα». The one meant here is on the upper platform. The light should then say «ΠΑΝΩ ΣΚΑΛΑ».
+- **must** now: «Δες την πινακίδα με τις τρεις θέσεις. Εκεί φαίνεται τι λείπει.»
+  - better: «Δες την πινακίδα με τις τρεις θέσεις. Εκεί φαίνεται πού είναι η σκάλα.»
+  - why: The sign shows three places and a ladder, nothing that is missing.
+- now: Το τελεφερίκ ξεκινάει μόνο αν ανάψουν και τα δύο φώτα.
+  - better: Το τελεφερίκ ξεκινάει μόνο αν ανάψουν και τα δύο φώτα, πάνω από το σκοινί.
+  - why: No one has mentioned two lights. Say where they are.
+- **must** now: «Εκεί χωράνε οι τρεις τελευταίες. Η σκάλα είναι στην πιο μέσα.»
+  - better: «Πάνω χωράνε μόνο τα τρία τελευταία. Η σκάλα είναι στην πιο μέσα θέση.»
+  - why: The last three what: cabins, weights, places? And «στην πιο μέσα» has no noun. Grandma goes on with «το τρίτο από το τέλος», so say «τα τρία» here too.
+- now: «Γράψ’ το με τα σημάδια του τηλέγραφου. Αυτή η μηχανή δεν έχει στοίβα.»
+  - better: «Γράψ’ το με τα σημάδια του τηλέγραφου. Σε μηχανή χωρίς στοίβα φτάνουν αυτά.»
+  - why: The second sentence is left hanging: it has no stack, and so?
+- **must** now: Γράψε ποιες σειρές έχουν a στην τρίτη θέση από το τέλος
+  - better: Γράψε μια έκφραση για όσες λέξεις έχουν a τρίτο από το τέλος
+  - why: «Γράψε ποιες» is answered with a list: aaa, aab, aba, abb. And «σειρά» is a second name for «λέξη», which grandma and the paper use.
+- now: Μετράς από την αρχή. Η σκάλα μετριέται από το τέλος.
+  - better: Μέτρησες από την αρχή. Για τη σκάλα μετράμε από το τέλος.
+  - why: You count places. A ladder is not something that «μετριέται» from the end.
+- **must** now: *ή* Αυτή έχει a στη σκάλα, και δεν τη βγάζεις.
+  - better: *ή* Αυτή έχει λιγότερα από τρία, άρα στη σκάλα δεν στέκεται τίποτα. *ή* Αυτή έχει a στη σκάλα, κι όμως λείπει από όσα έγραψες.
+  - why: The shortest wrong word often has fewer than three letters (after (a ∪ b)*a(a ∪ b) it is aa), and then «το τρίτο από το τέλος είναι b» is false. And «δεν τη βγάζεις» is what one says when the money does not last the month.
+- **must** now: «Αυτή η γλώσσα έχει κανονική έκφραση. Άρα είναι κανονική.»
+  - better: «Οι λέξεις με a στη σκάλα έχουν κανονική έκφραση. Άρα είναι κανονική γλώσσα.»
+  - why: Which language? Nothing here has been called one.
+- **must** now: | aab, bbaaa, aaa | μόνο ΣΚΑΛΑ | Η σκάλα είναι εντάξει, αλλά δεν ισορροπεί. |
+  - better: | bbaaa, aaa | μόνο ΣΚΑΛΑ | Στη σκάλα στέκεται καμπίνα, αλλά το σκοινί δεν ισορροπεί. |
+  - why: By its grammar it is the ladder that is out of balance. And aab also belongs to the next row (b after a), so Μήτσος would have two answers for it.
+- **must** now: Τα βαρίδια κατεβαίνουν πρώτα. Μετά οι καμπίνες.
+  - better: Πρώτα κρέμασε όλα τα βαρίδια, και μετά τις καμπίνες.
+  - why: Without its own verb the second sentence says that the cabins go down too, and he has told me that they go up.
+- **must** now: Άναψαν και τα δύο! Ανεβείτε!
+  - better: Άναψαν και τα δύο! Έρχεται η καμπίνα.
+  - why: If we can get in now, then Ελευθερία's «ώσπου να έρθει η καμπίνα» and the why «η καμπίνα έρχεται ακόμα» are false.
+- **must** now: «Γι’ αυτό γίνονται μία: ένα αυτόματο στοίβας που ελέγχει και τα δύο.»
+  - better: «Γι’ αυτό μπορούν να γίνουν μία: ένα αυτόματο στοίβας για τα δύο φώτα.»
+  - why: On the screen they stay two plans with two lights. Nothing becomes one.
+- now: «Περιμένω να ανέβω από χθες. Έχω μάθει όλα τα βουνά απ’ έξω.»
+  - better: «Από χθες περιμένω να ανέβω. Έμαθα απ’ έξω όλα τα βουνά απέναντι.»
+  - why: «Να ανέβω από χθες» is heard as one piece, like «έξω από χθες» in the Κάμπος. And «όλα τα βουνά απ’ έξω» can be «seen from the outside».
+- **must** now: «Αυτό ήταν το δεύτερο μισό του ίδιου θέματος, στις δέκα μονάδες.»
+  - better: «Αυτό με τα δύο φώτα έπεσε στην εξέταση τον Ιούνιο του 2026.»
+  - why: The same as what? She has not named any, and whoever walked past Σταύρος has not seen one. And no one says «στις δέκα μονάδες» for what a question is worth.
+- **must** now: Να γράψεις τα δύο φώτα όπως τα θέλει η εξέταση.
+  - better: Να γράψεις γιατί οι δύο μηχανές γίνονται μία, όπως το θέλει η εξέταση.
+  - why: You cannot write two lights.
+- **must** now: - «L»: όποια γλώσσα χωρίς συμφραζόμενα κι αν μας δώσουν. Στο τελεφερίκ ήταν όσες ισορροπούν
+  - better: - «L ⊆ {a,b}*»: η L έχει μόνο λέξεις με a και b
+- «L»: όποια γλώσσα χωρίς συμφραζόμενα κι αν μας δώσουν. Στο τελεφερίκ ήταν όσες λέξεις ισορροπούν
+  - why: ⊆ is there for the first time and no one says what it is. And «όσες» has no noun.
+- now: Τρεις προτάσεις: τι είναι η δεύτερη μηχανή, πώς δένουν οι δύο, και ποιο θεώρημα το λέει.
+  - better: Τρεις προτάσεις: η γλώσσα της σκάλας είναι κανονική, η L′ θέλει και τα δύο φώτα, και γι’ αυτό φτάνει μία στοίβα.
+  - why: «Πώς δένουν οι δύο» can be anything, and no theorem about this has been mentioned anywhere.
+- now: Έστω R όλες οι λέξεις με a τρίτο από το τέλος.
+  - better: Έστω R η γλώσσα με όλες τις λέξεις που έχουν a τρίτο από το τέλος.
+  - why: «Έστω R όλες οι λέξεις … Είναι κανονική»: this is what he will copy in the exam, and the noun is missing.
+- **must** now: Τι λέει το θεώρημα;
+  - better: Τι γλώσσα ελέγχει μια μηχανή χωρίς στοίβα;
+  - why: It asks for a theorem that no one has told him. What he has seen is that one of the two machines has no stack, and that is enough to fill the gap.
+- **must** now: | Μπες στην καμπίνα που στέκεται στη σκάλα / Χτύπα το καμπανάκι, να ξεκινήσει |
+  - better: | Μπες στην καμπίνα / Χτύπα το καμπανάκι, να ξεκινήσει |
+  - why: The ladder is on the upper platform, where one gets out («Αλλιώς όποιος ανέβει δεν μπορεί να βγει»). He gets in down here. The same words stand in docs/places/mountain.md, chapter 2, row 7.
+- **must** now: «Αν έπρεπε να είναι ίσα τρία πράγματα, μία στοίβα δεν θα έφτανε.»
+  - better: «Αν ήθελε όσα a, τόσα b και τόσα c, μία στοίβα δεν θα έφτανε.»
+  - why: Which three things? We were just looking at the bridge.
+- **must** now: | Δύο σχέδια, διάλεξε ένα |
+  - better: | Ή το ένα γεφύρι ή το άλλο |
+  - why: «Σχέδιο» means circles and arrows here, and «διάλεξε ένα» on a screen asks me to press something.
+- **must** now: Σπάω πέτρα με το χέρι. Το χέρι μου δεν ρωτάει κανέναν.
+  - better: Σπάω πέτρα με το σφυρί. Αυτό δεν κόλλησε, το κουνάω εγώ.
+  - why: This is the kind of line they complained about: a hand that asks nobody. Τι εννοείς; And she is holding a hammer.
+- now: Το βαγονάκι της σταθμάρχισσας. Ως εδώ ήρθε.
+  - better: Το βαγονάκι της σταθμάρχισσας. Από εδώ συνέχισε με τα πόδια.
+  - why: It says that she came no further, and her note in the Κάμπος says that she went to the tower.
+- now: Είναι πολύ βαθιά. Χωρίς γεφύρι δεν περνάω.
+  - better: Κάτω έχει νερό. Χωρίς γεφύρι δεν περνάω.
+  - why: The water is only 4 m below the road (docs/places/mountain.md, chapter 3). What stops him is the water, not the depth.
+- **must** now: «Πέρνα στον άλλον κύκλο με το βέλος b. Παίρνει πάντα το πάνω πάνω.»
+  - better: «Ανέβα στο βέλος b. Κάθε φορά φορτώνεται το πάνω πάνω σακί.»
+  - why: True only for the first sack. For the second and the third the arrow b stays in the same circle.
+- **must** now: «Το δεύτερο άνοιγμα είναι σαν το πρώτο, με b και c.»
+  - better: «Το δεύτερο άνοιγμα θέλει μόνο ζευγάρια, b και c. Ίσιες δεν θέλει.»
+  - why: The first one has a middle with flat stones, this one has not.
+- **must** now: «Η Ελευθερία έχει το δεύτερο μισό του θέματος.»
+  - better: «Πάρε το χαρτί από την Ελευθερία. Είναι θέμα της εξέτασης.»
+  - why: Which θέμα, if I left Σταύρος with his paper? The words used for every other sheet will do.
+
+### Holes
+
+- **must** **Το γεφύρι: δύο κομμάτια, «Στέκονται όλοι στην κολόνα»**
+  - After «Έκλεισε! Ως την κολόνα περνάμε.» everybody is on the column, and no goal has sent me there. The next goals are to write on the crane's board and pull its lever, and both stand at the foot of the crane, on the bank I have just left (docs/places/mountain.md, chapter 3).
+  - repair: Nobody walks yet. They stay at the board, and the picture shows the second opening while Δέσπω says «Μένει το δεύτερο άνοιγμα…». He walks over the bridge once, when the goal is «Πέρνα το γεφύρι».
+- **must** **Το χαρτί του Σταύρου (X → […] | ε) και το χαρτί της Ελευθερίας (L ∩ R, «Η τομή»)**
+  - On the crane's board the two rules were two lines. The only | the game has explained, on the sheet of the village, means «που ακολουθεί αυτόν τον κανόνα». On the other sheet he must choose ∩, but the telegraph showed him only ∪ and «ένωση»: neither the sign ∩ nor the word «τομή» is said anywhere.
+  - repair: One more pencil note on the sheet of Σταύρος: - «|»: εδώ σημαίνει «ή». Είναι δύο κανόνες του γερανού σε μία γραμμή. And one line at the rope, after «Γι’ αυτό μπορούν να γίνουν μία…», Γ: «Το «και στα δύο» το λένε τομή και το γράφουν ∩.» With it that speech has 45 words.
+- **must** **Ο σταθμός, «Αν κάνει κάτι άλλο»**
+  - There is a way round the lesson. One sack down, one loaded, «Τέλος λέξης»: the word ab gets ΝΑΙ, and by the goal's own why («Τότε φεύγει») the wagonette must go. With nothing lowered, «Μπήκαν όλα;» gets ΟΧΙ, because the circle with the > is single, and I cannot tell why. For a fourth a there is no line either.
+  - repair: Until three sacks are down, b stays closed and there is no «Τέλος λέξης»: Γ: «Κατέβασε πρώτα και τα τρία.» For a fourth a, Γ: «Τρία παίρνει το βαγονέτο. Τώρα ανέβα στο βέλος b.»
+- **must** **Το σκοινί, ο πίνακας με όσα λέει ο Μήτσος**
+  - The first thing I hang is a weight, and both lights go dark. He promised «εγώ λέω τι βλέπω», and for b, bb, bbb, bba, and also for a, aa, baa, the table has no row, so he says nothing exactly when I start.
+  - repair: Two rows: | b, bb, bbb, bba | κανένα | Τα βαρίδια είναι περισσότερα. Κρέμασε και καμπίνες. | and | a, aa, baa | κανένα | Οι καμπίνες είναι περισσότερες από τα βαρίδια. Ξεκρέμασε μία. |
+- **must** **Όποιος φαίνεται, απαντάει: ο Σταύρος αφού κατέβει, και οι εργάτες**
+  - Once he is down, and until the bridge stands, Σταύρος is on our bank with no line. Then he sits on the other side, and nobody has seen him cross. And docs/places/mountain.md has six to eight people at work, while the script has words for two.
+  - repair: Σταύρος, κάτω, ώσπου να γίνει το γεφύρι: «Κι εγώ απέναντι πάω. Περιμένω να τελειώσει το γεφύρι.» He crosses in view, right behind the wagonette. Six workers, with four more lines: carrying a stone «Πάω την πέτρα στον γερανό. Είναι πιο βαριά από εμένα.» · with the donkey «Το γαϊδουράκι κουβαλάει μόνο όποτε θέλει. Τώρα δεν θέλει.» · at the cauldron «Από χθες βράζουν οι φακές. Δεν πήγε οκτώ, να φάμε.» · with a rope, until the crane works «Περίμενα τον γερανό να τελειώσει. Τώρα κουβαλάω μόνος μου.»
+- **must** **Το τελεφερίκ, η μανιβέλα δίπλα στον Μήτσο**
+  - He says that yesterday he took three people up with the crank and that only his arms have given out. The crank is right there, so the first thing I do is turn it myself. The script has nothing for that, and it would be a way round both lights.
+  - repair: E on the crank, Π: «Δεν κουνιέται ούτε πόντο. Πώς ανέβασε τρεις με αυτήν;»
+- **must** **Αν μιλήσεις ξανά στη γιαγιά, και στη Δέσπω όσο χτίζετε**
+  - For four goals grandma has no line, or one that sends me wrong: the plan at the station (she points to the road behind the wagonette), «Βγάλε το S» (she says «Πάντα δίπλα στο S»), «Πέρνα το γεφύρι», and «Μίλα στον Μήτσο». And Δέσπω, who gave me the work, only talks about the miller when I ask her what to do.
+  - repair: Γ, προς το σχέδιο: «Το σχέδιο είναι δίπλα στο τρένο. Από εκεί κατεβάζουμε τα σακιά.» · μόλις μπουν οι τρεις πέτρες: «Δεν λείπει άλλη πέτρα. Βγάλε το S.» · όταν σταθεί το γεφύρι: «Πέρνα εσύ πρώτα. Έρχομαι πίσω σου.» · στο τελεφερίκ: «Ο Μήτσος κάθεται δίπλα στη μανιβέλα. Ρώτα τον γιατί δεν ξεκινάει.» Δ, before the line about the miller, στο χώμα: «Κουβάλα εσύ τα a, κι εγώ τα b.» · στον πίνακα: «Ο γερανός κάνει ό,τι γράφει ο πίνακας. Γράψε, και τράβα τον μοχλό.»
+- **must** **docs/script-plain.md, «Όταν ανοίξει το Βουνό, στο ταξίδι», και οι δύο πύργοι με τα ασανσέρ**
+  - On the train grandma still promises «Στο Βουνό ένα ασανσέρ μετράει όσους ορόφους κι αν κατέβει», with a stack of weights. That lift is gone from the new mountain. What I see when I arrive are two lift towers with stuck cabins, and no one says a word about them.
+  - repair: The two lines on the train become Γ: «Στο Βουνό τα σακιά τα ξεφορτώνει μια μηχανή με στοίβα.» / Γ: «Βάζει το ένα σακί πάνω στο άλλο, όπως εσύ έβαζες πετραδάκια στο κουτί.» And one row in «Αν κοιτάξεις»: | οι δύο πύργοι με τα ασανσέρ | Δύο ασανσέρ. Κόλλησαν κι αυτά. |
+
+## examiner
+
+It holds: with src/theory the three grammars, both stack machines and the expression are exactly right, every wrong choice on the two papers is wrong for the reason given, and what is said about L ∩ R is true. The weakest place is the bridge when a rule is wrong: two pairs already stand there, so S → ab and S → abS both finish the right arch aaabbb while Δέσπω says they fail, and nearly half of the possible wrong boards have no row. After that come the sentence under the grammar on Stavros's paper (it is just as true of X → abX, so it proves nothing), two wrong lines on the notebook page (even palindromes only for 9/2024, a road in 7/2020 and 9/2019 that is not there), and facts question 2 needs that nobody says, first of all that every regular language is context-free: 50 of the 350 points since 2018.
+
+### Lines
+
+- **must** now: **Κατεβαίνουν** (με το >), **Φορτώνονται** (διπλός)
+  - better: **Κατεβαίνουν** (με το >, διπλός), **Φορτώνονται** (διπλός)
+  - why: With one double circle the machine says ΟΧΙ to the empty word, while circle «0» of the silo said ΝΑΙ to the same question «Μπήκαν όλα;». HOIST in the code, which the plan takes «όπως είναι», has both double, and so has the machine of the cable car, of which the pigeon says «Το ίδιο με του σταθμού». With both double, every ΟΧΙ he can walk to comes from the pile alone, which is what grandma says.
+- **must** now: Φόρτωσε και το τελευταίο, και πάτα «Τέλος λέξης»
+  - better: Φόρτωσε όσα έμειναν, και πάτα «Τέλος λέξης»
+  - why: He may press «Τέλος λέξης» after aaa or aaab as well. He gets the same ΟΧΙ and the same line, but three or two sacks are left, not one.
+- **must** now: «Γράψ’ το στον πίνακα του γερανού: τι μπαίνει στη θέση του S.»
+  - better: «Γράψ’ το στον πίνακα του γερανού: «S →» θα πει «στη θέση του S μπαίνει».»
+  - why: The arrow of a rule is explained nowhere, and until a few minutes ago a βέλος was what one walks from circle to circle. From here on goals and Δέσπω write S → ε and S → D, and in the exam he writes the sign himself.
+- **must** now: **Ο γερανός χτίζει ό,τι γράφει ο πίνακας.**
+  - better: **Ο γερανός χτίζει ό,τι γράφει ο πίνακας.** Κάθε φορά σηκώνει ό,τι στέκεται και αρχίζει πάλι από ένα σκέτο S.
+  - why: Without this the picture denies the table: going on from aaSbb, S → ab gives aaabbb in one step and S → abS in two, which is the right arch. See the hole about what the crane starts from.
+- **must** now: Στέκεται κι έτσι. Πιο απλά: στο τέλος το S φεύγει, S → ε.
+  - better: Στέκεται, αλλά μπαίνει πάντα τουλάχιστον ένα ζευγάρι. Με S → ε, ακόμα και κανένα.
+  - why: It sounds as if both rules did the same. S → aSb and S → ab lose the empty word, and on the paper of June 2026 the same habit loses ε, ab and bc. Our own solution lists it as a usual mistake, so it is lost points and not a longer way.
+- **must** now: «Τώρα ο γερανός έχει όλους τους κανόνες του. Δεν ρωτάει πια τον πύργο.»
+  - better: «Τώρα ο γερανός βάζει όσα ζευγάρια χρειαστούν, χωρίς να ρωτάει τον πύργο.»
+  - why: Half a minute later one of these rules is changed and D is missing, and then S and Y are. The sentence is true only at the end: let grandma say it word for word after «Στέκεται! Πέρνα.»
+- **must** now: | έμεινε και το S → ε | μένει κενό |
+  - better: | έμεινε το S → ε και λείπει το S → D | μένει κενό |
+  - why: «Και» describes the one case that is right: S → aSb, S → D, S → ε with D → dD, D → ε makes exactly a^nd^mb^n. Read like that, the table calls a right answer wrong.
+- **must** now: | D → dDd | στέκεται | Μπαίνουν δύο δύο. Αν χωράει μία, τι θα κάνεις; |
+  - better: | D → dDd ή D → dd | στέκεται | Μία μόνη της δεν μπαίνει ποτέ. Κι αν χωράει μόνο μία; |
+| D → dD και D → d | στέκεται | Στέκεται, αλλά μπαίνει πάντα τουλάχιστον μία. Με D → ε, ακόμα και καμία. *(και η γραμμή γίνεται D → ε)* |
+  - why: The two likeliest mistakes here have no row, and both stand in the picture. The gap takes exactly two, so many will write dd. And dD with d never makes ab, although the goal says «ή και καμία». The second row is also the only place where he meets «ένα ή περισσότερα», which 6/2022 and 9/2021 need.
+- **must** now: «Μένει το δεύτερο άνοιγμα. Απέναντι οι πέτρες είναι c.»
+  - better: «Μένει το δεύτερο άνοιγμα. Απέναντι οι πέτρες είναι c, και ίσιες δεν χρειάζονται.»
+  - why: The first opening needed a middle. Nobody says that this one does not, and the second rule for Y depends on exactly that.
+- **must** now: «Το Y είναι σαν το X, με άλλες πέτρες: b και c.»
+  - better: «Το Y είναι σαν το S στο χώμα, με πέτρες b και c.»
+  - why: False: X → D stands on the board, so «like X» would mean Y → bYc and Y → D, and there is no button D. What Y is like is the S of the ground: a pair, or nothing.
+- **must** now: «Το δεύτερο άνοιγμα είναι σαν το πρώτο, με b και c.»
+  - better: «Το δεύτερο άνοιγμα γίνεται όπως στο χώμα, με b και c.»
+  - why: The same: the first opening has straight stones in its middle, the second has none.
+- **must** now: «Κάθε κανόνας κοιτάει μόνο ένα κεφαλαίο, όχι τις πέτρες δίπλα του.»
+  - better: «Ο γερανός κοιτάει μόνο το κεφαλαίο που αλλάζει, όχι τις πέτρες δίπλα του.»
+  - why: One hears «each rule has only one capital», and he has just written S → XY. Context-free means one capital alone on the left of the arrow, so it changes in the same ways whatever stands beside it. The new sentence says that, and it is what he has watched the crane do.
+- **must** now: «Γι’ αυτό τη λένε γραμματική χωρίς συμφραζόμενα.»
+  - better: «Τα διπλανά τα λένε συμφραζόμενα. Γι’ αυτό λέγεται γραμματική χωρίς συμφραζόμενα.»
+  - why: «Γι’ αυτό» explains nothing as long as nobody has said what συμφραζόμενα are, and «τη» has no noun before it. This is the word the whole question 2 is about.
+- now: Ναι. Κάθε λέξη της L γράφεται […], άρα έχει δύο κομμάτια στη σειρά.
+  - better: Ναι. Αφού j = i + k, κάθε λέξη της L γράφεται […]: δύο κομμάτια στη σειρά.
+  - why: j = i + k is the reason why the b may be cut in two, and the answer never uses it.
+- **must** now: Στο X κάθε a μπαίνει μαζί με […], άρα βγαίνουν ακριβώς οι a^ib^i. Στο Y κάθε c μπαίνει μαζί με ένα b, άρα βγαίνουν ακριβώς οι b^kc^k.
+  - better: Κάθε φορά ο X → aXb βάζει ένα a αριστερά και […] δεξιά. Ο X → ε σταματάει, άρα βγαίνουν ακριβώς οι a^ib^i. Το Y κάνει το ίδιο με b και c: ακριβώς οι b^kc^k.
+  - why: It proves nothing as it stands. «Κάθε a μπαίνει μαζί με ένα b» is just as true of X → abX | ε, the wrong choice two lines above, and that makes abab. «Ακριβώς» follows from a on the left, b on the right, and stopping after any number of times. I would take 3 of the 15 points. The game's own book on grammars already says it the right way. Question and choices stay as they are.
+- **must** now: «Εκεί χωράνε οι τρεις τελευταίες. Η σκάλα είναι στην πιο μέσα.»
+  - better: «Εκεί χωράνε τα τρία τελευταία, καμπίνες ή βαρίδια. Η σκάλα είναι στο πιο μέσα.»
+  - why: The three last what? The only feminine noun said so far is «καμπίνες», and if the last three are cabins there is always a cabin at the stairs and nothing left to solve.
+- now: Έτσι το a μπαίνει όπου να ’ναι. Μετά από αυτό θέλουμε ακριβώς δύο.
+  - better: Έτσι το a μπαίνει όπου να ’ναι. Μετά από αυτό θέλουμε ακριβώς δύο γράμματα.
+  - why: Two what? Right after «το a» one hears two more a.
+- **must** now: Σε αυτή τη σειρά, το τρίτο από το τέλος είναι b. *ή* Αυτή έχει a στη σκάλα, και δεν τη βγάζεις.
+  - better: Σε αυτή τη σειρά, το τρίτο από το τέλος είναι b. *ή* Αυτή η σειρά έχει λιγότερα από τρία. Δεν φτάνει ως τη σκάλα. *ή* Αυτή έχει a στη σκάλα, αλλά η έκφρασή σου δεν τη δίνει.
+  - why: A third case is missing. Whoever forgets one (a ∪ b) writes (a ∪ b)*a(a ∪ b), and its shortest wrong row is aa, which has no third from the end. The same goes for 717 of the 3,336 expressions of up to six signs. And «δεν τη βγάζεις» also means «you do not take it off», on a rope where he does exactly that.
+- **must** now: «Πρώτα ό,τι θέλεις, όσες φορές θέλεις. Μετά a. Και μετά ακριβώς δύο.»
+  - better: «Πρώτα ό,τι θέλεις, όσες φορές θέλεις. Μετά a, και μετά δύο ό,τι να ’ναι.»
+  - why: After «Μετά a» the «δύο» is heard as two more a. That gives (a ∪ b)*aaa, which is wrong because aab is missing. This is the help after his second mistake, so it must not lead to a third.
+- now: «Αυτή η γλώσσα έχει κανονική έκφραση. Άρα είναι κανονική.»
+  - better: «Οι σειρές με a στη σκάλα έχουν κανονική έκφραση. Άρα είναι κανονική γλώσσα.»
+  - why: Which language? Until now there were rows on a rope and a plan, and nobody has called them a language here. It is the first line of the paper that follows, so it should name the thing.
+- **must** now: | aab, bbaaa, aaa | μόνο ΣΚΑΛΑ | Η σκάλα είναι εντάξει, αλλά δεν ισορροπεί. |
+  - better: | bbaaa, aaa | μόνο ΣΚΑΛΑ | Η σκάλα είναι εντάξει, αλλά δεν ισορροπεί. |
+| b, bb, bbb, bbba, bbbaa, a, aa, baa | κανένα | Ούτε ισορροπεί, ούτε έχει καμπίνα στη σκάλα. |
+  - why: On the straight way to bbbaaa the first five rows light nothing, and no line of the table speaks of them: whoever does it right meets silence. And aab also falls under «μπήκε b μετά από a». Only that sentence helps there, because nothing he adds can balance it any more.
+- **must** now: «Αυτό ήταν το δεύτερο μισό του ίδιου θέματος, στις δέκα μονάδες.»
+  - better: «Αυτό με τα δύο φώτα ήταν θέμα τον Ιούνιο του 2026, δέκα μονάδες.»
+  - why: The same as what? Whoever left the paper of Σταύρος for later has heard of no question, and Ελευθερία has been sitting up here since yesterday.
+- now: «Αν έπρεπε να είναι ίσα τρία πράγματα, μία στοίβα δεν θα έφτανε.»
+  - better: «Για ίσα a, b και c δεν φτάνει ούτε γραμματική ούτε μία στοίβα.»
+  - why: This is the only place that mentions a language without a grammar, so name it: {a^nb^nc^n} is what the «όχι» in 2β is built on. «Τρία πράγματα» can also be heard as his own bridge, where a, b and c hang together and one pile is enough.
+- **must** now: | Με δρόμο στη μέση | S → aSb \| D, D → dD \| ε | 7/2020, 9/2019 |
+  - better: | Με δρόμο στη μέση | S → aSb \| D, D → dD \| ε | 9/2025 |
+| Το ένα μέσα στο άλλο | S → aSd \| T, T → bTd \| ε | 9/2019, 7/2020 |
+  - why: Neither paper has a road. In 9/2019 and 7/2020 every letter has a partner, and what stands in the middle is another pair: with a rule like D → dD one gets b, which 9/2019 does not allow. The paper with a road in the middle is 9/2025, S → abSac | D, D → bcD | ε (checked). The page then has six drawings, not five.
+- **must** now: | Το ίδιο γράμμα απέναντι | S → aSa \| bSb \| ε | 9/2024 |
+  - better: | Το ίδιο γράμμα απέναντι | S → aSa \| bSb \| a \| b \| ε | 9/2024 |
+  - why: These rules make only palindromes of even length. The paper named beside them asks for every palindrome with at least two a, so aba and aaa are lost. docs/material.md lists exactly this among the mistakes that must not enter the game (crash course, 5).
+- **must** now: «Κάτω από κάθε γραμματική γράφεις ποιο μπαίνει μαζί με ποιο. Μετράει κι αυτό.»
+  - better: «Κάτω από κάθε γραμματική γράφεις ποιο μπαίνει με ποιο, και από ποια μεριά. Μετράει κι αυτό.»
+  - why: This is the advice he takes into the exam, and half of it is missing. That a comes together with b is also true of S → abS. The side is what gives the order.
+- now: μέσα σε 10 από τα 14 θέματα από το 2018
+  - better: μέσα σε 10 από τα 14 που έχουμε από το 2018
+  - why: There were fifteen papers: question 2 of June 2025 is lost.
+
+### Holes
+
+- **must** **Το γεφύρι, κάθε φορά που τραβάει τον μοχλό**
+  - What does the crane start from? As drawn, aaSbb already stands and one pair is missing. From there S → ab gives aaabbb in one step, S → abS | ε and even S → aS | b in two: the same picture as the right answer, while Δέσπω says «Το άνοιγμα θέλει κι άλλα». The pictures in the table are those of a crane that starts from S alone. At the second opening it is the same: with the first arch standing, S → Y completes the bridge, and S → YX has no place to build. And after his first right answer the S has left the screen, but the next task puts D «στη θέση του S».
+  - repair: The stage direction I gave for «Ο γερανός χτίζει ό,τι γράφει ο πίνακας.», and at the first pull Γ: «Ο γερανός αρχίζει πάντα από ένα σκέτο S.» Then nobody can stand on the pier while it builds, and board and lever are on the near bank anyway. So «Στέκονται όλοι στην κολόνα. Μπροστά το δεύτερο άνοιγμα.» becomes «Στέκονται δίπλα στον πίνακα του γερανού. Η εικόνα δείχνει το δεύτερο άνοιγμα.»
+- **must** **Ο σταθμός, πάνω στο σχέδιο: όσα μπορεί να περπατήσει**
+  - What is said fits only aaabb and aaabbb. The arrow b is open after the first sack: he can walk ab or aabb, the pile is empty and the machine rightly says ΝΑΙ, but he was asked for three sacks and no line says whether the wagon leaves. From the second circle no arrow a leaves, so «Κατέβασε τρία σακιά» can never be done again. A fourth a is open too, and then «Φόρτωσε δύο» makes aaaabb.
+  - repair: The plate b stays up until three sacks are down, the plate a from the third on. In «Αν κάνει κάτι άλλο»: b πριν κατέβουν τρία: Γ: «Πρώτα κατεβαίνουν και τα τρία. Μετά τα φορτώνεις.» · a μετά το τρίτο: Γ: «Κατέβηκαν και τα τρία. Τώρα ανέβα στο βέλος b.»
+- **must** **Οι πίνακες με τα λάθη στο γεφύρι**
+  - Likely mistakes have no row. S → aaSbb is what hangs before his eyes (a a S b b) and what many will copy: it makes only even numbers. aaabbb, alone or in the second line because «Έμεινε η λέξη aaabbb», stands in this opening and is wrong. For Y only three of the eight rows of S are there, and not the likeliest slip, Y → aYb, copied from X. No table says what happens with anything else: of the 3,240 boards of two lines with up to four signs and at most one S each, 1,544 have a shortest wrong word (aa, aba, bb, or ab missing) that no row names. And S → dS cannot be found by the shortest wrong word, as the plan wants: S then never ends, so she would say «Δεν σταματάει!»
+  - repair: Rows: | S → aaSbb | δύο ζευγάρια, και κενό | Έτσι μπαίνουν δύο ζευγάρια μαζί. Το άνοιγμα θέλει τρία. | · | S → aaabbb | στέκεται | Χτίζει μόνο αυτό το γεφύρι. Για δύο ζευγάρια δεν κάνει. | · | Y → aYb | a πάνω στην κολόνα | Οι a είναι από τη δική μας όχθη. Από την κολόνα μπαίνουν b. | · and last in every table | κάτι άλλο | η πιο μικρή λέξη που φταίει | Έτσι βγαίνει και η …, και πέφτει. *ή* Η … στέκεται, αλλά έτσι δεν βγαίνει ποτέ. | The other rows of S hold for Y with b, c, Y. S → dS is looked at before the test for rules that never end.
+- **must** **Η σκάλα, μόλις βγει σωστή η έκφραση**
+  - What question 2 needs most and nobody says: every regular language is also context-free (slides 5, p. 7). It answers four halves of the 14 papers, 50 points: 6/2021 13:00 2α, 6/2021 15:00 2α, 9/2020 2β, 9/2025 2β. All four languages are regular (checked), and our own solutions of the last two rest on this sentence. Whoever comes from the bridge will look for pairs in them.
+  - repair: One line after «… Άρα είναι κανονική …»: Γ: «Κάθε κανονική γλώσσα είναι και χωρίς συμφραζόμενα: απλώς δεν χρειάζεται τη στοίβα.»
+- **must** **Από το σκοινί στο χαρτί της Ελευθερίας**
+  - What is said about L ∩ R is true but not enough. At the rope he learns «ένα αυτόματο στοίβας που ελέγχει και τα δύο», while the paper speaks of languages χωρίς συμφραζόμενα, and those he knows only as what «φτιάχνει μια γραμματική». That the two are the same (slides 5, p. 14) nobody says, so the rope does not lead to «άρα η L′ είναι χωρίς συμφραζόμενα». It is also the reason why question 2 lets him choose between grammar and stack machine.
+  - repair: One more pencil note on her paper: «χωρίς συμφραζόμενα»: έχει γραμματική ή αυτόματο στοίβας. Όποια γλώσσα έχει το ένα, έχει και το άλλο.
+- **must** **Σημάδια που κανείς δεν εξηγεί: ε στα κουτάκια, |, ∩**
+  - ε stands in a cell of every arrow at the station, and he knows it only as the empty word and as an arrow that reads nothing. «|» stands in the rules of Stavros's paper and of the notebook, and the game has explained it once, in the village, as «που ακολουθεί αυτόν τον κανόνα». «L ∩ R» is the right answer of a gap and «τομή» the first noun of the theorem, and neither occurs anywhere before, in none of the three scripts.
+  - repair: Station, after the three cells: Γ: «Όπου γράφει ε, δεν κάνει τίποτα.» · Pencil on Stavros's paper: «|»: ανάμεσα σε κανόνες σημαίνει «ή»: το X γίνεται aXb ή φεύγει. · Pencil on Eleftheria's: «A ∩ B»: όσες λέξεις ανήκουν και στην A και στην B. Το λένε τομή.
+- **must** **Το χαρτί του Σταύρου: τι είναι η γλώσσα μιας γραμματικής**
+  - He writes rules and never hears what they add up to: start from S, each time choose any rule of the capital, and all the words that can come out are the language. In the village this was said of the automaton. Without it «από το S βγαίνουν ακριβώς οι …, δηλαδή η L» means nothing to him, he may think that «three times the first, once the second» belongs to the rules, and the two papers that give a grammar and ask for its language stay closed (6/2018 2α and 9/2023 2α, 25 points).
+  - repair: One more pencil note on his paper: «γραμματική»: αρχίζεις από το S και διαλέγεις κανόνες, ώσπου να μη μείνει κεφαλαίο. Όσες λέξεις βγαίνουν είναι η γλώσσα της.
+- **must** **Το «όχι» του θέματος 2, και τα βιβλία του Βουνού**
+  - docs/places/hall.md says that all of question 2 of its three papers is learned at the Mountain. 2β of September and of June 2024 (20 points) need a language that is not context-free, the theorem with uvxyz, and the trap «η L′ είναι μέσα στην L, άρα είναι κι αυτή», and the new region has none of them. The game has a finished book that covers the first two, «Χωρίς συμφραζόμενα ή όχι», and two more for this region, but the plan gives no place to any of the three, and the one on the stack machine lies in a cage of the double lift, which now stays stuck.
+  - repair: A chapter «Βιβλία» in mountain.md, as in plain.md: «Το αυτόματο στοίβας» στην αποβάθρα, δίπλα στη στοίβα · «Γραμματικές χωρίς συμφραζόμενα» στο χώμα της Δέσπως · «Χωρίς συμφραζόμενα ή όχι» στο παγκάκι δίπλα στις καμπίνες. And one sentence more in the pencil note «L′»: Ότι η L′ είναι μέσα στην L δεν φτάνει για το «ναι».
+- **must** **docs/script-plain.md, «Όταν ανοίξει το Βουνό, στο ταξίδι»**
+  - The two lines of the ride still promise «ένα ασανσέρ» that counts storeys and puts a weight on a pile for each. The new plan has taken the lift of the well away, so the first thing he looks for in the Mountain is not there.
+  - repair: Γ: «Στο Βουνό μια μηχανή φορτώνει σωστά όσα σακιά κι αν κατέβουν.» / Γ: «Τα βάζει το ένα πάνω στο άλλο, όπως εσύ τα πετραδάκια.»
+- **must** **Από το «Επιτέλους πατάω κάτω!» ως τον στόχο «Άλλαξε το S → ε»**
+  - Six lines, 57 words, and he does nothing in between. The rule of docs/script.md is 45. In the middle of it stand the word «γραμματική» and the new sign D, the two things he should not miss.
+  - repair: One small thing to do between the halves: | Πήγαινε στην άκρη και κοίτα το γεφύρι | Να δούμε αν περνάμε. | Ο γερανός έβαλε το τρίτο ζευγάρι. | Δέσπω says «Έμεινε κενό στη μέση …» when he is there.
+- **Η σελίδα στο τετράδιο: όσα δεν είναι ένα προς ένα**
+  - From the bridge he takes along that two on one side is always wrong («Γέρνει»). In 9/2020 (three a for two b) and 6/2024 (up to two a for each b) it is the answer, 30 points, and 6/2022 and 9/2021 need «περισσότερα a», 30 more. The page has no rule for any of this and does not name 6/2024 at all.
+  - repair: Three more lines on the page, all checked: | Τρία εδώ, δύο εκεί | S → aaaSbb \| ε | 9/2020 | · | Ως δύο a για κάθε b | S → aaSb \| aSb \| Sb \| ε | 6/2024 | · | Περισσότερα a παρά b | S → aSb \| P, P → aP \| a | 6/2022, 9/2021 |
+
+## player
+
+It holds from the station to the far bank: every step has a reason that I can see, the stones that fall explain themselves, and walking across on my own word is the best minute of the region. The weakest place is the cable car: the ladder is up there on the sign and down here in the last goal, and I sit through eighty words and must write a rule against a mistake that has not yet happened before my eyes. Next comes the bridge, where the picture takes the side of my wrong answers (with one pair missing S → ab builds the right bridge, with a gap for two D → dd closes it) and where what S is, what → means and why S suddenly becomes X is said late or nowhere.
+
+### Lines
+
+- **must** now: > Ο: «Τέρμα! Εδώ τελειώνουν οι γραμμές.»
+  - better: > Ο: «Τέρμα! Το τρένο δεν πάει πιο πέρα.»
+  - why: The rails of the cart begin where those of the train end and run on through the gate (mountain.md: from x 57 to the bridge). The first sentence on the mountain is denied by what lies in front of me.
+- now: > Γ: «Το τελεφερίκ είναι εκεί πάνω. Με αυτό πάμε παρακάτω, για τον πύργο.»
+  - better: > Γ: «Το τελεφερίκ είναι εκεί πάνω. Με αυτό συνεχίζουμε για τον πύργο.»
+  - why: «Εκεί πάνω» and then «πάμε παρακάτω»: read quickly, the cable car goes down. The same words stand in the goal «Μίλα στον Μήτσο».
+- **must** now: | Βγες από τον σταθμό, στον δρόμο για το τελεφερίκ | Θέλουμε να φτάσουμε στον πύργο. Τώρα με το τελεφερίκ. | Από το Βουνό μόνο αυτό ανεβαίνει ως εκεί πάνω. |
+  - better: | Βγες από τον σταθμό, στον δρόμο για το τελεφερίκ | Θέλουμε να φτάσουμε στον πύργο. Τώρα με το τελεφερίκ. | Από εδώ για τον πύργο άλλος δρόμος δεν υπάρχει. |
+  - why: Grandma has just used «εκεί πάνω» for the place where the cable car stands, and there I climb on foot. So the reason reads as false: stairs go «ως εκεί πάνω» too.
+- **must** now: > Ο: «Φεύγει μόνο όταν μπουν μέσα όλα τα σακιά. Θες να τα ξεφορτώσεις;»
+  - better: > Ο: «Περιμένει τα τρία σακιά που έμειναν στο τρένο. Τα φορτώνεις εσύ;»
+  - why: «Μπουν μέσα» and «ξεφορτώσεις» pull in opposite directions, and nobody says that the sacks are still on the train. And «όλα»: at the silo I counted five in with my own pebbles, after many others. Three come down here, so somebody has to say that three are left.
+- **must** now: «Κάθε βέλος γράφει τρία πράγματα: τι διαβάζει, τι βγάζει, τι βάζει.»
+  - better: «Κάθε βέλος γράφει τι διαβάζει, τι βγάζει από τη στοίβα και τι βάζει.»
+  - why: Takes out of what, puts into what? The place document says it, the line does not.
+- **must** now: Μόλις κατέβουν τρία:
+  - better: Μόλις κατέβει το πρώτο:
+> Γ: «Γράφει a, ε, a: διάβασε a, δεν έβγαλε τίποτα, έβαλε ένα σακί.»
+
+Μόλις κατέβουν τρία:
+  - why: The arrow shows three signs, a ε a, and no line ever reads them out. I know a as «κατεβαίνει σακί» and ε as the word without letters. That the last a is the sack itself and ε means «nothing» here I would have to guess.
+- **must** now: ΟΧΙ, και το βαγονέτο δεν κουνιέται:
+  - better: Μόλις φορτώσει το πρώτο:
+> Γ: «Γράφει b, a, ε: διάβασε b, έβγαλε ένα σακί, δεν έβαλε τίποτα.»
+
+ΟΧΙ, και το βαγονέτο δεν κουνιέται:
+  - why: The other arrow, b a ε. Without it I walk on signs that I cannot read.
+- **must** now: > Γ: «Το βρήκε! Δεν μέτρησε. Βλέπει ότι η στοίβα δεν άδειασε.»
+  - better: > Γ: «Αυτή δεν ξεγελιέται. Δεν μετράει τίποτα, κοιτάει αν άδειασε η στοίβα.»
+  - why: «Δεν μέτρησε» also means «it did not count, it was not valid», and right after a red ΟΧΙ that is how I read it. «Το βρήκε»: who found what? The goal asked «αν ξεγελιέται», so the answer should say that.
+- now: | Φόρτωσε και το τελευταίο, και πάτα «Τέλος λέξης» |
+  - better: | Φόρτωσε και όσα έμειναν, και πάτα «Τέλος λέξης» |
+  - why: True only for whoever loaded exactly two. After aaa or aaab there are more left than one.
+- **must** now: > Γ: «Τελείωσε σε διπλό κύκλο και άδειασε η στοίβα. Θέλει και τα δύο.»
+  - better: > Γ: «Για ΝΑΙ θέλει δύο πράγματα: να τελειώσεις σε διπλό κύκλο, με άδεια στοίβα.»
+  - why: «Τελείωσε»: who? The cart has just left, so I read «it is finished». «Θέλει και τα δύο»: for what?
+- now: > Γ: «Λέγεται αυτόματο στοίβας. Από τη στοίβα παίρνεις μόνο το πάνω πάνω.»
+  - better: > Γ: «Μια τέτοια μηχανή λέγεται αυτόματο στοίβας.»
+> Γ: «Από τη στοίβα παίρνει πάντα το πάνω πάνω.»
+  - why: «Λέγεται»: what? At the little gate the same sentence had its noun: «Μια τέτοια μηχανή λέγεται αυτόματο.» The term I need for the exam should not share a line with something else.
+- now: > Σ: «Ε, εδώ πάνω! Κάθομαι σε αυτή την πέτρα από χθες!»
+  - better: > Σ: «Ε, εδώ πάνω! Έκατσα χθες σε αυτή την πέτρα, και σηκώθηκε!»
+  - why: My first question is what he is doing up there, and nobody answers it. Without a reason he looks placed there.
+- now: > Δ: «Μετράει μόνο ως το δύο. Για το τρίτο ζευγάρι ρωτούσε τον πύργο.»
+  - better: > Δ: «Μετράει ως δύο πέτρες από κάθε μεριά. Για την τρίτη ρώτησε τον πύργο.»
+  - why: Counts what? And what a pair is, grandma says only three lines later. What I see is two stones on each side.
+- **must** now: Οι σανίδες έσπασαν χθες, και άλλος δρόμος δεν υπάρχει.
+  - better: Ως χθες περνούσαν από σανίδες. Έσπασαν, και άλλες δεν υπάρχουν.
+  - why: «Οι σανίδες»: nobody has said that there were any. And with six to eight people at work here I ask why nobody lays new ones.
+- **must** now: > Δ: «Με κύκλους δεν γίνεται, γράφει. Το ίδιο έπαθε κι ο γερανός μου.»
+  - better: > Δ: «Γράφει ότι με κύκλους δεν μετράς όσα θέλεις. Ούτε ο γερανός μου.»
+  - why: What «δεν γίνεται», and what is «το ίδιο»? This line is the only reason why a letter about sacks helps a bridge.
+- **must** now: > Γ: «Δεν χρειάζεται να μετράει. Κάθε πέτρα εδώ μπαίνει μαζί με μία εκεί.»
+  - better: > Γ: «Δεν χρειάζεται να μετράει. Κάθε a εδώ μπαίνει μαζί με ένα b εκεί.»
+  - why: A minute ago a and b were sacks. The script promises that somebody says each time what the letters are now, and nobody does before «Πάρε εσύ μία a». The picture is on the carved stones at this moment, so the letters can be named here.
+- **must** now: > Δ: «Για να το δούμε πρώτα στο χώμα. Πάρε εσύ μία a.»
+  - better: > Δ: «Για να το δούμε στο χώμα. Η πινακίδα S δείχνει πού λείπουν πέτρες.»
+  - why: S hangs there since I arrived, and what it is comes only in the goal that takes it away. «Πάρε μια πέτρα a» is already the goal.
+- **must** now: Βάλ’ τη αριστερά από το S (1 από 3)
+  - better: Βάλ’ τη δίπλα στο S, από τη μεριά του σωρού a (1 από 3)
+  - why: Two meanings. The outer end is «αριστερά από το S» as well, and there Despo says «Όχι εκεί». And with a free camera left is wherever I happen to look from.
+- **must** now: > μετά την τρίτη: Γ: «Κάθε φορά, στη θέση του S μπήκαν ένα a, το S και ένα b.»
+  - better: > μετά την τρίτη: Γ: «Κάθε φορά, στη θέση του S έμπαιναν τρία: ένα a, το S, ένα b.»
+  - why: The sentence that carries the region. «Κάθε φορά … μπήκαν» does not say that it repeats, and that S is itself one of the three gets lost. It is also not what I saw: see the hole about S on the ground.
+- **must** now: > Γ: «Γράψ’ το στον πίνακα του γερανού: τι μπαίνει στη θέση του S.»
+  - better: > Γ: «Πες το τώρα στον γερανό. Κάθε γραμμή στον πίνακα είναι ένας κανόνας.»
+> Γ: «Το S → σημαίνει: στη θέση του S βάλε ό,τι γράφει μετά.»
+  - why: The arrow of a rule is used from here to the exam sheet and explained nowhere. For two regions an arrow went from circle to circle. And the lever's goal says «με αυτούς τους κανόνες» although nobody has called anything a rule. (S → stands on both lines from the start.)
+- **must** now: | Γράψε και τι μπήκε στο τέλος, όταν έφυγε το S |
+  - better: | Γράψε και το τέλος: το S φεύγει και δεν μπαίνει τίποτα, ε |
+  - why: It asks what came in, and nothing came in. That ε is the button for «nothing» I hear only after I have been slow or wrong.
+- **must** now: > Γ: «Θυμήσου το χώμα. Ένα a, στη μέση πάλι το S, και ένα b.»
+  - better: > Γ: «Θυμήσου το χώμα. Ένα a, στη μέση πάλι το S, και ένα b.»
+> αν αυτή η γραμμή είναι ήδη σωστή: «Λείπει το τέλος. Το S φεύγει και δεν μπαίνει τίποτα: ε.»
+  - why: Whoever has S → aSb right and forgot ε is told to write what already stands there, so he changes the line that was right.
+- **must** now: > Γ: «Τώρα ο γερανός έχει όλους τους κανόνες του. Δεν ρωτάει πια τον πύργο.»
+> Γ: «Κανόνες σαν αυτούς λέγονται γραμματική.»
+  - better: > Γ: «Κανόνες σαν αυτούς λέγονται γραμματική.»
+  - why: Ten seconds later I am told to change one of «όλους τους κανόνες», then to add two, then three more. It is true only when the whole bridge stands, so it goes there. Without it the talk up to my next move falls from 57 words to 44.
+- **must** now: > Γ: «Άρα στο τέλος το S δεν φεύγει. Γίνεται κάτι άλλο: η μέση, D.»
+  - better: > Γ: «Άρα στη θέση του S μπαίνει άλλη πινακίδα, το D, για τις ίσιες.»
+  - why: «Δεν φεύγει», and yet it goes, because something else comes in its place: I read it three times. S is a sign that hangs where stones are missing, so D is another such sign, for the straight ones.
+- **must** now: | Γράψε τι μπαίνει στη θέση του D | Όσες d χωράνε: μία, δύο, πολλές, ή και καμία. | Ο γερανός βάζει ώσπου να γεμίσει το κενό. |
+  - better: | Γράψε τι μπαίνει στη θέση του D | Όσες d χωράνε: μία, δύο, πολλές, ή και καμία. | Το d είναι πέτρα και μένει. Το D είναι πινακίδα, και στο τέλος φεύγει. |
+  - why: Two buttons, d and D, and nobody says what the difference is. It is the difference between a letter and a sign that is still to be replaced, and it also tells me what the second line is for.
+- **must** now: | D → dDd | στέκεται | Μπαίνουν δύο δύο. Αν χωράει μία, τι θα κάνεις; |
+  - better: | D → dd, D → dDd | μένει κενό για μία | Μπαίνουν δύο δύο, κι εδώ χωράνε τρεις. Έμεινε κενό. |
+| D → dD και D → d | στέκεται | Στέκεται κι έτσι. Πιο απλά: στο τέλος το D φεύγει, D → ε. *(και η γραμμή γίνεται D → ε)* |
+  - why: The arch stands before my eyes and I am asked about a gap that is not there. Goes with the hole about the gap for two. The second row: that answer closes the arch too, and has no line.
+- **must** now: > Γ: «Το D βάζει μία d και μετά πάλι D, ή φεύγει.»
+  - better: > Γ: «Το D βάζει μία d και μετά πάλι D, ή φεύγει.»
+> αν έμεινε το S → ε: «Πάτα τη γραμμή S → ε, και γράψε D στη θέση του ε.»
+  - why: If what is wrong is the S → ε that I left, this hint sends me to the lines of D, which are right. And nobody says how one changes a line that is already written.
+- **must** now: > Δ: «Μένει το δεύτερο άνοιγμα. Απέναντι οι πέτρες είναι c.»
+  - better: > Δ: «Μένει το δεύτερο άνοιγμα. Είναι στενό, δεν θέλει ίσιες.»
+> Δ: «Από την κολόνα μπαίνουν b, κι από απέναντι c.»
+  - why: I have just learned that whatever stays open in the middle takes straight stones. Here none are wanted, there is no button for them, and nobody says why.
+- **must** now: > Γ: «Όσα έγραψες για το S, τα κάνει τώρα το X.»
+  - better: > Γ: «Τώρα S είναι όλο το γεφύρι. Οι κανόνες που έγραψες πάνε στο X.»
+  - why: S turns into X by itself, and the next goal asks me for S again. That S now means the whole bridge is said nowhere. This is where I lost the thread.
+- **must** now: | S → YX | η απέναντι καμάρα από τη δική μας μεριά | Μπήκαν ανάποδα. Από εδώ αρχίζει το X. |
+  - better: | S → YX | η απέναντι καμάρα από τη δική μας μεριά | Μπήκαν ανάποδα. Πρώτα το X, από την όχθη μας, μετά το Y. |
+  - why: The section begins with «Στέκονται όλοι στην κολόνα». Said there, «από εδώ» is the column, and there Y begins, not X.
+- now: | S → X, S → Y | μία καμάρα, και το άλλο άνοιγμα άδειο |
+  - better: | S → X ή S → Y | μία καμάρα, και το άλλο άνοιγμα άδειο |
+  - why: The board has one empty line for S, so nobody can write both.
+- **must** now: > Γ: «Το Y είναι σαν το X, με άλλες πέτρες: b και c.»
+  - better: > Γ: «Το Y είναι σαν το S στο χώμα, με b και c.»
+> αν φταίει η γραμμή του S: «Πρώτα χτίζεται το X και μετά το Y. Γράψε και τα δύο.»
+  - why: By now X is aXb or D. «Σαν το X» makes me look for a D that is not among the buttons. On the ground S left with nothing in its place, and that is exactly what Y does. And if my mistake is S → YX, a hint about Y is about something else.
+- **must** now: > Δ: «Στέκεται! Πέρνα.»
+  - better: > Δ: «Στέκεται! Πέρνα.»
+> Γ: «Τώρα ο γερανός έχει όλους τους κανόνες του. Δεν ρωτάει πια τον πύργο.»
+  - why: Here it is true, for all seven lines.
+- **must** now: > Γ: «Γι’ αυτό τη λένε γραμματική χωρίς συμφραζόμενα.»
+  - better: > Γ: «Όσα είναι δίπλα λέγονται συμφραζόμενα. Άρα η γραμματική σου είναι χωρίς συμφραζόμενα.»
+  - why: «Γι’ αυτό» explains nothing as long as I do not know what «συμφραζόμενα» are, and «τη» has no noun before it. It is the term of the whole question 2.
+- **must** now: - «χωρίς συμφραζόμενα»: τη φτιάχνει μια γραμματική σαν τη δική σου. Φτάνει να τη δώσεις και να πεις γιατί είναι σωστή
+  - better: - «χωρίς συμφραζόμενα»: τη φτιάχνει μια γραμματική σαν τη δική σου. Φτάνει να τη δώσεις και να πεις γιατί είναι σωστή
+- «γραμματική ή αυτόματο στοίβας»: όποιο από τα δύο θέλεις. Η γραμματική χτίζει τις λέξεις, το αυτόματο στοίβας τις ελέγχει
+- «X → … | ε»: δύο κανόνες σε μία γραμμή. Το | εδώ σημαίνει «ή»
+  - why: On the crane's board every rule had its own line, and on Fani's sheet «|» meant «που ακολουθεί αυτόν τον κανόνα». And that rules and a stack belong together is said nowhere, though Eleftheria's sheet rests on it.
+- **must** now: | Ανέβα τα σκαλοπάτια ως το τελεφερίκ | Θέλουμε να φτάσουμε στον πύργο. Τώρα με το τελεφερίκ. | Από το Βουνό μόνο αυτό ανεβαίνει ως εκεί πάνω. |
+  - better: | Ανέβα τα σκαλοπάτια ως το τελεφερίκ | Θέλουμε να φτάσουμε στον πύργο. Τώρα με το τελεφερίκ. | Από εδώ για τον πύργο άλλος δρόμος δεν υπάρχει. |
+  - why: I read «only this goes up there» while I am sent up there on the stairs.
+- **must** now: > Μ: «Πρώτα κατεβαίνουν βαρίδια, b, και μετά ανεβαίνουν άλλες τόσες καμπίνες, a.»
+  - better: > Μ: «Στο σκοινί κρεμάς πρώτα βαρίδια, b, και μετά άλλες τόσες καμπίνες, a.»
+  - why: Weights go down, he says, and a minute later I am warned that a weight may stop at the ladder up there. On the screen nothing goes down: I hang both on the same rope, one behind the other. That is what I need to hear, and in which order.
+- **must** now: > Μ: «Η άλλη ελέγχει τη σκάλα. Αυτή κόλλησε. Δες την πινακίδα.»
+  - better: > Μ: «Η άλλη ελέγχει αν στη σκάλα στέκεται καμπίνα. Αυτή κόλλησε.»
+  - why: I have just climbed a mountain of stairs, so «ελέγχει τη σκάλα» is about those. What there is to check about a ladder nobody says. (With the ladder here, see the first hole.)
+- **must** now: > Μ: «Δες την πινακίδα με τις τρεις θέσεις. Εκεί φαίνεται τι λείπει.»
+  - better: > Μ: «Πήγαινε στη σκάλα, δίπλα στο σκοινί. Από εκεί μπαίνεις στην καμπίνα.»
+  - why: «Τι λείπει»: the sign shows three places and a ladder, and nothing on it is missing.
+- **must** now: | Δες την πινακίδα με τις τρεις θέσεις |
+  - better: | Πήγαινε στη σκάλα, δίπλα στο σκοινί |
+  - why: Goes with the ladder that stands here: I go to the thing itself and not to a picture of it.
+- **must** now: Η πινακίδα δείχνει την πάνω αποβάθρα: τρεις θέσεις στη σειρά, και η σκάλα στην πιο μέσα.
+> Π: «Εκεί χωράνε οι τρεις τελευταίες. Η σκάλα είναι στην πιο μέσα.»
+  - better: Στην αποβάθρα το σκοινί έχει τρεις θέσεις, 1, 2, 3. Ό,τι κρεμάς μπαίνει στην 1, και η σκάλα είναι στην 3.
+> Γ: «Ό,τι κρεμάς σπρώχνει τα άλλα μία θέση. Η σκάλα είναι στην τρίτη.»
+  - why: «Εκεί» where, «οι τρεις τελευταίες» what, «πιο μέσα» from where? Three riddles in eleven words, about a platform 22 m above me. The pigeon has never been there and cannot know.
+- **must** now: > Γ: «Για να βγει κάποιος, το τρίτο από το τέλος πρέπει να είναι a.»
+  - better: > Γ: «Για να μπούμε, το τρίτο από το τέλος πρέπει να είναι καμπίνα, a.»
+  - why: The third what? And what I want is to get in, nobody has spoken of getting out.
+- **must** now: > Γ: «Γράψ’ το με τα σημάδια του τηλέγραφου. Αυτή η μηχανή δεν έχει στοίβα.»
+  - better: > Γ: «Γράψε στη μηχανή ποιες λέξεις δέχεται, με τα σημάδια του τηλέγραφου.»
+  - why: Write what, and where? The second sentence sounds like the reason for the first, but nobody has told me that signs go with machines without a stack.
+- **must** now: | Γράψε ποιες σειρές έχουν a στην τρίτη θέση από το τέλος | Στη σκάλα να σταματάει καμπίνα και όχι βαρίδι. | Αλλιώς όποιος ανέβει δεν μπορεί να βγει. |
+  - better: | Γράψε στη μηχανή ποιες λέξεις δέχεται: όσες έχουν a τρίτο από το τέλος | Στη σκάλα να στέκεται καμπίνα και όχι βαρίδι. | Αλλιώς δεν έχουμε πού να μπούμε. |
+  - why: In the whole plain «σειρά» meant order («Σωστή σειρά;»). What hangs on the rope is a word, like the train. The reason is about somebody who gets out up there, and the next thing I do is get in here.
+- **must** now: Έτσι το a είναι τελευταίο. Η σκάλα είναι δύο θέσεις πιο μέσα.
+  - better: Έτσι το a είναι τελευταίο. Η σκάλα είναι δύο θέσεις πιο πέρα.
+  - why: Goes with the ladder that stands here, at the third place.
+- **must** now: Σε αυτή τη σειρά, το τρίτο από το τέλος είναι b. *ή* Αυτή έχει a στη σκάλα, και δεν τη βγάζεις.
+  - better: Αυτή έχει κάτω από τρία γράμματα. Στη σκάλα δεν στέκεται τίποτα. *ή* Σε αυτή τη λέξη, στη σκάλα στέκεται βαρίδι, b. *ή* Αυτή έχει a στη σκάλα, αλλά δεν βγαίνει από όσα έγραψες.
+  - why: For (a ∪ b)* the smallest wrong word is ε, for (a ∪ b)*aa and (a ∪ b)*a(a ∪ b) it is aa: they have no third letter from the end, so «είναι b» is false. And «δεν τη βγάζεις» beside a ladder sounds like taking somebody out.
+- **must** now: > Γ: «Αυτή η γλώσσα έχει κανονική έκφραση. Άρα είναι κανονική.»
+  - better: > Γ: «Το σχέδιο για τη σκάλα δέχεται ακριβώς τις λέξεις που έγραψες.»
+> Γ: «Αυτές οι λέξεις έχουν κανονική έκφραση, άρα είναι κανονική γλώσσα.»
+  - why: Which language? Nobody has said the word here. And a drawing with four circles comes out of the ground, and nobody says that it is what I have just written.
+- now: Κουμπιά: a, b, (a ∪ b), *.
+  - better: Κουμπιά: a, b, (a ∪ b), *. Κάτω από τα δύο τελευταία γράφει με λόγια: «ή a ή b», «όσες φορές θέλεις».
+  - why: I walked on those signs one region ago. Whoever has forgotten them has nowhere to look here: the four lines are in the plain, and the hints speak of «ό,τι θέλεις» without naming the sign.
+- now: Έτσι βγαίνουν μόνο σειρές με τρία. Μπροστά μπορεί να είναι όσα θέλεις.
+  - better: Έτσι βγαίνουν μόνο λέξεις με τρία γράμματα. Μπροστά μπορεί να είναι όσα θέλεις.
+  - why: Three what? And «σειρές» again for what the goal calls words.
+- now: Τα βαρίδια κατεβαίνουν πρώτα. Μετά οι καμπίνες.
+  - better: Πρώτα κρεμάς τα βαρίδια, μετά τις καμπίνες. Βγάλε το τελευταίο.
+  - why: What is hung wrong never becomes right, whatever I add. So he should say that it has to come off.
+- **must** now: | bbbaaa, bbbbaaaa … | και τα δύο | Άναψαν και τα δύο! Ανεβείτε! |
+  - better: | b, bb, bbb, bbba, bbbaa | κανένα | Δεν ισορροπεί ακόμα. Τα βαρίδια είναι περισσότερα από τις καμπίνες. |
+| a, aa | κανένα | Δεν ισορροπεί. Πρώτα κρεμάς βαρίδια, μετά καμπίνες. |
+| bbbaaa, bbbbaaaa … | και τα δύο | Άναψαν και τα δύο! Ανεβείτε! |
+  - why: The only way to bbbaaa goes through b, bb, bbb, bbba, bbbaa. All five times both lamps are dark, and the table has no line for any of them. I would turn back at the third. The same for whoever hangs only cabins: a and aa have no row.
+- **must** now: > Γ: «Γι’ αυτό γίνονται μία: ένα αυτόματο στοίβας που ελέγχει και τα δύο.»
+  - better: > Γ: «Μία στοίβα φτάνει και για τις δύο. Άρα γίνονται ένα αυτόματο στοίβας.»
+> Γ: «Οι λέξεις που ανάβουν και τα δύο φώτα λέγονται τομή. Το σημάδι: ∩.»
+  - why: «Γι’ αυτό»: why? The reason, one stack is enough for both, is left for me to guess. And a minute later the sheet asks me to choose between L ∩ R and L ∪ R: I have never seen ∩, nor heard «τομή».
+- **must** now: > Ε: «Αυτό ήταν το δεύτερο μισό του ίδιου θέματος, στις δέκα μονάδες.»
+  - better: > Ε: «Αυτό με τα δύο φώτα έπεσε στην εξέταση, τον Ιούνιο του 2026.»
+  - why: The same as which? Whoever walked past Stavros's sheet has heard of no question at all.
+- **must** now: > Ε: «Το γράφουμε, ώσπου να έρθει η καμπίνα;»
+  - better: > Ε: «Το γράφουμε; Η καμπίνα δεν φεύγει πριν χτυπήσεις το καμπανάκι.»
+  - why: The cabin is there: I hung it myself, it stands at the ladder, and Mitsos has just called «Ανεβείτε!».
+- now: > Ε: «Τρεις γραμμές ήταν όλο! Εγώ θα πάρω την επόμενη καμπίνα.»
+  - better: > Ε: «Τόσο λίγο ήταν! Εγώ θα πάρω την επόμενη καμπίνα.»
+  - why: There are four lines on the sheet in front of me.
+- **must** now: | Πάρε το χαρτί από την Ελευθερία | Να γράψεις τα δύο φώτα όπως τα θέλει η εξέταση. | Είναι αληθινό θέμα, και η καμπίνα έρχεται ακόμα. |
+  - better: | Πάρε το χαρτί από την Ελευθερία | Να γράψεις τα δύο φώτα όπως τα θέλει η εξέταση. | Είναι αληθινό θέμα, και η καμπίνα περιμένει το καμπανάκι. |
+  - why: Same as above: the cabin that «έρχεται ακόμα» hangs in the picture.
+- **must** now: - «L»: όποια γλώσσα χωρίς συμφραζόμενα κι αν μας δώσουν. Στο τελεφερίκ ήταν όσες ισορροπούν
+  - better: - «L ⊆ {a,b}*»: κάθε λέξη της L γράφεται με a και b
+- «L»: όποια γλώσσα χωρίς συμφραζόμενα κι αν μας δώσουν. Στο τελεφερίκ ήταν όσες ισορροπούν: τις ελέγχει αυτόματο στοίβας
+  - why: ⊆ appears here for the first time in the game. And why the balanced words are «χωρίς συμφραζόμενα» is not clear to me: I saw a stack there, and no rules.
+- **must** now: *Πριν γράψει:* Τρεις προτάσεις: τι είναι η δεύτερη μηχανή, πώς δένουν οι δύο, και ποιο θεώρημα το λέει.
+  - better: *Πριν γράψει:* Τρεις προτάσεις: τι δέχεται η δεύτερη μηχανή, πώς δένουν οι δύο, και γιατί φτάνει μία στοίβα.
+  - why: Which theorem? Nobody has told me one about this.
+- **must** now: | Η τομή μιας γλώσσας χωρίς συμφραζόμενα με μια […] είναι πάντα χωρίς συμφραζόμενα. | Τι λέει το θεώρημα; |
+  - better: | Θεώρημα: η τομή μιας γλώσσας χωρίς συμφραζόμενα με μια […] είναι πάντα χωρίς συμφραζόμενα. | Με τι γλώσσα φτάνει μία στοίβα και για τις δύο; |
+  - why: I am asked to recall a theorem that I have never met. What I have just seen is that one stack was enough because the other machine had none, so ask that, and let the line itself say that it is a theorem.
+- **must** now: > Γ: «Αν έπρεπε να είναι ίσα τρία πράγματα, μία στοίβα δεν θα έφτανε.»
+  - better: > Γ: «Αν το γεφύρι ήθελε ίσα a, b και c, τέτοιοι κανόνες δεν θα έφταναν.»
+  - why: Three things: which? It sounds deep and I have nothing to picture. At this moment we look at the bridge, with its a, b and c, and what built it was rules and not a stack.
+- **must** now: Σπάω πέτρα με το χέρι. Το χέρι μου δεν ρωτάει κανέναν.
+  - better: Από χθες δεν σταμάτησα. Το σφυρί μου δεν κολλάει.
+  - why: A hand that asks nobody: I had to think what she means. The same joke with what I see: everything here is stuck, her hammer is not.
+- **must** now: | Μηχανοδηγός, στην αποβάθρα | Μόλις αδειάσει το βαγόνι, γυρίζω στον Κάμπο. | |
+  - better: | Μηχανοδηγός, στην αποβάθρα | Μόλις αδειάσει το βαγόνι, γυρίζω στον Κάμπο. | (αφού φύγει το βαγονέτο) Περιμένω να φορτώσουν πέτρα. Μετά γυρίζω στον Κάμπο. |
+  - why: From the third sack on the wagon is empty and he still stands there and says «μόλις αδειάσει».
+- **must** now: Είναι πολύ βαθιά. Χωρίς γεφύρι δεν περνάω.
+  - better: Με τόσα βιβλία στην τσάντα ούτε πετάω ούτε κολυμπάω απέναντι.
+  - why: I am a pigeon, and below me is the sea: deep is no reason. At the pier he gave the true one, and it is what I try first here.
+- **must** now: > πίνακας: ό,τι ζητάει ο στόχος, με το παράδειγμα από το χώμα
+  - better: > πίνακας, για το S: «Τι έμπαινε στο χώμα κάθε φορά στη θέση του S; Αυτό γράψε.»
+> πίνακας, για το τέλος: «Στο τέλος το S έφυγε. Το τίποτα γράφεται ε.»
+> μοχλός: «Τράβα τον μοχλό, να δούμε τι θα χτίσει.»
+> πίνακας, για το X και το Y: «Το S είναι όλο το γεφύρι: πρώτα το X, μετά το Y.»
+> όταν στέκεται: «Στέκεται. Πάμε απέναντι.»
+  - why: The board is the longest stop of the region, and just there she has no words, only a description of them.
+- **must** now: > στην κολόνα: «Το δεύτερο άνοιγμα είναι σαν το πρώτο, με b και c.»
+  - better: > πίνακας, για το Y: «Το δεύτερο άνοιγμα είναι όπως στο χώμα, με b και c.»
+  - why: The first opening needed straight stones in the middle. Whoever believes her looks for a D that is not among the buttons.
+- now: > σκοινί: «Πρώτα τα βαρίδια, μετά άλλες τόσες καμπίνες.»
+  - better: > σκοινί: «Πρώτα βαρίδια, μετά άλλες τόσες καμπίνες, ώσπου να φτάσει μία στη σκάλα.»
+  - why: I ask her because I am stuck at bbaa, and there I have done exactly what she says. What is missing is the ladder.
+- **must** now: > χαρτί της Ελευθερίας: «Η Ελευθερία έχει το δεύτερο μισό του θέματος.»
+  - better: > χαρτί της Ελευθερίας: «Η Ελευθερία έχει ένα χαρτί για σένα. Είναι θέμα της εξέτασης.»
+  - why: Of which question? Whoever left Stavros's sheet for later has never heard of the first half.
+
+### Holes
+
+- **must** **Το τελεφερίκ: η σκάλα, ως «Η καμπίνα»: where the ladder stands**
+  - The ladder is in two places. On the sign it is up there, at the innermost place of the upper platform, 22 m above me, and the reason is «όποιος ανέβει δεν μπορεί να βγει». In the last goal it is here below: «Μπες στην καμπίνα που στέκεται στη σκάλα». And if weights go down, how can one stand at a ladder up there? This is where I stopped understanding, and just here I must write the hardest expression of the region.
+  - repair: The ladder stands here below, where one climbs into a cabin. Along the platform the rope has three places, painted 1, 2, 3: what I hang comes in at 1 and pushes the rest one place on, and the ladder is at 3. The sign with the upper platform goes, only the board where I write stays. Then the third from the end can be counted with a finger, a weight at the ladder can be seen, and the last goal is true. Its lines are in the list.
+- **must** **Το τελεφερίκ: from Mitsos to the lamp «ΣΚΑΛΑ» (adventure, 1 of 3: hang first, be told after)**
+  - Mitsos says 44 words and at the sign come three lines more, about two machines, two lamps, three places and the signs of the telegraph, and in all that time nothing has hung on the rope. I am asked for a rule against a mistake that I have not seen happen. docs/feedback.md decided it the other way round: first see what closes the way, then hear why, then repair it.
+  - repair: Same pieces, other order. The rope works from the start, because the machine for the balance works. After Mitsos's third line: | Κρέμασε βαρίδια, και μετά άλλες τόσες καμπίνες | Να έχει το σκοινί καμπίνα, και να ισορροπεί. | Χωρίς καμπίνα δεν έχουμε πού να μπούμε. | and when it balances | Πήγαινε στη σκάλα, να μπεις στην καμπίνα | Θέλουμε να φτάσουμε στον πύργο. Τώρα με το τελεφερίκ. | Το σκοινί ισορροπεί. |. After bbaa, Π: «Στη σκάλα κρέμεται βαρίδι. Δεν έχω πού να μπω.» After ba, Π: «Στη σκάλα δεν κρέμεται τίποτα.» Whoever hung bbbaaa gets in and rings, Μ: «Δεν ξεκινάει. Το ένα φως είναι ακόμα σβηστό.» Only then «Η άλλη ελέγχει…» and the writing. Whoever steps in while it does not balance (aaa), now or later, Μ: «Μην μπεις! Δεν ισορροπεί, θα σας πάρει κάτω.»
+- **must** **Το γεφύρι: τα ζευγάρια, the board of the crane**
+  - Two pairs stand and exactly one is missing. So I write what I see, S → ab, one more pair and done: from aaSbb that makes aaabbb, the very bridge that the right answer makes. The script says «Το άνοιγμα θέλει κι άλλα», and the picture denies it. The same with S → abS and S → ε. And in the right run S → aSb is used once, so I never see the one thing all this is about: that the rule goes on by itself, without counting.
+  - repair: Two pairs are missing, not one: the first arch has four. Then S → ab leaves a gap, S → abS makes its two small arches, every row is true from the stones that stand there, and in the right run the crane uses S → aSb twice before S leaves. The crane still got stuck at the third.
+- **must** **Στο χώμα: what happens to S**
+  - On the ground S stands still and stones come to its left and right. Then grandma says that a, S and b came «στη θέση του S», and the next goal asks me to write exactly that. It is not what I saw, so I write ab, or aS. Where the first stone goes is not clear either: beside S, and then no second one fits between them, or far out, and then it is not beside S.
+  - repair: On the ground too, S is a plank as wide as the empty space (on the bridge the sign already gets smaller, room.bridge.step). A pair takes the two ends of its space, and between them S is left, shorter. Then a, S, b do stand where S was, every new stone lies beside S and beside the old ones, and grandma says what I have watched three times.
+- **must** **Το γεφύρι: η μέση, the gap**
+  - The gap takes exactly two straight stones. I see two places and write D → dd, and the arch closes. It closes with D → dDd as well, and there Despo asks what I will do if one fits, about a gap that is not there. For D → dd there is no line at all.
+  - repair: The gap takes three. D → d leaves two places empty, D → dd and D → dDd leave one, and only a rule that goes on closes it: the picture refuses, nobody has to argue. With the four pairs of the hole above, the word under my feet is then aaaadddbbbbbbcc, and 6 = 4 + 2 still holds.
+- **must** **Το γεφύρι: δύο κομμάτια, the second opening**
+  - By mountain.md both openings are 8 m wide (chasm x 10 to 29, column x 18 to 21). The first needs its pairs and straight stones in the middle, the second closes with four stones and nothing in the middle. I have learned this very minute that what stays open takes d.
+  - repair: Draw the second opening about half as wide, so that its two pairs meet, and let Despo say it before I write: «Είναι στενό, δεν θέλει ίσιες.» (in the list).
+- **must** **The three tables of the crane: what a tired hand does first**
+  - I pull the lever to see what it does, with the board empty or half full, and there is no row for that. None for S → ε alone either, none for Y → bYc with Y → bc, which stands on the screen, none for a rule that fits only this number of stones (S → aabb, D → ddd), and none for anything else that falls. For the ladder there is a «κάτι άλλο», for the crane there is not.
+  - repair: Five rows for all three tables. A sign without a rule: «Για το S δεν γράφει τίποτα. Ο γερανός δεν ξέρει τι να βάλει.» (or D, X, Y). Only S → ε: «Έφυγε το S και δεν μπήκε κανένα ζευγάρι. Έμεινε το κενό.» Y → bYc with Y → bc: as S → aSb with S → ab, and the line becomes Y → ε. Fits only here: «Στέκεται μόνο με τόσες πέτρες. Γράψε κανόνα για όσες κι αν χωράνε.» Anything else: «Έτσι δεν στέκεται. Δες ποια πέτρα έπεσε, και διόρθωσε τον κανόνα.» And whoever writes the lines of Y before that of S is not wrong: the goal then asks for the line that is still empty.
+- **must** **Από το «Έκλεισε!» ως τη δεύτερη καμάρα: moments without a goal (adventure, 2 of 3: out on my own arch)**
+  - The first arch closes, «Ως την κολόνα περνάμε», and no goal follows. I run out at once. The next talk is on the column, but the board and the lever where I must write stand at the foot of the crane, over 10 m behind me, and no goal sends me back. Nor is there a goal while the crane builds, or on the ride in the cabin: the screen still asks for what I have just done.
+  - repair: Make the run part of it, over the water on stones that I put there: | Πέρνα ως την κολόνα | Να δούμε το δεύτερο άνοιγμα. | Μόλις κλείσει κι αυτό, είμαστε απέναντι. | and after the four lines | Γύρνα στον πίνακα του γερανού | Να χτίσει και τη δεύτερη καμάρα. | Εκεί γράφεις τους κανόνες της. |. While it builds: | Δες: ο γερανός χτίζει | Να δούμε αν στέκεται. | Βάζει ό,τι έγραψες στον πίνακα. |. In the cabin: | Ξεκουράσου ώσπου να φτάσει η καμπίνα | Θέλουμε να φτάσουμε στον πύργο. Τώρα με το τελεφερίκ. | Από εδώ για τον πύργο άλλος δρόμος δεν υπάρχει. |
+- **must** **Ways round: the gap in the arch, the two lifts, the crank, the wall of the station**
+  - Four things on the screen offer me a way round, and nobody says why not. The gap in the middle is about 2 m, and the pigeon jumps 2.3 m at a run and 3.9 m in a hurry (motor.js). Beside the way up stand two lifts that go exactly where I want to go. The crank lifted three people yesterday, and Mitsos is only tired: I would turn it myself. And at the station I try the wall before I carry sacks.
+  - repair: One thought each, when I try it. The gap: Π: «Εγώ ίσως το πηδάω. Η γιαγιά και το βαγονέτο όμως όχι.» A lift: Π: «Το ασανσέρ κόλλησε στη μέση. Πάω από τα σκαλοπάτια.» The crank: Π: «Ούτε που κουνιέται. Πώς ανέβασε τρεις ο Μήτσος;» The wall: Π: «Η μάντρα είναι ψηλή, και με τόσα βιβλία δεν πετάω.»
+- **must** **Ο σταθμός: ΝΑΙ too early, the drawing before the cart, and the driver**
+  - One sack down, one in, «Τέλος λέξης»: the stack is empty, ΝΑΙ, and by the script the cart leaves with two sacks still on the train. Also, the drawing lies between me and the exit, so I step on it first, and grandma speaks of a cart that nobody has shown me. And at the cart the driver answers me, though his place is the platform, 20 m away, while the script allows 4.
+  - repair: The cart waits as long as the train has sacks: Γ: «Λέει ΝΑΙ για όσα κατέβηκαν. Στο τρένο όμως έμειναν κι άλλα.» A fourth a: Γ: «Το τρένο άδειασε. Άλλο σακί δεν έχει.» Whoever steps on the drawing first gets the two lines about the cart there, with the picture on the gate. The driver climbs down and walks to the exit with me, and stands there until I have the letter. In the cart lie sacks already, on the train exactly three.
+- **must** **docs/script-plain.md, «Όταν ανοίξει το Βουνό, στο ταξίδι»**
+  - The last thing I hear before I arrive is «Στο Βουνό ένα ασανσέρ μετράει όσους ορόφους κι αν κατέβει» and that it has a weight for every floor. That lift was taken out (mountain.md, «Φεύγουν»). The two that I do see are stuck, so I go to them to look for the stack.
+  - repair: Two lines that are true for the first stop: Γ: «Στο Βουνό μια μηχανή φορτώνει όσα σακιά κι αν έρθουν.» / Γ: «Τα βάζει πρώτα σε μια στοίβα, το ένα πάνω στο άλλο.»
+- **must** **Όποιος φαίνεται, απαντάει: Stavros, Despo, and the others in the quarry**
+  - Stavros has a line on the stone and then his sheet: in between, while I write two boards, he stands on our bank with nothing to say, and nothing after the sheet either. Despo works with me the whole time, and when I ask her what to do she tells me about the miller. And mountain.md has six to eight people breaking and carrying stone, of whom two have a line.
+  - repair: Σ, down, until the bridge stands: «Δεν νιώθω ακόμα τα πόδια μου. Από χθες κρέμονται.» After his sheet: «Εδώ χαμηλά είναι μια χαρά.» Δ keeps her line about the miller until she has the letter. On the ground: «Πάρε μια a από τον σωρό σου. Εγώ έχω έτοιμη τη b.» At the board: «Γράψε και τράβα τον μοχλό. Αν πέσει κάτι, σου λέω τι.» Whoever carries stone: «Κουβαλάω πέτρες για το γεφύρι. Ο γερανός τις θέλει όλες ίδιες.» At the cauldron: «Βράζω φασόλια για όλους. Από χθες δεν πρόλαβε να φάει κανείς.»
+- **Λάθος κανόνας στον γερανό (adventure, 3 of 3: Stavros comes along)**
+  - What falls belongs to nobody, and Stavros hangs above it like a lamp. The script does not even say whether the a that falls is the one he sits on. Yet he is why I pull the lever: «Αν είναι σωστοί, κατεβάζει και τον Σταύρο.»
+  - repair: The a on the hook is always his. With every wrong board the crane lowers him to the gap, the stone finds no hold, and up he goes again before the others fall. Σ, the first time: «Κατεβαίνω! Κατεβαίνω! Όχι, πάλι πάνω.» The second: «Λίγο ακόμα και πατούσα κάτω!» The third: «Τη διαδρομή την έμαθα πια απ’ έξω.» A mistake is then something to laugh at, and I see whom I am doing it for.
