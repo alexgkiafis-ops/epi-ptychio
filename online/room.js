@@ -2,15 +2,21 @@
    it. It goes there with `npm run deploy:online`, and after that nobody has to look after it: it sleeps while nobody plays, it keeps nothing, and on the free plan it can cost nothing. When
    the day's share is used up it does not answer until midnight UTC, and until then everybody plays alone (docs/tech.md, «Οι άλλοι παίκτες»).
 
-   Everybody is in one room, and each says in which place of the game he is. Who is in the same place hears of him.
-     from a player   ["at", place, style]                    he is there now, with the feathers of that style (src/player/plumage.js)
+   Everybody is in one room, and each says in which place of the game he is, and into which other one he can see: near a border his game draws the place behind it too (src/game/next.js, «beside»). Who is in the
+   same place hears of him, and who sees into his place. One may see the other without being seen: then the other hears only that somebody looks on, for he has to go on saying how he stands.
+     from a player   ["at", place, style, sees]              he is there now, with the feathers of that style (src/player/plumage.js). sees: the place he sees into from there, or left out. In one message, so that whoever
+                                                             steps over a border and sees back is not gone for a moment. Whoever says it may have forgotten everybody, so he hears of all of them anew, and they of him
+                     ["sees", place]                         he sees into that place from now on, or, null, into none
                      ["look", place]                         he has not begun yet, and looks on from the start screen: he hears of those who are there, and they see nobody
                      [t, x, y, z, yaw, act, doing, flags, …]     8 to 11 whole numbers: how he stands, and whom he pushes where (src/online/line.js, pack). It is passed on and not looked at
                      ["name", name]   ["say", text]        what he is called, and what he writes to everybody
                      ["style", style]                      he has other feathers now. As with another name, whoever sees him hears ["in", …] of him once more
      to a player     ["you", id]                            who he is for the others, as soon as he comes
-                     ["in", id, style, place, name, looks]   ["out", id]     somebody is in his place, or no more. looks: 1 if he only looks on, and is only somebody to speak to. place: he may have left it while this was on its way, and then it is nothing to him
-                     [id, t, x, y, z, yaw, act, doing, flags, …]
+                     ["in", id, style, place, name, looks, deaf]   ["out", id]     somebody is where he sees him, or no more. place: where that is, his own or the one he sees into; he may have left it while this was on its way, and then
+                                                             it is nothing to him. Said again of the same one it is no second one: something of it is another now, also the place, and in between he was never gone. looks: 1 if he
+                                                             only looks on, from the start screen or from the place behind the border, and is only somebody to speak to; place is his own then. deaf: 1 if he does not hear him, else
+                                                             left out. For somebody deaf nobody has to say anything
+                     [id, t, x, y, z, yaw, act, doing, flags, …]     in the metres of the place in which its sender is: the last "in" of him says which
                      ["say", id, name, text]                somebody has written it, wherever he is
                      ["here", n]                              so many others play now, those who only look on not counted
      ping → pong     answered by Cloudflare itself, without waking the room
@@ -24,7 +30,10 @@ const FAST = 400, SPAN = 10e3, SILENT = 150e3, SWEEP = 30e3;   /* so many messag
 const PLACE = /^[a-z0-9]{1,12}(\/[a-z0-9-]{1,16})?$/, NAME = 16, WORDS = 120, LINES = 20;   /* letters of a name and of a line, and lines in SPAN: what is more is not passed on */
 /** Words of a player as they go on to the others: one line, nothing that cannot be seen, no towers of accents, so many letters at most. */
 const plain = (s, most) => typeof s !== 'string' ? '' : [...s.normalize('NFC').replace(/[\p{C}\p{Z}]+/gu, ' ').replace(/(\p{M}{2})\p{M}+/gu, '$1').trim()].slice(0, most).join('').trim();
-const STYLE = n => Number.isInteger(n) && n >= 0 && n < 1000;
+/** What y knows of x, as he is told it, or '' for nothing. Nobody who has not said yet where he is hears anything, or is anywhere. */
+const hears = (y, x) => !!x.at && !!y.at && !x.looks && (x.at === y.at || x.at === y.sees);
+const word = (y, x) => hears(y, x) ? JSON.stringify(['in', x.id, x.style, x.at, x.name, 0, ...hears(x, y) ? [] : [1]]) : hears(x, y) ? JSON.stringify(['in', x.id, x.style, y.at, x.name, 1]) : '';
+const STYLE = n => Number.isInteger(n) && n >= 0 && n < 1000, INTO = p => p === null || typeof p === 'string' && PLACE.test(p);
 /** The game itself, or our own computers while we work on it. */
 const ours = origin => origin === SITE || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin ?? '');
 
@@ -52,7 +61,7 @@ export class Room extends DurableObject {
     this.sweep(true);
     const from = request.headers.get('CF-Connecting-IP') ?? '';   /* hangs on his line as long as it is open, and is told to nobody */
     if (this.all.size >= MOST || [...this.all.values()].filter(o => o.from === from).length >= SAME) return new Response(null, { status: 503 });
-    const [client, ws] = Object.values(new WebSocketPair()), who = { id: crypto.getRandomValues(new Uint32Array(1))[0], at: null, looks: 0, style: 0, name: '', since: Date.now(), from };
+    const [client, ws] = Object.values(new WebSocketPair()), who = { id: crypto.getRandomValues(new Uint32Array(1))[0], at: null, sees: null, looks: 0, style: 0, name: '', since: Date.now(), from };
     this.ctx.acceptWebSocket(ws); ws.serializeAttachment(who); this.all.set(ws, who); this.send(ws, JSON.stringify(['you', who.id])); this.count();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -67,24 +76,25 @@ export class Room extends DurableObject {
     try { a = JSON.parse(text); } catch { /* it is nothing of ours */ }
     if (!Array.isArray(a)) return this.gone(ws, 1008);
     if (a[0] === 'at' || a[0] === 'look') {
-      const looks = +(a[0] === 'look'), [, at, style = who.style] = a, was = !!who.at && !who.looks;
-      if (a.length !== 3 - looks || typeof at !== 'string' || !PLACE.test(at) || !STYLE(style)) return this.gone(ws, 1008);
-      this.tell(ws, ['out', who.id]);
-      Object.assign(who, { at, looks, style }); this.keep(ws, who);
+      const looks = +(a[0] === 'look'), [, at, style = who.style, sees = null] = a, was = !!who.at && !who.looks;
+      if (a.length < 3 - looks || a.length > 4 - 2 * looks || typeof at !== 'string' || !PLACE.test(at) || !STYLE(style) || !INTO(sees)) return this.gone(ws, 1008);
+      this.change(ws, { at, sees, looks, style }, true);
       if (was === !!looks) this.count();
-      for (const o of this.all.values()) if (o !== who && o.at === at && !(looks && o.looks)) this.send(ws, JSON.stringify(['in', o.id, o.style, at, o.name, o.looks]));
-      this.tell(ws, ['in', who.id, style, at, who.name, looks]);
+    } else if (a[0] === 'sees') {
+      if (a.length !== 2 || !INTO(a[1])) return this.gone(ws, 1008);
+      this.change(ws, { sees: a[1] });
     } else if (a[0] === 'style') {
       if (!STYLE(a[1])) return this.gone(ws, 1008);
-      who.style = a[1]; this.keep(ws, who); this.tell(ws, ['in', who.id, who.style, who.at, who.name, who.looks]);
+      this.change(ws, { style: a[1] });
     } else if (a[0] === 'name') {
-      who.name = plain(a[1], NAME); this.keep(ws, who); this.tell(ws, ['in', who.id, who.style, who.at, who.name, who.looks]);
+      this.change(ws, { name: plain(a[1], NAME) });
     } else if (a[0] === 'say') {
       const words = plain(a[1], WORDS);
       if (words && ++who.wrote <= LINES) for (const [other, o] of this.all) if (o !== who) this.send(other, JSON.stringify(['say', who.id, who.name, words]));
     } else {
       if (a.length < 8 || a.length > 11 || !a.every(n => Number.isInteger(n) && Math.abs(n) < 1e10)) return this.gone(ws, 1008);
-      this.tell(ws, [who.id, ...a]);
+      const state = JSON.stringify([who.id, ...a]);
+      for (const [other, o] of this.all) if (o !== who && hears(o, who)) this.send(other, state);
     }
     this.sweep();
   }
@@ -92,23 +102,29 @@ export class Room extends DurableObject {
   webSocketError(ws) { this.gone(ws); }
 
   /** What the room has to know of him after it has slept. */
-  keep(ws, { id, at, looks, style, name, since, from }) { ws.serializeAttachment({ id, at, looks, style, name, since, from }); }
+  keep(ws, { id, at, sees, looks, style, name, since, from }) { ws.serializeAttachment({ id, at, sees, looks, style, name, since, from }); }
+  /** Something of him is another now. For each pair he is one of, what the two know of each other is held against what they knew, and only the difference is said. anew: all that they know, whether they knew it or not. That is
+      also how two begin to see each other: whoever hears «in» of somebody says at once how he stands (src/online/line.js), and whoever is no longer deaf is said anew. */
+  change(ws, what, anew = false) {
+    const who = this.all.get(ws), pairs = [];
+    for (const [other, o] of this.all) if (o !== who) pairs.push([other, o, who, word(o, who), hears(o, who)], [ws, who, o, word(who, o), hears(who, o)]);
+    Object.assign(who, what); this.keep(ws, who);
+    for (const [to, y, x, was, heard] of pairs) {
+      const is = word(y, x);
+      /* Whom he saw and sees no more, although that one looks on, is gone first: a page that is still open from before one saw into the next place takes the words over his head away only then. */
+      if (was && (!is || heard && !hears(y, x))) this.send(to, JSON.stringify(['out', x.id]));
+      if (is && (anew || is !== was)) this.send(to, is);
+    }
+  }
   /** Everybody hears how many others there are. */
   count() {
     const plays = o => +(!!o.at && !o.looks), n = [...this.all.values()].reduce((n, o) => n + plays(o), 0);
     for (const [ws, o] of this.all) this.send(ws, JSON.stringify(['here', n - plays(o)]));
   }
-  /** To all the others in his place. */
-  tell(ws, what) {
-    const who = this.all.get(ws);
-    if (!who?.at) return;
-    const text = JSON.stringify(what);
-    for (const [other, o] of this.all) if (o !== who && o.at === who.at) this.send(other, text);
-  }
   send(ws, text) { try { ws.send(text); } catch { /* he is just leaving */ } }
   gone(ws, why = 1000) {
-    this.tell(ws, ['out', this.all.get(ws)?.id]);
-    if (this.all.delete(ws)) this.count();
+    const who = this.all.get(ws);
+    if (this.all.delete(ws)) { for (const [other, o] of this.all) if (word(o, who)) this.send(other, JSON.stringify(['out', who.id])); this.count(); }
     try { ws.close(why); } catch { /* it is shut already */ }
   }
   /** Whoever shut his laptop says no goodbye, and whoever never says where he is does not play. */
