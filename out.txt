@@ -1,0 +1,39 @@
+✔ every board of the script gets the row that it has there, and every right one is right (128.7499ms)
+✔ what the crane builds is what the script describes (6.2503ms)
+✔ the first step: every board of two lines with up to four signs, also half written (763.0475ms)
+✔ the second step: S → aSb stays, one line for S and two for D (342.1736ms)
+✖ the third step: one line for S and two for Y, the others stay (519.787ms)
+✔ the ladder of the cable car: every expression of up to four signs, and many longer ones (171.6846ms)
+✔ the rope: both lamps say what is so, and Μήτσος has a line for everything that can hang there (3.0383ms)
+﹣ the names are those of docs/script-mountain.md, and each of them was met (2.6207ms) # the script has no names yet
+ℹ tests 8
+ℹ suites 0
+ℹ pass 6
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 2106.281
+
+✖ failing tests:
+
+test at test\mountain-check.test.js:159:1
+✖ the third step: one line for S and two for Y, the others stay (519.787ms)
+  AssertionError [ERR_ASSERTION]: pieces: S → Yaa, X → aXb, X → D, D → dD, D → ε, Y → b, Y → b: noMate baa: not true of ......... b.aa, drop 9,11,12
+      at ask (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-1/test/mountain-check.test.js:96:10)
+      at meet (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-1/test/mountain-check.test.js:103:43)
+      at at (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-1/test/mountain-check.test.js:160:169)
+      at TestContext.<anonymous> (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-1/test/mountain-check.test.js:164:40)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
