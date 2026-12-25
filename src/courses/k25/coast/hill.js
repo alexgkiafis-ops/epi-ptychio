@@ -13,7 +13,7 @@
                        picture, however wide the window is, and not before the tower for whoever stands with grandma
      LYING             { from, at }: what he sees with his cheek in the grass, for a still picture
      inShade(x, z)     under the pine and behind the chapel      narrow(x, z)     where the lens has to come near
-     createHill({ b, thinly, put, solids, mat, at, T, game, town }) → { grass, trees, basket, seat, tick(time), near(who) }     puts it all into the still picture of
+     createHill({ b, thinly, put, thing, solids, mat, at, T, game, town }) → { grass, trees, basket, seat, scope, tick(time), near(who) }     puts it all into the still picture of
                        room.js. grass, trees (a list), basket: for the scene. seat: what is solid of grandma's place on the bench while she is not there. near: leaves out what is too
                        small to be seen from where he is */
 import * as THREE from 'three';
@@ -132,7 +132,7 @@ function meadow() {
 
 /* ---------- Everything on it ---------- */
 const BASKET = Math.PI - .62, GRASS = '#a9a458', PAVED = '#f4e2d0', STONES = '#d8b8a4', LIME = '#fff8ee';
-export function createHill({ b, thinly, put, solids, mat, at: pics, T, game, town }) {
+export function createHill({ b, thinly, put, thing: alone, solids, mat, at: pics, T, game, town }) {
   const hide = { cam: false }, r = dice(31), soil = lean(texture((() => {
     /* short dry grass: a few pale strokes on one colour, and nothing dark */
     const s = sheet(64, 64), g = s.getContext('2d'), q = dice(3); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64);
@@ -266,8 +266,8 @@ export function createHill({ b, thinly, put, solids, mat, at: pics, T, game, tow
   for (const [z, turn, size] of [[1.62, .25, 1.25], [-1.62, -.2, 1.1]]) { town.place(town.green.pot('green'), K.x + F - .42, ky, K.z + z, turn, size); solids.push(circle(K.x + F - .42, K.z + z, .2 * size, ky, ky + .75, hide)); }
   put(T.bench(1.7), K.x + .4, ky, K.z + 2.35); solids.push(turned(K.x + .4, K.z + 2.35, 1.7, .5, 0, ky, ky + .47, hide));
 
-  /* The telescope looks over the kerb at the bay. */
-  put(T.telescope(), SCOPE.x, SCOPE.y, SCOPE.z); solids.push(circle(SCOPE.x, SCOPE.z, .34, SCOPE.y, SCOPE.y + 1.4, hide));
+  /* The telescope looks over the kerb at the bay. It stands for itself, because it is not in the picture while one looks through it. */
+  const scope = alone(T.telescope(), SCOPE.x, SCOPE.y, SCOPE.z); solids.push(circle(SCOPE.x, SCOPE.z, .34, SCOPE.y, SCOPE.y + 1.4, hide));
 
   /* The terrace under the top: low bushes along the wall and two bougainvilleas up it. Nothing there is higher than a knee: whoever walks down and looks
      to the sea has his lens right over it. */
@@ -331,6 +331,6 @@ export function createHill({ b, thinly, put, solids, mat, at: pics, T, game, tow
   const trees = [garden, east, low].map((k, i) => { const g = k.build(); g.name = ['hill trees', 'hill cypresses', 'hill bushes'][i]; return g; }), lines = trees.map(g => g.children.find(m => m.material.isShaderMaterial)), grown = meadow();
   /** Down in the village nobody sees the black lines of the trees up here, and on the pier not a stalk of the grass. */
   const near = who => { for (const m of lines) m.visible = who.x > 40; grown.grass.visible = who.x > -10; };
-  return { ...grown, basket, trees, seat, near };
+  return { ...grown, basket, trees, seat, scope, near };
 }
 const shaded = hex => '#' + [1, 3, 5].map((i, k) => Math.round(parseInt(hex.slice(i, i + 2), 16) * [.6, .58, .72][k]).toString(16).padStart(2, '0')).join('');

@@ -949,7 +949,7 @@ export function createPlace(game) {
   /** near: how many times nearer things are. shut: 0 the whole picture … 1 only what the tube leaves of it. */
   function narrow(near, shut) {
     const { camera, width: w, height: h } = game.view, view = document.getElementById('view'), g = tube.getContext('2d'), { y, r } = round(), open = r * h + (Math.hypot(w, h) * .6 - r * h) * (1 - shut);
-    Object.assign(sight, { near, shut }); camera.zoom = near; camera.updateProjectionMatrix(); pixel.value = 2 * Math.tan(camera.fov * Math.PI / 360) / h / near;   /* the black lines stay as thin as they are */
+    Object.assign(sight, { near, shut }); room.scope(shut < .35); camera.zoom = near; camera.updateProjectionMatrix(); pixel.value = 2 * Math.tan(camera.fov * Math.PI / 360) / h / near;   /* the black lines stay as thin as they are */
     if (!shut) return void tube.remove();
     if (!tube.isConnected) view.after(tube);
     tube.width = w; tube.height = h; tube.style.width = view.style.width; tube.style.height = view.style.height;
