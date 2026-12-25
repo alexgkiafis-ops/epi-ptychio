@@ -41,7 +41,7 @@ const menu = async () => {
   };
   for (const r of rows) await reach(r, r.textContent.slice(0, 20));
   await reach(box.querySelector('.go'), 'the button');
-  rows.slice(1).forEach((r, i) => { if (Math.max(...[...rows[i].querySelectorAll('span, output, input')].map(e => at(e).bottom)) > at(r).top + 1) out.push(`${rows[i].textContent.slice(0, 12)} runs into ${r.textContent.slice(0, 12)}`); });
+  rows.slice(1).forEach((r, i) => { /* Side by side stand the neck and the tie, on a phone held upright. */ if (at(rows[i]).right > at(r).left + 1 && Math.max(...[...rows[i].querySelectorAll('span, output, input')].map(e => at(e).bottom)) > at(r).top + 1) out.push(`${rows[i].textContent.slice(0, 12)} runs into ${r.textContent.slice(0, 12)}`); });
   if (box.scrollWidth > box.clientWidth + 1) out.push('wider than the screen');
   return out;
 };

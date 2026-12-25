@@ -74,6 +74,11 @@
                       buttons, a prompt and a talk box you can press, the other list of controls.
      stick(at, dx, dy)  the thumb on the picture (src/engine/touch.js): at { x, y } is the middle of the stick in the window,
                       dx, dy how far its knob is pushed. at null: nobody holds it, and it goes back to its corner.
+     mates(all)       once a frame: the others in this place, or null. An arrow in the colour of his tie shows where each of them is whom one does not see (mates.js)
+     chat             the others who play now (chat.js): with(n) how many they are, line({ name, text, mine }) what one of them wrote, open() and
+                      close() for the field he writes in, writing, over({ id, name, text, at, mine }) and gone(id) for the words over a head.
+                      Their count stands at the top right beside the other signs, with the key /, and under a finger it is the way in.
+                      In the menu he gives himself a name and other feathers (self.js).
    and listens through `on`:
      on.settings      { music 0–1, effects 0–1, mute, lines: 'auto'|'sharp'|'normal'|'low', mouse .2–3, fps }
      on.set(name, value)   on.start(anew) (anew: from the yard, although he has played)   on.resume()
@@ -96,20 +101,26 @@
                       Each may return (or promise) { ok, error?, summary? } or false, and the menu says what came of it.
                       The file itself is chosen with pickFile() of src/game/transfer.js.
      on.reset()       «Σβήσ’ τα όλα» was held down to the end
-     on.again()   on.leave()   the two rows of ui.room() were pressed. The game closes the menu itself */
+     on.again()   on.leave()   the two rows of ui.room() were pressed. The game closes the menu itself
+     on.chats()       a finger asked for the field of the chat. Answer with ui.chat.open()
+     on.write(text)   he has sent that to the others      on.writes(yes)   he began to write, or stopped (optional)
+     on.nick()   on.style()   on.paint(style)   the name he has without having chosen one, the feathers he wears, and others put on (self.js) */
 import { STICK, TITLE } from '../config.js';
 import { mine, onChange } from '../book/ingame.js';
 import { pickFile } from '../game/transfer.js';
 import { createAsk } from './ask.js';
 import { createBook } from './book.js';
+import { createChat } from './chat.js';
+import { createMates } from './mates.js';
 import { createGoal } from './goal.js';
-import { BASE, HALT, JUMP, KEYS, KNOB, LOUD, QUIET, SAID, TOME } from './keys.js';
+import { BASE, FLOCK, HALT, JUMP, KEYS, KNOB, LOUD, QUIET, SAID, SEND, SHUT, TOME } from './keys.js';
 import { createLabels, figure } from './labels.js';
 import { maths } from './maths.js';
 import { rows, steer, wire } from './options.js';
 import { shelf } from './books.js';
 import { many, percent, tally } from './sheet.js';
 import { createRecord, createSaid } from './said.js';
+import { rows as plumes, wire as plumed } from './self.js';
 import { createSpeech } from './speech.js';
 import { createToasts } from './toast.js';
 import { createVoice } from './voice.js';
@@ -128,6 +139,7 @@ export function createUI(root, on) {
     <div class="hud">
       <div class="aim off" aria-hidden="true"><i></i></div>
       <div class="voice off" aria-hidden="true"><i></i></div>
+      <div class="mates" aria-hidden="true"></div>
       <div class="labels" aria-hidden="true"></div>
       <div class="scene" aria-hidden="true"><i></i><i></i></div>
       <div class="panel"></div>
@@ -145,6 +157,11 @@ export function createUI(root, on) {
       <button class="log" tabindex="-1" aria-label="Τι ειπώθηκε">${SAID}<kbd aria-hidden="true">L</kbd></button>
       <button class="tomekey" tabindex="-1" aria-label="Το βιβλίο της Κ25" hidden>${TOME}<kbd aria-hidden="true">B</kbd></button>
       <button class="mute" tabindex="-1" aria-label="Ο ήχος είναι κλειστός. Άνοιξέ τον." hidden>${QUIET}<kbd aria-hidden="true">M</kbd></button>
+      <button class="online" tabindex="-1" hidden>${FLOCK}<b></b><kbd aria-hidden="true">/</kbd></button>
+      <div class="chat" hidden>
+        <ol class="lines" role="log" aria-live="polite" aria-label="Τι γράφουν οι άλλοι"></ol>
+        <div class="write"><input type="text" maxlength="120" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-label="Γράψε στους άλλους" placeholder="Γράψε στους άλλους"><output aria-hidden="true"></output><kbd aria-hidden="true">Enter</kbd><button class="send" tabindex="-1" aria-label="Στείλε, ή κλείσε αν δεν έγραψες τίποτα">${SEND}${SHUT}</button></div>
+      </div>
       <div class="stick" aria-hidden="true">${BASE}<i class="knob">${KNOB}</i></div>
       <button class="jump" tabindex="-1" aria-label="Άλμα">${JUMP}<b></b></button>
       <button class="halt" tabindex="-1" aria-label="Παύση">${HALT}</button>
@@ -176,6 +193,7 @@ export function createUI(root, on) {
             <button class="doc shelf" data-book="books"><b>Βιβλία</b><small></small></button>
             <button class="doc slip" data-book="progress"><b>Πρόοδος</b><small></small><i class="meter"><i></i></i></button>
           </div>
+          ${plumes()}
           ${rows(['music', 'effects', 'mute', 'talk', 'lines', 'mouse', 'fps'], 'pause')}
           <button class="row more"><span class="name">Η πρόοδός σου</span><span class="sub">πάρ’ τη, φέρ’ τη, σβήσ’ τη</span><i></i></button>
           <div class="deep" aria-hidden="true"><p><span>κι άλλα</span><i></i></p></div>
@@ -217,6 +235,27 @@ export function createUI(root, on) {
     l => { voice.put(l.at ?? null); return record.add(l, { where: on.where?.() ?? '', task: goal.text }); });
   const asker = createAsk($('.ask'), { speech, live: heard, on, root, talk });
   const labels = createLabels($('.labels')), toasts = createToasts($('.toasts'), news), leap = $('.jump');
+  /* The others who play (chat.js). He may write while he plays and nothing lies over the picture. While there is a line to them the page
+     carries data-with, and makes room for their count beside the other signs (chat.css). */
+  const flock = $('.online'), told = $('.chat');
+  const mates = createMates($('.mates'), { pad: () => pad(), covered: (...b) => covered(...b) });
+  const chat = createChat({
+    sign: flock, count: flock.querySelector('b'), box: told, list: told.querySelector('.lines'), write: told.querySelector('.write'), field: told.querySelector('input'), left: told.querySelector('output'), send: told.querySelector('.send'),
+    label: o => labels.add(o), on: { write: text => on.write?.(text), writes: yes => on.writes?.(yes) }, sound: n => on.sound(n), hands: () => root.dataset.hands, most: () => root.dataset.hands !== 'touch' ? 5 : low.matches || speech.saying ? 2 : 3,
+    can: () => root.dataset.screen === 'play' && !root.hasAttribute('data-bars') && !root.hasAttribute('data-exam') && !notebook.reading && !pages.reading,
+    mark: n => { root.toggleAttribute('data-with', n !== null); stale = true; hang(); }
+  });
+  /* On a phone what they write hangs under whatever has the top left corner: the task, a panel, what is said, the slips. Where that ends
+     is read from the page after one of them has changed, and never in a frame. */
+  let hung = 0;
+  const hang = () => { hung ||= requestAnimationFrame(() => { hung = 0; if (root.dataset.hands !== 'touch' || !root.hasAttribute('data-with')) return; told.style.setProperty('--free', Math.ceil($('.toasts').getBoundingClientRect().bottom) + 'px'); chat.fit(); }); };
+  new ResizeObserver(hang).observe($('.toasts'));
+  /* Esc and a caught mouse: the browser keeps that key for itself and lets the mouse go, and the game takes a mouse that got away for «pause» (lost, in
+     src/engine/input.js). While he writes, Esc only puts the field away. So when the mouse goes at that moment, the menu the game asks for in the same breath
+     does not come, and the game is told to play on (menu(), below). Where the game frees the mouse itself for as long as he writes (on.writes), Esc reaches
+     the field as a key, and none of this happens. */
+  let fled = false;
+  addEventListener('pointerlockchange', () => { if (!chat.writing || document.pointerLockElement || !document.hasFocus() || document.hidden) return; fled = true; setTimeout(() => { fled = false; }); }, true);
   /* The arrow of the goal keeps clear of the sentence itself and, under fingers, of the thumbs. */
   const edges = { left: 0, right: 0, top: 0, bottom: 0, for: '' };
   const pad = () => {
@@ -237,7 +276,7 @@ export function createUI(root, on) {
   /** Is a box there? The mark of who talks is one for the arrow of the goal, so that the two never lie on each other over the same head, but not for itself. */
   const covered = (l, t, r, b, own = false) => {
     const now = performance.now();
-    if (now - since0 > 120) { since0 = now; boxes = [row, room.open && card, shownPanel, speech.saying && talk, asker.asking && $('.ask'), thumb, leap, $('.halt'), $('.log'), $('.tomekey'), sign, prompt.classList.contains('on') && prompt, hand.firstChild, skip.classList.contains('on') && skip, $('.toasts')].filter(Boolean).map(e => e.getBoundingClientRect()).filter(o => o.width && o.height); mouth = voice.mark ? $('.voice i').getBoundingClientRect() : null; }
+    if (now - since0 > 120) { since0 = now; boxes = [row, room.open && card, shownPanel, speech.saying && talk, asker.asking && $('.ask'), thumb, leap, $('.halt'), $('.log'), $('.tomekey'), sign, flock, told, prompt.classList.contains('on') && prompt, hand.firstChild, skip.classList.contains('on') && skip, $('.toasts')].filter(Boolean).map(e => e.getBoundingClientRect()).filter(o => o.width && o.height); mouth = voice.mark ? $('.voice i').getBoundingClientRect() : null; }
     const on = o => l < o.right && r > o.left && t < o.bottom && b > o.top;
     return boxes.some(on) || !own && !!mouth && on(mouth);
   };
@@ -259,7 +298,7 @@ export function createUI(root, on) {
   /* The mark of who talks may stand higher than the arrow of the goal: it is small, and a head far away is near the top of the picture. */
   const upper = { left: 0, right: 0, top: 0, bottom: 0 };
   const voice = createVoice($('.voice'), $('.talk .far'), { covered: (l, t, r, b) => covered(l, t, r, b, true), pad() { const e = pad(); upper.left = e.left; upper.right = e.right; upper.bottom = e.bottom; upper.top = 34; return upper; } });
-  const shows = [wire(box, on), wire(pause, on)], show = s => shows.forEach(f => f(s));
+  const shows = [wire(box, on), wire(pause, on)], show = s => shows.forEach(f => f(s)), dress = plumed(pause, on);
   const tick = (set, yes) => { for (const el of root.querySelectorAll(`[data-set=${set}]`)) el.checked = yes; };
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), low = matchMedia('(max-height: 480px)');
   let shownRate = null, slow = 0, held = false, page = '', stale = true, shownPanel = null, cleared = 0, named = '', penned = false;
@@ -277,6 +316,7 @@ export function createUI(root, on) {
     const full = !!shownPanel && speech.saying && root.dataset.hands === 'touch' && low.matches && 16 + high.goal + high.panel + SLIP > innerHeight - 18 - high.said;
     if (full !== root.hasAttribute('data-full')) root.toggleAttribute('data-full', full);
     if (root.dataset.screen !== 'play' || root.hasAttribute('data-keys') || full || over && root.dataset.hands === 'touch' && low.matches) toasts.hold(); else toasts.go();
+    hang();
   };
   /* Whoever is not in front cannot be reached with Tab or by a screen reader. */
   const sync = () => {
@@ -289,6 +329,7 @@ export function createUI(root, on) {
   const screen = to => {
     root.dataset.from = root.dataset.screen ?? '';
     root.dataset.screen = to;
+    if (to !== 'play') chat.close();   /* what he had typed waits for him */
     sync();
   };
 
@@ -326,7 +367,7 @@ export function createUI(root, on) {
 
   /* No row is cut through by the lower edge: whatever does not fit whole lies under a strip that says that it goes on, and leads there. */
   const folds = [pause, keep].map(box => {
-    const deep = box.querySelector('.deep'), strip = deep.firstChild, rows = () => [...box.children].flatMap(e => e.matches('.here') ? [...e.children] : e === deep ? [] : [e]);
+    const deep = box.querySelector('.deep'), strip = deep.firstChild, rows = () => [...box.children].flatMap(e => e.matches('.here, .wears') ? [...e.children] : e === deep ? [] : [e]);
     const fold = () => {
       const more = box.scrollHeight - box.clientHeight - box.scrollTop > 6;
       if (more !== deep.classList.contains('on')) deep.classList.toggle('on', more);
@@ -489,10 +530,15 @@ export function createUI(root, on) {
   for (const t of ['pointerup', 'pointercancel', 'pointerleave']) prev.addEventListener(t, () => prev.classList.remove('down'));
   press($('.goal .now'), () => ui.task());
   press($('.log'), () => (on.said ?? ui.said)(true));
+  /* The count is the way into the chat for a finger, and out of it. It answers when the finger leaves: only then does a phone bring up its keyboard for the field. */
+  flock.addEventListener('pointerdown', () => flock.classList.add('down'));
+  flock.addEventListener('pointerup', () => { if (!flock.classList.contains('down')) return; flock.classList.remove('down'); if (chat.writing) chat.close(); else on.chats?.(); });
+  for (const t of ['pointercancel', 'pointerleave']) flock.addEventListener(t, () => flock.classList.remove('down'));
   $('.pause .heard').onclick = () => { on.sound('click'); (on.said ?? ui.said)(true); };
   /* The wheel turns the talk back and forth while a line is on the screen. One notch, one line, however the mouse counts it. */
   let rolled = 0, notch = 0;
   addEventListener('wheel', e => {
+    if (chat.writing) { if (!told.contains(e.target)) told.querySelector('.lines').scrollTop += e.deltaY; return; }   /* a caught mouse turns its wheel over the picture */
     if (root.dataset.screen !== 'play' || !speech.saying || e.ctrlKey || e.target.closest?.('.panel')) return;
     const now = performance.now();
     if (now - notch > 400) rolled = 0;
@@ -504,23 +550,23 @@ export function createUI(root, on) {
   press(sign, () => { on.set('mute', false); on.sound('click'); });
   /* No click follows a finger on the HUD. Otherwise the one that pauses would also press whatever the menu puts under it,
      and an iPhone would answer two quick jumps with a zoom. */
-  /* The panel is not ours: what a place puts there may want its click. */
-  hud.addEventListener('touchstart', e => { if (!stand.contains(e.target) && !hand.contains(e.target)) e.preventDefault(); }, { passive: false });
+  /* The panel is not ours: what a place puts there may want its click. And the field of the chat wants its finger, as its lines want to be pushed up and down. */
+  hud.addEventListener('touchstart', e => { if (!stand.contains(e.target) && !hand.contains(e.target) && !told.contains(e.target)) e.preventDefault(); }, { passive: false });
 
   /* ---------- Over the picture ---------- */
   /* Where the buttons of a phone are, so that no label is drawn on them. Read from the page only after something changed. */
   const zones = () => {
     stale = false;
     if (root.dataset.hands !== 'touch' || root.dataset.screen !== 'play') return [];
-    return [thumb, $('.jump'), $('.halt'), $('.tomekey'), sign, skip, prompt, hand].filter(el => el !== prompt || el.classList.contains('on')).map(el => el.getBoundingClientRect()).filter(r => r.width)
+    return [thumb, $('.jump'), $('.halt'), $('.tomekey'), sign, flock, skip, prompt, hand].filter(el => el !== prompt || el.classList.contains('on')).map(el => el.getBoundingClientRect()).filter(r => r.width)
       .map(r => [r.left - CLEAR, r.top - CLEAR, r.right + CLEAR, r.bottom + CLEAR]);
   };
-  addEventListener('resize', () => { stale = true; low_ = null; });
+  addEventListener('resize', () => { stale = true; low_ = null; hang(); });
   /* The talk box of a phone stands under the panel, and the slips under both, so each has to know how tall the one above it is.
      The browser says so when that changes: nothing is measured by us. Only those who ask are told, not #ui: a custom property
      that changes on the root has every element under it styled again, the whole notebook included. */
   const tall = (el, name, ...whom) => new ResizeObserver(([e]) => { const h = Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height); high[name.slice(2)] = h; for (const w of whom) w.style.setProperty(name, h + 'px'); slips(); }).observe(el);
-  tall(stand, '--panel', talk, $('.toasts')); tall(talk, '--said', $('.toasts'), $('.dock'));
+  tall(stand, '--panel', talk, $('.toasts')); tall(talk, '--said', $('.toasts'), $('.dock'), told);
   /* The task has the top left corner, and whatever else lives at the top begins under its sentence, or beside or under its card while
      that is open: --goal, --task and --beside on the .hud say how far down the sentence and the card reach, with the gap, and how
      wide the open card is (play.css, «The task»). They change a few times a minute at most. */
@@ -574,8 +620,9 @@ export function createUI(root, on) {
       if (was === 'menu') later(() => on.sound('back')); /* after the game has turned its sound back on */
     },
     menu(settings = on.settings) {
+      if (fled) { fled = false; chat.close(true); on.sound('back'); return void queueMicrotask(() => on.resume()); }   /* Esc in the field of the chat */
       page = ''; root.dataset.page = '';
-      screen('menu'); show(settings); count(); speech.hold(); slips(); pause.scrollTop = 0; fold();
+      screen('menu'); show(settings); dress(); count(); speech.hold(); slips(); pause.scrollTop = 0; fold();
       /* The pen of the notebook is a font of its own: fetch it now, so that the paper never shows in other letters first. */
       if (!penned) { penned = true; document.fonts?.load('1rem Hand', 'αa').catch(() => {}); }
       if (!notebook.reading && !pages.reading) back.focus({ preventScroll: true });
@@ -643,7 +690,7 @@ export function createUI(root, on) {
     pick: step => { if (!speech.back) asker.pick(step); }, confirm: i => speech.back ? (ui.turn(1), false) : asker.confirm(i),
 
     bars(yes, { skip: hint = false } = {}) {
-      root.toggleAttribute('data-bars', !!yes);
+      root.toggleAttribute('data-bars', !!yes); chat.scene(yes);
       if (yes && hint) skip.firstChild.textContent = typeof hint === 'string' ? hint : 'E';
       skip.classList.toggle('on', !!(yes && hint));
       stale = true;
@@ -676,11 +723,12 @@ export function createUI(root, on) {
     place(camera, width = innerWidth, height = innerHeight, wide = 1, world = null, me = null) {
       if (stale && !held) labels.keep(zones());
       labels.place(camera, width, height, wide, world, me);
+      mates.place(camera, width, height, world);
       heights(camera, width, height, me);
       goal.place(camera, width, height, performance.now() / 1000, me);
       voice.place(camera, width, height, performance.now() / 1000, me, world);
     },
-    labels,
+    labels, chat, mates: all => mates.put(all),
 
     toast(t) { toasts.show(t); },
     goal: (text, at, more) => goal.put(text, at, more),

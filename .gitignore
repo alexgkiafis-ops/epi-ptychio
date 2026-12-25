@@ -30,3 +30,6 @@ material/
 
 # Vercel link, local to each machine
 .vercel/
+
+# The cache of the Cloudflare tool: it knows where this computer is
+.wrangler/

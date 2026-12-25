@@ -30,7 +30,15 @@ export function plumage(style = 0) {
   return { coat: coats[coat], neck: necks[rest % necks.length], accent: accents[accent] };
 }
 
+/* A style is three choices: the feathers, the shimmer of the neck, and the tie with the shoes. Which ties there are depends on the feathers. The menu lets him change them (src/ui). */
+export const choices = style => { const n = valid(style) ? style : 0, rest = Math.floor(n / coats.length); return { coat: n % coats.length, neck: rest % necks.length, tie: Math.floor(rest / necks.length) }; };
+export const styleOf = ({ coat, neck, tie }) => coat + coats.length * (neck + necks.length * tie);
+/** What there is to choose from with these feathers, each as [shadow, middle, light], to be shown in the menu. */
+export const swatches = coat => ({ coats: coats.map(c => [c[1], c[3], c[5]]), necks: necks.map(c => [c[1], c[2], c[4]]), ties: matches[coat].map(a => [accents[a][0], accents[a][1], accents[a][3]]) });
+
 const KEY = 'study-project/pigeon';
+/** He has chosen: this browser keeps it. */
+export function keepStyle(style, store = () => globalThis.localStorage) { try { if (valid(style)) store().setItem(KEY, String(style)); } catch { /* only for this visit */ } }
 export function playerStyle(store = () => globalThis.localStorage, random = Math.random) {
   try {
     const storage = store(), raw = storage.getItem(KEY), style = Number(raw);

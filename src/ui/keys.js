@@ -16,6 +16,12 @@ export const QUIET = pixels(HORN.map((r, y) => r + ['......', '.x..x.', '.x..x.'
 export const SAID = pixels(['kkkkkkkkkkk', 'kccccccccck', 'kckkkkkkcck', 'kccccccccck', 'kckkkkkccck', 'kccccccccck', 'kkkkkckkkkk', '....kck....', '.....k.....'], { k: '#1c1208', c: '#fff2cf' });
 /** The book of the course: red cloth, a ring of gold, the pages at its foot. */
 export const TOME = pixels(['.kkkkkkkkkk', 'kdrrrrrrrrk', 'kdrrryyrrrk', 'kdrryrryrrk', 'kdrryrryrrk', 'kdrrryyrrrk', 'kdrrrrrrrrk', 'kdrrrrrrrrk', 'kdkkkkkkkkk', 'kdccccccck.', '.kkkkkkkkk.'], { k: '#1c1208', d: '#9f241d', r: '#d23a2e', y: '#ffc42b', c: '#fff2cf' });
+/** The others who play: a pigeon, as each of them is one. Beside it stands how many they are. */
+export const FLOCK = pixels(['.......ccc..', '......ccccc.', '......cckccy', '......cccc..', '..cccccccc..', '.cdddccrcc..', 'cddddccrc...', '.cccccccc...', '....c.c.....', '...yy.yy....'], { c: '#fff2cf', d: '#cdb98f', k: '#1c1208', y: '#ffc42b', r: '#e23a24' });
+/** What is written leaves, the field is put away, and a name can be written anew. */
+export const SEND = pixels(['...#..', '...##.', '######', '######', '...##.', '...#..']);
+export const SHUT = pixels(['#...#', '.#.#.', '..#..', '.#.#.', '#...#']);
+export const PEN = pixels(['......yy.', '.....yyyy', '....yyyy.', '...yyyy..', '..yyyy...', '.cyyy....', '.ccy.....', 'ccc......'], { y: '#ffc42b', c: '#fff2cf' });
 const MOUSE = pixels(['.#######.', '#...#...#', '#...y...#', '#...y...#', '#...#...#', '#########', '#.......#', '#.......#', '#.......#', '#.......#', '#.......#', '.#######.'], { y: '#ffc42b' });
 
 /* ---------- What a thumb presses ---------- */

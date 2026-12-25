@@ -1,0 +1,13 @@
+/* The arrows to the others who play here (mates.js): the shape of the task's arrow, two thirds as large, and the name on a strip like every sign on the picture. */
+.mates{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.mate{position:absolute;left:0;top:0;width:0;height:0;will-change:transform;transition:opacity .16s}
+.mate.off{opacity:0;visibility:hidden;transition:opacity .16s,visibility 0s .16s}
+.mate i{position:absolute;left:-14px;top:-32px;width:28px;height:32px;transform-origin:50% 100%}
+.mate i svg{display:block;width:100%;height:100%;shape-rendering:crispEdges}
+.mate b{position:absolute;left:0;bottom:36px;max-width:13rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:.1rem .4rem .2rem;background:var(--ink);color:var(--cream);font:700 1.15rem/1 var(--big);letter-spacing:.01em;transform:translateX(-50%)}
+.mate[data-side=left] b{left:36px;bottom:-.75rem;transform:none}
+.mate[data-side=right] b{left:auto;right:36px;bottom:-.75rem;transform:none}
+.mate[data-side=top] b{bottom:auto;top:36px}
+.mate[data-side=bottom] b{bottom:36px}
+#ui:not([data-screen=play]) .mates,#ui:is([data-bars],[data-exam],[data-lap]) .mates{visibility:hidden}
+@media(prefers-reduced-motion:reduce){.mate{transition:none}}

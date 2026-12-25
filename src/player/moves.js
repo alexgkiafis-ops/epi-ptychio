@@ -125,16 +125,17 @@ const SIT = [
     feet: [{ ...SEAT, pitch: [-66, -56, -66, -56, -66] }, { ...SEAT, pitch: [-66, -66, -66, -66, -66, -66, -66, -66, -66, -56, -66, -56, -66] }] },
   RISE
 ];
-/* Knocked off its feet: folds round the blow, flies with the legs in front, lands sitting, sees stars, gets up. */
+/* Knocked off its feet: folds round the blow, flies with the legs in front, lands sitting, sees stars, gets up. He looks ahead while he flies, and the tie stays well under the beak: with the head on
+   his breast it went right through his face (the user, 25/12/2026: «mouth looks weird for a frame»). */
 const HURT = [
   { air: [.06, .1], hips: [.98, 1.04], shift: [-.1, -.16], feet: [{ z: [.3, .5], y: [.16, .34], pitch: [-20, -36] }, { z: [.16, .38], y: [.1, .28], pitch: [-10, -30] }],
-    lean: [-26, -42], squash: [.78, 1.12], twist: [8, -6], roll: [6, -4], headX: [38, 48], reach: [.86, 1.1], swing: [64, 84], flare: [44, 70], tie: [90, 110], tail: [30, 14] },
+    lean: [-26, -42], squash: [.78, 1.12], twist: [8, -6], roll: [6, -4], headX: [18, 6], reach: [.86, 1.1], swing: [64, 84], flare: [44, 70], tie: [40, 52], tail: [30, 14] },
   { air: .1, hips: 1.02, shift: -.18,
     feet: [{ z: [.56, .4, .52, .36], y: [.4, .3, .36, .26], pitch: [-40, -24, -36, -20] }, { z: [.36, .54, .4, .56], y: [.26, .38, .3, .4], pitch: [-20, -38, -26, -40] }],
-    lean: [-50, -56, -60, -54], squash: [1.06, 1, 1.04, .98], roll: [5, -5, 4, -4], twist: [6, -6, 5, -5], headX: [44, 36, 42, 34], reach: 1.06,
-    swing: [[70, 40, 66, 44], [40, 70, 44, 66]], flare: [[80, 112, 84, 108], [112, 80, 108, 84]], tie: [112, 100, 108, 96], tail: [12, 20, 10, 18] },
+    lean: [-50, -56, -60, -54], squash: [1.06, 1, 1.04, .98], roll: [5, -5, 4, -4], twist: [6, -6, 5, -5], headX: [2, -6, 0, -8], reach: 1.06,
+    swing: [[70, 40, 66, 44], [40, 70, 44, 66]], flare: [[80, 112, 84, 108], [112, 80, 108, 84]], tie: [58, 66, 62, 64], tail: [12, 20, 10, 18] },
   { ...SAT, hips: [.2, .36, .22], splay: [30, 34, 28, 26], feet: [{ z: [.6, .78, .72], y: [.56, .3, .06, .02], pitch: [-30, -50, -64, -66] }, { z: [.56, .7, .72], y: [.44, .36, .1, .02], pitch: [-20, -44, -60, -66] }],
-    lean: [-44, -12, -16, -8], squash: [.72, 1.1, .92, .98], headX: [-26, 22, 6, 0], reach: [.84, 1.08, .96, 1], swing: [6, 20, 4, -4], flare: [86, 60, 34, 24], tie: [120, 60, 20, 12], tail: [120, 110, 102, 100] },
+    lean: [-44, -12, -16, -8], squash: [.72, 1.1, .92, .98], headX: [-26, 22, 6, 0], reach: [.84, 1.08, .96, 1], swing: [6, 20, 4, -4], flare: [86, 60, 34, 24], tie: [58, 44, 20, 12], tail: [120, 110, 102, 100] },
   { ...SAT, squash: .98, flare: 26, headY: [22, 16, 0, -16, -22, -16, 0, 16], headX: [0, 10, 14, 10, 0, -10, -14, -10], roll: [4, 3, 0, -3, -4, -3, 0, 3] },
   { ...RISE, headY: [0, 0, 24, -22, 0] }
 ];

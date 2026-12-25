@@ -20,7 +20,9 @@
      lap.paint(canvas)      lap.skip()    to the end of the film at once, there or back
      lap.up(canvas) → Promise    the way back: he is on his feet where he stood, with the camera where it was. Kept when he is there
      lap.on        is he at it?        lap.going     does he move: on the way there or back?
-     moves(t, u, c), path(c, y, z), laid(p, aspect), TIMES    what the film works out for a moment, without a page and without a place. level(world, m): can he sit there? For the tests */
+     moves(t, u, c), path(c, y, z), laid(p, aspect), TIMES    what the film works out for a moment, without a page and without a place. level(world, m): can he sit there? For the tests
+     lap.reads     has he the book out, and has not begun to put it away?
+   Somebody else who reads is seen from outside, without this lens and without pages: src/online/reader.js does it with the same moves(), tome(), blank() and hold(). */
 import * as THREE from 'three';
 import { PIGEON_SCALE as S } from '../config.js';
 import { LENS } from '../engine/camera.js';
@@ -56,7 +58,7 @@ const PAINT = ['#501d27', '#ab2331', '#ffcc61', '#f8dc9c', '#ffefc6', '#e1ad6b',
 const FACE = { w: .55, h: .704, z: -.051 };   /* the paper of one page: its size, and how far it is before the fold */
 const AWAY = .91 + FACE.z;                    /* from the lens to the paper, at the end */
 
-function tome() {
+export function tome() {
   const c = sheet(16, 1), g = c.getContext('2d');
   PAINT.forEach((p, i) => { g.fillStyle = p; g.fillRect(i, 0, 1, 1); });
   const map = new THREE.CanvasTexture(c);
@@ -96,7 +98,7 @@ function tome() {
 }
 
 /** Both pages with nothing on them but the lines where the words will be. */
-function blank() {
+export function blank() {
   const c = sheet(256, 164), g = c.getContext('2d');
   for (const x of [0, 128]) {
     const r = g.createLinearGradient(x, 0, x + 128, 0), fold = x ? 0 : 1; r.addColorStop(1 - fold, '#ecd6a5'); r.addColorStop(fold ? .06 : .94, '#fbefd0'); r.addColorStop(fold ? .88 : .12, '#faecc9'); r.addColorStop(fold, '#d9bc8e');
@@ -107,7 +109,7 @@ function blank() {
 }
 
 /* ---------- The film ---------- */
-/** All that frame() of camera.js works out for a moment. t: its clock on the way there. u: on the way back, else null. c: how far the camera is, if it had to wait.
+/** All that frame() of camera.js works out for a moment. t: its clock on the way there. u: on the way back, else null. c: how far the camera is, if it had to wait. Below 0: it is not there, and the book stays with him.
     → the pose (q, for strike() of the pigeon), the book in his own measure, and how far each move has come. */
 export function moves(t, u = null, c = t) {
   const shut = u !== null, ease = (a, b) => smooth((t - a) / (b - a)), pulse = (a, b, c) => ease(a, b) - ease(b, c), move = (a, b) => shut ? smooth((u - a) / (b - a)) : 0, arc = (a, b, c) => move(a, b) - move(b, c);
@@ -131,14 +133,35 @@ export function moves(t, u = null, c = t) {
     q.headX = 2 + 20 * read + 9 * gather - 6 * settle + 16 * reach; q.headY = 7 * read + 62 * arc(2.33, 3.19, 3.8) - 9 * arc(3.55, 3.87, 4.14);
   }
   /* The book as he holds it, and (pov) how far it has come to where the lens looks down at it */
-  const h = hips + .03 + .55 * lift - .11 * front - .09 * sit + (shut ? .11 * gather : .18 * sin(pi * sit)) - .035 * read + .016 * nod * read + .035 * flipLift, pov = shut ? 1 - move(.02, 1.17) : smooth((c - 3.32) / 1.89);
+  const h = hips + .03 + .55 * lift - .11 * front - .09 * sit + (shut ? .11 * gather : .18 * sin(pi * sit)) - .035 * read + .016 * nod * read + .035 * flipLift, pov = c < 0 ? 0 : shut ? 1 - move(.02, 1.17) : smooth((c - 3.32) / 1.89);
   const at = [.5 + .28 * lift - .78 * front - .19 * front * (1 - open), h, .19 * gather + shift - .36 + .33 * lift + .79 * front + .18 * front * (1 - open) - .01 * read].map((v, i) => mix(v, [0, .54, .64][i], pov));
   const turned = [mix(.26 * lift + .24 * open + .12 * read + .21 * land + .015 * breath, 1.1, pov), -1.13 * (1 - open), -.24 * sin(pi * front) + .09 * reach + .04 * flipLift - .21 * arc(2.81, 3.21, 3.53)];
   return {
-    q, t, reach, lift, front, open, sit, read, land, flip, flipLift, shift, hips, pov, at, turned, size: .075 + .925 * lift, fold: ((1 - open) * 1.47 + .31 * open) * (1 - pov), out: shut ? u < 3.44 : t > 1.05,
+    q, t, back: shut, reach, lift, front, open, sit, read, land, flip, flipLift, shift, hips, pov, at, turned, size: .075 + .925 * lift, fold: ((1 - open) * 1.47 + .31 * open) * (1 - pov), out: shut ? u < 3.44 : t > 1.05,
     ribbon: .14 * sin(2 * pi * t) + .18 * land, wings: shut ? [1 - move(3.35, 3.88), 1 - move(2.53, 2.92)] : [ease(.57, 1.07), ease(1.59, 2.04)],
     follow: shut ? move(1.64, 2.46) - smooth((TOP - REWIND * u - 3.82) / (2.72 - 3.82)) : 0   /* on the way back the lens stays low until both feet are under him */
   };
+}
+
+const tip = V(), aim = new THREE.Quaternion(), rest = V(0, -.8, -.2).normalize(), white = new THREE.Color(1, 1, 1);
+/** He holds the book as this moment of the film wants it, in the light he stands in, with the tip of a wing at each of its lower corners. rig: he, in his pose already. kit: a book, from tome(), that hangs on
+    him. now: from moves(). tall: how much it is drawn out in its height at the end (laid). */
+export function hold(rig, { book, halves, faces, ribbon, leaf, tone }, now, tall = 1) {
+  const root = rig.root, { front, open, flipLift, pov } = now;
+  book.position.fromArray(now.at); book.rotation.set(...now.turned); book.scale.set(now.size, now.size * mix(1, tall, pov), now.size);
+  halves[0].rotation.y = -now.fold; halves[1].rotation.y = now.fold;
+  leaf.visible = !now.back && now.read > 0 && now.flip > 0 && now.flip < 1; leaf.rotation.y = now.fold + (pi - 2 * now.fold) * now.flip;
+  ribbon.rotation.z = now.ribbon;
+  tone.copy(rig.body.material.color); for (const f of faces) f.color.copy(tone).lerp(white, .5 + .5 * pov);
+  root.updateMatrixWorld(true);
+  /* His wings: each tip goes for a lower corner of the book. What is added to a point is added in his own measure. */
+  for (let i = 0; i < 2; i++) {
+    const side = i ? -1 : 1, wing = rig.joints[i ? 'wingR' : 'wingL'], pt = root.worldToLocal(halves[1 - i].localToWorld(tip.set(side * .49, -.205 - .28 * pov, .112 + .22 * pov))), u = now.wings[i];
+    if (i === 0) { pt.x -= .09 * (1 - front); pt.z += .18 * front * (1 - open) + .13 * flipLift; pt.y += .23 * flipLift; } else { pt.x -= .4 * (1 - open); pt.z += .1 * front * (1 - open); }
+    const far = wing.parent.worldToLocal(root.localToWorld(pt)).sub(wing.position), length = far.length();
+    wing.quaternion.slerp(aim.setFromUnitVectors(rest, far.normalize()), u); wing.scale.set(1, 1 + u * (clamp(length / (.845 + .13 * (1 - front)), .56, 1.19) - 1), 1);
+  }
+  root.updateMatrixWorld(true);
 }
 
 /** Where the lens is, in his own measure: he looks along +Z, and on his left is +X (camera-path.js). y, z: where the book is. near: it cuts away what is right before it. gone: how much of him has faded. */
@@ -170,8 +193,8 @@ export function level(world, m, laden) {
 }
 
 export function createLap({ view, picture, avatar }) {
-  const rig = avatar.model, j = rig.joints, lens = view.camera, { book, halves, faces, ribbon, leaf, dust, dark, tone } = tome();
-  const at = V(), to = V(), from = V(), across = V(), aim = new THREE.Quaternion(), rest = V(0, -.8, -.2).normalize(), white = new THREE.Color(1, 1, 1);
+  const rig = avatar.model, j = rig.joints, lens = view.camera, kit = tome(), { book, faces, dust, dark } = kit;
+  const at = V(), to = V(), from = V(), across = V();
   let s = null, maps = null, bare = null;   /* what is on the paper, for each half of the book: of the pages (maps), or of a page with nothing on it (bare) */
 
   const pair = canvas => { const t = new THREE.CanvasTexture(canvas); t.anisotropy = Math.min(8, view.renderer.capabilities.getMaxAnisotropy()); return [t, t.clone()]; };
@@ -214,27 +237,14 @@ export function createLap({ view, picture, avatar }) {
 
   /** The moment as it is now: his pose, the book, the lens. */
   function strike() {
-    const back = s.u !== null, c = back ? TOP - REWIND * s.u : s.c, now = moves(back ? Math.max(0, c) : s.t, s.u, c), root = rig.root, { q, sit, front, open, flipLift, pov } = now;
+    const back = s.u !== null, c = back ? TOP - REWIND * s.u : s.c, now = moves(back ? Math.max(0, c) : s.t, s.u, c), root = rig.root, { q } = now;
     /* He begins as he stood, and ends as he will stand. */
     rig.strike(!back && s.t < .3 ? blend(s.stood, q, smooth(s.t / .3)) : back && s.from && s.u - s.from.u < .3 ? blend(s.from.q, q, smooth((s.u - s.from.u) / .3)) : back && s.u > HOME - .4 ? blend(q, s.stands, smooth((s.u - HOME + .4) / .4)) : q);
     s.q = q;
     const lies = s.paper && laid(s.paper, lens.aspect), g = path(c, now.at[1], now.at[2]);
     book.visible = now.out && !s.clean;
-    book.position.fromArray(now.at); book.rotation.set(...now.turned); book.scale.set(now.size, now.size * mix(1, lies?.tall ?? 1, pov), now.size);
-    halves[0].rotation.y = -now.fold; halves[1].rotation.y = now.fold;
-    leaf.visible = !back && now.read > 0 && now.flip > 0 && now.flip < 1; leaf.rotation.y = now.fold + (pi - 2 * now.fold) * now.flip;
-    ribbon.rotation.z = now.ribbon;
-    tone.copy(rig.body.material.color); for (const f of faces) f.color.copy(tone).lerp(white, .5 + .5 * pov);
     deal(s.paper, lies);
-    root.updateMatrixWorld(true);
-    /* His wings: each tip goes for a lower corner of the book. What is added to a point is added in his own measure. */
-    for (let i = 0; i < 2; i++) {
-      const side = i ? -1 : 1, wing = j[i ? 'wingR' : 'wingL'], pt = root.worldToLocal(halves[1 - i].localToWorld(at.set(side * .49, -.205 - .28 * pov, .112 + .22 * pov))), u = now.wings[i];
-      if (i === 0) { pt.x -= .09 * (1 - front); pt.z += .18 * front * (1 - open) + .13 * flipLift; pt.y += .23 * flipLift; } else { pt.x -= .4 * (1 - open); pt.z += .1 * front * (1 - open); }
-      const far = wing.parent.worldToLocal(root.localToWorld(pt)).sub(wing.position), length = far.length();
-      wing.quaternion.slerp(aim.setFromUnitVectors(rest, far.normalize()), u); wing.scale.set(1, 1 + u * (clamp(length / (.845 + .13 * (1 - front)), .56, 1.19) - 1), 1);
-    }
-    root.updateMatrixWorld(true);
+    hold(rig, kit, now, lies?.tall);
     ground(now, back);
 
     /* ---------- The lens ---------- */
@@ -300,7 +310,7 @@ export function createLap({ view, picture, avatar }) {
   const again = () => { if (s) s.fresh = true; };
 
   return {
-    get on() { return !!s; }, get going() { return !!s && !s.shown; }, paint, draw,
+    get on() { return !!s; }, get going() { return !!s && !s.shown; }, get reads() { return !!s && s.u === null; }, paint, draw,
     begin({ world, m, eye: e, pages, show, cut = false }) {
       if (s || !level(world, m, !!avatar.carrying)) return false;
       const b = m.body, root = rig.root, r0 = hypot(e.x - b.x, e.z - b.z), a0 = atan2(e.x - b.x, e.z - b.z), half = tan(lens.fov * RAD / 2), out = cos(e.pitch), stood = avatar.pose, ground = b.y;

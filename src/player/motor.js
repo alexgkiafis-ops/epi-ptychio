@@ -2,12 +2,13 @@
    The body moves on every frame; the pose only changes POSES times a second.
 
      motor(x, z, yaw, y)               a new one, standing there. y: its feet, for a floor that is not the ground
-     drive(m, world, want, dt)         one frame
+     drive(m, world, want, dt, also)   one frame. also: solids that stand in his way and in nobody else's (physics.js, move), or null
      act(m, name | null, { secs, hit, end })   a move from moves.js on top of the legs: peck throw cheer sad sit hurt.
                                        null lets the one that is on come to its end. hit(): the moment it counts.
                                        A peck reaches 1.2 m ahead, or as far as there is room: m.doing.room
                                        end(whole): it is over. whole is false if something else cut it short
      push(m, vx, vy, vz)               thrown or shoved: from now on it moves like this, and for a moment the legs can do little about it
+     shove(m, vx, vz)                  the same as long as it is said again in every frame, and then he stands: another player pushes him along (src/online)
      fly(m, to, secs, { arc, pose, done })   through the air to { x, y, z }, through anything: nothing stops it and the player waits.
                                        arc: metres it rises above the straight line. pose: 'fly' beats its wings, 'drift' only hangs,
                                        'duck' goes along the ground, flat (arc: 0)
@@ -110,6 +111,8 @@ export function push(m, vx, vy, vz) {
   m.reel = REEL;
 }
 
+export function shove(m, vx, vz) { m.body.vx = vx; m.body.vz = vz; m.reel = Math.max(m.reel, .06); }
+
 /* ---------- Through the air ---------- */
 
 /** Beats of the wings are heard on every fourth pose. */
@@ -173,7 +176,7 @@ export function freeze(m, on) {
 /* ---------- One frame ---------- */
 
 /** want: { x, z } direction in the world with length up to 1, jump: true on the frame it was pressed, dash: he is in a hurry. */
-export function drive(m, world, want, dt) {
+export function drive(m, world, want, dt, also = null) {
   if (m.flight !== null) return glide(m, world, dt);
   const b = m.body, d = m.doing, asked = Math.hypot(want.x, want.z);
 
@@ -225,7 +228,7 @@ export function drive(m, world, want, dt) {
   const ax = tx - b.vx, az = tz - b.vz, a = Math.hypot(ax, az), k = a > grip ? grip / a : 1;
   b.vx += ax * k; b.vz += az * k;
   const px = b.vx, pz = b.vz;
-  move(world, b, dt, GRAVITY);
+  move(world, b, dt, GRAVITY, also);
   if (m.reel > 0 && b.grounded) m.reel -= dt;
 
   /* Hide sudden corrections: stepping on a ledge, or being pushed off an edge. */

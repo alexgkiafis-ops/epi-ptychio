@@ -59,7 +59,7 @@ export function createInput(stage, on, playing) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     /* Somebody is writing: the letters are his. */
     if (e.target.closest?.(WRITES)) { if (e.code === 'Escape' && playing()) e.target.blur(); return; }
-    if (/^(Key|Digit|Numpad|Arrow|Space|Enter|Escape|Tab)/.test(e.code)) hands('keys');
+    if (/^(Key|Digit|Numpad|Arrow|Space|Enter|Escape|Tab|Slash)/.test(e.code)) hands('keys');
     /* A key that opened or closed a screen must not do anything else in the same press. */
     if (!e.repeat && on.key?.(e)) return;
     if (!playing()) return;

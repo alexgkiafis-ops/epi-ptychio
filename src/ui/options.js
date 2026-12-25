@@ -122,6 +122,7 @@ export function steer(box, on, trap = false) {
   /* The mouse moves the same cursor: the row it goes over is the one the keys will change. A finger has no cursor to move. */
   box.addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || !mouse.moved) return;
+    if (document.activeElement?.matches?.('textarea, input:not([type=range], [type=checkbox], [type=radio])')) return;   /* somebody writes there: only a press or a key takes him away */
     const at = e.target.closest('.row, button');
     if (at && at !== over) {
       keyed = false;

@@ -10,7 +10,8 @@
     "test": "node --test --test-concurrency=4 \"test/*.test.js\"",
     "check": "node tools/check.mjs",
     "fps": "node tools/fps.mjs",
-    "deploy": "npm test && vite build && node tools/release.mjs"
+    "deploy": "npm test && vite build && node tools/release.mjs",
+    "deploy:online": "npx --yes wrangler@4.177.0 deploy --config online/wrangler.jsonc"
   },
   "dependencies": {
     "three": "^0.188.0"

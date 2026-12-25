@@ -1,6 +1,6 @@
 /* Joins the motor (where the pigeon is) to the model (what you see), and looks after what it carries on its head.
 
-     avatar() → { root, shadow, triangles, strikes,
+     avatar(style, { scarf }) → { root, shadow, triangles, strikes,      style: its feathers (plumage.js). scarf(): does it wear one? Left out: what the player has. Somebody else's says it himself (src/online/others.js)
        enter(scene)   show(m, dt, light)   hide(hidden)
        follow(m | null)      the motor it has from now on. Every place has a new one, and the one before is given up (motor.js:
                              quit): its flight and its move end, cut short. enter() and show() see to it, and so does the hero
@@ -12,6 +12,8 @@
            hold: both wings go up to steady it. Left out: for anything heavier than .3
            sink: metres the head goes up into it, for a hat, or for a desk that rests on its top with the legs hanging down
        model, pose, again()  for whoever poses it by hand for a while (src/book/lap.js): the rig itself, the pose it stands in, and «it is the motor's again»
+       paint(style)          other feathers on the same pigeon, at once
+       free()                it is gone for good, and gives back what it has on the graphics card
        bag(yes)              its bag, on its back or not. The scarf (scarf.js) it puts on by itself, as soon as it is his
        launch(m, to, done)   lets go: it flies in an arc and comes to stand at `to` ({ x, y, z }), in the scene. Then done(object),
                              or done(null) if there was nothing up there
@@ -43,7 +45,7 @@ export function spot(size = 1.2) {
   return m;
 }
 
-export function avatar(style = 0) {
+export function avatar(style = 0, { scarf = hasScarf } = {}) {
   const model = pigeon(style), shadow = spot(), tone = model.body.material.color;
   const seat = new THREE.Group(), pivot = new THREE.Group(), crown = new THREE.Vector3(), box = new THREE.Box3();
   model.root.scale.setScalar(S);
@@ -138,7 +140,7 @@ export function avatar(style = 0) {
     const b = m.body, x = b.x + m.soft.x, y = b.y + m.soft.y, z = b.z + m.soft.z;
     a.follow(m);
     since += dt;
-    if (scarfed !== hasScarf()) { scarfed = !scarfed; model.scarf(scarfed); again = true; if (scarfed) jolt = JOLT.length; }
+    if (scarfed !== scarf()) { scarfed = !scarfed; model.scarf(scarfed); again = true; if (scarfed) jolt = JOLT.length; }
     if (m.fresh || again) {
       if (held()) sway(load, m, since);
       const q = figure(m, load), give = m.fresh && jolt > 0 ? JOLT[--jolt] : 0, d = m.doing, now = d ? d.name : m.act;
@@ -165,5 +167,16 @@ export function avatar(style = 0) {
     if (flight) fly(m, dt);
   };
   a.hide = hidden => { model.root.visible = !hidden; };
+  /* The shape is the same for all of them, only the picture on it is another. */
+  a.paint = style => {
+    const other = pigeon(style), mine = model.body.material;
+    mine.map.dispose(); mine.map = other.body.material.map;
+    for (const o of [other.body, other.line]) { o.geometry.dispose(); o.material.dispose(); }
+    other.body.skeleton.dispose();
+  };
+  a.free = () => {
+    a.follow(null); model.root.removeFromParent(); shadow.removeFromParent(); model.body.skeleton.dispose();
+    for (const o of [model.body, model.line, shadow]) { o.geometry.dispose(); o.material.map?.dispose(); o.material.dispose(); }
+  };
   return a;
 }

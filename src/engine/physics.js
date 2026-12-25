@@ -155,9 +155,22 @@ function earth(world, b, fromX, fromZ) {
   b.y += up;
 }
 
+/** Is this solid in the way of his feet? Then it pushes him out sideways. */
+function stops(b, s) {
+  /* Something you can stand under is a ceiling, handled in move(), and never pushes sideways. */
+  if (s.y1 <= b.y + STEP + 1e-6 || s.y0 >= b.y + b.h || s.y0 >= b.ground + b.h || !overlap(s, b.x, b.z, b.r)) return false;
+  const { nx, nz, depth } = out;
+  b.x += nx * depth; b.z += nz * depth;
+  const into = b.vx * nx + b.vz * nz;
+  if (into < 0) { b.vx -= nx * into; b.vz -= nz * into; }
+  if (!b.touching.some(t => t.solid === s)) b.touching.push({ solid: s, nx, nz });
+  return true;
+}
+
 /** Move for dt seconds: slide along walls, climb small ledges, fall, land.
-    Afterwards b.touching lists the solids pushed against, as { solid, nx, nz }. */
-export function move(world, b, dt, gravity) {
+    Afterwards b.touching lists the solids pushed against, as { solid, nx, nz }.
+    also: more solids, or null, that stand in the way of this one only and are no part of the world: the others who play (src/online/others.js). A wall has the last word. */
+export function move(world, b, dt, gravity, also = null) {
   const n = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6)), h = dt / n;
   b.touching.length = 0;
   for (let i = 0; i < n; i++) {
@@ -165,16 +178,8 @@ export function move(world, b, dt, gravity) {
     b.x += b.vx * h; b.z += b.vz * h;
     for (let pass = 0; pass < 4; pass++) {
       let clear = true;
-      for (const s of nearby(world, b.x, b.z)) {
-        /* Something you can stand under is a ceiling, handled below, and never pushes sideways. */
-        if (s.y1 <= b.y + STEP + 1e-6 || s.y0 >= b.y + b.h || s.y0 >= b.ground + b.h || !overlap(s, b.x, b.z, b.r)) continue;
-        const { nx, nz, depth } = out;
-        b.x += nx * depth; b.z += nz * depth;
-        const into = b.vx * nx + b.vz * nz;
-        if (into < 0) { b.vx -= nx * into; b.vz -= nz * into; }
-        if (!b.touching.some(t => t.solid === s)) b.touching.push({ solid: s, nx, nz });
-        clear = false;
-      }
+      if (also !== null) for (const s of also) if (stops(b, s)) clear = false;
+      for (const s of nearby(world, b.x, b.z)) if (stops(b, s)) clear = false;
       if (clear) break;
     }
     if (world.ground) earth(world, b, fromX, fromZ);

@@ -131,7 +131,7 @@ async function page(port, url, width, height, phone, before) {
     await writeFile(file, file.endsWith('.png') && process.env.STUDY_PICTURES !== 'full' ? thin(picture) : picture);   /* 256 colours, a third of the size (thin.mjs) */
   };
   const KEYS = { Space: [' ', 32], Enter: ['Enter', 13], Escape: ['Escape', 27], ArrowLeft: ['ArrowLeft', 37], ArrowUp: ['ArrowUp', 38], ArrowRight: ['ArrowRight', 39], ArrowDown: ['ArrowDown', 40],
-    Tab: ['Tab', 9], Backspace: ['Backspace', 8], Delete: ['Delete', 46], ShiftLeft: ['Shift', 16], F3: ['F3', 114], F13: ['F13', 124] };
+    Tab: ['Tab', 9], Slash: ['/', 191], Backspace: ['Backspace', 8], Delete: ['Delete', 46], ShiftLeft: ['Shift', 16], F3: ['F3', 114], F13: ['F13', 124] };
   const key = (type, code) => {
     const [k, vk] = KEYS[code] ?? [code.replace(/^(Key|Digit)/, '').toLowerCase(), code.charCodeAt(code.length - 1)];
     /* Without its text, Enter would not press a focused button as it does for a person. */

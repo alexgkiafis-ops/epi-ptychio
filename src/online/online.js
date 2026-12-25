@@ -1,0 +1,42 @@
+/* The others who play at this moment, for src/main.js: the line to them (line.js), their pigeons (others.js), and what is written. Where there is no line, none of this does anything.
+     createOnline({ style, name, said, count, gone }) → {
+       style: his feathers. name: what he has called himself, or nothing. said({ id, name, text }): somebody has written. count(n): so many others play now, wherever they are, or null: there is no line. gone(id): he has
+       left this place. bang({ x, z }): he has knocked somebody over there
+       watch()                    the start screen is there: he sees who plays, and nobody sees him
+       open()                     he has begun to play
+       enter(name, place)         he is in this place now: only who is there too is seen
+       tell(m, { reads, free, still })     every frame, whatever the game does. free: he can be pushed. still: the game stands, and so does he
+       show(dt, me, { eye, hide, start, step }) → how many of them are in the picture. Every frame that is drawn (others.js)
+       meet(m, want, dt, free)    before every step of his: whom he bumps into, pushes, or is pushed by      head(id, o)   where their words belong (others.js)
+       called                     his name for the others      call(name)   another one from now on. Empty: the one he was born with, nick
+       say(text) → false: that is too much at once, and nobody has heard it. Else to everybody      paint(style)   he has other feathers now
+       away(yes)                  the window is out of sight. After a while he is not there any more, and when he comes back he is */
+import { hasBag } from '../content/bag.js';
+import { hasScarf } from '../player/scarf.js';
+import { createLine } from './line.js';
+import { createOthers } from './others.js';
+
+const LINES = 20, SPAN = 10e3;   /* so many lines in so many ms does the room pass on (online/room.js): nobody gets there who only talks, however fast (the user) */
+const GONE = 60e3;   /* ms out of sight until he is gone for the others too */
+
+export function createOnline({ style, name = '', said = () => {}, count = () => {}, gone = () => {}, bang = () => {}, line: make = createLine }) {
+  const others = createOthers({ bang }), nick = `Περιστέρι ${style + 1}`;
+  const line = make({ hear(a) {
+    if (a[0] === 'say') return said({ id: a[1], name: a[2] || 'Περιστέρι', text: a[3] });
+    if (a[0] === 'here') return count(a[1]);
+    if (a[0] === 'out') gone(a[1]); else if (!a.length) for (const id of others.all.keys()) gone(id);
+    others.hear(a);
+  } });
+  let wrote = [], began = false, up = false, where = null, clock = null, called = '';
+  globalThis.addEventListener?.('online', () => line.again());
+  const o = {
+    nick, get called() { return called; }, get on() { return line.on; }, get all() { return others.all; }, show: others.show, meet: others.meet, head: others.head,
+    watch() { up = true; line.open(); }, open() { began = up = true; if (where) line.at(where, style); line.open(); },
+    enter(name, place) { others.enter(place); where = name; if (began) line.at(name, style); else line.look(name); },
+    tell(m, { reads, free, still }) { line.tell(m, { reads, free, still, ...others.push, bag: hasBag(), scarf: hasScarf() }); },
+    call(name) { called = name?.trim() || nick; line.name(called); }, say(text) { const t = Date.now(); wrote = wrote.filter(w => t - w < SPAN); if (wrote.length >= LINES) return false; wrote.push(t); line.say(text); return true; }, paint(n) { style = n; line.paint(n); },
+    away(yes) { clearTimeout(clock); if (yes) clock = setTimeout(() => line.close(), GONE); else if (up) line.open(); }
+  };
+  o.call(name);
+  return o;
+}
