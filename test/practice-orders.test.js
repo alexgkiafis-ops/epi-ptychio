@@ -368,6 +368,10 @@ test('every line, language, answer and wrong word stands in docs/practice.md as 
     if (same < i) stands(`Η γλώσσα της ${same + 1}.`, 'the language'); else { stands(signs(o), 'the language'); if (o.asked) stands(`(${asked(o.asked).replace(' · ', ', ')})`, 'the exam'); }
     for (const w of o.wrongs ?? [o]) stands(`**${show(w.word)}**`, 'a word');
     for (const e of [o.found ? null : o.answer, o.given, o.hole, ...(o.wrongs ?? []).flatMap(w => [w.fill, w.built])]) if (typeof e === 'string') assert.ok(tight(b).includes(tight(e)), `${about(o)}: ${e} is not in the document`);
+    /* The arrows as the document tells them: a: q_0→q_1, q_2→q_3. b: … The others are loops. */
+    const told = b.match(/a: ([^.]*)\. b: ([^.]*)\. Τα άλλα θηλιές/)?.slice(1).map(x => Object.fromEntries(x.replaceAll('_', '').split(', ').map(m => m.split('→'))));
+    if (told) assert.deepEqual(o.answer.states.flatMap(q => AB.map((l, k) => [q, l, told[k][q] ?? q])), o.answer.moves, `${about(o)}: other arrows in the document`);
+    assert.equal(!!told, ['coast-4', 'coast-5'].includes(o.id), `${about(o)}: its arrows`);
     for (const words of Object.values(o.written ?? {})) stands(`«${words}»`, 'a circle');
     for (const words of Object.values(o.means ?? {})) stands(words, 'what a circle remembers');
   });
