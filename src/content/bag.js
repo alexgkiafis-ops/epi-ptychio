@@ -1,5 +1,5 @@
-/* The player's bag, wherever it changes hands: granny gives it in the yard (src/world/spots.js), or on the square of the coast to whoever walked
-   past her. There are coins in it. No number of anything is shown.
+/* The player's bag, wherever it changes hands: granny gives it in the yard (src/world/spots.js), and nobody goes to the class without it. Whoever did, in an
+   older save, has it from her where he meets her next: on the hill, or on the square of the coast. There are coins in it. No number of anything is shown.
      hasBag()     has the player got it? True for good, in every place and after closing the page
      takeBag(game)   now he has: it is on his back, it sounds, and it is remembered. Does nothing the second time
      wear(game)   puts it on his back if it is his. src/main.js does it whenever he comes into a place, so no place has to */

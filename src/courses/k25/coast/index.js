@@ -1023,8 +1023,8 @@ export function createPlace(game) {
   /** Whoever played here before there was a hill opens his eyes on it too, once. Then his goal leads him back to where he was. */
   const first = how => !!how?.asleep && !!mem.seen && !mem.hill;
   function hillTalk() {
-    const hello = save.course('campus').places.yard?.sent ? HILL.told : HILL.new;
-    tell(granny, [...hello, ...HILL.tower, HILL.go], { between: i => { shows = i === hello.length ? 'tower' : null; } }).then(() => { shows = null; if (mem.hill === 'new') { mem.hill = 'told'; mem.heard = true; keep(); move(); } });
+    const hello = !hasBag() ? HILL.bag : save.course('campus').places.yard?.sent ? HILL.told : HILL.new;
+    tell(granny, [...hello, ...HILL.tower, HILL.go], { between: i => { if (i === hello.length) takeBag(game); shows = i === hello.length ? 'tower' : null; } }).then(() => { shows = null; if (mem.hill === 'new') { mem.hill = 'told'; mem.heard = true; keep(); move(); } });
   }
 
   /* ================ The water ================ */

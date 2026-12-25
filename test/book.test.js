@@ -11,7 +11,9 @@ import { differ, firsts, grammarOf, language, reach } from '../src/book/lang.js'
 import { automaton, pushdown } from '../src/book/machines.js';
 import { BLOCKS, DRAWS, field, inline, parse, walk } from '../src/book/parse.js';
 import { glossary, mixed, render, stampOf } from '../src/book/render.js';
-import { contents } from '../src/book/shell.js';
+import { contents, heading } from '../src/book/shell.js';
+import { strokes } from '../src/book/strokes.js';
+import { touching } from '../tools/book/overlaps.mjs';
 
 const book = await load(), sample = book.chapters.find(c => c.id === 'dokimi');
 const lines = text => text.trim().split('\n').map((text, i) => ({ text, line: i + 1 })), HEAD = ':::head\npart: Θέμα 1\ntitle: Ένα\nafter:\n- βρίσκεις\n- γράφεις\nexam: Θέμα 1α, 15 μονάδες\n:::\n';
@@ -124,6 +126,20 @@ test('a right automaton is right with as many circles as it likes, and there is 
   const room = (n, own) => render(chapter(`:::try #q\nΦτιάξε.\nanswer: automaton\nlanguage: regex (a ∪ b)*\nalphabet: a b\n${n ? `states: ${n}\n` : ''}right:\n${Array.from({ length: own }, (_, i) => `  ${i ? '' : '> '}((q${i})) a → q${(i + 1) % own}, b → q0`).join('\n')}\n:::`)).pieces.q.room;
   assert.deepEqual([room(2, 2), room(4, 4), room(7, 7), room(16, 6), room(10, 9), room(0, 3)], [5, 7, 8, 8, 9, 6]);
   assert.deepEqual(wrongs(text(2)), []); assert.match(wrongs(text(1))[0], /γίνεται με 1 κατάσταση, αλλά η σωστή απάντηση έχει 2/);
+});
+
+test('no word lies on anything in a drawn automaton, and the rule of the checker sees it when one does', () => {
+  const two = automaton(lines('> (A) «το τελευταίο γράμμα δεν ήταν b» a → A, b → B\n  ((B)) «το τελευταίο γράμμα ήταν b» a → A, b → B')), { inside } = strokes(two), rows = [...inside.matchAll(/<tspan x=[^>]*>([^<]*)/g)].map(m => m[1]);
+  assert.deepEqual(rows, ['το τελευταίο', 'γράμμα δεν ήταν b', 'το τελευταίο', 'γράμμα ήταν b']); assert.deepEqual(touching(inside), []);
+  /* The same with each kind of word pushed where something else is. */
+  const pushed = (what, x, y) => touching(inside.replace(what, `$1x="${x}" y="${y}"`)).join('\n'), letter = /(data-to="B" data-l="b"[^]*?<text )x="[^"]*" y="[^"]*"/;
+  assert.match(pushed(letter, 0, 0), /το γράμμα b .* πάνω σε το όνομα A|το όνομα A πάνω σε το γράμμα b/); assert.match(pushed(letter, 170, 30), /το γράμμα b .* πάνω στο βέλος b από την A στην B/);
+  assert.match(pushed(/(<tspan )x="[^"]*" y="[^"]*"/, 347, 156), /«το τελευταίο γράμμα δεν ήταν b» πάνω σε «το τελευταίο γράμμα ήταν b»/);
+});
+
+test('a formula in a title is one piece, and the words round it are not', () => {
+  assert.equal(heading('Όταν υπάρχει x^R'), 'Όταν υπάρχει <span class="piece">x<sup>R</sup></span>'); assert.equal(heading('Η πεντάδα: M = (K, Σ, δ, s, F)'), 'Η πεντάδα: <span class="piece">M = (K, Σ, δ, s, F)</span>');
+  assert.equal(heading('Ίσα ab και ba <b>'), 'Ίσα ab και ba &lt;b&gt;'); assert.equal(heading(''), '');
 });
 
 test('a number may have a comma', () => {

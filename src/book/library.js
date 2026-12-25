@@ -2,6 +2,7 @@
      CHAPTERS   [{ id, number, part, title, short, about, minutes, sections: [{ id, no, title }…], problems: [{ id, kind, level, title, n }…], lived: 'skills' }…] in order
      PLAN       [{ number, id, part, title }…] of the chapters that are not written yet
      load(id) → Promise of { html, pieces, … } as render() of render.js gives it, or null when there is none of that name. Asked for once
+     forget()   the pages that were made are given back to the computer: the game calls it when the book is shut (page.js)
      fetchSoon(id)   only the download          words() → Promise of { terms, signs }: the glossary */
 import { CHAPTERS, PLAN } from 'virtual:book';
 export { CHAPTERS, PLAN };
@@ -15,4 +16,5 @@ export function load(id) {
   return here.get(id);
 }
 export const fetchSoon = id => { if (id && !here.has(id)) load(id).catch(() => {}); };
+export const forget = () => here.clear();
 export const words = () => import('virtual:book-words').then(m => m.WORDS);
