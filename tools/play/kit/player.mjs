@@ -17,7 +17,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
   const page = await chrome.page(url, slow ? {} : { before: `(${takeClock})(window, ${seed})` });
   const kit = (name, ...args) => page.run(`play.${name}(${args.map(a => JSON.stringify(a) ?? 'undefined').join()})`), now = () => kit('now'), pass = secs => kit('pass', secs);
   const heard = [], goals = [];   /* every line, question and message so far, and every goal the game has set */
-  let read = 0, moving = false, logs = 0, errors = 0, bad = 0;   /* read: how many of them p.read() has given. moving: p.travel() is on its way */
+  let read = 0, moving = false, logs = 0, errors = 0, bad = 0, drawn = null;   /* read: how many of them p.read() has given. moving: p.travel() is on its way */
 
   /* ---------- Starting the page ---------- */
   async function open() {
@@ -305,7 +305,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     for (let t = 0; ; t += .1) { if (await page.run(code)) return void note(`after ${r1(t)} s`); if (t > secs) throw new Stop(`it did not happen in ${secs} s: ${code}`); await pass(.1); }
   });
   word('shot', async (note, name) => {
-    const { calls, triangles } = await kit('paint'), file = join(folder, name + (/\.(png|jpg)$/.test(name) ? '' : '.png'));
+    const { calls, triangles } = drawn = await kit('paint'), file = join(folder, name + (/\.(png|jpg)$/.test(name) ? '' : '.png'));
     await page.shot(file);
     note(`${file}   ${calls} objects, ${triangles} triangles${calls > 300 || triangles > 30000 ? '   TOO MANY (docs/rules.md: 300 and 30000)' : ''}`);
     return file;
@@ -333,7 +333,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     await page.send('Page.reload'); await sleep(100); await open();
   }
 
-  Object.defineProperties(p, { heard: { value: heard }, goals: { value: goals }, last: { get: () => last }, busy: { get: () => busy }, faults: { get: () => ({ errors, bad }) }, diary: { value: diary } });
+  Object.defineProperties(p, { heard: { value: heard }, goals: { value: goals }, picture: { get: () => drawn }, last: { get: () => last }, busy: { get: () => busy }, faults: { get: () => ({ errors, bad }) }, diary: { value: diary } });
   return p;
 }
 

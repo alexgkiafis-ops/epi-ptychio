@@ -22,7 +22,7 @@
      Seen       rails.show(yes)   rails.train('ab')   these wagons stand there at once
                 rails.hint({ path } | { disc: path } | null)  it blinks
      Where      rails.where({ path } | { start: true } | { end: true } | { disc: path } | { train: true })  → { x, y, z } or null       rails.inside(x, z, m)      rails.box  { x0, x1, z0, z1 }
-                rails.view(w, h)  the picture for game.frame(): all of it, with the train and its sign, on a screen of that shape
+                rails.view(w, h, tilt)  the picture for game.frame(): all of it, with the train and its sign, on a screen of that shape. tilt: how steeply it looks down, in radians, if not as usual
      wagon(game, 'b')   one small wagon alone, with its letter, for whoever needs one: a Group on y 0 that looks along x
      How much room it takes, before it is built: room(tree) of track.js → { long, up, down } in metres from the axis: ba 7.2, .7, .7 · a ∪ b 8.5, 1.7, 1.7 · a* 7.7, .7, 3.9 · (ba)* 9.9, .7, 3.9 ·
      b*a* 12.6, .7, 3.9. The train wants 2.3 more behind it, and its sign 1.1 more behind that. The > wants 1.1 on the left, the buffer 1.1 on the right */
@@ -106,12 +106,12 @@ function corners(s) {
       last = [a, b];
     });
   }
-  /** A bar that lies across the line at a point: its top and its four sides. */
+  /** A bar that lies across the line at a point: its top and its two long sides. Its ends are as high as two fingers, and nobody has ever seen them. */
   function bar(p, half, wide, y0, y1, kind, edge, m, id) {
     const nx = p.dy, ny = -p.dx, c = (a, b, y) => [p.x + nx * a * s + p.dx * b * s, y, p.y + ny * a * s + p.dy * b * s], q = [[-half, -wide], [half, -wide], [half, wide], [-half, wide]];
     const face = (list, light) => { for (const i of [0, 1, 2, 0, 2, 3]) put(...list[i], m, 0, id, light, kind, edge); };
     face(q.map(([a, b]) => c(a, b, y1)), 1);
-    q.forEach(([a, b], i) => { const [e, f] = q[(i + 1) % 4]; face([c(a, b, y0), c(e, f, y0), c(e, f, y1), c(a, b, y1)], i % 2 ? .6 : .5 + .24 * (i ? 1 : 0)); });
+    for (const i of [0, 2]) { const [a, b] = q[i], [e, f] = q[i + 1]; face([c(a, b, y0), c(e, f, y0), c(e, f, y1), c(a, b, y1)], i ? .74 : .5); }
   }
   const build = () => { const g = new THREE.BufferGeometry(); for (const [name, list, n] of [['position', pos, 3], ['at', at, 4], ['of', of, 2]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, n)); g.computeBoundingSphere(); return g; };
   return { put, strip, bar, build };
@@ -136,7 +136,7 @@ const MODELS = {
   b: () => thing([...under(.6, [-.36, .36]), bar(-.58, .58, .3, .98, -.36, .36, G.green), [placed(block(-.64, .64, 0, .12, -.42, .42, { size: 0 }), pose(0, .97, 0)), G.cream], bar(-.5, .5, .68, .9, -.375, .375, G.lit, { lit: false, line: false }), ...[-.17, .17].map(x => bar(x - .04, x + .04, .66, .92, -.385, .385, G.green, thin)), [placard, '#1f3b3a']], .022)
 };
 /** The letter on that board. */
-const letter = (game, on, l) => game.writing({ on, at: { x: 0, y: PLACARD.y, z: PLACARD.z }, face: 0, tilt: LEAN, w: PLACARD.size, h: PLACARD.size, ground: TINT.cream, lift: .012, draw: p => { p.box(.025, .025, PLACARD.size - .05, PLACARD.size - .05, { line: .045, ink: INK }); p.text(l, PLACARD.size / 2, PLACARD.size / 2, { size: .78, ink: INK }); } });
+const letter = (game, on, l) => game.writing({ on, at: { x: 0, y: PLACARD.y, z: PLACARD.z }, face: 0, tilt: LEAN, w: PLACARD.size, h: PLACARD.size, ground: TINT.cream, lift: .012, same: `placard ${l}`, draw: p => { p.box(.025, .025, PLACARD.size - .05, PLACARD.size - .05, { line: .045, ink: INK }); p.text(l, PLACARD.size / 2, PLACARD.size / 2, { size: .78, ink: INK }); } });
 
 /** One small wagon with its letter, a Group on y 0 that looks along x: 'a' goods, 'b' passengers, or 'engine', which has none. */
 export function wagon(game, l) { const g = new THREE.Group(); g.add((MODELS[l] ?? MODELS.a)()); g.traverse(q => { q.matrixAutoUpdate = true; }); if (l !== 'engine') letter(game, g, l); return g; }
@@ -188,7 +188,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   function plate(n, l) {
     let p = plates[n];
     if (!p) { p = plates[n] = { g: new THREE.Group(), top: new THREE.Group(), sink: 0, shake: 0, glow: 0, on: false, k: 0, tint: null }; const f = new THREE.Mesh(geo, rim), b = new THREE.Mesh(geo, enamel); f.scale.set(T.plate + .16, .09, T.plate + .16); f.position.y = .045; b.scale.set(T.plate, .05, T.plate); b.position.y = -.026; p.g.add(f, p.top); p.top.add(b); p.f = f; near.add(p.g); }
-    if (p.letter !== l) { p.w?.remove(); p.letter = l; p.w = game.writing({ on: p.top, at: { x: 0, y: 0, z: 0 }, face: 'up', look: Math.PI, w: T.plate, h: T.plate, ground: TINT.cream, lift: .003, draw: q => { q.box(.03, .03, T.plate - .06, T.plate - .06, { line: .025, ink: '#cdb98a' }); q.text(l, T.plate / 2, T.plate / 2, { size: .86, ink: INK }); } }); }
+    if (p.letter !== l) { p.w?.remove(); p.letter = l; p.w = game.writing({ on: p.top, at: { x: 0, y: 0, z: 0 }, face: 'up', look: Math.PI, w: T.plate, h: T.plate, ground: TINT.cream, lift: .003, same: `plate ${l}`, draw: q => { q.box(.03, .03, T.plate - .06, T.plate - .06, { line: .025, ink: '#cdb98a' }); q.text(l, T.plate / 2, T.plate / 2, { size: .86, ink: INK }); } }); }
     return p;
   }
   const buffer = thing([...[-.5, .36].map(v => [block(-.09, .09, 0, .5, v, v + .14, { size: 0, skip: 'yY' }), G.black]), ...[-1, 0, 1].map(i => [block(-.12, .08, .46, .78, i * .43 - .215, i * .43 + .215, { size: 0 }), i ? G.red : G.cream]), ...[-.44, .38].map(v => bar(.06, .6, 0, .1, v, v + .06, G.black, thin))]);
@@ -218,7 +218,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
       for (const { o, a, l } of at) if (on(o)) p.box(a - .01, h / 2 - s * .54, l + .02, s * 1.08, { fill: TINT.hot, ink: TINT.hot, line: .001 });
       for (const { o, a } of at) p.text(o.text.trim(), a + s * (space(o) + .02), h / 2, { size: s, align: 'left', ink: on(o) ? INK : ink });
     };
-    const all = [...post ? [{ on: post, at: { x: 0, y: SIGN.y, z: 0 }, face: 0, tilt: SIGN.tilt, w: SIGN.w, h: SIGN.h, ground: TINT.cream, ink: INK, lift: .015, size: .9 }] : [], ...board ? [{ face: 0, ground: '#2f4a45', ink: '#fff2cf', size: .8, ...board }] : []];
+    const all = [...post ? [{ on: post, at: { x: 0, y: SIGN.y, z: 0 }, face: 0, tilt: SIGN.tilt, w: SIGN.w, h: SIGN.h, fine: 110, ground: TINT.cream, ink: INK, lift: .015, size: .9 }] : [], ...board ? [{ face: 0, ground: '#2f4a45', ink: '#fff2cf', size: .8, ...board }] : []];
     all.forEach(({ size: large, ...o }, i) => { const d = draw(o.w, o.h, large, o.ink); if (papers[i]) papers[i].draw(d); else papers[i] = game.writing({ ...o, draw: d }); });
   }
 
@@ -375,7 +375,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     show(yes) { seen = !!yes; return me; }, hint(o) { hinted = o ?? null; return me; },
     train(word) { empty(); for (const l of word) couple(l, true); return me; },
     /* where */
-    where, inside, view: (w, h) => { const b = net.box, s = size(), back = post ? [row - SIGN.back, 2] : [row, 1.2 * s]; return picture(net, [[b.x0, ...back], [b.x1 + .2, ...back], [b.x0, b.y1 + .2, 0], [b.x1 + .2, b.y1 + .2, 0]], { w, h, y }); }
+    where, inside, view: (w, h, tilt) => { const b = net.box, s = size(), back = post ? [row - SIGN.back, 2] : [row, 1.2 * s]; return picture(net, [[b.x0, ...back], [b.x1 + .2, ...back], [b.x0, b.y1 + .2, 0], [b.x1 + .2, b.y1 + .2, 0]], { w, h, y, tilt }); }
   };
   relay(true);
   return me;

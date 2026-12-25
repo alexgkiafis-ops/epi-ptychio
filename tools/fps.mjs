@@ -7,7 +7,7 @@
      … node tools/fps.mjs --move k25/coast                    real time: the first seconds there, looking once all the way round, the next places being made ready, the step or the ride into them. A frame is felt if it is over 50 ms
                                                               and half as long again as the usual one. --profile: which code was at work in those
    Options  --root=<folder>  another copy of the game (one with src and node_modules), to compare    --rounds=5 --frames=16  how often
-            --gpu  this computer's own graphics card    --all  everything in the country is lit
+            --gpu  this computer's own graphics card    --all  everything in the country is lit    --mem='{"entered":true}'  what the place remembers, for one that is heavier later on
 
    ms      one frame, from the first line of code until it is really painted: the median, and the worst of all. Below 16.7 there is room for 60 fps
    code    the part of it that is our own code and the orders to the card. The rest is painting
@@ -106,6 +106,7 @@ async function open(place, { still = true } = {}) {
   await page.until('!!window.game && !!game.place', 120000);
   await page.run(`(${PAGE})()`);
   if ('all' in opt) await page.run(() => { try { game.shared.lit = Object.fromEntries(['lighthouse', 'tolls', 'train', 'mills', 'cable', 'lights', 'tower'].map(k => [k, true])); } catch { /* the yard has none */ } });
+  if (opt.mem && place !== 'yard') await page.run(async (place, mem) => { const { save } = await import('/src/game/save.js'), [course] = place.split('/'); Object.assign(save.course(course).places[place] ??= {}, mem); }, place, JSON.parse(opt.mem));
   await page.run(async (place, lit) => { game.settings.lines = 'normal'; game.pace.reset('normal'); game.begin(); await new Promise(r => setTimeout(r, 300)); if (place !== 'yard' && !await game.travel(place)) throw new Error(`Nobody arrives in ${place}`); }, place);
   if (still) { await sleep(1500); await page.run('fps.hold(), fps.arrived = { x: game.hero.x, y: game.hero.y, z: game.hero.z, yaw: game.camera.yaw * 180 / Math.PI, pitch: 6 }'); }
   return page;

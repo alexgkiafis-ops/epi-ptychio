@@ -7,6 +7,7 @@
                                                    before it, { secs, dx, dz }: after running so long in that direction
      { legs: null, why, nearest, solids }          why: in words. nearest: the closest place that can be reached
    from: { x, y, z }.  goal: { x, z, y?, near } or { x0, x1, z0, z1, near }: anywhere within `near` metres of that point or rectangle.
+   enough: where nobody can get right there, so near will do.
    most: squares it looks at before it gives up.   avoid: circles { x, z, r } or rectangles { x, z, w, d } to keep out of,
    such as the way out of a room. One you stand in, or that you want to go to, does not count. */
 import { STEP, body, floorAt, move } from '../../../src/engine/physics.js';
@@ -174,6 +175,7 @@ export function route(world, from, goal, { avoid = [], most = MOST } = {}) {
     end = spread(1);
     if (!end) { again(); end = spread(2, leaps); }
   }
+  if (!end && best && best.away <= goal.enough) end = best;
   if (!end && places.size >= most) return { legs: null, why: `looked at ${most} squares without finding a way: is there a wall round this place, or can you walk away for ever?`, nearest: { x: r1(best.x), z: r1(best.z), away: r1(best.away) }, solids: [] };
   if (!end) return { legs: null, ...reasons(world, best, goal, tight) };
   const legs = corners(end, f, from, goal);

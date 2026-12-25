@@ -60,12 +60,41 @@ test('five drawings have clear ground: nothing solid, no wheat within three metr
   }
 });
 
+/* The crane turns between the platform and the four lines of the yard, for a minute after the train has come. */
+test('the crane is never before a line of the yard, nor is any lens inside it, on a wide screen and on both sides of a phone', async () => {
+  const { room: R, run } = build(), { FOUR, YARD } = await import('../src/courses/k25/plain/wire.js'), { createRails } = await import('../src/courses/k25/land/rails.js'), { parse } = await import('../src/theory/regex.js'), { still: place, wide } = await import('../src/engine/shot.js');
+  const paper = () => { const w = { mesh: new THREE.Object3D(), show: () => w, tint: () => w, draw: () => w, set: () => w, remove() {} }; return w; }, lines = YARD.map(({ sign, x, z, tilt }) => ({ sign, tilt, r: createRails({ writing: paper }, parse(sign), { x, z, y: 1, sign: true }) })), SCREENS = [[1280, 720], [844, 390], [390, 844]], ray = new THREE.Raycaster(), to = new THREE.Vector3();
+  const lens = (v, w, h) => { const fov = 2 * Math.atan(Math.max(Math.tan(55 * Math.PI / 360), Math.min(1, .62 * h / w))) * 180 / Math.PI, o = {}; place(o, v, wide({ fov, aspect: w / h })); return new THREE.Vector3(o.x - Math.sin(o.yaw) * Math.cos(o.pitch) * o.reach, o.y + Math.sin(o.pitch) * o.reach, o.z - Math.cos(o.yaw) * Math.cos(o.pitch) * o.reach); };
+  const looks = SCREENS.flatMap(([w, h]) => lines.flatMap(l => [l.r.view(w, h, l.tilt), FOUR(w, h)].map(v => ({ l, from: lens(v, w, h), at: `${l.sign}, ${w} × ${h}` }))));
+  await run(30, R.train.go('platform')); let turned = 0;
+  for (let t = 0; t < 58; t++) {
+    await run(1); R.scene.updateMatrixWorld(true); const crane = []; R.scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.parent?.name !== 'still') { const { x, z } = new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); if (Math.abs(x - 31) < 5 && z > -1.5 && z < 6.2 && !o.name) crane.push(o); } }); turned = Math.max(turned, crane.length);
+    for (const { l, from, at } of looks) { for (const o of crane) { const b = new THREE.Box3().setFromObject(o); assert.ok(b.distanceToPoint(from) > .5, `the lens of ${at} is in the crane`); } const { x0, x1, z0, z1 } = l.r.box; for (const x of [x0, (x0 + x1) / 2, x1]) for (const z of [z0 - 3, z0, z1]) { to.set(x, 1.2, z); const far = from.distanceTo(to); ray.set(from, to.sub(from).normalize()); ray.far = far; const [hit] = ray.intersectObjects(crane, false); assert.ok(!hit, `${t} s: the crane is before ${at}`); } }
+  }
+  assert.ok(turned > 5, 'and it was there');
+});
+
 test('whoever speaks stands on firm ground, in nothing, and no wheat hides him', () => {
   for (const p of [...everybody, room.points.driver, room.points.window, room.points.telegraph, room.points.pebbles, room.points.handcar, room.points.millDoor]) {
     const at = `${p.x.toFixed(1)}, ${p.z.toFixed(1)}`, b = body(p.x, p.y, p.z, .3); assert.ok(Math.abs(floorAt(room.world, p.x, p.z, .2, p.y + .1) - p.y) < .02, `${at}: the floor is elsewhere`);
     if (p.seat === undefined) { for (let i = 0; i < 20; i++) move(room.world, b, DT, 0); assert.ok(Math.hypot(b.x - p.x, b.z - p.z) < .1, `${at}: something is there already`); }
   }
   for (const p of everybody) assert.ok(fromWheat(spot(p)) >= 3, `wheat ${fromWheat(spot(p)).toFixed(1)} m from ${p.x}, ${p.z}`);
+});
+
+test('whoever is not drawn, because he is behind a house or the train, would not have been seen', async () => {
+  const { room: R, game, run } = build(), eye = new THREE.Vector3(), ray = new THREE.Raycaster(), to = new THREE.Vector3(), who = [...Object.values(R.points.lena), R.points.marina.platform, R.points.marina.signalOut, R.points.carter, { x: 40, y: 1.2, z: 8 }, { x: 44, y: 1.2, z: 9 }, { x: 36, y: 1, z: 17 }]; game.view = { camera: { position: eye } };
+  let n = 0, k = 7; const luck = (a, b) => a + (b - a) * (k = k * 16807 % 2147483647) / 2147483647;
+  for (const at of ['platform', 'red']) {
+    R.train.put(at); await run(.1); R.scene.updateMatrixWorld(true); const walls = [...still]; R.train.root.traverse(o => { if (o.isMesh && !o.isInstancedMesh) walls.push(o); });
+    for (let i = 0, found = 0; i < 6000 && found < 40; i++) {
+      eye.set(luck(20, 62), luck(2, 3.6), luck(-28, 30)); const p = who[i % who.length]; if (!R.hides(p, 2) || R.world.solids.some(q => q.y1 > eye.y - .3 && q.x0 < eye.x + .3 && q.x1 > eye.x - .3 && q.z0 < eye.z + .3 && q.z1 > eye.z - .3)) continue; found++; n++;
+      /* from his hips up: under a wagon, between its wheels, there is a gap as high as a boot */
+      for (const side of [-.4, .4]) for (const up of [1, 1.9]) { const dx = p.x - eye.x, dz = p.z - eye.z, l = Math.hypot(dx, dz); to.set(p.x - dz / l * side, p.y + up, p.z + dx / l * side); const far = eye.distanceTo(to); ray.set(eye, to.sub(eye).normalize()); ray.far = far; assert.ok(ray.intersectObjects(walls, false).length, `${at}: from ${eye.toArray().map(v => v.toFixed(1))} one sees ${up} m of whoever stands at ${p.x}, ${p.z}`); }
+    }
+  }
+  assert.ok(n > 60, `${n} times somebody was hidden`);
+  eye.set(42.3, 2.5, -11.2); assert.ok(!R.hides({ x: 34.6, y: 1.2, z: 7.2 }, 2), 'under the tanks of the engine one sees through');
 });
 
 test('what one sees from the village is what stands here', () => {

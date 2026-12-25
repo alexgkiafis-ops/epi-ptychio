@@ -5,7 +5,8 @@
    strays     nobody listens: he runs past everybody, gets on where nothing goes yet, gets off, goes back the whole way, lets every machine lie in the middle and closes the page. He takes no paper
    --from     begins with what is remembered by then (before() of play.js)      --to: stops before that station
    --breaks   leaves by the menu, reloads, and starts the machine again before every station: what he did stays, and there is always a goal
-   What has to happen is checked in game.mem, what has to be said in the lines that were heard, and that whoever says something can be seen. The pictures are for the eye.
+   What has to happen is checked in game.mem, what has to be said in the lines that were heard. Whoever says something has to be in the picture, and he and the pigeon with nothing before them.
+   Every picture is looked at: with the lens inside something it has hardly any colours. What else is wrong with it only the eye sees.
    At the end it says how many goal lines there were, and that none of them was gone before it could be read. */
 import { ASKED, STATIONS, before, goes } from '../../src/courses/k25/plain/play.js';
 import * as L from '../../src/courses/k25/plain/lines.js';
@@ -32,9 +33,9 @@ export default async p => {
   };
   /** Somebody begins with this. Whoever walks reads what is said meanwhile, so it may have been said already. */
   const hears = async part => { for (let i = 0; i < 60 && !p.heard.some(o => o.text?.includes(part)); i++) { if (await get(`${P}.talking`)) { await p.wait(.2); if (await get('!!game.ui?.saying')) break; } await p.wait(.2); } };
-  let shots = 0; const shot = name => p.shot(`${String(++shots).padStart(2, '0')}-${name}`);
+  let shots = 0; const shot = async name => { await p.shot(`${String(++shots).padStart(2, '0')}-${name}`); const { colours } = p.picture; if (colours !== null && colours < 60) ok(`${name}: the lens is not inside something`, false, `${colours} colours in the whole picture`); };
   /** Whoever has the word is in the picture, unless the picture is of what he speaks of. */
-  const seen = async () => { if (await get(`!!${P}.shown`)) return; const s = await get(`(w => { const a = ${P}.WHO[${P}.speaker]; if (!a) return { who: null }; const c = game.view.camera, v = new c.position.constructor(a.x, a.y + 1.2, a.z).project(c); return { who: ${P}.speaker, x: v.x, y: v.y, z: v.z, d: Math.hypot(a.x - game.hero.x, a.z - game.hero.z) }; })()`); if (s.who) ok(`${s.who} is seen while speaking`, s.z < 1 && Math.abs(s.x) < 1 && Math.abs(s.y) < 1.1, JSON.stringify(s)); };
+  const seen = async () => { if (await get(`!!${P}.shown`)) return; const s = await get(`(w => { const a = ${P}.WHO[${P}.speaker]; if (!a) return { who: null }; const c = game.view.camera, v = new c.position.constructor(a.x, a.y + 1.2, a.z).project(c); return { who: ${P}.speaker, x: v.x, y: v.y, z: v.z, d: Math.hypot(a.x - game.hero.x, a.z - game.hero.z) }; })()`); if (s.who) ok(`${s.who} is seen while speaking`, s.z < 1 && Math.abs(s.x) < 1 && Math.abs(s.y) < 1.1, JSON.stringify(s)); const n = s.who && await get(`play.hidden([${P}.WHO.${s.who}, game.hero].flatMap(o => [.7, 1.3].map(up => [o.x, o.y + up, o.z])))`); if (n > 1) ok(`  and nothing stands before ${s.who} and the pigeon`, false, `${n} of 4 points of them are hidden`); };
 
   /* ---------- What the hands do ---------- */
   const F = id => `${P}.things['${id}']`, where = (id, o) => get(`${F(id)}.where(${JSON.stringify(o)})`), over = id => get(`!!${F(id)}?.inside(game.hero.x, game.hero.z, .4)`);
@@ -149,10 +150,10 @@ export default async p => {
       await wants('Πήγαινε στο σχέδιο, μπροστά στη στάση', true); await disc(2); await hears('Εδώ τα γράμματα αλλάζουν'); await p.wait(1); await seen(); await shot('silo-floor'); await quiet(); heard('Βρες μια λέξη όπου η μηχανή απαντάει λάθος'); await wants('Βρες μια λέξη όπου η μηχανή απαντάει λάθος');
       if (wrong) { await disc(0); await to(await at({ plate: ['0', 'b'] }), .4); await until(`${P}.talking`, 8); await quiet(); heard('Δεν έχει σακί να φορτώσω'); await word('aab', 'silo-aab', 'Έμεινε σακί και λέει ΟΧΙ'); await word('ab', 'silo-ab', 'Μπήκαν όλα και λέει ΝΑΙ'); heard('Δοκίμασε με περισσότερα σακιά'); await word('aabb', 'silo-aabb', 'Μπήκαν όλα και λέει ΝΑΙ'); heard('Κατέβασε τρία και φόρτωσε δύο'); }
       await word('aaabb', 'silo-fooled', 'κι όμως έμεινε σακί στη ράμπα'); heard('ήσουν στον κύκλο «2»'); heard('Να της βάλουμε κι άλλον κύκλο'); await wants('Βάλε τον κύκλο «3»', true); await disc(3); await p.act(); await p.wait(1); await shot('silo-three'); await settle(); heard('Τώρα μετράει ως το τρία'); await wants('Βρες πάλι μια λέξη όπου απαντάει λάθος');
-      if (wrong) { await disc(4); await p.act(); await settle(); heard('Τώρα μετράει ως το τέσσερα'); await word('ab', 'silo-again-ab', 'Μπήκαν όλα και λέει ΝΑΙ'); heard('Κατέβασε πέντε και φόρτωσε τέσσερα'); }
+      if (wrong) { await disc(4); await p.act(); await settle(); heard('Τώρα μετράει ως το τέσσερα'); for (const w of ['ab', 'aabb']) await word(w, `silo-again-${w}`, 'Μπήκαν όλα και λέει ΝΑΙ'); heard('Κατέβασε πέντε και φόρτωσε τέσσερα'); }
       await word(wrong ? 'aaaaabbbb' : 'aaaabbb', 'silo-never', 'κι όμως έμεινε σακί στη ράμπα'); heard('δεν είναι κανονική γλώσσα'); heard('Τότε θα τα μετράω με πετραδάκια'); await wants('Μίλα στον Τάσο, στη ράμπα με τα σακιά', true);
       await use('tasos'); await p.wait(1.2); await seen(); await shot('letter-asks'); await wants('Γράψε το γράμμα του Τάσου για το Βουνό'); await quiet(); await fill('tasos', PAPERS.LETTER, '!!game.mem.letter'); heard('δεν μπορεί να διαφωνήσει κανείς');
-      const B = await get(`${P}.P.pebbles`); await go(B, .6); for (const [way, goal, line] of [['put', 'Βάλε ένα πετραδάκι', 'Μένουν πέντε'], ['take', 'Βγάλε ένα πετραδάκι', 'Τώρα τα φορτώνω']]) { await hears(line); await p.wait(.6); await seen(); await quiet(); await wants(`${goal} για κάθε σακί`, true); for (let i = 1; i <= 5; i++) { await until(`(f => f.way === '${way}' && f.goes && f.done === ${i - 1} && f.there > ${i - 1})(${P}.S.silo.probe.five)`, 20); if (i === 3) await shot(`pebbles-${way}`); await p.use('pebble'); await p.wait(.3); } }
+      const B = await get(`${P}.P.pebbles`); await go(B, .6); for (const [way, goal, line] of [['put', 'Βάλε ένα πετραδάκι', 'Μένουν πέντε'], ['take', 'Βγάλε ένα πετραδάκι', 'Τώρα τα φορτώνω']]) { await hears(line); await p.wait(1.2); await seen(); await shot(`pebbles-${way}-says`); await quiet(); await wants(`${goal} για κάθε σακί`, true); for (let i = 1; i <= 5; i++) { await until(`(f => f.way === '${way}' && f.goes && f.done === ${i - 1} && f.there > ${i - 1})(${P}.S.silo.probe.five)`, 20); if (i === 3) await shot(`pebbles-${way}`); await p.use('pebble'); await p.wait(.3); } }
       await until('game.mem.loaded || game.place.probe.talking', 12); await quiet(); heard('Άδειασε το κουτί, άρα μπήκαν όλα'); ok('loaded', (await mem()).loaded); await wants('Πάρε το χαρτί από τον Τάσο', true); await use('tasos'); await p.wait(1); await seen(); await quiet(); await fill('tasos', PAPERS.SEP19_1B, '!!game.mem.sheets?.tasos'); heard('πάω να ανοίξω τους μύλους'); await p.wait(2); await shot('mills-1'); await p.wait(2); await shot('mills-2'); await until(`!${P}.busy`, 20);
     },
     leave: async () => {
@@ -208,14 +209,14 @@ export default async p => {
   };
   /** Every goal line but those of a paper: how many there were, and whether each could be read. */
   const count = () => {
-    const line = p.goals.filter((g, i) => g.text !== p.goals[i - 1]?.text), all = line.map((g, i) => { const s = (line[i + 1]?.at ?? Infinity) - g.at; return { ...g, stood: s < 0 ? Infinity : s }; }).filter(g => g.text && g.want), short = all.filter(g => g.stood < 1.9);   /* below nothing: the page was closed in between */
+    const line = p.goals.slice(first).filter((g, i, l) => g.text !== l[i - 1]?.text), all = line.map((g, i) => { const s = (line[i + 1]?.at ?? Infinity) - g.at; return { ...g, stood: s < 0 ? Infinity : s }; }).filter(g => g.text && g.want), short = all.filter(g => g.stood < 1.9);   /* below nothing: the page was closed in between */
     console.log(`\n--- ${all.length} goal lines. The shortest: ${[...all].sort((a, b) => a.stood - b.stood).slice(0, 4).map(g => `${g.stood.toFixed(1)} s «${g.text}»`).join(', ')}`); ok('no goal line is gone before it can be read', !short.length, short.map(g => `${g.stood.toFixed(1)} s «${g.text}»`).join(' | '));
   };
 
   await p.begin(); await get(`import('/src/content/bag.js').then(m => m.takeBag(game))`);
   const known = before(from); if (way === 'strays') { known.over = known.sheets; known.sheets = {}; }   /* who takes no paper */
   if (from !== 'road') await get(`(async () => { const { save } = await import('/src/game/save.js'); Object.assign(save.course('k25').places['k25/plain'] ??= {}, ${JSON.stringify(known)}); save.keep(); })()`);
-  await p.travel('k25/plain'); await p.wait(1);
+  await p.travel('k25/plain'); const first = p.goals.length; await p.wait(1);   /* first: what the yard wanted before does not count */
   for (const name of STATIONS.slice(STATIONS.indexOf(from), to ? STATIONS.indexOf(to) : undefined)) { if ('breaks' in p.options) await breaks(name); console.log(`\n--- ${name}`); await (way === 'strays' && stray[name] || parts[name])(); }
   count(); console.log(JSON.stringify(await mem()));
 };

@@ -665,14 +665,14 @@ async function start() {
 
   /* ---------- One step ---------- */
   const hero = createHero({ motor: () => m, avatar: pigeon });
-  const who = { x: 0, y: 0, z: 0, yaw: 0, moving: false }, want = { x: 0, z: 0, jump: false }, to = {};
+  const who = { x: 0, y: 0, z: 0, yaw: 0, moving: false, wx: 0, wz: 0 }, want = { x: 0, z: 0, jump: false }, to = {};
   const heading = createHeading();   /* a key that is held keeps its direction while the picture changes */
   let fixed = null;   /* a frame that stands still: { from, at, across } */
   let trip = null;   /* what carries him, see game.board() */
   const seat = { solids: [], floor: 0, surface: () => 'wood' }, below = { solids: [], floor: 0 };   /* while he is carried: the only floor there is, and what the camera stays over */
   /** Where the pigeon is for the eye, which lags behind sudden corrections. */
   function feel() {
-    who.x = m.body.x + m.soft.x; who.y = m.body.y + m.soft.y; who.z = m.body.z + m.soft.z; who.yaw = m.yaw; who.moving = m.speed > 1;
+    who.x = m.body.x + m.soft.x; who.y = m.body.y + m.soft.y; who.z = m.body.z + m.soft.z; who.yaw = m.yaw; who.moving = m.speed > 1; who.wx = want.x; who.wz = want.z;   /* where he wants to go, also when something stops him */
     return who;
   }
   /** f.talk: 'top' or 'right': the machine needs the bottom of the picture, so what is said stands there. */

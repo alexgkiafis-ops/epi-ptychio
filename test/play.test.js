@@ -60,6 +60,12 @@ test('when there is no way it says what stands in it, and how near you get', () 
   assert.match(route(room(), from, { x: 0, z: -9 }).why, /«wall»/);
 });
 
+test('where something stands right there, so near will do, and where nothing does it goes right there all the same', () => {
+  const engine = box('engine', -.8, .8, -3.8, -2.9), to = { x: 0, z: -3, enough: 1.5 }, end = r => r.legs.at(-1), off = p => Math.hypot(p.x, p.z + 3);
+  assert.match(route(room(engine), from, { x: 0, z: -3 }).why, /«engine»/); const p = end(route(room(engine), from, to)); assert.ok(off(p) < 1.5 && off(p) > .4, `${off(p).toFixed(2)} m from it`);
+  assert.ok(off(end(route(room(), from, to))) < 1e-9);
+});
+
 test('a floor without an end, or a solid without a shape, does not eat the computer', () => {
   assert.match(route({ solids: [] , slide: (x, z) => Math.hypot(x - 50, z) < 3 ? [1, 0] : null }, from, { x: 50, z: 0 }, { most: 5000 }).why, /for ever/);
   assert.match(route({ solids: [{ tag: 'crate', x0: 0, x1: 1, z0: 0, z1: 1, y0: 0, y1: 1 }] }, from, { x: 0, z: -3 }).why, /«crate» has no shape/);

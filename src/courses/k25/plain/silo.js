@@ -45,7 +45,7 @@ function sacks(name) {
 }
 
 export function createSilo(ctx) {
-  const { game, mem, shared, room, P, WHO, hero: h, lines: L, keep, tell, act, film, exam, lay, on, near, panel, button, word, busy, talking, leaves } = ctx, SAY = L.SILO, { ramp } = room;
+  const { game, mem, shared, room, P, WHO, hero: h, lines: L, keep, tell, act, film, exam, lay, on, near, panel, button, word, busy, talking, leaves, walks } = ctx, SAY = L.SILO, { ramp } = room;
   const fooled = () => mem.fooled ?? 0, open = () => mem.tasos > 0 && fooled() < 2, there = () => room.train.at === 'stop' && !room.train.moving;
   let mine = false, greets = false, taught = false, telling = false, works = false;   /* taught: grandma has said what the letters are here. telling: what happened at the end of a word is being told. works: the machine loads the train by itself, or has done it */
 
@@ -73,7 +73,10 @@ export function createSilo(ctx) {
   function empty() { if (talking() || game.time - said < 2) return; said = game.time; tell('tasos', SAY.none); }
   /* On a phone the ramp is far away or behind what is said, and one that is held upright shows only a part of the row: there one looks at the ramp while Tasos speaks of it, and at the circle that
      means two numbers while grandma does. */
-  const twice = {}, under = () => { const id = C.twice ?? '2', { x } = C.where({ state: id }); return innerWidth < innerHeight ? twice[id] ??= { from: { x, y: 9, z: 27 }, at: { x, y: 1, z: 17.4 }, across: 9.4 } : null; }, tells = (yes, n) => tell('tasos', SAY.end[verdict({ yes, real: n })], { shows: [small() ? RAMP : null] });
+  const twice = {}, under = () => { const id = C.twice ?? '2', { x } = C.where({ state: id }); return innerWidth < innerHeight ? twice[id] ??= { from: { x, y: 9, z: 27 }, at: { x, y: 1, z: 17.4 }, across: 9.4 } : null; }, tells = async (yes, n) => {
+    for (let t = 0; t < 4 && walks.on(WHO.tasos); t += .1) await ctx.pause(.1);   /* he comes along the edge with him, and says it when he is there, not from behind the post */
+    return tell('tasos', SAY.end[verdict({ yes, real: n })], { shows: [small() ? RAMP : null] });
+  };
   /** «Τέλος λέξης»: the post answers, and the ramp shows what is true. */
   function ended({ word: w, yes, real }) {
     const wrong = fools({ yes, real });
@@ -123,14 +126,16 @@ export function createSilo(ctx) {
   /* Five more come down, and he puts a pebble into the box for each. Then they go into the wagon, and he takes one out for each. Nobody holds him, and nothing goes on without him. */
   const begin = () => ({ way: 'put', said: false, goes: false, on: false, there: 0, done: 0 });   /* there: so many have come down, or have gone in. done: so many pebbles he has moved */
   let five = begin();
+  /** Held upright a phone has no room for Tasos beside the box: while he speaks one looks over to him, and to the sacks. */
+  const counts = part => tell('tasos', L.PEBBLES_SAID[part], { shows: [innerWidth < innerHeight && near(h, P.pebbles, 2) ? HAND : null] });
   const pebbles = () => mem.letter && !mem.loaded;
   function count() {
     const f = five, down = f.way === 'put';
-    if (!f.said) { if (!talking() && !busy() && near(h, P.pebbles, 7)) { f.said = true; clears(); if (down) room.pebbles(0); tell('tasos', L.PEBBLES_SAID[down ? 'in' : 'out']).then(() => { f.goes = true; }); } return; }
+    if (!f.said) { if (!talking() && !busy() && near(h, P.pebbles, 7)) { f.said = true; clears(); if (down) room.pebbles(0); counts(down ? 'in' : 'out').then(() => { f.goes = true; }); } return; }
     if (!f.goes) return;
     if (f.done === FIVE) {
       if (down) { five = { ...begin(), way: 'take' }; return; }
-      f.goes = false; tell('tasos', L.PEBBLES_SAID.done).then(() => { mem.loaded = true; keep(); }); return;
+      f.goes = false; counts('done').then(() => { mem.loaded = true; keep(); }); return;
     }
     if (!f.on && f.there < FIVE && f.there - f.done < 2 && near(h, P.pebbles, 7)) { f.on = true; after(async () => { await (down ? ramp.down() : ramp.load()); f.there++; f.on = false; }); }
   }
@@ -139,9 +144,10 @@ export function createSilo(ctx) {
   /* ================ Who stands where ================ */
   /** While he walks there, whoever talks with him stands at the edge of the drawing towards the rails, on this side of the post or on that. They stay for as long as he can hear them from there. */
   const edge = x => ({ x, y: 1, z: 12.4, yaw: 0 }), away = p => Math.hypot(p.x - h.x, p.z - h.z), along = (...places) => { let now = places[0]; return () => away(now) < 9.6 ? now : (now = places.reduce((a, b) => away(a) < away(b) ? a : b)); };
-  const granny = along(edge(-83.7), edge(-91.4)), tasos = along(edge(-85.3), edge(-89.8), edge(-80.4)), stays = () => open() && !greets && (telling || C.inside(h.x, h.z, 3));
+  const granny = along(edge(-83.7), edge(-91.9)), tasos = along(edge(-85.3), edge(-90.3), edge(-80.4)), stays = () => open() && !greets && (telling || C.inside(h.x, h.z, 3));
 
-  const watches = { x: -83.4, y: 1, z: 11.2, yaw: 2.1 }, box = { x: P.pebbles.x, y: 1.9, z: P.pebbles.z - 1.3 };   /* grandma beside him at the box */
+  /* grandma beside him at the box. She gets there behind his back, and never between him and what he has to do */
+  const watches = { x: -83.4, y: 1, z: 11.2, yaw: 2.1, way: [{ x: -78.2, y: 1, z: 12.3 }, { x: -82.2, y: 1, z: 12.3 }] }, box = { x: P.pebbles.x, y: 1.9, z: P.pebbles.z - 1.3 };
 
   return {
     goal: now => GOAL.silo(mem, {
@@ -152,7 +158,7 @@ export function createSilo(ctx) {
       tasos() {
         if (mem.loaded) return mem.sheets?.tasos ? false : void paper();
         if (!there() || !mem.tasos && works !== 'done') return void tell('tasos', SAY.before);
-        if (pebbles()) return void (five.goes ? tell('tasos', L.PEBBLES_SAID[five.way === 'put' ? 'in' : 'out']) : 0);
+        if (pebbles()) return void (five.goes ? counts(five.way === 'put' ? 'in' : 'out') : 0);
         if (!mem.tasos) hello(); else if (fooled() > 1) letter(); else tell('tasos', SAY.again);
       },
       granny() { const I = L.IDLE; tell('granny', mem.loaded ? I.paper : mem.letter ? I.pebbles : fooled() > 1 ? I.letter : asked() ? I.three : mem.tasos ? I.silo : near(h, P.tasos.ramp, 16) ? I.tasos : I.toStop); }

@@ -155,16 +155,16 @@ function scribe(g, k, text, x, y, size, most = 0, gap = 0) {
 }
 /** cell(key, w, h, draw) → where a picture of w × h metres is on the sheet, a Vector4 that stays true. draw(g, k): red is ink, green is yellow paint. */
 function createAtlas() {
-  const W = 512, cells = new Map(), canvas = sheet(W, 64), map = new THREE.CanvasTexture(canvas);
+  const W = 512, cells = new Map(), canvas = sheet(W, 16), map = new THREE.CanvasTexture(canvas);
   map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter; map.generateMipmaps = true; map.anisotropy = 4; map.name = 'floor letters';   /* read from the side as well, where it lies nearly flat before the eye */
-  let x = 2, y = 2, row = 0, H = 64, dirty = false, grew = false;
+  let x = 2, y = 2, row = 0, H = 16, dirty = false, grew = false;
   function cell(key, w, h, draw) {
     if (cells.has(key)) return cells.get(key).rect;
     const pw = Math.min(W - 4, Math.ceil(w * PX)), ph = Math.ceil(h * PX);
     if (x + pw + 2 > W) { x = 2; y += row + 4; row = 0; }
     const c = { x, y, w: pw, h: ph, k: pw / w, draw, rect: new THREE.Vector4() };
     cells.set(key, c); x += pw + 4; row = Math.max(row, ph);
-    while (y + row + 2 > H) { H *= 2; grew = true; }
+    if (y + row + 2 > H) { H = Math.ceil((y + row + 2) / 16) * 16; grew = true; }
     for (const o of cells.values()) o.rect.set(o.x / W, 1 - o.y / H, (o.x + o.w) / W, 1 - (o.y + o.h) / H);
     dirty = true;
     return c.rect;
@@ -584,12 +584,12 @@ export function createLook(game, plan) {
       [block(-B / 2 - .08, B / 2 + .08, 0, over - low, -.14, .12, { size: 0 }), '#5b3f63']
     ]));
     const paper = o => game.writing({ on: pillar, face: 0, fine: FINE, ink: INK, ...o }), high = o => paper({ ...o, on: head, at: { ...o.at, y: o.at.y - low } });
-    if (asks) high({ at: { x: 0, y: over + AH / 2 - .02, z: .12 }, w: AW - .14, h: AH - .1, lift: .02, ground: '#fff0c8', draw: p => asks.forEach((l, i) => p.text(l, (AW - .14) / 2, .03 + ROW * (i + .5), { size: side ? .6 : .47, wide: AW - .24 })) });
+    if (asks) high({ at: { x: 0, y: over + AH / 2 - .02, z: .12 }, w: AW - .14, h: AH - .1, lift: .02, ground: '#fff0c8', same: stand.asks, draw: p => asks.forEach((l, i) => p.text(l, (AW - .14) / 2, .03 + ROW * (i + .5), { size: side ? .6 : .47, wide: AW - .24 })) });
     for (const [i, yes, words, off, on, dull] of [[0, 'yes', 'ΝΑΙ', '#24402f', '#8dff9a', '#6f9c7c'], [1, 'no', 'ΟΧΙ', '#4b2230', '#ff7a5c', '#a8707a']]) {
-      const w = o => high({ at: { x: beside(i), y: lamp(i), z: .12 }, w: W, h: T, lift: .02, ...o }), draw = ink => p => p.text(words, W / 2, T / 2, { size: T * .98, ink });
+      const w = o => high({ at: { x: beside(i), y: lamp(i), z: .12 }, w: W, h: T, lift: .02, ...o }), draw = ink => ({ same: `${words} ${ink}`, draw: p => p.text(words, W / 2, T / 2, { size: T * .98, ink }) });
       const aura = new THREE.Mesh(new THREE.PlaneGeometry(W * 2.3, T * 3.4), halo(on));
       aura.position.set(beside(i), lamp(i) - low, .17); aura.renderOrder = 4; head.add(aura);
-      post.tags.push({ yes, off: w({ ground: off, draw: draw(dull) }), on: w({ ground: on, draw: draw(INK) }), aura });
+      post.tags.push({ yes, off: w({ ground: off, ...draw(dull) }), on: w({ ground: on, ...draw(INK) }), aura });
     }
     post.sign = text => {
       if (text === post.text) return;

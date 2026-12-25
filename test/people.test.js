@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import { body, box, circle } from '../src/engine/physics.js';
+import { body, box, circle, move } from '../src/engine/physics.js';
 import { NAMES, POSE, RATE, blank, gait } from '../src/people/poses.js';
 import { LEDGE, clear, footing, free, glide, pace, route, stand } from '../src/people/steer.js';
 import { createActor } from '../src/people/actor.js';
@@ -328,6 +328,23 @@ test('walk into somebody and they give way a little, then go back to their post'
   assert.deepEqual(bumps, ['a']);
   play([a], 6, { x: 5, y: 0, z: 5, moving: false });
   assert.ok(Math.hypot(a.x, a.z) < .02, 'back where it stood');
+});
+
+test('whoever he goes on walking against steps out of his line, at its post or on its way, and is back where it belongs when he has gone. With give 0 it stays', async () => {
+  /* he walks towards x1, z1 as long as he is not there, and is stopped as the physics stops him */
+  const walks = (world, x, z, x1, z1) => { const b = body(x, 0, z), who = { x, y: 0, z }; return Object.assign(() => { const l = Math.hypot(x1 - b.x, z1 - b.z), go = l > .1 ? 1 / l : 0; who.wx = (x1 - b.x) * go; who.wz = (z1 - b.z) * go; b.vx = who.wx * 3; b.vz = who.wz * 3; move(world, b, 1 / 60, 20); return Object.assign(who, { moving: Math.hypot(b.x - who.x, b.z - who.z) * 60 > 1, x: b.x, z: b.z }); }, { b }); };
+  for (const [give, gets] of [[.1, true], [0, false]]) {
+    const world = { solids: [] }, a = createActor({ id: 'a', model: model(), x: 0, z: 0, scene: new THREE.Group(), world, shadow: false, give }), him = walks(world, 0, 1.6, 0, -9);
+    play([a], .9, him); assert.ok(him.b.z > .4 && Math.abs(a.x) < .02, `at first it stands: ${where(a)}, he is at ${him.b.z.toFixed(2)}`);
+    play([a], 2.6, him); assert.equal(him.b.z < -1.4, gets, `give ${give}: he is at ${him.b.z.toFixed(2)}, and it at ${where(a)}`); if (!gets) continue;
+    assert.ok(Math.abs(him.b.x) < .7, `and he has walked straight on, nearly: ${him.b.x.toFixed(2)}`); play([a], 5, { x: 0, y: 0, z: -6, moving: false }); assert.ok(near(a, 0, 0, 0, .05), `at its post again: ${where(a)}`);
+  }
+  /* she tells him something before the box that he has to get to, and cannot step back from him, because the box is behind her */
+  const world = { solids: [box(-.76, .76, -.32, .32, 0, 1)] }, g = createActor({ id: 'g', model: { ...model(), r: .4 }, x: .1, z: .66, scene: new THREE.Group(), world, shadow: false, give: .2 }), him = walks(world, 0, 2.4, 0, .7);
+  g.talk(true); play([g], 4, him); assert.ok(him.b.z < .85 && Math.abs(him.b.x) < .6, `he is at the box: ${him.b.x.toFixed(2)}, ${him.b.z.toFixed(2)}, and she at ${where(g)}`);
+  /* a passage nine tenths wide, and each of them wants to come out where the other came in */
+  const narrow = { solids: [box(-3, 3, .45, .75, 0, 2), box(-3, 3, -.75, -.45, 0, 2), box(-3.3, -3, -9, -.45, 0, 2), box(-3.3, -3, .45, 9, 0, 2), box(3, 3.3, -9, -.45, 0, 2), box(3, 3.3, .45, 9, 0, 2)] }, w = createActor({ id: 'w', model: model(), x: -5, z: 0, scene: new THREE.Group(), world: narrow, shadow: false, give: .2 }), he = walks(narrow, 2.4, 0, -9, 0);
+  let there = null; w.walk(5, 0).then(v => { there = v; }); play([w], 24, he); await null; assert.ok(he.b.x < -5, `he is out: ${he.b.x.toFixed(1)}`); assert.ok(there === true && near(w, 5, 0, 0), `and so is she: ${there}, ${where(w)}`);
 });
 
 test('two who talk stand 1.4 m apart: a step back and no jump. Whoever has a wall behind stays, and its circle keeps him off', () => {
