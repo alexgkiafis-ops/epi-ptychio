@@ -83,9 +83,10 @@ export function createGoal(box, pin, { live = null, sound = () => {}, pad = () =
   /** Is there a box where the arrow would be drawn? At the edge of the screen it may stand a little further along it. */
   function hidden(o, width, height) {
     const at = (x, y) => o.edge ? covered(x - WIDE, y - WIDE, x + WIDE, y + WIDE) : covered(x - WIDE, y - TALL, x + WIDE, y), here = at(o.x, o.y);
-    if (!here) return false;
-    if (o.edge) for (let d = 24; d < 200; d += 24) for (const k of [-d, d]) { const up = Math.abs(Math.cos(o.turn)) > .7, x = up ? o.x : o.x + k, y = up ? o.y + k : o.y; if (x > WIDE && y > WIDE && x < width - WIDE && y < height - WIDE && !at(x, y)) { o.x = x; o.y = y; return false; } }
-    return here !== 'slip';
+    let slip = here === 'slip' ? { x: o.x, y: o.y } : null;   /* the nearest place where nothing but a slip lies: if there is no other */
+    if (here && o.edge) for (let d = 24; d < 200; d += 24) for (const k of [-d, d]) { const up = Math.abs(Math.cos(o.turn)) > .7, x = up ? o.x : o.x + k, y = up ? o.y + k : o.y, on = !(x > WIDE && y > WIDE && x < width - WIDE && y < height - WIDE) || at(x, y); if (!on) { o.x = x; o.y = y; return false; } if (on === 'slip') slip ??= { x, y }; }
+    if (here && slip) Object.assign(o, slip);
+    return !!here && !slip;
   }
   const far = p => !last || !p ? 0 : Math.hypot(p.x - last.x, p.z - last.z);
   return {

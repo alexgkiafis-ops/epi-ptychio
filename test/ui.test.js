@@ -266,6 +266,8 @@ test('under a box there is no arrow: over the thing it is gone, and at the edge 
   /* A slip says that somebody woke up, and is gone after some seconds: meanwhile he still has to know where to go. */
   boxes = []; slips = [[1200, y - 60, 1280, y + 30]]; goal.place(camera, 1280, 720, 0); assert.ok(goal.mark === 'edge' && at()[1] === y2, 'it moves out of its way, as from any box');
   slips = [[1200, 60, 1280, 720]]; goal.place(camera, 1280, 720, 0); assert.deepEqual([goal.mark, at()[1]], ['edge', y], 'and where there is no room it stands on it'); boxes = [[1200, 60, 1280, 720]]; goal.place(camera, 1280, 720, 0); assert.equal(goal.mark, null);
+  /* On the side of a phone the stick is below and the card above, and only a slip lies between them. */
+  boxes = [[1200, 0, 1280, y - 90], [1200, y - 10, 1280, 720]]; slips = [[1200, y - 80, 1280, y + 10]]; goal.place(camera, 1280, 720, 0); assert.ok(goal.mark === 'edge' && at()[1] < y - 27 && at()[1] > y - 73, `between two boxes it stands on the slip: ${goal.mark}, ${at()}, ${y}`);
   boxes = []; slips = [[560, 300, 720, 350]]; goal.put('Πήγαινε στην πόρτα', { x: 0, y: 1.6, z: 0 }); goal.place(camera, 1280, 720, 0); assert.equal(goal.mark, 'seen', 'over the thing itself too');
 });
 
