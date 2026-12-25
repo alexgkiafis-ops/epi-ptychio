@@ -185,7 +185,7 @@ test('what is won before the map of skills is here waits in the save, and counts
   time = 5000; one.save.keep(); t.mock.timers.tick(500);
   /* It is asked for again by itself, less and less often, and one line in the console is enough. */
   t.mock.timers.tick(5000); await calm(); t.mock.timers.tick(5000); await calm(); assert.equal(asked, 2); t.mock.timers.tick(5000); await calm(); assert.equal(asked, 3);
-  assert.equal(errors.mock.callCount(), 1);
+  assert.equal(errors.mock.calls.filter(c => !/ExperimentalWarning/.test(c.arguments[0])).length, 1);   /* Node 22 also warns there that its own mock timers are new */
   const text = one.save.text(), two = open();   /* another day, with a network */
   net = true; told.length = 0;
   assert.equal(await two.p.study('x'), true);

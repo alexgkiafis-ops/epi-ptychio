@@ -8,6 +8,6 @@ max=2G
 if [[ "${1:-}" =~ ^[0-9]+[MG]$ ]]; then max=$1; shift; fi
 if [ "${OS:-}" = Windows_NT ]; then
   exe=$(node "$(dirname "$0")/cap.mjs") || exec "$@"
-  exec "$exe" "$max" "$(cygpath -m "$BASH").exe" -c 'exec "$@"' cap "$@"
+  shell=$(cygpath -m "$BASH"); exec "$exe" "$max" "${shell%.exe}.exe" -c 'exec "$@"' cap "$@"
 fi
 exec systemd-run --user --scope -q -p MemoryMax="$max" -p MemorySwapMax=0 -p OOMPolicy=continue "$@"

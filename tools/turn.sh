@@ -6,7 +6,7 @@
 set -u
 if [ "${OS:-}" = Windows_NT ]; then
   alone=(); if [ "${1:-}" = "--alone" ]; then alone=(--alone); shift; fi
-  exec node "$(dirname "$0")/turn.mjs" "${alone[@]}" "$(cygpath -m "$BASH").exe" -c 'exec "$@"' turn "$@"
+  shell=$(cygpath -m "$BASH"); exec node "$(dirname "$0")/turn.mjs" "${alone[@]}" "${shell%.exe}.exe" -c 'exec "$@"' turn "$@"
 fi
 places="${TMPDIR:-/tmp}/epi-ptychio-turns"; mkdir -p "$places"
 if [ "${1:-}" = "--alone" ]; then
