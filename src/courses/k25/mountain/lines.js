@@ -132,7 +132,7 @@ export const ROPE = {
   },
   help: [PUSHES, 'Στις τρεις τελευταίες θέσεις θέλεις καμπίνες. Πόσα βαρίδια χρειάζονται;'], why: ['Χωρίς τα δύο φώτα το τελεφερίκ δεν ξεκινάει.', 'Το «ΣΚΑΛΑ» το ανάβει άλλη μηχανή. Ρώτησε τον πύργο ποιες λέξεις να δέχεται.'], wait: 'Ο πίνακας της σκάλας είναι δίπλα στο σκονισμένο σχέδιο. Εκεί της γράφεις.'
 };
-/** hello: at the board. With the second line the places 1, 2, 3 light up one after the other. signs: under the last two buttons. wrong: Μήτσος. done: right: the dust is gone, and he takes down what hangs there */
+/** hello: at the board. With the second line the places 1, 2, 3 light up one after the other. signs: under the last two buttons. wrong: Μήτσος. done: right: the dust is gone, and with the first line he takes down what hangs there. The others with both drawings in the picture */
 export const RULE = {
   hello: ['Η μηχανή θέλει να ξέρει ποιες λέξεις έχουν καμπίνα στη σκάλα.', 'Η σκάλα είναι στη θέση 3. Εκεί κρέμεται πάντα το τρίτο από το τέλος.', 'Γράψ’ το με τα σημάδια του τηλέγραφου: το τρίτο από το τέλος είναι a.'], signs: { '(a ∪ b)': 'ή a ή b', '*': 'όσες φορές θέλεις' },
   wrong: {
@@ -140,7 +140,7 @@ export const RULE = {
     fromStart: 'Μέτρησες από την αρχή. Για τη σκάλα μετράμε από το τέλος.', three: 'Έτσι βγαίνουν μόνο λέξεις με τρία γράμματα. Μπροστά μπορεί να είναι όσα θέλεις.', otherShort: 'Αυτή έχει λιγότερα από τρία γράμματα. Στη σκάλα δεν κρέμεται τίποτα.', otherWeight: 'Σε αυτή τη λέξη, στη σκάλα κρέμεται βαρίδι, b.', otherMissing: 'Αυτή έχει a στη σκάλα, αλλά δεν βγαίνει από όσα έγραψες.'
   },
   help: { second: 'Πρώτα ό,τι θέλεις, όσες φορές θέλεις. Μετά a, και μετά δύο ό,τι να ’ναι.', third: 'Πάμε μαζί: (a ∪ b), *, a, (a ∪ b), (a ∪ b).' },
-  done: [['granny', 'Αυτές οι λέξεις έχουν κανονική έκφραση. Άρα είναι κανονική γλώσσα.'], ['granny', 'Ό,τι χτίζει μια γραμματική, το ελέγχει κάποιο αυτόματο στοίβας. Και ανάποδα.'], ['granny', 'Άρα και οι κανονικές γλώσσες είναι χωρίς συμφραζόμενα: απλώς δεν χρειάζονται τη στοίβα.'], ['mitsos', 'Τα ξεκρεμάω, να τα διαβάσει κι αυτή από την αρχή.']]
+  done: [['mitsos', 'Δουλεύει! Τα ξεκρεμάω, να τα διαβάσει κι αυτή από την αρχή.'], ['granny', 'Αυτές οι λέξεις έχουν κανονική έκφραση. Άρα είναι κανονική γλώσσα.'], ['granny', 'Ό,τι χτίζει μια γραμματική, το ελέγχει κάποιο αυτόματο στοίβας. Και ανάποδα.'], ['granny', 'Άρα και οι κανονικές γλώσσες είναι χωρίς συμφραζόμενα: απλώς δεν χρειάζονται τη στοίβα.']]
 };
 /** help: grandma, if he does not find it. done: after ROPE.sees.both. first: Ελευθερία, as long as the lamps are not both on. paper, written: before her paper and after it */
 export const BOTH = {

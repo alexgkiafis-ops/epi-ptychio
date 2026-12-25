@@ -7,7 +7,7 @@
    the machines    C = lay(createStacker(game, settle(CARGO, room.floors.cargo), { y, pile, … }), 'cargo'): C.feed(letter), C.unfeed(), C.put(word). D = lay(createMany(game, settle(LADDER, room.floors.stairs), …), 'stairs'):
                    D.lamps([…]), the circles where the word has led its lanterns. D lies under the dust and is still until mem.lamp. In the same frame the lamps: lamps(row, mem.lamp) of play.js → room.lamp(name, on)
    what he sees    When nothing has been hung for about two seconds: Μήτσος says lines.ROPE.sees[rope(row, mem.lamp).row] of check.js. Not the same one twice in a row, and never while something is on its way.
-                   'ready' and 'both' come at once, and are what the station waits for
+                   'ready' and 'both' come at once, and are what the station waits for. talk.mitsos(), asked again: the row of what hangs there, and if nothing does T.again, or T.wait once he has said T.why
 
    createRope      T = lines.ROPE. He hangs first, and is told afterwards what is missing
      mitsos=1      talk.mitsos(), or he comes within 4 m of him: T.hello, with its last line the lamp and the drawing with the stack → did('mitsos', 1). Until then nothing can be hung
@@ -21,8 +21,8 @@
      writing       E at P.rule «Γράψε»: on room.rule he writes a, b, (a ∪ b), * with buttons and with keys, as at the telegraph (plain/wire.js, plain/wire-text.js). T.signs stands under the last two buttons. After every sign
                    keepText(mem, 'stairs', text), keep(). The last button hands it to stairs(text) of check.js → { ok, row, word }
      wrong         the word it goes wrong on is written under what he wrote. Μήτσος T.wrong[row]. n = ctx.wrong('ladder'): the second time grandma after him T.help.second, from the third on T.help.third
-     lamp          right: act(): the dust goes from the drawing, it comes to life. T.done (a list with who says it), and with its last line Μήτσος takes down what hangs there: await room.rope.off() until it is empty. Then, written at
-                   once: keepText(mem, 'row', ''), did('lamp')
+     lamp          right: act(): the dust goes from the drawing, it comes to life. T.done (a list with who says it): with its first line Μήτσος takes down what hangs there, room.rope.off() until it is
+                   empty, and grandma's have both drawings in the picture. Written at once: keepText(mem, 'row', ''), did('lamp')
      goal          GOAL.rule(mem, { there }): there: he stands at the board, or writes     people   granny: P.granny.rule     view   the board while he writes
 
    createBoth      T = lines.BOTH. The same rope, and both machines read it

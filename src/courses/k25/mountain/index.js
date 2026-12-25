@@ -16,8 +16,8 @@
                                                      goal, everybody else says() of play.js. Whoever still has a paper for him (WAITS of play.js) is asked by the station that the paper belongs to,
                                                      whoever's turn it is by then: talk.stavros() of createCrossing, talk.eleftheria() of createBoth
      people() → { granny: P.granny.ground, despo: … }   where they are to be now (a point, with way: the corners before it, if they are not to go straight; seat: so high he sits there), while this station has its
-                                                     turn. They go there on their own feet. Grandma: beside him ('beside', as if she were not named) until he is near that place, and then there.
-                                                     Whoever is not named is where the frame has him (homes() below)
+                                                     turn. They go there on their own feet. Whoever is not named is where the frame has him: homes() below, and for most of it that will do. Grandma: beside
+                                                     him ('beside') until he is near her place, and then there
      view() → a machine | a picture | null           the picture while he is at work: something that was laid (its own .frame), { from, at, across } or a function of the width and height of the screen, always the
                                                      same object for the same picture. ctx.on(machine) says whether he is on it
      insist(barrier) → true                          he pushes against something that is shut (BARRIERS of lines.js has their names), and the station has said something about it itself. Otherwise the pigeon has
@@ -70,7 +70,7 @@ import { clear as wideOpen, shut } from '../class/eyes.js';
 import { SEATS } from '../class/seats.js';
 import { createRide } from '../land/ride.js';
 import * as L from './lines.js';
-import { GOAL, STATIONS, WAITS, after, barrier, keepText, lit, next, says, stands, steady, turn } from './play.js';
+import { FOLK, GOAL, STATIONS, WAITS, after, barrier, keepText, lit, next, says, stands, steady, turn } from './play.js';
 import { createRoom } from './room.js';
 
 const near = (a, b, r) => !!a && !!b && Math.hypot(a.x - b.x, a.z - b.z) < r, E = Math.PI / 2;
@@ -322,9 +322,9 @@ export function createPlace(game) {
   const STONE = { on: true }, HOME = { mitsos: P.mitsos.deck ?? P.mitsos, eleftheria: { seat: .45, ...P.bench ?? P.eleftheria?.deck } };
   /** Where everybody is when no station says anything else. */
   const homes = () => {
-    const { ground = 0, step = 0 } = mem, { despo = {}, stavros = {}, driver = {} } = P;
+    const { ground = 0, step = 0 } = mem, { granny: hers, despo = {}, stavros = {}, driver = {} } = P;
     return {
-      granny: 'beside', driver: !mem.met || mem.letter ? driver.platform : mem.blocked ? driver.pile : driver.gate, despo: !mem.letter ? despo.ravine : ground < 4 ? despo.ground : mem.crossed ? despo.far : despo.board,
+      granny: { pile: mem.blocked ? hers.pile : hers.gate, ground: mem.letter ? hers.ground : hers.ravine, crane: step === 1 && !mem.gap ? hers.ravine : hers.board, crossing: mem.crossed ? hers.far : null, rope: mem.mitsos ? hers.deck : null, rule: hers.rule, both: hers.deck, leave: hers.ladder }[id] ?? 'beside', driver: !mem.met || mem.letter ? driver.platform : mem.blocked ? driver.pile : driver.gate, despo: !mem.letter ? despo.ravine : ground < 4 ? despo.ground : mem.crossed ? despo.far : despo.board,
       stavros: !step ? STONE : step < 3 ? stavros.bank ?? stavros.down : stavros.step, ...HOME
     };
   };
@@ -428,7 +428,7 @@ export function createPlace(game) {
   /* ---------- The place ---------- */
   let glint = 0;
   /** Where he goes on, station by station: the points of the place, and a step back from them, so that he sees what it is about. */
-  const AT = () => { const p = { pile: mem.blocked ? P.drawing : null, ground: mem.letter ? P.signS : P.edge, crane: mem.step === 1 && !mem.gap ? P.edge : P.board, crossing: mem.crossed ? P.far : P.edge, rope: mem.mitsos ? P.shelfB : P.far, rule: P.rule, both: P.shelfB, leave: P.ladder }[id]; if (!p) return null; const yaw = p.yaw ?? -E; return { x: p.x - Math.sin(yaw) * 1.2, y: p.y ?? 0, z: p.z - Math.cos(yaw) * 1.2, yaw }; };
+  const AT = () => { const road = { x: 37.4, y: 0, z: 1.4, yaw: -E }, p = { pile: mem.blocked ? P.drawing : null, ground: mem.letter ? P.signS : road, crane: mem.step === 1 && !mem.gap ? road : P.board, crossing: mem.crossed ? P.far : P.edge, rope: mem.mitsos ? P.shelfB : P.far, rule: P.rule, both: P.shelfB, leave: P.ladder }[id]; if (!p) return null; const yaw = p.yaw ?? -E; return { x: p.x - Math.sin(yaw) * 1.2, y: p.y ?? 0, z: p.z - Math.cos(yaw) * 1.2, yaw }; };   /* road: behind the wagonette, as long as it stands at the edge */
   return {
     scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' },
     spawn(from) { const p = from === 'k25/plain' ? null : from === 'k25/plateau' ? P.ladder : AT(); return p ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, look: p.yaw } : room.spawn; },
@@ -452,7 +452,7 @@ export function createPlace(game) {
       for (const [k, s] of Object.entries(S)) s.update?.(dt, time, who, k === id);
       move(); walks.update(dt); camera(dt); goal(dt);
       /* Whoever and whatever is too far to be made out is not drawn: from the deck one sees the whole quarry. */
-      for (const a of Object.values(WHO)) if (a?.model?.root) { const { root, line } = a.model, up = Math.abs(a.y - h.y); root.visible = near(a, h, (root.visible ? 58 : 54) - up); if (line) line.visible = near(a, h, line.visible ? 27 : 25); }   /* further away an outline is thinner than a dot */
+      for (const [who, a] of Object.entries(WHO)) if (!FOLK.includes(who)) { const { root, line } = a.model, up = Math.abs(a.y - h.y); root.visible = near(a, h, (root.visible ? 58 : 54) - up); line.visible = near(a, h, line.visible ? 27 : 25); }   /* further away an outline is thinner than a dot. Those who work here life.js looks after */
       for (const t of laid) { const p = middle(t); t.group.visible = !p || near(p, h, t.group.visible ? 58 : 54); }
       if ((glint -= dt) < 0) { glint = 4; for (const [b, [, p]] of Object.entries(BOOKS)) if (p && !hasBook(game, b) && near(p, h, 7)) game.sound('glint', { x: p.x, z: p.z, far: 3 }); }
     },
