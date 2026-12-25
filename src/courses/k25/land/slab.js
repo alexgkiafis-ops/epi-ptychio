@@ -8,7 +8,8 @@
      slab.stop()                when he leaves the place: the chalk is put down, and whatever the board does by itself is over at once
        x, z     the middle of the slate, on the ground. face: where it looks. It takes SIZE: 5.2 m along, 1.7 m deep (1.1 m of it behind the slate), 4.6 m high, and SIZE.before metres before it have to be free: there he
                 stands, and the camera
-       beside   { x, z }: the middle of something behind it that he is to see while he writes (the opening of the bridge). It comes into the picture on its side of the slate
+       beside   { x, z }: the middle of something behind it that he is to see while he writes (the opening of the bridge). It comes into the picture on its side of the slate. A phone held upright has
+                no room for it
        heads    two words over what is left of the arrow and over what is right of it, as long as the lines leave room for them (the first step). Without it there are none
 
      slab.set({ lines, letters }, { now })   the whole board, at most MOST_LINES. lines: [{ left: 'S', body: null (nothing yet) | [] (ε) | ['a', 'S', 'b'], open }…]. open: he may write there, or write it anew.

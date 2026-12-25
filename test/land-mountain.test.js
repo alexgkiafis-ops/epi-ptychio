@@ -142,7 +142,7 @@ test('the line that is to blame comes first, and is not to blame any more once h
 
 test('nobody writes while the crane works', () => {
   const { r, said, type } = sit(PAIRS); r.write(); type('a');
-  r.lock(); assert.equal(r.pen, null); assert.deepEqual(said, [{ line: 0, body: ['a'], was: null }], 'what he had written stands'); assert.equal(r.write(), false); assert.equal(r.write(1), false); assert.equal(r.opens, 0); assert.equal(r.next(), null);
+  r.lock(); assert.equal(r.pen, null); assert.deepEqual(said, [{ line: 0, body: ['a'], was: null }], 'what he had written stands'); assert.equal(r.write(), false); assert.equal(r.write(1), false); assert.equal(r.opens, 0); assert.equal(r.next(), 1, 'what is still to be done does not depend on it');
   r.lock(false); assert.equal(r.write(), true); assert.equal(r.pen, 0, 'and then he goes on where he was');
 });
 
@@ -316,7 +316,7 @@ test('whoever leaves while he writes: the line stands, is told, and nothing of t
 });
 
 test('as soon as the board is shut its keys are the game’s, so that a film can have them', async () => {
-  const f = await at(PAIRS), { g, slab } = f; await f.sits(); await f.press('KeyA'); slab.lock(); assert.equal(f.keys, null); assert.equal(f.hung, null); const film = { KeyE() {} }; f.game.keys(film); await g.run(.5); assert.equal(f.keys, film); assert.equal(g.offered(), null); assert.equal(slab.next(), null);
+  const f = await at(PAIRS), { g, slab } = f; await f.sits(); await f.press('KeyA'); slab.lock(); assert.equal(f.keys, null); assert.equal(f.hung, null); const film = { KeyE() {} }; f.game.keys(film); await g.run(.5); assert.equal(f.keys, film); assert.equal(g.offered(), null);
   slab.lock(false); await g.run(.7); assert.equal(g.offered(), 'crane-slab'); g.leave();
 });
 

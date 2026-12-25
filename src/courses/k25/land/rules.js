@@ -7,7 +7,7 @@
        lines          the same list as it is now      letters      missing   how many open lines have nothing after the arrow yet      opens   how many lines he may write now
        write(line)    the pen goes to this line. Without a line to the one that is to blame, the one that is asked for (hint), the one he put it down at in the middle, the first with nothing in it, the first
                       that is open. write(null): the pen is put down
-       next()         the line that something is still to be done with: to blame, asked for, or open with nothing in it. Otherwise null
+       next()         the line that something is still to be done with: to blame, asked for, or open with nothing in it. Otherwise null. As missing, it says so also while nobody may write (lock)
        pen            the line it is at, or null      cell   the place of the next sign: 0 is the first after the arrow. An ε gives way to it
        can(sign)      may this sign come next? ε only where there is nothing yet, and no more than MOST signs in a line
        sign('a')  unsign()    one more, one less      whole   there is something in the line, so that it may be finished
@@ -24,7 +24,7 @@ const same = (a, b) => a === b || !!a && !!b && a.join('\n') === b.join('\n'), c
 
 export function createRules({ on = {} } = {}) {
   let rows = [], letters = [], pen = null, was = null, locked = false, bad = null, asked = null, half = null;   /* half: he has changed this line, and put the pen down before he was done with it */
-  const changed = () => { on.changed?.(); return true; }, open = i => !locked && !!rows[i]?.open, any = f => { const i = rows.findIndex((_, i) => open(i) && f(rows[i], i)); return i < 0 ? null : i; };
+  const changed = () => { on.changed?.(); return true; }, his = i => !!rows[i]?.open, open = i => !locked && his(i), any = f => { const i = rows.findIndex((r, i) => his(i) && f(r)); return i < 0 ? null : i; };
 
   function set({ lines = [], letters: signs = letters } = {}) {
     const old = rows[half];
@@ -44,8 +44,8 @@ export function createRules({ on = {} } = {}) {
     if (asked === line) asked = null;
     on.write?.({ line, body: body && [...body], was: before });
   }
-  const next = () => open(bad) ? bad : open(asked) ? asked : any(r => r.body === null);
-  function write(line = open(bad) || open(asked) || !open(half) ? next() ?? any(() => true) : half) {
+  const next = () => his(bad) ? bad : his(asked) ? asked : any(r => r.body === null);
+  function write(line = his(bad) || his(asked) || !his(half) ? next() ?? any(() => true) : half) {
     if (line === null) { const had = pen !== null; leave(); return had; }
     if (!open(line)) return false;
     if (pen === line) return true;
