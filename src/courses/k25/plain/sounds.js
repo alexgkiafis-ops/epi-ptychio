@@ -14,6 +14,7 @@
 import { RATE, TAU, crackle, creak, filter, finish, hit, hz, latch, loop, mix, noise, note, ring, shape, sine, sweep, takes, tape, thump, whoosh } from '../../../audio/kit.js';
 import { piece } from '../../../audio/score.js';
 import { LOOPS as EVENING, EFFECTS as COAST, FLOOR, LOUD as COAST_LOUD } from '../coast/sounds.js';
+import { chords, theme, under } from '../land/theme.js';
 
 const QUARTER = RATE / 4, puff = (len, f, q, fall, seed) => shape(filter(noise(len, seed), 'band', f, q), hit(.004, fall)), clink = (f, g = 1, fall = .16) => ring(.3, [[f, .6 * g, fall], [f * 2.33, .4 * g, fall * .6], [f * 4.4, .2 * g, fall * .3]], .0008);
 /** Air through pipes, all at once. */
@@ -90,15 +91,19 @@ export const SCORE = piece({
       second: 'F#4:4 | G4:4 | F#4:4 | E4:4 | F#4:4 | G4:4 | E4:4 | F#4:4' },
     B: { chords: 'Bm | G | D | A | G | D | A | D',
       tune: 'r:1 F#5:1 A5:1.5 F#5:.5 | G5:1 D5:1 B4:2 | r:1 D5:1 A5:1.5 F#5:.5 | E5:3 r:1 | G5:1 D5:1 A5:1 G5:1 | F#5:1 D5:1 A4:2 | E5:1 A4:1 D5:1 E5:1 | D5:3 r:1',
-      second: 'D5:4 | D5:4 | A4:4 | A4:4 | B4:4 | A4:4 | E4:4 | F#4:4' }
+      second: 'D5:4 | D5:4 | A4:4 | A4:4 | B4:4 | A4:4 | E4:4 | F#4:4' },
+    /* Once in a minute and a half the flute rests and only calls three times. From the moment the train runs somebody on it hums the tune of the country (land/theme.js) there, over the beat of
+       its wheels. The flute has a tune of its own that ends on the D: together with it this one would come home */
+    C: { chords: chords(), home: theme({ up: -12 }), second: under(),
+      tune: 'r:4 | r:2 E5:.5 G5:1.5 | r:4 | r:4 | r:2 D5:.5 G5:1.5 | r:2 E5:.5 A5:1.5 | r:4 | r:4' }
   },
-  form: 'A B',
+  form: 'A B A C',
   layers: {
-    calm: { tune: 'flute', chords: 'guitar broken', bass: { play: 'bass slow', loud: .7 } },
+    calm: { loud: .91, tune: 'flute', chords: 'guitar broken', bass: { play: 'bass slow', loud: .7 } },
     signal: { loud: .45, second: 'accordion' },
     board: { loud: .5, chords: 'guitar off', drums: { play: 'shaker', loud: .6 } },
     switch: { loud: .5, bass: 'bass walk', drums: { play: 'clock', loud: .6 } },
     mills: { loud: .5, second: 'santouri' },
-    train: { loud: .55, chords: 'accordion rolling', drums: { kick: 'x.x.x.x.', hat: 'xoxoxoxo' } }
+    train: { loud: .55, chords: 'accordion rolling', drums: { kick: 'x.x.x.x.', hat: 'xoxoxoxo' }, home: { play: 'clarinet', loud: .95 } }
   }
 });

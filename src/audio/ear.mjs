@@ -27,6 +27,7 @@ export function strays(s) {
   s.crew.forEach((c, p) => {
     if (c.kind !== 'tune' && c.kind !== 'line') return;
     const list = s.notes.filter(n => n.p === p && n.pan === c.pan);
+    if (list.every(n => n.n === list[0].n)) return;   /* one note that is held under everything: an ison goes with every chord */
     list.forEach((n, i) => {
       const next = list[i + 1], fits = m => under(s, m.t).tones.includes(m.n % 12);
       if (n.t % s.bar > .01 || fits(n) || next && Math.abs(next.n - n.n) <= 2 && next.t - n.t <= 1.5 && fits(next)) return;

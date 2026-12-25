@@ -2,7 +2,7 @@
    Nothing is heard before the player's first click or key, because browsers do not allow it.
 
      play(name, { x, z, far, gain, rate, delay })   an effect: of the place if it has one with that name, or of everybody (effects.js).
-                                             x, z: where it comes from. far: metres at which it is half as loud. delay: seconds until it
+                                             x, z: where it comes from. far: metres at which it is half as loud, else as the place says (FAR), else 7. delay: seconds until it
                                              sounds, to the thousandth, for a row of notes that is asked for in one go
      place(sounds | null) → Promise          the player is somewhere else. sounds: its sounds.js. The promise is kept when all of it is made
      mood(name)                              which layer of the music plays: 'yard', 'inside', 'silence', or a layer of the place. And which air,
@@ -64,7 +64,7 @@ export function createAudio() {
   const news = {
     /* The worker says it, and not sweep(): until then it may still lend them to another place. */
     gone(p, { loops, band }, _, file) { delete shelves[file]; for (const l of loops) delete shelves.loops[l]; for (const i of band) delete shelves.band[i]; },
-    as(p, { name, of, as, loud, pc }, _, file) { (shelves[file] ??= {})[name] = shelves[of][as].map(t => ({ ...t, loud, pc })); },
+    as(p, { name, of, as, loud, pc, far }, _, file) { (shelves[file] ??= {})[name] = shelves[of][as].map(t => ({ ...t, loud, pc, far })); },
     place(p, about) { p.about = about; for (const t of about.trouble) console.warn(`${p.file}: ${t}`); },
     /* The same piece in two places is one object, so the music goes on from the one to the other. */
     score(p, score) { p.score = Object.values(places).find(q => q.score?.id === score.id)?.score ?? score; },
@@ -80,7 +80,7 @@ export function createAudio() {
     const buffer = new AudioBuffer({ length: x.length, sampleRate: rate, numberOfChannels: more.right ? 2 : 1 }), list = (shelves[shelf] ??= {})[name] ??= [];
     buffer.copyToChannel(x, 0);
     if (more.right) buffer.copyToChannel(more.right, 1);
-    list.push({ key, buffer, loop: more.loop, loud: more.loud ?? 1, pc: more.pc, duck: more.duck });
+    list.push({ key, buffer, loop: more.loop, loud: more.loud ?? 1, pc: more.pc, far: more.far, duck: more.duck });
     if (more.last) list.full = true;
   }
   let shop = null, begun = 0;
@@ -179,7 +179,7 @@ export function createAudio() {
     if (k === l.k) k = (k + 1) % list.length;
     l.k = k;
     const [take, tuned] = inKey(list, k), many = list.length > 1 && take.pc === undefined, [soft, quick] = SHADES[name]?.(o) ?? [1, 1];
-    const right = o.x === undefined || o.foot !== undefined, h = right ? { gain: 1, pan: o.foot === undefined ? 0 : o.foot ? .14 : -.14 } : ear.heard(o, o.far ?? 7);
+    const right = o.x === undefined || o.foot !== undefined, h = right ? { gain: 1, pan: o.foot === undefined ? 0 : o.foot ? .14 : -.14 } : ear.heard(o, o.far ?? take.far ?? 7);
     if (take.duck) music.duck(...take.duck, wait);
     if (name === 'slip') { const mop = find('mop'); if (mop) strike(mop[0].buffer, mop[0].loud, 1, .2, far.in, wait + .55); }
     strike(take.buffer, (o.gain ?? 1) * take.loud * h.gain * soft, (o.rate ?? 1) * tuned * quick * (many ? .95 + Math.random() * .1 : 1), h.pan, right ? near.in : far.in, wait);

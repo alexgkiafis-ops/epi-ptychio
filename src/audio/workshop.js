@@ -1,10 +1,10 @@
 /* Makes every sound before it is needed, the most urgent first, and brings all of them to the same loudness. It runs in the background
    (worker.js), so the game never waits for it, or between frames where there are no workers (audio.js).
 
-   What comes out: [shelf, name, key, rate, samples, more]. more: { right (second channel), loop, loud, pc (it is in a key), last }
+   What comes out: [shelf, name, key, rate, samples, more]. more: { right (second channel), loop, loud, pc (it is in a key), far (metres at which it is half as loud), last }
      effects  name → takes      band  instrument → pitches      loops  name      voices, throats  name → vowels
      and for a place, by its file: ['place', file, about]  [file, name, …]  ['score', file, piece]  ['done', file]  ['whole'] (every common sound is here)  ['fault', file, message]
-              ['as', file, { name, of, as, loud, pc }]   its sound `name` is the one called `as` that the file `of` has already
+              ['as', file, { name, of, as, loud, pc, far }]   its sound `name` is the one called `as` that the file `of` has already
               ['gone', file, { loops, band }]            after ['forget', file]: this file, and these loops and instruments, have nobody left */
 import { FIRST as BAND_FIRST, YARD as BAND_YARD } from './band.js';
 import { BIG, cues } from './cues.js';
@@ -138,12 +138,12 @@ const levelled = new Map();
 /* And so may they share a loop. It is called after the first file that asked for it. */
 const loopNames = new WeakMap(), loopName = (file, name, own) => { if (!(name in own)) return name; if (!loopNames.has(own[name])) loopNames.set(own[name], `${file} ${name}`); return loopNames.get(own[name]); };
 /** The sounds of a place: its module is sounds.js, as docs/sound.md describes it. */
-export function* place(file, { EFFECTS: mine = {}, LOUD: loud = {}, TUNED: tuned = [], LOOPS: own = {}, AIR: around = null, SCORE = null }, made = empty()) {
+export function* place(file, { EFFECTS: mine = {}, LOUD: loud = {}, FAR: far = {}, TUNED: tuned = [], LOOPS: own = {}, AIR: around = null, SCORE = null }, made = empty()) {
   const beds = around ? list(around.beds ?? []).map(b => typeof b === 'string' ? { name: b } : b) : [], trouble = [];
   let about = { air: around && { ...around, beds: beds.map(b => ({ ...b, loop: loopName(file, b.name, own) })) }, music: !!SCORE, trouble };
   try { structuredClone(about); } catch { about = { ...about, air: null }; trouble.push('AIR has to be plain data, without functions'); }
   for (const { name } of beds) if (!(name in own) && !(name in LOOPS)) trouble.push(`AIR: there is no bed «${name}». There are: ${[...Object.keys(own), ...Object.keys(LOOPS)].join(' ')}`);
-  for (const [what, names] of [['LOUD', Object.keys(loud)], ['TUNED', tuned]]) for (const n of names) if (!(n in mine)) trouble.push(`${what} has «${n}», which is not in EFFECTS`);
+  for (const [what, names] of [['LOUD', Object.keys(loud)], ['FAR', Object.keys(far)], ['TUNED', tuned]]) for (const n of names) if (!(n in mine)) trouble.push(`${what} has «${n}», which is not in EFFECTS`);
   const use = id => { if (!made.users.has(id)) made.users.set(id, new Set()); made.users.get(id).add(file); }, band = [...new Set(SCORE?.notes.map(n => n.i))];
   for (const { name } of beds) if (!YARD_LOOPS.includes(name) || name in own) use('loops ' + loopName(file, name, own));
   for (const i of band) if (!BAND_FIRST.includes(i)) use('band ' + i);
@@ -151,7 +151,7 @@ export function* place(file, { EFFECTS: mine = {}, LOUD: loud = {}, TUNED: tuned
   const faulty = (what, e) => ['fault', file, `${what}: ${e.message}`];
   for (const [name, make] of Object.entries(mine)) {
     /* From 1 on, how loud it is changes nothing in the sound itself: see rounded(). */
-    const more = { loud: loud[name] ?? 1, pc: tuned.includes(name) ? 2 : undefined }, edge = Math.min(1, more.loud), twin = made.twins.get(make)?.find(t => t.edge === edge);
+    const more = { loud: loud[name] ?? 1, pc: tuned.includes(name) ? 2 : undefined, far: far[name] }, edge = Math.min(1, more.loud), twin = made.twins.get(make)?.find(t => t.edge === edge);
     if (twin) { const [of, as] = twin.at[0]; twin.at.push([file, name]); yield ['as', file, { name, of, as, ...more }]; continue; }
     let takes;
     try { takes = rounded(list(make()).map(x => tidy(x)), more.loud); } catch (e) { yield faulty(`EFFECTS.${name}`, e); continue; }

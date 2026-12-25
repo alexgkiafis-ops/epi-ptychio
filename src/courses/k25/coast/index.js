@@ -998,7 +998,7 @@ export function createPlace(game) {
       for (let t = 0; t < 2 && !up; t += .05) { eyes.ink = Math.min(eyes.ink, 1 - soft(t / 2)); await s.wait(.05); }
       if (!up) { chalk = null; wideOpen(); game.region?.(); while (!up) await s.wait(.05); }
       const left = eyes.ink;   /* whoever gets up at once takes the last of the chalk with him */
-      s.look(null, { secs: .55 }); game.sound('step-grass', h);
+      s.look(null, { secs: .55 }); game.sound('step-grass', h); game.audio.layer('calm', 1, 8);
       await s.wait(.35, k => { eyes.ink = left * (1 - k); });
     } finally { removeEventListener('keydown', wants); removeEventListener('pointerdown', wants); chalk = null; wideOpen(); lying = false; h.freeze(false); mem.seen = true; keep(); }
   }, { free: true });
@@ -1130,13 +1130,14 @@ export function createPlace(game) {
       lamp = 'locked'; help = area = post = frameOn = shown = saying = begun = speaker = shutAt = null; counts.clear(); leans = soaked = 0; dry = []; then = {};
       room.turnstile({ open: false, now: true }); room.print('');
       dress(); dressLight(); dressTolls(); dressFani(); hums(.01); shows = bye = null;
-      for (const [layer, on] of [['turnstile', walked() > 5], ['lamp', mem.lamp], ['bridge', mem.bridge]]) game.audio.layer(layer, on ? 1 : 0, .05);
+      const lies = (wakes || mem.hill === 'new' && !mem.seen) && h.x > 70;   /* he wakes up in the grass: only the wind and the sea until he gets up, and then the music comes by and by (rise) */
+      for (const [layer, on] of [['calm', !lies], ['turnstile', walked() > 5], ['lamp', mem.lamp], ['bridge', mem.bridge]]) game.audio.layer(layer, on ? 1 : 0, .05);
       game.audio.bed('beam', mem.lamp ? 1 : 0, .05);
       if (mem.lamp && argyris) { argyris.remove(); argyris = null; }
       if (mem.sheet) leaves();
       if (mem.lamp) game.rescue('argyris'); if (mem.sheet) game.rescue('arrow');   /* whoever left before they had finished talking. Nothing happens the second time */
       enter(place()); move(true);
-      if ((wakes || mem.hill === 'new' && !mem.seen) && h.x > 70) rise(); else if (eyes.open < 1) setTimeout(() => openEyes(1.6), 280);
+      if (lies) rise(); else if (eyes.open < 1) setTimeout(() => openEyes(1.6), 280);
     },
     stop() { visit++; walks.part(granny); walks.clear(); wet.stop(); if (soaked) h.freeze(false); if (walkOn) leaveWalk(); for (const f of floors) f.drop?.(); game.panel(null); game.frame(null); ui.removeAttribute('data-crowd'); game.audio.layer('calm', null); ring(false); },
     /** Only the machine that is not finished yet, and he stands beside it. What lives stays alive. */

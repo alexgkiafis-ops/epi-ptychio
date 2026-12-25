@@ -5,7 +5,8 @@
    key, at the new tempo, a cymbal swells, and the new piece begins on the beat. The old one goes on until the new one can be played.
 
      play(piece)            another one (yard.js, score.js). Without it, the yard's
-     set(mood)              which layers are heard: a mood of the yard ('yard', 'inside', 'silence') or a layer of the piece
+     set(mood)              which layers are heard: a mood of the yard ('yard', 'inside', 'silence') or a layer of the piece. A piece of a place is heard whatever the mood is called: 'silence'
+                            there only means that the place does not want the music of the classroom while its own is being made. To silence it: layer(name, 0)
      layer(name, v, secs)   one layer by hand, 0 to 1, until the next piece      near(v)   how close the door of the course is
      chord()                what the music stands on right now: { root, minor } or null      key   of the whole piece
      beat                   { at: beats since the piece began, secs: seconds in a beat, bar: beats in a bar } or null, always the same object
@@ -72,9 +73,11 @@ export function createMusic(ctx, mixer, band, home = YARD) {
     }
   }
 
+  /* Only the piece of the yard knows silence */
+  const hushed = () => mood === 'silence' && !!on.score.mix;
   /* How much of each layer should be heard now */
   function wants(d) {
-    const { mix, layers } = d.score, out = mix ? mix(mood, near) : Object.fromEntries(Object.entries(layers).map(([name, l]) => [name, mood === 'silence' ? 0 : mood in layers ? +(name === mood) : l.on]));
+    const { mix, layers } = d.score, out = mix ? mix(mood, near) : Object.fromEntries(Object.entries(layers).map(([name, l]) => [name, mood in layers ? +(name === mood) : l.on]));
     for (const [name, l] of Object.entries(d.layers)) if (l.by !== null) out[name] = l.by;
     return out;
   }
@@ -146,7 +149,7 @@ export function createMusic(ctx, mixer, band, home = YARD) {
     get piece() { return on.score.name; }, get coming() { return coming?.score.name ?? null; }, get leaving() { return leaving.length; },
     get key() { return on.score.key; },
     get beat() {
-      if (off || on.zero === null || mood === 'silence') return null;
+      if (off || on.zero === null || hushed()) return null;
       count.secs = on.score.beat; count.bar = on.score.bar; count.at = (ctx.currentTime - (ctx.outputLatency || 0) - on.zero) / count.secs;
       return count;
     },
@@ -188,7 +191,7 @@ export function createMusic(ctx, mixer, band, home = YARD) {
       const now = ctx.currentTime;
       if (coming && ready(coming)) cross(now);
       if (leaving.length) leaving = leaving.filter(d => { if (now < d.ends) { write(d, now, Math.min(ahead, .3)); return true; } close(d); return false; });
-      if (on.zero === null) { if (mood === 'silence' || !ready(on)) return; on.zero = now + .9; }
+      if (on.zero === null) { if (hushed() || !ready(on)) return; on.zero = now + .9; }
       write(on, now, ahead);
     }
   };

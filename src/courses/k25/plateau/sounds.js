@@ -4,11 +4,12 @@
      lamps     2 s: ten lamps, one after the other along the road                  unlock  the padlock of the switch      shelf  a ribbon slides into its place
      signal    a door would open for this word: two glass notes up                 gate    3 s: the bars of the great gate, and the bronze of the inner door
      glint telescope question print   as on the coast
-   Music: thin, with glass. calm from the start, and a layer for each thing that works again: archive lights wall gate. search: the tick of the machine of the
-   lights, as long as it has not stopped. By itself: wind. */
+   Music: thin, with glass: the tune of the country at half its pace. calm from the start, and a layer for each thing that works again: archive lights wall gate. search: the
+   tick of the machine of the lights, as long as it has not stopped. By itself: wind. */
 import { creak, filter, finish, hz, latch, mix, noise, note, ring, shape, tape, takes, thump, whoosh } from '../../../audio/kit.js';
 import { piece } from '../../../audio/score.js';
 import { EFFECTS as COAST, FLOOR, LOUD as COAST_LOUD } from '../coast/sounds.js';
+import { chords, theme } from '../land/theme.js';
 
 const glass = (m, secs = 1.2, g = 1) => ring(secs, [[hz(m), g, secs * .45], [hz(m) * 2.76, .3 * g, secs * .2], [hz(m) * 5.4, .1 * g, secs * .08]], .002);
 const breath = (len, f, q, seed) => shape(filter(noise(len, seed), 'band', f, q), t => Math.min(1, t / (len * .3)) * Math.max(0, 1 - t / len));
@@ -29,18 +30,18 @@ export const EFFECTS = {
 export const LOUD = { ...FLOOR.LOUD, ...of(COAST_LOUD, shared), tick: .4, rub: .6, pencil: .6, tarp: .8, lamps: 1, unlock: .8, shelf: .7, signal: .7, gate: 1.2 };
 export const AIR = { echo: .26, beds: [{ name: 'wind', loud: .7 }] };
 
-/* Few notes, far from each other, over a chord that hardly moves. The tune is the one of the coast, half as fast. */
+/* Thin air: the tune of the country (land/theme.js) at half its pace on glass, each note far from the next, over chords that hardly move. T is the tune, which stops before its end. In B
+   the santouri looks elsewhere and comes back to the same E. So it never arrives here either. */
 export const SCORE = piece({
   name: 'plateau', key: 'D', tempo: 66,
   parts: {
-    A: { chords: 'D | G | Bm | A | D | G | A | D',
-      tune: 'A4:2 D5:2 | B4:3 r:1 | F#5:2 D5:2 | E5:3 r:1 | A4:2 F#5:2 | D5:3 r:1 | E5:2 A4:2 | D5:3 r:1',
-      second: 'r:2 F#5:2 | r:2 G5:2 | r:2 B4:2 | r:2 A4:2 | r:2 A5:2 | r:2 G5:2 | r:2 E5:2 | r:2 F#5:2' },
-    B: { chords: 'Bm | G | D | A | Bm | G | A | D',
-      tune: 'F#5:3 r:1 | D5:2 B4:2 | A4:3 r:1 | E5:2 C#5:2 | D5:3 r:1 | G5:2 D5:2 | E5:2 A4:2 | D5:3 r:1',
-      second: 'D5:4 | B4:4 | F#4:4 | E4:4 | D5:4 | B4:4 | E4:4 | F#4:4' }
+    T: { chords: chords({ slow: 2 }), tune: theme({ slow: 2 }),
+      second: 'r:2 F#5:2 | r:4 | r:4 | r:2 G5:2 | r:2 F#5:2 | r:4 | r:4 | r:4 | r:2 G5:2 | r:2 D5:2 | r:2 E5:2 | r:2 C5:2 | r:4 | r:2 G5:2 | r:4 | r:2 G4:2' },
+    B: { chords: 'Bm | G | D | Am | Bm | G | Am | C',
+      tune: 'F#5:3 r:1 | D5:2 B4:2 | A4:3 r:1 | E5:3 r:1 | D5:3 r:1 | G5:2 D5:2 | E5:2 C5:2 | E5:3 r:1',
+      second: 'D5:4 | B4:4 | F#4:4 | E4:4 | D5:4 | B4:4 | A4:4 | G4:4' }
   },
-  form: 'A B',
+  form: 'T B',
   layers: {
     calm: { tune: 'santouri', bass: { play: 'bass slow', loud: .6 } },
     search: { loud: .4, drums: { play: 'clock', loud: .7 } },

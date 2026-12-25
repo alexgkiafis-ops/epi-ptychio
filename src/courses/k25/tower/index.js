@@ -358,7 +358,7 @@ export async function createPlace(game) {
       }).then(() => tell('granny', DAFNI.sun)).then(() => mem.night || movie('sunset', async s => {
     film = 'Ο ήλιος δύει'; room.lamp('unknown', false); room.lamp('yes', true); game.sound('yes', P.unknown ?? P.hook);
     s.look(SHOTS.sun, { secs: 1.4 });
-    night = Math.max(night, .001); game.audio.layer('whole', 1, 6); game.sound('sunset'); await s.wait(4.5); await s.look(null);
+    night = Math.max(night, .001); for (const l of ['high', 'lamp']) game.audio.layer(l, 0, .4); game.sound('sunset', { delay: .3 }); await s.wait(4.8); for (const l of ['high', 'lamp', 'whole']) game.audio.layer(l, 1, 6); await s.look(null);
     film = null;
     mem.night = true; shared.lit = { ...shared.lit, sun: true }; keep(); game.rescue('sink'); game.award('sunset');
     after('granny', DAFNI.night);

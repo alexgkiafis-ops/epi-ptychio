@@ -244,6 +244,12 @@ test('what two places share is made once, and goes when the last of them does', 
   assert.deepEqual([...new Set(kinds(make('a', { EFFECTS: { door }, AIR, LOOPS, SCORE })))], ['place a', 'a door', 'loops', 'band', 'score a', 'done a']);
 });
 
+test('a place says how far its sounds carry, and that it says so of sounds it has', () => {
+  const door = () => thump(190, .1, 1), made = { pulses: {}, loops: new Set(), twins: new Map(), users: new Map() }, first = [...place('a', { EFFECTS: { door, key: () => latch(1) }, FAR: { door: 18 } }, made)];
+  assert.deepEqual(first.filter(i => i[0] === 'a').map(i => [i[1], i[5].far]), [['door', 18], ['key', undefined]]);
+  const second = [...place('b', { EFFECTS: { gate: door }, FAR: { gate: 30, wall: 9 } }, made)]; assert.equal(second[1][2].far, 30, 'also of one that is lent'); assert.match(second[0][2].trouble.join(), /FAR has «wall», which is not in EFFECTS/);
+});
+
 test('audio: the workshop waits for the first picture, and places left long ago are let go', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const sent = [], shops = [], was = { Worker: globalThis.Worker, AudioBuffer: globalThis.AudioBuffer };
@@ -293,6 +299,11 @@ test('music: a change of piece leaves out what has not been made yet', t => {
   assert.ok(music.piece === 'yard' && played.includes('swell') && played.includes('timpani'));
   music.set('inside'); run(4);
   assert.ok(!played.includes('celesta'), 'half an instrument is none');
+  /* All regions say 'silence', because they do not want the classroom's music. Their own is heard all the same, from the start and by itself */
+  music.play(next); music.set('silence'); played.length = 0; run(4);
+  assert.ok(music.piece === 'next' && played.includes('clarinet') && music.beat); music.layer('a', 0, .1); run(1); played.length = 0; run(3); assert.deepEqual(played, [], 'silent only when a hand turns it down');
+  music.play(null); music.set('silence'); played.length = 0; run(4);
+  assert.ok(!played.length && music.beat === null, 'a place without music of its own is silent');
 });
 
 /** Everything a sounds.js brings, without the instruments. */

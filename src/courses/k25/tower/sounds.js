@@ -9,16 +9,23 @@
                    lay-a    a piece of ribbon, or a word, lies in its place
                    blame    this plate is to be changed. Nobody is told off
    LAMPS           lit      a word lights up on the board       third   the third lamp: a warm chord that opens (3 s)         mark   something is hung up or screwed on
-   THE END         sunset   9 s: the sun goes under           boat   a rope is let go, the oars       splash
+   THE END         sunset   9 s: the sun goes under. The clarinet that has asked all the way asks once more, and the tune of the country comes home: its last note, the D, at 3.4 s
+                   boat   a rope is let go, the oars       splash
    What does not stop   wires   all the wires of the country together, one chord. From the third lamp on: game.audio.bed('wires', 0, 3)
-   The music       high     from the start: slow, few notes      lamp  after the third lamp     whole   from the sunset on: the tune of the coast comes back over it
-                   game.audio.layer('lamp', 1, 4), game.audio.layer('whole', 1, 6). At start() for what is already so: (…, 1, .05) */
-import { RATE, TAU, crackle, creak, filter, finish, hit, hz, latch, loop, mallet, mix, noise, ring, shape, sine, splash, sweep, takes, tape, thump, whoosh } from '../../../audio/kit.js';
+   The music       high     from the start: a clarinet alone, two bars of the tune of the country and a long silence      lamp  after the third lamp: a flute goes on with it
+                   whole    after the sunset: all of it with the band of the village, and its last note
+                   game.audio.layer('lamp', 1, 4). At the sunset nobody plays while it is heard: high and lamp to 0 (.4 s), game.sound('sunset'), and five seconds later high, lamp and
+                   whole to 1 (6 s). At start() for what is already so: (…, 1, .05) */
+import { RATE, TAU, crackle, creak, drone, filter, finish, hit, hz, latch, loop, mallet, mix, noise, note, ring, shape, sine, splash, sweep, takes, tape, thump, whoosh } from '../../../audio/kit.js';
 import { piece } from '../../../audio/score.js';
 import { FLOOR, EFFECTS as COAST, LOUD as COAST_LOUD } from '../coast/sounds.js';
+import { NOTES, chords, theme } from '../land/theme.js';
 
 const QUARTER = RATE / 4, puff = (len, f, q, fall, seed) => shape(filter(noise(len, seed), 'band', f, q), hit(.0008, fall));
 const chord = (secs, notes, fall, soft = .01) => { const x = tape(secs); for (const [m, g, at = 0] of notes) mix(x, ring(secs - at, [[hz(m), g, fall], [hz(m) * 2, g * .4, fall * .6], [hz(m) * 3.01, g * .12, fall * .3]], soft), .7, at); return x; };
+
+/** The clarinet of the band on one note, as long as it is wanted. fade: seconds in which it goes */
+const reed = (m, secs, fade) => { const [rate, x] = drone('clarinet', m), n = x.length; return shape(tape(secs).map((_, i) => { const p = i * rate / RATE % n, q = p | 0; return x[q] + (x[(q + 1) % n] - x[q]) * (p - q); }), t => Math.min(1, t / .045) * Math.min(1, (secs - t) / fade)); };
 
 export const EFFECTS = {
   ...Object.fromEntries(['lift', 'back', 'mark', 'blame', 'flip', 'yes', 'no', 'shine'].map(n => [n, FLOOR.EFFECTS[n]])), glint: COAST.glint, book: COAST.book, 'open-book': COAST['open-book'], pencil: COAST.pencil, telescope: COAST.telescope, boat: COAST.boat, gull: COAST.gull, lap: COAST.lap, 'step-bronze': COAST['step-bronze'],
@@ -33,7 +40,17 @@ export const EFFECTS = {
   cloth: () => { const x = tape(1.1); mix(x, shape(sweep(noise(.9, 4), 'band', t => 1700 - 1100 * t, .7), t => Math.min(1, t / .06) * Math.exp(-t * 3.2))); mix(x, whoosh(.7, 240, 1100, 7), .8); mix(x, thump(85, .2, 3), .5, .62); return finish(x, .6, .004, .1); },
   lit: () => takes(2, k => { const x = mallet(74 + 5 * (k - 1), .5, 'glass', k); mix(x, latch(k), .3); return finish(x, .5, .0005, .1); }),
   third: () => { const x = chord(3.2, [[50, .9], [57, .7, .1], [62, .7, .2], [66, .6, .32], [69, .5, .45], [74, .4, .6]], 2.8, .03); mix(x, latch(3), .6); mix(x, whoosh(1, 300, 2600, 8), .2); return finish(x, .7, .001, .6); },
-  sunset: () => { const n = 9, x = tape(n); for (const [m, g, at] of [[38, .8, 0], [50, .8, .3], [57, .7, 1.2], [62, .7, 2.4], [66, .6, 3.6], [69, .5, 4.6], [74, .4, 5.6]]) mix(x, shape(ring(n - at, [[hz(m), g, 6], [hz(m) * 2, g * .3, 4]], .5), t => Math.min(1, (n - at - t) / 1.6)), .6, at); mix(x, shape(filter(noise(n, 5), 'low', 420, .7), t => Math.sin(Math.PI * t / n) ** 2), .5); return finish(x, .7, .05, 1.4); },
+  /* The sun goes under. The clarinet asks as it always has, over an open fifth, and over a C where the tune waits. Then it has its D: everything is D major at once, from the bottom up */
+  sunset: () => {
+    const n = 9, x = tape(n), last = NOTES.slice(-5), beat = .8, at = i => .2 + (last[i].t - last[0].t) * beat, home = at(4), pad = (m, g, from, to, soft) => mix(x, shape(ring(to - from, [[hz(m), g, 18], [hz(m) * 2, g * .3, 10]], soft), t => Math.min(1, (to - from - t) / 1.6)), .45, from);
+    for (const [m, g] of [[38, .8], [50, .8], [57, .6]]) pad(m, g, 0, n, .15);
+    for (const m of [60, 67]) pad(m, .6, at(3), home + .5, .3);
+    for (const [m, g, late] of [[50, .5, 0], [62, .7, .02], [66, .6, .05], [69, .5, .09], [81, .22, .3], [86, .16, .5]]) pad(m, g, home + late, n, .25);
+    last.forEach((a, i) => { const to = i < 4 ? at(i + 1) + .05 : n - .3; mix(x, reed(a.n, to - at(i), i === 4 ? 2.6 : .12), .95, at(i)); });
+    for (const [m, late] of [[62, 0], [69, .1], [74, .2], [78, .3]]) mix(x, note('santouri', m, 1.9), .42, home + late);
+    mix(x, shape(filter(noise(n, 5), 'low', 420, .7), t => Math.sin(Math.PI * t / n) ** 2), .5);
+    return finish(x, .7, .01, 1.2);
+  },
   splash: () => takes(2, k => finish(splash(1, k), .6, .002, .2)),
   rope: () => finish(creak(.8, 22, 60, 5), .5, .01, .1)
 };
@@ -60,21 +77,20 @@ export const AIR = {
 };
 
 /* ---------- Music ---------- */
-/* The first four notes of the coast, A D F# E, at half the speed and with much room between them, in B minor. When the sun goes down it is in D again. */
+/* The tune of the country (land/theme.js), and nobody to play it with. high: one clarinet asks, two bars long, waits half a minute, asks the next two, and nothing stands under it but the wires.
+   lamp: a flute goes on with the three bars that follow, and stops where the tune always stops. whole: the band of the village comes back with all of it, chords and bass under it for the first
+   time, and in the eighth bar the clarinet and the flute are there too, and all three have the D. Only here, and only after the sun has set. */
+const HOME = chords({ whole: true }), ALL = theme({ whole: true }), END = theme({ bars: [8], whole: true }), ON = theme({ bars: [5, 6, 7] });
 export const SCORE = piece({
   name: 'tower', key: 'D', tempo: 66,
   parts: {
-    A: { chords: 'Bm | G | D | Asus4 | Bm | G | Em | Asus4',
-      tune: 'B4:1 D5:1 F#5:2 | D5:3 r:1 | r:1 F#5:1 A4:2 | D5:2 A4:2 | B4:1 D5:1 F#5:1 A5:1 | G5:3 r:1 | G5:1 F#5:1 E5:2 | D5:2 A4:1 r:1',
-      second: 'D5:4 | D5:4 | F#5:4 | E5:4 | D5:4 | B4:4 | E5:4 | D5:4' },
-    B: { chords: 'D | C | G | D | Bm | G | Asus4 | D',
-      tune: 'r:.5 A4:.5 D5:.5 F#5:.5 E5:1 D5:1 | r:.5 G4:.5 C5:.5 E5:.5 D5:1 C5:1 | r:.5 B4:.5 D5:.5 G5:.5 E5:1 D5:1 | A4:3 r:1 | r:.5 B4:.5 D5:.5 F#5:.5 A5:1 F#5:1 | G5:1.5 E5:.5 D5:1 B4:1 | D5:2 E5:2 | D5:3 r:1',
-      second: 'F#5:4 | E5:4 | D5:4 | F#5:4 | F#5:4 | D5:4 | E5:4 | F#5:4' }
+    A: { chords: HOME, few: theme({ bars: [1, 2] }), more: ON, home: ALL, end: END },
+    B: { chords: HOME, few: theme({ bars: [3, 4] }), more: ON, home: ALL, end: END }
   },
-  form: 'A A B',
+  form: 'A B',
   layers: {
-    high: { chords: 'strings hold', bass: { play: 'bass slow', loud: .6 }, tune: { play: 'santouri', loud: .7 } },
-    lamp: { loud: .55, chords: 'guitar broken', second: 'flute' },
-    whole: { loud: .6, tune: { play: 'bouzouki', only: 'B', pan: .3 }, chords: 'marimba 1...5.3.', drums: 'folk' }
+    high: { loud: .7, few: 'clarinet' },
+    lamp: { loud: .6, more: 'flute' },
+    whole: { loud: 1.15, home: { play: 'santouri', loud: 1.5 }, end: 'clarinet', end2: 'flute', chords: 'guitar broken', chords2: { play: 'strings hold', loud: .7 }, bass: { play: 'bass slow', loud: .7 } }
   }
 });

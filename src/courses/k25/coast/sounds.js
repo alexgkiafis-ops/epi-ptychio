@@ -38,6 +38,7 @@
 import { RATE, TAU, crackle, creak, filter, finish, hit, hz, latch, loop, mallet, mix, noise, note, ring, run, shape, sine, splash, step, sweep, takes, tape, thump, whoosh } from '../../../audio/kit.js';
 import { piece } from '../../../audio/score.js';
 import { EFFECTS as DOOR, LOUD as DOOR_LOUD } from '../yard/sounds.js';
+import { chords, theme, under } from '../land/theme.js';
 
 const HALF = RATE / 2, QUARTER = RATE / 4, A3 = hz(57), D5 = hz(74);
 const puff = (len, f, q, fall, seed) => shape(filter(noise(len, seed), 'band', f, q), hit(.0008, fall));
@@ -183,7 +184,7 @@ Object.assign(EFFECTS, {
   no: () => { const x = tape(1.15); mix(x, mallet(74, .55, 'soft', 1), .9); mix(x, mallet(69, .9, 'soft', 2), 1, .16); mix(x, mallet(57, .8, 'soft', 3), .4, .16); return finish(x, .6, .004, .25); }
 });
 /* The end of a long note, under the sea and the music, is heard by nobody and weighs as much as its beginning: 45 dB down it is over. */
-const brief = x => { const top = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0) / 180, end = Math.min(x.length, x.findLastIndex(v => Math.abs(v) > top) + 1), fade = Math.min(end, .06 * RATE); for (let i = 0; i < fade; i++) x[end - 1 - i] *= i / fade; return x.slice(0, end); };
+export const brief = x => { const top = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0) / 180, end = Math.min(x.length, x.findLastIndex(v => Math.abs(v) > top) + 1), fade = Math.min(end, .06 * RATE); for (let i = 0; i < fade; i++) x[end - 1 - i] *= i / fade; return x.slice(0, end); };
 for (const [name, make] of Object.entries(EFFECTS)) EFFECTS[name] = () => [make()].flat().map(brief);
 /* What the coast shares with others: the same functions, so nothing is made twice */
 Object.assign(EFFECTS, { pencil: DOOR.pencil, needles: DOOR.needles, bag: DOOR.bag });
@@ -262,11 +263,15 @@ export const SCORE = piece({
       second: 'G5:4 | F#5:4 | G5:4 | G5:4 | E5:4 | F#5:4 | E5:4 | E5:4' },
     C: { chords: 'D | D | Am | Am | C | G | D | D',
       tune: 'r:4 | r:2 A5:.5 F#5:.5 D5:1 | r:4 | r:2 A5:.5 E5:.5 C5:1 | r:4 | r:2 B4:.5 D5:.5 G5:1 | F#5:3 r:1 | r:2.5 A4:.5 B4:.5 D5:.5',
-      second: 'A5:3 F#5:1 | D5:4 | E5:3 G5:1 | E5:4 | G5:3 E5:1 | D5:4 | F#5:4 | D5:4' }
+      second: 'A5:3 F#5:1 | D5:4 | E5:3 G5:1 | E5:4 | G5:3 E5:1 | D5:4 | F#5:4 | D5:4' },
+    /* Every other time, once in three minutes, the quiet part belongs to the tune of the country (land/theme.js): somebody hums it an octave lower, the santouri only answers where he
+       takes a breath, and he stops before the end */
+    H: { chords: chords(), home: theme({ up: -12 }), second: under({ up: 12 }),
+      tune: 'r:4 | r:2 G5:.5 E5:.5 C5:1 | r:4 | r:4 | r:2 B4:.5 D5:.5 G5:1 | r:2 A5:.5 E5:.5 C5:1 | r:4 | r:4' }
   },
-  form: 'A B A C',
+  form: 'A B A H A B A C',
   layers: {
-    calm: { tune: 'santouri', chords: 'guitar broken', bass: { play: 'bass slow', loud: .7 } },
+    calm: { tune: 'santouri', chords: 'guitar broken', bass: { play: 'bass slow', loud: .7 }, home: { play: 'clarinet', loud: .7 } },
     turnstile: { loud: .5, chords: 'marimba 1...5.3.', drums: { play: 'clock', loud: .6 } },
     lamp: { loud: .6, second: 'flute', chords: 'strings hold' },
     bridge: { loud: .55, tune: { play: 'bouzouki', only: 'A B', pan: .3 }, bass: 'bass walk', chords: 'lute off', drums: 'folk' }
