@@ -52,6 +52,7 @@
 | 37 | «the area distance where things actually start to spawn is kinda short as an effect things can look lower quality overall» | ανοιχτό (25/12, 23:48): οι αποστάσεις ήταν μία για όλους, για να αντέχουν οι αδύναμοι υπολογιστές. Τώρα θα εξαρτώνται από το τι μπορεί ο καθένας (ChatGPT, branch `reach`) |
 | 38 | «at the right side of the gate after the bridge there is a random floating log there», «there is one on the left side too» | έκλεισε στο `joined` (25/12, 23:48): ήταν ο πρώτος πάσσαλος του φράχτη, και τα ξύλα του τα έκρυβε ο πύργος της γέφυρας. Τώρα ο φράχτης τελειώνει πάνω στον πύργο |
 | 39 | «ledder on a tower is just floating blocks, stuff like that are what make the world look off» | ανοιχτό (25/12, 23:48): το ChatGPT περπατάει όλο τον κόσμο και διορθώνει ό,τι αιωρείται ή διαλύεται από μακριά (branch `mend`) |
+| 40 | «there supposed to be a little mole with a boat there thats what the low quality shape shows when looking from afar but there is none», «more than one of those I see two from afar» | ανοιχτό (26/12, 00:00): από το χωριό φαίνονται δύο προβλήτες με καλύβες και βάρκες, και στον Κάμπο δεν υπήρχε καμία. Χτίζονται αληθινές, με τον καπετάνιο και την καπετάνισσα (ChatGPT, branch `shore`). Και γενικά: ό,τι φαίνεται από μακριά πρέπει να υπάρχει και από κοντά (`mend`) |
 
 ## 25/12/2026, τι βρήκαν τρεις δοκιμαστές στην έκδοση που παίζουν οι φίλοι
 
