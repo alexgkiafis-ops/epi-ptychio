@@ -16,6 +16,7 @@
      turn(mem)            the station that has its turn
      STEPS[station]       what mem gets there, piece by piece, in the order in which it happens. With the last piece the station is over. A station may write several at once, but never a later one alone
      before(station, n)   all of mem for somebody who begins with it, or who has done n pieces of it: for tests and tools          after(mem, piece)   mem with that piece as well (it only grows)
+     next(mem)            the piece that comes now, as STEPS has it: for a station that nobody has built yet, and for tools
      stands(mem)          how the place stands, for index.js to put it there at once: { cart, sacks: { wagon, pile, cart }, bridge, open, hold, ground, row, lamps }, in the words of room.js
      lamps(row, works)    { balance, stairs }: the two lamps for what hangs on the rope. works: the machine for the ladder does
      lit(mem)             what this region lights in game.shared.lit: bridge as soon as it stands, cable as soon as both lamps have burned
@@ -62,6 +63,8 @@ export function before(station, n = 0) {
   const i = STATIONS.indexOf(station);
   return [...STATIONS.slice(0, i).flatMap(s => STEPS[s]), ...STEPS[station].slice(0, n)].reduce(after, {});
 }
+const holds = (mem, piece) => Object.entries(piece).every(([k, v]) => typeof v === 'number' ? (mem[k] ?? 0) >= v : v.text !== undefined ? mem[k]?.text === v.text : typeof v === 'object' ? Object.keys(v).every(who => mem[k]?.[who]) : !!mem[k]);
+export const next = mem => STEPS[turn(mem)].find(piece => !holds(mem, piece)) ?? null;
 
 /* ---------- How the place stands ---------- */
 /** What is built of the bridge after each step of the board. A capital hangs where stones are missing (room.bridge.put). */
