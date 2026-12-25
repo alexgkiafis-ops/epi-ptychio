@@ -96,6 +96,12 @@ test('it begins at the >, and begins again there', () => {
   f.go(9, 2); f.go(0, 2); f.start(); assert.equal(f.count('ready'), 1); f.plate('b'); f.go(2, 1.5); f.go(0, 1.2); f.start(); assert.equal(f.count('ready'), 2); assert.equal(f.walk.reading.word, '');
   f.plate('b'); f.plate('a'); f.end(); assert.equal(f.last('end').word, 'ba'); f.plate('b'); assert.equal(f.count('step'), 3, 'when it is over nothing is read'); f.start(); assert.equal(f.count('ready'), 3);
 });
+test('whoever goes away has done with his word: he does not end it when he comes over the end of the line later, from somewhere else', () => {
+  for (const t of ['a*', '(ba)*', 'b*a*']) {
+    const f = walker(t), { box, nodes, end } = f.net, e = nodes[end]; f.start(); f.go(0, -3); assert.equal(f.walk.reading.ready, false, `${t}: away, on the other side of its train`); f.go(e.x, -3); f.go(e.x, 0); f.go(e.x, 3); assert.equal(f.count('end'), 0, t); assert.equal(f.next(), nodes[f.net.start], 'and he is sent to the beginning');
+    f.start(); f.go(1, box.y1 + 1); f.start(); f.end(); assert.equal(f.last('end').word, '', `${t}: a step aside is no way out`);
+  }
+});
 test('nobody is ever stuck, and he is never told to go where he cannot', () => {
   /* past the first plate: the end is not reached, and he is sent back to it */
   const f = walker('ba'); f.start(); f.go(1, -1.2); f.go(6.5, -1.2); f.plate('a'); assert.equal(f.count('step'), 0); assert.equal(f.last('wrong').got, 'a'); f.end(); assert.equal(f.count('end'), 0); assert.deepEqual(f.next(), f.net.edges.find(e => e.letter === 'b').plate);

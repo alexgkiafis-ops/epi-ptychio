@@ -12,12 +12,12 @@ import { LETTER, SEP19_1B } from './papers.js';
 import { GOAL } from './play.js';
 import { SACK, fooling, fools, hint, verdict } from './silo-count.js';
 
-const FIVE = 5, WHEAT = 9;   /* the sacks he counts with pebbles · how many lie in the wagon for somebody who comes back */
+const FIVE = 5, WHEAT = 9, HEARS = 5.5, NEXT = { x: -78.2, z: 7.4 };   /* the sacks he counts with pebbles · how many lie in the wagon for somebody who comes back · metres to Tasos while he tells what has happened · the sack that goes next */
 
 /* ---------- Pictures ---------- */
 const lies = (w, h) => w > h && h < 480, small = () => innerWidth < innerHeight || lies(innerWidth, innerHeight);   /* a phone on its side · a phone */
-/* LEFT: the one that was left behind, and the post that says ΝΑΙ. HAND: Tasos at the ramp. RAMP: only the ramp, for a screen where it is small while he walks. HALF: the row, small, beside a paper. */
-const LEFT = (w, h) => w < h ? { from: { x: -90, y: 5.4, z: 22 }, at: { x: -84.1, y: 1.4, z: 9.3 }, across: 12 } : lies(w, h) ? { from: { x: -88.9, y: 5, z: 20.8 }, at: { x: -86.5, y: 1, z: 9.6 }, across: 12 } : { from: { x: -85.6, y: 4.2, z: 18.8 }, at: { x: -83.4, y: 1.5, z: 9.6 }, across: 13 };
+/* SAYS: the post that says ΝΑΙ. HAND: the sack that was left, and Tasos beside it at the ramp. RAMP: only the ramp, for a screen where it is small while he walks. HALF: the row, small, beside a paper. */
+const SAYS = { from: { x: -86.4, y: 3.2, z: 18 }, at: { x: -87.6, y: 1.5, z: 12.8 }, across: 5 };
 const HAND = { from: { x: -80.6, y: 4.2, z: 12.6 }, at: { x: -78, y: 2, z: 7 }, across: 5 }, RAMP = (w, h) => ({ from: { x: -81.5, y: 4.6, z: 14 }, at: { x: -80, y: lies(w, h) ? 2.7 : 1.9, z: 8 }, across: 6.6 });
 const HALF = (w, h) => { const half = w > h && !lies(w, h), x = half ? -98.7 : -86; return { from: { x, y: 18, z: 36.4 }, at: { x, y: 1, z: 15.6 }, across: half ? 46 : 25 }; };
 /* BOX: the pigeon from the side, so that one sees the pebbles go over, and the sacks behind it. MILLS: he walks off along the line, and then all three of them. */
@@ -47,7 +47,7 @@ function sacks(name) {
 export function createSilo(ctx) {
   const { game, mem, shared, room, P, WHO, hero: h, lines: L, keep, tell, act, film, exam, lay, on, near, panel, button, word, busy, talking, leaves, walks } = ctx, SAY = L.SILO, { ramp } = room;
   const fooled = () => mem.fooled ?? 0, open = () => mem.tasos > 0 && fooled() < 2, there = () => room.train.at === 'stop' && !room.train.moving;
-  let mine = false, greets = false, taught = false, telling = false, works = false;   /* taught: Tasos has said what the letters are here, and grandma what he is to do. telling: what happened at the end of a word is being told. works: the machine loads the train by itself, or has done it */
+  let mine = false, greets = false, heard = 0, taught = false, telling = false, works = false;   /* heard: how much of what has happened Tasos has told. taught: Tasos has said what the letters are here, and grandma what he is to do. telling: what happened at the end of a word is being told. works: the machine loads the train by itself, or has done it */
 
   /* ================ The sacks ================ */
   /* What he does with the letters is done with sacks. They need longer than he does: moves is kept when all of them lie where they belong, and nothing new comes before what is left has been cleared. */
@@ -108,9 +108,15 @@ export function createSilo(ctx) {
   /* ================ Tasos ================ */
   /** The train has come. The machine loads it by itself, with the word that fools it, and says ΝΑΙ. */
   function loads() { works = true; ramp.wagon(0); C.run(fooling(2), { each: sack }).then(() => moves).then(() => { works = 'done'; }); }
-  function hello() {
+  /** What he does with the sack that is next at the ramp. null: nothing */
+  const does = pose => { WHO.tasos?.pose(pose ?? 'idle'); WHO.tasos?.look(pose ? NEXT : null); };
+  /** He shows what has happened, there where it happened. Whoever goes away in the middle hears the rest when he comes back. */
+  async function hello() {
     greets = true; mem.atStop = true; keep();
-    tell('tasos', SAY.hello, { shows: [null, null, LEFT, HAND], between: i => { WHO.tasos?.pose(i === 2 ? 'point' : 'idle'); if (i === 3) sack('b'); } }).then(() => { greets = false; mem.tasos = 1; keep(); blank(); });
+    const shows = [null, SAYS, HAND, HAND], from = heard;
+    await tell('tasos', SAY.hello.slice(from), { shows: shows.slice(from), still: () => near(WHO.tasos, h, HEARS), between() { const i = heard++; does(i === 2 ? 'point' : null); if (i === 3) sack('b'); } });
+    greets = false; does(null); if (heard < SAY.hello.length) return;
+    mem.tasos = 1; keep(); blank();
   }
   async function letter() {
     mem.tasos = 2; keep(); chalk(true, fooling(C.upto));
@@ -123,7 +129,8 @@ export function createSilo(ctx) {
   }
 
   /* ---------- The pebbles ---------- */
-  /* Five more come down, and he puts a pebble into the box for each. Then they go into the wagon, and he takes one out for each. Nobody holds him, and nothing goes on without him. */
+  /* Five more come down, and he puts a pebble into the box for each. Then they go into the wagon, and he takes one out for each. Each sack waits for the pebble of the one before it: one sees what is
+     counted. Nobody holds him. */
   const begin = () => ({ way: 'put', said: false, goes: false, on: false, there: 0, done: 0 });   /* there: so many have come down, or have gone in. done: so many pebbles he has moved */
   let five = begin();
   /** Held upright a phone has no room for Tasos beside the box: while he speaks one looks over to him, and to the sacks. */
@@ -131,13 +138,13 @@ export function createSilo(ctx) {
   const pebbles = () => mem.letter && !mem.loaded;
   function count() {
     const f = five, down = f.way === 'put';
-    if (!f.said) { if (!talking() && !busy() && near(h, P.pebbles, 7)) { f.said = true; clears(); if (down) room.pebbles(0); counts(down ? 'in' : 'out').then(() => { f.goes = true; }); } return; }
+    if (!f.said) { if (!talking() && !busy() && near(h, P.pebbles, 7)) { f.said = true; if (down) { clears(); room.pebbles(0); } counts(down ? 'in' : 'out').then(() => { f.goes = true; }); } return; }
     if (!f.goes) return;
     if (f.done === FIVE) {
       if (down) { five = { ...begin(), way: 'take' }; return; }
       f.goes = false; counts('done').then(() => { mem.loaded = true; keep(); }); return;
     }
-    if (!f.on && f.there < FIVE && f.there - f.done < 2 && near(h, P.pebbles, 7)) { f.on = true; after(async () => { await (down ? ramp.down() : ramp.load()); f.there++; f.on = false; }); }
+    if (!f.on && f.there === f.done && near(h, P.pebbles, 7)) { f.on = true; after(async () => { if (!down) does('hold'); await (down ? ramp.down() : ramp.load()); if (!down) does(null); f.there++; f.on = false; }); }
   }
   function pebble() { const f = five; f.done++; room.pebbles(f.way === 'put' ? f.done : FIVE - f.done); }
 
@@ -173,7 +180,7 @@ export function createSilo(ctx) {
       mine = turn; if (!mine) return;
       if (!mem.tasos) {
         if (!works && there()) loads();
-        if (works === 'done' && !greets && !busy() && !talking() && near(h, WHO.tasos, 5)) hello();
+        if (works === 'done' && !greets && !busy() && !talking() && near(h, WHO.tasos, 4.5)) hello();
         return;
       }
       if (pebbles()) count();
@@ -183,7 +190,7 @@ export function createSilo(ctx) {
       if (!busy()) { if (C.reading) { if (here) hang(); else { C.rest(); blank(); C.hint(null); panel(null); clears(); } } else if (here && !telling && !asked()) fresh(); }
     },
     load() {
-      greets = telling = taught = false; rights = 0; last = ''; five = begin(); moves = cleared = Promise.resolve(); works = mem.lamp ? 'done' : false;
+      greets = telling = taught = false; heard = rights = 0; last = ''; five = begin(); moves = cleared = Promise.resolve(); works = mem.lamp ? 'done' : false;
       C.rest(); C.load(JSON.stringify({ upto: mem.upto ?? 2 })); C.may(null); C.hint(null); blank(); room.pebbles(0);
       const left = mem.lamp && !mem.tasos; ramp.put(left ? 1 : 0); ramp.wagon(!mem.lamp ? 0 : mem.loaded ? WHEAT + FIVE : WHEAT); if (left) { C.light('yes'); C.lamp('0'); }
     },

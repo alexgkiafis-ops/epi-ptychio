@@ -11,16 +11,17 @@ import { createRails } from '../land/rails.js';
 import { picture } from '../land/track.js';
 import { july } from './papers.js';
 import { GOAL, keepText } from './play.js';
-import { SHORT, SIGNS, half, may, next, reply, tidy } from './wire-text.js';
+import { SHORT, SIGNS, half, hint, may, next, reply, tidy } from './wire-text.js';
 
-const W = -Math.PI / 2;
-/** x, z: where its > lies. tilt: the crane of the station turns right behind whoever reads the first one, so its lens looks down more steeply, and stands over the line and not in the crane. */
-export const YARD = [{ sign: 'ba', x: 24, z: -2.7, tilt: 1.2 }, { sign: 'a ∪ b', x: 36.4, z: -2.5 }, { sign: 'a*', x: 24, z: -12.9 }, { sign: '(ba)*', x: 35.6, z: -12.9 }], FIFTH = { x: 25.8, z: -24.4, fit: 17.4, tall: 6.4 };
+/** x, z: where its > lies. tilt: how steeply its lens looks down, if not as usual. The crane of the station turns right behind whoever reads the first one: its lens stands over the line and not in the crane. */
+export const YARD = [{ sign: 'ba', x: 24, z: -4.2, tilt: 1.2 }, { sign: 'a ∪ b', x: 36.4, z: -3 }, { sign: 'a*', x: 24, z: -13.6 }, { sign: '(ba)*', x: 35.6, z: -13.6 }], FIFTH = { x: 23.4, z: -24.4, fit: 17.4, tall: 6.4 };
 const star = sign => sign.includes('*'), spaced = text => text.replace(/∪/g, ' ∪ ');
 const lies = (w, h) => w > h && h < 480;   /* a phone on its side */
 /* What one is shown while somebody speaks of it: the arm that says whether a train may leave, and the four lines with their boards, from so high up that the crane is before none of them. */
 const ARM = { from: { x: 22, y: 3.2, z: 8.8 }, at: { x: 25.7, y: 5.5, z: 5.6 }, across: 4.5 };
 export const FOUR = (w, h) => ({ from: { x: 34, y: 22, z: lies(w, h) ? 2.4 : 1 }, at: { x: 34, y: 1, z: lies(w, h) ? -6.2 : -7.6 }, across: 24 });
+/* While he goes from one line to the next, and to the first one from the telegraph: from above, behind him, and always to the north as at every line, so that a push moves him and not the picture. */
+const YARDS = { yaw: Math.PI, pitch: .62, reach: 8.6, up: 1.1, across: 9 };
 const KEYS = { KeyA: 'a', KeyB: 'b', KeyU: '∪', Digit8: '*', NumpadMultiply: '*', Digit9: '(', Digit0: ')' }, SHOWN = { a: 'KeyA', b: 'KeyB', '∪': 'KeyU', '*': 'Digit8', '(': 'Digit9', ')': 'Digit0' };
 
 export function createWire(ctx) {
@@ -31,23 +32,26 @@ export function createWire(ctx) {
   /* ================ The four lines ================ */
   let line = null, straight = null;   /* line: the one he is at. straight: the line with a star that he has passed without a round */
   const yard = YARD.map(({ sign, x, z }, i) => lay(createRails(game, parse(sign), { id: `line-${i}`, x, z, y: 1, sign: true, on: { ready() { if (straight !== i) straight = null; }, turn() { straight = null; }, end: e => ended(i, e.word) } }), `line-${i}`));
-  /* Grandma at the end of each, on the far side, and the way she takes there: between the line and its train, where no plate lies and nobody else walks. She runs, because he does. */
-  const ends = yard.map(r => { const { x, z } = r.where({ end: true }), a = r.where({ start: true }), back = z + r.net.box.y0 - .55; return { x: x + .5, y: 1, z: z - 1.3, yaw: W + .5, run: true, way: [{ x: a.x + .4, z: back }, { x: x - 1.4, z: back }] }; }), views = yard.map((r, i) => (w, h) => r.view(w, h, YARD[i].tilt));
+  /* Grandma near the end of each, between the line and its train: there she hides neither a plate nor a wagon, and is in the picture. She runs: she has to be there before he is. */
+  const ends = yard.map(r => { const { x, z } = r.where({ end: true }); return { x: x - 2, y: 1, z: z + r.net.box.y0 - .55, yaw: 0, run: true }; }), views = yard.map((r, i) => (w, h) => r.view(w, h, YARD[i].tilt));
   async function ended(i, word) {
-    const { sign } = YARD[i], goes = !star(sign) || !!word, last = goes && !signs().includes(sign) && signs().length === YARD.length - 1;
-    straight = goes ? null : i;
-    if (goes && !signs().includes(sign)) { mem.signs = [...signs(), sign]; keep(); }
     game.sound('whistle', { ...h, gain: .5 });
-    for (let t = 0; t < 4 && !near(WHO.granny, mine ? ends[i] : h, mine ? 2.5 : 6); t += .2) await pause(.2);   /* she stands at its end, or nearly: not behind its board. Before it is the turn of the lines she is beside him */
-    await tell('granny', SAY.signs[sign](word));
-    if (last && mine && asked() && !mem.sent) tell('granny', SAY.done);
+    if (!asked()) return;   /* he only crosses the yard: nobody has spoken of words and rounds yet */
+    const { sign } = YARD[i], had = signs().includes(sign), goes = had || !star(sign) || !!word;
+    straight = goes ? null : i;
+    if (goes && !had) { mem.signs = [...signs(), sign]; keep(); }
+    for (let t = 0; t < 4 && !near(WHO.granny, h, 6); t += .2) await pause(.2);   /* she stands at its end, or she is on her way there */
+    await tell('granny', [...SAY.signs[sign](word), ...goes ? [] : [SAY.round]]);
+    if (!had && all() && mine && !mem.sent) tell('granny', SAY.done);
   }
+  /** Is he here to try them? Whoever knows the signs, or has not been asked yet, only crosses the yard, and is at a line only once he writes a letter there. */
+  const tries = () => asked() && !mem.sent && (lostStar() || !mem.known && !all());
   /** Which line is he at? A little further out than in, so that nobody stands on the edge. */
-  const place = () => { const at = yard.findIndex((r, i) => r.led || r.inside(h.x, h.z, line === i ? 1.7 : .3)); return at < 0 ? null : at; };
+  const place = () => { const at = yard.findIndex((r, i) => r.led || r.inside(h.x, h.z, line === i ? 1.7 : .3) && (line === i || tries() || asked() && r.reading.word && !r.reading.over)); return at < 0 ? null : at; };
   /** The line to go to next: the one with the star for whoever has missed that sign, otherwise the nearest that he has not tried. */
   const toTry = () => { const left = yard.map((r, i) => i).filter(i => !signs().includes(YARD[i].sign)); if (lostStar()) return yard[2]; const d = i => { const p = yard[i].where({ start: true }); return Math.hypot(p.x - h.x, p.z - h.z); }; return yard[left.sort((a, b) => d(a) - d(b))[0] ?? 0]; };
-  /** Twice wrong, and he has never gone round a star: what he is missing is a sign he has not seen at work. */
-  const lostStar = () => (mem.tries ?? 0) > 1 && !starred();
+  /** Twice wrong, and he has neither written a star nor gone round one: what he is missing is a sign he has not seen at work. */
+  const lostStar = () => (mem.tries ?? 0) > 1 && !starred() && !text.includes('*');
 
   /* ================ The bell, and what the Mountain wants ================ */
   function calls() {
@@ -57,26 +61,26 @@ export function createWire(ctx) {
     tell('lena', SAY.call).then(() => { stays = null; });
   }
   let stays = null;   /* where Lena stands until she has said it */
-  const ROUND = { ...P.lena.train, way: [{ x: 22.4, z: -9 }, { x: 22.4, z: 3.6 }, { x: 24.6, z: 8.3 }, { x: 28.5, z: 8.2 }] };   /* to the platform, round the end of the train that stands there */
+  const ROUND = { ...P.lena.train, way: [{ x: 21.7, z: -27 }, { x: 22.4, z: -9 }, { x: 22.4, z: 3.6 }, { x: 24.6, z: 8.3 }, { x: 28.5, z: 8.2 }] };   /* to the platform, round the end of the train that stands there */
   async function asks() {
     if (asking) return;
     asking = true; WHO.lena.look('hero');
     try {
       while (heard < SAY.asks.length) { await tell('lena', SAY.asks.slice(heard), { shows: [room.views.wire, room.views.wire, ARM].slice(heard), still: () => near(WHO.lena, h, 8), between: () => { heard++; } }); if (!near(WHO.lena, h, 8)) return; }
-      const yes = all() || await ask('lena', SAY.ask, SAY.options);
+      const yes = await ask('lena', SAY.ask, SAY.options);
       mem.lena = 2; if (yes) mem.known = true; keep();
-      await tell('lena', yes ? SAY.yes : SAY.no, { shows: [yes ? null : FOUR] });
+      await tell('lena', yes ? SAY.yes : SAY.no, { shows: yes ? [] : [FOUR, FOUR] });
       if (yes && near(h, P.telegraph, 3)) sits();
     } finally { asking = false; }
   }
 
   /* ================ Writing ================ */
   const five = lay(createRails(game, null, { id: 'five', ...FIFTH, y: 1, board: room.boards.five }), 'five');
-  let text = '', writing = false, sending = false, together = false, fault = '';   /* together: from the fourth time on grandma does it with him, and the sign that comes next blinks */
-  const desk = createDesk(ctx, { type, erase, send, leave: () => leaves(), send_: SAY.send });
+  let text = '', writing = false, sending = false, together = false, fault = '', look = '';   /* together: grandma does it with him, and the sign that comes next blinks. look: 'good' or 'bad' as soon as the answer is there */
+  const desk = createDesk(ctx, { type, erase, send, leave: () => leaves(), SAY });
   function shows(now) { const t = spaced(text); five.set(half(text), { now, text: text ? t : '…' }); draws(); }
-  function draws() { desk.write(spaced(text), { fault, may: s => !sending && may(text, s), send: !sending && !!text, erase: !sending && !!text, next: together && !sending ? next(text) ?? 'send' : null, busy: sending }); }
-  function changes(t) { text = t; fault = ''; keepText(mem, 'board', text); keep(); shows(); }
+  function draws() { desk.write(spaced(text), { fault, look, may: s => !sending && may(text, s), send: !sending && !!text, erase: !sending && !!text, next: together && !sending ? next(text) ?? 'send' : null, busy: sending }); }
+  function changes(t) { text = t; fault = look = ''; keepText(mem, 'board', text); keep(); shows(); }
   function type(sign) { if (!writing || sending) return; if (!may(text, sign)) return void game.sound('stuck'); game.sound('tile', P.telegraph); changes(text + sign); }
   function erase() { if (!writing || sending || !text) return; game.sound('unmark', P.telegraph); changes([...text].slice(0, -1).join('')); }
   /** He sits down to it: his keys are signs now, and one that means walking gets him up again. */
@@ -94,43 +98,45 @@ export function createWire(ctx) {
 
   function send() {
     if (sending || busy() || !text) return;
-    sending = true; fault = ''; draws();
-    act(null, async s => {
+    sending = true; fault = look = ''; draws();
+    act(L.GOALS.wire.trial, async s => {
       panel('telegraph', () => desk.element);
-      const r = reply(text), fast = () => s.skipped;
+      const r = reply(text), fast = () => s.skipped, says = async (tape, is) => { await s.wait(prints(tape)); look = is; draws(); };
       game.sound('telegraph', P.telegraph); await s.wait(.6);
-      if (r.kind === 'unread') { const t = prints(SAY.unread); fault = SAY.faults[r.word]; await s.wait(t); return; }
+      if (r.kind === 'unread') { fault = SAY.faults[r.word]; return void await says(SAY.unread, 'bad'); }
       mem.tries = (mem.tries ?? 0) + 1; keep();
-      const [tape, answer] = SAY.replies[r.kind](r.word); await s.wait(prints(tape));
-      if (r.kind === 'right') return void await opens(s, answer);
+      const [tape, answer] = SAY.replies[r.kind](r.word); await says(tape, r.kind === 'right' ? 'good' : 'bad');
+      if (r.kind === 'right') { await five.run('bba', { fast }); await s.wait(.3); return answer; }   /* the train that has just come in comes out of it too */
       game.lost(['regex-write'], { spot: 'telegraph' });
       await five.run(r.word, { fast }); await s.wait(.2);
       await tell('lena', answer);
-      const n = mem.tries; if (n > 3) together = true;
-      if (n > 1) await tell('granny', [SAY.hints[Math.min(n, 4) - 2], ...n === 2 && !starred() ? [SAY.star] : []]);
-    }).then(() => { sending = false; if (writing) { shows(true); panel('telegraph', () => desk.element); } });
+      const more = hint(text, mem.tries); together = more === 2;
+      if (more !== null) await tell('granny', [SAY.hints[more], ...!more && lostStar() ? [SAY.star] : []]);
+    }).then(answer => answer && opens(answer)).then(() => { sending = false; if (writing) { shows(true); panel('telegraph', () => desk.element); } });
   }
-  /** It is right: the train that has just come in comes out of it too, and the arm that kept it here goes up. */
-  async function opens(s, answer) {
-    await five.run('bba', { fast: () => s.skipped }); await s.wait(.3);
+  /** It is right: the arm that kept the train here goes up. */
+  function opens(answer) {
     leaves(true); mem.sent = true; keep();
-    await film(s, [{ ...ARM, secs: 1.2, hold: 2.2, each: k => { if (k > .4) room.signal('out', true); } }]); room.signal('out', true); s.look(null, { secs: .9 });
-    game.won(['regex-write'], { spot: 'telegraph', hard: (mem.tries ?? 1) < 2 ? 2 : 1 }); game.note('regex-write'); game.audio.layer('board', 1, 4);
-    await tell('lena', answer);
-    tell('granny', [...SAY.right, ...tidy(text) === SHORT ? [] : [SAY.simpler]]);
+    return act(null, async s => {
+      await film(s, [{ ...ARM, secs: 1.2, hold: 2.2, each: k => { if (k > .4) room.signal('out', true); } }]); room.signal('out', true); s.look(null, { secs: .9 });
+      game.won(['regex-write'], { spot: 'telegraph', hard: (mem.tries ?? 1) < 2 ? 2 : 1 }); game.note('regex-write'); game.audio.layer('board', 1, 4);
+      await tell('lena', answer);
+      tell('granny', [...SAY.right, ...tidy(text) === SHORT ? [] : [SAY.simpler]]);
+    });
   }
 
   /* ================ Pictures ================ */
   /* While he writes: the ribbon and the board on the wall, him at the telegraph, and all of the fifth line before it, clear of what he presses and of what is said. On a phone nobody can read
-     the wall: what stands there stands on the screen, and the line may be larger. */
+     the wall: what stands there stands on the screen, and the line is as large as it can be, with Lena behind it. east: as far as the line may go in this picture. */
   const writes = east => (w, h) => {
-    const at = (x, y, z) => { const p = five.net.page(x, z); return [p.x, p.y, y]; }, tall = w <= h, low = lies(w, h), south = FIFTH.z + 4;
-    return picture(five.net, [...tall ? [at(24.6, 1.6, -27.4)] : low ? [at(20.6, 1.7, -29.6)] : [at(20, 3.8, -31.5), at(Math.max(36.4, east), 3.8, -31.5), at(20.4, 0, -28.6)], at(24.6, 0, south), at(east, 0, south)], { w, h, y: 1, tilt: tall ? .8 : low ? .7 : .56, free: tall ? { x: .98, low: -.24, high: .5 } : low ? { x: .62, low: -.52, high: .6 } : { x: .95, low: -.58, high: .6 } });
-  }, DESKS = [34, 40, 45].map(east => ({ east, view: writes(east) }));
+    const at = (x, y, z) => { const p = five.net.page(x, z); return [p.x, p.y, y]; }, tall = w <= h, low = lies(w, h), south = FIFTH.z + 4, west = FIFTH.x - 1.2;
+    return picture(five.net, [...tall ? [at(west, 1.6, -27)] : low ? [at(west, 1.7, -29.6)] : [at(20, 3.8, -31.5), at(Math.max(36.4, east), 3.8, -31.5), at(20.4, 0, -28.6)], at(west, 0, south), at(east, 0, south)], { w, h, y: 1, tilt: tall ? 1.05 : low ? .7 : .56, free: tall ? { x: .98, low: -.42, high: .5 } : low ? { x: .62, low: -.52, high: .6 } : { x: .95, low: -.58, high: .6 } });
+  }, DESKS = [30, 34.7, 37.4, 42.2].map(east => ({ east, view: writes(east) }));
   const deskView = () => (DESKS.find(d => five.box.x1 <= d.east) ?? DESKS.at(-1)).view;
   /** The drawing of the signal on the right half of the screen, beside the paper that asks for its rule. On a phone the paper has nearly all of it. */
   const beside = (w, h) => { const { x0, x1, z0, z1 } = room.floors.signalIn, x = (x0 + x1) / 2, z = (z0 + z1) / 2, off = w > h && h > 480 ? 7 : 0; return { from: { x: x - off * -1, y: 17, z: z - 11 }, at: { x: x + off, y: 1, z: z + .6 }, across: 15 }; };
 
+  const inYard = () => h.x > 20.5 && h.x < 50 && h.z > -31 && h.z < 1.4;
   const onPlatform = () => h.z > 5.6 && h.z < 10.6 && h.x > 25.5 && h.x < 54.5;
   return {
     goal(now) {
@@ -145,19 +151,17 @@ export function createWire(ctx) {
       granny() { tell('granny', mem.sent ? onPlatform() ? L.IDLE.lena : L.IDLE.toLena : !asked() ? L.IDLE.toWire : writing || near(h, P.telegraph, 5) || all() || mem.known ? L.IDLE.write : L.IDLE.yard); }
     },
     people: () => ({ granny: writing || sending || !mem.sent && near(h, P.telegraph, 4) ? P.granny.wire : line !== null ? ends[line] : 'beside', lena: stays ?? (mem.sent && !sending ? ROUND : called ? P.lena.wire : P.lena.signal) }),
-    view: () => writing || sending && !mem.sent ? deskView() : line !== null ? views[line] : null,
+    view: () => writing || sending && !mem.sent ? deskView() : line !== null ? views[line] : tries() && inYard() ? YARDS : null,
     spots: [{ id: 'telegraph', x: P.telegraph.x, z: P.telegraph.z - 1.4, w: 1.6, d: .8, reach: 1.7, verb: 'Γράψε', title: 'Τηλέγραφος', when: () => mine && asked() && !mem.sent && !writing && !asking, do: () => { sits(); } }],
     update(dt, time, who, turn) {
       mine = turn; line = place(); desk.tick(dt);
-      /* A word that he has left in the middle is over: he may come by the other end of that line much later, on his way to somewhere else. */
-      for (const [i, r] of yard.entries()) { const R = i === line ? null : r.reading; if (R?.ready && !R.over && !r.inside(h.x, h.z, 1.7)) r.walk(); }
       if (!mine || mem.sent || asked() || busy()) return;
       if (!called) { if (!talking() && WHO.lena && !room.train.moving) calls(); return; }
       if ((rings -= dt) < 0 && !asking) { rings = 7; room.bell(); game.sound('bell', { ...P.telegraph, far: 14 }); }
       if (!asking && !talking() && !stays && near(h, P.telegraph, 3.6) && near(WHO.lena, P.lena.wire, 1.6)) asks();
     },
     load() {
-      leaves(true); sending = asking = together = false; stays = straight = line = null; heard = 0; called = asked() || !!mem.sent; fault = ''; text = mem.board?.text ?? ''; together = (mem.tries ?? 0) > 3 && !mem.sent;
+      leaves(true); sending = asking = false; stays = straight = line = null; heard = 0; called = asked() || !!mem.sent; fault = look = ''; text = mem.board?.text ?? ''; together = hint(text, mem.tries ?? 0) === 2 && !mem.sent;
       for (const r of yard) r.walk(); shows(true); const t = !mem.entered ? '' : mem.sent ? SAY.replies.right()[0] : asked() ? SAY.tape : ''; room.tape(t); desk.print(t, true);
     },
     begun: () => !mem.sent && !!text, restart() { text = ''; keepText(mem, 'board', ''); keep(); },
@@ -171,7 +175,7 @@ export function createWire(ctx) {
    its side the signs are under the left one and the rest under the right, and the ribbon of the wall is there too, because on a small screen nobody can read the wall. */
 const STYLE = `.telegraph{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.4rem}
 .telegraph p{margin:0}
-.telegraph .ribbon{display:none;width:100%;min-height:2.6em;padding:.3rem .6rem;background:#fff8ea;color:#2a1420;border:.125rem solid #d9cdb4;font:700 1rem/1.15 var(--big);letter-spacing:.02em;text-align:left}
+.telegraph .ribbon{display:none;width:100%;min-height:1.9em;padding:.3rem .6rem;background:#fff8ea;color:#2a1420;border:.125rem solid #d9cdb4;font:700 1.2rem/1.15 var(--big);letter-spacing:.02em;text-align:left}
 .telegraph .line{flex-direction:column;align-items:flex-start;gap:0;width:17rem;height:3.7rem;padding:.25rem .7rem .2rem}
 .telegraph .line b{min-height:1.1em;font:700 1.9rem/1.1 var(--big);white-space:pre}
 .telegraph .line.long b{font-size:1.35rem;line-height:1.55}
@@ -181,7 +185,8 @@ const STYLE = `.telegraph{display:flex;flex-wrap:wrap;justify-content:center;ali
 .telegraph .rows{display:flex;gap:.7rem;align-items:center}
 .telegraph :is(.signs,.acts){display:flex;gap:.35rem}
 #ui .telegraph .signs .press{min-width:3.4rem;justify-content:center;padding-right:.55rem}
-#ui .telegraph .signs span{font:700 1.9rem/1 var(--big)}
+#ui .telegraph .signs span{display:grid;justify-items:center;font:700 1.9rem/1 var(--big)}
+.telegraph .signs small{font:600 .7rem/1 Commissioner,system-ui,sans-serif}
 #ui .telegraph .press.next{border-color:var(--yellow);background:var(--yellow);color:var(--ink);animation:nextsign 1s steps(2,start) infinite}
 @keyframes nextsign{50%{background:var(--ink);color:var(--cream)}}
 #ui .telegraph .press.main:not(:disabled){border-color:var(--yellow)}
@@ -191,19 +196,19 @@ const STYLE = `.telegraph{display:flex;flex-wrap:wrap;justify-content:center;ali
 @media(max-aspect-ratio:1/1){[data-hands=touch] .panel:has(.telegraph){bottom:max(12px,env(safe-area-inset-bottom) + 8px)!important}[data-hands=touch] .telegraph{width:calc(100vw - 2*var(--l) - 4px)}[data-hands=touch] .telegraph .rows{flex-direction:column;width:100%}[data-hands=touch] .telegraph :is(.signs,.acts){width:100%;gap:6px}[data-hands=touch] .telegraph .acts .press{flex:1 1 auto;justify-content:center;padding-inline:.5rem}}
 @media(max-height:480px){[data-hands=touch] .panel:has(.telegraph){top:0;bottom:0;padding:0}[data-hands=touch] .telegraph{position:absolute;inset:0;display:block}
 [data-hands=touch] .telegraph>.ribbon,[data-hands=touch] .telegraph>.line{position:absolute;left:var(--l);width:calc(50% - var(--l) - 30px)}
-[data-hands=touch] .telegraph>.ribbon{top:calc(var(--t) + var(--row,0px));min-height:0;height:3rem;font-size:.95rem}[data-hands=touch] .telegraph>.line{left:calc(50% - 24px);top:calc(var(--t) + var(--row,0px));height:3rem;padding:.1rem .6rem;gap:0}
+[data-hands=touch] .telegraph>.ribbon{top:calc(var(--t) + var(--row,0px));min-height:0;height:3rem;font-size:1.05rem}[data-hands=touch] .telegraph>.line{left:calc(50% - 24px);top:calc(var(--t) + var(--row,0px));height:3rem;padding:.1rem .6rem;gap:0}
 [data-hands=touch] .telegraph>.line b{font-size:1.4rem}[data-hands=touch] .telegraph>.line p{min-height:0;font-size:.85rem;line-height:1.1}
 [data-hands=touch] .telegraph .signs{position:absolute;left:var(--l);bottom:var(--b);display:grid;grid-template-columns:repeat(3,54px);gap:6px}
 [data-hands=touch] .telegraph .acts{position:absolute;right:var(--r);bottom:var(--b);flex-direction:column;gap:6px}}`;
-function createDesk({ button }, { type, erase, send, leave, send_ }) {
+function createDesk({ button }, { type, erase, send, leave, SAY }) {
   const el = (tag, name, ...inside) => { const e = document.createElement(tag); e.className = name; e.append(...inside); return e; }, style = document.createElement('style'); style.textContent = STYLE;
   const ribbon = el('p', 'ribbon'), written = el('b', ''), wrong = el('p', ''), line = el('div', 'piece word line', written, wrong); wrong.setAttribute('role', 'status');
-  const tiles = SIGNS.map(s => button(s === '*' ? '∗' : s, () => type(s), { key: SHOWN[s] })), back = button('Σβήσε ένα', erase, { key: 'KeyX' }), go = button(send_, send, { key: 'KeyE' }), up = button('Άφησέ το', leave, { key: 'KeyQ' }); go.classList.add('main'); delete up.dataset.key;   /* otherwise ui.js would put it where E is */
+  const tiles = SIGNS.map(s => { const b = button(s === '*' ? '∗' : s, () => type(s), { key: SHOWN[s] }); if (SAY.keys[s]) b.lastChild.append(el('small', '', SAY.keys[s])); return b; }), back = button('Σβήσε ένα', erase, { key: 'KeyX' }), go = button(SAY.send, send, { key: 'KeyE' }), up = button('Άφησέ το', leave, { key: 'KeyQ' }); go.classList.add('main'); delete up.dataset.key;   /* otherwise ui.js would put it where E is */
   const element = el('div', 'telegraph', style, ribbon, line, el('div', 'rows', el('div', 'signs', ...tiles), el('div', 'acts', back, go, up)));
   let told = '', n = 0;
   return {
     element,
-    write(text, { fault, may: ok, send: can, erase: some, next: hint, busy }) { line.classList.toggle('long', text.length > 13); written.textContent = text; wrong.textContent = fault; tiles.forEach((b, i) => { b.disabled = !ok(SIGNS[i]); b.classList.toggle('next', hint === SIGNS[i]); }); back.disabled = !some; back.classList.toggle('next', hint === 'back'); up.disabled = busy; go.disabled = !can; go.classList.toggle('next', hint === 'send'); },
+    write(text, { fault, look, may: ok, send: can, erase: some, next: hint, busy }) { line.classList.toggle('long', text.length > 13); line.dataset.look = look; written.textContent = text; wrong.textContent = fault; tiles.forEach((b, i) => { b.disabled = !ok(SIGNS[i]); b.classList.toggle('next', hint === SIGNS[i]); }); back.disabled = !some; back.classList.toggle('next', hint === 'back'); up.disabled = busy; go.disabled = !can; go.classList.toggle('next', hint === 'send'); },
     print(text, now = false) { told = text; n = now ? text.length : 0; ribbon.textContent = now ? text : ''; }, tick(dt) { if (n < told.length) { n = Math.min(told.length, n + dt * 34); ribbon.textContent = told.slice(0, Math.floor(n)); } }
   };
 }

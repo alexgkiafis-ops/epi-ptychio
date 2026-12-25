@@ -13,7 +13,8 @@
      room(tree) → { long, up, down }       spell(tree) → [{ text, path }] the expression in pieces, each with the part it belongs to       within(path, whole)
      route(net, word) → { edges, read, yes, letter }    the way of a word, or as far as it comes      chain(edges) → { pts, plates: [metres], length } as one line
      round(net, disc) → { pts, stops: [{ s, edge | null }] }    where somebody goes who turns in: past the plates, up to where he has to decide something, or back to the disc
-     createWalk(net, { on }) → { feel(x, z), press(edge), next(), reading }    he walks as he likes, and every plate he comes to writes its letter: tells what rails.js promises
+     createWalk(net, { on }) → { feel(x, z), press(edge), next(), reading }    he walks as he likes, and every plate he comes to writes its letter: tells what rails.js promises. Whoever goes away
+        from the line in the middle of a word has done with it: otherwise he ended it minutes later, when he only crossed the yard
      picture(net, points, { w, h, y, tilt, free }) → { from, at, across }    from where all of these points, [x, y, metres over the ground]…, are seen on a screen of w × h, clear of what lies
         on it. tilt: how steeply one looks down. free: { x, low, high } the part of the screen that is free, from −1 to 1, if it is not the usual one */
 export const TRACK = { wide: .86, bed: 1.42, plate: .86, disc: .8, sym: 2.2, top: 1.55, eps: 1.5, lead: 1.4, gap: 1.95, fork: 1.75, deep: 3.2, neck: 1.4, reach: 2.7, turn: 1.25 };
@@ -183,9 +184,9 @@ export function round(net, disc) {
 }
 
 /* ---------- Somebody walks ---------- */
-const EDGE = .3;   /* so far beside a plate a foot is still on it */
+const EDGE = .3, GONE = 1.7;   /* so far beside a plate a foot is still on it · so far from all of it he has gone away */
 export function createWalk(net, { on = {} } = {}) {
-  const tell = (name, ...a) => on[name]?.(...a), { start, end, s } = net, home = net.nodes[start], last = net.nodes[end], half = T.plate / 2 * Math.max(s, .68), plated = net.edges.filter(e => e.letter !== null);
+  const tell = (name, ...a) => on[name]?.(...a), { start, end, s, box } = net, home = net.nodes[start], last = net.nodes[end], half = T.plate / 2 * Math.max(s, .68), plated = net.edges.filter(e => e.letter !== null);
   /* One level for each letter that is read: the edge that read it, and every node he can go to from there without a plate. */
   let levels = [], ready = false, over = false, away = false, under = null;
   const level = (edge, n) => ({ edge, reach: net.reach(n) }), top = () => levels.at(-1), word = () => levels.slice(1).map(l => l.edge.letter).join('');
@@ -207,6 +208,7 @@ export function createWalk(net, { on = {} } = {}) {
     feel(x, z) {
       const p = net.page(x, z), far = Math.hypot(p.x - home.x, p.y - home.y), now = plate(p);
       if (far > 2.2 * s) away = true;
+      if (ready && !over && (p.x < box.x0 - GONE || p.x > box.x1 + GONE || p.y < box.y0 - GONE || p.y > box.y1 + GONE)) ready = false;
       if (far < 1.1 && (!ready || away)) { under = now; return begin(); }
       if (now !== under) { under = now; if (now && ready && !over) tread(now); }
       if (ready && !over && Math.hypot(p.x - last.x, p.y - last.y) < 1.1 && top().reach.has(end)) { over = true; tell('end', { word: word() }); }

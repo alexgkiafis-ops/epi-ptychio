@@ -14,6 +14,7 @@
                   wrong({ got, path })              a plate he cannot come to from where he is: it rattles         end({ word })        he is through
 
      Walking    rails.walk()   he walks as he likes from now on, and every plate he comes to writes its letter. It begins when he comes to the >, and again whenever he comes back there.
+                               Whoever goes away in the middle of a word has done with it.
                                Whoever leaves a disc towards its round, or presses E there, is taken along it, plate by plate, and stands on the disc again. rails.rest()  no more reading
                 rails.reading  null or { word, ready, over, path }      rails.next()  where he goes next, { x, y, z }: the >, the plate that is due, the end. null: the word is over
      Alone      await rails.run('ab', { each, fast })   a light goes along the rails as far as the word goes, the plates go down under it, and the train gets its wagons
@@ -121,19 +122,22 @@ function corners(s) {
 const shade = ([nx, ny, nz]) => { const k = .7 + .3 * Math.max(0, ny) + .1 * nz - .06 * nx; return [k * 1.02, k * .99, k * .98]; };
 function thing(parts, line = .02) { const b = batch(shade), m = flat(); for (const [s, tint, o] of parts) if (s) b.add(s, m, { tint, line: true, ...o }); return b.build({ line }); }
 const bar = (x0, x1, y0, y1, z0, z1, tint, o) => [block(x0, x1, y0, y1, z0, z1, { size: 0 }), tint, o], thin = { line: false };
-const G = { green: '#2c5a48', dark: '#1f4236', cream: '#f1dfb6', black: '#2b2632', red: '#b9342a', brass: '#dfa93a', lit: '#ffdf8c', wood: '#a8683f', rust: '#a5563a', stone: '#c9bdb0' };
+const G = { green: '#2c5a48', dark: '#1f4236', cream: '#f1dfb6', black: '#2b2632', red: '#b9342a', brass: '#dfa93a', lit: '#ffdf8c', wood: '#a8683f', rust: '#a5563a', stone: '#c9bdb0', seat: '#8f4634', case: '#7d4a63' };
 /** The wheels as one sees them, a dark disc each, on both sides; and the frame that rests on them. */
 const wheels = (xs, r = .16) => shape(tri => { for (const x of xs) for (const s of [1, -1]) for (let i = 1; i < 6; i++) { const c = k => { const a = k / 7 * 6.2832 * -s; return [x + Math.sin(a) * r, r + Math.cos(a) * r, s * .4, 0, 0]; }; tri(c(0), c(i), c(i + 1)); } }, { flat: true });
 const under = (l, xs, r) => [[wheels(xs, r), '#4a4048', thin], bar(-l, l, .2, .3, -.36, .36, G.black, thin)], roller = (x0, x1, y, r, sides, tint, o) => [placed(loft([[x0, r], [x1, r]], sides), pose(0, y, 0, 0, 1, 0, -Math.PI / 2)), tint, o], upright = (x, y0, y1, r0, r1, tint, o) => [placed(loft([[y0, r0], [y1, r1]], 6), pose(x, 0, 0)), tint, o];
 /** Leaning on the side that the reader sees, large enough to be read from above. */
 const LEAN = .62, PLACARD = { y: .52, z: .56, size: .72 }, placard = placed(block(-.4, .4, -.4, .4, -.07, -.01, { size: 0 }), pose(0, PLACARD.y, PLACARD.z, 0, 1, -LEAN));
+/* A narrow line as one has it in a yard, and as large as such things are: somebody of 1.7 m has a seat under each roof. They are no small copies of the train at the platform. */
+const four = (x0, x1, z, y0, y1, tint) => [x0, x1].flatMap(x => [-z, z].map(k => bar(x - .035, x + .035, y0, y1, k - .035, k + .035, tint, thin)));
 const MODELS = {
   /* It looks to the left: the wagons are behind it. */
-  engine: () => thing([...under(.7, [-.44, 0, .44], .19), roller(-.72, .24, .62, .28, 8, G.green), bar(.2, .68, .3, 1.08, -.34, .34, G.green), bar(.12, .76, 1.08, 1.17, -.42, .42, G.dark), bar(.32, .58, .72, .96, .335, .35, G.lit, { lit: false, line: false }), upright(-.5, .84, 1.2, .07, .13, G.black), upright(-.12, .86, 1.02, .12, .05, G.brass), bar(-.8, -.72, .2, .38, -.4, .4, G.red)], .022),
+  engine: () => thing([...under(.72, [-.48, 0, .48], .2), roller(-.76, .2, .68, .3, 8, G.green), bar(.14, .24, .3, 1.02, -.36, .36, G.green), ...[-1, 1].map(s => bar(.24, .74, .3, .74, s * .33 - .03, s * .33 + .03, G.green)), bar(.4, .72, .66, .73, -.28, .28, G.wood), ...four(.18, .74, .34, .74, 1.7, G.dark), bar(.04, .88, 1.68, 1.78, -.46, .46, G.dark),
+    upright(-.54, .94, 1.44, .075, .15, G.black), upright(-.14, .94, 1.12, .13, .05, G.brass), bar(-.84, -.76, .78, .94, -.09, .09, G.lit, { lit: false }), bar(-.86, -.78, .2, .4, -.42, .42, G.red)], .022),
   /* goods: a low open wagon with stone in it */
   a: () => thing([...under(.6, [-.36, .36]), bar(-.58, .58, .3, .64, -.38, .38, G.rust), ...[[-.28, .08, .3, .22], [.24, -.06, .32, -.3]].map(([x, z, k, turn]) => [placed(block(-.2, .2, 0, .34, -.2, .2, { size: 0, skip: 'y' }), pose(x, .6, z, turn, k * 3)), G.stone]), [placard, '#5b3b2a']], .022),
-  /* passengers: a coach with a light in its windows */
-  b: () => thing([...under(.6, [-.36, .36]), bar(-.58, .58, .3, .98, -.36, .36, G.green), [placed(block(-.64, .64, 0, .12, -.42, .42, { size: 0 }), pose(0, .97, 0)), G.cream], bar(-.5, .5, .68, .9, -.375, .375, G.lit, { lit: false, line: false }), ...[-.17, .17].map(x => bar(x - .04, x + .04, .66, .92, -.385, .385, G.green, thin)), [placard, '#1f3b3a']], .022)
+  /* passengers: a bench under a roof */
+  b: () => thing([...under(.6, [-.36, .36]), bar(-.6, .6, .3, .4, -.38, .38, G.green), bar(-.5, .5, .66, .73, -.3, .3, G.wood), bar(-.5, .5, .4, .66, -.05, .05, G.dark, thin), bar(-.5, .5, .73, 1.1, -.035, .035, G.wood), ...four(-.55, .55, .33, .4, 1.56, G.green), [placed(block(-.68, .68, 0, .1, -.46, .46, { size: 0 }), pose(0, 1.55, 0)), G.cream], bar(-.64, .64, 1.45, 1.55, -.42, .42, G.red, thin), [placard, '#1f3b3a']], .022)
 };
 /** The letter on that board. */
 const letter = (game, on, l) => game.writing({ on, at: { x: 0, y: PLACARD.y, z: PLACARD.z }, face: 0, tilt: LEAN, w: PLACARD.size, h: PLACARD.size, ground: TINT.cream, lift: .012, same: `placard ${l}`, draw: p => { p.box(.025, .025, PLACARD.size - .05, PLACARD.size - .05, { line: .045, ink: INK }); p.text(l, PLACARD.size / 2, PLACARD.size / 2, { size: .78, ink: INK }); } });
@@ -204,7 +208,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   let papers = [], drawn = null, lit = null;
   let text = null;   /* what stands on the board instead, letter for letter */
   const words = () => text === null ? spell(tree) : [{ text, path: null }], post = sign ? new THREE.Group() : null;
-  const SIGN = { w: 2.4, h: 1, y: 1.5, tilt: .5, back: 1.05, ...typeof sign === 'object' ? sign : {} };
+  const SIGN = { w: 2.4, h: 1, y: 2.25, tilt: .5, back: .62, ...typeof sign === 'object' ? sign : {} };
   if (post) { const { w, h, y: high, tilt } = SIGN; post.add(thing([...[-w / 2 + .2, w / 2 - .2].map(v => bar(v - .06, v + .06, 0, high - .02, -.22, -.1, '#5d3a12')), [placed(block(-w / 2 - .08, w / 2 + .08, -h / 2 - .08, h / 2 + .08, -.08, 0, { size: 0 }), pose(0, high, 0, 0, 1, -tilt)), '#7a5238']])); group.add(post); }
   function write(force) {
     const key = `${lit} ${words().map(o => o.text).join('')}`;
@@ -318,13 +322,13 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     }
   } }];
   /* Solid are the buffer, the legs of the sign and the train, as long as it is. They come and go, so they are raised out of the ground and sunk again. */
-  const solids = [turned(x, z, .4, 1.3, 0, y - 9, y - 9, { cam: false }), turned(x, z, 1.5, .9, 0, y - 9, y - 9, { cam: false }), ...sign ? [-1, 1].map(() => circle(x, z, .16, y, y + 1.6, { cam: false })) : [], ...Array.from({ length: 12 }, () => turned(x, z, 1.3, .9, 0, y - 9, y - 9, { cam: false }))];
+  const solids = [turned(x, z, .4, 1.3, 0, y - 9, y - 9, { cam: false }), turned(x, z, 1.5, .9, 0, y - 9, y - 9, { cam: false }), ...sign ? [-1, 1].map(() => circle(x, z, .16, y, y + 2.6, { cam: false })) : [], ...Array.from({ length: 12 }, () => turned(x, z, 1.3, .9, 0, y - 9, y - 9, { cam: false }))];
   let fenced = '';
   function fence() {
     const now = `${net.nodes[net.end].x} ${row} ${seen} ${wagons.length}`; if (now === fenced) return; fenced = now;
     const put = (i, p, w, d, high, ok) => { const q = net.world(p.x, p.y); Object.assign(solids[i], ok ? turned(q.x, q.z, w, d, face - Math.PI, y, y + high, { cam: false }) : { y0: y - 9, y1: y - 9 }); }, s = size();
     put(0, { x: stop.position.x, y: 0 }, .4 * s, 1.3 * s, .75 * s, seen); put(1, { x: 0, y: row }, 1.6 * s, .9 * s, 1.1 * s, seen);
-    if (sign) [-1, 1].forEach((k, i) => { const q = net.world(.3 + SIGN.w / 2 + k * (SIGN.w / 2 - .2), row - SIGN.back); Object.assign(solids[2 + i], circle(q.x, q.z, .16, y, y + 1.6, { cam: false })); });
+    if (sign) [-1, 1].forEach((k, i) => { const q = net.world(.3 + SIGN.w / 2 + k * (SIGN.w / 2 - .2), row - SIGN.back); Object.assign(solids[2 + i], circle(q.x, q.z, .16, y, y + 2.6, { cam: false })); });
     const from = sign ? 4 : 2; for (let i = 0; i < 12; i++) put(from + i, { x: (slot(i) + start()) * s, y: row }, 1.35 * s, .85 * s, 1 * s, seen && i < wagons.length);
     if (game.place?.world) game.place.world.grid = null;
   }
@@ -375,7 +379,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     show(yes) { seen = !!yes; return me; }, hint(o) { hinted = o ?? null; return me; },
     train(word) { empty(); for (const l of word) couple(l, true); return me; },
     /* where */
-    where, inside, view: (w, h, tilt) => { const b = net.box, s = size(), back = post ? [row - SIGN.back, 2] : [row, 1.2 * s]; return picture(net, [[b.x0, ...back], [b.x1 + .2, ...back], [b.x0, b.y1 + .2, 0], [b.x1 + .2, b.y1 + .2, 0]], { w, h, y, tilt }); }
+    where, inside, view: (w, h, tilt) => { const b = net.box, s = size(), back = post ? [row - SIGN.back, SIGN.y + .5] : [row, 1.8 * s]; return picture(net, [[b.x0, ...back], [b.x1 + .2, ...back], [b.x0, b.y1 + .2, 0], [b.x1 + .2, b.y1 + .2, 0]], { w, h, y, tilt }); }
   };
   relay(true);
   return me;
