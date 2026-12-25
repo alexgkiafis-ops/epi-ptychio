@@ -1,8 +1,8 @@
 /* What there is to know about the cable car without a picture (cable.js makes it happen, test/mountain-cable.test.js reads it in Node): what he takes hold of next, where the lanterns of the ladder stand,
    what he writes on its board, and the word he is wrong on as a drawing: what would hang on the rope then, over the places 3, 2, 1.
 
-     HEAVY              so many weights go onto the rope at most. With more of them no row could balance any more, because it holds 8
-     next(row, even)    → 'shelfB' 'shelfA' 'unhook', or null: nothing is missing. even: he knows by now that a cabin has to come to the ladder, so it takes three of each
+     next(row, even)    → 'shelfB' 'shelfA' 'unhook', or null: nothing is missing. even: he knows by now that a cabin has to come to the ladder, so it takes three of each. Of more than four weights no row
+                        balances, because the rope holds eight things
      lanterns(row)      → [ids] the circles of LADDER where a lantern stands after this word
 
      SIGNS              the four signs of the board, as they stand on the buttons       MOST   so many of them are the most he can write
@@ -16,10 +16,9 @@ import { read, spread } from '../land/crowd.js';
 import { LADDER } from './play.js';
 
 /* ---------- The rope ---------- */
-export const HEAVY = 4;
 export function next(row, even) {
   const n = [...row].filter(c => c === 'b').length, k = row.length - n, least = even ? 3 : 2;
-  if (/ab/.test(row) || k > n || k && n < least || n > HEAVY) return 'unhook';
+  if (/ab/.test(row) || k > n || k && n < least || n > 4) return 'unhook';
   return n < least ? 'shelfB' : k < n ? 'shelfA' : null;
 }
 export const lanterns = row => [...row].reduce((at, letter) => read(LADDER.moves, at, letter).lights, spread(LADDER.moves, LADDER.start));
