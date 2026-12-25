@@ -1,6 +1,6 @@
 /* What is written on paper on the mountain: the two halves of question 2 of June 2026 (src/courses/k25/mountain/papers.js) and the page «Τα γεφύρια της εξέτασης» of the notebook
-   (notebook.js). Nothing is missing in them, what they claim is true, every wrong piece is wrong and for the reason that is said, with the word that is named, every drawing is a
-   word of the rules under it, and every word of all three stands in docs/script-mountain.md as it is here. */
+   (notebook.js). Nothing is missing in them, what they claim is true, every wrong piece is wrong and for the reason that is said, with the word that is named, every drawing can be
+   read, stone by stone, and is a word of the rules under it, and every word of all three stands in docs/script-mountain.md as it is here. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -17,7 +17,7 @@ import { accepts, differ, intersect, isEmpty, parse, terminals, words } from '..
 import { parse as regex, toNFA } from '../src/theory/regex.js';
 import { upTo } from '../src/theory/words.js';
 import { blank, open, sheetProblems } from '../src/ui/marking.js';
-import { notes } from '../src/ui/sheet.js';
+import { asked, notes } from '../src/ui/sheet.js';
 
 const AB = ['a', 'b'], ABC = ['a', 'b', 'c'], BOTH = [JUN26_2A, JUN26_2B], bare = t => t.replace(/\\([|*])/g, '$1').replace(/\s+/g, ' ').trim();
 const gaps = s => s.parts[0].gaps, right = g => bare(g.choices.find(c => c.ok).text), wrong = (g, text) => { const c = g.choices.find(c => !c.ok && bare(c.text) === text); assert.ok(c, `no such wrong piece: ${text}`); return c.why; };
@@ -31,6 +31,43 @@ const sum = w => [...w].every((c, i) => !i || w[i - 1] <= c) && of(w, 'b') === o
 test('nothing is missing in any of them, and each mistake names a skill of the map', () => {
   const known = new Set(MAP.SKILLS.map(s => s.id));
   for (const s of BOTH) { assert.deepEqual(sheetProblems(s), [], s.title); for (const [id, g] of Object.entries(gaps(s))) assert.ok(known.has(g.skill), `${s.title} ${id}: ${g.skill}`); }
+});
+
+test('the head says which question of which paper it is, and every mistake in it is one about what that question needs', () => {
+  for (const [s, q] of [[JUN26_2A, '2α'], [JUN26_2B, '2β']]) {
+    const [when, what] = asked(`2026-06 ${q}`).split(' · '), needs = EXAMS['2026-06'].needs[q], under = new Set([...needs, ...needs.flatMap(MAP.below)]);
+    assert.equal(s.stamp, when.normalize('NFD').replace(/\u0301/g, '').toUpperCase()); assert.equal(s.title, `Θέμα ${what[0]}(${what[1]})`); assert.equal(s.id, { '2α': 'june-2a', '2β': 'june-2b' }[q]);
+    for (const [id, g] of Object.entries(gaps(s))) assert.ok(under.has(g.skill), `${s.title} ${id}: ${g.skill}`);
+  }
+});
+
+test('what a note explains lights up with it, or stands in the sentence that is there from the beginning, or comes in the answer', () => {
+  for (const s of BOTH) {
+    const printed = new Map([...s.formula, ...s.asks].filter(([id]) => id)), answer = [...s.parts[0].lines, ...Object.values(gaps(s)).flatMap(g => g.choices.map(c => c.text))].join(' ');
+    for (const { show, note: [sign] } of s.steps) assert.ok([show.length ? show.map(id => printed.get(id)).join('') : s.given, answer].some(t => bare(t).includes(bare(sign))), `${s.title}: ${sign}`);
+  }
+});
+
+test('nothing in the answer hangs in the air: whatever it names is said in it, or in what is left of the question while he writes', () => {
+  for (const s of BOTH) {
+    const lines = s.parts[0].lines.join(' '), said = bare(`${s.holds ? s.given : ''} ${s.formula.map(f => f[1]).join('')} ${lines}`), names = new Set(`${lines} ${Object.values(gaps(s)).map(right).join(' ')}`.match(/(?<![\w{])[A-Z]′?/g));
+    assert.ok(names.size > 2); for (const n of names) assert.ok([`Έστω ${n} `, `${n} = `, `${n} → `].some(t => said.includes(t)), `${s.title}: nobody says what ${n} is`);
+  }
+});
+
+test('whatever he presses, however often he goes away and comes back, he gets to the whole right answer', () => {
+  let h = 7; const luck = n => { h = Math.imul(h ^ h >>> 15, 2246822519) + 7 | 0; return (h >>> 0) % n; };
+  for (const s of BOTH) for (let game = 0; game < 25; game++) {
+    const p = s.parts[0], ids = Object.keys(p.gaps); let m = open(p, undefined), n = 0;
+    for (; n < 400; n++) {
+      if (m.ready) { const r = m.read(); if (!r.fail) break; continue; }
+      const live = m.ask().pieces.filter(x => !x.off); assert.ok(live.length, 'there is always something left to press');
+      const what = luck(8);
+      if (what === 0) m = open(p, JSON.parse(JSON.stringify(m.save()))); else if (what === 1) m.press('row', ids[luck(ids.length)]); else if (what === 2) m.press('piece', `${luck(5)}`); else if (what === 3) m.undo(); else m.press('piece', live[luck(live.length)].id);
+      assert.ok(m.rows().length > 0);
+    }
+    assert.ok(n < 400, s.title); assert.deepEqual(m.whole(), open(p, blank(p)).whole());
+  }
 });
 
 test('the right pieces pass, and the whole answer stays on the paper, also after it was put away', () => {
@@ -177,20 +214,81 @@ test('the page: 10 of the 14, and none of the ten is left out', () => {
   assert.match(BRIDGES.rows[0].fell, /\b10 από τα 14\b.* 2018$/); assert.deepEqual([...new Set(BRIDGES.rows.flatMap(r => r.asked ?? []))].map(c => c.split(' ')[0]).sort(), ten);
 });
 
-test('the page: every drawing has a stone for each letter, a thread for each pair, and lies inside its box', () => {
-  for (const r of BRIDGES.rows) {
-    const svg = bridge(r.draw), [x, y, w, h] = /viewBox="([^"]+)"/.exec(svg)[1].split(' ').map(Number), letters = [...svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)">(.)<\/text>/g)], n = arches(r).reduce((n, a) => n + a.pairs.length, 0);
-    assert.doesNotMatch(svg, /NaN|undefined|Infinity/); assert.deepEqual([x, w > 0, h > 0], [0, true, true]);
-    assert.equal(letters.length, arches(r).map(word).join('').length, r.name); assert.equal(svg.match(/class="tie" d="M[^"L]*Q/g).length, n, r.name); assert.equal(svg.match(/class="board"/g)?.length ?? 0, arches(r).filter(a => a.over).length);
-    assert.deepEqual([...svg.matchAll(/<text[^>]*>([^<]{2,}|ή)<\/text>/g)].map(m => m[1]), { one: ['μαζί'], or: ['ή'] }[r.id] ?? [], 'the only words in a drawing');
-    for (const [, , ty] of letters) assert.ok(+ty > y && +ty < y + h, r.name); assert.ok(w <= 335, `${r.name} is ${w} wide: a column of a narrow phone has 350`);
+/** Points along the path of an svg, a few on every curve. */
+function walk(d, [dx, dy]) {
+  const t = d.match(/[a-z]|-?\d*\.?\d+/gi), out = []; let i = 0, c = '', x = 0, y = 0, q = null, from = [0, 0];
+  const two = r => [(r ? x : 0) + +t[i++], (r ? y : 0) + +t[i++]], add = (px, py) => out.push([px + dx, py + dy]);
+  while (i < t.length) {
+    if (/[a-z]/i.test(t[i])) c = t[i++];
+    const C = c.toUpperCase(), r = c !== C;
+    if (C === 'Z') { [x, y] = from; q = null; continue; }
+    if (C === 'Q' || C === 'T') { const a = [x, y], k = C === 'Q' ? two(r) : q ? [2 * x - q[0], 2 * y - q[1]] : a; [x, y] = two(r); q = k; for (const u of [.25, .5, .75, 1]) add(...[0, 1].map(j => (1 - u) ** 2 * a[j] + 2 * u * (1 - u) * k[j] + u * u * [x, y][j])); continue; }
+    if (C === 'H') x = (r ? x : 0) + +t[i++]; else if (C === 'V') y = (r ? y : 0) + +t[i++]; else if (C === 'M' || C === 'L') [x, y] = two(r); else assert.fail(`${c} in ${d}`);
+    if (C === 'M') { from = [x, y]; c = r ? 'l' : 'L'; } q = null; add(x, y);
   }
+  return out;
+}
+/** What one sees of a drawing, in the units of the whole picture: its stones, each with the letter in it, its boards, its words, and every other mark. arch: which bridge it belongs to, −1: none. */
+function see(svg) {
+  const off = [[0, 0]], out = { stones: [], boards: [], words: [], marks: [] }; let arch = -1;
+  for (const [, shut, name, tag, text] of svg.matchAll(/<(\/?)(\w+)([^>]*)>([^<]*)/g)) {
+    const of = k => new RegExp(` ${k}="([^"]*)"`).exec(tag)?.[1], kind = of('class') ?? '', to = /^translate\(([-\d.]+)(?: ([-\d.]+))?\)/.exec(of('transform') ?? ''), [x, y] = off.at(-1), here = [x + +(to?.[1] ?? 0), y + +(to?.[2] ?? 0)];
+    if (name === 'g') { if (shut) off.pop(); else { off.push(here); if (to) arch++; } continue; }
+    if (shut || name === 'svg') continue;
+    const mine = off.length > 1 ? arch : -1, p = [+of('x') + x, +of('y') + y];
+    if (name === 'path') (/^stone/.test(kind) ? out.stones : out.marks).push({ kind, arch: mine, points: walk(of('d'), here), letter: '' });
+    else if (name === 'rect') out.boards.push({ arch: mine, x: p[0], y: p[1], w: +of('width'), h: +of('height') });
+    else if (!kind) { assert.equal(out.stones.at(-1).letter, ''); Object.assign(out.stones.at(-1), { letter: text, at: [p[0], p[1] - 5.9] }); }
+    else if (kind === 'capital') Object.assign(out.boards.at(-1), { sign: text, at: p }); else out.words.push({ kind, text, at: p });
+  }
+  return out;
+}
+const xs = p => p.map(q => q[0]), ys = p => p.map(q => q[1]), low = Math.min, high = Math.max;
+const sides = p => p.map((a, i) => [a, p[(i + 1) % p.length]]), aside = ([a, b], [x, y]) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, u = low(1, high(0, ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / l / l)); return Math.hypot(a[0] + u * (b[0] - a[0]) - x, a[1] + u * (b[1] - a[1]) - y); };
+const within = (p, [x, y]) => sides(p).filter(([a, b]) => a[1] > y !== b[1] > y && x < a[0] + (y - a[1]) / (b[1] - a[1]) * (b[0] - a[0])).length % 2 === 1, edge = (p, q) => low(...sides(p).map(s => aside(s, q)));
+
+test('the page: a drawing is read from one bank to the other, stone by stone, and the yellow ones are what one use of the rule brings', () => {
+  assert.equal(word({ pairs: ['ab cd', 'x yz'], road: 'w' }), 'abxwyzcd');   /* no bridge of the page has two letters together that are not the same */
+  for (const r of [...BRIDGES.rows, { id: 'made up', name: 'made up', draw: [{ pairs: ['ab cd', 'x yz'], road: 'w' }] }]) {
+    const svg = bridge(r.draw), d = see(svg); assert.doesNotMatch(svg, /NaN|undefined|Infinity/); assert.equal(bridge(r.draw), svg, 'always the same hand');
+    assert.deepEqual(d.words.map(w => w.text), { one: ['μαζί'], or: ['ή'] }[r.id] ?? [], 'the only words in a drawing'); assert.equal(d.marks.filter(m => m.kind === 'pigeon').length, +(r.id === 'one'));
+    for (const [i, a] of arches(r).entries()) {
+      const mine = d.stones.filter(s => s.arch === i), read = mine.filter(s => s.letter).sort((p, q) => p.at[0] - q.at[0]), w = word(a), [left, on] = halves(a.pairs[0]), all = a.pairs.flatMap(halves), ties = d.marks.filter(m => m.arch === i && m.kind === 'tie').length;
+      assert.equal(read.map(s => s.letter).join(''), w, r.name); assert.equal(read.map(s => +/ lit/.test(s.kind)).join(''), '1'.repeat(left.length) + '0'.repeat(w.length - left.length - on.length) + '1'.repeat(on.length), r.name);
+      assert.deepEqual([mine.filter(s => / none/.test(s.kind)).length, mine.length - read.length], Array(2).fill(all.filter(t => !t).length), 'an empty place is drawn as one');
+      assert.equal(ties, a.pairs.length + all.filter(t => t.length > 1).length, `${r.name}: a thread for each pair, and a bracket for what came in together`); assert.deepEqual(d.boards.filter(b => b.arch === i).map(b => b.sign), a.over ? [a.over[0]] : [], r.name);
+    }
+  }
+});
+
+test('the page: every letter has room in its stone, the stones close the arch, and nothing lies on anything else or outside of the picture', () => {
+  for (const r of BRIDGES.rows) {
+    const svg = bridge(r.draw), d = see(svg), [x0, y0, w, h] = /viewBox="([^"]+)"/.exec(svg)[1].split(' ').map(Number), n = arches(r).length;
+    for (const p of [...d.stones, ...d.marks].flatMap(m => m.points)) assert.ok(p[0] > x0 - 5 && p[0] < x0 + w + 1 && p[1] > y0 - .5 && p[1] < y0 + h + .5, `${r.name}: ${p} is outside of ${w} × ${h}`);
+    for (const b of d.boards) assert.ok(b.y > y0 + .5, `${r.name}: its board is cut off`);
+    for (const s of d.stones) if (s.letter) assert.ok(within(s.points, s.at) && edge(s.points, s.at) > 11, `${r.name}: ${s.letter} has only ${edge(s.points, s.at).toFixed(1)}`);
+    for (let i = 0; i < n; i++) {
+      const mine = d.stones.filter(s => s.arch === i).sort((p, q) => xs(p.points).reduce((a, b) => a + b) / p.points.length - xs(q.points).reduce((a, b) => a + b) / q.points.length), top = low(...mine.flatMap(s => ys(s.points))), over = k => d.marks.filter(m => m.arch === k && m.kind === 'over').flatMap(m => xs(m.points));
+      for (const [k, s] of mine.entries()) for (const t of mine.slice(k + 1)) { const gap = low(...t.points.map(p => edge(s.points, p))); if (t === mine[k + 1]) assert.ok(gap < 4, `${r.name}: a hole of ${gap.toFixed(1)} in the arch`); assert.ok(gap > .3 && !t.points.some(p => within(s.points, p)), `${r.name}: ${s.letter} and ${t.letter} lie on each other`); }
+      for (const b of d.boards.filter(b => b.arch === i)) { const gap = top - b.y - b.h; assert.ok(gap > -.5 && gap < 6, `${r.name}: the board hangs ${gap.toFixed(1)} over the stones`); assert.ok(b.at[0] > b.x && b.at[0] < b.x + b.w && b.at[1] > b.y && b.at[1] < b.y + b.h); }
+      for (const m of d.marks.filter(m => m.arch === i && m.kind === 'over')) for (const p of m.points) assert.ok(mine.every(s => !within(s.points, p) && edge(s.points, p) > 1.5), `${r.name}: the line of its board lies on a stone`);
+      for (const m of d.marks.filter(m => m.arch === i && m.kind === 'pigeon')) assert.ok(Math.abs(high(...ys(m.points)) - top) < 2, 'it stands on the bridge');
+      if (i && over(i).length) assert.ok(low(...over(i)) - high(...over(i - 1)) > 4, `${r.name}: the boards of two neighbours meet`);
+    }
+    for (const t of d.words.filter(t => t.kind === 'or')) assert.ok([...d.stones, ...d.marks.filter(m => m.arch >= 0)].flatMap(m => m.points).every(p => Math.abs(p[0] - t.at[0]) > 14), 'nothing touches the word between two bridges');
+    assert.ok(w <= 326, `${r.name} is ${w} wide: a column of a narrow phone has 305 px, 326 of these`);
+  }
+});
+
+test('the page: whatever is drawn has its style', () => {
+  const css = ['../src/courses/k25/mountain/notebook.css', '../src/ui/book.css'].map(f => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n'), names = new Set([...PAGE.sheet.matchAll(/ class="([^"]+)"/g)].flatMap(m => m[1].split(' ')));
+  for (const n of names) if (n !== 'bridge') assert.match(css, new RegExp(`\\.${n}(?![\\w-])[^{}]*\\{`), n); assert.ok(names.size > 15);
 });
 
 test('the page: it has everything of every row, the piece of the rule that is yellow in the drawing, and closes what it opens', () => {
   const html = PAGE.sheet, items = html.split('<li>').slice(1), text = t => t.replace(/<svg.*?<\/svg>/g, '').replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<[^>]+>/g, '').replace(/\s+/g, ' '); assert.equal(PAGE.name, BRIDGES.name); assert.equal(items.length, BRIDGES.rows.length);
   for (const [i, r] of BRIDGES.rows.entries()) {
-    assert.ok(text(items[i]).includes(bare(r.name))); assert.equal(items[i].match(/<svg /g).length, 1); for (const t of [...r.rules, ...r.more ?? []]) assert.ok(text(items[i]).includes(t), t);
+    assert.ok(text(items[i]).includes(bare(r.name)) && text(items[i]).includes(`έπεσε ${r.fell ?? asked(r.asked[0]).slice(0, 4)}`), r.name); assert.equal(items[i].match(/<svg /g).length, 1); for (const t of [...r.rules, ...r.more ?? []]) assert.ok(text(items[i]).includes(t), t);
     const outer = arches(r).map(a => { const [x, y] = halves(a.pairs[0]), v = a.over && !a.over[1] ? a.over[0] : 'S'; return `${x}${v}${y}`; }); assert.deepEqual([...items[i].matchAll(/<i>(.*?)<\/i>/g)].map(m => m[1]), outer, r.name);
   }
   for (const tag of ['ul', 'li', 'p', 'span', 'svg', 'g', 'h3', 'header', 'b', 'i', 'mark']) assert.equal(html.match(new RegExp(`<${tag}[ >]`, 'g')).length, html.match(new RegExp(`</${tag}>`, 'g')).length, tag);
