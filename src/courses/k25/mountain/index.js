@@ -321,7 +321,7 @@ export function createPlace(game) {
     const { letter = 0, ground = 0, step = 0 } = mem, { despo = {}, stavros = {}, driver = {} } = P;
     return {
       granny: 'beside', driver: mem.letter || !mem.met ? driver.platform : driver.gate, despo: letter < 2 ? despo.ravine : ground < 4 ? despo.ground : mem.crossed ? despo.far : despo.board,
-      stavros: !step ? STONE : step < 3 ? stavros.down : stavros.step, ...HOME
+      stavros: !step ? STONE : step < 3 ? stavros.bank ?? stavros.down : stavros.step, ...HOME
     };
   };
   let seamless = false;   /* he has come with the train just now, and she with him */
@@ -339,7 +339,7 @@ export function createPlace(game) {
       if (p === STONE) { if (now || !room.crane?.seat) continue; posts[who] = p; hops(who, room.crane.seat, { sits: 'sit', now: true }); continue; }   /* when a place opens everybody is put on its floor once: he goes up in the frame after that */
       posts[who] = p; const sits = () => { a.seat(p.seat ?? null); a.pose(p.seat ? 'sit' : 'idle'); };
       if (now) { stand(who); a.place(p.x, p.z, p.yaw ?? 0, p.y); sits(); }
-      else if (carried.has(who)) hops(who, p).then(sits);   /* down from the stone */
+      else if (carried.has(who)) hops(who, P[who]?.down ?? p).then(() => walks.send(a, p, { way: p.way, then: sits }));   /* down from the stone, and then on his own feet */
       else { a.seat(null); a.pose('idle'); walks.send(a, p, { way: p.way, then: sits }); }
     }
   }
@@ -374,7 +374,7 @@ export function createPlace(game) {
   look('ravine', P.edge, 'Κοίτα', 'Χαράδρα', L.LOOKS.ravine, { reach: 2.2, when: () => (mem.letter ?? 0) > 1 && (mem.step ?? 0) < 3 && !up() }); look('crank', P.crank, 'Γύρνα', 'Μανιβέλα', L.BARRIERS.crank);
   look('crane', P.lever, 'Κοίτα', 'Γερανός', L.LOOKS.crane, { when: () => (mem.ground ?? 0) < 4 }); look('board', P.board, 'Κοίτα', 'Πίνακας του γερανού', L.LOOKS.board, { when: () => (mem.ground ?? 0) < 4 });
   /* He gets in at the ladder. Whoever does so while Ελευθερία still has a paper for him goes without it. */
-  if (P.ladder) spots.push(rested({ id: 'cabin', get x() { return P.ladder.x; }, get z() { return P.ladder.z; }, y: P.ladder.y, w: 1.6, d: 1, reach: 1.8, verb: 'Ανέβα', title: 'Σκάλα', do() { waitsNot('eleftheria'); const s = S[turn(mem)]; if (s.board) s.board(); else speak('mitsos'); } }));
+  if (P.ladder) spots.push(rested({ id: 'cabin', get x() { return P.ladder.x; }, get z() { return P.ladder.z; }, y: P.ladder.y, w: .8, d: .8, reach: 1.4, verb: 'Ανέβα', title: 'Σκάλα', do() { waitsNot('eleftheria'); const s = S[turn(mem)]; if (s.board) s.board(); else speak('mitsos'); } }));
   /* And back to the plain, once its train has nothing left to unload. */
   if (room.train) spots.push(rested({ id: 'train', get x() { return room.train.door().x; }, get z() { return room.train.door().z; }, w: 1.4, d: .6, reach: 1.9, verb: 'Ανέβα', title: 'Τρένο', do() { if (mem.cart) ride('train', { vehicle: room.train.coaches(), start: 'train' }); else tell('driver', L.PEOPLE.driver[0]); } }));
   const BOOKS = { stack: ['stack', P.bookStack], grammars: ['grammars', P.bookGrammars], classes: ['which', P.bookWhich] };   /* of ui/books.js → its name in the room, and where it lies */
