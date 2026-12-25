@@ -4,7 +4,7 @@
      overlaps(chapter, book) → [{ line, what, fix, note }…]     every figure, question and answer, and the questions with a hole also with each arrow that the reader may draw
      touching(inside) → ['«ένα a» πάνω στο βέλος b από την A στην B', …]     of the inside of one <svg class="machine"> */
 import { drawn, machinesOf } from '../../src/book/check.js';
-import { specOf } from '../../src/book/answers.js';
+import { drawnAnswer, specOf } from '../../src/book/answers.js';
 import { walk } from '../../src/book/parse.js';
 import { strokes } from '../../src/book/strokes.js';
 import { wide } from '../../src/ui/drawing.js';
@@ -49,11 +49,11 @@ export function drawings(c, { named } = {}) {
   walk(c.nodes, b => {
     if (b.name === 'draw' && b.kind === 'automaton') { const d = drawn(b); if (!d.complaints.length && /drawing/.test(b.fields?.find(f => f.key === 'show')?.value ?? 'drawing')) all.push({ line: b.line, called: b.title || b.id || 'σχέδιο', d }); }
     if (b.name !== 'try' && b.name !== 'problem') return;
-    const spec = specOf(b, { refs, named }), a = spec?.right?.[0], own = spec && { names: spec.names, notes: spec.notes, seats: spec.seats }, called = b.title || b.id || 'ερώτηση';
-    if (spec?.ask === 'automaton' && a) all.push({ line: b.line, called: `${called}, η λύση`, d: { machine: a } });
+    const { spec } = specOf(b, { refs, named }), a = spec?.right?.[0], own = spec && { names: spec.names, notes: spec.notes, seats: spec.seats }, called = b.title || b.id || 'ερώτηση';
+    if (spec?.ask === 'automaton' && a) all.push({ line: b.line, called: `${called}, η λύση`, d: drawnAnswer(spec) });
     if (spec?.ask !== 'missing' || !spec.given) return;
     const holes = { machine: spec.given, ...own, wait: spec.holes.arrows, missing: spec.holes };
-    all.push({ line: b.line, called, d: { ...holes, wait: undefined } }); if (a) all.push({ line: b.line, called: `${called}, η λύση`, d: { machine: a, ...own } });
+    all.push({ line: b.line, called, d: { ...holes, wait: undefined } }); if (a) all.push({ line: b.line, called: `${called}, η λύση`, d: drawnAnswer(spec) });
     /* As the reader has it in his hands: each arrow that waits may lead to each circle. */
     let sheet = null; try { sheet = strokes(holes, { free: true }).L; } catch { return; }
     all.push({ line: b.line, called: `${called}, στα χέρια του`, d: holes, free: true, on: sheet });
