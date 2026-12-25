@@ -9,7 +9,8 @@
 .vivlio .machine text{text-anchor:middle;fill:var(--ink)}
 .vivlio .machine .name{font-size:54px;font-weight:620;font-style:italic}.vivlio .machine .name .sub{font-size:37px;font-style:normal}
 .vivlio .machine :is(.arrow,.hole) text{font-size:44px;font-weight:700}
-.vivlio .machine .note{font-size:35px;font-weight:600;fill:var(--soft)}
+/* Where the notes and the letters find room says room.js, and it knows these sizes. */
+.vivlio .machine .note{font-size:35px;font-weight:600;fill:var(--soft)}.vivlio .machine .note .sub{font-size:24px}
 .vivlio .machine .twice{display:none}.vivlio .machine .final .twice{display:inline}
 .vivlio .machine .rim{fill:var(--paper);transition:fill .15s}.vivlio .machine .open .rim{stroke-dasharray:18 20}
 .vivlio .machine .token{visibility:hidden}.vivlio .machine .token.on{visibility:visible}.vivlio .machine .token circle{fill:var(--sun);stroke:var(--on-sun)}

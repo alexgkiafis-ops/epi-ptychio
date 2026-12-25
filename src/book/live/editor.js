@@ -71,7 +71,7 @@ export function holes({ given, names, notes, seats, holes: lost, value = null, c
   const machine = () => ({ alphabet: given.alphabet, states: given.states, start: given.start, finals: [...given.finals.filter(q => !lost.finals.includes(q)), ...jobs.flatMap((j, i) => j.q && to[i] === true ? [j.q] : [])], moves: [...given.moves, ...jobs.flatMap((j, i) => j.p && to[i] !== null ? [[j.p, j.l, to[i]]] : [])] });
   function paint() {
     const j = jobs[at], m = machine();
-    b.draw({ machine: m, names, notes, seats, missing: { arrows: jobs.filter((x, i) => x.p && to[i] === null).map(x => [x.p, x.l]), finals: jobs.filter((x, i) => x.q && to[i] === null).map(x => x.q) } }, { can: () => !!j?.p, from: j?.p ?? j?.q ?? null });
+    b.draw({ machine: m, names, notes, seats, wait: lost.arrows, missing: { arrows: jobs.filter((x, i) => x.p && to[i] === null).map(x => [x.p, x.l]), finals: jobs.filter((x, i) => x.q && to[i] === null).map(x => x.q) } }, { can: () => !!j?.p, from: j?.p ?? j?.q ?? null });
     said.innerHTML = !j ? '' : j.p ? maths(`Πού πάει το ${label(j.l)} από την ${name(j.p)}; Πάτα τον κύκλο.`) : maths(`Είναι τελική η ${name(j.q)};`);
     if (j?.q) { const keys = el('span', 'keys'); keys.append(...[[true, 'Ναι'], [false, 'Όχι']].map(([v, t]) => button(t, 'key', () => put(v)))); said.append(keys); }
     list.replaceChildren(...jobs.map((x, i) => { const v = to[i], k = button(`<span>${x.p ? maths(`Από την ${name(x.p)} με ${label(x.l)}: `) : maths(`Η ${name(x.q)} είναι τελική: `)}<b>${v === null ? '?' : x.p ? maths(name(v)) : v ? 'ναι' : 'όχι'}</b></span>`, 'quiet', () => { at = i; paint(); }); k.setAttribute('aria-pressed', i === at); return k; }));
