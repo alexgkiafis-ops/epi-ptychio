@@ -15,10 +15,10 @@ import { SEP25_1B } from './papers.js';
 
 /* ---------- Pictures ---------- */
 /* waits: the train as one reads it from the drawing, bba. comes: the drawing with the signal and the line behind it, while it rolls in or out. Held upright a phone looks along the diagonal, from the last circle to the signal: so they lie over each
-   other and not beside each other, twice as large, and the wagon is in the picture before the lantern moves for it. marina: she gets off. other: from the south side, abb, with the mast of the signal between two letters */
+   other and not beside each other, twice as large, and the wagon is in the picture before the lantern moves for it. On its side the last circle is clear of the thumb. marina: she gets off. other: from the south side, abb, with the mast of the signal between two letters */
 const tall = (w, h) => w <= h, VIEWS = {
   waits: (w, h) => tall(w, h) ? { from: { x: 7.4, y: 8.4, z: -11 }, at: { x: 7, y: 1.8, z: 3.4 }, across: 15 } : { from: { x: 15, y: 4, z: -13.5 }, at: { x: 10.2, y: 2, z: 4 }, across: 25 },
-  comes: (w, h) => tall(w, h) ? { from: { x: -1.8, y: 6.6, z: -14.5 }, at: { x: 4.1, y: 1, z: -9.55 }, across: 8.8 } : { from: { x: 12.4, y: 13.6, z: -17.6 }, at: { x: 12.4, y: 1, z: -3.2 }, across: 27 }, marina: { from: { x: 49.8, y: 3.3, z: 9.5 }, at: { x: 45, y: 2.4, z: 6.4 }, across: 5 },
+  comes: (w, h) => tall(w, h) ? { from: { x: -1.8, y: 6.6, z: -14.5 }, at: { x: 4.1, y: 1, z: -9.55 }, across: 8.8 } : (x => ({ from: { x, y: 13.6, z: -17.6 }, at: { x, y: 1, z: -3.2 }, across: 27 }))(w > 1.9 * h ? 10.8 : 12.4), marina: { from: { x: 49.8, y: 3.3, z: 9.5 }, at: { x: 45, y: 2.4, z: 6.4 }, across: 5, bare: true },
   other: (w, h) => tall(w, h) ? { from: { x: 23.2, y: 7, z: 20 }, at: { x: 23.8, y: 1.8, z: 4.6 }, across: 15.6 } : { from: { x: 18.2, y: 6, z: 18.2 }, at: { x: 25.4, y: 2.2, z: 4.6 }, across: 15 },
   /* hers: Marina on her suitcase, and behind her the train as the signal reads it: a, b, b */
   hers: { from: { x: 19.8, y: 3.4, z: 19.6 }, at: { x: 24.6, y: 2.3, z: 10 }, across: 8 },
@@ -31,17 +31,17 @@ export function createEntry(ctx) {
   const { game, mem, room, P, WHO, hero: h, lines: { ENTRY: T, CIRCLES, GOALS, IDLE, ROAD }, tell, act, lay, on, near, wrong, panel, button, row, word, busy, talking, keep, pause, sides } = ctx;
   const name = id => Object.keys(CIRCLES).find(k => CIRCLES[k] === D.words(id)) ?? null, id = called => D.find(CIRCLES[called]);
   const D = lay(createDiscs(game, placed(ENTRY, room.floors.signalIn), { y: 1, words: (at, { from, letter }) => CIRCLES[calls(name(from), letter)], on: { take: may, drop: may, lay: laid, final: ringed } }), 'entry');
-  const aside = sides(P.granny.signalIn, { x: 16.6, y: 1, z: -8.4, yaw: -Math.PI / 2 }, [{ x: .2, z: -13.4 }, { x: 15.6, z: -13.4 }]);
+  const aside = sides(P.granny.signalIn, { x: 13.6, y: 1, z: -10.8, yaw: -Math.PI / 2 }, [{ x: .2, z: -13.4 }, { x: 15.6, z: -13.4 }]);
   let told = false, said = null, thinks = false, help = null, mine = false, waited = 0;   /* told: he knows what is missing. said: the question that has been asked. thinks: somebody says what became of his arrow. help: after the third mistake she has said where it goes. mine: it is me who moves a ring, not he */
 
   /** What is there and what is missing, in names. */
   const now = () => asked({ missing: D.missing.filter(([p]) => D.laid.includes(p)).map(([p, l]) => [name(p), l]).filter(([p]) => p && p !== 'mess'), finals: D.finals.map(name) });
   const store = () => { keepText(mem, 'entry', D.text()); keep(); }, socket = ([p, l]) => ({ socket: [id(p), l] }), place = to => to === 'fresh' ? D.down[0] : id(to);
   /** One arrow is asked for at a time, and he can take that one and no other, anywhere on its circle: so the question, the goal, the wagon on its rails and the answer always speak of the letter that he holds. He lays it where
-      he likes, or, once she has said where it goes, only there. */
+      he likes, or, once she has said where it goes, only there. A circle that is double stays double. */
   function may() {
     const { arrow, finals } = now(), free = told && !thinks && !comes.on && !mem.entered;
-    D.may({ arrows: free && !!arrow && [[id(arrow[0]), arrow[1]]], to: help && (help === 'fresh' ? D.down : [id(help)]), centre: free && finals !== undefined ? 'final' : null });
+    D.may({ arrows: free && !!arrow && [[id(arrow[0]), arrow[1]]], to: arrow ? help && (help === 'fresh' ? D.down : [id(help)]) : D.laid.filter(q => !D.finals.includes(q)), centre: free && finals !== undefined ? 'final' : null });
     D.hint(!free || !arrow ? null : !D.held ? socket(arrow) : help && { state: place(help) }); asks();
   }
   /** The question stands there for as long as he thinks, and with an arrow in his beak the way to put it back. */
@@ -78,10 +78,9 @@ export function createEntry(ctx) {
       }
     })().finally(() => { thinks = false; if (!now().arrow || good) said = null; may(); });
   }
-  function ringed(at, yes) {
+  function ringed(at) {
     if (mine || thinks) return;
     const q = name(at), F = T.finals, then = f => { thinks = true; may(); f().finally(() => { thinks = false; may(); }); }, put = () => { mine = true; D.put('final', at); mine = false; };
-    if (!yes) return void put();   /* what was right stays */
     if (q === 'mess') return then(async () => { D.blame({ final: at }); const n = wrong('entry final'); D.light('no'); await tell('granny', n > 1 ? F.no : F.no[0]); D.blame(null); D.light(null); put(); });
     then(async () => { D.lamp(at); D.light('yes'); store(); const n = D.finals.length; await tell('granny', F.yes[n - 1]); D.light(null); if (n < 2) said = JSON.stringify(now()); });
   }
@@ -139,7 +138,7 @@ export function createEntry(ctx) {
 /* ================ The way out ================ */
 export function createExit(ctx) {
   const { game, mem, room, P, WHO, hero: h, lines: { EXIT: T, GOALS, IDLE, MARINA_SHEET, SWITCH }, tell, act, exam, lay, on, near, wrong, panel, button, row, word, busy, talking, keep, did, pause, things, bench, sides, views } = ctx;
-  const aside = sides(P.granny.signalOut, { x: 22.4, y: 1, z: 19.2, yaw: -Math.PI / 2 }, [{ x: 6.2, z: 23.4 }, { x: 21.8, z: 23.4 }]);
+  const aside = sides(P.granny.signalOut, { x: 20.8, y: 1, z: 19.4, yaw: -Math.PI / 2 }, [{ x: 6.2, z: 23.4 }, { x: 21.8, z: 23.4 }]);
   let X = null, made = null, thinks = false, mine = false, heard = {}, was = [], backs = false;   /* made: the text of the entry from which X was copied: his circles lie where he has put them there. was: the arrows ε that were missing when he took one. backs: it backs out, or they speak of it */
   const store = () => { keepText(mem, 'exit', X.text()); keep(); }, turned = () => X.turned.length, newcomer = () => X.start === 'fresh', laid = () => newcomer() ? 2 - X.missing.length : 0;
 
@@ -152,9 +151,10 @@ export function createExit(ctx) {
   }
   const back = button('Άκυρο', () => X.drop(), { key: 'KeyQ' });
   function hands() { if (X.held) { was = X.missing.map(k => k[1]); panel('exit held', () => row(back)); } else panel(null); }
-  /** One thing after the other, and only that answers his E on the drawing now. */
-  const step = () => newcomer() ? laid() < 2 ? 'start' : 'single' : turned() < 2 ? 'turn' : X.gone.length ? 'begin' : 'away', NO = { turn: false, away: null, begin: false, arrows: false, centre: null }, MAY = { turn: { turn: TURNS }, away: { away: ['mess'] }, begin: { begin: true }, start: { arrows: true }, single: { centre: 'final' } };
-  function may() { X.may({ ...NO, ...!mem.copied || mem.out || thinks ? null : MAY[step()] }); }
+  /** One thing after the other, and only that answers his E on the drawing now: what he has done right stays. */
+  const step = () => newcomer() ? laid() < 2 ? 'start' : 'single' : turned() < 2 ? 'turn' : X.gone.length ? 'begin' : 'away', NO = { turn: false, away: null, begin: false, arrows: false, centre: null, to: null }, left = () => TURNS.filter(([p, , q]) => !X.turned.some(t => t[0] === p && t[2] === q)),
+    MAY = { turn: () => ({ turn: left() }), away: () => ({ away: ['mess'] }), begin: () => ({ begin: true }), start: () => ({ arrows: X.missing }), single: () => ({ centre: 'final', to: X.finals }) };
+  function may() { X.may({ ...NO, ...!mem.copied || mem.out || thinks ? null : MAY[step()]() }); }
   const later = f => { thinks = true; may(); f().finally(() => { thinks = false; may(); }); };
 
   /** A copy with chalk, on this side of the line. */
@@ -165,13 +165,13 @@ export function createExit(ctx) {
   function started({ to, twice }) {
     const laying = was.find(l => !X.missing.some(k => k[1] === l));   /* both are written ε */
     if (to === 'fresh' || twice) return void later(async () => { wrong('exit start'); await tell('granny', twice ? T.twice : T.self); X.take('fresh', laying); if (!X.inside(h.x, h.z, 2)) X.drop(); });
-    store(); hands(); if (laid() < 2) return;
+    store(); hands(); if (laid() < 2) return may();
     later(async () => { X.hint({ state: 'clear' }); await tell('granny', T.ends); X.hint(null); });
   }
-  function ringed(id, yes) {
+  function ringed(id) {
     if (mine) return;
     const put = () => { mine = true; X.put('final', id); mine = false; };
-    if (yes || id !== 'cargo') { wrong('exit final'); game.lost(['rewire-arrows'], { spot: 'signal-out' }); return later(async () => { await tell('granny', yes ? IDLE.single : T.stays); put(); }); }
+    if (id !== 'cargo') { wrong('exit final'); game.lost(['rewire-arrows'], { spot: 'signal-out' }); return later(async () => { await tell('granny', T.stays); put(); }); }
     store(); trial();
   }
   /** abb, letter by letter: two arrows ε, so two lanterns. */
@@ -238,6 +238,6 @@ export function createExit(ctx) {
     get thinks() { return thinks || backs; }, begun: () => !!mem.copied && !mem.out, restart() { if (mem.out) return; X?.clear(); keepText(mem, 'exit', ''); }, stop() { X?.drop(); }
   };
   /** Where the arrow of the goal stands: the chalk, the arrow, the circle or the empty place it speaks of. */
-  function marks() { const at = !mem.copied ? { state: 'clear' } : { turn: { plate: TURNS.find(([p, , q]) => !X.turned.some(t => t[0] === p && t[2] === q)) }, away: { state: 'mess' }, begin: { state: 'fresh' }, start: X.held ? null : { socket: X.missing[0] } }[step()]; return at ? ['exit', at] : null; }
+  function marks() { const at = !mem.copied ? { state: 'clear' } : { turn: { plate: left()[0] }, away: { state: 'mess' }, begin: { state: 'fresh' }, start: X.held ? null : { socket: X.missing[0] } }[step()]; return at ? ['exit', at] : null; }
   function middle() { const f = room.floors.signalOut; return { x: (f.x0 + f.x1) / 2, z: (f.z0 + f.z1) / 2 }; }
 }

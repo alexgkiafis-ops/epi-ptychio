@@ -58,7 +58,7 @@
 
    Building
      floor.may({ arrows, centre, to })  what E does now. arrows: true, sockets answer, or [[from, letter]…], only these do, wherever he stands. centre: 'start' or 'final', the middle of a disc puts > or the second ring there,
-                                    and takes it away again. to: [ids], only these discs take what he holds, once he has been told where it goes. null: nothing. In the beginning: { arrows: true, centre: null }
+                                    and takes it away again. to: [ids], only these discs answer, for what he holds and for the ring. null: nothing. In the beginning: { arrows: true, centre: null }
                                     Where he finds the discs (machine.finds) one arrow is asked for at a time, and all of its disc gives it, as all of a disc takes one
      An arrow that is missing is a tile with its letter at the rim of its disc, with a dashed piece and «?». E beside it takes its end, E anywhere on a
      disc lays it there, and then the tile is gone: the arrow lies there with its plate, as on paper. E on that plate lifts it again.
@@ -217,7 +217,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, also 
     if (machine.finds) spots.push({ id: `${machine.id ?? 'floor'}-${q.id}-take`, x: w.x, z: w.z, y, w: 2 * r, d: 2 * r, reach: .2, verb: 'Πιάσε', title: () => `Βέλος ${due(q.id) ?? ''} · ${name(q.id)}`, when: () => hands.over === q.id && !!due(q.id), do: () => { hands.take(q.id, due(q.id)); } });
     for (const what of ['start', 'final']) if (yours[what === 'start' ? 'start' : 'finals']) {
       const there = () => what === 'start' ? hands.start === q.id : hands.finals.includes(q.id), put = () => says.mark?.({ what, id: q.id, name: name(q.id), there: there() });
-      spots.push({ id: `${machine.id ?? 'floor'}-${q.id}-${what}`, x: w.x, z: w.z, y, w: 2 * r, d: 2 * r, reach: .2, verb: () => put()?.verb ?? (there() ? 'Βγάλε' : 'Βάλε'), title: () => put()?.title ?? `${what === 'start' ? 'Αρχική >' : 'Διπλός κύκλος'} · ${name(q.id)}`, when: () => hands.allowed.centre === what && !hands.held && shown.discs && hands.over === q.id && !beside(), do: () => { hands.put(what, q.id); } });
+      spots.push({ id: `${machine.id ?? 'floor'}-${q.id}-${what}`, x: w.x, z: w.z, y, w: 2 * r, d: 2 * r, reach: .2, verb: () => put()?.verb ?? (there() ? 'Βγάλε' : 'Βάλε'), title: () => put()?.title ?? `${what === 'start' ? 'Αρχική >' : 'Διπλός κύκλος'} · ${name(q.id)}`, when: () => hands.allowed.centre === what && !hands.held && hands.takes(q.id) && shown.discs && hands.over === q.id && !beside(), do: () => { hands.put(what, q.id); } });
     }
   }
 

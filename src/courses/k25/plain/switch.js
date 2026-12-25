@@ -12,14 +12,13 @@ export function createSwitch(ctx) {
   const { game, mem, room, P, WHO, hero: h, lines: { SWITCH: T, GOALS, IDLE }, tell, act, lay, on, near, wrong, busy, talking, keep, did, bench, views } = ctx;
   const silo = lay(createFloor(game, placed(SILO, room.floors.toSilo), { y: 1 }), 'toSilo');
   const M = lay(createFloor(game, placed(MOUNTAIN, room.floors.toMountain), { y: 1, yours: { finals: true }, says: SENTENCES, also: [silo], on: { final: ringed } }), 'mountain'), right = RIGHT.mountain.finals;
-  const WEST = { x: -73.4, y: 1, z: 16.6, yaw: Math.PI / 2, way: [{ x: -73, z: 9.4 }] };   /* beside the left drawing, and round it on the side of the road: only there he has something to do */
+  const WEST = { x: -71, y: 1, z: 18.4, yaw: Math.PI / 2, way: [{ x: -73, z: 9.4 }] };   /* beside the left drawing, and round it on the side of the road: only there he has something to do */
   let mine = false, thinks = false, help = null, heard = false, walks = null, stops = false;   /* stops: the driver says where they are. walks: where he was when the light came on: she says the rest of it while he goes on */
-  const here = () => M.inside(h.x, h.z, 1.5) || silo.inside(h.x, h.z, 1.5), may = () => { M.may(mem.atSwitch && !mem.lamp && heard && !thinks && !lights.on ? { arrows: false, centre: 'final' } : null); M.hint(help && !thinks ? { state: help } : null); };
+  const here = () => M.inside(h.x, h.z, 1.5) || silo.inside(h.x, h.z, 1.5), may = () => { M.may(mem.atSwitch && !mem.lamp && heard && !thinks && !lights.on ? { arrows: false, centre: 'final', to: M.machine.states.map(q => q.id ?? q).filter(q => !M.finals.includes(q)) } : null); M.hint(help && !thinks ? { state: help } : null); };
 
-  function ringed(id, yes) {
+  function ringed(id) {   /* a circle that is double stays double: may */
     if (mine) return;
     const put = () => { mine = true; M.put('final', id); mine = false; }, good = right.includes(id);
-    if (!yes) { if (good) put(); return; }   /* what was right stays */
     if (good) {
       help = null; keepText(mem, 'mountain', M.text()); keep(); const left = right.some(q => !M.finals.includes(q));
       thinks = true; may();

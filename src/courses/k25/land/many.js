@@ -14,9 +14,10 @@
              chalk, circle by circle, arrow by arrow, then the > and the double circles
              many.begin()    the new circle comes up with the >, and its two arrows are missing: sockets with ε, dashed. He takes and lays them as on a floor. Where the > was before a dull one stays
              many.held  missing  near()  take(from, letter)  lay(id)  drop()
-   Turning   many.may({ turn: true | [[from, letter, to]…] | false, arrows, centre: 'final' | null })   E at the plate of an arrow: «Γύρνα το ανάποδα». Again: back as it was.
+   Turning   many.may({ turn: true | [[from, letter, to]…] | false, arrows, centre: 'final' | null, to })   E at the plate of an arrow: «Γύρνα το ανάποδα». Again: back as it was.
              A loop stays the same loop, so it is never offered     many.turn(from, letter, to)     many.turned → [[from, letter, to]…] as they were before
-             arrows: do the sockets of the new start answer      centre: 'final': «Κάνε τον μονό» on a double circle, «Κάνε τον διπλό» on a single one      many.put('final', id)
+             arrows: do the sockets of the new start answer, true or [[from, letter]…], only these      centre: 'final': «Κάνε τον μονό» on a double circle, «Κάνε τον διπλό» on a single one      many.put('final', id)
+             to: [ids], only these discs answer, for what he holds and for the ring
              away: [ids]     «Βγάλε τον κύκλο» on these      begin: true     the place of the new start is there and calls, and E on it is many.begin()
              many.away(['mess'], { now })   these discs sink into the ground with all their arrows, and are not in many.machine any more. away([]): they are back.     many.gone → [ids]
              many.machine   { alphabet, states, start, finals, moves } as it lies there, for src/theory/automata.js, which writes ε as ''
@@ -145,13 +146,13 @@ export function createMany(game, given, { y = 0, yours = {}, post, see = [], on 
     const s = at() ?? { x: 0, z: 0 };
     spots.push({ id: `${id}-turn-${p0}-${l}-${q0}`, get x() { return at()?.x ?? s.x; }, get z() { return at()?.z ?? s.z; }, y, w: .8, d: .8, reach: 1.1, verb: 'Γύρνα το ανάποδα', title: () => { const a = now(); return a ? `Βέλος ${l} · ${name(a[0])} → ${name(a[2])}` : ''; }, when: () => { const a = now(); return !!a && quiet() && !hands.held && hands.mayTurn(...a); }, do: () => { hands.turn(...now()); } });
   });
-  for (const [from, letter] of hands.loose) spots.push({ id: `${id}-${from}-${letter}`, get x() { return grip(from, letter).x; }, get z() { return grip(from, letter).z; }, y, w: .6, d: .6, reach: .85, verb: () => hands.to(from, letter) ? 'Σήκωσε' : 'Πιάσε', title: 'Βέλος ε', when: () => hands.allowed.arrows && quiet() && !hands.held && hands.here(from), do: () => { hands.take(from, letter); } });
+  for (const [from, letter] of hands.loose) spots.push({ id: `${id}-${from}-${letter}`, get x() { return grip(from, letter).x; }, get z() { return grip(from, letter).z; }, y, w: .6, d: .6, reach: .85, verb: () => hands.to(from, letter) ? 'Σήκωσε' : 'Πιάσε', title: 'Βέλος ε', when: () => hands.mayTake(from, letter) && quiet() && !hands.held && hands.here(from), do: () => { hands.take(from, letter); } });
   for (const q of states) {
     const laying = () => SENTENCES.lay({ from: hands.held?.from, to: q.id, letter: 'ε', name: named(q.id) || 'με το >' });
-    if (loose.length) spots.push({ id: `${id}-${q.id}-lay`, ...whole(q), verb: () => laying().verb, title: () => laying().title, when: () => hands.ready && hands.over === q.id, do: () => { hands.lay(q.id); } });
+    if (loose.length) spots.push({ id: `${id}-${q.id}-lay`, ...whole(q), verb: () => laying().verb, title: () => laying().title, when: () => hands.ready && hands.over === q.id && hands.takes(q.id), do: () => { hands.lay(q.id); } });
     if (yours.finals) {
       const says = () => SENTENCES.mark({ what: 'final', name: named(q.id), there: hands.finals.includes(q.id) });
-      spots.push({ id: `${id}-${q.id}-final`, ...whole(q), verb: () => says().verb, title: () => says().title, when: () => hands.allowed.centre === 'final' && quiet() && !hands.held && hands.over === q.id && hands.here(q.id), do: () => { hands.put('final', q.id); } });
+      spots.push({ id: `${id}-${q.id}-final`, ...whole(q), verb: () => says().verb, title: () => says().title, when: () => hands.allowed.centre === 'final' && quiet() && !hands.held && hands.over === q.id && hands.takes(q.id), do: () => { hands.put('final', q.id); } });
     }
     /* A circle that no arrow leads to any more, and the empty place where the new one comes up. */
     const off = q.id !== begin?.id, one = () => off ? SENTENCES.away({ name: named(q.id) }) : SENTENCES.begin();

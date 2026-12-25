@@ -56,7 +56,7 @@ import { crowd } from '../land/far/people.js';
 import { createBuilder, createStill } from './built.js';
 import { C, bake, createGlow, createLook, createShade, createWheat } from './look.js';
 import { createProps, moved } from './props.js';
-import { INKED, MAST, STANDS, createTrain } from './train.js';
+import { INKED, INSIDE, MAST, STANDS, createTrain } from './train.js';
 
 const G = 1, TOP = G + .8, N = Math.PI, E = Math.PI / 2, Wt = -Math.PI / 2, OFF = OFFSET['k25/plain'];
 /* ---------- The measures (docs/places/plain.md, 3) ---------- */
@@ -75,7 +75,7 @@ export const CHUTE = { x: -82.6, w: 1.1, way: [[-28.6, 13.4], [1.3, 6.4], [3.2, 
 const LAMPS = { mountain: { x: -51.8, z: 6.35 }, silo: { x: -47.4, z: 1.1 } };
 const LANTERNS = [[30, 9.5], [50, 9.5], [-4, 10.3], [-21, 10.3], [-38, 10.3], [-52.6, -9.2], [-76.2, -18]];
 /** Where somebody stands and speaks, and where one stands to listen: no wheat hides him to the waist (docs/places/plain.md, 8). room.points has them by name, and test/near-plain.test.js holds the two together. */
-const STAND = { lena: { platform: [27.4, 7.5], signal: [16.4, -5.2], wire: [23.2, -29.4], train: [34.6, 7.2] }, granny: { bridge: [41.2, 58.4], platform: [29.6, 8.6], signalIn: [-.2, -5], wire: [19.3, -29], train: [36.6, 8.3], signalOut: [5.6, 17.6], switch: [-48.8, 18.4], silo: [-73.7, 17.6] },
+const STAND = { lena: { platform: [27.4, 7.5], signal: [15.2, -2.4], wire: [23.2, -29.4], train: [34.6, 7.2] }, granny: { bridge: [41.2, 58.4], platform: [29.6, 8.6], signalIn: [.9, -5.5], wire: [19.3, -29], train: [36.6, 8.3], signalOut: [7, 18], switch: [-48.8, 18.4], silo: [-73.7, 17.6] },
   marina: { platform: [45.2, 7.2], signalOut: [23.1, 14.6] }, tasos: { ramp: [-76.5, 8.4], letter: [-75.4, 8.9] }, carter: [49.1, 13.4], reaper: [29.8, 37.4], tray: [-80.6, 10.8], window: [13, 7.4] };
 /* The ditch that waters the plain runs all round it, DEEP down and WIDE across. EDGE: its near bank. FAR: so far goes the wheat, under the foot of the hills: the far country leaves out its own fields for it. */
 const FAR = 360, EDGE = { west: -99.2, north: -59.8, east: 68.2, south: 60 }, WIDE = 4.2, WET = .64, BRIDGE = { x0: 38, x1: 42, z0: 58.6, z1: 70 };
@@ -519,8 +519,8 @@ export function createRoom(game) {
   const CASE = { platform: [44, PLATFORM.y, 7.4, .5], signalOut: [STAND.marina.signalOut[0], G, STAND.marina.signalOut[1], -1.2] }, suitcase = thing(T.trunk('#b8506e'), 0, -9, 0); suitcase.visible = false;
   const BOOKS = { expressions: thing(T.book(), 45.9, PLATFORM.y + .47, 9.9, .4), guessing: thing(T.book(), HUT.x - .5, G + 1.06, HUT.z - 1.72, -.3), closure: thing(T.book(), 1.42, .48 + .98, .5, .5, train.cars[2]), pumping: thing(T.book(), COTE.x - .6, G, COTE.z + .5, .9) };
   let millsOn = false, spin = 0, seen = -1, posed = false;
-  /** The outline of everybody who stands in this place, whoever put him there (engine/rig.js: the second skin of a figure): INKED metres from the lens it is thinner than a dot, and costs as much as he does. */
-  const outlined = ({ x, z }) => scene.traverse(o => { if (o.isSkinnedMesh && o.material.isShaderMaterial) { const at = o.parent.position; o.visible = Math.hypot(x - at.x, z - at.z) < INKED; } });
+  /** The outline of everybody who stands in this place, whoever put him there (engine/rig.js: the second skin of a figure): INKED metres from the lens it is thinner than a dot, and costs as much as he does. The driver sits in the dark: INSIDE. */
+  const outlined = ({ x, z }) => scene.traverse(o => { if (o.isSkinnedMesh && o.material.isShaderMaterial) { const at = o.parent.position; o.visible = Math.hypot(x - at.x, z - at.z) < (o === train.driver.model.line ? INSIDE : INKED); } });
 
   const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL });
   scene.add(b.build(), b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 });

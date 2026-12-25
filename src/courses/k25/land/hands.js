@@ -6,7 +6,7 @@
         feel(x, z, dt)   where the player is now, every frame, and the seconds since the last one. Everything he does by walking comes out of this.
                      Without dt there is no patience: a plate that does not count is told at once, and not after PAUSE
         may({ arrows, centre, to })
-        takes(id)    may what he holds be laid here now?
+        takes(id)    may what he holds be laid here now, or a ring?
      on: what floor.js tells, and changed(): something lies elsewhere now
      lead(arrow, from)   somebody who can take the player along an arrow (floor.js). Then walking a word is: he steps off the disc where an arrow
                      begins, or onto any part of it, shaft or point ('foot'), or on its plate ('plate'), and is taken to its end. Whoever takes him says

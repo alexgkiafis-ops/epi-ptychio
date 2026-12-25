@@ -92,7 +92,7 @@ export default async p => {
       const ROAD = 'Ρώτα στον σταθμό γιατί σταμάτησε το τρένο'; await shot('bridge'); await wants(ROAD, true); await p.go(40, 56, { near: 1 }); await p.wait(1.5); await seen(); await shot('from-here'); await showing('Μα το τρένο', 'train-waits'); await quiet(); heard('κι εκεί πάει μόνο το τρένο'); heard('Πάμε να ρωτήσουμε στον σταθμό');
       await go({ x: 40, z: 34 }, 1); await shot('road'); ok('grandma walks beside him', await get(`Math.hypot(${P}.WHO.granny.x - game.hero.x, ${P}.WHO.granny.z - game.hero.z) < 4`)); await use('granny'); await quiet(); heard('με τα κόκκινα κεραμίδια και το ρολόι');
       await go({ x: 40, z: 16 }, 1); await go({ x: 40, z: 9 }, 1); await p.wait(.5); await wants(ROAD, true); await shot('platform');
-      await use('lena'); await p.wait(1.2); await seen(); await shot('lena'); await showing('Χωρίς απάντηση μένει κόκκινο', 'lena-signal'); await showing('Έχει μόνο έναν κύκλο', 'lena-plan'); await showing('Θα φτιάξει κι αυτό', 'lena-granny'); await seen(); await quiet(); heard('Δεν γύρισε'); ok('she has asked him', (await mem()).lena === 1); await wants('Πήγαινε στο σχέδιο του σήματος', true);
+      await use('lena'); await p.wait(1.2); await seen(); await shot('lena'); await showing('Χωρίς απάντηση μένει κόκκινο', 'lena-signal'); await showing('έμεινε μισό', 'lena-plan'); await showing('Θα το τελειώσει', 'lena-granny'); await seen(); await quiet(); heard('Δεν γύρισε'); ok('she has asked him', (await mem()).lena === 1); await wants('Πήγαινε στο σχέδιο του σήματος', true);
     },
     entry: async () => {
       await go({ x: 17, z: -9 }, 1.2); await hears('γιατί εκεί το ξεφορτώνει ο γερανός'); await p.wait(1.4); await seen(); await shot('entry-hello'); await showing('ποτέ πίσω από το φορτίο', 'entry-lena'); await showing('είναι η λέξη bba', 'entry-bba'); await quiet(); heard('γιατί εκεί το ξεφορτώνει ο γερανός');
@@ -105,7 +105,7 @@ export default async p => {
         if (wrong) {
           const no = Object.keys(Q.no), to = async k => k === 'fresh' ? empty() : id(k);
           for (let n = 0; n < 3; n++) { const k = no[n % no.length]; await drop('entry', await to(k)); await p.wait(1.1); await shot(`entry-${i + 1}-wrong-${n + 1}`); await settle(); heard(Q.no[k][1]); ok('  and the arrow is in his beak again', await get(`${F('entry')}.held?.letter === '${l}'`)); if (n === 1) heard(Q.hint); }
-          heard(fresh ? L.ENTRY.fresh : L.ENTRY.together(NAME[right]));
+          heard(fresh ? L.ENTRY.fresh : L.ENTRY.together(NAME[right])); await wants(L.GOALS.entry.lay('', fresh ? 'fresh' : right).text, true); if (fresh) { await onto('entry', { state: at }); await p.wait(.7); ok('  and where she has refused it there is no button any more', !/Βάλε/.test((await p.state()).prompt ?? '')); await shot(`entry-${i + 1}-told`); }
           if (i === 2) { await again(); ok('what was right is still there, and nothing else', await get(`${F('entry')}.machine.moves.length === 2`)); await onto('entry', { state: await id(q) }); await quiet(); await grab('entry', at, l); }
         }
         await drop('entry', fresh ? await empty() : await id(right)); await p.wait(.7); await shot(`entry-${i + 1}-right`); await settle(); for (const [who, line] of Q.yes) { heard(line); ok(`  by ${who}`, p.heard.find(o => o.text === line)?.who === { lena: 'Λένα', granny: 'Γιαγιά' }[who]); } ok(`${q} ${l} stays`, !await get(`!!${F('entry')}.held`));
@@ -186,7 +186,7 @@ export default async p => {
     leave: async () => {
       await go({ x: -70, z: 8 }, 2); await hears('Φορτώσαμε! Ανεβείτε'); await p.wait(1); await seen(); await shot('ready'); await quiet(); heard('Φορτώσαμε! Ανεβείτε'); await wants('Μπες στο τρένο για το Βουνό', true); await rides('leave'); await p.wait(2); await wants('Ξεκουράσου'); await shot('leaves'); await until(`${P}.talking`, 12); await p.wait(.8); await seen(); await shot('sleeps'); await quiet(); heard('Κλείσε λίγο τα μάτια σου');
       await until(`game.name === 'k25' && game.mode === 'play'`, 25); await p.wait(2.4); await shot('awake'); ok('the class has a goal', !!await goal(), await goal());
-      await p.travel('k25/plain'); await p.wait(1.5); await shot('again-at-the-stop'); await wants('Αυτά ήταν για την ώρα'); ok('and the train is there', await get(`${P}.room.train.at === 'stop'`));
+      await p.travel('k25/plain'); await p.wait(1.5); await shot('again-at-the-stop'); await wants('Αυτά ήταν για την ώρα'); ok('and the train is there', await get(`${P}.room.train.at === 'stop'`)); ok('but nobody is told to get on', !await get(`game.place.spots.find(s => s.id === 'train').when()`)); await use('driver'); await p.wait(1); await seen(); await shot('waits'); await quiet(); heard(L.LEAVING.waits);
     }
   };
 
@@ -196,7 +196,7 @@ export default async p => {
   const lays = async (q, l, r) => { await grab('entry', await id(q), l); await drop('entry', r === 'fresh' ? await get(`${F('entry')}.down[0]`) : await id(r)); await settle(); };
   const stray = {
     road: async () => {
-      await p.go(40, 20, { near: 1 }); await goals('for whoever ran past her'); await p.go(23, 9, { near: 1 }); await says('window', 'Έξω από τον σταθμό δεν ανοίγουν οι πόρτες'); await shot('stray-window'); await says('driver', 'Χωρίς πράσινο δεν μπαίνω'); await shot('stray-driver'); await says('train', 'Μην ανεβείς ακόμα'); await says('signal', 'Κόλλησε στο κόκκινο'); await goals('beside the train');
+      await p.go(40, 20, { near: 1 }); await goals('for whoever ran past her'); await p.go(23, 9, { near: 1 }); await says('window', 'Έξω από τον σταθμό δεν ανοίγουν οι πόρτες'); await shot('stray-window'); await says('driver', 'Χωρίς πράσινο δεν μπαίνω'); await shot('stray-driver'); await wants(L.GOALS.road.red.text); await says('train', 'Μην ανεβείς ακόμα'); await says('signal', 'Κόλλησε στο κόκκινο'); await goals('beside the train');
       await go({ x: 17, z: -6 }, 1); await go({ x: 8, z: -12.4 }, 1); await says('plan', 'Έχει μόνο έναν κύκλο'); await goals('at the drawing, before anybody asked him'); await shot('stray-plan'); for (const [who, part] of [['later-toMountain', 'Πρώτα πρέπει να φτάσει ως εδώ το τρένο'], ['scarecrow', 'καπέλο σταθμάρχη'], ['reaper', 'Δεν νυχτώνει'], ['clock', 'εφτά και δώδεκα'], ['carter', 'Έφερα ψάρια'], ['sacks', 'Σιτάρι για το Βουνό'], ['tank', 'φωλιά πελαργού'], ['handcar', 'Πάω στον πύργο'], ['mill', 'Το κλειδί το έχει ο Τάσος']]) { await says(who, part); if (['reaper', 'carter', 'handcar', 'mill'].includes(who)) await shot(`stray-${who}`); } await goals('after all that');
       await go({ x: 23, z: 7.6 }, 1.5); await go({ x: 29, z: 8 }, 1); await says('lena'); await until('game.mem.lena === 1', 20);
     },

@@ -38,9 +38,10 @@ import { card, crate, part, wear } from '../../../world/kit.js';
 import { RIDERS, T, bake, createSteam } from './look.js';
 
 const TAU = Math.PI * 2, RAIL = 1.06, LINE = 4;
-/** Metres. Further from the lens than INKED the outline of somebody is thinner than a dot (room.js takes it away). Further than FACES whoever is on the train is painted on its windows. */
-export const INKED = 30;
-const FACES = 44;
+/** Metres. Further from the lens than INKED the outline of somebody is thinner than a dot (room.js takes it away), and further than INSIDE that of who sits in the train cannot be told from the dark round him. Further than FACES whoever is on
+   the train is painted on its windows. */
+export const INKED = 30, INSIDE = 18;
+const FACES = 32;
 
 /* ---------- Its ways, as numbers ---------- */
 /** The x of its middle where it stands (docs/places/plain.md, 3). red: a little further than there, or the mast of the signal would stand right before the letter of the open coach. LONG: from the middle of one wagon to the next. SPOT: the middle of each, from the middle of the train. */
@@ -376,9 +377,9 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
     for (const p of puffs) if (p.t <= p.long) p.t += dt;
     /* behind the windows somebody turns his head now and then */
     if (near) for (const b of bays) if (b.who.length && (b.next -= dt) < 0) { b.next = 1.6 + (b.i * 37 % 11) / 5; if (b.turned) b.now++; b.turned ^= 1; show(b); }
-    const eye = game.view?.camera.position ?? who; for (const o of guests) if (o.g.visible) { o.line.visible = !eye || Math.hypot(eye.x - middle, eye.z - LINE) < INKED; o.g.children[0].visible = !o.at || !game.view || !hides(o.g.position, 2); guest(o, dt, time); }
+    const eye = game.view?.camera.position ?? who; for (const o of guests) if (o.g.visible) { o.line.visible = !eye || Math.hypot(eye.x - middle, eye.z - LINE) < INSIDE; o.g.children[0].visible = !o.at || !game.view || !hides(o.g.position, 2); guest(o, dt, time); }
     const close = !who || Math.hypot(who.x - chain.x[0], who.z - LINE) < FACES; driver.model.root.visible = root.visible && close;
-    if (opened && !out.includes(riders.man) && leans !== (at === 'wait' && close)) lean(!leans);
+    if (opened && !out.includes(riders.man) && leans !== (at === 'wait' && close && (!eye || eye.z > LINE))) lean(!leans);   /* from the other side of the train he is one of those on the windows */
   }
 
   /* ---------- For a ride to the Mountain ---------- */

@@ -3,6 +3,7 @@
 
      createCrowd(machine, { plan, yours, on }) → { turn put away clear text load may feel, begin take lay drop, moves machine start finals held missing }  as many.js promises
                                     feel(x, z, dt): where he is, in every frame     over: the disc he stands on, or null. place: the same, though it is not there yet     ready: may he let go of the arrow he holds?
+                                    mayTurn(from, letter, to)  mayTake(from, letter)  takes(id): is it one that answers now?
      spread(moves, start)           → [ids] the lanterns before the first letter: from a start that has only arrows without a letter one goes along each of them and none stays
      read(moves, ids, letter)       → { lights, went: [[from, letter, to]…], out: [ids] }   one letter for all lanterns. out: they had no arrow for it
      trace(machine, word)           → [ids], one way that ends on a double ring, disc after disc, ε arrows too. null: there is none */
@@ -94,7 +95,7 @@ export function createCrowd(machine, { plan, yours = {}, on = {} } = {}) {
   return {
     ids, first, turn, put, away, clear, text, load, feel, begin, take, lay, drop, here, get held() { return held && { ...held }; }, get ready() { return !!held && since >= SETTLED; }, get missing() { return loose.filter(o => !o.to && here(o.from)).map(o => [o.from, o.letter]); }, to: (from, letter) => arrow(from, letter)?.to ?? null, loose: loose.map(o => [o.from, o.letter]),
     may(o) { allowed = o === null ? { turn: false, centre: null, arrows: false, away: null, begin: false } : { ...allowed, ...o }; },
-    mayTurn: (from, letter, to) => { const i = find(from, letter, to); return i !== undefined && mayTurn(i); },
+    mayTurn: (from, letter, to) => { const i = find(from, letter, to); return i !== undefined && mayTurn(i); }, mayTake: (from, letter) => allowed.arrows === true || !!allowed.arrows && allowed.arrows.some(a => same(a, [from, letter])), takes: id => here(id) && (!allowed.to || allowed.to.includes(id)),
     /** The arrows as they were given, and how each lies now, or null when it is away. */
     get arrows() { return first.map((m, i) => ({ i, was: m, now: there(i) ? lies(i) : null })); },
     get turned() { return [...turned].map(i => [...first[i]]); }, get gone() { return ids.filter(q => !here(q)); }, get allowed() { return allowed; }, get place() { return place; }, get over() { return here(place) ? place : null; },
