@@ -26,28 +26,35 @@ const rigs = new WeakMap();
 function rig(ctx) {
   if (rigs.has(ctx)) return rigs.get(ctx);
   const { game, mem, room, P, WHO, hero: h, lines: L, keep, did, tell, lay, near, busy, talking } = ctx, { rope, floors } = room, T = L.ROPE;
-  const C = lay(createStacker(game, settle(CARGO, floors.cargo), { y: floors.cargo.y, pile: floors.cargo.pile }), 'cargo'), D = lay(createMany(game, settle(LADDER, floors.stairs), { y: floors.stairs.y, silent: true }), 'stairs');
+  /* No posts with ΝΑΙ and ΟΧΙ: what each of them says is the lamp over the rope that has its name. */
+  const C = lay(createStacker(game, settle(CARGO, floors.cargo), { y: floors.cargo.y, pile: floors.cargo.pile, post: null }), 'cargo'), D = lay(createMany(game, settle(LADDER, floors.stairs), { y: floors.stairs.y, post: null, silent: true }), 'stairs');
 
   /* ---------- Pictures ---------- */
-  /* All of them look north, so that the word is read from left to right on the rope as on the drawings, and place 3 is over the ladder. */
-  const x3 = rope.at(3).x, y = floors.cargo.y, middle = (floors.stairs.discs[0][0] + P.stand.x) / 2;
+  /* All of them look north, so that the word is read from left to right on the rope as on the drawings, and place 3 is over the ladder. On a phone held flat what is said lies over the lower or the upper third, and
+     the task over the upper edge. */
+  const { rule } = room, x3 = rope.at(3).x, y = floors.cargo.y, { stairs: F } = floors, S = P.stand, stands = rule.z > F.z;   /* stands: the board stands on the planks before its drawing. Otherwise it hangs over the crank */
+  /** from and at: [x, y over the planks, z]. across: metres that have to be seen from side to side, whatever the screen. */
+  const seen = ([x, up, z], [ax, ay, az], across = 1) => ({ from: { x, y: y + up, z }, at: { x: ax, y: y + ay, z: az }, across }), tall = (w, h) => w < h, screens = (wide, upright, flat) => (w, h) => seen(...tall(w, h) ? upright : lies(w, h) ? flat : wide);
   const V = {
-    /* the lamps, the rope, the three places and both drawings */
-    all: (w, h) => w < h ? { from: { x: middle, y: y + 19, z: 24 }, at: { x: middle, y: y + 1, z: 5 }, across: 20 } : lies(w, h) ? { from: { x: middle, y: y + 11, z: 24 }, at: { x: middle, y: y + 1.4, z: 5 }, across: 20 } : rope.frame,
+    /* the lamps, the rope, the three places, the machine with the stack and him, as long as the other drawing lies under its dust, and then with both */
+    one: (w, h) => tall(w, h) || lies(w, h) ? screens(null, [[S.x - 7.8, 24, 16.6], [S.x - 7.8, 0, 4.6]], [[S.x - 6.8, 11.3, 18], [S.x - 6.8, 1.9, 3.4]])(w, h) : rope.frame,
+    both: screens([[S.x - 7.4, 15, 22.6], [S.x - 7.4, 1, 5]], [[S.x - 7.8, 24, 16.6], [S.x - 7.8, 0, 4.6]], [[S.x - 7.2, 15, 21.6], [S.x - 7.2, .9, 4.6]]),
     /* the three places under the rope, with the ladder at the third, and a fourth thing if there is one */
-    places: (w, h) => ({ from: { x: x3 + 1.6, y: y + 5.4, z: 13 }, at: { x: x3 + 1.6, y: y + (lies(w, h) ? .6 : 1.5), z: 1 }, across: 10.6 }),
+    places: screens([[x3 + 1.4, 5.4, 12.6], [x3 + 1.4, 1.6, 1], 10], [[x3 + 1.4, 5.4, 12.6], [x3 + 1.4, 2.6, 1], 10], [[x3 + 1.4, 5.4, 12.6], [x3 + 1.4, 1.9, 1], 10]),
     /* the drawing of the ladder, under its dust or not */
-    ladder: (w, h) => ({ from: { x: floors.stairs.x, y: y + 9, z: floors.stairs.z + 9.5 }, at: { x: floors.stairs.x, y: y + (lies(w, h) ? -1.4 : -.2), z: floors.stairs.z + .2 }, across: 16 }),
-    /* the board over the crank, and beside it the places it speaks of */
-    board: (w, h) => ({ from: { x: room.rule.x - 3, y: y + 5.8, z: room.rule.z + 9.6 }, at: { x: room.rule.x - 3.2, y: y + (lies(w, h) ? 1 : 1.9), z: room.rule.z }, across: 12.4 }),
+    ladder: screens([[F.x, 9, F.z + 9.5], [F.x, -.2, F.z + .2], 16], [[F.x, 9, F.z + 9.5], [F.x, 1, F.z + .2], 16], [[F.x, 9, F.z + 9.5], [F.x, .4, F.z + .2], 16]),
+    /* its board, and behind it, or beside it, the three places it speaks of */
+    board: stands ? screens([[rule.x + .7, 6, rule.z + 7.6], [rule.x + .7, 1.6, rule.z - 3.4]], [[rule.x + .4, 9, rule.z + 8], [rule.x + .4, .8, rule.z - 2.4]], [[rule.x + .7, 5.6, rule.z + 7], [rule.x + .7, 1.6, rule.z - 3]])
+      : screens([[rule.x - 5.4, 6.6, rule.z + 9.8], [rule.x - 4.4, 2, rule.z]], [[rule.x - 5, 12.5, rule.z + 11], [rule.x - 4.4, 1.2, rule.z + .6]], [[rule.x - 5.4, 6.2, rule.z + 9.4], [rule.x - 4.2, 2.6, rule.z]]),
     /* the two shelves with their letters */
-    shelves: (w, h) => ({ from: { x: P.stand.x, y: y + 4.6, z: P.stand.z + 6 }, at: { x: P.stand.x, y: y + (lies(w, h) ? .2 : 1), z: P.stand.z - 2 }, across: 11 }),
-    mitsos: { from: { x: P.mitsos.x - 2.6, y: y + 2.3, z: P.mitsos.z + 4.4 }, at: { x: P.mitsos.x, y: y + 1, z: P.mitsos.z }, across: 4 }
+    shelves: screens([[S.x, 4.8, S.z + 5.6], [S.x, 1.2, S.z - 2]], [[S.x, 6, S.z + 7], [S.x, 2, S.z - 2], 10], [[S.x, 4.8, S.z + 5.6], [S.x, 1.2, S.z - 2]]),
+    mitsos: screens([[P.mitsos.x - 2.6, 2.3, P.mitsos.z + 4.4], [P.mitsos.x, 1, P.mitsos.z]], [[P.mitsos.x - 2.6, 2.3, P.mitsos.z + 4.4], [P.mitsos.x, 1.4, P.mitsos.z]], [[P.mitsos.x - 2.6, 2.3, P.mitsos.z + 4.4], [P.mitsos.x, 1, P.mitsos.z]])
   };
+  const all = () => mem.lamp ? V.both : V.one;
 
   /* ---------- What he hangs, and what the machines read ---------- */
   let visit = {}, read = '', moving = 0, rolls = null;   /* visit: another one each time he comes in, and what was still on its way before counts for nothing. read: the word that both machines have read. moving: so much is on its way. rolls: the lanterns of the ladder */
-  let quiet = 0, asks = false, last = null, evens = 0, tells = false;   /* quiet: seconds in which nothing has happened. asks: Μήτσος has not said yet what he sees. last: what he said last. evens: so often it has balanced, and nobody could get in. tells: a station tells something, and nothing is hung meanwhile */
+  let quiet = 0, asks = false, last = null, evens = 0, tells = false;   /* quiet: so many seconds he has stood still, and so has everything else. asks: Μήτσος has not said yet what he sees. last: what he said last. evens: so often it has balanced, and nobody could get in. tells: a station tells something, and nothing is hung meanwhile */
   const now = () => sees(rope.row, !!mem.lamp), works = () => mem.mitsos === 1 || !!mem.lamp && !mem.both;   /* works: he may hang something */
   /** The lanterns of the ladder go along the arrows of the last letter: what is before it is there at once. */
   function lights(back) {
@@ -88,8 +95,8 @@ function rig(ctx) {
     evens++; const help = mem.lamp ? evens > 1 && L.BOTH.help : T.help[Math.min(evens, 3) - 2]; if (help) await tell('granny', help);
   }
   /** When he stands still for a moment. Not the same thing twice in a row, unless he has asked for it. */
-  function watches(dt) {
-    quiet = moving || talking() || busy() || !up() ? 0 : quiet + dt;
+  function watches(dt, who) {
+    quiet = moving || who.moving || talking() || busy() || !up() ? 0 : quiet + dt;
     if (!asks || !works() || tells || quiet < 2) return;
     const { row } = now(); if (row === 'ready' || row === 'both') return;   /* the station has its own for these */
     if (row === last) asks = false; else says(row);
@@ -99,13 +106,13 @@ function rig(ctx) {
   let at = false;   /* he is at the shelves. A little further out than in, so that nobody stands on the line */
   const hands = [['shelf-b', P.shelfB, 'Κρέμασε', 'Βαρίδι b', 'b'], ['shelf-a', P.shelfA, 'Κρέμασε', 'Καμπίνα a', 'a'], ['unhook', P.unhook, 'Ξεκρέμασε', 'Το τελευταίο', '']];
   const me = {
-    C, D, V, hang, tries, clears, says, said() { asks = false; }, watches, now, up, works, lights, shine,
+    C, D, V, all, stands, hang, tries, clears, says, said() { asks = false; }, watches, now, up, works, lights, shine,
     get row() { return rope.row; }, get read() { return read; }, get still() { return !moving; }, get tells() { return tells; }, set tells(v) { tells = v; }, get evens() { return evens; },
     /** Whoever tries it before he has heard anything is told. */
     hello: null, early: () => !mem.mitsos && !!me.hello,
-    spots: hands.map(([id, p, verb, title, letter]) => ({ id, get x() { return p.x; }, get z() { return p.z; }, y, w: .5, d: .3, reach: letter ? 1.7 : 1.15, verb, title, when: () => !tells && (works() ? !!letter || !!rope.row : !!letter && me.early()), do() { if (works()) hang(letter); else me.hello?.(true); } })),
+    spots: hands.map(([id, p, verb, title, letter]) => ({ id, get x() { return p.x; }, get z() { return p.z; }, y, w: .5, d: .3, reach: 1.7, verb, title, when: () => !tells && (works() ? !!letter || !!rope.row : !!letter && me.early()), do() { if (works()) hang(letter); else me.hello?.(true); } })),
     get mark() { const what = next(rope.row, !!mem.even); return what ? P[what] : null; },
-    view: () => { at = up() && near(h, P.stand, at ? 4.4 : 2.6); return at || moving ? V.all : null; },
+    view: () => { at = up() && near(h, P.stand, at ? 4.4 : 2.6); return at || moving ? all() : null; },
     load() {
       visit = {}; moving = quiet = evens = 0; rolls = last = null; asks = tells = false; read = rope.row; for (const k in shown) delete shown[k];
       C.put(read); shine(); D.sand(mem.lamp ? 0 : 1); D.show({ plates: 'letter' }); D.shine(null); if (mem.lamp) D.lamps(lanterns(read)); else D.lamps(null);
@@ -122,7 +129,7 @@ export function createRope(ctx) {
   /** early: he has gone to the shelves first, and one sees who calls him there. */
   function hello(early = false) {
     if (greets || mem.mitsos) return;
-    greets = true; tell('mitsos', T.hello, { shows: [early ? R.V.mitsos : null, early ? R.V.mitsos : null, R.V.shelves, R.V.all] }).then(() => { greets = false; if (R.up()) did('mitsos', 1); });
+    greets = true; tell('mitsos', T.hello, { shows: [early ? R.V.mitsos : null, early ? R.V.mitsos : null, R.V.shelves, R.V.one] }).then(() => { greets = false; if (R.up()) did('mitsos', 1); });
   }
   R.hello = hello;
   /** It balances, a cabin stands at the ladder, and nothing starts: now he hears why, and sees the other drawing. */
@@ -132,13 +139,13 @@ export function createRope(ctx) {
   return {
     goal: now => GOAL.rope(mem, { ...now, far: !mem.mitsos && !R.up(), mark: !R.up() ? climb() : mem.mitsos ? R.mark : null }),
     talk: { mitsos() { if (!mem.mitsos) hello(); else if (R.row && !R.tells) R.says(); else return void tell('mitsos', T.again); } },
-    view: () => R.tells ? line < 2 ? R.V.all : game.time - since < 2.2 ? R.V.ladder : R.V.board : mem.mitsos || greets ? R.view() : null,
+    view: () => R.tells ? line < 2 ? R.V.one : game.time - since < 2.2 ? R.V.ladder : R.V.board : mem.mitsos || greets ? R.view() : null,
     spots: R.spots,
     update(dt, time, who, mine) {
       if (!mine) return;
       if (!mem.mitsos) { if (!greets && !busy() && !talking() && R.up() && near(h, WHO.mitsos, 4)) hello(); return; }
       if (!R.tells && R.still && !busy() && !talking() && R.up() && R.now().row === 'ready') ready();
-      R.watches(dt);
+      R.watches(dt, who);
     },
     load() { greets = false; R.load(); },
     begun: () => !!mem.mitsos && !!R.row, restart() { keepText(mem, 'row', ''); room.rope.put(''); R.load(); },
@@ -165,7 +172,7 @@ export function createRule(ctx) {
   }
   const desk = createDesk(ctx, { type, erase, send, leave: () => leaves() });
   const draws = () => { desk.write({ text, word: fault, busy: sending, next: together() && !sending ? due(text) : null }); };
-  function changes(t) { if (fault !== null) R.tries(null); text = t; fault = null; keepText(mem, 'stairs', text); keep(); writes(); draws(); }
+  function changes(t) { text = t; fault = null; keepText(mem, 'stairs', text); keep(); writes(); draws(); }
   function type(sign) { if (!writing || sending || talking()) return; if (!may(text, sign)) return void game.sound('stuck', P.rule); game.sound('mark', P.rule); changes(add(text, sign)); }
   function erase() { if (!writing || sending || talking() || !text) return; game.sound('unmark', P.rule); changes(back(text)); }
 
@@ -197,7 +204,7 @@ export function createRule(ctx) {
       if (!read) { game.sound('stuck', P.rule); await tell('mitsos', T.wrong[row]); return; }
       const n = wrong('ladder'), says = [T.wrong[row]].flat(); game.lost(['regex-write'], { spot: 'ladder' });
       await coughs(s); fault = word; writes(); draws(); R.tries(word);
-      await tell('mitsos', says, { shows: says.map(() => R.V.places) });
+      await tell('mitsos', says, { shows: says.map(() => R.V.places) }); R.tries(null);
       if (n > 1) await tell('granny', T.help[n > 2 ? 'third' : 'second']);
     }, R.V.board).then(() => { sending = false; if (writing) { draws(); panel('ladder', () => desk.element); } });
   }
@@ -214,21 +221,24 @@ export function createRule(ctx) {
     game.won(['regex-write'], { spot: 'ladder', hard: tries ? 1 : 2 });
     const { from, at, across } = R.V.ladder(innerWidth, innerHeight); game.sound('works', { x: room.floors.stairs.x, z: room.floors.stairs.z });
     await film(s, [{ from, at, across, secs: .8, hold: 2, each: k => { R.D.sand(Math.max(0, 1 - k / .7)); if (k > .75) R.D.lamps(lanterns('')); } }]); R.D.sand(0); R.D.lamps(lanterns(''));
-    const off = R.clears(); await tell(null, T.done, { shows: T.done.map(() => R.V.all) }); await off; R.shine();
+    const off = R.clears(); await tell(null, T.done, { shows: T.done.map(() => R.V.both) }); await off; R.shine();
   }
 
+  /* Does the board stand far from his crate, Μήτσος gets up and comes along: he has something to say to what is written there. stood: 'up', he is just getting up */
+  const beside = { x: rule.x + rule.w / 2 + .9, y: P.rule.y, z: P.rule.z - .1, yaw: Math.PI + .6 }; let stood = false;
   return {
     goal: now => GOAL.rule(mem, { ...now, there: writing || near(h, P.rule, 3), mark: null }),
-    people: () => ({ granny: P.granny.rule }),
+    people: () => ({ granny: P.granny.rule, ...stood === true && { mitsos: beside } }),
     view: () => writing || sending ? R.V.board : null,
     spots: [{ id: 'ladder-board', x: P.rule.x, y: P.rule.y, z: P.rule.z - .5, w: 2, d: .4, reach: 1.4, verb: 'Γράψε', title: 'Πίνακας της σκάλας', when: () => mine && !writing && !asking && !sending, do: () => { opens(); } }],
     update(dt, time, who, turn) {
       if (turn && !mine) writes();
       mine = turn; if (!mine) return;
+      if (R.stands && !stood && !talking()) { stood = 'up'; ctx.hops('mitsos', P.mitsos.foot).then(() => { stood = true; }); }
       if (!told && !text && !asking && !busy() && !talking() && near(h, P.rule, 2.6)) hello();
     },
     load() {
-      leaves(true); sending = asking = told = mine = false; fault = null; right = !!mem.lamp; text = fits(mem.stairs?.text);
+      leaves(true); sending = asking = told = mine = false; fault = null; right = !!mem.lamp; text = fits(mem.stairs?.text); stood = R.stands && mem.mitsos === 2 && !mem.lamp;
       R.load(); writes(); draws();
     },
     begun: () => !!text, restart() { changes(''); },
@@ -291,7 +301,7 @@ export function createBoth(ctx) {
       game.sound('yes', P.ladder); game.audio.layer('cable', 1, 4); await s.wait(.4);
       await tell('mitsos', L.ROPE.sees.both); room.rope.door(true); did('both'); game.won(['cf-meets-regular'], { spot: 'rope', hard: 1 }); await s.wait(.7);
       await tell('granny', T.done);
-    }, R.V.all).then(() => { R.tells = false; });
+    }, R.V.both).then(() => { R.tells = false; });
   }
   return {
     goal: now => GOAL.both(mem, { ...now, mark: mem.both ? null : R.mark }),
@@ -303,12 +313,12 @@ export function createBoth(ctx) {
     update(dt, time, who, mine) {
       if (!mine || mem.both) return;
       if (!R.tells && !busy() && !talking() && R.up()) { if (R.still && R.now().row === 'both') opens(); else if (!mem.two && R.read.includes('a')) two(); }
-      R.watches(dt);
+      R.watches(dt, who);
     },
     load() { R.load(); },
     begun: () => !mem.both && !!R.row, restart() { keepText(mem, 'row', ''); room.rope.put(''); R.load(); },
     probe: R
   };
   /** Beside her paper: the ladder with its cabin, and the two lamps. */
-  function beside(w, h) { const { from, at, across } = R.V.all(w, h), off = w > h && h > 480 ? 9 : 0; return { from: { ...from, x: from.x + off }, at: { ...at, x: at.x + off }, across }; }
+  function beside(w, h) { const { from, at, across } = R.V.both(w, h), off = w > h && h > 480 ? 9 : 0; return { from: { ...from, x: from.x + off }, at: { ...at, x: at.x + off }, across }; }
 }
