@@ -18,8 +18,8 @@ function world({ open = true, started = true } = {}) {
   const a = { name: 'a', started, actors: [actor('Γιαγιά'), actor('Φανή')], place: { scene: scene('a'), lives: [], alive(dt, time, who) { this.lives.push({ ...who }); } } };
   const b = { name: 'b', started, actors: [actor('Γιαγιά'), actor('Λένα')], place: { scene: scene('b'), lives: [], dressed: 0, dress() { this.dressed++; }, alive(dt, time, who) { this.lives.push({ ...who }); } } };
   a.twice = double(); a.place.scene.add(a.twice); b.twice = double(); b.twice.position.set(-100, 1, 3); b.place.scene.add(b.twice);
-  a.place.passages = [{ x: 0, z: -8, w: 4, d: 14, to: 'b', twice: [a.twice], ...(open === true ? {} : { open: () => open.yes }) }];   /* the line of a is z −1, that of b z +1 */
-  b.place.passages = [{ x: -100, z: 4, w: 4, d: 6, to: 'a', twice: [b.twice] }];
+  a.place.passages = [{ x: 0, z: -8, w: 4, d: 14, to: 'b', beside: true, twice: [a.twice], ...(open === true ? {} : { open: () => open.yes }) }];   /* the line of a is z −1, that of b z +1 */
+  b.place.passages = [{ x: -100, z: 4, w: 4, d: 6, to: 'a', beside: true, twice: [b.twice] }];
   const drawn = [], renderer = { autoClear: true, info: { autoReset: true }, render(s, camera) { drawn.push({ scene: s, at: camera.position.clone(), clear: renderer.autoClear, sky: s.background, count: renderer.info.autoReset }); } };
   const ready = { a: true, b: true }, kept = [], beside = createBeside({ renderer, room: name => ready[name] ? { a, b }[name] : null, keep: name => kept.push(name), sharp: () => 'sharp' });
   const camera = new THREE.PerspectiveCamera(55, 16 / 9, .1, 260);
@@ -118,84 +118,27 @@ test('a place nobody has been in is dressed as its story left it, once, before i
 test('the neighbour is drawn after the place itself, into the same picture, with the lens where it is over there', () => {
   const w = world(), { a, b, beside, drawn, renderer, camera } = w;
   beside.enter(a);
-  const hook = a.place.scene.children.find(o => o.name === 'beside'); assert.ok(hook && hook.renderOrder > 1e6 && hook.material.colorWrite === false, 'something that is drawn last of all that is solid');
+  const late = a.place.scene.children.find(o => o.name === 'beside'), hook = late?.children[0]; assert.ok(late?.isGroup && late.renderOrder > 1e6 && hook.renderOrder > 1e6 && hook.material.colorWrite === false, 'something that is drawn last, after every group of the place too: else houses are gone that have not been drawn yet (town.js gives its groups an order)');
   w.run(SEE.sharp + 9, 3); camera.updateMatrixWorld(); hook.onAfterRender(renderer, a.place.scene, camera); assert.equal(drawn.length, 0);
   w.run(20, 30); camera.updateMatrixWorld(); hook.onAfterRender(renderer, a.place.scene, camera);
   assert.equal(drawn.length, 2, 'the veil, and behind it the place'); assert.notEqual(drawn[0].scene, b.place.scene); assert.equal(drawn[1].scene, b.place.scene);
   assert.deepEqual(drawn[1].at.toArray(), [-100, 3, 25]); assert.equal(drawn[1].clear, false); assert.equal(drawn[1].sky, null); assert.equal(drawn[1].count, false, 'it wipes nothing, and is counted with the rest');
   assert.ok(b.place.scene.background.isColor && renderer.autoClear && renderer.info.autoReset, 'and afterwards everything is as it was');
-  drawn.length = 0; w.run(2, 200); camera.updateMatrixWorld(); hook.onAfterRender(renderer, a.place.scene, camera); assert.deepEqual(drawn.map(d => d.scene), [b.place.scene], 'all of it: no veil');
+  assert.equal(hook.material.transparent, true, 'and after what is see-through here: the veil would hide it');
+  drawn.length = 0; w.run(2, 200); assert.equal(hook.material.transparent, false, 'and before it, as soon as there is no veil'); camera.updateMatrixWorld(); hook.onAfterRender(renderer, a.place.scene, camera); assert.deepEqual(drawn.map(d => d.scene), [b.place.scene], 'all of it: no veil');
   /* in the other place the hook is there, and not in this one any more */
-  beside.over(a, b); assert.ok(b.place.scene.children.includes(hook) && !a.place.scene.children.includes(hook));
+  beside.over(a, b); assert.ok(b.place.scene.children.includes(late) && !a.place.scene.children.includes(late));
 });
 
-test('the sieve leaves out what stands in for somebody who is there himself, as far as he reaches, and what lies further than one draws', () => {
-  const g = new THREE.BufferGeometry(), pos = [], of = [];
-  for (let i = 0; i < 20; i++) { const z = -10 - i * 10; pos.push(-1, 0, z, 1, 0, z, 0, 2, z); of.push(i % 2 ? whose('plain') : 0); }   /* every second one stands in for the plain */
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(Array.from({ length: pos.length / 3 }, (_, i) => i)); g.userData.of = Uint8Array.from(of);
-  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })), sift = sieve(mesh, { cell: 4 }), eye = createEye();
-  const camera = new THREE.PerspectiveCamera(55, 16 / 9, .1, 9000); camera.position.set(0, 1, 0); camera.lookAt(0, 1, -100); camera.updateMatrixWorld(true);
-  eye.look(camera); assert.equal(sift(eye), 20);
-  const drawn = () => { const n = mesh.geometry.drawRange.count, all = mesh.geometry.index.array, p = mesh.geometry.attributes.position.array, out = []; for (let i = 0; i < n; i += 3) out.push(-p[all[i] * 3 + 2]); return out.sort((a, b) => a - b); };
-  eye.clear(REGIONS.indexOf('plain'), 95); assert.equal(sift(eye), 16); assert.deepEqual(drawn().filter(z => z < 95), [10, 30, 50, 70, 90], 'the stand-ins nearer than 95 m are gone, and nothing else');
-  eye.clear(REGIONS.indexOf('coast'), 500); assert.equal(sift(eye), 16, 'somebody else being there changes nothing');
-  eye.clear(REGIONS.indexOf('plain'), 0); assert.equal(sift(eye), 20);
-  eye.limit(55); assert.equal(sift(eye), 5); assert.deepEqual(drawn(), [10, 20, 30, 40, 50]); eye.limit(Infinity); assert.equal(sift(eye), 20);
-  assert.deepEqual([...mesh.geometry.userData.of].sort(), [...of].sort(), 'whose each triangle is can still be asked');
-  /* and of those who move, each by himself */
-  const index = new Uint16Array(18), made = herd([0, 1, 2].map(i => ({ from: i * 6, to: i * 6 + 6, box: [-1, 0, -20 - i * 20, 1, 2, -19 - i * 20], of: i === 1 ? whose('plain') : 0 })), index);
-  assert.deepEqual([...made.tags], [0, 2, 0]);
+test('a border that has not been made for it stays as it was: nothing of the neighbour is drawn there', () => {
+  const w = world(), { a, b, beside } = w; for (const p of [...a.place.passages, ...b.place.passages]) delete p.beside; beside.enter(a); for (const z of [SEE.sharp - 4, 10, 1]) assert.equal(w.run(z, 200), null); assert.equal(b.place.lives.length, 0);
 });
 
-/** Every triangle and every piece of wire of the far land of a region that stands still and looks at somebody on the bridge, without what stands in for `other`: as a list of words. */
-function seenFromTheBridge(name, other) {
-  const scene = new THREE.Scene(), far = createCountry(`k25/${name}`, { scene, lit: () => ({}) }), eye = [6, 3, -50.5], out = [], bit = whose(other), r = v => Math.round(v * 20);
-  for (const o of far.group.children) {
-    if (!/^far/.test(o.material.name ?? '') || o.userData.moves || !o.userData.sift) continue;
-    const g = o.geometry, p = g.attributes.position.array, all = whole(g), K = o.isLineSegments ? 2 : 3, of = g.userData.of;
-    for (let i = 0; i < all.length; i += K) {
-      if (of && of[i / K] & bit) continue;
-      const q = Array.from({ length: K }, (_, k) => [0, 1, 2].map(j => p[all[i + k] * 3 + j]));
-      if (K === 3) { const [a, b, c] = q, e = b.map((v, j) => v - a[j]), f = c.map((v, j) => v - a[j]), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]; if (n[0] * (eye[0] - a[0]) + n[1] * (eye[1] - a[1]) + n[2] * (eye[2] - a[2]) <= 1e-6) continue; }   /* it turns its back */
-      out.push(q.map(c => c.map(r).join(' ')).sort().join(' | '));
-    }
-  }
-  return out.sort();
-}
-test('on the bridge both far lands are one: what stands in for the plain in that of the village, and for the village in that of the plain, is all that differs', () => {
-  const coast = seenFromTheBridge('coast', 'plain'), plain = seenFromTheBridge('plain', 'coast');
-  const only = (a, b) => { const has = new Map(); for (const t of b) has.set(t, (has.get(t) ?? 0) + 1); return a.filter(t => { const n = has.get(t) ?? 0; if (n) has.set(t, n - 1); return !n; }); };
-  const here = only(coast, plain), there = only(plain, coast);
-  assert.ok(coast.length > 8000, `${coast.length} pieces`);
-  assert.deepEqual(here.slice(0, 5), [], `${here.length} pieces are only in the far land of the village: they stand in for something of the plain and do not say so (of, land/country.js)`);
-  assert.deepEqual(there.slice(0, 5), [], `${there.length} pieces are only in the far land of the plain`);
-  /* and something does stand in for each: the fields and the station, the houses and the hill */
-  assert.ok(seenFromTheBridge('coast', '').length - coast.length > 900 && seenFromTheBridge('plain', '').length - plain.length > 600);
-});
-
-/** The corners of everything in these objects, in the metres of their scene. */
-function corners(objects) {
-  const out = [], v = new THREE.Vector3();
-  for (const o of objects) { o.updateWorldMatrix(true, true); o.traverse(m => { const p = m.geometry?.attributes.position; if (p) for (let i = 0; i < p.count; i++) out.push(v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld).toArray()); }); }
-  return out;
-}
-test('what stood twice at the bridge is one thing: the bridge is the village\'s, the far bank is the plain\'s, and the water of the canal is nobody\'s', async () => {
-  const label = () => { const o = { mesh: new THREE.Object3D(), remove() {} }; for (const k of ['set', 'draw', 'tint', 'fade', 'show']) o[k] = () => o; return o; };
-  const actor = o => { const a = { ...o, yaw: 0, model: { root: new THREE.Object3D() }, place() {}, aboard() {}, walk: () => Promise.resolve(true), seat() {}, pose() {}, look() {}, remove() {} }; return a; };
-  const game = () => ({ shared: {}, mem: {}, writing: label, label, actor, hero: { x: 0, y: 1, z: 0 }, view: { camera: new THREE.PerspectiveCamera() } });
-  const coast = (await import('../src/courses/k25/coast/room.js')).createRoom(game()), plain = (await import('../src/courses/k25/plain/room.js')).createRoom(game()), off = OFFSET['k25/plain'];
-  /* The village: what it has built beyond the canal is given to the passage, lies beyond the canal, and a finger behind or below the real thing (the bank of the plain is at z −54, its ground at 1) */
-  const [way] = coast.passages; assert.equal(way.to, 'k25/plain'); assert.equal(way.twice.length, 2);
-  const over = corners(way.twice); assert.ok(over.length > 300, `${over.length} corners`);
-  for (const [x, y, z] of over) assert.ok(z < -54.02 || z <= -54 && y < 1, `${x}, ${y}, ${z} is on the village's side of the far bank, or as high as the plain's own ground`);
-  const still = corners(coast.scene.children.filter(o => o.name === 'still')); assert.ok(still.length > 2000 && still.every(([, , z]) => z > -54.6), 'and nothing else of the village lies over there');
-  /* The plain: its bridge stands from bank to bank where the village's does, inside it */
-  assert.equal(plain.twice.length, 2);
-  const bridge = corners([plain.twice[0]]).map(([x, y, z]) => [x + off.x, y, z + off.z]), box = k => [Math.min(...bridge.map(c => c[k])), Math.max(...bridge.map(c => c[k]))];
-  assert.ok(box(2)[0] >= -54 && box(2)[1] <= -46, `from bank to bank: ${box(2)}`); assert.ok(box(0)[0] > 3.4 && box(0)[1] < 8.6, `as wide: ${box(0)}`); assert.ok(box(1)[1] > 8.3 && box(1)[1] < 8.6, `with the posts and the beam of the village's, a finger lower: ${box(1)[1]}`);
-  const deck = bridge.filter(c => c[1] > .9 && c[1] < 1); assert.ok(deck.length >= 8 && deck.every(c => c[1] <= .99), 'and its planks lie under the real ones, which are at 1');
-  /* No water of the plain's own lies in the canal: there is the bay of the country, the same from both sides. Only the ditch falls into it */
-  let wet = 0; plain.scene.traverse(m => { if (m.material?.name !== 'plain water') return; const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) if (p.getZ(i) > 60.2) wet++; });
-  assert.equal(wet, 0);
-  assert.deepEqual(plain.exit, { x: 40, z: 67.4, w: 4.4, d: 5.8 });
+test('whoever goes on in the plain sees the drawings of the tolls over there from the first moment, and not only once he is in the village', async () => {
+  const { enter } = await import('./kit/place.js'), coast = await import('../src/courses/k25/coast/index.js'), { TOLLS } = await import('../src/courses/k25/coast/play.js');
+  const mem = { seen: true, hill: 'told', heard: true, met: true, pier: true, letters: true, walked: 6, hands: 4, hailed: true, called: true, lamp: true, wish: true, told: true, bridge: true, sheet: true, toll: { n: 1, text: JSON.stringify({ moves: TOLLS.moves, start: 'locked', finals: TOLLS.finals }) } };
+  /** Each thing of the drawing: is it to be seen, how large, and at which height does it lie. */
+  const all = f => { const l = []; f.group.updateMatrixWorld(true); f.group.traverse(o => { if (!o.isMesh) return; let seen = true; for (let p = o; p; p = p.parent) seen &&= p.visible; l.push(`${seen ? 'seen' : 'not seen'}, ${o.matrixWorld.getMaxScaleOnAxis().toFixed(2)} at ${o.matrixWorld.elements[13].toFixed(2)}`); }); return l; };
+  const g = await enter(coast, { mem }); g.stand(6, -51, 0); await g.run(3); const there = all(g.probe.F.tolls); g.leave(); assert.ok(there.filter(l => l.startsWith('seen')).length > 6);
+  const fresh = coast.createPlace(g.game); fresh.dress(); assert.deepEqual(all(fresh.probe.F.tolls), there, 'as when he has just gone over the bridge');
 });

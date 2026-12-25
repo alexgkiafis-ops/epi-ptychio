@@ -509,7 +509,7 @@ export function createRoom(game) {
   }
 
   const room = {
-    sign, scene, world, lightAt, points, floors, country, town, onward: through, passages: through ? [{ x: 6, z: -58.8, w: 4.6, d: 14.4, to: 'k25/plain', twice: yonder }] : [], boats: FLEET.map(f => f.g), get spots() { return life.spots; },   /* the three stand there once somebody lists them */
+    sign, scene, world, lightAt, points, floors, country, town, onward: through, passages: through ? [{ x: 6, z: -58.8, w: 4.6, d: 14.4, to: 'k25/plain', beside: true, twice: yonder }] : [], boats: FLEET.map(f => f.g), get spots() { return life.spots; },   /* the three stand there once somebody lists them */
     spawn: { x: WAKE.x, y: WAKE.y, z: WAKE.z, yaw: WAKE.yaw, look: WAKE.yaw, pitch: .12 },
     turnstile({ open: o, solid: s } = {}, { now } = {}) { if (o !== undefined) { open = !!o; show(); } if (s !== undefined) solid(barSolid, !!s); return room; },
     turnBar({ now } = {}) { turn.set(turn.to - TAU / 3, now); return room; },

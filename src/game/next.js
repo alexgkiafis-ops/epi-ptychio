@@ -24,11 +24,11 @@
    line all of it is there: part(). It comes from near to far, dot by dot: reach() is how many metres from the eye it is drawn, and the BAND before that it thins out
    in the squares of this game (the veil: a depth that is written over the whole picture before the neighbour is drawn, so no material of his has to know). Whatever changes at once (the
    place has just come, the way has just opened) takes SWEEP seconds all the same. Behind the line it goes the other way.
-   The neighbour is drawn after everything of this place that is not see-through and before what is, with the same camera, moved by shift(), into the same depth. It lives: its
+   The neighbour is drawn after everything of this place that is not see-through and before what is (as long as only a part of it is there, after that too, because of the veil), with the same camera, moved by shift(), into the same depth. It lives: its
    alive(dt, time, who) and its people get their frame, with him and the camera where they are in its own metres. It does not tell its story: no update(), no goal, no label, no sound.
 
    WHAT A PLACE SAYS, all of it optional
-     passages: [{ …, open, see, twice }]   open(): can he really walk over now? Until then the neighbour is made ready and not shown (a bridge that is still up). see: metres, instead of SEE.
+     passages: [{ …, beside, open, see, twice }]   beside: true: this border is made for it. Without it nothing of the neighbour is drawn, and one steps over as before.   open(): can he really walk over now? Until then the neighbour is made ready and not shown (a bridge that is still up). see: metres, instead of SEE.
                                twice: [Object3D…] what this place has built of the neighbour for whoever looks from afar. It goes where the real one has come, and is never drawn while this place itself is the neighbour.
                                Build it a finger behind or below the real thing, so that the real one covers it as it comes
      scene.userData.real(name, metres)   the place `name` is drawn itself as far as so many metres from the eye: leave out what stands in for it there. 0: it is gone (land/country.js: far.real)
@@ -151,7 +151,9 @@ function createVeil(renderer) {
 export function createBeside({ renderer, room, keep = () => {}, sharp = () => 'sharp', fault = e => console.error(e) }) {
   /* Something that is drawn last of all that is solid in the place he is in: after it comes the neighbour (three.js draws what is see-through later still). */
   const hook = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false }));
-  hook.frustumCulled = false; hook.matrixAutoUpdate = false; hook.renderOrder = 1e9; hook.name = 'beside';
+  hook.frustumCulled = false; hook.matrixAutoUpdate = false; hook.renderOrder = 1e9;
+  /* In a group of its own: the order of a group counts before that of a thing, and the village gives its groups one (town.js). Without it the veil lay over houses that had not been drawn yet, and they were gone. */
+  const late = new THREE.Group(); late.renderOrder = 1e9; late.matrixAutoUpdate = false; late.name = 'beside'; late.add(hook);
   const eye = new THREE.PerspectiveCamera(), veil = createVeil(renderer), hidden = [], balls = new WeakMap(), box = new THREE.Box3();
   eye.matrixWorldAutoUpdate = false; eye.matrixAutoUpdate = false;
   let here = null, now = null, drawing = false, told = null, aside = null, sudden = false;   /* aside: the scene that has been told it is drawn beside another one */
@@ -190,14 +192,14 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
   const blind = p => !!p.open && !p.open();
   const b = {
     get now() { return now; }, get on() { return !!now && now.k > 0; },
-    enter(room_) { mend(); tell(null); here = room_; now = null; role(); room_.place.scene.add(hook); },
-    over(old, room_) { mend(); tell(null); now = now?.room === room_ && now.k >= 1 ? { room: old, p: null, k: 1, reach: Infinity } : null; here = room_; role(); room_.place.scene.add(hook); },
+    enter(room_) { mend(); tell(null); here = room_; now = null; role(); room_.place.scene.add(late); },
+    over(old, room_) { mend(); tell(null); now = now?.room === room_ && now.k >= 1 ? { room: old, p: null, k: 1, reach: Infinity } : null; here = room_; role(); room_.place.scene.add(late); },
     whole: name => !!now && now.room.name === name && now.k >= 1, blind, snap() { sudden = true; },
     step(dt, time, who, camera, quiet = false) {
       mend();
       let best = null;
       if (!quiet) for (const p of here.place.passages ?? []) {
-        if (p.when && !p.when() || blind(p)) continue;
+        if (!p.beside || p.when && !p.when() || blind(p)) continue;
         const there = room(p.to), want = there ? part(gap(p, who.x, who.z), p.see ?? SEE[sharp()] ?? SEE.normal) : 0;
         if (there && (there === now?.room || want > 0) && (!best || want > best.want)) best = { there, p, want };
       }
@@ -218,6 +220,7 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
       keep(there.name);
       now.reach = reach(now.k, now.p ? gap(now.p, e.x, e.z) : 0, camera.far); role();
       const full = now.reach * (1 - BAND);
+      hook.material.transparent = full < camera.far;   /* as long as there is a veil, also after what is see-through here: it hid the shadows on the ground and the beam of the lighthouse */
       /* what stands in for it goes where it is itself: the far land of this place, and what this place has built of it */
       tell(here.place.scene, there.name, full);
       for (const o of now.p?.twice ?? []) { const s = ball(o); if (Math.hypot(s.center.x - e.x, s.center.y - e.y, s.center.z - e.z) + s.radius < full) hide(o); }

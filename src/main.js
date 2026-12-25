@@ -190,7 +190,7 @@ async function start() {
       if (d > 0) continue;
       if (waits[p.to]?.done) {
         if (toldToWait) { toldToWait = false; ui.hush(); }
-        if (!beside.whole(p.to) && !beside.blind(p)) continue;   /* it has only just come, and is still on its way into the picture: a second and a half, and the ground goes on meanwhile */
+        if (p.beside && !beside.whole(p.to) && !beside.blind(p)) continue;   /* it has only just come, and is still on its way into the picture: a second and a half, and the ground goes on meanwhile */
         return go(p.to, {});
       }
       if (!ui.saying) { toldToWait = true; say('Το επόμενο κομμάτι του δρόμου κατεβαίνει ακόμα. Περίμενε λίγο.'); }
