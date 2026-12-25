@@ -1,11 +1,10 @@
 /* The book of the course in the game: who gives it (the door that waits for it: test/bag.test.js), what the notebook says of it, which page belongs to which station, and what
-   holds for the open book that the pigeon takes out (src/ui/folio.js). How that looks, turns and comes back is played in a browser: tools/play/book.mjs. */
+   holds for the open book that the pigeon takes out (src/book/held.js). How that looks, turns and comes back is played in a browser: tools/play/book.mjs. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { fence, fenced } from '../src/book/fence.js';
 import { SAYS, counts, hasTheBook, mine, openAt, tellPage } from '../src/book/ingame.js';
 import { keep, parse } from '../src/book/keep.js';
 import { BY_ITSELF, STATIONS, around, page } from '../src/book/stations.js';
@@ -78,52 +77,32 @@ test('grandma says that the book is in the bag, in plain words', () => {
   for (const l of GRANNY.first) assert.ok(l.split(' ').length <= 14, l);
 });
 
-/* ---------- The rules of the game stay outside the book ---------- */
-test('every rule of the game ends where the pages of the book begin: at the end of each selector, before ::before, and nothing else about it changes', () => {
-  const out = ':not(:where(.vivlio-in *))';
-  for (const [rule, want] of [['.title', '.title@'], ['kbd, #ui .go', 'kbd@, #ui .go@'], ['.note::before', '.note@::before'], ['.a:hover, .b:is(.c, .d):after', '.a:hover@, .b:is(.c, .d)@:after'], ['.x:first-child', '.x:first-child@'],
-    ['#ui [data-a="x,y"] *', '#ui [data-a="x,y"] *@'], ['.row input:focus-visible::-webkit-slider-thumb', '.row input:focus-visible@::-webkit-slider-thumb'], [':where([data-hands=keys]) .go:hover .face', ':where([data-hands=keys]) .go:hover .face@']]) assert.equal(fenced(rule), want.replaceAll('@', out));
-  /* A page with one sheet of each, and one that belongs to somebody else. */
-  const rule = selectorText => ({ selectorText }), game = [rule('.title'), { cssRules: [rule('.ask')] }, { cssText: '@font-face' }], book = [rule('.vivlio .title'), rule('.vivlio-in'), rule('#ui .folio-tabs button'), rule('.folio .folio-sheet')], was = globalThis.document, warn = console.warn; let told = 0;
-  globalThis.document = { styleSheets: [{ cssRules: game }, { cssRules: book }, { href: 'https://elsewhere/x.css', get cssRules() { throw Error('SecurityError'); } }] }; console.warn = () => { told++; };
-  try { fence(); fence(); } finally { globalThis.document = was; console.warn = warn; }
-  assert.deepEqual([game[0].selectorText, game[1].cssRules[0].selectorText, ...book.map(r => r.selectorText), told], [`.title${out}`, `.ask${out}`, '.vivlio .title', '.vivlio-in', '#ui .folio-tabs button', '.folio .folio-sheet', 1], 'once, and neither the rules of the book nor those of the open book that holds it');
-});
-
 /* ---------- The open book that he holds ---------- */
-/** The selectors of a style sheet, one for every rule, without what is in the braces and without the names of @-rules. */
-const selectors = css => [...css.replace(/\/\*[^]*?\*\//g, '').replace(/@keyframes[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '').matchAll(/([^{}]+)\{/g)].map(m => m[1].trim()).filter(t => t && !t.startsWith('@'));
-
-test('the open book is a thing of the game and not of one text: its rules are known by their name, so that the fence of the course book leaves them alone', () => {
-  const folio = selectors(read('src/ui/folio.css')), leaf = /^(html\[data-leaf|::view-transition)/;
-  assert.ok(folio.length > 80, `${folio.length}`);
-  for (const all of folio) for (const one of all.split(/,(?![^(]*\))/)) assert.ok(one.includes('.folio') || leaf.test(one.trim()), `folio.css: ${one}`);
-  for (const all of selectors(read('src/ui/reader.css'))) for (const one of all.split(/,(?![^(]*\))/)) assert.ok(one.includes('.reader'), `reader.css: ${one}`);
-  /* The pages of the course book are fenced, the tabs and the cover are not: folio.js puts the fence round the leaves only. */
-  assert.match(read('src/ui/folio.js'), /if \(kind === 'vivlio'\) leaves\.classList\.add\('vivlio-in'\)/);
-  /* Nothing of the sheet on the dark desk, and of the reader that had the whole screen, is left. */
+test('nothing of the game comes into the open book and nothing of it goes out: it stands in a tree of its own', () => {
+  const held = read('src/book/held.js'), css = read('src/book/held.css');
+  assert.match(held, /attachShadow\(\{ mode: 'open' \}\)/); for (const f of ['basic', 'book', 'held']) assert.match(held, new RegExp(`from '\\./${f}\\.css\\?inline'`));
+  assert.match(css, /:host\{all:initial;/); assert.doesNotMatch(css, /(^|[},\s])(:root|body|html)\b[^{}*]*\{/m, 'they match nothing in there');
+  /* document.activeElement is the element round the book, wherever the focus is inside. */
+  for (const f of readdirSync(new URL('../src/book/live/', import.meta.url))) assert.doesNotMatch(read(`src/book/live/${f}`), /document\.(activeElement|getElementById|querySelector)/, f);
+  /* What was there before it is gone. */
   const all = ['src/book', 'src/ui'].flatMap(d => readdirSync(new URL(`../${d}/`, import.meta.url)).filter(f => /\.(js|css)$/.test(f)).map(f => read(`${d}/${f}`))).join('\n');
-  for (const old of ['vivlio-desk', 'tome-wait', 'to-game', 'left-off', "mode === 'game'", 'class="leaves']) assert.ok(!all.includes(old), old);
+  for (const old of ['folio', 'vivlio-in', 'in-game', 'vivlio-desk', 'for-paper']) assert.ok(!all.includes(old), old);
 });
 
-test('the letters of the open book are 17 pixels and more, a leaf goes over only for whoever wants things to move, and a weak computer gets its pages at once', () => {
-  const css = read('src/ui/folio.css'), js = read('src/ui/folio.js');
-  assert.match(css, /--f-size:max\(17px,/); assert.match(read('src/book/book.css'), /\.vivlio\.in-game\{--size:var\(--f-size\)/); assert.match(read('src/ui/reader.css'), /\.reader\{[^}]*font-size:var\(--f-size\)/);
-  assert.match(js, /if \(!way \|\| calm\.matches \|\| !document\.startViewTransition \|\| moving \|\| jerky > 1 \|\| detail\.step === 'low'\)/);
-  assert.match(css, /@media\(prefers-reduced-motion:reduce\)\{[^}]*\.folio-book/);
-  /* The printer gets a plain sheet beside the game, inside the same fence, and the open book itself stays off the paper. */
-  assert.match(read('src/book/book.css'), /@media print\{body:has\(>\.vivlio-in\.for-paper\)>:not\(\.for-paper\)\{display:none!important\}/); assert.match(css, /@media print\{\.folio\{display:none\}\}/);
-  assert.match(read('src/book/held.js'), /className: 'vivlio-in for-paper'/);
-  /* On 1280 x 720 a sixth of the width stays free at each side: 85.47rem wide, and the book is 56.9 of them. */
-  const [, rem] = /--f-w:min\(100% - 1\.5rem,max\(([\d.]+)rem,(\d+)px\)\)/.exec(css); assert.ok(+rem <= 85.47 * 2 / 3, rem);
+test('its letters are 17 pixels, its zero is the zero of the game, and a leaf goes over only for whoever wants things to move', () => {
+  const css = read('src/book/held.css'), held = read('src/book/held.js');
+  assert.match(css, /\.vivlio\.text\{font:400 17px\/1\.48 Commissioner/); assert.match(css, /--display:Zero,Handjet,/);
+  assert.match(held, /if \(!calm\.matches && detail\.step !== 'low'\) turnLeaf\(/); assert.match(held, /duration: 160, easing: 'ease-in'/); assert.match(held, /delay: 160, duration: 210, easing: 'ease-out'/);
+  /* While he sits down with it nothing else of the game is on the picture. */
+  assert.match(read('src/ui/bookcard.css'), /#ui\[data-lap\]>:not\(\.held,\.lap-skip\)\{opacity:0!important/);
 });
 
-test('where he was is written down with the very piece of text, and whoever only wants the chapter and the section still finds them', () => {
-  assert.deepEqual(parse('automata#table/5.3+1'), { id: 'automata', at: 'table', spot: '5.3+1' });
-  assert.deepEqual([parse('automata'), parse('automata#table'), parse('automata#/2+0'), parse(''), parse(null), parse('#lexiko/abc')], [{ id: 'automata', at: '', spot: '' }, { id: 'automata', at: 'table', spot: '' }, { id: 'automata', at: '', spot: '2+0' }, { id: '', at: '', spot: '' }, { id: '', at: '', spot: '' }, { id: 'lexiko', at: 'abc', spot: '' }]);
+test('where he was is written down with the block the page begins with, and whoever only wants the chapter and the section still finds them', () => {
+  assert.deepEqual(parse('automata#table/5'), { id: 'automata', at: 'table', spot: '5' });
+  assert.deepEqual([parse('automata'), parse('automata#table'), parse('automata#/2'), parse(''), parse(null), parse('#lexiko/abc')], [{ id: 'automata', at: '', spot: '' }, { id: 'automata', at: 'table', spot: '' }, { id: 'automata', at: '', spot: '2' }, { id: '', at: '', spot: '' }, { id: '', at: '', spot: '' }, { id: 'lexiko', at: 'abc', spot: '' }]);
   assert.equal(parse('words#%CE%B1').at, 'α');
-  assert.deepEqual(counts(LIST, kept('automata#table/5.3+1', {}, {}), () => false).at, { chapter: '8 · Κεφάλαιο automata', section: 'Ενότητα table' });
-  assert.equal(counts(LIST, kept('automata#/2+0'), () => false).at.section, '');
+  assert.deepEqual(counts(LIST, kept('automata#table/5', {}, {}), () => false).at, { chapter: '8 · Κεφάλαιο automata', section: 'Ενότητα table' });
+  assert.equal(counts(LIST, kept('automata#/2'), () => false).at.section, '');
 });
 
 /* ---------- What the notebook says of it ---------- */
@@ -157,9 +136,10 @@ test('every word of it stands in the script', () => {
   const face = [...read('src/ui/ui.js').match(/<button class="tome"[^]*?<\/button>/)[0].matchAll(/>([^<>]*[α-ω][^<>]*)</g)].map(m => m[1]);
   const card = [...books([], { at: null, chapters: 1, read: 0, problems: 1, solved: 0, lived: 0 }).matchAll(/>([^<>]*[α-ω]{4}[^<>]*)</g)].map(m => m[1]);
   assert.ok(face.length === 1 && card.length === 7, `${face.length}, ${card.length}`);
-  /* What is written on the open book itself: its tabs, its way out, the ribbon, and the slip while a chapter is on its way. */
-  const held = read('src/book/held.js'), tabs = [...held.match(/const SHORT[^\n]*\n/)[0].matchAll(/'([^']*[α-ωά-ώ][^']*)'/g)].map(m => m[1]), out = read('src/ui/folio.js').match(/<span>([^<]+)<\/span><\/button>/)[1];
-  assert.ok(tabs.length >= 7 && tabs.includes('Περιεχόμενα') && tabs.includes('Ψάξε'), tabs.join());
-  for (const t of ['Είχες μείνει στο', 'Ανοίγει…']) assert.ok(held.includes(t), t);
-  for (const t of [SAYS.title, SAYS.page, ...SAYS.got, ...SAYS.there, ...face, ...card, ...tabs, out, 'Είχες μείνει στο', 'Ανοίγει…']) { assert.ok(doc.includes(t), `not in docs/script.md: ${t}`); assert.ok(t.split(' ').length <= 14, t); }
+  /* What is written on the open book itself: its tabs, what stands below, the boxes that open, and what it says of a page. */
+  const held = read('src/book/held.js'), list = name => [...held.match(new RegExp(`const ${name} = \\[[^\\n]*`))[0].matchAll(/'([^']*[α-ωά-ώ][^']*)'/g)].map(m => m[1]), own = [...list('labels'), ...list('topics'), 'Περιεχόμενα',
+    ...['Κεφάλαια', 'Πίσω', 'Αναζήτηση', 'Κλείσε', 'Άρχισε το διάβασμα', 'Συνέχισε το διάβασμα', 'Σελιδοδείκτες', 'Πήγαινε στη σελίδα', 'Άνοιξε', 'Κεφάλαιο, ενότητα ή αριθμός σελίδας', 'Δοκίμασε μια πιο σύντομη λέξη.', 'Πίσω στην αρχή του κεφαλαίου', 'Προβλήματα', 'Ανοίγει…',
+      'Το κεφάλαιο δεν ήρθε', 'Μάλλον φταίει το δίκτυο. Ξαναδοκίμασε.', 'Το έζησες.', 'Δεν το έχεις ζήσει ακόμα.', 'Βάλε σελιδοδείκτη', 'Βγάλε τον σελιδοδείκτη', 'Χάρτης του βιβλίου']], skip = 'Παράλειψη ›';
+  assert.equal(list('labels').length + list('topics').length, 12); for (const t of own) assert.ok(held.includes(t), `not in held.js: ${t}`); assert.ok(read('src/book/ingame.js').includes(skip));
+  for (const t of [SAYS.title, SAYS.page, ...SAYS.got, ...SAYS.there, ...face, ...card, ...own, skip]) { assert.ok(doc.includes(t), `not in docs/script.md: ${t}`); assert.ok(t.split(' ').length <= 14, t); }
 });

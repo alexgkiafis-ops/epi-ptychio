@@ -88,7 +88,7 @@ function guard(skip, films) {
 let lies = null, whole = null;   /* lies: the time he holds it now, { phase: 'comes' | 'open' | 'goes', book }, or null. whole: the game, once attach() knows it */
 function lay(at, { sound, shut, left = '', start = '', sit = null }) {
   if (lies) { if (lies.phase === 'open') lies.book.go(at); return; }
-  const me = lies = { phase: 'comes', book: null }, held = whole?.held; let sat = null, off = null, painted = null, hurry = false;
+  const me = { phase: 'comes', book: null }, held = whole?.held; let off = null, painted = null, hurry = false;
   const show = () => {
     if (lies !== me || me.phase !== 'comes' || !me.book) return;
     me.phase = 'open'; off(); ui().dataset.lap = 'open'; ui().removeAttribute('data-tome-comes'); me.book.show(); sound('page');
@@ -105,12 +105,10 @@ function lay(at, { sound, shut, left = '', start = '', sit = null }) {
     const up = sat?.up(last); if (hurry) sat?.skip();
     me.book?.hide(); await up; end();
   }
-  /* A chapter that never comes, over a bad line, must not hold him: a second Esc calls it off, and over the menu, where there is nothing to skip, the first. */
-  off = guard(e => { if (sat?.sits && !hurry) { hurry = true; sat.skip(); } else if (e.code === 'Escape') back(); }, false);
-  ui().setAttribute('data-tome-comes', '');   /* the little red book is lit meanwhile (bookcard.css) */
-  if (sit) ui().dataset.lap = 'comes';
-  sat = sit?.({ pages: () => me.book?.paper() ?? null, show }) ?? null;
-  if (sat?.sits) { off(); off = guard(e => { if (!hurry) { hurry = true; sat.skip(); } else if (e.code === 'Escape') back(); }, true); }
+  const sat = sit?.({ pages: () => me.book?.paper() ?? null, show }) ?? null; lies = me;
+  /* A chapter that never comes, over a bad line, must not hold him: a second Esc calls it off, and where there is nothing to skip the first. */
+  off = guard(e => { if (sat?.sits && !hurry) { hurry = true; sat.skip(); } else if (e.code === 'Escape') back(); }, sat?.sits);
+  ui().setAttribute('data-tome-comes', ''); if (sat) ui().dataset.lap = 'comes';   /* the little red book is lit meanwhile (bookcard.css) */
   offer?.(); if (whole && !sat) whole.held = true;
   open({ at, start, left, sound, shut: back }).then(async book => {
     if (lies !== me || me.phase !== 'comes') return book.hide();

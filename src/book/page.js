@@ -1,5 +1,5 @@
-/* The book on its own address, as a page that scrolls: the contents, one chapter at a time, the glossary, and the way between them. In the game the same chapters lie in the open
-   book that the pigeon holds (held.js), and what the two share is in reading.js.
+/* The book on its own address, as a page that scrolls, only for us while we work: the contents, one chapter at a time, the glossary, and the way between them. In the game
+   the same chapters lie on the leaves of the open book that the pigeon holds (held.js).
 
      mount(root) → { go(at), at() → 'dfa-design#memory', remove() }
        root      the body. The address of the browser says where one is, /vivlio/dfa-design/#memory, and what is already written in the page (tools/book/vite.mjs) stays

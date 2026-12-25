@@ -1,9 +1,9 @@
-/* What reading the book is, wherever it is read: on its own address as a page that scrolls (page.js), and in the open book that the pigeon holds in the game (held.js).
+/* What the book on its own address knows of its reader, and how it looks for a word (page.js). The open book of the game has its own (held.js).
 
      by(id) → its place in CHAPTERS, −1 if there is none
      state() → what the contents show of this reader (contents() of shell.js)
      dress(root, chapter)        a chapter as this reader left it: what he has read and solved, what he has lived through, and his own drawings
-     alive(article, id, pieces, { sound, whole, still }) → Promise of { key(e), remove(), ready } | null    what works in it (src/book/live). whole: all of it at once. still(): is it still wanted?
+     alive(article, id, pieces, { sound, still }) → Promise of { key(e), remove(), ready } | null    what works in it (src/book/live). still(): is it still wanted?
      finder() → Promise of look(text) → [{ html, go }…]           the nine best places for a word: terms, signs, titles
      BOX   the box that looks for a word, as HTML        listed(found, text) → the list under it, as HTML: every line an <a data-found="its number">
      leads(a, here) → { id, at } | null                            where a link of the text leads, from the chapter with the id here
@@ -32,10 +32,10 @@ export function dress(root, c) {
   }
 }
 
-export async function alive(article, id, pieces, { sound, whole = false, still = () => true }) {
+export async function alive(article, id, pieces, { sound, still = () => true }) {
   if (!article || !Object.keys(pieces ?? {}).length) return null;
   const { enliven } = await import('./live/index.js');
-  return still() ? enliven(article, pieces, { id, keep, sound, whole }) : null;
+  return still() ? enliven(article, pieces, { id, keep, sound }) : null;
 }
 
 export async function finder() {

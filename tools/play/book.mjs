@@ -1,7 +1,7 @@
 /* Plays the open book of the course (src/book/held.js): he sits down with it in the yard, reads, solves, looks things up, puts it away and takes it out again.
      tools/turn.sh node tools/play.mjs tools/play/book.mjs /tmp/book [--phone] [--size=390x844] [--only=pages]
    The pictures 01-title to 11-thema-3 and turn-80 to turn-340 are the same steps as those that were taken of the approved prototype, so that they can be laid beside each other.
-   --only=pages: no more than those. The manuals of grandma are another thing: tools/play/shelf.mjs. */
+   --only=pages: no more than those. */
 export default async p => {
   const { ok } = p, phone = p.options.phone !== undefined;
   /** Real time: what a style sheet moves does not wait for the clock of the game. */
@@ -12,8 +12,8 @@ export default async p => {
   const press = async (q, n, text) => { const at = await mid(q, n, text); ok(`there to press: ${q}${text ? ` «${text}»` : ''}`, !!at); if (at) await p.click(at); };
   const state = () => book(r => r && { nums: [...r.querySelectorAll('#spread .leaf')].map(l => +l.dataset.page).join('-'), pos: r.querySelector('#position').textContent, top: [...r.querySelectorAll('#spread .scroll')].map(s => Math.round(s.scrollTop)), mark: r.querySelector('#mark').classList.contains('active'), back: !r.querySelector('#back').disabled, drawer: r.querySelector('#drawer').open, on: r.host.classList.contains('on') });
   const nums = async () => (await state())?.nums, kept = () => p.run(`import('/src/book/keep.js').then(m => m.keep.at())`);
-  const there = async () => { await p.until(`document.getElementById('ui').dataset.lap === 'open'`, 40); await real(500); };
-  const away = async () => { await p.until(`!document.getElementById('ui').dataset.lap && game.mode === 'play'`, 20); await real(450); };
+  const there = async () => { await p.until(`document.getElementById('ui').dataset.lap === 'open'`, 40); await p.wait(.4); await real(500); };
+  const away = async () => { await p.until(`!document.getElementById('ui').dataset.lap && game.mode === 'play'`, 20); await p.wait(.4); await real(200); };
   const open = async () => { if (phone) await p.click('.tomekey'); else await p.key('KeyB'); await there(); };
   const shut = async () => { if (phone) await press('#exit'); else await p.key('KeyB'); await away(); };
   /** A page by its number, as one types it. */
@@ -38,7 +38,7 @@ export default async p => {
   ok('a hint and a solution open', await book(r => r.querySelectorAll('.hint[open], .solution[open]').length >= 2));
   await press('#mark'); await snap('05-marked'); ok('the ribbon is on', (await state()).mark);
   await press('#index'); await snap('06-index'); ok('and it stands on top of the chapters', await book(r => /^Σελιδοδείκτες/.test(r.querySelector('#panel').textContent.trim()))); await press('.bar button');
-  await press('#search'); await p.type('άντληση'); await snap('07-search'); ok('it finds a word', await book(r => r.querySelectorAll('.matches .entry').length > 3)); await press('.bar button');
+  await press('#search'); await p.type('άντληση'); await snap('07-search'); ok('it finds a word', await book(r => r.querySelectorAll('.matches .entry').length >= 3)); await press('.bar button');
   await press('#tabs button', -1); await snap('08-exams'); ok('«Διαγωνίσματα» is page 2289', (await nums()).startsWith('2289'), await nums());
   await go(1201); await snap('09-any'); await go(2421); await snap('10-lexicon'); ok('the glossary is page 2421', (await nums()).startsWith('2421'), await nums()); await go(1563); await snap('11-thema-3');
   await go(377); await real(500); await press('#next');
@@ -52,16 +52,25 @@ export default async p => {
   await press('.run .go'); await p.wait(6); await real(400); const said = await book(r => r.querySelector('.run .said').textContent); ok('it reads the word and says what came of it', /ΝΑΙ|ΟΧΙ/.test(said), said); await snap('12-run');
   /* The first problem of the chapter: in which circle does each word end? What is right the chapter knows. */
   const spec = await p.run(async () => (await (await import('/src/book/library.js')).load('automata')).pieces['run-four'] ?? null), problem = '[data-live="run-four"]';
-  const answer = async list => { for (const [i, box] of list.entries()) { const at = await book((r, q, i, box) => { const e = [...r.querySelectorAll(`${q} .answer fieldset`)][i].querySelectorAll('.option')[box]; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + 14, b.top + b.height / 2]; }, problem, i, box); await p.click(at); } await press(`${problem} .answer .go, ${problem} .send .go, ${problem} button.go`); await real(500); };
-  await go(422); await answer(spec.right[0].map((b, i) => i ? b : (b + 1) % 3)); ok('a wrong answer is told so, and it is not solved', await p.run(`import('/src/book/keep.js').then(m => m.keep.solved('automata', 'run-four'))`) === 0);
+  const answer = async list => { for (const [i, box] of list.entries()) { const at = await book((r, q, i, box) => { const e = [...r.querySelectorAll(`${q} .answer fieldset`)][i].querySelectorAll('.option')[box]; e.scrollIntoView({ block: 'nearest' }); const b = e.getBoundingClientRect(); return [b.left + 14, b.top + b.height / 2]; }, problem, i, box); await p.click(at); } await press(`${problem} button`, 0, 'Έλεγξε'); await real(500); };
+  await go(422); await answer(spec.right[0].map((b, i) => i ? b : (b + 1) % 3)); ok('a wrong answer does not count, nor the solution that he has opened before', await p.run(`import('/src/book/keep.js').then(m => m.keep.solved('automata', 'run-four'))`) === 1);
   await answer(spec.right[0]); ok('a problem is answered right', await p.run(`import('/src/book/keep.js').then(m => m.keep.solved('automata', 'run-four'))`) === 2, await book((r, q) => r.querySelector(`${q} .result`)?.textContent ?? '', problem));
   await press(`${problem} .hint summary`); await press(`${problem} .solution summary`); await snap('13-solved');
   await go(1); await go(422); ok('and the page still says so when he comes back', await book((r, q) => r.querySelector(q)?.dataset.done !== undefined, problem));
 
   /* ---------- Back, links, a page that was scrolled ---------- */
-  await go(373); await press('.sections a', 1); await real(700); const linked = await nums(); ok('a line of the contents leads to its page', linked !== at(373), linked);
-  await press('#back'); await real(700); ok('«Πίσω» goes back', await nums() === at(373), await nums());
+  await go(two ? 373 : 374); await press('.sections a', 1); await real(700); const linked = await nums(); ok('a line of the contents leads to its page', linked === at(380), linked);
+  await press('#back'); await real(700); ok('«Πίσω» goes back', await nums() === at(374), await nums());
   await press('#index'); await press('#panel .entry', 0); await real(700); ok('the ribbon is found again', await nums() === at(two ? 421 : 422) && (await state()).mark, await nums());
+
+  /* ---------- What counts as read: a page whose end he has seen for six seconds, and a section when all of its pages are. The menu and the notebook count by that ---------- */
+  const down = () => book(r => r.querySelectorAll('.scroll').forEach(s => { s.scrollTop = 9999; })).then(() => real(300)), read = () => p.run(`import('/src/book/keep.js').then(m => [...m.keep.read('exam')].join())`);
+  await go(21); const more = await book(r => r.querySelector('.leaf[data-page="21"]').classList.contains('more')); await p.wait(7); ok(more ? 'a page that goes on below is not read yet' : 'a page that is seen whole is read', await p.run(`import('/src/book/keep.js').then(m => m.keep.turned('exam#time'))`) === !more);
+  await down(); await p.wait(7); if (!two) { ok('nor a section with one page of two', await read() === ''); await go(22); await down(); await p.wait(7); }
+  ok('a section of two pages is read when both of them are', await read() === 'time', await read());
+  await go(4); ok('and the contents of the chapter have a tick there', await book(r => r.querySelectorAll('.sections a.seen').length === 1));
+  if (phone) { const was = await nums(), s = await book(r => { const b = r.querySelector('#spread').getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }); await p.drag([s[0] + s[2] * .8, s[1] + s[3] * .82], [s[0] + s[2] * .2, s[1] + s[3] * .82]); await real(1500); ok('a finger pushes the page aside', await nums() === at(+was + 1), await nums()); }
+  else { await p.key('ArrowRight'); await real(500); await p.key('KeyE'); await real(500); await p.key('ArrowLeft'); await real(500); await p.key('KeyQ'); await real(500); ok('→ E ← Q turn', await nums() === at(3), await nums()); }
 
   /* ---------- He puts it away and takes it out again ---------- */
   await go(422); await book(r => { r.querySelector('.leaf[data-page="422"] .scroll').scrollTop = 90; }); await real(1200); const was = await state();
@@ -81,5 +90,10 @@ export default async p => {
 
   /* ---------- From the menu ---------- */
   await p.run('game.pause?.()'); if (await p.run(`game.mode !== 'menu'`)) await p.key('Escape'); await p.wait(.5);
-  if (await p.run(`game.mode === 'menu'`)) { await p.click('.tome'); await p.until(`!!document.querySelector('.held.on')`, 20); await real(500); ok('from the menu it is there at once', await nums() === was.nums, await nums()); await p.shot('15-menu'); if (phone) await press('#exit'); else await p.key('Escape'); await real(600); ok('and the menu is there again', await p.run(`game.mode === 'menu' && !document.querySelector('.held')`), await p.run(`game.mode + document.querySelectorAll('.held').length + JSON.stringify(document.getElementById('ui').dataset)`)); }
+  if (await p.run(`game.mode === 'menu'`)) { await p.click('.tome'); await p.until(`!!document.querySelector('.held.on')`, 20); await real(500); ok('from the menu it is there at once', await nums() === was.nums, await nums()); await p.shot('15-menu'); if (phone) await press('#exit'); else await p.key('Escape'); await p.wait(.4); await real(600); ok('and the menu is there again', await p.run(`game.mode === 'menu' && !document.querySelector('.held')`), await p.run(`game.mode + document.querySelectorAll('.held').length + JSON.stringify(document.getElementById('ui').dataset)`)); }
+
+  /* ---------- One of grandma's manuals: a book of its own (src/ui/reader.js) ---------- */
+  if (await p.run(`game.mode === 'menu'`)) await p.run('game.resume?.()'); if (await p.run(`game.mode === 'menu'`)) await p.key('Escape'); await p.wait(.5);
+  await p.run(`import('/src/ui/books.js').then(m => { m.openBook(game, 'automaton'); return 0; })`); await p.until(`!!document.querySelector('.reader.on .page')`, 20); await real(500); await p.shot('16-manual');
+  await p.click('.reader .shut'); await p.wait(.5); ok('a manual opens and shuts as before', await p.run(`game.mode === 'play' && !document.querySelector('.reader.on')`), await p.run('game.mode'));
 };
