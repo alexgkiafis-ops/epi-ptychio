@@ -8,7 +8,7 @@
      shaded(x, y, z)       is this point in the shadow of one of the three cliffs?      levelAt(x)   how high the ground is there
      bake(normal, position), force(true | false | null), split(shape) → [in shade, in the sun]   as src/world/light.js has them for the yard
      createShade({ area, px }) → { cast(points, y0, y1), box, round, rail, mesh(yAt, cuts), at(x, z) }   every shadow that lies on the ground, as one picture
-     createLook() → { mat: { plain, rock, sawn, cut, floor, gravel, wall, slate, plank, pale, thin, sheet, thinSheet }, at, T }
+     createLook() → { mat: { plain, rock, sawn, cut, floor, gravel, wall, slate, plank, pale, block, ties, water, thin, sheet, thinSheet }, at, T }
                            at, T: the sheet and the things of the coast (coast/look.js, coast/props.js): a lamp, a pole or a lever is the same thing here */
 import * as THREE from 'three';
 import { flat } from '../../../engine/batch.js';
@@ -26,8 +26,9 @@ export { mix, tones };
 
 /* ---------- Light ---------- */
 export const LONG = 1.4;
-/** The three cliffs: where each stands (x) and how high its top is. East of each lies its shadow. */
-const CLIFFS = [[-5, 9], [-52, 24], [-107, 46]], GROUND = [[-5, 0], [-52, 9], [-107, 23.85], [-Infinity, 46]];
+/** The far bank of the ravine and the three cliffs: where each stands (x) and how high its top is. East of each lies its shadow. GROUND: how high the land is from each x on, the
+    water of the ravine (x 10 to 29) among it. */
+const CLIFFS = [[10, 0], [-5, 9], [-52, 24], [-107, 46]], GROUND = [[29, 0], [10, -4], [-5, 0], [-52, 9], [-107, 23.85], [-Infinity, 46]];
 export const levelAt = x => GROUND.find(([edge]) => x >= edge)[1];
 export const shaded = (x, y) => CLIFFS.some(([X, Y]) => x > X - .02 && y < Y - (x - X) / LONG - .02);
 /** What the sun, and the open shade under a violet sky, do to a colour. */
@@ -210,6 +211,11 @@ function pale() {
   const T = tones('#f1e8f0', .9, .96, 1, 1.03);
   return paint(64, 64, T, (g, w, h) => { g.fillStyle = T[2]; g.fillRect(0, 0, w, h); for (let i = 0; i < 24; i++) { g.fillStyle = T[1 + Math.floor(rnd() * 3)]; g.beginPath(); g.ellipse(rnd() * w, rnd() * h, 3 + rnd() * 7, 2 + rnd() * 4, rnd() * 3, 0, 7); g.fill(); } speck(g, w, h, [T[0], T[3]], 36); }, { grain: 4 });
 }
+/** The water of the ravine from above, 6 m: deep and still as the bay, with a few short strokes far apart. room.js moves it in steps. */
+function water() {
+  const T = ['#3f4a86', '#4e5a94', '#5b68a4', '#8490c0'];
+  return paint(64, 64, T, (g, w, h) => { g.fillStyle = T[1]; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = T[i % 2 ? 0 : 2]; g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 5 + Math.floor(rnd() * 11), 1); } for (let i = 0; i < 5; i++) { g.fillStyle = T[3]; g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 3 + Math.floor(rnd() * 4), 1); } }, { grain: 3 });
+}
 /** Planks that have seen weather: grey in the grain, warm where feet keep them clean. */
 function plank() {
   const T = ['#5e4038', '#8a5c44', C.wood, '#c58a5c', '#a39088'];
@@ -235,5 +241,5 @@ export function createLook() {
   plain.name = 'mountain plain';
   const ground = rep(floor(), 'floor');
   return look = { at: coast.at, T: coastProps(coast.at),
-    mat: { plain, rock: rep(rock(), 'rock'), sawn: rep(sawn(), 'sawn'), cut: rep(cut(), 'cut'), floor: ground, gravel: ground, wall: rep(wall(), 'wall'), slate: rep(slate(), 'slate'), pale: rep(pale(), 'pale'), block: rep(blockFace(), 'block'), ties: rep(ties(), 'ties'), plank: rep(plank(), 'plank'), thin: thin(flat()), sheet: coast.mat.sheet, thinSheet: coast.mat.thinSheet } };
+    mat: { plain, rock: rep(rock(), 'rock'), sawn: rep(sawn(), 'sawn'), cut: rep(cut(), 'cut'), floor: ground, gravel: ground, wall: rep(wall(), 'wall'), slate: rep(slate(), 'slate'), pale: rep(pale(), 'pale'), block: rep(blockFace(), 'block'), ties: rep(ties(), 'ties'), plank: rep(plank(), 'plank'), water: rep(water(), 'water'), thin: thin(flat()), sheet: coast.mat.sheet, thinSheet: coast.mat.thinSheet } };
 }
