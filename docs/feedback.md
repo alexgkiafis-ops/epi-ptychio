@@ -65,6 +65,12 @@
 | Β3 | «btw the book should be opened within the game, they wont open it like a site» | διορθωμένο: B ή το μικρό κόκκινο βιβλίο, πάνω από το παιχνίδι (`docs/book.md`, «Μέσα στο παιχνίδι»). Δύο φρέσκοι παίκτες (υπολογιστής και όρθιο κινητό) το έπαιξαν από την αρχική οθόνη, και ό,τι βρήκαν διορθώθηκε |
 | Β4 | «lets not have "Το βιβλίο όλη η ύλη" button in the menu, I really only want them to be able to open it inside the game only» | διορθωμένο: η αρχική οθόνη είναι όπως πριν, και οι παλιές διευθύνσεις `/vivlio/…` γυρίζουν στο παιχνίδι (`test/book-game.test.js`) |
 
+## 25/12/2026, το πρωί, τα θρανία της αυλής
+
+| # | Τι είπε | Κατάσταση |
+|---|---|---|
+| Θ1 | «I noticed the desks blocking the way in the lobby, they are a straight wall, was that how it was initially? I remember the desks being a bit, different? … something feels different about the desks them selves» | διορθωμένο: στην πρώτη αυλή (23/12, 14:30) ήταν άγριος σωρός, και τρεις ώρες μετά έγινε ίσιος τοίχος για μια ιδέα που δεν ισχύει πια. Γύρισε ο πρώτος σωρός, θρανίο με θρανίο (`test/yard.test.js`). Μένει να το δει κάποιος που δεν το διόρθωσε |
+
 ## Απόφαση για το 24: τα διόδια της γέφυρας είναι κανονικά διόδια
 
 Όπως τα ξέρει όποιος έχει περάσει από διόδια, και μόνο με ό,τι φαίνεται εκεί: το σπιτάκι, η μπάρα και η σειρήνα πάνω στη στέγη.

@@ -1,5 +1,5 @@
 /* A first walk: from the title into the yard, granny and the bag, a locked door, the guard, the classroom with its desks, the lecture that puts him to
-   sleep, the hill where he wakes up, his own desk where he wakes up again, and the old pile in the yard.
+   sleep, the hill where he wakes up, his own desk where he wakes up again, and the heap of old desks in the yard.
      tools/turn.sh node tools/play.mjs tools/play/yard.mjs /tmp/yard */
 export default async p => {
   await p.begin();
@@ -66,6 +66,8 @@ export default async p => {
   await p.use('granny'); has(await p.read(), 'θα σε ξαναπάρει ο ύπνος');
   await p.go(-1.8, 3.6); await p.look(80, 14); await p.wait(.6);
   await p.shot('still-there');
-  await p.go(15.5, 9.6); await p.look(90, 6); await p.wait(.5); await p.shot('pile');   // the old pile: as high as ever, whoever is awake
-  await p.walk(0, 1, 1.4); console.log(await p.read());
+  await p.go(14.4, 9.6); await p.look(90, 4); await p.wait(.5); await p.shot('desks');   // the heap of old desks across the way east, whoever is awake
+  await p.walk(0, 1, 1.4); has(await p.read(), 'Κλείνουν τον δρόμο');
+  await p.go(16.2, 2.4); await p.look(0, 4); await p.wait(.5); await p.shot('desks-arcade');   // and round the corner, from the last dry floor of the arcade
+  await p.walk(0, 1, 1.4); has(await p.read(), 'Από εδώ δεν περνάω');
 };
