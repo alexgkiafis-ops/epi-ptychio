@@ -15,8 +15,8 @@
                                 letters: ['a', 'b', 'S', 'ε'], the buttons in the order of their keys, those of before if they are left out. What stood there already goes to its new place, what is new comes
                                 before his eyes. now: at once. → a promise: it stands
      slab.rename('S', 'X', { now, fast })    in every line, one sign after the other: the sponge takes the old one, the chalk writes the new one → a promise. fast: () => s.skipped
-     slab.rewrite(line, body, { now, fast })   another hand writes this line, as Δέσπω does with a rule that is nearly right (fix of check.js): what stands there goes sign by sign, and the other comes → a promise.
-                                on.write hears of neither
+     slab.rewrite(fix, { now, fast })   another hand than his writes: { line, body } or a list of them, one after the other, as `fix` of judge() has it, where Δέσπω puts right what nearly is. What stands there goes
+                                sign by sign, and the other comes → a promise. on.write hears neither of this nor of rename: write it down with slab.text()
      slab.busy                  it does something by itself: one thing at a time. The next one, hurry() and stop() bring what is on to its end at once, and the promise is kept      slab.hurry()   all of it is there
      slab.write(line)           he writes this line now. Without a line, as E at the board does it: the one to blame, the one asked for, the one he left in the middle, the first empty one. write(null): the chalk is
                                 put down      slab.writing   the line he writes, or null. When he is done with a line the next empty one follows by itself
@@ -251,12 +251,15 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
       [now => { at.gone = false; hands.change(p, to); if (!now) show(spot(p.line, p.at), to); }, .5]
     ]), now ? all : fast);
   }
-  /** From its end what stands there goes, and then the other comes. */
-  function rewrite(line, body, { now = false, fast } = {}) {
+  /** Line after line: from its end what stands there goes, and then the other comes. */
+  function rewrite(fix, { now = false, fast } = {}) {
     quiet();
-    const is = b => b?.length === 0 ? ['ε'] : b ?? [], old = hands.lines[line].body, cut = (b, n) => n ? b.slice(0, n) : null;
-    const one = (k, sign, then, gone) => [now => { at = { line, at: k, gone }; const p = gone && spot(line, k); hands.put(line, then); fit(); if (!now) show(p || spot(line, k), sign, gone); }, .5];
-    return does([begins(line, Math.max(0, is(old).length - 1)), ...is(old).map((sign, k) => one(k, sign, cut(old, k), true)).reverse(), ...is(body).map((sign, k) => one(k, sign, cut(body, k + 1), false))], now ? all : fast);
+    const is = b => b?.length === 0 ? ['ε'] : b ?? [], cut = (b, n) => n ? b.slice(0, n) : null, steps = [];
+    for (const { line, body } of [fix].flat()) {
+      const old = hands.lines[line].body, one = (k, sign, then, gone) => [now => { at = { line, at: k, gone }; const p = gone && spot(line, k); hands.put(line, then); fit(); if (!now) show(p || spot(line, k), sign, gone); }, .5];
+      if (is(old).join('') !== is(body).join('')) steps.push(begins(line, Math.max(0, is(old).length - 1)), ...is(old).map((sign, k) => one(k, sign, cut(old, k), true)).reverse(), ...is(body).map((sign, k) => one(k, sign, cut(body, k + 1), false)));
+    }
+    return does(steps, now ? all : fast);
   }
 
   /** The whole slate from the front, between what is said and the signs. On the wide side he sees what he builds for: the board lies at the other edge of the picture, or at the thumb, and the lens stands so

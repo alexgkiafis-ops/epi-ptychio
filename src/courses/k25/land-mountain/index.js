@@ -13,19 +13,19 @@ import { createSlab } from '../land/slab.js';
 import { bar } from '../land/tools.js';
 
 const line = (left, body, open = false) => ({ left, body: body === null ? null : body === 'ε' ? [] : [...body], open });
-/** The board at the beginning of each step, when everything before it was right. The two lines of Y come once something is written for S. */
+/** The board at the beginning of each step, when everything before it was right. The two lines of Y, and their c, come once something is written for S. */
 export const STEPS = [
   { letters: ['a', 'b', 'S', 'ε'], lines: [line('S', null, true), line('S', null, true)] },
   { letters: ['a', 'b', 'd', 'S', 'D', 'ε'], lines: [line('S', 'aSb'), line('S', 'ε', true), line('D', null, true), line('D', null, true)] },
-  { letters: ['a', 'b', 'c', 'S', 'X', 'Y', 'ε'], lines: [line('S', null, true), line('X', 'aXb'), line('X', 'D'), line('D', 'dD'), line('D', 'ε')] }
-], LATE = [line('Y', null, true), line('Y', null, true)];
+  { letters: ['a', 'b', 'S', 'X', 'Y', 'ε'], lines: [line('S', null, true), line('X', 'aXb'), line('X', 'D'), line('D', 'dD'), line('D', 'ε')] }
+], LATE = { letters: ['a', 'b', 'c', 'S', 'X', 'Y', 'ε'], lines: [line('Y', null, true), line('Y', null, true)] };
 
 const G = (text, want, why) => ({ text, want, why }), KNOWS = 'Να ξέρει ο γερανός τι να κάνει όπου βλέπει S.', pull = why => G('Τράβα τον μοχλό του γερανού', 'Να δούμε τι χτίζει με αυτούς τους κανόνες.', why);
 /** What is asked at each step (docs/script-mountain.md): for the first line that is his, for any other, and when nothing is left to write. */
 const ASK = [
-  [G('Γράψε τι έμπαινε κάθε φορά στη θέση του S', KNOWS, 'Έτσι δεν χρειάζεται ούτε να μετράει ούτε να ρωτάει τον πύργο.'), G('Γράψε και το τέλος: το S φεύγει και δεν μπαίνει τίποτα, ε', KNOWS, 'Αλλιώς ο γερανός δεν σταματάει ποτέ.'),
+  [G('Γράψε τι έμπαινε κάθε φορά στη θέση του S', KNOWS, 'Έτσι δεν χρειάζεται ούτε να μετράει ούτε να ρωτάει τον πύργο.'), G('Γράψε και το τέλος: το S φεύγει, και μπαίνει το ε, δηλαδή τίποτα', KNOWS, 'Αλλιώς ο γερανός δεν σταματάει ποτέ.'),
     pull('Αν είναι σωστοί, κατεβάζει και τον Σταύρο.')],
-  [G('Άλλαξε το S → ε: στη θέση του S μπαίνει τώρα το D', 'Να κλείσει το κενό με ίσιες πέτρες.', 'Αν το S απλώς φύγει, η μέση μένει άδεια.'), G('Γράψε τι μπαίνει στη θέση του D', 'Όσες d χωράνε: μία, δύο, πολλές, ή και καμία.', 'Το d είναι πέτρα και μένει. Το D είναι πινακίδα, και στο τέλος φεύγει.'),
+  [G('Άλλαξε το τέλος: στη θέση του S μπαίνει τώρα το D', 'Να κλείσει το κενό με ίσιες πέτρες.', 'Αν το S απλώς φύγει, η μέση μένει άδεια.'), G('Γράψε τι μπαίνει στη θέση του D', 'Όσες d χωράνε: μία, δύο, πολλές, ή και καμία.', 'Το d είναι πέτρα και μένει. Το D είναι πινακίδα, και στο τέλος φεύγει.'),
     pull('Αν κλείσει το κενό, το πρώτο άνοιγμα είναι έτοιμο.')],
   [G('Γράψε από ποια δύο κομμάτια γίνεται το S', 'Να χτίσει ο γερανός και τις δύο καμάρες, τη μία μετά την άλλη.', 'Μόλις σταθεί και η δεύτερη, περνάμε απέναντι.'), G('Γράψε τι μπαίνει στη θέση του Y', 'Από την κολόνα ως απέναντι: όσες b, τόσες c.', 'Κι αυτή η καμάρα θέλει τόσες πέτρες από εδώ όσες κι από εκεί.'),
     pull('Αν σταθούν και οι δύο καμάρες, περνάμε απέναντι.')]
@@ -50,7 +50,7 @@ export async function createPlace(game) {
   game.actor({ name: 'Δέσπω', voice: 'thought', model: person({ species: 'goat', build: ['broad', { tall: 1.66, round: .62, head: .28 }], fur: '#eadfca', top: ['apron', '#7c64a6', '#f3e8da'], shoes: ['boots', '#4a3a30'] }), x: 37.6, z: -10.6, yaw: -2.6, give: .1 });
 
   const slab = createSlab(game, STEPS[0], { id: 'crane', x: 34, z: -8, face: Math.PI, beside: gap, on: {
-    write(e) { log.push(['write', e]); if (now === 2 && e.line === 0 && slab.lines.length === 5) slab.set({ lines: [...slab.lines, ...LATE] }); },
+    write(e) { log.push(['write', e]); if (now === 2 && e.line === 0 && slab.lines.length === 5) slab.set({ ...LATE, lines: [...slab.lines, ...LATE.lines] }); },
     panel() { log.push(['panel']); game.panel(slab.panel()); aim(); }
   } });
   scene.add(slab.group); solids.push(...slab.solids);
