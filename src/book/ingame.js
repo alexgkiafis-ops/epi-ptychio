@@ -35,7 +35,8 @@ import { BY_ITSELF, around, page } from './stations.js';
 export const SAYS = {
   title: 'Το βιβλίο της Κ25', page: 'Στο βιβλίο:',
   got: ['Άνοιξέ το, τώρα ή όποτε θέλεις.', 'Άγγιξέ το για να ανοίξει. Αλλιώς πάτα το μικρό κόκκινο βιβλίο, πάνω δεξιά.'],
-  there: ['Άνοιξέ το σε αυτή τη σελίδα.', 'Άγγιξέ το για να ανοίξει εκεί.']
+  there: ['Άνοιξέ το σε αυτή τη σελίδα.', 'Άγγιξέ το για να ανοίξει εκεί.'],
+  lost: 'Το βιβλίο δεν ήρθε. Μάλλον φταίει το δίκτυο.'   /* he gets up again with nothing in his wings, and says why */
 };
 const STAY = 9000, READ = 4000, CALM = 600, TICK = 200, AHEAD = 4000, STILL = 800;   /* ms a slip stays, after which it has been read, of silence before it comes, between two looks, after which the book is fetched once he has it, and that he has stood when it is made ready */
 const ui = () => document.getElementById('ui');
@@ -99,14 +100,14 @@ function swallow() {
     The pages are laid out while he sits down, and appear (show) when the paper of the book in his wings lies exactly where theirs is (held.js, paper()). canvas: a picture of the pages for
     that paper, so that the one goes over into the other. */
 let lies = null;   /* the time he holds it now, { phase: 'comes' | 'open' | 'goes', book }, or null */
-function lay(at, { sound, shut, sit, left = '', start = '' }) {
+function lay(at, { sound, shut, sit, lost, left = '', start = '' }) {
   if (lies) { if (lies.phase === 'open') lies.book.go(at); return; }
   const me = { phase: 'comes', book: null }; let off = null, painted = null, hurry = false;
   const show = () => {
     if (lies !== me || me.phase !== 'comes' || !me.book) return;
     me.phase = 'open'; off(); ui().dataset.lap = 'open'; ui().removeAttribute('data-tome-comes'); me.book.show(); sound('page');
   };
-  const end = () => { off(); lies = null; ui().removeAttribute('data-lap'); shut(); tell(); };
+  const end = () => { off(); lies = null; ui().removeAttribute('data-lap'); shut(); tell(); if (me.lost) lost(); };
   /** He shuts it, or it never came. */
   async function back() {
     if (lies !== me || me.phase === 'goes') return;
@@ -127,7 +128,7 @@ function lay(at, { sound, shut, sit, left = '', start = '' }) {
     me.book = book; await book.ready;
     if (!sat.sits) return show();
     painted = await book.picture(); if (lies === me && painted) sat.paint(painted);
-  }).catch(e => { console.error(e); back(); });
+  }).catch(e => { console.error(e); me.lost = true; back(); });
 }
 
 /** He walks about, and nobody speaks to him, asks him anything or plays a scene. */
@@ -140,7 +141,7 @@ export function openAt(game, station = '') {
   /* The very first time it opens at its title, and «Άρχισε το διάβασμα» leads to the chapter for what he has before him. */
   const here = station || around(game.name, game.place?.probe?.area), was = keep.at(), at = station || was && !menu && here !== keep.from() ? page(here) : '';
   if (here && !menu) keep.come(here);
-  lay(at, { sound: n => game.sound(n), start: page(here), sit: o => game.read(o), shut: () => game.resume(), left: at && was.split('#')[0] !== at.split('#')[0] ? was : '' });
+  lay(at, { sound: n => game.sound(n), start: page(here), sit: o => game.read(o), shut: () => game.resume(), lost: () => game.say({ text: SAYS.lost }), left: at && was.split('#')[0] !== at.split('#')[0] ? was : '' });
   return true;
 }
 

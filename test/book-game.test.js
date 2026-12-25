@@ -141,5 +141,5 @@ test('every word of it stands in the script', () => {
     ...['Κεφάλαια', 'Πίσω', 'Αναζήτηση', 'Κλείσε', 'Άρχισε το διάβασμα', 'Συνέχισε το διάβασμα', 'Σελιδοδείκτες', 'Πήγαινε στη σελίδα', 'Άνοιξε', 'Κεφάλαιο, ενότητα ή αριθμός σελίδας', 'Δοκίμασε μια πιο σύντομη λέξη.', 'Πίσω στην αρχή του κεφαλαίου', 'Προβλήματα', 'Ανοίγει…',
       'Το κεφάλαιο δεν ήρθε', 'Μάλλον φταίει το δίκτυο. Ξαναδοκίμασε.', 'Το έζησες.', 'Δεν το έχεις ζήσει ακόμα.', 'Βάλε σελιδοδείκτη', 'Βγάλε τον σελιδοδείκτη', 'Χάρτης του βιβλίου']], skip = 'Παράλειψη ›';
   assert.equal(list('labels').length + list('topics').length, 12); for (const t of own) assert.ok(held.includes(t), `not in held.js: ${t}`); assert.ok(read('src/book/ingame.js').includes(skip));
-  for (const t of [SAYS.title, SAYS.page, ...SAYS.got, ...SAYS.there, ...face, ...card, ...own, skip]) { assert.ok(doc.includes(t), `not in docs/script.md: ${t}`); assert.ok(t.split(' ').length <= 14, t); }
+  for (const t of [SAYS.title, SAYS.page, SAYS.lost, ...SAYS.got, ...SAYS.there, ...face, ...card, ...own, skip]) { assert.ok(doc.includes(t), `not in docs/script.md: ${t}`); assert.ok(t.split(' ').length <= 14, t); }
 });
