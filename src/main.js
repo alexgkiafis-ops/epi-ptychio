@@ -250,7 +250,10 @@ async function start() {
       peek = true;
     } else { const p = spawn(old.place, name); hero.place(p.x, p.z, p.yaw, p.y); track(cam, old.place.world, feel(), 0, true); }
     state = 'play';
-    if (there) { mood(); safe(there.place, 'start', from, o.with); warn(); }
+    if (there) {
+      mood(); safe(there.place, 'start', from, o.with); warn();
+      prepare(name);   /* what he has not seen yet, a sign behind a house, the floor of a machine, is painted and sent to the card now, a little in each frame, and not at the moment he sees it */
+    }
     else say({ text: await outdated() ? 'Βγήκε καινούργια έκδοση του παιχνιδιού. Ανανέωσε τη σελίδα: η πρόοδός σου είναι κρατημένη.' : 'Η πόρτα κόλλησε. Μάλλον φταίει το δίκτυο.' });
     ui.curtain(false);
     return !!there;

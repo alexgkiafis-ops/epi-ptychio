@@ -47,6 +47,7 @@ import * as THREE from 'three';
 import { batch } from '../../../engine/batch.js';
 import { box, circle } from '../../../engine/physics.js';
 import { block, placed, pose, shape } from '../../../engine/shapes.js';
+import { createEye } from '../../../engine/sieve.js';
 import { OFFSET, POLES as WIRED, createCountry, toRegion } from '../land/country.js';
 import { FIELD } from '../land/far/folk.js';
 import { RICKS, gateway } from '../land/far/gateway.js';
@@ -506,8 +507,9 @@ export function createRoom(game) {
   const outlined = (hx, hz) => scene.traverse(o => { if (o.isSkinnedMesh && o.material.isShaderMaterial) { const { x, z } = o.parent.position; o.visible = Math.hypot(hx - x, hz - z) < INKED; } });
 
   const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL });
-  scene.add(b.build(), shade.mesh); b.sieve.take(wheat.mesh, { reach: 60 }); b.sieve.take(shade.mesh);
-  { const before = scene.onBeforeRender; scene.onBeforeRender = function (r, s, camera, ...more) { before?.call(this, r, s, camera, ...more); b.look(camera); }; }
+  scene.add(b.build(), b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 });
+  /* An eye of its own: that of the far country looks in the metres of the country. */
+  { const before = scene.onBeforeRender, eye = createEye(); scene.onBeforeRender = function (r, s, camera, ...more) { before.call(this, r, s, camera, ...more); eye.whole = scene.userData.eye.whole; b.look(eye.look(camera)); }; }
   const lightAt = (x, z) => shade.at(x, z);
 
   /* ---------- Where things are ---------- */

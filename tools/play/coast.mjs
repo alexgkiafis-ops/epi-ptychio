@@ -131,7 +131,8 @@ export default async p => {
       await wants('Μίλα στον Αργύρη, στην πόρτα του φάρου', true); await p.go(-9, 2, { near: 1 }); await p.wait(2.5); await p.go(-16, 1, { near: 1.5 }); await p.go(-47, 0, { near: 1 }); await p.wait(1); await p.shot('21-light'); ok('nobody has said a word yet', !await get(`${P}.talking`));
       await p.use('argyris'); await p.wait(1.5); await p.shot('21b-argyris'); await quiet(); heard('Εγώ προσέχω τον φάρο'); heard('Μπορείς να δεις τι φταίει;');
     }
-    await wants('Πήγαινε στο σχέδιο, μπροστά στον φάρο', true); await p.use('down'); await p.wait(1.2); await p.shot('21c-lever'); await quiet(); heard('Είδες; Τίποτα. Κοίτα το σχέδιο, εδώ μπροστά.'); ok('and nothing has happened', await get(`${P}.F.light.lit === 'low'`));
+    await wants('Πήγαινε στο σχέδιο, μπροστά στον φάρο', true); const before = said.length; await p.use('down'); await p.wait(1.2); await p.shot('21c-lever'); await until(`${P}.F.light.lit === 'off'`, 5); await p.wait(1.6); await quiet(); heard('Να χαμηλώσει, χαμηλώνει. Να δυναμώσει δεν μπορεί.'); ok('nobody says that nothing has happened, when it has', !said.slice(before).some(t => /Τίποτα\. Κοίτα/.test(t)));
+    await p.use('up'); await p.wait(2.4); await quiet(); ok('and up again it goes from there', await get(`${P}.F.light.lit === 'low'`)); await p.wait(.4); await p.use('up'); await p.wait(1.2); await p.shot('21d-stuck'); await quiet(); heard('Είδες; Τίποτα. Κοίτα το σχέδιο, εδώ μπροστά.'); ok('only there has it no arrow', await get(`${P}.F.light.lit === 'low'`));
     await to('light', { state: 'low' }); await p.wait(.6); await p.shot('22-low'); await quiet(); heard('Στα «Χαμηλά» το a δεν πάει πουθενά'); await wants('Πιάσε το βέλος a', true); await p.shot('22b-task');
     if (wrong) {
       await p.use('argyris'); await quiet(); await p.use('up'); await p.wait(1.5); await quiet(); heard('Το βέλος a δεν πάει ακόμα πουθενά');

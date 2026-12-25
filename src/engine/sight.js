@@ -8,6 +8,8 @@
 
    One look over the scene when somebody begins to talk, a millisecond or two; after that a question costs a few hundred triangles.
    What one can see through (transparent, or cut out like leaves), and what is no mesh, is not in it. A face that is not drawn from there hides nothing. */
+import { whole } from './sieve.js';
+
 const ROUND = 6.5, HIGH = 4.6, LOW = .4;   /* metres round the way, and over it: as far as the camera goes. LOW: what lies on the ground hides no head */
 
 export function gather(scene, a, b, skip = []) {
@@ -16,8 +18,8 @@ export function gather(scene, a, b, skip = []) {
   const m = new Float64Array(16), P = new Float64Array(9);
   /** All triangles of a geometry, moved by m. */
   function take(geometry, side) {
-    const at = geometry.attributes.position, index = geometry.index, A = at.array, step = at.data?.stride ?? at.itemSize, off = at.offset ?? 0;
-    const from = geometry.drawRange.start, to = Math.min(index ? index.count : at.count, from + geometry.drawRange.count), I = index?.array;
+    const at = geometry.attributes.position, A = at.array, step = at.data?.stride ?? at.itemSize, off = at.offset ?? 0, I = whole(geometry), all = geometry.userData.whole;   /* all: what of it is in the picture at this moment does not matter (sieve.js) */
+    const from = all ? 0 : geometry.drawRange.start, to = Math.min(I ? I.length : at.count, all ? Infinity : from + geometry.drawRange.count);
     /* turned inside out by its matrix */
     const flip = m[0] * (m[5] * m[10] - m[6] * m[9]) - m[4] * (m[1] * m[10] - m[2] * m[9]) + m[8] * (m[1] * m[6] - m[2] * m[5]) < 0;
     const sees = side === 2 ? 3 : (side === 1) !== flip ? 2 : 1;

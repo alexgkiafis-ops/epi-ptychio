@@ -44,8 +44,10 @@
                                goods, cabin, upper, chapel, pine. A region that builds the real thing starts from these measures and adds detail,
                                so that it is known again on arriving */
 import * as THREE from 'three';
-import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
+import { block, loft, placed, pose, shape, squares } from '../../../engine/shapes.js';
 import { share } from '../../../engine/share.js';
+import { covered, createEye, sieve, whole } from '../../../engine/sieve.js';
+import { steady } from '../../../engine/steady.js';
 import { ridge } from './ridge.js';
 import { clump, land, range, road } from './far/kit.js';
 import { KEEP, RANGES, patches, terrain } from './far/ground.js';
@@ -53,8 +55,7 @@ import { raise } from './far/index.js';
 import { fronts } from './far/fronts.js';
 import { station, strand } from './far/strand.js';
 import { kit } from './far/kit.js';
-import { createSieve } from './far/sieve.js';
-import { bald, front, fused, grained, join, turned } from './far/thrift.js';
+import { bald, grained, join } from './far/thrift.js';
 
 const R = Math.PI / 180, TAU = Math.PI * 2;
 
@@ -114,6 +115,8 @@ const through = (pts, x) => { if (x <= pts[0][0]) return pts[0].slice(1); if (x 
     canal and out again, down the quay of the village to its beach, and back west along the south shore. Nowhere does it reach the horizon. */
 export const BAY = [[-866, -102], [-770, -102], [-768, -78], [-633, -78], [-633, -80], [-440, -80], [-370, -76], [-300, -70], [-215, -62], [-134, -54], [80, -54], [80, -46], [-11.5, -46], [-11.5, 30], [-8, 38], [30, 39.5],
   [31, 50], [26, 62], [6, 70], [-40, 80], [-110, 98], [-200, 122], [-300, 140], [-410, 148], [-520, 140], [-620, 116], [-710, 76], [-780, 30], [-835, -20], [-868, -62], [-874, -88]];
+/** The water as it is painted: not under the pier and its round head. Whoever stands on them would have it painted under his feet, over half the picture. */
+const WATER = BAY.flatMap(q => q[0] === -11.5 && q[1] === -46 ? [q, [-11.5, -2.1], [-48.6, -2.1], ...Array.from({ length: 15 }, (_, i) => { const a = -.24 - i / 14 * (Math.PI * 2 - .48); return [-58 + Math.cos(a) * 9.5, Math.sin(a) * 9.5]; }), [-48.6, 2.1], [-11.5, 2.1]] : [q]);
 export const inBay = (x, z) => { let odd = false; for (let i = 0, j = BAY.length - 1; i < BAY.length; j = i++) { const [a, b] = BAY[i], [c, d] = BAY[j]; if (b > z !== d > z && x < a + (c - a) * (z - b) / (d - b)) odd = !odd; } return odd; };
 /** The north shore: how far south the land comes. */
 const SHORE = [[-440, -80], [-370, -76], [-300, -70], [-215, -62], [-134, -54], [90, -54]];
@@ -349,19 +352,25 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     let made = SHAPED.get(key);
     if (!made) { const p = heap(bakeAt(o.region ?? 'plain')), from = thrown; fill(p); SHAPED.set(key, made = { shape: p.size ? p.geometry() : null, dice: thrown - from }); } else for (let i = 0; i < made.dice; i++) rnd();
     if (!made.shape) return null;
-    const m = put(new THREE.Mesh(made.shape, dress(made.shape, o.hills ? slopes : solid))); m.name = `far ${o.name}`; return m;
+    const m = o.hills ? slopes : solid, q = put(new THREE.Mesh(made.shape, o.bald && bay ? smooth.get(m) : dress(made.shape, m))); q.name = `far ${o.name}`; return q;
   };
 
+  /* bald: far off on one side, though its box reaches to where one stands (the ranges go all the way round): from the bay nobody sees a pattern on it */
+  const bay = self === 'coast' || self === 'plain';
+  /* In the village nobody ever sees the bare ground under everything, only here and there a dot of it along a shore. So there it is not drawn, over the whole lower half of the picture: it
+     is the colour behind everything. (It stands there all the same, tools/play/gaps.mjs asks for it.) */
+  const bare = self === 'coast';
   /* ---------- Sky and sun ---------- */
   const palette = new Uint8Array(32 * 4).fill(255), paint = new THREE.DataTexture(palette, 32, 1); paint.magFilter = paint.minFilter = THREE.NearestFilter;
   {
     const pos = [], uv = [], N = 48, D = 50, top = HORIZON * DOT * D, low = -(H - HORIZON) * DOT * D;
-    for (let i = 0; i < N; i++) { const p = (k, y, v) => { const a = k / N * TAU; pos.push(Math.sin(a) * D, y, -Math.cos(a) * D); uv.push(k / N, v); }; p(i, low, 1); p(i + 1, low, 1); p(i + 1, top, 0); p(i, low, 1); p(i + 1, top, 0); p(i, top, 0); }
+    for (let i = 0; i < N; i++) { const p = (k, y, v) => { const a = k / N * TAU; pos.push(Math.sin(a) * D, y, -Math.cos(a) * D); uv.push(k / N, v); }; p(i, low, 1); p(i + 1, low, 1); p(i + 1, top, 0); p(i, low, 1); p(i + 1, top, 0); p(i, top, 0);
+      if (bare) { p(i, top, -1); p(i + 1, top, -1); pos.push(0, D, 0); uv.push(0, -1); } }   /* overhead it is all of the highest step. Elsewhere that is the colour behind everything */
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     put(new THREE.Mesh(g, new THREE.ShaderMaterial({
       side: THREE.DoubleSide, depthWrite: false, uniforms: { map: { value: skyMap }, paint: { value: paint } },
       vertexShader: 'varying vec2 u; void main() { u = uv; gl_Position = projectionMatrix * vec4(mat3(viewMatrix) * position, 1.); gl_Position.z = gl_Position.w * .9999999; }',
-      fragmentShader: 'uniform sampler2D map, paint; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(paint, vec2((texture2D(map, u).r * 255. + .5) / 32., .5)).rgb, 1.); }'
+      fragmentShader: 'uniform sampler2D map, paint; varying vec2 u; void main() { gl_FragColor = vec4(texture2D(paint, vec2((texture2D(map, u).r * 255. * step(0., u.y) + .5) / 32., .5)).rgb, 1.); }'
     })), { cull: false, at: -198 }).name = 'far sky';
   }
   const sunColours = { value: Array.from({ length: 5 }, () => new THREE.Color()) }, sunWay = { value: new THREE.Vector3() };
@@ -396,30 +405,33 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
       vertexShader: `uniform vec3 eye, land, tint; varying vec3 c; ${FAR_GLSL}
         void main() { vec4 w = modelMatrix * vec4(position + vec3(eye.x, 0., eye.z), 1.); vec3 a; float h = airy(w.xyz - cameraPosition, a); c = land * tint * (1. - h) + a * h; gl_Position = placedFar(w); }`,
       fragmentShader: 'varying vec3 c; void main() { gl_FragColor = vec4(c, 1.); }'
-    })), { cull: false, at: -199 }).name = 'far ground';
+    })), { cull: false, at: -199 }).name = 'far ground'; chunks.at(-1).on = !bare;
   }
   {
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(cut(BAY).flatMap(([x, z]) => [x, 0, z]), 3)); g.computeBoundingSphere();
-    put(new THREE.Mesh(g, new THREE.ShaderMaterial({
-      side: THREE.DoubleSide, uniforms: { ...air, ...seaLook, map: { value: waterMap } },
-      vertexShader: `varying vec3 p; ${FAR_GLSL} void main() { vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = placedFar(w); }`,
-      fragmentShader: `uniform sampler2D map; uniform vec3 sea, crest, gold, mirror, tint, eye; uniform vec2 drift; varying vec3 p; ${FAR_GLSL.split('vec4 placedFar')[0]}
+    /* r: from the eye along the way to the sun, and across it. high: the eye over the water. So a dot needs no more than its distance. Only the few that lie towards the sun are asked for its
+       light: they are a wedge of their own, drawn on the water that is there already, and nowhere else (GreaterEqualDepth: where there is no water yet, all is further away) */
+    const dot = `uniform sampler2D map; uniform vec3 sea, crest, gold, mirror, tint, haze, warm; uniform vec2 drift; varying vec2 r, at; varying float high;
         float dice(float n) { return fract(sin(n * 12.9898 + 4.1) * 43758.5453); }
         void main() {
-          vec3 d = p - cameraPosition, a; float l = length(d), h = airy(d, a), steep = -d.y / l;
-          vec2 at = p.zx + eye.zx - cameraPosition.zx; vec3 t = texture2D(map, at / 22. + drift).rgb;
+          float l = sqrt(dot(r, r) + high * high), steep = high / l, w = max(0., r.x / l), h = 1. - exp(-max(0., l - ${NEAR}.) / ${THICK}.); w *= w; w *= w; vec3 t = texture2D(map, at).rgb;
           float k = floor(smoothstep(.012, .2, steep) * 4. + t.b * .8) / 4.;
           vec3 c = mix(mirror, sea, min(1., k)) * (.9 + t.r * .2); c = mix(c, crest, t.g * .5);
-          vec2 r = vec2(dot(d.xz, sunward.xz), dot(d.xz, vec2(-sunward.z, sunward.x)));
-          float u = r.y / max(1., r.x), wide = .021 + .075 * steep;
-          if (r.x > 14. && abs(u) < wide * 1.4) {
+          #ifdef SUN
+            float u = r.y / max(1., r.x), wide = .021 + .075 * steep;
+            if (r.x < 14. || abs(u) > wide * 1.4) discard;
             float row = floor(steep / .0036), n = row * 7.3 + floor((drift.x * 128. + 16. * dice(row)) / 8.) * 3.1, many = max(1. - smoothstep(.03, .18, steep), smoothstep(80., 420., r.x));
             float there = step(dice(n), many * (mod(row, 2.) < 1. ? .97 : .4)), part = wide * (.3 + .7 * dice(n + 1.7)), from = wide * .75 * (dice(n + 4.1) - .5);
             if (there > 0. && abs(u - from) < part) c = mix(gold, c, .16);
-          }
-          gl_FragColor = vec4(c * tint * (1. - h) + a * h, 1.);
-        }`
-    }))).name = 'far water';
+          #endif
+          gl_FragColor = vec4(mix(c * tint, mix(haze, warm, w), h), 1.);
+        }`, where = `${FAR_GLSL} uniform vec3 eye; uniform vec2 drift; varying vec2 r, at; varying float high;
+        void lies(vec4 w) { vec3 d = w.xyz - cameraPosition; r = vec2(dot(d.xz, sunward.xz), dot(d.xz, vec2(-sunward.z, sunward.x))); high = -d.y; at = (w.zx + eye.zx - cameraPosition.zx) / 22. + drift; gl_Position = placedFar(w); }`;
+    const lying = (corners, main, more) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3)); g.computeBoundingSphere(); return new THREE.Mesh(g, steady(new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...air, ...seaLook, map: { value: waterMap } }, vertexShader: `${where} void main() { ${main} }`, fragmentShader: dot, ...more }))); };
+    /* before the village in squares, so that none of it is painted behind the houses */
+    const all = cut(WATER), pieces = Array.from({ length: all.length / 3 }, (_, i) => all.slice(i * 3, i * 3 + 3)).flatMap(t => t.some(q => q[0] > -170) ? squares(t, { step: 80 }) : [t]).flatMap(q => q.slice(2).flatMap((_, i) => [q[0], q[i + 1], q[i + 2]]));
+    const o = put(lying(pieces.flatMap(([x, z]) => [x, 0, z]), 'lies(modelMatrix * vec4(position, 1.));')); o.name = 'far water'; o.userData.sift = sieve(o, { cell: 80 });
+    put(lying([-1, 0, 14, 1, 0, 14, 1, 0, 1100, -1, 0, 14, 1, 0, 1100, -1, 0, 1100], `float y = modelMatrix[3].y, a = position.z, b = position.x * (1.42 * (.021 * a + .075 * (cameraPosition.y - y)) + .1);
+      lies(vec4(cameraPosition.x + sunward.x * a - sunward.z * b, y, cameraPosition.z + sunward.z * a + sunward.x * b, 1.));`, { defines: { SUN: '' }, depthFunc: THREE.GreaterEqualDepth, depthWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 4 }), { cull: false }).name = 'far path';
   }
 
   /* ---------- The land ---------- */
@@ -441,7 +453,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     coastLine(p, SHORE.map(([x, z]) => [x, z]), 1, C.sand);
   }, { name: 'fields', own: self === 'plain' });
   /* The hills round it all, one mesh for each side: their shape is far/ground.js, what stands on them far/{south,west,north,near}.js. */
-  const hillside = (side, tint, x0 = -1e4, x1 = 1e4) => mesh(p => { const q = patches().find(q => q.name === side); land(p, q, tint, { skip: i => q.us[i] < x0 || q.us[i] >= x1 }); }, { name: `${side} hills ${x0}`, hills: true });
+  const hillside = (side, tint, x0 = -1e4, x1 = 1e4) => mesh(p => { const q = patches().find(q => q.name === side); land(p, q, tint, { skip: i => q.us[i] < x0 || q.us[i] >= x1 }); }, { name: `${side} hills ${x0}`, hills: true, bald: x1 <= -225 });
   const mix = (list, i, j) => list[Math.floor(Math.abs(Math.sin(i * 12.9 + j * 78.2) * 43758.5) % 1 * list.length)], greens = [C.south, C.south2, C.south3], dry = ['#b5a25b', '#b19d5a', '#baa65f'];   /* calm: what is on them makes them alive */
   /* The bottom of a valley is fresh, and the higher a slope the more it has of the violet of the evening: so a meadow and the hill behind it are two things, also from afar. */
   const blend = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
@@ -457,7 +469,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     road(p, [[59, 47], [57, 62], [44, 77], [20, 84], [-8, 91], [-42, 98]], { wide: 5, tint: C.road, step: 16 });   /* from the village to the road along the water */
   }, { name: 'banks', hills: true });
   /* Higher hills behind them, far off: they close the view all the way round, and the sun stands over them. */
-  mesh(p => RANGES.forEach((r, i) => range(p, r, { deep: i ? 330 : 300 })), { name: 'ranges', hills: true });
+  mesh(p => RANGES.forEach((r, i) => range(p, r, { deep: i ? 330 : 300 })), { name: 'ranges', hills: true, bald: true });
   /* The hill of the chapel, for everybody but the coast, which builds it. */
   if (self !== 'coast') mesh(p => { const xs = [40, 56, 67, 77, 94], zs = [-50, -26, -9, 9, 26, 50], v = (x, z) => [x, x < 60 ? 1 : Math.max(1, chapelHill(x, z)), z]; for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) { const a = v(xs[i], zs[j]), b = v(xs[i], zs[j + 1]), c = v(xs[i + 1], zs[j + 1]), d = v(xs[i + 1], zs[j]); p.tri(a, b, c, C.olive, { grain: 14 }).tri(a, c, d, C.olive, { grain: 14 }); } }, { name: 'hill', region: 'coast' });
   if (self !== 'coast') mesh(p => {
@@ -542,17 +554,10 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   /* ---------- Towns, woods, roads and the machines that got stuck: docs/country.md, far/*.js ---------- */
   const places = raise({ self, heap, bake: bakeAt('plain'), put, dress: shape => dress(shape, slopes), air: { ...air, tint: dusk }, glsl: FAR_GLSL, mesh });
 
-  /* From the bay the west is one side of the picture: what stands there still is drawn at once (far/thrift.js). */
-  if (self === 'coast' || self === 'plain') for (const [name, ...list] of [['west', 'steps', 'quarry', 'plateau', 'archive', 'upper', 'cape', 'tower afar', 'massif'], ['plain', 'plain', 'track'], ['west hills', 'south hills -10000', 'south hills -620', 'west hills -10000', 'ranges'], ['north hills', 'north hills -10000', 'knoll hills -10000']]) join(chunks, list.map(n => `far ${n}`), `far ${name}`);
-  for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) front(o, self);
-  /* The plain has the village, the bay and the Mountain round it, and much of it in every picture. There all that stands still and wears one material is one thing to draw, and of that only
-     the squares that are in the picture (far/sieve.js). Whoever rides away over its edge gets every side of it again, as from the coast by boat: that is `wide`. */
-  const sieve = self === 'plain' ? createSieve({ size: 60, hold: 0 }) : null;
-  if (sieve) for (const m of new Set(chunks.filter(c => c.object.userData.home).map(c => c.object.material))) {
-    const all = chunks.filter(c => c.object.userData.home && c.object.material === m), [first, ...rest] = all, o = first.object, wide = fused(all.map(c => c.object.userData.wide));
-    o.geometry = fused(all.map(c => c.object.userData.home)); o.name = `far all ${m.name}`; sieve.take(o, { shift: { x: -off.x, y: -off.y, z: -off.z } }); Object.assign(o.userData, { home: o.geometry, wide }); first.sieved = true;
-    for (const c of rest) { c.object.removeFromParent(); chunks.splice(chunks.indexOf(c), 1); }
-  }
+  /* From the bay all that stands still is four things to draw, one for each material (far/thrift.js; the fields are alone in theirs): on a weak computer that is worth as much as some thousand triangles. */
+  if (bay) for (const [m, name] of [[solid, 'far fields'], [slopes, 'far slopes'], [smooth.get(solid), 'far things'], [smooth.get(slopes), 'far country']]) join(chunks, o => o.material === m && !o.userData.moves, name);
+  /* Of all of it only what one can see from where one is (engine/sieve.js). The further away, the larger a bundle may be: it is as wide in the picture as one near by */
+  for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) o.userData.sift = sieve(o, { cell: (x, z) => 12 * 2 ** Math.max(0, Math.round(Math.log2(Math.hypot(x - off.x, z - off.z) / 110))) });
 
   /* ---------- What moves ---------- */
   const sails = self === 'plain' ? [] : [1, 2, 3].map(i => { const m = LANDMARKS[`mill${i}`], g = mesh(p => p.add(SHAPES.sails()), { name: `sails ${i}`, region: 'plain' }); g.position.set(m.x - 2.8, m.y + 7.7, m.z); g.updateMatrix(); return g; });
@@ -609,20 +614,26 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 0, 0, 0, 0, 0, 0], 3));
     const end = put(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false })), { cull: false, at: -100 });
     end.name = 'far end'; end.onAfterRender = r => r.clearDepth();
-    if (wet ?? HERE[self]?.water) { /* turned a little: it goes with the eye, and a corner straight to the side of it has w 0. At exactly 45 degrees the whole quay was gone */ const m = put(new THREE.Mesh(new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2).rotateY(.123), new THREE.MeshBasicMaterial({ colorWrite: false })), { cull: false, at: -99 }); m.name = 'far surface'; m.userData.surface = true; }
+    if (wet ?? HERE[self]?.water) {
+      /* In the village it is the bay, and what lies behind the canal, and no more: then it is not painted under all the ground. Elsewhere a plane that goes with the eye, turned a little: a corner straight to the side of
+         the eye has w 0, and at exactly 45 degrees the whole quay was gone */
+      const lies = bare ? new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([...cut(WATER), [-240, -54], [110, -54], [110, -220], [-240, -54], [110, -220], [-240, -220]].flatMap(([x, z]) => [x, 0, z]), 3)) : new THREE.PlaneGeometry(700, 700).rotateX(-Math.PI / 2).rotateY(.123);
+      const m = put(new THREE.Mesh(lies, new THREE.ShaderMaterial({ colorWrite: false, side: bare ? THREE.DoubleSide : THREE.FrontSide, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'void main() { gl_FragColor = vec4(1.); }' })), { cull: false, at: -99 }); m.name = 'far surface'; m.userData.surface = !bare;
+    }
   }
 
   /* ---------- Every frame ---------- */
   const lampLight = lights ? new THREE.DirectionalLight('#fff', .5 * Math.PI) : null, ambient = lights ? new THREE.AmbientLight('#fff', .62 * Math.PI) : null;
   if (lights) { lampLight.position.set(...sunAt()); scene.add(ambient, lampLight); }
   scene.background = new THREE.Color(); scene.add(group);
+  const lens = scene.userData.eye = createEye(() => (scene.userData.blocks ?? []).map(([a, b, c, d, top]) => [a + off.x, b + off.x, c + off.z, d + off.z, top + off.y]));   /* the region says what hides what is behind it, in its own metres: scene.userData.blocks = [[x0, x1, z0, z1, top]…] */
   const seen = new THREE.Frustum(), both = new THREE.Matrix4(), ball = new THREE.Sphere(), last = { x: 1e9, z: 1e9, night: -1 }, far = { air: null };
   /** The colours, where the eye is. They change slowly, so not in every frame. */
   function breathe(x, z) {
     if (Math.abs(x - last.x) + Math.abs(z - last.z) < 1.5 && Math.abs(night - last.night) < .004) return;
     Object.assign(last, { x, z, night });
     const a = far.air = airAt(x, z, night), set = (c, v) => c.setRGB(v[0], v[1], v[2]);
-    set(air.haze.value, a.haze); set(air.warm.value, a.warm); set(seaLook.sea.value, a.sea); set(seaLook.crest.value, a.crest); set(seaLook.gold.value, a.gold); set(seaLook.land.value, a.land); set(seaLook.mirror.value, a.sea.map((v, i) => lerp(a.sky[5][i], v, .42))); set(scene.background, a.sky[0]);
+    set(air.haze.value, a.haze); set(air.warm.value, a.warm); set(seaLook.sea.value, a.sea); set(seaLook.crest.value, a.crest); set(seaLook.gold.value, a.gold); set(seaLook.land.value, a.land); set(seaLook.mirror.value, a.sea.map((v, i) => lerp(a.sky[5][i], v, .42))); set(scene.background, bare ? a.land.map((v, i) => lerp(v * lerp(1, [.3, .34, .62][i], night), lerp(a.haze[i], a.warm[i], .5), .16)) : a.sky[0]);
     air.tint.value.setRGB(lerp(1, .3, night), lerp(1, .34, night), lerp(1, .62, night));
     { const { lit: l, shade: d } = NUM.coast, t = [0, 1, 2].map(i => Math.min(1.05, (a.lit[i] / l[i] + a.shade[i] / d[i]) / 2)); dusk.value.setRGB(...t.map((v, i) => v * (night ? lerp(1, [.34, .4, .68][i], night) : 1))); }
     const deep = a.land.map((v, i) => lerp(v, a.haze[i], .9));
@@ -635,17 +646,17 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     before?.call(this, renderer, s, camera, ...more);
     eye.setFromMatrixPosition(camera.matrixWorld); seaLook.eye.value.set(eye.x + off.x, 0, eye.z + off.z);
     breathe(eye.x + off.x, eye.z + off.z);
-    turned(group.children, self, eye.x + off.x);
-    seen.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); sieve?.look(camera);
+    lens.look(camera, off);
+    seen.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const c of chunks) {
       const o = c.object;
       if (o.userData.surface) o.matrixWorld.makeTranslation(eye.x, -off.y, eye.z); else o.matrixWorld.multiplyMatrices(away, o.matrix);
-      if (!c.cull || c.sieved && o.geometry === o.userData.wide) { o.visible = c.on; continue; }
-      if (c.sieved) { o.visible = c.on && o.geometry.drawRange.count > 0; continue; }
+      if (!c.cull) { o.visible = c.on; continue; }
       /* The four sides and what lies behind the eye: how far something is does not count here. What stands is asked for its box, which is flat as the land is; what has moved for its ball. */
       const e = o.matrix.elements, still = e[12] === 0 && e[13] === 0 && e[14] === 0 && e[0] === 1, g = o.geometry; if (still && !g.boundingBox) g.computeBoundingBox();
       const { min, max } = g.boundingBox ?? {}; if (!still) ball.copy(g.boundingSphere).applyMatrix4(o.matrixWorld);
       o.visible = c.on && seen.planes.every(({ normal: n, constant }, i) => i === 4 || (still ? n.x * ((n.x > 0 ? max.x : min.x) - off.x) + n.y * ((n.y > 0 ? max.y : min.y) - off.y) + n.z * ((n.z > 0 ? max.z : min.z) - off.z) + constant > 0 : n.dot(ball.center) + constant > -ball.radius));
+      if (o.visible) { if (o.userData.sift) o.userData.sift(lens); else if (still ? lens.hides(min.x, min.y, min.z, max.x, max.y, max.z) : covered(lens, o, e)) o.visible = false; }
     }
   };
   group.matrixWorldAutoUpdate = false;
@@ -656,7 +667,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     group,
     point(id, up = LANDMARKS[id].h * .6) { if (id === 'sun') { const [x, y, z] = sunAt(); return { x: eye.x + x * 900, y: eye.y + y * 900, z: eye.z + z * 900 }; } const m = LANDMARKS[id]; return toRegion(here, { x: m.x, y: m.y + up, z: m.z }); },
     /* All that is made in a heap() has colours of its own: the land and what stands on it. The sky, the water and the bare ground under everything (it ends 9000 m away) have none. */
-    ridge(p, o) { const e = toCountry(here, p); return ridge(chunks.filter(c => c.on && c.object.isMesh && c.object.geometry.attributes.color).map(c => c.sieved ? { geometry: c.object.userData.wide, matrix: c.object.matrix, name: c.object.name } : c.object), e, { floor: -e.y / 9000, ...o }); },
+    ridge(p, o) { const e = toCountry(here, p); return ridge(chunks.filter(c => c.on && c.object.isMesh && c.object.geometry.attributes.color).map(({ object: { geometry: g, matrix } }) => ({ geometry: { attributes: g.attributes, index: { array: whole(g) }, boundingSphere: g.boundingSphere }, matrix })), e, { floor: -e.y / 9000, ...o }); },
     sun(k) { asked = k; night = clamp(k ?? 0); return far; },
     show(id, yes) { shown[id] = yes ?? usual[id]; return far; },
     tick(time) {
