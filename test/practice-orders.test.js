@@ -65,7 +65,7 @@ const ORDERS = [
     given: [['clean', 'b', 'clean'], ['soap', 'a', 'soap'], ['soap', 'b', 'soap']],
     wrongs: [
       { what: 'η δεύτερη πλύση μένει στο «Θέλει ξέβγαλμα»', built: dfa('clean', ['clean'], { clean: ['wants', 'clean'], wants: ['wants', 'clean'], soap: ['soap', 'soap'] }), word: 'aab', lamp: true,
-        says: ['Δύο πλύσεις, ένα ξέβγαλμα, και είπε ΝΑΙ. Η πρώτη πλύση έμεινε χωρίς.'] },
+        says: ['Δύο πλύσεις, ένα ξέβγαλμα, και είπε ΝΑΙ. Η πρώτη έμεινε χωρίς ξέβγαλμα.'] },
       { what: 'η δεύτερη πλύση γυρίζει στο «Καθαρά»', built: dfa('clean', ['clean'], { clean: ['wants', 'clean'], wants: ['clean', 'clean'], soap: ['soap', 'soap'] }), word: 'aa', lamp: true,
         says: ['Έκανα δύο πλύσεις στη σειρά, και είπε ΝΑΙ. Ξέβγαλμα δεν έγινε.'] },
       { what: 'το ξέβγαλμα μένει στο «Θέλει ξέβγαλμα»', built: dfa('clean', ['clean'], { clean: ['wants', 'clean'], wants: ['soap', 'wants'], soap: ['soap', 'soap'] }), word: 'ab', lamp: false,
@@ -146,10 +146,10 @@ const ORDERS = [
     says: ['Έγραψα μόνος μου ποια τρένα παίρνω. Κάποιο σωστό τρένο λείπει.'],
     wish: ['Δύο φορτία κολλητά δεν τα τραβάω, σπάει ο γάντζος.', 'Γράψε ένα τρένο που το τραβάω και λείπει.'],
     yes: ['', 'a', 'ab', 'bab'], no: ['aa', 'baa'], answer: '(b ∪ ab)*(a ∪ ε)',
-    given: '(b ∪ ab)*', word: 'a', lamp: false, found: w => w === 'a' ? 'Το a είναι ένα φορτίο μόνο του. Το τραβάω, και λείπει!' : `Το ${show(w)} το τραβάω, και η γραμμή μου δεν το βγάζει!`,
-    tries: ['b', 'ab', 'aa'], fine: (w, lamp) => lamp ? `Το ${show(w)} το βγάζει, και το τραβάω. Ψάξε άλλο.` : `Το ${show(w)} δεν το βγάζει, και σωστά. Ψάξε άλλο.`,
+    given: '(b ∪ ab)*', word: 'a', lamp: false, found: w => w === 'a' ? 'Το a είναι ένα φορτίο μόνο του. Το τραβάω, και λείπει!' : `Το ${show(w)} το τραβάω, και λείπει!`,
+    tries: ['b', 'ab', 'aa'], fine: (w, lamp) => lamp ? `Το ${show(w)} το έχω ήδη. Ψάξε άλλο.` : `Το ${show(w)} δεν το έχω, και σωστά. Ψάξε άλλο.`,
     help: ['Δοκίμασε τα μικρά τρένα με τη σειρά.', 'Βάλε το φορτίο τελευταίο.'],
-    thanks: 'Αυτό ήταν. Σβήνω τη γραμμή μου. Γράψ’ τη εσύ σωστά.', stays: 'Στον τοίχο της αποθήκης, με κιμωλία, η δική του γραμμή, και από κάτω η λέξη σου.',
+    thanks: 'Αυτό ήταν! Το γράφω στον τοίχο, να το θυμάμαι.', stays: 'Στον τοίχο της αποθήκης, με κιμωλία, η δική του γραμμή, και από κάτω η λέξη σου.',
     skills: ['regex-match', 'regex-check'] },
 
   { id: 'plain-2', region: 'plain', who: 'carter', kind: 'write', step: 'part', letters: TRAIN, asks: 'Κρατάει στην ανηφόρα;', language: 'twoBAfterA', asked: '2019-06 1α',
@@ -291,6 +291,8 @@ test('what somebody brings is wrong first on the word to be found, right on what
     for (const w of holes(o)) { assert.equal(FA.accepts(given, w), o.lamp, `${about(o)}: ${w} shows it the other way round`); assert.ok(o.found(w).includes(` ${w} `), `${about(o)}: ${w} is not named`); }
     if (o.written) assert.deepEqual(Object.keys(o.written).sort(), [...given.states].sort(), about(o));
   }
+  /* As the document says it: all b before all a, and both of them · every train that ends in a and has no aa. */
+  assert.deepEqual(find.map(holes), [w => /^b+a+$/.test(w), w => w.endsWith('a') && !w.includes('aa')].map(is => SHORT.filter(is)));
 });
 
 test('what lies there already is a part of the answer, and what is written on the circles covers it', () => {
