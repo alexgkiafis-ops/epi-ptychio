@@ -7,7 +7,7 @@
 
    An order
      id  region 'coast' | 'plain'   who: as the place calls him (SAY of coast/life.js, WHO of plain/index.js)
-     kind    'find'   a drawing or a line lies there, and he says a word on which it is wrong       given, word: the shortest, lamp, tries: what one says first, fine(word, lamp), found(word)
+     kind    'find'   a drawing or a line of the Director lies there, from the back of his card (docs/spine.md, 7), and he says a word on which it is wrong       given, word: the shortest, lamp, tries: what one says first, fine(word, lamp), found(word)
              'build'  circles and arrows                                                            wrongs [{ what, built, word, lamp, says }]
              'write'  a line from tiles                                                             wrongs [{ what, built | fill, word, lamp, says }]
      step    how much lies there already: 'find' · 'arrows' (written circles, some arrows) · 'circles' (written circles, more than are needed) · 'part' (a line with a hole) · 'blank' ·
@@ -46,15 +46,15 @@ const TRAIN = { a: 'βαγόνι με φορτίο', b: 'βαγόνι με επ�
 const ORDERS = [
   /* ---------- Χωριό: the floor before grandma's workshop ---------- */
   { id: 'coast-1', region: 'coast', who: 'cafe', kind: 'find', step: 'find', letters: COFFEE, asks: 'Είναι γλυκός;', language: 'bothLetters', asked: '2014-07 1α',
-    says: ['Εσύ έφτιαξες τα διόδια; Κοίτα και την καφετιέρα μου.', 'Ζωγράφισα το παλιό της σχέδιο, όπως το θυμόμουν.'],
+    says: ['Εσύ έφτιαξες τα διόδια; Κοίτα και την καφετιέρα μου.', 'Ο Διευθυντής μού άφησε αυτή την κάρτα. Πίσω έχει ένα σχέδιο.'],
     wish: ['Πρέπει να λέει ΝΑΙ όταν μπήκε και καφές και ζάχαρη.', 'Κάπου κάνει λάθος. Περπάτα μια λέξη που το δείχνει.'],
     yes: ['ab', 'ba', 'aab'], no: ['', 'a', 'bb'], answer: SWEET,
     written: { none: 'Τίποτα ακόμα', coffee: 'Μπήκε καφές', both: 'Μπήκαν και τα δύο' },
     given: dfa('none', ['both'], { none: ['coffee', 'none'], coffee: ['coffee', 'both'], both: ['both', 'both'] }),
     word: 'ba', lamp: false, found: w => `Στην ${show(w)} είπε ΟΧΙ. Έχει όμως και ζάχαρη και καφέ!`,
     tries: ['ab', 'a', 'b'], fine: (w, lamp) => `Στην ${show(w)} είπε ${lamp ? 'ΝΑΙ' : 'ΟΧΙ'}, και σωστά. Ψάξε άλλη.`,
-    help: ['Δοκίμασε τις μικρές λέξεις με τη σειρά: ε, a, b, aa, ab, ba.', 'Ρίξε πρώτα ζάχαρη και μετά καφέ.'],
-    thanks: 'Αυτό ήταν! Φέρνω την καφετιέρα, να της το φτιάξεις σωστά.', stays: 'Το σχέδιό του κρέμεται στον τοίχο του εργαστηρίου, με τη λέξη σου από κάτω.',
+    help: ['Δοκίμασε τις μικρές λέξεις με τη σειρά: ε, a, b, aa.', 'Ρίξε πρώτα ζάχαρη και μετά καφέ.'],
+    thanks: 'Αυτό ήταν! Φέρνω την καφετιέρα, να της το φτιάξεις σωστά.', stays: 'Η κάρτα του Διευθυντή κρέμεται στον τοίχο του εργαστηρίου, με τη λέξη σου από κάτω.',
     skills: ['dfa-run'] },
 
   { id: 'coast-2', region: 'coast', who: 'washing', kind: 'build', step: 'arrows', letters: WASH, asks: 'Βγήκαν καθαρά;', language: 'bAfterA', asked: '2018-06 1α',
@@ -77,7 +77,7 @@ const ORDERS = [
   { id: 'coast-3', region: 'coast', who: 'harbour', kind: 'build', step: 'circles', letters: BOATS, asks: 'Όλα καλά στο λιμάνι;', asked: null,
     has: w => { let n = 0; for (const c of w) { n += c === 'a' ? 1 : -1; if (n < 0 || n > 2) return false; } return true; },
     signs: 'L = {w ∈ {a,b}* | σε κάθε αρχικό τμήμα της w τα a είναι όσα τα b, ή ένα ή δύο περισσότερα}',
-    says: ['Κόλλησε ο μετρητής μου. Για τις ξένες βάρκες έχω δύο θέσεις.'],
+    says: ['Κόλλησε η καμπάνα του λιμανιού. Για τις ξένες βάρκες έχω δύο θέσεις.'],
     wish: ['Θέλω ΟΧΙ αν βρεθούν τρεις μέσα, ή αν βγει βάρκα που δεν μπήκε.'],
     yes: ['', 'a', 'aab', 'aaba'], no: ['b', 'aaa', 'abb'], answer: PORT,
     written: { none: 'Καμία μέσα', one: 'Μία μέσα', two: 'Δύο μέσα', off: 'Κάτι πήγε στραβά', three: 'Τρεις μέσα', just: 'Μόλις μπήκε μία' },
@@ -89,7 +89,7 @@ const ORDERS = [
       { what: 'από το «Τρεις μέσα» το b γυρίζει στο «Δύο μέσα»', built: dfa('none', ['none', 'one', 'two'], { none: ['one', 'off'], one: ['two', 'none'], two: ['three', 'one'], three: ['off', 'two'], off: ['off', 'off'] }), word: 'aaab', lamp: true,
         says: ['Μπήκαν τρεις, βγήκε μία, και είπε ΝΑΙ. Η τρίτη δεν είχε θέση.'] }],
     remember: 'Εγώ μετράω πόσες είναι μέσα: καμία, μία ή δύο. Τίποτα άλλο.',
-    thanks: 'Τώρα μετράει μόνος του. Βρήκα ώρα να βάψω τη βάρκα μου.', stays: 'Μια ξένη βάρκα, με άλλο χρώμα, δένει στην προκυμαία.',
+    thanks: 'Τώρα η καμπάνα δεν ρωτάει κανέναν. Πάω να βάψω τη βάρκα μου.', stays: 'Μια ξένη βάρκα, με άλλο χρώμα, δένει στην προκυμαία.',
     skills: ['dfa-design'] },
 
   { id: 'coast-4', region: 'coast', who: 'cafe', kind: 'build', step: 'blank', letters: COFFEE, asks: 'Είναι γλυκός;', language: 'bothLetters', asked: '2014-07 1α',
@@ -98,7 +98,7 @@ const ORDERS = [
     yes: ['ab', 'ba', 'aab'], no: ['', 'a', 'bb'], answer: SWEET,
     means: { q0: 'τίποτα ακόμα', q1: 'μόνο καφές', q2: 'μόνο ζάχαρη', q3: 'και τα δύο' },
     wrongs: [
-      { what: 'τρεις κύκλοι στη σειρά, όπως το παλιό του σχέδιο', built: dfa('q0', ['q2'], { q0: ['q1', 'q0'], q1: ['q1', 'q2'], q2: ['q2', 'q2'] }), word: 'ba', lamp: false,
+      { what: 'τρεις κύκλοι στη σειρά, όπως το σχέδιο στην κάρτα', built: dfa('q0', ['q2'], { q0: ['q1', 'q0'], q1: ['q1', 'q2'], q2: ['q2', 'q2'] }), word: 'ba', lamp: false,
         says: ['Έριξα ζάχαρη, μετά καφέ, και είπε ΟΧΙ. Έχει όμως και τα δύο.'] },
       { what: 'ένας κύκλος για κάθε κουταλιά, ό,τι κι αν είναι', built: dfa('q0', ['q2'], { q0: ['q1', 'q1'], q1: ['q2', 'q2'], q2: ['q2', 'q2'] }), word: 'aa', lamp: true,
         says: ['Έριξα δύο καφέδες, και είπε ΝΑΙ. Ζάχαρη δεν μπήκε.'] },
@@ -143,13 +143,13 @@ const ORDERS = [
   /* ---------- Κάμπος: the telegraph and the fifth line. A train is a word, whoever asks ---------- */
   { id: 'plain-1', region: 'plain', who: 'driver', kind: 'find', step: 'find', letters: TRAIN, asks: 'Το τραβάει η μηχανή;', asked: null,
     has: w => !w.includes('aa'), signs: 'L = {w ∈ {a,b}* | μέσα στη w δεν υπάρχει το aa}',
-    says: ['Έγραψα μόνος μου ποια τρένα παίρνω. Κάποιο σωστό τρένο λείπει.'],
+    says: ['Ο Διευθυντής έγραψε στην κάρτα του ποια τρένα παίρνω. Κάποιο σωστό λείπει.'],
     wish: ['Δύο φορτία κολλητά δεν τα τραβάω, σπάει ο γάντζος.', 'Γράψε ένα τρένο που το τραβάω και λείπει.'],
     yes: ['', 'a', 'ab', 'bab'], no: ['aa', 'baa'], answer: '(b ∪ ab)*(a ∪ ε)',
     given: '(b ∪ ab)*', word: 'a', lamp: false, found: w => w === 'a' ? 'Το a είναι ένα φορτίο μόνο του. Το τραβάω, και λείπει!' : `Το ${show(w)} το τραβάω, και λείπει!`,
-    tries: ['b', 'ab', 'aa'], fine: (w, lamp) => lamp ? `Το ${show(w)} το έχω ήδη. Ψάξε άλλο.` : `Το ${show(w)} δεν το έχω, και σωστά. Ψάξε άλλο.`,
+    tries: ['b', 'ab', 'aa'], fine: (w, lamp) => lamp ? `Το ${show(w)} το έχει ήδη. Ψάξε άλλο.` : `Το ${show(w)} δεν το έχει, και σωστά. Ψάξε άλλο.`,
     help: ['Δοκίμασε τα μικρά τρένα με τη σειρά.', 'Βάλε το φορτίο τελευταίο.'],
-    thanks: 'Αυτό ήταν! Το γράφω στον τοίχο, να το θυμάμαι.', stays: 'Στον τοίχο της αποθήκης, με κιμωλία, η δική του γραμμή, και από κάτω η λέξη σου.',
+    thanks: 'Αυτό ήταν! Το γράφω πάνω στην κάρτα, να το δει κι αυτός.', stays: 'Η κάρτα του Διευθυντή είναι καρφωμένη στον τοίχο της αποθήκης, με τη λέξη σου από κάτω.',
     skills: ['regex-match', 'regex-check'] },
 
   { id: 'plain-2', region: 'plain', who: 'carter', kind: 'write', step: 'part', letters: TRAIN, asks: 'Κρατάει στην ανηφόρα;', language: 'twoBAfterA', asked: '2019-06 1α',
@@ -169,7 +169,7 @@ const ORDERS = [
     says: [], wish: ['Δύο φορτία κολλητά δεν τα τραβάω. Γράψε ποια τρένα παίρνω.'],
     yes: ['', 'a', 'ab', 'bab'], no: ['aa', 'baa'], answer: '(b ∪ ab)*(a ∪ ε)', also: ['(a ∪ ε)(b ∪ ba)*'],
     wrongs: [
-      { what: 'η δική του γραμμή: λείπει το a στο τέλος', built: '(b ∪ ab)*', word: 'a', lamp: false, says: ['Ένα φορτίο μόνο του το τραβάω. Η γραμμή σου δεν το βγάζει.'] },
+      { what: 'η γραμμή στην κάρτα: λείπει το a στο τέλος', built: '(b ∪ ab)*', word: 'a', lamp: false, says: ['Ένα φορτίο μόνο του το τραβάω. Η γραμμή σου δεν το βγάζει.'] },
       { what: 'όλα τα τρένα', built: '(a ∪ b)*', word: 'aa', lamp: true, says: ['Βγήκε το aa: δύο φορτία κολλητά. Αυτό δεν το τραβάω.'] },
       { what: 'το a στο τέλος μπαίνει πάντα', built: '(b ∪ ab)*a', word: '', lamp: false, says: ['Και το άδειο τρένο το τραβάω. Η γραμμή σου δεν το βγάζει.'] }],
     remember: 'Κάθε φορτίο θέλει επιβάτες πίσω του. Μόνο το τελευταίο γίνεται και χωρίς.',
