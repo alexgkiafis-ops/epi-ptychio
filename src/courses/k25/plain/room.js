@@ -94,7 +94,7 @@ const OPEN = [rect(35.4, 43.1, 47, 61), rect(36.9, 43.1, 14, 61), rect(43, 51, 4
 const open = (x, z) => OPEN.some(f => f(x, z));
 
 export function createRoom(game) {
-  const scene = new THREE.Scene(), look = createLook(), { mat, at } = look, T = createProps(at), B = createBuilder({ mat, at }), solids = [], casts = [], hide = { cam: false };
+  const scene = new THREE.Scene(), look = createLook(), { mat, at } = look, T = createProps(at), B = createBuilder({ mat, at }), solids = [], casts = [], hide = { cam: false }, veil = { veil: true };   /* veil: what hangs over one's head: only the lens stops under it */
   const heard = (what, where) => room.heard?.(what, where);
   /* Sky, sun, the two lamps for whoever walks, and everything that is far: the village behind, the bay, the Mountain, the Plateau, the Tower. */
   const far = createCountry('k25/plain', { scene, lit: () => game.shared?.lit ?? {} });
@@ -125,7 +125,7 @@ export function createRoom(game) {
   const wall = (x0, x1, z0, z1, y1 = 4, o = {}) => solids.push(box(x0, x1, z0, z1, G, y1, o));
   const post = (x, z, y1 = 3, r = .16) => solids.push(circle(x, z, r, G, y1, hide));
   const house = spec => { const h = B.house(K, { y: G, ...spec }); casts.push(...h.casts); if (spec.solid !== false) wall(spec.x0, spec.x1, spec.z0, spec.z1, G + (spec.top ?? spec.h)); return h; };
-  const tree = (x, z, h = 9, r = 3.4, tint) => { put(T.tree(h, r, tint), x, G, z, x * 1.7); solids.push(circle(x, z, .5, G, G + h)); casts.push({ crown: [x, z, r * .9], h, from: h * .32 }); };
+  const tree = (x, z, h = 9, r = 3.4, tint) => { put(T.tree(h, r, tint), x, G, z, x * 1.7); solids.push(circle(x, z, .5, G, G + h), circle(x, z, r * .95, G + h * .3, G + h, veil)); casts.push({ crown: [x, z, r * .9], h, from: h * .32 }); };
   const poplar = (x, z, k = 1) => { put(T.poplar(k, (Math.round(x + z) & 1) ? C.poplar : '#7a9a4e'), x, G, z, x); solids.push(circle(x, z, .3, G, G + 11 * k, hide)); casts.push({ crown: [x, z, 1.25 * k], h: 11 * k, from: 2.4 * k }); };
 
   /* ---------- The ground ---------- */
@@ -230,9 +230,9 @@ export function createRoom(game) {
   b.add(block(39.25, 40.75, G + 6.84, G + 8.26, SZ1, SZ1 + .05, { size: 1.6, skip: 'z' }), mat.stone, { tint: '#fff8ea' });
   house({ x0: SX0, x1: c0, z0: SZ0, z1: SZ1, h: 3.6, top: 5, ridge: 'x', faces: 'SNW', solid: false, f: { S: [['win', 34.75, 1, 1.1, 1.6]], N: [['door', 34.75, 0, 1.3, 2.5]], W: [['win', 12.4, 1, 1.1, 1.6]] } });
   house({ x0: c1, x1: SX1, z0: SZ0, z1: SZ1, h: 3.6, top: 5, ridge: 'x', faces: 'SNE', solid: false, f: { S: [['door', 45.25, 0, 1.3, 2.5]], N: [['win', 45.4, 1, 1.1, 1.6]], E: [['gate', 12.4, 0, 2.2, 2.6]] } });
-  wall(SX0, STATION.p0, SZ0, SZ1, G + 7); wall(STATION.p1, SX1, SZ0, SZ1, G + 7);
+  wall(SX0, STATION.p0, SZ0, SZ1, G + 7); wall(STATION.p1, SX1, SZ0, SZ1, G + 7); solids.push(box(STATION.p0, STATION.p1, SZ0, SZ1, G + WAY, G + 7, veil), box(c0 - .7, c1 + .7, SZ0 - 2.5, SZ0, G + 3.6, G + 4.25, veil));
   B.lean(K, { side: 'N', x0: c0, x1: c1, z0: SZ0, z1: SZ1, y: G, u0: -.7, u1: c1 - c0 + .7, deep: 2.5, h: 4.1, drop: .45, kind: 'plank', tint: '#b98a62' });
-  for (const x of [c0 + .3, 38.2, 41.8, c1 - .3]) put([{ s: T.strut([x, 2.35, SZ0], [x, 3.52, SZ0 - 2.12], .13), m: 'plain', tint: C.green, line: true }, { s: block(x - .09, x + .09, 2.05, 3.8, SZ0 - .1, SZ0, { size: 0, skip: 'z' }), m: 'plain', tint: C.green, line: false }], 0, G, 0);
+  for (const x of [c0 + .3, 38.2, 41.8, c1 - .3]) solids.push(box(x - .08, x + .08, SZ0 - 2.2, SZ0, G + 2.6, G + 3.7, veil)), put([{ s: T.strut([x, 2.35, SZ0], [x, 3.52, SZ0 - 2.12], .13), m: 'plain', tint: C.green, line: true }, { s: block(x - .09, x + .09, 2.05, 3.8, SZ0 - .1, SZ0, { size: 0, skip: 'z' }), m: 'plain', tint: C.green, line: false }], 0, G, 0);
   B.chimney(K, 37.4, 11.4, G + 7.2, G + 9.5); B.chimney(K, 34.2, 11.2, G + 4, G + 5.7);
   b.add(block(PLATFORM.x0, PLATFORM.x1, G - .2, PLATFORM.y, PLATFORM.z0, PLATFORM.z1, { size: 1.8 }), mat.pave, { line: true }); lay(PLATFORM.x0, PLATFORM.x1, PLATFORM.z0, PLATFORM.z0 + .5, PLATFORM.y + .004, 'stone', { size: 1.6, tint: '#fff4e2' });
   solids.push(box(PLATFORM.x0, PLATFORM.x1, PLATFORM.z0, PLATFORM.z1, G - 1, PLATFORM.y, { surface: 'stone' }));
@@ -298,7 +298,7 @@ export function createRoom(game) {
   put(T.tank(), TANK.x, G, TANK.z, E); solids.push(circle(TANK.x, TANK.z, 2.2, G, G + 9)); casts.push({ round: [TANK.x, TANK.z, 2], h: 8 }); put(T.nest(), TANK.x, G + 8.5, TANK.z);
 
   /* ---------- The signal, and the way over the rails to its drawing ---------- */
-  put(T.signal(), MAST, G, 5.6); post(MAST, 5.6, 5, .3); 
+  put(T.signal(), MAST, G, 5.6); post(MAST, 5.6, 5, .3); solids.push(box(MAST - 2.3, MAST + 2.7, 5.4, 5.8, G + T.AT.out - .4, G + T.AT.in + .4, veil));
   for (const [y, name] of [[T.AT.in, 'ΜΠΑΙΝΕΙ'], [T.AT.out, 'ΒΓΑΙΝΕΙ']]) for (const face of [0, N]) game.writing({ at: { x: MAST + 1.44, y: G + y, z: 5.6 + (face ? -.06 : .06) }, face, w: 2.44, h: .66, ground: '#2f5fa8', ink: '#ffffff', fine: 90, text: name });
   for (const z of [LINE - 1.32, LINE - .36, LINE + .36, LINE + 1.32]) b.add(block(22.7, 24.7, G + .03, G + .075, z - (Math.abs(z - LINE) < 1 ? .3 : .42), z + (Math.abs(z - LINE) < 1 ? .3 : .42), { size: 1.6, skip: 'y' }), mat.plank, { tint: '#b98a62', line: true });
 
@@ -379,11 +379,11 @@ export function createRoom(game) {
   { const y = STOP.y, x0 = -87.7, x1 = -84.9, z0 = 8.3, z1 = 9.9, P_ = (bx, tint = '#dfe6d2', line = true) => b.add(block(...bx, { size: 1.6, skip: 'y' }), mat.plank, { tint, line });
     P_([x0, x1, y, y + 2.7, z1 - .12, z1]); P_([x0, x0 + .12, y, y + 2.7, z0 + .5, z1 - .12]); P_([x1 - .12, x1, y, y + 2.7, z0 + .5, z1 - .12]);
     B.roof(K, { x0, x1, z0: z0 - .2, z1, y, h: 2.7, top: 3.45, ridge: 'x', over: .35 }); for (const x of [x0 + .08, x1 - .08]) B.post(K, x, z0, y, y + 2.6, .07, C.green);
-    set(T.bench(2), (x0 + x1) / 2, y, 9.45, N); wall(x0, x1, z1 - .3, z1, G + 3.4); post(x0 + .08, z0, 3.6); post(x1 - .08, z0, 3.6); casts.push({ box: [x0, x1, z0, z1], h: 2.7, top: 3.4, ridge: 'x' });
+    set(T.bench(2), (x0 + x1) / 2, y, 9.45, N); wall(x0, x1, z1 - .3, z1, G + 3.4); solids.push(box(x0 - .35, x1 + .35, z0 - .55, z1 + .35, y + 2.6, y + 3.5, veil)); post(x0 + .08, z0, 3.6); post(x1 - .08, z0, 3.6); casts.push({ box: [x0, x1, z0, z1], h: 2.7, top: 3.4, ridge: 'x' });
     b.add(B.frame('W', x0, x1, z0, z1, y).quad(.55, 1.05, 1.2, 1.9, .02, at.paper), mat.sheet, {}); for (const [x, z] of [[-88.6, 7], [-89.1, 7.3]]) set(T.churn(), x, G, z); }
   put(T.board(2.4, 2.4, 2.95), -73.4, STOP.y, 9.6, N); post(-74.7, 9.6); post(-72.1, 9.6); for (const f of [0, N]) game.writing({ at: { x: -73.4, y: G + 2.875, z: 9.6 + (f ? -.07 : .1) }, face: f, w: 2.3, h: .45, ground: C.slate, ink: '#fff2cf', fine: 90, text: 'ΣΤΑΣΗ ΣΙΛΟ' });
   /* How the sacks come: down the long chute from the silo, over the rails, onto the table. There they lie in a row, and one after the other goes over the flap into the wagon. */
-  put(T.chute(CHUTE.way, CHUTE.w, CHUTE.feet), CHUTE.x, G, 0); for (const z of CHUTE.feet) for (const s of [-1, 1]) { const y = z > 0 ? 6 : 7 - z * .24; solids.push(circle(CHUTE.x + s * (CHUTE.w / 2 + .1 + y * .05), z, .2, G, G + 5, hide)); }
+  put(T.chute(CHUTE.way, CHUTE.w, CHUTE.feet), CHUTE.x, G, 0); for (const [z, y] of CHUTE.way.slice(3, 6)) solids.push(box(CHUTE.x - CHUTE.w / 2, CHUTE.x + CHUTE.w / 2, z - .5, z + .6, G + y - 1, G + y + .4, veil)); for (const z of CHUTE.feet) for (const s of [-1, 1]) { const y = z > 0 ? 6 : 7 - z * .24; solids.push(circle(CHUTE.x + s * (CHUTE.w / 2 + .1 + y * .05), z, .2, G, G + 5, hide)); }
   put(T.table(TABLE.x1 - TABLE.x0, TABLE.d, TABLE.h), (TABLE.x0 + TABLE.x1) / 2, STOP.y, TABLE.z); solids.push(box(TABLE.x0, TABLE.x1, TABLE.z - .55, TABLE.z + .55, G, STOP.y + 1.1, hide)); casts.push({ box: [CHUTE.x - .5, CHUTE.x + .5, -28, 2], h: 1.4 });
   put([{ s: block(-.62, .62, TABLE.h - .1, TABLE.h, -.62, .06, { size: 1.6 }), m: 'plank', tint: '#b98a62', line: true }, ...[-.5, .5].map(x => ({ s: block(x - .06, x + .06, 0, TABLE.h - .1, -.5, -.38, { size: 0, skip: 'yY' }), m: 'plain', tint: '#7a5238', line: false }))], STANDS.stop - 9 + 1.88, STOP.y, TABLE.z - TABLE.d / 2);   /* the board from the rollers to the flap of the wagon */
   /* For whoever counts them by hand: a stool with a box and five pebbles, before the table. */
@@ -408,7 +408,7 @@ export function createRoom(game) {
   LANTERNS.forEach(([x, z], i) => { const y = i < 2 ? PLATFORM.y : G; put(T.lantern(), x, y, z); post(x, z, y + 3, .14); set(T.knot(), x + .1, y + 2.22, z); flames.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, y, z)); });
 
   /* ---------- What moves ---------- */
-  const world = { solids, floor: G, surface: floor => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : 'soil') };
+  const world = { solids, floor: G, narrow: () => true, surface: floor => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof */
   const train = createTrain({ game, scene, look, solids, world, heard });
   /* Lamps that say something: a ball of light, and a soft one round it, which one sees across the fields. */
   const RED = '#ff4a34', GREEN_ = '#4df088', DEAD = '#6a6472', ball = new THREE.OctahedronGeometry(.27, 1), glow = createGlow(4); scene.add(glow.mesh); let burning = 0;
