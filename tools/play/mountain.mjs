@@ -81,7 +81,7 @@ export default async p => {
       await p.wait(1.2); await wants(L.GOALS.pile.out.text, true); await seen(); await shot('arrive'); await showing('Το τελεφερίκ είναι', 'cable'); await quiet(); for (const [, line] of L.ARRIVE) heard(line); ok('he knows where they are', (await mem()).met);
     },
     leave: async () => {
-      await wants(L.GOALS.leave.board.text, true); await up(); await shot('cabin'); await use('cabin'); await p.wait(1.4); await wants(L.GOALS.leave.ring.text); await shot('sits'); ok('grandma sits beside him', await get(`Math.hypot(${P}.WHO.granny.x - game.hero.x, ${P}.WHO.granny.z - game.hero.z) < 2.5`));
+      await wants(L.GOALS.leave.board.text, true); await up(); await shot('cabin'); await use('cabin'); await p.wait(1.4); await wants(L.GOALS.leave.ring.text); await until(`Math.hypot(${P}.WHO.granny.x - game.hero.x, ${P}.WHO.granny.z - game.hero.z) < 1.6`, 6); await p.wait(.6); await shot('sits'); ok('grandma sits beside him', await get(`Math.hypot(${P}.WHO.granny.x - game.hero.x, ${P}.WHO.granny.z - game.hero.z) < 1.6`));
       await p.act(); await p.wait(3); await shot('leaves'); for (let i = 0; i < 40 && await get(`game.name === 'k25/mountain'`); i++) { await quiet(); await p.wait(.5); if (i === 1) await shot('on-the-way'); } for (const line of [...L.LEAVING.ride, L.LEAVING.sleep].flat()) heard(line); ok('he wakes up in class', await get(`game.name === 'k25'`)); await p.wait(2); await shot('class');
       await p.travel('k25/mountain'); await p.wait(1.5); await wants(L.SOFAR.goal); await shot('back'); await says('granny', L.IDLE.leave);
     }

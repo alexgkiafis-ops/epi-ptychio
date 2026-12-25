@@ -231,7 +231,7 @@ export function createPlace(game) {
     if (!bench.on) return false;
     if (mem.both) comesToo();
     h.act('seat', Infinity); h.freeze('calm');
-    game.frame({ reach: 7.5, up: 1.7, pitch: .2, yaw: s.look ?? s.yaw }, 1); game.frame(null, 0);
+    game.frame({ reach: 7.5, up: 1.7, pitch: .24, yaw: s.yaw + .5 }, 1); game.frame(null, 0);   /* a little from the side: what hangs behind him hangs in one line with him */
     game.board({
       get spot() { return talking ? null : bench.rings ? bell : bench.may ? off : null; },
       tick() { const p = room.rope.seat, { input } = game; if (bench.may && !talking && input && (input.right || input.ahead)) rise(); return bench.on ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, ground: p.ground ?? p.y - LAP } : null; }, lost() { bench.on = false; }
