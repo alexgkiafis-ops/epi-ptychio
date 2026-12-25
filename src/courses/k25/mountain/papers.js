@@ -4,10 +4,9 @@
      JUN26_2A   the paper of Σταύρος, after the bridge: a grammar for a^ib^jc^k with j = i + k, and why it is right        award: june-2a
      JUN26_2B   the paper of Ελευθερία, after the two lights: the words of any context-free L with an a third from the end        award: june-2b
    The page of the notebook, «Τα γεφύρια της εξέτασης», is notebook.js. */
-import { parse } from '../../../theory/grammar.js';
-import { JUN26_2A as OLD } from '../sheets/grammar.js';
-
 const HEAD = 'Θεωρία Υπολογισμού';
+/** A rule or a set in the middle of a sentence: the end of a line does not cut it in two. */
+const one = text => text.replaceAll(' ', '\u00a0');
 
 export const JUN26_2A = {
   id: 'june-2a', head: HEAD, title: 'Θέμα 2(α)', points: '15 μονάδες', stamp: 'ΙΟΥΝ 2026',
@@ -23,11 +22,11 @@ export const JUN26_2A = {
   parts: [{
     ask: 'gap', goal: 'Γράψε την απάντηση στο χαρτί', tell: 'Γράφεις τους κανόνες του γεφυριού, χωρίς τις ίσιες πέτρες. Μετά λες γιατί τα b βγαίνουν σωστά.',
     lines: ['Ναι. Αφού j = i + k, κάθε λέξη της L γράφεται [split]: δύο κομμάτια στη σειρά.', 'S → [S]', 'X → [X] | ε', 'Y → [Y] | ε',
-      'Κάθε φορά ο X → aXb βάζει ένα a αριστερά και [pair] δεξιά. Ο X → ε σταματάει, άρα βγαίνουν ακριβώς οι a^ib^i. Το Y κάνει το ίδιο με b και c: ακριβώς οι b^kc^k.', 'Άρα από το S βγαίνουν ακριβώς οι a^ib^ib^kc^k = a^ib^{i+k}c^k, δηλαδή η L.'],
+      `Κάθε φορά ο ${one('X → aXb')} βάζει ένα a αριστερά και [pair] δεξιά. Ο ${one('X → ε')} σταματάει, άρα βγαίνουν ακριβώς οι a^ib^i. Το Y κάνει το ίδιο με b και c: ακριβώς οι b^kc^k.`, 'Άρα από το S βγαίνουν ακριβώς οι a^ib^ib^kc^k = a^ib^{i+k}c^k, δηλαδή η L.'],
     gaps: {
       split: { ask: 'Πώς κόβονται τα b;', skill: 'grammar-split-sum', choices: [
-        { text: 'a^ib^i b^kc^k', ok: true },
-        { text: 'a^ib^i c^k', why: 'Εδώ δεν μένουν b για τα c. Με i = 1 και k = 1 βγαίνει η abc, που θέλει δύο b.' },
+        { text: one('a^ib^i b^kc^k'), ok: true },
+        { text: one('a^ib^i c^k'), why: 'Εδώ δεν μένουν b για τα c. Με i = 1 και k = 1 βγαίνει η abc, που θέλει δύο b.' },
         { text: 'a^ib^{2i}c^i', why: 'Εδώ τα a και τα c είναι πάντα ίσα. Η ab ανήκει στην L και δεν γράφεται έτσι.' }] },
       S: { ask: 'Από ποια δύο κομμάτια γίνεται;', skill: 'grammar-side-by-side', choices: [
         { text: 'XY', ok: true },
@@ -61,32 +60,15 @@ export const JUN26_2B = {
       'Η τομή μιας γλώσσας χωρίς συμφραζόμενα με μια [kind] είναι πάντα χωρίς συμφραζόμενα.', 'Άρα η L′ είναι χωρίς συμφραζόμενα, όποια κι αν είναι η L.'],
     gaps: {
       regex: { ask: 'Ποια έκφραση δίνει την R;', skill: 'regex-write', choices: [
-        { text: '(a ∪ b)*a(a ∪ b)(a ∪ b)', ok: true },
-        { text: '(a ∪ b)*a(a ∪ b)*', why: 'Αυτή δίνει και τη λέξη a, που δεν έχει τρίτο από το τέλος.' },
-        { text: '(a ∪ b)(a ∪ b)a(a ∪ b)*', why: 'Αυτή μετράει από την αρχή, και χάνει την aab.' }] },
+        { text: one('(a ∪ b)*a(a ∪ b)(a ∪ b)'), ok: true },
+        { text: one('(a ∪ b)*a(a ∪ b)*'), why: 'Αυτή δίνει και τη λέξη a, που δεν έχει τρίτο από το τέλος.' },
+        { text: one('(a ∪ b)(a ∪ b)a(a ∪ b)*'), why: 'Αυτή μετράει από την αρχή, και χάνει την aab.' }] },
       both: { ask: 'Πώς γράφεται το «και στις δύο»;', skill: 'cf-meets-regular', choices: [
-        { text: 'L ∩ R', ok: true },
-        { text: 'L ∪ R', why: 'Αυτό είναι το «ή στη μία ή στην άλλη». Εμείς θέλουμε να ανάβουν και τα δύο φώτα.' }] },
+        { text: one('L ∩ R'), ok: true },
+        { text: one('L ∪ R'), why: 'Αυτό είναι το «ή στη μία ή στην άλλη». Εμείς θέλουμε να ανάβουν και τα δύο φώτα.' }] },
       kind: { ask: 'Τι λέει το θεώρημα;', skill: 'cf-meets-regular', choices: [
         { text: 'κανονική', ok: true },
         { text: 'άλλη χωρίς συμφραζόμενα', why: 'Αυτό δεν ισχύει πάντα. Θα ήθελαν στοίβα και οι δύο, και εμείς έχουμε μία.' }] }
     }
   }]
 };
-
-/* ----- only for the old index.js, its test and tools/play/mountain.mjs, and gone with them ----- */
-const NEW = { A: 'X', B: 'Y' }, change = t => t.replace(/[AB]/g, l => NEW[l]), keys = (o, f = v => v) => Object.fromEntries(Object.entries(o).map(([k, v]) => [NEW[k] ?? k, f(v)]));
-export function rowsOf(rules) {
-  const rows = { S: [], X: [], Y: [] };
-  let list = []; try { list = rules?.trim() ? parse(rules, ['a', 'b', 'c']).rules : []; } catch { /* a text that was cut off is no text */ }
-  for (const [left, body] of list) if (rows[left]) rows[left].push(...rows[left].length ? ['|'] : [], ...body.length ? body : ['ε']);
-  return rows;
-}
-export function june2a(rules = '') {
-  const [split, grammar] = OLD.parts;
-  return { ...OLD, parts: [split, {
-    ...grammar, given: rowsOf(rules), rows: grammar.rows.map(change), tiles: grammar.tiles.map(change), help: keys(grammar.help, change), model: keys(grammar.model, change), goal: 'Γράψε τους κανόνες, και δώσ’ τους για έλεγχο',
-    tell: 'Γράψε εδώ τους κανόνες που έβαλες στην πλάκα του μεγάλου ασανσέρ. Το S είναι η αρχή. Το X και το Y είναι για τα δύο κομμάτια της λέξης.',
-    says: grammar.says.map(s => ({ ...s, ...s.if && { if: keys(s.if) }, lines: s.lines.map(change) }))
-  }] };
-}
