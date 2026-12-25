@@ -4,6 +4,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { enter } from './kit/place.js';
+import { walked } from './kit/road.js';
+import { OVER, SHEET } from '../src/courses/k25/coast/lines.js';
 import { LIGHT, TOLLS, TURNSTILE } from '../src/courses/k25/coast/play.js';
 import { free, route } from '../src/people/steer.js';
 import { role } from '../src/people/cast.js';
@@ -132,7 +134,7 @@ test('he may stand on the bridge or at the very edge of the water when he has wr
   for (const [x, z] of [[6.9, -50], [4.4, -49], [-11, -38], [-11, -24]]) {
     const g = await enter(coast, { mem: copy(M.down) }), { granny } = g.probe, P = g.probe.P, low = { granny: 9, fani: 9 }; await arrives(g); g.stand(P.tollPay.x, P.tollPay.z); g.face(P.tollSeat); await g.run(.1); assert.equal(g.offered(), 'fani'); await g.act(); await g.read(); assert.ok(await g.until(() => g.sheet, 6));
     g.stand(x, z); await g.run(.4); g.watch = () => { for (const id of ['granny', 'fani']) if (g.probe[id]) low[id] = Math.min(low[id], g.probe[id].y); }; g.sheet.done(); await g.run(6); await g.read(); await g.run(5); await g.read(); await g.run(3);
-    assert.ok(low.granny > .9 && low.fani > .9, `${x}, ${z}: ${JSON.stringify(low)}`); assert.ok(g.said.some(([who, l]) => who === 'Γιαγιά' && /ξυπνήσεις/.test(l)), JSON.stringify(g.said.slice(-3))); assert.ok(Math.hypot(granny.x - g.hero.x, granny.z - g.hero.z) < 6, `grandma speaks from ${granny.x.toFixed(1)}, ${granny.z.toFixed(1)}`);
+    assert.ok(low.granny > .9 && low.fani > .9, `${x}, ${z}: ${JSON.stringify(low)}`); assert.ok(g.said.some(([who, l]) => who === 'Γιαγιά' && [SHEET.end, OVER.sheet].includes(l)), JSON.stringify(g.said.slice(-3)));   /* he may wake up, or they go over the bridge together, once the road goes on there */ assert.ok(Math.hypot(granny.x - g.hero.x, granny.z - g.hero.z) < 6, `grandma speaks from ${granny.x.toFixed(1)}, ${granny.z.toFixed(1)}`);
   }
 });
 
@@ -161,7 +163,7 @@ test('in every memory a player can have, at every station, whoever the goal name
 });
 
 test('in the yard and in the class it is the same', async () => {
-  const yard = await import('../src/world/spots.js'), room = await import('../src/courses/k25/class/index.js'), met = o => ({ met: { places: { 'k25/coast': { ...M.down, sheet: true } }, saved: { argyris: 1, arrow: 1 }, ...o } });
+  const yard = await import('../src/world/spots.js'), room = await import('../src/courses/k25/class/index.js'), { places, last } = await walked(), met = o => ({ met: { places: copy(places), saved: { argyris: 1, arrow: 1 }, ...o } });   /* he has walked as far as the road goes */
   /** Beside a spot, turned to it. */
   const to = (g, id) => { const s = g.place.spots.find(s => s.id === id), { x, z } = s.who ?? s; for (const [dx, dz] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) { g.stand(x + dx * 1.1, z + dz * 1.1); g.face({ x, z }); if (g.offered() === id) return true; } return false; };
   for (const [name, mem, bag, goal] of [['the first time', {}, false, 'Μίλα στη γιαγιά σου, δίπλα στα δέντρα'], ['she holds it out', { told: true }, false, 'Πάρε την τσάντα από τη γιαγιά']]) {
@@ -172,5 +174,5 @@ test('in the yard and in the class it is the same', async () => {
   for (const id of ['argyris', 'arrow']) { assert.equal(g.goal?.text, 'Μίλα σε όσους ξύπνησαν'); assert.ok(to(g, `seat-${id}`), `beside ${id} E is ${g.offered()}`); await g.act(); await g.read(); await g.run(1.5); assert.ok(g.mem.met[id]); }
   assert.equal(g.goal?.text, 'Αυτά ήταν για την ώρα');
   /* and whoever has just woken up there, at his desk */
-  g.leave(); await g.back({ from: 'k25/coast', mem: { slept: true, back: true }, ...met() }); await g.run(4); assert.match(g.goal.text, /μίλα σε όσους ξύπνησαν/); assert.ok(to(g, 'seat-argyris'));
+  g.leave(); await g.back({ from: last, mem: { slept: true, back: true }, ...met() }); await g.run(4); assert.match(g.goal.text, /μίλα σε όσους ξύπνησαν/); assert.ok(to(g, 'seat-argyris'));
 });

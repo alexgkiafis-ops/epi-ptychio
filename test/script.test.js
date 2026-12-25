@@ -1,6 +1,7 @@
 /* docs/script.md is what is said from the yard to the first sheet, word for word: every line, goal, want and why of the files that say it stands there, and every line that
    stands there is in one of them. Whoever changes a word changes it in both. Not asked here: of the tolls the second half (from «Κανονικά διόδια» on, for some of those lines
-   are put together by functions), the end of the story, which the document does not reach, what is said once the plain is open (docs/script-plain.md), and what the yard says of doors, van and guard, which it leaves as it was. */
+   are put together by functions), the end of the story, which the document does not reach, what is said on the way over the bridge (docs/script-plain.md), and what the yard says of doors, van and guard, which it leaves as it was.
+   Where the road ends today depends on which regions are open (src/courses/k25/sofar.js): what is said then stands in the script of the last of them, whichever that is. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -9,7 +10,7 @@ import { LECTURE, TEXT, WANTS } from '../src/courses/k25/class/lines.js';
 import { SEATS, boardSays } from '../src/courses/k25/class/seats.js';
 import * as COAST from '../src/courses/k25/coast/lines.js';
 import { LIGHT, goal } from '../src/courses/k25/coast/play.js';
-import { SOFAR } from '../src/courses/k25/sofar.js';
+import { ENDS, SOFAR } from '../src/courses/k25/sofar.js';
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 /** One line of text, without what makes it bold, and with the same letters and circles wherever the document has one for all of them. */
@@ -17,14 +18,19 @@ const even = t => t.replace(/[*_]/g, '').replace(/\s+/g, ' ').replace(' (Esc)', 
 const DOC = read('docs/script.md'), SCRIPT = even(DOC.replace(/\n> /g, '\n')), stands = t => assert.ok(SCRIPT.includes(even(t)), `not in docs/script.md: ${t}`);
 const all = o => typeof o === 'string' ? [o] : Array.isArray(o) ? o.flatMap(all) : o && typeof o === 'object' ? Object.values(o).flatMap(all) : [];
 
-const { OVER, ...LINES } = COAST, { end, title, verb, bag, stripes, ...YARD } = GRANNY, { pass, chair, professor, ...CLASS } = TEXT, { board, exam, ...WANTED } = WANTS;
+const { OVER, ...LINES } = COAST, { end, title, verb, bag, stripes, ...YARD } = GRANNY, { pass, chair, professor, ...CLASS } = TEXT, { board, exam, wait, ...WANTED } = WANTS;
 const life = read('src/courses/k25/coast/life.js'), village = [...life.slice(life.indexOf('const SAY'), life.indexOf('export function')).matchAll(/'([^']+[.!])'/g)].map(m => m[1]);
-const said = [...all([LINES, YARD, CLASS, WANTED, LECTURE, SOFAR, SEATS.map(s => s.line), boardSays(false).map(l => l.text)]).filter(t => /[α-ω]/i.test(t)), ...village,
+const said = [...all([LINES, YARD, CLASS, WANTED, LECTURE, ENDS['k25/coast'], SEATS.map(s => s.line), boardSays(false).map(l => l.text)]).filter(t => /[α-ω]/i.test(t)), ...village,
   LINES.WALK.own.after('…')[0], LINES.ASTRAY.no('…'), LINES.ASTRAY.letter('a', 'b'), LINES.ASTRAY.away('Κλειδωμένο'), LINES.ASTRAY.disc('Κλειδωμένο')];
 
 test('every line that is said stands in the script', () => {
   assert.ok(said.length > 150 && village.length === 5);
   for (const t of said) if (!['granny', 'fani'].includes(t) && !COAST.TELESCOPE.some(s => s.at === t)) stands(t);
+});
+
+test('what is said where the road ends today stands in the script of the last region that is open', () => {
+  const last = Object.keys(ENDS).find(id => ENDS[id] === SOFAR), folder = last.split('/')[1], script = even(read(folder === 'coast' ? 'docs/script.md' : `docs/script-${folder}.md`).replace(/\n> /g, '\n'));
+  for (const t of all([SOFAR, wait])) assert.ok(script.includes(even(t)), `${last} is the last region, and its script does not have: ${t}`);
 });
 
 test('and every line of the script is said by somebody', () => {

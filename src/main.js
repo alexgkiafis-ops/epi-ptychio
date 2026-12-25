@@ -27,6 +27,7 @@ import { gather } from './engine/sight.js';
 import { LEVEL, aside, behind, createLens, portrait, still, title, toward, wide } from './engine/shot.js';
 import { LIGHT, createView } from './engine/view.js';
 import { createWriting } from './engine/writing.js';
+import { wear } from './content/bag.js';
 import { createAudio } from './audio/audio.js';
 import { createHero } from './game/hero.js';
 import { createStove, gap, shift } from './game/next.js';
@@ -41,7 +42,7 @@ import { footing, route } from './people/steer.js';
 import { avatar } from './player/avatar.js';
 import { RUN, drive, freeze, motor } from './player/motor.js';
 import { createUI } from './ui/ui.js';
-import { nearest, within } from './world/spots.js';
+import { nearest, news, within } from './world/spots.js';
 
 const picture = document.getElementById('view'), FIRST = 'yard';
 /* While we work on it: ?place=k25/demo goes straight there. The built game has neither the address nor those places. */
@@ -266,10 +267,10 @@ async function start() {
   /* What he is about to do is remembered for the start screen (onward). What passes by itself is not that, and neither is a question on a sheet: he gets the sheet again. */
   const PASSES = /^(Άκου|Δες|Περίμενε|Σήκω:)/, does = text => progress.does(PLACES[here.name].course ?? CAMPUS, here.name, text);
   /** Where «Συνέχισε» leads: { name, from, called, text }. The last place of a course he was in, as he left it: into the classroom of a country he comes by waking up. Before there is
-      any, the yard, if he has done something there. null: nobody has played here yet. */
+      any, the yard, if he has done something there. text: what is new there since then, else what he was about to do. null: nobody has played here yet. */
   function onward() {
     const id = Object.keys(COURSES).find(progress.begun), real = (d, course) => d && Object.hasOwn(PLACES, d.place) && (PLACES[d.place].course ?? CAMPUS) === course, told = d => typeof d.text === 'string' ? d.text : null;
-    if (id) { const d = progress.doing(id), at = progress.at(id), name = real(d, id) ? d.place : resumeAt(id, at); return { name, from: PLACES[name].inner && at ? at : FIRST, called: PLACES[name].name, text: real(d, id) ? told(d) : null }; }
+    if (id) { const d = progress.doing(id), at = progress.at(id), name = real(d, id) ? d.place : resumeAt(id, at); return { name, from: PLACES[name].inner && at ? at : FIRST, called: PLACES[name].name, text: news(id) ?? (real(d, id) ? told(d) : null) }; }
     const d = progress.doing(CAMPUS);
     return real(d, CAMPUS) ? { name: FIRST, called: PLACES[FIRST].name, text: told(d) } : null;
   }
@@ -498,6 +499,7 @@ async function start() {
     audio.unlock(); audio.play('start'); if (!far) mood();
     ui.play(); input.lock(); fill(); picture.focus({ preventScroll: true });
     await warn(false);   /* the place waits with its first words */
+    if (far) wear(game);   /* the yard does it as it starts, and he is not going to be there */
     if (far && await travel(to.name, { from: to.from })) return;
     if (far) mood();
     safe(here.place, 'start', null);

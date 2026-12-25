@@ -78,14 +78,12 @@ export const GRANNY = {
   then: ['Και κάνε γρήγορα. Κόλλησαν όλες οι μηχανές.', { me: 'Ποιες μηχανές;' }, 'Θα σε περιμένω στον λόφο, κάτω από το πεύκο.', { me: 'Εδώ δεν έχει κανέναν λόφο. Κάτι έχει μπερδέψει. Πάω στο μάθημα.' }],
   turns: ['Πήγαινε στο μάθημα, θα αργήσεις. Είναι η πόρτα με το φως.', 'Έφαγες τίποτα το πρωί;', 'Εγώ εδώ θα κάτσω, να πλέξω λίγο.'],
   goals: { talk: 'Μίλα στη γιαγιά σου, δίπλα στα δέντρα', bag: 'Πάρε την τσάντα από τη γιαγιά', door: 'Μπες στο μάθημα της Κ25: η πόρτα με το φως' },
-  /* What goes with a goal, for game.goal(text, { at, want, why }). bag: until he has it. door: the first time. again: he has been in the other country. awake: he has done there
-     what there is to do for now, and those who woke up wait in the class. After that it is the end for now (src/courses/k25/sofar.js), and she says so too. What the last two say
-     once he is further than the village stands there as well. */
+  /* What goes with a goal, for game.goal(text, { at, want, why }). bag: until he has it. door: the first time. again: he has been in the other country. Where that is by now, what
+     is new there, and what comes when he has done all there is to do for now, src/courses/k25/sofar.js knows. */
   wants: {
     bag: { want: 'Ξέχασες την τσάντα σου και σου την έφερε.', why: 'Έχει μέσα κέρματα που θα σου χρειαστούν.' },
     door: { want: 'Το μάθημα έχει αρχίσει.', why: 'Την Κ25 τη χρωστάς ακόμα.' },
-    again: { want: 'Στο χωριό πας όταν σε παίρνει ο ύπνος.', why: 'Συνεχίζεις από εκεί που είχες μείνει.' },
-    awake: { want: 'Στην τάξη ξύπνησαν ο Αργύρης και η Φανή.', why: 'Ο δρόμος μετά τη γέφυρα δεν είναι έτοιμος ακόμα.' }
+    again: { want: 'Στο χωριό πας όταν σε παίρνει ο ύπνος.', why: 'Συνεχίζεις από εκεί που είχες μείνει.' }
   },
   /* He has been there and is awake again, for the first time. told: she had said here that she would wait on the hill. new: he had walked past her. */
   woke: {

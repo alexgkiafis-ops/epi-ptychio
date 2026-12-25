@@ -25,7 +25,7 @@ import { LANDMARKS } from '../land/country.js';
 import { createFloor } from '../land/floor.js';
 import { JUNE_1A } from '../sheets/june.js';
 import { createWalks } from '../../../game/walks.js';
-import { SOFAR, ended as roadEnds } from '../sofar.js';
+import { SOFAR, over as roadEnds } from '../sofar.js';
 import { ARROWS, ASTRAY, BAG, HANDS, HILL, IDLE, LANGUAGE, LIGHT as SAID, LOOKS, NOTE, ONWARD, OVER, PIER, SHEET, SQUARE, STATHIS, TELESCOPE, TOLL, TURN, WALK } from './lines.js';
 import { FROM, LIGHT, PAPER, TOLLS, TURNSTILE, back as isBack, goal, goes, keepRight, keepText, lesson, lost, railsSeen, short, steady, step as asked, task as taskOf, untried } from './play.js';
 import { Sphere, Vector3 } from 'three';
@@ -1033,7 +1033,7 @@ export function createPlace(game) {
   const ROWBOATS = [[5.5, 36.2, 4, 3, 1.6], [14.5, 37.6, 4, 2.6, 1.6], [22, 35.4, 4, 3, 1.6], [-13.7, 10.9, 1.6, 4, 2.6], [-13.9, 21.2, 1.8, 4, 2.8]];
 
   /* ================ The wooden gate behind the bridge ================ */
-  /* The road goes on there, and nobody has opened it yet. It says so by itself to whoever comes up to it, and again whenever he tries it. */
+  /* The plain begins there, and it stands open (goesOn). Were the plain not in the game it would be shut, and say so by itself to whoever comes up to it, and again whenever he tries it. */
   const GATE = { x: 6, z: -65.7 }, stopsThere = () => mem.sheet ? 'after' : 'before';
   let shutAt = null;   /* what he has thought there since he came here */
   const shutGate = () => { shutAt = stopsThere(); return tell(null, LOOKS.road[shutAt]); };
@@ -1090,7 +1090,7 @@ export function createPlace(game) {
   }
   const centre = m => ({ x: m.states.reduce((n, s) => n + s.x, 0) / m.states.length, y: 1, z: m.states.reduce((n, s) => n + s.y, 0) / m.states.length });
   let want = null;
-  const target = { at: () => above(point(want)), want: null, why: null }, card = steady(), atEnd = () => roadEnds(save.course('k25'));
+  const target = { at: () => above(point(want)), want: null, why: null }, card = steady(), atEnd = () => roadEnds('k25/coast', save.course('k25'));
   let unseen = false;   /* the goal is not on the screen: then it need not stand there for a while either */
   let then = {};   /* the floor, the bar and the disc that has been named, as they were when the tolls or the lighthouse began to do what he has laid: until they are done nobody knows what comes next */
   /** The arrow is drawn over everything. Where it would lie on the words that hang beside the lamps of the little gate, it names the same place from above them. */
@@ -1117,7 +1117,7 @@ export function createPlace(game) {
   return {
     scene, world, spots, lightAt: (x, z) => room.lightAt(x, z) - (wet.much && near(h, { x, z }, .1) ? wet.much : 0), mood: 'silence',   /* wet, he is darker */
     sounds: new URL('./sounds.js', import.meta.url),
-    leave: { to: 'k25' }, passages: room.passages,
+    leave: { to: 'k25' }, passages: room.passages.map(p => ({ ...p, when: () => !!(mem.told || mem.bridge) })),   /* nobody gets there before the tolls work, and to build it takes a weak computer a quarter of a minute: it begins while he lays their arrows */
     spawn(from, how) {
       if (restarted) { const p = STATIONS[restarted]; restarted = null; return p ?? room.spawn; }
       return first(how) ? room.spawn : STATIONS[mem.at?.text] ?? (mem.sheet ? STATIONS.tolls : room.spawn);
