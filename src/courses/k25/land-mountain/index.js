@@ -1,33 +1,81 @@
-/* An empty place to try what stands on the ground of the Βουνό, only for us: ?place=k25/land-mountain. The hoist with its stack (land/stacker.js, land/pile.js),
-   the machine of j = i + k with arrows of ε, one with cells to write, and three slabs with their benches (land/slab.js): the yard, the two shafts, the great lift.
-   window.stack, window.slabs and window.mountLog have them, for the tools. */
+/* An empty place to try what stands on the ground of the Βουνό, only for us: ?place=k25/land-mountain. The board of the crane (land/slab.js) with a lever and with something of the yard of
+   the department beside it for size, and the stack machines (land/stacker.js, land/pile.js) in floors.js.
+   The board goes through its three steps as in docs/script-mountain.md: he writes, pulls the lever, the crane is at one line after the other, and the next step comes. Nobody judges here, that is
+   mountain/check.js. window.slab, window.stack and window.mountLog have them, for the tools, and window.step(n, { now }) goes to a step: 0 the pairs, 1 the middle, 2 the two pieces. */
 import * as THREE from 'three';
+import { person } from '../../../people/people.js';
 import { batch, flat } from '../../../engine/batch.js';
 import { box } from '../../../engine/physics.js';
-import { block } from '../../../engine/shapes.js';
-import { parse } from '../../../theory/grammar.js';
+import { block, pose } from '../../../engine/shapes.js';
+import { furniture } from '../../../world/desks.js';
 import { createSlab } from '../land/slab.js';
+import { bar } from '../land/tools.js';
+
+const line = (left, body, open = false) => ({ left, body: body === null ? null : body === 'ε' ? [] : [...body], open });
+/** The board at the beginning of each step, when everything before it was right. */
+export const STEPS = [
+  { letters: ['a', 'b', 'S', 'ε'], lines: [line('S', null, true), line('S', null, true)] },
+  { letters: ['a', 'b', 'd', 'S', 'D', 'ε'], lines: [line('S', 'aSb'), line('S', 'ε', true), line('D', null, true), line('D', null, true)] },
+  { letters: ['a', 'b', 'c', 'S', 'X', 'Y', 'ε'], lines: [line('S', null, true), line('X', 'aXb'), line('X', 'D'), line('D', 'dD'), line('D', 'ε'), line('Y', null, true), line('Y', null, true)] }
+];
+
+/** What is asked at each step (docs/script-mountain.md): for the first empty line of S, for any other, and when all is written. */
+const ASK = [
+  { S: 'Γράψε τι έμπαινε κάθε φορά στη θέση του S', then: 'Γράψε και τι μπήκε στο τέλος, όταν έφυγε το S', want: 'Να ξέρει ο γερανός τι κάνει όπου βλέπει S.', why: 'Έτσι δεν χρειάζεται ούτε να μετράει ούτε να ρωτάει τον πύργο.' },
+  { S: 'Άλλαξε το S → ε: στη θέση του S μπαίνει τώρα το D', then: 'Γράψε τι μπαίνει στη θέση του D', want: 'Όσες d χωράνε: μία, δύο, πολλές, ή και καμία.', why: 'Ο γερανός βάζει ώσπου να γεμίσει το κενό.' },
+  { S: 'Γράψε από ποια δύο κομμάτια γίνεται το S', then: 'Γράψε τι μπαίνει στη θέση του Y', want: 'Από την κολόνα ως απέναντι: όσες b, τόσες c.', why: 'Και αυτή η καμάρα θέλει ίσες πέτρες από τις δύο μεριές.' }
+], PULL = { text: 'Τράβα τον μοχλό του γερανού', want: 'Να δούμε τι χτίζει με αυτούς τους κανόνες.', why: 'Αν είναι σωστοί, κατεβάζει και τον Σταύρο.' };
+
+const LEVER = { x: 30.6, z: -10.4 };
 
 export async function createPlace(game) {
-  const scene = new THREE.Scene(), b = batch(), log = [], told = names => Object.fromEntries(names.map(k => [k, e => { log.push([k, e]); }]));
+  const scene = new THREE.Scene(), b = batch(), log = [], solids = [], told = names => Object.fromEntries(names.map(k => [k, e => { log.push([k, e]); }]));
   scene.background = new THREE.Color('#c79be0');
-  b.add(block(-70, 70, -.2, 0, -50, 50, { size: 0, skip: 'xXyzZ' }), flat(), { tint: '#a58bc4' });
+  const plain = flat(), put = (s, tint, line = false) => b.add(s, plain, { tint, line });
+  put(block(-70, 70, -.2, 0, -50, 50, { size: 0, skip: 'xXyzZ' }), '#d9bcae');
+  /* where the bridge will be (the measures are those of the place: x 29 is our edge, 17.75 the pier): two feet of an arch, and between them the opening */
+  const gap = { x: 23.4, z: 0 };
+  for (const s of [-1, 1]) for (let i = 0; i < 2; i++) put(bar(gap.x + s * (5 - i * 1.25) - .62, gap.x + s * (5 - i * 1.25) + .62, 0, .4 + .4 * i, -1.7, 1.7), s > 0 ? '#f2decd' : '#e8b3a2', true);
+  /* for size: a desk and a chair out of the yard, somebody who is 1.66 m tall, and a post with a mark at every metre */
+  const F = furniture(), chair = pose(39.4, 0, -9.6, Math.PI);
+  for (const [piece, at] of [[F.desk, pose(39.4, 0, -10.2, Math.PI)], [F.chair, chair]]) { b.add(piece.wood, F.material, { at, line: true }); b.add(piece.legs, F.material, { at }); }
+  for (let i = 0; i < 5; i++) put(bar(38.3, 38.42, i, i + 1, -8.3, -8.18), i % 2 ? '#fff6e0' : '#3a3f63');
+  put(bar(LEVER.x - .12, LEVER.x + .12, 0, .5, LEVER.z - .12, LEVER.z + .12), '#8a5a24', true); put(bar(LEVER.x - .04, LEVER.x + .04, .5, 1.25, LEVER.z - .04, LEVER.z + .04), '#e0a336', true);
   scene.add(b.build());
-  let live = null;
-  const names = ['open', 'letter', 'rule', 'word', 'over', 'full', 'undo', 'again', 'take', 'lay', 'drop', 'write', 'erase', 'clear'];
-  const make = (id, g, o) => { const s = slabs[id] = createSlab(game, g, { id, y: 0, face: 0, silent: true, ...o, on: { ...told(names), panel() { live = s; game.panel(s.panel()); } } }); scene.add(s.group); return s; };
-  const slabs = {};
-  make('yard', parse('S → aSb | ε'), { x: -7, z: -4, bench: { x: 0, z: -3, long: 10, along: 'x' }, lines: 2 });
-  make('shafts', parse('S → XY\nX → aXb | ε\nY → cYd'), { x: 15, z: -4, lines: 5, spare: [['Y', []], ['Y', ['c']], ['Y', ['c', 'd']], ['Y', ['X']]], heap: { x: 18, z: -3.4 }, bench: { x: 26, z: -3, long: 10 } });
-  make('lift', { start: 'S', rules: [] }, { x: 40, z: -4, lines: 6, yours: true, letters: ['a', 'b', 'c'], vars: ['S', 'X', 'Y'], bench: { x: 47, z: -3, long: 10 } });
-  const stack = {};
-  try { Object.assign(stack, (await import('./floors.js')).createFloors(game, scene, log)); } catch (e) { console.warn(String(e?.stack ?? e)); }
-  const all = [...Object.values(slabs), ...Object.values(stack)];
-  Object.assign(globalThis, { slabs, stack, mountLog: log });
+  const mason = game.actor({ name: 'Δέσπω', voice: 'thought', model: person({ species: 'goat', build: ['broad', { tall: 1.66, round: .62, head: .28 }], fur: '#eadfca', top: ['apron', '#7c64a6', '#f3e8da'], shoes: ['boots', '#4a3a30'] }), x: 37.6, z: -10.6, yaw: -2.6, give: .1 });
+
+  const slab = createSlab(game, STEPS[0], { id: 'crane', x: 34, z: -8, face: Math.PI, beside: gap, on: { ...told(['write', 'panel']), panel() { log.push(['panel']); game.panel(slab.panel()); aim(); } } });
+  scene.add(slab.group); solids.push(...slab.solids);
+  let now = 0, framed = '';
+  function aim() { const v = slab.writing !== null || slab.busy || slab.locked ? `${innerWidth} ${innerHeight}` : ''; if (v === framed) return; framed = v; game.frame(v ? slab.view(innerWidth, innerHeight) : null, .7); }
+  async function step(n, o = {}) {
+    now = n;
+    if (n === 2) await slab.rename('S', 'X', { ...o });
+    /* what he has written stays as it is: only what is new comes */
+    const have = slab.lines, next = STEPS[n], keep = l => { const i = have.findIndex(h => h.left === l.left && !(n === 2 && 'SY'.includes(l.left))); return i < 0 ? l : { ...l, body: have.splice(i, 1)[0].body }; };
+    await slab.set({ ...next, lines: next.lines.map(keep) }, o);
+  }
+  let asked = '';
+  /** The goal, as the flow of the place sets it. */
+  function ask() {
+    const a = ASK[now], first = slab.lines.find(l => l.left === 'S' && l.open && (l.body === null || now === 1 && !l.body.length)), { text, want, why } = slab.missing || first ? { ...a, text: first ? a.S : a.then } : PULL;
+    if (text !== asked) game.goal(asked = text, { want, why, at: () => slab.missing || first ? slab.where() : { ...LEVER, y: 1.7 } });
+  }
+  async function pull() {
+    if (slab.missing) return void slab.write();
+    slab.lock();
+    await game.scene('crane', async s => { for (const i of slab.lines.keys()) { slab.shine(i); await s.wait(.8); } slab.shine(null); await step((now + 1) % 3); slab.lock(false); }, { free: true });
+  }
+
+  let stack = {};
+  try { stack = (await import('./floors.js')).createFloors(game, scene, log); } catch (e) { console.warn(String(e?.stack ?? e)); }
+  const floors = Object.values(stack);
+  Object.assign(globalThis, { slab, stack, step, mountLog: log });
   return {
-    scene, spots: all.flatMap(f => f.spots ?? []), mood: 'silence', spawn: { x: 0, z: 1, yaw: Math.PI },
-    world: { solids: [box(-70, 70, -52, -50, 0, 5), box(-70, 70, 50, 52, 0, 5), box(-72, -70, -50, 50, 0, 5), box(70, 72, -50, 50, 0, 5), ...all.flatMap(f => f.solids ?? [])], surface: () => 'stone' },
-    stop() { for (const s of Object.values(slabs)) s.drop(); game.panel(null); },
-    update(dt, time, who) { for (const f of all) f.update(dt, time, who); }
+    scene, spots: [...slab.spots, { id: 'lever', ...LEVER, reach: 1.4, verb: 'Τράβα', title: 'Τον μοχλό του γερανού', when: () => !slab.busy && slab.writing === null, do() { pull(); } }, ...floors.flatMap(f => f.spots ?? [])],
+    mood: 'silence', sounds: new URL('../mountain/sounds.js', import.meta.url), spawn: { x: 33.6, z: -15, yaw: 0 }, actors: [mason],
+    world: { solids: [box(-70, 70, -52, -50, 0, 5), box(-70, 70, 50, 52, 0, 5), box(-72, -70, -50, 50, 0, 5), box(70, 72, -50, 50, 0, 5), box(LEVER.x - .25, LEVER.x + .25, LEVER.z - .25, LEVER.z + .25, 0, 1.3), ...solids, ...floors.flatMap(f => f.solids ?? [])], surface: () => 'stone' },
+    stop() { slab.stop(); game.panel(null); game.frame(null); },
+    update(dt, time, who) { slab.update(dt, time, who); aim(); if (!slab.busy) ask(); for (const f of floors) f.update(dt, time, who); }
   };
 }
