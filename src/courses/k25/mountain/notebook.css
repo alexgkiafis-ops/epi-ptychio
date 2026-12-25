@@ -1,0 +1,29 @@
+/* The page «Τα γεφύρια της εξέτασης» of the crib sheet (notebook.js), on the paper of book.css: small bridges drawn with the blue pen, what belongs together tied with the red one,
+   and one stone of each side under the highlighter, which are what ONE rule puts in. Two columns like every other page, on either side of the crease. */
+.bridges{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1.6rem 4.6rem;margin:0;padding:0;list-style:none}
+.bridges li{display:grid;justify-items:start;align-content:start;min-width:0}
+.bridges header{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 1rem;margin-bottom:.35rem}
+.bridges h3{margin:0;font-size:1.5rem;line-height:1.2}
+.bridges mark{margin-left:-.35em;padding:0 .4em;color:inherit;background:linear-gradient(101deg,transparent .32em,rgba(255,196,43,.85) 0 calc(100% - .32em),transparent 0) 0 60%/100% 1.05em no-repeat;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.bridges p{margin:0}
+.bridges header b{color:var(--ink);font:600 1.2rem/1.3 Commissioner,system-ui,sans-serif;white-space:nowrap}
+.bridges svg{max-width:100%;height:auto;overflow:visible}
+.bridges .stone{fill:#fffdf6;stroke:var(--pen);stroke-width:1.5;stroke-linejoin:round}
+.bridges .stone.lit{fill:#ffd56b}
+.bridges .stone.none{fill:none;stroke-dasharray:3 4;opacity:.7}
+.bridges text{fill:var(--ink);font:600 17px Commissioner,system-ui,sans-serif;text-anchor:middle}
+.bridges .tie{fill:none;stroke:var(--red-pen);stroke-width:1.5;stroke-linecap:round}
+.bridges :is(.ground,.over){fill:none;stroke:var(--pen);stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.bridges .hatch{fill:none;stroke:var(--pen);stroke-width:1.1;stroke-linecap:round;opacity:.7}
+.bridges .water{fill:none;stroke:var(--pen);stroke-width:1.2;stroke-linecap:round;opacity:.45}
+.bridges .board{fill:var(--paper);stroke:var(--pen);stroke-width:1.5}
+.bridges .capital{fill:var(--pen);font-weight:700;font-size:18px}
+.bridges .pigeon{fill:var(--paper);stroke:var(--pen);stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.bridges .red-word{fill:var(--red-pen);font:400 18px Hand,Commissioner,system-ui,sans-serif}
+.bridges .or{fill:var(--pen);font:400 26px Hand,Commissioner,system-ui,sans-serif}
+.bridges .rules{display:grid;padding:.4rem .9rem .5rem;background:var(--typed);color:var(--ink);font:600 1.25rem/1.45 Commissioner,system-ui,sans-serif;box-shadow:.1rem .14rem 0 rgba(28,18,8,.28)}
+.bridges .rules i{padding:0 .14em;background:linear-gradient(#ffd56b 0 0) 0 55%/100% 1.12em no-repeat;font-style:normal}
+/* What is written under every grammar: beside the last bridge where there is room for it, otherwise across the whole sheet. */
+.bridges .last{align-content:center;color:var(--red-pen);font-size:1.5rem;line-height:1.35;text-wrap:balance}
+.bridges .last:nth-child(odd){grid-column:1/-1}
+@media(max-width:560px){.bridges{grid-template-columns:minmax(0,1fr)}}
