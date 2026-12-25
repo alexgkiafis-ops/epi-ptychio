@@ -45,9 +45,13 @@ const TAU = Math.PI * 2, lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0,
 export const MOST = 8, STEP = 2.6, X1 = -58.4;
 /** Where the n-th place from the end is, along the rope: 1 is the one beside the wheel. */
 export const PLACE = n => X1 - (n - 1) * STEP;
-export const BENCH = { x: -66.3, z: 2.3, long: 1.9, yaw: Math.PI / 2 };
-const FLOOR = .6, SAG = .38, WHEEL = { x: -54.6, z: -1.3, r: 1.3 }, BACK = -2.6, HOME = 6, CART = .45, LADDER = { w: 1, z0: .9, tread: .4 }, CAB = { x: 1.15, z: .85, door: .4, tall: 2.3, top: 3.05 }, IRON_TOP = 1.5, IRON_LOW = .7;
-const SHELF = { a: { x: X1 + 2.43, stock: [X1 + 4.88], w: 2.3, sign: 'a' }, b: { x: X1 - 1.75, stock: [X1 - 2.95, X1 - 4.15], w: 1.05, sign: 'b' } };
+export const BENCH = { x: -66.4, z: 2.6, long: 1.9, yaw: Math.PI / 2 };
+/* Metres over the planks: a cabin's floor (three steps), and how low a weight hangs, so that all letters stand in one line. HOME: where the cart waits between the shelves, so far south that
+   the shelves hide none of the three numbers. PLATE: the letter on top of each thing, over the foot of it, as wide as high */
+const FLOOR = .6, SAG = .42, WHEEL = { x: -54.6, z: -1.3, r: 1.3 }, BACK = -2.6, HOME = 8, CART = .45, LADDER = { w: 1, z0: .9, tread: .4 }, CAB = { x: 1, z: .85, door: .4, tall: 2.3 }, PLATE = { a: 2.55, b: 1.4, size: .96 }, IRON_LOW = FLOOR + PLATE.a - PLATE.b;
+const SHELF = { a: { x: X1 + 2.33, stock: [X1 + 4.6], w: 2.1 }, b: { x: X1 - 1.75, stock: [X1 - 2.95], w: 1.1 } };
+/** The two letters as strips of paint, [x0, x1, y0, y1] in metres from the middle of their plate. */
+const LETTER = { a: [[-.2, .16, .18, .3], [.13, .25, -.3, .2], [-.19, .13, -.05, .06], [-.25, -.13, -.21, -.02], [-.19, .13, -.3, -.19]], b: [[-.24, -.12, -.35, .35], [-.12, .16, .02, .14], [.12, .24, -.27, .06], [-.12, .16, -.35, -.23]] };
 
 export function createDeck(kit) {
   const { game, scene, world, solids, hide, mat, T, M, b, shade, put, thinly, thing, fence, glide, solid, halo, bright, word, Y2: Y, Y3, DECK: D, CABLE } = kit, { P, bar, strut } = M;
@@ -79,14 +83,15 @@ export function createDeck(kit) {
     for (const s of [-1, 1]) { const k = legAt(3.3); parts.push(P(strut([-k, 3.3, s * k], [legAt(TW.tall - .2), TW.tall - .2, s * legAt(TW.tall - .2)], .14), WOOD[0], false), P(strut([s * k, 3.3, -k], [s * legAt(TW.tall - .2), TW.tall - .2, legAt(TW.tall - .2)], .14), WOOD[0], false)); }
     parts.push(P(bar(-TW.top - .25, TW.top + .25, TW.tall, TW.tall + .22, -TW.top - .25, TW.top + .25), IRON[1]));
     put(parts, x, Y, z); shade.box(x - 1.2, x + 1.2, z - 1.2, z + 1.2, Y, Y + TW.tall); }
-  const RULE = { x: WHEEL.x, y: Y + 2.95, z: WHEEL.z + TW.half + .1, face: 0, w: 3.7, h: 1 };
-  { const [plate] = M.board(RULE.w, RULE.h, 0, false); put([plate], RULE.x, RULE.y, RULE.z - .02); for (const s of [-1, 1]) b.add(bar(RULE.x + s * 1.5 - .05, RULE.x + s * 1.5 + .05, RULE.y - .05, RULE.y + .05, WHEEL.z + legAt(2.95), RULE.z - .08, 'zZ'), mat.plain, { tint: IRON[0] }); }
+  /* The crate on which Μήτσος sits, beside the capstan that he cannot turn any more */
+  const CRATE = { x: WHEEL.x - 1.3, z: WHEEL.z + 2.8, r: .31, tall: .47 };
+  { const { x, z, r, tall } = CRATE; put([P(bar(-r, r, .06, tall - .06, -r, r, 'yY'), WOOD[1], false, 'plank'), P(bar(-r - .03, r + .03, tall - .06, tall, -r - .03, r + .03), WOOD[2]), P(bar(-r - .03, r + .03, 0, .06, -r - .03, r + .03, 'y'), WOOD[0], false)], x, Y, z, .35); solids.push(circle(x, z, r, Y, Y + tall, hide)); shade.box(x - r, x + r, z - r, z + r, Y, Y + tall); }
 
   /* ---------- The wheel, its shaft and the capstan: one thing that turns ---------- */
   const flatRing = (r0, r1, y0, y1, n) => shape(tri => { for (let i = 0; i < n; i++) { const a = i / n * TAU, c = (i + 1) / n * TAU, v = (r, t, y) => [Math.sin(t) * r, y, Math.cos(t) * r, 0, 0];
     tri(v(r1, a, y0), v(r1, c, y0), v(r1, c, y1)); tri(v(r1, a, y0), v(r1, c, y1), v(r1, a, y1)); tri(v(r0, c, y0), v(r0, a, y0), v(r0, a, y1)); tri(v(r0, c, y0), v(r0, a, y1), v(r0, c, y1));
     tri(v(r0, a, y1), v(r1, a, y1), v(r1, c, y1)); tri(v(r0, a, y1), v(r1, c, y1), v(r0, c, y1)); tri(v(r1, a, y0), v(r0, a, y0), v(r0, c, y0)); tri(v(r1, a, y0), v(r0, c, y0), v(r1, c, y0)); } }, { flat: true });
-  const wheel = (() => { const h = ROPE - Y, r = WHEEL.r, parts = [P(flatRing(r - .26, r, h - .13, h + .13, 16), C.yellow), P(flatRing(r - .05, r + .08, h + .13, h + .2, 16), C.yellowDark, false), P(flatRing(r - .05, r + .08, h - .2, h - .13, 16), C.yellowDark, false)];
+  const wheel = (() => { const h = ROPE - Y, r = WHEEL.r, parts = [P(flatRing(r - .26, r, h - .13, h + .13, 14), C.yellow), P(flatRing(r - .05, r + .08, h + .13, h + .2, 14), C.yellowDark, false), P(flatRing(r - .05, r + .08, h - .2, h - .13, 14), C.yellowDark, false)];
     for (let i = 0; i < 3; i++) parts.push(P(placed(bar(-r + .2, r - .2, h - .08, h + .08, -.09, .09, 'xX'), pose(0, 0, 0, i * Math.PI / 3)), C.yellowDark, false));
     parts.push(P(loft([[h - .3, .3], [h + .3, .3]], 8), IRON[1]), P(loft([[.2, .13], [h - .3, .13]], 6), IRON[0], false), P(loft([[.2, .46], [.34, .5], [1.2, .44], [1.34, .5]], 8), WOOD[1]), P(loft([[1.34, .5], [1.42, .2]], 8), IRON[1], false));
     for (let i = 0; i < 2; i++) parts.push(P(placed(bar(-1.6, 1.6, .98, 1.1, -.055, .055), pose(0, 0, 0, i * Math.PI / 2 + .5)), WOOD[2], false));
@@ -103,26 +108,31 @@ export function createDeck(kit) {
   b.add(strut([BEND, ROPE, 0], [HIGH, topY(HIGH), 0], .08), mat.plain, { tint: INK, light: 'sun' }); b.add(strut([BEND, ROPE, BACK], [HIGH, topY(HIGH), -1.15], .08), mat.plain, { tint: INK, light: 'sun' });
   b.add(strut([WHEEL.x, ROPE, BACK], [BEND, ROPE, BACK], .08), mat.plain, { tint: INK, light: 'sun' });
 
-  /* ---------- The two lamps over the rope, on a bridge of iron north of both strands ---------- */
-  const LAMPS = { balance: { text: 'ΙΣΟΡΡΟΠΕΙ', x: -68.3, w: 5 }, stairs: { text: 'ΣΚΑΛΑ', x: X3 + .5, w: 3 } }, SIGN = { z: BACK - 1.9, low: ROPE - Y + .3, x0: -71.3, x1: -61.1 };
-  { const { z, low, x0, x1 } = SIGN, tall = low + 2.75, parts = [];
-    for (const x of [x0, x1]) { parts.push(P(bar(x - .15, x + .15, 0, tall, -.15, .15, 'y'), IRON[1]), P(strut([x + (x === x0 ? 1 : -1) * 1.3, low, 0], [x, low - 1.5, 0], .12), IRON[0], false)); solids.push(circle(x, z, .2, Y, Y + 6, hide)); shade.box(x - .15, x + .15, z - .15, z + .15, Y, Y + tall); }
-    parts.push(P(bar(x0, x1, low - .12, low + .04, -.1, .1), IRON[1], false), P(bar(x0, x1, tall - .16, tall, -.1, .1), IRON[1], false));
+  /* ---------- The two lamps over the rope, each beside its name, on a bridge of iron north of both strands. The one for the ladder stands over the ladder ---------- */
+  const SIGN = { z: BACK - 1.1, low: ROPE - Y - .9, h: 1.3, x0: -74.5, x1: -60.6 }, LAMPS = { balance: { text: 'ΙΣΟΡΡΟΠΕΙ', x: -69.35, w: 5.7 }, stairs: { text: 'ΣΚΑΛΑ', x: X3 + .5, w: 3.4 } }, DIM = '#9aa0c4';
+  { const { z, low, h, x0, x1 } = SIGN, parts = [];
+    for (const x of [x0, x1]) { const s = x === x0 ? 1 : -1; parts.push(P(bar(x - .16, x + .16, 0, low + h + .3, -.16, .16, 'y'), IRON[1]), P(strut([x + s * 1.4, low - .16, 0], [x, low - 1.7, 0], .13), IRON[0], false), P(bar(x - .34, x + .34, 0, .14, -.34, .34, 'y'), IRON[0], false)); solids.push(circle(x, z, .22, Y, Y + 6, hide)); shade.box(x - .16, x + .16, z - .16, z + .16, Y, Y + low + h); }
+    for (const y of [low - .2, low + h + .1]) parts.push(P(bar(x0, x1, y, y + .2, -.11, .11, 'xX'), IRON[1], false));
     thinly(parts, 0, Y, z);
-    for (const l of Object.values(LAMPS)) { const y = Y + low + .62, top = Y + low + 1.86, [plate] = M.board(l.w - .2, 1, 0, false);
-      put([plate, P(bar(-.72, .72, top - y - .68, top - y + .68, -.34, -.02), BLACK[0]), P(placed(loft([[-.04, .56], [.04, .56]], 14), pose(0, top - y, .02, 0, 1, Math.PI / 2)), C.glass, false)], l.x, y, z + .2);
-      word(l.text, l.x, y, z + .22, 0, l.w - .5, .98);
-      l.glass = bright(placed(loft([[-.03, .5], [.03, .5]], 14), pose(0, 0, 0, 0, 1, Math.PI / 2)), C.glow, l.x, top, z + .26); l.halo = halo(l.x, top, z + .5, 4.6); } }
+    for (const l of Object.values(LAMPS)) { const x = l.x - l.w / 2 - h / 2, y = Y + low + h / 2, face = [P(bar(-l.w / 2, l.w / 2, -h / 2, h / 2, -.1, 0), C.blue), P(bar(-l.w / 2 - h, -l.w / 2, -h / 2, h / 2, -.32, .02), BLACK[0])];
+      put([...face, P(placed(loft([[-.05, .52], [.05, .52]], 14), pose(x - l.x, 0, .04, 0, 1, Math.PI / 2)), C.glass, false)], l.x, y, z + .24);
+      l.word = word(l.text, l.x, y, z + .26, 0, l.w - .4, h - .1);
+      l.glass = bright(placed(loft([[-.04, .47], [.04, .47]], 14), pose(0, 0, 0, 0, 1, Math.PI / 2)), C.glow, x, y, z + .35); l.halo = halo(x, y, z + .6, 4.2); } }
 
   /* ---------- The rails of the cart, the two shelves with what stands on them, the handles and the lever ---------- */
-  const RED = C.red, cabin = () => {
+  const RED = C.red, WHITE = '#fffaf0';
+  /** The blue plate with its letter that every thing carries on top, so that the row is a word also from far away, and the ring over it that the rope takes hold of. y: its lower edge. */
+  const plate = (kind, y) => { const r = PLATE.size / 2, paint = shape(tri => { for (const [x0, x1, y0, y1] of LETTER[kind]) { const v = (x, h) => [x, y + r + h, .065, 0, 0]; tri(v(x0, y0), v(x1, y0), v(x1, y1)); tri(v(x0, y0), v(x1, y1), v(x0, y1)); } });
+    for (let i = 0; i < paint.nor.length; i += 3) { paint.nor[i] = -.81; paint.nor[i + 1] = .58; paint.nor[i + 2] = 0; }   /* as bright as if it looked into the sun */
+    return [P(bar(-r, r, y, y + 2 * r, 0, .06), C.blue), P(paint, WHITE, false), P(placed(loft([[-.05, .16], [.05, .16]], 8), pose(0, y + 2 * r + .1, 0, 0, 1, Math.PI / 2)), IRON[1], false)]; };
+  const cabin = () => {
     const { x, z, door: d, tall } = CAB, t = .06, h = 1, parts = [P(bar(-x, x, -.14, 0, -z, z), DARK), P(bar(-x, x, 0, h, -z, -z + t, 'y'), RED), P(bar(-x, -x + t, 0, h, -z + t, z - t, 'yzZ'), RED), P(bar(x - t, x, 0, h, -z + t, z - t, 'yzZ'), RED), P(bar(-x, -d, 0, h, z - t, z, 'y'), RED), P(bar(d, x, 0, h, z - t, z, 'y'), RED)];
     for (const [x0, x1, z0, z1] of [[-x, x, -z, -z + t], [-x, -x + t, -z, z], [x - t, x, -z, z], [-x, -d, z - t, z], [d, x, z - t, z]]) parts.push(P(bar(x0 - .03, x1 + .03, h, h + .1, z0 - .03, z1 + .03), CREAM, false));
     for (const [a, c] of [[-x + .04, -z + .04], [x - .04, -z + .04], [-x + .04, z - .04], [x - .04, z - .04], [-d - .04, z - .04], [d + .04, z - .04]]) parts.push(P(bar(a - .04, a + .04, h + .1, tall, c - .04, c + .04, 'yY'), DARK, false));
-    parts.push(P(bar(-x - .12, x + .12, tall, tall + .14, -z - .12, z + .12), CREAM), P(bar(-x + .22, x - .22, tall + .14, tall + .27, -z + .18, z - .18, 'y'), RED), P(bar(-.07, .07, tall + .27, CAB.top - .2, -.07, .07, 'yY'), IRON[0], false), P(placed(loft([[-.05, .2], [.05, .2]], 8), pose(0, CAB.top - .2, 0, 0, 1, Math.PI / 2)), IRON[1], false));
+    parts.push(P(bar(-x - .12, x + .12, tall, tall + .14, -z - .12, z + .12), CREAM), P(bar(-x + .2, x - .2, tall + .14, tall + .27, -z + .18, z - .18, 'y'), RED), ...plate('a', PLATE.a));
     parts.push(P(bar(-x + t, -x + .5, .4, .47, -z + t, z - t, 'x'), WOOD[2], false), P(bar(-x + .42, -x + .5, 0, .4, -z + t, z - t, 'xyY'), WOOD[0], false));
     return parts; };
-  const weight = () => [P(loft([[0, .5], [.14, .56], [1.02, .42], [1.14, .26]], 8, true), BLACK[1]), P(loft([[.3, .548], [.42, .532]], 8, true), C.ochre, false), P(placed(loft([[-.06, .2], [.06, .2]], 8), pose(0, IRON_TOP - .2, 0, 0, 1, Math.PI / 2)), BLACK[2], false), P(bar(-.05, .05, 1.1, IRON_TOP - .3, -.05, .05, 'yY'), BLACK[0], false)];
+  const weight = () => [P(loft([[0, .5], [.14, .56], [1.02, .42], [1.14, .26]], 8, true), BLACK[1]), P(loft([[.3, .548], [.42, .532]], 8, true), C.ochre, false), P(bar(-.07, .07, 1.1, PLATE.b + .1, -.07, .07, 'yY'), BLACK[2], false), ...plate('b', PLATE.b)];
   { const z0 = -.9, z1 = HOME + 1.1;
     for (const s of [-1, 1]) { b.add(bar(X1 + s * .7 - .05, X1 + s * .7 + .05, Y, Y + .09, z0, z1), mat.plain, { tint: IRON[0], light: 'sun' }); }
     for (const z of [z0, z1]) put([P(bar(-.95, .95, 0, .34, -.14, .14, 'y'), WOOD[0]), P(bar(-.8, -.6, .34, .62, -.12, .12, 'y'), IRON[1], false), P(bar(.6, .8, .34, .62, -.12, .12, 'y'), IRON[1], false)], X1, Y, z);
@@ -132,10 +142,9 @@ export function createDeck(kit) {
       for (const z of [HOME - d + .14, HOME + d - .14]) b.add(bar(a + .05, c - .05, Y, Y + CART - .1, z - .12, z + .12, 'yY'), mat.plain, { tint: WOOD[0], line: true });
       solids.push(box(a, c, HOME - d, HOME + d, Y, Y + (k === 'a' ? 2.6 : 1.7), hide)); shade.box(a, c, HOME - d, HOME + d, Y, Y + (k === 'a' ? 2.3 : 1.3));
       for (const x of sh.stock) put(k === 'a' ? cabin() : weight(), x, Y + CART, HOME);
-      /* the handle that lets the next one go, with its letter over it */
+      /* the handle that lets the next one go */
       sh.handle = { x: X1 + out * 1.25, y: Y + 1.05, z: HOME + 1.45 };
-      put([P(bar(-.07, .07, 0, 1, -.07, .07, 'y'), IRON[1]), P(bar(-.2, .2, .96, 1.08, -.06, .06), C.yellow), P(bar(-.05, .05, 1.08, 1.5, -.03, .03, 'y'), IRON[0], false), P(bar(-.36, .36, 1.5, 2.22, -.05, 0), C.blue)], sh.handle.x, Y, sh.handle.z);
-      word(sh.sign, sh.handle.x, Y + 1.86, sh.handle.z + .012, 0, .6, .66); solids.push(circle(sh.handle.x, sh.handle.z, .16, Y, Y + 1.1, hide)); } }
+      put([P(bar(-.08, .08, 0, 1, -.08, .08, 'y'), IRON[1]), P(bar(-.24, .24, .98, 1.12, -.07, .07), C.yellow), P(bar(-.17, .17, 0, .1, -.17, .17, 'y'), IRON[0], false)], sh.handle.x, Y, sh.handle.z); solids.push(circle(sh.handle.x, sh.handle.z, .16, Y, Y + 1.1, hide)); } }
   const LEVER = { x: X1, z: HOME + 1.1 };
   put(T.leverStand(), LEVER.x, Y + .3, LEVER.z); const leverArm = thing(T.leverArm(), LEVER.x, Y + 1.14, LEVER.z, 0, scene, false), pull = glide(0, 3, v => { leverArm.rotation.z = -.55 + 1.1 * Math.sin(Math.PI * v); });
   const cart = (() => { const parts = [P(bar(-1.08, 1.08, CART - .08, CART, -.86, .86), WOOD[1], false), P(bar(-.9, .9, .26, CART - .08, -.78, -.66, 'yY'), IRON[0], false), P(bar(-.9, .9, .26, CART - .08, .66, .78, 'yY'), IRON[0], false)];
@@ -151,14 +160,23 @@ export function createDeck(kit) {
     put(parts, X3, Y, 0); shade.box(X3 - w / 2, X3 + w / 2, z0, z0 + 3 * tread, Y, Y + .5); solids.push(gateBox); }
   const gate = thing([P(bar(0, LADDER.w - .12, .08, .95, -.03, .03), RED, false), P(bar(0, LADDER.w - .12, .95, 1.03, -.045, .045), CREAM, false)], X3 - LADDER.w / 2 + .06, Y + FLOOR, LADDER.z0, 0, scene, false), swing = glide(0, 2.6, v => { gate.rotation.y = -1.75 * ease(v); });
   { const { x, z, long } = BENCH; put([P(bar(-.24, .24, .4, .47, -long / 2, long / 2), WOOD[2]), P(bar(-.3, -.22, .47, .98, -long / 2, long / 2), WOOD[1]), ...[-1, 1].flatMap(s => [P(bar(-.28, .22, 0, .4, s * (long / 2 - .12) - .05, s * (long / 2 - .12) + .05, 'y'), IRON[1], false)])], x, Y, z); solids.push(box(x - .3, x + .24, z - long / 2, z + long / 2, Y, Y + .5, hide)); shade.box(x - .3, x + .24, z - long / 2, z + long / 2, Y, Y + .8); }
-  { const x0 = PLACE(3) - 1.3, x1 = PLACE(1) + 1.3, z0 = -.7, z1 = 4.3, w = x1 - x0, h = z1 - z0;
-    game.writing({ at: { x: (x0 + x1) / 2, y: Y + .02, z: (z0 + z1) / 2 }, face: 'up', look: Math.PI, w, h, worn: .22, draw(pen) {
-      for (let n = 1; n <= 3; n++) { const x = PLACE(n) - x0; pen.text(String(n), x, 3.55 - z0, { size: 1.9, ink: C.white }); pen.line([[x, (n === 3 ? LADDER.z0 + 1.35 : 0) - z0], [x, 2.7 - z0]], { line: .13, ink: C.white }); if (n < 3) pen.line([[x - .8, -z0], [x + .8, -z0]], { line: .13, ink: C.white }); }
-    } }); }
+  const paint = (x0, x1, z0, z1, draw) => game.writing({ at: { x: (x0 + x1) / 2, y: Y + .02, z: (z0 + z1) / 2 }, face: 'up', look: Math.PI, w: x1 - x0, h: z1 - z0, worn: .2, draw });
+  { const x0 = PLACE(3) - 1.3, z0 = -.3, foot = 3.2;
+    paint(x0, PLACE(1) + 1.3, z0, 4.4, pen => {
+      for (let n = 1; n <= 3; n++) { const x = PLACE(n) - x0; pen.text(String(n), x, foot - z0, { size: 2.7, ink: C.white }); pen.line([[x, (n === 3 ? LADDER.z0 + 1.3 : 0) - z0], [x, foot - 1.1 - z0]], { line: .15, ink: C.white }); if (n < 3) pen.line([[x - .85, -z0], [x + .85, -z0]], { line: .15, ink: C.white }); }
+    }); }
+  /* each drawing has the name of the lamp that it lights */
+  for (const [text, x, z, w] of [[LAMPS.balance.text, -67.7, 8.9, 3.3], [LAMPS.stairs.text, -69.9, 13.6, 2.2]]) paint(x - w / 2, x + w / 2, z - .45, z + .45, pen => pen.text(text, w / 2, .45, { size: 1, wide: w - .1, ink: C.white }));
+  /* the board of the ladder leans like a desk beside its drawing, so low that one sees the three places over it */
+  const RULE = { x: -65, y: Y + 1, z: 14.95, face: 0, w: 4, h: 1, tilt: .7 };
+  { const { x, y, z, w, h, tilt } = RULE, up = y - Y, lean = pose(0, up, 0, 0, 1, -tilt), flat = (...a) => placed(bar(...a), lean);
+    put([P(flat(-w / 2 - .1, w / 2 + .1, -h / 2 - .1, h / 2 + .1, -.1, -.01), C.blue), P(flat(-w / 2 - .14, w / 2 + .14, -h / 2 - .16, -h / 2 - .1, -.12, .06), WOOD[2], false),
+      ...[-1, 1].flatMap(s => { const a = s * (w / 2 - .45); return [P(bar(a - .07, a + .07, 0, up - .02, -.2, -.06, 'yY'), IRON[1]), P(bar(a - .08, a + .08, 0, .08, -.5, .3, 'y'), IRON[0], false), P(strut([a, .06, .22], [a, up - .3, -.02], .09), IRON[0], false)]; })], x, Y, z);
+    solids.push(box(x - w / 2 - .1, x + w / 2 + .1, z - .4, z + .35, Y, Y + 1.3, hide)); shade.box(x - w / 2, x + w / 2, z - .35, z + .35, Y, Y + 1.2); }
 
   /* ---------- What hangs: every cabin is one shape and every weight another, so they cost their triangles once ---------- */
-  const first = {}, spare = { a: [], b: [] }, FEET = { a: FLOOR, b: IRON_LOW }, HEAD = { a: CAB.top, b: IRON_TOP };
-  const make = kind => { const g = first[kind] ? first[kind].clone() : (first[kind] = thing(kind === 'a' ? cabin() : weight(), 0, Y, 0, 0, scene, false)); scene.add(g); return { kind, g, s: 0, x: 0 }; };
+  const first = {}, spare = { a: [], b: [] }, FEET = { a: FLOOR, b: IRON_LOW }, HEAD = { a: PLATE.a + PLATE.size + .2, b: PLATE.b + PLATE.size + .2 };
+  const make = kind => { const g = first[kind] ? first[kind].clone() : (first[kind] = thing(kind === 'a' ? cabin() : weight(), 0, Y, 0, 0, scene, false)); g.name = `rope ${kind}`; scene.add(g); return { kind, g, s: 0, x: 0 }; };
   const take = kind => { const t = spare[kind].pop() ?? make(kind); t.g.visible = true; return t; }, free = t => { t.g.visible = false; spare[t.kind].push(t); };
   const stand = (t, x, z, up = 0) => { t.x = x; t.g.position.set(x, Y + CART + up, z); t.line = null; };
   let hung = [], row = '', gone = 0, sag = { d: 0, p: .5 }, turned = 0, wobble = 0, away = false, jobs = [], lines = [], carried = null;
@@ -183,7 +201,7 @@ export function createDeck(kit) {
   }
 
   /* ---------- What is solid under the rope: a thing that hangs still over the planks, and the cabin at the ladder, into which one walks ---------- */
-  const under = Array.from({ length: 7 }, (_, i) => ({ a: box(PLACE(i + 1) - CAB.x, PLACE(i + 1) + CAB.x, -CAB.z, CAB.z, Y + .1, Y + 3, hide), b: box(PLACE(i + 1) - .55, PLACE(i + 1) + .55, -.55, .55, Y + .1, Y + 2.2, hide), on: null }));
+  const under = Array.from({ length: 7 }, (_, i) => ({ a: box(PLACE(i + 1) - CAB.x, PLACE(i + 1) + CAB.x, -CAB.z, CAB.z, Y + .1, Y + 3.2, hide), b: box(PLACE(i + 1) - .55, PLACE(i + 1) + .55, -.55, .55, Y + 1, Y + 4, hide), on: null }));
   const walls = [[-CAB.x, CAB.x, -CAB.z, CAB.z, -.14, 0, { surface: 'wood' }], [-CAB.x, CAB.x, -CAB.z - .04, -CAB.z + .06, 0, 2, hide], [-CAB.x - .04, -CAB.x + .06, -CAB.z, CAB.z, 0, 2, hide], [CAB.x - .06, CAB.x + .04, -CAB.z, CAB.z, 0, 2, hide], [-CAB.x, -CAB.door, CAB.z - .06, CAB.z + .04, 0, 2, hide], [CAB.door, CAB.x, CAB.z - .06, CAB.z + .04, 0, 2, hide], [-CAB.x + .06, -CAB.x + .5, -CAB.z, CAB.z, 0, .47, hide]].map(w => ({ w, s: box(0, 1, 0, 1, 0, 1, w[6]) }));
   const sill = box(X3 - CAB.door, X3 + CAB.door, CAB.z - .25, LADDER.z0 + .1, Y, Y + FLOOR, { surface: 'wood' });   /* half a step in the doorway of a cabin that hangs low */
   let inside = false, cabAt = {};
@@ -203,7 +221,9 @@ export function createDeck(kit) {
   /** After everything that moved: what is solid, how the rope hangs, and whether the wheel creaks. */
   function settle(quiet) {
     hung.forEach((t, i) => hangAt(t, restS(i)));
-    const bs = hung.filter(t => t.kind === 'b').length, ok = row === 'b'.repeat(bs) + 'a'.repeat(bs), mass = hung.reduce((m, t) => m + (t.kind === 'b' ? 4 : 1), 0), mid = hung.reduce((m, t, i) => m + (t.kind === 'b' ? 4 : 1) * (WHEEL.x - PLACE(hung.length - i)), 0) / (mass || 1) / span;
+    const n = hung.length, bs = hung.filter(t => t.kind === 'b').length, ok = row === 'b'.repeat(bs) + 'a'.repeat(bs);
+    /* it gives way in the middle of whatever is too much there, or of the whole row if only the order is wrong */
+    const many = hung.map((t, i) => [t.kind, WHEEL.x - PLACE(n - i)]).filter(([kind]) => bs * 2 === n || kind === (bs * 2 > n ? 'b' : 'a')), mid = many.reduce((sum, [, x]) => sum + x, 0) / (many.length || 1) / span;
     if (!ok) hangs.p.set(clamp(mid, .12, .88), quiet || sag.d < .02); hangs.d.set(ok || gone ? 0 : SAG, quiet);
     if (!quiet && rope.balances !== ok) heard(ok ? 'taut' : 'creak', { x: WHEEL.x, y: ROPE, z: WHEEL.z }); if (!quiet && !ok) wobble = 1;
     rope.balances = ok; dirty = true;
@@ -243,33 +263,39 @@ export function createDeck(kit) {
   /** Everything that waits is there at once. */
   function flush() { for (const j of jobs.splice(0)) { if (!j.begun) j.begin(); j.show(1); j.end(); j.done(true); } swing.set(swing.to, true); settle(true); cart.set(HOME); for (const k of 'ab') stand(sh(k).ready, sh(k).x, HOME); ladder(); }
 
+  /* The one picture for a wide screen, for a phone on its side (lower: the goal takes more of it) and for one that is held upright */
+  const seen = (x, z, pitch, far, across) => ({ from: { x, y: Y + 1 + far * Math.sin(pitch), z: z + far * Math.cos(pitch) }, at: { x, y: Y + 1, z }, ...across && { across } }), VIEWS = { wide: seen(-65.5, 4, .63, 21.4), low: seen(-65.5, 3.5, .63, 22.8), upright: seen(-67.3, 2.6, .8, 24, 21.6) };
   const rope = {
     get row() { return row; }, get gone() { return gone; }, balances: true, seat, seat2, floor,
-    put(word = '') { flush(); for (const t of hung) free(t); row = [...String(word)].filter(c => c === 'a' || c === 'b').slice(-MOST).join(''); hung = [...row].map(take); flush(); return rope; },
+    get busy() { return jobs.length > 0; },
+    put(word = '') { flush(); gone = 0; for (const t of hung) free(t); row = [...String(word)].filter(c => c === 'a' || c === 'b').slice(-MOST).join(''); hung = [...row].map(take); flush(); return rope; },
     hang(kind, o) { if (kind !== 'a' && kind !== 'b' || row.length >= MOST) return Promise.resolve(false); row += kind; return queue(JOBS.hang(kind), o); },
     off(o) { if (!row) return Promise.resolve(false); row = row.slice(0, -1); return queue(JOBS.off(), o); },
     at: n => ({ x: PLACE(n), y: Y + 1.7, z: 0 }),
     leave(k, { now, secs = 20, fast } = {}) { return queue(JOBS.leave(clamp(k), secs), { now, fast }); },
     door(open) { rope.open = !!open; return rope; }, open: false,
-    vehicle() { const g = new THREE.Group(), t = take('a'), body = t.g.clone(), m = new THREE.Mesh(new THREE.BoxGeometry(.07, HANG - CAB.top, .07), ropes.material); m.position.y = (HANG + CAB.top) / 2; body.position.set(0, 0, 0); body.rotation.y = Math.PI / 2; body.add(m); g.add(body); free(t); return g; },
+    vehicle() { const g = new THREE.Group(), t = take('a'), body = t.g.clone(), m = new THREE.Mesh(new THREE.BoxGeometry(.07, HANG - HEAD.a, .07), ropes.material); m.position.y = (HANG + HEAD.a) / 2; body.position.set(0, 0, 0); body.rotation.y = Math.PI / 2; body.add(m); g.add(body); free(t); return g; },
     away(yes) { away = !!yes; settle(true); ladder(); return rope; },
-    frame: { from: { x: -65.5, y: Y + 11, z: 21 }, at: { x: -65.5, y: Y + 2, z: 3.4 } }, WAY: { secs: 20, seat: 0, reach: 7.5, up: 1.4, pitch: .12 }
+    get frame() { const { aspect = 16 / 9 } = game.view?.camera ?? {}; return aspect < 1 ? VIEWS.upright : aspect > 1.95 ? VIEWS.low : VIEWS.wide; }
   };
   for (const k of 'ab') refill(k);
   flush();
 
+  /* No post with ΝΑΙ and ΟΧΙ: what each of them says is the lamp over the rope with the same name. */
   const floors = {
-    cargo: { x: -67.4, z: 7.4, y: Y, r: 1.2, discs: [[-70, 7.4], [-64.8, 7.4]], pile: { x: -73.7, z: 7.4, y: Y, face: 0 }, post: { x: -75.1, z: 5.3, face: 0, tall: 2.2 }, poles: {}, frame: { yaw: Math.PI } },
-    stairs: { x: -67.3, z: 11.6, y: Y, r: 1.2, discs: [[-73.6, 11.6], [-69.4, 11.6], [-65.2, 11.6], [-61, 11.6]], pile: null, post: { x: -75.1, z: 9.6, face: 0, tall: 2.2 }, poles: {}, frame: { yaw: Math.PI } }
+    cargo: { x: -67.7, z: 5.9, y: Y, r: 1.5, discs: [[-70.6, 5.9], [-64.8, 5.9]], pile: { x: -74.3, z: 5.9, y: Y, face: 0 }, post: null },
+    stairs: { x: -67.7, z: 11.2, y: Y, r: 1.2, discs: [[-74, 11.2], [-69.8, 11.2], [-65.6, 11.2], [-61.4, 11.2]], pile: null, post: null }
   };
   const N_ = Math.PI, points = {
     stand: { x: X1, y: Y, z: HOME + 2.1, yaw: N_ }, shelfA: sh('a').handle, shelfB: sh('b').handle, unhook: { x: LEVER.x, y: Y + 1.5, z: LEVER.z },
-    mitsos: { x: WHEEL.x - 1.8, y: Y, z: 1.1, yaw: .4 }, crank: { x: WHEEL.x - 1.2, y: Y + 1.04, z: WHEEL.z + 1 }, rule: { x: WHEEL.x - .5, y: Y, z: 3.7, yaw: N_ },
+    mitsos: { x: CRATE.x, y: Y + CRATE.tall, z: CRATE.z, yaw: -.35, on: 'sit', foot: { x: CRATE.x, y: Y, z: CRATE.z + .75, yaw: -.35 } }, crank: { x: WHEEL.x - 1.2, y: Y + 1.04, z: WHEEL.z + 1 }, rule: { x: RULE.x, y: Y, z: RULE.z + 1.35, yaw: N_ },
     ladder: { x: X3, y: Y, z: LADDER.z0 + 3 * LADDER.tread + .7, yaw: N_ }, bell: { x: X3 + .66, y: Y + FLOOR + 1.2, z: 0 }, bench: { x: BENCH.x, y: Y, z: BENCH.z - .35, yaw: BENCH.yaw }, bookWhich: { x: BENCH.x, y: Y + .47, z: BENCH.z + .55 },
-    granny: { deck: { x: X1 - 2.2, y: Y, z: HOME + 3, yaw: N_ + .5 }, rule: { x: WHEEL.x - 2.2, y: Y, z: 4, yaw: N_ - .5 }, ladder: { x: X3 + 1.6, y: Y, z: 2.9, yaw: N_ + .5 } }
+    places: { x: PLACE(2), y: Y, z: 3.2 }, lampDark: { x: SIGN.x1, y: Y, z: SIGN.z }, up: { x: D.x0 + .7, y: Y, z: 1.7 },
+    granny: { deck: { x: X1 + 2.1, y: Y, z: HOME + 2.6, yaw: N_ + .4 }, rule: { x: RULE.x - 2.9, y: Y, z: RULE.z + 1.2, yaw: N_ - .5 }, ladder: { x: X3 + 1.5, y: Y, z: 3.4, yaw: N_ + .5 } }
   };
-  const api = { rope, floors, rule: RULE, lamp(name, on) { const l = LAMPS[name]; if (l) l.glass.visible = l.halo.visible = !!on; return kit.room; },
+  const api = { rope, floors, rule: RULE, lamp(name, on) { const l = LAMPS[name]; if (l) { l.glass.visible = l.halo.visible = !!on; l.word.tint?.(on ? C.glow : DIM); } return kit.room; },
     bell() { ring = 0; heard('bell', points.bell); return kit.room; } };
+  for (const name in LAMPS) api.lamp(name, false);
 
   function update(dt, time, who) {
     const j = jobs[0];
@@ -280,7 +306,7 @@ export function createDeck(kit) {
     } else if (cart.z !== cart.to) cart.set(cart.z + clamp(cart.to - cart.z, -12 * dt, 12 * dt));
     for (const k of 'ab') { const t = sh(k).ready; if (t && t !== carried && t.x !== sh(k).x) stand(t, t.x + clamp(sh(k).x - t.x, -5 * dt, 5 * dt), HOME); }
     const open = rope.open && !jobs.length && gone === 0 && !!atLadder() && !away; if (open !== (swing.to === 1)) { swing.set(open ? 1 : 0); solid(gateBox, !open); heard('gate', points.ladder); }
-    if (wobble > 0) wobble = Math.max(0, wobble - dt * 1.6); wheel.rotation.y = -turned / WHEEL.r + Math.sin(wobble * 19) * wobble * .05;
+    if (wobble > 0) wobble = Math.max(0, wobble - dt * 1.6); wheel.rotation.y = -turned / WHEEL.r + Math.sin(wobble * 19) * wobble * .1;
     if (ring < 3) { ring += dt; bell.rotation.z = Math.sin(ring * 9) * .5 * Math.exp(-ring * 1.3); }
     if (dirty) { if (!jobs.length) hung.forEach((t, i) => hangAt(t, restS(i))); ladder(); lines = [...hung, carried].map(t => t?.line); draw(); }
     shut(who);
