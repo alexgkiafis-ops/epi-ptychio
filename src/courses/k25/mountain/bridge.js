@@ -16,8 +16,8 @@
      word                          the letters that stand, as one walks from our bank: 'aaadddbbb'
      clear({ fast, over })         the crane takes every stone back to the heap, and one S comes down over the opening. over: 'one' (places 0 to 8, if nobody says) or 'both' (0 to 12)
      step(step, { fast, spare })   one replacement, as check.js gives it: { sign, space: [from, to], lay: [{ letter, place }…], boards: [{ sign, space }…], over }. The board of this sign over this
-                                   space goes up, the crane sets the stones one by one, the new boards come down. A stone whose place is taken, or outside 0 to 12, or null, and every stone of
-                                   a step with `over`, is heaped on the middle of the space. spare: the a of place 2 is not set, it is left for the stone on the stuck hook (crane.down)
+                                   space goes up, the crane sets the stones one by one, the new boards come down. A stone whose place is taken lies on top of what is there (`over`), and one
+                                   that has no place at all comes on the middle of the space. spare: the a of place 2 is not set, it is left for the stone on the stuck hook (crane.down)
      fall({ how, places })         how a wrong bridge ends. 'drop' these stones have no mate: each tips over and falls into the water · 'lean' these lean as one, slowly, and go · 'air' these
                                    drop as one piece · 'turned' these hang on the wrong end and slide off · 'pile' whatever was heaped up slides off to both sides, with these · 'gap' 'stands'
                                    nothing falls. Without places: every stone that stands. What fell is gone
@@ -65,10 +65,10 @@ function quad(tri, P, n, UV = [[0, 0], [1, 0], [1, 1], [0, 1]]) {
   if (back) { tri(v(0), v(2), v(1)); tri(v(0), v(3), v(2)); } else { tri(v(0), v(1), v(2)); tri(v(0), v(2), v(3)); }
 }
 /** A stone as it is cut for its place. dir: where its foot is (footOf). e: how high the edge at its foot lies. Its own measures: x from the middle of its place, y and z those of the world.
-    nth: a flat one is the so many-th of its arch, and where it belongs its belly is that of the arch.
+    loose: it belongs to no arch, its belly runs as its top does. nth: a flat one is the so many-th of its arch, and where it belongs its belly is that of the arch.
     On the ground of Δέσπω (base) it is the same stone, smaller, and it stands on the ground. → { s, lo, hi (its two treads), min, max, size (of its letter), y (the middle of that) } */
-function cutStone(A, dir, e, { w = W, half = HALF, rise = RISE, base = null, nth = null } = {}) {
-  const L = Math.round(e / rise), T = A.levels * RISE - A.crown, side = dir < 0 ? -1 : 1, crown = !dir && nth !== null && L === A.levels;
+function cutStone(A, dir, e, { w = W, half = HALF, rise = RISE, base = null, nth = null, loose = false } = {}) {
+  const L = loose ? A.n : Math.round(e / rise), T = A.levels * RISE - A.crown, side = dir < 0 ? -1 : 1, crown = !dir && nth !== null && L === A.levels;
   const top = u => dir ? e + (u < w / 2 ? rise / 2 : rise) : e, low = u => base !== null ? base : crown ? belly(A, nth * W + u) : !dir ? e - T : L >= 0 && L < A.levels ? belly(A, L * W + u) + e - L * RISE : e - T + rise * u / w;
   const X = u => side * (w / 2 - u), U = dir ? [0, w / 4, w / 2, w * 3 / 4, w] : crown ? [0, w / 2, w] : [0, w], min = Math.min(...U.map(low)), max = top(w), V = y => (y - min) / (max - min);
   const s = shape(tri => {
@@ -175,15 +175,15 @@ export function createBridge(kit) {
   const gslots = Array.from({ length: 6 }, () => ({ body: LB.part(108), marks: LS.part(24), at: new THREE.Vector3(), turn: new THREE.Euler(), used: false })), tops = Array.from({ length: 6 }, () => ({ body: LB.part(108), marks: LS.part(24) }));
   const slots = Array.from({ length: 22 }, (_, i) => ({ i, body: LB.part(108), marks: LS.part(24), used: false, seen: false, lit: false, at: new THREE.Vector3(), turn: new THREE.Euler() }));
   /** A stone is cut: letter, foot, height. It is not seen until something shows it. */
-  const cutFor = (letter, dir, A, e, x) => {
+  const cutFor = (letter, dir, A, e, x, loose = false) => {
     const st = slots.find(s => !s.used); if (!st) return null;
-    const nth = (A.first < 9 ? BANK - x : PIER[0] - x) / W - .5, cut = cutStone(A, dir, e, { nth }); Object.assign(st, { used: true, seen: false, lit: false, his: false, rest: 0, letter, cut, x, home: new THREE.Vector3(x, (cut.min + cut.max) / 2, 0), place: null });
+    const nth = (A.first < 9 ? BANK - x : PIER[0] - x) / W - .5, cut = cutStone(A, dir, e, { nth, loose }); Object.assign(st, { used: true, seen: false, lit: false, his: false, rest: new THREE.Euler(), letter, cut, x, home: new THREE.Vector3(x, (cut.min + cut.max) / 2, 0), place: null });
     st.body.fill([{ s: cut.s, ...shine(letter) }]); st.marks.fill(carve(cut, letter, false)); st.at.copy(st.home); st.turn.set(0, 0, 0); return st;
   };
   const free = st => { if (!st) return; st.used = st.seen = false; st.body.show(false); st.marks.show(false); };
   /** Where a stone is now: its middle at st.at, turned by st.turn round it. */
   const pose1 = st => { const m = I.clone().compose(st.at, q.setFromEuler(st.turn), one).multiply(new THREE.Matrix4().makeTranslation(0, -st.home.y, 0)); st.body.show(st.seen).move(m); st.marks.show(st.seen).move(m); };
-  const home = st => { st.at.copy(st.home); st.turn.set(0, 0, st.rest ?? 0); st.seen = true; pose1(st); };
+  const home = st => { st.at.copy(st.home); st.turn.copy(st.rest); st.seen = true; pose1(st); };
 
   /* ---------- What stands (the state: it is true at once, and what one sees follows) ---------- */
   const stand = Array(PLACES).fill(null), heaped = [], boards = [], treads = Array(PLACES).fill(null);
@@ -200,8 +200,11 @@ export function createBridge(kit) {
   /** A stone for this place, in the state. */
   const setStone = (letter, p) => { const dir = footOf(letter, p), st = cutFor(letter, dir, archOf(p), footAt(p, dir), mid(p)); if (!st) return null; st.place = p; stand[p] = st; walkable(p, true); return st; };
   const takeStone = p => { const st = stand[p]; if (!st) return null; stand[p] = null; walkable(p, false); return st; };
-  /** One for the heap on the middle of a space: it lies on whatever is highest there. */
-  const heapStone = (letter, [from, to]) => { const m = clamp(Math.floor((from + to - 1) / 2) + (heaped.length % 2 ? 1 : 0) * (to - from > 1 ? 1 : 0), 0, PLACES - 1), A = archOf(m), under = Math.max(0, stand[m]?.cut.hi ?? 0, ...heaped.filter(h => Math.abs(h.x - mid(m)) < .1).map(h => h.home.y + (h.cut.max - h.cut.min) / 2)), st = cutFor(letter, 0, A, under + (A.levels * RISE - A.crown) + .02, mid(m)); if (st) { st.at.copy(st.home); st.turn.set(0, 0, (heaped.length % 3 - 1) * .05); st.rest = st.turn.z; heaped.push(st); } return st; };
+  /** One more where one stands already: it lies on whatever is highest there, as it came. */
+  const heapStone = (letter, p) => {
+    const A = archOf(p), dir = footOf(letter, p), n = heaped.length, under = Math.max(0, stand[p]?.cut.hi ?? 0, ...heaped.filter(h => h.over === p).map(h => h.cut.max)), st = cutFor(letter, dir, A, under + A.levels * RISE - A.crown + .03, mid(p), true); if (!st) return null;
+    st.over = p; st.home.x += (n % 3 - 1) * .14; st.home.z = (n % 2 ? .3 : -.24); st.rest.set(0, (n * 2 % 5 - 2) * .06, (n % 2 ? -1 : 1) * .045); heaped.push(st); return st;
+  };
 
   /* ---------- The boards S D X Y: a plank on two ropes, as wide as the places that are empty, in the plane of the north face. They hang on a cable that goes from the mast of the crane to a mast on
      the far bank. The row of Δέσπω has its own line, in its own frame ---------- */
@@ -288,7 +291,7 @@ export function createBridge(kit) {
 
   /** What one sees, as the state has it: every stone at home, every board hung, the hooks at rest. */
   const snap = () => {
-    for (const st of slots) if (st.used) { if (st === old.stone) continue; if (stand.includes(st) || heaped.includes(st)) { st.at.copy(st.home); st.turn.set(0, 0, st.rest ?? 0); st.seen = true; pose1(st); } else free(st); }
+    for (const st of slots) if (st.used) { if (st === old.stone) continue; if (stand.includes(st) || heaped.includes(st)) home(st); else free(st); }
     for (const sl of plankSlots) if (sl.used && sl.line === LINE) { if (boards.includes(sl)) plankAt(sl); else unhang(sl); }
     if (!held && old.stone) { free(old.stone); old.stone = null; }
     Object.assign(cr, PARK, { sway: 0, load: null }); old.y = OLD.high; old.th = OLD.rest; showCrane();
@@ -298,6 +301,7 @@ export function createBridge(kit) {
   /* ---------- room.bridge ---------- */
   const bridge = {
     get word() { return stand.map(st => st?.letter ?? '').join(''); },
+    get boards() { return boards.map(({ sign, from, to }) => ({ sign, space: [from, to] })); },
     put(form, { over } = {}) {
       begin(work, () => {});
       for (let p = 0; p < PLACES; p++) free(takeStone(p)); for (const st of heaped.splice(0)) free(st); for (const sl of boards.splice(0)) unhang(sl);
@@ -319,11 +323,14 @@ export function createBridge(kit) {
       if (going.length) { await reach(PARK, .3, quick); if (me !== work.turn) return; }
       if (sl) await plankGo(work, sl, true, quick);
     },
-    async step({ sign, space = [0, 9], lay = [], boards: next = [], over } = {}, { fast, spare } = {}) {
+    async step({ sign, space = [0, 9], lay = [], boards: next = [] } = {}, { fast, spare } = {}) {
       const quick = quickly(fast), me = begin(work, snap), up = boards.filter(s => s.sign === sign && s.from === space[0] && s.to === space[1]).slice(0, 1), set = [], down = [];
       if (!up.length && sign) { const any = boards.find(s => s.sign === sign); if (any) up.push(any); }
       for (const s of up) boards.splice(boards.indexOf(s), 1);
-      for (const { letter, place } of lay) { if (!'abcd'.includes(letter)) continue; const fits = !over && Number.isInteger(place) && place >= 0 && place < PLACES && !stand[place]; if (fits && spare && place === 2 && letter === 'a' && old.stone) continue; const st = fits ? setStone(letter, place) : heapStone(letter, space); if (st) set.push(st); }
+      for (const { letter, place } of lay) {
+        if (!'abcd'.includes(letter)) continue; const p = Number.isInteger(place) && place >= 0 && place < PLACES ? place : clamp(Math.floor((space[0] + space[1]) / 2), 0, PLACES - 1);
+        if (spare && p === 2 && letter === 'a' && old.stone && !stand[2]) continue; const st = stand[p] ? heapStone(letter, p) : setStone(letter, p); if (st) set.push(st);
+      }
       for (const { sign: s, space: [from, to] } of next) { const sl = hang(LINE, s, from, to); if (sl) { boards.push(sl); down.push(sl); } }
       await Promise.all(up.map(s => plankGo(work, s, false, quick))); if (me !== work.turn) return; up.forEach(unhang);
       for (const st of set) { await fetch(st, me, quick); if (me !== work.turn) return; }
@@ -333,8 +340,8 @@ export function createBridge(kit) {
     async fall({ how = 'stands', places } = {}, { fast } = {}) {
       const quick = quickly(fast), me = begin(work, snap), list = (places ?? (how === 'pile' ? [] : stand.map((_, p) => p))).map(p => stand[p]).filter(Boolean), pile = how === 'pile' ? heaped.splice(0) : [];
       if (how === 'gap' || how === 'stands' || !(list.length + pile.length)) { if (how === 'gap') for (let p = 1; p < PLACES; p++) if (!stand[p] !== !stand[p - 1] && archOf(p) === archOf(p - 1)) dustAt(east(p), .2, 0, .2, 4); return wait(work, .5, quick); }
-      const g = 13, wet = new Set(), drop = (st, t, vx = 0, vz = 0, spin = [0, 0]) => { const y = st.y0 - g * t * t / 2; st.at.set(st.x0 + vx * t, y, st.z0 + vz * t); st.turn.set(st.r0[0] + spin[0] * t, 0, st.r0[1] + spin[1] * t); if (y < SEA + .3 && !wet.has(st)) { wet.add(st); splashAt(st.at.x, st.at.z); } st.seen = y > SEA - 1.6; pose1(st); };
-      const mark = st => { st.x0 = st.at.x; st.y0 = st.at.y; st.z0 = st.at.z; st.r0 = [st.turn.x, st.turn.z]; }, keeps = p => stand[p] && !list.includes(stand[p]), free1 = st => st.place > 8 ? (keeps(st.place + 1) || st.place === 12 ? 1 : -1) : keeps(st.place - 1) || st.place === 0 ? -1 : keeps(st.place + 1) || st.place === 8 ? 1 : st.place < 4.5 ? -1 : 1, ways = new Map(list.map(st => [st, free1(st)]));
+      const g = 13, wet = new Set(), drop = (st, t, vx = 0, vz = 0, spin = [0, 0]) => { const y = st.y0 - g * t * t / 2; st.at.set(st.x0 + vx * t, y, st.z0 + vz * t); st.turn.set(st.r0[0] + spin[0] * t, st.r0[1], st.r0[2] + spin[1] * t); if (y < SEA + .3 && !wet.has(st)) { wet.add(st); splashAt(st.at.x, st.at.z); } st.seen = y > SEA - 1.6; pose1(st); };
+      const mark = st => { st.x0 = st.at.x; st.y0 = st.at.y; st.z0 = st.at.z; st.r0 = [st.turn.x, st.turn.y, st.turn.z]; }, keeps = p => stand[p] && !list.includes(stand[p]), free1 = st => st.place > 8 ? (keeps(st.place + 1) || st.place === 12 ? 1 : -1) : keeps(st.place - 1) || st.place === 0 ? -1 : keeps(st.place + 1) || st.place === 8 ? 1 : st.place < 4.5 ? -1 : 1, ways = new Map(list.map(st => [st, free1(st)]));
       for (const st of list) takeStone(st.place);
       /* about a point of the picture x–y: a stone turned by `a` round (px, py) */
       const about = (st, px, py, a) => { const dx = st.home.x - px, dy = st.home.y - py; st.at.set(px + dx * Math.cos(a) - dy * Math.sin(a), py + dx * Math.sin(a) + dy * Math.cos(a), 0); st.turn.set(0, 0, a); pose1(st); };
@@ -360,7 +367,7 @@ export function createBridge(kit) {
       } else {
         /* the heap lets go: one to the north, one to the south, from the top down, and what stood under it goes with it */
         const all = [...pile.reverse(), ...list]; all.forEach(mark); heard('rumble', { x: all[0].home.x, y: 2, z: 0 });
-        await tween(work, t1 + .9, k => all.forEach((st, i) => { const t = Math.max(0, k * (t1 + .9) - i * .07), s = i % 2 ? 1 : -1, out = Math.min(1, t / .5); st.at.set(st.x0, st.y0, st.z0 + s * 2.6 * out * out); st.turn.set(s * .9 * out * out, 0, st.r0[1]); if (t > .5) { const u = t - .5, y = st.y0 - g * u * u / 2; st.at.set(st.x0, y, st.z0 + s * (2.6 + 3.2 * u)); st.turn.x = s * (.9 + 2 * u); if (y < SEA + .3 && !wet.has(st)) { wet.add(st); splashAt(st.at.x, st.at.z); } st.seen = y > SEA - 1.6; } pose1(st); }), quick);
+        await tween(work, t1 + .9, k => all.forEach((st, i) => { const t = Math.max(0, k * (t1 + .9) - i * .07), s = i % 2 ? 1 : -1, out = Math.min(1, t / .5); st.at.set(st.x0, st.y0, st.z0 + s * 2.6 * out * out); st.turn.set(s * .9 * out * out, st.r0[1], st.r0[2]); if (t > .5) { const u = t - .5, y = st.y0 - g * u * u / 2; st.at.set(st.x0, y, st.z0 + s * (2.6 + 3.2 * u)); st.turn.x = s * (.9 + 2 * u); if (y < SEA + .3 && !wet.has(st)) { wet.add(st); splashAt(st.at.x, st.at.z); } st.seen = y > SEA - 1.6; } pose1(st); }), quick);
       }
       if (me !== work.turn) return; for (const st of [...list, ...pile]) free(st);
     },
