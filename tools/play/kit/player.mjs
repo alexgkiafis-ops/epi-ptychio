@@ -142,7 +142,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
         if (++moves > 5) throw new Stop(`the place moved him away from «${goal}» again and again, the last time to ${r1(b.x)}, ${r1(b.z)}`);
         await kit('mark'); continue;
       }
-      if (r.how === 'there') return { ...b, length };
+      if (r.how === 'there' || b.spot && b.spot === goal) return { ...b, length };   /* whoever keeps him off, but answers already, is reached */
       if (r.how === 'stuck') {
         why = `stuck at ${r1(b.x)}, ${r1(b.z)}, ${r.leaning.length ? `against ${r.leaning.map(l => `«${l}»`).join(' and ')}` : 'although nothing solid touches the pigeon (is it frozen, or does a panel take the keys?)'}`;
         bad.push({ x: at.x, z: at.z, r: Math.max(.1, Math.min(.4, Math.hypot(at.x - b.x, at.z - b.z) - .02)) });

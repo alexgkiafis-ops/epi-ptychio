@@ -176,7 +176,7 @@ export function route(world, from, goal, { avoid = [], most = MOST } = {}) {
     if (!end) { again(); end = spread(2, leaps); }
   }
   if (!end && best && best.away <= goal.enough) end = best;
-  if (!end && places.size >= most) return { legs: null, why: `looked at ${most} squares without finding a way: is there a wall round this place, or can you walk away for ever?`, nearest: { x: r1(best.x), z: r1(best.z), away: r1(best.away) }, solids: [] };
+  if (!end && places.size >= most) return { legs: null, why: `looked at ${most} squares without finding a way: is there a wall round this place, or can you walk away for ever?`, nearest: { x: r1(best.x), z: r1(best.z), away: r1(best.away) }, solids: reasons(world, best, goal, tight).solids ?? [] };   /* solids: in an open field too it may be somebody who stands there */
   if (!end) return { legs: null, ...reasons(world, best, goal, tight) };
   const legs = corners(end, f, from, goal);
   let length = 0;
