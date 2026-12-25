@@ -204,13 +204,13 @@ test('the pile that is built here: weights fall in, go out at the top, and end w
 });
 
 /* ---------- Walked: the station ---------- */
-/** The yard of the station with the real pigeon in it. */
-async function yard(o = {}) {
+/** The yard of the station with the real pigeon in it. spawn: where he is at first. */
+async function yard({ spawn, ...o } = {}) {
   const s = sacks(), log = []; let m = null; const make = o.machine ?? STATION;
   const g = await enter({ async createPlace(game) {
     const scene = new Scene();
     m = createStacker(game, make, { pile: s.pile, legend: true, ...o, on: Object.fromEntries(LISTEN.map(k => [k, (...e) => { log.push([k, ...e]); o.hears?.[k]?.(...e); }])) }); scene.add(m.group);
-    return { scene, spots: m.spots, spawn: { x: 3, z: 7, yaw: Math.PI }, world: { solids: m.solids, surface: () => 'stone' }, update(dt, time, who) { m.update(dt, time, who); } };
+    return { scene, spots: m.spots, spawn: { x: 3, z: 7, yaw: Math.PI, ...spawn }, world: { solids: m.solids, surface: () => 'stone' }, update(dt, time, who) { m.update(dt, time, who); } };
   } }, { name: 'k25/yard' });
   const f = { g, s, m, log, hero: g.hero, told: (...n) => log.filter(e => n.includes(e[0])), last: k => log.findLast(e => e[0] === k)?.[1],
     /** Off his disc in this direction, until an arrow has him. off: and until he is somewhere again. */
@@ -235,6 +235,45 @@ test('the station as in the script: three down, two loaded, ΟΧΙ, the last one
   f.log.length = 0; await f.off(LOOP); assert.deepEqual([f.last('wrong').kind, f.last('wrong').top, f.last('wrong').arrow.i, m.reading.word], ['stack', null, 2, 'aaabbb']); assert.ok(s.calls.some(c => c[0] === 'shake'));
   const a = m.where({ arrow: 0 }); f.log.length = 0; await f.g.go(a.x, a.z, { near: .3 }); await f.g.run(1); assert.equal(f.told('wrong').findLast(e => e[1].arrow)?.[1].kind, 'away'); assert.equal(m.reading.word, 'aaabbb');
   m.rest(); assert.equal(m.reading, null);
+});
+
+test('whoever goes straight to an arrow has begun with it, wherever he comes from: the arrow of the goal stands over a plate, and so does a finger', async () => {
+  const names = f => f.log.map(e => e[0]).filter(k => k !== 'panel');
+  for (const [x, z] of [[6, 7], [0, 7], [-6, 3], [9, -4], [-3, -4]]) {
+    const f = await yard({ spawn: { x, z } }), { m, g } = f, to = async i => { const p = m.where({ arrow: i }), ground = m.spots.find(o => o.ground).ground.pointed(p.x, p.z); assert.deepEqual([ground.x, ground.z], [p.x, p.z]); await g.go(ground.x, ground.z, { near: .3, secs: 6 }); assert.ok(await g.until(() => !m.reading.led && !m.reading.pressed, 3)); await g.run(.2); };
+    m.walk(null).may({ shut: [['q_0', 'b']] }); assert.deepEqual(m.reading.open.map(a => a.i), [0], 'what he may take is known before he stands there'); await to(0); assert.deepEqual(names(f).slice(0, 4), ['ready', 'push', 'press', 'step'], `from ${x} ${z}`); assert.equal(f.told('wrong', 'shut').length, 0);
+    /* And so on to the end, always straight to the plate that comes next: he need not know that there are circles. */
+    for (let i = 0; i < 9 && m.reading.word !== 'aaabbb'; i++) { m.may({ shut: m.reading.word.length < 3 ? [['q_0', 'b']] : [['q_0', 'a']] }); await to(m.reading.open[0].i); } assert.equal(m.reading.word, 'aaabbb', `from ${x} ${z}`); assert.equal(m.end().yes, true);
+  }
+  /* Somebody who comes back: his word goes on from the plate as well as from the disc. */
+  const f = await yard({ spawn: { x: 6.5, z: 7 } }), { m, g, s } = f; m.walk(null, { begun: 'aaabb' }).may({ shut: [['q_0', 'a']] }); await g.push(0, -1, 1.4); await g.run(1.2); assert.deepEqual([m.reading.word, m.reading.at, s.lying], ['aaabbb', 'q_1', []]);
+});
+
+test('a plate that does not go down answers from outside too: not to somebody who only crosses it, but to everybody who stays', async () => {
+  const cross = async (f, i, dx, dz) => { const p = f.m.where({ arrow: i }); f.g.stand(p.x - dx * 1.6, p.z - dz * 1.6); await f.g.run(.1); f.log.length = 0; await f.g.push(dx, dz, .9); assert.ok(Math.hypot(f.hero.x - p.x, f.hero.z - p.z) > 1.2, 'he is past it'); await f.g.run(.1); }, stay = async (f, i) => { const p = f.m.where({ arrow: i }); f.g.stand(p.x, p.z + 1.5); await f.g.run(.1); f.log.length = 0; assert.ok(await f.g.go(p.x, p.z, { near: .25 })); await f.g.run(1.6); return f.log.map(e => e[0]).filter(k => k !== 'panel'); };
+  const f = await yard(), { m } = f, shut = [['q_0', 'b']], anew = o => m.walk(null, o).may({ shut });
+  anew(); await cross(f, 1, 0, 1); await cross(f, 2, 1, 0); assert.deepEqual([f.told('shut', 'wrong', 'ready').length, m.reading.ready], [0, false]);
+  anew(); assert.deepEqual(await stay(f, 1), ['ready', 'shut']); assert.deepEqual([m.over, f.last('shut').arrow.i], ['q_0', 1], 'and he stands where it begins');
+  anew(); assert.deepEqual(await stay(f, 2), ['wrong']); assert.deepEqual([f.last('wrong').kind, f.last('wrong').arrow.i, m.reading.ready], ['away', 2, false], 'this one does not leave his circle');
+  anew({ begun: 'aaabbb' }); assert.deepEqual(await stay(f, 2), ['ready', 'wrong', ]); assert.deepEqual([f.last('wrong').kind, f.last('wrong').top], ['stack', null]);
+  /* And every time he comes again, but only once as long as he stands there. */
+  anew(); for (const n of [1, 2]) assert.deepEqual(await stay(f, 2), ['wrong'], `time ${n}`); f.log.length = 0; await f.g.run(3); assert.deepEqual(f.log, []);
+  /* On the other circle he is told nothing before he has begun: his own blinks. */
+  anew(); await f.on('q_1'); assert.deepEqual([f.told('wrong').length, m.reading.ready], [0, false]);
+});
+
+test('a plate on which the walk finds him takes him when he stays there, not at once', async () => {
+  const f = await yard(), { m, g } = f, p = m.where({ arrow: 0 }); assert.ok(await g.go(p.x, p.z, { near: .2 })); m.walk(null); await g.run(.5); assert.deepEqual(f.told('ready', 'press'), []); await g.run(1.5); assert.deepEqual(f.told('ready', 'press', 'step').map(e => e[0]), ['ready', 'press', 'step']);
+  /* If he steps down and up again it has him there and then. */
+  m.rest(); g.stand(p.x, p.z); await g.run(.1); m.walk(null); f.log.length = 0; await g.run(.1); await g.push(0, 1, .4); assert.equal(f.told('ready').length, 0); await g.push(0, -1, .5); assert.equal(f.told('ready').length, 1);
+});
+
+test('after the first one he walks the same arrow again, as he did before: it does not go down, and says so although he does not stop', async () => {
+  const f = await yard(), { m, g } = f; m.walk(null, { begun: 'aaa' }).may({ shut: [['q_0', 'a']] }); await f.on('q_0'); await f.off(EAST); assert.equal(m.reading.word, 'aaab');
+  g.stand(6.5, 0); await g.run(.1); f.log.length = 0; await g.push(-1, 0, 1.7); assert.equal(m.over, 'q_0'); assert.deepEqual(f.told('wrong').map(e => e[1].kind), ['disc'], 'on his way back he only crosses it');
+  g.stand(0, 0); await g.run(.1); f.log.length = 0; await g.push(1, 0, 1.7); assert.deepEqual(f.told('wrong').map(e => [e[1].kind, e[1].arrow?.i]), [['away', 1]]); assert.deepEqual([m.over, m.reading.word, f.s.lying.length], ['q_1', 'aaab', 2]);
+  /* So does the arrow a, and from here none leaves. */
+  g.stand(0, 0); await g.run(.1); f.log.length = 0; await g.push(0, 1, .75); assert.deepEqual(f.told('wrong').map(e => [e[1].kind, e[1].arrow?.read]), [['away', 'a']]);
 });
 
 test('whoever goes straight from one circle to the other is taken along the arrow that is open', async () => {
@@ -262,8 +301,10 @@ test('whoever moves the machine last is the only one who does, also while he is 
   const cut = { rest: m => m.rest(), walk: m => m.walk(null), feed: m => void m.feed('a'), put: m => m.put('aab'), run: m => void m.run('ab') };
   for (const [what, act] of Object.entries(cut)) for (const later of [false, true]) {
     const f = await yard(), { m, s } = f; m.walk(null, { begun: 'a' }); await f.on('q_0'); f.log.length = 0; await f.leave(LOOP); if (later) assert.ok(await f.g.until(() => m.reading.pressed, 2), what);
-    const n = f.told('press').length; act(m); await f.g.run(2.6); assert.equal(f.told('press').length, n, `${what}: nobody reads this arrow any more`); assert.equal(f.told('step').length, 0, what); assert.equal(m.reading?.word ?? '', '');
-    if (what === 'feed') assert.deepEqual([m.fed.word, s.lying], ['a', ['a']]); if (what === 'put') assert.deepEqual([m.fed.word, s.lying, m.lit], ['aab', ['a'], 'q_1']); if (what === 'walk') assert.deepEqual(s.lying, []);
+    const n = f.told('press').length; act(m); await f.g.run(.6); assert.equal(f.told('press').length, n, `${what}: nobody reads this arrow any more`); assert.equal(f.told('step').length, 0, what); assert.equal(m.reading?.word ?? '', ''); if (what === 'walk') assert.deepEqual(s.lying, []);
+    /* The new walk finds him on that plate. There it leaves him alone for a moment: when he stays, it is his choice, and this walk begins like any other. */
+    f.log.length = 0; await f.g.run(2); assert.deepEqual(f.told('ready', 'press', 'step', 'back', 'wrong').map(e => e[0]), what === 'walk' ? ['ready', 'press', 'step'] : [], what);
+    if (what === 'feed') assert.deepEqual([m.fed.word, s.lying], ['a', ['a']]); if (what === 'put') assert.deepEqual([m.fed.word, s.lying, m.lit], ['aab', ['a'], 'q_1']);
     assert.equal(f.hero.doing === 'fly', false); await f.on('q_1'); m.walk(null, { begun: 'aab' }); await f.g.run(.2); assert.equal(m.reading.ready, true, `${what}: and the next walk begins like any other`);
   }
   /* Somebody takes him away before he has arrived: the letter is not read, and the sack goes back to where it came from. */
