@@ -18,7 +18,7 @@
                                free: he can push and be pushed. If somebody pushes him, his motor goes along
        push                    { whom, to, hard, leaves } for line.tell(): the id of the one he pushes now, or 0, where he is by now, has he just knocked him over, or let him go?
        head(id, o) → o         { x, y, z } over his head, for his words. null while he is not to be seen
-       all                     id → { id, name, style, s: { x, y, z, … } how he stands or null, far: m from the player, on: is he drawn, … }
+       all                     id → { id, name, style, s: { x, y, z, … } how he stands or null, far: m from the player, on: is he drawn, low: m that his head is lower because he sits, … }
    */
 import { PIGEON_SCALE, POSES } from '../config.js';
 import { circle, floorAt, move, body as solid } from '../engine/physics.js';
@@ -87,6 +87,7 @@ export function over(a, o) {
 
 export function createOthers({ now = () => performance.now(), body = avatar, bang = () => {} } = {}) {
   const all = new Map();
+  const top = { x: 0, y: 0, z: 0 };
   let place = null, order = [], asked = 0;   /* order: the nearest first */
   const drop = v => { v.reader?.end(); v.a?.free(); all.delete(v.id); order = order.filter(o => o !== v); };
 
@@ -233,7 +234,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
         if (v.reader.on) m.fresh = false;
         v.a.show(m, dt, place.lightAt?.(s.x, s.z) ?? 1);
         v.reader.step(dt, s.reads, m);
-        v.seen = time; drawn.push(s);
+        over(v.a, top); v.low = v.a.low; v.seen = time; drawn.push(s);
       }
       v.on = on;
       if (v.a) { v.a.hide(!on); v.a.shadow.visible = on; }

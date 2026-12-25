@@ -16,7 +16,7 @@
      writing      true while he writes
      over({ id, name, text, at, mine })   his words over his head, for stay(text) ms: a label (labels.js) that asks at(o) for the
                   point in every frame. One for each id, and a new one takes the place of the old. His own carries no name
-     gone(id)     his words over his head go at once
+     gone(id)     his words over his head go at once      speaks(id)   do they stand there?
      scene(yes)   two bars are on the picture: nothing is written and nothing stands over a head meanwhile
      fit()        how many lines fit over the keyboard of a phone is measured again
    }
@@ -129,6 +129,7 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
       if (b.li?.classList.contains('told')) { const i = fresh.indexOf(b.li); if (i >= 0) fresh.splice(i, 1); b.li.classList.remove('told', 'fresh'); }
       b.l.show(false); setTimeout(() => b.l.remove(), 200);   /* it fades first (play.css, «Labels») */
     },
+    speaks: id => heads.has(id),
     scene(yes) { scene = !!yes; if (scene) api.close(false, true); },
     /* A phone lays its keyboard over the lower part of the page and tells how much is left: the lines end above it. */
     fit() {

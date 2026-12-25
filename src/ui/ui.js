@@ -74,7 +74,7 @@
                       buttons, a prompt and a talk box you can press, the other list of controls.
      stick(at, dx, dy)  the thumb on the picture (src/engine/touch.js): at { x, y } is the middle of the stick in the window,
                       dx, dy how far its knob is pushed. at null: nobody holds it, and it goes back to its corner.
-     mates(all)       once a frame: the others in this place, or null. An arrow in the colour of his tie shows where each of them is whom one does not see (mates.js)
+     mates(all)       once a frame: the others in this place, or null. Each has his name over his head, and an arrow in the colour of his tie shows where he is whom one does not see (mates.js)
      chat             the others who play now (chat.js): with(n) how many they are, line({ name, text, mine }) what one of them wrote, open() and
                       close() for the field he writes in, writing, over({ id, name, text, at, mine }) and gone(id) for the words over a head.
                       Their count stands at the top right beside the other signs, with the key /, and under a finger it is the way in.
@@ -238,7 +238,7 @@ export function createUI(root, on) {
   /* The others who play (chat.js). He may write while he plays and nothing lies over the picture. While there is a line to them the page
      carries data-with, and makes room for their count beside the other signs (chat.css). */
   const flock = $('.online'), told = $('.chat');
-  const mates = createMates($('.mates'), { pad: () => pad(), covered: (...b) => covered(...b) });
+  const mates = createMates($('.mates'), { pad: () => pad(), covered: (...b) => covered(...b), speaks: id => chat.speaks(id) });
   const chat = createChat({
     sign: flock, count: flock.querySelector('b'), box: told, list: told.querySelector('.lines'), write: told.querySelector('.write'), field: told.querySelector('input'), left: told.querySelector('output'), send: told.querySelector('.send'),
     label: o => labels.add(o), on: { write: text => on.write?.(text), writes: yes => on.writes?.(yes) }, sound: n => on.sound(n), hands: () => root.dataset.hands, most: () => root.dataset.hands !== 'touch' ? 5 : low.matches || speech.saying ? 2 : 3,
