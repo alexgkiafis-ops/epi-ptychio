@@ -969,7 +969,7 @@ export function createPlace(game) {
       }
       const { near } = sight; s.look(null, { secs: .8 }); await s.wait(.8, k => narrow(near + (1 - near) * soft(k), 1 - soft(k)));
     } finally { narrow(1, 0); }
-  });
+  }, { always: true });
   /* ================ The hill ================ */
   let lens = null, lying = false, chalk = null;   /* chalk: lays the strokes on his eyelids, right before a picture is drawn, when it is known how the camera stands in it */
   const eye = scene.onBeforeRender;

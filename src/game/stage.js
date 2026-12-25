@@ -5,9 +5,10 @@
    belong to one of them at a time, the last that asked for the player. The others go on, but wait for their turn to speak.
    Speaking, filming and walking are done by `crew` (src/main.js), so the tests play scenes in Node.
 
-     play(id, script, { once, free })   A promise of what the script returns. It settles only when the script reaches its end:
+     play(id, script, { once, free, always })   A promise of what the script returns. It settles only when the script reaches its end:
                   what follows `await game.scene(…)` never happens after the player has left. null: it was for once, and has been seen.
-                  once: one time for ever. free: the player keeps walking, without bars. A scene that is already on does not start again.
+                  once: one time for ever. free: the player keeps walking, without bars. always: what one does as often as one likes, as looking through
+                  the telescope: it is as new every time, so E sends on the line and never the whole scene. A scene that is already on does not start again.
      update(dt)   next()   what E does: the rest of the words, then the next line. true if there was something to do
      skip()       a scene that has been seen before: every `await s.…` is over at once, so the world ends up as if it had been watched.
                   A question stops the hurry, because nobody answers in place of the player. true if there was something to skip
@@ -142,9 +143,9 @@ export function createStage(crew) {
   }
 
   return {
-    play(id, script, { once = false, free = false } = {}) {
+    play(id, script, { once = false, free = false, always = false } = {}) {
       if (on.some(c => c.id === id)) return never();
-      const old = !!crew.seen(id);
+      const old = !always && !!crew.seen(id);
       if (once && old) return Promise.resolve(null);
       const c = { id, script, free, old, born: crew.line, line: 0, words: 0, waits: [], shot: null, dead: false, rush: old && on.some(o => o.rush), rushed: 0 };
       if (!c.rush) for (const o of on) o.rush = false;   /* something new inside a skipped scene is worth watching */
