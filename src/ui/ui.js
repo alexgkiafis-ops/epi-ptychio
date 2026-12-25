@@ -78,6 +78,8 @@
      chat             the others who play now (chat.js): with(n) how many they are, line({ name, text, mine }) what one of them wrote, open() and
                       close() for the field he writes in, writing, over({ id, name, text, at, mine }) and gone(id) for the words over a head.
                       Their count stands at the top right beside the other signs, with the key /, and under a finger it is the way in.
+                      Whoever has never written sees the closed field as soon as somebody else plays, and may press it (chat.js, «How he finds it»):
+                      what he knows of it is on.settings.chat, kept with on.set('chat', n). others: how many others play, or null.
                       In the menu he gives himself a name and other feathers (self.js).
    and listens through `on`:
      on.settings      { music 0–1, effects 0–1, mute, lines: 'auto'|'sharp'|'normal'|'low', mouse .2–3, fps }
@@ -160,7 +162,7 @@ export function createUI(root, on) {
       <button class="online" tabindex="-1" hidden>${FLOCK}<b></b><kbd aria-hidden="true">/</kbd></button>
       <div class="chat" hidden>
         <ol class="lines" role="log" aria-live="polite" aria-label="Τι γράφουν οι άλλοι"></ol>
-        <div class="write"><input type="text" maxlength="120" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-label="Γράψε στους άλλους" placeholder="Γράψε στους άλλους"><output aria-hidden="true"></output><kbd aria-hidden="true">Enter</kbd><button class="send" tabindex="-1" aria-label="Στείλε, ή κλείσε αν δεν έγραψες τίποτα">${SEND}${SHUT}</button></div>
+        <div class="write"><input type="text" tabindex="-1" maxlength="120" enterkeyhint="send" autocomplete="off" autocapitalize="sentences" spellcheck="false" aria-label="Γράψε στους άλλους" placeholder="Γράψε στους άλλους"><output aria-hidden="true"></output><kbd class="way" aria-hidden="true">/</kbd><kbd aria-hidden="true">Enter</kbd><button class="send" tabindex="-1" aria-label="Στείλε, ή κλείσε αν δεν έγραψες τίποτα">${SEND}${SHUT}</button></div>
       </div>
       <div class="stick" aria-hidden="true">${BASE}<i class="knob">${KNOB}</i></div>
       <button class="jump" tabindex="-1" aria-label="Άλμα">${JUMP}<b></b></button>
@@ -241,14 +243,14 @@ export function createUI(root, on) {
   const mates = createMates($('.mates'), { pad: () => pad(), covered: (...b) => covered(...b), speaks: id => chat.speaks(id) });
   const chat = createChat({
     sign: flock, count: flock.querySelector('b'), box: told, list: told.querySelector('.lines'), write: told.querySelector('.write'), field: told.querySelector('input'), left: told.querySelector('output'), send: told.querySelector('.send'),
-    label: o => labels.add(o), on: { write: text => on.write?.(text), writes: yes => on.writes?.(yes) }, sound: n => on.sound(n), hands: () => root.dataset.hands, most: () => root.dataset.hands !== 'touch' ? 5 : low.matches || speech.saying ? 2 : 3,
-    can: () => root.dataset.screen === 'play' && !root.hasAttribute('data-bars') && !root.hasAttribute('data-exam') && !notebook.reading && !pages.reading,
+    label: o => labels.add(o), on: { write: text => on.write?.(text), writes: yes => on.writes?.(yes), ask: () => on.chats ? on.chats() : chat.open(), knows: n => on.set?.('chat', n), rests: () => { moved = true; } }, knows: on.settings?.chat, sound: n => on.sound(n), hands: () => root.dataset.hands, most: () => root.dataset.hands !== 'touch' ? 5 : low.matches || speech.saying ? 2 : 3,
+    can: () => root.dataset.screen === 'play' && !root.hasAttribute('data-bars') && !root.hasAttribute('data-exam') && !notebook.reading && !pages.reading, seen: () => !root.hasAttribute('data-lap'),
     mark: n => { root.toggleAttribute('data-with', n !== null); stale = true; hang(); }
   });
   /* On a phone what they write hangs under whatever has the top left corner: the task, a panel, what is said, the slips. Where that ends
      is read from the page after one of them has changed, and never in a frame. */
-  let hung = 0;
-  const hang = () => { hung ||= requestAnimationFrame(() => { hung = 0; if (root.dataset.hands !== 'touch' || !root.hasAttribute('data-with')) return; told.style.setProperty('--free', Math.ceil($('.toasts').getBoundingClientRect().bottom) + 'px'); chat.fit(); }); };
+  let hung = 0, moved = true;   /* moved: the closed field may stand somewhere else now, or not at all */
+  const hang = () => { hung ||= requestAnimationFrame(() => { hung = 0; moved = true; if (root.dataset.hands !== 'touch' || !root.hasAttribute('data-with')) return; told.style.setProperty('--free', Math.ceil($('.toasts').getBoundingClientRect().bottom) + 'px'); chat.fit(); }); };
   new ResizeObserver(hang).observe($('.toasts'));
   /* Esc and a caught mouse: the browser keeps that key for itself and lets the mouse go, and the game takes a mouse that got away for «pause» (lost, in
      src/engine/input.js). While he writes, Esc only puts the field away. So when the mouse goes at that moment, the menu the game asks for in the same breath
@@ -301,7 +303,7 @@ export function createUI(root, on) {
   const shows = [wire(box, on), wire(pause, on)], show = s => shows.forEach(f => f(s)), dress = plumed(pause, on);
   const tick = (set, yes) => { for (const el of root.querySelectorAll(`[data-set=${set}]`)) el.checked = yes; };
   const calm = matchMedia('(prefers-reduced-motion: reduce)'), low = matchMedia('(max-height: 480px)');
-  let shownRate = null, slow = 0, held = false, page = '', stale = true, shownPanel = null, cleared = 0, named = '', penned = false;
+  let shownRate = null, slow = 0, held = false, page = '', stale = true, shownPanel = null, cleared = 0, named = '', penned = false, lowered = 0;
   root.style.setProperty('--stick', STICK + 'px');
   stand.inert = true;
   /* Our own two fonts (signs/make.mjs) are fetched now and not with the first ∈ or the first q_0, which would show in other letters first. */
@@ -329,7 +331,7 @@ export function createUI(root, on) {
   const screen = to => {
     root.dataset.from = root.dataset.screen ?? '';
     root.dataset.screen = to;
-    if (to !== 'play') chat.close();   /* what he had typed waits for him */
+    if (to !== 'play') chat.close(); else chat.met(false);   /* what he had typed waits for him. And the closed field does not draw his eye in the moment he begins, or comes back from a menu */
     sync();
   };
 
@@ -561,6 +563,11 @@ export function createUI(root, on) {
     return [thumb, $('.jump'), $('.halt'), $('.tomekey'), sign, flock, skip, prompt, hand].filter(el => el !== prompt || el.classList.contains('on')).map(el => el.getBoundingClientRect()).filter(r => r.width)
       .map(r => [r.left - CLEAR, r.top - CLEAR, r.right + CLEAR, r.bottom + CLEAR]);
   };
+  /* The closed field of the chat (chat.js): what one of the others wrote does not stand on it, over his head. It is read in the box then, right under the field.
+     Where it is, is read from the page when it has come, gone or moved (moved), and once a second while it is there: a sheet or a panel may have come meanwhile. */
+  const closed = told.querySelector('.write');
+  let looked = 0;
+  const fields = () => { const r = told.classList.contains('rest') && !root.hasAttribute('data-exam') ? closed.getBoundingClientRect() : null; return r?.width && r.height > 8 ? [[r.left - 6, r.top - 6, r.right + 6, r.bottom + 6]] : []; };
   addEventListener('resize', () => { stale = true; low_ = null; hang(); });
   /* The talk box of a phone stands under the panel, and the slips under both, so each has to know how tall the one above it is.
      The browser says so when that changes: nothing is measured by us. Only those who ask are told, not #ui: a custom property
@@ -677,7 +684,8 @@ export function createUI(root, on) {
       const boxes = [row, room.open && card, shownPanel, speech.saying && talk].filter(Boolean).map(e => e.getBoundingClientRect()).filter(b => b.width);
       return boxes.map(b => ({ l: b.left / innerWidth * 2 - 1, r: b.right / innerWidth * 2 - 1, t: 1 - b.top / innerHeight * 2, b: 1 - b.bottom / innerHeight * 2 }));
     },
-    area(text) { const a = $('.area'); a.textContent = text; a.classList.remove('on'); void a.offsetWidth; a.classList.add('on'); news.textContent = text; },
+    /* On a phone on its side the name stands over the stick, where the box of the chat may end: for as long as it is there the box ends over it (chat.css, «low»). */
+    area(text) { const a = $('.area'); a.textContent = text; a.classList.remove('on'); void a.offsetWidth; a.classList.add('on'); news.textContent = text; clearTimeout(lowered); told.classList.add('low'); lowered = later(() => told.classList.remove('low'), 3400); },
 
     ask(line, answers) {
       const list = [...answers ?? []], p = asker.ask(line, answers); stale = true; if (root.dataset.screen === 'menu') speech.hold();
@@ -722,8 +730,10 @@ export function createUI(root, on) {
     label: options => labels.add(options),
     place(camera, width = innerWidth, height = innerHeight, wide = 1, world = null, me = null) {
       if (stale && !held) labels.keep(zones());
+      if (moved || performance.now() - looked > 1000) { moved = false; looked = performance.now(); labels.clear(fields()); }
       labels.place(camera, width, height, wide, world, me);
       mates.place(camera, width, height, world);
+      if (mates.near) chat.met(!speech.saying && !asker.asking);   /* the first time, the closed field draws his eye (chat.js) */
       heights(camera, width, height, me);
       goal.place(camera, width, height, performance.now() / 1000, me);
       voice.place(camera, width, height, performance.now() / 1000, me, world);
