@@ -1,0 +1,13 @@
+FOUND SO FAR (own words, while playing)
+- yard: tap on granny from 5 m: nothing at all, no sign (b/01..07). Near machines a tap walks there. Title says hand = open, talk
+- tap anywhere = nearest prompt. After paying at the tolls a tap on the open passage pays again: word bb (wh1, wh2). Step aside: tap on the passage does nothing in all 3 sizes (bs, bt, wh1, wh2). The same tap worked one step before (bo/04)
+- toll house: arrow over the roof, taps on roof, window, counter do nothing, only the lowest edge (zoom2.png); 390x664 the same, 844x390 roof nothing
+- turnstile: tap on the coin post goes to the bar and pushes (wf, wg); only the foot of the post drops the coin
+- class: woke up, prompt 'Κοιμήσου ξανά' at once: one tap too many on the line = asleep again, back in the village without a goal (cg)
+- first machine: 'Γι αυτό άναψε ΝΑΙ' and the board with ΝΑΙ is under the talk box in 390x664 and 844x390 (we-*/03)
+- 844x390: what a and b mean is off the screen at the tolls and at the turnstile (ua/07, wa-844, we-844); 390x664: the word box lies over it (we-390x664/03)
+- 844x390: toast ΔΙΑΚΡΙΣΗ under the stick (ug/04)
+- double tap on the stick (= run) also skips the line that is being said (g/02)
+- came back before the turnstile: always on the top of the hill, also after the square (ab/02, ac/01)
+- goal on the title and goal after continuing differ (ab, ah, ap)
+- turning the phone with the sheet open: world black 1.6 s (vb/02, vc/02)

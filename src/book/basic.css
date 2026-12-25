@@ -1,0 +1,74 @@
+/* The few rules without which the book does not work: what the drawings are made of, what stands beside what, what is hidden. How the book looks is book.css, which is read before
+   this. The names of the variables are its own, and these stand in where it is not there: a page that can still be read and printed. */
+:where(.vivlio){--ink:#1c1a17;--paper:#fff;--paper-2:#f6f1e3;--soft:#5d5548;--line:#cfc7b8;--rule:#8b7b5d;--sun:#ffc42b;--sun-soft:#fde7a6;--yes:#1c6a35;--no:#a3241a;--yes-soft:#dcebd0;--no-soft:#f6ddd2;--pen:#1d3c96;--door:#1c4391;--cloth:#a3241a;font-family:Commissioner,system-ui,sans-serif;line-height:1.6;color:var(--ink);background:var(--paper)}
+:where(.vivlio .chapter){max-width:44rem;margin:0 auto;padding:1rem}
+.vivlio .signs.long{white-space:normal}
+
+/* ---------- An automaton: the measures of src/ui/drawing.js. --w: how many times the radius of a circle it is wide, so that all of them are drawn at one size where there is room ---------- */
+.vivlio svg.machine{display:block;flex:0 1 auto;width:min(100%,calc(var(--w,10)*1.86em));height:auto;overflow:visible;font-family:Commissioner,system-ui,sans-serif}
+.vivlio .machine :is(circle,path){fill:none;stroke:var(--ink);stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round}
+.vivlio .machine text{text-anchor:middle;fill:var(--ink)}
+.vivlio .machine .name{font-size:54px;font-weight:620;font-style:italic}.vivlio .machine .name .sub{font-size:37px;font-style:normal}
+.vivlio .machine :is(.arrow,.hole) text{font-size:44px;font-weight:700}
+.vivlio .machine .note{font-size:35px;font-weight:600;fill:var(--soft)}
+.vivlio .machine .twice{display:none}.vivlio .machine .final .twice{display:inline}
+.vivlio .machine .rim{fill:var(--paper);transition:fill .15s}.vivlio .machine .open .rim{stroke-dasharray:18 20}
+.vivlio .machine .token{visibility:hidden}.vivlio .machine .token.on{visibility:visible}.vivlio .machine .token circle{fill:var(--sun);stroke:#241a10}
+.vivlio .machine .hole .line{stroke-dasharray:15 17}.vivlio .machine .hole circle{fill:var(--sun);stroke:#241a10}.vivlio .machine .hole .asks{fill:#241a10}
+.vivlio .machine .arrow.lit .line{stroke-width:11}.vivlio .machine .arrow.lit .tip{stroke-width:11}.vivlio .machine .arrow.lit [data-on]{fill:var(--cloth)}
+.vivlio .machine .state.lit .rim{fill:var(--sun-soft)}.vivlio .machine .state.good .rim{fill:var(--yes-soft)}.vivlio .machine .state.bad .rim{fill:var(--no-soft)}
+.vivlio .machine .state.good :is(.rim,.twice){stroke:var(--yes)}.vivlio .machine .state.bad :is(.rim,.twice){stroke:var(--no)}
+.vivlio .machine .take{fill:transparent;stroke:none}.vivlio .machine .can{cursor:pointer}.vivlio .machine .can:focus-visible{outline:none}.vivlio .machine .can:focus-visible .rim{stroke:var(--door);stroke-width:14}
+.vivlio .machine .from .rim{fill:var(--sun)}
+
+/* ---------- What the other drawings are made of, where book.css has no word for them ---------- */
+.vivlio .fig .sub{font-size:12px}.vivlio .trees{gap:2.4em}.vivlio .draw>.way{justify-content:center;margin:.3em 0 .8em}.vivlio .way>.signs{margin-right:.9em}.vivlio .way>.verdict{margin:0 0 0 .7em}.vivlio .draw>.derivation{justify-content:center}
+.vivlio .draw>.words,.vivlio .draw>.who,.vivlio .holds .who{margin:.2em 0 .5em;text-align:center}.vivlio .who{color:var(--soft);font-size:.92em}
+.vivlio .words .signs{margin-left:.55em}.vivlio .words.yes b{color:var(--yes)}.vivlio .words.no b{color:var(--no)}.vivlio .words{margin:.5em 0}
+.vivlio .stage+.stage{margin-top:.6em}.vivlio .holds{flex:0 1 auto;max-width:100%}.vivlio .moves.of-stack td:nth-child(2){text-align:left;white-space:nowrap}.vivlio .moves .does{text-align:left;color:var(--soft);font-size:.92em}
+.vivlio .moves.of-tape .does,.vivlio .moves.of-stack .does{min-width:9em}.vivlio .run-of caption{padding-bottom:.4em;text-align:center}
+.vivlio .grid .on{background:var(--sun);color:#241a10;font-weight:720;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+.vivlio .tapes{display:grid;gap:.4em;justify-content:center;margin:0 0 1em;padding:0;list-style:none}.vivlio .tapes li{display:flex;flex-wrap:wrap;align-items:flex-start;gap:0 1.2em;margin:0}.vivlio .tapes small{padding-top:.5em}
+.vivlio .class{padding:.5em .7em .7em;border:.1em solid var(--ink)}.vivlio .class .class{margin:0}.vivlio .class>p{margin:0 0 .4em;line-height:1.3}.vivlio .class .signs{color:var(--soft);white-space:normal}
+.vivlio .flow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:.5em .55em;margin:0 0 .8em;line-height:1.3;text-align:center}.vivlio .flow>b{padding:.45em .8em;border:.12em solid var(--ink);background:var(--paper-2)}.vivlio .flow>i{font-style:normal;color:var(--rule)}
+.vivlio .broken{padding:.6em .8em;border:.1em dashed var(--no);color:var(--no)}
+.vivlio .formal{max-width:26em;margin-inline:auto}
+
+/* ---------- What is asked ---------- */
+.vivlio .blanks{line-height:2.1}.vivlio .hole{display:inline-block;min-width:3.6em;margin:0 .15em;border-bottom:.12em solid var(--ink);text-align:center;line-height:1.5}
+.vivlio .things{margin:0}.vivlio .boxes span{font-weight:650}
+.vivlio .answer .stage{display:flex;justify-content:safe center;overflow-x:auto}
+@media print{.vivlio .tapes li,.vivlio .class,.vivlio .flow{break-inside:avoid}.vivlio .try .answer.keep .order,.vivlio .answer.keep .stage{display:block}}
+
+/* ---------- Looking for a word ---------- */
+.vivlio .find>i{position:relative;width:.95em;height:.95em;border:.13em solid currentColor;border-radius:50%}.vivlio .find>i::after{content:'';position:absolute;right:-.42em;bottom:-.3em;width:.5em;height:.13em;background:currentColor;transform:rotate(45deg)}
+.vivlio .search{position:sticky;top:calc(var(--head,3em) + env(safe-area-inset-top));z-index:6;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5em .6em;align-items:start;padding:.7em var(--pad,1em) .8em;background:var(--paper);border-bottom:.12em solid var(--ink);max-height:calc(100dvh - var(--head,3em));overflow-y:auto}
+.vivlio .search ol{grid-column:1/-1;margin:0;padding:0;list-style:none}.vivlio .search li{margin:0;border-top:.06em solid var(--line)}.vivlio .search li.none{padding:.7em 0;color:var(--soft)}
+.vivlio .search a{display:block;padding:.55em 0 .6em;color:var(--ink);text-decoration:none;line-height:1.4}.vivlio .search a>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--soft);font-size:.92em}.vivlio .search a:hover b{text-decoration:underline}
+
+/* ---------- What is written and chosen ---------- */
+.vivlio [data-solved] .done{display:inline-flex}
+.vivlio .answer .send>.go{min-width:7em}.vivlio .result .quiet{margin-top:.7em}.vivlio .result>p.small{margin:.6em 0 0}
+.vivlio .field .keys{margin-top:.35em}.vivlio .field{min-width:0}
+.vivlio :is(button,#_).option.pick{justify-content:flex-start;width:100%;font:inherit;text-align:left}.vivlio .option.pick>span{flex:1}.vivlio :is(button,#_).option.pick.on{background:var(--sun-soft)}
+.vivlio .order>li.was-wrong{border-style:dashed;border-color:var(--no)}.vivlio .order>li.was-wrong::before{background:var(--no)}
+.vivlio .blanks :is(button,#_).hole{display:inline;min-width:3.4em;min-height:0;margin:0 .1em;padding:.08em .5em .12em;border:.1em solid var(--ink);border-bottom-width:.2em;background:var(--paper);box-shadow:none;color:var(--soft);font:inherit;font-weight:650;line-height:1.6;transform:none}.vivlio .blanks :is(button,#_).hole.full{color:var(--pen)}.vivlio .blanks :is(button,#_).hole[aria-pressed=true]{background:var(--sun-soft)}.vivlio .blanks :is(button,#_).hole.was-wrong{border-style:dashed;border-color:var(--no)}
+.vivlio .answer .things{display:grid;gap:.9em;padding:0;list-style:none}.vivlio .answer .things>li{margin:0;padding-top:.6em;border-top:.06em solid var(--line)}.vivlio .answer .things p{margin:0 0 .4em}.vivlio .answer .things .options{grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr))}
+.vivlio .verdicts,.vivlio .proof,.vivlio .cutter,.vivlio .path,.vivlio .derives,.vivlio .holes{display:grid;gap:.8em;min-width:0}.vivlio .proof>*,.vivlio .cutter>*,.vivlio .path>*,.vivlio .derives>*,.vivlio .holes>*{margin:0}
+.vivlio .cutter .tape{flex-wrap:wrap;row-gap:.2em}.vivlio .path .way{min-height:2.8em}.vivlio .derives .derivation{min-height:1.8em}
+.vivlio .moves-in{display:grid;gap:.6em}.vivlio .moves-in>*{margin:0}.vivlio .pd{padding:0;list-style:none}.vivlio .pd li{display:flex;flex-wrap:wrap;align-items:center;gap:.15em;margin:0 0 .45em;font-weight:650;white-space:pre}.vivlio .pd input{display:inline-block;width:2.5em;min-height:2.3em;padding:.2em .3em;text-align:center}.vivlio .pd button{margin-left:.6em;--b-min:2.3em}
+
+/* ---------- An automaton that the reader draws ---------- */
+.vivlio .builder{display:grid;gap:.6em;min-width:0}.vivlio .builder>*{margin:0;min-width:0}.vivlio .builder .stage{display:flex;justify-content:safe center;overflow-x:auto}.vivlio .builder .said{min-height:3em;margin-inline:auto}.vivlio .builder svg.machine{touch-action:manipulation}
+.vivlio :is(.keys,.jobs)>:is(button,#_)[aria-pressed=true]{background:var(--sun);color:#241a10}.vivlio .gap{color:var(--no);font-weight:700}.vivlio .moves.small{font-size:.92em}.vivlio .jobs{display:flex;flex-wrap:wrap;gap:.5em}
+
+/* ---------- A word that runs ---------- */
+.vivlio .run{position:relative}.vivlio .both{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:.6em 1.6em}.vivlio .run:focus-visible{outline-offset:-.2em}.vivlio .run .keys{justify-content:center}.vivlio .beside{display:flex;align-items:flex-end;gap:1em}.vivlio .beside .stack{min-height:6.4em}.vivlio .run .derivation{justify-content:center;min-height:1.8em}
+.vivlio [data-alive]>.way,.vivlio [data-alive]>.stage:has(.run-of){display:none}
+@media print{.vivlio [data-alive]>.way{display:flex}.vivlio [data-alive]>.stage:has(.run-of){display:flex}.vivlio .run,.vivlio .search{display:none}}
+
+/* ---------- Round the chapters ---------- */
+.vivlio .shown-now{animation:book-shown 1.6s ease-out}@keyframes book-shown{0%,45%{outline:.18em solid var(--sun);outline-offset:.35em}100%{outline:.18em solid transparent;outline-offset:.35em}}
+.vivlio .whole{margin:2.6em 0 0}.vivlio .wait{padding:3em 0 1em;color:var(--soft)}.vivlio[data-waiting] .read-line{transform:scaleX(1);animation:book-wait 1s steps(8) infinite alternate}@keyframes book-wait{from{opacity:.25}to{opacity:1}}
+.vivlio .terms-of{margin:0}.vivlio .terms-of>div{padding:.6em 0;border-top:.06em solid var(--line)}.vivlio .terms-of dt{font-weight:720}.vivlio .terms-of dt small{font-weight:500}.vivlio .terms-of dd{margin:.1em 0 0}.vivlio .lexicon .at{white-space:nowrap;font-size:.87em}
+.vivlio .whole-book .chapter+.chapter{break-before:page}.vivlio .whole-book .sections{display:none}

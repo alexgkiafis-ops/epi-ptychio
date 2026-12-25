@@ -1,0 +1,44 @@
+NOTES OF THE SECOND ONE (what I read off the pictures, in the order I looked)
+a20-a24 lesson at the pier gate: fine, one word after another. «ό,τι γίνεται στο πορτάκι το γράφουμε με γράμματα».
+a26 Argyris at the door in the picture; the goal arrow sits on the sign ΧΑΜΗΛΩΣΕ.
+a28 plan of the lighthouse: the sentence «Γι' αυτό ο φάρος ρωτάει τον πύργο» is there now (finding 5 of the old report gone).
+a30 wrong arrow -> light goes out, Argyris says so. good.
+a31 light strong, Fani on the boat, ΞΥΠΝΗΣΕ ΣΤΗΝ ΤΑΞΗ. good.
+a32 Fani: «Χωρίς αυτά δεν κατεβάζω τη γέφυρα» - no reason why not.
+a35 a36 a37 a38/06: pigeon stands ON the letter a of «Μπάρα κάτω», goal says take it, no prompt, E does nothing. Prompt only from the left or above (a38/01, 02). MAP AGAIN.
+a45/5-a-at: at the ? of arrow b of «Μπάρα πάνω»: no prompt. b21/2-X: prompt lifts the finished arrow of another circle.
+a49 «Η παγίδα μένει μονή»
+a52 «Στην εξέταση αυτό το γράφουν» - αυτό = ?
+a53 Fani has an exam paper: why?
+a58/a59 goal card «Ο δρόμος μετά τη γέφυρα δεν είναι έτοιμος ακόμα. ΓΙΑΤΙ Στην τάξη ξύπνησαν ο Αργύρης και η Φανή.» reads as nonsense (γιατί = because)
+a61, a63 same: «... δεν είναι έτοιμος ακόμα. ΓΙΑΤΙ Η πρόοδός σου έχει σωθεί ...»
+a60 the only key offered when I wake is E Κοιμήσου ξανά while the goal says get up.
+a61 the two tell my own dream, the pigeon says nothing.
+b04/s10 telescope before the grandmother: «Ο πύργος του Παντογνώστη.» - nobody has told me the name yet
+b02 hill: who is the grandmother that she knows plans and the exam? never said
+b07 square after skipping the hill: goal «Ρώτα τη γιαγιά πώς πάμε στον φάρο», she says three lines about the TOWER and stops, goal unchanged. Answer only on a second E. (02.png), then gate without coin
+b10-1 Argyris «Σου το δείχνει η γιαγιά σου» -> «Θα σου το δείξει»
+b13 reload: bag on the back before (01-before-leaving), NO BAG after «Συνέχισε» (04-back); also back on the hilltop although I left in the square. b11/03-far: «Με τόσα βιβλία στην τσάντα» said by a pigeon without a bag.
+b13 title: «Συνέχισε» + where I was: good. Log survives.
+b14 after the lamp: two boats at the pier now, harbour master says so: old 8 gone. small boats speak: old gone.
+b14/06 harbour master hidden behind the pigeon while he speaks; second time from the other side fine.
+b16/01 cheat sheet, first note: example with A, B, 0, 1 that I never saw, (A,10) |- (B,0): I learned Κλειδωμένο/Ξεκλείδωτο with a, b.
+b17/01 progress: 15 από 100 «Μονάδες που έχεις ήδη γράψει» and below «Αν έγραφες σήμερα 0». Look in the source how it is counted.
+b17/03 distinctions tell the end of the story: «Έδυσε ο ήλιος. Ο Παντογνώστης απαντάει ξανά, και η χώρα ξεκόλλησε.»
+b20 book page 2 fixed (old 19 gone)
+b22 end in the village: all speak, granny «Για σήμερα φτάνει. Ώρα να ξυπνήσεις.» Stathis still "Τίποτα ακόμα" ok.
+b26/2-scope: lighthouse switched off with the lever after the repair: telescope says «Τώρα φέγγει δυνατά» over a dark lamp. harbour master the same. small.
+b28: waking up, the only key on the screen is E «Κοιμήσου ξανά», goal says «Σήκω»: E -> back in the dream with goal «Ξύπνα». CIRCLE (class-dream-class) for whoever presses the offered key.
+class clock 11:05 while the windows glow like sunset. small.
+b25a/4-up «Δεν έγινε τίποτα. Το βέλος a δεν πάει ακόμα πουθενά.» fine
+b25 before the repair: «χαμήλωσε» pulled -> light goes OUT though "everything is stuck": it obeys b, only a missing. consistent with plan. ok
+c01 hilltop/road/bends/street: camera ok, first road has no trees. neighbour in the picture from all 5 sides (c02/a-washing-*). wall ok.
+c03 a0-a9: after the lesson the grandmother walks a few steps to the entrance and stays in the picture: old serious 1 (gate half) GONE.
+c03 b0->b1: after the lamp: look at the numbers
+c04 lever before talking to Argyris: he greets first. ok. waking early: card «Κοιμήσου ξανά, ή σήκω από το θρανίο σου»; yard «Μπες στο μάθημα της Κ25: η πόρτα με το φως», arrow below me (door is behind me)
+c05 paying twice, passing twice: works, «Πλήρωσες δύο φορές, αλλά η μπάρα ανοίγει για έναν»
+c03 after the lamp: she stands 5.2 m away and walks 12.8 m in 3.6 s, not vanished any more: old serious 1 (lamp half) GONE. Picture b0: a STONE/head in the lower right corner = grandmother's head from behind? look.
+c03 DOWN: thumbs 7 gone: arrow always at the square.
+c06 phone land/up: circles free, question panel does not cover any circle. fine. lying: Argyris «δίπλα σου». upright c06-up d-paper-4: text cut at the bottom but red triangle says scroll.
+d01 blue door: from the square only after the lesson without paying. «Με τόσα βιβλία στην τσάντα δεν πετάω» is said at the edge beside the gate.
+motion.png: before / after lamp / after bridge. After the lamp: beam, boats gone from the bay. After the bridge: the water wheel turns. Nothing else. Nobody says it.

@@ -1,0 +1,2 @@
+import { LANGUAGES } from '/home/alexturing/study_project/src/theory/languages.js';
+for (const [id, L] of Object.entries(LANGUAGES)) if (/2019-09 1β|2019-06 1β|2025-09 2α|2024-06 2α|2014-07 1α|2012-02 1α|2018-06 1α|2021-06-1300 1α|2019-06 1α|2024-09 1α|2023-09 2β|2017-09 2β/.test((L.asked ?? []).join(' '))) console.log(id, '|', L.kind, '|', L.alphabet.join(''), '|', L.text, '|', L.regex ?? '', '|', L.grammar ? JSON.stringify(L.grammar).slice(0, 200) : '', '|', L.duel ?? '', L.winner ? 'winner(4)=' + L.winner(4) : '');

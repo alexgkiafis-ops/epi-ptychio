@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>10 · Γλώσσες που κανένα αυτόματο δεν δέχεται · Το βιβλίο της Κ25</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="book.css">
+<style>html{height:100%;background:#f9f4e6}html[data-theme=dark]{background:#1c150d}@media(prefers-color-scheme:dark){html:not([data-theme=light]){background:#1c150d}}body{margin:0}</style>
+</head>
+<body class="vivlio">
+
+<header class="running">
+  <a class="home" href="contents.html" aria-label="Τα περιεχόμενα του βιβλίου"><i class="seal"></i><span>Κ25</span></a>
+  <p class="where"><span class="in-part">Θέμα 1</span><a class="in-chapter" href="#top">10 · Γλώσσες που κανένα αυτόματο δεν δέχεται</a><span class="in-section">Τι θυμάται ένα αυτόματο</span></p>
+  <button class="theme" type="button" aria-label="Σκούρο ή ανοιχτό χαρτί"><i></i></button>
+  <i class="read-line" aria-hidden="true"></i>
+</header>
+
+<main class="chapter" id="top">
+
+<header class="head">
+  <p class="part"><b>Θέμα 1</b> Κανονικές γλώσσες</p>
+  <p class="number" aria-hidden="true">10</p>
+  <h1><span class="sr">Κεφάλαιο 10. </span>Γλώσσες που κανένα αυτόματο δεν δέχεται</h1>
+  <p class="lead">Ως εδώ, για κάθε γλώσσα έφτιαχνες ένα αυτόματο. Υπάρχουν όμως γλώσσες που δεν έχουν κανένα. Εδώ βλέπεις πώς μοιάζουν και πώς το αποδεικνύεις.</p>
+  <div class="after">
+    <h2>Μετά από αυτό μπορείς</h2>
+    <ul>
+      <li>Να πεις αν σε μια γλώσσα φτάνει πεπερασμένη μνήμη, πριν γράψεις τίποτα.</li>
+      <li>Να γράψεις το Θεώρημα Άντλησης όπως το θέλει η εξέταση, και να πεις τι σημαίνει κάθε σημάδι του.</li>
+      <li>Να αποδείξεις ότι η <code>{a<sup>m</sup>b<sup>m</sup> | m ≥ 0}</code> δεν είναι κανονική, γραμμή γραμμή.</li>
+    </ul>
+  </div>
+  <div class="facts">
+    <p class="worth-stamp">Θέμα 1α · 15 μονάδες</p>
+    <p>40 λεπτά · 4 προβλήματα</p>
+  </div>
+</header>
+
+<nav class="sections" aria-label="Οι ενότητες του κεφαλαίου">
+  <p>Σε αυτό το κεφάλαιο</p>
+  <ol>
+    <li><a class="done" href="#mnimi" aria-current="true"><span class="no">10.1</span><span>Τι θυμάται ένα αυτόματο</span></a></li>
+    <li><a href="#kyklos"><span class="no">10.2</span><span>Ο κύκλος</span></a></li>
+    <li><a href="#poios"><span class="no">10.3</span><span>Ποιος διαλέγει τι</span></a></li>
+    <li><a href="#apodeixi"><span class="no">10.4</span><span>Η απόδειξη, βήμα βήμα</span></a></li>
+    <li><a href="#lathi"><span class="no">10.5</span><span>Λάθη που γίνονται</span></a></li>
+    <li><a href="#provlimata"><span class="no">10.6</span><span>Προβλήματα</span></a></li>
+    <li><a href="#schimata"><span class="no">+</span><span>Σχήματα από άλλα κεφάλαια</span></a></li>
+  </ol>
+</nav>
+
+<!-- ================================================================ 10.1 -->
+<section id="mnimi">
+<h2><span class="no">10.1</span>Τι θυμάται ένα αυτόματο</h2>
+
+<p>Ένα αυτόματο θυμάται μόνο σε ποια <a class="term" href="contents.html#lexiko-κατάσταση">κατάσταση</a> βρίσκεται, και οι καταστάσεις του έχουν συγκεκριμένο αριθμό. Αν αρκεί να θυμάται κάτι σαν «άρτιο ή περιττό», φτάνουν. Αν πρέπει να θυμάται έναν αριθμό που μεγαλώνει χωρίς τέλος, όσες καταστάσεις κι αν βάλεις, δεν φτάνουν.</p>
+
+<div class="pair">
+  <div class="example">
+    <p class="label">Φτάνει</p>
+    <p class="claim">Λέξεις με πλήθος <code>a</code> πολλαπλάσιο του 3.</p>
+    <p>Θυμάσαι μόνο το υπόλοιπο: 0, 1 ή 2. Τρεις καταστάσεις φτάνουν, ακόμα και για ένα εκατομμύριο <code>a</code>.</p>
+  </div>
+  <div class="counter">
+    <p class="label">Δεν φτάνει</p>
+    <p class="claim">Η <code>{a<sup>m</sup>b<sup>m</sup> | m ≥ 0}</code>: πρώτα <code>a</code>, και μετά άλλα τόσα <code>b</code>.</p>
+    <p>Όταν αρχίζουν τα <code>b</code>, πρέπει να ξέρεις αν τα <code>a</code> ήταν 1, 2, 3, 4, … Κάποτε δύο διαφορετικά πλήθη τελειώνουν στην ίδια κατάσταση, και το αυτόματο δεν τα ξεχωρίζει.</p>
+  </div>
+</div>
+
+<aside class="margin"><p>Άπειρες λέξεις δεν σημαίνει άπειρη μνήμη. Η a* έχει άπειρες, και της φτάνει μία κατάσταση.</p></aside>
+
+<p>Κοίτα το πρώτο από τα δύο. Στην <code>q<sub>i</sub></code> το αυτόματο βρίσκεται όταν το πλήθος των <code>a</code> ως τώρα έχει υπόλοιπο <code>i</code> με το 3. Με <code>a</code> πάει στην επόμενη, με <code>b</code> μένει εκεί που είναι.</p>
+
+<figure class="draw" id="fig-10-1" data-kind="automaton" data-machine="mod3">
+  <div class="stage"></div>
+  <div class="run" data-word="aabaa">
+    <p class="tape" aria-label="Η λέξη σου"></p>
+    <div class="keys"><button class="key" type="button" data-l="a">a</button><button class="key" type="button" data-l="b">b</button><button class="key" type="button" data-cut aria-label="Σβήσε το τελευταίο γράμμα">⌫</button><button class="go" type="button" data-read>Διάβασε</button></div>
+    <p class="said" aria-live="polite">Γράψε μια λέξη και πάτα «Διάβασε».</p>
+  </div>
+  <figcaption><b>Σχήμα 10.1</b>Το αυτόματο για πλήθος <code>a</code> πολλαπλάσιο του 3. Η τελεία δείχνει πού βρίσκεται μετά από κάθε γράμμα.</figcaption>
+</figure>
+
+<p>Το ίδιο αυτόματο γράφεται και σαν πίνακας. Κάθε γραμμή του είναι ένα βέλος του σχήματος: από ποια κατάσταση, με ποιο γράμμα, πού πάει.</p>
+
+<figure class="draw" id="fig-10-2" data-kind="table">
+  <div class="stage">
+    <table class="moves">
+      <thead><tr><th scope="col"><code>q</code></th><th scope="col"><code>σ</code></th><th scope="col"><code>δ(q, σ)</code></th></tr></thead>
+      <tbody>
+        <tr><th scope="row"><code>q<sub>0</sub></code></th><td><code>a</code></td><td><code>q<sub>1</sub></code></td></tr>
+        <tr><th scope="row"><code>q<sub>0</sub></code></th><td><code>b</code></td><td><code>q<sub>0</sub></code></td></tr>
+        <tr class="at"><th scope="row"><code>q<sub>1</sub></code></th><td><code>a</code></td><td><code>q<sub>2</sub></code></td></tr>
+        <tr><th scope="row"><code>q<sub>1</sub></code></th><td><code>b</code></td><td><code>q<sub>1</sub></code></td></tr>
+        <tr><th scope="row"><code>q<sub>2</sub></code></th><td><code>a</code></td><td><code>q<sub>0</sub></code></td></tr>
+        <tr><th scope="row"><code>q<sub>2</sub></code></th><td><code>b</code></td><td><code>q<sub>2</sub></code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figcaption><b>Σχήμα 10.2</b>Η <code>δ</code> του ίδιου αυτομάτου. Αρχική είναι η <code>q<sub>0</sub></code>, και <code>F = {q<sub>0</sub>}</code>. Σημειωμένη είναι η γραμμή που χρησιμοποιεί τώρα: είναι στην <code>q<sub>1</sub></code> και διαβάζει <code>a</code>.</figcaption>
+</figure>
+
+<section class="try" id="try-10-1" data-right="yes">
+  <p class="label">Δοκίμασε</p>
+  <div class="ask"><p>Φτάνει πεπερασμένη μνήμη για τη γλώσσα <code>{a<sup>n</sup>b<sup>m</sup> | n, m ≥ 0}</code>;</p></div>
+  <form class="answer keep">
+    <fieldset class="options">
+      <legend class="sr">Διάλεξε ένα</legend>
+      <label class="option"><input type="radio" name="t101" value="yes"><i></i><span>Ναι. Δεν συγκρίνεις τίποτα μεταξύ τους.</span></label>
+      <label class="option"><input type="radio" name="t101" value="no"><i></i><span>Όχι. Έχει εκθέτες, άρα κάτι μετράει.</span></label>
+    </fieldset>
+    <div class="send"><button class="go" type="submit">Έλεγξε</button></div>
+  </form>
+  <div class="result right" role="status"><p><b>Σωστό.</b> Τα <code>n</code> και <code>m</code> δεν χρειάζεται να είναι ίσα. Φτάνει να έρχονται πρώτα τα <code>a</code> και μετά τα <code>b</code>, και αυτό το λέει η έκφραση <code>a*b*</code>.</p></div>
+  <div class="result wrong" role="status"><p><b>Όχι ακόμα.</b> Η <code>aab</code> ανήκει στη γλώσσα, με <code>n = 2</code> και <code>m = 1</code>. Τα <code>n</code> και <code>m</code> δεν χρειάζεται να είναι ίσα, άρα δεν συγκρίνεις τίποτα.</p></div>
+</section>
+</section>
+
+<!-- ================================================================ 10.2 -->
+<section id="kyklos">
+<h2><span class="no">10.2</span>Ο κύκλος<i class="lived" role="img" aria-label="Το έζησες στο παιχνίδι"></i></h2>
+
+<p>Πάρε ένα αυτόματο με <code>n</code> καταστάσεις, και μια λέξη με τουλάχιστον <code>n</code> γράμματα. Όσο διαβάζει τα πρώτα <code>n</code>, βρίσκεται σε <code>n + 1</code> καταστάσεις στη σειρά, μαζί με την αρχική. Έχει όμως μόνο <code>n</code>. Άρα σε κάποια βρέθηκε <em>δύο φορές</em>.</p>
+
+<figure class="mine">
+  <div data-machine="silo"></div>
+  <figcaption>Η μηχανή του σιλό, όπως την άφησες.</figcaption>
+</figure>
+
+<p>Ανάμεσα στις δύο φορές έκανε έναν κύκλο. Το κομμάτι της λέξης που διάβασε εκεί το λέμε <code>y</code>. Ό,τι υπάρχει πριν από το <code>y</code> το λέμε <code>x</code>, και ό,τι υπάρχει μετά <code>z</code>.</p>
+
+<figure class="draw" id="fig-10-3" data-kind="word">
+  <div class="stage">
+    <div>
+      <p class="way" aria-label="Ο δρόμος της λέξης aba"><b><code>q<sub>0</sub></code></b><i>a</i><b class="twice"><code>q<sub>1</sub></code></b><i>b</i><b><code>q<sub>2</sub></code></b><i>a</i><b class="twice"><code>q<sub>1</sub></code></b></p>
+      <p class="tape" aria-label="Η aba κομμένη: x = a, y = ba, z = ε"><span class="part x" data-name="x"><b>a</b></span><span class="part y" data-name="y"><b>b</b><b>a</b></span><span class="part z" data-name="z = ε"></span></p>
+    </div>
+  </div>
+  <figcaption><b>Σχήμα 10.3</b>Η <code>aba</code> πατά τις <code>q<sub>0</sub></code>, <code>q<sub>1</sub></code>, <code>q<sub>2</sub></code>, <code>q<sub>1</sub></code>. Η <code>q<sub>1</sub></code> ήρθε δεύτερη φορά. Άρα <code>x = a</code>, <code>y = ba</code> και <code>z = ε</code>.</figcaption>
+</figure>
+
+<p>Αν γράψεις το <code>y</code> δύο φορές, τρεις ή καμία, το αυτόματο κάνει τον κύκλο δύο φορές, τρεις ή καμία, και τελειώνει στην ίδια κατάσταση. Άρα δίνει την ίδια απάντηση. Αυτό λέγεται <a class="term" href="contents.html#lexiko-άντληση">άντληση</a>.</p>
+
+<figure class="draw" id="fig-10-4" data-kind="word">
+  <div class="stage">
+    <table class="moves pumped">
+      <tbody>
+        <tr><th scope="row"><code>i = 0</code></th><td><p class="tape small"><span class="part x" data-name="x"><b>a</b></span></p></td></tr>
+        <tr><th scope="row"><code>i = 1</code></th><td><p class="tape small"><span class="part x" data-name="x"><b>a</b></span><span class="part y" data-name="y"><b>b</b><b>a</b></span></p></td></tr>
+        <tr><th scope="row"><code>i = 2</code></th><td><p class="tape small"><span class="part x" data-name="x"><b>a</b></span><span class="part y" data-name="y"><b>b</b><b>a</b></span><span class="part y again" data-name="y"><b>b</b><b>a</b></span></p></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figcaption><b>Σχήμα 10.4</b>Η <code>xy<sup>i</sup>z</code> για <code>i = 0</code>, 1 και 2. Και οι τρεις τελειώνουν στην <code>q<sub>1</sub></code>.</figcaption>
+</figure>
+
+<section class="def" id="def-antlisi">
+  <p class="label">Θεώρημα</p>
+  <h3>Θεώρημα Άντλησης</h3>
+  <div class="plain"><p>Σε μια κανονική γλώσσα, κάθε αρκετά μεγάλη λέξη έχει κοντά στην αρχή ένα κομμάτι που μπορείς να το σβήσεις ή να το επαναλάβεις, και η λέξη ανήκει πάλι.</p></div>
+  <div class="exam">
+    <p class="label">Όπως το γράφει η εξέταση</p>
+    <p>Έστω <code>L</code> μια άπειρη κανονική γλώσσα. Υπάρχει <code>n ≥ 1</code> ώστε κάθε <code>w ∈ L</code> με <code>|w| ≥ n</code> γράφεται <code>w = xyz</code>, και ισχύουν και τα τρία: <code>y ≠ ε</code>, <code>|xy| ≤ n</code>, και <code>xy<sup>i</sup>z ∈ L</code> για κάθε <code>i ≥ 0</code>.</p>
+  </div>
+  <dl class="signs-of">
+    <div><dt><code>y ≠ ε</code></dt><dd>Το <code>y</code> έχει τουλάχιστον ένα γράμμα.</dd></div>
+    <div><dt><code>|xy| ≤ n</code></dt><dd>Το <code>x</code> και το <code>y</code> μαζί είναι μέσα στα πρώτα <code>n</code> γράμματα.</dd></div>
+    <div><dt><code>xy<sup>i</sup>z ∈ L</code></dt><dd>Με το <code>y</code> γραμμένο <code>i</code> φορές, η λέξη μένει στην <code>L</code>.</dd></div>
+    <div><dt><code>i ≥ 0</code></dt><dd>Το <code>i</code> μπορεί να είναι και 0: τότε το <code>y</code> σβήνεται.</dd></div>
+  </dl>
+</section>
+
+<aside class="game lived">
+  <i class="ribbon" aria-hidden="true"></i>
+  <p class="label">Στο παιχνίδι</p>
+  <p><span class="when">Το έζησες στον Κάμπο, στο σιλό.</span>Η μηχανή του σιλό μετρούσε τα σακιά με τρεις κύκλους. Της έδωσες μια λέξη όπου απαντάει λάθος. Όσους κύκλους κι αν της βάλεις, κάποτε τελειώνουν.</p>
+</aside>
+</section>
+
+<!-- ================================================================ 10.3 -->
+<section id="poios">
+<h2><span class="no">10.3</span>Ποιος διαλέγει τι</h2>
+
+<p>Με το θεώρημα αποδεικνύεις ότι μια γλώσσα <strong>δεν</strong> είναι κανονική: βρίσκεις μια λέξη της που με την άντληση βγαίνει έξω από τη γλώσσα, όπου κι αν είναι το <code>y</code>. Στην απόδειξη κάποια σου τα δίνει το θεώρημα, και κάποια τα διαλέγεις εσύ.</p>
+
+<div class="table">
+<table>
+  <thead><tr><th scope="col">Τι</th><th scope="col">Ποιος το διαλέγει</th><th scope="col">Τι ξέρεις γι’ αυτό</th></tr></thead>
+  <tbody>
+    <tr><th scope="row"><code>n</code></th><td>Το θεώρημα</td><td>Δεν ξέρεις πόσο είναι.</td></tr>
+    <tr><th scope="row"><code>w</code></th><td><strong>Εσύ</strong></td><td>Είναι μέσα στην <code>L</code> και <code>|w| ≥ n</code>.</td></tr>
+    <tr><th scope="row"><code>x, y, z</code></th><td>Το θεώρημα</td><td>Μόνο ότι <code>y ≠ ε</code> και <code>|xy| ≤ n</code>.</td></tr>
+    <tr><th scope="row"><code>i</code></th><td><strong>Εσύ</strong></td><td>Φτάνει ένα που βγάζει τη λέξη έξω.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<section class="try" id="try-10-2" data-cutter data-word="aaabbb" data-first="3">
+  <p class="label">Δοκίμασε</p>
+  <div class="ask"><p>Η γλώσσα είναι <code>{a<sup>m</sup>b<sup>m</sup> | m ≥ 0}</code>. Για <code>n = 3</code> παίρνουμε τη λέξη <code>aaabbb</code>. Το <code>y</code> είναι κάπου μέσα στα πρώτα 3 γράμματα. Βάλε το όπου θέλεις, και βρες ένα <code>i</code> που βγάζει τη λέξη έξω.</p></div>
+  <form class="answer">
+    <div class="cutter">
+      <p class="tape" aria-live="polite"></p>
+      <div class="keys">
+        <button class="key" type="button" data-y="left" aria-label="Το y ένα γράμμα πιο αριστερά"><i class="i-back"></i><code>y</code></button>
+        <button class="key" type="button" data-y="right" aria-label="Το y ένα γράμμα πιο δεξιά"><code>y</code><i class="i-next"></i></button>
+        <button class="key" type="button" data-y="more" aria-label="Το y ένα γράμμα πιο μεγάλο"><code>|y|</code> +</button>
+        <button class="key" type="button" data-y="less" aria-label="Το y ένα γράμμα πιο μικρό"><code>|y|</code> −</button>
+        <span class="stepper"><button class="key" type="button" data-i="-1" aria-label="Το y μία φορά λιγότερο">−</button><output><code>i = 1</code></output><button class="key" type="button" data-i="1" aria-label="Το y μία φορά ακόμα">+</button></span>
+      </div>
+    </div>
+  </form>
+  <div class="result right" role="status"><p><b>Βγήκε έξω.</b> <span class="says"></span> Δοκίμασε και άλλη θέση για το <code>y</code>: με <code>i = 2</code> βγαίνει έξω όπου κι αν το βάλεις.</p></div>
+  <div class="result wrong" role="status"><p><b>Μένει μέσα.</b> <span class="says"></span> Με <code>i = 1</code> η λέξη δεν αλλάζει. Άλλαξε το <code>i</code>.</p></div>
+</section>
+
+<p>Τη λέξη τη διαλέγεις εσύ, και δεν κάνει όποια να ’ναι. Πάρε τη γλώσσα με όσα <code>a</code> τόσα <code>b</code>, σε όποια σειρά:</p>
+
+<div class="pair">
+  <div class="example">
+    <p class="label">Κάνει</p>
+    <p class="claim"><code>w = a<sup>n</sup>b<sup>n</sup></code></p>
+    <p>Τα πρώτα <code>n</code> γράμματα είναι όλα <code>a</code>, άρα το <code>y</code> έχει μόνο <code>a</code>. Με <code>i = 2</code> τα <code>a</code> γίνονται περισσότερα από τα <code>b</code>. Η λέξη βγήκε έξω, όπου κι αν είναι το <code>y</code>.</p>
+  </div>
+  <div class="counter">
+    <p class="label">Δεν κάνει</p>
+    <p class="claim"><code>w = (ab)<sup>n</sup></code></p>
+    <p>Το <code>y</code> μπορεί να είναι το <code>ab</code>. Όσες φορές κι αν το γράψεις, τα <code>a</code> μένουν όσα τα <code>b</code>. Με αυτή τη λέξη δεν αποδεικνύεις τίποτα.</p>
+  </div>
+</div>
+</section>
+
+<!-- ================================================================ 10.4 -->
+<section id="apodeixi">
+<h2><span class="no">10.4</span>Η απόδειξη, βήμα βήμα</h2>
+
+<section class="recipe" id="syntagi-antlisi">
+  <p class="label">Συνταγή</p>
+  <h3>Δείχνω ότι η <code>L</code> δεν είναι κανονική</h3>
+  <ol class="steps">
+    <li>Γράψε «Έστω ότι η <code>L</code> είναι κανονική». Είναι άπειρη, άρα ισχύει το Θεώρημα Άντλησης, με κάποιο <code>n</code>.</li>
+    <li>Διάλεξε μια λέξη <code>w</code> της <code>L</code> που έχει μέσα της το <code>n</code> και αρχίζει με <code>n</code> ίδια γράμματα. Γράψε ότι <code>w ∈ L</code> και <code>|w| ≥ n</code>.</li>
+    <li>Γράψε τι ξέρεις για το <code>y</code>: είναι <code>w = xyz</code> με <code>y ≠ ε</code> και <code>|xy| ≤ n</code>. Άρα το <code>y</code> έχει μόνο το πρώτο γράμμα.</li>
+    <li>Διάλεξε ένα <code>i</code>, συνήθως 0 ή 2, και γράψε τη λέξη <code>xy<sup>i</sup>z</code>.</li>
+    <li>Δείξε ότι αυτή η λέξη δεν ανήκει στην <code>L</code>. Άτοπο, άρα η <code>L</code> δεν είναι κανονική.</li>
+  </ol>
+  <div class="applied">
+    <p class="label">Η ίδια συνταγή για την <code>L = {a<sup>m</sup>b<sup>m</sup> | m ≥ 0}</code></p>
+    <ol class="steps">
+      <li>Έστω ότι η <code>L</code> είναι κανονική. Είναι άπειρη, άρα ισχύει το Θεώρημα Άντλησης, με κάποιο <code>n</code>.</li>
+      <li>Παίρνω <code>w = a<sup>n</sup>b<sup>n</sup></code>. Έχει <code>n</code> <code>a</code> και <code>n</code> <code>b</code>, άρα <code>w ∈ L</code>, και <code>|w| = 2n ≥ n</code>.</li>
+      <li>Άρα <code>w = xyz</code> με <code>y ≠ ε</code> και <code>|xy| ≤ n</code>. Τα πρώτα <code>n</code> γράμματα είναι <code>a</code>, άρα <code>y = a<sup>r</sup></code> με <code>r ≥ 1</code>.</li>
+      <li>Για <code>i = 2</code> είναι <code>xy<sup>2</sup>z = a<sup>n+r</sup>b<sup>n</sup></code>.</li>
+      <li>Αφού <code>n + r &gt; n</code>, έχει περισσότερα <code>a</code> από <code>b</code> και δεν ανήκει στην <code>L</code>. Άτοπο. Η <code>L</code> δεν είναι κανονική.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="solved" id="lymeno-anisa">
+  <p class="label">Λυμένο παράδειγμα</p>
+  <h3>Οι λέξεις που δεν έχουν όσα <code>a</code> τόσα <code>b</code></h3>
+  <div class="ask"><p>Έστω <code>L</code> η γλώσσα με όσες λέξεις από <code>a</code> και <code>b</code> δεν έχουν τόσα <code>a</code> όσα <code>b</code>. Είναι κανονική; Απόδειξέ το.</p></div>
+  <ol class="thinking">
+    <li class="look"><b>Τι κοιτάζω πρώτα</b>
+      <p>Τι πρέπει να θυμάται ένα αυτόματο; Πόσα <code>a</code> περισσότερα από τα <code>b</code> έχει δει ως τώρα. Αυτός ο αριθμός μεγαλώνει όσο θέλει. Άρα περιμένω «όχι».</p></li>
+    <li class="attempt"><b>Τι δοκιμάζω</b>
+      <p>Τη συνταγή, με τη λέξη <code>w = a<sup>n</sup>b<sup>n+1</sup></code>. Ανήκει στην <code>L</code>, γιατί έχει ένα <code>b</code> παραπάνω.</p></li>
+    <li class="trouble"><b>Τι πάει στραβά</b>
+      <p>Το <code>y</code> είναι <code>a<sup>r</sup></code>. Με <code>i = 2</code> τα <code>a</code> γίνονται <code>n + r</code>. Αν <code>r = 1</code>, είναι όσα τα <code>b</code>, και η λέξη βγαίνει έξω. Αν όμως <code>r = 2</code>, είναι περισσότερα, και η λέξη μένει μέσα. Το <code>r</code> δεν το διαλέγω εγώ, άρα δεν έχω ένα <code>i</code> που κάνει πάντα.</p>
+      <p>Αλλάζω δρόμο. Οι υπόλοιπες λέξεις, με όσα <code>a</code> τόσα <code>b</code>, είναι το συμπλήρωμα της <code>L</code>. Αν η <code>L</code> είναι κανονική, είναι κι αυτό. Εκεί η συνταγή δουλεύει.</p></li>
+    <li class="write"><b>Τι γράφω</b>
+      <div class="paper">
+        <p>Όχι. Έστω ότι η <code>L</code> είναι κανονική. Τότε είναι κανονικό και το συμπλήρωμά της, η <code>K</code>, με τις λέξεις που έχουν όσα <code>a</code> τόσα <code>b</code>. Η <code>K</code> είναι άπειρη, άρα ισχύει το Θεώρημα Άντλησης, με κάποιο <code>n</code>.</p>
+        <p>Παίρνω <code>w = a<sup>n</sup>b<sup>n</sup></code>. Ανήκει στην <code>K</code> και <code>|w| ≥ n</code>. Άρα <code>w = xyz</code> με <code>y ≠ ε</code> και <code>|xy| ≤ n</code>. Τα πρώτα <code>n</code> γράμματα είναι <code>a</code>, άρα <code>y = a<sup>r</sup></code> με <code>r ≥ 1</code>.</p>
+        <p>Για <code>i = 2</code> πρέπει να ανήκει στην <code>K</code> και η <code>xy<sup>2</sup>z = a<sup>n+r</sup>b<sup>n</sup></code>. Έχει όμως περισσότερα <code>a</code> από <code>b</code>: άτοπο. Η <code>K</code> δεν είναι κανονική, άρα ούτε η <code>L</code>.</p>
+      </div></li>
+  </ol>
+</section>
+
+<aside class="margin red"><p>Το συμπλήρωμα μιας κανονικής είναι κανονική: στο αυτόματό της οι τελικές γίνονται μη τελικές, και ανάποδα.</p></aside>
+
+<p>Έτσι γράφεται ολόκληρη η απάντηση για την <code>{a<sup>m</sup>b<sup>m</sup> | m ≥ 0}</code>. Κάθε γραμμή της είναι ένα βήμα της συνταγής, και στο περιθώριο είναι αυτό που μετράει ο διορθωτής.</p>
+
+<div class="paper" id="sto-charti">
+  <p class="label">Στο χαρτί</p>
+  <p>Η <code>L = {a<sup>m</sup>b<sup>m</sup> | m ≥ 0}</code> δεν είναι κανονική.</p>
+  <p>Έστω ότι είναι. Η <code>L</code> είναι άπειρη, άρα ισχύει το Θεώρημα Άντλησης, με κάποιο <code>n ≥ 1</code>. <span class="credit">+2</span></p>
+  <p>Παίρνω <code>w = a<sup>n</sup>b<sup>n</sup></code>. Είναι <code>w ∈ L</code> και <code>|w| = 2n ≥ n</code>. <span class="credit">+4</span></p>
+  <p>Άρα <code>w = xyz</code> με <code>y ≠ ε</code> και <code>|xy| ≤ n</code>. Τα πρώτα <code>n</code> γράμματα της <code>w</code> είναι <code>a</code>, άρα <code>y = a<sup>r</sup></code> με <code>r ≥ 1</code>. <span class="credit">+4</span></p>
+  <p>Για <code>i = 2</code> πρέπει <code>xy<sup>2</sup>z = a<sup>n+r</sup>b<sup>n</sup> ∈ L</code>. <span class="credit">+3</span></p>
+  <p>Όμως <code>n + r &gt; n</code>, άρα τα <code>a</code> είναι περισσότερα από τα <code>b</code>. Άτοπο. <span class="credit">+2</span></p>
+</div>
+<p class="small">Οι μονάδες στο περιθώριο είναι δική μας εκτίμηση για ένα θέμα των 15.</p>
+</section>
+
+<!-- ================================================================ 10.5 -->
+<section id="lathi">
+<h2><span class="no">10.5</span>Λάθη που γίνονται</h2>
+
+<aside class="mistake">
+  <p class="label">Λάθος που γίνεται</p>
+  <p class="wrong">«Παίρνω <code>n = 3</code> και τη λέξη <code>aaabbb</code>.»</p>
+  <p class="why"><b>Γιατί δεν φτάνει.</b>Το <code>n</code> δεν το διαλέγεις εσύ. Έτσι απέκλεισες μόνο τα αυτόματα με το πολύ 3 καταστάσεις.</p>
+  <p class="instead"><b>Το σωστό.</b>Γράψε <code>a<sup>n</sup>b<sup>n</sup></code>, που κάνει για κάθε <code>n</code>.</p>
+</aside>
+
+<aside class="mistake">
+  <p class="label">Λάθος που γίνεται</p>
+  <p class="wrong">«Έστω ότι <code>y = a</code>.»</p>
+  <p class="why"><b>Γιατί δεν φτάνει.</b>Το <code>y</code> δεν το διαλέγεις εσύ. Μπορεί να είναι και <code>aa</code>, και <code>aaa</code>.</p>
+  <p class="instead"><b>Το σωστό.</b>Γράψε: <code>|xy| ≤ n</code>, άρα το <code>y</code> έχει μόνο <code>a</code>, δηλαδή <code>y = a<sup>r</sup></code> με <code>r ≥ 1</code>.</p>
+</aside>
+
+<aside class="mistake">
+  <p class="label">Λάθος που γίνεται</p>
+  <p class="wrong">«Δεν βρίσκω λέξη που βγαίνει έξω, άρα είναι κανονική.»</p>
+  <p class="why"><b>Γιατί δεν φτάνει.</b>Το θεώρημα δεν αποδεικνύει ποτέ το «ναι».</p>
+  <p class="instead"><b>Το σωστό.</b>Για το «ναι» δίνεις αυτόματο ή κανονική έκφραση.</p>
+</aside>
+</section>
+
+<!-- ================================================================ 10.6 -->
+<section id="provlimata">
+<h2><span class="no">10.6</span>Προβλήματα</h2>
+
+<article class="problem" id="p-10-1" data-level="1" data-check="anbn6">
+  <header><p class="label">Πρόβλημα <b>10.1</b></p><p class="level" role="img" aria-label="Επίπεδο 1 από 4"><i></i><i></i><i></i><i></i><span>ζέσταμα</span></p><p class="done">Λύθηκε</p></header>
+  <div class="ask"><p>Γράψε τη λέξη της <code>{a<sup>m</sup>b<sup>m</sup> | m ≥ 0}</code> που έχει 6 γράμματα.</p></div>
+  <form class="answer">
+    <div class="row">
+      <div class="field"><label for="p101">Η λέξη σου</label><input type="text" id="p101" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="μόνο a και b"></div>
+      <div class="keys"><button class="key" type="button" data-l="a">a</button><button class="key" type="button" data-l="b">b</button><button class="key" type="button" data-cut aria-label="Σβήσε το τελευταίο γράμμα">⌫</button></div>
+    </div>
+    <div class="send"><button class="go" type="submit">Έλεγξε</button></div>
+  </form>
+  <div class="result right" role="status"><p><b>Σωστό.</b> Τρία <code>a</code> και μετά τρία <code>b</code>: είναι η <code>a<sup>3</sup>b<sup>3</sup></code>.</p></div>
+  <div class="result wrong" role="status"><p><b>Όχι ακόμα.</b> Η λέξη σου δεν ανήκει στη γλώσσα:</p><p class="tape small"></p><p class="says"></p></div>
+  <div class="hints">
+    <details class="hint"><summary>Υπόδειξη 1 <small>από 2</small></summary><p>Με 6 γράμματα και όσα <code>a</code> τόσα <code>b</code>, πόσα είναι τα <code>a</code>;</p></details>
+    <details class="hint"><summary>Υπόδειξη 2 <small>από 2</small></summary><p>Το <code>m</code> είναι 3. Γράψε πρώτα όλα τα <code>a</code> και μετά όλα τα <code>b</code>.</p></details>
+  </div>
+</article>
+
+<article class="problem" id="p-10-2" data-level="2" data-right="yes">
+  <header><p class="label">Πρόβλημα <b>10.2</b></p><p class="level" role="img" aria-label="Επίπεδο 2 από 4"><i></i><i></i><i></i><i></i><span>βασικό</span></p><p class="done">Λύθηκε</p></header>
+  <div class="ask"><p>Είναι κανονική η <code>{0<sup>n</sup>w1<sup>n</sup> | n ≥ 0, w ∈ {0, 1}*}</code>;</p></div>
+  <form class="answer keep">
+    <fieldset class="options">
+      <legend class="sr">Διάλεξε ένα</legend>
+      <label class="option"><input type="radio" name="p102" value="yes"><i></i><span>Ναι. Με <code>n = 0</code> κάθε λέξη ανήκει, άρα είναι όλο το <code>{0, 1}*</code>.</span></label>
+      <label class="option"><input type="radio" name="p102" value="no"><i></i><span>Όχι. Το <code>n</code> υπάρχει δύο φορές, άρα πρέπει να μετρήσεις.</span></label>
+      <label class="option"><input type="radio" name="p102" value="no2"><i></i><span>Όχι. Η <code>10</code> αρχίζει με 1, άρα δεν ανήκει, και θέλει μέτρημα για να το δεις.</span></label>
+    </fieldset>
+    <div class="send"><button class="go" type="submit">Έλεγξε</button></div>
+  </form>
+  <div class="result right" role="status"><p><b>Σωστό.</b> Κάθε λέξη γράφεται <code>0<sup>0</sup>w1<sup>0</sup></code>, με ολόκληρη τη λέξη στη θέση του <code>w</code>. Άρα η γλώσσα είναι το <code>{0, 1}*</code>, με έκφραση <code>(0 ∪ 1)*</code>.</p></div>
+  <div class="result wrong" role="status"><p><b>Όχι ακόμα.</b> Η <code>10</code> ανήκει: <code>n = 0</code> και <code>w = 10</code>. Φτάνει ένας τρόπος να κοπεί η λέξη.</p></div>
+  <div class="hints">
+    <details class="hint"><summary>Υπόδειξη 1 <small>από 1</small></summary><p>Πριν πεις «όχι», δοκίμασε <code>n = 0</code> σε δυο τρεις μικρές λέξεις.</p></details>
+  </div>
+</article>
+
+<article class="problem" id="p-10-3" data-level="3" data-order>
+  <header><p class="label">Πρόβλημα <b>10.3</b></p><p class="level" role="img" aria-label="Επίπεδο 3 από 4"><i></i><i></i><i></i><i></i><span>δύσκολο</span></p><p class="done">Λύθηκε</p></header>
+  <div class="ask"><p>Βάλε στη σειρά τις γραμμές της απόδειξης ότι η <code>L = {a<sup>m</sup>b<sup>k</sup> | m ≤ k}</code> δεν είναι κανονική.</p></div>
+  <form class="answer keep">
+    <ol class="order">
+      <li data-n="3"><span>Άρα <code>w = xyz</code> με <code>y ≠ ε</code> και <code>|xy| ≤ n</code>, δηλαδή <code>y = a<sup>r</sup></code> με <code>r ≥ 1</code>.</span><span class="keys"><button class="key" type="button" data-move="-1" aria-label="Πιο πάνω">↑</button><button class="key" type="button" data-move="1" aria-label="Πιο κάτω">↓</button></span></li>
+      <li data-n="1"><span>Έστω ότι η <code>L</code> είναι κανονική. Είναι άπειρη, άρα υπάρχει το <code>n</code> του θεωρήματος.</span><span class="keys"><button class="key" type="button" data-move="-1" aria-label="Πιο πάνω">↑</button><button class="key" type="button" data-move="1" aria-label="Πιο κάτω">↓</button></span></li>
+      <li data-n="5"><span>Αφού <code>n + r &gt; n</code>, η λέξη δεν ανήκει στην <code>L</code>. Άτοπο.</span><span class="keys"><button class="key" type="button" data-move="-1" aria-label="Πιο πάνω">↑</button><button class="key" type="button" data-move="1" aria-label="Πιο κάτω">↓</button></span></li>
+      <li data-n="2"><span>Παίρνω <code>w = a<sup>n</sup>b<sup>n</sup></code>, με <code>w ∈ L</code> και <code>|w| ≥ n</code>.</span><span class="keys"><button class="key" type="button" data-move="-1" aria-label="Πιο πάνω">↑</button><button class="key" type="button" data-move="1" aria-label="Πιο κάτω">↓</button></span></li>
+      <li data-n="4"><span>Για <code>i = 2</code> είναι <code>xy<sup>2</sup>z = a<sup>n+r</sup>b<sup>n</sup></code>.</span><span class="keys"><button class="key" type="button" data-move="-1" aria-label="Πιο πάνω">↑</button><button class="key" type="button" data-move="1" aria-label="Πιο κάτω">↓</button></span></li>
+    </ol>
+    <div class="send"><button class="go" type="submit">Έλεγξε</button></div>
+  </form>
+  <div class="result right" role="status"><p><b>Σωστό.</b> Εδώ το <code>i = 0</code> δεν θα έκανε: με λιγότερα <code>a</code> η λέξη μένει μέσα.</p></div>
+  <div class="result wrong" role="status"><p><b>Όχι ακόμα.</b> <span class="says"></span></p></div>
+  <div class="hints">
+    <details class="hint"><summary>Υπόδειξη 1 <small>από 2</small></summary><p>Η σειρά είναι αυτή της συνταγής: υπόθεση, λέξη, τι ξέρεις για το <code>y</code>, το <code>i</code>, γιατί βγαίνει έξω.</p></details>
+    <details class="hint"><summary>Υπόδειξη 2 <small>από 2</small></summary><p>Το <code>y</code> δεν μπορείς να το ονομάσεις πριν διαλέξεις τη λέξη.</p></details>
+  </div>
+</article>
+
+<article class="problem" id="p-10-4" data-level="4">
+  <header><p class="label">Πρόβλημα <b>10.4</b></p><p class="level" role="img" aria-label="Επίπεδο 4 από 4"><i></i><i></i><i></i><i></i><span>επίπεδο εξέτασης</span></p><p class="done">Λύθηκε</p></header>
+  <div class="ask"><p>Δείξε ότι η <code>L = {a<sup>m</sup>b<sup>k</sup> | m &gt; k}</code> δεν είναι κανονική.</p></div>
+  <p class="by-hand">Γράψε την απόδειξη σε χαρτί, όπως στην εξέταση. Μετά άνοιξε τη λύση και βαθμολόγησε ό,τι έγραψες.</p>
+  <div class="hints">
+    <details class="hint"><summary>Υπόδειξη 1 <small>από 3</small></summary><p>Ποια λέξη της <code>L</code> είναι «στο όριο», με όσο λιγότερα <code>a</code> επιτρέπεται;</p></details>
+    <details class="hint"><summary>Υπόδειξη 2 <small>από 3</small></summary><p>Πάρε <code>w = a<sup>n+1</sup>b<sup>n</sup></code>. Το <code>y</code> έχει πάλι μόνο <code>a</code>.</p></details>
+    <details class="hint"><summary>Υπόδειξη 3 <small>από 3</small></summary><p>Με <code>i = 2</code> τα <code>a</code> γίνονται περισσότερα, και η λέξη μένει μέσα. Δοκίμασε <code>i = 0</code>.</p></details>
+  </div>
+  <details class="solution">
+    <summary>Η λύση</summary>
+    <div class="paper">
+      <p>Έστω ότι η <code>L</code> είναι κανονική. Είναι άπειρη, άρα ισχύει το Θεώρημα Άντλησης, με κάποιο <code>n</code>.</p>
+      <p>Παίρνω <code>w = a<sup>n+1</sup>b<sup>n</sup></code>. Είναι <code>w ∈ L</code>, γιατί <code>n + 1 &gt; n</code>, και <code>|w| ≥ n</code>.</p>
+      <p>Άρα <code>w = xyz</code> με <code>y ≠ ε</code> και <code>|xy| ≤ n</code>. Τα πρώτα <code>n</code> γράμματα είναι <code>a</code>, άρα <code>y = a<sup>r</sup></code> με <code>r ≥ 1</code>.</p>
+      <p>Για <code>i = 0</code> πρέπει <code>xz = a<sup>n+1−r</sup>b<sup>n</sup> ∈ L</code>.</p>
+      <p>Όμως <code>r ≥ 1</code>, άρα <code>n + 1 − r ≤ n</code>: τα <code>a</code> δεν είναι περισσότερα από τα <code>b</code>. Άτοπο. Η <code>L</code> δεν είναι κανονική.</p>
+    </div>
+    <div class="corrector">
+      <p class="label">Τι θέλει να δει ο διορθωτής</p>
+      <label class="point"><input type="checkbox" value="2"><i class="box"></i><span>Υποθέτω ότι η <code>L</code> είναι κανονική και παίρνω το <code>n</code> του θεωρήματος.</span><b class="worth">2</b></label>
+      <label class="point"><input type="checkbox" value="4"><i class="box"></i><span>Η λέξη έχει μέσα της το <code>n</code>, ανήκει στην <code>L</code>, και το γράφω.</span><b class="worth">4</b></label>
+      <label class="point"><input type="checkbox" value="4"><i class="box"></i><span>Λέω γιατί το <code>y</code> έχει μόνο <code>a</code>: από το <code>|xy| ≤ n</code>. Δεν το διαλέγω εγώ.</span><b class="worth">4</b></label>
+      <label class="point"><input type="checkbox" value="3"><i class="box"></i><span>Διαλέγω <code>i = 0</code> και γράφω τη νέα λέξη.</span><b class="worth">3</b></label>
+      <label class="point"><input type="checkbox" value="2"><i class="box"></i><span>Λέω γιατί δεν ανήκει στην <code>L</code>, και γράφω «άτοπο».</span><b class="worth">2</b></label>
+      <p class="sum"><span>Σύνολο</span> <output>0</output> <span>από 15</span></p>
+    </div>
+  </details>
+</article>
+</section>
+
+<!-- ================================================================ figures of other chapters -->
+<section id="schimata">
+<h2><span class="no">+</span>Σχήματα από άλλα κεφάλαια</h2>
+<p class="small">Αυτή η ενότητα υπάρχει μόνο στο δείγμα: δείχνει πώς στέκονται στη σελίδα τα σχήματα που δεν έχει το κεφάλαιο 10.</p>
+
+<h3>Γραμματική, παραγωγή και δέντρο</h3>
+<p>Η γραμματική με δύο κανόνες που φτιάχνει τις λέξεις <code>a<sup>m</sup>b<sup>m</sup></code>:</p>
+<figure class="draw" data-kind="grammar">
+  <div class="stage">
+    <ul class="grammar">
+      <li><b>S</b><i>→</i><span>aSb<small>ένα <code>a</code> μπροστά, ένα <code>b</code> πίσω</small></span></li>
+      <li><b>S</b><i>→</i><span>ε<small>και κάποτε σταματάει</small></span></li>
+    </ul>
+  </div>
+</figure>
+<p class="derivation" aria-label="Η παραγωγή της aabb"><span><u>S</u></span><span>⇒ a<u>S</u>b</span><span>⇒ aa<u>S</u>bb</span><span>⇒ aabb</span></p>
+<figure class="draw" data-kind="tree">
+  <div class="stage">
+    <svg class="fig" viewBox="0 0 300 232" width="300" height="232" style="max-width:16.7em" role="img" aria-label="Το δέντρο της aabb: η S έχει παιδιά a, S, b. Η δεύτερη S έχει παιδιά a, S, b. Η τρίτη S έχει παιδί ε.">
+      <rect class="wash" x="24" y="196" width="252" height="30"/>
+      <path d="M150 34 62 70M150 34v36M150 34l88 36M150 96l-44 36M150 96v36M150 96l44 36M150 158v36"/>
+      <path class="soft" stroke-dasharray="3 5" d="M62 92v100M238 92v100M106 154v38M194 154v38"/>
+      <text class="var" x="150" y="28">S</text>
+      <text class="leaf" x="62" y="88">a</text><text class="var" x="150" y="90">S</text><text class="leaf" x="238" y="88">b</text>
+      <text class="leaf" x="106" y="150">a</text><text class="var" x="150" y="152">S</text><text class="leaf" x="194" y="150">b</text>
+      <text class="leaf" x="150" y="218">ε</text>
+      <text class="leaf" x="62" y="218">a</text><text class="leaf" x="106" y="218">a</text><text class="leaf" x="194" y="218">b</text><text class="leaf" x="238" y="218">b</text>
+    </svg>
+  </div>
+  <figcaption><b>Σχήμα</b>Το δέντρο της <code>aabb</code>. Τα φύλλα, από αριστερά προς τα δεξιά, γράφουν τη λέξη.</figcaption>
+</figure>
+
+<h3>Στοίβα</h3>
+<p>Ένα αυτόματο στοίβας διαβάζει την <code>aabb</code>. Για κάθε <code>a</code> βάζει ένα <code>A</code> στη στοίβα, για κάθε <code>b</code> βγάζει ένα.</p>
+<figure class="draw wide" data-kind="stack">
+  <div class="stage">
+    <ol class="snaps">
+      <li><ol class="stack"><li class="none">άδεια</li></ol><small>στην αρχή</small></li>
+      <li class="then">⊢</li>
+      <li><ol class="stack"><li>A</li></ol><small>διάβασε <code>a</code></small></li>
+      <li class="then">⊢</li>
+      <li><ol class="stack"><li>A</li><li>A</li></ol><small>διάβασε <code>a</code></small></li>
+      <li class="then">⊢</li>
+      <li><ol class="stack"><li>A</li></ol><small>διάβασε <code>b</code></small></li>
+      <li class="then">⊢</li>
+      <li><ol class="stack"><li class="none">άδεια</li></ol><small>διάβασε <code>b</code></small></li>
+    </ol>
+  </div>
+  <figcaption><b>Σχήμα</b>Η στοίβα μετά από κάθε γράμμα. Το πάνω κουτί είναι η κορυφή. Στο τέλος είναι άδεια και η λέξη τελείωσε: <span class="verdict yes">ΝΑΙ</span></figcaption>
+</figure>
+
+<h3>Ταινία</h3>
+<p>Η ταινία μιας μηχανής Turing αρχίζει με το <code><svg class="m-g" viewBox="0 0 13 20" role="img" aria-label="αρχή της ταινίας"><path d="M2 4.2 11.2 10 2 15.8z"/></svg></code> και μετά τη λέξη έχει κενά, <code><svg class="m-g" viewBox="0 0 13 20" role="img" aria-label="κενό"><path d="M2 5.5V16h9V5.5"/></svg></code>. Η κεφαλή είναι στο κουτί με το χρώμα, και από κάτω γράφει την κατάσταση.</p>
+<figure class="draw" data-kind="tape">
+  <div class="stage">
+    <p class="tape turing" aria-label="Η ταινία: αρχή, a, b, a με την κεφαλή στο b, κενό, κενό"><b><code><svg class="m-g" viewBox="0 0 13 20" role="img" aria-label="αρχή της ταινίας"><path d="M2 4.2 11.2 10 2 15.8z"/></svg></code></b><b>a</b><b class="at" data-q="q₁">b</b><b>a</b><b class="blank"><code><svg class="m-g" viewBox="0 0 13 20" role="img" aria-label="κενό"><path d="M2 5.5V16h9V5.5"/></svg></code></b><b class="blank"><code><svg class="m-g" viewBox="0 0 13 20" role="img" aria-label="κενό"><path d="M2 5.5V16h9V5.5"/></svg></code></b></p>
+  </div>
+  <figcaption><b>Σχήμα</b>Η διαμόρφωση <code>(q<sub>1</sub>, <span class="m-w"><svg class="m-g" viewBox="0 0 13 20" role="img" aria-label="αρχή της ταινίας"><path d="M2 4.2 11.2 10 2 15.8z"/></svg>a<u class="m-head">b</u>a)</span></code>. Η κωδικοποίηση της μηχανής <code>M</code> γράφεται <code><span class="m-w"><svg class="m-g" viewBox="0 0 7 20" role="img" aria-label="αριστερή γωνία"><path d="M5.6 1.5 1.8 10l3.8 8.5"/></svg><svg class="m-g" viewBox="0 0 7 20" role="img" aria-label="αριστερή γωνία"><path d="M5.6 1.5 1.8 10l3.8 8.5"/></svg>M<svg class="m-g" viewBox="0 0 7 20" role="img" aria-label="δεξιά γωνία"><path d="M1.4 1.5 5.2 10l-3.8 8.5"/></svg><svg class="m-g" viewBox="0 0 7 20" role="img" aria-label="δεξιά γωνία"><path d="M1.4 1.5 5.2 10l-3.8 8.5"/></svg></span></code>.</figcaption>
+</figure>
+
+<h3>Τα σημάδια μαζί με τα γράμματα</h3>
+<p><code>L<sub>1</sub> ∪ L<sub>2</sub></code>, <code>L<sub>1</sub> ◦ L<sub>2</sub></code>, <code>L*</code>, <code>ε</code>, <code>w<sup>R</sup></code>, <code>|w|</code>, <code><span class="m-w"><svg class="m-g" viewBox="0 0 7 20" role="img" aria-label="αριστερή γωνία"><path d="M5.6 1.5 1.8 10l3.8 8.5"/></svg><svg class="m-g" viewBox="0 0 7 20" role="img" aria-label="αριστερή γωνία"><path d="M5.6 1.5 1.8 10l3.8 8.5"/></svg>M<svg class="m-g" viewBox="0 0 7 20" role="img" aria-label="δεξιά γωνία"><path d="M1.4 1.5 5.2 10l-3.8 8.5"/></svg><svg class="m-g" viewBox="0 0 7 20" role="img" aria-label="δεξιά γωνία"><path d="M1.4 1.5 5.2 10l-3.8 8.5"/></svg></span></code>, <code><span class="m-w"><svg class="m-g" viewBox="0 0 13 20" role="img" aria-label="αρχή της ταινίας"><path d="M2 4.2 11.2 10 2 15.8z"/></svg><svg class="m-g" viewBox="0 0 13 20" role="img" aria-label="κενό"><path d="M2 5.5V16h9V5.5"/></svg>w</span></code>, <code>(q<sub>0</sub>, ab) ⊢ (q<sub>1</sub>, b)</code>, <code>S ⇒ aSb</code>, <code>∅</code>, <code>w ∈ L</code>, <code>y ≠ ε</code>, <code>|xy| ≤ n</code>, <code><u class="m-bar">L</u></code>, <code>M(K, Σ, δ, s, F)</code>.</p>
+<div class="formula"><span><code>δ(q<sub>0</sub>, a) = q<sub>1</sub></code></span><span><code>(q<sub>0</sub>, aab) ⊢ (q<sub>1</sub>, ab) ⊢ (q<sub>2</sub>, b) ⊢ (q<sub>2</sub>, ε)</code></span></div>
+</section>
+
+<nav class="turn" aria-label="Το προηγούμενο και το επόμενο κεφάλαιο">
+  <a class="key back" href="#top"><small>Πίσω</small><span>9 · Τι μένει κανονικό</span></a>
+  <a class="key next" href="#top"><small>Επόμενο</small><span>11 · Το 1α και το 1β ολόκληρα</span></a>
+</nav>
+
+<!-- On paper the solutions come at the end. On the screen each is under its problem. -->
+<section class="solutions" aria-hidden="true">
+  <h2><span class="no">10</span>Υποδείξεις και λύσεις</h2>
+  <article>
+    <p class="label">Πρόβλημα <b>10.1</b></p>
+    <ol class="hint-list"><li>Με 6 γράμματα και όσα <code>a</code> τόσα <code>b</code>, πόσα είναι τα <code>a</code>;</li><li>Το <code>m</code> είναι 3. Γράψε πρώτα όλα τα <code>a</code> και μετά όλα τα <code>b</code>.</li></ol>
+    <p><code>aaabbb</code>, δηλαδή η <code>a<sup>3</sup>b<sup>3</sup></code>.</p>
+  </article>
+  <article>
+    <p class="label">Πρόβλημα <b>10.2</b></p>
+    <ol class="hint-list"><li>Πριν πεις «όχι», δοκίμασε <code>n = 0</code> σε δυο τρεις μικρές λέξεις.</li></ol>
+    <p>Ναι. Κάθε λέξη γράφεται <code>0<sup>0</sup>w1<sup>0</sup></code>, με ολόκληρη τη λέξη στη θέση του <code>w</code>. Άρα η γλώσσα είναι το <code>{0, 1}*</code>, με έκφραση <code>(0 ∪ 1)*</code>.</p>
+  </article>
+  <article>
+    <p class="label">Πρόβλημα <b>10.3</b></p>
+    <ol class="hint-list"><li>Η σειρά είναι αυτή της συνταγής.</li><li>Το <code>y</code> δεν μπορείς να το ονομάσεις πριν διαλέξεις τη λέξη.</li></ol>
+    <p>Υπόθεση, λέξη <code>a<sup>n</sup>b<sup>n</sup></code>, <code>y = a<sup>r</sup></code>, <code>i = 2</code>, άτοπο.</p>
+  </article>
+  <article>
+    <p class="label">Πρόβλημα <b>10.4</b></p>
+    <ol class="hint-list"><li>Ποια λέξη της <code>L</code> είναι «στο όριο»;</li><li>Πάρε <code>w = a<sup>n+1</sup>b<sup>n</sup></code>.</li><li>Δοκίμασε <code>i = 0</code>.</li></ol>
+    <div class="paper">
+      <p>Έστω ότι η <code>L</code> είναι κανονική. Είναι άπειρη, άρα ισχύει το Θεώρημα Άντλησης, με κάποιο <code>n</code>.</p>
+      <p>Παίρνω <code>w = a<sup>n+1</sup>b<sup>n</sup></code>. Είναι <code>w ∈ L</code>, γιατί <code>n + 1 &gt; n</code>, και <code>|w| ≥ n</code>.</p>
+      <p>Άρα <code>w = xyz</code> με <code>y ≠ ε</code> και <code>|xy| ≤ n</code>. Τα πρώτα <code>n</code> γράμματα είναι <code>a</code>, άρα <code>y = a<sup>r</sup></code> με <code>r ≥ 1</code>.</p>
+      <p>Για <code>i = 0</code> πρέπει <code>xz = a<sup>n+1−r</sup>b<sup>n</sup> ∈ L</code>.</p>
+      <p>Όμως <code>r ≥ 1</code>, άρα <code>n + 1 − r ≤ n</code>: τα <code>a</code> δεν είναι περισσότερα από τα <code>b</code>. Άτοπο. Η <code>L</code> δεν είναι κανονική.</p>
+    </div>
+    <div class="corrector">
+      <p class="label">Τι θέλει να δει ο διορθωτής</p>
+      <div class="point"><i class="box"></i><span>Υποθέτω ότι η <code>L</code> είναι κανονική και παίρνω το <code>n</code> του θεωρήματος.</span><b class="worth">2</b></div>
+      <div class="point"><i class="box"></i><span>Η λέξη έχει μέσα της το <code>n</code>, ανήκει στην <code>L</code>, και το γράφω.</span><b class="worth">4</b></div>
+      <div class="point"><i class="box"></i><span>Λέω γιατί το <code>y</code> έχει μόνο <code>a</code>: από το <code>|xy| ≤ n</code>.</span><b class="worth">4</b></div>
+      <div class="point"><i class="box"></i><span>Διαλέγω <code>i = 0</code> και γράφω τη νέα λέξη.</span><b class="worth">3</b></div>
+      <div class="point"><i class="box"></i><span>Λέω γιατί δεν ανήκει στην <code>L</code>, και γράφω «άτοπο».</span><b class="worth">2</b></div>
+    </div>
+  </article>
+</section>
+
+</main>
+
+<nav class="thumb" aria-label="Γύρισμα">
+  <a class="key back" href="#top" aria-label="Πίσω: 9, Τι μένει κανονικό"><i class="i-back"></i><span><small>Πίσω · </small>9</span></a>
+  <a class="key all" href="contents.html"><i class="i-all"></i><span>Περιεχόμενα</span></a>
+  <a class="key next" href="#top" aria-label="Επόμενο: 11, Το 1α και το 1β ολόκληρα"><span><small>Επόμενο · </small>11</span><i class="i-next"></i></a>
+</nav>
+
+<script src="demo.js"></script>
+</body>
+</html>

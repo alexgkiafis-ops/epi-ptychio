@@ -1,0 +1,21 @@
+MY OWN NOTES (second half of the same player)
+r1 390x844, from the lighthouse without the lesson: tap on Argyris from 18 m: nothing, no sign (003, 004). He speaks whole and in front (005-009). «Ναι, ξέρω» -> plan. Goal card: a tap on it does not open it while it is one line? (015: tapped at 120,38, stayed shut). a, circle, lever by three taps: all did what I meant (016-018). Lamp and boats whole (018-020). After: thanks from Argyris at the left edge, granny whole (021-025).
+   bridge/pier back: gate from inside, blue door hidden behind crates (028).
+   Fani: whole, but arrow of the goal over her head on the booth sign (031). 5 lines before I do anything.
+r2: script broke, nothing new.
+r3 390x844, one sitting from the first arrow to the sheet: after the last double circle «Φανή finds no way from 7.95,-39.35 to 11.04,-40.95». Scene «her door 1» never ends. After the bridge «Πάρε το χαρτί από τη Φανή» and she cannot be spoken to: 350 s of game time, nothing (083-094).
+r4 390x664: my script laid the arrow wrongly 8 times: help grows 1 what happened, 2 what Fani said, 3 names the circle + it glows + arrow (029). Good. While the goal says take a, the button offers «Μίλα Φανή» (014).
+r5 390x844 --sharp, one sitting: the same dead end again (069-074), word «bb» after a second tap on the house (063); reload -> she sits at the window, gives the paper (075-077). Sheet left in the middle and reloaded: opens where I was, with what I had drawn (092-099). To the class (117). Runs used: 5.
+Seen in the pictures of r5:
+ 069 goal «Πάρε το χαρτί από τη Φανή», the arrow at the right edge stands exactly over grandma's head: I would ask grandma.
+ 070 the window is empty and lit, Fani stands squeezed between booth and sign, arrow over the sign. 072-074 no button at her, a tap on her does nothing, 20 s later nothing. 075 after reload she sits at the window with a button.
+ 063 «bb» after a second tap at the house.  066 film of the bridge: from the side, whole, grandma in front: good.
+ 080-109 sheet upright: everything on it, button at the lower edge, words αρχική, τελική, αποδεκτή explained where they are asked. Good without the lesson.
+ 111 card at the end: «Ο δρόμος μετά τη γέφυρα δεν είναι έτοιμος ακόμα. ΓΙΑΤΙ Στην τάξη ξύπνησαν ο Αργύρης και η Φανή.»: the why is no why. 110-113 a huge arrow and plate b under the thumbs.
+ 117 class: the button «Κοιμήσου ξανά» stands there as soon as the professor has spoken.
+Looked again at the pictures of the first half:
+ b/01, b/03 (yard, first minute): I tap on grandma with the arrow over her: nothing happens for 4 s, no sign that the tap was heard. d/01: 2 m from her, turned away: nothing.
+ wf/02, wg/01 (little gate, goal «Ρίξε κέρμα»): tap on the yellow post with the slot under the arrow: he pushes the bar.
+ zoom2: tolls, goal «Πλήρωσε στο σπιτάκι»: the arrow stands on the roof; taps on roof, window, counter, coin tray (six red rings) do nothing, only the lowest edge (green) does.
+ wh2/02, wh1/02: goal «Πέρνα, η μπάρα σηκώθηκε», arrow in the open passage, tap there: he pays again, word bb. One step aside: taps in the passage do nothing (bt/01).
+ 844x390: «a: περνάει · b: πληρώνει» is below the lower edge of the screen (wh2).

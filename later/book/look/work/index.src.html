@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>10 · Γλώσσες που κανένα αυτόματο δεν δέχεται · Το βιβλίο της Κ25</title>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="book.css">
+<style>html{height:100%;background:#f9f4e6}html[data-theme=dark]{background:#1c150d}@media(prefers-color-scheme:dark){html:not([data-theme=light]){background:#1c150d}}body{margin:0}</style>
+</head>
+<body class="vivlio">
+
+<header class="running">
+  <a class="home" href="contents.html" aria-label="Τα περιεχόμενα του βιβλίου"><i class="seal"></i><span>Κ25</span></a>
+  <p class="where"><span class="in-part">Θέμα 1</span><a class="in-chapter" href="#top">10 · Γλώσσες που κανένα αυτόματο δεν δέχεται</a><span class="in-section">Τι θυμάται ένα αυτόματο</span></p>
+  <button class="theme" type="button" aria-label="Σκούρο ή ανοιχτό χαρτί"><i></i></button>
+  <i class="read-line" aria-hidden="true"></i>
+</header>
+
+<main class="chapter" id="top">
+
+<header class="head">
+  <p class="part"><b>Θέμα 1</b> Κανονικές γλώσσες</p>
+  <p class="number" aria-hidden="true">10</p>
+  <h1><span class="sr">Κεφάλαιο 10. </span>Γλώσσες που κανένα αυτόματο δεν δέχεται</h1>
+  <p class="lead">Ως εδώ, για κάθε γλώσσα έφτιαχνες ένα αυτόματο. Υπάρχουν όμως γλώσσες που δεν έχουν κανένα. Εδώ βλέπεις πώς μοιάζουν και πώς το αποδεικνύεις.</p>
+  <div class="after">
+    <h2>Μετά από αυτό μπορείς</h2>
+    <ul>
+      <li>Να πεις αν σε μια γλώσσα φτάνει πεπερασμένη μνήμη, πριν γράψεις τίποτα.</li>
+      <li>Να γράψεις το Θεώρημα Άντλησης όπως το θέλει η εξέταση, και να πεις τι σημαίνει κάθε σημάδι του.</li>
+      <li>Να αποδείξεις ότι η `{a^mb^m | m ≥ 0}` δεν είναι κανονική, γραμμή γραμμή.</li>
+    </ul>
+  </div>
+  <div class="facts">
+    <p class="worth-stamp">Θέμα 1α · 15 μονάδες</p>
+    <p>40 λεπτά · 4 προβλήματα</p>
+  </div>
+</header>
+
+<nav class="sections" aria-label="Οι ενότητες του κεφαλαίου">
+  <p>Σε αυτό το κεφάλαιο</p>
+  <ol>
+    <li><a class="done" href="#mnimi" aria-current="true"><span class="no">10.1</span><span>Τι θυμάται ένα αυτόματο</span></a></li>
+    <li><a href="#kyklos"><span class="no">10.2</span><span>Ο κύκλος</span></a></li>
+    <li><a href="#poios"><span class="no">10.3</span><span>Ποιος διαλέγει τι</span></a></li>
+    <li><a href="#apodeixi"><span class="no">10.4</span><span>Η απόδειξη, βήμα βήμα</span></a></li>
+    <li><a href="#lathi"><span class="no">10.5</span><span>Λάθη που γίνονται</span></a></li>
+    <li><a href="#provlimata"><span class="no">10.6</span><span>Προβλήματα</span></a></li>
+    <li><a href="#schimata"><span class="no">+</span><span>Σχήματα από άλλα κεφάλαια</span></a></li>
+  </ol>
+</nav>
+
+<!-- ================================================================ 10.1 -->
+<section id="mnimi">
+<h2><span class="no">10.1</span>Τι θυμάται ένα αυτόματο</h2>
+
+<p>Ένα αυτόματο θυμάται μόνο σε ποια [[κατάσταση]] βρίσκεται, και οι καταστάσεις του έχουν συγκεκριμένο αριθμό. Αν αρκεί να θυμάται κάτι σαν «άρτιο ή περιττό», φτάνουν. Αν πρέπει να θυμάται έναν αριθμό που μεγαλώνει χωρίς τέλος, όσες καταστάσεις κι αν βάλεις, δεν φτάνουν.</p>
+
+<div class="pair">
+  <div class="example">
+    <p class="label">Φτάνει</p>
+    <p class="claim">Λέξεις με πλήθος `a` πολλαπλάσιο του 3.</p>
+    <p>Θυμάσαι μόνο το υπόλοιπο: 0, 1 ή 2. Τρεις καταστάσεις φτάνουν, ακόμα και για ένα εκατομμύριο `a`.</p>
+  </div>
+  <div class="counter">
+    <p class="label">Δεν φτάνει</p>
+    <p class="claim">Η `{a^mb^m | m ≥ 0}`: πρώτα `a`, και μετά άλλα τόσα `b`.</p>
+    <p>Όταν αρχίζουν τα `b`, πρέπει να ξέρεις αν τα `a` ήταν 1, 2, 3, 4, … Κάποτε δύο διαφορετικά πλήθη τελειώνουν στην ίδια κατάσταση, και το αυτόματο δεν τα ξεχωρίζει.</p>
+  </div>
+</div>
+
+<aside class="margin"><p>Άπειρες λέξεις δεν σημαίνει άπειρη μνήμη. Η a* έχει άπειρες, και της φτάνει μία κατάσταση.</p></aside>
+
+<p>Κοίτα το πρώτο από τα δύο. Στην `q_i` το αυτόματο βρίσκεται όταν το πλήθος των `a` ως τώρα έχει υπόλοιπο `i` με το 3. Με `a` πάει στην επόμενη, με `b` μένει εκεί που είναι.</p>
+
+<figure class="draw" id="fig-10-1" data-kind="automaton" data-machine="mod3">
+  <div class="stage"></div>
+  <div class="run" data-word="aabaa">
+    <p class="tape" aria-label="Η λέξη σου"></p>
+    <div class="keys"><button class="key" type="button" data-l="a">a</button><button class="key" type="button" data-l="b">b</button><button class="key" type="button" data-cut aria-label="Σβήσε το τελευταίο γράμμα">⌫</button><button class="go" type="button" data-read>Διάβασε</button></div>
+    <p class="said" aria-live="polite">Γράψε μια λέξη και πάτα «Διάβασε».</p>
+  </div>
+  <figcaption><b>Σχήμα 10.1</b>Το αυτόματο για πλήθος `a` πολλαπλάσιο του 3. Η τελεία δείχνει πού βρίσκεται μετά από κάθε γράμμα.</figcaption>
+</figure>
+
+<p>Το ίδιο αυτόματο γράφεται και σαν πίνακας. Κάθε γραμμή του είναι ένα βέλος του σχήματος: από ποια κατάσταση, με ποιο γράμμα, πού πάει.</p>
+
+<figure class="draw" id="fig-10-2" data-kind="table">
+  <div class="stage">
+    <table class="moves">
+      <thead><tr><th scope="col">`q`</th><th scope="col">`σ`</th><th scope="col">`δ(q, σ)`</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">`q_0`</th><td>`a`</td><td>`q_1`</td></tr>
+        <tr><th scope="row">`q_0`</th><td>`b`</td><td>`q_0`</td></tr>
+        <tr class="at"><th scope="row">`q_1`</th><td>`a`</td><td>`q_2`</td></tr>
+        <tr><th scope="row">`q_1`</th><td>`b`</td><td>`q_1`</td></tr>
+        <tr><th scope="row">`q_2`</th><td>`a`</td><td>`q_0`</td></tr>
+        <tr><th scope="row">`q_2`</th><td>`b`</td><td>`q_2`</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figcaption><b>Σχήμα 10.2</b>Η `δ` του ίδιου αυτομάτου. Αρχική είναι η `q_0`, και `F = {q_0}`. Σημειωμένη είναι η γραμμή που χρησιμοποιεί τώρα: είναι στην `q_1` και διαβάζει `a`.</figcaption>
+</figure>
+
+<section class="try" id="try-10-1" data-right="yes">
+  <p class="label">Δοκίμασε</p>
+  <div class="ask"><p>Φτάνει πεπερασμένη μνήμη για τη γλώσσα `{a^nb^m | n, m ≥ 0}`;</p></div>
+  <form class="answer keep">
+    <fieldset class="options">
+      <legend class="sr">Διάλεξε ένα</legend>
+      <label class="option"><input type="radio" name="t101" value="yes"><i></i><span>Ναι. Δεν συγκρίνεις τίποτα μεταξύ τους.</span></label>
+      <label class="option"><input type="radio" name="t101" value="no"><i></i><span>Όχι. Έχει εκθέτες, άρα κάτι μετράει.</span></label>
+    </fieldset>
+    <div class="send"><button class="go" type="submit">Έλεγξε</button></div>
+  </form>
+  <div class="result right" role="status"><p><b>Σωστό.</b> Τα `n` και `m` δεν χρειάζεται να είναι ίσα. Φτάνει να έρχονται πρώτα τα `a` και μετά τα `b`, και αυτό το λέει η έκφραση `a*b*`.</p></div>
+  <div class="result wrong" role="status"><p><b>Όχι ακόμα.</b> Η `aab` ανήκει στη γλώσσα, με `n = 2` και `m = 1`. Τα `n` και `m` δεν χρειάζεται να είναι ίσα, άρα δεν συγκρίνεις τίποτα.</p></div>
+</section>
+</section>
+
+<!-- ================================================================ 10.2 -->
+<section id="kyklos">
+<h2><span class="no">10.2</span>Ο κύκλος<i class="lived" role="img" aria-label="Το έζησες στο παιχνίδι"></i></h2>
+
+<p>Πάρε ένα αυτόματο με `n` καταστάσεις, και μια λέξη με τουλάχιστον `n` γράμματα. Όσο διαβάζει τα πρώτα `n`, βρίσκεται σε `n + 1` καταστάσεις στη σειρά, μαζί με την αρχική. Έχει όμως μόνο `n`. Άρα σε κάποια βρέθηκε <em>δύο φορές</em>.</p>
+
+<figure class="mine">
+  <div data-machine="silo"></div>
+  <figcaption>Η μηχανή του σιλό, όπως την άφησες.</figcaption>
+</figure>
+
+<p>Ανάμεσα στις δύο φορές έκανε έναν κύκλο. Το κομμάτι της λέξης που διάβασε εκεί το λέμε `y`. Ό,τι υπάρχει πριν από το `y` το λέμε `x`, και ό,τι υπάρχει μετά `z`.</p>
+
+<figure class="draw" id="fig-10-3" data-kind="word">
+  <div class="stage">
+    <div>
+      <p class="way" aria-label="Ο δρόμος της λέξης aba"><b>`q_0`</b><i>a</i><b class="twice">`q_1`</b><i>b</i><b>`q_2`</b><i>a</i><b class="twice">`q_1`</b></p>
+      <p class="tape" aria-label="Η aba κομμένη: x = a, y = ba, z = ε"><span class="part x" data-name="x"><b>a</b></span><span class="part y" data-name="y"><b>b</b><b>a</b></span><span class="part z" data-name="z = ε"></span></p>
+    </div>
+  </div>
+  <figcaption><b>Σχήμα 10.3</b>Η `aba` πατά τις `q_0`, `q_1`, `q_2`, `q_1`. Η `q_1` ήρθε δεύτερη φορά. Άρα `x = a`, `y = ba` και `z = ε`.</figcaption>
+</figure>
+
+<p>Αν γράψεις το `y` δύο φορές, τρεις ή καμία, το αυτόματο κάνει τον κύκλο δύο φορές, τρεις ή καμία, και τελειώνει στην ίδια κατάσταση. Άρα δίνει την ίδια απάντηση. Αυτό λέγεται [[άντληση]].</p>
+
+<figure class="draw" id="fig-10-4" data-kind="word">
+  <div class="stage">
+    <table class="moves pumped">
+      <tbody>
+        <tr><th scope="row">`i = 0`</th><td><p class="tape small"><span class="part x" data-name="x"><b>a</b></span></p></td></tr>
+        <tr><th scope="row">`i = 1`</th><td><p class="tape small"><span class="part x" data-name="x"><b>a</b></span><span class="part y" data-name="y"><b>b</b><b>a</b></span></p></td></tr>
+        <tr><th scope="row">`i = 2`</th><td><p class="tape small"><span class="part x" data-name="x"><b>a</b></span><span class="part y" data-name="y"><b>b</b><b>a</b></span><span class="part y again" data-name="y"><b>b</b><b>a</b></span></p></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figcaption><b>Σχήμα 10.4</b>Η `xy^iz` για `i = 0`, 1 και 2. Και οι τρεις τελειώνουν στην `q_1`.</figcaption>
+</figure>
+
+<section class="def" id="def-antlisi">
+  <p class="label">Θεώρημα</p>
+  <h3>Θεώρημα Άντλησης</h3>
+  <div class="plain"><p>Σε μια κανονική γλώσσα, κάθε αρκετά μεγάλη λέξη έχει κοντά στην αρχή ένα κομμάτι που μπορείς να το σβήσεις ή να το επαναλάβεις, και η λέξη ανήκει πάλι.</p></div>
+  <div class="exam">
+    <p class="label">Όπως το γράφει η εξέταση</p>
+    <p>Έστω `L` μια άπειρη κανονική γλώσσα. Υπάρχει `n ≥ 1` ώστε κάθε `w ∈ L` με `|w| ≥ n` γράφεται `w = xyz`, και ισχύουν και τα τρία: `y ≠ ε`, `|xy| ≤ n`, και `xy^iz ∈ L` για κάθε `i ≥ 0`.</p>
+  </div>
+  <dl class="signs-of">
+    <div><dt>`y ≠ ε`</dt><dd>Το `y` έχει τουλάχιστον ένα γράμμα.</dd></div>
+    <div><dt>`|xy| ≤ n`</dt><dd>Το `x` και το `y` μαζί είναι μέσα στα πρώτα `n` γράμματα.</dd></div>
+    <div><dt>`xy^iz ∈ L`</dt><dd>Με το `y` γραμμένο `i` φορές, η λέξη μένει στην `L`.</dd></div>
+    <div><dt>`i ≥ 0`</dt><dd>Το `i` μπορεί να είναι και 0: τότε το `y` σβήνεται.</dd></div>
+  </dl>
+</section>
+
+<aside class="game lived">
+  <i class="ribbon" aria-hidden="true"></i>
+  <p class="label">Στο παιχνίδι</p>
+  <p><span class="when">Το έζησες στον Κάμπο, στο σιλό.</span>Η μηχανή του σιλό μετρούσε τα σακιά με τρεις κύκλους. Της έδωσες μια λέξη όπου απαντάει λάθος. Όσους κύκλους κι αν της βάλεις, κάποτε τελειώνουν.</p>
+</aside>
+</section>
+
+<!-- ================================================================ 10.3 -->
+<section id="poios">
+<h2><span class="no">10.3</span>Ποιος διαλέγει τι</h2>
+
+<p>Με το θεώρημα αποδεικνύεις ότι μια γλώσσα <strong>δεν</strong> είναι κανονική: βρίσκεις μια λέξη της που με την άντληση βγαίνει έξω από τη γλώσσα, όπου κι αν είναι το `y`. Στην απόδειξη κάποια σου τα δίνει το θεώρημα, και κάποια τα διαλέγεις εσύ.</p>
+
+<div class="table">
+<table>
+  <thead><tr><th scope="col">Τι</th><th scope="col">Ποιος το διαλέγει</th><th scope="col">Τι ξέρεις γι’ αυτό</th></tr></thead>
+  <tbody>
+    <tr><th scope="row">`n`</th><td>Το θεώρημα</td><td>Δεν ξέρεις πόσο είναι.</td></tr>
+    <tr><th scope="row">`w`</th><td><strong>Εσύ</strong></td><td>Είναι μέσα στην `L` και `|w| ≥ n`.</td></tr>
+    <tr><th scope="row">`x, y, z`</th><td>Το θεώρημα</td><td>Μόνο ότι `y ≠ ε` και `|xy| ≤ n`.</td></tr>
+    <tr><th scope="row">`i`</th><td><strong>Εσύ</strong></td><td>Φτάνει ένα που βγάζει τη λέξη έξω.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<section class="try" id="try-10-2" data-cutter data-word="aaabbb" data-first="3">
+  <p class="label">Δοκίμασε</p>
+  <div class="ask"><p>Η γλώσσα είναι `{a^mb^m | m ≥ 0}`. Για `n = 3` παίρνουμε τη λέξη `aaabbb`. Το `y` είναι κάπου μέσα στα πρώτα 3 γράμματα. Βάλε το όπου θέλεις, και βρες ένα `i` που βγάζει τη λέξη έξω.</p></div>
+  <form class="answer">
+    <div class="cutter">
+      <p class="tape" aria-live="polite"></p>
+      <div class="keys">
+        <button class="key" type="button" data-y="left" aria-label="Το y ένα γράμμα πιο αριστερά"><i class="i-back"></i>`y`</button>
+        <button class="key" type="button" data-y="right" aria-label="Το y ένα γράμμα πιο δεξιά">`y`<i class="i-next"></i></button>
+        <button class="key" type="button" data-y="more" aria-label="Το y ένα γράμμα πιο μεγάλο">`|y|` +</button>
+        <button class="key" type="button" data-y="less" aria-label="Το y ένα γράμμα πιο μικρό">`|y|` −</button>
+        <span class="stepper"><button class="key" type="button" data-i="-1" aria-label="Το y μία φορά λιγότερο">−</button><output>`i = 1`</output><button class="key" type="button" data-i="1" aria-label="Το y μία φορά ακόμα">+</button></span>
+      </div>
+    </div>
+  </form>
+  <div class="result right" role="status"><p><b>Βγήκε έξω.</b> <span class="says"></span> Δοκίμασε και άλλη θέση για το `y`: με `i = 2` βγαίνει έξω όπου κι αν το βάλεις.</p></div>
+  <div class="result wrong" role="status"><p><b>Μένει μέσα.</b> <span class="says"></span> Με `i = 1` η λέξη δεν αλλάζει. Άλλαξε το `i`.</p></div>
+</section>
+
+<p>Τη λέξη τη διαλέγεις εσύ, και δεν κάνει όποια να ’ναι. Πάρε τη γλώσσα με όσα `a` τόσα `b`, σε όποια σειρά:</p>
+
+<div class="pair">
+  <div class="example">
+    <p class="label">Κάνει</p>
+    <p class="claim">`w = a^nb^n`</p>
+    <p>Τα πρώτα `n` γράμματα είναι όλα `a`, άρα το `y` έχει μόνο `a`. Με `i = 2` τα `a` γίνονται περισσότερα από τα `b`. Η λέξη βγήκε έξω, όπου κι αν είναι το `y`.</p>
+  </div>
+  <div class="counter">
+    <p class="label">Δεν κάνει</p>
+    <p class="claim">`w = (ab)^n`</p>
+    <p>Το `y` μπορεί να είναι το `ab`. Όσες φορές κι αν το γράψεις, τα `a` μένουν όσα τα `b`. Με αυτή τη λέξη δεν αποδεικνύεις τίποτα.</p>
+  </div>
+</div>
+</section>
+
+<!-- ================================================================ 10.4 -->
+<section id="apodeixi">
+<h2><span class="no">10.4</span>Η απόδειξη, βήμα βήμα</h2>
+
+<section class="recipe" id="syntagi-antlisi">
+  <p class="label">Συνταγή</p>
+  <h3>Δείχνω ότι η `L` δεν είναι κανονική</h3>
+  <ol class="steps">
+    <li>Γράψε «Έστω ότι η `L` είναι κανονική». Είναι άπειρη, άρα ισχύει το Θεώρημα Άντλησης, με κάποιο `n`.</li>
+    <li>Διάλεξε μια λέξη `w` της `L` που έχει μέσα της το `n` και αρχίζει με `n` ίδια γράμματα. Γράψε ότι `w ∈ L` και `|w| ≥ n`.</li>
+    <li>Γράψε τι ξέρεις για το `y`: είναι `w = xyz` με `y ≠ ε` και `|xy| ≤ n`. Άρα το `y` έχει μόνο το πρώτο γράμμα.</li>
+    <li>Διάλεξε ένα `i`, συνήθως 0 ή 2, και γράψε τη λέξη `xy^iz`.</li>
+    <li>Δείξε ότι αυτή η λέξη δεν ανήκει στην `L`. Άτοπο, άρα η `L` δεν είναι κανονική.</li>
+  </ol>
+  <div class="applied">
+    <p class="label">Η ίδια συνταγή για την `L = {a^mb^m | m ≥ 0}`</p>
+    <ol class="steps">
+      <li>Έστω ότι η `L` είναι κανονική. Είναι άπειρη, άρα ισχύει το Θεώρημα Άντλησης, με κάποιο `n`.</li>
+      <li>Παίρνω `w = a^nb^n`. Έχει `n` `a` και `n` `b`, άρα `w ∈ L`, και `|w| = 2n ≥ n`.</li>
+      <li>Άρα `w = xyz` με `y ≠ ε` και `|xy| ≤ n`. Τα πρώτα `n` γράμματα είναι `a`, άρα `y = a^r` με `r ≥ 1`.</li>
+      <li>Για `i = 2` είναι `xy^2z = a^{n+r}b^n`.</li>
+      <li>Αφού `n + r > n`, έχει περισσότερα `a` από `b` και δεν ανήκει στην `L`. Άτοπο. Η `L` δεν είναι κανονική.</li>
+    </ol>
+  </div>
+</section>
+
+<section class="solved" id="lymeno-anisa">
+  <p class="label">Λυμένο παράδειγμα</p>
+  <h3>Οι λέξεις που δεν έχουν όσα `a` τόσα `b`</h3>
+  <div class="ask"><p>Έστω `L` η γλώσσα με όσες λέξεις από `a` και `b` δεν έχουν τόσα `a` όσα `b`. Είναι κανονική; Απόδειξέ το.</p></div>
+  <ol class="thinking">
+    <li class="look"><b>Τι κοιτάζω πρώτα</b>
+      <p>Τι πρέπει να θυμάται ένα αυτόματο; Πόσα `a` περισσότερα από τα `b` έχει δει ως τώρα. Αυτός ο αριθμός μεγαλώνει όσο θέλει. Άρα περιμένω «όχι».</p></li>
+    <li class="attempt"><b>Τι δοκιμάζω</b>
+      <p>Τη συνταγή, με τη λέξη `w = a^nb^{n+1}`. Ανήκει στην `L`, γιατί έχει ένα `b` παραπάνω.</p></li>
+    <li class="trouble"><b>Τι πάει στραβά</b>
+      <p>Το `y` είναι `a^r`. Με `i = 2` τα `a` γίνονται `n + r`. Αν `r = 1`, είναι όσα τα `b`, και η λέξη βγαίνει έξω. Αν όμως `r = 2`, είναι περισσότερα, και η λέξη μένει μέσα. Το `r` δεν το διαλέγω εγώ, άρα δεν έχω ένα `i` που κάνει πάντα.</p>
+      <p>Αλλάζω δρόμο. Οι υπόλοιπες λέξεις, με όσα `a` τόσα `b`, είναι το συμπλήρωμα της `L`. Αν η `L` είναι κανονική, είναι κι αυτό. Εκεί η συνταγή δουλεύει.</p></li>
+    <li class="write"><b>Τι γράφω</b>
+      <div class="paper">
+        <p>Όχι. Έστω ότι η `L` είναι κανονική. Τότε είναι κανονικό και το συμπλήρωμά της, η `K`, με τις λέξεις που έχουν όσα `a` τόσα `b`. Η `K` είναι άπειρη, άρα ισχύει το Θεώρημα Άντλησης, με κάποιο `n`.</p>
+        <p>Παίρνω `w = a^nb^n`. Ανήκει στην `K` και `|w| ≥ n`. Άρα `w = xyz` με `y ≠ ε` και `|xy| ≤ n`. Τα πρώτα `n` γράμματα είναι `a`, άρα `y = a^r` με `r ≥ 1`.</p>
+        <p>Για `i = 2` πρέπει να ανήκει στην `K` και η `xy^2z = a^{n+r}b^n`. Έχει όμως περισσότερα `a` από `b`: άτοπο. Η `K` δεν είναι κανονική, άρα ούτε η `L`.</p>
+      </div></li>
+  </ol>
+</section>
+
+<aside class="margin red"><p>Το συμπλήρωμα μιας κανονικής είναι κανονική: στο αυτόματό της οι τελικές γίνονται μη τελικές, και ανάποδα.</p></aside>
+
+<p>Έτσι γράφεται ολόκληρη η απάντηση για την `{a^mb^m | m ≥ 0}`. Κάθε γραμμή της είναι ένα βήμα της συνταγής, και στο περιθώριο είναι αυτό που μετράει ο διορθωτής.</p>
+
+<div class="paper" id="sto-charti">
+  <p class="label">Στο χαρτί</p>
+  <p>Η `L = {a^mb^m | m ≥ 0}` δεν είναι κανονική.</p>
+  <p>Έστω ότι είναι. Η `L` είναι άπειρη, άρα ισχύει το Θεώρημα Άντλησης, με κάποιο `n ≥ 1`. <span class="credit">+2</span></p>
+  <p>Παίρνω `w = a^nb^n`. Είναι `w ∈ L` και `|w| = 2n ≥ n`. <span class="credit">+4</span></p>
+  <p>Άρα `w = xyz` με `y ≠ ε` και `|xy| ≤ n`. Τα πρώτα `n` γράμματα της `w` είναι `a`, άρα `y = a^r` με `r ≥ 1`. <span class="credit">+4</span></p>
+  <p>Για `i = 2` πρέπει `xy^2z = a^{n+r}b^n ∈ L`. <span class="credit">+3</span></p>
+  <p>Όμως `n + r > n`, άρα τα `a` είναι περισσότερα από τα `b`. Άτοπο. <span class="credit">+2</span></p>
+</div>
+<p class="small">Οι μονάδες στο περιθώριο είναι δική μας εκτίμηση για ένα θέμα των 15.</p>
+</section>
+
+<!-- ================================================================ 10.5 -->
+<section id="lathi">
+<h2><span class="no">10.5</span>Λάθη που γίνονται</h2>
+
+<aside class="mistake">
+  <p class="label">Λάθος που γίνεται</p>
+  <p class="wrong">«Παίρνω `n = 3` και τη λέξη `aaabbb`.»</p>
+  <p class="why"><b>Γιατί δεν φτάνει.</b>Το `n` δεν το διαλέγεις εσύ. Έτσι απέκλεισες μόνο τα αυτόματα με το πολύ 3 καταστάσεις.</p>
+  <p class="instead"><b>Το σωστό.</b>Γράψε `a^nb^n`, που κάνει για κάθε `n`.</p>
+</aside>
+
+<aside class="mistake">
+  <p class="label">Λάθος που γίνεται</p>
+  <p class="wrong">«Έστω ότι `y = a`.»</p>
+  <p class="why"><b>Γιατί δεν φτάνει.</b>Το `y` δεν το διαλέγεις εσύ. Μπορεί να είναι και `aa`, και `aaa`.</p>
+  <p class="instead"><b>Το σωστό.</b>Γράψε: `|xy| ≤ n`, άρα το `y` έχει μόνο `a`, δηλαδή `y = a^r` με `r ≥ 1`.</p>
+</aside>
+
+<aside class="mistake">
+  <p class="label">Λάθος που γίνεται</p>
+  <p class="wrong">«Δεν βρίσκω λέξη που βγαίνει έξω, άρα είναι κανονική.»</p>
+  <p class="why"><b>Γιατί δεν φτάνει.</b>Το θεώρημα δεν αποδεικνύει ποτέ το «ναι».</p>
+  <p class="instead"><b>Το σωστό.</b>Για το «ναι» δίνεις αυτόματο ή κανονική έκφραση.</p>
+</aside>
+</section>
+
+<!-- ================================================================ 10.6 -->
+<section id="provlimata">
+<h2><span class="no">10.6</span>Προβλήματα</h2>
+
+<article class="problem" id="p-10-1" data-level="1" data-check="anbn6">
+  <header><p class="label">Πρόβλημα <b>10.1</b></p><p class="level" role="img" aria-label="Επίπεδο 1 από 4"><i></i><i></i><i></i><i></i><span>ζέσταμα</span></p><p class="done">Λύθηκε</p></header>
+  <div class="ask"><p>Γράψε τη λέξη της `{a^mb^m | m ≥ 0}` που έχει 6 γράμματα.</p></div>
+  <form class="answer">
+    <div class="row">
+      <div class="field"><label for="p101">Η λέξη σου</label><input type="text" id="p101" inputmode="none" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="μόνο a και b"></div>
+      <div class="keys"><button class="key" type="button" data-l="a">a</button><button class="key" type="button" data-l="b">b</button><button class="key" type="button" data-cut aria-label="Σβήσε το τελευταίο γράμμα">⌫</button></div>
+    </div>
+    <div class="send"><button class="go" type="submit">Έλεγξε</button></div>
+  </form>
+  <div class="result right" role="status"><p><b>Σωστό.</b> Τρία `a` και μετά τρία `b`: είναι η `a^3b^3`.</p></div>
+  <div class="result wrong" role="status"><p><b>Όχι ακόμα.</b> Η λέξη σου δεν ανήκει στη γλώσσα:</p><p class="tape small"></p><p class="says"></p></div>
+  <div class="hints">
+    <details class="hint"><summary>Υπόδειξη 1 <small>από 2</small></summary><p>Με 6 γράμματα και όσα `a` τόσα `b`, πόσα είναι τα `a`;</p></details>
+    <details class="hint"><summary>Υπόδειξη 2 <small>από 2</small></summary><p>Το `m` είναι 3. Γράψε πρώτα όλα τα `a` και μετά όλα τα `b`.</p></details>
+  </div>
+</article>
+
+<article class="problem" id="p-10-2" data-level="2" data-right="yes">
+  <header><p class="label">Πρόβλημα <b>10.2</b></p><p class="level" role="img" aria-label="Επίπεδο 2 από 4"><i></i><i></i><i></i><i></i><span>βασικό</span></p><p class="done">Λύθηκε</p></header>
+  <div class="ask"><p>Είναι κανονική η `{0^nw1^n | n ≥ 0, w ∈ {0, 1}*}`;</p></div>
+  <form class="answer keep">
+    <fieldset class="options">
+      <legend class="sr">Διάλεξε ένα</legend>
+      <label class="option"><input type="radio" name="p102" value="yes"><i></i><span>Ναι. Με `n = 0` κάθε λέξη ανήκει, άρα είναι όλο το `{0, 1}*`.</span></label>
+      <label class="option"><input type="radio" name="p102" value="no"><i></i><span>Όχι. Το `n` υπάρχει δύο φορές, άρα πρέπει να μετρήσεις.</span></label>
+      <label class="option"><input type="radio" name="p102" value="no2"><i></i><span>Όχι. Η `10` αρχίζει με 1, άρα δεν ανήκει, και θέλει μέτρημα για να το δεις.</span></label>
+    </fieldset>
+    <div class="send"><button class="go" type="submit">Έλεγξε</button></div>
+  </form>
+  <div class="result right" role="status"><p><b>Σωστό.</b> Κάθε λέξη γράφεται `0^0w1^0`, με ολόκληρη τη λέξη στη θέση του `w`. Άρα η γλώσσα είναι το `{0, 1}*`, με έκφραση `(0 ∪ 1)*`.</p></div>
+  <div class="result wrong" role="status"><p><b>Όχι ακόμα.</b> Η `10` ανήκει: `n = 0` και `w = 10`. Φτάνει ένας τρόπος να κοπεί η λέξη.</p></div>
+  <div class="hints">
+    <details class="hint"><summary>Υπόδειξη 1 <small>από 1</small></summary><p>Πριν πεις «όχι», δοκίμασε `n = 0` σε δυο τρεις μικρές λέξεις.</p></details>
+  </div>
+</article>
+
+<article class="problem" id="p-10-3" data-level="3" data-order>
+  <header><p class="label">Πρόβλημα <b>10.3</b></p><p class="level" role="img" aria-label="Επίπεδο 3 από 4"><i></i><i></i><i></i><i></i><span>δύσκολο</span></p><p class="done">Λύθηκε</p></header>
+  <div class="ask"><p>Βάλε στη σειρά τις γραμμές της απόδειξης ότι η `L = {a^mb^k | m ≤ k}` δεν είναι κανονική.</p></div>
+  <form class="answer keep">
+    <ol class="order">
+      <li data-n="3"><span>Άρα `w = xyz` με `y ≠ ε` και `|xy| ≤ n`, δηλαδή `y = a^r` με `r ≥ 1`.</span><span class="keys"><button class="key" type="button" data-move="-1" aria-label="Πιο πάνω">↑</button><button class="key" type="button" data-move="1" aria-label="Πιο κάτω">↓</button></span></li>
+      <li data-n="1"><span>Έστω ότι η `L` είναι κανονική. Είναι άπειρη, άρα υπάρχει το `n` του θεωρήματος.</span><span class="keys"><button class="key" type="button" data-move="-1" aria-label="Πιο πάνω">↑</button><button class="key" type="button" data-move="1" aria-label="Πιο κάτω">↓</button></span></li>
+      <li data-n="5"><span>Αφού `n + r > n`, η λέξη δεν ανήκει στην `L`. Άτοπο.</span><span class="keys"><button class="key" type="button" data-move="-1" aria-label="Πιο πάνω">↑</button><button class="key" type="button" data-move="1" aria-label="Πιο κάτω">↓</button></span></li>
+      <li data-n="2"><span>Παίρνω `w = a^nb^n`, με `w ∈ L` και `|w| ≥ n`.</span><span class="keys"><button class="key" type="button" data-move="-1" aria-label="Πιο πάνω">↑</button><button class="key" type="button" data-move="1" aria-label="Πιο κάτω">↓</button></span></li>
+      <li data-n="4"><span>Για `i = 2` είναι `xy^2z = a^{n+r}b^n`.</span><span class="keys"><button class="key" type="button" data-move="-1" aria-label="Πιο πάνω">↑</button><button class="key" type="button" data-move="1" aria-label="Πιο κάτω">↓</button></span></li>
+    </ol>
+    <div class="send"><button class="go" type="submit">Έλεγξε</button></div>
+  </form>
+  <div class="result right" role="status"><p><b>Σωστό.</b> Εδώ το `i = 0` δεν θα έκανε: με λιγότερα `a` η λέξη μένει μέσα.</p></div>
+  <div class="result wrong" role="status"><p><b>Όχι ακόμα.</b> <span class="says"></span></p></div>
+  <div class="hints">
+    <details class="hint"><summary>Υπόδειξη 1 <small>από 2</small></summary><p>Η σειρά είναι αυτή της συνταγής: υπόθεση, λέξη, τι ξέρεις για το `y`, το `i`, γιατί βγαίνει έξω.</p></details>
+    <details class="hint"><summary>Υπόδειξη 2 <small>από 2</small></summary><p>Το `y` δεν μπορείς να το ονομάσεις πριν διαλέξεις τη λέξη.</p></details>
+  </div>
+</article>
+
+<article class="problem" id="p-10-4" data-level="4">
+  <header><p class="label">Πρόβλημα <b>10.4</b></p><p class="level" role="img" aria-label="Επίπεδο 4 από 4"><i></i><i></i><i></i><i></i><span>επίπεδο εξέτασης</span></p><p class="done">Λύθηκε</p></header>
+  <div class="ask"><p>Δείξε ότι η `L = {a^mb^k | m > k}` δεν είναι κανονική.</p></div>
+  <p class="by-hand">Γράψε την απόδειξη σε χαρτί, όπως στην εξέταση. Μετά άνοιξε τη λύση και βαθμολόγησε ό,τι έγραψες.</p>
+  <div class="hints">
+    <details class="hint"><summary>Υπόδειξη 1 <small>από 3</small></summary><p>Ποια λέξη της `L` είναι «στο όριο», με όσο λιγότερα `a` επιτρέπεται;</p></details>
+    <details class="hint"><summary>Υπόδειξη 2 <small>από 3</small></summary><p>Πάρε `w = a^{n+1}b^n`. Το `y` έχει πάλι μόνο `a`.</p></details>
+    <details class="hint"><summary>Υπόδειξη 3 <small>από 3</small></summary><p>Με `i = 2` τα `a` γίνονται περισσότερα, και η λέξη μένει μέσα. Δοκίμασε `i = 0`.</p></details>
+  </div>
+  <details class="solution">
+    <summary>Η λύση</summary>
+    <div class="paper">
+      <p>Έστω ότι η `L` είναι κανονική. Είναι άπειρη, άρα ισχύει το Θεώρημα Άντλησης, με κάποιο `n`.</p>
+      <p>Παίρνω `w = a^{n+1}b^n`. Είναι `w ∈ L`, γιατί `n + 1 > n`, και `|w| ≥ n`.</p>
+      <p>Άρα `w = xyz` με `y ≠ ε` και `|xy| ≤ n`. Τα πρώτα `n` γράμματα είναι `a`, άρα `y = a^r` με `r ≥ 1`.</p>
+      <p>Για `i = 0` πρέπει `xz = a^{n+1−r}b^n ∈ L`.</p>
+      <p>Όμως `r ≥ 1`, άρα `n + 1 − r ≤ n`: τα `a` δεν είναι περισσότερα από τα `b`. Άτοπο. Η `L` δεν είναι κανονική.</p>
+    </div>
+    <div class="corrector">
+      <p class="label">Τι θέλει να δει ο διορθωτής</p>
+      <label class="point"><input type="checkbox" value="2"><i class="box"></i><span>Υποθέτω ότι η `L` είναι κανονική και παίρνω το `n` του θεωρήματος.</span><b class="worth">2</b></label>
+      <label class="point"><input type="checkbox" value="4"><i class="box"></i><span>Η λέξη έχει μέσα της το `n`, ανήκει στην `L`, και το γράφω.</span><b class="worth">4</b></label>
+      <label class="point"><input type="checkbox" value="4"><i class="box"></i><span>Λέω γιατί το `y` έχει μόνο `a`: από το `|xy| ≤ n`. Δεν το διαλέγω εγώ.</span><b class="worth">4</b></label>
+      <label class="point"><input type="checkbox" value="3"><i class="box"></i><span>Διαλέγω `i = 0` και γράφω τη νέα λέξη.</span><b class="worth">3</b></label>
+      <label class="point"><input type="checkbox" value="2"><i class="box"></i><span>Λέω γιατί δεν ανήκει στην `L`, και γράφω «άτοπο».</span><b class="worth">2</b></label>
+      <p class="sum"><span>Σύνολο</span> <output>0</output> <span>από 15</span></p>
+    </div>
+  </details>
+</article>
+</section>
+
+<!-- ================================================================ figures of other chapters -->
+<section id="schimata">
+<h2><span class="no">+</span>Σχήματα από άλλα κεφάλαια</h2>
+<p class="small">Αυτή η ενότητα υπάρχει μόνο στο δείγμα: δείχνει πώς στέκονται στη σελίδα τα σχήματα που δεν έχει το κεφάλαιο 10.</p>
+
+<h3>Γραμματική, παραγωγή και δέντρο</h3>
+<p>Η γραμματική με δύο κανόνες που φτιάχνει τις λέξεις `a^mb^m`:</p>
+<figure class="draw" data-kind="grammar">
+  <div class="stage">
+    <ul class="grammar">
+      <li><b>S</b><i>→</i><span>aSb<small>ένα `a` μπροστά, ένα `b` πίσω</small></span></li>
+      <li><b>S</b><i>→</i><span>ε<small>και κάποτε σταματάει</small></span></li>
+    </ul>
+  </div>
+</figure>
+<p class="derivation" aria-label="Η παραγωγή της aabb"><span><u>S</u></span><span>⇒ a<u>S</u>b</span><span>⇒ aa<u>S</u>bb</span><span>⇒ aabb</span></p>
+<figure class="draw" data-kind="tree">
+  <div class="stage">
+    <svg class="fig" viewBox="0 0 300 232" width="300" height="232" style="max-width:16.7em" role="img" aria-label="Το δέντρο της aabb: η S έχει παιδιά a, S, b. Η δεύτερη S έχει παιδιά a, S, b. Η τρίτη S έχει παιδί ε.">
+      <rect class="wash" x="24" y="196" width="252" height="30"/>
+      <path d="M150 34 62 70M150 34v36M150 34l88 36M150 96l-44 36M150 96v36M150 96l44 36M150 158v36"/>
+      <path class="soft" stroke-dasharray="3 5" d="M62 92v100M238 92v100M106 154v38M194 154v38"/>
+      <text class="var" x="150" y="28">S</text>
+      <text class="leaf" x="62" y="88">a</text><text class="var" x="150" y="90">S</text><text class="leaf" x="238" y="88">b</text>
+      <text class="leaf" x="106" y="150">a</text><text class="var" x="150" y="152">S</text><text class="leaf" x="194" y="150">b</text>
+      <text class="leaf" x="150" y="218">ε</text>
+      <text class="leaf" x="62" y="218">a</text><text class="leaf" x="106" y="218">a</text><text class="leaf" x="194" y="218">b</text><text class="leaf" x="238" y="218">b</text>
+    </svg>
+  </div>
+  <figcaption><b>Σχήμα</b>Το δέντρο της `aabb`. Τα φύλλα, από αριστερά προς τα δεξιά, γράφουν τη λέξη.</figcaption>
+</figure>
+
+<h3>Στοίβα</h3>
+<p>Ένα αυτόματο στοίβας διαβάζει την `aabb`. Για κάθε `a` βάζει ένα `A` στη στοίβα, για κάθε `b` βγάζει ένα.</p>
+<figure class="draw wide" data-kind="stack">
+  <div class="stage">
+    <ol class="snaps">
+      <li><ol class="stack"><li class="none">άδεια</li></ol><small>στην αρχή</small></li>
+      <li class="then">⊢</li>
+      <li><ol class="stack"><li>A</li></ol><small>διάβασε `a`</small></li>
+      <li class="then">⊢</li>
+      <li><ol class="stack"><li>A</li><li>A</li></ol><small>διάβασε `a`</small></li>
+      <li class="then">⊢</li>
+      <li><ol class="stack"><li>A</li></ol><small>διάβασε `b`</small></li>
+      <li class="then">⊢</li>
+      <li><ol class="stack"><li class="none">άδεια</li></ol><small>διάβασε `b`</small></li>
+    </ol>
+  </div>
+  <figcaption><b>Σχήμα</b>Η στοίβα μετά από κάθε γράμμα. Το πάνω κουτί είναι η κορυφή. Στο τέλος είναι άδεια και η λέξη τελείωσε: <span class="verdict yes">ΝΑΙ</span></figcaption>
+</figure>
+
+<h3>Ταινία</h3>
+<p>Η ταινία μιας μηχανής Turing αρχίζει με το `▷` και μετά τη λέξη έχει κενά, `⊔`. Η κεφαλή είναι στο κουτί με το χρώμα, και από κάτω γράφει την κατάσταση.</p>
+<figure class="draw" data-kind="tape">
+  <div class="stage">
+    <p class="tape turing" aria-label="Η ταινία: αρχή, a, b, a με την κεφαλή στο b, κενό, κενό"><b>`▷`</b><b>a</b><b class="at" data-q="q₁">b</b><b>a</b><b class="blank">`⊔`</b><b class="blank">`⊔`</b></p>
+  </div>
+  <figcaption><b>Σχήμα</b>Η διαμόρφωση `(q_1, ▷ab̲a)`. Η κωδικοποίηση της μηχανής `M` γράφεται `⟨⟨M⟩⟩`.</figcaption>
+</figure>
+
+<h3>Τα σημάδια μαζί με τα γράμματα</h3>
+<p>`L_1 ∪ L_2`, `L_1 ◦ L_2`, `L*`, `ε`, `w^R`, `|w|`, `⟨⟨M⟩⟩`, `▷⊔w`, `(q_0, ab) ⊢ (q_1, b)`, `S ⇒ aSb`, `∅`, `w ∈ L`, `y ≠ ε`, `|xy| ≤ n`, `L̅`, `M(K, Σ, δ, s, F)`.</p>
+<div class="formula"><span>`δ(q_0, a) = q_1`</span><span>`(q_0, aab) ⊢ (q_1, ab) ⊢ (q_2, b) ⊢ (q_2, ε)`</span></div>
+</section>
+
+<nav class="turn" aria-label="Το προηγούμενο και το επόμενο κεφάλαιο">
+  <a class="key back" href="#top"><small>Πίσω</small><span>9 · Τι μένει κανονικό</span></a>
+  <a class="key next" href="#top"><small>Επόμενο</small><span>11 · Το 1α και το 1β ολόκληρα</span></a>
+</nav>
+
+<!-- On paper the solutions come at the end. On the screen each is under its problem. -->
+<section class="solutions" aria-hidden="true">
+  <h2><span class="no">10</span>Υποδείξεις και λύσεις</h2>
+  <article>
+    <p class="label">Πρόβλημα <b>10.1</b></p>
+    <ol class="hint-list"><li>Με 6 γράμματα και όσα `a` τόσα `b`, πόσα είναι τα `a`;</li><li>Το `m` είναι 3. Γράψε πρώτα όλα τα `a` και μετά όλα τα `b`.</li></ol>
+    <p>`aaabbb`, δηλαδή η `a^3b^3`.</p>
+  </article>
+  <article>
+    <p class="label">Πρόβλημα <b>10.2</b></p>
+    <ol class="hint-list"><li>Πριν πεις «όχι», δοκίμασε `n = 0` σε δυο τρεις μικρές λέξεις.</li></ol>
+    <p>Ναι. Κάθε λέξη γράφεται `0^0w1^0`, με ολόκληρη τη λέξη στη θέση του `w`. Άρα η γλώσσα είναι το `{0, 1}*`, με έκφραση `(0 ∪ 1)*`.</p>
+  </article>
+  <article>
+    <p class="label">Πρόβλημα <b>10.3</b></p>
+    <ol class="hint-list"><li>Η σειρά είναι αυτή της συνταγής.</li><li>Το `y` δεν μπορείς να το ονομάσεις πριν διαλέξεις τη λέξη.</li></ol>
+    <p>Υπόθεση, λέξη `a^nb^n`, `y = a^r`, `i = 2`, άτοπο.</p>
+  </article>
+  <article>
+    <p class="label">Πρόβλημα <b>10.4</b></p>
+    <ol class="hint-list"><li>Ποια λέξη της `L` είναι «στο όριο»;</li><li>Πάρε `w = a^{n+1}b^n`.</li><li>Δοκίμασε `i = 0`.</li></ol>
+    <div class="paper">
+      <p>Έστω ότι η `L` είναι κανονική. Είναι άπειρη, άρα ισχύει το Θεώρημα Άντλησης, με κάποιο `n`.</p>
+      <p>Παίρνω `w = a^{n+1}b^n`. Είναι `w ∈ L`, γιατί `n + 1 > n`, και `|w| ≥ n`.</p>
+      <p>Άρα `w = xyz` με `y ≠ ε` και `|xy| ≤ n`. Τα πρώτα `n` γράμματα είναι `a`, άρα `y = a^r` με `r ≥ 1`.</p>
+      <p>Για `i = 0` πρέπει `xz = a^{n+1−r}b^n ∈ L`.</p>
+      <p>Όμως `r ≥ 1`, άρα `n + 1 − r ≤ n`: τα `a` δεν είναι περισσότερα από τα `b`. Άτοπο. Η `L` δεν είναι κανονική.</p>
+    </div>
+    <div class="corrector">
+      <p class="label">Τι θέλει να δει ο διορθωτής</p>
+      <div class="point"><i class="box"></i><span>Υποθέτω ότι η `L` είναι κανονική και παίρνω το `n` του θεωρήματος.</span><b class="worth">2</b></div>
+      <div class="point"><i class="box"></i><span>Η λέξη έχει μέσα της το `n`, ανήκει στην `L`, και το γράφω.</span><b class="worth">4</b></div>
+      <div class="point"><i class="box"></i><span>Λέω γιατί το `y` έχει μόνο `a`: από το `|xy| ≤ n`.</span><b class="worth">4</b></div>
+      <div class="point"><i class="box"></i><span>Διαλέγω `i = 0` και γράφω τη νέα λέξη.</span><b class="worth">3</b></div>
+      <div class="point"><i class="box"></i><span>Λέω γιατί δεν ανήκει στην `L`, και γράφω «άτοπο».</span><b class="worth">2</b></div>
+    </div>
+  </article>
+</section>
+
+</main>
+
+<nav class="thumb" aria-label="Γύρισμα">
+  <a class="key back" href="#top" aria-label="Πίσω: 9, Τι μένει κανονικό"><i class="i-back"></i><span><small>Πίσω · </small>9</span></a>
+  <a class="key all" href="contents.html"><i class="i-all"></i><span>Περιεχόμενα</span></a>
+  <a class="key next" href="#top" aria-label="Επόμενο: 11, Το 1α και το 1β ολόκληρα"><span><small>Επόμενο · </small>11</span><i class="i-next"></i></a>
+</nav>
+
+<script src="demo.js"></script>
+</body>
+</html>

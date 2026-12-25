@@ -1,0 +1,21 @@
+const T = '/home/alexturing/.claude/jobs/bdb68482/tmp/w/book/src/theory/';
+const R = await import(T + 'regex.js'), A = await import(T + 'automata.js'), W = await import(T + 'words.js');
+let bad = 0; const cnt = (w, l) => [...w].filter(c => c === l).length;
+const re = (name, regex, has, al = ['a', 'b'], max = 10) => { const m = R.toNFA(R.parse(regex, al), al); for (const w of W.upTo(al, max, 1e6)) if (A.accepts(m, w) !== !!has(w)) { bad++; return console.log('WRONG', name, W.show(w), A.accepts(m, w)); } console.log('ok', name, A.minimize(A.complete(A.determinize(m))).states.length); };
+const min = (name, has, al = ['a', 'b'], n = 6, k = 6) => { /* fewest states by counting different futures up to k letters */ const f = new Map(); for (const u of W.upTo(al, n)) { const s = W.upTo(al, k).map(v => has(u + v) ? 1 : 0).join(''); if (!f.has(s)) f.set(s, u); } console.log('states', name, f.size); };
+re('19.1 beside each a a b', '(b∪ab∪ba∪aba)*', w => [...w].every((c, i) => c !== 'a' || w[i - 1] === 'b' || w[i + 1] === 'b'));
+re('19.3 n m even', '(aa)*b* ∪ a*(bb)*', w => { const x = /^(a*)(b*)$/.exec(w); return !!x && x[1].length * x[2].length % 2 === 0; });
+re('11 one ba', 'a*bb*aa*b*', w => W.count(w, 'ba') === 1);
+re('13.6', '(a∪ba)*', w => [...w].every((c, i) => c !== 'b' || w[i + 1] === 'a'));
+min('10.5 n even m odd', w => { const x = /^(a*)(b*)$/.exec(w); return !!x && x[1].length % 2 === 0 && x[2].length % 2 === 1; });
+min('10.9 binary by 4', w => parseInt(w || '0', 2) % 4 === 0, ['0', '1']);
+min('19.4 length 3 and no aa', w => w.length % 3 === 0 && !w.includes('aa'));
+min('14.9 second from the end not a', w => w.at(-2) !== 'a');
+min('09.5 ends in ab', w => w.endsWith('ab')); min('09.3 at most two a', w => cnt(w, 'a') <= 2);
+min('10.13 product by 4', w => cnt(w, 'a') * cnt(w, 'b') % 4 === 0, ['a', 'b'], 7, 6);
+min('12.11', w => [...w].some((c, i) => c === 'a' && [...w].some((d, j) => j > i && d === 'a' && (j - i - 1) % 2 === 0)));
+/* 16.12: words a^n b a^m b with a border: exactly m >= n */
+const border = w => { for (let k = 1; 2 * k <= w.length; k++) if (w.slice(0, k) === w.slice(-k)) return true; return false; };
+let ok = true; for (let n = 1; n < 7; n++) for (let m = 1; m < 7; m++) if (border('a'.repeat(n) + 'b' + 'a'.repeat(m) + 'b') !== (m >= n)) ok = false; console.log('16.12', ok);
+/* 17.12 */ const L = w => w.length % 2 === 0 && /^1*$/.test(w.slice(0, w.length / 2)); ok = true; for (let n = 1; n < 9; n++) for (let r = 1; r <= n; r++) if (L('1'.repeat(n - r) + '0'.repeat(n))) ok = false; console.log('17.12 i=0 leaves', ok);
+console.log(bad ? 'WRONG' : 'all right');
