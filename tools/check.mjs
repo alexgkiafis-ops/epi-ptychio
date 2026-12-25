@@ -9,14 +9,16 @@ import { ROOT } from './browser.mjs';
 
 const folder = join(ROOT, 'tools/checks'), files = (await readdir(folder)).filter(f => f.endsWith('.mjs')).map(f => f.slice(0, -4)), args = process.argv.slice(2), all = args.includes('--all'), only = args.filter(a => !a.startsWith('--'));
 /* The longest first, so that none of them is left over at the end. A new part, which is not here, goes before all of them. demo is played on two screens, side by side. */
-const LONG = ['land', 'demo phone', 'edges', 'demo computer', 'places', 'music', 'sizes', 'keys', 'phone', 'steps', 'build', 'barriers'], SIDE = 3;
+const LONG = ['land', 'demo phone', 'edges', 'demo computer', 'places', 'music', 'sizes', 'keys', 'phone', 'steps', 'build', 'barriers'], SIDE = 3, LONGEST = 600;
 const parts = (only.length ? only : files).flatMap(name => name === 'demo' ? ['demo phone', 'demo computer'] : name).sort((a, b) => LONG.indexOf(a) - LONG.indexOf(b)), waiting = [...parts], began = Date.now(), failed = [];
 let warned = 0;
 const one = name => new Promise(done => {
   const [file, ...options] = name.split(' '), from = Date.now(), child = spawn(process.execPath, [join(folder, file + '.mjs'), ...options], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'] });
   let text = '';
   child.stdout.on('data', d => { text += d; }); child.stderr.on('data', d => { text += d; });
+  const late = setTimeout(() => { text += `FAIL  no end after ${LONGEST} s\n`; child.kill(); }, LONGEST * 1000);   /* one that hangs must not hold up the others for ever */
   child.on('exit', code => {
+    clearTimeout(late); code ??= 1;
     const lines = text.trimEnd().split('\n'), good = lines.filter(l => l.startsWith('  ok ')).length;
     if (code) failed.push(name); warned += lines.filter(l => l.startsWith('warn ')).length;
     console.log(`\n== ${name} ${code ? 'FAILED' : 'passed'}: ${good} things are right (${((Date.now() - from) / 1000).toFixed(0)} s)`);

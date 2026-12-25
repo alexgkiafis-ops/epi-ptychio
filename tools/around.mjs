@@ -47,12 +47,12 @@ async function around(page, ok, { what, inside = null, doors = null, taken = [],
     const [{ explore, spread }, layout, { floorAt }, { within }, { prepare }] = await Promise.all(['/tools/reach.mjs', '/src/world/layout.js', '/src/engine/physics.js', '/src/world/spots.js', '/tools/look.js'].map(f => import(f))), { world, exit, passages } = game.place, b = game.motor.body;
     const past = (v, [a, b]) => v < a || v > b, on = (p, [a, b, c, d]) => p.x >= a && p.x <= b && p.z >= c && p.z <= d, { rooms, dry = -Infinity, wade = [0, 0, 0, 0] } = inside ?? {}, ways = [exit, ...passages ?? [], ...taken].filter(Boolean);
     const outside = !inside ? () => false : typeof inside === 'string' ? layout[inside] : rooms ? p => !rooms.some(r => on(p, r)) || p.y < dry && !on(p, wade) : p => ['x', 'y', 'z'].some(k => inside[k] && past(p[k], inside[k]));
-    const { places, leaks } = explore({ world, outside, taken: p => ways.some(w => within(w, p.x, p.z)), fine, spawn: [{ x: b.x, y: b.y, z: b.z }, ...from.map(([x, z]) => ({ x, y: floorAt(world, x, z, .27, 40), z }))] });
+    const { places, leaks, endless } = explore({ world, outside, taken: p => ways.some(w => within(w, p.x, p.z)), fine, most: 6000, spawn: [{ x: b.x, y: b.y, z: b.z }, ...from.map(([x, z]) => ({ x, y: floorAt(world, x, z, .27, 40), z }))] });
     window.edge = await prepare(game);
     /* Starting from the outermost places, where the edges are closest. */
     const mid = k => places.reduce((s, p) => s + p[k], 0) / places.length, x = mid('x'), z = mid('z'), far = p => Math.max(Math.abs(p.x - x), Math.abs(p.z - z) * 1.2);
     places.sort((p, q) => far(q) - far(p));
-    return { reached: places.length, leaks, spots: spread(places, gap), feet: edge.feet(spread(places, Math.min(gap, 1.4))), skies: edge.skies };
+    return { reached: places.length, leaks, endless, spots: spread(places, gap), feet: edge.feet(spread(places, Math.min(gap, 1.4))), skies: edge.skies };
   }, { inside, taken, fine, from, gap });
   const { spots } = land, none = () => ({ views: 0, hole: [], behind: [], bare: [], out: [] }), seen = none();
   const look = async (spots, yaws, pitches, o, to = seen) => { for (let i = 0; i < spots.length; i += MANY) { const r = await page.run((...a) => edge.look(...a), spots.slice(i, i + MANY), yaws, pitches, o); to.views += r.views; for (const k of ['hole', 'behind', 'bare', 'out']) to[k].push(...r[k]); } return to; };
@@ -68,6 +68,7 @@ async function around(page, ok, { what, inside = null, doors = null, taken = [],
     ok.note(`pictures: ${dir} (magenta: sky, green: bare ground, red: the back of a wall)`);
   };
   await look(spots, turn(yaws), pitches, { closed, lens });
+  if (land.endless) ok(`${what}: it ends somewhere`, false, `after ${land.reached} places one still gets further: there is no wall round it`);
   if (inside) ok(`${what}: nobody leaves it${doors ? ` but by ${doors}` : ''}`, !land.leaks.length, land.leaks.length ? `${land.leaks.length} ways out: ` + land.leaks.slice(0, 5).join('; ') : `${land.reached} places reached`);
   ok(`${what}: he always stands on something`, !land.feet.length, land.feet.slice(0, 6).map(p => [p.x, p.y, p.z].map(v => v.toFixed(1)).join()).join('; '));
   ok(`${what}: ${closed ? 'no holes' : 'the ground never ends'}`, !seen.hole.length, show(seen.hole) || `${spots.length} places, ${seen.views} views`);

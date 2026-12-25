@@ -17,15 +17,17 @@ function go(world, from, dx, dz, seconds, jump) {
 }
 
 /** seen: every place, by name. back: from where each was reached. leaks: ways out, which are not followed. Without a world: the yard, with all the desks.
-    spawn: where to begin, { x, y, z }, or several of them. fine: 'room', 'land' or 'rough'. taken: where somebody who sets foot there is taken elsewhere: he gets no further, and it is no leak */
-export function explore({ world = yard.world, spawn = yard.SPAWN, outside = p => yard.outside(p), taken = () => false, fine = 'room' } = {}) {
+    spawn: where to begin, { x, y, z }, or several of them. fine: 'room', 'land' or 'rough'. taken: where somebody who sets foot there is taken elsewhere: he gets no further, and it is no leak
+    most: ground without a wall round it has no end. After so many places it stops, and endless is true */
+export function explore({ world = yard.world, spawn = yard.SPAWN, outside = p => yard.outside(p), taken = () => false, fine = 'room', most = Infinity } = {}) {
   const seen = new Map(), back = new Map(), leaks = [], { cell, rise, dirs, walk, leap } = FINE[fine];
   const key = b => `${Math.round(b.x / cell)},${Math.round(b.z / cell)},${Math.round(b.y / rise)}`, WAYS = Array.from({ length: dirs }, (_, i) => [Math.sin(i / dirs * Math.PI * 2), Math.cos(i / dirs * Math.PI * 2)]);
   const queue = [];
   for (const s of [spawn].flat()) { const b = go(world, { y: 0, ...s }, 0, 0, .1), k = key(b); if (!seen.has(k)) { seen.set(k, { x: b.x, y: b.y, z: b.z }); queue.push(k); } }
   const start = queue[0];
-  while (queue.length) {
-    const k = queue.pop(), p = seen.get(k);
+  let at = 0;
+  for (; at < queue.length && seen.size < most; at++) {
+    const k = queue[at], p = seen.get(k);
     for (const [dx, dz] of WAYS) for (const [t, j] of [[walk, false], [leap, true]]) {
       const b = go(world, p, dx, dz, t, j), n = key(b);
       if (!back.has(n)) back.set(n, new Set());
@@ -36,7 +38,7 @@ export function explore({ world = yard.world, spawn = yard.SPAWN, outside = p =>
       else if (!taken(b)) queue.push(n);
     }
   }
-  return { start, seen, back, leaks, places: [...seen.values()].filter(p => !taken(p)) };
+  return { start, seen, back, leaks, endless: at < queue.length, places: [...seen.values()].filter(p => !taken(p)) };
 }
 
 /** Some of those places, at least `gap` metres apart, in the order given. */
