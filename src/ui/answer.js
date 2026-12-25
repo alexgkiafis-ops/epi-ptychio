@@ -13,8 +13,10 @@
                              → { done: true, first, wrong, kept }       first: no line failed at the first reading. wrong: [{ part, id, skill }], each once: for game.lost
                              → { done: false, first, wrong, kept }      he pressed «Αργότερα» (Q). Remember kept and hand it back: he goes on from there
      paper.show(s, kept)     the finished sheet once more, to be read. For a thing in the world: «Ξαναδιάβασε: το χαρτί». Without kept: the answer of the sheet itself
+                                    beside: true, on a wide screen the paper has the left half, as that of exam.js, and the machine it speaks of stays in sight on the right
      paper.goal              what the goal line has to say now (null: only before and after). Read it in update()
      paper.remove()          gives everything back: keys, pigeon, screen. Call it in the stop() of the place too: a scene that is left never comes to its finally
+     finished(sheet) → { element, remove }   the same sheet when it has been written, to be read again on «Πρόοδος»: the question, all that was explained, the answer in ink
    kept is plain data for mem. The paper takes nearly the whole screen: no floor, and the camera does not matter. The pigeon stands still meanwhile.
    Keys: W S A D or the arrows choose, E puts, 1 to 9 are the pieces (in a grammar the lines), X takes the last one back, R to the examiner, Q later. Mouse and finger: press the thing itself. No press counts in the first moment.
    A line of a proof has ↑ and ↓ beside it, which move it one place. Where a box holds more than it shows, a yellow slip says how much, and a press on it goes there.
@@ -26,6 +28,7 @@
      steps [{ show: [id…], note: [sign, words] }…]                          one with each E: these pieces light up and this pencil note is written.
                                  Everything the sheet uses and the player has not met belongs here. ids of formula and of asks
      parts [part…]               the answer, one part after the other. What a part wrote stays on the paper above the next
+     below [[sign, words]…]      optional: pencil notes under the finished answer, one with each E, for what the course calls it
    A PART has ask, the way it asks. All have
      given                       optional, for a grammar: { S: ['X', 'Y'] } tiles that lie there already when he sits down
      tell                        what he does now and why, one or two plain sentences, shown before it begins
@@ -56,17 +59,21 @@ import { blank, maths, open } from './marking.js';
 import { STEPS, into, nextTo } from './ring.js';
 
 const GUARD = .45, AGAIN = .12, TICK = .03, READS = .42;   /* seconds: before a new question can be answered, between two presses, the clock, on each line that is read */
+/** One piece of a printed line. Those with a name light up when they are explained. */
+const span = ([id, t]) => `<span${id ? ` data-id="${id}"` : ''}>${maths(t).replace(/^ | $/g, '&nbsp;')}</span>${id === 'bar' ? '<wbr>' : ''}`;
+/** A pencil note under the answer: the sign, and what it means. */
+const aside = ([sign, words]) => `<li class="aside"><b>${maths(sign)}</b> ${maths(words)}</li>`;
 const el = (tag, name, html = '') => { const e = document.createElement(tag); if (name) e.className = name; e.innerHTML = html; return e; };
 
-export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', keep: hold = () => {} } = {}) {
-  const root = document.getElementById('ui'), span = ([id, t]) => `<span${id ? ` data-id="${id}"` : ''}>${maths(t).replace(/^ | $/g, '&nbsp;')}</span>${id === 'bar' ? '<wbr>' : ''}`, who = reader.charAt(0).toLowerCase() + reader.slice(1);
+export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', beside = false, keep: hold = () => {} } = {}) {
+  const root = document.getElementById('ui'), who = reader.charAt(0).toLowerCase() + reader.slice(1);
   const element = el('section', 'exam-sheet answer-sheet', `<i class="crease"></i>
     <header><span>${sheet.head}</span><b>${sheet.title}</b><span>${sheet.points}</span><i class="stamp">${sheet.stamp}</i></header>
     <div class="words"><p class="given">${maths(sheet.given)}</p>${sheet.formula ? `<p class="formula">${sheet.formula.map(span).join('')}</p>` : ''}
       <p class="asks" hidden>${sheet.asks.map(([id, t]) => id ? `<u data-id="${id}">${maths(t)}</u>` : maths(t)).join('')}</p><ul class="notes"></ul></div>
     <ol class="lines"></ol><button type="button" tabindex="-1" class="under" data-of="lines" hidden></button>
     <div class="do"><p class="why" role="status"></p><p class="tell"></p><p class="asked"></p><p class="hint"></p><div class="bits"></div><button type="button" tabindex="-1" class="under" data-of="bits" hidden></button><div class="now"></div></div>`);
-  element.dataset.phase = 'read'; element.classList.toggle('bare', !sheet.formula && !sheet.asks.length); element.setAttribute('role', 'group'); element.setAttribute('aria-label', `${sheet.title}, ${sheet.head}`);
+  element.dataset.phase = 'read'; element.classList.toggle('beside', beside); element.classList.toggle('bare', !sheet.formula && !sheet.asks.length); element.setAttribute('role', 'group'); element.setAttribute('aria-label', `${sheet.title}, ${sheet.head}`);
   const $ = q => element.querySelector(q), notes = $('.notes'), lines = $('.lines'), pieces = $('.bits'), row = $('.now');
   const sound = (n, o) => game.sound(n, o), touch = () => root.dataset.hands === 'touch';
   let s = null, goal = null, asking = false, live = false, got, gone = false, at = null, hurry = false, scrolls = false;   /* at: the thing that E presses. hurry: E while it is being read. scrolls: the arrows move the paper */
@@ -190,17 +197,23 @@ export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', ke
     delete element.dataset.ask; return true;
   }
 
-  /** The answer as it gets full marks. */
+  /** The answer as it gets full marks, and what is noted under it: the first time one with each E. */
   async function finish(done, first = true) {
     element.dataset.phase = 'said'; scrolls = true; lay(done); lines.scrollTop = 0; for (const e of lines.querySelectorAll('.ink')) e.classList.add('ok');
+    const left = [...sheet.below ?? []]; if (!first) lines.insertAdjacentHTML('beforeend', left.splice(0).map(aside).join(''));
     for (const q of ['.why', '.asked', '.hint', '.tell']) write(q); pieces.replaceChildren(); if (first) sound('right');
     /* While lines are still hidden below, E brings them up: nobody folds away what he has not seen. Whoever scrolls down himself gets the last button at once. */
     const under = () => lines.scrollTop + lines.clientHeight < lines.scrollHeight - 8, FOLD = ['Δίπλωσέ το', 'Δίπλωσε το χαρτί: E'];
-    let more = false, turned = -Infinity; const reached = () => { if (more && !under() && element.dataset.ask === 'next') { more = false; turned = performance.now(); offer(...FOLD); } };
+    let more = false, turned = -Infinity, last = left.length ? ['Συνέχεια', 'Διάβασε το χαρτί: E'] : FOLD; const reached = () => { if (more && !under() && element.dataset.ask === 'next') { more = false; turned = performance.now(); offer(...last); } };
     lines.addEventListener('scroll', reached); await s.wait(.5);
     do {
-      more = under(); await next(...more ? ['Παρακάτω', 'Διάβασε και το υπόλοιπο: E'] : FOLD);
-      if (!more) { if (performance.now() - turned > GUARD * 1000) break; continue; }   /* the button changed under his finger: that press was for the old one */
+      more = under(); await next(...more ? ['Παρακάτω', 'Διάβασε και το υπόλοιπο: E'] : last);
+      if (!more) {
+        if (performance.now() - turned < GUARD * 1000) continue;   /* the button changed under his finger: that press was for the old one */
+        if (!left.length) break;
+        lines.insertAdjacentHTML('beforeend', aside(left.shift())); seen(lines.lastElementChild); sound('note', { gain: .5 }); if (!left.length) last = FOLD;
+        continue;
+      }
       const from = lines.scrollTop, way = lines.clientHeight * .8; more = false;
       for (let i = 1; i <= 10; i++) { lines.scrollTop = from + way * (1 - (1 - i / 10) ** 2); await s.wait(.03); }
     } while (true);
@@ -255,4 +268,15 @@ export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', ke
       await finish(sheet.parts.map((p, i) => [p, open(p, own ? kept.parts[i] : blank(p))]), false); remove();
     }
   };
+}
+
+export function finished(sheet) {
+  const note = ([sign, words]) => `<li><b>${maths(sign)}</b><span>${maths(words)}</span></li>`, line = (html, name) => `<li class="${name}">${html}</li>`;
+  const answer = sheet.parts.filter(p => !p.rough).flatMap(p => [...(p.before ?? []).map(t => maths(t)), ...open(p, blank(p)).whole().map(l => l.html)]);
+  const element = el('article', 'exam-sheet answer-sheet written on', `<i class="crease"></i>
+    <header><span>${sheet.head}</span><b>${sheet.title}</b><span>${sheet.points}</span><i class="stamp">${sheet.stamp}</i></header>
+    <div class="words"><p class="given">${maths(sheet.given)}</p>${sheet.formula ? `<p class="formula">${sheet.formula.map(span).join('')}</p>` : ''}<p class="asks">${sheet.asks.map(([id, t]) => id ? `<u>${maths(t)}</u>` : maths(t)).join('')}</p></div>
+    <ol class="lines">${answer.map(t => line(t, 'ink')).join('')}${(sheet.below ?? []).map(aside).join('')}</ol><ul class="notes">${sheet.steps.map(s => note(s.note)).join('')}</ul>`);
+  element.dataset.phase = 'read';
+  return { element, remove: () => element.remove() };
 }

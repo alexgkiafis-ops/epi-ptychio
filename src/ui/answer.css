@@ -25,6 +25,9 @@
 .answer-sheet .lines .ink{color:var(--pen);font-weight:500}
 .answer-sheet .lines .pencil{color:#33333c;font-weight:500}
 .answer-sheet .lines .head{color:var(--pencil);font:400 1.5rem/1.2 Hand,Commissioner,system-ui,sans-serif;text-decoration:underline .08em}
+.answer-sheet .lines .aside{color:var(--pencil);font:400 1.5rem/1.2 Hand,Commissioner,system-ui,sans-serif}
+.answer-sheet .lines .aside b{color:var(--typed);font:600 .8em/1.3 Commissioner,system-ui,sans-serif}
+.answer-sheet .lines .ink+.aside{margin-top:.6rem}
 .answer-sheet .lines .slot{color:var(--pencil);border:.12rem dashed var(--pencil);background:rgba(255,212,94,.35);font-size:1.08rem}
 .answer-sheet .lines .new{animation:exam-write .45s steps(14)}
 .answer-sheet .lines em{display:block;color:var(--pen);font-style:normal;font-weight:500}
@@ -87,6 +90,19 @@
 #ui[data-hands=keys] .answer-sheet .at{outline:.22rem solid #c98a12;outline-offset:.06rem}
 [data-hands=touch] .answer-sheet kbd,#ui[data-hands=touch] .answer-sheet .bits kbd{display:none}
 
+/* ---------- Beside the machine it speaks of: the left half, the answer above and what can be put there below ---------- */
+@media(min-width:900px) and (min-aspect-ratio:5/4){
+  .exam-sheet.answer-sheet.beside{left:max(.7rem,env(safe-area-inset-left));right:auto;margin:0;width:min(52% - .7rem,48rem);grid-template:auto auto minmax(0,auto) minmax(0,1fr)/minmax(0,1fr);gap:.5rem}
+  .answer-sheet.beside header{grid-area:1/1}
+  .exam-sheet.answer-sheet.beside:not([data-phase=read]) .words{grid-area:2/1}
+  .answer-sheet.beside .lines{grid-area:3/1;font-size:1.12rem;line-height:1.36;max-height:25rem}
+  .answer-sheet.beside .do{grid-area:4/1}
+  .exam-sheet.answer-sheet.beside[data-phase=read]{grid-template:auto minmax(0,1fr) auto/minmax(0,1fr)}
+  .answer-sheet.beside[data-phase=read] .do{grid-area:3/1}
+  .answer-sheet.beside[data-phase=said] .lines{font-size:1.2rem;max-height:none}
+  .answer-sheet.beside:not(.told):not([data-phase=read]) .tell{display:none}
+}
+
 /* ---------- It stands there whole ---------- */
 .exam-sheet.answer-sheet[data-phase=said]{grid-template:auto auto minmax(0,1fr) auto/minmax(0,1fr)}
 .exam-sheet.answer-sheet[data-phase=said] :is(header,.words){grid-column:1}
@@ -131,3 +147,10 @@
   .answer-sheet .lines .move{flex-direction:column;gap:3px}
   #ui .answer-sheet .move button{width:46px;height:38px}
 }
+
+/* ---------- Written, and read again from its card on «Πρόοδος» (finished() in answer.js) ---------- */
+.exam-sheet.answer-sheet.written{display:flex;width:min(46rem,100%);margin:0 auto;padding:1.2rem 1.8rem 1.6rem}
+.answer-sheet.written .words{margin:0;padding:0;overflow:visible}
+.answer-sheet.written[data-phase=read] .lines{display:flex;overflow:visible;padding:0}
+.answer-sheet.written .lines li{padding-right:0}
+@media(max-width:560px){.exam-sheet.answer-sheet.written{padding:.9rem 1rem 1.2rem}}
