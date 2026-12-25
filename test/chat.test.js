@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { brief, createChat, ENTER, enters, HEARD, LETTERS, LINES, MET, stay, tidy, WROTE } from '../src/ui/chat.js';
 import { FLOCK, SAID } from '../src/ui/keys.js';
 import { apart, createLabels, inside } from '../src/ui/labels.js';
+import { PerspectiveCamera } from 'three';
 import { LONGEST, named, portrait, rows } from '../src/ui/self.js';
 import { choices, plumage, STYLES } from '../src/player/plumage.js';
 
@@ -393,4 +394,19 @@ test('the page shows the field with its key, the sign of the chat is the only sp
   const store = { 'study-project/settings': JSON.stringify({ chat: 5 }) }; globalThis.localStorage = { getItem: k => store[k] ?? null, setItem: (k, v) => { store[k] = v; } };
   const m = await import(`../src/settings.js?chat${Date.now()}`); assert.equal(m.settings.chat, WROTE | HEARD); m.settings.chat |= MET; m.keep(); assert.equal(JSON.parse(store['study-project/settings']).chat, 7);
   store['study-project/settings'] = JSON.stringify({ chat: 'yes' }); assert.equal((await import(`../src/settings.js?chat-bad${Date.now()}`)).settings.chat, 0, 'nonsense is a newcomer');
+});
+
+test('what somebody wrote does not stand over his head where it would lie on the closed field', () => {
+  /* A sign of the world may be mathematics, so here an element takes HTML: what the player wrote is still set as text (raw). */
+  const made = []; globalThis.document = { createElement: () => { const e = element(); Object.defineProperty(e, 'innerHTML', { set() {}, get: () => '' }); e.classList.replace = (a, b) => e.classList.contains(a) && (e.classList.remove(a), e.classList.add(b), true); e.offsetWidth = 200; e.offsetHeight = 60; made.push(e); return e; } };
+  const labels = createLabels(element()), camera = new PerspectiveCamera(55, 16 / 9, .1, 160); camera.position.set(0, 1.6, 0); camera.updateMatrixWorld(true);
+  const wrote = labels.add({ text: 'γεια', at: { x: -2.2, y: 2.6, z: -6 }, look: 'speech wrote', raw: true, who: 'Μαρία', far: 30 }), sign = labels.add({ text: 'Κ25', at: { x: -2.2, y: 2.6, z: -6 }, far: 30 });
+  const on = i => !/\boff\b/.test(made[i].className), place = () => labels.place(camera, 568, 320), spot = () => made[0].style.transform.match(/-?\d+/g).slice(1).map(Number);
+  place(); assert.ok(on(0) && on(2), 'nothing is in the way'); const [x, y] = spot(); assert.ok(x > 0 && x < 568 && y > 0 && y < 320, `${x}, ${y}`);
+  labels.clear([[x - 20, y - 50, x + 60, y - 20]]); place(); assert.ok(!on(0), 'the field lies where the bubble would: it is read in the box of the chat'); assert.ok(on(2), 'a sign of the world is not what a player wrote, and stays');
+  labels.clear([[x + 130, y - 50, x + 330, y - 6]]); place(); assert.ok(on(0), 'beside it there is room');
+  labels.clear([[x - 20, y + 12, x + 60, y + 56]]); place(); assert.ok(on(0), 'and so there is over it: the bubble stands over his head, the field under it');
+  labels.clear([[x - 20, y - 50, x + 60, y - 20]]); place(); assert.ok(!on(0)); labels.clear(); place(); assert.ok(on(0), 'the field has gone: the bubble is back');
+  labels.keep([[x - 30, y - 30, x + 30, y + 30]]); place(); assert.ok(!on(0) && !on(2), 'a button of the phone keeps every label away whose point is on it, as it always did');
+  wrote.remove(); sign.remove();
 });
