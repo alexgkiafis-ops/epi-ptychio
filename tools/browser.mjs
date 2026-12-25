@@ -59,7 +59,7 @@ export async function launch({ gpu = CARD, cores = null, width = 1280, height = 
     '--disable-component-update', '--disable-background-networking', '--disable-sync', '--disable-default-apps', '--disable-domain-reliability', '--no-pings',
     '--disable-features=OptimizationHints,OptimizationGuideModelDownloading,MediaRouter', '--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE 127.0.0.1 , EXCLUDE localhost',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--hide-scrollbars', '--force-device-scale-factor=1', `--window-size=${width},${height}`,
-    ...(gpu ? ['--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), ...flags, 'about:blank'];
+    ...(gpu ? ['--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), ...(process.env.STUDY_CHROME?.split(' ') ?? []), ...flags, 'about:blank'];   /* STUDY_CHROME=--no-sandbox: for whoever is in a sandbox already and may not open another inside it (Codex) */
   const most = join(profile, 'peak.txt'), [first, ...rest] = capped(memory, [chromeHere(), ...args], { cores, peak: most }), child = spawn(first, rest, { stdio: 'ignore', windowsHide: true });
   heed();
   /* If a check crashes, do not leave a browser behind. */
