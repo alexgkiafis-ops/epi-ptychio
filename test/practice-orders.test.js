@@ -77,7 +77,7 @@ const ORDERS = [
   { id: 'coast-3', region: 'coast', who: 'harbour', kind: 'build', step: 'circles', letters: BOATS, asks: 'Όλα καλά στο λιμάνι;', asked: null,
     has: w => { let n = 0; for (const c of w) { n += c === 'a' ? 1 : -1; if (n < 0 || n > 2) return false; } return true; },
     signs: 'L = {w ∈ {a,b}* | σε κάθε πρόθεμα της w τα a είναι όσα τα b, ή ένα ή δύο περισσότερα}',
-    says: ['Κόλλησε ο μετρητής του λιμανιού. Δεν ξέρω πόσες βάρκες είναι μέσα.', 'Για τις ξένες βάρκες έχω δύο θέσεις.'],
+    says: ['Κόλλησε ο μετρητής μου. Για τις ξένες βάρκες έχω δύο θέσεις.'],
     wish: ['Θέλω ΟΧΙ αν βρεθούν τρεις μέσα, ή αν βγει βάρκα που δεν μπήκε.'],
     yes: ['', 'a', 'aab', 'aaba'], no: ['b', 'aaa', 'abb'], answer: PORT,
     written: { none: 'Καμία μέσα', one: 'Μία μέσα', two: 'Δύο μέσα', off: 'Κάτι πήγε στραβά', three: 'Τρεις μέσα', just: 'Μόλις μπήκε μία' },
@@ -143,12 +143,12 @@ const ORDERS = [
   /* ---------- Κάμπος: the telegraph and the fifth line. A train is a word, whoever asks ---------- */
   { id: 'plain-1', region: 'plain', who: 'driver', kind: 'find', step: 'find', letters: TRAIN, asks: 'Το τραβάει η μηχανή;', asked: null,
     has: w => !w.includes('aa'), signs: 'L = {w ∈ {a,b}* | μέσα στη w δεν υπάρχει το aa}',
-    says: ['Δύο φορτία κολλητά δεν τα τραβάω. Σπάει ο γάντζος.', 'Έγραψα μόνος μου ποια τρένα παίρνω. Κάποιο σωστό τρένο λείπει.'],
-    wish: ['Γράψε ένα τρένο που το τραβάω, και η γραμμή μου δεν το βγάζει.'],
+    says: ['Έγραψα μόνος μου ποια τρένα παίρνω. Κάποιο σωστό τρένο λείπει.'],
+    wish: ['Δύο φορτία κολλητά δεν τα τραβάω, σπάει ο γάντζος.', 'Γράψε ένα τρένο που το τραβάω και λείπει.'],
     yes: ['', 'a', 'ab', 'bab'], no: ['aa', 'baa'], answer: '(b ∪ ab)*(a ∪ ε)',
     given: '(b ∪ ab)*', word: 'a', lamp: false, found: w => w === 'a' ? 'Το a είναι ένα φορτίο μόνο του. Το τραβάω, και λείπει!' : `Το ${show(w)} το τραβάω, και η γραμμή μου δεν το βγάζει!`,
     tries: ['b', 'ab', 'aa'], fine: (w, lamp) => lamp ? `Το ${show(w)} το βγάζει, και το τραβάω. Ψάξε άλλο.` : `Το ${show(w)} δεν το βγάζει, και σωστά. Ψάξε άλλο.`,
-    help: ['Δοκίμασε τα μικρά τρένα με τη σειρά: ε, a, b, aa, ab, ba.', 'Βάλε το φορτίο τελευταίο.'],
+    help: ['Δοκίμασε τα μικρά τρένα με τη σειρά.', 'Βάλε το φορτίο τελευταίο.'],
     thanks: 'Αυτό ήταν. Σβήνω τη γραμμή μου. Γράψ’ τη εσύ σωστά.', stays: 'Στον τοίχο της αποθήκης, με κιμωλία, η δική του γραμμή, και από κάτω η λέξη σου.',
     skills: ['regex-match', 'regex-check'] },
 
@@ -365,7 +365,7 @@ test('every line, language, answer and wrong word stands in docs/practice.md as 
     (o.wrongs ?? []).forEach((w, k) => { const l = w.says.join(' '), twin = o.wrongs.slice(0, k).some(v => v.says.join(' ').replaceAll(` ${v.word} `, ` ${w.word} `) === l); stands(twin ? `το ίδιο, με το ${w.word}` : `«${l}»`, 'a line'); });
     /* The language, and the exam it is from. Where an earlier order has the same one, its number is enough. */
     const signs = q => q.language ? LANGUAGES[q.language].text : q.signs.replace('L = ', ''), same = ORDERS.findIndex(q => signs(q) === signs(o));
-    if (same < i) stands(`Η γλώσσα της ${same + 1}.`, 'the language'); else { stands(signs(o), 'the language'); if (o.asked) stands(asked(o.asked), 'the exam'); }
+    if (same < i) stands(`Η γλώσσα της ${same + 1}.`, 'the language'); else { stands(signs(o), 'the language'); if (o.asked) stands(`(${asked(o.asked).replace(' · ', ', ')})`, 'the exam'); }
     for (const w of o.wrongs ?? [o]) stands(`**${show(w.word)}**`, 'a word');
     for (const e of [o.found ? null : o.answer, o.given, o.hole, ...(o.wrongs ?? []).flatMap(w => [w.fill, w.built])]) if (typeof e === 'string') assert.ok(tight(b).includes(tight(e)), `${about(o)}: ${e} is not in the document`);
     for (const words of Object.values(o.written ?? {})) stands(`«${words}»`, 'a circle');
