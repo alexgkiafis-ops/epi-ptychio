@@ -18,7 +18,7 @@ import { MOST } from './deck.js';
 import { JUN26_2B } from './papers.js';
 import { CARGO, GOAL, LADDER, keepText, settle } from './play.js';
 
-const ANY = SIGNS[2], lies = (w, h) => w > h && h < 480;   /* a phone on its side */
+const ANY = SIGNS[2], DUST = .8, lies = (w, h) => w > h && h < 480;   /* a phone on its side */
 
 /* ================ The rope and the two drawings ================ */
 const rigs = new WeakMap();
@@ -40,12 +40,12 @@ function rig(ctx) {
     one: (w, h) => tall(w, h) || lies(w, h) ? screens(null, [[S.x - 7.8, 24, 16.6], [S.x - 7.8, 0, 4.6]], [[S.x - 6.8, 11.3, 18], [S.x - 6.8, 1.9, 3.4]])(w, h) : rope.frame,
     both: screens([[S.x - 7.4, 15, 22.6], [S.x - 7.4, 1, 5]], [[S.x - 7.8, 24, 16.6], [S.x - 7.8, 0, 4.6]], [[S.x - 7.2, 15, 21.6], [S.x - 7.2, .9, 4.6]]),
     /* the three places under the rope, with the ladder at the third, and a fourth thing if there is one */
-    places: screens([[x3 + 1.4, 5.4, 12.6], [x3 + 1.4, 1.6, 1], 10], [[x3 + 1.4, 5.4, 12.6], [x3 + 1.4, 2.6, 1], 10], [[x3 + 1.4, 5.4, 12.6], [x3 + 1.4, 1.9, 1], 10]),
+    places: screens([[x3 + 1.6, 7, 12.5], [x3 + 1.6, 2.2, 1]], [[x3 + 1.6, 11, 12], [x3 + 1.6, .6, 1.6]], [[x3 + 1.6, 7, 14], [x3 + 1.6, 2, 1]]),
     /* the drawing of the ladder, under its dust or not */
     ladder: screens([[F.x, 9, F.z + 9.5], [F.x, -.2, F.z + .2], 16], [[F.x, 9, F.z + 9.5], [F.x, 1, F.z + .2], 16], [[F.x, 9, F.z + 9.5], [F.x, .4, F.z + .2], 16]),
     /* its board, and behind it, or beside it, the three places it speaks of */
-    board: stands ? screens([[rule.x + .7, 6, rule.z + 7.6], [rule.x + .7, 1.6, rule.z - 3.4]], [[rule.x + .4, 9, rule.z + 8], [rule.x + .4, .8, rule.z - 2.4]], [[rule.x + .7, 5.6, rule.z + 7], [rule.x + .7, 1.6, rule.z - 3]])
-      : screens([[rule.x - 5.4, 6.6, rule.z + 9.8], [rule.x - 4.4, 2, rule.z]], [[rule.x - 5, 12.5, rule.z + 11], [rule.x - 4.4, 1.2, rule.z + .6]], [[rule.x - 5.4, 6.2, rule.z + 9.4], [rule.x - 4.2, 2.6, rule.z]]),
+    board: stands ? screens([[rule.x + .7, 8, rule.z + 8.5], [rule.x + .7, 2.6, rule.z - 4]], [[rule.x + .4, 13, rule.z + 7], [rule.x + .4, 0, rule.z - 4]], [[rule.x + .8, 9, rule.z + 9], [rule.x + .8, 2.9, rule.z - 4]])
+      : screens([[rule.x - 5.4, 6.4, rule.z + 9.8], [rule.x - 4.3, 2.3, rule.z]], [[rule.x - 5, 12.5, rule.z + 11], [rule.x - 4.4, 1.2, rule.z + .6]], [[rule.x - 5.4, 6.2, rule.z + 9.6], [rule.x - 4.2, 2.6, rule.z]]),
     /* the two shelves with their letters */
     shelves: screens([[S.x, 4.8, S.z + 5.6], [S.x, 1.2, S.z - 2]], [[S.x, 6, S.z + 7], [S.x, 2, S.z - 2], 10], [[S.x, 4.8, S.z + 5.6], [S.x, 1.2, S.z - 2]]),
     mitsos: screens([[P.mitsos.x - 2.6, 2.3, P.mitsos.z + 4.4], [P.mitsos.x, 1, P.mitsos.z]], [[P.mitsos.x - 2.6, 2.3, P.mitsos.z + 4.4], [P.mitsos.x, 1.4, P.mitsos.z]], [[P.mitsos.x - 2.6, 2.3, P.mitsos.z + 4.4], [P.mitsos.x, 1, P.mitsos.z]])
@@ -90,8 +90,9 @@ function rig(ctx) {
   /* ---------- What Μήτσος sees ---------- */
   const up = () => h.y > y - 3;   /* he is on the deck */
   async function says(row = now().row) {
-    asks = false; last = row; await tell('mitsos', T.sees[row]);
-    if (row !== 'short' && row !== 'weightAtLadder' || rope.row === '' || now().row !== row) return;
+    const ladder = row === 'short' || row === 'weightAtLadder';   /* it balances, and nobody can get in: one sees it from near */
+    asks = false; last = row; await tell('mitsos', T.sees[row], { shows: [ladder ? V.places : null] });
+    if (!ladder || now().row !== row) return;
     evens++; const help = mem.lamp ? evens > 1 && L.BOTH.help : T.help[Math.min(evens, 3) - 2]; if (help) await tell('granny', help);
   }
   /** When he stands still for a moment. Not the same thing twice in a row, unless he has asked for it. */
@@ -104,18 +105,31 @@ function rig(ctx) {
 
   /* ---------- Where he does it ---------- */
   let at = false;   /* he is at the shelves. A little further out than in, so that nobody stands on the line */
-  const hands = [['shelf-b', P.shelfB, 'Κρέμασε', 'Βαρίδι b', 'b'], ['shelf-a', P.shelfA, 'Κρέμασε', 'Καμπίνα a', 'a'], ['unhook', P.unhook, 'Ξεκρέμασε', 'Το τελευταίο', '']];
+  const spots = [['shelf-b', P.shelfB, 'Κρέμασε', 'Βαρίδι b', 'b'], ['shelf-a', P.shelfA, 'Κρέμασε', 'Καμπίνα a', 'a'], ['unhook', P.unhook, 'Ξεκρέμασε', 'Το τελευταίο', '']].map(([id, p, verb, title, letter]) => ({
+    id, get x() { return p.x; }, get z() { return p.z; }, y, w: .5, d: .3, reach: 1.7, verb, title, when: () => !tells && (works() ? !!letter || !!rope.row : !!letter && me.early()), do() { if (works()) hang(letter); else me.hello?.(true); }
+  }));
+  /* A finger, or the mouse, on a shelf or on the lever means its handle, and he goes there. One looks down on them from the south, so what is meant stands somewhere on the line from the camera to the ground that is
+     hit behind it. Metres from the stand: [x0, x1, z0, z1, how high]. */
+  const reach = [[spots[0], -5.2, -.9, -3.2, -.4, 3.4], [spots[1], .9, 6.4, -3.2, -.4, 4.2], [spots[2], -.9, .9, -1.8, -.4, 2]], ground = C.spots.find(s => s.ground).ground, { pointed } = ground;
+  ground.pointed = (px, pz) => {
+    const e = game.view.camera.position; let best = null, first = 1;
+    for (const [spot, x0, x1, z0, z1, up] of reach) {
+      let from = 0, to = 1; for (const [a, b, low, high] of [[e.x, px, S.x + x0, S.x + x1], [e.y, y, y, y + up], [e.z, pz, S.z + z0, S.z + z1]]) { const d = b - a || 1e-9, [t0, t1] = [(low - a) / d, (high - a) / d].sort((m, n) => m - n); from = Math.max(from, t0); to = Math.min(to, t1); }
+      if (from < to && from < first) { first = from; best = spot; }
+    }
+    return best?.when() ? { x: best.x, z: best.z + .75, spots: [best] } : pointed(px, pz);
+  };
   const me = {
     C, D, V, all, stands, hang, tries, clears, says, said() { asks = false; }, watches, now, up, works, lights, shine,
-    get row() { return rope.row; }, get read() { return read; }, get still() { return !moving; }, get tells() { return tells; }, set tells(v) { tells = v; }, get evens() { return evens; },
+    get row() { return rope.row; }, get read() { return read; }, get still() { return !moving; }, clearing: false,   /* clearing: Μήτσος goes to the lever and takes everything down */ get tells() { return tells; }, set tells(v) { tells = v; }, get evens() { return evens; },
     /** Whoever tries it before he has heard anything is told. */
     hello: null, early: () => !mem.mitsos && !!me.hello,
-    spots: hands.map(([id, p, verb, title, letter]) => ({ id, get x() { return p.x; }, get z() { return p.z; }, y, w: .5, d: .3, reach: 1.7, verb, title, when: () => !tells && (works() ? !!letter || !!rope.row : !!letter && me.early()), do() { if (works()) hang(letter); else me.hello?.(true); } })),
+    spots,
     get mark() { const what = next(rope.row, !!mem.even); return what ? P[what] : null; },
     view: () => { at = up() && near(h, P.stand, at ? 4.4 : 2.6); return at || moving ? all() : null; },
     load() {
-      visit = {}; moving = quiet = evens = 0; rolls = last = null; asks = tells = false; read = rope.row; for (const k in shown) delete shown[k];
-      C.put(read); shine(); D.sand(mem.lamp ? 0 : 1); D.show({ plates: 'letter' }); D.shine(null); if (mem.lamp) D.lamps(lanterns(read)); else D.lamps(null);
+      visit = {}; moving = quiet = evens = 0; rolls = last = null; asks = tells = me.clearing = false; read = rope.row; for (const k in shown) delete shown[k];
+      C.put(read); shine(); D.sand(mem.lamp ? 0 : DUST); D.show({ plates: 'letter' }); D.shine(null); if (mem.lamp) D.lamps(lanterns(read)); else D.lamps(null);
     }
   };
   rigs.set(ctx, me);
@@ -165,9 +179,8 @@ export function createRule(ctx) {
   function writes() {
     if (!mem.lamp && mem.mitsos !== 2) return void board.draw(() => {});
     board.draw(pen => {
-      const picture = sketch(right ? null : fault), k = Math.min(.92 / picture.h, 1.5 / picture.w), long = rule.w - picture.w * k - .3;
-      pen.text(text || '…', .14 + long / 2, rule.h / 2, { size: .5, wide: long, wrap: signs(text).length > 6 ? long : undefined, ink: right ? '#ffd21f' : '#fff6e2' });
-      paint(pen, picture, rule.w - picture.w * k - .08, (rule.h - picture.h * k) / 2, k);
+      const low = fault === null ? rule.h / 2 : rule.h * .33; pen.text(text || '…', rule.w / 2, low, { size: fault === null ? .72 : .56, wide: rule.w - .3, ink: right ? '#ffd21f' : '#fff6e2' });
+      if (fault !== null) pen.text(fault || 'ε', rule.w / 2, rule.h * .78, { size: .46, wide: rule.w - .3, ink: '#ffb39c' });
     });
   }
   const desk = createDesk(ctx, { type, erase, send, leave: () => leaves() });
@@ -211,17 +224,17 @@ export function createRule(ctx) {
   /** It wakes for a moment, its lamp flickers, and the dust comes down again. */
   async function coughs(s) {
     game.sound('stuck', { x: room.floors.stairs.x, z: room.floors.stairs.z });
-    for (let i = 0, n = 14; i <= n; i++) { const k = i / n; R.D.sand(1 - .5 * Math.sin(Math.PI * k)); room.lamp('stairs', i < n && (i % 5 === 1 || i % 5 === 2)); if (!s.skipped) await s.wait(.07); }
-    R.D.sand(1); room.lamp('stairs', false);
+    for (let i = 0, n = 14; i <= n; i++) { const k = i / n; R.D.sand(DUST - .4 * Math.sin(Math.PI * k)); room.lamp('stairs', i < n && (i % 5 === 1 || i % 5 === 2)); if (!s.skipped) await s.wait(.07); }
+    R.D.sand(DUST); room.lamp('stairs', false);
   }
   /** Right: the dust flies away, and as this machine has read nothing yet, Μήτσος takes everything down again. */
   async function wakes(s) {
     const tries = mem.fails?.ladder ?? 0;
-    right = true; writes(); leaves(true); keepText(mem, 'row', ''); did('lamp');
+    right = true; writes(); leaves(true); keepText(mem, 'row', ''); did('lamp'); R.clearing = stood === true;
     game.won(['regex-write'], { spot: 'ladder', hard: tries ? 1 : 2 });
     const { from, at, across } = R.V.ladder(innerWidth, innerHeight); game.sound('works', { x: room.floors.stairs.x, z: room.floors.stairs.z });
-    await film(s, [{ from, at, across, secs: .8, hold: 2, each: k => { R.D.sand(Math.max(0, 1 - k / .7)); if (k > .75) R.D.lamps(lanterns('')); } }]); R.D.sand(0); R.D.lamps(lanterns(''));
-    const off = R.clears(); await tell(null, T.done, { shows: T.done.map(() => R.V.both) }); await off; R.shine();
+    await film(s, [{ from, at, across, secs: .8, hold: 2, each: k => { R.D.sand(DUST * Math.max(0, 1 - k / .7)); if (k > .75) R.D.lamps(lanterns('')); } }]); R.D.sand(0); R.D.lamps(lanterns(''));
+    const off = R.clears(); await tell(null, T.done, { shows: T.done.map(() => R.V.both) }); await off; R.shine(); R.clearing = false;
   }
 
   /* Does the board stand far from his crate, Μήτσος gets up and comes along: he has something to say to what is written there. stood: 'up', he is just getting up */
@@ -247,34 +260,37 @@ export function createRule(ctx) {
   };
 }
 
-/* ---------- The word he is wrong on, painted on the board ---------- */
-function paint(pen, { shapes, letters }, x, y, k) {
-  const at = d => d.map(([a, b]) => [x + a * k, y + b * k]);
-  for (const { d, fill, ink, line = .05, dash, open } of shapes) pen.line(at(d), { fill, ink, line: ink ? line * k : 0, dash: dash && [dash * k], close: !open });
-  for (const { text, x: a, y: b, size, ink } of letters) pen.text(text, x + a * k, y + b * k, { size: size * k * 1.5, ink });
-}
-/** The same for the screen. */
+/** What cable-text.js draws, for the screen. */
 const drawing = ({ w, h, shapes, letters }) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${shapes.map(({ d, fill, ink, line = .05, dash, open }) => `<path d="M${d.map(p => p.join(' ')).join('L')}${open ? '' : 'Z'}" fill="${fill ?? 'none'}"${ink ? ` stroke="${ink}" stroke-width="${line}"` : ''}${dash ? ` stroke-dasharray="${dash}"` : ''}/>`).join('')}${letters.map(({ text, x, y, size, ink }) => `<text x="${x}" y="${y + size * .33}" font-size="${size * 1.35}" fill="${ink}">${text}</text>`).join('')}</svg>`;
 
 /* ---------- What hangs on the screen while he writes ---------- */
-/* The line has room for the longest right answer, and beside it is the picture of the rope, so that nothing moves while he types. */
+/* The line has room for the right answer, under it for the word it is wrong on, and beside it for the picture of the rope, so that nothing moves while he types. While it is being read the buttons are gone:
+   one looks at the rope. With a finger: held upright all of it is down by the thumbs, on its side the signs are under the left one and the rest under the right. */
 const STYLE = `.ladder{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:.4rem}
-.ladder .line{align-items:center;gap:.6rem;width:27rem;max-width:100%;height:5.6rem;padding:.2rem .5rem .2rem .8rem}
-.ladder .line b{flex:1;min-width:0;font:700 1.95rem/1.1 var(--big);word-spacing:-.12em}
-.ladder .line.long b{font-size:1.45rem}
+.ladder .line{align-items:center;gap:.6rem;width:28rem;max-width:100%;height:5.8rem;padding:.2rem .4rem .2rem .8rem}
+.ladder .line>div:first-child{flex:1;min-width:0}
+.ladder .line b{display:block;font:700 1.95rem/1.1 var(--big);word-spacing:-.12em}
+.ladder .line.long b{font-size:1.4rem}
 .ladder .line b::after{content:'';display:inline-block;width:.1em;height:.8em;margin-left:.12em;background:var(--yellow);vertical-align:-.08em;animation:caret 1s steps(2,start) infinite}
 @keyframes caret{50%{opacity:0}}
-.ladder .rope{flex:none;height:5rem}.ladder .rope svg{display:block;height:100%}.ladder .rope text{font-family:var(--big);font-weight:700;text-anchor:middle}
-.ladder .rows{display:flex;gap:.7rem;justify-content:center;align-items:stretch}
+.ladder .line p{margin:.15rem 0 0;min-height:1.05em;color:#ffb39c;font:700 1.5rem/1 var(--big);letter-spacing:.04em}
+.ladder .rope{flex:none;height:5.1rem}.ladder .rope svg{display:block;height:100%}.ladder .rope text{font-family:var(--big);font-weight:700;text-anchor:middle}
+.ladder .rows{display:flex;gap:.7rem;justify-content:center;align-items:stretch;transition:opacity .15s}
+.ladder.busy .rows{opacity:0;visibility:hidden}
 .ladder :is(.signs,.acts){display:flex;gap:.35rem}
 #ui .ladder .signs .press{flex-direction:column;justify-content:center;gap:0;min-width:3.6rem;padding:.15rem .6rem .3rem}
 #ui .ladder .signs span{font:700 1.8rem/1 var(--big);white-space:nowrap}#ui .ladder .signs small{color:var(--dim);font:600 .82rem/1.1 Commissioner,system-ui,sans-serif;white-space:nowrap}
 #ui .ladder .press.next{border-color:var(--yellow);background:var(--yellow);color:var(--ink);animation:nextsign 1s steps(2,start) infinite}#ui .ladder .press.next small{color:inherit}
 @keyframes nextsign{50%{background:var(--ink);color:var(--cream)}}
-#ui .ladder .press.main:not(:disabled){border-color:var(--yellow)}`;
+#ui .ladder .press.main:not(:disabled){border-color:var(--yellow)}
+@media(max-aspect-ratio:1/1){[data-hands=touch] .panel:has(.ladder){top:auto;bottom:max(12px,env(safe-area-inset-bottom) + 8px)}[data-hands=touch] .ladder{flex-direction:column;flex-wrap:nowrap;width:calc(100vw - 2*var(--l) - 4px)}[data-hands=touch] .ladder .line{width:100%;height:5.4rem}
+[data-hands=touch] .ladder .rows{flex-direction:column;gap:6px;width:100%}[data-hands=touch] .ladder :is(.signs,.acts){width:100%;gap:6px}#ui[data-hands=touch] .ladder .press{flex:1 1 auto;justify-content:center;min-width:0;padding-inline:.4rem}}
+@media(max-height:480px){[data-hands=touch] .panel:has(.ladder){top:0;bottom:0;padding:0}[data-hands=touch] .ladder{position:absolute;inset:0;display:block}
+[data-hands=touch] .ladder .line{position:absolute;left:50%;top:calc(var(--t) + var(--row,0px));width:min(26rem,calc(100% - var(--l) - var(--r) - 8rem));height:4.3rem;transform:translateX(-50%)}[data-hands=touch] .ladder .line b{font-size:1.5rem}[data-hands=touch] .ladder .line p{font-size:1.2rem}[data-hands=touch] .ladder .rope{height:3.8rem}
+[data-hands=touch] .ladder .signs{position:absolute;left:var(--l);bottom:var(--b);display:grid;grid-template-columns:repeat(2,auto);gap:6px}[data-hands=touch] .ladder .acts{position:absolute;right:var(--r);bottom:var(--b);flex-direction:column;gap:6px}#ui[data-hands=touch] .ladder .signs .press{min-width:58px;padding-inline:.5rem}}`;
 function createDesk({ button, lines: L }, { type, erase, send, leave }) {
   const el = (tag, name, ...inside) => { const e = document.createElement(tag); e.className = name; e.append(...inside); return e; }, style = document.createElement('style'); style.textContent = STYLE;
-  const written = el('b', ''), rope = el('div', 'rope'), line = el('div', 'piece word line', written, rope); rope.setAttribute('role', 'status');
+  const written = el('b', ''), wrong = el('p', ''), rope = el('div', 'rope'), line = el('div', 'piece word line', el('div', '', written, wrong), rope); wrong.setAttribute('role', 'status');
   const tiles = SIGNS.map(s => { const b = button(s === '*' ? '∗' : s, () => type(s), { key: SHOWN[s] }), means = L.RULE.signs[s]; if (means) b.append(el('small', '', means)); return b; });
   const last = button('Σβήσε ένα', erase, { key: 'KeyX' }), go = button('Δώσ’ το στη μηχανή', send, { key: 'KeyE' }), up = button('Άφησέ το', leave, { key: 'KeyQ' }); go.classList.add('main'); delete up.dataset.key;   /* otherwise ui.js would put it where E is */
   const element = el('div', 'ladder', style, line, el('div', 'rows', el('div', 'signs', ...tiles), el('div', 'acts', last, go, up)));
@@ -282,8 +298,8 @@ function createDesk({ button, lines: L }, { type, erase, send, leave }) {
   return {
     element,
     write({ text, word, busy, next: hint }) {
-      written.textContent = text; line.classList.toggle('long', signs(text).length > 6); line.dataset.look = word === null ? '' : 'bad';
-      if (drawn !== word) { drawn = word; rope.innerHTML = drawing(sketch(word)); rope.setAttribute('aria-label', word === null ? '' : word || 'ε'); }
+      written.textContent = text; wrong.textContent = word === null ? '' : word || 'ε'; line.classList.toggle('long', signs(text).length > 6); line.dataset.look = word === null ? '' : 'bad'; element.classList.toggle('busy', busy);
+      if (drawn !== word) { drawn = word; rope.innerHTML = drawing(sketch(word)); }
       tiles.forEach((b, i) => { b.disabled = busy || !may(text, SIGNS[i]); b.classList.toggle('next', hint === SIGNS[i]); }); last.disabled = busy || !text; last.classList.toggle('next', hint === 'back'); go.disabled = up.disabled = busy; go.classList.toggle('next', hint === 'send');
     }
   };
@@ -292,6 +308,7 @@ function createDesk({ button, lines: L }, { type, erase, send, leave }) {
 /* ================ The same rope, and both machines read it ================ */
 export function createBoth(ctx) {
   const { game, mem, room, P, lines: L, did, tell, act, exam, busy, talking } = ctx, R = rig(ctx), T = L.BOTH;
+  const lever = { x: P.unhook.x, y: P.stand.y, z: P.unhook.z + .8, yaw: Math.PI };
   /** The first cabin hangs there, and one lantern has become two: once. */
   function two() { R.tells = true; tell('granny', T.two, { shows: T.two.map(() => R.V.ladder) }).then(() => { R.tells = false; did('two'); }); }
   /** Both lamps burn: the door of the cabin opens. */
@@ -309,6 +326,7 @@ export function createBoth(ctx) {
       mitsos() { if (mem.both) return false; if (R.row) R.says(); else tell('mitsos', L.ROPE.again); },
       eleftheria() { if (!mem.both) return false; exam('eleftheria', JUN26_2B, { give: T.paper, after: T.written, award: 'june-2b', seat: 'free', skills: ['exam-closure-answer', 'cf-meets-regular'], view: beside }); }
     },
+    people: () => R.clearing ? { mitsos: lever } : {},
     view: () => mem.both ? null : R.view(),
     update(dt, time, who, mine) {
       if (!mine || mem.both) return;

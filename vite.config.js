@@ -16,7 +16,7 @@ const sounds = {
 
 export default defineConfig({
   /* Relative paths, so the built game runs from any folder of any static host. */
-  base: './',
+  base: './', cacheDir: '/tmp/claude-1000/-home-alexturing-study-project/c523763f-2494-45da-a08b-83846ce230f3/scratchpad/cable/vite',   /* only here, never committed: every copy shares one node_modules, and their caches throw each other out */
   plugins: [sounds],
   /* The worker downloads the sounds of a place when somebody goes there, and only modules can do that. */
   worker: { format: 'es' },
