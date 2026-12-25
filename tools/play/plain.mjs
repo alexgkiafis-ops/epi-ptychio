@@ -31,7 +31,7 @@ export default async p => {
   const wants = async (part, arrow) => {
     let g = await goal(); for (let i = 0; i < 40 && !g?.includes(part); i++) { if (await get(`${P}.talking`)) await read(); await p.wait(.2); g = await goal(); }
     ok(`goal: ${part}`, g?.includes(part), g); const w = await get(`${P}.asks`); ok('  and it says what is wanted and why', !!w.want && (!!w.why || part === LAST), JSON.stringify(w));
-    if (arrow !== undefined && !(w.at && await get(`Math.hypot(${w.at.x} - game.hero.x, ${w.at.z} - game.hero.z) < 5`))) ok('  and its arrow is there', !!(await p.state()).goal?.mark === arrow);   /* not over what he stands at */
+    if (arrow !== undefined && !(w.at && await get(`Math.hypot(${w.at.x} - game.hero.x, ${w.at.z} - game.hero.z) < 6`))) ok('  and its arrow is there', !!(await p.state()).goal?.mark === arrow);   /* not over what he stands at, where a box of the screen may lie over it (src/ui/goal.js) */
   };
   /** Somebody begins with this. Whoever walks reads what is said meanwhile, so it may have been said already. */
   const hears = async part => { for (let i = 0; i < 60 && !p.heard.some(o => o.text?.includes(part)); i++) { if (await get(`${P}.talking`)) { await p.wait(.2); if (await get('!!game.ui?.saying')) break; } await p.wait(.2); } };

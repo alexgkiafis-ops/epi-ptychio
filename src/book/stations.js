@@ -24,7 +24,7 @@ export const STATIONS = {
   'plain/line-union': '11-expressions',
   'plain/line-star': '11-expressions',
   'plain/line-group': '11-expressions',
-  'plain/lena-sheet': '11-expressions',
+  'plain/lena-sheet': '09-states',
   'plain/signal-out': '15-rewiring',
   'plain/marina-sheet': '15-rewiring',
   'plain/switch': '14-closure',
@@ -34,7 +34,8 @@ export const STATIONS = {
 };
 export const page = station => Object.hasOwn(STATIONS, station ?? '') ? STATIONS[station].replace(/^\d+-/, '') : '';
 
-const AROUND = { yard: 'yard', k25: 'class', 'k25/coast': 'coast/gate', 'k25/coast/light': 'coast/lighthouse', 'k25/coast/tolls': 'coast/tolls', 'k25/plain': 'plain/signal-in' };
+const AROUND = { yard: 'yard', k25: 'class', 'k25/coast': 'coast/gate', 'k25/coast/light': 'coast/lighthouse', 'k25/coast/tolls': 'coast/tolls', 'k25/plain': 'plain/signal-in',
+  'k25/plain/wire': 'plain/telegraph', 'k25/plain/exit': 'plain/signal-out', 'k25/plain/switch': 'plain/switch', 'k25/plain/silo': 'plain/silo', 'k25/plain/leave': 'plain/silo' };
 export const around = (place, area) => AROUND[`${place}/${area}`] ?? AROUND[place] ?? '';
 
 export const BY_ITSELF = { 'k25/coast/turnstile': 'coast/gate', 'k25/coast/tolls': 'coast/tolls' };

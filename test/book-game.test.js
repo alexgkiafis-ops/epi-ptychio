@@ -45,7 +45,8 @@ test('whoever has the bag has the book, and nobody else', () => {
 test('B opens it at what he has before him, the first time there, and after that where he was reading', () => {
   assert.deepEqual([page(around('yard')), page(around('k25')), page(around('k25/coast', null)), page(around('k25/coast', 'turnstile')), page(around('k25/coast', 'tolls')), page(around('bench'))], ['exam', 'automata', 'automata', 'automata', 'states', '']);
   for (const place of Object.keys(PLACES)) assert.ok(!around(place) || Object.hasOwn(STATIONS, around(place)), place);
-  for (const [name, { area }] of Object.entries({ 'k25/coast': { area: ['turnstile', 'light', 'tolls', null] } })) for (const a of area) assert.ok(Object.hasOwn(STATIONS, around(name, a)), `${name}/${a}`);
+  for (const [name, { area }] of Object.entries({ 'k25/coast': { area: ['turnstile', 'light', 'tolls', null] }, 'k25/plain': { area: ['road', 'entry', 'wire', 'exit', 'switch', 'silo', 'leave', null] } })) for (const a of area) assert.ok(Object.hasOwn(STATIONS, around(name, a)), `${name}/${a}`);
+  assert.deepEqual(['entry', 'wire', 'exit', 'switch', 'silo'].map(a => page(around('k25/plain', a))), ['states', 'expressions', 'rewiring', 'closure', 'nonregular'], 'in the plain it opens at what he is doing');
   keep.come('coast/gate'); assert.equal(keep.from(), 'coast/gate'); assert.equal(k25 && save.course('k25').book.from, 'coast/gate'); delete save.course('k25').book.from;
 });
 
