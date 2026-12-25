@@ -292,11 +292,11 @@ export function createPlace(game) {
     goal: now => mem.gone && !open() && !now.sits ? { ...L.SOFAR, text: L.SOFAR.goal, at: null, hint: L.IDLE.leave } : GOAL.leave(mem, now),
     async board() {
       if (!await sit() || !await ring()) return;
-      if (open()) { did('gone'); ride('cable', { vehicle: room.rope.vehicle(), start: 'cable', say: [...L.LEAVING.ride, L.LEAVING.cold].map((text, i) => ({ at: .1 + i * .2, who: granny, text })) }); return; }
+      if (open()) { did('gone'); ride('cable', { vehicle: room.rope.vehicle(), start: 'cable', say: [...L.LEAVING.ride, ...L.LEAVING.high, L.LEAVING.cold].map((text, i) => ({ at: .06 + i * .15, who: granny, text })) }); return; }
       bench.may = false;
       act(L.GOALS.leave.ride, async s => {
         game.sound('cable', h); room.rope.leave(1);
-        await s.wait(2.4); await tell('granny', L.LEAVING.ride); await s.wait(1); await tell('granny', L.LEAVING.sleep); did('gone');
+        await s.wait(2.4); await tell('granny', L.LEAVING.ride); await s.wait(1.6); await tell('granny', [...L.LEAVING.high, L.LEAVING.sleep]); did('gone');
         await shut(1.6); if (bench.on && !await game.travel('k25')) wideOpen();
       });
     }
@@ -388,9 +388,9 @@ export function createPlace(game) {
   spots.push(rested({ id: 'stavros-up', x: P.edge.x, z: P.edge.z, w: 1.6, d: 2, reach: 1.8, verb: 'Μίλα', title: WHO.stavros.name, when: up, do: () => speak('stavros') }));
   const look = (what, p, verb, title, text, o = {}) => p && spots.push(rested({ id: what, x: p.x, y: p.y, z: p.z, w: .5, d: .5, reach: 1.6, verb, title, do: () => tell(null, text), ...o })), here = (name, x, z, y = 0) => P[name] ?? { x, y, z };   /* a point of the place, or, as long as it has no name there, where it stands */
   const middleOf = floor => { const f = room.floors[floor]; return { x: f.discs.reduce((t, d) => t + d[0], 0) / f.discs.length, y: f.y, z: f.z }; }, early = () => (mem.ground ?? 0) < 4, dark = () => !mem.lamp;
-  look('clock', here('clock', 74.9, -6.3, .5), 'Κοίτα', 'Ρολόι', L.LOOKS.clock); look('crates', here('crates', 83.2, -4.2, .5), 'Κοίτα', 'Κασόνια', L.LOOKS.crates); look('mirrors', here('mirrors', 67.2, -7.7, .5), 'Διάβασε', 'Χαρτί στην πόρτα', L.LOOKS.mirrors); look('handcar', P.handcar, 'Κοίτα', 'Βαγονάκι', L.LOOKS.handcar, { reach: 2 });
+  look('clock', here('clock', 74.9, -6.3, .5), 'Κοίτα', 'Ρολόι', L.LOOKS.clock); look('crates', here('crates', 83.2, -4.2, .5), 'Κοίτα', 'Κασόνια', L.LOOKS.crates); look('mirrors', here('mirrors', 67.2, -7.7, .5), 'Διάβασε', 'Χαρτί στην πόρτα', L.LOOKS.mirrors); look('sacks', P.sacks, 'Κοίτα', 'Σακιά', L.LOOKS.sacks, { reach: 2.2, when: () => !mem.sacks }); look('handcar', P.handcar, 'Κοίτα', 'Βαγονάκι', L.LOOKS.handcar, { reach: 2 });
   room.lanterns.forEach((p, i) => look(`lantern-${i}`, { x: p.x, z: p.z }, 'Κοίτα', 'Φανάρι', L.LOOKS.lantern, { reach: 1.3 })); look('ravine', here('ravine', 30.4, 5), 'Κοίτα', 'Χαράδρα', L.LOOKS.ravine, { reach: 2.4, when: () => (mem.step ?? 0) < 3 }); look('planks', P.planks, 'Κοίτα', 'Σανίδες', L.LOOKS.planks, { reach: 2.4 });
-  look('crane', P.crane ?? P.lever, 'Κοίτα', 'Γερανός', L.LOOKS.crane, { reach: 2.2, when: early }); look('board', P.board, 'Κοίτα', 'Πίνακας του γερανού', L.LOOKS.board, { when: early }); look('flats', P.flats, 'Κοίτα', 'Ίσιες πέτρες', L.LOOKS.flats, { reach: 2 }); look('lifts', P.lift, 'Κοίτα', 'Ασανσέρ', L.LOOKS.lifts, { reach: 2.6 });
+  look('crane', P.crane, 'Κοίτα', 'Γερανός', L.LOOKS.crane, { reach: 2.2, when: () => !mem.step }); look('lever', P.lever, 'Κοίτα', 'Μοχλός', L.LOOKS.lever, { when: early }); look('heapB', P.heapB, 'Κοίτα', 'Πέτρες b', L.LOOKS.heapB, { when: () => mem.letter && early() }); look('board', P.board, 'Κοίτα', 'Πίνακας του γερανού', L.LOOKS.board, { when: early }); look('flats', P.flats, 'Κοίτα', 'Ίσιες πέτρες', L.LOOKS.flats, { reach: 2 }); look('lifts', P.lift, 'Κοίτα', 'Ασανσέρ', L.LOOKS.lifts, { reach: 2.6 });
   look('stack', middleOf('cargo'), 'Κοίτα', 'Σχέδιο με στοίβα', L.LOOKS.stack, { reach: 2.6, when: () => mem.mitsos > 0 }); look('dust', middleOf('stairs'), 'Κοίτα', 'Σκονισμένο σχέδιο', L.LOOKS.dust, { reach: 2.6, when: dark }); look('places', P.places, 'Κοίτα', 'Θέσεις', L.LOOKS.places, { reach: 2 }); look('lamp', P.lampDark, 'Κοίτα', 'Φως', L.LOOKS.lamp, { reach: 2, when: dark });
   look('up', P.up, 'Κοίτα', 'Σκοινί', L.LOOKS.up, { reach: 2, when: () => !mem.both }); look('crank', P.crank, 'Γύρνα', 'Μανιβέλα', null, { do: () => shuts('crank') });
   /* He gets in at the ladder. Whoever does so while Ελευθερία still has a paper for him goes without it. */

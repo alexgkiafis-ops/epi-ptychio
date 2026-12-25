@@ -25,7 +25,7 @@ const TABLES = SCRIPT.split(/\n\s*\n/).filter(b => /^\|.*\n\|[-| ]+\|/.test(b.tr
 const lines = c => shown(c).split(/\s\*ή\*\s|\s\/\s|\s·\s(?=\()/).map(t => even(t.replace(/^\([^)]*\)\s+/, '').replace(/^[ΠΜ]: /, ''))).filter(Boolean);
 
 /* Where the rows of a table are in lines.js: by its second column. The three boards of the crane follow each other. from: the first of the cells that are said. */
-const steps = ['pairs', 'middle', 'pieces'], ELSE = ['hello', 'second', 'help', 'done'];
+const steps = ['pairs', 'middle', 'pieces'], ELSE = ['hello', 'chooses', 'board', 'second', 'help', 'done'];
 const WHERE = { 'Τι κάνει': () => ({ T: L.PILE.wrong, is: 'PILE.wrong', from: 3 }), 'Ο πίνακας': () => { const s = steps.shift(); return { T: Object.fromEntries(Object.entries(L.CRANE[s]).filter(([k]) => !ELSE.includes(k))), is: `CRANE.${s}`, from: 3 }; }, 'Τι κρέμεται': () => ({ T: L.ROPE.sees, is: 'ROPE.sees', from: 3 }), 'Τι έγραψε': () => ({ T: L.RULE.wrong, is: 'RULE.wrong', from: 3 }), 'Ποιος, πού': () => ({ T: L.PEOPLE, is: 'PEOPLE', from: 2 }), 'Τι δοκιμάζει': () => ({ T: L.BARRIERS, is: 'BARRIERS', from: 2 }) };
 const named = TABLES.filter(t => t.head[0] === 'Όνομα').map(t => { assert.ok(WHERE[t.head[1]], `a table that nobody reads: | ${t.head.join(' | ')} |`); const { T, is, from } = WHERE[t.head[1]](); return { T, is, rows: t.rows.map(r => ({ name: r[0].replace(/`/g, ''), says: r.slice(from).flatMap(lines) })) }; });
 const looked = TABLES.filter(t => t.head[0] === 'Τι').flatMap(t => t.rows).flatMap(r => lines(r[1])), goalsOf = TABLES.filter(t => t.head[0] === 'Στόχος').flatMap(t => t.rows);
