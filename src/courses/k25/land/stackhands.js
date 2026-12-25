@@ -1,16 +1,34 @@
-/* What the feet do on a stack machine on the ground (stacker.js): how far a word is walked, what is on the stack, which arrow can be taken. No picture, and no
-   opinion about what is right. test/land-mountain.test.js plays it in Node.
+/* What the feet do on a stack machine on the ground (stacker.js): how far a word is walked, what is on the stack, which arrow can be taken. And where its lantern is while somebody
+   feeds it a word from outside. No picture, and no opinion about what is right. test/land-mountain.test.js and test/stack-feed.test.js play it in Node.
 
      arrows(moves) → [{ i, from, to, read, out, in }]     '' is ε, null is a cell that is not written yet
+     after(machine, word, from) → { word, left, at, stack, final, empty, yes, stuck, path: [ids], way: [i…] }     the machine after this word, as src/theory has it: along the way that
+                                  accepts, or else the one that gets furthest. stack: from the bottom up. stuck: no arrow reads the next letter, and left is what stays unread
      cellplan(plan, moves, size) → { rails(), at(i) → { x, y }, tread(x, z) → [{ i, off }] nearest first }   the wide plates with three cells, on the page of plan.js
-     createStackHands(machine, { plan, tread, on }) → every call that stacker.js promises for walking and for writing cells, and feel(x, z) in every frame
-       on: what stacker.js tells, and stack({ out, in }, undone) when the pile changes, changed() when a cell does */
+     createTrail(plan, arrow) → the lantern: it knows which arrows it has come along, and never leaves them
+       put(from, way)     it is there at once: where these arrows end that begin at the disc `from`
+       go(way, secs, done)   it goes to the end of these, back over every arrow that is not among them and on from there, and is there after secs. In the middle of an arrow it goes on, or turns
+                          round if this one is not wanted any more. done: it is there, or has to go somewhere else now
+       tick(dt)  hurry()  x  y  on the page     at  the disc it stands on, null on its way     on  the arrow it is on, null when it stands     way  the arrows to where it goes     from  long(i)
+     createStackHands(machine, { plan, tread, lead, on }) → every call that stacker.js promises for walking and for writing cells, and feel(x, z, dt) in every frame, dt as in hands.js
+       on         what stacker.js tells, and stack(list, undone) and laid(list): what is on the stack from now on, after one arrow or at once. changed(): a cell is another now
+       lead(arrow, from)   somebody who can take him along an arrow, as in hands.js. Then he steps off the disc where an arrow begins, or onto any part of it, 'foot', or on its plate, 'plate',
+                  and whoever takes him says trod(arrow) on the plate, arrive(arrow) on the disc, or lost(arrow). 'back': the arrow is right but it is shut, or the stack has something
+                  else on top: he is set back on his disc. Where two arrows lie side by side as one, only a plate says which of them is meant
+       shut(i)    is this one shut        stop()   nothing is read any more, and nobody is told */
+import { accepts, run } from '../../../theory/pushdown.js';
 import { along } from '../../../ui/drawing.js';
 
-const EDGE = .3, NEAR = 1.1;   /* as in hands.js */
+const EDGE = .3, NEAR = 1.1, TIGHT = 17, WIDE = 45, PAUSE = .7;   /* as in hands.js */
+const NONE = { write: false, shut: [] };
 export const CELLS = ['read', 'out', 'in'];
 export const key = i => `k${i}`;
 export const arrows = moves => moves.map(([from, read, out, to, put], i) => ({ i, from, to, read, out, in: put }));
+
+export function after(machine, word, from = machine.start) {
+  const M = { ...machine, start: from }, { trace } = run(M, word), end = trace.at(-1) ?? { state: from, left: word, stack: '' }, final = M.finals.includes(end.state);
+  return { word, left: end.left, at: end.state, stack: [...end.stack].reverse(), final, empty: !end.stack, yes: accepts(M, word), stuck: !!end.left, path: trace.map(t => t.state), way: trace.slice(1).map(t => t.move) };
+}
 
 export function cellplan(plan, moves, { w, h, gap = .08 }) {
   /** A wide plate on a short arrow: off the disc it comes from, and rather over the back of the point. */
@@ -31,76 +49,153 @@ export function cellplan(plan, moves, { w, h, gap = .08 }) {
   };
 }
 
-export function createStackHands(machine, { plan, tread, on = {} }) {
+export function createTrail(plan, arrow) {
+  const lines = new Map(), line = i => { if (!lines.has(i)) { const { from, to } = arrow(i), pts = plan.path(from, to); lines.set(i, { pts, long: pts.slice(1).reduce((n, p, j) => n + Math.hypot(p[0] - pts[j][0], p[1] - pts[j][1]), 0) }); } return lines.get(i); };
+  /* way: the arrows it has come along, of the last one s metres. legs: what lies before it, each along the last arrow of a way, from s metres to so many. */
+  let from = null, way = [], s = 0, legs = [], goal = [], speed = 0, then = null;
+  const long = w => w.length ? line(w.at(-1)).long : 0, told = () => { const f = then; then = null; f?.(); };
+  function land() { legs = []; way = goal; s = long(way); told(); }
+  function put(id, to) { from = id; goal = [...to]; land(); }
+  function go(to, secs, done) {
+    told();
+    let same = 0; while (same < way.length && same < to.length && way[same] === to[same]) same++;
+    legs = same < way.length ? way.slice(same).map((_, i) => way.slice(0, way.length - i)).map((w, i) => ({ way: w, s: i ? long(w) : s, to: 0 })) : s < long(way) ? [{ way, s, to: long(way) }] : [];
+    for (let n = same + 1; n <= to.length; n++) { const w = to.slice(0, n); legs.push({ way: w, s: 0, to: long(w) }); }
+    const all = legs.reduce((n, l) => n + Math.abs(l.to - l.s), 0);
+    goal = [...to]; then = done; speed = all / secs;
+    if (all < 1e-9) land();
+  }
+  function tick(dt) {
+    let left = dt * speed;
+    while (legs.length) {
+      const l = legs[0], d = l.to - l.s;
+      way = l.way;
+      if (left < Math.abs(d)) { s = l.s += Math.sign(d) * left; return; }
+      left -= Math.abs(d); legs.shift();
+      if (!legs.length) land();
+    }
+  }
+  const spot = () => way.length ? along(line(way.at(-1)).pts, s) : plan.seat(from);
+  return {
+    put, go, tick, hurry() { if (legs.length) land(); }, long: i => line(i).long, get x() { return spot().x; }, get y() { return spot().y; },
+    get at() { return legs.length ? null : way.length ? arrow(way.at(-1)).to : from; }, get on() { return legs[0]?.way.at(-1) ?? null; }, get way() { return goal; }, get from() { return from; }
+  };
+}
+
+export function createStackHands(machine, { plan, tread, lead = null, on = {} }) {
   const ids = machine.states.map(q => q.id), finals = new Set(machine.finals), moves = machine.moves.map(m => [...m]), tell = (name, ...a) => on[name]?.(...a);
   const own = new Map(machine.moves.flatMap(([, u, b, , c], i) => { const k = [u, b, c].flatMap((v, j) => v === null || v === undefined ? [j] : []); return k.length ? [[i, k]] : []; }));
   const arrow = i => arrows(moves)[i], find = a => typeof a === 'number' ? a : Array.isArray(a) ? moves.findIndex(([p, u]) => p === a[0] && (u ?? '') === (a[1] === 'ε' ? '' : a[1])) : a?.i ?? -1;
-  let R = null, over = null, wrong = null, may = { write: false }, pen = null;
+  let R = null, over = null, wrong = null, may = NONE, pen = null;   /* wrong: what he was told already, until he leaves it */
+  let busy = null, leaving = false, lately = null, spent = 0;   /* the arrow that takes him · he has just stepped off the disc · what he stands on that does not count, and for how long */
 
   /* ---------- The word and the stack ---------- */
-  const due = () => R?.letters[R.i] ?? null, topOf = () => R?.stack.at(-1) ?? null, whole = a => [a.read, a.out, a.in].every(v => v !== null && v !== undefined);
-  const fits = a => whole(a) && a.from === R.at && (a.read === '' || a.read === due()), can = a => fits(a) && (a.out === '' || a.out === topOf());
-  const open = () => R?.ready && !R.pressed && !R.over ? arrows(moves).filter(can) : [];
-  const left = () => R.letters.slice(R.i).join('');
-  function walk(word, { from = machine.start, stack = [] } = {}) { wrong = null; pen = null; R = { word: word ?? '', letters: [...word ?? ''], i: 0, at: from, ready: false, pressed: null, over: false, stack: [...stack], near: Infinity }; tell('laid', [...R.stack]); }
+  const due = () => R && !R.free ? R.letters[R.i] ?? null : null, topOf = () => R?.stack.at(-1) ?? null, whole = a => [a.read, a.out, a.in].every(v => v !== null && v !== undefined);
+  const shut = a => may.shut.some(s => Array.isArray(s) ? s[0] === a.from && (s[1] === 'ε' ? '' : s[1]) === a.read : find(s) === a.i);
+  /* fits: the word allows it. can: so does the stack. takes: and nobody has shut it */
+  const fits = a => whole(a) && a.from === R.at && (R.free || a.read === '' || a.read === due()), can = a => fits(a) && (a.out === '' || a.out === topOf()), takes = a => can(a) && !shut(a);
+  const closed = () => R.over && (!R.free || R.once), open = () => R?.ready && !R.pressed && !closed() ? arrows(moves).filter(takes) : [];
+  const left = () => R.free ? '' : R.letters.slice(R.i).join(''), word = () => R.letters.join(''), yes = () => finals.has(R.at) && !R.stack.length && !left();
+  function stop() { R = wrong = busy = null; leaving = false; }
+  function walk(given, { from = machine.start, stack = [], begun = '', once = false } = {}) {
+    const free = given === null || given === undefined, so = free && begun ? after(theory(), begun, from) : null;
+    stop(); pen = null;
+    R = { free, once, letters: [...free ? begun : given], i: free ? [...begun].length : 0, at: so?.at ?? from, stack: [...so?.stack ?? stack], ready: false, pressed: null, over: false, ends: false, near: Infinity };
+    tell('laid', [...R.stack]);
+  }
   function finish() {
-    if (!R?.ready || R.pressed || R.over) return null;
-    R.over = true;
-    const final = finals.has(R.at), empty = !R.stack.length, e = { word: R.word, left: left(), at: R.at, stack: [...R.stack], final, empty, yes: final && empty && !left() };
+    if (!R?.ready || R.over) return null;
+    if (R.pressed || busy) { R.ends = true; return null; }   /* as soon as he is on a disc again */
+    R.over = true; R.ends = false;
+    const e = { word: word(), left: left(), at: R.at, stack: [...R.stack], final: finals.has(R.at), empty: !R.stack.length, yes: yes() };
     tell('end', e);
     return e;
   }
-  /** All letters are read: it is over, unless an arrow with ε leads on and there is still something to do. */
+  /** All letters are read: it is over, unless an arrow with ε leads on and there is still something to do. The word he makes as he goes is over when he says so. */
   function settle() {
-    if (R && !R.over && R.i >= R.letters.length && (finals.has(R.at) && !R.stack.length || !open().length)) finish();
-    else if (R && !R.over && !open().length && !arrows(moves).some(a => a.from === R.at && (a.read === due() || a.read === '' || !whole(a)))) tell('stuck', { at: R.at, want: due(), left: left(), stack: [...R.stack], arrow: null });
+    if (!R || R.over) return;
+    if (R.ends || !R.free && R.i >= R.letters.length && (finals.has(R.at) && !R.stack.length || !open().length)) finish();
+    else if (!R.free && !open().length && !arrows(moves).some(a => a.from === R.at && (a.read === due() || a.read === '' || !whole(a)))) tell('stuck', { at: R.at, want: due(), left: left(), stack: [...R.stack], arrow: null });
   }
-  const shift = (a, undone) => { const [off, put] = undone ? [a.in, a.out] : [a.out, a.in]; if (off) R.stack.pop(); if (put) R.stack.push(put); tell('stack', { out: off, in: put }, undone); };
-  function pressed(a) { R.pressed = a; wrong = null; shift(a, false); tell('press', a); }
+  const shift = (a, undone) => { const [off, put] = undone ? [a.in, a.out] : [a.out, a.in]; if (off) R.stack.pop(); if (put) R.stack.push(put); tell('stack', [...R.stack], undone); };
+  function pressed(a) { R.pressed = a; R.over = false; wrong = null; shift(a, false); tell('press', a); }
+  function undone(a) { R.pressed = null; R.near = Infinity; shift(a, true); }
   function stepped(a) {
-    R.at = a.to; R.pressed = null; R.near = Infinity; wrong = `disc ${a.to}`; if (a.read) R.i++;
-    tell('step', { ...a, n: R.i, left: left(), word: R.word, stack: [...R.stack] });
+    if (R?.pressed !== a) return;   /* whoever was told that he pressed it has begun something else */
+    R.at = a.to; R.pressed = null; R.near = Infinity; wrong = `disc ${a.to}`; if (a.read) { if (R.free) R.letters.push(a.read); R.i++; }
+    tell('step', { ...a, n: R.i, left: left(), word: word(), stack: [...R.stack] });
     settle();
   }
-  function no(name, e) { if (wrong === name) return false; wrong = name; tell('wrong', { ...e, at: R.at, want: due() }); return true; }
+  function no(name, e) { if (wrong === name) return; wrong = name; tell('wrong', { ...e, at: R.at, want: due() }); }
 
-  function feel(x, z) {
+  /* ---------- Taken along an arrow, or not ---------- */
+  function take(a, from) { busy = a; leaving = false; wrong = null; if (from === 'plate') pressed(a); if (busy === a) lead(a, from); }
+  const trod = a => { if (busy === a && !R.pressed) pressed(a); };
+  const arrive = a => { if (busy !== a) return; busy = null; over = a.to; if (!R.pressed) pressed(a); stepped(a); };
+  const lost = a => { if (busy !== a) return; busy = null; if (R.pressed) { undone(a); tell('back', a); } if (R?.ends) finish(); };
+  /** Why this arrow does not take him, told once until he has left it. If it is the right one, he goes back to where he can do something about it. → was it told now */
+  function refuse(a) {
+    const name = `plate ${a.i}`, mine = fits(a), was = R;
+    if (wrong === name) return false;
+    if (mine && shut(a)) { wrong = name; tell('shut', { arrow: a }); }
+    else {
+      no(name, mine ? { kind: 'stack', arrow: a, top: topOf() } : { kind: !whole(a) ? 'unwritten' : a.from === R.at ? 'letter' : 'away', arrow: a });
+      if (R === was && mine && !R.free && !open().length) tell('stuck', { at: R.at, want: due(), left: left(), stack: [...R.stack], arrow: a });
+    }
+    if (R === was && mine && lead) { busy = a; wrong = null; lead(a, 'back'); }
+    return true;
+  }
+  /** He has been on this for a moment. Whoever only crosses it has not chosen it. */
+  const stays = (name, dt) => { spent = name === lately ? spent + dt : dt; lately = name; return spent >= PAUSE; };
+  /** Off the disc where an arrow begins, or onto it from the side, shaft or point: it need not be the plate. → was there one */
+  function rail(x, z, was, dt) {
+    if (over) leaving = false; else if (was === R.at) leaving = true;
+    const list = arrows(moves).map(a => [a.from, key(a.i), a.to]), of = w => w.letters.map(l => arrow(+l.slice(1))), one = w => { const t = of(w).filter(takes); return t.length === 1 ? t[0] : null; }, why = w => refuse(of(w).find(fits) ?? of(w)[0]);
+    const foot = leaving ? plan.foot(R.at, x, z, list) : [], first = foot[0], mine = foot.find(one), sure = !R.free && open().length === 1;
+    if (leaving && !first) { const q = plan.state(R.at), p = plan.page(x, z); if (Math.hypot(p.x - q.x, p.y - q.y) > plan.r * 1.2) leaving = false; }   /* gone past every beginning */
+    if (mine && mine.off < (sure ? WIDE : TIGHT) && (mine === first || sure && first.off >= TIGHT / 2)) { take(one(mine), 'foot'); return true; }
+    if (first?.off < TIGHT && !of(first).some(takes) && why(first)) return true;
+    const side = over ? null : plan.on(x, z, list).find(w => w.off < 0);
+    if (!side) return false;
+    if (one(side)) take(one(side), 'foot'); else if (!of(side).some(takes) && stays(`rail ${side.from}>${side.to}`, dt)) why(side);
+    return true;
+  }
+
+  function feel(x, z, dt = Infinity) {
     const was = over;
     over = plan.disc(x, z);
-    if (!R) return;
+    if (!R || busy) return;
     if (!R.ready) { if (over !== R.at) return; R.ready = true; wrong = `disc ${over}`; tell('ready', over); settle(); return; }
-    if (R.over) return;
+    if (closed()) return;
     if (!R.pressed) {
-      const under = tread(x, z).map(p => ({ ...arrow(p.i), off: p.off })), good = under.find(can), clean = ({ off, ...a }) => a;
-      if (good && good.off < EDGE) return pressed(clean(good));
-      if (good) R.near = Math.min(R.near, good.off);
-      const other = under[0];
-      if (other && other.off < -.06) {
-        const a = clean(other), name = `plate ${a.i}`;
-        if (fits(other)) { if (no(name, { kind: 'stack', arrow: a, top: topOf() }) && !open().length) tell('stuck', { at: R.at, want: due(), left: left(), stack: [...R.stack], arrow: a }); return; }
-        return void no(name, whole(a) ? { kind: other.from === R.at ? 'letter' : 'away', arrow: a } : { kind: 'unwritten', arrow: a });
-      }
+      const under = tread(x, z).map(p => ({ a: arrow(p.i), off: p.off })), good = under.find(p => takes(p.a)), other = under[0];
+      if (good && good.off < (lead ? -.05 : EDGE)) return lead ? take(good.a, 'plate') : pressed(good.a);
+      if (good && !R.free) R.near = Math.min(R.near, good.off);
+      if (other?.off < -.06) { if (fits(other.a) || stays(`plate ${other.a.i}`, dt)) refuse(other.a); return; }
+      if (lead && rail(x, z, was, dt)) return;
     }
-    if (!over) { if (wrong?.startsWith('disc') || tread(x, z)[0]?.off > EDGE) wrong = null; return; }
+    lately = null;
+    if (!over) { if (wrong?.startsWith('disc') || !lead && tread(x, z)[0]?.off > EDGE) wrong = null; return; }
     if (R.pressed) {
       const a = R.pressed;
       /* A loop leads back to where it began, so only the far end of the way counts: he has to have left the disc. */
       if (over === a.to) return stepped(a);
-      R.pressed = null; R.near = Infinity; shift(a, true);
-      if (over === R.at) { wrong = `disc ${over}`; return tell('back', a); }
-      return void no(`disc ${over}`, { kind: 'disc', arrow: a, to: over });
+      undone(a); if (!R) return;
+      if (over === R.at) { wrong = `disc ${over}`; tell('back', a); } else no(`disc ${over}`, { kind: 'disc', arrow: a, to: over });
+      if (R?.ends) finish();
+      return;
     }
     if (over === R.at) { if (was !== over) { R.near = Infinity; wrong = `disc ${over}`; } return; }
     const meant = R.near < NEAR && open().find(a => a.to === over);
     if (meant) { pressed(meant); return stepped(meant); }
-    if (wrong !== `disc ${over}`) no(`disc ${over}`, { kind: 'disc', arrow: open()[0] ?? null, to: over });
+    no(`disc ${over}`, { kind: 'disc', arrow: R.free ? null : open()[0] ?? null, to: over });
   }
 
   /* ---------- Writing the cells ---------- */
   const signs = j => j ? [...machine.stack, 'ε'] : [...machine.alphabet, 'ε'];
   const cells = i => { const a = arrow(i); return a && [a.read, a.out, a.in]; };
-  function put(i, j, sign) { if (!own.get(i)?.includes(j)) return false; moves[i][[1, 2, 4][j]] = sign === 'ε' ? '' : sign; R = null; tell('changed'); return true; }
-  function write(i) { if (i === null) { pen = null; tell('changed'); return true; } if (!own.has(i)) return false; pen = { i, j: own.get(i)[0] }; R = null; tell('changed'); return true; }
+  function put(i, j, sign) { if (!own.get(i)?.includes(j)) return false; moves[i][[1, 2, 4][j]] = sign === 'ε' ? '' : sign; stop(); tell('changed'); return true; }
+  function write(i) { if (i === null) { pen = null; tell('changed'); return true; } if (!own.has(i)) return false; pen = { i, j: own.get(i)[0] }; stop(); tell('changed'); return true; }
   function choose(sign) {
     if (!pen || !signs(pen.j).includes(sign)) return false;
     const { i, j } = pen, next = own.get(i)[own.get(i).indexOf(j) + 1];
@@ -109,7 +204,7 @@ export function createStackHands(machine, { plan, tread, on = {} }) {
     if (!pen) tell('write', { i, cells: cells(i) });
     return true;
   }
-  function clear() { pen = null; R = null; for (const [i, k] of own) for (const j of k) moves[i][[1, 2, 4][j]] = null; tell('changed'); }
+  function clear() { pen = null; stop(); for (const [i, k] of own) for (const j of k) moves[i][[1, 2, 4][j]] = null; tell('changed'); }
   const text = () => JSON.stringify([...own].map(([i, k]) => [i, k.map(j => cells(i)[j])]));
   function load(words) {
     let t = null;
@@ -118,12 +213,12 @@ export function createStackHands(machine, { plan, tread, on = {} }) {
     for (const e of Array.isArray(t) ? t : []) if (Array.isArray(e) && own.has(e[0]) && Array.isArray(e[1])) own.get(e[0]).forEach((j, n) => { const s = e[1][n]; if (typeof s === 'string' && signs(j).includes(s || 'ε')) put(e[0], j, s); });
     tell('changed');
   }
+  const theory = () => ({ alphabet: [...machine.alphabet], stack: [...machine.stack], states: [...ids], start: machine.start, finals: [...finals], moves: moves.map(m => [...m]) });
 
   return {
-    arrow, find, open, cells, own: i => own.has(i), signs, feel, walk, end: finish, rest() { R = null; wrong = null; tell('laid', []); },
-    write, choose, put, clear, text, load, get pen() { return pen && { ...pen }; }, get over() { return over; }, may(o) { may = o ? { ...may, ...o } : { write: false }; }, get allowed() { return may; },
-    get arrows() { return arrows(moves); },
-    get machine() { return { alphabet: [...machine.alphabet], stack: [...machine.stack], states: [...ids], start: machine.start, finals: [...finals], moves: moves.map(m => [...m]) }; },
-    get reading() { return R && { word: R.word, i: R.i, letter: due(), left: left(), at: R.at, ready: R.ready, pressed: R.pressed && { ...R.pressed }, over: R.over, stack: [...R.stack], open: open() }; }
+    arrow, find, open, cells, own: i => own.has(i), signs, feel, trod, arrive, lost, walk, end: finish, stop, rest() { stop(); tell('laid', []); }, shut: i => shut(arrow(i)),
+    write, choose, put, clear, text, load, get pen() { return pen && { ...pen }; }, get over() { return over; }, may(o) { may = { ...NONE, ...o && may, ...o }; may.shut ??= []; }, get allowed() { return may; },
+    get arrows() { return arrows(moves); }, get machine() { return theory(); },
+    get reading() { return R && { free: R.free, word: word(), i: R.i, letter: due(), left: left(), at: R.at, ready: R.ready, pressed: R.pressed && { ...R.pressed }, led: busy && { ...busy }, over: R.over, yes: R.over && yes(), stack: [...R.stack], open: open() }; }
   };
 }
