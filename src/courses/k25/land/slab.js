@@ -1,35 +1,44 @@
 /* The board of the crane (docs/places/mountain.md, docs/script-mountain.md «Ο πίνακας του γερανού»): a slate from the quarry in a frame of beams, under a small roof, with one rule in every line, in chalk.
    What is left of the arrow is given. What comes after it he writes himself, sign by sign. The signs of a stone (a, b, c, d) are white, those that still change (S, D, X, Y) are blue. He stands before
-   the slate and pecks, the chalk writes and the sponge wipes, and a brass hand at the edge shows the line, for him and for the crane.
+   the slate and pecks, the chalk writes and the sponge wipes, and a brass hand at the edge shows the line, for him and for the crane. While he writes, the lines that are not his are pale.
    What stands on it holds: the crane carries out just that, also a line that is half done. Whether it is right is mountain/check.js. Without a picture: rules.js. Try it: ?place=k25/land-mountain
 
      const slab = createSlab(game, null, { id: 'crane', x, z, y, face, beside, title, heads, on });   null, or the first board as set() takes it
-     scene.add(slab.group), world.solids.push(...slab.solids), spots: [...slab.spots], slab.update(dt, time, who) in every frame, slab.stop() when he leaves the place
+     scene.add(slab.group), world.solids.push(...slab.solids), spots: [...slab.spots], slab.update(dt, time, who) in every frame
+     slab.stop()                when he leaves the place: the chalk is put down, and whatever the board does by itself is over at once
        x, z     the middle of the slate, on the ground. face: where it looks. It takes SIZE: 5.2 m along, 1.7 m deep (1.1 m of it behind the slate), 4.6 m high, and SIZE.before metres before it have to be free: there he
                 stands, and the camera
-       beside   { x, z }: something behind it that he is to see while he writes (the opening of the bridge). The picture leaves room for it on that side
-       heads    two words that say what the arrow is, over what is left of it and over what is right of it, as long as the lines leave room for them (the first step): the crane «βλέπει» S, and «βάζει» a S b
+       beside   { x, z }: the middle of something behind it that he is to see while he writes (the opening of the bridge). It comes into the picture on its side of the slate. A phone held upright has
+                no room for it
+       heads    two words over what is left of the arrow and over what is right of it, as long as the lines leave room for them (the first step). Without it there are none
 
      slab.set({ lines, letters }, { now })   the whole board, at most MOST_LINES. lines: [{ left: 'S', body: null (nothing yet) | [] (ε) | ['a', 'S', 'b'], open }…]. open: he may write there, or write it anew.
-                                letters: ['a', 'b', 'S', 'ε'], the buttons in the order of their keys. What stood there already goes to its new place, what is new is written before his eyes.
-                                → a promise: it stands. now: at once
+                                letters: ['a', 'b', 'S', 'ε'], the buttons in the order of their keys, those of before if they are left out. What stood there already goes to its new place, what is new comes
+                                before his eyes. now: at once. → a promise: it stands
      slab.rename('S', 'X', { now, fast })    in every line, one sign after the other: the sponge takes the old one, the chalk writes the new one → a promise. fast: () => s.skipped
-     slab.write(line)           he writes this line now, or the one whose turn it is: the one to blame, the one asked for, the first empty one. E at the board does the same. write(null): the chalk is put down
-     slab.writing               the line he writes, or null. When he is done with a line the next empty one follows by itself
+     slab.rewrite(fix, { now, fast })   another hand than his writes: { line, body } or a list of them, one after the other, as `fix` of judge() has it, where Δέσπω puts right what nearly is. What stands there goes
+                                sign by sign, and the other comes → a promise. on.write hears neither of this nor of rename: write it down with slab.text()
+     slab.busy                  it does something by itself: one thing at a time. The next one, hurry() and stop() bring what is on to its end at once, and the promise is kept      slab.hurry()   all of it is there
+     slab.write(line)           he writes this line now. Without a line, as E at the board does it: the one to blame, the one asked for, the one he left in the middle, the first empty one. write(null): the chalk is
+                                put down      slab.writing   the line he writes, or null. When he is done with a line the next empty one follows by itself
+     slab.next()                the line that something is still to be done with: to blame, asked for, or empty. null: the lever is next      slab.missing   how many of his lines are empty
      slab.view(w, h)            the picture for this screen: game.frame(slab.view(innerWidth, innerHeight)), again when the window changes. While he writes, and as good for whatever the board does by itself.
                                 What is said has the top then, above the first line, and the signs the bottom
-     slab.panel()               what hangs on the screen while he writes, or null     on.panel()   it is another now: game.panel(slab.panel())
-     slab.missing               how many open lines are empty      slab.lines   [{ left, body, open }…]      slab.rules()   [{ sign, body }…], as judge() wants it      slab.busy   the board does something by itself
-     slab.text()  slab.load(text)   'S → aSb\nS → ε', a rule in every line, for the memory. load after set: each line of the board takes the next line of the text with the same sign on the left
+     slab.panel()               what hangs on the screen while he writes, or null. A new one each time he takes the chalk     on.panel()   it is another now: game.panel(slab.panel())
+     slab.lines   [{ left, body, open }…]      slab.rules()   [{ sign, body }…], as judge() wants it
+     slab.text()  slab.load(text)   'S → aSb\nS → ε', a rule in every line, for the memory. load after set: each line of the board takes the next line of the text with the same sign on the left. read(text) of
+                                rules.js gives the lines of a text, those too that he has not written yet
      slab.blame(line | null)    it is red until he changes it     slab.shine(line | null)   the crane is at this rule: it is lit until another one is, or none
-     slab.hint(line | null)     this one is asked for: it blinks, and E begins there     slab.lock(yes)   nobody writes, while the crane works
-     slab.where(line)           { x, y, z } for the arrow of a goal, the whole board without a line. null while he writes: then the chalk shows where     slab.hurry()   whatever moves is there
+     slab.hint(line | null)     this one is asked for: it blinks, and E begins there     slab.lock(yes)   nobody writes, while the crane works. His keys are given back at once
+     slab.where(line)           { x, y, z } for the arrow of a goal, the whole board without a line. null while he writes: then the chalk shows where
 
-   on   write({ line, body, was })   he has left a line that says something else than before      panel()   see above
+   on   write({ line, body, was, leaves })   he has left a line that says something else than before. leaves: because he is going away from this place. Then write it down and say nothing: the scenes of
+                                     this place are over, and what begins now would go on in the next one      panel()   see above
         heard(what, { x, y, z })     a sound is due. If nobody takes it, it is game.sound(what). 'chalk' each sign, and for a stone its letter: 'a' 'b' 'c' 'd' · 'wipe' a sign goes · 'tock' the hand stops at
                                      another line · 'switch' the chalk is put down · 'stuck' that does not go · 'blame'
-   His keys while he writes: 1 to 7 the signs (and their own letters, Shift+D for D), Z or Backspace the last one goes, E or Enter done with the line, ↑ ↓ or a press on it: another line, Q or any other
-   step: he puts the chalk down. While somebody talks E is the talk's. All of it is on buttons too. The slab takes the keys and gives them back, and has him stand before it. The frame is the place's */
+   His keys while he writes: 1 to 7 the signs (and their own letters, Shift+D for D), Z or Backspace the last one goes, E or Enter done with the line, ↑ ↓ or a press on it: another line, Q or a step (W, and
+   A S D where they are no signs): he puts the chalk down. While somebody talks E is the talk's. All of it is on buttons too. The slab takes the keys and gives them back, and has him stand before it. The frame is
+   the place's */
 import { LENS } from '../../../engine/camera.js';
 import { batch, flat } from '../../../engine/batch.js';
 import { dice, texture } from '../../../engine/paint.js';
@@ -45,8 +54,9 @@ export const CHALK = { stone: '#fff8e8', board: '#8fd2ff', arrow: '#c9c3ea', slo
 /* The light on a line: he writes there, the crane is at it, it is to blame, it is asked for. How strong, and how much of that comes and goes. */
 const LIGHT = { writes: ['#6a66b4', .5, 0], crane: ['#c08a3c', .5, 0], blamed: ['#ff5a3c', .52, .2], asked: ['#ffd21f', .24, .24] };
 /* The slate, how high the lowest line may reach and how high the ledge under it lies, how thick a beam is. A line as it is painted: how far it is to the next one, the picture of it, the size of its letters, and where they stand, from its left end.
-   On the slate it is as large as the lines have room, up to BIG times that. */
-const W = 3.6, H = 2.8, FOOT = .8, LEDGE = .7, POST = .24, PITCH = .6, RW = 3.6, RH = .56, SIGN = .54, LEFT = .2, ARROW = .47, FIRST = .98, WIDE = .3, WIDER = .37, EDGE = .24, BIG = 1.3;
+   On the slate it is as large as the lines have room, up to BIG times that. PALE: how strong a line is that is not his, while he writes. REST: seconds. An E is often pressed once
+   more than is needed: the one that finished the last line must not take the chalk up again, and the one that sent on what somebody said must not finish the line. */
+const W = 3.6, H = 2.8, FOOT = .8, LEDGE = .7, POST = .24, PITCH = .6, RW = 3.6, RH = .56, SIGN = .54, LEFT = .2, ARROW = .47, FIRST = .98, WIDE = .3, WIDER = .37, EDGE = .24, BIG = 1.3, PALE = .55, REST = .6;
 const wide = s => capital(s) ? WIDER : WIDE;
 /** The middle of every sign after the arrow, and of the place for the next one. */
 function cells(body) { let x = FIRST; const out = body.map(s => { const at = x + wide(s) / 2; x += wide(s); return at; }); return [...out, x + WIDE / 2]; }
@@ -77,13 +87,13 @@ const STYLE = `#ui .panel:has(.slate){top:auto;bottom:max(1rem,env(safe-area-ins
 @media(max-aspect-ratio:1/1){#ui[data-hands=touch] .panel:has(.slate){padding:0 var(--l)}[data-hands=touch] .slate{width:100%;flex-direction:column;gap:8px}[data-hands=touch] .slate>div{gap:6px}
 #ui[data-hands=touch] .slate .signs .press{flex:1;min-width:0;min-height:56px;padding:.2rem 0 .3rem}#ui[data-hands=touch] .slate .acts .press{flex:1 1 auto;min-height:48px;justify-content:center;padding-inline:.4rem}}`;
 
-export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 0, face = 0, beside = null, title = 'Στον πίνακα του γερανού', heads = ['βλέπει', 'βάζει'], on = {} } = {}) {
+export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 0, face = 0, beside = null, title = 'Στον πίνακα του γερανού', heads = null, on = {} } = {}) {
   const S = stand({ x, y, z }, face), { group } = S, { hero } = game, sin = Math.sin(face), cos = Math.cos(face), TOP = FOOT + H;
   /* He stands before the right half, where no line reaches down to him. */
   const seat = S.world(.95, 0, 1.15), front = S.world(0, 0, .9);
-  let stale = true, still = true, holds = false, came = false, moves = 0, lit = null, wait = null, desk = null, nod = 0, aim = null, at = null;   /* holds: he has the chalk. came: and stands there. aim: where the next sign comes, and is an ε there now. moves: the board does something by itself. at: the sign it is at then */
+  let stale = true, still = true, holds = false, came = false, leaves = false, work = null, lit = null, desk = null, nod = 0, rests = 0, talked = 0, aim = null, at = null;   /* holds: he has the chalk. came: and stands there. leaves: he is going away from this place. aim: where the next sign comes, and is an ε there now. work: what the board does by itself, and at: the sign it is at then. rests: so long E does not take the chalk up again. talked: so long after a line of talk E is not «Έτοιμο» yet */
   const heard = (what, p = front) => { if (on.heard) on.heard(what, p); else game.sound?.(what, { x: p.x, z: p.z }); };
-  const hands = createRules({ on: { changed() { stale = true; }, write: e => on.write?.(e) } });
+  const hands = createRules({ on: { changed() { stale = true; }, write: e => on.write?.(leaves ? { ...e, leaves } : e) } });
   group.name = `slab ${id}`;
 
   /* ---------- What stands still ---------- */
@@ -118,7 +128,7 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
   /* ---------- The lines ---------- */
   let rows = [], size = 1; const leaving = [];
   function row() {
-    const g = new THREE.Group(), r = { g, y: 0, s: 1, k: 1, late: 0, drawn: '' };
+    const g = new THREE.Group(), r = { g, y: 0, s: 1, k: 1, late: 0, open: true, dim: 1, drawn: '' };
     r.sign = game.writing({ on: g, at: { x: RW / 2, y: 0, z: 0 }, face: 0, w: RW, h: RH, fine: hands.lines.length > 4 ? 130 : 180, worn: .14, ink: CHALK.stone, draw: () => {} }); group.add(g);
     return r;
   }
@@ -140,7 +150,7 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
   function dress() {
     stale = false; fit();
     const { lines, pen, cell } = hands; aim = pen === null ? null : { ...spot(pen, cell), bare: lines[pen].body?.length === 0 };
-    lines.forEach((l, i) => { const r = rows[i], c = pen === i ? cell : null, gone = at?.line === i && at.gone ? at.at : null, now = JSON.stringify([l, c, gone]); if (now !== r.drawn) { r.drawn = now; r.sign.draw(p => chalk(p, l, c, gone)); } });
+    lines.forEach((l, i) => { const r = rows[i], c = pen === i ? cell : null, gone = at?.line === i && at.gone ? at.at : null, now = JSON.stringify([l, c, gone]); r.open = l.open; if (now !== r.drawn) { r.drawn = now; r.sign.draw(p => chalk(p, l, c, gone)); } });
     if (holds) { desk.draw(); if (came) looks(); }
   }
   /** The chalk or the sponge goes to p, { x, y, lie, s }, and is moved a little there, or back to the ledge. */
@@ -167,30 +177,32 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
   function wipe() { const { pen } = hands, body = hands.lines[pen]?.body; if (!body) return no(); const k = Math.max(0, body.length - 1), p = spot(pen, k), s = body[k] ?? 'ε'; hands.unsign(); show(p, s, true); }
   function done() { if (!hands.whole) return no(); hands.finish(); heard(hands.pen === null ? 'switch' : 'tock'); }
   const other = by => { if (hands.other(by)) heard('tock'); }, leave = () => { hands.write(null); heard('switch'); };
-  function write(line) { const was = hands.pen, ok = !moves && hands.write(line); if (ok && line !== null && was !== hands.pen) heard('tock'); return ok; }
+  function write(line) { const was = hands.pen, ok = !work && hands.write(line); if (line === null) settle(); else if (ok && was !== hands.pen) heard('tock'); return ok; }
   function keys() {
-    const map = {}, up = () => { leave(); return false; }, go = () => game.ui?.waiting ? false : done(), by = d => () => hands.opens > 1 ? other(d) : up(), both = {};
+    const map = {}, up = () => { leave(); return false; }, go = () => game.ui?.waiting ? false : void (talked > 0 || done()), by = d => () => hands.opens > 1 ? other(d) : up(), both = {};
     let shift = false;
-    for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight']) map[k] = up;
+    for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD']) map[k] = up;
     hands.letters.forEach((s, i) => { map[`Digit${i + 1}`] = map[`Numpad${i + 1}`] = () => type(s); if (/[a-z]/i.test(s)) (both[`Key${s.toUpperCase()}`] ??= []).push(s); });
     for (const [k, list] of Object.entries(both)) map[k] = () => type(list.find(s => capital(s) === shift) ?? list[0]);
     const shifts = { down() { shift = true; }, up() { shift = false; } };
-    return { ...map, ArrowUp: by(-1), ArrowDown: by(1), KeyZ: wipe, Backspace: wipe, Delete: wipe, KeyE: go, Enter: go, NumpadEnter: go, KeyQ: leave, ShiftLeft: shifts, ShiftRight: shifts };
+    return { ...map, ArrowUp: by(-1), ArrowDown: by(1), ArrowLeft: no, ArrowRight: no, KeyZ: wipe, Backspace: wipe, Delete: wipe, KeyE: go, Enter: go, NumpadEnter: go, KeyQ: leave, ShiftLeft: shifts, ShiftRight: shifts };
   }
-  /** A finger, or the mouse, on a line of the slate: that is the one he writes. */
+  /** A finger, or the mouse, on a line of the slate: that is the one he writes. The game does not hear of it, or it would do what E does as well: pull the lever beside him, talk to somebody. */
   function point(e) {
-    if (game.ui?.saying) return;   /* then it sends the talk on */
+    if (e.button || game.ui?.saying) return;   /* while somebody talks it sends the talk on */
     const lens = game.view.camera, b = e.currentTarget.getBoundingClientRect(), eye = group.worldToLocal(lens.position.clone()), to = group.worldToLocal(new THREE.Vector3((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2, .5).unproject(lens)).sub(eye);
-    const k = -eye.z / to.z, up = eye.y + to.y * k, i = k > 0 && Math.abs(eye.x + to.x * k) < W / 2 ? rows.findIndex((_, i) => Math.abs(up - yOf(i)) < pitch() / 2) : -1;
-    if (i >= 0 && i !== hands.pen) write(i);
+    const k = -eye.z / to.z, up = eye.y + to.y * k, i = rows.findIndex((_, i) => Math.abs(up - yOf(i)) < pitch() / 2);
+    if (!(k > 0) || Math.abs(eye.x + to.x * k) > W / 2 || up < LEDGE || up > TOP) return;
+    e.stopImmediatePropagation();
+    if (i >= 0 && i !== hands.pen && !write(i)) no();
   }
   /** He takes the chalk, or puts it down: once in a frame, because the pen leaves one line before it comes to the next. */
   function settle() {
-    const now = hands.pen !== null, picture = game.view?.renderer.domElement;
+    const now = hands.pen !== null, picture = game.view?.renderer?.domElement;
     if (now === holds) return;
     holds = now; came = false;
-    if (now) { desk = createDesk(); game.keys(keys()); picture?.addEventListener('pointerdown', point); on.panel?.(); comes(); }
-    else { desk = null; game.keys(null); picture?.removeEventListener('pointerdown', point); hero.freeze(false); on.panel?.(); }
+    if (now) { desk = createDesk(); game.keys(keys()); picture?.addEventListener('pointerdown', point, true); on.panel?.(); comes(); }
+    else { desk = null; rests = REST; game.keys(null); picture?.removeEventListener('pointerdown', point, true); hero.freeze(false); on.panel?.(); }
   }
   async function comes() {
     if (Math.hypot(hero.x - seat.x, hero.z - seat.z) > .3) await game.scene(`to ${id}`, s => s.walk(hero, seat.x, seat.z), { free: true });
@@ -200,7 +212,7 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
   function looks() { const p = S.world(aim?.x ?? 0, 0, 0); hero.face(p.x, p.z); }
   function createDesk() {
     const el = (tag, name, ...inside) => { const e = document.createElement(tag); e.className = name; e.append(...inside); return e; }, { letters } = hands, style = document.createElement('style'), said = el('p', ''); style.textContent = STYLE; said.setAttribute('role', 'status');
-    const tiles = letters.map((s, i) => { const b = button(s, () => type(s), { key: `Digit${i + 1}` }); b.lastChild.classList.toggle('turns', capital(s)); return b; });
+    const tiles = letters.map((s, i) => { const b = button(s, () => type(s), { key: `Digit${i + 1}` }); b.children[1].classList.toggle('turns', capital(s)); return b; });
     const back = button('Σβήσε ένα', wipe, { key: 'KeyZ' }), go = button('Έτοιμο', done, { key: 'KeyE' }), next = button('Άλλη γραμμή', () => other(1), { key: 'ArrowDown' }), up = button('Άφησέ το', leave, { key: 'KeyQ' });
     next.firstChild.replaceChildren(el('i', 'down')); go.classList.add('main'); delete up.dataset.key;   /* else ui.js would take it away, to where E is */
     const element = el('div', 'slate', style, said, el('div', 'signs', ...tiles), el('div', 'acts', back, go, next, up));
@@ -208,66 +220,93 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
   }
 
   /* ---------- What it does by itself ---------- */
-  const rest = secs => new Promise(ok => { wait?.ok(); wait = { secs, ok }; });
+  /** One thing at a time, [[what, secs]…]: each happens and then takes so long, or everything at once from the moment that fast() says so → a promise: it is over. What is left of it happens
+      in the same moment as soon as somebody wants the next thing, hurries it or leaves the place: nothing of it can come later, over another board. */
+  function does(steps, fast = () => false) {
+    if (work) goes(true);
+    return new Promise(ok => { work = { steps, fast, ok, left: 0 }; goes(); });
+  }
+  function goes(quick = false) {
+    const w = work;
+    while (w.steps.length) { const [what, secs] = w.steps.shift(), now = quick || !!w.fast(); what(now); if (!now) return void (w.left = secs); }
+    work = at = null; stale = true; w.ok();
+  }
   function set(next, { now = false } = {}) {
+    if (work) goes(true);
     const old = hands.lines.map((l, i) => ({ r: rows[i], is: spell(l) })), fresh = [];
-    hands.set(next); at = lit = null; settle();   /* whoever was writing begins anew, with the signs of this board */
+    hands.set(next); lit = null; settle();   /* whoever was writing begins anew, with the signs of this board */
     rows = hands.lines.map(l => { const i = old.findIndex(o => o.is === spell(l)); if (i >= 0) return old.splice(i, 1)[0].r; const r = row(); fresh.push(r); return r; });
     for (const { r } of old) { r.late = 0; leaving.push(r); }
     fit();
     fresh.forEach((r, i) => { r.y = yOf(rows.indexOf(r)); r.s = size; r.k = 0; r.late = now ? 0 : (old.length || rows.length > fresh.length ? .5 : .1) + i * .28; });
     if (now) { still = true; return Promise.resolve(); }
-    moves++;
-    return rest(fresh.length ? fresh.at(-1).late + .4 : .6).then(() => { moves--; });
+    return does([[() => {}, fresh.length ? fresh.at(-1).late + .4 : .6]]);
   }
-  async function rename(from, to, { now = false, fast } = {}) {
-    hands.write(null); moves++;
-    try {
-      for (const p of hands.places(from)) {
-        const quick = () => now || !!fast?.();
-        if (quick()) { hands.change(p, to); continue; }
-        at = { ...p }; heard('tock', put(spot(p.line, p.at))); await rest(.45);
-        at.gone = true; stale = true; show(spot(p.line, p.at), from, true); await rest(quick() ? 0 : .5);
-        at.gone = false; hands.change(p, to); show(spot(p.line, p.at), to); await rest(quick() ? 0 : .5);
-      }
-    } finally { at = null; moves--; stale = true; }
+  /** Nobody writes now, and what the board does by itself is over: only then is it known what stands there. */
+  function quiet() { hands.write(null); if (work) goes(true); }
+  const begins = (line, k) => [now => { at = { line, at: k }; if (!now) heard('tock', put(spot(line, k))); }, .45], all = () => true;
+  function rename(from, to, { now = false, fast } = {}) {
+    quiet();
+    return does(hands.places(from).flatMap(p => [begins(p.line, p.at),
+      [now => { if (now) return; at.gone = true; stale = true; show(spot(p.line, p.at), from, true); }, .5],
+      [now => { at.gone = false; hands.change(p, to); if (!now) show(spot(p.line, p.at), to); }, .5]
+    ]), now ? all : fast);
+  }
+  /** Line after line: from its end what stands there goes, and then the other comes. */
+  function rewrite(fix, { now = false, fast } = {}) {
+    quiet();
+    const is = b => b?.length === 0 ? ['ε'] : b ?? [], cut = (b, n) => n ? b.slice(0, n) : null, steps = [];
+    for (const { line, body } of [fix].flat()) {
+      const old = hands.lines[line].body, one = (k, sign, then, gone) => [now => { at = { line, at: k, gone }; const p = gone && spot(line, k); hands.put(line, then); fit(); if (!now) show(p || spot(line, k), sign, gone); }, .5];
+      if (is(old).join('') !== is(body).join('')) steps.push(begins(line, Math.max(0, is(old).length - 1)), ...is(old).map((sign, k) => one(k, sign, cut(old, k), true)).reverse(), ...is(body).map((sign, k) => one(k, sign, cut(body, k + 1), false)));
+    }
+    return does(steps, now ? all : fast);
   }
 
-  /** The whole slate from the front, between what is said and the signs. Beside it on the wide side there is room for what he builds for. On a phone on its side the thumbs have both sides. */
+  /** The whole slate from the front, between what is said and the signs. On the wide side he sees what he builds for: the board lies at the other edge of the picture, or at the thumb, and the lens stands so
+      far aside that `beside` comes into the middle of the room that is left. On a phone on its side the thumbs have both sides. */
   function view(w, h) {
-    const tall = w <= h, low = !tall && h <= 480, lens = Math.max(Math.tan(LENS.fov * Math.PI / 360), Math.min(1, .62 * h / w)), [top, foot] = tall ? [Math.max(.255, 202 / h), .8] : low ? [.115, .78] : [.235, w < 1000 ? .78 : .88];   /* parts of the screen: here the slate begins, and here it ends */
-    const m = Math.min((foot - top) * h / H, w / (W + .68)), d = h / (2 * lens * m), up = TOP - (.5 - top) * h / m, far = beside && !tall ? Math.sign((beside.x - x) * cos - (beside.z - z) * sin) : 0;
-    /* the end of the board that is away from it lies at the edge of the picture, or at the thumb */
-    const a = far * .17 * d, edge = low ? far < 0 ? w - 160 : 172 : far < 0 ? w * .985 : w * .015, turn = far ? Math.atan((-far * (W / 2 + .4) - a) / d) - Math.atan((edge - w / 2) * 2 * lens / h) : -.05 / d;
-    return { from: S.world(a, up + .3, d), at: S.world(a + d * Math.tan(turn), up, 0), across: 1, talk: 'top' };
+    const tall = w <= h, low = !tall && h <= 480, lens = Math.max(Math.tan(LENS.fov * Math.PI / 360), Math.min(1, .62 * h / w)), [top, foot] = tall ? [Math.max(.255, 222 / h), .8] : low ? [.1, .745] : [.215, w < 1000 ? .78 : .9];   /* parts of the screen: here the slate begins, and here it ends */
+    const m = Math.min((foot - top) * h / H, w / (W + .68)), near = h / (2 * lens * m), px = beside ? (beside.x - x) * cos - (beside.z - z) * sin : 0, pz = beside ? (beside.x - x) * sin + (beside.z - z) * cos : 0, far = tall ? 0 : Math.sign(px);
+    const [edge, free] = (low ? [172, w - 160] : [w * .015, w]).map(v => far < 0 ? w - v : v), end = -far * W / 2;
+    /** The lens is d metres before the slate, a of them aside: how far does it turn, and where in the picture is then a point of the ground? */
+    const turn = (a, d) => far ? Math.atan((-far * (W / 2 + .4) - a) / d) - Math.atan((edge - w / 2) * 2 * lens / h) : -.05 / d, seen = (x, z, a, d) => w / 2 + Math.tan(Math.atan2(x - a, d - z) - turn(a, d)) * h / (2 * lens);
+    let a = 0, d = near, best = Infinity;
+    if (far) for (let k = -.34; k < .35; k += .02) {
+      let to = near; for (let i = 0; i < 4; i++) { const t = turn(k * to, to); to = (near - end * Math.sin(t)) / (Math.cos(t) - k * Math.sin(t)); }   /* the end that is nearer to the lens is as large as there is room */
+      const miss = Math.abs(seen(px, pz, k * to, to) - (seen(far * (W / 2 + POST + .15), 0, k * to, to) + free) / 2); if (miss < best) { best = miss; a = k * to; d = to; }
+    }
+    const t = turn(a, d), up = TOP - (.5 - top) * h / m;
+    return { from: S.world(a, up + .3, d), at: S.world(a + d * Math.tan(t), up, 0), across: 1, talk: 'top' };
   }
   const along = Math.abs(sin) > .7, empty = () => { const i = hands.next(); return i !== null && hands.lines[i].body === null; };   /* what E at the board begins with */
   const slab = {
-    group, solids: [S.solid(0, -.32, W + 2 * POST + .56, 1.54, TOP + .8, { cam: true })],
+    id, group, solids: [S.solid(0, -.32, W + 2 * POST + .56, 1.54, TOP + .8, { cam: true })],
     spots: [{ id: `${id}-slab`, x: front.x, z: front.z, y, w: along ? .4 : W - .4, d: along ? W - .4 : .4, reach: 1.35, verb: () => empty() ? 'Γράψε' : 'Άλλαξε', title: () => empty() ? title : `Κανόνα ${title[0].toLowerCase()}${title.slice(1)}`,
-      when: () => !moves && !holds && hands.pen === null && hands.opens > 0, do() { write(); } }],
-    set, rename, write, view, panel: () => holds ? desk.element : null,
-    get writing() { return hands.pen; }, get lines() { return hands.lines; }, get missing() { return hands.missing; }, get busy() { return moves > 0; }, rules: hands.rules, text: hands.text,
-    load(text) { hands.load(text); still = true; return slab; }, lock(yes = true) { hands.lock(yes); return slab; }, get locked() { return hands.locked; },
+      when: () => !work && !holds && rests <= 0 && hands.pen === null && hands.opens > 0, do() { write(); } }],
+    set, rename, rewrite, write, view, next: hands.next, panel: () => holds ? desk.element : null,
+    get writing() { return hands.pen; }, get lines() { return hands.lines; }, get missing() { return hands.missing; }, get busy() { return !!work; }, rules: hands.rules, text: hands.text,
+    load(text) { quiet(); hands.load(text); still = true; return slab; }, lock(yes = true) { hands.lock(yes); settle(); return slab; }, get locked() { return hands.locked; },
     blame(line = null) { if (line !== null && line !== hands.blamed) heard('blame'); hands.blamed = line; return slab; }, hint(line = null) { hands.hinted = line; return slab; },
     shine(line = null) { if (line !== null && line !== lit) heard('tock', rows[line] ? put({ x: -W / 2, y: yOf(line) }) : front); lit = line; return slab; },
     where: line => hands.pen !== null ? null : line === undefined ? S.world(0, SIZE.h + .5, 0) : rows[line] ? S.world(-W / 2 + .3, yOf(line) + .2, .3) : null,
     /** The signs as a player presses them, for the tools: type('a')  wipe()  done()  other(1)  leave() */
     type, wipe, done, other, leave,
-    hurry() { still = true; for (const r of rows) r.late = 0; const w = wait; wait = null; w?.ok(); return slab; },
-    stop() { hands.write(null); settle(); slab.hurry(); },
+    hurry() { if (work) goes(true); still = true; for (const r of rows) r.late = 0; return slab; },
+    stop() { leaves = true; hands.write(null); leaves = false; settle(); slab.hurry(); },
     update(dt, time, who = hero) {
-      if (wait && (wait.secs -= dt) <= 0) { const w = wait; wait = null; w.ok(); }
+      if (work && ((work.left -= dt) <= 0 || work.fast())) goes();
+      rests -= dt; talked = game.ui?.waiting ? REST : talked - dt;
       if (came && Math.hypot(who.x - seat.x, who.z - seat.z) > 3) hands.write(null);   /* somebody has taken him away */
       settle(); if (stale) dress();
       const go = (now, to, speed) => still ? to : ease(now, to, dt, speed), blink = pulse(time), { pen, blamed, hinted } = hands, here = pen ?? at?.line ?? lit ?? blamed ?? hinted;
       rows.forEach((r, i) => {
         if (r.late > 0 && (r.late -= dt) <= 0) heard('chalk', put({ x: -W / 2 + .6, y: r.y }));
-        r.y = go(r.y, yOf(i), 9); r.s = go(r.s, size, 9); if (r.late <= 0) r.k = go(r.k, 1, 8);
-        r.g.position.set(-W / 2 + EDGE, r.y, .012); r.g.scale.setScalar(r.s); r.sign.fade(r.k);
+        r.y = go(r.y, yOf(i), 9); r.s = go(r.s, size, 9); r.dim = go(r.dim, pen === null || r.open ? 1 : PALE, 6); if (r.late <= 0) r.k = go(r.k, 1, 8);
+        r.g.position.set(-W / 2 + EDGE, r.y, .012); r.g.scale.setScalar(r.s); r.sign.fade?.(r.k * r.dim);
       });
-      if (head.sign) { head.k = go(head.k, rows.length && H - pitch() * rows.length > .9 ? 1 : 0, 6); head.visible = head.k > .02; head.sign.fade(head.k); head.scale.setScalar(size); head.position.set(-W / 2 + EDGE, yOf(-.5) + .15 * size, .012); }
-      for (const r of [...leaving]) { r.k = still ? 0 : ease(r.k, 0, dt, 9); r.sign.fade(r.k); if (r.k < .02) { r.sign.remove(); r.g.removeFromParent(); leaving.splice(leaving.indexOf(r), 1); } }
+      if (head.sign) { head.k = go(head.k, rows.length && H - pitch() * rows.length > .9 ? 1 : 0, 6); head.visible = head.k > .02; head.sign.fade?.(head.k); head.scale.setScalar(size); head.position.set(-W / 2 + EDGE, yOf(-.5) + .15 * size, .012); }
+      for (const r of [...leaving]) { r.k = still ? 0 : ease(r.k, 0, dt, 9); r.sign.fade?.(r.k); if (r.k < .02) { r.sign.remove(); r.g.removeFromParent(); leaving.splice(leaving.indexOf(r), 1); } }
       /* the light lies on the line that is meant, and the hand stands beside it */
       const r = rows[here], red = here === blamed && !at && lit === null, why = LIGHT[red ? 'blamed' : pen !== null || at ? 'writes' : lit !== null ? 'crane' : 'asked'], beat = pen === null ? blink : 0, glow = band.material, y1 = r ? yOf(here) : hand.position.y;
       if (r) { glow.color.set(why[0]); if (glow.opacity < .02) band.position.y = y1; } glow.opacity = ease(glow.opacity, r ? why[1] - why[2] * beat : 0, dt, 9); band.visible = glow.opacity > .01;
@@ -277,7 +316,7 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
       const to = pen !== null ? aim : at ? spot(at.line, at.gone ? hands.lines[at.line].body?.length ?? 0 : at.at) : null, rubs = over.off && over.t < 1;   /* while the sponge is at it the chalk waits at the end of the line */
       carry(stick, to && { x: to.x + (to.bare ? .3 : .06) * to.s, y: to.y - .2 * to.s + (pen === null ? 0 : .012 * Math.sin(time * 3)), lie: -.62, s: .6 + .4 * to.s }, !over.off && over.t < .6 ? Math.sin(over.t * 38) * .035 : Math.sin(nod * 22) * .05 * nod, go);
       carry(sponge, rubs && { x: over.position.x, y: over.position.y, lie: .25, s: .7 + .3 * over.s }, rubs ? Math.sin(over.t * 26) * .09 : 0, go);
-      if (over.t < 1 || over.visible) { const k = 1 - over.t, s = over.s * (over.off ? 1 : 1 + .3 * k * k); over.visible = k > 0; over.sign.fade(k); over.sign.tint(over.off ? '#cfc9ea' : C.hot); over.scale.set(s, s, 1); }
+      if (over.t < 1 || over.visible) { const k = 1 - over.t, s = over.s * (over.off ? 1 : 1 + .3 * k * k); over.visible = k > 0; over.sign.fade?.(k); over.sign.tint(over.off ? '#cfc9ea' : C.hot); over.scale.set(s, s, 1); }
       if (dust.t < 1) { dust.t = Math.min(1, dust.t + dt / .6); dust.visible = dust.t < 1; dust.material.opacity = 1 - dust.t; const a = dust.geometry.attributes.position; for (let i = 0; i < a.count; i++) a.setY(i, a.getY(i) - dt * (.35 + (i % 5) * .16) * (.4 + dust.t)); a.needsUpdate = true; }
       still = false;
     }

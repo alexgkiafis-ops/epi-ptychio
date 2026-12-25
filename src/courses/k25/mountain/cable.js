@@ -6,8 +6,8 @@
                    room.rope.row, at once, its last letter hangs at place 1. After each: keepText(mem, 'row', row), keep(). These spots are there from mem.mitsos on, but not while the board of the ladder has its turn,
                    and not with mem.both. view, while he hangs: room.rope.frame, the lamps, the rope, the row, the three places and both drawings in one picture
    the machines    C = lay(createStacker(game, settle(CARGO, room.floors.cargo), { y, pile, … }), 'cargo'): C.feed(letter), C.unfeed(), C.put(word). D = lay(createMany(game, settle(LADDER, room.floors.stairs), …), 'stairs'):
-                   D.lamps([…]), the circles where the word has led its lanterns. D lies under the dust and is still until mem.lamp. In the same frame the lamps: lamps(row, mem.lamp) of play.js → room.lamp(name, on)
-   what he sees    When nothing has been hung for about two seconds: Μήτσος says lines.ROPE.sees[rope(row, mem.lamp).row] of check.js. Not the same one twice in a row, and never while something is on its way.
+                   D.lamps([…]), the circles where the word has led its lanterns. D lies under the dust and is still until mem.lamp. In the same frame the lamps: { balance, stairs } = rope(row, !!mem.lamp) of check.js → room.lamp('balance', …), room.lamp('stairs', …)
+   what he sees    When nothing has been hung for about two seconds: Μήτσος says lines.ROPE.sees[rope(row, !!mem.lamp).row]. Not the same one twice in a row, and never while something is on its way.
                    'ready' and 'both' come at once, and are what the station waits for. talk.mitsos(), asked again: the row of what hangs there, and if nothing does T.again, or T.wait once he has said T.why
 
    createRope      T = lines.ROPE. He hangs first, and is told afterwards what is missing

@@ -110,7 +110,7 @@ export function createPlace(game) {
   const person_ = (id, at) => { const { look, ...o } = LOOKS[id]; return game.actor({ id, ...o, model: person(look), ...at, give: .1 }); };
   room.heard = (what, { x, z }) => game.sound(HEARD[what] ?? what, { x, z });
   const WHO = { granny: game.actor({ ...role('granny'), ...P.granny.station, give: .2 }), driver: person_('driver', P.driver.gate), despo: person_('despo', P.despo.ravine), stavros: person_('stavros', P.stavros.bank), mitsos: person_('mitsos', P.mitsos), eleftheria: person_('eleftheria', P.granny.deck) }, granny = WHO.granny;
-  for (const { id, actor } of room.folk ?? []) WHO[id] = actor;   /* those who work here (life.js) */
+  for (const { id, actor } of room.folk) WHO[id] = actor;   /* those who work here (life.js) */
   const walks = createWalks(game, { world, talks: () => WHO[speaker] ?? null });
 
   /* ---------- Talk: one after the other ---------- */
@@ -241,14 +241,14 @@ export function createPlace(game) {
   const bell = { id: 'bell', x: 0, z: 0, verb: 'Χτύπα', title: 'Καμπανάκι', do() { const { rings } = bench; bench.rings = null; rings(true); } }, off = { id: 'off', x: 0, z: 0, verb: 'Κατέβα', title: 'Καμπίνα', do: () => rise() };
   /** She gets in after him. If she is not there yet she comes first. */
   async function comesToo() {
-    walks.halt(granny); const p = room.rope.seat2 ?? room.rope.seat;
+    walks.halt(granny); const p = room.rope.seat2;
     if (!near(granny, p, 3)) await Promise.race([granny.walk(P.ladder.x, P.ladder.z, { run: true, y: P.ladder.y }), pause(3)]);
     if (bench.on) hops('granny', p, { sits: 'knit' });
   }
   /** It is always he who sends it off. Until he does he may get off again. */
   async function ring() {
     if (!await new Promise(done => { bench.rings = done; })) return false;
-    room.bell?.(); game.sound('bell', h); await pause(.9);
+    room.bell(); await pause(.9);
     return bench.on;
   }
   async function rise() {
@@ -265,21 +265,22 @@ export function createPlace(game) {
   const lap = { x: 0, y: 0, z: 0, yaw: 0 };
   function rides({ id: by, on: goes }) {
     away = goes ? by : null;
-    if (by === 'train') room.train?.put?.(goes ? 'away' : 'stop'); else room.rope?.away?.(goes);
-    if (goes) { besides(); hops('granny', lap, { sits: 'knit', now: true }); } else hops('granny', beside()).then(() => { post = null; });
+    if (by === 'train') room.train.put?.(goes ? 'away' : 'stop'); else room.rope.away(goes);
+    if (goes) { besides(); hops('granny', lap, { sits: 'knit', now: true }); return; }
+    seamless = false; hops('granny', beside()).then(() => { post = null; });
   }
   /** On his left, as wide as the bench of the train. In the cabin he may turn round, and she stays on her side of it. */
-  function besides() { const { seat, seat2 } = room.rope ?? {}, cabin = away === 'cable' && seat2, yaw = cabin ? seat2.yaw : h.yaw; Object.assign(lap, { x: h.x + (cabin ? seat2.x - seat.x : Math.cos(yaw) * 1.06), y: h.y, z: h.z + (cabin ? seat2.z - seat.z : -Math.sin(yaw) * 1.06), yaw }); }
+  function besides() { const { seat, seat2 } = room.rope, cabin = away === 'cable', yaw = cabin ? seat2.yaw : h.yaw; Object.assign(lap, { x: h.x + (cabin ? seat2.x - seat.x : Math.cos(yaw) * 1.06), y: h.y, z: h.z + (cabin ? seat2.z - seat.z : -Math.sin(yaw) * 1.06), yaw }); }
 
   /* ---------- The stations ---------- */
   const ctx = { game, mem, shared, room, P, WHO, hero: h, lines: L, views: VIEWS, keep, did, tell, ask, act, film, exam, lay, things, on, near, wrong, panel, button, row, word, busy, talking: () => talking, sides, sit, ring, rise, bench, sits: () => bench.on, hops, dress, walks, pause };
   /** Off the train: where one goes from here. */
   const arrive = {
-    goal: now => GOAL.arrive(mem, now),
+    goal: now => GOAL.arrive(mem, now), people: () => ({ driver: away || seamless ? GREETS : arrive.at ??= { x: h.x - 2.9, y: h.y, z: h.z + .5, yaw: E } }),   /* he comes to where they have got off */
     update(dt, time, who, mine) {
-      if (!mine || arrive.on || away || !near(granny, h, 6)) return;
+      if (!mine || arrive.on || away || !near(granny, h, 6) || !near(WHO.driver, h, 4.5)) return;
       arrive.on = true; tell(null, L.ARRIVE, { shows: [null, VIEWS.cable] }).then(() => { arrive.on = false; did('met'); });
-    }, load() { arrive.on = false; }
+    }, load() { arrive.on = false; arrive.at = null; }
   };
   /** On the first terrace, once: from up here one sees the bridge and the station together. */
   function looksDown() {
@@ -291,7 +292,7 @@ export function createPlace(game) {
     goal: now => mem.gone && !open() && !now.sits ? { ...L.SOFAR, text: L.SOFAR.goal, at: null, hint: L.IDLE.leave } : GOAL.leave(mem, now),
     async board() {
       if (!await sit() || !await ring()) return;
-      if (open()) { did('gone'); ride('cable', { vehicle: room.rope.vehicle?.(), start: 'cable', say: [...L.LEAVING.ride, L.LEAVING.cold].map((text, i) => ({ at: .1 + i * .2, who: granny, text })) }); return; }
+      if (open()) { did('gone'); ride('cable', { vehicle: room.rope.vehicle(), start: 'cable', say: [...L.LEAVING.ride, L.LEAVING.cold].map((text, i) => ({ at: .1 + i * .2, who: granny, text })) }); return; }
       bench.may = false;
       act(L.GOALS.leave.ride, async s => {
         game.sound('cable', h); room.rope.leave(1);
@@ -312,21 +313,22 @@ export function createPlace(game) {
   /** The whole place as mem has it, at once. */
   function dress() {
     const { cart, sacks, bridge, open: over, hold, ground, closed, row: hangs, lamps } = stands(mem);
-    room.cart?.put?.(cart); room.sacks?.put?.(sacks); room.bridge?.put?.(bridge, { now: true }); room.bridge?.open?.(over); room.crane?.hold?.(hold); room.ground?.put?.(ground); if (closed) room.ground?.close?.({ fast: true });
-    room.rope?.put?.(hangs); room.rope?.door?.(!!mem.both); room.folk?.after?.(over, { now: true }); for (const [name, yes] of Object.entries(lamps)) room.lamp?.(name, yes);
-    for (const [layer, plays] of [['hoist', mem.cart], ['shafts', mem.step], ['lift', mem.step > 2], ['cable', mem.both]]) game.audio.layer(layer, plays ? 1 : 0, .05);
+    room.cart.put(cart); room.sacks.put(sacks); room.bridge.put(bridge); room.bridge.open(over); room.crane.hold(hold); room.ground.put(ground); if (closed) room.ground.close({ fast: true });
+    room.rope.put(hangs); room.rope.door(!!mem.both); for (const [name, yes] of Object.entries(lamps)) room.lamp(name, yes); room.folk.after(over, { now: true }); tunes(.05);
   }
-  /** What the rest of the country sees of it: the cabins of the next mountain, the quarry far away. */
-  function lights() { for (const k of Object.keys(lit(mem))) if (!shared.lit?.[k]) { shared.lit = { ...shared.lit, [k]: true }; keep(); } }
+  /** One more layer of the music for each thing that works again. */
+  function tunes(secs) { for (const [layer, plays] of [['hoist', mem.cart], ['shafts', mem.step], ['lift', mem.step > 2], ['cable', mem.both]]) game.audio.layer(layer, plays ? 1 : 0, secs); }
+  /** What the rest of the country sees of it: the quarry far away, the cabins of the next mountain. And over the bridge the donkey goes first. */
+  function lights() { for (const k of Object.keys(lit(mem))) if (!shared.lit?.[k]) { shared.lit = { ...shared.lit, [k]: true }; keep(); if (k === 'bridge') room.folk.after(true); } }
 
   /* ---------- Who stands where ---------- */
-  /* on: he sits on something, y is its top: the stone of the crane, which moves, the bench on the deck, the stairs. GREETS: where the driver is when he gets off the train */
+  /* on: he sits on something, y is its top: the stone of the crane, which moves, the bench on the deck, the stairs. GREETS: where the driver waits for the train */
   const STONE = { on: 'sit' }, HOME = { mitsos: P.mitsos, eleftheria: { ...P.bench, y: P.bench.y + .47, on: 'sit' } }, GREETS = { x: P.arrive.x - 2.9, y: P.arrive.y, z: P.arrive.z + .7, yaw: E }, STEP = { on: 'sit', x: 7.3, y: .62, z: P.stavros.step.z, yaw: E, foot: { x: 8.8, y: 0, z: P.stavros.step.z, yaw: E } };
   /** Where everybody is when no station says anything else. */
   const homes = () => {
     const { ground = 0, step = 0 } = mem, { granny: hers, despo = {}, stavros = {}, driver = {} } = P;
     return {
-      granny: { pile: mem.blocked ? hers.pile : hers.gate, ground: mem.letter ? hers.ground : hers.ravine, crane: step === 1 && !mem.gap ? hers.ravine : hers.board, crossing: mem.crossed ? hers.far : null, rope: mem.mitsos ? hers.deck : null, rule: hers.rule, both: hers.deck, leave: hers.ladder }[id] ?? 'beside', driver: !mem.met ? GREETS : mem.letter ? driver.platform : mem.blocked ? driver.pile : driver.gate, despo: !mem.letter ? despo.ravine : ground < 4 ? despo.ground : mem.crossed ? despo.far : despo.board,
+      granny: { pile: mem.blocked ? hers.pile : hers.gate, ground: mem.letter ? hers.ground : hers.ravine, crane: step === 1 && !mem.gap ? hers.ravine : hers.board, crossing: mem.crossed ? hers.far : null, rope: mem.mitsos ? hers.deck : null, rule: hers.rule, both: hers.deck, leave: hers.ladder }[id] ?? 'beside', driver: mem.letter ? driver.platform : mem.blocked ? driver.pile : driver.gate, despo: !mem.letter ? despo.ravine : ground < 4 ? despo.ground : mem.crossed ? despo.far : despo.board,
       stavros: !step ? STONE : step < 3 ? stavros.bank : STEP, ...HOME
     };
   };
@@ -382,21 +384,21 @@ export function createPlace(game) {
     const what = barrier(name, mem); if (what) tell(what === 'cabin.shut' ? 'mitsos' : null, L.BARRIERS[what]);
   }
   const up = () => carried.has('stavros');   /* he sits on the stone, over the water: one calls to him from the edge */
-  for (const who of Object.keys(WHO)) spots.push(rested({ ...room.folk?.find(f => f.id === who)?.spot ?? WHO[who].spot({}), id: who, do: () => speak(who), when: () => WHO[who].model.root.visible && !(who === 'stavros' && up()) }));
-  if (P.edge) spots.push(rested({ id: 'stavros-up', x: P.edge.x, z: P.edge.z, w: 1.6, d: 2, reach: 1.8, verb: 'Μίλα', title: WHO.stavros.name, when: up, do: () => speak('stavros') }));
+  for (const who of Object.keys(WHO)) spots.push(rested({ ...room.folk.find(f => f.id === who)?.spot ?? WHO[who].spot({}), id: who, do: () => speak(who), when: () => WHO[who].model.root.visible && !(who === 'stavros' && up()) }));
+  spots.push(rested({ id: 'stavros-up', x: P.edge.x, z: P.edge.z, w: 1.6, d: 2, reach: 1.8, verb: 'Μίλα', title: WHO.stavros.name, when: up, do: () => speak('stavros') }));
   const look = (what, p, verb, title, text, o = {}) => p && spots.push(rested({ id: what, x: p.x, y: p.y, z: p.z, w: .5, d: .5, reach: 1.6, verb, title, do: () => tell(null, text), ...o })), here = (name, x, z, y = 0) => P[name] ?? { x, y, z };   /* a point of the place, or, as long as it has no name there, where it stands */
-  const middleOf = floor => { const f = room.floors?.[floor]; return f && { x: f.discs.reduce((t, d) => t + d[0], 0) / f.discs.length, y: f.y, z: f.z }; }, early = () => (mem.ground ?? 0) < 4, dark = () => !mem.lamp;
+  const middleOf = floor => { const f = room.floors[floor]; return { x: f.discs.reduce((t, d) => t + d[0], 0) / f.discs.length, y: f.y, z: f.z }; }, early = () => (mem.ground ?? 0) < 4, dark = () => !mem.lamp;
   look('clock', here('clock', 74.9, -6.3, .5), 'Κοίτα', 'Ρολόι', L.LOOKS.clock); look('crates', here('crates', 83.2, -4.2, .5), 'Κοίτα', 'Κασόνια', L.LOOKS.crates); look('mirrors', here('mirrors', 67.2, -7.7, .5), 'Διάβασε', 'Χαρτί στην πόρτα', L.LOOKS.mirrors); look('handcar', P.handcar, 'Κοίτα', 'Βαγονάκι', L.LOOKS.handcar, { reach: 2 });
-  (room.lanterns ?? []).forEach((p, i) => look(`lantern-${i}`, { x: p.x, z: p.z }, 'Κοίτα', 'Φανάρι', L.LOOKS.lantern, { reach: 1.3 })); look('ravine', here('ravine', 30.4, 5), 'Κοίτα', 'Χαράδρα', L.LOOKS.ravine, { reach: 2.4, when: () => (mem.step ?? 0) < 3 }); look('planks', P.planks, 'Κοίτα', 'Σανίδες', L.LOOKS.planks, { reach: 2.4 });
+  room.lanterns.forEach((p, i) => look(`lantern-${i}`, { x: p.x, z: p.z }, 'Κοίτα', 'Φανάρι', L.LOOKS.lantern, { reach: 1.3 })); look('ravine', here('ravine', 30.4, 5), 'Κοίτα', 'Χαράδρα', L.LOOKS.ravine, { reach: 2.4, when: () => (mem.step ?? 0) < 3 }); look('planks', P.planks, 'Κοίτα', 'Σανίδες', L.LOOKS.planks, { reach: 2.4 });
   look('crane', P.crane ?? P.lever, 'Κοίτα', 'Γερανός', L.LOOKS.crane, { reach: 2.2, when: early }); look('board', P.board, 'Κοίτα', 'Πίνακας του γερανού', L.LOOKS.board, { when: early }); look('flats', P.flats, 'Κοίτα', 'Ίσιες πέτρες', L.LOOKS.flats, { reach: 2 }); look('lifts', P.lift, 'Κοίτα', 'Ασανσέρ', L.LOOKS.lifts, { reach: 2.6 });
   look('stack', middleOf('cargo'), 'Κοίτα', 'Σχέδιο με στοίβα', L.LOOKS.stack, { reach: 2.6, when: () => mem.mitsos > 0 }); look('dust', middleOf('stairs'), 'Κοίτα', 'Σκονισμένο σχέδιο', L.LOOKS.dust, { reach: 2.6, when: dark }); look('places', P.places, 'Κοίτα', 'Θέσεις', L.LOOKS.places, { reach: 2 }); look('lamp', P.lampDark, 'Κοίτα', 'Φως', L.LOOKS.lamp, { reach: 2, when: dark });
   look('up', P.up, 'Κοίτα', 'Σκοινί', L.LOOKS.up, { reach: 2, when: () => !mem.both }); look('crank', P.crank, 'Γύρνα', 'Μανιβέλα', null, { do: () => shuts('crank') });
   /* He gets in at the ladder. Whoever does so while Ελευθερία still has a paper for him goes without it. */
-  if (P.ladder) spots.push(rested({ id: 'cabin', get x() { return P.ladder.x; }, get z() { return P.ladder.z; }, y: P.ladder.y, w: .8, d: .8, reach: 1.4, verb: 'Ανέβα', title: 'Σκάλα', do() { waitsNot('eleftheria'); const { board } = S[turn(mem)]; if (board) board(); else shuts('cabin'); } }));
+  spots.push(rested({ id: 'cabin', x: P.ladder.x, y: P.ladder.y, z: P.ladder.z, w: .8, d: .8, reach: 1.4, verb: 'Ανέβα', title: 'Σκάλα', do() { waitsNot('eleftheria'); const { board } = S[turn(mem)]; if (board) board(); else shuts('cabin'); } }));
   /* And back to the plain, once its train has nothing left to unload. */
-  if (room.train) spots.push(rested({ id: 'train', get x() { return room.train.door().x; }, get z() { return room.train.door().z; }, w: 1.4, d: .6, reach: 1.9, verb: 'Ανέβα', title: 'Τρένο', do() { if (mem.cart) ride('train', { vehicle: room.train.coaches(), start: 'train' }); else tell('driver', says('driver', mem)); } }));
+  spots.push(rested({ id: 'train', get x() { return room.train.door().x; }, get z() { return room.train.door().z; }, w: 1.4, d: .6, reach: 1.9, verb: 'Ανέβα', title: 'Τρένο', do() { if (mem.cart) ride('train', { vehicle: room.train.coaches?.(), start: 'train' }); else tell('driver', says('driver', mem)); } }));
   const BOOKS = { stack: ['stack', P.bookStack], grammars: ['grammars', P.bookGrammars], classes: ['which', P.bookWhich] };   /* of ui/books.js → its name in the room, and where it lies */
-  for (const [b, [there, p]] of Object.entries(BOOKS)) if (p) spots.push(quietly({ id: `book-${b}`, x: p.x, y: p.y, z: p.z, w: .4, d: .4, reach: 1.5, verb: 'Πάρε', title: 'Βιβλίο', when: () => !hasBook(game, b), do() { collectBook(game, b); room.book(there, false); } }));
+  for (const [b, [there, p]] of Object.entries(BOOKS)) spots.push(quietly({ id: `book-${b}`, x: p.x, y: p.y, z: p.z, w: .4, d: .4, reach: 1.5, verb: 'Πάρε', title: 'Βιβλίο', when: () => !hasBook(game, b), do() { collectBook(game, b); room.book(there, false); } }));
 
   /* ---------- What is on the screen ---------- */
   let framed = null, hung = null, turned = 0, calm = 0, shape = 0;   /* framed: the picture there is now. hung: the id of what is on the panel */
@@ -417,7 +419,7 @@ export function createPlace(game) {
   /** The place in the world of what the goal names, a little above it (`at` in play.js). */
   function point(at) {
     if (!at) return null;
-    if (Array.isArray(at)) { const t = things[at[0]]; return !t ? null : at[1] ? set(t.where(at[1]), at[1].state ? .9 : .35) : set(middle(t), 1.6); }
+    if (Array.isArray(at)) { const t = things[at[0]]; return !t ? null : at[1] === undefined ? set(middle(t), 1.6) : set(t.where(at[1]), at[1].state ? .9 : .35); }
     if (typeof at === 'object') return set(at, .6);
     if (WHO[at]) return set(WHO[at], (WHO[at].tall ?? 1.4) + .5);
     return set(at.split('.').reduce((o, k) => o?.[k], P), 1.6);
@@ -446,7 +448,7 @@ export function createPlace(game) {
       for (const [who, seat] of Object.entries(CHAIRS)) if (mem.sheets?.[who]) game.rescue(seat);   /* whoever left before they had finished talking. Nothing happens the second time */
       lights(); move(true);
     },
-    stop() { walks.part(granny); bench.on = false; for (const s of Object.values(S)) s.stop?.(); for (const t of laid) (t.stop ?? t.drop)?.(); game.panel(null); game.frame(null); },
+    stop() { walks.part(granny); bench.on = false; for (const s of Object.values(S)) s.stop?.(); for (const t of laid) if (t.stop) t.stop(); else t.drop?.(); game.panel(null); game.frame(null); },
     begun: () => S[id].begun?.() ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγει μόνο ό,τι έβαλες εδώ' } : null,
     restart() { S[id].restart?.(); keep(); },
     update(dt, time, who) {
@@ -455,13 +457,13 @@ export function createPlace(game) {
       for (const t of laid) t.update(dt, time, who);
       if (h.y > 4) waitsNot('stavros');   /* he has gone up the stairs without it */
       looksDown();
-      const has = turn(mem); if (has !== id) { S[id].stop?.(); id = has; keepText(mem, 'at', id); lights(); keep(); }
+      const has = turn(mem); if (has !== id) { S[id].stop?.(); id = has; keepText(mem, 'at', id); lights(); tunes(4); keep(); }
       for (const [k, s] of Object.entries(S)) s.update?.(dt, time, who, k === id);
       move(); walks.update(dt); camera(dt); goal(dt);
       /* Whoever and whatever is too far to be made out is not drawn: from the deck one sees the whole quarry. */
       for (const [who, a] of Object.entries(WHO)) if (!FOLK.includes(who)) { const { root, line } = a.model, up = Math.abs(a.y - h.y); root.visible = near(a, h, (root.visible ? 58 : 54) - up); line.visible = near(a, h, line.visible ? 27 : 25); }   /* further away an outline is thinner than a dot. Those who work here life.js looks after */
       for (const t of laid) { const p = middle(t); t.group.visible = !p || near(p, h, t.group.visible ? 58 : 54); }
-      if ((glint -= dt) < 0) { glint = 4; for (const [b, [, p]] of Object.entries(BOOKS)) if (p && !hasBook(game, b) && near(p, h, 7)) game.sound('glint', { x: p.x, z: p.z, far: 3 }); }
+      if ((glint -= dt) < 0) { glint = 4; for (const [b, [, p]] of Object.entries(BOOKS)) if (!hasBook(game, b) && near(p, h, 7)) game.sound('glint', { x: p.x, z: p.z, far: 3 }); }
     },
     on: { ride: rides, insist: e => shuts(e?.barrier) },
     /* for tools/play/mountain.mjs. pass(): the next piece of a station that nobody has built yet */
