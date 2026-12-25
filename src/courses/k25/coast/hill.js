@@ -267,7 +267,7 @@ export function createHill({ b, thinly, put, solids, mat, at: pics, T, game, tow
   put(T.bench(1.7), K.x + .4, ky, K.z + 2.35); solids.push(turned(K.x + .4, K.z + 2.35, 1.7, .5, 0, ky, ky + .47, hide));
 
   /* The telescope looks over the kerb at the bay. */
-  thinly(T.telescope(), SCOPE.x, SCOPE.y, SCOPE.z); solids.push(circle(SCOPE.x, SCOPE.z, .2, SCOPE.y, SCOPE.y + 1.4, hide));
+  put(T.telescope(), SCOPE.x, SCOPE.y, SCOPE.z); solids.push(circle(SCOPE.x, SCOPE.z, .34, SCOPE.y, SCOPE.y + 1.4, hide));
 
   /* The terrace under the top: low bushes along the wall and two bougainvilleas up it. Nothing there is higher than a knee: whoever walks down and looks
      to the sea has his lens right over it. */
