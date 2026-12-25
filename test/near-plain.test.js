@@ -6,7 +6,7 @@ const canvas = () => { const c = { width: 1, height: 1 }, g = new Proxy({}, { ge
 globalThis.document ??= { createElement: canvas };
 const THREE = await import('three'), { body, floorAt, move } = await import('../src/engine/physics.js');
 const { LETTERS, SLACK, SPOT, STANDS, createChain, createRun, passing } = await import('../src/courses/k25/plain/train.js');
-const { createRoom } = await import('../src/courses/k25/plain/room.js'), { createSieve } = await import('../src/courses/k25/land/far/sieve.js');
+const { createRoom } = await import('../src/courses/k25/plain/room.js'), { whole } = await import('../src/engine/sieve.js');
 const { LANDMARKS, OFFSET, POLES, STANDS: FAR, toRegion } = await import('../src/courses/k25/land/country.js'), { onward } = await import('../src/courses/k25/land/far/gateway.js'), { OPEN } = await import('../src/game/places.js');
 
 const word = (a, b) => passing(STANDS[a], STANDS[b]).map(o => o.letter).join(''), DT = 1 / 60;
@@ -112,11 +112,9 @@ test('sacks come down the chute and go into the wagon one by one, and pebbles co
   for (const k of ['expressions', 'guessing', 'closure', 'pumping']) assert.ok(R.points[`book${k[0].toUpperCase()}${k.slice(1)}`], k);
 });
 
-test('few things to draw, and of each only what is in the picture', () => {
-  const cam = new THREE.PerspectiveCamera(55, 16 / 9, .1, 400), g = new THREE.BufferGeometry(), sieve = createSieve({ size: 10, hold: 2 }), pos = [];
-  for (const [x, z] of [[0, -30], [0, 30], [160, -30]]) pos.push(x, 0, z, x + 1, 0, z, x, 1, z); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8]);
-  const m = sieve.take(new THREE.Mesh(g, new THREE.MeshBasicMaterial()), { reach: i => i === 0 ? 40 : 0 }), look = (x, z, yaw) => { cam.position.set(x, 1, z); cam.rotation.set(0, yaw, 0); cam.updateMatrixWorld(true); sieve.look(cam); return sieve.shown; };
-  assert.equal(look(0, 0, 0), 1, 'the one before him'); assert.equal(m.geometry.index.array[0], 0); assert.equal(look(0, 0, Math.PI), 1); assert.equal(m.geometry.index.array[0], 3, 'and behind him another'); assert.equal(look(0, 45, 0), 1, 'that one is too far now, the other is not'); assert.equal(look(0, 0, Math.PI / 2), 0); assert.equal(m.visible, false);
-  assert.equal(g.index.count, 9, 'the shape it was made of is as it was');
-  assert.ok(still.length + wheat.length <= 18, `${still.length + wheat.length} materials`); const all = [...still, ...wheat].reduce((n, o) => n + o.geometry.index.count / 3, 0); assert.ok(all < 21000, `${all} triangles`);
+test('few things to draw, and of each only what one can see from where one stands: a fifth of it, and nowhere half', () => {
+  const all = [...still, ...wheat], count = o => o.layers.mask ? Math.min(o.geometry.drawRange.count, o.geometry.index.count) / 3 : 0, cam = new THREE.PerspectiveCamera(52, 16 / 9, .1, 9000), total = all.reduce((n, o) => n + whole(o.geometry).length / 3, 0); let sum = 0, looks = 0;
+  assert.ok(all.length <= 18, `${all.length} materials`); assert.ok(total < 21000, `${total} triangles`);
+  for (const { x, z } of [room.spawn, room.points.lena.platform, room.points.telegraph, room.points.marina.signalOut, room.points.tasos.ramp].flat()) for (let yaw = 0; yaw < 360; yaw += 45) { const a = yaw * Math.PI / 180; cam.position.set(x - Math.sin(a) * 6, 3.4, z - Math.cos(a) * 6); cam.lookAt(x, 2.4, z); cam.updateMatrixWorld(true); room.scene.onBeforeRender(null, room.scene, cam); const n = all.reduce((n, o) => n + count(o), 0); assert.ok(n < total * .45, `${n} of ${total} from ${x}, ${z}, ${yaw}`); sum += n; looks++; }
+  assert.ok(sum / looks < total * .2, `${sum / looks} of ${total}`);
 });

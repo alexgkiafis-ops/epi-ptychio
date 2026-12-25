@@ -10,4 +10,9 @@ if [ "${OS:-}" = Windows_NT ]; then
   exe=$(node "$(dirname "$0")/cap.mjs") || exec "$@"
   shell=$(cygpath -m "$BASH"); exec "$exe" "$max" "${shell%.exe}.exe" -c 'exec "$@"' cap "$@"
 fi
+# All tests take a minute of every core. When it is busy here and the other computer has a place, they run there (far.mjs). STUDY_FAR=0: only here
+far="$(dirname "$0")/far.mjs"
+if [ "$*" = "npm test" ] && [ "${STUDY_FAR:-}" != 0 ] && [ -f "$far" ] && read -r load _ < /proc/loadavg && [ "${load%.*}" -ge $(($(nproc) * 3 / 4)) ] && node "$far" takes "$@" 2>/dev/null; then
+  node "$far" run "$@"; code=$?; [ $code = 125 ] || exit $code
+fi
 exec systemd-run --user --scope -q -p MemoryMax="$max" -p MemorySwapMax=0 -p OOMPolicy=continue "$@"

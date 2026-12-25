@@ -1,8 +1,8 @@
 /* The camera must stay inside the yard, whatever the player does with it. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PITCH, follow, look, swing, track } from '../src/engine/camera.js';
-import { box } from '../src/engine/physics.js';
+import { EYE, PITCH, follow, look, swing, track } from '../src/engine/camera.js';
+import { box, cast } from '../src/engine/physics.js';
 import { drive, motor } from '../src/player/motor.js';
 import { EAST, NORTH, ROOF_EAST, SOUTH, SPAWN, WEST, world } from '../src/world/layout.js';
 
@@ -76,5 +76,28 @@ test('the arrow keys turn the same way as the mouse, and as far on a slow comput
     });
     assert.deepEqual(turned[0].map(v => Math.sign(+v.toFixed(3))), far(mouse).map(v => Math.sign(+v.toFixed(3))), `${x}, ${y}: same way as the mouse`);
     for (const t of turned) assert.ok(t.every((v, i) => Math.abs(v - turned[0][i]) < .004), `${x}, ${y}: ${turned.map(t => t.map(v => v.toFixed(4)))}`);
+  }
+});
+
+/* A street as in the village: two rows of houses five metres apart, over one door a balcony, over another an awning, over a third a vine that one walks under. */
+test('in a street the lens stays under what hangs over a door, near him and never on him, and nothing comes between them', () => {
+  const hung = [box(-6.2, -3.8, -2.5, -1.5, 2.6, 3.7, { veil: true }), box(-1.6, 1.6, -2.5, -1.1, 2.5, 3.2, { veil: true }), box(3.4, 8.6, -2.5, -.7, 3.3, 3.7, { veil: true })];
+  const street = { solids: [box(-20, 20, -8, -2.5, -1, 7), box(-20, 20, 2.5, 8, -1, 7), ...hung], floor: 0, narrow: () => true }, half = Math.tan(27.5 * Math.PI / 180);
+  for (const x of [-6, -5, -4.4, -1.5, 0, 1.2, 3.6, 6, 8.4]) for (const z of [-2.15, -1.7, -1, 0, 1.6, 2.15]) for (let k = 0; k < 16; k++) for (const pitch of [PITCH.start, .5, 1]) {
+    const c = follow(k / 8 * Math.PI), who = { x, y: 0, z, yaw: c.yaw, moving: false }; c.pitch = pitch; for (let i = 0; i < 40; i++) track(c, street, who, .05, !i);
+    const [dx, dy, dz] = [x - c.x, 1.25 - c.y, z - c.z], d = Math.hypot(dx, dy, dz), flat = Math.hypot(dx, dz), where = `${x}, ${z} yaw ${k * 22.5} pitch ${pitch}`;
+    assert.ok(!street.solids.some(s => inside(s, c.x, c.y, c.z)), `${where}: the lens is in ${[c.x, c.y, c.z].map(v => v.toFixed(2))}`);
+    assert.equal(cast(street, c.x, c.y, c.z, dx / d, dy / d, dz / d, d, 0), d, `${where}: something hides him`);
+    assert.ok(Math.hypot(dx, EYE - c.y, dz) > .8, `${where}: so near that he is not drawn`);
+    assert.ok(c.tilt < 1.2, `${where}: it looks straight down on his head`);
+    assert.ok(Math.abs(dy * Math.cos(c.tilt) + flat * Math.sin(c.tilt)) < half * (flat * Math.cos(c.tilt) - dy * Math.sin(c.tilt)), `${where}: his breast is not in the picture`);
+  }
+});
+
+test('whoever walks out from under a balcony has the lens rise behind him without a jump', () => {
+  const street = { solids: [box(-20, 20, -8, -2.5, -1, 7), box(-20, 20, 2.5, 8, -1, 7), box(-1.2, 1.2, -2.5, -1.5, 2.6, 3.7, { veil: true })], floor: 0, narrow: () => true }, dt = 1 / 30;
+  for (const [x, z, vx, vz] of [[0, -2.1, 0, 3], [0, 2.1, 0, -3], [-4, -2, 3, 0], [4, -2, -3, 0]]) {
+    const c = follow(Math.atan2(vx, vz)); let was = null;
+    for (let t = 0; t < 1.35; t += dt) { track(c, street, { x: x + vx * t, y: 0, z: z + vz * t, yaw: c.yaw, moving: true }, dt, !was); const now = [c.x - x - vx * t, c.y, c.z - z - vz * t]; if (was) assert.ok(Math.hypot(...now.map((v, i) => v - was[i])) < .2, `from ${x}, ${z}, after ${t.toFixed(2)} s: ${Math.hypot(...now.map((v, i) => v - was[i])).toFixed(2)} m in one picture`); was = now; }
   }
 });

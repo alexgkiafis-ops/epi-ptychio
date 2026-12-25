@@ -4,20 +4,26 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ width: 9 }), set: () => true }) }) };
 const { VILLAGE, createCountry } = await import('../src/courses/k25/land/country.js'), { fronts } = await import('../src/courses/k25/land/far/fronts.js');
-const seen = name => createCountry(`k25/${name}`, { scene: new THREE.Scene(), lit: () => ({}) }).group.children, count = o => (o.geometry.index?.count ?? o.geometry.attributes.position.count) / 3;
+const { grained, join } = await import('../src/courses/k25/land/far/thrift.js'), { whole } = await import('../src/engine/sieve.js');
+const country = name => { const scene = new THREE.Scene(); return { scene, all: createCountry(`k25/${name}`, { scene, lit: () => ({}) }).group.children }; }, seen = name => country(name).all, count = o => (whole(o.geometry)?.length ?? o.geometry.attributes.position.count) / 3;
 
-test('from the bay the west is one thing, and joining loses no triangle and no colour', () => {
-  const names = seen('coast').map(o => o.name), west = seen('coast').find(o => o.name === 'far west');
-  for (const n of ['far quarry', 'far cape', 'far tower afar', 'far massif', 'far track']) assert.ok(!names.includes(n), `${n} is still drawn by itself`);
-  const alone = seen('mountain').filter(o => /^far (massif|steps|plateau|archive|cape)$/.test(o.name)); assert.equal(alone.length, 5);
-  assert.ok(count(west) > alone.reduce((n, o) => n + count(o), 0));
-  for (const a of Object.values(west.geometry.attributes)) { assert.equal(a.count, west.geometry.attributes.position.count); assert.ok(a.array.every(Number.isFinite)); }
-  assert.ok(Math.max(...west.geometry.index.array) < west.geometry.attributes.position.count);
+test('from the bay all that stands still is four things, and joining loses no triangle and no colour', () => {
+  const all = seen('coast'), names = all.map(o => o.name), four = ['far fields', 'far slopes', 'far things', 'far country'].map(n => all.find(o => o.name === n)); assert.ok(four.every(Boolean), names.join());
+  for (const n of ['far quarry', 'far cape', 'far tower afar', 'far massif', 'far track', 'far ranges', 'far near mill']) assert.ok(!names.includes(n), `${n} is still drawn by itself`);
+  const alone = seen('mountain').filter(o => /^far (massif|steps|plateau|archive|cape|fields|ranges|track)$/.test(o.name)); assert.equal(alone.length, 8, alone.map(o => o.name).join());
+  assert.ok(four.reduce((n, o) => n + count(o), 0) > alone.reduce((n, o) => n + count(o), 0));
+  for (const o of four) { for (const a of Object.values(o.geometry.attributes)) { assert.equal(a.count, o.geometry.attributes.position.count); assert.ok(a.array.every(Number.isFinite)); } assert.ok(whole(o.geometry).reduce((m, i) => Math.max(m, i), 0) < o.geometry.attributes.position.count); }
+  /* and by itself: three things, of which two belong together */
+  const thing = (x, tint) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from([x, 0, 0, x + 1, 0, 0, x, 1, 0]), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(9).fill(tint), 3)); g.setIndex([0, 1, 2]); return { object: new THREE.Mesh(g) }; };
+  const list = [thing(0, .1), thing(5, .2), thing(9, .3)], [a, b, c] = list; join(list, o => o !== b.object, 'both'); assert.deepEqual(list, [a, b]); assert.equal(a.object.name, 'both');
+  assert.deepEqual([...a.object.geometry.index.array], [0, 1, 2, 3, 4, 5]); assert.equal(a.object.geometry.attributes.position.array[9], 9); assert.deepEqual([...a.object.geometry.attributes.color.array].map(v => +v.toFixed(1)), [...Array(9).fill(.1), ...Array(9).fill(.3)]); assert.notEqual(c.object.geometry, a.object.geometry);
 });
 test('what is far away reads no picture, what is near keeps the pattern of its ground', () => {
-  const all = seen('coast'), reads = n => /texture2D/.test(all.find(o => o.name === n).material.fragmentShader);
-  for (const n of ['far west', 'far west hills', 'far south town']) assert.ok(!reads(n), n);
-  for (const n of ['far fields', 'far south hills -225', 'far near mill']) assert.ok(reads(n), n);
+  const all = seen('coast'), one = n => all.find(o => o.name === n), reads = n => /texture2D/.test(one(n).material.fragmentShader);
+  for (const n of ['far things', 'far country', 'far south train']) assert.ok(!reads(n), n);
+  for (const n of ['far slopes', 'far fields']) assert.ok(reads(n), n);
+  /* a hill of the village has its pattern, and nobody who is near anything with a pattern sees it bald */
+  assert.ok(grained(one('far slopes').geometry, { x: 80, z: 0 }));
 });
 test('the village has windows on the sides that the plain and the bay see, none inside another house', () => {
   const quads = [], p = { quad: (...q) => { quads.push(q); return p; }, add: () => p };
@@ -25,7 +31,9 @@ test('the village has windows on the sides that the plain and the bay see, none 
   assert.ok(quads.length > 120 && quads.length < 420, String(quads.length));
   for (const q of quads.filter(q => q[4] === '#2f5fa8')) { const [x, z] = [0, 2].map(k => (q[0][k] + q[2][k]) / 2); assert.ok(!VILLAGE.some(([a, b, c, d, top]) => x > a && x < b && z > c && z < d && top > q[2][1]), `${x}, ${z}`); }
 });
-test('whoever walks in the village draws only what can turn to him, and whoever comes by boat sees no holes', () => {
-  const scene = new THREE.Scene(), all = createCountry('k25/coast', { scene, lit: () => ({}) }).group.children, size = () => all.reduce((n, o) => n + (o.geometry.index?.count ?? 0) / 3, 0), look = x => { const c = new THREE.PerspectiveCamera(); c.position.set(x, 3, 30); c.updateMatrixWorld(true); scene.onBeforeRender(null, scene, c); };
-  look(0); const home = size(); look(-400); const boat = size(); look(0); assert.equal(size(), home); assert.ok(home < boat - 700, `${home} ${boat}`);
+test('from the hill the far country costs a third of what it is, and by boat it is there all the way', () => {
+  const { scene, all } = country('coast'), total = all.filter(o => o.isMesh).reduce((n, o) => n + count(o), 0);
+  const look = (x, y, z, yaw) => { const c = new THREE.PerspectiveCamera(52, 16 / 9, .1, 9000), a = yaw * Math.PI / 180; c.position.set(x, y, z); c.lookAt(x + Math.sin(a), y - .04, z + Math.cos(a)); c.updateMatrixWorld(true); scene.onBeforeRender(null, scene, c); return all.filter(o => o.isMesh && o.visible && o.layers.mask).reduce((n, o) => n + (o.geometry.index ? Math.min(o.geometry.drawRange.count, o.geometry.index.count) : o.geometry.attributes.position.count) / 3, 0); };
+  for (const yaw of [225, 250, 270, 290, 315]) { const n = look(80.5, 18.6, 1.5, yaw); assert.ok(n > 2000 && n < total * .36, `${yaw}: ${n} of ${total}`); }
+  for (const x of [-100, -200, -300, -400]) assert.ok(look(x, 3, 30, 280) > 1200, String(x));
 });

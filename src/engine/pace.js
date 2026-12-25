@@ -13,6 +13,10 @@
      tick(dt)        once a frame that was drawn. Below 50 fps for two seconds a sharp picture becomes a normal one. Below 33 for
                      four, a normal one becomes a low one, and comes back if that did not help
      step            how sharp it is now                    settled   it will not look for less any more */
+/** How sharp it is now, for whoever draws: where it is not sharp, what would be smaller than a dot is left out (sieve.js). It changes together with the picture and never by itself, so nobody sees
+    it go. All is there until a pace says something: for tests, and for tools that make a place by themselves. */
+export const detail = { step: 'sharp' };
+
 const ROOM = 7, FULL = 14;        /* ms: a sharp picture may cost this much. A normal one that costs that much: this is not a computer for more */
 const SMOOTH = 50, SLOW = 33, HELPS = 1.12, CHANCES = 2;
 
@@ -22,7 +26,7 @@ export function createPace({ show, cost, back = () => {} }) {
     get settled() { return p.tried < 0; }
   };
   let sum = 0, n = 0, wait = 2, bad = 0;
-  const clear = pause => { sum = n = 0; wait = pause; }, go = step => { bad = 0; clear(1); if (step !== p.step) { p.step = step; show(step); } };
+  const clear = pause => { sum = n = 0; wait = pause; }, go = step => { bad = 0; clear(1); detail.step = step; if (step !== p.step) { p.step = step; show(step); } };
   p.reset = (choice = 'auto', his = true) => { p.auto = choice === 'auto'; p.ours = !p.auto && !his; p.tried = 0; p.chances = CHANCES; go(p.auto ? 'normal' : choice); };
   const give = () => { p.ours = false; p.auto = true; p.tried = p.chances = 0; go('normal'); back(); };
   p.look = () => {
