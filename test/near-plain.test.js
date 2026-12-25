@@ -11,14 +11,14 @@ const { createPlan } = await import('../src/courses/k25/land/plan.js'), { ENTRY,
 
 const word = (a, b) => passing(STANDS[a], STANDS[b]).map(o => o.letter).join(''), DT = 1 / 60;
 /** The place with nobody to look at it. Whoever stands there only knows where he is. */
-function build(shared = {}) {
+async function build(shared = {}) {
   const actors = [], game = { shared, hero: { x: 40, z: 60 }, writing: o => ({ ...o, show() {}, draw() {}, set() {} }), actor(o) { const a = { ...o, yaw: 0, place(x, z, yaw = 0, y = 1) { Object.assign(a, { x, z, yaw, y, on: null }); }, aboard(on) { a.on = on; if (on) Object.assign(a, { x: on.x, y: on.y, z: on.z }); }, walk(x, z, { yaw = 0 } = {}) { a.place(x, z, yaw, 1.2); return Promise.resolve(true); }, seat(h) { a.sits = h; }, pose(p) { a.does = p; }, look() {}, remove() { assert.ok(!a.gone, 'taken away twice'); a.gone = true; } }; actors.push(a); return a; } };
-  const room = createRoom(game); let time = 0; const told = []; room.heard = (what, at) => told.push([what, at, time]);
+  const room = await createRoom(game); let time = 0; const told = []; room.heard = (what, at) => told.push([what, at, time]);
   /** So many seconds go by, or as many as it takes until something is kept. */
   const run = async (secs, until = null) => { let done = false, value; until?.then(v => { done = true; value = v; }); for (let t = 0; t < secs && !done; t += DT) { time += DT; room.update(DT, time, game.hero); await 0; await 0; } if (until) assert.ok(done, `not kept after ${secs} seconds`); return value; };
   return { room, game, actors, told, run, get time() { return time; } };
 }
-const P = build(), { room } = P, people = { lena: Object.values(room.points.lena), granny: Object.values(room.points.granny).flat(), marina: [room.points.marina.platform, room.points.marina.signalOut], tasos: Object.values(room.points.tasos), rest: [room.points.carter] }, everybody = Object.values(people).flat();
+const P = await build(), { room } = P, people = { lena: Object.values(room.points.lena), granny: Object.values(room.points.granny).flat(), marina: [room.points.marina.platform, room.points.marina.signalOut], tasos: Object.values(room.points.tasos), rest: [room.points.carter] }, everybody = Object.values(people).flat();
 
 test('a train is a word: bba from the north, abb from the south, and at the red light it is read from its end', () => {
   const north = [...LETTERS].filter(Boolean).join(''); assert.equal(north, 'bba'); assert.equal([...north].reverse().join(''), 'abb');
@@ -78,7 +78,7 @@ test('five drawings have clear ground: nothing solid, no wheat within three metr
 
 /* The crane turns between the platform and the four lines of the yard, for a minute after the train has come. */
 test('the crane is never before a line of the yard, nor is any lens inside it, on a wide screen and on both sides of a phone', async () => {
-  const { room: R, run } = build(), { FOUR, YARD } = await import('../src/courses/k25/plain/wire.js'), { createRails } = await import('../src/courses/k25/land/rails.js'), { parse } = await import('../src/theory/regex.js'), { still: place, wide } = await import('../src/engine/shot.js');
+  const { room: R, run } = await build(), { FOUR, YARD } = await import('../src/courses/k25/plain/wire.js'), { createRails } = await import('../src/courses/k25/land/rails.js'), { parse } = await import('../src/theory/regex.js'), { still: place, wide } = await import('../src/engine/shot.js');
   const paper = () => { const w = { mesh: new THREE.Object3D(), show: () => w, tint: () => w, draw: () => w, set: () => w, remove() {} }; return w; }, lines = YARD.map(({ sign, x, z, tilt }) => ({ sign, tilt, r: createRails({ writing: paper }, parse(sign), { x, z, y: 1, sign: true }) })), SCREENS = [[1280, 720], [844, 390], [390, 844]], ray = new THREE.Raycaster(), to = new THREE.Vector3();
   const lens = (v, w, h) => { const fov = 2 * Math.atan(Math.max(Math.tan(55 * Math.PI / 360), Math.min(1, .62 * h / w))) * 180 / Math.PI, o = {}; place(o, v, wide({ fov, aspect: w / h })); return new THREE.Vector3(o.x - Math.sin(o.yaw) * Math.cos(o.pitch) * o.reach, o.y + Math.sin(o.pitch) * o.reach, o.z - Math.cos(o.yaw) * Math.cos(o.pitch) * o.reach); };
   const looks = SCREENS.flatMap(([w, h]) => lines.flatMap(l => [l.r.view(w, h, l.tilt), FOUR(w, h)].map(v => ({ l, from: lens(v, w, h), at: `${l.sign}, ${w} × ${h}` }))));
@@ -129,7 +129,7 @@ test('who mows has the standing wheat on his right, within reach of his blade, a
 });
 
 test('a small figure stands for each of them until he is there himself, and the one that walks goes on where the boy left off', async () => {
-  const { room: R, run } = build(), folk = R.scene.getObjectByName('people in the fields'), p = folk.geometry.attributes.position, F = R.field, seen = () => { const at = new Set(); for (let i = 0; i < p.count; i++) at.add(`${p.getX(i).toFixed(2)},${p.getY(i).toFixed(2)},${p.getZ(i).toFixed(2)}`); return at.size; };
+  const { room: R, run } = await build(), folk = R.scene.getObjectByName('people in the fields'), p = folk.geometry.attributes.position, F = R.field, seen = () => { const at = new Set(); for (let i = 0; i < p.count; i++) at.add(`${p.getX(i).toFixed(2)},${p.getY(i).toFixed(2)},${p.getZ(i).toFixed(2)}`); return at.size; };
   await run(.3); const all = seen(); F.real('uncle', true); await run(.3); const fewer = seen(); assert.ok(fewer < all - 20, `${all} corners, ${fewer} without him`); F.real('uncle', false); await run(.3); assert.equal(seen(), all);
   for (const [at, back] of [[3, false], [7.4, true], [.5, false], [9, true]]) { F.from(at, back); const w = F.walker(); assert.ok(Math.abs(w.at - at) < .3 && w.back === back, `${at} ${back}: the figure is at ${w.at.toFixed(2)}, ${w.back}`); await run(1); const next = F.walker(); assert.ok(next.back !== back || (next.at - w.at) * (back ? -1 : 1) > .8, 'and goes on'); }
   assert.equal(F.sheaves.n, 6); F.sheaves.put(2, new THREE.Matrix4().makeTranslation(20, 1, 38)); const s = F.sheaves.mesh.geometry.attributes.position, V = s.count / 6; let low = 9, high = -9; for (let i = 2 * V; i < 3 * V; i++) { low = Math.min(low, s.getY(i)); high = Math.max(high, s.getY(i)); assert.ok(Math.hypot(s.getX(i) - 20, s.getZ(i) - 38) < .25); }
@@ -137,7 +137,7 @@ test('a small figure stands for each of them until he is there himself, and the 
 });
 
 test('whoever is not drawn, because he is behind a house or the train, would not have been seen', async () => {
-  const { room: R, game, run } = build(), eye = new THREE.Vector3(), ray = new THREE.Raycaster(), to = new THREE.Vector3(), who = [...Object.values(R.points.lena), R.points.marina.platform, R.points.marina.signalOut, R.points.carter, { x: 40, y: 1.2, z: 8 }, { x: 44, y: 1.2, z: 9 }, { x: 36, y: 1, z: 17 }]; game.view = { camera: { position: eye } };
+  const { room: R, game, run } = await build(), eye = new THREE.Vector3(), ray = new THREE.Raycaster(), to = new THREE.Vector3(), who = [...Object.values(R.points.lena), R.points.marina.platform, R.points.marina.signalOut, R.points.carter, { x: 40, y: 1.2, z: 8 }, { x: 44, y: 1.2, z: 9 }, { x: 36, y: 1, z: 17 }]; game.view = { camera: { position: eye } };
   let n = 0, k = 7; const luck = (a, b) => a + (b - a) * (k = k * 16807 % 2147483647) / 2147483647;
   for (const at of ['platform', 'red']) {
     R.train.put(at); await run(.1); R.scene.updateMatrixWorld(true); const walls = [...still]; R.train.root.traverse(o => { if (o.isMesh && !o.isInstancedMesh) walls.push(o); });
@@ -169,7 +169,7 @@ test('one can come nowhere where the land ends', () => {
 
 /* ---------- What it promises ---------- */
 test('both wagons with a b have people in them as long as it waits; those on the open benches hop down at the platform and go home through the station, and nobody sits where he will sit', async () => {
-  const { room: R, run } = build(), T = R.train, all = () => { const l = []; R.scene.traverse(o => { if (o.name === 'guest') l.push(o); }); return l; }, there = () => all().filter(o => o.visible), at = o => { o.updateWorldMatrix(true, false); return new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); }, box = new THREE.Box3();
+  const { room: R, run } = await build(), T = R.train, all = () => { const l = []; R.scene.traverse(o => { if (o.name === 'guest') l.push(o); }); return l; }, there = () => all().filter(o => o.visible), at = o => { o.updateWorldMatrix(true, false); return new THREE.Vector3().setFromMatrixPosition(o.matrixWorld); }, box = new THREE.Box3();
   await run(3); assert.equal(there().length, 4); assert.ok(T.people(6) === 6);
   for (const o of there()) { R.scene.updateMatrixWorld(true); box.setFromObject(o); assert.ok(o.parent === T.cars[2] && Math.abs(at(o).x - T.cars[2].position.x) < 1.9, 'on a bench'); assert.ok(box.max.y - 1.06 - 2.12 > .45, `one sees his head over the side, from the road too: ${box.max.y.toFixed(2)}`); assert.ok(box.min.z > 4 - 1.24 && box.max.z < 4 + 1.24, 'and he is inside it'); }
   assert.ok(there().some(o => at(o).z < 4) && there().some(o => at(o).z > 4), 'on both sides'); let tris = 0; there().forEach(o => o.traverse(m => { if (m.isMesh) tris += (m.geometry.index?.count ?? m.geometry.attributes.position.count) / 3; })); assert.ok(tris < 900, `cheap: ${tris}`);
@@ -180,7 +180,7 @@ test('both wagons with a b have people in them as long as it waits; those on the
 });
 
 test('the train comes in, they get off, it goes back to the red light and on to the stop, and he sits in it all the while', async () => {
-  const { room: R, run, told, actors } = build(), T = R.train, passed = [], pass = (l, i) => passed.push(l + i);
+  const { room: R, run, told, actors } = await build(), T = R.train, passed = [], pass = (l, i) => passed.push(l + i);
   assert.equal(T.at, 'wait'); await run(.2); assert.ok(R.points.driver.z > 6); assert.ok(Math.abs(T.driver.x - R.points.driver.x) < .01, 'one speaks to him at his window'); assert.ok(Math.abs(R.points.window.x - T.window.x) < .01);
   assert.equal(await run(30, T.go('platform', { pass })), true); assert.deepEqual(passed.splice(0), ['b0', 'b1', 'a2']); assert.equal(T.at, 'platform'); assert.equal(T.moving, false); assert.equal(T.door().y, 1.2);
   const marina = { place(x, z) { this.x = x; this.z = z; }, aboard() {}, walk(x, z) { this.x = x; this.z = z; return Promise.resolve(true); } }; assert.equal(await run(12, T.off(marina)), true); await run(1);
@@ -197,7 +197,7 @@ test('the train comes in, they get off, it goes back to the red light and on to 
 });
 
 test('sacks come down the chute and go into the wagon one by one, and pebbles count them', async () => {
-  const { room: R, run, told } = build(), { ramp } = R; R.train.put('stop'); await run(.1);
+  const { room: R, run, told } = await build(), { ramp } = R; R.train.put('stop'); await run(.1);
   ramp.put(1); assert.equal(ramp.count, 1); assert.equal(await run(3, ramp.load()), true); assert.equal(ramp.count, 0); assert.equal(ramp.wagon(), 1); assert.equal(await run(1, ramp.load()), false, 'there is none');
   assert.equal(await run(8, ramp.down()), true); const more = Promise.all([ramp.down(), ramp.down()]); await run(12, more); assert.equal(ramp.count, 3); assert.deepEqual(['sack-slide', 'sack-drop', 'sack-load'].map(n => told.some(t => t[0] === n)), [true, true, true]);
   for (let n = 0; n < 3; n++) await run(3, ramp.load()); assert.equal(ramp.count, 0); assert.equal(ramp.wagon(), 4);

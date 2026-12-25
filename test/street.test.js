@@ -10,7 +10,7 @@ globalThis.document ??= { createElement: blank };
 const { createRoom } = await import('../src/courses/k25/coast/room.js'), { EYE, PITCH, follow, track } = await import('../src/engine/camera.js'), { footing, free } = await import('../src/people/steer.js');
 
 const label = () => { const o = { mesh: new THREE.Object3D(), remove() {} }; for (const k of ['set', 'draw', 'tint', 'fade', 'show']) o[k] = () => o; return o; };
-const { scene, world } = createRoom({ shared: {}, mem: {}, writing: label, label, actor: () => ({}), hero: { x: 0, y: 1, z: 0 }, view: { camera: new THREE.PerspectiveCamera() } });
+const { scene, world } = await createRoom({ shared: {}, mem: {}, writing: label, label, actor: () => ({}), hero: { x: 0, y: 1, z: 0 }, view: { camera: new THREE.PerspectiveCamera() } });
 
 const T = triangles(scene), near = (x, z) => around(T, x, z);
 

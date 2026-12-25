@@ -4,7 +4,7 @@
    talks there. The train: train.js. How it looks: look.js. How its houses are built: built.js. The things themselves: props.js. x east, z south, y up, the ground at y 1,
    the line at z 4. What is far (the village behind, the bay, the Mountain, the Tower before the sun) stands at its true place: land/country.js.
 
-     const room = createRoom(game)
+     const room = await createRoom(game)
        room.scene  room.world { solids, surface, floor }  room.lightAt(x, z)  room.update(dt, time, who)
        room.spawn  { x, y, z, yaw, look, pitch }   on the bridge, just past its middle: the train and its red light in the middle, the Tower before the sun on the left
        room.exit   { x, z, w, d }                  the bridge from its middle to its southern end: the village's. All of it, for whoever is there before the village is
@@ -56,6 +56,7 @@ import { batch } from '../../../engine/batch.js';
 import { box, circle, turned } from '../../../engine/physics.js';
 import { block, placed, pose, shape } from '../../../engine/shapes.js';
 import { createEye, herd, sieve } from '../../../engine/sieve.js';
+import { slices } from '../../../game/next.js';
 import { OFFSET, POLES as WIRED, createCountry, toRegion } from '../land/country.js';
 import { FIELD } from '../land/far/folk.js';
 import { RICKS, gateway } from '../land/far/gateway.js';
@@ -102,7 +103,8 @@ const OPEN = [rect(35.4, 43.1, 47, 61), rect(36.9, 43.1, 14, 61), rect(43, 51, 4
   rect(EDGE.west - WIDE - .6, EDGE.west + .4, -70, 62), rect(-106, 74, EDGE.north - WIDE - .6, EDGE.north + .4), rect(EDGE.east - .4, EDGE.east + WIDE + .6, -70, 62), rect(-500, 500, EDGE.south - 2.4, 200)];
 const open = (x, z) => OPEN.some(f => f(x, z));
 
-export function createRoom(game) {
+export async function createRoom(game) {
+  const rest = slices(game.breathe);   /* It is built while he still plays next door: rest() gives the frame back whenever a slice of the work is over (game/next.js) */
   const scene = new THREE.Scene(), look = createLook(), { mat, at } = look, T = createProps(at), B = createBuilder({ mat, at }), solids = [], casts = [], hide = { cam: false }, veil = { veil: true };   /* veil: what hangs over one's head: only the lens stops under it */
   const heard = (what, where) => room.heard?.(what, where);
   /* ---------- What large things hide ---------- */
@@ -119,6 +121,7 @@ export function createRoom(game) {
   const hides = ({ x, y, z }, tall) => BIG.some(b => { for (let i = 0; i < 8; i++) if (!through(b, game.view.camera.position, x + (i & 1 ? .6 : -.6), y + (i & 2 ? tall : 0), z + (i & 4 ? .6 : -.6))) return false; return true; });
 
   /* Sky, sun, the two lamps for whoever walks, and everything that is far: the village behind, the bay, the Mountain, the Plateau, the Tower. */
+  await rest();
   const far = createCountry('k25/plain', { scene, lit: () => game.shared?.lit ?? {} });
 
   /* What stands still: a few things to draw, and of each only what is in the picture (built.js). What is small is drawn only from as near as one can make it out: NEAR metres, or as many as it says. */
@@ -232,6 +235,7 @@ export function createRoom(game) {
 
   /* ---------- The wheat: one field with everything else cut out of it ---------- */
   const X0 = -104, Z0 = -64, CELL = 2, NX = 88, NZ = 62, grows = (i, j) => i < 0 || j < 0 || i >= NX || j >= NZ || !open(X0 + (i + .5) * CELL, Z0 + (j + .5) * CELL), rows = [];
+  await rest();
   const tops = shape(tri => {
     const c = (x, z) => [x, TOP, z, x / 3.2, -z / 3.2], quad = (x0, x1, z0, z1) => { tri(c(x0, z1), c(x1, z1), c(x1, z0)); tri(c(x0, z1), c(x1, z0), c(x0, z0)); };
     /* Squares in a row are one strip, and strips of one width under each other one sheet. */
@@ -239,6 +243,7 @@ export function createRoom(game) {
     for (let j = 0; j <= NZ; j++) { const now = new Map(); if (j < NZ) for (let i = 0, from = -1; i <= NX; i++) { const w = i < NX && grows(i, j); if (w && from < 0) from = i; if (!w && from >= 0) { now.set(`${from} ${i}`, { a: from, c: i, from: j, to: j + 1 }); from = -1; } } for (const [k, s] of lying) if (now.has(k) && j - s.from < 12) { now.get(k).from = s.from; } else done(s); lying.clear(); for (const [k, s] of now) lying.set(k, s); }
     quad(-FAR, FAR, -FAR, Z0); quad(-FAR, X0, Z0, 2); quad(-FAR, X0, 6, EDGE.south - 2.4); quad(X0 + NX * CELL, FAR, Z0, EDGE.south - 2.4);
   }, { flat: true });
+  await rest();
   const stalks = shape(tri => {
     const side = (ax, az, bx, bz) => {
       const l = Math.hypot(bx - ax, bz - az), u0 = (ax + az) / 1.6, u1 = u0 + l / 1.6, nx = -(bz - az) / l, nz = (bx - ax) / l, row = (d, tall, y) => rows.push([ax + nx * d, az + nz * d, bx + nx * d, bz + nz * d, tall, y]);
@@ -256,6 +261,7 @@ export function createRoom(game) {
     run(NX, i => !grows(i, 0), (a, c) => long(X0 + a * CELL, Z0, X0 + c * CELL, Z0)); run(NZ, j => !grows(NX - 1, j), (a, c) => long(X0 + NX * CELL, Z0 + a * CELL, X0 + NX * CELL, Z0 + c * CELL));
   }, { flat: true });
   b.add(tops, mat.field); b.add(stalks, mat.stalk);
+  await rest();
   const wheat = createWheat(rows);
   scene.add(wheat.mesh);
   /** How high whatever a shadow falls on is. */
@@ -265,6 +271,7 @@ export function createRoom(game) {
   /* A middle of two storeys with the way through it, the clock in its gable, and a low wing on each side: the office and the waiting room. Brick, a foot
      and corners of cut stone, red tiles. Over the platform a roof of boards on
      four brackets of iron: no post stands between the lens and whoever waits there. */
+  await rest();
   const { x0: SX0, x1: SX1, z0: SZ0, z1: SZ1, c0, c1 } = STATION, WAY = 3.2, UP = 6.7, RIDGE = 8.8;
   house({ x0: c0, x1: c1, z0: SZ0, z1: SZ1, h: UP, top: RIDGE, ridge: 'z', band: [3.42], over: .6, hull: false, solid: false,
     f: { S: [['way', 40, 0, 3, WAY, { deep: SZ1 - SZ0 }], ['win', 38, 4.25, 1.1, 1.6], ['win', 42, 4.25, 1.1, 1.6], ['pic', 40, 6.9, 1.3, 1.3, { skin: at.clock, out: .06 }], ['pic', 42.75, 1.35, .5, .68, { skin: at.paper }]],
@@ -272,6 +279,7 @@ export function createRoom(game) {
   for (const [a, c] of [[c0, STATION.p0], [STATION.p1, c1]]) b.add(block(a, c, G, G + WAY, SZ0, SZ1, { size: 0 }), mat.none, { line: true });
   b.add(block(c0, c1, G + WAY, G + UP, SZ0, SZ1, { size: 0 }), mat.none, { line: true });
   b.add(block(39.25, 40.75, G + 6.84, G + 8.26, SZ1, SZ1 + .05, { size: 1.6, skip: 'z' }), mat.stone, { tint: '#fff8ea' });
+  await rest();
   house({ x0: SX0, x1: c0, z0: SZ0, z1: SZ1, h: 3.6, top: 5, ridge: 'x', faces: 'SNW', solid: false, f: { S: [['win', 34.75, 1, 1.1, 1.6]], N: [['door', 34.75, 0, 1.3, 2.5]], W: [['win', 12.4, 1, 1.1, 1.6]] } });
   house({ x0: c1, x1: SX1, z0: SZ0, z1: SZ1, h: 3.6, top: 5, ridge: 'x', faces: 'SNE', solid: false, f: { S: [['door', 45.25, 0, 1.3, 2.5]], N: [['win', 45.4, 1, 1.1, 1.6]], E: [['gate', 12.4, 0, 2.2, 2.6]] } });
   wall(SX0, STATION.p0, SZ0, SZ1, G + 7); wall(STATION.p1, SX1, SZ0, SZ1, G + 7); solids.push(box(STATION.p0, STATION.p1, SZ0, SZ1, G + WAY, G + 7, veil), box(c0 - .7, c1 + .7, SZ0 - 2.5, SZ0, G + 3.6, G + 4.25, veil));
@@ -287,6 +295,7 @@ export function createRoom(game) {
   set(T.bench(1.7), 37.4, G, 15, 0); solids.push(box(36.5, 38.3, 14.6, 15.3, G, G + .5, hide)); set(T.bench(), 34.75, G, 15, 0); solids.push(box(33.6, 35.9, 14.6, 15.3, G, G + .5, hide)); for (const x of [38.75, 42.1]) { set(T.tub(), x === 38.75 ? 36.1 : x, G, 15.05); post(x === 38.75 ? 36.1 : x, 15.05, G + .5, .32); }
   for (const x of [34.4, 35.1]) set(T.pot(), x, G + 1, SZ1 - .02); for (const x of [37.7, 38.25, 41.7, 42.35]) set(T.pot(), x, G + 4.25, SZ1 - .02); set(T.pot(), 45.1, G + 1, SZ0 + .02); set(T.pot(), 45.65, G + 1, SZ0 + .02);
   set(T.trolley(), 46, G, 16.8, .35); solids.push(circle(46, 16.8, .9, G, G + 1, hide)); set(T.barrel(), 33.3, G, 15, 0); set(T.barrel(), 47.5, PLATFORM.y - .2, 10.5, 0);
+  await rest();
   const dog = thing(T.dog(), 43.7, G, 16.5, -2.3); solids.push(circle(43.7, 16.5, .5, G, G + .5, hide));
   tree(GREEN.x, GREEN.z, 10, 3.6); set(T.bench(2), GREEN.x - 1.5, G, GREEN.z + 1, -.7); put(T.tuft(), 52, G, 15.9); put(T.tuft(), 56.6, G, 20, 1); put(T.poppies(), 51.4, G, 20.6, .4); put(T.poppies(), 27.4, G, 19.8, .4); put(T.tuft(), 31.2, G, 20.6, 1);
   /* What waits for the train (docs/world.md): fish from the coast on a cart, sacks of the plain. Both go with it, and then the cart takes flour home. */
@@ -320,6 +329,7 @@ export function createRoom(game) {
   /* ---------- The yard: where trains are made ---------- */
   /* North of it the store of the station, a long house of brick: on its wall the telegraph with its ribbon, and the board of the fifth line. East of it the house of the engines. The ground between them is
      free: there lie the four lines with their signs, and nothing of the place stands before the lens that looks at them. */
+  await rest();
   const SLATE = { ground: '#2f4a45', ink: '#fff2cf' }, boards = {}, GATES = [-7, -18.6];
   house({ ...STORE, ridge: 'x', foot: .9, over: .7, f: { S: [['gate', 39.4, 0, 3.2, 3.4], ['dark', 42.4, 3.4, .8, .6]], W: [['win', -35.05, 1.6, 1.1, 1.6], ['dark', -35.05, 5.2, .9, .9]], E: [['gate', -35.05, 0, 2.6, 3.2]] } });
   B.lean(K, { side: 'S', ...STORE, y: G, u0: .15, u1: FIFTH.x + 3.6 - STORE.x0, deep: 1.15, h: 4.15, drop: .3 }); B.chimney(K, 24, -36.6, G + 6, G + 8);
@@ -333,6 +343,7 @@ export function createRoom(game) {
   const PARK = { x: 16.8, z: -34.4 }; put(T.parked(), PARK.x, G, PARK.z); solids.push(box(PARK.x - .8, PARK.x + .8, PARK.z - 2.5, PARK.z - 2.1, G, G + .8, hide)); put(T.note(), PARK.x, G, PARK.z + 1.7); post(PARK.x, PARK.z + 1.7, G + 1.2, .2);
   for (const [l, z] of [[12.4, -31.8], [4.6, -17]]) put(T.fence(l), 13.9, G, z, E); put(T.poppies(), 13.4, G, -19.8, 1.2); put(T.poppies(1.2), 13.6, G, -26, .3); put(T.tuft(), 14.6, G, -15.4);
   /* The house of the engines: two doors as high as an engine, and before each a piece of track. */
+  await rest();
   house({ ...SHED, ridge: 'z', foot: .9, over: .7, f: { W: [...GATES.map(z => ['gate', z, 0, 3.4, 4.4]), ['win', -12.8, 2.3, 1.1, 1.6, { bare: true }]], S: [['win', 54.3, 2.3, 1.1, 1.6, { bare: true }], ['win', 58.9, 2.3, 1.1, 1.6, { bare: true }], ['dark', 56.6, 6.7, 1.1, 1.1]] } });
   B.chimney(K, 56.6, -9, G + 8.4, G + 9.8); B.chimney(K, 56.6, -17, G + 8.4, G + 9.8);
   for (const z of GATES) { band([[47.8, z], [SHED.x0, z]], 3.4, G + .02, 'track'); for (const s of [-.72, .72]) band([[47.8, z + s], [SHED.x0, z + s]], .13, G + .055, 'plain', { tint: '#fff1b8', lit: false }); put(T.buffer(), 47.7, G, z, N); solids.push(box(47.4, 48, z - 1, z + 1, G, G + 1.05, hide)); }
@@ -349,6 +360,7 @@ export function createRoom(game) {
   /* ---------- The telegraph of the country ---------- */
   /* It comes over the bridge and up the road, goes into the station at the gable of one wing and out at the other, over the mast of the signal, and west in the edge of the wheat
      north of the line. The poles are those of land/country.js: from far and from near they are the same, and each has its number: how many are left to the Tower. */
+  await rest();
   const reg = i => { const p = toRegion('k25/plain', { x: WIRED[i][0], y: WIRED[i][1], z: WIRED[i][2] }); return [p.x, p.y, p.z]; }, mine = WIRED.map((_, i) => i).filter(i => { const [x, , z] = reg(i); return x > -110 && x < 104 && z < 62; }), wires = [], onMast = i => { const [x, , z] = reg(i); return Math.hypot(x - MAST, z - 5.6) < 1; };
   const face = i => { const [x, , z] = reg(i); return z > 20 ? Wt : z > 5 ? N : 0; };
   for (const i of mine) {
@@ -370,6 +382,7 @@ export function createRoom(game) {
 
   /* ---------- The road from the bridge ---------- */
   /* The fence, the gate and the ricks are the ones of the village (far/gateway.js). A cart of flour for the coast, which waited for the bridge to come down. Poplars on the east side: their shadows lie on the wheat, the west is open to the sun. */
+  await rest();
   put(moved(gateway(true), pose(-OFF.x, 0, -OFF.z)), 0, G, 0); for (const [x, z, r] of RICKS) solids.push(circle(x - OFF.x, z - OFF.z, r, G, G + r * 1.7)); for (const [x, z, r] of RICKS) casts.push({ round: [x - OFF.x, z - OFF.z, r], h: r * 1.6 });
   for (const s of [1, -1]) { const x = 40 - s * 2.9, a = Math.atan2(.55, 2.8); solids.push(box(x - .08, x + .08, 47.8, 57.3, G, G + 1.3, hide), turned(x + s * .275, 58.7, .16, Math.hypot(.55, 2.8), s * a, G, G + 1.3, hide)); }   /* its last piece turns in to the tower of the bridge (far/gateway.js) */
   put(T.cart('sacks'), 46, G, 55, 2.5); solids.push(circle(46, 55, 1.3, G, G + 1.4, hide)); tag(46 + Math.sin(2.5 + N) * .72, G + 1.08, 55 + Math.cos(2.5 + N) * .72, 2.5 + N, 'ΚΑΜΠΟΣ · ΓΙΑ ΤΗΝ ΑΚΤΗ', 1.7);
@@ -379,6 +392,7 @@ export function createRoom(game) {
   for (const [x, z, t] of [[33.4, 58.9, 0], [30.6, 59.1, 1], [27.2, 58.9, 2], [44.6, 59, .5], [48, 59.1, 1.7], [51.6, 58.9, 2.4]]) put(T.reeds(), x, G - .1, z, t);
 
   /* ---------- The mills ---------- */
+  await rest();
   const rotors = MILLS.map((m, i) => { put(T.mill(), m.x, G, m.z, m.face); solids.push(circle(m.x, m.z, 2.8, G, G + 10)); casts.push({ round: [m.x, m.z, 2.4], h: 9, most: 16 }); const g = thing(T.rotor(), m.x + Math.sin(m.face) * T.HUB.z, G + T.HUB.y, m.z + Math.cos(m.face) * T.HUB.z, m.face); g.rotation.order = 'YXZ'; g.rotation.z = .4 + i * .5; return g; });
   /* What a miller leaves at his door: sacks, an old stone, a barrel. At the first the barrow he came back with, and his hens. */
   MILLS.forEach((m, i) => { const at_ = (a, r) => [m.x + Math.sin(m.face + a) * r, m.z + Math.cos(m.face + a) * r]; set(T.sacks(), ...[at_(.95, 3.6)[0], G, at_(.95, 3.6)[1]], m.face + .6); set(T.millstone(), ...[at_(-1, 3.1)[0], G, at_(-1, 3.1)[1]], m.face - 1 + N); set(T.barrel(), ...[at_(-1.7, 3.2)[0], G, at_(-1.7, 3.2)[1]]); if (!i) set(T.barrow(), ...[at_(.45, 4.2)[0], G, at_(.45, 4.2)[1]], m.face + 2); });
@@ -388,6 +402,7 @@ export function createRoom(game) {
   /* ---------- What the fields leave ---------- */
   /* Three fields are mown: sheaves stand in rows, as they were bound. On the northern one the ricks of last summer and a cart half loaded. Beside the road they stand in the middle, in one row:
      along its edges the scythes go. */
+  await rest();
   const SHEAVES = [[9, 4.6, 2.2], [5, 2.6, 2.4], [3, 2.7, 2.6], [0, 1, 1]];
   for (const [k, m] of MOWN.entries()) for (let i = 0; i < SHEAVES[k][0]; i++) { const [, dx, dz] = SHEAVES[k], x = m.x0 + 1.6 + (i % 3) * dx + (i * 37 % 10) / 14, z = k === 1 ? m.z1 - 2 - Math.floor(i / 3) * dz - (i % 3) * .5 : m.z0 + (k ? 4.2 : 6.4) + Math.floor(i / 3) * dz + (i * 53 % 10) / 12; set(T.sheaf(), x, G, z, i * 1.3); }
   for (const [x, z] of [[-33.6, -8.6], [-38.9, -6.6]]) { put(T.rick(), x, G, z, x); solids.push(circle(x, z, 2.1, G, G + 3.5)); casts.push({ round: [x, z, 1.9], h: 3 }); }
@@ -395,6 +410,7 @@ export function createRoom(game) {
   put(T.scarecrow(), -6, G, 13.8, N); post(-6, 13.8, 3, .2);
   /* Who works in them. The far country has the same five at the same places (far/folk.js), so that from the village one sees them as well, and here a small figure of the same kind stands for each
      as long as he is far away. Near by he is somebody (farm.js), and his figure is gone: until. The one who walks goes on where the other left off: PACE, as in far/people.js. */
+  await rest();
   const PACE = 1.25, fieldwork = { real: {}, ahead: 0 }, field = crowd(FIELD.map(f => ({ ...f, y: G, until: f.id })), { bake: n => bake(n, [0, 3, 0]), ground: () => G }), folk = new THREE.Mesh(new THREE.BufferGeometry(), mat.plain); { const g = folk.geometry, p = new THREE.BufferAttribute(new Float32Array(field.corners * 3), 3); p.setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', p); g.setAttribute('color', new THREE.Float32BufferAttribute(field.color, 3)); g.setIndex(field.index); folk.name = 'people in the fields'; folk.position.set(-OFF.x, 0, -OFF.z); folk.frustumCulled = false; scene.add(folk); folk.userData.sift = sieve(folk, { made: herd(field.each, g.index.array) }); }   /* each of them only where one sees him: asked with the eye of the country, whose metres are theirs */
 
   /* ---------- Where the rails part, its cabin ---------- */
@@ -418,6 +434,7 @@ export function createRoom(game) {
   put([{ s: block(-.07, .07, 6.2, 7.9, -.07, .07, { size: 0, skip: 'y' }), m: 'plain', tint: '#3d4a4a', line: true }], HUT.x + 1.1, G, HUT.z - .6); set(T.churn(), HX1 + .5, G, HZ0 + .2); set(T.tools(), HX0 - .25, G, HUT.z + .9, E); set(T.pot(), HUT.x + .3, G + 1.06, HUT.z - 1.72);
   tree(HUT.x + 5.6, HUT.z + 5.4, 8.4, 3);
   /* A lamp beside each track, on its own post, with the name of where it goes. They look at whoever stands at the drawings in the south, turned a little towards the train that comes from the east. */
+  await rest();
   const TURNED = .16;
   for (const [id, name] of [['mountain', 'ΒΟΥΝΟ'], ['silo', 'ΣΙΛΟ']]) { const { x, z } = LAMPS[id], f = TURNED; put(T.guard(), x, G, z, f); post(x, z, 4.6, .3); for (const s of [1, -1]) game.writing({ at: { x: x + Math.sin(f) * .06 * s, y: G + 2.38, z: z + Math.cos(f) * .06 * s }, face: s > 0 ? f : f + N, w: 1.96, h: .52, ground: '#2f5fa8', ink: '#ffffff', fine: 100, text: name }); }
 
@@ -453,13 +470,16 @@ export function createRoom(game) {
   /* ---------- Lanterns of the road ---------- */
   /* They have burnt since yesterday, and ask nothing. The cable of each hangs in a knot under the lamp (docs/world.md). */
   const flames = instanced(T.flame(), LANTERNS.length, mat.plain, scene, 'flames');
+  await rest();
   LANTERNS.forEach(([x, z], i) => { const y = i < 2 ? PLATFORM.y : G; put(T.lantern(), x, y, z); post(x, z, y + 3, .14); set(T.knot(), x + .1, y + 2.22, z); flames.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, y, z)); });
 
   /* ---------- What moves ---------- */
   const world = { solids, floor: G, narrow: () => true, surface: floor => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof */
+  await rest();
   const train = createTrain({ game, scene, look, solids, world, heard, hides });
   /* Lamps that say something: a ball of light, and a soft one round it, which one sees across the fields. */
   const RED = '#ff4a34', GREEN_ = '#4df088', DEAD = '#6a6472', ball = new THREE.OctahedronGeometry(.27, 1), glow = createGlow(4); scene.add(glow.mesh); let burning = 0;
+  await rest();
   const light = (x, y, z, size, least) => { const i = burning++, m = new THREE.Mesh(ball, new THREE.MeshBasicMaterial({ color: DEAD })); m.position.set(x, y, z); m.scale.setScalar(size); scene.add(m); return { set(colour, on = true) { m.material.color.set(on ? colour : DEAD); glow.set(i, { x, y, z, r: size * .5, least, colour, on }); } }; };
   const arms = Object.fromEntries(['in', 'out'].map(id => { const y = G + T.AT[id], g = thing(T.arm(), MAST - .1, y, 5.6), l = light(MAST - .42, y - .02, 5.6, 1, .034); g.position.z = 5.6 + .1; l.set(RED); return [id, { g, l, to: 0 }]; }));
   const guards = Object.fromEntries(Object.entries(LAMPS).map(([id, { x, z }]) => [id, light(x + Math.sin(TURNED) * .25, G + 3.2, z + Math.cos(TURNED) * .25, 1.3, .022)])); for (const g of Object.values(guards)) g.set(GREEN_, false);
@@ -560,9 +580,12 @@ export function createRoom(game) {
   /** The outline of everybody who stands in this place, whoever put him there (engine/rig.js: the second skin of a figure): INKED metres from the lens it is thinner than a dot, and costs as much as he does. The driver sits in the dark: INSIDE. */
   const outlined = ({ x, z }) => scene.traverse(o => { if (o.isSkinnedMesh && o.material.isShaderMaterial) { const at = o.parent.position; o.visible = Math.hypot(x - at.x, z - at.z) < (o === train.driver.model.line ? INSIDE : INKED) * detail.reach; } });
 
+  await rest();
   const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL });
+  await rest();
   scene.add(b.build(), b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 });
   /* An eye of its own: that of the far country looks in the metres of the country. */
+  await rest();
   { const before = scene.onBeforeRender, eye = createEye(); scene.onBeforeRender = function (r, s, camera, ...more) { before.call(this, r, s, camera, ...more); eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera)); folk.userData.sift(scene.userData.eye); }; }
   const lightAt = (x, z) => shade.at(x, z);
 

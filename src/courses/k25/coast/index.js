@@ -12,6 +12,7 @@
                   of a walk waits for ever: trek() sees to it that everybody gets there. And whoever the goal names answers E wherever he is on his way (test/meet.test.js)
    The little gate, the lighthouse, the tolls, the sheet, in this order below, then the hill, the water, and the wooden gate where the road ends for now. tools/play/coast.mjs plays it.
    The boat, the telegraph and the ribbons (village*.js) wait: nothing here makes createVillage(), so nothing of them stands there. What is remembered of them stays remembered. */
+import { slices } from '../../../game/next.js';
 import { detail } from '../../../engine/pace.js';
 import { save } from '../../../game/save.js';
 import { pixel } from '../../../engine/ink.js';
@@ -71,18 +72,21 @@ const VIEWS = {
 const atTolls = (x, z, m = 0) => x > -6 - m && x < 12.6 + m && z < -31 + m;
 const KEPT = { light: 'light', tolls: 'toll' }, TOLL_WIRES = { locked: 'locked', open: 'unlocked', alarm: 'alarm' };
 
-export function createPlace(game) {
+export async function createPlace(game) {
+  const rest = slices(game.breathe);
   const { mem, shared } = game, h = game.hero, keep = () => game.keep();
-  const room = createRoom(game), { scene, world, points: P } = room, spots = [], goesOn = !!room.onward;   /* goesOn: the plain behind the bridge is in the game (src/game/places.js) */
+  const room = await createRoom(game), { scene, world, points: P } = room, spots = [], goesOn = !!room.onward;   /* goesOn: the plain behind the bridge is in the game (src/game/places.js) */
 
   const BOOKS = [['words', P.bookWords], ['automaton', P.bookAutomaton]];
 
   /* ---------- People ---------- */
+  await rest();
   const granny = game.actor({ ...role('granny'), ...P.granny.square, give: .2 });
   let fani = mem.sheet ? null : game.actor({ ...role('fani'), ...P.fani, give: .1 });
   /* Nobody can sit inside something solid: the bench leaves him his place, and he is solid there himself. */
   const seat = world.solids.findIndex(b => b.x0 < P.bench.x && b.x1 > P.bench.x && b.z0 < P.bench.z && b.z1 > P.bench.z && b.y1 - P.bench.y > .3 && b.y1 - P.bench.y < .6);
   if (seat >= 0) { const { x0, x1, z0, z1, y0, y1 } = world.solids[seat]; world.solids.splice(seat, 1, box(x0, P.stathis.x - .34, z0, z1, y0, y1, { cam: false }), box(P.stathis.x + .34, x1, z0, z1, y0, y1, { cam: false })); world.grid = null; }
+  await rest();
   const stathis = game.actor({ ...role('stathis'), ...P.stathis, give: 0 });   /* whoever had helped him in an older version has him in class */
   let argyris = mem.lamp ? null : game.actor({ ...role('argyris'), ...P.argyrisDown, give: .1 });   /* at the door of his lighthouse, where whoever comes along the pier sees him */
   const WHO = { granny, stathis, get fani() { return fani; }, get argyris() { return argyris; } };
@@ -136,6 +140,7 @@ export function createPlace(game) {
 
   /* ================ The turnstile ================ */
   let lamp = 'locked', turning = false, view = null, walkOn = false, wasBuilt = false, stay = 0;   /* stay: how often he has come here. What he left in the middle does nothing when he is back */
+  await rest();
   const T = lay(TURNSTILE, { post: room.floors.turnstile.post, on: {
     ready() { hush(true); hintWalk(); buttons(); begins(); },
     press() { T.hint(null); },
@@ -348,6 +353,7 @@ export function createPlace(game) {
 
   /* ================ The lighthouse ================ */
   /* No post with ΝΑΙ and ΟΧΙ: no word is read here, and one sees whether it shines. */
+  await rest();
   const L = lay(LIGHT, { post: null, on: {
     take() { hums(); L.hint(help ? { state: help } : null); panelBuild(); }, drop() { hums(); L.hint(L.told ? { socket: ['low', 'a'] } : null); panelBuild(); },
     lay() { hums(); L.hint(null); keepText(mem, 'light', L.text()); keep(); panelBuild(); }
@@ -461,6 +467,7 @@ export function createPlace(game) {
   /* One question after the other (step() in play.js). Grandma does at the real tolls what is asked, and stays in the middle of it: right under the bar, or with her
      money on the tray. He takes the arrow to a circle, and the tolls do at once what he has laid: siren, bar, or nothing. Right: it stays and is kept. Wrong: it is seen
      why nobody wants that, and the arrow is in his beak again. When all of it lies there he tries them himself, on foot, at the window and at the bar. */
+  await rest();
   const B = lay(TOLLS, { yours: { start: true, finals: true }, post: room.floors.tolls.post, on: {
     take() { hums(); B.hint(help ? { state: help } : null); panelBuild(); }, drop() { hums(); if (!acting) showWhere(); panelBuild(); },
     lay(e) { hums(); if (!putting) laid(e); }, start(id) { if (id && !putting) started(id); }, final(id, yes) { if (!putting) ringed(id, yes); }
@@ -1061,6 +1068,7 @@ export function createPlace(game) {
   const say = (id, who, text, verb = 'Κοίτα', title, more = {}) => ({ id, ...on(P[id] ?? more), w: .5, d: .5, reach: 1.5, verb, title, when: () => !paper, do: () => tell(who, text), ...more });
   /** He looks up at it while he says what he thinks of it, and so does the picture, until he walks on. */
   const gaze = (id, title) => ({ id, ...on(P[id]), w: .5, d: .5, reach: 1.5, verb: 'Κοίτα', title, when: () => !paper, do: () => { shows = id; gazes = { x: h.x, z: h.z }; tell(null, LOOKS[id]).then(() => { if (shows === id) shows = null; }); } });
+  await rest();
   const talks = [
     granny.spot({ id: 'granny', when: () => !paper && !acting && !floorNow()?.held, do: talkGranny }),
     stathis.spot({ id: 'stathis', reach: 2.4, do: () => tell(stathis, STATHIS[mem.stathis ? 1 : 0]).then(() => { mem.stathis = true; keep(); }) }),

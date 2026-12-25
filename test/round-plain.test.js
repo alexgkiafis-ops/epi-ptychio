@@ -8,7 +8,7 @@ globalThis.document ??= { createElement: canvas };
 const { createRoom } = await import('../src/courses/k25/plain/room.js'), { EYE, PITCH, follow, track } = await import('../src/engine/camera.js'), { footing, free } = await import('../src/people/steer.js');
 
 const actor = o => ({ ...o, place() {}, aboard() {}, seat() {}, pose() {}, look() {}, remove() {}, walk: () => Promise.resolve(true) });
-const room = createRoom({ shared: {}, hero: { x: 40, z: 60 }, writing: o => ({ ...o, show() {}, draw() {}, set() {} }), actor }), { world, scene } = room;
+const room = await createRoom({ shared: {}, hero: { x: 40, z: 60 }, writing: o => ({ ...o, show() {}, draw() {}, set() {} }), actor }), { world, scene } = room;
 
 test('beside every house of the plain one sees him, whichever way he turns, and no roof from above', () => {
   const steps = (a, b, by = 1.5) => Array.from({ length: Math.floor((b - a) / by) + 1 }, (_, i) => a + i * by), ring = (x, z, r, n = 8) => Array.from({ length: n }, (_, i) => [x + Math.sin(i / n * Math.PI * 2) * r, z + Math.cos(i / n * Math.PI * 2) * r]);

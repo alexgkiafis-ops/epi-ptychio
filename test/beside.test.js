@@ -141,7 +141,7 @@ test('whoever goes on in the plain sees the drawings of the tolls over there fro
   /** Each thing of the drawing: is it to be seen, how large, and at which height does it lie. */
   const all = f => { const l = []; f.group.updateMatrixWorld(true); f.group.traverse(o => { if (!o.isMesh) return; let seen = true; for (let p = o; p; p = p.parent) seen &&= p.visible; l.push(`${seen ? 'seen' : 'not seen'}, ${o.matrixWorld.getMaxScaleOnAxis().toFixed(2)} at ${o.matrixWorld.elements[13].toFixed(2)}`); }); return l; };
   const g = await enter(coast, { mem }); g.stand(6, -51, 0); await g.run(3); const there = all(g.probe.F.tolls); g.leave(); assert.ok(there.filter(l => l.startsWith('seen')).length > 6);
-  const fresh = coast.createPlace(g.game); fresh.dress(); assert.deepEqual(all(fresh.probe.F.tolls), there, 'as when he has just gone over the bridge');
+  const fresh = await coast.createPlace(g.game); fresh.dress(); assert.deepEqual(all(fresh.probe.F.tolls), there, 'as when he has just gone over the bridge');
 });
 
 test('the approach grows with the picture and the actual crossing stays put', () => {

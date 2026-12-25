@@ -9,18 +9,18 @@ const { PEOPLE } = await import('../src/courses/k25/plain/lines.js'), { RATE } =
 
 const DT = 1 / 30, IDS = ['reaper', 'ewe', 'uncle', 'elder', 'lad'];
 /** The land, the five, and somebody who looks: at(x, z) puts him there, with the lens two metres behind and above him, looking north-west. */
-function build() {
+async function build() {
   const hero = { x: -60, y: 1, z: 0 }, camera = new THREE.PerspectiveCamera(55, 16 / 9, .1, 400), actors = [], cast = new THREE.Group(); let room = null, said = null, time = 0;
   const game = { shared: {}, hero, view: { camera }, writing: o => ({ ...o, show() {}, draw() {}, set() {} }), actor(o) { const a = room ? createActor({ scene: cast, world: room.world, shadow: false, ...o }) : { ...o, yaw: 0, place() {}, aboard() {}, walk: () => Promise.resolve(true), seat() {}, pose() {}, look() {}, remove() {} }; if (room) actors.push(a); return a; } };
-  room = createRoom(game); room.scene.add(cast);
+  room = await createRoom(game); room.scene.add(cast);
   const farm = createFarm({ game, room, speaks: () => said }), at = (x, z, to = [20, 38]) => { hero.x = x; hero.z = z; camera.position.set(x + (x - to[0]) * .15, 3.2, z + (z - to[1]) * .15); camera.lookAt(to[0], 1.5, to[1]); camera.updateMatrixWorld(true); camera.matrixWorldInverse.copy(camera.matrixWorld).invert(); };
   /** So many seconds go by. each(): after every step */
   const run = async (secs, each = null) => { for (let t = 0; t < secs - 1e-9; t += DT) { time += DT; room.update(DT, time, hero); farm.update(DT); for (const a of actors) a.update(DT, time, hero); cast.updateMatrixWorld(true); each?.(); await 0; await 0; } };
   return { room, farm, hero, at, run, say(id) { said = id; }, get time() { return time; }, w: id => farm.hands.find(o => o.id === id) };
 }
 
-test('five work there, each somebody of his own: an animal in clothes for the sun, a line of his own, and no more than any other costs', () => {
-  const { farm } = build(), seen = new Set();
+test('five work there, each somebody of his own: an animal in clothes for the sun, a line of his own, and no more than any other costs', async () => {
+  const { farm } = await build(), seen = new Set();
   assert.deepEqual(Object.keys(farm.who), IDS); assert.deepEqual(Object.keys(HANDS), IDS);
   for (const id of IDS) {
     const { name, voice, look } = HANDS[id], m = farm.who[id].model, line = PEOPLE[id];
@@ -34,7 +34,7 @@ test('five work there, each somebody of his own: an animal in clothes for the su
 });
 
 test('from far a small figure stands for each, near by he is there himself, where it stood, and it is gone', async () => {
-  const { room, farm, at, run, w } = build(), figures = () => { const p = room.scene.getObjectByName('people in the fields').geometry.attributes.position, set = new Set(); for (let i = 0; i < p.count; i++) set.add(`${p.getX(i).toFixed(2)},${p.getY(i).toFixed(2)},${p.getZ(i).toFixed(2)}`); return set.size; };
+  const { room, farm, at, run, w } = await build(), figures = () => { const p = room.scene.getObjectByName('people in the fields').geometry.attributes.position, set = new Set(); for (let i = 0; i < p.count; i++) set.add(`${p.getX(i).toFixed(2)},${p.getY(i).toFixed(2)},${p.getZ(i).toFixed(2)}`); return set.size; };
   at(-60, 0); await run(.5); const all = figures();
   for (const id of IDS) { assert.equal(w(id).here, false); assert.equal(farm.who[id].model.root.visible, false, `${id} is drawn from 90 m`); }
   const strikes = IDS.map(id => { const m = farm.who[id].model, strike = m.strike; let n = 0; m.strike = (...a) => { n++; return strike(...a); }; return () => n; });
@@ -53,7 +53,7 @@ test('from far a small figure stands for each, near by he is there himself, wher
 });
 
 test('a mower goes along his row as fast as his stroke takes him, comes back with the scythe on his shoulder, wipes his brow, and begins again', async () => {
-  const { farm, at, run, w } = build(), log = Object.fromEntries(IDS.map(id => [id, []])), mowers = IDS.filter(id => id !== 'lad'), last = {};
+  const { farm, at, run, w } = await build(), log = Object.fromEntries(IDS.map(id => [id, []])), mowers = IDS.filter(id => id !== 'lad'), last = {};
   at(39, 38); await run(.2);
   await run(150, () => { for (const id of mowers) {
     const { job, hand, dx, dz, a } = w(id), s = job.state, along = (a.x - hand.x) * dx + (a.z - hand.z) * dz, off = Math.abs((a.x - hand.x) * dz - (a.z - hand.z) * dx), l = last[id];
@@ -68,7 +68,7 @@ test('a mower goes along his row as fast as his stroke takes him, comes back wit
 });
 
 test('the boy takes the sheaves over one by one, stands them up against the others, and none is ever lost or in two places', async () => {
-  const { room, farm, at, run, w } = build(), job = w('lad').job, log = [], count = () => ['lies', 'hands', 'stands'].map(k => job.sheaves.filter(s => s.where === k).length), P = room.field.sheaves.mesh.geometry.attributes.position, V = P.count / 6;
+  const { room, farm, at, run, w } = await build(), job = w('lad').job, log = [], count = () => ['lies', 'hands', 'stands'].map(k => job.sheaves.filter(s => s.where === k).length), P = room.field.sheaves.mesh.geometry.attributes.position, V = P.count / 6;
   at(39, 38); await run(.2); let most = 0;
   await run(170, () => {
     const [lies, hands, stands] = count(), s = job.state; if (log.at(-1) !== s) log.push(s);
@@ -81,7 +81,7 @@ test('the boy takes the sheaves over one by one, stands them up against the othe
 });
 
 test('whoever is spoken to stops, answers, and goes on with his work afterwards: the mower where he left his row, the boy with what he carries', async () => {
-  const { farm, at, run, say, w } = build(); at(39, 38); await run(12);
+  const { farm, at, run, say, w } = await build(); at(39, 38); await run(12);
   for (const id of IDS) {
     const { a, job, hand, dx, dz } = w(id), where = () => (a.x - hand.x) * dx + (a.z - hand.z) * dz, load = a.model.hold.children.length;
     while (!['mow', 'fetch', 'bring'].includes(job.state)) await run(.5);
@@ -93,7 +93,7 @@ test('whoever is spoken to stops, answers, and goes on with his work afterwards:
 });
 
 test('whoever stands where a blade goes makes the mower wait, and he goes on when the way is free', async () => {
-  const { farm, hero, at, run, w } = build(), { a, job, dx, dz } = w('uncle'); at(39, 38); await run(6); assert.equal(job.state, 'mow');
+  const { farm, hero, at, run, w } = await build(), { a, job, dx, dz } = w('uncle'); at(39, 38); await run(6); assert.equal(job.state, 'mow');
   hero.x = a.x + dx * 1.5; hero.z = a.z + dz * 1.5; await run(1); assert.equal(job.state, 'wait'); const x = a.x; await run(3); assert.equal(job.state, 'wait'); assert.ok(Math.abs(a.x - x) < .05, 'he stands');
   hero.x = 39; hero.z = 38; await run(4); assert.equal(job.state, 'mow');
   assert.equal(RATE, 16);

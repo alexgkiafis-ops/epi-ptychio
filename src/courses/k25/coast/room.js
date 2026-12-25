@@ -4,7 +4,7 @@
    things themselves: props.js. The houses, the church, the trees and what people leave at their doors: town.js (with skin.js and green.js).
    The edge of the water: shore.js. What lives there: life.js, whose three people are room.spots, for whoever lists the spots of the place. x east, z south, y up. The sea is at y 0, the village at y 1, the balcony at y 5. The sun is due west.
 
-     const room = createRoom(game)        index.js: { scene: room.scene, world: room.world, lightAt: room.lightAt, spawn: room.spawn, … }
+     const room = await createRoom(game)        index.js: { scene: room.scene, world: room.world, lightAt: room.lightAt, spawn: room.spawn, … }
        room.scene  room.world { solids, surface, floor }  room.lightAt(x, z)
        room.update(dt, time, who)         in every frame: whatever moves here moves by itself, to where the calls below send it
        room.spawn  { x, y, z, yaw, look, pitch }   on the hill over the village (hill.js), where one woke up, looking west
@@ -67,6 +67,7 @@
    NOT AS docs/places/coast.md HAS IT, because two things would stand in the same place
        The workshop is at (20.5, −14.5) and not at (14, −13): the road to the bridge leaves the square there. Grandma stands in front of it, and is the first thing one sees from the foot of the steps.
        The quay ends at x −11.5, so that the booth of the turnstile at (−10, −4.5) stands on it. The pier begins there. */
+import { slices } from '../../../game/next.js';
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { batch } from '../../../engine/batch.js';
@@ -122,9 +123,11 @@ const pad = (x0, x1, z0, z1, r = 1.7, n = 5) => [[x1 - r, z1 - r, 0], [x0 + r, z
 const GROVE = [[17.5, -17.2], [12.7, -33], [12.7, -46]], GARDEN = [[2.5, 20], [2.5, 30], [30, 30], [30, 50]], GRASS = '#b4c88e';
 const ROUNDS = { turnstile: pad(-8.7, .7, -5.8, 5.8), light: round(HEAD.x, HEAD.z, 9.3, 28), tolls: pad(-5.6, 10, -40.2, -31.2), alarm: pad(-5.6, 2.7, -45.3, -34) };   /* that of the tolls has a corner cut out: there stands the booth */
 
-export function createRoom(game) {
+export async function createRoom(game) {
+  const rest = slices(game.breathe);   /* It is built while he still plays next door: rest() gives the frame back whenever a slice of the work is over (game/next.js) */
   const scene = new THREE.Scene(), { mat, at } = createLook(), T = createProps(at), solids = [], casts = [], hide = { cam: false };
   /* The sky, the light and everything that is too far to walk to: the real country, each thing at its place. */
+  await rest();
   const country = createCountry('k25/coast', { scene, lit: () => game.shared.lit });
 
   /* What stands still is one picture, all of it: one thing to draw for each material. Before every picture engine/sieve.js draws of it what one can see from there (town.js, watch): so it has not
@@ -162,6 +165,7 @@ export function createRoom(game) {
     ...HOUSES.map(([x0, x1, z0, z1]) => rect(x0, x1, z0, z1))]), MACHINES = lids([ROUNDS.turnstile, ROUNDS.tolls, ROUNDS.alarm]);
   ground(rect(WEST, 2, NORTH, BEACH.z0), PAVE, 'flag', { net: { hid: MACHINES, step: 4 }, sides: (x, z, a, c) => x === WEST && a === WEST || z === NORTH && c === NORTH });
   for (const e of [[WEST - .03, WEST + .03, NORTH, -PIER.z], [WEST - .03, WEST + .03, PIER.z, BEACH.z0], [WEST, BRIDGE.x0 - .5, NORTH - .03, NORTH + .03]]) b.add(block(e[0], e[1], PAVE - .1, PAVE + .012, e[2], e[3], { size: 0 }), mat.plain, { tint: C.ink, lit: false });
+  await rest();
   ground(rect(2, HILL.x0, NORTH, BEACH.z0), EARTH, 'sand', { tint: '#dcc4a8', net: { hid: EARTHED, step: 4 } }); ground(rect(BEACH.x1, HILL.x0, BEACH.z0, 50), EARTH, 'sand', { tint: GRASS, net: { hid: EARTHED } });
   /* grass under the olives of the grove and in the gardens: from the hill the town is white between two greens */
   { const net = { hid: lids([rect(56, HILL.x0, NORTH, -18), rect(56, HILL.x0, 18, 50)]) }; ground(GREEN, EARTH + .012, 'sand', { sides: false, tint: GRASS, net }); ground(rect(2.7, HILL.x0, 20, BEACH.z0), EARTH + .012, 'sand', { sides: false, tint: GRASS, net }); }
@@ -177,6 +181,7 @@ export function createRoom(game) {
   ground(rect(PIER.x0 - .4, PIER.x1, -PIER.z, PIER.z), G - .02, 'flag', { sides: false, net: {} });
   /* of the round head only the rim: inside it lies the floor of the machine */ hoop(ROUNDS.light, round(HEAD.x, HEAD.z, HEAD.r, 28), G - .02, 'flag'); ground(round(TOWER.x, TOWER.z, 4, 14), G - .02, 'flag', { sides: false });
   /* and one edge runs round all three, with one black line at the water and none across the paving */
+  await rest();
   { const arc = (c, r, a, z, n) => Array.from({ length: n + 1 }, (_, i) => { const w = a + (z - a) * i / n; return [c + Math.cos(w) * r, Math.sin(w) * r]; }), d = HEAD.x - TOWER.x, m = (HEAD.r ** 2 - 16 + d * d) / (2 * d), h = Math.sqrt(HEAD.r ** 2 - m * m), a0 = Math.asin(PIER.z / HEAD.r), a1 = Math.PI - Math.atan2(h, m), b = Math.atan2(h, d - m);
     ground([[PIER.x1, -PIER.z], [PIER.x1, PIER.z], ...arc(HEAD.x, HEAD.r, a0, a1, 13), ...arc(TOWER.x, 4, b, TAU - b, 12).slice(1, -1), ...arc(HEAD.x, HEAD.r, TAU - a1, TAU - a0, 13)], G - .02, 'flag', { top: false, line: true, sides: (x, z, a, c) => x !== PIER.x1 || a !== PIER.x1 }); }
   /* Beyond the canal the ground is the plain itself (land/country.js): a second one over it would shimmer. Only the road is ours. */
@@ -208,9 +213,12 @@ export function createRoom(game) {
 
   /* ---------- Houses ---------- */
   /* Everything that is built: town.js. Here stay the ground, the machines, and what moves. */
+  await rest();
   const town = createTown({ b, solids, casts, mat, T, game, scene, laneY, measures: { LANE, TERRACE, OFFICE, WORKSHOP, CAFE, G, blocks: HIDES } }), roofAt = town.roofAt;
+  await rest();
   const hill = createHill({ b, thinly, put, thing, solids, mat, at, T, game, town });
   /* Where a house is lower than a wall would be, the steps have a low white wall of their own, two steps at a time. */
+  await rest();
   for (let i = 0; i < LANE.steps; i += 2) for (const s of [-1, 1]) {
     const x1 = LANE.x1 - i * LANE.tread, x0 = x1 - 2 * LANE.tread, y = laneY(x1 - .1), z = s < 0 ? LANE.z0 : LANE.z1, inTerrace = s < 0 && x0 >= TERRACE.x0 - .6 && x1 <= TERRACE.x1 + .6;
     if (inTerrace || Math.min(roofAt(x0 + .7, z + s * .6), roofAt(x1 - .7, z + s * .6)) >= y + .9) continue;
@@ -236,6 +244,7 @@ export function createRoom(game) {
   /* The plane tree of the square is town.js. Olives in the grove behind the road, tamarisks along the water. */
   const TREES = [['olive', 24, -24, 1, .3], ['olive', 30, -29, 1.15, -.2], ['olive', 21, -31, .9, .25], ['olive', 36, -24, 1.1, .2], ['olive', 27, -36, 1, -.3], ['olive', 38, -33, 1.2, .1], ['olive', 17, -38, .95, .3], ['olive', 34, -18.5, 1, .2], ['olive', 41, -41, 1.1, -.2], ['olive', 50, -30, 1.2, .25],
     ['tamarisk', -8.5, 14, 1, .4], ['tamarisk', -8.8, 23, 1.15, .5], ['tamarisk', -9, -19.6, 1, .45], ['tamarisk', -8.6, -27.5, .9, .5]];
+  await rest();
   for (const [kind, x, z, size, lean] of TREES) { town.place(town.green[kind](size * 1.15, lean), x, G, z, x * 1.7); const bent = kind === 'tamarisk' ? lean * 1.5 : 0;   /* its crown is not over its foot */ solids.push(circle(x, z, .3, G, G + 2.2, hide), circle(x + Math.cos(x * 1.7) * bent, z - Math.sin(x * 1.7) * bent, (bent ? 2.4 : 1.9) * size, G + (bent ? 2.6 : 2.2), G + 4.8, { veil: true })); casts.push({ round: [x + .8, z, 1.8 * size], h: 1.8 }); }
   /* A wall of stone along points [x, z]: as high as a shoulder, and nobody gets over it. */
   const fenced = (points, high = 1.5, thick = .4) => { const half = mitre(points, thick), pieces = points.slice(1).map(([x, z], i) => {
@@ -261,6 +270,7 @@ export function createRoom(game) {
   /* Nothing lies on the floor of a machine that is no part of it, and in a drawing a shadow is a line like the others: a pole that would throw one there throws none, and
      neither does one that stands at the water. */
   const reads = (x, z) => Object.values(ROUNDS).some(p => { let odd = false; p.forEach(([a, b], i) => { const [c, d] = p[(i + 1) % p.length]; if (b > z !== d > z && x < a + (c - a) * (z - b) / (d - b)) odd = !odd; }); return odd; }), falls = (x, z, long) => x > WEST && !Array.from({ length: 24 }, (_, i) => x + i / 23 * long).some(a => reads(a, z - .3) || reads(a, z) || reads(a, z + .3));
+  await rest();
   for (const [name, [x, z, y = G, turn = 0]] of Object.entries(POLES)) { if (name === 'n1') { const m = pose(x, y, z); for (const p of T.pole(turn)) slimAcross.add(p.s, mat[p.m === 'sheet' ? 'thinSheet' : 'thin'], { at: m, tint: p.tint, line: p.line, lit: p.lit }); } else thinly(T.pole(turn), x, y, z); solids.push(circle(x, z, .12, y, y + T.POLE, hide)); if (y === G && falls(x, z, 6.9)) casts.push({ box: [x - .1, x + .1, z - .12, z + .12], h: 4.5 }); }
   /** A wire hangs between two points: n pieces of line. */
   const hang = (a, c, sag = .5, n = 6) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (c[2] - a[2]) * t]; });
@@ -284,6 +294,7 @@ export function createRoom(game) {
   /** Dead: down along its own pole, and there it lies rolled up, thick enough to be a cable and not a scratch on the picture. */
   const foot = (a, c) => { const d = Math.hypot(c[0] - a[0], c[2] - a[2]) || 1; return [a[0] + (c[0] - a[0]) / d * .13, a[2] + (c[2] - a[2]) / d * .13]; };
   const dead = (a, c) => { const [x, z] = foot(a, c); return Array.from({ length: 7 }, (_, i) => i ? [x, a[1] + (G + .1 - a[1]) * i / 6, z] : a); };
+  await rest();
   const rolls = Object.fromEntries(liveNames.map(n => { const [[a, c]] = LIVE[n], [x, z] = foot(a, c), ring = (r, y, dx) => pipe(Array.from({ length: 10 }, (_, i) => [dx + Math.cos(i / 9 * TAU) * r, y, Math.sin(i / 9 * TAU) * r, .045]), 4, [0, 0, 1, 1], { ends: [null, null] });
     const g = thing([[T.bar(-.035, .035, 0, a[1] - G, -.035, .035), 0], [ring(.36, .05, -.3), 1], [ring(.29, .12, -.26), 1]].map(([s, line]) => T.P(s, '#4f2f44', !!line)), x, G, z, n === 'light' ? 0 : Math.PI / 2); return [n, { g, solid: circle(x, z, .42, G, G + .5, hide) }]; }));
   function drawLive() {
@@ -319,6 +330,7 @@ export function createRoom(game) {
   /* ---------- The pier and the lighthouse ---------- */
   for (const [x, s] of [[-16, 1], [-22, -1], [-28, 1], [-34, -1], [-40, 1], [-46, -1]]) { put(T.bollard(), x, G, s * 2.2); solids.push(circle(x, s * 2.2, .17, G, G + .5, hide)); }
   for (const [x, z] of [[WEST + .5, -12.5], [WEST + .5, 14], [WEST + .5, -30], [WEST + .5, 22]]) { put(T.bollard(), x, G, z); solids.push(circle(x, z, .17, G, G + .5, hide)); }
+  await rest();
   put(T.lighthouse(), TOWER.x, G, TOWER.z); casts.push({ box: [TOWER.x, TOWER.x + 2, -1.9, 1.9], h: 2, most: .9 });
   solids.push(circle(TOWER.x, TOWER.z, TOWER.r, G, G + TOWER.h), circle(TOWER.x, TOWER.z, 3, G + TOWER.gallery - .2, G + TOWER.gallery, hide));
   /* Its door, on the side of the pier: a leaf that opens inwards, and the dark behind it (P.door, room.door). */
@@ -376,11 +388,13 @@ export function createRoom(game) {
   solids.push(bridgeWall, box(BRIDGE.x0 - .3, BRIDGE.x0, FAR, NORTH, G - 1, G + 2, hide), box(BRIDGE.x1, BRIDGE.x1 + .3, FAR, NORTH, G - 1, G + 2, hide));
   /* The Κάμπος begins over there: a road between two fences, a gate, three ricks, a first pole. The plain builds the same ones (land/far/gateway.js). The gate is shut until the plain is in the game;
      then it stands open, and the ground goes on behind it for whoever gets there before the next region does. */
+  await rest();
   const through = onward(); for (const p of gateway(through)) b.add(p.s, p.m === 'straw' ? mat.field : mat[p.m], { land: p.rail ? 'beyond' : 'across', at: pose(0, EARTH, 0), tint: p.tint, line: p.line });
   if (through) { ground(rect(BRIDGE.x0 - .5, BRIDGE.x1 + .5, -74, -66), PAVE, 'cobble', { sides: false, tint: '#f1dccb', land: 'across' }); wall(BRIDGE.x0 - 1.1, BRIDGE.x1 + 1.1, -74.3, -74); for (const x of [BRIDGE.x0 - 1.1, BRIDGE.x1 + .8]) wall(x, x + .3, -74, -66); } else wall(GATE_ROAD.x0 - .15, GATE_ROAD.x1 + .15, GATE_ROAD.z0 - .15, GATE_ROAD.z0 + .15);
   wall(BRIDGE.x0 - 1.05, BRIDGE.x0 - .75, -66, FAR); wall(BRIDGE.x1 + .75, BRIDGE.x1 + 1.05, -66, FAR); wall(BRIDGE.x0 - 1.05, BRIDGE.x0 - .3, FAR - .3, FAR); wall(BRIDGE.x1 + .3, BRIDGE.x1 + 1.05, FAR - .3, FAR);
 
   /* ---------- Boats ---------- */
+  await rest();
   for (const [x, z, turn, heel, tint] of [[5.5, 36.2, .5, .2, '#ffffff'], [14.5, 37.6, -.35, -.16, '#ffe9df'], [22, 35.4, 2.7, .18, '#ffffff']]) {
     for (const p of T.boat(tint, false)) b.add(p.s, mat[p.m], { at: pose(x, beachAt(x, z) - .04, z, turn, 1.15, 0, heel), tint: p.tint, line: p.line });
     solids.push(turned(x, z, 5.4, 1.9, turn, 0, beachAt(x, z) + .8, hide));
@@ -388,6 +402,7 @@ export function createRoom(game) {
   for (const [x, z, turn, size] of [[9.5, 33.4, .4, 1], [18.6, 34, 2, 1], [-7.6, 18.5, 1, .8], [-8.2, -22.5, 2.2, .9]]) { const y = beachAt(x, z) ?? G; put(T.nets(), x, y, z, turn, size); solids.push(turned(x, z, 1.7 * size, 1.2 * size, turn, y - .3, y + .36 * size, hide)); }
   /* Five more lie at anchor outside since yesterday. way: from there to a berth, late: the part of its way it sets off after the first. In the first one is Φανή, and the picture is hers
      (index.js): the others follow behind it. Two of them end at the quay of the village, their bows to it, beside the bench of the harbour master. */
+  await rest();
   const FLEET = [
     { way: [[-86, 24], [-20, 4.7]], late: 0, rest: .6, berth: 0 }, { way: [[-98, 20], [-62, 15], [-28, 10.6], [-15.7, 15.4]], late: .3, rest: 2.4, berth: Math.PI }, { way: [[-96, -20], [-24, -4.7]], late: .2, rest: -.8, berth: 0 },
     { way: [[-82, -33], [-13.6, -11.5]], late: .3, rest: 3.6, berth: Math.PI / 2 }, { way: [[-104, 14], [-62, 14.4], [-29, 11.4], [-15.8, 18.4]], late: .5, rest: 1.4, berth: Math.PI }
@@ -398,6 +413,7 @@ export function createRoom(game) {
     return { ...f, g, ink, legs, total };
   });
   /* As long as all of them lie still and he is far from them, they are one thing to draw and not five: at anchor, and later at home. */
+  await rest();
   const lying = [0, 1].map(home => { const k = batch(bake), g = new THREE.Group(); FLEET.forEach((f, i) => { const [x, z] = home ? f.way.at(-1) : f.way[0], m = pose(x, -.12, z, home ? f.berth : f.rest, 1.1); for (const p of T.boat(['#ffffff', '#ffe9df', '#fff3c8', '#ffffff', '#e8f0ff'][i])) k.add(p.s, mat[p.m], { at: m, tint: p.tint, lit: p.lit }); }); g.add(town.sift(k.build())); g.name = 'boats that lie'; g.visible = false; scene.add(g); return g; });
   /** How far along its way: [x, z]. */
   function along(f, d) {
@@ -414,6 +430,7 @@ export function createRoom(game) {
 
   /* ---------- Small things, each where somebody would have put it ---------- */
   /* Who wanted to go over the bridge yesterday evening has left his cart where he stood in the row, and over the wall of the grove hangs a bougainvillea. */
+  await rest();
   town.cart(11.5, -25.6, 1.3, 'jars'); town.cart(13.3, -20.6, 1.12, 'fish');
   town.place(town.green.bloom(2.2, 1.2, 9, true), 12.5, G + 1.5, -37.6, -Math.PI / 2);
   for (const [z, f] of [[-32, 'green'], [-32.7, '#e58a8a']]) { town.small(town.green.pot(f), 12.1, G, z, z, 1.5); solids.push(circle(12.1, z, .3, G, G + 1.1, hide)); }
@@ -446,16 +463,21 @@ export function createRoom(game) {
   for (let i = 0; i < 32; i++) { const a = (i + .5) / 32 * TAU, r = HEAD.r + .15; if (Math.cos(a) > .955) continue; solids.push(turned(HEAD.x + Math.cos(a) * r, HEAD.z + Math.sin(a) * r, .3, TAU * r / 32 + .1, -a, 0, 12, air)); }
 
   /* ---------- Where the village meets the water, and what lives in it ---------- */
+  await rest();
   const shore = createShore({ town, b, solids, mat, T, scene, measures: { G, WEST, PIER, HEAD, TOWER } }), life = createLife({ town, game, scene, solids, measures: { G, laneY } });
 
   /* ---------- Shade ---------- */
+  await rest();
   const shade = createShade(casts, { area: [-76, 50, -64, 50] });
+  await rest();
   town.build();
   /* every part of the still picture is asked before each frame whether it is in it at all (town.js) */
+  await rest();
   const still = whole.build(); still.name = 'still'; const lines = Object.entries(edges).map(([name, k]) => { const g = k.build(); g.name = `${name} edges`; return g; }); town.watch([still, ...lines, ...hill.trees]);
   /* the rails and the gate beyond the bridge are a hand thick: whoever is not near does not see them */
   const rails = new THREE.Group(); { const g = beyond.build(); g.name = 'beyond'; town.watch([g]); rails.add(g); }
   /* What is the plain's: all of it stands in two groups, which go where the plain itself is drawn. The first is what stands at the road, the second the bank, as long as the canal */
+  await rest();
   const yonder = [new THREE.Group(), new THREE.Group()]; { const g = across.build(), bank = new THREE.Group(), pole = thinned(slimAcross.build()); g.name = 'across'; pole.name = 'pole across';
     for (const m of [...g.children]) if (m.geometry.boundingSphere.radius > 40) bank.add(m);   /* the bank is 110 m long, and has a stone of its own */
     bank.name = 'bank across'; town.watch([g, bank]); yonder[0].add(rails, g, pole, wireAcross); yonder[1].add(bank); yonder[0].name = 'the road of the plain'; yonder[1].name = 'the bank of the plain'; scene.add(...yonder); }

@@ -4,6 +4,7 @@
    shift(from, to)      { x, y, z }: what is added to a point of the scene `from` to have the same point in the scene `to`. A scene says where
                         it stands: scene.userData.offset (land/country.js writes it). Without one it stands at 0, 0, 0
    gap(area, x, z)      metres from here to a piece of ground { x, z, w, d } or { x, z, r }
+   slices(breathe) → rest()      for whoever builds a place: `await rest()` between two steps, and he who plays next door meanwhile does not feel it
    createStove({ renderer, camera, breathe }) → {
      heat(scene) → Promise     every shader, picture and shape of it goes to the graphics card, a few milliseconds in each frame, so that the
                                first look at it costs no more than any other
@@ -119,6 +120,13 @@ export function createStove({ renderer, camera, breathe, now = () => performance
       for (const kind of ['geometries', 'materials', 'textures']) for (const x of mine[kind]) if (!used.some(u => u[kind].has(x))) x.dispose();
     }
   };
+}
+
+/** For whoever builds a place: a place is half a second of work, and he still plays next door. → rest(), to be waited for between two steps: when they have taken longer than a slice it gives the
+    frame back. breathe: game.breathe. Without it (a test) nobody waits, and behind the curtain it is over at once. */
+export function slices(breathe, now = () => performance.now()) {
+  let from = now();
+  return async () => { if (breathe && now() - from > SLICE) { await breathe(); from = now(); } };
 }
 
 /* ---------- Beside: the next place, itself, near a passage ---------- */

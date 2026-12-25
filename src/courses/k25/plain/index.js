@@ -49,6 +49,7 @@
      sides(west, east, round)                        → a function for people(): where grandma stands beside a drawing, on the side where he is. round: the corners from west to east, so that she never walks across it
      views                                           pictures that more than one needs: driver, at his window, wherever the train stands
      pause(secs)                                     so many seconds of the game */
+import { slices } from '../../../game/next.js';
 import { detail, trial } from '../../../engine/pace.js';
 import { fades } from '../../../engine/batch.js';
 import { createWalks } from '../../../game/walks.js';
@@ -92,8 +93,9 @@ const lies = (w, h) => w > h && h < 480, lower = ({ at, ...shot }, by) => (w, h)
 /* ditch: far in the west the rails go over the water on bare beams, and on to the Mountain. There nobody walks */
 const VIEWS = { ditch: lower({ from: { x: -90, y: 4.2, z: 12 }, at: { x: -103, y: 2.2, z: 2 }, across: 12 }, 1), train: lower({ from: { x: 34.5, y: 6.4, z: 33 }, at: { x: 17.5, y: 2.9, z: 3 }, across: 22 }, 2), light: lower({ from: { x: 29.4, y: 3.6, z: 10 }, at: { x: 25.2, y: 5, z: 5.4 }, across: 5 }, 1) };
 
-export function createPlace(game) {
-  const { mem, shared } = game, h = game.hero, keep = () => game.keep(), room = createRoom(game), { scene, world, points: P } = room, spots = [], ui = document.getElementById('ui');
+export async function createPlace(game) {
+  const rest = slices(game.breathe);
+  const { mem, shared } = game, h = game.hero, keep = () => game.keep(), room = await createRoom(game), { scene, world, points: P } = room, spots = [], ui = document.getElementById('ui');
   const did = (key, value = true) => { mem[key] = value; keep(); }, open = () => OPEN.includes('k25/mountain'), SOFAR = ENDS['k25/plain'];
 
   room.train.STANDS.west = -150;   /* where it goes with him as long as the Mountain is not open: he is asleep long before */
@@ -102,7 +104,9 @@ export function createPlace(game) {
   /* ---------- People ---------- */
   const person_ = (id, at) => { const { look, ...o } = LOOKS[id]; return game.actor({ id, ...o, model: person(look), ...at, give: .1 }); };
   room.heard = (what, { x, z }) => game.sound(HEARD[what] ?? what, { x, z });
+  await rest();
   const farm = createFarm({ game, room, speaks: () => speaker });
+  await rest();
   const riders = room.train.riders ?? {}, WHO = { granny: game.actor({ ...role('granny'), ...P.granny.bridge, give: .2 }), lena: mem.atSwitch && mem.sheets?.lena ? null : person_('lena', P.lena.platform), marina: mem.sheets?.marina ? null : person_('marina', P.marina), tasos: mem.loaded ? null : person_('tasos', P.tasos.ramp),
     driver: room.train.driver ?? null, carter: P.carter ? person_('carter', P.carter) : null, ...farm.who, man: riders.man ?? null, lady: riders.lady ?? null }, granny = WHO.granny;
   /** Whoever looks out of the train, wherever it stands: seen from the road. */
@@ -309,7 +313,9 @@ export function createPlace(game) {
       if (still) leave.board();
     }
   };
-  const S = { road, entry: createEntry(ctx), wire: createWire(ctx), exit: createExit(ctx), switch: createSwitch(ctx), silo: createSilo(ctx), leave };
+  const S = { road };
+  for (const [name, make] of Object.entries({ entry: createEntry, wire: createWire, exit: createExit, switch: createSwitch, silo: createSilo })) { await rest(); S[name] = make(ctx); }   /* each plans its own drawing, and that is a frame's work by itself */
+  S.leave = leave; await rest();
   for (const s of Object.values(S)) spots.push(...(s.spots ?? []).map(quietly));
   let id = turn(mem);   /* the station that has its turn */
   const load = (sounds = true) => { for (const s of Object.values(S)) s.load?.(); room.train.put(standing(mem)); room.signal('in', !!mem.entered); room.signal('out', !!(mem.red ? mem.out : mem.sent)); room.lamp('silo', true); room.lamp('mountain', !!mem.lamp); room.mills(!!shared.lit?.mills);
