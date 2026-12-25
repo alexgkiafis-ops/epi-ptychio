@@ -109,8 +109,7 @@ export function createPlace(game) {
   const person_ = (id, at) => { const { look, ...o } = LOOKS[id]; return game.actor({ id, ...o, model: person(look), ...at, give: .1 }); };
   room.heard = (what, { x, z }) => game.sound(HEARD[what] ?? what, { x, z });
   const WHO = { granny: game.actor({ ...role('granny'), ...P.granny.station, give: .2 }), driver: person_('driver', P.driver?.platform ?? P.arrive), despo: person_('despo', P.despo.ravine ?? P.despo), stavros: person_('stavros', P.stavros.down ?? P.stavros), mitsos: person_('mitsos', P.mitsos.deck ?? P.mitsos), eleftheria: person_('eleftheria', P.bench ?? P.eleftheria?.deck) }, granny = WHO.granny;
-  for (const { id, actor } of room.folk ?? []) WHO[id] = actor;
-  if (room.folk) room.folk.say = id => says(id, mem);
+  for (const { id, actor } of room.folk ?? []) WHO[id] = actor;   /* those who work here (life.js) */
   const walks = createWalks(game, { world, talks: () => WHO[speaker] ?? null });
 
   /* ---------- Talk: one after the other ---------- */
@@ -308,7 +307,7 @@ export function createPlace(game) {
   function dress() {
     const { cart, sacks, bridge, open: over, hold, ground, closed, row: hangs, lamps } = stands(mem);
     room.cart?.put?.(cart); room.sacks?.put?.(sacks); room.bridge?.put?.(bridge, { now: true }); room.bridge?.open?.(over); room.crane?.hold?.(hold); room.ground?.put?.(ground); if (closed) room.ground?.close?.({ now: true });
-    room.rope?.put?.(hangs); room.rope?.door?.(!!mem.both); for (const [name, yes] of Object.entries(lamps)) room.lamp?.(name, yes);
+    room.rope?.put?.(hangs); room.rope?.door?.(!!mem.both); room.folk?.after?.(over, { now: true }); for (const [name, yes] of Object.entries(lamps)) room.lamp?.(name, yes);
     for (const [layer, plays] of [['hoist', mem.cart], ['shafts', mem.step], ['lift', mem.step > 2], ['cable', mem.both]]) game.audio.layer(layer, plays ? 1 : 0, .05);
   }
   /** What the rest of the country sees of it: the cabins of the next mountain, the quarry far away. */
@@ -366,10 +365,10 @@ export function createPlace(game) {
     const text = who === 'granny' ? last?.hint : says(who, mem); if (text) tell(who, text);
   }
   const up = () => carried.has('stavros');   /* he sits on the stone, over the water: one calls to him from the edge */
-  for (const who of Object.keys(WHO)) spots.push(rested(WHO[who].spot({ id: who, do: () => speak(who), when: () => WHO[who].model.root.visible && !(who === 'stavros' && up()) })));
+  for (const who of Object.keys(WHO)) spots.push(rested({ ...room.folk?.find(f => f.id === who)?.spot ?? WHO[who].spot({}), id: who, do: () => speak(who), when: () => WHO[who].model.root.visible && !(who === 'stavros' && up()) }));
   if (P.edge) spots.push(rested({ id: 'stavros-up', x: P.edge.x, z: P.edge.z, w: 1.6, d: 2, reach: 1.8, verb: 'Μίλα', title: WHO.stavros.name, when: up, do: () => speak('stavros') }));
   const look = (what, p, verb, title, text, o = {}) => p && spots.push(rested({ id: what, x: p.x, y: p.y, z: p.z, w: .5, d: .5, reach: 1.6, verb, title, do: () => tell(null, typeof text === 'function' ? text() : text), ...o }));
-  look('clock', P.clock, 'Κοίτα', 'Ρολόι', L.LOOKS.clock); (P.lamps ?? []).forEach((p, i) => look(`lamp-${i}`, p, 'Κοίτα', 'Φανάρι', L.LOOKS.lantern, { reach: 1.3 }));
+  look('clock', P.clock, 'Κοίτα', 'Ρολόι', L.LOOKS.clock); (room.lanterns ?? []).forEach((p, i) => look(`lantern-${i}`, { x: p.x, z: p.z },  'Κοίτα', 'Φανάρι', L.LOOKS.lantern, { reach: 1.3 }));
   look('handcar', P.handcar, 'Κοίτα', 'Βαγονάκι', L.LOOKS.handcar, { reach: 2 }); look('crates', P.crates, 'Κοίτα', 'Κασόνια', L.LOOKS.crates); look('mirrors', P.mirrors, 'Διάβασε', 'Χαρτί στην πόρτα', L.LOOKS.mirrors); look('up', P.upDoor, 'Κοίτα', 'Πόρτα', L.LOOKS.up);
   look('ravine', P.edge, 'Κοίτα', 'Χαράδρα', L.LOOKS.ravine, { reach: 2.2, when: () => (mem.letter ?? 0) > 1 && (mem.step ?? 0) < 3 && !up() }); look('crank', P.crank, 'Γύρνα', 'Μανιβέλα', L.BARRIERS.crank);
   look('crane', P.lever, 'Κοίτα', 'Γερανός', L.LOOKS.crane, { when: () => (mem.ground ?? 0) < 4 }); look('board', P.board, 'Κοίτα', 'Πίνακας του γερανού', L.LOOKS.board, { when: () => (mem.ground ?? 0) < 4 });
