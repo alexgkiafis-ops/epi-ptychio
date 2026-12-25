@@ -28,8 +28,8 @@
                    the second time grandma after her: T.help.second, or T.help.line if the line it is about is the other one; from the third time on T.help.third. mem.tries counts every pull
                    Then the bridge that is right already stands again: room.bridge.put(BUILT[mem.step]), as soon as nobody looks at it any more (after what is said)
                    Row 'atLeast' is right all but one line: she says both her lines, changes it herself (v.fix), and it goes on as if he had written it
-     right         keepText(mem, 'rules', B.text()) and did('step', mem.step + 1) as soon as it stands. pairs: his own hook comes down with the third a: await room.crane.down(), ctx.hops('stavros', …) off the stone,
-                   T.done. middle: T.done. pieces: room.bridge.open(true), await room.cart.go('over') with views.gap, T.done, and the page of the notebook (notebook.js, if it is there)
+     right         keepText(mem, 'rules', B.text()) and did('step', mem.step + 1) as soon as it stands. pairs: his own hook comes down with the third a: await room.crane.down(). With mem.step 1 he gets off it and walks to the bank (the
+                   frame). T.done. middle: T.done. pieces: room.bridge.open(true), await room.cart.go('over') with views.gap, T.done, and the page of the notebook (notebook.js, if it is there)
      goal          GOAL.crane(mem, { asks, away, builds, mark }): asks: which line wants him: 'rule': the open line of S (in the first step the one that is to have an S in it), 'end': the other kind (ε in the first step, D, Y),
                    null: nothing is empty and nothing is to blame, the lever. away: he is not at the board and has not written anything in this step. mark: B.where(line)
      people        despo P.despo.board and stavros P.stavros.bank are the frame's. granny: P.granny.board

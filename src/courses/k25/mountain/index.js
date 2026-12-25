@@ -343,7 +343,7 @@ export function createPlace(game) {
       if (p === STONE) { if (now || !room.crane?.seat) continue; posts[who] = p; hops(who, room.crane.seat, { sits: 'sit', now: true }); continue; }   /* when a place opens everybody is put on its floor once: he goes up in the frame after that */
       posts[who] = p; const sits = () => { a.seat(p.seat ?? null); a.pose(p.seat ? 'sit' : 'idle'); };
       if (now) { stand(who); a.place(p.x, p.z, p.yaw ?? 0, p.y); sits(); }
-      else if (carried.has(who)) hops(who, P[who]?.down ?? p).then(() => walks.send(a, p, { way: p.way, then: sits }));   /* down from the stone, and then on his own feet */
+      else if (carried.has(who)) hops(who, P[who]?.down ?? p).then(() => a.walk(p.x, p.z, { y: p.y, yaw: p.yaw, through: true })).then(sits);   /* off his stone, and down over the others: for everybody else the bridge is still shut */
       else { a.seat(null); a.pose('idle'); walks.send(a, p, { way: p.way, then: sits }); }
     }
   }
