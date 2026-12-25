@@ -12,7 +12,7 @@ globalThis.document ??= { createElement: blank };
 globalThis.WebSocketPair = class { constructor() { this[0] = {}; this[1] = { early: [], send(t) { this.early.push(t); } }; } }; globalThis.WebSocketRequestResponsePair = class { constructor(a, b) { Object.assign(this, { a, b }); } };
 const THREE = await import('three');
 const { default: door, Room } = await import('../online/room.js'), { ACT, DOING, EVERY, createLine, pack, unpack, where } = await import('../src/online/line.js'), { LATE, between, createOthers } = await import('../src/online/others.js');
-const { ACTS, MOVES } = await import('../src/player/moves.js'), { act, drive, motor } = await import('../src/player/motor.js'), { STYLES, choices, styleOf, swatches } = await import('../src/player/plumage.js');
+const { ACTS, MOVES } = await import('../src/player/moves.js'), { DASH, HEIGHT, RUN, act, drive, motor } = await import('../src/player/motor.js'), { STYLES, choices, styleOf, swatches } = await import('../src/player/plumage.js');
 const { PLACES } = await import('../src/game/places.js'), { box } = await import('../src/engine/physics.js');
 
 /* ---------- The room without Cloudflare ---------- */
@@ -210,8 +210,9 @@ test('nobody stands before the lens or in a scene, and a weak computer draws the
 });
 
 /** Two who both play, 50 ms of wire each way: he runs from 0, 0 for secs, and then stands. She stands at 3, aside. free: can she be pushed? stands: her game stands still (the menu).
-    → what happened, 60 times a second: { he, she: where they are, sees: where he sees her, act: how, feels: her own act } */
-function meets(secs, { world = flat, free = true, stands = false, place = {}, aside = 0, dir = { x: 1, z: 0 }, after = 1.5, dash = false, bang = () => {}, wire = () => 100 } = {}) {
+    hers(i, m): where she wants to go. pause: from then to then, in s, he has the menu open.
+    → what happened, 60 times a second: { he, she: where they are, sees: where he sees her, act: how, feels: her own act, firm: does she stop him } */
+function meets(secs, { world = flat, free = true, stands = false, place = {}, aside = 0, dir = { x: 1, z: 0 }, after = 1.5, dash = false, bang = () => {}, wire = () => 100, hers = () => still, pause = [9e9, 9e9] } = {}) {
   let t = 1e4; const room = fresh(), post = [], log = [];
   const player = (x, z, style) => {
     const g = guest(room), p = { g, m: motor(x, z, Math.PI / 2), others: createOthers({ now: () => t, bang }), sent: 0, free: 0 }; p.others.hear(['you', g.ws.kept.id]); p.others.enter({ scene: new THREE.Scene(), world, ...place });
@@ -223,8 +224,8 @@ function meets(secs, { world = flat, free = true, stands = false, place = {}, as
   const step = (p, want, free) => { want = { ...want, dash: dash && p === he }; free &&= !p.m.doing; drive(p.m, world, want, 1 / 60, p.others.meet(p.m, want, 1 / 60, free)); p.m.events.length = 0; }, look = p => p.others.show(1 / 60, { x: p.m.body.x, y: p.m.body.y, z: p.m.body.z }, { eye: { x: 0, y: 9, z: 20 } });
   for (let i = 0; i < (secs + after) * 60 + 40; i++) {
     t += 1000 / 60; for (const due of post.filter(o => o[0] <= t)) { post.splice(post.indexOf(due), 1); due[1](); }
-    step(he, i < 40 || i > secs * 60 + 40 ? still : dir, true); if (!stands) step(she, still, free); look(he); look(she); he.tell(!he.m.doing); she.tell(free && !she.m.doing, stands);
-    const v = [...he.others.all.values()][0]; log.push({ he: [he.m.body.x, he.m.body.z], she: [she.m.body.x, she.m.body.z], sees: v?.s && [v.s.x, v.s.z], act: v?.m.act, feels: she.m.act, pushes: !!he.others.push.whom && !he.others.push.leaves && !he.others.push.hard, high: [she.m.body.y, v?.s?.y ?? 0], does: [she.m.doing?.name, v?.m.doing?.name], part: v?.m.doing?.part });
+    const menu = i / 60 > pause[0] && i / 60 < pause[1]; if (!menu) step(he, i < 40 || i > secs * 60 + 40 ? still : dir, true); if (!stands) step(she, hers(i, she.m), free); look(he); look(she); he.tell(!he.m.doing, menu); she.tell(free && !she.m.doing, stands);
+    const v = [...he.others.all.values()][0]; log.push({ he: [he.m.body.x, he.m.body.z], she: [she.m.body.x, she.m.body.z], sees: v?.s && [v.s.x, v.s.z], act: v?.m.act, feels: she.m.act, pushes: !!he.others.push.whom && !he.others.push.leaves && !he.others.push.hard, high: [she.m.body.y, v?.s?.y ?? 0], does: [she.m.doing?.name, v?.m.doing?.name], part: v?.m.doing?.part, firm: !!v?.firm });
   }
   return log;
 }
@@ -251,6 +252,60 @@ test('whoever runs into her with all his might knocks her over, once, at the sam
   const land = log.slice(hit).findIndex(l => l.high[1] < .01) + hit; assert.ok(Math.abs(log[hit + 50].sees[0] - end.she[0]) < .25, `she lies ${(log[hit + 50].sees[0] - end.she[0]).toFixed(2)} m from where she really is`); assert.deepEqual([...new Set(log.slice(hit).map(l => l.part).filter(p => p !== undefined))], [0, 1, 2, 3, 4], 'flies, sits, sees stars, gets up'); assert.ok(land - hit < 30);
   assert.deepEqual(end.does, [undefined, undefined], 'and is on her feet again'); assert.ok(log.filter((l, i) => i && l.does[0] === 'hurt' && log[i - 1].does[0] !== 'hurt').length === 1, 'not twice');
   assert.ok(meets(1.2, { dash: true, free: false }).every(l => l.she[0] === 3 && !l.does[1]), 'nobody is knocked away from a machine');
+});
+test('whoever has been knocked over gets up and runs off with his legs, where he really is, and nobody walks through him (the user, 25/12/2026: «moving without walk animation … I may even phase through them»)', () => {
+  for (const [slow, dir] of [[40, 1], [100, -1], [180, 1]]) {
+    const log = meets(1.6, { dash: true, aside: -dir * (.35 + slow / 260), after: 6, wire: () => slow, hers: i => i < 40 ? still : i < 90 ? { x: 0, z: dir } : { x: Math.sin(i / 50), z: dir * Math.cos(i / 50) } });   /* she runs when he hits her, and as soon as she is up again */
+    const hit = log.findIndex(l => l.does[1] === 'hurt'), rises = log.findIndex((l, i) => i > hit + 30 && l.does[0] === 'hurt' && !log[i + 1].does[0]), late = Math.round((slow * 1 + 200) / 1000 * 60), then = log.slice(rises + late + 40, -late);
+    assert.ok(hit > 0 && rises > 0 && then.length > 120); assert.deepEqual([...new Set(then.map(l => l.act))], ['run'], `${slow} ms of wire`); assert.ok(then.every(l => l.firm), 'she is solid again');
+    const off = Math.max(...then.map((l, i) => Math.min(...log.slice(rises + 40 + i - 14, rises + late + 40 + i + 1).map(o => Math.hypot(o.she[0] - l.sees[0], o.she[1] - l.sees[1]))))); assert.ok(off < .06, `${(off * 100).toFixed(1)} cm beside her way`);
+  }
+});
+test('whoever ran when he was hit lies at the same spot in both games, and does not slide there while he sits', () => {
+  for (const z of [1, -1]) {
+    const log = meets(2.2, { dash: true, aside: -z * .7, after: 3, hers: i => i < 40 || i > 75 ? still : { x: 0, z } }), hit = log.findIndex(l => l.does[1] === 'hurt'), end = log.at(-1), down = log.slice(hit + 45, hit + 110);
+    assert.ok(hit > 0 && log.some(l => l.does[0] === 'hurt'), 'he has hit her, and she knows'); const slid = Math.max(...down.map(l => Math.hypot(l.sees[0] - end.sees[0], l.sees[1] - end.sees[1]))); assert.ok(slid < .3, `she slides ${slid.toFixed(2)} m`); assert.ok(Math.hypot(end.she[0] - end.sees[0], end.she[1] - end.sees[1]) < .02);
+  }
+});
+test('over an edge he comes down where the other sees it too, and a knock takes nobody where he could not get by himself: no faster than he sprints, no higher than he jumps', () => {
+  const edge = { solids: [box(-30, 4.4, -9, 9, -3, 0)], floor: -3 }, log = meets(1.6, { world: edge, dash: true, after: 4 }), end = log.at(-1), hit = log.findIndex(l => l.does[1] === 'hurt'); assert.ok(end.high[0] < -2.9 && end.high[1] < -2.9, 'three metres down, in both');
+  assert.ok(Math.hypot(end.she[0] - end.sees[0], end.she[1] - end.sees[1]) < .02 && Math.abs(log[hit + 58].sees[0] - end.sees[0]) < .15, `she lies at ${end.she[0].toFixed(1)}, and he has seen her come down at ${log[hit + 58].sees[0].toFixed(1)}`);
+  for (const dir of [1, -1]) for (const world of [edge, flat]) {
+    const all = meets(2, { world, dash: true, aside: -dir * .7, after: 3, hers: (i, m) => ({ x: 0, z: i > 40 && i < 80 ? dir : 0, jump: m.body.grounded && i > 45 }) }), fast = Math.max(...all.slice(1).map((l, i) => l.does[0] === 'hurt' ? Math.hypot(l.she[0] - all[i].she[0], l.she[1] - all[i].she[1]) * 60 : 0));
+    assert.ok(all.some(l => l.does[0] === 'hurt')); assert.ok(fast < RUN * DASH * 1.04, `${fast.toFixed(1)} m/s`); assert.ok(Math.max(...all.map(l => l.high[0])) < HEIGHT + .02, 'and she was jumping when it happened');
+  }
+});
+test('whoever walks away after he has been pushed is not drawn back, also when he stands again', () => {
+  for (const [from, secs] of [[100, .2], [106, .45], [112, .45]]) { const log = meets(1, { after: 3, hers: i => i > from && i < from + secs * 60 ? { x: 0, z: 1 } : still }), at = log[Math.round(from + secs * 60) + 12].she, end = log.at(-1).she; assert.ok(Math.hypot(end[0] - at[0], end[1] - at[1]) < .12, `${Math.hypot(end[0] - at[0], end[1] - at[1]).toFixed(2)} m, and nobody touched her`); }
+});
+test('whose line falls silent stays on what he runs over, although it is not there in this world, and does not hang in the air with his stars', () => {
+  const last = (words, secs) => { let t = 1000; const others = createOthers({ now: () => t }); others.enter({ scene: new THREE.Scene(), world: flat }); others.hear(['in', 1, 1]); for (let i = 0; i < 30; i++) { t += 100; const w = words(i); others.hear([1, t, ...w]); others.show(.1, { x: 0, y: 0, z: 9 }, { eye: { x: 0, y: 5, z: 12 } }); } for (let i = 0; i < secs * 20; i++) { t += 50; others.show(.05, { x: 0, y: 0, z: 9 }, { eye: { x: 0, y: 5, z: 12 } }); } return others.all.get(1); };
+  const over = last(i => [i * 40, 400, 0, 157, 1, 0, 16], 5); assert.ok(over.s.y > 3.99 && over.m.act === 'idle', 'on his bridge'); const jumps = last(i => [i * 40, i > 27 ? 45 : 0, 0, 157, i > 27 ? 2 : 1, 0, 16], 5); assert.ok(jumps.s.y < .01, 'down again');
+  const lies = last(i => [0, i > 27 ? 35 : 0, 0, 157, 2, i > 27 ? DOING.indexOf('hurt') * 8 + 1 : 0, 0], 30); assert.ok(lies.s.y < .01 && !lies.m.doing, 'on his feet');
+});
+test('an old page, which says where it has hit him and not where he will lie, throws him as before', () => {
+  const { others, seen } = crowd({}, [7, -.7, 0]); others.hear(['you', 1]); seen(); const m = motor(0, 0); others.meet(m, { ...still }, 1 / 60); others.hear([7, 3000, -70, 0, 0, 157, 1, 0, 24, 1, 4, 0]); others.meet(m, { ...still }, 1 / 60); assert.ok(m.body.vx > 5 && Math.abs(m.body.vz) < .1);
+});
+test('no knock is lost when two words come in one breath, and none strikes him later, when he was busy', () => {
+  const word = (t, hard) => [7, t, -60, 0, 0, 157, 1, 0, 16 + 8 * hard, ...hard ? [1, 250, 0] : []], strikes = (free, again) => { const { others, seen } = crowd({}, [7, -2, 0]); others.hear(['you', 1]); seen(); const m = motor(0, 0); others.meet(m, { ...still }, 1 / 60); others.hear(word(3000, 1)); others.hear(word(3040, 0)); others.meet(m, { ...still }, 1 / 60, free); if (again) others.meet(m, { ...still }, 1 / 60, true); return m; };
+  const m = strikes(true); assert.equal(m.doing?.name, 'hurt'); assert.ok(m.body.vx > 4 && Math.abs(m.body.vz) < .01, 'to where the other sees him lie'); assert.equal(strikes(false, true).doing, null);
+});
+test('two who both press into one corner do not throw each other through the wall, and nobody is taken along by somebody who only runs past', () => {
+  const corner = { solids: [box(2, 2.4, -9, 2.4, 0, 3), box(-9, 2.4, 2, 2.4, 0, 3)], floor: 0 }, { others, me, seen } = crowd({ world: corner }, [1, 1.66, 1.66]), m = motor(0, 0), into = { x: .707, z: .707 }; let far = 0;
+  for (let i = 0; i < 240; i++) { seen({}, i % 3 ? 0 : 1); const want = { ...into }; drive(m, corner, want, 1 / 60, others.meet(m, want, 1 / 60)); m.events.length = 0; Object.assign(me, { x: m.body.x, z: m.body.z }); far = Math.max(far, m.body.x, m.body.z); } assert.ok(far < 1.7, `${far.toFixed(2)}, and the wall is at 2`);
+  let t = 1000; const by = createOthers({ now: () => t }), he = motor(0, 0); by.enter({ scene: new THREE.Scene(), world: flat }); by.hear(['in', 1, 1]);
+  for (let i = 0; i < 300; i++) { t += 1000 / 60; if (i % 8 === 0) by.hear([1, Math.round(t), Math.round(-600 + i * 7.6), 0, 0, 157, 1, 0, 16]); const want = { ...still }; drive(he, flat, want, 1 / 60, by.meet(he, want, 1 / 60)); by.show(1 / 60, { x: he.body.x, y: 0, z: 0 }, { eye: { x: 0, y: 5, z: 12 } }); } assert.ok(Math.abs(he.body.x) < .01, `he has been taken ${he.body.x.toFixed(2)} m along`);
+});
+test('with his menu open he pushes nobody: she goes on in his picture, and what he did before is forgotten', () => {
+  const log = meets(6, { pause: [1.5, 4], after: .1, hers: i => i / 60 > 1.7 ? { x: 0, z: 1 } : still }), at = s => log[Math.round(s * 60)]; assert.ok(at(1.45).act === 'reel', 'he pushes her'); assert.ok(at(2.8).act === 'run' && Math.hypot(at(2.8).sees[0] - at(2.8 - .35).she[0], at(2.8).sees[1] - at(2.8 - .35).she[1]) < .3, 'she has walked away'); assert.ok(at(4.3).act === 'run');
+});
+test('a line that stops for a moment: his legs do not run on the spot, and then he runs there and does not hop', () => {
+  let t = 1000; const others = createOthers({ now: () => t }), log = []; others.enter({ scene: new THREE.Scene(), world: flat }); others.hear(['in', 1, 1]); const kept = [];
+  for (let i = 0; i < 300; i++) {
+    t += 1000 / 60; if (i % 8 === 0) kept.push([1, Math.round(t), Math.round(i * 7.6), 0, 0, 157, 1, 0, 16]); if (i < 120 || i > 165) for (const a of kept.splice(0)) others.hear(a);   /* three quarters of a second without a word */
+    others.show(1 / 60, { x: 0, y: 0, z: 9 }, { eye: { x: 0, y: 5, z: 12 } }); const v = others.all.get(1); log.push([v.s?.x ?? 0, v.m.act]);
+  }
+  const step = Math.max(...log.slice(60).map(([x], i) => x - log[59 + i][0])); assert.ok(step < .25, `${step.toFixed(2)} m in one picture`); assert.ok(log.slice(150, 164).every(l => l[1] === 'idle'), 'he waits'); assert.equal(log[175][1], 'run'); assert.ok(Math.abs(log.at(-1)[0] - (299 - 12 - 4) * .076) < .5, 'and is where he is');
 });
 test('whoever cannot be pushed is in nobody\'s way: the menu, a machine, and a wall behind him only for a moment', () => {
   const plain = meets(1.6, { free: false, stands: true }).at(-1).he[0]; assert.ok(plain > 6.8, 'her menu is open: he does not even slow down'); const busy = meets(1.6, { free: false }); assert.ok(Math.abs(busy.at(-1).he[0] - plain) < .05, 'she is busy with a machine'); assert.ok(busy.every(l => l.she[0] === 3));

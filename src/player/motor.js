@@ -27,11 +27,12 @@ export { phase } from './moves.js';
 /** Speeds that match the animation, so the feet do not skate. */
 export const RUN = 6.4 * PIGEON_SCALE;
 /** Whoever is in a hurry (want.dash) is so many times as fast, a moment later. */
-const DASH = 1.7;
+export const DASH = 1.7;
 export const HEIGHT = .95 * PIGEON_SCALE, AIR = .5;
 export const GRAVITY = 8 * HEIGHT / AIR ** 2, LIFT = GRAVITY * AIR / 2;
 
-const GRIP = 45, AIR_GRIP = 16, SLIP_GRIP = 22, SLIP = 5.4;
+export const GRIP = 45;   /* m/s² with which the feet hold on */
+const AIR_GRIP = 16, SLIP_GRIP = 22, SLIP = 5.4;
 const LATE = .1;    /* a jump still counts this long after leaving an edge */
 const EARLY = .13;  /* and this long before landing */
 const LAND = .19;
