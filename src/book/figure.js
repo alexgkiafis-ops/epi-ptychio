@@ -75,6 +75,9 @@ export const cut = list => `<p class="tape${list.reduce((n, [, w]) => n + boxed(
 export const tape = (cells, head = -1, q = '', turing = true) => `<p class="tape${turing ? ' turing' : ''}${cells.length > 8 ? ' many' : ''}">${cells.map((c, i) => `<b${i === head ? ` class="at"${q ? ` data-q="${safe(raised(signOf(q)))}"` : ''}` : c === '⊔' ? ' class="blank"' : ''}>${maths(c)}</b>`).join('')}</p>`;
 export const pile = list => `<ol class="stack">${list.length ? list.map(c => `<li>${maths(c)}</li>`).join('') : '<li class="none">άδεια</li>'}</ol>`;
 
+/** Has it a state that says yes? Else all it can do is stop. */
+export const saysYes = m => m.halts.some(h => /^(yes|y|ναι)$/i.test(h));
+
 /* ---------- All of them ---------- */
 export const chips = (b, yes, no) => ['in', 'out'].map(k => { const w = fields(b, k).flatMap(listed); return w.length ? `<p class="words ${k === 'in' ? 'yes' : 'no'}"><b>${k === 'in' ? yes : no}</b> ${w.map(x => `<span class="signs">${maths(word(x))}</span>`).join(' ')}</p>` : ''; }).join('');
 const stage = (html, more = '') => html ? `<div class="stage${more}">${html}</div>` : '', runs = b => fields(b, 'run').flatMap(listed), cellsOf = t => t.trim().split(/\s+/), rows = b => b.raw.filter(l => l.text.trim());
@@ -89,9 +92,9 @@ const KIND = {
     return `${stage(movesOfStack(d))}${chips(b, 'Δέχεται', 'Δεν δέχεται')}${runs(b).map(w => { const r = runP(m, w); return stage(`<table class="moves run-of"><caption>Με τη λέξη ${signs(word(w))} ${verdict(!!r.ok)}</caption><thead><tr><th scope="col">Κατάσταση</th><th scope="col">Μένει</th><th scope="col">Στοίβα</th><th scope="col">Κίνηση</th></tr></thead><tbody>${r.trace.map(t => `<tr><td>${maths(q(t.state))}</td><td>${maths(word(t.left))}</td><td>${maths(word(t.stack))}</td><td>${t.move === null ? '' : t.move + 1}</td></tr>`).join('')}</tbody></table>`); }).join('')}`;
   },
   turing(b, d) {
-    const m = d.machine, q = id => d.names[id] ?? signOf(id), says = d.notes.some(Boolean);
+    const m = d.machine, q = id => d.names[id] ?? signOf(id), says = d.notes.some(Boolean), answers = saysYes(m);   /* with H = {h} it says nothing, it only stops */
     const table = d.text ? `<div class="formula diagram">${d.text.split('\n').map(l => `<span>${formula(l)}</span>`).join('')}</div>` : stage(`<div class="holds"><table class="moves of-tape"><thead><tr><th scope="col">q</th><th scope="col">σ</th><th scope="col">δ(q, σ)</th>${says ? '<th scope="col">Τι κάνει</th>' : ''}</tr></thead><tbody>${m.moves.map(([p, a, r, x], i) => `<tr data-move="${i}"><td>${maths(q(p))}</td><td>${maths(a)}</td><td>${maths(`(${q(r)}, ${x})`)}</td>${says ? `<td class="does">${maths(d.notes[i])}</td>` : ''}</tr>`).join('')}</tbody></table><p class="who">${maths(`Αρχική ${q(m.start)}. Σταματάει στην ${m.halts.map(q).join(' ή στην ')}.`)}</p></div>`);
-    return `${table}${chips(b, 'Λέει ναι', 'Δεν λέει ναι')}${runs(b).map(w => { const r = runT(m, w, { limit: 400, trace: true }), t = r.trace ?? [], short = t.length > 14 ? [...t.slice(0, 9), null, t.at(-1)] : t; return chain(short.map(c => c ? shown({ ...c, state: q(c.state) }) : '…'), '⊢') + (r.end === 'loop' ? '<p class="who">Και έτσι συνεχίζει για πάντα.</p>' : ''); }).join('')}`;
+    return `${table}${chips(b, ...answers ? ['Λέει ναι', 'Δεν λέει ναι'] : ['Σταματάει', 'Δεν σταματάει'])}${runs(b).map(w => { const r = runT(m, w, { limit: 400, trace: true }), t = r.trace ?? [], short = t.length > 14 ? [...t.slice(0, 9), null, t.at(-1)] : t; return chain(short.map(c => c ? shown({ ...c, state: q(c.state) }) : '…'), '⊢') + (r.end === 'loop' ? '<p class="who">Και έτσι συνεχίζει για πάντα.</p>' : ''); }).join('')}`;
   },
   grammar: (b, d) => `${stage(rulesOf(d.grammar, d.notes))}${chips(b, 'Βγάζει', 'Δεν βγάζει')}`,
   derivation(b, d, refs) { const own = field(b, 'steps'), g = grammarOf(b, refs); return own ? chain(whole(own).split(/⇒|=>/).map(s => s.trim()), '⇒') : derived(derivation(g, listed(field(b, 'word'))[0] ?? '') ?? []); },

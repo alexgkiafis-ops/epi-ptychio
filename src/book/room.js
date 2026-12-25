@@ -116,7 +116,15 @@ function settle(lists, pair) {
 
 export function room({ states, arrows, wait = [], stubs = [], start = null, free = false, clear = 2.1, sides = [1, -1] }) {
   const all = [...arrows, ...wait], loops = new Set(all.filter(a => a.from === a.to).map(a => a.from)), way = ways(states, id => free || loops.has(id), clear, sides), by = new Map(states.map(s => [s.id, s]));
-  const asks = stubs.map(t => t.ask), pieces = stubs.flatMap(t => dense(t.pts)), named = stubs.map(t => ink(t.letter || 'ε', t.label.x, t.label.y + 14, LETTER));
+  const asks = stubs.map(t => t.ask), pieces = stubs.flatMap(t => dense(t.pts));
+  /* The letter of a piece that is asked for stays where layout() has put it, unless somebody stands there: two pieces of one circle leave it side by side. */
+  const dotted = list => list.map(a => way(a.from, a.to).dots), drawn = dotted(arrows), may = dotted(wait), given = settle(stubs.map((t, i) => {
+    const text = t.letter || 'ε', length = long(t.pts), w = wide(text, LETTER), places = [{ x: t.label.x, y: t.label.y, cost: 0 }], rest = [...drawn, ...stubs.filter((_, j) => j !== i).map(o => dense(o.pts))];
+    for (const k of [.5, .38, .62, .26, .74, .14, .86]) for (const s of [1, -1]) for (const more of [0, 8, 18, 30]) { const p = along(t.pts, length * k), nx = -p.dy * s, ny = p.dx * s, d = 10 + more + Math.abs(nx) * w / 2 + Math.abs(ny) * 25; places.push({ x: p.x + nx * d, y: p.y + ny * d, cost: 1 + Math.abs(k - .5) * 10 + more / 8 }); }
+    return places.map(p => { const box = ink(text, p.x, p.y + 14, LETTER), hits = [dense(t.pts).some(([x, y]) => off(box, x, y) < 4), rest.some(l => l.some(([x, y]) => off(box, x, y) < 5)), states.some(o => gap(box, o.x, o.y) < R + 4), asks.some(o => gap(box, o.x, o.y) < o.r + 4)].filter(Boolean).length, near = may.filter(l => l.some(([x, y]) => off(box, x, y) < 5)).length; return { ...p, box, cost: p.cost + HIT * hits + 12 * near }; });   /* an arrow that may come is worse to stand on than nothing, and better than another letter */
+  }), (p, q) => touch(p.box, q.box, 8, 5) ? HIT : 0);
+  stubs.forEach((t, i) => { t.label = { ...t.label, x: given.at[i].x, y: given.at[i].y }; });
+  const named = stubs.map(t => ink(t.letter || 'ε', t.label.x, t.label.y + 14, LETTER));
   /* The sign of the start stays where layout() saw it, unless a bow goes there now. */
   const s = start && by.get(start.id), shape = deg => { const tip = rim(s, deg, R * 1.02), arm = t => { const p = rim(tip, deg + t, R * .62); return [p.x, p.y]; }; return [arm(35), [tip.x, tip.y], arm(-35)]; }, lines = all.map(a => way(a.from, a.to).dots);
   const good = pts => dense(pts).every(([x, y], i) => (i % 2 || lines.every(l => l.every(p => Math.hypot(p[0] - x, p[1] - y) > 16))) && states.every(o => o === s || Math.hypot(o.x - x, o.y - y) > R + 8) && named.every(b => off(b, x, y) > 6));
@@ -151,5 +159,5 @@ export function room({ states, arrows, wait = [], stubs = [], start = null, free
   for (const s of states) grow(s.x - R, s.y - R, s.x + R, s.y + R);
   for (const [x, y] of dots) grow(x, y, x, y);
   for (const b of [...[...set.values()].map(c => c.box), ...named, ...[...tags.values()].flatMap(t => t.lines), ...asks.map(c => ({ x0: c.x - c.r, x1: c.x + c.r, y0: c.y - c.r, y1: c.y + c.r }))]) grow(b.x0, b.y0, b.x1, b.y1);
-  return { way, letters, set, tags, mark, box: { x: box.x0, y: box.y0, w: box.x1 - box.x0, h: box.y1 - box.y0 }, wrong: set.wrong + placed.wrong };
+  return { way, letters, set, tags, mark, box: { x: box.x0, y: box.y0, w: box.x1 - box.x0, h: box.y1 - box.y0 }, wrong: set.wrong + placed.wrong + given.wrong };
 }

@@ -11,6 +11,8 @@
          pushdown    a machine of src/theory                             derivation  ['S', 'aSb', 'ab']
          pump        { word } or { i } or { cut: ['a', 'a', 'bb'] }      path        ['q0', 'q1']
          order       [id…]       blanks   [index…]       sort   [index of the box…]                paper   nothing: he ticks for himself
+       spec.look: how the author has written his first right: { names, notes, seats } of an automaton, { names, notes } of a stack machine. Notes are what each state remembers
+     drawnAnswer(spec) → that answer as a drawing, for strokes.js and figure.js: with its notes, and on the seats of the one that was given
      KINDS        name → what it needs, for the checker and for the documents
      pack(language) → what of it goes to the page: judge.js makes the language of it again */
 import { isDeterministic, minimize, run } from '../theory/automata.js';
@@ -34,6 +36,8 @@ export const KINDS = {
 const YES = { ναι: true, σωστό: true, όχι: false, λάθος: false };
 const HOLE = /(?<!\\)\[([^\[\]]+)\]/g;
 
+export const drawnAnswer = ({ right, names, notes, seats, look }) => ({ machine: right[0], names: { ...names, ...look?.names }, notes: Array.isArray(look?.notes) ? look.notes : { ...notes, ...look?.notes }, seats: seats ?? look?.seats });
+
 /* ---------- From the text ---------- */
 export function pack(l) {
   if (!l) return null;
@@ -46,7 +50,7 @@ export function specOf(b, { refs, named, alphabet: usual } = {}) {
   if (!ask) { complain(b.line, 'Δεν λέει τι απάντηση περιμένει.', `answer: και ένα από ${Object.keys(KINDS).join(', ')}`); return { spec: null, complaints }; }
   if (!kind) { complain(field(b, 'answer').line, `Δεν υπάρχει απάντηση «${ask}».`, `Υπάρχουν: ${Object.keys(KINDS).join(', ')}.`); return { spec: null, complaints }; }
   for (const n of kind.needs) if (!n.split('|').some(k => field(b, k))) complain(field(b, 'answer').line, `Στο answer: ${ask} λείπει ${n.split('|').map(k => `${k}:`).join(' ή ')}.`, NEED[n] ?? '');
-  const spec = { ask }, own = letters(field(b, 'alphabet')?.value), source = field(b, 'language');
+  const looks = new Map(), spec = { ask }, own = letters(field(b, 'alphabet')?.value), source = field(b, 'language');
   if (source) try { const l = language(whole(source), { alphabet: own.length ? own : usual, refs, named }); spec.language = pack(l); spec.alphabet = l.alphabet; spec.exact = !!l.exact; } catch (e) { complain(source.line, e.message, e.fix); }
   spec.alphabet ??= own.length ? own : ['a', 'b'];
   for (const k of ['upto', 'length', 'states', 'n']) { const f = field(b, k); if (f) { spec[k] = parseInt(f.value, 10); if (!Number.isInteger(spec[k])) complain(f.line, `Το ${k}: θέλει έναν αριθμό.`, `${k}: 3`); } }
@@ -61,8 +65,8 @@ export function specOf(b, { refs, named, alphabet: usual } = {}) {
       case 'yesno': case 'truth': { const v = YES[value.toLowerCase()]; if (v === undefined) complain(f.line, `Το «${value}» δεν είναι απάντηση.`, ask === 'yesno' ? 'ναι ή όχι' : 'σωστό ή λάθος'); return { says: v, why: null }; }
       case 'regex': return value;
       case 'grammar': return [value, ...below.map(l => l.text)].filter(t => t.trim()).join('\n').replace(/ ; /g, '\n');
-      case 'automaton': case 'missing': { const r = automaton([...value ? [{ text: value, line: f.line }] : [], ...f.lines], { alphabet: spec.alphabet }); complaints.push(...r.complaints); return r.machine; }
-      case 'pushdown': { const key = k => { const l = below.find(l => l.text.trim().startsWith(k + ':')); return l && { value: l.text.trim().slice(k.length + 1).trim(), line: l.line }; }, r = pushdown({ start: key('start'), final: key('final'), moves: below.filter(l => !/^\s*[a-z]+:/.test(l.text)), alphabet: spec.alphabet }); complaints.push(...r.complaints); return r.machine; }
+      case 'automaton': case 'missing': { const r = automaton([...value ? [{ text: value, line: f.line }] : [], ...f.lines], { alphabet: spec.alphabet }); complaints.push(...r.complaints); looks.set(r.machine, { names: r.names, notes: r.notes, seats: r.seats }); return r.machine; }
+      case 'pushdown': { const key = k => { const l = below.find(l => l.text.trim().startsWith(k + ':')); return l && { value: l.text.trim().slice(k.length + 1).trim(), line: l.line }; }, r = pushdown({ start: key('start'), final: key('final'), moves: below.filter(l => !/^\s*[a-z]+:/.test(l.text)), alphabet: spec.alphabet }); complaints.push(...r.complaints); looks.set(r.machine, { names: r.names, notes: r.notes }); return r.machine; }
       case 'pump': return spec.job === 'word' ? { word: unword(value) } : spec.job === 'i' ? { i: +value } : { cut: value.split('|').map(unword) };
       case 'derivation': return value.split(/⇒|=>/).map(unword);
       case 'number': return value.trim().replace(',', '.');
@@ -110,6 +114,7 @@ export function specOf(b, { refs, named, alphabet: usual } = {}) {
     if (!why && !tests) complain(f.line, 'Η λάθος απάντηση δεν λέει γιατί είναι λάθος.', `wrong: ${value || '…'} :: γιατί`);
     return { answer: answer(value, f), ...tests && word && { word: unword(word) }, why, line: f.line, text: value };
   });
+  if (looks.has(spec.right?.[0])) spec.look = looks.get(spec.right[0]);
   spec.lines_ = fields(b, 'right').map(f => f.line);
   return { spec, complaints };
 }

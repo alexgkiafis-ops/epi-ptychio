@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { check, load, namedFor } from '../tools/book/files.mjs';
+import { drawings, overlaps, touching } from '../tools/book/overlaps.mjs';
 import { book as plugin } from '../tools/book/vite.mjs';
 import { KINDS, specOf } from '../src/book/answers.js';
 import { checkChapter, machinesOf, placesOf, setsOf } from '../src/book/check.js';
@@ -13,7 +14,6 @@ import { BLOCKS, DRAWS, field, inline, parse, walk } from '../src/book/parse.js'
 import { glossary, mixed, render, stampOf } from '../src/book/render.js';
 import { contents, heading } from '../src/book/shell.js';
 import { strokes } from '../src/book/strokes.js';
-import { touching } from '../tools/book/overlaps.mjs';
 
 const book = await load(), sample = book.chapters.find(c => c.id === 'dokimi');
 const lines = text => text.trim().split('\n').map((text, i) => ({ text, line: i + 1 })), HEAD = ':::head\npart: Θέμα 1\ntitle: Ένα\nafter:\n- βρίσκεις\n- γράφεις\nexam: Θέμα 1α, 15 μονάδες\n:::\n';
@@ -168,6 +168,45 @@ test('a link leads to a chapter that is there or is promised, and never to nothi
 });
 
 /* ---------- What becomes of it ---------- */
+
+/* ---------- What the readers of the chapters stumbled over (25/12/2026) ---------- */
+/** Only the words of a piece of HTML. */
+const read = html => html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim(), solution = html => /<details class="solution">.*?<\/details>/s.exec(html)[0];
+
+test('what the author wrote beside the states of his answer stands under its circles, and does not come along with the question', () => {
+  const r = render(chapter(':::try #q\nΣχεδίασε.\nanswer: automaton\nlanguage: regex (a ∪ b)*b\nright:\n  > (A) «το τέλος δεν ήταν b» a → A, b → B\n    ((B)) «το τέλος ήταν b» a → A, b → B\nwrong: > ((A)) a, b → A :: a\n:::'));
+  assert.match(solution(r.html), /class="note"/); assert.match(read(solution(r.html)), /το τέλος ήταν b/); assert.doesNotMatch(JSON.stringify(r.pieces.q), /ήταν|look/);
+  const stack = render(chapter(':::try #q\nΓράψε.\nanswer: pushdown\nlanguage: {a^n b^n | n ≥ 0}\nright:\n  start: s\n  final: f\n  ((s, a, ε), (s, a)) «κρατάω ένα a»\n  ((s, ε, ε), (f, ε))\n  ((f, b, a), (f, ε))\nwrong:\n  start: s\n  final: s\n  ((s, a, ε), (s, ε)) :: a\n:::'));
+  assert.match(read(solution(stack.html)), /Τι κάνει.*κρατάω ένα a/);
+  let all = 0; for (const c of book.chapters) for (const b of kinds(c)) if (field(b, 'answer')?.value === 'automaton') { const { spec } = specOf(b, { refs: machinesOf(c), named: namedFor(c, book) }), has = [field(b, 'right').value, ...field(b, 'right').lines.map(l => l.text)].join('').match(/«/g)?.length ?? 0; assert.equal(Object.keys(spec.look.notes).length, has, `${c.id}#${b.id}`); all += has > 0; }
+  assert.ok(all > 9, String(all));
+});
+
+test('a link without words is called as what it leads to: a number, or the title of the section or the box, and the chapter only from another one', () => {
+  const text = '## Πρώτα #first\n\nΔες [](#sept), [](#first), [](#def), [](#bare), [](#q).\n\n:::solved Σεπτέμβριος 2016: «ίσα» a^n #sept\nΒρες.\nlook: Κοιτάω.\nattempt: Δοκιμάζω.\ntrouble: Χαλάει.\nwrite: Γράφω.\n:::\n\n:::def κατάσταση | state #def\nΌπου είναι.\n:::\n\n:::paper #bare\nΤο κείμενο.\n:::\n\n:::try #q\nΠόσα;\nanswer: number\nright: 8\n:::';
+  const here = chapter(text), says = html => [...html.matchAll(/<a href="[^"]*">(.*?)<\/a>/g)].map(m => read(m[1])).filter(s => /^«|^Δοκίμασε|κεφάλαιο/.test(s));
+  const own = render(here).html; assert.deepEqual(says(own.slice(own.indexOf('Δες'))).slice(0, 5), ['«Σεπτέμβριος 2016: “ίσα” a n »', '«Πρώτα»', '«κατάσταση»', '«Στο χαρτί»', 'Δοκίμασε 5.1']); assert.match(own, /“ίσα” a<sup>/, 'and its signs are signs');
+  const other = parse(`${HEAD}\nΔες [](ena#sept) και [](ena).`, '06-dyo.md'); assert.deepEqual(says(render(other, { chapters: [here, other] }).html), ['«Σεπτέμβριος 2016: “ίσα” a n », κεφάλαιο 5, «Ένα»', 'κεφάλαιο 5, «Ένα»']);
+  for (const c of book.chapters) { const html = render(c, { chapters: book.chapters, plan: book.plan, named: namedFor(c, book) }).html; assert.ok(!read(html.slice(html.indexOf('</header>'))).includes(`κεφάλαιο ${c.number}, «`), `${c.id} calls itself by its number`); }
+});
+
+test('no label says that what stands under it is true or false', () => {
+  const html = render(chapter(':::example\n`5 ∈ A`.\n:::\n:::counter\n`4 ∉ A`.\n:::')).html; assert.deepEqual([...html.matchAll(/<p class="label">(.*?)<\/p>/g)].map(m => m[1]), ['Παράδειγμα', 'Αντίθετα']);
+  for (const c of book.chapters) assert.doesNotMatch(render(c, { chapters: book.chapters, plan: book.plan, named: namedFor(c, book) }).html, /<p class="label">[^<]*ισχύει/i, c.id);
+});
+
+test('a machine without a state that says yes only stops, or does not', () => {
+  const draw = halt => read(render(chapter(`:::draw turing Μία #m\nstart: s\nhalt: ${halt}\nmoves:\n  (s, ⊔) → (q, →)\n  (q, a) → (${halt.split(',')[0]}, a)\n  (q, b) → (q, b)\n  (q, ⊔) → (q, ⊔)\nin: a\nout: b\n:::`)).html);
+  assert.match(draw('h'), /Σταματάει a Δεν σταματάει b/); assert.match(draw('y'), /Λέει ναι a Δεν λέει ναι b/);
+});
+
+test('no word of a drawing lies on anything, in the figures, in the answers and in what the reader completes', () => {
+  const c = chapter(':::try #q\nΒάλε τα βέλη.\nanswer: missing\nlanguage: regex (a ∪ b)*b\nautomaton:\n  > (A)? «όχι b» a → ?, b → ?\n    (B)? a → A, b → B\nright:\n  > (A) «όχι b» a → A, b → B\n    ((B)) a → A, b → B\n:::\n\n:::try #r\nΣχεδίασε.\nanswer: automaton\nlanguage: regex a*\nright: > ((A)) «μόνο a» a → A, b → X; (X) a, b → X\nwrong: > (A) a, b → A :: a\n:::'.replace('; (X)', '\n  (X)'));
+  const all = drawings(c, {}); assert.deepEqual(all.map(d => d.called.replace(/, με τα βέλη που λείπουν στην .*/, ', με βέλη')), ['q', 'q, η λύση', 'q, στα χέρια του', 'q, με βέλη', 'q, με βέλη', 'r, η λύση']); assert.deepEqual(all.at(-1).d.notes, { A: 'μόνο a' }); assert.deepEqual(overlaps(c, {}), []);
+  const { inside } = strokes({ machine: automaton(lines('> (A) a → B\n((B)) a → A')).machine, notes: { A: 'μία σημείωση' } }); assert.deepEqual(touching(inside), []); assert.ok(touching(inside.replace(/(<text class="note"[^>]*>.*?y=")[-\d.]+/s, '$10')).length, 'and it sees one that does');
+  /* two arrows that are asked for of one circle, among three others: their letters lay on each other */
+  const pair = book.chapters.find(c => c.id === 'closure'); assert.ok(drawings(pair, { named: namedFor(pair, book) }).some(d => d.called.startsWith('pair-arrows')));
+});
 
 test('what a chapter is worth fits on a stamp, or there is none', () => {
   for (const [exam, text, all] of [['Θέμα 1α, 15 μονάδες', 'Θέμα 1α · 15 μονάδες', true], ['Θέμα 4α, 2,5 μονάδες. Μπήκε σε 12 εξετάσεις', 'Θέμα 4α · 2,5 μονάδες', false], ['Θέματα 1β, 2β και 3. Απόδειξη θέλουν 45 μονάδες', 'Θέματα 1β, 2β και 3', false], ['Θέμα 3, και δύο προτάσεις', 'Θέμα 3', false], ['Όλο το φύλλο', 'Όλο το φύλλο', true]]) assert.deepEqual(stampOf(exam), { text, all });
