@@ -69,9 +69,12 @@ import { button, row, word } from '../../../ui/pieces.js';
 import { clear as wideOpen, shut } from '../class/eyes.js';
 import { SEATS } from '../class/seats.js';
 import { createRide } from '../land/ride.js';
+import { createCrane, createCrossing, createGround } from './arch.js';
+import { createBoth, createRope, createRule } from './cable.js';
 import * as L from './lines.js';
 import { FOLK, GOAL, STATIONS, WAITS, after, barrier, keepText, lit, next, says, stands, steady, turn } from './play.js';
 import { createRoom } from './room.js';
+import { createPile } from './station.js';
 
 const near = (a, b, r) => !!a && !!b && Math.hypot(a.x - b.x, a.z - b.z) < r, E = Math.PI / 2;
 /* Δέσπω the stonemason: a goat of the mountain, broad in the shoulders, in an apron white with dust, a kerchief over her horns. Μήτσος of the cable car: a big brown bear in the blue of the railway, with a red cap
@@ -98,9 +101,8 @@ const VIEWS = {
   gap: lower({ from: { x: 23, y: 5, z: -13 }, at: { x: 20.6, y: .2, z: 0 }, across: 21 }, 1.4), second: lower({ from: { x: 14, y: 4.5, z: -11 }, at: { x: 12.4, y: -.2, z: 0 }, across: 9 }, 1)
 };
 
-/* Every station that is there. */
-const FILES = import.meta.glob(['./station.js', './arch.js', './cable.js'], { eager: true });
-const MAKE = { pile: ['station', 'createPile'], ground: ['arch', 'createGround'], crane: ['arch', 'createCrane'], crossing: ['arch', 'createCrossing'], rope: ['cable', 'createRope'], rule: ['cable', 'createRule'], both: ['cable', 'createBoth'] };
+/* Every station with who makes it. arrive and leave are the frame's own, below. */
+const MAKE = { pile: createPile, ground: createGround, crane: createCrane, crossing: createCrossing, rope: createRope, rule: createRule, both: createBoth };
 
 export function createPlace(game) {
   const { mem, shared } = game, h = game.hero, keep = () => game.keep(), room = createRoom(game), { scene, world, points: P } = room, spots = [], ui = document.getElementById('ui');
@@ -307,7 +309,7 @@ export function createPlace(game) {
     const pass = () => { const piece = next(mem); if (!piece) return; Object.assign(mem, after(mem, piece)); keep(); t = 0; dress(); for (const s of Object.values(S)) s.load?.(); };
     return { skipped: true, pass, goal: now => GOAL[id](mem, now), update(dt, time, who, mine) { if (!mine || talking || busy()) return; const p = point(want); t = !p || near(p, h, 2.6) ? t + dt : 0; if (t > (p ? .8 : 2)) pass(); } };
   };
-  const S = Object.fromEntries(STATIONS.map(id => { const [file, make] = MAKE[id] ?? []; return [id, { arrive, leave }[id] ?? FILES[`./${file}.js`]?.[make]?.(ctx) ?? skipped(id)]; }));
+  const S = Object.fromEntries(STATIONS.map(id => [id, { arrive, leave }[id] ?? MAKE[id](ctx) ?? skipped(id)]));
   for (const s of Object.values(S)) spots.push(...(s.spots ?? []).map(quietly));
   let id = turn(mem);   /* the station that has its turn */
   /** The whole place as mem has it, at once. */
