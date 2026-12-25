@@ -25,11 +25,13 @@
                           at: where the arrow of the goal stands: null · somebody: 'despo' · a point of room.points: 'gate', 'granny.rule' · something that was laid: ['hoist', { arrow: 0 }], with
                           what its where() takes, or its middle without it · a point { x, y, z } of the world
      says(who, mem)       what he says when nobody has anything of his own to say: never nothing          barrier(name, mem)   the line of BARRIERS for what he pushes against, or null
-     despo(v)             what Δέσπω says to what judge(rules, STAGE[mem.step]) of check.js has found: a list of lines
+     despo(stage, v)      what Δέσπω says to v = judge(rules, stage) of check.js, stage: STAGE[mem.step]. A list of lines: with the second one she changes the board herself (v.fix), and it goes on as if he had
+                          written it
      HOIST CARGO LADDER   the three machines on the ground: createStacker(game, settle(HOIST, room.floors.hoist), …), CARGO at room.floors.cargo, and LADDER for createMany() at room.floors.stairs.
                           The land says where their circles lie, from west to east
      board(step, text)    the board of the crane as slab.set() takes it, { lines, letters }, for mem.step and mem.rules.text (a rule in every line), at any moment, also in the middle of a step: what he has written
-                          stays, in his order. In the middle S → ε may be written anew. For the two pieces every S has become an X (slab.rename shows it), and the lines of Y come out when S has something
+                          stays, in his order. In the middle S → ε may be written anew. For the two pieces every S has become an X (slab.rename shows it), and the lines of Y and the
+                          button c come out as soon as S says something
      RIGHT[step]          that board as it should be in the end, as text       BUILT[step]   what stands of the bridge before that step, for room.bridge.put()
      keepText(mem, key, text)   something the player has made as one text with a rising number       steady()   a goal line that can be read: both as in coast/play.js */
 import { STAGES, rope } from './check.js';
@@ -66,7 +68,7 @@ export function board(step = 0, text = '') {
   if (!step) return { lines: lines('S', 2), letters };
   if (step === 1) { const S = lines('S', 2), given = Math.max(0, S.findIndex(l => l.body?.join('') === 'aSb')); return { lines: [...S.map((l, i) => i === given ? shut(l) : l), ...lines('D', 2)], letters }; }
   const X = sign => sign === 'S' ? 'X' : sign, begun = of('X').length > 0, S = begun ? lines('S', 1) : [blank('S')], given = begun ? [...of('X'), ...of('D')] : all.map(l => ({ ...l, left: X(l.left), body: l.body.map(X) }));
-  return { lines: [...S, ...given.map(shut), ...S[0].body ? lines('Y', 2) : []], letters };
+  return { lines: [...S, ...given.map(shut), ...S[0].body ? lines('Y', 2) : []], letters: S[0].body ? letters : letters.filter(s => s !== 'c') };
 }
 
 /* ---------- Whose turn it is ---------- */
@@ -153,7 +155,7 @@ export const GOAL = {
 /* ---------- Whoever can be seen has an answer, and so has whatever is shut ---------- */
 const bridge = mem => (mem.step ?? 0) > 2;
 const SAYS = {
-  driver: mem => PEOPLE.driver[+!!mem.cart], despo: mem => PEOPLE.despo[!mem.letter ? 0 : (mem.ground ?? 0) < 4 ? 1 : !bridge(mem) ? 2 : 3], stavros: mem => PEOPLE.stavros[!mem.step ? 0 : !mem.sheets?.stavros ? 1 : 2],
+  driver: mem => PEOPLE.driver[+!!mem.cart], despo: mem => PEOPLE.despo[!mem.letter ? 0 : (mem.ground ?? 0) < 3 ? 1 : mem.ground < 4 ? 2 : mem.step === 1 && !mem.gap ? 4 : bridge(mem) ? 5 : 3], stavros: mem => PEOPLE.stavros[!mem.step ? 0 : !mem.sheets?.stavros ? 1 : 2],
   mitsos: mem => mem.both ? PEOPLE.mitsos : mem.mitsos > 1 && !mem.lamp ? ROPE.wait : ROPE.again, eleftheria: mem => PEOPLE.eleftheria[+!!mem.sheets?.eleftheria]
 };
 export const FOLK = ['hammer', 'barrow', 'carrier', 'donkey', 'cauldron', 'rope'];
@@ -164,8 +166,8 @@ export function barrier(name, mem) {
   if (name === 'cabin') return mem.both ? null : { b: 'cabin.weight', a: 'cabin.shut' }[mem.row?.text.at(-3)] ?? 'cabin.empty';
   return name in BARRIERS ? name : null;
 }
-export function despo({ row, table, kind, word, sign, letter }) {
-  const T = CRANE[table], line = T[row] ?? T.other;
+export function despo(stage, { row, kind, word, sign, letter }) {
+  const T = CRANE[stage], line = T[row] ?? T.other;
   if (line === T.other) return [line[kind === 'missing' ? 'missing' : 'extra'](word || 'ε')];
-  return [typeof line === 'object' && !Array.isArray(line) ? line[letter ?? sign] : line].flat();
+  return [typeof line === 'object' && !Array.isArray(line) ? line[letter ?? sign] ?? Object.values(line)[0] : line].flat();
 }
