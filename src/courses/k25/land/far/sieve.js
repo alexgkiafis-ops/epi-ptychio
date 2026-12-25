@@ -40,6 +40,7 @@ export function createSieve({ size = 14, hold = 9 } = {}) {
   }
   function look(camera) {
     seen.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); eye.setFromMatrixPosition(camera.matrixWorld);
+    seen.planes[4].constant = Infinity;   /* the four sides and what lies behind the eye: how far something is does not count, the far country has no far end (country.js) */
     let changed = first; first = false;
     for (const c of cells.values()) {
       const { min, max } = c.box, far = Math.hypot(Math.max(min.x - eye.x, 0, eye.x - max.x), Math.max(min.z - eye.z, 0, eye.z - max.z)), on = (!c.reach || far < c.reach + (c.on ? 4 : 0)) && (far < hold || seen.intersectsBox(c.box));

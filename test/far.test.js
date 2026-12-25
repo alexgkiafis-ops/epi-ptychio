@@ -29,3 +29,12 @@ test('whoever walks in the village draws only what can turn to him, and whoever 
   const scene = new THREE.Scene(), all = createCountry('k25/coast', { scene, lit: () => ({}) }).group.children, size = () => all.reduce((n, o) => n + (o.geometry.index?.count ?? 0) / 3, 0), look = x => { const c = new THREE.PerspectiveCamera(); c.position.set(x, 3, 30); c.updateMatrixWorld(true); scene.onBeforeRender(null, scene, c); };
   look(0); const home = size(); look(-400); const boat = size(); look(0); assert.equal(size(), home); assert.ok(home < boat - 700, `${home} ${boat}`);
 });
+test('from the plain one sees where the rails go: the Tower before the sun and the Mountain, however short the lens', () => {
+  const scene = new THREE.Scene(), country = createCountry('k25/plain', { scene, lit: () => ({}) }), cam = new THREE.PerspectiveCamera(55, 16 / 9, .1, scene.userData.far), TOWER = [-833, -110], PEAK = [-490, -345];
+  /** How high whatever is drawn reaches there now, in the metres of the country. */
+  const high = ([x, z], r) => Math.max(0, ...country.group.children.filter(o => o.visible && o.isMesh && o.geometry.index && /^far/.test(o.material.name)).flatMap(o => { const q = o.geometry.attributes.position.array, { index, drawRange: d } = o.geometry, n = Math.min(index.count, d.count); return Array.from(index.array.subarray(0, n)).filter(i => Math.hypot(q[i * 3] - x, q[i * 3 + 2] - z) < r).reduce((m, i) => Math.max(m, q[i * 3 + 1]), 0); }));
+  const look = (x, z, yaw) => { cam.position.set(x, 3, z); cam.lookAt(x - Math.sin(yaw), 3, z - Math.cos(yaw)); cam.updateMatrixWorld(true); scene.onBeforeRender(null, scene, cam); };
+  assert.ok(cam.far < 300, 'the lens itself ends long before them');
+  for (const x of [40, 14, -30, -95]) { look(x, 6, Math.PI / 2); assert.ok(high(TOWER, 14) > 150, `from ${x} no Tower at the end of the rails`); assert.ok(high(PEAK, 60) > 120 || x < -80, `from ${x} no Mountain`); }
+  look(40, 6, -Math.PI / 2); assert.equal(high(TOWER, 14), 0, 'and behind him it is not drawn');
+});
