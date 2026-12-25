@@ -31,7 +31,9 @@
 - Ζήτησε: «it doesnt feel like a thing in the game it feels like IM changing to a pdf page». Μετά, αφού δοκίμασε το ανοιχτό βιβλίο: «I do not like the wings on the book … can we use this instead, and we zoom in the pigeon's pov to see the book as if through his eyes».
 - Εγκρίθηκε: το άνοιγμα από τη δική του κίνηση (`/home/alexturing/pigeon-reading/scene.js`, βγαλμένη με το Codex), και μετά το βλέμμα μέσα από τα μάτια του. Όχι φτερούγες.
 - Δικό μας, περιμένει να το δει: τρία δευτερόλεπτα την πρώτη φορά, ένα τις επόμενες, και κάθε πλήκτρο το προσπερνάει.
-- Εκκρεμεί: δείγμα στο http://127.0.0.1:4180 (`scratchpad/try.sh`). Μετά οι μισοάδειες σελίδες, το πλήθος των σελίδων που αλλάζει, το αυτόματο και η ταινία του στο ίδιο άνοιγμα, και ό,τι χρειαζόταν μόνο το χαρτί (`.claude/archive/2026-12-25/book-object/clean-up-after.md`).
+- Είπε για τις σελίδες: «the book confuses me right now, the structure of the pages, at what page Im right now … the page numbers at the bottom are shit, and the overall book is shit to be honest, maybe I can have codex design it for us too». Αιτία: κάθε καρτέλα ανοίγει τα περιεχόμενα και όχι το μέρος της, και κάθε κεφάλαιο μετράει από την αρχή.
+- Οι σελίδες ξανασχεδιάζονται από την αρχή, αν θέλει από το Codex: η παραγγελία, τέσσερα αληθινά κεφάλαια και οι εικόνες είναι στο `/home/alexturing/pigeon-book/BRIEF.md`. Ως τότε δεν πειράζουμε την εμφάνισή τους.
+- Εκκρεμεί: δείγμα στο http://127.0.0.1:4180 (`scratchpad/try.sh`). Μετά μπαίνει το καινούργιο σχέδιο των σελίδων, και βγαίνει ό,τι χρειαζόταν μόνο το χαρτί (`.claude/archive/2026-12-25/book-object/clean-up-after.md`).
 
 **2. Ο Κάμπος πριν ανοίξει** · branch `landing` · workflow `wx6v2wm87` (ένας agent, Opus)
 - Ζήτησε: «we will have to go on with more areas and more game mechanisms and more story telling», στο ύψος της αυλής.
