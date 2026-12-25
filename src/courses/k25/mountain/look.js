@@ -40,11 +40,13 @@ const l = Math.hypot(LONG, 1), S = [-LONG / l, 1 / l];
 let forced = null;
 /** Say that everything baked next is in shade (true) or in the sun (false). null: each corner by where it is. */
 export const force = v => { forced = v; };
-/** West faces and tops are in the sun, south faces get its last raking light, east and north faces are in shade. Near the ground all is a little darker. */
+/** West faces and tops are in the sun, south faces get its last raking light, east and north faces are in shade. Near the ground all is a little darker, and the walls of the ravine
+    are darker the deeper they go, most of all the one in the shade: so from the road it is a dark cut through the pale floor. */
 export function bake([nx, ny, nz = 0], [x, y]) {
   const d = nx * S[0] + ny * S[1] + .3 * Math.max(0, nz), sun = (forced ?? shaded(x, y)) ? 0 : Math.min(1, Math.max(0, d) / .56) ** .6;
   const sky = .9 + .1 * ny, low = .88 + .12 * Math.min(1, Math.max(0, y - levelAt(x)) / 1.2), open = sun ? 1 : .94 + .06 * Math.max(0, -nx);
-  return LIT.map((v, i) => (SHADE[i] + (v - SHADE[i]) * sun) * sky * low * open);
+  const deep = x > 9.99 && x < 29.01 && y < .01 && ny < .5 ? 1 - (.52 - .3 * sun) * Math.min(1, .18 - y / 5) : 1;
+  return LIT.map((v, i) => (SHADE[i] + (v - SHADE[i]) * sun) * sky * low * open * deep);
 }
 /** Cuts a shape along the edge of the shadow of every cliff east of which it lies: [the part in shade, the part in the sun]. */
 export function split(s) {
@@ -97,11 +99,11 @@ export function createShade({ area: [x0, x1, z0, z1], px = 4 }) {
     beam(p, q, t = .12) { const n = Math.max(1, Math.ceil(Math.abs(q[1] - p[1]) / 1.5)); for (let i = 0; i < n; i++) { const a = p.map((v, k) => v + (q[k] - v) * i / n), b = p.map((v, k) => v + (q[k] - v) * (i + 1) / n), y = (a[1] + b[1]) / 2, dx = (b[1] - a[1]) * LONG; s.cast([[a[0], a[2] - t / 2], [b[0] + dx * 0, b[2] - t / 2], [b[0], b[2] + t / 2], [a[0], a[2] + t / 2]], y - .06, y + .06); } return s; },
     mesh(yAt, cuts = { x: [], z: [] }, cell = 4) {
       g.setTransform(1, 0, 0, 1, 0, 0);
-      const img = g.getImageData(0, 0, w, h), d = img.data, tint = LIT.map((v, i) => Math.min(255, Math.round(255 * (SHADE[i] / (SHADE[i] + (v - SHADE[i]) * .97)) ** (1 / 2.2))));   /* the picture is read as colours of the screen, and is multiplied as light */
-      const dark = s.dark = new Uint8Array(w * h);
-      for (let i = 0; i < w * h; i++) { const on = d[i * 4] < 128; dark[i] = on ? 1 : 0; d[i * 4] = on ? tint[0] : 255; d[i * 4 + 1] = on ? tint[1] : 255; d[i * 4 + 2] = on ? tint[2] : 255; d[i * 4 + 3] = 255; }
-      g.putImageData(img, 0, 0);
-      const map = new THREE.CanvasTexture(c); map.name = 'mountain shade'; map.magFilter = map.minFilter = THREE.NearestFilter; map.generateMipmaps = false; map.colorSpace = THREE.SRGBColorSpace;
+      const d = g.getImageData(0, 0, w, h).data, dark = s.dark = new Uint8Array(w * h), lit = new Uint8Array(w * h);
+      /* one number for each point, 1 in the sun: a quarter of what a picture in colours takes. It lies the other way round than a canvas does. */
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const on = d[(j * w + i) * 4] < 128; dark[j * w + i] = on ? 1 : 0; lit[(h - 1 - j) * w + i] = on ? 0 : 255; }
+      const map = new THREE.DataTexture(lit, w, h, THREE.RedFormat); map.name = 'mountain shade'; map.magFilter = map.minFilter = THREE.NearestFilter; map.unpackAlignment = 1; map.needsUpdate = true;
+      const tint = new THREE.Color().setRGB(...LIT.map((v, i) => (SHADE[i] / (SHADE[i] + (v - SHADE[i]) * .97)) ** (1 / 2.2)), THREE.SRGBColorSpace);   /* what is painted there is multiplied by it, as colours of the screen */
       const edges = (lo, hi, extra) => [...new Set([...Array.from({ length: Math.ceil((hi - lo) / cell) + 1 }, (_, i) => Math.min(hi, lo + i * cell)), ...extra.filter(v => v > lo && v < hi)])].sort((a, b) => a - b);
       const xs = edges(x0, x1, cuts.x ?? []), zs = edges(z0, z1, cuts.z ?? []), pos = [], uv = [];
       const any = (a, b, e, f) => { for (let j = Math.floor((e - z0) * px); j < Math.min(h, Math.ceil((f - z0) * px)); j++) for (let i = Math.floor((a - x0) * px); i < Math.min(w, Math.ceil((b - x0) * px)); i++) if (dark[j * w + i]) return true; return false; };
@@ -118,6 +120,8 @@ export function createShade({ area: [x0, x1, z0, z1], px = 4 }) {
       }
       const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
       const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, transparent: true, blending: THREE.MultiplyBlending, premultipliedAlpha: true, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+      mesh.material.onBeforeCompile = p => { p.uniforms.tint = { value: tint }; p.fragmentShader = p.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 tint;').replace('#include <map_fragment>', 'if (texture2D(map, vMapUv).r < .5) diffuseColor.rgb = tint;'); };
+      mesh.material.customProgramCacheKey = () => 'mountain shade';
       mesh.name = 'mountain shade'; mesh.matrixAutoUpdate = false; mesh.renderOrder = 1;
       return mesh;
     },
@@ -216,7 +220,7 @@ function pale() {
 }
 /** The water of the ravine from above, 6 m: deep and still as the bay, with a few short strokes far apart. room.js moves it in steps. */
 function water() {
-  const T = ['#3f4a86', '#4e5a94', '#5b68a4', '#8490c0'];
+  const T = ['#4b5290', '#5a609a', '#666ca6', '#959cc8'];
   return paint(64, 64, T, (g, w, h) => { g.fillStyle = T[1]; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = T[i % 2 ? 0 : 2]; g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 5 + Math.floor(rnd() * 11), 1); } for (let i = 0; i < 5; i++) { g.fillStyle = T[3]; g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 3 + Math.floor(rnd() * 4), 1); } }, { grain: 3 });
 }
 /** Planks that have seen weather: grey in the grain, warm where feet keep them clean. */
