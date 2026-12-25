@@ -1,8 +1,9 @@
 /* Who works in the fields of the Κάμπος, west of the road (FIELD of land/far/folk.js): four who mow, each along an edge of the standing wheat with the wheat on his right, and a boy who
    carries the sheaves to where they stand. Whoever is seen answers (docs/standards.md): each stops, turns and says his line (PEOPLE of lines.js).
 
-     createFarm({ game, room, speaks }) → { who: { reaper, ewe, uncle, elder, lad }: actors, asked(id): he is spoken to, update(dt, time), probe }
+     createFarm({ game, room, speaks }) → { who: { reaper, ewe, uncle, elder, lad }: actors, asked(id): he is spoken to, update(dt, he), probe }
        speaks()   who has the word now, an id or null
+       he         where the player is, in the metres of the plain, also while he only looks over from the village (game/next.js, «beside»)
      HANDS        id → { name, voice, look, rest }: who they are. rest: where he looks while he gets his breath, degrees, 0 south and 90 east
 
    FAR AND NEAR  From far a small figure stands for each (room.field). Within NEAR metres of the player or of the lens he is there himself, where the figure stood: a mower where his row begins,
@@ -33,7 +34,7 @@ export const HANDS = {
 };
 
 export function createFarm({ game, room, speaks }) {
-  const h = game.hero, F = room.field, who = {}, hands = [], near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r;
+  let h = game.hero; const F = room.field, who = {}, hands = [], near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r;
   const lens = () => game.view?.camera;
   /** Is somebody who stands there in the picture? */
   const m4 = new THREE.Matrix4(), v3 = new THREE.Vector3();
@@ -138,8 +139,8 @@ export function createFarm({ game, room, speaks }) {
     who, hands,
     /** He is spoken to: whatever he does, he stops and listens. */
     asked(id) { const w = hands.find(o => o.id === id); if (!w?.here) return; w.heard = 0; w.job.asked(); },
-    update(dt) {
-      const talks = speaks(), eye = lens()?.position;
+    update(dt, he = game.hero) {
+      h = he; const talks = speaks(), eye = lens()?.position;
       for (const w of hands) {
         const { a } = w, to = w.here ? a : w.hand, d = Math.min(Math.hypot(to.x - h.x, to.z - h.z), eye ? Math.hypot(to.x - eye.x, to.z - eye.z) : Infinity);
         w.heard = talks === w.id ? 0 : w.heard + dt;

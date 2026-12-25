@@ -120,10 +120,10 @@ export function live(kit, { mesh, tick }) {
   const flock = frames('flock', (p, lift) => some.forEach(([a, h, b], i) => bird(p, a, h, b, Math.atan2(-b, a) + Math.PI, i % 3 ? lift : .15, 2.8, INK)));
   const storks = frames('storks', (p, lift) => Array.from({ length: 9 }, (_, i) => bird(p, Math.ceil(i / 2) * (i % 2 ? 5 : -5), (i % 4) * .5, -Math.ceil(i / 2) * 4.4, 0, i % 4 === 1 ? .2 : lift, 4.4, INK)));
   const beat = [0, 1, 2, 1], show = (o, yes) => { if (o.userData.chunk) o.userData.chunk.on = yes; };
-  let turned = 0, last = null, home = null;
+  let last = null, home = null;
   tick((time, lit) => {
     const dt = last === null ? 0 : Math.max(0, Math.min(.2, time - last));
-    if (lit.tolls) { turned += dt; wheel.rotation.z = -Math.floor(turned * 12) / 12 * .3; wheel.updateMatrix(); }
+    if (lit.tolls) { wheel.rotation.z = -Math.floor(time * 12) / 12 * .3; wheel.updateMatrix(); }   /* by the clock of the game, so that it stands the same in every region: two of them are in one picture at a border */
     /* Who comes into a region when they have already gone home finds them there. */
     { const was = home; home = !lit.lighthouse ? 0 : last === null ? 1 : Math.min(1, home + dt / 45); if (home !== was) { fleet.forEach((m, i) => { sail(i, clamp(home * 1.24 - i * .08)); show(m, home > 0 && home < 1); }); show(lie[0], !home); show(lie[1], home === 1); } }
     last = time;

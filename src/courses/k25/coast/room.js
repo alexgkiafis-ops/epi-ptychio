@@ -13,7 +13,9 @@
        room.boats                         the five fishing boats, as groups of the scene: they come in once the lamp is 'high'. The first is Φανή's
        room.country                       the far country (land/country.js): point('tower') and the others
        room.onward                        is the plain in the game (far/gateway.js: its line in src/game/places.js)? Then the gate behind the bridge stands open, and
-       room.passages                      is where the plain begins, for the `passages` of the place: from the middle of the bridge to that gate. Otherwise it is empty
+       room.passages                      is where the plain begins, for the `passages` of the place: from the middle of the bridge to that gate. Otherwise it is empty.
+                                          twice: what stands beyond the canal is the plain's, and what of it is built here (its bank, the first of its road, the fence, the gate, the ricks, its first pole)
+                                          is there for whoever looks from here while the plain itself is not drawn. Where it is, these go (game/next.js, «beside»): they lie a finger lower or further back than the real ones
 
    WHERE THINGS ARE   room.points, each { x, y, z } and yaw where somebody who stands there looks. y: the ground, or the thing itself if hands go there
        wake stone telescope                           the hill and the milestone. telescope: on top of the hill, where one stands to look through it
@@ -128,11 +130,11 @@ export function createRoom(game) {
      to be divided into parts by hand, and whatever is behind one's back or behind a house costs nothing. Only its black edges are in parts: those of a part that is far away are not
      drawn at all (index.js, FAR). 'back': all of it behind the lens of whoever wakes up and looks to the west. */
   /* Thin things (poles, lamps, the clock) do not stop the camera. Where one would stand right before the lens it goes away in squares (thin() in look.js). */
-  const whole = batch(bake, { whole: true }), beyond = batch(bake, { whole: true }), edges = {}, slim = batch(bake), partOf = (x, z, wide, x0) => wide > 36 ? 'ground' : x > 68.4 && Math.abs(z) > 13 ? 'sides' : x0 > 86.2 ? 'back' : x > 79.9 ? 'top' : x > 68.4 ? 'hill' : x > 47 ? 'upper' : x > 30 ? 'slope' : x < WEST - .5 ? 'pier' : z < -19 ? 'road' : 'square';
+  const whole = batch(bake, { whole: true }), beyond = batch(bake, { whole: true }), across = batch(bake, { whole: true }), edges = {}, slim = batch(bake), slimAcross = batch(bake), partOf = (x, z, wide, x0) => wide > 36 ? 'ground' : x > 68.4 && Math.abs(z) > 13 ? 'sides' : x0 > 86.2 ? 'back' : x > 79.9 ? 'top' : x > 68.4 ? 'hill' : x > 47 ? 'upper' : x > 30 ? 'slope' : x < WEST - .5 ? 'pier' : z < -19 ? 'road' : 'square';
   const b = {
-    /* land: 'beyond': what is left out as soon as nobody is near it, black edges and all */
+    /* land: 'beyond': what is left out as soon as nobody is near it, black edges and all. 'across': what is the plain's, over the canal, and seen from everywhere here */
     add(sh, material, { at: m, land, ...o } = {}) {
-      const s = m ? placed(sh, m) : sh; if (land === 'beyond') { beyond.add(s, material, o); return b; } if (material) whole.add(s, material, { ...o, line: false }); if (!o.line) return b;
+      const s = m ? placed(sh, m) : sh; if (land === 'beyond' || land === 'across') { (land === 'beyond' ? beyond : across).add(s, material, o); return b; } if (material) whole.add(s, material, { ...o, line: false }); if (!o.line) return b;
       let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity; for (let i = 0; i < s.pos.length; i += 3) { x0 = Math.min(x0, s.pos[i]); x1 = Math.max(x1, s.pos[i]); z0 = Math.min(z0, s.pos[i + 2]); z1 = Math.max(z1, s.pos[i + 2]); }
       (edges[partOf((x0 + x1) / 2, (z0 + z1) / 2, Math.max(x1 - x0, z1 - z0), x0)] ??= batch(bake, { whole: true })).add(s, null, { line: true }); return b;
     }
@@ -145,7 +147,7 @@ export function createRoom(game) {
   /** What is small and stands alone is one more thing to draw, however far away it is. So it is left out for whoever is further from it than `reach`: there it
       is two or three dots. Its own `visible` stays its own business: what goes away is the group round it. */
   const tiny = [], upTo = (reach, x, z, ...things) => { const g = new THREE.Group(); g.matrixAutoUpdate = false; g.name = 'small'; scene.add(g); for (const o of things) g.add(o); tiny.push({ g, x, z, reach }); };
-  const ground = (points, y, m, o = {}) => b.add(slab(points, y, o), mat[m], { tint: o.tint, line: o.line ?? false });
+  const ground = (points, y, m, o = {}) => b.add(slab(points, y, o), mat[m], { tint: o.tint, line: o.line ?? false, land: o.land });
   const air = { cam: false, air: true }, wall = (x0, x1, z0, z1, y0 = 0, y1 = 12) => solids.push(box(x0, x1, z0, z1, y0, y1, air));   /* nobody sees it: whoever talks beyond it is not hidden (free() in shot.js), and nobody gets over it, whatever or whomever he stands on */
 
   /* ---------- The land ---------- */
@@ -177,7 +179,7 @@ export function createRoom(game) {
   { const arc = (c, r, a, z, n) => Array.from({ length: n + 1 }, (_, i) => { const w = a + (z - a) * i / n; return [c + Math.cos(w) * r, Math.sin(w) * r]; }), d = HEAD.x - TOWER.x, m = (HEAD.r ** 2 - 16 + d * d) / (2 * d), h = Math.sqrt(HEAD.r ** 2 - m * m), a0 = Math.asin(PIER.z / HEAD.r), a1 = Math.PI - Math.atan2(h, m), b = Math.atan2(h, d - m);
     ground([[PIER.x1, -PIER.z], [PIER.x1, PIER.z], ...arc(HEAD.x, HEAD.r, a0, a1, 13), ...arc(TOWER.x, 4, b, TAU - b, 12).slice(1, -1), ...arc(HEAD.x, HEAD.r, TAU - a1, TAU - a0, 13)], G - .02, 'flag', { top: false, line: true, sides: (x, z, a, c) => x !== PIER.x1 || a !== PIER.x1 }); }
   /* Beyond the canal the ground is the plain itself (land/country.js): a second one over it would shimmer. Only the road is ours. */
-  ground(rect(BRIDGE.x0 - .5, BRIDGE.x1 + .5, -66, FAR), PAVE, 'cobble', { sides: false, tint: '#f1dccb' });
+  ground(rect(BRIDGE.x0 - .5, BRIDGE.x1 + .5, -66, FAR), PAVE, 'cobble', { sides: false, tint: '#f1dccb', land: 'across' });
   /* The rounds of the automata: smooth pale plaster with a darker rim, a place that somebody made for something. */
   const plaster = (points, y) => {
     const cx = points.reduce((a, p) => a + p[0], 0) / points.length, cz = points.reduce((a, p) => a + p[1], 0) / points.length, out = points.map(([x, z]) => { const d = Math.hypot(x - cx, z - cz); return [x + (x - cx) / d * .16, z + (z - cz) / d * .16]; });
@@ -258,14 +260,14 @@ export function createRoom(game) {
   /* Nothing lies on the floor of a machine that is no part of it, and in a drawing a shadow is a line like the others: a pole that would throw one there throws none, and
      neither does one that stands at the water. */
   const reads = (x, z) => Object.values(ROUNDS).some(p => { let odd = false; p.forEach(([a, b], i) => { const [c, d] = p[(i + 1) % p.length]; if (b > z !== d > z && x < a + (c - a) * (z - b) / (d - b)) odd = !odd; }); return odd; }), falls = (x, z, long) => x > WEST && !Array.from({ length: 24 }, (_, i) => x + i / 23 * long).some(a => reads(a, z - .3) || reads(a, z) || reads(a, z + .3));
-  for (const [name, [x, z, y = G, turn = 0]] of Object.entries(POLES)) { thinly(T.pole(turn), x, y, z); solids.push(circle(x, z, .12, y, y + T.POLE, hide)); if (y === G && falls(x, z, 6.9)) casts.push({ box: [x - .1, x + .1, z - .12, z + .12], h: 4.5 }); }
+  for (const [name, [x, z, y = G, turn = 0]] of Object.entries(POLES)) { if (name === 'n1') { const m = pose(x, y, z); for (const p of T.pole(turn)) slimAcross.add(p.s, mat[p.m === 'sheet' ? 'thinSheet' : 'thin'], { at: m, tint: p.tint, line: p.line, lit: p.lit }); } else thinly(T.pole(turn), x, y, z); solids.push(circle(x, z, .12, y, y + T.POLE, hide)); if (y === G && falls(x, z, 6.9)) casts.push({ box: [x - .1, x + .1, z - .12, z + .12], h: 4.5 }); }
   /** A wire hangs between two points: n pieces of line. */
   const hang = (a, c, sag = .5, n = 6) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (c[2] - a[2]) * t]; });
   const span = (p, q, sag) => wires.push(hang(typeof p === 'string' ? tie(p) : p, typeof q === 'string' ? tie(q) : q, sag));
   const GALLERY = [TOWER.x + 1.4, G + TOWER.gallery + .9, -2.4];
   for (const [p, q, sag = .7] of [['t1', 't0', .25], ['t0', 't2', .3], ['t2', 't3', .3], ['t3', 'r1', .4], ['k1', 'p1', 1.3], ['p1', 'h1', .9], ['r1', 'r3'], ['s1', 's2'], ['s2', 'k1']]) span(p, q, sag);
   /* over the bridge it goes on to the first pole of the plain, and from there to the next one, which is the country's (land/country.js) */
-  { const [x, y, z] = FAR_POLES.find(p => p[2] < -60); wires.push(hang(tie('h1'), GALLERY, .9), hang(tie('r3'), tie('n1'), 1.2), hang(tie('n1'), [x, y + 5.9, z], 1.2)); }
+  const wiresAcross = []; { const [x, y, z] = FAR_POLES.find(p => p[2] < -60); wires.push(hang(tie('h1'), GALLERY, .9), hang(tie('r3'), tie('n1'), 1.2)); wiresAcross.push(hang(tie('n1'), [x, y + 5.9, z], 1.2)); }
   /* Lamps, where a street needs one: [x, z, ground]. Those of the main street hang on a wall. They had just gone on yesterday evening at 7:12,
      when everything got stuck, and so they burn still (docs/feedback.md, 19; docs/script.md). */
   const LAMPS = [[45.1, LANE.z1 - .51, laneY(45.1), 'wall'], [37.4, LANE.z1 - .51, laneY(37.4), 'wall'], [26.9, 9.7], [2.7, -8.4], [-10.6, 8.2], [12.1, -44.4]];
@@ -274,6 +276,7 @@ export function createRoom(game) {
   });
   const line = new THREE.LineBasicMaterial({ color: '#4f2f44', fog: false }), asLines = list => list.flatMap(w => w.slice(1).flatMap((p, i) => [...w[i], ...p]));
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(asLines(wires), 3)); const m = new THREE.LineSegments(g, line); m.name = 'wires'; m.matrixAutoUpdate = false; scene.add(m); }
+  const wireAcross = new THREE.LineSegments(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(asLines(wiresAcross), 3)), line); wireAcross.name = 'wire across'; wireAcross.matrixAutoUpdate = false;
   /* The wires that leave a machine for the tower: they can come down. Each hangs from its first point. */
   const LIVE = { light: [[tie('light'), tie('h1')]], tolls: [[tie('A'), tie('s1')]] };
   const liveNames = Object.keys(LIVE), liveK = Object.fromEntries(liveNames.map(n => [n, 1])), liveGeo = new THREE.BufferGeometry();
@@ -339,7 +342,7 @@ export function createRoom(game) {
   })();
 
   /* ---------- The tolls and the bridge ---------- */
-  ground(rect(-20, 90, FAR - .01, FAR), G, 'flag', { top: false, tint: '#f2c980' });   /* the bank over there, in the brown stone it has in the plain: one takes over from the other in the middle of the bridge */
+  ground(rect(-20, 90, FAR - .04, FAR - .03), G, 'flag', { top: false, tint: '#f2c980', land: 'across' });   /* the bank over there, in the brown stone it has in the plain, a finger behind the real one */
   const { x0: laneW, x1: laneE, z: line0 } = GATEWAY, H = T.TOLL, front = BOOTH.z + H.z;   /* front: the wall with the window */
   put(T.tollhouse(), BOOTH.x, G, BOOTH.z); solids.push(box(BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, front, G, G + H.sill), box(BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, front, G + H.lintel, G + H.top), box(BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, BOOTH.z - H.z + .2, G, G + H.top),
     ...[-1, 1].map(s => box(BOOTH.x + s * (H.x + H.half) / 2 - (H.x - H.half) / 2, BOOTH.x + s * (H.x + H.half) / 2 + (H.x - H.half) / 2, BOOTH.z - H.z, front, G, G + H.top)),   /* round the window: one sees in, and nobody fits through */
@@ -372,8 +375,8 @@ export function createRoom(game) {
   solids.push(bridgeWall, box(BRIDGE.x0 - .3, BRIDGE.x0, FAR, NORTH, G - 1, G + 2, hide), box(BRIDGE.x1, BRIDGE.x1 + .3, FAR, NORTH, G - 1, G + 2, hide));
   /* The Κάμπος begins over there: a road between two fences, a gate, three ricks, a first pole. The plain builds the same ones (land/far/gateway.js). The gate is shut until the plain is in the game;
      then it stands open, and the ground goes on behind it for whoever gets there before the next region does. */
-  const through = onward(); for (const p of gateway(through)) b.add(p.s, p.m === 'straw' ? mat.field : mat[p.m], { land: p.rail && 'beyond', at: pose(0, EARTH, 0), tint: p.tint, line: p.line });
-  if (through) { ground(rect(BRIDGE.x0 - .5, BRIDGE.x1 + .5, -74, -66), PAVE, 'cobble', { sides: false, tint: '#f1dccb' }); wall(BRIDGE.x0 - 1.1, BRIDGE.x1 + 1.1, -74.3, -74); for (const x of [BRIDGE.x0 - 1.1, BRIDGE.x1 + .8]) wall(x, x + .3, -74, -66); } else wall(GATE_ROAD.x0 - .15, GATE_ROAD.x1 + .15, GATE_ROAD.z0 - .15, GATE_ROAD.z0 + .15);
+  const through = onward(); for (const p of gateway(through)) b.add(p.s, p.m === 'straw' ? mat.field : mat[p.m], { land: p.rail ? 'beyond' : 'across', at: pose(0, EARTH, 0), tint: p.tint, line: p.line });
+  if (through) { ground(rect(BRIDGE.x0 - .5, BRIDGE.x1 + .5, -74, -66), PAVE, 'cobble', { sides: false, tint: '#f1dccb', land: 'across' }); wall(BRIDGE.x0 - 1.1, BRIDGE.x1 + 1.1, -74.3, -74); for (const x of [BRIDGE.x0 - 1.1, BRIDGE.x1 + .8]) wall(x, x + .3, -74, -66); } else wall(GATE_ROAD.x0 - .15, GATE_ROAD.x1 + .15, GATE_ROAD.z0 - .15, GATE_ROAD.z0 + .15);
   wall(BRIDGE.x0 - 1.05, BRIDGE.x0 - .75, -66, FAR); wall(BRIDGE.x1 + .75, BRIDGE.x1 + 1.05, -66, FAR); wall(BRIDGE.x0 - 1.05, BRIDGE.x0 - .3, FAR - .3, FAR); wall(BRIDGE.x1 + .3, BRIDGE.x1 + 1.05, FAR - .3, FAR);
 
   /* ---------- Boats ---------- */
@@ -450,7 +453,11 @@ export function createRoom(game) {
   /* every part of the still picture is asked before each frame whether it is in it at all (town.js) */
   const still = whole.build(); still.name = 'still'; const lines = Object.entries(edges).map(([name, k]) => { const g = k.build(); g.name = `${name} edges`; return g; }); town.watch([still, ...lines, ...hill.trees]);
   /* the rails and the gate beyond the bridge are a hand thick: whoever is not near does not see them */
-  const rails = new THREE.Group(); { const g = beyond.build(); g.name = 'beyond'; town.watch([g]); rails.add(g); scene.add(rails); }
+  const rails = new THREE.Group(); { const g = beyond.build(); g.name = 'beyond'; town.watch([g]); rails.add(g); }
+  /* What is the plain's: all of it stands in two groups, which go where the plain itself is drawn. The first is what stands at the road, the second the bank, as long as the canal */
+  const yonder = [new THREE.Group(), new THREE.Group()]; { const g = across.build(), bank = new THREE.Group(), pole = thinned(slimAcross.build()); g.name = 'across'; pole.name = 'pole across';
+    for (const m of [...g.children]) if (m.geometry.boundingSphere.radius > 40) bank.add(m);   /* the bank is 110 m long, and has a stone of its own */
+    bank.name = 'bank across'; town.watch([g, bank]); yonder[0].add(rails, g, pole, wireAcross); yonder[1].add(bank); yonder[0].name = 'the road of the plain'; yonder[1].name = 'the bank of the plain'; scene.add(...yonder); }
   scene.add(still, ...lines, town.sift(thinned(slim.build())), town.sift(shade.mesh, { cell: 6 }), town.sift(hill.grass, { cell: 5, slack: .35 }), ...hill.trees, hill.basket);
   const lightAt = (x, z) => x > HILL.x0 ? inShade(x, z) ? .35 : 1 : x > LANE.x0 + .3 && Math.abs(z) < 7 ? 1 : shade.at(x, z);
 
@@ -502,7 +509,7 @@ export function createRoom(game) {
   }
 
   const room = {
-    sign, scene, world, lightAt, points, floors, country, town, onward: through, passages: through ? [{ x: 6, z: -58.8, w: 4.6, d: 14.4, to: 'k25/plain' }] : [], boats: FLEET.map(f => f.g), get spots() { return life.spots; },   /* the three stand there once somebody lists them */
+    sign, scene, world, lightAt, points, floors, country, town, onward: through, passages: through ? [{ x: 6, z: -58.8, w: 4.6, d: 14.4, to: 'k25/plain', twice: yonder }] : [], boats: FLEET.map(f => f.g), get spots() { return life.spots; },   /* the three stand there once somebody lists them */
     spawn: { x: WAKE.x, y: WAKE.y, z: WAKE.z, yaw: WAKE.yaw, look: WAKE.yaw, pitch: .12 },
     turnstile({ open: o, solid: s } = {}, { now } = {}) { if (o !== undefined) { open = !!o; show(); } if (s !== undefined) solid(barSolid, !!s); return room; },
     turnBar({ now } = {}) { turn.set(turn.to - TAU / 3, now); return room; },

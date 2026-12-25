@@ -33,8 +33,8 @@ function hull(p, x, y, z, turn, tint) {
 export const own = true;
 export function build(kit, p, { self }) {
   if (self === 'plain') return;
-  p.smoke(3.4, 10.8, -102.6, { size: .5 });
-  for (const y of [6.9, 5.1]) for (const [on, tint] of [['!train', '#ff4a34'], ['train', '#5dff8e']]) p.lamp(-8.9, y, -108.3, { r: .42, tint, on });   /* red until the train has gone */
+  p.smoke(3.4, 10.8, -102.6, { size: .5, of: 'plain' });
+  for (const y of [6.9, 5.1]) for (const [on, tint] of [['!train', '#ff4a34'], ['train', '#5dff8e']]) p.lamp(-8.9, y, -108.3, { r: .42, tint, on, of: 'plain' });   /* red until the train has gone */
 }
 /** All that stands round the line, as plain/room.js builds it: in the metres of the plain, which begin at (34, 114) of the country. */
 export function station(kit, p) {

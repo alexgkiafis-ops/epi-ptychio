@@ -32,7 +32,7 @@ import { createAudio } from './audio/audio.js';
 import { attach, openAt } from './book/ingame.js';
 import { createLap } from './book/lap.js';
 import { createHero } from './game/hero.js';
-import { createStove, gap, shift } from './game/next.js';
+import { createBeside, createStove, gap, shift } from './game/next.js';
 import { COURSES, PLACES, entrance, keeper, resumeAt, unlisted, wakes, ways } from './game/places.js';
 import { CAMPUS, createProgress, slip } from './game/progress.js';
 import { save } from './game/save.js';
@@ -113,8 +113,9 @@ async function start() {
         room.writings.add(w); on.add(w.mesh);
         return w;
       } },
-      /* What a place wants of the player is said only while he is in it. */
+      /* What a place wants of the player is said only while he is in it. And a place that is only drawn beside the one he is in lives without a sound: what is heard has its place in the metres of his own. */
       goal: { value(text, o) { if (here === room) goal(text, o); } },
+      sound: { value(name, o) { if (here === room) game.sound(name, o); } },
       actor: { value(o) {
         const a = createActor({ scene: room.cast, world, lightAt: light, ...o }), { remove } = a;
         a.remove = () => { const i = room.actors.indexOf(a); if (i >= 0) room.actors.splice(i, 1); remove.call(a); };
@@ -137,12 +138,12 @@ async function start() {
   }
   function stand({ x, y = 0, z, yaw = 0, look: at = yaw, pitch }) {
     m = motor(x, z, yaw, y); cam = follow(at); if (pitch !== undefined) cam.pitch = cam.tilt = pitch; cam.wide = wide(view.camera);
-    fixed = errand = amble = null; lens.k = 1; overlook(null);
+    fixed = errand = amble = null; lens.k = 1; overlook(null); beside.snap();
     track(cam, here.place.world, feel(), 0, true);
   }
   function enter(room, at) {
     here = room; trip?.lost?.(); trip = null;
-    pigeon.enter(room.place.scene); online.enter(room.name, room.place); sight(room.place); stand(at);
+    pigeon.enter(room.place.scene); online.enter(room.name, room.place); beside.enter(room); sight(room.place); stand(at);
     wear(game);   /* his bag, wherever he begins: «Συνέχισε» goes straight into any place, and not through the yard, where it was handed to him */
     audio.place(room.place.sounds ?? null)?.catch?.(console.error);
   }
@@ -154,6 +155,8 @@ async function start() {
   const breathe = () => state === 'play' ? new Promise(go => { rests.push(go); }) : Promise.resolve();
   function rest() { if (state === 'play') rests.shift()?.(); else for (const go of rests.splice(0)) go(); }
   const stove = createStove({ renderer: view.renderer, camera: view.camera, breathe });
+  /* Near a passage the place behind it is drawn as well, itself, so that the step over the line shows nothing (game/next.js, «beside»). */
+  const beside = createBeside({ renderer: view.renderer, room: name => waits[name]?.done ? rooms.ready(name) ?? null : null, keep(name) { left[name] = game.time; }, sharp: () => pace.step, fault: e => fault(e) });
   /** Built, and on the graphics card. get.ready() of the keeper says only the first. */
   function prepare(name) {
     left[name] = game.time;
@@ -185,7 +188,11 @@ async function start() {
       if (d > (p.near ?? FAR_WAY)) continue;
       prepare(p.to);
       if (d > 0) continue;
-      if (waits[p.to]?.done) { if (toldToWait) { toldToWait = false; ui.hush(); } return go(p.to, {}); }
+      if (waits[p.to]?.done) {
+        if (toldToWait) { toldToWait = false; ui.hush(); }
+        if (!beside.whole(p.to) && !beside.blind(p)) continue;   /* it has only just come, and is still on its way into the picture: a second and a half, and the ground goes on meanwhile */
+        return go(p.to, {});
+      }
       if (!ui.saying) { toldToWait = true; say('Το επόμενο κομμάτι του δρόμου κατεβαίνει ακόμα. Περίμενε λίγο.'); }
     }
   }
@@ -202,13 +209,14 @@ async function start() {
     const settle = place => { const around = trip ? below : place.world; feel(); track(cam, around, who, 0); if (fixed) still(to, fixed, cam.wide); else behind(to, cam); lens.take(to, 0, around); };
     settle(old.place);
     moved(b); moved(cam); cam.tx += d.x; cam.ty += d.y; cam.tz += d.z; b.ground += d.y; b.floor = null; b.touching.length = 0;
+    moved(view.camera.position); view.camera.updateMatrixWorld();   /* the lens itself too: the new place asks where it is in its first update, before the frame has aimed it, and whoever stood further than that from the old numbers lost his outline for a frame */
     if (since) { since.x += d.x; since.z += d.z; }
     if (m.flight) { const f = m.flight; for (const k of ['x', 'y', 'z']) { f[`${k}0`] += d[k]; f[`${k}1`] += d[k]; } }
     if (at?.yaw !== undefined) m.yaw = at.yaw;
     here = there;
     /* The same motor goes on, so what it is in the middle of is not cut short. */
     const { doing, flight } = m;
-    m.doing = m.flight = null; pigeon.enter(there.place.scene); online.enter(name, there.place); Object.assign(m, { doing, flight, jumps: true, rate: 1 });
+    m.doing = m.flight = null; pigeon.enter(there.place.scene); online.enter(name, there.place); beside.over(old, there); Object.assign(m, { doing, flight, jumps: true, rate: 1 });
     if (!trip) freeze(m, false);
     if (trip) below.floor += d.y;
     settle(there.place); sight(there.place);
@@ -219,7 +227,7 @@ async function start() {
     came = { from: from ?? old.name, with: what };
     if (PLACES[name].course && !PLACES[name].inner) progress.went(PLACES[name].course, name);
     does(); region(name);
-    safe(there.place, 'start', came.from, { ...what, seamless: true });
+    there.started = true; safe(there.place, 'start', came.from, { ...what, seamless: true });
     return true;
   }
 
@@ -262,7 +270,7 @@ async function start() {
     } else { const p = spawn(old.place, name); hero.place(p.x, p.z, p.yaw, p.y); track(cam, old.place.world, feel(), 0, true); }
     state = 'play';
     if (there) {
-      mood(); safe(there.place, 'start', from, o.with); warn();
+      there.started = true; mood(); safe(there.place, 'start', from, o.with); warn();
       prepare(name);   /* what he has not seen yet, a sign behind a house, the floor of a machine, is painted and sent to the card now, a little in each frame, and not at the moment he sees it */
     }
     else say({ text: await outdated() ? 'Βγήκε καινούργια έκδοση του παιχνιδιού. Ανανέωσε τη σελίδα: η πρόοδός σου είναι κρατημένη.' : 'Η πόρτα κόλλησε. Μάλλον φταίει το δίκτυο.' });
@@ -516,7 +524,7 @@ async function start() {
     await warn(false);   /* the place waits with its first words */
     if (far && await travel(to.name, { from: to.from })) return;
     if (far) mood();
-    safe(here.place, 'start', null);
+    here.started = true; safe(here.place, 'start', null);
     if (wanted) travel(wanted);
   }
   function pause() {
@@ -727,6 +735,8 @@ async function start() {
   /** f.talk: 'top' or 'right': the machine needs the bottom of the picture, so what is said stands there. */
   function frame(f, secs = .8) {
     ui.lift(f?.talk);
+    /* Nothing was framed and nothing is to be: the picture stays as it is. (A place that is left says frame(null) in any case. Over a passage that held the lens back for a frame, on the very line.) */
+    if (!f && !fixed && !cam.frame) return void overlook(null);
     heading.keep(heading.yaw(!fixed && !shot ? cam.yaw : to.yaw, input), input);
     fixed = f?.from ? f : null;
     reframe(cam, fixed ? null : f);
@@ -800,6 +810,7 @@ async function start() {
     lens.take(to, dt, around);
     view.aim(eye.x, eye.y, eye.z, eye.yaw, eye.pitch, eye.roll);
     audio.listen(who.x, who.z, eye.yaw);
+    beside.step(dt, game.time, who, view.camera, !!trip || state === 'title');
     /* Nobody wants to look out of its head, nor, while somebody else is filmed, at half a beak in the corner or at the back of its
        head where his face should be. Its shadow goes with it. deep: how far in front of the lens it is. */
     const dx = who.x - eye.x, dy = eye.y - who.y - EYE, dz = who.z - eye.z, deep = (dx * Math.sin(eye.yaw) + dz * Math.cos(eye.yaw)) * Math.cos(eye.pitch) + dy * Math.sin(eye.pitch);
@@ -826,7 +837,7 @@ async function start() {
       game.time += dt;
       try { here.place.alive?.(dt, game.time, who); } catch (e) { fault(e); }
       for (let i = here.actors.length; i--;) here.actors[i]?.update(dt, game.time, who);
-      others(dt, false);
+      others(dt, false); beside.step(dt, game.time, who, view.camera);
     }
     return lap.step(dt);
   }
@@ -878,7 +889,7 @@ async function start() {
     tells();
     if (state === 'read') { if (!game.held && (reads(Math.max(0, Math.min(.1, dt))) || dirty)) { dirty = false; lap.draw(here.place.scene); } return; }
     if (game.held || state === 'menu' && !dirty) return; /* a still picture costs nothing */
-    if (state !== 'menu') { step(Math.max(0, Math.min(.1, dt))); pace.beat(dt); if (company) pace.rest(1); else pace.tick(dt); }   /* how fast this computer is is not judged by a moment when others walk by: the picture would stay coarse after they have gone */
+    if (state !== 'menu') { step(Math.max(0, Math.min(.1, dt))); pace.beat(dt); if (company || beside.on) pace.rest(1); else pace.tick(dt); }   /* how fast this computer is is not judged by a moment when others walk by, nor by the few steps on which two places are in the picture: it would stay coarse after they have gone */
     dirty = false;
     if (peek && state !== 'menu') { peek = false; pace.look(); }   /* the curtain is still closed */
     view.draw(here.place.scene);
@@ -888,7 +899,7 @@ async function start() {
 
   /* For the checks in tools/ */
   window.game = Object.assign(game, {
-    input, stage, settings, pace, choose, online, begin: () => begin(true), pause,
+    input, stage, settings, pace, choose, online, beside, begin: () => begin(true), pause,
     /** Put the player and the camera somewhere, exactly. Without y he stands on the floor that is there, the one nearest to the height 0: a quay, a terrace, a slope. */
     warp(x, z, yaw = 0, pitch, y = footing(here.place.world, x, z, m.body.r, 0, m.body.h)) { stand({ x, y, z, yaw }); if (pitch !== undefined) { cam.pitch = pitch; track(cam, here.place.world, feel(), 0, true); } ui.settle(); },
     async showSolids() { here.place.scene.add((await import('./debug.js')).outlines(here.place.world.solids)); },

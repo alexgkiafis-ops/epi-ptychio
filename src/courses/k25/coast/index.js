@@ -989,7 +989,8 @@ export function createPlace(game) {
     if (count++ % 30 === 0 || !inks.some(o => o.isSkinnedMesh)) { inks = []; scene.traverse(o => { if (o.isMesh && o.material.isShaderMaterial && o.material.fragmentShader.includes('away < ')) inks.push(o); }); }
     const c = camera.position, z = camera.zoom;   /* z: through the telescope a thing is that many times nearer */
     for (const o of inks) {
-      if (o.isSkinnedMesh) { const m = o.matrixWorld.elements; const d = Math.hypot(m[12] - c.x, m[14] - c.z); o.visible = d < (FAR + 4) * z; for (const b of o.parent.children) if (b !== o && b.isSkinnedMesh) b.visible = d < 76 * z; continue; }
+      if (o.isSkinnedMesh) { let top = o; while (top.parent) top = top.parent; if (top !== scene) continue;   /* he has gone over into the next place, and this one is still drawn beside it */
+        const m = o.matrixWorld.elements; const d = Math.hypot(m[12] - c.x, m[14] - c.z); o.visible = d < (FAR + 4) * z; for (const b of o.parent.children) if (b !== o && b.isSkinnedMesh) b.visible = d < 76 * z; continue; }
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); o.visible = ball.distanceToPoint(c) < FAR * z;
     }
@@ -1130,7 +1131,7 @@ export function createPlace(game) {
   return {
     scene, world, spots, lightAt: (x, z) => room.lightAt(x, z) - (wet.much && near(h, { x, z }, .1) ? wet.much : 0), mood: 'silence',   /* wet, he is darker */
     sounds: new URL('./sounds.js', import.meta.url),
-    leave: { to: 'k25' }, passages: room.passages.map(p => ({ ...p, when: () => !!(mem.told || mem.bridge) })),   /* nobody gets there before the tolls work, and to build it takes a weak computer a quarter of a minute: it begins while he lays their arrows */
+    leave: { to: 'k25' }, passages: room.passages.map(p => ({ ...p, when: () => !!(mem.told || mem.bridge), open: () => !!mem.bridge })),   /* open: only over a bridge that is down the plain itself is drawn from here (docs/engine.md, «Περάσματα») */   /* nobody gets there before the tolls work, and to build it takes a weak computer a quarter of a minute: it begins while he lays their arrows */
     spawn(from, how) {
       if (restarted) { const p = STATIONS[restarted]; restarted = null; return p ?? room.spawn; }
       return first(how) ? room.spawn : STATIONS[mem.at?.text] ?? (mem.sheet ? STATIONS.tolls : room.spawn);
@@ -1160,6 +1161,8 @@ export function createPlace(game) {
       restarted = which || (mem.at?.text ?? null);
     },
     alive(dt, time, who) { room.update(dt, time, who); },   /* the sea, the gulls and the boats, while he takes his book out */
+    /** As the story has left it, at once, without a sound and without a word: for whoever sees the village from the plain and has not been in it today (game/next.js, «beside»). The bridge he walks on is this one. */
+    dress() { dress(); dressLight(); dressTolls(); dressFani(); if (mem.lamp && argyris) { argyris.remove(); argyris = null; } if (mem.sheet) leaves(); },
     update(dt, time, who) {
       if (game.ui?.saying) spoken = game.time;
       room.update(dt, time, who); if (sight.shut && (tube.width !== game.view.width || tube.height !== game.view.height)) narrow(sight.near, sight.shut);   /* the window has changed */

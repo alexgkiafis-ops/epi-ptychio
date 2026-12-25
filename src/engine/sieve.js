@@ -9,13 +9,16 @@
      createEye(blocks) → eye      what looks. eye.look(camera, off) before each picture. off: where the metres of the camera begin in those of the meshes, { x, y, z }
                                   blocks() → [[x0, x1, z0, z1, top]…]: solid as houses are, from the ground up to top. What lies behind them is hidden. Asked once
          eye.hides(x0, y0, z0, x1, y1, z1)   is this box behind them, all of it?      eye.whole = true   for the tools: everything is drawn, and one sees whether something was missing
+         eye.limit(metres)   nothing further away than that is drawn
      sieve(mesh, { cell, rim, slack, made })   its geometry gets an index of its own, the corners stay what they are, so that several meshes may share them. mesh.matrix has to stay as it is: 1.
                                   A mesh or LineSegments
          cell   metres of a cell, or (x, z) → metres      slack   metres that its corners may move (grass in the wind)
          rim    metres more for every metre away, for black edges, which are drawn a few dots outside      made   the bundles, if somebody has cut them already: herd()
          mesh.geometry.userData.reach   so many metres from the lens it is drawn at all: one number, or one for each triangle. 0: from everywhere. For small things in a place where one sees far
+         mesh.geometry.userData.of      whose stand-in each triangle is: a bit for each of up to eight owners, one number for each triangle (land/country.js). Where the owner itself is
+                                        drawn, all that lies nearer than it reaches is left out: eye.clear(bit, metres). 0 metres: nothing of his is there
      covered(eye, thing, at)      somebody who walks, a lever, a gull: is all of it behind a house? Asked by the ball round it. at: its matrix in the metres of the eye, else matrixWorld
-     herd([{ from, to, box }…], index)   bundles of things that move, each inside its box [x0, y0, z0, x1, y1, z1]: from, to: where its triangles are in the index
+     herd([{ from, to, box }…], index)   bundles of things that move, each inside its box [x0, y0, z0, x1, y1, z1]: from, to: where its triangles are in the index. of: whose stand-in, as userData.of
                                   { mid, wide } too: from mid on come its finer parts, so many metres wide: they are left out where that is less than a dot, but never in a sharp picture
          → sift(eye) → how many triangles are drawn now. Where there are none the mesh has no layer, so that `visible` goes on belonging to the place
      whole(geometry)              the index with everything in it, for whoever asks what stands there and not what is seen (sight.js, ridge.js) */
@@ -32,7 +35,11 @@ export function createEye(blocks = () => []) {
   const P = new Float64Array(24), over = new Float32Array(DEEP.length * COLUMNS), into = new Float64Array(COLUMNS + 1), m = new THREE.Matrix4(), t = new THREE.Matrix4(), last = new THREE.Matrix4();
   let list = null, fx = 0, fz = 1, flat = false, open = false;
   const e = {
-    x: 0, y: 0, z: 0, planes: P, whole: false, least: 0, turn: 0,   /* turn: another number whenever it has moved. least: how wide a dot is for every metre away, where what is less than that is left out: nowhere in a sharp picture (pace.js) */
+    x: 0, y: 0, z: 0, planes: P, whole: false, least: 0, turn: 0, gone: null, far: Infinity,   /* turn: another number whenever it has moved. least: how wide a dot is for every metre away, where what is less than that is left out: nowhere in a sharp picture (pace.js) */
+    /** The owner with that bit is drawn itself, as far as `reach` metres from here: his stand-ins nearer than that are left out (userData.of). */
+    clear(bit, reach) { e.gone ??= new Float32Array(8); if (e.gone[bit] !== reach) { e.gone[bit] = reach; e.turn++; } return e; },
+    /** Nothing further than so many metres from here is drawn: whoever looks draws only that far (a region beside another one, as it comes into the picture). Infinity: as far as it goes. */
+    limit(metres) { if (e.far !== metres) { e.far = metres; e.turn++; } return e; },
     look(camera, off = null) {
       const w = camera.matrixWorld.elements; e.x = w[12] + (off?.x ?? 0); e.y = w[13] + (off?.y ?? 0); e.z = w[14] + (off?.z ?? 0);
       m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); if (off) m.multiply(t.makeTranslation(-off.x, -off.y, -off.z));
@@ -88,7 +95,7 @@ const MADE = new WeakMap();   /* the same corners are in several regions: cut on
     → index: all the triangles, bundle after bundle, `from`: where each begins. first: the first bundle of each cell, box: 6 numbers for each cell. way: 6 for each bundle: where it looks,
     x y z, the smallest and the largest distance of its corners along that, and how far one of its triangles may look away from it */
 function bundles(geometry, cell, both, K, large) {
-  const { kind, like } = geometry.userData.ways ?? {}, { reach = 0 } = geometry.userData, steps = [0], p = geometry.attributes.position.array, all = geometry.index?.array ?? Uint32Array.from({ length: p.length / 3 }, (_, i) => i), N = all.length / K, nor = new Float32Array(N * 3), cells = new Map(), flat = new Uint8Array(N), high = kind ? new Float32Array(N) : null; let G = 0, count = 0;   /* K: 3 corners, or 2 of a line */
+  const { kind, like } = geometry.userData.ways ?? {}, { reach = 0, of = null } = geometry.userData, steps = [0], p = geometry.attributes.position.array, all = geometry.index?.array ?? Uint32Array.from({ length: p.length / 3 }, (_, i) => i), N = all.length / K, nor = new Float32Array(N * 3), cells = new Map(), flat = new Uint8Array(N), high = kind ? new Float32Array(N) : null; let G = 0, count = 0;   /* K: 3 corners, or 2 of a line */
   /* What hangs on a wall (batch.js, back: false) looks the way the wall does, however its leaves bend: all its triangles together say which way that is */
   const walls = new Float64Array(N * 3); for (const [from, to] of geometry.userData.front ?? []) { const sum = [0, 0, 0]; for (let i = from; i < to; i++) { const [a, b, c] = [0, 1, 2].map(k => all[i * 3 + k] * 3), e = [0, 1, 2].map(k => p[b + k] - p[a + k]), f = [0, 1, 2].map(k => p[c + k] - p[a + k]); sum[0] += e[1] * f[2] - e[2] * f[1]; sum[1] += e[2] * f[0] - e[0] * f[2]; sum[2] += e[0] * f[1] - e[1] * f[0]; } for (let i = from; i < to; i++) { flat[i] = 1; walls.set(sum, i * 3); } }
   for (let i = 0; i < N; i++) {
@@ -101,10 +108,11 @@ function bundles(geometry, cell, both, K, large) {
     /* a face as large as that is a cell by itself: of ten walls that lie in one, one can be seen */
     const other = long > large ? i % 2 ? i - 1 : i + 1 : -1, pair = other >= 0 && other < N && all[other * 3] === all[i * 3] && (all[other * 3 + 1] === all[i * 3 + 2] || all[other * 3 + 2] === all[i * 3 + 1]);
     const upTo = reach.length ? reach[i] : reach; let step = steps.indexOf(upTo); if (step < 0) step = steps.push(upTo) - 1;   /* what goes away at another distance is another cell */
-    const key = kind?.[i] ? -like[i] - 1 : long > large ? -(pair ? Math.min(i, other) : i) - 1 : step * 2 ** 35 + ((Math.floor(x / w) + 1024) * 2048 + Math.floor(z / w) + 1024) * 4096 + (Math.floor(y / w) + 8 & 63) * 64 + Math.round(Math.log2(w) * 2), look = both && !flat[i] ? -1 : (Math.round(nx * 2) + 2) * 25 + (Math.round(ny * 2) + 2) * 5 + Math.round(nz * 2) + 2 + (kind ? kind[i] * 125 : 0);
-    let c1 = cells.get(key); if (!c1) { cells.set(key, c1 = new Map()); c1.upTo = upTo; } const pile = c1.get(look); if (pile) pile.push(i); else { c1.set(look, [i]); G++; }
+    const whose = of ? of[i] : 0;   /* and whoever stands in for somebody else is a cell by itself too */
+    const key = kind?.[i] ? -like[i] - 1 : long > large ? -(pair ? Math.min(i, other) : i) - 1 : whose * 2 ** 41 + step * 2 ** 35 + ((Math.floor(x / w) + 1024) * 2048 + Math.floor(z / w) + 1024) * 4096 + (Math.floor(y / w) + 8 & 63) * 64 + Math.round(Math.log2(w) * 2), look = both && !flat[i] ? -1 : (Math.round(nx * 2) + 2) * 25 + (Math.round(ny * 2) + 2) * 5 + Math.round(nz * 2) + 2 + (kind ? kind[i] * 125 : 0);
+    let c1 = cells.get(key); if (!c1) { cells.set(key, c1 = new Map()); c1.upTo = upTo; c1.of = whose; } const pile = c1.get(look); if (pile) pile.push(i); else { c1.set(look, [i]); G++; }
   }
-  const C = cells.size, index = new all.constructor(count * K), from = new Uint32Array(G + 1), way = new Float64Array(G * 6), first = new Uint32Array(C + 1), box = new Float64Array(C * 6), one = kind ? new Uint8Array(G) : null, room = kind ? new Float32Array(G) : null, thin = kind ? new Float32Array(G) : null, away = steps.length > 1 ? new Float32Array(C) : null;
+  const C = cells.size, index = new all.constructor(count * K), from = new Uint32Array(G + 1), way = new Float64Array(G * 6), first = new Uint32Array(C + 1), box = new Float64Array(C * 6), one = kind ? new Uint8Array(G) : null, room = kind ? new Float32Array(G) : null, thin = kind ? new Float32Array(G) : null, away = steps.length > 1 ? new Float32Array(C) : null, tags = of ? new Uint8Array(C) : null;
   let n = 0, g = 0, o = 0;
   for (const piles of cells.values()) {
     let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
@@ -116,9 +124,9 @@ function bundles(geometry, cell, both, K, large) {
       }
       if (thin) thin[g] = pile.reduce((m, i) => Math.min(m, high[i]), Infinity); way.set([sx, sy, sz, lo, hi, look < 0 ? 1e9 : off < 1e-3 ? 0 : off], g * 6); if (one && look >= 125) { one[g] = look / 125 | 0; room[g] = pile.reduce((m, i) => m + geometry.userData.ways.room[i], 0) / pile.length; }   /* 1e9: it is seen from both sides */ from[++g] = n;
     }
-    if (away) away[o] = piles.upTo; box.set([x0, y0, z0, x1, y1, z1], o * 6); first[++o] = g;
+    if (away) away[o] = piles.upTo; if (tags) tags[o] = piles.of; box.set([x0, y0, z0, x1, y1, z1], o * 6); first[++o] = g;
   }
-  return { index, from, way, first, box, one, room, thin, away, C, G };
+  return { index, from, way, first, box, one, room, thin, away, tags, C, G };
 }
 /* A black edge is the back of the same shape, a few dots fatter (ink.js): of the back of a wall one sees those few dots round its border, and all the rest is painted behind the wall for nobody.
    So every large one is there in three ways: 1 whole, 2 only a narrow border of it, 3 only a wide one, BANDS metres. Drawn is one of them: a border wherever it hides that it is only that, which it
@@ -145,27 +153,30 @@ function bordered(geometry) {
 export function herd(list, index) {
   const parts = list.map(o => o.mid > o.from && o.mid < o.to ? 2 : 1), G = parts.reduce((a, b) => a + b, 0), C = list.length, from = new Uint32Array(G + 1), first = new Uint32Array(C + 1), box = new Float64Array(C * 6), fine = new Float32Array(G); let g = 0;
   list.forEach((o, i) => { from[g++] = o.from; if (parts[i] > 1) { fine[g] = o.wide; from[g++] = o.mid; } from[g] = o.to; first[i + 1] = g; box.set(o.box, i * 6); });
-  return { index, from, way: new Float64Array(G * 6).map((_, i) => i % 6 === 5 ? 1e9 : 0), first, box, fine, C, G };
+  return { index, from, way: new Float64Array(G * 6).map((_, i) => i % 6 === 5 ? 1e9 : 0), first, box, fine, tags: list.some(o => o.of) ? Uint8Array.from(list, o => o.of ?? 0) : null, C, G };
 }
 
 export function sieve(mesh, { cell = 9, large = Infinity, rim = 0, slack = rim ? .06 : 0, made } = {}) {
   const side = mesh.material.side, K = mesh.isLineSegments ? 2 : 3, back = side === THREE.BackSide, was = back && rim && mesh.geometry.attributes.normal ? bordered(mesh.geometry) : mesh.geometry, both = !!made || K === 2 || side === THREE.DoubleSide, key = `${cell} ${large} ${both}`; if (!MADE.has(was)) MADE.set(was, {});
-  const { index, from, way, first, box, one, room, thin, fine, away, C, G } = made ?? (MADE.get(was)[key] ??= bundles(was, cell, both, K, large));
+  const { index, from, way, first, box, one, room, thin, fine, away, tags, C, G } = made ?? (MADE.get(was)[key] ??= bundles(was, cell, both, K, large));
   const g = new THREE.BufferGeometry(), out = index.slice(), order = new THREE.BufferAttribute(out, 1).setUsage(THREE.DynamicDrawUsage), on = new Uint8Array(G).fill(1), there = new Uint8Array(C).fill(1);
   for (const [name, a] of Object.entries(was.attributes)) g.setAttribute(name, a);
   g.setIndex(order); g.userData.whole = index; g.boundingSphere = was.boundingSphere; g.boundingBox = was.boundingBox; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();
+  if (tags) { const of = g.userData.of = new Uint8Array(index.length / K); for (let i = 0; i < C; i++) for (let j = from[first[i]], end = from[first[i + 1]]; j < end; j += K) of[j / K] = tags[i]; }   /* whose each is, in the order of `whole` */
   mesh.geometry = g; let count = index.length, asked = -1;
   return eye => {
     if (asked === eye.turn) return count / K;   /* he stands still */
-    const { x: ex, y: ey, z: ez, planes: P, whole } = eye; let same = true; asked = eye.turn;
+    const { x: ex, y: ey, z: ez, planes: P, whole, gone, far } = eye, short = far < 1e9; let same = true; asked = eye.turn;
     for (let i = 0, k = 0; i < C; i++, k += 6) {
       const x0 = box[k], y0 = box[k + 1], z0 = box[k + 2], x1 = box[k + 3], y1 = box[k + 4], z1 = box[k + 5]; let yes = 1;
       const d = Math.sqrt(Math.max(ex - x0, x1 - ex) ** 2 + Math.max(ey - y0, y1 - ey) ** 2 + Math.max(ez - z0, z1 - ez) ** 2), r = slack + d * rim;
+      if (gone && tags?.[i]) for (let b = 0, m = tags[i]; m; b++, m >>= 1) if (m & 1 && gone[b] > d) { yes = 0; break; }   /* the one it stands in for is there himself, all the way to its furthest corner */
       if (!whole) {
         for (let q = 0; q < 20; q += 4) { const a = P[q], b = P[q + 1], c = P[q + 2]; if (a * (a > 0 ? x1 : x0) + b * (b > 0 ? y1 : y0) + c * (c > 0 ? z1 : z0) + P[q + 3] < -r) { yes = 0; break; } }
         if (yes && eye.hides(x0 - r, y0 - r, z0 - r, x1 + r, y1 + r, z1 + r)) yes = 0;
       }
-      const near = yes && (fine || away?.[i]) ? Math.hypot(Math.max(x0 - ex, 0, ex - x1), Math.max(y0 - ey, 0, ey - y1), Math.max(z0 - ez, 0, ez - z1)) : 0;
+      const near = yes && (fine || short || away?.[i]) ? Math.hypot(Math.max(x0 - ex, 0, ex - x1), Math.max(y0 - ey, 0, ey - y1), Math.max(z0 - ez, 0, ez - z1)) : 0;
+      if (near > far) yes = 0;
       if (away?.[i] && near > away[i] + (there[i] ? 4 : 0)) yes = 0;   /* four metres more once it is there: whoever stands just where it goes sees it come once */
       if (!yes && !there[i]) continue; there[i] = yes;
       const line = thin ? 1.8 * Math.max(.02, 1.2 * d * pixel.value) : 0;   /* so far a black edge may be from its shape. What is as thin as that may show its back though its shape does not: a pole */

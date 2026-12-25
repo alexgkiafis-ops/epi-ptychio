@@ -168,8 +168,13 @@ export function createProps(at) {
   /** The table on which they roll to the wagon: l metres along x, d deep, h high. Rollers of wood in a frame, open to the north at its east end. */
   const table = (l, d, h) => { const n = Math.round(l / .42); return [...[-1, 1].map(s => P(bar(-l / 2, s < 0 ? l / 2 - 1.2 : l / 2, h - .16, h + .1, s * d / 2 - .05, s * d / 2 + .05), W[1], true)), ...[-1, 1].map(s => P(bar(s * l / 2 - .05, s * l / 2 + .05, h - .16, h + .1, -d / 2, d / 2), W[1], false)), ...Array.from({ length: n }, (_, i) => P(across(tube([[-d / 2 + .05, .075], [d / 2 - .05, .075]], 5), -l / 2 + (i + .5) * l / n, h - .075, 0), W[2], false, 26)),
     ...[-1, 0, 1].flatMap(k => [-1, 1].map(s => P(bar(k * (l / 2 - .16) - .08, k * (l / 2 - .16) + .08, 0, h - .16, s * (d / 2 - .06) - .08, s * (d / 2 - .06) + .08, 'yY'), W[0], true)))]; };
-  /** The bridge over the canal, down: planks, and a low rail on each side. Along z, from z0 to z1. As the coast has it. */
-  const bridge = (x0, x1, z0, z1) => [S(crate(x0, x1, -.25, 0, z0, z1, { all: at.plank })), ...[x0, x1].flatMap(x => [P(bar(x - .08, x + .08, .78, .88, z0, z1), W[0]), ...Array.from({ length: 6 }, (_, i) => P(bar(x - .07, x + .07, 0, .8, z0 + i * (z1 - z0 - .14) / 5, z0 + .14 + i * (z1 - z0 - .14) / 5), W[0], false))])];
+  /** The bridge over the canal, down, as the coast has it and lowers it (coast/props.js, leaf and gantry): two halves of planks with a dark edge, and at each bank two posts with a blue beam over them.
+      Along z, from bank to bank. It stands in for the real one where the coast is not drawn itself, and is a finger smaller, so that the real one covers it as it comes (game/next.js, «beside»). */
+  const bridge = (x0, x1, z0, z1) => { const mid = (x0 + x1) / 2, half = (z0 + z1) / 2, BLUE = '#2f5fa8', HIGH = 7.08;
+    return [...[[z0, half], [half, z1]].map(([a, c]) => S(crate(x0 + .01, x1 - .01, -.23, -.012, a + .01, c - .01, { all: at.plank }), '#e6b79c')), ...[[x0 - .07, x0 + .09], [x1 - .09, x1 + .07]].map(([a, c]) => P(bar(a, c, 0, .31, z0 + .01, z1 - .01), DARK)),
+      ...[z0 + .3, z1 - .3].flatMap(z => [...[-2.25, 2.25].flatMap(x => [P(bar(mid + x - .19, mid + x + .19, 0, HIGH, z - .19, z + .19), DARK), P(bar(mid + x - .27, mid + x + .27, HIGH, HIGH + .42, z - .27, z + .27), BLUE)]), P(bar(mid - 2.05, mid + 2.05, 6.52, 6.88, z - .15, z + .15), BLUE)])]; };
+  /** Its four chains, from the beams to the ends of the halves in the middle: points for a line, two each. */
+  const chains = (x0, x1, z0, z1) => [[z0 + .3, 1], [z1 - .3, -1]].flatMap(([z, k]) => [x0 + .05, x1 - .05].flatMap(x => [x, 6.6, z, x, .3, z + k * 3.6]));
   /** The end of a line: two posts and a red beam. */
   const buffer = () => [P(bar(-.1, .1, 0, 1, -.8, -.6), DARK), P(bar(-.1, .1, 0, 1, .6, .8), DARK), P(bar(-.14, .14, .7, 1, -1, 1), C.red)];
   /** What stands on it, as parts of its own: crates of fish, sacks of flour, hay.   A cart with two big wheels and a shaft, along x. */
@@ -225,5 +230,5 @@ export function createProps(at) {
   /** A knot in a cable: a coil that hangs, and its end. */
   const knot = () => [P(loft([[0, .05], [.05, .11], [.14, .11], [.19, .05]], 6), C.ink, false), P(bar(-.012, .012, -.3, 0, -.012, .012), C.ink, false)];
   return { AT, cart, load, blocks, stone, mill, rotor, HUB, silo, chute, table, dovecote, hen, stork, nest, duck, dog, pole, lantern, flame, plaque, board, bench, note, hurdle, tray, pebble, PEBBLE, book, sack, sacks, stack, crates, churn, barrel, signal, arm, guard, crane, jib, runner, hook, telegraph, rack, bracket, bell,
-    bridge, buffer, trestle, parked, axles, poplar, tree, sheaf, bundle, rick, poppies, reeds, tuft, fence, scarecrow, barrow, millstone, trolley, trunk, tub, pot, tank, bunker, sleepers, roller, tools, knot, strut };
+    bridge, chains, buffer, trestle, parked, axles, poplar, tree, sheaf, bundle, rick, poppies, reeds, tuft, fence, scarecrow, barrow, millstone, trolley, trunk, tub, pot, tank, bunker, sleepers, roller, tools, knot, strut };
 }
