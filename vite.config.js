@@ -21,7 +21,7 @@ export default defineConfig({
   plugins: [sounds, book()],
   /* The worker downloads the sounds of a place when somebody goes there, and only modules can do that. */
   worker: { format: 'es' },
-  /* Two doors: the game, and the book of the course on its own address, /vivlio/ (docs/book-format.md). */
-  build: { target: 'es2022', chunkSizeWarningLimit: 900, rolldownOptions: { input: ['./index.html', './vivlio/index.html'].map(f => fileURLToPath(new URL(f, import.meta.url))) } },
+  /* One door: the book of the course is opened inside the game. On its own address, /vivlio/, it is only for us, while we work (docs/book-format.md). */
+  build: { target: 'es2022', chunkSizeWarningLimit: 900 },
   server: { host: '127.0.0.1' }
 });

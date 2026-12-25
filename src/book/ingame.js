@@ -4,18 +4,20 @@
      hasTheBook()            has he got it?
      openAt(game, station)   he takes it out, open at the page of that station (stations.js). Without one: at the chapter for what he has before him, the first time he opens it
                              there, and after that at the very page where he was reading. The game stands still behind it, its last picture stays in sight round the book, and
-                             Esc, B, «Κλείσε» or the back button of a phone goes straight back to where he stood: into the game, the menu, the notebook or the start screen.
+                             Esc, B, «Κλείσε» or the back button of a phone goes straight back to where he stood: into the game, the menu or the notebook.
                              → false if it stays shut: he has none, or he is between two places. B is this, everywhere (src/main.js), and so are B on a slip and the little book
                              beside the button for the pause (src/ui/ui.js)
      tellPage(game, station) a small slip «Στο βιβλίο: …». It waits until nobody speaks, and goes by itself after nine seconds. Whoever begins to speak sends it
                              away, and it comes back afterwards if there was no time to read it
-     attach(game)            once, from src/main.js: a slip when he gets the bag, one at each station of BY_ITSELF, and the little book on the screen as long as he has it
-     fromMenu(sound)         the same book from the menu, the notebook or the start screen, where he was reading. sound(name): 'page', 'back'
+     attach(game)            once, from src/main.js: the card that says he has it and which key opens it, once for everybody, also for whoever comes with an older save; a slip at
+                             each station of BY_ITSELF; and the little book on the screen as long as he has it
+     fromMenu(sound)         the same book from the menu or the notebook, where he was reading. sound(name): 'page', 'back'
      mine()                  what they say of it: { at: { chapter, section } | null, read, chapters, solved, problems, lived }, or null as long as he has none. Before the list of
                              the chapters has come it is only { at, waits: true }, and onChange tells when it is there
      onChange(f)             f() when the list has come, and each time the book was closed: something may have been read
      counts(chapters, keep, lived)   those numbers, from any list. For mine() and the tests
      SAYS                    every word of the slips. They stand in docs/script.md as well
+   There is no other way to it (user, 25/12/2026: «I really only want them to be able to open it inside the game only»).
    Nothing of it is downloaded with the game: the book comes a little after he has got it, a chapter when he opens it, and what was made of the chapters is thrown away when he
    shuts it. */
 import { hasBag } from '../content/bag.js';
@@ -100,17 +102,18 @@ export function openAt(game, station = '') {
 let offer = null;   /* takes the one that is there, or still waits, away for good */
 /** Where nobody would see it, it does not come either: over a sheet or a machine that has the keys (play.css, «Toasts»). */
 const clear = game => free(game) && !['data-keys', 'data-exam', 'data-full'].some(a => ui().hasAttribute(a));
-function present(game, title, station, [keys, fingers]) {
+/** after(seen): it is gone for good. seen: it was on the screen. */
+function present(game, title, station, [keys, fingers], after) {
   offer?.();
-  let drop = null, shown = 0, calm = 0;
+  let drop = null, shown = 0, calm = 0, seen = false;
   const clock = setInterval(() => {
     const now = clear(game);
     calm = now ? calm + TICK : 0;
-    if (!drop) { if (calm >= CALM) drop = slip(title, () => openAt(game, station), [`<kbd>B</kbd> ${keys}`, fingers]); return; }
+    if (!drop) { if (calm >= CALM) { seen = true; drop = slip(title, () => openAt(game, station), [`<kbd>B</kbd> ${keys}`, fingers]); } return; }
     shown += TICK;
     if (shown >= STAY || !now && shown >= READ) end(); else if (!now) { drop(); drop = null; }
   }, TICK);
-  const end = offer = () => { clearInterval(clock); drop?.(); if (offer === end) offer = null; };
+  const end = offer = () => { clearInterval(clock); drop?.(); if (offer === end) offer = null; after?.(seen); };
 }
 export function tellPage(game, station) {
   const at = page(station);
@@ -119,10 +122,16 @@ export function tellPage(game, station) {
 }
 
 export function attach(game) {
-  const { won } = game, button = ui().querySelector('.tomekey'), has = () => { if (button.hidden !== !hasTheBook()) { button.hidden = !hasTheBook(); ui().toggleAttribute('data-tome', !button.hidden); } };
-  whole = game; if (button) { has(); setInterval(has, 500); }
+  const { won } = game, button = ui().querySelector('.tomekey');
+  whole = game;
   const fetched = setInterval(() => { if (hasTheBook()) { clearInterval(fetched); setTimeout(soon, AHEAD); } }, TICK);
   game.won = (ids, o) => { const r = won(ids, o), station = BY_ITSELF[`${game.name}/${o?.spot}`]; if (station) tellPage(game, station); return r; };
-  if (hasTheBook()) return;
-  const clock = setInterval(() => { if (!hasTheBook()) return; clearInterval(clock); present(game, SAYS.title, '', SAYS.got); }, TICK);
+  let told = false;   /* he has seen the card, or it is on its way */
+  const look = () => {
+    const his = hasTheBook();
+    if (button && button.hidden === his) { button.hidden = !his; ui().toggleAttribute('data-tome', his); }
+    if (!his || keep.card()) told = his;
+    else if (!told) { told = true; present(game, SAYS.title, '', SAYS.got, seen => { if (seen) keep.carded(); else told = false; }); }
+  };
+  look(); setInterval(look, TICK);
 }

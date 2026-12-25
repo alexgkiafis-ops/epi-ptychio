@@ -96,6 +96,15 @@ test('skipping leaves the world as watching does', async () => {
   assert.ok(!t.stage.holds && !t.stage.rushing && !t.crew.saying && !t.log.some(l => /^P:/.test(l)));
 });
 
+test('what one does again and again is never skipped as a whole', async () => {
+  const t = theatre({ seen: ['telescope', 'letter'] }), look = async s => { await s.say('a', 'the lighthouse'); await s.say('a', 'the bridge'); await s.say('a', 'the tower'); };
+  t.stage.play('telescope', look, { always: true }); await t.turn();
+  for (let i = 0; i < 3; i++) { assert.equal(t.stage.skip(), false); await t.run(.5); await t.press(); }
+  assert.deepEqual(t.log.filter(l => l.startsWith('a: ')), ['a: the lighthouse', 'a: the bridge', 'a: the tower'], 'one press of E for each');
+  t.stage.play('letter', look); await t.turn();
+  assert.equal(t.stage.skip(), true, 'a story that has been seen can still be skipped');
+});
+
 test('nobody answers in place of the player', async () => {
   const t = theatre({ seen: ['a'] });
   let picked = null;

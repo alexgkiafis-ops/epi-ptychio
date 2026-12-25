@@ -21,7 +21,7 @@ export function html(text, { to = () => null } = {}) {
     if (p.t === 'signs') return signs(p.s);
     if (p.t === 'strong') return `<strong>${p.kids.map(one).join('')}</strong>`;
     if (p.t === 'term') { const go = to('?' + p.lemma); return go ? `<a class="term" href="${safe(go.href)}">${maths(p.shown)}</a>` : `<span class="term">${maths(p.shown)}</span>`; }
-    const go = to(p.to), inside = p.kids.length ? p.kids.map(one).join('') : safe(go?.label ?? p.to);
+    const go = to(p.to), inside = p.kids.length ? p.kids.map(one).join('') : maths(go?.label ?? p.to);
     return go ? `<a href="${safe(go.href)}">${inside}</a>` : inside;
   };
   return inline(text).map(one).join('');

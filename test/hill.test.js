@@ -49,7 +49,7 @@ test('the camera never sees through the ground, and nothing of the hill stands b
 test('on the ramps, at every bend, round the pine and at the chapel one sees him from the waist up, wherever he looks, and his lens is in no wall', async () => {
   const THREE = await import('three'), { createHill, narrow } = await import('../src/courses/k25/coast/hill.js'), { createProps } = await import('../src/courses/k25/coast/props.js'), { createGreen } = await import('../src/courses/k25/coast/green.js'), { follow, track } = await import('../src/engine/camera.js');
   const at = new Proxy({}, { get: () => [0, 0, 1, 1] }), none = () => {}, mat = new Proxy({}, { get: (o, k) => o[k] ??= new THREE.MeshBasicMaterial() }), solids = [box(58, 68, -6, 6, -3, 5)];
-  createHill({ b: { add: none }, thinly: none, put: none, solids, mat, at, T: createProps(at), game: { writing: none }, town: { green: createGreen(at), place: none, M: mat } });
+  createHill({ b: { add: none }, thinly: none, put: none, thing: () => ({}), solids, mat, at, T: createProps(at), game: { writing: none }, town: { green: createGreen(at), place: none, M: mat } });
   const hill = { solids, floor: -1, ground, narrow }, drawn = { solids: solids.filter(s => !s.veil && s.cam !== false).map(s => ({ ...s, cam: undefined })) }, half = Math.tan(55 * Math.PI / 360);
   const within = (s, x, y, z, r) => y > s.y0 - r && y < s.y1 + r && (s.edges ? s.edges.every(e => (x - e.x) * e.nx + (z - e.z) * e.nz < r) : Math.hypot(x - s.x, z - s.z) < s.r + r);
   let n = 0; const lost = [], ramps = [69.1, 69.95, 70.8, 71.9, 72.75, 73.6, 74.7, 75.55, 76.4, 78.35].flatMap(x => [-10.4, -9.6, -5, .5, 5, 10.4].map(z => [x, z]));

@@ -7,10 +7,11 @@
      wrote    { 'dfa-design/ends-ab': 'a*b' }         what he has written there, as text
      ticks    { 'dfa-design/equal': '1011' }          what he had, point by point, of a proof on paper
 
+     card     1                                       he has seen the card that says he has it, and which key opens it
      from     'coast/gate'                            the station of the game he opened it at the last time (stations.js)
 
      parse(at) → { id, at, spot }: 'dfa-design', 'memory', '3.2+1'. Any of them may be ''
-     keep.at()  keep.stand(at)      keep.from()  keep.come(station)      keep.read(id) → Set of sections      keep.seen(id, section)      keep.solved(id, piece) → 0 | 1 | 2      keep.solve(id, piece, how)
+     keep.at()  keep.stand(at)      keep.from()  keep.come(station)      keep.card() → has he seen it?  keep.carded()      keep.read(id) → Set of sections      keep.seen(id, section)      keep.solved(id, piece) → 0 | 1 | 2      keep.solve(id, piece, how)
      keep.text('wrote' | 'ticks', id, piece) → text | ''      keep.write('wrote' | 'ticks', id, piece, text)      keep.on(fn) → stop   something came from elsewhere
      theme() → 'light' | 'dark' | ''      theme('dark')       how he likes his paper: a matter of this browser and not of his progress */
 import { save } from '../game/save.js';
@@ -23,6 +24,8 @@ const known = part => save.data.courses.k25?.book?.[part];
 export const keep = {
   at: () => known('at') ?? '',
   stand(at) { if (keep.at() !== at) { mine().at = at; save.keep(); } },
+  card: () => !!known('card'),
+  carded() { if (!keep.card()) { mine().card = 1; save.keep(); } },
   from: () => known('from') ?? '',
   come(station) { if (keep.from() !== station) { mine().from = station; save.keep(); } },
   read: id => new Set(Object.keys(known('read')?.[id] ?? {})),

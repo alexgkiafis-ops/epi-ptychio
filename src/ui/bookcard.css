@@ -1,15 +1,5 @@
-/* The book of the course wherever the game shows it (src/book/ingame.js): the link on the start screen, its button on the pause menu, and large on top of «Βιβλία»
+/* The book of the course wherever the game shows it (src/book/ingame.js): the small one on the screen while he plays, its button on the pause menu, and large on top of «Βιβλία»
    in the notebook. It is the same thing everywhere, red cloth with a golden ring on it, as on the shelf (book.css) and on its own address (src/book/book.css). */
-
-/* ---------- On the start screen, beside «Συνέχισε» ---------- */
-#ui .read{--cloth:#c8322a;display:grid;justify-items:start;gap:.12rem;padding:.42rem 1.05rem .55rem 1.45rem;background:linear-gradient(90deg,#9f241d .55rem,transparent 0),var(--cloth);border:.125rem solid var(--ink);
-  color:var(--cream);text-align:left;text-decoration:none;pointer-events:auto;cursor:pointer}
-.read b{font-weight:600;font-size:1.05rem;line-height:1.15}
-.read small{color:#ffe3b8;font-size:.82rem;line-height:1.15}
-:where([data-hands=keys]) .read:is(:hover,:focus-visible){border-color:var(--yellow)}
-#ui[data-hands=touch] .read{min-height:48px;align-content:center}
-/* Three things in one row where there is room. Where there is not, the two small ones stand under the large one. */
-.starts{flex-wrap:wrap;row-gap:.9rem}
 
 /* ---------- On the pause menu, over the three papers ---------- */
 #ui .tome{grid-column:1/-1;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.1rem 1rem;min-height:4.6rem;padding:.6rem 1rem .7rem 1.6rem;
@@ -70,6 +60,9 @@
   .volume .inside{gap:.7rem;padding:1rem 1.3rem .9rem}
   .volume .done>span{padding:.25rem 0}
 }
+
+/* In the list of what each key does: from the moment it is his, and not on the start screen. */
+#ui:not([data-tome]) .keys .own,#ui[data-screen=title] .keys .own{display:none}
 
 /* ---------- While he plays: the little book, always there once he has it, with its key. Under a finger it is the button ---------- */
 #ui .tomekey{position:absolute;top:max(.6rem,env(safe-area-inset-top));right:calc(max(.6rem,env(safe-area-inset-right)) + 4.3rem);display:flex;align-items:center;gap:.45rem;margin:0;padding:.35rem .45rem .45rem .5rem;background:var(--ink);pointer-events:none}

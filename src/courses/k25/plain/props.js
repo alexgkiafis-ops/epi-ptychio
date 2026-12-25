@@ -6,6 +6,7 @@
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
 import { card, crate, part, wear } from '../../../world/kit.js';
 import { C, tones } from './look.js';
+import { scope } from '../land/scope.js';
 
 export const WAGON = { long: 6, floor: .85, seat: 1.3 };
 const P = (s, tint = '#ffffff', line = true, fine = false) => ({ s, m: 'plain', tint, line, fine }), bar = (x0, x1, y0, y1, z0, z1, skip = '') => block(x0, x1, y0, y1, z0, z1, { size: 0, skip });
@@ -148,8 +149,7 @@ export function createProps(at) {
   const barrel = () => [S(wear(loft([[0, .32], [.45, .4], [.9, .32]], 7), at.plank), '#b98a62', true), P(tube([[.28, .385], [.34, .395]], 7), IRON, false), P(tube([[.6, .385], [.66, .375]], 7), IRON, false)];
   /** The signal that lets trains leave: a mast with an arm. The lamp is room.js's, because it changes. */
   const mast = (h = 5) => [P(bar(-.09, .09, 1.2, h, -.09, .09, 'y'), '#f6ead2'), P(bar(-.09, .09, 0, 1.2, -.09, .09, 'yY'), DARK, false), P(bar(-.4, .4, 0, .16, -.4, .4), DARK, false), P(bar(-.2, .2, h - .9, h - .1, .09, .3), C.ink), ...Array.from({ length: 7 }, (_, i) => P(bar(-.2, .2, .7 + i * .55, .75 + i * .55, -.12, -.09), DARK, false, true)), P(loft([[h, .14], [h + .3, .02]], 4), C.red, false)];
-  /** A telescope on a post: one looks along −x through it. */
-  const telescope = () => [P(bar(-.07, .07, 0, 1.25, -.07, .07), DARK), S(placed(crate(-.4, .32, -.075, .075, -.075, .075, { all: at.brass }), pose(0, 1.34, 0, 0, 1, 0, -.1))), P(placed(bar(.32, .4, -.1, .1, -.1, .1), pose(0, 1.34, 0, 0, 1, 0, -.1)), DARK, false)];
+  const telescope = () => scope(P, S, at.brass);
   /** The bridge over the canal, down: planks, and a low rail on each side. Along z, from z0 to z1. As the coast has it. */
   const bridge = (x0, x1, z0, z1) => [S(crate(x0, x1, -.25, 0, z0, z1, { all: at.plank })), ...[x0, x1].flatMap(x => [P(bar(x - .08, x + .08, .78, .88, z0, z1), W[0]), ...Array.from({ length: 6 }, (_, i) => P(bar(x - .07, x + .07, 0, .8, z0 + i * (z1 - z0 - .14) / 5, z0 + .14 + i * (z1 - z0 - .14) / 5), W[0], false))])];
   /** The end of a line: two posts and a red beam. */

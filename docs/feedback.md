@@ -60,10 +60,17 @@
 
 | # | Τι είπε | Κατάσταση |
 |---|---|---|
-| Β1 | «I can enter classroom and go to the adventure without taking the bag from the grandma in the intro» | διορθωμένο: η γιαγιά φωνάζει, η πόρτα περιμένει, παλιά αρχεία την παίρνουν στον λόφο (`test/bag.test.js`). Δύο φρέσκοι παίκτες (υπολογιστής και όρθιο κινητό) το έπαιξαν από την αρχική οθόνη, και ό,τι βρήκαν διορθώθηκε |
+| Β1 | «I can enter classroom and go to the adventure without taking the bag from the grandma in the intro» | διορθωμένο: η γιαγιά φωνάζει, η πόρτα περιμένει, και όποιος είχε ήδη πάει πιο πέρα την έχει χωρίς να ψάξει (`test/bag.test.js`). Δύο φρέσκοι παίκτες (υπολογιστής και όρθιο κινητό) το έπαιξαν από την αρχική οθόνη, και ό,τι βρήκαν διορθώθηκε |
 | Β2 | «Im already seeing an issue where there is that graph and the line "το τελευταίο γράμμα ήταν b" is behind soem arrows and letters of the graph so hard to read» (κεφάλαιο 1) | διορθωμένο σε όλα τα σχέδια: 83 συγκρούσεις σε 23 σχέδια, τώρα καμία. Το ελέγχει πια το `node tools/book.mjs check` |
 | Β3 | «btw the book should be opened within the game, they wont open it like a site» | διορθωμένο: B ή το μικρό κόκκινο βιβλίο, πάνω από το παιχνίδι (`docs/book.md`, «Μέσα στο παιχνίδι»). Δύο φρέσκοι παίκτες (υπολογιστής και όρθιο κινητό) το έπαιξαν από την αρχική οθόνη, και ό,τι βρήκαν διορθώθηκε |
-| Β4 | «I do not like how when I open the book in game it covers the whole screen like this, it doesnt feel like a thing in the game it feels like IM changing to a pdf page» (μία ώρα αφότου βγήκε το Β3) | διορθωμένο στο κλαδί `book-object`, **ανοιχτό** ώσπου να το δει κάποιος που δεν το έφτιαξε και ο ίδιος: το περιστέρι το βγάζει από την τσάντα και το κρατάει ανοιχτό με τις άκρες των φτερών του, ο κόσμος μένει γύρω του, οι σελίδες γυρίζουν και δεν κυλάνε, και τα εγχειρίδια της γιαγιάς είναι το ίδιο βιβλίο (`docs/book.md`, «Μέσα στο παιχνίδι»). Το παίζει το `tools/play/book.mjs`, σε υπολογιστή και σε κινητό όρθιο και ξαπλωμένο |
+| Β4 | «lets not have "Το βιβλίο όλη η ύλη" button in the menu, I really only want them to be able to open it inside the game only» | διορθωμένο: η αρχική οθόνη είναι όπως πριν, και οι παλιές διευθύνσεις `/vivlio/…` γυρίζουν στο παιχνίδι (`test/book-game.test.js`) |
+| Β5 | «I do not like how when I open the book in game it covers the whole screen like this, it doesnt feel like a thing in the game it feels like IM changing to a pdf page» (μία ώρα αφότου βγήκε το Β3) | διορθωμένο στο κλαδί `book-object`, **ανοιχτό** ώσπου να το δει κάποιος που δεν το έφτιαξε και ο ίδιος: το περιστέρι το βγάζει από την τσάντα και το κρατάει ανοιχτό με τις άκρες των φτερών του, ο κόσμος μένει γύρω του, οι σελίδες γυρίζουν και δεν κυλάνε, και τα εγχειρίδια της γιαγιάς είναι το ίδιο βιβλίο (`docs/book.md`, «Μέσα στο παιχνίδι»). Το παίζει το `tools/play/book.mjs`, σε υπολογιστή και σε κινητό όρθιο και ξαπλωμένο |
+
+## 25/12/2026, το πρωί, τα θρανία της αυλής
+
+| # | Τι είπε | Κατάσταση |
+|---|---|---|
+| Θ1 | «I noticed the desks blocking the way in the lobby, they are a straight wall, was that how it was initially? I remember the desks being a bit, different? … something feels different about the desks them selves» | διορθωμένο: στην πρώτη αυλή (23/12, 14:30) ήταν άγριος σωρός, και τρεις ώρες μετά έγινε ίσιος τοίχος για μια ιδέα που δεν ισχύει πια. Γύρισε ο πρώτος σωρός, θρανίο με θρανίο (`test/yard.test.js`). Μένει να το δει κάποιος που δεν το διόρθωσε |
 
 ## Απόφαση για το 24: τα διόδια της γέφυρας είναι κανονικά διόδια
 

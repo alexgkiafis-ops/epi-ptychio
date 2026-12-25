@@ -3,7 +3,7 @@
      setBar(share)     how far the class is, 0 to 1: the tube of light over the door of K25. All that the yard shows of a player's progress */
 import * as THREE from 'three';
 import { batch, flat } from '../engine/batch.js';
-import { SPAWN, STEPS, stack, world } from './layout.js';
+import { SPAWN, world } from './layout.js';
 import { bake, groundLight, lamps } from './light.js';
 import { C } from './palette.js';
 import { mason } from './mason.js';
@@ -17,16 +17,13 @@ import { addThings } from './things.js';
 import { addTrees } from './trees.js';
 import { createGuard } from './guard.js';
 import { addSeat, createGranny } from './granny.js';
-import { createPile } from './desks.js';
+import { addDesks } from './desks.js';
 
 /** Where the haze begins and where it has swallowed everything. The yard itself stays clear. */
 const HAZE = [28, 100];
 
 export function createYard() {
-  /* The shadows on the ground are painted once, from what stands in the yard for good: so without the pile. It stands in the shade anyway. */
-  stack(STEPS);
   const scene = new THREE.Scene(), b = batch(bake), light = groundLight(), guard = createGuard(), skins = createSkins();
-  stack(0);
   scene.background = new THREE.Color(C.sky);
   scene.fog = new THREE.Fog(C.haze, ...HAZE);
   lamps(scene);
@@ -51,8 +48,10 @@ export function createYard() {
   scene.userData.setting = { triangles: Math.round(k.add.triangles + loose), calls };
   addThings(b); addTrees(b); addSeat(b);
   const still = b.build(), mirror = still.children.filter(o => o.name === 'mirror'), view = new THREE.Frustum(), lens = new THREE.Matrix4();
-  const granny = createGranny(), pile = createPile(bake);
-  scene.add(sky, ground, still, doors.group, guard.root, granny.root, pile.group);
+  /* The heap of desks apart from the rest, its black edges too: whoever looks the other way does not pay for it. */
+  const heap = batch(bake), granny = createGranny();
+  addDesks(heap);
+  scene.add(sky, ground, still, heap.build(), doors.group, guard.root, granny.root);
   /* The world upside down is drawn only while the wet floor is in the picture. */
   scene.onBeforeRender = (renderer, self, camera) => {
     const seen = view.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsBox(ground.userData.wet);
@@ -63,7 +62,6 @@ export function createYard() {
     update(dt, time, who) { guard.update(dt, time, who); granny.update(dt, time, who); doors.update(dt); ground.userData.watch(who); },
     /** now: at once, for a picture. Otherwise the light creeps there while you watch. */
     setBar: doors.bar,
-    step: () => pile.step,
     /** k: 0 closed, 1 open. */
     setDoor: doors.set,
     /** Somebody tried a locked door: shake it. */

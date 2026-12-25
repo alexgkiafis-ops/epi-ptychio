@@ -35,8 +35,7 @@ const van = id => VANS.find(v => v.id === id), driver = van('driver'), parked = 
 /** Granny, the bag, and what is to be done in the yard (docs/places/coast.md, 6.0). She sits on the kerb near the place where the game starts
     and calls nobody: the goal line says to talk to her. Then she tells what has happened, line by line, holds the bag out, and as soon
     as it has been taken she says where to go. Nobody goes to the class without it (user, 25/12/2026): whoever walks past her to the door hears her call
-    after him, sees her hold it out, and the door stays shut until he has it. Whoever has been in the village without it, in an older save, goes in, and
-    has it from her there (lacks). She never leaves: she sits here and knits for as long as the game lasts, and she is in the other country too
+    after him, sees her hold it out, and the door stays shut until he has it (lacks). She never leaves: she sits here and knits for as long as the game lasts, and she is in the other country too
     (docs/world.md, «Η γιαγιά που ξέρει»). Whoever comes back from there hears how that can be, then a word for each thing he has got going again,
     and then how he gets back there, or that the road does not go on yet (src/courses/k25/sofar.js). What she knits has a stripe for every region that is done. When the lecture is over it is finished: she gives it to him as she gave him the bag,
     and after the exam she hears how it went (docs/world.md, «Το τέλος», docs/places/hall.md, 7).
@@ -68,7 +67,7 @@ function grannyOf(game, granny, needles = null) {
     game.scene('call', async s => { try { if (first) s.look({ from: before(3.9, .3, 1.7), at: before(.4, .3, 1.25) }, { secs: .6 }); await s.say(granny, GRANNY.calls); } finally { calling = false; } }, { free: !first });
   }
   /** sent: he has heard that she will be on the hill (the coast asks for it). Whoever has been there already is not told. */
-  function take() { granny.give(game.hero, () => { takeBag(game); if (!been()) tell('door', GRANNY.then, () => { mem.sent = true; game.keep(); }, 2); }); }
+  function take() { granny.give(game.hero, () => { takeBag(game); tell('door', GRANNY.then, () => { mem.sent = true; game.keep(); }, 2); }); }
   function put() {
     const on = () => { mem.scarf = true; game.keep(); game.sound('bag'); game.hero.act?.('cheer'); };
     if (needles) needles.give(game.hero, on); else on();
@@ -99,7 +98,7 @@ function grannyOf(game, granny, needles = null) {
   function talk() {
     if (answered()) return ending();
     if (over()) return tell('wait', E.wait);
-    /* Whoever ran past her has got the bag from her in the village, and knows by now what has happened. */
+    /* Whoever once ran past her has it as well (src/content/bag.js), and knows by now what has happened. */
     if (!mem.told && !hasBag()) return tell('first', GRANNY.first, () => { mem.told = true; game.keep(); granny.offer(true); });
     if (offers()) return take();
     if (been()) {
@@ -113,7 +112,7 @@ function grannyOf(game, granny, needles = null) {
     return tell('turn', [turns[Math.min(n, turns.length - 1)]]);
   }
   return {
-    get asks() { return asks; }, get lacks() { return !hasBag() && !been(); }, call,
+    get asks() { return asks; }, get lacks() { return !hasBag(); }, call,
     start() { calling = false; granny.here(true); granny.has(!hasBag()); granny.offer(offers()); needles?.stripes(done()); needles?.away(answered()); if (holds()) needles?.offer(true); busy = false; },
     update(dt, time) {
       needles?.update(dt, time);
@@ -123,7 +122,7 @@ function grannyOf(game, granny, needles = null) {
         goal(busy ? null : E.goals[now], { ...{ board: TO.door, scarf: TO.talk, talk: TO.talk, hall: TO.hall, back: TO.talk }[now], ...E.wants[now === 'scarf' ? 'talk' : now] });
         if (answered()) return;   /* nothing is left to knit */
       } else {
-        const now = hasBag() || been() ? 'door' : mem.told ? 'bag' : 'talk';
+        const now = hasBag() ? 'door' : mem.told ? 'bag' : 'talk';
         if (ended(K())) goal(SOFAR.goal, SOFAR); else goal(goals[now], { ...TO[now], ...GRANNY.wants[now !== 'door' || !been() ? now : through(K()) ? 'awake' : 'again'] });
       }
       /* Two needles, never quite in time. They stop while she talks, and while she holds the bag out. */
@@ -184,14 +183,16 @@ export function live(game, yard, { needles = null, doors = null } = {}) {
       yard.setDoor('k25', ajar);
       game.audio.near(Math.max(0, Math.min(1, (8.5 - away) / 5.5)));
       if (!shut && who.z < K25.z - .25 && Math.abs(who.x - K25.x) < K25.w / 2) go();
-      /* The glass tube over the door of Κ25 fills as the class gets on. The pile of old desks stays as it is. */
+      /* The glass tube over the door of Κ25 fills as the class gets on. */
       const now = game.progress('k25');
       if (now !== shown) { shown = now; yard.setBar?.(now.bar); }
       yard.update(dt, time, who);
     },
     on: {
       insist(e) { if (e.barrier === K25.id) { if (!game.ui.saying && game.time - last > 9) { last = game.time; granny.call(); } } else if (!game.ui.saying || game.about !== e.barrier) bark(e.barrier); },
-      slip() { bark('slip'); yard.guard.scold(); }
+      slip() { bark('slip'); yard.guard.scold(); },
+      /* B before he has the bag: a key that does nothing looks broken. */
+      key(code) { if (code === 'KeyB' && granny.lacks && !game.ui.saying) game.say({ text: GRANNY.book }); }
     }
   };
 }

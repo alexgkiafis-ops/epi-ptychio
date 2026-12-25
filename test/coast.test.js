@@ -84,7 +84,7 @@ test('the words: b, ba, the empty one, one of his own, and old saves in between 
 });
 
 /* Every state a player can be in, one after the other as he walks the way, and those of somebody who runs ahead. */
-const NOW = { bag: true, shut: false, touch: false, area: null, lamp: 'locked' }, R = { reading: null, held: null, missing: [], start: null, finals: [] };
+const NOW = { shut: false, touch: false, area: null, lamp: 'locked' }, R = { reading: null, held: null, missing: [], start: null, finals: [] };
 test('there is always a goal: short, with what is wanted and why where one is at work, and the wish stays the same as long as the task lasts', () => {
   const rails = { 'locked a': 1, 'locked b': 1, 'open a': 1, 'open b': 1 }, floor = o => ({ ...R, ...o }), wants = new Map();
   const say = (mem, now, text, name) => {
@@ -98,7 +98,7 @@ test('there is always a goal: short, with what is wanted and why where one is at
   say({}, { lying: true }, /Σήκω/); say({ hill: 'new' }, {}, /^Μίλα στη γιαγιά σου, κάτω από το πεύκο$/); 
   /* the square shows him where, and not she, who may still be behind him on the hill */
   for (const [mem, now, text] of [[{}, { high: true }, /^Κατέβα στην πλατεία: σε περιμένει η γιαγιά$/], [{}, {}, /^Μίλα στη γιαγιά, στην πλατεία$/], [{ heard: true }, {}, /^Ρώτα τη γιαγιά πώς πάμε στον πύργο$/]]) assert.deepEqual(say(mem, now, text, 'way').at, ['square']);
-  assert.deepEqual(say({ met: true }, { bag: false }, /^Πάρε την τσάντα από τη γιαγιά$/, 'bag').at, ['granny']); assert.deepEqual(say({ met: true }, {}, /^Πήγαινε στον φάρο, στην άκρη του μόλου$/, 'road').at, ['argyris']);
+  assert.deepEqual(say({ met: true }, {}, /^Πήγαινε στον φάρο, στην άκρη του μόλου$/, 'road').at, ['argyris']);
   /* the tolls before the lighthouse is bright: a paper, and then he is sent on with the reason */
   for (const mem of [{}, { met: true }, { turn: 'later' }]) { assert.deepEqual(say(mem, { area: 'tolls' }, /^Διάβασε το χαρτί στα διόδια$/).at, ['note']); assert.match(say({ ...mem, noted: true }, { area: 'tolls' }, /^Πήγαινε στον φάρο, στην άκρη του μόλου$/, 'road').want + LINES.TASK.road.why, /κατεβάζει η Φανή, που είναι έξω με τη βάρκα\.Γυρίζει μόλις δυναμώσει ο φάρος/); }
   say({ noted: true }, {}, /^Ρώτα τη γιαγιά πώς πάμε στον φάρο$/, 'road'); say({ ...on, hands: 3, noted: true }, { area: 'tolls' }, /^Γύρνα στη γιαγιά/, 'back');
@@ -125,8 +125,8 @@ test('there is always a goal: short, with what is wanted and why where one is at
   /* a word that is over: she speaks, or there is something to do. Never «listen» to nobody */
   for (const mem of [done, { ...done, walked: 1 }, E, O]) { const f = read({ word: 'ba', over: true }); say(mem, { ...f, speaks: 'granny' }, /Άκου/); say(mem, f, /κύκλο/); }
   const over = { ...done, walked: 6 }; assert.ok(!back(over) && back({ lamp: true }) && back({ bridge: true }));
-  /* whoever ran past her has no coin for the bar */
-  const ran = { turn: 'later' }; assert.deepEqual(say(ran, { shut: true, bag: false }, /τσάντα/, 'bag').at, ['granny']); assert.deepEqual(say(ran, { shut: true }, /^Ρίξε ένα κέρμα/, 'gate').at, ['slot']); say(ran, { shut: true, lamp: 'open' }, /πέρνα/, 'gate'); assert.match(say({ ...ran, wish: true, bridge: true, sheet: true }, {}, /Αργύρη/, 'late').why, /βάρκες περιμένουν/);
+  /* whoever ran past her pays at the bar like everybody */
+  const ran = { turn: 'later' }; assert.deepEqual(say(ran, { shut: true }, /^Ρίξε ένα κέρμα/, 'gate').at, ['slot']); say(ran, { shut: true, lamp: 'open' }, /πέρνα/, 'gate'); assert.match(say({ ...ran, wish: true, bridge: true, sheet: true }, {}, /Αργύρη/, 'late').why, /βάρκες περιμένουν/);
   const L = { area: 'light', floor: floor({ missing: LIGHT.miss }) }, called = { ...over, called: true };
   for (const mem of [over, { turn: 'later' }]) for (const now of [{}, L]) assert.deepEqual(say(mem, now, /^Μίλα στον Αργύρη, στην πόρτα του φάρου$/, 'argyris').at, ['argyris']);
   say(called, L, /^Πήγαινε στο σχέδιο, μπροστά στον φάρο$/, 'light'); say(called, { ...L, tells: 'granny' }, /^Άκου τη γιαγιά$/, 'light'); say(called, { ...L, tells: 'argyris' }, /^Άκου τον Αργύρη$/, 'light'); say(called, { ...L, speaks: 'argyris' }, /^Πήγαινε στο σχέδιο/, 'light'); const known = { ...L, told: true };

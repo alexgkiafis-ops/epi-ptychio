@@ -154,7 +154,7 @@ export function untried(mem, lamp) {
 
 /** now, all of it as it is at this moment:
       touch     he plays with a finger                shut   the bar of the pier is still closed before him
-      lying     he has not got up yet     high  still up on the hill or the steps      bag   has he got it
+      lying     he has not got up yet     high  still up on the hill or the steps
       area      'turnstile' 'light' 'tolls' null: on or beside which machine he stands
       lamp      where the lantern of the little gate stands      past   he is beyond the bar      away   far from the gate, so that nothing there can be named
       speaks    'granny' 'fani' 'argyris': who is talking to him, or null
@@ -185,7 +185,7 @@ export function goal(mem, now) {
   return mem.lamp ? tolls(mem, now, to) : light(mem, now, to);
 }
 
-const ROAD = 'Πήγαινε στον φάρο, στην άκρη του μόλου', BAG = ['bag', 'Πάρε την τσάντα από τη γιαγιά', ['granny']], MAN = ['argyris', 'Μίλα στον Αργύρη, στην πόρτα του φάρου', ['argyris']];
+const ROAD = 'Πήγαινε στον φάρο, στην άκρη του μόλου', MAN = ['argyris', 'Μίλα στον Αργύρη, στην πόρτα του φάρου', ['argyris']];
 /** The bar of the pier, whoever wants to get past it. */
 const pass = (lamp, to) => lamp === 'open' ? to('gate', 'Σπρώξε την μπάρα και πέρνα', ['bar']) : to('gate', 'Ρίξε ένα κέρμα στη σχισμή', ['slot']);
 /* What he does next at the little gate, from where the lantern stands. */
@@ -199,10 +199,9 @@ function gate(mem, now, to) {
   if (now.stops) return listen('back', to);
   if (now.takes && hands < 4 && !now.past) return pass(now.lamp, to);
   /* Whoever stands at the bar wants to get past it, once he knows what for: from her, or from the paper of Φανή. */
-  if (now.area === 'turnstile' && now.bag && hands < 3 && !now.past && (mem.met || mem.noted)) return pass(now.lamp, to);
+  if (now.area === 'turnstile' && hands < 3 && !now.past && (mem.met || mem.noted)) return pass(now.lamp, to);
   /* Where they go: from the hill to the tower, and once he knows what is in the way, to the lighthouse. She is on her way to the square herself: it is the square that shows him where. */
   if (!mem.met) return now.high ? to('way', HILL.goals.down, ['square']) : !mem.noted ? to('way', mem.heard ? 'Ρώτα τη γιαγιά πώς πάμε στον πύργο' : 'Μίλα στη γιαγιά, στην πλατεία', ['square']) : hands > 2 ? to(...road) : to('road', 'Ρώτα τη γιαγιά πώς πάμε στον φάρο', ['square']);
-  if (!now.bag) return to(...BAG);
   if (hands < 3 && !now.past) return to(...road);
   /* Whoever is not beside her has first of all to come back, wherever they had got to. */
   if (now.past && !r) return to('back', 'Γύρνα στη γιαγιά από την μπλε πόρτα', ['gate']);
@@ -217,9 +216,9 @@ function gate(mem, now, to) {
   return to(t, W === 'own' ? 'Φτιάξε μια λέξη που παίρνει ΝΑΙ' : r?.word ? 'Πάτα «Σβήσε τη λέξη»' : 'Πάτα «Τέλος λέξης»');
 }
 
-function light(mem, { area, floor: f, tells, told, help, bag, shut, lamp, waits }, to) {
+function light(mem, { area, floor: f, tells, told, help, shut, lamp, waits }, to) {
   /* Whoever ran past grandma has no coin for the bar of the pier. */
-  if (shut) return !bag ? to(...BAG) : pass(lamp, to);
+  if (shut) return pass(lamp, to);
   if (!mem.called) return to(...MAN);
   if (area !== 'light') return to('light', 'Γύρνα στον φάρο, στην άκρη του μόλου', ['floor', 'light']);
   if (f?.held) return help ? to('light', `Βάλε το ${circle(LIGHT, help)}`, ['floor', 'light', { state: help }]) : to('light', 'Βάλε το στον κύκλο όπου πρέπει να πάει');
