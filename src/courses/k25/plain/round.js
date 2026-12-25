@@ -14,10 +14,11 @@ export function createRound({ game, act, tell, panel, word, button, lines: L }, 
   const T = L.ROUNDS; let answer = null;
   const press = yes => { if (!answer || game.ui?.saying) return false; answer(yes); };
   const more = button(T.more, () => press(true), { key: 'KeyE' }), enough = button(T.enough, () => press(false), { key: 'KeyT' }); more.classList.add('main');
-  /* On a phone held upright, from 0 to the last circle: he does not stand on the row, so its own window would not go along with the lantern. */
-  const view = () => { const a = C.where({ state: '0' }).x, b = C.where({ state: `${C.upto}` }).x, x = (a + b) / 2, tall = { from: { x, y: 15, z: 33 }, at: { x, y: 1, z: 16.4 }, across: Math.abs(b - a) + 4.6 }; return (w, h) => w < h ? tall : C.frame; };
+  /* On a phone held upright along the row, from the last circle to 0: so the circle with the round is large and near, and the ramp with the sacks lies behind it. He does not stand on the row, so its own window would not go along
+     with the lantern. */
+  const view = () => { const a = C.where({ state: '0' }).x, b = C.where({ state: `${C.upto}` }).x, x = (a + b) / 2, tall = { from: { x: b + 6.4, y: 9, z: 23 }, at: { x: x + 1, y: 1, z: 15 }, across: 12 }; return (w, h) => w < h ? tall : C.frame; };
   const box = (name, ...inside) => { const e = document.createElement('div'); e.className = name; e.append(...inside); return e; };
-  return () => act(L.GOALS.silo.round, async s => {
+  return () => { const look = view(); return act(L.GOALS.silo.round, async s => {
     const n = C.upto, X = word('', { name: 'x' }), Y = word('', { name: 'y' }), Z = word('', { name: 'z' }), ramp = sacks('Ράμπα'), style = document.createElement('style'), all = box('round', style, box('xyz', X, Y, Z, ramp), box('acts', more, enough));
     let rounds = 0, there = 0, on = true; style.textContent = LOOK; Y.hidden = Z.hidden = more.disabled = enough.disabled = true;
     /** Once more? */
@@ -37,7 +38,8 @@ export function createRound({ game, act, tell, panel, word, button, lines: L }, 
       else { Z.hidden = false; Z.set('b'.repeat(i + 1 - n - rounds)); return; }
       on = await asks();
     } });
-    await lies(); ramp.look('hot'); await s.wait(.5); await tell(null, T.after(rounds)); panel(null); C.light(null); C.rest(); clears();
+    await lies(); ramp.look('hot'); await s.wait(.5); const said = T.after(rounds); await tell(null, said, { shows: said.map(() => look) }); panel(null);   /* they speak of the drawing, and stand beside him */
+    C.light(null); C.rest(); clears();
     game.won(['loop-gives-xyz'], { spot: 'silo' });
-  }, view());
+  }, look); };
 }
