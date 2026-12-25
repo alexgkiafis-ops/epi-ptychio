@@ -204,7 +204,7 @@ export function createShore({ scene, b, mat, at, T, house, band, lay, solids, ca
       if (i && p.m === 'plain') continue;
       const m = pose(dx, i ? 2.38 : .98, dz, turn, 1, i ? Math.PI : .08);
       if (p.m === 'sheet') pic(p.s, m, false, 0, p.tint);
-      else b.add(p.s, mat[p.m], { at: m, line: p.line, tint: p.tint });
+      else b.add(p.s, p.m && mat[p.m], { at: m, line: p.line, tint: p.tint });   /* null: only its black edge */
     }
     small(dx, dz, 4.4, 1.52, i ? 1.38 : .76, turn);
     if (i) repairs(dx, dz, turn);
