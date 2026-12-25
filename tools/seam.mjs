@@ -151,7 +151,8 @@ try {
     const r = await p.run(o => seam.still(o), { at: mid, yaw: north + turn, to: b });
     if (r.failed) { console.log(`${name.padEnd(8)} ${r.failed}`); bad++; continue; }
     const id = `still-${name}-${a.split('/').at(-1)}-${b.split('/').at(-1)}`; for (const [i, url] of r.pictures.entries()) await png(`${id}-${['0', '1', 'differs'][i]}.png`, url);
-    console.log(`${name.padEnd(8)} ${a} → ${b}   ${num(r.mean, 6, 3)}  ${num(r.part * 100, 6, 2)} %${r.part > .002 ? '   ← IT IS SEEN' : ''}`); if (r.part > .002) bad++;
+    /* Whoever comes along (Γιαγιά) is another actor over there, and never stands to the dot as the first did: she is one or two dots in a hundred. More than that is a thing that changes */
+    console.log(`${name.padEnd(8)} ${a} → ${b}   ${num(r.mean, 6, 3)}  ${num(r.part * 100, 6, 2)} %${r.part > .02 ? '   ← IT IS SEEN' : ''}`); if (r.part > .02) bad++;
   }
   if (p.logs.some(l => l.startsWith('error'))) console.log(p.logs.filter(l => l.startsWith('error')).slice(0, 4).join('\n'));
 } catch (e) { console.log(String(e.stack ?? e).slice(0, 1500)); bad++; }

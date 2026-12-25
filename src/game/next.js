@@ -155,8 +155,13 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
   eye.matrixWorldAutoUpdate = false; eye.matrixAutoUpdate = false;
   let here = null, now = null, drawing = false, told = null, aside = null;   /* aside: the scene that has been told it is drawn beside another one */
   const hide = o => { if (o.visible) { o.visible = false; hidden.push(o); } };
-  /** Everything is as if nobody were beside: what was put away is back. */
-  function mend() { for (const o of hidden.splice(0)) o.visible = true; if (told) { told.scene.userData.real?.(told.name, 0); told = null; } }
+  /** What was put away is back: it is put away anew in every frame, as far as the real one has come by then. */
+  const mend = () => { for (const o of hidden.splice(0)) o.visible = true; };
+  /** The far land of a place hears how far its neighbour is drawn itself, and when it is gone: only when that changes, for it sifts everything again (engine/sieve.js). */
+  function tell(scene, name, metres) {
+    if (told && (told.scene !== scene || told.name !== name)) { told.scene.userData.real?.(told.name, 0); told = null; }
+    if (scene?.userData.real) { scene.userData.real(name, metres); told = { scene, name }; }
+  }
   /** A scene hears it when it begins to be the neighbour, and when that is over: not in every frame. */
   function role() { const s = now && now.k > 0 ? now.room.place.scene : null; if (s !== aside) { aside?.userData.aside?.(false); aside = s; } s?.userData.aside?.(true, now.reach); }
   const ball = o => { let b = balls.get(o); if (!b) { o.updateWorldMatrix(true, true); balls.set(o, b = box.setFromObject(o).getBoundingSphere(new THREE.Sphere())); } return b; };
@@ -170,13 +175,14 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
     try { if (now.reach * (1 - BAND) < camera.far) veil(r, eye, now.reach, sharp() === 'sharp'); r.render(scene, eye); } catch (x) { fault(x); }
     finally { scene.background = sky; r.autoClear = clear; r.info.autoReset = count; drawing = false; }
   }
-  hook.onAfterRender = (r, scene, camera) => { if (now && now.k > 0 && !drawing && scene === here?.place.scene) draw(r, camera); };
+  /* Only in a picture of the place he is in, as he sees it: not while its things are sent to the card one by one, beside the edge of the canvas (the stove above) */
+  hook.onAfterRender = (r, scene, camera) => { if (now && now.k > 0 && !drawing && scene === here?.place.scene && camera.layers.mask & 1) draw(r, camera); };
 
   const blind = p => !!p.open && !p.open();
   const b = {
     get now() { return now; }, get on() { return !!now && now.k > 0; },
-    enter(room_) { mend(); here = room_; now = null; role(); room_.place.scene.add(hook); },
-    over(old, room_) { mend(); now = now?.room === room_ && now.k >= 1 ? { room: old, p: null, k: 1, reach: Infinity } : null; here = room_; role(); room_.place.scene.add(hook); },
+    enter(room_) { mend(); tell(null); here = room_; now = null; role(); room_.place.scene.add(hook); },
+    over(old, room_) { mend(); tell(null); now = now?.room === room_ && now.k >= 1 ? { room: old, p: null, k: 1, reach: Infinity } : null; here = room_; role(); room_.place.scene.add(hook); },
     whole: name => !!now && now.room.name === name && now.k >= 1, blind,
     step(dt, time, who, camera, quiet = false) {
       mend();
@@ -196,13 +202,13 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
       const to = best ? best.want : 0, by = dt / SWEEP;
       now.k = to > now.k ? Math.min(to, now.k + by) : Math.max(to, now.k - by);
       if (now.k <= 0) now = null;
-      if (!now) return void role();
+      if (!now) { tell(null); return void role(); }
       const there = now.room, d = shift(here.place.scene, there.place.scene), e = camera.position;
       keep(there.name);
       now.reach = reach(now.k, now.p ? gap(now.p, e.x, e.z) : 0, camera.far); role();
       const full = now.reach * (1 - BAND);
       /* what stands in for it goes where it is itself: the far land of this place, and what this place has built of it */
-      if (here.place.scene.userData.real) { here.place.scene.userData.real(there.name, full); told = { scene: here.place.scene, name: there.name }; }
+      tell(here.place.scene, there.name, full);
       for (const o of now.p?.twice ?? []) { const s = ball(o); if (Math.hypot(s.center.x - e.x, s.center.y - e.y, s.center.z - e.z) + s.radius < full) hide(o); }
       for (const p of there.place.passages ?? []) if (p.to === here.name) for (const o of p.twice ?? []) hide(o);
       /* its life, with him and the lens where they are over there. And nobody is in two places */
