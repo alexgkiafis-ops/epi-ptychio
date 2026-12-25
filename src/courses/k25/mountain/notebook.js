@@ -13,12 +13,13 @@
      word(arch) → 'aaabbb'   what is read from one bank to the other
      PAGE                    { id, name, area, sheet }: sheet is the whole page as HTML, for notes() of src/ui/sheet.js
 
-   What hangs it in (files of others, nothing of it works before that):
-     skills/index.js         pages() of the skill 'exam-grammar-answer' also gives [PAGE.id, PAGE], so that game.note('exam-bridges') knows it
+   Where it hangs, a line or two in files of others:
+     skills/index.js         pages() of the skill 'exam-grammar-answer' also gives [PAGE.id, PAGE], so that game.note('exam-bridges') knows it. That file is loaded on every phone,
+                             so nothing in here may be too new for an old one, and the page is only made when somebody opens the notebook
      src/game/progress.js    model(): the area is p.area before s.area, and `sheet: p.sheet` goes along with the entry
      src/ui/sheet.js         entry(): if (it.sheet) return it.sheet
-     src/ui/book.js          import of notebook.css, beside whatever else the notebook draws with
-     mountain/index.js       game.note('exam-bridges') when the bridge stands */
+     src/ui/book.js          the import of notebook.css
+     the flow                game.note('exam-bridges') when the bridge stands */
 import { fell } from '../../../ui/sheet.js';
 import { maths, safe } from '../../../ui/maths.js';
 
@@ -120,6 +121,6 @@ function rule(text, draw) {
   return text.split(' ').map(t => { const s = maths(t); return outer.some(([l, r]) => t.length === l.length + r.length + 1 && t.startsWith(l) && t.endsWith(r) && /[A-Z]/.test(t[l.length])) ? `<i>${s}</i>` : s; }).join('\u00a0');
 }
 const row = r => `<li><header><h3><mark>${maths(r.name)}</mark></h3><b>${maths(r.words.replace(/ /g, '\u00a0'))}</b></header>${bridge(r.draw)}<p class="rules">${[...r.rules, ...r.more ?? []].map(t => `<span>${rule(t, r.draw)}</span>`).join('')}</p>
-  <p class="asked"><b>έπεσε</b> ${r.fell ? maths(r.fell) : safe(fell(r.asked).text.replace(/(?<=\d) · /g, '\u00a0· ').replace(/ (?=\d)|(?<=·) /g, '\u00a0'))}</p></li>`;
+  <p class="asked"><b>έπεσε</b> ${r.fell ? maths(r.fell) : safe(fell(r.asked).text.replaceAll(' · ', '\u00a0·\u00a0').replace(/ (?=\d)/g, '\u00a0'))}</p></li>`;
 let made = null;
 export const PAGE = { id: BRIDGES.id, name: BRIDGES.name, area: BRIDGES.name, get sheet() { return made ??= `<ul class="bridges">${BRIDGES.rows.map(row).join('')}<li class="last">${maths(BRIDGES.last)}</li></ul>`; } };
