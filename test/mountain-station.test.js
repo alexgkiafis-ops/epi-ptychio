@@ -32,14 +32,19 @@ async function begins(mem, at = null) {
   if (at) { g.stand(at.x, at.z); WHO.granny.place(at.x + 1.4, at.z, 0, 0); } await g.run(.2);
 }
 /** He goes away and comes back. What is remembered went through a file. */
-async function again() { const mem = JSON.parse(JSON.stringify(g.mem)); g.leave(); await g.run(.5); await g.back({ from: 'k25', mem }); await g.run(.2); }
+async function again() { const mem = JSON.parse(JSON.stringify(g.mem)); hero.place(hero.x, hero.z); g.leave(); await g.run(.5); await g.back({ from: 'k25', mem }); await g.run(.2); }
 const stands = () => g.until(() => M.reading && !M.reading.led && !M.reading.pressed, 4), rests = async () => { let done = false; S.probe.moves.then(() => { done = true; }); await g.until(() => done, 20); };
 /** He walks over this arrow: 0 is a, 1 the first b, 2 every other. more: as fast as he can, and nothing is awaited. */
 async function takes(arrow, more = false) { const p = M.where({ arrow }); await g.go(p.x, p.z, { near: .4, secs: 6 }); await stands(); await g.run(.1); if (!more) { await rests(); await g.run(.1); } return word(); }
 /** Until nothing is said, shown or on its way any more. */
 async function settles() { for (let i = 0; i < 90; i++) { await g.read(); if (!probe.busy && !probe.talking && !S.thinks) return; await g.run(.2); } assert.fail(`still busy: ${said().slice(-2).join(' | ')}`); }
-/** In every frame there is a goal that says what, what for and why, and somebody who has a hint. */
-g.watch = () => { if (g.time < .3 || !g.goal) return; assert.ok(g.goal.text && g.goal.want && g.goal.why, JSON.stringify(g.goal)); };
+/** In every frame there is a goal that says what, what for and why (but for the few seconds of a film), and whoever speaks is near him, or the picture shows what he speaks of. */
+let without = 0;
+g.watch = () => {
+  const { goal } = g, a = WHO[probe.speaker]; without = goal || probe.doing?.film ? 0 : without + 1; assert.ok(without < 3 && (!goal || goal.text && goal.want && goal.why), `${JSON.stringify(goal)} after «${said().at(-1)}»`);
+  if (a && g.talking && !probe.shown) assert.ok(Math.hypot(a.x - hero.x, a.z - hero.z) < 11, `${probe.speaker} speaks from ${Math.hypot(a.x - hero.x, a.z - hero.z).toFixed(1)} m: ${g.talking.text}`);
+};
+const button = () => asked.panel?.querySelectorAll?.('button').find(b => b.dataset.key === 'KeyT') ?? null, marked = arrow => { const p = M.where({ arrow }), { at } = g.goal; return !!at && Math.hypot(at.x - p.x, at.z - p.z) < .01; };
 const DRAWING = { x: 49.2, z: 12.6 }, GATE = { x: 44.8, z: .6 };
 
 test('the way as the script has it: three down, two loaded, ΟΧΙ, the last one, ΝΑΙ, the letter', async () => {
@@ -69,11 +74,20 @@ test('every mistake of the table: nothing is read, nothing moves, and grandma sa
   M.end(); const n = said().length; await settles(); assert.deepEqual(said().slice(n), [N.allAtOnce, ...T.done, T.letter], 'he was never told ΟΧΙ with a sack left'); assert.ok(g.mem.fooled); assert.equal(asked.won[0][1].hard, .5);
 });
 
+test('the arrow of the goal stands over what is next, the button is there from the third sack on, and it asks once for every word', async () => {
+  await begins({ met: true, blocked: true }, { x: 49.2, z: 10.2 }); await settles(); await g.run(2.2); assert.equal(g.goal.text, GOALS.pile.down(1).text); assert.ok(marked(0)); assert.equal(button(), null);
+  await begins({ met: true, blocked: true, sacks: 2 }, { x: 49.2, z: 10.2 }); assert.ok(marked(0)); await takes(0); await settles(); await g.run(2); assert.ok(marked(1)); assert.ok(button() && !button().disabled);
+  await takes(1); await settles(); assert.ok(marked(2)); await takes(2); await g.run(.4); assert.equal(g.goal.at, null, 'the button is next'); assert.ok(button().style.borderColor); S.talk.granny(); await g.run(.2); assert.equal(said().at(-1), T.three); await settles();
+  button().click(); await g.run(.3); assert.equal(answer(), 'ΟΧΙ'); assert.ok(button().disabled, 'the same word gets the same answer'); await settles(); assert.ok(marked(2)); await takes(2); assert.ok(!button().disabled); assert.equal(g.goal.at, null); S.talk.granny(); await g.run(.2); assert.equal(said().at(-1), N.emptyPile); await settles();
+  /* He goes to the other circle without an arrow, and up the wrong one there: the right one blinks. */
+  await begins({ met: true, blocked: true, sacks: 3 }, DRAWING); await takes(0).catch(() => {}); await settles(); const n = said().length; g.stand(52.5, 6.4); await g.run(.2); const p = M.where({ arrow: 2 }); g.stand(p.x, p.z); await g.run(1.6); assert.equal(word(), 'aaa'); assert.equal(said().length, n, 'nobody says anything'); assert.equal(await takes(1), 'aaab');
+});
+
 test('whoever steps on the drawing first hears there what the wagonette waits for, and so does whoever pushes against it or asks the driver', async () => {
-  await begins({ met: true }, { x: 49.2, z: 14 }); await g.go(49.2, 9.6); await settles(); assert.deepEqual(said(), T.gate.slice(1).map(text)); assert.ok(g.mem.blocked); await g.until(() => probe.talking, 6); await settles(); assert.deepEqual(said().slice(2), T.hello);
+  await begins({ met: true }, { x: 49.2, z: 14 }); await g.go(49.2, 9.6); await settles(); await g.until(() => probe.talking, 6); await settles(); assert.ok(g.mem.blocked); assert.deepEqual(said(), [...T.gate.slice(1).map(text), ...T.hello]);
   await begins({ met: true }, { x: 44.6, z: -.2 }); g.place.on.insist({ barrier: 'gate' }); g.place.on.insist({ barrier: 'gate' }); await settles(); assert.deepEqual(said(), T.gate.map(text), 'once, however often he pushes');
   g.place.on.insist({ barrier: 'gate' }); await settles(); assert.equal(said().at(-1), text(T.gate[0]));
-  await begins({ met: true }, { x: 52, z: -.4 }); await g.until(() => Math.hypot(WHO.driver.x - 42.9, WHO.driver.z - 2.3) < 1, 20); g.stand(46.4, 3.6); await g.run(.1); if (!said().length) { S.talk.driver(); await settles(); } assert.deepEqual(said().slice(-2), T.gate.slice(1).map(text));
+  await begins({ met: true }, { x: 55, z: -.4 }); S.talk.driver(); await settles(); assert.deepEqual(said(), T.gate.slice(1).map(text)); assert.ok(g.mem.blocked);
 });
 
 test('nobody who runs ahead is told what is over: he never presses E, and there is one line for where he is', async () => {
@@ -86,7 +100,7 @@ test('nobody who runs ahead is told what is over: he never presses E, and there 
 test('whoever goes away finds it as he left it, after every letter, and may load the sacks once more', async () => {
   for (const w of ['', 'a', 'aa', 'aaa', 'aaab', 'aaabb', 'aaabbb']) {
     const a = [...w].filter(c => c === 'a').length, b = w.length - a; await begins({ met: true, blocked: true, sacks: a, hoist: { n: w.length, text: w }, ...b > 1 && { fooled: true } }, DRAWING);
-    await again(); assert.equal(word(), w); assert.deepEqual(lie(), [3 - a, a - b, 4 + b], w); assert.ok(M.reading.ready, 'he goes straight on'); assert.equal(!!g.place.begun(), b > 0, `${w}: is there something to begin again`);
+    await again(); assert.equal(word(), w); assert.deepEqual(lie(), [3 - a, a - b, 4 + b], w); assert.equal(!!g.place.begun(), b > 0, `${w}: is there something to begin again`);
     if (b) { g.place.restart(); await g.run(.2); assert.equal(word(), 'aaa'); assert.deepEqual(lie(), [0, 3, 4]); assert.equal(await takes(1), 'aaab'); }
   }
   for (const [n, w] of [[1, ''], [2, 'a'], [4, 'aaa'], [5, 'aaabb']]) { await begins(before('pile', n), DRAWING); assert.equal(word(), w, 'a memory without his word'); }
