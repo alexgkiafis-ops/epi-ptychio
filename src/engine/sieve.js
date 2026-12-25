@@ -162,6 +162,7 @@ export function sieve(mesh, { cell = 9, large = Infinity, rim = 0, slack = rim ?
   const g = new THREE.BufferGeometry(), out = index.slice(), order = new THREE.BufferAttribute(out, 1).setUsage(THREE.DynamicDrawUsage), on = new Uint8Array(G).fill(1), there = new Uint8Array(C).fill(1);
   for (const [name, a] of Object.entries(was.attributes)) g.setAttribute(name, a);
   g.setIndex(order); g.userData.whole = index; g.boundingSphere = was.boundingSphere; g.boundingBox = was.boundingBox; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();
+  if (tags) { const of = g.userData.of = new Uint8Array(index.length / K); for (let i = 0; i < C; i++) for (let j = from[first[i]], end = from[first[i + 1]]; j < end; j += K) of[j / K] = tags[i]; }   /* whose each is, in the order of `whole` */
   mesh.geometry = g; let count = index.length, asked = -1;
   return eye => {
     if (asked === eye.turn) return count / K;   /* he stands still */
