@@ -1,0 +1,80 @@
+✔ each of the five drawings decides exactly what the script says of it (43.3984ms)
+✔ the row that counts: right as long as no more sacks come than it has circles for, and then wrong (31.046ms)
+✔ the way in reads whichever two of the five empty places he picks, at every step, and whatever he lays that is wrong (125.9607ms)
+✔ the way out reads for each of them too: copied, turned, with the new start and with both its arrows (1452.8267ms)
+✔ the other three read as they lie there, and the picture holds each of them on every screen (1615.1562ms)
+✔ the picture changes when the machine wants it to, together with the camera, and never when the camera is somebody else’s (37.3617ms)
+✔ an arrow on an empty place brings a circle up: one event, with its name, and it can sink again (92.4273ms)
+✔ all of it, whichever places he picks: the machine of the script, from its text again, and an arrow closes the place it runs across (1744.6673ms)
+✔ what E and a finger do there (39.9285ms)
+✔ a circle that has just come up shows its missing arrows only when he may take one again (78.8261ms)
+✔ the lantern goes along with the train: bba ends on a double circle, abb in the trap (65.405ms)
+✔ it is copied circle by circle and arrow by arrow, and is the first drawing then (71.6763ms)
+✔ two arrows turned, one circle gone, a new start with two arrows, one double circle left: exactly the words read from the end (100.2053ms)
+✔ abb: two lanterns from the new start, one goes out at the first letter while the other becomes two, one ends on the double circle (81.5705ms)
+✔ any machine turned round takes the words from the end to the beginning (0.8865ms)
+✔ the lanterns are where the theory says, for every word (3.161ms)
+✔ walked, it tells what it believes and what is there, and ends with both (194.7795ms)
+✔ the chalk shows the first circle that meant two numbers, of the word he walked or of any other (61.3074ms)
+✔ b does not open while nothing is there, and the word stays as it was (75.5701ms)
+✔ it gets one circle more, and is what the theory says each time (177.8502ms)
+A goat of 709 triangles: 700 is the limit.
+✔ a train is a word: bba from the north, abb from the south, and at the red light it is read from its end (2.6209ms)
+✔ it goes as something heavy goes: steam first, slowly, a long brake, and hard at the red light (11.0892ms)
+✔ the wagons take up their slack one after the other, never further than their couplings, and come to rest where they belong (13.1104ms)
+✔ five drawings have clear ground: nothing solid, no wheat within three metres, and nothing between them and the lens (305.8882ms)
+✔ whoever speaks stands on firm ground, in nothing, and no wheat hides him (12.07ms)
+✔ what one sees from the village is what stands here (1.5346ms)
+✔ the gate stands open as soon as the plain is on the list, and nothing else decides it (0.2911ms)
+✔ one can come nowhere where the land ends (28.1038ms)
+✔ the train comes in, they get off, it goes back to the red light and on to the stop, and he sits in it all the while (1290.2951ms)
+✔ sacks come down the chute and go into the wagon one by one, and pebbles count them (582.3757ms)
+✔ few things to draw, and of each only what is in the picture (2.6029ms)
+✔ the drawings are the languages of their questions (10.3713ms)
+✔ whoever is past the signal without a drawing of his own finds both of them whole, and the second is the first one copied (43.1641ms)
+✔ the four arrows of the entry: each is asked for once its circle is there, and a new circle has its name from the arrow that led to it (1.169ms)
+✔ the stations have their turn one after the other, and the train stands where it belongs (0.9709ms)
+✔ no paper holds the train: put away, or not written in time, the way goes on, and nothing before it is skipped by that (0.6013ms)
+✖ there is a goal in every state, with what is wanted and why, and short enough for a phone (3.5869ms)
+✔ no line is long, and nobody talks for more than 45 words before he does something (32.8071ms)
+✔ every line that is said stands in the script (3.5276ms)
+✔ and every line of the script is said by somebody (7.0321ms)
+✔ and every goal, with what is wanted and why (5.5865ms)
+✔ the three machines are whole, as small as they can be, and decide what the sign says (52.7837ms)
+✔ the boat: levers go through all eight arrows, and every wrong mark is shown in two letters (2.0562ms)
+✔ the telegraph: whatever is built, the check is right about the language, and what is said about a word is true (61.5246ms)
+✔ the telegraph: the mistakes of the table (4.6145ms)
+✔ the sheet: whatever is built, the reader agrees with the theory, and both words are played where they show it (248.4864ms)
+✔ the sheet: the mistakes of the table (1.8515ms)
+✔ the equations: what is found is a solution, the families that are named are solutions, and the first difference is where it is said (3.4979ms)
+✔ the sheet with Σωστό and Λάθος holds what it promises, and so do the pieces of the other (1.5322ms)
+✔ there is always a goal, it is short, and every step of the way has its own (27.218ms)
+✔ people say one thing in a line, not too much before he may do something, and call things by their everyday names (106.2868ms)
+ℹ tests 51
+ℹ suites 0
+ℹ pass 50
+ℹ fail 1
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6666.9698
+
+✖ failing tests:
+
+test at test\plain.test.js:61:1
+✖ there is a goal in every state, with what is wanted and why, and short enough for a phone (3.5869ms)
+  AssertionError [ERR_ASSERTION]: ["exit",{"red":true,"copied":true},{"here":true,"turned":2}]
+      at TestContext.<anonymous> (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-5/test/plain.test.js:65:46)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
