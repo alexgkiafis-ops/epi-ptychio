@@ -1,10 +1,10 @@
 /* What is written on paper on the mountain: the two halves of question 2 of June 2026 (src/courses/k25/mountain/papers.js) and the page «Τα γεφύρια της εξέτασης» of the notebook
    (notebook.js). Nothing is missing in them, what they claim is true, every wrong piece is wrong and for the reason that is said, with the word that is named, every drawing can be
-   read, stone by stone, and is a word of the rules under it, and every word of all three stands in docs/script-mountain.md as it is here. */
+   read, stone by stone, and is a word of the rules under it, whatever is said to have been asked was asked, and every word of all three stands in docs/script-mountain.md as it is here. */
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { BRIDGES, PAGE, bridge, word } from '../src/courses/k25/mountain/notebook.js';
+import { BRIDGES, LIGHTS, PAGES, bridge, typed, word } from '../src/courses/k25/mountain/notebook.js';
 import { JUN26_2A, JUN26_2B } from '../src/courses/k25/mountain/papers.js';
 import { EXAMS } from '../src/courses/k25/skills/exams.js';
 import * as MAP from '../src/courses/k25/skills/index.js';
@@ -114,7 +114,8 @@ test('2(α): every wrong piece is wrong, and for the reason that is said', () =>
   assert.match(wrong(g.split, 'a^ib^i c^k'), /i = 1 και k = 1 .*\babc\b.*δύο b/); assert.ok(lost.has('abc') && !sum('abc') && sum('abbc'));
   assert.match(wrong(g.split, 'a^ib^{2i}c^i'), /πάντα όσα και τα c.*Η ab ανήκει/); assert.ok(sum('ab') && !tied.has('ab')); for (const w of tied) assert.equal(of(w, 'a'), of(w, 'c'));
   /* the rules */
-  assert.match(wrong(g.S, 'aSb'), /b στο τέλος.*είναι τα c/); assert.ok(sum('abbc') && sum('bc')); assert.ok(isEmpty(grammar({ S: 'aSb' })) && !words(from('S', grammar({ S: 'aSb' })), 9).length);
+  assert.match(wrong(g.S, 'aSb'), /b στο τέλος.*Η bc .*τελειώνει σε c/); assert.ok(sum('bc') && isEmpty(grammar({ S: 'aSb' }))); for (const w of words(grammar({ S: 'aSb | ε' }), 9)) assert.match(w, /^$|b$/);
+  assert.match(wrong(g.S, 'aSb | bSc | ε'), /\bbabc\b/); const mixed = grammar({ S: 'aSb | bSc | ε' }); assert.ok(accepts(mixed, 'babc') && /ba/.test('babc') && !sum('babc') && sum('abbc') && !accepts(mixed, 'abbc'));
   wrong(g.X, 'aX'); const less = grammar({ X: 'aX' }); assert.ok(accepts(less, 'a') && !sum('a'));
   assert.match(wrong(g.X, 'abX'), /\babab\b/); const beside = grammar({ X: 'abX' }); assert.ok(accepts(beside, 'abab') && /ba/.test('abab') && !sum('abab'));
   wrong(g.Y, 'cYb'); const turned = grammar({ Y: 'cYb' }); assert.ok(accepts(turned, 'cb') && !sum('cb')); for (const w of words(from('Y', turned), 8)) assert.match(w, /^c*b*$/);
@@ -281,26 +282,56 @@ test('the page: every letter has room in its stone, the stones close the arch, a
 });
 
 test('the page: whatever is drawn has its style', () => {
-  const css = ['../src/courses/k25/mountain/notebook.css', '../src/ui/book.css'].map(f => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n'), names = new Set([...PAGE.sheet.matchAll(/ class="([^"]+)"/g)].flatMap(m => m[1].split(' ')));
+  const css = ['../src/courses/k25/mountain/notebook.css', '../src/ui/book.css'].map(f => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n'), names = new Set([...PAGES.map(p => p.sheet).join('').matchAll(/ class="([^"]+)"/g)].flatMap(m => m[1].split(' ')));
   for (const n of names) if (n !== 'bridge') assert.match(css, new RegExp(`\\.${n}(?![\\w-])[^{}]*\\{`), n); assert.ok(names.size > 15);
 });
 
 test('the page: it has everything of every row, the piece of the rule that is yellow in the drawing, and closes what it opens', () => {
-  const html = PAGE.sheet, items = html.split('<li>').slice(1), text = t => t.replace(/<svg.*?<\/svg>/g, '').replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<[^>]+>/g, '').replace(/\s+/g, ' '); assert.equal(PAGE.name, BRIDGES.name); assert.equal(items.length, BRIDGES.rows.length);
+  const [{ sheet: html }, later] = PAGES, items = html.split('<li>').slice(1), text = t => t.replace(/<svg.*?<\/svg>/g, '').replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<[^>]+>/g, '').replace(/\s+/g, ' '); assert.equal(items.length, BRIDGES.rows.length); const lines = [[later.sheet, LIGHTS.lines], [html, BRIDGES.lines], [html, [{ text: BRIDGES.first }]]];
+  for (const [page, some] of lines) for (const { text: t, asked: codes = [] } of some) { assert.ok(text(page).includes(t.replace(/\^\{(.*?)\}/g, '^$1')), t); for (const c of codes) assert.ok(text(page).includes(asked(c)), c); }
   for (const [i, r] of BRIDGES.rows.entries()) {
     assert.ok(text(items[i]).includes(bare(r.name)) && text(items[i]).includes(`έπεσε ${r.fell ?? asked(r.asked[0]).slice(0, 4)}`), r.name); assert.equal(items[i].match(/<svg /g).length, 1); for (const t of [...r.rules, ...r.more ?? []]) assert.ok(text(items[i]).includes(t), t);
     const outer = arches(r).map(a => { const [x, y] = halves(a.pairs[0]), v = a.over && !a.over[1] ? a.over[0] : 'S'; return `${x}${v}${y}`; }); assert.deepEqual([...items[i].matchAll(/<i>(.*?)<\/i>/g)].map(m => m[1]), outer, r.name);
   }
-  for (const tag of ['ul', 'li', 'p', 'span', 'svg', 'g', 'h3', 'header', 'b', 'i', 'mark']) assert.equal(html.match(new RegExp(`<${tag}[ >]`, 'g')).length, html.match(new RegExp(`</${tag}>`, 'g')).length, tag);
+  for (const page of [html, later.sheet]) for (const tag of ['ul', 'li', 'p', 'span', 'svg', 'g', 'h3', 'header', 'b', 'i', 'mark']) assert.equal(page.match(new RegExp(`<${tag}[ >]`, 'g'))?.length, page.match(new RegExp(`</${tag}>`, 'g'))?.length, tag);
+});
+
+test('the page: rules and sets in the middle of a sentence are printed, whole, and nothing else is', () => {
+  const printed = t => [...typed(t).matchAll(/<b>(.*?)<\/b>/g)].map(m => m[1].replace(/<sup>(.*?)<\/sup>/g, '^$1').replaceAll('\u00a0', '_'));
+  assert.deepEqual(printed(BRIDGES.first), ['|', 'S_→_aSb_|_ε', 'S_→_aSb', 'S_→_ε']); assert.deepEqual([...BRIDGES.lines, ...LIGHTS.lines].map(l => printed(l.text)), [[], ['a^nb^nc^n', 'a^nb^mc^nd^m'], ['S'], ['L', 'R', 'L_∩_R'], []]);
+  assert.deepEqual(parse('S → aSb | ε').rules, parse('S → aSb\nS → ε').rules); assert.equal(parse('S → aSb | ε').rules.length, 2);
+});
+
+/** The questions that the sentences around the bridges name, each with a language of our own words, told by counting: with the grammar that was given, or with an expression. For 'kept' it is not L
+    but the words of it that are kept, whichever L it is. In September 2019 c stands for the # between the two halves. */
+const EVEN = '(aa ∪ bb ∪ (ab ∪ ba)(aa ∪ bb)*(ab ∪ ba))*', ODD = `${EVEN}(ab ∪ ba)(aa ∪ bb)*`, TWO = '(a ∪ b)* ∪ (b ∪ c)* ∪ (a ∪ c)*', two = w => new Set(w).size < 3, often = (w, t) => w.split(t).length - 1;
+const NAMED = {
+  given: { '2023-09 2α': ['01', w => of(w, '1') > 2, 'S → T1T1T1T; T → 0T | 1T | ε'], '2018-06 2α': ['ao', w => /^(a+o)*$/.test(w), 'S → XaMoS | ε; X → XaXa | a | ε; M → MaMa | ε'],
+    '2019-06 2β': ['ab', w => w.length % 2 === 1 || w.slice(0, w.length / 2) !== w.slice(w.length / 2), 'S → A | B | AB | BA; A → a | aAa | aAb | bAa | bAb; B → b | aBa | aBb | bBa | bBb'] },
+  kept: { '2026-06 2β': ['ab', third, right(gaps(JUN26_2B).regex)], '2023-09 2β': ['abc', two, TWO], '2022-06 2β': ['ab', w => !w.includes('ba'), 'a*b*'],
+    '2019-09 2β': ['abc', w => of(w, 'c') === 1 && of(w.split('c')[0], 'a') % 2 === 0 && of(w.split('c')[0], 'b') % 2 === 1, `(${EVEN}b ∪ ${ODD}a)c(a ∪ b)*`] },
+  regular: { '2025-09 2β': ['abc', two, TWO], '2020-09 2β': ['ab', w => often(w, 'ab') !== often(w, 'ba'), 'a(a ∪ b)*b ∪ b(a ∪ b)*a'], '2021-06-1500 2α': ['ab', ASKED['2021-06-1500'][1], ASKED['2021-06-1500'][3]], '2021-06-1300 2α': ['ab', ASKED['2021-06-1300'][1], ASKED['2021-06-1300'][3]] }
+};
+test('the page: a grammar was given, words were kept or the language was regular exactly where it says so', () => {
+  const [, , given] = BRIDGES.lines, [kept, regular] = LIGHTS.lines;
+  for (const [line, list] of [[given, NAMED.given], [kept, NAMED.kept], [regular, NAMED.regular]]) {
+    assert.deepEqual([...line.asked].sort(), Object.keys(list).sort()); assert.deepEqual(line.asked, [...line.asked].sort().reverse(), 'the newest first');
+    for (const [code, [alphabet, has, how]] of Object.entries(list)) {
+      const [id, q] = code.split(' '), letters = [...alphabet], far = letters.length > 2 ? 7 : 9; assert.ok(EXAMS[id].points[q], code);
+      if (how.includes('→')) assert.equal(differ(made(how), has, 8, { alphabet: letters }), null, code); else { const R = nfa(how, letters); for (const w of upTo(letters, far)) assert.equal(reads(R, w), has(w), `${code}: ${w}`); }
+    }
+  }
 });
 
 /* ----- hung into the game: lines in files of others (the head of notebook.js), so it is skipped until they are there ----- */
-test('the page is written into the notebook by its name, as an area of its own', { skip: !MAP.pages(MAP.skill('exam-grammar-answer')).some(([name]) => name === PAGE.id) && 'src/courses/k25/skills/index.js does not have it yet' }, async t => {
+test('the page is written into the notebook by its name, as an area of its own, and grows there when the lights are on', { skip: PAGES.some(p => !MAP.pages(MAP.skill('exam-grammar-answer')).some(([name]) => name === p.id)) && 'src/courses/k25/skills/index.js does not have it yet' }, async t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  const told = [], p = createProgress({ save: createSave({ store: () => ({ getItem: () => null, setItem() {} }) }), courses: COURSES, maps: { k25: async () => MAP }, tell: m => told.push(m) }); await p.study('k25'); p.went('k25', 'k25/coast');
-  p.note('k25', PAGE.id); p.note('k25', 'grammar-outside-in'); assert.equal(told[0].title, BRIDGES.name);
-  const model = p.model('k25'), at = model.notes.findIndex(a => a.area === BRIDGES.name); assert.deepEqual(model.notes[at].items.map(i => i.id), [PAGE.id]); assert.equal(model.notes.length, 2);
-  assert.ok(notes(model, at).includes(PAGE.sheet)); assert.ok(!notes(model, 1 - at).includes('class="bridges"'));
+  const told = [], p = createProgress({ save: createSave({ store: () => ({ getItem: () => null, setItem() {} }) }), courses: COURSES, maps: { k25: async () => MAP }, tell: m => told.push(m) }), [first, later] = PAGES; await p.study('k25'); p.went('k25', 'k25/coast');
+  p.note('k25', 'exam-bridges'); p.note('k25', 'grammar-outside-in'); assert.equal(told[0].title, BRIDGES.name);
+  const see = () => { const model = p.model('k25'), at = model.notes.findIndex(a => a.area === BRIDGES.name); assert.equal(model.notes.length, 2); assert.ok(!notes(model, 1 - at).includes('class="bridges"')); return [model.notes[at].items.map(i => i.id), notes(model, at)]; };
+  const [ids, html] = see(); assert.deepEqual(ids, ['exam-bridges']); assert.ok(html.includes(first.sheet) && !html.includes(later.sheet));
+  p.read('k25'); p.note('k25', 'exam-lights'); p.note('k25', 'exam-lights'); p.note('k25', 'exam-bridges'); assert.equal(told.filter(m => m.kind === 'note' && m.title === BRIDGES.name).length, 2, 'once for each part, however often it is written');
+  const [both, more] = see(); assert.deepEqual(both, ['exam-bridges', 'exam-lights']); assert.ok(more.indexOf(first.sheet) >= 0 && more.indexOf(later.sheet) > more.indexOf(first.sheet)); assert.match(more, /class="fresh"[^>]*>Τα γεφύρια/);
 });
 test('both papers are found again under «Πρόοδος», and count for June 2026', { skip: !Object.hasOwn(SHEETS, 'june-2a') && 'src/courses/k25/sheets/list.js does not have them yet' }, async () => {
   for (const [s, q] of [[JUN26_2A, '2α'], [JUN26_2B, '2β']]) {
@@ -336,5 +367,9 @@ for (const [title, sheet] of [['Το χαρτί του Σταύρου', JUN26_2A
 test('Στο τετράδιο: τα γεφύρια της εξέτασης: word for word as in the script', () => {
   const text = part('Στο τετράδιο'), when = t => /^\d/.test(t) ? t.split(', ').map(d => { const [m, y] = d.split('/'); return `${y}-${m.padStart(2, '0')} 2α`; }) : t;
   assert.deepEqual(BRIDGES.rows.map(r => [r.name, r.rules.join(', '), r.fell ?? [...r.asked].sort()]), table(text, 'Σχέδιο | Κανόνες | Πού έπεσε').map(([name, rules, where]) => { const w = when(bare(where)); return [bare(name), bare(rules), Array.isArray(w) ? w.sort() : w]; }));
-  assert.ok(bare(text).includes(`«${BRIDGES.last}»`), BRIDGES.last);
+  assert.equal(BRIDGES.first, bare(/Πάνω πάνω: «(.*?ε\.)»/.exec(text)[1]));
+  /* «Έπεσε 9/2025, 6/2021 δύο φορές»: on the page that is a line of its own, as everywhere, which also says what was asked */
+  const dates = codes => codes.map(c => /^(\d{4})-0?(\d+)/.exec(c)).map(m => `${m[2]}/${m[1]}`), told = codes => [...new Set(dates(codes))].map(d => dates(codes).filter(x => x === d).length > 1 ? `${d} δύο φορές` : d).join(', ');
+  const listed = from => { const at = text.indexOf(from); assert.ok(at >= 0, from); return text.slice(at + from.length).trim().split(/\n\n/)[0].split('\n').map(l => bare(/^- «(.*)»$/.exec(l)[1])); };
+  for (const [from, { lines }] of [['Και από κάτω τρεις γραμμές:', BRIDGES], ['γράφονται άλλες δύο:', LIGHTS]]) assert.deepEqual(lines.map(l => l.text + (l.asked ? ` Έπεσε ${told(l.asked)}.` : '')), listed(from));
 });
