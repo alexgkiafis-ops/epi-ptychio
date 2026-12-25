@@ -31,7 +31,7 @@ test('what is hung comes in at place 1 and pushes the others one place on, and w
 });
 
 test('eight hang there and not a ninth, and of an empty rope nothing is taken', async () => {
-  rope.put('bbbbaaaa'); assert.equal(MOST, 8); assert.equal(await rope.hang('a'), false); assert.equal(rope.row, 'bbbbaaaa');
+  rope.put('bbbbaaaa'); assert.equal(MOST, 8); assert.equal(await rope.hang('a'), false); assert.equal(rope.row, 'bbbbaaaa'); rope.put('ba'); rope.leave(1, { now: true }); assert.equal(await rope.hang('a'), false, 'nor when the row has left'); assert.equal(await rope.off(), false);
   rope.put(''); assert.equal(await rope.off(), false); assert.equal(await rope.hang('c'), false); assert.equal(rope.row, '');
 });
 
