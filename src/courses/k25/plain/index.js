@@ -353,7 +353,7 @@ export function createPlace(game) {
     driver: () => ({ wait: L.ROAD.early.driver, platform: L.PEOPLE.driver[!mem.sent ? 0 : id === 'wire' ? 1 : 2], red: mem.out ? L.EXIT.green : L.SWITCH.waits, switch: L.SWITCH.again, stop: L.PEOPLE.driver[3] })[room.train.at],
     carter: () => L.PEOPLE.carter[mem.atSwitch ? 1 : 0], reaper: () => L.PEOPLE.reaper[0], man: () => mem.entered ? L.PEOPLE.man[0] : L.ROAD.early.window, lady: () => L.PEOPLE.woman[0]
   };
-  const RIDERS = ['man', 'lady'], FIELD = ['carter', 'reaper'];   /* FIELD: two who are there for whoever passes, and seen from no further away */
+  const RIDERS = ['man', 'lady'], FAINT = ['carter', 'reaper', ...RIDERS];   /* FAINT: who is there for whoever passes, and seen from no further away */
   const PAUSE = 1, rested = spot => { const { when } = spot; spot.when = () => game.time - spoken > PAUSE && (!when || when()); return quietly(spot); };   /* the E that closed the last line is often pressed once too often */
   /** The station whose paper he still has. */
   const paperOf = who => { const p = PAPERS[who]; return p && mem[p.after] && !mem.sheets?.[who] ? S[p.station].talk?.[who] : null; };
@@ -453,10 +453,10 @@ export function createPlace(game) {
       for (const [k, s] of Object.entries(S)) s.update?.(dt, time, who, k === id);
       move(); walks.update(dt); camera(dt); goal(dt);
       /* Whoever and whatever is too far to be made out is not drawn: the plain is 170 m long, and from one end one sees the other. Nor is who stands behind a house or the train; beside him everybody is, as long as the picture is his. */
-      const his = !framed || !!framed.frame;
-      for (const [k, a] of Object.entries(WHO)) if (a?.model?.root && k !== 'driver') { const { root, line } = a.model; root.visible = (k !== 'marina' || !!mem.entered) && near(a, h, (FIELD.includes(k) ? 34 : 54) + (root.visible ? 4 : 0)) && (his && near(a, h, 8) || k === speaker || !room.hides(a, a.tall + .4)); line.visible = near(a, game.view.camera.position, line.visible ? 27 : 25); }   /* further from the lens an outline is thinner than a dot */
+      const his = !framed || !!framed.frame, eye = game.view.camera.position, about = (p, r) => near(p, h, r) || near(p, eye, r);
+      for (const [k, a] of Object.entries(WHO)) if (a?.model?.root && k !== 'driver') { const { root, line } = a.model; root.visible = (k !== 'marina' || !!mem.entered) && about(a, (FAINT.includes(k) ? 34 : 54) + (root.visible ? 4 : 0)) && (his && near(a, h, 8) || k === speaker || !room.hides(a, a.tall + .4)); line.visible = near(a, eye, line.visible ? 27 : 25); }   /* further from the lens an outline is thinner than a dot */
       if (speaker === 'driver') WHO.driver.model.root.visible = true;   /* the picture shows him, however far away he is */
-      for (const t of laid) t.group.visible = !framed?.bare && near(middle(t), h, t.group.visible ? 58 : 54);
+      for (const t of laid) t.group.visible = !framed?.bare && about(middle(t), t.group.visible ? 36 : 32);   /* flat on the ground: from further away a circle is two dots high */
       if ((glint -= dt) < 0) { glint = 4; for (const b of BOOKS) { const p = bookAt(b); if (p && !hasBook(game, b) && near(p, h, 7)) game.sound('glint', { x: p.x, z: p.z, far: 3 }); } }
     },
     on: { ride: rides, insist(e) { if (e?.barrier === 'ditch' && !talking && !busy()) tell(null, Math.abs(h.z - 4) < 5 && h.x < -90 ? L.LOOKS.rails : L.LOOKS.ditch); } },
