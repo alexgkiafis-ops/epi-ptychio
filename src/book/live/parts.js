@@ -1,5 +1,6 @@
 /* Small things that the living parts of the book are made of. Only on the page.
      el(tag, class, html)      button(html, class, act, label)      safe, maths: src/ui/maths.js
+     active(el) → what has the focus, where el stands: in the open book of the game that is a tree of its own (held.js), and the document only knows the element round it
      strip(word, at) → the letters of a word in boxes: what is before `at` has been read, the one at `at` is lit. at = -1: nothing yet
      calm() → does this person want no movement?      sleep(ms)
      typed({ label, value, keys, rows, hold, number }) → { el, value, focus() }      a line (or lines) to write in, with keys below it for a phone: [['∪', 'ένωση'], 'a', …]
@@ -11,6 +12,7 @@ export { maths, safe };
 
 export const el = (tag, name = '', html = '') => { const e = document.createElement(tag); if (name) e.className = name; e.innerHTML = html; return e; };
 export function button(html, name, act, label = '') { const b = el('button', name, html); b.type = 'button'; if (act) b.onclick = act; if (label) b.setAttribute('aria-label', label); return b; }
+export const active = el => el.getRootNode().activeElement ?? null;
 export const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, sleep = ms => new Promise(ok => setTimeout(ok, ms));
 export const strip = (word, at = -1) => word ? [...word].map((l, i) => `<b class="${i === at ? 'at' : i < at ? 'read' : ''}">${maths(l)}</b>`).join('') : `<b class="none${at === 0 ? ' at' : ''}">ε</b>`;
 export const verdict = (yes, words = ['ΝΑΙ', 'ΟΧΙ']) => `<b class="verdict ${yes ? 'yes' : 'no'}">${yes ? words[0] : words[1]}</b>`;
@@ -68,10 +70,10 @@ export function player(fig, { alphabet, word = '', frames, show, tape = null, cl
   return {
     el: box, put,
     key(e) {
-      if (!box.contains(document.activeElement)) return false;
+      const on = active(box); if (!box.contains(on)) return false;
       if (alphabet.includes(e.key)) { add(e.key); return true; }
       if (e.key === 'Backspace') { cut(); return true; }
-      if (e.key === 'Enter' && !document.activeElement.matches('button')) { read(); return true; }
+      if (e.key === 'Enter' && !on.matches('button')) { read(); return true; }
       return false;
     },
     remove() { gone = true; turn++; }

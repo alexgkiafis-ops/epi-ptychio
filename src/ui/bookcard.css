@@ -83,3 +83,9 @@
   [data-hands=touch][data-tome] .goal:not(.open){max-width:calc(100% - var(--l) - var(--e) - 152px)}
   #ui[data-hands=touch][data-tome] .goal.open .now{max-width:calc(100% - var(--e) - 152px + var(--l))}
 }
+
+/* ---------- He sits down with it, reads, and gets up again (src/book/ingame.js): #ui[data-lap] is comes, open, goes. Nothing else of the game is on the picture meanwhile ---------- */
+#ui[data-lap]>:not(.held,.lap-skip){opacity:0!important;transition:opacity .12s}
+/* The way to the end of it, as in the user's prototype: lower right. */
+#ui .lap-skip{position:absolute;bottom:3%;right:3%;z-index:9;min-width:0;min-height:0;margin:0;padding:.46em .92em;border:1px solid #ffdc93;border-radius:6px;background:#261912d9;box-shadow:none;color:#fff4da;font:400 17px/1.35 Commissioner,sans-serif;letter-spacing:0;cursor:pointer;pointer-events:auto;transition:opacity .32s}
+#ui .lap-skip.done{opacity:0;pointer-events:none}
