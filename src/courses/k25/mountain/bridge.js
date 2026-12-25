@@ -47,7 +47,7 @@ import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
 import { C, bake, force, tones } from './look.js';
 
 /* The crane stands beside the road, so that nothing of it is before the opening for whoever looks from the board or from the ground of Δέσπω. YONDER: the mast on the far bank that holds the other end of its cable. */
-const MAST = { x: 33.5, z: -3.6, top: 10.8, arm: 8.5 }, YONDER = { x: 7.3, z: -2.2, top: 10.4 };
+const MAST = { x: 33.5, z: -3.6, top: 10.8, arm: 8.5 }, YONDER = { x: 6, z: -2.9, top: 10.4 };
 const TAU = Math.PI * 2, DEG = Math.PI / 180, W = 1.25, HALF = 1.7, RISE = .4, BANK = 29, PIER = [15, 17.75], FAR = 10, PLACES = 13;
 /* The two openings: their first place, how many, after how many pairs the road is level, and the belly: where it springs and how high its crown is. */
 const ARCH = [{ first: 0, n: 9, levels: 3, spring: -2.4, crown: .3 }, { first: 9, n: 4, levels: 2, spring: -1.9, crown: -.12 }];
@@ -64,6 +64,8 @@ function quad(tri, P, n, UV = [[0, 0], [1, 0], [1, 1], [0, 1]]) {
   const e = [0, 1, 2].map(k => P[1][k] - P[0][k]), f = [0, 1, 2].map(k => P[3][k] - P[0][k]), back = (e[1] * f[2] - e[2] * f[1]) * n[0] + (e[2] * f[0] - e[0] * f[2]) * n[1] + (e[0] * f[1] - e[1] * f[0]) * n[2] < 0, v = i => [...P[i], ...UV[i]];
   if (back) { tri(v(0), v(2), v(1)); tri(v(0), v(3), v(2)); } else { tri(v(0), v(1), v(2)); tri(v(0), v(2), v(3)); }
 }
+/** As on the old bridges of Epirus a small stone stands upright on both edges of every stone: whoever walks there sees where the road ends. */
+const KERB = { tall: .27, wide: .19 };
 /** A stone as it is cut for its place. dir: where its foot is (footOf). e: how high the edge at its foot lies. Its own measures: x from the middle of its place, y and z those of the world.
     loose: it belongs to no arch, its belly runs as its top does. nth: a flat one is the so many-th of its arch, and where it belongs its belly is that of the arch.
     On the ground of Δέσπω (base) it is the same stone, smaller, and it stands on the ground. → { s, lo, hi (its two treads), min, max, size (of its letter), y (the middle of that) } */
@@ -79,6 +81,7 @@ function cutStone(A, dir, e, { w = W, half = HALF, rise = RISE, base = null, nth
     }
     for (const [a, c] of dir ? [[0, w / 2], [w / 2, w]] : [[0, w]]) { const t = top((a + c) / 2); quad(tri, [[X(a), t, -half], [X(c), t, -half], [X(c), t, half], [X(a), t, half]], [0, 1, 0]); }
     if (dir) quad(tri, [[X(w / 2), e + rise / 2, -half], [X(w / 2), e + rise / 2, half], [X(w / 2), e + rise, half], [X(w / 2), e + rise, -half]], [side, 0, 0]);
+    if (base === null) { const [a, c] = (dir ? [X(w * .61), X(w * .9)] : [-w * .15, w * .15]).sort((p, q) => p - q), y = max + KERB.tall; for (const s of [-1, 1]) { const [z0, z1] = [s * (half - KERB.wide), s * half].sort((p, q) => p - q); quad(tri, [[a, y, z0], [c, y, z0], [c, y, z1], [a, y, z1]], [0, 1, 0]); for (const z of [z0, z1]) quad(tri, [[a, max, z], [c, max, z], [c, y, z], [a, y, z]], [0, 0, z === z0 ? -1 : 1]); for (const x of [a, c]) quad(tri, [[x, max, z0], [x, max, z1], [x, y, z1], [x, y, z0]], [x === a ? -1 : 1, 0, 0]); } }
     quad(tri, [[X(0), low(0), -half], [X(0), low(0), half], [X(0), top(0), half], [X(0), top(0), -half]], [side, 0, 0]);
     quad(tri, [[X(w), low(w), -half], [X(w), low(w), half], [X(w), top(w), half], [X(w), top(w), -half]], [-side, 0, 0]);
   }, { flat: true });
@@ -143,7 +146,7 @@ export function createBridge(kit) {
   const { scene, mat, T, M, b, put, thinly, thing, solids, solid, shade, paved, flatTop, SEA } = kit, { P, bar, strut } = M, WOOD = M.WOOD ?? tones(C.wood, .7, 1, 1.15), IRON = M.IRON ?? tones(C.rust, .7, 1, 1.22);
   const group = new THREE.Group(); group.name = 'bridge'; scene.add(group);
   const live = createLive(group), signs = new THREE.MeshBasicMaterial({ map: glyphs(), vertexColors: true, alphaTest: .5, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const LB = live.layer(mat.block, 3672, { edge: true }), LW = live.layer(mat.plank, 972), LP = live.layer(mat.plain, 1200), LS = live.layer(signs, 1500, { order: 1 });
+  const LB = live.layer(mat.block, 4992, { edge: true }), LW = live.layer(mat.plank, 972), LP = live.layer(mat.plain, 1200), LS = live.layer(signs, 1500, { order: 1 });
   const heard = (what, at) => kit.heard(what, at), I = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
 
   /* ---------- Time: every movement is a number that goes from 0 to 1 ---------- */
@@ -173,7 +176,7 @@ export function createBridge(kit) {
   };
   const shine = (letter, on) => ({ tint: STONE[letter], gain: on ? 1.5 : 1 });
   const gslots = Array.from({ length: 6 }, () => ({ body: LB.part(108), marks: LS.part(24), at: new THREE.Vector3(), turn: new THREE.Euler(), used: false })), tops = Array.from({ length: 6 }, () => ({ body: LB.part(108), marks: LS.part(24) }));
-  const slots = Array.from({ length: 22 }, (_, i) => ({ i, body: LB.part(108), marks: LS.part(24), used: false, seen: false, lit: false, at: new THREE.Vector3(), turn: new THREE.Euler() }));
+  const slots = Array.from({ length: 22 }, (_, i) => ({ i, body: LB.part(168), marks: LS.part(24), used: false, seen: false, lit: false, at: new THREE.Vector3(), turn: new THREE.Euler() }));
   /** A stone is cut: letter, foot, height. It is not seen until something shows it. */
   const cutFor = (letter, dir, A, e, x, loose = false) => {
     const st = slots.find(s => !s.used); if (!st) return null;
@@ -229,6 +232,7 @@ export function createBridge(kit) {
   const plankGo = (st, sl, down, quick, at) => { heard('board', at ?? { x: sl.xm, y: 2, z: sl.line.z }); return tween(st, .45, k => plankAt(sl, down ? 1 - slow(k) : sink(k), down || k < 1), quick); };
 
   /* ---------- The crane ---------- */
+  const LEVER = { x: 31.4, z: -15.2, face: 175 * DEG, t: 0, held: false };
   const REACH = 24.6, BENCH = -3.1, HEAP = { x: 27.55, z: -5.6, w: 2.5, d: 3.5, y: BENCH + 2.5 }, PARK = { th: -12 * DEG, r: 12.5, y: 7.6 };
   const OLD = { r: Math.hypot(MAST.x - mid(2), MAST.z), rest: -50 * DEG, over: Math.atan2(-MAST.z, MAST.x - mid(2)), high: 4.7 };
   const polar = (x, z) => ({ th: Math.atan2(z - MAST.z, MAST.x - x), r: Math.hypot(MAST.x - x, z - MAST.z) }), spot = (th, r) => ({ x: MAST.x - Math.cos(th) * r, z: MAST.z + Math.sin(th) * r });
@@ -251,6 +255,10 @@ export function createBridge(kit) {
     P(strut([0, 3.8, 0], [-REACH + .5, .3, 0], .07), IRON[0], false), P(strut([0, 3.8, 0], [-REACH * .5, .3, 0], .07), IRON[0], false), P(strut([0, 3.8, 0], [6.5, .3, 0], .07), IRON[0], false),
     P(bar(4.5, 6.3, -2.5, -.9, -.85, .85), '#f3d2c2', true, 'block'), P(bar(4.75, 4.85, -.95, -.2, -.05, .05), IRON[0], false), P(bar(5.95, 6.05, -.95, -.2, -.05, .05), IRON[0], false), P(placed(wheelZ(.34), pose(-REACH + .15, 0, 0)), IRON[1], false)], MAST.x, MAST.top + .5, MAST.z, 0, group, false);
   const arm = thing([P(bar(-OLD.r - .35, .3, -.2, .2, -.15, .15), WOOD[0]), P(strut([-.25, -3.6, 0], [-5.4, -.1, 0], .22), WOOD[0]), P(placed(wheelZ(.3), pose(-OLD.r, -.1, 0)), IRON[1], false), P(bar(-OLD.r - .1, -OLD.r + .1, -.4, .32, -.2, -.14), IRON[0], false), P(bar(-OLD.r - .1, -OLD.r + .1, -.4, .32, .14, .2), IRON[0], false)], MAST.x, MAST.arm, MAST.z, 0, group, false);
+  /* the winch at the foot of the mast: its wheel turns whenever a chain runs. The lever pulls it by a rod that lies on the ground, as at the points of a railway */
+  put([...[-.56, .5].map(x => P(bar(x, x + .1, .7, 1.62, -.16, .16, 'y'), WOOD[0])), P(strut([0, 1.7, .1], [0, MAST.top + .3, .28], .05), IRON[0], false)], MAST.x, 0, MAST.z - .62);
+  const winch = thing([P(placed(loft([[-.44, .24], [.44, .24]], 8), pose(0, 0, 0, 0, 1, 0, Math.PI / 2)), WOOD[2]), P(placed(loft([[-.05, .62], [.05, .62]], 8), pose(.7, 0, 0, 0, 1, 0, Math.PI / 2)), IRON[1]), P(bar(.74, 1, .36, .44, -.04, .04), IRON[0], false)], MAST.x, 1.42, MAST.z - .62, 0, group, false);
+  { const a = [LEVER.x + .1, .03, LEVER.z + .3], c = [MAST.x - .3, .03, MAST.z - .9]; b.add(strut(a, c, .07), mat.plain, { tint: IRON[0], small: true }); }
   /* what runs and hangs: the carriage, the two chains, the two hooks */
   const rig = { cart: LP.part(108), chain: LP.part(24), hook: LP.part(144), chain2: LP.part(24), hook2: LP.part(144) }, link = bar(-.035, .035, 0, 1, -.035, .035, 'yY');
   rig.cart.fill([{ s: bar(-.42, .42, -.5, -.22, -.3, .3), tint: IRON[1] }, { s: bar(-.3, .3, -.22, .05, -.24, -.18), tint: IRON[0] }, { s: bar(-.3, .3, -.22, .05, .18, .24), tint: IRON[0] }]);
@@ -259,7 +267,7 @@ export function createBridge(kit) {
   const rope = (part, a, c) => { const d = v3.set(c[0] - a[0], c[1] - a[1], c[2] - a[2]), l = d.length(); part.move(new THREE.Matrix4().compose(new THREE.Vector3(...a), q.setFromUnitVectors(UP, d.normalize()), new THREE.Vector3(1, l, 1))); };
   /** Everything of the crane, where its numbers say. A stone on a hook hangs with its top at the hook. */
   const showCrane = () => {
-    jib.rotation.y = cr.th; arm.rotation.y = old.th;
+    jib.rotation.y = cr.th; arm.rotation.y = old.th; winch.rotation.x = cr.y * 1.6 + cr.r + cr.th * 5 + old.y * 1.6 + old.th * 5;
     const t = spot(cr.th, cr.r), h = spot(cr.th, cr.r + cr.sway), y0 = MAST.top + .5;
     rig.cart.move(new THREE.Matrix4().compose(v3.set(t.x, y0, t.z), q.setFromAxisAngle(UP, cr.th), one)); rope(rig.chain, [t.x, y0 - .5, t.z], [h.x, cr.y + .4, h.z]); rig.hook.move(new THREE.Matrix4().makeTranslation(h.x, cr.y, h.z));
     if (cr.load) { const st = cr.load; st.at.set(h.x, cr.y - (st.cut.max - st.home.y), h.z); st.turn.set(0, 0, 0); pose1(st); }
@@ -379,7 +387,6 @@ export function createBridge(kit) {
   };
 
   /* ---------- room.crane ---------- */
-  const LEVER = { x: 31.6, z: -14.9, face: 175 * DEG, t: 0, held: false };
   thing([...T.leverStand(), P(bar(-.5, .5, -.02, .05, -.5, .5, 'y'), '#f6dfd2', false, 'cut')], LEVER.x, 0, LEVER.z, LEVER.face, group, false); LEVER.arm = thing(T.leverArm(), LEVER.x, .84, LEVER.z, LEVER.face, group, false); LEVER.arm.rotation.z = -.55;
   solids.push(circle(LEVER.x, LEVER.z, .32, 0, 1, kit.hide));
   const crane = {
@@ -426,14 +433,15 @@ export function createBridge(kit) {
     b.add(block(x1, x1 + .5, low, A1.spring, -bz, bz, { size: 2, skip: 'yx' }), mat.wall, { tint: '#f1dccb' }); b.add(block(x0 - .5, x0, low, A2.spring, -bz, bz, { size: 2, skip: 'yX' }), mat.wall, { tint: '#f1dccb' });
     for (const s of [-1, 1]) { b.add(prow(x0 - .5, x1 + .5, s * bz, s * (bz + 1.9), low, -1.5), mat.wall, { tint: '#ecd6c8', line: true }); b.add(prow(x0 - .1, x1 + .1, s * bz, s * (bz + 1.1), -1.5, -.9), mat.cut, { tint: '#e2cdbf' }); }
     solids.push(box(x0, x1, -HALF, HALF, low, 0), box(x0 - .5, x1 + .5, -bz, bz, low, A1.spring));
-    /* its two shoulders, each with the b of the stones that rest on it, low on the north face */
-    const mk = LS.part(24); mk.fill([x1 - .62, x0 + .62].flatMap(x => [{ s: glyph('b', [x - .026, -1.626, -bz - .008], [-1, 0, 0], [0, 1, 0], .6, .7, [0, 0, -1]), tint: CARVED, lit: false }, { s: glyph('b', [x, -1.6, -bz - .016], [-1, 0, 0], [0, 1, 0], .6, .7, [0, 0, -1]), tint: CHALK, lit: false }])); }
+    for (const x of [x0 + .5, x0 + 1.375, x1 - .5]) for (const z of [-bz, bz]) b.add(block(x - .18, x + .18, 0, KERB.tall, z - KERB.wide / 2, z + KERB.wide / 2, { size: 0, skip: 'y' }), mat.block, { line: true, small: true });
+    /* its two shoulders, each with the b of the stones that rest on it, on the north face over the cutwater */
+    LS.part(24).fill([x1 - .5, x0 + .5].flatMap(x => [{ s: glyph('b', [x - .024, -.544, -bz - .008], [-1, 0, 0], [0, 1, 0], .5, .58, [0, 0, -1]), tint: CARVED, lit: 0 }, { s: glyph('b', [x, -.52, -bz - .016], [-1, 0, 0], [0, 1, 0], .5, .58, [0, 0, -1]), tint: CHALK, lit: 0 }])); }
   /* the two heads: wings of cut stone beside the springer, the ledge it stands on, a sill across the road with the letter of this bank */
   { const head = (x, s, A, letter) => { const w0 = Math.min(x, x + s * .6), w1 = Math.max(x, x + s * .6);
       for (const zs of [-1, 1]) { b.add(block(w0, w1, SEA - 1.4, .02, zs > 0 ? HALF + .04 : -HALF - .94, zs > 0 ? HALF + .94 : -HALF - .04, { size: 2, skip: 'y' }), mat.wall, { tint: '#f1dccb', line: true }); }
       b.add(block(w0, w1, A.spring - .7, A.spring, -HALF - .04, HALF + .04, { size: 2, skip: 'y' }), mat.cut, { tint: '#e6d2c4' });
       const sx = x - s * .62; b.add(block(Math.min(x, x - s * 1.24), Math.max(x, x - s * 1.24), -.2, .022, -HALF - .9, HALF + .9, { size: 2, skip: 'y' }), mat.cut, { tint: '#f3e3d6' });
-      const mk = LS.part(12); mk.fill([{ s: glyph(letter, [sx + .02, .03, -.02], [0, 0, -1], [-1, 0, 0], .78, .9, [0, 1, 0]), tint: LIP, lit: false }, { s: glyph(letter, [sx, .038, 0], [0, 0, -1], [-1, 0, 0], .78, .9, [0, 1, 0]), tint: CARVED, lit: false }]); };
+      const mk = LS.part(12); mk.fill([{ s: glyph(letter, [sx + .02, .03, -.02], [0, 0, -1], [-1, 0, 0], .78, .9, [0, 1, 0]), tint: LIP, lit: 0 }, { s: glyph(letter, [sx, .038, 0], [0, 0, -1], [-1, 0, 0], .78, .9, [0, 1, 0]), tint: CARVED, lit: 0 }]); };
     head(BANK, -1, ARCH[0], 'a'); head(FAR, 1, ARCH[1], 'c'); }
   { const { x, z, top } = YONDER; put([P(bar(-.14, .14, 0, top, -.14, .14, 'y'), WOOD[0]), P(bar(-.34, .34, 0, .5, -.34, .34, 'y'), '#f6dfd2', true, 'block')], x, 0, z); solids.push(circle(x, z, .36, 0, 2.5, kit.hide)); shade.box(x - .14, x + .14, z - .14, z + .14, 0, top);
     const n = 6, at = i => { const px = MAST.x + (x - MAST.x) * i / n, o = LINE.over(px); return [px, o.y, o.z]; }; thinly([...Array.from({ length: n }, (_, i) => P(strut(at(i), at(i + 1), .05), C.rope, false)), P(strut([x, top - .3, z], [x - 4.4, .1, z - 1.6], .05), C.rope, false)], 0, 0, 0); }
@@ -491,7 +499,7 @@ export function createBridge(kit) {
     for (const [x, z, t] of [[41.6, -4.7, .07], [42.7, -4.6, -.06], [43.8, -4.72, .1]]) { put(M.milestone(), x, 0, z, t, 1, { small: true }); solids.push(circle(x, z, .34, 0, 1.2)); shade.box(x - .4, x + .4, z - .14, z + .14, 0, 1.2); } }
 
   /* ---------- Where things are ---------- */
-  const SLAB = { x: 35.6, z: -14.6, y: 0, face: 190.3 * DEG, beside: { x: 22.6, z: 0 } }, W_ = -Math.PI / 2, towards = (x, z, tx, tz) => Math.atan2(tx - x, tz - z), ahead = LAID.turn, on = (x, z, yaw) => ({ ...ground3(x, z), yaw });
+  const SLAB = { x: 35.6, z: -14.6, y: 0, face: 183 * DEG, beside: { x: 22.6, z: 0 } }, W_ = -Math.PI / 2, towards = (x, z, tx, tz) => Math.atan2(tx - x, tz - z), ahead = LAID.turn, on = (x, z, yaw) => ({ ...ground3(x, z), yaw });
   paved([SLAB.x - 5.2, SLAB.x + 2.9, SLAB.z - 4.6, SLAB.z + 1.4], 0, 'pale');
   const points = {
     edge: { x: BANK + 1.3, y: 0, z: 0, yaw: W_ }, board: { x: 34.9, y: 0, z: -17.2, yaw: towards(34.9, -17.2, SLAB.x, SLAB.z) }, lever: { x: LEVER.x, y: 1.2, z: LEVER.z },
