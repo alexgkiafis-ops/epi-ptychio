@@ -286,6 +286,14 @@ test('whoever is told something may do anything with it there and then, and what
   assert.ok(seenFed > 200 && seenWalk > 200, `${seenFed} ${seenWalk}`);
 });
 
+test('and nothing that was meant for the walk or the run before comes after it', async () => {
+  let m = null, once = true; const first = act => () => { if (once) { once = false; act(); } }, names = f => f.log.map(e => e[0]).filter(k => k !== 'panel');
+  for (const [k, then] of [['push', ['ready', 'push', 'ready', 'stuck']], ['step', ['ready', 'push', 'press', 'step', 'ready', 'stuck']]]) {
+    const f = beside(STATION, { hears: { [k]: first(() => m.walk('x')) } }); m = f.m; once = true; m.walk('aa'); for (const z of [0, 2.9, 0, 0]) { Object.assign(f.who, { x: m.where({ arrow: 0 }).x * (z ? 1 : 0), z: z ? m.where({ arrow: 0 }).z : 0, y: .07 }); f.go(.1); } assert.deepEqual(names(f), then, k);
+  }
+  const f = beside(STATION, { hears: { push: first(() => m.put('aab')) } }); m = f.m; once = true; const said = m.run('aabb'); for (let i = 0; i < 90; i++) { f.go(1 / 30); await null; await null; } assert.equal((await said).yes, true); assert.deepEqual([m.lit, m.says, m.pile.items, m.fed.word], ['q_1', 'no', ['a'], 'aab']);
+});
+
 test('a lantern that runs alone: every step on its way, and only its answer when somebody has overtaken it', async () => {
   const f = beside(STATION), { m } = f, steps = [], wait = async p => { let r = null; p.then(a => { r = a; }); for (let i = 0; i < 900 && !r; i++) { f.go(1 / 30); await null; await null; await null; } return r; };
   assert.deepEqual(await wait(m.run('aabb', { each: (a, n, st) => { steps.push([a.i, n, st.join('')]); } })), { word: 'aabb', left: '', at: 'q_1', stack: [], final: true, empty: true, yes: true, stuck: false, path: ['q_0', 'q_0', 'q_0', 'q_1', 'q_1'] });
