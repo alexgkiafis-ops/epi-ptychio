@@ -8,6 +8,9 @@ import { accepts, isEmpty, words } from '../src/theory/grammar.js';
 import { LANGUAGES } from '../src/theory/languages.js';
 import { accepts as reads, parse } from '../src/theory/regex.js';
 
+/* MORE=20 node --test test/mountain-check.test.js: twenty times as many, and others */
+const MORE = Number(process.env.MORE) || 1;
+
 /* ---------- Boards ---------- */
 /** Every row of up to n signs. */
 const all = (signs, n) => { let last = [[]]; const out = [[]]; for (let i = 0; i < n; i++) { last = last.flatMap(b => signs.map(s => [...b, s])); out.push(...last); } return out; };
@@ -15,7 +18,7 @@ const X = 'X → aXb | D, D → dD | ε', FIRST = { pairs: '', middle: 'S → aS
 /** 'S → aSb | ε, D → dD | _' as slab.rules() gives it. _: nothing there yet. */
 const board = text => text.split(',').flatMap(t => { const [sign, sides] = t.split('→').map(t => t.trim()); return sides.split('|').map(t => ({ sign, body: t.trim() === '_' ? null : [...t.trim()].filter(s => s !== 'ε') })); });
 const show = rules => rules.map(r => `${r.sign} → ${r.body ? r.body.join('') || 'ε' : '_'}`).join(', '), grammar = (rules, start = 'S') => ({ start, rules: rules.map(r => [r.sign, r.body]) });
-let seed = 7; const dice = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % n; }, pick = list => list[dice(list.length)], some = (signs, n) => Array.from({ length: dice(n + 1) }, () => pick(signs));
+let seed = MORE; const dice = n => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return (seed >> 8) % n; }, pick = list => list[dice(list.length)], some = (signs, n) => Array.from({ length: dice(n + 1) }, () => pick(signs));
 
 /* ---------- The words, letter by letter ---------- */
 const count = (w, c) => [...w].filter(x => x === c).length, inOrder = (w, order) => [...w].every((c, i) => order.includes(c) && (!i || order.indexOf(w[i - 1]) <= order.indexOf(c)));
@@ -81,8 +84,9 @@ function ask(rules, name) {
   if (v.ok) { assert.equal(bad, undefined, say); assert.equal(letters(p.at.join('')), STAGES[name].goal, say); assert.equal(v.end.how, 'stands', say); assert.ok(!p.hang.length, say); return v; }
   if (!ends) { assert.ok(['endless', 'empty'].includes(v.kind), say); assert.equal(v.word, null, say); } else if (v.row !== 'swapped') assert.equal(v.kind, v.word !== null && accepts(g, v.word) ? 'extra' : 'missing', say);
   if (ends) { assert.equal(right(v.word), !accepts(g, v.word), say); if (v.kind === 'extra' && accepts(g, v.word)) assert.ok(!bad || bad.length === v.word.length, `${say}: ${bad} is shorter`); }
-  /* The bridge: whoever hears that it falls sees it fall, and nobody else does. */
-  const falls = FALLS.includes(v.row) || v.row === 'other' && v.kind === 'extra', { how, places } = v.end;
+  /* The bridge: whoever hears that it falls sees it fall, and nobody else does. Only in S → aY the stones of one word stand in two openings: then the word that is missing is named, and nothing is said about them. */
+  const torn = name === 'pieces' && v.row === 'other' && v.kind === 'missing' && v.line === 0 && !firm(p), falls = FALLS.includes(v.row) || v.row === 'other' && v.kind === 'extra' || torn, { how, places } = v.end;
+  if (torn) assert.ok(rules[0].body.length > 1 && rules[0].body.some(s => 'abc'.includes(s)), say);
   if (v.row !== 'noStop') { assert.equal(falls, !firm(p) || v.kind === 'extra' && p.heap > 0, `${say}: ${p.near} ${p.far}`); assert.equal(places.length > 0, falls || p.heap > 0, say); assert.equal(how, HOW[v.row] ?? how, say); }
   assert.ok(falls ? ['drop', 'lean', 'air', 'turned', 'pile'].includes(how) : ['gap', 'stands', 'pile'].includes(how), `${say}: ${how}`);
   if (how === 'stands') assert.ok(firm(p) && letters(p.near + p.far) === STAGES[name].goal && !p.hang.length, say);
@@ -95,7 +99,7 @@ function ask(rules, name) {
 /** One line of a board that is right, written in every other way: that line is to blame, and never one that is as it should be. */
 function blames(rules, line, bodies, name) { for (const body of bodies) if (!rules.some((r, i) => i !== line && r.sign === rules[line].sign && r.body.join() === body?.join())) { const next = rules.with(line, { sign: rules[line].sign, body }), v = ask(next, name); assert.ok(v.ok || v.line === line, `${name}: ${show(next)}: ${v.row}, line ${v.line}`); } }
 
-const A = '(a ∪ b)', MORE = Number(process.env.MORE) || 1, met = { pairs: new Set(), middle: new Set(), pieces: new Set(), stairs: new Set(), rope: new Set() };
+const A = '(a ∪ b)', met = { pairs: new Set(), middle: new Set(), pieces: new Set(), stairs: new Set(), rope: new Set() };
 const meet = (rules, name) => { const v = ask(rules, name); met[name].add(v.row ?? 'ok'); return v; };
 
 /* ---------- The boards of the script ---------- */
