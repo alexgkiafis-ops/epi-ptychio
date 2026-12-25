@@ -16,8 +16,8 @@
      word                          the letters that stand, as one walks from our bank: 'aaadddbbb'
      clear({ fast, over })         the crane takes every stone back to the heap, and one S comes down over the opening. over: 'one' (places 0 to 8, if nobody says) or 'both' (0 to 12)
      step(step, { fast, spare })   one replacement, as check.js gives it: { sign, space: [from, to], lay: [{ letter, place }…], boards: [{ sign, space }…], over }. The board of this sign over this
-                                   space goes up, the crane sets the stones one by one, the new boards come down. A stone whose place is taken, or outside 0 to 12, or null, and every stone of
-                                   a step with `over`, is heaped on the middle of the space. spare: the a of place 2 is not set, it is left for the stone on the stuck hook (crane.down)
+                                   space goes up, the crane sets the stones one by one, the new boards come down. A stone whose place is taken lies on top of what is there (`over`), and one
+                                   that has no place at all comes on the middle of the space. spare: the a of place 2 is not set, it is left for the stone on the stuck hook (crane.down)
      fall({ how, places })         how a wrong bridge ends. 'drop' these stones have no mate: each tips over and falls into the water · 'lean' these lean as one, slowly, and go · 'air' these
                                    drop as one piece · 'turned' these hang on the wrong end and slide off · 'pile' whatever was heaped up slides off to both sides, with these · 'gap' 'stands'
                                    nothing falls. Without places: every stone that stands. What fell is gone
@@ -42,19 +42,21 @@ import * as THREE from 'three';
 import { flat } from '../../../engine/batch.js';
 import { ink } from '../../../engine/ink.js';
 import { sheet, texture } from '../../../engine/paint.js';
-import { box, circle } from '../../../engine/physics.js';
+import { box, circle, turned } from '../../../engine/physics.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
 import { C, bake, force, tones } from './look.js';
 
+/* The crane stands beside the road, so that nothing of it is before the opening for whoever looks from the board or from the ground of Δέσπω. YONDER: the mast on the far bank that holds the other end of its cable. */
+const MAST = { x: 33.5, z: -3.6, top: 10.8, arm: 8.5 }, YONDER = { x: 7.3, z: -2.2, top: 10.4 };
 const TAU = Math.PI * 2, DEG = Math.PI / 180, W = 1.25, HALF = 1.7, RISE = .4, BANK = 29, PIER = [15, 17.75], FAR = 10, PLACES = 13;
 /* The two openings: their first place, how many, after how many pairs the road is level, and the belly: where it springs and how high its crown is. */
-const ARCH = [{ first: 0, n: 9, levels: 3, spring: -2.4, crown: .45 }, { first: 9, n: 4, levels: 2, spring: -1.3, crown: .3 }];
+const ARCH = [{ first: 0, n: 9, levels: 3, spring: -2.4, crown: .3 }, { first: 9, n: 4, levels: 2, spring: -1.9, crown: -.12 }];
 const east = p => p < 9 ? BANK - W * p : PIER[0] - W * (p - 9), mid = p => east(p) - W / 2, archOf = p => ARCH[p < 9 ? 0 : 1], last = A => A.first + A.n - 1;
-/** How high the belly of an arch is, s metres from where it springs. */
-const belly = (A, s) => A.spring + (A.crown - A.spring) * (1 - (1 - Math.min(1, s / (A.levels * W))) ** 2) ** .75;
+/** How high the belly of an arch is, s metres from either of its feet: half an ellipse, round from below. */
+const belly = (A, s) => A.spring + (A.crown - A.spring) * Math.sqrt(Math.max(0, 1 - (1 - s / (A.n * W / 2)) ** 2));
 /** The foot of a stone: 1 east of it (it rises to the west), −1 west of it, 0 it is flat. b belongs to the pier, whichever side of it. */
 const footOf = (letter, p) => letter === 'a' ? 1 : letter === 'c' ? -1 : letter === 'b' ? (p < 9 ? -1 : 1) : 0;
-const STONE = { a: '#fff6e2', b: '#f6c3b0', c: '#eccb8e', d: '#efe6f4' }, GLYPH = 'abcdSDXY', CARVED = '#4d335c', LIP = '#fffdf2', GLOW = '#fff2a8', SIGN = '#7e9be6', CHALK = '#fffbe8';
+const STONE = { a: '#fff6e2', b: '#f6c3b0', c: '#eccb8e', d: '#efe6f4' }, GLYPH = 'abcdSDXY', CARVED = '#4d335c', LIP = '#fffdf2', GLOW = '#fff2a8', SIGN = '#ffd9b0', BLUE = '#8fd2ff', CHALK = '#fffbe8';
 const ease = k => k * k * (3 - 2 * k), sink = k => k * k, slow = k => 1 - (1 - k) * (1 - k), clamp = (v, a, c) => Math.max(a, Math.min(c, v));
 
 /** Four corners as two triangles that look the way of n, whatever order they come in. */
@@ -63,11 +65,12 @@ function quad(tri, P, n, UV = [[0, 0], [1, 0], [1, 1], [0, 1]]) {
   if (back) { tri(v(0), v(2), v(1)); tri(v(0), v(3), v(2)); } else { tri(v(0), v(1), v(2)); tri(v(0), v(2), v(3)); }
 }
 /** A stone as it is cut for its place. dir: where its foot is (footOf). e: how high the edge at its foot lies. Its own measures: x from the middle of its place, y and z those of the world.
-    On the ground of Δέσπω (base: 0) it is the same stone, smaller, and it stands on the ground. → { s, lo, hi (its two treads), min, max } */
-function cutStone(A, dir, e, { w = W, half = HALF, rise = RISE, base = null } = {}) {
-  const L = Math.round(e / rise), T = A.levels * RISE - A.crown, side = dir < 0 ? -1 : 1;
-  const top = u => dir ? e + (u < w / 2 ? rise / 2 : rise) : e, low = u => base !== null ? base : !dir ? e - T : L >= 0 && L < A.levels ? belly(A, L * W + u) + e - L * RISE : e - T + rise * u / w;
-  const X = u => side * (w / 2 - u), U = dir ? [0, w / 4, w / 2, w * 3 / 4, w] : [0, w], min = Math.min(...U.map(low)), max = top(w), V = y => (y - min) / (max - min);
+    loose: it belongs to no arch, its belly runs as its top does. nth: a flat one is the so many-th of its arch, and where it belongs its belly is that of the arch.
+    On the ground of Δέσπω (base) it is the same stone, smaller, and it stands on the ground. → { s, lo, hi (its two treads), min, max, size (of its letter), y (the middle of that) } */
+function cutStone(A, dir, e, { w = W, half = HALF, rise = RISE, base = null, nth = null, loose = false } = {}) {
+  const L = loose ? A.n : Math.round(e / rise), T = A.levels * RISE - A.crown, side = dir < 0 ? -1 : 1, crown = !dir && nth !== null && L === A.levels;
+  const top = u => dir ? e + (u < w / 2 ? rise / 2 : rise) : e, low = u => base !== null ? base : crown ? belly(A, nth * W + u) : !dir ? e - T : L >= 0 && L < A.levels ? belly(A, L * W + u) + e - L * RISE : e - T + rise * u / w;
+  const X = u => side * (w / 2 - u), U = dir ? [0, w / 4, w / 2, w * 3 / 4, w] : crown ? [0, w / 2, w] : [0, w], min = Math.min(...U.map(low)), max = top(w), V = y => (y - min) / (max - min);
   const s = shape(tri => {
     for (let i = 0; i + 1 < U.length; i++) {
       const a = U[i], c = U[i + 1], t = top((a + c) / 2), ua = a / w, uc = c / w;
@@ -79,10 +82,12 @@ function cutStone(A, dir, e, { w = W, half = HALF, rise = RISE, base = null } = 
     quad(tri, [[X(0), low(0), -half], [X(0), low(0), half], [X(0), top(0), half], [X(0), top(0), -half]], [side, 0, 0]);
     quad(tri, [[X(w), low(w), -half], [X(w), low(w), half], [X(w), top(w), half], [X(w), top(w), -half]], [-side, 0, 0]);
   }, { flat: true });
-  /* where its letter is carved: on the half under the higher tread, as large as the stone is thick there */
-  const x = dir ? -side * w / 4 : 0, room = dir ? max - Math.max(low(w * .55), low(w * .95)) : max - min, size = clamp(room - .1, .3, dir ? w * .5 : w * .56);
-  return { s, lo: top(0), hi: max, min, max, x, size, half, dir, e };
+  /* its letter stands in the middle of the face, under the lower tread, as large as the stone is thick there */
+  let size = w * .62; for (let i = 0; i < 4; i++) size = clamp(top(0) - .13 - Math.max(low(w / 2 - size * .43), low(w / 2 + size * .43)), .3, size);
+  return { s, lo: top(0), hi: max, min, max, size, y: top(0) - .07 - size / 2, half, dir, e };
 }
+/** A board of wood that lies: its grain runs along x. */
+const plank = (x0, x1, y0, y1, z0, z1) => { const s = block(x0, x1, y0, y1, z0, z1, { size: 1.4 }); for (let i = 0; i < s.uv.length; i += 2) [s.uv[i], s.uv[i + 1]] = [s.uv[i + 1], s.uv[i]]; return s; };
 /** One letter of the picture below, w wide and h high round c, on a face that looks the way of n. */
 function glyph(letter, c, right, up, w, h, n) {
   const i = GLYPH.indexOf(letter), u0 = (i % 4) / 4 + .004, u1 = (i % 4 + 1) / 4 - .004, v1 = 1 - Math.floor(i / 4) / 2 - .008, v0 = 1 - (Math.floor(i / 4) + 1) / 2 + .008, at = (a, d) => c.map((v, k) => v + right[k] * a * w / 2 + up[k] * d * h / 2);
@@ -101,7 +106,8 @@ function glyphs() {
 }
 
 /** Whatever moves here is a few meshes: each part writes its corners into one of them, where they are now and lit as they lie now. So thirteen stones cost what one does.
-    layer(material, corners, { edge }) → part(corners) → { fill([{ s, tint, lit }…]), move(matrix), show(yes) }. flush() once a frame. */
+    layer(material, corners, { edge }) → part(corners) → { fill([{ s, tint, lit, gain }…]), move(matrix), show(yes) }. lit: how much the light of the place counts, 0 to 1. gain: brighter than that.
+    flush() once a frame. */
 function createLive(group) {
   const layers = [], v = new THREE.Vector3(), n = new THREE.Vector3(), c = new THREE.Color();
   const layer = (material, cap, { edge = false, order = 0 } = {}) => {
@@ -117,27 +123,27 @@ function createLive(group) {
   };
   const write = p => {
     const l = p.l; let i = p.at;
-    if (p.shown) for (const { s, tint = '#ffffff', lit = true } of p.list) {
+    if (p.shown) for (const { s, tint = '#ffffff', lit = 1, gain = 1 } of p.list) {
       c.set(tint);
       for (let k = 0; k < s.pos.length; k += 3, i++) {
         if (i >= p.at + p.cap) throw new Error('bridge.js: a part is larger than its room');
         v.set(s.pos[k], s.pos[k + 1], s.pos[k + 2]).applyMatrix4(p.m); n.set(s.nor[k], s.nor[k + 1], s.nor[k + 2]).transformDirection(p.m);
-        const light = lit ? bake([n.x, n.y, n.z], [v.x, v.y]) : [1, 1, 1];
+        const light = lit ? bake([n.x, n.y, n.z], [v.x, v.y]).map(k => (1 + (k - 1) * lit) * gain) : [1, 1, 1];
         l.pos[i * 3] = v.x; l.pos[i * 3 + 1] = v.y; l.pos[i * 3 + 2] = v.z; l.col[i * 3] = c.r * light[0]; l.col[i * 3 + 1] = c.g * light[1]; l.col[i * 3 + 2] = c.b * light[2]; l.uv[i * 2] = s.uv[k / 3 * 2]; l.uv[i * 2 + 1] = s.uv[k / 3 * 2 + 1];
         if (l.nor) { n.set(s.soft[k], s.soft[k + 1], s.soft[k + 2]).transformDirection(p.m); l.nor[i * 3] = n.x; l.nor[i * 3 + 1] = n.y; l.nor[i * 3 + 2] = n.z; }
       }
     }
     l.pos.fill(0, i * 3, (p.at + p.cap) * 3); p.dirty = false;
   };
-  const flush = () => { for (const l of layers) if (l.dirty) { force(false); for (const p of l.parts) if (p.dirty) write(p); force(null); l.dirty = false; for (const g of l.geos) for (const a of Object.values(g.attributes)) a.needsUpdate = true; } };
+  const flush = () => { for (const l of layers) if (l.dirty) { force(false); for (const p of l.parts) if (p.dirty) write(p); force(null); l.dirty = false; const end = l.parts.reduce((m, p) => p.shown && p.list.length ? Math.max(m, p.at + p.cap) : m, 0); for (const g of l.geos) { g.setDrawRange(0, end); for (const a of Object.values(g.attributes)) a.needsUpdate = true; } } };
   return { layer, flush };
 }
 
 export function createBridge(kit) {
-  const { scene, mat, T, M, b, put, thinly, thing, solids, solid, shade, paved, SEA } = kit, { P, bar, strut } = M, WOOD = M.WOOD ?? tones(C.wood, .7, 1, 1.15), IRON = M.IRON ?? tones(C.rust, .7, 1, 1.22);
+  const { scene, mat, T, M, b, put, thinly, thing, solids, solid, shade, paved, flatTop, SEA } = kit, { P, bar, strut } = M, WOOD = M.WOOD ?? tones(C.wood, .7, 1, 1.15), IRON = M.IRON ?? tones(C.rust, .7, 1, 1.22);
   const group = new THREE.Group(); group.name = 'bridge'; scene.add(group);
   const live = createLive(group), signs = new THREE.MeshBasicMaterial({ map: glyphs(), vertexColors: true, alphaTest: .5, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
-  const LB = live.layer(mat.block, 3300, { edge: true }), LW = live.layer(mat.plank, 700), LP = live.layer(mat.plain, 1500), LS = live.layer(signs, 1700, { order: 1 });
+  const LB = live.layer(mat.block, 3672, { edge: true }), LW = live.layer(mat.plank, 972), LP = live.layer(mat.plain, 1200), LS = live.layer(signs, 1500, { order: 1 });
   const heard = (what, at) => kit.heard(what, at), I = new THREE.Matrix4(), UP = new THREE.Vector3(0, 1, 0), q = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
 
   /* ---------- Time: every movement is a number that goes from 0 to 1 ---------- */
@@ -159,24 +165,25 @@ export function createBridge(kit) {
   const dustAt = (x, y, z, wide = .5, n = 9) => puff(x, y + .1, z, n, C.dust, 1.5, .7, 1.6, wide, 1.5), splashAt = (x, z, n = 14) => { puff(x, SEA + .1, z, n, '#f4fbff', 1.6, 4.4, 11, .5, 1.2); puff(x, SEA + .1, z, 5, '#bfe3ee', 2.6, 1.4, 6, .5, 1.2); heard('splash', { x, y: SEA, z }); };
 
   /* ---------- The stones ---------- */
-  /** The carved letters of a stone: on its north face, and on its higher tread for whoever walks west over it. Each twice: the cut, and the pale lip the last sun leaves on its lower edge. */
-  const carve = (cut, letter, glow) => {
-    const { x, size: h, hi, half } = cut, w = h * .86, y = hi - .06 - h / 2, th = Math.min(.56, cut.dir ? .56 : .84), tw = th * .86, out = [];
-    const twice = (c, right, up, a, d, n, ink, lip) => { out.push({ s: glyph(letter, c.map((v, k) => v + right[k] * .026 - up[k] * .026 + n[k] * .008), right, up, a, d, n), tint: lip, lit: false }, { s: glyph(letter, c.map((v, k) => v + n[k] * .016), right, up, a, d, n), tint: glow ? GLOW : ink, lit: false }); };
-    twice([x, y, -half], [-1, 0, 0], [0, 1, 0], w, h, [0, 0, -1], CHALK, CARVED); twice([x, hi, 0], [0, 0, -1], [-1, 0, 0], tw, th, [0, 1, 0], CARVED, glow ? CARVED : LIP);
+  /** The carved letters of a stone: on its north face, and on its higher tread for whoever walks west over it. Each twice: the cut, and beside it the edge that lies in the shadow or in the last sun. */
+  const carve = ({ size: h, y, hi, half, dir, w = W, small = 1 }, letter, glow) => {
+    const th = (dir ? .58 : .84) * small, out = [], d = h * .045, twice = (c, right, up, a, b, n, ink, lip) => out.push({ s: glyph(letter, c.map((v, k) => v + right[k] * d - up[k] * d + n[k] * .008), right, up, a, b, n), tint: lip, lit: 0 }, { s: glyph(letter, c.map((v, k) => v + n[k] * .016), right, up, a, b, n), tint: ink, lit: 0 });
+    twice([0, y, -half], [-1, 0, 0], [0, 1, 0], h * .86, h, [0, 0, -1], glow ? GLOW : CHALK, CARVED); twice([dir ? -Math.sign(dir) * w / 4 : 0, hi, 0], [0, 0, -1], [-1, 0, 0], th * .86, th, [0, 1, 0], glow ? GLOW : CARVED, glow ? CARVED : LIP);
     return out;
   };
+  const shine = (letter, on) => ({ tint: STONE[letter], gain: on ? 1.5 : 1 });
+  const gslots = Array.from({ length: 6 }, () => ({ body: LB.part(108), marks: LS.part(24), at: new THREE.Vector3(), turn: new THREE.Euler(), used: false })), tops = Array.from({ length: 6 }, () => ({ body: LB.part(108), marks: LS.part(24) }));
   const slots = Array.from({ length: 22 }, (_, i) => ({ i, body: LB.part(108), marks: LS.part(24), used: false, seen: false, lit: false, at: new THREE.Vector3(), turn: new THREE.Euler() }));
   /** A stone is cut: letter, foot, height. It is not seen until something shows it. */
-  const cutFor = (letter, dir, A, e, x) => {
+  const cutFor = (letter, dir, A, e, x, loose = false) => {
     const st = slots.find(s => !s.used); if (!st) return null;
-    const cut = cutStone(A, dir, e); Object.assign(st, { used: true, seen: false, lit: false, his: false, rest: 0, letter, cut, x, home: new THREE.Vector3(x, (cut.min + cut.max) / 2, 0), place: null });
-    st.body.fill([{ s: cut.s, tint: STONE[letter] }]); st.marks.fill(carve(cut, letter, false)); st.at.copy(st.home); st.turn.set(0, 0, 0); return st;
+    const nth = (A.first < 9 ? BANK - x : PIER[0] - x) / W - .5, cut = cutStone(A, dir, e, { nth, loose }); Object.assign(st, { used: true, seen: false, lit: false, his: false, rest: new THREE.Euler(), letter, cut, x, home: new THREE.Vector3(x, (cut.min + cut.max) / 2, 0), place: null });
+    st.body.fill([{ s: cut.s, ...shine(letter) }]); st.marks.fill(carve(cut, letter, false)); st.at.copy(st.home); st.turn.set(0, 0, 0); return st;
   };
   const free = st => { if (!st) return; st.used = st.seen = false; st.body.show(false); st.marks.show(false); };
   /** Where a stone is now: its middle at st.at, turned by st.turn round it. */
   const pose1 = st => { const m = I.clone().compose(st.at, q.setFromEuler(st.turn), one).multiply(new THREE.Matrix4().makeTranslation(0, -st.home.y, 0)); st.body.show(st.seen).move(m); st.marks.show(st.seen).move(m); };
-  const home = st => { st.at.copy(st.home); st.turn.set(0, 0, st.rest ?? 0); st.seen = true; pose1(st); };
+  const home = st => { st.at.copy(st.home); st.turn.copy(st.rest); st.seen = true; pose1(st); };
 
   /* ---------- What stands (the state: it is true at once, and what one sees follows) ---------- */
   const stand = Array(PLACES).fill(null), heaped = [], boards = [], treads = Array(PLACES).fill(null);
@@ -193,38 +200,51 @@ export function createBridge(kit) {
   /** A stone for this place, in the state. */
   const setStone = (letter, p) => { const dir = footOf(letter, p), st = cutFor(letter, dir, archOf(p), footAt(p, dir), mid(p)); if (!st) return null; st.place = p; stand[p] = st; walkable(p, true); return st; };
   const takeStone = p => { const st = stand[p]; if (!st) return null; stand[p] = null; walkable(p, false); return st; };
-  /** One for the heap on the middle of a space: it lies on whatever is highest there. */
-  const heapStone = (letter, [from, to]) => { const m = clamp(Math.floor((from + to - 1) / 2) + (heaped.length % 2 ? 1 : 0) * (to - from > 1 ? 1 : 0), 0, PLACES - 1), A = archOf(m), under = Math.max(0, stand[m]?.cut.hi ?? 0, ...heaped.filter(h => Math.abs(h.x - mid(m)) < .1).map(h => h.home.y + (h.cut.max - h.cut.min) / 2)), st = cutFor(letter, 0, A, under + (A.levels * RISE - A.crown) + .02, mid(m)); if (st) { st.at.copy(st.home); st.turn.set(0, 0, (heaped.length % 3 - 1) * .05); st.rest = st.turn.z; heaped.push(st); } return st; };
+  /** One more where one stands already: it lies on whatever is highest there, as it came. */
+  const heapStone = (letter, p) => {
+    const A = archOf(p), dir = footOf(letter, p), n = heaped.length, under = Math.max(0, stand[p]?.cut.hi ?? 0, ...heaped.filter(h => h.over === p).map(h => h.cut.max)), st = cutFor(letter, dir, A, under + A.levels * RISE - A.crown + .03, mid(p), true); if (!st) return null;
+    st.over = p; st.home.x += (n % 3 - 1) * .14; st.home.z = (n % 2 ? .3 : -.24); st.rest.set(0, (n * 2 % 5 - 2) * .06, (n % 2 ? -1 : 1) * .045); heaped.push(st); return st;
+  };
 
-  /* ---------- The boards S D X Y: a plank on two ropes, as wide as the places that are empty, hung on the line over the south edge. The row of Δέσπω has its own line ---------- */
-  const LINE = { x0: FAR - .7, x1: BANK + .7, y: 9.6, z: -HALF - .1, low: .16, tall: .86, up: 8.5, east, w: W }, plankSlots = Array.from({ length: 9 }, () => ({ wood: LW.part(72), ropes: LP.part(72), mark: LS.part(12), used: false }));
+  /* ---------- The boards S D X Y: a plank on two ropes, as wide as the places that are empty, in the plane of the north face. They hang on a cable that goes from the mast of the crane to a mast on
+     the far bank. The row of Δέσπω has its own line, in its own frame ---------- */
+  const LINE = { z: -HALF - .12, low: .06, tall: 1.06, up: 8.3, east, w: W, m: I, over: x => { const k = (MAST.x - x) / (MAST.x - YONDER.x); return { y: 10.2 - 1.6 * k * (1 - k), z: MAST.z + (YONDER.z - MAST.z) * k }; } };
+  const plankSlots = Array.from({ length: 9 }, () => ({ wood: LW.part(108), ropes: LP.part(48), mark: LS.part(24), used: false }));
   const hang = (line, sign, from, to) => {
     const sl = plankSlots.find(s => !s.used); if (!sl) return null;
     const x1 = line.east(from), x0 = line.east(to - 1) - line.w + (to > from ? 0 : line.w), thin = to <= from, wide = thin ? .34 : x1 - x0 - .1, xm = thin ? x1 : (x0 + x1) / 2, t = line.tall, r = Math.min(wide * .38, wide / 2 - .08);
-    Object.assign(sl, { used: true, seen: false, line, sign, from, to, xm, y: line.low });
-    sl.wood.fill([{ s: block(-wide / 2, wide / 2, 0, t, -.045, .045, { size: 1.6 }), tint: SIGN }]);
-    sl.ropes.fill([-r, r].map(x => ({ s: bar(x - .022, x + .022, 0, 1, -.022, .022, 'yY'), tint: C.rope })));
-    sl.mark.fill([{ s: glyph(sign, [0, t / 2, -.045], [-1, 0, 0], [0, 1, 0], Math.min(t * .72, wide * .8), t * .84, [0, 0, -1]), tint: CHALK, lit: false }, { s: glyph(sign, [0, t / 2, .045], [1, 0, 0], [0, 1, 0], Math.min(t * .72, wide * .8), t * .84, [0, 0, 1]), tint: CHALK, lit: false }]);
+    Object.assign(sl, { used: true, seen: false, line, sign, from, to, xm, low: line.low + (line.lift ?? 0) * from, up: line.up - (line.lift ?? 0) * from });
+    sl.wood.fill([{ s: plank(-wide / 2, wide / 2, 0, t, -.05, .05), tint: SIGN, lit: .6 }, ...(thin ? [] : [-r, r].map(x => ({ s: bar(x - .08, x + .08, -.05, t + .05, -.085, .085), tint: '#d8b48c', lit: .55 })))]);
+    sl.ropes.fill([-r, r].map(x => ({ s: bar(x - .025, x + .025, 0, 1, -.025, .025, 'yY'), tint: C.rope })));
+    const h = Math.min(t * .88, wide * 1.1), w = h * .86, d = h * .04; sl.mark.fill([-1, 1].flatMap(s => [{ s: glyph(sign, [s * d, t / 2 - d, s * .055], [s, 0, 0], [0, 1, 0], w, h, [0, 0, s]), tint: '#3b2734', lit: 0 }, { s: glyph(sign, [0, t / 2, s * .065], [s, 0, 0], [0, 1, 0], w, h, [0, 0, s]), tint: BLUE, lit: 0 }]));
     return sl;
   };
-  const plankAt = (sl, y, seen = true) => { sl.y = y; sl.seen = seen; const m = new THREE.Matrix4().makeTranslation(sl.xm, y, sl.line.z); sl.wood.show(seen).move(m); sl.mark.show(seen).move(m); sl.ropes.show(seen).move(new THREE.Matrix4().compose(v3.set(sl.xm, y + sl.line.tall, sl.line.z), q.identity(), new THREE.Vector3(1, Math.max(.01, sl.line.y - y - sl.line.tall), 1))); };
+  /** The board so high over where it hangs (0 to 1). On the last piece of its way up it turns flat, as whoever pulls it up would stow it. */
+  const plankAt = (sl, k = 0, seen = true) => {
+    const { line, low, up, xm } = sl, t = line.tall, y = low + up * k + t, over = line.over(xm), m = new THREE.Matrix4().makeTranslation(xm, y, line.z).multiply(new THREE.Matrix4().makeRotationX(-clamp((k - .86) / .14, 0, 1) * 1.45)).multiply(new THREE.Matrix4().makeTranslation(0, -t, 0)).premultiply(line.m);
+    sl.seen = seen; sl.wood.show(seen).move(m); sl.mark.show(seen).move(m);
+    sl.ropes.show(seen).move(new THREE.Matrix4().makeBasis(v3.set(1, 0, 0), new THREE.Vector3(0, Math.max(.01, over.y - y), over.z - line.z), new THREE.Vector3(0, 0, 1)).setPosition(xm, y, line.z).premultiply(line.m));
+  };
   const unhang = sl => { sl.used = sl.seen = false; sl.wood.show(false); sl.mark.show(false); sl.ropes.show(false); };
-  const plankGo = (st, sl, down, quick, at) => { heard('board', at ?? { x: sl.xm, y: 2, z: sl.line.z }); return tween(st, .42, k => plankAt(sl, sl.line.low + sl.line.up * (down ? 1 - slow(k) : sink(k)), down || k < 1), quick); };
+  const plankGo = (st, sl, down, quick, at) => { heard('board', at ?? { x: sl.xm, y: 2, z: sl.line.z }); return tween(st, .45, k => plankAt(sl, down ? 1 - slow(k) : sink(k), down || k < 1), quick); };
 
   /* ---------- The crane ---------- */
-  const MAST = { x: 33.2, z: -7, top: 10.8, arm: 8.5 }, REACH = 24.7, BENCH = -2.6, HEAP = { x: 27.65, z: -5.6, w: 2.5, d: 3.6, y: BENCH + 2.48 }, OLD = { r: Math.hypot(MAST.x - mid(2), MAST.z), rest: -2 * DEG, over: Math.atan2(-MAST.z, MAST.x - mid(2)), high: 6.9 }, PARK = { th: 36 * DEG, r: 7, y: 8.2 };
+  const REACH = 24.6, BENCH = -3.1, HEAP = { x: 27.55, z: -5.6, w: 2.5, d: 3.5, y: BENCH + 2.5 }, PARK = { th: -12 * DEG, r: 12.5, y: 7.6 };
+  const OLD = { r: Math.hypot(MAST.x - mid(2), MAST.z), rest: -50 * DEG, over: Math.atan2(-MAST.z, MAST.x - mid(2)), high: 4.7 };
   const polar = (x, z) => ({ th: Math.atan2(z - MAST.z, MAST.x - x), r: Math.hypot(MAST.x - x, z - MAST.z) }), spot = (th, r) => ({ x: MAST.x - Math.cos(th) * r, z: MAST.z + Math.sin(th) * r });
   Object.assign(HEAP, polar(HEAP.x, HEAP.z)); const cr = { ...PARK, sway: 0, load: null }, old = { th: OLD.rest, y: OLD.high, stone: null }, seat = { x: 0, y: 0, z: 0, yaw: Math.PI };
   let held = false, opened = false;
   /* what stands still of it: a foot of stone, the mast, two legs of timber behind it, the heap */
   put([P(bar(-.95, .95, 0, .7, -.95, .95, 'y'), '#ffffff', true, 'block'), P(bar(-.24, .24, .7, MAST.top + .2, -.24, .24, 'y'), WOOD[1]), P(bar(-.34, .34, MAST.arm - .5, MAST.arm + .28, -.34, .34), IRON[0], false), P(bar(-.34, .34, MAST.top - .5, MAST.top + .22, -.34, .34), IRON[0], false)], MAST.x, 0, MAST.z);
   solids.push(box(MAST.x - .95, MAST.x + .95, MAST.z - .95, MAST.z + .95, 0, 3, kit.hide)); shade.box(MAST.x - .95, MAST.x + .95, MAST.z - .95, MAST.z + .95, 0, .7).box(MAST.x - .24, MAST.x + .24, MAST.z - .24, MAST.z + .24, 0, MAST.top);
-  for (const [x, z] of [[38, -3.5], [39.4, -8.4]]) { put([P(strut([MAST.x, 9.4, MAST.z], [x, .5, z], .26), WOOD[0]), P(bar(x - .55, x + .55, 0, .62, z - .55, z + .55, 'y'), '#f6dfd2', true, 'block')]); solids.push(box(x - .55, x + .55, z - .55, z + .55, 0, 1.4, kit.hide)); shade.box(x - .55, x + .55, z - .55, z + .55, 0, .62).beam([MAST.x, 9.4, MAST.z], [x, .5, z], .26); }
-  { const parts = [], bw = HEAP.w / 2 - .04; for (let r = 0; r < 4; r++) for (const s of [-1, 1]) { const k = (r * 2 + (s + 1) / 2) % 5, dx = (k % 3 - 1) * .03, dz = (k % 2 ? 1 : -1) * .03 * (r % 2 + 1); parts.push(P(bar(s * (bw / 2 + .03) - bw / 2 + dx, s * (bw / 2 + .03) + bw / 2 + dx, r * .62, r * .62 + .6, -HEAP.d / 2 + dz, HEAP.d / 2 + dz, 'y'), k % 3 ? '#ffffff' : '#fbe6dc', true, 'block')); }
+  for (const [x, z] of [[37.8, -3.35], [32.9, -9.2]]) { put([P(strut([MAST.x, 9.4, MAST.z], [x, .5, z], .28), WOOD[0]), P(bar(x - .5, x + .5, 0, .62, z - .5, z + .5, 'y'), '#f6dfd2', true, 'block')]); solids.push(box(x - .5, x + .5, z - .5, z + .5, 0, 1.4, kit.hide)); shade.box(x - .5, x + .5, z - .5, z + .5, 0, .62).beam([MAST.x, 9.4, MAST.z], [x, .5, z], .28); }
+  { /* the heap: three courses of long blanks and the one that is next */
+    const parts = [], bw = HEAP.w / 2 - .04, lies = (x, y, turn, tint) => parts.push(P(placed(bar(-bw / 2, bw / 2, 0, .6, -HEAP.d / 2, HEAP.d / 2, 'y'), pose(x, y, 0, turn)), tint, true, 'block'));
+    for (let r = 0; r < 3; r++) for (const s of [-1, 1]) lies(s * (bw / 2 + .04) + (r % 2 ? .05 : -.04), r * .63, s * (r - 1) * .025, ['#ffffff', '#fbe6dc', '#f3e8ef'][(r * 2 + (s > 0)) % 3]); lies(.06, 1.89, .06, '#ffffff');
     put(parts, HEAP.x, BENCH, HEAP.z);
     /* the bench of rock they lie on: what the quarry left standing against the wall of the ravine, north of the bridge */
-    b.add(block(HEAP.x - HEAP.w / 2 - .3, BANK + .02, SEA - 1.4, BENCH, HEAP.z - HEAP.d / 2 - .35, HEAP.z + HEAP.d / 2 + .35, { size: 3, skip: 'yYX' }), mat.sawn, { tint: '#e9d9e6' }); b.add(block(HEAP.x - HEAP.w / 2 - .3, BANK + .02, BENCH - .02, BENCH, HEAP.z - HEAP.d / 2 - .35, HEAP.z + HEAP.d / 2 + .35, { size: 2, skip: 'yxXzZ' }), mat.cut, { tint: '#dccbd6' });
-    solids.push(box(HEAP.x - HEAP.w / 2 - .3, BANK, HEAP.z - HEAP.d / 2 - .35, HEAP.z + HEAP.d / 2 + .35, SEA - 1.4, BENCH)); }
+    const r = [HEAP.x - HEAP.w / 2 - .35, BANK + .02, HEAP.z - HEAP.d / 2 - .4, HEAP.z + HEAP.d / 2 + .3]; b.add(block(r[0], r[1], SEA - 1.4, BENCH, r[2], r[3], { size: 3, skip: 'yYX' }), mat.sawn, { tint: '#e9d9e6' }); b.add(block(r[0], r[1], BENCH - .02, BENCH, r[2], r[3], { size: 2, skip: 'yxXzZ' }), mat.cut, { tint: '#dccbd6' });
+    solids.push(box(r[0], BANK, r[2], r[3], SEA - 1.4, BENCH)); }
   /* the arm that turns: a beam with its king post and rods, the stone that balances it, the wheel at its end. And the old arm below it: a gibbet with a brace */
   const wheelZ = (r, wide = .12) => placed(loft([[-wide / 2, r], [wide / 2, r]], 8), pose(0, 0, 0, 0, 1, Math.PI / 2));
   const jib = thing([P(bar(-REACH, 6.8, -.26, .26, -.17, .17), WOOD[1]), P(bar(-REACH + .3, -1.6, -.33, -.26, -.07, .07), IRON[0], false), P(bar(-.2, .2, .26, 3.9, -.2, .2), WOOD[1]),
@@ -271,16 +291,17 @@ export function createBridge(kit) {
 
   /** What one sees, as the state has it: every stone at home, every board hung, the hooks at rest. */
   const snap = () => {
-    for (const st of slots) if (st.used) { if (st === old.stone) continue; if (stand.includes(st) || heaped.includes(st)) { st.at.copy(st.home); st.turn.set(0, 0, st.rest ?? 0); st.seen = true; pose1(st); } else free(st); }
-    for (const sl of plankSlots) if (sl.used && sl.line === LINE) { if (boards.includes(sl)) plankAt(sl, LINE.low); else unhang(sl); }
+    for (const st of slots) if (st.used) { if (st === old.stone) continue; if (stand.includes(st) || heaped.includes(st)) home(st); else free(st); }
+    for (const sl of plankSlots) if (sl.used && sl.line === LINE) { if (boards.includes(sl)) plankAt(sl); else unhang(sl); }
     if (!held && old.stone) { free(old.stone); old.stone = null; }
-    Object.assign(cr, PARK, { sway: 0, load: null }); old.y = OLD.high; old.th = old.stone || !stand[2]?.his ? OLD.rest : OLD.over; showCrane();
+    Object.assign(cr, PARK, { sway: 0, load: null }); old.y = OLD.high; old.th = OLD.rest; showCrane();
   };
   const hookStone = () => { if (old.stone) return; const st = cutFor('a', 1, ARCH[0], 2 * RISE, mid(2)); if (st) { st.seen = true; old.stone = st; } };
 
   /* ---------- room.bridge ---------- */
   const bridge = {
     get word() { return stand.map(st => st?.letter ?? '').join(''); },
+    get boards() { return boards.map(({ sign, from, to }) => ({ sign, space: [from, to] })); },
     put(form, { over } = {}) {
       begin(work, () => {});
       for (let p = 0; p < PLACES; p++) free(takeStone(p)); for (const st of heaped.splice(0)) free(st); for (const sl of boards.splice(0)) unhang(sl);
@@ -302,11 +323,14 @@ export function createBridge(kit) {
       if (going.length) { await reach(PARK, .3, quick); if (me !== work.turn) return; }
       if (sl) await plankGo(work, sl, true, quick);
     },
-    async step({ sign, space = [0, 9], lay = [], boards: next = [], over } = {}, { fast, spare } = {}) {
+    async step({ sign, space = [0, 9], lay = [], boards: next = [] } = {}, { fast, spare } = {}) {
       const quick = quickly(fast), me = begin(work, snap), up = boards.filter(s => s.sign === sign && s.from === space[0] && s.to === space[1]).slice(0, 1), set = [], down = [];
       if (!up.length && sign) { const any = boards.find(s => s.sign === sign); if (any) up.push(any); }
       for (const s of up) boards.splice(boards.indexOf(s), 1);
-      for (const { letter, place } of lay) { if (!'abcd'.includes(letter)) continue; const fits = !over && Number.isInteger(place) && place >= 0 && place < PLACES && !stand[place]; if (fits && spare && place === 2 && letter === 'a' && old.stone) continue; const st = fits ? setStone(letter, place) : heapStone(letter, space); if (st) set.push(st); }
+      for (const { letter, place } of lay) {
+        if (!'abcd'.includes(letter)) continue; const p = Number.isInteger(place) && place >= 0 && place < PLACES ? place : clamp(Math.floor((space[0] + space[1]) / 2), 0, PLACES - 1);
+        if (spare && p === 2 && letter === 'a' && old.stone && !stand[2]) continue; const st = stand[p] ? heapStone(letter, p) : setStone(letter, p); if (st) set.push(st);
+      }
       for (const { sign: s, space: [from, to] } of next) { const sl = hang(LINE, s, from, to); if (sl) { boards.push(sl); down.push(sl); } }
       await Promise.all(up.map(s => plankGo(work, s, false, quick))); if (me !== work.turn) return; up.forEach(unhang);
       for (const st of set) { await fetch(st, me, quick); if (me !== work.turn) return; }
@@ -316,8 +340,8 @@ export function createBridge(kit) {
     async fall({ how = 'stands', places } = {}, { fast } = {}) {
       const quick = quickly(fast), me = begin(work, snap), list = (places ?? (how === 'pile' ? [] : stand.map((_, p) => p))).map(p => stand[p]).filter(Boolean), pile = how === 'pile' ? heaped.splice(0) : [];
       if (how === 'gap' || how === 'stands' || !(list.length + pile.length)) { if (how === 'gap') for (let p = 1; p < PLACES; p++) if (!stand[p] !== !stand[p - 1] && archOf(p) === archOf(p - 1)) dustAt(east(p), .2, 0, .2, 4); return wait(work, .5, quick); }
-      const g = 13, wet = new Set(), drop = (st, t, vx = 0, vz = 0, spin = [0, 0]) => { const y = st.y0 - g * t * t / 2; st.at.set(st.x0 + vx * t, y, st.z0 + vz * t); st.turn.set(st.r0[0] + spin[0] * t, 0, st.r0[1] + spin[1] * t); if (y < SEA + .3 && !wet.has(st)) { wet.add(st); splashAt(st.at.x, st.at.z); } st.seen = y > SEA - 1.6; pose1(st); };
-      const mark = st => { st.x0 = st.at.x; st.y0 = st.at.y; st.z0 = st.at.z; st.r0 = [st.turn.x, st.turn.z]; }, keeps = p => stand[p] && !list.includes(stand[p]), free1 = st => st.place > 8 ? (keeps(st.place + 1) || st.place === 12 ? 1 : -1) : keeps(st.place - 1) || st.place === 0 ? -1 : keeps(st.place + 1) || st.place === 8 ? 1 : st.place < 4.5 ? -1 : 1, ways = new Map(list.map(st => [st, free1(st)]));
+      const g = 13, wet = new Set(), drop = (st, t, vx = 0, vz = 0, spin = [0, 0]) => { const y = st.y0 - g * t * t / 2; st.at.set(st.x0 + vx * t, y, st.z0 + vz * t); st.turn.set(st.r0[0] + spin[0] * t, st.r0[1], st.r0[2] + spin[1] * t); if (y < SEA + .3 && !wet.has(st)) { wet.add(st); splashAt(st.at.x, st.at.z); } st.seen = y > SEA - 1.6; pose1(st); };
+      const mark = st => { st.x0 = st.at.x; st.y0 = st.at.y; st.z0 = st.at.z; st.r0 = [st.turn.x, st.turn.y, st.turn.z]; }, keeps = p => stand[p] && !list.includes(stand[p]), free1 = st => st.place > 8 ? (keeps(st.place + 1) || st.place === 12 ? 1 : -1) : keeps(st.place - 1) || st.place === 0 ? -1 : keeps(st.place + 1) || st.place === 8 ? 1 : st.place < 4.5 ? -1 : 1, ways = new Map(list.map(st => [st, free1(st)]));
       for (const st of list) takeStone(st.place);
       /* about a point of the picture x–y: a stone turned by `a` round (px, py) */
       const about = (st, px, py, a) => { const dx = st.home.x - px, dy = st.home.y - py; st.at.set(px + dx * Math.cos(a) - dy * Math.sin(a), py + dx * Math.sin(a) + dy * Math.cos(a), 0); st.turn.set(0, 0, a); pose1(st); };
@@ -343,11 +367,11 @@ export function createBridge(kit) {
       } else {
         /* the heap lets go: one to the north, one to the south, from the top down, and what stood under it goes with it */
         const all = [...pile.reverse(), ...list]; all.forEach(mark); heard('rumble', { x: all[0].home.x, y: 2, z: 0 });
-        await tween(work, t1 + .9, k => all.forEach((st, i) => { const t = Math.max(0, k * (t1 + .9) - i * .07), s = i % 2 ? 1 : -1, out = Math.min(1, t / .5); st.at.set(st.x0, st.y0, st.z0 + s * 2.6 * out * out); st.turn.set(s * .9 * out * out, 0, st.r0[1]); if (t > .5) { const u = t - .5, y = st.y0 - g * u * u / 2; st.at.set(st.x0, y, st.z0 + s * (2.6 + 3.2 * u)); st.turn.x = s * (.9 + 2 * u); if (y < SEA + .3 && !wet.has(st)) { wet.add(st); splashAt(st.at.x, st.at.z); } st.seen = y > SEA - 1.6; } pose1(st); }), quick);
+        await tween(work, t1 + .9, k => all.forEach((st, i) => { const t = Math.max(0, k * (t1 + .9) - i * .07), s = i % 2 ? 1 : -1, out = Math.min(1, t / .5); st.at.set(st.x0, st.y0, st.z0 + s * 2.6 * out * out); st.turn.set(s * .9 * out * out, st.r0[1], st.r0[2]); if (t > .5) { const u = t - .5, y = st.y0 - g * u * u / 2; st.at.set(st.x0, y, st.z0 + s * (2.6 + 3.2 * u)); st.turn.x = s * (.9 + 2 * u); if (y < SEA + .3 && !wet.has(st)) { wet.add(st); splashAt(st.at.x, st.at.z); } st.seen = y > SEA - 1.6; } pose1(st); }), quick);
       }
       if (me !== work.turn) return; for (const st of [...list, ...pile]) free(st);
     },
-    light(place, on) { const st = stand[place]; if (st && st.lit !== !!on) { st.lit = !!on; st.marks.fill(carve(st.cut, st.letter, st.lit)); pose1(st); } return bridge; },
+    light(place, on) { const st = stand[place]; if (st && st.lit !== !!on) { st.lit = !!on; st.body.fill([{ s: st.cut.s, ...shine(st.letter, st.lit) }]); st.marks.fill(carve(st.cut, st.letter, st.lit)); pose1(st); } return bridge; },
     under(x) { for (let p = 0; p < PLACES; p++) if (stand[p] && x <= east(p) && x > east(p) - W) return p; return null; },
     at(place) { const st = stand[place]; return { x: mid(place), y: st ? (st.cut.lo + st.cut.hi) / 2 : 0, z: 0 }; },
     height(x) { if (x >= BANK || x <= FAR || (x >= PIER[0] && x <= PIER[1])) return 0; const p = x > PIER[1] ? Math.min(8, Math.floor((BANK - x) / W)) : 9 + Math.min(3, Math.floor((PIER[0] - x) / W)), st = stand[p]; return st ? (mid(p) - x) * (st.cut.dir < 0 ? -1 : 1) < 0 ? st.cut.lo : st.cut.hi : null; },
@@ -355,20 +379,24 @@ export function createBridge(kit) {
   };
 
   /* ---------- room.crane ---------- */
-  const LEVER = { x: 30.5, z: -9.3, face: 143 * DEG, t: 0, held: false };
+  const LEVER = { x: 31.6, z: -14.9, face: 175 * DEG, t: 0, held: false };
   thing([...T.leverStand(), P(bar(-.5, .5, -.02, .05, -.5, .5, 'y'), '#f6dfd2', false, 'cut')], LEVER.x, 0, LEVER.z, LEVER.face, group, false); LEVER.arm = thing(T.leverArm(), LEVER.x, .84, LEVER.z, LEVER.face, group, false); LEVER.arm.rotation.z = -.55;
   solids.push(circle(LEVER.x, LEVER.z, .32, 0, 1, kit.hide));
   const crane = {
     seat,
     hold(yes) { begin(work, () => {}); if (stand[2]?.his && yes) free(takeStone(2)); if (yes) hookStone(); else if (old.stone) { free(old.stone); old.stone = null; } held = !!yes; snap(); return crane; },
     async dip({ fast } = {}) {
-      const quick = quickly(fast), me = begin(work, snap), o = spot(old.th, OLD.r); if (!old.stone) return;
-      heard('chain', { x: o.x, y: 6, z: o.z });
-      await tween(work, 1.1, k => { old.y = OLD.high - 5.2 * ease(k); showCrane(); }, quick); if (me !== work.turn) return;
-      heard('empty', { x: o.x, y: 1.5, z: o.z });
-      await tween(work, .7, k => { old.y = OLD.high - 5.2 - .16 * Math.sin(k * TAU * 1.5) * (1 - k); showCrane(); }, quick); if (me !== work.turn) return;
+      const quick = quickly(fast), me = begin(work, snap), st = old.stone, there = stand[2]; if (!st) return;
+      /* the old arm swings over the opening and lets him down to where a third a would lie. Nothing holds it, or one lies there already */
+      const low = there ? there.cut.max + st.cut.max - st.cut.min + .3 : 3 * RISE - .3, from = { th: old.th, y: old.y }, o = spot(OLD.over, OLD.r), part = (k, a, b) => ease(clamp((k - a) / (b - a), 0, 1));
+      heard('crane', { x: MAST.x, y: MAST.arm, z: MAST.z });
+      await tween(work, 2, k => { old.th = from.th + (OLD.over - from.th) * part(k, 0, .72); old.y = from.y + (low + .9 - from.y) * part(k, .5, 1); showCrane(); }, quick); if (me !== work.turn) return;
       heard('chain', { x: o.x, y: 3, z: o.z });
-      await tween(work, 1.3, k => { old.y = OLD.high - 5.2 * (1 - ease(k)); showCrane(); }, quick);
+      await tween(work, .5, k => { old.y = low + .9 * (1 - slow(k)); showCrane(); }, quick); if (me !== work.turn) return;
+      heard('empty', { x: o.x, y: 1.5, z: o.z });
+      await tween(work, .9, k => { old.y = low + .2 * Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k); old.th = OLD.over + .02 * Math.sin(k * TAU * 1.5) * (1 - k); showCrane(); }, quick); if (me !== work.turn) return;
+      heard('chain', { x: o.x, y: 3, z: o.z });
+      await tween(work, 2, k => { old.y = low + (OLD.high - low) * part(k, 0, .6); old.th = OLD.over + (OLD.rest - OLD.over) * part(k, .3, 1); showCrane(); }, quick);
     },
     async down({ fast } = {}) {
       const quick = quickly(fast), me = begin(work, snap), st = old.stone, there = stand[2]; if (!st) return;
@@ -379,18 +407,20 @@ export function createBridge(kit) {
       const done = () => { free(ghost); if (old.stone === ghost) old.stone = null; };
       if (there) { there.seen = true; pose1(there); await unfetch(there, me, quick); if (me !== work.turn) return done(); await reach(PARK, .3, quick); if (me !== work.turn) return done(); }
       heard('crane', { x: MAST.x, y: MAST.arm, z: MAST.z });
-      await tween(work, 1.3, k => { old.th = OLD.rest + (OLD.over - OLD.rest) * ease(k); showCrane(); }, quick); if (me !== work.turn) return done();
+      const high = mine.cut.max + 1.6;
+      await tween(work, 1.7, k => { old.th = OLD.rest + (OLD.over - OLD.rest) * ease(k); old.y = OLD.high + (high - OLD.high) * ease(k); showCrane(); }, quick); if (me !== work.turn) return done();
       await wait(work, .25, quick); if (me !== work.turn) return done();
       heard('chain', { x: mid(2), y: 4, z: 0 });
-      await tween(work, 1.2, k => { old.y = OLD.high + (mine.cut.max - OLD.high) * (k < .8 ? ease(k / .8) * .93 : .93 + .07 * sink((k - .8) / .2)); showCrane(); }, quick); if (me !== work.turn) return done();
+      await tween(work, 1.1, k => { old.y = high + (mine.cut.max - high) * (k < .75 ? ease(k / .75) * .9 : .9 + .1 * sink((k - .75) / .25)); showCrane(); }, quick); if (me !== work.turn) return done();
       done(); home(mine); dustAt(mid(2), mine.cut.lo, 0, .5, 12); heard('stone', { x: mid(2), y: mine.cut.lo, z: 0 });
-      await tween(work, .6, k => { old.y = mine.cut.max + (OLD.high - mine.cut.max) * ease(k); showCrane(); }, quick);
+      await tween(work, .6, k => { old.y = mine.cut.max + (OLD.high - mine.cut.max) * ease(k); showCrane(); }, quick); if (me !== work.turn) return;
+      tween(work, 2.4, k => { old.th = OLD.over + (OLD.rest - OLD.over) * ease(k); showCrane(); }, quick);   /* he can get off already: the empty arm goes home by itself */
     },
     lever(pulled) { if (pulled === undefined) { LEVER.held = false; LEVER.t = 1e-6; } else { LEVER.held = !!pulled; LEVER.t = LEVER.held ? Math.max(LEVER.t, 1e-6) : LEVER.t; } heard('lever', { x: LEVER.x, y: 1.2, z: LEVER.z }); return crane; }
   };
 
   /* ---------- What stands still of the bridge: the pier, the two heads, the line of the boards, and what is left of the footbridge ---------- */
-  const prow = (x0, x1, z0, z1, y0, y1) => shape(tri => { const xm = (x0 + x1) / 2, s = Math.sign(z1 - z0); quad(tri, [[x0, y0, z0], [xm, y0, z1], [xm, y1, z1], [x0, y1, z0]], [-1, 0, s], [[0, 0], [1, 0], [1, 1], [0, 1]]); quad(tri, [[xm, y0, z1], [x1, y0, z0], [x1, y1, z0], [xm, y1, z1]], [1, 0, s]); tri(...(s > 0 ? [[x0, y1, z0, 0, 0], [xm, y1, z1, .5, 1], [x1, y1, z0, 1, 0]] : [[x0, y1, z0, 0, 0], [x1, y1, z0, 1, 0], [xm, y1, z1, .5, 1]])); }, { flat: true });
+  const prow = (x0, x1, z0, z1, y0, y1) => shape(tri => { const xm = (x0 + x1) / 2, s = Math.sign(z1 - z0); quad(tri, [[x0, y0, z0], [xm, y0, z1], [xm, y1, z1], [x0, y1, z0]], [-1, 0, s], [[0, 0], [1, 0], [1, 1], [0, 1]]); quad(tri, [[xm, y0, z1], [x1, y0, z0], [x1, y1, z0], [xm, y1, z1]], [1, 0, s]); quad(tri, [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0]], [0, 0, -s]); tri(...(s > 0 ? [[x0, y1, z0, 0, 0], [xm, y1, z1, .5, 1], [x1, y1, z0, 1, 0]] : [[x0, y1, z0, 0, 0], [x1, y1, z0, 1, 0], [xm, y1, z1, .5, 1]])); }, { flat: true });
   { const [x0, x1] = PIER, low = SEA - 1.4, A1 = ARCH[0], A2 = ARCH[1], bz = HALF + .3;
     b.add(block(x0, x1, low, -.16, -bz, bz, { size: 2, skip: 'yY' }), mat.wall); b.add(block(x0 - .12, x1 + .12, -.16, 0, -bz - .12, bz + .12, { size: 2, skip: 'y' }), mat.cut, { tint: '#f3e3d6', line: true });
     b.add(block(x1, x1 + .5, low, A1.spring, -bz, bz, { size: 2, skip: 'yx' }), mat.wall, { tint: '#f1dccb' }); b.add(block(x0 - .5, x0, low, A2.spring, -bz, bz, { size: 2, skip: 'yX' }), mat.wall, { tint: '#f1dccb' });
@@ -400,62 +430,75 @@ export function createBridge(kit) {
     const mk = LS.part(24); mk.fill([x1 - .62, x0 + .62].flatMap(x => [{ s: glyph('b', [x - .026, -1.626, -bz - .008], [-1, 0, 0], [0, 1, 0], .6, .7, [0, 0, -1]), tint: CARVED, lit: false }, { s: glyph('b', [x, -1.6, -bz - .016], [-1, 0, 0], [0, 1, 0], .6, .7, [0, 0, -1]), tint: CHALK, lit: false }])); }
   /* the two heads: wings of cut stone beside the springer, the ledge it stands on, a sill across the road with the letter of this bank */
   { const head = (x, s, A, letter) => { const w0 = Math.min(x, x + s * .6), w1 = Math.max(x, x + s * .6);
-      for (const zs of [-1, 1]) { b.add(block(w0, w1, SEA - 1.4, .02, zs > 0 ? HALF + .04 : -HALF - .94, zs > 0 ? HALF + .94 : -HALF - .04, { size: 2, skip: 'y' }), mat.wall, { tint: '#f1dccb', line: true }); b.add(block(w0 - .06, w1 + .06, .02, .34, zs > 0 ? HALF + .1 : -HALF - 1, zs > 0 ? HALF + 1 : -HALF - .1, { size: 0 }), mat.block, { tint: '#f6dfd2', line: true }); solids.push(box(w0 - .06, w1 + .06, zs > 0 ? HALF + .1 : -HALF - 1, zs > 0 ? HALF + 1 : -HALF - .1, -6, .34)); }
+      for (const zs of [-1, 1]) { b.add(block(w0, w1, SEA - 1.4, .02, zs > 0 ? HALF + .04 : -HALF - .94, zs > 0 ? HALF + .94 : -HALF - .04, { size: 2, skip: 'y' }), mat.wall, { tint: '#f1dccb', line: true }); }
       b.add(block(w0, w1, A.spring - .7, A.spring, -HALF - .04, HALF + .04, { size: 2, skip: 'y' }), mat.cut, { tint: '#e6d2c4' });
       const sx = x - s * .62; b.add(block(Math.min(x, x - s * 1.24), Math.max(x, x - s * 1.24), -.2, .022, -HALF - .9, HALF + .9, { size: 2, skip: 'y' }), mat.cut, { tint: '#f3e3d6' });
       const mk = LS.part(12); mk.fill([{ s: glyph(letter, [sx + .02, .03, -.02], [0, 0, -1], [-1, 0, 0], .78, .9, [0, 1, 0]), tint: LIP, lit: false }, { s: glyph(letter, [sx, .038, 0], [0, 0, -1], [-1, 0, 0], .78, .9, [0, 1, 0]), tint: CARVED, lit: false }]); };
     head(BANK, -1, ARCH[0], 'a'); head(FAR, 1, ARCH[1], 'c'); }
-  { const p0 = [LINE.x1, 0, LINE.z - .1], p1 = [LINE.x0, 0, LINE.z - .1];
-    for (const [p, s] of [[p0, 1], [p1, -1]]) { put([P(bar(-.13, .13, 0, LINE.y + .5, -.13, .13, 'y'), WOOD[0]), P(bar(-.3, .3, 0, .4, -.3, .3, 'y'), '#f6dfd2', true, 'block')], p[0], 0, p[2]); thinly([P(strut([p[0], LINE.y + .3, p[2]], [p[0] + s * 4.2, .1, p[2] - .55], .05), C.rope, false)], 0, 0, 0); solids.push(circle(p[0], p[2], .3, 0, 2.5, kit.hide)); shade.box(p[0] - .13, p[0] + .13, p[2] - .13, p[2] + .13, 0, LINE.y); }
-    thinly([P(strut([p0[0], LINE.y, LINE.z], [(p0[0] + p1[0]) / 2, LINE.y - .25, LINE.z], .05), C.rope, false), P(strut([(p0[0] + p1[0]) / 2, LINE.y - .25, LINE.z], [p1[0], LINE.y, LINE.z], .05), C.rope, false)], 0, 0, 0); }
+  { const { x, z, top } = YONDER; put([P(bar(-.14, .14, 0, top, -.14, .14, 'y'), WOOD[0]), P(bar(-.34, .34, 0, .5, -.34, .34, 'y'), '#f6dfd2', true, 'block')], x, 0, z); solids.push(circle(x, z, .36, 0, 2.5, kit.hide)); shade.box(x - .14, x + .14, z - .14, z + .14, 0, top);
+    const n = 6, at = i => { const px = MAST.x + (x - MAST.x) * i / n, o = LINE.over(px); return [px, o.y, o.z]; }; thinly([...Array.from({ length: n }, (_, i) => P(strut(at(i), at(i + 1), .05), C.rope, false)), P(strut([x, top - .3, z], [x - 4.4, .1, z - 1.6], .05), C.rope, false)], 0, 0, 0); }
   for (const [x, z, turn, tilt, long] of [[24.6, -3.4, .5, .08, 2.6], [22.9, 2.9, -.9, -.1, 2.2], [20.3, -2.7, 1.3, .12, 1.8], [18.9, 3.3, .2, .05, 2.4], [13.1, -2.6, -.4, -.09, 2], [26.4, 3.6, 1.9, .1, 1.5]]) b.add(block(-long / 2, long / 2, -.05, .05, -.17, .17, { size: 1 }), mat.plank, { at: pose(x, SEA + .04, z, turn, 1, 0, tilt), tint: '#cdb7a6', small: true, light: 'shade' });
-  for (const [x, zs] of [[BANK + .35, 1], [BANK + .35, -1], [FAR - .35, 1], [FAR - .35, -1]]) put([P(bar(-.09, .09, 0, zs > 0 ? 1.15 : .9, -.09, .09, 'y'), WOOD[0], false), P(strut([0, .9, 0], [x > 20 ? -.7 : .7, .55, 0], .04), C.rope, false)], x, 0, zs * (HALF + 2.3), 0, 1, { small: true });
 
-  /* ---------- The ground of Δέσπω: a swept row of six, the plank on its line, her bench under a roof, what she has carved ---------- */
-  const ROW = { x1: 45.6, z: -6.5, w: .9, half: .6, rise: .3, n: 6 }, G = { stones: Array(6).fill(null), plank: null, a: 0, b: 0, on: false }, gEast = i => ROW.x1 - ROW.w * i;
-  const GLINE = { y: 3, z: ROW.z - ROW.half - .08, low: .1, tall: .62, up: 2.05, east: gEast, w: ROW.w }, gslots = Array.from({ length: 6 }, () => ({ body: LB.part(108), marks: LS.part(24), at: new THREE.Vector3(), turn: new THREE.Euler(), used: false }));
-  const small = (letter, i, level) => { const dir = letter === 'a' ? 1 : -1, cut = cutStone(ARCH[0], dir, level * ROW.rise, { w: ROW.w - .03, half: ROW.half, rise: ROW.rise, base: 0 }), size = Math.min(cut.size, .36); return { cut: { ...cut, size, hi: cut.max }, x: gEast(i) - ROW.w / 2, letter }; };
-  const smallMarks = (cut, letter) => { const { x, size: h, max, half } = cut, w = h * .86, out = [], twice = (c, right, up, a, d, n, ink, lip) => { out.push({ s: glyph(letter, c.map((v, k) => v + right[k] * .018 - up[k] * .018 + n[k] * .006), right, up, a, d, n), tint: lip, lit: false }, { s: glyph(letter, c.map((v, k) => v + n[k] * .012), right, up, a, d, n), tint: ink, lit: false }); }; twice([x, max - .05 - h / 2, -half], [-1, 0, 0], [0, 1, 0], w, h, [0, 0, -1], CHALK, CARVED); twice([x, max, 0], [0, 0, -1], [-1, 0, 0], .34, .4, [0, 1, 0], CARVED, LIP); return out; };
-  const gPose = sl => { const m = new THREE.Matrix4().compose(sl.at, q.setFromEuler(sl.turn), one); sl.body.show(sl.used).move(m); sl.marks.show(sl.used).move(m); };
-  const gSet = (letter, i, level) => { const sl = gslots.find(s => !s.used), st = small(letter, i, level); Object.assign(sl, { used: true, ...st, i, home: new THREE.Vector3(st.x, 0, ROW.z) }); sl.body.fill([{ s: st.cut.s, tint: STONE[letter] }]); sl.marks.fill(smallMarks(st.cut, letter)); sl.at.copy(sl.home); sl.turn.set(0, 0, 0); G.stones[i] = sl; return sl; };
-  const gSnap = () => { for (const sl of gslots) { if (sl.used && !G.stones.includes(sl)) sl.used = false; if (sl.used) { sl.at.copy(sl.home); sl.turn.set(0, 0, 0); } gPose(sl); } for (const sl of plankSlots) if (sl.used && sl.line === GLINE) { if (sl === G.plank) plankAt(sl, GLINE.low); else unhang(sl); } };
-  const gPlank = () => { const sl = hang(GLINE, 'S', G.a, ROW.n - G.b); G.plank = sl; return sl; };
+  /* ---------- The ground of Δέσπω, in a frame of its own (x to the left of whoever stands before it, z away from him): a swept floor, on it a row of six on a bed of timber that has the steps of the
+     arch, the plank on its line under a beam, two heaps. It is turned so that one looks over the stones and under the beam at the true bridge. Her bench and what she has carved stand beside it ---------- */
+  const LAID = { x: 41, z: -9.2, turn: -45 * DEG }, GM = pose(LAID.x, 0, LAID.z, LAID.turn), ground3 = (x, z, y = 0) => { v3.set(x, y, z).applyMatrix4(GM); return { x: v3.x, y: v3.y, z: v3.z }; };
+  const ROW = { x1: 2.7, w: .9, half: .5, rise: .3, n: 6 }, G = { stones: Array(6).fill(null), plank: null, a: 0, b: 0, took: 0 }, gEast = i => ROW.x1 - ROW.w * i, stage3 = i => Math.min(i, ROW.n - 1 - i);
+  const GLINE = { z: -ROW.half - .22, low: .1, lift: .2, tall: .62, up: 2.2, east: gEast, w: ROW.w, m: GM, over: () => ({ y: 3, z: GLINE.z }) }, plankSound = sl => ground3(sl.xm, GLINE.z, 1);
+  /* all her stones are alike: what makes the arch is the bed they lie on */
+  const SMALL = Object.fromEntries([['a', 1], ['b', -1]].map(([l, dir]) => { const cut = { ...cutStone(ARCH[0], dir, .35, { w: ROW.w - .03, half: ROW.half, rise: ROW.rise, base: 0 }), w: ROW.w - .03, small: .62 }; return [l, { cut, marks: carve(cut, l, false) }]; }));
+  const smallOne = (sl, letter) => { sl.letter = letter; sl.body.fill([{ s: SMALL[letter].cut.s, tint: STONE[letter] }]); sl.marks.fill(SMALL[letter].marks); return sl; };
+  const gPose = sl => { const m = GM.clone().multiply(new THREE.Matrix4().compose(sl.at, q.setFromEuler(sl.turn), one)); sl.body.show(sl.used).move(m); sl.marks.show(sl.used).move(m); };
+  const gSet = (letter, i) => { const sl = smallOne(gslots.find(s => !s.used), letter); Object.assign(sl, { used: true, home: new THREE.Vector3(gEast(i) - ROW.w / 2, stage3(i) * ROW.rise, 0) }); sl.at.copy(sl.home); sl.turn.set(0, 0, 0); G.stones[i] = sl; return sl; };
+  /* a heap: four that stay, and on them the three that he or she takes, the highest first. Each [x, y, z, turn] */
+  const LIE = [[0, 0, 0, .12], [1.05, 0, .16, -.2], [.12, 0, 1.12, -.35], [1.2, 0, 1.24, .25]], TOP = [[.42, .66, .1, -.12], [.72, .66, 1.12, .4], [.5, 1.32, .5, .2]], HEAPS = { a: [3.75, -1.1, 1], b: [-3.75, -1.1, -1] };
+  const inHeap = (letter, [x, y, z, turn]) => { const [hx, hz, s] = HEAPS[letter]; return GM.clone().multiply(pose(hx + s * x, y, hz + z, s * turn)); };
+  const heapTops = ['a', 'b'].flatMap((letter, i) => TOP.map((at, k) => { const sl = smallOne(tops[i * 3 + k], letter), m = inHeap(letter, at); sl.body.move(m); sl.marks.move(m); return { letter, k, show: yes => { sl.body.show(yes); sl.marks.show(yes); } }; }));
+  const heapsNow = () => { for (const h of heapTops) h.show(h.k < 3 - (h.letter === 'a' ? Math.max(G.a, G.took) : G.b)); };
+  const gSnap = () => { for (const sl of gslots) { if (sl.used && !G.stones.includes(sl)) sl.used = false; if (sl.used) { sl.at.copy(sl.home); sl.turn.set(0, 0, 0); } gPose(sl); } for (const sl of plankSlots) if (sl.used && sl.line === GLINE) { if (sl === G.plank) plankAt(sl); else unhang(sl); } heapsNow(); };
+  const gPlank = () => (G.plank = hang(GLINE, 'S', G.a, ROW.n - G.b));
   const ground = {
-    put(n) { begin(yard, () => {}); G.stones.fill(null); for (const sl of gslots) sl.used = false; if (G.plank) unhang(G.plank); G.plank = null; G.on = n !== null && n !== undefined; G.a = G.b = clamp(n ?? 0, 0, 3);
-      for (let i = 0; i < G.a; i++) { gSet('a', i, i); gSet('b', ROW.n - 1 - i, i); } if (G.on) gPlank(); gSnap(); return ground; },
+    frame: { yaw: LAID.turn, pitch: .34, reach: 7.6, across: 9.6, about: { x: LAID.x, z: LAID.z, k: .7 } },
+    put(n) { begin(yard, () => {}); G.stones.fill(null); for (const sl of gslots) sl.used = false; if (G.plank) unhang(G.plank); G.plank = null; G.a = G.b = G.took = clamp(n ?? 0, 0, 3);
+      for (let i = 0; i < G.a; i++) { gSet('a', i); gSet('b', ROW.n - 1 - i); } if (n !== null && n !== undefined) gPlank(); gSnap(); return ground; },
+    take(letter = 'a') { if (letter === 'a') { G.took = Math.min(3, Math.max(G.took, G.a + 1)); heapsNow(); } const { cut, marks } = SMALL[letter], g = thing([P(cut.s, STONE[letter], true, 'block')], 0, 0, 0, 0, group, false); group.remove(g);
+      const geo = new THREE.BufferGeometry(), col = new THREE.Color(); geo.setAttribute('position', new THREE.Float32BufferAttribute(marks.flatMap(p => p.s.pos), 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(marks.flatMap(p => p.s.uv), 2)); geo.setAttribute('color', new THREE.Float32BufferAttribute(marks.flatMap(p => { col.set(p.tint); return p.s.pos.map((_, i) => [col.r, col.g, col.b][i % 3]); }), 3));
+      g.add(new THREE.Mesh(geo, signs)); g.name = `stone ${letter}`; return g; },
     async lay(letter, { fast } = {}) {
       const quick = quickly(fast), me = begin(yard, gSnap), up = G.plank, a = letter === 'a'; if (a ? G.a >= 3 : G.b >= 3) return;
-      const i = a ? G.a : ROW.n - 1 - G.b, sl = gSet(letter, i, a ? G.a : G.b); if (a) G.a++; else G.b++; G.on = true; G.plank = null;
+      const sl = gSet(letter, a ? G.a : ROW.n - 1 - G.b); if (a) G.a++; else G.b++; G.plank = null; heapsNow();
       const down = G.a === G.b ? gPlank() : null; sl.used = false; gPose(sl); sl.used = true;
-      if (up) { await plankGo(yard, up, false, quick, { x: up.xm, y: 1, z: GLINE.z }); if (me !== yard.turn) return; unhang(up); }
-      /* out of the hands of whoever stands north of the row: a short way through the air, and down */
-      await tween(yard, .45, k => { sl.at.set(sl.home.x, .9 * (1 - sink(k)) + .0, ROW.z - 1.15 * (1 - ease(Math.min(1, k * 1.5)))); sl.turn.set(-.25 * (1 - k), 0, 0); gPose(sl); }, quick); if (me !== yard.turn) return;
-      dustAt(sl.home.x, 0, ROW.z, .3, 5); heard('lay', { x: sl.home.x, y: .3, z: ROW.z });
-      if (down) await plankGo(yard, down, true, quick, { x: down.xm, y: 1, z: GLINE.z });
+      if (up) { await plankGo(yard, up, false, quick, plankSound(up)); if (me !== yard.turn) return; unhang(up); }
+      /* out of the hands of whoever stands before the row: a short way through the air, and down */
+      await tween(yard, .45, k => { sl.at.set(sl.home.x, sl.home.y + .8 * (1 - sink(k)), -1.2 * (1 - ease(Math.min(1, k * 1.5)))); sl.turn.set(-.25 * (1 - k), 0, 0); gPose(sl); }, quick); if (me !== yard.turn) return;
+      const at = ground3(sl.home.x, 0, sl.home.y); dustAt(at.x, at.y, at.z, .3, 6); heard('lay', at);
+      if (down) await plankGo(yard, down, true, quick, plankSound(down));
     },
-    async close({ fast } = {}) { const quick = quickly(fast), me = begin(yard, gSnap), up = G.plank; G.plank = null; if (!up) return; await plankGo(yard, up, false, quick, { x: up.xm, y: 1, z: GLINE.z }); if (me !== yard.turn) return; unhang(up); }
+    async close({ fast } = {}) { const quick = quickly(fast), me = begin(yard, gSnap), up = G.plank; G.plank = null; if (!up) return; await plankGo(yard, up, false, quick, plankSound(up)); if (me !== yard.turn) return; unhang(up); }
   };
-  { const x0 = gEast(ROW.n - 1) - ROW.w, x1 = ROW.x1, zl = GLINE.z - .1;
-    paved([x0 - 1.1, x1 + 1.1, ROW.z - 2.9, ROW.z + 1.25], 0, 'pale'); b.add(block(x0 - .08, x1 + .08, 0, .03, ROW.z - ROW.half - .08, ROW.z + ROW.half + .08, { size: 2, skip: 'y' }), mat.cut, { tint: '#f6e6da', light: 'sun' });
-    put([P(bar(x0 - .5, x0 - .32, 0, GLINE.y + .12, zl - .09, zl + .09, 'y'), WOOD[1]), P(bar(x1 + .32, x1 + .5, 0, GLINE.y + .12, zl - .09, zl + .09, 'y'), WOOD[1]), P(bar(x0 - .7, x1 + .7, GLINE.y - .06, GLINE.y + .12, zl - .11, zl + .01), WOOD[0]), P(strut([x0 - .41, GLINE.y - .9, zl], [x0 + .5, GLINE.y, zl], .1), WOOD[0], false), P(strut([x1 + .41, GLINE.y - .9, zl], [x1 - .5, GLINE.y, zl], .1), WOOD[0], false)]);
-    solids.push(circle(x0 - .41, zl, .14, 0, 3, kit.hide), circle(x1 + .41, zl, .14, 0, 3, kit.hide), box(x0, x1, ROW.z - ROW.half, ROW.z + ROW.half, 0, .16, { cam: false })); shade.box(x0 - .7, x1 + .7, zl - .1, zl + .1, GLINE.y - .06, GLINE.y + .12);
-    /* the two heaps: a few of each, as they fell off the barrow */
-    const mk = LS.part(240), marks = [], pileOf = (letter, x, z, turn) => { [[0, 0, 0, .1], [.95, 0, .2, -.2], [.4, .62, .1, .3], [-.5, 0, 1.15, 1.2], [.6, 0, 1.4, -.5]].forEach(([dx, y, dz, t], k) => { const st = small(letter, 0, 0), m = pose(x + dx, y * (st.cut.max / .62), z + dz, turn + t); b.add(placed(st.cut.s, m), mat.block, { tint: STONE[letter], line: true, small: true }); if (k < 3) for (const e of smallMarks(st.cut, letter)) marks.push({ ...e, s: placed(e.s, m) }); }); solids.push(circle(x + .45, z + .6, 1.1, 0, .6)); shade.round(x + .45, z + .6, 1, 0, .5); };
-    pileOf('a', x1 - 1, ROW.z - 3.7, .15); pileOf('b', x0 - .9, ROW.z - 3.4, -.2); mk.fill(marks);
-    /* her bench under the roof, the chisels on it, the stones she has carved for the road */
-    const sx = x0 - .5, sz = ROW.z - 5.6; put(M.shelter(3.2, 2.2, 2.5), sx, 0, sz); put([P(bar(-1.2, 1.2, .78, .88, -.4, .4), WOOD[1]), P(bar(-1.1, -.98, 0, .78, -.34, .34, 'y'), WOOD[0], false), P(bar(.98, 1.1, 0, .78, -.34, .34, 'y'), WOOD[0], false), P(bar(-.7, -.28, .88, .93, -.2, -.14), IRON[0], false), P(bar(-.2, .32, .88, .93, -.02, .04), IRON[0], false), P(bar(.44, .62, .88, 1.02, -.18, .06), WOOD[0], false), P(bar(.5, .56, 1.02, 1.3, -.09, -.03), IRON[1], false)], sx, 0, sz - .3);
-    solids.push(box(sx - 1.2, sx + 1.2, sz - .7, sz + .1, 0, .9), ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, c]) => circle(sx + a * 1.45, sz + c * .95, .12, 0, 2.5, kit.hide))); shade.box(sx - 1.9, sx + 1.9, sz - 1.4, sz + 1.4, 2.5, 2.7);
-    for (const [x, z, t] of [[x0 + 1.9, ROW.z + 2.6, .1], [x0 + 3.6, ROW.z + 2.75, -.08], [x0 + 5.5, ROW.z + 2.6, .05]]) { put(M.milestone(), x, 0, z, t, 1, { small: true }); solids.push(circle(x, z, .34, 0, 1.2)); shade.box(x - .4, x + .4, z - .14, z + .14, 0, 1.2); } }
+  { const { x1, w, half, rise } = ROW, turn = LAID.turn, there = { at: GM }, zl = GLINE.z, e = x1 + .42, slab3 = (x, z, wide, deep, y0, y1, more) => { const p = ground3(x, z); solids.push(turned(p.x, p.z, wide, deep, turn, y0, y1, more)); }, dark = (x, z, r, h) => { const p = ground3(x, z); shade.round(p.x, p.z, r, 0, h); };
+    b.add(flatTop([-4, 4, -3.5, 1.5], .012, 3.2), mat.pale, { ...there, light: 'sun' }); b.add(flatTop([-4.16, 4.16, -3.66, 1.66], .006, 2), mat.cut, { ...there, tint: '#c9a9b6', light: 'sun' });
+    /* the bed: two steps of sleepers under the four in the middle, and a sill of cut stone under all of it */
+    b.add(block(-x1 - .1, x1 + .1, 0, .04, -half - .1, half + .1, { size: 2, skip: 'y' }), mat.cut, { ...there, tint: '#f6e6da' });
+    for (const [k, n] of [[1, 2], [2, 1]]) b.add(block(-w * n, w * n, rise * (k - 1) + .02, rise * k, -half + .02, half - .02, { size: 1.5, skip: 'y' }), mat.plank, { ...there, tint: '#f3dcc6', line: true });
+    put([P(bar(-e - .1, -e + .1, 0, 3.1, zl - .22, zl - .02, 'y'), WOOD[1]), P(bar(e - .1, e + .1, 0, 3.1, zl - .22, zl - .02, 'y'), WOOD[1]), P(bar(-e - .35, e + .35, 3.02, 3.22, zl - .16, zl + .06), WOOD[0]), P(strut([-e, 2.2, zl - .12], [-e + .85, 3.05, zl - .12], .1), WOOD[0], false), P(strut([e, 2.2, zl - .12], [e - .85, 3.05, zl - .12], .1), WOOD[0], false)], LAID.x, 0, LAID.z, turn);
+    for (const s of [-1, 1]) { const p = ground3(s * e, zl - .12); solids.push(circle(p.x, p.z, .15, 0, 3, kit.hide)); shade.round(p.x, p.z, .14, 0, 3); } { const p = ground3(-e, zl), c = ground3(e, zl); shade.beam([p.x, 3.1, p.z], [c.x, 3.1, c.z], .22); }
+    slab3(0, 0, x1 * 2 + .1, half * 2 + .1, 0, .7, { cam: false }); dark(0, 0, .95, .6); dark(1.6, 0, .8, .4); dark(-1.6, 0, .8, .4);
+    const marks = []; for (const letter of ['a', 'b']) { const [hx, hz, s] = HEAPS[letter]; for (const at of LIE) { const m = inHeap(letter, at); b.add(SMALL[letter].cut.s, mat.block, { at: m, tint: STONE[letter], line: true }); for (const p of SMALL[letter].marks) marks.push({ ...p, s: placed(p.s, m) }); } slab3(hx + s * .6, hz + .6, 2.3, 2.3, 0, 1.1); dark(hx + s * .6, hz + .6, 1.1, 1); }
+    LS.part(192).fill(marks);
+    /* her bench under a roof, a stone in work on it, the chisels, and three milestones she has finished */
+    const B = ground3(-5.4, -6.4); put(M.shelter(3.4, 2.4, 2.6), B.x, 0, B.z, turn); put([P(bar(-1.25, 1.25, .74, .88, -.45, .45), WOOD[1]), P(bar(-1.12, -.94, 0, .74, -.38, .38, 'y'), WOOD[0], false), P(bar(.94, 1.12, 0, .74, -.38, .38, 'y'), WOOD[0], false), P(bar(-.95, -.15, .88, 1.3, -.3, .3), '#fff6e2', true, 'block'), P(bar(.1, .6, .88, .93, -.2, -.14), IRON[0], false), P(bar(.2, .74, .88, .93, -.02, .04), IRON[0], false), P(bar(.84, 1.06, .88, 1.04, -.12, .14), WOOD[0], false), P(bar(.92, .98, 1.04, 1.36, -.02, .04), IRON[1], false)], B.x, 0, B.z, turn);
+    slab3(-5.4, -6.4, 2.5, .95, 0, 1); for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = ground3(-5.4 + a * 1.55, -6.4 + c * 1.05); solids.push(circle(p.x, p.z, .13, 0, 2.6, kit.hide)); } dark(-5.4, -6.4, 2, 2.6);
+    for (const [x, z, t] of [[41.6, -4.7, .07], [42.7, -4.6, -.06], [43.8, -4.72, .1]]) { put(M.milestone(), x, 0, z, t, 1, { small: true }); solids.push(circle(x, z, .34, 0, 1.2)); shade.box(x - .4, x + .4, z - .14, z + .14, 0, 1.2); } }
 
   /* ---------- Where things are ---------- */
-  const SLAB = { x: 34.2, z: -12.6, y: 0, face: Math.atan2(-1.7, -4.9), beside: { x: 22.6, z: 0 } }, W_ = -Math.PI / 2, towards = (x, z, tx, tz) => Math.atan2(tx - x, tz - z);
-  paved([SLAB.x - 4.4, SLAB.x + 2.9, SLAB.z - 6, SLAB.z + 4.2], 0, 'pale');
+  const SLAB = { x: 35.6, z: -14.6, y: 0, face: 190.3 * DEG, beside: { x: 22.6, z: 0 } }, W_ = -Math.PI / 2, towards = (x, z, tx, tz) => Math.atan2(tx - x, tz - z), ahead = LAID.turn, on = (x, z, yaw) => ({ ...ground3(x, z), yaw });
+  paved([SLAB.x - 5.2, SLAB.x + 2.9, SLAB.z - 4.6, SLAB.z + 1.4], 0, 'pale');
   const points = {
-    edge: { x: BANK + 1.3, y: 0, z: 0, yaw: W_ }, board: { x: 32.6, y: 0, z: -17.1, yaw: towards(32.6, -17.1, SLAB.x, SLAB.z) }, lever: { x: LEVER.x, y: 1.2, z: LEVER.z },
-    heapA: { x: ROW.x1 - .5, y: 0, z: ROW.z - 2.5, yaw: Math.PI }, heapB: { x: gEast(5) - 1.2, y: 0, z: ROW.z - 2.2, yaw: Math.PI }, layA: { x: ROW.x1 - .5, y: 0, z: ROW.z - 1.5, yaw: 0 }, signS: { x: ROW.x1 - 3, y: .5, z: GLINE.z },
+    edge: { x: BANK + 1.3, y: 0, z: 0, yaw: W_ }, board: { x: 34.9, y: 0, z: -17.2, yaw: towards(34.9, -17.2, SLAB.x, SLAB.z) }, lever: { x: LEVER.x, y: 1.2, z: LEVER.z },
+    heapA: on(3.1, -2.6, towards(3.1, -2.6, 4.3, -.6) + ahead), heapB: on(-3.1, -2.6, towards(-3.1, -2.6, -4.3, -.6) + ahead), layA: on(1.5, -1.9, ahead), signS: { ...ground3(0, GLINE.z, .5) },
     pier: { x: (PIER[0] + PIER[1]) / 2, y: 0, z: 0, yaw: W_ }, far: { x: FAR - 1.4, y: 0, z: 0, yaw: W_ },
-    granny: { ravine: { x: BANK + 2.2, y: 0, z: 1.5, yaw: W_ }, ground: { x: ROW.x1 - 1.9, y: 0, z: ROW.z - 2.5, yaw: 0 }, board: { x: 31, y: 0, z: -14.6, yaw: towards(31, -14.6, 33, -17) }, far: { x: FAR - 2.2, y: 0, z: -1.6, yaw: Math.PI / 2 } },
-    despo: { ravine: { x: BANK + 1.6, y: 0, z: -2.3, yaw: towards(BANK + 1.6, -2.3, 33, 0) }, ground: { x: gEast(5) - .2, y: 0, z: ROW.z - 1.7, yaw: towards(gEast(5) - .2, ROW.z - 1.7, ROW.x1 - 3, ROW.z) }, board: { x: 36.4, y: 0, z: -15.6, yaw: towards(36.4, -15.6, 33, -17) }, far: { x: FAR - 1.8, y: 0, z: 1.7, yaw: Math.PI / 2 } },
+    granny: { ravine: { x: BANK + 2.2, y: 0, z: 1.5, yaw: W_ }, ground: on(3.5, 1.1, ahead + Math.PI - .5), board: { x: 32.4, y: 0, z: -17.6, yaw: towards(32.4, -17.6, 34.9, -17) }, far: { x: FAR - 2.2, y: 0, z: -1.6, yaw: Math.PI / 2 } },
+    despo: { ravine: { x: BANK + 1.6, y: 0, z: -2.3, yaw: towards(BANK + 1.6, -2.3, 33, 0) }, ground: on(-2.9, -2, towards(-2.9, -2, 1, -2) + ahead), board: { x: 37.6, y: 0, z: -17.4, yaw: towards(37.6, -17.4, 34.9, -17) }, far: { x: FAR - 1.8, y: 0, z: 1.7, yaw: Math.PI / 2 } },
     stavros: { down: { x: mid(2), y: 3 * RISE, z: 0, yaw: Math.PI / 2 }, bank: { x: BANK + 2.6, y: 0, z: -1.2, yaw: W_ }, step: { x: 8.5, y: .2, z: 11, yaw: Math.PI / 2 } }
   };
 
