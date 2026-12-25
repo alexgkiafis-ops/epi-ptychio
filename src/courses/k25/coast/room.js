@@ -266,12 +266,12 @@ export async function createRoom(game) {
   /* Where a wire is tied to a house instead: the mast of the office, and a corner of two roofs on its way to the road. */
   const HOOKS = { t0: [39, OFFICE.y1 + 5.6, (OFFICE.z0 + OFFICE.z1) / 2], t2: [29, roofAt(29, -11.6) + .2, -11.9], t3: [24, roofAt(24, -18) + .2, -18.2] };
   /** Where the two wires are tied to a pole (s: −1, 1), or its middle (0). */
-  const tie = (name, s = 0) => { if (HOOKS[name]) return HOOKS[name]; const [x, z, y = G, turn = 0] = POLES[name]; return [x + Math.sin(turn) * .65 * s, y + TOP, z + Math.cos(turn) * .65 * s]; };
+  const tie = (name, s = 0) => { if (HOOKS[name]) return HOOKS[name]; const [x, z, y = G, turn = 0] = POLES[name]; return [x + Math.sin(turn) * .65 * s, y + (name === 'n1' ? 5.9 : TOP), z + Math.cos(turn) * .65 * s]; };
   /* Nothing lies on the floor of a machine that is no part of it, and in a drawing a shadow is a line like the others: a pole that would throw one there throws none, and
      neither does one that stands at the water. */
   const reads = (x, z) => Object.values(ROUNDS).some(p => { let odd = false; p.forEach(([a, b], i) => { const [c, d] = p[(i + 1) % p.length]; if (b > z !== d > z && x < a + (c - a) * (z - b) / (d - b)) odd = !odd; }); return odd; }), falls = (x, z, long) => x > WEST && !Array.from({ length: 24 }, (_, i) => x + i / 23 * long).some(a => reads(a, z - .3) || reads(a, z) || reads(a, z + .3));
   await rest();
-  for (const [name, [x, z, y = G, turn = 0]] of Object.entries(POLES)) { if (name === 'n1') { const m = pose(x, y, z); for (const p of T.pole(turn)) slimAcross.add(p.s, mat[p.m === 'sheet' ? 'thinSheet' : 'thin'], { at: m, tint: p.tint, line: p.line, lit: p.lit }); } else thinly(T.pole(turn), x, y, z); solids.push(circle(x, z, .12, y, y + T.POLE, hide)); if (y === G && falls(x, z, 6.9)) casts.push({ box: [x - .1, x + .1, z - .12, z + .12], h: 4.5 }); }
+  for (const [name, [x, z, y = G, turn = 0]] of Object.entries(POLES)) { if (name === 'n1') { const m = pose(x, y, z, 0, 6 / T.POLE); for (const p of T.pole(turn)) slimAcross.add(p.s, mat[p.m === 'sheet' ? 'thinSheet' : 'thin'], { at: m, tint: p.tint, line: p.line, lit: p.lit }); } else thinly(T.pole(turn), x, y, z); solids.push(circle(x, z, .12, y, y + T.POLE, hide)); if (y === G && falls(x, z, 6.9)) casts.push({ box: [x - .1, x + .1, z - .12, z + .12], h: 4.5 }); }
   /** A wire hangs between two points: n pieces of line. */
   const hang = (a, c, sag = .5, n = 6) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (c[2] - a[2]) * t]; });
   const span = (p, q, sag) => wires.push(hang(typeof p === 'string' ? tie(p) : p, typeof q === 'string' ? tie(q) : q, sag));

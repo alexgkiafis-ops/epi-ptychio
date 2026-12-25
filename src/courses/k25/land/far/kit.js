@@ -120,14 +120,14 @@ export function hedge(p, pts, { h = 2, wide = 2.6, tint = K.hedge, step = 11, se
   const l = along(pts, step), e = edges(l, wide), top = l.map(([x, z], i) => [x, ground(x, z) + h * (.65 + .7 * hash(i + seed, Math.round(x + z))), z]), g = ([x, z]) => [x, ground(x, z) - .3, z];
   for (let i = 0; i + 1 < l.length; i++) { p.quad(top[i], top[i + 1], g(e[i + 1][0]), g(e[i][0]), tint); p.quad(top[i + 1], top[i], g(e[i][1]), g(e[i + 1][1]), tint); }
 }
-export function rows(p, poly, { dir = 0, gap = 5, h = 1.5, wide = 1.8, every = 0, tint = K.vine, seed = 1 } = {}) {
+export function rows(p, poly, { dir = 0, gap = 5, h = 1.5, wide = 1.8, every = 0, rooted = false, tint = K.vine, seed = 1 } = {}) {
   const { f, r } = way(dir), dots = poly.map(([x, z]) => [x * f[0] + z * f[1], x * r[0] + z * r[1]]), a0 = Math.min(...dots.map(d => d[0])) - 1, a1 = Math.max(...dots.map(d => d[0])) + 1, b0 = Math.min(...dots.map(d => d[1])), b1 = Math.max(...dots.map(d => d[1])), at = (a, b) => [f[0] * a + r[0] * b, f[1] * a + r[1] * b];
   let n = 0;
   for (let b = b0 + gap / 2; b < b1; b += gap) for (const [s, t] of spans(at(a0, b), at(a1, b), poly)) {
     const from = lerp(a0, a1, s), to = lerp(a0, a1, t);
     if (!every) { hedge(p, [at(from, b), at(to, b)], { h, wide, tint, step: 22, seed: seed + n++ }); continue; }
     for (let a = from + every / 2; a < to; a += every) {
-      const k = hash(n++, seed), [x, z] = at(a + (k - .5) * every * .2, b), y = ground(x, z), w = wide / 2 * (.85 + k * .3), u = h * (.85 + k * .3), t = k * 1.5, ring = (r, v) => [0, 1, 2, 3].map(i => [x + Math.cos(t - i * Math.PI / 2) * r, y + v, z + Math.sin(t - i * Math.PI / 2) * r]), low = ring(w * .8, u * .18), mid = ring(w, u * .55), o = [x, y + u, z];
+      const k = hash(n++, seed), [x, z] = at(a + (k - .5) * every * .2, b), y = ground(x, z), w = wide / 2 * (.85 + k * .3), u = h * (.85 + k * .3), t = k * 1.5, ring = (r, v) => [0, 1, 2, 3].map(i => [x + Math.cos(t - i * Math.PI / 2) * r, y + v, z + Math.sin(t - i * Math.PI / 2) * r]), low = rooted ? ring(w * .28, -.2) : ring(w * .8, u * .18), mid = ring(w, u * .55), o = [x, y + u, z];
       for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; p.quad(low[i], low[j], mid[j], mid[i], tint).tri(o, mid[i], mid[j], tint); }
     }
   }

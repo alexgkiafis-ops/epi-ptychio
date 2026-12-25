@@ -13,6 +13,8 @@ import * as folk from './folk.js';
 
 const TAU = Math.PI * 2, WOOD = '#5b3f3a', RIM = '#74503f', SOIL = '#bd9463', LUSH = ['#9fa650', '#a9ab56', '#93a04f', '#b7ae5a'];
 const clamp = t => Math.max(0, Math.min(1, t)), soft = t => { t = clamp(t); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
+/* Both walks see the face of the wheel. The trestles and the trough turn with the axle. */
+const yaw = -.94;
 export const WHEEL = { x: 126, z: -98, r: 12, get y() { return ground(126, -98) + 10.6; } };
 export const WAIT = [[-160, 84, 2.5], [-196, 94, 2.9], [-236, 44, 2.2], [-292, 30, 2.7]], HOME = [[-250, 114, 2.4], [-266, 117, 2.7], [-282, 120, 2.3], [-300, 122, 2.6]];
 
@@ -36,14 +38,18 @@ export function build(kit, p) {
   p.quad([79.6, .99, -62], [79.6, .99, -40], [106, .99, -40], [106, .99, -62], K.meadow, { grain: 14 }).quad([79.6, 1, -54.4], [79.6, -1.6, -54.4], [79.6, -1.6, -45.6], [79.6, 1, -45.6], K.wall);
   p.quad([79.6, 1.12, -52.4], [79.6, 1.12, -47], [92.4, 1.24, -62], [88.4, 1.24, -67], K.stream).quad([79.5, 1.12, -52.4], [79.5, -.2, -52.6], [79.5, -.2, -46.8], [79.5, 1.12, -47], '#c4c4e2');
   kit.stream(p, [[78, -50], [90, -66], [102, -90], [120, -98], [134, -99], [147, -108], [149, -138], [130, -186], [116, -250], [100, -330], [96, -430]], { wide: t => 9 - 5 * t });   /* it comes down from the north, through the flat land: that is why there is a wheel */
-  for (const s of [-1, 1]) { for (const d of [-1, 1]) kit.beam(p, [x + d * 7, ground(x, z) - 1, z + s * 3.6], [x, y + .4, z + s * 2.5], .75, K.stoneDark); kit.beam(p, [x - 4.6, ground(x, z) + 3.4, z + s * 3.2], [x + 4.6, ground(x, z) + 3.4, z + s * 3.2], .4, WOOD); }
-  const from = [x + 11, z - 5], way = kit.viaduct(p, from, [x + 88, z - 9], { deck: top, spans: 7, wide: 2.2, pier: 2.4 }), end = way.at(1);
+  const q = (a, h, b) => [x + a * Math.cos(yaw) + b * Math.sin(yaw), h, z - a * Math.sin(yaw) + b * Math.cos(yaw)];
+  for (const s of [-1, 1]) {
+    for (const d of [-1, 1]) kit.beam(p, q(d * 7, ground(x, z) - 1, s * 3.6), q(0, y + .4, s * 2.5), .85, K.stoneDark);
+    kit.beam(p, q(-4.6, y - 7.2, s * 3.2), q(4.6, y - 7.2, s * 3.2), .58, WOOD);
+  }
+  const [a, , b] = q(11, top, -4.4), from = [a, b], way = kit.viaduct(p, from, [x + 88, z - 9], { deck: top, spans: 7, wide: 2.2, pier: 2.4 }), end = way.at(1);
   p.quad([from[0], top + 1.1, from[1] + .9], [end.x, top + 1.1, end.z + .9], [end.x, top + 1.1, end.z - .9], [from[0], top + 1.1, from[1] - .9], K.stream);
-  p.add([{ s: kit.box(-2, 12, top - .2, top + 1, -5.8, -3, 'y'), tint: WOOD }], x, 0, z); kit.beam(p, [x + 2, ground(x, z) - 1, z - 4.4], [x + 2, top, z - 4.4], .4, WOOD);   /* the trough into which it pours */
+  p.add([{ s: kit.box(-2, 12, top - .2, top + 1, -5.8, -3, 'y'), tint: WOOD }], x, 0, z, yaw); kit.beam(p, q(2, ground(x, z) - 1, -4.4), q(2, top, -4.4), .7, WOOD);   /* the trough into which it pours */
   kit.house(p, 148, -86, { w: 10, d: 7, h: 6.4, face: 330, walls: K.stone, top: K.tile[1], lit: 2, seed: 3 });
   kit.fields(p, [[100, -110], [138, -116], [124, -178], [100, -178]], { cols: 2, rows: 2, seed: 8, tints: LUSH, h: 2.2 }); kit.fields(p, [[156, -116], [186, -114], [194, -172], [142, -178]], { cols: 2, rows: 2, seed: 5, tints: LUSH, h: 2.2 });
   kit.fields(p, [[118, -34], [172, -24], [182, -72], [130, -78]], { cols: 3, rows: 2, seed: 4, tints: LUSH });
-  kit.rows(p, [[95.4, -58], [98.6, -58], [98.6, -124], [95.4, -124]], { dir: 0, gap: 3.2, every: 7.5, h: 9, wide: 4.2, tint: K.pine[1], seed: 4 });   /* where the wheat ends: poplars against the wind */
+  kit.rows(p, [[95.4, -58], [98.6, -58], [98.6, -124], [95.4, -124]], { dir: 0, gap: 3.2, every: 7.5, rooted: true, h: 9, wide: 4.2, tint: K.pine[1], seed: 4 });   /* where the wheat ends: poplars against the wind */
   kit.drape(p, [[202, -96], [232, -92], [240, -140], [206, -146]], LUSH[2]); kit.rows(p, [[202, -96], [232, -92], [240, -140], [206, -146]], { dir: 0, gap: 8, every: 9, h: 5, wide: 6, tint: K.olive, seed: 3 });
   /* The woods lie in the two gullies of the near side and leave the summit and the back between them bare. */
   const pine = slope([320, -235], Math.PI / 4);
@@ -104,12 +110,12 @@ export function live(kit, { mesh, tick }) {
     const c = (a, d, o) => [Math.cos(a) * d, Math.sin(a) * d, o], n = 16, w = 1.5;
     for (let i = 0; i < n; i++) {
       const a = i / n * TAU, b = (i + 1) / n * TAU;
-      for (const o of [-w, w]) { p.quad(c(a, r * .92, o), c(a, r, o), c(b, r, o), c(b, r * .92, o), RIM).quad(c(a, r * .7, o), c(a, r * .76, o), c(b, r * .76, o), c(b, r * .7, o), WOOD); if (i % 2 === 0) { const s = .22, k = [Math.sin(a) * s, -Math.cos(a) * s], v = (d, m) => [Math.cos(a) * d + k[0] * m, Math.sin(a) * d + k[1] * m, o - .1]; p.quad(v(.3, 1), v(r * .93, 1), v(r * .93, -1), v(.3, -1), WOOD); } }
+      for (const o of [-w, w]) { p.quad(c(a, r * .92, o), c(a, r, o), c(b, r, o), c(b, r * .92, o), RIM).quad(c(a, r * .7, o), c(a, r * .76, o), c(b, r * .76, o), c(b, r * .7, o), WOOD); if (i % 2 === 0) { const s = .45, k = [Math.sin(a) * s, -Math.cos(a) * s], v = (d, m) => [Math.cos(a) * d + k[0] * m, Math.sin(a) * d + k[1] * m, o]; p.quad(v(.3, 1), v(r * .93, 1), v(r * .93, -1), v(.3, -1), WOOD); } }
       p.quad(c(a, r * .76, -w), c(a, r * 1.04, -w), c(a, r * 1.04, w), c(a, r * .76, w), RIM).quad(c(a, r * .76, w), c(a, r * 1.04, w), c(a, r * 1.04, -w), c(a, r * .76, -w), WOOD);
     }
     p.add([{ s: kit.box(-.8, .8, -.8, .8, -2.6, 2.6), tint: WOOD }]);
   });
-  put(wheel, x, y, z);
+  wheel.rotation.order = 'YXZ'; put(wheel, x, y, z, yaw);
 
   const fleet = WAIT.map(() => mesh('boat', p => boat(kit, p, 0, 0, 0)));   /* one shape, four times: only while they are under way */
   const lie = [WAIT, HOME].map((l, i) => mesh(i ? 'boats home' : 'boats out', p => l.forEach(q => boat(kit, p, ...q))));   /* as long as they lie still all four are one thing to draw */

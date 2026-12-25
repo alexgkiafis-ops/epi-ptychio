@@ -26,19 +26,28 @@ function round(p, x, y, z, rings, n, tint) {
 function hand(p, [x, y, z], a, from, to, w, tint) { const { r } = CLOCK, s = Math.sin(a) * r, c = Math.cos(a) * r, v = (d, e) => [x + s * d + c * e, y + c * d - s * e, z]; p.quad(v(from, -w), v(from, w), v(to, w), v(to, -w), tint, { light: false }); }
 
 function tower(p, { K, C, ground, house }) {
-  const { x, z, front, up, r } = CLOCK, y = ground(x, z), wall = K.lime, m = 20, q = (a, d, g) => [x + Math.sin(a) * d, y + up + Math.cos(a) * d, front + g];
+  const { x, z, front, up, r } = CLOCK, y = ground(x, z), wall = K.lime, m = 16, q = (a, d, g) => [x + Math.sin(a) * d, y + up + Math.cos(a) * d, front + g];
   house(p, x, z, { w: 28, d: 14, h: 9, roof: 'gable', lit: 3, seed: 3, pane: 2.6 });
   taper(p, x, z, y - 2, y + 22, [6.9, 6.1], [6.3, 5.6], wall); taper(p, x, z, y + 22, y + 23.2, [7.2, 6.4], [7.8, 6.9], K.stone);
-  taper(p, x, z, y + 23.2, y + 39, [7.4, 6.6], [7.4, 6.6], wall); taper(p, x, z, y + 39, y + 40, [8.2, 7.4], [8.2, 7.4], K.stone);
+  taper(p, x, z, y + 23.2, y + 39, [7.4, 6.6], [7.4, 6.6], wall); taper(p, x, z, y + 39, y + 40, [8.2, 7.4], [8.2, 7.4], K.stone, K.stone);
+  /* Close the projecting ledges. The sky used to show between the shaft and the belfry. */
+  for (const [h, a, b] of [[22, 7.2, 6.4], [39, 8.2, 7.4], [46, 7, 6.4]]) p.quad([x - a, y + h, z - b], [x + a, y + h, z - b], [x + a, y + h, z + b], [x - a, y + h, z + b], K.stone);
   /* the bells hang open over the clock, under a steep roof */
   for (const a of [-1, 1]) for (const b of [-1, 1]) taper(p, x + a * 5.2, z + b * 4.6, y + 40, y + 46, [1.1, 1.1], [1.1, 1.1], wall); taper(p, x, z, y + 41, y + 46, [2.1, 2.1], [.9, .9], C.bronze); taper(p, x, z, y + 46, y + 46.8, [7, 6.4], [7, 6.4], K.stone, C.ink); taper(p, x, z, y + 46.8, y + 56, [6.8, 6.2], [0, 0], K.tile[0]);
   for (const [h, w] of [[8, 1.1], [15, 1.1]]) p.quad([x - w, y + h, z + 6.12], [x + w, y + h, z + 6.12], [x + w, y + h + 3, z + 6.12], [x - w, y + h + 3, z + 6.12], K.glow, { glow: true });
   /* somebody has set a ladder to it: he thinks that it is the clock */
-  for (const s of [-.7, .7]) p.wire([[x + 4.4 + s, y + 8, front + 1.2], [x + 4.4 + s, y + 26.5, front + .9]], { far: 420, tint: '#8a5a4a' }); for (let h = 9.5; h < 26; h += 2.4) p.wire([[x + 3.7, y + h, front + 1], [x + 5.1, y + h, front + 1]], { far: 420, tint: '#8a5a4a' }); p.folk(x + 4.4, front + 1.3, { act: 'climb', y: y + 10, long: 13, yaw: 180, size: 1.8, coat: '#3f6fae', until: 'tower' });
+  /* Even at 360 lines both sides must carry the rungs. All three are in the same plane from the eaves to the face. */
+  const rail = (a, b, low, high) => {
+    const v = (d, h) => [x + 4.4 + d, y + h, front + .7 - (h - 9) * .017];
+    p.quad(v(a, low), v(b, low), v(b, high), v(a, high), '#694033', { light: false });
+  };
+  for (const d of [-1.22, 1.22]) rail(d - .52, d + .52, 9, 26.5);
+  for (let h = 10; h < 26; h += 2.55) rail(-.72, .72, h, h + .96);
+  p.folk(x + 4.4, front + 1.3, { act: 'climb', y: y + 10, long: 13, yaw: 180, size: 1.8, coat: '#3f6fae', until: 'tower' });
   p.folk(x + 9, front + 10, { act: 'wave', yaw: 200, size: 1.7, until: 'tower' }); p.folk(x + 2, front + 13, { yaw: 180, size: 1.7, until: 'tower' });
   const disc = (d, g, tint, o) => { for (let i = 0; i < m; i++) p.tri(q(0, 0, g), q((i + 1) / m * TAU, d, g), q(i / m * TAU, d, g), tint, o); };
   disc(r * 1.12, .1, C.ink, { light: false }); disc(r, .4, '#fff0cf', { glow: true });
-  for (let i = 0; i < 12; i++) hand(p, q(0, 0, .7), i / 12 * TAU, i % 3 ? .84 : .74, .94, i % 3 ? .025 : .05, C.ink);
+  for (let i = 0; i < 12; i += 3) hand(p, q(0, 0, .7), i / 12 * TAU, .74, .94, .08, C.ink);
   hand(p, q(0, 0, .8), (7 + 12 / 60) / 12 * TAU, -.12, .52, .075, C.ink);
 }
 
@@ -61,8 +70,8 @@ export function build(kit, p) {
   const Y = ground(-41, -200);
   kit.drape(p, [[-103, -193], [-24, -190], [-26, -232], [-100, -236]], C.stubble, { grain: 5 });
   p.add([{ s: kit.box(-3.6, 3.6, 1, 5.4, -1.8, 1.8), tint: K.train }, { s: kit.box(-3.9, 1.4, 5.4, 6.1, -2.1, 2.1), tint: K.trainDark }, { s: kit.box(1.4, 3, 5.4, 7.6, -1.2, 1.2), tint: K.trainDark }, { s: kit.box(6, 11.4, 1.2, 3.4, -1.1, 1.1), tint: K.iron }, { s: kit.box(6, 8, 3.4, 5.6, -1.3, 1.3), tint: C.trainDark }, { s: kit.drum(3.4, 7.4, .4, .6, 6, 10.4), tint: K.iron }], -40, Y, -200);
-  for (const [x, r] of [[-42.4, 1], [-37.6, 1], [-32.6, 1.7], [-29.4, 1.1]]) for (const z of [-197.9]) { const q = i => [x + Math.sin(i / 8 * TAU) * r, Y + r + Math.cos(i / 8 * TAU) * r, z]; for (let i = 0; i < 8; i++) p.tri([x, Y + r, z], q(i + 1), q(i), C.gold); }
-  beam(p, STRAW.from, STRAW.to, .62, '#8a5140'); beam(p, [-50, Y, -200], [-50.6, 7.4, -200], .3, K.iron);
+  for (const [x, r] of [[-42.4, 1], [-37.6, 1], [-32.6, 1.7], [-29.4, 1.1]]) { const z = x < -35 ? -198.18 : -198.88, q = i => [x + Math.sin(i / 8 * TAU) * r, Y + r + Math.cos(i / 8 * TAU) * r, z]; for (let i = 0; i < 8; i++) p.tri([x, Y + r, z], q(i + 1), q(i), C.gold); }
+  beam(p, STRAW.from, STRAW.to, .86, '#8a5140'); beam(p, [-50, Y, -200], [-50.6, 8, -200], .58, K.iron);
   round(p, -58, Y - .3, -200, [[0, 5], [3, 5.6], [6.6, 3.2], [8, 0]], 8, C.field);
   for (const [x, z, s] of [[-78, -196, 1], [-96, -204, .9], [-98, -224, .9], [-70, -216, .85], [-84, -222, 1]]) round(p, x, ground(x, z) - .3, z, [[0, 3.4 * s], [2.8 * s, 4 * s], [5.6 * s, 2.5 * s], [7.2 * s, 0]], 8, C.field2);
   kit.wood(p, [[-126, -306], [-92, -302], [-80, -324], [-100, -344], [-134, -330]], { h: 10, step: 11, seed: 5 }); kit.wood(p, [[4, -306], [30, -298], [48, -310], [28, -332], [2, -324]], { h: 11, step: 11, seed: 8 });
@@ -111,7 +120,7 @@ export const minutes = secs => secs < 0 ? 12 : (13 + Math.floor(secs / 60)) % 60
 
 export function live(kit, { mesh, tick }) {
   /* The straw goes up the belt once the mills turn. Until then it lies where it lay at 7:12. */
-  const { from, to } = STRAW, straw = mesh('straw', p => { for (let i = 0; i < 3; i++) { const t = i / 3; round(p, ...from.map((v, k) => lerp(v, to[k], t)), [[.4, 1], [1.7, .7], [2, 0]], 5, kit.C.field); } });
+  const { from, to } = STRAW, straw = mesh('straw', p => { for (let i = 0; i < 3; i++) { const t = i / 3; round(p, ...from.map((v, k) => lerp(v, to[k], t)), [[.22, 1], [1.7, .7], [2, 0]], 5, kit.C.field); } });
   const minute = mesh('minute hand', p => hand(p, [0, 0, 0], 0, -.14, .8, .05, kit.C.ink)), run = to.map((v, k) => v - from[k]);
   minute.position.set(CLOCK.x, kit.ground(CLOCK.x, CLOCK.z) + CLOCK.up, CLOCK.front + .9);
   let last = 0;
