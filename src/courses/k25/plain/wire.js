@@ -9,7 +9,7 @@
 import { parse } from '../../../theory/regex.js';
 import { createRails } from '../land/rails.js';
 import { picture } from '../land/track.js';
-import { july } from './papers.js';
+import { JUN21_1A } from '../sheets/abb.js';
 import { GOAL, keepText } from './play.js';
 import { SHORT, SIGNS, half, may, next, reply, tidy } from './wire-text.js';
 
@@ -128,8 +128,8 @@ export function createWire(ctx) {
     return picture(five.net, [...tall ? [at(24.6, 1.6, -27.4)] : low ? [at(20.6, 1.7, -29.6)] : [at(20, 3.8, -31.5), at(Math.max(36.4, east), 3.8, -31.5), at(20.4, 0, -28.6)], at(24.6, 0, south), at(east, 0, south)], { w, h, y: 1, tilt: tall ? .8 : low ? .7 : .56, free: tall ? { x: .98, low: -.24, high: .5 } : low ? { x: .62, low: -.52, high: .6 } : { x: .95, low: -.58, high: .6 } });
   }, DESKS = [34, 40, 45].map(east => ({ east, view: writes(east) }));
   const deskView = () => (DESKS.find(d => five.box.x1 <= d.east) ?? DESKS.at(-1)).view;
-  /** The drawing of the signal on the right half of the screen, beside the paper that asks for its rule. On a phone the paper has nearly all of it. */
-  const beside = (w, h) => { const { x0, x1, z0, z1 } = room.floors.signalIn, x = (x0 + x1) / 2, z = (z0 + z1) / 2, off = w > h && h > 480 ? 7 : 0; return { from: { x: x - off * -1, y: 17, z: z - 11 }, at: { x: x + off, y: 1, z: z + .6 }, across: 15 }; };
+  /** The drawing of the signal beside the paper, which has the left half of a wide screen and the lower part of a tall one. */
+  const beside = (w, h) => { const { x0, x1, z0, z1 } = room.floors.signalIn, x = (x0 + x1) / 2, z = (z0 + z1) / 2, tall = w <= h, off = tall ? 0 : lies(w, h) ? 13 : 9; return { from: { x: x + off, y: 17.6, z: z - (tall ? 24 : 12.6) }, at: { x: x + off, y: 1, z: z - (tall ? 10 : -.6) }, across: tall ? 16 : 32 }; };
 
   const onPlatform = () => h.z > 5.6 && h.z < 10.6 && h.x > 25.5 && h.x < 54.5;
   return {
@@ -140,7 +140,7 @@ export function createWire(ctx) {
         mark: writing || !r ? begin(toTry()) : what === 'round' ? on ? r.where({ disc: r.net.discs[0].path }) : begin(r) : on ? r.next() : begin(signs().includes(YARD[line].sign) ? toTry() : r) });
     },
     talk: {
-      lena() { if (mem.sent) { exam('lena', july(tidy(mem.board?.text ?? SHORT)), { ...L.LENA_SHEET, award: 'july-1a', seat: 'loop', skills: ['exam-regular-answer'], view: beside }); return; } if (!asked()) { if (near(WHO.lena, P.lena.wire, 2)) asks(); else tell('lena', SAY.call); return; } tell('lena', SAY.again); },
+      lena() { if (mem.sent) { exam('lena', JUN21_1A, { ...L.LENA_SHEET, award: 'june21-1a', seat: 'loop', skills: ['dfa-pattern', 'exam-regular-answer'], view: beside }); return; } if (!asked()) { if (near(WHO.lena, P.lena.wire, 2)) asks(); else tell('lena', SAY.call); return; } tell('lena', SAY.again); },
       granny() { tell('granny', mem.sent ? onPlatform() ? L.IDLE.lena : L.IDLE.toLena : !asked() ? L.IDLE.toWire : writing || near(h, P.telegraph, 5) || all() || mem.known ? L.IDLE.write : L.IDLE.yard); }
     },
     people: () => ({ granny: writing || sending || !mem.sent && near(h, P.telegraph, 4) ? P.granny.wire : line !== null ? ends[line] : 'beside', lena: stays ?? (mem.sent && !sending ? ROUND : P.lena.wire) }),

@@ -34,8 +34,8 @@ export const PLACES = {
 export const OPEN = Object.keys(PLACES);
 
 export const COURSES = {
-  k25: { ...DOORS.k25, first: 'k25', land: 'Ναιόχι', asleep: () => import('../courses/k25/class/eyes.js'), seats: 12, saved: dreams(OPEN), awards: HONOURS, way: ['june-1a', 'sep19-1a', 'july-1a', 'sept-1b', 'sept-1b-no', 'june-2a', 'june-2b', 'june-3', 'sept21-3', 'sept24-3', 'sunset', 'passed'], written: {
-    'june-1a': { exam: '2026-06', points: .15, needs: ['for-every', 'regex-tiles', 'dfa-pattern', 'exam-regular-answer'] }, 'july-1a': { exam: '2020-07', points: 15 / 77.5, needs: ['letter-groups', 'dfa-design', 'dfa-pattern', 'exam-regular-answer'] },
+  k25: { ...DOORS.k25, first: 'k25', land: 'Ναιόχι', asleep: () => import('../courses/k25/class/eyes.js'), seats: 12, saved: dreams(OPEN), awards: HONOURS, way: ['june-1a', 'sep19-1a', 'june21-1a', 'sept-1b', 'june-2a', 'june-2b', 'june-3', 'sept21-3', 'sept24-3', 'sunset', 'passed'], written: {
+    'june-1a': { exam: '2026-06', points: .15, needs: ['for-every', 'regex-tiles', 'dfa-pattern', 'exam-regular-answer'] }, 'june21-1a': { exam: '2021-06-1500', points: .2, needs: ['regex-tiles', 'dfa-design', 'dfa-pattern', 'exam-regular-answer'] },
     'sept-1b': { exam: '2025-09', points: .1, needs: ['reverse-word', 'new-definition', 'unknown-automaton', 'rewire-arrows', 'exam-regular-property'] }, 'sept-1b-no': { exam: '2019-09', points: .15, needs: ['looks-like-counting', 'pumping-choose-word', 'pumping-choose-i', 'pumping-write-proof'] }
   } }
 };

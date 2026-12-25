@@ -77,6 +77,10 @@
 .exam-sheet .why{font-size:1.15rem;font-weight:500;line-height:1.38;text-wrap:pretty}
 .exam-sheet .why.on{padding:.4rem .8rem .5rem;background:rgba(255,248,226,.85);border-left:.3rem solid #b23a2a;animation:exam-in .3s}
 .exam-sheet .why:not(.on){display:none}
+.exam-sheet .why.good{border-left-color:#2f7a3c}
+/* E, and nothing is chosen: here are the keys that do. */
+.exam-sheet .which kbd{animation:exam-which .5s}
+@keyframes exam-which{30%,70%{background:#b23a2a;color:#fff;transform:scale(1.25)}}
 .exam-sheet .now{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35rem 1rem;min-height:3.1rem;opacity:.45;transition:opacity .15s}
 .exam-sheet.live .now{opacity:1}
 .exam-sheet .now>b{font-size:1.28rem;font-weight:700;line-height:1.25;text-wrap:balance}

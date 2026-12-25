@@ -20,6 +20,8 @@
    below, E shows that first. Every explanation is in «Τι ειπώθηκε» too (ui.wrote).
    Whoever leaves in the middle finds what he has written: { page, start, finals, moves, tries, clean } is in game.mem.papers under the id of the sheet.
    The same mistake gets more help each time: a word that goes wrong and why, then the rule in other words, then the circle itself (help in the sheet).
+   A SHEET THAT `finds` its circles, as an exam wants it (sheets/abb.js): only the start is there. He is asked for one arrow after the other, does it change anything for what comes next, and answers with a
+   circle that is there or with the empty place beside them. A new circle comes with its name, with what it remembers and, where a word may end, with its second ring; one that is not needed is told so.
    The sheet has the left half of a wide screen and the lower part of a tall one. The camera is yours (game.frame): the floor belongs
    in what is left. It takes E and Q and keeps messages waiting by itself. No press counts in the first moment after a question appears.
 
@@ -30,29 +32,31 @@ import { flat, tells } from './flat.js';
 import { maths } from './maths.js';
 
 const GUARD = .55;   /* seconds a question stands there before it can be answered: nobody answers what he has not seen */
-const TICK = .03, PAGES = 3, BACK = Symbol('back');
+const TICK = .03, BACK = Symbol('back');
 const el = (tag, name, html = '') => { const e = document.createElement(tag); if (name) e.className = name; e.innerHTML = html; return e; };
 /** What the office has printed. Each piece of the line is a box of its own. */
 function printed(sheet) {
-  const cut = sheet.formula.findIndex(([id]) => id === sheet.over), span = ([id, t]) => `<span${id ? ` data-id="${id}"` : ''}>${maths(t).replace(/^ | $/g, '&nbsp;')}</span>${id === 'bar' ? '<wbr>' : ''}`;
+  const cut = sheet.over ? sheet.formula.findIndex(([id]) => id === sheet.over) : sheet.formula.length, span = ([id, t]) => `<span${id ? ` data-id="${id}"` : ''}>${maths(t).replace(/^ | $/g, '&nbsp;')}</span>${id === 'bar' ? '<wbr>' : ''}`;
   return `<i class="crease"></i>
     <header><span>${sheet.head}</span><b>${sheet.title}</b><span>${sheet.points}</span><i class="stamp">${sheet.stamp}</i></header>
-    <div class="words"><p class="given">${sheet.given}</p><p class="formula">${sheet.formula.slice(0, cut).map(span).join('')}<span class="tail">${sheet.formula.slice(cut).map(span).join('')}<i class="plaque">${maths(sheet.plaque)}</i></span></p>
-      <p class="asks" hidden>${sheet.asks.map(([id, t]) => id ? `<u>${t}</u>` : t).join('')}</p><ul class="notes"></ul></div>`;
+    <div class="words"><p class="given">${sheet.given}</p><p class="formula">${sheet.formula.slice(0, cut).map(span).join('')}${sheet.over ? `<span class="tail">${sheet.formula.slice(cut).map(span).join('')}<i class="plaque">${maths(sheet.plaque)}</i></span>` : ''}</p>
+      <p class="asks" hidden>${sheet.asks.map(([id, t]) => id ? `<u data-id="${id}">${maths(t)}</u>` : maths(t)).join('')}</p><ul class="notes"></ul></div>`;
 }
 /** A note in pencil: the sign, and what it says. */
 const noted = ([sign, words], look = '') => el('li', look, `<b>${maths(sign)}</b><span>${maths(words)}</span>`);
 
 export function createExam(game, sheet, machine, { floor = null, light = () => {} } = {}) {
-  const root = document.getElementById('ui'), M = flat(machine, { names: sheet.names }), name = id => M.states.find(q => q.id === id).name;
+  const root = document.getElementById('ui'), M = flat(machine, { names: sheet.names }), name = id => M.states.find(q => q.id === id).name, { finds } = sheet, PAGES = sheet.over ? 3 : 1;
   /* reads: the sheet of the village (coast/village.css) hides the questions of every sheet without this name. */
   const element = el('section', 'exam-sheet reads', `${printed(sheet)}<i class="below" aria-hidden="true"></i>
     <p class="yes" hidden>${sheet.answer}</p>
     <div class="plan"><p class="run" hidden></p></div>
     <div class="do"><p class="why"></p><div class="now"><b></b><p class="term" hidden></p><span></span><button type="button" class="back" tabindex="-1" hidden><kbd>Q</kbd><i></i><b>πίσω</b></button></div></div>`);
   element.dataset.phase = 'read'; element.classList.toggle('walks', !!floor); element.setAttribute('role', 'group'); element.setAttribute('aria-label', `${sheet.title}, ${sheet.head}`);
+  /* Whoever finds them: M.states is the order in which they come. While the i-th arrow is asked for he sees so many of them, the empty place too. */
+  const met = i => 2 + Math.max(0, ...finds.slice(0, i).map(([from, l]) => M.states.findIndex(q => q.id === M.moves.find(m => m[0] === from && m[1] === l)[2])));
   const $ = q => element.querySelector(q), words = $('.words'), notes = $('.notes'), why = $('.why'), row = $('.do .now'), [asks, term, does, turns] = row.children, run = $('.run');
-  const drawing = createDrawing({ states: M.states, alphabet: M.alphabet, may: [...M.may, ...sheet.blank.flatMap(([from]) => M.states.map(q => [from, q.id]))], pad: .35 });
+  const drawing = createDrawing({ states: M.states, alphabet: M.alphabet, may: [...M.may, ...finds ? finds.flatMap(([from], i) => M.states.slice(0, met(i)).map(q => [from, q.id])) : sheet.blank.flatMap(([from]) => M.states.map(q => [from, q.id]))], pad: .35, tall: sheet.tall });
   drawing.el.setAttribute('aria-label', 'Το αυτόματο που γράφεις'); $('.plan').prepend(drawing.el);
 
   /* What stands on the sheet, how often he was wrong at each question, and at which his first try was right. What was wrong is taken off again, so only what is right is kept. */
@@ -71,34 +75,39 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
     if (t.start === M.start) mine.start = t.start;
     mine.finals = M.finals.filter(q => t.finals?.includes(q)); mine.moves = M.moves.filter(m => t.moves?.some?.(o => o.join() === m.join()));
   }
-  const draw = (more = []) => drawing.set({ ...mine, moves: [...mine.moves, ...more] });
+  /* The circles that are there, all of them or those he has found, and the empty place for the next one. */
+  const there = q => !finds || q === M.start || mine.moves.some(m => m[2] === q), place = () => finds ? M.states.find(q => !there(q.id))?.id ?? null : null, seen = () => M.states.map(q => q.id).filter(q => there(q) || q === place());
+  const put = o => drawing.set({ ...finds && { circles: M.states.map(q => q.id).filter(there), place: place() }, ...o, finals: finds ? M.finals.filter(there) : o.finals });
+  const draw = (more = []) => put({ ...mine, moves: [...mine.moves, ...more] });
   const sound = (n, o) => game.sound(n, o), touch = () => root.dataset.hands === 'touch', written = new Set(), told = text => { if (written.has(text)) return; written.add(text); game.ui?.wrote?.({ who: 'Χαρτί', text }); };
   let s = null, goal = null, ask = null, live = false, back = false, got, gone = false;   /* ask: what is being asked: 'next', 'beat' or 'circle'. live: it may be answered. back: there is something to turn back to */
-  const say = (text, bad = false) => { why.innerHTML = maths(text ?? ''); why.className = `why${text ? ' on' : ''}${bad ? ' bad' : ''}`; };
+  const say = (text, look = '') => { why.innerHTML = maths(text ?? ''); why.className = `why${text ? ' on' : ''} ${look}`; };
   const phase = to => { element.dataset.phase = to; more(); };
   /** Is there more to read below the edge? The arrow at the edge says so, and E brings it up. */
   const under = () => element.dataset.phase === 'read' && words.scrollHeight - words.clientHeight - words.scrollTop > 8, more = () => element.classList.toggle('more', under());
   words.addEventListener('scroll', more, { passive: true });
 
   /* ----- a question, and whoever may answer it: a key, a finger, or the feet on the floor ----- */
-  let over = null;
-  const ring = first => { element.classList.toggle('nobody', !!floor && !first); drawing.pick({ first }).then(id => { if (id && live) got = id; }); };
+  let over = null, aims = false;   /* aims: without a floor, he has moved the ring or his mouse to a circle. Before that E chooses nothing */
+  const ring = first => { element.classList.toggle('nobody', floor ? !first : !aims); drawing.pick({ among: seen(), first }).then(id => { if (id && live) got = id; }); };
+  const aim = () => { if (aims || floor || ask !== 'circle') return false; aims = true; element.classList.remove('nobody'); return true; };
+  element.addEventListener('pointerover', e => { if (e.pointerType === 'mouse' && e.target.closest('.dw-can')) aim(); });
   function look() { const now = floor.over ?? null; if (now !== over) { over = now; ring(over); if (over) sound('tick'); } }
   /** A button with the key that does the same: a click is a tap, and never a swipe that began there. */
   const key = label => { const b = el('button', '', `<kbd>E</kbd><b>${maths(label)}</b>`); b.type = 'button'; b.tabIndex = -1; b.onclick = e => { e.stopPropagation(); enter(); }; return b; };
   /** goals: [with the feet, with a finger, with the keys]. choice: a button with this on it instead of circles. what: what the exam calls the circle that is asked for. */
-  async function hear(kind, caption, goals, { choice = null, what = '', turn = true } = {}) {
-    ask = kind; live = false; got = undefined; back = turn;
+  async function hear(kind, caption, goals, { choice = null, what = '', turn = true, first } = {}) {
+    ask = kind; live = aims = false; got = undefined; back = turn;
     element.dataset.ask = kind; element.classList.remove('live');
     asks.innerHTML = maths(caption ?? ''); term.hidden = !what; term.innerHTML = maths(what); turns.hidden = !turn;
     does.replaceChildren(...kind === 'circle' ? [el('small', '', floor ? '<kbd>E</kbd> στον κύκλο που στέκεσαι' : '<kbd>A</kbd><kbd>D</kbd> άλλος κύκλος <kbd>E</kbd> αυτός')] : []);
     if (choice) does.append(key(choice));
-    const aim = () => { goal = goals[touch() ? 1 : floor ? 0 : 2]; };
-    aim(); more();
+    const says = () => { goal = goals[touch() ? 1 : floor ? 0 : 2]; };
+    says(); more();
     await s.wait(kind === 'next' ? GUARD * .6 : GUARD);
     live = true; element.classList.add('live');
-    if (kind === 'circle') { over = floor ? floor.over ?? null : null; ring(floor ? over : undefined); }
-    while (got === undefined) { if (floor && ask === 'circle') look(); aim(); await s.wait(TICK); }
+    if (kind === 'circle') { over = floor ? floor.over ?? null : null; ring(floor ? over : first); }
+    while (got === undefined) { if (floor && ask === 'circle') look(); says(); await s.wait(TICK); }
     ask = null; live = back = false; drawing.cancel(); delete element.dataset.ask; element.classList.remove('live', 'nobody');
     return got;
   }
@@ -128,10 +137,11 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
     if (busy()) return false;
     if (!live) return;
     if (ask === 'beat') got = true; else if (ask === 'next') onward();
-    else if (!floor) drawing.choose(); else if (over) got = over; else say('Στάσου πάνω σε έναν κύκλο και μετά πάτα E.');
+    else if (!floor) { if (aims) drawing.choose(); else { does.classList.remove('which'); void does.offsetWidth; does.classList.add('which'); } }
+    else if (over) got = over; else say('Στάσου πάνω σε έναν κύκλο και μετά πάτα E.');
   };
   const before = () => { if (busy()) return false; if (live && back) { got = BACK; sound('page'); } };
-  const side = d => () => busy() ? false : void (live && ask === 'circle' && drawing.move(d) && sound('tick'));
+  const side = d => () => busy() ? false : void (live && ask === 'circle' && (aim() || drawing.move(d)) && sound('tick'));
   const keys = { KeyE: enter, Enter: enter, KeyQ: before, ...!floor && { Space: enter, KeyA: side(-1), ArrowLeft: side(-1), KeyD: side(1), ArrowRight: side(1) } };
   /* The .hud stops every touch, and with it the scrolling and the clicks. A click is a tap and never a swipe. On the paper itself it only hurries what is still coming. */
   element.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
@@ -141,15 +151,15 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
   /* ----- three pages to read: the line, sign by sign, the notice of the machine over it, and the question ----- */
   async function lay(i, whole) {
     at = i; phase('read'); say(); notes.replaceChildren(); words.scrollTop = 0;
-    element.classList.toggle('same', i === 1); $('.asks').hidden = i < 2;
-    if (i || whole) for (const p of element.querySelectorAll('.formula [data-id]')) { p.classList.add('on'); p.classList.remove('lit'); }
+    element.classList.toggle('same', i === 1); $('.asks').hidden = i < PAGES - 1;
+    if (i || whole || PAGES < 2) for (const p of element.querySelectorAll('.formula [data-id]')) { p.classList.add('on'); p.classList.remove('lit'); }
     const note = (o, fresh) => { for (const li of notes.children) li.className = ''; notes.append(noted(o, fresh ? 'new' : '')); more(); if (fresh) words.scrollTop = words.scrollHeight; if (!whole) told(`«${o[0]}»: ${o[1]}`); };
     if (i === 1) { say(sheet.same); if (!whole) { sound('stamp', { delay: .5 }); told(sheet.same); } }
     if (i === 2) { for (const n of sheet.asked) note(n); sound('note', { gain: .5 }); }
     if (!i) for (const [k, step] of sheet.steps.entries()) {
       if (whole) { note(step.note); continue; }
       /* The pieces of the line come one after the other, each with its note, and stay: one E when he has read them all. */
-      for (const p of element.querySelectorAll('.formula [data-id]')) p.classList.toggle('lit', step.show.includes(p.dataset.id));
+      for (const p of words.querySelectorAll('[data-id]')) p.classList.toggle('lit', step.show.includes(p.dataset.id));
       for (const p of element.querySelectorAll('.formula .lit')) p.classList.add('on');
       note(step.note, true); sound('note', { gain: .5 }); if (k < sheet.steps.length - 1) await beat(1 + step.note.join('').length * .03);
     }
@@ -162,7 +172,7 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
       if (await hear('next', '', READ, { choice: GO, turn: i > 0 }) === BACK) { i--; continue; }
       if (++i > page) { page = i; store(); }
     }
-    for (const p of element.querySelectorAll('.formula [data-id]')) { p.classList.add('on'); p.classList.remove('lit'); }
+    for (const p of words.querySelectorAll('[data-id]')) { p.classList.add('on'); p.classList.remove('lit'); }
     element.classList.remove('same');
   }
 
@@ -170,7 +180,7 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
   async function show(word, { start = M.start, finals = M.finals, moves = M.moves, drawn = mine.finals } = {}) {
     const path = []; let q = start;
     for (const l of word) { const m = moves.find(m => m[0] === q && m[1] === l); path.push(m); q = m[2]; }
-    drawing.set({ start, finals: drawn, moves: [...mine.moves.filter(m => !path.some(p => p[0] === m[0] && p[1] === m[1])), ...path] });
+    put({ start, finals: drawn, moves: [...mine.moves.filter(m => !path.some(p => p[0] === m[0] && p[1] === m[1])), ...path] });
     run.hidden = false; run.className = 'run';
     const cells = i => { run.innerHTML = `${word ? [...word].map((l, k) => `<b class="${k === i ? 'at' : k < i ? 'read' : ''}">${l}</b>`).join('') : '<b class="read">ε</b>'}<i></i>`; };
     cells(0); drawing.token(start); await s.wait(.7);
@@ -182,7 +192,7 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
   }
   const wipe = () => { say(); run.hidden = true; drawing.token(null); drawing.light(null); };
   /** The same mistake once more: what goes wrong and why, then the rule in other words, then the circle. From the third time on that circle is lit. */
-  function wrong(key, first) { const [rule, circle] = sheet.help?.[key] ?? [], n = tries[key] = (tries[key] ?? 0) + 1, text = n > 2 && circle || n > 1 && rule || first; store(); say(text, true); told(text); }
+  function wrong(key, first) { const [rule, circle] = sheet.help?.[key] ?? [], n = tries[key] = (tries[key] ?? 0) + 1, text = n > 2 && circle || n > 1 && rule || first; store(); say(text, 'bad'); told(text); }
   const shine = (key, ids) => { const yes = tries[key] > 2; if (yes) drawing.light({ states: ids }, 'good'); floor?.hint?.(yes ? { state: ids[0] } : null); };
 
   /* ----- the three questions ----- */
@@ -217,16 +227,16 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
     const what = machine.words?.[l], where = `το βέλος ${l} από το ${name(from)}`, key = `${from} ${l}`;
     for (;;) {
       drawing.light(null); shine(key, [to]); drawing.stub(from, l); drawing.token(from);
-      const id = await wait('circle', `Είσαι στο ${name(from)} και έρχεται ${l}${what ? `, δηλαδή ${what}` : ''}. Πού πας;`, [`Στάσου εκεί που πάει ${where}: E`, `Άγγιξε εκεί που πάει ${where}`, `Διάλεξε πού πάει ${where}: E`]);
-      wipe(); drawing.stub(null);
+      const id = await wait('circle', `Είσαι στο ${name(from)} και έρχεται ${l}${what ? `, δηλαδή ${what}` : ''}. ${finds ? 'Αλλάζει κάτι για τα επόμενα;' : 'Πού πας;'}`, [`Στάσου εκεί που πάει ${where}: E`, `Άγγιξε εκεί που πάει ${where}`, `Διάλεξε πού πάει ${where}: E`], { what: finds && sheet.terms.arrow, first: from });
+      wipe(); drawing.stub(null); const fresh = id === place();
       if (id === to) {
-        mine.moves.push([from, l, to]); store(); draw(); sound('mark'); drawing.light({ arrows: [[from, l]] }, 'good'); light({ arrow: [from, l] }); floor?.hint?.(null);
+        mine.moves.push([from, l, to]); store(); draw(); sound('mark'); if (fresh) { say(sheet.comes[to], 'good'); told(sheet.comes[to]); } drawing.light({ arrows: [[from, l]] }, 'good'); light({ arrow: [from, l] }); floor?.hint?.(null);
         await s.wait(.7); drawing.light(null); return;
       }
       clean.arrows = false; sound('blame'); draw([[from, l, id]]); drawing.light({ arrows: [[from, l]] }, 'bad'); await s.wait(.6);
-      const moves = M.moves.map(m => m[0] === from && m[1] === l ? [from, l, id] : m), w = tells(M, { moves }, sheet.because);
+      const moves = M.moves.map(m => m[0] === from && m[1] === l ? [from, l, id] : m), w = fresh ? null : tells(M, { moves }, sheet.because);
       if (w) await show(w.word, { moves });
-      wrong(key, w ? `Έτσι, ${w.says[0].toLowerCase()}${w.says.slice(1)}` : `Αυτό το βέλος δεν πάει στο ${name(id)}.`); draw();
+      wrong(key, w ? `Έτσι, ${w.says[0].toLowerCase()}${w.says.slice(1)}` : fresh ? sheet.needless : `Αυτό το βέλος δεν πάει στο ${name(id)}.`); draw();
     }
   }
 
@@ -252,15 +262,20 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
 
       /* The circles, in pencil. */
       phase('draw'); floor?.show?.({ start: !!mine.start, finals: mine.finals.length === M.finals.length, rails: false, sockets: false }); await s.wait(.25); draw();
-      if (!mine.start) { say(sheet.named); if (!again) { told(sheet.named); for (const t of Object.values(sheet.terms ?? {})) told(t); } }   /* it stands there while the first question is asked */
-      await askStart(); await askFinals();
-      const asked = ([from, , to]) => sheet.blank.some(b => b[0] === from && b[1] === to), has = m => mine.moves.some(o => o.join() === m.join());
-      for (const m of M.moves.filter(m => !asked(m) && !has(m))) { mine.moves.push(m); draw(); sound('note', { gain: .4 }); light({ arrow: [m[0], m[1]] }); await s.wait(.55); }
-      store();
-      for (const m of sheet.blank.flatMap(([from, to]) => M.moves.filter(m => m[0] === from && m[2] === to))) if (!has(m)) await askArrow(m);
-      floor?.show?.({ rails: true });
-
-      await wait('next', '', ['Γράψε την απάντηση: E', 'Γράψε την απάντηση', 'Γράψε την απάντηση: E'], { choice: 'Γράψε την απάντηση' });
+      const begins = finds ? !mine.moves.length : !mine.start; if (finds) { mine.start = M.start; draw(); }
+      if (begins) { say(sheet.named, finds ? 'good' : ''); if (!again) { told(sheet.named); for (const t of Object.values(sheet.terms ?? {})) told(t); } }   /* it stands there while the first question is asked */
+      const has = m => mine.moves.some(o => o.join() === m.join()), given = async asked => { for (const m of M.moves.filter(m => there(m[0]) && !asked(m) && !has(m))) { mine.moves.push(m); draw(); sound('note', { gain: .4 }); light({ arrow: [m[0], m[1]] }); await s.wait(.55); } store(); };
+      if (finds) {
+        const asked = ([from, l]) => finds.some(f => f[0] === from && f[1] === l);
+        for (const [from, l] of finds) { const m = M.moves.find(m => m[0] === from && m[1] === l); if (!has(m)) await askArrow(m); await given(asked); }
+        await s.wait(.6); wipe();
+      } else {
+        await askStart(); await askFinals();
+        const asked = ([from, , to]) => sheet.blank.some(b => b[0] === from && b[1] === to); await given(asked);
+        for (const m of sheet.blank.flatMap(([from, to]) => M.moves.filter(m => m[0] === from && m[2] === to))) if (!has(m)) await askArrow(m);
+        floor?.show?.({ rails: true });
+        await wait('next', '', ['Γράψε την απάντηση: E', 'Γράψε την απάντηση', 'Γράψε την απάντηση: E'], { choice: 'Γράψε την απάντηση' });
+      }
       phase('said'); $('.yes').hidden = false; drawing.el.setAttribute('aria-label', $('.yes').textContent); sound('stamp', { delay: .3 });
       await s.wait(1); await wait('next', '', ['Δίπλωσε το χαρτί: E', 'Δίπλωσε το χαρτί', 'Δίπλωσε το χαρτί: E'], { choice: 'Δίπλωσέ το' });
       element.classList.add('away'); light(null); sound('page'); await s.wait(.5); remove();
@@ -271,8 +286,8 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
 
 export function finished(sheet, machine) {
   const M = flat(machine, { names: sheet.names }), element = el('article', 'exam-sheet written on', `${printed(sheet)}<p class="yes">${sheet.answer}</p><div class="plan"></div>`), $ = q => element.querySelector(q);
-  const drawing = createDrawing({ states: M.states, alphabet: M.alphabet, may: M.may, pad: .35 });
-  element.dataset.phase = 'read'; $('.asks').hidden = false; $('.plan').append(drawing.el); $('.notes').append(...[...sheet.steps.map(s => s.note), ...sheet.asked].map(n => noted(n))); element.append($('.notes'));
+  const drawing = createDrawing({ states: M.states, alphabet: M.alphabet, may: M.may, pad: .35, tall: sheet.tall });
+  element.dataset.phase = 'read'; $('.asks').hidden = false; $('.plan').append(drawing.el); $('.notes').append(...[...sheet.steps.map(s => s.note), ...sheet.asked ?? []].map(n => noted(n))); element.append($('.notes'));
   drawing.el.setAttribute('aria-label', `${sheet.answer} ${sheet.title}`); drawing.set(M);
   return { element, remove() { drawing.remove(); element.remove(); } };
 }

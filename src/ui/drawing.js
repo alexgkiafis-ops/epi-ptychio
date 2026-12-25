@@ -4,11 +4,11 @@
    they stand can use it: it knows nothing of places, of three.js or of the game. Whoever shows a machine in 3D from straight above can lay it
    exactly over that picture, measure for measure, and let the paper come.
 
-     createDrawing({ states, alphabet, r = 1.7, turn = 13, pad = 1.2, may }) → { el, box, set, paper, token, step, light, stub, pick, move, choose, cancel, formal, remove }
-       states     [{ id, name, note, x, y, loop, stubs }]   name: what stands in the circle, written as maths.js reads it ('q_0'). note: small words
-                  beside the circle, under it where there is room. x, y: any unit, y grows downwards. loop: where its loop sits, degrees clockwise
+     createDrawing({ states, alphabet, r = 1.7, turn = 13, pad = 1.2, tall = .34, may }) → { el, box, set, paper, token, step, light, stub, pick, move, choose, cancel, formal, remove }
+       states     [{ id, name, note, side, x, y, loop, stubs }]   name: what stands in the circle, written as maths.js reads it ('q_0'). note: small words
+                  beside the circle, under it where there is room (side: 1 under it whatever is there, -1 above). x, y: any unit, y grows downwards. loop: where its loop sits, degrees clockwise
                   from the top (0 if not told). stubs: { a: 286 } where the piece that is asked for leaves, if that should not be chosen here
-       r          the radius of a circle. Every other size is a part of it        pad    free room round everything
+       r          the radius of a circle. Every other size is a part of it, tall is that of the notes        pad    free room round everything
        turn       an arrow leaves so many degrees to the right of the line between the two middles and arrives as many to the left of it:
                   the two directions lie side by side, like two lanes. An arrow that would cross a third circle bends round it instead
        may        [[from, to]…] the only arrows there will ever be, for whoever knows: the sheet gets smaller, and notes and signs may stand
@@ -16,9 +16,10 @@
      el           an <svg>. One unit of the places is one unit of its viewBox, and it keeps its proportions in whatever box it is given.
                   It lets every click through, except on its circles while pick() waits
      box          { x, y, w, h }, its viewBox for good: every circle, every arrow, loop and letter there may ever be, the notes and the signs
-     set({ circles = true, start = null, finals = [], moves = [] })   everything that is drawn from now on. Before the first set(): nothing.
+     set({ circles = true, place = null, start = null, finals = [], moves = [] })   everything that is drawn from now on. Before the first set(): nothing.
                   moves: [[from, letter, to]…]. What is new draws itself (an arrow grows from its tail), what is gone fades.
-                  circles: false leaves out the circles with their names and notes
+                  circles: false leaves out the circles with their names and notes, a list of ids draws only these. place: the id of one that is not there yet:
+                  an empty place with a + in it, which can be picked like a circle
      paper(k)     0 to 1: how much of the sheet behind the marks is there. At 0 the marks stand over whatever is behind the svg, with a light edge
      token(id)    the dot that says where the machine is now. null: none
      step(from, letter) → Promise<id | null>   the arrow and its letter light up and the dot goes along it, half a second. null, and the dot
@@ -33,7 +34,7 @@
      remove()
 
    Without a picture, for the tests and for whoever lays something beside it:
-     layout({ states, alphabet, r, turn, pad, may }) → { r, box, states: [{ …, seat, mark: { deg, pts }, tag }], state(id), order(ids),
+     layout({ states, alphabet, r, turn, pad, tall, may }) → { r, box, states: [{ …, seat, mark: { deg, pts }, tag }], state(id), order(ids),
                   route(from, to) → { key, from, to, loop, pts: [[x, y]…], length, out, in, bow }     label(from, to, letters) → { x, y, w, h }
                   stub(from, letter) → { deg, pts, length, ask: { x, y, r }, label } }
      ends(a, b, r, turn)   where the arrow from a to b leaves and arrives: { out, in, x0, y0, x1, y1 }
@@ -86,7 +87,7 @@ const dense = (pts, gap) => { const l = measure(pts), n = Math.max(1, Math.ceil(
 const THIN = /[ijlrtfIιίϊ.,:;'!|() 1]/, FAT = /[mwMWΜΩωμ—]/;
 export const wide = (text, size) => [...String(text ?? '')].reduce((n, c) => n + (THIN.test(c) ? .34 : FAT.test(c) || /[A-ZΑ-Ω]/.test(c) ? .74 : .58), 0) * size;
 
-export function layout({ states = [], alphabet = [], r = 1.7, turn = 13, pad = 1.2, may = null } = {}) {
+export function layout({ states = [], alphabet = [], r = 1.7, turn = 13, pad = 1.2, tall = NOTE, may = null } = {}) {
   const S = states.map(s => ({ loop: 0, ...s })), by = new Map(S.map(s => [s.id, s])), all = alphabet.length ? [...alphabet] : ['a'], A = ARCH;
   const known = may && new Set(may.map(([from, to]) => `${from}>${to}`)), can = (a, b) => !known || known.has(`${a.id}>${b.id}`);
   /* The patch under the letters of an arrow: a square for one of them, and room for a comma with each one more. */
@@ -197,10 +198,10 @@ export function layout({ states = [], alphabet = [], r = 1.7, turn = 13, pad = 1
     let stuck = false;
     for (const s of S) {
       if (!s.note) continue;
-      const w = wide(s.note, NOTE * r) + .1 * r, h = NOTE * 1.25 * r, m = r * .16;
+      const w = wide(s.note, tall * r) + .1 * r, h = tall * 1.25 * r, m = r * .16;
       const busy = R => hit(R, m) || heed && asked.some(t => near(R, t.ask.x, t.ask.y) < t.ask.r + m || near(R, t.label.x, t.label.y) < Math.max(t.label.w, t.label.h) / 2 + m || dense(t.pts, r * .15).some(p => near(R, p[0], p[1]) < m * 1.5));
       let best = null;
-      for (const side of [1, -1]) for (const k of [0, -.2, .2, -.35, .35, -.5, .5, -.62, .62]) {
+      for (const side of s.side ? [s.side] : [1, -1]) for (const k of [0, -.2, .2, -.35, .35, -.5, .5, -.62, .62]) {
         const R = { x: s.x + k * w, y: s.y + side * (r * 1.24 + h / 2), w, h };
         const out = Math.max(0, core.x0 - R.x + w / 2, R.x + w / 2 - core.x1, core.y0 - R.y + h / 2, R.y + h / 2 - core.y1);
         const cost = (busy(R) ? 100 : 0) + 2 * out / r + Math.abs(k) + (side < 0 ? .15 : 0);
@@ -237,7 +238,7 @@ export function layout({ states = [], alphabet = [], r = 1.7, turn = 13, pad = 1
 
   const out = S.map(s => ({ ...s, seat: { x: s.x, y: s.y - r * .52 }, mark: marks.get(s.id), tag: tags.get(s.id) ?? null }));
   return {
-    r, turn, box, states: out, route, label, stub,
+    r, turn, box, tall, states: out, route, label, stub,
     state: id => out.find(s => s.id === id) ?? null,
     order: (ids = out.map(s => s.id)) => out.filter(s => ids.includes(s.id)).sort((a, b) => a.x - b.x || a.y - b.y).map(s => s.id)
   };
@@ -270,10 +271,14 @@ svg.dw{display:block;overflow:hidden;pointer-events:none;-webkit-user-select:non
 .dw .dw-on .dw-rim circle{animation:dw-grow .45s cubic-bezier(.3,.1,.2,1) backwards}
 .dw .dw-on text{animation:dw-in .3s .15s backwards}
 .dw .dw-name{font-size:54px;font-weight:600;font-style:italic}
-.dw .dw-note{font-size:34px;font-weight:600}
+.dw .dw-note{font-weight:600}
 .dw .dw-twice{opacity:0;transition:opacity .2s}
 .dw .dw-final .dw-twice{opacity:1}
 .dw .dw-final .dw-twice circle{animation:dw-grow .4s cubic-bezier(.3,.1,.2,1) backwards}
+.dw .dw-plus{display:none;font-size:92px;font-weight:600}
+.dw .dw-empty .dw-plus{display:inline}
+.dw .dw-empty :is(.dw-name,.dw-note){display:none}
+.dw .dw-empty .dw-rim circle{stroke-dasharray:20 23;animation:none}
 .dw .dw-hit{stroke:none;fill:transparent;pointer-events:none}
 .dw .dw-start{opacity:0;transition:opacity .2s}
 .dw .dw-start.dw-on{opacity:1}
@@ -371,8 +376,8 @@ export function createDrawing(given = {}) {
   for (const s of L.states) {
     const hit = make('circle', { class: 'dw-hit', r: 128 }), around = (2 * Math.PI * U * 1.01).toFixed(0);
     const g = make('g', { class: 'dw-state', transform: `translate(${n(s.x)} ${n(s.y)})`, style: `--n:${around}` }, [make('circle', { class: 'dw-fill', r: U }), pair('circle', { r: U }, 'dw-rim'),
-      pair('circle', { r: U * TWICE }, 'dw-twice'), write(s.name ?? s.id, 54, { class: 'dw-name', y: 17 })]);
-    if (s.tag) { const t = make('text', { class: 'dw-note', x: n(s.tag.x - s.x), y: n(s.tag.y - s.y) + 12 }); t.textContent = s.note; g.append(t); }
+      pair('circle', { r: U * TWICE }, 'dw-twice'), write(s.name ?? s.id, 54, { class: 'dw-name', y: 17 }), write('+', 92, { class: 'dw-plus', y: 31 })]);
+    if (s.tag) { const t = make('text', { class: 'dw-note', x: n(s.tag.x - s.x), y: n(s.tag.y - s.y) + Math.round(L.tall * 35), 'font-size': Math.round(L.tall * U) }); t.textContent = s.note; g.append(t); }
     g.append(hit);
     const start = pair('path', { d: line(s.mark.pts) }, 'dw-start');
     start.setAttribute('style', `--n:${Math.ceil(2 * MARK.arm * U * 1.02)}`);
@@ -414,8 +419,8 @@ export function createDrawing(given = {}) {
     return a;
   }
 
-  function set({ circles = true, start = null, finals = [], moves = [] } = {}) {
-    for (const [id, o] of nodes) { o.g.classList.toggle('dw-on', !!circles); o.g.classList.toggle('dw-final', finals.includes(id)); o.start.classList.toggle('dw-on', start === id); }
+  function set({ circles = true, place = null, start = null, finals = [], moves = [] } = {}) {
+    for (const [id, o] of nodes) { const there = Array.isArray(circles) ? circles.includes(id) : !!circles; o.g.classList.toggle('dw-on', there || id === place); o.g.classList.toggle('dw-empty', !there && id === place); o.g.classList.toggle('dw-final', finals.includes(id)); o.start.classList.toggle('dw-on', start === id); }
     const want = merge(moves.filter(m => nodes.has(m[0]) && nodes.has(m[2])), alphabet);
     for (const [key, a] of arrows) if (!want.some(w => w.key === key)) { fade(a.g); arrows.delete(key); }
     for (const w of want) {

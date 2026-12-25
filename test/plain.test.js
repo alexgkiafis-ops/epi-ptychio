@@ -42,7 +42,7 @@ test('no paper holds the train: put away, or not written in time, the way goes o
   for (const [who, { after, station }] of Object.entries(WAITS)) {
     const next = STATIONS[STATIONS.indexOf(station) + 1], mem = before(next); delete mem.sheets[who];
     assert.equal(turn(mem), station); assert.equal(turn({ ...mem, over: { [who]: true } }), next); assert.equal(turn({ ...mem, over: { [who]: true }, [after]: undefined }), station);
-    assert.equal(turn({ ...before('leave'), sheets: {}, over: { lena: true, marina: true, tasos: true } }), 'leave');
+    assert.equal(turn({ ...before('leave'), sheets: {}, over: { lena: true, marina: true } }), 'leave');
   }
 });
 
@@ -50,7 +50,7 @@ test('no paper holds the train: put away, or not written in time, the way goes o
 const PIECES = {
   road: [{}, { met: true }], entry: [{}], wire: [{}, { lena: 2 }, { lena: 2, signs: ['ba'] }, { lena: 2, signs: ['ba', 'a ∪ b', 'a*', '(ba)*'] }, { lena: 2, known: true }, { lena: 2, known: true, tries: 3 }, { lena: 2, sent: true }],
   exit: [{}, { red: true }, { red: true, copied: true }, { red: true, copied: true, out: true }], switch: [{}, { atSwitch: true }],
-  silo: [{}, { atStop: true }, { tasos: 1 }, { tasos: 1, fooled: 1 }, { tasos: 1, fooled: 1, upto: 3 }, { tasos: 1, fooled: 1, upto: 4 }, { tasos: 1, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3, letter: true }, { tasos: 2, fooled: 2, upto: 3, letter: true, loaded: true }], leave: [{}, { gone: true }]
+  silo: [{}, { atStop: true }, { tasos: 1 }, { tasos: 1, fooled: 1 }, { tasos: 1, fooled: 1, upto: 3 }, { tasos: 1, fooled: 1, upto: 4 }, { tasos: 1, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3, letter: true }], leave: [{}, { gone: true }]
 };
 const NOW = {
   road: [{}, { platform: true }], entry: [{}, { here: true }, ...ASKED.flatMap(asks => [{ here: true, told: true, asks }, { here: true, told: true, asks, held: true }]), ...[0, 1, 2].map(doubles => ({ here: true, told: true, doubles }))],
@@ -58,6 +58,11 @@ const NOW = {
   exit: [{}, { sits: true }, { here: true }, ...[0, 1, 2].map(turned => ({ here: true, turned })), ...[0, 1, 2].map(started => ({ here: true, turned: 2, newcomer: true, started }))], switch: [{}, { sits: true }, { here: true }, { here: true, doubles: 1 }],
   silo: [{}, { far: true }, { here: true }, { ramp: true }, ...[1, 5].flatMap(n => [{ pebble: { put: n } }, { pebble: { take: n } }])], leave: [{}, { sits: true }]
 };
+test('the last pebble is the last thing the silo asks for: from then on the goal is the train, and the paper in the empty box is nobody\'s goal', () => {
+  const mem = { ...before('silo'), tasos: 2, fooled: 2, upto: 3, letter: true }; assert.equal(turn(mem), 'silo'); assert.equal(turn({ ...mem, loaded: true }), 'leave');
+  assert.equal(GOAL.leave({ ...mem, loaded: true }).at, 'train'); assert.ok(!WAITS.tasos); assert.ok(!JSON.stringify(L.GOALS).includes('χαρτί από τον Τάσο'));
+});
+
 test('there is a goal in every state, with what is wanted and why, and short enough for a phone', () => {
   const seen = new Set();
   for (const s of STATIONS) for (const more of PIECES[s]) for (const now of NOW[s]) {
@@ -67,13 +72,13 @@ test('there is a goal in every state, with what is wanted and why, and short eno
   for (const t of seen) assert.ok(plain(t).length <= 62, `${plain(t).length}: ${t}`);
   /* every goal of the script that this file gives is given in some state */
   const all = []; (function walk(o, path) { if (typeof o === 'function') return; if (o.text) return void all.push([path, o.text]); for (const [k, v] of Object.entries(o)) walk(v, `${path}.${k}`); })(L.GOALS, '');
-  for (const [path, t] of all) if (!/comes|trial|ride/.test(path)) assert.ok(seen.has(t), `nobody ever gets the goal ${path}: ${t}`);   /* those three are there while something is being shown */
+  for (const [path, t] of all) if (!/comes|trial|ride|silo\.round/.test(path)) assert.ok(seen.has(t), `nobody ever gets the goal ${path}: ${t}`);   /* those four are there while something is being shown */
 });
 
 test('no line is long, and nobody talks for more than 45 words before he does something', () => {
   const groups = [], go = (o, path) => {
     if (o == null || typeof o === 'boolean' || typeof o === 'number') return;
-    if (typeof o === 'function') return go(/signs/.test(path) ? o('aa') : /fooled/.test(path) ? o(3) : o('Με φορτίο'), path);
+    if (typeof o === 'function') return go(/signs/.test(path) ? o('aa') : /fooled|ROUNDS/.test(path) ? o(3) : o('Με φορτίο'), path);
     if (typeof o === 'string') return void groups.push([path, [o]]);
     if (Array.isArray(o) && o.every(x => typeof x === 'string' || Array.isArray(x) && x.length === 2)) return void groups.push([path, o.map(x => Array.isArray(x) ? x[1] : x)]);
     for (const [k, v] of Object.entries(o)) go(v, `${path}.${k}`);
