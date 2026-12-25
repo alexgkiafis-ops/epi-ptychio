@@ -2,6 +2,7 @@
    A stone bridge is a word that is built from both banks towards the middle. 13 places of 1.25 m along z 0, 3.4 m wide: 0 to 8 from our bank (x 29) to the pier (x 17.75 to 15), 9 to 12 from the
    pier to the far bank (x 10). A stone of a pair is a wedge that rises .4 m away from its own foot in two treads (a: its foot is our bank, c: the far bank, b: the pier, on both of its shoulders),
    a d is a flat slab. How high a stone lies is what its neighbour on the side of its foot says, so the height under one's feet is what a stack would hold, and a wrong bridge looks wrong.
+   The belly of each arch is half an ellipse, and small stones stand upright on both edges, as on the old bridges of Epirus. It is made to be read from the north: there the letters are, and a hangs left.
    The stones are cut as they are needed: what lies on the heap are blanks, and the heap never gets smaller (a quarry has stone).
 
      createBridge(kit) → { api: { bridge, crane, ground, slabAt }, points, update(dt, time, who) }                         kit: room.js, «The pieces of the place»
@@ -9,35 +10,42 @@
      (bridge and crane are one thing, the ground is another) puts everything where the first one would have ended, and begins. Nothing here waits for the player.
 
    room.bridge
-     put(form)                     at once. 'S' · 'aaSbb' · 'aaabbb' (the gap stays) · 'aaadddbbb' · 'aaadddbbbbbcc' · 'aaSbbbbXc'. What stands before a capital lies from our bank on, what stands after
-                                   the last one ends at the pier, or at the far bank if a c is in it or the form is longer than 9. A capital is a board over every place that is empty there.
-                                   Between two capitals: as many stones as there are a before the first end at the pier (east of it), the others begin west of it. Without a capital and
-                                   shorter than the opening: the first half from our bank, the second half ends at the pier
-     word                          the letters that stand, as one walks from our bank: 'aaadddbbb'
+     put(form, { over })           at once. 'S' · 'aaSbb' · 'aaabbb' (the gap stays) · 'aaadddbbb' · 'aaadddbbbbbcc' · 'aaSbbbbXc'. What stands before a capital lies from our bank on, what stands after
+                                   the last one ends at the pier, or at the far bank if a c is in it, the form is longer than 9, or over is 'both'. A capital is a board over every place that is
+                                   empty there. Between two capitals: as many stones as there are a before the first end at the pier (east of it), the others begin west of it. Without a capital
+                                   and shorter than the opening: the first half from our bank, the second half ends at the pier
+     word      the letters that stand, as one walks from our bank: 'aaadddbbb'        boards      the boards that hang: [{ sign, space: [from, to] }…]
      clear({ fast, over })         the crane takes every stone back to the heap, and one S comes down over the opening. over: 'one' (places 0 to 8, if nobody says) or 'both' (0 to 12)
-     step(step, { fast, spare })   one replacement, as check.js gives it: { sign, space: [from, to], lay: [{ letter, place }…], boards: [{ sign, space }…], over }. The board of this sign over this
-                                   space goes up, the crane sets the stones one by one, the new boards come down. A stone whose place is taken lies on top of what is there (`over`), and one
+     step(step, { fast, spare })   one replacement, as check.js gives it: { sign, space: [from, to], lay: [{ letter, place }…], boards: [{ sign, space }…] }. The board of this sign over this
+                                   space goes up, the crane sets the stones one by one, the new boards come down. A stone whose place is taken lies on top of what is there, as it came, and one
                                    that has no place at all comes on the middle of the space. spare: the a of place 2 is not set, it is left for the stone on the stuck hook (crane.down)
-     fall({ how, places })         how a wrong bridge ends. 'drop' these stones have no mate: each tips over and falls into the water · 'lean' these lean as one, slowly, and go · 'air' these
-                                   drop as one piece · 'turned' these hang on the wrong end and slide off · 'pile' whatever was heaped up slides off to both sides, with these · 'gap' 'stands'
-                                   nothing falls. Without places: every stone that stands. What fell is gone
-     light(place, on)              the letters of this stone glow      under(x) → the place whose stone somebody at this x stands on, or null      at(place) → { x, y, z } the middle of its top
+     fall({ how, places })         how a wrong bridge ends. 'drop' these stones have no mate: each tips over and falls into the water, the one furthest out first · 'lean' these lean as one, slowly,
+                                   and go · 'air' these sag and drop as one piece · 'turned' these hang on the wrong end and slide off · 'pile' whatever was heaped up slides off to both sides,
+                                   with these · 'gap' 'stands' nothing falls. Without places: every stone that stands. What fell is gone. 1 to 3 seconds
+     light(place, on)              this stone and its letters glow     under(x) → the place whose stone somebody at this x stands on, or null      at(place) → { x, y, z } the middle of its top
      height(x) → the y of the road at this x between the banks: a tread, the pier (0), or null where nothing lies        open(yes)   shut, both ends are solid: barrier 'gap'. A place
                                    without a stone is always solid, with the same name: nobody steps into a hole
-   room.crane                      an old derrick: a mast, on it a long arm that turns, with a carriage that runs along it (the hook that works), and below it the old arm with the hook that is stuck
-     hold(yes)                     at once: the a on which Σταύρος sits hangs on the stuck hook, north of the opening. false: the hook is empty
-     seat { x, y, z, yaw }         the same object always: where he sits on that stone, wherever it is
-     dip()                         he comes down beside the gap, finds no hold, and goes up again          down()   the old arm turns over place 2 and his stone is laid as the third a. If a stone
-                                   lies there the other hook takes it away first. After it the stone belongs to the bridge and the hook is empty
+   room.crane                      an old derrick: a mast on two legs beside the road, on it a long arm that turns, with a carriage that runs along it (the hook that works), and below it the old arm
+                                   with the hook that is stuck. At its foot a winch that turns whenever it works, and from it a rod along the ground to the lever beside the board
+     hold(yes)                     at once: the a on which Σταύρος sits hangs on the stuck hook, beside the board, where whoever writes sees him over the opening. false: the hook is empty
+     seat { x, y, z, yaw }         the same object always: where he sits on that stone, wherever it is. It swings a little in the wind
+     dip()                         the old arm swings over the opening, he comes down to where the third a would lie, finds no hold (or one that lies there already), and goes up again. 5 s
+     down()                        the old arm turns over place 2 and his stone is laid as the third a. If a stone lies there the other hook takes it away first. After it the stone belongs to the
+                                   bridge and the hook is empty: he can get off
      lever(pulled)                 true, false: it stays. Without anything: one pull that comes back
-   room.ground                     the swept row of Δέσπω: six places, a from the east (the left of whoever looks south over it), b from the west, and the plank S on its two ropes between them
-     put(n)                        at once: n pairs lie, 0 to 3. 3: S is a thin plate. null: nothing lies there, and no plank hangs
+     view                          { from, at, across } for game.frame() or s.look(): the whole crane, him and the opening. For the first time it works, and whenever he comes down
+   room.ground                     the row of Δέσπω: six places on a bed of timber with the steps of an arch, a from the left of whoever stands before it, b from the right, and the plank S on its two ropes
+                                   between them. It looks south-west: over its stones and under its beam one sees the true bridge
+     put(n)                        at once: n pairs lie, 0 to 3. 3: S is a thin plate. null: nothing lies there, and no plank hangs. Each heap has as many less
+     take(letter) → Object3D       one stone from this heap, to carry (hero.carry). Without it the heap loses one when it is laid
      lay('a') lay('b')             S goes up if it hangs, the stone is laid at its end of the empty places. When as many b as a lie, the shorter S comes down          close()   S goes up and stays up
+     frame                         for game.frame(): higher and further back, so that row, heaps and the true bridge are in the picture, and he does not stand before the S
    room.slabAt { x, z, y, face, beside }   where the board of the crane (land/slab.js) stands and looks, and what is to be seen beside it: the opening
 
    points   edge  board (before the slab, looking at it)  lever  heapA heapB  layA  signS  pier  far   granny, despo { ravine, ground, board, far }   stavros { down, bank, step }
-   Sounds, all through kit.heard(what, { x, y, z }): 'crane' the arm begins to turn or its carriage to run · 'pick' a stone leaves the heap · 'stone' one is set · 'board' a board goes up or comes
-   down · 'creak' an arch leans · 'slide' a stone lets go · 'splash' · 'rumble' the heap slides off · 'chain' the stuck hook runs · 'empty' it finds no hold · 'lever' · 'lay' a stone on the ground */
+   Sounds, all through kit.heard(what, { x, y, z }): 'crane' an arm begins to turn or its carriage to run · 'pick' a stone leaves the heap · 'stone' one is set · 'board' a board goes up or comes
+   down · 'creak' an arch leans or sags · 'slide' a stone lets go · 'splash' · 'rumble' the heap slides off · 'chain' the stuck hook runs · 'empty' it finds no hold · 'lever' · 'lay' a stone on the
+   ground. test/mountain-bridge.test.js plays all of it. */
 import * as THREE from 'three';
 import { flat } from '../../../engine/batch.js';
 import { ink } from '../../../engine/ink.js';
@@ -138,7 +146,14 @@ function createLive(group) {
     }
     l.pos.fill(0, i * 3, (p.at + p.cap) * 3); p.dirty = false;
   };
-  const flush = () => { for (const l of layers) if (l.dirty) { force(false); for (const p of l.parts) if (p.dirty) write(p); force(null); l.dirty = false; const end = l.parts.reduce((m, p) => p.shown && p.list.length ? Math.max(m, p.at + p.cap) : m, 0); for (const g of l.geos) { g.setDrawRange(0, end); for (const a of Object.values(g.attributes)) a.needsUpdate = true; } } };
+  /** Only what has changed is written, and only that piece of each buffer goes to the graphics card. */
+  const flush = () => {
+    for (const l of layers) if (l.dirty) {
+      let from = Infinity, to = 0; force(false); for (const p of l.parts) if (p.dirty) { write(p); from = Math.min(from, p.at); to = Math.max(to, p.at + p.cap); } force(null); l.dirty = false;
+      const end = l.parts.reduce((m, p) => p.shown && p.list.length ? Math.max(m, p.at + p.cap) : m, 0);
+      for (const g of l.geos) { g.setDrawRange(0, end); for (const a of Object.values(g.attributes)) { const [was] = a.updateRanges, n = a.itemSize, x0 = Math.min(from * n, was?.start ?? Infinity), x1 = Math.max(to * n, was ? was.start + was.count : 0); a.clearUpdateRanges(); a.addUpdateRange(x0, x1 - x0); a.needsUpdate = true; } }
+    }
+  };
   return { layer, flush };
 }
 
@@ -236,7 +251,7 @@ export function createBridge(kit) {
   const REACH = 24.6, BENCH = -3.1, HEAP = { x: 27.55, z: -5.6, w: 2.5, d: 3.5, y: BENCH + 2.5 }, PARK = { th: -12 * DEG, r: 12.5, y: 7.6 };
   const OLD = { r: Math.hypot(MAST.x - mid(2), MAST.z), rest: -50 * DEG, over: Math.atan2(-MAST.z, MAST.x - mid(2)), high: 4.7 };
   const polar = (x, z) => ({ th: Math.atan2(z - MAST.z, MAST.x - x), r: Math.hypot(MAST.x - x, z - MAST.z) }), spot = (th, r) => ({ x: MAST.x - Math.cos(th) * r, z: MAST.z + Math.sin(th) * r });
-  Object.assign(HEAP, polar(HEAP.x, HEAP.z)); const cr = { ...PARK, sway: 0, load: null }, old = { th: OLD.rest, y: OLD.high, stone: null }, seat = { x: 0, y: 0, z: 0, yaw: Math.PI };
+  Object.assign(HEAP, polar(HEAP.x, HEAP.z)); const cr = { ...PARK, sway: 0, load: null }, old = { th: OLD.rest, y: OLD.high, stone: null, x: 0, z: 0, twist: 0, wind: 1, tick: 0 }, seat = { x: 0, y: 0, z: 0, yaw: Math.PI };
   let held = false, opened = false;
   /* what stands still of it: a foot of stone, the mast, two legs of timber behind it, the heap */
   put([P(bar(-.95, .95, 0, .7, -.95, .95, 'y'), '#ffffff', true, 'block'), P(bar(-.24, .24, .7, MAST.top + .2, -.24, .24, 'y'), WOOD[1]), P(bar(-.34, .34, MAST.arm - .5, MAST.arm + .28, -.34, .34), IRON[0], false), P(bar(-.34, .34, MAST.top - .5, MAST.top + .22, -.34, .34), IRON[0], false)], MAST.x, 0, MAST.z);
@@ -271,8 +286,12 @@ export function createBridge(kit) {
     const t = spot(cr.th, cr.r), h = spot(cr.th, cr.r + cr.sway), y0 = MAST.top + .5;
     rig.cart.move(new THREE.Matrix4().compose(v3.set(t.x, y0, t.z), q.setFromAxisAngle(UP, cr.th), one)); rope(rig.chain, [t.x, y0 - .5, t.z], [h.x, cr.y + .4, h.z]); rig.hook.move(new THREE.Matrix4().makeTranslation(h.x, cr.y, h.z));
     if (cr.load) { const st = cr.load; st.at.set(h.x, cr.y - (st.cut.max - st.home.y), h.z); st.turn.set(0, 0, 0); pose1(st); }
-    const o = spot(old.th, OLD.r); rope(rig.chain2, [o.x, MAST.arm - .35, o.z], [o.x, old.y + .4, o.z]); rig.hook2.move(new THREE.Matrix4().makeTranslation(o.x, old.y, o.z));
-    if (old.stone) { const st = old.stone; st.at.set(o.x, old.y - (st.cut.max - st.home.y), o.z); st.turn.set(0, 0, 0); pose1(st); Object.assign(seat, { x: o.x + W / 4, y: old.y - (st.cut.hi - st.cut.lo), z: o.z - HALF + .4 }); }
+    showOld();
+  };
+  /** The old arm with its hook, and the stone on it with whoever sits there: they swing a little in the wind. */
+  const showOld = () => {
+    const o = spot(old.th, OLD.r), x = o.x + old.x * old.wind, z = o.z + old.z * old.wind, a = old.twist * old.wind; rope(rig.chain2, [o.x, MAST.arm - .35, o.z], [x, old.y + .4, z]); rig.hook2.move(new THREE.Matrix4().makeRotationY(a).setPosition(x, old.y, z));
+    if (old.stone) { const st = old.stone, dx = W / 4, dz = .4 - HALF; st.at.set(x, old.y - (st.cut.max - st.home.y), z); st.turn.set(0, a, 0); pose1(st); Object.assign(seat, { x: x + dx * Math.cos(a) + dz * Math.sin(a), y: old.y - (st.cut.max - st.cut.lo), z: z - dx * Math.sin(a) + dz * Math.cos(a), yaw: Math.PI + a }); }
   };
   /** The hook that works goes there: the arm turns, the carriage runs, the chain runs, all at once. The load swings behind. */
   const reach = (to, secs, quick, curve = ease) => { const from = { th: cr.th, r: cr.r, y: cr.y }, far = Math.abs((to.th ?? cr.th) - cr.th) * Math.max(cr.r, to.r ?? cr.r) + Math.abs((to.r ?? cr.r) - cr.r); if (far > 1.5) heard('crane', { x: MAST.x, y: MAST.top, z: MAST.z }); return tween(work, secs, k => { const e = curve(k); cr.th = from.th + ((to.th ?? from.th) - from.th) * e; cr.r = from.r + ((to.r ?? from.r) - from.r) * e; cr.y = from.y + ((to.y ?? from.y) - from.y) * e; cr.sway = cr.load ? -Math.min(.4, far * .03) * Math.sin(Math.PI * k) * Math.sign((to.r ?? from.r) - from.r || 1) : 0; showCrane(); }, quick); };
@@ -302,7 +321,7 @@ export function createBridge(kit) {
     for (const st of slots) if (st.used) { if (st === old.stone) continue; if (stand.includes(st) || heaped.includes(st)) home(st); else free(st); }
     for (const sl of plankSlots) if (sl.used && sl.line === LINE) { if (boards.includes(sl)) plankAt(sl); else unhang(sl); }
     if (!held && old.stone) { free(old.stone); old.stone = null; }
-    Object.assign(cr, PARK, { sway: 0, load: null }); old.y = OLD.high; old.th = OLD.rest; showCrane();
+    Object.assign(cr, PARK, { sway: 0, load: null }); Object.assign(old, { y: OLD.high, th: OLD.rest, wind: 1 }); showCrane();
   };
   const hookStone = () => { if (old.stone) return; const st = cutFor('a', 1, ARCH[0], 2 * RISE, mid(2)); if (st) { st.seen = true; old.stone = st; } };
 
@@ -424,7 +443,7 @@ export function createBridge(kit) {
       await tween(work, 1.7, k => { old.th = OLD.rest + (OLD.over - OLD.rest) * ease(k); old.y = OLD.high + (high - OLD.high) * ease(k); showCrane(); }, quick); if (me !== work.turn) return done();
       await wait(work, .25, quick); if (me !== work.turn) return done();
       heard('chain', { x: mid(2), y: 4, z: 0 });
-      await tween(work, 1.1, k => { old.y = high + (mine.cut.max - high) * (k < .75 ? ease(k / .75) * .9 : .9 + .1 * sink((k - .75) / .25)); showCrane(); }, quick); if (me !== work.turn) return done();
+      await tween(work, 1.1, k => { old.wind = 1 - ease(k); old.y = high + (mine.cut.max - high) * (k < .75 ? ease(k / .75) * .9 : .9 + .1 * sink((k - .75) / .25)); showCrane(); }, quick); if (me !== work.turn) return done();
       done(); home(mine); dustAt(mid(2), mine.cut.lo, 0, .5, 12); heard('stone', { x: mid(2), y: mine.cut.lo, z: 0 });
       await tween(work, .6, k => { old.y = mine.cut.max + (OLD.high - mine.cut.max) * ease(k); showCrane(); }, quick); if (me !== work.turn) return;
       tween(work, 2.4, k => { old.th = OLD.over + (OLD.rest - OLD.over) * ease(k); showCrane(); }, quick);   /* he can get off already: the empty arm goes home by itself */
@@ -442,9 +461,9 @@ export function createBridge(kit) {
     for (const x of [x0 + .5, x0 + 1.375, x1 - .5]) for (const z of [-bz, bz]) b.add(block(x - .18, x + .18, 0, KERB.tall, z - KERB.wide / 2, z + KERB.wide / 2, { size: 0, skip: 'y' }), mat.block, { line: true, small: true });
     /* its two shoulders, each with the b of the stones that rest on it, on the north face over the cutwater */
     LS.part(24).fill([x1 - .5, x0 + .5].flatMap(x => [{ s: glyph('b', [x - .024, -.544, -bz - .008], [-1, 0, 0], [0, 1, 0], .5, .58, [0, 0, -1]), tint: CARVED, lit: 0 }, { s: glyph('b', [x, -.52, -bz - .016], [-1, 0, 0], [0, 1, 0], .5, .58, [0, 0, -1]), tint: CHALK, lit: 0 }])); }
-  /* the two heads: wings of cut stone beside the springer, the ledge it stands on, a sill across the road with the letter of this bank */
+  /* the two heads: low wings of cut stone beside the springer (they leave the letter of the first stone free), the ledge it stands on, a sill across the road with the letter of this bank */
   { const head = (x, s, A, letter) => { const w0 = Math.min(x, x + s * .6), w1 = Math.max(x, x + s * .6);
-      for (const zs of [-1, 1]) { b.add(block(w0, w1, SEA - 1.4, .02, zs > 0 ? HALF + .04 : -HALF - .94, zs > 0 ? HALF + .94 : -HALF - .04, { size: 2, skip: 'y' }), mat.wall, { tint: '#f1dccb', line: true }); }
+      for (const zs of [-1, 1]) { b.add(block(w0, w1, SEA - 1.4, A.spring + .75, zs > 0 ? HALF + .04 : -HALF - .94, zs > 0 ? HALF + .94 : -HALF - .04, { size: 2, skip: 'y' }), mat.wall, { tint: '#f1dccb', line: true }); }
       b.add(block(w0, w1, A.spring - .7, A.spring, -HALF - .04, HALF + .04, { size: 2, skip: 'y' }), mat.cut, { tint: '#e6d2c4' });
       const sx = x - s * .62; b.add(block(Math.min(x, x - s * 1.24), Math.max(x, x - s * 1.24), -.2, .022, -HALF - .9, HALF + .9, { size: 2, skip: 'y' }), mat.cut, { tint: '#f3e3d6' });
       const mk = LS.part(12); mk.fill([{ s: glyph(letter, [sx + .02, .03, -.02], [0, 0, -1], [-1, 0, 0], .78, .9, [0, 1, 0]), tint: LIP, lit: 0 }, { s: glyph(letter, [sx, .038, 0], [0, 0, -1], [-1, 0, 0], .78, .9, [0, 1, 0]), tint: CARVED, lit: 0 }]); };
@@ -524,6 +543,8 @@ export function createBridge(kit) {
       group.visible = !who || who.x > -64; if (!group.visible) return;
       if (LEVER.t > 0 && !(LEVER.held && LEVER.t >= .5)) { LEVER.t += dt / .7; if (LEVER.t >= 1) LEVER.t = 0; } LEVER.arm.rotation.z = -.55 + 1.1 * Math.sin(Math.PI * Math.min(1, LEVER.t));
       if (dots.mesh.visible) { let any = false; dots.list.forEach((d, i) => { if (d.life > 0) { d.life -= dt; d.vy -= d.weigh * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; any = true; } const on = d.life > 0; dots.pos[i * 3] = on ? d.x : 0; dots.pos[i * 3 + 1] = on ? d.y : -999; dots.pos[i * 3 + 2] = on ? d.z : 0; dots.col[i * 3] = d.r ?? 0; dots.col[i * 3 + 1] = d.g ?? 0; dots.col[i * 3 + 2] = d.b ?? 0; }); dots.geo.attributes.position.needsUpdate = dots.geo.attributes.color.needsUpdate = true; dots.mesh.visible = any; }
+      /* sixteen times a second, as people move */
+      if (old.stone && (old.tick += dt) > .06) { old.tick = 0; old.x = .07 * Math.sin(time * 1.15); old.z = .05 * Math.sin(time * .83 + 1); old.twist = .035 * Math.sin(time * .57); if (!work.tweens.size) showOld(); }
       live.flush();
     }
   };
