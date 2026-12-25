@@ -1,14 +1,9 @@
 /* The yard of the department, late on a hazy afternoon. This file only puts the pieces together:
    buildings.js, ground.js, beyond.js, horizon.js and doors.js make what you see; layout.js says where it is.
-     setBar(share)     how far the class is, 0 to 1: the tube of light over the door of K25. All that the yard shows of a player's progress
-     setDesks(share)   how much of the old pile across the way east is taken away, 0 to 1, with what you bump into. The game never does:
-                       tools/checks/edges.mjs looks at what is behind it
-     step()            where the pile is, 0 to STEPS
-   What is said at the gate is in doors.js, and it is put among the BARRIERS here (src/content/talk.js). */
+     setBar(share)     how far the class is, 0 to 1: the tube of light over the door of K25. All that the yard shows of a player's progress */
 import * as THREE from 'three';
 import { batch, flat } from '../engine/batch.js';
-import { BARRIERS } from '../content/talk.js';
-import { SPAWN, STEPS, stack, stepOf, world } from './layout.js';
+import { SPAWN, STEPS, stack, world } from './layout.js';
 import { bake, groundLight, lamps } from './light.js';
 import { C } from './palette.js';
 import { mason } from './mason.js';
@@ -17,7 +12,7 @@ import { addBuildings } from './buildings.js';
 import { createGround } from './ground.js';
 import { addBeyond } from './beyond.js';
 import { createSky } from './horizon.js';
-import { GATE_SAYS, createDoors } from './doors.js';
+import { createDoors } from './doors.js';
 import { addThings } from './things.js';
 import { addTrees } from './trees.js';
 import { createGuard } from './guard.js';
@@ -58,7 +53,6 @@ export function createYard() {
   const still = b.build(), mirror = still.children.filter(o => o.name === 'mirror'), view = new THREE.Frustum(), lens = new THREE.Matrix4();
   const granny = createGranny(), pile = createPile(bake);
   scene.add(sky, ground, still, doors.group, guard.root, granny.root, pile.group);
-  BARRIERS.gate = GATE_SAYS;
   /* The world upside down is drawn only while the wet floor is in the picture. */
   scene.onBeforeRender = (renderer, self, camera) => {
     const seen = view.setFromProjectionMatrix(lens.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)).intersectsBox(ground.userData.wet);
@@ -67,11 +61,6 @@ export function createYard() {
   return {
     scene, world, spawn: SPAWN, lightAt: light.lightAt, guard, granny,
     update(dt, time, who) { guard.update(dt, time, who); granny.update(dt, time, who); doors.update(dt); ground.userData.watch(who); },
-    setDesks(share) {
-      const step = stepOf(share);
-      if (step === pile.step) return;
-      pile.set(step); stack(step);
-    },
     /** now: at once, for a picture. Otherwise the light creeps there while you watch. */
     setBar: doors.bar,
     step: () => pile.step,

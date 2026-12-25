@@ -22,7 +22,7 @@ export const COURSES = {
   ] }
 };
 
-/** What stops you at the edges of the yard, and what it says when you insist. `gate` is added by src/world/yard.js.
+/** What stops you at the edges of the yard, and what it says when you insist.
     desks: the old pile across the way to the arcade. It has nothing to do with any class, nobody counts it, and it never gets lower. */
 export const BARRIERS = {
   van: [

@@ -1,10 +1,10 @@
 /* «Πας παντού στην αυλή χωρίς να κολλάς, να πέφτεις ή να βγαίνεις έξω.» And the pile of desks: at every one of its steps
-   it is a stack, it has no gap, and nobody gets past it, over it or onto it. After the last step the way ends at the gate. */
+   it is a stack, it has no gap, and nobody gets past it, over it or onto it. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STEP } from '../src/engine/physics.js';
 import { HEIGHT } from '../src/player/motor.js';
-import { DOORS, EAST, GATE, NORTH, PILE, SOUTH, STEPS, STOA_PILLARS, WEST, facing, outside, stack, stepOf, world, worldAt } from '../src/world/layout.js';
+import { DOORS, EAST, NORTH, PILE, SOUTH, STEPS, STOA_PILLARS, WEST, facing, outside, stack, stepOf, world, worldAt } from '../src/world/layout.js';
 import { explore } from '../tools/reach.mjs';
 
 const { start, seen, back, leaks, places } = explore({ outside: p => outside(p, 0) });
@@ -97,14 +97,9 @@ test('at every step before the last, nobody gets past the desks, over them or on
   }
 });
 
-test('after the last step the way is open as far as the gate, and no further', () => {
-  const r = east(STEPS), court = r.places.filter(p => p.x > PILE.x1 + .5 && p.z > GATE.from);
-  assert.deepEqual(r.places.filter(p => outside(p, STEPS)).map(name), []);
-  assert.ok(court.some(p => p.x > GATE.x - 1) && court.some(p => p.z > SOUTH - 1) && court.some(p => p.z < GATE.from + 1), 'the whole court can be walked');
-  assert.ok(court.every(p => p.x < GATE.x), 'the gate is shut');
-  const ok = new Set([r.start]), q = [r.start];
-  while (q.length) for (const k of r.back.get(q.pop()) ?? []) if (!ok.has(k)) { ok.add(k); q.push(k); }
-  assert.deepEqual([...r.seen].filter(([k, p]) => p.x >= EDGE && !ok.has(k)).map(([, p]) => name(p)), [], 'and you can come back from it');
+test('the desks are the only barrier across the dry passage east', () => {
+  assert.ok(world.solids.some(s => s.barrier === 'desks'));
+  assert.ok(!world.solids.some(s => s.tag === 'gate' || s.barrier === 'gate'));
 });
 
 test('when the pile changes, whoever stands in the yard stays solid', () => {

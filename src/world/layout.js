@@ -193,15 +193,6 @@ export const PILE = (() => {
 /** Where the pile stands, for whoever only needs to find it. */
 export const DESKS = [{ x0: PILE.x0, x1: PILE.x1, z0: PILE.z0, z1: PILE.z1, h: PILE.top }];
 
-/** Behind the desks: a small court, shut in by iron. A railing between two pillars of the arcade, and across the way
-    a gate with two leaves between stone posts, for whatever the story puts on the other side (doors.js draws them).
-    x: the line of the gate. z0, z1: its two leaves together. from, to: the whole line, railings included.
-    bay: the railing along the arcade, between its second and third pillar. */
-export const GATE = {
-  x: STOA_PILLARS[2][0], z0: 6.4, z1: 9.5, h: 2.5, post: .46, from: STOA_PILLARS[2][1] + .35, to: SOUTH,
-  bay: { x0: STOA_PILLARS[1][0] + .35, x1: STOA_PILLARS[2][0] - .35, z: STOA_PILLARS[1][1] + .12 }
-};
-
 /** Where Γιαγιά sits: on the kerb of the bed with the big trees, near its corner by the place where the game starts, with her
     legs over its west edge. yaw: where she faces, a little towards whoever starts. wool, bag: her basket on one side of her and the
     player's bag on the other, on the same kerb. The points are worked out from the corner of the bed, so they move with it. */
@@ -238,7 +229,7 @@ export const solids = [
   wall(-24, 44, SOUTH, SOUTH + 4),
   wall(EAST, 44, NORTH, STOA.z0, 0, ROOF_EAST), wall(EAST, STOA.x1, STOA.z0, STOA.z1, STOA.top, ROOF_EAST),
   ...PILLARS.map(({ side, a, b }) => side === 'N' ? wall(a, b, NORTH, NORTH + PILLAR_DEPTH) : side === 'S' ? wall(a, b, SOUTH - PILLAR_DEPTH, SOUTH) : wall(WEST, WEST + PILLAR_DEPTH, a, b)),
-  /* Two more pillars of the south building (buildings.js puts them there): one by the desks, and one behind the gate,
+  /* Two more pillars of the south building (buildings.js puts them there): one by the desks, and one beyond them,
      where nobody walks but the camera can look back from. */
   ...[[16.6, 17.3], [25.2, 25.9]].map(([a, b]) => wall(a, b, SOUTH - PILLAR_DEPTH, SOUTH)),
   ...STOA_PILLARS.map(([x, z]) => box(x - .35, x + .35, z - .35, z + .35, 0, STOA.top, { tag: 'pillar' })),
@@ -269,10 +260,7 @@ export const solids = [
   ...WET_SIGNS.map(s => circle(s.x, s.z, .2, 0, .7, { tag: 'wetsign', barrier: 'cleaner', cam: false })),
   ...SEATS.rows.map(r => box(r.x0, r.x1, SEATS.z, SEATS.z + SEATS.d, 0, SEATS.h, { tag: 'seat', cam: false })),
   /* Never reached: the wet floor sends you back long before. A backstop in case it does not. */
-  box(STOA.x1 - 1, STOA.x1, STOA.z0, STOA.z1, 0, STOA.top, { tag: 'backstop', cam: false }),
-  /* The iron round the court behind the desks. Nobody is near it until the desks have gone. */
-  box(GATE.x - .1, GATE.x + .1, GATE.from, GATE.to, 0, GATE.h, { tag: 'gate', barrier: 'gate' }),
-  box(GATE.bay.x0, GATE.bay.x1, GATE.bay.z - .1, GATE.bay.z + .1, 0, GATE.h, { tag: 'gate', barrier: 'gate' })
+  box(STOA.x1 - 1, STOA.x1, STOA.z0, STOA.z1, 0, STOA.top, { tag: 'backstop', cam: false })
 ];
 const FIXED = solids.length;
 const stacked = step => PILE.blocks.filter(b => b.goes > step).map(b => box(b.x0, b.x1, b.z0, b.z1, b.y0, b.y1, { tag: 'desks', barrier: 'desks' }));
@@ -309,14 +297,12 @@ export function unseat() { const i = solids.findIndex(s => s.tag === 'granny'); 
 /** The same yard at any step, without touching the one that is being played. For the tests. */
 export const worldAt = step => ({ solids: [...solids.slice(0, FIXED), ...stacked(step)], surface, slide });
 
-/** Is this a place where nobody should ever be? p: { x, y, z } of somebody's feet. Until the last step the way east ends
-    at the desks, after it at the gate. In the arcade nobody gets past the second pillar: the floor brings them back. */
-export function outside(p, step = 0) {
-  const open = step >= STEPS;
+/** The desks and the wet floor close the east end of the yard. */
+export function outside(p) {
   if (p.x < WEST || p.z > SOUTH || p.y < -.01 || p.y > 2) return true;
   if (p.z < NORTH) return p.z < NORTH - 1 || Math.abs(p.x - k25.x) > HALF;
   if (p.x <= EAST) return false;
   if (p.z < STOA.z0) return true;
   if (p.z < STOA.z1 - .35) return p.x > STOA_PILLARS[1][0] + .35;
-  return p.x > (open ? GATE.x : PILE.x);
+  return p.x > PILE.x;
 }

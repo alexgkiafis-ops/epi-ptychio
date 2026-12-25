@@ -5,7 +5,6 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { inspect } from '../report.mjs';
-import { STEPS, outside, worldAt } from '../../src/world/layout.js';
 import { explore, spread } from '../reach.mjs';
 
 /* Starting from the outermost places, where the edges are closest. */
@@ -29,12 +28,7 @@ await inspect(async (page, ok) => {
   let views = 0; const hole = [], behind = [];
   const see = async spots => { for (let i = 0; i < spots.length; i += 12) { const r = await page.run((l, y, p) => edge.look(l, y, p, false), spots.slice(i, i + 12), turn(12), [-.42, .1, .6]); views += r.views; hole.push(...r.hole); behind.push(...r.behind); } };
   await see(spots);
-  /* When the last desk has gone the way is open as far as the gate, and there is more to see. */
-  const far = spread(explore({ world: worldAt(STEPS), spawn: { x: 14, z: 10 }, outside: p => p.x < 13 || outside(p, STEPS) }).places.filter(p => p.x >= 13.5).sort((a, b) => b.x - a.x), 1.2);
-  await page.run(() => game.place.setDesks(1));
-  await see(far);
-  await page.run(() => game.place.setDesks(0));
-  console.log(`  ${spots.length + far.length} places, ${views} views, sky: ${info.skies.join(', ') || 'background only'}`);
+  console.log(`  ${spots.length} places, ${views} views, sky: ${info.skies.join(', ') || 'background only'}`);
   ok('the ground never ends', !hole.length, show(hole));
   ok('no wall is seen from behind', !behind.length, show(behind));
   await save('hole', hole); await save('behind', behind);
