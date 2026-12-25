@@ -8,7 +8,8 @@
                              two places. B is this, everywhere (src/main.js), and so are B on a slip and the little book beside the button for the pause (src/ui/ui.js)
      tellPage(game, station) a small slip «Στο βιβλίο: …». It waits until nobody speaks, and goes by itself after nine seconds. Whoever begins to speak sends it
                              away, and it comes back afterwards if there was no time to read it
-     attach(game)            once, from src/main.js: a slip when he gets the bag, one at each station of BY_ITSELF, and the little book on the screen as long as he has it
+     attach(game)            once, from src/main.js: the card that says he has it and which key opens it, once for everybody, also for whoever comes with an older save; a slip at
+                             each station of BY_ITSELF; and the little book on the screen as long as he has it
      fromMenu(sound)         the same book over the menu or the notebook, where he was reading. sound(name): 'page', 'back'
      mine()                  what they say of it: { at: { chapter, section } | null, read, chapters, solved, problems, lived }, or null as long as he has none. Before the list of
                              the chapters has come it is only { at, waits: true }, and onChange tells when it is there
@@ -110,17 +111,18 @@ export function openAt(game, station = '') {
 let offer = null;   /* takes the one that is there, or still waits, away for good */
 /** Where nobody would see it, it does not come either: over a sheet or a machine that has the keys (play.css, «Toasts»). */
 const clear = game => free(game) && !['data-keys', 'data-exam', 'data-full'].some(a => ui().hasAttribute(a));
-function present(game, title, station, [keys, fingers]) {
+/** after(seen): it is gone for good. seen: it was on the screen. */
+function present(game, title, station, [keys, fingers], after) {
   offer?.();
-  let drop = null, shown = 0, calm = 0;
+  let drop = null, shown = 0, calm = 0, seen = false;
   const clock = setInterval(() => {
     const now = clear(game);
     calm = now ? calm + TICK : 0;
-    if (!drop) { if (calm >= CALM) drop = slip(title, () => openAt(game, station), [`<kbd>B</kbd> ${keys}`, fingers]); return; }
+    if (!drop) { if (calm >= CALM) { seen = true; drop = slip(title, () => openAt(game, station), [`<kbd>B</kbd> ${keys}`, fingers]); } return; }
     shown += TICK;
     if (shown >= STAY || !now && shown >= READ) end(); else if (!now) { drop(); drop = null; }
   }, TICK);
-  const end = offer = () => { clearInterval(clock); drop?.(); if (offer === end) offer = null; };
+  const end = offer = () => { clearInterval(clock); drop?.(); if (offer === end) offer = null; after?.(seen); };
 }
 export function tellPage(game, station) {
   const at = page(station);
@@ -129,9 +131,14 @@ export function tellPage(game, station) {
 }
 
 export function attach(game) {
-  const { won } = game, button = ui().querySelector('.tomekey'), has = () => { if (button.hidden !== !hasTheBook()) { button.hidden = !hasTheBook(); ui().toggleAttribute('data-tome', !button.hidden); } };
-  if (button) { has(); setInterval(has, 500); }
+  const { won } = game, button = ui().querySelector('.tomekey');
   game.won = (ids, o) => { const r = won(ids, o), station = BY_ITSELF[`${game.name}/${o?.spot}`]; if (station) tellPage(game, station); return r; };
-  if (hasTheBook()) return;
-  const clock = setInterval(() => { if (!hasTheBook()) return; clearInterval(clock); present(game, SAYS.title, '', SAYS.got); }, TICK);
+  let told = false;   /* he has seen the card, or it is on its way */
+  const look = () => {
+    const his = hasTheBook();
+    if (button && button.hidden === his) { button.hidden = !his; ui().toggleAttribute('data-tome', his); }
+    if (!his || keep.card()) told = his;
+    else if (!told) { told = true; present(game, SAYS.title, '', SAYS.got, seen => { if (seen) keep.carded(); else told = false; }); }
+  };
+  look(); setInterval(look, TICK);
 }

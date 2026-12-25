@@ -145,12 +145,12 @@ const PLAYERS = {
   'called before the lesson': { ...M.met, called: true }, 'the lighthouse before the lesson': { ...M.met, called: true, lamp: true }, 'the tolls before the lesson': { ...M.heard, called: true, lamp: true, wish: true, told: true }, 'the sheet before the lesson': { seen: true, met: true, pier: true, hands: 4, rails, called: true, lamp: true, wish: true, told: true, bridge: true }, 'before there was a hill': { seen: true, met: true, pier: true, hands: 4, rails, letters: true, walked: 6 }
 };
 test('in every memory a player can have, at every station, whoever the goal names is there and answers, and then there is something else to do', async () => {
-  let g = null, found = new Map(), all = Object.entries(PLAYERS).flatMap(([name, mem]) => [...['hill', 'square', 'before there was a hill'].includes(name) ? [null] : [], 'turnstile', 'light', 'tolls'].flatMap(a => (a === 'turnstile' && ['met', 'pier', 'ran', 'learnt'].includes(name) ? [true, false] : [true]).map(bag => ({ name, mem: { ...mem, at: undefined, ...a && at(a) }, a, bag }))));
+  let g = null, found = new Map(), all = Object.entries(PLAYERS).flatMap(([name, mem]) => [...['hill', 'square', 'before there was a hill'].includes(name) ? [null] : [], 'turnstile', 'light', 'tolls'].map(a => ({ name, mem: { ...mem, at: undefined, ...a && at(a) }, a })));
   all = all.sort((a, b) => !!a.mem.sheet - !!b.mem.sheet || !!a.mem.lamp - !!b.mem.lamp);   /* whoever has gone for good from a place does not come back into it */
-  for (const { name, mem, a, bag } of all) {
-    if (g) g.leave(); if (!g || !mem.sheet && !g.probe.fani || !mem.lamp && !g.probe.argyris) g = await enter(coast, { mem: copy(mem), bag }); else await g.back({ mem: copy(mem), bag });
+  for (const { name, mem, a } of all) {
+    if (g) g.leave(); if (!g || !mem.sheet && !g.probe.fani || !mem.lamp && !g.probe.argyris) g = await enter(coast, { mem: copy(mem) }); else await g.back({ mem: copy(mem) });
     await arrives(g);
-    const id = named(g.goal), was = g.goal?.text, what = `${name}, at ${a ?? 'the start'}${bag ? '' : ', without his bag'}`; if (!id) continue; found.set(was, (found.get(was) ?? 0) + 1);
+    const id = named(g.goal), was = g.goal?.text, what = `${name}, at ${a ?? 'the start'}`; if (!id) continue; found.set(was, (found.get(was) ?? 0) + 1);
     assert.ok(body(g, id), `${what}: the goal says «${was}», and ${id} is not there any more`);
     if (/περιμένει η γιαγιά/.test(was)) continue;   /* it is the square that he goes to */
     await answers(g, id, what);
@@ -158,7 +158,7 @@ test('in every memory a player can have, at every station, whoever the goal name
     for (let i = 0; i < 4 && g.goal?.text === was && !g.sheet; i++) { beside(g, id); await g.run(.1); if (g.offered() === id) await g.act(); g.answer(1); await g.read(); await g.until(() => g.goal?.text !== was || g.sheet, 2.6); }
     assert.ok(g.goal?.text !== was || g.sheet, `${what}: «${was}», he has talked to ${id} four times, and it still says so. ${JSON.stringify(g.said.slice(-3))}`);
   }
-  for (const t of ['Μίλα στη γιαγιά σου, κάτω από το πεύκο', 'Μίλα στη γιαγιά, στην πλατεία', 'Ρώτα τη γιαγιά πώς πάμε στον πύργο', 'Ρώτα τη γιαγιά πώς πάμε στον φάρο', 'Πάρε την τσάντα από τη γιαγιά', 'Μίλα στον Αργύρη, στην πόρτα του φάρου', 'Μίλα στη Φανή, στα διόδια', 'Πάρε το χαρτί από τη Φανή']) assert.ok(found.get(t), `nobody was told «${t}»: ${[...found.keys()].join(' | ')}`);
+  for (const t of ['Μίλα στη γιαγιά σου, κάτω από το πεύκο', 'Μίλα στη γιαγιά, στην πλατεία', 'Ρώτα τη γιαγιά πώς πάμε στον πύργο', 'Ρώτα τη γιαγιά πώς πάμε στον φάρο', 'Μίλα στον Αργύρη, στην πόρτα του φάρου', 'Μίλα στη Φανή, στα διόδια', 'Πάρε το χαρτί από τη Φανή']) assert.ok(found.get(t), `nobody was told «${t}»: ${[...found.keys()].join(' | ')}`);
 });
 
 test('in the yard and in the class it is the same', async () => {

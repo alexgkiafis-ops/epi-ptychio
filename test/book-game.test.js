@@ -38,6 +38,7 @@ test('whoever has the bag has the book, and nobody else', () => {
   campus.yard = {}; assert.deepEqual([hasTheBook(), mine()], [false, null]);
   const game = { mode: 'play', ui: { saying: false, asking: false }, pause() { throw Error('nothing opens'); } };
   assert.equal(openAt(game), false); assert.equal(tellPage(game, 'coast/gate'), undefined);
+  save.course('k25').at = 'k25/coast'; assert.equal(hasTheBook(), true, 'also in a save of the days when one could walk past grandma'); save.course('k25').at = null; assert.equal(hasTheBook(), false);
   campus.yard = { pack: true }; assert.equal(hasTheBook(), true);
   /* Between two places and before the game has begun it stays shut. While somebody speaks or a scene plays it opens as the pause does: game.pause() decides. */
   for (const o of [{ mode: 'title' }, { mode: 'travel' }]) assert.equal(openAt({ ...game, ...o }), false, JSON.stringify(o));
@@ -50,6 +51,7 @@ test('B opens it at what he has before him, the first time there, and after that
   for (const place of Object.keys(PLACES)) assert.ok(!around(place) || Object.hasOwn(STATIONS, around(place)), place);
   for (const [name, { area }] of Object.entries({ 'k25/coast': { area: ['turnstile', 'light', 'tolls', null] } })) for (const a of area) assert.ok(Object.hasOwn(STATIONS, around(name, a)), `${name}/${a}`);
   keep.come('coast/gate'); assert.equal(keep.from(), 'coast/gate'); assert.equal(k25 && save.course('k25').book.from, 'coast/gate'); delete save.course('k25').book.from;
+  assert.equal(keep.card(), false); keep.carded(); assert.equal(keep.card(), true, 'the card comes once'); delete save.course('k25').book.card;
 });
 
 /* The user, 25/12/2026: «lets not have "Το βιβλίο όλη η ύλη" button in the menu, I really only want them to be able to open it inside the game only». */

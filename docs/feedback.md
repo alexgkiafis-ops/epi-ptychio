@@ -60,7 +60,7 @@
 
 | # | Τι είπε | Κατάσταση |
 |---|---|---|
-| Β1 | «I can enter classroom and go to the adventure without taking the bag from the grandma in the intro» | διορθωμένο: η γιαγιά φωνάζει, η πόρτα περιμένει, παλιά αρχεία την παίρνουν στον λόφο (`test/bag.test.js`). Δύο φρέσκοι παίκτες (υπολογιστής και όρθιο κινητό) το έπαιξαν από την αρχική οθόνη, και ό,τι βρήκαν διορθώθηκε |
+| Β1 | «I can enter classroom and go to the adventure without taking the bag from the grandma in the intro» | διορθωμένο: η γιαγιά φωνάζει, η πόρτα περιμένει, και όποιος είχε ήδη πάει πιο πέρα την έχει χωρίς να ψάξει (`test/bag.test.js`). Δύο φρέσκοι παίκτες (υπολογιστής και όρθιο κινητό) το έπαιξαν από την αρχική οθόνη, και ό,τι βρήκαν διορθώθηκε |
 | Β2 | «Im already seeing an issue where there is that graph and the line "το τελευταίο γράμμα ήταν b" is behind soem arrows and letters of the graph so hard to read» (κεφάλαιο 1) | διορθωμένο σε όλα τα σχέδια: 83 συγκρούσεις σε 23 σχέδια, τώρα καμία. Το ελέγχει πια το `node tools/book.mjs check` |
 | Β3 | «btw the book should be opened within the game, they wont open it like a site» | διορθωμένο: B ή το μικρό κόκκινο βιβλίο, πάνω από το παιχνίδι (`docs/book.md`, «Μέσα στο παιχνίδι»). Δύο φρέσκοι παίκτες (υπολογιστής και όρθιο κινητό) το έπαιξαν από την αρχική οθόνη, και ό,τι βρήκαν διορθώθηκε |
 | Β4 | «lets not have "Το βιβλίο όλη η ύλη" button in the menu, I really only want them to be able to open it inside the game only» | διορθωμένο: η αρχική οθόνη είναι όπως πριν, και οι παλιές διευθύνσεις `/vivlio/…` γυρίζουν στο παιχνίδι (`test/book-game.test.js`) |

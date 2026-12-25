@@ -34,7 +34,7 @@
                   null would silence what came alive: it means «as at the start»
    Under the feet   world.surface: 'stone', on the pier 'wood', on a disc or a rail 'bronze', on the beach and on the sand over the floor 'sand'
    Later regions   import { FLOOR } from '../coast/sounds.js': only what a floor needs (land/floor.js)
-   By itself       waves, wind, gulls, water under the pier, boats on their ropes. For the sheet: pencil. Granny knits: needles. She hands over the bag: bag */
+   By itself       waves, wind, gulls, water under the pier, boats on their ropes. For the sheet: pencil. Granny knits: needles */
 import { RATE, TAU, crackle, creak, filter, finish, hit, hz, latch, loop, mallet, mix, noise, note, ring, run, shape, sine, splash, step, sweep, takes, tape, thump, whoosh } from '../../../audio/kit.js';
 import { piece } from '../../../audio/score.js';
 import { EFFECTS as DOOR, LOUD as DOOR_LOUD } from '../yard/sounds.js';
@@ -186,14 +186,14 @@ Object.assign(EFFECTS, {
 const brief = x => { const top = x.reduce((m, v) => Math.max(m, Math.abs(v)), 0) / 180, end = Math.min(x.length, x.findLastIndex(v => Math.abs(v) > top) + 1), fade = Math.min(end, .06 * RATE); for (let i = 0; i < fade; i++) x[end - 1 - i] *= i / fade; return x.slice(0, end); };
 for (const [name, make] of Object.entries(EFFECTS)) EFFECTS[name] = () => [make()].flat().map(brief);
 /* What the coast shares with others: the same functions, so nothing is made twice */
-Object.assign(EFFECTS, { pencil: DOOR.pencil, needles: DOOR.needles, bag: DOOR.bag });
+Object.assign(EFFECTS, { pencil: DOOR.pencil, needles: DOOR.needles });
 
 export const LOUD = {
   a: 1, b: 1, bar: 1, 'bar-locked': .95, coin: 1, yes: 1, no: .7, green: .5, red: .45, print: .6, tear: .6, sweep: .7, shine: .5, flip: .75,
   roll: .6, disc: .55, stuck: .7, unplug: .9, reel: .45, 'lay-a': 1.1, 'lay-b': 1.1, lift: .65, back: .65, mark: 1, unmark: .7, blame: .7, question: .75,
   up: 1, down: 1, dim: .8, low: .8, lighthouse: 1.5, horn: 1.1, alarm: .8, 'alarm-off': .9, bridge: 1.5,
   glint: .4, book: .95, 'open-book': .65, telescope: .7, telegraph: .5, 'step-sand': .5, 'step-bronze': .5, lap: .8, boat: .7, gull: .6,
-  pencil: DOOR_LOUD.pencil, needles: DOOR_LOUD.needles, bag: DOOR_LOUD.bag
+  pencil: DOOR_LOUD.pencil, needles: DOOR_LOUD.needles
 };
 /** What a floor needs, for the sounds.js of every later region: export const EFFECTS = { ...FLOOR.EFFECTS, … }. The same functions, so they are made once. */
 const FLOORS = ['a', 'b', 'yes', 'no', 'disc', 'roll', 'stuck', 'unplug', 'reel', 'lay-a', 'lay-b', 'lift', 'back', 'mark', 'unmark', 'blame', 'flip', 'shine', 'step-bronze'];

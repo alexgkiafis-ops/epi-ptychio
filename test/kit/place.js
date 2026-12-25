@@ -2,7 +2,7 @@
    a second, as on a weak computer: a minute of the game takes a second or two. For what depends on who stands where, and for how long: test/meet.test.js.
 
      const g = await enter(place, { course, name, mem, bag, met, size, from, how })
-       place    a module with createPlace(game)      mem   what is remembered there (game.mem)      bag   false: he has none      size   of the screen, [1280, 720]
+       place    a module with createPlace(game)      mem   what is remembered there (game.mem)      bag   false: he has none, in the yard      size   of the screen, [1280, 720]
        met      { saved, places… } more of the course, for the class
      g.run(secs, each)       time goes by. each(): called in every frame, and true ends it      g.until(when, secs) → was it true in the end?
      g.watch = () => …       called in every frame from now on, whatever he does

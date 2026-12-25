@@ -12,7 +12,6 @@ export const TASK = {
   way: { want: 'Θέλουμε να φτάσουμε στον πύργο, στην άλλη άκρη του κόλπου.', why: 'Από χθες ο Παντογνώστης δεν απαντάει, κι έτσι κόλλησαν όλες οι μηχανές.' },
   /* from here on every why is the next link of the chain: the lighthouse, the boats, Φανή, the bridge, the tower */
   road: { want: 'Τη γέφυρα την κατεβάζει η Φανή, που είναι έξω με τη βάρκα.', why: 'Γυρίζει μόλις δυναμώσει ο φάρος.' },
-  bag: { want: 'Ξέχασες την τσάντα σου και σου την έφερε.', why: 'Έχει μέσα κέρματα που θα σου χρειαστούν.' },
   gate: { want: 'Ρίχνεις κέρμα, σπρώχνεις, περνάς.', why: 'Από εδώ πας στον φάρο.' },
   back: { want: 'Θέλει να σου δείξει το σχέδιο για το πορτάκι.', why: 'Αν μάθεις να το διαβάζεις, θα φτιάξεις και τον φάρο.' },
   try: { want: 'Να δεις τι κάνει το κέρμα και τι το σπρώξιμο, και στους δύο κύκλους.', why: 'Αν μάθεις να διαβάζεις το σχέδιο, θα φτιάξεις και τον φάρο.' },
@@ -45,7 +44,6 @@ export const LATE = { gate: { why: WORDS }, back: { why: WORDS }, try: { why: WO
 export const HILL = {
   goals: { lie: 'Σήκω: κουνήσου προς όποια μεριά θες', granny: 'Μίλα στη γιαγιά σου, κάτω από το πεύκο', down: 'Κατέβα στην πλατεία: σε περιμένει η γιαγιά' },
   told: ['Καλώς ήρθες, παιδί μου!', [null, 'Τελικά υπάρχει λόφος.']], new: ['Καλώς ήρθες! Σε πήρε ο ύπνος στο μάθημα;'],
-  bag: ['Καλώς ήρθες! Πάρε την τσάντα σου, την ξέχασες.'],   /* to whoever has come here without it, in an older save. Then he has it */
   tower: ['Βλέπεις τον πύργο απέναντι; Είναι ο Παντογνώστης, μια μεγάλη μηχανή.', 'Οι μηχανές τον ρωτάνε τι να κάνουν.', 'Χθες στις 7:12 έπαψε να απαντάει και κόλλησαν όλες όπως ήταν.'],
   go: 'Πάμε να δούμε τι έπαθε. Σε περιμένω στην πλατεία.', come: 'Πάω στην πλατεία. Έλα κι εσύ.'
 };
@@ -58,8 +56,8 @@ export const TELESCOPE = [
 export const LOOKS = {
   lamp: 'Το φανάρι έμεινε αναμμένο από χθες.',
   clock: 'Έχει κολλήσει στις εφτά και δώδεκα.',
-  /* at the little gate, when grandma is not there to say it: he has no bag, or he pushes without a coin. inside: he stands beyond the bar and pushes it from there */
-  coin: 'Δεν έχω κέρμα.', shut: 'Είναι κλειδωμένο. Θέλει κέρμα.', inside: 'Από εδώ βγαίνεις από την μπλε πόρτα.',
+  /* at the little gate, when grandma is not there to say it: he pushes without a coin. inside: he stands beyond the bar and pushes it from there */
+  shut: 'Είναι κλειδωμένο. Θέλει κέρμα.', inside: 'Από εδώ βγαίνεις από την μπλε πόρτα.',
   /* why nobody simply crosses the water. wings: the first time the edge of it stops him. boat: at the small ones. wet: he has fallen in, and stands on the quay again */
   wings: 'Με τόσα βιβλία στην τσάντα δεν πετάω πουθενά.', boat: 'Μπάζει νερά. Δεν πάει πουθενά.', wet: 'Ευτυχώς που δεν με είδε κανείς.',
   /* on the drawing of the tolls, as long as Φανή is not back */
@@ -74,8 +72,6 @@ export const STATHIS = [['Από εδώ στέλνουμε ερωτήσεις σ
 export const SQUARE = ['Για τον πύργο περνάμε από τη γέφυρα. Τη βλέπεις; Έμεινε σηκωμένη.', 'Την κατεβάζει η Φανή, αλλά είναι ακόμα έξω με τη βάρκα.', 'Οι βάρκες γυρίζουν μόνο όταν ο φάρος φέγγει δυνατά.', 'Κι ο φάρος κόλλησε στα χαμηλά. Πάμε πρώτα εκεί.'];
 /** On the booth of the tolls, as long as she is out with her boat: her words, under a plate that says whose they are. */
 export const NOTE = { who: 'Χαρτί της Φανής', text: '«Βγήκα με τη βάρκα. Γυρίζω μόλις δυναμώσει ο φάρος. Φανή»' };
-/** To whoever left the yard without it. */
-export const BAG = 'Πάρε την τσάντα σου, την ξέχασες. Έχει κέρματα και θα τα χρειαστούμε.';
 export const PIER = ['Για τον φάρο περνάς από αυτό το πορτάκι. Θέλει ένα κέρμα.', 'Αυτό δεν κόλλησε. Δεν ρωτάει τον πύργο για τίποτα.'];
 
 /* ---------- The little gate, with the hands ---------- */
