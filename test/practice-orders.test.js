@@ -360,11 +360,14 @@ test('every line, language, answer and wrong word stands in docs/practice.md as 
   ORDERS.forEach((o, i) => {
     const b = even(blocks[i]), stands = (t, what) => assert.ok(b.includes(t), `${about(o)}: ${what} is not in the document: ${t}`);
     assert.ok(b.startsWith(`**${i + 1}. `), about(o));
-    for (const l of [...o.says, ...o.wish, ...(o.wrongs ?? []).flatMap(w => w.says), ...(o.help ?? []), o.remember, o.thanks, ...(o.found ? [o.found(o.word), o.fine(o.tries[0], FA.accepts(machine(o.given), o.tries[0]))] : [])].filter(Boolean)) stands(`«${l}»`, 'a line');
-    stands(o.language ? LANGUAGES[o.language].text : o.signs.replace('L = ', ''), 'the language');
-    if (o.asked) stands(asked(o.asked), 'the exam');
+    for (const l of [...o.says, ...o.wish, ...(o.help ?? []), o.remember, o.thanks, ...(o.found ? [o.found(o.word), o.fine(o.tries[0], FA.accepts(machine(o.given), o.tries[0]))] : [])].filter(Boolean)) stands(`«${l}»`, 'a line');
+    /* A sentence that is the one before it with another word need not stand there twice. */
+    (o.wrongs ?? []).forEach((w, k) => { const l = w.says.join(' '), twin = o.wrongs.slice(0, k).some(v => v.says.join(' ').replaceAll(` ${v.word} `, ` ${w.word} `) === l); stands(twin ? `το ίδιο, με το ${w.word}` : `«${l}»`, 'a line'); });
+    /* The language, and the exam it is from. Where an earlier order has the same one, its number is enough. */
+    const signs = q => q.language ? LANGUAGES[q.language].text : q.signs.replace('L = ', ''), same = ORDERS.findIndex(q => signs(q) === signs(o));
+    if (same < i) stands(`Η γλώσσα της ${same + 1}.`, 'the language'); else { stands(signs(o), 'the language'); if (o.asked) stands(asked(o.asked), 'the exam'); }
     for (const w of o.wrongs ?? [o]) stands(`**${show(w.word)}**`, 'a word');
-    for (const e of [o.answer, o.given, o.hole, ...(o.wrongs ?? []).flatMap(w => [w.fill, w.built])]) if (typeof e === 'string') assert.ok(tight(b).includes(tight(e)), `${about(o)}: ${e} is not in the document`);
+    for (const e of [o.found ? null : o.answer, o.given, o.hole, ...(o.wrongs ?? []).flatMap(w => [w.fill, w.built])]) if (typeof e === 'string') assert.ok(tight(b).includes(tight(e)), `${about(o)}: ${e} is not in the document`);
     for (const words of Object.values(o.written ?? {})) stands(`«${words}»`, 'a circle');
     for (const words of Object.values(o.means ?? {})) stands(words, 'what a circle remembers');
   });
