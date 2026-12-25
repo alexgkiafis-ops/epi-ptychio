@@ -18,7 +18,7 @@ import { machinesOf, termsOf } from './check.js';
 import { chips, figure, moves, movesOfStack } from './figure.js';
 import { brief, slug, tell as word } from './names.js';
 import { field, fields, items, parts, walk, words } from './parse.js';
-import { PARTS } from './shell.js';
+import { heading, PARTS } from './shell.js';
 import { machine } from './strokes.js';
 import { formula, html as sentence } from './text.js';
 
@@ -113,7 +113,7 @@ export function render(c, { chapters = [c], plan = [], named, href = where, solu
   const h = c.head, after = field(h, 'after')?.nodes?.find(n => n.items), needs = list(field(h, 'needs')).map(id => to(id)).filter(Boolean), minutes = field(h, 'minutes')?.value, exam = field(h, 'exam')?.value, stamp = exam && stampOf(exam), about = PARTS.find(p => p[0] === partOf(c))?.[1];
   const facts = [stamp && `<span class="worth-stamp">${maths(stamp.text)}</span>`, exam && !stamp?.all && `<span>Στην εξέταση: ${t(exam)}</span>`, minutes && `<span>Διάβασμα: περίπου ${safe(minutes)} λεπτά</span>`, needs.length && `<span>Πριν από αυτό: ${needs.map(x => `<a href="${safe(x.href)}">${safe(x.label)}</a>`).join(', ')}</span>`].filter(Boolean);
   const top = `<header class="head"><p class="part"><b>${maths(partOf(c))}</b>${about ? ` ${about}` : ''}</p><span class="number">${c.number}</span><h1>${t(titleOf(c))}</h1>${field(h, 'lead') ? `<div class="lead">${flow(field(h, 'lead').nodes)}</div>` : ''}${after ? `<div class="after"><h2>Μετά από αυτό μπορείς</h2>${listed(after)}</div>` : ''}${facts.length ? `<div class="facts">${facts.join('')}</div>` : ''}</header>`;
-  const inside = sections.length ? `<nav class="sections" aria-label="Σε αυτό το κεφάλαιο"><p>Σε αυτό το κεφάλαιο</p><ol>${sections.map(s => `<li><a href="${safe(href(c.id, s.id))}" data-at="${s.id}"><span class="no">${s.no}</span>${maths(s.title)}</a></li>`).join('')}</ol></nav>` : '';
+  const inside = sections.length ? `<nav class="sections" aria-label="Σε αυτό το κεφάλαιο"><p>Σε αυτό το κεφάλαιο</p><ol>${sections.map(s => `<li><a href="${safe(href(c.id, s.id))}" data-at="${s.id}"><span class="no">${s.no}</span><span class="name">${heading(s.title)}</span></a></li>`).join('')}</ol></nav>` : '';
   return {
     id: c.id, number: c.number, part: partOf(c), title: titleOf(c), short: shortOf(c), minutes: +minutes || null, pieces, sections, problems, skills: list(field(h, 'skills')),
     html: `<article class="chapter" data-id="${c.id}">${top}${inside}${body}${last.length ? `<section class="solutions"><h2>Λύσεις</h2>${last.join('')}</section>` : ''}</article>`

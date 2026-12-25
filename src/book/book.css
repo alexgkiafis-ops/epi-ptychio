@@ -124,6 +124,7 @@
 .vivlio .m-bar{display:inline-block;line-height:.8;padding:.13em .05em 0;border-top:.085em solid;text-decoration:none}
 .vivlio .m-head{padding-bottom:.04em;border-bottom:.1em solid;text-decoration:none}
 .vivlio .m-w{white-space:nowrap}
+.vivlio .piece{display:inline-block;white-space:nowrap}   /* a formula in a title (heading() of shell.js) */
 .vivlio .m-g{display:inline-block;height:1.02em;width:auto;margin:0 .02em;vertical-align:-.19em;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:miter;overflow:visible}
 
 /* A table of the text. */
@@ -223,6 +224,7 @@
 .vivlio .sections ol{margin:0;padding:0;list-style:none;border-left:.12em solid var(--line)}
 .vivlio .sections li{margin:0}
 .vivlio .sections a{display:flex;align-items:baseline;gap:.6em;margin-left:-.12em;padding:.38em 0 .38em .8em;border-left:.12em solid transparent;color:var(--soft);text-decoration:none}
+.vivlio .sections a .name{min-width:0}
 .vivlio .sections a .no{flex:none;min-width:2.1em;font:700 1.12em/1 var(--big)}
 .vivlio .sections a:hover{color:var(--ink)}
 .vivlio .sections a[aria-current]{border-left-color:var(--cloth);color:var(--ink);font-weight:650}
