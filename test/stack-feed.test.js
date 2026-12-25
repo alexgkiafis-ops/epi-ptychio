@@ -108,7 +108,7 @@ test('thousands of letters, come and gone in any order and at any speed: the lam
     for (let i = 0; i < turns; i++) {
       const back = word && d.chance(word.length > 9 ? .8 : .42), l = back ? '' : d.one(M === ROPE ? word.includes('a') ? 'aaab' : 'bbba' : M === STATION ? word.includes('b') ? 'bbba' : 'aaab' : M.alphabet);
       const before = after(lean(M), word).way; word = back ? word.slice(0, -1) : word + l; const way = after(lean(M), word).way; let one = 0; while (one < way.length && way[one] === before[one]) one++; ways += way.length + before.length - 2 * one; since = 0; open.push(back ? m.unfeed() : m.feed(l));
-      assert.deepEqual([m.fed.word, m.pile.items], [word, after(lean(M), word).stack], 'word and pile are there at once, only the lantern is on its way');
+      const { stack, stuck } = after(lean(M), word); assert.deepEqual([m.fed.word, m.pile.items], [word, stack], 'word and pile are there at once, only the lantern is on its way'); assert.ok(stuck || m.burns, 'and it burns while it goes');
       f.go(d.one([0, 0, .05, .2, .4, .5]), goes); if (!d.chance(.45)) continue;
       f.go(.47, goes); assert.ok(m.lit && since < .5, `${word}: it stands after ${since.toFixed(2)} s`); right(f, M, word, (await Promise.all(open)).at(-1)); open = []; ways = 0;
       if (d.chance(.08)) { word = Array.from({ length: Math.floor(d.next() * 7) }, () => d.one(M.alphabet)).join(''); right(f, M, word, m.put(word)); was = m.where({ lantern: true }); }
@@ -181,6 +181,8 @@ test('true things on the pile: it moves them by its calls alone, one by one, and
   }
   assert.deepEqual(f.told('push', 'pop').map(([what, sign, back]) => [what, sign, back]), s.moved(), 'on.push and on.pop tell what happened to the pile, no more and no less');
   for (const [what, sign] of f.told('push', 'pop')) what === 'push' ? sum.push(sign) : assert.equal(sum.pop(), sign); assert.deepEqual(sum, s.lying);
+  /* Somebody has put the sacks elsewhere meanwhile. That is put right first, and then this letter moves this one sack. */
+  m.put('aab'); s.pile.set(['a', 'a', 'a']); f.log.length = 0; m.feed('b'); assert.deepEqual([s.lying, f.told('push', 'pop')], [[], [['pop', 'a', false]]]); s.pile.set(['a']); f.log.length = 0; m.unfeed(); assert.deepEqual([s.lying, f.told('push', 'pop')], [['a'], [['push', 'a', true]]]);
 });
 
 test('a pile that is full holds what it can, and is right again as soon as there is room', async () => {
@@ -197,7 +199,7 @@ test('the pile that is built here: weights fall in, go out at the top, and end w
   assert.ok(p.push('a')); go(.05); p.push('b'); assert.deepEqual([p.items, p.top, p.full], [['a', 'b'], 'b', false]); go(1.5); assert.deepEqual(heights(), [.32, .77]);
   assert.equal(p.pop(), 'b'); p.push('b'); assert.deepEqual(p.items, ['a', 'b'], 'it comes back while it is still in the air'); go(1.5); assert.deepEqual(heights(), [.32, .77]);
   p.push('a'); assert.equal(p.push('a'), false); assert.equal(p.items.length, 3); p.pop(); p.pop(); p.pop(); assert.equal(p.pop(), null); assert.deepEqual([p.items, p.top], [[], null]); go(2); assert.deepEqual(heights(), [], 'nothing stays in the air');
-  p.set(['b', 'a']); assert.deepEqual([p.items, heights()], [['b', 'a'], [.32, .77]], 'at once'); p.push('b'); p.hurry(); assert.equal(heights().length, 3); assert.ok(Math.max(...heights()) < 1.3);
+  p.set(['b', 'a']); assert.deepEqual([p.items, heights()], [['b', 'a'], [.32, .77]], 'at once'); p.push('b'); p.hurry(); assert.deepEqual(heights(), [.32, .77, 1.22]); p.pop(); go(.05); p.hurry(); assert.deepEqual(heights(), [.32, .77], 'nor does it hang there when there is no time');
 });
 
 /* ---------- Walked: the station ---------- */
