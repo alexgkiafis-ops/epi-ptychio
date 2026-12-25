@@ -40,11 +40,13 @@ const l = Math.hypot(LONG, 1), S = [-LONG / l, 1 / l];
 let forced = null;
 /** Say that everything baked next is in shade (true) or in the sun (false). null: each corner by where it is. */
 export const force = v => { forced = v; };
-/** West faces and tops are in the sun, south faces get its last raking light, east and north faces are in shade. Near the ground all is a little darker. */
+/** West faces and tops are in the sun, south faces get its last raking light, east and north faces are in shade. Near the ground all is a little darker, and the walls of the ravine
+    are darker the deeper they go, most of all the one in the shade: so from the road it is a dark cut through the pale floor. */
 export function bake([nx, ny, nz = 0], [x, y]) {
   const d = nx * S[0] + ny * S[1] + .3 * Math.max(0, nz), sun = (forced ?? shaded(x, y)) ? 0 : Math.min(1, Math.max(0, d) / .56) ** .6;
   const sky = .9 + .1 * ny, low = .88 + .12 * Math.min(1, Math.max(0, y - levelAt(x)) / 1.2), open = sun ? 1 : .94 + .06 * Math.max(0, -nx);
-  return LIT.map((v, i) => (SHADE[i] + (v - SHADE[i]) * sun) * sky * low * open);
+  const deep = x > 9.99 && x < 29.01 && y < .01 && ny < .5 ? 1 - (.52 - .3 * sun) * Math.min(1, .18 - y / 5) : 1;
+  return LIT.map((v, i) => (SHADE[i] + (v - SHADE[i]) * sun) * sky * low * open * deep);
 }
 /** Cuts a shape along the edge of the shadow of every cliff east of which it lies: [the part in shade, the part in the sun]. */
 export function split(s) {
