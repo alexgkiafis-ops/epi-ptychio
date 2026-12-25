@@ -80,8 +80,8 @@ export const GRANNY = {
   book: 'Το βιβλίο είναι στην τσάντα μου. Την έχει η γιαγιά.',
   turns: ['Πήγαινε στο μάθημα, θα αργήσεις. Είναι η πόρτα με το φως.', 'Έφαγες τίποτα το πρωί;', 'Εγώ εδώ θα κάτσω, να πλέξω λίγο.'],
   goals: { talk: 'Μίλα στη γιαγιά σου, δίπλα στα δέντρα', bag: 'Πάρε την τσάντα από τη γιαγιά', door: 'Μπες στο μάθημα της Κ25: η πόρτα με το φως' },
-  /* What goes with a goal, for game.goal(text, { at, want, why }). bag: until he has it. door: the first time. again: he has been in the other country. awake: he has done there
-     what there is to do for now, and those who woke up wait in the class. After that it is the end for now (src/courses/k25/sofar.js), and she says so too. */
+  /* What goes with a goal, for game.goal(text, { at, want, why }). bag: until he has it. door: the first time. again: he has been in the other country. Where that is by now, what
+     is new there, and what comes when he has done all there is to do for now, src/courses/k25/sofar.js knows. */
   wants: {
     bag: { want: 'Ξέχασες την τσάντα σου και σου την έφερε.', why: 'Έχει μέσα κέρματα και το βιβλίο του μαθήματος.' },
     door: { want: 'Το μάθημα έχει αρχίσει.', why: 'Την Κ25 τη χρωστάς ακόμα.' },

@@ -9,7 +9,8 @@
    his word stands until he comes to the thing again, leaves it, gets another task, or something else begins there.
 
    A mark stands over the thing to go to, on the thing itself. When that is out of the picture it waits at the edge of the screen and points
-   the way. Where a box lies over the thing there is no mark: it would point at something else, or be seen only by half (covered).
+   the way. Where a box lies over the thing there is no mark: it would point at something else, or be seen only by half (covered). A slip is no such box: it comes and goes by itself, and he
+   still has to know the way. At the edge the mark moves out of its way, and where there is no room it stands on it.
    Everything is HTML: one box, and one arrow that only ever gets a new transform. Style: play.css, «The task».
 
    createGoal(box, pin, { live, sound, pad, room, covered }) → {
@@ -26,7 +27,7 @@
    }
    room(): may it open by itself now? true, or what is in the way: false or a word. pad(): { left, right, top, bottom } kept free at the edges for
                             an arrow that points out of the picture.
-   covered(l, t, r, b): does a box of the screen lie there?
+   covered(l, t, r, b): does a box of the screen lie there? true, 'slip' if it is only a slip, or false
    aim(view, lens, x, y, z, width, height, pad, out, rim)   where the arrow goes: out.x, out.y in pixels, out.edge, and out.turn, the angle
                             of the way there on the screen (0 right, π/2 down). pad: { left, right, top, bottom } kept free at the edges. rim: the same for a
                             point that is in the picture (pad, if not told): as long as it is within, the arrow stands on it */
@@ -81,10 +82,11 @@ export function createGoal(box, pin, { live = null, sound = () => {}, pad = () =
   }
   /** Is there a box where the arrow would be drawn? At the edge of the screen it may stand a little further along it. */
   function hidden(o, width, height) {
-    const at = (x, y) => o.edge ? covered(x - WIDE, y - WIDE, x + WIDE, y + WIDE) : covered(x - WIDE, y - TALL, x + WIDE, y);
-    if (!at(o.x, o.y)) return false;
-    if (o.edge) for (let d = 24; d < 200; d += 24) for (const k of [-d, d]) { const up = Math.abs(Math.cos(o.turn)) > .7, x = up ? o.x : o.x + k, y = up ? o.y + k : o.y; if (x > WIDE && y > WIDE && x < width - WIDE && y < height - WIDE && !at(x, y)) { o.x = x; o.y = y; return false; } }
-    return true;
+    const at = (x, y) => o.edge ? covered(x - WIDE, y - WIDE, x + WIDE, y + WIDE) : covered(x - WIDE, y - TALL, x + WIDE, y), here = at(o.x, o.y);
+    let slip = here === 'slip' ? { x: o.x, y: o.y } : null;   /* the nearest place where nothing but a slip lies: if there is no other */
+    if (here && o.edge) for (let d = 24; d < 200; d += 24) for (const k of [-d, d]) { const up = Math.abs(Math.cos(o.turn)) > .7, x = up ? o.x : o.x + k, y = up ? o.y + k : o.y, on = !(x > WIDE && y > WIDE && x < width - WIDE && y < height - WIDE) || at(x, y); if (!on) { o.x = x; o.y = y; return false; } if (on === 'slip') slip ??= { x, y }; }
+    if (here && slip) Object.assign(o, slip);
+    return !!here && !slip;
   }
   const far = p => !last || !p ? 0 : Math.hypot(p.x - last.x, p.z - last.z);
   return {

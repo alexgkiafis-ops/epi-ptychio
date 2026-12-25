@@ -147,7 +147,7 @@ export function openAt(game, station = '') {
 
 /* ---------- The slips ---------- */
 let offer = null;   /* takes the one that is there, or still waits, away for good */
-/** Where nobody would see it, it does not come either: over a sheet or a machine that has the keys (play.css, «Toasts»). */
+/** Where nobody would see it, it does not come either: over a sheet or a machine that has the keys (play.css, «Toasts»). And as a third one it waits. */
 const clear = game => free(game) && !['data-keys', 'data-exam', 'data-full'].some(a => ui().hasAttribute(a));
 /** after(seen): it is gone for good. seen: it was on the screen. */
 function present(game, title, station, [keys, fingers], after) {
@@ -156,7 +156,7 @@ function present(game, title, station, [keys, fingers], after) {
   const clock = setInterval(() => {
     const now = clear(game);
     calm = now ? calm + TICK : 0;
-    if (!drop) { if (calm >= CALM) { seen = true; drop = slip(title, () => openAt(game, station), [`<kbd>B</kbd> ${keys}`, fingers]); } return; }
+    if (!drop) { if (calm >= CALM && (ui().querySelector('.toasts')?.children.length ?? 0) < 2) { seen = true; drop = slip(title, () => openAt(game, station), [`<kbd>B</kbd> ${keys}`, fingers]); } return; }
     shown += TICK;
     if (shown >= STAY || !now && shown >= READ) end(); else if (!now) { drop(); drop = null; }
   }, TICK);

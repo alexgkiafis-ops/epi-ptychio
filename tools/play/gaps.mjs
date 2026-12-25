@@ -3,7 +3,7 @@
         game has, and the sky magenta. Either of them between two patches is a gap. Bare ground up to
         14 m from the water is the shore, and allowed.
      2. From straight above, on every slope that world.ground() knows: is something drawn there at the height on which one walks?
-     3. As he sees it himself, on the hill and in the village: every view is painted twice, as it is and with all that the place leaves out
+     3. As he sees it himself, on the hill, in the village and in the plain: every view is painted twice, as it is and with all that the place leaves out
         because it is not in the picture (watch in coast/town.js, engine/sieve.js). A part that one does see leaves a hole in the ground.
      tools/turn.sh node tools/play.mjs tools/play/gaps.mjs <folder> [--place=k25/coast] [--at=hill,path,foot,pier,square,tolls,light,bridge]
    Every gap is written down, the picture has a ring round it, and the script fails if there is one. */
@@ -73,7 +73,7 @@ export default async p => {
   p.ok('nobody looks between two hills', !all, all);
 
   /* ---------- What is left out ---------- */
-  const STAND = { 'k25/coast': { pine: [83.6, 6.3], chapel: [88, -1.6], edge: [81, 0], east: [94, 5], ramp: [75.55, 0], bend: [72.75, 9.6], court: [63, 0], street: [40, 0], square: [20, 0], quay: [-6, 14], light: [-54, 6] } }[place];
+  const STAND = { 'k25/coast': { pine: [83.6, 6.3], chapel: [88, -1.6], edge: [81, 0], east: [94, 5], ramp: [75.55, 0], bend: [72.75, 9.6], court: [63, 0], street: [40, 0], square: [20, 0], quay: [-6, 14], light: [-54, 6] }, 'k25/plain': { bridge: [40, 62.6], road: [40, 34], platform: [31, 8.4], entry: [22.8, -9], exit: [22.4, 18.6], telegraph: [25, -28.6], switch: [-51, 20.4], silo: [-75.4, 13] } }[place];
   if (!STAND || want) return;
   await p.run(`(() => { const s = game.place.scene, was = s.onBeforeRender, c = document.createElement('canvas'); let all = false; c.width = 640; c.height = 360; const g = c.getContext('2d', { willReadFrequently: true });
     s.onBeforeRender = function (...a) { was?.apply(this, a); if (all) s.traverse(o => { if (o.userData.box) o.visible = o.userData.on !== false; }); };

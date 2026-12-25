@@ -6,7 +6,7 @@ import { COURSES, PLACES, entrance, keeper, resumeAt, unlisted, wakes, ways } fr
 import { createProgress, slip } from '../src/game/progress.js';
 import { createSave, save } from '../src/game/save.js';
 import { unknown } from '../src/engine/input.js';
-import { behind, createLens, portrait, still, wide } from '../src/engine/shot.js';
+import { APART, ASKEW, NEARLY, behind, createLens, portrait, still, wide } from '../src/engine/shot.js';
 import { follow, look, reframe, track } from '../src/engine/camera.js';
 import { DOORS, SPAWN, world } from '../src/world/layout.js';
 import { live, nearest, within } from '../src/world/spots.js';
@@ -217,14 +217,15 @@ test('a question of a past exam that has been written counts there, and only the
   const p = createProgress({ save: createSave({ store: () => ({ getItem: () => null, setItem() {} }) }), courses: COURSES, maps: { k25: async () => skills } }), share = () => p.model('k25').exams.map(e => [e.id, +e.share.toFixed(3)]).filter(e => e[1]);
   await p.study('k25'); p.award('k25', 'june-1a'); assert.deepEqual([share(), p.model('k25').grade], [[['2026-06', .15]], 0]);
   for (const s of skills.SKILLS) p.won('k25', [s.id], { hard: 1, quiet: true });
-  const m = p.model('k25'); near(m.exams[0].share, .15 + .85 / 3, .001); near(m.exams[1].share, 1 / 3, .001); near(m.bar, (1 + 1 / 3) / 25, .001); near(m.grade, 10 / 3, .01);
+  const m = p.model('k25'); near(m.exams[0].share, .15 + .85 / 3, .001); near(m.exams[1].share, 1 / 3, .001); near(m.bar, (1 + 1 / 3) / (COURSES.k25.seats + COURSES.k25.way.length + 1), .001); near(m.grade, 10 / 3, .01);
   assert.deepEqual([m.paper.name, m.paper.points], ['Ιούνιος 2026', .15], 'the exam he is filling in'); near(m.paper.today, m.exams[0].share); assert.ok(m.paper.today >= m.paper.points, 'today he would not get less than what he has written');
   /* nobody is promised an award that no open place gives: only what can be won today is listed, and what he has */
   for (const [id, c] of Object.entries(COURSES)) {
-    const files = Object.entries(PLACES).filter(([, q]) => q.course === id).map(([name]) => name === id ? `courses/${id}/class/index.js` : `courses/${name}/index.js`), given = new Set(files.flatMap(f => [...readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8').matchAll(/game\.award\('([^']+)'/g)].map(a => a[1])));
+    const files = Object.entries(PLACES).filter(([, q]) => q.course === id).map(([name]) => name === id ? `courses/${id}/class/index.js` : `courses/${name}/index.js`), code = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), parts = f => [...code(f).matchAll(/from '\.\/([\w-]+\.js)'/g)].map(m => f.replace('index.js', m[1])),   /* a place that is made of stations: each of them has its paper */
+      given = new Set(files.flatMap(f => [f, ...parts(f)]).flatMap(f => [...code(f).matchAll(/(?:game\.award\(|\baward: )'([^']+)'/g)].map(a => a[1])));
     assert.deepEqual([...c.now].sort(), Object.keys(c.awards).filter(a => given.has(a)).sort(), `${id}: now`);
   }
-  assert.deepEqual(p.model('k25').awards.map(a => a.id), ['june-1a']); p.award('k25', 'fewest'); assert.deepEqual(p.model('k25').awards.map(a => a.id), ['june-1a', 'fewest'], 'what he has stays, wherever it came from');
+  const listed = () => p.model('k25').awards.map(a => a.id).sort(), now = [...COURSES.k25.now].sort(); assert.deepEqual(listed(), now); p.award('k25', 'fewest'); assert.deepEqual(listed(), [...now, 'fewest'].sort(), 'what he has stays, wherever it came from');
   for (const c of Object.values(COURSES)) for (const step of c.way ?? []) assert.ok(Object.hasOwn(c.awards, step), `${step} is a step of the way and no award`);
 });
 
@@ -343,6 +344,13 @@ test('the face of whoever is filmed is free: the camera goes round, and where th
   assert.ok(film(1.25).turned > 1 && !to.alone, 'closer, further to the side');
   const { me, shot } = film(.7); assert.ok(to.alone, 'beak to nose there is no such side');
   me.x = 1.8; shot(to); assert.ok(!to.alone, 'and he comes back when he steps away');
+  /* Whoever begins to talk from so near takes a step back until they stand APART, and turns round if he looks elsewhere. The lens has chosen its place before that, and it has to be one
+     where both are seen then: on every screen, from whichever side it comes, and whoever is filmed. */
+  for (const tall of [1.5, 1.7, 1.86]) for (const o of [{}, { dist: 3, height: 1.4 * tall / 1.7, side: .6 }]) for (const w of [1, 2, 2.4, 3.85]) for (const from of [-2, -1, 0, 1, 2]) for (const off of [0, .6, -.6, -1.1, 1.6, -2.6]) {
+    const man = { x: 0, y: 0, z: 0, yaw: Math.PI / 2 + off, tall }, me = { x: .7, y: 0, z: 0, yaw: -Math.PI / 2 }, shot = portrait(empty, man, me, o, from, w);
+    for (let k = 0; k < 21; k++) { me.x = .7 + (APART - NEARLY - .7) * k / 20; if (Math.abs(off) > ASKEW) man.yaw = Math.PI / 2 + off * (1 - k / 20); shot(to); }
+    assert.ok(!to.alone, `${tall} m tall, turned away by ${off}, ${w} times as far, the lens came from ${from}`);
+  }
   film(.7, { tall: 2.4 }); assert.ok(!to.alone, 'nobody hides the face of a giant');
   /* Somebody tiny is filmed from close by, and stands well inside the picture on any screen. */
   const mouse = { x: 0, y: 0, z: 0, yaw: Math.PI / 2, tall: .2 }; portrait(empty, mouse, { x: 1.2, y: 0, z: 0, yaw: -Math.PI / 2 }, {}, -Math.PI / 2, 2.1)(to);

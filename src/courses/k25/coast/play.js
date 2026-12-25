@@ -33,7 +33,7 @@
      task(mem)    the word he walks now: 'b' 'ba' 'empty' 'own' or null     lesson(mem)  has he still to learn to read a drawing?     unlearnt(mem)  may he still?
      keepText(mem, key, text)          a machine of the player as one text with a rising number (src/game/save.js) */
 import { SOFAR } from '../sofar.js';
-import { LATE, TASK, HILL } from './lines.js';
+import { LATE, TASK, HILL, OVER } from './lines.js';
 
 /* ---------- The machines ---------- */
 const PUSH = 'a', COIN = 'b';
@@ -164,7 +164,7 @@ export function untried(mem, lamp) {
       up        the bar of the tolls is up: he has paid
       film      'light' 'bridge': he looks on          help   the disc the arrow belongs on, after the third mistake
       takes     he has come back to the little gate for what he had walked past
-      paper     { text, at } what the sheet asks for       ended   the road is not built any further, and he has spoken with all who woke up (sofar.js)
+      paper     { text, at } what the sheet asks for       ended   the road is not built any further than he has been (over() of sofar.js)       goesOn   the plain behind the bridge is in the game
       floor     { reading, over, held, missing, start, finals } of the machine he is at. over: the circle he stands on. As long as the lighthouse or the tolls do what he
                 has laid, floor and up are what they were before: then it is not known yet what comes next */
 export function goal(mem, now) {
@@ -174,8 +174,9 @@ export function goal(mem, now) {
   if (now.film) return to(now.film === 'light' ? 'light' : 'fani', now.film === 'light' ? 'Δες: ο φάρος δυνάμωσε και οι βάρκες γυρίζουν' : 'Δες: η γέφυρα κατεβαίνει');
   if (now.paper) return { want: null, why: null, ...now.paper };   /* the question is on the sheet itself, and nothing may lie over it */
   if (now.takes && unlearnt(mem)) return gate(mem, now, to);
+  if (mem.sheet && mem.lamp && now.goesOn && !now.ended) return { ...OVER.goal, at: ['across'] };   /* over there, and not on the bridge: whoever stands in the middle of it has it before him, and not over his head */
   if (mem.sheet && mem.lamp && unlearnt(mem)) return to('left', 'Πήγαινε στο πορτάκι του μόλου, ή ξύπνα (μενού)', ['bar']);
-  if (now.ended) return { text: SOFAR.goal, want: SOFAR.want, why: SOFAR.why, at: null };
+  if (now.ended && mem.sheet && mem.lamp) return { text: SOFAR.goal, want: SOFAR.want, why: SOFAR.why, at: null };   /* whoever has left something here on his way is still sent to it */
   if (mem.sheet && mem.lamp) return to('end', `Ξύπνα: άνοιξε το μενού${now.touch ? '' : ' (Esc)'} και πάτα «Ξύπνα»`);
   /* The tolls before the lighthouse is bright: a paper, and then the lighthouse, but for whoever has left grandma in the middle of her lesson. */
   if (now.area === 'tolls' && !back(mem) && !(mem.noted && mem.pier && lesson(mem))) return mem.noted ? to('road', ROAD, ['argyris']) : to(mem.met ? 'road' : 'way', 'Διάβασε το χαρτί στα διόδια', ['note']);

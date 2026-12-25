@@ -37,3 +37,12 @@ test('from the hill the far country costs a third of what it is, and by boat it 
   for (const yaw of [225, 250, 270, 290, 315]) { const n = look(80.5, 18.6, 1.5, yaw); assert.ok(n > 2000 && n < total * .36, `${yaw}: ${n} of ${total}`); }
   for (const x of [-100, -200, -300, -400]) assert.ok(look(x, 3, 30, 280) > 1200, String(x));
 });
+test('from the plain one sees where the rails go: the Tower before the sun and the Mountain, however short the lens', () => {
+  const scene = new THREE.Scene(), country = createCountry('k25/plain', { scene, lit: () => ({}) }), cam = new THREE.PerspectiveCamera(55, 16 / 9, .1, scene.userData.far), TOWER = [-833, -110], PEAK = [-490, -345];
+  /** How high whatever is drawn reaches there now, in the metres of the country. */
+  const high = ([x, z], r) => Math.max(0, ...country.group.children.filter(o => o.visible && o.isMesh && o.geometry.index && /^far/.test(o.material.name)).flatMap(o => { const q = o.geometry.attributes.position.array, { index, drawRange: d } = o.geometry, n = Math.min(index.count, d.count); return Array.from(index.array.subarray(0, n)).filter(i => Math.hypot(q[i * 3] - x, q[i * 3 + 2] - z) < r).reduce((m, i) => Math.max(m, q[i * 3 + 1]), 0); }));
+  const look = (x, z, yaw) => { cam.position.set(x, 3, z); cam.lookAt(x - Math.sin(yaw), 3, z - Math.cos(yaw)); cam.updateMatrixWorld(true); scene.onBeforeRender(null, scene, cam); };
+  assert.ok(cam.far < 300, 'the lens itself ends long before them');
+  for (const x of [40, 14, -30, -95]) { look(x, 6, Math.PI / 2); assert.ok(high(TOWER, 14) > 150, `from ${x} no Tower at the end of the rails`); assert.ok(high(PEAK, 60) > 120 || x < -80, `from ${x} no Mountain`); }
+  look(40, 6, -Math.PI / 2); assert.equal(high(TOWER, 14), 0, 'and behind him it is not drawn');
+});

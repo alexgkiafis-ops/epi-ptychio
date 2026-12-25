@@ -17,7 +17,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
   const page = await chrome.page(url, slow ? {} : { before: `(${takeClock})(window, ${seed})` });
   const kit = (name, ...args) => page.run(`play.${name}(${args.map(a => JSON.stringify(a) ?? 'undefined').join()})`), now = () => kit('now'), pass = secs => kit('pass', secs);
   const heard = [], goals = [];   /* every line, question and message so far, and every goal the game has set */
-  let read = 0, moving = false, logs = 0, errors = 0, bad = 0;   /* read: how many of them p.read() has given. moving: p.travel() is on its way */
+  let read = 0, moving = false, logs = 0, errors = 0, bad = 0, drawn = null;   /* read: how many of them p.read() has given. moving: p.travel() is on its way */
 
   /* ---------- Starting the page ---------- */
   async function open() {
@@ -142,7 +142,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
         if (++moves > 5) throw new Stop(`the place moved him away from «${goal}» again and again, the last time to ${r1(b.x)}, ${r1(b.z)}`);
         await kit('mark'); continue;
       }
-      if (r.how === 'there') return { ...b, length };
+      if (r.how === 'there' || b.spot && b.spot === goal) return { ...b, length };   /* whoever keeps him off, but answers already, is reached */
       if (r.how === 'stuck') {
         why = `stuck at ${r1(b.x)}, ${r1(b.z)}, ${r.leaning.length ? `against ${r.leaning.map(l => `«${l}»`).join(' and ')}` : 'although nothing solid touches the pigeon (is it frozen, or does a panel take the keys?)'}`;
         bad.push({ x: at.x, z: at.z, r: Math.max(.1, Math.min(.4, Math.hypot(at.x - b.x, at.z - b.z) - .02)) });
@@ -245,6 +245,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     return { place: s.name, ...at, moved: s.moved ? at : null };
   });
   word('use', async (note, id) => {
+    if ((await ready()).spot === id) { note(`«${(await kit('look')).prompt ?? ''}»`); return press(id); }   /* it is offered already: nobody walks then */
     for (const near of [.75, .5, .25]) {
       const { name } = await toward(id, near);
       for (let i = 0; i < 6; i++) {
@@ -304,7 +305,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     for (let t = 0; ; t += .1) { if (await page.run(code)) return void note(`after ${r1(t)} s`); if (t > secs) throw new Stop(`it did not happen in ${secs} s: ${code}`); await pass(.1); }
   });
   word('shot', async (note, name) => {
-    const { calls, triangles } = await kit('paint'), file = join(folder, name + (/\.(png|jpg)$/.test(name) ? '' : '.png'));
+    const { calls, triangles } = drawn = await kit('paint'), file = join(folder, name + (/\.(png|jpg)$/.test(name) ? '' : '.png'));
     await page.shot(file);
     note(`${file}   ${calls} objects, ${triangles} triangles${calls > 300 || triangles > 30000 ? '   TOO MANY (docs/rules.md: 300 and 30000)' : ''}`);
     return file;
@@ -332,7 +333,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     await page.send('Page.reload'); await sleep(100); await open();
   }
 
-  Object.defineProperties(p, { heard: { value: heard }, goals: { value: goals }, last: { get: () => last }, busy: { get: () => busy }, faults: { get: () => ({ errors, bad }) }, diary: { value: diary } });
+  Object.defineProperties(p, { heard: { value: heard }, goals: { value: goals }, picture: { get: () => drawn }, last: { get: () => last }, busy: { get: () => busy }, faults: { get: () => ({ errors, bad }) }, diary: { value: diary } });
   return p;
 }
 

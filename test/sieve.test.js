@@ -9,7 +9,7 @@ import { detail } from '../src/engine/pace.js';
 import { block } from '../src/engine/shapes.js';
 import { createEye, herd, sieve, whole } from '../src/engine/sieve.js';
 globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ width: 9 }), set: () => true }) }) };
-const { createCountry } = await import('../src/courses/k25/land/country.js'), { HIDES, ground } = await import('../src/courses/k25/coast/hill.js');
+const { OFFSET, createCountry } = await import('../src/courses/k25/land/country.js'), { HIDES, ground } = await import('../src/courses/k25/coast/hill.js');
 
 let seed = 7; const rnd = (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * (seed / 2147483647); };
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
@@ -101,11 +101,34 @@ test('of the back of a wall only the border is drawn as a black edge, and wherev
   } finally { pixel.value = was; }
   assert.equal(before, 48); assert.ok(borders > 150 && wholes > 20 && asked > 5000, `${borders} borders, ${wholes} whole, ${asked} questions`); assert.ok(less > full * .2, `${less} of ${full}`);
 });
+test('the black edge of a rail is whole, however far away: of what is thinner than a line one may see the back though its shape does not show it', () => {
+  const was = pixel.value, px = pixel.value = 2 * Math.tan(26 * Math.PI / 180) / 360, b = batch(); b.add(block(-6, 6, .9, 1, -.05, .05), null, { line: true });
+  const mesh = b.build().children[0], sift = sieve(mesh, { rim: .01 }), eye = createEye(), all = whole(mesh.geometry); let painted = 0;
+  try {
+    for (let i = 0; i < 160; i++) {
+      const far = 4 + i * .6, a = i * .7, cam = camera([Math.sin(a) * far, rnd(1.4, 6), Math.cos(a) * far], a * 180 / Math.PI + 180, 3); sift(eye.look(cam)); const { index, drawRange } = mesh.geometry, drawn = new Set(); if (mesh.layers.mask) for (let k = 0; k < Math.min(drawRange.count, index.count); k += 3) drawn.add(Array.from(index.array.subarray(k, k + 3)).join());
+      /* as the shader of ink.js moves the corners */
+      const at = k => { const m = V().fromBufferAttribute(mesh.geometry.attributes.position, k).applyMatrix4(cam.matrixWorldInverse), d = -m.z * px, o = V().fromBufferAttribute(mesh.geometry.attributes.normal, k).transformDirection(cam.matrixWorldInverse).multiplyScalar(Math.min(Math.max(.02, d), d * 2.5)), side = Math.max(Math.abs(o.x), Math.abs(o.y)); if (side > d * .12) { const more = Math.max(1, d * 1.04 / side); o.x *= more; o.y *= more; } m.add(o); return m.z > -.6 ? null : (m.applyMatrix4(cam.projectionMatrix), [m.x * 320, m.y * 180]); };
+      for (let k = 0; k < all.length; k += 3) { const [p, q, s] = [0, 1, 2].map(c => at(all[k + c])); if (!p || !q || !s || [p, q, s].every(v => Math.abs(v[0]) > 320 || Math.abs(v[1]) > 180)) continue; const dots = -((q[0] - p[0]) * (s[1] - p[1]) - (q[1] - p[1]) * (s[0] - p[0])) / 2; if (dots < 3) continue; painted++; assert.ok(drawn.has(Array.from(all.subarray(k, k + 3)).join()), `${dots.toFixed(1)} dots of it are missing from ${far} m`); }
+    }
+  } finally { pixel.value = was; }
+  assert.ok(painted > 300, String(painted));
+});
 test('what is there already in bundles is asked by its boxes', () => {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3)); g.setIndex([0, 1, 2, 3, 4, 5]);
   const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial()), eye = createEye(), sift = sieve(mesh, { made: herd([{ from: 0, to: 3, box: [-1, 0, 9, 1, 2, 11] }, { from: 3, to: 6, box: [-1, 0, -11, 1, 2, -9] }], Uint16Array.from([0, 1, 2, 3, 4, 5])) });
   eye.look(camera([0, 1, 0], 0, 0)); assert.equal(sift(eye), 1); assert.deepEqual([...mesh.geometry.index.array.slice(0, 3)], [0, 1, 2]);
   eye.look(camera([0, 1, 0], 180, 0)); assert.equal(sift(eye), 1); assert.deepEqual([...mesh.geometry.index.array.slice(0, 3)], [3, 4, 5]);
+});
+test('what is small goes away from as far as it says, lines round it too, and does not come and go where he stands just there', () => {
+  const thing = (z, half) => new THREE.BoxGeometry(half * 2, half * 2, half * 2).translate(0, 1, z), shape = [thing(-10, .2), thing(-10, 2.5), thing(-60, 2.5)], pos = shape.flatMap(g => [...g.toNonIndexed().attributes.position.array]), reach = shape.flatMap((g, i) => Array(12).fill([20, 0, 0][i]));
+  for (const side of [THREE.FrontSide, THREE.BackSide]) {
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(pos.length).fill(.57), 3)); g.setIndex(Array.from({ length: pos.length / 3 }, (_, i) => i)); g.userData.reach = reach;
+    const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side })), eye = createEye(), sift = sieve(mesh, { rim: side === THREE.BackSide ? .01 : 0 }), small = z => { sift(eye.look(camera([0, 1, z], 180, 0))); const { index, attributes: { position: p }, drawRange } = mesh.geometry; let n = 0; if (mesh.layers.mask) for (let i = 0; i < Math.min(drawRange.count, index.count); i++) if (Math.abs(p.getX(index.array[i])) < .3 && Math.abs(p.getZ(index.array[i]) + 10) < .3) n++; return n / 3; };
+    const near = small(5); assert.ok(near > 0, 'from near it is there'); assert.ok(small(13) > 0, 'and four metres further than it says'); assert.equal(small(15), 0); assert.equal(small(13), 0, 'once it is gone he has to come nearer'); assert.ok(small(9) > 0); assert.ok(sift(eye.look(camera([0, 1, 200], 180, 0))) > 0, 'what says nothing is seen from everywhere');
+    eye.whole = true; sift(eye.look(camera([0, 1, 60], 180, 0))); assert.equal(small(60), 0, 'and a tool that asks for everything gets what is there');
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from(pos), 3)); g.userData.reach = 30; const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial()), eye = createEye(), sift = sieve(mesh); assert.ok(sift(eye.look(camera([0, 1, 5], 180, 0))) > 0); sift(eye.look(camera([0, 1, 90], 180, 0))); assert.equal(mesh.layers.mask, 0, 'one number for all of it');
 });
 test('from the village nothing of the far country is missing, and everybody who moves there stays in his box', () => {
   const scene = new THREE.Scene(), far = createCountry('k25/coast', { scene, lit: () => ({}) }), sifted = far.group.children.filter(o => o.userData.sift && o.isMesh), people = sifted.filter(o => /people/.test(o.name)); assert.ok(sifted.length >= 8 && people.length >= 3, sifted.map(o => o.name).join());
@@ -117,6 +140,14 @@ test('from the village nothing of the far country is missing, and everybody who 
   assert.ok(n < all * .22, `${n} of ${all}`);
   /* a sheet that hangs from a train, a boat with its oars: is every corner of them in the box they are asked by, at every moment? */
   for (let t = 100; t < 190; t += .8) { for (const m of people) m.visible = true; far.tick(t); for (const m of people) { const { index, from, first, box, C } = m.userData.made, p = m.geometry.attributes.position.array; for (let k = 0; k < C; k++) for (let i = from[first[k]]; i < from[first[k + 1]]; i++) for (let c = 0; c < 3; c++) { const v = p[index[i] * 3 + c]; if (v < box[k * 6 + c] - 1e-3 || v > box[k * 6 + 3 + c] + 1e-3) assert.fail(`${m.name}, number ${k} at ${t}: ${'xyz'[c]} ${v} out of ${box.slice(k * 6, k * 6 + 6)}`); } } }
+});
+test('nor from the plain, nor from the train that takes him away from it', () => {
+  const scene = new THREE.Scene(), far = createCountry('k25/plain', { scene, lit: () => ({}) }), off = OFFSET['k25/plain'], sifted = far.group.children.filter(o => o.userData.sift && o.isMesh); assert.ok(sifted.length >= 8, sifted.map(o => o.name).join()); let n = 0, all = 0;
+  for (const [i, [[x, y, z], yaw, pitch]] of [[[42.6, 3.6, 68], 205, 5], [[36, 3.4, 8], 270, 6], [[22, 3.4, -5], 180, 8], [[25, 3, -20], 20, 4], [[-68, 3.4, 13], 70, 6], [[-90, 5, 3.4], 270, 9], [[-190, 5, 3.4], 80, 4], [[-330, 8, 4], 95, 5], [[-420, 12, 4], 300, 2]].entries()) {
+    far.tick(i * 7.3); scene.onBeforeRender(null, scene, camera([x, y, z], yaw, pitch)); const cam = camera([x + off.x, y + off.y, z + off.z], yaw, pitch);   /* their corners are in the metres of the country */
+    for (const m of sifted) { if (!m.visible) continue; n += count(m); all += whole(m.geometry).length / 3; const bad = missing(m, cam); assert.equal(bad.length, 0, `${m.name} from ${x}, ${z}: ${bad.length}, ${JSON.stringify(bad[0])}`); }
+  }
+  assert.ok(n < all * .27, `${n} of ${all}`);
 });
 test('where the picture is not sharp the finer parts of far people are left out, as soon as they are thinner than a dot, and in a sharp one nothing is', () => {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(9), 3)); g.setIndex([0, 1, 2, 2, 1, 0, 0, 2, 1]); const was = [pixel.value, detail.step];

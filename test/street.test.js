@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { around, hides, triangles } from './kit/lens.js';
 
 const blank = () => { const c = { width: 1, height: 1, style: {} }, g = new Proxy({}, { get: (o, k) => k === 'getImageData' || k === 'createImageData' ? (x, y, w = 1, h = 1) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }) : k === 'measureText' ? () => ({ width: 9 }) : k === 'canvas' ? c : k in o ? o[k] : () => g, set: (o, k, v) => { o[k] = v; return true; } }); c.getContext = () => g; return c; };
 globalThis.document ??= { createElement: blank };
@@ -11,24 +12,7 @@ const { createRoom } = await import('../src/courses/k25/coast/room.js'), { EYE, 
 const label = () => { const o = { mesh: new THREE.Object3D(), remove() {} }; for (const k of ['set', 'draw', 'tint', 'fade', 'show']) o[k] = () => o; return o; };
 const { scene, world } = createRoom({ shared: {}, mem: {}, writing: label, label, actor: () => ({}), hero: { x: 0, y: 1, z: 0 }, view: { camera: new THREE.PerspectiveCamera() } });
 
-/* Every triangle that stays where it is right before the lens. Poles, leaves and railings go away in squares there, and the far country is far. */
-const T = []; scene.updateMatrixWorld(true);
-scene.traverse(o => {
-  const m = [o.material].flat()[0], name = `${o.parent?.name} ${m?.name}`; let far = false; for (let a = o; a; a = a.parent) far ||= /^far|country/.test(a.name);
-  if (!o.isMesh || far || m.isShaderMaterial || m.transparent || m.alphaTest || !o.visible || /thin|veil/.test(name)) return;
-  const P = o.geometry.attributes.position, I = o.geometry.index, v = new THREE.Vector3();
-  for (let i = 0; i + 2 < (I ?? P).count; i += 3) T.push([0, 1, 2].flatMap(k => v.fromBufferAttribute(P, I ? I.getX(i + k) : i + k).applyMatrix4(o.matrixWorld).toArray()));
-});
-const near = (x, z) => T.filter(t => Math.min(t[0], t[3], t[6]) < x + 5.5 && Math.max(t[0], t[3], t[6]) > x - 5.5 && Math.min(t[2], t[5], t[8]) < z + 5.5 && Math.max(t[2], t[5], t[8]) > z - 5.5);
-/** Is a front of one of them between a and b? */
-function hides(list, a, b) {
-  const [dx, dy, dz] = b.map((v, i) => v - a[i]);
-  return list.some(([ox, oy, oz, x1, y1, z1, x2, y2, z2]) => {
-    const ux = x1 - ox, uy = y1 - oy, uz = z1 - oz, vx = x2 - ox, vy = y2 - oy, vz = z2 - oz, qx = dy * vz - dz * vy, qy = dz * vx - dx * vz, qz = dx * vy - dy * vx, det = ux * qx + uy * qy + uz * qz; if (det < 1e-9) return false;
-    const tx = a[0] - ox, ty = a[1] - oy, tz = a[2] - oz, u = (tx * qx + ty * qy + tz * qz) / det; if (u < 0 || u > 1) return false;
-    const mx = ty * uz - tz * uy, my = tz * ux - tx * uz, mz = tx * uy - ty * ux, v = (dx * mx + dy * my + dz * mz) / det, t = (vx * mx + vy * my + vz * mz) / det; return v >= 0 && u + v <= 1 && t > .02 && t < 1;
-  });
-}
+const T = triangles(scene), near = (x, z) => around(T, x, z);
 
 test('at every door and along every house front one sees him, whichever way he turns', () => {
   const steps = (a, b, by) => Array.from({ length: Math.floor((b - a) / by) + 1 }, (_, i) => a + i * by), lost = []; let n = 0;

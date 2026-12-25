@@ -1,330 +1,385 @@
-/* The rails of a regular expression on the ground (docs/places/plain.md, 4): every sign of the expression is a piece of track. A letter is a straight
-   with its plate, ∪ opens into branches and closes again, * has a curve that goes back over it and a straight without a plate that passes it by.
-   On the left the > , on the right the post with ΝΑΙ and ΟΧΙ. Whoever walks from the > to the end writes a word. It shows and it tells, what is right
-   is for play to say. Without a picture, for the tests: track.js. Try it: ?place=k25/land-plain.
+/* The rails of a regular expression on the ground (docs/places/plain.md, 4): every sign of the expression is a piece of track, steel on sleepers in a bed of stones. What becomes what is
+   told in track.js, which is all of this without a picture: a letter is a straight with its plate, ∪ opens into branches and closes again, a star is a round beside the line that comes back
+   to the same small turning disc. On the left the > , on the right the buffer where the line ends. Right behind the line, away from the reader, stands a small engine on a track of its own, and
+   every letter that is read adds a wagon at the end of its train: engine, b, a, from left to right, as the word is written. Try it: ?place=k25/land-plain.
 
-     const rails = createRails(game, tree, { id, x, z, face, y: 1, fit, board, post, miss, on, silent });   scene.add(rails.group)
+     const rails = createRails(game, tree, { id, x, z, face, y: 1, fit, tall, sign, board, on, silent });   scene.add(rails.group)
      world.solids.push(...rails.solids);   spots: [...rails.spots, …]    rails.update(dt, time, who) in every frame
-       tree       of src/theory/regex.js: parse('(b ∪ ba)*'). null: nothing lies there yet
+       tree       of src/theory/regex.js: parse('(ba)*'). null, or null anywhere in it: a piece that is still missing, with its sleepers and without rails
        x, z       the > at the left end, on the axis of the line. From there it goes to the right of whoever looks towards face (π, the north, if not told)
-       fit        metres it may be long (40). Longer ones are drawn smaller, down to a half. rails.fits: false when even that is too long, then nothing lies there
-       board      where the expression is written, a surface of the place: { at: { x, y, z }, face, w, h, ground, ink, size, under: 'a small line below' }. or null
-       post       true. tall: 2.9. It stands beside the end
-       miss       null, or the path of a star, [] for the whole expression, [1] for its second part: it has no curve and nothing that passes it by. A socket with its wire stands at its end, the board has a «?» instead of *
-       on         ready()  he stands at the >, the word begins (again)      take()  he has the cart, before ready() if he only walked up to it
-                  step({ letter, i, word, path })   the plate goes down, the letter is read. word: what is written so far
-                  back({ i, word })                 he went back to a fork and took another branch: the letters from i on are not read any more
-                  end({ word, yes, why })           why: 'out' he is through · 'left' he is out and letters are left · 'stuck' every branch from here was tried
-                                                    · 'short' all letters are read and there is no way out. Only 'out' is ΝΑΙ. The post is lit already
-                  wrong({ kind, want, got, i })     'letter' a plate with another letter: it does not go down · 'dead' from here it does not go on, another branch does
-                                                    · 'left' he is out too early, though the word can be done · 'away' a plate he cannot come to from here
-                  hold({ lifted })   lay({ at, tree })   drop()      the end of the missing curve. at: before which part it closes
-                  around({ path, i })               he went once more round the star at path (after its curve). past({ path })  he passed it by
+       fit, tall  metres it may be long and deep (40, 40). Longer ones are drawn smaller, down to a half. rails.fits: false when even that is too long, then all of it is a missing piece
+       sign       true: the expression on a board on two legs, behind the train. { w }: so many metres wide (2.4). board: a surface of the place that has it too: { at: { x, y, z }, face, w, h, ground, ink, size }
+       on         ready()  he stands at the >, the word begins (again), and the train is an engine alone       turn({ path })  he has turned in at a disc
+                  step({ letter, i, word, path })   the plate goes down, the letter is read, its wagon comes      back({ i, word })   he went back to a fork and takes another branch
+                  wrong({ got, path })              a plate he cannot come to from where he is: it rattles         end({ word })        he is through
 
-   Walking   rails.walk('bba')  this word    rails.walk(null)  as he likes, every plate writes its letter    rails.rest()  no more reading
-             rails.reading      null or { free, word, i, letter, ready, over }. letter: the one that is due, null when all are read: he goes on to the end
-             It begins when he comes to the >, and again whenever he comes back there. rails.undo()  the last letter is not read any more
-   The cart  rails.cart(true)   it stands at the >. Whoever comes to the > or presses E («Πάρε το βαγονέτο») has it, and it follows him. For each letter a wagon couples behind it
-                                (a wheat, b passengers, the letter painted on it). cart(false): there is none. rails.pulling: he has it
-             await rails.run('abb', { each, fast })   it goes alone, as far as the word goes → { word, yes, read, why, letter }. each(letter, i), fast: () => s.skipped
-             rails.hurry()      whatever moves is there at once
-   Building  rails.set(tree, { now })   other rails: what was there already stays, the rest grows     rails.tree  as it lies there now     rails.words  the expression as text
-             rails.take()  rails.lay(at)  rails.drop()  rails.clear()   rails.held  rails.missing   what E does with a missing curve: «Πιάσε», then «Κλείσε εδώ τον γύρο»
-             rails.may(yes)     sockets answer or not       rails.text()  rails.load(text)   the player's piece as one text, and back again
-   Seen      rails.show(yes, { now })   all of it, or nothing     rails.dim(true | false | [{ path, part }…])   half there
-             rails.lit(path | null)     this part of the expression shines, on the ground and on the board. While he reads it is where he is, unless told otherwise
-             rails.hint({ path, part } | { socket: true } | null)   it blinks       rails.blame(the same)   it is red
-             rails.sign('two\nlines')   the board on the post       rails.hang(word)   a ribbon beside the lamps      rails.light('yes' | 'no' | null)
-             rails.label(text | null)   the small line below on the board
-             part: 'sym' the straight with the plate (the only one that needs no part) · 'back' the curve · 'past' what passes it by · 'in' · 'out'
-   Where     rails.where({ path, part } | { start: true } | { end: true } | { socket: true } | { close: at } | { cart: true })  → { x, y, z } or null
-             rails.box  { x0, x1, z0, z1 } of the world      rails.frame  for game.frame()      rails.inside(x, z, m)
-   How much room it takes, before it is built: room(tree) of track.js → { long, up, down } in metres from the axis: ab 14, .5, .5 · a ∪ b 13.8, 1.8, 1.8 ·
-   a* 10, 2.9, 2.7 · (b ∪ ba)* 17.8, 4.1, 4 · b*a* 16.8, 2.9, 2.7. The post with its board wants 3.4 more at the end, on the side away from the reader */
+     Walking    rails.walk()   he walks as he likes from now on, and every plate he comes to writes its letter. It begins when he comes to the >, and again whenever he comes back there.
+                               Whoever goes away in the middle of a word has done with it.
+                               Whoever leaves a disc towards its round, or presses E there, is taken along it, plate by plate, and stands on the disc again. rails.rest()  no more reading
+                rails.reading  null or { word, ready, over, path }      rails.next()  where he goes next, { x, y, z }: the >, the plate that is due, the end. null: the word is over
+     Alone      await rails.run('ab', { each, fast })   a light goes along the rails as far as the word goes, the plates go down under it, and the train gets its wagons
+                               → { word, yes, read, letter }. each(letter, i), fast: () => s.skipped      rails.hurry()  whatever moves is there at once
+     Building   rails.set(tree, { now, text })   other rails: what lay there already stays, the rest is laid piece by piece. text: what its board says instead      rails.tree  rails.words  the expression as text
+     Seen       rails.show(yes)   rails.train('ab')   these wagons stand there at once
+                rails.hint({ path } | { disc: path } | null)  it blinks
+     Where      rails.where({ path } | { start: true } | { end: true } | { disc: path } | { train: true })  → { x, y, z } or null       rails.inside(x, z, m)      rails.box  { x0, x1, z0, z1 }
+                rails.view(w, h, tilt)  the picture for game.frame(): all of it, with the train and its sign, on a screen of that shape. tilt: how steeply it looks down, in radians, if not as usual
+     wagon(game, 'b')   one small wagon alone, with its letter, for whoever needs one: a Group on y 0 that looks along x
+     How much room it takes, before it is built: room(tree) of track.js → { long, up, down } in metres from the axis: ba 7.2, .7, .7 · a ∪ b 8.5, 1.7, 1.7 · a* 7.7, .7, 3.9 · (ba)* 9.9, .7, 3.9 ·
+     b*a* 12.6, .7, 3.9. The train wants 2.3 more behind it, and its sign 1.1 more behind that. The > wants 1.1 on the left, the buffer 1.1 on the right */
 import * as THREE from 'three';
 import { batch, flat } from '../../../engine/batch.js';
 import { INK } from '../../../engine/ink.js';
-import { circle } from '../../../engine/physics.js';
-import { block, loft } from '../../../engine/shapes.js';
-import { pipe } from '../../../world/kit.js';
-import { SIZE } from './plan.js';
-import { TINT, createLook, stroke } from './look.js';
-import { TRACK, chain, close, closest, createNet, createWalk, node, pathOf, point, route, spell, within } from './track.js';
+import { box, circle, turned } from '../../../engine/physics.js';
+import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
+import { TINT, stroke } from './look.js';
+import { TRACK, chain, createNet, createWalk, picture, point, round, route, spell, within } from './track.js';
 
-const MOST = 64, SPEED = 5.2, GAP = 1.42;   /* GAP: from one wagon to the next */
+const T = TRACK, MOST = 56, LEFT = MOST + 6, TRAIN = MOST + 7, DISCS = 6;   /* in the list of states: the edges, then six discs, the > and the track of the train */
+const GAUGE = .3, SLEEPER = { long: .54, wide: .1, high: .06, every: .5 }, RAIL = { wide: .034, high: .125 }, TOP = .05;   /* halves of what is wide or long. TOP: of a disc */
+const PLATE = { high: .15, sink: .045 }, WAGON = 1.46, OFF = 1.75;   /* WAGON: from one to the next. OFF: from the outermost bed to the track of the train: whoever stands on the line hides nothing of it */
+const NEAR = 18, FAR = 90;   /* metres: from here on the rails are only painted on their bed, and nothing at all is drawn */
 const clock = { value: 0 }, colour = c => new THREE.Color(c), ease = (now, to, dt, speed) => { const v = now + (to - now) * (1 - Math.exp(-dt * speed)); return Math.abs(v - to) < .002 ? to : v; };
 
-/* All the track of one expression is one picture: sleepers, two rails, and between them points that say which way it goes.
-   For each edge four numbers: how much is half there, how far it has grown, how strongly it glows, and in which colour. */
+/* ---------- What lies on the ground is one thing to draw, or two for whoever is near ---------- */
+/* kind of a corner: 0 the bed · 1 sleepers and 2 rails, painted · 3 wood · 4 the top of a rail · 5 its side · 6 a disc · 7 brass · 8 ink · 9 iron
+   state, for each edge: how much is dull, how many metres of it lie there, how strongly it glows (below 0: red), and where on it the light is that goes along */
 const ground = () => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
-  uniforms: { time: clock, state: { value: Array.from({ length: MOST }, () => new THREE.Vector4(0, 1, 0, 0)) }, alpha: { value: 1 }, dark: { value: colour(INK) }, brass: { value: colour(TINT.brass) }, hot: { value: colour(TINT.hot) }, bad: { value: colour(TINT.bad) } },
-  vertexShader: `attribute vec3 at; attribute float ink, edge; uniform vec4 state[${MOST}]; varying vec3 p; varying float kind; varying vec4 st;
-    void main() { p = at; kind = ink; st = state[int(edge + .5)]; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-  fragmentShader: `uniform float time, alpha; uniform vec3 dark, brass, hot, bad; varying vec3 p; varying float kind; varying vec4 st;
+  uniforms: { time: clock, state: { value: Array.from({ length: 64 }, () => new THREE.Vector4(0, 1e3, 0, -99)) }, alpha: { value: 1 }, every: { value: SLEEPER.every }, dark: { value: colour(INK) }, brass: { value: colour(TINT.brass) }, hot: { value: colour(TINT.hot) }, bad: { value: colour(TINT.bad) } },
+  vertexShader: `attribute vec4 at; attribute vec2 of; uniform vec4 state[64]; varying vec4 p; varying vec2 q; varying float kind; varying vec4 st;
     void main() {
-      if (p.x > st.y * p.z) discard;
-      vec3 stone = vec3(.80, .66, .47), wood = vec3(.42, .25, .13), glow = st.w > .5 ? bad : hot;
-      float u = abs(p.y), w = fwidth(p.x / .62), wu = fwidth(p.y), k = fract(p.x / .62), far = smoothstep(.35, .9, w);
-      float sleeper = smoothstep(0., w, k) * (1. - smoothstep(.45, .45 + w, k)) * (1. - smoothstep(.39, .39 + wu, u));
-      vec3 c = mix(stone, wood, mix(sleeper, .4, far));
-      c = mix(c, glow, st.z * .8);
-      float rail = smoothstep(.235 - wu, .235, u) * (1. - smoothstep(.335, .335 + wu, u)), rim = smoothstep(.205 - wu, .205, u) * (1. - smoothstep(.365, .365 + wu, u));
-      c = mix(c, dark, rim * .85); c = mix(c, mix(vec3(1., .86, .5), vec3(1., 1., .9), st.z), rail);
-      float s = (p.x + u * 1.1) / 1.24 - time * .75, q = fract(s), v = fwidth(s);
-      float point = smoothstep(0., v, q) * (1. - smoothstep(.2, .2 + v, q)) * (1. - smoothstep(.17, .17 + wu, u)) * (1. - smoothstep(.4, 1., v));
-      c = mix(c, mix(vec3(1., .78, .16), dark, st.z), point);
-      if (kind > 1.5) c = mix(brass, glow, st.z);
-      if (kind > .5 && kind < 1.5) c = dark;
-      c = mix(c, mix(vec3(.82, .68, .5), vec3(.6, .46, .33), float(kind > .5 && kind < 1.5)), st.x * .8);
+      p = at; kind = of.x; q = position.xz; st = state[int(of.y + .5)];
+      vec3 v = position; if (kind > .5) v.y += (1. - clamp((st.y - at.x) * 1.4, 0., 1.)) * .55;   /* what is just being laid comes down from above */
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(v, 1.);
+    }`,
+  fragmentShader: `uniform float time, alpha, every; uniform vec3 dark, brass, hot, bad; varying vec4 p; varying vec2 q; varying float kind; varying vec4 st;
+    float hash(vec2 v) { return fract(sin(dot(v, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main() {
+      if (p.x > st.y) discard;
+      float u = abs(p.y), far = clamp(max(fwidth(q.x), fwidth(q.y)) * 9. - .5, 0., 1.), glow = abs(st.z), on = exp(-pow((p.x - st.w) * 1.2, 2.));
+      vec3 shine = st.z < 0. ? bad : hot, c; float much = 0.;
+      if (kind < .5) {
+        /* stones, a few to a hand, darker between them; at its edge they lie loose */
+        vec2 g = q / .062; float h = hash(floor(g)), k = hash(floor(g / 3.) + 7.);
+        if (u > .57 + .13 * mix(hash(floor(vec2(p.x, sign(p.y)) / vec2(.1, 1.))), .5, far)) discard;
+        c = mix(h < .3 ? vec3(.60, .53, .49) : h < .62 ? vec3(.70, .63, .57) : h < .9 ? vec3(.79, .72, .63) : vec3(.48, .42, .42), vec3(.69, .62, .56), far);
+        c *= (.93 + .12 * k) * (1. - .2 * smoothstep(.44, .7, u)); much = .3;
+      } else if (kind < 2.5) {
+        float n = floor(p.z / every + .5), s = fract(p.x * n / p.z), w = fwidth(p.x * n / p.z), v = fwidth(p.y);
+        if (kind < 1.5) { if (u > .54 || s < .3 || s > .7) discard; c = mix(vec3(.45, .29, .20), vec3(.33, .21, .16), step(.6, s)); }
+        else { float r = abs(u - .3); if (r > .055 + v * .5) discard; c = mix(vec3(.93, .87, .76), dark, step(.034, r)); much = .9; }
+      } else if (kind < 3.5) { float g = hash(vec2(floor(p.z * 26.), floor(p.x * 3.7))); c = mix(vec3(.50, .33, .22), vec3(.40, .26, .18), g) * p.w; much = .25; }
+      else if (kind < 4.5) { c = mix(vec3(.95, .89, .78), vec3(.80, .76, .76), step(.5, fract(p.x * 1.7 + p.z))) * p.w; much = 1.; }
+      else if (kind < 5.5) { c = vec3(.46, .33, .30) * p.w; much = .6; }
+      else if (kind < 6.5) {
+        /* a small disc that turns, of planks in a ring of iron, with a piece of track across it */
+        vec2 d = p.yz; float r = length(d), e = fwidth(r), row = floor(d.y * 4.6 + .5), gap = abs(fract(d.y * 4.6 + .5) - .5);
+        if (r > 1.) discard;
+        c = mix(vec3(.62, .42, .27), vec3(.52, .34, .22), hash(vec2(row, floor(d.x * 1.3 + row * .4)))); c = mix(c, vec3(.27, .17, .14), step(.44, gap));
+        float rail = abs(abs(d.y) * .8 - .3); c = mix(c, vec3(.92, .86, .76), step(rail, .034)); c = mix(c, vec3(.30, .21, .20), step(.034, rail) * step(rail, .06));
+        float ring = smoothstep(.83 - e, .83 + e, r); c = mix(c, vec3(.36, .31, .35) * (1.12 - .35 * dot(normalize(d + 1e-4), vec2(.55, .83))), ring); c = mix(c, dark, smoothstep(.95 - e, .95 + e, r)); much = .35 + .5 * ring;
+      } else c = kind < 7.5 ? brass : kind < 8.5 ? dark : vec3(.15, .11, .12) * p.w;
+      if (kind > 6.5 && kind < 7.5) much = 1.;
+      c = mix(c, shine, min(1., glow * much)); c = mix(c, vec3(1., .97, .74), min(1., on * (.55 + much)));
+      c = mix(c, vec3(.72, .60, .49), st.x * .7);
       gl_FragColor = vec4(c, alpha);
     }`
 });
 
-const shade = ([, ny, nz]) => { const k = .74 + .26 * Math.max(0, ny) + .08 * nz; return [k, k * .98, k * 1.02]; };
-function thing(parts, line = .02) { const b = batch(shade), m = flat(); for (const [s, tint, o] of parts) b.add(s, m, { tint, line: true, ...o }); return b.build({ line }); }
-const bar = (x0, x1, y0, y1, z0, z1, tint, o) => [block(x0, x1, y0, y1, z0, z1, { size: 0 }), tint, o];
-const wheels = [-.33, .33].flatMap(x => [-.3, .3].map(z => bar(x - .13, x + .13, .03, .29, z - .05, z + .05, '#3a2a3c')));
-/* Every wagon looks along x. The letter is on both sides, a cream plate for each. */
+/** Corners for that: every method adds something to one of the two lists. s: how large a metre is. */
+function corners(s) {
+  const pos = [], at = [], of = [];
+  const put = (x, y, z, a, b, c, light, kind, edge) => { pos.push(x, y, z); at.push(a, b, c, light); of.push(kind, edge); };
+  /** Which way is left of a line, at each of its points: a unit, longer in a corner. */
+  const sides = pts => pts.map((p, i) => { const u = (a, b) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / l, (b[1] - a[1]) / l]; }, d = i ? u(pts[i - 1], p) : u(p, pts[1]), e = i < pts.length - 1 ? u(p, pts[i + 1]) : d, m = [d[0] + e[0], d[1] + e[1]], l = Math.hypot(...m) || 1, k = 1 / Math.max(.6, (m[0] * d[0] + m[1] * d[1]) / l); return [m[1] / l * k, -m[0] / l * k]; });
+  /** A strip along pts from off0, y0 to off1, y1 across it. from, to: only this part of it, in metres. */
+  function strip(pts, off0, y0, off1, y1, kind, edge, { from = 0, to = Infinity, lit = () => 1, long } = {}) {
+    let line = pts, start = 0;
+    const len = pts.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0), end = Math.min(to, len);
+    if (from > 0 || end < len) { const a = point(pts, from), b = point(pts, end), out = [[a.x, a.y]]; let m = 0; for (let i = 1; i < pts.length; i++) { m += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); if (m > from + .01 && m < end - .01) out.push(pts[i]); } out.push([b.x, b.y]); line = out; start = from; }
+    if (end - start < .02) return;
+    const n = sides(line); let m = start, last = null;
+    line.forEach((p, i) => {
+      if (i) m += Math.hypot(p[0] - line[i - 1][0], p[1] - line[i - 1][1]);
+      const k = lit(n[i]), a = [p[0] + n[i][0] * off0 * s, y0, p[1] + n[i][1] * off0 * s, m / s, off0, (long ?? len) / s, k, kind, edge], b = [p[0] + n[i][0] * off1 * s, y1, p[1] + n[i][1] * off1 * s, m / s, off1, (long ?? len) / s, k, kind, edge];
+      if (last) for (const v of [last[0], a, last[1], last[1], a, b]) put(...v);
+      last = [a, b];
+    });
+  }
+  /** A bar that lies across the line at a point: its top and its two long sides. Its ends are as high as two fingers, and nobody has ever seen them. */
+  function bar(p, half, wide, y0, y1, kind, edge, m, id) {
+    const nx = p.dy, ny = -p.dx, c = (a, b, y) => [p.x + nx * a * s + p.dx * b * s, y, p.y + ny * a * s + p.dy * b * s], q = [[-half, -wide], [half, -wide], [half, wide], [-half, wide]];
+    const face = (list, light) => { for (const i of [0, 1, 2, 0, 2, 3]) put(...list[i], m, 0, id, light, kind, edge); };
+    face(q.map(([a, b]) => c(a, b, y1)), 1);
+    for (const i of [0, 2]) { const [a, b] = q[i], [e, f] = q[i + 1]; face([c(a, b, y0), c(e, f, y0), c(e, f, y1), c(a, b, y1)], i ? .74 : .5); }
+  }
+  const build = () => { const g = new THREE.BufferGeometry(); for (const [name, list, n] of [['position', pos, 3], ['at', at, 4], ['of', of, 2]]) g.setAttribute(name, new THREE.Float32BufferAttribute(list, n)); g.computeBoundingSphere(); return g; };
+  return { put, strip, bar, build };
+}
+
+/* ---------- Small things ---------- */
+const shade = ([nx, ny, nz]) => { const k = .7 + .3 * Math.max(0, ny) + .1 * nz - .06 * nx; return [k * 1.02, k * .99, k * .98]; };
+function thing(parts, line = .02) { const b = batch(shade), m = flat(); for (const [s, tint, o] of parts) if (s) b.add(s, m, { tint, line: true, ...o }); return b.build({ line }); }
+const bar = (x0, x1, y0, y1, z0, z1, tint, o) => [block(x0, x1, y0, y1, z0, z1, { size: 0 }), tint, o], thin = { line: false };
+const G = { green: '#2c5a48', dark: '#1f4236', cream: '#f1dfb6', black: '#2b2632', red: '#b9342a', brass: '#dfa93a', lit: '#ffdf8c', wood: '#a8683f', rust: '#a5563a', stone: '#c9bdb0', seat: '#8f4634', case: '#7d4a63' };
+/** The wheels as one sees them, a dark disc each, on both sides; and the frame that rests on them. */
+const wheels = (xs, r = .16) => shape(tri => { for (const x of xs) for (const s of [1, -1]) for (let i = 1; i < 6; i++) { const c = k => { const a = k / 7 * 6.2832 * -s; return [x + Math.sin(a) * r, r + Math.cos(a) * r, s * .4, 0, 0]; }; tri(c(0), c(i), c(i + 1)); } }, { flat: true });
+const under = (l, xs, r) => [[wheels(xs, r), '#4a4048', thin], bar(-l, l, .2, .3, -.36, .36, G.black, thin)], roller = (x0, x1, y, r, sides, tint, o) => [placed(loft([[x0, r], [x1, r]], sides), pose(0, y, 0, 0, 1, 0, -Math.PI / 2)), tint, o], upright = (x, y0, y1, r0, r1, tint, o) => [placed(loft([[y0, r0], [y1, r1]], 6), pose(x, 0, 0)), tint, o];
+/** Leaning on the side that the reader sees, large enough to be read from above. */
+const LEAN = .62, PLACARD = { y: .52, z: .56, size: .72 }, placard = placed(block(-.4, .4, -.4, .4, -.07, -.01, { size: 0 }), pose(0, PLACARD.y, PLACARD.z, 0, 1, -LEAN));
+/* A narrow line as one has it in a yard, and as large as such things are: somebody of 1.7 m has a seat under each roof. They are no small copies of the train at the platform. */
+const four = (x0, x1, z, y0, y1, tint) => [x0, x1].flatMap(x => [-z, z].map(k => bar(x - .035, x + .035, y0, y1, k - .035, k + .035, tint, thin)));
 const MODELS = {
-  cart: () => thing([...wheels, bar(-.52, .52, .26, .38, -.4, .4, '#a4552e'), bar(-.07, .07, .38, .82, -.07, .07, '#5d3a12'), [pipe([[-.42, .98, 0, .035], [.42, .78, 0, .035]], 5, [0, 0, 1, 1]), TINT.brass], bar(-.47, -.37, .92, 1.04, -.24, .24, '#5d3a12'), bar(.37, .47, .72, .84, -.24, .24, '#5d3a12')]),
-  a: () => thing([...wheels, bar(-.58, .58, .26, .36, -.4, .4, '#5d3a12'), bar(-.56, .56, .36, .86, -.38, .38, '#a4552e'), [loft([[.84, .5], [1.02, .42], [1.17, .22], [1.23, .04]], 9), '#ffc93c']]),
-  b: () => thing([...wheels, bar(-.58, .58, .26, .36, -.4, .4, '#1f3b3a'), bar(-.56, .56, .36, 1.12, -.37, .37, '#2f7d74'), bar(-.62, .62, 1.12, 1.23, -.44, .44, '#f6e7c1'), ...[-.36, 0, .36].map(x => bar(x - .12, x + .12, .84, 1.05, -.385, .385, '#ffe9a0', { lit: false, line: false }))])
+  /* It looks to the left: the wagons are behind it. */
+  engine: () => thing([...under(.72, [-.48, 0, .48], .2), roller(-.76, .2, .68, .3, 8, G.green), bar(.14, .24, .3, 1.02, -.36, .36, G.green), ...[-1, 1].map(s => bar(.24, .74, .3, .74, s * .33 - .03, s * .33 + .03, G.green)), bar(.4, .72, .66, .73, -.28, .28, G.wood), ...four(.18, .74, .34, .74, 1.7, G.dark), bar(.04, .88, 1.68, 1.78, -.46, .46, G.dark),
+    upright(-.54, .94, 1.44, .075, .15, G.black), upright(-.14, .94, 1.12, .13, .05, G.brass), bar(-.84, -.76, .78, .94, -.09, .09, G.lit, { lit: false }), bar(-.86, -.78, .2, .4, -.42, .42, G.red)], .022),
+  /* goods: a low open wagon with stone in it */
+  a: () => thing([...under(.6, [-.36, .36]), bar(-.58, .58, .3, .64, -.38, .38, G.rust), ...[[-.28, .08, .3, .22], [.24, -.06, .32, -.3]].map(([x, z, k, turn]) => [placed(block(-.2, .2, 0, .34, -.2, .2, { size: 0, skip: 'y' }), pose(x, .6, z, turn, k * 3)), G.stone]), [placard, '#5b3b2a']], .022),
+  /* passengers: a bench under a roof */
+  b: () => thing([...under(.6, [-.36, .36]), bar(-.6, .6, .3, .4, -.38, .38, G.green), bar(-.5, .5, .66, .73, -.3, .3, G.wood), bar(-.5, .5, .4, .66, -.05, .05, G.dark, thin), bar(-.5, .5, .73, 1.1, -.035, .035, G.wood), ...four(-.55, .55, .33, .4, 1.56, G.green), [placed(block(-.68, .68, 0, .1, -.46, .46, { size: 0 }), pose(0, 1.55, 0)), G.cream], bar(-.64, .64, 1.45, 1.55, -.42, .42, G.red, thin), [placard, '#1f3b3a']], .022)
 };
+/** The letter on that board. */
+const letter = (game, on, l) => game.writing({ on, at: { x: 0, y: PLACARD.y, z: PLACARD.z }, face: 0, tilt: LEAN, w: PLACARD.size, h: PLACARD.size, ground: TINT.cream, lift: .012, same: `placard ${l}`, draw: p => { p.box(.025, .025, PLACARD.size - .05, PLACARD.size - .05, { line: .045, ink: INK }); p.text(l, PLACARD.size / 2, PLACARD.size / 2, { size: .78, ink: INK }); } });
 
-export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Math.PI, y = 0, fit = 40, board = null, post = true, miss = null, on = {}, silent = false } = {}) {
-  const missPath = miss, missing = missPath !== null, whole = tree;   /* whole: with the star that is not there */
-  let closed = null, held = false, allowed = true, net, look, shape = null, walk = null, seen = true, k = 1;
-  const now = () => missing ? close(whole, missPath, closed) : tree;
+/** One small wagon with its letter, a Group on y 0 that looks along x: 'a' goods, 'b' passengers, or 'engine', which has none. */
+export function wagon(game, l) { const g = new THREE.Group(); g.add((MODELS[l] ?? MODELS.a)()); g.traverse(q => { q.matrixAutoUpdate = true; }); if (l !== 'engine') letter(game, g, l); return g; }
+
+export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Math.PI, y = 0, fit = 40, tall = 40, sign = false, board = null, on = {}, silent = false } = {}) {
   const tell = (what, ...a) => on[what]?.(...a), noise = (what, p, o) => { if (!silent) game.sound?.(what, { ...p && { x: p.x, z: p.z }, ...o }); };
-  const up = (p, h) => { const w = net.world(p.x, p.y); return { x: w.x, y: y + h, z: w.z }; };
-
-  net = createNet(now(), { x, z, face, fit });
-  /* The post, the plates, the socket and the end that is held are those of the automata (look.js). */
-  const size = () => ({ rail: SIZE.rail, head: SIZE.head, plate: TRACK.plate * Math.max(net.s, .68), socket: SIZE.socket, dash: SIZE.dash, ask: SIZE.ask });
-  const tail = () => { const q = pathOf(missPath), n = net.nodes[(net.spans[q] ?? net.spans[''])[1]]; return n; };
-  function socketAt() { const n = tail(), a = { x: n.x + .1, y: n.y - 1.05 }; return { ...a, deg: 330, pts: [[a.x - .22, a.y - .34], [a.x - .62, a.y - .72]], ask: { x: a.x - .92, y: a.y - .98 }, pole: { x: a.x + 1.6, y: a.y - 3.6, h: 3.4 } }; }
-  const stand = () => ({ x: net.nodes[net.end].x + 1.35 * net.s, y: -1.25 });
-  const fake = { face, s: 1, r: 1.7, y, size: size(), states: [], post: post ? { ...stand(), face: face + Math.PI, tall: 2.9, ...typeof post === 'object' ? post : {} } : null, box: { x: 0, y: 0, w: 1, h: 1 }, world: (px, py) => net.world(px, py), disc: () => null, socket: () => socketAt() };
-  look = createLook(game, fake);
-  const group = look.group; group.position.set(x, y, z); group.name = 'rails';
-  const pillar = [...group.children].find(o => fake.post && Math.abs(o.position.x - fake.post.x) < 1e-6 && Math.abs(o.position.z - fake.post.y) < 1e-6);
+  const group = new THREE.Group(), near = new THREE.Group(); group.position.set(x, y, z); group.rotation.y = face - Math.PI; group.name = 'rails'; group.add(near);   /* local x and z are x and y of the page */
+  let net, long = false, walk = null, seen = true, k = 1, hinted = null, led = null, still = true;
+  const up = (p, h = 0) => { const w = net.world(p.x, p.y); return { x: w.x, y: y + h, z: w.z }; }, size = () => Math.max(net.s, .68);
 
   /* ---------- The track ---------- */
-  const m = ground(), mesh = new THREE.Mesh(new THREE.BufferGeometry(), m), S = m.uniforms.state.value, grown = new Map(), asks = [];
-  mesh.position.y = .02; mesh.renderOrder = 1; mesh.frustumCulled = false; group.add(mesh);
+  const m = ground(), S = m.uniforms.state.value, bed = new THREE.Mesh(new THREE.BufferGeometry(), m), paint = new THREE.Mesh(new THREE.BufferGeometry(), m), solid = m.clone(), iron = new THREE.Mesh(new THREE.BufferGeometry(), solid);
+  Object.assign(solid.uniforms, m.uniforms); Object.assign(solid, { depthWrite: true, polygonOffset: false });
+  for (const [o, into, order] of [[bed, group, 1], [paint, group, 1.1], [iron, near, 1.2]]) { o.renderOrder = order; o.position.y = .012; into.add(o); }
+  let grown = new Map(), row = 0;   /* grown: the edges that lie there, by their keys, and how many metres of each. row: y of the track of the train, on the page */
   function lie(at) {
-    const old = grown.size && !at ? new Set(grown.keys()) : null, parts = [], s = net.s, half = TRACK.wide / 2 * s;
-    const add = (pts, wide, edge, long, o) => parts.push({ g: stroke(pts, wide, { edge: .075, ...o }), edge, long, plain: !!o });
-    net.edges.forEach((e, i) => add(e.pts, half * 2, i, e.length));
-    if (net.edges.length) add([[-1.15, -.6], [-.35, 0], [-1.15, .6]].map(p => p.map(v => v * s)), .3 * s, MOST - 1, 1e3, { edge: .07 });
-    const pos = [], ats = [], ink = [], edge = [];
-    for (const layer of [1, 0]) for (const { g, edge: i, long, plain } of parts) {
-      const a = g.attributes, n = a.position.count;
-      for (let v = 0; v < n; v++) if (a.ink.array[v] === layer) { pos.push(a.position.array[v * 3], layer ? 0 : .004, a.position.array[v * 3 + 2]); ats.push(a.at.array[v * 2] / (plain ? 1 : s), a.at.array[v * 2 + 1] / s, long / (plain ? 1 : s) + .2); ink.push(layer ? 1 : plain ? 2 : 0); edge.push(i); }
+    const old = grown, s = net.s, A = corners(s), B = corners(s), C = corners(s), rim = T.disc * s, discs = new Map(net.discs.map((d, i) => [d.n, Math.min(i, DISCS - 1)])); grown = new Map();
+    const track = (pts, i, long, from = 0, to = long, steel = true) => {
+      A.strip(pts, -.7, 0, .7, 0, 0, i);
+      for (const kind of steel ? [1, 2] : [1]) B.strip(pts, -.7, 0, .7, 0, kind, i, { from, to, long });
+      const n = Math.max(1, Math.round(long / s / SLEEPER.every)); for (let j = 0; j < n; j++) { const at = (j + .5) * long / n; if (at > from && at < to) C.bar(point(pts, at), SLEEPER.long, SLEEPER.wide, 0, SLEEPER.high, 3, i, at / s, (j * 7 + i * 3) % 13 / 13); }
+      if (steel) for (const side of [-GAUGE, GAUGE]) {
+        const lit = d => ([nx, ny]) => .74 + .26 * Math.max(0, d * ny * .5 - d * nx * .9), w = RAIL.wide, h = RAIL.high, o = { from, to };
+        C.strip(pts, side - w, SLEEPER.high, side - w, h, 5, i, { ...o, lit: lit(-1) }); C.strip(pts, side + w, h, side + w, SLEEPER.high, 5, i, { ...o, lit: lit(1) }); C.strip(pts, side - w, h, side + w, h, 4, i, o);
+      }
+    };
+    /* from and to a disc the rails end at its rim */
+    net.edges.forEach((e, i) => { track(e.pts, i, e.length, discs.has(e.from) ? rim : 0, discs.has(e.to) ? e.length - rim : e.length, e.part !== 'none'); const was = old.get(e.key); grown.set(e.key, was ?? (at ? 1e3 : 0)); });
+    /* the discs, a hand high, with their own piece of track */
+    for (const [i, d] of net.discs.entries()) {
+      const e = MOST + Math.min(i, DISCS - 1), n = 26, c = a => [Math.sin(a) * rim, Math.cos(a) * rim];
+      for (let j = 0; j < n; j++) { const [ax, ay] = c(j / n * 6.2832), [bx, by] = c((j + 1) / n * 6.2832); for (const [px, py] of [[0, 0], [ax, ay], [bx, by]]) A.put(d.x + px, TOP, d.y + py, 0, px / rim, py / rim, 1, 6, e); for (const [px, py, h] of [[ax, ay, 0], [bx, by, 0], [bx, by, TOP], [ax, ay, 0], [bx, by, TOP], [ax, ay, TOP]]) A.put(d.x + px, h, d.y + py, 0, 0, 0, 1, 8, e); }
     }
-    for (const p of parts) p.g.dispose();
-    const g = new THREE.BufferGeometry(); mesh.geometry.dispose(); mesh.geometry = g;
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('at', new THREE.Float32BufferAttribute(ats, 3)); g.setAttribute('ink', new THREE.Float32BufferAttribute(ink, 1)); g.setAttribute('edge', new THREE.Float32BufferAttribute(edge, 1));
-    grown.clear();
-    net.edges.forEach((e, i) => { const was = !old || old.has(e.key); grown.set(e.key, i); S[i].set(0, was ? 1 : 0, 0, 0); });
-    S[MOST - 1].set(0, 1, 0, 0);
-    /* The plates lie on it, the n-th is always the same one: when the line gets longer it slides. */
-    fake.size.plate = size().plate; const used = new Set(); let n = 0;
-    for (const e of net.edges) if (e.letter !== null) { const p = look.plate(`${n++}`, e.letter), fresh = !p.lies; used.add(p); p.lies = true; p.to = e.plate; p.edge = e; p.lift ??= p.g.position; if (at || fresh) { p.x = e.plate.x; p.z = e.plate.y; } if (at) p.now(); }
-    for (const p of look.plates.values()) if (!used.has(p)) { p.lies = false; p.edge = null; if (at) p.now(); }
-    for (const a of asks.splice(0)) a.remove();
-    for (const q of net.gaps) asks.push(game.writing({ on: group, face: 'up', look: Math.PI, at: { x: q.x, y: .03, z: q.y }, w: 1.2, h: 1.2, draw: p => { p.ring(.6, .6, .46, { line: .08, ink: INK, fill: TINT.hot }); p.text('?', .6, .6, { size: .8, ink: INK }); } }));
-    if (pillar && post === true) { const q = stand(); pillar.position.set(q.x, 0, q.y); }
-    if (missing) { const o = look.socket('miss', '*'); o.empty = closed === null && !held; }
-    write(true);
+    {
+      const g = stroke([[-1.05, -.52], [-.4, 0], [-1.05, .52]].map(p => p.map(v => v * s)), .24 * s, { edge: .07 }), a = g.attributes;
+      for (const layer of [1, 0]) for (let v = 0; v < a.position.count; v++) if (a.ink.array[v] === layer) A.put(a.position.array[v * 3], layer ? .006 : .012, a.position.array[v * 3 + 2], 0, 0, 0, 1, layer ? 8 : 7, LEFT);
+      g.dispose();
+    }
+    row = net.box.y0 - OFF * s; track([[-1.3, row], [Math.max(9.5 * s, net.box.x1), row]], TRAIN, Math.max(9.5 * s, net.box.x1) + 1.3);
+    for (const [o, c] of [[bed, A], [paint, B], [iron, C]]) { o.geometry.dispose(); o.geometry = c.build(); }
+    if (post) post.position.set(.3 + SIGN.w / 2, 0, row - SIGN.back);
+    dress(at); write(); fence();
   }
-  function relay(at = false) { net = createNet(now(), { x, z, face, fit }); if (!net.fits) net = createNet(null, { x, z, face, fit }); fake.box = { x: (net.box.x0 + net.box.x1) / 2, y: (net.box.y0 + net.box.y1) / 2, w: net.box.x1 - net.box.x0, h: net.box.y1 - net.box.y0 }; if (walk) rest(); lie(at); solid(); }
+  function relay(at) { net = createNet(tree, { x, z, face, fit, tall }); long = !net.fits; if (long) net = createNet(null, { x, z, face, fit }); led = null; if (walk) walk = createWalk(net, { on: steps }); lie(at); }
 
-  /* ---------- The board ---------- */
-  let paper = null, under = board?.under ?? null, lit, told, drawn = null;
-  const words = () => missing ? spell(closed === null ? whole : now(), { ask: closed === null ? missPath : null }) : spell(now());
+  /* ---------- The plates, and the buffer at the end ---------- */
+  /* The n-th plate is always the same one: when the line gets longer it slides to its new place. */
+  const plates = [], geo = new THREE.BoxGeometry(1, 1, 1), enamel = new THREE.MeshBasicMaterial({ color: '#d8c69c' }), rim = new THREE.MeshBasicMaterial({ color: '#241a1c' });
+  function plate(n, l) {
+    let p = plates[n];
+    if (!p) { p = plates[n] = { g: new THREE.Group(), top: new THREE.Group(), sink: 0, shake: 0, glow: 0, on: false, k: 0, tint: null }; const f = new THREE.Mesh(geo, rim), b = new THREE.Mesh(geo, enamel); f.scale.set(T.plate + .16, .09, T.plate + .16); f.position.y = .045; b.scale.set(T.plate, .05, T.plate); b.position.y = -.026; p.g.add(f, p.top); p.top.add(b); p.f = f; near.add(p.g); }
+    if (p.letter !== l) { p.w?.remove(); p.letter = l; p.w = game.writing({ on: p.top, at: { x: 0, y: 0, z: 0 }, face: 'up', look: Math.PI, w: T.plate, h: T.plate, ground: TINT.cream, lift: .003, same: `plate ${l}`, draw: q => { q.box(.03, .03, T.plate - .06, T.plate - .06, { line: .025, ink: '#cdb98a' }); q.text(l, T.plate / 2, T.plate / 2, { size: .86, ink: INK }); } }); }
+    return p;
+  }
+  const buffer = thing([...[-.5, .36].map(v => [block(-.09, .09, 0, .5, v, v + .14, { size: 0, skip: 'yY' }), G.black]), ...[-1, 0, 1].map(i => [block(-.12, .08, .46, .78, i * .43 - .215, i * .43 + .215, { size: 0 }), i ? G.red : G.cream]), ...[-.44, .38].map(v => bar(.06, .6, 0, .1, v, v + .06, G.black, thin))]);
+  const stop = new THREE.Group(); stop.add(buffer); near.add(stop);
+  function dress(at) {
+    let n = 0;
+    for (const e of net.edges) if (e.letter !== null) { const p = plate(n++, e.letter), fresh = !p.edge; p.edge = e; if (fresh || at) p.g.position.set(e.plate.x, 0, e.plate.y); }
+    for (const p of plates.slice(n)) p.edge = null;
+    const e = net.nodes[net.end]; stop.position.set(e.x + .95 * net.s, 0, 0); stop.scale.setScalar(size());
+  }
+
+  /* ---------- The board with the expression: what he walks on is lit there too ---------- */
+  let papers = [], drawn = null, lit = null;
+  let text = null;   /* what stands on the board instead, letter for letter */
+  const words = () => text === null ? spell(tree) : [{ text, path: null }], post = sign ? new THREE.Group() : null;
+  const SIGN = { w: 2.4, h: 1, y: 2.25, tilt: .5, back: .62, ...typeof sign === 'object' ? sign : {} };
+  if (post) { const { w, h, y: high, tilt } = SIGN; post.add(thing([...[-w / 2 + .2, w / 2 - .2].map(v => bar(v - .06, v + .06, 0, high - .02, -.22, -.1, '#5d3a12')), [placed(block(-w / 2 - .08, w / 2 + .08, -h / 2 - .08, h / 2 + .08, -.08, 0, { size: 0 }), pose(0, high, 0, 0, 1, -tilt)), '#7a5238']])); group.add(post); }
   function write(force) {
-    if (!board) return;
-    const shine = told !== undefined ? told : lit ?? null, key = `${shine} ${under}`;
+    const key = `${lit} ${words().map(o => o.text).join('')}`;
     if (!force && key === drawn) return;
     drawn = key;
-    const { w = 5, h = 1.2, size: large = .8, ink = '#fff2cf', ground = '#2f4a45' } = board, list = seen ? words() : [], one = under ? h * .62 : h;
-    const draw = p => {
-      const none = 'rgba(0,0,0,0)', space = o => o.text.trim() !== o.text ? .24 : 0;
-      const wide = (o, s) => p.text(o.text.trim(), -99, -99, { size: s, ink: none, align: 'left' }).w + s * (space(o) * 2 + .04), total = s => list.reduce((n, o) => n + wide(o, s), 0);
-      let s = large; const t = total(s); if (t > w * .94) s *= w * .94 / t;
+    const list = words(), draw = (w, h, large, ink) => p => {
+      const none = 'rgba(0,0,0,0)', space = o => o.text.trim() !== o.text ? .24 : 0, wide = (o, s) => p.text(o.text.trim(), -99, -99, { size: s, ink: none, align: 'left' }).w + s * (space(o) * 2 + .04), total = s => list.reduce((n, o) => n + wide(o, s), 0);
+      let s = large; const t = total(s); if (t > w * .92) s *= w * .92 / t;
       let left = (w - total(s)) / 2;
-      const at = list.map(o => { const l = wide(o, s), a = left; left += l; return { o, a, l }; });
-      for (const { o, a, l } of at) if (shine !== null && within(o.path, shine)) p.box(a - .01, one / 2 - s * .56, l + .02, s * 1.12, { fill: TINT.hot, ink: TINT.hot, line: .001 });
-      for (const { o, a } of at) p.text(o.text.trim(), a + s * (space(o) + .02), one / 2, { size: s, align: 'left', ink: shine !== null && within(o.path, shine) ? INK : o.text === '?' ? TINT.hot : ink });
-      if (under) p.text(under, w / 2, h * .8, { size: h * .25, wide: w * .94, ink });
+      const at = list.map(o => { const l = wide(o, s), a = left; left += l; return { o, a, l }; }), on = o => lit !== null && within(o.path, lit);
+      for (const { o, a, l } of at) if (on(o)) p.box(a - .01, h / 2 - s * .54, l + .02, s * 1.08, { fill: TINT.hot, ink: TINT.hot, line: .001 });
+      for (const { o, a } of at) p.text(o.text.trim(), a + s * (space(o) + .02), h / 2, { size: s, align: 'left', ink: on(o) ? INK : ink });
     };
-    if (paper) paper.draw(draw); else paper = game.writing({ at: board.at, face: board.face ?? 0, w, h, ground, ink, fine: board.fine ?? 0, ...board.on && { on: board.on }, draw });
+    const all = [...post ? [{ on: post, at: { x: 0, y: SIGN.y, z: 0 }, face: 0, tilt: SIGN.tilt, w: SIGN.w, h: SIGN.h, fine: 110, ground: TINT.cream, ink: INK, lift: .015, size: .9 }] : [], ...board ? [{ face: 0, ground: '#2f4a45', ink: '#fff2cf', size: .8, ...board }] : []];
+    all.forEach(({ size: large, ...o }, i) => { const d = draw(o.w, o.h, large, o.ink); if (papers[i]) papers[i].draw(d); else papers[i] = game.writing({ ...o, draw: d }); });
   }
 
-  /* ---------- The missing curve ---------- */
-  const inner = () => node(whole, missPath)?.[1], places = () => { const c = inner(); return c?.[0] === 'cat' ? c.length - 1 : 1; };
-  /** Where the curve can be closed: before each of the parts. */
-  function closeAt(i) { const q = pathOf(missPath), was = net.spans, bare = createNet(close(whole, missPath, null), { x, z, face, fit }), p = q === '' ? String(i) : `${q}.${i}`, s = (places() > 1 ? bare.spans[p] : bare.spans[q]) ?? was['']; return bare.nodes[s[0]]; }
-  function take() {
-    if (!missing || held) return false;
-    const lifted = closed !== null; closed = null; held = true; blamed = null; relay(); noise(lifted ? 'lift' : 'unplug', where({ socket: true })); tell('hold', { lifted }); return true;
-  }
-  function lay(i) { if (!held || i < 0 || i >= places()) return false; held = false; closed = i; relay(); noise('lay-a', up(closeAt(i), 0)); tell('lay', { at: i, tree: now() }); return true; }
-  function drop() { if (!held) return false; held = false; relay(); noise('back', where({ socket: true })); tell('drop'); return true; }
-
-  /* ---------- The cart and what couples behind it ---------- */
-  const train = { on: false, pulling: false, s: 0, way: null, plates: [], list: [], pool: new Map(), going: null, no: 0 };
-  function wagon(kind, i) {
-    const key = `${kind} ${i}`;
-    if (train.pool.has(key)) return train.pool.get(key);
-    const first = [...train.pool.values()].find(o => o.kind === kind), g = first ? first.body.clone() : (MODELS[kind] ?? MODELS.a)(), o = { kind, body: g, g: new THREE.Group(), k: 0, on: false };
-    g.traverse(q => { q.matrixAutoUpdate = true; }); o.g.add(g); group.add(o.g);
-    if (kind !== 'cart') for (const side of [0, Math.PI]) game.writing({ on: o.g, at: { x: 0, y: .6, z: side ? -.4 : .4 }, face: side, w: .46, h: .46, ground: TINT.cream, lift: .02, draw: p => { p.box(.02, .02, .42, .42, { line: .035, ink: INK }); p.text(kind, .23, .23, { size: .46, ink: INK }); } });
-    train.pool.set(key, o);
-    return o;
-  }
-  const START = -.1;
-  function rack(way, s) { train.way = way; train.s = s; }
-  function pull(dt) {
-    const T = train;
-    for (const o of T.pool.values()) o.on = false;
-    if (T.on) {
-      const way = T.way ?? { pts: [[0, 0], [net.nodes[net.end].x || 1, 0]], plates: [] }, n = Math.min(12, T.letters?.length ?? 0), g = GAP * net.s;
-      const put = (o, s) => { const p = point(way.pts, s); o.on = true; o.g.position.set(p.x, .03, p.y); o.g.rotation.y = Math.atan2(-p.dy, p.dx) + (o.kind === 'cart' ? Math.sin(clock.value * 30) * .05 * T.no : 0); };
-      put(wagon('cart', 0), T.s);
-      const count = {};
-      for (let i = 0; i < n; i++) { const l = T.letters[i], c = count[l] = (count[l] ?? -1) + 1; put(wagon(l === 'b' ? 'b' : l === 'a' ? 'a' : l, c), T.s - g * (i + 1)); }
-    }
-    T.no = Math.max(0, T.no - dt * 1.4);
-    for (const o of T.pool.values()) { o.k = ease(o.k, o.on ? 1 : 0, dt, 14); o.g.visible = o.k > .02 && seen; o.g.scale.setScalar(Math.max(.01, o.k * net.s)); }
+  /* ---------- The train ---------- */
+  /* It is made from left to right: a new wagon rolls in from the right and takes hold of the last one. A long one goes on to the left, so that its end stays in sight. */
+  const engine = wagon(game, 'engine'); near.add(engine);
+  const wagons = [], pool = [], front = { x: 0, k: 0, puff: 0 };
+  function pull(l) { const o = pool.find(w => w.letter === l) ?? { letter: l, g: wagon(game, l) }; near.add(o.g); if (pool.includes(o)) pool.splice(pool.indexOf(o), 1); return o; }
+  const slot = i => .15 + (i + 1) * WAGON, room_ = () => Math.max(4, Math.floor((Math.max(9.5 * net.s, net.box.x1) / size() - 1) / WAGON)), start = () => -Math.max(0, wagons.length - room_()) * WAGON;
+  function couple(l, now) { const o = pull(l); Object.assign(o, { x: now ? slot(wagons.length) + start() : slot(wagons.length) + start() + 3.4, v: 0, k: now ? 1 : 0, out: false, hit: now }); wagons.push(o); }
+  function empty(n = 0) { for (const o of wagons.splice(n)) { o.out = true; leaving.push(o); } }
+  const leaving = [];
+  function roll(dt, time) {
+    const s = size(), x0 = start(); front.x += (x0 - front.x) * Math.min(1, dt * 7); front.k = ease(front.k, seen ? 1 : 0, dt, 9); front.puff = Math.max(0, front.puff - dt * 2);
+    const set = (g, px, k, nod = 0) => { g.visible = k > .02; g.position.set(px * s, .012 + RAIL.high, row); g.scale.setScalar(Math.max(.01, k * s)); g.rotation.z = nod; };
+    set(engine, front.x, front.k, Math.sin(front.puff * 9) * .03 * front.puff);
+    wagons.forEach((o, i) => {
+      const to = slot(i) + front.x, d = to - o.x; o.k = ease(o.k, seen ? 1 : 0, dt, 12);
+      /* it comes at walking pace, bumps, and all of the train feels it */
+      if (!o.hit) { o.x = Math.max(to, o.x - dt * 7.5); if (o.x <= to + .001) { o.hit = true; front.puff = 1; o.nod = 1; noise('couple', up({ x: o.x * s, y: row })); } } else o.x += d * Math.min(1, dt * 14);
+      o.nod = Math.max(0, (o.nod ?? 0) - dt * 2.4); set(o.g, o.x, o.k * (o.x < -4.5 ? Math.max(0, 1 + (o.x + 4.5) * .8) : 1), Math.sin(o.nod * 14) * .05 * o.nod);
+    });
+    for (const o of [...leaving]) { o.x += dt * 9; o.k = ease(o.k, 0, dt, 7); set(o.g, o.x, o.k); if (o.k < .03) { o.g.visible = false; leaving.splice(leaving.indexOf(o), 1); pool.push(o); } }
   }
 
   /* ---------- Walking ---------- */
-  let hinted = null, blamed = null, dims = false, light = null;
   const steps = {
-    ready() { light = null; train.letters = ''; if (train.on && !train.pulling) { train.pulling = true; noise('lever', where({ start: true })); tell('take'); } noise('disc', where({ start: true })); tell('ready'); },
-    step(e) { train.letters = word(); noise(e.letter, where({ path: e.path })); if (train.on) noise('couple', where({ path: e.path })); tell('step', e); },
-    back(e) { train.letters = word(); tell('back', e); },
-    around(e) { tell('around', e); }, past(e) { tell('past', e); },
-    wrong(e) { if (e.path) shake(e.path); noise('stuck'); tell('wrong', e); },
-    end(e) { light = e.yes ? 'yes' : 'no'; noise(e.yes ? 'yes' : 'no', null, { delay: .35 }); tell('end', e); }
+    ready() { empty(); lit = null; noise('disc', up(net.nodes[net.start])); tell('ready'); },
+    step(e) { const p = plates.find(o => o.edge?.path === e.path); if (p) p.down = .22; lit = e.path; noise(e.letter, p && up(p.edge.plate)); couple(e.letter); tell('step', e); },
+    back(e) { empty(e.i); tell('back', e); },
+    wrong(e) { const p = plates.find(o => o.edge?.path === e.path); if (p) p.shake = 1; noise('stuck'); tell('wrong', e); },
+    end(e) { lit = null; front.puff = 1; tell('end', e); }
   };
-  const word = () => { const l = walk?.levels ?? []; return l.slice(1).map(o => o.edge.letter).join(''); };
-  const shake = path => { for (const p of look.plates.values()) if (p.edge?.path === path) p.shake = 1; };
-  function begin(w) { finishRun(); light = null; train.letters = ''; rack(null, START); walk = net.edges.length ? createWalk(net, { word: w, tree: now(), on: steps }) : null; }
-  function rest() { walk = null; lit = null; light = null; finishRun(); train.letters = ''; rack(null, START); }
+  /** Once round: from the disc he stands on along the track, over its plates, and back to it. */
+  async function turn(d) {
+    if (led || !walk?.may(d)) return;
+    const h = game.hero, { pts, stops } = round(net, d), mine = led = { d }; lit = d.path; tell('turn', { path: d.path }); let from = 0;
+    for (const { s, edge } of stops) {
+      const p = point(pts, s), to = up(p, edge ? PLATE.high : s === stops.at(-1).s ? TOP + .012 : RAIL.high);
+      h.face(to.x, to.z); const there = await h.fly(to, Math.max(.13, (s - from) / 8.4), { arc: edge ? .3 : .16 }); from = s;
+      if (led !== mine) return;
+      if (!there) break;
+      if (edge) walk?.press(edge); else noise('disc', to, { gain: .3 });
+    }
+    if (led === mine) led = null;
+  }
+  /** The disc under a point of the page, a little further out if he was on it already. */
+  let stood = null;
+  const discAt = (p, m = 0) => net.discs.find(d => Math.hypot(d.x - p.x, d.y - p.y) < T.disc * net.s + m) ?? null;
+  function feel(who) {
+    if (!walk || !who || led) return;
+    const p = net.page(who.x, who.z), d = discAt(p, stood ? .12 : 0);
+    /* He was on a disc, and steps off it towards the reader: he turns in. */
+    if (stood && !d && game.hero?.fly && walk.may(stood) && p.y - stood.y > .55 * T.disc * net.s && Math.abs(p.x - stood.x) < 1.3 * net.s) { const at = stood; stood = null; return void turn(at); }
+    stood = d; walk.feel(who.x, who.z);
+    if (d && walk.may(d) && !walk.reading.over) lit = d.path; else if (!d) lit = walk.reading.over ? null : walk.reading.path;
+  }
 
   /* ---------- Alone ---------- */
-  function finishRun() { const g = train.going; train.going = null; g?.done(); }
+  let going = null, runs = null;   /* going: { to, done } for the light on its way. runs: { edges, s: how far it is, fades: seconds until it goes out, stuck: seconds that the piece blinks where it cannot go on } */
+  function finish() { const g = going; going = null; g?.done(); }
   async function run(w, { each, fast } = {}) {
-    walk = null; finishRun(); light = null; train.on = true; train.letters = '';
-    const r = route(net, w), way = chain(r.edges), last = r.edges.at(-1), quick = () => !!fast?.();
-    const stop = !way.pts.length ? 0 : r.yes || r.why === 'left' ? way.length - .5 : r.halt ? way.length - last.length + last.at - 1.15 * net.s : way.length;
-    rack(way, START);
-    const go = to => new Promise(done => { train.going = { to, done }; });
-    if (!quick()) await go(START + .01);
+    finish(); walk = null; empty(); lit = null;
+    const r = route(net, w), way = chain(r.edges), quick = () => !!fast?.(), mine = runs = { edges: r.edges, s: -.6 }, go = to => new Promise(done => { going = { to, done }; });
     let i = 0;
-    for (const s of way.plates.slice(0, r.read.length)) {
-      if (!quick()) await go(s); else train.s = s;
-      train.letters = r.read.slice(0, ++i); lit = r.edges.filter(e => e.letter !== null)[i - 1].path;
-      noise(r.read[i - 1], up(point(way.pts, s), 0)); noise('couple', up(point(way.pts, s), 0));
-      await each?.(r.read[i - 1], i - 1);
+    for (const s of way.plates) {
+      if (!quick()) await go(s); if (runs !== mine) break; mine.s = s;
+      const e = r.edges.filter(o => o.letter !== null)[i], p = plates.find(o => o.edge === e); if (p) p.down = .35; lit = e.path; noise(e.letter, up(e.plate)); couple(e.letter, quick());
+      if (each) await each(e.letter, i); i++;
     }
-    if (!quick()) await go(stop); else train.s = stop;
-    if (!r.yes) { train.no = 1; noise('stuck'); if (r.halt) { lit = last.path; shake(last.path); } }
-    light = r.yes ? 'yes' : 'no'; noise(light, null, { delay: quick() ? 0 : .15 });
-    return { word: w, yes: r.yes, read: r.read, why: r.why, letter: r.letter };
+    if (runs === mine) { if (!quick()) await go(way.length + (r.yes ? .3 : 0)); mine.s = way.length; mine.fades = .6; if (!r.yes) { noise('stuck'); mine.stuck = 1.6; } lit = null; }
+    return { word: w, yes: r.yes, read: r.read, letter: r.letter };
   }
 
   /* ---------- Where things are ---------- */
-  function where({ path, part = 'sym', start, end, socket, close: i, cart } = {}) {
-    if (start) return up(net.nodes[net.start], .4);
+  function where({ path, start: first, end, disc, train } = {}) {
+    if (first) return up(net.nodes[net.start], .4);
     if (end) return up(net.nodes[net.end], .4);
-    if (cart) { const p = train.on && point(train.way?.pts ?? [[0, 0], [1, 0]], train.s); return p ? up(p, 1.2) : null; }
-    if (socket) return missing ? up(socketAt(), .75) : null;
-    if (i !== undefined) return missing ? up(closeAt(i), .3) : null;
-    const e = net.find(path, part ?? 'sym');
-    return e ? up(e.plate ?? point(e.pts, e.length / 2), .5) : null;
+    if (train) return up({ x: 3 * size(), y: row }, 1);
+    if (disc !== undefined) { const d = net.discs.find(o => o.path === disc); return d ? up(d, .4) : null; }
+    const e = net.edges.find(o => o.path === path && o.plate); return e ? up(e.plate, .4) : null;
   }
+  const inside = (wx, wz, r = 0) => { const p = net.page(wx, wz), b = net.box; return p.x > b.x0 - r && p.x < b.x1 + r && p.y > b.y0 - r && p.y < b.y1 + r; };
 
-  /* ---------- What E does ---------- */
-  const spots = [{ id: `${id}-cart`, x, z, y, w: .8, d: .8, reach: 1.7, verb: 'Πάρε', title: 'Το βαγονέτο', when: () => train.on && !train.pulling && !train.going && seen && !!walk, do: () => { walk?.feel(x, z); } }];
-  if (missing) {
-    const s = where({ socket: true });
-    spots.push({ id: `${id}-socket`, x: s.x, z: s.z, y, w: .5, d: .5, reach: 1, verb: () => closed === null ? 'Πιάσε' : 'Σήκωσε', title: 'Ο γύρος που λείπει', when: () => allowed && !held && seen, do: take });
-    for (let i = 0; i < places(); i++) { const c = where({ close: i }); spots.push({ id: `${id}-close-${i}`, x: c.x, z: c.z, y, w: .9, d: .9, reach: 1.3, verb: 'Κλείσε εδώ', title: 'Ο γύρος αρχίζει από εδώ', when: () => held, do: () => { lay(i); } }); }
+  /* ---------- What E does, and what a finger on the ground means ---------- */
+  const here = () => { const h = game.hero; return h ? discAt(net.page(h.x, h.z), .1) : null; }, rounds = Array.from({ length: DISCS }, (_, i) => {
+    const at = v => { const d = net.discs[i]; return d ? net.world(d.x, d.y)[v] : 1e6; };
+    return { id: `${id}-round-${i}`, get x() { return at('x'); }, get z() { return at('z'); }, y, w: 1.3, d: 1.3, reach: .3, verb: 'Κάνε έναν γύρο', title: () => { const { path } = net.discs[i] ?? {}; return words().filter(o => within(o.path, path ?? null)).map(o => o.text).join(''); }, when: () => !led && !!net.discs[i] && here() === net.discs[i] && !!walk?.may(net.discs[i]), do: () => { turn(net.discs[i]); } };
+  });
+  const spots = [...rounds, { id: `${id}-ground`, x, z, y, w: 0, d: 0, reach: 0, verb: '', title: '', when: () => false, do() {}, ground: {
+    y, inside: (wx, wz, m) => !!walk && inside(wx, wz, m),
+    /** A round: to its disc, and once round. Anything else that belongs to the line: there. */
+    pointed(wx, wz) {
+      const p = net.page(wx, wz), loop = net.discs.map((d, i) => ({ i, d, pts: round(net, d).pts })).find(({ d, pts }) => p.y > d.y + T.disc * net.s && p.x > Math.min(...pts.map(q => q[0])) - .5 && p.x < Math.max(...pts.map(q => q[0])) + .5 && p.y < Math.max(...pts.map(q => q[1])) + .6);
+      if (loop) return { ...net.world(loop.d.x, loop.d.y), spots: [rounds[loop.i]] };
+      return p.y > net.box.y0 && p.y < net.box.y1 + .6 && p.x > net.box.x0 - .6 && p.x < net.box.x1 ? { x: wx, z: wz, spots: [] } : null;
+    }
+  } }];
+  /* Solid are the buffer, the legs of the sign and the train, as long as it is. They come and go, so they are raised out of the ground and sunk again. */
+  const solids = [turned(x, z, .4, 1.3, 0, y - 9, y - 9, { cam: false }), turned(x, z, 1.5, .9, 0, y - 9, y - 9, { cam: false }), ...sign ? [-1, 1].map(() => circle(x, z, .16, y, y + 2.6, { cam: false })) : [], ...Array.from({ length: 12 }, () => turned(x, z, 1.3, .9, 0, y - 9, y - 9, { cam: false }))];
+  let fenced = '';
+  function fence() {
+    const now = `${net.nodes[net.end].x} ${row} ${seen} ${wagons.length}`; if (now === fenced) return; fenced = now;
+    const put = (i, p, w, d, high, ok) => { const q = net.world(p.x, p.y); Object.assign(solids[i], ok ? turned(q.x, q.z, w, d, face - Math.PI, y, y + high, { cam: false }) : { y0: y - 9, y1: y - 9 }); }, s = size();
+    put(0, { x: stop.position.x, y: 0 }, .4 * s, 1.3 * s, .75 * s, seen); put(1, { x: 0, y: row }, 1.6 * s, .9 * s, 1.1 * s, seen);
+    if (sign) [-1, 1].forEach((k, i) => { const q = net.world(.3 + SIGN.w / 2 + k * (SIGN.w / 2 - .2), row - SIGN.back); Object.assign(solids[2 + i], circle(q.x, q.z, .16, y, y + 2.6, { cam: false })); });
+    const from = sign ? 4 : 2; for (let i = 0; i < 12; i++) put(from + i, { x: (slot(i) + start()) * s, y: row }, 1.35 * s, .85 * s, 1 * s, seen && i < wagons.length);
+    if (game.place?.world) game.place.world.grid = null;
   }
-  const solids = [];
-  function solid() { solids.length = 0; if (fake.post) { const q = pillar ? { x: pillar.position.x, y: pillar.position.z } : fake.post, w = net.world(q.x, q.y); solids.push(circle(w.x, w.z, .22, y, y + 2.9, { cam: false, tag: 'post' })); } }
 
   /* ---------- Every frame ---------- */
-  const has = (o, e) => !!o && !o.socket && ((o.part ?? 'sym') === e.part && (o.part === 'in' || o.part === 'out' || pathOf(o.path) === e.path));
-  let reelAt = 0;
   function update(dt, time, who) {
     clock.value = time;
-    const c = net.world((net.box.x0 + net.box.x1) / 2, (net.box.y0 + net.box.y1) / 2), far = who ? Math.max(0, Math.hypot(who.x - c.x, who.z - c.z) - (net.box.x1 - net.box.x0) / 2) : 0, blink = .5 + .5 * Math.sin(time * 6.5);
-    if (walk && who && (!train.on || train.pulling || Math.hypot(who.x - x, who.z - z) < 1.2)) {
-      walk.feel(who.x, who.z);
-      if (walk && train.on && train.pulling && walk.reading.ready) {
-        /* It comes behind him: it goes where he has been, not where he might go. */
-        const t = walk.track(who.x, who.z), to = Math.max(START, t.s - 1.25 * net.s);
-        if (!train.way || !walk.reading.over) rack(t, Math.abs(to - train.s) > 4 ? to : train.s + Math.max(-7 * dt, Math.min(7 * dt, to - train.s)));
-      }
-    }
-    const g = train.going;
-    if (g) { train.s = Math.min(g.to, train.s + dt * SPEED * net.s); if (train.s >= g.to) { train.going = null; g.done(); } }
-    const R = walk?.reading, last = walk?.levels?.at(-1)?.edge ?? null, h = held && who;
-    if (R) lit = last?.path ?? null;
+    const c = net.world((net.box.x0 + net.box.x1) / 2, (net.box.y0 + net.box.y1) / 2), off = who ? Math.max(0, Math.hypot(who.x - c.x, who.z - c.z) - (net.box.x1 - net.box.x0) / 2) : 0, blink = .5 + .5 * Math.sin(time * 6.5);
+    feel(who);
+    const g = going; if (g && runs) { runs.s += dt * 8 * net.s; if (runs.s >= g.to) { runs.s = g.to; finish(); } }
+    k = ease(k, seen ? 1 : 0, dt, 9); m.uniforms.alpha.value = solid.uniforms.alpha.value = k; group.visible = off < FAR && k > .01; near.visible = off < NEAR + 22; iron.visible = off < NEAR; paint.visible = !iron.visible;
     write();
-    const shine = told !== undefined ? told : null;
-    k = ease(k, seen ? 1 : 0, dt, 9); m.uniforms.alpha.value = k; mesh.visible = k > .01 && far < 95;
+    /* Each piece is laid from its beginning, and the next one begins when the one before it lies. */
+    let first = true, left = 0; for (const e of net.edges) left += Math.max(0, e.length / net.s + 1 - grown.get(e.key));
+    const pace = dt * Math.max(16, left / .7);
     net.edges.forEach((e, i) => {
-      const v = S[i], dim = dims === true || Array.isArray(dims) && dims.some(o => has(o, e)), here = e === last || train.going && e.letter !== null && e.path === lit, bad = has(blamed, e) || blamed?.path !== undefined && blamed.part === 'back' && e.part === 'past' && e.path === pathOf(blamed.path), hint = has(hinted, e);
-      v.x = ease(v.x, dim && !hint && !here ? 1 : 0, dt, 8); if (v.y < 1) v.y = Math.min(1, v.y + dt / .55);
-      const much = bad ? .65 + .35 * blink : hint ? .25 + .75 * blink : here ? .75 : shine !== null && within(e.path, shine) ? .7 : 0;
-      v.z = ease(v.z, much, dt, 12); if (much) v.w = bad ? 1 : 0;
+      const long = e.length / net.s, g = grown.get(e.key); if (g < long + 1 && first) grown.set(e.key, g + pace); if (g < long * .6) first = false;
+      const v = S[i], here = lit !== null && walk && e.letter !== null && e.path === lit, hint = hinted?.path === e.path && e.path !== undefined, stuck = runs?.stuck > 0 && e === runs.edges.at(-1);
+      v.y = still ? 1e3 : grown.get(e.key); v.z = stuck ? -(.4 + .6 * blink) : ease(Math.max(0, v.z), hint ? .25 + .75 * blink : here ? .8 : 0, dt, 12);
+      let s = -99; if (runs && runs.s > -99) { let m = 0; for (const o of runs.edges) { if (o === e && runs.s >= m && runs.s <= m + o.length) s = (runs.s - m) / net.s; m += o.length; } } v.w = s;
     });
-    for (const p of look.plates.values()) {
-      const e = p.edge; p.on = seen; p.down = !!e && e === last;
-      p.glow = !e ? null : has(blamed, e) ? '#ff8a70' : e === last || has(hinted, e) && blink > .5 ? TINT.hot : null; p.dim = dims === true || Array.isArray(dims) && e && dims.some(o => has(o, e)) ? 1 : 0;
+    /* A disc where he may turn in says so: it is lit as long as he stands on it. */
+    net.discs.forEach((d, i) => { const v = S[MOST + Math.min(i, DISCS - 1)], on = (walk?.may(d) && stood === d) || led?.d === d; v.y = grown.get(net.edges.find(e => e.to === d.n)?.key) > .5 ? 1e3 : -1; v.z = ease(v.z, hinted?.disc === d.path ? .3 + .7 * blink : on ? .55 + .2 * blink : 0, dt, 12); });
+    S[LEFT].z = ease(S[LEFT].z, walk && !walk.reading.ready && !led ? .25 + .75 * blink : 0, dt, 10);
+    if (runs?.stuck > 0) runs.stuck -= dt;
+    if (runs?.fades > 0 && (runs.fades -= dt) <= 0) runs.s = -99;
+    for (const p of plates) {
+      const e = p.edge, lies = !!e && seen && (still || grown.get(e.key) * net.s > e.at - .2); p.k = ease(p.k, lies ? 1 : 0, dt, 12); p.g.visible = p.k > .02;
+      if (!p.g.visible) continue;
+      const s = size(); if (e) { p.g.position.x = ease(p.g.position.x, e.plate.x, dt, 10); p.g.position.z = ease(p.g.position.z, e.plate.y, dt, 10); }
+      p.down = Math.max(0, (p.down ?? 0) - dt); const foot = who && e && !led && Math.hypot(who.x - up(e.plate).x, who.z - up(e.plate).z) < .62; p.sink = ease(p.sink, foot || p.down > 0 ? 1 : 0, dt, 22); p.shake = Math.max(0, p.shake - dt * 1.7);
+      p.g.scale.setScalar(p.k * s); p.top.position.y = PLATE.high - PLATE.sink * p.sink; p.top.rotation.y = Math.sin(p.shake * 34) * .1 * p.shake;
+      const tint = p.shake > .2 ? '#ff8a70' : e && walk && lit === e.path || runs && p.down > 0 || e && hinted?.path === e.path && blink > .5 ? TINT.hot : '#ffffff'; if (tint !== p.tint) { p.tint = tint; p.w.tint(tint); }
     }
-    for (const a of asks) a.show(seen);
-    if (missing) {
-      const o = look.socket('miss', '*'); o.on = seen; o.to = closed !== null; o.empty = closed === null && !held; o.lit = hinted?.socket || allowed ? .72 + .28 * blink : .4;
-      o.glow = blamed?.socket ? '#ff6a50' : held || hinted?.socket && blink > .5 ? '#ffe98a' : null;
-      if (h) {
-        const p = net.page(who.x, who.z), over = Array.from({ length: places() }, (_, i) => closeAt(i)).find(q => Math.hypot(q.x - p.x, q.y - p.y) < 1.5), a = tail();
-        if (over) { const t = createNet(['star', ['sym', 'a']], { fit: 1e9 }).edges.find(e => e.part === 'back').pts, w = a.x - over.x; look.reel.set(t.map(([px, py]) => [over.x + (px - TRACK.lead - TRACK.sym) + (px > TRACK.lead + TRACK.sym / 2 ? w : TRACK.sym), over.y + py]), true); }
-        else { const s = socketAt(); look.reel.set(Math.hypot(p.x - s.x, p.y - s.y) < .5 ? null : [[s.x, s.y], [(s.x + p.x) / 2, (s.y + p.y) / 2 - .3], [p.x, p.y]]); const d = Math.floor(Math.hypot(p.x - s.x, p.y - s.y) / 1.2); if (d > reelAt) noise('reel', who); reelAt = d; }
-      } else { look.reel.set(null); reelAt = 0; }
-    }
-    look.post.light = light; look.post.on = seen && !!fake.post;
-    pull(dt); look.update(dt, time, Math.min(far, 94)); group.visible = far < 110; look.near.visible = far < 50;
+    roll(dt, time); fence();
+    if (post) post.visible = seen; still = false;
   }
 
   const me = {
-    group, solids, spots, update, get net() { return net; }, get fits() { return net.fits && net.edges.length > 0; },
-    get tree() { return now(); }, get words() { return words().map(o => o.text).join(''); },
-    get box() { const { x0, x1, y0, y1 } = net.box, a = net.world(x0, y0), b = net.world(x1, y1); return { x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z) }; },
+    group, solids, spots, update, get net() { return net; }, get fits() { return !long; }, get tree() { return tree; }, get words() { return words().map(o => o.text).join(''); }, get box() { const { x0, x1, y0, y1 } = net.box, a = net.world(x0, y0), b = net.world(x1, y1); return { x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z) }; },
     /* walked */
-    walk(w = null) { begin(w); return me; }, rest() { rest(); return me; }, undo: () => !!walk?.undo(), get reading() { return walk?.reading ?? null; },
-    cart(yes = true) { train.on = yes; train.pulling = false; if (!yes) finishRun(); rack(null, START); train.letters = ''; return me; }, get pulling() { return train.on && train.pulling; }, run,
-    hurry() { const g = train.going; if (g) { train.s = g.to; finishRun(); } for (const v of S) v.y = 1; for (const p of look.plates.values()) p.now(); return me; },
+    walk() { finish(); runs = null; empty(); walk = createWalk(net, { on: steps }); stood = null; return me; }, rest() { walk = null; led = null; lit = null; return me; }, get reading() { return walk?.reading ?? null; }, get led() { return !!led; },
+    next() { const h = game.hero, p = walk && !led && walk.next(h.x, h.z); return p ? up(p, .5) : null; },
+    run, hurry() { if (runs && going) runs.s = going.to; finish(); for (const key of grown.keys()) grown.set(key, 1e3); still = true; return me; },
     /* built */
-    set(t, { now: at = false } = {}) { tree = t; blamed = hinted = null; relay(at); return me; },
-    take, lay, drop, clear() { held = false; closed = null; blamed = null; relay(true); return me; }, get held() { return held; }, get missing() { return missing && closed === null; }, may(yes) { allowed = !!yes; return me; },
-    text: () => JSON.stringify({ at: closed }),
-    load(t) { let v = null; try { v = JSON.parse(t); } catch { /* a text that was cut off is no text */ } held = false; closed = missing && Number.isInteger(v?.at) && v.at >= 0 && v.at < places() ? v.at : null; relay(true); return me; },
+    set(t, { now = false, text: says = null } = {}) { tree = t; text = says; hinted = null; finish(); runs = null; empty(); relay(now); if (now) still = true; return me; },
     /* seen */
-    show(yes, { now: at = false } = {}) { seen = yes; if (at) { k = yes ? 1 : 0; } write(true); return me; },
-    dim(o) { dims = o; return me; }, lit(p) { told = p === null || p === undefined ? undefined : pathOf(p); return me; }, hint(o) { hinted = o ?? null; return me; },
-    blame(o) { if (o && JSON.stringify(o) !== JSON.stringify(blamed)) noise('blame', where(o)); blamed = o ?? null; return me; },
-    sign(t) { look.post.sign(t ?? null); return me; }, hang(w) { look.post.hang(w === '' ? 'ε' : w); return me; }, light(what) { light = what ?? null; return me; }, label(t) { under = t ?? null; write(); return me; },
+    show(yes) { seen = !!yes; return me; }, hint(o) { hinted = o ?? null; return me; },
+    train(word) { empty(); for (const l of word) couple(l, true); return me; },
     /* where */
-    where, inside: (wx, wz, r = 0) => { const p = net.page(wx, wz), b = net.box; return p.x > b.x0 - r && p.x < b.x1 + r && p.y > b.y0 - r && p.y < b.y1 + r; },
-    get frame() { const b = net.box, w = b.x1 - b.x0, c = net.world((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2 + 1); return { yaw: face, pitch: .95, reach: 11, across: Math.max(8, Math.min(17, w)), about: { x: c.x, z: c.z, k: .5 } }; }
+    where, inside, view: (w, h, tilt) => { const b = net.box, s = size(), back = post ? [row - SIGN.back, SIGN.y + .5] : [row, 1.8 * s]; return picture(net, [[b.x0, ...back], [b.x1 + .2, ...back], [b.x0, b.y1 + .2, 0], [b.x1 + .2, b.y1 + .2, 0]], { w, h, y, tilt }); }
   };
   relay(true);
   return me;

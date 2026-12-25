@@ -43,7 +43,7 @@ export const LATE = { gate: { why: WORDS }, back: { why: WORDS }, try: { why: WO
    her in the square. go: on the hill, and then she goes down. come: to whoever talks to her on her way down */
 export const HILL = {
   goals: { lie: 'Σήκω: κουνήσου προς όποια μεριά θες', granny: 'Μίλα στη γιαγιά σου, κάτω από το πεύκο', down: 'Κατέβα στην πλατεία: σε περιμένει η γιαγιά' },
-  told: ['Καλώς ήρθες, παιδί μου!', [null, 'Τελικά υπάρχει λόφος.']], new: ['Καλώς ήρθες! Σε πήρε ο ύπνος στο μάθημα;'],
+  told: ['Καλώς ήρθες, παιδί μου!', [null, 'Τελικά υπάρχει λόφος.']], new: ['Καλώς ήρθες, παιδί μου! Σε περίμενα.'],
   tower: ['Βλέπεις τον πύργο απέναντι; Είναι ο Παντογνώστης, μια μεγάλη μηχανή.', 'Οι μηχανές τον ρωτάνε τι να κάνουν.', 'Χθες στις 7:12 έπαψε να απαντάει και κόλλησαν όλες όπως ήταν.'],
   go: 'Πάμε να δούμε τι έπαθε. Σε περιμένω στην πλατεία.', come: 'Πάω στην πλατεία. Έλα κι εσύ.'
 };
@@ -183,6 +183,13 @@ export const SHEET = {
   /* what comes now: the way of this version is over, or he came here first and the lighthouse still waits. over: he lit it last */
   end: 'Αυτό θα το μάθουμε μετά. Για σήμερα φτάνει, ώρα να ξυπνήσεις.', light: 'Αυτό θα το μάθουμε μετά. Πάμε τώρα στον φάρο, οι βάρκες περιμένουν.', over: 'Για σήμερα φτάνει. Ώρα να ξυπνήσεις.',
   left: 'Αυτό θα το μάθουμε μετά. Έμεινε το σχέδιο στο πορτάκι του μόλου.'   /* in place of end */
+};
+
+/** Once the road goes on behind the bridge (one line in src/game/places.js), as docs/script-plain.md has it («Από το χωριό στον Κάμπο»). sheet: in place of its `end`. back: in place of `over`, and whenever
+    she is spoken to from then on */
+export const OVER = {
+  sheet: 'Αυτό θα το μάθουμε στον σταθμό. Πάμε, κατέβηκε η γέφυρα.', back: 'Η γέφυρα είναι κάτω. Πάμε απέναντι, στον σταθμό.',
+  goal: { text: 'Πέρνα τη γέφυρα μαζί με τη γιαγιά', want: 'Θέλουμε να φτάσουμε στον πύργο, στην άλλη άκρη του κόλπου.', why: 'Απέναντι είναι ο σταθμός, και στον πύργο πάμε με το τρένο.' }
 };
 
 /* ---------- Whoever talks to grandma again hears what is to be done now, once more and in other words ---------- */

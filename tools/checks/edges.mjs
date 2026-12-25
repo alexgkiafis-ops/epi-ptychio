@@ -1,53 +1,18 @@
 /* «Από κανένα σημείο και καμία γωνία της κάμερας δεν φαίνεται άκρη του κόσμου.»
-   Stands on places all over the yard, looks everywhere, and searches the picture for three things:
-   sky where there should be ground, walls seen from behind, and gaps in the sky itself. */
-import { mkdtempSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+   The three places of the department: the yard, the classroom and the amphitheatre. Stands wherever one can get to, looks everywhere, and searches the picture for sky where there should be
+   ground, for walls seen from behind and for gaps in the sky itself; then what the heaviest view costs. All of that is in around.mjs. The village and what comes after it: land.mjs.
+   The classroom was rebuilt on 24/12/2026: one comes in where the place itself says, and what lies on the desks is no wall. */
 import { inspect } from '../report.mjs';
-import { explore, spread } from '../reach.mjs';
+import { tour } from '../around.mjs';
 
-/* Starting from the outermost places, where the edges are closest. */
-const spots = spread(explore().places.sort((a, b) => Math.max(Math.abs(b.x), Math.abs(b.z) * 1.2) - Math.max(Math.abs(a.x), Math.abs(a.z) * 1.2)));
-
-await inspect(async (page, ok) => {
-  const info = await page.run(async () => { window.edge = (await import('/tools/look.js')).prepare(game); return { skies: edge.skies }; });
-  const turn = n => Array.from({ length: n }, (_, i) => i / n * 2 * Math.PI);
-  const deg = a => Math.round(a * 180 / Math.PI), place = w => [w.x.toFixed(3), w.z.toFixed(3), deg(w.yaw), deg(w.pitch)].join();
-  const show = list => { const worst = list.sort((a, b) => b.n - a.n).slice(0, 5); return list.length ? `${list.length} views. Worst (x,z,yaw,pitch): ` + worst.map(w => `${place(w)} (${w.n} pixels, first at ${w.at}% of the picture, camera ${w.cam})`).join('; ') : ''; };
-  /* When something is wrong, leave behind the pictures it was judged by. */
-  const save = async (name, list, withSky = false) => {
-    if (!list.length) return;
-    const dir = mkdtempSync(join(tmpdir(), 'edges-'));
-    for (const w of list.slice(0, 4)) {
-      const url = await page.run((x, z, a, b, s) => edge.picture(x, z, a, b, s), w.x, w.z, w.yaw, w.pitch, withSky);
-      writeFileSync(join(dir, `${name} ${place(w).replaceAll(',', ' ')}.png`), Buffer.from(url.split(',')[1], 'base64'));
-    }
-    console.log(`  pictures: ${dir} (magenta: sky, red: the back of a wall)`);
-  };
-  let views = 0; const hole = [], behind = [];
-  const see = async spots => { for (let i = 0; i < spots.length; i += 12) { const r = await page.run((l, y, p) => edge.look(l, y, p, false), spots.slice(i, i + 12), turn(12), [-.42, .1, .6]); views += r.views; hole.push(...r.hole); behind.push(...r.behind); } };
-  await see(spots);
-  console.log(`  ${spots.length} places, ${views} views, sky: ${info.skies.join(', ') || 'background only'}`);
-  ok('the ground never ends', !hole.length, show(hole));
-  ok('no wall is seen from behind', !behind.length, show(behind));
-  await save('hole', hole); await save('behind', behind);
-  if (info.skies.length) { const r = await page.run((l, y, p) => edge.look(l, y, p, true), spots.filter((_, i) => i % 24 === 0), turn(10), [-.42, .1]); ok('the sky has no gaps', !r.hole.length, show(r.hole)); await save('sky', r.hole, true); }
-
-  /* The classroom: a closed box, so any background at all is a hole. */
-  const room = await page.run(async () => {
-    game.held = false; game.begin();
-    await game.travel('k25');
-    const { explore, spread } = await import('/tools/reach.mjs'), { world, spawn } = game.place;
-    const r = explore({ world, spawn, outside: p => Math.abs(p.x) > 5.5 || Math.abs(p.z) > 5.5 || p.y < -.01 || p.y > 2 });
-    window.edge = (await import('/tools/look.js')).prepare(game);
-    return { name: game.name, leaks: r.leaks, places: r.places.length, spots: spread(r.places, .9) };
-  });
-  const seen = { views: 0, hole: [], behind: [] };
-  for (let i = 0; i < room.spots.length; i += 12) { const r = await page.run((l, y, p) => edge.look(l, y, p, false, true), room.spots.slice(i, i + 12), turn(12), [-.42, .1, .6]); seen.views += r.views; seen.hole.push(...r.hole); seen.behind.push(...r.behind); }
-  console.log(`  classroom: ${room.places} places reached, ${seen.views} views`);
-  ok('nobody leaves the classroom except by the door', room.name === 'k25' && !room.leaks.length, room.leaks.slice(0, 5).join('; '));
-  ok('the classroom has no holes', !seen.hole.length, show(seen.hole));
-  ok('no wall of the classroom is seen from behind', !seen.behind.length, show(seen.behind));
-  await save('hole', seen.hole); await save('behind', seen.behind);
-}, { width: 640, height: 360 });
+await inspect(async (first, ok, server, chrome) => {
+  await first.run('game.held = true');   /* it only holds the door, and draws nothing meanwhile */
+  await tour([
+    { name: 'yard', what: 'the yard', inside: 'outside', gap: 1.4 },
+    { name: 'k25', what: 'the classroom', inside: { x: [-5.5, 5.5], y: [-.01, 2], z: [-4.5, 5.5] }, doors: 'the door', gap: .9, closed: true, lens: [[-5.5, 5.5, 0, 3.2, -4.5, 4.5], [-.95, .95, 0, 2.4, 4.4, 5.5]] },
+    /* As full as it gets: the exam, with everybody there. Whoever steps into the lower door is taken away by the place itself. Benches and walls are one picture there, and whoever looks up from
+       between two rows sees the undersides of the benches. */
+    { name: 'k25/hall', what: 'the amphitheatre', how: { with: { exam: true } }, inside: { x: [-12, 11], y: [-.01, 4.6], z: [-9, 12.7] }, doors: 'the two doors', taken: [{ x: -11.6, z: -6, w: 1, d: 1.5 }], gap: 1.8, closed: true, walls: false,
+      lens: [[-11, 11, 0, 5.6, -9, 11.65], [-10.2, -8.7, 2.5, 4.8, 11.6, 12], [-11.35, -10.9, 0, 2.3, -6.75, -5.25]] }
+  ], { ok, server, chrome });
+}, { begin: false, width: 640, height: 360, memory: '3G' });

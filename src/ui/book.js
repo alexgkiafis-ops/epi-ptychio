@@ -1,7 +1,7 @@
 /* The notebook: three papers on a dark desk, «Το σκονάκι» (what you have understood, written as you would write it yourself),
    «Βιβλία» (the ones you have picked up in the world: books.js, and reader.js opens them over the notebook) and «Πρόοδος» (what the Γραμματεία would print about you). The papers themselves are made in sheet.js; this file puts
    them on the page and makes keys, mouse and fingers work. It is built the first time it is opened. Style: book.css.
-   A sheet of an exam that has been written lies behind its card on «Πρόοδος» (finished() in exam.js, SHEETS of the course). Esc or «Πίσω» puts it away first.
+   A sheet of an exam that has been written lies behind its card on «Πρόοδος» (finished() in exam.js or answer.js, SHEETS of the course). Esc or «Πίσω» puts it away first.
 
    createBook(root, { sound, shut }) → { open(model, tab), close(), reading, tab }
      tab: 'notes', 'books' or 'progress'. Without one it opens where it was. shut(): the player asked to close it.
@@ -32,7 +32,7 @@ export function createBook(root, { sound, shut }) {
   const open = id => read(id, { sound, shut() { if (!reading) return; draw(); desk.querySelector(`[data-read="${id}"]`)?.focus({ preventScroll: true }); } }).catch(console.error);
   /** The sheet as he wrote it, from its card. */
   async function again(id) {
-    const [{ finished }, { sheet, machine }] = await Promise.all([import('./exam.js'), SHEETS[id].load()]);
+    const { sheet, machine } = await SHEETS[id].load(), { finished } = await (sheet.parts ? import('./answer.js') : import('./exam.js'));   /* written in words, or drawn */
     if (!reading || tab !== 'progress') return;
     const { scrollTop } = desk;
     paper = Object.assign(finished(sheet, machine), { id, scroll: scrollTop }); sound('page');

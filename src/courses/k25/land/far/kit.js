@@ -11,7 +11,7 @@
                       o.grain: metres of the fine pattern, for ground   add(SHAPES.x(), x, y, z, turn, size)
      p.part(name)     from here on it is a mesh of its own: one per side one can look to (what is not in the picture is not drawn), each under 60 KB
      p.wire(points, { tint, far })    a line one dot thin, up to far metres from the eye (700)      p.smoke(x, y, z, { size })     rises for ever
-     p.lamp(x, y, z, { r, on, tint })  a light one sees from everywhere, never smaller than a dot. on: a word of lit, or nothing: it always burns
+     p.lamp(x, y, z, { r, on, tint })  a light one sees from everywhere, never smaller than a dot. on: a word of lit, '!word': until then, or nothing: it always burns
      p.size           triangles so far
    GROUND             ground(x, z)   low(points) the lowest of them   along(points, step) → a way cut in pieces   inPoly(x, z, poly)   rect(x, z, w, d, face) → poly
      drape(p, poly, tint, { grain, lift })               a patch of colour that lies on the hills as they are

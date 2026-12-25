@@ -1,4 +1,23 @@
-/* An automaton on the ground whose circles the player chooses himself (docs/places/village.md, 3). There are six places, each with its disc sunk into the
+/* An automaton on the ground whose circles the player finds. Two of them, and which one it is the machine says: with a start it is the first.
+
+   1. HE FINDS A CIRCLE WITH AN ARROW IN HIS HAND (docs/places/plain.md, the signal of the station). One circle is there, and round it empty places. He takes an arrow and lays
+      it on a circle that is there, or on an empty place: there a new circle comes up, with its name and the arrow on it. One movement, one sound, one event.
+      Below it is a floor, so whatever floor.js promises holds here too: hint blame light sign lamp roll run hurry may show where inside frame held over missing near take
+      lay drop clear text load start finals machine, a finger on the picture, the steps, the lantern that makes room for him. What is its own:
+
+     const d = createDiscs(game, { id, face, r, places: [{ id, name, x, y, loop }], alphabet, start, rows: 2 }, { y: 1, words, post, on, silent });   scene.add(d.group), solids, spots, update
+       places   x, y are x, z of the world. start: the id of the one that is there from the beginning, with its name. More of the others than are needed, so that their
+                number says nothing. The ready ones of the plain: floor-plain.js
+       words    (id, { from, letter }) => 'Με φορτίο'    what the circle is called that has just come up there
+       on       take({ from, letter, lifted })  lay({ from, letter, to, fresh })  drop({ from, letter })  final(id, yes)  roll(e)  stay(from, letter)
+                fresh: true: the circle came up for this arrow. Whether that was right is for the place to say
+     d.sink(id)                   the circle goes down again and the arrow is back in its socket → [[from, letter]…]. After that d.take(from, letter) puts it into his beak again
+     await d.passes('b')          a small wagon with this letter rolls past the far edge of the drawing, to the left for whoever reads it (discs-wagon.js)
+     d.write(from, letter, to)    an arrow that lays itself
+     d.close(yes, { now })        the empty places that are left are closed, once the drawing is whole. false: they are open again
+     d.laid  [ids] that are up    d.words(id)    d.find('Με φορτίο') → its id, or null    d.down  [ids] of the empty places that are open now
+
+   2. THE VILLAGE, switched off (docs/places/village.md, 3). There are six places, each with its disc sunk into the
    ground, dull and without sockets. E on one brings it up: from then on it is a state, with a socket for every letter. On the rim of one that is up is a handle that
    sends it down again, and its arrows with it. Everything else is as on any floor: plan.js says where things are, hands.js what is held and laid,
    look.js how it looks, and what is not told here is told in floor.js. No word of a machine is walked here: the lantern reads.
@@ -23,15 +42,36 @@ import * as THREE from 'three';
 import { circle } from '../../../engine/physics.js';
 import { INK } from '../../../engine/ink.js';
 import { pipe } from '../../../world/kit.js';
+import { SENTENCES, createFloor } from './floor.js';
 import { createHands } from './hands.js';
 import { TINT, createLook } from './look.js';
 import { RISE, createPlan } from './plan.js';
+import { createPass } from './discs-wagon.js';
 import { C, ease, moving } from './tools.js';
 
 const SPEED = 7.5, D = Math.PI / 180, APART = 64;
 const apart = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 
-export function createDiscs(game, { id: name = 'discs', face = Math.PI, r = 1.2, places, alphabet }, { y = 0, post, cable = null, written = {}, words: ask = null, on = {}, silent = false } = {}) {
+export const createDiscs = (game, machine, o) => machine.start ? finding(game, machine, o) : village(game, machine, o);
+
+function finding(game, { places, ...machine }, { y = 0, words = null, on = {}, post, see = [], silent = false, ...more } = {}) {
+  const states = places.map(p => ({ ...p, name: p.name ?? ' ', wide: p.wide ?? 6 })), down = places.filter(p => p.id !== machine.start).map(p => p.id), miss = places.flatMap(p => machine.alphabet.map(l => [p.id, l]));
+  const f = createFloor(game, { ...machine, states, down, finds: true, passes: true, miss, moves: [], finals: [] }, { y, post, see, words, says: SENTENCES, yours: { finals: true }, on, silent, ...more });
+  const pass = createPass(game, f.plan, { silent }), group = new THREE.Group();
+  group.add(f.group, pass.group);
+  const own = Object.create(f, {
+    group: { value: group }, laid: { get: () => places.map(p => p.id).filter(f.there) },
+    update: { value(dt, time, who) { f.update(dt, time, who); pass.update(dt); } }, hurry: { value() { pass.hurry(); f.hurry(); return own; } }
+  });
+  return Object.assign(own, {
+    passes: letter => pass.passes(letter),
+    write(from, letter, to) { f.wire([[from, letter, to]]); if (!silent) game.sound?.(`lay-${letter}`, f.where({ state: to })); return own; },
+    close(yes = true, { now = false } = {}) { f.show({ dents: !yes }, { now }); return own; },
+    find: text => own.laid.find(id => f.words(id) === text) ?? null
+  });
+}
+
+function village(game, { id: name = 'discs', face = Math.PI, r = 1.2, places, alphabet }, { y = 0, post, cable = null, written = {}, words: ask = null, on = {}, silent = false } = {}) {
   const machine = { id: name, face, r, alphabet, states: places.map(p => ({ ...p, name: ' ' })), moves: [], finals: [], miss: places.flatMap(p => alphabet.map(l => [p.id, l])) };
   const plan = createPlan(machine, { y, post }), look = createLook(game, plan), { states } = plan, ids = states.map(q => q.id);
   const key = (from, letter) => `${from} ${letter}`, same = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];

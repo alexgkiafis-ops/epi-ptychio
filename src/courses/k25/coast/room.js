@@ -12,6 +12,8 @@
        room.scope(yes)                    the telescope: not there while one looks through it
        room.boats                         the five fishing boats, as groups of the scene: they come in once the lamp is 'high'. The first is Φανή's
        room.country                       the far country (land/country.js): point('tower') and the others
+       room.onward                        is the plain in the game (far/gateway.js: its line in src/game/places.js)? Then the gate behind the bridge stands open, and
+       room.passages                      is where the plain begins, for the `passages` of the place: from the middle of the bridge to that gate. Otherwise it is empty
 
    WHERE THINGS ARE   room.points, each { x, y, z } and yaw where somebody who stands there looks. y: the ground, or the thing itself if hands go there
        wake stone telescope                           the hill and the milestone. telescope: on top of the hill, where one stands to look through it
@@ -69,6 +71,7 @@ import { box, circle, poly, turned } from '../../../engine/physics.js';
 import { against, block, lids, loft, mitre, placed, pose, seamless, shape, squares } from '../../../engine/shapes.js';
 import { pipe } from '../../../world/kit.js';
 import { POLES as FAR_POLES, createCountry } from '../land/country.js';
+import { ROAD as GATE_ROAD, gateway, onward } from '../land/far/gateway.js';
 import { BENCH, HIDES, SCOPE, STONE, WAKE, createHill, ground as hillAt, inShade, narrow } from './hill.js';
 import { C, bake, createLook, createShade, thinned } from './look.js';
 import { createProps, moved } from './props.js';
@@ -336,7 +339,7 @@ export function createRoom(game) {
   })();
 
   /* ---------- The tolls and the bridge ---------- */
-  ground(rect(-20, 90, FAR - .01, FAR), G, 'flag', { top: false });
+  ground(rect(-20, 90, FAR - .01, FAR), G, 'flag', { top: false, tint: '#f2c980' });   /* the bank over there, in the brown stone it has in the plain: one takes over from the other in the middle of the bridge */
   const { x0: laneW, x1: laneE, z: line0 } = GATEWAY, H = T.TOLL, front = BOOTH.z + H.z;   /* front: the wall with the window */
   put(T.tollhouse(), BOOTH.x, G, BOOTH.z); solids.push(box(BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, front, G, G + H.sill), box(BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, front, G + H.lintel, G + H.top), box(BOOTH.x - H.x, BOOTH.x + H.x, BOOTH.z - H.z, BOOTH.z - H.z + .2, G, G + H.top),
     ...[-1, 1].map(s => box(BOOTH.x + s * (H.x + H.half) / 2 - (H.x - H.half) / 2, BOOTH.x + s * (H.x + H.half) / 2 + (H.x - H.half) / 2, BOOTH.z - H.z, front, G, G + H.top)),   /* round the window: one sees in, and nobody fits through */
@@ -367,27 +370,10 @@ export function createRoom(game) {
   const near = thing(T.leaf(), BRIDGE.x0, G, NORTH), far = thing(T.leaf(true), BRIDGE.x0, G, FAR);
   const bridgeWall = box(BRIDGE.x0 - .5, BRIDGE.x1 + .5, NORTH - .35, NORTH, G, G + 3, { barrier: 'bridge', cam: false }), deck = box(BRIDGE.x0, BRIDGE.x1, FAR, NORTH, G - .25, G, { surface: 'wood' });
   solids.push(bridgeWall, box(BRIDGE.x0 - .3, BRIDGE.x0, FAR, NORTH, G - 1, G + 2, hide), box(BRIDGE.x1, BRIDGE.x1 + .3, FAR, NORTH, G - 1, G + 2, hide));
-  /* The Κάμπος begins over there: a road between the wheat, a hayrick, a first pole. */
-  /* Ricks as one builds them: sheaves that stand round a pole, each a little out of the row, a cap of thatch tied down with a rope, straw that fell off round the foot. */
-  for (const [x, z, r] of [[-3, -60, 1.5], [14, -64, 1.8], [22, -58.5, 1.3]]) {
-    const n = 11, k = (i, j) => { const v = Math.sin(i % n * 12.9 + j * 78.2 + x) * 43758.5; return v - Math.floor(v); }, H = r * 1.05, v = (i, j, d, y, s = 0) => { const a = (i + s) / n * TAU; return [Math.sin(a) * d * r, y, Math.cos(a) * d * r, a * r / 1.3, y / 1.3]; }, m = { at: pose(x, EARTH, z) }, tone = ['#ffffff', '#ecd9b8', '#fff6da', '#dcc29a'];
-    for (let q = 0; q < 4; q++) b.add(shape(t => { for (let i = q; i < n; i += 4) { const d = .92 + k(i, 1) * .16, a = v(i, 0, d + .06, 0), c = v(i, 0, d + .06, 0, 1.02), e = v(i, 0, d * .86, H * (.94 + k(i, 2) * .1), 1.02), f = v(i, 0, d * .86, H * (.94 + k(i, 2) * .1)); t(a, c, e); t(a, e, f); } }, { flat: true }), mat.field, { ...m, tint: tone[q] });
-    for (const odd of [0, 1]) b.add(shape(t => { for (let i = odd; i < n; i += 2) { const low = H * (.74 + k(i, 3) * .14), a = v(i, 0, 1.12, low), c = v(i, 0, 1.12, low + r * .06, 1.04), e = v(i, 0, .3, H + r * .62, 1.04), f = v(i, 0, .3, H + r * .62); t(a, c, e); t(a, e, f); t(f, e, [0, H + r * .86, 0, 0, 0]); } }, { flat: true }), mat.field, { ...m, tint: odd ? '#d0a878' : '#bd9464' });
-    b.add(shape(t => { for (let i = 0; i < n * 2; i++) { const a = i * 1.7, d = 1.02 + k(i, 5) * .5, u = Math.sin(a) * d * r, w = Math.cos(a) * d * r, l = .3 + k(i, 6) * .4, s = a * 3; for (const g of [1, -1]) { const q = [[u, .02, w, 0, 0], [u + Math.sin(s) * l, .05, w + Math.cos(s) * l, 0, 0], [u + .1, .2 + k(i, 7) * .16, w + .06, 0, 0]]; t(...(g > 0 ? q : q.reverse())); } } }, { flat: true }), mat.plain, { ...m, tint: '#f3cd70' });
-    b.add(T.bar(-.05, .05, H, H + r * 1.15, -.05, .05), mat.plain, { ...m, tint: '#7a5644' });
-  }
-  /* a fence of rails keeps the road between the fields, and a gate of the same rails closes it where the fields begin: it is shut */
-  for (const x of [BRIDGE.x0 - .9, BRIDGE.x1 + .9]) { for (let z = FAR - .4; z > -66.2; z -= 2.3) b.add(T.bar(-.07, .07, 0, 1.15, -.07, .07), mat.plain, { land: 'beyond', at: pose(x, EARTH, z), tint: '#8a5a3a' }); for (const y of [.55, .98]) b.add(T.bar(-.035, .035, y, y + .1, -66.2, FAR - .4), mat.plain, { land: 'beyond', at: pose(x, EARTH, 0), tint: '#a8683f' }); }
-  { const z = -65.9, x0 = BRIDGE.x0 - .9, x1 = BRIDGE.x1 + .9, mid = (x0 + x1) / 2, wood = '#a8683f', dark = '#8a5a3a';
-    for (const x of [x0, x1]) b.add(T.bar(-.11, .11, 0, 1.75, -.11, .11), mat.plain, { land: 'beyond', at: pose(x, EARTH, z), tint: dark, line: true });
-    for (const [a, c] of [[x0 + .16, mid - .04], [mid + .04, x1 - .16]]) {
-      for (const y of [.28, .58, .88, 1.18, 1.48]) b.add(T.bar(a, c, y, y + .11, -.04, .04), mat.plain, { land: 'beyond', at: pose(0, EARTH, z), tint: wood });
-      for (const x of [a, c - .1]) b.add(T.bar(x, x + .1, .2, 1.66, -.055, .055), mat.plain, { land: 'beyond', at: pose(0, EARTH, z), tint: dark });
-      b.add(shape(tri => { const q = [[a + .1, .3, .05], [c - .1, 1.44, .05], [c - .1, 1.57, .05], [a + .1, .43, .05]].map(v => [...v, 0, 0]); tri(q[0], q[1], q[2]); tri(q[0], q[2], q[3]); tri(q[1], q[0], q[3]); tri(q[1], q[3], q[2]); }, { flat: true }), mat.plain, { land: 'beyond', at: pose(0, EARTH, z), tint: dark });
-    }
-    /* the bar that holds both leaves shut, and its iron */
-    b.add(T.bar(mid - .7, mid + .7, .98, 1.1, .06, .13), mat.plain, { land: 'beyond', at: pose(0, EARTH, z), tint: dark, line: true }); b.add(T.bar(mid - .09, mid + .09, .9, 1.18, .13, .17), mat.plain, { land: 'beyond', at: pose(0, EARTH, z), tint: '#4b3a4c' });
-    wall(x0 - .15, x1 + .15, z - .15, z + .15); }
+  /* The Κάμπος begins over there: a road between two fences, a gate, three ricks, a first pole. The plain builds the same ones (land/far/gateway.js). The gate is shut until the plain is in the game;
+     then it stands open, and the ground goes on behind it for whoever gets there before the next region does. */
+  const through = onward(); for (const p of gateway(through)) b.add(p.s, p.m === 'straw' ? mat.field : mat[p.m], { land: p.rail && 'beyond', at: pose(0, EARTH, 0), tint: p.tint, line: p.line });
+  if (through) { ground(rect(BRIDGE.x0 - .5, BRIDGE.x1 + .5, -74, -66), PAVE, 'cobble', { sides: false, tint: '#f1dccb' }); wall(BRIDGE.x0 - 1.1, BRIDGE.x1 + 1.1, -74.3, -74); for (const x of [BRIDGE.x0 - 1.1, BRIDGE.x1 + .8]) wall(x, x + .3, -74, -66); } else wall(GATE_ROAD.x0 - .15, GATE_ROAD.x1 + .15, GATE_ROAD.z0 - .15, GATE_ROAD.z0 + .15);
   wall(BRIDGE.x0 - 1.05, BRIDGE.x0 - .75, -66, FAR); wall(BRIDGE.x1 + .75, BRIDGE.x1 + 1.05, -66, FAR); wall(BRIDGE.x0 - 1.05, BRIDGE.x0 - .3, FAR - .3, FAR); wall(BRIDGE.x1 + .3, BRIDGE.x1 + 1.05, FAR - .3, FAR);
 
   /* ---------- Boats ---------- */
@@ -494,7 +480,7 @@ export function createRoom(game) {
     up: { x: LEVERS.up.x, y: G + 1.2, z: LEVERS.up.z }, down: { x: LEVERS.down.x, y: G + 1.2, z: LEVERS.down.z }, argyris: { x: TOWER.x + 2.62, y: G + TOWER.gallery, z: 0, yaw: Math.PI / 2 }, argyrisDown: { x: TOWER.x + 3.9, y: G, z: .9, yaw: Math.PI / 2 }, door: { x: TOWER.x + 2.98, y: G, z: 0, in: TOWER.x + 1.45 },
     light: { x: lampRoom.x, y: lampRoom.y, z: lampRoom.z }, head: { x: HEAD.x, y: G, z: HEAD.z },
     tollBar: { x: 5.9, y: G + 1.2, z: line0, mark: .5 }, tollPay: { x: BOOTH.x, y: G, z: front + 1.05, yaw: Math.PI }, tollTray: { x: BOOTH.x, y: G + H.sill, z: front + .26, mark: 1.5 }, tollBooth: { x: BOOTH.x, z: BOOTH.z + .2, r: 1.5 }, fani: { x: 7.95, y: G, z: -39.35, yaw: -.25 }, tollSeat: { x: BOOTH.x, y: G + .42, z: front - .58, yaw: 0 }, tollDoor: { x: BOOTH.x + H.x + .5, y: G, z: BOOTH.z, yaw: -Math.PI / 2 }, tollCorner: { x: BOOTH.x + H.x + .42, y: G, z: front + .35 }, tollGap: { x: 10.55, y: G, z: -40.32 },
-    tollWait: { x: 3.6, y: G, z: line0 + 1.4, yaw: .5 }, tollFront: { x: 5.9, y: G, z: line0 + 1.15 }, tollBeyond: { x: 5.9, y: G, z: line0 - 1.25 }, tollEdge: { x: 5, y: G, z: NORTH + 2.2, yaw: Math.PI }, tollSide: { x: 6.7, y: G, z: NORTH + 2.1, yaw: Math.PI + .3 }, tollNote: { ...NOTE, yaw: Math.PI, mark: .7 }, bridge: { x: 6, y: G + 2, z: -50 }, across: { x: 6, y: G, z: -57, yaw: Math.PI }, beach: { x: 10, y: beachAt(10, 35), z: 35 }
+    tollWait: { x: 3.6, y: G, z: line0 + 1.4, yaw: .5 }, tollFront: { x: 5.9, y: G, z: line0 + 1.15 }, tollBeyond: { x: 5.9, y: G, z: line0 - 1.25 }, tollEdge: { x: 5, y: G, z: NORTH + 2.2, yaw: Math.PI }, tollSide: { x: 6.7, y: G, z: NORTH + 2.1, yaw: Math.PI + .3 }, tollNote: { ...NOTE, yaw: Math.PI, mark: .7 }, bridge: { x: 6, y: G + 2, z: -50 }, across: { x: 6, y: G, z: -57, yaw: Math.PI, mark: 2.4 }, beach: { x: 10, y: beachAt(10, 35), z: 35 }
   };
   points.lamps = LAMPS.map(([x, z, y = G]) => ({ x, y: y + 3.7, z }));   /* every lamp of the streets */
   for (const k of ['tower', 'plateau', 'mountain', 'plain', 'sun']) Object.defineProperty(points, k, { get: () => country.point({ mountain: 'peak', plain: 'station' }[k] ?? k) });
@@ -516,7 +502,7 @@ export function createRoom(game) {
   }
 
   const room = {
-    sign, scene, world, lightAt, points, floors, country, town, boats: FLEET.map(f => f.g), get spots() { return life.spots; },   /* the three stand there once somebody lists them */
+    sign, scene, world, lightAt, points, floors, country, town, onward: through, passages: through ? [{ x: 6, z: -58.8, w: 4.6, d: 14.4, to: 'k25/plain' }] : [], boats: FLEET.map(f => f.g), get spots() { return life.spots; },   /* the three stand there once somebody lists them */
     spawn: { x: WAKE.x, y: WAKE.y, z: WAKE.z, yaw: WAKE.yaw, look: WAKE.yaw, pitch: .12 },
     turnstile({ open: o, solid: s } = {}, { now } = {}) { if (o !== undefined) { open = !!o; show(); } if (s !== undefined) solid(barSolid, !!s); return room; },
     turnBar({ now } = {}) { turn.set(turn.to - TAU / 3, now); return room; },

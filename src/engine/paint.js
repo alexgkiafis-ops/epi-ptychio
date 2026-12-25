@@ -84,7 +84,7 @@ export function atlas(pictures, width = 256, pad = 4) {
     x += w; row = Math.max(row, h);
     return s;
   });
-  const height = 2 ** Math.ceil(Math.log2(y + row)), base = sheet(width, height), g = desk(base);
+  const height = Math.ceil((y + row) / pad) * pad, base = sheet(width, height), g = desk(base);   /* no higher than what is in it: every line of it is there for each figure once more */
   g.imageSmoothingEnabled = false;
   for (const { c, i, x, y } of spots) {
     const { width: w, height: h } = c;

@@ -73,7 +73,7 @@ const PANES = [0, 1, 2, 3].map(i => ({ z0: -4 + i * 2.933, z1: -1.8 + i * 2.933,
 const BOARD = { x: 5, y0: .95, y1: 2.95 }, CLOCK = { x: 0, y: 3.62, r: .38 };
 const TABLE = { x0: -1.6, x1: 1.6, z0: -6.95, z1: -6.05, h: .78 }, CHAIR = { x: 0, z: -7.38, h: .47 };
 const STACK = { x: [-.7, 0, .7], z: -6.32, w: .5, d: .36, h: .13 };
-const LOW = { z0: -6.75, z1: -5.25, h: 2.3 }, HIGH = { x0: -10.2, x1: -8.7, h: 2.3 }, DEEP = .35;   /* the two doors, and how thick the walls are */
+const LOW = { z0: -6.75, z1: -5.25, h: 2.3 }, HIGH = { x0: -10.2, x1: -8.7, h: 2.3 }, DEEP = .35, STEP = .1;   /* the two doors, how thick the walls are, and how far over the threshold one is out */
 const NEAR = [3.2 ** 2, 3.8 ** 2], POSES = 16;
 
 /** How high one stands at (x, z): the floor at the front, a row, a stair, the landing. */
@@ -293,6 +293,8 @@ export function createRoom(game = {}) {
     hard(HIGH.x0, HIGH.x1, S + 1.2, S + 3, 0, H, 'wall'), hard(HIGH.x0, HIGH.x1, S, S + 1.2, -1, LAND, 'landing', { surface: 'wood' }),
     /* The camera stays in the hall: in a doorway its picture would have the frame of the door all round it. */
     hard(HIGH.x0, HIGH.x1, S, S + 1.2, LAND, LAND + HIGH.h, 'doorway', { veil: true }), hard(-W - 1.2, -W, LOW.z0, LOW.z1, 0, LOW.h, 'doorway', { veil: true }),
+    /* And whoever stands in the doorway himself and turns round: his lens goes no further than the doorway is drawn. Behind that there is nothing. */
+    hard(HIGH.x0, HIGH.x1, S + DEEP, S + 1.2, LAND, LAND + HIGH.h, 'doorway', { veil: true }), hard(-W - 1.2, -W - DEEP, LOW.z0, LOW.z1, 0, LOW.h, 'doorway', { veil: true }),
     ...Array.from({ length: ROWS }, (_, k) => hard(-W, W, edge(k + 1), k + 1 < ROWS ? edge(k + 2) : S, -1, (k + 1) * RISE, k + 1 < ROWS ? 'row' : 'landing', { surface: 'wood' })),
     ...flights,
     hard(-BOARD.x - .1, BOARD.x + .1, N, N + .2, BOARD.y0 - .1, BOARD.y1 + .1, 'board', { cam: false }),
@@ -317,10 +319,10 @@ export function createRoom(game = {}) {
     landing: { x: -9.45, y: LAND, z: 9.1 }
   };
   const doors = {
-    up: { x: (HIGH.x0 + HIGH.x1) / 2, z: S + .75, w: HIGH.x1 - HIGH.x0, d: 1, y: LAND, top: { x: (HIGH.x0 + HIGH.x1) / 2, y: LAND + HIGH.h + .2, z: S } },
-    down: { x: -W - .75, z: (LOW.z0 + LOW.z1) / 2, w: 1, d: LOW.z1 - LOW.z0, y: 0, top: { x: -W, y: LOW.h + .2, z: (LOW.z0 + LOW.z1) / 2 } }
+    up: { x: (HIGH.x0 + HIGH.x1) / 2, z: S + STEP + .5, w: HIGH.x1 - HIGH.x0, d: 1, y: LAND, top: { x: (HIGH.x0 + HIGH.x1) / 2, y: LAND + HIGH.h + .2, z: S } },
+    down: { x: -W - STEP - .5, z: (LOW.z0 + LOW.z1) / 2, w: 1, d: LOW.z1 - LOW.z0, y: 0, top: { x: -W, y: LOW.h + .2, z: (LOW.z0 + LOW.z1) / 2 } }
   };
-  const out = who => who.z > S + .25 && who.x > HIGH.x0 && who.x < HIGH.x1 ? 'up' : who.x < -W - .25 && who.z > LOW.z0 && who.z < LOW.z1 ? 'down' : null;
+  const out = who => who.z > S + STEP && who.x > HIGH.x0 && who.x < HIGH.x1 ? 'up' : who.x < -W - STEP && who.z > LOW.z0 && who.z < LOW.z1 ? 'down' : null;
   /* From above: at the top of the west stairs, looking down them and across to the blackboard. From below: well inside, and the table ahead. */
   const spawn = door => door === 'down' ? { x: -6.6, y: 0, z: -6, yaw: Math.PI / 2, pitch: .12 } : { x: -9.45, y: LAND, z: 9.1, yaw: Math.PI - .2, look: Math.PI - .36, pitch: .3 };
 

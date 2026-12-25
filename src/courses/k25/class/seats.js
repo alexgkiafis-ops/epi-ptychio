@@ -56,7 +56,7 @@ export const SEATS = [
   { id: 'epsilon', name: 'Στάθης', line: 'Ονειρεύτηκα ότι έστελνα τηλεγραφήματα και δεν απαντούσε κανείς.', voice: 'mouse', row: 1, col: 1, side: 1, doing: 'hand', colour: '#8f9ab8',
     cast: 'stathis', look: { species: 'mouse' }, gaze: [0, .1],
     has: ['notes'], nap: { on: 'arms', turn: 72, nod: 14, arms: 'fold' } },
-  { id: 'loop', name: 'Λένα', voice: { like: 'mouse', pitch: 1.05 }, line: 'Ονειρεύτηκα ότι έβαζα βαγόνια στη σειρά.', row: 0, col: 2, side: -1, doing: 'write', colour: '#d8674a',
+  { id: 'loop', name: 'Λένα', voice: { like: 'mouse', pitch: 1.05 }, line: 'Ονειρεύτηκα ότι έβαζα βαγόνια στη σειρά.', then: ['k25/plain', 'Ονειρεύτηκα ότι πρόσεχα έναν σταθμό. Μου είχαν αφήσει και σφυρίχτρα.'], row: 0, col: 2, side: -1, doing: 'write', colour: '#d8674a',
     look: { species: 'rabbit', top: ['sweater', '#d8674a'], extras: ['glasses'] }, gaze: [0, -.45],
     has: ['book'], nap: { on: 'notes', turn: -64, nod: 18, arms: 'reach', mouth: .3 } },
   { id: 'reverse', name: 'Ξένια', line: 'Ονειρεύτηκα ότι φύλαγα μια πύλη.', row: 2, col: 0, side: -1, doing: 'read', colour: '#5f9a6a',
@@ -90,6 +90,8 @@ export const SEATS = [
 
 export const LAST = 'sink';
 export const SAVED = Object.fromEntries(SEATS.map(s => [s.id, { name: s.name, line: s.line }]));
+/** What he dreamt, once that region is in the game. open: the places that are (src/game/places.js) */
+export const dreams = open => Object.fromEntries(SEATS.map(s => [s.id, { name: s.name, line: s.then && open.includes(s.then[0]) ? s.then[1] : s.line }]));
 
 export const ROOM = { shelf: 4, wall: 4, sill: 2 };
 
@@ -97,7 +99,7 @@ export const AWARDS = [
   { id: 'june-1a', name: 'Θέμα 1α, Ιούνιος 2026', text: 'Έφτιαξες το αυτόματο των διοδίων και το έγραψες στο φύλλο.', kind: 'frame', at: 'wall' },
   { id: 'sep19-1a', name: 'Θέμα 1α, Σεπτέμβριος 2019', text: 'Έλυσες το φύλλο του τηλεγραφείου.', kind: 'frame', at: 'wall' },
   { id: 'fewest', name: 'Ούτε ένας κύκλος παραπάνω', text: 'Έφτιαξες το αυτόματο του τηλεγραφείου με τις λιγότερες καταστάσεις.', kind: 'rosette', at: 'wall' },
-  { id: 'july-1a', name: 'Θέμα 1α, Ιούλιος', text: 'Έγραψες το φύλλο της διαλογής στον Κάμπο.', kind: 'frame', at: 'wall' },
+  { id: 'june21-1a', name: 'Θέμα 1α, Ιούνιος 2021', text: 'Βρήκες μόνος σου τους κύκλους, και το έδειξες στη Λένα.', kind: 'frame', at: 'wall' },
   { id: 'sept-1b', name: 'Θέμα 1β, Σεπτέμβριος', text: 'Έγραψες το φύλλο του τρένου στον Κάμπο.', kind: 'frame', at: 'wall' },
   { id: 'sept-1b-no', name: 'Θέμα 1β, η άλλη γλώσσα', text: 'Απέδειξες ότι κανένα αυτόματο δεν φτάνει.', kind: 'cup', at: 'shelf' },
   { id: 'june-2a', name: 'Θέμα 2α, Ιούνιος 2026', text: 'Έγραψες τη γραμματική για τα ασανσέρ του Βουνού.', kind: 'frame', at: 'wall' },

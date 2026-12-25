@@ -3,9 +3,10 @@
 import { drive, motor } from '../src/player/motor.js';
 import * as yard from '../src/world/layout.js';
 
-const CELL = .5, DT = 1 / 60;
-const key = b => `${Math.round(b.x / CELL)},${Math.round(b.z / CELL)},${Math.round(b.y * 10)}`;
-const DIRS = Array.from({ length: 12 }, (_, i) => [Math.sin(i / 12 * Math.PI * 2), Math.cos(i / 12 * Math.PI * 2)]);
+const DT = 1 / 60;
+/* How finely it looks. room: every half metre. land: a village has a hundred times the ground of a room, so there it takes longer steps. rough: only to stand about, not to find a way out.
+   rise: metres in height that make it another place. walk, leap: seconds */
+const FINE = { room: { cell: .5, rise: .1, dirs: 12, walk: .16, leap: .5 }, land: { cell: 1.1, rise: 1, dirs: 8, walk: .36, leap: .8 }, rough: { cell: 2.4, rise: 1.5, dirs: 8, walk: .7, leap: 1 } };
 
 function go(world, from, dx, dz, seconds, jump) {
   const m = motor(from.x, from.z);
@@ -15,24 +16,29 @@ function go(world, from, dx, dz, seconds, jump) {
   return m.body;
 }
 
-/** seen: every place, by name. back: from where each was reached. leaks: ways out, which are not followed. Without a world: the yard. */
-export function explore({ world = yard.world, spawn = yard.SPAWN, outside = p => yard.outside(p) } = {}) {
-  const seen = new Map(), back = new Map(), leaks = [];
-  const b0 = go(world, { y: 0, ...spawn }, 0, 0, .1), start = key(b0), queue = [start];
-  seen.set(start, { x: b0.x, y: b0.y, z: b0.z });
-  while (queue.length) {
-    const k = queue.pop(), p = seen.get(k);
-    for (const [dx, dz] of DIRS) for (const [t, j] of [[.16, false], [.5, true]]) {
+/** seen: every place, by name. back: from where each was reached. leaks: ways out, which are not followed. Without a world: the yard.
+    spawn: where to begin, { x, y, z }, or several of them. fine: 'room', 'land' or 'rough'. taken: where somebody who sets foot there is taken elsewhere: he gets no further, and it is no leak
+    most: ground without a wall round it has no end. After so many places it stops, and endless is true */
+export function explore({ world = yard.world, spawn = yard.SPAWN, outside = p => yard.outside(p), taken = () => false, fine = 'room', most = Infinity } = {}) {
+  const seen = new Map(), back = new Map(), leaks = [], { cell, rise, dirs, walk, leap } = FINE[fine];
+  const key = b => `${Math.round(b.x / cell)},${Math.round(b.z / cell)},${Math.round(b.y / rise)}`, WAYS = Array.from({ length: dirs }, (_, i) => [Math.sin(i / dirs * Math.PI * 2), Math.cos(i / dirs * Math.PI * 2)]);
+  const queue = [];
+  for (const s of [spawn].flat()) { const b = go(world, { y: 0, ...s }, 0, 0, .1), k = key(b); if (!seen.has(k)) { seen.set(k, { x: b.x, y: b.y, z: b.z }); queue.push(k); } }
+  const start = queue[0];
+  let at = 0;
+  for (; at < queue.length && seen.size < most; at++) {
+    const k = queue[at], p = seen.get(k);
+    for (const [dx, dz] of WAYS) for (const [t, j] of [[walk, false], [leap, true]]) {
       const b = go(world, p, dx, dz, t, j), n = key(b);
       if (!back.has(n)) back.set(n, new Set());
       back.get(n).add(k);
       if (seen.has(n)) continue;
       seen.set(n, { x: b.x, y: b.y, z: b.z });
       if (outside(b)) leaks.push([p, b].map(o => [o.x, o.y, o.z].map(v => v.toFixed(1)).join(' ')).join(' → '));
-      else queue.push(n);
+      else if (!taken(b)) queue.push(n);
     }
   }
-  return { start, seen, back, leaks, places: [...seen.values()] };
+  return { start, seen, back, leaks, endless: at < queue.length, places: [...seen.values()].filter(p => !taken(p)) };
 }
 
 /** Some of those places, at least `gap` metres apart, in the order given. */

@@ -27,7 +27,7 @@ import { rig } from '../../../engine/rig.js';
 import { batch, flat } from '../../../engine/batch.js';
 import { dice, fill, sheet, texture } from '../../../engine/paint.js';
 import { loft, pose, shape } from '../../../engine/shapes.js';
-import { resumeAt } from '../../../game/places.js';
+import { COURSES, resumeAt } from '../../../game/places.js';
 import { save } from '../../../game/save.js';
 import { cast as dressed, role } from '../../../people/cast.js';
 import { person } from '../../../people/people.js';
@@ -45,7 +45,7 @@ import { END, LECTURE, TEXT, WANTS } from './lines.js';
 import { D, DOOR, DROWSY, EXIT, H, PORTRAIT, PROF, RESTED, SEATED, W, WINDOWS, entry, heed } from './room.js';
 import { BLOCK, COURSE, MINE, PILLOW, ROOM, ROWS, SEATS, TILE, boardSays, chair, lit, present, spot, trying, warmth } from './seats.js';
 import { BUSY, award, pictures as small, sitter, thing } from './sitters.js';
-import { SOFAR, ended, through as walked } from '../sofar.js';
+import { SOFAR, asleep, awake as risenNow, ended, through as walked } from '../sofar.js';
 
 const POSES = 16, SEAT = .465, DESK = .76, RAD = Math.PI / 180;
 /** What the pigeon does while it is on its chair (src/player/moves.js). */
@@ -338,8 +338,10 @@ export function createPlace(game = {}) {
     box(-DAIS.x, DAIS.x, -D, DAIS.z, 0, DAIS.h, { tag: 'dais', cam: false }),
     box(-BOARD.x - .1, BOARD.x + .1, -D, -D + .2, BOARD.y0 - .1, BOARD.y1 + .1, { tag: 'board', cam: false }),
     ...WINDOWS.map(w => box(-W, -W + .22, w.z0 + .1, w.z1 - .1, 0, .82, { tag: 'radiator', cam: false })),
-    /* What the camera keeps clear of: the radiators and the window sills over them. */
+    /* What the camera keeps clear of: the radiators and the window sills over them, and the shelf and the ledge for the chalk, whose boards would hang before the lens. */
+    box(-BOARD.x - .08, BOARD.x + .08, -D, -D + .18, BOARD.y0 - .1, BOARD.y0, { tag: 'ledge', veil: true }),
     ...WINDOWS.map(w => box(-W, -W + .22, w.z0 - .1, w.z1 + .1, 0, 1, { tag: 'sill', veil: true })),
+    box(W - SHELF.deep, W, SHELF.z0, SHELF.z1, SHELF.y - .26, SHELF.y + .4, { tag: 'shelf', veil: true }),
     box(W - SHELF.deep, W, SHELF.z0, SHELF.z1, SHELF.y - .26, SHELF.y + .4, { tag: 'shelf', cam: false }),
     box(MINE.chair.x - .2, MINE.chair.x + .2, MINE.chair.z - .24, MINE.chair.z + .2, 0, MINE.seat, { tag: 'chair', cam: false }), box(MINE.chair.x - .2, MINE.chair.x + .2, MINE.chair.z + .2, MINE.chair.z + .25, 0, .86, { tag: 'chair', cam: false }),
     box(MINE.desk.x - BLOCK.desk.x, MINE.desk.x + BLOCK.desk.x, MINE.desk.z + BLOCK.desk.z0, MINE.desk.z + BLOCK.desk.z1, 0, BLOCK.desk.h, { tag: 'desk', cam: false })
@@ -433,7 +435,7 @@ export function createPlace(game = {}) {
       try {
         one.heeds = true; one.extra.look = look;
         s.look(one, { yaw, dist: tall ? Math.min(reach, PORTRAIT.tall) : reach, height: one.face + (innerHeight < 480 ? PORTRAIT.low : 0), side: PORTRAIT.side, pitch: PORTRAIT.pitch, secs: PORTRAIT.secs });
-        s.say(one, seat.line).then(() => { over = true; greets(seat.id); }, () => {});
+        s.say(one, COURSES[COURSE].saved[seat.id].line).then(() => { over = true; greets(seat.id); }, () => {});
         while (!over && Math.hypot(h.x - x, h.z - z) < PORTRAIT.leave) await s.wait(.05);
       } finally { one.heeds = false; one.extra.look = one.gaze; }
     }, { free: true });
@@ -482,11 +484,12 @@ export function createPlace(game = {}) {
         /* nobody stands on a classmate, nobody reads the board through one, and the camera does not sit inside one */
         box(c.x - .2, c.x + .2, z + k.z0, z + k.z1, k.h, 1.8, { tag: 'classmate', cam: false, hides: true }),
         box(c.x - .2, c.x + .2, c.z - .25, c.z + .2, .5, 1.3, { tag: 'classmate', veil: true }));
-      if (game.say) spots.push({ ...title, x: c.x, z: c.z, w: .4, d: .4, get reach() { return awake(1.45); }, when: rested, do: () => { if (one && game.scene) return talk(seat, one); greets(seat.id); game.say(seat.line, { who: one ?? { who: seat.name, voice: seat.voice ?? 'office' } }); } });
+      if (game.say) spots.push({ ...title, x: c.x, z: c.z, w: .4, d: .4, get reach() { return awake(1.45); }, when: rested, do: () => { if (one && game.scene) return talk(seat, one); greets(seat.id); game.say(COURSES[COURSE].saved[seat.id].line, { who: one ?? { who: seat.name, voice: seat.voice ?? 'office' } }); } });
     }
     for (const a of awards) award(put, at, a.kind, SHOW[a.at](a.n));
     solids.push(...block);
     desks = fb.build();
+    for (const o of desks.children) if (o.name) o.name = 'things';   /* they are in the same picture as the walls, and are none (tools/look.js) */
     scene.add(desks);
     world.grid = null;
   }
@@ -522,7 +525,7 @@ export function createPlace(game = {}) {
   /* ---------- The professor ---------- */
   const prof = game.actor?.({ ...role('professor'), ...PROF.left, give: .15, y: 0 }) ?? null;
   let says = [];   /* what he has still to say to whoever is on his feet, line by line (update). Whoever sits down has the lecture instead */
-  spots.push(own[own.length] = { id: 'professor', get x() { return prof?.x ?? 0; }, get z() { return prof?.z ?? 0; }, w: .7, d: .7, get reach() { return awake(1.5); }, when: rested, verb: 'Μίλα', title: TEXT.professor, do: () => { says = [mem.answered ? END.exam : asked() ? END.come : !mem.slept ? TEXT.hello[1] : through() ? TEXT.rules[0] : count > 6 ? TEXT.rules[1] : TEXT.rules].flat(); } });   /* the first of his rules only as long as it is true, and the second as long as there is something to sleep for */
+  spots.push(own[own.length] = { id: 'professor', get x() { return prof?.x ?? 0; }, get z() { return prof?.z ?? 0; }, w: .7, d: .7, get reach() { return awake(1.5); }, when: rested, verb: 'Μίλα', title: TEXT.professor, do: () => { says = [mem.answered ? END.exam : asked() ? END.come : !mem.slept ? TEXT.hello[1] : [count > 3 ? TEXT.waking : TEXT.rules[0], ...through() ? [] : [TEXT.rules[1]]]].flat(); } });   /* the first of his rules only as long as it is true, and the second as long as there is something to sleep for */
   /* What he does while he speaks: he walks along the board, and each thing appears where his hand is. at: where he stands for it, secs: how long it takes.
      The first is the line, and it grows as he walks. */
   const TALE = [{ at: 3.75, z: -3.42, secs: 5 }, { at: -1.7, z: -3.3, secs: 2.4 }, { at: -1.7, z: -3.3, secs: 1.6 }, { at: 3.75, z: -3.42, secs: 1.8 }, { at: PROF.left.x, z: PROF.left.z, secs: 3 }];
@@ -804,8 +807,8 @@ export function createPlace(game = {}) {
       if (staging) goal(null);
       else if (answer.on) { const touch = document.querySelector('[data-hands=touch]') ? 'touch' : 'keys'; goal((his?.guide === 'words' ? END.write : END.lamp)[touch], WANTS.board); }
       else if (over() && !dozing && !(mem.answered && passed())) goal(...mem.answered ? [END.door, { at: { x: 0, y: DOOR.h + .15, z: D }, ...WANTS.exam }] : [END.go, { at: { ...at3(LAMP.x, .05), z: -D + .2 }, ...WANTS.board }]);
-      else if (!lecturing && !dozing) goal(...!mem.slept ? [TEXT.goals.sit, { ...mine, ...WANTS.lecture }] : mem.answered ? [END.after] : through() ? ended(save.course(COURSE)) ? [SOFAR.goal, SOFAR] : [seated0 ? TEXT.goals.rest : TEXT.goals.meet, { ...unmet(), ...WANTS.wait }]
-        : seated0 ? [TEXT.goals.seated, WANTS.rise] : [TEXT.goals.on, { ...mine, ...WANTS.sleep }]);
+      else if (!lecturing && !dozing) goal(...!mem.slept ? [TEXT.goals.sit, { ...mine, ...WANTS.lecture }] : mem.answered ? [END.after] : through() ? ended(save.course(COURSE)) ? [SOFAR.goal, SOFAR] : [seated0 ? TEXT.goals.rest : TEXT.goals.meet, { ...unmet(), ...WANTS.wait, ...risenNow(save.course(COURSE), true) }]
+        : seated0 ? [TEXT.goals.seated, { ...WANTS.rise, ...asleep(save.course(COURSE), true) }] : [TEXT.goals.on, { ...mine, ...WANTS.sleep, ...asleep(save.course(COURSE)) }]);
       else if (!dozing) { goal(TEXT.goals.listen); if (!onChair() && !lifting) game.hero.act('sat'); }
       chairSpot.title = mem.slept ? TEXT.chair.title : TEXT.chair.first;
       hang(onChair() || lifting);

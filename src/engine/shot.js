@@ -51,6 +51,10 @@ const TURNS = [.8, -.8, 1.1, -1.1, 1.3, -1.3, .5, -.5, 1.5, -1.5, 0];
    of the middle of him, half its width, and the faces it can hide: from this height, to that]
    FACE: half the width of the face of somebody 1.7 m tall, and how far it is ahead of the middle of him. */
 const PLAYER = [[.34, .17, 1.1, 1.75], [.65, .04, 1.1, 1.75], [0, .36, 0, 1.25], [.15, .3, 0, 1.25]], FACE = { half: .24, out: .25 };
+/** Metres between the middles of two who talk. If more than LACK of it is missing when somebody begins, he takes a step back, or moves the player, until no more than NEARLY is.
+    ASKEW: whoever has the player further round than that turns his whole body to him, and not only his head (all of it in actor.js). */
+export const APART = 1.4, LACK = .1, NEARLY = .015, ASKEW = 1.15;
+const BACK = .08;   /* so much more room than it takes, before a player who was left out of the picture comes back into it */
 /** Is the player between a lens at x, z and the face of `of`? height: of the face. slack: metres more to each side. */
 function covers(x, z, of, height, player, slack) {
   const k = (of.tall ?? 1.7) / 1.7, yaw = player.yaw ?? Math.atan2(of.x - player.x, of.z - player.z);
@@ -83,12 +87,20 @@ export function portrait(world, of, player, o, yaw, wide) {
     const sin = Math.sin(a), cos = Math.cos(a), across = hz * sin - hx * cos, shift = side * (met && across < 0 ? -1 : 1);
     return { a, sin, cos, across, before: -hx * sin - hz * cos, dx: -cos * shift, dz: sin * shift };
   };
+  /* How they will stand in a moment, when he has turned to the player and taken his step back. So he is filmed from where both are seen then, and best of all from where they are now already. */
+  const step = apart < APART - LACK ? (APART - NEARLY) / apart : 1, turns = man && Math.abs(turn(of.yaw, front)) > ASKEW, moves = step > 1 || turns;
+  const soon = man && met ? [{ x: of.x, z: of.z, tall: of.tall, yaw: turns ? front : of.yaw }, { x: of.x + hx * step, z: of.z + hz * step, yaw: player.yaw }] : null;
+  /** What it costs that the player is before him, for a lens at x, z. */
+  const hides = (s, x, z) => {
+    if (!met) return 0;
+    if (!man) return s.before > 0 && s.before < far && Math.abs(s.across) < .6 ? 3 : 0;
+    return covers(x, z, soon[0], height, soon[1], moves ? BACK : 0) ? 3 : moves && covers(x, z, of, height, player, 0) ? 1 : 0;
+  };
   let best = null, top = -Infinity;
   if (o.yaw !== undefined) best = at(o.yaw);
   else for (const t of TURNS) {
     const s = at(front + t + Math.PI), x = of.x + s.dx, z = of.z + s.dz, back = room(x, (of.y ?? 0) + height, z, s.sin, s.cos), clear = back / far;
-    const hides = met && (man ? covers(x - s.sin * out * back, z - s.cos * out * back, of, height, player, 0) : s.before > 0 && s.before < far && Math.abs(s.across) < .6);
-    const score = 4 * clear - (hides ? 3 : 0) - .35 * Math.abs(turn(yaw, s.a)) - .4 * Math.abs(Math.abs(t) - .8);
+    const score = 4 * clear - hides(s, x - s.sin * out * back, z - s.cos * out * back) - .35 * Math.abs(turn(yaw, s.a)) - .4 * Math.abs(Math.abs(t) - .8);
     if (score > top) { top = score; best = s; }
   }
   const { a, sin, cos, dx, dz } = best;
@@ -97,7 +109,7 @@ export function portrait(world, of, player, o, yaw, wide) {
     const x = of.x + dx, y = (of.y ?? 0) + height, z = of.z + dz, back = room(x, y, z, sin, cos);
     put(to, x, y, z, a, pitch, back);
     /* Once he is out of the picture he comes back only when there is really room for him. */
-    to.alone = alone = man && of !== player && covers(x - sin * out * back, z - cos * out * back, of, height, player, alone ? .08 : 0);
+    to.alone = alone = man && of !== player && covers(x - sin * out * back, z - cos * out * back, of, height, player, alone ? BACK : 0);
     return far / dist;
   };
 }

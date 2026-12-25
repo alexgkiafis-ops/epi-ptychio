@@ -1,4 +1,4 @@
-/* Plays the coast (docs/places/coast.md, 6) from the hill to the sheet of June 2026. Five ways:
+/* Plays the coast (docs/places/coast.md, 6) from the hill to the sheet of June 2026, and on over the bridge. Five ways:
      tools/turn.sh node tools/play.mjs tools/play/coast.mjs /tmp/coast [--way=intended|mistakes|strays|fast|old] [--phone] [--size=390x844] [--limit=600] [--from=title|light|tolls|sheet] [--breaks]
    intended   as the design has it: every step, every line read. What he does first at the little gate is a coin
    mistakes   the wrong arrow under the feet, words that took the other lamp until grandma does one with him, the arrow of the lighthouse wrong three times,
@@ -140,7 +140,7 @@ export default async p => {
       for (const [i, to2, text] of [[1, 'off', 'κι αυτός έσβησε!'], [2, 'low', 'κι έμεινε ίδιος'], [3, 'off', 'κι αυτός έσβησε!']]) { await carry('light', 'low', 'a', to2); await wants('Τράβα «δυνάμωσε»'); await p.use('up'); await p.wait(1.8); await p.shot(`w3-light-${i}`); await quiet(); heard(text); if (i === 2) heard('Πρέπει να πάει στα δυνατά'); await p.wait(.4); await wants('Πιάσε το βέλος a'); }
       heard('Πάμε μαζί. Βάλ’ το στον κύκλο «Δυνατά»'); await use('light-low-a', 'light'); await p.wait(.4); await wants('Βάλε το στον κύκλο «Δυνατά»', true); await p.shot('w4-together'); await put('light', 'high');
     } else { await p.use('granny'); await quiet(); heard('Πώς πρέπει να φέγγει μετά;'); await p.use('granny'); await quiet(); heard('δίπλα στον κύκλο «Χαμηλά», και βάλ’ το στον κύκλο «Δυνατά»'); await use('light-low-a', 'light'); await p.wait(.5); await p.shot('23-held'); await wants('Βάλε το στον κύκλο όπου πρέπει να πάει'); await p.key('KeyQ'); await p.wait(.4); await wants('Πιάσε το βέλος a'); await carry('light', 'low', 'a', 'high'); await p.use('granny'); await quiet(); heard('να δούμε αν δουλεύει'); }
-    await p.shot('24-laid'); await wants('Τράβα «δυνάμωσε»'); await p.use('up'); await p.wait(.7); await p.shot('24b-pull'); await p.wait(2.8); await p.shot('25-shines'); await p.wait(3); await p.shot('26-boats'); await quiet(); await until('game.mem.lamp', 20); await quiet(); heard('Κοίτα, γυρίζουν οι βάρκες!'); heard('Τώρα μπορώ να πάω να ξαπλώσω λίγο'); heard(!(await mem()).bridge ? 'Γύρισε και η Φανή' : ((await mem()).walked ?? 0) > 5 ? 'Για σήμερα φτάνει' : 'Στο πορτάκι του μόλου έμεινε ένα σχέδιο'); await p.wait(.5); await p.shot('27-after'); ok('Αργύρης has gone in through the blue door', !await get(`!!${P}.argyris`)); if (!(await mem()).bridge) await landing();
+    await p.shot('24-laid'); await wants('Τράβα «δυνάμωσε»'); await p.use('up'); await p.wait(.7); await p.shot('24b-pull'); await p.wait(2.8); await p.shot('25-shines'); await p.wait(3); await p.shot('26-boats'); await quiet(); await until('game.mem.lamp', 20); await quiet(); heard('Κοίτα, γυρίζουν οι βάρκες!'); heard('Τώρα μπορώ να πάω να ξαπλώσω λίγο'); heard((await mem()).bridge ? 'Πάμε απέναντι, στον σταθμό' : 'Γύρισε και η Φανή'); await p.wait(.5); await p.shot('27-after'); ok('Αργύρης has gone in through the blue door', !await get(`!!${P}.argyris`)); if (!(await mem()).bridge) await landing();
   };
   const F = 'tolls', STEPS = [['locked', 'a', 'alarm', 'όπως το θέλει η Φανή'], ['alarm', 'a', 'alarm', 'Χτυπάει ακόμα. Σωστά'], ['alarm', 'b', 'alarm', 'τον λέμε παγίδα'], ['locked', 'b', 'open', 'Σηκώθηκε η μπάρα'], ['open', 'b', 'open', 'Τη δεύτερη φορά πλήρωσα τζάμπα'], ['open', 'a', 'locked', 'Ο επόμενος πρέπει να πληρώσει κι αυτός']];
   const IDS = ['alarm', 'open', 'locked'], NAME = { locked: 'Μπάρα κάτω', open: 'Μπάρα πάνω', alarm: 'Συναγερμός' }, at = o => get(`${P}.tolls`).then(t => Object.entries(o).every(([k, v]) => t[k] === v) ? true : console.log('  ', JSON.stringify(t)));
@@ -176,7 +176,12 @@ export default async p => {
     await until(`${P}.film === 'bridge' || game.mem.bridge`, 20); await p.wait(2.6); await p.shot('34-bridge'); ok('he stands before the bridge, and grandma beside him', await get(`((a, b) => Math.hypot(game.hero.x - a.x, game.hero.z - a.z) < 1 && Math.hypot(${P}.granny.x - b.x, ${P}.granny.z - b.z) < 1)(${P}.P.tollEdge, ${P}.P.tollSide)`));
     await until('game.mem.bridge', 20); await quiet(); heard('κάθε a αμέσως μετά από b'); heard('κάθε πέρασμα αμέσως μετά από πληρωμή'); await p.wait(.5); await p.shot('35-down');
     await wants('Πάρε το χαρτί', true); ok('and Φανή, whom the goal names, answers at once', await here('fani'), await get(`${P}.her.at`));
-    ok('the bar stays up for him', await at({ up: true, rings: false, lit: 'open' })); await p.go(6, -57, { near: 1 }); await p.go(6, -64.6, { near: .4 }); await p.wait(.6); await p.shot('35b-gate'); await quiet(); heard('Κλειστό. Καλύτερα να μιλήσω πρώτα στη Φανή.'); await p.go(6, -40, { near: 1 }); ok('over the bridge and back, and nothing rings', await at({ rings: false }));
+    ok('the bar stays up for him', await at({ up: true, rings: false, lit: 'open' })); await crosses(true); await p.shot('35b-gate'); await wants('Ρώτα στον σταθμό γιατί σταμάτησε το τρένο'); await crosses(false); await wants('Πάρε το χαρτί'); await p.go(6, -40, { near: 1 }); ok('over the bridge without the paper and back, and nothing rings', await at({ rings: false }));
+  };
+  /** Over the bridge into the plain, or back. Grandma is with him, and may stand where he wants to go. */
+  const crosses = async there => {
+    if (there) await p.go(6, -48, { near: 1 }); else await p.go(39.2, 62, { near: 1.2 }); await p.look(there ? 180 : 0, 6); await p.walk(0, 1, 1.5); await p.wait(.4);
+    ok(there ? 'over the bridge begins the plain' : 'and back over it the village', (await p.state()).place === (there ? 'k25/plain' : 'k25/coast')); ok('  and grandma walks beside him', await get(`(g => Math.hypot(g.x - game.hero.x, g.z - game.hero.z) < 6)(${P}.granny ?? ${P}.WHO.granny)`));
   };
   /** As he is told: under the bar, and then he pays and walks through. */
   const onFoot = async () => {
@@ -215,7 +220,7 @@ export default async p => {
       else await p.act();
       await p.wait(.6);
     }
-    ok('the sheet is written', (await mem()).sheet); await p.shot('39-written'); await until(`${P}.talking`, 8); await quiet(); heard('Πιάνει δεκαπέντε μονάδες'); const knows6 = ((await mem()).walked ?? 0) > 5; heard(!(await mem()).lamp ? 'Πάμε τώρα στον φάρο' : knows6 ? 'Για σήμερα φτάνει, ώρα να ξυπνήσεις' : 'Έμεινε το σχέδιο στο πορτάκι του μόλου'); await p.wait(.5); await wants(!(await mem()).lamp ? 'Ρίξε ένα κέρμα στη σχισμή' : knows6 ? 'Ξύπνα: άνοιξε το μενού' : 'Πήγαινε στο πορτάκι του μόλου'); await p.shot('40-after');
+    ok('the sheet is written', (await mem()).sheet); await p.shot('39-written'); await until(`${P}.talking`, 8); await quiet(); heard('Πιάνει δεκαπέντε μονάδες'); heard((await mem()).lamp ? 'Πάμε, κατέβηκε η γέφυρα' : 'Πάμε τώρα στον φάρο'); await p.wait(.5); await wants((await mem()).lamp ? 'Πέρνα τη γέφυρα μαζί με τη γιαγιά' : 'Ρίξε ένα κέρμα στη σχισμή'); await p.shot('40-after');
   };
 
 
@@ -254,28 +259,31 @@ export default async p => {
   /** Who began with the tolls finds the lighthouse afterwards, and grandma is there as well. */
   const late = async () => {
     await p.go(3, -2, { near: 1 }); await p.wait(.8); await p.shot('l1-pier'); await wants('Ρίξε ένα κέρμα στη σχισμή', true); await push(); await quiet(); heard('Θέλει κέρμα'); await coin(); await quiet(); await wants('Σπρώξε την μπάρα και πέρνα'); await push(); await quiet(); ok('he is through', await get(`game.hero.x < ${P}.P.bar.x`));
-    await light(); await wants('Πήγαινε στο πορτάκι του μόλου');
+    await light(); await wants('Πέρνα τη γέφυρα μαζί με τη γιαγιά');
   };
-  /** The little gate that he has walked past, because he can read a drawing, he said: the lesson waits there, whenever he comes back. */
+  /** The little gate that he has walked past, because he can read a drawing, he said: the lesson waits there, whenever he comes back. Nobody sends him there any more, now that the road goes on behind the bridge. */
   const left = async () => {
     if (((await mem()).walked ?? 0) > 5) return;
-    await wants('Πήγαινε στο πορτάκι του μόλου', true); await p.shot('g0-told'); await p.go(6, 2.4, { near: 1 }); await p.go(-2.5, 2.6, { near: .8 }); await until(`${P}.talking`, 10); await p.wait(.8); await p.shot('g1-comes'); await quiet(); heard('Είναι το σχέδιο για το πορτάκι'); heard('Εδώ θα δεις και τις λέξεις');
+    await p.shot('g0-told'); await p.go(6, 2.4, { near: 1 }); await p.go(-2.5, 2.6, { near: .8 }); await until(`${P}.talking`, 10); await p.wait(.8); await p.shot('g1-comes'); await quiet(); heard('Είναι το σχέδιο για το πορτάκι'); heard('Εδώ θα δεις και τις λέξεις');
     for (let i = 0; i < 9 && (await arrows()).length < 4; i++) {
       if (await past()) { await p.go(-9, 2, { near: 1 }); await p.wait(.4); } let g = await goal(); for (let k = 0; k < 13 && !/^(Ρίξε|Τώρα σπρώξε|Σπρώξε χωρίς)/.test(g); k++) { await p.wait(.2); g = await goal(); }
       await (/^Ρίξε/.test(g) ? coin : push)(); await quiet();
     }
-    await quiet(); heard('λέγεται αυτόματο'); await p.shot('g2-letters'); if (await past()) await p.go(-9, 2, { near: 1 }); await walking(); await p.shot('g3-done'); await wants('Ξύπνα: άνοιξε το μενού');
+    await quiet(); heard('λέγεται αυτόματο'); await p.shot('g2-letters'); if (await past()) await p.go(-9, 2, { near: 1 }); await walking(); await p.shot('g3-done'); await wants('Πέρνα τη γέφυρα μαζί με τη γιαγιά');
   };
-  /** And back again: who has been found sits in the class. */
+  /** And back again: who has been found sits in the class. Whoever sleeps again finds the road over the bridge, and the way back over it. */
   const back = async () => {
     if (p.phone) await p.click('.halt'); else await p.key('Escape'); await p.wait(.6); ok('the menu says «Ξύπνα»', await get(`document.querySelector('[data-room=leave]').textContent.includes('Ξύπνα')`)); await p.shot('38-menu'); await p.click('[data-room=leave]'); await until(`game.name === 'k25' && game.mode === 'play'`, 20); await p.wait(2.5);
     ok('he is in the class', (await p.state()).place === 'k25'); await p.shot('39-class'); console.log(await p.state()); await read(); await p.walk(0, 1, .5); await p.wait(.5); await p.shot('40-class-up');
-    /* one clear end, everywhere the same, as soon as he has spoken with those who woke up */
-    const ends = async where => { await wants('Αυτά ήταν για την ώρα'); await p.shot(`42-end-${where}`); };
-    await wants('Μίλα σε όσους ξύπνησαν'); await p.use('seat-argyris'); await quiet(); await wants('Μίλα σε όσους ξύπνησαν'); await p.use('seat-arrow'); await quiet(); heard('Και είχε και συναγερμό'); await ends('class'); await p.use('professor'); await quiet(); ok('nobody sends him to sleep', !/νυστάζεις/.test(said.at(-1)), said.at(-1));
-    await p.travel('yard'); await ends('yard'); for (let i = 0; i < 4; i++) { await p.use('granny'); await quiet(); } heard('Ο δρόμος μετά τη γέφυρα δεν άνοιξε ακόμα. Θα σου πω εγώ.');
-    await p.travel('k25', 'k25/coast'); await p.wait(2.5); await quiet(); await p.wait(1.2); await p.key('KeyE'); await p.wait(.8); ok('E at his desk lets him get up, and not fall asleep again', !await get(`['sat', 'doze', 'nap'].includes(game.hero.doing)`)); await p.wait(3); await p.use('chair'); await until(`game.name === 'k25/coast'`, 40); await p.wait(2); ok('he sat down again, and is where he was', (await p.state()).place === 'k25/coast'); await until('!!game.ui.aim.text', 15); if (/^Σήκω/.test(await goal())) { await p.walk(0, 1, .4); await p.wait(1); }   /* an older save: he opens his eyes on the hill, once */
-    await ends('village'); await p.go(6, -64.6, { near: .4 }); await p.wait(.6); await quiet(); heard('Κλειστό. Ο δρόμος για τον πύργο δεν άνοιξε ακόμα.');
+    /* whoever has not been over the bridge yet: the class and the yard tell him that the road goes on. A run that began before the sheet has been there once (tolls) */
+    const been = await get(`import('/src/game/save.js').then(({ save }) => Object.keys(save.course('k25').places['k25/plain'] ?? {}).length > 0)`), sleeps = 'Στο χωριό πας όταν σε παίρνει ο ύπνος.';
+    const news = async where => { const g = p.goals.at(-1); ok(`${where}: it says ${been ? 'where he goes when he sleeps' : 'that the road goes on'}`, been ? g?.want === sleeps : g?.want === 'Άνοιξε ο δρόμος μετά τη γέφυρα!' && g.why === sleeps, JSON.stringify(g)); await p.shot(`42-news-${where}`); };
+    await wants('Κάθισε στο θρανίο σου'); await news('class'); await p.use('seat-argyris'); await quiet(); await p.use('seat-arrow'); await quiet(); heard('Και είχε και συναγερμό'); await p.use('professor'); await quiet(); heard('Αν νυστάζεις ακόμα, κάθισε στο θρανίο σου');
+    await p.travel('yard'); await wants('Μπες στο μάθημα της Κ25'); await news('yard'); for (let i = 0; i < 6; i++) { await p.use('granny'); await quiet(); } if (!been) heard('Άνοιξε ο δρόμος μετά τη γέφυρα! Κάθισε στο θρανίο σου.'); heard('θα σε ξαναπάρει ο ύπνος');
+    await p.travel('k25', 'k25/coast'); await p.wait(2.5); await quiet(); await p.wait(1.2); await p.key('KeyE'); await p.wait(.8); ok('E at his desk lets him get up, and not fall asleep again', !await get(`['sat', 'doze', 'nap'].includes(game.hero.doing)`)); await p.wait(3); await p.use('chair'); await until(`game.name === 'k25/coast'`, 40);
+    await p.wait(2); ok('he sat down again, and is where he was', (await p.state()).place === 'k25/coast'); await until('!!game.ui.aim.text', 15); if (/^Σήκω/.test(await goal())) { await p.walk(0, 1, .4); await p.wait(1); }   /* an older save: he opens his eyes on the hill, once */
+    await wants('Πέρνα τη γέφυρα μαζί με τη γιαγιά'); await p.shot('43-again'); await p.use('granny'); await quiet(); heard('Πάμε απέναντι, στον σταθμό');
+    await p.go(6, -48, { near: .6 }); await p.shot('44-bridge'); await crosses(true); await p.shot('45-plain'); await wants('Ρώτα στον σταθμό γιατί σταμάτησε το τρένο', true); await quiet(); await crosses(false); await p.shot('46-back'); await wants('Πέρνα τη γέφυρα μαζί με τη γιαγιά');
   };
   /** Every goal line of the coast, but those of the sheet: how many there were, and whether each could be read. film: something was shown then, and the goal was taken off for it. */
   const count = () => {

@@ -48,7 +48,7 @@ import { createOnline } from './online/online.js';
 import { over } from './online/others.js';
 import { RUN, drive, freeze, motor } from './player/motor.js';
 import { createUI } from './ui/ui.js';
-import { nearest, within } from './world/spots.js';
+import { nearest, news, within } from './world/spots.js';
 
 const picture = document.getElementById('view'), FIRST = 'yard';
 /* While we work on it: ?place=k25/demo goes straight there. The built game has neither the address nor those places. */
@@ -280,10 +280,10 @@ async function start() {
   /* What he is about to do is remembered for the start screen (onward). What passes by itself is not that, and neither is a question on a sheet: he gets the sheet again. */
   const PASSES = /^(Άκου|Δες|Περίμενε|Σήκω:)/, does = text => progress.does(PLACES[here.name].course ?? CAMPUS, here.name, text);
   /** Where «Συνέχισε» leads: { name, from, called, text }. The last place of a course he was in, as he left it: into the classroom of a country he comes by waking up. Before there is
-      any, the yard, if he has done something there. null: nobody has played here yet. */
+      any, the yard, if he has done something there. text: what is new there since then, else what he was about to do. null: nobody has played here yet. */
   function onward() {
     const id = Object.keys(COURSES).find(progress.begun), real = (d, course) => d && Object.hasOwn(PLACES, d.place) && (PLACES[d.place].course ?? CAMPUS) === course, told = d => typeof d.text === 'string' ? d.text : null;
-    if (id) { const d = progress.doing(id), at = progress.at(id), name = real(d, id) ? d.place : resumeAt(id, at); return { name, from: PLACES[name].inner && at ? at : FIRST, called: PLACES[name].name, text: real(d, id) ? told(d) : null }; }
+    if (id) { const d = progress.doing(id), at = progress.at(id), name = real(d, id) ? d.place : resumeAt(id, at); return { name, from: PLACES[name].inner && at ? at : FIRST, called: PLACES[name].name, text: news(id) ?? (real(d, id) ? told(d) : null) }; }
     const d = progress.doing(CAMPUS);
     return real(d, CAMPUS) ? { name: FIRST, called: PLACES[FIRST].name, text: told(d) } : null;
   }
@@ -341,7 +341,7 @@ async function start() {
   let shows = null;   /* { who, yaw, speed }: the camera is on its way to where the face of whoever talks is seen */
   let his = false;   /* the player has turned the camera or taken a step since this one began to talk: the camera is his */
   let shown = null, spoke = -Infinity;   /* whom the camera has turned to already, and when anybody last had a line on the screen */
-  const AFAR = 9;   /* metres: who talks from further away is hard to find, and whoever wrote the place hears of it */
+  const AFAR = 9;   /* metres: who talks from further away is hard to find, unless the picture shows him, and whoever wrote the place hears of it */
   const afar = new Set();
   /** A line has begun. If the pigeon, the edge of the picture, a box on it or anything that stands there hides who says it, the camera
       goes gently round to the shoulder that leaves his face free (aside, shot.js), and to where he stands if he is further away than a
@@ -375,6 +375,8 @@ async function start() {
     cam.yaw += by; cam.idle = 0;
     if (Math.abs(d - by) < .004 && !down) shows = null;
   }
+  /** Is it in the picture as it is now? */
+  function pictured({ x, y = 1, z }) { const m = view.camera.matrixWorldInverse.elements, q = view.camera.projectionMatrix.elements, at = i => m[i] * x + m[i + 4] * (y + .8) + m[i + 8] * z + m[i + 12], deep = -at(2); return deep > 0 && Math.abs(at(0)) * q[0] < deep && Math.abs(at(1)) * q[5] < deep; }
   /** The top of his head, for the mark of who talks (src/ui/voice.js). */
   const crown = who => o => { if (who.at) { o.x = who.at.x; o.y = who.at.y + .3; o.z = who.at.z; } else { o.x = who.x; o.y = (who.y ?? 0) + (who.tall ?? 1.7) + .25; o.z = who.z; } return o; };
   function speak(line, who) {
@@ -385,8 +387,8 @@ async function start() {
     if (!placed) shows = null; else if (!his) shows ??= { who: placed, yaw: undefined, was: 0, still: 0, wait: 0, speed: 0, late: 0 };
     spoke = Infinity;
     if (import.meta.env.DEV && placed && !stage.rushing) {
-      const p = placed.at ?? placed, d = Math.hypot(p.x - hero.x, p.z - hero.z), id = `${here.name} ${line.who}`;
-      if (d > AFAR && !afar.has(id)) { afar.add(id); console.warn(`${line.who} talks in ${here.name} from ${d.toFixed(0)} m away («${line.text.slice(0, 40)}»). Beyond ${AFAR} m nobody knows who it is or where: bring him to the player, or the player to him (docs/engine.md, «Όποιος μιλάει φαίνεται»)`); }
+      const p = placed.at ?? placed, d = Math.hypot(p.x - hero.x, p.z - hero.z), id = `${here.name} ${line.who}`, near = q => q && Math.hypot(p.x - q.x, p.z - q.z) < AFAR;
+      if (d > AFAR && !near(fixed?.at) && !(shot && near(filmed)) && !(cam.frame && pictured(p)) && !afar.has(id)) { afar.add(id); console.warn(`${line.who} talks in ${here.name} from ${d.toFixed(0)} m away («${line.text.slice(0, 40)}»). Beyond ${AFAR} m nobody knows who it is or where: bring him to the player, or the player to him (docs/engine.md, «Όποιος μιλάει φαίνεται»)`); }
     }
     lines++; since = { x: hero.x, z: hero.z, until: game.time + 3 + line.text.length * .09 };
     ui.quiet(!!taken && Object.hasOwn(taken, 'KeyQ') || ui.keyed('KeyQ'));
@@ -409,7 +411,7 @@ async function start() {
   }
 
   /* ---------- Scenes ---------- */
-  let shot = null, errand = null, hint = false;   /* where a scene films from, where it sends the pigeon, and is «skip» on offer? */
+  let shot = null, filmed = null, errand = null, hint = false;   /* where a scene films from and what it films, where it sends the pigeon, and is «skip» on offer? */
   const forget = () => { if (errand) { errand.done(); errand = null; } };
   const own = id => id.includes('/') ? id : `${here.name}/${id}`;   /* two places may both have an «intro» */
   const stage = createStage({
@@ -427,6 +429,7 @@ async function start() {
       });
     },
     look(target, { secs = .7, ...o }) {
+      filmed = target?.from ? target.at : target;
       shot = !target ? null : target.from ? to => still(to, target, cam.wide) : portrait(here.place.world, target === hero ? feel() : target, feel(), o, lens.eye.yaw, cam.wide);
       lens.go(secs);
       return secs;
@@ -710,7 +713,7 @@ async function start() {
 
   /* ---------- One step ---------- */
   const hero = createHero({ motor: () => m, avatar: pigeon }), lap = createLap({ view, picture, avatar: pigeon });
-  const who = { x: 0, y: 0, z: 0, yaw: 0, moving: false }, want = { x: 0, z: 0, jump: false }, to = {};
+  const who = { x: 0, y: 0, z: 0, yaw: 0, moving: false, wx: 0, wz: 0 }, want = { x: 0, z: 0, jump: false }, to = {};
   const heading = createHeading();   /* a key that is held keeps its direction while the picture changes */
   let fixed = null;   /* a frame that stands still: { from, at, across } */
   let free = false;   /* can the others push him now? */
@@ -718,7 +721,7 @@ async function start() {
   const seat = { solids: [], floor: 0, surface: () => 'wood' }, below = { solids: [], floor: 0 };   /* while he is carried: the only floor there is, and what the camera stays over */
   /** Where the pigeon is for the eye, which lags behind sudden corrections. */
   function feel() {
-    who.x = m.body.x + m.soft.x; who.y = m.body.y + m.soft.y; who.z = m.body.z + m.soft.z; who.yaw = m.yaw; who.moving = m.speed > 1;
+    who.x = m.body.x + m.soft.x; who.y = m.body.y + m.soft.y; who.z = m.body.z + m.soft.z; who.yaw = m.yaw; who.moving = m.speed > 1; who.wx = want.x; who.wz = want.z;   /* where he wants to go, also when something stops him */
     return who;
   }
   /** f.talk: 'top' or 'right': the machine needs the bottom of the picture, so what is said stands there. */

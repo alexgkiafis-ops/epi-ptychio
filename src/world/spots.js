@@ -4,7 +4,7 @@
 import { UPPER, back } from '../courses/k25/hall/ways.js';
 import { hasBag, takeBag } from '../content/bag.js';
 import { BARRIERS, COURSES, GRANNY, THINGS, WORDS } from '../content/talk.js';
-import { SOFAR, ended, through } from '../courses/k25/sofar.js';
+import { SOFAR, asleep, awake, ended, news as ofRoad, opened, through } from '../courses/k25/sofar.js';
 import { save } from '../game/save.js';
 import { CLEANER, DOORS, GRANNY as SEAT, NOTICE_BOARDS, SOUTH, SPAWN, VANS, WET, door, facing } from './layout.js';
 import { box } from '../engine/physics.js';
@@ -37,12 +37,14 @@ const van = id => VANS.find(v => v.id === id), driver = van('driver'), parked = 
     as it has been taken she says where to go. Nobody goes to the class without it (user, 25/12/2026): whoever walks past her to the door hears her call
     after him, sees her hold it out, and the door stays shut until he has it (lacks). She never leaves: she sits here and knits for as long as the game lasts, and she is in the other country too
     (docs/world.md, «Η γιαγιά που ξέρει»). Whoever comes back from there hears how that can be, then a word for each thing he has got going again,
-    and then how he gets back there, or that the road does not go on yet (src/courses/k25/sofar.js). What she knits has a stripe for every region that is done. When the lecture is over it is finished: she gives it to him as she gave him the bag,
+    and then how he gets back there, that the road goes on now, or that it does not yet (src/courses/k25/sofar.js). What she knits has a stripe for every region that is done. When the lecture is over it is finished: she gives it to him as she gave him the bag,
     and after the exam she hears how it went (docs/world.md, «Το τέλος», docs/places/hall.md, 7).
     needles: createNeedles() of src/player/scarf.js, or nothing in the tests.
     → { start(), update(dt), spot, lacks: he may not go in yet, call(): she calls after him, asks: { want, why } of the goal of the moment } */
 const FAR = 6.5, PAUSE = 1;   /* metres. Whoever has gone this far is not listening any more. Seconds after her last line until she answers again: the E that closed it does not start it anew */
 const K = () => save.course(K25.id);
+/** What has opened in a course since he was last there, in one sentence, or null. For the start screen, which would else say what he was about to do then. */
+export const news = course => course === K25.id ? ofRoad(K()) : null;
 /** How far the story is: the sun has set in the other country, he has answered at the board, he has passed the exam and come out. */
 const over = () => !!(K().awards.sunset || K().places.k25?.end), answered = () => !!K().places.k25?.answered, passed = () => !!(K().awards.passed || K().places['k25/hall']?.ended);
 function grannyOf(game, granny, needles = null) {
@@ -105,6 +107,7 @@ function grannyOf(game, granny, needles = null) {
       const news = Object.keys(GRANNY.did).find(id => lit()[id] && !mem.heard?.[id]);
       if (!mem.woke) return tell('woke', GRANNY.woke[mem.sent ? 'told' : 'new'], () => { mem.woke = true; game.keep(); });
       if (news) return tell('news', [GRANNY.did[news]], () => { mem.heard = { ...mem.heard, [news]: true }; game.keep(); });
+      const road = !mem.opened && opened(K()); if (road) return tell('opened', [road], () => { mem.opened = true; game.keep(); });   /* the last time he was here it did not */
       return tell('back', [through(K()) ? SOFAR.granny : GRANNY.back]);
     }
     const n = mem.talks ?? 0;
@@ -123,7 +126,7 @@ function grannyOf(game, granny, needles = null) {
         if (answered()) return;   /* nothing is left to knit */
       } else {
         const now = hasBag() ? 'door' : mem.told ? 'bag' : 'talk';
-        if (ended(K())) goal(SOFAR.goal, SOFAR); else goal(goals[now], { ...TO[now], ...GRANNY.wants[now !== 'door' || !been() ? now : through(K()) ? 'awake' : 'again'] });
+        if (ended(K())) goal(SOFAR.goal, SOFAR); else goal(goals[now], { ...TO[now], ...now !== 'door' || !been() ? GRANNY.wants[now] : through(K()) ? { ...GRANNY.wants.awake, ...awake(K()) } : { ...GRANNY.wants.again, ...asleep(K()) } });
       }
       /* Two needles, never quite in time. They stop while she talks, and while she holds the bag out. */
       if ((stitch -= dt) <= 0) { stitch = .55 + Math.random() * .9; if (!game.ui.saying && !granny.busy) game.sound('needles', { x: at.x, z: at.z, far: 5 }); }

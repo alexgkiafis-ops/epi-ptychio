@@ -11,10 +11,16 @@
        y          how high the ground is             yours   { start: true, finals: true }: these begin empty, because the player sets them
        post       { x, z, face, tall } the post with ΝΑΙ and ΟΧΙ, and under its two lamps the board for floor.sign(). machine.post will do too.
                   asks: the question it answers, on a board over the lamps, for good. tilt: radians that all of it leans back, where one looks down on it
+                  wide: the lamps side by side, and with tall: 1 half as high as otherwise: all of it is in a picture that comes near (machine.near of plan.js)
                   Not told: beside the picture, on its left above, looking at whoever reads the floor. null: there is none
+                  machine.down: [ids] discs that are not there yet, only their places, dull hollows in the ground: see «Discs that are found» below
+       says       other words for what E does: lay({ from, letter, to, name, fresh }) and mark({ what: 'start' | 'final', id, name, there }) → { verb, title }, or null for the usual
+                  ones. SENTENCES has those of the plain: «Βάλε το σε καινούργιο κύκλο», «Κάνε τον διπλό»
+       also       [floor…] others that are read together with this one: all of them are in its picture, see floor.alone()
        see        [{ x, z }…] what else belongs into floor.frame: the lever that tries it, the bar it opens. poles: no longer used
        silent     true: it makes no sound. Otherwise it plays what belongs to it, by the names of coast/sounds.js: a b disc roll stuck unplug reel lay-…
                   lift back mark unmark blame flip shine yes no. Not the hum of the wires, which is the place's
+       opens      (arrow) => false: this arrow does not take him now. Its plate rattles, he is set back on the disc he comes from, nothing is read, and on.refused(arrow) is told
        on         what the player did, each may be left out. An arrow is always { from, letter, to }:
                   ready(id)  he stands where the word begins    press(arrow)  he treads on the right plate, it goes down
                   back(arrow)  he went back to the disc he came from, the plate comes up again and nothing is read
@@ -51,8 +57,9 @@
                                     led: the arrow that is taking him now
 
    Building
-     floor.may({ arrows, centre })  what E does now. arrows: true, sockets answer, or [[from, letter]…], only these do, wherever he stands. centre: 'start' or 'final', the middle of a disc puts > or the second ring there, and
-                                    takes it away again. null: nothing. In the beginning: { arrows: true, centre: null }
+     floor.may({ arrows, centre, to })  what E does now. arrows: true, sockets answer, or [[from, letter]…], only these do, wherever he stands. centre: 'start' or 'final', the middle of a disc puts > or the second ring there,
+                                    and takes it away again. to: [ids], only these discs answer, for what he holds and for the ring. null: nothing. In the beginning: { arrows: true, centre: null }
+                                    Where he finds the discs (machine.finds) one arrow is asked for at a time, and all of its disc gives it, as all of a disc takes one
      An arrow that is missing is a tile with its letter at the rim of its disc, with a dashed piece and «?». E beside it takes its end, E anywhere on a
      disc lays it there, and then the tile is gone: the arrow lies there with its plate, as on paper. E on that plate lifts it again.
      floor.held                     null or { from, letter }: the end he has in his beak. Spots of the place itself want when: () => !floor.held, so that E only lays it. floor.over: the disc he stands on, or null
@@ -63,6 +70,19 @@
      floor.start  floor.finals  floor.blamed                     as they are now
      floor.machine                  { alphabet, states: [ids], start, finals, moves } as it lies there now, for src/theory/automata.js
      floor.text()  floor.load(text) the player's pieces as one text, and back again, at once. What is broken or empty loads as nothing
+
+   Discs that are found (machine.down)
+     Whoever has an arrow in his beak may lay it on such a place too: the disc comes up under it. One movement, one sound, and one on.lay({ from, letter, to, fresh: true })
+     words        an option: (id, { from, letter }) => what the disc is called that has just come up there. Its plate comes with it, its sockets as soon as an arrow may be
+                                    taken again: until then the one that led to it is alone there
+     floor.down                     [ids] the empty places that are open now. One that an arrow runs across is closed as long as it lies there: it is not among them, and not to be seen
+     floor.there(id)                is this disc up?          floor.raise(id, name)  it comes up without an arrow
+     floor.sink(id)                 it goes down again, and with it every arrow that touches it → [[from, letter]…] those that led to it: they are missing again
+     floor.show({ dents: false })   the places that are left are closed: nothing is missing any more
+     floor.lower(yes)               what somebody writes under the discs (machine.below of plan.js) belongs into the picture now
+     floor.alone(yes)               on a screen that is held upright only this one is in the picture from now on, and not those of `also`
+     floor.wire([[from, letter, to | null]…], { carry: [[from, to], [from, to]] })   arrows of the machine itself lie like this from now on (counter.js). carry: this arrow is taken up
+                                    and set down as that one
 
    The lantern
      floor.lamp(id | null)          it stands there at once, or it is gone. floor.lit: where it is. It never stands in him: where he is on its disc, it stands beside
@@ -84,6 +104,7 @@
      floor.wake(true | false | null)  false: it lies there dull, and one only sees that something is there. true: its brass shines. null, as in the
                                     beginning: by itself, awake while he is on it or beside it, or its lantern is */
 import { circle, turned } from '../../../engine/physics.js';
+import { createSeats, createTip, createView } from './floor-share.js';
 import { createHands } from './hands.js';
 import { TAG, TILE, TINT, createLook } from './look.js';
 import { RISE, createPlan } from './plan.js';
@@ -91,22 +112,36 @@ import { RISE, createPlan } from './plan.js';
 const SPEED = 7.5, ASIDE = 4.5;   /* the lantern, metres a second: along an arrow, and out of his way */
 const HOP = 7.5, ON = .068;   /* the pigeon along an arrow, metres a second · how high a plate is under a foot */
 
-export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = {}, silent = false } = {}) {
-  const plan = createPlan(machine, { y, post: post === undefined ? machine.post : post, see }), look = createLook(game, plan), { r, states, alphabet } = plan;
-  const name = id => plan.state(id)?.name ?? id, key = (from, letter) => `${from} ${letter}`, same = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
+/** For says: what becomes of the arrow or of the circle, said in a whole sentence (the plain). On a phone on its side only the verb is seen, over the right thumb, so
+    there it says the same in two words. */
+const low = () => globalThis.document?.getElementById?.('ui')?.dataset?.hands === 'touch' && globalThis.innerWidth > globalThis.innerHeight;
+export const SENTENCES = {
+  lay: ({ from, letter, to, fresh, name }) => low() ? { verb: fresh ? 'Νέος κύκλος' : from === to ? 'Ίδιος κύκλος' : 'Βάλε το εδώ', title: '' }
+    : { verb: fresh ? 'Βάλε το σε καινούργιο κύκλο' : from === to ? 'Βάλε το στον ίδιο κύκλο' : 'Βάλε το σε αυτόν τον κύκλο', title: fresh ? `Βέλος ${letter}` : `Βέλος ${letter} · ${name}` },
+  mark: ({ what, name, there }) => what === 'final' ? { verb: there ? 'Κάνε τον μονό' : 'Κάνε τον διπλό', title: `Κύκλος ${name}` } : null,
+  away: ({ name }) => ({ verb: low() ? 'Βγάλ’ τον' : 'Βγάλε τον κύκλο', title: name }), begin: () => ({ verb: low() ? 'Νέος κύκλος' : 'Βάλε καινούργιο κύκλο', title: 'με το >' })
+};
+
+export function createFloor(game, machine, { y = 0, yours = {}, post, see, also = [], words = null, says = {}, opens = null, on = {}, silent = false } = {}) {
+  const plan = createPlan(machine, { y, post: post === undefined ? machine.post : post, see, also: also.map(f => f.plan) }), look = createLook(game, plan), { r, states, alphabet } = plan;
+  const called = new Map(states.map(q => [q.id, q.name ?? q.id])), name = id => called.get(id) ?? id, key = (from, letter) => `${from} ${letter}`, same = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
   const spot3 = (p, up) => { const w = plan.world(p.x, p.y); return { x: w.x, y: y + up, z: w.z }; };
   const tell = (what, ...a) => on[what]?.(...a), noise = (what, at, o) => { if (!silent) game.sound?.(what, { ...at && { x: at.x, z: at.z }, ...o }); };
   const later = [], after = secs => new Promise(done => later.push({ secs, done }));   /* seconds of the game, not of the clock on the wall */
 
   /* What is to be seen. The rest follows from what lies there and from what the player does. */
-  const shown = { discs: true, names: true, rails: true, sockets: true, start: true, finals: true, plates: 'letter', post: true }, sides = new Map();
-  let dims = new Set(), hint = null, blamed = null, lamp = null, far = 0, near = null, hero = { x: 0, z: 0 }, drawn = '', still = true, unrolled = 0, led = null, wake = null, trodden = null;
+  const shown = { discs: true, names: true, rails: true, sockets: true, start: true, finals: true, plates: 'letter', post: true, dents: true }, sides = new Map();
+  let dims = new Set(), hint = null, blamed = null, lamp = null, far = 0, near = null, hero = { x: 0, z: 0 }, drawn = '', still = true, led = null, wake = null, trodden = null;
 
   /* ---------- Along an arrow: two hops, and the plate between them reads the letter. Nothing he presses meanwhile changes where he lands ---------- */
   function lead(arrow, from) {
     const h = game.hero, w = plan.rails(hands.moves).find(o => o.from === arrow.from && o.letters.includes(arrow.letter)), end = w && plan.land(arrow.from, arrow.to);
     if (!end) return void hands.lost(arrow);
     const hop = (p, up, arc) => { const to = spot3(p, up), d = Math.hypot(to.x - h.x, to.z - h.z); h.face(to.x, to.z); return h.fly(to, Math.max(.2, Math.min(.55, d / HOP)), { arc: arc + d * .06 }); };
+    if (from === 'back') {   /* it is shut: one hop back onto the disc */
+      const q = plan.state(arrow.from), p = plan.page(h.x, h.z), l = Math.hypot(p.x - q.x, p.y - q.y) || 1, k = r * .5 / l;
+      return void hop({ x: q.x + (p.x - q.x) * k, y: q.y + (p.y - q.y) * k }, RISE, .2).finally(() => hands.lost(arrow));
+    }
     led = { arrow, pts: w.pts, length: w.length };
     (async () => {
       if (from === 'foot') { if (!await hop(w.plates[arrow.letter], ON, .26)) return; hands.tread(arrow); await after(.1); }
@@ -122,10 +157,16 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
 
   /* ---------- What the hands do, as one sees and hears it ---------- */
   const at = (from, letter) => where({ socket: [from, letter] }) ?? where({ state: from });
-  const hands = createHands(machine, { plan, yours, lead: game.hero?.fly ? lead : null, on: {
-    changed() { drawn = ''; },
-    take(e) { if (same(blamed?.arrow, [e.from, e.letter])) blamed = null; unrolled = 0; noise(e.lifted ? 'lift' : 'unplug', at(e.from, e.letter)); tell('take', e); },
-    lay(e) { noise(`lay-${e.letter}`, where({ state: e.to })); const d = look.discs.get(e.to); if (d) d.wave = 0; tell('lay', e); },   /* the disc it has found answers */
+  const rattle = a => { const p = look.plates.get(key(a.from, a.letter)); if (p) p.shake = 1; noise('stuck'); };
+  const hands = createHands(machine, { plan, yours, opens, lead: game.hero?.fly ? lead : null, on: {
+    refused(e) { rattle(e); tell('refused', e); },
+    changed() { drawn = ''; if (lamp && !hands.there(lamp)) stand(null); },   /* its disc has gone down */
+    take(e) { if (same(blamed?.arrow, [e.from, e.letter])) blamed = null; noise(e.lifted ? 'lift' : 'unplug', at(e.from, e.letter)); tell('take', e); },
+    lay(e) {
+      noise(`lay-${e.letter}`, where({ state: e.to })); const d = look.discs.get(e.to);
+      if (e.fresh) { const w = words?.(e.to, { from: e.from, letter: e.letter }); if (w) title(e.to, w); d?.raise(); } else if (d) d.wave = 0;   /* the disc it has found answers */
+      tell('lay', e);
+    },
     drop(e) { noise('back', at(e.from, e.letter)); tell('drop', e); },
     start(id) { if (blamed?.start) blamed = null; noise(id ? 'mark' : 'unmark'); tell('start', id); },
     final(id, yes) { if (blamed?.final === id) blamed = null; noise(yes ? 'mark' : 'unmark'); tell('final', id, yes); },
@@ -134,7 +175,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
     back(e) { tell('back', e); },
     step(e) { tell('step', e); },
     end(e) { look.post.light = e.yes ? 'yes' : 'no'; noise(e.yes ? 'yes' : 'no', null, { delay: .45 }); tell('end', e); },
-    wrong(e) { const p = e.kind !== 'disc' && e.arrow && look.plates.get(key(e.arrow.from, e.arrow.letter)); if (p) p.shake = 1; noise('stuck'); tell('wrong', e); }
+    wrong(e) { if (e.kind !== 'disc' && e.arrow) rattle(e.arrow); else noise('stuck'); tell('wrong', e); }
   } });
 
   /* ---------- Where things are ---------- */
@@ -166,13 +207,17 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
   for (const [from, letter] of hands.mine) {
     spots.push({ id: `${machine.id ?? 'floor'}-${from}-${letter}`, get x() { return patch(from, letter).x; }, get z() { return patch(from, letter).z; }, y, get w() { return patch(from, letter).w; }, get d() { return patch(from, letter).w; }, reach: .85, verb: () => hands.to(from, letter) ? 'Σήκωσε' : 'Πιάσε', title: () => `Βέλος ${letter} · ${name(from)}`, when: () => open(from, letter), do: () => { hands.take(from, letter); } });
   }
+  const laying = to => hands.held && says.lay?.({ ...hands.held, to, name: name(to), fresh: !hands.there(to) });
+  /** The disc under his feet, if what he holds may be laid there.   The one arrow that is asked for, if it begins at this disc. */
+  const lands = () => hands.held && hands.over && hands.takes(hands.over) ? hands.over : null, due = id => { const a = hands.allowed.arrows; return machine.finds && Array.isArray(a) && a.length === 1 && a[0][0] === id && open(...a[0]) && !hands.to(...a[0]) ? a[0][1] : null; };
   /* The whole disc answers, wherever he stands on it and wherever he looks. */
   for (const q of states) {
     const w = plan.world(q.x, q.y);
-    spots.push({ id: `${machine.id ?? 'floor'}-${q.id}`, x: w.x, z: w.z, y, w: 2 * r, d: 2 * r, reach: .2, verb: 'Βάλε εδώ', title: () => `Βέλος ${hands.held?.letter ?? ''} · ${name(q.id)}`, when: () => hands.ready && hands.over === q.id, do: () => { hands.lay(q.id); } });
+    spots.push({ id: `${machine.id ?? 'floor'}-${q.id}`, x: w.x, z: w.z, y, w: 2 * r, d: 2 * r, reach: .2, verb: () => laying(q.id)?.verb ?? 'Βάλε εδώ', title: () => laying(q.id)?.title ?? `Βέλος ${hands.held?.letter ?? ''} · ${name(q.id)}`, when: () => hands.ready && lands() === q.id, do: () => { hands.lay(q.id); } });
+    if (machine.finds) spots.push({ id: `${machine.id ?? 'floor'}-${q.id}-take`, x: w.x, z: w.z, y, w: 2 * r, d: 2 * r, reach: .2, verb: 'Πιάσε', title: () => `Βέλος ${due(q.id) ?? ''} · ${name(q.id)}`, when: () => hands.over === q.id && !!due(q.id), do: () => { hands.take(q.id, due(q.id)); } });
     for (const what of ['start', 'final']) if (yours[what === 'start' ? 'start' : 'finals']) {
-      const there = () => what === 'start' ? hands.start === q.id : hands.finals.includes(q.id);
-      spots.push({ id: `${machine.id ?? 'floor'}-${q.id}-${what}`, x: w.x, z: w.z, y, w: 2 * r, d: 2 * r, reach: .2, verb: () => there() ? 'Βγάλε' : 'Βάλε', title: () => `${what === 'start' ? 'Αρχική >' : 'Διπλός κύκλος'} · ${name(q.id)}`, when: () => hands.allowed.centre === what && !hands.held && shown.discs && hands.over === q.id && !beside(), do: () => { hands.put(what, q.id); } });
+      const there = () => what === 'start' ? hands.start === q.id : hands.finals.includes(q.id), put = () => says.mark?.({ what, id: q.id, name: name(q.id), there: there() });
+      spots.push({ id: `${machine.id ?? 'floor'}-${q.id}-${what}`, x: w.x, z: w.z, y, w: 2 * r, d: 2 * r, reach: .2, verb: () => put()?.verb ?? (there() ? 'Βγάλε' : 'Βάλε'), title: () => put()?.title ?? `${what === 'start' ? 'Αρχική >' : 'Διπλός κύκλος'} · ${name(q.id)}`, when: () => hands.allowed.centre === what && !hands.held && hands.takes(q.id) && shown.discs && hands.over === q.id && !beside(), do: () => { hands.put(what, q.id); } });
     }
   }
 
@@ -189,9 +234,9 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
       if (w) return { ...plan.world(w.x, w.y), spots: [] };
     }
     const q = states.find(q => near(q, r + .35) || (b => b && Math.abs(b.x - p.x) < b.w / 2 && Math.abs(b.y - p.y) < b.h / 2)(plan.label(q.id)));
-    if (!q) return null;
+    if (!q || !hands.there(q.id) && !hands.held) return null;   /* an empty place means something only to whoever has an arrow, or to the place itself */
     const d = Math.hypot(p.x - q.x, p.y - q.y), k = Math.min(1, r * .55 / (d || 1));
-    return { ...plan.world(q.x + (p.x - q.x) * k, q.y + (p.y - q.y) * k), spots: [of(q.id), of(q.id, 'start'), of(q.id, 'final')].filter(Boolean) };
+    return { ...plan.world(q.x + (p.x - q.x) * k, q.y + (p.y - q.y) * k), spots: [of(q.id), of(q.id, 'take'), of(q.id, 'start'), of(q.id, 'final')].filter(Boolean) };
   }
   const c0 = plan.world(plan.box.x, plan.box.y);
   for (const s of spots) s.floor = true;
@@ -200,22 +245,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
   /* ---------- The lantern ---------- */
   let going = null, chair = null;   /* going: { pts, s, long, done } or { rest, done }. chair: where on its disc it stands, on the page */
   function stand(id, at = null) { going?.done(); going = null; lamp = plan.state(id) ? id : null; look.lantern.moving = false; look.lantern.on = !!lamp; chair = lamp ? at ?? seat(lamp) : null; if (chair) { look.lantern.x = chair.x; look.lantern.z = chair.y; } }
-  /** Its place on a disc: behind the middle, as on paper. If he is on it, the place that is furthest from him for the eye, which looks down on the floor from the front: he is so tall that
-      on the page he reaches BACK upwards, and it reaches FRONT, and his beak goes further to one side than his wings (WING, BEAK). Never on the tile of an arrow that is not
-      laid yet. now: where it stands already, and stays while that is free. */
-  const WING = .78, BEAK = .32, BACK = 1.45, FRONT = 1.1, ROUND = Array.from({ length: 16 }, (_, i) => [Math.sin(i * Math.PI / 8), -Math.cos(i * Math.PI / 8)]);
-  function seat(id, now = null) {
-    const q = plan.state(id), home = plan.seat(id), p = plan.page(hero.x, hero.z);
-    if (Math.hypot(p.x - q.x, p.y - q.y) > r + .3) return now ?? home;
-    const looks = plan.page(hero.x + Math.sin(hero.yaw ?? 0), hero.z + Math.cos(hero.yaw ?? 0)).x - p.x, tiles = hands.missing.filter(([from]) => from === id).map(([, l]) => plan.socket(id, l));
-    const free = c => {
-      if (tiles.some(t => Math.max(Math.abs(t.x - c.x), Math.abs(t.y - c.y)) < .7)) return 0;
-      const dx = c.x - p.x, dy = c.y - p.y;
-      return Math.min(1.8, Math.max(Math.abs(dx) / (WING + BEAK * Math.max(0, looks * Math.sign(dx))), dy < 0 ? -dy / BACK : dy / FRONT));
-    }, from = now ?? home;
-    if (free(from) >= 1) return from;
-    return ROUND.map(([x, y]) => ({ x: q.x + x * r * .66, y: q.y + y * r * .66 })).map(c => ({ c, n: free(c) - .05 * Math.hypot(c.x - from.x, c.y - from.y) })).reduce((a, b) => b.n > a.n ? b : a).c;
-  }
+  const seats = createSeats(plan), seat = (id, now = null) => seats(id, now, hero, hands.missing.filter(([from]) => from === id).map(([, l]) => plan.socket(id, l)));
   const rest = secs => new Promise(done => { going = { rest: secs, done }; });
   async function roll(letter, fast = false) {
     if (!lamp) return null;
@@ -253,25 +283,43 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
     return { word, at: lamp, yes, path, stuck: null };
   }
 
+  /** Arrows of the machine itself change. carry: [[from, to], [from, to]], the arrow that led there is taken up and lies here from now on, and one sees it go. */
+  let carried = null, landed = null;
+  function wire(list, { carry = null } = {}) {
+    const find = k => plan.rails(hands.moves).find(w => w.from === k[0] && w.to === k[1]), w = carry && find(carry[0]);
+    hands.wire(list);
+    const v = w && find(carry[1]); if (!v) return;
+    carried = v.key; drawn = ''; look.move(w, v, { done() { if (carried === v.key) carried = null; landed = v.key; drawn = ''; } });
+  }
+
   /* ---------- Every frame ---------- */
+  /* asks: the discs that show which of their arrows are missing. One that has just come up does not before he may take an arrow again: until then the one that led to it is alone there. */
+  const asks = new Set(states.map(q => q.id).filter(hands.there));
+  const offer = all => { for (const { id } of states) if (!hands.there(id)) asks.delete(id); else if (all || hands.allowed.arrows) asks.add(id); };
   function lie() {
-    const now = JSON.stringify([hands.moves, hands.held]);
+    const now = JSON.stringify([hands.moves, hands.held, hands.down]);
     if (now === drawn) return;
-    drawn = now; look.set(plan.rails(hands.moves), still);
-    for (const [from, letter] of hands.mine) { const s = look.socket(from, letter), held = hands.held?.from === from && hands.held.letter === letter; s.to = hands.to(from, letter); s.empty = !s.to && !held; grips.delete(key(from, letter)); grips.set(key(from, letter), where({ socket: [from, letter] })); }
+    drawn = now; look.set(plan.rails(hands.moves).filter(w => w.key !== carried), still, landed); landed = null;
+    for (const [from, letter] of hands.mine) { const s = look.socket(from, letter), held = hands.held?.from === from && hands.held.letter === letter; s.to = hands.to(from, letter); s.empty = !s.to && !held; s.there = hands.there(from); grips.delete(key(from, letter)); grips.set(key(from, letter), where({ socket: [from, letter] })); }
   }
   function dress(time) {
     const R = hands.reading, held = hands.held, focus = R?.ready && !(R.over && !R.free) ? R.at : null, blink = .5 + .5 * Math.sin(time * 6.5), pressed = R?.pressed ?? R?.led ?? (lit && { from: lit[0], letter: lit[1] });
     const feet = (hero.y ?? y) < y + RISE + .1 && !led ? hands.over : null;
     if (feet !== trodden) { trodden = feet; if (feet) noise('disc', where({ state: feet }), R ? {} : { gain: .5 }); }
     const soft = (from, letter) => dims.has(key(from, letter)), touch = held || !hands.allowed.arrows ? null : hands.mine.find(([p, l]) => { const g = grip(p, l); return hands.to(p, l) && allows(p, l) && Math.hypot(g.x - hero.x, g.z - hero.z) < .9; }) ?? null;
+    for (const d of look.dents.values()) {
+      const there = !hands.there(d.id);
+      d.on = shown.discs && shown.dents && there && hands.open(d.id);
+      d.much = !there ? 0 : hint?.state === d.id ? .4 + .6 * blink : lands() === d.id ? 1 : held && hands.allowed.arrows && hands.takes(d.id) ? .42 + .28 * blink : 0;
+    }
     for (const d of look.discs.values()) {
+      if (d.up !== hands.there(d.id)) d.up ? d.sink() : d.raise();
       d.on = shown.discs; d.named = shown.names; d.twice = shown.finals && hands.finals.includes(d.id); d.gold = blamed?.final === d.id ? TINT.bad : TINT.brass; d.trod = feet === d.id;
       let glow = null, much = 0;
       if (lamp === d.id || focus === d.id) { glow = TINT.hot; much = .62; }
       if (R?.over && R.at === d.id) { glow = hands.finals.includes(d.id) ? TINT.good : TINT.bad; much = .55; }
       if (R && !R.ready && R.at === d.id || R?.pressed?.to === d.id) { glow = TINT.hot; much = .25 + .5 * blink; }
-      if (held && hands.over === d.id) { glow = TINT.hot; much = .5 + .25 * blink; }
+      if (lands() === d.id) { glow = TINT.hot; much = .5 + .25 * blink; }
       if (hint?.state === d.id) { glow = TINT.hot; much = .25 + .55 * blink; }
       if (blamed?.state === d.id || blamed?.final === d.id) { glow = TINT.bad; much = .55 + .25 * blink; }
       if (glow) d.glow = glow;
@@ -298,62 +346,18 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
     }
     for (const s of look.sockets.values()) {
       const mine = held?.from === s.from && held.letter === s.letter, h = same(hint?.socket, [s.from, s.letter]), first = same(near, [s.from, s.letter]);
-      s.on = shown.sockets && shown.discs; s.lit = h || !held && (Array.isArray(hands.allowed.arrows) ? allows(s.from, s.letter) : first && hands.allowed.arrows) ? .72 + .28 * blink : .3;
+      s.on = shown.sockets && shown.discs && s.there && asks.has(s.from); s.lit = h || !held && (Array.isArray(hands.allowed.arrows) ? allows(s.from, s.letter) : first && hands.allowed.arrows) ? .72 + .28 * blink : .3;
       s.glow = same(blamed?.arrow, [s.from, s.letter]) ? '#ff6a50' : mine || h && blink > .5 || same(touch, [s.from, s.letter]) ? '#ffe98a' : null; s.dim = 0;
     }
     look.post.on = shown.post; look.awake = wake ?? (far < 2.5 || !!lamp || !!going);
   }
-  /** Is the picture of the moment the one of this floor? Then its middle is where the camera looks. */
-  const ours = c => { const e = c.matrixWorld.elements, { about: a, up } = plan.frame, dx = a.x - e[12], dy = y + up - e[13], dz = a.z - e[14], l = Math.hypot(dx, dy, dz) || 1; return -(e[8] * dx + e[9] * dy + e[10] * dz) / l > .9995; };
-  /* What the place has hung up at the top (game.panel): the question, the word that is read. Nothing of the machine lies behind it. Once it was there the
-     room is kept until he goes away, or the picture would move with every word. While it is still on its way to its place it does not count. In halves
-     of the screen, −1 to 1. */
-  let strip = null, asked = 0, hung = '';
-  function hangs() {
-    const b = globalThis.document?.querySelector('.panel.on')?.firstElementChild?.getBoundingClientRect(), W = globalThis.innerWidth, H = globalThis.innerHeight;
-    const was = hung; hung = b?.width && b.bottom < H / 2 ? `${b.left | 0} ${b.bottom | 0} ${b.width | 0}` : '';
-    if (!hung || hung !== was) return;
-    const wide = b.width > W * .3, k = v => Math.ceil(v * 50) / 50, now = { x0: wide ? -1 : -k(-(b.left / W * 2 - 1) + .04), x1: wide ? 1 : k(b.right / W * 2 - 1 + .04), y1: k(b.bottom / H * 2 - 1 + .02) };
-    strip = strip ? { x0: Math.min(strip.x0, now.x0), x1: Math.max(strip.x1, now.x1), y1: Math.max(strip.y1, now.y1) } : now;
-  }
-  /** On a phone on its side, and on a tablet: the band at the top where people talk, and the corners of the two thumbs, with what is pressed over the right one (play.css, «Over a
-      machine»). In halves of the screen, from where the stick and the button lie when nobody holds them. null: another screen */
-  let thumbs = null, shape = '';
-  function corners() {
-    const H = globalThis.innerHeight, W = globalThis.innerWidth, ui = globalThis.document?.getElementById?.('ui');
-    if (ui?.dataset?.hands !== 'touch' || W <= H) return null;
-    const box = q => ui.querySelector(q)?.getBoundingClientRect(), s = box('.stick:not(.held)'), j = box('.jump'), now = `${W} ${H}`, x = v => v / W * 2 - 1, y = v => v / H * 2 - 1;
-    if (s?.width && j?.width || now !== shape) { shape = now; const l = s?.width ? s.right : 170, t = s?.width ? s.top : H - 160, r = j?.width ? j.right + 12 : W - 34, u = j?.width ? j.top : H - 124; thumbs = { top: y(H <= 480 ? 110 : 190), left: { x: x(l + 6), y: y(t - 4) }, right: { x: x(r - 126), y: y(u - 112) } }; }
-    return thumbs;
-  }
-  const fitted = c => plan.fit(c.aspect, Math.tan(c.fov * Math.PI / 360), strip, corners());
-  /** From the socket to his beak. On a disc: how it would lie if he let go of it here. The end he holds is heavy: it comes after him on a spring,
-      swings past when he turns or stops, and settles. */
-  const tip = { on: false, x: 0, y: 0, vx: 0, vy: 0 };
-  function unroll(who, dt) {
-    const h = hands.held;
-    if (!h) { tip.on = false; return look.reel.set(null); }
-    const s = plan.socket(h.from, h.letter), q = plan.state(h.from), p = plan.page(who.x, who.z);
-    if (!tip.on) Object.assign(tip, { on: true, x: p.x, y: p.y, vx: 0, vy: 0 });
-    for (let left = Math.min(dt, .1); left > 0; left -= .02) { const t = Math.min(left, .02); tip.vx += ((p.x - tip.x) * 110 - tip.vx * 9) * t; tip.vy += ((p.y - tip.y) * 110 - tip.vy * 9) * t; tip.x += tip.vx * t; tip.y += tip.vy * t; }
-    if (hands.over) { const w = plan.way(h.from, hands.over); if (w) return look.reel.set(w.pts, true); }
-    const out = Math.hypot(s.x - q.x, s.y - q.y), d = Math.hypot(tip.x - s.x, tip.y - s.y), b = Math.min(.9, d * .3), cx = s.x + (s.x - q.x) / out * b, cy = s.y + (s.y - q.y) / out * b;
-    if (d < .5) return look.reel.set(null);
-    if (Math.floor(d / 1.2) > unrolled) noise('reel', who); unrolled = Math.floor(d / 1.2);
-    look.reel.set(Array.from({ length: 13 }, (_, i) => { const t = i / 12, u = 1 - t; return [u * u * s.x + 2 * u * t * cx + t * t * tip.x, u * u * s.y + 2 * u * t * cy + t * t * tip.y]; }));
-  }
+  const view = createView(game, plan), unroll = createTip(plan, look, noise);
   function update(dt, time, who = hero) {
     hero = who;
     const c = plan.world(plan.box.x, plan.box.y);
     far = Math.max(0, Math.hypot(who.x - c.x, who.z - c.z) - Math.max(plan.box.w, plan.box.h) / 2);
     hands.feel(who.x, who.z, dt);
-    /* The picture over it: for the screen as it is now, and with him if he walks out of it. */
-    const lens = game.view?.camera;
-    if (far > 9) strip = null;
-    if (lens && far < 14) {
-      if ((asked -= dt) < 0) { asked = .3; const was = ours(lens), f = plan.frame, { reach, pitch } = f, { x, y } = f.home; if (was) hangs(); fitted(lens); if (was && Math.abs(f.reach - reach) + Math.abs(f.pitch - pitch) + Math.hypot(f.home.x - x, f.home.y - y) > .15) game.frame?.(f, .6); }   /* a phone was turned, or something hangs over it now */
-      plan.follow(who.x, who.z, dt);
-    }
+    view.watch(dt, who, far);
     for (const o of later.splice(0)) if ((o.secs -= dt) > 0) later.push(o); else o.done();
     if (going?.pts) {
       const g = going;
@@ -367,7 +371,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
     /* He has stepped onto its disc, or walks about there: it makes room for him. */
     if (lamp && !going?.pts) { chair = seat(lamp, chair); const L = look.lantern, dx = chair.x - L.x, dy = chair.y - L.z, d = Math.hypot(dx, dy), by = Math.min(d, dt * ASIDE); L.moving = d > .02; if (d > 1e-6) { L.x += dx / d * by; L.z += dy / d * by; } }
     near = closest();
-    lie(); bed(); dress(time); unroll(who, dt); look.update(dt, time, far);
+    offer(); lie(); bed(); dress(time); unroll(hands.held, who, lands(), dt, hands.moves); look.update(dt, time, far);
     if (still) { still = false; look.now(); }
   }
   function closest() {
@@ -376,23 +380,25 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
     return best;
   }
 
-  const solids = states.map(q => { const w = plan.world(q.x, q.y); return circle(w.x, w.z, r, y, y + RISE, { cam: false, tag: 'disc' }); });
+  const tops = states.map(q => { const w = plan.world(q.x, q.y); return circle(w.x, w.z, r, y, hands.there(q.id) ? y + RISE : y, { cam: false, tag: 'disc' }); }), solids = [...tops];
   if (plan.post) { const w = plan.world(plan.post.x, plan.post.y); solids.push(circle(w.x, w.z, .22, y, y + plan.post.tall, { cam: false, tag: 'post' }));
-    /* and its board, 1.46 m wide, which leans back at the tolls */
-    const { face, tall, tilt = 0 } = plan.post, lean = Math.sin(tilt) * tall; solids.push(turned(w.x - Math.sin(face) * lean / 2, w.z - Math.cos(face) * lean / 2, 1.46, .3 + lean, face, y + Math.max(.3, tall - 1.5), y + tall, { cam: false, tag: 'post' })); }
+    /* and its board, which leans back at the tolls */
+    const { face, tall, tilt = 0 } = plan.post, lean = Math.sin(tilt) * tall; solids.push(turned(w.x - Math.sin(face) * lean / 2, w.z - Math.cos(face) * lean / 2, plan.post.wide ? 2.98 : 1.46, .3 + lean, face, y + Math.max(.3, tall - 1.5), y + tall, { cam: false, tag: 'post' })); }
   /* Whatever stands a hand high is a step: the plates with the names, those of the arrows as high as they are under a foot, the tiles of the sockets. Otherwise
      he stands in them up to his laces, and his shadow lies under them. They come and go and give way to an arrow, and so do the steps. */
   const steps = new Map(states.flatMap(q => [q.id, ...alphabet.flatMap(l => [key(q.id, l), `socket ${key(q.id, l)}`])]).map(k => [k, turned(0, 0, 1, 1, 0, y, y, { cam: false, tag: 'plate' })])); let bedded = '';
   solids.push(...steps.values());
   function bed() {
-    const now = `${drawn} ${JSON.stringify(shown)} ${[...sides]}`; if (now === bedded) return; bedded = now;
+    const now = `${drawn} ${JSON.stringify(shown)} ${[...sides]} ${[...asks]}`; if (now === bedded) return; bedded = now;
+    states.forEach((q, i) => { tops[i].y1 = hands.there(q.id) ? y + RISE : y; });
     const there = new Map(), list = plan.rails(hands.moves), { size } = plan, put = (k, { x, y: v }, w, h, high) => { const p = plan.world(x, v), s = turned(p.x, p.z, w, h, plan.face - Math.PI, y, y + high); there.set(k, s); };
-    if (shown.discs && shown.names) for (const [id, b] of plan.tags(list)) put(id, b, b.w, b.h, TAG);
+    if (shown.discs && shown.names) for (const [id, b] of plan.tags(list)) if (hands.there(id)) put(id, b, b.w, b.h, TAG);
     if (shown.discs && shown.rails) for (const w of list) for (const l of w.letters) if ((sides.get(key(w.from, l)) ?? shown.plates) !== 'none') put(key(w.from, l), w.plates[l], size.plate, size.plate, ON);
-    if (shown.discs && shown.sockets) for (const [from, l] of hands.mine) if (!hands.to(from, l) && plan.socket(from, l)) put(`socket ${key(from, l)}`, plan.socket(from, l), size.socket, size.socket, TILE);
+    if (shown.discs && shown.sockets) for (const [from, l] of hands.mine) if (!hands.to(from, l) && asks.has(from) && plan.socket(from, l)) put(`socket ${key(from, l)}`, plan.socket(from, l), size.socket, size.socket, TILE);
     for (const [k, s] of steps) if (there.has(k)) Object.assign(s, there.get(k)); else s.y1 = y;
     if (game.place?.world) game.place.world.grid = null;
   }
+  function title(id, words) { called.set(id, words); const d = look.discs.get(id); if (d && d.words !== words) { d.words = words; d.paint(); } }
   /* pins: the board beside its lamps, as soon as the first word hangs there */
   const pins = [];
   if (plan.post) { const { face } = plan.post, w = plan.world(plan.post.x, plan.post.y); for (const d of [.95, 1.5, 2.05]) pins.push(circle(w.x + Math.cos(face) * d, w.z - Math.sin(face) * d, .24, -1e6, -1e6, { cam: false, tag: 'post' })); solids.push(...pins); }
@@ -406,7 +412,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
     shine(from, letter) { for (const w of look.rails.values()) if (w.from === from && w.letters.includes(letter)) { w.shine = -1; noise('shine', where({ plate: [from, letter] })); } return me; },
     hint(o) { hint = o ?? null; return me; },
     blame(o) { if (o && JSON.stringify(o) !== JSON.stringify(blamed)) noise('blame', o.arrow ? at(...o.arrow) : where({ state: o.state ?? o.final ?? o.start })); blamed = o ?? null; return me; },
-    name(id, words) { const d = look.discs.get(id); if (d && d.words !== words) { d.words = words; d.paint(); } return me; },
+    name(id, words) { title(id, words); return me; }, words: name,
     sand(k) { look.sand(k); return me; },
     light(what) { look.post.light = what ?? null; return me; },
     sign(text) { look.post.sign(text ?? null); return me; }, hang(word) { look.post.hang(word); for (const s of pins) { s.y0 = y + plan.post.tall - 1.4; s.y1 = y + plan.post.tall; } return me; },
@@ -416,7 +422,9 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
     end: () => hands.end(), rest() { hands.rest(); look.post.light = null; return me; }, get reading() { return hands.reading; },
     /* built */
     may(o) { hands.may(o); return me; }, take: hands.take, lay: hands.lay, drop: hands.drop, clear() { blamed = null; hands.clear(); return me; },
-    text: hands.text, load(t) { blamed = null; hands.load(t); still = true; return me; },
+    lower(yes) { view.wants(() => plan.lower(yes)); return me; }, alone(yes) { view.wants(() => plan.alone(yes)); return me; }, raise(id, words) { if (words) title(id, words); hands.raise(id); return me; }, sink: id => hands.sink(id), there: hands.there, get down() { return hands.down.filter(hands.open); }, wire(list, o) { wire(list, o); return me; },
+    text: () => machine.down ? JSON.stringify({ ...JSON.parse(hands.text()), names: Object.fromEntries(machine.down.filter(hands.there).map(id => [id, name(id)])) }) : hands.text(),
+    load(t) { blamed = null; hands.load(t); if (machine.down) { let n = null; try { n = JSON.parse(t).names; } catch { /* a text that was cut off is no text */ } for (const id of machine.down) if (hands.there(id) && typeof n?.[id] === 'string') title(id, n[id]); } offer(true); still = true; return me; },
     put: hands.put, get held() { return hands.held; }, get over() { return hands.over; }, get missing() { return hands.missing; }, get machine() { return hands.machine; }, get start() { return hands.start; }, get finals() { return hands.finals; }, near: closest,
     /* the lantern */
     lamp(id) { stand(id); return me; }, get lit() { return lamp; }, roll: letter => roll(letter), run,
@@ -426,7 +434,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
     /* where */
     where, inside: plan.inside, drawing: plan.drawing,
     /* The picture stands still over the machine while he walks on it: all of it is in the picture, and he is, wherever he stands. He can still turn it. */
-    get frame() { const c = game.view?.camera; return c ? fitted(c) : plan.frame; }
+    get frame() { return view.frame; }
   };
   return me;
 }

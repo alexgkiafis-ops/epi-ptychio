@@ -272,13 +272,15 @@ export function createUI(root, on) {
   let over = false;   /* over a machine */
   const goal = createGoal($('.goal'), $('.aim'), { live: news, sound: n => on.sound(n), pad, covered: (...b) => covered(...b), room: () => root.hasAttribute('data-exam') ? 'exam' : talked() || asker.asking ? 'talk' : shownPanel ? 'panel' : over ? 'machine' : true });
   /* Every box that lies on the picture now. Where one of them is, no arrow is drawn. Read from the page a few times a second, as they come and go: some move for a moment. */
-  let boxes = [], mouth = null, since0 = -1e9;
-  /** Is a box there? The mark of who talks is one for the arrow of the goal, so that the two never lie on each other over the same head, but not for itself. */
+  let boxes = [], mouth = null, slip = null, since0 = -1e9;
+  /** What is drawn of a panel: its rows are frames that nobody sees, and larger than what lies in them (pieces.js, row). */
+  const pieces = el => !el ? [] : el.classList?.contains('pieces') ? [...el.children].flatMap(pieces) : [el];
+  /** Is a box there? The mark of who talks is one for the arrow of the goal, so that the two never lie on each other over the same head, but not for itself. 'slip': nothing but the slips, on which the arrow of the goal may stand (goal.js). */
   const covered = (l, t, r, b, own = false) => {
     const now = performance.now();
-    if (now - since0 > 120) { since0 = now; boxes = [row, room.open && card, shownPanel, speech.saying && talk, asker.asking && $('.ask'), thumb, leap, $('.halt'), $('.log'), $('.tomekey'), sign, flock, told, prompt.classList.contains('on') && prompt, hand.firstChild, skip.classList.contains('on') && skip, $('.toasts')].filter(Boolean).map(e => e.getBoundingClientRect()).filter(o => o.width && o.height); mouth = voice.mark ? $('.voice i').getBoundingClientRect() : null; }
+    if (now - since0 > 120) { since0 = now; boxes = [row, room.open && card, ...pieces(shownPanel), speech.saying && talk, asker.asking && $('.ask'), thumb, leap, $('.halt'), $('.log'), $('.tomekey'), sign, flock, told, prompt.classList.contains('on') && prompt, hand.firstChild, skip.classList.contains('on') && skip].filter(Boolean).map(e => e.getBoundingClientRect()).filter(o => o.width && o.height); slip = $('.toasts').getBoundingClientRect(); mouth = voice.mark ? $('.voice i').getBoundingClientRect() : null; }
     const on = o => l < o.right && r > o.left && t < o.bottom && b > o.top;
-    return boxes.some(on) || !own && !!mouth && on(mouth);
+    return boxes.some(on) || !own && !!mouth && on(mouth) || slip.height > 0 && on(slip) && 'slip';
   };
   /* On a computer what is said stands at the bottom, where nothing happens. Seen from far above, the pigeon may be right there, small, on the circle
      that is being talked about: then the box goes into the lower right corner, or to the top if he is there, and stays until the
@@ -367,20 +369,22 @@ export function createUI(root, on) {
 
   /* No row is cut through by the lower edge: whatever does not fit whole lies under a strip that says that it goes on, and leads there. */
   const folds = [pause, keep].map(box => {
-    const deep = box.querySelector('.deep'), strip = deep.firstChild, rows = () => [...box.children].flatMap(e => e.matches('.here, .wears') ? [...e.children] : e === deep ? [] : [e]);
+    const deep = box.querySelector('.deep'), strip = deep.firstChild, rows = () => [...box.children].flatMap(e => e.matches('.here, .docs, .wears') ? [...e.children] : e === deep ? [] : [e]);
+    let next = null;   /* the first that lies under the strip: there it leads. Going on by so much of the page instead, it jumped over the papers where the page is low */
     const fold = () => {
       const more = box.scrollHeight - box.clientHeight - box.scrollTop > 6;
       if (more !== deep.classList.contains('on')) deep.classList.toggle('on', more);
       if (!more) return;
       const { top, bottom } = box.getBoundingClientRect();
       let edge = bottom - Math.max(LEAST, 2.6 * parseFloat(getComputedStyle(document.documentElement).fontSize));
-      for (const r of rows()) { const b = r.getBoundingClientRect(); const from = b.top - (r.matches('.docs') ? 12 : 0); if (b.height && from < edge && b.bottom > edge + 1 && from > top + 60) { edge = from; break; } }   /* the tape of the paper stands out of its row */
+      next = null;
+      for (const r of rows()) { const b = r.getBoundingClientRect(), from = b.top - (r.matches('.doc') ? 12 : 0); if (b.height && b.bottom > edge + 1 && from > top + 60) { edge = Math.min(edge, from); next = r.closest('.docs') ?? r; break; } }   /* the tape of the paper stands out of its row */
       strip.style.height = Math.round(bottom - edge) + 'px';
     };
     let due = 0;
     const soon = () => { due ||= requestAnimationFrame(() => { due = 0; fold(); }); };
     box.addEventListener('scroll', soon, { passive: true }); addEventListener('resize', soon);
-    strip.addEventListener('click', () => { on.sound('hover'); box.scrollBy({ top: box.clientHeight * .7, behavior: calm.matches ? 'auto' : 'smooth' }); });
+    strip.addEventListener('click', () => { on.sound('hover'); box.scrollBy({ top: next ? next.getBoundingClientRect().top - box.getBoundingClientRect().top : box.clientHeight * .7, behavior: calm.matches ? 'auto' : 'smooth' }); });
     return fold;
   });
   const fold = () => { for (const f of folds) f(); };
