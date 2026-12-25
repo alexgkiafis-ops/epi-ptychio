@@ -2,13 +2,14 @@
    prototype, with its markup, its measures and its numbers. Look: held.css. Its leaves are cut once and for all (leaves.js), so every page has the same number on every screen: two pages
    where there is room, one where there is not. It lies in a shadow root on one element in #ui: no rule of the game comes in and none of these goes out.
 
-     hold({ at, start, left, sound, shut }) → { ready, paper(), picture(), show(), hide(), go(at), close() }
+     hold({ at, start, left, sound, shut }) → { host, ready, paper(), picture(), show(), hide(), go(at), close() }
        at      where it opens: 'automata', 'automata#run/3' (keep.js), or '' for where he was: in the same visit the very page, as he left it, and else the page that was kept. Whoever
                has never read anything gets the title page. A chapter he was reading already opens at the very page too
        start   the chapter to which «Άρχισε το διάβασμα» leads him then, for what he has before him
        left    where he had been reading, when the game opens another chapter for him: «Πίσω» leads there
        sound(name)     'page' when a leaf turns, and what the exercises say of themselves        shut()   he wants to put it away: Esc, B, «Κλείσε», the back button of a phone. Nothing has
                        happened yet: whoever holds the book does the rest
+       host    its element in #ui
        ready   a promise: the pages are laid out, with their letters and everything that works on them. Broken when the chapter could not be downloaded
        paper() → { left, top, width, height, span, side } | null     where the paper lies in the window, in pixels of CSS. span: how many pages are seen. side: if it is one, 0 for the left
                        one of the book (odd) and 1 for the right one. null before it is ready
@@ -333,7 +334,7 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
   if (left && pageAt(left) && pages[pageAt(left)].c !== pages[begin || 1].c) historyStack.push({ n: pageAt(left), restore: before?.n === pageAt(left) ? before.restore : undefined });
   const ready = go(begin || 1, { quiet: true, restore: again?.restore }).then(() => document.fonts.ready).then(() => { laid = true; fit(); });
   return {
-    ready, show, hide, close, picture: () => picture.take(), go: at => go(pageAt(at) || 2, { remember: true, anchor: parse(at).spot ? '' : parse(at).at }),
+    host, ready, show, hide, close, picture: () => picture.take(), go: at => go(pageAt(at) || 2, { remember: true, anchor: parse(at).spot ? '' : parse(at).at }),
     paper() { if (!laid || gone) return null; const r = spread.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height, span: pageSize(), side: single.matches ? 1 - current % 2 : 0 }; }
   };
 }

@@ -74,11 +74,23 @@ const sleep = ms => new Promise(ok => setTimeout(ok, ms));
 function guard(skip, films) {
   const button = films && Object.assign(document.createElement('button'), { type: 'button', className: 'lap-skip', textContent: 'Παράλειψη ›' }); let down = false;
   const key = e => { if (SKIPS.includes(e.code)) { e.preventDefault(); if (!e.repeat) skip(e); } if (e.key !== 'Tab') e.stopImmediatePropagation(); };
-  /* A finger opens the book when it lands (ui.js). What comes when it leaves again is no new press. */
-  const press = e => { e.stopPropagation(); if (e.type === 'pointerdown') down = true; else if (down) { e.preventDefault(); if (films) skip(e); } };
-  addEventListener('keydown', key, true); for (const t of ['pointerdown', 'click']) addEventListener(t, press, true);
+  /* A press is a finger that lands and leaves again: over the picture of the game no click follows it. The one that opened the book has landed before (ui.js), and its leaving is no
+     press. A click that does follow is for nobody: the pages may be there by then. */
+  const press = e => {
+    if (down || !/up|cancel/.test(e.type)) e.stopPropagation();   /* the little red book has to hear that the finger has left it */
+    if (e.type === 'pointerdown') down = true; else if (e.type === 'pointercancel') down = false;
+    else if (e.type === 'click') { e.preventDefault(); if (films && !e.detail) skip(e); }   /* no finger and no mouse: whoever has the screen read to him */
+    else if (down) { down = false; if (films) { swallow(); skip(e); } }
+  };
+  const TYPES = ['pointerdown', 'pointerup', 'pointercancel', 'click'];
+  addEventListener('keydown', key, true); for (const t of TYPES) addEventListener(t, press, true);
   if (button) ui().append(button);
-  return () => { removeEventListener('keydown', key, true); for (const t of ['pointerdown', 'click']) removeEventListener(t, press, true); if (button) { button.classList.add('done'); setTimeout(() => button.remove(), 320); } };
+  return () => { removeEventListener('keydown', key, true); for (const t of TYPES) removeEventListener(t, press, true); if (button) { button.classList.add('done'); setTimeout(() => button.remove(), 320); } };
+}
+/** The click that belongs to the press that has just ended, if one comes. */
+function swallow() {
+  const none = e => { e.stopPropagation(); e.preventDefault(); done(); }, done = () => { removeEventListener('click', none, true); removeEventListener('pointerdown', done, true); clearTimeout(clock); }, clock = setTimeout(done, 500);
+  addEventListener('click', none, true); addEventListener('pointerdown', done, true);
 }
 
 /** Out of the bag, over whatever is there. sit(o) → { sits, skip(), up(canvas) → Promise, paint?(canvas) } of game.read(): where he walks about. It is called at once, before anything is

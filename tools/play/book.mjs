@@ -26,7 +26,7 @@ export default async p => {
   const inert = await p.run(() => [...document.getElementById('ui').children].filter(e => e.inert).map(e => e.className));
 
   /* ---------- The same steps as in the prototype ---------- */
-  await p.run(() => { window.menus = 0; new MutationObserver(() => { if (document.getElementById('ui').dataset.screen === 'pause') window.menus++; }).observe(document.getElementById('ui'), { attributes: true }); });
+  await p.run(() => { window.menus = 0; new MutationObserver(() => { if (document.getElementById('ui').dataset.screen === 'menu') window.menus++; }).observe(document.getElementById('ui'), { attributes: true }); });
   await open(); ok('the first time it opens at its title', await nums() === at(1), await nums()); ok('and no menu came on the way', await p.run('menus') === 0);
   const r = await book(r => { const s = r.querySelector('#spread').getBoundingClientRect(), hidden = [...document.getElementById('ui').children].filter(e => e !== r.host && getComputedStyle(e).opacity !== '0' && e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).display !== 'none').map(e => e.className || e.id); return { rect: [s.left, s.top, s.width, s.height].map(v => +v.toFixed(2)), hidden, mode: game.mode }; });
   console.log(JSON.stringify(r)); ok('nothing else of the game lies on the picture, and it stands still', !r.hidden.length && r.mode === 'read', `${r.hidden} ${r.mode}`);
@@ -87,13 +87,14 @@ export default async p => {
     await p.key('Escape'); await away();
   }
   if (phone) await p.click('.tomekey'); else await p.key('KeyB'); await p.wait(.1); await p.click('.lap-skip'); await there(); ok('and so does «Παράλειψη ›»', (await state())?.nums === was.nums); await shut();
-
-  /* ---------- From the menu ---------- */
-  await p.run('game.pause?.()'); if (await p.run(`game.mode !== 'menu'`)) await p.key('Escape'); await p.wait(.5);
-  if (await p.run(`game.mode === 'menu'`)) { await p.click('.tome'); await p.until(`!!document.querySelector('.held.on')`, 20); await real(500); ok('from the menu it is there at once', await nums() === was.nums, await nums()); await p.shot('15-menu'); if (phone) await press('#exit'); else await p.key('Escape'); await p.wait(.4); await real(600); ok('and the menu is there again', await p.run(`game.mode === 'menu' && !document.querySelector('.held')`), await p.run(`game.mode + document.querySelectorAll('.held').length + JSON.stringify(document.getElementById('ui').dataset)`)); }
+  /* Anywhere on the picture, where a tap makes no click, and also over what will be a button of the book: the press that skips presses nothing on the page. */
+  for (const spot of [[.5, .3], [.5, .5]]) {
+    if (phone) await p.click('.tomekey'); else await p.key('KeyB'); await p.wait(.1); ok('he has just begun', await p.run(`document.getElementById('ui').dataset.lap === 'comes'`));
+    const w = await p.run('[innerWidth, innerHeight]'); await p.click([w[0] * spot[0], w[1] * spot[1]]); await p.wait(.1); await there(); now = await state(); ok('a press on the picture is at the pages at once, and presses nothing there', now?.nums === was.nums && !now.drawer, JSON.stringify(now));
+    if (phone) await press('#exit'); else await p.key('KeyB'); await p.click([w[0] * spot[0], w[1] * spot[1]]); await away(); ok('and on the way back at his feet', await p.run(`game.mode === 'play'`));
+  }
 
   /* ---------- One of grandma's manuals: a book of its own (src/ui/reader.js) ---------- */
-  if (await p.run(`game.mode === 'menu'`)) await p.run('game.resume?.()'); if (await p.run(`game.mode === 'menu'`)) await p.key('Escape'); await p.wait(.5);
-  await p.run(`import('/src/ui/books.js').then(m => { m.openBook(game, 'automaton'); return 0; })`); await p.until(`!!document.querySelector('.reader.on .page')`, 20); await real(500); await p.shot('16-manual');
+  await p.run(`import('/src/ui/books.js').then(m => { m.openBook(game, 'automaton'); return 0; })`); await p.until(`!!document.querySelector('.reader.on .page')`, 20); await real(500); await p.shot('15-manual');
   await p.click('.reader .shut'); await p.wait(.5); ok('a manual opens and shuts as before', await p.run(`game.mode === 'play' && !document.querySelector('.reader.on')`), await p.run('game.mode'));
 };
