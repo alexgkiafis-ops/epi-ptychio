@@ -2,7 +2,7 @@
    and what hides it, who may answer a question and when, and the two papers of the notebook. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { box, circle } from '../src/engine/physics.js';
 import { createAsk } from '../src/ui/ask.js';
@@ -219,6 +219,15 @@ test('in a label and in a slip, only its own box is styled: the spans of ⟨M⟩
   assert.ok(/\.label>span\{/.test(css) && /\.toast p>span\{/.test(css));
 });
 
+test('a letter of a word that has been read, and the one that is due, belong to whoever shows the word: no style sheet gives these two names a look of its own', () => {
+  /* The red button of the book on the start screen was called `read` too, and every letter that had been read became a red button. */
+  const dir = new URL('../src/', import.meta.url), files = ['ui', 'book'].flatMap(d => readdirSync(new URL(`${d}/`, dir)).filter(f => f.endsWith('.css')).map(f => `${d}/${f}`)); assert.ok(files.length > 6);
+  for (const f of files) {
+    const css = readFileSync(new URL(f, dir), 'utf8').replace(/\/\*[^]*?\*\//g, ''), all = [...css.matchAll(/([^{}@;]+)\{/g)].flatMap(m => m[1].split(/,(?![^(]*\))/)).map(s => s.replace(/:where\([^)]*\)|#ui|\[[^\]]*\]/g, '').trim());
+    assert.deepEqual(all.filter(s => /^(b|i|a|span)?\.(read|at)\b/.test(s)), [], f);
+  }
+});
+
 /* ---------- The goal ---------- */
 const PAD = { left: 40, right: 40, top: 80, bottom: 60 };
 test('the arrow of the goal stands on its point, and at the edge of the screen on the side one has to turn to', () => {
@@ -247,13 +256,17 @@ test('the arrow stands on the thing itself down to the last pixels of the pictur
 
 test('under a box there is no arrow: over the thing it is gone, and at the edge it stands beside the box, never off the screen', () => {
   const box = page(), words = box.appendChild(page()), pin = page(), camera = eye(); pin.firstChild = pin.appendChild(page()); box.querySelector = q => q === '.now p' ? words : null;
-  let boxes = []; const covered = (l, t, r, b) => boxes.some(o => l < o[2] && r > o[0] && t < o[3] && b > o[1]), goal = createGoal(box, pin, { pad: () => PAD, covered }), at = () => pin.style.transform.match(/-?\d+/g).slice(1, 3).map(Number);
+  let boxes = [], slips = []; const over = (all, l, t, r, b) => all.some(o => l < o[2] && r > o[0] && t < o[3] && b > o[1]), covered = (...at) => over(boxes, ...at) || over(slips, ...at) && 'slip', goal = createGoal(box, pin, { pad: () => PAD, covered }), at = () => pin.style.transform.match(/-?\d+/g).slice(1, 3).map(Number);
   goal.put('Πήγαινε στην πόρτα', { x: 0, y: 1.6, z: 0 }); goal.place(camera, 1280, 720, 0); assert.equal(goal.mark, 'seen');
   boxes = [[560, 300, 720, 350]]; goal.place(camera, 1280, 720, 0); assert.deepEqual([goal.mark, pin.classList.contains('off')], [null, true], 'what is said lies over it');
   boxes = []; goal.place(camera, 1280, 720, 0); assert.equal(goal.mark, 'seen', 'and it comes back');
   goal.put('Πήγαινε στην πόρτα', { x: 30, y: 1.6, z: 0 }); goal.place(camera, 1280, 720, 0); const [x, y] = at(); assert.deepEqual([goal.mark, x], ['edge', 1240]);
   boxes = [[1200, y - 60, 1280, y + 30]]; goal.place(camera, 1280, 720, 0); const [x2, y2] = at(); assert.ok(goal.mark === 'edge' && x2 === 1240 && !covered(x2 - 18, y2 - 18, x2 + 18, y2 + 18) && y2 !== y, `beside it: ${y} to ${y2}`);
   boxes = [[1200, 60, 1280, 720]]; goal.place(camera, 1280, 720, 0); assert.equal(goal.mark, null, 'no room on the screen: none');
+  /* A slip says that somebody woke up, and is gone after some seconds: meanwhile he still has to know where to go. */
+  boxes = []; slips = [[1200, y - 60, 1280, y + 30]]; goal.place(camera, 1280, 720, 0); assert.ok(goal.mark === 'edge' && at()[1] === y2, 'it moves out of its way, as from any box');
+  slips = [[1200, 60, 1280, 720]]; goal.place(camera, 1280, 720, 0); assert.deepEqual([goal.mark, at()[1]], ['edge', y], 'and where there is no room it stands on it'); boxes = [[1200, 60, 1280, 720]]; goal.place(camera, 1280, 720, 0); assert.equal(goal.mark, null);
+  boxes = []; slips = [[560, 300, 720, 350]]; goal.put('Πήγαινε στην πόρτα', { x: 0, y: 1.6, z: 0 }); goal.place(camera, 1280, 720, 0); assert.equal(goal.mark, 'seen', 'over the thing itself too');
 });
 
 test('a goal is one sentence: it moves and sounds when its words change, and only then', () => {

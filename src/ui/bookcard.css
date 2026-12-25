@@ -2,12 +2,13 @@
    in the notebook. It is the same thing everywhere, red cloth with a golden ring on it, as on the shelf (book.css) and on its own address (src/book/book.css). */
 
 /* ---------- On the start screen, beside «Συνέχισε» ---------- */
-#ui .read{--cloth:#c8322a;display:grid;justify-items:start;gap:.12rem;padding:.42rem 1.05rem .55rem 1.45rem;background:linear-gradient(90deg,#9f241d .55rem,transparent 0),var(--cloth);border:.125rem solid var(--ink);
+/* Only there: a letter of a word that has been read wears the same class (pieces.js, exam.js, the books), and is no red button. */
+#ui .starts .read{--cloth:#c8322a;display:grid;justify-items:start;gap:.12rem;padding:.42rem 1.05rem .55rem 1.45rem;background:linear-gradient(90deg,#9f241d .55rem,transparent 0),var(--cloth);border:.125rem solid var(--ink);
   color:var(--cream);text-align:left;text-decoration:none;pointer-events:auto;cursor:pointer}
-.read b{font-weight:600;font-size:1.05rem;line-height:1.15}
-.read small{color:#ffe3b8;font-size:.82rem;line-height:1.15}
-:where([data-hands=keys]) .read:is(:hover,:focus-visible){border-color:var(--yellow)}
-#ui[data-hands=touch] .read{min-height:48px;align-content:center}
+.starts .read b{font-weight:600;font-size:1.05rem;line-height:1.15}
+.starts .read small{color:#ffe3b8;font-size:.82rem;line-height:1.15}
+:where([data-hands=keys]) .starts .read:is(:hover,:focus-visible){border-color:var(--yellow)}
+#ui[data-hands=touch] .starts .read{min-height:48px;align-content:center}
 /* Three things in one row where there is room. Where there is not, the two small ones stand under the large one. */
 .starts{flex-wrap:wrap;row-gap:.9rem}
 

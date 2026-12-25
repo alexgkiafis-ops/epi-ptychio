@@ -9,8 +9,8 @@ import { pixels } from './keys.js';
 import { maths, plain } from './maths.js';
 
 const STAY = 3400, PER = 45;   /* ms on screen, and more for every letter */
-/* How many at once: the rest wait their turn. A phone on its side has room for two, side by side (play.css). */
-const low = matchMedia('(max-height: 480px)'), most = () => low.matches ? 2 : 3;
+/* How many at once: the rest wait their turn. A phone has room for two: on its side beside each other (play.css), and held upright three of them cover half of what he looks at. */
+const small = matchMedia('(max-height: 480px), (max-aspect-ratio: 1/1)'), most = () => small.matches ? 2 : 3;
 const PAINT = { k: '#1c1208', c: '#fff2cf', y: '#ffc42b', r: '#e23a24' };
 const KINDS = {
   note: { says: 'Γράφτηκε στο σκονάκι', pic: pixels(['......kk.', '.....kyyk', '....kyyyk', '...kyyyk.', '..kyyyk..', '.kcyyk...', '.kcck....', 'kkck.....', 'kkk......'], PAINT) },
