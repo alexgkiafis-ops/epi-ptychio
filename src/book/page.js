@@ -1,14 +1,15 @@
 /* The page of the book: the contents, one chapter at a time, the glossary, and the way between them. The same on its own address and laid over the picture of the game.
 
-     mount(root, { mode, at, sound, shut, scroller }) → { go(at), at() → 'dfa-design#memory', remove() }
+     mount(root, { mode, at, left, sound, shut, scroller }) → { go(at), at() → 'dfa-design#memory', remove() }
        mode      'page': root is the body and the address of the browser says where one is, /vivlio/dfa-design/#memory. What is already written in it (tools/book/vite.mjs) stays
                  'game': root is the sheet on the desk (index.js), the address does not change, and Esc or «Πίσω στο παιχνίδι» calls shut()
        at        'dfa-design#memory', 'dfa-design', 'lexiko#automato', 'ola' (everything, for paper), '' for the contents. In the game '' is where one was last
+       left      'proofs#cases': where he had been reading, when the game opens another chapter for him. A line on top leads back there
        scroller  what scrolls: the window if not told
 
    Keys: ← → the chapter before and after, / looks for a word, Esc shuts that again (and in the game the book). A finger pushes the chapter aside. What is read, solved and written: keep.js.
    A section counts as read when its end was on the screen and somebody stayed as long as it takes to read it fast. */
-import { CHAPTERS, fetchSoon, load, PLAN, words } from './library.js';
+import { CHAPTERS, fetchSoon, forget, load, PLAN, words } from './library.js';
 import { keep, theme } from './keep.js';
 import { lived, mine } from './lived.js';
 import { slug } from './names.js';
@@ -19,7 +20,7 @@ const HASTE = 9, IDLE = 60, SOON = 700;   /* words that nobody reads faster in a
 const OTHER = { lexiko: 'Λεξικό', ola: 'Όλο το βιβλίο' };
 const by = id => CHAPTERS.findIndex(c => c.id === id), parse = text => { const [id = '', at = ''] = String(text ?? '').replace(/^#/, '').split(/[#/]/); return { id, at: decodeURIComponent(at) }; };
 
-export function mount(root, { mode = 'page', at = '', sound = () => {}, shut = () => {}, scroller = null } = {}) {
+export function mount(root, { mode = 'page', at = '', left = '', sound = () => {}, shut = () => {}, scroller = null } = {}) {
   const game = mode === 'game', offs = [], $ = q => root.querySelector(q), $$ = q => [...root.querySelectorAll(q)], screen = scroller ?? window;
   const on = (el, type, fn, o) => { el.addEventListener(type, fn, o); offs.push(() => el.removeEventListener(type, fn, o)); };
   const top = () => scroller ? scroller.scrollTop : scrollY, tall = () => scroller ? scroller.clientHeight : innerHeight, whole = () => scroller ? scroller.scrollHeight : document.documentElement.scrollHeight;
@@ -59,7 +60,7 @@ export function mount(root, { mode = 'page', at = '', sound = () => {}, shut = (
       else if (!stands) write(chapterOf(got, CHAPTERS[i - 1], CHAPTERS[i + 1]), { id: c.id, part: c.part, chapter: nameOf(c), under: thumb(CHAPTERS[i - 1], CHAPTERS[i + 1]) });
       here = { ...want };
       if (!game) { document.title = want.id ? `${title(want.id)} · Το βιβλίο της Κ25` : 'Το βιβλίο της Κ25 · Θεωρία Υπολογισμού'; if (first) history.replaceState(history.state ?? {}, '', address(want)); }
-      if (c) { dress(c); live = await alive(c.id, got.pieces, mine); if (mine !== turn || gone) return; setTimeout(() => fetchSoon(CHAPTERS[i + 1]?.id), 1500); }
+      if (c) { dress(c); live = await alive(c.id, got.pieces, mine); if (mine !== turn || gone) return; setTimeout(() => { if (!gone) fetchSoon(CHAPTERS[i + 1]?.id); }, 1500); }
       if (want.id === 'ola') papers();
       if (y !== null) to(y); else if (want.at) show(want.at); else if (!first || game) to(0);
       if (!first) ($('main') ?? $('.chapter') ?? $('.whole-book'))?.setAttribute('tabindex', '-1');
@@ -205,9 +206,12 @@ export function mount(root, { mode = 'page', at = '', sound = () => {}, shut = (
   else if (theme()) root.dataset.theme = theme();
   offs.push(keep.on(why => { if (why === 'tab' || why === 'merge' || why === 'reset') { const c = CHAPTERS[by(here.id)]; if (c) dress(c); else if (here.id === '') go('', { push: false, y: top(), first: true }); } }));
   const begin = game ? parse(at || keep.at()) : now();
-  go(begin, { first: true, push: false, y: !game && history.state?.y ? history.state.y : null });
+  go(begin, { first: true, push: false, y: !game && history.state?.y ? history.state.y : null }).then(() => {
+    const { id, at: there } = parse(left), c = CHAPTERS[by(id)]; if (!c || gone || id === here.id || !$('.running')) return;
+    $('.running').insertAdjacentHTML('afterend', `<p class="left-off"><a href="#" data-go="${safe(id + (there ? `#${there}` : ''))}">Είχες μείνει στο ${c.number}: ${maths(c.short)}</a></p>`);
+  });
   return {
     go: at => go(at), at: () => `${here.id ?? ''}${here.at ? `#${here.at}` : ''}`,
-    remove() { gone = true; turn++; clearTimeout(later); live?.remove(); for (const off of offs) off(); root.replaceChildren(); }
+    remove() { gone = true; turn++; clearTimeout(later); live?.remove(); live = null; for (const off of offs) off(); root.replaceChildren(); if (game) forget(); }
   };
 }

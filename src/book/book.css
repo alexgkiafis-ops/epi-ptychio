@@ -48,7 +48,7 @@
 
   container:vivlio/inline-size;
   position:relative;margin:0;min-height:100%;
-  background:var(--paper);color:var(--ink);
+  background:var(--paper);color:var(--ink);color-scheme:light;   /* the game is dark, and what the browser draws itself (a box to tick, a bar to scroll) would be dark here too */
   font:400 var(--size)/1.62 Commissioner,system-ui,-apple-system,'Segoe UI',Roboto,'Noto Sans','Helvetica Neue',Arial,sans-serif;
   font-synthesis-weight:none;font-kerning:normal;font-variant-numeric:lining-nums;
   text-align:left;text-rendering:optimizeLegibility;-webkit-text-size-adjust:100%;text-size-adjust:100%;
@@ -712,8 +712,8 @@
 .vivlio.in-game{--size:max(17px,1.22rem);--head:2.9em;width:min(100%,54em);min-height:calc(100% - .8em);margin:0 auto;box-shadow:0 0 0 .34em var(--cloth-fill),.5em .6em 0 .34em rgba(0,0,0,.4)}
 /* Its head carries the red edge of the sheet at its sides, so that the sheet does not seem to pass behind it. */
 .vivlio.in-game .running{box-shadow:-.34em 0 0 var(--cloth-fill),.34em 0 0 var(--cloth-fill)}
-/* One press goes back to the game: the only yellow thing in the head. */
-.vivlio .running .to-game{--b-bg:var(--sun);--b-ink:var(--on-sun);--b-edge:var(--ink);--b-font:700 1.3em/1 Handjet;--b-face:var(--big);--b-pad:.2em .7em .3em;--b-drop:.14em}
+/* One press goes back to the game: the only yellow thing in the head, and as high as its neighbours, so that the whole of it is in there. */
+.vivlio .running .to-game{--b-bg:var(--sun);--b-ink:var(--on-sun);--b-edge:var(--ink);--b-font:700 1.3em/1 Handjet;--b-face:var(--big);--b-pad:.1em .7em .2em;--b-min:1.8em;--b-drop:.14em}
 .vivlio .running .to-game kbd{font-size:.72em;border-color:var(--on-sun);background:var(--on-sun);color:var(--sun)}
 /* A low window (a phone on its side, a small window of the game): the head gets thinner and so does the bar under the thumb. */
 @media (max-height:480px){
@@ -792,4 +792,17 @@
 /* ---------- Whoever wants no movement ---------- */
 @media (prefers-reduced-motion:reduce){
   .vivlio *,.vivlio ::before,.vivlio ::after{transition-duration:.01s!important;animation-duration:.01s!important;animation-iteration-count:1!important;scroll-behavior:auto!important}
+}
+
+/* The game has opened the chapter for the machine he stands at, and he had been reading another one: the way back there. */
+.vivlio .left-off{margin:.9em auto 0;text-align:center;font-size:.95em}
+@media print{.vivlio .left-off{display:none}}
+/* On a phone, over the game: the sheet and the bar under the thumb reach the lower edge, and the way back is one word that fits into the head. */
+[data-hands=touch] .vivlio .to-game kbd{display:none}
+@media(max-width:620px){
+  .vivlio-desk{padding-bottom:0}
+  .vivlio.in-game{min-height:100%}
+  .vivlio.in-game .running{gap:.6em}
+  .vivlio.in-game .running .home span,.vivlio .running .to-game span>span{display:none}
+  .vivlio .running .to-game{--b-font:700 1.3em/1 Handjet;--b-pad:.1em .7em .2em;--b-min:1.95em;--b-drop:0em}
 }

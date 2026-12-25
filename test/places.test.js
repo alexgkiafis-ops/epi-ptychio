@@ -251,7 +251,7 @@ test('a spot is offered to whoever stands by it and looks at it', () => {
 
 test('the yard: doors, the way back, and what each spot says', () => {
   const said = [], went = [], yard = { setDoor() {}, knock() {}, update() {}, granny: { at: { x: -.4, y: 1.6, z: 4.2 }, has() {}, here() {}, offer() {}, give() {} }, guard: { scold() {} } };
-  const p = { saved: 3, seats: 12, bar: .2 }, shown = [];
+  const p = { saved: 3, seats: 12, bar: .2 }, shown = [], { places } = save.course('campus'), was = places.yard; places.yard = { pack: true };   /* with his bag: without it, test/bag.test.js */
   const game = { mem: {}, keep() {}, goal() {}, scene: id => said.push([id]), hero: { x: 0, y: 0, z: 0, bag() {} }, say: (l, o) => said.push([l, o]), sound() {}, resume: c => went.push(c), travel: (to, o) => went.push(to, o.with), fetch() {}, audio: { near() {} }, ui: { saying: false }, about: null, progress: () => p };
   const place = live(game, { ...yard, setDesks: s => shown.push(s), setBar: b => shown.push(b) });
   for (const s of place.spots) {
@@ -274,6 +274,7 @@ test('the yard: doors, the way back, and what each spot says', () => {
   place.update(.016, 0, { x: 0, y: 0, z: 0 }); assert.equal(shown.length, 1, 'and only when something changed');
   place.update(.016, 0, { x: k25.x, y: 0, z: k25.z - .5 }); assert.deepEqual(went, ['k25']);
   said.length = 0; place.on.insist({ barrier: 'nobody' }); place.on.insist({ barrier: 'van' }); assert.equal(said.length, 2);
+  places.yard = was;
 });
 
 /* ---------- Where the picture is taken from ---------- */
@@ -378,7 +379,7 @@ test('our own test places are never on the list of the game', async () => {
 });
 
 /* The first minute of the game (docs/places/coast.md, 6.0): granny sits near the start and calls nobody, the goal line says where to go, she
-   tells what has happened and hands the bag over. None of it is a lock: whoever walks past her walks in. */
+   tells what has happened and hands the bag over. Whoever walks past her to the class without it: test/bag.test.js. */
 test('granny tells it, hands the bag over, says where to go, and still sits there when he comes back', async () => {
   const said = [], went = [], bags = [], seen = [], goals = [], granny = { at: { x: -.4, y: 1.6, z: 4.2 }, has: yes => seen.push(['has', yes]), here: yes => seen.push(['here', yes]), offer: yes => seen.push(['offer', yes]), giving: false, busy: false, give(to, done) { seen.push(['give']); done(); } };
   const now = { saved: 0, seats: 12, bar: 0 }, mem = save.course('campus').places.yard = {}, rest = () => new Promise(r => setTimeout(r));
@@ -387,7 +388,7 @@ test('granny tells it, hands the bag over, says where to go, and still sits ther
   const place = live(game, yard), door = place.spots.find(s => s.id === 'k25'), talk = place.spots.find(s => s.id === 'granny'), who = { x: -4.6, y: 0, z: 1.4 }, run = secs => { for (let t = 0; t < secs; t += .05) place.update(.05, 0, who); };
   place.start(null); run(60);
   assert.deepEqual([said, bags, seen], [[], [], [['here', true], ['has', true], ['offer', false]]], 'nothing begins by itself, however long the player looks around');
-  assert.ok(!door.when || door.when(), 'and the door is open for whoever does not talk to her');
+  assert.ok(!door.when || door.when(), 'and E at the door does something for whoever does not talk to her');
   assert.deepEqual(goals.map(g => g[0]), [GRANNY.goals.talk], 'the goal says where to go, from the first moment'); assert.ok(Math.hypot(goals[0][1].x - granny.at.x, goals[0][1].z - granny.at.z) < .1 && goals[0][1].y > granny.at.y, 'and its arrow stands over her');
   assert.ok(talk.when() && talk.verb() === GRANNY.verb && Math.hypot(talk.x - granny.at.x, talk.z - granny.at.z) < .1, 'she is talked to where she sits');
   game.hero.x = 20; talk.do(); await rest(); assert.deepEqual([said, mem.told], [[], undefined], 'whoever has walked off is not told anything behind his back');

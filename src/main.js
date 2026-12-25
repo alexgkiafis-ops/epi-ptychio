@@ -28,6 +28,7 @@ import { LEVEL, aside, behind, createLens, portrait, still, title, toward, wide 
 import { LIGHT, createView } from './engine/view.js';
 import { createWriting } from './engine/writing.js';
 import { createAudio } from './audio/audio.js';
+import { attach, openAt } from './book/ingame.js';
 import { createHero } from './game/hero.js';
 import { createStove, gap, shift } from './game/next.js';
 import { COURSES, PLACES, entrance, keeper, resumeAt, unlisted, wakes, ways } from './game/places.js';
@@ -605,7 +606,7 @@ async function start() {
   /* The mouse shows where it can be pressed. */
   picture.addEventListener('pointermove', e => { if (machine && e.pointerType === 'mouse' && !input.locked) picture.style.cursor = meant(e.clientX, e.clientY) ? 'pointer' : ''; });
   const ui = createUI(document.getElementById('ui'), {
-    start: anew => begin(anew), resume: () => resume(), pause, jump, act, set: choose, settings, model, book, again, leave, said,
+    start: anew => begin(anew), resume: () => resume(), pause, vivlio: () => openAt(game), jump, act, set: choose, settings, model, book, again, leave, said,
     where: () => PLACES[here.name]?.name ?? '',
     sound: name => audio.play(name), letter: (char, voice) => audio.letter(char, voice),
     async export() {
@@ -627,6 +628,8 @@ async function start() {
       if (state === 'menu' && (e.code === 'Escape' || e.code === 'KeyP')) return take(resume);
       if (state === 'menu' && e.code === 'KeyN') return take(notes);
       if ((state === 'menu' || state === 'play') && e.code === 'KeyL') return take(() => said());
+      /* The book of the course (src/book/ingame.js). While he plays, a place that has B for itself keeps it. */
+      if (e.code === 'KeyB' && (state === 'menu' || !(taken && Object.hasOwn(taken, 'KeyB')) && !ui.keyed('KeyB')) && openAt(game)) return take(() => {});
       if (state !== 'play' && e.code === 'KeyM') return take(() => choose('mute', !settings.mute));
       if (state !== 'play') return;
       /* The talk box turns back and forward, and the task opens and folds. Q is the place's own while it has it. */
@@ -821,6 +824,7 @@ async function start() {
     step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) step(dt); view.draw(here.place.scene); },
     bench: Object.assign(async secs => (await import('./bench.js')).run(game, secs), { tools: () => import('./bench.js') })
   });
+  attach(game);
   if (new URLSearchParams(location.search).has('bench')) import('./bench.js').then(b => b.show(game));
 }
 
