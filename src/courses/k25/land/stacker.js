@@ -11,12 +11,14 @@
        see also  what else belongs into m.frame, as for createFloor. The pile and the legend do, as well as the discs
        legend    true: a plate without an arrow in front of the drawing that says what the three cells are: «διαβάζει», «βγάζει», «βάζει». { x, z }: there
        An arrow is told as { i, from, to, read, out, in }: i is its place in machine.moves. Where an arrow is asked for, i or [from, read] will do
-       on        ready(id)   press(arrow)   the plate goes down, and the stack changes with it     back(arrow)   he went back, and so did the stack
+       on        ready(id)   he has begun: he stands on the disc where the word is, or has gone straight to an arrow that leaves it
+                 press(arrow)   the plate goes down, and the stack changes with it     back(arrow)   he went back, and so did the stack
                  step({ …arrow, n, left, word, stack })   he has arrived. n: letters read, left: those still to come, stack: from the bottom up
                  end({ word, left, at, stack, final, empty, yes })   the word is over: final and empty are the two things, yes is both (and nothing left)
-                 shut({ arrow })      he went for one that is shut (may): its plate stays up, nothing is read, he is back on his disc. Every time he tries. The place says why
+                 shut({ arrow })      he went for one that leaves his disc and is shut (may): its plate stays up, nothing is read, he is back on his disc. Every time he tries. The place says why
                  wrong({ kind, … , at, want })   'stack': { arrow, top } the right letter, but the stack has not on top what the plate takes off (top: null, it is empty). He is back on his disc
-                                      'letter' { arrow }   'disc' { to }   'away' { arrow } it begins at another disc   as in a floor
+                                      'letter' { arrow }   'disc' { to }   as in a floor     'unwritten' { arrow } one of its cells is still a «?»
+                                      'away' { arrow } it begins at another disc, shut or not: as soon as he goes along it from there, or stays on its plate, and again whenever he comes back to it
                  stuck({ at, want, left, stack, arrow })   with 'stack' or without any arrow: from here nothing can be read. It is for the place to call m.end()
                  push(symbol, back)  pop(symbol, back)   the pile has just moved by one, whoever moved the machine. back: a letter was taken back, so this thing goes to where it had come from.
                                       What is there at once (walk, put, more than two things together) is not told
@@ -27,7 +29,8 @@
                                       begun: 'aaa', as far as he had come: he goes on when he stands on the disc where that leads, which blinks, and m.end() counts already. In the middle of an
                                       arrow m.end() counts as soon as he is at the end of it
              As on a floor an arrow takes him, from where he steps off his disc or onto any part of it, in two hops: to the plate (press) and to its disc (step). If it is the only one that is
-             open he need only go more or less its way
+             open he need only go more or less its way. Nor has he to stand on his disc before the first one, which blinks for him: whoever steps onto the plate of an arrow that leaves it has
+             begun. Until then nothing is said to somebody who only crosses the drawing, and a plate on which the walk has found him waits a moment, whether he stays there
              m.may({ shut: [['q_0', 'b']] })   these arrows are shut, and dull as long as somebody walks. All others are open. []: none is shut. It holds for every walk that comes
              m.rest()   nobody reads any more. A pile that was built here is empty then. True things stay where they lie, until walk() or put() needs them otherwise
              m.reading → null or { free, word, i, letter, left, at, ready, pressed, led, over, yes, stack, open: [arrows he may take now] }
@@ -96,8 +99,9 @@ export function createStacker(game, machine, { y = 0, pile: place = null, post, 
   const tells = moved => { for (const m of moved) tell(...m); };
 
   /* ---------- Along an arrow: two hops, and the plate between them reads the letter, as on a floor ---------- */
+  let air = 0;   /* he hops, and his feet read nothing: also when nobody leads him any more, until he comes down */
   function lead(a, from) {
-    const h = game.hero, hop = (p, up, arc) => { const to = spot3(p, up), d = Math.hypot(to.x - h.x, to.z - h.z); h.face(to.x, to.z); return h.fly(to, Math.max(.2, Math.min(.55, d / HOP)), { arc: arc + d * .06 }); };
+    const h = game.hero, hop = (p, up, arc) => { const to = spot3(p, up), d = Math.hypot(to.x - h.x, to.z - h.z); h.face(to.x, to.z); air++; return h.fly(to, Math.max(.2, Math.min(.55, d / HOP)), { arc: arc + d * .06 }).finally(() => { air--; }); };
     if (from === 'back') {
       const q = plan.state(a.from), p = plan.page(h.x, h.z), k = r * .5 / (Math.hypot(p.x - q.x, p.y - q.y) || 1);
       return void hop({ x: q.x + (p.x - q.x) * k, y: q.y + (p.y - q.y) * k }, RISE, .2).finally(() => hands.lost(a));
@@ -281,7 +285,7 @@ export function createStacker(game, machine, { y = 0, pile: place = null, post, 
   const bed = () => { for (const o of steps) o.solid.y1 = shown.discs && shown[o.what] && (o.what === 'names' || shown.rails) ? y + o.high : y; };
 
   function update(dt, time, who = hero) {
-    hero = who; hands.feel(who.x, who.z, dt);
+    hero = who; if (!air) hands.feel(who.x, who.z, dt);
     for (const w of waits.splice(0)) if ((w.secs -= dt) > 0) waits.push(w); else w.done();
     trail.tick(dt);
     const l = look.lantern; l.on = here; l.moving = here && trail.on !== null; if (here) { l.x = trail.x; l.z = trail.y; }
