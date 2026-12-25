@@ -338,8 +338,9 @@ export function createPlace(game = {}) {
     box(-DAIS.x, DAIS.x, -D, DAIS.z, 0, DAIS.h, { tag: 'dais', cam: false }),
     box(-BOARD.x - .1, BOARD.x + .1, -D, -D + .2, BOARD.y0 - .1, BOARD.y1 + .1, { tag: 'board', cam: false }),
     ...WINDOWS.map(w => box(-W, -W + .22, w.z0 + .1, w.z1 - .1, 0, .82, { tag: 'radiator', cam: false })),
-    /* What the camera keeps clear of: the radiators and the window sills over them. */
+    /* What the camera keeps clear of: the radiators and the window sills over them, and the shelf, whose board would hang before the lens. */
     ...WINDOWS.map(w => box(-W, -W + .22, w.z0 - .1, w.z1 + .1, 0, 1, { tag: 'sill', veil: true })),
+    box(W - SHELF.deep, W, SHELF.z0, SHELF.z1, SHELF.y - .26, SHELF.y + .4, { tag: 'shelf', veil: true }),
     box(W - SHELF.deep, W, SHELF.z0, SHELF.z1, SHELF.y - .26, SHELF.y + .4, { tag: 'shelf', cam: false }),
     box(MINE.chair.x - .2, MINE.chair.x + .2, MINE.chair.z - .24, MINE.chair.z + .2, 0, MINE.seat, { tag: 'chair', cam: false }), box(MINE.chair.x - .2, MINE.chair.x + .2, MINE.chair.z + .2, MINE.chair.z + .25, 0, .86, { tag: 'chair', cam: false }),
     box(MINE.desk.x - BLOCK.desk.x, MINE.desk.x + BLOCK.desk.x, MINE.desk.z + BLOCK.desk.z0, MINE.desk.z + BLOCK.desk.z1, 0, BLOCK.desk.h, { tag: 'desk', cam: false })
@@ -487,6 +488,7 @@ export function createPlace(game = {}) {
     for (const a of awards) award(put, at, a.kind, SHOW[a.at](a.n));
     solids.push(...block);
     desks = fb.build();
+    for (const o of desks.children) if (o.name) o.name = 'things';   /* they are in the same picture as the walls, and are none (tools/look.js) */
     scene.add(desks);
     world.grid = null;
   }

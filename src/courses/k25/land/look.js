@@ -158,6 +158,7 @@ function scribe(g, k, text, x, y, size, most = 0, gap = 0) {
 function createAtlas() {
   const W = 512, cells = new Map(), canvas = sheet(W, 16), map = new THREE.CanvasTexture(canvas);
   map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter; map.generateMipmaps = true; map.anisotropy = 4; map.name = 'floor letters';   /* read from the side as well, where it lies nearly flat before the eye */
+  map.format = THREE.RGFormat;   /* ink and paint is all there is on it: half the memory, and a region has several of them */
   let x = 2, y = 2, row = 0, H = 16, dirty = false, grew = false;
   function cell(key, w, h, draw) {
     if (cells.has(key)) return cells.get(key).rect;

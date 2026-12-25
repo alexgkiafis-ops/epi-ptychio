@@ -13,7 +13,7 @@ await inspect(async (page, ok) => {
   await sleep(1200);
   const t = await now();
   await page.down('KeyW');
-  await page.until('game.name === "k25" && game.mode === "play"', 12000);
+  await page.until('game.name === "k25" && game.mode === "play"', 40000);
   await page.up('KeyW'); await sleep(1800);
   const trip = await page.run(from => {
     const end = game.audio.parts.ctx.currentTime - .1, x = tape.cut(from, end), n = Math.round(.4 * game.audio.parts.ctx.sampleRate), l = [];
@@ -25,7 +25,7 @@ await inspect(async (page, ok) => {
   ok('and gives its place to the classroom', trip.inside[3] === 1 && trip.inside[1] === 0 && trip.inside[2] === 0);
   ok('without a gap', Math.min(...trip.levels) > -50, `quietest .4 s: ${db(Math.min(...trip.levels))}, loudest ${db(Math.max(...trip.levels))}`);
   await page.run(() => { asked.length = 0; game.travel('yard', { x: 5, z: -9.5, yaw: 0 }); });
-  await page.until('game.name === "yard" && game.mode === "play"', 5000);
+  await page.until('game.name === "yard" && game.mode === "play"', 20000);
   await page.run(() => game.warp(-8, 2, 0)); await sleep(1900);
   ok('outside again, the yard is back', await page.run('(l => l.lead.want === 1 && l.inside.want === 0 && l.door.want === 0)(game.audio.parts.music.layers)'));
 

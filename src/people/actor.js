@@ -48,6 +48,7 @@ import * as THREE from 'three';
 import { POSES } from '../config.js';
 import { body, circle, floorAt } from '../engine/physics.js';
 import { sheet } from '../engine/paint.js';
+import { APART } from '../engine/shot.js';
 import { miss, once } from './names.js';
 import { LEDGE, clear, footing, pace, route } from './steer.js';
 
@@ -57,8 +58,8 @@ const GRAVITY = 20, HERO = .34, TURN = 7, ARRIVE = .08;
 const BEAK = .55, SHORT = .4, ASIDE = .78, NEAR = .8, BRIEF = .3;
 /* After its last word it goes on looking at the player for LINGER seconds, and longer if he has not gone away. */
 const LINGER = 2.5, LOOKS = ['hero', 'ahead'], SEATED = ['sit', 'sleep', 'knit', 'give'];
-/* Metres between the middles of two who talk, how fast one of them makes room, and how far from its post it goes for that. */
-const APART = 1.4, YIELD = 1.25, YIELDS = 1.2, INSISTS = .7;
+/* How fast one of two who talk makes room, until they stand APART, and how far from its post it goes for that. */
+const YIELD = 1.25, YIELDS = 1.2, INSISTS = .7;
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), cm = v => +v.toFixed(2);
 /* world → those who keep the player further off than anybody else: { solid, own }. own: how wide their circle is for everybody but him */
 const BERTHS = new WeakMap();

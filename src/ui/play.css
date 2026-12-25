@@ -375,7 +375,7 @@
   [data-hands=touch]:is([data-talk],[data-panel]) .toasts{left:var(--side);width:calc(100% - 2*var(--side));flex-direction:row;align-items:flex-start}
   [data-hands=touch]:is([data-talk],[data-panel]) .toast{flex:0 1 19rem;min-width:0}
   /* Two answers lie side by side, four are two and two: the pigeon stays in sight above them. */
-  [data-hands=touch] .ask,[data-hands=touch] .ask.bare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:min(48rem,100% - 2*var(--l));bottom:max(12px,env(safe-area-inset-bottom) + 8px)}
+  [data-hands=touch] .ask,[data-hands=touch] .ask.bare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));left:var(--l);right:calc(var(--e) + 52px);width:auto;max-width:48rem;bottom:max(12px,env(safe-area-inset-bottom) + 8px)}   /* clear of the corner buttons: four answers reach up to them */
   [data-hands=touch][data-asking="3"] .ask button:nth-child(3){grid-column:1/-1}
   /* The top of a low picture is where things are: gates, signs, whoever stands further off. So what is said stands at the bottom, as it
      does with keys, in the gap between the two thumbs, where it can be pressed like the prompt; a thought sends its trail up again. The
@@ -409,6 +409,19 @@
   #ui[data-hands=touch][data-machine] .prompt{padding:5px}
   #ui[data-hands=touch][data-machine] .prompt .what{display:none}
   [data-hands=touch] .hand{bottom:calc(var(--b) + 1.1*var(--cap) + 66px)}
+}
+@media(max-height:380px) and (min-aspect-ratio:1/1){
+  /* The lowest pictures: small phones, and an iPhone whose browser keeps its bars. The pigeon stands in the middle of the picture, so what is said takes a
+     little less there, in its letters, its name and the row under it: otherwise three lines and a long name reach over the pigeon's face (tools/checks/sizes.mjs). */
+  #ui[data-hands=touch]:not([data-machine]) .talk{padding:.5rem .9rem 30px}
+  [data-hands=touch] .talk .who{font-size:1.2rem;margin-top:-2.1rem}
+  [data-hands=touch] .talk :is(.text,.old){font-size:1.12rem;line-height:1.28}
+  #ui[data-hands=touch]:not([data-machine]) .talk .next{bottom:calc(15px - .5rem)}
+  #ui[data-hands=touch] .talk .prev{min-height:30px}
+  /* Beside a line that rests, what E does stands over the jump button, as it does over a machine: between the line and that face there is no room for it. */
+  [data-hands=touch][data-talk] .dock{left:auto;right:var(--r);bottom:calc(var(--b) + 1.1*var(--cap) + 10px)}
+  #ui[data-hands=touch][data-talk] .prompt{padding:5px}
+  [data-hands=touch][data-talk] .prompt .what{display:none}
 }
 
 @media(max-aspect-ratio:1/1){
