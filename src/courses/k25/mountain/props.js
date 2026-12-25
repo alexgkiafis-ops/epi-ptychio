@@ -1,8 +1,8 @@
-/* The things of the mountain, as shapes: the head frame of the well, the towers of the lifts, their cars and gates, the cable car, the train, the
+/* The things of the mountain, as shapes: the towers of the lifts, their cars and gates, the cable car, the
    wagon, the crane, cut blocks, pines, railings, boards. Each is a list of parts { s: shape, m: 'plain' | 'rock' | 'cut' | 'plank' | 'sheet', tint, line },
    with its feet at y 0 and its middle at the origin unless it says where it stands. room.js puts them into the picture. Lamps, poles, levers,
    books, the telescope and the booth are those of the coast (coast/props.js), which createLook() of look.js hands on as T.
-     createProps() → { P, bar, strut, lattice, headframe, hoistCar, car, gate, gondola, pylon, train, wagon, crane, stone, pine, railing, board, shelter, buffer, switchStand, switchArm } */
+     createProps() → { P, bar, strut, lattice, car, gate, gondola, pylon, wagon, crane, stone, pine, railing, board, shelter, buffer } */
 import * as THREE from 'three';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
 import { C, tones } from './look.js';
@@ -33,28 +33,13 @@ export function createProps() {
     for (const s of cross) for (let i = 0; i + 1 < ys.length; i++) if (!open.includes(s + i)) { const [[a, c], [e, f]] = side[s]; parts.push(P(strut(i % 2 ? [a, ys[i], c] : [e, ys[i], f], i % 2 ? [e, ys[i + 1], f] : [a, ys[i + 1], c], t * .6), tint, false)); }
     return parts;
   }
-  /** The head frame of the well: two pairs of wooden legs that lean together over a hole of `wide` metres, a beam, and the wheel the rope runs over. */
-  function headframe(wide = 3.6, tall = 6.4) {
-    const h = wide / 2 + .5, parts = [];
-    for (const z of [-h, h]) { parts.push(P(strut([-h - .9, 0, z], [-.5, tall, z * .5], .26), WOOD[1])); parts.push(P(strut([h + .9, 0, z], [.5, tall, z * .5], .26), WOOD[1])); parts.push(P(strut([-h + .1, tall * .45, z * .78], [h - .1, tall * .45, z * .78], .16), WOOD[0], false)); }
-    parts.push(P(bar(-.75, .75, tall - .1, tall + .16, -h * .5 - .25, h * .5 + .25), WOOD[0]), P(placed(wheel(.95, .16, 12), pose(0, tall + .95, 0)), IRON[1]), P(placed(wheel(.3, .3, 6), pose(0, tall + .95, 0)), BRASS[2], false));
-    parts.push(P(bar(-.9, .9, tall + 2.1, tall + 2.3, -h * .5 - .5, h * .5 + .5), WOOD[2]), P(strut([-.6, tall, -h * .5], [-.6, tall + 2.1, -h * .5], .14), WOOD[0], false), P(strut([.6, tall, h * .5], [.6, tall + 2.1, h * .5], .14), WOOD[0], false));
-    return parts;
-  }
   /** A rail of iron on posts along x, from −long/2 to long/2. */
   function railing(long, tall = 1.05, tint = IRON[1]) {
     const parts = [P(bar(-long / 2, long / 2, tall - .08, tall, -.05, .05, 'xX'), tint, false), P(bar(-long / 2, long / 2, tall * .5 - .03, tall * .5 + .03, -.03, .03, 'xXyY'), tint, false)], n = Math.max(1, Math.round(long / (long > 20 ? 3.6 : 2.4)));
     for (let i = 0; i <= n; i++) parts.push(P(bar(-long / 2 + i * long / n - .05, -long / 2 + i * long / n + .05, 0, tall, -.05, .05, 'yY'), tint, false));
     return parts;
   }
-  /** The platform of the hoist: planks w × w, a rail on three sides (not the south), feet at its floor. */
-  function hoistCar(w = 3.3) {
-    const h = w / 2;
-    return [P(bar(-h, h, -.22, 0, -h, h), '#ffffff', true, 'plank'), P(bar(-h - .06, h + .06, -.3, -.2, -h - .06, h + .06), IRON[1], false),
-      ...moved(railing(w), pose(0, 0, -h + .06)), ...moved(railing(w), pose(-h + .06, 0, 0, Math.PI / 2)), ...moved(railing(w), pose(h - .06, 0, 0, Math.PI / 2)),
-      ...[[-h, -h], [h, -h], [h, h], [-h, h]].map(([x, z]) => P(strut([x * .96, 1, z * .96], [0, 3.4, 0], .07), IRON[0], false)), P(bar(-.16, .16, 3.3, 3.6, -.16, .16), BRASS[1])];
-  }
-  /** The gate of the hoist, w wide: it lies along x and swings round its west end. */
+  /** A gate of rails, w wide: it lies along x and swings round its west end. */
   const gate = (w = 3.2, tall = 1.05) => moved(railing(w, tall, BRASS[1]), pose(w / 2, 0, 0));
   /** A lift car: floor at y 0, open to the east and the west, bronze walls with a window north and south. w along x, d along z. */
   function car(w = 2.8, d = 2.6, tall = 2.4) {
@@ -92,24 +77,6 @@ export function createProps() {
     return [...[-1, 1].flatMap(s => [P(strut([0, piers, s * half], [reach, tall + .6, s * .7], .2), IRON[1]), P(strut([0, piers + 2.2, s * half * .5], [reach, tall + .6, s * .7], .12), IRON[0], false)]),
       P(bar(reach - .18, reach + .18, tall + .5, tall + .8, -.9, .9), IRON[1]), P(strut([-.2, piers + 2.5, 0], [reach, tall + .75, 0], .16), IRON[0], false), P(placed(loft([[-.1, 1.15], [.1, 1.15]], 10), pose(reach, tall, 0)), IRON[2]), P(bar(reach - .1, reach + .1, tall - .1, tall + .6, -.1, .1), BRASS[1], false)];
   }
-  /** The train of the plain: an engine that looks along −x and two wagons behind it, on wheels, the floor of the wagons at y `floor`. The middle of the first wagon is at x 0. */
-  function train(floor = .5) {
-    const GREEN = tones(C.train, .8, 1, 1.25), parts = [], wheels = (x0, x1, n, r = .42) => { for (let i = 0; i < n; i++) for (const z of [-1.02, 1.02]) parts.push(P(placed(wheel(r, .14, 6), pose(x0 + (x1 - x0) * (n > 1 ? i / (n - 1) : .5), r, z)), '#3a2c34', false)); };
-    /* engine: x −12.2 … −5.2 */
-    parts.push(P(bar(-12, -5.4, floor - .12, floor + .12, -1.15, 1.15), IRON[1]), P(placed(loft([[7.6, 1.02], [11.7, 1.02]], 10), pose(0, floor + 1.25, 0, 0, 1, 0, Math.PI / 2)), GREEN[1]));
-    parts.push(P(bar(-7.6, -5.4, floor + .12, floor + 2.9, -1.2, 1.2), GREEN[1]), P(bar(-7.8, -5.2, floor + 2.9, floor + 3.08, -1.35, 1.35), C.roof), P(bar(-7.62, -7.58, floor + 1.7, floor + 2.5, -.8, .8), C.glass, false),
-      P(loft([[floor + 2.2, .26, .26, -10.9], [floor + 3.3, .3, .3, -10.9], [floor + 3.5, .42, .42, -10.9]], 8), IRON[1]), P(loft([[floor + 2.2, .32, .32, -9.2], [floor + 2.7, .3, .3, -9.2]], 8), BRASS[2]), P(bar(-12.3, -11.7, floor - .1, floor + .5, -1.2, 1.2), C.red));
-    wheels(-11.2, -6.2, 3, .55);
-    /* two wagons: −4.6 … 4.6 with the door to the north at x 0, and 5.4 … 12.4 */
-    for (const [x0, x1, door] of [[-4.6, 4.6, true], [5.4, 12.4, false]]) {
-      parts.push(P(bar(x0, x1, floor - .12, floor, -1.25, 1.25), IRON[1]), P(bar(x0 - .1, x1 + .1, floor + 2.6, floor + 2.8, -1.4, 1.4), C.trainDark), P(bar(x0, x1, floor, floor + 2.6, 1.15, 1.25), GREEN[1]), P(bar(x0, x0 + .1, floor, floor + 2.6, -1.25, 1.25), GREEN[0]), P(bar(x1 - .1, x1, floor, floor + 2.6, -1.25, 1.25), GREEN[0]));
-      for (const [a, c] of door ? [[x0, -.85], [.85, x1]] : [[x0, x1]]) { parts.push(P(bar(a, c, floor, floor + 1.1, -1.25, -1.15), GREEN[1]), P(bar(a, c, floor + 2.1, floor + 2.6, -1.25, -1.15), GREEN[1], false)); for (let x = a + .05; x <= c; x += Math.max(.8, (c - a - .1) / Math.max(1, Math.round((c - a) / 1.5)))) parts.push(P(bar(x - .05, x + .05, floor + 1.1, floor + 2.1, -1.25, -1.15, 'yY'), GREEN[0], false)); }
-      parts.push(P(bar(x0 - .02, x1 + .02, floor + 1.02, floor + 1.2, -1.28, 1.28, 'yY'), '#f1e2c2', false), P(bar(x0 - .02, x1 + .02, floor - .34, floor - .1, -1.2, 1.2, 'yY'), '#2a2a34', false));
-      wheels(x0 + .9, x1 - .9, 2);
-    }
-    parts.push(P(bar(-5.4, -4.6, floor - .05, floor + .05, -.1, .1), IRON[0], false), P(bar(4.6, 5.4, floor - .05, floor + .05, -.1, .1), IRON[0], false));
-    return parts;
-  }
   /** The wagon of the quarry on its narrow rail (along x), with a cut block in it. */
   const wagon = () => [P(bar(-1.1, 1.1, .45, .56, -.62, .62), IRON[1]), P(bar(-1.1, 1.1, .56, 1.05, -.66, -.58), WOOD[1]), P(bar(-1.1, 1.1, .56, 1.05, .58, .66), WOOD[1]), P(bar(-1.14, -1.06, .56, 1.05, -.62, .62), WOOD[0]), P(bar(1.06, 1.14, .56, 1.05, -.62, .62), WOOD[0]),
     P(bar(-.7, .6, .56, 1.3, -.48, .48), CUT[2], true, 'block'), ...[[-.7, -.5], [.7, -.5], [-.7, .5], [.7, .5]].map(([x, z]) => P(placed(wheel(.3, .1, 8), pose(x, .3, z)), IRON[0], false))];
@@ -132,8 +99,6 @@ export function createProps() {
       tri([...e, 0, 0], [...c, 1, 0], [...r1, 1, 1]); tri([...e, 0, 0], [...r1, 1, 1], [...r0, 0, 1]); tri([...b2, 0, 0], [...a, 1, 0], [...r0, 1, 1]); tri([...b2, 0, 0], [...r0, 1, 1], [...r1, 0, 1]); tri([...a, 0, 0], [...e, 1, 0], [...r0, .5, 1]); tri([...c, 0, 0], [...b2, 1, 0], [...r1, .5, 1]); }, { flat: true }), '#b4544a')];
   /** Where the track ends: two posts and a red beam across z. */
   const buffer = () => [P(bar(-.12, .12, 0, 1.1, -1, -.76, 'y'), IRON[1]), P(bar(-.12, .12, 0, 1.1, .76, 1, 'y'), IRON[1]), P(bar(-.2, .2, .7, 1.05, -1.25, 1.25), C.red)];
-  /** The switch of the cabin: a bronze box on a foot, and its handle (it turns round x, feet at the axle). */
-  const switchStand = () => [P(bar(-.12, .12, 0, .9, -.12, .12, 'y'), IRON[1]), P(bar(-.2, .2, .9, 1.4, -.5, .5), BRASS[2])], switchArm = () => [P(bar(-.04, .04, 0, .7, -.04, .04), IRON[0], false), P(loft([[.66, .1], [.86, .1]], 6), C.red)];
   /* ---------- Buildings: walls of cut stone half a metre thick to the eye, doors of 2.5 m, storeys of 3.2 m, roofs of violet slate ---------- */
   /** Where a thing that looks along +z goes on one wall of a house w × d: 'S' 'N' 'E' 'W', u metres to the right of the middle of that wall as one faces it. */
   const wallAt = (w, d, side, u = 0, y = 0) => side === 'S' ? pose(u, y, d / 2) : side === 'N' ? pose(-u, y, -d / 2, Math.PI) : side === 'E' ? pose(w / 2, y, -u, Math.PI / 2) : pose(-w / 2, y, u, -Math.PI / 2);
@@ -195,5 +160,5 @@ export function createProps() {
   const ladder = (tall = 4.4) => { const lean = tall * .26, parts = [-1, 1].map(s => P(strut([lean, 0, s * .26], [0, tall, s * .26], .07), WOOD[1], false)); for (let y = .45; y < tall - .2; y += .45) parts.push(P(strut([lean * (1 - y / tall), y, -.26], [lean * (1 - y / tall), y, .26], .05), WOOD[0], false)); return parts; };
   /** A barrow with one wheel, as it was left, its handles to +x. */
   const barrow = () => [P(shape(tri => { const a = [-.5, .34, -.32], b2 = [.35, .34, -.32], c = [.35, .34, .32], d = [-.5, .34, .32], e = [-.62, .74, -.4], f = [.5, .74, -.4], g2 = [.5, .74, .4], h = [-.62, .74, .4], q = (p, r, s, u) => { tri([...p, 0, 0], [...r, 1, 0], [...s, 1, 1]); tri([...p, 0, 0], [...s, 1, 1], [...u, 0, 1]); }; q(d, c, g2, h); q(b2, a, e, f); q(c, b2, f, g2); q(a, d, h, e); q(a, b2, c, d); q(h, g2, f, e); }, { flat: true }), C.yellow, true), P(placed(wheel(.24, .1, 6), pose(-.62, .24, 0)), '#3a2c34', false), ...[-1, 1].map(s => P(strut([.3, .5, s * .3], [1.25, .62, s * .34], .05), WOOD[0], false)), ...[-1, 1].map(s => P(strut([.35, .34, s * .28], [.5, 0, s * .28], .05), C.rustDark, false))];
-  return { wallAt, pane, door, roof, house, canopy, shed, hall, stack, marker, milestone, yardWall, heap, ladder, barrow, jib, P, bar, strut, moved, lattice, headframe, hoistCar, car, gate, grille, gondola, hatch, pylon, train, wagon, crane, stone, pine, railing, board, shelter, buffer, switchStand, switchArm, IRON, WOOD, BRASS, CUT };
+  return { wallAt, pane, door, roof, house, canopy, shed, hall, stack, marker, milestone, yardWall, heap, ladder, barrow, jib, P, bar, strut, moved, lattice, car, gate, grille, gondola, hatch, pylon, wagon, crane, stone, pine, railing, board, shelter, buffer, IRON, WOOD, BRASS, CUT };
 }
