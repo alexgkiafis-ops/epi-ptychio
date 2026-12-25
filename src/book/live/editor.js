@@ -6,7 +6,7 @@
      holes({ given, names, notes, seats, holes, value, changed, sound }) → the same for a machine that is finished but for a few arrows, and whether some circles are double */
 import { strokes } from '../strokes.js';
 import { signOf } from '../names.js';
-import { button, el, maths, safe } from './parts.js';
+import { active, button, el, maths, safe } from './parts.js';
 import { walk } from './run.js';
 
 const label = l => l === '' ? 'ε' : l;
@@ -20,7 +20,7 @@ function board(press) {
   return {
     svg,
     draw(d, { can = () => true, from = null } = {}) {
-      const k = d.machine.states.join(), focus = document.activeElement?.closest?.('.state')?.dataset.q, s = strokes(d, { free: true, on: k === key ? sheet : null }); sheet = s.L; key = k;
+      const k = d.machine.states.join(), focus = active(svg)?.closest?.('.state')?.dataset.q, s = strokes(d, { free: true, on: k === key ? sheet : null }); sheet = s.L; key = k;
       svg.setAttribute('viewBox', s.view); svg.style.setProperty('--w', s.wide); svg.innerHTML = s.inside;
       for (const g of svg.querySelectorAll('.state')) {
         const q = g.dataset.q; if (!can(q)) continue;
