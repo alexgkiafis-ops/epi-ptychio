@@ -1,0 +1,147 @@
+--- a/index.html
++++ b/index.html
+@@ -18,6 +18,7 @@
+ <link rel="stylesheet" href="/src/ui/style.css">
+ <link rel="stylesheet" href="/src/ui/play.css">
+ <link rel="stylesheet" href="/src/ui/book.css">
++<link rel="stylesheet" href="/src/ui/bookcard.css">
+ </head>
+ <body>
+ <canvas id="view" tabindex="0" aria-label="Η αυλή του τμήματος σε 3D"></canvas>
+--- a/src/ui/ui.js
++++ b/src/ui/ui.js
+@@ -5,7 +5,8 @@
+ 
+    createUI(root, on) is called once by src/main.js. The game calls:
+      title(on)        start screen, over the live 3D (the camera is poster() in src/engine/shot.js). on: { called, text } for whoever has played: the place he was
+-                      at and what he was about to do. Then the button says «Συνέχισε», and a smaller one beside it begins in the yard
++                      at and what he was about to do. Then the button says «Συνέχισε», and a smaller one beside it begins in the yard.
++                      «Το βιβλίο» is a plain link to the book of the course on its own address, for whoever would rather only read
+      play()           leave the start screen or the menu and show the HUD
+      menu(settings)   pause menu over the frozen picture: continue, the notebook, progress, the settings, and a second page
+                       for taking the progress to another computer and for starting over. It asks on.model() for the numbers.
+@@ -24,6 +25,7 @@
+      said(yes)        open or close the page «Τι ειπώθηκε»: everything that was said on this visit, and what is asked now (said.js).
+                       It lies over the menu, like the notebook. listening: it is open. forget(): nothing was ever said.
+                       wrote({ who, text }): what stands on a sheet is written down there too.
++                      unsaid(): it is put away, as with its own Esc.
+                       keyed(code): a button of the panel has that key now.
+      typing           true while letters are still appearing      finish()   show the rest at once
+      saying           true while a line is on screen              hush()     take it away, and any question with it
+@@ -63,6 +65,7 @@
+      book(model | null, tab)   open the notebook on 'notes' or 'progress', show new numbers in it, or close it
+      reading          true while the notebook is open. Its keys are its own (book.js): the game never sees Esc then.
+                       The menu prints N on the notebook's button, the key that src/engine/input.js gives it.
++                      Whatever has data-vivlio on it, here or in the notebook, opens the book of the course (src/book/ingame.js), which lies over both
+      curtain(down)    cover or uncover the picture, for going through doors. Returns a promise.
+      muted(yes)       sound is off (key M): show it in the HUD. A finger turns it back on there.
+      fps(n)           show the number, or null to hide it
+@@ -96,6 +99,7 @@
+      on.reset()       «Σβήσ’ τα όλα» was held down to the end
+      on.again()   on.leave()   the two rows of ui.room() were pressed. The game closes the menu itself */
+ import { STICK, TITLE } from '../config.js';
++import { fromMenu, mine, onChange } from '../book/ingame.js';
+ import { pickFile } from '../game/transfer.js';
+ import { createAsk } from './ask.js';
+ import { createBook } from './book.js';
+@@ -152,7 +156,7 @@
+         <section class="title" aria-label="Αρχική οθόνη">
+           <h1 class="logo" aria-label="${TITLE}"><span aria-hidden="true">${cut < 0 ? '' : `<span class="over">${word(TITLE.slice(0, cut))}<i class="tie"></i></span>`}${word(TITLE.slice(cut + 1))}</span></h1>
+           <p class="tagline">Χρωστάς ένα μάθημα.</p>
+-          <div class="starts"><button class="go"><span class="face">Ξεκίνα</span></button><button class="anew" hidden><b>Από την αυλή</b><small>η πρόοδός σου μένει</small></button></div>
++          <div class="starts"><button class="go"><span class="face">Ξεκίνα</span></button><button class="anew" hidden><b>Από την αυλή</b><small>η πρόοδός σου μένει</small></button><a class="read" href="./vivlio/"><b>Το βιβλίο</b><small>όλη η ύλη</small></a></div>
+           <div class="sound">
+             <button aria-expanded="false" aria-controls="sound-box"><span></span><span></span></button>
+             <div class="box" id="sound-box" inert>${rows(['music', 'effects', 'mute'], 'first')}<p>Ο ήχος αρχίζει όταν ξεκινήσεις.</p></div>
+@@ -167,6 +171,7 @@
+           </div>
+           <button class="row heard"><span class="name">Τι ειπώθηκε</span><span class="sub">οι κουβέντες ως τώρα</span><kbd aria-hidden="true">L</kbd><i></i></button>
+           <div class="docs">
++            <button class="tome" data-vivlio hidden><i class="seal" aria-hidden="true"></i><b>Το βιβλίο της Κ25</b><small></small><kbd aria-hidden="true">B</kbd></button>
+             <button class="doc crib" data-book="notes"><b>Το σκονάκι</b><small></small><kbd aria-hidden="true">N</kbd></button>
+             <button class="doc shelf" data-book="books"><b>Βιβλία</b><small></small></button>
+             <button class="doc slip" data-book="progress"><b>Πρόοδος</b><small></small><i class="meter"><i></i></i></button>
+@@ -298,9 +303,15 @@
+   go.onclick = () => on.start(); /* the game plays its own sound for this one */
+   const anew = $('.title .anew');
+   anew.onclick = () => on.start(true);
+-  /* Two buttons: the keys that walk go from the one to the other. */
+-  title.addEventListener('keydown', e => { if (anew.hidden || sound.contains(e.target) || !/^(Arrow|Key[WASD]$)/.test(e.code)) return; e.preventDefault(); (document.activeElement === anew ? go : anew).focus({ preventScroll: true }); on.sound('hover'); });
+-  go.onpointerenter = anew.onpointerenter = ear.onpointerenter = e => { if (e.pointerType === 'mouse') on.sound('hover'); };
++  /* The keys that walk go from the one to the next, and round. Space opens the link too, as it presses the buttons. */
++  const book = $('.title .read');
++  title.addEventListener('keydown', e => {
++    if (e.code === 'Space' && e.target === book) { e.preventDefault(); return book.click(); }
++    const way = { ArrowRight: 1, ArrowDown: 1, KeyD: 1, KeyS: 1, ArrowLeft: -1, ArrowUp: -1, KeyA: -1, KeyW: -1 }[e.code], all = [go, anew, book].filter(b => !b.hidden);
++    if (!way || sound.contains(e.target)) return;
++    e.preventDefault(); all[(Math.max(0, all.indexOf(document.activeElement)) + way + all.length) % all.length].focus({ preventScroll: true }); on.sound('hover');
++  });
++  go.onpointerenter = anew.onpointerenter = book.onpointerenter = ear.onpointerenter = e => { if (e.pointerType === 'mouse') on.sound('hover'); };
+   ear.onclick = () => { const yes = !sound.classList.contains('open'); on.sound(yes ? 'click' : 'back'); listen(yes); };
+   sound.addEventListener('keydown', e => {
+     if (e.code !== 'Escape' || !sound.classList.contains('open')) return;
+@@ -352,7 +363,17 @@
+     if (!notebook.reading) ui.book(on.model?.() ?? {}, wanted);
+     wanted = null;
+   };
++  /* The book of the course, from its button on the menu and from the top of «Βιβλία». */
++  root.addEventListener('click', e => { if (!e.target.closest('[data-vivlio]')) return; e.preventDefault(); e.stopPropagation(); fromMenu(on.sound); }, true);
++  onChange(() => {
++    if (root.dataset.screen !== 'menu') return;
++    count();
++    if (!notebook.reading || notebook.tab !== 'books') return;
++    const was = document.activeElement?.closest('[data-vivlio]'); notebook.open(on.model?.() ?? {}, 'books'); if (was) root.querySelector('.book [data-vivlio]')?.focus({ preventScroll: true });
++  });
+   const count = () => {
++    const own = mine(), tome = $('.docs .tome'); tome.hidden = !own;
++    if (own) tome.querySelector('small').innerHTML = !own.at ? 'Άρχισε' : own.at.chapter ? `Συνέχισε από: ${maths(own.at.chapter)}` : 'Συνέχισε';
+     const t = tally(on.model?.()), [crib, books, slip] = root.querySelectorAll('.doc small'), found = shelf(), unread = found.filter(b => b.fresh).length;
+     crib.textContent = t.notes ? many(t.notes, 'σημείωση', 'σημειώσεις') + (t.fresh ? ` · ${many(t.fresh, 'νέα', 'νέες')}` : '') : 'Άδειο ακόμα';
+     crib.parentNode.classList.toggle('fresh', t.fresh > 0);
+@@ -416,7 +437,7 @@
+   steer(keep, on, true);
+   /* Esc goes one step back, not out of the whole menu: out of the box first, then to the first page. */
+   addEventListener('keydown', e => {
+-    if (e.code !== 'Escape' || root.dataset.screen !== 'menu' || page !== 'keep' || notebook.reading) return;
++    if (e.code !== 'Escape' || root.dataset.screen !== 'menu' || page !== 'keep' || notebook.reading || root.dataset.reader !== undefined) return;
+     e.preventDefault(); e.stopImmediatePropagation(); on.sound('back');
+     if (document.activeElement === field) $('[data-do=text]').focus({ preventScroll: true }); else turn('');
+   }, true);
+@@ -598,6 +619,7 @@
+       pages.open(); sync();
+     },
+     get listening() { return pages.reading; },
++    unsaid() { (on.said ?? ui.said)(false); },
+     /** Does a sheet of the exam lie over the picture? */
+     get exam() { return root.hasAttribute('data-exam'); },
+     /** Something that was read and not said, such as an explanation on a sheet: it is written down with the rest. */
+--- a/src/ui/sheet.js
++++ b/src/ui/sheet.js
+@@ -3,7 +3,8 @@
+ 
+      notes(model, area) → HTML    «Το σκονάκι»: the crib sheet, showing the area with that index
+      progress(model) → HTML       «Πρόοδος»: the grade today, who is back in class, awards, past exams. The card of a sheet that is written opens it (data-paper)
+-     books(shelf) → HTML          «Βιβλία»: the covers of what has been found (shelf() of books.js), or a quiet line when there is nothing
++     books(shelf, volume) → HTML     «Βιβλία»: the book of the course, large (volume: mine() of src/book/ingame.js, null as long as he has none), and under it the covers of what
++                                  has been found (shelf() of books.js). A quiet line when there is nothing at all
+      tally(model) → { notes, fresh, grade, bar }   for the two buttons of the pause menu
+      first(model) → the index of the first area with something new in it, or −1
+      asked('2024-06 1α') → 'Ιούν 2024 · 1α'      asked('2021-06-1500 1β') → 'Ιούν 2021 (15:00) · 1β', one of two sittings that month
+@@ -48,8 +49,15 @@
+ export const first = model => (model?.notes ?? []).findIndex(a => (a.items ?? []).some(i => i.fresh));
+ 
+ /* ---------- Τα βιβλία ---------- */
+-export const books = shelf => shelf.length ? `<ul class="shelf">${shelf.map(b => `<li><button type="button" data-read="${safe(b.id)}"><b>${safe(b.title)}</b><i class="seal" aria-hidden="true"></i><small>${safe(b.about)}</small>${b.fresh ? '<em>νέο</em>' : ''}</button></li>`).join('')}</ul>`
+-  : '<p class="nothing">Άδειο ράφι. Ό,τι βιβλίο μαζέψεις μπαίνει εδώ.</p>';
++/* It lies open: its cover, and beside that a page that says where he was and what he has done with it. All of it is one button, for the click see data-vivlio in ui.js.
++   data-read is only for A and D, which go from book to book (book.js). Nothing on it says that something is locked, because nothing is. */
++const own = o => `<button type="button" class="volume" data-read="k25" data-vivlio>
++    <span class="front"><i class="seal" aria-hidden="true"></i><b>Θεωρία Υπολογισμού</b><small>Το βιβλίο της Κ25</small></span>
++    <span class="inside"><span class="go-on">${o.at ? `<b>Συνέχισε${o.at.chapter ? ' από:' : ''}</b>${o.at.chapter ? `<span>${maths(o.at.chapter)}</span>` : ''}${o.at.section ? `<small>${maths(o.at.section)}</small>` : ''}` : '<b>Άρχισε</b><span>Όλη η ύλη, από την αρχή ως την εξέταση</span>'}</span>
++      ${o.waits ? '' : `<span class="done"><span>Κεφάλαια που διάβασες</span><span><b>${o.read}</b> από ${o.chapters}</span><span>Προβλήματα που έλυσες</span><span><b>${o.solved}</b> από ${o.problems}</span><span>Κεφάλαια που έζησες στο παιχνίδι</span><span><b>${o.lived}</b></span></span>`}<kbd aria-hidden="true">B</kbd></span>
++  </button>`;
++export const books = (shelf, volume = null) => (volume ? own(volume) : '') + (shelf.length ? `<ul class="shelf${volume ? ' small' : ''}">${shelf.map(b => `<li><button type="button" data-read="${safe(b.id)}"><b>${safe(b.title)}</b><i class="seal" aria-hidden="true"></i><small>${safe(b.about)}</small>${b.fresh ? '<em>νέο</em>' : ''}</button></li>`).join('')}</ul>`
++  : volume ? '' : '<p class="nothing">Άδειο ράφι. Ό,τι βιβλίο μαζέψεις μπαίνει εδώ.</p>');
+ 
+ /* ---------- Το σκονάκι ---------- */
+ /* Pen strokes, so that a tick looks the same on every machine and never like a form's. */

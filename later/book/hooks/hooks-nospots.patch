@@ -1,0 +1,139 @@
+--- a/src/ui/book.js
++++ b/src/ui/book.js
+@@ -9,6 +9,7 @@
+    A D or the arrows change area, or go from book to book, and Enter opens one, W S or the arrows scroll. Tab walks through the buttons, and through what opens with a press
+    («και άλλα …», a <summary>), and stays inside. */
+ import { SHEETS } from '../courses/k25/sheets/list.js';
++import { mine } from '../book/ingame.js';
+ import { read, shelf } from './books.js';
+ import { books, first, notes, progress } from './sheet.js';
+ 
+@@ -20,7 +21,7 @@
+ 
+   const draw = () => {
+     paper?.remove(); paper = null; box.classList.remove('papers');
+-    desk.innerHTML = tab === 'notes' ? notes(model, area) : tab === 'books' ? books(shelf()) : progress(model);
++    desk.innerHTML = tab === 'notes' ? notes(model, area) : tab === 'books' ? books(shelf(), mine()) : progress(model);
+     desk.scrollTop = 0;
+     desk.setAttribute('aria-label', TABS.find(t => t[0] === tab)[1]);
+     for (const b of box.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === tab);
+--- a/src/ui/books.js
++++ b/src/ui/books.js
+@@ -6,6 +6,8 @@
+      collectBook(game, id) → true the first time   it goes into the notebook, on its sheet «Βιβλία», with a sound, and a slip on the
+                   screen says so and offers to open it at once: key B, or a press on the slip. The slip goes by itself
+      openBook(game, id)     opens it on the spot: the game stands still behind it, and Esc or «Πίσω» goes straight back to the game
++     slip(title, open, says) → away()   the slip itself, for whoever has something else to open: the book of the course (src/book/ingame.js). title: HTML. says: the line under it,
++                            [with keys, under a finger]. away() takes it back, if it is still there
+      hasBook(game, id)      is it on the shelf? For whether it still lies there, and for grandma's own shelf
+    The ids are in src/courses/k25/books/list.js: 'words' (the telegraph office), 'automaton' (the booth of the turnstile).
+    What is remembered is game.shared.books: { words: 1 }, 2 once it has been opened.
+@@ -44,20 +46,21 @@
+   (game.shared.books ??= {})[id] = 1; game.keep(); game.sound('book');
+   BOOKS[id].load();   /* so that B opens it without a wait */
+   if (Object.keys(BOOKS).length >= ALL && Object.keys(BOOKS).every(b => hasBook(game, b))) game.award('manuals');
+-  slip(game, id);
++  slip(BOOKS[id].title, () => openBook(game, id));
+   return true;
+ }
+-function slip(game, id) {
++export function slip(title, open, says = ['<kbd>B</kbd> Άνοιξέ το. Αλλιώς θα το βρεις στο μενού, στα «Βιβλία».', 'Άγγιξέ το για να ανοίξει. Αλλιώς θα το βρεις στο μενού, στα «Βιβλία».']) {
+   away?.();
+   const root = document.getElementById('ui'), box = document.createElement('button');
+   box.className = 'book-slip'; box.type = 'button'; box.tabIndex = -1;
+-  box.innerHTML = `<i>${PIC}</i><span><b>${BOOKS[id].title}</b><small>${root.dataset.hands === 'touch' ? 'Άγγιξέ το για να ανοίξει. Αλλιώς θα το βρεις στο μενού, στα «Βιβλία».' : '<kbd>B</kbd> Άνοιξέ το. Αλλιώς θα το βρεις στο μενού, στα «Βιβλία».'}</small></span>`;
++  box.innerHTML = `<i>${PIC}</i><span><b>${title}</b><small>${says[root.dataset.hands === 'touch' ? 1 : 0]}</small></span>`;
+   const playing = () => root.dataset.screen === 'play' && !root.hasAttribute('data-asking');
+-  const key = e => { if (e.code !== 'KeyB' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !playing()) return; e.preventDefault(); e.stopImmediatePropagation(); openBook(game, id); };
++  const key = e => { if (e.code !== 'KeyB' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || !playing()) return; e.preventDefault(); e.stopImmediatePropagation(); open(); };
+   const timer = setTimeout(() => away?.(), STAY);
+-  away = () => { away = null; clearTimeout(timer); removeEventListener('keydown', key, true); box.classList.add('out'); setTimeout(() => box.remove(), 220); };
++  const mine = away = () => { away = null; clearTimeout(timer); removeEventListener('keydown', key, true); box.classList.add('out'); setTimeout(() => box.remove(), 220); };
+   addEventListener('keydown', key, true);
+   box.onpointerdown = e => { e.preventDefault(); e.stopPropagation(); };
+-  box.onpointerup = e => { e.stopPropagation(); openBook(game, id); };   /* no click ever comes from a finger here (ui.js, the touchstart of the .hud) */
++  box.onpointerup = e => { e.stopPropagation(); open(); };   /* no click ever comes from a finger here (ui.js, the touchstart of the .hud) */
+   (root.querySelector('.toasts') ?? root).prepend(box);
++  return () => { if (away === mine) mine(); };
+ }
+--- a/src/main.js
++++ b/src/main.js
+@@ -28,6 +28,7 @@
+ import { LIGHT, createView } from './engine/view.js';
+ import { createWriting } from './engine/writing.js';
+ import { createAudio } from './audio/audio.js';
++import { attach, openAt } from './book/ingame.js';
+ import { createHero } from './game/hero.js';
+ import { createStove, gap, shift } from './game/next.js';
+ import { COURSES, PLACES, entrance, keeper, resumeAt, unlisted, wakes, ways } from './game/places.js';
+@@ -624,6 +625,8 @@
+       if (state === 'menu' && (e.code === 'Escape' || e.code === 'KeyP')) return take(resume);
+       if (state === 'menu' && e.code === 'KeyN') return take(notes);
+       if ((state === 'menu' || state === 'play') && e.code === 'KeyL') return take(() => said());
++      /* The book of the course (src/book/ingame.js). While he plays, a place that has B for itself keeps it. */
++      if (e.code === 'KeyB' && (state === 'menu' || !(taken && Object.hasOwn(taken, 'KeyB')) && !ui.keyed('KeyB')) && openAt(game)) return take(() => {});
+       if (state !== 'play' && e.code === 'KeyM') return take(() => choose('mute', !settings.mute));
+       if (state !== 'play') return;
+       /* The talk box turns back and forward, and the task opens and folds. Q is the place's own while it has it. */
+@@ -818,6 +821,7 @@
+     step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) step(dt); view.draw(here.place.scene); },
+     bench: Object.assign(async secs => (await import('./bench.js')).run(game, secs), { tools: () => import('./bench.js') })
+   });
++  attach(game);
+   if (new URLSearchParams(location.search).has('bench')) import('./bench.js').then(b => b.show(game));
+ }
+ 
+--- a/src/content/talk.js
++++ b/src/content/talk.js
+@@ -74,8 +74,10 @@
+   title: 'Γιαγιά', verb: 'Μίλα', bag: { title: 'Τσάντα', verb: 'Πάρε' },
+   /* The user's own idea, 24/12/2026, final (docs/world.md, moment 0): she knows the other world and speaks of it as of anything else, and the
+      pigeon thinks that she has mixed something up. Every word of hers turns out to be literally so. { me }: what the pigeon thinks. */
+-  first: ['Καλώς το παιδί μου! Ξέχασες την τσάντα σου στο σπίτι.', 'Σου την έφερα. Έχει και κέρματα μέσα, θα σου χρειαστούν.'],
++  first: ['Καλώς το παιδί μου! Ξέχασες την τσάντα σου στο σπίτι.', 'Σου την έφερα. Έχει μέσα κέρματα και το βιβλίο του μαθήματος.'],
+   then: ['Και κάνε γρήγορα. Κόλλησαν όλες οι μηχανές.', { me: 'Ποιες μηχανές;' }, 'Θα σε περιμένω στον λόφο, κάτω από το πεύκο.', { me: 'Εδώ δεν έχει κανέναν λόφο. Κάτι έχει μπερδέψει. Πάω στο μάθημα.' }],
++  /* At the door of Κ25 without the bag: it stays shut, for the book of the course is in there. */
++  without: 'Δεν μπαίνω χωρίς την τσάντα μου. Την έχει η γιαγιά, δίπλα στα δέντρα.',
+   turns: ['Πήγαινε στο μάθημα, θα αργήσεις. Είναι η πόρτα με το φως.', 'Έφαγες τίποτα το πρωί;', 'Εγώ εδώ θα κάτσω, να πλέξω λίγο.'],
+   goals: { talk: 'Μίλα στη γιαγιά σου, δίπλα στα δέντρα', bag: 'Πάρε την τσάντα από τη γιαγιά', door: 'Μπες στο μάθημα της Κ25: η πόρτα με το φως' },
+   /* What goes with a goal, for game.goal(text, { at, want, why }). bag: until he has it. door: the first time. again: he has been in the other country. awake: he has done there
+--- a/docs/script.md
++++ b/docs/script.md
+@@ -27,7 +27,7 @@
+ 
+ **Πρώτη φορά**
+ > Γ: «Καλώς το παιδί μου! Ξέχασες την τσάντα σου στο σπίτι.»
+-> Γ: «Σου την έφερα. Έχει και κέρματα μέσα, θα σου χρειαστούν.»
++> Γ: «Σου την έφερα. Έχει μέσα κέρματα και το βιβλίο του μαθήματος.»
+ 
+ *Παίρνεις την τσάντα.*
+ > Γ: «Και κάνε γρήγορα. Κόλλησαν όλες οι μηχανές.»
+@@ -35,6 +35,11 @@
+ > Γ: «Θα σε περιμένω στον λόφο, κάτω από το πεύκο.»
+ > Π: «Εδώ δεν έχει κανέναν λόφο. Κάτι έχει μπερδέψει. Πάω στο μάθημα.»
+ 
++Μόλις τελειώσει, ένα χαρτάκι στην άκρη της οθόνης λέει ότι έχεις «Το βιβλίο της Κ25», και κάτω από τον τίτλο «Άνοιξέ το, τώρα ή όποτε θέλεις.» Στο κινητό: «Άγγιξέ το για να ανοίξει. Αλλιώς θα το βρεις στο μενού.»
++
++**Αν πας στην πόρτα της Κ25 χωρίς την τσάντα**, η πόρτα μένει κλειστή, και ο στόχος με το βέλος του δείχνει τη γιαγιά.
++> Π: «Δεν μπαίνω χωρίς την τσάντα μου. Την έχει η γιαγιά, δίπλα στα δέντρα.»
++
+ **Αν της ξαναμιλήσεις**
+ > Γ: «Πήγαινε στο μάθημα, θα αργήσεις. Είναι η πόρτα με το φως.»
+ > Γ: «Έφαγες τίποτα το πρωί;»
+@@ -552,3 +557,16 @@
+ > τέλος: «Για σήμερα φτάνει. Ώρα να ξυπνήσεις.»
+ 
+ Αν βρήκε βιβλίο της: «Βρήκες το βιβλίο μου! Διάβασέ το όποτε θέλεις.»
++
++---
++
++## Το βιβλίο
++
++Το έχεις από τη στιγμή που παίρνεις την τσάντα, και τίποτα μέσα του δεν είναι κλειδωμένο (`docs/book.md`). Εδώ είναι ό,τι λέει γι’ αυτό το παιχνίδι. Δεν τα λέει κανείς: είναι γραμμένα στην οθόνη.
++
++| Πού | Τι γράφει |
++|---|---|
++| Αρχική οθόνη, δίπλα στο κουμπί που αρχίζει | «Το βιβλίο», και από κάτω «όλη η ύλη» |
++| Παύση | «Το βιβλίο της Κ25», και από κάτω «Συνέχισε από: …» ή «Άρχισε» |
++| Σκονάκι, στα «Βιβλία» | «Θεωρία Υπολογισμού», «Το βιβλίο της Κ25», «Συνέχισε από: …» ή «Άρχισε» με το «Όλη η ύλη, από την αρχή ως την εξέταση». Από κάτω: «Κεφάλαια που διάβασες», «Προβλήματα που έλυσες», «Κεφάλαια που έζησες στο παιχνίδι» |
++| Χαρτάκι σε σταθμό που έχει σελίδα στο βιβλίο | «Στο βιβλίο: …» με τον τίτλο του κεφαλαίου, και από κάτω «Άνοιξέ το σε αυτή τη σελίδα.» Στο κινητό: «Άγγιξέ το για να ανοίξει εκεί.» |

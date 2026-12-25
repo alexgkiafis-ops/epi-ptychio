@@ -1,0 +1,489 @@
+{
+ "read:ear": {
+  "firstImpression": "A magpie who is stuck in his own train, travels with us, is right once and then takes grandma through the gate: that is the first time in this story that somebody wants something, and I want to see how it ends. But nine chapters, a halting proof in spoken lines and a file already over its own limit make me afraid that by the Tower everyone talks like a lecturer who counts his words.",
+  "findings": [
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md, line 183 (5.4, the Director after the wall)",
+    "quote": "Δθ: «Ο Παντογνώστης πάντως δεν είναι σειρά σε τοίχο. Δεν έχει ράφι.»",
+    "why": "This is exactly the user's complaint: it sounds smart, it is only odd, and I have to work out what he even means. He means «your proof is about the other machines, not mine», and nobody hears that. Step 3 of the proof («Είναι κι αυτός μηχανή, Παντελή») answers this line, so it has to be understood here.",
+    "instead": "Δθ: «Αυτό ισχύει για τις άλλες μηχανές. Ο Παντογνώστης απαντάει σε όλα.» (11 words)",
+    "must": true
+   },
+   {
+    "where": "line 276 (6.2 step 9, grandma says the theorem)",
+    "quote": "Γ: «Άρα καμία μηχανή δεν λέει σωστά, για κάθε μηχανή, αν σταματάει.»",
+    "why": "The one sentence the whole game walks towards, and I read it twice. «για κάθε μηχανή, αν» between two commas is a quantifier off a slide; nobody talks like that. With «δεν υπάρχει μηχανή που…» it answers the professor's «Υπάρχει μηχανή που…» in his own words.",
+    "instead": "Γ: «Άρα δεν υπάρχει μηχανή που να λέει πάντα σωστά αν μια άλλη σταματάει.» (13 words)",
+    "must": true
+   },
+   {
+    "where": "lines 376-378 (6.6, the three lines at the blackboard)",
+    "quote": "Π: «Έστω ότι υπάρχει. Φτιάχνω μια μηχανή που τη ρωτάει για τον εαυτό της.» / Π: «Αν πει ότι σταματάει, τρέχει για πάντα. Αν πει όχι, σταματάει.»",
+    "why": "Two machines, both feminine, neither named: who says it, who runs? The second line jumps between them three times without telling. The class hears this cold, and it is the last thing the player takes with him to the exam.",
+    "instead": "Π: «Έστω ότι υπάρχει. Φτιάχνω μια μηχανή D που τη ρωτάει: «Εγώ θα σταματήσω;»»\nΠ: «Αν ακούσει ΝΑΙ, η D τρέχει για πάντα. Αν ακούσει ΟΧΙ, σταματάει.»\nΠ: «Ό,τι κι αν της πει, βγαίνει λάθος. Άρα τέτοια μηχανή δεν υπάρχει.»\n(13, 12, 12 words, one per E as now)",
+    "must": true
+   },
+   {
+    "where": "lines 202 and 206 (5.6, the gate)",
+    "quote": "Γ: «Πάω μαζί του. Εσύ άνοιξε τη μέσα πόρτα, όπως άνοιξες αυτήν.» / Π: «Τον φέραμε ως εδώ, και μας έκλεισε απέξω.»",
+    "why": "This is the turn of the story. Grandma gives no reason for going, and hands out homework that the goal right below repeats. And «μας» is wrong: she is inside, only you are outside, so the line hides exactly what should hurt.",
+    "instead": "Line 202: Γ: «Πάω να του δείξω γιατί κόλλησε η μηχανή. Βρες τις σφραγίδες κι έλα.» (13 words)\nLine 206: Π: «Τον φέραμε ως εδώ, πήρε τη γιαγιά και με κλείδωσε απέξω.» (11 words)\nWith the Director's two lines the stretch is 43 words.",
+    "must": true
+   },
+   {
+    "where": "line 93 (Βουνό, the tickets) and line 150 (5.4, the shelves): two goals",
+    "quote": "Στόχος: «Τράβα τον μοχλό: τα κομμάτια του άλλη μία φορά» · Στόχος: «Τρύπησε σε κορδέλα τη μηχανή των φώτων»",
+    "why": "Goals are what the player actually follows, and I understand neither the first time. In the first, «του» belongs grammatically to the lever, so the lever has pieces. The second is «punch onto tape» translated: in Greek I am told to make a hole in the machine. The Director has just said «Κάθε μηχανή γράφεται σε κορδέλα», so use his verb.",
+    "instead": "Line 93: «Τράβα τον μοχλό: ξανακρεμάει ό,τι σημάδεψε ο Διευθυντής» (1 από 3)\nLine 150: «Γράψε τη μηχανή των φώτων σε κορδέλα»",
+    "must": true
+   },
+   {
+    "where": "lines 161-162, with line 152 (5.4, the instruction at the wall)",
+    "quote": "Γ: «Στη λέξη ε βάλε το αντίθετο από τη σειρά 0. Συνέχισε έτσι.»",
+    "why": "In Greek «Συνέχισε έτσι» is praise: well done, keep it up. The rule of the diagonal, next word with next row, is never said, and that is the step the exam asks for. Two small ones beside it: a wish takes «που να μην είναι», not «που δεν είναι». And «μία σειρά» in line 152 is a list, while in the next speech «σειρά» is a row of lamps; line 176 already calls the list «κατάλογο».",
+    "instead": "Line 161: Γ: «Φτιάξε εδώ μία γλώσσα που να μην είναι καμία από αυτές.»\nLine 162 becomes two lines: Γ: «Στη λέξη ε βάλε το αντίθετο από τη σειρά 0.» Γ: «Στη λέξη a, το αντίθετο από τη σειρά 1. Και πάει λέγοντας.»\nLine 152: Γ: «Έτσι μπαίνουν όλες οι μηχανές σε έναν κατάλογο: πρώτη, δεύτερη, τρίτη.»",
+    "must": true
+   },
+   {
+    "where": "lines 327-328 (6.4, the reduction for the fisherman)",
+    "quote": "Π: «Όποιος απαντάει στον ψαρά, ρωτάει για την M′ και μαθαίνει αν σταματάει η M.»",
+    "why": "The one who answers is suddenly the one who asks, so I stop at the comma. This sentence is the whole reduction, and the player has to be able to say it himself in the exam. With «αν… θα τη ρωτούσα» I would say it to a friend.",
+    "instead": "Line 327 becomes two lines: Π: «Αν μια μηχανή απαντούσε πάντα στον ψαρά, θα τη ρωτούσα για την M′.» Π: «Από την απάντηση θα ήξερα αν σταματάει η M.»\nLine 328: Γ: «Αυτό δεν γίνεται. Άρα καμία μηχανή δεν απαντάει πάντα στον ψαρά.»\n(13, 9, 11 words; with line 329 the stretch is 44)",
+    "must": true
+   },
+   {
+    "where": "lines 253-254 (6.1), line 108 (the cabin), line 282 (6.3, the lamp): grandma turns wise",
+    "quote": "Γ: «Το ΝΑΙ κάποτε έρχεται. Το ΟΧΙ δεν έρχεται ποτέ.» · Γ: «Λάθος βέλος δεν υπήρχε, Παντελή. Ζήτησες από κύκλους να μετρήσουν.» · Γ: «Αυτό δεν είναι ποτέ λάθος. Ό,τι λέει με ΝΑΙ ή ΟΧΙ μένει σωστό.»",
+    "why": "Three times she stops being a grandma and speaks in proverbs. A ΝΑΙ that «comes», circles that were «asked to count», a thing that is «never wrong»: each wants to be deep and has to be decoded. Say what happens.",
+    "instead": "Line 254: Γ: «Αν η μηχανή σταματάει, κάποια στιγμή παίρνεις ΝΑΙ. Αν δεν σταματάει, περιμένεις για πάντα.» (14 words)\nLine 253 ends earlier, to stay under 45 words: Γ: «Τότε οι άλλοι παίρνουν απάντηση. Ο Λευτέρης περιμένει ακόμα.»\nLine 108: Γ: «Λάθος βέλος δεν υπήρχε, Παντελή. Με κύκλους δεν γίνεται, όσους κι αν βάλεις.» (13 words)\nLine 282: Γ: «Έτσι δεν λέει ποτέ λάθος. ΝΑΙ ή ΟΧΙ λέει μόνο όταν ξέρει.» (12 words)",
+    "must": true
+   },
+   {
+    "where": "line 272 (6.2 step 5, after the ΝΑΙ)",
+    "quote": "Γ: «Όχι. Το ξέρουμε από την πλάκα που έβαλε το παιδί, όχι από τον μετρητή.»",
+    "why": "We know what? The thing we know is never said, and «όχι» stands there twice with two meanings. The answer is lit up in front of the player: read it out.",
+    "instead": "Γ: «Δεν σταματάει, Παντελή. Η πλάκα που άναψε λέει «Τρέχα για πάντα».» (11 words; «Άρα το ΝΑΙ ήταν λάθος.» stays)",
+    "must": true
+   },
+   {
+    "where": "lines 274-275 (6.2 steps 7 and 8) and lines 267-268 (steps 0 and 1)",
+    "quote": "Γ: «Σε κάθε τόπο βρίσκαμε πιο δυνατή μηχανή. Πιο δυνατή από την ταινία δεν ξέρουμε.» · Γ: «Είπες για κάθε μηχανή. Φτάνει μία όπου απαντάς λάθος.»",
+    "why": "I counted. No line is over 14 words (eight sit exactly at 14), but the proof breaks the limit of 45 twice: steps 0 and 1 are 48 words before the player touches anything, steps 7 and 8 are 49. The first quote is a narrator summing up our trip in the middle of the fight. The second leaves me asking: enough for what?",
+    "instead": "Step 8: delete «Σε κάθε τόπο…» and write in the notebook: «Πιο δυνατή μηχανή από τη μηχανή Turing δεν έχει βρει κανείς (Θέση Church-Turing).» The line before it: Γ: «Φτιάξε. Θα τη βάλουμε κι αυτήν μέσα σε μια D.» Steps 7 and 8 are then 36 words.\nStep 1, first line: Γ: «Παντελή, για όποια μηχανή τον ρωτήσουν, βρίσκει αν σταματάει;»\nStep 1, last line: Γ: «Αν κάνεις έστω ένα λάθος, δεν ισχύει.» Steps 0 and 1 are then 44 words.",
+    "must": true
+   },
+   {
+    "where": "lines 291, 295, 301, 314 (6.4, the baskets and three lines)",
+    "quote": "Δθ: «Τότε δεν απαντιέται καμία ερώτηση για μηχανές. Να φύγουν όλοι.»",
+    "why": "«Απαντιέται» comes five times in this scene and no student says it: it is «is answered» put into Greek. Worse, the passive hides who answers, so it reads as «the question has no answer», which section 8 forbids. With the machine as subject both problems go away. On the third basket, «ΟΥΤΕ ΑΥΤΟ» means something only to a person who has read the second one first.",
+    "instead": "Baskets: «ΑΠΑΝΤΑΕΙ ΠΑΝΤΑ», «ΜΟΝΟ ΤΟ ΝΑΙ», «ΟΥΤΕ ΤΟ ΝΑΙ»\nLine 295: Δθ: «Τότε για μηχανές δεν απαντάει σε τίποτα. Να φύγουν όλοι.»\nLine 301: Γ: «Σε αυτήν απαντάει πάντα. Όλα φαίνονται στην κορδέλα.»\nLine 314: Δθ: «Αυτός δεν ρωτάει αν σταματάει. Σε αυτόν θα απαντάει.»\nThe fifth, line 328, is in the finding on the reduction.",
+    "must": true
+   },
+   {
+    "where": "lines 66, 58, 103-104, 281: the Director's own Greek",
+    "quote": "Δθ: «Τίποτα. Κάνει συντήρηση.» · Χαρτί: «Το πορτάκι αυτό παίρνει καλώδιο σήμερα στις 8:00.» · Δθ: «Τότε είπα: καμία μηχανή δεν θα ξανακάνει λάθος μόνη της.» · Δθ: «Όταν μια ερώτηση αργεί πολύ, θα ανάβει αυτή.»",
+    "why": "He lives by stamps and notices, so his Greek must be flawless. A machine «είναι σε συντήρηση»; «κάνει συντήρηση» is what the technician does, and this is his running joke. A door does not «παίρνει καλώδιο». «Λάθος μόνη της» says that mistakes in company are fine, and «Τότε είπα:» is a film villain's vow. At the lamp it is the answer that is late, not the question.",
+    "instead": "Line 66: Δθ: «Τίποτα. Είναι σε συντήρηση.»\nLine 58: «Το πορτάκι αυτό συνδέεται με τον Πύργο σήμερα στις 8:00. Θα είμαι εκεί. · Ο Διευθυντής»\nLines 103-104: Δθ: «Από τότε δεν αφήνω καμία μηχανή να απαντάει μόνη της.» Δθ: «Τις έβαλα όλες να ρωτάνε μία.»\nLine 281: Δθ: «Όταν αργεί πολύ η απάντηση, θα ανάβει αυτή.»",
+    "must": true
+   },
+   {
+    "where": "line 216 (5.7, the inner door)",
+    "quote": "Π: «Εδώ η σειρά δεν πειράζει. Αν η πρώτη δεν σταματήσει, σωστά μένει κλειστή.»",
+    "why": "The order of what, the first what, what stays closed? Three things are left out in 13 words, and grandma is not there to explain. It is the only line in this file that says in words why the intersection works.",
+    "instead": "Two lines: Π: «Εδώ δεν έχει σημασία ποια τρέχει πρώτη: πρέπει να πουν ΝΑΙ και οι δύο.»\nΠ: «Αν η μία δεν απαντήσει ποτέ, καλά κάνει η πόρτα και δεν ανοίγει.»\n(14 and 13 words)",
+    "must": true
+   },
+   {
+    "where": "lines 308 and 335 (6.4, the fisherman)",
+    "quote": "Ψ: «Θέλω να ξέρω, για κάθε μηχανή, αν δέχεται έστω ένα παλίνδρομο.»",
+    "why": "That is the exam paper wearing a fisherman's hat. His boat is called ΑΝΝΑ, fine, but why does he need to know about every machine? A task here always has a reason, however silly, and he gives none. At his exit, «μόνος» needs «μου».",
+    "instead": "Line 308: Ψ: «Σε όποιο λιμάνι πάω, μια μηχανή διαβάζει το όνομα. Ποιες δέχονται έστω ένα παλίνδρομο;» (14 words)\nLine 335: Ψ: «Για όλες μαζί δεν γίνεται. Του λιμανιού μου θα την κοιτάξω μόνος μου.» (13 words)",
+    "must": false
+   },
+   {
+    "where": "lines 235 and 258-259 (6.1, the first landing)",
+    "quote": "Δθ: «Τρέχει τη μηχανή του κυρίου Λευτέρη από χθες. Ψάχνει ακόμα.» · Γ: «Αυτό γράφει η κάρτα σου. Πάμε πάνω, να το δούμε μπροστά σε όλους.»",
+    "why": "Grandma has just said «άσε το παιδί να περάσει», so to the ear the one who «τρέχει» is the child. And «μπροστά σε όλους» is cruel from her: she asks him if he has eaten, and she knows the whole Κάμπος once laughed at him. The crowd is up there anyway; she must not be the one who wants it. In line 258, «τον πίνακα»: which one? In this country machines are written on a κορδέλα.",
+    "instead": "Line 235: Δθ: «Ο Παντογνώστης τρέχει τη μηχανή του κυρίου Λευτέρη. Ψάχνει ακόμα.»\nLine 258: Δθ: «Τότε δεν θα την τρέχει. Θα διαβάζει την κορδέλα της και θα ξέρει.»\nLine 259: Γ: «Πάμε πάνω να το δοκιμάσουμε, Παντελή.»",
+    "must": false
+   }
+  ],
+  "keep": [
+   "Λ: «Και πότε τελειώνει;» Δθ: «Στις 7:13.» and its payoff at the lamp, Π: «Εφτά και δεκατρία.» Δθ: «Όπως το είχα πει.» The best joke in the file, and nobody explains it.",
+   "Δθ: «Τότε θα πει ΟΧΙ. Μόλις βεβαιωθεί.» and Δθ: «Τότε δύο χιλιάδες.» The theorem as a joke with a serious face, understood the first time.",
+   "Δθ: «Τότε ΟΧΙ. Εννοούσα ΟΧΙ.» Exactly what a person says when caught.",
+   "Γ: «Καλώς τον Παντελή. Έφαγες τίποτα από χθες;» and at the end Γ: «Φάε πρώτα κάτι, Παντελή.» All the warmth the story needs.",
+   "Δθ: «Φαίνεται και το σιλό.» and Δθ: «Κάπου έχει ένα λάθος βέλος. Δεν το βρήκα ποτέ.» A few words, and I feel sorry for him.",
+   "Δφ: «Αύριο πότε; Από χθες δεν έχει νυχτώσει.»",
+   "Δθ: «Κανένα πρόβλημα. Την προσθέτω στο τέλος.» His mistake is clear to the player before anyone explains it.",
+   "Γ: «Αν ο Παντογνώστης απαντούσε στον ψαρά, θα απαντούσε και στον Λευτέρη. Δείξ’ του το.» The reduction said with people instead of letters. Do not touch it.",
+   "Δθ: «Δεν ξέρω.» Δθ: «Δεν την κοίταξα ποτέ. Την έτρεχα και περίμενα.» No speech, no moral.",
+   "The paper strips that make his signs true: «Μετράει ως 3 σακιά στη ράμπα.», «…ΟΛΕΣ ΟΙ ΓΛΩΣΣΕΣ ΠΟΥ ΕΧΟΥΝ ΜΗΧΑΝΗ», «…ΣΩΣΤΑ ΣΕ ΟΣΑ ΞΕΡΕΙ.»",
+   "The end of the class: Δφ: «Μου το εξηγείς κι εμένα μετά;» Κ: «Η εξέταση είναι τώρα, στο αμφιθέατρο.»"
+  ]
+ },
+ "read:player": {
+  "firstImpression": "A magpie director stuck in his own train, who travels with me and is right once, is the first thing here that sounds like a person I would follow, so I want to know what he does next. But I cannot tell from the idea what he wants or why taking grandma through a gate hurts me, and \"the halting proof step by step\" plus \"a full reduction scene\" is exactly where I expect to stop following at one in the morning.",
+  "findings": [
+   {
+    "where": "6.2 βήμα 10 (line 277), then 6.3 η λάμπα (line 284); also 6.1 (line 239)",
+    "quote": "Λε: «Τα κενά δεν τελειώνουν. Άρα δεν σταματάει ποτέ.» … «Ανάβει για την κορδέλα του Λευτέρη.»",
+    "why": "Lefteris has just shown me that his machine never halts, so the answer is ΟΧΙ. One minute later the whole country restarts because the lamp ΔΕΝ ΓΝΩΡΙΖΩ lights for the very same question. I would say out loud «μα το ξέρουμε, είναι όχι», and go to the exam believing that unsolvable means 'nobody knows', which section 8 forbids. The order is wrong: first the machine does not know, then a person looks and finds out.",
+    "instead": "Το βήμα 10 τελειώνει στο Δθ: «Δεν την κοίταξα ποτέ. Την έτρεχα και περίμενα.» Ακολουθεί το 6.3 όπως είναι, ως τη λωρίδα στη μεγάλη αφίσα. Μόνο τότε:\nΣτόχος: «Γύρνα τη μανιβέλα: τέσσερα βήματα της μηχανής του Λευτέρη». Κενό, γράφει a, πάει δεξιά, πάλι κενό.\nΛε: «Στο κενό γράφει a και πάει δεξιά. Εκεί βρίσκει πάλι κενό.»\nΛε: «Τα κενά δεν τελειώνουν. Άρα δεν σταματάει ποτέ.»\nΣβήνει από την κορδέλα του το ΔΕΝ ΓΝΩΡΙΖΩ και γράφει ΟΧΙ.\nΓ: «Για τη δική σου το απέδειξες. Τρόπος για όλες δεν υπάρχει.»\nΣτο 6.1, στη θέση του «ο μετρητής ανεβαίνει όσο γυρίζεις»: «η ταινία του είναι κάτω από καπάκι· βλέπεις μόνο τον μετρητή, που ανεβαίνει όσο γυρίζεις». Αλλιώς το βλέπω από εκεί ότι δεν σταματάει.",
+    "must": true
+   },
+   {
+    "where": "6.1 το πρώτο πλατύσκαλο (lines 252-259), with one line in 5.5 (line 190)",
+    "quote": "Π: «Κι αν τρέχει όλες τις ερωτήσεις εναλλάξ, όπως η πύλη;» Γ: «Τότε οι άλλοι παίρνουν απάντηση. Ο Λευτέρης περιμένει ακόμα, χωρίς να ξέρει ως πότε.»",
+    "why": "That is the rescue of the whole country, said by my own character and confirmed by grandma: run them in turns, and the sun, the trains and the queue get their answers. Nobody does it, and we go upstairs to do the hardest proof of the course instead. «Πάμε πάνω, να το δούμε μπροστά σε όλους» only tells me that grandma wants to shame someone who was once laughed at in public. So during the climax I do not know what the proof will change for anybody. The missing link is his pride: he keeps everyone waiting because one unanswered question would make his card false.",
+    "instead": "5.5, στη θέση της ατάκας «Για να απαντήσει, τρέχει τη μηχανή του Λευτέρη…» (ακούγεται έτσι κι αλλιώς στο 6.1):\nΠ: «Μία εργασία σταμάτησε όλη τη χώρα;»\nΓ: «Όλοι οι άλλοι περιμένουν πίσω από αυτή την ερώτηση. Πάμε στον Πύργο.»\n\n6.1, η ερώτηση του Π μένει, και απαντάει ο Διευθυντής αντί για τη γιαγιά:\nΔθ: «Μία θα μένει αναπάντητη. Η κάρτα λέει «σε όλα».»\nΔφ: «Δηλαδή περιμένουμε όλοι για μία κάρτα;»\n\n6.1, στη θέση του «Αυτό γράφει η κάρτα σου. Πάμε πάνω, να το δούμε μπροστά σε όλους.»:\nΓ: «Πάμε πάνω. Αν δείξουμε ότι δεν γίνεται, αφήνεις την ερώτηση και προχωράει η ουρά.»\nΔθ: «Σύμφωνοι.»",
+    "must": true
+   },
+   {
+    "where": "5.6 η πύλη (lines 200-206), 6.1 (line 234), Κάμπος «Ο τηλέγραφος» (line 67)",
+    "quote": "Δθ: «Άνοιξε. Κυρία Περιστέρα, ελάτε μαζί μου. Σας χρειάζομαι πάνω.» … Γ: «Πάω μαζί του. Εσύ άνοιξε τη μέσα πόρτα, όπως άνοιξες αυτήν.»",
+    "why": "This is where the story should turn, and I cannot say who is in trouble. He never says what he needs her for, she goes willingly and leaves me homework, and at the landing she says «Εγώ εδώ κάθομαι και πλέκω». Nobody ever learns why he took her, so the door is one more lock. He has a perfect reason: he has just read the question, he does not know what is wrong, and he wants it fixed before people find out. And I am the one who keeps making his signs wrong. For it to hurt I must also know the favour I did him: that he goes home on my train is said only if I happen to talk to him at the telegraph.",
+    "instead": "Κάμπος, στη θέση του «Αν του μιλήσεις», υποχρεωτικά μόλις ανέβεις στο τρένο:\nΔθ: «Κι εγώ στον Πύργο γυρίζω. Άλλο τρένο δεν έχει.»\n\n5.6, μόλις ανοίξει η πύλη:\nΔθ: «Κυρία Περιστέρα, ελάτε να φτιάξετε τον Παντογνώστη, πριν το μάθει ο κόσμος.»\nΓ: «Πάμε να δούμε τι έχει. Έλα κι εσύ.»\nΑνοίγει τη μέσα πόρτα με κλειδί. Περνάει η γιαγιά, και η πόρτα κλείνει πριν περάσεις.\nΔθ, πίσω από την πόρτα: «Το παιδί περιμένει έξω. Από τον Κάμπο αλλάζω ταμπέλες εξαιτίας του.»\nΗ λωρίδα μένει όπως είναι.\nΠ: «Τον φέραμε ως εδώ, και με έκλεισε απέξω.»\n\n6.1, στη θέση του «Ήρθες! Εγώ εδώ κάθομαι και πλέκω. Παντελή, άσε το παιδί να περάσει.»:\nΓ: «Ήρθες! Θέλει να τον φτιάξω. Του λέω ότι δεν έχει χαλάσει τίποτα.»",
+    "must": true
+   },
+   {
+    "where": "5.4 τα ράφια και ο τοίχος (lines 146-185), table row 6 (line 125)",
+    "quote": "Γ: «Φτιάξε εδώ μία γλώσσα που δεν είναι καμία από αυτές.»",
+    "why": "I came for the copy of the 7:12 question. Suddenly I punch a machine, shelve it and flip lamps, and nobody says what this has to do with the copy. The reason in the table, «Για να ξέρεις τι είναι μια σειρά του τοίχου», is the teacher's, not mine. It is the lighthouse before the bridge, in the hardest room of the plateau. The chain already exists two steps later (copy, stamp, sheet), so Pavlos can say it at the start, and the strip on the sign becomes what gets me the stamp.",
+    "instead": "5.4, πρώτες ατάκες, κάτω από την ταμπέλα, πριν από το τρύπημα:\nΠλ: «Το αντίγραφο θέλει σφραγίδα. Κάτω από λάθος ταμπέλα δεν σφραγίζω τίποτα.»\nΠλ: «Αν λείπει έστω μία γλώσσα, η ταμπέλα είναι λάθος.»\n\nΣτον τοίχο, στόχος: «Βρες αν λείπει μία: πήγαινε στην άδεια σειρά, κάτω κάτω». Η ατάκα της γιαγιάς μένει.\n\nΜόλις κολλήσει η λωρίδα στην ταμπέλα:\nΠλ: «Τώρα η ταμπέλα λέει αλήθεια. Γράψε το φύλλο, και σφραγίζω.»",
+    "must": true
+   },
+   {
+    "where": "6.2 βήματα 2 και 3 (lines 269-270)",
+    "quote": "«Ρώτα τον Παντογνώστη: σταματάει η M, αν διαβάσει τη δική της κορδέλα;»",
+    "why": "This is the sentence where I always get lost in the lecture: why would a machine read its own tape? In these nine chapters no machine has done it before. It turns up ready-made on a bolted plate, at the summit, in the hardest scene. Step 2 is free for it: it only shows a third time that Α stops on a word of a's. If Α reads its own tape there, D's plate is something I have already seen happen, and the tape I punched downstairs is finally used.",
+    "instead": "Βήμα 2, ολόκληρο:\n«Μία που τη βρίσκει» | Πλάκα: «Σταματάει η Α, αν διαβάσει την κορδέλα της Α;» Βάζεις στην υποδοχή «ΔΙΑΒΑΖΕΙ» την κορδέλα που τρύπησες κάτω. Τραβάει ΝΑΙ, και το μεγάλο ΝΑΙ ανάβει πάνω από τον κόλπο. Γυρίζεις: η Α διαβάζει ως το τέλος της κορδέλας και σταματάει |\nΠ: «Να διαβάσει τον εαυτό της;»\nΓ: «Διαβάζει γράμματα. Η κορδέλα της είναι κι αυτή μια λέξη.»\nΔθ: «Σταμάτησε. Σωστά απάντησα.»\n(Να ελεγχθεί με κώδικα ότι η χτισμένη Α σταματάει και με αυτή την κορδέλα.)",
+    "must": true
+   },
+   {
+    "where": "6.3 the end (line 289) and 6.5 (line 357); table row 5 (line 228)",
+    "quote": "Γ: «Τώρα ήρθε η σειρά του ήλιου. Ρωτάει αν μπορεί να δύσει.»",
+    "why": "I learn this when the work is over. At the lamp the clocks jump to 7:13 and for me the game has ended, at one in the morning, so I close it there. But the reductions come after that point, two whole θέμα 3 papers, the part I need most to pass. The reason to stay, «Ο ήλιος είναι ο τελευταίος της ουράς», stands only in the table. Say at the lamp what is still wrong, and let the goal carry it through the office.",
+    "instead": "6.3, τελευταία ατάκα πριν από το γραφείο:\nΔφ: «Ο ήλιος όμως δεν κουνήθηκε. Είναι τελευταίος στην ουρά, πίσω μου.»\nΣτόχος, σε όλο το 6.4: «Άδειασε την ουρά, για να δύσει ο ήλιος».\nΗ ατάκα της γιαγιάς στο 6.5 μένει όπως είναι: τώρα την περιμένω.",
+    "must": true
+   },
+   {
+    "where": "Column «Γιατί πρέπει»: table 5 rows 2 and 4 (lines 121, 123), table 6 row 2 (line 225)",
+    "quote": "«Το Αρχείο ανοίγει όταν κλείσει το ημερολόγιο.» · «Ο διακόπτης ξεκλειδώνει όταν η μηχανή πει ΟΧΙ» · «Για να δοκιμάσεις κάτι πάνω»",
+    "why": "Three times the reason is the rule of a lock or the teacher's plan, and no line in the scenes gives me another. Why the diary before the archive? Why must a machine say ΟΧΙ before a light goes on? Why am I punching a tape while grandma is locked upstairs? This is exactly the user's «γιατί πρέπει να φτιάξουμε τον φάρο πρώτα πριν την γέφυρα;». Pavlos is also the only person on the plateau who could be in trouble, so let him be.",
+    "instead": "Σειρά 2, ο Παύλος, μόλις φτάσεις στην αυλή:\nΠλ: «Το κλειδί του Αρχείου το έχω εγώ. Σηκώνομαι μόλις κλείσω το ημερολόγιο.»\nΠλ: «Από χθες χάνω το μέτρημα και το πιάνω από την αρχή.»\n\nΣειρά 4, πλάκα στη μηχανή των φώτων: «ΕΧΕΙ ΚΟΠΕΙ ΤΟ ΚΑΛΩΔΙΟ; ΑΝ ΟΧΙ, ΑΝΑΒΟΥΝ ΤΑ ΦΩΤΑ.» Μόλις το φανάρι φύγει στα κενά, πριν από το «Ψάχνει ακόμα.» του Διευθυντή:\nΞ: «Ψάχνει κόψιμο στο καλώδιο. Έφτασε στην άκρη, και συνεχίζει στα κενά.»\n(Να ταιριάξει με τη χτισμένη μηχανή: το γράμμα που ψάχνει σημαίνει κόψιμο.)\n\nΠύργος, σειρά 2, στο διατρητήριο:\nΔφ: «Στη σκάλα περνάς μόνο με ερώτηση σε κορδέλα. Τρύπησε μία.»",
+    "must": true
+   },
+   {
+    "where": "6.6 η τάξη (lines 370-374)",
+    "quote": "Κ: «Εσύ εκεί πίσω. Τι λες;» Π: «Όχι. Να το δείξω στον πίνακα;»",
+    "why": "The whole game exists so that I can answer this one question, and the pigeon answers it for me. Then I press E three times and listen. 'What changed when I did it?' has no answer in the last scene, because I did nothing. At the silo and at step 7 I got to choose; here I want it most.",
+    "instead": "Κ: «Εσύ εκεί πίσω. Τι λες;»\nΔιαλέγεις: «Ναι.» / «Δεν ξέρω.» / «Όχι.»\n«Ναι.» → Κ: «Και για κάθε μηχανή, λέει σωστά αν σταματάει;» Ξαναδιαλέγεις.\n«Δεν ξέρω.» → Κ: «Στο θέμα 3 αυτό πιάνει πέντε μονάδες. Για περισσότερες;» Ξαναδιαλέγεις.\n«Όχι.» → Π: «Όχι. Να το δείξω στον πίνακα;» Κ: «Έλα.»\n\nΣτη θέση του «Τρεις κιμωλιές και τρεις ατάκες, μία σε κάθε E»: «Τρεις κιμωλιές και τρεις ατάκες. Στη δεύτερη βάζεις εσύ τα δύο βέλη: από το ΝΑΙ στο «τρέχει για πάντα», από το ΟΧΙ στο «σταματάει»».",
+    "must": false
+   },
+   {
+    "where": "6.4 ο ψαράς, πάγκος και βέλος (lines 312-325), and the pencil note of 6.2 βήμα 9 (line 276)",
+    "quote": "Στόχος: «Πήγαινε στον πάγκο της M′» · «Σβήσε τη x» · Στόχος: «Βάλε το βέλος της αναγωγής»",
+    "why": "Three names reach me before anyone explains them. M′ is in a goal three lines before grandma introduces it. Αναγωγή is in a goal three lines before she says «Λέγεται αναγωγή», and already in the pencil note one scene earlier. What x is, nobody ever says, although the whole trick is that the machine throws it away. With gaps in my head I stop exactly here, and this is θέμα 3.",
+    "instead": "Στόχος: «Πήγαινε στον πάγκο με τις δύο στήλες».\n\nΜετά το «Φτιάχνουμε καινούργια, την M′.», στόχος: «Διάβασε τις τρεις πλάκες». Τότε:\nΓ: «Στην M′ δίνουν μια λέξη x. Τη σβήνει, όποια κι αν είναι.»\nΓ: «Θέλουμε να δέχεται παλίνδρομο μόνο αν η M σταματήσει.» (υπάρχει)\n\nΣτόχος: «Βάλε το βέλος. Ξεκινάει από αυτό που ξέρουμε ότι δεν λύνεται».\n\n6.2, βήμα 9, με μολύβι: «Στην εξέταση γράφεις «η H δεν είναι αναδρομική» και ξεκινάς από εκεί. Την απόδειξη δεν την ξαναγράφεις.»",
+    "must": true
+   },
+   {
+    "where": "6.4 ο μυλωνάς (line 301) and the three baskets (line 291)",
+    "quote": "Γ: «Αυτή απαντιέται πάντα. Όλα φαίνονται στην κορδέλα.»",
+    "why": "A few minutes earlier Lefteris reads the rows of his own machine and sees that it never halts. That was on the tape too. By this sentence halting belongs in the first basket as well, and the one contrast the baskets exist for is gone. The miller's question is easy because the counting ends for every machine. The baskets also never carry the words I have to write in the exam.",
+    "instead": "Γ: «Αυτή απαντιέται πάντα. Το μέτρημα τελειώνει, όποια μηχανή κι αν σου δώσουν.»\n\nΣτα καλάθια, με μικρά γράμματα κάτω από κάθε τίτλο:\n«ΑΠΑΝΤΙΕΤΑΙ ΠΑΝΤΑ · αναδρομική»\n«ΜΟΝΟ ΤΟ ΝΑΙ · αναδρομικά απαριθμήσιμη, όχι αναδρομική»\n«ΟΥΤΕ ΑΥΤΟ · ούτε αναδρομικά απαριθμήσιμη»",
+    "must": true
+   },
+   {
+    "where": "6.4 ο ψαράς (lines 307-308, 335)",
+    "quote": "Ψ: «Η βάρκα μου λέγεται ΑΝΝΑ. Διαβάζεται ίδια και ανάποδα: παλίνδρομο.» Ψ: «Θέλω να ξέρω, για κάθε μηχανή, αν δέχεται έστω ένα παλίνδρομο.»",
+    "why": "Why would a fisherman care about every machine there is? From the name of one boat he jumps straight to the wording of the exam. I cannot say who is in trouble, so this is the exercise wearing a hat. Give him many machines he really meets: every harbour has one that reads the name of the boat. Then «για κάθε μηχανή» is his own problem.",
+    "instead": "Ψ: «Στις βάρκες μου δίνω ονόματα παλίνδρομα: ΑΝΝΑ, ΑΒΒΑ. Διαβάζονται ίδια και ανάποδα.»\nΨ: «Κάθε λιμάνι έχει μηχανή που διαβάζει το όνομα. Ποιες δέχονται έστω ένα παλίνδρομο;»\n\nΣτο τέλος, στη θέση του «Για όλες μαζί δεν γίνεται…»:\nΨ: «Για όλα τα λιμάνια μαζί δεν γίνεται. Το δικό μου θα το κοιτάξω μόνος.»",
+    "must": true
+   },
+   {
+    "where": "4, Βουνό, «Το τελεφερίκ: τα εισιτήρια», first two rows (lines 91-92)",
+    "quote": "Δθ: «Η μηχανή με τη στοίβα μετράει. Θα μετρήσει και τα εισιτήρια.»",
+    "why": "Three weights, three cabins and three tickets hang in front of me. I can see it, everybody can, so why are we stopped? Nobody says it, and the scene becomes four minutes of theorem at a turnstile. One exchange makes it his madness instead of the game's. There is also a hole in the next goal: I take a ticket off (section 8 says never to take pieces off the rope), nobody hangs it back, and the next picture has three c again.",
+    "instead": "Πρώτη σειρά:\nΔθ: «Κανονισμός: όσα βαρίδια, τόσες καμπίνες, τόσα εισιτήρια.»\nΠ: «Τρία, τρία και τρία. Φαίνεται.»\nΔθ: «Δεν αρκεί να φαίνεται. Πρέπει να το πει η μηχανή.»\nΜ: «Η στοίβα άδειασε στις καμπίνες. Τα εισιτήρια δεν έχει με τι να τα μετρήσει.»\n\nΔεύτερη σειρά, στόχος: «Βγάλε ένα εισιτήριο και ξανακρέμασέ το».\nΜ: «Με δύο ή με τρία εισιτήρια, η στοίβα είναι ίδια: άδεια.»",
+    "must": false
+   },
+   {
+    "where": "5.2 ο ελεγκτής εισιτηρίων (lines 137-139) and one line of the cabin (lines 111-112)",
+    "quote": "Δθ: «Βλέπετε; Με ταινία γίνεται.» Γ: «Έχει δίκιο. Η ταινία γυρίζει πίσω και ξαναδιαβάζει. Η στοίβα δεν μπορούσε.»",
+    "why": "This is the one time he is right, and nobody had said otherwise: grandma told us the same thing in the cabin («Αυτές μετράνε και τα εισιτήρια»). I drop in a tape, watch three rounds, nothing depends on it, and I am bored. If I am the one who says it cannot be done, as I have just learned, then he really beats me, and I also learn that «δεν γίνεται» was only about the stack.",
+    "instead": "Καμπίνα: φεύγει η Γ: «Πάνω έχουν μηχανές με ταινία. Αυτές μετράνε και τα εισιτήρια.» Το λέει εκείνος:\nΔθ: «Πάνω έχουν μηχανές με ταινία. Με ταινία γίνονται όλα. Θα το δείτε.»\n\n5.2, μετά την ατάκα του Παύλου και πριν βάλεις την κορδέλα:\nΠ: «Τρία ίσα; Στο τελεφερίκ είδαμε ότι δεν γίνεται.»\nΔθ: «Με μία στοίβα. Αυτή έχει ταινία.»\n\nΜόλις βγει ΝΑΙ:\nΓ: «Είχε δίκιο. Στην ταινία γυρίζεις πίσω και ξαναδιαβάζεις. Στη στοίβα όχι.»\nΔθ: «Σας ευχαριστώ.»",
+    "must": false
+   },
+   {
+    "where": "5.4 ο τοίχος, the second time (line 173), table row 6 (line 125)",
+    "quote": "«Γυρίζεις έξι λάμπες.»",
+    "why": "He hung my row as number 5, and rows 0 to 4 have not changed. So five of the six lamps I must flip are exactly the five I flipped a minute ago. At night that is where I put the game down. It also hides the point: for every row he adds, I need only one more lamp, and that is what makes me believe grandma when she says «άπειρες».",
+    "instead": "«Οι πέντε πρώτες λάμπες γυρίζουν μόνες τους, ίδιες με πριν.» Στόχος: «Γύρνα την έκτη λάμπα: το αντίθετο από τη σειρά 5».\nΔθ: «Την προσθέτω κι αυτή.»\nΠ: «Τότε γυρίζω άλλη μία λάμπα.»\nΜετά οι ατάκες της γιαγιάς, όπως είναι.\n\nΠίνακας του 5, σειρά 6, στη θέση του «δύο φορές»: «και μετά μία λάμπα για κάθε σειρά που προσθέτει».",
+    "must": false
+   },
+   {
+    "where": "5.7 η μέσα πόρτα (line 216) and 4, «Η καμπίνα» (line 103)",
+    "quote": "Π: «Εδώ η σειρά δεν πειράζει. Αν η πρώτη δεν σταματήσει, σωστά μένει κλειστή.» · Δθ: «Τότε είπα: καμία μηχανή δεν θα ξανακάνει λάθος μόνη της.»",
+    "why": "Two single lines I had to read three times. The first is said the moment the door opens, and it talks about a door that stays closed. The second is the only place where he tells me why he took the arrows, and «λάθος μόνη της» sounds as if a mistake in company were fine. His real motive is in section 2, «λάθος μπροστά σε κόσμο». Said here, it also prepares the summit, where he is wrong in front of everyone.",
+    "instead": "5.7: Π: «Εδώ δεν χρειάστηκε εναλλάξ: πρέπει να πουν ΝΑΙ και οι δύο.»\n\n4, καμπίνα: Δθ: «Τότε είπα: καμία μηχανή δεν θα ξανακάνει λάθος μπροστά σε κόσμο.»",
+    "must": false
+   }
+  ],
+  "keep": [
+   "The strips that make every sign true: «Μετράει ως 3 σακιά στη ράμπα.» up to «Ο ΠΑΝΤΟΓΝΩΣΤΗΣ ΑΠΑΝΤΑΕΙ ΣΩΣΤΑ ΣΕ ΟΣΑ ΞΕΡΕΙ.» I see what I changed without anyone telling me.",
+   "«Στις 7:13.» at the station and «Όπως το είχα πει.» at the end. The best joke of the story, and nobody explains it.",
+   "Steps 5 and 6 of the proof: he pulls ΝΑΙ, I watch it be wrong, then «Τότε ΟΧΙ. Εννοούσα ΟΧΙ.», and I watch that be wrong too. This is the moment I understood the theorem.",
+   "The silo choice «Δύο.» / «Εκατό.» / «Εκατόν ένα.» and the pencil note on N: «όσους κύκλους κι αν βάλει ο Διευθυντής». It is the first time the N of the pumping lemma means something to me.",
+   "The cabin: «Λάθος βέλος δεν υπήρχε, Παντελή. Ζήτησες από κύκλους να μετρήσουν.», then the κουλούρι, then «Ευχαριστώ.» Quiet, clear, and I start to like him.",
+   "The tape of 7:12: a whole country stands still because of ΛΕΥΤΕΡΗΣ, Κ25, and his homework.",
+   "The Director makes my own exam mistakes before I can: «Κανένα πρόβλημα. Την προσθέτω στο τέλος.», «Όποιος λύνει τον τερματισμό, απαντάει και στον ψαρά.», «Βάζω τη μηχανή του ψαρά.»",
+   "He is stuck at a gate he set himself: «Επιθεωρώ την πύλη. Σε λίγο θα ανοίξει.»",
+   "«Αύριο πότε; Από χθες δεν έχει νυχτώσει.» and «Τότε θα πει ΟΧΙ. Μόλις βεβαιωθεί.» Ridiculous situation, serious face, and the second one is already half of the theorem.",
+   "The three sentences on the blackboard in 6.6. They are the whole proof in words I could say to a friend."
+  ]
+ },
+ "read:places": {
+  "firstImpression": "Written before opening the file. A villain who is stuck in his own train and travels with you sounds more fun than walking from area to area, because there is someone to argue with. My worry is the seams: new lines laid over regions that are already written can easily have someone speak where they do not stand, or contradict an old line nobody listed.",
+  "findings": [
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md:65, Κάμπος, «Το τρένο μπαίνει»",
+    "quote": "μετά τις τρεις ατάκες που υπάρχουν | Κατεβαίνει τελευταίος, από το κλειστό βαγόνι | Δθ: «Καλησπέρα σας. Ποιος άναψε το πράσινο;» Λ: «Το περιστέρι. Έβαλε στο σήμα τα βέλη του.»",
+    "why": "At that moment you, Lena and grandma stand on the signal's diagram, north of the rails (script-plain.md:57-60, places/plain.md ch. 3). The doors open on the platform, south of them. He would talk with Lena and hand you a card from about 30 m, with the train in between. Joined to the three old lines it is also 48 words before the player does anything. And nobody in the scripts calls the hero «το περιστέρι»; later in the spine he is «το παιδί».",
+    "instead": "Πού στέκεται: Κατεβαίνει τελευταίος στην αποβάθρα, περνάει τις γραμμές πίσω από το τελευταίο βαγόνι και έρχεται στο σχέδιο του σήματος.\nΣτόχος: «Μίλα στον κύριο με τη θήκη» · Θέλουμε: «Να μάθουμε ποιος είναι.» · Γιατί: «Κατέβηκε από το τρένο και έρχεται προς εσένα.»\nΜόλις του μιλήσεις (28 λέξεις):\nΔθ: «Καλησπέρα σας. Ποιος άναψε το πράσινο;»\nΛ: «Το παιδί από εδώ. Έβαλε στο σήμα τα βέλη του.»\nΔθ: «Βέλη, χωρίς τον πύργο; Δεν επιτρέπεται. Πάντως σας ευχαριστώ.»\nΔθ: «Η κάρτα μου.»\nΣτόχος: «Πάρε την κάρτα»",
+    "must": true
+   },
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md:66, Κάμπος, «μόλις πάρεις την κάρτα»",
+    "quote": "Γ: «Ήταν μαθητής μου. Αυτός έβγαλε τα βέλη από τις μηχανές.»",
+    "why": "No spoken line in the three scripts says that grandma built the machines. I searched for «έφτιαχνα», «έφτιαξα», «μαθητ» and «εργαστήρι», and only a note to the writers has it (script.md:12). So the player asks: her student at what? The whole villain rests on this sentence. The talk is also 39 words, and the telegraph bell follows at once with Lena's 12 (script-plain.md:130-131): 51 without the player doing anything.",
+    "instead": "Πού: Στο σχέδιο του σήματος. (43 λέξεις)\nΓ: «Καλώς τον Παντελή. Έφαγες τίποτα από χθες;»\nΔθ: «Όχι, κυρία Περιστέρα. Το τρένο δεν είχε τίποτα.»\nΠ: «Τον ξέρεις;»\nΓ: «Εγώ έφτιαχνα τις μηχανές, κι αυτός ήταν μαθητής μου.»\nΓ: «Μετά τους έβγαλε τα βέλη.»\nΠ: «Τι έπαθε ο Παντογνώστης;»\nΔθ: «Τίποτα. Κάνει συντήρηση.»\nΛ: «Και πότε τελειώνει;»\nΔθ: «Στις 7:13.»\nΤο κουδούνι του τηλέγραφου χτυπάει με τα πρώτα του βήματα μετά από αυτά.",
+    "must": true
+   },
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md:64, and the column «Πού στέκεται» down to line 84",
+    "quote": "Στο παράθυρο του κλειστού βαγονιού | Φαίνεται μια καρακάξα με θήκη. Δεν μιλάει",
+    "why": "docs/rules.md: «Κανένα πρόσωπο που βλέπει ο παίκτης δεν μένει βουβό, σε καμία στιγμή της ιστορίας». The user has complained about this twice. He is visible through two regions, and the chapter gives one single answer for whoever presses E on him (at the telegraph). From the crane to the cabin door it does not even say where he stands. Also, the passenger at the same window says doors do not open outside the station (script-plain.md:50), yet at the silo he walks out of that same wagon.",
+    "instead": "Κάμπος, «Όποιος φαίνεται, απαντάει»: Διευθυντής, πίσω από το κλειστό παράθυρο: «Σε λίγο ξεκινάμε.» · στο σιλό: «Ήθελα πρώτα να βρω ποιο βέλος είναι λάθος.» · μετά το γράμμα: «Το θέμα εξετάζεται.»\nΒουνό, «Όποιος φαίνεται, απαντάει»: Διευθυντής, ως το γεφύρι: «Έχω αργήσει. Με περιμένουν στον πύργο.» · στο τελεφερίκ: «Περιμένω την καμπίνα.»\nΠού στέκεται: μετά τον μοχλό του γερανού, πίσω από τη Δέσπω ως απέναντι. Από τη σκάλα και μετά, στην πόρτα της καμπίνας.\nΕπιβάτης, στο παράθυρο: «Χωρίς αποβάθρα δεν ανοίγουν οι πόρτες. Περιμένουμε από χθες.» (η στάση του σιλό έχει αποβάθρα)",
+    "must": true
+   },
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md:82, Βουνό, «Το τελεφερίκ: η σκάλα»",
+    "quote": "Πάνω από το σκοινί και τρίτο φως, σβηστό: «ΕΙΣΙΤΗΡΙΑ»",
+    "why": "Five old texts speak of two lights, and the chapter leaves them as they are: script-mountain.md:269, 280, 316, 326, 375. With three lamps overhead, «ώσπου να ανάψουν και τα δύο φώτα» does not say which two. Μήτσος shouts «Άναψαν και τα δύο! Ανεβείτε!» under a dark one. Nobody says why it is dark or why he lets you board anyway.",
+    "instead": "269: «Πάνω από το σκοινί τρία φώτα: «ΙΣΟΡΡΟΠΕΙ», «ΣΚΑΛΑ» και, σβηστό, «ΕΙΣΙΤΗΡΙΑ».»\n280, Γιατί: «Το τελεφερίκ ξεκινάει μόνο αν ανάψουν τα δύο πρώτα φώτα.»\n316, Στόχος: «Κρέμασε βαρίδια και καμπίνες, να ανάψουν τα δύο πρώτα φώτα»\n326, Μ: «Άναψαν τα δύο! Το τρίτο το άναβε ο πύργος. Ανεβείτε!»\n375, Γιατί: «Ο Διευθυντής άφησε την καμπίνα να φύγει.»",
+    "must": true
+   },
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md:91-95, «Το τελεφερίκ: τα εισιτήρια»",
+    "quote": "Κρεμάει ο ίδιος τρία εισιτήρια, c: bbbaaaccc.",
+    "why": "The old table also accepts bbbbaaaa and longer (script-mountain.md:326). For that player he hangs three tickets on four and four, breaks his own rule, and every word and number below is wrong («Τέσσερα βαρίδια, τέσσερις καμπίνες, τρία εισιτήρια»). In the next step you take one ticket off, which leaves bbbaaacc, and nobody hangs it back. The three pulls after it all count three tickets, and each has to start from bbbaaaccc again.",
+    "instead": "Γραμμή 91: «Ο Μήτσος αφήνει στο σκοινί μόνο bbbaaa, όσα κι αν κρέμασες. Ο Διευθυντής κρεμάει πίσω τους τρία εισιτήρια, c: bbbaaaccc. Το τρίτο φως μένει σβηστό»\nΓραμμή 92: «Στο σχέδιο με τη στοίβα δεν αλλάζει τίποτα. Μετά τις ατάκες ο Διευθυντής ξανακρεμάει το εισιτήριο»\nΓραμμή 87, στον μοχλό: «Μετά από κάθε τράβηγμα το σκοινί γυρίζει μόνο του στο bbbaaaccc.»",
+    "must": true
+   },
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md:68 (σιλό) and 104 (καμπίνα)",
+    "quote": "Δθ: «Κάπου έχει ένα λάθος βέλος. Δεν το βρήκα ποτέ.» · Δθ: «Γι’ αυτό τις έβαλα όλες να ρωτάνε μία.»",
+    "why": "A minute earlier Τάσος says of this very machine: «Όχι, έχει όλα της τα βέλη. Δεν ρωτάει κανέναν.» (script-plain.md:408). The two stack machines of the mountain also work without the tower (script-mountain.md:29 and 272). So «όλες» is false on the screen. The player asks why he took the arrows from everyone's machines and left them in the one that shamed him. The gate has its paper to explain it; these three have nothing.",
+    "instead": "Στο σιλό: Δθ: «Δεν ρωτάει τον πύργο. Ήθελα πρώτα να βρω ποιο βέλος είναι λάθος.»\nΣτην καμπίνα: Δθ: «Γι’ αυτό τις βάζω μία μία να ρωτάνε τον πύργο.»\n(Το σιλό μένει ως 45 λέξεις, η καμπίνα 44.)",
+    "must": true
+   },
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md:68, Κάμπος, «Το σιλό», the plate",
+    "quote": "Τ: «Από τότε τα φορτώνω ένα ένα. Χθες δεν είχε βαγόνι, και μαζεύτηκαν τρία.»",
+    "why": "It gives away the puzzle that comes next. «Βρες μια λέξη όπου η μηχανή απαντάει λάθος» has «Κατέβασε τρία και φόρτωσε δύο.» as its last hint (script-plain.md:434), and places/plain.md wants him to find it himself. It also removes the reason. If loading one by one has always worked, why do we have to do anything about the two hundred he has just announced?",
+    "instead": "Τ: «Από τότε φορτώνω κάθε σακί μόλις κατέβει. Διακόσια μαζί δεν τα προλαβαίνω.»",
+    "must": true
+   },
+   {
+    "where": "HOME/study_project/.claude/worktrees/desk/docs/script-plain.md:568-570, «Φεύγουμε για το Βουνό»: missing from chapter 4",
+    "quote": "Γ: «Στο Βουνό ένα ασανσέρ μετράει όσους ορόφους κι αν κατέβει.» / Γ: «Για κάθε όροφο βάζει ένα βάρος σε μια στοίβα, όπως εσύ τα πετραδάκια.»",
+    "why": "That elevator no longer exists (places/mountain.md:46: «Φεύγουν: το ασανσέρ του πηγαδιού…»). The first machine of the mountain is the wagon with the sacks. Grandma would promise something nobody ever sees, right before the Director bets «Κι αυτή στα τρία θα μπερδευτεί.» Chapter 4 does not touch these two lines.",
+    "instead": "Γ: «Στο Βουνό θα δεις μια μηχανή που δεν μπερδεύεται, όσα σακιά κι αν κατέβουν.»\nΓ: «Τα βάζει σε μια στοίβα, όπως εσύ τα πετραδάκια στο κουτί.»",
+    "must": true
+   },
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md:98-112, «Η καμπίνα»",
+    "quote": "Στα μισά, όταν γυρίσεις προς αυτούς:",
+    "why": "Three clashes. The whole ride lasts 20 seconds (world.md «Περάσματα», src/courses/k25/land/ride.js:35), and here are 78 words plus a quiet moment. Until the plateau opens, the old script closes your eyes at this same point: «Στη μέση του δρόμου: Γ: «Κάνει κρύο εδώ πάνω…»» (script-mountain.md:382-385), so the first players would never see the κουλούρι. And whoever keeps looking at the view never hears that there was no wrong arrow, or that the plateau has machines with a tape. The two old lines you remove said the second to everyone.",
+    "instead": "Η διαδρομή κρατάει ένα λεπτό (cable, secs: 60, και το ίδιο στο world.md).\n«Στα μισά, όταν γυρίσεις προς αυτούς, και το αργότερο στο 35ο δευτερόλεπτο:»\nscript-mountain.md:382: «Ώσπου να ανοίξει το Οροπέδιο, η καμπίνα φεύγει στ’ αλήθεια. Μετά το «Με ταινία γίνονται όλα. Θα το δείτε.»: Γ: «Κάνει κρύο εδώ πάνω. Έλα κοντά μου, και κλείσε λίγο τα μάτια σου.»»",
+    "must": true
+   },
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md:67, Κάμπος, «Ο τηλέγραφος»",
+    "quote": "Μετά στέκεται στην αφίσα του, κάτω από το ρολόι του σταθμού · Δθ: «Περιμένω το τρένο. Με αυτό γυρίζω στον Πύργο.»",
+    "why": "The train he got off stands right there and is being unloaded, so he is not waiting for it. The clock is on the road side of the building (places/plain.md:179), while you return to the platform on the other side. You would never see him, or the strip with 7:13. And no row of the table hangs a poster at the station.",
+    "instead": "«Μετά στέκεται στην αποβάθρα, δίπλα στη Λένα, ώσπου να φύγει το τρένο. Πίσω του, στον τοίχο του σταθμού, κρέμεται από την αρχή η ίδια αφίσα με του χωριού»\nΔθ: «Περιμένω να ξεκινήσει το τρένο. Με αυτό γυρίζω στον πύργο.»",
+    "must": true
+   },
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md:57, Χωριό, the workshop",
+    "quote": "Π: «Γι’ αυτό λείπουν βέλη από κάθε σχέδιο.»",
+    "why": "When he first stands in the square he has not seen a single diagram. The first one he sees, at the gate, has all its arrows, and that is the lesson of the region: «Το πορτάκι έχει όλα του τα βέλη, γι’ αυτό δεν ρωτάει τον πύργο.» (script.md:282). So the line is unclear at first and false afterwards.",
+    "instead": "Π: «Γι’ αυτό κόλλησαν όλες μαζί.»\nΑφού φτιάξει τον φάρο: Π: «Γι’ αυτό έλειπε το βέλος από τον φάρο.»",
+    "must": true
+   },
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md:65-96, every «Στόχος» of chapter 4",
+    "quote": "Στόχος: «Διάβασε την πλάκα της μηχανής του σιλό».",
+    "why": "Six new goals, and none has its «θέλουμε» and «γιατί». places/plain.md ch. 8 asks for both on every goal, and the village's test fails without them (test/coast.test.js:93). It is also the user's own complaint: «what am I supposed to do? why?»",
+    "instead": "Στόχος | Θέλουμε | Γιατί\nΠάρε την κάρτα | Να μάθουμε ποιος είναι. | Ήταν κι αυτός κλεισμένος στο τρένο από χθες.\nΔιάβασε την πλάκα της μηχανής του σιλό | Να δούμε τι πρέπει να κάνει αυτή η μηχανή. | Λέει ΝΑΙ, κι όμως έμεινε σακί στη ράμπα.\nΠες του πόσα σακιά θα κατεβάσεις | Να βρεις πόσα σακιά δεν θα μετράει ούτε τότε. | Θέλει να της βάλει κύκλους ως το εκατό.\nΒγάλε ένα εισιτήριο από το σκοινί | Να δούμε αν η μηχανή με τη στοίβα μετράει τα εισιτήρια. | Ο Διευθυντής κρατάει την καμπίνα ώσπου να ελεγχθούν.\nΤράβα τον μοχλό: τα κομμάτια του άλλη μία φορά (1 από 3) | Να δούμε αν μένουν ίσα βαρίδια, καμπίνες και εισιτήρια. | Αν χαλάνε όπου κι αν σημαδέψει, δεν γίνεται με στοίβα.\nΜίλα στον Διευθυντή | Να φύγει η καμπίνα. | Με αυτή πάμε παρακάτω, για τον πύργο.",
+    "must": true
+   },
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md:58, Χωριό, «Το πορτάκι του μόλου»",
+    "quote": "Χαρτί: «Το πορτάκι αυτό παίρνει καλώδιο σήμερα στις 8:00. Θα είμαι εκεί. · Ο Διευθυντής»",
+    "why": "The paper hangs beside the gate itself, so «εκεί» points somewhere else. And no spoken line in the scripts has said what a cable does to a machine, so «παίρνει καλώδιο» needs a second thought. Grandma talks about the tower at this same spot: «Δεν ρωτάει τον πύργο για τίποτα.» (script.md:187).",
+    "instead": "Χαρτί: «Σήμερα στις 8:00 συνδέω και αυτό το πορτάκι με τον πύργο. · Ο Διευθυντής»",
+    "must": false
+   },
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md:79, Βουνό, «Ο σταθμός»",
+    "quote": "Μετά το «Το βρήκε! Δεν μέτρησε…»: Δθ: «Με στοίβα, λοιπόν, γίνεται. Το σημειώνω.»",
+    "why": "Whoever loads all three sacks at once never hears «Το βρήκε!»: the script goes straight to the ΝΑΙ (script-mountain.md:70). For him the Director never takes back «στα τρία θα μπερδευτεί», yet at the cable car he says «Η μηχανή με τη στοίβα μετράει.» And after the ΟΧΙ alone nothing has shown yet that it works.",
+    "instead": "Μετά το «Λέγεται αυτόματο στοίβας. Από τη στοίβα παίρνεις μόνο το πάνω πάνω.», πριν από τον μηχανοδηγό: Δθ: «Με στοίβα, λοιπόν, γίνεται. Το σημειώνω.» (όλα μαζί 42 λέξεις)",
+    "must": false
+   },
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md:56-57, 65, 85 and 423, titles and places",
+    "quote": "«Πλατεία» | Τοίχος του τηλεγραφείου · Το εργαστήρι στην πλατεία: καινούργιο κτίσμα στο ζωντανό χωριό",
+    "why": "The telegraph office stands on the main street above the square, and what one looks at is listed under «Ο λόφος», «Αν κοιτάξεις» (script.md:152). «Πλατεία» has no such list. The workshop already stands in the live square, with an open front, a shelf and the sign «ΕΡΓΑΣΤΗΡΙ» (src/courses/k25/coast/room.js:208 and 433). Two titles do not exist as written: «Το τρένο μπαίνει» and «Στο τετράδιο». And the three scripts always write «πύργος» with a small letter, 37 lines out of 37.",
+    "instead": "«Ο λόφος», «Αν κοιτάξεις» | Τοίχος του τηλεγραφείου, στον κεντρικό δρόμο\n«Ο λόφος», «Αν κοιτάξεις» | Το εργαστήρι στη βόρεια πλευρά της πλατείας: σανίδες στο άνοιγμά του, και πάνω τους το χαρτί\n«Το σήμα: ποια τρένα μπαίνουν», «Το τρένο μπαίνει»\n«Στο τετράδιο: τα γεφύρια της εξέτασης», καινούργια σελίδα «Τρία ίσα»\nΚεφ. 9: «Το εργαστήρι στην πλατεία: υπάρχει ήδη. Καινούργια είναι μόνο οι σανίδες και το χαρτί»\nΣε κάθε ατάκα: «πύργος», με μικρό π",
+    "must": false
+   }
+  ],
+  "keep": [
+   "The ten old lines and notes I checked from the tables stand in the scripts word for word, and every new line is within 14 words. Only the two talks on the platform pass 45 words. The rest I joined to their old lines, and they hold: silo 45, 42, 41 and 43, letter 27, Δέσπω 43, tickets 32, 39 and 30, cabin 42 and 36.",
+   "Δθ: «Άρα περιμένουμε τον Πύργο.» answered by the old «Δεν χρειάζεται να μετράει. Κάθε πέτρα εδώ μπαίνει μαζί με μία εκεί.» The old line becomes a reply without one word changed.",
+   "«Τότε της λείπει ένας κύκλος. Βάλτε της τον «3».» said by him and not by the player. The old «Δηλαδή δεν φταίει κανένα βέλος.» then answers him.",
+   "«Δύο.» / «Εκατό.» / «Εκατόν ένα.», and the pencil note on N that names him. This is the step from three sacks to any number, and the paper keeps its lines.",
+   "He pulls the crane's lever after one line. It uses a failure that the table already has, with Δέσπω's old line.",
+   "Λ: «Και πότε τελειώνει;» Δθ: «Στις 7:13.» Funny at once, and every clock on the way agrees.",
+   "Τ: «Με αυτό δεν μπορεί να διαφωνήσει κανείς.», he reads it twice, «Το θέμα εξετάζεται.», and the strip makes the plate true.",
+   "The three pulls on the rope come out right: bbbbaaaaccc, bbbaaaacccc, bbbabaaaccc."
+  ]
+ },
+ "read:exam": {
+  "firstImpression": "Written before I opened any file: A manager stuck in his own train is a human opponent whose reasons I get at once, and it promises a journey with a cause rather than a tour of areas. My worry as the examiner is that a halting proof and a reduction squeezed into lines of 14 words are where quantifiers, \"for every input\" and the direction of the reduction get lost, and \"step by step\" may mean the student hears the proof instead of writing it.",
+  "findings": [
+   {
+    "where": "HOME/.claude/jobs/bdb68482/tmp/spine/spine.md, lines 323-329: 6.4, the fisherman, the arrow",
+    "quote": "Γ: «Ανάποδα, Παντελή. Τον τερματισμό δεν τον λύνει κανείς. Αυτό δεν δείχνει τίποτα.» · Στόχος: «Βάλε το βέλος της αναγωγής», ανάμεσα στα κουτιά «H» και «ΨΑΡΑΣ». · Γ: «Λέγεται αναγωγή: από την H προς την καινούργια ερώτηση. Ποτέ ανάποδα.»",
+    "why": "In one scene «ανάποδα» names both directions. First it rejects «τερματισμός → ψαράς», his sentence. Six lines later it rejects «ψαράς → H». In between the player must lay the arrow, and the word «αναγωγή» is explained only afterwards. Whoever listened to «Ανάποδα» lays it from ΨΑΡΑΣ to H and is wrong. The sentence «όποιος απαντάει στο ένα, απαντάει και στο άλλο» and the arrow run opposite ways, and nobody says what the arrow stands for. The wrong direction is a listed mistake in our solutions of all seven reductions since 2018.",
+    "instead": "Line 323, Γ: «Αυτό δεν δείχνει τίποτα, Παντελή. Τον τερματισμό δεν τον λύνει καμία μηχανή.»\nLine 325, Στόχος: «Βάλε το βέλος από ό,τι σου έδωσαν σε ό,τι έφτιαξες». Τα κουτιά γράφουν «H: σταματάει η M με τη w;» και «ΨΑΡΑΣ: δέχεται η M′ παλίνδρομο;».\nΑν το βάλει ανάποδα, Γ: «Σου έδωσαν M και w. Από εκεί ξεκινάει το βέλος, και πάει στην M′.»\nLines 327-329 stay as they are.",
+    "must": true
+   },
+   {
+    "where": "spine.md line 315: 6.4, the fisherman, why the reduction works",
+    "quote": "Γ: «Αν ο Παντογνώστης απαντούσε στον ψαρά, θα απαντούσε και στον Λευτέρη. Δείξ’ του το.»",
+    "why": "Λευτέρης got his answer in step 10 («Για τη δική σου το απέδειξες»). That something could answer him contradicts nothing, so the reduction proves nothing. The contradiction needs every M and every w. This is «για μία» in place of «για κάθε», the same mistake as the banned «Αν απαντήσεις σωστά γι’ αυτήν, έχεις δίκιο». The earlier verdict recommended this sentence, but after step 10 it no longer works. The line already built has it right (src/courses/k25/tower/lines.js, FISHER.plan: «…θα απαντούσε και στον τερματισμό»).",
+    "instead": "Γ: «Αν μια μηχανή απαντούσε πάντα στον ψαρά, θα έλυνε και τον τερματισμό.»",
+    "must": true
+   },
+   {
+    "where": "spine.md line 317: 6.4, the fisherman, what M′ has to do",
+    "quote": "Γ: «Θέλουμε να δέχεται παλίνδρομο μόνο αν η M σταματήσει.»",
+    "why": "A machine that accepts nothing at all satisfies this. Both wrong plates, «απόρριψε τη x» and «τρέχα για πάντα», pass it (checked by code). The exam wants «αν και μόνο αν», and showing only one of the two cases is a listed mistake for 9/2021 and 9/2024. The built lines FISHER.last and IDLE.fisher have the same flaw, so fix them too.",
+    "instead": "Γ: «Θέλουμε να δέχεται παλίνδρομο όταν η M σταματάει, και ποτέ αλλιώς.»\n(Together with the new line 315 the block stays at exactly 45 words.)",
+    "must": true
+   },
+   {
+    "where": "spine.md line 334: 6.4, the fisherman, the second basket",
+    "quote": "Γ: «Στο δεύτερο. Τρέχεις τη μηχανή σε όλα τα παλίνδρομα εναλλάξ, και το ΝΑΙ έρχεται.»",
+    "why": "This method does not work. The palindromes are infinitely many, so one step on each in turn never comes back to the first. At the gate «εναλλάξ» worked because there were two machines. This is June 2018, question 3, 25 points, and our solution lists exactly this answer, «παράλληλα, χωρίς γύρους και όριο βημάτων», as a mistake. Also, the ΝΑΙ comes only if the machine accepts a palindrome.",
+    "instead": "Γ: «Στο δεύτερο, αλλά με γύρους.»\nΓ: «Στον τρίτο γύρο: τρία βήματα σε καθένα από τα τρία πρώτα παλίνδρομα.»\nΓ: «Στον τέταρτο, τέσσερα. Αν δέχεται κάποιο, κάποτε το βρίσκεις.»\nΣτο τετράδιο: «Για i = 1, 2, 3, …: i βήματα σε καθένα από τα i πρώτα. Διαφάνειες 10, σ. 21 · 6/2018, θέμα 3.»",
+    "must": true
+   },
+   {
+    "where": "spine.md lines 319-321: 6.4, the fisherman, after the lever",
+    "quote": "Π: «Αν η M σταματάει, η M′ δέχεται κάθε λέξη. Αλλιώς, καμία.»",
+    "why": "One step of the proof is missing from the whole scene: why the construction always finishes. The player has just pulled a lever that ran M′ on six words, so he will think a reduction runs machines, which is the Director's «Να την τρέξουμε και να δούμε;» again. The paper he gets next asks for this step («Γιατί η τ τελειώνει πάντα;», SEP21_3), and nobody has told him. Letting the reduction run M is a listed mistake for 9/2021 and 6/2022.",
+    "instead": "Π: «Αν η M σταματάει, η M′ δέχεται κάθε λέξη. Αλλιώς, καμία.»\nΓ: «Την M′ μόνο τη γράφεις. Την M δεν την τρέχεις, άρα τελειώνεις πάντα.»\nΕπικεφαλίδα της δεξιάς στήλης: «Του Λευτέρη: δεν σταματάει, το απέδειξε». Έτσι κανείς δεν νομίζει ότι ο πάγκος βρήκε το ΟΧΙ τρέχοντας.\n(With the new line 323 the block has exactly 45 words.)",
+    "must": true
+   },
+   {
+    "where": "spine.md lines 270, 271, 276: 6.2, steps 3, 4 and 9",
+    "quote": "Βήμα 3, Γ: «Φτιάχνουμε μια μηχανή, τη D. Ρωτάει τον Παντογνώστη για μια άλλη μηχανή.» · Βήμα 4, Γ: «Και η D γράφεται σε κορδέλα. Της δίνουμε να διαβάσει τη δική της.» · Βήμα 9, Γ: «Υποθέσαμε ότι απαντάει πάντα σωστά, και βγήκε κάτι που δεν γίνεται.» · Γ: «Άρα καμία μηχανή δεν λέει σωστά, για κάθε μηχανή, αν σταματάει.»",
+    "why": "The chalk has both «κάθε», and then the proof loses them. Step 3 says D asks about another machine. Then it may not be asked about itself, and step 4 is not allowed. Step 4 does not say that the ribbon is a word, which is why «κάθε λέξη» covers it. Step 9 can be read as «για κάθε μηχανή, καμία δεν λέει σωστά». That is false: for any single machine, one that always says ΝΑΙ or one that always says ΟΧΙ is right. «Άτοπο», the word the paper needs, is also missing.",
+    "instead": "Βήμα 3, Γ: «Φτιάχνουμε μια μηχανή, τη D. Ρωτάει τον Παντογνώστη για όποια μηχανή της δώσεις.»\nΒήμα 4, Γ, δείχνοντας την κιμωλία: «Είπες «κάθε μηχανή»: βάζουμε τη D. Είπες «κάθε λέξη»: βάζουμε την κορδέλα της.»\nΒήμα 9, Γ: «Υποθέσαμε ότι απαντάει πάντα σωστά, και βγήκε λάθος ό,τι κι αν πει. Άτοπο.»\nΓ: «Άρα δεν υπάρχει μία μηχανή που λέει σωστά, για όλες, αν σταματάνε.»",
+    "must": true
+   },
+   {
+    "where": "spine.md lines 253-254: 6.1, the bench on the landing (and the plate at line 276)",
+    "quote": "Γ: «Τότε οι άλλοι παίρνουν απάντηση. Ο Λευτέρης περιμένει ακόμα, χωρίς να ξέρει ως πότε.» · Γ: «Το ΝΑΙ κάποτε έρχεται. Το ΟΧΙ δεν έρχεται ποτέ.»",
+    "why": "Neither line holds as it stands. «Οι άλλοι» include the fisherman and the mirror seller, and 6.4 shows that they do not always get an answer. The ΝΑΙ comes only if the machine stops. Without «αν» one learns that waiting long enough always brings a ΝΑΙ. This is the definition of «αναδρομικά απαριθμήσιμη». It is also the reason for the first half of the plate in step 9, which nobody gives.",
+    "instead": "Γ: «Τότε παίρνει ΝΑΙ όποιου η μηχανή σταματάει. Ο Λευτέρης περιμένει ακόμα.»\nΓ: «Αν σταματάει, το ΝΑΙ κάποτε έρχεται. Αν δεν σταματάει, δεν έρχεται τίποτα.»\nΣτην πλάκα του βήματος 9, με μολύβι κάτω από το «αναδρομικά απαριθμήσιμη»: «Τρέχεις την M με τη w. Αν σταματήσει, λες ΝΑΙ. Αν όχι, δεν απαντάς ποτέ.»",
+    "must": true
+   },
+   {
+    "where": "spine.md line 156: 5.4, the wall",
+    "quote": "Δθ: «Κάθε σειρά είναι η γλώσσα μιας μηχανής. Αναμμένη λάμπα σημαίνει ΝΑΙ.»",
+    "why": "Nobody says what a dark lamp means, just after a machine that never answers. The player will take it for ΟΧΙ, and then the conclusion of the wall would be false. If every machine said ΝΑΙ or ΟΧΙ, I could build a machine for my own row: run machine n on word n and say the opposite. That is the first mistake our solution lists for 2/2015, question 3. The row has no machine because a dark lamp may also mean «δεν σταματάει».",
+    "instead": "Δθ: «Κάθε σειρά είναι η γλώσσα μιας μηχανής. Αναμμένη λάμπα σημαίνει ΝΑΙ.»\nΠλ: «Σβηστή σημαίνει ΟΧΙ, ή ότι δεν σταματάει. Από εδώ δεν ξεχωρίζουν.»",
+    "must": true
+   },
+   {
+    "where": "spine.md lines 152 and 164-178: 5.4, the wall, from the fifth lamp to the end",
+    "quote": "Πλ: «Διαφέρει από κάθε σειρά, σε μία λέξη. Αυτή τη γλώσσα δεν την έχουμε.» · Δθ: «Κανένα πρόβλημα. Την προσθέτω στο τέλος.» · «Κρεμάει τη σειρά σου ως σειρά 5.» · Γ: «Οι μηχανές μπαίνουν όλες σε κατάλογο. Οι γλώσσες δεν μπαίνουν.» · Γ: «Άρα υπάρχει γλώσσα που δεν τη δέχεται καμία μηχανή.»",
+    "why": "An endless wall is treated as five rows, and three things break.\n(a) The five lamps alone, 01110, are the language {a, b, aa}. It has a machine, so it already hangs further down. The row must go on by the same rule.\n(b) He has just said the rows continue, one for each shelf. There is no end, and row 5 is taken. By code: hung last, the player repeats the same five flips. Hung first, he gets a new row, 101000.\n(c) The conclusion only says that some language exists. The table cites 2/2015 and 6/2015, which ask about this very language, and our solution lists the counting argument as a wrong answer there.\nThe exam's words «αριθμήσιμες» and «μη αριθμήσιμες» are in the built lines and are missing here.",
+    "instead": "Στα ράφια (152), Γ: «Έτσι όλες οι μηχανές μπαίνουν σε μία λίστα. Λέμε ότι είναι αριθμήσιμες.»\nΜετά την πέμπτη λάμπα η σειρά σου συνεχίζει μόνη της πέρα από το φως.\nΓ: «Στη λέξη ba το αντίθετο από τη σειρά 5, και συνεχίζει χωρίς τέλος.»\nΠλ: «Διαφέρει από κάθε σειρά σε τουλάχιστον μία λέξη. Αυτή τη γλώσσα δεν την έχουμε.»\nΔθ: «Κανένα πρόβλημα. Τη βάζω πρώτη, κι οι άλλες κατεβαίνουν μία θέση.»\nΚρεμάει τη σειρά σου πάνω πάνω, ως σειρά 0, και οι χρυσές λάμπες αλλάζουν. Ανάβει έκτη στήλη, ba, και μια καινούργια άδεια σειρά.\nΠ: «Τότε φτιάχνω άλλη, με τον ίδιο τρόπο.» Γυρίζεις έξι λάμπες.\nΓ: «Και με άπειρες σειρές πάντα λείπει κάποια: οι γλώσσες είναι μη αριθμήσιμες.»\nΓ: «Κάθε μηχανή έχει σειρά στον τοίχο, κι η γλώσσα σου διαφέρει από όλες.»\nΓ: «Άρα τη γλώσσα σου δεν τη δέχεται καμία μηχανή.»\nΓ: «Αυτό που έκανες λέγεται διαγωνιοποίηση.»",
+    "must": true
+   },
+   {
+    "where": "spine.md line 261: 6.1, the notebook",
+    "quote": "«Σταθερό όριο δεν φτάνει. Όριο που βγαίνει από την ίδια τη λέξη μπορεί να φτάνει: 9/2019, θέμα 3.»",
+    "why": "On a page about «σταματάει;» this says that a cleverer limit may settle halting. That is false: it would make H recursive, and the top of the Tower proves it is not. 9/2019 asks another question, whether the head ever goes left. Its limit also depends on the machine: (|w| + |K| + 1)·|K|·|Σ| steps in our solution. A limit from the word alone is wrong there too.",
+    "instead": "«Για το «σταματάει;» δεν φτάνει σταθερό όριο. Στο 9/2019, θέμα 3, η ερώτηση είναι άλλη: «πάει ποτέ αριστερά η κεφαλή;». Εκεί φτάνει όριο που υπολογίζεις από τη μηχανή και τη λέξη μαζί.»\nΜετά το βήμα 9 γράφεται από κάτω: «Για το «σταματάει;» δεν φτάνει ούτε όριο που υπολογίζεις: αν έφτανε, η H θα ήταν αναδρομική.»",
+    "must": true
+   },
+   {
+    "where": "spine.md line 85: 4, Βουνό, the notebook page «Τρία ίσα»",
+    "quote": "«…κάθε αρκετά μεγάλη λέξη γράφεται uvxyz, με v ή y όχι κενό και |vxy| ≤ N, και η uvⁱxyⁱz μένει στη γλώσσα για κάθε i.»",
+    "why": "This is the page people will learn 2β from, and it is not the course's theorem (slides 6, p. 4). |vxy| ≤ N is not in the slides, and our solution of 9/2024 2β, which this page cites, lists using it as a mistake. «Υπάρχει K» is missing, so N comes from nowhere. Nobody says which word to take either, so one will write the proof with bbbaaaccc, which only covers K up to 8.",
+    "instead": "«Θεώρημα Άντλησης για γλώσσες χωρίς συμφραζόμενα: για κάθε τέτοια γλώσσα υπάρχει αριθμός K, ώστε κάθε λέξη της με μήκος πάνω από K γράφεται uvxyz, με v ή y όχι κενό, και η uvⁱxyⁱz μένει στη γλώσσα για κάθε i ≥ 0. Το K δεν το διαλέγεις εσύ, γι’ αυτό στην εξέταση παίρνεις τη λέξη bᴷaᴷcᴷ και όχι τη bbbaaaccc. Ούτε τα v και y τα διαλέγεις: στο σκοινί τα σημάδευε ο Διευθυντής. Εσύ διαλέγεις τη λέξη και το i: εκεί ήταν i = 2. Ολόκληρη η απόδειξη είναι στο βιβλίο. Έπεσε στο 2β: 6/2024, 9/2024. Η τομή δύο γλωσσών χωρίς συμφραζόμενα δεν είναι πάντα τέτοια.»",
+    "must": true
+   },
+   {
+    "where": "spine.md lines 374-379: 6.6, the class",
+    "quote": "Π: «Έστω ότι υπάρχει. Φτιάχνω μια μηχανή που τη ρωτάει για τον εαυτό της.» · Π: «Αν πει ότι σταματάει, τρέχει για πάντα. Αν πει όχι, σταματάει.» · Κ: «Σωστά. Αυτό είναι το πρόβλημα του τερματισμού.»",
+    "why": "These are the sentences people will copy onto paper, and the professor says «Σωστά» to them. There are two machines and neither is named: who says, who runs, whose self? The question put to the machine is never stated. That D is given itself is missing, and «κάνει το αντίθετο» stands only in chalk. The professor then names the problem and not what was proved.",
+    "instead": "Κιμωλία 1, το κουτί D με βέλος προς το κουτί του. Π: «Έστω ότι υπάρχει. Φτιάχνω τη D, που κάνει το αντίθετο από ό,τι της πει.»\nΚιμωλία 2, «κάνει το αντίθετο». Π: «Δίνω στη D την ίδια τη D. Ρωτάει αν θα σταματήσει.» Π: «Στο ΝΑΙ τρέχει για πάντα. Στο ΟΧΙ σταματάει.»\nΚιμωλία 3, η γραμμή. Π: «Ό,τι κι αν απαντήσει, βγαίνει λάθος. Άρα τέτοια μηχανή δεν υπάρχει.»\nΚ: «Σωστά. Έτσι αποδεικνύεται ότι το πρόβλημα του τερματισμού δεν είναι επιλύσιμο.»",
+    "must": true
+   },
+   {
+    "where": "spine.md lines 291 and 296-301: 6.4, the baskets and the miller",
+    "quote": "Μυ: «Εγώ ρώτησα μόνο πόσες καταστάσεις έχει η μηχανή του μύλου μου.» · Π: «Τρεις. Τις μέτρησα πάνω στην κορδέλα, χωρίς να τρέξω τίποτα.» · Γ: «Αυτή απαντιέται πάντα. Όλα φαίνονται στην κορδέλα.»",
+    "why": "The Παντογνώστης has two lamps, and «πόσες» cannot be answered with ΝΑΙ or ΟΧΙ. It is not a language, so it belongs in no basket. The reason given is also wrong: Λευτέρης's whole machine is on its ribbon too, and for «σταματάει;» that does not help. A question is «αναδρομική» when the work always ends. By this rule the player will sort the baskets in the practice. The exam's three words are not on the baskets either.",
+    "instead": "Καλάθια: «ΑΠΑΝΤΙΕΤΑΙ ΠΑΝΤΑ · αναδρομική», «ΜΟΝΟ ΤΟ ΝΑΙ · αναδρομικά απαριθμήσιμη, όχι αναδρομική», «ΟΥΤΕ ΑΥΤΟ · ούτε αναδρομικά απαριθμήσιμη».\nΜυ: «Εγώ ρώτησα μόνο αν η μηχανή μου έχει πάνω από πέντε καταστάσεις.»\nΠ: «Έχει τρεις, άρα ΟΧΙ. Τις μέτρησα στην κορδέλα, χωρίς να τρέξω τίποτα.»\nΓ: «Αυτό γίνεται για κάθε μηχανή: το μέτρημα στην κορδέλα τελειώνει πάντα.»",
+    "must": true
+   },
+   {
+    "where": "spine.md line 122: 5, table row 3 and 5.2, the ticket checker. Also line 92: 4, «τα εισιτήρια»",
+    "quote": "«Βάζεις την κορδέλα bbbaaaccc και κοιτάς: σβήνει ένα από κάθε είδος, τρεις γύροι, ΝΑΙ»",
+    "why": "One ΝΑΙ shows nothing. What the stack machine could not do at the rope was notice the missing ticket, and «αναδρομική» needs the right ΟΧΙ as well. I also built the machine as described, and it says ΝΑΙ to bacbac, because crossing out hides the order. On the rope, the ticket taken off at line 92 is never hung back. From bbbaaacc the pulls do not give the words in the table, and the theorem speaks only about words of the language.",
+    "instead": "Πίνακας 5, σειρά 3: «Βάζεις πρώτα τη bbbaaacc, με το εισιτήριο που είχες βγάλει από το σκοινί. Ένα πέρασμα για τη σειρά, και μετά σε κάθε γύρο σβήνει ένα από κάθε είδος. Στον τρίτο δεν βρίσκει εισιτήριο: ΟΧΙ. Μετά τη bbbaaaccc: τρεις γύροι, ΝΑΙ.» (Checked by code: 11 states, 36 lines, right on all 29,524 words up to nine letters.)\n5.2, πρώτος στόχος: «Βάλε στον ελεγκτή μια κορδέλα με δύο εισιτήρια». Μετά ο στόχος που υπάρχει.\nΣκοινί, μετά την ατάκα του Μήτσου στη σειρά 92: «Το εισιτήριο κρεμιέται πάλι: bbbaaaccc. Από αυτή τη λέξη ξεκινάει κάθε τράβηγμα.»",
+    "must": true
+   },
+   {
+    "where": "spine.md line 277: 6.2, step 10, Λευτέρης",
+    "quote": "Λε: «Τα κενά δεν τελειώνουν. Άρα δεν σταματάει ποτέ.»",
+    "why": "It does not follow. For machine A the blanks do not end either, and it stops at the first one. The proof is that the machine stands before a blank in the same state again, so everything repeats. This comes right after four turns of the crank, and the game has just taught that steps prove nothing. 9/2019, question 3 rests on this same argument. The built line had it: «κάνει το ίδιο».",
+    "instead": "Λε: «Είναι πάλι στην ίδια κατάσταση, άρα ξανακάνει το ίδιο. Δεν σταματάει ποτέ.»",
+    "must": false
+   }
+  ],
+  "keep": [
+   "6.2 step 1: the claim in chalk with both «κάθε», and «Είπες για κάθε μηχανή. Φτάνει μία όπου απαντάς λάθος.» This is the right negation of «για κάθε».",
+   "6.2 step 3: «Είναι κι αυτός μηχανή, Παντελή. Έχει κι αυτός κορδέλα.» and «Η D είναι ο Παντογνώστης και δύο πλάκες. Αν υπάρχει αυτός, υπάρχει κι αυτή.» They say why the contradiction hits his claim and not D.",
+   "6.2 step 5: «Το ξέρουμε από την πλάκα που έβαλε το παιδί, όχι από τον μετρητή.»",
+   "6.2 steps 5 to 8: both cases are played, the player himself says «Καμία», silence is closed off with «Αν δεν απαντήσει, δεν απαντάει σε όλα», and a better machine gets its own D.",
+   "The order of steps 9 and 10: first the certain sentence, then «Δεν ξέρω» to another question, then «Για τη δική σου το απέδειξες. Τρόπος για όλες δεν υπάρχει.»",
+   "6.1: «Τότε θα πει ΟΧΙ. Μόλις βεβαιωθεί.» and the two limits. Checked by code: A stops at step 1002 and at step 2002. «Για κάθε όριο υπάρχει πιο μακριά λέξη» has its quantifiers in the right order.",
+   "6.4: the reductions on the main road before the sunset, his two usual mistakes said aloud, the fisherman's M′ giving ΝΑΙ in both columns for the mirror seller, and «Όχι στο πρώτο. Αυτό αποδείξαμε, και αυτό ζητάει το θέμα.»",
+   "The pencil line on the plate of H: what one writes in the exam («η H δεν είναι αναδρομική», then a reduction from it) and what one does not write again.",
+   "The rope: the Director chooses the cut, never the player, and «Ή ένα είδος μένει πίσω, ή χαλάει η σειρά» covers every cut. Checked by code for n up to 5: no cut survives being repeated once more.",
+   "The silo: «Εκατόν ένα» after «Εκατό», and the note for N, «όσους κύκλους κι αν βάλει ο Διευθυντής», with the exam's word «καταστάσεις» beside it."
+  ]
+ }
+}
