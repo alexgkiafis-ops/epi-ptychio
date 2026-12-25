@@ -5,8 +5,7 @@
 
    createUI(root, on) is called once by src/main.js. The game calls:
      title(on)        start screen, over the live 3D (the camera is poster() in src/engine/shot.js). on: { called, text } for whoever has played: the place he was
-                      at and what he was about to do. Then the button says «Συνέχισε», and a smaller one beside it begins in the yard.
-                      «Το βιβλίο» lays the book of the course over it, for whoever would rather only read. As a link it still has its own address, for a tab of its own
+                      at and what he was about to do. Then the button says «Συνέχισε», and a smaller one beside it begins in the yard
      play()           leave the start screen or the menu and show the HUD
      menu(settings)   pause menu over the frozen picture: continue, the notebook, progress, the settings, and a second page
                       for taking the progress to another computer and for starting over. It asks on.model() for the numbers.
@@ -157,7 +156,7 @@ export function createUI(root, on) {
         <section class="title" aria-label="Αρχική οθόνη">
           <h1 class="logo" aria-label="${TITLE}"><span aria-hidden="true">${cut < 0 ? '' : `<span class="over">${word(TITLE.slice(0, cut))}<i class="tie"></i></span>`}${word(TITLE.slice(cut + 1))}</span></h1>
           <p class="tagline">Χρωστάς ένα μάθημα.</p>
-          <div class="starts"><button class="go"><span class="face">Ξεκίνα</span></button><button class="anew" hidden><b>Από την αυλή</b><small>η πρόοδός σου μένει</small></button><a class="read" href="./vivlio/" data-vivlio><b>Το βιβλίο</b><small>όλη η ύλη</small></a></div>
+          <div class="starts"><button class="go"><span class="face">Ξεκίνα</span></button><button class="anew" hidden><b>Από την αυλή</b><small>η πρόοδός σου μένει</small></button></div>
           <div class="sound">
             <button aria-expanded="false" aria-controls="sound-box"><span></span><span></span></button>
             <div class="box" id="sound-box" inert>${rows(['music', 'effects', 'mute'], 'first')}<p>Ο ήχος αρχίζει όταν ξεκινήσεις.</p></div>
@@ -306,15 +305,9 @@ export function createUI(root, on) {
   go.onclick = () => on.start(); /* the game plays its own sound for this one */
   const anew = $('.title .anew');
   anew.onclick = () => on.start(true);
-  /* The keys that walk go from the one to the next, and round. Space opens the link too, as it presses the buttons. */
-  const book = $('.title .read');
-  title.addEventListener('keydown', e => {
-    if (e.code === 'Space' && e.target === book) { e.preventDefault(); return book.click(); }
-    const way = { ArrowRight: 1, ArrowDown: 1, KeyD: 1, KeyS: 1, ArrowLeft: -1, ArrowUp: -1, KeyA: -1, KeyW: -1 }[e.code], all = [go, anew, book].filter(b => !b.hidden);
-    if (!way || sound.contains(e.target)) return;
-    e.preventDefault(); all[(Math.max(0, all.indexOf(document.activeElement)) + way + all.length) % all.length].focus({ preventScroll: true }); on.sound('hover');
-  });
-  go.onpointerenter = anew.onpointerenter = book.onpointerenter = ear.onpointerenter = e => { if (e.pointerType === 'mouse') on.sound('hover'); };
+  /* Two buttons: the keys that walk go from the one to the other. */
+  title.addEventListener('keydown', e => { if (anew.hidden || sound.contains(e.target) || !/^(Arrow|Key[WASD]$)/.test(e.code)) return; e.preventDefault(); (document.activeElement === anew ? go : anew).focus({ preventScroll: true }); on.sound('hover'); });
+  go.onpointerenter = anew.onpointerenter = ear.onpointerenter = e => { if (e.pointerType === 'mouse') on.sound('hover'); };
   ear.onclick = () => { const yes = !sound.classList.contains('open'); on.sound(yes ? 'click' : 'back'); listen(yes); };
   sound.addEventListener('keydown', e => {
     if (e.code !== 'Escape' || !sound.classList.contains('open')) return;
@@ -367,7 +360,7 @@ export function createUI(root, on) {
     wanted = null;
   };
   /* The book of the course, from its button on the menu and from the top of «Βιβλία». */
-  root.addEventListener('click', e => { if (!e.target.closest('[data-vivlio]') || e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); e.stopPropagation(); fromMenu(on.sound); }, true);
+  root.addEventListener('click', e => { if (!e.target.closest('[data-vivlio]')) return; e.preventDefault(); e.stopPropagation(); fromMenu(on.sound); }, true);
   onChange(() => {
     if (root.dataset.screen !== 'menu') return;
     count();

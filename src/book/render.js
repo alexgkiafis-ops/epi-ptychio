@@ -13,7 +13,7 @@
      signsOf(chapters) → [{ sign, html, chapter, id }…]            every sign of a definition, once          bare(chapters) → [{ id, … , text }…] what one can search in
      titleOf(chapter)  shortOf(chapter)  partOf(chapter)           mixed(cards) → always the same mix for the same cards */
 import { maths, plain, safe } from '../ui/maths.js';
-import { KINDS, specOf } from './answers.js';
+import { drawnAnswer, KINDS, specOf } from './answers.js';
 import { machinesOf, termsOf } from './check.js';
 import { chips, figure, moves, movesOfStack } from './figure.js';
 import { brief, slug, tell as word } from './names.js';
@@ -24,7 +24,8 @@ import { formula, html as sentence } from './text.js';
 
 export const titleOf = c => field(c.head, 'title')?.value ?? c.id, shortOf = c => field(c.head, 'short')?.value ?? titleOf(c), partOf = c => field(c.head, 'part')?.value ?? '';
 const GREEK = { try: 'Δοκίμασε', problem: 'Πρόβλημα', draw: 'Σχήμα' }, LEVEL = ['', 'ζέσταμα', 'βασικό', 'δύσκολο', 'επίπεδο εξέτασης'];
-const LABEL = { def: 'Ορισμός', example: 'Ισχύει', counter: 'Δεν ισχύει', recipe: 'Συνταγή', solved: 'Λυμένο', mistake: 'Λάθος που γίνεται', paper: 'Στο χαρτί', game: 'Στο παιχνίδι' };
+/* example and counter say nothing about truth: under a word like «ισχύει» a box that begins «4 ∉ A», or with a sentence that is about to be refuted, reads as its own opposite. */
+const LABEL = { def: 'Ορισμός', example: 'Παράδειγμα', counter: 'Αντίθετα', recipe: 'Συνταγή', solved: 'Λυμένο', mistake: 'Λάθος που γίνεται', paper: 'Στο χαρτί', game: 'Στο παιχνίδι' };
 const STEP = { look: 'Τι κοιτάω πρώτα', attempt: 'Τι δοκιμάζω', trouble: 'Τι πάει στραβά', write: 'Τι γράφω' };
 const MONTHS = ['', 'Ιανουαρίου', 'Φεβρουαρίου', 'Μαρτίου', 'Απριλίου', 'Μαΐου', 'Ιουνίου', 'Ιουλίου', 'Αυγούστου', 'Σεπτεμβρίου', 'Οκτωβρίου', 'Νοεμβρίου', 'Δεκεμβρίου'];
 const where = (id, at) => `#${id}${at ? '/' + at : ''}`, label = (t, more = '') => `<p class="label">${t}${more}</p>`, list = f => (f?.value ?? '').split(/[\s,]+/).filter(Boolean);
@@ -41,6 +42,13 @@ export function numbers(c) {
   return c.numbers = out;
 }
 
+/** What a link without words calls a section, or a box that has no number: by its own title, and a box without one by its label. Quotation marks inside others are the small ones. */
+export function titled(c, id) {
+  let box = null; walk(c.nodes, n => { if (n.id === id) box ??= n; });
+  const own = box && (box.name === 'def' ? box.title.split('|')[0].trim() : box.text ?? box.title), text = words(own ?? '') || LABEL[box?.name];
+  return text ? `«${text.replace(/«/g, '“').replace(/»/g, '”')}»` : null;
+}
+
 export function render(c, { chapters = [c], plan = [], named, href = where, solutions = false } = {}) {
   const refs = machinesOf(c), of = numbers(c), pieces = {}, by = new Map(chapters.map(x => [x.id, x])), sections = [], problems = [], last = [];
   let count = 0;
@@ -49,8 +57,8 @@ export function render(c, { chapters = [c], plan = [], named, href = where, solu
     if (target[0] === '?') { const t = target.slice(1).trim(); return { href: href('lexiko', slug(t)), label: t }; }
     const [id, at] = target.split('#'), there = id ? by.get(id) : c;
     if (!there) { const p = plan.find(x => x.id === id); return p ? { href: href('', id), label: `κεφάλαιο ${p.number}, «${p.title}»` } : null; }
-    const own = at && numbers(there).get(at), sec = at && there.nodes.find(n => n.id === at && n.text), chapter = `κεφάλαιο ${there.number}, «${shortOf(there)}»`;
-    return { href: href(there.id, at), label: own ?? (sec ? there === c ? `«${words(sec.text)}»` : `«${words(sec.text)}», ${chapter}` : chapter) };
+    const own = at && numbers(there).get(at), name = own ? null : at && titled(there, at), chapter = `κεφάλαιο ${there.number}, «${shortOf(there)}»`;
+    return { href: href(there.id, at), label: own ?? (name ? there === c ? name : `${name}, ${chapter}` : chapter) };
   }
   const t = text => sentence(text, { to }), alive = data => { const key = `live-${++count}`; pieces[key] = data; return ` data-live="${key}"`; };
 
@@ -111,7 +119,7 @@ export function render(c, { chapters = [c], plan = [], named, href = where, solu
   for (const n of lead < 0 ? [] : c.nodes.slice(lead)) if (n.type === 'h2') { secs.push({ h: n, no: `${c.number}.${secs.length + 1}`, nodes: [] }); sections.push({ id: n.id, no: secs.at(-1).no, title: words(n.text) }); } else secs.at(-1).nodes.push(n);
   const body = flow(first) + secs.map(s => `<section${s.h.id ? ` id="${s.h.id}"` : ''}><h2><span class="no">${s.no}</span>${t(s.h.text)}</h2>${flow(s.nodes)}</section>`).join('');
   const h = c.head, after = field(h, 'after')?.nodes?.find(n => n.items), needs = list(field(h, 'needs')).map(id => to(id)).filter(Boolean), minutes = field(h, 'minutes')?.value, exam = field(h, 'exam')?.value, stamp = exam && stampOf(exam), about = PARTS.find(p => p[0] === partOf(c))?.[1];
-  const facts = [stamp && `<span class="worth-stamp">${maths(stamp.text)}</span>`, exam && !stamp?.all && `<span>Στην εξέταση: ${t(exam)}</span>`, minutes && `<span>Διάβασμα: περίπου ${safe(minutes)} λεπτά</span>`, needs.length && `<span>Πριν από αυτό: ${needs.map(x => `<a href="${safe(x.href)}">${safe(x.label)}</a>`).join(', ')}</span>`].filter(Boolean);
+  const facts = [stamp && `<span class="worth-stamp">${maths(stamp.text)}</span>`, exam && !stamp?.all && `<span>Στην εξέταση: ${t(exam)}</span>`, minutes && `<span>Διάβασμα: περίπου ${safe(minutes)} λεπτά</span>`, needs.length && `<span>Πριν από αυτό: ${needs.map(x => `<a href="${safe(x.href)}">${maths(x.label)}</a>`).join(', ')}</span>`].filter(Boolean);
   const top = `<header class="head"><p class="part"><b>${maths(partOf(c))}</b>${about ? ` ${about}` : ''}</p><span class="number">${c.number}</span><h1>${t(titleOf(c))}</h1>${field(h, 'lead') ? `<div class="lead">${flow(field(h, 'lead').nodes)}</div>` : ''}${after ? `<div class="after"><h2>Μετά από αυτό μπορείς</h2>${listed(after)}</div>` : ''}${facts.length ? `<div class="facts">${facts.join('')}</div>` : ''}</header>`;
   const inside = sections.length ? `<nav class="sections" aria-label="Σε αυτό το κεφάλαιο"><p>Σε αυτό το κεφάλαιο</p><ol>${sections.map(s => `<li><a href="${safe(href(c.id, s.id))}" data-at="${s.id}"><span class="no">${s.no}</span><span class="name">${heading(s.title)}</span></a></li>`).join('')}</ol></nav>` : '';
   return {
@@ -147,9 +155,9 @@ function shown(spec, t) {
     case 'choice': return `<ul>${spec.options.filter(o => o.ok).map(o => `<li>${t(o.text)}${o.why ? `. ${t(o.why)}` : ''}</li>`).join('')}</ul>`;
     case 'number': return `<p>${safe(String(a ?? '').replace('.', ','))}</p>`;
     case 'regex': case 'grammar': return sign(a);
-    case 'automaton': return a ? `<figure class="draw" data-kind="automaton"><div class="stage">${machine({ machine: a })}</div><div class="stage">${moves(a)}</div></figure>` : '';
-    case 'missing': return a ? `<figure class="draw" data-kind="automaton"><div class="stage">${machine({ machine: a, names: spec.names, notes: spec.notes, seats: spec.seats })}</div></figure>` : '';
-    case 'pushdown': return a ? `<figure class="draw" data-kind="pushdown"><div class="stage">${movesOfStack({ machine: a })}</div></figure>` : '';
+    case 'automaton': return a ? `<figure class="draw" data-kind="automaton"><div class="stage">${machine(drawnAnswer(spec))}</div><div class="stage">${moves(a, spec.look?.names)}</div></figure>` : '';
+    case 'missing': return a ? `<figure class="draw" data-kind="automaton"><div class="stage">${machine(drawnAnswer(spec))}</div></figure>` : '';
+    case 'pushdown': return a ? `<figure class="draw" data-kind="pushdown"><div class="stage">${movesOfStack(drawnAnswer(spec))}</div></figure>` : '';
     case 'derivation': return `<p class="derivation">${(a ?? []).map((f, i) => `<span>${i ? '⇒\u00a0' : ''}${maths(word(f))}</span>`).join('')}</p>`;
     case 'path': return `<p>${maths((a ?? []).map(q => q.replace(/([A-Za-z])(\d+)/, '$1_$2')).join(', '))}</p>`;
     case 'pump': return a === undefined ? '' : `<p>${spec.job === 'word' ? `Για παράδειγμα ${maths(a.word)}.` : spec.job === 'i' ? `Για παράδειγμα i = ${a.i}.` : maths(`${(a.cut.length === 3 ? ['x', 'y', 'z'] : ['u', 'v', 'x', 'y', 'z']).map((n, i) => `${n} = ${word(a.cut[i])}`).join(', ')}.`)}</p>`;
@@ -168,7 +176,7 @@ export function mixed(list) {
 
 /** A question on its way to the page: its sentences are HTML by now, and what only the checker needs stays behind. */
 function sent(spec, b, t) {
-  const { lines_, exact, ...s } = structuredClone(spec), say = ({ line, ...o }) => ({ ...o, html: t(o.text), ...o.why && { why: t(o.why) } });
+  const { lines_, exact, look, ...s } = structuredClone(spec), say = ({ line, ...o }) => ({ ...o, html: t(o.text), ...o.why && { why: t(o.why) } });
   for (const k of ['options', 'reasons', 'steps', 'cards', 'items']) if (s[k]) s[k] = s[k].map(say);
   if (s.ask === 'blanks') { s.html = gaps(s, t, (h, i) => `<span class="hole" data-hole="${i}"></span>`); s.holes = s.holes.map(h => h.map(say)); delete s.lines; }
   if (s.boxes) s.boxHtml = s.boxes.map(x => t(x));

@@ -1,21 +1,23 @@
 /* The book in the site: the text files of src/courses/k25/book become HTML while the site is built, so a phone never has to read or draw them itself.
      virtual:book         CHAPTERS: the list for the contents, small. PLAN: what contents.txt promises and nobody has written yet          virtual:book-words   WORDS: { terms, signs }, the glossary
      …/book/NN-id.md      a module with one chapter as render() gives it
-   Every chapter has an address of its own that can be sent to a friend, dist/vivlio/<id>/index.html, with its text already in it: it can be read before any script has come, and
-   without. A chapter that is only planned has an address too, which leads to its line in the contents. The sample, 00-dokimi, is there only while we work.
-   While we work (npm run dev) those addresses are answered by vivlio/index.html, and a page reloads when a text file of the book is saved. A chapter with mistakes is
-   shown as well as it can be: node tools/book.mjs check says what is wrong. */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+   The book is opened inside the game and nowhere else (user, 25/12/2026). While we work (npm run dev) it also has addresses of its own, /vivlio/ and /vivlio/<id>/, answered by
+   vivlio/index.html, and a page reloads when a text file of the book is saved. A chapter with mistakes is shown as well as it can be: node tools/book.mjs check says what is wrong.
+   The sample, 00-dokimi, is there only while we work. In the site those addresses, which were public for a morning, lead to the start of the game. */
+import { mkdir, writeFile } from 'node:fs/promises';
 import { join, sep } from 'node:path';
-import { glossary, render, signsOf, titleOf } from '../../src/book/render.js';
-import { chapterOf, contents, lexicon, PARTS, sheet, thumb } from '../../src/book/shell.js';
+import { glossary, render, signsOf } from '../../src/book/render.js';
 import { field, walk } from '../../src/book/parse.js';
-import { safe } from '../../src/ui/maths.js';
 import { HOME, load, namedFor } from './files.mjs';
 
-const FILE = /[\\/]src[\\/]courses[\\/]k25[\\/]book[\\/]\d+-([a-z0-9-]+)\.md$/, NAME = 'Το βιβλίο της Κ25 · Θεωρία Υπολογισμού';
+const FILE = /[\\/]src[\\/]courses[\\/]k25[\\/]book[\\/]\d+-([a-z0-9-]+)\.md$/;
 /** Where a link inside a chapter goes: beside it, from its own address. */
 const href = own => (id, at) => id === own ? `#${at ?? ''}` : `../${id ? `${id}/` : ''}${at ? `#${at}` : ''}`;
+/** A page that leads to the game, from an address the book had. home: the way there from it. */
+export const onward = home => `<!DOCTYPE html>
+<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=${home}"><title>Επί Πτυχίω</title></head>
+<body style="background:#1c1208;color:#fff2cf;font:1.2rem/1.5 system-ui,sans-serif;padding:2rem"><p>Το βιβλίο το έχει η γιαγιά, μέσα στο παιχνίδι. <a href="${home}" style="color:#ffc42b">Πάμε</a></p></body></html>
+`;
 const code = v => ({ code: `export default JSON.parse(${JSON.stringify(JSON.stringify(v))});`, moduleType: 'js', map: null });
 
 export function book() {
@@ -45,20 +47,11 @@ export function book() {
       server.watcher.on('all', (_, file) => { if (!file.startsWith(HOME + sep)) return; store = null; server.moduleGraph.invalidateAll(); server.ws.send({ type: 'full-reload' }); });
       server.middlewares.use((req, res, next) => { const m = /^\/vivlio\/[a-z0-9-]+\/?(?=$|\?)/.exec(req.url ?? ''); if (m) req.url = '/vivlio/index.html' + req.url.slice(m[0].length); next(); });
     },
-    /** The pages of the chapters: the built vivlio/index.html with the text in it. */
+    /** The old addresses: each of them sends one on to the game. */
     async closeBundle() {
       if (mode !== 'build') return;
-      const file = join(out, 'vivlio/index.html'), plain = await readFile(file, 'utf8').catch(() => null);
-      if (!plain) return;
-      const b = await all(), chapters = b.list(), words = b.words();
-      const page = (main, title, about, deep) => { let t = plain.replace(/<!--book-->[\s\S]*<!--\/book-->/, () => main).replace(/<title>[^<]*<\/title>/, () => `<title>${safe(title)}</title>`).replace(/(<meta name="description" content=")[^"]*/, (_, a) => a + safe(about)); return deep ? t.replace(/(["'(])\.\.\//g, '$1../../') : t; };
-      const put = async (id, text) => { await mkdir(join(out, 'vivlio', id), { recursive: true }); await writeFile(join(out, 'vivlio', id, 'index.html'), text); };
-      await writeFile(file, page(sheet({ main: contents(chapters, { plan: b.later }) }), NAME, 'Ολόκληρο το μάθημα της Θεωρίας Υπολογισμού, από το μηδέν ως την εξέταση, με προβλήματα και λύσεις.', false));
-      for (const [i, c] of chapters.entries()) await put(c.id, page(sheet({ up: '../', part: c.part, chapter: `${c.number} · ${c.short}`, main: chapterOf(b.one(b.chapters[i]), chapters[i - 1], chapters[i + 1]), thumb: thumb(chapters[i - 1], chapters[i + 1]) }), `${c.title} · Το βιβλίο της Κ25`, (field(b.chapters[i].head, 'after')?.nodes?.find(n => n.items)?.items ?? []).map(x => x.text).join('. '), true));
-      for (const p of b.later) await put(p.id, `<!DOCTYPE html>\n<html lang="el"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><meta http-equiv="refresh" content="0;url=../#${p.id}"><title>${safe(p.title)} · Το βιβλίο της Κ25</title></head><body><p>Αυτό το κεφάλαιο γράφεται. <a href="../#${p.id}">Τα περιεχόμενα</a></p></body></html>\n`);
-      await put('lexiko', page(sheet({ up: '../', chapter: 'Λεξικό', main: lexicon(words, chapters) }), 'Λεξικό · Το βιβλίο της Κ25', 'Κάθε όρος και κάθε σημάδι του μαθήματος, στα ελληνικά και στα αγγλικά.', true));
-      await put('ola', page(sheet({ up: '../', chapter: 'Όλο το βιβλίο', main: '<main class="contents"><p class="wait">Το βιβλίο μαζεύεται…</p></main>' }), NAME, 'Όλο το βιβλίο σε μία σελίδα, για εκτύπωση.', true));
+      const b = await all(), put = async (id, home) => { await mkdir(join(out, 'vivlio', id), { recursive: true }); await writeFile(join(out, 'vivlio', id, 'index.html'), onward(home)); };
+      await put('', '../'); for (const id of [...b.chapters.map(c => c.id), 'lexiko', 'ola']) await put(id, '../../');
     }
   };
 }
-export { PARTS, titleOf };

@@ -15,7 +15,7 @@ function go(world, from, dx, dz, seconds, jump) {
   return m.body;
 }
 
-/** seen: every place, by name. back: from where each was reached. leaks: ways out, which are not followed. Without a world: the yard, with all the desks. */
+/** seen: every place, by name. back: from where each was reached. leaks: ways out, which are not followed. Without a world: the yard. */
 export function explore({ world = yard.world, spawn = yard.SPAWN, outside = p => yard.outside(p) } = {}) {
   const seen = new Map(), back = new Map(), leaks = [];
   const b0 = go(world, { y: 0, ...spawn }, 0, 0, .1), start = key(b0), queue = [start];

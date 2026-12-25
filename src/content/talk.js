@@ -69,7 +69,7 @@ export const THINGS = {
 /** Γιαγιά, on the kerb of the bed with the big trees (src/world/granny.js). Word for word as docs/script.md has it, «Αυλή»: whoever needs another
     line writes it there first.
     first: to whoever talks to her. Then she holds out the bag. then: as soon as he has taken it. turns: for whoever talks to her again, one for
-    each E, the last one from then on. calls: after whoever goes to the class without it. goals: what the goal line says in the yard. */
+    each E, the last one from then on. calls: after whoever goes to the class without it. book: what he thinks when he presses B before he has it. goals: what the goal line says in the yard. */
 export const GRANNY = {
   title: 'Γιαγιά', verb: 'Μίλα', bag: { title: 'Τσάντα', verb: 'Πάρε' },
   /* The user's own idea, 24/12/2026, final (docs/world.md, moment 0): she knows the other world and speaks of it as of anything else, and the
@@ -77,6 +77,7 @@ export const GRANNY = {
   first: ['Καλώς το παιδί μου! Ξέχασες την τσάντα σου στο σπίτι.', 'Σου την έφερα. Έχει μέσα κέρματα και το βιβλίο του μαθήματος.'],
   then: ['Και κάνε γρήγορα. Κόλλησαν όλες οι μηχανές.', { me: 'Ποιες μηχανές;' }, 'Θα σε περιμένω στον λόφο, κάτω από το πεύκο.', { me: 'Εδώ δεν έχει κανέναν λόφο. Κάτι έχει μπερδέψει. Πάω στο μάθημα.' }],
   calls: 'Πού πας χωρίς την τσάντα σου; Έχει μέσα το βιβλίο του μαθήματος.',
+  book: 'Το βιβλίο είναι στην τσάντα μου. Την έχει η γιαγιά.',
   turns: ['Πήγαινε στο μάθημα, θα αργήσεις. Είναι η πόρτα με το φως.', 'Έφαγες τίποτα το πρωί;', 'Εγώ εδώ θα κάτσω, να πλέξω λίγο.'],
   goals: { talk: 'Μίλα στη γιαγιά σου, δίπλα στα δέντρα', bag: 'Πάρε την τσάντα από τη γιαγιά', door: 'Μπες στο μάθημα της Κ25: η πόρτα με το φως' },
   /* What goes with a goal, for game.goal(text, { at, want, why }). bag: until he has it. door: the first time. again: he has been in the other country. Where that is by now, what

@@ -9,6 +9,7 @@
        room.update(dt, time, who)         in every frame: whatever moves here moves by itself, to where the calls below send it
        room.spawn  { x, y, z, yaw, look, pitch }   on the hill over the village (hill.js), where one woke up, looking west
        room.basket(yes)                   grandma's basket of wool, beside her on the hill
+       room.scope(yes)                    the telescope: not there while one looks through it
        room.boats                         the five fishing boats, as groups of the scene: they come in once the lamp is 'high'. The first is Φανή's
        room.country                       the far country (land/country.js): point('tower') and the others
        room.onward                        is the plain in the game (far/gateway.js: its line in src/game/places.js)? Then the gate behind the bridge stands open, and
@@ -205,7 +206,7 @@ export function createRoom(game) {
   /* ---------- Houses ---------- */
   /* Everything that is built: town.js. Here stay the ground, the machines, and what moves. */
   const town = createTown({ b, solids, casts, mat, T, game, scene, laneY, measures: { LANE, TERRACE, OFFICE, WORKSHOP, CAFE, G, blocks: HIDES } }), roofAt = town.roofAt;
-  const hill = createHill({ b, thinly, put, solids, mat, at, T, game, town });
+  const hill = createHill({ b, thinly, put, thing, solids, mat, at, T, game, town });
   /* Where a house is lower than a wall would be, the steps have a low white wall of their own, two steps at a time. */
   for (let i = 0; i < LANE.steps; i += 2) for (const s of [-1, 1]) {
     const x1 = LANE.x1 - i * LANE.tread, x0 = x1 - 2 * LANE.tread, y = laneY(x1 - .1), z = s < 0 ? LANE.z0 : LANE.z1, inTerrace = s < 0 && x0 >= TERRACE.x0 - .6 && x1 <= TERRACE.x1 + .6;
@@ -525,7 +526,7 @@ export function createRoom(game) {
     money(where) { money.visible = !!where; paying = where === 'in' ? 1e-6 : 0; money.position.set(BOOTH.x, TRAY, front + .26); money.rotation.set(-Math.PI / 2, 0, 0); return room; },
     bridge(k, { now } = {}) { span2.set(Math.max(0, Math.min(1, k)), now); return room; },
     wire(name, on, { now } = {}) { slack[name]?.set(on ? 1 : 0, now); return room; },
-    basket(there) { hill.basket.visible = !!there; solid(hill.seat, !there); return room; },
+    basket(there) { hill.basket.visible = !!there; solid(hill.seat, !there); return room; }, scope(there) { hill.scope.visible = !!there; return room; },
     book(id, there) { const k = BOOKS[id]; if (k) { k.g.visible = !!there; if (!there) k.glint.visible = false; } return room; },
     update(dt, time, who) {
       if (who) for (const { g, x, z, reach } of tiny) g.visible = Math.hypot(who.x - x, who.z - z) < reach;

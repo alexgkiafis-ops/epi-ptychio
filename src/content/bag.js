@@ -1,13 +1,14 @@
-/* The player's bag, wherever it changes hands: granny gives it in the yard (src/world/spots.js), and nobody goes to the class without it. Whoever did, in an
-   older save, has it from her where he meets her next: on the hill, or on the square of the coast. There are coins in it. No number of anything is shown.
-     hasBag()     has the player got it? True for good, in every place and after closing the page
+/* The player's bag: granny gives it in the yard (src/world/spots.js), and nobody goes to the class without it. There are coins in it, and the book of the
+   course. No number of anything is shown.
+     hasBag()     has the player got it? True for good, in every place and after closing the page. Whoever has ever been beyond the yard has it too: there was
+                  a time when one could walk past her, and nobody goes back for it now, or is left without his book (25/12/2026)
      takeBag(game)   now he has: it is on his back, it sounds, and it is remembered. Does nothing the second time
      wear(game)   puts it on his back if it is his. src/main.js does it whenever he comes into a place, so no place has to */
 import { save } from '../game/save.js';
 
 const mem = () => save.course('campus').places.yard ??= {};   /* what the yard remembers: game.mem there. `pack`, because `bag` was the one with the envelopes */
 
-export const hasBag = () => !!mem().pack;
+export const hasBag = () => !!mem().pack || !!save.course('k25').at;
 export const wear = game => { if (hasBag()) game.hero.bag(true); };
 export function takeBag(game) {
   if (hasBag()) return;

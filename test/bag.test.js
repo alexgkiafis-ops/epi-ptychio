@@ -1,11 +1,10 @@
 /* His bag (user, 25/12/2026: «I can enter classroom and go to the adventure without taking the bag from the grandma in the intro»). Nobody goes to the class
-   without it, whichever way he comes to the door, and whoever is past the door without it, in an older save, has it from her where he meets her next.
+   without it, whichever way he comes to the door. Whoever has been past the door already, in an older save, has it, and does not look for anybody.
    How the picture shows her is looked at in a browser. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { GRANNY } from '../src/content/talk.js';
 import { hasBag } from '../src/content/bag.js';
-import { HILL } from '../src/courses/k25/coast/lines.js';
 import { body, move } from '../src/engine/physics.js';
 import { createStage } from '../src/game/stage.js';
 import { createSave, save } from '../src/game/save.js';
@@ -15,9 +14,10 @@ import { live } from '../src/world/spots.js';
 const K25 = DOORS.find(d => d.id === 'k25'), soon = () => new Promise(r => { setImmediate(r); });
 
 /** The yard without a picture, with real scenes, walls and a real save. */
-function yard({ mem = {}, been = false, place: at = null } = {}) {
-  const campus = save.course('campus').places, k25 = save.course('k25').places;
-  campus.yard = mem; if (been) k25['k25/coast'] = { seen: true }; else delete k25['k25/coast'];
+/** at: how far he had come, in a save: 'k25' is the class. */
+function yard({ mem = {}, at = null } = {}) {
+  const campus = save.course('campus').places, k25 = save.course('k25');
+  campus.yard = mem; k25.at = at; if (at === 'k25/coast') k25.places[at] = { seen: true }; else delete k25.places['k25/coast'];
   const said = [], went = [], goals = [], looks = [], held = [], bags = [], seat = { x: -.4, y: 1.6, z: 4.2 };
   const ui = { saying: false }, hush = () => { ui.saying = false; };
   for (const s of world.solids.filter(s => s.barrier === 'k25')) world.solids.splice(world.solids.indexOf(s), 1);   /* what a test that broke has left */
@@ -72,24 +72,20 @@ test('a reload in the middle, wherever that is: it goes on from there, and never
   const y = yard({ mem: { told: true, called: true, pack: true } }); await y.run(1.5, ...door); assert.deepEqual([y.said, y.doors.k25 > .9], [[], true]);
 });
 
-test('an older save, or one from a file: whoever has been in the village goes in without a word, and has the bag from her, once', async () => {
-  const y = yard({ been: true }); await y.run(1.5, ...door); assert.deepEqual(y.said, []); assert.ok(y.doors.k25 > .9 && y.push() < K25.z - .3); y.spot('k25').do(); assert.deepEqual(y.went, ['k25']);
-  /* In the yard she has it beside her for him too. */
-  await y.run(.2, ...her); y.spot('granny').do(); await y.run(4, ...her); y.spot('granny').do(); assert.ok(hasBag());
-  /* A file that was written in the class before he ever slept, read on another computer: he goes on there, and if he comes out into the yard, she has it. */
-  const old = createSave({ store: () => null, now: () => 5 }); old.course('k25').at = 'k25'; old.course('k25').places.k25 = { seen: true }; old.course('campus').places.yard = { talks: 1 }; old.keep();
-  const other = createSave({ store: () => null, now: () => 9 }); assert.equal(other.merge(old.text()).ok, true); assert.equal(other.course('k25').at, 'k25'); assert.ok(!other.course('campus').places.yard.pack);
-  const out = yard({ mem: other.course('campus').places.yard }); await out.run(3, ...door); assert.deepEqual([out.went, out.said], [[], [GRANNY.calls]]);
-  await out.run(1.2, ...her); out.spot('granny').do(); assert.ok(hasBag()); await out.run(5, ...her); out.spot('k25').do(); assert.deepEqual(out.went, ['k25']);
+test('an older save, or one from a file: whoever has ever been beyond the yard has the bag, and goes where he likes without a word', async () => {
+  const old = createSave({ store: () => null, now: () => 5 }); old.course('k25').at = 'k25'; old.course('campus').places.yard = { talks: 1 }; old.keep();
+  const other = createSave({ store: () => null, now: () => 9 }); assert.equal(other.merge(old.text()).ok, true); assert.equal(other.course('k25').at, 'k25'); assert.ok(!other.course('campus').places.yard.pack, 'it was written before anybody asked for the bag');
+  for (const [name, o] of [['in the class', { at: 'k25' }], ['in the village', { at: 'k25/coast' }], ['from a file', { at: other.course('k25').at, mem: other.course('campus').places.yard }], ['she had held it out', { at: 'k25', mem: { told: true } }]]) {
+    const y = yard(o); assert.ok(hasBag(), name); assert.equal(y.offers.at(-1), false, `${name}: she has nothing to hold out`);
+    await y.run(1.5, ...door); assert.deepEqual([y.said, y.doors.k25 > .9, y.push() < K25.z - .3], [[], true, true], name); y.spot('k25').do(); assert.deepEqual(y.went, ['k25'], name);
+    y.place.on.key('KeyB'); assert.deepEqual(y.said, [], `${name}: B is the book's own`);
+    await y.run(.2, ...her); y.spot('granny').do(); await y.run(.3, ...her); assert.ok(y.said.length && !y.said.includes(GRANNY.first[0]) && !y.said.includes(GRANNY.calls), `${name}: she does not say that he has forgotten it: ${y.said}`);
+  }
+  yard(); assert.ok(!hasBag(), 'and whoever begins has none');
 });
 
-test('on the hill she has it with her: with her first words, and only for whoever comes without it', async () => {
-  const { enter } = await import('./kit/place.js'), coast = await import('../src/courses/k25/coast/index.js');
-  for (const bag of [false, true]) {
-    const g = await enter(coast, { mem: { seen: true, hill: 'new' }, bag }); await g.run(.6);
-    const { granny } = g.probe; g.stand(granny.x + 1, granny.z + .6); g.face(granny); await g.run(.3); await g.act(); await g.read(); await g.run(1);
-    const lines = g.said.map(l => l[1]); assert.equal(lines.filter(l => l === HILL.bag[0]).length, bag ? 0 : 1, JSON.stringify(lines)); assert.ok(lines.includes(HILL.go)); assert.ok(hasBag(), 'now he has it');
-    await g.act(); await g.read(); assert.ok(!g.said.slice(lines.length).some(l => /τσάντα σου, την ξέχασες/.test(l[1])), 'and she does not give it twice');
-  }
-  assert.ok([...HILL.bag, ...HILL.tower, HILL.go].join(' ').split(/\s+/).length <= 45, 'as many words as one listens to');
+test('B before he has the bag: he thinks where the book is, once for each press, and nothing over somebody who speaks', async () => {
+  const y = yard(); y.place.on.key('KeyB'); assert.deepEqual(y.said, [GRANNY.book]); y.place.on.key('KeyX'); assert.equal(y.said.length, 1);
+  y.game.ui.saying = true; y.place.on.key('KeyB'); assert.equal(y.said.length, 1); y.game.ui.saying = false; y.mem.pack = true; y.place.on.key('KeyB'); assert.equal(y.said.length, 1);
+  assert.ok(GRANNY.book.split(' ').length <= 14); assert.match(GRANNY.book, /γιαγιά/);
 });

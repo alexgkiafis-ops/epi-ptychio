@@ -2,7 +2,9 @@
    How it opens over the picture and comes back is played in a browser (src/book/ingame.js says how). */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fence, fenced } from '../src/book/fence.js';
 import { SAYS, counts, hasTheBook, mine, openAt, tellPage } from '../src/book/ingame.js';
 import { keep } from '../src/book/keep.js';
@@ -11,6 +13,7 @@ import { GRANNY } from '../src/content/talk.js';
 import { PLACES } from '../src/game/places.js';
 import { save } from '../src/game/save.js';
 import { books } from '../src/ui/sheet.js';
+import { book } from '../tools/book/vite.mjs';
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 const campus = save.course('campus').places, k25 = save.course('k25').places;
@@ -35,6 +38,7 @@ test('whoever has the bag has the book, and nobody else', () => {
   campus.yard = {}; assert.deepEqual([hasTheBook(), mine()], [false, null]);
   const game = { mode: 'play', ui: { saying: false, asking: false }, pause() { throw Error('nothing opens'); } };
   assert.equal(openAt(game), false); assert.equal(tellPage(game, 'coast/gate'), undefined);
+  save.course('k25').at = 'k25/coast'; assert.equal(hasTheBook(), true, 'also in a save of the days when one could walk past grandma'); save.course('k25').at = null; assert.equal(hasTheBook(), false);
   campus.yard = { pack: true }; assert.equal(hasTheBook(), true);
   /* Between two places and before the game has begun it stays shut. While somebody speaks or a scene plays it opens as the pause does: game.pause() decides. */
   for (const o of [{ mode: 'title' }, { mode: 'travel' }]) assert.equal(openAt({ ...game, ...o }), false, JSON.stringify(o));
@@ -48,6 +52,26 @@ test('B opens it at what he has before him, the first time there, and after that
   for (const [name, { area }] of Object.entries({ 'k25/coast': { area: ['turnstile', 'light', 'tolls', null] }, 'k25/plain': { area: ['road', 'entry', 'wire', 'exit', 'switch', 'silo', 'leave', null] } })) for (const a of area) assert.ok(Object.hasOwn(STATIONS, around(name, a)), `${name}/${a}`);
   assert.deepEqual(['entry', 'wire', 'exit', 'switch', 'silo'].map(a => page(around('k25/plain', a))), ['states', 'expressions', 'rewiring', 'closure', 'nonregular'], 'in the plain it opens at what he is doing');
   keep.come('coast/gate'); assert.equal(keep.from(), 'coast/gate'); assert.equal(k25 && save.course('k25').book.from, 'coast/gate'); delete save.course('k25').book.from;
+  assert.equal(keep.card(), false); keep.carded(); assert.equal(keep.card(), true, 'the card comes once'); delete save.course('k25').book.card;
+});
+
+/* The user, 25/12/2026: «lets not have "Το βιβλίο όλη η ύλη" button in the menu, I really only want them to be able to open it inside the game only». */
+test('nothing on the start screen leads to the book, and what each key does names it only once he has it', () => {
+  const ui = read('src/ui/ui.js'), title = /<section class="title"[\s\S]*?<\/section>/.exec(ui)[0]; assert.doesNotMatch(title, /vivlio|βιβλί/i); assert.match(ui, /class="tome" data-vivlio hidden/);
+  assert.doesNotMatch(read('src/main.js'), /KeyB' && state === 'title'/); assert.doesNotMatch(read('index.html') + read('src/ui/bookcard.css'), /href="[^"]*vivlio|\.read\b/);
+  const rows = read('src/ui/keys.js').split('\n').filter(l => /<li/.test(l) && />Το βιβλίο</.test(l)); assert.equal(rows.length, 2); for (const l of rows) assert.match(l, /<li class="own">/);
+  assert.match(read('src/ui/bookcard.css'), /#ui:not\(\[data-tome\]\) \.keys \.own,#ui\[data-screen=title\] \.keys \.own\{display:none\}/);
+});
+
+test('the site has one door: every address the book had for a morning sends one on to the game', async () => {
+  assert.doesNotMatch(read('vite.config.js'), /vivlio\/index\.html/);
+  const out = mkdtempSync(join(tmpdir(), 'k25-site-')), plugin = book();
+  try {
+    plugin.configResolved({ command: 'build', root: out, build: { outDir: out } }); await plugin.closeBundle();
+    const chapters = readdirSync(new URL('../src/courses/k25/book/', import.meta.url)).filter(f => /^\d+-.*\.md$/.test(f) && !f.startsWith('00')).map(f => f.replace(/^\d+-|\.md$/g, ''));
+    for (const id of ['', ...chapters, 'lexiko', 'ola']) { const page = readFileSync(join(out, 'vivlio', id, 'index.html'), 'utf8'), home = id ? '../../' : '../'; assert.ok(page.includes(`content="0;url=${home}"`) && page.includes(`href="${home}"`), id); assert.ok(page.length < 1000, id); }
+    assert.equal(readdirSync(join(out, 'vivlio')).length, chapters.length + 3);
+  } finally { rmSync(out, { recursive: true, force: true }); }
 });
 
 test('grandma says that the book is in the bag, in plain words', () => {
@@ -95,8 +119,8 @@ test('on top of «Βιβλία» lies the book, large, and under it the volumes 
 
 test('every word of it stands in the script', () => {
   const doc = read('docs/script.md');
-  const face = [...`${read('src/ui/ui.js').match(/<a class="read"[^]*?<\/a>/)[0]}${read('src/ui/ui.js').match(/<button class="tome"[^]*?<\/button>/)[0]}`.matchAll(/>([^<>]*[α-ω][^<>]*)</g)].map(m => m[1]);
+  const face = [...read('src/ui/ui.js').match(/<button class="tome"[^]*?<\/button>/)[0].matchAll(/>([^<>]*[α-ω][^<>]*)</g)].map(m => m[1]);
   const card = [...books([], { at: null, chapters: 1, read: 0, problems: 1, solved: 0, lived: 0 }).matchAll(/>([^<>]*[α-ω]{4}[^<>]*)</g)].map(m => m[1]);
-  assert.ok(face.length === 3 && card.length === 7, `${face.length}, ${card.length}`);
+  assert.ok(face.length === 1 && card.length === 7, `${face.length}, ${card.length}`);
   for (const t of [SAYS.title, SAYS.page, ...SAYS.got, ...SAYS.there, ...face, ...card]) { assert.ok(doc.includes(t), `not in docs/script.md: ${t}`); assert.ok(t.split(' ').length <= 14, t); }
 });

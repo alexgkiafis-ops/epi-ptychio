@@ -32,6 +32,8 @@ test('the bar of the complement and the line under the head', () => {
   assert.equal(maths('L̅'), '<u class="m-bar">L</u>');
   assert.equal(maths('L̅_1 ∩ L_2'), '<u class="m-bar">L</u><sub>1</sub> ∩ L<sub>2</sub>');
   assert.equal(maths('¯{L_1 ∪ L_2}'), '<u class="m-bar">L<sub>1</sub> ∪ L<sub>2</sub></u>');
+  assert.equal(maths('¯{L̅_1 ∪ L̅_2}'), '<u class="m-bar"><u class="m-bar">L</u><sub>1</sub> ∪ <u class="m-bar">L</u><sub>2</sub></u>', 'a bar over a bar: without the inner ones it says something false');
+  assert.equal(maths('A̅B̅'), '<u class="m-bar">A</u><u class="m-bar">B</u>', 'two bars side by side are not one over both');
   assert.equal(maths('ab̲a'), 'a<u class="m-head">b</u>a');
 });
 
@@ -57,6 +59,7 @@ test('the same text as words, for a screen reader', () => {
   assert.equal(plain('w^R'), 'w ανάποδα');
   assert.equal(plain('L^*'), 'L αστέρι');
   assert.equal(plain('bab ∈ L̅'), 'bab ανήκει στο συμπλήρωμα του L');
+  assert.equal(plain('¯{A̅ ∪ B̅}'), 'συμπλήρωμα του συμπληρώματος του A ένωση συμπλήρωμα του B');
   assert.equal(plain('⟨⟨M⟩⟩⟨⟨w⟩⟩'), 'κωδικοποίηση του M κωδικοποίηση του w');
   assert.equal(plain('▷ab⊔'), 'αρχή της ταινίας ab κενό');
   assert.equal(plain('Δεν περνάει κανείς.'), 'Δεν περνάει κανείς.');

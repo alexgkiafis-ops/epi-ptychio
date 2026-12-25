@@ -5,6 +5,7 @@
 import { block, loft, placed, pose, rimmed, shape } from '../../../engine/shapes.js';
 import { card, crate, join, part, pipe, wear } from '../../../world/kit.js';
 import { C, tones } from './look.js';
+import { scope } from '../land/scope.js';
 
 const TAU = Math.PI * 2;
 /** A part of plain colour, and one that wears the sheet. */
@@ -194,9 +195,7 @@ export function createProps(at) {
   const bollard = () => [P(loft([[0, .16], [.36, .13], [.5, .19]], 5), DARK, false)];
   /** The clock of the square on its post: a face to the east and one to the west, both at 7:12. */
   const clock = () => [P(bar(-.09, .09, 0, 3.1, -.09, .09), DARK), P(bar(-.2, .2, 0, .35, -.2, .2), DARK), S(crate(-.16, .16, 3.1, 4.0, -.45, .45, { X: at.clock, x: at.clock, all: at.brass }), '#ffffff'), P(cap(-.2, .2, -.5, .5, 4, 4.25), C.blue)];
-  /** The telescope of the balcony on its stand. It looks along −x. */
-  const telescope = () => [P(bar(-.06, .06, 0, 1.15, -.06, .06), DARK, false), P(bar(-.18, .18, 0, .1, -.18, .18), DARK),
-    S(placed(wear(loft([[-.42, .13], [-.3, .1], [.34, .08], [.4, .1]], 7), at.brass), pose(0, 1.3, 0, 0, 1, 0, Math.PI / 2 - .12)), '#ffffff')];
+  const telescope = () => scope(P, S, at.brass);
   /** A manual: red, with the circle of gold. It stands up, its cover to +z. */
   const book = () => [S(crate(-.14, .14, 0, .38, -.035, .035, { Z: at.book, z: at.book, all: null }), '#ffffff', false), P(bar(-.14, .14, 0, .38, -.032, .032), C.red)];
   /** An awning over an open front: w wide, d deep, sloping down to +z. */
