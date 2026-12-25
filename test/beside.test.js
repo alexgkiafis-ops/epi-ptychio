@@ -3,6 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import { detail } from '../src/engine/pace.js';
 import { BAND, SEE, SWEEP, WHOLE, createBeside, gap, part, reach, shift } from '../src/game/next.js';
 import { createEye, herd, sieve, whole } from '../src/engine/sieve.js';
 const blank = () => { const c = { width: 1, height: 1, style: {} }, g = new Proxy({}, { get: (o, k) => k === 'getImageData' || k === 'createImageData' ? (x, y, w = 1, h = 1) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }) : k === 'measureText' ? () => ({ width: 9 }) : k === 'canvas' ? c : k in o ? o[k] : () => g, set: (o, k, v) => { o[k] = v; return true; } }); c.getContext = () => g; return c; };
@@ -141,4 +142,16 @@ test('whoever goes on in the plain sees the drawings of the tolls over there fro
   const all = f => { const l = []; f.group.updateMatrixWorld(true); f.group.traverse(o => { if (!o.isMesh) return; let seen = true; for (let p = o; p; p = p.parent) seen &&= p.visible; l.push(`${seen ? 'seen' : 'not seen'}, ${o.matrixWorld.getMaxScaleOnAxis().toFixed(2)} at ${o.matrixWorld.elements[13].toFixed(2)}`); }); return l; };
   const g = await enter(coast, { mem }); g.stand(6, -51, 0); await g.run(3); const there = all(g.probe.F.tolls); g.leave(); assert.ok(there.filter(l => l.startsWith('seen')).length > 6);
   const fresh = coast.createPlace(g.game); fresh.dress(); assert.deepEqual(all(fresh.probe.F.tolls), there, 'as when he has just gone over the bridge');
+});
+
+test('the approach grows with the picture and the actual crossing stays put', () => {
+  const w = world(); w.beside.enter(w.a);
+  try {
+    assert.equal(w.run(80), null);
+    detail.reach = 2.5;
+    assert.equal(w.run(114), null);
+    assert.ok(w.run(80, 120).k > 0);
+    assert.ok(w.run(6, 120).k < 1);
+    assert.equal(w.run(5, 120).k, 1);
+  } finally { detail.reach = 1; }
 });

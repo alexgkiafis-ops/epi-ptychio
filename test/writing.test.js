@@ -64,10 +64,10 @@ test('of a writing on the ground only the parts with marks are there', () => {
 
 /* ---------- How sharp ---------- */
 
-/** A computer that needs `ms` for a normal picture and `ratio` times that for a sharp one. */
+/** At the original distance, a computer that needs `ms` for a normal picture and `ratio` times that for a sharp one. */
 function computer(ms, { ratio = 2, low = .6, hz = 60 } = {}) {
   const shown = [], c = { ms, now: 'normal', shown, asked: 0 }, takes = () => c.ms * { sharp: ratio, normal: 1, low }[c.now];
-  c.back = 0; c.pace = createPace({ show: s => { c.now = s; shown.push(s); }, cost: () => { c.asked++; return takes(); }, back: () => c.back++ });
+  c.back = 0; c.pace = createPace({ reach: 1, show: s => { c.now = s; shown.push(s); }, cost: () => { c.asked++; return takes(); }, back: () => c.back++ });
   c.run = secs => { for (let t = 0; t < secs;) { const dt = Math.ceil(takes() / (1000 / hz) - 1e-9) / hz; c.pace.tick(dt); t += dt; } return c; };
   return c;
 }

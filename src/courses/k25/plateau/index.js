@@ -4,6 +4,7 @@
    How it hangs together is as in plain/index.js: mem only grows, update() looks where the player is and everything else follows from that and from mem,
    tell() says one thing after the other and every line waits for E. Yard (1 to 3), post (5), shelves and wall (6, 7), gate (8, 9), lanterns, in this order
    below. tools/play/plateau.mjs plays it. Where things are and what moves is asked of room.js by the names in its header. */
+import { detail } from '../../../engine/pace.js';
 import { person } from '../../../people/people.js';
 import { role } from '../../../people/cast.js';
 import { createAnswer } from '../../../ui/answer.js';
@@ -479,7 +480,7 @@ export async function createPlace(game) {
     },
     update(dt, time, body) {
       room.update(dt, time, body); for (const t of things) t.update(dt, time, body);
-      G.group.visible = body.x < 26; W.group.visible = Math.hypot(body.x + 6, body.z + 16) < 22;   /* 60 m away, and behind the walls of the hall */
+      G.group.visible = body.x < -36 + 62 * detail.reach; W.group.visible = Math.hypot(body.x + 6, body.z + 16) < 22 * detail.reach;   /* 60 m away, and behind the walls of the hall */
       enter(place()); later();
       if (!mem.met && !talking && near(granny, h, 5)) hello();
       if (mem.little && !mem.yes && !bad.diary && !walking && !busy && area === 'yard' && !(talking && D.now.halted)) { ready = false; again(); }

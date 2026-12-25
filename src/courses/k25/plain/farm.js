@@ -13,6 +13,7 @@
                  his brow where he began, and again. Whoever stands where his blade goes makes him wait.
    THE BOY       takes a sheaf from where they lie, carries it over, stands it up against the others, and goes for the next, with a breath after every second one. When none lies there any
                  more he rests, and as soon as nobody sees the two heaps all is as it was. */
+import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { person } from '../../../people/people.js';
 
@@ -144,11 +145,13 @@ export function createFarm({ game, room, speaks }) {
       for (const w of hands) {
         const { a } = w, to = w.here ? a : w.hand, d = Math.min(Math.hypot(to.x - h.x, to.z - h.z), eye ? Math.hypot(to.x - eye.x, to.z - eye.z) : Infinity);
         w.heard = talks === w.id ? 0 : w.heard + dt;
-        if (!w.here && d < NEAR) { w.here = true; a.model.root.visible = true; F.real(w.id, true); w.job.begin(); }
-        else if (w.here && d > FAR && talks !== w.id && (w.job.atHome || d > GONE || !seen(a))) { w.job.end(); w.here = false; a.model.root.visible = false; a.place(a.x, a.z, a.yaw, a.y); F.real(w.id, false); }
+        if (!w.here && d < NEAR * detail.reach) { w.here = true; a.model.root.visible = true; F.real(w.id, true); w.job.begin(); }
+        else if (w.here && d > FAR * detail.reach && talks !== w.id && (w.job.atHome || d > GONE * detail.reach || !seen(a))) { w.job.end(); w.here = false; a.model.root.visible = false; a.place(a.x, a.z, a.yaw, a.y); F.real(w.id, false); }
         if (!w.here) continue;
+        a.distant = detail.reach > 1 && d > FAR;
+        a.model.root.visible = !a.distant || !eye || !room.hides?.(a, a.tall + .4);
         w.job.update(dt);
-        if (eye) a.model.line.visible = near(a, eye, a.model.line.visible ? 27 : 25);   /* further from the lens an outline is thinner than a dot */
+        if (eye) a.model.line.visible = near(a, eye, (a.model.line.visible ? 27 : 25) * detail.reach);   /* further from the lens an outline is thinner than a dot */
       }
     },
     probe: { hands }

@@ -24,6 +24,7 @@
      move(w, v, { secs, high, done })   one arrow, of plan.rails, is lifted (high: so many metres), turned and set down as another one. Meanwhile neither of them is in set()
      awake     false: nobody is at work on it, and it lies there dull. true: its brass shines
      stroke(pts, width, { long, wide, edge, upto }) → a strip along points as a geometry (position, at, ink), for rails.js */
+import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { batch, fades, flat } from '../../../engine/batch.js';
 import { steady } from '../../../engine/steady.js';
@@ -643,7 +644,7 @@ export function createLook(game, plan) {
     sand(k) { heap.uniforms.k.value = k; dune.visible = k > .001; },
     /** far: how far away the player is. From there nobody sees a letter, and the small things need not be drawn. */
     update(dt, time, far = 0) {
-      group.visible = far < 95 * Math.max(.6, s); near.visible = far < 50 * Math.max(.5, s);
+      group.visible = far < 95 * Math.max(.6, s) * detail.reach; near.visible = far < 50 * Math.max(.5, s) * detail.reach;
       if (!group.visible) return;
       clock.value = time;
       sleep = ease(sleep, me.awake ? 0 : 1, dt, 3); U.sleep.value = B.uniforms.sleep.value = E.uniforms.sleep.value = sleep;

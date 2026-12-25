@@ -1,4 +1,5 @@
 /* The far country as a whole (land/far): few things to draw, the pattern of the ground only where one can see it, and a village with windows. */
+import { detail } from '../src/engine/pace.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
@@ -45,4 +46,14 @@ test('from the plain one sees where the rails go: the Tower before the sun and t
   assert.ok(cam.far < 300, 'the lens itself ends long before them');
   for (const x of [40, 14, -30, -95]) { look(x, 6, Math.PI / 2); assert.ok(high(TOWER, 14) > 150, `from ${x} no Tower at the end of the rails`); assert.ok(high(PEAK, 60) > 120 || x < -80, `from ${x} no Mountain`); }
   look(40, 6, -Math.PI / 2); assert.equal(high(TOWER, 14), 0, 'and behind him it is not drawn');
+});
+
+test('a change of reach brings the grain back on a region built earlier, without changing its meshes', () => {
+  const { scene, all } = country('coast'), cam = new THREE.PerspectiveCamera(), hills = all.find(o => o.name === 'far country'), flat = hills.material;
+  const draw = r => { detail.reach = r; scene.onBeforeRender(null, scene, cam); };
+  try {
+    draw(1); assert.equal(hills.material, flat);
+    draw(2.5); assert.match(hills.material.fragmentShader, /texture2D/);
+    draw(1); assert.equal(hills.material, flat);
+  } finally { detail.reach = 1; }
 });

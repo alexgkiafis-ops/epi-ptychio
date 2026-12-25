@@ -307,7 +307,8 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     show();
 
     const p = Math.floor(time * POSES);
-    if (p === shown) return;
+    /* At the extra distance every other pose is enough. His feet and his place in the world still change every frame. */
+    if (p === shown || a.distant && p === shown + 1 && shown >= 0) return;
     shown = p;
     if (began < 0) began = p;
     /* how far a beak has to be from the player, as an angle: he is before it, and near */

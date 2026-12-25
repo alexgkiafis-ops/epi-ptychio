@@ -46,7 +46,7 @@ export function raise({ self, heap, bake, put, dress, air, glsl, mesh, gone: { r
   if (pos.length) {
     const m = new THREE.ShaderMaterial({
       vertexColors: true, uniforms: air,
-      vertexShader: `uniform vec3 tint; attribute float reach; varying vec3 c; ${glsl} void main() { vec4 w = modelMatrix * vec4(position, 1.); vec3 a; float h = airy(w.xyz - cameraPosition, a); c = mix(color * tint, a, h); gl_Position = distance(w.xyz, cameraPosition) > reach ? vec4(9., 9., 9., 1.) : placedFar(w); }`,
+      vertexShader: `uniform vec3 tint; attribute float reach; varying vec3 c; ${glsl} void main() { vec4 w = modelMatrix * vec4(position, 1.); vec3 a; float h = airy(w.xyz - cameraPosition, a); c = mix(color * tint, a, h); gl_Position = distance(w.xyz, cameraPosition) > reach * range ? vec4(9., 9., 9., 1.) : placedFar(w); }`,
       fragmentShader: 'varying vec3 c; void main() { gl_FragColor = vec4(c, 1.); }'
     });
     const o = put(new THREE.LineSegments(geometry({ position: [pos, 3], color: [all.flatMap(a => a.wires.col), 3], reach: [all.flatMap(a => a.wires.far), 1] }), m)); o.name = 'far lines'; o.userData.sift = sieve(o, { cell: 60 });

@@ -66,6 +66,7 @@
        before it (x −52 to −47): one sees the car below the red line. The stairs are 4 m wide (z 9 to 13). The deck ends at x −75.6 and the cabin hangs
        beyond it. The rim of the plateau is at x −107: the cabin lands in a notch there, before a forecourt (x −116 to −107) and the hall (x −124 to −116).
        The lever of the deck is at (−54, −1.8), not before the door of the lift. The Tower is seen from the platform, over the plateau, as the map has it. */
+import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { batch } from '../../../engine/batch.js';
 import { box, circle, turned } from '../../../engine/physics.js';
@@ -578,7 +579,7 @@ export function createRoom(game) {
     update(dt, time, who) {
       far.tick(time); air.tick(time);
       /* what is small is not drawn from the other end of the quarry: from the deck and above nothing small of the floor, from the floor nothing small up there */
-      if (who) { const x = who.x, y = who.y, see = { east: x > -60, mid: x > -100, west: x < -30 || y > 12 }; for (const [name, part] of Object.entries(built.parts)) { const [land, kind] = name.split(' '); if (kind !== 'big') part.visible = see[land]; } }
+      if (who) { const x = who.x, y = who.y, r = detail.reach, see = { east: x > 28 - 88 * r, mid: x > -50 - 50 * r, west: x < -50 + 20 * r || y > 12 }; for (const [name, part] of Object.entries(built.parts)) { const [land, kind] = name.split(' '); if (kind !== 'big') part.visible = see[land]; } }
       for (const g of moving) if (g.step(dt)) moving.delete(g);
       /* a car never moves further in one frame than feet can follow */
       for (const c of Object.values(cars)) if (c.y !== c.to) { const d = c.to - c.y, s = Math.min(.18, c.floor / c.secs * dt); place(c, Math.abs(d) <= s ? c.to : c.y + Math.sign(d) * s); }

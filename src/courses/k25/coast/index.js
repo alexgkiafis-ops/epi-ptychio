@@ -12,6 +12,7 @@
                   of a walk waits for ever: trek() sees to it that everybody gets there. And whoever the goal names answers E wherever he is on his way (test/meet.test.js)
    The little gate, the lighthouse, the tolls, the sheet, in this order below, then the hill, the water, and the wooden gate where the road ends for now. tools/play/coast.mjs plays it.
    The boat, the telegraph and the ribbons (village*.js) wait: nothing here makes createVillage(), so nothing of them stands there. What is remembered of them stays remembered. */
+import { detail } from '../../../engine/pace.js';
 import { save } from '../../../game/save.js';
 import { pixel } from '../../../engine/ink.js';
 import { box, floorAt } from '../../../engine/physics.js';
@@ -987,7 +988,7 @@ export function createPlace(game) {
   scene.onBeforeRender = function (r, s, camera, ...more) {
     lens = camera; chalk?.(); eye?.call(this, r, s, camera, ...more);
     if (count++ % 30 === 0 || !inks.some(o => o.isSkinnedMesh)) { inks = []; scene.traverse(o => { if (o.isMesh && o.material.isShaderMaterial && o.material.fragmentShader.includes('away < ')) inks.push(o); }); }
-    const c = camera.position, z = camera.zoom;   /* z: through the telescope a thing is that many times nearer */
+    const c = camera.position, z = camera.zoom * detail.reach;   /* z: through the telescope a thing is that many times nearer */
     for (const o of inks) {
       if (o.isSkinnedMesh) { let top = o; while (top.parent) top = top.parent; if (top !== scene) continue;   /* he has gone over into the next place, and this one is still drawn beside it */
         const m = o.matrixWorld.elements; const d = Math.hypot(m[12] - c.x, m[14] - c.z); o.visible = d < (FAR + 4) * z; for (const b of o.parent.children) if (b !== o && b.isSkinnedMesh) b.visible = d < 76 * z; continue; }
@@ -1160,6 +1161,7 @@ export function createPlace(game) {
       if (which) { F[which].clear(); keepText(mem, KEPT[which], F[which].text()); if (which === 'tolls') delete mem.tried; keep(); }
       restarted = which || (mem.at?.text ?? null);
     },
+    preview: room.preview,
     alive(dt, time, who) { room.update(dt, time, who); },   /* the sea, the gulls and the boats, while he takes his book out */
     /** As the story has left it, at once, without a sound and without a word: for whoever sees the village from the plain and has not been in it today (game/next.js, «beside»). The bridge he walks on is this one. */
     dress() { dress(); dressLight(); dressTolls(); dressFani(); if (mem.lamp && argyris) { argyris.remove(); argyris = null; } if (mem.sheet) leaves(); for (const f of floors) { f.hurry(); for (const dt of [0, 2, 2]) f.update(dt, dt, { x: 6, y: 1, z: -51.6 }); } },   /* the drawings on the ground too, as if he had just gone over the bridge: they lay there only once he was in the village, all at once */

@@ -1,5 +1,6 @@
 /* The others who play (src/online, online/room.js). Two of them, each with the real motor, the real line and the real pigeon, and between them the real room: only the wire is ours, and it
    is late and uneven like a true one. */
+import { detail } from '../src/engine/pace.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { registerHooks } from 'node:module';
@@ -207,6 +208,20 @@ test('nobody stands before the lens or in a scene, and a weak computer draws the
   const { me, eye, seen } = crowd({}, [2, 5, 0], [4, 0, -3], [5, 8, 0], [6, 9, 1], [7, 10, 3], [8, 100, 0]); eye.z = -3;
   assert.deepEqual(seen(), [2, 5, 6, 7], 'not the one in the lens, not the far one'); assert.deepEqual(seen({ hide: true }), []);
   assert.deepEqual(seen({ step: 'low' }), [2, 5], 'whoever is not drawn takes nobody else his turn'); me.x = 9.5; assert.deepEqual(seen({ step: 'low' }), [5, 6]);
+});
+
+test('a longer view has room for more players, still bounded by houses and the old limit on who can push', () => {
+  const { others, seen } = crowd({}, ...Array.from({ length: 17 }, (_, i) => [i + 1, (i + 1) * 6, 0]));
+  assert.equal(seen().length, 6);
+  try {
+    detail.reach = 2.5;
+    assert.equal(seen().length, 15);
+    assert.equal(seen({ step: 'normal' }).length, 4);
+    assert.deepEqual(crowd({}, [1, 149, 0], [2, 151, 0]).seen(), [1]);
+    assert.deepEqual(crowd({ world: { solids: [box(40, 60, -30, 30, 0, 10)] } }, [1, 100, 0]).seen(), []);
+    seen();
+    assert.equal([...others.all.values()].filter(v => v.on && !v.extra).length, 6);
+  } finally { detail.reach = 1; }
 });
 
 /** Two who both play, 50 ms of wire each way: he runs from 0, 0 for secs, and then stands. She stands at 3 (at), aside. free: can she be pushed? stands: her game stands still (the menu).

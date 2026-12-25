@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { batch } from '../src/engine/batch.js';
 import { pixel } from '../src/engine/ink.js';
-import { detail } from '../src/engine/pace.js';
+import { createPace, detail } from '../src/engine/pace.js';
 import { block } from '../src/engine/shapes.js';
 import { createEye, herd, sieve, whole } from '../src/engine/sieve.js';
 globalThis.document ??= { createElement: () => ({ getContext: () => new Proxy({}, { get: () => () => ({ width: 9 }), set: () => true }) }) };
@@ -161,4 +161,33 @@ test('where the picture is not sharp the finer parts of far people are left out,
 test('what the hill says it hides is nowhere higher than the hill', () => {
   let n = 0; for (const [x0, x1, z0, z1, top] of HIDES) if (x1 - x0 > 1) for (let i = 0; i <= 12; i++) for (let k = 0; k <= 4; k++) { const x = x0 + (x1 - x0) * (.001 + i / 12 * .998), z = z0 + (z1 - z0) * (.001 + k / 4 * .998), y = ground(x, z); n++; assert.ok(y >= top - 1e-6, `${x}, ${z}: ${y} under ${top}`); }
   assert.ok(n > 600, String(n));
+});
+
+test('distance changes with a still lens, including the extra four metres, never through a wall or a border', () => {
+  const was = detail.reach, eye = createEye(), cam = camera([0, 0, 0], 180, 0);
+  try {
+    for (const limit of [20, [20, 0]]) {
+      const g = new THREE.PlaneGeometry(1, 1).translate(0, 0, -46); g.userData.reach = limit;
+      const sift = sieve(new THREE.Mesh(g, new THREE.MeshBasicMaterial())), always = limit.length ? 1 : 0;
+      detail.reach = 1; assert.equal(sift(eye.look(cam)), always);
+      detail.reach = 2; assert.equal(sift(eye), always);
+      detail.reach = 2.5; assert.equal(sift(eye), 2);
+      detail.reach = 2; assert.equal(sift(eye), 2);
+      detail.reach = 1.6; assert.equal(sift(eye), always);
+      detail.reach = 2.5; assert.equal(sift(eye.limit(40)), 0);
+      assert.equal(sift(eye.limit(Infinity)), 2);
+      const wall = createEye(() => [[-5, 5, -12, -10, 5]]);
+      assert.equal(sift(wall.look(cam)), 0);
+    }
+  } finally { detail.reach = was; }
+});
+
+test('a failed trial does not leave anything in the four extra metres', () => {
+  const g = new THREE.PlaneGeometry(1, 1).translate(0, 0, -22); g.userData.reach = 20;
+  const sift = sieve(new THREE.Mesh(g, new THREE.MeshBasicMaterial())), eye = createEye();
+  const pace = createPace({ show() {}, cost() { assert.equal(sift(eye), 2); return 13; } });
+  pace.reset('sharp');
+  assert.equal(sift(eye.look(camera([0, 0, 8], 180, 0))), 0);
+  assert.equal(sift(eye.look(camera([0, 0, 0], 180, 0))), 0);
+  pace.look(); assert.equal(detail.reach, 1); assert.equal(sift(eye), 0);
 });

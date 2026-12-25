@@ -23,7 +23,7 @@ import { LINES } from './config.js';
 import { keep, settings } from './settings.js';
 import { EYE, LENS, follow, look, reframe, swing, track } from './engine/camera.js';
 import { createInput } from './engine/input.js';
-import { createPace } from './engine/pace.js';
+import { createPace, detail, trial } from './engine/pace.js';
 import { gather } from './engine/sight.js';
 import { LEVEL, aside, behind, createLens, portrait, still, title, toward, wide } from './engine/shot.js';
 import { LIGHT, createView } from './engine/view.js';
@@ -186,7 +186,7 @@ async function start() {
     const { x, z } = m.body;
     for (const p of here.place.passages ?? []) {
       const d = p.when && !p.when() ? Infinity : gap(p, x, z);
-      if (d > (p.near ?? FAR_WAY)) continue;
+      if (d > (p.near ?? FAR_WAY) * (p.beside ? detail.reach : 1)) continue;
       prepare(p.to);
       if (d > 0) continue;
       if (waits[p.to]?.done) {
@@ -706,9 +706,14 @@ async function start() {
   /* ---------- Speed ---------- */
   const one = new Uint8Array(4);
   let peek = true, dirty = false;   /* peek: see at the next picture whether a sharper one would do. dirty: a still picture has to be drawn again */
+  /* The sieve runs at draw time. Some places also choose whole groups in update(). Ask them again
+     for a trial picture, without running a second turn of the story or moving anybody. */
+  let measured = 1, testing = false;
+  function preview() { if (measured !== detail.reach || testing !== trial) { measured = detail.reach; testing = trial; here.place.preview?.(who); } }
   /** ms for one picture of where he is, the best of a few: the first ones still bring the pictures of the place to the graphics card.
       A computer that is slow anyway is not asked twice. */
   function cost() {
+    preview();
     const gl = view.renderer.getContext();
     let best = Infinity;
     for (let i = 0; i < 6 && (i < 2 || best < 16); i++) {
@@ -718,7 +723,7 @@ async function start() {
     }
     return best;
   }
-  const pace = Object.assign(createPace({ show: step => view.setLines(LINES[step]), cost, back() { settings.lines = 'auto'; settings.slow++; keep(); }, fine() { if (settings.slow) { settings.slow = 0; keep(); } } }), {
+  const pace = Object.assign(createPace({ reach: window.studyReach, show: step => view.setLines(LINES[step]), cost, back() { settings.lines = 'auto'; settings.slow++; keep(); }, fine() { if (settings.slow) { settings.slow = 0; keep(); } } }), {
     fps: 0, count: 0, span: 0,
     /** The number at the top left (F3). */
     beat(dt) {
@@ -897,9 +902,9 @@ async function start() {
     tells();
     if (state === 'read') { if (!game.held && (reads(Math.max(0, Math.min(.1, dt))) || dirty)) { dirty = false; lap.draw(here.place.scene); } return; }
     if (game.held || state === 'menu' && !dirty) return; /* a still picture costs nothing */
-    if (state !== 'menu') { step(Math.max(0, Math.min(.1, dt))); pace.beat(dt); if (company || beside.on) pace.rest(1); else pace.tick(dt); }   /* how fast this computer is is not judged by a moment when others walk by, nor by the few steps on which two places are in the picture: it would stay coarse after they have gone */
+    if (state !== 'menu') { step(Math.max(0, Math.min(.1, dt))); pace.beat(dt); pace.tick(dt, !!company || beside.on); }
     dirty = false;
-    if (peek && state !== 'menu') { peek = false; pace.look(); }   /* the curtain is still closed */
+    if (peek && state !== 'menu') { peek = false; measured = detail.reach; pace.look(); preview(); }   /* the curtain is still closed */
     view.draw(here.place.scene);
   };
   addEventListener('resize', () => { cam.wide = wide(view.camera); dirty = true; });

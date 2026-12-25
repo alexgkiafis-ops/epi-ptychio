@@ -27,6 +27,7 @@
        head(id, o) → o         { x, y, z } over his head, for his words. null while he is not to be seen
        all                     id → { id, name, style, s: { x, y, z, … } how he stands or null, far: m from the player, on: is he drawn, low: m that his head is lower because he sits, next: is he in the place beside, walled: and behind something solid of it, as seen from the lens, … }
    */
+import { detail } from '../engine/pace.js';
 import { PIGEON_SCALE, POSES } from '../config.js';
 import { cast, circle, floorAt, move, body as solid } from '../engine/physics.js';
 import { shift } from '../game/next.js';
@@ -194,7 +195,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       if (!free) v.hit = null;   /* he is busy: it does not strike him later either */
       /* Whoever is not seen is in nobody's way either. And who is next door is thin air: how far one pushes him and where he falls is worked out over the floor and the walls of one's own place, and a few steps
          behind the border there are none of the other. But if it was he who pushed, and one of the two has stepped over since, his word still counts (pushed): in his picture it has happened. */
-      if (v.next || !v.on || !s.free || !free || v.pred?.fly) { v.firm = false; continue; }
+      if (v.next || !v.on || v.extra || !s.free || !free || v.pred?.fly) { v.firm = false; continue; }
       const dx = s.x - b.x, dz = s.z - b.z, d = Math.hypot(dx, dz), out = b.r + WIDE;   /* d is nothing in a corner into which both have run: taken for «far apart» it threw one of them through the wall */
       if (d < out - DEEP && Math.abs(s.y - b.y) < HIGH) v.firm = false; else if (d > out + TOUCHES) v.firm = true;
       if (!v.firm) continue;
@@ -291,14 +292,14 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
   }
 
   /** Is he behind a wall of the place beside? The names and the words ask the walls of the player's own place themselves, and know of no other. */
-  function hidden(eye, s) {
-    const { by, place: { world } } = next, dx = s.x - eye.x, dy = s.y + 1.3 - eye.y, dz = s.z - eye.z, d = Math.hypot(dx, dy, dz) || 1;
+  function hidden(eye, s, world = next.place.world, by = next.by) {
+    const dx = s.x - eye.x, dy = s.y + 1.3 - eye.y, dz = s.z - eye.z, d = Math.hypot(dx, dy, dz) || 1;
     return cast(world, eye.x - by.x, eye.y - by.y, eye.z - by.z, dx / d, dy / d, dz / d, d, 0) < d - .4;
   }
 
   function show(dt, me, { eye, hide = false, start = false, step = 'sharp' }) {
     if (!all.size || !place) return 0;
-    const time = now(), drawn = [], most = MOST[step] ?? MOST.normal;
+    const time = now(), drawn = [], usual = MOST[step] ?? MOST.normal, reach = step === 'sharp' ? detail.reach : 1, most = Math.round(usual * reach);
     let made = false;
     for (const v of all.values()) {
       const to = v.off + LATE, slip = dt * 1000 * SLIDE;
@@ -328,13 +329,20 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       v.far = Math.hypot(s.x - me.x, s.z - me.z);
       if (s.reads !== !!was?.reads) v.took = was ? time : -Infinity;   /* when he took his book out. Whoever has it already when one comes sits there */
     }
-    if ((asked -= dt) <= 0) {
+    const pick = (asked -= dt) <= 0;
+    if (pick) {
       asked = PICK; order = [...all.values()].sort((a, b) => a.far - b.far);
       for (const v of all.values()) v.walled = v.next && !!v.s && hidden(eye, v.s);
     }
     for (const v of order) {
       const { s, m } = v;
-      let on = !hide && !!s && drawn.length < most && v.far < FAR && !doubles(s, me, start) && Math.hypot(s.x - eye.x, Math.max(0, s.y + .3 - eye.y, eye.y - s.y - 1.55), s.z - eye.z) > LENS && !drawn.some(o => doubles(s, o));
+      /* The extra pigeons are scenery. The same nearest six can still be pushed. */
+      v.extra = drawn.length >= usual || v.far >= FAR;
+      let on = !hide && !!s && drawn.length < most && v.far < FAR * reach && !doubles(s, me, start) && Math.hypot(s.x - eye.x, Math.max(0, s.y + .3 - eye.y, eye.y - s.y - 1.55), s.z - eye.z) > LENS && !drawn.some(o => doubles(s, o));
+      if (on && v.extra) {
+        if (pick || v.behind === undefined) v.behind = hidden(eye, s, place.world, HERE);
+        on = !v.behind && !v.walled;
+      }
       if (on && !v.a) {
         if (made) on = false;   /* one in each frame: on a weak computer a pigeon takes 16 ms to make */
         else { made = true; v.a = body(v.style, { scarf: () => !!v.s?.scarf }); v.a.enter(place.scene); v.reader = createReader(v.a); }
@@ -347,7 +355,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
         /* He has shut it while nobody could see him, or he runs off already: he has cut the film short. */
         if (v.reader.on && !s.reads && (time - v.seen > 1000 || v.walks || s.act === 'jump')) v.reader.end();
         if (s.reads && !v.reader.on) { v.a.show(m, 0); v.reader.begin((time - v.took) / 1000); }
-        if (v.reader.on) m.fresh = false;
+        if (v.reader.on || v.far >= FAR && v.on && m.pose % 2) m.fresh = false;
         v.a.show(m, dt, at.lightAt?.(x, z) ?? 1);
         const { shadow } = v.a; if (shadow.parent !== at.scene) at.scene.add(shadow); if (v.next) shadow.position.set(shadow.position.x - by.x, shadow.position.y - by.y, shadow.position.z - by.z);
         v.reader.step(dt, s.reads, m);

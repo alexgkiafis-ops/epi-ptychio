@@ -6,7 +6,7 @@
      name:k25[,x,z,yaw,pitch]               the same as place/k25
      name:say,…                             any of these while pressing E: name:say,x,z,yaw,pitch or name:say,place/k25,x,z,yaw,pitch
      name:title                             the start screen      name:menu   the pause menu
-   Options: --size=1280x720  --phone (touch screen, 844x390 unless told otherwise)  --sharp (the picture as most players see it)  --no-ui  --solids (draws what you can bump into)
+   Options: --size=1280x720  --phone (touch screen, 844x390 unless told otherwise)  --reach=1…2.5 (implies --sharp)  --sharp (the picture as most players see it)  --no-ui  --solids (draws what you can bump into)
             --info (draw calls, triangles and memory of the pictures)  --save=progress.json (the world as this progress left it)
    For a picture in the middle of something that happens, play up to it: tools/play.mjs. */
 import { mkdir, readFile } from 'node:fs/promises';
@@ -14,13 +14,15 @@ import { join } from 'node:path';
 import { launch, serve, sleep } from './browser.mjs';
 
 const args = process.argv.slice(2), opt = Object.fromEntries(args.filter(a => a.startsWith('--')).map(a => a.slice(2).split('=')));
+const reach = Number(opt.reach ?? 1);
+if (!(reach >= 1 && reach <= 2.5)) throw new Error('--reach must be between 1 and 2.5');
 const [folder, ...views] = args.filter(a => !a.startsWith('--'));
 if (!folder || !views.length) { console.log('node tools/shot.mjs <folder> name:x,z,yaw,pitch … | name:place/k25/gate[,x,z,yaw,pitch] | name:say,… | name:title | name:menu'); process.exit(1); }
 const phone = 'phone' in opt, [width, height] = (opt.size ?? (phone ? '844x390' : '1280x720')).split('x').map(Number), DEG = Math.PI / 180;
 const TABS = 3;   /* at once: each is a whole game, and more of them run out of memory */
 await mkdir(folder, { recursive: true });
 
-const site = await serve(), chrome = await launch({ width, height, phone, lines: 'sharp' in opt ? 'sharp' : 'normal' });
+const site = await serve(), chrome = await launch({ reach, width, height, phone, lines: 'sharp' in opt || 'reach' in opt ? 'sharp' : 'normal' });
 const loaded = 'window.game && document.fonts.ready.then(() => true)';
 
 /** All tabs have one storage between them, so this is done once, before any of them. */

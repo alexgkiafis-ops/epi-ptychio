@@ -7,6 +7,7 @@
        life.spots                 [spot…] «Μίλα» for the three: whoever lists the spots of the place (index.js) adds them. They stand there from the
                                   moment somebody asks for this list and not before: whoever is seen has to answer (docs/rules.md)
        life.update(dt, time, who) every frame. What moves here moves a few times a second, like everything else */
+import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { box, circle } from '../../../engine/physics.js';
 import { block, loft, pose, shape } from '../../../engine/shapes.js';
@@ -75,7 +76,12 @@ export function createLife({ town, game, scene, solids, measures: { G, laneY } }
     return people.map(p => p.a.spot({ id: `local-${p.key}`, reach: p.seat ? 2.2 : 1.8, do: () => game.scene(`local-${p.key}`, async s => { await s.say(p.a, SAY[p.key](game.mem ?? {})); }, { free: true }) })); };
 
   let beat = -1;
-  return {
+  const life = {
+    range(who) {
+      /* a person is 1,300 triangles: nobody is drawn who is too far to be known */
+      const hidden = town.within(who).lane;
+      for (const p of people) { const d = Math.hypot(who.x - p.x, who.z - p.z); p.a.model.root.visible = !hidden && d < 27 * detail.reach; p.a.distant = detail.reach > 1 && d >= 27; }
+    },
     get spots() { return spots ??= arrive(); },
     update(dt, time, who) {
       const n = Math.floor(time * 6);
@@ -84,8 +90,8 @@ export function createLife({ town, game, scene, solids, measures: { G, laneY } }
         for (const g of gulls) g.m.geometry = SHAPES[(Math.floor(n / 9 + g.i) % 4 === 0) ? 1 : [0, 1, 2, 1][(n + g.i) % 4]];
       }
       for (const g of gulls) { const a = time * g.speed + g.i * 2.1; g.m.position.set(g.x + Math.cos(a) * g.r, g.y + Math.sin(a * 1.7 + g.i) * 1.2, g.z + Math.sin(a) * g.r); g.m.rotation.set(0, -a - Math.sign(g.speed) * Math.PI / 2, Math.sign(g.speed) * -.25, 'YXZ'); }
-      /* a person is 1,300 triangles: nobody is drawn who is too far to be known */
-      if (who) { const hidden = town.within(who).lane; for (const p of people) p.a.model.root.visible = !hidden && Math.hypot(who.x - p.x, who.z - p.z) < 27; }
+      if (who) life.range(who);
     }
   };
+  return life;
 }

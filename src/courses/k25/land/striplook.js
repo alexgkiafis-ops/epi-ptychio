@@ -7,6 +7,7 @@ import { sheet as canvas } from '../../../engine/paint.js';
 import { maths } from '../../../ui/maths.js';
 import { tape as paperTape } from '../../../ui/pieces.js';
 import { pipe } from '../../../world/kit.js';
+import { detail } from '../../../engine/pace.js';
 import { C, INK, THREE, away, bar, ease, lamp, moving, pulse, rounded, sheet, stand, thing } from './tools.js';
 import { BLANK, createTape, EDGE, key, named, rows, say } from './striphands.js';
 
@@ -259,7 +260,7 @@ export function createStrip(game, machine, o = {}) {
     hx += Math.max(-v, Math.min(v, to - hx));
     shake = Math.max(0, shake - dt * 2.2); if (pop && (pop.t -= dt * 2.2) <= 0) pop = null;
     frame.position.set(X(tape.foot ? tape.c.head : hx) + Math.sin(shake * 30) * .06 * shake, RISE * .8, 0);
-    car.visible = there; if (there) { car.position.x = X(hx); const w = S.world(X(hx), 0, 0), far = Math.hypot(who.x - w.x, who.z - w.z); star.scale.setScalar(Math.max(1.5, far * .06)); star.rotation.y = Math.atan2(who.x - w.x, who.z - w.z) - S.face; brow.visible = far < 60; }
+    car.visible = there; if (there) { car.position.x = X(hx); const w = S.world(X(hx), 0, 0), far = Math.hypot(who.x - w.x, who.z - w.z); star.scale.setScalar(Math.max(1.5, far * .06)); star.rotation.y = Math.atan2(who.x - w.x, who.z - w.z) - S.face; brow.visible = far < 60 * detail.reach; }
     if (dirty) { dirty = false; if (tape.swapped !== swapped) rewrite(); if (tape.held !== (load?.plate ?? null)) carry(); if (paper?.isConnected !== false) paper?.fresh(); }
     dress(time);
     if (boardStand) {

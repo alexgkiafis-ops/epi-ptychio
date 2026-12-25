@@ -30,6 +30,7 @@
    Seen      show  plate  dim  hint  blame  name  sand  light  sign  hang  where  inside  frame  drawing   as in a floor. An arrow is [from, letter] or [from, letter, to],
              and where({ socket: [from, letter] }) that of a missing one
              many.shine(way)            the way of the lantern that won lights up from the > on */
+import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { batch, flat } from '../../../engine/batch.js';
 import { circle, turned } from '../../../engine/physics.js';
@@ -295,7 +296,7 @@ export function createMany(game, given, { y = 0, yours = {}, post, see = [], on 
         const c = o.chair = seats(o.at, o.chair, who), d = Math.hypot(c.x - o.x, c.y - o.z), by = Math.min(d, dt * ASIDE);
         if (d > 1e-6) { o.x += (c.x - o.x) / d * by; o.z += (c.y - o.z) / d * by; }
       }
-      o.k += ((o.on ? 1 : 0) - o.k) * (1 - Math.exp(-dt * 12)); o.g.visible = o.k > .02 && far < 60;
+      o.k += ((o.on ? 1 : 0) - o.k) * (1 - Math.exp(-dt * 12)); o.g.visible = o.k > .02 && far < 60 * detail.reach;
       const w = plan.world(o.x, o.z), high = plan.disc(w.x, w.z) ? RISE : .02; o.h = (o.h ?? high) + (high - (o.h ?? high)) * (1 - Math.exp(-dt * 18));
       o.g.position.set(o.x, o.h + (g ? Math.abs(Math.sin(time * 14)) * .05 : 0), o.z); o.g.rotation.set(0, o.turn, g ? Math.sin(time * 14) * .1 : 0); o.g.scale.setScalar(Math.max(.01, o.k * look.lantern.size));
       if (o.pool) { o.pool.visible = o.g.visible; o.pool.position.set(o.x, o.h + .03, o.z); o.pool.scale.setScalar(3 * look.lantern.size); o.pool.material.uniforms.much.value = o.k * .6; }

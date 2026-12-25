@@ -1,6 +1,6 @@
 /* What makes the far country cheap on a weak computer, where every thing that is drawn costs as much as some hundred triangles, and a dot that reads a picture
    twice as much as one that does not. country.js and far/index.js ask here.
-     grained(shape, box, off)   does one see the fine pattern of the ground on it: has it any, and is it near enough to the region that lies round off
+     grained(shape, off, reach)   does one see the fine pattern of the ground on it: has it any, and is it near enough to the region that lies round off
      bald(material)             the same material without the pattern: what had one is as much darker as the pattern is on the average.
                                 The air is mixed in at the corners, so nothing is left to do for a dot
      join(chunks, is, name)     things of one material that stand still become one, in the place of the first. is(object): does it belong to them? What of it one sees
@@ -14,9 +14,9 @@ export const FROM = { coast: [-480, 135, -140, 62], plain: [-560, 135, -240, 62]
 export const eyes = (self, from = FROM) => { const [x0, x1, z0, z1] = from[self] ?? [-900, 135, -240, 62]; return [x0, x1].flatMap(x => [1, 170].flatMap(y => [z0, z1].map(z => [x, y, z]))); };
 
 const NEAR = 230, MEAN = '.958', KEPT = new Map();
-export function grained(shape, off) {
+export function grained(shape, off, reach = 1) {
   const uv = shape.attributes.uv?.array ?? [], at = shape.boundingBox ?? (shape.computeBoundingBox(), shape.boundingBox);
-  const dx = Math.max(at.min.x - off.x, off.x - at.max.x, 0), dz = Math.max(at.min.z - off.z, off.z - at.max.z, 0); if (Math.hypot(dx, dz) > NEAR) return false;
+  const dx = Math.max(at.min.x - off.x, off.x - at.max.x, 0), dz = Math.max(at.min.z - off.z, off.z - at.max.z, 0); if (Math.hypot(dx, dz) > NEAR * reach) return false;
   shape.userData.grain ??= uv.some(v => Math.abs(v - .01) > 1e-4 && v < 900);
   return shape.userData.grain;
 }

@@ -14,7 +14,7 @@
                                   A mesh or LineSegments
          cell   metres of a cell, or (x, z) → metres      slack   metres that its corners may move (grass in the wind)
          rim    metres more for every metre away, for black edges, which are drawn a few dots outside      made   the bundles, if somebody has cut them already: herd()
-         mesh.geometry.userData.reach   so many metres from the lens it is drawn at all: one number, or one for each triangle. 0: from everywhere. For small things in a place where one sees far
+         mesh.geometry.userData.reach   metres from the lens at reach 1: one number, or one for each triangle. 0: from everywhere. For small things in a place where one sees far
          mesh.geometry.userData.of      whose stand-in each triangle is: a bit for each of up to eight owners, one number for each triangle (land/country.js). Where the owner itself is
                                         drawn, all that lies nearer than it reaches is left out: eye.clear(bit, metres). 0 metres: nothing of his is there
      covered(eye, thing, at)      somebody who walks, a lever, a gull: is all of it behind a house? Asked by the ball round it. at: its matrix in the metres of the eye, else matrixWorld
@@ -24,7 +24,7 @@
      whole(geometry)              the index with everything in it, for whoever asks what stands there and not what is seen (sight.js, ridge.js) */
 import * as THREE from 'three';
 import { pixel } from './ink.js';
-import { detail } from './pace.js';
+import { detail, trial } from './pace.js';
 
 /* ---------- The eye, and what stands before it ---------- */
 /* For every column of the picture: how steeply one has to look up, or down, to see over the roofs, for things that are further away than each of DEEP. A column
@@ -163,10 +163,13 @@ export function sieve(mesh, { cell = 9, large = Infinity, rim = 0, slack = rim ?
   for (const [name, a] of Object.entries(was.attributes)) g.setAttribute(name, a);
   g.setIndex(order); g.userData.whole = index; g.boundingSphere = was.boundingSphere; g.boundingBox = was.boundingBox; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();
   if (tags) { const of = g.userData.of = new Uint8Array(index.length / K); for (let i = 0; i < C; i++) for (let j = from[first[i]], end = from[first[i + 1]]; j < end; j += K) of[j / K] = tags[i]; }   /* whose each is, in the order of `whole` */
-  mesh.geometry = g; let count = index.length, asked = -1;
+  mesh.geometry = g; let count = index.length, asked = -1, reach = 1, tried = false;
   return eye => {
-    if (asked === eye.turn) return count / K;   /* he stands still */
-    const { x: ex, y: ey, z: ez, planes: P, whole, gone, far } = eye, short = far < 1e9; let same = true; asked = eye.turn;
+    if (asked === eye.turn && (!away || reach === detail.reach && tried === trial)) return count / K;   /* he stands still */
+    const { x: ex, y: ey, z: ez, planes: P, whole, gone, far } = eye, short = far < 1e9; let same = true; asked = eye.turn; reach = detail.reach;
+    /* Keep the last real picture for the four metres of play. During and immediately after a trial
+       the index may contain things that were absent from that picture. */
+    const testing = !!away && trial, skip = !testing && !tried; tried = testing;
     for (let i = 0, k = 0; i < C; i++, k += 6) {
       const x0 = box[k], y0 = box[k + 1], z0 = box[k + 2], x1 = box[k + 3], y1 = box[k + 4], z1 = box[k + 5]; let yes = 1;
       const d = Math.sqrt(Math.max(ex - x0, x1 - ex) ** 2 + Math.max(ey - y0, y1 - ey) ** 2 + Math.max(ez - z0, z1 - ez) ** 2), r = slack + d * rim;
@@ -177,8 +180,8 @@ export function sieve(mesh, { cell = 9, large = Infinity, rim = 0, slack = rim ?
       }
       const near = yes && (fine || short || away?.[i]) ? Math.hypot(Math.max(x0 - ex, 0, ex - x1), Math.max(y0 - ey, 0, ey - y1), Math.max(z0 - ez, 0, ez - z1)) : 0;
       if (near > far) yes = 0;
-      if (away?.[i] && near > away[i] + (there[i] ? 4 : 0)) yes = 0;   /* four metres more once it is there: whoever stands just where it goes sees it come once */
-      if (!yes && !there[i]) continue; there[i] = yes;
+      if (away?.[i] && near > (away[i] + (there[i] ? 4 : 0)) * reach) yes = 0;   /* four metres more once it is there: whoever stands just where it goes sees it come once */
+      if (skip && !yes && !there[i]) continue; if (!testing) there[i] = yes;
       const line = thin ? 1.8 * Math.max(.02, 1.2 * d * pixel.value) : 0;   /* so far a black edge may be from its shape. What is as thin as that may show its back though its shape does not: a pole */
       for (let j = first[i], end = first[i + 1], m = j * 6; j < end; j++, m += 6) {
         let see = yes; if (yes && !whole) { if (fine?.[j] && fine[j] < eye.least * near) { if (on[j]) { on[j] = 0; same = false; } continue; } const at = way[m] * ex + way[m + 1] * ey + way[m + 2] * ez, off = (way[m + 5] + (thin ? 2 * line / thin[j] : 0)) * d; if (back ? at - way[m + 4] - off > r : at - way[m + 3] + off < 0) see = 0; else if (one?.[j]) { const far = way[m + 3] - at, fits = k => far * (BANDS[k] - line) > d * line; if (one[j] !== (far * room[j] < WORTH * d ** 3 * pixel.value ** 2 ? 1 : fits(2) ? 2 : fits(3) ? 3 : 1)) see = 0; } }

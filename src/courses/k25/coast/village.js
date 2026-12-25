@@ -11,6 +11,7 @@
        V.stand()                    where grandma waits: a name in room.points.granny. V.talk()  she is spoken to: true if it was for me. V.stathis() the same
        V.probe                      for tools/play/village.mjs
    It has to do with nothing before mem.sheet: until then the sand lies there, and the levers only move the boat. */
+import { detail } from '../../../engine/pace.js';
 import { collectBook, hasBook } from '../../../ui/books.js';
 import { createAnswer } from '../../../ui/answer.js';
 import { maths } from '../../../ui/maths.js';
@@ -418,7 +419,7 @@ export function createVillage(game, room, floors, { granny, stathis, tell }) {
     restart() { if (mem.at?.text === 'boat' && !mem.sails) { B.clear(); store(); return 'boat'; } if (mem.at?.text === 'bench' && !mem.sheet2) { R.clear(); store(); return 'bench'; } return null; },
     stations: { boat: { x: -9.2, y: 1, z: -11.2, yaw: W, look: W }, bench: { x: 21, y: 1, z: 1, yaw: Math.PI, look: Math.PI }, office: { x: 37, y: P.stathis.y, z: -1.6, yaw: Math.PI, look: Math.PI } },
     update(dt, time, who) {
-      board.group.visible = Math.hypot(who.x - AT.board.x, who.z - AT.board.z) < 30;
+      board.group.visible = Math.hypot(who.x - AT.board.x, who.z - AT.board.z) < 30 * detail.reach;
       boat.update(dt, time, who, B); board.update(dt, time); for (const l of levers) l.update(dt, time); lamps.update(dt, time, who);
       if (!open(mem)) { V.now = null; return; }
       enter(place()); moveStathis();

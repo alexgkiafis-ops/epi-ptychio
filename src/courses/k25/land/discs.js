@@ -38,6 +38,7 @@
      d.blame({ arrow } | { start } | { final } | { state, arrows: [[from, letter]…] } | null)   red. The arrows beside a state blink
      d.hint({ state } | { states: [ids] } | { socket } | null)
      lamp roll run hurry light sign show sand hang where inside frame drawing held over near start finals drop clear   as in floor.js */
+import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { circle } from '../../../engine/physics.js';
 import { INK } from '../../../engine/ink.js';
@@ -310,7 +311,7 @@ function village(game, { id: name = 'discs', face = Math.PI, r = 1.2, places, al
     } else if (going && (going.rest -= dt) <= 0) { const { done } = going; going = null; done(); }
     near = closest(); lie(); dress(dt, time); unroll(who); look.update(dt, time, far); settle();
     if (still) { still = false; look.now(); settle(); }
-    if (far > 20 && !going) afar(true);
+    if (far > 20 * detail.reach && !going) afar(true);
   }
 
   const solids = states.map(q => { const w = plan.world(q.x, q.y); return circle(w.x, w.z, r, y, y + RISE, { cam: false, tag: 'disc' }); });   /* seven centimetres: a step nobody notices */

@@ -59,6 +59,7 @@ import { raise } from './far/index.js';
 import { fronts } from './far/fronts.js';
 import { station, strand } from './far/strand.js';
 import { kit } from './far/kit.js';
+import { detail } from '../../../engine/pace.js';
 import { bald, grained, join } from './far/thrift.js';
 
 const R = Math.PI / 180, TAU = Math.PI * 2;
@@ -242,7 +243,7 @@ export const VILLAGE = [[28.4, 34.5, -12.2, -3, 10.8], [43.5, 50.5, -11, -3, 9.6
 /* Everything far has one material: colours that are baked, a fine grain on what is near enough, and the air between it and the eye. Its depth is
    its own: the last thing of it wipes the depth, so there is no far end, however short the lens. */
 const NEAR = 60, THICK = 1650;
-const FAR_GLSL = `uniform vec3 haze, warm, sunward; float airy(vec3 d, out vec3 air) { float l = length(d); float w = max(0., dot(d / l, sunward)); w *= w; w *= w; air = mix(haze, warm, w); return 1. - exp(-max(0., l - ${NEAR}.) / ${THICK}.); }
+const FAR_GLSL = `uniform float range; uniform vec3 haze, warm, sunward; float airy(vec3 d, out vec3 air) { float l = length(d); float w = max(0., dot(d / l, sunward)); w *= w; w *= w; air = mix(haze, warm, w); return 1. - exp(-max(0., l - ${NEAR}.) / ${THICK}.); }
   vec4 placedFar(vec4 w) { vec4 p = projectionMatrix * viewMatrix * w; p.z = p.w - .8; return p; }`;
 
 /** Triangles with their light in their colours. */
@@ -331,7 +332,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   group.name = 'country'; group.matrixAutoUpdate = false; Object.assign(scene.userData, { far: LENS, offset: off });
   grainMap ??= grain(); waterMap ??= water(); skyMap ??= sky();
   const sunAt = () => { const a = Math.atan2(SUN.x - eye.x - off.x, eye.z + off.z - SUN.z), e = (SUN.up - night * 13) * R; return [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)]; };
-  const air = { haze: { value: new THREE.Color() }, warm: { value: new THREE.Color() }, sunward: { value: new THREE.Vector3(Math.sin(SUN.bearing * R), 0, -Math.cos(SUN.bearing * R)) }, tint: { value: new THREE.Color('#fff') } };
+  const air = { range: { value: 1 }, haze: { value: new THREE.Color() }, warm: { value: new THREE.Color() }, sunward: { value: new THREE.Vector3(Math.sin(SUN.bearing * R), 0, -Math.cos(SUN.bearing * R)) }, tint: { value: new THREE.Color('#fff') } };
   const eye = new THREE.Vector3();
   /* How far each region is drawn itself beside this one, metres from the eye, by its place in REGIONS: 0 where none is (far.real). What stands in for it nearer than that is not drawn. */
   const realm = { value: new Float32Array(8) }, GONE = 'uniform float gone[8]; attribute float whose;', isReal = at => `(whose > .5 && distance(${at}, cameraPosition) < gone[int(whose - .5)])`;
@@ -570,6 +571,10 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
 
   /* From the bay all that stands still is four things to draw, one for each material (far/thrift.js; the fields are alone in theirs): on a weak computer that is worth as much as some thousand triangles. */
   if (bay) for (const [m, name] of [[solid, 'far fields'], [slopes, 'far slopes'], [smooth.get(solid), 'far things'], [smooth.get(slopes), 'far country']]) join(chunks, o => o.material === m && !o.userData.moves, name);
+  /* The plain colours still have their texture coordinates after joining. Use the existing patterned material
+     when the distance grows, even for a place built before the curtain closed. Nothing needs rebuilding. */
+  const patterns = [];
+  for (const [full, flat] of smooth) for (const { object } of chunks) if (object.material === flat && !object.userData.moves) patterns.push({ object, flat, full });
   /* Of all of it only what one can see from where one is (engine/sieve.js). The further away, the larger a bundle may be: it is as wide in the picture as one near by */
   for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) o.userData.sift = sieve(o, { cell: (x, z) => 12 * 2 ** Math.max(0, Math.round(Math.log2(Math.hypot(x - off.x, z - off.z) / 110))) });
 
@@ -595,7 +600,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     if (self !== 'tower') line([-812, 54, -106], [-827, 72, -110]);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(.01), 2)); g.computeBoundingSphere(); if (tags.some(Boolean)) g.userData.of = Uint8Array.from(tags);
     /* Further than that they are thinner than a dot, and a dot is the thinnest there is. */
-    const thread = solid.clone(); Object.assign(thread.uniforms, solid.uniforms); thread.vertexShader = thread.vertexShader.replace(/}$/, 'if (distance(w.xyz, cameraPosition) > 430.) gl_Position = vec4(9., 9., 9., 1.); }');
+    const thread = solid.clone(); Object.assign(thread.uniforms, solid.uniforms); thread.vertexShader = thread.vertexShader.replace(/}$/, 'if (distance(w.xyz, cameraPosition) > 430. * range) gl_Position = vec4(9., 9., 9., 1.); }');
     put(new THREE.LineSegments(g, thread), {}).name = 'far wires';
   }
 
@@ -663,6 +668,10 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   const before = scene.onBeforeRender;
   scene.onBeforeRender = function (renderer, s, camera, ...more) {
     before?.call(this, renderer, s, camera, ...more);
+    if (air.range.value !== detail.reach) {
+      air.range.value = detail.reach;
+      for (const { object, flat, full } of patterns) object.material = detail.reach > 1 && grained(object.geometry, off, detail.reach) ? full : flat;
+    }
     eye.setFromMatrixPosition(camera.matrixWorld); seaLook.eye.value.set(eye.x + off.x, 0, eye.z + off.z);
     breathe(eye.x + off.x, eye.z + off.z);
     lens.look(camera, off);

@@ -59,6 +59,7 @@
        Behind the great gate there are ten steps (x −50.6 to −53.6), not a slope: the leaves of the inner door need level ground to swing over.
        The great gate is 7 m wide (z ±3.5) and its leaves are bars, so that the tape of the lights (z 1.75 to 3.25) goes through under them.
        Signposts have no arrows: everything they name lies straight on along the road. */
+import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { batch } from '../../../engine/batch.js';
 import { dice } from '../../../engine/paint.js';
@@ -413,7 +414,7 @@ export function createRoom(game) {
       if (lit < wanted) { since += dt; if (since > .32) { since = 0; lit++; showLights(); } }
       if (ticking) { hours = (hours + dt / 60) % 12; showTime(); }
       const x = who?.position?.x ?? who?.x, z = who?.position?.z ?? who?.z;
-      inside.visible = x === undefined || (x > H.x0 - 4 && x < H.x1 + 4 && z > H.z0 - 2 && z < H.z1 + 9);
+      inside.visible = x === undefined || (x > H.x0 - 4 * detail.reach && x < H.x1 + 4 * detail.reach && z > H.z0 - 2 * detail.reach && z < H.z1 + 9 * detail.reach);
       if (eastLand) eastLand.visible = !(x > H.x0 && x < H.x1 && z > H.z0 && z < H.z1 - 2.5);   /* from deep in the hall nobody sees the east third of the road */
       for (const f of flags) f(time);
       for (const c of crows) { const a = c.at + time * c.speed; c.g.position.set(c.x + Math.cos(a) * c.r, 13 + Math.sin(a * 2.3) * 1.6 + c.r * .2, c.z + Math.sin(a) * c.r * .6); c.g.rotation.y = -a + (c.speed > 0 ? Math.PI : 0); c.g.scale.set(1.5, Math.sin(time * 9 + c.at) > 0 ? 1.5 : -1.1, 1.5); }

@@ -27,6 +27,7 @@
      wagon(game, 'b')   one small wagon alone, with its letter, for whoever needs one: a Group on y 0 that looks along x
      How much room it takes, before it is built: room(tree) of track.js → { long, up, down } in metres from the axis: ba 7.2, .7, .7 · a ∪ b 8.5, 1.7, 1.7 · a* 7.7, .7, 3.9 · (ba)* 9.9, .7, 3.9 ·
      b*a* 12.6, .7, 3.9. The train wants 2.3 more behind it, and its sign 1.1 more behind that. The > wants 1.1 on the left, the buffer 1.1 on the right */
+import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { batch, flat } from '../../../engine/batch.js';
 import { INK } from '../../../engine/ink.js';
@@ -339,7 +340,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     const c = net.world((net.box.x0 + net.box.x1) / 2, (net.box.y0 + net.box.y1) / 2), off = who ? Math.max(0, Math.hypot(who.x - c.x, who.z - c.z) - (net.box.x1 - net.box.x0) / 2) : 0, blink = .5 + .5 * Math.sin(time * 6.5);
     feel(who);
     const g = going; if (g && runs) { runs.s += dt * 8 * net.s; if (runs.s >= g.to) { runs.s = g.to; finish(); } }
-    k = ease(k, seen ? 1 : 0, dt, 9); m.uniforms.alpha.value = solid.uniforms.alpha.value = k; group.visible = off < FAR && k > .01; near.visible = off < NEAR + 22; iron.visible = off < NEAR; paint.visible = !iron.visible;
+    k = ease(k, seen ? 1 : 0, dt, 9); m.uniforms.alpha.value = solid.uniforms.alpha.value = k; group.visible = off < FAR * detail.reach && k > .01; near.visible = off < (NEAR + 22) * detail.reach; iron.visible = off < NEAR * detail.reach; paint.visible = !iron.visible;
     write();
     /* Each piece is laid from its beginning, and the next one begins when the one before it lies. */
     let first = true, left = 0; for (const e of net.edges) left += Math.max(0, e.length / net.s + 1 - grown.get(e.key));

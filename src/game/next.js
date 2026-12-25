@@ -36,6 +36,7 @@
      dress()                   of the place itself: everything stands as the story has left it, at once, without a sound and without a word. Asked once, before the place is drawn beside another one,
                                if he has not been in it since it was built (whoever goes on in the Κάμπος sees the village from there, and its bridge has to be down). room.started says that he has
      Nobody is in two places: somebody of the neighbour with the name of somebody who is here is not drawn (Γιαγιά, who comes along: game/walks.js) */
+import { detail } from '../engine/pace.js';
 import * as THREE from 'three';
 
 const NOWHERE = { x: 0, y: 0, z: 0 };
@@ -200,7 +201,7 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
       let best = null;
       if (!quiet) for (const p of here.place.passages ?? []) {
         if (!p.beside || p.when && !p.when() || blind(p)) continue;
-        const there = room(p.to), want = there ? part(gap(p, who.x, who.z), p.see ?? SEE[sharp()] ?? SEE.normal) : 0;
+        const there = room(p.to), want = there ? part(gap(p, who.x, who.z), (p.see ?? SEE[sharp()] ?? SEE.normal) * detail.reach) : 0;
         if (there && (there === now?.room || want > 0) && (!best || want > best.want)) best = { there, p, want };
       }
       const jump = sudden; sudden = false;

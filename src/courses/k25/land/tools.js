@@ -1,6 +1,7 @@
 /* What the standing machines have in common (reel.js, bench.js, twin.js, punch.js, lever.js): where a thing stands, parts with a black outline, soft
    movement, a lamp, paper, a light that blinks. For the files of this folder.
      stand({ x, y, z }, face) → { group, world(x, y, z) → { x, y, z }, solid(x, z, w, d, h, o), face }     local z is towards the reader, x to his right */
+import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { batch, flat } from '../../../engine/batch.js';
 import { INK } from '../../../engine/ink.js';
@@ -72,8 +73,8 @@ export function lamp(game, on, { x = 0, y = 0, z = 0, w = .8, h = .4, words, yes
     update(dt, time) { if (burns) halo.material.uniforms.much.value = .5 + .1 * Math.sin(time * 5); }
   };
 }
-/** How far away somebody is. A floor up or down counts twice: from there he cannot read it anyway. */
-export const away = (who, at) => who ? Math.hypot(who.x - at.x, who.z - at.z, 2 * ((who.y ?? 0) - (at.y ?? 0))) : 0;
+/** Distance for drawing the small parts of a machine. A floor up or down counts twice: from there he cannot read it anyway. */
+export const away = (who, at) => who ? Math.hypot(who.x - at.x, who.z - at.z, 2 * ((who.y ?? 0) - (at.y ?? 0))) / detail.reach : 0;
 /** What blinks until the player has done it: 0 to 1. */
 export const pulse = time => .5 + .5 * Math.sin(time * 6);
 export { INK, THREE };

@@ -5,6 +5,7 @@
    How it hangs together is as in coast/index.js: mem only grows, update() looks where the player is and everything else follows from that and from
    mem, tell() says one thing after the other and every line waits for E, act() shows one thing at a time and the goal says what it is. Hoist (1), yard (2), double
    lift (4), great lift (6), sheets (7, 9), cable car (8), riding, lanterns, in this order below. tools/play/mountain.mjs plays it. */
+import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { role } from '../../../people/cast.js';
 import { person } from '../../../people/people.js';
@@ -532,9 +533,9 @@ export function createPlace(game) {
       for (const f of Object.values(F)) f.update(dt, time, body);
       for (const b of Object.values(B)) b.update(dt, time, body);
       /* What is a hundred metres away and lies flat is not drawn: from the top the machines of the quarry, from below those of the deck. */
-      F.hoist.group.visible = B.yard.group.visible = B.shafts.group.visible = h.x > -62; F.cargo.group.visible = F.door.group.visible = h.y > 12 || shown === 'film'; B.lift.group.visible = h.x < 40 || h.y > 5 || shown === 'film';
+      F.hoist.group.visible = B.yard.group.visible = B.shafts.group.visible = h.x > 6 - 68 * detail.reach; F.cargo.group.visible = F.door.group.visible = h.y > 24 - 12 * detail.reach || shown === 'film'; B.lift.group.visible = h.x < -44 + 84 * detail.reach || h.y > 5 || shown === 'film';
       /* Nor is whoever stands at the other end of the quarry. */
-      for (const [id, d] of [['despo', 95], ['mitsos', 95], ['eleftheria', 95], ['stavros', 70]]) { const a = WHO[id]; if (a?.model?.root) a.model.root.visible = shown === 'film' || Math.hypot(a.x - h.x, a.z - h.z) < d; }
+      for (const [id, d] of [['despo', 95], ['mitsos', 95], ['eleftheria', 95], ['stavros', 70]]) { const a = WHO[id]; if (a?.model?.root) a.model.root.visible = shown === 'film' || Math.hypot(a.x - h.x, a.z - h.z) < d * detail.reach; }
       if (crossing) { const c = room.cabinAt(); granny.place(c.x + .75, .55, Math.PI / 2, c.y); }
       enter(place());
       if (!mem.met && mem.seen && !talking && !busy && area === 'station' && near(granny, h, 7) && !begun) { begun = true; meet(); }

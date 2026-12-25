@@ -50,10 +50,11 @@ const heed = () => { if (!signals) for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP
    STUDY_GPU=0 turns it off. A weak computer (fps.mjs, play.mjs --slow) says gpu: false itself. */
 const CARD = process.env.STUDY_GPU ? process.env.STUDY_GPU !== '0' : process.platform !== 'linux' || existsSync('/dev/dri/renderD128');
 /** gpu: use the graphics card. cores: '0,1' pins Chrome to those processor threads. phone: a touch screen with fine pixels, no mouse.
+    reach: fixed distance in a sharp picture, so the computer taking pictures never chooses it.
     memory: what all of Chrome may use together. One tab of the game needs about half a GB.
     lines: how sharp the game draws. It begins with 'sharp' for the players, and without a graphics card that is four times the work, so the tools
     look at 'normal' unless they are told otherwise. null: whatever the game itself decides. */
-export async function launch({ gpu = CARD, cores = null, width = 1280, height = 720, phone = false, lines = 'normal', flags = [], memory = '2G' } = {}) {
+export async function launch({ gpu = CARD, cores = null, width = 1280, height = 720, phone = false, lines = 'normal', reach = 1, flags = [], memory = '2G' } = {}) {
   const profile = await mkdtemp(join(tmpdir(), 'study-chrome-'));
   const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--mute-audio', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
     '--disable-component-update', '--disable-background-networking', '--disable-sync', '--disable-default-apps', '--disable-domain-reliability', '--no-pings',
@@ -81,7 +82,7 @@ export async function launch({ gpu = CARD, cores = null, width = 1280, height = 
     try { return caps ? Math.round(readFileSync(join('/sys/fs/cgroup', readFileSync(`/proc/${child.pid}/cgroup`, 'utf8').trim().split('::')[1], 'memory.peak'), 'utf8') / 2 ** 20) : 0; } catch { return 0; }
   };
   /** before: code for the page to run before any of its own, as text. */
-  return { page: (url, { before } = {}) => page(port, url, width, height, phone, [lines && `try { localStorage['study-project/settings'] ??= '{"lines":"${lines}","picked":true}'; } catch {}`, before].filter(Boolean).join('\n')), close, peak };
+  return { page: (url, { before } = {}) => page(port, url, width, height, phone, [`window.studyReach = ${reach};`, lines && `try { localStorage['study-project/settings'] ??= '{"lines":"${lines}","picked":true}'; } catch {}`, before].filter(Boolean).join('\n')), close, peak };
 }
 
 const GONE = 'The page is gone. It crashed, or Chrome reached the limit of its memory (tools/browser.mjs)';
