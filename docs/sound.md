@@ -123,7 +123,7 @@ game.audio.beat;                         // { at, secs, bar } ή null: σε πο
 
 Κανείς δεν λέει κανονικές λέξεις. Μουρμουρίζουν τα φωνήεντα του κειμένου, και οι τόνοι των λέξεων ανεβάζουν τη φωνή, οπότε η πρόταση κρατάει τη μελωδία της. Η φωνή μπαίνει στον χαρακτήρα (`voice` στο `game.actor`) ή στην ατάκα:
 
-- **Με όνομα:** `door` `office` `guard` `paper` `thought` (της αυλής) και `mouse` `baby` `hen` `duck` `crow` `owl` `bee` `crab` `frog` `fish` `snake` `turtle` `goat` `sheep` `pig` `donkey` `cow` `dog` `bear` `stone` `granny` `grandpa` `robot` `ghost` `oracle`. Για την αρχή, από έναν ο καθένας: `peristera` `thodoros` `voula` `neos` `argyris` `letter-a` `letter-b`. Άλλα ζώα παίρνουν την πιο κοντινή, π.χ. `cat` `bulldog` `fox` `cockroach` `statue`. Ένα όνομα που δεν υπάρχει παίρνει πάντα την ίδια, στην τύχη.
+- **Με όνομα:** `door` `office` `guard` `paper` `thought` (της αυλής) και `mouse` `baby` `hen` `duck` `crow` `owl` `bee` `crab` `frog` `fish` `snake` `turtle` `goat` `sheep` `pig` `donkey` `cow` `dog` `bear` `stone` `granny` `grandpa` `robot` `ghost` `oracle`. Από έναν ο καθένας: `peristera` `thodoros` `voula` `neos` `argyris` `pantelis` (στεγνή, μεσαία, κάθε συλλαβή στη θέση της) `letter-a` `letter-b`. Άλλα ζώα παίρνουν την πιο κοντινή, π.χ. `cat` `bulldog` `fox` `cockroach` `statue`. Ένα όνομα που δεν υπάρχει παίρνει πάντα την ίδια, στην τύχη.
 - **Αλλιώς:** `{ like: 'door', pitch: 1.4, speed: 1.2, rough: .3 }`. Το 1 είναι το κανονικό για ύψος και ταχύτητα (ένα `pitch` πάνω από 8 είναι Hz), το `rough` πάει από 0 έως 1.
 
 ## Πώς ακούς χωρίς αυτιά

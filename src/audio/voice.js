@@ -49,6 +49,7 @@ const MORE = {
   voula: { f: 282, size: 1.252, breath: .06, gravel: 0, bend: .12, melody: 2.1, speed: .95, len: .17, shake: [5.5, .5] },    /* sings it */
   neos: { f: 330, size: 1.274, breath: .1, gravel: 0, bend: .34, melody: 1.6, speed: 1.35, len: .1 },                        /* first day */
   argyris: { f: 104, size: 1.055, breath: .22, gravel: 0, bend: -.02, melody: 0, speed: .42, len: .34 },                     /* not even a question goes up */
+  pantelis: { f: 187, size: 1.16, breath: .04, gravel: 0, bend: -.02, melody: .3, speed: 1.08, len: .115, click: .3 },              /* dry, in the middle, every syllable where it belongs */
   peristera: { f: 319, size: 1.285, breath: .33, gravel: .25, bend: -.06, melody: 1, speed: 1.125, len: .18, shake: [6.5, .9] },
   'letter-a': { f: 587, size: 1.897, breath: .5, gravel: 0, bend: .06, melody: .3, speed: 1.6, len: .07, click: .6 },        /* paper, at the height of its knocker */
   'letter-b': { f: 294, size: 1.438, breath: .5, gravel: 0, bend: .06, melody: .3, speed: 1.6, len: .08, click: .6 }

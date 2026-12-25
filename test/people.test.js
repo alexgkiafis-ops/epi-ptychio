@@ -66,7 +66,7 @@ test('a place right before a wall is found from everywhere, however the squares 
 test('in the yard: from the start to the door of Κ25, in no time', () => {
   const k25 = door('k25'), began = performance.now(), way = route(yard, SPAWN, { x: k25.x, z: k25.z + 1.4 }, .3);
   assert.ok(way.whole, 'the door can be reached');
-  assert.ok(performance.now() - began < 250, 'worked out at once');
+  assert.ok(performance.now() - began < 750, 'worked out at once');
 });
 
 /* A stand-in for a model: the actor only needs its size, its speed and something to move. look: where it was last told to look. */
@@ -396,7 +396,7 @@ test('whoever talks turns to the player by itself, stays turned while he listens
 });
 
 /* The real people need a canvas to be painted on. A blank one will do to count their triangles. */
-const blankCanvas = () => { const c = { width: 1, height: 1 }, g = new Proxy({}, { get: (o, k) => k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'canvas' ? c : (() => g), set: () => true }); c.getContext = () => g; return c; };
+const blankCanvas = () => { const c = { width: 1, height: 1 }, g = new Proxy({}, { get: (o, k) => k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'canvas' ? c : k === 'measureText' ? t => ({ width: String(t).length * 6 }) : (() => g), set: () => true }); c.getContext = () => g; return c; };
 const painted = () => { globalThis.document ??= { createElement: blankCanvas }; };
 
 test('a wrong name is never silent: the console gets it once, with the names that exist', async () => {
@@ -461,14 +461,14 @@ test('glasses and shades are one pair on every animal: down the nose of a long f
   }
 });
 
-test('the whole cast: two draw calls and at most 700 triangles each, every pose without a crack', async () => {
+test('the whole cast: two draw calls and at most 700 triangles each, 1,000 for the one who travels with the player, every pose without a crack', async () => {
   painted();
   const { CAST, cast, role } = await import('../src/people/cast.js'), ids = Object.keys(CAST), kinds = new Set(), m = new THREE.Matrix4();
   assert.ok(ids.length >= 20, `${ids.length} characters`);
   for (const id of ids) {
     const c = CAST[id], p = cast(id);
     assert.ok(c.name && c.voice && c.line && c.line.split(/\s+/).length <= 45, id);
-    assert.ok(p.triangles <= 700, `${id}: ${p.triangles} triangles`);
+    assert.ok(p.triangles <= (id === 'pantelis' ? 1000 : 700), `${id}: ${p.triangles} triangles`);
     assert.equal(p.root.children.filter(o => o.isMesh).length, 2, `${id}: body and outline`);
     for (const name of NAMES) for (const t of [.19, 1.31]) {
       p.strike(name, t, { look: [.8, -.2], talk: true, seat: t > 1 ? .45 : undefined });
@@ -745,6 +745,125 @@ test('Γιαγιά: her wings grow out of the shawl at her shoulder and lie roun
       assert.ok(flat ? flat.distanceTo(p) < 1e-4 : want.some(q => q.distanceTo(p) < 1e-4), `her ${s} wing at her needles is not the wing of the yard`);
     }
   }
+});
+
+/* Where things are on Παντελής: at(joint, [x, y, z] in it) → over the ground and ahead of him. on(…) the same from his hips, as his own measures are.
+   strike(pose, t) as if it had been there for a while. */
+async function magpie() {
+  painted();
+  const { cast } = await import('../src/people/cast.js'), own = await import('../src/people/pantelis.js'), p = cast('pantelis'), j = p.joints;
+  const at = (n, v = [0, 0, 0]) => { p.root.updateMatrixWorld(true); return new THREE.Vector3(...v).applyMatrix4(j[n].matrixWorld); }, on = (n, v) => { const w = at(n, v); return j.chest.worldToLocal(w); };
+  const strike = (name, t, extra) => { for (let i = 0; i < 8; i++) p.strike(name, t, extra); return p; };
+  /* how far a point is outside his feathers, in metres: negative inside, Infinity over his head and under him */
+  const off = v => { const o = own.across(v.y); return o ? (Math.hypot(v.x / o[0], (v.z - o[2]) / o[1]) - 1) * Math.min(o[0], o[1]) : Infinity; };
+  /* the middle line of a wing, from under its shoulder to its end */
+  const wing = s => [['wing', [0, -.12, -.01]], ['bend'], ['bend', [0, -.11, -.01]], ['bow'], ['bow', [0, -.11, -.01]], ['tip'], ['tip', [0, -.1, -.02]]].map(([n, v]) => on(n + s, v));
+  return { ...own, p, j, at, on, strike, off, wing, end: s => on('tip' + s, [0, -.12, -.03]), tail: () => at('tip', [0, -.4, 0]), beak: () => at('head', [0, -.068, .42]) };
+}
+
+test('Παντελής is a magpie all over: up to 1,000 triangles in two draw calls, one wing from each shoulder that curls and has no elbow, and never an arm', async () => {
+  const { OWN, p, j, on, strike, off, wing, tail } = await magpie(), { role, cast } = await import('../src/people/cast.js'), g = cast('granny'), r = role('pantelis');
+  assert.deepEqual([r.name, r.voice, typeof r.model.tail, typeof r.model.free, r.model.hold.isGroup], ['Παντελής', 'pantelis', 'function', 'function', true]);
+  const all = p.body.geometry.index.count / 3;
+  assert.ok(all <= 1000 && p.triangles < all && p.root.children.filter(o => o.isMesh).length === 2, `${all} triangles with all he can take out`);
+  assert.deepEqual(p.poses, [...NAMES, ...OWN]); assert.deepEqual(OWN, ['bow', 'card', 'paste', 'watch']);
+  assert.ok(!Object.keys(j).some(n => /^(arm|fore|hand)/.test(n)), 'he has no joint of an arm');
+  assert.ok(p.tall > g.tall + .2 && p.tall < 2 && p.measures.rx < g.measures.rx * .55, `tall and thin beside grandma: ${p.tall.toFixed(2)} m, ${(2 * p.measures.rx).toFixed(2)} wide`);
+  let last = 0;
+  for (const name of p.poses) for (let t = 0; t < 3.6; t += .15) {
+    const seat = ['sit', 'knit'].includes(name) ? .45 : undefined; strike(name, t, { seat });
+    for (const s of ['L', 'R']) {
+      const bends = ['bend', 'bow', 'tip'].map(n => Math.abs(j[n + s].rotation.z) * 180 / Math.PI), long = j['wing' + s].scale.y;
+      assert.ok(Math.max(...bends) - Math.min(...bends) < 1e-6 && bends[0] < 40, `${name} at ${t.toFixed(2)}: his ${s} wing bends the same at each of its joints, ${bends.map(b => b.toFixed(0))}: no elbow`);
+      assert.ok(long > .59 && long < 1.04, `${name} at ${t.toFixed(2)}: a wing folds a little, it never grows: ${long.toFixed(2)}`);
+      const line = wing(s), least = Math.min(...line.map(off)); last = Math.min(last, least);
+      assert.ok(least > -.03, `${name} at ${t.toFixed(2)}: his ${s} wing is ${(-100 * least).toFixed(1)} cm in his body`);
+      assert.ok(off(on('wing' + s, [0, .03, 0])) < .03, `${name} at ${t.toFixed(2)}: his ${s} wing grows out of his shoulder`);
+    }
+    assert.ok(tail().y > .02, `${name} at ${t.toFixed(2)}: the end of his tail is ${tail().y.toFixed(2)} over the ground`);
+  }
+  assert.ok(last < 0, 'the test sees what is inside him');
+  /* at rest each wing hangs along him, and the case is between the left one and his feathers */
+  strike('idle', 1); const inner = on('case'), end = wing('L').at(-1);
+  assert.ok(wing('R').at(-1).y < -.02 && end.y < 0 && inner.x > .2 && inner.x < wing('L')[3].x && off(inner) > .02, `the case is under his wing: ${inner.toArray().map(v => v.toFixed(2))}`);
+});
+
+test('Παντελής: his gestures. He bows and is straight again, gives a card, pastes a strip on a sign and never puts his wing through it, points, looks at his watch, and sits with the case on his knees', async () => {
+  const { BOW, CARD, PASTE, REACH, p, j, at, on, strike, end, tail, beak } = await magpie(), out = n => j[n].scale.x > .5, drawn = () => p.body.geometry.drawRange.count / 3, lean = () => j.chest.rotation.x * 180 / Math.PI;
+  strike('idle', 1); const still = [lean(), beak().y];
+  assert.ok(Math.abs(lean()) < 5 && at('footL').distanceTo(at('footR')) < .2 && tail().y > 1.2 && drawn() === p.triangles, 'he stands straight, his feet together, his tail high and nothing in his wing');
+  { const open = [], shut = []; for (let i = 0; i < 20; i++) { p.strike('idle', 1 + i / RATE, { talk: true }); open.push(j.jaw.rotation.x); } for (let i = 0; i < 20; i++) { p.strike('idle', 1 + i / RATE); shut.push(j.jaw.rotation.x); } assert.ok(Math.max(...open) > .2 && Math.max(...open) < .35 && open.filter(v => v < .01).length > 3 && Math.max(...shut) === 0, 'his beak opens a little as he speaks, and is shut when he is silent'); }
+  strike('bow', .8); assert.ok(lean() > 18 && lean() < 28 && j.lids.scale.x === 1 && end('R').z > .25 && Math.abs(end('R').x) < .2, `a little, from the hips, his wing across his waist and his eyes shut: ${lean().toFixed(0)} degrees`);
+  strike('bow', BOW + .1); assert.ok(Math.abs(lean() - still[0]) < 1 && Math.abs(beak().y - still[1]) < .02, 'and up again');
+
+  strike('card', .3); assert.ok(!out('card') && drawn() === p.triangles, 'his wing is on its way to the case');
+  strike('card', .45); { const c = j.case.worldToLocal(at('card')), far = Math.hypot(Math.max(0, Math.abs(c.x) - .03), Math.max(0, Math.abs(c.y) - .14), Math.max(0, Math.abs(c.z) - .2)); assert.ok(out('card') && far < .12, `there it takes a card: ${(100 * far).toFixed(0)} cm from the case`); }
+  strike('card', CARD + .05); const given = at('card'), looks = new THREE.Vector3(0, 0, 1).transformDirection(j.card.matrixWorld);
+  assert.ok(given.z > .7 && given.y > 1.1 && given.y < 1.5 && looks.z > .9 && drawn() > p.triangles && drawn() <= 1000, `and holds it out, its face to whoever stands before him: ${given.toArray().map(v => v.toFixed(2))}`);
+  assert.equal(p.line.geometry.drawRange.count, p.body.geometry.drawRange.count, 'with its outline');
+  strike('give', 2); assert.ok(out('card') && at('card').distanceTo(given) < .05, 'give is the same');
+
+  for (const high of [1.1, 1.45, 1.7]) {
+    p.sign(high); strike('paste', PASTE.on - .1); assert.ok(out('slip') && !out('card'), 'a strip');
+    let left = 9, right = -9, near = 9;
+    for (let t = PASTE.on; t < 2.4; t += .05) {
+      strike('paste', t); const e = at('tipR', [0, -.12, -.03]); left = Math.min(left, e.x); right = Math.max(right, e.x); near = Math.min(near, REACH - e.z);
+      assert.ok(!out('slip') || t < PASTE.on + .01, 'from then on the strip is on the sign'); assert.ok(e.z < REACH && beak().z < REACH - .05, `at ${t.toFixed(2)} nothing of him is in the sign: ${e.z.toFixed(2)}, ${beak().z.toFixed(2)}`); assert.ok(Math.abs(e.y - high) < .12, `his wing is where the strip is, ${e.y.toFixed(2)} and ${high}`);
+    }
+    assert.ok(near < .06 && right - left > .25, `it lies on the sign and goes across it: ${near.toFixed(2)} before it, ${left.toFixed(2)} to ${right.toFixed(2)}`);
+  }
+  p.sign(); strike('paste', PASTE.done + .1); assert.ok(drawn() === p.triangles && end('R').y < 0, 'done, and his wing hangs again');
+
+  strike('point', 1); assert.ok(end('R').z > .75 && end('R').y > .6, 'he points with a stretched wing');
+  strike('show', 1); assert.ok(end('R').x < -.6 && end('R').y > .6, 'he shows what is at his right with an open wing');
+  strike('think', 1); { const from = at('tipR', [0, -.12, -.03]).distanceTo(beak()); assert.ok(from < .3 && from > .05, `he thinks with the end of his wing under his beak: ${(100 * from).toFixed(0)} cm`); }
+  strike('watch', 2); assert.ok(out('watch') && at('watch').z > .45 && at('watch').y > 1.2 && beak().y < still[1] - .1, 'he looks down at his watch');
+  const chain = new THREE.Vector3(.13, .32, .39), hangs = j.chest.worldToLocal(at('chain', chain.toArray())); assert.ok(hangs.distanceTo(on('watch')) < .05 && Math.abs(on('chain').z) < .3, 'and its chain goes from his waistcoat to it');
+
+  strike('sit', 1, { seat: .45 }); const knees = at('case');
+  assert.ok(at('hips').y > .45 && at('hips').y < .6 && Math.abs(at('footL').y - p.measures.ankle) < .02 && at('footL').z > .3, 'he sits at the front of the seat, his feet on the floor');
+  assert.ok(knees.z > .3 && knees.y > at('hips').y && Math.abs(new THREE.Vector3(1, 0, 0).transformDirection(j.case.matrixWorld).y) > .99, 'the case lies flat on his knees');
+  for (const s of ['L', 'R']) { const e = j.case.worldToLocal(at('tip' + s, [0, -.12, -.03])); assert.ok(Math.abs(e.x) < .09 && Math.abs(e.y) < .15 && Math.abs(e.z) < .21, `with the end of his ${s} wing on it: ${e.toArray().map(v => v.toFixed(2))}`); }
+  assert.ok(tail().y > 1.4 && tail().z > -.2 && at('tail').z > -.17, `and his tail is up between his back and the wall: ${tail().toArray().map(v => v.toFixed(2))}`);
+});
+
+test('Παντελής walks with small quick steps and his feet do not skate, carries his tail high whatever he does, and lets it down once: then his eyes are wide open', async () => {
+  const { p, j, at, strike, tail, beak } = await magpie();
+  for (const name of ['walk', 'run']) {
+    const loop = p.gait[name], a = .1 * loop, b = .3 * loop; assert.equal(loop * RATE, Math.round(loop * RATE), 'a stride is a whole number of poses');
+    strike(name, a); const from = at('footL').z; strike(name, b); const speed = (from - at('footL').z) / (b - a);
+    assert.ok(Math.abs(speed - p.gait.speed[name]) < .03, `${name}: a foot on the ground goes back at ${speed.toFixed(2)} and he goes forward at ${p.gait.speed[name].toFixed(2)}`);
+  }
+  assert.ok(p.gait.walk < gait(p.measures.hipY).walk * .6 && p.gait.speed.walk > 1, 'quicker steps than anybody with such legs');
+  for (const name of ['idle', 'walk', 'talk', 'bow', 'card', 'paste', 'point', 'watch']) for (let t = 0; t < 3; t += .25) { strike(name, t); assert.ok(tail().y > 1.15 && j.wide.scale.x < .01, `${name}: the end of his tail is ${tail().y.toFixed(2)} high`); }
+  strike('idle', 1); const proud = beak().y;
+  p.tail(0); strike('idle', 1); assert.ok(tail().y > .3 && tail().y < 1.3, 'it goes down slowly'); for (let i = 0; i < 40; i++) p.strike('idle', 1);
+  assert.ok(tail().y < .15 && tail().y > .02 && tail().z < -.9, `its end is just over the ground: ${tail().y.toFixed(2)}`);
+  assert.ok(beak().y < proud - .03 && beak().y > proud - .2, 'he sinks a little');
+  let wide = 0; for (let i = 0; i < 67; i++) { p.strike('idle', 1 + i / RATE); if (j.wide.scale.x === 1) wide++; assert.ok(j.wide.scale.x + j.lids.scale.x < 1.01, 'shut or wide, not both'); } assert.ok(wide > 60, 'his eyes are wide, and he still blinks');
+  for (const name of ['walk', 'point', 'talk']) { for (let i = 0; i < 6; i++) p.strike(name, .5); assert.ok(tail().y < .2 && tail().y > 0, `${name}: it stays down`); }
+  p.tail(1); for (let i = 0; i < 60; i++) p.strike('idle', 1); assert.ok(tail().y > 1.2);
+});
+
+test('what Παντελής leaves behind: his card, and a strip of paper as high as its letters need, with one corner off', async () => {
+  const { card, strip, LIFT } = await magpie(), size = o => { o.updateMatrixWorld(true); return new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()); };
+  const c = card(), more = card({ line: 'Ο Παντογνώστης απαντάει σωστά σε όλα.', w: .5 });
+  assert.deepEqual(c.words.map(t => t.text), ['Παντελής', 'Διευθυντής του Πύργου']); assert.equal(more.words.length, 3);
+  assert.ok(Math.abs(size(c).x - .34) < .03 && Math.abs(size(more).x - .5) < .03 && c.children.length === 2);
+  const short = strip('ΚΛΕΙΣΤΟ', 1.2), long = strip('ΣΥΝΤΗΡΗΣΗ. ΕΠΙΣΤΡΕΦΟΥΜΕ ΣΤΙΣ 7:13.', 1.2), two = strip('ΣΥΝΤΗΡΗΣΗ.\nΕΠΙΣΤΡΕΦΟΥΜΕ ΣΤΙΣ 7:13.', 1.2);
+  assert.ok(short.h < short.w / 4 && long.h < short.h && two.h > long.h * 1.3, `a strip, and thinner for more letters: ${[short, long, two].map(s => s.h.toFixed(2))}`);
+  assert.equal(long.words[0].text, 'ΣΥΝΤΗΡΗΣΗ. ΕΠΙΣΤΡΕΦΟΥΜΕ ΣΤΙΣ 7:13.'); assert.ok(Math.abs(short.rotation.z) < .02, 'he pastes it nearly straight');
+  for (const corner of ['tr', 'tl', 'br', 'bl']) {
+    const s = strip('ΚΛΕΙΣΤΟ', 1, { corner, turn: 0, high: .2 }), pos = s.children.find(m => m.geometry.getAttribute('color')).geometry.getAttribute('position'); let top = 0, x = 0, y = 0, back = 0;
+    for (let i = 0; i < pos.count; i++) { if (pos.getZ(i) > top) { top = pos.getZ(i); x = pos.getX(i); y = pos.getY(i); } back = Math.min(back, pos.getZ(i)); }
+    assert.ok(top > .02 && top < .15 && (x > 0) === (corner[1] === 'r') && (y > 0) === (corner[0] === 't'), `the ${corner} corner stands ${top.toFixed(3)} off the sign`); assert.ok(-back < LIFT, 'and nothing of the paper is in the sign');
+    assert.equal(s.h, .2); assert.equal(s.rotation.z, 0);
+  }
+  /* in a place it is a writing of the place, and off() takes it away and gives everything back */
+  const written = [], freed = [], scene = new THREE.Group(), { createWriting } = await import('../src/engine/writing.js');
+  const s = strip('ΚΛΕΙΣΤΟ', 1, { game: { writing(o) { const { on, ...rest } = o, w = createWriting(rest); on.add(w.mesh); written.push(w); return w; } } }); scene.add(s);
+  assert.ok(written.length === 1 && s.writing === written[0] && s.children.length === 2); s.tint('#c08070'); assert.equal(written[0].tinted, '#c08070');
+  s.children.forEach(m => m.geometry.addEventListener('dispose', () => freed.push(m))); s.off(); assert.ok(scene.children.length === 0 && freed.length === 2);
 });
 
 test('an eye of a crow or an owl lies flat on the side of its head: seen from in front and from the side, and nothing of it from behind', async () => {

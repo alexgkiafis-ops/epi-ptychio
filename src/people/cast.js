@@ -8,6 +8,8 @@
                        and she knits as on the kerb, model.work(n) adds n stripes to the end of it
      role('professor') the bull who teaches Κ25, with his chalk: pose('teach') talks slowly, 'write' at the board, 'show' with a hand to it
      role('argyris')   the lighthouse     role('fani')   the tolls     role('stathis')   the telegraph
+     role('pantelis')  Παντελής, «ο Διευθυντής του Πύργου»: a magpie with shapes of his own (src/people/pantelis.js). Every pose of the kit in his
+                       manner, and his own: bow card paste watch. model.tail(0) lets his tail down. What he leaves behind is card() and strip() there
    In a scene and in the talk box they have the names and voices written here.
    Somebody who is not in the CAST comes as a plain dog called by that id, and the console says who there is.
    src/people/gallery.js stands them all in a row. No name or face of a real person (docs/rules.md). */
@@ -15,9 +17,11 @@ import { miss } from './names.js';
 import { person } from './people.js';
 import { granny } from './peristera.js';
 import { trim as stamps } from './argyris.js';
+import { pantelis } from './pantelis.js';
 
 export const CAST = {
   granny: { name: 'Γιαγιά', voice: 'peristera', line: 'Έφαγες, έτσι;', make: granny, look: { species: 'pigeon' } },
+  pantelis: { name: 'Παντελής', voice: 'pantelis', line: 'Παντελής. Διευθυντής του Πύργου. Η κάρτα μου.', make: pantelis, look: { species: 'magpie' } },
   argyris: { name: 'Αργύρης', voice: 'argyris', line: 'Σελίδα ένα. Δεν βιάζομαι.', trim: stamps,
     look: { species: 'tortoise', build: ['short', { tall: 1.24, round: .85, legs: .27 }], top: ['vest', '#5b6a8a', '#e8d6b0'], bottom: ['trousers', '#4a4038'], shoes: ['slippers', '#7a3a2c', '#e8d6b0'], extras: ['glasses'], frames: '#2a2430', marks: ['bags'], face: { lids: .58, frown: -.1 }, style: { bounce: .3, swing: .3 } } },
   fani: { name: 'Φανή', voice: { like: 'crow', pitch: 1.1, rough: .3 }, line: 'Κύκλοι, βέλη, αρχική, τελικές. Τώρα δεν αφήνω τίποτα λευκό.',

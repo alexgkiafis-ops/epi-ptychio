@@ -1,5 +1,5 @@
 /* Everybody in src/people/cast.js lined up as for a school photograph, with their names over their heads: a place like any other
-   (docs/engine.md), for looking at them and for trying things on them. Use one, and it says its line and takes its next pose.
+   (docs/engine.md), for looking at them and for trying things on them. Use one, and it says its line and takes its next pose, his own too.
    The smallest of them keeps walking round the others, so that walking, turning and being walked into can be seen too.
    In front of them Γιαγιά sits once more, on a bench, at her knitting as on the kerb of the yard: use her, and it gets its next stripe.
    Only for us, while we work: ?place=gallery (src/game/dev.js). */
@@ -58,7 +58,7 @@ export function createPlace(game) {
       game.label({ text: p.id, at: o => { o.x = a.x; o.y = a.y + a.tall * 1.12 + .22; o.z = a.z; return o; }, look: 'plain', far: 16 });
       let turn = 0;
       spots.push(a.spot({ do() {
-        const name = NAMES[++turn % NAMES.length];
+        const names = p.model.poses ?? NAMES, name = names[++turn % names.length];
         a.pose(name); a.seat(name === 'sit' && turn % 2 ? SEAT : null);
         game.say({ who: a, text: `${CAST[p.id].line} (${name})` });
       } }));
