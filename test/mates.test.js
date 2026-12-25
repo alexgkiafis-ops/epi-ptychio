@@ -26,3 +26,11 @@ test('one stands behind him, one far away, one behind a wall, one before him; an
   mates.put(null); mates.place(camera, 1280, 720, world); assert.equal(layer.children.length, 0); assert.equal(mates.near, 0, 'nobody is shown, as in a scene: nobody is near');
   const many = new Map(Array.from({ length: 12 }, (_, i) => who(i + 1, i, 20 + i))); mates.put(many); mates.place(camera, 1280, 720, world); assert.equal(mates.count, 5);
 });
+
+test('an arrow needs no look for walls when he is far away or is not drawn', () => {
+  const mates = createMates(new Element()), camera = new PerspectiveCamera(55, 16 / 9, .1, 160), v = { id: 1, style: 0, on: true, far: 30, s: { x: 0, y: 0, z: -30 } };
+  let asked = 0; const world = { solids: [], ground() { asked++; } }, show = () => mates.place(camera, 1280, 720, world, 1);
+  mates.put(new Map([[1, v]])); show(); assert.equal(asked, 0);
+  v.far = 6; v.s.z = -6; v.on = false; show(); assert.equal(asked, 0);
+  v.on = true; show(); assert.ok(asked > 0);
+});

@@ -1,9 +1,9 @@
-/* Who the others are who play in the same place, and where. Whoever is near and in sight has his name over his head («useful to tell people apart», the user), as long as no words of his stand there, for
+/* Who the others are who play in the same place or next door, and where. Whoever is near and in sight has his name over his head («useful to tell people apart», the user), as long as no words of his stand there, for
    those carry it already. For whom one does not see, or only far away, there is an arrow like the one of the task (goal.js), smaller and in the colour of his tie, over him or at the edge of the picture
    on his side, with his name and how far it is.
 
    createMates(layer, { pad, covered, speaks }) → {      speaks(id): do his words stand over his head?      pad(), covered(l, t, r, b): as goal.js has them. At the edge an arrow steps aside for the box that lies there, the chat or a button
-     put(all)      once a frame, before place(): the others in this place, each { id, name, style, s: { x, y, z } | null, low, far, on, walled } (src/online/others.js), or null: nobody is to be shown now, as in a scene
+     put(all)      once a frame, before place(): the others here and next door, each { id, name, style, s: { x, y, z } | null, low, far, on, walled } (src/online/others.js), or null: nobody is to be shown now, as in a scene
      place(camera, width, height, world)      once a frame, after the camera is set. world: { solids }, for who stands behind a wall
      count         how many arrows there are now      near   how many stand near and in sight now: those with a name, or with their words, over the head
    }
@@ -48,7 +48,9 @@ export function createMates(layer, { pad = () => ({ left: 40, right: 40, top: 40
         const { s } = v, p = pins.get(v.id) ?? pin(v);
         if (!s) { off(p); continue; }
         const y = s.y + HEAD - (v.low ?? 0);
-        if ((p.looked -= dt) <= 0) {
+        /* Whoever needs an arrow anyway need not ask for every foot of ground between here and there. */
+        if (!v.on || v.far > NEAR) p.looked = 0;
+        else if ((p.looked -= dt) <= 0) {
           p.looked = LOOKS;
           const dx = s.x - e[12], dy = s.y + 1.3 - e[13], dz = s.z - e[14], d = Math.hypot(dx, dy, dz) || 1;
           p.blocked = !!v.walled || !!world && cast(world, e[12], e[13], e[14], dx / d, dy / d, dz / d, d, 0) < d - .4;

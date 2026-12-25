@@ -20,7 +20,7 @@ export const OFF = { x: 100, y: 3, z: 40 };
 const Real = globalThis.Response;
 /** The room, and what Cloudflare gives it. sleeps(): it has slept, and knows only what hangs on the lines. */
 export function createRoom() {
-  const lines = [], ctx = { getWebSockets: () => lines, acceptWebSocket: ws => lines.push(ws), setWebSocketAutoResponse() {}, getWebSocketAutoResponseTimestamp: () => Date.now() }, r = { room: new Room(ctx, {}), lines };
+  const lines = [], ctx = { waitUntil() {}, storage: { due: null, async setAlarm(t) { this.due = t; }, async deleteAlarm() { this.due = null; } }, getWebSockets: () => lines, acceptWebSocket: ws => lines.push(ws), setWebSocketAutoResponse() {}, getWebSocketAutoResponseTimestamp: () => Date.now() }, r = { room: new Room(ctx, {}), lines };
   /** Somebody calls: his end of the line. hear(text) from then on. */
   r.call = hear => {
     globalThis.Response = class { constructor(_, o) { Object.assign(this, o); } }; r.room.fetch({ headers: new Map([['CF-Connecting-IP', `1.1.1.${lines.length}`]]) }); globalThis.Response = Real;

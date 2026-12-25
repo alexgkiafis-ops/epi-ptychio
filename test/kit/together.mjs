@@ -25,7 +25,7 @@ export function together({ games = 6, players = 2, wire = 'usual', seed = 1, tra
   let T = 1e6; Date.now = () => T;
   for (let game = 0; game < games; game++) {
     let dice = seed * 7919 + game * 104729 + 13; const began = T, rnd = () => (dice = dice * 16807 % 2147483647) / 2147483647, some = (a, b) => a + (b - a) * rnd(), lines = [], post = [], [least, more, stops] = WIRES[wire];
-    const room = new Room({ getWebSockets: () => lines, acceptWebSocket: ws => lines.push(ws), setWebSocketAutoResponse() {}, getWebSocketAutoResponseTimestamp: () => T }, {});
+    const room = new Room({ waitUntil() {}, storage: { due: null, async setAlarm(t) { this.due = t; }, async deleteAlarm() { this.due = null; } }, getWebSockets: () => lines, acceptWebSocket: ws => lines.push(ws), setWebSocketAutoResponse() {}, getWebSocketAutoResponseTimestamp: () => T }, {});
     const carry = (o, way, f) => { o[way] = Math.max(o[way] ?? 0, T + least + rnd() * more + (rnd() < stops ? rnd() * 1000 : 0)); post.push([o[way], f]); post.sort((a, b) => a[0] - b[0]); };
     const them = Array.from({ length: players }, (_, i) => {
       globalThis.Response = class { constructor(_, o) { Object.assign(this, o); } }; room.fetch({ headers: new Map([['CF-Connecting-IP', '1.1.1.' + i]]) }); globalThis.Response = Real;

@@ -14,7 +14,7 @@
    legs do in between is not sent: his motor (player/motor.js) is moved on here, pose by pose, as drive() would, without a floor and without walls.
 
      createOthers({ bang }) → {      bang({ x, z }): he has knocked somebody over there
-       hear(a)                 what line.js hears: ['in', id, style, place, name, looks], ['out', id], [id, …], ['you', id], []. looks: he is on the start screen, and nobody sees him. 'in' of somebody who is here already: he has other feathers now, or another name
+       hear(a)                 what line.js hears: ['in', id, style, place, name, looks, deaf], ['out', id], [id, …], ['you', id], []. looks: he only looks on, from the start screen or across the border. deaf: he cannot hear the player. 'in' of somebody who is here already: he has other feathers now, another name or has crossed the border. A fresh start in the same place comes after an 'out'
        enter(place)            the player is in this place now, and whoever was with him before is not there
        beside(room) → [id…]    room: { name, place } of the place that is drawn beside his own now, or null: whoever is there is seen, and whoever was in the one before is gone: those
        over(place, room) → did it work?     he has stepped into the place that was beside his own, and the one he comes from (room) is beside him now. Nobody is gone. Else it is enter()
@@ -118,7 +118,8 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
     }
     const v = all.get(what);
     if (!v) return;
-    const s = unpack([id, ...more]), off = now() - s.t, last = v.trail.at(-1);
+    const s = unpack([id, ...more]); if (!s) return;
+    const off = now() - s.t, last = v.trail.at(-1);
     if (v.next) for (const p of [s, s.to]) if (p) moved(p, next.by);
     /* The quickest message says how far apart the two clocks are. A little is forgotten each time, for a line that has become slower. */
     v.off = v.off === null || off > v.off + STOPPED ? off : Math.min(off, v.off + 1); v.heard = now();
@@ -325,12 +326,12 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       const legs = v.walks && s.act === 'idle' && !s.doing && s.y - v.m.body.ground < LOW, back = goes > WALKS && (legs || s.act === 'run' && !!v.pred?.over);
       v.turned += ((back ? turn(s.yaw, Math.atan2(s.x - was.x, s.z - was.z)) : 0) - v.turned) * (1 - Math.exp(-dt * 14));
       if (legs || Math.abs(v.turned) > .01) v.s = { ...s, yaw: s.yaw + v.turned, ...legs && { act: 'run' } };
-      v.far = Math.hypot(s.x - me.x, s.z - me.z);
+      v.far = Math.hypot(s.x - me.x, s.y - me.y, s.z - me.z);
       if (s.reads !== !!was?.reads) v.took = was ? time : -Infinity;   /* when he took his book out. Whoever has it already when one comes sits there */
     }
     if ((asked -= dt) <= 0) {
       asked = PICK; order = [...all.values()].sort((a, b) => a.far - b.far);
-      for (const v of all.values()) v.walled = v.next && !!v.s && hidden(eye, v.s);
+      for (const v of all.values()) v.walled = v.next && !!v.s && v.far < FAR && hidden(eye, v.s);
     }
     for (const v of order) {
       const { s, m } = v;
