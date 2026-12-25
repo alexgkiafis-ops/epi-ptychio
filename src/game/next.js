@@ -170,13 +170,13 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
   function draw(r, camera) {
     const scene = now.room.place.scene, d = shift(here.place.scene, scene), sky = scene.background, clear = r.autoClear, count = r.info.autoReset, e = eye.matrixWorld.elements;
     eye.projectionMatrix.copy(camera.projectionMatrix); eye.projectionMatrixInverse.copy(camera.projectionMatrixInverse); eye.matrixWorld.copy(camera.matrixWorld); e[12] += d.x; e[13] += d.y; e[14] += d.z;
-    eye.matrixWorldInverse.copy(eye.matrixWorld).invert(); eye.position.set(e[12], e[13], e[14]); eye.quaternion.copy(camera.quaternion); eye.rotation.copy(camera.rotation);
+    eye.matrixWorldInverse.copy(eye.matrixWorld).invert(); eye.position.set(e[12], e[13], e[14]); eye.quaternion.copy(camera.quaternion);
     eye.near = camera.near; eye.far = camera.far; eye.fov = camera.fov; eye.aspect = camera.aspect; eye.zoom = camera.zoom;
     /* While it is only partly there, whatever stands by itself beyond its reach is put away for this one picture: the veil would hide every dot of it, but each thing that is sent to the
        card costs a weak computer as much as some hundred triangles. Asked as three.js asks whether a thing is in the picture: by the ball round it. */
     const partly = now.reach * (1 - BAND) < camera.far, away = [];
     if (partly) scene.traverseVisible(o => {
-      const b = o.geometry && o.frustumCulled && o.layers.mask ? o.boundingSphere ?? o.geometry.boundingSphere : null; if (!b) return;
+      const b = o.geometry && o.frustumCulled && o.layers.mask ? o.boundingSphere ?? (o.isInstancedMesh ? null : o.geometry.boundingSphere) : null; if (!b) return;   /* many of one thing are where each of them is, not where their shape is */
       const m = o.matrixWorld.elements, x = b.center.x, y = b.center.y, z = b.center.z, size = Math.sqrt(Math.max(m[0] * m[0] + m[1] * m[1] + m[2] * m[2], m[4] * m[4] + m[5] * m[5] + m[6] * m[6], m[8] * m[8] + m[9] * m[9] + m[10] * m[10]));
       if (Math.hypot(m[0] * x + m[4] * y + m[8] * z + m[12] - e[12], m[1] * x + m[5] * y + m[9] * z + m[13] - e[13], m[2] * x + m[6] * y + m[10] * z + m[14] - e[14]) - b.radius * size > now.reach) { o.visible = false; away.push(o); }
     });
