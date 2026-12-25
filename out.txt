@@ -1,0 +1,761 @@
+    2.5 s  begin                    yard, at -4.6, 1.4
+           ▶ Μίλα στη γιαγιά σου, δίπλα στα δέντρα
+    2.5 s  run import('/src/content/bag.js').then(m => m.takeBag(game))
+    2.5 s  run (async () => { const { save } = await import('/src/game/save.js'); Object.assign(save.course('k25').places['k25/plain'] ??= {}, {"met":true,"lena":2,"sheets"…
+    4.9 s  travel k25/plain         k25/plain, at -60, 8.4
+           ▶ Μπες στο μάθημα της Κ25: η πόρτα με το φως
+           ▶ (no goal)
+           → k25/plain
+           [rescue] Λένα: Ονειρεύτηκα ότι έβαζα βαγόνια στη σειρά.
+           * rescue loop
+           [rescue] Μαρίνα: Ονειρεύτηκα ότι είχα μείνει σε ένα τρένο που δεν ξεκινούσε.
+           * rescue union
+           ▶ Πήγαινε στη στάση, λίγο πιο κάτω στις γραμμές
+    5.9 s  wait 1
+
+--- silo
+    5.9 s  run !game.place.probe.S.silo.talk
+    5.9 s  until game.place.probe.room.train.at === 'stop' && !game.place.probe.room.train.moving, 40 after 0 s
+    5.9 s  state
+       ok  goal: στη στάση: Πήγαινε στη στάση, λίγο πιο κάτω στις γραμμές
+    5.9 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να φορτώσει το τρένο σιτάρι.","why":"Μετά φεύγουμε για το Βουνό.","at":{"x":-76.5,"y":2.8,"z":8.4}}
+    5.9 s  run Math.hypot(-76.5 - game.hero.x, 8.4 - game.hero.z) < 5
+    5.9 s  state
+       ok    and its arrow is there
+    5.9 s  until game.place.probe.S.silo.probe.works === 'done', 40 after 0 s
+    5.9 s  run game.place.probe.P.tasos.ramp
+    5.9 s  run ({ x: game.hero.x, z: game.hero.z })
+    9.2 s  go -74.5, 9, { near: 0.7 } 14.5 m
+           ▶ Μίλα στον Τάσο, στη στάση
+           Τάσος: Περιμένετε, μη φύγετε ακόμα!
+    9.7 s  wait 0.5
+    9.7 s  run !!game.place.probe.shown
+    9.7 s  run (w => { const a = game.place.probe.WHO[game.place.probe.speaker]; if (!a) return { who: null }; const c = game.view.camera, v = new c.position.constructor(a.…
+       ok  tasos is seen while speaking: {"who":"tasos","x":0.20542751778364698,"y":0.01899394680104952,"z":0.972881120769922,"d":2.0854232542076843}
+    9.7 s  shot 01-tasos            C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\01-tasos.png   103 objects, 17930 triangles
+    9.8 s  act
+           Τάσος: Η μηχανή του σιλό λέει ότι μπήκαν όλα τα σακιά στο βαγόνι.
+   10.1 s  wait 0.3
+   10.3 s  act
+   10.6 s  wait 0.3
+   10.7 s  act
+           Τάσος: Κι όμως έμεινε ένα εδώ. Το βλέπεις;
+   11.0 s  wait 0.3
+   12.3 s  wait 1.3
+   12.3 s  shot 02-the-sack         C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\02-the-sack.png   97 objects, 20973 triangles
+   12.4 s  act
+           (thinks): Κόλλησε κι αυτή;
+   12.7 s  wait 0.3
+   12.9 s  act
+   13.2 s  wait 0.3
+   13.3 s  act
+           Τάσος: Όχι, έχει όλα της τα βέλη. Δεν ρωτάει κανέναν.
+   13.6 s  wait 0.3
+   13.7 s  act
+   14.0 s  wait 0.3
+   14.2 s  act
+           Τάσος: Αυτό το βάζω με τα χέρια. Έρχονται όμως άλλα διακόσια.
+   14.5 s  wait 0.3
+   15.8 s  wait 1.3
+   15.8 s  shot 03-by-hand          C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\03-by-hand.png   85 objects, 20554 triangles
+           ▶ Πήγαινε στο σχέδιο, μπροστά στη στάση
+   16.9 s  read
+   17.3 s  wait 0.35
+   17.3 s  run game.place.probe.talking
+       ok  «Έρχονται όμως άλλα διακόσια»: Κι όμως έμεινε ένα εδώ. Το βλέπεις; | Κόλλησε κι αυτή; | Όχι, έχει όλα της τα βέλη. Δεν ρωτάει κανέναν. | Αυτό το βάζω με τα χέρια. Έρχονται όμως άλλα διακόσια.
+   17.3 s  state
+       ok  goal: Πήγαινε στο σχέδιο, μπροστά στη στάση: Πήγαινε στο σχέδιο, μπροστά στη στάση
+   17.3 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να βρούμε γιατί η μηχανή του σιλό κάνει λάθος.","why":"Ο Τάσος δεν αφήνει το τρένο να φύγει αν λείπουν σακιά.","at":{"x":-85.55280699779951,"y":2.6,"z":16.03422155625815}}
+   17.3 s  run Math.hypot(-85.55280699779951 - game.hero.x, 16.03422155625815 - game.hero.z) < 5
+   17.3 s  state
+       ok    and its arrow is there
+   17.3 s  run game.place.probe.things.counter.where({"state":"2"})
+   17.3 s  run ({ x: game.hero.x, z: game.hero.z })
+   20.2 s  go -84.15, 16.7, { near: 0.5 } 12.4 m
+           Γιαγιά: Εδώ τα γράμματα αλλάζουν: a κατεβαίνει σακί στη ράμπα, b μπαίνει στο βαγόνι.
+           ▶ Βρες μια λέξη όπου η μηχανή απαντάει λάθος
+   20.6 s  wait 0.4
+   21.6 s  wait 1
+   21.6 s  run !!game.place.probe.shown
+   21.6 s  run (w => { const a = game.place.probe.WHO[game.place.probe.speaker]; if (!a) return { who: null }; const c = game.view.camera, v = new c.position.constructor(a.…
+       ok  granny is seen while speaking: {"who":"granny","x":0.36487679573817816,"y":0.5154241255973366,"z":0.9858550088758425,"d":4.664486260365112}
+   21.6 s  shot 04-silo-floor       C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\04-silo-floor.png   75 objects, 15766 triangles
+           Γιαγιά: Ο κύκλος γράφει πόσα σακιά νομίζει η μηχανή ότι έχει η ράμπα.
+           Γιαγιά: Βρες μια λέξη όπου η μηχανή απαντάει λάθος.
+   23.9 s  read
+   24.2 s  wait 0.35
+   24.2 s  run game.place.probe.talking
+       ok  «Βρες μια λέξη όπου η μηχανή απαντάει λάθος»: Αυτό το βάζω με τα χέρια. Έρχονται όμως άλλα διακόσια. | Εδώ τα γράμματα αλλάζουν: a κατεβαίνει σακί στη ράμπα, b μπαίνει στο βαγόνι. | Ο κύκλος γράφει πόσα σακιά νομίζει η μηχανή ότι έχει η ράμπα. | Βρες μια λέξη όπου η μηχανή απαντάει λάθος.
+   24.2 s  state
+       ok  goal: Βρες μια λέξη όπου η μηχανή απαντάει λάθος: Βρες μια λέξη όπου η μηχανή απαντάει λάθος
+   24.2 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να πει ΝΑΙ κι ας έμεινε σακί στη ράμπα.","why":"Έτσι θα δούμε τι δεν μπορεί να κάνει.","at":{"x":-91.55,"y":2.7,"z":16.7}}
+   24.2 s  run game.place.probe.things.counter.where({"state":"0"})
+   24.2 s  run ({ x: game.hero.x, z: game.hero.z })
+   26.0 s  go -91.55, 16.7, { near: 0.5 } 7.4 m
+   26.4 s  wait 0.4
+   26.4 s  run game.place.probe.things.counter.reading.at
+   26.4 s  run game.place.probe.things.counter.word.length
+   26.4 s  run game.place.probe.things.counter.where({"plate":["0","a"]})
+   26.4 s  run ({ x: game.hero.x, z: game.hero.z })
+   27.5 s  go -90.13, 14.98, { near: 0.5 } 1.3 m, then the place moved him to -88.3, 16.1
+   27.5 s  until game.place.probe.things.counter.word.length > 0, 6 after 0 s
+   27.6 s  wait 0.15
+   27.6 s  run game.place.probe.things.counter.reading.at
+   27.6 s  run game.place.probe.things.counter.word.length
+   27.6 s  run game.place.probe.things.counter.where({"plate":["1","a"]})
+   27.6 s  run ({ x: game.hero.x, z: game.hero.z })
+   28.7 s  go -86.43, 14.98, { near: 0.5 } 1.1 m, then the place moved him to -84.6, 16.1
+   28.7 s  until game.place.probe.things.counter.word.length > 1, 6 after 0 s
+   28.9 s  wait 0.15
+   28.9 s  run game.place.probe.things.counter.reading.at
+   28.9 s  run game.place.probe.things.counter.word.length
+   28.9 s  run game.place.probe.things.counter.where({"plate":["2","a"]})
+   28.9 s  run ({ x: game.hero.x, z: game.hero.z })
+   30.0 s  go -82.75, 14.28, { near: 0.5 } 1 m, then the place moved him to -83.5, 16.3
+   30.0 s  until game.place.probe.things.counter.word.length > 2, 6 after 0 s
+   30.1 s  wait 0.15
+   30.1 s  run game.place.probe.things.counter.reading.at
+   30.1 s  run game.place.probe.things.counter.word.length
+   30.1 s  run game.place.probe.things.counter.where({"plate":["2","b"]})
+   30.1 s  run ({ x: game.hero.x, z: game.hero.z })
+   31.4 s  go -85.57, 18.42, { near: 0.5 } 2 m, then the place moved him to -87.4, 16.3
+   31.4 s  until game.place.probe.things.counter.word.length > 3, 6 after 0 s
+   31.6 s  wait 0.15
+   31.6 s  run game.place.probe.things.counter.reading.at
+   31.6 s  run game.place.probe.things.counter.word.length
+   31.6 s  run game.place.probe.things.counter.where({"plate":["1","b"]})
+   31.6 s  run ({ x: game.hero.x, z: game.hero.z })
+   32.8 s  go -89.27, 18.42, { near: 0.5 } 1.9 m, then the place moved him to -91.1, 16.3
+   32.8 s  until game.place.probe.things.counter.word.length > 4, 6 after 0 s
+   33.0 s  wait 0.15
+   33.0 s  shot 05-silo-fooled-word C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\05-silo-fooled-word.png   74 objects, 15645 triangles
+   33.0 s  key KeyT
+   33.0 s  until game.place.probe.S.silo.probe.telling, 3 after 0 s
+   34.0 s  until game.place.probe.talking, 20 after 1 s
+           Τάσος: Λέει ΝΑΙ, κι όμως έμεινε σακί στη ράμπα!
+   34.8 s  wait 0.8
+   34.8 s  run !!game.place.probe.shown
+   34.8 s  shot 06-silo-fooled      C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\06-silo-fooled.png   75 objects, 15695 triangles
+   35.1 s  wait 0.3
+   35.1 s  run game.place.probe.talking || game.place.probe.thinks || game.place.probe.busy && !game.place.probe.paper && !game.place.probe.bench.may
+           Γιαγιά: Κοίτα: και με δύο σακιά και με τρία ήσουν στον κύκλο «2».
+           Γιαγιά: Μετά από εκεί η μηχανή δεν ξέρει αν ήταν δύο ή τρία.
+           (thinks): Να της βάλουμε κι άλλον κύκλο;
+           ▶ Βάλε τον κύκλο «3»
+   39.0 s  read
+   39.3 s  wait 0.3
+   39.3 s  run game.place.probe.talking || game.place.probe.thinks || game.place.probe.busy && !game.place.probe.paper && !game.place.probe.bench.may
+   39.6 s  wait 0.3
+       ok  «κι όμως έμεινε σακί στη ράμπα»: Λέει ΝΑΙ, κι όμως έμεινε σακί στη ράμπα! | Κοίτα: και με δύο σακιά και με τρία ήσουν στον κύκλο «2». | Μετά από εκεί η μηχανή δεν ξέρει αν ήταν δύο ή τρία. | Να της βάλουμε κι άλλον κύκλο;
+       ok  «ήσουν στον κύκλο «2»»: Λέει ΝΑΙ, κι όμως έμεινε σακί στη ράμπα! | Κοίτα: και με δύο σακιά και με τρία ήσουν στον κύκλο «2». | Μετά από εκεί η μηχανή δεν ξέρει αν ήταν δύο ή τρία. | Να της βάλουμε κι άλλον κύκλο;
+       ok  «Να της βάλουμε κι άλλον κύκλο»: Λέει ΝΑΙ, κι όμως έμεινε σακί στη ράμπα! | Κοίτα: και με δύο σακιά και με τρία ήσουν στον κύκλο «2». | Μετά από εκεί η μηχανή δεν ξέρει αν ήταν δύο ή τρία. | Να της βάλουμε κι άλλον κύκλο;
+   39.6 s  state
+       ok  goal: Βάλε τον κύκλο «3»: Βάλε τον κύκλο «3»
+   39.6 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να μετράει και τρία σακιά.","why":"Στα τρία μπερδεύτηκε, γιατί δεν είχε κύκλο για αυτά.","at":{"x":-80.45,"y":2.7,"z":16.7}}
+   39.6 s  run Math.hypot(-80.45 - game.hero.x, 16.7 - game.hero.z) < 5
+   39.6 s  state
+       ok    and its arrow is there
+   39.6 s  run game.place.probe.things.counter.where({"state":"3"})
+   39.6 s  run ({ x: game.hero.x, z: game.hero.z })
+   42.1 s  go -80.45, 16.7, { near: 0.5 } 10.7 m
+   42.5 s  wait 0.4
+   42.6 s  act                      at «grow»
+   43.6 s  wait 1
+           ▶ Βρες πάλι μια λέξη όπου απαντάει λάθος
+           Γιαγιά: Τώρα μετράει ως το τρία. Βρες πάλι μια λέξη όπου απαντάει λάθος.
+   43.6 s  shot 07-silo-three       C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\07-silo-three.png   79 objects, 17416 triangles
+   43.9 s  wait 0.3
+   43.9 s  run game.place.probe.talking || game.place.probe.thinks || game.place.probe.busy && !game.place.probe.paper && !game.place.probe.bench.may
+   45.1 s  read
+   45.4 s  wait 0.3
+   45.4 s  run game.place.probe.talking || game.place.probe.thinks || game.place.probe.busy && !game.place.probe.paper && !game.place.probe.bench.may
+   45.7 s  wait 0.3
+       ok  «Τώρα μετράει ως το τρία»: Κοίτα: και με δύο σακιά και με τρία ήσουν στον κύκλο «2». | Μετά από εκεί η μηχανή δεν ξέρει αν ήταν δύο ή τρία. | Να της βάλουμε κι άλλον κύκλο; | Τώρα μετράει ως το τρία. Βρες πάλι μια λέξη όπου απαντάει λάθος.
+   45.7 s  state
+       ok  goal: Βρες πάλι μια λέξη όπου απαντάει λάθος: Βρες πάλι μια λέξη όπου απαντάει λάθος
+   45.7 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να δούμε αν φτάνει ένας κύκλος παραπάνω.","why":"Αν φτάνει, ο Τάσος φορτώνει και φεύγουμε.","at":{"x":-91.55,"y":2.7,"z":16.7}}
+   45.7 s  run game.place.probe.things.counter.where({"state":"0"})
+   45.7 s  run ({ x: game.hero.x, z: game.hero.z })
+   48.2 s  go -91.55, 16.7, { near: 0.5 } 11.1 m
+   48.6 s  wait 0.4
+   48.6 s  run game.place.probe.things.counter.reading.at
+   48.6 s  run game.place.probe.things.counter.word.length
+   48.6 s  run game.place.probe.things.counter.where({"plate":["0","a"]})
+   48.6 s  run ({ x: game.hero.x, z: game.hero.z })
+   49.7 s  go -90.13, 14.98, { near: 0.5 } 1.1 m, then the place moved him to -88.3, 16.1
+   49.7 s  until game.place.probe.things.counter.word.length > 0, 6 after 0 s
+   49.9 s  wait 0.15
+   49.9 s  run game.place.probe.things.counter.reading.at
+   49.9 s  run game.place.probe.things.counter.word.length
+   49.9 s  run game.place.probe.things.counter.where({"plate":["1","a"]})
+   49.9 s  run ({ x: game.hero.x, z: game.hero.z })
+   51.0 s  go -86.43, 14.98, { near: 0.5 } 1.1 m, then the place moved him to -84.6, 16.1
+   51.0 s  until game.place.probe.things.counter.word.length > 1, 6 after 0 s
+   51.1 s  wait 0.15
+   51.1 s  run game.place.probe.things.counter.reading.at
+   51.1 s  run game.place.probe.things.counter.word.length
+   51.1 s  run game.place.probe.things.counter.where({"plate":["2","a"]})
+   51.1 s  run ({ x: game.hero.x, z: game.hero.z })
+   52.2 s  go -82.73, 14.98, { near: 0.5 } 1.1 m, then the place moved him to -80.9, 16.1
+   52.2 s  until game.place.probe.things.counter.word.length > 2, 6 after 0 s
+   52.4 s  wait 0.15
+   52.4 s  run game.place.probe.things.counter.reading.at
+   52.4 s  run game.place.probe.things.counter.word.length
+   52.4 s  run game.place.probe.things.counter.where({"plate":["3","a"]})
+   52.4 s  run ({ x: game.hero.x, z: game.hero.z })
+   53.4 s  go -79.05, 14.28, { near: 0.5 } 1 m, then the place moved him to -79.8, 16.3
+   53.4 s  until game.place.probe.things.counter.word.length > 3, 6 after 0 s
+   53.6 s  wait 0.15
+   53.6 s  run game.place.probe.things.counter.reading.at
+   53.6 s  run game.place.probe.things.counter.word.length
+   53.6 s  run game.place.probe.things.counter.where({"plate":["3","b"]})
+   53.6 s  run ({ x: game.hero.x, z: game.hero.z })
+   54.9 s  go -81.87, 18.42, { near: 0.5 } 2 m, then the place moved him to -83.7, 16.3
+   54.9 s  until game.place.probe.things.counter.word.length > 4, 6 after 0 s
+   55.0 s  wait 0.15
+   55.0 s  run game.place.probe.things.counter.reading.at
+   55.0 s  run game.place.probe.things.counter.word.length
+   55.0 s  run game.place.probe.things.counter.where({"plate":["2","b"]})
+   55.0 s  run ({ x: game.hero.x, z: game.hero.z })
+   56.3 s  go -85.57, 18.42, { near: 0.5 } 1.9 m, then the place moved him to -87.4, 16.3
+   56.3 s  until game.place.probe.things.counter.word.length > 5, 6 after 0 s
+   56.5 s  wait 0.15
+   56.5 s  run game.place.probe.things.counter.reading.at
+   56.5 s  run game.place.probe.things.counter.word.length
+   56.5 s  run game.place.probe.things.counter.where({"plate":["1","b"]})
+   56.5 s  run ({ x: game.hero.x, z: game.hero.z })
+   57.7 s  go -89.27, 18.42, { near: 0.5 } 1.9 m, then the place moved him to -91.1, 16.3
+   57.7 s  until game.place.probe.things.counter.word.length > 6, 6 after 0 s
+   57.9 s  wait 0.15
+   57.9 s  shot 08-silo-never-word  C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\08-silo-never-word.png   74 objects, 16397 triangles
+   57.9 s  key KeyT
+   57.9 s  until game.place.probe.S.silo.probe.telling, 3 after 0 s
+   58.8 s  until game.place.probe.talking, 20 after 0.9 s
+           Τάσος: Λέει ΝΑΙ, κι όμως έμεινε σακί στη ράμπα!
+   59.6 s  wait 0.8
+   59.6 s  run !!game.place.probe.shown
+   59.6 s  shot 09-silo-never       C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\09-silo-never.png   75 objects, 16303 triangles
+   59.9 s  wait 0.3
+   59.9 s  run game.place.probe.talking || game.place.probe.thinks || game.place.probe.busy && !game.place.probe.paper && !game.place.probe.bench.may
+           Γιαγιά: Όσους κύκλους κι αν βάλεις, κάποτε θα έρθουν περισσότερα σακιά.
+           Γιαγιά: Μόνο με κύκλους και βέλη δεν γίνεται.
+           Γιαγιά: Οι λέξεις όπου μπαίνουν όλα τα σακιά δεν είναι κανονική γλώσσα.
+           Τάσος: Δηλαδή δεν φταίει κανένα βέλος.
+           Τάσος: Τότε θα τα μετράω με πετραδάκια, ένα για κάθε σακί.
+           * won ["finite-memory-enough"] {"spot":"silo","hard":2}
+           ▶ Μίλα στον Τάσο, στη ράμπα με τα σακιά
+   65.3 s  read
+   65.6 s  wait 0.3
+   65.6 s  run game.place.probe.talking || game.place.probe.thinks || game.place.probe.busy && !game.place.probe.paper && !game.place.probe.bench.may
+   65.9 s  wait 0.3
+       ok  «κι όμως έμεινε σακί στη ράμπα»: Μόνο με κύκλους και βέλη δεν γίνεται. | Οι λέξεις όπου μπαίνουν όλα τα σακιά δεν είναι κανονική γλώσσα. | Δηλαδή δεν φταίει κανένα βέλος. | Τότε θα τα μετράω με πετραδάκια, ένα για κάθε σακί.
+       ok  «δεν είναι κανονική γλώσσα»: Μόνο με κύκλους και βέλη δεν γίνεται. | Οι λέξεις όπου μπαίνουν όλα τα σακιά δεν είναι κανονική γλώσσα. | Δηλαδή δεν φταίει κανένα βέλος. | Τότε θα τα μετράω με πετραδάκια, ένα για κάθε σακί.
+       ok  «Τότε θα τα μετράω με πετραδάκια»: Μόνο με κύκλους και βέλη δεν γίνεται. | Οι λέξεις όπου μπαίνουν όλα τα σακιά δεν είναι κανονική γλώσσα. | Δηλαδή δεν φταίει κανένα βέλος. | Τότε θα τα μετράω με πετραδάκια, ένα για κάθε σακί.
+   65.9 s  state
+       ok  goal: Μίλα στον Τάσο, στη ράμπα με τα σακιά: Μίλα στον Τάσο, στη ράμπα με τα σακιά
+   65.9 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να φορτώσει το τρένο σιτάρι.","why":"Μετά φεύγουμε για το Βουνό.","at":{"x":-82.18131213229576,"y":3.3600000000000003,"z":11.060213963867787}}
+   65.9 s  run Math.hypot(-82.18131213229576 - game.hero.x, 11.060213963867787 - game.hero.z) < 5
+   65.9 s  state
+       ok    and its arrow is there
+   65.9 s  run (s => s && { x: s.who?.x ?? s.x, z: s.who?.z ?? s.z })(game.place.spots.find(s => s.id === 'tasos'))
+   65.9 s  run ({ x: game.hero.x, z: game.hero.z })
+   67.0 s  wait 1.1
+   70.4 s  use tasos                «Μίλα Τάσος»
+           ▶ Γράψε το γράμμα του Τάσου για το Βουνό
+           Τάσος: Στο Βουνό θα ρωτήσουν γιατί δεν τα μετράει η μηχανή.
+   71.6 s  wait 1.2
+   71.6 s  run !!game.place.probe.shown
+   71.6 s  run (w => { const a = game.place.probe.WHO[game.place.probe.speaker]; if (!a) return { who: null }; const c = game.view.camera, v = new c.position.constructor(a.…
+       ok  tasos is seen while speaking: {"who":"tasos","x":0.29761059095782977,"y":-0.0004577135131896764,"z":0.9690712161252373,"d":1.399999999999996}
+   71.6 s  shot 10-letter-asks      C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\10-letter-asks.png   89 objects, 21416 triangles
+   71.6 s  state
+       ok  goal: Γράψε το γράμμα του Τάσου για το Βουνό: Γράψε το γράμμα του Τάσου για το Βουνό
+   71.6 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να εξηγήσουμε γιατί κανένα τέτοιο σχέδιο δεν μετράει όσα σακιά κι αν έρθουν.","why":"Στο Βουνό θα ρωτήσουν γιατί τα μετράει ο Τάσος και όχι η μηχανή.","at":{"x":-76.1428701222263,"y":3.5600000000000005,"z":8.193198516646971}}
+           Τάσος: Μου γράφεις ένα γράμμα; Να καταλάβουν ότι δεν γίνεται.
+           ▶ Διάβασε το χαρτί
+   77.0 s  read
+   77.4 s  wait 0.35
+   77.4 s  run game.place.probe.talking
+   77.4 s  until !!game.place.probe.paper, 25 after 0 s
+   78.2 s  wait 0.8
+   78.2 s  shot 11-tasos-paper      C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\11-tasos-paper.png   97 objects, 21414 triangles
+   78.2 s  run !!game.mem.letter
+   78.2 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   78.2 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   78.2 s  click .exam-sheet [data-do=next]
+   78.8 s  wait 0.55
+   78.8 s  run !!game.mem.letter
+   78.8 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   78.8 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   78.8 s  click .exam-sheet [data-do=next]
+   79.4 s  wait 0.55
+           ▶ Διάβασε τι θα κάνεις τώρα
+   79.4 s  run !!game.mem.letter
+   79.4 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   79.4 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   79.4 s  click .exam-sheet [data-do=next]
+           ▶ Γράψε γιατί δεν γίνεται (1 από 4)
+   79.9 s  wait 0.55
+   79.9 s  run !!game.mem.letter
+   79.9 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   79.9 s  shot 12-tasos-gap-1      C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\12-tasos-gap-1.png   97 objects, 21414 triangles
+   80.0 s  click .exam-sheet [data-do="piece:2"]
+   80.5 s  wait 0.55
+           ▶ Γράψε γιατί δεν γίνεται (2 από 4)
+   80.5 s  run !!game.mem.letter
+   80.5 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   80.5 s  shot 13-tasos-gap-2      C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\13-tasos-gap-2.png   97 objects, 21414 triangles
+   80.6 s  click .exam-sheet [data-do="piece:1"]
+           ▶ Γράψε γιατί δεν γίνεται (3 από 4)
+   81.1 s  wait 0.55
+   81.1 s  run !!game.mem.letter
+   81.1 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   81.1 s  click .exam-sheet [data-do="piece:1"]
+   81.7 s  wait 0.55
+           ▶ Γράψε γιατί δεν γίνεται (4 από 4)
+   81.7 s  run !!game.mem.letter
+   81.7 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   81.7 s  click .exam-sheet [data-do="piece:1"]
+           ▶ Δώσε την απάντηση για έλεγχο
+   82.3 s  wait 0.55
+   82.3 s  run !!game.mem.letter
+   82.3 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   82.3 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   82.3 s  click .exam-sheet [data-do=read]
+   82.9 s  wait 0.55
+           ▶ Περίμενε: η γιαγιά διαβάζει
+   82.9 s  run !!game.mem.letter
+   82.9 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   82.9 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   82.9 s  key KeyE
+           ▶ Διόρθωσε τη γραμμή που είναι σημειωμένη
+   83.4 s  wait 0.55
+   83.4 s  run !!game.mem.letter
+   83.4 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   83.5 s  click .exam-sheet [data-do="piece:1"]
+   84.0 s  wait 0.55
+           ▶ Δώσε την απάντηση για έλεγχο
+   84.0 s  run !!game.mem.letter
+   84.0 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   84.0 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   84.1 s  click .exam-sheet [data-do=read]
+           ▶ Περίμενε: η γιαγιά διαβάζει
+   84.6 s  wait 0.55
+   84.6 s  run !!game.mem.letter
+   84.6 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   84.6 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   84.6 s  key KeyE
+   85.2 s  wait 0.55
+           ▶ Διόρθωσε τη γραμμή που είναι σημειωμένη
+   85.2 s  run !!game.mem.letter
+   85.2 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   85.2 s  click .exam-sheet [data-do="piece:0"]
+           ▶ Δώσε την απάντηση για έλεγχο
+   85.8 s  wait 0.55
+   85.8 s  run !!game.mem.letter
+   85.8 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   85.8 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   85.8 s  click .exam-sheet [data-do=read]
+   86.4 s  wait 0.55
+           ▶ Περίμενε: η γιαγιά διαβάζει
+   86.4 s  run !!game.mem.letter
+   86.4 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   86.4 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   86.4 s  key KeyE
+           ▶ Διόρθωσε τη γραμμή που είναι σημειωμένη
+   86.9 s  wait 0.55
+   86.9 s  run !!game.mem.letter
+   86.9 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   87.0 s  click .exam-sheet [data-do="piece:0"]
+   87.5 s  wait 0.55
+           ▶ Δώσε την απάντηση για έλεγχο
+   87.5 s  run !!game.mem.letter
+   87.5 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   87.5 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   87.6 s  click .exam-sheet [data-do=read]
+           ▶ Περίμενε: η γιαγιά διαβάζει
+   88.1 s  wait 0.55
+   88.1 s  run !!game.mem.letter
+   88.1 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   88.1 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   88.1 s  key KeyE
+   88.7 s  wait 0.55
+           ▶ Διόρθωσε τη γραμμή που είναι σημειωμένη
+   88.7 s  run !!game.mem.letter
+   88.7 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   88.7 s  click .exam-sheet [data-do="piece:0"]
+           ▶ Δώσε την απάντηση για έλεγχο
+   89.3 s  wait 0.55
+   89.3 s  run !!game.mem.letter
+   89.3 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   89.3 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   89.3 s  click .exam-sheet [data-do=read]
+   89.9 s  wait 0.55
+           ▶ Περίμενε: η γιαγιά διαβάζει
+   89.9 s  run !!game.mem.letter
+   89.9 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   89.9 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   89.9 s  key KeyE
+           ▶ Διόρθωσε τη γραμμή που είναι σημειωμένη
+   90.4 s  wait 0.55
+   90.4 s  run !!game.mem.letter
+   90.4 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   90.5 s  click .exam-sheet [data-do="piece:0"]
+   91.0 s  wait 0.55
+           ▶ Δώσε την απάντηση για έλεγχο
+   91.0 s  run !!game.mem.letter
+   91.0 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   91.0 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   91.1 s  click .exam-sheet [data-do=read]
+           ▶ Περίμενε: η γιαγιά διαβάζει
+   91.6 s  wait 0.55
+   91.6 s  run !!game.mem.letter
+   91.6 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   91.6 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   91.6 s  key KeyE
+   92.2 s  wait 0.55
+           ▶ Διάβασε το χαρτί
+   92.2 s  run !!game.mem.letter
+   92.2 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   92.2 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   92.2 s  click .exam-sheet [data-do=next]
+   92.8 s  wait 0.55
+   92.8 s  run !!game.mem.letter
+   92.8 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   92.8 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   92.8 s  click .exam-sheet [data-do=next]
+   93.4 s  wait 0.55
+   93.4 s  run !!game.mem.letter
+   93.4 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   93.4 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   93.4 s  click .exam-sheet [data-do=next]
+   93.9 s  wait 0.55
+   93.9 s  run !!game.mem.letter
+   93.9 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   93.9 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   94.0 s  click .exam-sheet [data-do=next]
+   94.5 s  wait 0.55
+   94.5 s  run !!game.mem.letter
+   94.5 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   94.5 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   94.6 s  click .exam-sheet [data-do=next]
+   95.1 s  wait 0.55
+           ▶ Δίπλωσε το χαρτί
+   95.1 s  run !!game.mem.letter
+   95.1 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+   95.1 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+   95.1 s  click .exam-sheet [data-do=next]
+   95.7 s  wait 0.55
+           * lost ["pumping-choose-word"] {"spot":"sheet-letter"}
+           * lost ["pigeonhole"] {"spot":"sheet-letter"}
+           * lost ["loop-gives-xyz"] {"spot":"sheet-letter"}
+           * lost ["pumping-choose-i"] {"spot":"sheet-letter"}
+           Τάσος: Ωραία. Με αυτό δεν μπορεί να διαφωνήσει κανείς.
+   95.7 s  run !!game.mem.letter
+   95.7 s  run !!game.mem.letter
+       ok  tasos: the paper is written: 30 rounds
+   95.7 s  shot 14-tasos-written    C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\14-tasos-written.png   97 objects, 21423 triangles
+           Τάσος: Μένουν πέντε. Βάζε εσύ ένα πετραδάκι για κάθε σακί που κατεβαίνει.
+           ▶ Βάλε ένα πετραδάκι για κάθε σακί που κατεβαίνει (1 από 5)
+   97.6 s  read
+   98.0 s  wait 0.35
+   98.0 s  run game.place.probe.talking
+       ok  «δεν μπορεί να διαφωνήσει κανείς»: Στο Βουνό θα ρωτήσουν γιατί δεν τα μετράει η μηχανή. | Μου γράφεις ένα γράμμα; Να καταλάβουν ότι δεν γίνεται. | Ωραία. Με αυτό δεν μπορεί να διαφωνήσει κανείς. | Μένουν πέντε. Βάζε εσύ ένα πετραδάκι για κάθε σακί που κατεβαίνει.
+   98.0 s  run game.place.probe.P.pebbles
+   98.0 s  run ({ x: game.hero.x, z: game.hero.z })
+  100.8 s  go -80.6, 10.8, { near: 0.6 } 3.9 m
+  101.4 s  wait 0.6
+  101.4 s  run !!game.place.probe.shown
+  101.4 s  run (w => { const a = game.place.probe.WHO[game.place.probe.speaker]; if (!a) return { who: null }; const c = game.view.camera, v = new c.position.constructor(a.…
+  101.8 s  read
+  102.2 s  wait 0.35
+  102.2 s  run game.place.probe.talking
+  102.2 s  state
+       ok  goal: Βάλε ένα πετραδάκι για κάθε σακί: Βάλε ένα πετραδάκι για κάθε σακί που κατεβαίνει (1 από 5)
+  102.2 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να μπουν στο βαγόνι όσα σακιά κατέβηκαν.","why":"Τότε ο Τάσος αφήνει το τρένο να φύγει.","at":{"x":-80.6,"y":2.5,"z":9.5}}
+  102.2 s  run Math.hypot(-80.6 - game.hero.x, 9.5 - game.hero.z) < 5
+  102.2 s  until (f => f.way === 'put' && f.goes && f.done === 0 && f.there > 0)(game.place.probe.S.silo.probe.five), 20 after 0 s
+  102.6 s  use pebble               «Βάλε Πετραδάκι»
+  102.9 s  wait 0.3
+           ▶ Βάλε ένα πετραδάκι για κάθε σακί που κατεβαίνει (2 από 5)
+  104.7 s  until (f => f.way === 'put' && f.goes && f.done === 1 && f.there > 1)(game.place.probe.S.silo.probe.five), 20 after 1.8 s
+  104.8 s  use pebble               «Βάλε Πετραδάκι»
+  105.1 s  wait 0.3
+           ▶ Βάλε ένα πετραδάκι για κάθε σακί που κατεβαίνει (3 από 5)
+  108.1 s  until (f => f.way === 'put' && f.goes && f.done === 2 && f.there > 2)(game.place.probe.S.silo.probe.five), 20 after 3 s
+  108.1 s  shot 15-pebbles-put      C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\15-pebbles-put.png   72 objects, 17746 triangles
+  108.4 s  use pebble               «Βάλε Πετραδάκι»
+  108.7 s  wait 0.3
+           ▶ Βάλε ένα πετραδάκι για κάθε σακί που κατεβαίνει (4 από 5)
+  111.5 s  until (f => f.way === 'put' && f.goes && f.done === 3 && f.there > 3)(game.place.probe.S.silo.probe.five), 20 after 2.8 s
+  111.6 s  use pebble               «Βάλε Πετραδάκι»
+  111.9 s  wait 0.3
+           ▶ Βάλε ένα πετραδάκι για κάθε σακί που κατεβαίνει (5 από 5)
+  114.8 s  until (f => f.way === 'put' && f.goes && f.done === 4 && f.there > 4)(game.place.probe.S.silo.probe.five), 20 after 2.9 s
+  115.0 s  use pebble               «Βάλε Πετραδάκι»
+           Τάσος: Τώρα τα φορτώνω. Βγάζε ένα για κάθε σακί που μπαίνει.
+  115.3 s  wait 0.3
+           ▶ Βγάλε ένα πετραδάκι για κάθε σακί που μπαίνει (1 από 5)
+  115.9 s  wait 0.6
+  115.9 s  run !!game.place.probe.shown
+  115.9 s  run (w => { const a = game.place.probe.WHO[game.place.probe.speaker]; if (!a) return { who: null }; const c = game.view.camera, v = new c.position.constructor(a.…
+     FAIL  tasos is seen while speaking: {"who":"tasos","x":1.3180001457421515,"y":0.05973733960722685,"z":0.9637375845714075,"d":4.482925298223296}
+  117.0 s  read
+  117.4 s  wait 0.35
+  117.4 s  run game.place.probe.talking
+  117.4 s  state
+       ok  goal: Βγάλε ένα πετραδάκι για κάθε σακί: Βγάλε ένα πετραδάκι για κάθε σακί που μπαίνει (1 από 5)
+  117.4 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να μπουν στο βαγόνι όσα σακιά κατέβηκαν.","why":"Τότε ο Τάσος αφήνει το τρένο να φύγει.","at":{"x":-80.6,"y":2.5,"z":9.5}}
+  117.4 s  run Math.hypot(-80.6 - game.hero.x, 9.5 - game.hero.z) < 5
+  117.4 s  until (f => f.way === 'take' && f.goes && f.done === 0 && f.there > 0)(game.place.probe.S.silo.probe.five), 20 after 0 s
+  117.5 s  use pebble               «Βγάλε Πετραδάκι»
+  117.8 s  wait 0.3
+           ▶ Βγάλε ένα πετραδάκι για κάθε σακί που μπαίνει (2 από 5)
+  117.8 s  until (f => f.way === 'take' && f.goes && f.done === 1 && f.there > 1)(game.place.probe.S.silo.probe.five), 20 after 0 s
+  117.9 s  use pebble               «Βγάλε Πετραδάκι»
+  118.2 s  wait 0.3
+  118.2 s  until (f => f.way === 'take' && f.goes && f.done === 2 && f.there > 2)(game.place.probe.S.silo.probe.five), 20 after 0 s
+  118.2 s  shot 16-pebbles-take     C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\16-pebbles-take.png   70 objects, 17314 triangles
+  118.4 s  use pebble               «Βγάλε Πετραδάκι»
+  118.7 s  wait 0.3
+  118.7 s  until (f => f.way === 'take' && f.goes && f.done === 3 && f.there > 3)(game.place.probe.S.silo.probe.five), 20 after 0 s
+  118.8 s  use pebble               «Βγάλε Πετραδάκι»
+  119.1 s  wait 0.3
+  119.1 s  until (f => f.way === 'take' && f.goes && f.done === 4 && f.there > 4)(game.place.probe.S.silo.probe.five), 20 after 0 s
+  119.2 s  use pebble               «Βγάλε Πετραδάκι»
+           Τάσος: Άδειασε το κουτί, άρα μπήκαν όλα. Μπορείτε να φύγετε!
+  119.5 s  wait 0.3
+  119.5 s  until game.mem.loaded || game.place.probe.talking, 12 after 0 s
+           ▶ Βγάλε ένα πετραδάκι για κάθε σακί που μπαίνει (5 από 5)
+  120.7 s  read
+  121.1 s  wait 0.35
+  121.1 s  run game.place.probe.talking
+       ok  «Άδειασε το κουτί, άρα μπήκαν όλα»: Ωραία. Με αυτό δεν μπορεί να διαφωνήσει κανείς. | Μένουν πέντε. Βάζε εσύ ένα πετραδάκι για κάθε σακί που κατεβαίνει. | Τώρα τα φορτώνω. Βγάζε ένα για κάθε σακί που μπαίνει. | Άδειασε το κουτί, άρα μπήκαν όλα. Μπορείτε να φύγετε!
+  121.1 s  run JSON.parse(JSON.stringify(game.mem))
+       ok  loaded
+  121.1 s  state
+  121.1 s  run game.place.probe.talking
+  121.3 s  wait 0.2
+  121.3 s  state
+  121.3 s  run game.place.probe.talking
+  121.5 s  wait 0.2
+  121.5 s  state
+  121.5 s  run game.place.probe.talking
+  121.7 s  wait 0.2
+  121.7 s  state
+  121.7 s  run game.place.probe.talking
+  121.9 s  wait 0.2
+           ▶ Πάρε το χαρτί από τον Τάσο
+  121.9 s  state
+       ok  goal: Πάρε το χαρτί από τον Τάσο: Πάρε το χαρτί από τον Τάσο
+  121.9 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να γράψεις την ίδια απόδειξη για μια άλλη γλώσσα.","why":"Είναι αληθινό θέμα, και ο κόσμος ανεβαίνει ακόμα.","at":{"x":-76.5,"y":3.5600000000000005,"z":8.4}}
+  121.9 s  run Math.hypot(-76.5 - game.hero.x, 8.4 - game.hero.z) < 5
+  121.9 s  run (s => s && { x: s.who?.x ?? s.x, z: s.who?.z ?? s.z })(game.place.spots.find(s => s.id === 'tasos'))
+  121.9 s  run ({ x: game.hero.x, z: game.hero.z })
+  123.0 s  wait 1.1
+  123.9 s  use tasos                «Μίλα Τάσος»
+           Τάσος: Σχεδόν το ίδιο έπεσε τον Σεπτέμβριο του 2019. Το κάνουμε;
+  124.9 s  wait 1
+  124.9 s  run !!game.place.probe.shown
+  124.9 s  run (w => { const a = game.place.probe.WHO[game.place.probe.speaker]; if (!a) return { who: null }; const c = game.view.camera, v = new c.position.constructor(a.…
+       ok  tasos is seen while speaking: {"who":"tasos","x":-0.40239199950831733,"y":-0.007760537204855358,"z":0.9676408452921718,"d":1.3927394911055344}
+           ▶ Διάβασε το χαρτί
+  129.5 s  read
+  129.9 s  wait 0.35
+  129.9 s  run game.place.probe.talking
+  129.9 s  until !!game.place.probe.paper, 25 after 0 s
+  130.7 s  wait 0.8
+  130.7 s  shot 17-tasos-paper      C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\17-tasos-paper.png   94 objects, 21386 triangles
+  130.7 s  run !!game.mem.sheets?.tasos
+  130.7 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  130.7 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  130.7 s  click .exam-sheet [data-do=next]
+  131.3 s  wait 0.55
+  131.3 s  run !!game.mem.sheets?.tasos
+  131.3 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  131.3 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  131.3 s  click .exam-sheet [data-do=next]
+  131.8 s  wait 0.55
+  131.8 s  run !!game.mem.sheets?.tasos
+  131.8 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  131.8 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  131.9 s  click .exam-sheet [data-do=next]
+  132.4 s  wait 0.55
+  132.4 s  run !!game.mem.sheets?.tasos
+  132.4 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  132.4 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  132.5 s  click .exam-sheet [data-do=next]
+  133.0 s  wait 0.55
+           ▶ Διάβασε τι θα κάνεις τώρα
+  133.0 s  run !!game.mem.sheets?.tasos
+  133.0 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  133.0 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  133.0 s  click .exam-sheet [data-do=next]
+           ▶ Γράψε την ίδια απόδειξη για αυτή την L (1 από 3)
+  133.6 s  wait 0.55
+  133.6 s  run !!game.mem.sheets?.tasos
+  133.6 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  133.6 s  shot 18-tasos-gap-1      C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\18-tasos-gap-1.png   94 objects, 21386 triangles
+  133.6 s  click .exam-sheet [data-do="piece:2"]
+  134.2 s  wait 0.55
+           ▶ Γράψε την ίδια απόδειξη για αυτή την L (2 από 3)
+  134.2 s  run !!game.mem.sheets?.tasos
+  134.2 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  134.2 s  shot 19-tasos-gap-2      C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\19-tasos-gap-2.png   94 objects, 21386 triangles
+  134.2 s  click .exam-sheet [data-do="piece:1"]
+           ▶ Γράψε την ίδια απόδειξη για αυτή την L (3 από 3)
+  134.8 s  wait 0.55
+  134.8 s  run !!game.mem.sheets?.tasos
+  134.8 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  134.8 s  click .exam-sheet [data-do="piece:2"]
+  135.3 s  wait 0.55
+           ▶ Δώσε την απάντηση για έλεγχο
+  135.3 s  run !!game.mem.sheets?.tasos
+  135.3 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  135.3 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  135.4 s  click .exam-sheet [data-do=read]
+           ▶ Περίμενε: η γιαγιά διαβάζει
+  135.9 s  wait 0.55
+  135.9 s  run !!game.mem.sheets?.tasos
+  135.9 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  135.9 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  136.0 s  key KeyE
+  136.5 s  wait 0.55
+           ▶ Διόρθωσε τη γραμμή που είναι σημειωμένη
+  136.5 s  run !!game.mem.sheets?.tasos
+  136.5 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  136.5 s  click .exam-sheet [data-do="piece:1"]
+           ▶ Δώσε την απάντηση για έλεγχο
+  137.1 s  wait 0.55
+  137.1 s  run !!game.mem.sheets?.tasos
+  137.1 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  137.1 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  137.1 s  click .exam-sheet [data-do=read]
+  137.7 s  wait 0.55
+           ▶ Περίμενε: η γιαγιά διαβάζει
+  137.7 s  run !!game.mem.sheets?.tasos
+  137.7 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  137.7 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  137.7 s  key KeyE
+           ▶ Διόρθωσε τη γραμμή που είναι σημειωμένη
+  138.3 s  wait 0.55
+  138.3 s  run !!game.mem.sheets?.tasos
+  138.3 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  138.3 s  click .exam-sheet [data-do="piece:0"]
+  138.8 s  wait 0.55
+           ▶ Δώσε την απάντηση για έλεγχο
+  138.8 s  run !!game.mem.sheets?.tasos
+  138.8 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  138.8 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  138.9 s  click .exam-sheet [data-do=read]
+           ▶ Περίμενε: η γιαγιά διαβάζει
+  139.4 s  wait 0.55
+  139.4 s  run !!game.mem.sheets?.tasos
+  139.4 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  139.4 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  139.5 s  key KeyE
+  140.0 s  wait 0.55
+           ▶ Διόρθωσε τη γραμμή που είναι σημειωμένη
+  140.0 s  run !!game.mem.sheets?.tasos
+  140.0 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  140.0 s  click .exam-sheet [data-do="piece:0"]
+           ▶ Δώσε την απάντηση για έλεγχο
+  140.6 s  wait 0.55
+  140.6 s  run !!game.mem.sheets?.tasos
+  140.6 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  140.6 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  140.6 s  click .exam-sheet [data-do=read]
+  141.2 s  wait 0.55
+           ▶ Περίμενε: η γιαγιά διαβάζει
+  141.2 s  run !!game.mem.sheets?.tasos
+  141.2 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  141.2 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  141.2 s  key KeyE
+           ▶ Διόρθωσε τη γραμμή που είναι σημειωμένη
+  141.8 s  wait 0.55
+  141.8 s  run !!game.mem.sheets?.tasos
+  141.8 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  141.8 s  click .exam-sheet [data-do="piece:1"]
+  142.3 s  wait 0.55
+           ▶ Δώσε την απάντηση για έλεγχο
+  142.3 s  run !!game.mem.sheets?.tasos
+  142.3 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  142.3 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  142.4 s  click .exam-sheet [data-do=read]
+           ▶ Περίμενε: η γιαγιά διαβάζει
+  142.9 s  wait 0.55
+  142.9 s  run !!game.mem.sheets?.tasos
+  142.9 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  142.9 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  143.0 s  key KeyE
+  143.5 s  wait 0.55
+           ▶ Διόρθωσε τη γραμμή που είναι σημειωμένη
+  143.5 s  run !!game.mem.sheets?.tasos
+  143.5 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  143.5 s  click .exam-sheet [data-do="piece:0"]
+           ▶ Δώσε την απάντηση για έλεγχο
+  144.1 s  wait 0.55
+  144.1 s  run !!game.mem.sheets?.tasos
+  144.1 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  144.1 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  144.1 s  click .exam-sheet [data-do=read]
+  144.7 s  wait 0.55
+           ▶ Περίμενε: η γιαγιά διαβάζει
+  144.7 s  run !!game.mem.sheets?.tasos
+  144.7 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  144.7 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  144.7 s  key KeyE
+  145.3 s  wait 0.55
+           ▶ Δίπλωσε το χαρτί
+  145.3 s  run !!game.mem.sheets?.tasos
+  145.3 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  145.3 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  145.3 s  click .exam-sheet [data-do=next]
+  145.8 s  wait 0.55
+  145.8 s  run !!game.mem.sheets?.tasos
+  145.8 s  run (e => e ? [e.dataset.ask ?? null, e.innerText, [...e.querySelectorAll('[data-do^="piece:"]:not([disabled])')].map(b => b.dataset.do.slice(6)), !!e.querySelec…
+  145.8 s  run ['.lines li.bad[data-do]', '[data-do=read]', '[data-do=next]'].find(q => document.querySelector('.exam-sheet ' + q)) ?? null
+  145.9 s  click .exam-sheet [data-do=next]
+  146.4 s  wait 0.55
+           * lost ["pumping-choose-word"] {"spot":"sheet-tasos"}
+           * lost ["loop-gives-xyz"] {"spot":"sheet-tasos"}
+           * lost ["pumping-choose-i"] {"spot":"sheet-tasos"}
+           [award] Θέμα 1β, η άλλη γλώσσα: Απέδειξες ότι κανένα αυτόματο δεν φτάνει.
+           * award sept-1b-no
+           [rescue] Τάσος: Ονειρεύτηκα ότι μετρούσα σακιά. Κουράστηκα και στον ύπνο μου.
+           * rescue pump
+           * won ["pumping-write-proof","exam-not-always-regular"] {"spot":"sheet-tasos","hard":2}
+           Τάσος: Το έλυσες! Τα σακιά μπήκαν όλα, πάω να ανοίξω τους μύλους.
+  146.4 s  run !!game.mem.sheets?.tasos
+  146.4 s  run !!game.mem.sheets?.tasos
+       ok  tasos: the paper is written: 27 rounds
+  146.4 s  shot 20-tasos-written    C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\20-tasos-written.png   94 objects, 21392 triangles
+           ▶ (no goal)
+  151.1 s  read
+  151.4 s  wait 0.35
+  151.4 s  run game.place.probe.talking
+       ok  «πάω να ανοίξω τους μύλους»: Σχεδόν το ίδιο έπεσε τον Σεπτέμβριο του 2019. Το κάνουμε; | Απέδειξες ότι κανένα αυτόματο δεν φτάνει. | Ονειρεύτηκα ότι μετρούσα σακιά. Κουράστηκα και στον ύπνο μου. | Το έλυσες! Τα σακιά μπήκαν όλα, πάω να ανοίξω τους μύλους.
+  153.4 s  wait 2
+  153.4 s  shot 21-mills-1          C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\21-mills-1.png   75 objects, 15588 triangles
+  155.4 s  wait 2
+           Μηχανοδηγός: Φορτώσαμε! Ανεβείτε.
+           ▶ Μπες στο τρένο για το Βουνό, στο ανοιχτό βαγόνι
+  155.4 s  shot 22-mills-2          C:\Users\alexg\AppData\Local\Temp\epi-far\place-2\.far\out\0\22-mills-2.png   72 objects, 16828 triangles
+  155.4 s  until !game.place.probe.busy, 20 after 0 s
+
+--- 19 goal lines. The shortest: 2.0 s «Μπες στο μάθημα της Κ25: η πόρτα με το φως», 2.0 s «Πήγαινε στη στάση, λίγο πιο κάτω στις γραμμές», 2.0 s «Βγάλε ένα πετραδάκι για κάθε σακί που μπαίνει (2 από 5)», 2.0 s «Βγάλε ένα πετραδάκι για κάθε σακί που μπαίνει (5 από 5)»
+       ok  no goal line is gone before it can be read
+  155.4 s  run JSON.parse(JSON.stringify(game.mem))
+{"met":true,"lena":2,"sheets":{"lena":true,"marina":true,"tasos":true},"entered":true,"signs":["ba","a ∪ b","a*","(ba)*"],"board":{"n":1,"text":"b*a*"},"tries":1,"sent":true,"red":true,"copied":true,"out":true,"atSwitch":true,"lamp":true,"atStop":true,"tasos":2,"fooled":2,"upto":3,"drafts":{"letter":{"kept":{"of":"Γιατί δεν γίνεται ΚΑΜΠΟΣ","at":1,"parts":[{"fill":{"word":0,"twice":0,"y":0,"rest":0},"tried":{"word":[2,1],"twice":[1],"y":[1],"rest":[1]},"at":null}],"wrong":[{"part":0,"id":"word","skill":"pumping-choose-word"},{"part":0,"id":"twice","skill":"pigeonhole"},{"part":0,"id":"y","skill":"loop-gives-xyz"},{"part":0,"id":"rest","skill":"pumping-choose-i"}]}},"tasos":{"kept":{"of":"Θέμα 1(β) ΣΕΠ 2019","at":1,"parts":[{"fill":{"word":0,"y":0,"times":0},"tried":{"word":[2,1],"y":[1],"times":[2,1]},"at":null}],"wrong":[{"part":0,"id":"word","skill":"pumping-choose-word"},{"part":0,"id":"y","skill":"loop-gives-xyz"},{"part":0,"id":"times","skill":"pumping-choose-i"}]}}},"letter":true,"loaded":true,"at":{"n":1,"text":"leave"}}
+
+1 FAILED. Done in 64.3 s, 1077 MB.
