@@ -25,8 +25,13 @@
                           at: where the arrow of the goal stands: null · somebody: 'despo' · a point of room.points: 'gate', 'granny.rule' · a machine that was laid: ['pile', { arrow: 0 }], with
                           what its where() takes, or its middle without it · a point { x, y, z } of the world
      says(who, mem)       what he says when nobody has anything of his own to say: never nothing
+     HOIST CARGO LADDER   the three machines on the ground: createStacker(game, settle(HOIST, room.floors.hoist), …), CARGO at room.floors.cargo, and LADDER for createMany() at room.floors.stairs.
+                          The land says where their circles lie, from west to east
+     board(step, text)    the board of the crane at the beginning of a step, as slab.set() takes it: { lines, letters }. text: what stands on it by then (mem.rules.text, a rule in every line). What he has
+                          written before stays, in his order. In the middle S → ε may be written anew, and for the two pieces every S has become an X (slab.rename shows it)
+     RIGHT[step]          that board as it should be in the end       WORD[step]   what the crane builds with it
      keepText(mem, key, text)   something the player has made as one text with a rising number       steady()   a goal line that can be read: both as in coast/play.js */
-import { GOALS as G, IDLE, PEOPLE } from './lines.js';
+import { GOALS as G, IDLE, PEOPLE, PILE } from './lines.js';
 export { keepText, steady } from '../coast/play.js';
 
 /* ---------- What is remembered ----------
@@ -42,6 +47,24 @@ export { keepText, steady } from '../coast/play.js';
    gone     he has left with the cabin          fails { 'crane pairs': 2 } how often he was wrong there       at { n, text } the last station       shown { stack: true } a book that grandma has seen
    game.shared.lit: see lit() */
 
+/* ---------- The machines on the ground, and the board of the crane ---------- */
+const stackMachine = (id, down, up, names, finals) => ({ id, face: Math.PI, alphabet: ['a', 'b'], stack: [down], start: 'q_0', finals, states: names.map((name, i) => ({ id: `q_${i}`, name, loop: 180 })), moves: [['q_0', down, '', 'q_0', down], ['q_0', up, down, 'q_1', ''], ['q_1', up, down, 'q_1', '']] });
+export const HOIST = stackMachine('hoist', 'a', 'b', PILE.circles, ['q_1']), CARGO = stackMachine('cargo', 'b', 'a', ['q_0', 'q_1'], ['q_0', 'q_1']);
+/** (a ∪ b)*a(a ∪ b)(a ∪ b), with a lantern for every way. */
+export const LADDER = { id: 'ladder', face: Math.PI, alphabet: ['a', 'b'], start: 'q0', finals: ['q3'], states: [0, 1, 2, 3].map(i => ({ id: `q${i}`, name: `q_${i}`, loop: 180 })), moves: [['q0', 'a', 'q0'], ['q0', 'b', 'q0'], ['q0', 'a', 'q1'], ['q1', 'a', 'q2'], ['q1', 'b', 'q2'], ['q2', 'a', 'q3'], ['q2', 'b', 'q3']] };
+export function settle(machine, { discs, face = machine.face, ...floor }) {
+  const at = [...discs].sort((a, b) => a[0] - b[0]);
+  return { ...machine, face, ...floor.post && { post: floor.post }, states: machine.states.map((s, i) => ({ ...s, x: at[i][0], y: at[i][1] })) };
+}
+export const RIGHT = ['S → aSb\nS → ε', 'S → aSb\nS → D\nD → dD\nD → ε', 'S → XY\nX → aXb\nX → D\nD → dD\nD → ε\nY → bYc\nY → ε'], WORD = ['aaabbb', 'aaadddbbb', 'aaadddbbbbbcc'];
+const SIGNS = [['a', 'b', 'S', 'ε'], ['a', 'b', 'd', 'S', 'D', 'ε'], ['a', 'b', 'c', 'S', 'X', 'Y', 'ε']];
+export function board(step, text = RIGHT[step - 1] ?? '') {
+  const line = (left, body = null, open = true) => ({ left, body, open }), written = text.split('\n').filter(Boolean).map(r => r.split(' → ')).map(([left, body]) => line(left, body === 'ε' ? [] : [...body], false)), X = sign => sign === 'S' ? 'X' : sign;
+  const lines = [() => [line('S'), line('S')], () => [...written.map(l => l.body.length ? l : { ...l, open: true }), line('D'), line('D')], () => [line('S'), ...written.map(l => ({ ...l, left: X(l.left), body: l.body.map(X) })), line('Y'), line('Y')]][step]();
+  return { lines, letters: SIGNS[step] };
+}
+
+/* ---------- Whose turn it is ---------- */
 export const STATIONS = ['arrive', 'pile', 'ground', 'crane', 'crossing', 'rope', 'rule', 'both', 'leave'];
 /** The two who have a paper: from when on, and at which station. */
 export const WAITS = { stavros: { after: 'crossed', station: 'crossing' }, eleftheria: { after: 'both', station: 'both' } };
@@ -51,7 +74,7 @@ export function turn(mem) {
 }
 export const STEPS = {
   arrive: [{ met: true }], pile: [{ blocked: true }, { sacks: 1 }, { sacks: 2 }, { sacks: 3 }, { fooled: true }, { cart: true }, { letter: 1 }],
-  ground: [{ letter: 2 }, { ground: 1 }, { ground: 2 }, { ground: 3 }, { ground: 4 }], crane: [{ step: 1 }, { step: 2 }, { step: 3 }], crossing: [{ crossed: true }, { sheets: { stavros: true } }],
+  ground: [{ letter: 2 }, { ground: 1 }, { ground: 2 }, { ground: 3 }, { ground: 4 }], crane: RIGHT.map((text, i) => ({ rules: { n: i + 1, text }, step: i + 1 })), crossing: [{ crossed: true }, { sheets: { stavros: true } }],
   rope: [{ mitsos: 1 }, { row: { n: 1, text: 'bbaa' } }, { ladder: true }, { mitsos: 2 }], rule: [{ stairs: { n: 1, text: '(a ∪ b)*a(a ∪ b)(a ∪ b)' } }, { lamp: true }], both: [{ row: { n: 2, text: 'bbbaaa' } }, { both: true }, { sheets: { eleftheria: true } }], leave: [{ gone: true }]
 };
 export function after(mem, piece) {
@@ -63,12 +86,12 @@ export function before(station, n = 0) {
   const i = STATIONS.indexOf(station);
   return [...STATIONS.slice(0, i).flatMap(s => STEPS[s]), ...STEPS[station].slice(0, n)].reduce(after, {});
 }
-const holds = (mem, piece) => Object.entries(piece).every(([k, v]) => typeof v === 'number' ? (mem[k] ?? 0) >= v : v.text !== undefined ? mem[k]?.text === v.text : typeof v === 'object' ? Object.keys(v).every(who => mem[k]?.[who]) : !!mem[k]);
+const holds = (mem, piece) => Object.entries(piece).every(([k, v]) => typeof v === 'number' ? (mem[k] ?? 0) >= v : v.text !== undefined ? (mem[k]?.n ?? 0) >= v.n : typeof v === 'object' ? Object.keys(v).every(who => mem[k]?.[who]) : !!mem[k]);
 export const next = mem => STEPS[turn(mem)].find(piece => !holds(mem, piece)) ?? null;
 
 /* ---------- How the place stands ---------- */
 /** What is built of the bridge after each step of the board. A capital hangs where stones are missing (room.bridge.put). */
-export const BUILT = ['aaSbb', 'aaabbb', 'aaadddbbb', 'aaadddbbbbbcc'];
+export const BUILT = ['aaSbb', ...WORD];
 export function lamps(row, works) { const [, b, a] = /^(b*)(a*)$/.exec(row) ?? [null, '', 'x']; return { balance: b.length === a.length, stairs: !!works && row.at(-3) === 'a' }; }
 export function stands(mem) {
   const { sacks = 0, step = 0, ground = 0, letter = 0 } = mem, row = mem.row?.text ?? '';

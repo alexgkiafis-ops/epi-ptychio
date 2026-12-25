@@ -47,6 +47,9 @@ export const GOALS = {
 /** With the second line one sees the cabins over the rocks, and the Tower behind them. */
 export const ARRIVE = [['driver', 'Τέρμα! Εδώ τελειώνουν οι γραμμές.'], ['granny', 'Το τελεφερίκ είναι εκεί πάνω. Με αυτό πάμε παρακάτω, για τον πύργο.']];
 
+/* ---------- The yard of the station ---------- */
+export const PILE = { circles: ['Κατεβαίνουν', 'Φορτώνονται'] };
+
 /* ---------- The cabin ---------- */
 /** ring: what E does. ride: on the way, his bridge behind them. sleep: half way, as long as the plateau is not open */
 export const LEAVING = {
