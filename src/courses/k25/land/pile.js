@@ -3,11 +3,11 @@
    sees no other either. It does what it is told, and has no opinion.
 
      const pile = createPile(game, { id: 'hoist', x, z, y: 0, face, most: 8, silent });   scene.add(pile.group), world.solids.push(...pile.solids), pile.update(dt, time)
-       face    where it looks, 0 south, π/2 east. It takes 1.5 × 1.2 m and is most × .45 m high and half a metre more      name   on its foot, 'Στοίβα' if not told
+       face    where it looks, 0 south, π/2 east. It takes 1.5 × 1.2 m and is most × .45 m high and .8 m more      name   on its foot, 'Στοίβα' if not told
      pile.push('a')            a weight comes in at the top. false: it is full       pile.pop()   the one on top goes out → its symbol, or null. It may come back while it is still in the air
      pile.set(['a', 'a'])      from the bottom to the top, at once                    pile.items   the same list      pile.top   the symbol on top, or null
      pile.blink(true | false)  its weights blink: they should not be there any more   pile.shake()  it was asked for a weight and has none
-     pile.hint(true)           all of it blinks: «κοίτα τη στοίβα»                    pile.show(false)   it is not there
+     pile.hint(true)           all of it swells and shrinks: «κοίτα τη στοίβα»        pile.show(false)   it is not there
      pile.hurry()              whatever moves is there at once                        pile.where   { x, y, z } over it, for the arrow of a goal, .topAt of its top weight
      Sounds, unless silent: 'push' when a weight has landed (a thud), 'pop' when one goes out (the same, higher), 'stuck' from the coast for shake()
    Another pile may stand in its place, of true things: the sacks of the station. createStacker(…, { pile }) moves it by nothing but push pop set items blink shake hint hurry where. What it
@@ -59,7 +59,7 @@ export function createPile(game, { id = 'pile', x = 0, y = 0, z = 0, face = 0, m
     where: S.world(0, tall + .7, 0), get topAt() { return S.world(0, seat(Math.max(0, lying.length - 1)) + H / 2, 0); },
     update(dt, time) {
       shake = Math.max(0, shake - dt * 1.8);
-      guide.rotation.z = Math.sin(shake * 24) * .035 * shake; guide.scale.setScalar(1 + (hint ? .05 * pulse(time) : 0));
+      guide.rotation.z = Math.sin(shake * 24) * .035 * shake; group.scale.setScalar(1 + (hint ? .05 * pulse(time) : 0));
       lying.forEach((o, i) => {
         const to = seat(i);
         if (o.fall !== null) { o.fall += dt * 16; o.y -= o.fall * dt; if (o.y <= to) { o.y = to; o.fall = null; noise('push'); } place(o); } else if (o.y !== to) { o.y = to; place(o); }
