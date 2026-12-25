@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setFlagsFromString } from 'node:v8';
+import { thin } from './thin.mjs';
 
 export const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -118,7 +119,8 @@ async function page(port, url, width, height, phone, before) {
   };
   const shot = async file => {
     const { data } = await send('Page.captureScreenshot', { format: file.endsWith('.jpg') ? 'jpeg' : 'png' });
-    await writeFile(file, Buffer.from(data, 'base64'));
+    const picture = Buffer.from(data, 'base64');
+    await writeFile(file, file.endsWith('.png') && process.env.STUDY_PICTURES !== 'full' ? thin(picture) : picture);   /* 256 colours, a third of the size (thin.mjs) */
   };
   const KEYS = { Space: [' ', 32], Enter: ['Enter', 13], Escape: ['Escape', 27], ArrowLeft: ['ArrowLeft', 37], ArrowUp: ['ArrowUp', 38], ArrowRight: ['ArrowRight', 39], ArrowDown: ['ArrowDown', 40],
     Tab: ['Tab', 9], Backspace: ['Backspace', 8], Delete: ['Delete', 46], ShiftLeft: ['Shift', 16], F3: ['F3', 114], F13: ['F13', 124] };
