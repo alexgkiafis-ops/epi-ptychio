@@ -212,19 +212,22 @@ export function createBuilder({ mat, at }) {
   function house(K, spec) {
     const { x0, x1, z0, z1, y = 0, h, top = h, ridge = 'x', wall: wallMat = 'brick', tint = C.brick, foot = .7, footTint = STONE, over = .55, roof: roofKind = 'tile', roofTint = '#ffffff', corners = true, band = [], hull = true, faces = 'SNEW', gables = true, f: openings = {}, from = 0 } = spec;
     const darker = tones(tint, .8)[0];
+    /* Where a wall is left out another house stands: there is no corner to go round, and nothing sticks out into the other one. Two stones in one place flicker into each other (the user, at the station). */
+    const open = side => faces.includes(side), ends = { S: 'WE', N: 'EW', E: 'SN', W: 'NS' };
     for (const side of faces) {
+      const out = [...ends[side]].map(e => open(e) ? 1 : -1);
       const f = frame(side, x0, x1, z0, z1, y), len = f.len, holes = wall(K, f, spec, len, h, openings[side] ?? [], { wallMat, tint, darker });
       /* The foot of stone stands out of the wall, and stops at every door. */
       if (foot > from) {
-        const gaps = holes.filter(o => o.h0 < foot - .05).sort((a, b) => a.u0 - b.u0); let a = -.07;
-        for (const o of [...gaps, { u0: len + .07, u1: len + .07 }]) { if (o.u0 - a > .05) K.far.add(block(...f.box(a, o.u0, from, foot, -.02, .07), { size: WALL, skip: 'y' }), mat.stone, { tint: footTint }); a = o.u1; }
+        const gaps = holes.filter(o => o.h0 < foot - .05).sort((a, b) => a.u0 - b.u0); let a = -.07 * out[0];
+        for (const o of [...gaps, { u0: len + .07 * out[1], u1: len + .07 }]) { if (o.u0 - a > .05) K.far.add(block(...f.box(a, o.u0, from, foot, -.02, .07), { size: WALL, skip: 'y' }), mat.stone, { tint: footTint }); a = o.u1; }
       }
-      for (const b of band) K.far.add(block(...f.box(-.06, len + .06, b, b + .22, -.02, .06), { size: WALL, skip: '' }), mat.stone, { tint: '#fff8ea' });
+      for (const b of band) K.far.add(block(...f.box(-.06 * out[0], len + .06 * out[1], b, b + .22, -.02, .06), { size: WALL, skip: '' }), mat.stone, { tint: '#fff8ea' });
       /* The wall under the end of the roof. */
       if (gables && ridge && top > h && (ridge === 'x' ? 'EW' : 'SN').includes(side)) K.far.add(shape(tri => tri([...f.p(0, h), 0, h / WALL], [...f.p(len, h), len / WALL, h / WALL], [...f.p(len / 2, top), len / 2 / WALL, top / WALL]), { flat: true }), mat[wallMat], { tint });
     }
     /* Stone at the corners: long and short, as masons set it. */
-    if (corners) for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) K.far.add(block(cx === x0 ? x0 - .05 : x1 - .42, cx === x0 ? x0 + .42 : x1 + .05, y + Math.max(foot, from), y + h, cz === z0 ? z0 - .05 : z1 - .42, cz === z0 ? z0 + .42 : z1 + .05, { size: WALL, skip: 'yY' }), mat.stone, { tint: '#f6ead8' });
+    if (corners) for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) if (open(cx === x0 ? 'W' : 'E') && open(cz === z0 ? 'N' : 'S')) K.far.add(block(cx === x0 ? x0 - .05 : x1 - .42, cx === x0 ? x0 + .42 : x1 + .05, y + Math.max(foot, from), y + h, cz === z0 ? z0 - .05 : z1 - .42, cz === z0 ? z0 + .42 : z1 + .05, { size: WALL, skip: 'yY' }), mat.stone, { tint: '#f6ead8' });
     if (hull) K.far.add(block(x0, x1, y + from, y + h, z0, z1, { size: 0 }), mat.none, { line: true });
     if (ridge && top > h) roof(K, { x0, x1, z0, z1, y, h, top, ridge, over, kind: roofKind, tint: roofTint });
     return { top, casts: [{ box: [x0, x1, z0, z1], h, top, ridge }] };

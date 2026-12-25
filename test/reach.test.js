@@ -25,7 +25,7 @@ for (const [region, views] of Object.entries({
   coast: [[15, 0, 180], [80, 1, 270], [6, -34, 0]]
 })) test(region + ' fits into what a weak and a strong computer can draw, and a distance that was too much leaves nothing behind', async () => {
   const name = 'k25/' + region, g = await enter(await import('../src/courses/' + name + '/index.js'), { name, mem: region === 'coast' ? { seen: true, hill: 'told' } : {} });
-  const pace = createPace({ show() {}, cost() { g.place.preview(g.game.hero); count(g); return 30; } });
+  let asked = 0; const pace = createPace({ show() {}, cost() { g.place.preview(g.game.hero); count(g); return asked++ < 2 ? 3 : 30; } });   /* the pixels are cheap, the distance is not */
   try {
     for (const [x, z, yaw] of views) {
       const seen = [];
@@ -34,7 +34,7 @@ for (const [region, views] of Object.entries({
         assert.ok(n[0] <= most && n[1] <= triangles, [region, x, z, reach, ...n].join(' '));
       }
       assert.ok(seen[1][1] >= seen[0][1], 'further is more');
-      pace.reset('sharp'); pace.look(); assert.equal(detail.reach, WEAK[0]); g.place.preview(g.game.hero); await g.run(.5);
+      asked = 0; pace.reset('auto'); pace.look(); assert.equal(detail.reach, WEAK[0]); g.place.preview(g.game.hero); await g.run(.5);
       const left = count(g); assert.ok(left[0] <= seen[0][0] + 3 && left[1] <= seen[0][1] * 1.08, 'only what lies in the four metres of play: ' + [left, seen[0]].join(' '));
     }
   } finally { detail.reach = 1; }

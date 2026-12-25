@@ -723,7 +723,7 @@ async function start() {
     }
     return best;
   }
-  const pace = Object.assign(createPace({ reach: window.studyReach, show: step => view.setLines(LINES[step]), cost, back() { settings.lines = 'auto'; settings.slow++; keep(); }, fine() { if (settings.slow) { settings.slow = 0; keep(); } } }), {
+  const pace = Object.assign(createPace({ reach: window.studyReach, show: step => view.setLines(LINES[step]), cost, heavy(step) { if (step !== 'low') show({ kind: 'note', title: 'Κολλάει η εικόνα;', text: 'Στις ρυθμίσεις έχει και πιο ελαφριά. Διάλεξε «Κανονική».' }); } }), {
     fps: 0, count: 0, span: 0,
     /** The number at the top left (F3). */
     beat(dt) {
@@ -888,7 +888,7 @@ async function start() {
   /* ---------- Go ---------- */
   const first = await rooms(FIRST);
   enter(first, spawn(first.place, null));
-  pace.reset(settings.lines, settings.picked);
+  pace.reset(settings.lines);
   const on = onward(); if (on && on.name !== FIRST) rooms.fetch(on.name);
   ui.title(on); ui.muted(settings.mute); ui.curtain(false);
   online.watch();

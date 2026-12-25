@@ -68,7 +68,7 @@ export async function run(game, secs = 4, tell = () => {}) {
     const r = await count(secs), ms = cost(game), { calls, triangles } = game.view.renderer.info.render;
     out.push({ name, ...r, ms, calls, triangles, size: `${game.view.width}×${game.view.height}` });
   }
-  game.pace.reset(game.settings.lines, game.settings.picked);
+  game.pace.reset(game.settings.lines);
   return out;
 }
 

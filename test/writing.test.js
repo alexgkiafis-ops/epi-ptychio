@@ -67,7 +67,7 @@ test('of a writing on the ground only the parts with marks are there', () => {
 /** At the original distance, a computer that needs `ms` for a normal picture and `ratio` times that for a sharp one. */
 function computer(ms, { ratio = 2, low = .6, hz = 60 } = {}) {
   const shown = [], c = { ms, now: 'normal', shown, asked: 0 }, takes = () => c.ms * { sharp: ratio, normal: 1, low }[c.now];
-  c.back = 0; c.pace = createPace({ reach: 1, show: s => { c.now = s; shown.push(s); }, cost: () => { c.asked++; return takes(); }, back: () => c.back++ });
+  c.told = 0; c.pace = createPace({ reach: 1, show: s => { c.now = s; shown.push(s); }, cost: () => { c.asked++; return takes(); }, heavy: () => c.told++ }); c.pace.reset('auto'); shown.length = 0;
   c.run = secs => { for (let t = 0; t < secs;) { const dt = Math.ceil(takes() / (1000 / hz) - 1e-9) / hz; c.pace.tick(dt); t += dt; } return c; };
   return c;
 }
@@ -116,52 +116,22 @@ test('fewer lines that do not help are taken back, and what the player chose is 
   d.pace.reset('auto'); assert.equal(d.now, 'normal');
 });
 
-/* The game begins with «Καθαρή», and nobody has chosen it yet. */
-const begun = (ms, o) => { const c = computer(ms, o); c.pace.reset('sharp', false); c.shown.length = 0; return c; };
+/* The game begins with «Καθαρή», and nobody but the player changes it. */
+const begun = (ms, o) => { const c = computer(ms, o); c.pace.reset(); c.shown.length = 0; return c; };
 
-test('the game begins with the sharp picture, also where it costs more than «Αυτόματη» would allow, and it stays', () => {
-  for (const ms of [2, 5, 8]) {
-    const c = begun(ms); c.pace.look(); c.run(60); c.pace.look();
-    assert.deepEqual([c.now, c.shown, c.back], ['sharp', [], 0], `${ms} ms for a normal one`);
+test('the best picture is what everybody begins with, and what he keeps, however slow his computer is', () => {
+  for (const ms of [2, 8, 20, 60, 400]) {
+    const c = begun(ms); c.pace.look(); c.run(120); c.pace.look();
+    assert.deepEqual([c.now, c.shown, c.asked], ['sharp', [], 0], `${ms} ms for a normal one`);
   }
+  const c = computer(60); for (const lines of ['sharp', 'normal', 'low']) { c.pace.reset(lines); c.pace.look(); c.run(60); assert.equal(c.now, lines, 'and so is what he has chosen'); }
 });
 
-test('from a weak computer the sharp picture is taken back before the curtain opens, and it ends where it always did', () => {
-  for (const [ms, end] of [[16, 'normal'], [45, 'low']]) {
-    const c = begun(ms); c.pace.look();
-    assert.deepEqual([c.now, c.back], ['normal', 1], `${ms} ms`);
-    c.run(30); c.pace.look(); c.run(10);
-    assert.deepEqual([c.now, c.back, c.shown.includes('sharp')], [end, 1, false], `${ms} ms`);
-  }
-});
-
-test('a computer that was only busy for a moment behind the curtain keeps it', () => {
-  const c = begun(4), asks = [90, 8]; let i = 0;
-  const pace = createPace({ show: s => c.shown.push(s), cost: () => asks[i++] ?? 8, back: () => c.back++ });
-  pace.reset('sharp', false); c.shown.length = 0; pace.look();
-  assert.deepEqual([pace.step, c.back, i], ['sharp', 0, 3], 'twice for the pixels, once for the distance');
-});
-
-test('where it does not run smoothly it is taken back only if fewer pixels help', () => {
-  const c = begun(12); c.pace.look(); assert.equal(c.now, 'sharp');
-  c.run(14); assert.deepEqual([c.now, c.back], ['normal', 1], '24 ms against 12');
-  const d = begun(24, { ratio: 1.02 }); d.pace.look(); d.run(14);
-  assert.deepEqual([d.now, d.back], ['sharp', 0], 'it was not the pixels');
-  const shown = d.shown.length; d.run(60); assert.equal(d.shown.length, shown, 'and it does not go up and down for ever');
-});
-
-test('a minute with it says that the computer is well, and a second in which we hold it up ourselves says nothing', () => {
-  const c = begun(4); let well = 0; const pace = createPace({ show() {}, cost: () => 8, back: () => c.back++, fine: () => well++ }); pace.reset('sharp', false);
-  const run = (secs, dt) => { for (let t = 0; t < secs; t += dt) pace.tick(dt); };
-  run(65, 1 / 60); assert.equal(well, 0); run(15, 1 / 60); assert.equal(well, 1); run(120, 1 / 60); assert.equal(well, 1, 'once');
-  /* the book is made ready: five times a fifth of a second in which nothing is drawn (warm.js) */
-  const slow = rests => { const p = createPace({ reach: 1, show() {}, cost: () => 8, back: () => c.back++ }), at = dt => p.tick(dt); p.reset('sharp', false); for (let t = 0; t < 2; t += 1 / 60) at(1 / 60); for (let k = 0; k < 5; k++) { if (rests) p.rest(1.5); at(.2); for (let t = 0; t < .4; t += 1 / 60) at(1 / 60); } for (let t = 0; t < 12; t += 1 / 60) at(1 / 60); return p.step; };
-  assert.equal(slow(true), 'sharp'); const was = c.back; slow(false); assert.equal(c.back, was + 1, 'without it the sharp picture would have been taken back');
-});
-
-test('whoever chose the sharp picture himself keeps it, however slow it is', () => {
-  const c = computer(60); c.pace.reset('sharp'); c.pace.look(); c.run(60);
-  assert.deepEqual([c.now, c.back], ['sharp', 0]);
+test('whoever has a slideshow for ten seconds hears once that there is a lighter picture, and nobody else does', () => {
+  for (const [ms, told] of [[2, 0], [8, 0], [30, 1], [90, 1], [400, 1]]) { const c = begun(ms); c.run(180); assert.equal(c.told, told, `${ms} ms`); }
+  const c = begun(30); c.run(9); c.ms = 2; c.run(3); c.ms = 30; c.run(9); assert.equal(c.told, 0, 'a computer that is busy for a moment is not a weak one');
+  /* the book is made ready: we hold it up ourselves (warm.js) */
+  const d = begun(4); for (let k = 0; k < 30; k++) { d.pace.rest(1.5); for (let i = 0; i < 4; i++) d.pace.tick(.2); } assert.equal(d.told, 0);
 });
 
 test('a drawn pixel is always a whole number of real ones, and «Καθαρή» is always sharper than «Κανονική»', () => {
