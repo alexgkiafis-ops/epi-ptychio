@@ -517,10 +517,11 @@ async function start() {
   }
   /** He takes his book out (src/book/ingame.js): the game stands still as behind the menu, but no menu comes. Where he can, he sits down with it (src/book/lap.js), and
       o says where the pages are and when they appear. → { sits, paint(canvas), skip(), up(canvas) → Promise }: paint and up take a picture of the pages for his book, skip goes to the end of
-      the way there or back, up() is the way back to his feet, and after it resume(). null: the game does not stand. */
+      the way there or back, up() is the way back to his feet, and after it resume(). null: the game does not stand.
+      Out of the pause, or the notebook that lies on it, it is the same: they go, and he takes it out where he stands («the animation should play when I select the book from the menu too»). */
   function read(o) {
-    if (state !== 'play') return null;
-    state = 'read'; progress.kept(); input.clear(); input.unlock(); audio.pause();
+    if (state === 'menu') { direct = false; ui.play(); } else if (state === 'play') { progress.kept(); input.clear(); input.unlock(); audio.pause(); } else return null;
+    state = 'read';
     const sits = !stage.holds && !trip && lap.begin({ world: here.place.world, m, eye: lens.eye, cut: calm.matches || pace.step === 'low', ...o });
     return { sits, paint: canvas => { if (sits) lap.paint(canvas); }, skip: () => lap.skip(), up: canvas => lap.up(canvas) };
   }
