@@ -516,12 +516,13 @@ async function start() {
     input.clear(); input.unlock(); ui.room(out()); ui.menu(settings); audio.pause();
   }
   /** He takes his book out (src/book/ingame.js): the game stands still as behind the menu, but no menu comes. Where he can, he sits down with it (src/book/lap.js), and
-      o says where the pages are and when they appear. → { sits, skip(), up() → Promise }: up() is the way back to his feet, and after it resume(). null: the game does not stand. */
+      o says where the pages are and when they appear. → { sits, paint(canvas), skip(), up(canvas) → Promise }: paint and up take a picture of the pages for his book, skip goes to the end of
+      the way there or back, up() is the way back to his feet, and after it resume(). null: the game does not stand. */
   function read(o) {
     if (state !== 'play') return null;
     state = 'read'; progress.kept(); input.clear(); input.unlock(); audio.pause();
     const sits = !stage.holds && !trip && lap.begin({ world: here.place.world, m, eye: lens.eye, cut: calm.matches || pace.step === 'low', ...o });
-    return { sits, skip: () => lap.skip(), up: () => lap.up() };
+    return { sits, paint: canvas => { if (sits) lap.paint(canvas); }, skip: () => lap.skip(), up: canvas => lap.up(canvas) };
   }
   function resume() {
     if (state !== 'menu' && state !== 'read') return;
@@ -830,7 +831,7 @@ async function start() {
     requestAnimationFrame(tick);
     const dt = (now - last) / 1000;
     last = now;
-    if (state === 'read') { if (!game.held && (lap.step(Math.max(0, Math.min(.1, dt))) || dirty)) { dirty = false; view.draw(here.place.scene); } return; }   /* he reads: only he moves, and then nothing, unless the window changes */
+    if (state === 'read') { if (!game.held && (lap.step(Math.max(0, Math.min(.1, dt))) || dirty)) { dirty = false; lap.draw(here.place.scene); } return; }   /* he reads: only he moves, and then nothing, unless the window changes */
     if (game.held || state === 'menu' && !dirty) return; /* a still picture costs nothing */
     if (state !== 'menu') { step(Math.max(0, Math.min(.1, dt))); pace.beat(dt); pace.tick(dt); }
     dirty = false;
@@ -847,7 +848,7 @@ async function start() {
     warp(x, z, yaw = 0, pitch, y = footing(here.place.world, x, z, m.body.r, 0, m.body.h)) { stand({ x, y, z, yaw }); if (pitch !== undefined) { cam.pitch = pitch; track(cam, here.place.world, feel(), 0, true); } ui.settle(); },
     async showSolids() { here.place.scene.add((await import('./debug.js')).outlines(here.place.world.solids)); },
     /** Advance by hand while game.held is true. */
-    step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) if (state === 'read') lap.step(dt); else step(dt); view.draw(here.place.scene); }, lap,
+    step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) if (state === 'read') lap.step(dt); else step(dt); lap.draw(here.place.scene); }, lap,
     bench: Object.assign(async secs => (await import('./bench.js')).run(game, secs), { tools: () => import('./bench.js') })
   });
   attach(game);
