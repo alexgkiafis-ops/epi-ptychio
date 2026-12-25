@@ -251,6 +251,8 @@ export function createRoom(game) {
     /* West of all this the line goes on alone, between two walls of wheat. */
     const long = (ax, az, bx, bz) => { const u = Math.hypot(bx - ax, bz - az) / 1.6; tri([ax, G, az, 0, 0], [bx, G, bz, u, 0], [bx, TOP, bz, u, 1]); tri([ax, G, az, 0, 0], [bx, TOP, bz, u, 1], [ax, TOP, az, 0, 1]); };
     long(-FAR, 2, X0, 2); long(X0, 6, -FAR, 6); long(X0, 2, X0, Z0); long(X0, EDGE.south - 2.4, X0, 6);
+    /* And the fields behind the ditch, in the north and in the east: whoever stood at its edge looked in under the wheat, on to bare ground. */
+    run(NX, i => !grows(i, 0), (a, c) => long(X0 + a * CELL, Z0, X0 + c * CELL, Z0)); run(NZ, j => !grows(NX - 1, j), (a, c) => long(X0 + NX * CELL, Z0 + a * CELL, X0 + NX * CELL, Z0 + c * CELL));
   }, { flat: true });
   b.add(tops, mat.field); b.add(stalks, mat.stalk);
   const wheat = createWheat(rows);

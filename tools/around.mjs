@@ -40,8 +40,9 @@ export async function tour(places, { ok, server, chrome }, side = 2) {
     taken    ways out that the place looks after itself, { x, z, w, d } each: its `exit` and its `passages` are known
     fine     'room', 'land' or 'rough' (reach.mjs)      from   [x, z] of more points to begin from
     gap      metres between two standpoints    yaws, pitches   where he looks from each
-    closed   a room: any sky is a hole         lens   the boxes in which the lens has to stay, [x0, x1, y0, y1, z0, z1] each        walls   false: nobody can tell its walls from its things (look.js) */
-async function around(page, ok, { what, inside = null, doors = null, taken = [], fine = 'room', from = [], gap, yaws = 12, pitches = [-.42, .1, .6], closed = false, lens = null, walls = true }) {
+    closed   a room: any sky is a hole         lens   the boxes in which the lens has to stay, [x0, x1, y0, y1, z0, z1] each        walls   false: nobody can tell its walls from its things (look.js)
+    corners  so many triangles may be in one picture, if not LIMIT: only where its time has been measured and is good      rim   [[x, y, z]…] where he can stand on the outermost rim of a wall, and it is known */
+async function around(page, ok, { what, inside = null, doors = null, taken = [], fine = 'room', from = [], gap, yaws = 12, pitches = [-.42, .1, .6], closed = false, lens = null, walls = true, corners = LIMIT.triangles, rim = [] }) {
   const began = Date.now(), show = list => { const worst = list.sort((a, b) => b.n - a.n).slice(0, 5); return list.length ? `${list.length} views. Worst (x,y,z,yaw,pitch): ` + worst.map(w => `${place(w)} (${w.n} dots, first at ${w.at}% of the picture, camera ${w.cam})`).join('; ') : ''; };
   const land = await page.run(async ({ inside, taken, fine, from, gap }) => {
     const [{ explore, spread }, layout, { floorAt }, { within }, { prepare }] = await Promise.all(['/tools/reach.mjs', '/src/world/layout.js', '/src/engine/physics.js', '/src/world/spots.js', '/tools/look.js'].map(f => import(f))), { world, exit, passages } = game.place, b = game.motor.body;
@@ -70,6 +71,7 @@ async function around(page, ok, { what, inside = null, doors = null, taken = [],
   await look(spots, turn(yaws), pitches, { closed, lens });
   if (land.endless) ok(`${what}: it ends somewhere`, false, `after ${land.reached} places one still gets further: there is no wall round it`);
   if (inside) ok(`${what}: nobody leaves it${doors ? ` but by ${doors}` : ''}`, !land.leaks.length, land.leaks.length ? `${land.leaks.length} ways out: ` + land.leaks.slice(0, 5).join('; ') : `${land.reached} places reached`);
+  land.feet = land.feet.filter(p => !rim.some(([x, y, z]) => Math.hypot(p.x - x, p.y - y, p.z - z) < .4));
   ok(`${what}: he always stands on something`, !land.feet.length, land.feet.slice(0, 6).map(p => [p.x, p.y, p.z].map(v => v.toFixed(1)).join()).join('; '));
   ok(`${what}: ${closed ? 'no holes' : 'the ground never ends'}`, !seen.hole.length, show(seen.hole) || `${spots.length} places, ${seen.views} views`);
   await save('hole', seen.hole);
@@ -83,7 +85,7 @@ async function around(page, ok, { what, inside = null, doors = null, taken = [],
   for (let i = 0; i < some.length; i += MANY) { const r = await page.run((l, y) => edge.weigh(l, y), some.slice(i, i + MANY), turn(yaws)); for (const k in most) if (r[k].n > most[k].n) most[k] = r[k]; }
   const from_ = w => `, from ${[w.x, w.y, w.z].map(v => v.toFixed(1)).join()} looking ${deg(w.yaw)}°`;
   ok(`${what}: objects in the heaviest view`, most.calls.n <= LIMIT.calls, `${most.calls.n} of ${LIMIT.calls}`);
-  ok(`${what}: triangles in the heaviest view`, most.triangles.n <= LIMIT.triangles, `${most.triangles.n} of ${LIMIT.triangles}${from_(most.triangles)}`);
+  ok(`${what}: triangles in the heaviest view`, most.triangles.n <= corners, `${most.triangles.n} of ${corners}${from_(most.triangles)}`);
   ok(`${what}: its pictures`, ...pictures(await page.run(() => edge.pictures())));
   ok.note(`${what} took ${((Date.now() - began) / 1000).toFixed(0)} s`);
 }

@@ -202,9 +202,9 @@ export default async p => {
   await p.wait(1);
   ok('exit: over the threshold into the yard, along the wall too', await get('game.name') === 'yard' && await get('Math.abs(game.hero.x - 5) < 2'));
   ok('the old desks lie in the yard as ever', await get(`game.place.world.solids.some(s => s.tag === 'desks')`));
-  /* He stands before the class without his bag: she calls after him, the picture shows her, and one E gives it to him (world/spots.js). */
-  ok('nobody goes to the class without his bag', words(await p.read()).includes('τσάντα') && !await get('!!game.mem.pack'));
-  await p.use('granny'); await p.until('game.mem.pack', 15); await p.read();
+  /* Whoever has ever been beyond the yard has his bag, and with it the book, also if he has never spoken to her (content/bag.js). That she gives it to whoever begins is played in yard.mjs. */
+  ok('whoever comes back from there has his bag, and she sends him to the class', await p.run("import('/src/content/bag.js').then(m => m.hasBag())") && /Κ25/.test((await p.state()).goal?.text ?? ''), (await p.state()).goal?.text);
+  await p.use('granny'); await p.read();
   /** In class he sits down in his own chair, and falls asleep: that is the way to where he was. */
   const asleep = async () => { await p.use('k25'); await p.wait(.8); await p.read(); await p.use('chair'); await p.wait(.5); await p.read(); await p.until('game.name === "k25/demo" && game.mode === "play"', 60).catch(() => {}); await p.wait(.5); };
   await asleep();

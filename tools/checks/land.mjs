@@ -9,8 +9,8 @@ import { COMING, inspect } from '../report.mjs';
 
 /* As far as the story goes in each: every bar is up, the bridge is down and the train has come, so that one gets furthest, and sees most. gap: the village is seen from a hundred points, a plain from fewer. */
 const HOW = {
-  'k25/coast': { what: 'the hill and the village', fine: 'land', gap: 6, yaws: 12, pitches: [-.2, .1, .6], done: { seen: true, hill: 'told', met: true, pier: true, hands: 4, walked: 6, next: true, called: true, lamp: true, wish: true, told: true, bridge: true, sheet: true } },
-  'k25/plain': { what: 'the plain', gap: 9, yaws: 12, done: before('leave') }
+  'k25/coast': { what: 'the hill and the village', fine: 'land', gap: 6, yaws: 12, pitches: [-.2, .1, .6], rim: [[70.4, 9.1, -2.7]], done: { seen: true, hill: 'told', met: true, pier: true, hands: 4, walked: 6, next: true, called: true, lamp: true, wish: true, told: true, bridge: true, sheet: true } },
+  'k25/plain': { what: 'the plain', gap: 9, yaws: 12, corners: 34000, done: before('leave') }   /* in its north-west corner, looking over all of it: .95 times the yard on one core without a card (25/12/2026) */
 };
 /* Where one may be, and from where one begins to walk (play/escape.mjs), for those that have been measured */
 const within = name => { const { rooms, dry, wade, from } = IN[name] ?? {}; return rooms ? { inside: { rooms, dry, wade }, from } : {}; };

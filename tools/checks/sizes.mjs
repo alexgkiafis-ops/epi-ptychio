@@ -102,10 +102,10 @@ const menu = async LETTER => {
   return { out, tiny: [...tiny] };
 };
 const title = () => {
-  const out = [], names = ['.logo', '.tagline', '.title .go', '.title .read', '.sound > button', '.keys', '.bar.bottom'], at = Object.fromEntries(names.map(s => [s, document.querySelector(s).getBoundingClientRect()]));
+  const out = [], names = ['.logo', '.tagline', '.title .go', '.sound > button', '.keys', '.bar.bottom'], at = Object.fromEntries(names.map(s => [s, document.querySelector(s).getBoundingClientRect()]));
   for (const s of names) { const r = at[s]; if (r.left < -.5 || r.top < -.5 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5) out.push(`${s} leaves the screen`); }
   /* What can be pressed lies on nothing else that can be. The letters of the title may touch what is under them. */
-  const press = ['.title .go', '.title .read', '.sound > button', '.bar.bottom'];
+  const press = ['.title .go', '.sound > button', '.bar.bottom'];
   press.forEach((s, i) => press.slice(i + 1).forEach(q => { const a = at[s], b = at[q]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`${s} over ${q}`); }));
   if (at['.logo'].bottom > at['.tagline'].top + 6 || at['.tagline'].bottom > at['.title .go'].top + 6) out.push('the title runs into itself');
   /* The hints at the foot, which the menu has as well: each has room for its picture and its words, inside the screen. */
