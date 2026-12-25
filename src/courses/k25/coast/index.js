@@ -274,7 +274,9 @@ export function createPlace(game) {
   function clean() { T.light(null); afresh(); view?.look(''); chip('', null); T.hint({ state: 'locked' }); buttons(); }
   /* Nothing read yet: no chip at all. */
   const chip = (w, i) => { view?.set(w, i); if (view) view.style.display = w ? '' : 'none'; };
-  function panelWalk() { show(free() ? row(view, endWord, wipe) : row(view)); buttons(); }
+  /** What the letters of a machine mean. It is written on the ground too, but on a phone on its side that line lies below the picture, and on a short one under the word. Only a finger sees it (play.css). */
+  const means = m => Object.assign(document.createElement('p'), { className: 'means', textContent: m.sign.letters });
+  function panelWalk() { show(free() ? row(view, means(TURNSTILE), endWord, wipe) : row(view, means(TURNSTILE))); buttons(); }
   function buttons() { const R = T.reading, n = R?.word?.length ?? 0; wipe.disabled = !n || R.over; endWord.disabled = !(n || R?.ready && task() === 'empty') || R.over; }
   /** What blinks: the arrow of the letter that is read now. In a word of his own nothing does. */
   function hintWalk() { const r = T.reading; T.hint(r && !r.free && r.letter ? { arrow: [r.at, r.letter] } : null); }
@@ -334,11 +336,11 @@ export function createPlace(game) {
     const f = floorNow(), s = f === B && ready() ? asked(B) : null, held = f?.held;
     if (f === L) return !held ? hidePanel() : shown === 'back' ? undefined : show(row(back), 'back');
     /* On a phone on its side the talk has to stand at the top, over nothing that he needs: the word makes way for it. */
-    if (f === B && done && !paper) { if (talking && ui.dataset.hands === 'touch' && innerHeight < 480) hidePanel(); else if (shown !== 'tape') show(row(tape), 'tape'); return; }
+    if (f === B && done && !paper) { if (talking && ui.dataset.hands === 'touch' && innerHeight < 480) hidePanel(); else if (shown !== 'tape') show(row(tape, means(TOLLS)), 'tape'); return; }
     const text = paper || acting ? null : s?.arrow ? ARROWS[s.arrow.join(' ')].asks : s?.start ? TOLL.start.asks : s?.finals ? TOLL.finals.asks : null;
     if (!text) return hidePanel();
     if (shown === `${text} ${!!held}`) return;
-    question.textContent = text; show(held ? row(question, back) : row(question), `${text} ${!!held}`);
+    question.textContent = text; show(held ? row(question, means(TOLLS), back) : row(question, means(TOLLS)), `${text} ${!!held}`);
   }
   /** A wire hums as long as it is in its socket. */
   function hums(secs = .05) {
@@ -1078,10 +1080,10 @@ export function createPlace(game) {
   ];
   spots.push(...talks.map(rested),
     { id: 'bar', ...on(P.bar), w: .4, d: 1, reach: 1.1, peck: true, verb: 'Σπρώξε', title: 'Μπάρα', when: () => !turning && !paper, do: push },
-    { id: 'slot', ...on(P.slot), w: .3, d: .3, reach: 1, peck: true, verb: 'Ρίξε κέρμα', title: 'Σχισμή', when: () => !turning && !paper, do: coin },
-    { id: 'up', ...on(P.up), w: .3, d: .3, reach: 1.2, peck: true, verb: 'Τράβα', title: 'Δυνάμωσε', when: () => !L.held && !pulling && !shining && !stays, do: () => pull('a') },
-    { id: 'down', ...on(P.down), w: .3, d: .3, reach: 1.2, peck: true, verb: 'Τράβα', title: 'Χαμήλωσε', when: () => !L.held && !pulling && !shining && !stays, do: () => pull('b') },
-    { id: 'pay', ...on(P.tollTray), w: 1.5, d: .4, reach: 1.25, peck: true, verb: 'Πλήρωσε', title: 'Σπιτάκι', when: () => !acting && tries() && h.z > LINE, do: pay },
+    { id: 'slot', ...on(P.slot), about: { x: P.slot.x, z: P.slot.z, r: .5, tall: 1.6 }, w: .3, d: .3, reach: 1, peck: true, verb: 'Ρίξε κέρμα', title: 'Σχισμή', when: () => !turning && !paper, do: coin },
+    { id: 'up', ...on(P.up), about: { x: P.up.x, z: P.up.z, r: .8, tall: 2 }, w: .3, d: .3, reach: 1.2, peck: true, verb: 'Τράβα', title: 'Δυνάμωσε', when: () => !L.held && !pulling && !shining && !stays, do: () => pull('a') },
+    { id: 'down', ...on(P.down), about: { x: P.down.x, z: P.down.z, r: .8, tall: 2 }, w: .3, d: .3, reach: 1.2, peck: true, verb: 'Τράβα', title: 'Χαμήλωσε', when: () => !L.held && !pulling && !shining && !stays, do: () => pull('b') },
+    { id: 'pay', ...on(P.tollTray), about: { ...P.tollBooth, tall: 3.4 }, w: 1.5, d: .4, reach: 1.25, peck: true, verb: 'Πλήρωσε', title: 'Σπιτάκι', when: () => !acting && tries() && h.z > LINE, do: pay },
     { id: 'under', ...on(P.tollBar), w: 3, d: .2, reach: 1.3, verb: 'Πέρνα από κάτω', title: 'Μπάρα', when: () => !raised && !paper && !B.held && (tries() ? !acting : h.z < LINE), do: duck },
     ...BOOKS.map(([id, p]) => ({ id: `book-${id}`, ...on(p), w: .4, d: .4, reach: 1.4, verb: 'Πάρε', title: 'Βιβλίο', when: () => !hasBook(game, id), do: () => { collectBook(game, id); room.book(id, false); } }))
   );
