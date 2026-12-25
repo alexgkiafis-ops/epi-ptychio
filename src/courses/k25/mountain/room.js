@@ -330,8 +330,14 @@ export function createRoom(game) {
   /* Blocks that wait for the train, beside the track. */
   pile(70.6, 4.6, 6.4, 2, 1.4, .04); pile(56.6, -9.4, 4.4, 2, 1.3, .1);
 
+  /* What waits for the train also shuts the station off from the quarry: blocks two and three high, from the wall of its yard to the rock in the north and to the edge over the bay in
+     the south. So one way out is left, through the yard (yard.js), where the wagonette stands in the opening. Barrier 'wall', as the wall itself. */
+  for (const [x, z, long, rows, turn] of [[47.6, -10.7, 5.2, 2, .05], [47.2, -16, 5, 3, -.05], [47.8, -21.4, 5, 2, .06], [47.7, 22.4, 4.6, 2, -.05], [47.3, 26.5, 3.6, 3, .06]]) pile(x, z, long, rows, 1.6, Math.PI / 2 + turn);
+  for (const [z0, z1] of [[-24, -8], [20, S - 1]]) solids.push(box(46.8, 48.4, z0, z1, 0, 3.4, { cam: false, barrier: 'wall' }));
+
   /* ---------- The road of the quarry and the narrow rails of the wagonette: from the yard of the station to our edge of the ravine, and from the far edge to the foot of the cliff ---------- */
   for (const [a, c] of [[RAVINE.x1, 40], [SHAFTS.x1 + .4, RAVINE.x0]]) { b.add(flatTop([a, c, -2.6, 2.6], .01), mat.floor, { tint: '#fff1dc', light: 'sun' }); for (const z of [-1.9, -1.35, 1.35, 1.9]) b.add(flatTop([a + .3, c - .3, z - .09, z + .09], .014), mat.floor, { tint: '#e3c4b4', light: 'sun' }); }   /* and the ruts of the carts that went before there were rails */
+  for (const z of [-1.35, 1.35]) b.add(flatTop([-45.6, -7.6, z - .14, z + .14], Y1 + .014), mat.floor, { tint: '#e3c4b4', light: 'sun' });   /* what they dragged from one lift to the other */
   for (const r of [[-46, -6, -2.2, 2.2], [STAIRS2.tops[0] + STAIRS2.n * TREAD, STAIRS.x0, STAIRS.z0 + .2, STAIRS.z1 - .2]]) b.add(flatTop(r, Y1 + .01), mat.floor, { tint: '#fff1dc', light: 'sun' });
   /* On the far bank the way of the feet leaves the rails and turns south to the stairs, along the edge: trodden pale, with a floor of cut stone before the first step. */
   b.add(shape(tri => { const v = (x, z) => [x, .01, z, x / 4, -z / 4], P = [v(3.2, 2.6), v(9.3, 2.6), v(9.3, 8.5), v(6.2, 8.5)]; tri(P[3], P[2], P[1]); tri(P[3], P[1], P[0]); }, { flat: true }), mat.floor, { tint: '#fff1dc', light: 'sun' });
@@ -382,6 +388,8 @@ export function createRoom(game) {
 
   /* ---------- Where the land ends: walls of rough blocks, a rail where one leans to look down, and pines where nobody cut ---------- */
   parapet(CLIFF1 + .6, S - 1.4, RAVINE.x0 - 1, S - 1.4, 0); parapet(RAVINE.x1 + 1, S - 1.4, E - 1, S - 1.4, 0); parapet(E - 1, N + .4, E - 1, -2, 0); parapet(E - 1, 2, E - 1, S - 1.8, 0); parapet(BENCHES[0][1] + .4, S - 1.4, CLIFF1 - .6, S - 1.4, Y1);
+  /* and nobody goes along on their outer side, where a step of ground is left before the edge */
+  for (const [x0, x1, z0, z1, y] of [[RAVINE.x1 + 1, E + 1, S - 1.7, S + 1, 0], [CLIFF1 + .6, RAVINE.x0 - 1, S - 1.7, S + 1, 0], [BENCHES[0][1] + .4, CLIFF1 - .6, S - 1.7, S + 1, Y1], [E - 1.3, E + 1, N, -2, 0], [E - 1.3, E + 1, 2, S, 0]]) solids.push(box(x0, x1, z0, z1, y, y + 3.4, hide));
   fence(CLIFF1 - .3, N, CLIFF1 - .3, -3.5, Y1); fence(CLIFF1 - .3, 3.5, CLIFF1 - .3, STAIRS.z0 - .1, Y1); fence(CLIFF1 - .3, STAIRS.z1 + .1, CLIFF1 - .3, S - 1.4, Y1);
   solids.push(box(HALL.x0 - 4, HALL.x0 - 3.7, -HALL.z, HALL.z, Y3, Y3 + 4, hide), box(E + .2, E + .5, -1.6, 1.6, 0, 3, hide));
   for (const [x, z, y, size] of [[66, -37, 5, 2], [62.5, -36.6, 5, 1.5], [36, -37.2, 9, 1.8], [8, -36.6, 8, 1.9], [4.6, -37.6, 8, 1.4], [84, -43.4, 17, 2.1], [22, -44, 13, 1.7], [-20, -37, Y1 + 6, 1.9], [-23.4, -36.4, Y1 + 6, 1.4], [-44, -43, Y1 + 17, 2],
