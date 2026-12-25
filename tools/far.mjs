@@ -43,11 +43,13 @@ function known(command) {
 const NOTE = join(tmpdir(), 'epi-ptychio-turns', 'far.json');
 async function takes(command) {
   if (!known(command)) return false;
-  try { const n = JSON.parse(readFileSync(NOTE, 'utf8')); if (Date.now() - n.at < (n.free ? 4e3 : 20e3)) return n.free; } catch { /* nobody has asked yet */ }
-  let free = false;
-  try { const { alive, jobs } = await look(); free = !!alive && jobs.length < alive.places; } catch { /* no line */ }
-  mkdirSync(dirname(NOTE), { recursive: true }); writeFileSync(NOTE, JSON.stringify({ at: Date.now(), free }));
-  return free;
+  /* Many ask at once: what one has heard holds for the others for a few seconds, and whoever hears yes has taken a place. */
+  const note = o => { mkdirSync(dirname(NOTE), { recursive: true }); writeFileSync(NOTE, JSON.stringify(o)); };
+  try { const n = JSON.parse(readFileSync(NOTE, 'utf8')); if (Date.now() - n.at < (n.there ? 5e3 : 20e3)) { if (n.free > 0) note({ ...n, free: n.free - 1 }); return n.free > 0; } } catch { /* nobody has asked yet */ }
+  let free = 0, there = false;
+  try { const { alive, jobs } = await look(); there = !!alive; free = alive ? alive.places + 1 - jobs.length : 0; } catch { /* no line */ }   /* one more than there are places: it is on its way while another one ends */
+  note({ at: Date.now(), there, free: Math.max(0, free - 1) });
+  return free > 0;
 }
 
 async function run(command) {

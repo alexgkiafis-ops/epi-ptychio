@@ -15,15 +15,15 @@ if [ "${1:-}" = "--alone" ]; then
   flock 3; flock 4; flock 5; flock 6; flock 7; flock 8; flock 9
   "$@"; exit $?
 fi
+# First the other computer, if somebody helps there and has a place (far.mjs): it costs seven seconds, and a full processor here costs more. STUDY_FAR=0: only here
 far="$(dirname "$0")/far.mjs" looks=0
 while :; do
+  if [ $((looks++ % 5)) = 0 ] && [ "${STUDY_FAR:-}" != 0 ] && [ -f "$far" ] && node "$far" takes "$@" 2>/dev/null; then
+    node "$far" run "$@"; code=$?; [ $code = 125 ] || exit $code
+  fi
   for n in $(seq "${STUDY_PLACES:-5}"); do
     exec 9>"$places/$n"
     if flock -n 9; then "$@"; exit $?; fi
   done
-  # Full here. Perhaps the other computer has a place (far.mjs). STUDY_FAR=0: only here
-  if [ $((looks++ % 5)) = 1 ] && [ "${STUDY_FAR:-}" != 0 ] && [ -f "$far" ] && node "$far" takes "$@" 2>/dev/null; then
-    node "$far" run "$@"; code=$?; [ $code = 125 ] || exit $code
-  fi
   sleep 1
 done
