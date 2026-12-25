@@ -1,0 +1,19 @@
+    2.5 s  begin                    yard, at -4.6, 1.4
+           ▶ Μίλα στη γιαγιά σου, δίπλα στα δέντρα
+    4.2 s  travel k25/coast         k25/coast, at 81.2, 1.1
+           ▶ (no goal)
+           → k25/coast
+    5.2 s  wait 1
+    5.2 s  run …
+    5.2 s  run …
+    5.2 s  run …
+    5.2 s  run …
+    5.7 s  wait 0.5
+    6.2 s  wait 0.5
+    6.7 s  wait 0.5
+           ▶ Σήκω: κουνήσου προς όποια μεριά θες
+    7.2 s  wait 0.5
+    7.2 s  run …
+k25/coast {"state":"running","time":12,"made":true,"piece":"coast","coming":null,"mood":"silence","layers":{"calm":{"want":0,"by":null,"level":0},"turnstile":{"want":0,"by":0,"level":0},"lamp":{"want":0,"by":0,"level":0},"bridge":{"want":0,"by":0,"level":0}},"beat":false}
+
+Done in 16.2 s, 833 MB.
