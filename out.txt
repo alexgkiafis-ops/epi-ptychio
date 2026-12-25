@@ -1,0 +1,130 @@
+A goat of 709 triangles: 700 is the limit.
+✔ a train is a word: bba from the north, abb from the south, and at the red light it is read from its end (2.3368ms)
+✔ it goes as something heavy goes: steam first, slowly, a long brake, and hard at the red light (9.1278ms)
+✔ the wagons take up their slack one after the other, never further than their couplings, and come to rest where they belong (14.237ms)
+✔ five drawings have clear ground: nothing solid, no wheat within three metres, and nothing between them and the lens (414.162ms)
+✔ whoever speaks stands on firm ground, in nothing, and no wheat hides him (6.8468ms)
+✔ what one sees from the village is what stands here (1.157ms)
+✔ the gate stands open as soon as the plain is on the list, and nothing else decides it (0.202ms)
+✔ one can come nowhere where the land ends (29.7134ms)
+✔ the train comes in, they get off, it goes back to the red light and on to the stop, and he sits in it all the while (1514.4127ms)
+✔ sacks come down the chute and go into the wagon one by one, and pebbles count them (468.9436ms)
+✔ few things to draw, and of each only what is in the picture (2.8414ms)
+✔ nothing is missing in any of them (4.8295ms)
+✔ they are short: what is written there is read in about a minute (0.7299ms)
+✔ July: b*a* is exactly the words without ab, and the wrong ones give ab (30.3993ms)
+✔ September 2025: one start, one final, every arrow round, and it is the language backwards (18.0716ms)
+✔ September 2019: which words belong, and what the round does to them (3.2812ms)
+✔ the drawings are the languages of their questions (11.3555ms)
+✔ whoever is past the signal without a drawing of his own finds both of them whole, and the second is the first one copied (47.6867ms)
+✖ the four arrows of the entry: each is asked for once its circle is there, and a new circle has its name from the arrow that led to it (1.8525ms)
+✔ the stations have their turn one after the other, and the train stands where it belongs (1.0366ms)
+✔ no paper holds the train: put away, or not written in time, the way goes on, and nothing before it is skipped by that (0.5277ms)
+✖ there is a goal in every state, with what is wanted and why, and short enough for a phone (0.492ms)
+✔ no line is long, and nobody talks for more than 45 words before he does something (33.4027ms)
+✖ every line that is said stands in the script (3.3415ms)
+✖ and every line of the script is said by somebody (4.4037ms)
+✖ and every goal, with what is wanted and why (1.1418ms)
+ℹ tests 26
+ℹ suites 0
+ℹ pass 21
+ℹ fail 5
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4904.1476
+
+✖ failing tests:
+
+test at test\plain.test.js:26:1
+✖ the four arrows of the entry: each is asked for once its circle is there, and a new circle has its name from the arrow that led to it (1.8525ms)
+  AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  false !== true
+  
+      at TestContext.<anonymous> (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-4/test/plain.test.js:28:306)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+
+test at test\plain.test.js:61:1
+✖ there is a goal in every state, with what is wanted and why, and short enough for a phone (0.492ms)
+  AssertionError [ERR_ASSERTION]: ["road",{},{}]
+      at TestContext.<anonymous> (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-4/test/plain.test.js:65:46)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: undefined,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\script-plain.test.js:22:1
+✖ every line that is said stands in the script (3.3415ms)
+  AssertionError [ERR_ASSERTION]: not in docs/script-plain.md: Το τρένο βγαίνει με την όπισθεν, άρα το σήμα διαβάζει abb.
+      at stands (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-4/test/script-plain.test.js:15:84)
+      at TestContext.<anonymous> (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-4/test/script-plain.test.js:24:25)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\script-plain.test.js:35:1
+✖ and every line of the script is said by somebody (4.4037ms)
+  AssertionError [ERR_ASSERTION]: nobody says it: Μα το τρένο είναι σταματημένο, έξω από τον σταθμό.
+      at TestContext.<anonymous> (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-4/test/script-plain.test.js:38:33)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async startSubtestAfterBootstrap (node:internal/test_runner/harness:296:3) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\script-plain.test.js:50:1
+✖ and every goal, with what is wanted and why (1.1418ms)
+  AssertionError [ERR_ASSERTION]: not in docs/script-plain.md: Μίλα στη Λένα, στον σταθμό
+      at stands (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-4/test/script-plain.test.js:15:84)
+      at TestContext.<anonymous> (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-4/test/script-plain.test.js:54:127)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
