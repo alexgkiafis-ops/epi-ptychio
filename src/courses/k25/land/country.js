@@ -13,6 +13,9 @@
      far.sun(k)                0 the sun stands, 1 it has gone down and it is night. By itself: 1 when lit.sun is true. For the end in the tower
      far.show(id, yes)         'train' or 'cabin', to see or to hide the far one while the real one is at the other end. Without yes: as it was at first
      far.air                   the colours of the air where the player is (airAt): follow them, and your place goes on into the far one
+     far.real(name, metres)    the region `name` is drawn itself beside this one, as far as so many metres from the eye (game/next.js, «beside»): whatever stands in for it here and is
+                               nearer than that is left out, and comes back with 0. Whatever stands in for a region says so when it is made: `of`, below
+     far.aside(yes)            this region is the one that is drawn beside another: its own sky, water and far land are not, and nothing of them is moved or asked
      options   lights: false   leaves out the two lamps for whoever walks (they are the colour of the air otherwise)
                sea: false      nothing of yours goes under the water. Otherwise the water hides what is below y 0 of the country
      It adds itself to the scene and sets scene.background. Do not set a background, a fog, a sky or far water. Shores, foam and boats are yours.
@@ -66,6 +69,8 @@ export const OFFSET = {
   'k25/ways': { x: -34, y: 0, z: -114 }   /* only for us: an empty place where the plain is, to try the passages. It builds nothing, so all of the country is there as seen from afar */
 };
 const long = name => name.includes('/') ? name : `k25/${name}`;
+/** Who has a bit of his own in what stands in for him (engine/sieve.js, userData.of): 'plain' → 2, 'coast plain' → 3. */
+export const REGIONS = ['coast', 'plain', 'mountain', 'plateau', 'tower'], whose = names => names ? names.split(' ').reduce((m, n) => m | 1 << REGIONS.indexOf(n.split('/').at(-1)), 0) : 0;
 export const known = name => !!OFFSET[long(name)];
 const offset = name => OFFSET[long(name)] ?? (() => { throw new Error(`country.js knows no region «${name}»`); })();
 const moved = (p, o, k) => ({ ...p, x: p.x + o.x * k, y: (p.y ?? 0) + o.y * k, z: p.z + o.z * k });
@@ -241,22 +246,26 @@ const FAR_GLSL = `uniform vec3 haze, warm, sunward; float airy(vec3 d, out vec3 
 
 /** Triangles with their light in their colours. */
 function heap(bake) {
-  const pos = [], col = [], uv = [];
+  const pos = [], col = [], uv = [], tags = [];
+  let tag = 0;
   const h = {
     get size() { return pos.length / 9; },
+    /** What comes from here on stands in for what those regions build themselves: whose('plain'). 0: for nobody. */
+    of(m) { tag = m; return h; },
     tri(a, b, c, tint, { light = true, grain = 0, glow = false } = {}) {
       const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n);
       if (l < 1e-9) return h;
       const k = light && !glow ? bake(n.map(v => v / l)) : [1, 1, 1], t = rgb(tint).map((v, i) => v * k[i]), up = Math.abs(n[1] / l) > .6;
       for (const p of [a, b, c]) { pos.push(...p); col.push(...t); uv.push(...(glow ? [1000.01, .01] : !grain ? [.01, .01] : up ? [p[0] / grain, p[2] / grain] : [(p[0] + p[2]) / grain, p[1] / grain])); }
+      tags.push(tag);
       return h;
     },
     quad: (a, b, c, d, tint, o) => h.tri(a, b, c, tint, o).tri(a, c, d, tint, o),
     add(parts, ...where) {
-      for (const { s, tint } of where.length ? at(parts, ...where) : parts) { const t = rgb(tint); for (let i = 0; i < s.pos.length; i += 3) { const k = bake([s.nor[i], s.nor[i + 1], s.nor[i + 2]]); pos.push(s.pos[i], s.pos[i + 1], s.pos[i + 2]); col.push(t[0] * k[0], t[1] * k[1], t[2] * k[2]); uv.push(.01, .01); } }
+      for (const { s, tint } of where.length ? at(parts, ...where) : parts) { const t = rgb(tint); for (let i = 0; i < s.pos.length; i += 3) { const k = bake([s.nor[i], s.nor[i + 1], s.nor[i + 2]]); pos.push(s.pos[i], s.pos[i + 1], s.pos[i + 2]); col.push(t[0] * k[0], t[1] * k[1], t[2] * k[2]); uv.push(.01, .01); if (i % 9 === 0) tags.push(tag); } }
       return h;
     },
-    geometry() { const g = share({ position: [pos, 3], color: [col, 3], uv: [uv, 2] }); g.computeBoundingSphere(); return g; }
+    geometry() { const g = share({ position: [pos, 3], color: [col, 3], uv: [uv, 2] }); g.computeBoundingSphere(); if (tags.some(Boolean)) g.userData.of = Uint8Array.from(tags); return g; }
   };
   return h;
 }
@@ -323,15 +332,17 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   const sunAt = () => { const a = Math.atan2(SUN.x - eye.x - off.x, eye.z + off.z - SUN.z), e = (SUN.up - night * 13) * R; return [Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)]; };
   const air = { haze: { value: new THREE.Color() }, warm: { value: new THREE.Color() }, sunward: { value: new THREE.Vector3(Math.sin(SUN.bearing * R), 0, -Math.cos(SUN.bearing * R)) }, tint: { value: new THREE.Color('#fff') } };
   const eye = new THREE.Vector3();
-  let night = 0, order = -400, late = -190, thrown = 0;
+  /* How far each region is drawn itself beside this one, metres from the eye, by its place in REGIONS: 0 where none is (far.real). What stands in for it nearer than that is not drawn. */
+  const realm = { value: new Float32Array(8) }, GONE = 'uniform float gone[8]; attribute float whose;', isReal = at => `(whose > .5 && distance(${at}, cameraPosition) < gone[int(whose - .5)])`;
+  let night = 0, order = -400, late = -190, thrown = 0, resting = false;
   const die = dice(91), rnd = () => { thrown++; return die(); };
 
   /** One thing to draw. All of them stand in the country, and the group brings them into the region. */
   /* The water first, then all that is solid; behind it the bare ground, the sky and the sun, painted only where nothing stands before them (half of the
      sky is never seen, and on a weak computer it is the dearest thing in the picture); then what shines through, and the end. at: its place in that row. */
-  function put(object, { cull = true, at = null } = {}) {
+  function put(object, { cull = true, at = null, of = 0 } = {}) {
     object.frustumCulled = false; object.matrixAutoUpdate = false; object.renderOrder = at === 'late' ? late++ : at ?? order++; object.updateMatrix(); group.add(object);
-    const c = { object, cull, on: true };
+    const c = { object, cull, on: true, of };   /* of: all of it stands in for what those regions build themselves (whose()), and it moves: what stands still says so triangle by triangle */
     chunks.push(c); object.userData.chunk = c;
     return object;
   }
@@ -346,13 +357,15 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   const dusk = { value: new THREE.Color('#fff') }, slopes = solid.clone(); Object.assign(slopes.uniforms, solid.uniforms, { tint: dusk }); slopes.name = 'far hills';
   const smooth = new Map([solid, slopes].map(m => [m, bald(m)])), dress = (shape, m) => grained(shape, off) ? m : smooth.get(m);
   /* The shapes are the same for all regions, so they are made once, and what is on the card stays there from one region to the next. own: this
-     region has it another way. The dice go on as if it had been made again, or the next thing would come out differently. */
+     region has it another way. The dice go on as if it had been made again, or the next thing would come out differently.
+     of: 'plain', 'plateau mountain': it stands in for what those regions build themselves, so it is left out where one of them is drawn beside this one (far.real). Whatever is made
+     only `if (self !== 'plain')` says of: 'plain'. Part of a mesh: p.of(whose('plain')) before it and p.of(0) after. test/beside.test.js holds the two sides of a border together. */
   const mesh = (fill, o) => {
     const key = `${o.name}${o.own ? ' ' + self : ''}`;
     let made = SHAPED.get(key);
-    if (!made) { const p = heap(bakeAt(o.region ?? 'plain')), from = thrown; fill(p); SHAPED.set(key, made = { shape: p.size ? p.geometry() : null, dice: thrown - from }); } else for (let i = 0; i < made.dice; i++) rnd();
+    if (!made) { const p = heap(bakeAt(o.region ?? 'plain')), from = thrown; p.of(whose(o.of)); fill(p); SHAPED.set(key, made = { shape: p.size ? p.geometry() : null, dice: thrown - from }); } else for (let i = 0; i < made.dice; i++) rnd();
     if (!made.shape) return null;
-    const m = o.hills ? slopes : solid, q = put(new THREE.Mesh(made.shape, o.bald && bay ? smooth.get(m) : dress(made.shape, m))); q.name = `far ${o.name}`; return q;
+    const m = o.hills ? slopes : solid, q = put(new THREE.Mesh(made.shape, o.bald && bay ? smooth.get(m) : dress(made.shape, m)), { of: whose(o.of) }); q.name = `far ${o.name}`; return q;
   };
 
   /* bald: far off on one side, though its box reaches to where one stands (the ranges go all the way round): from the bay nobody sees a pattern on it */
@@ -442,7 +455,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     const cols = [-440, -404, -366, -330, -292, -258, -222, -190, -160, -134, -104, -70, -40, -8, 24, 60, 96], rows = [-114.5, -138, -168, -205, -250, -305, -375, -460], tints = [C.field, C.field2, C.field3, C.stubble, C.field, C.field2, C.olive];
     const lean = rows.map(() => cols.map((_, i) => i && i < cols.length - 1 ? jig(16) : 0)), Y = .95, o = { grain: 6 };
     /* In the plain itself all of this is built near by, as far as BUILT in the west (plain/room.js). There it would lie under everything, and that is half of every picture painted twice. */
-    const BUILT = self === 'plain' ? -330 : Infinity, quad = (...q) => { if (q[0][0] < BUILT || q[3][0] < BUILT) p.quad(...q); return { quad }; };
+    const BUILT = -330, quad = (...q) => { const far = q[0][0] < BUILT || q[3][0] < BUILT; if (far || self !== 'plain') { p.of(far ? 0 : whose('plain')); p.quad(...q); p.of(0); } return { quad }; };
     for (let i = 0; i + 1 < cols.length; i++) {
       const a = cols[i], b = cols[i + 1], s = shore(a), t = shore(b), m = lerp(s, -105.5, .5), n = lerp(t, -105.5, .5);
       const g = x => Math.max(Y, through([[-440, 3.9], [-330, 2.2], [-250, 1.4], [-134, Y]], x)[0]);
@@ -471,13 +484,13 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   /* Higher hills behind them, far off: they close the view all the way round, and the sun stands over them. */
   mesh(p => RANGES.forEach((r, i) => range(p, r, { deep: i ? 330 : 300 })), { name: 'ranges', hills: true, bald: true });
   /* The hill of the chapel, for everybody but the coast, which builds it. */
-  if (self !== 'coast') mesh(p => { const xs = [40, 56, 67, 77, 94], zs = [-50, -26, -9, 9, 26, 50], v = (x, z) => [x, x < 60 ? 1 : Math.max(1, chapelHill(x, z)), z]; for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) { const a = v(xs[i], zs[j]), b = v(xs[i], zs[j + 1]), c = v(xs[i + 1], zs[j + 1]), d = v(xs[i + 1], zs[j]); p.tri(a, b, c, C.olive, { grain: 14 }).tri(a, c, d, C.olive, { grain: 14 }); } }, { name: 'hill', region: 'coast' });
+  if (self !== 'coast') mesh(p => { const xs = [40, 56, 67, 77, 94], zs = [-50, -26, -9, 9, 26, 50], v = (x, z) => [x, x < 60 ? 1 : Math.max(1, chapelHill(x, z)), z]; for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) { const a = v(xs[i], zs[j]), b = v(xs[i], zs[j + 1]), c = v(xs[i + 1], zs[j + 1]), d = v(xs[i + 1], zs[j]); p.tri(a, b, c, C.olive, { grain: 14 }).tri(a, c, d, C.olive, { grain: 14 }); } }, { name: 'hill', region: 'coast', of: 'coast' });
   if (self !== 'coast') mesh(p => {
     p.add([S(box(-11.5, 90, -2, .96, -46, 30, 'y'), C.road), S(box(-8, 30, -2, .96, 30, 40, 'y'), C.strand), S(box(30, 90, -2, .96, 30, 50, 'y'), C.south), S(box(-60, -11.5, -2, 1, -2.5, 2.5, 'y'), C.road), S(disc(-2, 1, 10, 10, 14, -58, 0), C.road), S(disc(-2, 1, 4, 4, 10, -70.5, 0), C.road), S(box(-68, -60, -2, 1, -2.2, 2.2, 'y'), C.road)]);
     p.add(HOUSES.map(([x0, x1, z0, z1, y]) => S(box(x0, x1, 0, y + .4, z0, z1), C.white))); fronts(p, HOUSES, { S, C, loft });
     p.add([S(box(58, 68, 0, 5, -6, 6), C.white), S(loft([[1, .5], [4, .3], [4.4, 3.4], [6.4, 3], [7.6, .6]].map(([y, r]) => [y, r, r, 14, 0]), 8), C.pine)]);
     p.add(SHAPES.chapel(), 88, 17, -4.4); p.add(SHAPES.pine(), 82, 17, 4, 0, 1.4); p.add(SHAPES.lighthouse(), -70.5, 1, 0);
-  }, { name: 'village', region: 'coast' });
+  }, { name: 'village', region: 'coast', of: 'coast' });
 
   /* The mountains. Their feet are the quarry, and in the west the plateau. */
   mesh(p => {
@@ -510,13 +523,13 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     p.add([S(box(-526, -518, 4, 20, -114.4, -105.6), C.rockDark), S(box(-527, -517, 20, 21, -115.4, -104.6, ''), C.red)]);   /* the lift with the two shafts */
     p.add([S(box(-573, -565.6, 13, 40, -113.6, -106.4), C.rockDark), S(box(-575, -564, 40, 41.4, -115.4, -104.6, ''), C.red), S(box(-575, -574, 28, 40, -111, -109), C.bronze)]);   /* the great one, which carries the cable car */
     p.add([S(box(-452, -450, 4, 13, -91, -89), C.wood), S(box(-464, -446, 12, 13, -90.6, -89.4, ''), C.wood)]);   /* the crane */
-  }, { name: 'quarry', region: 'mountain' });
+  }, { name: 'quarry', region: 'mountain', of: 'mountain' });
 
   /* The plateau: flat, and cut off by a cliff on the side of the sea and on the side of the quarry. */
   mesh(p => {
     const south = [], n = 15; for (let i = 0; i <= n; i++) south.push([lerp(-633, -768, i / n), -80 + (i % 2 ? 3 : -2) + jig(4)]);
     const rim = [[-633, -146], [-631, -122], [-635, -100], ...south, [-771, -96], [-768, -140]];
-    if (self !== 'plateau') { for (let i = 1; i + 1 < rim.length; i++) p.tri([rim[0][0], 50, rim[0][1]], [rim[i + 1][0], 50, rim[i + 1][1]], [rim[i][0], 50, rim[i][1]], C.plateau, { grain: 9 }); }
+    if (self !== 'plateau') { p.of(whose('plateau')); for (let i = 1; i + 1 < rim.length; i++) p.tri([rim[0][0], 50, rim[0][1]], [rim[i + 1][0], 50, rim[i + 1][1]], [rim[i][0], 50, rim[i][1]], C.plateau, { grain: 9 }); p.of(0); }
     /* Bands of rock, lighter at the rim. */
     rim.slice(1).forEach(([x, z], i) => { const [a, b] = rim[i], cx = -700, cz = -112, f = (u, w, k) => { const d = Math.hypot(u - cx, w - cz); return [u + (u - cx) / d * k, w + (w - cz) / d * k]; }; const lev = [[50, 0], [44, 1], [27, 4], [24, 8 + (i % 3)], [-3, 11 + (i % 2) * 3]]; for (let k = 0; k + 1 < lev.length; k++) { const [y0, o0] = lev[k], [y1, o1] = lev[k + 1], A = f(a, b, o0), B = f(x, z, o0), D = f(x, z, o1), E = f(a, b, o1); p.quad([B[0], y0, B[1]], [D[0], y1, D[1]], [E[0], y1, E[1]], [A[0], y0, A[1]], k ? k === 2 || i % 3 ? C.cliff : C.rock : C.cliffLight, { grain: 24 }); } });
   }, { name: 'plateau', region: 'plateau', own: self === 'plateau' });
@@ -524,8 +537,8 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     p.add([S(box(-719, -665, 50, 55.4, -134, -118), C.cut), S(box(-720, -664, 55.4, 56.4, -135, -117, ''), C.rockDark), ...Array.from({ length: 8 }, (_, i) => S(box(-714 + i * 6.4, -711.6 + i * 6.4, 51.4, 53.8, -118, -117.9), C.iron))]);
     p.add([S(box(-756, -754, 50, 57, -132, -113), C.towerLight), S(box(-756, -754, 50, 57, -107, -88), C.towerLight), ...[-129, -124, -119, -101, -96, -91].map(z => S(box(-756, -754, 57, 58.4, z - 1.3, z + 1.3), C.towerLight)), S(box(-757, -753, 50, 60, -115.4, -113), C.towerLight), S(box(-757, -753, 50, 60, -107, -104.6), C.towerLight), S(box(-756.6, -753.4, 57.6, 59.6, -113, -107, ''), C.bronze), S(box(-671, -667, 50, 53.6, -107, -103), C.white)]);
     p.add([S(box(-756, -641, 50, 50.08, -112, -108), C.stubble)]);
-  }, { name: 'archive', region: 'plateau' });
-  if (self !== 'plateau' && self !== 'mountain') mesh(p => p.add(SHAPES.upper(), -633, 50, -110), { name: 'upper', region: 'plateau' });
+  }, { name: 'archive', region: 'plateau', of: 'plateau' });
+  if (self !== 'plateau' && self !== 'mountain') mesh(p => p.add(SHAPES.upper(), -633, 50, -110), { name: 'upper', region: 'plateau', of: 'plateau mountain' });
 
   /* The cape. The neck, the rock with the yard, the tower. */
   if (self !== 'tower') {
@@ -536,23 +549,23 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
       for (const s of [-1, 1]) for (let i = 0; i < 5; i++) { const x = -765 - i * 9.2, w = x - 9.2, y = lerp(52, 48, i / 5), v = lerp(52, 48, (i + 1) / 5), b = 9 + (i % 2) * 3, c = 9 + ((i + 1) % 2) * 3, q = [[x, y, -110 + s * 4], [x, -3, -110 + s * b], [w, -3, -110 + s * c], [w, v, -110 + s * 4]]; if (s < 0) q.reverse(); p.quad(...q.reverse(), i & 1 ? C.cape : C.cliff, { grain: 20 }); }
       p.quad([-765, 52, -114], [-811, 48, -114], [-811, 48, -106], [-765, 52, -106], C.towerLight);
       p.add([S(box(-826, -820, 48, 53, -124, -119), C.towerLight), S(box(-824, -822, -2, .5, -96, -84), C.wood)]);
-    }, { name: 'cape', region: 'tower' });
-    const close = self === 'plateau' || self === 'mountain'; mesh(p => p.add(SHAPES.tower().filter((_, i) => close || i !== 1), -833, 48, -110), { name: close ? 'tower' : 'tower afar', region: 'tower' });   /* its stairs are thinner than a dot from the coast */
+    }, { name: 'cape', region: 'tower', of: 'tower' });
+    const close = self === 'plateau' || self === 'mountain'; mesh(p => p.add(SHAPES.tower().filter((_, i) => close || i !== 1), -833, 48, -110), { name: close ? 'tower' : 'tower afar', region: 'tower', of: 'tower' });   /* its stairs are thinner than a dot from the coast */
   }
 
   /* ---------- The plain: what stands on it ---------- */
-  mesh(p => { p.quad([-448, 4.1, -111.2], [-448, 4.1, -108.8], [-250, 1.7, -108.8], [-250, 1.7, -111.2], C.iron); p.quad([-250, 1.7, -111.2], [-250, 1.7, -108.8], [self === 'plain' ? -130 : 40, 1.12, -108.8], [self === 'plain' ? -130 : 40, 1.12, -111.2], C.iron); }, { name: 'track', own: self === 'plain' });
+  mesh(p => { p.quad([-448, 4.1, -111.2], [-448, 4.1, -108.8], [-250, 1.7, -108.8], [-250, 1.7, -111.2], C.iron); p.quad([-250, 1.7, -111.2], [-250, 1.7, -108.8], [-130, 1.12, -108.8], [-130, 1.12, -111.2], C.iron); if (self !== 'plain') p.of(whose('plain')).quad([-130, 1.12, -111.2], [-130, 1.12, -108.8], [40, 1.12, -108.8], [40, 1.12, -111.2], C.iron).of(0); }, { name: 'track', own: self === 'plain' });
   if (self !== 'plain') mesh(p => {
     p.add([S(box(-8, 20, 1, 1.2, -108.1, -103.8), C.road), S(box(4.2, 7.8, 1, 1.06, -94.8, -54), C.road)]);
     p.add(SHAPES.silo(), -114, 1, -148); for (const i of [1, 2, 3]) { const m = LANDMARKS[`mill${i}`]; p.add(SHAPES.mill(), m.x, m.y, m.z); }
     p.add([S(box(-79.6, -76.4, 1, 4.1, -102.9, -99.9), C.brick), S(box(-79.9, -76.1, 4.1, 6.6, -103.2, -99.6), '#d9c9ac'), S(box(-79.95, -76.05, 4.95, 6.2, -103.25, -99.55, 'yY'), '#4c4a78'), S(gable(-80.4, -75.6, 6.6, 8, -103.7, -99.1), C.roof), S(box(-104.4, -103.6, 1, 4, -160.4, -159.6), C.wood), S(box(-105.4, -102.6, 4, 6.4, -161.4, -158.6), C.white), S(gable(-105.8, -102.2, 6.4, 7.8, -161.8, -158.2), C.roof)]);
     for (const [x, z, n] of [[-172, -146, 3], [-296, -128, 2]]) clump(p, x, z, { n, seed: -x });   /* few, and never one alone */
     strand(kit, p); station(kit, p);
-  }, { name: 'plain', region: 'plain' });
-  if (self !== 'coast' && self !== 'plain') mesh(p => p.add([S(box(4, 8, .6, 1, -54.5, -45.5, ''), C.wood), ...[-46.3, -53.7].flatMap(z => [S(box(3.55, 3.95, 1, 8, z - .2, z + .2), C.iron), S(box(8.05, 8.45, 1, 8, z - .2, z + .2), C.iron), S(box(3.95, 8.05, 7.5, 7.9, z - .16, z + .16, ''), C.blue)])]), { name: 'bridge' });
+  }, { name: 'plain', region: 'plain', of: 'plain' });
+  if (self !== 'coast' && self !== 'plain') mesh(p => p.add([S(box(4, 8, .6, 1, -54.5, -45.5, ''), C.wood), ...[-46.3, -53.7].flatMap(z => [S(box(3.55, 3.95, 1, 8, z - .2, z + .2), C.iron), S(box(8.05, 8.45, 1, 8, z - .2, z + .2), C.iron), S(box(3.95, 8.05, 7.5, 7.9, z - .16, z + .16, ''), C.blue)])]), { name: 'bridge', of: 'coast plain' });
 
   /* ---------- Towns, woods, roads and the machines that got stuck: docs/country.md, far/*.js ---------- */
-  const places = raise({ self, heap, bake: bakeAt('plain'), put, dress: shape => dress(shape, slopes), air: { ...air, tint: dusk }, glsl: FAR_GLSL, mesh });
+  const places = raise({ self, heap, bake: bakeAt('plain'), put, dress: shape => dress(shape, slopes), air: { ...air, tint: dusk }, glsl: FAR_GLSL, mesh, gone: { realm, GONE, isReal }, whose });
 
   /* From the bay all that stands still is four things to draw, one for each material (far/thrift.js; the fields are alone in theirs): on a weak computer that is worth as much as some thousand triangles. */
   if (bay) for (const [m, name] of [[solid, 'far fields'], [slopes, 'far slopes'], [smooth.get(solid), 'far things'], [smooth.get(slopes), 'far country']]) join(chunks, o => o.material === m && !o.userData.moves, name);
@@ -560,42 +573,47 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) o.userData.sift = sieve(o, { cell: (x, z) => 12 * 2 ** Math.max(0, Math.round(Math.log2(Math.hypot(x - off.x, z - off.z) / 110))) });
 
   /* ---------- What moves ---------- */
-  const sails = self === 'plain' ? [] : [1, 2, 3].map(i => { const m = LANDMARKS[`mill${i}`], g = mesh(p => p.add(SHAPES.sails()), { name: `sails ${i}`, region: 'plain' }); g.position.set(m.x - 2.8, m.y + 7.7, m.z); g.updateMatrix(); return g; });
-  const train = mesh(p => p.add(TRAIN()), { name: 'train', region: 'plain' }), cabin = mesh(p => p.add(SHAPES.cabin()), { name: 'cabin', region: 'mountain' });
-  const puffs = mesh(p => { for (const [x, y, r] of [[0, 0, .7], [2.6, 1, 1.1], [5.8, 1.9, 1.5], [9.6, 2.5, 1.9]]) p.add([S(loft([[y - r * .8, r * .5, r * .5, x], [y, r, r, x], [y + r * .8, r * .4, r * .4, x]], 6), C.white)]); }, { name: 'smoke', region: 'plain' });
+  const sails = self === 'plain' ? [] : [1, 2, 3].map(i => { const m = LANDMARKS[`mill${i}`], g = mesh(p => p.add(SHAPES.sails()), { name: `sails ${i}`, region: 'plain', of: 'plain' }); g.position.set(m.x - 2.8, m.y + 7.7, m.z); g.updateMatrix(); return g; });
+  const train = mesh(p => p.add(TRAIN()), { name: 'train', region: 'plain', of: 'plain mountain' }), cabin = mesh(p => p.add(SHAPES.cabin()), { name: 'cabin', region: 'mountain', of: 'mountain plateau' });
+  const puffs = mesh(p => { for (const [x, y, r] of [[0, 0, .7], [2.6, 1, 1.1], [5.8, 1.9, 1.5], [9.6, 2.5, 1.9]]) p.add([S(loft([[y - r * .8, r * .5, r * .5, x], [y, r, r, x], [y + r * .8, r * .4, r * .4, x]], 6), C.white)]); }, { name: 'smoke', region: 'plain', of: 'plain mountain' });
   const usual = { train: self !== 'plain' && self !== 'mountain', cabin: self !== 'mountain' && self !== 'plateau' }, shown = { ...usual };
 
   /* ---------- Wires, poles and the rope, one dot thin ---------- */
   {
-    const pos = [], col = [], ink = rgb(C.iron).map(v => v * .8), line = (a, b) => { pos.push(...a, ...b); col.push(...ink, ...ink); }, near = { coast: [-12, 1e3, -59], plain: [-136, 70, -1e3], mountain: [-620, -436, -1e3], plateau: [-766, -628, -1e3], tower: [-1e3, -764, -1e3] }[self];
-    const own = ([x, , z]) => near && x > near[0] && x < near[1] && z > near[2] && (self !== 'plain' || z < -52);
+    const pos = [], col = [], tags = [], ink = rgb(C.iron).map(v => v * .8), line = (a, b) => { pos.push(...a, ...b); col.push(...ink, ...ink); tags.push(tag); }, NEARS = { coast: [-12, 1e3, -59], plain: [-136, 70, -1e3], mountain: [-620, -436, -1e3], plateau: [-766, -628, -1e3], tower: [-1e3, -764, -1e3] };
+    const has = (name, [x, , z]) => { const near = NEARS[name]; return !!near && x > near[0] && x < near[1] && z > near[2] && (name !== 'plain' || z < -52); }, own = q => has(self, q);
+    let tag = 0;
     POLES.forEach((q, i) => {
       if (own(q)) return;
+      tag = REGIONS.reduce((m, name, b) => has(name, q) ? m | 1 << b : m, 0);   /* another region has this pole itself, and the wires that leave it */
       const [x, y, z] = q, n = POLES[i + 1]; line([x, y, z], [x, y + 6, z]); line([x - .5, y + 5.4, z], [x + .5, y + 5.4, z]);
       if (n && !own(n)) for (const s of [5.4, 5.9]) { const mid = [(x + n[0]) / 2, (y + n[1]) / 2 + s - 1.1, (z + n[2]) / 2]; line([x, y + s, z], mid); line(mid, [n[0], n[1] + s, n[2]]); }
     });
+    tag = 0;
     if (shown.cabin) { const c = course('cable'), n = 8, p = i => { const q = c.at(c.length * i / n); return [q.x, q.y + ROPE, -110]; }; line([-570, 41, -110], p(0)); for (let i = 0; i < n; i++) line(p(i), p(i + 1)); line([-627, 28, -112], [-627, 57, -110]); line([-627, 28, -108], [-627, 57, -110]); }
     if (self !== 'tower') line([-812, 54, -106], [-827, 72, -110]);
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(.01), 2)); g.computeBoundingSphere();
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Array(pos.length / 3 * 2).fill(.01), 2)); g.computeBoundingSphere(); if (tags.some(Boolean)) g.userData.of = Uint8Array.from(tags);
     /* Further than that they are thinner than a dot, and a dot is the thinnest there is. */
     const thread = solid.clone(); Object.assign(thread.uniforms, solid.uniforms); thread.vertexShader = thread.vertexShader.replace(/}$/, 'if (distance(w.xyz, cameraPosition) > 430.) gl_Position = vec4(9., 9., 9., 1.); }');
     put(new THREE.LineSegments(g, thread), {}).name = 'far wires';
   }
 
   /* ---------- Lights: seen from as far as they burn, never smaller than two dots ---------- */
-  const LAMPS = { lighthouse: [], tolls: [], train: [], cable: [], lights: [], tower: [], sun: [] }, lamp = (g, x, y, z, r = .5, c = '#ffe9a0') => LAMPS[g].push([x, y, z, r, c]);
-  if (self !== 'coast') { lamp('lighthouse', -70.5, 15, 0, 1.6, '#fff3c0'); lamp('tolls', 9.6, 4, -44, .5); for (const [x0, , z0, z1] of HOUSES.filter((_, i) => i % 2 === 0)) lamp('sun', x0 - .2, 3, (z0 + z1) / 2, .5); lamp('sun', 84.9, 18.5, -3.6, .4); }
-  if (self !== 'plain') { lamp('train', 6, 4.4, -98.8, .6); lamp('train', -4, 5.2, -104.4, .5); lamp('train', 16, 5.2, -104.4, .5); lamp('train', -78, 6.6, -98.8, .4); }
-  if (self !== 'mountain') for (const [x, y, z] of [[-517, 21.6, -105], [-517, 21.6, -115], [-564, 42, -105], [-564, 42, -115], [-590, 32, -100], [-590, 32, -120], [-446, 8, -106]]) lamp('cable', x, y, z, .7, '#ffd98a');
-  if (self !== 'plateau') { lamp('cable', -627, 55.6, -105, .7, '#ffd98a'); lamp('cable', -627, 55.6, -115, .7, '#ffd98a'); for (let i = 0; i < 10; i++) lamp('lights', -677 - i * 8, 54.4, -113, .7); for (let i = 0; i < 5; i++) lamp('lights', -714 + i * 12, 52.6, -117.6, .6); lamp('lights', -637, 53, -92, .6); lamp('lights', -655, 53, -84, .6); lamp('lights', -755, 61, -114, .7); lamp('lights', -755, 61, -106, .7); }
-  if (self !== 'tower') { for (let i = 0; i < 5; i++) lamp('lights', -772 - i * 9, 56 - i * .8, -113, .6); lamp('tower', -823.6, 73.4, -101.7, 2.4, '#ffd24a'); lamp('sun', -826, 62, -106, .6); }
+  const LAMPS = { lighthouse: [], tolls: [], train: [], cable: [], lights: [], tower: [], sun: [] }, lamp = (g, x, y, z, r = .5, c = '#ffe9a0') => LAMPS[g].push([x, y, z, r, c, owner]);
+  let owner = 0;   /* whose lamps these are: 1 + its place in REGIONS. It has them itself, so they go where it is drawn beside this one */
+  const lampsOf = (name, fill) => { if (self !== name) { owner = 1 + REGIONS.indexOf(name); fill(); owner = 0; } };
+  lampsOf('coast', () => { lamp('lighthouse', -70.5, 15, 0, 1.6, '#fff3c0'); lamp('tolls', 9.6, 4, -44, .5); for (const [x0, , z0, z1] of HOUSES.filter((_, i) => i % 2 === 0)) lamp('sun', x0 - .2, 3, (z0 + z1) / 2, .5); lamp('sun', 84.9, 18.5, -3.6, .4); });
+  lampsOf('plain', () => { lamp('train', 6, 4.4, -98.8, .6); lamp('train', -4, 5.2, -104.4, .5); lamp('train', 16, 5.2, -104.4, .5); lamp('train', -78, 6.6, -98.8, .4); });
+  lampsOf('mountain', () => { for (const [x, y, z] of [[-517, 21.6, -105], [-517, 21.6, -115], [-564, 42, -105], [-564, 42, -115], [-590, 32, -100], [-590, 32, -120], [-446, 8, -106]]) lamp('cable', x, y, z, .7, '#ffd98a'); });
+  lampsOf('plateau', () => { lamp('cable', -627, 55.6, -105, .7, '#ffd98a'); lamp('cable', -627, 55.6, -115, .7, '#ffd98a'); for (let i = 0; i < 10; i++) lamp('lights', -677 - i * 8, 54.4, -113, .7); for (let i = 0; i < 5; i++) lamp('lights', -714 + i * 12, 52.6, -117.6, .6); lamp('lights', -637, 53, -92, .6); lamp('lights', -655, 53, -84, .6); lamp('lights', -755, 61, -114, .7); lamp('lights', -755, 61, -106, .7); });
+  lampsOf('tower', () => { for (let i = 0; i < 5; i++) lamp('lights', -772 - i * 9, 56 - i * .8, -113, .6); lamp('tower', -823.6, 73.4, -101.7, 2.4, '#ffd24a'); lamp('sun', -826, 62, -106, .6); });
   const names = Object.keys(LAMPS), burn = { value: names.map(() => 0) };
   {
-    const pos = [], col = [], more = []; names.forEach((n, i) => { for (const [x, y, z, r, c] of LAMPS[n]) { pos.push(x, y, z); col.push(...rgb(c)); more.push(r, i); } });
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('more', new THREE.Float32BufferAttribute(more, 2));
+    const pos = [], col = [], more = [], of = []; names.forEach((n, i) => { for (const [x, y, z, r, c, o] of LAMPS[n]) { pos.push(x, y, z); col.push(...rgb(c)); more.push(r, i); of.push(o); } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('more', new THREE.Float32BufferAttribute(more, 2)); g.setAttribute('whose', new THREE.Float32BufferAttribute(of, 1));
     const points = new THREE.Points(g, new THREE.ShaderMaterial({
-      vertexColors: true, depthWrite: false, blending: THREE.CustomBlending, uniforms: { burn, lines: { value: 360 } },
-      vertexShader: `uniform float burn[${names.length}], lines; attribute vec2 more; varying vec3 c; void main() { float on = burn[int(more.y + .5)]; c = color; vec4 p = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); p.z = p.w - .83; gl_Position = on > .02 ? p : vec4(9., 9., 9., 1.); gl_PointSize = max(lines / 90., more.x * lines * 2.6 / p.w) * on; }`,
+      vertexColors: true, depthWrite: false, blending: THREE.CustomBlending, uniforms: { burn, lines: { value: 360 }, gone: realm },
+      vertexShader: `uniform float burn[${names.length}], lines; attribute vec2 more; varying vec3 c; ${GONE} void main() { float on = burn[int(more.y + .5)]; c = color; vec4 w = modelMatrix * vec4(position, 1.), p = projectionMatrix * viewMatrix * w; p.z = p.w - .83; gl_Position = on > .02 && !${isReal('w.xyz')} ? p : vec4(9., 9., 9., 1.); gl_PointSize = max(lines / 90., more.x * lines * 2.6 / p.w) * on; }`,
       fragmentShader: 'varying vec3 c; void main() { float d = length(gl_PointCoord - .5) * 2.; gl_FragColor = vec4(c, d < .5 ? 1. : d < 1. ? .3 : 0.); }'
     }));
     put(points, { cull: false, at: 'late' }).name = 'far lights';
@@ -605,7 +623,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   const beam = self === 'coast' ? null : (() => {
     const g = new THREE.BufferGeometry(), L = 130, pos = [], a = []; for (const s of [1, -1]) for (const [y, z] of [[0, 1], [1, 0]]) { pos.push(0, -y, -z, s * L, -y * 3.2, -z * 3.2, s * L, y * 3.2, z * 3.2, 0, -y, -z, s * L, y * 3.2, z * 3.2, 0, y, z); a.push(1, 0, 0, 1, 0, 1); }
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(a, 1));
-    const m = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute float k; varying float v; void main() { v = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = gl_Position.w - .8; }', fragmentShader: 'varying float v; void main() { gl_FragColor = vec4(1., .93, .68, v * .26); }' })), { cull: false, at: 'late' });
+    const m = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: 'attribute float k; varying float v; void main() { v = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_Position.z = gl_Position.w - .8; }', fragmentShader: 'varying float v; void main() { gl_FragColor = vec4(1., .93, .68, v * .26); }' })), { cull: false, at: 'late', of: whose('coast') });
     m.name = 'far beam'; m.position.set(-70.5, 15, 0); return m;
   })();
 
@@ -625,7 +643,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   /* ---------- Every frame ---------- */
   const lampLight = lights ? new THREE.DirectionalLight('#fff', .5 * Math.PI) : null, ambient = lights ? new THREE.AmbientLight('#fff', .62 * Math.PI) : null;
   if (lights) { lampLight.position.set(...sunAt()); scene.add(ambient, lampLight); }
-  scene.background = new THREE.Color(); scene.add(group);
+  const behind = scene.background = new THREE.Color(); scene.add(group);   /* the colour behind everything. Drawn beside another region (aside) the scene has none, and this one waits */
   const lens = scene.userData.eye = createEye(() => (scene.userData.blocks ?? []).map(([a, b, c, d, top]) => [a + off.x, b + off.x, c + off.z, d + off.z, top + off.y]));   /* the region says what hides what is behind it, in its own metres: scene.userData.blocks = [[x0, x1, z0, z1, top]…] */
   const seen = new THREE.Frustum(), both = new THREE.Matrix4(), ball = new THREE.Sphere(), last = { x: 1e9, z: 1e9, night: -1 }, far = { air: null };
   /** The colours, where the eye is. They change slowly, so not in every frame. */
@@ -633,7 +651,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     if (Math.abs(x - last.x) + Math.abs(z - last.z) < 1.5 && Math.abs(night - last.night) < .004) return;
     Object.assign(last, { x, z, night });
     const a = far.air = airAt(x, z, night), set = (c, v) => c.setRGB(v[0], v[1], v[2]);
-    set(air.haze.value, a.haze); set(air.warm.value, a.warm); set(seaLook.sea.value, a.sea); set(seaLook.crest.value, a.crest); set(seaLook.gold.value, a.gold); set(seaLook.land.value, a.land); set(seaLook.mirror.value, a.sea.map((v, i) => lerp(a.sky[5][i], v, .42))); set(scene.background, bare ? a.land.map((v, i) => lerp(v * lerp(1, [.3, .34, .62][i], night), lerp(a.haze[i], a.warm[i], .5), .16)) : a.sky[0]);
+    set(air.haze.value, a.haze); set(air.warm.value, a.warm); set(seaLook.sea.value, a.sea); set(seaLook.crest.value, a.crest); set(seaLook.gold.value, a.gold); set(seaLook.land.value, a.land); set(seaLook.mirror.value, a.sea.map((v, i) => lerp(a.sky[5][i], v, .42))); set(behind, bare ? a.land.map((v, i) => lerp(v * lerp(1, [.3, .34, .62][i], night), lerp(a.haze[i], a.warm[i], .5), .16)) : a.sky[0]);
     air.tint.value.setRGB(lerp(1, .3, night), lerp(1, .34, night), lerp(1, .62, night));
     { const { lit: l, shade: d } = NUM.coast, t = [0, 1, 2].map(i => Math.min(1.05, (a.lit[i] / l[i] + a.shade[i] / d[i]) / 2)); dusk.value.setRGB(...t.map((v, i) => v * (night ? lerp(1, [.34, .4, .68][i], night) : 1))); }
     const deep = a.land.map((v, i) => lerp(v, a.haze[i], .9));
@@ -647,10 +665,13 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     eye.setFromMatrixPosition(camera.matrixWorld); seaLook.eye.value.set(eye.x + off.x, 0, eye.z + off.z);
     breathe(eye.x + off.x, eye.z + off.z);
     lens.look(camera, off);
+    if (resting) return;   /* the lamps and the eye are still asked for by what is drawn of this region: the rest is not there */
     seen.setFromProjectionMatrix(both.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     for (const c of chunks) {
       const o = c.object;
       if (o.userData.surface) o.matrixWorld.makeTranslation(eye.x, -off.y, eye.z); else o.matrixWorld.multiplyMatrices(away, o.matrix);
+      /* What moves and stands in for something that is drawn itself now: the real one is there, as far as this */
+      if (c.of && c.on && !o.userData.sift) { const e = o.matrixWorld.elements, r = o.geometry.boundingSphere?.radius ?? 0, d = Math.hypot(e[12] - eye.x, e[13] - eye.y, e[14] - eye.z) + r; let away_ = false; for (let b = 0, m = c.of; m; b++, m >>= 1) if (m & 1 && realm.value[b] > d) away_ = true; if (away_) { o.visible = false; continue; } }
       if (!c.cull) { o.visible = c.on; continue; }
       /* The four sides and what lies behind the eye: how far something is does not count here. What stands is asked for its box, which is flat as the land is; what has moved for its ball. */
       const e = o.matrix.elements, still = e[12] === 0 && e[13] === 0 && e[14] === 0 && e[0] === 1, g = o.geometry; if (still && !g.boundingBox) g.computeBoundingBox();
@@ -669,9 +690,12 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     /* All that is made in a heap() has colours of its own: the land and what stands on it. The sky, the water and the bare ground under everything (it ends 9000 m away) have none. */
     ridge(p, o) { const e = toCountry(here, p); return ridge(chunks.filter(c => c.on && c.object.isMesh && c.object.geometry.attributes.color).map(({ object: { geometry: g, matrix } }) => ({ geometry: { attributes: g.attributes, index: { array: whole(g) }, boundingSphere: g.boundingSphere }, matrix })), e, { floor: -e.y / 9000, ...o }); },
     sun(k) { asked = k; night = clamp(k ?? 0); return far; },
+    real(name, metres = 0) { const b = REGIONS.indexOf(name.split('/').at(-1)); if (b >= 0 && b !== REGIONS.indexOf(self)) { realm.value[b] = metres; lens.clear(b, metres); } return far; },
+    aside(yes) { resting = !!yes; group.visible = !resting; return far; },
     show(id, yes) { shown[id] = yes ?? usual[id]; return far; },
     tick(time) {
       const l = says() ?? {}; if (asked === null) night = l.sun ? 1 : 0;
+      if (resting) return;
       const b = Math.floor(time * 3); if (b !== beat) { beat = b; seaLook.drift.value.set((b % 16) / 128, ((b * 3) % 32) / 256); }
       names.forEach((n, i) => { const on = n === 'sun' ? night : l[n] ? 1 : 0; burn.value[i] = on * (n === 'lighthouse' ? .7 + .8 * Math.max(0, Math.cos(time * .55 * 2)) ** 6 : 1); });
       sails.forEach((g, i) => { if (l.mills) { g.rotation.x = time * .7 + i * 1.3; g.updateMatrix(); } });
@@ -686,6 +710,6 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     }
   });
   far.tick(0); breathe(off.x, off.z);
-  scene.userData.country = far;
+  scene.userData.country = far; scene.userData.real = far.real; scene.userData.aside = far.aside;   /* what game/next.js asks a scene for («beside») */
   return far;
 }

@@ -427,7 +427,7 @@ export function createPlace(game) {
   const AT = () => { const at = standing(mem), train = { x: room.train.STANDS[at] - 5.2, y: at === 'platform' || at === 'stop' ? 1.2 : 1, z: 8.2, yaw: Math.PI }; return { road: mem.met ? { x: 31, y: 1.2, z: 8.4, yaw: -E } : null, entry: { x: 16.8, y: 1, z: -9, yaw: -E }, wire: mem.sent ? train : (mem.lena ?? 0) > 1 ? { ...P.telegraph, z: P.telegraph.z + 2.4 } : { x: 16.8, y: 1, z: -9.4, yaw: 0 },
     exit: mem.red ? { x: 22.4, y: 1, z: 18.6, yaw: -E } : train, switch: mem.atSwitch ? { x: -51, y: 1, z: 20.4, yaw: -E } : train, silo: mem.atStop ? { x: -75.4, y: 1, z: 13, yaw: -E } : { x: -60, y: 1, z: 8.4, yaw: -E }, leave: train }[id]; };
   return {
-    scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' }, passages: room.exit ? [{ ...room.exit, to: 'k25/coast' }] : [],
+    scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' }, passages: room.exit ? [{ ...room.exit, to: 'k25/coast', twice: room.twice }] : [],   /* twice: what is the village's and stands here too, until the village itself is drawn beside the plain (docs/engine.md, «Περάσματα») */
     spawn(from) { const p = from === 'k25/coast' ? null : AT(); return p ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, look: p.yaw } : room.spawn; },
     start(from, how) {
       seamless = !!how?.seamless; line.length = 0; talking = away = false; doing = paper = speaker = shown = framed = hung = last = null; exam.on = false; bench.on = bench.blows = null; bench.leaves = false; left = UNLOAD; walks.clear(); card.clear();

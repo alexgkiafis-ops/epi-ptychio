@@ -4,7 +4,7 @@
      bald(material)             the same material without the pattern: what had one is as much darker as the pattern is on the average.
                                 The air is mixed in at the corners, so nothing is left to do for a dot
      join(chunks, is, name)     things of one material that stand still become one, in the place of the first. is(object): does it belong to them? What of it one sees
-                                is for engine/sieve.js: nothing has to be kept apart because it lies on another side
+                                is for engine/sieve.js: nothing has to be kept apart because it lies on another side, nor because it stands in for a region (userData.of goes along)
      FROM, eyes(self)           where the eye can be in each region, and the eight corners of that: what turns its back to all of it is not even built (south.js) */
 import * as THREE from 'three';
 
@@ -35,6 +35,8 @@ export function join(chunks, is, name) {
     for (const { object: { geometry: q } } of all) { for (const i of q.index.array) index.push(i + from); from += q.attributes.position.count; }
     for (const [n, a] of Object.entries(first.object.geometry.attributes)) { const out = new Float32Array(from * a.itemSize); let at = 0; for (const c of all) { const { array } = c.object.geometry.attributes[n]; out.set(array, at); at += array.length; } g.setAttribute(n, new THREE.BufferAttribute(out, a.itemSize)); }
     g.setIndex(from < 65536 ? new THREE.BufferAttribute(Uint16Array.from(index), 1) : new THREE.BufferAttribute(Uint32Array.from(index), 1)); g.computeBoundingSphere(); KEPT.set(key, g);
+    /* and whose stand-in each triangle is (userData.of, engine/sieve.js) */
+    if (all.some(c => c.object.geometry.userData.of)) g.userData.of = Uint8Array.from(all.flatMap(({ object: { geometry: q } }) => [...(q.userData.of ?? new Uint8Array(q.index.count / 3))]));
   }
   first.object.geometry = KEPT.get(key); first.object.name = name;
   for (const c of all.slice(1)) { c.object.removeFromParent(); chunks.splice(chunks.indexOf(c), 1); }

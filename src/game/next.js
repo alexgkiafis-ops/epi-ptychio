@@ -9,7 +9,30 @@
                                first look at it costs no more than any other
      cool(scene, …others)      given back: the memory of the card that only this scene uses. Nothing is lost. The scene can be drawn again
                                at any time, it only has to be sent again
-   }                    breathe() → Promise: kept when a new frame has begun */
+   }                    breathe() → Promise: kept when a new frame has begun
+
+   BESIDE: near a passage the next place is drawn too, itself and not what stands in for it, so that the step over the line changes nothing one sees.
+   createBeside({ renderer, room, keep, sharp, fault }) → {       room(name) → the room, if it is built and on the card, else null. keep(name): it is in use. sharp(): 'sharp' | 'normal' | 'low'
+     enter(room)               he is in this room now, and nothing is beside it yet
+     over(old, room)           he has stepped from `old` into `room`: what was here is beside him now, all of it. (After a ride: nothing is.)
+     step(dt, time, who, camera, quiet)   once a frame, when the place has had its update and the camera stands: who is beside, how much of it, and its life
+     whole(name)               all of that place is in the picture already: now the step over shows nothing            blind(passage)   it is not to be shown at all
+     now                       { room, p, k, reach } or null, for tools and tests
+   }
+   How it goes. From SEE metres before a passage (fewer where the picture is not sharp: a weak computer) the place behind it comes into the picture, and WHOLE metres before the
+   line all of it is there: part(). It comes from near to far, dot by dot: reach() is how many metres from the eye it is drawn, and the BAND before that it thins out
+   in the squares of this game (the veil: a depth that is written over the whole picture before the neighbour is drawn, so no material of his has to know). Whatever changes at once (the
+   place has just come, the way has just opened) takes SWEEP seconds all the same. Behind the line it goes the other way.
+   The neighbour is drawn after everything of this place that is not see-through and before what is, with the same camera, moved by shift(), into the same depth. It lives: its
+   alive(dt, time, who) and its people get their frame, with him and the camera where they are in its own metres. It does not tell its story: no update(), no goal, no label, no sound.
+
+   WHAT A PLACE SAYS, all of it optional
+     passages: [{ …, open, see, twice }]   open(): can he really walk over now? Until then the neighbour is made ready and not shown (a bridge that is still up). see: metres, instead of SEE.
+                               twice: [Object3D…] what this place has built of the neighbour for whoever looks from afar. It goes where the real one has come, and is never drawn while this place itself is the neighbour.
+                               Build it a finger behind or below the real thing, so that the real one covers it as it comes
+     scene.userData.real(name, metres)   the place `name` is drawn itself as far as so many metres from the eye: leave out what stands in for it there. 0: it is gone (land/country.js: far.real)
+     scene.userData.aside(yes)           this scene is drawn beside another one now: without its own sky and far land (far.aside)
+     Nobody is in two places: somebody of the neighbour with the name of somebody who is here is not drawn (Γιαγιά, who comes along: game/walks.js) */
 import * as THREE from 'three';
 
 const NOWHERE = { x: 0, y: 0, z: 0 };
@@ -92,4 +115,91 @@ export function createStove({ renderer, camera, breathe, now = () => performance
       for (const kind of ['geometries', 'materials', 'textures']) for (const x of mine[kind]) if (!used.some(u => u[kind].has(x))) x.dispose();
     }
   };
+}
+
+/* ---------- Beside: the next place, itself, near a passage ---------- */
+/* SEE: from so many metres before the passage. WHOLE: from here on all of it, and it has to be more than the two strips of a border lie apart. SWEEP: seconds from nothing to all.
+   BAND: the part of its reach over which it thins out. */
+export const SEE = { sharp: 46, normal: 30, low: 22 }, WHOLE = 6, SWEEP = 1.6, BAND = .3;
+/** How much of the neighbour is there, 0 to 1, for somebody s metres from the passage. */
+export const part = (s, see) => Math.max(0, Math.min(1, (see - s) / Math.max(.01, see - WHOLE)));
+/** So many metres from the eye it is drawn then. away: from the eye to the passage. far: how far the lens sees. Infinity: everything. */
+export const reach = (k, away, far) => k >= 1 ? Infinity : k <= 0 ? 0 : away + far * 1.3 * k * k;
+
+/** A depth over the whole picture, `reach` metres from the eye and nearer by up to BAND of that from dot to dot: what is drawn after it comes through where it is nearer. */
+function createVeil() {
+  const scene = new THREE.Scene(), g = new THREE.BufferGeometry(), front = { value: new THREE.Vector4() }, lens = { value: new THREE.Vector2() };
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3));
+  const mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
+    uniforms: { front, lens }, colorWrite: false,
+    vertexShader: 'uniform vec4 front; uniform vec2 lens; varying vec2 ray; flat varying vec4 f; void main() { ray = position.xy * lens; f = front; gl_Position = vec4(position.xy, 0., 1.); }',
+    /* the squares of fades() in engine/batch.js. f: reach, band, and the two numbers that make a depth of a distance */
+    fragmentShader: 'varying vec2 ray; flat varying vec4 f; void main() { vec2 q = mod(floor(gl_FragCoord.xy), 4.), a = mod(q, 2.), b = floor(q * .5); float t = (mod(2. * a.x + 3. * a.y, 4.) * 4. + mod(2. * b.x + 3. * b.y, 4.) + .5) / 16.; gl_FragDepth = clamp(f.z + f.w / (f.x * (1. - f.y * t) * inversesqrt(1. + dot(ray, ray))), 0., 1.); }'
+  }));
+  mesh.frustumCulled = false; scene.add(mesh); scene.matrixWorldAutoUpdate = false;
+  return (renderer, camera, metres) => { const p = camera.projectionMatrix.elements; front.value.set(metres, BAND, .5 - .5 * p[10], .5 * p[14]); lens.value.set(1 / p[0], 1 / p[5]); renderer.render(scene, camera); };
+}
+
+export function createBeside({ renderer, room, keep = () => {}, sharp = () => 'sharp', fault = e => console.error(e) }) {
+  /* Something that is drawn last of all that is solid in the place he is in: after it comes the neighbour (three.js draws what is see-through later still). */
+  const hook = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(9), 3)), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, depthTest: false }));
+  hook.frustumCulled = false; hook.matrixAutoUpdate = false; hook.renderOrder = 1e9; hook.name = 'beside';
+  const eye = new THREE.PerspectiveCamera(), veil = createVeil(), hidden = [], balls = new WeakMap(), box = new THREE.Box3();
+  eye.matrixWorldAutoUpdate = false; eye.matrixAutoUpdate = false;
+  let here = null, now = null, drawing = false, told = null;
+  const hide = o => { if (o.visible) { o.visible = false; hidden.push(o); } };
+  /** Everything is as if nobody were beside: what was put away is back. */
+  function mend() { for (const o of hidden.splice(0)) o.visible = true; if (told) { told.scene.userData.real?.(told.name, 0); told = null; } }
+  const ball = o => { let b = balls.get(o); if (!b) { o.updateWorldMatrix(true, true); balls.set(o, b = box.setFromObject(o).getBoundingSphere(new THREE.Sphere())); } return b; };
+
+  function draw(r, camera) {
+    const scene = now.room.place.scene, d = shift(here.place.scene, scene), sky = scene.background, clear = r.autoClear, count = r.info.autoReset, e = eye.matrixWorld.elements;
+    eye.projectionMatrix.copy(camera.projectionMatrix); eye.projectionMatrixInverse.copy(camera.projectionMatrixInverse); eye.matrixWorld.copy(camera.matrixWorld); e[12] += d.x; e[13] += d.y; e[14] += d.z;
+    eye.matrixWorldInverse.copy(eye.matrixWorld).invert(); eye.position.set(e[12], e[13], e[14]); eye.quaternion.copy(camera.quaternion); eye.rotation.copy(camera.rotation);
+    eye.near = camera.near; eye.far = camera.far; eye.fov = camera.fov; eye.aspect = camera.aspect; eye.zoom = camera.zoom;
+    drawing = true; r.autoClear = false; r.info.autoReset = false; scene.background = null; scene.userData.aside?.(true);
+    try { if (now.reach * (1 - BAND) < camera.far) veil(r, eye, now.reach); r.render(scene, eye); } catch (x) { fault(x); }
+    finally { scene.userData.aside?.(false); scene.background = sky; r.autoClear = clear; r.info.autoReset = count; drawing = false; }
+  }
+  hook.onAfterRender = (r, scene, camera) => { if (now && now.k > 0 && !drawing && scene === here?.place.scene) draw(r, camera); };
+
+  const blind = p => !!p.open && !p.open();
+  const b = {
+    get now() { return now; }, get on() { return !!now && now.k > 0; },
+    enter(room_) { mend(); here = room_; now = null; room_.place.scene.add(hook); },
+    over(old, room_) { mend(); now = now?.room === room_ && now.k >= 1 ? { room: old, p: null, k: 1, reach: Infinity } : null; here = room_; room_.place.scene.add(hook); },
+    whole: name => !!now && now.room.name === name && now.k >= 1, blind,
+    step(dt, time, who, camera, quiet = false) {
+      mend();
+      let best = null;
+      if (!quiet) for (const p of here.place.passages ?? []) {
+        if (p.when && !p.when() || blind(p)) continue;
+        const there = room(p.to), want = there ? part(gap(p, who.x, who.z), p.see ?? SEE[sharp()] ?? SEE.normal) : 0;
+        if (there && (there === now?.room || want > 0) && (!best || want > best.want)) best = { there, p, want };
+      }
+      if (now && best && best.there !== now.room) best = null;   /* first the one that is there goes */
+      if (!now && best) now = { room: best.there, p: best.p, k: 0, reach: 0 };
+      if (!now) return;
+      if (best) now.p = best.p;
+      const to = best ? best.want : 0, by = dt / SWEEP;
+      now.k = to > now.k ? Math.min(to, now.k + by) : Math.max(to, now.k - by);
+      if (now.k <= 0) { now = null; return; }
+      const there = now.room, d = shift(here.place.scene, there.place.scene), e = camera.position;
+      keep(there.name);
+      now.reach = reach(now.k, now.p ? gap(now.p, e.x, e.z) : 0, camera.far);
+      const full = now.reach * (1 - BAND);
+      /* what stands in for it goes where it is itself: the far land of this place, and what this place has built of it */
+      if (here.place.scene.userData.real) { here.place.scene.userData.real(there.name, full); told = { scene: here.place.scene, name: there.name }; }
+      for (const o of now.p?.twice ?? []) { const s = ball(o); if (Math.hypot(s.center.x - e.x, s.center.y - e.y, s.center.z - e.z) + s.radius < full) hide(o); }
+      for (const p of there.place.passages ?? []) if (p.to === here.name) for (const o of p.twice ?? []) hide(o);
+      /* nobody is in two places */
+      for (const a of there.actors) if (a.name && a.model?.root && here.actors.some(o => o.name === a.name)) hide(a.model.root);
+      /* its life, with him and the lens where they are over there */
+      const w = { ...who, x: who.x + d.x, y: who.y + d.y, z: who.z + d.z };
+      e.x += d.x; e.y += d.y; e.z += d.z; camera.updateMatrixWorld();
+      try { there.place.alive?.(dt, time, w); for (let i = there.actors.length; i--;) there.actors[i]?.update(dt, time, w); } catch (x) { fault(x); }
+      finally { e.x -= d.x; e.y -= d.y; e.z -= d.z; camera.updateMatrixWorld(); }
+    }
+  };
+  return b;
 }

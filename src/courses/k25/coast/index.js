@@ -989,7 +989,8 @@ export function createPlace(game) {
     if (count++ % 30 === 0 || !inks.some(o => o.isSkinnedMesh)) { inks = []; scene.traverse(o => { if (o.isMesh && o.material.isShaderMaterial && o.material.fragmentShader.includes('away < ')) inks.push(o); }); }
     const c = camera.position, z = camera.zoom;   /* z: through the telescope a thing is that many times nearer */
     for (const o of inks) {
-      if (o.isSkinnedMesh) { const m = o.matrixWorld.elements; const d = Math.hypot(m[12] - c.x, m[14] - c.z); o.visible = d < (FAR + 4) * z; for (const b of o.parent.children) if (b !== o && b.isSkinnedMesh) b.visible = d < 76 * z; continue; }
+      if (o.isSkinnedMesh) { let top = o; while (top.parent) top = top.parent; if (top !== scene) continue;   /* he has gone over into the next place, and this one is still drawn beside it */
+        const m = o.matrixWorld.elements; const d = Math.hypot(m[12] - c.x, m[14] - c.z); o.visible = d < (FAR + 4) * z; for (const b of o.parent.children) if (b !== o && b.isSkinnedMesh) b.visible = d < 76 * z; continue; }
       if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       ball.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); o.visible = ball.distanceToPoint(c) < FAR * z;
     }
@@ -1130,7 +1131,7 @@ export function createPlace(game) {
   return {
     scene, world, spots, lightAt: (x, z) => room.lightAt(x, z) - (wet.much && near(h, { x, z }, .1) ? wet.much : 0), mood: 'silence',   /* wet, he is darker */
     sounds: new URL('./sounds.js', import.meta.url),
-    leave: { to: 'k25' }, passages: room.passages.map(p => ({ ...p, when: () => !!(mem.told || mem.bridge) })),   /* nobody gets there before the tolls work, and to build it takes a weak computer a quarter of a minute: it begins while he lays their arrows */
+    leave: { to: 'k25' }, passages: room.passages.map(p => ({ ...p, when: () => !!(mem.told || mem.bridge), open: () => !!mem.bridge })),   /* open: only over a bridge that is down the plain itself is drawn from here (docs/engine.md, «Περάσματα») */   /* nobody gets there before the tolls work, and to build it takes a weak computer a quarter of a minute: it begins while he lays their arrows */
     spawn(from, how) {
       if (restarted) { const p = STATIONS[restarted]; restarted = null; return p ?? room.spawn; }
       return first(how) ? room.spawn : STATIONS[mem.at?.text] ?? (mem.sheet ? STATIONS.tolls : room.spawn);
