@@ -76,7 +76,7 @@ const ORDERS = [
 
   { id: 'coast-3', region: 'coast', who: 'harbour', kind: 'build', step: 'circles', letters: BOATS, asks: 'Όλα καλά στο λιμάνι;', asked: null,
     has: w => { let n = 0; for (const c of w) { n += c === 'a' ? 1 : -1; if (n < 0 || n > 2) return false; } return true; },
-    signs: 'L = {w ∈ {a,b}* | σε κάθε πρόθεμα της w τα a είναι όσα τα b, ή ένα ή δύο περισσότερα}',
+    signs: 'L = {w ∈ {a,b}* | σε κάθε αρχικό τμήμα της w τα a είναι όσα τα b, ή ένα ή δύο περισσότερα}',
     says: ['Κόλλησε ο μετρητής μου. Για τις ξένες βάρκες έχω δύο θέσεις.'],
     wish: ['Θέλω ΟΧΙ αν βρεθούν τρεις μέσα, ή αν βγει βάρκα που δεν μπήκε.'],
     yes: ['', 'a', 'aab', 'aaba'], no: ['b', 'aaa', 'abb'], answer: PORT,
