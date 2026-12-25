@@ -31,14 +31,10 @@ test('what the player has chosen himself stays', async () => {
   const t = await s.again(); assert.deepEqual([t.settings.lines, t.settings.picked], ['auto', true]);
 });
 
-test('a computer that was busy for a moment gets the sharp picture again at the next start, and only one from which it was taken back three times in a row stays with «Αυτόματη»', async () => {
-  /* What main.js does: back() and fine() of the pace. */
-  const main = readFileSync(new URL('../src/main.js', import.meta.url), 'utf8'); assert.match(main, /back\(\) \{ settings\.lines = 'auto'; settings\.slow\+\+; keep\(\); \}, fine\(\) \{ if \(settings\.slow\) \{ settings\.slow = 0; keep\(\); \} \}/);
-  const back = s => { s.settings.lines = 'auto'; s.settings.slow++; };
-  let s = await start({ lines: 'auto', picked: false }); assert.deepEqual([s.settings.lines, s.settings.slow], ['sharp', 0], 'also whoever lost it before this was so');
-  for (const lines of ['sharp', 'sharp', 'auto', 'auto']) { back(s); s = await s.again(); assert.deepEqual([s.settings.lines, s.settings.picked], [lines, false]); }
-  s = await start({ lines: 'auto', picked: false, slow: 2 }); s.settings.slow = 0; back(s); s = await s.again(); assert.equal(s.settings.lines, 'sharp', 'a good minute in between, and it begins to count again');
-  for (const slow of [-4, 'x', null, NaN]) assert.equal((await start({ lines: 'auto', picked: false, slow })).settings.lines, 'sharp');
+test('nobody but the player takes the best picture away, and whoever had lost it has it again', async () => {
+  for (const kept of [{ lines: 'auto', picked: false }, { lines: 'auto', picked: false, slow: 3 }, { lines: 'normal', picked: false }, { lines: 'low', picked: false, slow: 9 }]) assert.equal((await start(kept)).settings.lines, 'sharp', JSON.stringify(kept));
+  for (const file of ['main.js', 'engine/pace.js', 'bench.js']) assert.doesNotMatch(readFileSync(new URL('../src/' + file, import.meta.url), 'utf8'), /settings\.lines\s*=[^=]/, file);
+  const s = await start(); s.settings.lines = 'normal'; s.settings.picked = true; assert.deepEqual([(await s.again()).settings.lines], ['normal'], 'what he has chosen stays');
 });
 
 test('what makes no sense is left out', async () => {

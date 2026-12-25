@@ -103,7 +103,7 @@ export async function room(id) {
   const game = { shared: { lit: {} }, actor: o => ({ ...o, place() {}, aboard() {}, pose() {}, seat() {}, look() {} }), hero: { x: 40, z: 60 }, writing: o => ({ ...o, mesh: new T.Group(), show() {}, draw() {}, set() {}, remove() {} }) };
   if (id === 'yard') return (await import('../src/world/yard.js')).createYard();
   if (id === 'class') return (await import('../src/courses/k25/class/index.js')).createPlace();
-  const r = (await import('../src/courses/k25/' + id + '/room.js')).createRoom(game);
+  const r = await (await import('../src/courses/k25/' + id + '/room.js')).createRoom(game);
   if (id === 'coast') { r.bridge(1); r.gate(true); r.tollBar(true); r.turnstile({ solid: false }); }
   return r;
 }
