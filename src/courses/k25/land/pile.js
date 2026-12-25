@@ -3,12 +3,15 @@
 
      const pile = createPile(game, { id: 'hoist', x, z, y: 0, face, most: 8, silent });   scene.add(pile.group), world.solids.push(...pile.solids), pile.update(dt, time)
        face    where it looks, 0 south, π/2 east. It takes .8 × .8 m and is most × .45 m high and a little more      name   on its foot, 'Στοίβα' if not told
-     pile.push('a')            a weight comes in at the top. false: it is full       pile.pop()   the one on top goes out → its symbol, or null
+     pile.push('a')            a weight comes in at the top. false: it is full       pile.pop()   the one on top goes out → its symbol, or null. It may come back while it is still in the air
      pile.set(['a', 'a'])      from the bottom to the top, at once                    pile.items   the same list      pile.top   the symbol on top, or null
      pile.blink(true | false)  its weights blink: they should not be there any more   pile.shake()  it was asked for a weight and has none
      pile.hint(true)           the whole guide blinks: «κοίτα τη στοίβα»              pile.show(false)   it is not there
      pile.hurry()              whatever moves is there at once                        pile.where   { x, y, z } over it, for the arrow of a goal, .topAt of its top weight
-     Sounds, unless silent: 'push' and 'pop' (docs/places/mountain.md, 4: a thud, and the same higher), 'stuck' from the coast for shake() */
+     Sounds, unless silent: 'push' and 'pop' (a thud, and the same higher), 'stuck' from the coast for shake()
+   Another pile may stand in its place, of true things: the sacks of the station. createStacker(…, { pile }) moves it by nothing but push pop set items blink shake hint hurry where. What it
+   has to keep: items is right as soon as push(), pop() or set() is over, also while the thing is still on its way, and push() gives false only if there is no room. push(symbol, { back })
+   and pop({ back }): back is true when a letter is taken back, and then the thing goes to where it had come from, a sack onto the train and not into the wagonette */
 import { C, THREE, bar, ease, moving, pulse, sheet, stand, thing } from './tools.js';
 
 const H = .45, W = .6, FOOT = .32, HALF = .4;   /* a weight, how wide it is, the foot of the guide, half of its side */
@@ -43,7 +46,12 @@ export function createPile(game, { id = 'pile', x = 0, y = 0, z = 0, face = 0, m
   const pile = {
     group, solids: [S.solid(0, 0, .96, .96, tall)],
     get items() { return lying.map(o => o.sign); }, get top() { return lying.at(-1)?.sign ?? null; }, get full() { return lying.length >= most; },
-    push(sign) { if (lying.length >= most) { pile.shake(); return false; } const o = weight(sign); o.y = Math.max(seat(lying.length), tall + .1); o.fall = 0; lying.push(o); place(o); noise('push', { delay: .16 }); return true; },
+    push(sign) {
+      if (lying.length >= most) { pile.shake(); return false; }
+      const o = leaving.at(-1)?.sign === sign ? leaving.pop() : Object.assign(weight(sign), { y: Math.max(tall + .1, (lying.at(-1)?.y ?? 0) + H) });   /* above one that is still falling */
+      o.k = 1; o.fall = 0; lying.push(o); place(o); noise('push', { delay: .16 });
+      return true;
+    },
     pop() { const o = lying.pop(); if (!o) { pile.shake(); return null; } leaving.push(o); noise('pop'); return o.sign; },
     set(list) { for (const o of [...lying.splice(0), ...leaving.splice(0)]) away(o); for (const s of [...list].slice(0, most)) { const o = weight(s); o.y = seat(lying.length); o.fall = null; lying.push(o); place(o); } return pile; },
     blink(yes = true) { blink = !!yes; return pile; }, hint(yes = true) { hint = !!yes; return pile; }, shake() { shake = 1; noise('stuck'); return pile; },
