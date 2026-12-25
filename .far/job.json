@@ -1,0 +1,1 @@
+{"command":["node","tools/play.mjs","tools/play/mountain.mjs",".far/out/0","--way=strays","--from=rule","--limit=700"],"back":1,"limit":760}

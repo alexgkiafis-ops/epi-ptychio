@@ -266,7 +266,8 @@ export function createPlace(game) {
   function rides({ id: by, on: goes }) {
     away = goes ? by : null;
     if (by === 'train') room.train?.put?.(goes ? 'away' : 'stop'); else room.rope?.away?.(goes);
-    if (goes) { besides(); hops('granny', lap, { sits: 'knit', now: true }); } else hops('granny', beside()).then(() => { post = null; });
+    if (goes) { besides(); hops('granny', lap, { sits: 'knit', now: true }); return; }
+    seamless = false; hops('granny', beside()).then(() => { post = null; });
   }
   /** On his left, as wide as the bench of the train. In the cabin he may turn round, and she stays on her side of it. */
   function besides() { const { seat, seat2 } = room.rope ?? {}, cabin = away === 'cable' && seat2, yaw = cabin ? seat2.yaw : h.yaw; Object.assign(lap, { x: h.x + (cabin ? seat2.x - seat.x : Math.cos(yaw) * 1.06), y: h.y, z: h.z + (cabin ? seat2.z - seat.z : -Math.sin(yaw) * 1.06), yaw }); }
@@ -275,11 +276,11 @@ export function createPlace(game) {
   const ctx = { game, mem, shared, room, P, WHO, hero: h, lines: L, views: VIEWS, keep, did, tell, ask, act, film, exam, lay, things, on, near, wrong, panel, button, row, word, busy, talking: () => talking, sides, sit, ring, rise, bench, sits: () => bench.on, hops, dress, walks, pause };
   /** Off the train: where one goes from here. */
   const arrive = {
-    goal: now => GOAL.arrive(mem, now),
+    goal: now => GOAL.arrive(mem, now), people: () => ({ driver: away || seamless ? GREETS : arrive.at ??= { x: h.x - 2.9, y: h.y, z: h.z + .5, yaw: E } }),   /* he comes to where they have got off */
     update(dt, time, who, mine) {
-      if (!mine || arrive.on || away || !near(granny, h, 6)) return;
+      if (!mine || arrive.on || away || !near(granny, h, 6) || !near(WHO.driver, h, 4.5)) return;
       arrive.on = true; tell(null, L.ARRIVE, { shows: [null, VIEWS.cable] }).then(() => { arrive.on = false; did('met'); });
-    }, load() { arrive.on = false; }
+    }, load() { arrive.on = false; arrive.at = null; }
   };
   /** On the first terrace, once: from up here one sees the bridge and the station together. */
   function looksDown() {
@@ -320,13 +321,13 @@ export function createPlace(game) {
   function lights() { for (const k of Object.keys(lit(mem))) if (!shared.lit?.[k]) { shared.lit = { ...shared.lit, [k]: true }; keep(); } }
 
   /* ---------- Who stands where ---------- */
-  /* on: he sits on something, y is its top: the stone of the crane, which moves, the bench on the deck, the stairs. GREETS: where the driver is when he gets off the train */
+  /* on: he sits on something, y is its top: the stone of the crane, which moves, the bench on the deck, the stairs. GREETS: where the driver waits for the train */
   const STONE = { on: 'sit' }, HOME = { mitsos: P.mitsos, eleftheria: { ...P.bench, y: P.bench.y + .47, on: 'sit' } }, GREETS = { x: P.arrive.x - 2.9, y: P.arrive.y, z: P.arrive.z + .7, yaw: E }, STEP = { on: 'sit', x: 7.3, y: .62, z: P.stavros.step.z, yaw: E, foot: { x: 8.8, y: 0, z: P.stavros.step.z, yaw: E } };
   /** Where everybody is when no station says anything else. */
   const homes = () => {
     const { ground = 0, step = 0 } = mem, { granny: hers, despo = {}, stavros = {}, driver = {} } = P;
     return {
-      granny: { pile: mem.blocked ? hers.pile : hers.gate, ground: mem.letter ? hers.ground : hers.ravine, crane: step === 1 && !mem.gap ? hers.ravine : hers.board, crossing: mem.crossed ? hers.far : null, rope: mem.mitsos ? hers.deck : null, rule: hers.rule, both: hers.deck, leave: hers.ladder }[id] ?? 'beside', driver: !mem.met ? GREETS : mem.letter ? driver.platform : mem.blocked ? driver.pile : driver.gate, despo: !mem.letter ? despo.ravine : ground < 4 ? despo.ground : mem.crossed ? despo.far : despo.board,
+      granny: { pile: mem.blocked ? hers.pile : hers.gate, ground: mem.letter ? hers.ground : hers.ravine, crane: step === 1 && !mem.gap ? hers.ravine : hers.board, crossing: mem.crossed ? hers.far : null, rope: mem.mitsos ? hers.deck : null, rule: hers.rule, both: hers.deck, leave: hers.ladder }[id] ?? 'beside', driver: mem.letter ? driver.platform : mem.blocked ? driver.pile : driver.gate, despo: !mem.letter ? despo.ravine : ground < 4 ? despo.ground : mem.crossed ? despo.far : despo.board,
       stavros: !step ? STONE : step < 3 ? stavros.bank : STEP, ...HOME
     };
   };
@@ -394,7 +395,7 @@ export function createPlace(game) {
   /* He gets in at the ladder. Whoever does so while Ελευθερία still has a paper for him goes without it. */
   if (P.ladder) spots.push(rested({ id: 'cabin', get x() { return P.ladder.x; }, get z() { return P.ladder.z; }, y: P.ladder.y, w: .8, d: .8, reach: 1.4, verb: 'Ανέβα', title: 'Σκάλα', do() { waitsNot('eleftheria'); const { board } = S[turn(mem)]; if (board) board(); else shuts('cabin'); } }));
   /* And back to the plain, once its train has nothing left to unload. */
-  if (room.train) spots.push(rested({ id: 'train', get x() { return room.train.door().x; }, get z() { return room.train.door().z; }, w: 1.4, d: .6, reach: 1.9, verb: 'Ανέβα', title: 'Τρένο', do() { if (mem.cart) ride('train', { vehicle: room.train.coaches(), start: 'train' }); else tell('driver', says('driver', mem)); } }));
+  if (room.train) spots.push(rested({ id: 'train', get x() { return room.train.door().x; }, get z() { return room.train.door().z; }, w: 1.4, d: .6, reach: 1.9, verb: 'Ανέβα', title: 'Τρένο', do() { if (mem.cart) ride('train', { vehicle: room.train.coaches?.(), start: 'train' }); else tell('driver', says('driver', mem)); } }));
   const BOOKS = { stack: ['stack', P.bookStack], grammars: ['grammars', P.bookGrammars], classes: ['which', P.bookWhich] };   /* of ui/books.js → its name in the room, and where it lies */
   for (const [b, [there, p]] of Object.entries(BOOKS)) if (p) spots.push(quietly({ id: `book-${b}`, x: p.x, y: p.y, z: p.z, w: .4, d: .4, reach: 1.5, verb: 'Πάρε', title: 'Βιβλίο', when: () => !hasBook(game, b), do() { collectBook(game, b); room.book(there, false); } }));
 
