@@ -4,13 +4,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { AWARDS, BLOCK, COLS, DOING, HEADING, HONOURS, LAID, LAST, MINE, PILLOW, QUESTION, ROOM, ROWS, SAVED, SEATS, boardSays, chair, lit, present, spot, trying, warmth } from '../src/courses/k25/class/seats.js';
+import { AWARDS, BLOCK, COLS, DOING, HEADING, HONOURS, LAID, LAST, MINE, PILLOW, QUESTION, ROOM, ROWS, SAVED, SEATS, boardSays, chair, dreams, lit, present, spot, trying, warmth } from '../src/courses/k25/class/seats.js';
 import { END, LECTURE, TEXT, WANTS } from '../src/courses/k25/class/lines.js';
 import { plan } from '../src/courses/k25/class/plan.js';
 import { TOLLS } from '../src/courses/k25/coast/play.js';
 import { D, DOOR, DROWSY, EXIT, PORTRAIT, PROF, W, entry, heed } from '../src/courses/k25/class/room.js';
 import { JUNE } from '../src/courses/k25/class/seats.js';
-import { COURSES } from '../src/game/places.js';
+import { COURSES, OPEN } from '../src/game/places.js';
 import { BARRIERS, GRANNY } from '../src/content/talk.js';
 
 const CAST = readFileSync(new URL('../src/people/cast.js', import.meta.url), 'utf8');
@@ -230,7 +230,7 @@ test('whoever sits turns to the one who speaks to it, and the camera goes round 
 });
 
 test('who can be saved and what can be earned is written once, here', () => {
-  assert.equal(COURSES.k25.saved, SAVED); assert.equal(COURSES.k25.awards, HONOURS);
+  assert.deepEqual(COURSES.k25.saved, OPEN.includes('k25/plain') ? dreams(['k25/plain']) : SAVED); assert.equal(COURSES.k25.awards, HONOURS); assert.notEqual(dreams(['k25/plain']).loop.line, SAVED.loop.line);
   assert.deepEqual(Object.keys(SAVED), SEATS.map(s => s.id)); assert.deepEqual(Object.keys(HONOURS), AWARDS.map(a => a.id));
   assert.equal(COURSES.k25.seats, SEATS.length);
 });

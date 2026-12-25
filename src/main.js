@@ -327,7 +327,7 @@ async function start() {
   let shows = null;   /* { who, yaw, speed }: the camera is on its way to where the face of whoever talks is seen */
   let his = false;   /* the player has turned the camera or taken a step since this one began to talk: the camera is his */
   let shown = null, spoke = -Infinity;   /* whom the camera has turned to already, and when anybody last had a line on the screen */
-  const AFAR = 9;   /* metres: who talks from further away is hard to find, and whoever wrote the place hears of it */
+  const AFAR = 9;   /* metres: who talks from further away is hard to find, unless the picture shows him, and whoever wrote the place hears of it */
   const afar = new Set();
   /** A line has begun. If the pigeon, the edge of the picture, a box on it or anything that stands there hides who says it, the camera
       goes gently round to the shoulder that leaves his face free (aside, shot.js), and to where he stands if he is further away than a
@@ -361,6 +361,8 @@ async function start() {
     cam.yaw += by; cam.idle = 0;
     if (Math.abs(d - by) < .004 && !down) shows = null;
   }
+  /** Is it in the picture as it is now? */
+  function pictured({ x, y = 1, z }) { const m = view.camera.matrixWorldInverse.elements, q = view.camera.projectionMatrix.elements, at = i => m[i] * x + m[i + 4] * (y + .8) + m[i + 8] * z + m[i + 12], deep = -at(2); return deep > 0 && Math.abs(at(0)) * q[0] < deep && Math.abs(at(1)) * q[5] < deep; }
   /** The top of his head, for the mark of who talks (src/ui/voice.js). */
   const crown = who => o => { if (who.at) { o.x = who.at.x; o.y = who.at.y + .3; o.z = who.at.z; } else { o.x = who.x; o.y = (who.y ?? 0) + (who.tall ?? 1.7) + .25; o.z = who.z; } return o; };
   function speak(line, who) {
@@ -372,7 +374,7 @@ async function start() {
     spoke = Infinity;
     if (import.meta.env.DEV && placed && !stage.rushing) {
       const p = placed.at ?? placed, d = Math.hypot(p.x - hero.x, p.z - hero.z), id = `${here.name} ${line.who}`;
-      if (d > AFAR && !afar.has(id)) { afar.add(id); console.warn(`${line.who} talks in ${here.name} from ${d.toFixed(0)} m away («${line.text.slice(0, 40)}»). Beyond ${AFAR} m nobody knows who it is or where: bring him to the player, or the player to him (docs/engine.md, «Όποιος μιλάει φαίνεται»)`); }
+      if (d > AFAR && !(fixed?.at && Math.hypot(p.x - fixed.at.x, p.z - fixed.at.z) < AFAR) && !(cam.frame && pictured(p)) && !afar.has(id)) { afar.add(id); console.warn(`${line.who} talks in ${here.name} from ${d.toFixed(0)} m away («${line.text.slice(0, 40)}»). Beyond ${AFAR} m nobody knows who it is or where: bring him to the player, or the player to him (docs/engine.md, «Όποιος μιλάει φαίνεται»)`); }
     }
     lines++; since = { x: hero.x, z: hero.z, until: game.time + 3 + line.text.length * .09 };
     ui.quiet(!!taken && Object.hasOwn(taken, 'KeyQ') || ui.keyed('KeyQ'));

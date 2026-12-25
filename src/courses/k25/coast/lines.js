@@ -178,6 +178,13 @@ export const SHEET = {
   end: 'Αυτό θα το μάθουμε μετά. Για σήμερα φτάνει, ώρα να ξυπνήσεις.', light: 'Αυτό θα το μάθουμε μετά. Πάμε τώρα στον φάρο, οι βάρκες περιμένουν.', over: 'Για σήμερα φτάνει. Ώρα να ξυπνήσεις.'
 };
 
+/** Once the road goes on behind the bridge (one line in src/game/places.js), as docs/script-plain.md has it («Από το χωριό στον Κάμπο»). sheet: in place of its `end`. back: in place of `over`, and whenever
+    she is spoken to from then on */
+export const OVER = {
+  sheet: 'Αυτό θα το μάθουμε στον σταθμό. Πάμε, κατέβηκε η γέφυρα.', back: 'Η γέφυρα είναι κάτω. Πάμε απέναντι, στον σταθμό.',
+  goal: { text: 'Πέρνα τη γέφυρα μαζί με τη γιαγιά', want: 'Θέλουμε να φτάσουμε στον πύργο, στην άλλη άκρη του κόλπου.', why: 'Απέναντι είναι ο σταθμός, και στον πύργο πάμε με το τρένο.' }
+};
+
 /* ---------- Whoever talks to grandma again hears what is to be done now, once more and in other words ---------- */
 export const IDLE = {
   /* back: he stands beyond the bar. She never says it to somebody beside her */

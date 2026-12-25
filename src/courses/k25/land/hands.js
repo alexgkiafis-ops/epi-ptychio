@@ -1,7 +1,7 @@
 /* What the hands and the feet do to an automaton on the ground (floor.js): which arrows lie there, which end is held, how far a word is walked.
    No picture, and no opinion about what is right. test/floor.test.js plays it in Node.
 
-     createHands(machine, { plan, yours, on }) → { moves, start, finals, held, over, reading, missing, machine, … }   with every call that
+     createHands(machine, { plan, yours, on, opens }) → { moves, start, finals, held, over, reading, missing, machine, … }   with every call that
         floor.js promises for building and for walking: take lay drop put clear text load walk end rest, and
         feel(x, z, dt)   where the player is now, every frame, and the seconds since the last one. Everything he does by walking comes out of this.
                      Without dt there is no patience: a plate that does not count is told at once, and not after PAUSE
@@ -14,7 +14,13 @@
                      An arrow with another letter than the word wants does not take him: wrong, kind 'letter', once until he is back on a disc. One that
                      begins at another disc than the word is at: kind 'away', if he stays on it for PAUSE.
                      Without lead he walks every step himself, plate and disc, as the tests do
-     ready           may he let go of the arrow he holds? Not in the first moment, and not where he has just taken it: whoever presses twice has decided nothing */
+     opens(arrow)    does it take him now? If not, it is shut: refused(arrow), nothing is read and he stays where the word is. lead(arrow, 'back') sets him back there
+     ready           may he let go of the arrow he holds? Not in the first moment, and not where he has just taken it: whoever presses twice has decided nothing
+     machine.down    discs that are not there yet, only their places. Nobody stands on one, but for whoever has an arrow in his hand: he may lay it there, the
+                     disc comes up under it, and lay says so: { from, letter, to, fresh: true }. hands.there(id)
+                                     An arrow that lies across such a place has closed it: open(id)
+     raise(id) → was it down?     sink(id) → [[from, letter]…] the arrows that led to it and are missing again, or null: it was not up
+     wire(list)      [[from, letter, to]…] arrows that are the machine's own lie like this from now on. to null: it is gone */
 
 /* Degrees round the rim from where an arrow begins: within TIGHT he stands on it, within WIDE he went towards it, and it is the one the word wants. */
 const TIGHT = 17, WIDE = 45;
@@ -26,13 +32,14 @@ const PAUSE = .7;
 /* An arrow he has just taken may be laid when he has gone so many metres with it, or after so many seconds. */
 const GONE = .5, SETTLED = .5;
 
-export function createHands(machine, { plan, yours = {}, on = {}, lead = null } = {}) {
-  const key = (from, letter) => `${from} ${letter}`, ids = machine.states.map(q => q.id), alphabet = [...machine.alphabet], tell = (name, ...a) => on[name]?.(...a);
+export function createHands(machine, { plan, yours = {}, on = {}, lead = null, opens = null } = {}) {
+  const key = (from, letter) => `${from} ${letter}`, ids = machine.states.map(q => q.id), alphabet = [...machine.alphabet], tell = (name, ...a) => { if (name === 'changed') plan.stands?.(ids.filter(there)); on[name]?.(...a); };
   const mine = (machine.miss ?? []).map(([from, letter]) => [from, letter]), own = new Set(mine.map(k => key(...k)));
+  const hid = new Set(machine.down ?? []), there = id => !hid.has(id), open = id => there(id) || !plan.crossed?.(id, moves());
   const laid = new Map(machine.moves.filter(([p, l]) => !own.has(key(p, l))).map(([p, l, q]) => [key(p, l), q]));
   let start = yours.start ? null : machine.start ?? null, finals = new Set(yours.finals ? [] : machine.finals ?? []);
   let lately = null, spent = 0;   /* the plate that does not count under his feet, and for how long */
-  let busy = null, leaving = false, refused = null;   /* the arrow that takes him · he has just stepped off the disc · the arrow that would not take him */
+  let busy = null, leaving = false, refused = null, shut = null;   /* the arrow that takes him · he has just stepped off the disc · the arrow that would not take him · the one that did not open */
   let held = null, since = 0, from0 = null, over = null, may = { arrows: true, centre: null }, R = null, wrong = null;   /* wrong: what he was told already, until he leaves it */
 
   const to = (from, letter) => laid.get(key(from, letter)) ?? null;
@@ -40,17 +47,17 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null } 
 
   /* ---------- Building ---------- */
   function grasp(from, letter) {
-    if (held || !own.has(key(from, letter))) return false;
+    if (held || !own.has(key(from, letter)) || !there(from)) return false;
     const was = to(from, letter);
     laid.delete(key(from, letter)); held = { from, letter }; since = 0; from0 = null;
     tell('changed'); tell('take', { from, letter, lifted: was !== null, was });
     return true;
   }
   function lay(id = over) {
-    if (!held || !ids.includes(id)) return false;
-    const { from, letter } = held;
+    if (!held || !ids.includes(id) || !open(id)) return false;
+    const { from, letter } = held, fresh = hid.delete(id);
     laid.set(key(from, letter), id); held = null;
-    tell('changed'); tell('lay', { from, letter, to: id });
+    tell('changed'); tell('lay', { from, letter, to: id, ...fresh && { fresh } });
     return true;
   }
   function drop() {
@@ -62,26 +69,42 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null } 
   }
   /** The > or the second ring, on this disc, or away from it if it is there. */
   function put(what, id) {
-    if (held || !ids.includes(id) || !yours[what === 'start' ? 'start' : 'finals']) return false;
+    if (held || !ids.includes(id) || !there(id) || !yours[what === 'start' ? 'start' : 'finals']) return false;
     if (what === 'start') { start = start === id ? null : id; tell('changed'); tell('start', start); }
     else { const yes = !finals.has(id); yes ? finals.add(id) : finals.delete(id); tell('changed'); tell('final', id, yes); }
     return true;
   }
+  /** The disc comes up. */
+  function raise(id) { if (!hid.delete(id)) return false; tell('changed'); return true; }
+  /** It goes down again, and every arrow that touches it is gone with it. */
+  function sink(id) {
+    if (!ids.includes(id) || !there(id)) return null;
+    const now = moves(), off = now.filter(([p, , q]) => q === id && p !== id).map(([p, l]) => [p, l]);
+    for (const [p, l, q] of now) if (p === id || q === id) laid.delete(key(p, l));
+    if (held?.from === id) held = null;
+    hid.add(id); finals.delete(id); if (start === id) start = null;
+    if (over === id && !held) over = null;
+    tell('changed');
+    return off;
+  }
+  function wire(list) { for (const [p, l, q] of list) q ? laid.set(key(p, l), q) : laid.delete(key(p, l)); tell('changed'); }
   function clear() {
     held = null;
     for (const k of own) laid.delete(k);
+    for (const id of machine.down ?? []) hid.add(id);
     if (yours.start) start = null;
     if (yours.finals) finals.clear();
     tell('changed');
   }
-  const text = () => JSON.stringify({ moves: mine.filter(k => laid.has(key(...k))).map(([p, l]) => [p, l, to(p, l)]), ...yours.start && { start }, ...yours.finals && { finals: ids.filter(q => finals.has(q)) } });
+  const text = () => JSON.stringify({ ...machine.down && { up: machine.down.filter(there) }, moves: mine.filter(k => laid.has(key(...k))).map(([p, l]) => [p, l, to(p, l)]), ...yours.start && { start }, ...yours.finals && { finals: ids.filter(q => finals.has(q)) } });
   function load(words) {
     let t = null;
     try { t = JSON.parse(words); } catch { /* a text that was cut off is no text */ }
     clear();
-    for (const m of Array.isArray(t?.moves) ? t.moves : []) if (Array.isArray(m) && own.has(key(m[0], m[1])) && ids.includes(m[2])) laid.set(key(m[0], m[1]), m[2]);
-    if (yours.start && ids.includes(t?.start)) start = t.start;
-    if (yours.finals && Array.isArray(t?.finals)) for (const q of t.finals) if (ids.includes(q)) finals.add(q);
+    for (const id of Array.isArray(t?.up) ? t.up : []) hid.delete(id);
+    for (const m of Array.isArray(t?.moves) ? t.moves : []) if (Array.isArray(m) && own.has(key(m[0], m[1])) && ids.includes(m[2]) && there(m[0]) && there(m[2])) laid.set(key(m[0], m[1]), m[2]);
+    if (yours.start && ids.includes(t?.start) && there(t.start)) start = t.start;
+    if (yours.finals && Array.isArray(t?.finals)) for (const q of t.finals) if (ids.includes(q) && there(q)) finals.add(q);
     tell('changed');
   }
 
@@ -109,11 +132,17 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null } 
   /** Something that does not count, said once for as long as he stays on it. */
   function no(name, e) { if (wrong === name) return; wrong = name; tell('wrong', { ...e, at: R.at, want: due() }); }
 
-  /** He is taken along it from here on. */
+  /** He is taken along it from here on, unless it is shut. */
   function take(arrow, from) {
+    if (closed(arrow)) return;
     busy = arrow; leaving = false; wrong = null;
     if (from === 'plate') { R.pressed = arrow; R.over = false; tell('press', arrow); }
     lead(arrow, from);
+  }
+  function closed(arrow) {
+    if (!opens || opens(arrow)) return false;
+    if (shut !== `${arrow.from} ${arrow.letter}`) { shut = `${arrow.from} ${arrow.letter}`; leaving = false; tell('refused', arrow); if (lead) { busy = arrow; lead(arrow, 'back'); } }
+    return true;
   }
   const tread = arrow => { if (busy !== arrow || !R || R.pressed) return; R.pressed = arrow; R.over = false; tell('press', arrow); };
   const arrive = arrow => { if (busy !== arrow) return; busy = null; if (!R) return; over = arrow.to; if (!R.pressed) { R.pressed = arrow; tell('press', arrow); } stepped(arrow); };
@@ -121,7 +150,7 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null } 
 
   function feel(x, z, dt = Infinity) {
     const was = over;
-    over = plan.disc(x, z);
+    over = plan.disc(x, z); if (over && !(held ? open(over) : there(over))) over = null;
     if (held) { since += dt; from0 ??= { x, z }; if (Math.hypot(x - from0.x, z - from0.z) > GONE) since = Infinity; }
     if (!R || busy) return;
     if (!R.ready) {
@@ -130,6 +159,7 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null } 
       if (R && !R.free && !R.letters.length) finish();
       return;
     }
+    if (over) shut = null;
     if (R.over && (!R.free || R.once)) return;
     const want = due(), goal = R.free ? null : to(R.at, want);
     if (lead && !R.pressed) {
@@ -159,6 +189,7 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null } 
       if (good && good.off < (lead ? -.05 : EDGE)) {   /* whoever is taken from there has to stand on it */
         const { off, ...arrow } = good;
         if (lead) return take(arrow, 'plate');
+        if (closed(arrow)) return;
         R.pressed = arrow; R.over = false; wrong = null; tell('press', arrow);
         return;
       }
@@ -189,10 +220,11 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null } 
   return {
     get moves() { return moves(); }, get start() { return start; }, get finals() { return ids.filter(q => finals.has(q)); },
     get held() { return held && { ...held }; }, get ready() { return !!held && since >= SETTLED; }, get over() { return over; }, get allowed() { return may; },
-    get missing() { return mine.filter(k => !laid.has(key(...k))); },   /* the one in his beak too */
-    get machine() { return { alphabet: [...alphabet], states: [...ids], start, finals: ids.filter(q => finals.has(q)), moves: moves() }; },
+    get missing() { return mine.filter(k => !laid.has(key(...k)) && there(k[0])); },   /* the one in his beak too */
+    get down() { return ids.filter(id => !there(id)); }, there, open, raise, sink, wire,
+    get machine() { return { alphabet: [...alphabet], states: ids.filter(there), start, finals: ids.filter(q => finals.has(q)), moves: moves() }; },
     get reading() { return R && { free: R.free, word: word(), i: R.i, letter: due(), at: R.at, from: R.from, ready: R.ready, pressed: R.pressed && { ...R.pressed }, over: R.over, led: busy && { ...busy } }; },
-    mine, to, isMine: (from, letter) => own.has(key(from, letter)),
+    mine, to, isMine: (from, letter) => own.has(key(from, letter)) && there(from),
     may(o) { may = o === null ? { arrows: false, centre: null } : { ...may, ...o }; },
     take: grasp, lay, drop, put, clear, text, load, walk, end: finish, rest() { R = null; wrong = busy = refused = null; leaving = false; }, feel, tread, arrive, lost
   };

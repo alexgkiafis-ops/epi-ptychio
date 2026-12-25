@@ -4,7 +4,7 @@
                     the vineyards: east: the monastery over the vineyards, against the sky, and the barrel that hangs half way up its wall. People at the harvest
      south(kit, p)  in the gardens, before the lower house of the cable car, and the red train: its passengers are out on the high bridge, a sheet with SOS as large
                     as a house hangs from it, a rope of sheets leads down, and in the valley they have tents and a fire. With lit.train all that is gone: they are aboard
-     north(kit, p)  who works in the grain, and at the thresher that does not thresh
+     north(kit, p)  who works in the grain (FIELD), and at the thresher that does not thresh
      water(p)       three who row, on the bay: they ask no machine
    WHAT MOVES (live)
      rider, walker  a donkey with its owner on the road along the water, somebody on foot on the way to the vineyards: they ask no machine
@@ -16,6 +16,9 @@ import { ground } from './kit.js';
 import { ROPE, cabinsAt, on as along } from './south.js';
 
 const RAD = 180 / Math.PI, lerp = (a, b, t) => a + (b - a) * t;
+/** Who cuts the wheat of the plain. plain/room.js puts the same people at the same places, so that whoever comes over the bridge finds the ones he has seen from the village. own: this one is
+    somebody there, beside the road, who talks (room.points.reaper). */
+export const FIELD = [{ x: -4.2, z: -76.6, act: 'work', yaw: 90, own: true }, { x: -20, z: -74, act: 'work', yaw: 60 }, { x: -15, z: -79, act: 'work', yaw: 80 }, { x: 30, z: -76, act: 'work', yaw: 250 }, { x: -8, z: -70, act: 'walk', yaw: 285, long: 16, hat: true }];
 export const MONASTERY = { x: 306, z: 49, y: 81 }, BUS = { x: 212, z: -64, yaw: 153 }, HOIST = { x: 288, z: 63.1, top: 91.6 };
 const DARK = '#40323f', CABIN = (() => { let q; return { *[Symbol.iterator]() { yield* q ??= (([x, y, z]) => [x, y - 8, z])(along(ROPE({ ground }), cabinsAt(-1)[0])); } }; })();   /* the floor of the cabin that hangs lower */
 /** A cypress seen from far: five sides and a point. */
@@ -96,7 +99,7 @@ export function south(kit, p) {
   p.folk(-300, 146, { act: 'walk', yaw: 100, long: 40, small: true, size: 2 }); p.folk(-331, 140, { act: 'wave', y: 1.7, yaw: 60, small: true, size: 2 });
 }
 function north(kit, p) {
-  for (const [a, b, w] of [[-20, -74, 60], [-15, -79, 80], [30, -76, 250]]) p.folk(a, b, { act: 'work', yaw: w }); p.folk(-8, -70, { act: 'walk', yaw: 285, long: 16, hat: true });   /* over the bridge, in the first field */
+  for (const { x, z, own, ...o } of FIELD) p.folk(x, z, o);   /* over the bridge, in the first field */
   p.folk(-46, -192, { act: 'work', yaw: 180, size: 1.6 }); p.folk(-34, -193, { yaw: 250, size: 1.6 }); p.folk(-66, -206, { act: 'walk', yaw: 80, long: 18, size: 1.6, hat: true });
   p.folk(104, -140, { act: 'work', yaw: 90, size: 1.35 }); p.folk(112, -128, { act: 'work', yaw: 200, size: 1.35 }); p.folk(118, -88, { act: 'wave', yaw: 200, size: 1.4, until: 'tolls' }); p.folk(131, -85, { act: 'stand', yaw: 200, size: 1.4, until: 'tolls' });   /* they stand under the wheel and look up */
   p.folk(-236, -92, { act: 'walk', yaw: 90, long: 60, small: true, size: 1.8 });

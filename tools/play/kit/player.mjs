@@ -245,6 +245,7 @@ export async function createPlayer(chrome, url, { folder = '.', phone = false, s
     return { place: s.name, ...at, moved: s.moved ? at : null };
   });
   word('use', async (note, id) => {
+    if ((await ready()).spot === id) { note(`«${(await kit('look')).prompt ?? ''}»`); return press(id); }   /* it is offered already: nobody walks then */
     for (const near of [.75, .5, .25]) {
       const { name } = await toward(id, near);
       for (let i = 0; i < 6; i++) {

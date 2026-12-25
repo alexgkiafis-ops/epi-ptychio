@@ -7,17 +7,20 @@
    plates with the names, sockets, the «?») one. With the lantern and the post a machine is at most twelve. Every letter and name is on one small
    sheet (createAtlas).
 
-     createLook(game, plan) → { group, near, discs, arms, rails, plates, sockets, set(list, now), plate(from, letter), socket(from, letter), reel, lantern, post,
+     createLook(game, plan) → { group, near, discs, arms, rails, plates, sockets, dents, set(list, now, whole), move, plate(from, letter), socket(from, letter), reel, lantern, post,
                                 sand(k), awake, update(dt, time, far), now() }
      Every piece has fields that say how it wants to be, and update() brings it there. floor.js only sets them:
        disc    on named twice glow much gold words (then paint())   trod: somebody stands on it, it gives and a ring of light runs outwards
                lift spin hide: for discs.js, which brings them up out of the ground and turns them over
                A name of four letters or more is on an enamel plate at the rim (plan.label), where no foot and no lantern covers it, and is as
                large as the letters on the arrows. A short one (q_0) stands in the disc, and then the plate keeps the long one
+               up: false: it is not there, only its place (plan.down). raise(): it comes up as something heavy that a spring lets go, sink(): it goes down again
+       dents   for each of those places: on much. A round hollow in the ground with a dashed ring, dull. much 0…1: it can be used now, and the ring turns
        rail    on dim glow much   flow 0…1: light runs along its groove   light: metres from its tail where a lamp is now, or null   shine = -1: once along it
        plate   on side ('none' 'word' 'letter') word down glow dim   shake = 1: it does not count, it rattles in its frame and stays up
                g: a group that is where the plate is, for whoever writes on it himself. g.children[0].scale: how large it is beside size.plate
        socket  on empty to glow dim lit    to: its arrow lies somewhere, and the tile is gone, as on paper
+     move(w, v, { secs, high, done })   one arrow, of plan.rails, is lifted (high: so many metres), turned and set down as another one. Meanwhile neither of them is in set()
      awake     false: nobody is at work on it, and it lies there dull. true: its brass shines
      stroke(pts, width, { long, wide, edge, upto }) → a strip along points as a geometry (position, at, ink), for rails.js */
 import * as THREE from 'three';
@@ -32,6 +35,7 @@ import { RISE, short } from './plan.js';
 
 export const TINT = { brass: '#eaae2c', stone: '#f1deb4', cream: '#fff0c8', hot: '#ffd21f', bad: '#f0412a', good: '#3fae58', sand: '#edb98a' };
 /* PLATE: how high a plate stands, SINK: how far it goes down, BED: how high its frame is, RIM: how far the frame reaches round it. */
+const DEEP = -.12;   /* where a disc is that is down: just under the ground */
 const NOTCH = .26, PLATE = .1, SINK = .034, BED = .05, RIM = .075, FINE = 120, NONE = new THREE.Vector4(0, 0, 0, 0);
 /** How high the plate with a name is, and the tile of a socket: floor.js makes steps of them, so that nobody's shoes sink in. */
 export const TAG = BED + .035, TILE = .13;
@@ -234,6 +238,36 @@ const stoneware = (r, sheet, box) => new THREE.ShaderMaterial({
     }`
 });
 
+/** The places where a disc can still come up. It lies on whatever ground there is: only shade and light, and a ring in dashes, as everything that is missing. V: how much
+    of it is there, how strongly it calls, and how far its ring has turned. */
+function hollows(list, r) {
+  const pos = [], q = [], of = [];
+  list.forEach((s, i) => { for (let n = 0; n < 28; n++) for (const k of [null, n, n + 1]) { const a = (k ?? 0) / 28 * 2 * Math.PI, d = k === null ? 0 : r + .1, x = Math.sin(a) * d, z = Math.cos(a) * d; pos.push(s.x + x, 0, s.y + z); q.push(x, z); of.push(i); } });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('q', new THREE.Float32BufferAttribute(q, 2)); g.setAttribute('of', new THREE.Float32BufferAttribute(of, 1));
+  return g;
+}
+const hollow = (r, n) => new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { r: { value: r }, dark: { value: colour('#4b2a22') }, light: { value: colour('#fff0cf') }, hot: { value: colour(TINT.hot) }, V: { value: vec4s(n) } },
+  vertexShader: `attribute vec2 q; attribute float of; uniform vec4 V[${n}]; varying vec2 p; varying vec4 v; void main() { p = q; v = V[int(of + .5)]; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: `uniform float r; uniform vec3 dark, light, hot; varying vec2 p; varying vec4 v;
+    void main() {
+      float d = length(p) / r, e = fwidth(d), lit = dot(p / (length(p) + 1e-5), vec2(-.55, -.83)), in_ = 1. - smoothstep(1. - e, 1. + e, d);
+      if (v.x < .01) discard;
+      /* The wall towards the light is in its own shade, and the one opposite catches it. */
+      vec4 c = vec4(dark, .17 * in_);
+      float wall = smoothstep(.72, 1., d) * in_;
+      c.a += wall * max(0., lit) * .42;
+      c = mix(c, vec4(light, .6), wall * max(0., -lit) * .55);
+      float rim = smoothstep(.955 - e, .955 + e, d) * (1. - smoothstep(1.02 - e, 1.02 + e, d)); c = mix(c, vec4(dark, .62), rim);
+      float a = atan(p.x, -p.y) / 6.2831853 * 13. + v.z, w = fwidth(a), f = fract(a), dash = smoothstep(0., .08, f) * (1. - smoothstep(.55, .63, f)), ring = smoothstep(.7 - e, .7 + e, d) * (1. - smoothstep(.79 - e, .79 + e, d)) * dash;
+      c = mix(c, vec4(hot, .34), v.y * in_ * (1. - rim) * .8);
+      c = mix(c, mix(vec4(dark, .55), vec4(hot, 1.), v.y), ring);
+      c = mix(c, vec4(hot, 1.), rim * v.y * v.y * .8);
+      gl_FragColor = vec4(c.rgb, c.a * v.x);
+    }`
+});
+
 /* ---------- Whatever carries a letter: a box, with its picture on top ---------- */
 function crate() {
   const pos = [], nor = [], uv = [], face = (n, ...c) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...c[i].slice(0, 3)); nor.push(...n); uv.push(c[i][3] ?? 0, c[i][4] ?? 0); } };
@@ -279,6 +313,7 @@ const shade = ([, ny, nz]) => { const k = .74 + .26 * Math.max(0, ny) + .08 * nz
 function thing(parts, line = .025) { const b = batch(shade), m = flat(); for (const [s, tint, o] of parts) b.add(s, m, { tint, line: true, ...o }); return b.build({ line }); }
 
 export function createLook(game, plan) {
+  const sign = plan.sign ?? (l => l), spoken = plan.words ?? (t => t), down = plan.down ?? new Set();
   const { r, s, size } = plan, group = new THREE.Group(), near = new THREE.Group(), P = size.plate, atlas = createAtlas(), small = Math.max(s, .62);
   /* Local x and z are x and y of the page. */
   group.position.y = plan.y; group.rotation.y = plan.face - Math.PI; group.name = 'floor'; group.add(near);
@@ -290,14 +325,16 @@ export function createLook(game, plan) {
   /* ---------- Discs, their names, the > ---------- */
   const discs = new Map(), M = stoneware(r, atlas.map, new THREE.Vector2(0, r * .2)), U = M.uniforms, stones = plan.states.length ? lay(plinths(plan.states, r), M) : null;
   plan.states.forEach((q, n) => {
-    const i = Math.min(n, DISCS - 1), d = { id: q.id, on: true, k: 1, twice: false, ring: 0, glow: null, much: 0, gold: TINT.brass, named: true, words: q.name, trod: false, was: false, wave: -1, give: { h: 0, v: 0 }, lift: 0, spin: 0, hide: false, cell: NONE };
+    const i = Math.min(n, DISCS - 1), d = { id: q.id, on: true, k: 1, twice: false, ring: 0, glow: null, much: 0, gold: TINT.brass, named: true, words: q.name, trod: false, was: false, wave: -1, give: { h: 0, v: 0 }, lift: 0, spin: 0, hide: false, cell: NONE, up: !down.has(q.id), rise: { h: down.has(q.id) ? DEEP : 0, v: 0 } };
     /* q_0 is read from as far as a whole word: what is short is written large. */
     const tag = plan.label(q.id);
     d.paint = () => {
       const all = String(d.words ?? ''), brief = short(all), words = tag && !brief ? '' : all, w = d.w = r * (brief ? .9 : 1.46), h = d.h = r * (brief ? .74 : .5);
       d.cell = words.trim() ? atlas.cell(`name ${words}`, w, h, (g, k) => scribe(g, k, words, w / 2, h / 2, r * (brief ? .62 : .42), w * .96, brief ? 0 : .04)) : NONE;
-      d.tag = tag ? brief ? q.name : all : null;
+      d.tag = tag ? brief ? q.name : spoken(all) : null;
     };
+    d.raise = () => { if (!d.up) Object.assign(d, { up: true, wave: 0, rise: { h: -RISE, v: 1.9 } }); };
+    d.sink = () => { d.up = false; };
     d.sign = { show() {}, remove() {} }; d.tagged = 0; d.at = tag && { x: tag.x, y: tag.y }; d.to = tag;
     d.paint();
     d.update = dt => {
@@ -305,20 +342,31 @@ export function createLook(game, plan) {
       if (d.trod && !d.was) d.wave = 0;
       d.was = d.trod; if (d.wave >= 0 && (d.wave += dt * 2.4) > 1.2) d.wave = -1;
       d.ring = d.twice ? Math.min(1, d.ring + dt * 1.8) : Math.max(0, d.ring - dt * 3);
-      U.T.value[i].set(d.lift, d.spin, d.hide ? 0 : d.k, Math.max(0, spring(d.give, d.trod ? 1 : 0, dt)) * .03);
+      if (down.has(q.id)) spring(d.rise, d.up ? 0 : DEEP, dt, 210, d.up ? 13 : 26);
+      const gone = !d.up && d.rise.h < DEEP + .01, still = d.up && Math.abs(d.rise.h) < .03;
+      U.T.value[i].set(d.lift + d.rise.h, d.spin, d.hide || gone ? 0 : d.k, Math.max(0, spring(d.give, d.trod ? 1 : 0, dt)) * .03);
       glow(U.G.value[i], d.glow, d.glow ? d.much : 0, dt);
       const c = rgb(d.gold); U.H.value[i].set(c.r, c.g, c.b, d.ring); U.N.value[i].copy(d.cell); U.J.value[i].set(d.on && d.named && d.k > .9 ? 1 : 0, d.wave, d.w, d.h);
       /* Its name, on a plate of its own in an iron frame that reaches under the collar of the disc. */
-      d.tagged = ease(d.tagged, tag && d.tag && d.on && d.named && !d.hide && !d.lift ? 1 : 0, dt, 12);
+      d.tagged = ease(d.tagged, tag && d.tag && d.on && d.named && !d.hide && !d.lift && still ? 1 : 0, dt, 12);
       if (d.tagged > .02) {
         const k = d.tagged; d.at.x = ease(d.at.x, d.to.x, dt, 9); d.at.y = ease(d.at.y, d.to.y, dt, 9);
         X.makeScale((tag.w + .14) * k, BED, tag.h + .14).setPosition(d.at.x, 0, d.at.y); cap(X, iron, null, 0);
-        X.makeScale(tag.w * k, TAG, tag.h).setPosition(d.at.x, 0, d.at.y); cap(X, cream, null, 1, atlas.cell(`tag ${d.tag}`, tag.w, tag.h, (g, n) => scribe(g, n, d.tag, tag.w / 2, tag.h / 2, tag.h * .96, tag.w * .95, .06)));
+        X.makeScale(tag.w * k, TAG, tag.h).setPosition(d.at.x, 0, d.at.y); cap(X, cream, null, 1, atlas.cell(`tag ${d.tag}`, tag.w, tag.h, (g, n) => scribe(g, n, d.tag, tag.w / 2, tag.h / 2, tag.h * (plan.rows === 2 ? .49 : .96), tag.w * .95, .06)));
       }
     };
-    d.now = () => { d.k = d.on ? 1 : 0; d.ring = d.twice ? 1 : 0; d.give.h = d.give.v = 0; d.wave = -1; d.tagged = tag && d.tag && d.on && d.named ? 1 : 0; if (tag) Object.assign(d.at, { x: d.to.x, y: d.to.y }); };
+    d.now = () => { d.rise.h = d.up ? 0 : DEEP; d.rise.v = 0; d.k = d.on ? 1 : 0; d.ring = d.twice ? 1 : 0; d.give.h = d.give.v = 0; d.wave = -1; d.tagged = tag && d.tag && d.on && d.named && d.up ? 1 : 0; if (tag) Object.assign(d.at, { x: d.to.x, y: d.to.y }); };
     discs.set(q.id, d);
   });
+
+  /* ---------- The places where a disc is not up yet ---------- */
+  const pits = plan.states.filter(q => down.has(q.id)), H = pits.length ? hollow(r, pits.length) : null, basin = H && lay(hollows(pits, r), H, 0, .018, 0, 0);
+  const dents = new Map(pits.map((q, i) => {
+    const d = { id: q.id, on: true, much: 0, k: 1, glow: 0, turn: i * .37 };
+    d.update = dt => { d.k = ease(d.k, d.on ? 1 : 0, dt, 9); d.glow = ease(d.glow, d.much, dt, 9); d.turn += dt * d.glow * 1.1; H.uniforms.V.value[i].set(d.k, d.glow, d.turn, 0); };
+    d.now = () => { d.k = d.on ? 1 : 0; d.glow = d.much; };
+    return [q.id, d];
+  }));
 
   /* ---------- Arrows: all of them one thing to draw ---------- */
   const rails = new Map(), gone = new Set(), free = Array.from({ length: MOST - 1 }, (_, i) => MOST - 2 - i), B = brass(size.rail / 2, size.head.long), tracks = lay(new THREE.BufferGeometry(), B, 0, 0, 0, 1);
@@ -345,19 +393,19 @@ export function createLook(game, plan) {
     stale = true;
     return o;
   }
-  /** What lies there from now on. New ones grow from their tail, and their plates fall into their frames. */
-  function set(list, now) {
+  /** What lies there from now on. New ones grow from their tail, and their plates fall into their frames. whole: the key of one that lies there at once, because it has just been carried there. */
+  function set(list, now, whole = null) {
     const keep = new Set(list.map(w => w.key));
-    for (const [k, o] of rails) if (!keep.has(k)) { rails.delete(k); o.on = false; o.leaving = true; gone.add(o); if (now) o.alpha = 0; }
+    for (const [k, o] of rails) if (!keep.has(k)) { rails.delete(k); o.on = false; o.leaving = true; gone.add(o); if (now || mover.on && k === mover.from) o.alpha = 0; }
     for (const w of list) {
       if (rails.has(w.key)) { rails.get(w.key).letters = w.letters; continue; }
       const o = rail(w);
       rails.set(w.key, o);
-      if (!now) { o.grown = .05; o.redraw(); }
+      if (w.key === whole) o.alpha = 1; else if (!now) { o.grown = .05; o.redraw(); }
     }
-    for (const [id, b] of plan.tags(list)) discs.get(id).to = b;   /* a name gives way to an arrow that comes in where it stands */
+    room(list);   /* a name gives way to an arrow that comes in where it stands */
     const laid = new Set();
-    for (const w of list) w.letters.forEach((l, i) => { const k = `${w.from} ${l}`, p = plate(w.from, l); laid.add(k); if (!p.lies && !now) p.drop = { h: .5, v: 0 }; p.lies = true; p.more = i < w.letters.length - 1; p.loop = !!w.loop; p.to = w.plates[l]; if (now || p.k < .05) { p.x = p.to.x; p.z = p.to.y; } if (now) p.now(); });
+    for (const w of list) w.letters.forEach((l, i) => { const k = `${w.from} ${l}`, p = plate(w.from, l); laid.add(k); if (!p.lies && !now && w.key !== whole) p.drop = { h: .5, v: 0 }; p.lies = true; p.more = i < w.letters.length - 1; p.loop = !!w.loop; p.to = w.plates[l]; if (now || p.k < .05) { p.x = p.to.x; p.z = p.to.y; } if (now || w.key === whole) p.now(); });
     for (const [k, p] of plates) if (!laid.has(k)) { p.lies = false; if (now) p.now(); }
   }
 
@@ -405,7 +453,7 @@ export function createLook(game, plan) {
       if (o.tint !== tint) { o.tint = tint; for (const k in o.signs) o.signs[k].tint?.(tint); }
       if (!g.visible) return;
       const w = P * body.scale.x, h = P * body.scale.z, word = o.shown === 'word', own = o.signs[o.shown] && o.signs[o.shown] !== o.signs.letter;
-      const cell = o.bare || own || !o.inked && !word || o.flip < 1 && Math.abs(half) > .2 ? NONE : word ? letters(`word ${o.word} ${w.toFixed(2)}`, o.word, w, h, h * .94, .05) : letters(`letter ${letter}${o.more ? ',' : ''}`, o.more ? `${letter},` : letter, w, h, h * .98);
+      const cell = o.bare || own || !o.inked && !word || o.flip < 1 && Math.abs(half) > .2 ? NONE : word ? letters(`word ${o.word} ${w.toFixed(2)}`, o.word, w, h, h * .94, .05) : letters(`letter ${sign(letter)}${o.more ? ',' : ''}`, o.more ? `${sign(letter)},` : sign(letter), w, h, h * .98);
       /* The frame stays where it is, in the arrow. Only the plate moves in it. */
       const no = o.shake > .2 ? .1 : 0; X.makeScale((w + RIM * 2 + no) * o.k, BED, (h + RIM * 2 + no) * o.k).setPosition(o.x, 0, o.z); cap(X, no ? rgb(TINT.bad) : iron, null, 0);   /* it does not count: the frame is red and wider, and the plate rattles */
       g.updateMatrix(); X.multiplyMatrices(g.matrix, Y.makeScale(w, PLATE, h)); cap(X, cream, tint, 1, cell);
@@ -434,7 +482,7 @@ export function createLook(game, plan) {
       o.fade = ease(o.fade ?? lit, lit, dt, 12);
       if (o.k > .02) {
         X.makeScale((S + .12) * k, BED, (S + .12) * k).setPosition(at.x, 0, at.y); cap(X, iron, null, 0);
-        X.makeScale(S * k, TILE * k, S * k).setPosition(at.x, 0, at.y); cap(X, bronze, o.glow ?? (o.dim > .5 ? '#c9a882' : null), 1, letters(`socket ${letter}`, letter, S, S, S * .98));
+        X.makeScale(S * k, TILE * k, S * k).setPosition(at.x, 0, at.y); cap(X, bronze, o.glow ?? (o.dim > .5 ? '#c9a882' : null), 1, letters(`socket ${sign(letter)}`, sign(letter), S, S, S * .98));
       }
       if (o.fade > .02) { X.makeScale(x1 - x0, .004, y1 - y0).setPosition((x0 + x1) / 2, .018, (y0 + y1) / 2); cap(X, pad, null, -1 - Math.min(1, o.fade), ask()); }
     };
@@ -460,8 +508,31 @@ export function createLook(game, plan) {
     const c = rgb('#fff3a0'); reel.m.uniforms.A.value[0].set(reel.k, 0, reel.ghost ? 0 : 1, 0); reel.m.uniforms.B.value[0].set(c.r, c.g, c.b, reel.ghost ? .5 + .4 * Math.sin(time * 7) : 0); reel.m.uniforms.C.value[0].x = -99;
   };
 
+  /* ---------- An arrow on its way: one that is turned round, a loop that goes over to the next disc ---------- */
+  const mover = { m: brass(size.rail / 2, size.head.long), k: 1, on: false }, middle = w => { const [a, b] = [w.pts[0], w.pts.at(-1)]; return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, turn: Math.atan2(b[1] - a[1], b[0] - a[0]) }; };
+  mover.mesh = lay(new THREE.BufferGeometry(), mover.m, 0, 0, 0, 3); mover.mesh.visible = false;
+  /** Names give way to these arrows, before they lie there. */
+  const room = list => { for (const [id, b] of plan.tags(list)) discs.get(id).to = b; };
+  /** From where w lay to where v lies, both of plan.rails, with its plates: it is lifted, turned as far as it takes, and set down. done: it lies there. */
+  function move(w, v, { secs = .8, high = .55, done } = {}) {
+    if (mover.on) mover.done?.();
+    mover.from = w.key;
+    const a = middle(w), b = middle(v), wide = size.head.wide * (w.loop ? .82 : 1);
+    mover.mesh.geometry.dispose(); mover.mesh.geometry = woven([{ layers: strip(w.pts.map(([x, y]) => [x - a.x, y - a.y]), size.rail, { long: size.head.long, wide }), slot: 0, length: w.length }]);
+    let turn = b.turn - a.turn; if (Math.abs(turn) < 1e-6) turn = 0; else if (turn < 0) turn += 2 * Math.PI;
+    Object.assign(mover, { on: true, k: 0, secs, high, done, a, b, turn, plates: Object.entries(w.plates).map(([l, c]) => ({ l, x: c.x - a.x, y: c.y - a.y })) });
+    const c = rgb('#fff3a0'), u = mover.m.uniforms; u.A.value[0].set(1, 0, 1, 0); u.B.value[0].set(c.r, c.g, c.b, .55); u.C.value[0].x = -99;
+  }
+  mover.update = dt => {
+    if (!mover.on) return;
+    const k = mover.k = Math.min(1, mover.k + dt / mover.secs), e = k * k * (3 - 2 * k), { a, b, turn } = mover, x = a.x + (b.x - a.x) * e, y = a.y + (b.y - a.y) * e, up = RISE + .02 + mover.high * Math.sin(e * Math.PI), cos = Math.cos(turn * e), sin = Math.sin(turn * e);
+    mover.mesh.visible = true; mover.mesh.position.set(x, up, y); mover.mesh.rotation.y = -turn * e;
+    for (const p of mover.plates) { X.makeScale(P, PLATE, P).setPosition(x + p.x * cos - p.y * sin, up + .02, y + p.x * sin + p.y * cos); cap(X, cream, TINT.hot, 1, letters(`letter ${sign(p.l)}`, sign(p.l), P, P, P * .98)); }
+    if (k >= 1) { mover.on = false; mover.mesh.visible = false; const f = mover.done; mover.done = null; f?.(); }
+  };
+
   /* ---------- The lantern ---------- */
-  const lantern = { on: false, x: 0, z: 0, k: 0, moving: false, turn: 0, g: new THREE.Group() }, L = Math.max(.62, s);
+  const lantern = { on: false, x: 0, z: 0, k: 0, moving: false, turn: 0, g: new THREE.Group() }, L = Math.max(.62, s) * (plan.near ? 1.35 : 1);   /* from far above it has to be larger */
   lantern.g.add(thing([
     [loft([[.0, .1], [.07, .27], [.16, .29], [.2, .2]], 10), '#8f5a1c'],
     [loft([[.2, .19], [.36, .24], [.58, .24], [.7, .17]], 10), '#ffe45e', { lit: false }],
@@ -469,8 +540,8 @@ export function createLook(game, plan) {
     ...[0, 1, 2, 3].map(i => { const a = (i + .5) * Math.PI / 2, x = Math.sin(a) * .25, z = Math.cos(a) * .25; return [block(x - .02, x + .02, .16, .74, z - .02, z + .02, { size: 0, skip: 'yY' }), '#5d3a12', { line: false }]; }),
     [pipe([[-.14, .86, 0, .022], [-.12, 1.06, 0, .022], [.12, 1.06, 0, .022], [.14, .86, 0, .022]], 4, [0, 0, 1, 1]), '#5d3a12']
   ], .028));
-  const pool = lay(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), halo('#ffb52e'), 0, 0, 0, 3);
-  group.add(lantern.g);
+  lantern.pool = () => lay(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), halo('#ffb52e'), 0, 0, 0, 3); lantern.size = L;
+  const pool = lantern.pool(); group.add(lantern.g);
   lantern.update = (dt, time) => {
     lantern.k = ease(lantern.k, lantern.on ? 1 : 0, dt, 12); lantern.g.visible = pool.visible = lantern.k > .02;
     const p = plan.world(lantern.x, lantern.z), up = plan.disc(p.x, p.z) ? RISE : .03;
@@ -482,23 +553,24 @@ export function createLook(game, plan) {
 
   /* ---------- The post: ΝΑΙ and ΟΧΙ, the board, the ribbons ---------- */
   const post = { on: true, light: null, was: undefined, tags: [], board: null, text: null, ribbons: [] };
-  const stand = plan.post, pillar = new THREE.Group(), PINS = { size: .43, wide: 1.6, x: 1.53 };   /* PINS: the board of post.hang(). x: its middle, right beside the lamps */
+  const stand = plan.post, pillar = new THREE.Group(), PINS = { size: .43, wide: 1.6, x: stand?.wide ? 2.3 : 1.53 };   /* PINS: the board of post.hang(). x: its middle, right beside the lamps */
   if (stand) {
-    const H = stand.tall, W = 1.3, T = .62, lamp = i => H - .4 - i * (T + .08), low = lamp(1) - T / 2 - .08, over = lamp(0) + T / 2 + .08;
+    /* wide: its two lamps side by side and the question over both. Half as high, so all of it is in a picture that comes near. */
+    const side = !!stand.wide, H = stand.tall, W = side ? 1.36 : 1.3, T = side ? .7 : .62, B = side ? 2 * W + .1 : W, lamp = i => H - .4 - (side ? 0 : i * (T + .08)), beside = i => side ? (i - .5) * (W + .1) : 0, low = lamp(1) - T / 2 - .08, over = lamp(0) + T / 2 + .08;
     pillar.position.set(stand.x, 0, stand.y); pillar.rotation.y = stand.face - group.rotation.y; group.add(pillar);
     /* asks: its question on a board over the lamps, a line for each row. tilt: from the lamps up it leans back, for whoever reads it from above. */
-    const asks = stand.asks?.split('\n') ?? null, head = new THREE.Group(), ROW = .46, AW = asks && Math.max(W + .16, .3 + .178 * Math.max(...asks.map(l => l.length))), AH = asks && asks.length * ROW + .12;
+    const asks = stand.asks?.split('\n') ?? null, head = new THREE.Group(), ROW = side ? .6 : .46, AW = asks && Math.max(B + .16, .3 + .178 * Math.max(...asks.map(l => l.length))), AH = asks && asks.length * ROW + .12;
     head.position.y = low; head.rotation.x = -(stand.tilt ?? 0); pillar.add(head);
-    pillar.add(thing([[loft([[0, .2], [.1, .2], [.14, .09], [stand.tilt ? low + .1 : H, .08]], 8), '#5b3f63'], ...stand.tilt ? [[block(-.62, .62, 0, .09, -.62, .3, { size: 0 }), '#5b3f63'], ...[-.5, .5].map(x => [placed(block(-.05, .05, 0, Math.hypot(low + .5, .52), -.05, .05, { size: 0 }), pose(x, .05, -.56, 0, 1, Math.atan2(.3, low + .5))), '#4a3352'])] : []]));   /* one that leans back has a broad foot and two stays behind it */
+    pillar.add(thing([[loft([[0, .2], [.1, .2], [.14, .09], [stand.tilt ? low + .1 : H, .08]], 8), '#5b3f63'], ...stand.tilt ? [[block(-B / 2 + .03, B / 2 - .03, 0, .09, -.62, .3, { size: 0 }), '#5b3f63'], ...[.15 - B / 2, B / 2 - .15].map(x => [placed(block(-.05, .05, 0, Math.hypot(low + .5, .52), -.05, .05, { size: 0 }), pose(x, .05, -.56, 0, 1, Math.atan2(.3, low + .5))), '#4a3352'])] : []]));   /* one that leans back has a broad foot and two stays behind it */
     head.add(thing([...asks ? [[block(-AW / 2, AW / 2, over - low, over - low + AH, -.14, .12, { size: 0 }), '#5b3f63']] : [[loft([[H - low - .02, .16], [H - low + .1, .2], [H - low + .22, .02]], 8), TINT.brass]],
-      [block(-W / 2 - .08, W / 2 + .08, 0, over - low, -.14, .12, { size: 0 }), '#5b3f63']
+      [block(-B / 2 - .08, B / 2 + .08, 0, over - low, -.14, .12, { size: 0 }), '#5b3f63']
     ]));
     const paper = o => game.writing({ on: pillar, face: 0, fine: FINE, ink: INK, ...o }), high = o => paper({ ...o, on: head, at: { ...o.at, y: o.at.y - low } });
-    if (asks) high({ at: { x: 0, y: over + AH / 2 - .02, z: .12 }, w: AW - .14, h: AH - .1, lift: .02, ground: '#fff0c8', draw: p => asks.forEach((l, i) => p.text(l, (AW - .14) / 2, .03 + ROW * (i + .5), { size: .47, wide: AW - .24 })) });
+    if (asks) high({ at: { x: 0, y: over + AH / 2 - .02, z: .12 }, w: AW - .14, h: AH - .1, lift: .02, ground: '#fff0c8', draw: p => asks.forEach((l, i) => p.text(l, (AW - .14) / 2, .03 + ROW * (i + .5), { size: side ? .6 : .47, wide: AW - .24 })) });
     for (const [i, yes, words, off, on, dull] of [[0, 'yes', 'ΝΑΙ', '#24402f', '#8dff9a', '#6f9c7c'], [1, 'no', 'ΟΧΙ', '#4b2230', '#ff7a5c', '#a8707a']]) {
-      const w = o => high({ at: { x: 0, y: lamp(i), z: .12 }, w: W, h: T, lift: .02, ...o }), draw = ink => p => p.text(words, W / 2, T / 2, { size: T * .98, ink });
+      const w = o => high({ at: { x: beside(i), y: lamp(i), z: .12 }, w: W, h: T, lift: .02, ...o }), draw = ink => p => p.text(words, W / 2, T / 2, { size: T * .98, ink });
       const aura = new THREE.Mesh(new THREE.PlaneGeometry(W * 2.3, T * 3.4), halo(on));
-      aura.position.set(0, lamp(i) - low, .17); aura.renderOrder = 4; head.add(aura);
+      aura.position.set(beside(i), lamp(i) - low, .17); aura.renderOrder = 4; head.add(aura);
       post.tags.push({ yes, off: w({ ground: off, draw: draw(dull) }), on: w({ ground: on, draw: draw(INK) }), aura });
     }
     post.sign = text => {
@@ -543,7 +615,7 @@ export function createLook(game, plan) {
   dune.visible = false;
 
   return Object.assign(me, {
-    group, near, discs, arms, rails, set, plate, plates, socket, sockets, reel, lantern, post,
+    group, near, discs, dents, arms, rails, set, move, room, plate, plates, socket, sockets, reel, lantern, post,
     sand(k) { heap.uniforms.k.value = k; dune.visible = k > .001; },
     /** far: how far away the player is. From there nobody sees a letter, and the small things need not be drawn. */
     update(dt, time, far = 0) {
@@ -554,7 +626,8 @@ export function createLook(game, plan) {
       const pass = dt => {
         count = 0;
         for (const o of discs.values()) o.update(dt);
-        arms.update(dt); reel.update(dt, time); lantern.update(dt, time); post.update(dt, time);
+        for (const o of dents.values()) o.update(dt);
+        arms.update(dt); reel.update(dt, time); mover.update(dt); lantern.update(dt, time); post.update(dt, time);
         for (const o of rails.values()) o.update(dt);
         for (const o of [...gone]) o.update(dt);
         for (const o of plates.values()) o.update(dt);
@@ -564,11 +637,12 @@ export function createLook(game, plan) {
       /* A new word has made the sheet higher: everything that was written before it lies elsewhere on it now, so it is all said again. */
       if (atlas.grown()) { pass(0); atlas.grown(); }
       if (stones) stones.visible = [...discs.values()].some(o => o.k > 0 && !o.hide);
+      if (basin) basin.visible = [...dents.values()].some(o => o.k > .01);
       if (stale) { stale = false; tracks.geometry.dispose(); tracks.geometry = woven([...gone, ...rails.values(), ...arms.layers ? [arms] : []].map(o => ({ layers: o.layers, slot: o.slot, length: o === arms ? 0 : o.length }))); }
       tracks.visible = arms.k > .01 || gone.size > 0 || [...rails.values()].some(o => o.alpha > .01);
       caps.count = count; caps.visible = count > 0; caps.instanceMatrix.needsUpdate = box.attributes.cell.needsUpdate = box.attributes.coat.needsUpdate = true;
       atlas.paint();
     },
-    now() { for (const o of [...discs.values(), ...rails.values(), ...plates.values(), ...sockets.values()]) o.now(); arms.k = arms.on && arms.id ? 1 : 0; lantern.k = lantern.on ? 1 : 0; sleep = me.awake ? 0 : 1; }
+    now() { for (const o of [...discs.values(), ...dents.values(), ...rails.values(), ...plates.values(), ...sockets.values()]) o.now(); arms.k = arms.on && arms.id ? 1 : 0; lantern.k = lantern.on ? 1 : 0; sleep = me.awake ? 0 : 1; }
   });
 }

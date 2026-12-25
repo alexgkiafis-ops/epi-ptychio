@@ -22,7 +22,7 @@
    While we work on it (npm run dev, tools/play.mjs) nobody has to be on the list: every src/courses/<course>/<folder>/index.js can be
    visited as '<course>/<folder>', see unlisted(). For the players it has to be here. */
 import { COURSES as DOORS } from '../content/talk.js';
-import { HONOURS, SAVED } from '../courses/k25/class/seats.js';
+import { HONOURS, dreams } from '../courses/k25/class/seats.js';
 
 export const PLACES = {
   yard: { name: 'Αυλή', mood: 'yard', load: () => import('../world/spots.js') },
@@ -30,9 +30,14 @@ export const PLACES = {
   'k25/coast': { name: 'Χωριό', mood: 'coast', course: 'k25', load: () => import('../courses/k25/coast/index.js') },
   'k25/hall': { name: 'Αμφιθέατρο', mood: 'silence', course: 'k25', inner: true, load: () => import('../courses/k25/hall/index.js') }
 };
+/** The places that are open to the players: the names above, and not what unlisted() adds while we work on it. A region asks here whether the next one is there. */
+export const OPEN = Object.keys(PLACES);
 
 export const COURSES = {
-  k25: { ...DOORS.k25, first: 'k25', land: 'Ναιόχι', asleep: () => import('../courses/k25/class/eyes.js'), seats: 12, saved: SAVED, awards: HONOURS, way: ['june-1a', 'sep19-1a', 'july-1a', 'sept-1b', 'sept-1b-no', 'june-2a', 'june-2b', 'june-3', 'sept21-3', 'sept24-3', 'sunset', 'passed'], written: { 'june-1a': { exam: '2026-06', points: .15, needs: ['for-every', 'regex-tiles', 'dfa-pattern', 'exam-regular-answer'] } } }
+  k25: { ...DOORS.k25, first: 'k25', land: 'Ναιόχι', asleep: () => import('../courses/k25/class/eyes.js'), seats: 12, saved: dreams(OPEN), awards: HONOURS, way: ['june-1a', 'sep19-1a', 'july-1a', 'sept-1b', 'sept-1b-no', 'june-2a', 'june-2b', 'june-3', 'sept21-3', 'sept24-3', 'sunset', 'passed'], written: {
+    'june-1a': { exam: '2026-06', points: .15, needs: ['for-every', 'regex-tiles', 'dfa-pattern', 'exam-regular-answer'] }, 'july-1a': { exam: '2020-07', points: 15 / 77.5, needs: ['letter-groups', 'dfa-design', 'dfa-pattern', 'exam-regular-answer'] },
+    'sept-1b': { exam: '2025-09', points: .1, needs: ['reverse-word', 'new-definition', 'unknown-automaton', 'rewire-arrows', 'exam-regular-property'] }, 'sept-1b-no': { exam: '2019-09', points: .15, needs: ['looks-like-counting', 'pumping-choose-word', 'pumping-choose-i', 'pumping-write-proof'] }
+  } }
 };
 
 /** Where to go on in a course. at: the place the player was last in. It may be gone by now, or belong to a newer version of the game. */

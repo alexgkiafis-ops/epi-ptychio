@@ -1,0 +1,122 @@
+/* The land of the Κάμπος and its train (src/courses/k25/plain/room.js, train.js) without a picture: the word that goes by at the signal, how heavy it goes, that nothing stands before a
+   drawing or before somebody who speaks, that what one sees from the village is what stands there, and that room.js keeps every promise of docs/places/plain.md, 4. */
+import test from 'node:test';
+import assert from 'node:assert/strict';
+const canvas = () => { const c = { width: 1, height: 1 }, g = new Proxy({}, { get: (o, k) => k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'measureText' ? () => ({ width: 9 }) : k === 'canvas' ? c : () => g, set: () => true }); c.getContext = () => g; return c; };
+globalThis.document ??= { createElement: canvas };
+const THREE = await import('three'), { body, floorAt, move } = await import('../src/engine/physics.js');
+const { LETTERS, SLACK, SPOT, STANDS, createChain, createRun, passing } = await import('../src/courses/k25/plain/train.js');
+const { createRoom } = await import('../src/courses/k25/plain/room.js'), { createSieve } = await import('../src/courses/k25/land/far/sieve.js');
+const { LANDMARKS, OFFSET, POLES, STANDS: FAR, toRegion } = await import('../src/courses/k25/land/country.js'), { onward } = await import('../src/courses/k25/land/far/gateway.js'), { OPEN } = await import('../src/game/places.js');
+
+const word = (a, b) => passing(STANDS[a], STANDS[b]).map(o => o.letter).join(''), DT = 1 / 60;
+/** The place with nobody to look at it. Whoever stands there only knows where he is. */
+function build(shared = {}) {
+  const actors = [], game = { shared, hero: { x: 40, z: 60 }, writing: o => ({ ...o, show() {}, draw() {}, set() {} }), actor(o) { const a = { ...o, yaw: 0, place(x, z, yaw = 0, y = 1) { Object.assign(a, { x, z, yaw, y, on: null }); }, aboard(on) { a.on = on; if (on) Object.assign(a, { x: on.x, y: on.y, z: on.z }); }, walk(x, z, { yaw = 0 } = {}) { a.place(x, z, yaw, 1.2); return Promise.resolve(true); }, seat(h) { a.sits = h; }, pose(p) { a.does = p; }, look() {}, remove() { assert.ok(!a.gone, 'taken away twice'); a.gone = true; } }; actors.push(a); return a; } };
+  const room = createRoom(game); let time = 0; const told = []; room.heard = (what, at) => told.push([what, at, time]);
+  /** So many seconds go by, or as many as it takes until something is kept. */
+  const run = async (secs, until = null) => { let done = false, value; until?.then(v => { done = true; value = v; }); for (let t = 0; t < secs && !done; t += DT) { time += DT; room.update(DT, time, game.hero); await 0; await 0; } if (until) assert.ok(done, `not kept after ${secs} seconds`); return value; };
+  return { room, game, actors, told, run, get time() { return time; } };
+}
+const P = build(), { room } = P, people = { lena: Object.values(room.points.lena), granny: Object.values(room.points.granny).flat(), marina: [room.points.marina.platform, room.points.marina.signalOut], tasos: Object.values(room.points.tasos), rest: [room.points.carter, room.points.reaper] }, everybody = Object.values(people).flat();
+
+test('a train is a word: bba from the north, abb from the south, and at the red light it is read from its end', () => {
+  const north = [...LETTERS].filter(Boolean).join(''); assert.equal(north, 'bba'); assert.equal([...north].reverse().join(''), 'abb');
+  assert.equal(word('wait', 'platform'), 'bba'); assert.equal(word('platform', 'red'), 'ab', 'the light turns red at the first b'); assert.equal(word('platform', 'switch'), 'abb');
+  assert.ok(STANDS.wait + 12 < 25.5 && STANDS.wait + 12 > 21, 'its nose is before the signal'); assert.ok(Math.abs(STANDS.red + SPOT[2] - 25.5) < 2, 'where he sits is beside the signal'); assert.ok(STANDS.red + SPOT[2] + .53 < 25.3, 'and its mast is not before the letter');
+  assert.ok(STANDS.platform + SPOT[3] - 2.7 > 28 && STANDS.platform + SPOT[3] + 2.7 < 34, 'the goods are at the ramp'); assert.ok(STANDS.switch - 12 >= -46, 'it stops before the rails part');
+});
+
+test('it goes as something heavy goes: steam first, slowly, a long brake, and hard at the red light', () => {
+  const ride = (a, b, o, rate = 1) => { const r = createRun(STANDS[a], STANDS[b], o), at = []; let t = 0, last = r.x, top = 0, brakes = null; for (; !r.done && t < 90; t += DT) { r.tick(DT, rate); assert.ok((r.x - last) * r.dir >= -1e-9, 'never back'); assert.ok(Math.abs(r.x - last) < .3, 'never a jump'); last = r.x; top = Math.max(top, Math.abs(r.v)); at.push(Math.abs(r.x - STANDS[a])); if (r.braking) brakes ??= Math.abs(STANDS[b] - r.x); } assert.equal(r.x, STANDS[b]); return { t, top, at, brakes }; };
+  const slow = ride('wait', 'platform', { top: 3.1, up: .42, down: .5 }), hard = ride('platform', 'red', { top: 2.7, up: .45, down: 1.35 });
+  assert.equal(slow.at[Math.round(.9 / DT)], 0, 'steam before it moves'); assert.ok(slow.at[Math.round(3 / DT)] < 1, 'heavy'); assert.ok(slow.brakes > 7); assert.ok(hard.brakes < 3.4); assert.ok(slow.t < 22 && hard.t < 14);
+  assert.ok(ride('wait', 'platform', { top: 3.1, up: .42, down: .5 }, 3).t < slow.t / 2.2, 'and quicker for whoever has seen it');
+  /* a step on the drawing for every wagon: there has to be time for it */
+  const r = createRun(STANDS.wait, STANDS.platform, { top: 3.1, up: .42, down: .5 }), when = []; for (let t = 0; !r.done; t += DT) for (const w of r.tick(DT)) when.push([w.letter, t]);
+  assert.deepEqual(when.map(w => w[0]), ['b', 'b', 'a']); when.slice(1).forEach((w, i) => assert.ok(w[1] - when[i][1] > 1.5));
+});
+
+test('the wagons take up their slack one after the other, never further than their couplings, and come to rest where they belong', () => {
+  const c = createChain(40), r = createRun(40, STANDS.red, { top: 2.7, up: .45, down: 1.35 }), first = []; let hits = 0;
+  for (let t = 0; t < 24; t += DT) { r.tick(DT); for (const h of c.step(DT, r.x, r.done ? 0 : r.v, r.braking ? 1.35 : 0)) { hits++; if (!first.includes(h.car)) first.push(h.car); } for (let i = 1; i < 4; i++) assert.ok(Math.abs(c.x[i] - c.x[i - 1] + 6) <= SLACK + 1e-6); for (const n of c.nod) assert.ok(Math.abs(n) < .12); }
+  assert.deepEqual(first, [1, 2, 3]); assert.ok(hits > 3, 'one hears it'); SPOT.forEach((s, i) => assert.ok(Math.abs(c.x[i] - STANDS.red - s) < 2e-3)); assert.ok(c.nod.every(n => Math.abs(n) < 1e-3));
+});
+
+/* ---------- What stands there ---------- */
+const still = [], wheat = []; room.scene.updateMatrixWorld(true);
+room.scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.visible && !/^far|^country/.test(o.name) && !o.material.isShaderMaterial && o.parent?.name === 'still') (/field|stalk/.test(o.material.name) ? wheat : still).push(o); });
+/** Rectangles of standing wheat, from its top: half of one, cut from corner to corner, says how large it is. */
+const sheets = (() => { const { geometry: g } = wheat.find(o => /field/.test(o.material.name)), p = g.attributes.position, list = []; for (let i = 0; i < g.index.count; i += 3) { const v = [0, 1, 2].map(k => g.index.array[i + k]), x = v.map(k => p.getX(k)), z = v.map(k => p.getZ(k)); list.push([Math.min(...x), Math.max(...x), Math.min(...z), Math.max(...z)]); } return list; })();
+const fromWheat = ({ x0, x1, z0, z1 }) => Math.min(...sheets.map(([a, b, c, d]) => Math.hypot(Math.max(0, a - x1, x0 - b), Math.max(0, c - z1, z0 - d)))), spot = ({ x, z }) => ({ x0: x, x1: x, z0: z, z1: z });
+
+test('five drawings have clear ground: nothing solid, no wheat within three metres, and nothing between them and the lens', () => {
+  const views = { signalIn: 'signalIn', signalOut: 'signalOut', toSilo: 'switch', toMountain: 'switch', counter: 'counter' }, ray = new THREE.Raycaster(), from = new THREE.Vector3(), to = new THREE.Vector3();
+  assert.deepEqual(Object.keys(room.floors), Object.keys(views));
+  for (const [id, f] of Object.entries(room.floors)) {
+    assert.ok(!room.world.solids.some(s => s.y1 > 1.2 && s.x1 > f.x0 && s.x0 < f.x1 && s.z1 > f.z0 && s.z0 < f.z1), `something stands on ${id}`); assert.ok(fromWheat(f) >= 3, `wheat at ${id}: ${fromWheat(f)}`);
+    const v = room.views[views[id]]; assert.equal(Math.sign(v.at.z - v.from.z), f.face ? -1 : 1, `${id} is read from the right side`); from.copy(v.from);
+    for (let i = 0; i <= 6; i++) for (let j = 0; j <= 4; j++) { to.set(f.x0 + (f.x1 - f.x0) * i / 6, 1.35, f.z0 + (f.z1 - f.z0) * j / 4); const far = from.distanceTo(to); ray.set(from, to.sub(from).normalize()); ray.far = far; const hit = ray.intersectObjects([...still, ...wheat], false)[0]; assert.ok(!hit, `${hit?.object.name} stands before ${id}, at ${hit?.point.toArray().map(n => n.toFixed(1))}`); }
+  }
+});
+
+test('whoever speaks stands on firm ground, in nothing, and no wheat hides him', () => {
+  for (const p of [...everybody, room.points.driver, room.points.window, room.points.telegraph, room.points.pebbles, room.points.handcar, room.points.millDoor]) {
+    const at = `${p.x.toFixed(1)}, ${p.z.toFixed(1)}`, b = body(p.x, p.y, p.z, .3); assert.ok(Math.abs(floorAt(room.world, p.x, p.z, .2, p.y + .1) - p.y) < .02, `${at}: the floor is elsewhere`);
+    if (p.seat === undefined) { for (let i = 0; i < 20; i++) move(room.world, b, DT, 0); assert.ok(Math.hypot(b.x - p.x, b.z - p.z) < .1, `${at}: something is there already`); }
+  }
+  for (const p of everybody) assert.ok(fromWheat(spot(p)) >= 3, `wheat ${fromWheat(spot(p)).toFixed(1)} m from ${p.x}, ${p.z}`);
+});
+
+test('what one sees from the village is what stands here', () => {
+  const off = OFFSET['k25/plain'], here = p => toRegion('k25/plain', p);
+  assert.deepEqual(FAR.map(x => x - off.x), Object.values(STANDS)); room.points.mills.forEach((m, i) => { const l = here(LANDMARKS[`mill${i + 1}`]); assert.ok(Math.hypot(l.x - m.x, l.z - m.z) < .01, `mill ${i + 1}`); });
+  const s = here(LANDMARKS.station); assert.ok(s.x > 33 && s.x < 47 && s.z > 10 && s.z < 15); assert.equal(LANDMARKS.station.h, 9);
+  /* every pole of the country that is in this place stands here, or it is the mast of the signal */
+  for (const [x, y, z] of POLES) { const p = here({ x, y, z }); if (p.x < -99 || p.x > 68 || p.z > 57) continue; assert.ok(room.world.solids.some(q => q.r && Math.hypot(q.x - p.x, q.z - p.z) < .5), `no pole at ${p.x}, ${p.z}`); }
+});
+
+test('the gate stands open as soon as the plain is on the list, and nothing else decides it', () => { assert.equal(onward(), OPEN.includes('k25/plain')); });
+
+test('one can come nowhere where the land ends', () => {
+  const edge = [[-95, 4, -1, 0], [-95, 30, -1, 0], [-95, -40, -1, 0], [0, -55, 0, -1], [60, -55, 0, -1], [64, 20, 1, 0], [0, 57, 0, 1], [60, 57, 0, 1], [-60, 57, 0, 1]];
+  for (const [x, z, dx, dz] of edge) { const b = body(x, 1, z, .34); for (let t = 0; t < 6; t += DT) { b.vx = dx * 5; b.vz = dz * 5; move(room.world, b, DT, 24); } assert.ok(b.x > -99.3 && b.x < 68.4 && b.z > -59.9 && b.z < 60.1 && b.y > .9, `from ${x}, ${z} he comes to ${b.x.toFixed(1)}, ${b.y.toFixed(1)}, ${b.z.toFixed(1)}`); }
+  const over = body(40, 1, 56, .34); for (let t = 0; t < 4; t += DT) { over.vz = 5; move(room.world, over, DT, 24); } assert.ok(over.z > 66, 'the bridge is open');
+});
+
+/* ---------- What it promises ---------- */
+test('the train comes in, they get off, it goes back to the red light and on to the stop, and he sits in it all the while', async () => {
+  const { room: R, run, told, actors } = build(), T = R.train, passed = [], pass = (l, i) => passed.push(l + i);
+  assert.equal(T.at, 'wait'); await run(.2); assert.ok(R.points.driver.z > 6); assert.ok(Math.abs(T.driver.x - R.points.driver.x) < .01, 'one speaks to him at his window'); assert.ok(Math.abs(R.points.window.x - T.window.x) < .01);
+  assert.equal(await run(30, T.go('platform', { pass })), true); assert.deepEqual(passed.splice(0), ['b0', 'b1', 'a2']); assert.equal(T.at, 'platform'); assert.equal(T.moving, false); assert.equal(T.door().y, 1.2);
+  const marina = { place(x, z) { this.x = x; this.z = z; }, aboard() {}, walk(x, z) { this.x = x; this.z = z; return Promise.resolve(true); } }; assert.equal(await run(12, T.off(marina)), true); await run(1);
+  const { man, lady } = T.riders; for (const [n, a] of Object.entries({ marina, man, lady })) assert.ok(a.x > 26 && a.x < 54 && a.z > 5.9 && a.z < 10.2, `${n} is on the platform`); assert.ok(Math.hypot(man.x - lady.x, man.z - lady.z) > 1.2); assert.equal(lady.does, 'sit');
+  await run(75); assert.equal(told.filter(t => t[0] === 'stone').length, 6, 'the crane has unloaded all of it');
+  const seat = T.seat(0), beside = T.seat(1); assert.equal(await run(20, T.go('red', { pass })), true); assert.deepEqual(passed.splice(0), ['a0', 'b1']); assert.equal(seat, T.seat(0), 'the same object: whoever sits there goes with it'); assert.ok(Math.abs(seat.x - 24) < 2.5 && Math.abs(seat.z - 3.44) < .1 && beside.z > seat.z + .8); assert.equal(T.door().y, 1);
+  /* others get on meanwhile, once, and whoever has not come yet stays behind */
+  assert.equal(await run(40, T.board()), true); assert.equal(actors.filter(a => a.gone).length, 3); assert.equal(await run(1, T.board()), false); assert.equal(told.filter(t => t[0] === 'step').length, 6);
+  let last = seat.x; const going = T.go('switch', { fast: () => true }); for (let i = 0; i < 60; i++) { await run(.05); assert.ok(Math.abs(seat.x - last) < 1.2); last = seat.x; } assert.equal(await run(30, going), true); assert.equal(await run(30, T.go('stop')), true); assert.ok(Math.abs(seat.x - (STANDS.stop - 4.2)) < .3); assert.equal(T.door().y, 1.2);
+  const names = new Set(told.map(t => t[0])); for (const n of ['steam', 'chuff', 'clank', 'brakes', 'jolt', 'rest', 'doors', 'step', 'crane', 'a', 'b']) assert.ok(names.has(n), `nobody hears «${n}»`);
+  /* out into the sun, as long as there is no Mountain */
+  const west = T.go('west'); await run(8); assert.ok(seat.x < -84); T.put('stop'); assert.equal(await run(1, west), false, 'somebody was waiting for it'); assert.equal(T.at, 'stop'); T.put('away'); assert.equal(T.root.visible, false); assert.equal(actors.filter(a => !a.gone).length, 3, 'the driver and two who have something to say');
+  T.put('stop'); const late = T.board(); await run(3); T.go('west'); await run(12); assert.equal(await run(1, late), true); assert.equal(actors.filter(a => !a.gone).length, 3);
+});
+
+test('sacks come down the chute and go into the wagon one by one, and pebbles count them', async () => {
+  const { room: R, run, told } = build(), { ramp } = R; R.train.put('stop'); await run(.1);
+  ramp.put(1); assert.equal(ramp.count, 1); assert.equal(await run(3, ramp.load()), true); assert.equal(ramp.count, 0); assert.equal(ramp.wagon(), 1); assert.equal(await run(1, ramp.load()), false, 'there is none');
+  assert.equal(await run(8, ramp.down()), true); const more = Promise.all([ramp.down(), ramp.down()]); await run(12, more); assert.equal(ramp.count, 3); assert.deepEqual(['sack-slide', 'sack-drop', 'sack-load'].map(n => told.some(t => t[0] === n)), [true, true, true]);
+  for (let n = 0; n < 3; n++) await run(3, ramp.load()); assert.equal(ramp.count, 0); assert.equal(ramp.wagon(), 4);
+  for (let n = 0; n <= 5; n++) R.pebbles(n); await run(1); R.pebbles(0); await run(1); assert.ok(told.filter(t => t[0] === 'pebble').length >= 6);
+  for (const f of [() => R.signal('in', true), () => R.signal('out', false), () => R.lamp('silo', true), () => R.lamp('mountain', false), () => R.lever('switch'), () => R.mills(true), () => R.lantern(0, false), () => R.book('closure', false), () => R.suitcase('platform'), () => R.tape('ΒΟΥΝΟ: Ο ΠΥΡΓΟΣ ΔΕΝ ΑΠΑΝΤΑΕΙ. ΠΟΙΑ ΤΡΕΝΑ ΔΕΧΕΣΤΕ;'), () => R.bell()]) assert.equal(f(), R); await run(3);
+  for (const k of ['expressions', 'guessing', 'closure', 'pumping']) assert.ok(R.points[`book${k[0].toUpperCase()}${k.slice(1)}`], k);
+});
+
+test('few things to draw, and of each only what is in the picture', () => {
+  const cam = new THREE.PerspectiveCamera(55, 16 / 9, .1, 400), g = new THREE.BufferGeometry(), sieve = createSieve({ size: 10, hold: 2 }), pos = [];
+  for (const [x, z] of [[0, -30], [0, 30], [160, -30]]) pos.push(x, 0, z, x + 1, 0, z, x, 1, z); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  const m = sieve.take(new THREE.Mesh(g, new THREE.MeshBasicMaterial()), { reach: i => i === 0 ? 40 : 0 }), look = (x, z, yaw) => { cam.position.set(x, 1, z); cam.rotation.set(0, yaw, 0); cam.updateMatrixWorld(true); sieve.look(cam); return sieve.shown; };
+  assert.equal(look(0, 0, 0), 1, 'the one before him'); assert.equal(m.geometry.index.array[0], 0); assert.equal(look(0, 0, Math.PI), 1); assert.equal(m.geometry.index.array[0], 3, 'and behind him another'); assert.equal(look(0, 45, 0), 1, 'that one is too far now, the other is not'); assert.equal(look(0, 0, Math.PI / 2), 0); assert.equal(m.visible, false);
+  assert.equal(g.index.count, 9, 'the shape it was made of is as it was');
+  assert.ok(still.length + wheat.length <= 18, `${still.length + wheat.length} materials`); const all = [...still, ...wheat].reduce((n, o) => n + o.geometry.index.count / 3, 0); assert.ok(all < 21000, `${all} triangles`);
+});

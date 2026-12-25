@@ -4,15 +4,19 @@
    that things wear, the shadows on the ground, and the wheat that moves.
 
      C                 the colours            bake(normal, position)   the light of the low sun in the west, for batch()
-     createLook() → { mat, at }
+     createLook() → { mat, at, on }
        mat   pictures that repeat, one material each:  field stalk dust road stubble grass gravel pave flag water track tile brick stone plaster plank leaves
              sheet: every single picture (at.name → its rectangle)   plain: colour only   none: nothing is drawn, only its outline (a hull)
+             train: the pictures of the train on a sheet of their own (on.name), 24 dots a metre. on.white: what has only a colour, so that a wagon is one thing to draw
        wind(time)   moves the bands of light over the fields and the water of the canal, in steps
      createWheat(rows) → { mesh, tick(time) }   ears that sway at the edge of every field. rows: [[x0, z0, x1, z1, tall, y]…]
      createShade(casts, { area, heightAt }) → { mesh, at(x, z) }   every shadow as one picture, laid on the ground and on the wheat
        casts   { box: [x0, x1, z0, z1], h, ridge?: 'x' | 'z', top? }   a house: h to the eaves, top to the ridge
                { round: [x, z, r], h }   a tower      { crown: [x, z, r], h, from }   a tree: its leaves begin at `from`
-               { clear: [x, z, r] }      no shadow falls here: what is drawn on a floor stays clear
+               { clear: [x0, x1, z0, z1] }   no shadow falls here: what is drawn on a floor stays clear
+     createGlow(n) → { mesh, set(i, { x, y, z, r, least, colour, on }) }   the light round a lamp, r metres wide and never smaller than `least` of the height of the picture
+     createSteam(n) → { mesh, set(i, x, y, z, size, old, light) }   round puffs like those over the chimneys far away (land/far/index.js): old 0 to 1, and at the end they go away dot by dot.
+               size 0: there is none. Both are one thing to draw and no triangles
    The sky, the sun and whatever is far away are not here: land/country.js has them for every region. */
 import * as THREE from 'three';
 import { flat } from '../../../engine/batch.js';
@@ -27,6 +31,9 @@ export const C = {
   brick: '#c86f4c', mortar: '#e6cfae', stone: '#d9c7b2', plaster: '#f7ecd6', ochre: '#e8b566', blue: '#3f6ea5', shutter: '#4a78a8', leaf: '#7ea050', leafDark: '#557f48', poplar: '#86a552',
   grass: '#b3ac56', stubble: '#e9cd8a', dust: '#e3c19a', coal: '#3a3340', rust: '#a5563a', poppy: '#e0402c', hay: '#e8c45a', bark: '#7d5a52', weathered: '#9a8676', zinc: '#aab4b8'
 };
+
+/** The train: heavy, dark green, lined with cream, black below, red where it bumps. */
+export const T = { green: '#2c5a48', cream: '#f1dfb6', black: '#2b2632', red: '#b9342a', brass: '#dfa93a', lit: '#ffdf8c', roof: '#8d8672' };
 
 /* ---------- Light ---------- */
 const LIT = [1.04, .98, .84], GRAZED = [.93, .79, .68], SHADE = [.58, .56, .8];
@@ -79,9 +86,15 @@ function grass() {
   const T = tones(C.grass, .74, .88, 1, 1.12);
   return paint(64, 64, [...T, C.stubble], (g, w, h) => { g.fillStyle = T[2]; g.fillRect(0, 0, w, h); speck(g, w, h, [T[1], T[3], T[1], T[0], C.stubble], 300); for (let i = 0; i < 40; i++) { g.fillStyle = T[rnd() < .5 ? 0 : 3]; g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 1, 3); } }, { grain: 7 });
 }
-function gravel(colour, n = 420) {
-  const T = tones(colour, .74, .9, 1, 1.12);
-  return paint(64, 64, T, (g, w, h) => { g.fillStyle = T[2]; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { g.fillStyle = T[Math.floor(rnd() * 4)]; g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 2, 2); } }, { grain: 7 });
+/** Fine gravel, raked and walked on: quiet, a few stones that catch the light with their shadow beside them. A large picture, so that nobody sees where it begins again (room.js mixes light and dark over it). */
+function gravel(colour) {
+  const T = tones(colour, .8, .93, 1, 1.05, 1.16);
+  return paint(128, 128, T, (g, w, h) => {
+    g.fillStyle = T[2]; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 34; i++) { g.fillStyle = T[i % 2 ? 1 : 3]; const x = rnd() * w, y = rnd() * h, a = 7 + rnd() * 13, b = 3 + rnd() * 6; for (const p of [-w, 0]) for (const q of [-h, 0]) { g.beginPath(); g.ellipse(x + p, y + q, a, b, 0, 0, TAU); g.fill(); g.beginPath(); g.ellipse(x + p + w, y + q + h, a, b, 0, 0, TAU); g.fill(); } }
+    speck(g, w, h, [T[1], T[3], T[1], T[3], T[2]], 900);
+    for (let i = 0; i < 70; i++) { const x = Math.floor(rnd() * w), y = Math.floor(rnd() * h), l = 1 + Math.floor(rnd() * 2); g.fillStyle = T[4]; g.fillRect(x, y, l, 1); g.fillStyle = T[0]; g.fillRect(x + l, y, 1, 1); if (l > 1) g.fillRect(x, y + 1, 2, 1); }
+  }, { grain: 5 });
 }
 /** Stones set in rows, sx × sy pixels each: 64 pixels are 1.8 m, so a sett of 16 is 45 cm. */
 function setts(colour, sx, sy, T = tones(colour, .74, .9, 1, 1.08), grain = 6) {
@@ -184,16 +197,82 @@ const PICTURES = {
   grey: () => paint(16, 32, GREY, (g, w, h) => { g.fillStyle = GREY[2]; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 2) { g.fillStyle = GREY[Math.floor(rnd() * 4)]; g.fillRect(x, 0, 1, h); } speck(g, w, h, [GREY[0]], 10); }, { grain: 5 })
 };
 
+/* ---------- The train ---------- */
+/* What faces north wears the same picture turned round (flip() in train.js), so there are no letters here: those are written on it (game.writing). */
+const TG = tones(T.green, .52, .72, .88, 1, 1.18), TB = tones(T.black, .7, 1, 1.5, 2.1), TC = tones(T.cream, .78, 1), TW = tones('#8a5a38', .55, .76, 1, 1.18), TL = ['#ffe9a6', '#ffd676', '#f0b354', '#b9763c'], TR = tones(T.roof, .7, .86, 1, 1.12);
+/** Boards of the side, upright, from y0 to y1, each `wide` dots. */
+const boards = (g, x0, x1, y0, y1, wide, c) => { for (let x = x0; x < x1; x += wide) { g.fillStyle = c[1 + Math.floor(rnd() * 1.6)]; g.fillRect(x, y0, wide - 1, y1 - y0); g.fillStyle = c[0]; g.fillRect(x + wide - 1, y0, 1, y1 - y0); } };
+const lining = (g, x, y, w, h, c = TC[1]) => { g.strokeStyle = c; g.lineWidth = 1; g.strokeRect(x + .5, y + .5, w - 1, h - 1); };
+const rivets = (g, x0, x1, y, step, c) => { g.fillStyle = c; for (let x = x0; x < x1; x += step) g.fillRect(x, y, 1, 1); };
+/** Who sits behind a window: a lamp over his head, so he is dark against it with a light rim. Two pictures each: he looks out, and he turns. */
+const rider = (kind, turned) => paint(18, 21, [...TL, '#5a3428', '#7d4a34', '#a8683f', '#3a2228', ...TC, '#7a8aa8', '#a84a3a'], (g, w, h) => {
+  fill(g, w, h, TL[0], TL[1], TL[2]);
+  g.fillStyle = TC[0]; g.beginPath(); g.moveTo(0, 0); g.lineTo(3.4, 0); g.quadraticCurveTo(3.2, 9, 0, 12); g.fill(); g.beginPath(); g.moveTo(w, 0); g.lineTo(w - 3.4, 0); g.quadraticCurveTo(w - 3.2, 9, w, 12); g.fill();
+  if (!kind) return;
+  const X = turned ? 10.6 : 8, blob = (x, y, rx, ry, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, TAU); g.fill(); }, [coat, fur, more] = { goat: ['#7d4a34', '#c79a6a', 'horns'], rabbit: ['#7a8aa8', '#a8683f', 'ears'], bear: ['#a84a3a', '#7d4a34', 'round'], owl: ['#5a3428', '#a8683f', 'glasses'], cat: ['#7a8aa8', '#5a3428', 'points'], hat: ['#5a3428', '#c79a6a', 'hat'] }[kind];
+  blob(X, 21, 6.4, 7, '#3a2228'); blob(X, 21.4, 5.8, 6.4, coat); blob(X, 11.4, 4.3, 4.4, '#3a2228'); blob(X, 11.6, 3.7, 3.8, fur);
+  g.fillStyle = '#3a2228';
+  if (more === 'horns') { g.fillRect(X - 3, 4.4, 1.2, 4); g.fillRect(X + 1.8, 4.4, 1.2, 4); } else if (more === 'ears') { blob(X - 2, 5, 1.2, 4.2, '#3a2228'); blob(X + 2, 5, 1.2, 4.2, '#3a2228'); blob(X - 2, 5.2, .6, 3.2, fur); blob(X + 2, 5.2, .6, 3.2, fur); }
+  else if (more === 'round') { blob(X - 3.4, 7.8, 1.6, 1.6, '#3a2228'); blob(X + 3.4, 7.8, 1.6, 1.6, '#3a2228'); } else if (more === 'points') for (const s of [-1, 1]) { g.beginPath(); g.moveTo(X + s * 4, 10); g.lineTo(X + s * 3.6, 5.4); g.lineTo(X + s * .8, 8); g.fill(); }
+  else if (more === 'hat') { g.fillRect(X - 5, 7.6, 10, 1.5); g.fillRect(X - 3, 4.4, 6, 3.6); }
+  const e = turned ? 1.2 : -.4; g.fillStyle = '#3a2228'; g.fillRect(X - 1.9 + e, 11, 1.2, 1.4); g.fillRect(X + 1.1 + e, 11, 1.2, 1.4); if (more === 'glasses') { g.strokeStyle = TC[1]; g.lineWidth = .8; g.strokeRect(X - 3 + e, 10.2, 2.6, 2.6); g.strokeRect(X + .4 + e, 10.2, 2.6, 2.6); }
+  if (turned && kind === 'bear' || turned && kind === 'rabbit') { blob(X + 5.4, 12.6, 1.4, 2.6, '#3a2228'); blob(X + 5.4, 12.6, .9, 2, coat); }   /* waves */
+}, { grain: 5 });
+const RIDERS = ['goat', 'rabbit', 'bear', 'owl', 'cat', 'hat'];
+const ONBOARD = {
+  white: () => paint(8, 8, ['#ffffff'], (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }, { grain: 0 }),
+  /* A coach from .98 to 3.35 over the rail, 5.4 m: a band of cream under the roof, four windows and the door at the end that looks to the engine. */
+  coach: () => paint(128, 56, [...TG, ...TC, ...TB, T.brass], (g, w, h) => {
+    g.fillStyle = TG[2]; g.fillRect(0, 0, w, h); g.fillStyle = TG[1]; g.fillRect(0, 0, w, 3); g.fillStyle = TC[1]; g.fillRect(0, 4, w, 1);
+    boards(g, 0, w, 31, h - 2, 5, [TG[1], TG[2], TG[3]]); g.fillStyle = TG[4]; g.fillRect(0, 29, w, 1); g.fillStyle = TC[1]; g.fillRect(0, 31, w, 1);
+    for (const x of [16, 41, 66, 91]) { g.fillStyle = TG[0]; g.fillRect(x - 10.5, 6, 21, 23); g.fillStyle = TC[1]; g.fillRect(x - 9.6, 7, 19.2, 21.4); g.fillStyle = TB[0]; g.fillRect(x - 8.6, 8, 17.2, 19.6); g.fillStyle = TC[0]; g.fillRect(x - 9.6, 28, 19.2, 1); }
+    g.fillStyle = TG[0]; g.fillRect(105, 3, 21, h); g.fillStyle = TB[0]; g.fillRect(106, 4, 19, h - 6);
+    g.fillStyle = TB[1]; g.fillRect(0, h - 2, w, 2); rivets(g, 2, w, h - 4, 6, TG[0]);
+  }, { grain: 4 }),
+  /* Its door from outside: a pane, a panel, a handle of brass. */
+  door: () => paint(20, 50, [...TG, ...TC, ...TL, T.brass, ...TB], (g, w, h) => { g.fillStyle = TG[3]; g.fillRect(0, 0, w, h); g.strokeStyle = TG[0]; g.lineWidth = 1; g.strokeRect(.5, .5, w - 1, h - 1); g.fillStyle = TC[1]; g.fillRect(4, 4, 12, 19); g.fillStyle = TL[1]; g.fillRect(5, 5, 10, 17); g.fillStyle = TL[0]; g.fillRect(5, 5, 10, 4); lining(g, 4, 27, 12, 18); g.fillStyle = T.brass; g.fillRect(15, 24, 3, 2); }, { grain: 4 }),
+  inside: () => paint(20, 50, [...TL, ...TW, ...TB], (g, w, h) => { fill(g, w, h, TL[1], TL[2], TW[2], TW[1]); g.fillStyle = TW[0]; g.fillRect(3, 24, 14, 3); g.fillRect(3, 27, 2, 14); g.fillRect(15, 27, 2, 14); g.fillStyle = TB[1]; g.fillRect(0, h - 3, w, 3); }, { grain: 6 }),
+  /* The end of a wagon. */
+  end: () => paint(62, 56, [...TG, ...TC, ...TB], (g, w, h) => { boards(g, 0, w, 0, h, 6, [TG[0], TG[1], TG[2]]); g.fillStyle = TG[1]; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 4, w, 4); lining(g, 5, 7, w - 10, h - 15, TC[0]); }, { grain: 4 }),
+  /* The side of the open coach: a panel as high as an elbow. */
+  low: () => paint(128, 24, [...TG, ...TC, ...TB], (g, w, h) => { boards(g, 0, w, 0, h, 5, [TG[1], TG[2], TG[3]]); g.fillStyle = TG[4]; g.fillRect(0, 0, w, 2); g.fillStyle = TC[1]; g.fillRect(0, 3, w, 1); g.fillRect(0, h - 5, w, 1); g.fillStyle = TB[1]; g.fillRect(0, h - 2, w, 2); }, { grain: 4 }),
+  /* The side of the wagon for goods: boards that lie, five irons across them, a frame. Rubbed by what was thrown into it. */
+  goods: () => paint(128, 32, [...TG, ...TB, ...TC, '#6f8a70'], (g, w, h) => {
+    for (let y = 0; y < h; y += 6) { g.fillStyle = TG[2 + (y / 6 | 0) % 2]; g.fillRect(0, y, w, 5); g.fillStyle = TG[0]; g.fillRect(0, y + 5, w, 1); }
+    for (let i = 0; i < 26; i++) { g.fillStyle = rnd() < .5 ? '#6f8a70' : TG[1]; g.fillRect(rnd() * w, rnd() * h, 3 + rnd() * 8, 1); }
+    for (const x of [1, 32, 93, 122]) { g.fillStyle = TB[1]; g.fillRect(x, 0, 5, h); g.fillStyle = TB[2]; g.fillRect(x, 0, 1, h); for (let y = 3; y < h; y += 6) { g.fillStyle = TB[3]; g.fillRect(x + 2, y, 1, 1); } }
+    g.fillStyle = TB[1]; g.fillRect(0, 0, w, 2); g.fillRect(0, h - 3, w, 3); rivets(g, 3, w, h - 2, 5, TB[3]);
+  }, { grain: 4 }),
+  /* Boards, as inside and on the floor. */
+  wood: () => paint(48, 24, TW, (g, w, h) => { for (let y = 0; y < h; y += 5) { g.fillStyle = TW[1 + Math.floor(rnd() * 2.4)]; g.fillRect(0, y, w, 4); g.fillStyle = TW[0]; g.fillRect(0, y + 4, w, 1); } speck(g, w, h, [TW[1], TW[0]], 16); }, { grain: 6 }),
+  /* The tank beside the boiler and the cabin: smooth iron, a double line, rivets along the edges. */
+  tank: () => paint(64, 32, [...TG, ...TC, ...TB], (g, w, h) => { fill(g, w, h, TG[4], TG[3], TG[3], TG[2]); g.strokeStyle = TG[0]; g.lineWidth = 1; g.strokeRect(.5, .5, w - 1, h - 1); lining(g, 4, 4, w - 8, h - 8); rivets(g, 3, w - 2, 2, 4, TG[1]); rivets(g, 3, w - 2, h - 2, 4, TG[0]); g.fillStyle = TG[4]; g.fillRect(6, 6, w - 26, 1); }, { grain: 4 }),
+  cabin: () => paint(40, 32, [...TG, ...TC, ...TB], (g, w, h) => { fill(g, w, h, TG[3], TG[3], TG[2]); g.strokeStyle = TG[0]; g.lineWidth = 1; g.strokeRect(.5, .5, w - 1, h - 1); lining(g, 4, 4, w - 8, h - 8); rivets(g, 3, w - 2, 2, 4, TG[1]); }, { grain: 4 }),
+  /* The boiler goes round, u about it and v along it: two bands of brass, rivets. */
+  boiler: () => paint(48, 48, [...TG, ...TB, T.brass], (g, w, h) => { fill(g, w, h, TG[3], TG[3]); for (const y of [6, 30]) { g.fillStyle = T.brass; g.fillRect(0, y, w, 1.4); g.fillStyle = TG[0]; g.fillRect(0, y + 1.4, w, 1); rivets(g, 2, w, y + 6, 5, TG[1]); } }, { grain: 4 }),
+  /* Its face: the round door with two hinges, a wheel to shut it, rivets all round. */
+  face: () => paint(48, 48, [...TB, T.brass, ...TC, T.red], (g, w, h) => { g.fillStyle = TB[1]; g.fillRect(0, 0, w, h); g.fillStyle = TB[2]; g.beginPath(); g.arc(24, 24, 23, 0, TAU); g.fill(); g.fillStyle = TB[1]; g.beginPath(); g.arc(24, 24, 18, 0, TAU); g.fill(); g.strokeStyle = TB[3]; g.lineWidth = 1; g.beginPath(); g.arc(24, 24, 15.5, 0, TAU); g.stroke(); g.fillStyle = TB[3]; for (let i = 0; i < 16; i++) g.fillRect(23.5 + Math.cos(i / 16 * TAU) * 20.5, 23.5 + Math.sin(i / 16 * TAU) * 20.5, 1.2, 1.2); g.fillRect(7, 17, 19, 1.6); g.fillRect(7, 30, 19, 1.6); g.fillStyle = T.brass; g.beginPath(); g.arc(24, 24, 3.4, 0, TAU); g.fill(); g.fillStyle = TB[0]; g.beginPath(); g.arc(24, 24, 1.5, 0, TAU); g.fill(); g.fillStyle = T.brass; g.fillRect(23.2, 17, 1.6, 14); }, { grain: 4 }),
+  /* The roof: canvas, tarred along its seams, black where the smoke goes over it. */
+  roof: () => paint(64, 24, TR, (g, w, h) => { g.fillStyle = TR[2]; g.fillRect(0, 0, w, h); for (let x = 0; x < w; x += 11) { g.fillStyle = TR[0]; g.fillRect(x, 0, 1, h); g.fillStyle = TR[3]; g.fillRect(x + 1, 0, 1, h); } speck(g, w, h, [TR[1], TR[1], TR[0]], 70); }, { grain: 6 }),
+  /* What hangs under the floor: a beam, springs over the axles, boxes, a rod for the brakes. */
+  gear: () => paint(128, 15, [...TB, T.red], (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = TB[1]; g.fillRect(0, 0, w, 3); for (const x of [25, 103]) { for (let i = 0; i < 4; i++) { g.fillStyle = TB[i % 2 ? 2 : 1]; g.fillRect(x - 13 + i * 2.6, 3 + i * 1.6, 26 - i * 5.2, 1.6); } g.fillStyle = TB[1]; g.fillRect(x - 4, 7, 8, 7); g.fillStyle = TB[3]; g.fillRect(x - 2, 9, 4, 2); } g.fillStyle = TB[1]; g.fillRect(40, 9, 48, 1.4); g.fillRect(60, 3, 7, 7); g.fillStyle = TB[2]; g.fillRect(60, 3, 7, 1); }, { grain: 3, clear: true }),
+  /* A wheel: an iron tyre that shines, ten spokes. */
+  wheel: () => paint(32, 32, [...TB, T.red, '#8a2a26', '#c9c2b4'], (g, w, h) => { g.clearRect(0, 0, w, h); g.strokeStyle = TB[1]; g.lineWidth = 3; g.beginPath(); g.arc(16, 16, 14.2, 0, TAU); g.stroke(); g.strokeStyle = '#c9c2b4'; g.lineWidth = 1; g.beginPath(); g.arc(16, 16, 15.2, 0, TAU); g.stroke(); g.fillStyle = TB[0]; g.beginPath(); g.arc(16, 16, 12.8, 0, TAU); g.fill(); g.strokeStyle = T.red; g.lineWidth = 1.9; for (let i = 0; i < 5; i++) { const a = i * Math.PI / 5; g.beginPath(); g.moveTo(16 - Math.cos(a) * 13, 16 - Math.sin(a) * 13); g.lineTo(16 + Math.cos(a) * 13, 16 + Math.sin(a) * 13); g.stroke(); } g.fillStyle = '#8a2a26'; g.beginPath(); g.arc(16, 16, 4.6, 0, TAU); g.fill(); g.fillStyle = TB[2]; g.beginPath(); g.arc(16, 16, 2, 0, TAU); g.fill(); }, { grain: 3, clear: true }),
+  rider0: () => rider(null), ...Object.fromEntries(RIDERS.flatMap(k => [[`${k}0`, () => rider(k, false)], [`${k}1`, () => rider(k, true)]]))
+};
+export { RIDERS };
+
 export function createLook() {
-  const s = pack(Object.fromEntries(Object.entries(PICTURES).map(([k, f]) => [k, f()])), 256), rep = (c, name) => { const m = flat(texture(c)); m.name = `plain ${name}`; return m; };
+  const painted = list => pack(Object.fromEntries(Object.entries(list).map(([k, f]) => [k, f()])), 256), s = painted(PICTURES), train = painted(ONBOARD), rep = (c, name) => { const m = flat(texture(c)); m.name = `plain ${name}`; return m; };
   const sheetMat = flat(s.map, { alphaTest: .5 }), plain = flat(), none = flat(null, { visible: false }), wind = { value: 0 };
-  sheetMat.name = 'plain sheet'; plain.name = 'plain plain'; none.name = 'plain hull';
+  const trainMat = flat(train.map, { alphaTest: .5 }); trainMat.name = 'plain train'; sheetMat.name = 'plain sheet'; plain.name = 'plain plain'; none.name = 'plain hull';
   const mat = {
-    sheet: sheetMat, plain, none, field: rep(field(), 'field'), stalk: rep(stalks(), 'stalk'), tile: rep(PICTURES.roof(), 'tile'), track: rep(track(), 'track'), dust: rep(dust(), 'dust'), road: rep(dust(true), 'road'),
+    sheet: sheetMat, train: trainMat, plain, none, field: rep(field(), 'field'), stalk: rep(stalks(), 'stalk'), tile: rep(PICTURES.roof(), 'tile'), track: rep(track(), 'track'), dust: rep(dust(), 'dust'), road: rep(dust(true), 'road'),
     stubble: rep(stubble(), 'stubble'), grass: rep(grass(), 'grass'), gravel: rep(gravel(C.gravel), 'gravel'), pave: rep(setts(C.pave, 16, 16), 'pave'), flag: rep(setts(C.pave, 32, 16, tones(C.pave, .93, .975, 1, 1.02), 2), 'flag'),
     water: rep(water(), 'water'), brick: rep(brick(), 'brick'), stone: rep(stone(), 'stone'), plaster: rep(plaster(), 'plaster'), plank: rep(plank(), 'plank'), leaves: rep(leaves(), 'leaves')
   };
-  mat.earth = mat.dust;
+  /* What lies on the ground is painted last, and the upper layers of it before the lower ones: a dot that is behind a house, a wagon or a flag is then not painted at all (built.js, renderOrder). */
+  ['pave', 'flag', 'track', 'road', 'dust', 'grass', 'field', 'stalk', 'gravel', 'stubble', 'water'].forEach((n, i) => { mat[n].userData.order = 1 + i / 20; });
   /* Wind over the fields: bands of lighter ears that go east, a few steps a second. One step and one product for a pixel, nothing more. */
   mat.field.onBeforeCompile = sh => {
     sh.uniforms.uWind = wind;
@@ -201,7 +280,7 @@ export function createLook() {
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWind;\nvarying float vGust;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1. + .09 * step(fract(vGust - uWind), .16) - .05 * step(.55, fract(vGust - uWind)) * step(fract(vGust - uWind), .63);');
   };
   mat.field.customProgramCacheKey = () => 'plain field';
-  return { at: s.at, mat, wind(time) { wind.value = Math.floor(time * 6) / 6 * .11; mat.water.map.offset.x = Math.floor(time * 5) / 5 * .035; } };
+  return { at: s.at, on: train.at, mat, wind(time) { wind.value = Math.floor(time * 6) / 6 * .11; mat.water.map.offset.x = Math.floor(time * 5) / 5 * .035; } };
 }
 
 /* ---------- Wheat that moves ---------- */
@@ -229,6 +308,28 @@ export function createWheat(rows) {
   return { mesh, tick(time) { clock.value = Math.floor(time * 8) / 8; } };
 }
 
+/* ---------- What shines and what rises ---------- */
+/** Round points: list → attributes of so many numbers each. They are measured in lines of the picture, so they look the same on every screen. */
+function dots(name, n, sizes, material) {
+  const g = new THREE.BufferGeometry(), a = Object.fromEntries(Object.entries({ position: 3, ...sizes }).map(([k, w]) => { const t = new THREE.BufferAttribute(new Float32Array(n * w), w); t.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, t); return [k, t]; }));
+  const lines = { value: 360 }, mesh = new THREE.Points(g, new THREE.ShaderMaterial({ ...material, uniforms: { lines } })); mesh.name = name; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.onBeforeRender = r => { lines.value = r.domElement.height; };
+  return { mesh, a };
+}
+export function createGlow(n) {
+  const { mesh, a } = dots('glow', n, { tone: 3, more: 2 }, { transparent: true, depthWrite: false,
+    vertexShader: 'attribute vec3 tone; attribute vec2 more; uniform float lines; varying vec3 c; void main() { vec4 e = modelViewMatrix * vec4(position, 1.); e.z += .5; vec4 p = projectionMatrix * e; c = tone; gl_Position = more.x > 0. ? p : vec4(9., 9., 9., 1.); gl_PointSize = max(lines * more.y, more.x * projectionMatrix[1][1] * lines / p.w); }',
+    fragmentShader: 'varying vec3 c; void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; gl_FragColor = vec4(c, d < .36 ? .62 : d < .66 ? .34 : .14); }' }), colour = new THREE.Color();
+  return { mesh, set(i, { x, y, z, r, least = 0, colour: c, on = true }) { a.position.setXYZ(i, x, y, z); colour.set(c); a.tone.setXYZ(i, colour.r, colour.g, colour.b); a.more.setXY(i, on ? r : 0, least); for (const t of Object.values(a)) t.needsUpdate = true; } };
+}
+export function createSteam(n) {
+  const { mesh, a } = dots('steam', n, { more: 3 }, {
+    vertexShader: 'attribute vec3 more; uniform float lines; varying float old, light; void main() { vec4 p = projectionMatrix * modelViewMatrix * vec4(position, 1.); old = more.y; light = more.z; gl_Position = more.x > 0. ? p : vec4(9., 9., 9., 1.); gl_PointSize = more.x * projectionMatrix[1][1] * lines / p.w; }',
+    fragmentShader: `varying float old, light; void main() { vec2 q = gl_PointCoord - .5, p = mod(floor(gl_FragCoord.xy), 2.); if (length(q) > .5 || old > .42 + .14 * (p.x + 2. * abs(p.x - p.y) + 1.)) discard;
+      float lit = dot(q, vec2(-.55, -.83)); gl_FragColor = vec4((lit > .06 ? vec3(1., .965, .9) : lit > -.2 ? vec3(.965, .87, .78) : vec3(.87, .74, .7)) * light, 1.); }` });
+  for (let i = 0; i < n; i++) a.more.setX(i, 0);
+  return { mesh, set(i, x, y, z, size, old, light = 1) { a.position.setXYZ(i, x, y, z); a.more.setXYZ(i, size, old, light); a.position.needsUpdate = a.more.needsUpdate = true; } };
+}
+
 /* ---------- Shadows ---------- */
 const PX = 2, LONG = 2.1;   /* pixels of shadow for a metre of ground · metres of shadow for a metre of height: the sun stands 25° over the west */
 /** Every shadow of the place as one picture: long, to the east, violet, with a ragged edge of squares. It lies on whatever heightAt(x, z) says is there:
@@ -247,7 +348,7 @@ export function createShade(casts, { area, heightAt = () => 1, most = 26, cell =
     if (s.crown) { const [x, z, r] = s.crown, from = (s.from ?? s.h * .3) * LONG, mid = (from + l) / 2; g.fillRect(X(x), Z(z) - .5, from * PX, 1.2); g.beginPath(); g.ellipse(X(x + mid), Z(z), Math.max(r, (l - from) / 2) * PX, r * PX, 0, 0, TAU); g.fill(); }
   }
   g.globalCompositeOperation = 'destination-out';
-  for (const s of casts) if (s.clear) { const [x, z, r] = s.clear; g.beginPath(); g.arc(X(x), Z(z), r * PX, 0, TAU); g.fill(); }
+  for (const s of casts) if (s.clear) { const [a, b, e, f] = s.clear; g.fillRect(X(a), Z(e), (b - a) * PX, (f - e) * PX); }
   /* Hard squares. What the brush left half dark is dark on every second square, like the shadows of the yard. */
   const img = g.getImageData(0, 0, w, h), d = img.data;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (j * w + i) * 4 + 3, a = d[k]; d[k] = a > 200 || a > 40 && (i + j) % 2 === 0 ? 255 : 0; }

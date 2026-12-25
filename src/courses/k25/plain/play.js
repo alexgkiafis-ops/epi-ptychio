@@ -1,219 +1,125 @@
-/* What happens in the plain (docs/places/plain.md, 6), without a picture: which machines there are and where, what is to be done now, what is wrong
-   with something the player made, and what is remembered. Plain data and arithmetic, so test/plain.test.js reads it in Node.
-   index.js makes it happen, lines.js says it, room.js shows it.
+/* What happens in the Κάμπος (docs/places/plain.md), without a picture: which station has its turn, where the train stands, what is to be done now, and what is remembered.
+   Plain data and arithmetic, so test/plain.test.js reads it in Node. index.js makes it happen, lines.js says it, the stations are signal.js, wire.js, switch.js and silo.js.
 
-     FLOORS       { mountain, silo2, back, silo }: the four automata on the ground, for createFloor() of land/floor.js, in metres of the world as in
-                  coast/play.js. All are read looking north (face π), so x goes to the right on paper too. silo2 lacks its second rings (yours: finals),
-                  back lies there as a copy of mountain and its arrows b are to be turned round (yours: start, finals, turn)
-     YARD         the five lines behind the platform and SIGNAL, the rails of the signal: { id, text, x, z }: text for regex.parse(), x z the entrance
-                  on the left (west). They are read from the platform, looking north, from left to right. The fifth has what the player writes
-     STEPS        what is asked on the yard, one after the other: { line, word | loops, free }. mem.yard counts them
-     goal(mem, now) → { text, at }     what to do now. at: ['granny' | 'lena' | 'marina' | 'tasos'], ['floor', id, what floor.where() takes],
-                  ['rails', id, what rails.where() takes], or the name of a point in room.points
-     checkBoard(text)     null: right | { error, at } it cannot be read | { word, yes, said } the shortest word on which it fails
-     checkSilo2(finals)   null | { state, extra, word, said }
-     checkBack(built)     null | { piece: { arrow | start | final, extra }, word, yes, said }
-     RIBBONS  cutOf(word)  pumped(word, i)     the closed box at the silo: the words to choose from, the cut it makes, what comes out
-     LAMPS                the lanterns of the road, each with the skill of src/courses/k25/practice that it asks for
-     keepText(mem, key, text)          as in coast/play.js */
-import { accepts, differ } from '../../../theory/automata.js';
-import { opponent, pump } from '../../../theory/pumping.js';
-import { parse, print, toNFA } from '../../../theory/regex.js';
-export { keepText } from '../coast/play.js';
+   The way, station by station (STATIONS). turn(mem) says whose turn it is, from memory alone: so a reload, a way out in the middle and somebody who runs ahead need no case of their own.
+     road     over the bridge to the platform: Lena asks him to mend the signal                                                                             index.js
+     entry    he finds the circles of the signal himself, and the real train comes in                                                                       signal.js
+     wire     the question on the tape of the telegraph, the four lines with the boards, b*a*, and the paper of Lena                                        wire.js
+     exit     he sits down in the train and blows the whistle, it backs out, red. The same drawing turned round, and the paper of Marina                    signal.js
+     switch   with the train to where the lines part, two drawings side by side, and the train rolls on to the stop                                         switch.js
+     silo     the word that fools the counter, a circle more, and once more; the letter, the pebbles, and the paper of Tasos                                silo.js
+     leave    on to the Mountain, or, as long as nothing is open there, asleep in the train that goes there                                                 index.js
+   No paper holds the train: it waits for him as long as they unload, get on or load (LINGER), and then the way goes on. A paper that was put away stays with whoever has it (WAITS).
 
-/* ---------- The machines ---------- */
-const AB = ['a', 'b'], N = Math.PI, TRAIN = 'a: βαγόνι με σιτάρι · b: βαγόνι με επιβάτες';
-const four = (x, z) => [{ id: 'q0', name: 'q_0', x: x - 4, y: z - 4, loop: 0 }, { id: 'q1', name: 'q_1', x: x + 4, y: z - 4, loop: 0 }, { id: 'q2', name: 'q_2', x: x + 4, y: z + 4, loop: 90 }, { id: 'trap', name: 'Παγίδα', x: x - 4, y: z + 4, loop: 270 }];
-const MOVES = [['q0', 'a', 'trap'], ['q0', 'b', 'q1'], ['q1', 'a', 'trap'], ['q1', 'b', 'q2'], ['q2', 'a', 'q2'], ['q2', 'b', 'q2'], ['trap', 'a', 'trap'], ['trap', 'b', 'trap']];
-export const FLOORS = {
-  mountain: { id: 'mountain', face: N, alphabet: AB, states: four(-58, 18), start: 'q0', finals: ['q2'], moves: MOVES, miss: [], sign: { asks: 'Πάει στο Βουνό;', letters: TRAIN } },
-  silo2: { id: 'silo2', face: N, alphabet: AB, states: four(-76, 18), start: 'q0', finals: ['q0', 'q1', 'trap'], moves: MOVES, miss: [], sign: { asks: 'Πάει στο σιλό;', letters: TRAIN, language: 'Συμπλήρωμα της L. Στην εξέταση γράφεται L̅' } },
-  /* as it should be in the end. TURN: the arrows as they lie there in the beginning, the ones that have to be turned round */
-  back: { id: 'back', face: N, alphabet: AB, states: four(-58, 37), start: 'q2', finals: ['q0'], moves: [['q1', 'b', 'q0'], ['q2', 'b', 'q1'], ['q2', 'a', 'q2'], ['q2', 'b', 'q2']], miss: [], sign: { asks: 'Γύρισε από το Βουνό;', letters: TRAIN } },
-  silo: { id: 'silo', face: N, alphabet: AB, start: 'q0', finals: ['q0', 'q4'], miss: [],
-    states: [{ id: 'q0', name: 'q_0', x: -69, y: -37.5, loop: 0 }, { id: 'q1', name: 'q_1', x: -62, y: -37.5, loop: 0 }, { id: 'q2', name: 'q_2', x: -55, y: -37.5, loop: 90 }, { id: 'trap', name: 'Παγίδα', x: -69, y: -30.5, loop: 270 }, { id: 'q4', name: 'q_4', x: -62, y: -30.5, loop: 180 }, { id: 'q3', name: 'q_3', x: -55, y: -30.5, loop: 90 }],
-    moves: [['q0', 'a', 'q1'], ['q0', 'b', 'trap'], ['q1', 'a', 'q2'], ['q1', 'b', 'q4'], ['q2', 'a', 'q2'], ['q2', 'b', 'q3'], ['q3', 'a', 'trap'], ['q3', 'b', 'q4'], ['q4', 'a', 'trap'], ['q4', 'b', 'trap'], ['trap', 'a', 'trap'], ['trap', 'b', 'trap']],
-    sign: { asks: 'Πρώτα μπαίνουν όλα τα σακιά, και μετά βγαίνουν. Βγήκαν όσα μπήκαν;', letters: 'a: μπαίνει ένα σακί · b: βγαίνει ένα σακί' } }
-};
-export const TURN = [['q0', 'b', 'q1'], ['q1', 'b', 'q2']];
-
-export const YARD = [{ id: 'one', text: 'ab', x: 24, z: -2 }, { id: 'two', text: 'a ∪ b', x: 24, z: -7 }, { id: 'three', text: 'a*', x: 24, z: -11.6 }, { id: 'four', text: '(b ∪ ba)*', x: 24, z: -18.6 }, { id: 'five', text: '', x: 24, z: -25.9 }];
-export const SIGNAL = { id: 'signal', text: '(ab)*', x: 4, z: 8.6 };
-/** line: which of YARD. free: he makes a train of his own. loops: how many rounds it has to have. word: this one, no other. yes: does it come out? */
-export const STEPS = [
-  { line: 0, free: true }, { line: 1, free: true }, { line: 2, free: true, loops: 0 }, { line: 2, free: true, loops: 2 },
-  { line: 3, word: 'bba', yes: true }, { line: 3, word: 'bab', yes: true }, { line: 3, word: '', yes: true }, { line: 3, word: 'ab', yes: false }
-];
-export const ε = w => w || 'ε';
+     turn(mem)            the station that has its turn          standing(mem)   where the train is now: a name of room.train.put()
+     DONE[station]        what mem holds as soon as that station is over        before(station)   all of mem for somebody who begins with it: for tests and tools
+     GOAL[station](mem, now) → { text, want, why, at }     what to do now, in the words of lines.js. A station gives it what it knows in `now` (see there) and hands it on as its goal()
+                          at: where the arrow of the goal stands: null · somebody: 'lena' · a point of room.points: 'station', 'granny.wire' · a machine that was laid: ['entry', { socket: […] }], with
+                          what its where() takes, or its middle without it · a point { x, y, z } of the world
+     ASKED                the four arrows of the entry in the order in which they are asked           entry(built)   what is still to be done there
+     RIGHT                entry exit silo mountain: each of the drawings as it should be, for src/theory/automata.js          WHOLE   entry, exit: the two of the signal as text
+     keepText(mem, key, text)   a machine of the player as one text with a rising number       steady()   a goal line that can be read: both as in coast/play.js */
+import { IN, MOUNTAIN, OUT, SILO, TURNS } from '../land/floor-plain.js';
+import { CIRCLES, ENTRY, GOALS as G } from './lines.js';
+export { keepText, steady } from '../coast/play.js';
 
 /* ---------- What is remembered ----------
-   met   grandma at the station      yard  0 to 8, STEPS        lena marina tasos   how far the talk with them is: numbers
-   signal   the loop lies            wish  Lena has said what she wants on the board     board { n, text } the expression     sent  the board is right     tries
-   sheets { lena, marina, tasos }    drafts { … } of a sheet that was put away
-   passed   bba walked on the first floor     silo2 { n, text } finals     complement  the second floor is right
-   back { n, text }   the third floor         rewalk  abb walked there      switch  the third floor is right
-   sacks 0 to 4: aabb, aaabb, the pigeons, six letters          pumped 0 to 3: xyz, xyyz, xz      crate  i + 1 of the box, when it is beaten     proof  the blackboard
-   gone   he has gone by train        at { n, text } the last station        looked { … } what was read by the way */
-export const has = { anbn: w => /^a*b*$/.test(w) && w.split('a').length === w.split('b').length };
+   met      grandma has said at the bridge where the train goes          lena     1 she has asked him to mend the signal · 2 she has read him the question on the tape, and he has said whether he knows the signs
+   entry    { n, text } the drawing of the entry                         entered  the train stands at the platform
+   signs    ['ba', 'a ∪ b', 'a*', '(ba)*'] those he has tried in the yard         known    he knows the signs, he says
+   board    { n, text } what he has written at the telegraph             tries    how often he has sent something          sent     the line is open
+   red      he sat down in the train, it backed out, and the signal turned red
+   copied   the first drawing lies there a second time                   exit     { n, text } the drawing of the exit      out      the signal lets it out
+   atSwitch the train has come to where the lines part                   mountain { n, text } the double circles there     lamp     the light for the Mountain burns
+   atStop   the train stands at the stop, and he has got there           tasos    1 he has told what is wrong · 2 he has asked for the letter
+   fooled   how often a word has fooled the counter, 0 to 2              upto     how far it counts: 2 at first, 3, 4       loaded   the sacks are in the wagon
+   letter   the letter for the Mountain is written
+   sheets   { lena, marina, tasos } written      drafts { … } of a paper that was put away       over { lena, marina, tasos } they have unloaded, got on, loaded: the train waits no longer
+   gone     he has left with the train           fails { 'entry clear a': 2 } how often he was wrong there          at { n, text } the last station          shown { book: true } grandma has seen it
+   game.shared.lit: train as soon as it has left the station, mills after the paper of Tasos */
 
-/* ---------- The board: no word contains ab ---------- */
-const NO_AB = { alphabet: AB, states: ['b', 'a', 'x'], start: 'b', finals: ['b', 'a'], moves: [['b', 'b', 'b'], ['b', 'a', 'a'], ['a', 'a', 'a'], ['a', 'b', 'x'], ['x', 'a', 'x'], ['x', 'b', 'x']] };
-export function checkBoard(text) {
-  let tree;
-  try { tree = parse(text, AB); } catch (e) { return { error: e.message, at: e.at ?? null }; }
-  const d = differ(NO_AB, toNFA(tree, AB));
-  if (!d) return null;
-  const w = d.word, said = d.b ? ['Εδώ οι επιβάτες είναι πίσω από το σιτάρι. Έπρεπε να βγει ΟΧΙ.']
-    : !w ? ['Το άδειο τρένο επιτρέπεται.', 'Η έκφρασή σου ζητάει τουλάχιστον ένα βαγόνι.']
-    : /^a+$/.test(w) ? [w === 'a' ? 'Ένα βαγόνι σιτάρι μόνο του επιτρέπεται. Έπρεπε να βγει ΝΑΙ.' : `Το τρένο ${w} έχει μόνο σιτάρι, άρα επιτρέπεται. Έπρεπε να βγει ΝΑΙ.`]
-    : /^b+$/.test(w) ? [w === 'b' ? 'Ένα επιβατικό βαγόνι μόνο του επιτρέπεται. Έπρεπε να βγει ΝΑΙ.' : `Το τρένο ${w} έχει μόνο επιβάτες, άρα επιτρέπεται. Έπρεπε να βγει ΝΑΙ.`]
-    : w === 'ba' ? ['Αυτό το τρένο επιτρέπεται.', 'Η έκφρασή σου δεν δίνει ένα b και μετά ένα a.'] : [`Το τρένο ${w} επιτρέπεται, γιατί δεν περιέχει το ab.`, 'Η έκφρασή σου δεν το δίνει. Έπρεπε να βγει ΝΑΙ.'];
-  return { word: w, yes: d.b, said };
+export const STATIONS = ['road', 'entry', 'wire', 'exit', 'switch', 'silo', 'leave'];
+export function turn(mem) {
+  const paper = who => mem[WAITS[who].after] && (mem.sheets?.[who] || mem.over?.[who]);
+  return !mem.lena ? 'road' : !mem.entered ? 'entry' : !paper('lena') ? 'wire' : !paper('marina') ? 'exit' : !mem.lamp ? 'switch' : !paper('tasos') ? 'silo' : 'leave';
 }
-/** The answer as the sheet prints it, and whether it is the one that the sentences below it speak of. */
-export const boardText = mem => { try { return print(parse(mem.board?.text || 'b*a*', AB)); } catch { return 'b*a*'; } };
-
-/* ---------- The switch: what does not go to the mountain ---------- */
-const SENDS = [['trap', 'a', 'Αυτό το τρένο δεν αρχίζει με δύο επιβατικά. Έπρεπε να πάει στο σιλό.'], ['q1', 'b', 'Αυτό έχει μόνο ένα επιβατικό. Έπρεπε να πάει στο σιλό.'], ['q2', 'bb', 'Αυτό το τρένο πάει στο Βουνό. Το σιλό έπρεπε να πει ΟΧΙ.'], ['q0', '', 'Το άδειο τρένο δεν έχει δύο επιβατικά. Έπρεπε να πάει στο σιλό.']];
-export const TRAINS = ['a', 'b', 'bb'];
-export function checkSilo2(finals) {
-  for (const [state, word, said] of SENDS) if (finals.includes(state) !== FLOORS.silo2.finals.includes(state)) return { state, extra: finals.includes(state), word, said };
-  return null;
+/** The three who have a paper: from when on, and at which station. LINGER: so many seconds beside them, and the train is ready. */
+export const WAITS = { lena: { after: 'sent', station: 'wire' }, marina: { after: 'out', station: 'exit' }, tasos: { after: 'loaded', station: 'silo' } }, LINGER = 60;
+export const standing = mem => !mem.entered ? 'wait' : !mem.red ? 'platform' : !mem.atSwitch ? 'red' : !mem.lamp ? 'switch' : 'stop';
+export const DONE = {
+  road: { met: true, lena: 1 }, entry: { entered: true }, wire: { lena: 2, signs: ['ba', 'a ∪ b', 'a*', '(ba)*'], board: { n: 1, text: 'b*a*' }, tries: 1, sent: true, sheets: { lena: true } },
+  exit: { red: true, copied: true, out: true, sheets: { marina: true } }, switch: { atSwitch: true, lamp: true }, silo: { atStop: true, tasos: 2, fooled: 2, upto: 3, letter: true, loaded: true, sheets: { tasos: true } }, leave: { gone: true }
+};
+export function before(station) {
+  const mem = {};
+  for (const id of STATIONS.slice(0, STATIONS.indexOf(station))) Object.assign(mem, structuredClone(DONE[id]), { sheets: { ...mem.sheets, ...DONE[id].sheets } });
+  return mem;
 }
 
-/* ---------- The switch: the train that comes back ---------- */
-const lean = m => ({ alphabet: AB, states: ['q0', 'q1', 'q2'], start: m.start, finals: m.finals, moves: m.moves.filter(([p, , q]) => p !== 'trap' && q !== 'trap') });
-const BACK = lean(FLOORS.back);
-export function checkBack(built) {
-  const m = lean(built), lies = ([p, l, q]) => m.moves.some(([a, k, b]) => a === p && k === l && b === q), stuck = TURN.find(t => !lies([t[2], t[1], t[0]]));
-  const extra = m.finals.find(f => f !== 'q0'), piece = stuck ? { arrow: stuck } : m.start !== 'q2' ? { start: m.start } : extra ? { final: extra, extra: true } : m.finals.includes('q0') ? null : { final: 'q0', extra: false };
-  if (!piece) return null;
-  const errs = w => accepts(m, w) !== accepts(BACK, w), like = piece.final === 'q1' ? 'b' : piece.final === 'q2' ? '' : piece.start === 'q1' ? 'b' : 'bb';
-  const word = errs(like) ? like : differ(BACK, m)?.word ?? like, yes = accepts(m, word);
-  const said = !m.start ? 'Κανένας κύκλος δεν έχει το >. Το αυτόματο δεν ξέρει από πού να αρχίσει.'
-    : piece.start === 'q0' && !yes ? 'Από το q_0 δεν φεύγει κανένα βέλος. Η λέξη δεν μπορεί να ξεκινήσει εκεί.'
-    : yes && word === 'b' ? 'Αυτό έχει μόνο ένα επιβατικό. Δεν ήταν στο Βουνό, και λέει ΝΑΙ.' : yes && !word ? 'Αυτό το τρένο δεν έχει βαγόνια. Δεν ήταν στο Βουνό, και λέει ΝΑΙ.'
-    : yes ? 'Αυτό το τρένο δεν ήταν στο Βουνό, και το αυτόματο λέει ΝΑΙ.' : 'Αυτό το τρένο γύρισε από το Βουνό, και το αυτόματο λέει ΟΧΙ.';
-  return { piece, word, yes, said };
+/* ---------- The three drawings ---------- */
+export const ASKED = [['clear', 'b'], ['clear', 'a'], ['cargo', 'a'], ['cargo', 'b']];
+const bare = m => ({ alphabet: m.alphabet, states: m.states.map(q => q.id), start: m.start, finals: m.finals, moves: m.moves });
+/** Each of the drawings as it should be, in names (land/floor-plain.js). At the exit `fresh` is the circle that comes up, and mess has gone. */
+export const RIGHT = { entry: IN, exit: OUT, silo: bare(SILO), mountain: bare(MOUNTAIN) };
+/** The two of the signal as text, whole, for whoever is past them without one of his own: as load() of land/discs.js and land/many.js read them. */
+export const WHOLE = {
+  entry: JSON.stringify({ up: ['p1', 'p2'], moves: [['p0', 'a', 'p1'], ['p0', 'b', 'p0'], ['p1', 'a', 'p1'], ['p1', 'b', 'p2'], ['p2', 'a', 'p2'], ['p2', 'b', 'p2']], finals: ['p0', 'p1'], names: { p1: CIRCLES.cargo, p2: CIRCLES.mess } }),
+  exit: JSON.stringify({ turned: TURNS, away: ['mess'], begun: true, laid: ['clear', 'cargo'], finals: ['clear'] })
+};
+/** `clear` is there from the beginning. Any other circle has its name from the arrow that led to it first: goods, or passengers behind goods */
+export const calls = (from, letter) => letter === 'a' ? 'cargo' : from === 'clear' ? 'clear' : 'mess';
+export const goes = (from, letter) => IN.moves.find(([p, l]) => p === from && l === letter)[2];
+/** What is asked at the entry now, from what lies there in names: { missing: [[from, letter]…], finals: [names] } → { arrow } { finals: how many are double } { ready: true } */
+export function entry({ missing = [], finals = [] }) {
+  const arrow = ASKED.find(([p, l]) => missing.some(([q, k]) => q === p && k === l));
+  return arrow ? { arrow } : finals.length < 2 ? { finals: finals.length } : { ready: true };
 }
-
-/* ---------- The silo ---------- */
-export const RIBBONS = ['aabb', 'a'.repeat(8) + 'b'.repeat(8), 'ab'.repeat(8)], SIZE = 8;
-/** The cut that the box makes in the long ribbon: somewhere in the a, as whoever knows the game would cut. */
-export const cutOf = word => { const { x, y, z } = opponent(has.anbn, word, SIZE) ?? { x: '', y: '', z: word }; return { x, y, z }; };
-export const pumped = (word, i) => pump(cutOf(word), i);
-export const PUMP = { cut: { x: 'aa', y: 'a', z: 'bb' }, words: ['aaabb', 'aaaabb', 'aabb'] };
-
-/* ---------- The fourteen lanterns of the road: P.lanterns of room.js, in this order. later: who will show it, until mem has that ---------- */
-const lena = m => (m.yard ?? 0) > 3, tasos = m => (m.pumped ?? 0) > 2;
-export const LAMPS = [
-  { skill: 'regex-match', later: ['lena', lena] }, { skill: 'star', later: ['lena', lena] },
-  { skill: 'regex-check' }, { skill: 'regex-write' }, { skill: 'regex-write', level: 2 }, { skill: 'exam-regular-answer', level: 3, red: true },
-  { skill: 'dfa-complement', level: 3 }, { skill: 'automaton-join' }, { skill: 'concat-languages' }, { skill: 'subset-construction' },
-  { skill: 'pumping-choose-word', later: ['tasos', tasos] }, { skill: 'looks-like-counting', level: 2, red: true, later: ['tasos', tasos] },
-  { skill: 'closure-way-back', red: true, later: ['tasos', tasos] }, { skill: 'finite-memory-enough', red: true, later: ['tasos', tasos] }
-];
-
-/** Painted on the ground beside each lantern, in lines. The two of the platform have none. */
-export const ROADSIDE = ['', '', 'Βρες το λάθος\nσε μια έκφραση', 'Γράψε\nκανονική έκφραση', 'Γράψε κανονική\nέκφραση, ξανά', 'Θέμα 1α,\nόπως στην εξέταση', 'Συμπλήρωμα\nμιας γλώσσας', 'Ένωση δύο\nαυτομάτων', 'Παράθεση\nδύο γλωσσών', 'Φτιάξε\nντετερμινιστικό\nαυτόματο', 'Θεώρημα\nΆντλησης', 'Είναι κανονική\nή όχι;', 'Θέμα 1β,\nόπως στην εξέταση', 'Φτάνουν λίγες\nκαταστάσεις;'];
 
 /* ---------- What to do now ---------- */
-const at = (id, o) => ['floor', id, o], line = (id, o) => ['rails', id, o], T = (text, where = null) => ({ text, at: where });
-
-/** now, as it is at this moment:
-      riding    he sits in the train
-      area      'station' 'road' 'switch' 'silo' null       paper   what the sheet asks for, { text, at }        busy   what is being shown, a sentence, or null
-      walk      of the rails or the floor where a word is walked: null or { ready, letter, over, at, pressed, wrong, lost, word }
-                lost: his own lantern has gone out and he has to go to another one, { state }      wrong: another branch has to be tried
-      cart      he has the cart        laid   the loop of the signal lies somewhere       held   he has the end of the loop
-      bad       the signal, the board or a floor failed, what checkX said       writing  the panel with the signs is open      text  what stands there
-      turned    how many arrows of the third floor lie the other way round, next: the one to turn now      start finals   of the floor where he stands       marks  how many letters he has walked, of six
-      crating   the panel of the box is open      picked   he has chosen a good ribbon there */
-export function goal(mem, now) {
-  if (now.paper) return now.paper;
-  if (now.busy) return T(now.busy);
-  if (now.riding) return T('Κοίτα γύρω: το τρένο σε πάει στο Βουνό');
-  const S = mem.sheets ?? {};
-  if (now.area === 'switch' && !S.marina) return junction(mem, now);
-  if (now.area === 'silo' && !S.tasos) return silo(mem, now);
-  if (now.area === 'station' && !S.lena) return station(mem, now);
-  if (S.tasos) return T(mem.gone ? 'Το τρένο πηγαινοέρχεται: ανέβα όποτε θες' : 'Ανέβα στο τρένο για το Βουνό', ['train']);
-  if (S.marina) return T('Πήγαινε στο σιλό, ή ανέβα στο τρένο', ['tasos']);
-  if (S.lena || now.area === 'road') return T('Ακολούθησε τις ράγες ως το σταματημένο τρένο', ['marina']);
-  return station(mem, now);
-}
-
-const SAYS = ['πρώτη', 'δεύτερη', 'τρίτη', 'τέταρτη'];
-function station(mem, now) {
-  const yard = mem.yard ?? 0, S = mem.sheets ?? {};
-  if (!mem.met) return T('Πήγαινε στον σταθμό: εκεί είναι η γιαγιά', ['granny']);
-  if (now.writing || mem.wish && !mem.sent) return board(mem, now);
-  if (mem.sent && !S.lena) return T('Πάρε το χαρτί από τη Λένα', ['lena']);
-  if (!mem.lena) return T('Μίλα στη Λένα, στην αποβάθρα', ['lena']);
-  if (yard < STEPS.length) return yarding(yard, now);
-  if (mem.lena < 2) return T('Μίλα στη Λένα, στο κόκκινο σήμα', ['lena']);
-  if (!mem.signal) {
-    if (now.held) return T('Πήγαινε την άκρη εκεί που θα κλείσει ο γύρος');
-    if (now.bad) return T('Σήκωσε τον γύρο από την υποδοχή του', line('signal', { socket: true }));
-    return now.laid ? T('Τράβα τον μοχλό της δοκιμής', ['signalLever']) : T('Βάλε τον γύρο που λείπει, στην υποδοχή με το ?', line('signal', { socket: true }));
-  }
-  return T('Μίλα στη Λένα, στον πίνακα αναχωρήσεων', ['lena']);
-}
-function yarding(i, { walk: w, cart }) {
-  const s = STEPS[i], id = YARD[s.line].id;
-  if (w?.over) return T('Άκου τη γιαγιά', ['granny']);
-  if (!cart) return T(s.word != null ? `Φτιάξε τη λέξη ${ε(s.word)} στην τέταρτη γραμμή` : s.loops === 0 ? 'Πέρνα την τρίτη γραμμή χωρίς να κάνεις γύρο' : s.loops === 2 ? 'Πέρνα την ξανά και κάνε τον γύρο δύο φορές' : i ? `Πέρνα τη ${SAYS[s.line]} γραμμή με το βαγονέτο` : 'Πιάσε το βαγονέτο, στην αρχή της γραμμής', line(id, { start: true }));
-  if (w?.wrong) return T('Γύρνα πίσω και δοκίμασε το άλλο κλαδί', line(id, { fork: true }));
-  if (s.word != null) return T(w?.letter ? `Λέξη ${ε(s.word)}: πάτα την πλάκα ${w.letter}` : `Λέξη ${ε(s.word)}: πήγαινε ως την άκρη`, w?.letter ? null : line(id, { end: true }));
-  if (s.loops === 0) return T('Προσπέρνα τον γύρο, ως την άκρη της γραμμής', line(id, { end: true }));
-  if (s.loops === 2) { const n = w?.word?.length ?? 0; return n < 2 ? T(`Κάνε τον γύρο: ${n} από 2`, line(id, { plate: 'a' })) : T(n > 2 ? 'Βγες στην άκρη. Μετά ξαναδοκίμασε με δύο γύρους' : 'Βγες στην άκρη της γραμμής', line(id, { end: true })); }
-  return T(s.line === 1 ? 'Διάλεξε ένα κλαδί και πέρνα ως την άκρη' : 'Προχώρα ως την άκρη: το βαγονέτο σε ακολουθεί', line(id, { end: true }));
-}
-function board(mem, { writing, text, bad }) {
-  if (!mem.wish) return T('Μίλα στη Λένα, στον πίνακα αναχωρήσεων', ['lena']);
-  if (bad?.error) return T(bad.error, ['desk']);
-  if (bad) return T(`Άλλαξε την έκφραση: κάνει λάθος στη λέξη ${ε(bad.word)}`, ['desk']);
-  if (!text) return T('Γράψε στον πίνακα ποια τρένα φεύγουν', ['desk']);
-  return T(writing ? 'Συνέχισε, ή τράβα τον μοχλό της δοκιμής' : 'Τράβα τον μοχλό της δοκιμής', ['boardLever']);
-}
-
-function walking(id, word, { walk: w }) {
-  if (!w?.ready) return T(`Στάσου στον κύκλο με το >, για τη λέξη ${word}`, at(id, { state: FLOORS[id].start }));
-  if (w.over) return T('Άκου τη γιαγιά', ['granny']);
-  if (w.lost) return T('Το φανάρι σου έσβησε. Πήγαινε σε αυτό που ανάβει', at(id, { state: w.lost }));
-  if (w.pressed) return T(`Λέξη ${word}: προχώρα ως την άκρη του βέλους`, at(id, { state: w.pressed.to }));
-  return T(`Λέξη ${word}: περπάτα ένα βέλος ${w.letter}`, w.plate ? at(id, { plate: w.plate }) : null);
-}
-function junction(mem, now) {
-  const m = mem.marina ?? 0;
-  if (!m) return T('Μίλα στη Μαρίνα, στο φυλάκιο της αλλαγής', ['marina']);
-  if (mem.switch) return T('Πάρε το χαρτί από τη Μαρίνα', ['marina']);
-  if (!mem.passed) return walking('mountain', 'bba', now);
-  if (!mem.complement) {
-    if (now.bad?.state) return T(now.bad.extra ? `Βγάλε τον διπλό κύκλο από ${THE[now.bad.state]}` : `Κάνε διπλό ${THE[now.bad.state]}`, at('silo2', { state: now.bad.state }));
-    return now.finals?.length ? T('Κι άλλον διπλό, ή τράβα τον μοχλό της δοκιμής', ['switchLever']) : T('Βάλε διπλούς κύκλους στο δεύτερο δάπεδο', at('silo2'));
-  }
-  if (m < 2) return T('Μίλα στη Μαρίνα, στο τρίτο δάπεδο', ['marina']);
-  const p = now.bad?.piece;
-  if (p?.arrow || now.turned < 2) return T(p?.arrow ? 'Αυτό το βέλος δεν γύρισε. Γύρνα το ανάποδα, πάνω στο b του' : `Γύρνα δύο βέλη ανάποδα, πάνω στο b τους (${now.turned} από 2)`, at('back', { plate: p?.arrow ?? now.next }));
-  if (now.start !== 'q2') return T('Βάλε το > εκεί που ήταν ο διπλός κύκλος', at('back', { state: 'q2' }));
-  if (p?.final) return T(p.extra ? `Βγάλε τον διπλό κύκλο από ${THE[p.final]}` : `Κάνε διπλό ${THE[p.final]}`, at('back', { state: p.final }));
-  if (!now.finals?.includes('q0')) return T('Κάνε διπλό τον κύκλο που είχε το >', at('back', { state: 'q0' }));
-  if (!mem.rewalk) return walking('back', 'abb', now);
-  return T('Τράβα τον μοχλό της δοκιμής', ['switchLever']);
-}
-const THE = { q0: 'το q_0', q1: 'το q_1', q2: 'το q_2', trap: 'την Παγίδα' };
-
-function silo(mem, now) {
-  const sacks = mem.sacks ?? 0, pumps = mem.pumped ?? 0;
-  if (!mem.tasos) return T('Μίλα στον Τάσο, στο σιλό', ['tasos']);
-  if (mem.proof) return T('Πάρε το χαρτί από τον Τάσο', ['tasos']);
-  if (mem.crate) return T('Γέμισε τα κενά στον μαυροπίνακα του σιλό', ['blackboard']);
-  if (now.crating) return now.picked ? T('Διάλεξε πόσες φορές γίνεται ο γύρος') : T('Διάλεξε λέξη για το αυτόματο του κιβωτίου', ['crate']);
-  if (sacks < 2) return walking('silo', sacks ? 'aaabb' : 'aabb', now);
-  if (sacks < 3) return T('Κοίτα τον περιστερώνα δίπλα στο σιλό', ['dovecote']);
-  if (sacks < 4) { const n = now.marks ?? 0; return !now.walk?.ready && !n ? T('Στάσου στον κύκλο με το >', at('silo', { state: 'q0' })) : now.walk?.over ? T('Άκου τη γιαγιά', ['granny']) : T(`Περπάτα έξι γράμματα, όποια θέλεις: ${n} από 6`); }
-  if (pumps < 3) { const g = walking('silo', PUMP.words[pumps], now); return now.walk?.ready ? g : T(['Περπάτα ξανά την aaabb, από το >', 'Περπάτα την aaaabb: ο γύρος γίνεται δύο φορές', 'Περπάτα την aabb: χωρίς τον γύρο'][pumps], g.at); }
-  if (mem.tasos < 2) return T('Μίλα στον Τάσο, στο κλειστό κιβώτιο', ['tasos']);
-  return T('Διάλεξε λέξη για το αυτόματο του κιβωτίου', ['crate']);
-}
+const at = (g, where = null) => ({ ...g, at: where });
+/** What each station tells in `now`:
+      road     platform   he stands on it
+      entry    here   he is at the drawing        told   he has stood on the first circle and heard what is missing        held   he has an arrow in his beak        asks   [from, letter] the arrow that is asked for, in
+               names, or null      doubles   how many circles are double       mark   where the arrow of the goal stands: the socket, or the place to lay it when she does it with him
+      wire     platform   he is there, or beside Lena       writes   he sits at the telegraph       lost   twice wrong, and he has never gone round a star       line   null · 'begin' · 'walk' · 'round': he is at one
+               of the four lines, before it, on it, or he has passed its star by       mark
+      exit     sits   he is on the bench       here       turned  0 1 2       newcomer   the new circle is up       started  0 1 2 arrows ε laid        mark
+      switch   sits   here   doubles   mark
+      silo     far    he is still on his way         here   he is on the drawing          ramp   he stands with Tasos at the ramp          pebble   { put: 1 } { take: 1 }: it is the turn of this one       mark
+      leave    sits */
+export const GOAL = {
+  road: (mem, { platform } = {}) => platform ? at(G.road.lena, 'lena') : at(G.road.go, 'station'),
+  entry(mem, { here, told, held, asks, doubles = 0, mark = null } = {}) {
+    if (!here) return at(G.entry.go, ['entry']);
+    if (!told) return at(G.entry.stand, mark);
+    if (asks) return held ? at(G.entry.lay(ENTRY.arrows[asks.join(' ')].asks), mark) : at(G.entry.take(asks[1], CIRCLES[asks[0]]), mark);
+    return at(G.entry.finals[Math.min(1, doubles)], mark);
+  },
+  wire(mem, { platform, writes, lost, line = null, mark = null } = {}) {
+    if (mem.sent) return at(platform ? G.wire.paper : G.wire.back, 'lena');
+    if ((mem.lena ?? 0) < 2) return at(G.wire.go, 'telegraph');
+    if (writes || (mem.known || (mem.signs?.length ?? 0) > 3) && !lost) return at(G.wire.write, writes ? null : 'telegraph');
+    return at(line ? G.wire[line] : G.wire.try, mark);
+  },
+  exit(mem, { sits, here, turned = 0, newcomer, started = 0, mark = null } = {}) {
+    if (!mem.red) return sits ? at(G.exit.blow) : at(G.exit.board, 'train');
+    if (mem.out) return at(G.exit.paper, 'marina');
+    if (sits || !here) return at(sits ? G.exit.go : G.exit.there, ['exit']);
+    if (!mem.copied) return at(G.exit.copy, mark);
+    if (turned < 2 && !newcomer) return at(G.exit.turn[turned], mark);
+    return at(started < 2 ? G.exit.start[started] : G.exit.single, mark);
+  },
+  switch(mem, { sits, here, doubles = 0, mark = null } = {}) {
+    if (!mem.atSwitch) return sits ? at(G.switch.blow) : at(G.switch.board, 'train');
+    return sits || !here ? at(sits ? G.switch.go : G.switch.there, ['mountain']) : at(G.switch.finals[Math.min(1, doubles)], mark);
+  },
+  silo(mem, { far, here, ramp, pebble, mark = null } = {}) {
+    if (mem.loaded) return at(G.silo.paper, 'tasos');
+    if (pebble) return at(pebble.put ? G.silo.put(pebble.put) : G.silo.take(pebble.take), mark);
+    if (!mem.tasos) return far || !mem.atStop ? at(G.silo.go, 'tasos.ramp') : at(G.silo.talk, 'tasos');
+    if ((mem.fooled ?? 0) > 1) return (mem.tasos ?? 0) > 1 || ramp ? at(G.silo.letter, 'tasos') : at(G.silo.ramp, 'tasos');
+    if (!here) return at(G.silo.floor, ['counter']);
+    return !mem.fooled ? at(G.silo.fool, mark) : (mem.upto ?? 2) < 3 ? at(G.silo.grow, mark) : at(G.silo.again, mark);
+  },
+  leave: (mem, { sits } = {}) => sits ? at(G.leave.blow) : at(G.leave.board, 'train')
+};

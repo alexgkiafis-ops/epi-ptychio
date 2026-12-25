@@ -4,7 +4,7 @@
 import { UPPER, back } from '../courses/k25/hall/ways.js';
 import { hasBag, takeBag, wear } from '../content/bag.js';
 import { BARRIERS, COURSES, GRANNY, THINGS, WORDS } from '../content/talk.js';
-import { SOFAR, ended, through } from '../courses/k25/sofar.js';
+import { SOFAR, asleep, awake, ended, opened, through } from '../courses/k25/sofar.js';
 import { save } from '../game/save.js';
 import { CLEANER, DOORS, GRANNY as SEAT, NOTICE_BOARDS, SOUTH, SPAWN, VANS, WET, door, facing } from './layout.js';
 
@@ -96,6 +96,7 @@ function grannyOf(game, granny, needles = null) {
       const news = Object.keys(GRANNY.did).find(id => lit()[id] && !mem.heard?.[id]);
       if (!mem.woke) return tell('woke', GRANNY.woke[mem.sent ? 'told' : 'new'], () => { mem.woke = true; game.keep(); });
       if (news) return tell('news', [GRANNY.did[news]], () => { mem.heard = { ...mem.heard, [news]: true }; game.keep(); });
+      const road = !mem.opened && opened(K()); if (road) return tell('opened', [road], () => { mem.opened = true; game.keep(); });   /* he has heard that it does not go on yet */
       return tell('back', [through(K()) ? SOFAR.granny : GRANNY.back]);
     }
     const n = mem.talks ?? 0;
@@ -114,7 +115,7 @@ function grannyOf(game, granny, needles = null) {
         if (answered()) return;   /* nothing is left to knit */
       } else {
         const now = hasBag() || been() ? 'door' : mem.told ? 'bag' : 'talk';
-        if (ended(K())) goal(SOFAR.goal, SOFAR); else goal(goals[now], { ...TO[now], ...GRANNY.wants[now !== 'door' || !been() ? now : through(K()) ? 'awake' : 'again'] });
+        if (ended(K())) goal(SOFAR.goal, SOFAR); else goal(goals[now], { ...TO[now], ...now !== 'door' || !been() ? GRANNY.wants[now] : through(K()) ? { ...GRANNY.wants.awake, ...awake(K()) } : { ...GRANNY.wants.again, ...asleep(K()) } });
       }
       /* Two needles, never quite in time. They stop while she talks, and while she holds the bag out. */
       if ((stitch -= dt) <= 0) { stitch = .55 + Math.random() * .9; if (!game.ui.saying && !granny.busy) game.sound('needles', { x: at.x, z: at.z, far: 5 }); }

@@ -1,4 +1,4 @@
-/* Puts the places of the far country (south, west, north, near, folk: docs/country.md) into country.js. What stands still is made once and kept for every
+/* Puts the places of the far country (south, west, north, near, folk, strand: docs/country.md) into country.js. What stands still is made once and kept for every
    region; what moves is made for each. One mesh for every p.part(), and one object each for all wires, all lamps and all smoke together.
    Everybody who moves (p.folk, people.js) is one mesh for each side of the hill. */
 import * as THREE from 'three';
@@ -9,8 +9,9 @@ import * as west from './west.js';
 import * as north from './north.js';
 import * as near from './near.js';
 import * as folk from './folk.js';
+import * as strand from './strand.js';
 
-const PLACES = { south, west, north, near, folk }, KEPT = new Map();
+const PLACES = { south, west, north, near, folk, strand }, KEPT = new Map();
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 const geometry = lists => { const g = new THREE.BufferGeometry(); for (const [n, [list, size]] of Object.entries(lists)) g.setAttribute(n, new THREE.Float32BufferAttribute(list, size)); g.computeBoundingSphere(); return g; };
 
@@ -78,7 +79,8 @@ export function raise({ self, heap, bake, put, dress, air, glsl, mesh }) {
   /* not in the region that is there itself: its own people stand in it */
   const HERE = { plain: ({ x, z }) => x > -140 && z < -52 && z > -176 && x < 98 }[self], crowds = HERE ? `crowds ${self}` : 'crowds';
   if (!KEPT.has(crowds)) {
-    const side = ({ x, z, act }) => { if (act === 'row' || z > -100 && x < (z < 0 ? 40 : 0)) return 3;   /* what one sees with the tower */ const a = (Math.atan2(x - 80, z) / Math.PI * 180 + 405) % 360; return Math.floor(a / 90); }, sides = [[], [], [], []]; for (const f of all.flatMap(a => a.folk)) if (!HERE?.(f)) sides[side(f)].push(f);
+    const side = ({ x, z, act }) => { if (act === 'row' || z > -100 && x < (z < 0 ? 40 : 0)) return 3;   /* what one sees with the tower */ const a = (Math.atan2(x - 80, z) / Math.PI * 180 + 405) % 360; return Math.floor(a / 90); }, sides = [[], [], [], []], away = f => self === 'plain' ? Math.hypot(Math.max(-150 - f.x, 0, f.x - 48), Math.max(-178 - f.z, 0, f.z + 38)) : 0;   /* from the plain: whoever is over 100 m away has no legs, and over 230 m he is three dots */
+    for (const f of all.flatMap(a => a.folk)) { const d = away(f); if (!HERE?.(f) && (d < 230 || f.act === 'cloth')) sides[side(f)].push(d > 100 && f.small === undefined && !['row', 'goat', 'line', 'cloth'].includes(f.act) ? { ...f, small: true } : f); }
     KEPT.set(crowds, sides.map((l, i) => { if (!l.length) return null; const c = crowd(l, { bake, ground: kit.ground }), g = new THREE.BufferGeometry(), [a, b, d, e, f, h] = c.box, place = new THREE.BufferAttribute(new Float32Array(c.corners * 3), 3); place.setUsage(THREE.DynamicDrawUsage);
       g.setAttribute('position', place); g.setAttribute('color', new THREE.Float32BufferAttribute(c.color, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c.corners * 2).fill(.01), 2)); g.setIndex(c.index); g.boundingBox = new THREE.Box3(new THREE.Vector3(a, d, f), new THREE.Vector3(b, e, h)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); return { g, pose: c.pose, name: ['south', 'east', 'north', 'west'][i] }; }));
   }
@@ -88,5 +90,5 @@ export function raise({ self, heap, bake, put, dress, air, glsl, mesh }) {
 
   const ticks = [];
   for (const [name, place] of Object.entries(PLACES)) place.live?.(kit, { self, mesh: (n, fill) => { const m = mesh(fill, { name: `${name} ${n}` }); m.userData.moves = true; return m; }, tick: fn => ticks.push(fn) });
-  return { tick(time, lit) { now.value = Math.floor(time * 4) / 4 / 9; live(time, lit); words.forEach((w, i) => { burn.value[i] = !w || lit[w] ? 1 : 0; }); for (const fn of ticks) fn(time, lit); } };
+  return { tick(time, lit) { now.value = Math.floor(time * 4) / 4 / 9; live(time, lit); words.forEach((w, i) => { burn.value[i] = !w || (w[0] === '!' ? !lit[w.slice(1)] : lit[w]) ? 1 : 0; }); for (const fn of ticks) fn(time, lit); } };
 }

@@ -3,7 +3,7 @@
    everybody has one. Only the goal card, which is the game's own voice, names it and what is not built yet.
      goals     what the goal line says: sit (the first time), listen, on (he has been there), seated (he has just woken up at his desk, and one E
                takes him back), and when the other country has nothing more to do for now: rest (at his desk), meet (on his feet)
-     WANTS     what goes with a goal, for game.goal(text, { at, want, why }): lecture (until he sits), sleep (from the lecture on), wait (nothing more
+     WANTS     what goes with a goal, for game.goal(text, { at, want, why }): lecture (until he sits), sleep (from the lecture on; asleep() of ../sofar.js, once he is further than the village), wait (nothing more
                is built over there: ../sofar.js), board, exam. want: what is asked of him in the end, why: what he gets from it, if there is more to say than the goal does
      hello     the professor, as one comes in and walks to his desk
      LECTURE   [{ text, draw }]: line by line. draw: how much of the sketch is on the board when the line is over (chalk() of board.js)

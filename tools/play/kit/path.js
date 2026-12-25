@@ -15,6 +15,8 @@ import { HEIGHT, drive, motor } from '../../../src/player/motor.js';
 const CELL = .2, FINE = .1, DT = 1 / 60, ARM = .3;
 /** Squares it looks at before it gives up. A floor without walls round it has no end, and memory does. The yard has about 70000. */
 const MOST = 250000;
+/** Nor does anybody go so many metres further round for something that is right before him. Without it he looks at a whole country because one square beside a bench is too narrow. */
+const ROUND = 60;
 /** The highest thing a jump gets on top of. */
 export const JUMP = HEIGHT + STEP;
 const WAYS = Array.from({ length: 8 }, (_, i) => [Math.round(Math.sin(i * Math.PI / 4)), Math.round(Math.cos(i * Math.PI / 4))]);
@@ -106,12 +108,15 @@ export function route(world, from, goal, { avoid = [], most = MOST } = {}) {
   avoid = avoid.map(zone).filter(a => apart(goal, a) > a.r + goal.near && gap(a, from.x, from.z) > a.r);
   const roomy = feet(world, .03, avoid), tight = feet(world, .004, avoid), places = new Map();
   let open = heap(), best = null, f = roomy;
+  const direct = gap(goal, from.x, from.z);
   const there = n => gap(goal, n.x, n.z) <= goal.near && (goal.y === undefined || Math.abs(n.y - goal.y) < .25);
   const reach = (i, k, y, cost, back, jump) => {
     if (!Number.isFinite(cost)) return;   /* a body that fell through a hole in the arithmetic */
     const key = id(i, k, y), old = places.get(key);
     if (old && old.cost <= cost + 1e-9) return;
-    const x = i * FINE, z = k * FINE, away = gap(goal, x, z), n = { i, k, x, z, y, cost, back, jump, away, f: cost + Math.max(0, away - goal.near), done: false, edge: old?.edge ?? false };
+    const x = i * FINE, z = k * FINE, away = gap(goal, x, z);
+    if (away + Math.hypot(x - from.x, z - from.z) > direct + ROUND) return;
+    const n = { i, k, x, z, y, cost, back, jump, away, f: cost + Math.max(0, away - goal.near), done: false, edge: old?.edge ?? false };
     places.set(key, n); open.push(n);
     if (!best || away < best.away - 1e-6) best = n;
   };
