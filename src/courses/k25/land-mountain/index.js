@@ -2,7 +2,7 @@
    the department beside it for size, and the stack machines (land/stacker.js, land/pile.js) in floors.js.
    The board goes through its three steps as in docs/script-mountain.md: he writes, pulls the lever, the crane is at one line after the other, and the next step comes. Nobody judges here, that is
    mountain/check.js. window.slab, window.stack and window.mountLog have them, for the tools, and window.step(n, { now }) goes to a step: 0 the pairs, 1 the middle, 2 the two pieces. The words are those of the script of
-   24/12/2026: they are here only so that one sees how much room they take. */
+   25/12/2026: they are here only so that one sees how much room they take. */
 import * as THREE from 'three';
 import { person } from '../../../people/people.js';
 import { batch, flat } from '../../../engine/batch.js';
@@ -13,24 +13,24 @@ import { createSlab } from '../land/slab.js';
 import { bar } from '../land/tools.js';
 
 const line = (left, body, open = false) => ({ left, body: body === null ? null : body === 'ε' ? [] : [...body], open });
-/** The board at the beginning of each step, when everything before it was right. */
+/** The board at the beginning of each step, when everything before it was right. The two lines of Y come once something is written for S. */
 export const STEPS = [
   { letters: ['a', 'b', 'S', 'ε'], lines: [line('S', null, true), line('S', null, true)] },
   { letters: ['a', 'b', 'd', 'S', 'D', 'ε'], lines: [line('S', 'aSb'), line('S', 'ε', true), line('D', null, true), line('D', null, true)] },
-  { letters: ['a', 'b', 'c', 'S', 'X', 'Y', 'ε'], lines: [line('S', null, true), line('X', 'aXb'), line('X', 'D'), line('D', 'dD'), line('D', 'ε'), line('Y', null, true), line('Y', null, true)] }
-];
+  { letters: ['a', 'b', 'c', 'S', 'X', 'Y', 'ε'], lines: [line('S', null, true), line('X', 'aXb'), line('X', 'D'), line('D', 'dD'), line('D', 'ε')] }
+], LATE = [line('Y', null, true), line('Y', null, true)];
 
 /** What is asked at each step (docs/script-mountain.md): for the first empty line of S, for any other, and when all is written. */
 const ASK = [
-  { S: 'Γράψε τι έμπαινε κάθε φορά στη θέση του S', then: 'Γράψε και τι μπήκε στο τέλος, όταν έφυγε το S', want: 'Να ξέρει ο γερανός τι κάνει όπου βλέπει S.', why: 'Έτσι δεν χρειάζεται ούτε να μετράει ούτε να ρωτάει τον πύργο.' },
-  { S: 'Άλλαξε το S → ε: στη θέση του S μπαίνει τώρα το D', then: 'Γράψε τι μπαίνει στη θέση του D', want: 'Όσες d χωράνε: μία, δύο, πολλές, ή και καμία.', why: 'Ο γερανός βάζει ώσπου να γεμίσει το κενό.' },
-  { S: 'Γράψε από ποια δύο κομμάτια γίνεται το S', then: 'Γράψε τι μπαίνει στη θέση του Y', want: 'Από την κολόνα ως απέναντι: όσες b, τόσες c.', why: 'Και αυτή η καμάρα θέλει ίσες πέτρες από τις δύο μεριές.' }
+  { S: 'Γράψε τι έμπαινε κάθε φορά στη θέση του S', then: 'Γράψε και το τέλος: το S φεύγει και δεν μπαίνει τίποτα, ε', want: 'Να ξέρει ο γερανός τι να κάνει όπου βλέπει S.', why: 'Έτσι δεν χρειάζεται ούτε να μετράει ούτε να ρωτάει τον πύργο.' },
+  { S: 'Άλλαξε το S → ε: στη θέση του S μπαίνει τώρα το D', then: 'Γράψε τι μπαίνει στη θέση του D', want: 'Όσες d χωράνε: μία, δύο, πολλές, ή και καμία.', why: 'Το d είναι πέτρα και μένει. Το D είναι πινακίδα, και στο τέλος φεύγει.' },
+  { S: 'Γράψε από ποια δύο κομμάτια γίνεται το S', then: 'Γράψε τι μπαίνει στη θέση του Y', want: 'Από την κολόνα ως απέναντι: όσες b, τόσες c.', why: 'Κι αυτή η καμάρα θέλει τόσες πέτρες από εδώ όσες κι από εκεί.' }
 ], PULL = { text: 'Τράβα τον μοχλό του γερανού', want: 'Να δούμε τι χτίζει με αυτούς τους κανόνες.', why: 'Αν είναι σωστοί, κατεβάζει και τον Σταύρο.' };
 
 const LEVER = { x: 30.6, z: -10.4 };
 
 export async function createPlace(game) {
-  const scene = new THREE.Scene(), b = batch(), log = [], solids = [], told = names => Object.fromEntries(names.map(k => [k, e => { log.push([k, e]); }]));
+  const scene = new THREE.Scene(), b = batch(), log = [], solids = [];
   scene.background = new THREE.Color('#c79be0');
   const plain = flat(), put = (s, tint, line = false) => b.add(s, plain, { tint, line });
   put(block(-70, 70, -.2, 0, -50, 50, { size: 0, skip: 'xXyzZ' }), '#d9bcae');
@@ -45,7 +45,10 @@ export async function createPlace(game) {
   scene.add(b.build());
   game.actor({ name: 'Δέσπω', voice: 'thought', model: person({ species: 'goat', build: ['broad', { tall: 1.66, round: .62, head: .28 }], fur: '#eadfca', top: ['apron', '#7c64a6', '#f3e8da'], shoes: ['boots', '#4a3a30'] }), x: 37.6, z: -10.6, yaw: -2.6, give: .1 });
 
-  const slab = createSlab(game, STEPS[0], { id: 'crane', x: 34, z: -8, face: Math.PI, beside: gap, on: { ...told(['write', 'panel']), panel() { log.push(['panel']); game.panel(slab.panel()); aim(); } } });
+  const slab = createSlab(game, STEPS[0], { id: 'crane', x: 34, z: -8, face: Math.PI, beside: gap, on: {
+    write(e) { log.push(['write', e]); if (now === 2 && e.line === 0 && slab.lines.length === 5) slab.set({ lines: [...slab.lines, ...LATE] }); },
+    panel() { log.push(['panel']); game.panel(slab.panel()); aim(); }
+  } });
   scene.add(slab.group); solids.push(...slab.solids);
   let now = 0, framed = '';
   function aim() { const v = slab.writing !== null || slab.busy || slab.locked ? `${innerWidth} ${innerHeight}` : ''; if (v === framed) return; framed = v; game.frame(v ? slab.view(innerWidth, innerHeight) : null, .7); }
@@ -53,7 +56,7 @@ export async function createPlace(game) {
     now = n;
     if (n === 2) await slab.rename('S', 'X', { ...o });
     /* what he has written stays as it is, only what is new comes. After the last step it begins anew */
-    const have = n ? slab.lines : [], next = STEPS[n], keep = l => { const i = have.findIndex(h => h.left === l.left && !(n === 2 && 'SY'.includes(l.left))); return i < 0 ? l : { ...l, body: have.splice(i, 1)[0].body }; };
+    const have = n ? slab.lines : [], next = STEPS[n], keep = l => { const i = have.findIndex(h => h.left === l.left); return i < 0 ? l : { ...l, body: have.splice(i, 1)[0].body }; };
     await slab.set({ ...next, lines: next.lines.map(keep) }, o);
     if (n === 1) slab.hint(1);   /* this one is written anew */
   }

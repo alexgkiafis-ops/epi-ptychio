@@ -160,6 +160,8 @@ test('whoever listens may set another board, or lead him elsewhere, while the pe
   const r = createRules({ on: { write: e => { if (e.line === 0) r.set(MIDDLE); } } }); r.set(PAIRS); r.write(); r.sign('a'); r.finish();
   assert.equal(r.text(), spell(MIDDLE.lines[0]) + '\nS → ε\nD →\nD →'); assert.ok(r.pen === null || r.lines[r.pen].open);
   const q = createRules({ on: { write: e => { if (e.line === 0) q.lock(); } } }); q.set(PAIRS); q.write(); q.sign('a'); q.finish(); assert.equal(q.pen, null); assert.equal(q.missing, 1);
+  const y = createRules({ on: { write: e => { if (e.line === 0 && y.lines.length === 5) y.set({ lines: [...y.lines, ...PIECES.lines.slice(5)] }); } } }); y.set({ ...PIECES, lines: PIECES.lines.slice(0, 5) });
+  y.write(); y.sign('X'); y.sign('Y'); y.finish(); assert.equal(y.text(), 'S → XY\nX → aXb\nX → D\nD → dD\nD → ε\nY →\nY →'); assert.equal(y.pen, 5, 'the two lines of Y come once S has something, and the pen goes on to them'); assert.equal(y.sign('b'), true);
 });
 
 test('a hundred thousand presses at random: the board is always one that can stand there', () => {

@@ -5,7 +5,8 @@
 
      const slab = createSlab(game, null, { id: 'crane', x, z, y, face, beside, title, heads, on });   null, or the first board as set() takes it
      scene.add(slab.group), world.solids.push(...slab.solids), spots: [...slab.spots], slab.update(dt, time, who) in every frame, slab.stop() when he leaves the place
-       x, z     the middle of the slate, on the ground. face: where it looks. It takes SIZE: 5.2 m along, 1.3 m deep, 4.6 m high, and as much as SIZE.before before it has to be free: there the camera is
+       x, z     the middle of the slate, on the ground. face: where it looks. It takes SIZE: 5.2 m along, 1.7 m deep (1.1 m of it behind the slate), 4.6 m high, and SIZE.before metres before it have to be free: there he
+                stands, and the camera
        beside   { x, z }: something behind it that he is to see while he writes (the opening of the bridge). The picture leaves room for it on that side
        heads    two words that say what the arrow is, over what is left of it and over what is right of it, as long as the lines leave room for them (the first step): the crane «βλέπει» S, and «βάζει» a S b
 
@@ -39,7 +40,7 @@ import { bake, createLook } from '../mountain/look.js';
 import { MOST, capital, createRules, spell } from './rules.js';
 import { C, THREE, bar, ease, lying, moving, pulse, stand } from './tools.js';
 
-export const SIZE = { w: 5.2, d: 1.3, h: 4.6, before: 5 }, MOST_LINES = 7;
+export const SIZE = { w: 5.2, d: 1.7, h: 4.6, before: 5 }, MOST_LINES = 7;
 export const CHALK = { stone: '#fff8e8', board: '#8fd2ff', arrow: '#c9c3ea', slot: '#9a93c6' };
 /* The light on a line: he writes there, the crane is at it, it is to blame, it is asked for. How strong, and how much of that comes and goes. */
 const LIGHT = { writes: ['#6a66b4', .5, 0], crane: ['#c08a3c', .5, 0], blamed: ['#ff5a3c', .52, .2], asked: ['#ffd21f', .24, .24] };
@@ -80,7 +81,7 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
   const S = stand({ x, y, z }, face), { group } = S, { hero } = game, sin = Math.sin(face), cos = Math.cos(face), TOP = FOOT + H;
   /* He stands before the right half, where no line reaches down to him. */
   const seat = S.world(.95, 0, 1.15), front = S.world(0, 0, .9);
-  let stale = true, still = true, holds = false, came = false, moves = 0, lit = null, wait = null, desk = null, nod = 0, next = null, at = null;   /* holds: he has the chalk. came: and stands there. next: where the next sign comes, and is an ε there now. moves: the board does something by itself. at: the sign it is at then */
+  let stale = true, still = true, holds = false, came = false, moves = 0, lit = null, wait = null, desk = null, nod = 0, aim = null, at = null;   /* holds: he has the chalk. came: and stands there. aim: where the next sign comes, and is an ε there now. moves: the board does something by itself. at: the sign it is at then */
   const heard = (what, p = front) => { if (on.heard) on.heard(what, p); else game.sound?.(what, { x: p.x, z: p.z }); };
   const hands = createRules({ on: { changed() { stale = true; }, write: e => on.write?.(e) } });
   group.name = `slab ${id}`;
@@ -93,7 +94,7 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
     for (const s of [-1, 1]) {
       const m = s * (W / 2 + POST / 2);
       add(block(m - POST / 2, m + POST / 2, .3, TOP + .3, -.2, .1, { size: 1.1, skip: 'yY' }), 'plank', '#e8c9ae'); add(block(m - .38, m + .38, 0, .5, -.5, .44, { size: 0, skip: 'y' }), 'block');
-      add(lying(bar(-.07, .07, -1.02, 1.02, -.07, .07), m, 1.32, -.5, .32), 'plank', '#c9a48c');   /* it leans on this one from behind */
+      add(lying(bar(-.07, .07, -1.24, 1.24, -.07, .07), m, 1.14, -.62, .33), 'plank', '#c9a48c');   /* it leans on this one from behind, and that one stands on the ground */
       for (const up of [FOOT + .12, TOP - .3]) add(bar(m - POST / 2 - .025, m + POST / 2 + .025, up, up + .13, -.225, .125), 'plain', C.iron);
     }
     add(block(-out - .2, out + .2, TOP, TOP + .25, -.23, .13, { size: 1.1 }), 'plank', '#d9b79c'); add(block(-out - .08, out + .08, LEDGE - .17, LEDGE, -.18, .32, { size: 1.1 }), 'plank', '#f0d2b6');
@@ -138,7 +139,7 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
   }
   function dress() {
     stale = false; fit();
-    const { lines, pen, cell } = hands; next = pen === null ? null : { ...spot(pen, cell), bare: lines[pen].body?.length === 0 };
+    const { lines, pen, cell } = hands; aim = pen === null ? null : { ...spot(pen, cell), bare: lines[pen].body?.length === 0 };
     lines.forEach((l, i) => { const r = rows[i], c = pen === i ? cell : null, gone = at?.line === i && at.gone ? at.at : null, now = JSON.stringify([l, c, gone]); if (now !== r.drawn) { r.drawn = now; r.sign.draw(p => chalk(p, l, c, gone)); } });
     if (holds) { desk.draw(); if (came) looks(); }
   }
@@ -171,13 +172,14 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
     const map = {}, up = () => { leave(); return false; }, go = () => game.ui?.waiting ? false : done(), by = d => () => hands.opens > 1 ? other(d) : up(), both = {};
     let shift = false;
     for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowLeft', 'ArrowRight']) map[k] = up;
-    hands.letters.forEach((s, i) => { map[`Numpad${i + 1}`] = () => type(s); if (/[a-z]/i.test(s)) (both[`Key${s.toUpperCase()}`] ??= []).push(s); });
+    hands.letters.forEach((s, i) => { map[`Digit${i + 1}`] = map[`Numpad${i + 1}`] = () => type(s); if (/[a-z]/i.test(s)) (both[`Key${s.toUpperCase()}`] ??= []).push(s); });
     for (const [k, list] of Object.entries(both)) map[k] = () => type(list.find(s => capital(s) === shift) ?? list[0]);
     const shifts = { down() { shift = true; }, up() { shift = false; } };
-    return { ...map, ArrowUp: by(-1), ArrowDown: by(1), Backspace: wipe, Delete: wipe, KeyE: go, Enter: go, NumpadEnter: go, KeyQ: leave, ShiftLeft: shifts, ShiftRight: shifts };
+    return { ...map, ArrowUp: by(-1), ArrowDown: by(1), KeyZ: wipe, Backspace: wipe, Delete: wipe, KeyE: go, Enter: go, NumpadEnter: go, KeyQ: leave, ShiftLeft: shifts, ShiftRight: shifts };
   }
   /** A finger, or the mouse, on a line of the slate: that is the one he writes. */
   function point(e) {
+    if (game.ui?.saying) return;   /* then it sends the talk on */
     const lens = game.view.camera, b = e.currentTarget.getBoundingClientRect(), eye = group.worldToLocal(lens.position.clone()), to = group.worldToLocal(new THREE.Vector3((e.clientX - b.left) / b.width * 2 - 1, 1 - (e.clientY - b.top) / b.height * 2, .5).unproject(lens)).sub(eye);
     const k = -eye.z / to.z, up = eye.y + to.y * k, i = k > 0 && Math.abs(eye.x + to.x * k) < W / 2 ? rows.findIndex((_, i) => Math.abs(up - yOf(i)) < pitch() / 2) : -1;
     if (i >= 0 && i !== hands.pen) write(i);
@@ -195,7 +197,7 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
     if (holds) { came = true; looks(); hero.freeze('calm'); }
   }
   /** He turns to where the chalk is. */
-  function looks() { const p = S.world(next?.x ?? 0, 0, 0); hero.face(p.x, p.z); }
+  function looks() { const p = S.world(aim?.x ?? 0, 0, 0); hero.face(p.x, p.z); }
   function createDesk() {
     const el = (tag, name, ...inside) => { const e = document.createElement(tag); e.className = name; e.append(...inside); return e; }, { letters } = hands, style = document.createElement('style'), said = el('p', ''); style.textContent = STYLE; said.setAttribute('role', 'status');
     const tiles = letters.map((s, i) => { const b = button(s, () => type(s), { key: `Digit${i + 1}` }); b.lastChild.classList.toggle('turns', capital(s)); return b; });
@@ -209,7 +211,7 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
   const rest = secs => new Promise(ok => { wait?.ok(); wait = { secs, ok }; });
   function set(next, { now = false } = {}) {
     const old = hands.lines.map((l, i) => ({ r: rows[i], is: spell(l) })), fresh = [];
-    hands.set(next); at = lit = null;
+    hands.set(next); at = lit = null; settle();   /* whoever was writing begins anew, with the signs of this board */
     rows = hands.lines.map(l => { const i = old.findIndex(o => o.is === spell(l)); if (i >= 0) return old.splice(i, 1)[0].r; const r = row(); fresh.push(r); return r; });
     for (const { r } of old) { r.late = 0; leaving.push(r); }
     fit();
@@ -241,7 +243,7 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
   }
   const along = Math.abs(sin) > .7, empty = () => { const i = hands.next(); return i !== null && hands.lines[i].body === null; };   /* what E at the board begins with */
   const slab = {
-    group, solids: [S.solid(0, -.03, W + 2 * POST + .56, .96, TOP + .8, { cam: true })],
+    group, solids: [S.solid(0, -.32, W + 2 * POST + .56, 1.54, TOP + .8, { cam: true })],
     spots: [{ id: `${id}-slab`, x: front.x, z: front.z, y, w: along ? .4 : W - .4, d: along ? W - .4 : .4, reach: 1.35, verb: () => empty() ? 'Γράψε' : 'Άλλαξε', title: () => empty() ? title : `Κανόνα ${title[0].toLowerCase()}${title.slice(1)}`,
       when: () => !moves && !holds && hands.pen === null && hands.opens > 0, do() { write(); } }],
     set, rename, write, view, panel: () => holds ? desk.element : null,
@@ -267,12 +269,12 @@ export function createSlab(game, board = null, { id = 'slab', x = 0, y = 0, z = 
       if (head.sign) { head.k = go(head.k, rows.length && H - pitch() * rows.length > .9 ? 1 : 0, 6); head.visible = head.k > .02; head.sign.fade(head.k); head.scale.setScalar(size); head.position.set(-W / 2 + EDGE, yOf(-.5) + .15 * size, .012); }
       for (const r of [...leaving]) { r.k = still ? 0 : ease(r.k, 0, dt, 9); r.sign.fade(r.k); if (r.k < .02) { r.sign.remove(); r.g.removeFromParent(); leaving.splice(leaving.indexOf(r), 1); } }
       /* the light lies on the line that is meant, and the hand stands beside it */
-      const r = rows[here], why = LIGHT[pen !== null || at ? 'writes' : lit !== null ? 'crane' : blamed !== null ? 'blamed' : 'asked'], glow = band.material, y1 = r ? yOf(here) : hand.position.y;
-      if (r) { glow.color.set(why[0]); if (glow.opacity < .02) band.position.y = y1; } glow.opacity = ease(glow.opacity, r ? why[1] - why[2] * blink : 0, dt, 9); band.visible = glow.opacity > .01;
-      band.position.y = go(band.position.y, y1, 12); band.scale.set(W - .06, go(band.scale.y, pitch() - .03, 12), 1); hand.position.y = go(hand.position.y, y1, 10); hand.position.x = -W / 2 - .12 + (r && why[2] ? .05 * blink : 0); wheel.rotation.z = hand.position.y * 5;
+      const r = rows[here], red = here === blamed && !at && lit === null, why = LIGHT[red ? 'blamed' : pen !== null || at ? 'writes' : lit !== null ? 'crane' : 'asked'], beat = pen === null ? blink : 0, glow = band.material, y1 = r ? yOf(here) : hand.position.y;
+      if (r) { glow.color.set(why[0]); if (glow.opacity < .02) band.position.y = y1; } glow.opacity = ease(glow.opacity, r ? why[1] - why[2] * beat : 0, dt, 9); band.visible = glow.opacity > .01;
+      band.position.y = go(band.position.y, y1, 12); band.scale.set(W - .06, go(band.scale.y, pitch() - .03, 12), 1); hand.position.y = go(hand.position.y, y1, 10); hand.position.x = -W / 2 - .12 + (r && why[2] ? .05 * beat : 0); wheel.rotation.z = hand.position.y * 5;
       /* the chalk: before the next sign, at the sign that is being changed, or on the ledge. The sponge: where something is wiped off. Beside an ε there is nothing to write, only over it */
       nod = Math.max(0, nod - dt * 2.5); if (over.t < 1) over.t = Math.min(1, over.t + dt / (over.off ? .42 : .5));
-      const to = pen !== null ? next : at ? spot(at.line, at.gone ? hands.lines[at.line].body?.length ?? 0 : at.at) : null, rubs = over.off && over.t < 1;   /* while the sponge is at it the chalk waits at the end of the line */
+      const to = pen !== null ? aim : at ? spot(at.line, at.gone ? hands.lines[at.line].body?.length ?? 0 : at.at) : null, rubs = over.off && over.t < 1;   /* while the sponge is at it the chalk waits at the end of the line */
       carry(stick, to && { x: to.x + (to.bare ? .3 : .06) * to.s, y: to.y - .2 * to.s + (pen === null ? 0 : .012 * Math.sin(time * 3)), lie: -.62, s: .6 + .4 * to.s }, !over.off && over.t < .6 ? Math.sin(over.t * 38) * .035 : Math.sin(nod * 22) * .05 * nod, go);
       carry(sponge, rubs && { x: over.position.x, y: over.position.y, lie: .25, s: .7 + .3 * over.s }, rubs ? Math.sin(over.t * 26) * .09 : 0, go);
       if (over.t < 1 || over.visible) { const k = 1 - over.t, s = over.s * (over.off ? 1 : 1 + .3 * k * k); over.visible = k > 0; over.sign.fade(k); over.sign.tint(over.off ? '#cfc9ea' : C.hot); over.scale.set(s, s, 1); }
