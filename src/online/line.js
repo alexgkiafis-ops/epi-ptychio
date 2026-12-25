@@ -1,17 +1,18 @@
 /* The line to the others who play at this moment. Everybody has a world of his own, and nothing of it is told: only where one stands, what his legs do, and whether he reads (the user,
    25/12/2026: «position and rotation of a player and if he does the reading animation or not and if he jumps stuff like that, everything else stays local»), and what he writes to the others
-   under the name he has given himself (the same day). The other end is online/room.js, a small program at Cloudflare on its free plan, so what is said is little: nothing at all while nobody else is in the same
-   place or he stands still, and at most EVERY so often while he moves. If it does not answer, everybody plays alone and nobody notices. No three.js here, so the tests can listen.
+   under the name he has given himself (the same day). The other end is online/room.js, a small program at Cloudflare on its free plan, so what is said is little: nothing at all while nobody else sees him
+   or he stands still, and at most EVERY so often while he moves. If it does not answer, everybody plays alone and nobody notices. No three.js here, so the tests can listen.
 
      where()                      the address of the room, or null: the tools and our own computers are not on it, unless the address of the page says ?online (or ?online=ws://…)
      createLine({ url, hear, … }) → {
        open()   close()           from when he plays until he goes. A line that breaks is picked up again by itself, each time a little later
-       at(place, style)           he is in this place now      look(place)   he only sees who is there, from the start screen, and nobody sees him
+       at(place, style, sees, stays)     he is in this place now, and sees into that one, or none (null). stays: he has stepped over a border, and whoever he saw is still where he was: nobody is forgotten
+       sees(place)                he sees into that other place from now on, because it is drawn beside his own (src/game/next.js), or, null, into none      look(place)   he only sees who is there, from the start screen, and nobody sees him
        name(name)   say(text)     what he is called, and a line that he writes to everybody who plays, wherever they are
        paint(style)               he has other feathers now
        tell(m, flags)             every frame, whatever the game does: his motor (player/motor.js), and { reads, bag, scarf, whom, to, hard, leaves, free, still }. whom: the id of the one he pushes, or 0. to: { x, z } where that one is now, in his picture. hard: he has knocked him over. leaves: he has just let him go, there. free: he can be pushed. still: his game stands (the menu), and so does he
        again()                    the network is back: at once, and not when the next attempt would be due
-     }                            hear(a) is called with what comes from the room: ['in', id, style, place, name], ['out', id], [id, ...pack()], ['say', id, name, text], ['here', how many others play], ['you', his own id],
+     }                            hear(a) is called with what comes from the room: ['in', id, style, place, name], ['out', id], [id, ...pack()] in the metres of the place that his last 'in' named, ['say', id, name, text], ['here', how many others play], ['you', his own id],
                                   or null for that number when there is no line, and [] when nobody is in his place any more, because he has left it or the line is broken
      pack(m, flags, t), unpack(list)      how he stands, as eight whole numbers, and three more while he pushes somebody; and back:
        { t, x, y, z, yaw, act, doing, part, reads, bag, scarf, hard, free, leaves, whom, to }   t: ms of his own clock. act: what the legs do. doing, part: the move on top and how far it has come (player/moves.js), or null */
@@ -41,11 +42,13 @@ export function where(at = globalThis.location) {
 
 export function createLine({ url = where(), hear, Socket = globalThis.WebSocket, now = () => performance.now(), later = (f, ms) => setTimeout(f, ms), never = clearTimeout, chance = Math.random }) {
   let ws = null, wanted = false, place = null, called = null, tries = 0, heard = 0, clock = null, last = null, him = null, sent = 0, asked = false;
-  const near = new Set();   /* who else is in this place: only for them it is worth saying anything */
+  const near = new Map();   /* id → does he hear him? Who else is where he sees them, or looks on */
+  let ears = 0;             /* how many of them hear him: only for them it is worth saying anything */
+  const knows = (id, hears) => { if (hears === null) near.delete(id); else near.set(id, hears); ears = 0; for (const yes of near.values()) if (yes) ears++; };
   const say = a => { if (ws?.readyState === 1) ws.send(typeof a === 'string' ? a : JSON.stringify(a)); };
   const set = (f, ms) => { never(clock); clock = later(f, ms); };
 
-  function alone() { near.clear(); last = him = null; hear([]); }
+  function alone() { near.clear(); ears = 0; last = him = null; hear([]); }
   function beat() {
     if (now() - heard > DEAD) return lost();
     say('ping'); set(beat, PING);
@@ -67,8 +70,10 @@ export function createLine({ url = where(), hear, Socket = globalThis.WebSocket,
       if (data === 'pong') return;
       let a; try { a = JSON.parse(data); } catch { return; }
       if (!Array.isArray(a)) return;
-      /* Whoever has just come has seen nothing of him yet. But word of a place that he has left meanwhile is late, and nobody would ever take it back. */
-      if (a[0] === 'in') { if (a[3] !== place?.[1]) return; near.add(a[1]); asked = true; } else if (a[0] === 'out') near.delete(a[1]); else if (!['say', 'here', 'you'].includes(a[0]) && !near.has(a[0])) return;
+      /* Word of a place that he has left meanwhile, or does not see into any more, is late, and nobody would ever take it back. Whom he knew is gone there. */
+      if (a[0] === 'in' && a[3] !== place?.[1] && !(place?.[3] && a[3] === place[3])) { if (!near.has(a[1])) return; a = ['out', a[1]]; }
+      /* Whoever has just come has seen nothing of him yet. */
+      if (a[0] === 'in') { knows(a[1], !a[6]); asked = true; } else if (a[0] === 'out') knows(a[1], null); else if (!['say', 'here', 'you'].includes(a[0]) && !near.has(a[0])) return;
       hear(a);
       if (asked && him) tell(...him);   /* at once, and not with the next frame: in a window that is out of sight there is none */
     };
@@ -76,7 +81,7 @@ export function createLine({ url = where(), hear, Socket = globalThis.WebSocket,
 
   function tell(m, flags) {
     him = [m, flags];
-    if (!near.size || ws?.readyState !== 1) return;
+    if (!ears || ws?.readyState !== 1) return;
     const t = now(), s = pack(m, flags, t), l = last;
     if (!asked) {
       const other = !l || s[5] !== l[5] || s[6] !== l[6] || s[7] !== l[7] || s[8] !== l[8], moved = other || Math.abs(s[1] - l[1]) > NEAR || Math.abs(s[2] - l[2]) > NEAR || Math.abs(s[3] - l[3]) > NEAR || Math.abs(wrap((s[4] - l[4]) / 100)) * 100 > TURNED;
@@ -92,7 +97,9 @@ export function createLine({ url = where(), hear, Socket = globalThis.WebSocket,
     again() { if (wanted) { tries = 0; lost(); } },   /* the old one went with the old network */
     look(name) { place = ['look', name]; alone(); say(place); },
     /* He begins to play where he has been looking on: whom he saw he sees still. */
-    at(name, style) { const saw = place?.[0] === 'look' && place[1] === name; place = ['at', name, style]; if (!saw) alone(); say(place); },
+    at(name, style, sees = null, stays = false) { const saw = stays || place?.[0] === 'look' && place[1] === name; place = ['at', name, style, ...sees ? [sees] : []]; if (!saw) alone(); say(place); },
+    /* Whom he sees no more he may still have to tell how he stands, because they see him. The room says so (['out'], or ['in'] with looks), and until then he goes on. */
+    sees(name) { if (place?.[0] !== 'at' || (place[3] ?? null) === name) return; place = [...place.slice(0, 3), ...name ? [name] : []]; say(['sees', name]); },
     name(name) { called = ['name', name]; say(called); }, say(text) { say(['say', text]); },
     paint(style) { if (place?.[0] === 'at') { place[2] = style; say(['style', style]); } }
   };

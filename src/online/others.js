@@ -7,12 +7,17 @@
    him down where the other sees him come down. As soon as he is up, or goes somewhere by himself, or could not go along, all that is shown is his own word again, and only what lies between the two
    places fades away: never may anything wait for him to stand still first (he ran off, slid along without his legs and could be walked through: the user, the same evening). Whoever cannot be moved now, because he is in the menu, reads,
    sits or has a machine before him, is in nobody's way: one walks through him. So do two who are in each other because both have just come out of a door.
+   Near a border the place behind it is drawn too (src/game/next.js, «beside»), and whoever is there is seen there: next. He stands in the scene the player is in himself, moved by shift(), but on the floor and in the light of the
+   place where he really is, and his shadow lies in that place's own scene, because its ground is drawn after everything of this one that is see-through as long as only a part of it is there. All that is kept of him (trail, s, own,
+   pred, hit) is in the metres of the place the player is in, always: a word is moved when it is heard, and when the player steps over himself all of it is moved once (over). So nothing changes for anybody who sees one of the two step over.
    What comes over the line is where somebody was, a few times a second. He is shown LATE ms after it, on his own clock, so that he runs evenly however unevenly the messages come. What his
    legs do in between is not sent: his motor (player/motor.js) is moved on here, pose by pose, as drive() would, without a floor and without walls.
 
      createOthers({ bang }) → {      bang({ x, z }): he has knocked somebody over there
        hear(a)                 what line.js hears: ['in', id, style, place, name, looks], ['out', id], [id, …], ['you', id], []. looks: he is on the start screen, and nobody sees him. 'in' of somebody who is here already: he has other feathers now, or another name
        enter(place)            the player is in this place now, and whoever was with him before is not there
+       beside(room) → [id…]    room: { name, place } of the place that is drawn beside his own now, or null: whoever is there is seen, and whoever was in the one before is gone: those
+       over(place, room) → did it work?     he has stepped into the place that was beside his own, and the one he comes from (room) is beside him now. Nobody is gone. Else it is enter()
        show(dt, me, { eye, hide, start, step }) → how many are drawn      every frame that is drawn. me: where the player is. eye: the lens. hide: nobody is to be seen now. start: he is on
                                the start screen, where everybody has just begun: whoever stands in him is not drawn, and all around him are. step: how sharp the picture is (engine/pace.js):
                                a weak computer draws only the nearest, because each costs it 1.4 ms (25/12/2026)
@@ -20,10 +25,11 @@
                                free: he can push and be pushed. If somebody pushes him, his motor goes along
        push                    { whom, to, hard, leaves } for line.tell(): the id of the one he pushes now, or 0, where he is by now, has he just knocked him over, or let him go?
        head(id, o) → o         { x, y, z } over his head, for his words. null while he is not to be seen
-       all                     id → { id, name, style, s: { x, y, z, … } how he stands or null, far: m from the player, on: is he drawn, low: m that his head is lower because he sits, … }
+       all                     id → { id, name, style, s: { x, y, z, … } how he stands or null, far: m from the player, on: is he drawn, low: m that his head is lower because he sits, next: is he in the place beside, walled: and behind something solid of it, as seen from the lens, … }
    */
 import { PIGEON_SCALE, POSES } from '../config.js';
-import { circle, floorAt, move, body as solid } from '../engine/physics.js';
+import { cast, circle, floorAt, move, body as solid } from '../engine/physics.js';
+import { shift } from '../game/next.js';
 import { avatar } from '../player/avatar.js';
 import { DASH, GRAVITY, GRIP, HEIGHT, RUN, act, motor, push, shove } from '../player/motor.js';
 import { MOVES } from '../player/moves.js';
@@ -47,6 +53,7 @@ const AWAY = 2.8;   /* m between where one pushes him and his own newest word: h
 const STUCK = .4, LEAVES = 700, PULL = 8, THERE = .04;  /* s that one pushes somebody against a wall until one is let through. ms that it is said where one has left him, how quickly he makes up for what he is behind, and m that are no difference */
 const CALM = .3, OWN = .5, WAITS = 1.8, HOME = 5, QUICK = 4, FARTHEST = 7;   /* s that he has to stand there, and s after the last push: from then on he may have gone somewhere by himself, and by then he has to be where he was left. Then his own word counts, and what is still between fades away: so quickly, and with so many m/s at most, or more if it is far. Further than that he is simply there */
 const SEATS = ['seat', 'sat', 'nap', 'doze'], CHAIR = .3;   /* in the class everybody has the same chair, each in his own world: there too only one is drawn */
+const HERE = { x: 0, y: 0, z: 0 };
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
 /** Where he is at the moment p of his own clock, from what he has said. What lies behind is forgotten. */
@@ -85,7 +92,7 @@ export function mime(m, s, speed, dt) {
 }
 
 /** The point over the head of a pigeon: lower while it sits, and it does not go up and down with every step. */
-export function over(a, o) {
+export function above(a, o) {
   const p = a.root.position, sits = a.model.joints.hips.position.y < .6 ? .8 * PIGEON_SCALE : 0;
   a.low = a.low === undefined ? sits : a.low + (sits - a.low) * .1;
   o.x = p.x; o.y = p.y + 1.95 - a.low; o.z = p.z;
@@ -95,7 +102,7 @@ export function over(a, o) {
 export function createOthers({ now = () => performance.now(), body = avatar, bang = () => {} } = {}) {
   const all = new Map();
   const top = { x: 0, y: 0, z: 0 };
-  let place = null, order = [], asked = 0;   /* order: the nearest first */
+  let place = null, next = null, order = [], asked = 0;   /* next: { name, place, by } of the place that is drawn beside this one, or null. by: what is added to a point of it to have it in the metres of this one. order: the nearest first */
   const drop = v => { v.reader?.end(); v.a?.free(); all.delete(v.id); order = order.filter(o => o !== v); };
 
   function hear([what, id, ...more]) {
@@ -104,20 +111,43 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
     if (what === 'in' && more[3]) what = 'out';
     if (what === 'in' || what === 'out') {
       const was = all.get(id);
-      if (was && what === 'in') { was.name = more[2] ?? ''; if (was.style !== more[0]) { was.style = more[0]; was.a?.paint(was.style); } return; }
+      if (was && what === 'in') { const to = !!next && more[1] === next.name; if (to !== was.next) { was.next = to; was.walled = false; } was.name = more[2] ?? ''; if (was.style !== more[0]) { was.style = more[0]; was.a?.paint(was.style); } return; }
       if (was) drop(was);
-      if (what === 'in') { all.set(id, { id, style: more[0], name: more[2] ?? '', trail: [], off: null, lag: null, s: null, on: false, firm: false, shoved: false, pred: null, up: 0, wall: circle(0, 0, WIDE, 0, 1, { tag: 'player', cam: false }), m: motor(0, 0), a: null, reader: null, speed: 0, far: Infinity, took: -Infinity, seen: -Infinity, heard: 0, hit: null, went: false, hurts: false, walks: false, turned: 0, own: null }); asked = 0; }
+      if (what === 'in') { all.set(id, { id, next: !!next && more[1] === next.name, walled: false, style: more[0], name: more[2] ?? '', trail: [], off: null, lag: null, s: null, on: false, firm: false, shoved: false, pred: null, up: 0, wall: circle(0, 0, WIDE, 0, 1, { tag: 'player', cam: false }), m: motor(0, 0), a: null, reader: null, speed: 0, far: Infinity, took: -Infinity, seen: -Infinity, heard: 0, hit: null, went: false, hurts: false, walks: false, turned: 0, own: null }); asked = 0; }
       return;
     }
     const v = all.get(what);
     if (!v) return;
     const s = unpack([id, ...more]), off = now() - s.t, last = v.trail.at(-1);
+    if (v.next) for (const p of [s, s.to]) if (p) moved(p, next.by);
     /* The quickest message says how far apart the two clocks are. A little is forgotten each time, for a line that has become slower. */
     v.off = v.off === null || off > v.off + STOPPED ? off : Math.min(off, v.off + 1); v.heard = now();
     if (last && s.t <= last.t) return;
     v.trail.push(s);
     if (s.hard && s.whom === my) v.hit = s;   /* said for a moment only: when his line has stuttered, the word that it is over comes in the same breath */
     if (v.trail.length > KEEPS) v.trail.shift();
+  }
+
+  const moved = (p, d) => { p.x += d.x; p.z += d.z; if (p.y !== undefined) p.y += d.y; if (p.ground !== undefined) p.ground += d.y; };
+  const door = (room, to) => room && { name: room.name, place: room.place, by: shift(room.place.scene, to.scene) };
+  function beside(room) {
+    const gone = [...all.values()].filter(v => v.next && room?.name !== next.name);
+    gone.forEach(drop); next = door(room, place);
+    return gone.map(v => v.id);
+  }
+  function over(to, room) {
+    if (!next || next.place !== to) return false;
+    /* What is kept of one is often the same thing under two names (between() gives a piece of the trail as it is): each is moved once. */
+    const { by } = next, d = { x: -by.x, y: -by.y, z: -by.z }, points = new Set([spot, knocked?.to]);
+    for (const v of all.values()) {
+      for (const p of [...v.trail, v.s, v.own, v.pred, v.hit]) if (p) points.add(p).add(p.to);
+      v.m.body.ground += d.y; v.next = !v.next; v.walled = false;
+      /* A pigeon that enters a scene ends what it is in the middle of, and he goes on with it. */
+      if (v.a) { const { doing } = v.m; v.m.doing = null; v.a.enter(to.scene); v.m.doing = doing; }
+    }
+    for (const p of points) if (p) moved(p, d);
+    place = to; next = door(room, to);
+    return true;
   }
 
   /** Is s in the other, so that only one of them is drawn? Everywhere else both are, however they stand. */
@@ -162,7 +192,9 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       const { s, wall: w } = v;
       v.shoved = false;
       if (!free) v.hit = null;   /* he is busy: it does not strike him later either */
-      if (!v.on || !s.free || !free || v.pred?.fly) { v.firm = false; continue; }   /* whoever is not seen is in nobody's way either */
+      /* Whoever is not seen is in nobody's way either. And who is next door is thin air: how far one pushes him and where he falls is worked out over the floor and the walls of one's own place, and a few steps
+         behind the border there are none of the other. But if it was he who pushed, and one of the two has stepped over since, his word still counts (pushed): in his picture it has happened. */
+      if (v.next || !v.on || !s.free || !free || v.pred?.fly) { v.firm = false; continue; }
       const dx = s.x - b.x, dz = s.z - b.z, d = Math.hypot(dx, dz), out = b.r + WIDE;   /* d is nothing in a corner into which both have run: taken for «far apart» it threw one of them through the wall */
       if (d < out - DEEP && Math.abs(s.y - b.y) < HIGH) v.firm = false; else if (d > out + TOUCHES) v.firm = true;
       if (!v.firm) continue;
@@ -229,7 +261,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
   }
   function head(id, o) {
     const v = all.get(id);
-    return v?.on && v.a ? over(v.a, o) : null;
+    return v?.on && v.a && !v.walled ? above(v.a, o) : null;
   }
 
   /** Where he is and what he does while he has been pushed or knocked over here and his own game does not say so yet. s: his own word. */
@@ -256,6 +288,12 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
     if (d * k < .005) { v.pred = null; return s; }
     p.x = s.x + p.dx; p.y = s.y + p.dy; p.z = s.z + p.dz;
     return { ...s, x: p.x, y: p.y, z: p.z };
+  }
+
+  /** Is he behind a wall of the place beside? The names and the words ask the walls of the player's own place themselves, and know of no other. */
+  function hidden(eye, s) {
+    const { by, place: { world } } = next, dx = s.x - eye.x, dy = s.y + 1.3 - eye.y, dz = s.z - eye.z, d = Math.hypot(dx, dy, dz) || 1;
+    return cast(world, eye.x - by.x, eye.y - by.y, eye.z - by.z, dx / d, dy / d, dz / d, d, 0) < d - .4;
   }
 
   function show(dt, me, { eye, hide = false, start = false, step = 'sharp' }) {
@@ -290,7 +328,10 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       v.far = Math.hypot(s.x - me.x, s.z - me.z);
       if (s.reads !== !!was?.reads) v.took = was ? time : -Infinity;   /* when he took his book out. Whoever has it already when one comes sits there */
     }
-    if ((asked -= dt) <= 0) { asked = PICK; order = [...all.values()].sort((a, b) => a.far - b.far); }
+    if ((asked -= dt) <= 0) {
+      asked = PICK; order = [...all.values()].sort((a, b) => a.far - b.far);
+      for (const v of all.values()) v.walled = v.next && !!v.s && hidden(eye, v.s);
+    }
     for (const v of order) {
       const { s, m } = v;
       let on = !hide && !!s && drawn.length < most && v.far < FAR && !doubles(s, me, start) && Math.hypot(s.x - eye.x, Math.max(0, s.y + .3 - eye.y, eye.y - s.y - 1.55), s.z - eye.z) > LENS && !drawn.some(o => doubles(s, o));
@@ -301,14 +342,16 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       if (on) {
         if (v.bag !== s.bag) v.a.bag(v.bag = s.bag);
         mime(m, s, v.speed, dt);
-        m.body.ground = Math.min(s.y, floorAt(place.world, s.x, s.z, m.body.r * .8, s.y)); m.body.grounded = s.y - m.body.ground < .05;
+        const at = v.next ? next.place : place, by = v.next ? next.by : HERE, x = s.x - by.x, z = s.z - by.z;   /* where he is in the metres of his own place */
+        m.body.ground = Math.min(s.y, floorAt(at.world, x, z, m.body.r * .8, s.y - by.y) + by.y); m.body.grounded = s.y - m.body.ground < .05;
         /* He has shut it while nobody could see him, or he runs off already: he has cut the film short. */
         if (v.reader.on && !s.reads && (time - v.seen > 1000 || v.walks || s.act === 'jump')) v.reader.end();
         if (s.reads && !v.reader.on) { v.a.show(m, 0); v.reader.begin((time - v.took) / 1000); }
         if (v.reader.on) m.fresh = false;
-        v.a.show(m, dt, place.lightAt?.(s.x, s.z) ?? 1);
+        v.a.show(m, dt, at.lightAt?.(x, z) ?? 1);
+        const { shadow } = v.a; if (shadow.parent !== at.scene) at.scene.add(shadow); if (v.next) shadow.position.set(shadow.position.x - by.x, shadow.position.y - by.y, shadow.position.z - by.z);
         v.reader.step(dt, s.reads, m);
-        over(v.a, top); v.low = v.a.low; v.seen = time; drawn.push(s);
+        above(v.a, top); v.low = v.a.low; v.seen = time; drawn.push(s);
       }
       v.on = on;
       if (v.a) { v.a.hide(!on); v.a.shadow.visible = on; }
@@ -317,5 +360,5 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
     return drawn.length;
   }
 
-  return { all, hear, show, meet, get push() { return says; }, head, enter(p) { hear([]); place = p; } };
+  return { all, hear, show, meet, get push() { return says; }, head, beside, over, enter(p) { hear([]); place = p; next = null; } };
 }

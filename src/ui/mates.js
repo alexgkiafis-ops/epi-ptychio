@@ -3,7 +3,7 @@
    on his side, with his name and how far it is.
 
    createMates(layer, { pad, covered, speaks }) → {      speaks(id): do his words stand over his head?      pad(), covered(l, t, r, b): as goal.js has them. At the edge an arrow steps aside for the box that lies there, the chat or a button
-     put(all)      once a frame, before place(): the others in this place, each { id, name, style, s: { x, y, z } | null, low, far, on } (src/online/others.js), or null: nobody is to be shown now, as in a scene
+     put(all)      once a frame, before place(): the others in this place, each { id, name, style, s: { x, y, z } | null, low, far, on, walled } (src/online/others.js), or null: nobody is to be shown now, as in a scene
      place(camera, width, height, world)      once a frame, after the camera is set. world: { solids }, for who stands behind a wall
      count         how many arrows there are now      near   how many stand near and in sight now: those with a name, or with their words, over the head
    }
@@ -51,7 +51,7 @@ export function createMates(layer, { pad = () => ({ left: 40, right: 40, top: 40
         if ((p.looked -= dt) <= 0) {
           p.looked = LOOKS;
           const dx = s.x - e[12], dy = s.y + 1.3 - e[13], dz = s.z - e[14], d = Math.hypot(dx, dy, dz) || 1;
-          p.blocked = !!world && cast(world, e[12], e[13], e[14], dx / d, dy / d, dz / d, d, 0) < d - .4;
+          p.blocked = !!v.walled || !!world && cast(world, e[12], e[13], e[14], dx / d, dy / d, dz / d, d, 0) < d - .4;
         }
         aim(view, lens, s.x, y, s.z, width, height, rim, out, inner);
         const tag = !needs(v.far, v.on, out.edge, p.blocked);

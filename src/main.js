@@ -45,7 +45,7 @@ import { footing, route } from './people/steer.js';
 import { keepStyle, playerStyle } from './player/plumage.js';
 import { avatar } from './player/avatar.js';
 import { createOnline } from './online/online.js';
-import { over } from './online/others.js';
+import { above } from './online/others.js';
 import { RUN, drive, freeze, motor } from './player/motor.js';
 import { enters } from './ui/chat.js';
 import { createUI } from './ui/ui.js';
@@ -217,7 +217,7 @@ async function start() {
     here = there;
     /* The same motor goes on, so what it is in the middle of is not cut short. */
     const { doing, flight } = m;
-    m.doing = m.flight = null; pigeon.enter(there.place.scene); online.enter(name, there.place); beside.over(old, there); Object.assign(m, { doing, flight, jumps: true, rate: 1 });
+    m.doing = m.flight = null; pigeon.enter(there.place.scene); beside.over(old, there); online.enter(name, there.place, beside.on ? old : null); Object.assign(m, { doing, flight, jumps: true, rate: 1 });
     if (!trip) freeze(m, false);
     if (trip) below.floor += d.y;
     settle(there.place); sight(there.place);
@@ -592,7 +592,7 @@ async function start() {
   function write(text) {
     if (!online.say(text)) return false;
     ui.chat.line({ id: 'me', name: online.called, text, mine: true });
-    ui.chat.over({ id: 'me', name: online.called, text, mine: true, at: o => lap.on || !pigeon.root.visible ? null : over(pigeon, o) });
+    ui.chat.over({ id: 'me', name: online.called, text, mine: true, at: o => lap.on || !pigeon.root.visible ? null : above(pigeon, o) });
   }
   /** Other feathers, from the menu: he sees them on himself behind it, and so do the others. */
   function paint(n) { keepStyle(n); pigeon.paint(n); online.paint(n); style = n; dirty = true; }
@@ -832,9 +832,9 @@ async function start() {
     rest();
   }
 
-  /** The others who play and are in this place now (src/online). In a scene of the story nobody stands in the picture who has nothing to do with it. */
+  /** The others who play and are in this place now, or in the one that is drawn beside it (src/online). In a scene of the story nobody stands in the picture who has nothing to do with it. */
   let company = 0;   /* how many of them are in the picture */
-  const others = (dt, hide) => { company = online.show(dt, who, { hide, start: state === 'title', eye: view.camera.position, step: pace.step }); ui.mates(hide ? null : online.all); };
+  const others = (dt, hide) => { online.sees(beside.on ? beside.now.room : null); company = online.show(dt, who, { hide, start: state === 'title', eye: view.camera.position, step: pace.step }); ui.mates(hide ? null : online.all); };
   /** What they hear of him. While the game stands still he stands. */
   function tells() { if (state !== 'title') online.tell(m, { reads: lap.reads, free, still: state !== 'play' }); }
 
@@ -845,7 +845,7 @@ async function start() {
       game.time += dt;
       try { here.place.alive?.(dt, game.time, who); } catch (e) { fault(e); }
       for (let i = here.actors.length; i--;) here.actors[i]?.update(dt, game.time, who);
-      others(dt, false); beside.step(dt, game.time, who, view.camera);
+      beside.step(dt, game.time, who, view.camera); others(dt, false);
     }
     return lap.step(dt);
   }
