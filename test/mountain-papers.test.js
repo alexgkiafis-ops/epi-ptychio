@@ -86,7 +86,7 @@ test('a wrong piece is marked, is told why, and is not offered again', () => {
 });
 
 test('no rule and no set is cut in two by the end of a line', () => {
-  for (const s of BOTH) for (const t of [...s.parts[0].lines.filter(l => l.length > 24), ...Object.values(gaps(s)).flatMap(g => g.choices.map(c => c.text)).filter(t => !/\p{Script=Greek}/u.test(t))]) assert.doesNotMatch(t, / [→∪∩]|[→∪∩] |\w b\^k/u, t);
+  for (const s of BOTH) for (const t of [...s.parts[0].lines.filter(l => l.length > 24), ...Object.values(gaps(s)).flatMap(g => g.choices.map(c => c.text)).filter(t => !/\p{Script=Greek}{2}/u.test(t))]) assert.doesNotMatch(t, / [→∪∩|]|[→∪∩|] |\w b\^k/u, t);
 });
 
 /* ----- 2(α): the grammar ----- */
@@ -104,6 +104,11 @@ test('2(α): the reason under it is true: X makes exactly the a^ib^i, Y exactly 
   assert.equal(differ(from('X'), when('ab', (a, b) => a === b), 9, { alphabet: ABC }), null);
   assert.equal(differ(from('Y'), when('bc', (b, c) => b === c), 9, { alphabet: ABC }), null);
   for (let i = 0; i < 5; i++) for (let k = 0; k < 5; k++) { const w = 'a'.repeat(i) + 'b'.repeat(i) + 'b'.repeat(k) + 'c'.repeat(k); assert.equal(w, 'a'.repeat(i) + 'b'.repeat(i + k) + 'c'.repeat(k)); assert.ok(sum(w)); }
+});
+
+test('2(α): the shortest words are in it, and they are what the rules that end with ε are for', () => {
+  const note = JUN26_2A.steps.find(x => x.note[0] === 'i, j, k ≥ 0').note[1], poor = parse('S → XY\nX → aXb | ab\nY → bYc | bc', ABC); assert.match(note, /η ab, και η bc, και η κενή λέξη ε\./);
+  for (const w of ['', 'ab', 'bc']) assert.ok(sum(w) && accepts(grammar(), w) && !accepts(poor, w), w || 'ε'); assert.ok(accepts(poor, 'abbc'));
 });
 
 test('2(α): every wrong piece is wrong, and for the reason that is said', () => {
@@ -337,6 +342,11 @@ test('both papers are found again under «Πρόοδος», and count for June 2
   for (const [s, q] of [[JUN26_2A, '2α'], [JUN26_2B, '2β']]) {
     assert.equal((await SHEETS[s.id].load()).sheet, s); assert.deepEqual(COURSES.k25.written[s.id], { exam: '2026-06', points: EXAMS['2026-06'].points[q] / 100, needs: EXAMS['2026-06'].needs[q] }); assert.equal(s.points, `${EXAMS['2026-06'].points[q]} μονάδες`);
   }
+});
+
+const ui = f => readFileSync(new URL(`../src/ui/${f}`, import.meta.url), 'utf8');
+test('the answer sheet keeps the first sentence of whoever says `holds`', { skip: !ui('answer.js').includes('sheet.holds') && 'src/ui/answer.js does not know it yet' }, () => {
+  assert.ok(JUN26_2B.holds); assert.match(ui('answer.js'), /classList\.toggle\('holds', !!sheet\.holds\)/); assert.match(ui('answer.css'), /\.holds:not\(\[data-phase=read\]\) \.given\{display:block/);
 });
 
 /* ----- every word as the script has it ----- */
