@@ -31,6 +31,7 @@
        carter reaper · clock millDoor scarecrow tank sacks handcar
        signal ditch · mills [3] · bookExpressions bookGuessing bookClosure bookPumping · lanterns [7]
      room.floors   { signalIn signalOut toSilo toMountain counter }: { x0, x1, z0, z1, face }: ground that is swept for a drawing. Nothing stands between it and the lens that reads it
+     room.hides(p, tall)   is all of somebody who stands at p, tall metres high, behind one of the big houses, or behind the coach or the wagon for goods, as the lens stands now? Then there is no need to draw him
      room.boards.five   { at, face, w, h, ground, ink, … }: a board on the wall of the store beside the ribbon, over the line that shows what he writes. It looks south. The other four lines bring signs of their own
      room.views    { signalIn signalOut switch counter wire pebbles crane waits }: pictures for game.frame() that show a drawing with what stands behind it, tried with a stand-in for each
      barriers      whoever pushes against the edge of the land is told by on.insist: 'rails' where the line goes over the ditch, 'ditch' elsewhere, 'canal' in the south
@@ -237,7 +238,7 @@ export function createRoom(game) {
   solids.push(box(PLATFORM.x0, PLATFORM.x1, PLATFORM.z0, PLATFORM.z1, G - 1, PLATFORM.y, { surface: 'stone' }));
   put(T.bench(), 45.4, PLATFORM.y, 9.85, N); solids.push(box(44.2, 46.6, 9.5, 10.2, G, PLATFORM.y + .5, hide));
   /* The name of the place, on a board over the way, on both sides. */
-  for (const [face, z] of [[0, SZ1], [N, SZ0]]) { put(T.plaque(3, 3.44, 4.1), 40, G, z + (face ? -.07 : .07), face); game.writing({ at: { x: 40, y: G + 3.77, z: z + (face ? -.13 : .13) }, face, w: 2.9, h: .62, ground: C.slate, ink: '#fff2cf', fine: 80, draw(pen) { pen.text('ΚΑΜΠΟΣ', 1.45, .22, { size: .38 }); pen.text('ΣΙΔΗΡΟΔΡΟΜΟΣ ΝΑΙΟΧΙΟΥ', 1.45, .49, { size: .14 }); } }); }
+  for (const [face, z] of [[0, SZ1], [N, SZ0]]) { put(T.plaque(3, 3.44, 4.1), 40, G, z + (face ? -.07 : .07), face); game.writing({ at: { x: 40, y: G + 3.77, z: z + (face ? -.13 : .13) }, face, w: 2.9, h: .62, ground: C.slate, ink: '#fff2cf', fine: 80, same: 'station', draw(pen) { pen.text('ΚΑΜΠΟΣ', 1.45, .22, { size: .38 }); pen.text('ΣΙΔΗΡΟΔΡΟΜΟΣ ΝΑΙΟΧΙΟΥ', 1.45, .49, { size: .14 }); } }); }
   /* Before it: setts, a bench under the clock, two tubs of flowers at the way, a dog in the last sun, a trolley with the trunks of somebody who did not leave. Flowers on the sills. */
   set(T.bench(1.7), 37.4, G, 15, 0); solids.push(box(36.5, 38.3, 14.6, 15.3, G, G + .5, hide)); set(T.bench(), 34.75, G, 15, 0); solids.push(box(33.6, 35.9, 14.6, 15.3, G, G + .5, hide)); for (const x of [38.75, 42.1]) { set(T.tub(), x === 38.75 ? 36.1 : x, G, 15.05); post(x === 38.75 ? 36.1 : x, 15.05, G + .5, .32); }
   for (const x of [34.4, 35.1]) set(T.pot(), x, G + 1, SZ1 - .02); for (const x of [37.7, 38.25, 41.7, 42.35]) set(T.pot(), x, G + 4.25, SZ1 - .02); set(T.pot(), 45.1, G + 1, SZ0 + .02); set(T.pot(), 45.65, G + 1, SZ0 + .02);
@@ -486,7 +487,7 @@ export function createRoom(game) {
   }
 
   /* ---------- The ribbon and the bell of the telegraph ---------- */
-  const tapeWriting = game.writing({ at: { x: WIRE.rack, y: TAPE.y, z: STORE.z1 + .18 }, face: 0, w: TAPE.w, h: TAPE.h, ground: '#fff8ea', fine: 100, draw() {} }); let ringing = 0, typed = null;
+  const tapeWriting = game.writing({ at: { x: WIRE.rack, y: TAPE.y, z: STORE.z1 + .18 }, face: 0, w: TAPE.w, h: TAPE.h, ground: '#fff8ea', fine: 80, draw() {} }); let ringing = 0, typed = null;
   /** In two lines as even as they can be, cut where a sentence ends if there is such a place. */
   const halves = t => { if (t.length < 22) return ['', t]; const all = [...t].map((c, i) => c === ' ' ? i : -1).filter(i => i > 0), cost = i => Math.abs(i - t.length / 2) - (/[.;:!]/.test(t[i - 1]) ? 9 : 0), i = all.reduce((a, c) => cost(c) < cost(a) ? c : a, all[0] ?? 0); return i ? [t.slice(0, i), t.slice(i + 1)] : ['', t]; };
   function type(text, n = Infinity) { const [a, c] = halves(text), rows = a ? [a, c] : [c], h = TAPE.h / 2; tapeWriting.draw(pen => { const { g } = pen; g.fillStyle = '#5a4030'; g.fillRect(0, h - .035, TAPE.w, .07); g.fillStyle = '#d9cdb4'; for (let x = .12; x < TAPE.w; x += .24) for (const y of [.06, h - .1, h + .1, TAPE.h - .06]) g.fillRect(x - .02, y - .02, .04, .04); let left = n; const size = Math.min(.56, ...rows.map(r => TAPE.w * .94 / Math.max(1, r.length) / .47)); rows.forEach((r, i) => { const t = r.slice(0, Math.max(0, left)); left -= r.length; if (t) pen.text(t, .2, h * (a ? i : 0) + h / 2 + .01, { size, ink: C.ink, align: 'left' }); }); }); }
@@ -510,6 +511,20 @@ export function createRoom(game) {
   { const before = scene.onBeforeRender; scene.onBeforeRender = function (r, s, camera, ...more) { before?.call(this, r, s, camera, ...more); b.look(camera); }; }
   const lightAt = (x, z) => shade.at(x, z);
 
+  /* What nobody looks over or through who stands on the ground, up to its eaves. On both sides of its way through the station is a house of its own. Of the train the coach, and the wagon for goods as far as its flap. */
+  const big = (x0, x1, z0, z1, top) => ({ x0, x1, z0, z1, top }), COACH = big(0, 0, LINE - 1.3, LINE + 1.3, G + 3.2), GOODS = big(0, 0, LINE - 1.3, LINE + 1.3, G + 2.25), BIG = [big(STORE.x0, STORE.x1, STORE.z0, STORE.z1, G + STORE.h), big(SHED.x0, SHED.x1, SHED.z0, SHED.z1, G + SHED.h), big(SX0, STATION.p0, SZ0, SZ1, G + 3.6), big(STATION.p1, SX1, SZ0, SZ1, G + 3.6), COACH, GOODS];
+  /** Does the line from the eye e to this point go through that box? */
+  function through(b, e, x, y, z) {
+    const dx = x - e.x || 1e-9, dz = z - e.z || 1e-9, dy = y - e.y, p = (b.x0 - e.x) / dx, q = (b.x1 - e.x) / dx, u = (b.z0 - e.z) / dz, v = (b.z1 - e.z) / dz, from = Math.max(0, Math.min(p, q), Math.min(u, v)), to = Math.min(1, Math.max(p, q), Math.max(u, v));
+    return from < to && Math.max(e.y + dy * from, e.y + dy * to) < b.top;
+  }
+  /** All of him is behind one of them when his feet and his ears are, on both sides of him: what is behind a box without a hollow is so in one piece. */
+  function hides({ x, y, z }, tall) {
+    const e = game.view.camera.position, all = b => { for (const s of [-.6, .6]) for (const t of [-.6, .6]) if (!through(b, e, x + s, y + tall, z + t) || !through(b, e, x + s, y, z + t)) return false; return true; }, c = train.spot(1, 0, 0).x, w = train.spot(3, 0, 0).x;
+    COACH.x0 = c - 2.8; COACH.x1 = c + 2.8; GOODS.x0 = w - 2.7; GOODS.x1 = w + 1.3;
+    return BIG.some(all);
+  }
+
   /* ---------- Where things are ---------- */
   const P = (x, z, yaw = 0, y = G) => ({ x, y, z, yaw }), PY = PLATFORM.y, out = (m, r, a = 0) => [m.x + Math.sin(m.face + a) * r, m.z + Math.cos(m.face + a) * r], { lena: L_, granny: G_, tasos: T_ } = STAND, onCase = { ...P(...STAND.marina.signalOut, -1.2), seat: .46 };
   const points = {
@@ -527,7 +542,7 @@ export function createRoom(game) {
   };
 
   const room = {
-    scene, world, lightAt, points, boards, floors: FLOORS, train, ramp, heard: null, views: VIEWS,
+    scene, world, lightAt, points, boards, floors: FLOORS, hides, train, ramp, heard: null, views: VIEWS,
     spawn: { x: 40, y: G, z: 62.6, yaw: N, look: N + .5, pitch: .08 }, exit: { x: 40, z: 67.4, w: 4.4, d: 5.8 },
     signal(id, green) { const a = arms[id]; if (!a) return room; a.to = green ? -.72 : 0; a.l.set(green ? GREEN_ : RED); return room; },
     lamp(id, on) { guards[id]?.set(GREEN_, !!on); if (on) bladeTo = id === 'silo' ? -.12 : 0; return room; },

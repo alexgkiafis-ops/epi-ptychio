@@ -1,0 +1,1 @@
+{"command":["node","tools/play.mjs","tools/play/_slow.mjs",".far/out/0","--slow","--at=25.4,-25.4,40/47.9,-10,320/62.9,-5.1,280/49.1,8.5,240/40,34,180/14,-13.2,0,10","--parts=0","--limit=220"],"back":1,"limit":280}

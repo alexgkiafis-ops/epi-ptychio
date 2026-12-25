@@ -547,7 +547,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) front(o, self);
   /* The plain has the village, the bay and the Mountain round it, and much of it in every picture. There all that stands still and wears one material is one thing to draw, and of that only
      the squares that are in the picture (far/sieve.js). Whoever rides away over its edge gets every side of it again, as from the coast by boat: that is `wide`. */
-  const sieve = self === 'plain' ? createSieve({ size: 60, hold: 0 }) : null;
+  const sieve = self === 'plain' ? createSieve({ size: 30, hold: 0 }) : null;
   if (sieve) for (const m of new Set(chunks.filter(c => c.object.userData.home).map(c => c.object.material))) {
     const all = chunks.filter(c => c.object.userData.home && c.object.material === m), [first, ...rest] = all, o = first.object, wide = fused(all.map(c => c.object.userData.wide));
     o.geometry = fused(all.map(c => c.object.userData.home)); o.name = `far all ${m.name}`; sieve.take(o, { shift: { x: -off.x, y: -off.y, z: -off.z } }); Object.assign(o.userData, { home: o.geometry, wide }); first.sieved = true;
