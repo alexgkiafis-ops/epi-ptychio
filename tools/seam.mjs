@@ -9,7 +9,10 @@
                       («changed»: the mean difference of a dot, 0 to 255, and the part of all dots that changed by more than 24). Then the same for every single frame round the line
      <run>-NN.png     the pictures of those half metres, twenty to a sheet, from the first to the last. The frame of the line has a white bar under it
      <run>-line-….png the three frames round the line as they are: the last one of the old place, the first of the new one, and the one after
-   and it says at the end, for each run, how the frame of the line stands among the frames round it. Only the 3D picture is looked at: what lies over it (the goal, the name of the region) is HTML. */
+   and it says at the end, for each run, how the frame of the line stands among the frames round it. Only the 3D picture is looked at: what lies over it (the goal, the name of the region) is HTML.
+   Then he stands on the line and looks north, east, south and west, and the two places change over under him while no time passes: both pictures should be one.
+     still-<look>-0.png, -1.png   with the first place as his own, and with the second            still-<look>-differs.png   white where a dot is another one
+   --still: only that. */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -63,6 +66,19 @@ const PAGE = () => {
       s.tiles = tiles;
       return { frames, steps, line, stuck: frames.at(-1).far < long - 1 };
     },
+    /** He stands there and looks that way. The places change over, no time passes: the picture before, after, and where they differ. */
+    async still({ at, yaw, to }) {
+      const o = game.place.scene.userData.offset ?? { x: 0, y: 0, z: 0 }, turn = () => { game.camera.yaw = yaw; game.camera.pitch = .1; game.camera.idle = 0; };
+      game.held = true; game.stage.cut(); game.input.clear?.(); game.warp(at.x - o.x, at.z - o.z, yaw, .1); game.glide = 1;
+      for (let i = 0; i < 150; i++) { turn(); game.step(1 / 60); }
+      turn(); game.step(0); const a = s.grab(), from = game.name;
+      if (!await game.travel(to, { seamless: true }) || game.name !== to) return { failed: `no way from ${from} into ${to}` };
+      turn(); game.step(0); const b = s.grab(), [mean, part] = s.differ(a, b);
+      const c = document.createElement('canvas'); c.width = a.w; c.height = a.h; const g = c.getContext('2d'), d = g.createImageData(a.w, a.h), row = a.w * 4;
+      for (let y = 0; y < a.h; y++) for (let x = 0; x < a.w; x++) { const i = (a.h - 1 - y) * row + x * 4, v = Math.abs(a.b[i] - b.b[i]) + Math.abs(a.b[i + 1] - b.b[i + 1]) + Math.abs(a.b[i + 2] - b.b[i + 2]), j = y * row + x * 4, w = v > 72 ? 255 : v > 12 ? 120 : a.b[i] >> 3; d.data[j] = d.data[j + 1] = d.data[j + 2] = w; d.data[j + 3] = 255; }
+      g.putImageData(d, 0, 0);
+      return { mean, part, from, to, pictures: [s.canvas(a).toDataURL('image/png'), s.canvas(b).toDataURL('image/png'), c.toDataURL('image/png')] };
+    },
     /** Twenty of the kept pictures as one sheet. */
     sheet(from, cols, rows, marks) {
       const some = s.tiles.slice(from, from + cols * rows); if (!some.length) return null;
@@ -94,7 +110,7 @@ try {
   const dx = there.x - back.x, dz = there.z - back.z, l = Math.hypot(dx, dz), ux = dx / l, uz = dz / l, edge = q => Math.abs(ux) > Math.abs(uz) ? q.w / 2 : q.d / 2;
   const lineThere = { x: there.x - ux * edge(there), z: there.z - uz * edge(there) }, lineBack = { x: back.x + ux * edge(back), z: back.z + uz * edge(back) }, north = Math.atan2(ux, uz);
   console.log(`${FROM} → ${TO}: the line is at ${lineThere.x.toFixed(1)}, ${lineThere.z.toFixed(1)} of the country, and back at ${lineBack.x.toFixed(1)}, ${lineBack.z.toFixed(1)}. ${root === ROOT ? '' : `The copy in ${root}. `}${weak ? 'One core, no graphics card. ' : ''}Picture ${await p.run('game.view.width + "×" + game.view.height')}, ${await p.run('game.pace.step')}.\n`);
-  for (const run of RUNS) {
+  for (const run of 'still' in opt ? [] : RUNS) {
     const [way, look] = run.split('-'), goes = way === 'there', line = goes ? lineThere : lineBack, s = goes ? 1 : -1, yaw = (goes ? north : north + Math.PI) + (look === 'behind' ? Math.PI : 0), place = goes ? FROM : TO, other = goes ? TO : FROM;
     if (await p.run('game.name') !== place) await p.run(async to => { game.held = false; await game.travel(to, { seamless: true }); await new Promise(r => setTimeout(r, 300)); game.held = true; }, place);
     const from = { x: line.x - s * ux * METRES, z: line.z - s * uz * METRES }, to = { x: line.x + s * ux * METRES, z: line.z + s * uz * METRES };
@@ -117,6 +133,17 @@ try {
     const seen = at < 0 ? 'NO LINE WAS CROSSED' : cut > most * 1.15 ? `the frame of the line changes ${cut.toFixed(2)}: ${(cut / (usual || 1)).toFixed(1)} × the usual frame round it (${usual.toFixed(2)}), ${(cut / (most || 1)).toFixed(1)} × the largest (${most.toFixed(2)})   ← IT IS SEEN` : `the frame of the line changes ${cut.toFixed(2)}, the usual frame round it ${usual.toFixed(2)}, the largest ${most.toFixed(2)}`;
     if (at < 0 || cut > most * 1.15 || r.stuck) bad++;
     console.log(`${run.padEnd(13)} ${seen}${r.stuck ? '   HE GOT STUCK' : ''}\n${' '.repeat(14)}half metres: the one of the line ${lineStep ? lineStep.mean.toFixed(2) : '?'}, the usual one ${(others[others.length >> 1] ?? 0).toFixed(2)}, the largest ${worst.mean.toFixed(2)} at ${(METRES - worst.far).toFixed(1)} m before the line (${halves.length} of them)`);
+  }
+  /* On the line itself, without a step and without time: the two places change over. */
+  console.log('\nStanding on the line while the places change over, no time between the two pictures. Mean change of a dot, and the part of the dots that changed much:');
+  const mid = { x: (lineThere.x + lineBack.x) / 2, z: (lineThere.z + lineBack.z) / 2 };
+  for (const [name, turn] of [['ahead', 0], ['right', -Math.PI / 2], ['behind', Math.PI], ['left', Math.PI / 2]]) for (const [a, b] of [[FROM, TO], [TO, FROM]]) {
+    if (await p.run('game.name') !== a) await p.run(async to => { game.held = false; await game.travel(to, { seamless: true }); await new Promise(r => setTimeout(r, 300)); game.held = true; }, a);
+    await p.run((x, z, o) => { const off = game.place.scene.userData.offset ?? { x: 0, z: 0 }; game.held = false; game.warp(x - off.x, z - off.z, 0, .1); return seam.ready(o); }, mid.x, mid.z, b);
+    const r = await p.run(o => seam.still(o), { at: mid, yaw: north + turn, to: b });
+    if (r.failed) { console.log(`${name.padEnd(8)} ${r.failed}`); bad++; continue; }
+    const id = `still-${name}-${a.split('/').at(-1)}-${b.split('/').at(-1)}`; for (const [i, url] of r.pictures.entries()) await png(`${id}-${['0', '1', 'differs'][i]}.png`, url);
+    console.log(`${name.padEnd(8)} ${a} → ${b}   ${num(r.mean, 6, 3)}  ${num(r.part * 100, 6, 2)} %${r.part > .002 ? '   ← IT IS SEEN' : ''}`); if (r.part > .002) bad++;
   }
   if (p.logs.some(l => l.startsWith('error'))) console.log(p.logs.filter(l => l.startsWith('error')).slice(0, 4).join('\n'));
 } catch (e) { console.log(String(e.stack ?? e).slice(0, 1500)); bad++; }

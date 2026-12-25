@@ -146,10 +146,12 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
   hook.frustumCulled = false; hook.matrixAutoUpdate = false; hook.renderOrder = 1e9; hook.name = 'beside';
   const eye = new THREE.PerspectiveCamera(), veil = createVeil(), hidden = [], balls = new WeakMap(), box = new THREE.Box3();
   eye.matrixWorldAutoUpdate = false; eye.matrixAutoUpdate = false;
-  let here = null, now = null, drawing = false, told = null;
+  let here = null, now = null, drawing = false, told = null, aside = null;   /* aside: the scene that has been told it is drawn beside another one */
   const hide = o => { if (o.visible) { o.visible = false; hidden.push(o); } };
   /** Everything is as if nobody were beside: what was put away is back. */
   function mend() { for (const o of hidden.splice(0)) o.visible = true; if (told) { told.scene.userData.real?.(told.name, 0); told = null; } }
+  /** A scene hears it when it begins to be the neighbour, and when that is over: not in every frame. */
+  function role() { const s = now && now.k > 0 ? now.room.place.scene : null; if (s === aside) return; aside?.userData.aside?.(false); s?.userData.aside?.(true); aside = s; }
   const ball = o => { let b = balls.get(o); if (!b) { o.updateWorldMatrix(true, true); balls.set(o, b = box.setFromObject(o).getBoundingSphere(new THREE.Sphere())); } return b; };
 
   function draw(r, camera) {
@@ -157,17 +159,17 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
     eye.projectionMatrix.copy(camera.projectionMatrix); eye.projectionMatrixInverse.copy(camera.projectionMatrixInverse); eye.matrixWorld.copy(camera.matrixWorld); e[12] += d.x; e[13] += d.y; e[14] += d.z;
     eye.matrixWorldInverse.copy(eye.matrixWorld).invert(); eye.position.set(e[12], e[13], e[14]); eye.quaternion.copy(camera.quaternion); eye.rotation.copy(camera.rotation);
     eye.near = camera.near; eye.far = camera.far; eye.fov = camera.fov; eye.aspect = camera.aspect; eye.zoom = camera.zoom;
-    drawing = true; r.autoClear = false; r.info.autoReset = false; scene.background = null; scene.userData.aside?.(true);
+    drawing = true; r.autoClear = false; r.info.autoReset = false; scene.background = null;
     try { if (now.reach * (1 - BAND) < camera.far) veil(r, eye, now.reach); r.render(scene, eye); } catch (x) { fault(x); }
-    finally { scene.userData.aside?.(false); scene.background = sky; r.autoClear = clear; r.info.autoReset = count; drawing = false; }
+    finally { scene.background = sky; r.autoClear = clear; r.info.autoReset = count; drawing = false; }
   }
   hook.onAfterRender = (r, scene, camera) => { if (now && now.k > 0 && !drawing && scene === here?.place.scene) draw(r, camera); };
 
   const blind = p => !!p.open && !p.open();
   const b = {
     get now() { return now; }, get on() { return !!now && now.k > 0; },
-    enter(room_) { mend(); here = room_; now = null; room_.place.scene.add(hook); },
-    over(old, room_) { mend(); now = now?.room === room_ && now.k >= 1 ? { room: old, p: null, k: 1, reach: Infinity } : null; here = room_; room_.place.scene.add(hook); },
+    enter(room_) { mend(); here = room_; now = null; role(); room_.place.scene.add(hook); },
+    over(old, room_) { mend(); now = now?.room === room_ && now.k >= 1 ? { room: old, p: null, k: 1, reach: Infinity } : null; here = room_; role(); room_.place.scene.add(hook); },
     whole: name => !!now && now.room.name === name && now.k >= 1, blind,
     step(dt, time, who, camera, quiet = false) {
       mend();
@@ -183,7 +185,8 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
       if (best) now.p = best.p;
       const to = best ? best.want : 0, by = dt / SWEEP;
       now.k = to > now.k ? Math.min(to, now.k + by) : Math.max(to, now.k - by);
-      if (now.k <= 0) { now = null; return; }
+      if (now.k <= 0) now = null;
+      role(); if (!now) return;
       const there = now.room, d = shift(here.place.scene, there.place.scene), e = camera.position;
       keep(there.name);
       now.reach = reach(now.k, now.p ? gap(now.p, e.x, e.z) : 0, camera.far);

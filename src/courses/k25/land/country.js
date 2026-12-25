@@ -691,7 +691,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     ridge(p, o) { const e = toCountry(here, p); return ridge(chunks.filter(c => c.on && c.object.isMesh && c.object.geometry.attributes.color).map(({ object: { geometry: g, matrix } }) => ({ geometry: { attributes: g.attributes, index: { array: whole(g) }, boundingSphere: g.boundingSphere }, matrix })), e, { floor: -e.y / 9000, ...o }); },
     sun(k) { asked = k; night = clamp(k ?? 0); return far; },
     real(name, metres = 0) { const b = REGIONS.indexOf(name.split('/').at(-1)); if (b >= 0 && b !== REGIONS.indexOf(self)) { realm.value[b] = metres; lens.clear(b, metres); } return far; },
-    aside(yes) { resting = !!yes; group.visible = !resting; return far; },
+    aside(yes) { if (resting && !yes) places.wake(); resting = !!yes; group.visible = !resting; return far; },
     show(id, yes) { shown[id] = yes ?? usual[id]; return far; },
     tick(time) {
       const l = says() ?? {}; if (asked === null) night = l.sun ? 1 : 0;

@@ -18,6 +18,8 @@
                                     its shadow lies, if it is in the air. lean: radians it bends forwards. null, walk or place: on its own feet again
        carry(object3D | null) → what it carried before    seat(height | null)  what it sits on while its pose is 'sit'
        talk(on)                     the mouth moves       spot(more) → a spot for the place's list: { id, who, title, verb: 'Μίλα', reach, …more }
+       stance() → how it holds itself at this moment: its pose and how far into it, where its eyes are, how it sways. stance(that): it holds itself so. For the same character in the next
+                                    region, who takes over in the middle of a step (game/walks.js, meet)
        update(dt, time, who)        every frame. who: { x, y, z } of the player, and wx, wz: where he wants to go, also when something stops him
        remove()                     gone, and its model gives back what it held on the graphics card (free() in people.js)
      }
@@ -346,6 +348,10 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   };
   a.talk = on => { extra.talk = !!on; if (on) { if (!heed) firm = SEATED.includes(act); heed = true; quiet = 0; } };
   a.seat = h => { seat = h; };
+  a.stance = s => {
+    if (!s) return { act, standing, began, target: LOOKS.includes(target) ? target : null, heed, quiet, near, eye, light, sway: { ...sway } };
+    ({ act, standing, began, target, heed, quiet, near, eye, light } = s); Object.assign(sway, s.sway); back = null; shown = -1;
+  };
   a.face = (fx, fz) => { obey(); turning = Math.atan2(fx - b.x, fz - b.z); };
   a.aboard = to => { obey(); if (way) stop(false); deck = to ?? null; thin(); if (deck) { carried(); settle(); show(); } else { post.x = b.x; post.z = b.z; pushed = 0; step(0); } };
   a.place = (px, pz, toYaw = a.yaw, py) => {

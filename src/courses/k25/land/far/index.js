@@ -93,5 +93,6 @@ export function raise({ self, heap, bake, put, dress, air, glsl, mesh, gone: { r
 
   const ticks = [];
   for (const [name, place] of Object.entries(PLACES)) place.live?.(kit, { self, mesh: (n, fill) => { const m = mesh(fill, { name: `${name} ${n}` }); m.userData.moves = true; return m; }, tick: fn => ticks.push(fn) });
-  return { tick(time, lit) { now.value = Math.floor(time * 4) / 4 / 9; live(time, lit); words.forEach((w, i) => { burn.value[i] = !w || (w[0] === '!' ? !lit[w.slice(1)] : lit[w]) ? 1 : 0; }); for (const fn of ticks) fn(time, lit); } };
+  /* wake(): nobody has looked for a while (the region was drawn beside another one): everybody is posed anew, seen or not */
+  return { wake() { for (const q of people) q.beat = null; }, tick(time, lit) { now.value = Math.floor(time * 4) / 4 / 9; live(time, lit); words.forEach((w, i) => { burn.value[i] = !w || (w[0] === '!' ? !lit[w.slice(1)] : lit[w]) ? 1 : 0; }); for (const fn of ticks) fn(time, lit); } };
 }

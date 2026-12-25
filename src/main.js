@@ -208,6 +208,7 @@ async function start() {
     const settle = place => { const around = trip ? below : place.world; feel(); track(cam, around, who, 0); if (fixed) still(to, fixed, cam.wide); else behind(to, cam); lens.take(to, 0, around); };
     settle(old.place);
     moved(b); moved(cam); cam.tx += d.x; cam.ty += d.y; cam.tz += d.z; b.ground += d.y; b.floor = null; b.touching.length = 0;
+    moved(view.camera.position); view.camera.updateMatrixWorld();   /* the lens itself too: the new place asks where it is in its first update, before the frame has aimed it, and whoever stood further than that from the old numbers lost his outline for a frame */
     if (since) { since.x += d.x; since.z += d.z; }
     if (m.flight) { const f = m.flight; for (const k of ['x', 'y', 'z']) { f[`${k}0`] += d[k]; f[`${k}1`] += d[k]; } }
     if (at?.yaw !== undefined) m.yaw = at.yaw;
@@ -733,6 +734,8 @@ async function start() {
   /** f.talk: 'top' or 'right': the machine needs the bottom of the picture, so what is said stands there. */
   function frame(f, secs = .8) {
     ui.lift(f?.talk);
+    /* Nothing was framed and nothing is to be: the picture stays as it is. (A place that is left says frame(null) in any case. Over a passage that held the lens back for a frame, on the very line.) */
+    if (!f && !fixed && !cam.frame) return void overlook(null);
     heading.keep(heading.yaw(!fixed && !shot ? cam.yaw : to.yaw, input), input);
     fixed = f?.from ? f : null;
     reframe(cam, fixed ? null : f);
