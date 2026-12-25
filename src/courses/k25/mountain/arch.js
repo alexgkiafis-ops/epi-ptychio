@@ -72,7 +72,7 @@ const WHOLE = (w, h) => tall(w, h) ? shot({ x: 20, y: 8, z: -18 }, { x: 19.6, y:
 /** The steps that lead up to the gap, from beside them: a fourth pair would be the next. */
 const STEEP = (w, h) => tall(w, h) ? shot({ x: 27.4, y: 3.4, z: -7.4 }, { x: 25.2, y: -.2, z: 0 }, 5.6) : shot({ x: 26.8, y: 2.8, z: -6.6 }, { x: 25, y: lies(w, h) ? 0 : .7, z: 0 }, 7.4);
 /** Σταύρος on his stone, and under it what the crane has left undone. */
-const UP = (w, h) => shot({ x: 30.6, y: 5.6, z: -16 }, { x: 27, y: lies(w, h) ? 4 : 3.4, z: -8 }, 5);
+const UP = () => shot({ x: 29.6, y: 3.2, z: -15.6 }, { x: 27, y: 3.8, z: -8 }, 5);
 
 /* ================ On the ground ================ */
 /* The row in its own measures, as room.ground has it: x to the left of whoever stands before it, z away from him. Six places of .9 m, the a from the left end on. */

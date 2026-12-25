@@ -500,7 +500,8 @@ export function createRoom(game) {
     game, scene, world, solids, hide, mat, T, M, C, b, shade, put, thinly, thing, paved, fence, parapet, blocks, flight, stone, pile, gallery, mass, level, face, cliff, hole, cut, flatTop, glide, solid, halo, bright, word,
     Y1, Y2, Y3, SEA, CLIFF1, CLIFF2, RAVINE, TRACK, TRAIN, PLAT, SHAFTS, LIFT, STAIRS, STAIRS2, BENCHES, DECK, CABLE, ropeY, room: null, heard: (what, at) => kit.room?.heard?.(what, at)
   };
-  const pieces = [createBridge, createYard, createDeck, createLife].map(make => make(kit)), given = Object.assign({}, ...pieces.map(p => p.points ?? {}));
+  const pieces = [createBridge, createYard, createDeck, createLife].map(make => make(kit)), given = {};
+  for (const { points: theirs = {} } of pieces) for (const [name, more] of Object.entries(theirs)) given[name] = given[name] && !('x' in more) ? { ...given[name], ...more } : more;   /* granny has places in three of them */
 
   /* ---------- Books: one on the bench of the platform, one on a block where the ground of Δέσπω begins, one on the bench of the deck ---------- */
   stone(38.6, -4.7, 1.2, .55, .8, .12);
