@@ -50,7 +50,7 @@ import { createGlow } from '../plain/look.js';
 import { createBridge } from './bridge.js';
 import { createDeck } from './deck.js';
 import { createLife } from './life.js';
-import { C, LONG, bake, createLook, createShade, force, levelAt, shaded, split } from './look.js';
+import { BENCHES, C, bake, createLook, createShade, force, levelAt, shaded, split } from './look.js';
 import { createProps } from './props.js';
 import { createYard } from './yard.js';
 
@@ -61,6 +61,8 @@ export const TRACK = { z: 0, half: .45, top: .07, from: 57, to: -1.8 };
 export const SHAFTS = { x0: -5, x1: -2, left: 1.9, right: -1.9, stuck: -1.25, held: 4.1, roof: 16 };
 export const LIFT = { x0: -52, x1: -48.5, pit: [-52, -47, -3, 3], low: 1.5, held: 15.2, roof: 36 };
 export const STAIRS = { x0: -6, x1: 8, z0: 9, z1: 13, n: 45, rise: .2 };
+/** The second stairs: three flights of n steps, each up to the face of a bench (tops: the x of the three faces), in one line with the first. */
+export const STAIRS2 = { z0: 9, z1: 13, n: 25, tops: [-30.4, -41.2, -52] };
 export const DECK = { x0: -76, x1: -52, z0: -11, z1: 18, y: Y2 };
 export const CABLE = { a: [-77, Y2], b: [-108.6, Y3], hang: 6.6 };
 /** How high the stairs are at x. */
@@ -135,6 +137,27 @@ export function createRoom(game) {
     const r = ew ? [Math.min(x0, x1), Math.max(x0, x1), z0 - wide / 2, z0 + wide / 2] : [x0 - wide / 2, x0 + wide / 2, Math.min(z0, z1), Math.max(z0, z1)]; solids.push(box(...r, y, y + 1.3, hide)); shade.box(...r, y, y + tall);
   };
 
+  /** Cut blocks set end to end along an edge, from (x0, z0) to (x1, z1), along x or along z: low enough to look over, too high to step on. */
+  const blocks = (x0, z0, x1, z1, y = 0, seed = 1) => {
+    const ew = z0 === z1, from = ew ? Math.min(x0, x1) : Math.min(z0, z1), to = ew ? Math.max(x0, x1) : Math.max(z0, z1), at = ew ? z0 : x0;
+    for (let s = from, i = seed; s < to - .5; i++) { const l = Math.min(to - s, 1.7 + (i * 7 % 5) * .28), h = .7 + (i * 3 % 4) * .11, w = .68 + (i * 5 % 3) * .09, d = at + ((i * 11 % 5) - 2) * .035, r = ew ? [s + .04, s + l - .04, d - w / 2, d + w / 2] : [d - w / 2, d + w / 2, s + .04, s + l - .04]; b.add(block(r[0], r[1], y, y + h, r[2], r[3], { size: 2, skip: 'y' }), mat.block, { tint: i % 3 ? '#ffffff' : '#f6dfd2' }); s += l; }
+    const r = ew ? [from, to, at - .45, at + .45] : [at - .45, at + .45, from, to]; solids.push(box(...r, y, y + 1.3, hide)); shade.box(r[0] + .1, r[1] - .1, r[2] + .1, r[3] - .1, y, y + .85);
+  };
+  /** A flight of stairs up to the west: n steps of cut stone from (x1, y0), between z0 and z1, and outside them a wall of stone along each side that rises with it, so that
+      nobody steps off. from: the height of the ground it stands on. wall: the x where the side walls end, if that is before the last step. */
+  const TREAD = (STAIRS.x1 - STAIRS.x0) / STAIRS.n, THICK = .35;
+  const flight = (x1, y0, n, z0, z1, { from = y0, wall = x1 - n * TREAD } = {}) => {
+    const rise = STAIRS.rise, top = x => y0 + (x1 - x) / TREAD * rise + rise + .5;
+    for (let i = 0; i < n; i++) { const a = x1 - (i + 1) * TREAD, c = x1 - i * TREAD, y = y0 + rise * (i + 1); b.add(block(a, c, y - rise, y, z0, z1, { size: 2, skip: 'xyzZ' }), mat.cut, { tint: i % 2 ? '#ffffff' : '#f3e6dc' }); solids.push(box(a, c, z0, z1, from - 1, y)); }
+    for (const [za, zb] of [[z0 - THICK, z0], [z1, z1 + THICK]]) {
+      const q = (tri, P) => { tri(P[0], P[1], P[2]); tri(P[0], P[2], P[3]); }, side = (x, y, z) => [x, y, z, x / 8, y / 8];
+      b.add(shape(tri => { q(tri, [side(wall, from, zb), side(x1, from, zb), side(x1, top(x1), zb), side(wall, top(wall), zb)]); q(tri, [side(x1, from, za), side(wall, from, za), side(wall, top(wall), za), side(x1, top(x1), za)]); q(tri, [[x1, from, zb, zb / 8, from / 8], [x1, from, za, za / 8, from / 8], [x1, top(x1), za, za / 8, top(x1) / 8], [x1, top(x1), zb, zb / 8, top(x1) / 8]]); }, { flat: true }), mat.sawn);
+      b.add(shape(tri => q(tri, [[wall, top(wall), zb, wall / 2, 1], [x1, top(x1), zb, x1 / 2, 1], [x1, top(x1), za, x1 / 2, 0], [wall, top(wall), za, wall / 2, 0]]), { flat: true }), mat.block);
+      for (let x = x1; x > wall + .01; x -= 5 * TREAD) { const a = Math.max(wall, x - 5 * TREAD); solids.push(box(a, x, za, zb, from, top(a) + .8, hide)); }
+    }
+    for (let x = x1; x > wall + .01; x -= 2) { const a = Math.max(wall, x - 2); shade.box(a, x, z0 - THICK, z1 + THICK, from, top(a) - .3); }
+  };
+
   /* ---------- The land: the two banks of the quarry floor, the terrace, the level of the cable car and the rim ---------- */
   const shaftL = [SHAFTS.x0, SHAFTS.x1, .5, 3.3], shaftR = [SHAFTS.x0, SHAFTS.x1, -3.3, -.5];
   const notch = [-110.2, RIM, -1.3, 1.3], stairNotch = [STAIRS.x0, CLIFF1, STAIRS.z0, STAIRS.z1];
@@ -157,19 +180,29 @@ export function createRoom(game) {
     wall(RIM, CLIFF2, Y2 - .15, [[20, 8, 13, 20], [17, 6, 15, 24], [18, 9, 18, 22.15]]); }
   mass(WEST, RIM, -62, N - 16, Y3, Y3 + 10, { sides: 'ES', cast: false });
   /* Benches that were left standing at the foot of the cliffs: the steps by which the quarry went down. */
-  mass(CLIFF1, CLIFF1 + 1.6, N, -9, 0, 3.2, { m: 'sawn', sides: 'ES' }); mass(CLIFF1, CLIFF1 + 1.2, 17, S, 0, 4.6, { m: 'sawn', sides: 'EN' }); mass(CLIFF2, CLIFF2 + 1.8, N, -13, Y1, Y1 + 5.2, { m: 'sawn', sides: 'ES' }); mass(CLIFF2, CLIFF2 + 1.4, 13.5, S, Y1, Y1 + 7.4, { m: 'sawn', sides: 'EN' });
+  mass(CLIFF1, CLIFF1 + 1.6, N, -9, 0, 3.2, { m: 'sawn', sides: 'ES' }); mass(CLIFF1, CLIFF1 + 1.2, 17, S, 0, 4.6, { m: 'sawn', sides: 'EN' }); mass(CLIFF2, CLIFF2 + 1.8, N, -13, Y1, Y1 + 5.2, { m: 'sawn', sides: 'ES' });
   mass(RIM, RIM + 2.2, N, -16, Y2 - .15, Y2 + 8, { m: 'sawn', sides: 'ES' }); mass(RIM, RIM + 1.6, 15, S, Y2 - .15, Y2 + 11, { m: 'sawn', sides: 'EN' });
   /* Where they were still cutting: steps of rock in the back of the quarry and of the terrace. */
   for (const r of [[32, 53, N, -24, 0, 3], [36, 49, N, -28.5, 3, 6.6], [-33, -15, N, -24, Y1, Y1 + 3.4], [-30, -20, N, -29, Y1 + 3.4, Y1 + 7]]) mass(...r, { m: 'sawn', sides: 'EWS' });
   /* Dust of cut stone, blown over the floor: paler than what feet have trodden. */
   { let k = 7; const rnd = () => (k = k * 16807 % 2147483647) / 2147483647;
-    for (const [x, z, r, y] of [[36, 9.5, 4.6, 0], [45, -22, 5, 0], [40, 26, 4.5, 0], [3, 22, 5, 0], [66, 9, 6, 0], [80, 16, 7, 0], [-13, 0, 6, Y1], [-24, 14, 6.5, Y1], [-30, -14, 6, Y1], [-40, 14, 6, Y1], [-90, 6, 9, Y2 - .15], [-86, -16, 8, Y2 - .15]])
+    for (const [x, z, r, y] of [[36, 9.5, 4.6, 0], [45, -22, 5, 0], [40, 26, 4.5, 0], [3, 22, 5, 0], [66, 9, 6, 0], [80, 16, 7, 0], [-13, 0, 6, Y1], [-15, 17, 5.5, Y1], [-30, -14, 6, Y1], [-90, 6, 9, Y2 - .15], [-86, -16, 8, Y2 - .15]])
       b.add(shape(tri => { const n = 11, p = Array.from({ length: n }, (_, i) => { const a = i / n * TAU, l = r * (.66 + rnd() * .34); return [x + Math.cos(a) * l * 1.3, z + Math.sin(a) * l * .8]; }); for (let i = 0; i < n; i++) { const [a, c] = p[i], [d, e] = p[(i + 1) % n], v = (x, z) => [x, y + .004, z, x / 4, -z / 4]; tri(v(x, z), v(d, e), v(a, c)); } }, { flat: true }), mat.floor, { tint: '#fffaf2', light: 'sun' }); }
-  /* The stairs: 45 steps of cut stone, free beside the cliff and then through it. Always open. A string of stone runs along each side. */
-  { const { x0, x1, z0, z1, n, rise } = STAIRS, tread = (x1 - x0) / n;
-    for (let i = 0; i < n; i++) { const a = x1 - (i + 1) * tread, c = x1 - i * tread, y = rise * (i + 1); b.add(block(a, c, y - rise, y, z0, z1, { size: 2, skip: 'xyzZ' }), mat.cut, { tint: i % 2 ? '#ffffff' : '#f3e6dc' }); solids.push(box(a, c, z0, z1, -1, y)); }
-    for (const [z, up] of [[z0, false], [z1, true]]) b.add(shape(tri => { const v = (x, y) => [x, y, z, x / 8, y / 8], P = [v(x1, 0), v(CLIFF1, 0), v(CLIFF1, rise * (x1 - CLIFF1) / tread + rise), v(x1, rise)]; if (up) { tri(P[1], P[0], P[3]); tri(P[1], P[3], P[2]); } else { tri(P[0], P[1], P[2]); tri(P[0], P[2], P[3]); } }, { flat: true }), mat.sawn);
-    shade.cast([[CLIFF1, z0], [x1, z0], [x1, z1], [CLIFF1, z1]], 0, .2); for (let x = CLIFF1; x < x1; x += 2) shade.box(x, x + 2, z0, z1, 0, stairY(x + 2)); }
+  /* The stairs: 45 steps of cut stone, free beside the cliff and then through it. Always open. */
+  flight(STAIRS.x1, 0, STAIRS.n, STAIRS.z0, STAIRS.z1, { wall: CLIFF1 });
+  /* The way up from the terrace: before the south half of the second cliff the rock still stands in two benches, five metres each. Three flights of 25 steps go up over them in
+     one line with the first stairs, and on each bench one stands on a wide floor of rock, 14 and 19 m over the quarry, and looks back over the ravine and the bay. */
+  { const { z0, z1, n, tops } = STAIRS2, foot = x => x + n * TREAD;
+    BENCHES.forEach(([x0, x1, e, f, y], i) => {
+      const under = i ? BENCHES[i - 1][4] : Y1;
+      level([[x0, x1, e, f]], y, 'floor', '#fff4ec'); cliff('E', e, f, x1, under, y, 1); face('N', x0, x1, e, Y1, y); face('S', x0, x1, f, Y1, y, '#ffffff', 'rock'); shade.box(x0, x1, e, f, Y1, y);
+      /* the landing: a block along its open side. The floor of the bench: blocks along its edge to the east and over the sea */
+      b.add(block(foot(tops[i + 1]), x1, y, y + .62, e, e + THICK, { size: 2, skip: 'y' }), mat.block); solids.push(box(foot(tops[i + 1]), x1, e, e + THICK, y, y + 1.3, hide));
+      blocks(x1 - .55, z1 + THICK + .1, x1 - .55, f - .9, y, 2 + i * 3); blocks(x0 + .2, f - .55, x1 - 1.1, f - .55, y, 5 + i);
+    });
+    tops.forEach((x, i) => flight(foot(x), Y1 + i * 5, n, z0, z1, { from: Y1 + i * 5 }));
+    /* up there the edge of the cliff is safe wherever the deck of the cable car is not */
+    blocks(CLIFF2 - .55, DECK.z1 + .2, CLIFF2 - .55, S - .9, Y2 - .15, 3); blocks(CLIFF2 - .55, N + .4, CLIFF2 - .55, DECK.z0 - .2, Y2 - .15, 6); }
 
   /* ---------- The ravine: here they cut below the sea, and the bay came in. Our bank looks west and has the last sun on it, the far one is violet, and its shadow lies on the water.
      Between z −8 and 8 both walls are sheer and bare: there stands the bridge (bridge.js). Elsewhere the benches of the quarry go down to the water, and at the two ends it is rock
@@ -192,16 +225,11 @@ export function createRoom(game) {
     mass(20.5, 27, 12.5, 17.5, SEA - 1, 2.4, { m: 'sawn', solid: false }); mass(22.2, 27, 13.6, 17.5, 2.4, 4.4, { m: 'sawn', solid: false }); mass(23.2, 26.4, 14.4, 17.2, 4.4, 7.6, { m: 'rock', solid: false }); mass(24, 25.8, 15, 16.8, 7.6, 9.4, { m: 'rock', solid: false });
     /* rock that broke off lies in the water at the foot of the walls */
     for (const [i, [x, z, r, h]] of [[26.4, -30.4, 1.7, 1.5], [12.6, -19.6, 1.4, 1.2], [26.8, 18.6, 1.5, 1.3], [12.4, 25, 1.7, 1.4], [21, 27.4, 2.1, 1.2], [16.6, -31, 1.9, 1.3]].entries()) put(M.heap(r, h, i), x, SEA - .3, z, i * 1.3, 1, { tint: i % 2 ? '#f2d2c6' : '#e6bfb6' });
-    /** Cut blocks set end to end along an edge: low enough to look over, too high to step on. */
-    const blocks = (x, z0, z1, y = 0, seed = 1) => {
-      for (let z = z0, i = seed; z < z1 - .5; i++) { const l = Math.min(z1 - z, 1.7 + (i * 7 % 5) * .28), h = .7 + (i * 3 % 4) * .11, w = .68 + (i * 5 % 3) * .09, dx = ((i * 11 % 5) - 2) * .035; b.add(block(x + dx - w / 2, x + dx + w / 2, y, y + h, z + .04, z + l - .04, { size: 2, skip: 'y' }), mat.block, { tint: i % 3 ? '#ffffff' : '#f6dfd2' }); z += l; }
-      solids.push(box(x - .45, x + .45, z0, z1, y, y + 1.3, hide)); shade.box(x - .35, x + .35, z0, z1, y, y + .85);
-    };
-    blocks(x1 + .6, N + .3, -8, 0, 1); fence(x1 + .25, -8, x1 + .25, gap[0], 0); fence(x1 + .25, gap[1], x1 + .25, 8, 0); blocks(x1 + .6, 8, S - 2, 0, 4);
-    blocks(x0 - .6, N + .3, -8, 0, 2); fence(x0 - .25, -8, x0 - .25, gap[0], 0); fence(x0 - .15, gap[1], x0 - .15, 14.6, 0); blocks(x0 - .6, 14.6, S - 2, 0, 3);
+    blocks(x1 + .6, N + .3, x1 + .6, -8, 0, 1); fence(x1 + .25, -8, x1 + .25, gap[0], 0); fence(x1 + .25, gap[1], x1 + .25, 8, 0); blocks(x1 + .6, 8, x1 + .6, S - 2, 0, 4);
+    blocks(x0 - .6, N + .3, x0 - .6, -8, 0, 2); fence(x0 - .25, -8, x0 - .25, gap[0], 0); fence(x0 - .15, gap[1], x0 - .15, 14.6, 0); blocks(x0 - .6, 14.6, x0 - .6, S - 2, 0, 3);
     const lips = [x1 - .5, x0 + .3].map(x => box(x, x + .2, gap[0], gap[1], low, 2.6, { cam: false, barrier: 'ravine' }));
     solids.push(...lips);
-    return { blocks,
+    return {
       /** The ends of the road open when the bridge has a stone there. Whoever is in the water all the same stands on the nearer bank again. */
       tick(who) {
         [x1 - .6, x0 + .6].forEach((x, i) => { const open = room.bridge?.under?.(x) != null; if (open !== !!lips[i].open) { lips[i].open = open; solid(lips[i], !open); } });
@@ -212,7 +240,7 @@ export function createRoom(game) {
   /* ---------- Things that many places have ---------- */
   const small = { small: true };
   /** A cut block, or a pile of them, that stands on the ground: solid, with its shadow. */
-  const stone = (x, z, w, h, d, turn = 0, y = 0, tint) => { put(M.stone(w, h, d, tint), x, y, z, turn, 1, small); if (y === levelAt(x)) solids.push(turned(x, z, w, d, turn, y, y + h)); shade.cast(turned(x, z, w, d, turn, 0, 1).points, y, y + h); };
+  const stone = (x, z, w, h, d, turn = 0, y = 0, tint) => { put(M.stone(w, h, d, tint), x, y, z, turn, 1, small); if (y === levelAt(x, z)) solids.push(turned(x, z, w, d, turn, y, y + h)); shade.cast(turned(x, z, w, d, turn, 0, 1).points, y, y + h); };
   const pile = (x, z, long, rows, deep, turn = 0, y = 0, high = 1.1) => { put(M.stack(long, rows, deep, high), x, y, z, turn); const s = turned(x, z, long, deep, turn, y, y + rows * high); solids.push(s); shade.cast(s.points, y, y + rows * high * .8); };
   /** A pine, tall as those of the yard, with the shadow of its crown. */
   const pine = (x, z, y, size = 1.8) => { put(M.pine(size), x, y, z, x); shade.round(x, z, .12, y, y + 2 * size).round(x, z, 1.1 * size, y + 1.4 * size, y + 4 * size); };
@@ -263,7 +291,7 @@ export function createRoom(game) {
 
   /* ---------- The road of the quarry and the narrow rails of the wagonette: from the yard of the station to our edge of the ravine, and from the far edge to the foot of the cliff ---------- */
   for (const [a, c] of [[RAVINE.x1, 40], [SHAFTS.x1 + .4, RAVINE.x0]]) b.add(flatTop([a, c, -2.6, 2.6], .01), mat.floor, { tint: '#fff1dc', light: 'sun' });
-  b.add(flatTop([-46, -6, -2.2, 2.2], Y1 + .01), mat.floor, { tint: '#fff1dc', light: 'sun' });
+  for (const r of [[-46, -6, -2.2, 2.2], [STAIRS2.tops[0] + STAIRS2.n * TREAD, STAIRS.x0, STAIRS.z0 + .2, STAIRS.z1 - .2]]) b.add(flatTop(r, Y1 + .01), mat.floor, { tint: '#fff1dc', light: 'sun' });
   for (const [a, c] of [[RAVINE.x1, TRACK.from], [TRACK.to, RAVINE.x0]]) { b.add(flatTop([a, c, -.8, .8], .012, 2), mat.ties, { light: 'sun' }); for (const s of [-1, 1]) b.add(M.bar(a, c, .01, TRACK.top, s * TRACK.half - .04, s * TRACK.half + .04, 'y'), mat.plain, { tint: C.rustDark, small: true }); }
   put(M.buffer(), TRACK.to - .12, 0, 0, 0, .6, small);
   for (const [x, z, w, h, d, turn, y = 0] of [[34, -21.4, 2.4, 1.3, 1.4, .06], [36.8, -21.7, 2, 1.1, 1.2, -.1], [4.6, -9.6, 2.2, 1.2, 1.3, .1], [4.7, -9.7, 2, 1.1, 1.2, -.12, 1.2], [2, -10.6, 1.8, 1, 1.2, -.2],
@@ -280,7 +308,7 @@ export function createRoom(game) {
     b.add(block(x0, x1, -8, 0, -.5, .5, { size: 2, skip: 'yY' }), mat.cut, { tint: '#d9cbe6', light: 'shade' }); b.add(flatTop([x0, x1, -.5, .5], .01), mat.cut, { light: 'sun' });
     solids.push(box(x1 - .12, x1 + .05, -3.3, 3.3, 2.5, roof), box(x0, x1, -3.45, -3.3, 0, roof, hide), box(x0, x1, 3.3, 3.45, 0, roof, hide), box(x0, x1, -.5, .5, -8, roof, hide), box(x0 - .1, x0 + .05, -3.3, 3.3, Y1 + 2.4, roof));
     ladder(x0, x1, -3.3, 3.3, 0, roof, rings.slice(2)); }
-  gallery(CLIFF1, 15, 0, 2.6, 3); gallery(CLIFF2, 8.8, Y1); gallery(RIM, -9, Y2 - .15, 3, 3.3); gallery(RIM, 9.4, Y2 - .15, 3, 3.3);
+  gallery(CLIFF1, 15, 0, 2.6, 3); gallery(CLIFF2, -8, Y1); gallery(RIM, -9, Y2 - .15, 3, 3.3); gallery(RIM, 9.4, Y2 - .15, 3, 3.3);
 
   /* ---------- The great lift, in its pit at the end of the terrace ---------- */
   { const { x0, x1, low, roof } = LIFT, rings = [Y1 + 3.2, 17, 21.5, Y2 + 3.2, 31.5, roof];
@@ -305,7 +333,7 @@ export function createRoom(game) {
   fence(HALL.x1, -7.5, RIM, -7.5, Y3); fence(HALL.x1, 7.5, RIM, 7.5, Y3); fence(RIM, -7.5, RIM, -1.3, Y3); fence(RIM, 1.3, RIM, 7.5, Y3); fence(-110.2, -1.3, RIM, -1.3, Y3); fence(-110.2, 1.3, RIM, 1.3, Y3); fence(HALL.x1, -7.5, HALL.x1, -HALL.z, Y3); fence(HALL.x1, HALL.z, HALL.x1, 7.5, Y3);
 
   /* ---------- Where the land ends: walls of rough blocks, a rail where one leans to look down, and pines where nobody cut ---------- */
-  parapet(CLIFF1 + .6, S - 1.4, RAVINE.x0 - 1, S - 1.4, 0); parapet(RAVINE.x1 + 1, S - 1.4, E - 1, S - 1.4, 0); parapet(E - 1, N + .4, E - 1, -2, 0); parapet(E - 1, 2, E - 1, S - 1.8, 0); parapet(CLIFF2 + 1.8, S - 1.4, CLIFF1 - .6, S - 1.4, Y1);
+  parapet(CLIFF1 + .6, S - 1.4, RAVINE.x0 - 1, S - 1.4, 0); parapet(RAVINE.x1 + 1, S - 1.4, E - 1, S - 1.4, 0); parapet(E - 1, N + .4, E - 1, -2, 0); parapet(E - 1, 2, E - 1, S - 1.8, 0); parapet(BENCHES[0][1] + .4, S - 1.4, CLIFF1 - .6, S - 1.4, Y1);
   fence(CLIFF1 - .3, N, CLIFF1 - .3, -3.5, Y1); fence(CLIFF1 - .3, 3.5, CLIFF1 - .3, STAIRS.z0 - .1, Y1); fence(CLIFF1 - .3, STAIRS.z1 + .1, CLIFF1 - .3, S - 1.4, Y1);
   solids.push(box(HALL.x0 - 4, HALL.x0 - 3.7, -HALL.z, HALL.z, Y3, Y3 + 4, hide), box(E + .2, E + .5, -1.6, 1.6, 0, 3, hide));
   for (const [x, z, y, size] of [[66, -37, 5, 2], [62.5, -36.6, 5, 1.5], [36, -37.2, 9, 1.8], [8, -36.6, 8, 1.9], [4.6, -37.6, 8, 1.4], [84, -43.4, 17, 2.1], [22, -44, 13, 1.7], [-20, -37, Y1 + 6, 1.9], [-23.4, -36.4, Y1 + 6, 1.4], [-44, -43, Y1 + 17, 2],
@@ -318,7 +346,7 @@ export function createRoom(game) {
   /* ---------- Rubble at the foot of what is being cut, and what the workers left where they stopped ---------- */
   {
     let n = 0; for (const [x, z, r, h, y = 0] of [[54.8, -22.4, 2, 1], [40, -22.2, 1.8, .9], [-2.4, -20, 2, 1.1], [-3, 22, 1.8, 1], [60, -31.4, 2.4, 1.2], [78, -31.8, 2.6, 1.3], [5.4, -31.4, 2.2, 1.1],
-      [-32, -22.6, 1.8, .9, Y1], [-16.5, -22.8, 1.6, .8, Y1], [-49.2, -18, 1.8, 1, Y1], [-49.4, 17, 1.8, 1, Y1], [-38, -31.6, 2.2, 1.1, Y1], [-104, -20, 2.4, 1.2, Y2 - .15], [-104.4, 18, 2.2, 1.1, Y2 - .15], [-80, -31.4, 2.4, 1.2, Y2 - .15]]) {
+      [-32, -22.6, 1.8, .9, Y1], [-16.5, -22.8, 1.6, .8, Y1], [-49.2, -18, 1.8, 1, Y1], [-38, -31.6, 2.2, 1.1, Y1], [-104, -20, 2.4, 1.2, Y2 - .15], [-104.4, 18, 2.2, 1.1, Y2 - .15], [-80, -31.4, 2.4, 1.2, Y2 - .15]]) {
       put(M.heap(r, h, n), x, y, z, n * 1.3, 1, { small: true, tint: n % 2 ? '#fff6ee' : '#f6dccf' }); solids.push(circle(x, z, r * .55, y, y + h * .7, hide)); shade.round(x, z, r * .6, y, y + h * .6); n++; }
     put(M.ladder(4.9), -3.74, 0, 20, 0, 1, small); put(M.ladder(5.5), -50.14, Y1, -20, 0, 1, small); shade.beam([-2.4, 0, 20], [-3.74, 4.9, 20], .5).beam([-48.7, Y1, -20], [-50.14, Y1 + 5.5, -20], .5);
     put(M.barrow(), 4.2, 0, 19.6, .7, 1, small); solids.push(circle(4.2, 19.6, .5, 0, .7, hide)); shade.round(4.2, 19.6, .5, .3, .75); put(M.barrow(), 56.6, 0, -13, -2.2, 1, small); solids.push(circle(56.6, -13, .5, 0, .7, hide)); shade.round(56.6, -13, .5, .3, .75); }
@@ -364,7 +392,7 @@ export function createRoom(game) {
   })();
 
   /* ---------- Poles and wires: they come from the plain and go up to the plateau, and on to the Tower ---------- */
-  const TOP = T.POLE - .56, wires = [], POLES = { a: [62, 23.4, 0], b: [32.6, 23.4, 0], c: [6.4, 23.4, 0], d: [-21, 8, Y1], e: [-54, 21.5, Y2 - .15], f: [-78, 21.5, Y2 - .15] };
+  const TOP = T.POLE - .56, wires = [], POLES = { a: [62, 23.4, 0], b: [32.6, 23.4, 0], c: [6.4, 23.4, 0], d: [-19.4, 5.6, Y1], e: [-54, 21.5, Y2 - .15], f: [-78, 21.5, Y2 - .15] };
   const tie = (name, s = 0) => { const [x, z, y, turn = 0] = POLES[name]; return [x + Math.sin(turn) * .65 * s, y + TOP, z + Math.cos(turn) * .65 * s]; };
   for (const [x, z, y, turn = 0] of Object.values(POLES)) { thinly(T.pole(turn), x, y, z); solids.push(circle(x, z, .12, y, y + T.POLE, hide)); shade.box(x - .1, x + .1, z - .1, z + .1, y, y + T.POLE).box(x - .1, x + .1, z - .8, z + .8, y + T.POLE - .7, y + T.POLE - .5); }
   const hang = (a, c, sag = .5, n = 6) => Array.from({ length: n + 1 }, (_, i) => { const t = i / n; return [a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t - sag * 4 * t * (1 - t), a[2] + (c[2] - a[2]) * t]; });
@@ -372,7 +400,7 @@ export function createRoom(game) {
   for (const [p, q] of [[[E + 6, 6.4, 23.4], 'a'], ['a', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'e'], ['e', 'f'], ['f', [-114, Y3 + 5.6, 8]]]) span(p, q);
 
   /* ---------- Lanterns: nine plain ones along the way, from the yard of the station to the second stairs. They burn always ---------- */
-  const LAN = [[37.6, 3.4, 0], [30.4, 3.4, 0], [8.6, -3.4, 0], [1.2, 3.4, 0], [9.4, 14.6, 0], [-8.6, 14.6, Y1], [-15, 6.4, Y1], [-22, 11.2, Y1], [-49.8, 12.2, Y1]].map(([x, z, y]) => ({ x, y, z }));
+  const LAN = [[37.6, 3.4, 0], [30.4, 3.4, 0], [8.6, -3.4, 0], [1.2, 3.4, 0], [9.4, 14.6, 0], [-8.4, 14.3, Y1], [-21.4, 14.3, Y1], [-32, 14.2, 14], [-42.8, 14.2, 19]].map(([x, z, y]) => ({ x, y, z }));
   const haloMap = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'), r = g.createRadialGradient(16, 16, 1, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.3, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); const t = new THREE.CanvasTexture(c); t.magFilter = THREE.NearestFilter; return t; })();
   const halo = (x, y, z, size, colour = C.glow, parent = scene) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloMap, color: colour, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.position.set(x, y, z); s.scale.setScalar(size); s.visible = false; parent.add(s); return s; };
   const bright = (sh, colour, x, y, z) => { const k = batch(), g = new THREE.Group(); k.add(sh, mat.plain, { tint: colour, lit: false }); g.add(k.build()); g.position.set(x, y, z); g.visible = false; scene.add(g); return g; };
@@ -409,15 +437,15 @@ export function createRoom(game) {
      are closed and before the shadows are drawn: what stands still goes into the batches, only what moves is a thing().
        put(parts, x, y, z, turn, size, { small })   parts of props.js (M) or of the coast (T) that stand still     b.add(shape, material, { at, tint, line, light, small })   one shape
        thinly(parts, x, y, z, turn)   poles, rails, lamps: they do not stop the camera and vanish before the lens     thing(parts, x, y, z, turn, parent, inShade) → group   it moves
-       paved fence parapet blocks stone pile gallery mass level face cliff hole cut flatTop   the land and what lies on it, as this file uses them      shade   the shadows on the ground (look.js):
+       paved fence parapet blocks flight stone pile gallery mass level face cliff hole cut flatTop   the land and what lies on it, as this file uses them      shade   the shadows on the ground (look.js):
                                       they lie on the ground of the land, on the platform, on the water of the ravine, and at y 24 inside DECK
        glide(value, speed, show) → { set(to, now), v }   a number that goes there by itself, a little in every frame     solid(box, yes)   it is there for the feet or not
        halo(x, y, z, size, colour, parent)  bright(shape, colour, x, y, z)   a light that is not lit until .visible      word(text, x, y, z, face, w, h, on)   white letters
        solids, hide ({ cam: false })     room   the finished room, for calls from one piece to another once everything is there     heard(what, { x, y, z })   a sound is due
-       RAVINE TRACK PLAT SHAFTS LIFT STAIRS DECK CABLE, ropeY(x)   the measures at the head of this file, and how high the rope of the cable car is at x */
+       RAVINE TRACK PLAT SHAFTS LIFT STAIRS STAIRS2 BENCHES DECK CABLE, ropeY(x)   the measures at the head of this file, and how high the rope of the cable car is at x */
   const kit = {
-    game, scene, world, solids, hide, mat, T, M, C, b, shade, put, thinly, thing, paved, fence, parapet, blocks: ravine.blocks, stone, pile, gallery, mass, level, face, cliff, hole, cut, flatTop, glide, solid, halo, bright, word,
-    Y1, Y2, Y3, SEA, CLIFF1, CLIFF2, RAVINE, TRACK, PLAT, SHAFTS, LIFT, STAIRS, DECK, CABLE, ropeY, room: null, heard: (what, at) => kit.room?.heard?.(what, at)
+    game, scene, world, solids, hide, mat, T, M, C, b, shade, put, thinly, thing, paved, fence, parapet, blocks, flight, stone, pile, gallery, mass, level, face, cliff, hole, cut, flatTop, glide, solid, halo, bright, word,
+    Y1, Y2, Y3, SEA, CLIFF1, CLIFF2, RAVINE, TRACK, PLAT, SHAFTS, LIFT, STAIRS, STAIRS2, BENCHES, DECK, CABLE, ropeY, room: null, heard: (what, at) => kit.room?.heard?.(what, at)
   };
   const pieces = [createBridge, createYard, createDeck, createLife].map(make => make(kit)), given = Object.assign({}, ...pieces.map(p => p.points ?? {}));
 
@@ -435,16 +463,17 @@ export function createRoom(game) {
     const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: haloMap, color: '#ffc46a', blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false })); m.name = 'gallery glow'; m.matrixAutoUpdate = false; m.renderOrder = 2; scene.add(m); }
   /* The shadows, laid on the ground at the height it has there. Nothing lies over the holes, and the stairs have their own light. */
   const inside = (r, x, z) => x > r[0] && x < r[1] && z > r[2] && z < r[3];
-  const groundAt = (x, z) => [shaftL, shaftR, LIFT.pit, notch].some(r => inside(r, x, z)) ? null : inside([PLAT.x0, PLAT.x1, PLAT.z0, PLAT.z1], x, z) ? PLAT.y : inside([DECK.x0, DECK.x1, DECK.z0, DECK.z1], x, z) ? Y2 : levelAt(x);
-  scene.add(shade.mesh(groundAt, { x: [RAVINE.x0, RAVINE.x1, CLIFF1, CLIFF2, RIM, PLAT.x0, PLAT.x1, DECK.x0, DECK.x1, SHAFTS.x0, SHAFTS.x1, LIFT.pit[0], LIFT.pit[1], notch[0]], z: [PLAT.z0, PLAT.z1, DECK.z0, DECK.z1, -3.3, -.5, .5, 3.3, LIFT.pit[2], LIFT.pit[3], -1.3, 1.3] }));
-  const lightAt = (x, z) => shaded(x, levelAt(x) + 1) || !shade.at(x, z) ? .3 : 1;
+  const groundAt = (x, z) => [shaftL, shaftR, LIFT.pit, notch].some(r => inside(r, x, z)) ? null : inside([PLAT.x0, PLAT.x1, PLAT.z0, PLAT.z1], x, z) ? PLAT.y : inside([DECK.x0, DECK.x1, DECK.z0, DECK.z1], x, z) ? Y2 : levelAt(x, z);
+  scene.add(shade.mesh(groundAt, { x: [RAVINE.x0, RAVINE.x1, BENCHES[0][0], BENCHES[0][1], CLIFF1, CLIFF2, RIM, PLAT.x0, PLAT.x1, DECK.x0, DECK.x1, SHAFTS.x0, SHAFTS.x1, LIFT.pit[0], LIFT.pit[1], notch[0]], z: [PLAT.z0, PLAT.z1, DECK.z0, DECK.z1, BENCHES[0][2], -3.3, -.5, .5, 3.3, LIFT.pit[2], LIFT.pit[3], -1.3, 1.3] }));
+  const lightAt = (x, z) => shaded(x, levelAt(x, z) + 1) || !shade.at(x, z) ? .3 : 1;
 
   /* ---------- Where things are ---------- */
   const W = -Math.PI / 2, at = ({ x, y, z }) => ({ x, y, z });
   const points = {
     arrive: { x: 72, y: PLAT.y, z: -3, yaw: W },
     lift: { x: -.4, y: 0, z: 0, yaw: W }, stairsFoot: { x: 8.9, y: 0, z: 11, yaw: W }, stairsTop: { x: -7.2, y: Y1, z: 11, yaw: W }, bigLift: { x: -46.3, y: Y1, z: 0, yaw: W },
-    granny: { stairs: { x: 9.1, y: 0, z: 7.8, yaw: 2.8 }, terrace: { x: -9, y: Y1, z: 7.4, yaw: 2.4 } },
+    stairs2Foot: { x: STAIRS2.tops[0] + STAIRS2.n * TREAD + .9, y: Y1, z: 11, yaw: W }, stairs2Top: { x: CLIFF2 - 1.3, y: Y2, z: 11, yaw: W }, landing: { x: BENCHES[0][1] - 1.5, y: 14, z: 17, yaw: -W }, landing2: { x: BENCHES[1][1] - 1.5, y: 19, z: 17, yaw: -W },
+    granny: { stairs: { x: 9.1, y: 0, z: 7.8, yaw: 2.8 }, terrace: { x: -9.6, y: Y1, z: 13.6, yaw: 2.2 } },
     bookStack: at(BOOKS.stack), bookGrammars: at(BOOKS.grammars), bookWhich: at(BOOKS.which),
     upper: { x: -112.6, y: Y3, z: 0, yaw: W }, west: { x: HALL.x0 - 1.5, y: Y3, z: 0, yaw: W }
   };
