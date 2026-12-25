@@ -157,6 +157,8 @@ test('where he cannot sit he is left as he is: in the air, in the middle of a mo
 test('the game stands still for it without its menu; while he moves the sea and the people go on, and no place is asked whether something is to happen', () => {
   const main = read('src/main.js'), body = /function read\(o\) \{[\s\S]*?\n  \}/.exec(main)[0], reads = /function reads\(dt\) \{[\s\S]*?\n  \}/.exec(main)[0];
   assert.doesNotMatch(body, /ui\.menu|ui\.room|[^.\w]pause\(/); assert.match(body, /state = 'read'/); assert.doesNotMatch(read('src/book/ingame.js'), /game\.pause\(/);
+  /* Out of the menu and the notebook too («the animation should play when I select the book from the menu too»): they go by themselves, and every press on the book, wherever it stands, is the same. */
+  assert.match(body, /if \(state === 'menu'\) \{ direct = false; ui\.play\(\); \}/); const ui = read('src/ui/ui.js'); assert.equal(ui.match(/on\.vivlio\?\.\(\)/g).length, 2); assert.doesNotMatch(ui + read('src/book/ingame.js'), /fromMenu/);
   assert.match(main, /if \(state === 'read'\) \{ if \(!game\.held && \(reads\(/); assert.match(reads, /if \(lap\.going\)/); assert.match(reads, /place\.alive\?\./); assert.doesNotMatch(reads, /place\.update|stage|play\(/);
   for (const [file, what] of [['src/courses/k25/coast/index.js', /alive\(dt, time, who\) \{ room\.update\(dt, time, who\); \}/], ['src/world/spots.js', /alive\(dt, time, who\) \{ yard\.update\(dt, time, who\); \}/], ['src/courses/k25/class/index.js', /alive\(dt, time, who\) \{ sits\(time, who\); \}/]]) assert.match(read(file), what, file);
 });

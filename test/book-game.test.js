@@ -41,7 +41,7 @@ test('whoever has the bag has the book, and nobody else', () => {
   campus.yard = { pack: true }; assert.equal(hasTheBook(), true);
   /* Between two places and before the game has begun it stays shut. While somebody speaks or a scene plays it opens too: game.read() holds the game still, and the menu never comes for it (game.pause()). */
   for (const o of [{ mode: 'title' }, { mode: 'travel' }]) assert.equal(openAt({ ...game, ...o }), false, JSON.stringify(o));
-  for (const o of [{ ui: { saying: true } }, { ui: { asking: true } }, { mode: 'scene' }]) assert.throws(() => openAt({ ...game, name: 'yard', ...o }), /nothing opens/, JSON.stringify(o));
+  for (const o of [{ ui: { saying: true } }, { ui: { asking: true } }, { mode: 'scene' }, { mode: 'menu' }]) assert.throws(() => openAt({ ...game, name: 'yard', ...o }), /nothing opens/, JSON.stringify(o));
   campus.yard = {};
 });
 
