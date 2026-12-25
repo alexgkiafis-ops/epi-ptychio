@@ -182,6 +182,7 @@ test('the page: every drawing has a stone for each letter, a thread for each pai
     const svg = bridge(r.draw), [x, y, w, h] = /viewBox="([^"]+)"/.exec(svg)[1].split(' ').map(Number), letters = [...svg.matchAll(/<text x="([\d.-]+)" y="([\d.-]+)">(.)<\/text>/g)], n = arches(r).reduce((n, a) => n + a.pairs.length, 0);
     assert.doesNotMatch(svg, /NaN|undefined|Infinity/); assert.deepEqual([x, w > 0, h > 0], [0, true, true]);
     assert.equal(letters.length, arches(r).map(word).join('').length, r.name); assert.equal(svg.match(/class="tie" d="M[^"L]*Q/g).length, n, r.name); assert.equal(svg.match(/class="board"/g)?.length ?? 0, arches(r).filter(a => a.over).length);
+    assert.deepEqual([...svg.matchAll(/<text[^>]*>([^<]{2,}|ή)<\/text>/g)].map(m => m[1]), { one: ['μαζί'], or: ['ή'] }[r.id] ?? [], 'the only words in a drawing');
     for (const [, , ty] of letters) assert.ok(+ty > y && +ty < y + h, r.name); assert.ok(w <= 335, `${r.name} is ${w} wide: a column of a narrow phone has 350`);
   }
 });

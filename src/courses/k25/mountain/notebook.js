@@ -6,10 +6,10 @@
        name words rules      what one sees, the words of it as an exam writes them, its rules, a line each. more: the rules of X and Y, so that no grammar stands there unfinished
        asked | fell          where it was asked, as everywhere: ['2026-06 2α'], or a sentence of its own
        draw                  the drawing: [arch…]. Beside each other they stand on one pier, and a text between two of them is written between two bridges
-     bridge(draw) → SVG      an arch is { pairs: ['a b', …], road: 'ddd', over: ['D', 2] }. pairs: from the banks to the middle, what ONE rule puts in at once, left and right of the
+     bridge(draw) → SVG      an arch is { pairs: ['a b', …], road: 'ddd', over: ['D', 2], tie, walks }. pairs: from the banks to the middle, what ONE rule puts in at once, left and right of the
                              capital: 'aaa bb' three here and two there, ' b' nothing here. road: the flat stones on top. over: a capital, and how many pairs lie outside of what it
                              builds: its board hangs over exactly those stones. Whatever came in together is tied with a red thread, and the outermost of it is yellow, like
-                             the piece of the rule that puts it there
+                             the piece of the rule that puts it there. tie: a word on the lowest thread. walks: whoever wrote the page stands on it
      word(arch) → 'aaabbb'   what is read from one bank to the other
      PAGE                    { id, name, area, sheet }: sheet is the whole page as HTML, for notes() of src/ui/sheet.js
 
@@ -26,7 +26,7 @@ const AB = 'a b';
 export const BRIDGES = {
   id: 'exam-bridges', name: 'Τα γεφύρια της εξέτασης',
   rows: [
-    { id: 'one', name: 'Ένα γεφύρι: όσα a, τόσα b', words: 'a^nb^n', rules: ['S → aSb | ε'], fell: 'μέσα σε 10 από τα 14 που έχουμε από το 2018', draw: [{ pairs: [AB, AB, AB], walks: true }] },
+    { id: 'one', name: 'Ένα γεφύρι: όσα a, τόσα b', words: 'a^nb^n', rules: ['S → aSb | ε'], fell: 'μέσα σε 10 από τα 14 που έχουμε από το 2018', draw: [{ pairs: [AB, AB, AB], tie: 'μαζί', walks: true }] },
     { id: 'road', name: 'Με δρόμο στη μέση', words: 'a^nd^mb^n', rules: ['S → aSb | D', 'D → dD | ε'], asked: ['2025-09 2α'], draw: [{ pairs: [AB, AB, AB], road: 'ddd', over: ['D', 3] }] },
     { id: 'inside', name: 'Το ένα μέσα στο άλλο', words: 'a^mb^nd^{m+n}', rules: ['S → aSd | T', 'T → bTd | ε'], asked: ['2020-07 2α', '2019-09 2α'], draw: [{ pairs: ['a d', 'a d', 'b d', 'b d'], over: ['T', 2] }] },
     { id: 'row', name: 'Δύο στη σειρά', words: 'a^ib^{i+k}c^k', rules: ['S → XY'], more: ['X → aXb | ε', 'Y → bYc | ε'], asked: ['2026-06 2α', '2020-09 2α', '2019-06 2α'], draw: [{ pairs: [AB, AB, AB], over: ['X', 0] }, { pairs: ['b c', 'b c'], over: ['Y', 0] }] },
@@ -51,7 +51,7 @@ const hand = seed => { let h = Math.imul(seed + 17, 2654435761); return (k = 1) 
 /** Whoever wrote the page, on the first bridge: tail, back, head, beak, breast, then the wing, the eye and the legs. */
 const PIGEON = 'M.4-6.2Q7.5-13.6 14.6-14.6Q16.2-19.8 20.2-19.6Q23.2-19.3 23.2-16.8L26-15.4L22.9-14.8Q23.6-8.6 17.4-5.6Q11.5-3.9 6.6-6L-.6-3.6ZM7.6-9.8Q12.6-5.8 17.8-10.6M20.6-17.1v.1M12.4-4.8V0h2.4M16-5.2V0h2.4';
 /** One arch with its left foot at x 0 and the feet at y 0: { w, h, up, svg }. up: how high it reaches, with its board. */
-function arch({ pairs, road = '', over = null, walks = false }, seed) {
+function arch({ pairs, road = '', over = null, tie = '', walks = false }, seed) {
   const layers = pairs.map(split), size = layers.map(l => Math.max(1, l[0].length, l[1].length)), n = size.reduce((a, b) => a + b, 0), shake = hand(seed);
   const mean = Math.max(n * LONG * 2 / Math.PI, THICK / 2 + 13), r = mean - THICK / 2, R = mean + THICK / 2, flat = road.length * LONG, w = 2 * R + flat, turn = Math.PI / 2 / n;
   /** a point at this distance from the middle of the arch, `t` up from its foot. side −1: left, 1: right */
@@ -88,6 +88,7 @@ function arch({ pairs, road = '', over = null, walks = false }, seed) {
     const p = (side, t, q = near) => at(pt(side, q, t)), round = side => at(pt(side, (d + near) / 2 / Math.cos(half), from + half)), mid = R + flat / 2; top = d + BOARD / 2 + 3;
     board = `<path class="over" d="M${p(-1, from, near - 5)}L${p(-1, from)}${steep ? `Q${round(-1)} ${at([R, -d])}` : ''}L${at([R + flat, -d])}${steep ? `Q${round(1)} ${p(1, from)}` : ''}L${p(1, from, near - 5)}"/><g transform="rotate(-2 ${n1(mid)} ${n1(-d)})"><rect class="board" x="${n1(mid - 12.5)}" y="${n1(-d - BOARD / 2)}" width="25" height="${BOARD}"/><text class="capital" x="${n1(mid)}" y="${n1(-d + 6.6)}">${safe(sign)}</text></g>`;
   }
+  if (tie) board += `<text class="red-word" x="${n1(R + flat / 2)}" y="6">${safe(tie)}</text>`;
   if (walks) { board += `<path class="pigeon" transform="translate(${n1(R + flat / 2 - 14)} ${n1(-R - .8)})" d="${PIGEON}"/>`; top = R + 23; }
   return { w, r, R, flat, up: top, svg: `${ties.join('')}${stones.join('')}${board}` };
 }
@@ -99,7 +100,7 @@ export function bridge(draw) {
   /** Ground: the line one stands on, how it falls into the water, and three strokes under it. side −1: the bank on the left */
   const bank = (x, side) => { const s = side, foot = x - s * THICK; marks.push(`<path class="ground" d="M${at([x + s * SHORE, shake(.6)])}L${at([foot, shake(.6)])}Q${at([foot - s * 1.5, 9])} ${at([foot + s * 3, DEEP - 4])}"/>`, ...[3, 12, 21].map(d => `<path class="hatch" d="M${at([x + s * (SHORE - d) - 1, 3.5])}l-5 7"/>`)); };
   const pier = (a, b) => marks.push(`<path class="ground" d="M${at([a + 3, DEEP - 4])}Q${at([a + 1, 9])} ${at([a, 0])}L${at([b, shake(.5)])}Q${at([b - 1, 9])} ${at([b - 3, DEEP - 4])}"/>`, ...[.25, .5, .75].map(k => `<path class="hatch" d="M${at([a + (b - a) * k + 3, 4])}l-5 7"/>`));
-  const water = mid => marks.push(`<path class="water" d="M${at([mid - 13, DEEP - 13])}q3.2-3.4 6.5 0t6.5 0t6.5 0t6.5 0M${at([mid - 5, DEEP - 7])}q3.2-3.4 6.5 0t6.5 0"/>`);
+  const water = mid => marks.push(`<path class="water" d="M${at([mid - 13, DEEP - 11.5])}q3.2-3.4 6.5 0t6.5 0t6.5 0t6.5 0M${at([mid - 5, DEEP - 5.5])}q3.2-3.4 6.5 0t6.5 0"/>`);
   for (const [i, p] of parts.entries()) {
     if (typeof p === 'string') { svg += `<text class="or" x="${n1(x + OR / 2)}" y="${n1(-22)}">${safe(p)}</text>`; x += OR; continue; }
     const alone = side => typeof (parts[i + side] ?? '') === 'string';
