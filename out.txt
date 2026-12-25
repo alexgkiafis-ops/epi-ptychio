@@ -1,0 +1,205 @@
+    2.5 s  begin                    yard, at -4.6, 1.4
+           ▶ Μίλα στη γιαγιά σου, δίπλα στα δέντρα
+    2.5 s  run import('/src/content/bag.js').then(m => m.takeBag(game))
+    2.5 s  run (async () => { const { save } = await import('/src/game/save.js'); Object.assign(save.course('k25').places['k25/plain'] ??= {}, {"met":true,"lena":2,"sheets"…
+    5.1 s  travel k25/plain         k25/plain, at 22, 8.2
+           ▶ Μπες στο μάθημα της Κ25: η πόρτα με το φως
+           ▶ (no goal)
+           → k25/plain
+           [rescue] Λένα: Ονειρεύτηκα ότι έβαζα βαγόνια στη σειρά.
+           * rescue loop
+           [rescue] Μαρίνα: Ονειρεύτηκα ότι είχα μείνει σε ένα τρένο που δεν ξεκινούσε.
+           * rescue union
+           ▶ Μπες στο τρένο, στο ανοιχτό βαγόνι
+    6.1 s  wait 1
+
+--- switch
+    6.1 s  state
+       ok  goal: Μπες στο τρένο, στο ανοιχτό βαγόνι: Μπες στο τρένο, στο ανοιχτό βαγόνι
+    6.1 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να φύγουμε για το Βουνό.","why":"Το σήμα άναψε πράσινο.","at":{"x":22.98,"y":4.12,"z":3.44}}
+    6.1 s  run Math.hypot(22.98 - game.hero.x, 3.44 - game.hero.z) < 5
+    6.1 s  run (s => s && { x: s.who?.x ?? s.x, z: s.who?.z ?? s.z })(game.place.spots.find(s => s.id === 'train'))
+    6.1 s  run ({ x: game.hero.x, z: game.hero.z })
+    7.2 s  wait 1.1
+    7.3 s  use train                «Ανέβα Τρένο»
+    8.5 s  wait 1.2
+           ▶ Σφύριξε, να ξεκινήσει το τρένο
+    8.5 s  shot 01-switch-sits      C:\Users\alexg\AppData\Local\Temp\epi-far\place-5\.far\out\0\01-switch-sits.png   139 objects, 22419 triangles
+    8.5 s  state
+       ok  goal: Σφύριξε, να ξεκινήσει το τρένο: Σφύριξε, να ξεκινήσει το τρένο
+    8.5 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να φύγουμε για το Βουνό.","why":"Το σήμα άναψε πράσινο.","at":null}
+    8.9 s  read
+    9.3 s  wait 0.35
+    9.3 s  run game.place.probe.talking
+    9.4 s  act                      at «whistle»
+   10.1 s  wait 0.7
+   10.1 s  shot 02-switch-blows     C:\Users\alexg\AppData\Local\Temp\epi-far\place-5\.far\out\0\02-switch-blows.png   131 objects, 22399 triangles
+   13.1 s  wait 3
+           ▶ Ξεκουράσου ώσπου να σταματήσει το τρένο
+           Γιαγιά: Ξεκουράσου λίγο, ώσπου να φτάσουμε.
+   13.1 s  shot 03-ride-1           C:\Users\alexg\AppData\Local\Temp\epi-far\place-5\.far\out\0\03-ride-1.png   131 objects, 22375 triangles
+   13.1 s  state
+       ok  goal: Ξεκουράσου ώσπου να σταματήσει το τρένο: Ξεκουράσου ώσπου να σταματήσει το τρένο
+   13.1 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Θέλουμε να φτάσουμε στον πύργο. Πρώτα με το τρένο ως το Βουνό.","why":"Στο Βουνό πάνε μόνο οι γραμμές του τρένου. Δρόμος δεν υπάρχει.","at":null}
+   16.1 s  wait 3
+   16.1 s  shot 04-ride-2           C:\Users\alexg\AppData\Local\Temp\epi-far\place-5\.far\out\0\04-ride-2.png   114 objects, 21228 triangles
+   20.4 s  read
+   20.7 s  wait 0.35
+   20.7 s  run game.place.probe.talking
+       ok  «ώσπου να φτάσουμε»: Ονειρεύτηκα ότι έβαζα βαγόνια στη σειρά. | Ονειρεύτηκα ότι είχα μείνει σε ένα τρένο που δεν ξεκινούσε. | Ξεκουράσου λίγο, ώσπου να φτάσουμε.
+   20.9 s  act                      at «faster»
+   25.5 s  until game.place.probe.speaker === 'driver', 60 after 4.6 s
+           Μηχανοδηγός: Εδώ χωρίζουν οι γραμμές: δεξιά για το σιλό, ίσια για το Βουνό.
+   26.9 s  wait 1.4
+   26.9 s  run !!game.place.probe.shown
+   26.9 s  shot 05-switch-driver    C:\Users\alexg\AppData\Local\Temp\epi-far\place-5\.far\out\0\05-switch-driver.png   99 objects, 18318 triangles
+   27.0 s  act
+   27.3 s  wait 0.3
+   27.4 s  act
+           Μηχανοδηγός: Το φως για το Βουνό είναι σβηστό. Χωρίς αυτό δεν περνάω.
+           ! warning: Μηχανοδηγός talks in k25/plain from 12 m away («Το φως για το Βουνό είναι σβηστό. Χωρίς »). Beyond 9 m nobody knows who it is or where: bring him to the player, or the player to him (docs/engine.md, «Όποιος μιλάει φαίνεται»)
+   27.7 s  wait 0.3
+           ▶ Κατέβα και πήγαινε στα δύο σχέδια, δίπλα στις γραμμές
+   29.0 s  wait 1.3
+   29.0 s  shot 06-switch-lights    C:\Users\alexg\AppData\Local\Temp\epi-far\place-5\.far\out\0\06-switch-lights.png   102 objects, 16057 triangles
+   30.2 s  read
+   30.5 s  wait 0.35
+   30.5 s  run game.place.probe.talking
+   30.5 s  state
+       ok  goal: Κατέβα και πήγαινε στα δύο σχέδια: Κατέβα και πήγαινε στα δύο σχέδια, δίπλα στις γραμμές
+   30.5 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να ανάψει το φως για το Βουνό.","why":"Χωρίς αυτό ο μηχανοδηγός δεν περνάει.","at":{"x":-67.58853317526811,"y":2.6,"z":16.751085430199204}}
+   31.1 s  walk 0, 1, 0.4           k25/plain, at -35.2, 7.2
+           ▶ Πήγαινε στα δύο σχέδια, δίπλα στις γραμμές
+   32.3 s  wait 1.2
+   32.3 s  run !game.place.probe.bench.on
+       ok  he is down
+   32.3 s  shot 07-switch-down      C:\Users\alexg\AppData\Local\Temp\epi-far\place-5\.far\out\0\07-switch-down.png   117 objects, 23015 triangles
+   32.3 s  state
+       ok  goal: Πήγαινε στα δύο σχέδια: Πήγαινε στα δύο σχέδια, δίπλα στις γραμμές
+   32.3 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να ανάψει το φως για το Βουνό.","why":"Χωρίς αυτό ο μηχανοδηγός δεν περνάει.","at":{"x":-67.58853317526811,"y":2.6,"z":16.751085430199204}}
+   32.3 s  run (s => s && { x: s.who?.x ?? s.x, z: s.who?.z ?? s.z })(game.place.spots.find(s => s.id === 'driver'))
+   32.3 s  run ({ x: game.hero.x, z: game.hero.z })
+   33.4 s  wait 1.1
+   36.2 s  use driver               «Μίλα Μηχανοδηγός»
+           Μηχανοδηγός: Περιμένω το φως για το Βουνό.
+   37.2 s  wait 1
+   37.2 s  run !!game.place.probe.shown
+   37.2 s  run (w => { const a = game.place.probe.WHO[game.place.probe.speaker]; if (!a) return { who: null }; const c = game.view.camera, v = new c.position.constructor(a.…
+       ok  driver is seen while speaking: {"who":"driver","x":-0.34141877219167904,"y":0.3490752419561214,"z":0.9702316615492165,"d":2.945083431897501}
+   37.9 s  read
+   38.3 s  wait 0.35
+   38.3 s  run game.place.probe.talking
+       ok  «Περιμένω το φως για το Βουνό»: Ξεκουράσου λίγο, ώσπου να φτάσουμε. | Εδώ χωρίζουν οι γραμμές: δεξιά για το σιλό, ίσια για το Βουνό. | Το φως για το Βουνό είναι σβηστό. Χωρίς αυτό δεν περνάω. | Περιμένω το φως για το Βουνό.
+   38.3 s  run ({ x: game.hero.x, z: game.hero.z })
+   42.4 s  go -41.71, 10.55, { near: 3 } 18 m
+   42.4 s  run ({ x: game.hero.x, z: game.hero.z })
+   44.5 s  go -52, 12.5, { near: 1 } 10.8 m
+           Γιαγιά: Στο σιλό πάνε όσα τρένα έχουν μόνο φορτίο. Στο Βουνό όλα τα άλλα.
+           ▶ Κάνε διπλό έναν κύκλο για το Βουνό
+   45.5 s  wait 1
+   45.5 s  shot 08-switch-hello     C:\Users\alexg\AppData\Local\Temp\epi-far\place-5\.far\out\0\08-switch-hello.png   91 objects, 17266 triangles
+           Γιαγιά: Το σχέδιο για το σιλό δουλεύει. Του άλλου λείπουν οι διπλοί κύκλοι.
+           Γιαγιά: Κάνε διπλούς τους κύκλους όπου το τρένο πάει στο Βουνό.
+   48.2 s  read
+   48.6 s  wait 0.35
+   48.6 s  run game.place.probe.talking
+       ok  «Του άλλου λείπουν οι διπλοί κύκλοι»: Περιμένω το φως για το Βουνό. | Στο σιλό πάνε όσα τρένα έχουν μόνο φορτίο. Στο Βουνό όλα τα άλλα. | Το σχέδιο για το σιλό δουλεύει. Του άλλου λείπουν οι διπλοί κύκλοι. | Κάνε διπλούς τους κύκλους όπου το τρένο πάει στο Βουνό.
+   48.6 s  state
+       ok  goal: Κάνε διπλό έναν κύκλο για το Βουνό: Κάνε διπλό έναν κύκλο για το Βουνό
+   48.6 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Στο σιλό όσα τρένα έχουν μόνο φορτίο, στο Βουνό όλα τα άλλα.","why":"Το δικό μας έχει και επιβάτες, άρα θέλει το φως για το Βουνό.","at":null}
+   48.6 s  run game.place.probe.things['mountain'].where({"state":"people"})
+   48.6 s  run !!game.place.probe.things['mountain']?.inside(game.hero.x, game.hero.z, .4)
+   48.6 s  run ({ x: game.hero.x, z: game.hero.z })
+   52.3 s  go -66.8, 19.6, { near: 0.45 } 16.4 m
+   52.4 s  wait 0.15
+   52.6 s  act                      at «toMountain-people-final»
+           Γιαγιά: Σωστά. Δεν έχει μόνο φορτίο, άρα πάει στο Βουνό.
+   53.2 s  wait 0.6
+   53.5 s  wait 0.3
+   53.5 s  run game.place.probe.talking || game.place.probe.thinks || game.place.probe.busy && !game.place.probe.paper && !game.place.probe.bench.may
+           Γιαγιά: Υπάρχει άλλος ένας.
+           ▶ Κάνε διπλό και τον άλλον κύκλο για το Βουνό
+   55.4 s  read
+   55.7 s  wait 0.3
+   55.7 s  run game.place.probe.talking || game.place.probe.thinks || game.place.probe.busy && !game.place.probe.paper && !game.place.probe.bench.may
+   56.0 s  wait 0.3
+       ok  «άρα πάει στο Βουνό»: Το σχέδιο για το σιλό δουλεύει. Του άλλου λείπουν οι διπλοί κύκλοι. | Κάνε διπλούς τους κύκλους όπου το τρένο πάει στο Βουνό. | Σωστά. Δεν έχει μόνο φορτίο, άρα πάει στο Βουνό. | Υπάρχει άλλος ένας.
+       ok  «Υπάρχει άλλος ένας»: Το σχέδιο για το σιλό δουλεύει. Του άλλου λείπουν οι διπλοί κύκλοι. | Κάνε διπλούς τους κύκλους όπου το τρένο πάει στο Βουνό. | Σωστά. Δεν έχει μόνο φορτίο, άρα πάει στο Βουνό. | Υπάρχει άλλος ένας.
+   56.0 s  state
+       ok  goal: Κάνε διπλό και τον άλλον κύκλο για το Βουνό: Κάνε διπλό και τον άλλον κύκλο για το Βουνό
+   56.0 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Στο σιλό όσα τρένα έχουν μόνο φορτίο, στο Βουνό όλα τα άλλα.","why":"Το δικό μας έχει και επιβάτες, άρα θέλει το φως για το Βουνό.","at":null}
+   56.0 s  run game.place.probe.things['mountain'].where({"state":"engine"})
+   56.0 s  run !!game.place.probe.things['mountain']?.inside(game.hero.x, game.hero.z, .4)
+   56.0 s  run ({ x: game.hero.x, z: game.hero.z })
+   57.3 s  go -69.5, 14.9, { near: 0.45 } 5.4 m
+   57.5 s  wait 0.15
+   57.6 s  act                      at «toMountain-engine-final»
+           Γιαγιά: Σωστά. Δεν έχει φορτίο, άρα δεν πάει στο σιλό.
+   58.2 s  wait 0.6
+   58.2 s  shot 09-switch-both      C:\Users\alexg\AppData\Local\Temp\epi-far\place-5\.far\out\0\09-switch-both.png   91 objects, 17266 triangles
+   58.3 s  act
+   58.6 s  wait 0.3
+   58.8 s  act
+   58.8 s  until game.place.probe.busy, 8 after 0 s
+   60.2 s  wait 1.4
+   60.2 s  shot 10-switch-light     C:\Users\alexg\AppData\Local\Temp\epi-far\place-5\.far\out\0\10-switch-light.png   107 objects, 20552 triangles
+   60.6 s  until game.place.probe.talking, 12 after 0.4 s
+           * won ["dfa-complement","language-complement"] {"spot":"switch","hard":2}
+           Γιαγιά: Όποιος κύκλος είναι διπλός στο ένα σχέδιο, είναι μονός στο άλλο.
+   61.1 s  wait 0.5
+           ▶ Πήγαινε στη στάση, λίγο πιο κάτω στις γραμμές
+   61.1 s  shot 11-switch-done      C:\Users\alexg\AppData\Local\Temp\epi-far\place-5\.far\out\0\11-switch-done.png   90 objects, 18410 triangles
+   61.2 s  act
+   61.5 s  wait 0.3
+   61.6 s  act
+           Γιαγιά: Έτσι το ένα δέχεται ό,τι δεν δέχεται το άλλο.
+   61.9 s  wait 0.3
+   62.1 s  act
+   62.4 s  wait 0.3
+   62.5 s  act
+           Γιαγιά: Στην εξέταση αυτό λέγεται συμπλήρωμα και γράφεται L̅.
+   62.8 s  wait 0.3
+   62.9 s  act
+   63.2 s  wait 0.3
+   63.4 s  act
+           Μηχανοδηγός: Άναψε! Πάμε ίσια. Σταματάω λίγο πιο κάτω, να φορτώσει ο Τάσος σιτάρι.
+   63.7 s  wait 0.3
+   65.0 s  wait 1.3
+   65.0 s  shot 12-switch-goes      C:\Users\alexg\AppData\Local\Temp\epi-far\place-5\.far\out\0\12-switch-goes.png   79 objects, 16246 triangles
+   65.0 s  run !!game.place.probe.shown
+   66.1 s  read
+   66.5 s  wait 0.35
+   66.5 s  run game.place.probe.talking
+       ok  «Δεν έχει φορτίο, άρα δεν πάει στο σιλό»: Όποιος κύκλος είναι διπλός στο ένα σχέδιο, είναι μονός στο άλλο. | Έτσι το ένα δέχεται ό,τι δεν δέχεται το άλλο. | Στην εξέταση αυτό λέγεται συμπλήρωμα και γράφεται L̅. | Άναψε! Πάμε ίσια. Σταματάω λίγο πιο κάτω, να φορτώσει ο Τάσος σιτάρι.
+       ok  «αυτό λέγεται συμπλήρωμα»: Όποιος κύκλος είναι διπλός στο ένα σχέδιο, είναι μονός στο άλλο. | Έτσι το ένα δέχεται ό,τι δεν δέχεται το άλλο. | Στην εξέταση αυτό λέγεται συμπλήρωμα και γράφεται L̅. | Άναψε! Πάμε ίσια. Σταματάω λίγο πιο κάτω, να φορτώσει ο Τάσος σιτάρι.
+   66.5 s  run JSON.parse(JSON.stringify(game.mem))
+       ok  the light
+   66.5 s  state
+       ok  goal: Πήγαινε στη στάση, λίγο πιο κάτω στις γραμμές: Πήγαινε στη στάση, λίγο πιο κάτω στις γραμμές
+   66.5 s  run game.place.probe.asks
+       ok    and it says what is wanted and why: {"want":"Να φορτώσει το τρένο σιτάρι.","why":"Μετά φεύγουμε για το Βουνό.","at":{"x":-76.5,"y":2.8,"z":8.4}}
+   68.0 s  wait 1.5
+   68.0 s  shot 13-rolls-on         C:\Users\alexg\AppData\Local\Temp\epi-far\place-5\.far\out\0\13-rolls-on.png   87 objects, 18830 triangles
+   68.0 s  run ({ x: game.hero.x, z: game.hero.z })
+   70.3 s  go -62, 8.6, { near: 2 } 9.8 m
+           Γιαγιά: Πιάνει μόνο αν κάθε κύκλος έχει ένα βέλος για κάθε γράμμα.
+           Γιαγιά: Κι αν μια γλώσσα είναι κανονική, είναι και το συμπλήρωμά της.
+   71.8 s  read
+   72.2 s  wait 0.35
+   72.2 s  run game.place.probe.talking
+       ok  «είναι και το συμπλήρωμά της»: Στην εξέταση αυτό λέγεται συμπλήρωμα και γράφεται L̅. | Άναψε! Πάμε ίσια. Σταματάω λίγο πιο κάτω, να φορτώσει ο Τάσος σιτάρι. | Πιάνει μόνο αν κάθε κύκλος έχει ένα βέλος για κάθε γράμμα. | Κι αν μια γλώσσα είναι κανονική, είναι και το συμπλήρωμά της.
+   72.2 s  shot 14-beside-the-train C:\Users\alexg\AppData\Local\Temp\epi-far\place-5\.far\out\0\14-beside-the-train.png   116 objects, 24384 triangles
+
+--- 9 goal lines. The shortest: 2.1 s «Μπες στο μάθημα της Κ25: η πόρτα με το φως», 2.8 s «Μπες στο τρένο, στο ανοιχτό βαγόνι», 3.3 s «Κατέβα και πήγαινε στα δύο σχέδια, δίπλα στις γραμμές», 3.5 s «Σφύριξε, να ξεκινήσει το τρένο»
+       ok  no goal line is gone before it can be read
+   72.2 s  run JSON.parse(JSON.stringify(game.mem))
+{"met":true,"lena":2,"sheets":{"lena":true,"marina":true},"entered":true,"signs":["ba","a ∪ b","a*","(ba)*"],"board":{"n":1,"text":"b*a*"},"tries":1,"sent":true,"red":true,"copied":true,"out":true,"atSwitch":true,"mountain":{"n":2,"text":"{\"moves\":[],\"finals\":[\"engine\",\"people\"]}"},"lamp":true,"at":{"n":1,"text":"silo"}}
+
+Done in 41.7 s, 1043 MB.
