@@ -1,0 +1,70 @@
+    6.0 s  travel k25/plain         k25/plain, at 40, 62.6
+           ▶ Μίλα στη γιαγιά σου, δίπλα στα δέντρα
+           ▶ (no goal)
+           → k25/plain
+           ▶ Πήγαινε στον σταθμό
+    7.0 s  wait 1
+    7.1 s  warp 36, 8.8, 3.14       k25/plain, at 36, 8.8
+    7.5 s  look 180, 9
+    8.7 s  wait 1.2
+           ▶ Μίλα στη Λένα, στην αποβάθρα
+    8.7 s  shot plat-n-a            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-n-a.png   100 objects, 12902 triangles
+    8.8 s  warp 45, 9.4, 3.14       k25/plain, at 45, 9.2
+    9.2 s  look 180, 9
+   10.4 s  wait 1.2
+   10.4 s  shot plat-n2-a           C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-n2-a.png   53 objects, 11762 triangles
+   10.5 s  warp 48.6, 14.5, 1.57    k25/plain, at 48.6, 14.5
+   10.9 s  look 90, 6
+           ▶ Πήγαινε στον σταθμό
+   12.1 s  wait 1.2
+   12.1 s  shot east-a              C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\east-a.png   57 objects, 14703 triangles
+   12.2 s  warp 40, 12.4, 3.14      k25/plain, at 40, 12.4
+   12.6 s  look 180, 9
+   13.8 s  wait 1.2
+   13.8 s  shot way-n-a             C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\way-n-a.png   151 objects, 28376 triangles
+   13.9 s  warp 40, 12.6, 0         k25/plain, at 40, 12.6
+   14.3 s  look 0, 9
+   15.5 s  wait 1.2
+   15.5 s  shot way-s-a             C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\way-s-a.png   73 objects, 25411 triangles
+   15.6 s  warp 40, 15.6, 0         k25/plain, at 40, 15.6
+   16.0 s  look 0, 9
+   17.2 s  wait 1.2
+   17.2 s  shot yard-s-a            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\yard-s-a.png   70 objects, 25000 triangles
+   17.3 s  warp 31, 8.4, 4.71       k25/plain, at 31, 8.4
+   17.7 s  look 270, 9
+           ▶ Μίλα στη Λένα, στην αποβάθρα
+   18.9 s  wait 1.2
+   18.9 s  shot plat-w-a            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-w-a.png   166 objects, 33640 triangles   TOO MANY (docs/rules.md: 300 and 30000)
+   18.9 s  run game.place.world.narrow = () => .12
+   19.0 s  warp 36, 8.8, 3.14       k25/plain, at 36, 8.8
+   19.5 s  look 180, 9
+   20.7 s  wait 1.2
+   20.7 s  shot plat-n-b            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-n-b.png   135 objects, 26507 triangles
+   20.8 s  warp 45, 9.4, 3.14       k25/plain, at 45, 9.2
+   21.2 s  look 180, 9
+   22.4 s  wait 1.2
+   22.4 s  shot plat-n2-b           C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-n2-b.png   119 objects, 24680 triangles
+   22.5 s  warp 48.6, 14.5, 1.57    k25/plain, at 48.6, 14.5
+   22.9 s  look 90, 6
+           ▶ Πήγαινε στον σταθμό
+   24.1 s  wait 1.2
+   24.1 s  shot east-b              C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\east-b.png   64 objects, 20770 triangles
+   24.2 s  warp 40, 12.4, 3.14      k25/plain, at 40, 12.4
+   24.6 s  look 180, 9
+   25.8 s  wait 1.2
+   25.8 s  shot way-n-b             C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\way-n-b.png   151 objects, 28376 triangles
+   25.9 s  warp 40, 12.6, 0         k25/plain, at 40, 12.6
+   26.3 s  look 0, 9
+   27.5 s  wait 1.2
+   27.5 s  shot way-s-b             C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\way-s-b.png   73 objects, 25411 triangles
+   27.6 s  warp 40, 15.6, 0         k25/plain, at 40, 15.6
+   28.0 s  look 0, 9
+   29.2 s  wait 1.2
+   29.2 s  shot yard-s-b            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\yard-s-b.png   70 objects, 25000 triangles
+   29.3 s  warp 31, 8.4, 4.71       k25/plain, at 31, 8.4
+   29.7 s  look 270, 9
+           ▶ Μίλα στη Λένα, στην αποβάθρα
+   30.9 s  wait 1.2
+   30.9 s  shot plat-w-b            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-w-b.png   166 objects, 33640 triangles   TOO MANY (docs/rules.md: 300 and 30000)
+
+Done in 43.6 s, 1003 MB.
