@@ -49,8 +49,10 @@ test('it is the same at once, fast, twice, and in the middle of something else',
 test('all letters of the row stand in one line, and only where it does not balance one sees the rope give way', async () => {
   const low = async row => { rope.put(row); await g.run(2); return hangs().map(([c, , y]) => y + (c === 'a' ? 2.55 : 1.4) - Y); };
   for (const row of ['', 'ba', 'bbbaaa', 'bbbbaaaa']) { const at = await low(row); assert.ok(at.every(y => near(y, .6 + 2.55)), `${row}: level`); assert.equal(rope.balances, true); }
-  for (const row of ['b', 'bbb', 'bab', 'aaa', 'bbaab', 'ab']) { const at = await low(row); assert.ok(Math.min(...at) < .6 + 2.55 - .25, `${row}: it hangs low`); assert.equal(rope.balances, false); assert.ok(hangs().every(([c, , y]) => y - Y > (c === 'a' ? .14 : 1)), `${row}: and nothing touches the planks`); }
-  const deep = async row => { rope.put(row); await g.run(2); return hangs().map(([c, x, y]) => [x, y - (c === 'b' ? 1.15 : 0)]).sort((a, b) => a[1] - b[1])[0][0]; };
+  for (const row of ['b', 'bbb', 'bab', 'aaa', 'bbaab', 'ab']) { const at = await low(row); assert.ok(Math.min(...at) < .6 + 2.55 - .4, `${row}: it hangs low`); assert.equal(rope.balances, false); assert.ok(hangs().every(([c, , y]) => y - Y > (c === 'a' ? .14 : .39)), `${row}: and nothing goes through the planks`); }
+  /* where the rope itself is lowest */
+  const deepest = () => { const p = room.scene.getObjectByName('rope').geometry.attributes.position; let x = 0, y = 99; for (let i = 0; i < 24 * 24; i++) if (p.getY(i) < y - .001) { y = p.getY(i); x = p.getX(i); } assert.ok(y < Y + 7.2 - 1, 'a good metre'); return x; };
+  const deep = async row => { rope.put(row); await g.run(2); return deepest(); };
   assert.ok(await deep('bbbbaa') < PLACE(3), 'with too many weights on their side'); assert.ok(await deep('baaaaa') > PLACE(4), 'with too many cabins on theirs');
 });
 

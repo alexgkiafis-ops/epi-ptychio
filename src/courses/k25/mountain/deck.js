@@ -3,7 +3,7 @@
    carries its letter on top, all in one line under the rope. From its shelf a thing rolls on the flat cart to place 1, and the rope lets down a hook for it. The others go one place on,
    west, towards the plateau. The rope is as high over a cabin's floor as everywhere in the country (CABLE.hang, 6.6 m), so a thing hangs on a long line and stands on its shelf without one.
    The wheel lies flat on a tower of four legs, and the shaft under it ends in a capstan: that is the «crank» Μήτσος walked round, and he sits beside it. The ladder stands at place 3 and
-   nowhere else. A row that does not balance pulls the rope down where there is too much of it, the wheel creaks and holds. Nothing here plays a sound or says a word: kit.heard(what, at).
+   nowhere else. A row that does not balance pulls the rope down where there is too much of it, a good metre, so that a cabin stands on the planks there, and the wheel creaks and holds. Nothing here plays a sound or says a word: kit.heard(what, at).
 
    Seen from the south it is one picture (room.rope.frame), from top to bottom: the two lamps with their names, the rope, the row from left (far) to right (place 1), the three numbers on the
    planks, the stack machine (floors.cargo), the ladder machine (floors.stairs) and beside it the leaning board of the ladder. On the right the two shelves: he hangs from points.stand,
@@ -53,7 +53,9 @@ export const PLACE = n => X1 - (n - 1) * STEP;
 export const BENCH = { x: -66.4, z: 2.6, long: 1.9, yaw: Math.PI / 2 };
 /* Metres over the planks: a cabin's floor (three steps), and how low a weight hangs, so that all letters stand in one line. HOME: where the cart waits between the shelves, so far south that
    the shelves hide none of the three numbers. PLATE: the letter on top of each thing, over the foot of it, as wide as high */
-const FLOOR = .6, SAG = .42, WHEEL = { x: -54.6, z: -1.3, r: 1.3 }, BACK = -2.6, HOME = 8, CART = .45, LADDER = { w: 1, z0: .9, tread: .4 }, CAB = { x: 1, z: .85, door: .4, tall: 2.3 }, PLATE = { a: 2.55, b: 1.4, size: .96 }, IRON_LOW = FLOOR + PLATE.a - PLATE.b;
+const FLOOR = .6, SAG = 1.2, WHEEL = { x: -54.6, z: -1.3, r: 1.3 }, BACK = -2.6, HOME = 8, CART = .45, LADDER = { w: 1, z0: .9, tread: .4 }, CAB = { x: 1, z: .85, door: .4, tall: 2.3 }, PLATE = { a: 2.55, b: 1.4, size: .96 }, IRON_LOW = FLOOR + PLATE.a - PLATE.b;
+/** As low as each can come over the planks: where the rope hangs that deep a cabin stands on them. */
+const LEAST = { a: .15, b: .4 };
 const SHELF = { a: { x: X1 + 2.33, stock: [X1 + 4.6], w: 2.1 }, b: { x: X1 - 1.75, stock: [X1 - 2.95], w: 1.1 } };
 /** What throws the shadow of each: half as wide as it is, and from how low to how high over its foot. */
 const SHADOW = { a: { half: CAB.x, low: -.14, high: CAB.tall + .2 }, b: { half: .5, low: 0, high: 1.14 } };
@@ -187,12 +189,13 @@ export function createDeck(kit) {
   const first = {}, spare = { a: [], b: [] }, FEET = { a: FLOOR, b: IRON_LOW }, HEAD = { a: PLATE.a + PLATE.size + .2, b: PLATE.b + PLATE.size + .2 };
   const make = kind => { const g = first[kind] ? first[kind].clone() : (first[kind] = thing(kind === 'a' ? cabin() : weight(), 0, Y, 0, 0, scene, false)); g.name = `rope ${kind}`; scene.add(g); return { kind, g, s: 0, x: 0 }; };
   const take = kind => { const t = spare[kind].pop() ?? make(kind); t.g.visible = true; return t; }, free = t => { t.g.visible = false; spare[t.kind].push(t); };
-  const stand = (t, x, z, up = 0) => { t.x = x; t.g.position.set(x, Y + CART + up, z); t.line = null; };
+  const stand = (t, x, z, up = 0) => { t.x = x; t.over = 0; t.g.position.set(x, Y + CART + up, z); t.line = null; };
   let hung = [], row = '', gone = 0, to = 0, sag = { d: 0, p: .5 }, turned = 0, wobble = 0, away = false, jobs = [], lines = [], carried = null;
   const span = WHEEL.x - BEND, hump = (u, p) => { const v = u < p ? u / p : (1 - u) / (1 - p); return v * (2 - v); }, sagAt = x => x > BEND && x < WHEEL.x ? sag.d * hump((WHEEL.x - x) / span, sag.p) : 0;
-  const gripY = (x, y) => y + HANG - sagAt(x);
-  /** It hangs s metres along the rope from place 1. */
-  const hangAt = (t, s) => { const q = way.at(s), y = gripY(q.x, q.y); t.s = s; t.x = q.x; t.g.position.set(q.x, y - HANG + FEET[t.kind] - FLOOR, 0); t.g.visible = s < way.length + .4 && !(away && t === atLadder()); t.line = t.g.visible ? [q.x, y - HANG + FEET[t.kind] - FLOOR + HEAD[t.kind], y] : null; };
+  /* where the rope is over x, and the foot of what hangs from it there. y: the way of a cabin's floor */
+  const gripY = (x, y) => y + HANG - sagAt(x), footY = (kind, x, y) => { const at = y - sagAt(x) + FEET[kind] - FLOOR; return x > D.x0 ? Math.max(at, Y + LEAST[kind]) : at; };
+  /** It hangs s metres along the rope from place 1. over: so much higher it still is, because it has just been on the cart. */
+  const hangAt = (t, s) => { const q = way.at(s), foot = footY(t.kind, q.x, q.y) + (t.over ?? 0); t.s = s; t.x = q.x; t.g.position.set(q.x, foot, 0); t.g.visible = s < way.length + .4 && !(away && t === atLadder()); t.line = t.g.visible ? [q.x, foot + HEAD[t.kind], gripY(q.x, q.y)] : null; };
   const restS = i => (hung.length - 1 - i) * STEP + gone * RIDE, atLadder = () => { const t = hung[hung.length - 3]; return t?.kind === 'a' ? t : null; };
 
   /* the rope over the deck and every line that hangs from it are one mesh, drawn anew whenever something of it moves */
@@ -222,7 +225,7 @@ export function createDeck(kit) {
   }
 
   /* ---------- What is solid under the rope: a thing that hangs still over the planks, and the cabin at the ladder, into which one walks ---------- */
-  const under = Array.from({ length: 7 }, (_, i) => ({ a: box(PLACE(i + 1) - CAB.x, PLACE(i + 1) + CAB.x, -CAB.z, CAB.z, Y + .1, Y + 3.2, hide), b: box(PLACE(i + 1) - .55, PLACE(i + 1) + .55, -.55, .55, Y + 1, Y + 4, hide), on: null }));
+  const under = Array.from({ length: 7 }, (_, i) => ({ a: box(PLACE(i + 1) - CAB.x, PLACE(i + 1) + CAB.x, -CAB.z, CAB.z, Y + .1, Y + 3.2, hide), b: box(PLACE(i + 1) - .55, PLACE(i + 1) + .55, -.55, .55, Y + .3, Y + 4, hide), on: null }));
   const walls = [[-CAB.x, CAB.x, -CAB.z, CAB.z, -.14, 0, { surface: 'wood' }], [-CAB.x, CAB.x, -CAB.z - .04, -CAB.z + .06, 0, 2, hide], [-CAB.x - .04, -CAB.x + .06, -CAB.z, CAB.z, 0, 2, hide], [CAB.x - .06, CAB.x + .04, -CAB.z, CAB.z, 0, 2, hide], [-CAB.x, -CAB.door, CAB.z - .06, CAB.z + .04, 0, 2, hide], [CAB.door, CAB.x, CAB.z - .06, CAB.z + .04, 0, 2, hide], [-CAB.x + .06, -CAB.x + .5, -CAB.z, CAB.z, 0, .47, hide]].map(w => ({ w, s: box(0, 1, 0, 1, 0, 1, w[6]) }));
   let inside = false, cabAt = {};
   const seat = { x: 0, y: 0, z: -.38, yaw: Math.PI / 2, look: 1.14 }, seat2 = { ...seat, z: .38 }, floor = { x: 0, y: 0, z: 0 };
@@ -230,7 +233,7 @@ export function createDeck(kit) {
   const bell = thing([P(loft([[-.34, .17], [-.26, .15], [-.1, .06], [-.06, .06]], 8), C.bronze, false), P(bar(-.012, .012, -1, -.3, -.012, .012, 'yY'), C.rope, false), P(bar(-.03, .03, -.06, 0, -.03, .03), IRON[0], false)], X3, Y, 0, 0, scene, false); let ring = 9;
   /** Where the cabin of the ladder is, and with it its seats, its bell and what is solid of it. */
   function ladder() {
-    const t = atLadder(), q = way.at(2 * STEP + gone * RIDE), y = gripY(q.x, q.y) - HANG;
+    const t = atLadder(), q = way.at(2 * STEP + gone * RIDE), y = t && t.line ? t.g.position.y : footY('a', q.x, q.y);
     for (const p of [seat, seat2]) { p.x = q.x - CAB.x + .3; p.y = y + .47; } Object.assign(floor, { x: q.x, y });
     bell.visible = !!t && t.g.visible; bell.position.set(q.x + .66, y + CAB.tall, 0);
     const still = !!t && !jobs.length;   /* whoever rides in it is carried by game.board() */
@@ -247,7 +250,7 @@ export function createDeck(kit) {
     if (!quiet && (!ok || !rope.balances)) heard(ok ? 'taut' : 'creak', { x: WHEEL.x, y: ROPE, z: WHEEL.z }); if (!quiet && !ok) wobble = 1;
     rope.balances = ok; dirty = true;
   }
-  const hangs = { d: glide(0, .9, v => { sag.d = v; dirty = true; }), p: glide(.5, .5, v => { sag.p = v; dirty = true; }) };
+  const hangs = { d: glide(0, 2.4, v => { sag.d = v; dirty = true; }), p: glide(.5, .8, v => { sag.p = v; dirty = true; }) };
   /** Where the feet may not go: checked in every frame, so that nobody is shut into a thing that came to hang where he stood. */
   function shut(who) {
     const idle = !jobs.length && gone === 0;
@@ -257,7 +260,7 @@ export function createDeck(kit) {
   }
 
   /* ---------- What moves, one after the other: each is begun, shown from 0 to 1, and ended. A second call waits for the first, and hurries it ---------- */
-  const hangY = k => gripY(X1, Y + FLOOR) - HANG + FEET[k] - FLOOR - Y - CART;
+  const hangY = k => Math.max(0, footY(k, X1, Y + FLOOR) - Y - CART);   /* from the cart up to where it hangs */
   const refill = k => { const t = take(k); stand(t, shelf[k].stock[0], HOME); shelf[k].ready = t; };
   const JOBS = {
     hang: kind => { let t, from, z0, turn0, x0; return { secs: 1.8,
@@ -265,11 +268,11 @@ export function createDeck(kit) {
       show(k) { const on = ease(seg(k, 0, .2)), run = ease(seg(k, .2, .84)), push = ease(seg(k, .22, .8)), up = ease(seg(k, .84, 1)), z = k < .2 ? lerp(z0, HOME, on) : lerp(HOME, 0, run);
         cart.set(z); stand(t, lerp(x0, X1, on), k < .2 ? HOME : z, hangY(kind) * up); if (k > .7) t.line = [X1, lerp(gripY(X1, Y + FLOOR), t.g.position.y + HEAD[kind], seg(k, .7, .84)), gripY(X1, Y + FLOOR)];
         hung.forEach((h, i) => hangAt(h, from[i] + STEP * push)); turned = turn0 + STEP * push; },
-      end() { carried = null; hung.push(t); cart.to = HOME; heard('hook', { x: X1, y: Y + 2, z: 0 }); } }; },
-    off: () => { let t, from, z0, turn0, old, kind; return { secs: 2,
-      begin() { carried = t = hung.pop(); kind = t.kind; old = shelf[kind].ready; shelf[kind].ready = t; from = hung.map(h => h.s); z0 = cart.z; turn0 = turned; pull.set(1, true); pull.set(0); heard('unhook', { x: X1, y: Y + 2, z: 0 }); },
+      end() { const { y } = t.g.position; carried = null; hung.push(t); hangAt(t, 0); t.over = Math.max(0, y - t.g.position.y); cart.to = HOME; heard('hook', { x: X1, y: Y + 2, z: 0 }); } }; },
+    off: () => { let t, from, z0, y0, turn0, old, kind; return { secs: 2,
+      begin() { carried = t = hung.pop(); kind = t.kind; old = shelf[kind].ready; shelf[kind].ready = t; from = hung.map(h => h.s); z0 = cart.z; y0 = t.g.position.y - Y - CART; turn0 = turned; pull.set(1, true); pull.set(0); heard('unhook', { x: X1, y: Y + 2, z: 0 }); },
       show(k) { const come = ease(seg(k, 0, .3)), down = ease(seg(k, .3, .42)), back = ease(seg(k, .36, .8)), run = ease(seg(k, .42, .86)), offIt = ease(seg(k, .86, 1)), z = k < .42 ? lerp(z0, 0, come) : lerp(0, HOME, run);
-        cart.set(z); stand(t, lerp(X1, shelf[kind].x, offIt), k < .42 ? 0 : z, hangY(kind) * (1 - down)); if (k < .5) t.line = [X1, lerp(t.g.position.y + HEAD[kind], gripY(X1, Y + FLOOR), seg(k, .42, .5)), gripY(X1, Y + FLOOR)];
+        cart.set(z); stand(t, lerp(X1, shelf[kind].x, offIt), k < .42 ? 0 : z, y0 * (1 - (y0 < 0 ? come : down))); if (k < .5) t.line = [X1, lerp(t.g.position.y + HEAD[kind], gripY(X1, Y + FLOOR), seg(k, .42, .5)), gripY(X1, Y + FLOOR)];
         if (old) stand(old, lerp(shelf[kind].x, shelf[kind].stock[0], offIt), HOME);
         hung.forEach((h, i) => hangAt(h, from[i] - STEP * back)); turned = turn0 - STEP * back; },
       end() { carried = null; if (old) free(old); stand(t, shelf[kind].x, HOME); cart.set(HOME); cart.to = HOME; } }; },
@@ -280,7 +283,7 @@ export function createDeck(kit) {
   };
   const queue = (job, { now, fast } = {}) => new Promise(done => { jobs.push(Object.assign(job, { done, fast })); if (now) flush(); });
   /** Everything that waits is there at once. */
-  function flush() { for (const j of jobs.splice(0)) { if (!j.begun) j.begin(); j.show(1); j.end(); j.done(true); } swing.set(swing.to, true); settle(true); cart.set(HOME); for (const k of 'ab') stand(shelf[k].ready, shelf[k].x, HOME); ladder(); }
+  function flush() { for (const j of jobs.splice(0)) { if (!j.begun) j.begin(); j.show(1); j.end(); j.done(true); } swing.set(swing.to, true); cart.set(HOME); for (const k of 'ab') stand(shelf[k].ready, shelf[k].x, HOME); for (const t of hung) t.over = 0; settle(true); ladder(); }
 
   /* The one picture for a wide screen, for a phone on its side (lower: the goal takes more of it) and for one that is held upright */
   const seen = (x, z, pitch, far, across) => ({ from: { x, y: Y + 1 + far * Math.sin(pitch), z: z + far * Math.cos(pitch) }, at: { x, y: Y + 1, z }, ...across && { across } }), VIEWS = { wide: seen(-65.5, 4, .63, 21.4), low: seen(-65.5, 3.5, .63, 22.8), upright: seen(-66.9, 2.6, .8, 24, 22) };
@@ -327,6 +330,7 @@ export function createDeck(kit) {
     const open = rope.open && !jobs.length && gone === 0 && !!atLadder() && sag.d < .02 && !away; if (open !== (swing.to === 1)) { swing.set(open ? 1 : 0); solid(gateBox, !open); heard('gate', points.ladder); }
     if (wobble > 0) wobble = Math.max(0, wobble - dt * 1.6); wheel.rotation.y = -turned / WHEEL.r + Math.sin(wobble * 19) * wobble * .1;
     if (ring < 3) { ring += dt; bell.rotation.z = Math.sin(ring * 9) * .5 * Math.exp(-ring * 1.3); }
+    for (const t of hung) if (t.over > 0) { t.over = Math.max(0, t.over - 1.6 * dt); dirty = true; }
     if (dirty) { if (!jobs.length) hung.forEach((t, i) => hangAt(t, restS(i))); ladder(); lines = [...hung, carried].map(t => t?.line); draw(); darken(); }
     shut(who);
   }
