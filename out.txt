@@ -1,0 +1,31 @@
+A goat of 709 triangles: 700 is the limit.
+✔ a train is a word: bba from the north, abb from the south, and at the red light it is read from its end (1.6691ms)
+✔ it goes as something heavy goes: steam first, slowly, a long brake, and hard at the red light (5.5454ms)
+✔ the wagons take up their slack one after the other, never further than their couplings, and come to rest where they belong (8.5107ms)
+✔ five drawings have clear ground: nothing solid, no wheat within three metres, and nothing between them and the lens (359.3975ms)
+✔ the word of the train that waits is in the picture of the first drawing on every screen, and the lines of the yard, which are read from the other side, are not (128.1816ms)
+✔ whoever speaks stands on firm ground, in nothing, and no wheat hides him (5.5382ms)
+✔ what one sees from the village is what stands here (0.8146ms)
+✔ the gate stands open as soon as the plain is on the list, and nothing else decides it (0.205ms)
+✔ one can come nowhere where the land ends (14.463ms)
+✔ the train comes in, they get off, it goes back to the red light and on to the stop, and he sits in it all the while (1296.4253ms)
+✔ sacks come down the chute and go into the wagon one by one, and pebbles count them (487.4137ms)
+✔ few things to draw, and of each only what is in the picture (3.316ms)
+✔ the drawings are the languages of their questions (9.9719ms)
+✔ whoever is past the signal without a drawing of his own finds both of them whole, and the second is the first one copied (37.1642ms)
+✔ the four arrows of the entry: each is asked for once its circle is there, and a new circle has its name from the arrow that led to it (1.3234ms)
+✔ the stations have their turn one after the other, and the train stands where it belongs (1.5249ms)
+✔ no paper holds the train: put away, or not written in time, the way goes on, and nothing before it is skipped by that (0.8584ms)
+✔ there is a goal in every state, with what is wanted and why, and short enough for a phone (11.1859ms)
+✔ no line is long, and nobody talks for more than 45 words before he does something (34.3164ms)
+✔ every line that is said stands in the script (3.5497ms)
+✔ and every line of the script is said by somebody (6.2659ms)
+✔ and every goal, with what is wanted and why (3.8362ms)
+ℹ tests 22
+ℹ suites 0
+ℹ pass 22
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4028.452
