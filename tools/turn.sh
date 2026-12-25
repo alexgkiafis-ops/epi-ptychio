@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Many agents, one computer: waits for a free place, then runs the command.
-#   tools/turn.sh node tools/shot.mjs …       one of five places
+#   tools/turn.sh node tools/shot.mjs …       one of five places (STUDY_PLACES=6: one of six, for whoever is in a hurry)
 #   tools/turn.sh --alone npm run fps         waits for all of them, so nothing else spoils the numbers
 # A place is a lock on a file. It is given back when the command ends, however it ends. Windows has no such locks: turn.mjs.
 set -u
@@ -11,12 +11,12 @@ fi
 places="${TMPDIR:-/tmp}/epi-ptychio-turns"; mkdir -p "$places"
 if [ "${1:-}" = "--alone" ]; then
   shift
-  exec 5>"$places/1" 6>"$places/2" 7>"$places/3" 8>"$places/4" 9>"$places/5"
-  flock 5; flock 6; flock 7; flock 8; flock 9
+  exec 3>"$places/7" 4>"$places/6" 5>"$places/1" 6>"$places/2" 7>"$places/3" 8>"$places/4" 9>"$places/5"
+  flock 3; flock 4; flock 5; flock 6; flock 7; flock 8; flock 9
   "$@"; exit $?
 fi
 while :; do
-  for n in 1 2 3 4 5; do
+  for n in $(seq "${STUDY_PLACES:-5}"); do
     exec 9>"$places/$n"
     if flock -n 9; then "$@"; exit $?; fi
   done
