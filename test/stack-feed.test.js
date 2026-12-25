@@ -11,7 +11,7 @@ const { createStacker } = await import('../src/courses/k25/land/stacker.js'), { 
 /* ---------- The machines ---------- */
 const q = (...x) => x.map((x, i) => ({ id: `q_${i}`, x, y: 0, loop: 0 })), down = (...x) => q(...x).map(s => ({ ...s, loop: 180 })), AB = ['a', 'b'];
 /** The station: a brings a sack down, b loads the one on top. The rope: b is a weight, a a cabin. Both as docs/script-mountain.md has them, with their loops towards the reader. */
-const STATION = { id: 'station', alphabet: AB, stack: ['a'], start: 'q_0', finals: ['q_1'], states: down(0, 6.5), moves: [['q_0', 'a', '', 'q_0', 'a'], ['q_0', 'b', 'a', 'q_1', ''], ['q_1', 'b', 'a', 'q_1', '']] };
+const STATION = { id: 'station', alphabet: AB, stack: ['a'], start: 'q_0', finals: ['q_0', 'q_1'], states: down(0, 6.5), moves: [['q_0', 'a', '', 'q_0', 'a'], ['q_0', 'b', 'a', 'q_1', ''], ['q_1', 'b', 'a', 'q_1', '']] };
 const ROPE = { id: 'rope', alphabet: AB, stack: ['b'], start: 'q_0', finals: ['q_0', 'q_1'], states: down(0, 6.5), moves: [['q_0', 'b', '', 'q_0', 'b'], ['q_0', 'a', 'b', 'q_1', ''], ['q_1', 'a', 'b', 'q_1', '']] };
 /** Two that have a choice: the same word backwards (S → aSa | bSb | ε), and j = i + k with arrows of ε. */
 const MIRROR = { id: 'mirror', alphabet: AB, stack: AB, start: 'q_0', finals: ['q_1'], states: q(0, 6.5), moves: [['q_0', 'a', '', 'q_0', 'a'], ['q_0', 'b', '', 'q_0', 'b'], ['q_0', '', '', 'q_1', ''], ['q_1', 'a', 'a', 'q_1', ''], ['q_1', 'b', 'b', 'q_1', '']] };
@@ -254,7 +254,7 @@ test('back in the middle of it: as far as he had come, and the sacks lie as they
 
 test('«Τέλος λέξης» in the middle of an arrow counts when he is at its end, and a word he was given is over with its last letter', async () => {
   const f = await yard(), { m, s } = f; m.walk(null); await f.on('q_0'); await f.leave(LOOP); assert.ok(await f.g.until(() => m.reading.pressed, 2)); assert.equal(m.end(), null); assert.equal(f.told('end').length, 0); await f.g.run(1);
-  assert.deepEqual(f.last('end'), { word: 'a', left: '', at: 'q_0', stack: ['a'], final: false, empty: false, yes: false }); assert.deepEqual(f.told('step', 'end').map(e => e[0]), ['step', 'end']);
+  assert.deepEqual(f.last('end'), { word: 'a', left: '', at: 'q_0', stack: ['a'], final: true, empty: false, yes: false }); assert.deepEqual(f.told('step', 'end').map(e => e[0]), ['step', 'end']);
   m.walk('aab'); assert.deepEqual(s.lying, []); f.log.length = 0; await f.g.run(.1); await f.off(LOOP); await f.off(LOOP); assert.equal(f.told('end').length, 0); await f.off(EAST); assert.deepEqual([f.last('end').word, f.last('end').yes, f.last('end').stack], ['aab', false, ['a']]);
 });
 
