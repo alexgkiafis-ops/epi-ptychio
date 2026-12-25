@@ -1,0 +1,16 @@
+✔ every board of the script gets the row that it has there, and every right one is right (221.8681ms)
+✔ what the crane builds is what the script describes (13.5667ms)
+✔ the first step: every board of two lines with up to four signs, also half written (1010.898ms)
+✔ the second step: S → aSb stays, one line for S and two for D (467.3177ms)
+✔ the third step: one line for S and two for Y, the others stay (910.7012ms)
+✔ the ladder of the cable car: every expression of up to four signs, and many longer ones (182.0322ms)
+✔ the rope: both lamps say what is so, and Μήτσος has a line for everything that can hang there (2.3547ms)
+﹣ the names are those of docs/script-mountain.md, and each of them was met (1.9324ms) # the script has no names yet
+ℹ tests 8
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 3058.4018
