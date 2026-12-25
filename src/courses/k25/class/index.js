@@ -338,7 +338,8 @@ export function createPlace(game = {}) {
     box(-DAIS.x, DAIS.x, -D, DAIS.z, 0, DAIS.h, { tag: 'dais', cam: false }),
     box(-BOARD.x - .1, BOARD.x + .1, -D, -D + .2, BOARD.y0 - .1, BOARD.y1 + .1, { tag: 'board', cam: false }),
     ...WINDOWS.map(w => box(-W, -W + .22, w.z0 + .1, w.z1 - .1, 0, .82, { tag: 'radiator', cam: false })),
-    /* What the camera keeps clear of: the radiators and the window sills over them, and the shelf, whose board would hang before the lens. */
+    /* What the camera keeps clear of: the radiators and the window sills over them, and the shelf and the ledge for the chalk, whose boards would hang before the lens. */
+    box(-BOARD.x - .08, BOARD.x + .08, -D, -D + .18, BOARD.y0 - .1, BOARD.y0, { tag: 'ledge', veil: true }),
     ...WINDOWS.map(w => box(-W, -W + .22, w.z0 - .1, w.z1 + .1, 0, 1, { tag: 'sill', veil: true })),
     box(W - SHELF.deep, W, SHELF.z0, SHELF.z1, SHELF.y - .26, SHELF.y + .4, { tag: 'shelf', veil: true }),
     box(W - SHELF.deep, W, SHELF.z0, SHELF.z1, SHELF.y - .26, SHELF.y + .4, { tag: 'shelf', cam: false }),

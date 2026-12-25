@@ -48,7 +48,7 @@ import * as THREE from 'three';
 import { POSES } from '../config.js';
 import { body, circle, floorAt } from '../engine/physics.js';
 import { sheet } from '../engine/paint.js';
-import { APART } from '../engine/shot.js';
+import { APART, ASKEW, LACK, NEARLY } from '../engine/shot.js';
 import { miss, once } from './names.js';
 import { LEDGE, clear, footing, pace, route } from './steer.js';
 
@@ -261,7 +261,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   /** He stands too near for a talk: a step back from him. What is solid behind it, or the end of the floor, stops it, and then its circle grows and moves him. → true: it is at it */
   function part(dt, who) {
     const hx = b.x - who.x, hz = b.z - who.z, gap = Math.hypot(hx, hz) || 1e-4, lack = APART - gap, by = Math.min(lack, YIELD * dt);
-    if (lack < (parts ? .015 : .1) || !parts && who.moving || Math.abs((who.y ?? 0) - b.y) > model.tall * .9) { if (parts) { parts = false; begin(standing); } return false; }
+    if (lack < (parts ? NEARLY : LACK) || !parts && who.moving || Math.abs((who.y ?? 0) - b.y) > model.tall * .9) { if (parts) { parts = false; begin(standing); } return false; }
     parts = true;
     if (!firm) {
       const { x, z } = b;
@@ -294,7 +294,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     const hero = target === 'hero' || (heed || way?.waits) && target === null && act !== 'sleep', t = hero ? who : target === 'ahead' ? null : target;
     if (!way) {
       if (turning !== null) { const d = turn(a.yaw, turning); a.yaw += Math.sign(d) * Math.min(Math.abs(d), dt * TURN * .7); if (Math.abs(d) < .01) turning = null; }
-      else if (t && !SEATED.includes(act) && Math.abs(turn(a.yaw, Math.atan2(t.x - b.x, t.z - b.z))) > 1.15) {
+      else if (t && !SEATED.includes(act) && Math.abs(turn(a.yaw, Math.atan2(t.x - b.x, t.z - b.z))) > ASKEW) {
         if (target === null && back === null) back = a.yaw;
         turning = Math.atan2(t.x - b.x, t.z - b.z);
       }

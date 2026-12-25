@@ -379,8 +379,8 @@ async function start() {
     if (!placed) shows = null; else if (!his) shows ??= { who: placed, yaw: undefined, was: 0, still: 0, wait: 0, speed: 0, late: 0 };
     spoke = Infinity;
     if (import.meta.env.DEV && placed && !stage.rushing) {
-      const p = placed.at ?? placed, d = Math.hypot(p.x - hero.x, p.z - hero.z), id = `${here.name} ${line.who}`;
-      if (d > AFAR && !(fixed?.at && Math.hypot(p.x - fixed.at.x, p.z - fixed.at.z) < AFAR) && !(cam.frame && pictured(p)) && !afar.has(id)) { afar.add(id); console.warn(`${line.who} talks in ${here.name} from ${d.toFixed(0)} m away («${line.text.slice(0, 40)}»). Beyond ${AFAR} m nobody knows who it is or where: bring him to the player, or the player to him (docs/engine.md, «Όποιος μιλάει φαίνεται»)`); }
+      const p = placed.at ?? placed, d = Math.hypot(p.x - hero.x, p.z - hero.z), id = `${here.name} ${line.who}`, near = q => q && Math.hypot(p.x - q.x, p.z - q.z) < AFAR;
+      if (d > AFAR && !near(fixed?.at) && !(shot && near(filmed)) && !(cam.frame && pictured(p)) && !afar.has(id)) { afar.add(id); console.warn(`${line.who} talks in ${here.name} from ${d.toFixed(0)} m away («${line.text.slice(0, 40)}»). Beyond ${AFAR} m nobody knows who it is or where: bring him to the player, or the player to him (docs/engine.md, «Όποιος μιλάει φαίνεται»)`); }
     }
     lines++; since = { x: hero.x, z: hero.z, until: game.time + 3 + line.text.length * .09 };
     ui.quiet(!!taken && Object.hasOwn(taken, 'KeyQ') || ui.keyed('KeyQ'));
@@ -403,7 +403,7 @@ async function start() {
   }
 
   /* ---------- Scenes ---------- */
-  let shot = null, errand = null, hint = false;   /* where a scene films from, where it sends the pigeon, and is «skip» on offer? */
+  let shot = null, filmed = null, errand = null, hint = false;   /* where a scene films from and what it films, where it sends the pigeon, and is «skip» on offer? */
   const forget = () => { if (errand) { errand.done(); errand = null; } };
   const own = id => id.includes('/') ? id : `${here.name}/${id}`;   /* two places may both have an «intro» */
   const stage = createStage({
@@ -421,6 +421,7 @@ async function start() {
       });
     },
     look(target, { secs = .7, ...o }) {
+      filmed = target?.from ? target.at : target;
       shot = !target ? null : target.from ? to => still(to, target, cam.wide) : portrait(here.place.world, target === hero ? feel() : target, feel(), o, lens.eye.yaw, cam.wide);
       lens.go(secs);
       return secs;

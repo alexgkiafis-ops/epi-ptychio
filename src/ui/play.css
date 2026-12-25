@@ -426,6 +426,7 @@
   [data-hands=touch][data-talk] .dock{left:auto;right:var(--r);bottom:calc(var(--b) + 1.1*var(--cap) + 10px)}
   #ui[data-hands=touch][data-talk] .prompt{padding:5px}
   [data-hands=touch][data-talk] .prompt .what{display:none}
+  #ui[data-hands=touch][data-talk] .mute{visibility:hidden}   /* under the other corner buttons it would lie on that. When the line has gone it is back */
 }
 
 @media(max-aspect-ratio:1/1){
@@ -450,6 +451,13 @@
   [data-hands=touch][data-machine][data-talk]:not([data-panel=word]) .panel{opacity:0;visibility:hidden}
   #ui[data-hands=touch][data-machine] .talk{top:calc(var(--t) + var(--row,0px) + 1.15rem)}
   [data-hands=touch][data-panel=word][data-talk] .toasts{--lead:1.15rem}
+}
+
+@media(max-aspect-ratio:1/1) and (max-height:600px){
+  /* The lowest phones held upright. Beside three buttons the goal has so little room that it stands on five lines, and what is said would slide down over the pigeon's face:
+     so it waits while somebody talks (tools/checks/sizes.mjs). */
+  [data-hands=touch][data-talk] .hud{--row:52px}
+  [data-hands=touch][data-talk] .goal{visibility:hidden}
 }
 
 @media(prefers-reduced-motion:reduce){

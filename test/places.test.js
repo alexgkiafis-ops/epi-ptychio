@@ -6,7 +6,7 @@ import { COURSES, PLACES, entrance, keeper, resumeAt, unlisted, wakes, ways } fr
 import { createProgress, slip } from '../src/game/progress.js';
 import { createSave, save } from '../src/game/save.js';
 import { unknown } from '../src/engine/input.js';
-import { APART, behind, createLens, portrait, still, wide } from '../src/engine/shot.js';
+import { APART, ASKEW, NEARLY, behind, createLens, portrait, still, wide } from '../src/engine/shot.js';
 import { follow, look, reframe, track } from '../src/engine/camera.js';
 import { DOORS, SPAWN, world, worldAt } from '../src/world/layout.js';
 import { live, nearest, within } from '../src/world/spots.js';
@@ -344,11 +344,12 @@ test('the face of whoever is filmed is free: the camera goes round, and where th
   assert.ok(film(1.25).turned > 1 && !to.alone, 'closer, further to the side');
   const { me, shot } = film(.7); assert.ok(to.alone, 'beak to nose there is no such side');
   me.x = 1.8; shot(to); assert.ok(!to.alone, 'and he comes back when he steps away');
-  /* Whoever begins to talk from so near takes a step back until they stand APART. The lens has chosen its place before that, and it has to be one where both are seen then: on every
-     screen, from whichever side it comes, and whoever is filmed. */
-  for (const tall of [1.5, 1.7, 1.86]) for (const o of [{}, { dist: 3, height: 1.4 * tall / 1.7, side: .6 }]) for (const w of [1, 2.4, 3.85]) for (const from of [-2, -1, 0, 1, 2]) {
-    const man = { x: 0, y: 0, z: 0, yaw: Math.PI / 2, tall }, me = { x: .7, y: 0, z: 0, yaw: -Math.PI / 2 }, shot = portrait(empty, man, me, o, from, w);
-    shot(to); me.x = APART - .015; shot(to); assert.ok(!to.alone, `${tall} m tall, ${w} times as far, the lens came from ${from}`);
+  /* Whoever begins to talk from so near takes a step back until they stand APART, and turns round if he looks elsewhere. The lens has chosen its place before that, and it has to be one
+     where both are seen then: on every screen, from whichever side it comes, and whoever is filmed. */
+  for (const tall of [1.5, 1.7, 1.86]) for (const o of [{}, { dist: 3, height: 1.4 * tall / 1.7, side: .6 }]) for (const w of [1, 2, 2.4, 3.85]) for (const from of [-2, -1, 0, 1, 2]) for (const off of [0, .6, -.6, -1.1, 1.6, -2.6]) {
+    const man = { x: 0, y: 0, z: 0, yaw: Math.PI / 2 + off, tall }, me = { x: .7, y: 0, z: 0, yaw: -Math.PI / 2 }, shot = portrait(empty, man, me, o, from, w);
+    for (let k = 0; k < 21; k++) { me.x = .7 + (APART - NEARLY - .7) * k / 20; if (Math.abs(off) > ASKEW) man.yaw = Math.PI / 2 + off * (1 - k / 20); shot(to); }
+    assert.ok(!to.alone, `${tall} m tall, turned away by ${off}, ${w} times as far, the lens came from ${from}`);
   }
   film(.7, { tall: 2.4 }); assert.ok(!to.alone, 'nobody hides the face of a giant');
   /* Somebody tiny is filmed from close by, and stands well inside the picture on any screen. */

@@ -48,19 +48,20 @@ const playing = async ([side, bottom], FINGER, LETTER) => {
   fresh();
 
   /** What lies on the picture now: does it stay on it, is it large enough, and does anything lie on anything else? */
+  const WAITS = ['.mute', '.goal .now'];   /* on some screens these make way for what is said, and come back after it */
   const judge = (when, names, may = () => false) => {
-    const list = names.flatMap(s => [...document.querySelectorAll(s)].map(e => ({ s, e, ...at(e) }))).filter(r => r.w && !(r.s === '.mute' && getComputedStyle(r.e).visibility === 'hidden'));   /* upright the sign makes way for what is said */
-    for (const s of names) if (s !== '.mute' && !list.some(r => r.s === s)) out.add(`no ${s} ${when}`);
+    const list = names.flatMap(s => [...document.querySelectorAll(s)].map(e => ({ s, e, ...at(e) }))).filter(r => r.w && !(WAITS.includes(r.s) && getComputedStyle(r.e).visibility === 'hidden'));
+    for (const s of names) if (!WAITS.includes(s) && !list.some(r => r.s === s)) out.add(`no ${s} ${when}`);
     for (const p of list) {
       if (p.l < side - .5 || p.t < -.5 || p.r > innerWidth - side + .5 || p.b > innerHeight - (['.stick', 'button.jump'].includes(p.s) ? bottom : 0) + .5) out.add(`${p.s} leaves the screen or is under the notch ${when}`);
-      if (/button|prompt|mute|log/.test(p.s) && Math.min(p.w, p.h) < FINGER) small.add(`${p.s} ${Math.round(p.w)}×${Math.round(p.h)}`);
+      if (/button|prompt|mute|log|tomekey/.test(p.s) && Math.min(p.w, p.h) < FINGER) small.add(`${p.s} ${Math.round(p.w)}×${Math.round(p.h)}`);
     }
     list.forEach((p, i) => list.slice(i + 1).forEach(q => { if (meet(p, q) && !p.e.contains(q.e) && !q.e.contains(p.e) && !may(p, q)) out.add(`${p.s} over ${q.s} ${when}`); }));
     /* The letters, of whatever is seen now. Handjet, for anything big, is narrow: it is only used from 14 pixels on. */
     for (const e of document.querySelectorAll('#ui .hud *')) { const own = [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()); if (own && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && at(e)) { const px = parseFloat(getComputedStyle(e).fontSize); if (px < LETTER) tiny.add(`${e.className || e.tagName} ${px.toFixed(1)} px`); } }
     return list;
   };
-  const HUD = ['.stick', 'button.jump', 'button.halt', '.log', '.mute', '.goal .now'], TALK = ['.talk', '.talk .who'];
+  const HUD = ['.stick', 'button.jump', 'button.halt', '.log', '.tomekey', '.mute', '.goal .now'], TALK = ['.talk', '.talk .who'];
 
   /* ---------- A line, and beside it what E does: once it has been read, that is there again ---------- */
   game.ui.say({ who: worst.who, voice: 'door', text: 'Ναι.' }); game.ui.finish(); game.ui.say({ voice: 'door', ...worst }); game.ui.finish(); game.ui.prompt(does); await still();
@@ -84,23 +85,31 @@ const playing = async ([side, bottom], FINGER, LETTER) => {
 };
 const menu = async LETTER => {
   const box = document.querySelector('.pause'), rows = [...box.querySelectorAll('.row')].filter(e => e.getClientRects().length), out = [], tiny = new Set(), at = e => e.getBoundingClientRect();
-  const reach = async (el, name) => {
-    el.scrollIntoView({ block: 'nearest' }); for (let i = 0; i < 2; i++) await new Promise(requestAnimationFrame);   /* the strip at the foot of the menu makes way when it has moved */
-    const r = at(el);
-    for (const y of [r.top + 3, r.bottom - 3]) if (!el.contains(document.elementFromPoint(r.right - 8, y))) return out.push(`cannot reach ${name}`);
-  };
-  for (const r of rows) await reach(r, r.textContent.slice(0, 20));
-  await reach(box.querySelector('.go'), 'the button');
-  rows.slice(1).forEach((r, i) => { if (Math.max(...[...rows[i].querySelectorAll('span, output, input')].map(e => at(e).bottom)) > at(r).top + 1) out.push(`${rows[i].textContent.slice(0, 12)} runs into ${r.textContent.slice(0, 12)}`); });
+  /* As a player goes through it: from the top, and on with «κι άλλα» until there is no more. At one of these stops every row has to lie free, with its upper edge and its lower one. A paper lies
+     askew, so it is asked in the middle. */
+  const wanted = new Map([...rows, ...box.querySelectorAll('.doc, .tome'), box.querySelector('.go')].filter(e => e.getClientRects().length).map(e => [e, e.textContent.trim().slice(0, 20)]));
+  const free = e => { const r = at(e), paper = e.matches('.doc'), x = paper ? (r.left + r.right) / 2 : r.right - 8, d = paper ? 8 : 3; return [r.top + d, r.bottom - d].every(y => e.contains(document.elementFromPoint(x, y))); };
+  const rest = async () => { for (let same = 0, was = NaN; same < 6; was = box.scrollTop) { await new Promise(requestAnimationFrame); same = box.scrollTop === was ? same + 1 : 0; } };   /* it glides there */
+  for (let stops = 0; stops < 20; stops++) {
+    await rest(); for (const e of wanted.keys()) if (free(e)) wanted.delete(e);
+    const more = box.querySelector('.deep.on p'); if (!more) break;
+    more.click();
+  }
+  for (const name of wanted.values()) out.push(`cannot reach ${name}`);
+  rows.slice(1).forEach((r, i) => { if (Math.max(...[...rows[i].querySelectorAll('span, output, input')].map(at).filter(q => q.width).map(q => q.bottom)) > at(r).top + 1) out.push(`${rows[i].textContent.slice(0, 12)} runs into ${r.textContent.slice(0, 12)}`); });
   if (box.scrollWidth > box.clientWidth + 1) out.push('wider than the screen');
   for (const e of box.querySelectorAll('*')) if ([...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()) && e.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && at(e).width) { const px = parseFloat(getComputedStyle(e).fontSize); if (px < LETTER) tiny.add(`${e.className || e.tagName} «${e.textContent.slice(0, 16)}» ${px.toFixed(1)} px`); }
   return { out, tiny: [...tiny] };
 };
 const title = () => {
-  const out = [], at = s => document.querySelector(s).getBoundingClientRect(), go = at('.title .go'), bar = at('.bar.bottom');
-  for (const s of ['.logo', '.tagline', '.title .go', '.sound > button', '.keys']) { const r = at(s); if (r.left < -.5 || r.top < -.5 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5) out.push(`${s} leaves the screen`); }
-  if (go.bottom > bar.top + 1) out.push('the start button is under the bar');
-  if (at('.logo').bottom > at('.tagline').top + 6 || at('.tagline').bottom > go.top + 6) out.push('the title runs into itself');
+  const out = [], names = ['.logo', '.tagline', '.title .go', '.title .read', '.sound > button', '.keys', '.bar.bottom'], at = Object.fromEntries(names.map(s => [s, document.querySelector(s).getBoundingClientRect()]));
+  for (const s of names) { const r = at[s]; if (r.left < -.5 || r.top < -.5 || r.right > innerWidth + .5 || r.bottom > innerHeight + .5) out.push(`${s} leaves the screen`); }
+  /* What can be pressed lies on nothing else that can be. The letters of the title may touch what is under them. */
+  const press = ['.title .go', '.title .read', '.sound > button', '.bar.bottom'];
+  press.forEach((s, i) => press.slice(i + 1).forEach(q => { const a = at[s], b = at[q]; if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) out.push(`${s} over ${q}`); }));
+  if (at['.logo'].bottom > at['.tagline'].top + 6 || at['.tagline'].bottom > at['.title .go'].top + 6) out.push('the title runs into itself');
+  /* The hints at the foot, which the menu has as well: each has room for its picture and its words, inside the screen. */
+  for (const e of document.querySelectorAll('.keys li')) if (e.offsetWidth && (e.scrollWidth > e.clientWidth + 1 || e.getBoundingClientRect().left + e.scrollWidth > innerWidth)) out.push(`«${e.textContent.trim().slice(0, 14)}» has no room at the foot`);
   return out;
 };
 
@@ -119,7 +128,8 @@ await inspect(async (first, ok, server, chrome) => {
     await page.until('!!window.game', 60000); await sleep(600);
     for (const s of mine) { await turn(s); note('title', s, await page.run(title)); }
     found = await page.run(gather, SAID);
-    await page.run(() => { game.begin(); game.choose('mute', true); }); /* mute, so that its sign is there too */
+    /* As full as it gets: with the bag comes the button of the book, and muted there is the sign for that. */
+    await page.run(async () => { game.begin(); (await import('/src/content/bag.js')).takeBag(game); game.choose('mute', true); });
     for (const s of mine) {
       await turn(s);
       await page.run(() => game.warp(-7, 3.5, Math.PI, .16)); await sleep(200);   /* where E does nothing, so that only what we ask for is on the picture */

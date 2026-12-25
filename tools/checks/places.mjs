@@ -9,7 +9,8 @@ await inspect(async (page, ok) => {
   ok('music plays in the yard', first > -45, db(first));
 
   /* ---------- The door of Κ25, the classroom, and back ---------- */
-  await page.run(() => { game.choose('music', 1); game.warp(5, 1.2, Math.PI); asked.length = 0; window.moods = []; const m = game.audio.parts.music, id = setInterval(() => moods.push([game.audio.parts.ctx.currentTime, m.layers.lead.want, m.layers.door.want, m.layers.inside.want, game.name]), 50); });
+  /* Nobody goes to the class without his bag (world/spots.js). */
+  await page.run(async () => { (await import('/src/content/bag.js')).takeBag(game); game.choose('music', 1); game.warp(5, 1.2, Math.PI); asked.length = 0; window.moods = []; const m = game.audio.parts.music, id = setInterval(() => moods.push([game.audio.parts.ctx.currentTime, m.layers.lead.want, m.layers.door.want, m.layers.inside.want, game.name]), 50); });
   await sleep(1200);
   const t = await now();
   await page.down('KeyW');

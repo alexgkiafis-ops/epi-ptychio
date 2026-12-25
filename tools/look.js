@@ -5,7 +5,8 @@
      edge.skies               the names of the skies that are pictures, and can have gaps
      edge.look(points, yaws, pitches, { sky, closed, lens }) → { views, hole, behind, bare, out }     each a list of { n, at, x, y, z, yaw, pitch, cam }: how many dots, where in the picture, from where
                               hole     sky below the horizon, where there should be ground. closed: a room, where any sky at all is a hole. sky: gaps in the sky itself
-                              behind   a wall seen from behind. Walls are what is named «building …»
+                              behind   a wall seen from behind. Walls are what is named «building …». Where they meet or have an opening they lap a finger's width over it, so that no
+                                       light shows through (LIP, as in world/mason.js): that much of a back is meant, and nothing of it is drawn
                               bare     out in the country (src/courses/k25/land/country.js) bare ground lies under everything, for the sake of the horizon: seen between two hills
                                        or through a floor it is a gap too. Up to SHORE metres from the water it is the shore
                               out      the lens itself is outside of all these boxes: lens: [[x0, x1, y0, y1, z0, z1]…]
@@ -16,7 +17,7 @@
 import * as THREE from 'three';
 
 export { THREE };
-const W = 200, H = 112, SHORE = 14, DEEP = .8;   /* DEEP: how far under the water that bare ground lies */
+const W = 200, H = 112, SHORE = 14, DEEP = .8, LIP = .015, AWAY = 8;   /* DEEP: how far under the water that bare ground lies. AWAY: metres from which on a lip is less than a dot */
 /* Many views go side by side on one sheet, which is fetched from the graphics card once: on a busy computer it is the waiting for each that takes the time, not the painting. */
 const ACROSS = 6, DOWN = 6, FOOT = 9, FEET = 24;
 const paints = { sky: '1., 0., 1.', bare: '0., 1., 0.', far: '0., 0., .5', near: '0., 0., 0.' };
@@ -34,8 +35,8 @@ export async function prepare(game) {
       give(k, to) { const x = k % across * w, y = Math.floor(k / across) * h; for (let r = 0; r < h; r++) { const from = ((y + r) * w * across + x) * 4; to.set(all.subarray(from, from + w * 4), r * w * 4); } return to; } };
   };
   const views = sheet(W, H, ACROSS, DOWN), pixels = new Uint8Array(W * H * 4), soles = sheet(FOOT, FOOT, FEET, FEET), sole = new Uint8Array(FOOT * FOOT * 4);
-  /* Front of a wall: black. Back of a wall: red. */
-  const sides = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main() { gl_FragColor = gl_FrontFacing ? vec4(0., 0., 0., 1.) : vec4(1., 0., 0., 1.); }' });
+  /* Front of a wall: black. Back of a wall: red, and how far it is, up to AWAY. */
+  const sides = new THREE.ShaderMaterial({ side: THREE.DoubleSide, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `void main() { gl_FragColor = gl_FrontFacing ? vec4(0., 0., 0., 1.) : vec4(1., 0., 0., min(1., 1. / gl_FragCoord.w / ${AWAY.toFixed(1)})); }` });
   const flat = new THREE.MeshBasicMaterial({ color: 0, side: THREE.DoubleSide, fog: false }), away = new THREE.MeshBasicMaterial({ visible: false }), made = new Map(), once = (m, how, make) => { const key = `${m.uuid} ${how}`; if (!made.has(key)) made.set(key, make()); return made.get(key); };
   /** Leaves, wires and railings keep their picture, painted black, so that their holes stay holes. */
   const cut = m => once(m, 'cut', () => { const k = new THREE.MeshBasicMaterial({ map: m.map, alphaTest: m.alphaTest || .5, side: THREE.DoubleSide, fog: false }); k.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', 'gl_FragColor = vec4(0., 0., 0., 1.);'); }; return k; });
@@ -84,10 +85,10 @@ export async function prepare(game) {
     return BAY.some(([a, b], i) => { const [e, f] = BAY[(i + 1) % BAY.length], dx = e - a, dz = f - b, t = Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / (dx * dx + dz * dz || 1))); return Math.hypot(x - a - t * dx, z - b - t * dz) < SHORE; });
   }
   const red = i => pixels[i] > 200 && pixels[i + 1] < 60 && pixels[i + 2] < 60, empty = i => pixels[i] > 200 && pixels[i + 1] < 60 && pixels[i + 2] > 200, soil = i => pixels[i] < 60 && pixels[i + 1] > 200 && pixels[i + 2] < 60;
-  /* Single pixels where two pieces meet are nothing. A patch of 3 × 3, about 10 × 10 in the game, is something. */
-  const patch = (is, x, y, i) => {
-    if (!x || !y || x === W - 1 || y === H - 1) return false;
-    for (let b = -1; b < 2; b++) for (let a = -1; a < 2; a++) if (!is(i + (b * W + a) * 4)) return false;
+  /* Single pixels where two pieces meet are nothing. A patch of 3 × 3, about 10 × 10 in the game, is something. r: how far it has to reach from its middle. */
+  const patch = (is, x, y, i, r = 1) => {
+    if (x < r || y < r || x >= W - r || y >= H - r) return false;
+    for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) if (!is(i + (b * W + a) * 4)) return false;
     return true;
   };
 
@@ -107,7 +108,7 @@ export async function prepare(game) {
         for (let y = 0, i = 0; y < H; y++) for (let x = 0; x < W; x++, i += 4) {
           if (pixels[i] < 200 && pixels[i + 1] < 200) continue;
           const u = (2 * (x + .5) / W - 1) * side, v = (2 * (y + .5) / H - 1) * top;
-          if (red(i)) { if (!sky && patch(red, x, y, i)) count('behind', x, y); }
+          if (red(i)) { if (!sky && patch(red, x, y, i, Math.max(1, Math.ceil(LIP / (2 * top * pixels[i + 3] / 255 * AWAY / H) / 2)))) count('behind', x, y); }
           else if (soil(i)) { if (off && patch(soil, x, y, i) && !shore(c, u, v)) count('bare', x, y); }
           else if (!empty(i)) continue;
           else if (closed) { if (patch(empty, x, y, i)) count('hole', x, y); }
@@ -158,6 +159,7 @@ export async function prepare(game) {
       const back = warn(sky); stand(v); views.take(0, camera); views.fetch(); views.give(0, pixels); back();
       const paper = Object.assign(document.createElement('canvas'), { width: W, height: H }), g = paper.getContext('2d'), img = g.createImageData(W, H);
       for (let y = 0; y < H; y++) img.data.set(pixels.subarray((H - 1 - y) * W * 4, (H - y) * W * 4), y * W * 4);
+      for (let i = 3; i < img.data.length; i += 4) img.data[i] = 255;
       g.putImageData(img, 0, 0);
       return paper.toDataURL();
     },
