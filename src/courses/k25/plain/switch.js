@@ -35,7 +35,7 @@ export function createSwitch(ctx) {
     lights.on = true; may();
     act(null, async s => { await s.wait(.3); room.lamp('mountain', true); game.sound('junction', { x: -46, z: 4 }); await s.wait(1.6); }, LIGHTS).then(async () => {
       game.won(['dfa-complement', 'language-complement'], { spot: 'switch', hard: mem.fails?.['switch final'] ? 1 : 2 }); game.audio.layer('switch', 1, 4);
-      did('lamp'); await tell(null, T.done, { shows: [null, null, null, views.driver] });
+      did('lamp'); await tell(null, T.done, { shows: [M, M, M, views.driver] });   /* both of them, while she compares them */
       lights.on = false; walks = { x: h.x, z: h.z }; room.train.go('stop');
     });
   }
@@ -50,11 +50,11 @@ export function createSwitch(ctx) {
     });
   }
   return {
-    goal: () => lights.on || thinks || stops ? null : GOAL.switch(mem, { sits: !!ctx.sits(), here: here(), doubles: M.finals.length, mark: help ? ['mountain', { state: help }] : null }),
+    goal: () => lights.on || thinks || stops ? null : GOAL.switch(mem, { sits: !!ctx.sits(), here: here(), doubles: M.finals.length, mark: help ? ['mountain', { state: help }] : M.finals.length ? null : ['mountain', { post: true }] }),   /* over the board that says which of the two */
     talk: { granny() { tell('granny', mem.atSwitch ? IDLE.lamps : IDLE.train); }, driver() { if (!mem.atSwitch) return false; tell('driver', T.again); } },
     people: () => ({ granny: mem.atSwitch ? WEST : 'beside' }), view: () => !mem.lamp && mem.atSwitch && (on(M) || on(silo)) ? M : null, board,
     update(dt, time, who, turn) {
-      silo.wake(here() || null);   /* the two are read side by side */
+      silo.wake(here() || null); M.alone(on(M) && !thinks && !lights.on);   /* the two are read side by side. Held upright a phone comes nearer to the one he works on, as long as nobody speaks of both */
       if (walks && !busy() && !talking() && !near(h, walks, 2)) { walks = null; tell('granny', T.walk); }
       if (!turn || busy() || !mem.atSwitch || lights.on) return;
       if (!heard && !hello.on && !talking() && here() && near(WHO.granny, h, 9)) { hello.on = true; tell('granny', T.hello).then(() => { heard = true; hello.on = false; may(); }); }

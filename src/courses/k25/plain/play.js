@@ -79,20 +79,20 @@ export function entry({ missing = [], finals = [] }) {
 const at = (g, where = null) => ({ ...g, at: where });
 /** What each station tells in `now`:
       road     platform   he stands on it
-      entry    here   he is at the drawing        told   he has stood on the first circle and heard what is missing        held   he has an arrow in his beak        asks   [from, letter] the arrow that is asked for, in
+      entry    touch  he has a phone       here   he is at the drawing        told   he has stood on the first circle and heard what is missing        held   he has an arrow in his beak        asks   [from, letter] the arrow that is asked for, in
                names, or null      doubles   how many circles are double       mark   where the arrow of the goal stands: the socket, or the place to lay it when she does it with him
       wire     platform   he is there, or beside Lena       writes   he sits at the telegraph       lost   twice wrong, and he has never gone round a star       line   null · 'begin' · 'walk' · 'round': he is at one
                of the four lines, before it, on it, or he has passed its star by       mark
-      exit     sits   he is on the bench       here       turned  0 1 2       newcomer   the new circle is up       started  0 1 2 arrows ε laid        mark
+      exit     sits   he is on the bench       here       step   'turn' 'away' 'begin' 'start' 'single': what he does on the drawing now       turned  0 1 2       started  0 1 2 arrows ε laid        mark
       switch   sits   here   doubles   mark
       silo     far    he is still on his way         here   he is on the drawing          ramp   he stands with Tasos at the ramp          pebble   { put: 1 } { take: 1 }: it is the turn of this one       mark
       leave    sits */
 export const GOAL = {
   road: (mem, { platform } = {}) => platform ? at(G.road.lena, 'lena') : at(G.road.go, 'station'),
-  entry(mem, { here, told, held, asks, doubles = 0, mark = null } = {}) {
+  entry(mem, { touch, here, told, held, asks, doubles = 0, mark = null } = {}) {
     if (!here) return at(G.entry.go, ['entry']);
     if (!told) return at(G.entry.stand, mark);
-    if (asks) return held ? at(G.entry.lay(ENTRY.arrows[asks.join(' ')].asks), mark) : at(G.entry.take(asks[1], CIRCLES[asks[0]]), mark);
+    if (asks) return held ? at(G.entry.lay(ENTRY.arrows[asks.join(' ')].asks), mark) : at(touch && asks === ASKED[0] ? G.entry.tap : G.entry.take(asks[1], CIRCLES[asks[0]]), mark);
     return at(G.entry.finals[Math.min(1, doubles)], mark);
   },
   wire(mem, { platform, writes, lost, line = null, mark = null } = {}) {
@@ -101,13 +101,12 @@ export const GOAL = {
     if (writes || (mem.known || (mem.signs?.length ?? 0) > 3) && !lost) return at(G.wire.write, writes ? null : 'telegraph');
     return at(line ? G.wire[line] : G.wire.try, mark);
   },
-  exit(mem, { sits, here, turned = 0, newcomer, started = 0, mark = null } = {}) {
+  exit(mem, { sits, here, step = 'turn', turned = 0, started = 0, mark = null } = {}) {
     if (!mem.red) return sits ? at(G.exit.blow) : at(G.exit.board, 'train');
     if (mem.out) return at(G.exit.paper, 'marina');
     if (sits || !here) return at(sits ? G.exit.go : G.exit.there, ['exit']);
     if (!mem.copied) return at(G.exit.copy, mark);
-    if (turned < 2 && !newcomer) return at(G.exit.turn[turned], mark);
-    return at(started < 2 ? G.exit.start[started] : G.exit.single, mark);
+    return at({ turn: G.exit.turn[turned], start: G.exit.start[started] }[step] ?? G.exit[step], mark);
   },
   switch(mem, { sits, here, doubles = 0, mark = null } = {}) {
     if (!mem.atSwitch) return sits ? at(G.switch.blow) : at(G.switch.board, 'train');

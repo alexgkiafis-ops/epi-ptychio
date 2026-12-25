@@ -3,13 +3,14 @@
 
      const sketch = createSketch(look, plan)
      await sketch.draw(steps, secs, { fast, done })     steps: [{ pts: [[x, y]…] on the page, …anything }]. done(step): the chalk has just finished it
-     sketch.busy      it is at work      sketch.update(dt, time)    sketch.hurry()    all of it is there at once */
+     sketch.busy      it is at work      sketch.update(dt, time)    sketch.hurry()    all of it is there at once
+     sketch.lies([x, y] | null)          nothing is drawn yet: the chalk lies there, ready for somebody, large enough to be seen from above */
 import * as THREE from 'three';
 import { block, placed, pose } from '../../../engine/shapes.js';
 import { batch, flat } from '../../../engine/batch.js';
 import { stroke } from './look.js';
 
-const WIDE = .17, REST = .16;   /* REST: from one stroke to the next, in parts of a stroke */
+const WIDE = .17, REST = .16, LARGE = 2.1;   /* REST: from one stroke to the next, in parts of a stroke. LARGE: the chalk that lies there, beside the one that draws */
 const long = pts => pts.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
 
 export function createSketch(look, plan) {
@@ -27,7 +28,7 @@ export function createSketch(look, plan) {
   const pool = [], b = batch(([, ny]) => { const k = .8 + .2 * ny; return [k, k, k]; });
   b.add(placed(block(-.07, .07, 0, .5, -.07, .07, { size: 0 }), pose(0, 0, 0, 0, 1, 0)), flat(), { tint: '#fffdf2', line: true });
   const chalk = new THREE.Group(); chalk.add(b.build({ line: .02 })); chalk.visible = false; look.group.add(chalk);
-  let list = [], now = null, wait = 0, finish = null, quick = null, told = null;
+  let list = [], now = null, wait = 0, finish = null, quick = null, told = null, ready = null;
   function next() {
     const step = list.shift();
     if (!step) { now = null; chalk.visible = false; const f = finish; finish = null; return f?.(); }
@@ -39,9 +40,9 @@ export function createSketch(look, plan) {
   const at = (pts, s) => { for (let i = 1; i < pts.length; i++) { const [a, c] = [pts[i - 1], pts[i]], l = Math.hypot(c[0] - a[0], c[1] - a[1]) || 1e-6; if (s <= l) return [a[0] + (c[0] - a[0]) * s / l, a[1] + (c[1] - a[1]) * s / l]; s -= l; } return pts.at(-1); };
   let speed = 8;
   const me = {
-    get busy() { return !!now; },
+    get busy() { return !!now; }, lies(at) { ready = at; },
     draw(steps, secs = 6, { fast = null, done = null } = {}) {
-      me.hurry(); list = [...steps]; quick = fast; told = done;
+      me.hurry(); list = [...steps]; quick = fast; told = done; ready = null; chalk.scale.setScalar(1);
       const all = steps.reduce((n, s) => n + long(s.pts), 0); speed = all / Math.max(.1, secs) * (1 + REST); wait = 0;
       return new Promise(ok => { finish = ok; next(); });
     },
@@ -49,6 +50,7 @@ export function createSketch(look, plan) {
     update(dt, time) {
       if (now && quick?.()) me.hurry();
       let left = dt;
+      if (!now) { chalk.visible = !!ready; if (ready) { chalk.scale.setScalar(LARGE); chalk.position.set(ready[0], .15, ready[1]); chalk.rotation.set(0, .5, Math.PI / 2); } }
       if (now && wait > 0) { wait -= dt; left = 0; if (wait <= 0) next(); }
       if (now && wait <= 0) {
         now.s += left * speed; now.o.u.upto.value = now.s;

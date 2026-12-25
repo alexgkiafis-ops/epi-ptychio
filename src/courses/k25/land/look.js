@@ -7,7 +7,7 @@
    plates with the names, sockets, the «?») one. With the lantern and the post a machine is at most twelve. Every letter and name is on one small
    sheet (createAtlas).
 
-     createLook(game, plan) → { group, near, discs, arms, rails, plates, sockets, dents, set(list, now, whole), move, plate(from, letter), socket(from, letter), reel, lantern, post,
+     createLook(game, plan) → { group, near, discs, arms, past, rails, plates, sockets, dents, set(list, now, whole), move, plate(from, letter), socket(from, letter), reel, lantern, post,
                                 sand(k), awake, update(dt, time, far), now() }
      Every piece has fields that say how it wants to be, and update() brings it there. floor.js only sets them:
        disc    on named twice glow much gold words (then paint())   trod: somebody stands on it, it gives and a ring of light runs outwards
@@ -20,6 +20,7 @@
        plate   on side ('none' 'word' 'letter') word down glow dim   shake = 1: it does not count, it rattles in its frame and stays up
                g: a group that is where the plate is, for whoever writes on it himself. g.children[0].scale: how large it is beside size.plate
        socket  on empty to glow dim lit    to: its arrow lies somewhere, and the tile is gone, as on paper
+       arms    the >: on id glow much      past: the same, only half there: where it was before
      move(w, v, { secs, high, done })   one arrow, of plan.rails, is lifted (high: so many metres), turned and set down as another one. Meanwhile neither of them is in set()
      awake     false: nobody is at work on it, and it lies there dull. true: its brass shines
      stroke(pts, width, { long, wide, edge, upto }) → a strip along points as a geometry (position, at, ink), for rails.js */
@@ -369,15 +370,19 @@ export function createLook(game, plan) {
   }));
 
   /* ---------- Arrows: all of them one thing to draw ---------- */
-  const rails = new Map(), gone = new Set(), free = Array.from({ length: MOST - 1 }, (_, i) => MOST - 2 - i), B = brass(size.rail / 2, size.head.long), tracks = lay(new THREE.BufferGeometry(), B, 0, 0, 0, 1);
+  const rails = new Map(), gone = new Set(), free = Array.from({ length: MOST - 2 }, (_, i) => MOST - 3 - i), B = brass(size.rail / 2, size.head.long), tracks = lay(new THREE.BufferGeometry(), B, 0, 0, 0, 1);
   const shape = (w, upto) => strip(w.pts, size.rail, { long: size.head.long, wide: size.head.wide * (w.loop ? .82 : 1), upto });
   let stale = true;
-  const arms = { on: false, id: null, k: 0, glow: null, much: 0, slot: MOST - 1, length: 0, layers: null, drawn: null };
-  arms.update = dt => {
-    arms.k = ease(arms.k, arms.on && arms.id ? 1 : 0, dt, 10);
-    if (arms.id && arms.drawn !== arms.id) { arms.drawn = arms.id; arms.layers = strip(plan.mark(arms.id).pts, .24 * Math.max(s, .6), { edge: .065 }); stale = true; }
-    B.uniforms.A.value[arms.slot].set(arms.k, 0, 0, 0); glow(B.uniforms.B.value[arms.slot], arms.glow, arms.glow ? arms.much : 0, dt); B.uniforms.C.value[arms.slot].x = -99;
-  };
+  const [arms, past] = [0, 1].map(dim => {
+    const o = { on: false, id: null, k: 0, glow: null, much: 0, slot: MOST - 1 - dim, length: 0, layers: null, drawn: null };
+    o.update = dt => {
+      o.k = ease(o.k, o.on && o.id ? 1 : 0, dt, 10);
+      if (o.id && o.drawn !== o.id) { o.drawn = o.id; o.layers = strip(plan.mark(o.id).pts, .24 * Math.max(s, .6), { edge: .065 }); stale = true; }
+      B.uniforms.A.value[o.slot].set(o.k, dim, 0, 0); glow(B.uniforms.B.value[o.slot], o.glow, o.glow ? o.much : 0, dt); B.uniforms.C.value[o.slot].x = -99;
+    };
+    o.now = () => { o.k = o.on && o.id ? 1 : 0; };
+    return o;
+  });
   function rail(w) {
     const o = { ...w, on: true, grown: w.length, dim: 0, glow: null, much: 0, run: 1, flow: 0, light: null, shine: -9, alpha: 0, dimmed: 0, flowing: 0, slot: free.pop() ?? 0, layers: shape(w) };
     o.redraw = () => { o.layers = shape(o, o.grown); stale = true; };
@@ -615,7 +620,7 @@ export function createLook(game, plan) {
   dune.visible = false;
 
   return Object.assign(me, {
-    group, near, discs, dents, arms, rails, set, move, room, plate, plates, socket, sockets, reel, lantern, post,
+    group, near, discs, dents, arms, past, rails, set, move, room, plate, plates, socket, sockets, reel, lantern, post,
     sand(k) { heap.uniforms.k.value = k; dune.visible = k > .001; },
     /** far: how far away the player is. From there nobody sees a letter, and the small things need not be drawn. */
     update(dt, time, far = 0) {
@@ -627,7 +632,7 @@ export function createLook(game, plan) {
         count = 0;
         for (const o of discs.values()) o.update(dt);
         for (const o of dents.values()) o.update(dt);
-        arms.update(dt); reel.update(dt, time); mover.update(dt); lantern.update(dt, time); post.update(dt, time);
+        arms.update(dt); past.update(dt); reel.update(dt, time); mover.update(dt); lantern.update(dt, time); post.update(dt, time);
         for (const o of rails.values()) o.update(dt);
         for (const o of [...gone]) o.update(dt);
         for (const o of plates.values()) o.update(dt);
@@ -638,11 +643,11 @@ export function createLook(game, plan) {
       if (atlas.grown()) { pass(0); atlas.grown(); }
       if (stones) stones.visible = [...discs.values()].some(o => o.k > 0 && !o.hide);
       if (basin) basin.visible = [...dents.values()].some(o => o.k > .01);
-      if (stale) { stale = false; tracks.geometry.dispose(); tracks.geometry = woven([...gone, ...rails.values(), ...arms.layers ? [arms] : []].map(o => ({ layers: o.layers, slot: o.slot, length: o === arms ? 0 : o.length }))); }
-      tracks.visible = arms.k > .01 || gone.size > 0 || [...rails.values()].some(o => o.alpha > .01);
+      if (stale) { stale = false; tracks.geometry.dispose(); tracks.geometry = woven([...gone, ...rails.values(), ...[arms, past].filter(o => o.layers)].map(({ layers, slot, length }) => ({ layers, slot, length }))); }
+      tracks.visible = arms.k > .01 || past.k > .01 || gone.size > 0 || [...rails.values()].some(o => o.alpha > .01);
       caps.count = count; caps.visible = count > 0; caps.instanceMatrix.needsUpdate = box.attributes.cell.needsUpdate = box.attributes.coat.needsUpdate = true;
       atlas.paint();
     },
-    now() { for (const o of [...discs.values(), ...dents.values(), ...rails.values(), ...plates.values(), ...sockets.values()]) o.now(); arms.k = arms.on && arms.id ? 1 : 0; lantern.k = lantern.on ? 1 : 0; sleep = me.awake ? 0 : 1; }
+    now() { for (const o of [...discs.values(), ...dents.values(), ...rails.values(), ...plates.values(), ...sockets.values(), arms, past]) o.now(); lantern.k = lantern.on ? 1 : 0; sleep = me.awake ? 0 : 1; }
   });
 }

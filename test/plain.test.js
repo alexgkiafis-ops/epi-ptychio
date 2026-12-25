@@ -53,9 +53,9 @@ const PIECES = {
   silo: [{}, { atStop: true }, { tasos: 1 }, { tasos: 1, fooled: 1 }, { tasos: 1, fooled: 1, upto: 3 }, { tasos: 1, fooled: 1, upto: 4 }, { tasos: 1, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3, letter: true }, { tasos: 2, fooled: 2, upto: 3, letter: true, loaded: true }], leave: [{}, { gone: true }]
 };
 const NOW = {
-  road: [{}, { platform: true }], entry: [{}, { here: true }, ...ASKED.flatMap(asks => [{ here: true, told: true, asks }, { here: true, told: true, asks, held: true }]), ...[0, 1, 2].map(doubles => ({ here: true, told: true, doubles }))],
+  road: [{}, { platform: true }], entry: [{}, { here: true }, ...ASKED.flatMap(asks => [{ here: true, told: true, asks }, { here: true, told: true, asks, touch: true }, { here: true, told: true, asks, held: true }]), ...[0, 1, 2].map(doubles => ({ here: true, told: true, doubles }))],
   wire: [{}, { platform: true }, { writes: true }, { lost: true }, ...['begin', 'walk', 'round'].map(line => ({ line }))],
-  exit: [{}, { sits: true }, { here: true }, ...[0, 1, 2].map(turned => ({ here: true, turned })), ...[0, 1, 2].map(started => ({ here: true, turned: 2, newcomer: true, started }))], switch: [{}, { sits: true }, { here: true }, { here: true, doubles: 1 }],
+  exit: [{}, { sits: true }, { here: true }, ...[0, 1].map(turned => ({ here: true, step: 'turn', turned })), ...['away', 'begin', 'single'].map(step => ({ here: true, step, turned: 2 })), ...[0, 1].map(started => ({ here: true, step: 'start', turned: 2, started }))], switch: [{}, { sits: true }, { here: true }, { here: true, doubles: 1 }],
   silo: [{}, { far: true }, { here: true }, { ramp: true }, ...[1, 5].flatMap(n => [{ pebble: { put: n } }, { pebble: { take: n } }])], leave: [{}, { sits: true }]
 };
 test('there is a goal in every state, with what is wanted and why, and short enough for a phone', () => {

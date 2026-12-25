@@ -7,17 +7,18 @@
                   begin: { id, x, y, loop, stubs }  a new start that is not there yet, miss: its arrows, [[id, 'ε'], [id, 'ε2']]. Both are written ε. The ready one of the plain:
                   exitOf() of floor-plain.js. With begin its picture is that of a floor (floor.frame), a finger on it does what E does, and circles go up and down through the ground
        yours      { finals: true }: the player may change the second rings. Unlike in a floor they begin where the machine has them, because this is a copy he changes
-       on         turn({ from, letter, to, was: { from, to } })   an arrow was turned round        start(id)   the new circle has come up with the >        final(id, yes)
+       on         turn({ from, letter, to, was: { from, to } })   an arrow was turned round        away(id)   he has taken this circle out        start(id)   the new circle has come up with the >        final(id, yes)
                   take({ from, letter, lifted })  lay({ from, letter: 'ε', to, twice })  drop({ from, letter })     an arrow of the new start. twice: the other one leads there already
                   drawn({ state } | { arrow } | { start } | { final })      the chalk has just finished this
-   The copy  many.blank()    nothing of it is there yet, only the ground      await many.draw(secs, { fast })    it is copied onto the ground as with chalk, circle by circle, arrow by
-             arrow, then the > and the double circles
-             many.begin()    the new circle comes up with the >, and its two arrows are missing: sockets with ε, dashed. He takes and lays them as on a floor
+   The copy  many.blank()    nothing of it is there yet but the places of its circles, dull, and a chalk on the first      await many.draw(secs, { fast })    it is copied onto the ground as with
+             chalk, circle by circle, arrow by arrow, then the > and the double circles
+             many.begin()    the new circle comes up with the >, and its two arrows are missing: sockets with ε, dashed. He takes and lays them as on a floor. Where the > was before a dull one stays
              many.held  missing  near()  take(from, letter)  lay(id)  drop()
    Turning   many.may({ turn: true | [[from, letter, to]…] | false, arrows, centre: 'final' | null })   E at the plate of an arrow: «Γύρνα το ανάποδα». Again: back as it was.
              A loop stays the same loop, so it is never offered     many.turn(from, letter, to)     many.turned → [[from, letter, to]…] as they were before
              arrows: do the sockets of the new start answer      centre: 'final': «Κάνε τον μονό» on a double circle, «Κάνε τον διπλό» on a single one      many.put('final', id)
-             many.away(['mess'], { now })   these discs sink into the ground with all their arrows, and are not in many.machine any more. away([]): they are back
+             away: [ids]     «Βγάλε τον κύκλο» on these      begin: true     the place of the new start is there and calls, and E on it is many.begin()
+             many.away(['mess'], { now })   these discs sink into the ground with all their arrows, and are not in many.machine any more. away([]): they are back.     many.gone → [ids]
              many.machine   { alphabet, states, start, finals, moves } as it lies there, for src/theory/automata.js, which writes ε as ''
              many.text()  many.load(text)  many.clear()   what the player changed as one text · back again · as it was in the beginning
    Alone     await many.run('bba', { from, each, fast, split, out })   → { word, yes, lights, by, way: [ids] | null }   each(letter, i, { lights, born, out }): after every letter
@@ -106,7 +107,7 @@ export function createMany(game, given, { y = 0, yours = {}, post, see = [], on 
     take(e) { noise(e.lifted ? 'lift' : 'unplug', spot3(plan.socket(e.from, e.letter), 0)); tell('take', written(e)); },
     lay(e) { noise('lay-b', where({ state: e.to })); look.discs.get(e.to).wave = 0; tell('lay', written(e)); },
     drop(e) { noise('back', spot3(plan.socket(e.from, e.letter), 0)); tell('drop', written(e)); },
-    start(q) { noise('mark'); tell('start', q); }, final(q, yes) { noise(yes ? 'mark' : 'unmark'); tell('final', q, yes); }
+    start(q) { noise('disc', where({ state: q })); noise('mark', null, { delay: .15 }); tell('start', q); }, final(q, yes) { noise(yes ? 'mark' : 'unmark'); tell('final', q, yes); }
   } });
 
   /* The arrow that is turned round now: one sees it go, and lies() leaves it out as long. */
@@ -152,17 +153,22 @@ export function createMany(game, given, { y = 0, yours = {}, post, see = [], on 
       const says = () => SENTENCES.mark({ what: 'final', name: named(q.id), there: hands.finals.includes(q.id) });
       spots.push({ id: `${id}-${q.id}-final`, ...whole(q), verb: () => says().verb, title: () => says().title, when: () => hands.allowed.centre === 'final' && quiet() && !hands.held && hands.over === q.id && hands.here(q.id), do: () => { hands.put('final', q.id); } });
     }
+    /* A circle that no arrow leads to any more, and the empty place where the new one comes up. */
+    const off = q.id !== begin?.id, one = () => off ? SENTENCES.away({ name: named(q.id) }) : SENTENCES.begin();
+    if (begin) spots.push({ id: `${id}-${q.id}-${off ? 'away' : 'begin'}`, ...whole(q), verb: () => one().verb, title: () => one().title, when: () => quiet() && hands.place === q.id && (off ? hands.here(q.id) && !!hands.allowed.away?.includes(q.id) : opens()), do: () => { if (off) takes(q.id); else hands.begin(); } });
   }
+  const opens = () => !!begin && hands.allowed.begin && !hands.here(begin.id), sunk = () => hands.gone.filter(q => q !== begin?.id);
+  function takes(q) { noise('unplug', where({ state: q })); hands.away([...sunk(), q]); tell('away', q); }
   /** What lies under a finger, as in floor.js: a plate or a tile first, then a disc with the plate of its name. */
   const own = new Map(spots.map(s => [s.id, s])), of = (...a) => own.get([id, ...a].join('-'));
   function pointed(x, z) {
     const p = plan.page(x, z), far = s => Math.hypot(s.x - x, s.z - z);
     const s = !hands.held && [...hands.loose.map(k => of(...k)), ...hands.first.map(m => of('turn', ...m))].filter(o => o?.when() && far(o) < 1).sort((a, b) => far(a) - far(b))[0];
     if (s) return { x: s.x, z: s.z, spots: [s] };
-    const q = states.find(q => hands.here(q.id) && (Math.hypot(q.x - p.x, q.y - p.y) < r + .35 || (b => b && Math.abs(b.x - p.x) < b.w / 2 && Math.abs(b.y - p.y) < b.h / 2)(plan.label(q.id))));
+    const q = states.find(q => (hands.here(q.id) || q.id === begin?.id && opens()) && (Math.hypot(q.x - p.x, q.y - p.y) < r + .35 || (b => b && Math.abs(b.x - p.x) < b.w / 2 && Math.abs(b.y - p.y) < b.h / 2)(plan.label(q.id))));
     if (!q) return null;
     const d = Math.hypot(p.x - q.x, p.y - q.y), k = Math.min(1, r * .55 / (d || 1));
-    return { ...plan.world(q.x + (p.x - q.x) * k, q.y + (p.y - q.y) * k), spots: [of(q.id, 'lay'), of(q.id, 'final')].filter(Boolean) };
+    return { ...plan.world(q.x + (p.x - q.x) * k, q.y + (p.y - q.y) * k), spots: ['lay', 'final', 'away', 'begin'].map(k => of(q.id, k)).filter(Boolean) };
   }
   if (begin) {
     const c = plan.world(plan.box.x, plan.box.y);
@@ -171,7 +177,7 @@ export function createMany(game, given, { y = 0, yours = {}, post, see = [], on 
   }
 
   /* ---------- The copy ---------- */
-  function blank() { sketch.hurry(); up = { discs: new Set(), rails: new Set(), finals: new Set(), start: false }; drawn = ''; still = true; }
+  function blank() { const q = plan.state(given.start); sketch.hurry(); up = { discs: new Set(), rails: new Set(), finals: new Set(), start: false }; drawn = ''; still = true; if (begin) sketch.lies([q.x, q.y]); }
   async function draw(secs = 7, { fast } = {}) {
     blank();
     const round = (q, d) => Array.from({ length: 33 }, (_, i) => [q.x + Math.sin(i / 16 * Math.PI) * d, q.y - Math.cos(i / 16 * Math.PI) * d]), now = up;
@@ -236,9 +242,10 @@ export function createMany(game, given, { y = 0, yours = {}, post, see = [], on 
       if (glow) d.glow = glow;
       d.much = much;
     }
-    for (const d of look.dents.values()) d.on = false;
-    const a = look.arms;
+    for (const d of look.dents.values()) { const call = d.id === begin.id; d.on = shown.discs && (call ? opens() && quiet() : !!up && hands.here(d.id) && !up.discs.has(d.id)); d.much = call && d.on ? hands.place === d.id ? 1 : .42 + .5 * blink : 0; }
+    const a = look.arms, b = look.past;
     a.on = shown.start && shown.discs && !!hands.start && (!up || up.start); if (hands.start) a.id = hands.start;
+    if (b.on = a.on && hands.start !== given.start) b.id = given.start;
     a.glow = blamed?.start ? TINT.bad : TINT.hot; a.much = blamed?.start ? 1 : hint?.start ? blink : 0;
     /* What E would turn round shows itself. */
     const spot = quiet() ? hands.arrows.filter(o => o.now && o.now[0] !== o.now[2] && hands.mayTurn(...o.now) && o.now[0] === o.was[0]).map(o => o.now) : [];
@@ -320,9 +327,9 @@ export function createMany(game, given, { y = 0, yours = {}, post, see = [], on 
     shine(list) { way = (list ?? []).slice(1).map((q, i) => [list[i], q]); return me; },
     /* the copy */
     blank() { blank(); return me; }, draw, begin: () => hands.begin(), take: hands.take, lay: hands.lay, drop: hands.drop, get held() { return hands.held && written(hands.held); }, get missing() { return hands.missing; }, near: closest,
-    may(o) { hands.may(o); return me; }, turn: hands.turn, put: hands.put, get turned() { return hands.turned; }, away(list, { now = false } = {}) { hands.away(list); still ||= now; return me; },
+    may(o) { hands.may(o); return me; }, turn: hands.turn, put: hands.put, get turned() { return hands.turned; }, away(list, { now = false } = {}) { hands.away(list); still ||= now; return me; }, get gone() { return sunk(); },
     get machine() { return hands.machine; }, get start() { return hands.start; }, get finals() { return hands.finals; }, get over() { return hands.over; },
-    text: hands.text, load(t) { sketch.hurry(); up = null; hands.load(t); still = true; return me; }, clear() { hands.clear(); me.lamps(null); still = true; return me; },
+    text: hands.text, load(t) { sketch.hurry(); sketch.lies(null); up = null; hands.load(t); still = true; return me; }, clear() { hands.clear(); me.lamps(null); still = true; return me; },
     rest() { me.lamps(null); way = []; return me; },
     get lights() { return lamps.filter(o => o.on && o.at).map(o => o.at); }, lamps(list) { turn++; busy = false; finish(); light = null; won = []; sweep(); stand(list ?? []); return me; }, run, hurry() { sketch.hurry(); finish(); still = true; return me; },
     where, inside: plan.inside, drawing: plan.drawing,

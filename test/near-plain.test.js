@@ -7,7 +7,7 @@ globalThis.document ??= { createElement: canvas };
 const THREE = await import('three'), { body, floorAt, move } = await import('../src/engine/physics.js');
 const { LETTERS, SLACK, SPOT, STANDS, createChain, createRun, passing } = await import('../src/courses/k25/plain/train.js');
 const { createRoom } = await import('../src/courses/k25/plain/room.js'), { createSieve } = await import('../src/courses/k25/land/far/sieve.js');
-const { LANDMARKS, OFFSET, POLES, STANDS: FAR, toRegion } = await import('../src/courses/k25/land/country.js'), { onward } = await import('../src/courses/k25/land/far/gateway.js'), { OPEN } = await import('../src/game/places.js');
+const { createPlan } = await import('../src/courses/k25/land/plan.js'), { ENTRY, placed } = await import('../src/courses/k25/land/floor-plain.js'), { LANDMARKS, OFFSET, POLES, STANDS: FAR, toRegion } = await import('../src/courses/k25/land/country.js'), { onward } = await import('../src/courses/k25/land/far/gateway.js'), { OPEN } = await import('../src/game/places.js');
 
 const word = (a, b) => passing(STANDS[a], STANDS[b]).map(o => o.letter).join(''), DT = 1 / 60;
 /** The place with nobody to look at it. Whoever stands there only knows where he is. */
@@ -57,6 +57,16 @@ test('five drawings have clear ground: nothing solid, no wheat within three metr
     assert.ok(!room.world.solids.some(s => s.y1 > 1.2 && s.x1 > f.x0 && s.x0 < f.x1 && s.z1 > f.z0 && s.z0 < f.z1), `something stands on ${id}`); assert.ok(fromWheat(f) >= 3, `wheat at ${id}: ${fromWheat(f)}`);
     const v = room.views[views[id]]; assert.equal(Math.sign(v.at.z - v.from.z), f.face ? -1 : 1, `${id} is read from the right side`); from.copy(v.from);
     for (let i = 0; i <= 6; i++) for (let j = 0; j <= 4; j++) { to.set(f.x0 + (f.x1 - f.x0) * i / 6, 1.35, f.z0 + (f.z1 - f.z0) * j / 4); const far = from.distanceTo(to); ray.set(from, to.sub(from).normalize()); ray.far = far; const hit = ray.intersectObjects([...still, ...wheat], false)[0]; assert.ok(!hit, `${hit?.object.name} stands before ${id}, at ${hit?.point.toArray().map(n => n.toFixed(1))}`); }
+  }
+});
+
+test('the word of the train that waits is in the picture of the first drawing on every screen, and the lines of the yard, which are read from the other side, are not', () => {
+  const m = placed(ENTRY, room.floors.signalIn), p = createPlan({ ...m, states: m.places.map(q => ({ ...q, name: q.name ?? ' ', wide: 6 })), miss: m.places.flatMap(q => m.alphabet.map(l => [q.id, l])), moves: [], finals: [], finds: true, passes: true, down: m.places.slice(1).map(q => q.id) }, { y: 1 });
+  const T = Math.tan(27.5 * Math.PI / 180), flat = { top: -.44, left: { x: -.58, y: .16 }, right: { x: .62, y: -.2 } };
+  for (const [what, aspect, tan, thumbs] of [['held upright', 390 / 844, 1, null], ['on its side', 844 / 390, T, flat], ['wide', 16 / 9, T, null]]) {
+    const f = p.fit(aspect, tan, null, thumbs), across = (x, z, up) => { const q = p.page(x, z), deep = f.lens.far - (q.y - f.home.y) * Math.cos(f.pitch) - up * Math.sin(f.pitch); return (q.x - f.home.x) / deep / tan / aspect; };
+    for (const [i, l] of LETTERS.entries()) if (l) for (const side of [-.6, .6]) assert.ok(Math.abs(across(STANDS.wait + SPOT[i] + side, 2.7, 1.1)) < .97, `${what}: ${l} of wagon ${i} is cut off`);
+    assert.ok(across(27.2, -2.7, 0) < -.98, `${what}: a letter of the yard lies in it upside down`);
   }
 });
 

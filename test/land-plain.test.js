@@ -134,6 +134,16 @@ test('the other three read as they lie there, and the picture holds each of them
   for (const q of [first, last]) { const w = p.world(q.x, q.y); p.follow(w.x, w.z); const half = (f.lens.far - (q.y - f.home.y) * Math.cos(f.pitch)) * f.lens.side; assert.ok(Math.abs(q.x - f.home.x - f.shift.x) < half * .75, `he is in it on ${q.id}`); assert.ok(Math.abs(f.shift.x) + f.lens.slice / 2 < p.box.w / 2 + .01); }
 });
 
+test('two drawings that are read together are in one picture with the boards that tell them apart, and held upright a phone comes nearer to the one he works on', () => {
+  const silo = createPlan(placed(SILO, SOUTH)), one = createPlan(placed(MOUNTAIN, { ...SOUTH, x0: -5, x1: 5.4 }), { also: [silo] }), T = Math.tan(27.5 * Math.PI / 180), flat = { top: 110 / 390 * 2 - 1, left: { x: -.58, y: .16 }, right: { x: .62, y: -.2 } };
+  const at = (f, x, y, up = 0) => { const { tan, aspect, far } = f.lens, t = y - f.home.y, deep = far - t * Math.cos(f.pitch) - up * Math.sin(f.pitch); return [(x - f.home.x) / deep / tan / aspect, (t * Math.sin(f.pitch) - up * Math.cos(f.pitch)) / deep / tan]; };
+  for (const [what, aspect, tan, thumbs, top] of [['held upright', 390 / 844, 1, null, -.7], ['on its side', 844 / 390, T, flat, flat.top], ['wide', 16 / 9, T, null, -1]]) {
+    const f = one.fit(aspect, tan, null, thumbs); for (const p of [one, silo]) { for (const [x, y] of p.marks) assert.ok(Math.abs(at(f, x, y)[0]) < .96, what); for (const o of p.posts) { const [x, y] = at(f, o.x, o.y, o.up); assert.ok(Math.abs(x) < .96 && y > top, `${what}: its board is hidden, ${x.toFixed(2)} ${y.toFixed(2)}`); } }
+    assert.ok(2 * one.r / (2 * f.lens.far * f.lens.side) * 390 * Math.max(1, aspect) > 45, `${what}: a circle is large enough for a finger`);
+  }
+  const both = one.fit(390 / 844, 1).lens.far; one.alone(true); assert.ok(one.fit(390 / 844, 1).lens.far < both * .65); for (const [x, y] of one.marks) assert.ok(Math.abs(at(one.frame, x, y)[0]) < .96); const wide = one.fit(16 / 9, T).lens.far; one.alone(false); assert.equal(one.fit(16 / 9, T).lens.far, wide, 'a wide screen has room for both');
+});
+
 test('the picture changes when the machine wants it to, together with the camera, and never when the camera is somebody else’s', () => {
   const size = { w: globalThis.innerWidth, h: globalThis.innerHeight }; Object.assign(globalThis, { innerWidth: 1280, innerHeight: 720 });
   const plan = createPlan(placed(SILO, SOUTH), { y: 1 }), sent = [], lens = { aspect: 16 / 9, fov: 55, matrixWorld: new Matrix4() }, camera = { frame: null }, view = createView({ view: { camera: lens }, camera, frame: f => sent.push(f.reach) }, plan), who = { x: 14, z: 16 }, wait = () => { for (let i = 0; i < 40; i++) view.watch(.05, who, 0); };
@@ -188,7 +198,7 @@ test('the lantern goes along with the train: bba ends on a double circle, abb in
 
 /* ---------- The same drawing backwards ---------- */
 function copied() {
-  const [log, on] = logs(['turn', 'take', 'lay', 'drop', 'start', 'final', 'drawn']), m = createMany(game, placed(exitOf(null), SOUTH), { y: 1, yours: { finals: true }, on });
+  const [log, on] = logs(['turn', 'away', 'take', 'lay', 'drop', 'start', 'final', 'drawn']), m = createMany(game, placed(exitOf(null), SOUTH), { y: 1, yours: { finals: true }, on });
   return Object.assign(at(m), { log, last: k => log.filter(e => e[0] === k).at(-1)?.[1] });
 }
 const settles = async (f, p) => { let done = false, out; p.then(o => { done = true; out = o; }); for (let i = 0; i < 800 && !done; i++) { f.wait(.05); await null; await null; } assert.ok(done); return out; };
@@ -207,6 +217,15 @@ test('two arrows turned, one circle gone, a new start with two arrows, one doubl
   m.take('fresh', 'ε2'); go('cargo'); assert.equal(f.last('lay').twice, undefined); assert.equal(m.missing.length, 0); assert.deepEqual(m.machine.finals, ['clear', 'cargo'], 'still the old ones: here the words happen to be the same with them, the way of the slides wants only the old start');
   m.put('final', 'cargo'); assert.deepEqual(m.machine.finals, ['clear']); assert.equal(differ(m.machine, OUT), null); same(m.machine, 'a*b*');
   const text = m.text(), g = copied().m; g.load(text); assert.equal(differ(g.machine, OUT), null); assert.equal(g.text(), text); g.load('{"turned":[["cl'); assert.equal(differ(g.machine, IN), null); g.clear(); assert.equal(g.start, 'clear');
+});
+test('he takes the trap out and puts the new circle there himself, with E or with a finger, and each only when it has its turn', () => {
+  const f = copied(), { m } = f, spot = k => m.spots.find(o => o.id === `signalOut-${k}`), offers = k => { f.wait(.1); return !!spot(k).when(); }, points = () => m.spots.find(s => s.ground).ground.pointed(f.who.x, f.who.z)?.spots ?? null, call = v => typeof v === 'function' ? v() : v;
+  for (const t of TURNS) m.turn(...t); m.may({ turn: false, arrows: false, centre: null }); f.go({ state: 'mess' }); assert.equal(offers('mess-away'), false); f.go({ state: 'fresh' }); assert.equal(offers('fresh-begin'), false); assert.equal(points(), null, 'an empty place means nothing before its turn');
+  m.may({ away: ['mess'] }); f.go({ state: 'cargo' }); assert.equal(offers('cargo-away'), false, 'only what nothing leads to'); f.go({ state: 'mess' }); assert.ok(offers('mess-away') && points().includes(spot('mess-away'))); assert.deepEqual([call(spot('mess-away').verb), call(spot('mess-away').title)], ['Βγάλε τον κύκλο', NAMES.mess]);
+  spot('mess-away').do(); assert.equal(f.last('away'), 'mess'); assert.deepEqual([m.gone, m.start, m.machine.states], [['mess'], 'clear', ['clear', 'cargo']]); assert.equal(offers('mess-away'), false);
+  const g = copied().m; g.load(m.text()); assert.deepEqual([g.gone, g.start, g.turned.length], [['mess'], 'clear', 2], 'whoever comes back finds it as far as he has got');
+  m.may({ away: null, begin: true }); f.go({ state: 'fresh' }); assert.ok(offers('fresh-begin') && points().includes(spot('fresh-begin'))); assert.equal(call(spot('fresh-begin').verb), 'Βάλε καινούργιο κύκλο');
+  spot('fresh-begin').do(); assert.equal(f.last('start'), 'fresh'); assert.deepEqual([m.start, m.gone, m.missing.length], ['fresh', ['mess'], 2]); assert.equal(offers('fresh-begin'), false, 'once');
 });
 test('abb: two lanterns from the new start, one goes out at the first letter while the other becomes two, one ends on the double circle', async () => {
   const f = copied(), { m } = f, seen = []; m.load(JSON.stringify({ turned: TURNS, away: ['mess'], begun: true, laid: ['clear', 'cargo'], finals: ['clear'] })); assert.equal(differ(m.machine, OUT), null);

@@ -62,7 +62,7 @@ export function createWire(ctx) {
     if (asking) return;
     asking = true; WHO.lena.look('hero');
     try {
-      while (heard < SAY.asks.length) { await tell('lena', SAY.asks.slice(heard), { shows: [null, null, ARM].slice(heard), still: () => near(WHO.lena, h, 8), between: () => { heard++; } }); if (!near(WHO.lena, h, 8)) return; }
+      while (heard < SAY.asks.length) { await tell('lena', SAY.asks.slice(heard), { shows: [room.views.wire, room.views.wire, ARM].slice(heard), still: () => near(WHO.lena, h, 8), between: () => { heard++; } }); if (!near(WHO.lena, h, 8)) return; }
       const yes = all() || await ask('lena', SAY.ask, SAY.options);
       mem.lena = 2; if (yes) mem.known = true; keep();
       await tell('lena', yes ? SAY.yes : SAY.no, { shows: [yes ? null : FOUR] });

@@ -16,7 +16,7 @@
                   machine.down: [ids] discs that are not there yet, only their places, dull hollows in the ground: see «Discs that are found» below
        says       other words for what E does: lay({ from, letter, to, name, fresh }) and mark({ what: 'start' | 'final', id, name, there }) → { verb, title }, or null for the usual
                   ones. SENTENCES has those of the plain: «Βάλε το σε καινούργιο κύκλο», «Κάνε τον διπλό»
-       also       [floor…] others that are read together with this one: on a wide screen all of them are in its picture
+       also       [floor…] others that are read together with this one: all of them are in its picture, see floor.alone()
        see        [{ x, z }…] what else belongs into floor.frame: the lever that tries it, the bar it opens. poles: no longer used
        silent     true: it makes no sound. Otherwise it plays what belongs to it, by the names of coast/sounds.js: a b disc roll stuck unplug reel lay-…
                   lift back mark unmark blame flip shine yes no. Not the hum of the wires, which is the place's
@@ -79,6 +79,7 @@
      floor.sink(id)                 it goes down again, and with it every arrow that touches it → [[from, letter]…] those that led to it: they are missing again
      floor.show({ dents: false })   the places that are left are closed: nothing is missing any more
      floor.lower(yes)               what somebody writes under the discs (machine.below of plan.js) belongs into the picture now
+     floor.alone(yes)               on a screen that is held upright only this one is in the picture from now on, and not those of `also`
      floor.wire([[from, letter, to | null]…], { carry: [[from, to], [from, to]] })   arrows of the machine itself lie like this from now on (counter.js). carry: this arrow is taken up
                                     and set down as that one
 
@@ -116,7 +117,8 @@ const low = () => globalThis.document?.getElementById?.('ui')?.dataset?.hands ==
 export const SENTENCES = {
   lay: ({ from, letter, to, fresh, name }) => low() ? { verb: fresh ? 'Νέος κύκλος' : from === to ? 'Ίδιος κύκλος' : 'Βάλε το εδώ', title: '' }
     : { verb: fresh ? 'Βάλε το σε καινούργιο κύκλο' : from === to ? 'Βάλε το στον ίδιο κύκλο' : 'Βάλε το σε αυτόν τον κύκλο', title: fresh ? `Βέλος ${letter}` : `Βέλος ${letter} · ${name}` },
-  mark: ({ what, name, there }) => what === 'final' ? { verb: there ? 'Κάνε τον μονό' : 'Κάνε τον διπλό', title: `Κύκλος ${name}` } : null
+  mark: ({ what, name, there }) => what === 'final' ? { verb: there ? 'Κάνε τον μονό' : 'Κάνε τον διπλό', title: `Κύκλος ${name}` } : null,
+  away: ({ name }) => ({ verb: low() ? 'Βγάλ’ τον' : 'Βγάλε τον κύκλο', title: name }), begin: () => ({ verb: low() ? 'Νέος κύκλος' : 'Βάλε καινούργιο κύκλο', title: 'με το >' })
 };
 
 export function createFloor(game, machine, { y = 0, yours = {}, post, see, also = [], words = null, says = {}, opens = null, on = {}, silent = false } = {}) {
@@ -408,7 +410,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, also 
     end: () => hands.end(), rest() { hands.rest(); look.post.light = null; return me; }, get reading() { return hands.reading; },
     /* built */
     may(o) { hands.may(o); return me; }, take: hands.take, lay: hands.lay, drop: hands.drop, clear() { blamed = null; hands.clear(); return me; },
-    lower(yes) { view.wants(() => plan.lower(yes)); return me; }, raise(id, words) { if (words) title(id, words); hands.raise(id); return me; }, sink: id => hands.sink(id), there: hands.there, get down() { return hands.down.filter(hands.open); }, wire(list, o) { wire(list, o); return me; },
+    lower(yes) { view.wants(() => plan.lower(yes)); return me; }, alone(yes) { view.wants(() => plan.alone(yes)); return me; }, raise(id, words) { if (words) title(id, words); hands.raise(id); return me; }, sink: id => hands.sink(id), there: hands.there, get down() { return hands.down.filter(hands.open); }, wire(list, o) { wire(list, o); return me; },
     text: () => machine.down ? JSON.stringify({ ...JSON.parse(hands.text()), names: Object.fromEntries(machine.down.filter(hands.there).map(id => [id, name(id)])) }) : hands.text(),
     load(t) { blamed = null; hands.load(t); if (machine.down) { let n = null; try { n = JSON.parse(t).names; } catch { /* a text that was cut off is no text */ } for (const id of machine.down) if (hands.there(id) && typeof n?.[id] === 'string') title(id, n[id]); } offer(true); still = true; return me; },
     put: hands.put, get held() { return hands.held; }, get over() { return hands.over; }, get missing() { return hands.missing; }, get machine() { return hands.machine; }, get start() { return hands.start; }, get finals() { return hands.finals; }, near: closest,

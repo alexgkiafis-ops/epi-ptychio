@@ -202,8 +202,8 @@ export function createPlace(game) {
   /** Nothing answers his E while something is being shown. */
   function quietly(spot) { const { when } = spot; if (!spot.ground) spot.when = () => !busy() && (!when || when()); return spot; }
 
-  /* What a drawing is about is painted large on the ground below it, where one reads it from. */
-  for (const [f, lines] of [['signalIn', L.ENTRY.sign], ['signalOut', L.EXIT.sign], ['counter', L.SILO.sign]]) {
+  /* What the letters of a drawing are is painted large on the ground below it, where one reads it from. */
+  for (const [f, lines] of [['signalIn', L.ENTRY.sign], ['counter', L.SILO.sign]]) {
     const { x0, x1, z0, z1, face } = room.floors[f], w = x1 - x0, hh = lines.length * .62, d = f === 'counter' ? 3.5 : (z1 - z0) / 2 + .1 + hh / 2, size = Math.min(.66, w / Math.max(...lines.map(t => t.length)) / .5);
     game.writing({ at: { x: (x0 + x1) / 2 - Math.sin(face) * d, y: 1.03, z: (z0 + z1) / 2 - Math.cos(face) * d }, face: 'up', look: face, w, h: hh, fine: 40, tint: '#2a1a0c', fog: true, draw(pen) { lines.forEach((t, i) => pen.text(t, w / 2, .31 + i * .62, { size, ink: '#fff', wide: w })); } });
   }
@@ -379,6 +379,7 @@ export function createPlace(game) {
     for (const [who, w] of Object.entries(WAITS)) if (who !== 'lena' && w.station === id && mem[w.after]) waitsNot(who);
     const { board } = S[turn(mem)]; if (board) board(); else tell('driver', says.driver(), { shows: [views.driver] });
   } }));
+  spots.push({ ...faster, get x() { return h.x; }, get z() { return h.z; }, w: 1, d: 1, reach: 1, when: () => !!doing && !bench.on && room.train.moving && !bench.haste });   /* he looks on while it comes in, and it hurries for him as it does when he sits in it */
   const BOOKS = ['expressions', 'guessing', 'closure', 'pumping'], bookAt = b => P[`book${b[0].toUpperCase()}${b.slice(1)}`];
   for (const b of BOOKS) if (bookAt(b)) spots.push(quietly({ id: `book-${b}`, get x() { return bookAt(b).x; }, get z() { return bookAt(b).z; }, w: .4, d: .4, reach: 1.5, verb: 'Πάρε', title: 'Βιβλίο', when: () => !hasBook(game, b), do() { collectBook(game, b); room.book(b, false); } }));
 
@@ -420,7 +421,7 @@ export function createPlace(game) {
   /* ---------- The place ---------- */
   let glint = 0;
   /** Where he goes on, station by station. */
-  const AT = () => { const at = standing(mem), train = { x: room.train.STANDS[at] - 5.2, y: at === 'platform' || at === 'stop' ? 1.2 : 1, z: 8.2, yaw: Math.PI }; return { road: mem.met ? { x: 31, y: 1.2, z: 8.4, yaw: -E } : null, entry: { x: 22.8, y: 1, z: -9, yaw: -E }, wire: mem.sent ? train : (mem.lena ?? 0) > 1 ? { ...P.telegraph, z: P.telegraph.z + 2.4 } : { x: 31, y: 1.2, z: 8.4, yaw: -E },
+  const AT = () => { const at = standing(mem), train = { x: room.train.STANDS[at] - 5.2, y: at === 'platform' || at === 'stop' ? 1.2 : 1, z: 8.2, yaw: Math.PI }; return { road: mem.met ? { x: 31, y: 1.2, z: 8.4, yaw: -E } : null, entry: { x: 16.8, y: 1, z: -9, yaw: -E }, wire: mem.sent ? train : (mem.lena ?? 0) > 1 ? { ...P.telegraph, z: P.telegraph.z + 2.4 } : { x: 31, y: 1.2, z: 8.4, yaw: -E },
     exit: mem.red ? { x: 22.4, y: 1, z: 18.6, yaw: -E } : train, switch: mem.atSwitch ? { x: -51, y: 1, z: 20.4, yaw: -E } : train, silo: mem.atStop ? { x: -75.4, y: 1, z: 13, yaw: -E } : { x: -60, y: 1, z: 8.4, yaw: -E }, leave: train }[id]; };
   return {
     scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' }, passages: room.exit ? [{ ...room.exit, to: 'k25/coast' }] : [],

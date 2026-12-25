@@ -47,7 +47,7 @@ function sacks(name) {
 export function createSilo(ctx) {
   const { game, mem, shared, room, P, WHO, hero: h, lines: L, keep, tell, act, film, exam, lay, on, near, panel, button, word, busy, talking, leaves } = ctx, SAY = L.SILO, { ramp } = room;
   const fooled = () => mem.fooled ?? 0, open = () => mem.tasos > 0 && fooled() < 2, there = () => room.train.at === 'stop' && !room.train.moving;
-  let mine = false, greets = false, taught = false, telling = false, works = false;   /* taught: grandma has said what the letters are here. telling: what happened at the end of a word is being told. works: the machine loads the train by itself, or has done it */
+  let mine = false, greets = false, taught = false, telling = false, works = false;   /* taught: Tasos has said what the letters are here, and grandma what he is to do. telling: what happened at the end of a word is being told. works: the machine loads the train by itself, or has done it */
 
   /* ================ The sacks ================ */
   /* What he does with the letters is done with sacks. They need longer than he does: moves is kept when all of them lie where they belong, and nothing new comes before what is left has been cleared. */
@@ -173,7 +173,7 @@ export function createSilo(ctx) {
       if (pebbles()) count();
       if (!open()) return;
       const here = on(C);
-      if (here && !taught && !busy() && !talking() && near(WHO.granny, h, 9)) { taught = true; tell('granny', SAY.floor); }
+      if (here && !taught && !busy() && !talking() && near(WHO.granny, h, 9) && near(WHO.tasos, h, 9)) { taught = true; tell(null, SAY.floor); }
       if (!busy()) { if (C.reading) { if (here) hang(); else { C.rest(); blank(); C.hint(null); panel(null); clears(); } } else if (here && !telling && !asked()) fresh(); }
     },
     load() {

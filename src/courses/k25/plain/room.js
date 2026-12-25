@@ -60,19 +60,20 @@ const G = 1, TOP = G + .8, N = Math.PI, E = Math.PI / 2, Wt = -Math.PI / 2, OFF 
 /* ---------- The measures (docs/places/plain.md, 3) ---------- */
 export const LINE = 4, ROAD = 8;
 const STATION = { x0: 33, x1: 47, z0: 10.2, z1: 14.6, p0: 38.5, p1: 41.5, c0: 36.5, c1: 43.5 }, PLATFORM = { x0: 26, x1: 54, z0: 5.9, z1: 10.2, y: G + .2 }, RAMP = { x0: 28, x1: 34, z0: -.3, z1: 2.3, y: G + .95 };
-const YARDS = [{ x0: 21.7, x1: 62.5, z0: -32.4, z1: 1.6 }, { x0: 14, x1: 21.7, z0: -38.6, z1: -14.6 }], FIFTH = { x: 32.4, z: -31.6 };
+const YARDS = [{ x0: 15.7, x1: 62.5, z0: -32.4, z1: 1.6 }, { x0: 14, x1: 15.7, z0: -38.6, z1: -14.6 }], FIFTH = { x: 32.4, z: -31.6 };
 const STORE = { x0: 19.6, x1: 43.6, z0: -38.4, z1: -31.68, h: 4.9, top: 7.2 }, SHED = { x0: 51.6, x1: 61.6, z0: -21.8, z1: -4.2, h: 6.2, top: 8.7 }, TANK = { x: 64.4, z: -1 }, GREEN = { x: 54, z: 17.6 }, WIRE = { x: 21.3, z: -31.2, w: 7.6, rack: 24.9 };
 const MILLS = [{ x: 0, z: -36, face: .85 }, { x: -12, z: -22, face: -.3 }, { x: -24, z: 24, face: 2.4 }];
 const HUT = { x: -44, z: 12.6 }, SILO = { x: -80, z: -34, r: 5 }, COTE = { x: -70, z: -46 }, STOP = { x0: -88, x1: -72, z0: 6.2, z1: 10, y: G + .2 };
 const SIDING = [[-46, 4], [-52, 2.4], [-58, -1.6], [-64, -8], [-70, -16], [-75, -24]], PATH = [[-44, 6.6], [-44, .4], [-50, -3.4], [-57, -9.6], [-63, -17.4], [-66.5, -25.2]];
-/** Swept ground for the five drawings. face: where somebody looks who reads it. */
-export const FLOORS = { signalIn: { x0: 7, x1: 21, z0: -12, z1: 0, face: 0 }, signalOut: { x0: 7, x1: 21, z0: 11, z1: 22, face: N }, toSilo: { x0: -60.4, x1: -50, z0: 11, z1: 23, face: N }, toMountain: { x0: -72, x1: -61.6, z0: 11, z1: 23, face: N }, counter: { x0: -97, x1: -75, z0: 12, z1: 21, face: N } };
+/** Swept ground for the five drawings. face: where somebody looks who reads it. signalIn lies so far to the west that the word of the train that waits is in its picture on every screen, and the lines of the
+    yard, which are read from the other side, are not. */
+export const FLOORS = { signalIn: { x0: 1, x1: 15, z0: -12, z1: 0, face: 0 }, signalOut: { x0: 7, x1: 21, z0: 11, z1: 22, face: N }, toSilo: { x0: -60.4, x1: -50, z0: 11, z1: 23, face: N }, toMountain: { x0: -72, x1: -61.6, z0: 11, z1: 23, face: N }, counter: { x0: -97, x1: -75, z0: 12, z1: 21, face: N } };
 /** The way of a sack: [z, y over the ground], out of the silo, over the rails (higher than any chimney that passes) and down to the table. x: the middle of the trough. */
 export const CHUTE = { x: -82.6, w: 1.1, way: [[-28.6, 13.4], [1.3, 6.4], [3.2, 5.95], [4.7, 5.15], [5.7, 3.7], [7.1, 1.5], [7.6, 1.2]], feet: [-24, -17, -10, -3, 1.6] }, TABLE = { x0: -83.8, x1: -77.4, z: 7.7, d: 1.05, h: .86 };
 const LAMPS = { mountain: { x: -51.8, z: 6.35 }, silo: { x: -47.4, z: 1.1 } };
 const LANTERNS = [[30, 9.5], [50, 9.5], [-4, 10.3], [-21, 10.3], [-38, 10.3], [-52.6, -9.2], [-76.2, -18]];
 /** Where somebody stands and speaks, and where one stands to listen: no wheat hides him to the waist (docs/places/plain.md, 8). room.points has them by name, and test/near-plain.test.js holds the two together. */
-const STAND = { lena: { platform: [27.4, 7.5], signal: [22.4, -5.2], wire: [23.2, -29.4], train: [34.6, 7.2] }, granny: { bridge: [41.2, 58.4], platform: [29.6, 8.6], signalIn: [5.8, -5], wire: [19.3, -29], train: [36.6, 8.3], signalOut: [5.6, 17.6], switch: [-48.8, 18.4], silo: [-73.7, 17.6] },
+const STAND = { lena: { platform: [27.4, 7.5], signal: [16.4, -5.2], wire: [23.2, -29.4], train: [34.6, 7.2] }, granny: { bridge: [41.2, 58.4], platform: [29.6, 8.6], signalIn: [-.2, -5], wire: [19.3, -29], train: [36.6, 8.3], signalOut: [5.6, 17.6], switch: [-48.8, 18.4], silo: [-73.7, 17.6] },
   marina: { platform: [45.2, 7.2], signalOut: [23.1, 14.6] }, tasos: { ramp: [-76.5, 8.4], letter: [-75.4, 8.9] }, carter: [49.1, 13.4], reaper: [29.8, 37.4], tray: [-80.6, 10.8], window: [13, 7.4] };
 /* The ditch that waters the plain runs all round it, DEEP down and WIDE across. EDGE: its near bank. FAR: so far goes the wheat, under the foot of the hills: the far country leaves out its own fields for it. */
 const FAR = 360, EDGE = { west: -99.2, north: -59.8, east: 68.2, south: 60 }, WIDE = 4.2, WET = .64, BRIDGE = { x0: 38, x1: 42, z0: 58.6, z1: 70 };
@@ -155,7 +156,7 @@ export function createRoom(game) {
     for (const [a, c] of cut(W0, E1, 6)) { const f = v => Math.max(W0 + S, Math.min(E1 - S, v)); bank([c, G, N0], [a, G, N0], [f(a), y, N0 + S], [f(c), y, N0 + S], 'gravel', soil); } for (const [a, c] of cut(W1, E0, 6)) { const f = v => v === W1 ? W1 - S : v === E0 ? E0 + S : v; bank([a, G, N1], [c, G, N1], [f(c), y, N1 - S], [f(a), y, N1 - S], 'gravel', soil); }
     lay(W1, W1 + lip, N1, EDGE.south - .4, G + .005, 'stubble', { tint: rim, size: 2.4 }); lay(E0 - lip, E0, N1, EDGE.south - .4, G + .005, 'stubble', { tint: rim, size: 2.4 }); lay(W1, E0, N1, N1 + lip, G + .005, 'stubble', { tint: rim, size: 2.4 }); lay(W0 - .5, W0, N0, EDGE.south - .4, G + .005, 'stubble', { tint: rim, size: 2.4 });
     for (const z of [-46, -33, -18, -9, 17, 28, 41, 52]) put(T.reeds(1.5), z % 2 ? W1 - .9 : W0 + .9, WET - .1, z, z); for (const x of [-84, -52, -20, 12, 44]) put(T.reeds(1.5), x, WET - .1, N1 - .9, x); }
-  for (const y of YARDS) lay(y.x0, y.x1, y.z0, y.z1, G + .01, 'gravel', { size: 6.4, worn: 4.4 }); lay(21.6, 26.5, 1.6, 13.4, G + .01, 'gravel', { size: 6.4, worn: 4 }); lay(5.6, 21.6, .6, 2.4, G + .006, 'gravel', { size: 6.4 });
+  for (const y of YARDS) lay(y.x0, y.x1, y.z0, y.z1, G + .01, 'gravel', { size: 6.4, worn: 4.4 }); lay(21.6, 26.5, 1.6, 13.4, G + .01, 'gravel', { size: 6.4, worn: 4 }); lay(-.4, 21.6, .6, 2.4, G + .006, 'gravel', { size: 6.4 });
   /* The drawings: calm flags, and a rim of cut stone round them as a threshing floor has. */
   for (const { x0, x1, z0, z1 } of Object.values(FLOORS)) {
     const R = .5, rim = (a, c, d, e) => lay(a, c, d, e, G + .012, 'stone', { tint: '#e2cfb4', size: 1.6 });
@@ -575,8 +576,8 @@ export function createRoom(game) {
 /* Pictures that show a drawing with what stands behind it, for game.frame(): every lens is so low that the train, the lamps or the sacks are over the drawing, and so high that no circle hides another. across: what a
    phone held upright must show of it. Tried with a stand-in for each drawing, on a wide screen and on both sides of a phone. */
 const VIEWS = {
-  signalIn: { from: { x: 14, y: 12.4, z: -19.2 }, at: { x: 14, y: 1, z: -4.6 }, across: 13 }, signalOut: { from: { x: 14, y: 12.4, z: 29.4 }, at: { x: 14, y: 1, z: 14.9 }, across: 13 },
+  signalIn: { from: { x: 8, y: 12.4, z: -19.2 }, at: { x: 8, y: 1, z: -4.6 }, across: 13 }, signalOut: { from: { x: 14, y: 12.4, z: 29.4 }, at: { x: 14, y: 1, z: 14.9 }, across: 13 },
   switch: { from: { x: -61, y: 13.4, z: 31 }, at: { x: -61, y: 1, z: 15 }, across: 21 }, counter: { from: { x: -86, y: 11.4, z: 28.4 }, at: { x: -86, y: 1, z: 14.4 }, across: 20 },
   wire: { from: { x: 24.6, y: 4.3, z: -21.6 }, at: { x: 24.6, y: 3, z: -31.5 }, across: 7.6 }, pebbles: { from: { x: -80, y: 4.4, z: 14.6 }, at: { x: -80.6, y: 1.8, z: 8 }, across: 4.4 },
-  crane: { from: { x: 20.4, y: 12.2, z: -8.8 }, at: { x: 30.4, y: 2.6, z: 2.6 }, across: 8 }, waits: { from: { x: 27.6, y: 3.8, z: 11 }, at: { x: 12.4, y: 2.4, z: 3.6 }, across: 9 }
+  crane: (w, h) => ({ from: { x: 28.4, y: 4.6, z: 14.6 }, at: { x: 30, y: w > h && h < 480 ? 4.8 : 3.2, z: 1.2 }, across: 8 }), waits: { from: { x: 27.6, y: 3.8, z: 11 }, at: { x: 12.4, y: 2.4, z: 3.6 }, across: 9 }
 };
