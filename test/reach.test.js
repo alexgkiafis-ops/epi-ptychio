@@ -18,27 +18,24 @@ function count({ place: { scene }, game: { view: { camera } } }) {
   return [objects, triangles];
 }
 
-/* [x, z, yaw]. At the original distance each of these drew exactly as many things and triangles as before anybody could see further (measured against 12642a9). What stands there changes, so from now on only the limit holds. */
+/* [x, z, yaw]. What a weak computer draws, which sees 1.6 times as far as a thing asks for, and what a strong one draws. Measured on one core without a card: at 32,000 triangles 1.13 times the yard. */
+const WEAK = [1.6, 300, 33000], STRONG = [2.5, 300, 46000];
 for (const [region, views] of Object.entries({
-  plain: [[40, 62.6, 200], [40, 44, 225], [36, 7.6, 270]],
+  plain: [[40, 62.6, 200], [40, 44, 225], [36, 7.6, 270], [40, 30, 250], [-40, 10, 90]],
   coast: [[15, 0, 180], [80, 1, 270], [6, -34, 0]]
-})) test(region + ' draws no more than a weak computer can at the original distance, and further only if there is room', async () => {
+})) test(region + ' fits into what a weak and a strong computer can draw, and a distance that was too much leaves nothing behind', async () => {
   const name = 'k25/' + region, g = await enter(await import('../src/courses/' + name + '/index.js'), { name, mem: region === 'coast' ? { seen: true, hill: 'told' } : {} });
-  const pace = createPace({ show() {}, cost() { g.place.preview(g.game.hero); count(g); return 13; } });
-  pace.reset('sharp');
-  for (const [x, z, yaw] of views) {
-    g.stand(x, z, yaw * Math.PI / 180); await g.run(.5);
-    assert.equal(detail.reach, 1);
-    { const [objects, triangles] = count(g); assert.ok(objects <= 300 && triangles <= 30000, [region, x, z, objects, triangles].join(' ')); }
-    const settled = count(g);   /* On the second picture the village has cut the newly visible outlines too. */
-    pace.look(); g.place.preview(g.game.hero);
-    assert.deepEqual(count(g), settled, 'also after both longer distances were too expensive');
-  }
+  const pace = createPace({ show() {}, cost() { g.place.preview(g.game.hero); count(g); return 30; } });
   try {
-    const [x, z, yaw] = views[1];
-    g.stand(x, z, yaw * Math.PI / 180); await g.run(.5); const before = count(g);
-    detail.reach = 2.5; await g.run(.5);
-    const [objects, triangles] = count(g);
-    assert.ok(objects > before[0] && triangles > before[1], [before, objects, triangles].join(' '));
+    for (const [x, z, yaw] of views) {
+      const seen = [];
+      for (const [reach, most, triangles] of [WEAK, STRONG]) {
+        detail.reach = reach; g.stand(x, z, yaw * Math.PI / 180); await g.run(.5); const n = count(g); seen.push(n);
+        assert.ok(n[0] <= most && n[1] <= triangles, [region, x, z, reach, ...n].join(' '));
+      }
+      assert.ok(seen[1][1] >= seen[0][1], 'further is more');
+      pace.reset('sharp'); pace.look(); assert.equal(detail.reach, WEAK[0]); g.place.preview(g.game.hero); await g.run(.5);
+      const left = count(g); assert.ok(left[0] <= seen[0][0] + 3 && left[1] <= seen[0][1] * 1.08, 'only what lies in the four metres of play: ' + [left, seen[0]].join(' '));
+    }
   } finally { detail.reach = 1; }
 });

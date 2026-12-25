@@ -139,7 +139,7 @@ test('a computer that was only busy for a moment behind the curtain keeps it', (
   const c = begun(4), asks = [90, 8]; let i = 0;
   const pace = createPace({ show: s => c.shown.push(s), cost: () => asks[i++] ?? 8, back: () => c.back++ });
   pace.reset('sharp', false); c.shown.length = 0; pace.look();
-  assert.deepEqual([pace.step, c.back, i], ['sharp', 0, 2]);
+  assert.deepEqual([pace.step, c.back, i], ['sharp', 0, 3], 'twice for the pixels, once for the distance');
 });
 
 test('where it does not run smoothly it is taken back only if fewer pixels help', () => {
@@ -155,7 +155,7 @@ test('a minute with it says that the computer is well, and a second in which we 
   const run = (secs, dt) => { for (let t = 0; t < secs; t += dt) pace.tick(dt); };
   run(65, 1 / 60); assert.equal(well, 0); run(15, 1 / 60); assert.equal(well, 1); run(120, 1 / 60); assert.equal(well, 1, 'once');
   /* the book is made ready: five times a fifth of a second in which nothing is drawn (warm.js) */
-  const slow = rests => { const p = createPace({ show() {}, cost: () => 8, back: () => c.back++ }), at = dt => p.tick(dt); p.reset('sharp', false); for (let t = 0; t < 2; t += 1 / 60) at(1 / 60); for (let k = 0; k < 5; k++) { if (rests) p.rest(1.5); at(.2); for (let t = 0; t < .4; t += 1 / 60) at(1 / 60); } for (let t = 0; t < 12; t += 1 / 60) at(1 / 60); return p.step; };
+  const slow = rests => { const p = createPace({ reach: 1, show() {}, cost: () => 8, back: () => c.back++ }), at = dt => p.tick(dt); p.reset('sharp', false); for (let t = 0; t < 2; t += 1 / 60) at(1 / 60); for (let k = 0; k < 5; k++) { if (rests) p.rest(1.5); at(.2); for (let t = 0; t < .4; t += 1 / 60) at(1 / 60); } for (let t = 0; t < 12; t += 1 / 60) at(1 / 60); return p.step; };
   assert.equal(slow(true), 'sharp'); const was = c.back; slow(false); assert.equal(c.back, was + 1, 'without it the sharp picture would have been taken back');
 });
 

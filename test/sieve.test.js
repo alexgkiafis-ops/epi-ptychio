@@ -183,11 +183,10 @@ test('distance changes with a still lens, including the extra four metres, never
 });
 
 test('a failed trial does not leave anything in the four extra metres', () => {
-  const g = new THREE.PlaneGeometry(1, 1).translate(0, 0, -22); g.userData.reach = 20;
+  const g = new THREE.PlaneGeometry(1, 1).translate(0, 0, -22); g.userData.reach = 12.5;   /* 20 m as everybody sees, 31 in the trial */
   const sift = sieve(new THREE.Mesh(g, new THREE.MeshBasicMaterial())), eye = createEye();
-  const pace = createPace({ show() {}, cost() { assert.equal(sift(eye), 2); return 13; } });
-  pace.reset('sharp');
+  const pace = createPace({ show() {}, cost() { assert.equal(sift(eye), 2); return 30; } }); detail.reach = 1.6;
   assert.equal(sift(eye.look(camera([0, 0, 8], 180, 0))), 0);
   assert.equal(sift(eye.look(camera([0, 0, 0], 180, 0))), 0);
-  pace.look(); assert.equal(detail.reach, 1); assert.equal(sift(eye), 0);
+  pace.reset('sharp'); pace.look(); assert.equal(detail.reach, 1.6); assert.equal(sift(eye), 0); detail.reach = 1;
 });

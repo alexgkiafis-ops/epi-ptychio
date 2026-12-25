@@ -11,7 +11,7 @@
      show(step)      draw that sharp from now on          cost()   ms for one picture as sharp as now, until it is really painted
      reset(choice, his)   'auto' or a step. his: the player chose it himself, and then nobody touches it
      look()          behind the curtain, with the scene ready: is there room for a sharper picture?
-     tick(dt, crowd) once a frame that was drawn. First give back the extra distance below 57 fps for two seconds.
+     tick(dt, crowd) once a frame that was drawn. First give back the extra distance below 45 fps for two seconds.
                      Below 50 fps for two seconds a sharp picture becomes a normal one. Below 33 for
                      four, a normal one becomes a low one, and comes back if that did not help.
                      crowd: others walk by, or two places are in the picture. Then only the distance is judged: it costs most just there, and to
@@ -23,7 +23,10 @@ export const detail = { step: 'sharp', reach: 1 };
 /** A trial picture must not count as having seen something, or it may stay on after the trial fails. */
 export let trial = false;
 
-const LONG = 2.5, MIDDLE = 1.6, LIGHT = 12, QUICK = 57, GLIDE = 2;   /* LIGHT: ms that one picture with the longer distance may cost, asked behind the curtain, when the computer has most to do. What the frames then do takes it back */
+/* How far one sees: MIDDLE for everybody, LONG in a sharp picture. LIGHT: ms that one picture may cost with it, asked behind the curtain, when the computer has most to do anyway. It is there unless that is
+   really too much, and goes back to MIDDLE when he really plays below QUICK. Once the short distances were for everybody whose computer was busy at that moment, and that is what the user saw: «I see little stuff keep
+   spawning, ledder just spawns, puzzles just spawn, doesnt feel nice like the first world used to feel». On one core without a card MIDDLE costs a tenth more than nothing at all */
+const LONG = 2.5, MIDDLE = 1.6, LIGHT = 25, QUICK = 45, GLIDE = 2;
 const ROOM = 7, FULL = 14;        /* ms: a sharp picture may cost this much. A normal one that costs that much: this is not a computer for more */
 const SMOOTH = 50, SLOW = 33, HELPS = 1.12, CHANCES = 2, WELL = 15;   /* WELL: so many times four seconds, with one between them */
 
@@ -35,25 +38,24 @@ export function createPace({ show, cost, reach, back = () => {}, fine = () => {}
   let sum = 0, n = 0, wait = 2, bad = 0, well = 0;
   let from = 1, to = 1, elapsed = GLIDE, slow = 0, good = 0;
   const set = r => { from = to = detail.reach = r; elapsed = GLIDE; slow = good = 0; };
-  const clear = pause => { sum = n = 0; wait = pause; }, go = step => { bad = 0; clear(1); detail.step = step; set(step === 'sharp' ? reach ?? 1 : 1); if (step !== p.step) { p.step = step; show(step); } };
+  const clear = pause => { sum = n = 0; wait = pause; }, go = step => { bad = 0; clear(1); detail.step = step; set(reach ?? (step === 'sharp' ? LONG : MIDDLE)); if (step !== p.step) { p.step = step; show(step); } };
   p.reset = (choice = 'auto', his = true) => { p.auto = choice === 'auto'; p.ours = !p.auto && !his; p.tried = 0; p.chances = CHANCES; go(p.auto ? 'normal' : choice); };
   const give = () => { p.ours = false; p.auto = true; p.tried = p.chances = 0; go('normal'); back(); };
   p.rest = secs => { slow = good = 0; clear(Math.max(wait, secs)); };
   p.look = () => {
     if (p.step === 'sharp') {
-      set(reach ?? 1);
-      /* Judge the pixels at the old distance. A busy computer gets a second chance, and no extra work. */
+      set(reach ?? MIDDLE);
+      /* Judge the pixels at the usual distance. A busy computer gets a second chance. */
       if (p.ours) {
         const base = cost();
-        if (base > 1000 / SLOW && cost() > 1000 / SLOW) give();
-        if (base > LIGHT) return;
+        if (base > 1000 / SLOW && cost() > 1000 / SLOW) return give();
       }
     } else {
       if (!p.auto || p.step !== 'normal' || !p.chances) return;
       const now = cost();
       if (now > FULL) p.chances = 0;
       if (now > ROOM * .7) return;
-      go('sharp');
+      go('sharp'); set(reach ?? MIDDLE);
       if (cost() > ROOM) return go('normal');
     }
     if (reach !== undefined) return;
@@ -61,11 +63,8 @@ export function createPace({ show, cost, reach, back = () => {}, fine = () => {}
     bad = 0; clear(1);
     trial = true;
     try {
-      for (const r of [LONG, MIDDLE]) {
-        set(r);
-        if (cost() <= LIGHT && cost() <= LIGHT) return;
-      }
-      set(1);
+      set(LONG);
+      if (cost() > LIGHT && cost() > LIGHT) set(MIDDLE);
     } finally { trial = false; }
   };
   p.tick = (dt, crowd = false) => {
@@ -76,7 +75,7 @@ export function createPace({ show, cost, reach, back = () => {}, fine = () => {}
       else detail.reach = from + (to - from) * elapsed / GLIDE;
       return;
     }
-    const longer = reach === undefined && to > 1;
+    const longer = reach === undefined && to > MIDDLE;
     if (crowd && !longer) return p.rest(1);
     if (!longer && !p.auto && !p.ours || p.auto && p.step !== 'sharp' && p.tried < 0) return;
     if (wait > 1e-9) { wait -= dt; return; }
@@ -88,7 +87,7 @@ export function createPace({ show, cost, reach, back = () => {}, fine = () => {}
       clear(0);
       /* The original sharp picture still earns its good minute, including the second between samples. */
       if (p.ours && !slow && ++good === 5) { good = 0; if (++well === WELL) fine(); }
-      if (slow === 2) { slow = good = elapsed = 0; from = to; to = from === LONG ? MIDDLE : 1; }
+      if (slow === 2) { slow = good = elapsed = 0; from = to; to = MIDDLE; }
       return;
     }
     if (p.ours) {
