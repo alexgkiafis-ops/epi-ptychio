@@ -42,7 +42,7 @@ function known(command) {
 /* ---------- Here ---------- */
 const NOTE = join(tmpdir(), 'epi-ptychio-turns', 'far.json');
 async function takes(command) {
-  if (!known(command)) return false;
+  if (!known(command) || !quiet(['rev-parse', '--show-toplevel']) || !quiet(['remote', 'get-url', 'origin'])) return false;   /* a copy without git stays here */
   /* Many ask at once: what one has heard holds for the others for a few seconds, and whoever hears yes has taken a place. */
   const note = o => { mkdirSync(dirname(NOTE), { recursive: true }); writeFileSync(NOTE, JSON.stringify(o)); };
   try { const n = JSON.parse(readFileSync(NOTE, 'utf8')); if (Date.now() - n.at < (n.there ? 5e3 : 20e3)) { if (n.free > 0) note({ ...n, free: n.free - 1 }); return n.free > 0; } } catch { /* nobody has asked yet */ }
@@ -173,7 +173,7 @@ async function serve() {
 }
 
 if (what === 'serve') await serve();
-else if (what === 'run') process.exit(await run(rest));
+else if (what === 'run') process.exit(await run(rest).catch(e => { console.error(`far: ${e.message.split('\n')[0]}`); return 125; }));
 else if (what === 'takes') process.exit(await takes(rest) ? 0 : 1);
 else if (what === 'state') { const { alive, jobs, done } = await look(); console.log(alive ? `Somebody is there with ${alive.places} places. ${jobs.length} at work or waiting, ${done.length} answers.` : 'Nobody is there.'); }
 else console.log(readFileSync(new URL(import.meta.url), 'utf8').split('*/')[0]);
