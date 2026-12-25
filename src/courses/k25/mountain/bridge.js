@@ -247,16 +247,17 @@ export function createBridge(kit) {
   const plankGo = (st, sl, down, quick, at) => { heard('board', at ?? { x: sl.xm, y: 2, z: sl.line.z }); return tween(st, .45, k => plankAt(sl, down ? 1 - slow(k) : sink(k), down || k < 1), quick); };
 
   /* ---------- The crane ---------- */
-  const LEVER = { x: 31.4, z: -15.2, face: 175 * DEG, t: 0, held: false };
+  const LEVER = { x: 31.9, z: -15.9, face: 175 * DEG, t: 0, held: false };
   const REACH = 24.6, BENCH = -3.1, HEAP = { x: 27.55, z: -5.6, w: 2.5, d: 3.5, y: BENCH + 2.5 }, PARK = { th: -12 * DEG, r: 12.5, y: 7.6 };
   const OLD = { r: Math.hypot(MAST.x - mid(2), MAST.z), rest: -50 * DEG, over: Math.atan2(-MAST.z, MAST.x - mid(2)), high: 4.7 };
   const polar = (x, z) => ({ th: Math.atan2(z - MAST.z, MAST.x - x), r: Math.hypot(MAST.x - x, z - MAST.z) }), spot = (th, r) => ({ x: MAST.x - Math.cos(th) * r, z: MAST.z + Math.sin(th) * r });
   Object.assign(HEAP, polar(HEAP.x, HEAP.z)); const cr = { ...PARK, sway: 0, load: null }, old = { th: OLD.rest, y: OLD.high, stone: null, x: 0, z: 0, twist: 0, wind: 1, tick: 0 }, seat = { x: 0, y: 0, z: 0, yaw: Math.PI };
   let held = false, opened = false;
-  /* what stands still of it: a foot of stone, the mast, two legs of timber behind it, the heap */
-  put([P(bar(-.95, .95, 0, .7, -.95, .95, 'y'), '#ffffff', true, 'block'), P(bar(-.24, .24, .7, MAST.top + .2, -.24, .24, 'y'), WOOD[1]), P(bar(-.34, .34, MAST.arm - .5, MAST.arm + .28, -.34, .34), IRON[0], false), P(bar(-.34, .34, MAST.top - .5, MAST.top + .22, -.34, .34), IRON[0], false)], MAST.x, 0, MAST.z);
+  /* what stands still of it: a foot of stone, the mast, two legs of timber behind it, the heap. The timber gives way before the lens, as poles do */
+  put([P(bar(-.95, .95, 0, .7, -.95, .95, 'y'), '#ffffff', true, 'block')], MAST.x, 0, MAST.z);
+  thinly([P(bar(-.24, .24, .7, MAST.top + .2, -.24, .24, 'y'), WOOD[1]), P(bar(-.34, .34, MAST.arm - .5, MAST.arm + .28, -.34, .34), IRON[0], false), P(bar(-.34, .34, MAST.top - .5, MAST.top + .22, -.34, .34), IRON[0], false)], MAST.x, 0, MAST.z);
   solids.push(box(MAST.x - .95, MAST.x + .95, MAST.z - .95, MAST.z + .95, 0, 3, kit.hide)); shade.box(MAST.x - .95, MAST.x + .95, MAST.z - .95, MAST.z + .95, 0, .7).box(MAST.x - .24, MAST.x + .24, MAST.z - .24, MAST.z + .24, 0, MAST.top);
-  for (const [x, z] of [[37.8, -3.35], [32.9, -9.2]]) { put([P(strut([MAST.x, 9.4, MAST.z], [x, .5, z], .28), WOOD[0]), P(bar(x - .5, x + .5, 0, .62, z - .5, z + .5, 'y'), '#f6dfd2', true, 'block')]); solids.push(box(x - .5, x + .5, z - .5, z + .5, 0, 1.4, kit.hide)); shade.box(x - .5, x + .5, z - .5, z + .5, 0, .62).beam([MAST.x, 9.4, MAST.z], [x, .5, z], .28); }
+  for (const [x, z] of [[37.8, -3.35], [31.9, -9.2]]) { thinly([P(strut([MAST.x, 9.4, MAST.z], [x, .5, z], .28), WOOD[0])], 0, 0, 0); put([P(bar(x - .5, x + .5, 0, .62, z - .5, z + .5, 'y'), '#f6dfd2', true, 'block')]); solids.push(box(x - .5, x + .5, z - .5, z + .5, 0, 1.4, kit.hide)); shade.box(x - .5, x + .5, z - .5, z + .5, 0, .62).beam([MAST.x, 9.4, MAST.z], [x, .5, z], .28); }
   { /* the heap: three courses of long blanks and the one that is next */
     const parts = [], bw = HEAP.w / 2 - .04, lies = (x, y, turn, tint) => parts.push(P(placed(bar(-bw / 2, bw / 2, 0, .6, -HEAP.d / 2, HEAP.d / 2, 'y'), pose(x, y, 0, turn)), tint, true, 'block'));
     for (let r = 0; r < 3; r++) for (const s of [-1, 1]) lies(s * (bw / 2 + .04) + (r % 2 ? .05 : -.04), r * .63, s * (r - 1) * .025, ['#ffffff', '#fbe6dc', '#f3e8ef'][(r * 2 + (s > 0)) % 3]); lies(.06, 1.89, .06, '#ffffff');
@@ -468,7 +469,7 @@ export function createBridge(kit) {
       const sx = x - s * .62; b.add(block(Math.min(x, x - s * 1.24), Math.max(x, x - s * 1.24), -.2, .022, -HALF - .9, HALF + .9, { size: 2, skip: 'y' }), mat.cut, { tint: '#f3e3d6' });
       const mk = LS.part(12); mk.fill([{ s: glyph(letter, [sx + .02, .03, -.02], [0, 0, -1], [-1, 0, 0], .78, .9, [0, 1, 0]), tint: LIP, lit: 0 }, { s: glyph(letter, [sx, .038, 0], [0, 0, -1], [-1, 0, 0], .78, .9, [0, 1, 0]), tint: CARVED, lit: 0 }]); };
     head(BANK, -1, ARCH[0], 'a'); head(FAR, 1, ARCH[1], 'c'); }
-  { const { x, z, top } = YONDER; put([P(bar(-.14, .14, 0, top, -.14, .14, 'y'), WOOD[0]), P(bar(-.34, .34, 0, .5, -.34, .34, 'y'), '#f6dfd2', true, 'block')], x, 0, z); solids.push(circle(x, z, .36, 0, 2.5, kit.hide)); shade.box(x - .14, x + .14, z - .14, z + .14, 0, top);
+  { const { x, z, top } = YONDER; put([P(bar(-.34, .34, 0, .5, -.34, .34, 'y'), '#f6dfd2', true, 'block')], x, 0, z); thinly([P(bar(-.14, .14, .5, top, -.14, .14, 'y'), WOOD[0])], x, 0, z); solids.push(circle(x, z, .36, 0, 2.5, kit.hide)); shade.box(x - .14, x + .14, z - .14, z + .14, 0, top);
     const n = 6, at = i => { const px = MAST.x + (x - MAST.x) * i / n, o = LINE.over(px); return [px, o.y, o.z]; }; thinly([...Array.from({ length: n }, (_, i) => P(strut(at(i), at(i + 1), .05), C.rope, false)), P(strut([x, top - .3, z], [x - 4.4, .1, z - 1.6], .05), C.rope, false)], 0, 0, 0); }
   for (const [x, z, turn, tilt, long] of [[24.6, -3.4, .5, .08, 2.6], [22.9, 2.9, -.9, -.1, 2.2], [20.3, -2.7, 1.3, .12, 1.8], [18.9, 3.3, .2, .05, 2.4], [13.1, -2.6, -.4, -.09, 2], [26.4, 3.6, 1.9, .1, 1.5]]) b.add(block(-long / 2, long / 2, -.05, .05, -.17, .17, { size: 1 }), mat.plank, { at: pose(x, SEA + .04, z, turn, 1, 0, tilt), tint: '#cdb7a6', small: true, light: 'shade' });
 
@@ -513,7 +514,7 @@ export function createBridge(kit) {
     /* the bed: two steps of sleepers under the four in the middle, and a sill of cut stone under all of it */
     b.add(block(-x1 - .1, x1 + .1, 0, .04, -half - .1, half + .1, { size: 2, skip: 'y' }), mat.cut, { ...there, tint: '#f6e6da' });
     for (const [k, n] of [[1, 2], [2, 1]]) b.add(block(-w * n, w * n, rise * (k - 1) + .02, rise * k, -half + .02, half - .02, { size: 1.5, skip: 'y' }), mat.plank, { ...there, tint: '#f3dcc6', line: true });
-    put([P(bar(-e - .1, -e + .1, 0, 3.1, zl - .22, zl - .02, 'y'), WOOD[1]), P(bar(e - .1, e + .1, 0, 3.1, zl - .22, zl - .02, 'y'), WOOD[1]), P(bar(-e - .35, e + .35, 3.02, 3.22, zl - .16, zl + .06), WOOD[0]), P(strut([-e, 2.2, zl - .12], [-e + .85, 3.05, zl - .12], .1), WOOD[0], false), P(strut([e, 2.2, zl - .12], [e - .85, 3.05, zl - .12], .1), WOOD[0], false)], LAID.x, 0, LAID.z, turn);
+    thinly([P(bar(-e - .1, -e + .1, 0, 3.1, zl - .22, zl - .02, 'y'), WOOD[1]), P(bar(e - .1, e + .1, 0, 3.1, zl - .22, zl - .02, 'y'), WOOD[1]), P(bar(-e - .35, e + .35, 3.02, 3.22, zl - .16, zl + .06), WOOD[0]), P(strut([-e, 2.2, zl - .12], [-e + .85, 3.05, zl - .12], .1), WOOD[0], false), P(strut([e, 2.2, zl - .12], [e - .85, 3.05, zl - .12], .1), WOOD[0], false)], LAID.x, 0, LAID.z, turn);
     for (const s of [-1, 1]) { const p = ground3(s * e, zl - .12); solids.push(circle(p.x, p.z, .15, 0, 3, kit.hide)); shade.round(p.x, p.z, .14, 0, 3); } { const p = ground3(-e, zl), c = ground3(e, zl); shade.beam([p.x, 3.1, p.z], [c.x, 3.1, c.z], .22); }
     slab3(0, 0, x1 * 2 + .1, half * 2 + .1, 0, .7, { cam: false }); dark(0, 0, .95, .6); dark(1.6, 0, .8, .4); dark(-1.6, 0, .8, .4);
     const marks = []; for (const letter of ['a', 'b']) { const [hx, hz, s] = HEAPS[letter]; for (const at of LIE) { const m = inHeap(letter, at); b.add(SMALL[letter].cut.s, mat.block, { at: m, tint: STONE[letter], line: true }); for (const p of SMALL[letter].marks) marks.push({ ...p, s: placed(p.s, m) }); } slab3(hx + s * .6, hz + .6, 2.3, 2.3, 0, 1.1); dark(hx + s * .6, hz + .6, 1.1, 1); }
