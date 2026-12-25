@@ -75,9 +75,9 @@ test('2(α): every wrong piece is wrong, and for the reason that is said', () =>
   assert.equal(right(g.split), 'a^ib^i b^kc^k');
   const lost = forms((i, k) => row('a', i) + row('b', i) + row('c', k)), tied = forms(i => row('a', i) + row('b', 2 * i) + row('c', i));
   assert.match(wrong(g.split, 'a^ib^i c^k'), /i = 1 και k = 1 .*\babc\b.*δύο b/); assert.ok(lost.has('abc') && !sum('abc') && sum('abbc'));
-  assert.match(wrong(g.split, 'a^ib^{2i}c^i'), /πάντα ίσα.*Η ab ανήκει/); assert.ok(sum('ab') && !tied.has('ab')); for (const w of tied) assert.equal(of(w, 'a'), of(w, 'c'));
+  assert.match(wrong(g.split, 'a^ib^{2i}c^i'), /πάντα όσα και τα c.*Η ab ανήκει/); assert.ok(sum('ab') && !tied.has('ab')); for (const w of tied) assert.equal(of(w, 'a'), of(w, 'c'));
   /* the rules */
-  wrong(g.S, 'aSb'); assert.ok(isEmpty(grammar({ S: 'aSb' })) && !words(from('S', grammar({ S: 'aSb' })), 9).length);
+  assert.match(wrong(g.S, 'aSb'), /b στο τέλος.*είναι τα c/); assert.ok(sum('abbc') && sum('bc')); assert.ok(isEmpty(grammar({ S: 'aSb' })) && !words(from('S', grammar({ S: 'aSb' })), 9).length);
   wrong(g.X, 'aX'); const less = grammar({ X: 'aX' }); assert.ok(accepts(less, 'a') && !sum('a'));
   assert.match(wrong(g.X, 'abX'), /\babab\b/); const beside = grammar({ X: 'abX' }); assert.ok(accepts(beside, 'abab') && /ba/.test('abab') && !sum('abab'));
   wrong(g.Y, 'cYb'); const turned = grammar({ Y: 'cYb' }); assert.ok(accepts(turned, 'cb') && !sum('cb')); for (const w of words(from('Y', turned), 8)) assert.match(w, /^c*b*$/);
