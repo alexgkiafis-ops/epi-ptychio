@@ -13,7 +13,7 @@
                                                      null: here is nothing to do at this moment, and the goal of before stays
      talk: { lena() { … }, granny() { … } }          what somebody says when he is spoken to while this station has its turn. false: nothing of his own, and he says what he always says (says() below).
                                                      Whoever still has a paper for him (WAITS of play.js) is asked by the station that the paper belongs to, whoever's turn it is by then
-     people() → { granny: P.granny.wire, lena: … }   where they are to be now (a point, with way: the corners before it, if they are not to go straight), while this station has its turn. They go there on their own feet. Grandma: beside him ('beside', as if she were not named) until he is
+     people() → { granny: P.granny.wire, lena: … }   where they are to be now (a point, with way: the corners before it, if they are not to go straight, and run: true if she is to run), while this station has its turn. They go there on their own feet. Grandma: beside him ('beside', as if she were not named) until he is
                                                      near that place, and then there. null: he has gone. Whoever is not named is where the frame has him (homes() below)
      view() → a machine | a picture | null           the picture while he is at work: something that was laid (its own .frame), { from, at, across } or a function of the width and height of the screen, always the
                                                      same object for the same picture. ctx.on(machine) says whether he is on it
@@ -324,7 +324,7 @@ export function createPlace(game) {
     if (!bench.on && !bench.leaves && !away && !(talking && speaker === 'granny' && !now)) {
       const p = to.granny, there = p !== 'beside' && p && near(h, p, post === p ? 16 : 11) ? p : 'beside';
       if (now) { post = there; walks.halt(granny); stands(); if (there !== 'beside' || !seamless || !walks.meet(granny)) { const q = there === 'beside' ? beside() : there; granny.place(q.x, q.z, q.yaw ?? h.yaw, q.y); } if (there === 'beside') walks.beside(granny); }
-      else if (there !== post) { post = there; if (there === 'beside') walks.beside(granny); else walks.send(granny, there, { way: there.way }); }
+      else if (there !== post) { post = there; if (there === 'beside') walks.beside(granny); else walks.send(granny, there, { way: there.way, run: there.run }); }
     }
     for (const who of ['lena', 'marina', 'tasos']) {
       const a = WHO[who], p = to[who];

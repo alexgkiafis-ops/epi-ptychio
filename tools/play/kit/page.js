@@ -1,6 +1,7 @@
 /* Runs inside the page, beside the game: lets its time go by, finds the way, and writes down what a player sees and hears.
    It only looks on and steps the loop. Keys, mouse and fingers come from outside (hands.mjs), as real ones.
    Angles leave this file in degrees: 0 looks south, 90 east, 180 north, 270 west. */
+import { gather } from '/src/engine/sight.js';
 import { away, gap, leads } from './path.js';
 
 const DT = 1 / 60, DEG = 180 / Math.PI, round = (v, n = 2) => +(+v).toFixed(n);
@@ -89,12 +90,26 @@ export function watch(game, { slow = false } = {}) {
     for (const end = real.now() + limit * 1000; game.mode === 'travel';) { if (real.now() > end) throw new Error(`The way to another place did not open in ${limit} s`); await frame(); }
     await pass(.35);
   }
-  /** A picture on the screen, as the player would see it now. What it cost comes back. */
+  /** How many colours the picture has, looked at through a sieve. What a player sees has hundreds of them. With the lens inside a wall there are two or three. */
+  const sieve = Object.assign(document.createElement('canvas'), { width: 128, height: 72 }).getContext('2d', { willReadFrequently: true });
+  function colours() {
+    sieve.imageSmoothingEnabled = false; sieve.drawImage(stage, 0, 0, 128, 72); const { data } = sieve.getImageData(0, 0, 128, 72), all = new Set();
+    for (let i = 0; i < data.length; i += 4) all.add(data[i] >> 3 << 10 | data[i + 1] >> 3 << 5 | data[i + 2] >> 3);
+    return all.size;
+  }
+  /** A picture on the screen, as the player would see it now. What it cost comes back, and how many colours it has (null in real time). */
   async function paint() {
-    if (!slow) { renderer.render = picture; game.view.draw(game.place.scene); renderer.render = blind; }
+    let many = null;
+    if (!slow) { renderer.render = picture; game.view.draw(game.place.scene); many = colours(); renderer.render = blind; }
     await nextPicture(); await nextPicture();
     const { calls, triangles } = renderer.info.render;
-    return { calls, triangles };
+    return { calls, triangles, colours: many };
+  }
+  /** Of these points [x, y, z] of the world: how many are behind something as the lens stands now? People do not count: they come and go. */
+  function hidden(points) {
+    const { x, y, z } = game.view.camera.position, people = []; game.place.scene.traverse(o => { if (o.isSkinnedMesh) people.push(o); });
+    const [first] = points, blocks = gather(game.place.scene, { x, y, z }, { x: first[0], y: first[1], z: first[2] }, people);
+    return points.filter(p => blocks(x, y, z, ...p, .35)).length;
   }
 
   /* ---------- The way ---------- */
@@ -109,7 +124,7 @@ export function watch(game, { slow = false } = {}) {
     return { s, at: area(s), away: gap(area(s), me().x, me().z), on: on(s) };
   });
   const spot = id => { const all = spots(); return all.find(p => p.s.id === id && p.on) ?? all.find(p => p.s.id === id); };
-  /** goal: { x, z, y?, near } or the name of a spot, and then near is the part of its reach. bad: circles that did not work. */
+  /** goal: { x, z, y? }, and near is how near will do where nobody can stand right there. Or the name of a spot, and then near is the part of its reach. bad: circles that did not work. */
   function plan(goal, near, bad = []) {
     const { place } = game;
     if (typeof goal === 'string') {
@@ -118,8 +133,11 @@ export function watch(game, { slow = false } = {}) {
       if (!p.on) return { off: true, why: `the spot «${goal}» is not there now: its when() says no` };
       if (!Number.isFinite(p.at.x0 + p.at.z0)) return { why: `the spot «${goal}» has no x and z (docs/engine.md), so nobody can ever stand at it` };
       goal = { ...p.at, near: near * (p.s.reach ?? 1.6), ...(p.s.y === undefined ? {} : { y: p.s.y }) };
-    }
-    return { ...away(place.world, pick(me()), goal, place.exit, bad), out: leads(goal, place.exit), solids: undefined };
+    } else goal = { ...goal, enough: near };
+    let way = away(place.world, pick(me()), goal, place.exit, bad);
+    /* Somebody stands right there, or in the only way: he walks against them, and they step aside (src/people/actor.js). */
+    if (way.solids?.some(s => s.tag === 'actor')) way = away({ ...place.world, solids: place.world.solids.filter(s => s.tag !== 'actor'), grid: null }, pick(me()), goal, place.exit, bad);
+    return { ...way, out: leads(goal, place.exit), solids: undefined };
   }
   /** What the body leans on. */
   const leaning = () => [...new Set((me().touching ?? []).map(t => t.solid.id ?? t.solid.tag ?? 'something without a tag'))];
@@ -136,7 +154,7 @@ export function watch(game, { slow = false } = {}) {
       const up = y === undefined || Math.abs(b.y - y) < .05;
       if (last ? d < v * v / 90 + (slow ? v * .05 : .02) || left < -.05 : up ? d < .12 || left < .02 : left < -.12) return how = 'there';
       if (Math.abs(dx * lz - dz * lx) / l > .12) return how = 'turn';
-      if (d < best - .001) { best = d; still = 0; } else if (++still > (slow ? 15 : 24)) return how = 'stuck';
+      if (d < best - .001) { best = d; still = 0; } else if (++still > (slow ? 15 : 24) * (leaning().includes('actor') ? 5 : 1)) return how = 'stuck';   /* whoever is walked against needs a moment to step aside */
     });
     return { how, leaning: leaning() };
   }
@@ -272,7 +290,7 @@ export function watch(game, { slow = false } = {}) {
 
   if (!slow) { game.held = true; clock.hold(); renderer.render = blind; }
   return {
-    pass, next, land, down, arrive, paint, plan, walk, warp, centre, towards, above, look, words, find, keyed, stick, open, talkable,
+    pass, next, land, down, arrive, paint, hidden, plan, walk, warp, centre, towards, above, look, words, find, keyed, stick, open, talkable,
     /** From now on `taken` tells of what the place does with the pigeon. */
     mark: () => { taken = null; },
     leaning, used: () => { const id = used; used = null; return id; },

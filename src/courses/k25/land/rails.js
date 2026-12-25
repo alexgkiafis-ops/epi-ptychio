@@ -22,7 +22,7 @@
      Seen       rails.show(yes)   rails.train('ab')   these wagons stand there at once
                 rails.hint({ path } | { disc: path } | null)  it blinks
      Where      rails.where({ path } | { start: true } | { end: true } | { disc: path } | { train: true })  → { x, y, z } or null       rails.inside(x, z, m)      rails.box  { x0, x1, z0, z1 }
-                rails.view(w, h)  the picture for game.frame(): all of it, with the train and its sign, on a screen of that shape
+                rails.view(w, h, tilt)  the picture for game.frame(): all of it, with the train and its sign, on a screen of that shape. tilt: how steeply it looks down, in radians, if not as usual
      wagon(game, 'b')   one small wagon alone, with its letter, for whoever needs one: a Group on y 0 that looks along x
      How much room it takes, before it is built: room(tree) of track.js → { long, up, down } in metres from the axis: ba 7.2, .7, .7 · a ∪ b 8.5, 1.7, 1.7 · a* 7.7, .7, 3.9 · (ba)* 9.9, .7, 3.9 ·
      b*a* 12.6, .7, 3.9. The train wants 2.3 more behind it, and its sign 1.1 more behind that. The > wants 1.1 on the left, the buffer 1.1 on the right */
@@ -375,7 +375,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     show(yes) { seen = !!yes; return me; }, hint(o) { hinted = o ?? null; return me; },
     train(word) { empty(); for (const l of word) couple(l, true); return me; },
     /* where */
-    where, inside, view: (w, h) => { const b = net.box, s = size(), back = post ? [row - SIGN.back, 2] : [row, 1.2 * s]; return picture(net, [[b.x0, ...back], [b.x1 + .2, ...back], [b.x0, b.y1 + .2, 0], [b.x1 + .2, b.y1 + .2, 0]], { w, h, y }); }
+    where, inside, view: (w, h, tilt) => { const b = net.box, s = size(), back = post ? [row - SIGN.back, 2] : [row, 1.2 * s]; return picture(net, [[b.x0, ...back], [b.x1 + .2, ...back], [b.x0, b.y1 + .2, 0], [b.x1 + .2, b.y1 + .2, 0]], { w, h, y, tilt }); }
   };
   relay(true);
   return me;
