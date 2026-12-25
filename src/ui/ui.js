@@ -235,10 +235,12 @@ export function createUI(root, on) {
   const goal = createGoal($('.goal'), $('.aim'), { live: news, sound: n => on.sound(n), pad, covered: (...b) => covered(...b), room: () => root.hasAttribute('data-exam') ? 'exam' : talked() || asker.asking ? 'talk' : shownPanel ? 'panel' : over ? 'machine' : true });
   /* Every box that lies on the picture now. Where one of them is, no arrow is drawn. Read from the page a few times a second, as they come and go: some move for a moment. */
   let boxes = [], mouth = null, slip = null, since0 = -1e9;
+  /** What is drawn of a panel: its rows are frames that nobody sees, and larger than what lies in them (pieces.js, row). */
+  const pieces = el => !el ? [] : el.classList?.contains('pieces') ? [...el.children].flatMap(pieces) : [el];
   /** Is a box there? The mark of who talks is one for the arrow of the goal, so that the two never lie on each other over the same head, but not for itself. 'slip': nothing but the slips, on which the arrow of the goal may stand (goal.js). */
   const covered = (l, t, r, b, own = false) => {
     const now = performance.now();
-    if (now - since0 > 120) { since0 = now; boxes = [row, room.open && card, shownPanel, speech.saying && talk, asker.asking && $('.ask'), thumb, leap, $('.halt'), $('.log'), $('.tomekey'), sign, prompt.classList.contains('on') && prompt, hand.firstChild, skip.classList.contains('on') && skip].filter(Boolean).map(e => e.getBoundingClientRect()).filter(o => o.width && o.height); slip = $('.toasts').getBoundingClientRect(); mouth = voice.mark ? $('.voice i').getBoundingClientRect() : null; }
+    if (now - since0 > 120) { since0 = now; boxes = [row, room.open && card, ...pieces(shownPanel), speech.saying && talk, asker.asking && $('.ask'), thumb, leap, $('.halt'), $('.log'), $('.tomekey'), sign, prompt.classList.contains('on') && prompt, hand.firstChild, skip.classList.contains('on') && skip].filter(Boolean).map(e => e.getBoundingClientRect()).filter(o => o.width && o.height); slip = $('.toasts').getBoundingClientRect(); mouth = voice.mark ? $('.voice i').getBoundingClientRect() : null; }
     const on = o => l < o.right && r > o.left && t < o.bottom && b > o.top;
     return boxes.some(on) || !own && !!mouth && on(mouth) || slip.height > 0 && on(slip) && 'slip';
   };
