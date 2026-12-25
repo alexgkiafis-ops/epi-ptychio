@@ -24,6 +24,7 @@ import basicCss from './basic.css?inline';
 import bookCss from './book.css?inline';
 import front from './frontispiece.svg?raw';
 import heldCss from './held.css?inline';
+import { detail } from '../engine/pace.js';
 import { maths } from '../ui/maths.js';
 import { keep, parse } from './keep.js';
 import { bind, fragment, lift } from './leaves.js';
@@ -178,7 +179,7 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
     markState();
     if (!quiet && from !== target) {
       sound('page');
-      if (!calm.matches) turnLeaf(prior, nodes, old, target > from, size);
+      if (!calm.matches && detail.step !== 'low') turnLeaf(prior, nodes, old, target > from, size);
     }
     for (const el of nodes) { const text = el.querySelector('.text'); if (text) live.push(enliven(text, book.pieces ?? {}, { id: c.id, keep, sound, whole: true })); }
     await Promise.all(live.map(l => l.ready));
@@ -208,6 +209,7 @@ export function hold({ at = '', start = '', left = '', sound = () => {}, shut = 
     /* The menu and the notebook count sections (ingame.js): one is read when all its pages are. */
     for (const s of own(n)) if (c.sections.some(x => x.id === s) && of(c, s).every(wasRead)) keep.seen(c.id, s);
   }
+  /** Not for whoever wants nothing to move, nor on a computer where the game has gone down to its plainest picture: it would show two or three pictures of it. */
   function turnLeaf(prior, nodes, old, forward, size) {
     if (size === 2 && prior.length === 2) {
       /* Keep the previous spread underneath until the leaf crosses the gutter. */

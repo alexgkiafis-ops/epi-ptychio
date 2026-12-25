@@ -1,5 +1,5 @@
 /* Brings the pieces of a chapter to life. On a page that scrolls each one comes shortly before it is seen: a phone does not build forty questions at once. In the open book of
-   the game all of them come at once (whole), because a piece that comes alive later is not as high as it was printed, and every page after it would change under the reader.
+   the game all of them come at once (whole): there are few on two pages, and the pages are shown when they are finished.
    Whatever does not come (no network) stays as it was printed, and that can be read.
      enliven(article, pieces, { id, keep, sound, whole }) → { key(e) → did a piece take it, remove(), ready }      ready: a promise, kept when all of them are there (whole) */
 import { langNamed } from './named.js';

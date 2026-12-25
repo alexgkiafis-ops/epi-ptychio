@@ -1,5 +1,5 @@
 /* The book of the course: one sheet of whitewashed paper that is read for hours. On its own address it is the whole page (<body class="vivlio">), in the
-   game it is a page of the open book that the pigeon holds (.vivlio.in-game, src/ui/folio.js), and on A4 it is a textbook with a wide outer margin.
+   game its pieces lie on the leaves of the open book that the pigeon holds (.vivlio.text, held.css), and on A4 it is a textbook with a wide outer margin.
    The HTML is that of src/book/render.js, figure.js and shell.js. What works on it (src/book/live) and what only a machine needs is in basic.css, which
    is read after this. The rules that keep it good:
 
@@ -69,7 +69,7 @@
   color-scheme:dark
 }
 @media (prefers-color-scheme:dark){
-  :root:not([data-theme=light]) .vivlio:not([data-theme=light]):not(.in-game){
+  :root:not([data-theme=light]) .vivlio:not([data-theme=light]){
     --paper:#1c150d; --paper-2:#271d12; --paper-3:#35281a;
     --ink:#ece2ca; --soft:#b9ab8d; --line:#4b3d29; --rule:#978563;
     --cloth:#f39079; --cloth-fill:#a5271c; --on-cloth:#fff2cf;
@@ -705,60 +705,12 @@
   .vivlio .sections::-webkit-scrollbar{display:none}
 }
 
-/* ---------- In the game: on the pages of the open book that the pigeon holds (src/ui/folio.js, held.js) ---------- */
-/* The sheet is one page of that book: as wide and as high as the page, with the paper of the exam sheets under it. The text flows on to the right, page after page, so nothing
-   here has a head that stays, a bar under the thumb or a margin beside it. Slips of whiter paper lie on the yellowed page, as on the sheets of the exam. */
-.vivlio.in-game{--size:var(--f-size);--pad:0em;--head:0em;--measure:none;background:none;line-height:1.5}
-.folio:not([data-theme=dark]) .vivlio.in-game{--paper:#f0e3bd;--paper-2:#fff8e2;--paper-3:#e3d3a6;--soft:#5a4d3c;--line:#cbb98e;--rule:#84744f;--sun-soft:#ffe28f;--yes-soft:#dbe6c0;--no-soft:#f3d3c0}
-.vivlio.in-game :is(.chapter,.contents){max-width:none;margin:0;padding:0;overflow:visible}
-.vivlio.in-game .chapter::after{content:none}
-.vivlio.in-game :is(h2,h3,section,figure,aside,[id]){scroll-margin:0}
-/* Nothing is torn between two pages where it fits on one, and no name stands alone at the foot of a page. What is higher than a page is cut between two of its pieces. */
-.vivlio.in-game :is(h1,h2,h3,h4,.label,.ask,summary,.problem>header,dt){break-after:avoid;break-inside:avoid}
-.vivlio.in-game :is(.def,.try,.problem,.mistake,.paper,.game,.example,.counter,.draw,.corrector,.point,.table,table,tr,li,.tape,.grammar,.snaps,.formula,.class,.flow,.words,.stage,.margin,.mine,figure,.options,.option,.answer,.send,.result,.keys,.head,.cover,.resume,.legend,.glossary>div,.signs-of>div,svg){break-inside:avoid}
-.vivlio.in-game :is(p,li){orphans:2;widows:2}
-.vivlio.in-game .contents .part{break-before:column;margin-top:0}
-.vivlio.in-game .contents .part>h2{margin-bottom:.1em}
-/* What cannot be cut and is higher than a page is rolled inside its own page, and a red line at its lower edge says that there is more below (.more: held.js). */
-.vivlio.in-game :is(.table,.stage){max-height:100cqh;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--rule) transparent}
-.vivlio.in-game :is(.table,.stage).more{box-shadow:inset 0 -.36em 0 var(--cloth)}
-.vivlio.in-game svg.machine,.vivlio.in-game .dw{max-height:min(100cqh - 6em,24em)}
-/* Less air than on a sheet that scrolls: a page holds twenty lines. */
-.vivlio.in-game h2{margin:1.7em 0 .55em;font-size:1.36em}
-.vivlio.in-game h3{margin:1.4em 0 .45em;font-size:1.1em}
-.vivlio.in-game .head{padding:.5em 0 1.1em;margin-bottom:1.1em}
-.vivlio.in-game .head .part{margin-bottom:.8em}
-.vivlio.in-game .head .lead{font-size:1.04em}
-.vivlio.in-game .sections{margin-bottom:0}
-.vivlio.in-game .cover{margin-top:.2em;padding:1.1em 1em 1.2em 1.7em}
-.vivlio.in-game .cover::before{width:3.2em;height:3.2em}
-.vivlio.in-game .contents .whole{margin-top:1.4em}
-.vivlio.in-game :is(.try,.game,.def .exam,.solved>.ask){box-shadow:.12em .12em 0 rgba(28,18,8,.28)}
-.vivlio.in-game[data-theme=dark] :is(.try,.game,.def .exam,.solved>.ask),.folio[data-theme=dark] .vivlio.in-game :is(.try,.game,.def .exam,.solved>.ask){box-shadow:none}
-/* A box keeps its own edge on a narrow page: the sheet that scrolls lets it reach the edge of the phone. */
-.vivlio.in-game .try{margin-inline:0;padding:.75em .85em .9em}
-/* A machine that runs, with its drawing, its table and its keys: all of it on one page wherever that can be. */
-.vivlio.in-game .draw{margin:1.3em 0}
-.vivlio.in-game .stage{gap:.6em 1.6em;padding-bottom:.3em}
-.vivlio.in-game .run{gap:.5em;padding-top:.7em}
-.vivlio.in-game .run .tape{margin-bottom:.3em}
-.vivlio.in-game .run .keys{gap:.4em;flex-wrap:nowrap}
-.vivlio.in-game .run .keys :is(button,#_){--b-min:2.5em;--b-pad:.3em .6em .4em}
-.vivlio.in-game .said{min-height:2.9em;line-height:1.4}
-.vivlio.in-game .moves :is(th,td){padding-block:.3em}
-/* Looking for a word: a slip over the page. */
-.vivlio.in-game .search{position:absolute;left:-.6em;right:-.6em;top:-.3em;z-index:6;max-height:calc(100% + .3em);padding:.7em .8em .8em;background:var(--paper-2);border:.12em solid var(--ink);box-shadow:.25em .3em 0 rgba(28,18,8,.4)}
-.vivlio.in-game .wait{padding:1em 0}
-
 /* ---------- On paper: A4 ---------- */
 .vivlio .print-only,.vivlio .solutions{display:none}
-/* From the game the printer gets a plain sheet that lies beside everything else, and nothing but that (held.js). */
-.vivlio-in.for-paper{display:none}
-@media print{body:has(>.vivlio-in.for-paper)>:not(.for-paper){display:none!important}.vivlio-in.for-paper{display:block}html:has(.vivlio-in.for-paper){color-scheme:light!important}}   /* light: the game is dark, and so would the margins of the paper be */
 @page{size:A4;margin:17mm 16mm 19mm 18mm}
 @media print{
   html,body{background:#fff!important;height:auto!important;overflow:visible!important}
-  .vivlio,.vivlio[data-theme],[data-theme] .vivlio,:root:not([data-theme=light]) .vivlio:not([data-theme=light]):not(.in-game){
+  .vivlio,.vivlio[data-theme],[data-theme] .vivlio,:root:not([data-theme=light]) .vivlio:not([data-theme=light]){
     --size:10.4pt;--pad:0em;--head:0em;--measure:34em;--margin:12em;--gap:1.6em;
     --paper:#fff;--paper-2:#f6f1e3;--paper-3:#e9e0c8;--ink:#000;--soft:#4a4338;--line:#bdb39a;--rule:#7a705c;
     --cloth:#8f1f16;--cloth-fill:#a3241a;--door:#16367a;--sea:#1f4a41;--yes:#155228;--no:#8f1f16;--yes-soft:#eef4e8;--no-soft:#f9ece6;
