@@ -1,39 +1,313 @@
 /* The cable car (docs/script-mountain.md, «Το τελεφερίκ»). What hangs on the rope is a word: b a weight, a a cabin. What he hangs comes in at place 1 and pushes the others one place on, and at place 3, down here,
-   stands the ladder. Two machines read it and two lamps say what they found: ΙΣΟΡΡΟΠΕΙ has a stack and works, ΣΚΑΛΑ is dark. Three stations of the way as the header of index.js has them. They share the rope and
-   the two drawings, so there is one deck(ctx) for all three, made by whichever comes first (ctx.things.cargo is there already then).
+   stands the ladder. Two machines read it and two lamps say what they found: ΙΣΟΡΡΟΠΕΙ has a stack and works, ΣΚΑΛΑ lies under the dust. Three stations of the way as the header of index.js has them: they share the
+   rope and the two drawings (rig). What there is to know without a picture is cable-text.js and check.js, the place is deck.js.
 
-   the rope        E at P.shelfB hangs a weight, at P.shelfA a cabin (room.rope.hang('b')), at P.unhook the last one goes back (room.rope.off()). Both from one place, P.stand, and 8 at most (false: it is full). The word is
-                   room.rope.row, at once, its last letter hangs at place 1. After each: keepText(mem, 'row', row), keep(). These spots are there from mem.mitsos on, but not while the board of the ladder has its turn,
-                   and not with mem.both. view, while he hangs: room.rope.frame, the lamps, the rope, the row, the three places and both drawings in one picture
-   the machines    C = lay(createStacker(game, settle(CARGO, room.floors.cargo), { y, pile, … }), 'cargo'): C.feed(letter), C.unfeed(), C.put(word). D = lay(createMany(game, settle(LADDER, room.floors.stairs), …), 'stairs'):
-                   D.lamps([…]), the circles where the word has led its lanterns. D lies under the dust and is still until mem.lamp. In the same frame the lamps: lamps(row, mem.lamp) of play.js → room.lamp(name, on)
-   what he sees    When nothing has been hung for about two seconds: Μήτσος says lines.ROPE.sees[rope(row, mem.lamp).row] of check.js. Not the same one twice in a row, and never while something is on its way.
-                   'ready' and 'both' come at once, and are what the station waits for. talk.mitsos(), asked again: the row of what hangs there, and if nothing does T.again, or T.wait once he has said T.why
+   How it goes, all of it from mem
+     rope   Μήτσος says what hangs there (mem.mitsos 1). He hangs what he likes (mem.row), and whenever he stands still for a moment Μήτσος says what he sees. It balances, and nobody can get in (mem.even).
+            Then a cabin stands at the ladder, it balances, and still one lamp is dark (mem.mitsos 2)
+     rule   at the board beside the dusty drawing he writes which words have a cabin at the ladder (mem.stairs). Is it wrong, the drawing coughs, and the board shows the shortest word it is wrong on, as what would
+            hang on the rope then. Is it right, the dust flies away, and Μήτσος takes everything down (mem.lamp)
+     both   he hangs again, both machines read every letter, and when both lamps burn the door of the cabin opens (mem.both). The paper of Ελευθερία holds nobody
+   What is told is told because of what hangs there and what mem says, not because of what has just been pressed: so whoever leaves in the middle of a sentence hears it again. */
+import { createMany } from '../land/many.js';
+import { createStacker } from '../land/stacker.js';
+import { SIGNS, HEAVY, add, back, due, fits, lanterns, may, next, signs, sketch } from './cable-text.js';
+import { rope as sees, stairs } from './check.js';
+import { MOST } from './deck.js';
+import { JUN26_2B } from './papers.js';
+import { CARGO, GOAL, LADDER, keepText, lamps, settle } from './play.js';
 
-   createRope      T = lines.ROPE. He hangs first, and is told afterwards what is missing
-     mitsos=1      talk.mitsos(), or he comes within 4 m of him: T.hello, with its last line the lamp and the drawing with the stack → did('mitsos', 1). Until then nothing can be hung
-     even          the first time it balances, something hangs there, and no cabin stands at the ladder ('short', 'weightAtLadder'): did('even'). The goal changes
-     mitsos=2      'ready': a cabin stands at the ladder, it balances, and still one lamp is dark. T.sees.ready and then T.why; with its second line one sees the dusty drawing and the board beside it → did('mitsos', 2)
-     help          grandma T.help[0] when he has balanced twice without a cabin at the ladder, T.help[1] the next time
-     goal          GOAL.rope(mem, { far, mark }): far: he is not up there yet · mark: the shelf that is next     people   granny: P.granny.deck. mitsos: P.mitsos is the frame's
+const N = Math.PI, ANY = SIGNS[2], lies = (w, h) => w > h && h < 480;   /* a phone on its side */
 
-   createRule      T = lines.RULE. Which words have a cabin at the ladder, with the signs of the telegraph
-     hello         at P.rule, before the first sign: T.hello, with its second line the places 1, 2, 3 under the rope
-     writing       E at P.rule «Γράψε»: on room.rule he writes a, b, (a ∪ b), * with buttons and with keys, as at the telegraph (plain/wire.js, plain/wire-text.js). T.signs stands under the last two buttons. After every sign
-                   keepText(mem, 'stairs', text), keep(). The last button hands it to stairs(text) of check.js → { ok, row, word }
-     wrong         the word it goes wrong on is written under what he wrote. Μήτσος T.wrong[row]. n = ctx.wrong('ladder'): the second time grandma after him T.help.second, from the third on T.help.third
-     lamp          right: act(): the dust goes from the drawing, it comes to life. T.done (a list with who says it): with its first line Μήτσος takes down what hangs there, room.rope.off() until it is
-                   empty, and grandma's have both drawings in the picture. Written at once: keepText(mem, 'row', ''), did('lamp')
-     goal          GOAL.rule(mem, { there }): there: he stands at the board, or writes     people   granny: P.granny.rule     view   the board while he writes
+/* ================ The rope and the two drawings ================ */
+const rigs = new WeakMap();
+/** What the three stations have in common: made by whichever comes first. */
+function rig(ctx) {
+  if (rigs.has(ctx)) return rigs.get(ctx);
+  const { game, mem, room, P, WHO, hero: h, lines: L, keep, did, tell, lay, near, busy, talking } = ctx, { rope, floors } = room, T = L.ROPE;
+  const C = lay(createStacker(game, settle(CARGO, floors.cargo), { y: floors.cargo.y, pile: floors.cargo.pile }), 'cargo'), D = lay(createMany(game, settle(LADDER, floors.stairs), { y: floors.stairs.y, silent: true }), 'stairs');
 
-   createBoth      T = lines.BOTH. The same rope, and both machines read it
-     both          'both': lines.ROPE.sees.both, act() with both drawings and both lamps in the picture, room.rope.door(true) → did('both'), T.done
-     help          T.help, when he has balanced twice without a cabin at the ladder
-     the paper     talk.eleftheria(): before mem.both false (she says what the frame has for her). After it: ctx.exam('eleftheria', JUN26_2B, { give: T.paper, after: T.written, award: 'june-2b', seat: 'free', skills: ['exam-closure-answer', 'cf-meets-regular'] }). Whoever
-                   gets into the cabin without it goes on (the frame), and it stays with her
-     goal          GOAL.both(mem, { mark })       people   granny: P.granny.deck. eleftheria: on her bench, the frame has it
-   Getting in before the door is open is the frame's as well (BARRIERS 'cabin.…'), and so is the ride (`leave` in index.js).
-   Played by tools/play/mountain/cable.mjs (what that has to export stands at the head of tools/play/mountain.mjs). */
-export function createRope() { return null; }
-export function createRule() { return null; }
-export function createBoth() { return null; }
+  /* ---------- Pictures ---------- */
+  /* All of them look north, so that the word is read from left to right on the rope as on the drawings, and place 3 is over the ladder. */
+  const x3 = rope.at(3).x, y = floors.cargo.y, middle = (floors.stairs.discs[0][0] + P.stand.x) / 2;
+  const V = {
+    /* the lamps, the rope, the three places and both drawings */
+    all: (w, h) => w < h ? { from: { x: middle, y: y + 19, z: 24 }, at: { x: middle, y: y + 1, z: 5 }, across: 20 } : lies(w, h) ? { from: { x: middle, y: y + 11, z: 24 }, at: { x: middle, y: y + 1.4, z: 5 }, across: 20 } : rope.frame,
+    /* the three places under the rope, with the ladder at the third */
+    places: (w, h) => ({ from: { x: x3 + 2.6, y: y + 5.4, z: 12.5 }, at: { x: x3 + 2.6, y: y + (lies(w, h) ? .4 : 1.4), z: 1 }, across: 8.4 }),
+    /* the dusty drawing, and the board beside it */
+    dust: (w, h) => ({ from: { x: floors.stairs.x, y: y + 9, z: floors.stairs.z + 11 }, at: { x: floors.stairs.x, y: y + (lies(w, h) ? -.8 : .2), z: floors.stairs.z + .6 }, across: 16 }),
+    /* the two shelves with their letters */
+    shelves: (w, h) => ({ from: { x: P.stand.x, y: y + 4.6, z: P.stand.z + 6 }, at: { x: P.stand.x, y: y + (lies(w, h) ? .2 : 1), z: P.stand.z - 2 }, across: 11 }),
+    mitsos: { from: { x: P.mitsos.x - 2.6, y: y + 2.3, z: P.mitsos.z + 4.4 }, at: { x: P.mitsos.x, y: y + 1, z: P.mitsos.z }, across: 4 }
+  };
+
+  /* ---------- What he hangs, and what the machines read ---------- */
+  let visit = {}, read = '', moving = 0, rolls = null;   /* visit: another one each time he comes in, and what was still on its way before counts for nothing. read: the word that both machines have read. moving: so much is on its way. rolls: the lanterns of the ladder */
+  let quiet = 0, asks = null, last = null, evens = 0, tells = false;   /* quiet: seconds in which nothing has happened. asks: Μήτσος has not said yet what he sees: true, or 'now'. evens: so often it has balanced, and nobody could get in */
+  const now = () => sees(rope.row, !!mem.lamp), works = () => mem.mitsos === 1 || !!mem.lamp && !mem.both;   /* works: he may hang something */
+  /** The lanterns of the ladder go along the arrows of the last letter: what is before it is there at once. */
+  function lights(back) {
+    const word = read, mine = rolls = {}; let n = 0;
+    if (!mem.lamp) return;
+    D.shine(null); if (back || !word) return void D.lamps(lanterns(word));
+    D.hurry(); return D.run(word, { fast: () => rolls !== mine || n !== word.length - 1, each() { n++; } }).then(r => { if (rolls !== mine) return; if (r.yes) D.shine(r.way); else D.lamps(r.lights); });
+  }
+  const shine = () => { for (const [name, yes] of Object.entries(lamps(read, mem.lamp))) if (shown[name] !== yes) { shown[name] = yes; room.lamp(name, yes); } }, shown = {};
+  /** As soon as it hangs there both machines read it, and then the lamps say what they found. */
+  async function reads(letter) {
+    const mine = visit; read = letter ? read + letter : read.slice(0, -1);
+    const word = read, rolled = lights(!letter); await Promise.all([letter ? C.feed(letter) : C.unfeed(), rolled]);
+    if (word !== read || mine !== visit) return;
+    shine(); const { row, balance } = sees(read, !!mem.lamp);
+    if (balance && read && read === rope.row && !mem.even && mem.mitsos === 1 && row !== 'ready') did('even');
+  }
+  /** letter: from its shelf to place 1. Without one the last thing goes back. What does not fit any more he is told at once. */
+  function hang(letter) {
+    const { row } = rope, full = letter && (row.length >= MOST || letter === 'b' && [...row].filter(c => c === 'b').length >= HEAVY);
+    if (full || !letter && !row) { game.sound('stuck', { x: h.x, z: h.z }); asks = 'now'; last = null; return Promise.resolve(); }
+    const done = letter ? rope.hang(letter) : rope.off(); keepText(mem, 'row', rope.row); keep();
+    const mine = visit; quiet = 0; asks = true; moving++;
+    return done.then(() => mine === visit && reads(letter)).then(() => { if (mine === visit) moving--; });
+  }
+  /** All of it goes back, one after the other. */
+  async function clears() { const mine = visit; while (rope.row && mine === visit) { await rope.off({ fast: true }); if (mine === visit) reads(''); } }
+
+  /* ---------- What Μήτσος sees ---------- */
+  const up = () => h.y > y - 3;   /* he is on the deck */
+  async function says(row = now().row) {
+    asks = null; last = row; await tell('mitsos', T.sees[row]);
+    if (row !== 'short' && row !== 'weightAtLadder' || rope.row === '' || now().row !== row) return;
+    evens++; const help = mem.lamp ? evens > 1 && L.BOTH.help : T.help[Math.min(evens, 3) - 2]; if (help) await tell('granny', help);
+  }
+  /** When he stands still for a moment. Not the same thing twice in a row, unless he has asked for it. */
+  function watches(dt) {
+    quiet = moving || talking() || busy() || !up() ? 0 : quiet + dt;
+    if (!asks || !works() || tells || (asks === 'now' ? quiet < .1 : quiet < 2)) return;
+    const { row } = now(); if (row === 'ready' || row === 'both') return;   /* the station has its own for these */
+    if (asks === true && row === last) asks = null; else says(row);
+  }
+
+  /* ---------- Where he does it ---------- */
+  let at = false;   /* he is at the shelves. A little further out than in, so that nobody stands on the line */
+  const hands = [['shelf-b', P.shelfB, 'Κρέμασε', 'Βαρίδι b', 'b'], ['shelf-a', P.shelfA, 'Κρέμασε', 'Καμπίνα a', 'a'], ['unhook', P.unhook, 'Ξεκρέμασε', 'Το τελευταίο', '']];
+  const me = {
+    C, D, V, hang, clears, says, watches, now, up, works, lights, shine,
+    get row() { return rope.row; }, get read() { return read; }, get still() { return !moving; }, get tells() { return tells; }, set tells(v) { tells = v; }, get evens() { return evens; },
+    /** Whoever tries it before he has heard anything is told. */
+    hello: null, early: () => !mem.mitsos && !!me.hello,
+    spots: hands.map(([id, p, verb, title, letter]) => ({ id, get x() { return p.x; }, get z() { return p.z; }, y, w: .5, d: .3, reach: letter ? 1.7 : 1.15, verb, title, when: () => !tells && (works() ? !!letter || !!rope.row : !!letter && me.early()), do() { if (works()) hang(letter); else me.hello?.(true); } })),
+    get mark() { const what = next(rope.row, !!mem.even); return what ? P[what] : null; },
+    view: () => { at = up() && near(h, P.stand, at ? 4.4 : 2.6); return at || moving ? V.all : null; },
+    load() {
+      visit = {}; moving = quiet = evens = 0; rolls = asks = last = null; tells = false; read = rope.row; for (const k in shown) delete shown[k];
+      C.put(read); shine(); D.sand(mem.lamp ? 0 : 1); D.show({ plates: 'letter' }); D.shine(null); if (mem.lamp) D.lamps(lanterns(read)); else D.lamps(null);
+    }
+  };
+  rigs.set(ctx, me);
+  return me;
+}
+
+/* ================ Until a cabin stands at the ladder, it balances, and still one lamp is dark ================ */
+export function createRope(ctx) {
+  const { mem, P, WHO, hero: h, lines: L, did, tell, near, busy, talking } = ctx, R = rig(ctx), T = L.ROPE;
+  let greets = false;
+  /** early: he has gone to the shelves first, and one sees who calls him there. */
+  function hello(early = false) {
+    if (greets || mem.mitsos) return;
+    greets = true; tell('mitsos', T.hello, { shows: [early ? R.V.mitsos : null, early ? R.V.mitsos : null, R.V.shelves, R.V.all] }).then(() => { greets = false; if (R.up()) did('mitsos', 1); });
+  }
+  R.hello = hello;
+  /** It balances, a cabin stands at the ladder, and nothing starts: now he hears why, and sees the other drawing. */
+  function ready() { R.tells = true; tell('mitsos', [T.sees.ready, ...T.why], { shows: [R.V.all, R.V.all, R.V.dust] }).then(() => { R.tells = false; if (R.now().row === 'ready') did('mitsos', 2); }); }
+  /** The corners on the way up, so that the arrow does not stand over a cliff. */
+  const climb = () => { const { stairsFoot, stairsTop, stairs2Foot, stairs2Top } = P, flat = Math.abs(h.y - (h.y < 5 ? 0 : stairsTop.y)) < .3, [foot, top] = h.y < stairsTop.y - .3 ? [stairsFoot, stairsTop] : [stairs2Foot, stairs2Top]; return flat && !near(h, foot, 3) ? foot : top; };
+  return {
+    goal: now => GOAL.rope(mem, { ...now, far: !mem.mitsos && !R.up(), mark: !R.up() ? climb() : mem.mitsos ? R.mark : null }),
+    talk: { mitsos() { if (!mem.mitsos) hello(); else if (R.row && !R.tells) R.says(); else return void tell('mitsos', T.again); } },
+    view: () => mem.mitsos || greets ? R.view() : null,
+    spots: R.spots,
+    update(dt, time, who, mine) {
+      if (!mine) return;
+      if (!mem.mitsos) { if (!greets && !busy() && !talking() && R.up() && near(h, WHO.mitsos, 4)) hello(); return; }
+      if (!R.tells && R.still && !busy() && !talking() && R.up() && R.now().row === 'ready') ready();
+      R.watches(dt);
+    },
+    load() { greets = false; R.load(); },
+    begun: () => !!mem.mitsos && !!R.row, restart() { keepText(mem, 'row', ''); ctx.room.rope.put(''); R.load(); },
+    probe: R
+  };
+}
+
+/* ================ The board beside the dusty drawing ================ */
+const KEYS = { KeyA: 'a', KeyB: 'b', KeyU: ANY, Digit9: ANY, Digit8: '*', NumpadMultiply: '*' }, SHOWN = { a: 'KeyA', b: 'KeyB', [ANY]: 'KeyU', '*': 'Digit8' };
+export function createRule(ctx) {
+  const { game, mem, room, P, WHO, hero: h, lines: L, keep, did, tell, act, film, near, wrong, panel, busy, talking } = ctx, R = rig(ctx), T = L.RULE, { rule } = room, half = rule.w / 2;
+  let text = '', fault = null, told = false, asking = false, writing = false, sending = false, right = false, mine = false;   /* fault: the word it is wrong on */
+  const together = () => (mem.fails?.ladder ?? 0) > 2;   /* from the third time on grandma does it with him, and the sign that comes next blinks */
+
+  /* ---------- What stands on the board ---------- */
+  const board = game.writing({ at: { x: rule.x, y: rule.y, z: rule.z }, face: rule.face, tilt: rule.tilt ?? 0, w: rule.w, h: rule.h, draw: () => {} });
+  function writes() {
+    if (!mem.lamp && mem.mitsos !== 2) return void board.draw(() => {});
+    board.draw(pen => {
+      const picture = sketch(right ? null : fault), k = Math.min(.92 / picture.h, 1.5 / picture.w), long = rule.w - picture.w * k - .3;
+      pen.text(text || '…', .14 + long / 2, rule.h / 2, { size: .5, wide: long, wrap: signs(text).length > 6 ? long : undefined, ink: right ? '#ffd21f' : '#fff6e2' });
+      paint(pen, picture, rule.w - picture.w * k - .08, (rule.h - picture.h * k) / 2, k);
+    });
+  }
+  const desk = createDesk(ctx, { type, erase, send, leave: () => leaves() });
+  const draws = () => { desk.write({ text, word: fault, busy: sending, next: together() && !sending ? due(text) : null }); };
+  function changes(t) { text = t; fault = null; keepText(mem, 'stairs', text); keep(); writes(); draws(); }
+  function type(sign) { if (!writing || sending || talking()) return; if (!may(text, sign)) return void game.sound('stuck', P.rule); game.sound('mark', P.rule); changes(add(text, sign)); }
+  function erase() { if (!writing || sending || talking() || !text) return; game.sound('unmark', P.rule); changes(back(text)); }
+
+  /* ---------- He writes ---------- */
+  async function hello() {
+    if (told || text || asking) return;
+    asking = true; for (let t = 0; t < 4 && !near(WHO.granny, h, 7); t += .2) await ctx.pause(.2);
+    await tell('granny', T.hello, { shows: [null, R.V.places, null], still: () => near(h, P.rule, 9) }); asking = false; if (near(h, P.rule, 9)) told = true;
+  }
+  async function opens() {
+    if (writing || asking || busy()) return;
+    if (!told && !text) await hello();
+    if (writing || busy() || mem.lamp || !near(h, P.rule, 3)) return;
+    writing = true; draws(); panel('ladder', () => desk.element);
+    const up = () => { if (sending) return; leaves(); return false; }, go = () => talking() ? false : send();
+    game.keys({ ...Object.fromEntries(Object.entries(KEYS).map(([k, s]) => [k, () => type(s)])), Backspace: erase, Delete: erase, KeyX: erase, KeyE: go, Enter: go, KeyQ: () => leaves(), KeyW: up, KeyS: up, KeyD: up, ArrowUp: up, ArrowDown: up, ArrowLeft: up, ArrowRight: up });
+    if (!near(h, P.rule, .3)) await game.scene('to the board', s => s.walk(h, P.rule.x, P.rule.z), { free: true });
+    if (writing) { h.face(P.rule.x, P.rule.z - 2); h.freeze('calm'); }
+  }
+  function leaves(over = false) { if (!writing || sending && !over) return; writing = false; h.freeze(false); game.keys(null); panel(null); }
+
+  function send() {
+    if (sending || busy()) return;
+    const { ok, row, word } = stairs(text), read = ok || word !== null;
+    sending = true; fault = null; writes(); draws();
+    act(ok ? { ...L.GOALS.rule.write } : null, async s => {
+      if (ok) return void await wakes(s);
+      panel('ladder', () => desk.element);
+      if (!read) { game.sound('stuck', P.rule); await tell('mitsos', T.wrong[row]); return; }
+      const n = wrong('ladder'); game.lost(['regex-write'], { spot: 'ladder' });
+      await coughs(s); fault = word; writes(); draws(); await s.wait(.3);
+      await tell('mitsos', T.wrong[row]);
+      if (n > 1) await tell('granny', T.help[n > 2 ? 'third' : 'second']);
+    }, V.write).then(() => { sending = false; if (writing) { draws(); panel('ladder', () => desk.element); } });
+  }
+  /** It wakes for a moment, its lamp flickers, and the dust comes down again. */
+  async function coughs(s) {
+    game.sound('stuck', { x: room.floors.stairs.x, z: room.floors.stairs.z });
+    for (let i = 0, n = 14; i <= n; i++) { const k = i / n; R.D.sand(1 - .5 * Math.sin(Math.PI * k)); room.lamp('stairs', i < n && (i % 5 === 1 || i % 5 === 2)); if (!s.skipped) await s.wait(.07); }
+    R.D.sand(1); room.lamp('stairs', false);
+  }
+  /** Right: the dust flies away, and as this machine has read nothing yet, Μήτσος takes everything down again. */
+  async function wakes(s) {
+    const tries = mem.fails?.ladder ?? 0;
+    right = true; writes(); leaves(true); keepText(mem, 'row', ''); did('lamp');
+    game.won(['regex-write'], { spot: 'ladder', hard: tries ? 1 : 2 });
+    const { from, at, across } = R.V.dust(innerWidth, innerHeight); game.sound('works', { x: room.floors.stairs.x, z: room.floors.stairs.z });
+    await film(s, [{ from, at, across, secs: .8, hold: 2, each: k => { R.D.sand(Math.max(0, 1 - k / .7)); if (k > .75) R.D.lamps(lanterns('')); } }]); R.D.sand(0); R.D.lamps(lanterns(''));
+    const [first, ...rest] = T.done, off = R.clears();
+    await tell(null, [first, ...rest], { shows: T.done.map(() => R.V.all) }); await off; R.shine();
+  }
+
+  /* ---------- Pictures ---------- */
+  /* While he writes: the board, him before it, and over the board the three places under the rope. */
+  const V = { write: (w, h) => { const { x, z } = rule, y = P.rule.y; return w < h ? { from: { x, y: y + 6.4, z: z + 8.6 }, at: { x, y: y + 1.2, z: z - 1.5 }, across: 8 } : lies(w, h) ? { from: { x, y: y + 5, z: z + 7.6 }, at: { x, y: y + 1.2, z: z - 2 }, across: 8 } : { from: { x: x + 1.4, y: y + 6, z: z + 7.4 }, at: { x: x + 1.4, y: y + 1.6, z: z - 3.4 }, across: 9 }; } };
+  /* Μήτσος gets up from his crate and comes along: he has something to say to what is written there. stood: 'up', he is just getting up */
+  const beside = { x: rule.x + half + 1, y: P.rule.y, z: rule.z + 1, yaw: N + .6 }; let stood = false;
+  return {
+    goal: now => GOAL.rule(mem, { ...now, there: writing || near(h, P.rule, 3), mark: null }),
+    people: () => ({ granny: P.granny.rule, ...stood === true && { mitsos: beside } }),
+    view: () => writing || sending ? V.write : null,
+    spots: [{ id: 'ladder-board', x: rule.x, y: P.rule.y, z: rule.z + .3, w: rule.w * .7, d: .3, reach: 1.7, verb: 'Γράψε', title: 'Πίνακας της σκάλας', when: () => mine && !writing && !asking && !sending, do: () => { opens(); } }],
+    update(dt, time, who, turn) {
+      if (turn && !mine) writes();
+      mine = turn; if (!mine) return;
+      if (!stood && !talking()) { stood = 'up'; if (P.mitsos.foot) ctx.hops('mitsos', P.mitsos.foot).then(() => { stood = true; }); else stood = true; }
+      if (!told && !text && !asking && !busy() && !talking() && near(h, P.rule, 2.6)) hello();
+    },
+    load() {
+      leaves(true); sending = asking = told = mine = false; fault = null; right = !!mem.lamp; text = fits(mem.stairs?.text); stood = mem.mitsos === 2 && !mem.lamp;
+      R.load(); writes(); draws();
+    },
+    begun: () => !!text, restart() { changes(''); },
+    stop() { leaves(true); },
+    probe: { desk, type, erase, send, get text() { return text; }, get writing() { return writing; }, get sending() { return sending; }, get fault() { return fault; } }
+  };
+}
+
+/* ---------- The word he is wrong on, painted on the board ---------- */
+function paint(pen, { shapes, letters }, x, y, k) {
+  const at = d => d.map(([a, b]) => [x + a * k, y + b * k]);
+  for (const { d, fill, ink, line = .05, dash, open } of shapes) pen.line(at(d), { fill, ink, line: ink ? line * k : 0, dash: dash && [dash * k], close: !open });
+  for (const { text, x: a, y: b, size, ink } of letters) pen.text(text, x + a * k, y + b * k, { size: size * k * 1.5, ink });
+}
+/** The same for the screen. */
+const drawing = ({ w, h, shapes, letters }) => `<svg viewBox="0 0 ${w} ${h}" aria-hidden="true">${shapes.map(({ d, fill, ink, line = .05, dash, open }) => `<path d="M${d.map(p => p.join(' ')).join('L')}${open ? '' : 'Z'}" fill="${fill ?? 'none'}"${ink ? ` stroke="${ink}" stroke-width="${line}"` : ''}${dash ? ` stroke-dasharray="${dash}"` : ''}/>`).join('')}${letters.map(({ text, x, y, size, ink }) => `<text x="${x}" y="${y + size * .33}" font-size="${size * 1.35}" fill="${ink}">${text}</text>`).join('')}</svg>`;
+
+/* ---------- What hangs on the screen while he writes ---------- */
+/* The line has room for the longest right answer, and beside it is the picture of the rope, so that nothing moves while he types. */
+const STYLE = `.ladder{display:flex;flex-wrap:wrap;justify-content:center;align-items:stretch;gap:.4rem}
+.ladder .line{align-items:center;gap:.6rem;width:27rem;max-width:100%;height:5.6rem;padding:.2rem .5rem .2rem .8rem}
+.ladder .line b{flex:1;min-width:0;font:700 1.95rem/1.1 var(--big);word-spacing:-.12em}
+.ladder .line.long b{font-size:1.45rem}
+.ladder .line b::after{content:'';display:inline-block;width:.1em;height:.8em;margin-left:.12em;background:var(--yellow);vertical-align:-.08em;animation:caret 1s steps(2,start) infinite}
+@keyframes caret{50%{opacity:0}}
+.ladder .rope{flex:none;height:5rem}.ladder .rope svg{display:block;height:100%}.ladder .rope text{font-family:var(--big);font-weight:700;text-anchor:middle}
+.ladder .rows{display:flex;gap:.7rem;justify-content:center;align-items:stretch}
+.ladder :is(.signs,.acts){display:flex;gap:.35rem}
+#ui .ladder .signs .press{flex-direction:column;justify-content:center;gap:0;min-width:3.6rem;padding:.15rem .6rem .3rem}
+#ui .ladder .signs span{font:700 1.8rem/1 var(--big);white-space:nowrap}#ui .ladder .signs small{color:var(--dim);font:600 .82rem/1.1 Commissioner,system-ui,sans-serif;white-space:nowrap}
+#ui .ladder .press.next{border-color:var(--yellow);background:var(--yellow);color:var(--ink);animation:nextsign 1s steps(2,start) infinite}#ui .ladder .press.next small{color:inherit}
+@keyframes nextsign{50%{background:var(--ink);color:var(--cream)}}
+#ui .ladder .press.main:not(:disabled){border-color:var(--yellow)}`;
+function createDesk({ button, lines: L }, { type, erase, send, leave }) {
+  const el = (tag, name, ...inside) => { const e = document.createElement(tag); e.className = name; e.append(...inside); return e; }, style = document.createElement('style'); style.textContent = STYLE;
+  const written = el('b', ''), rope = el('div', 'rope'), line = el('div', 'piece word line', written, rope); rope.setAttribute('role', 'status');
+  const tiles = SIGNS.map(s => { const b = button(s === '*' ? '∗' : s, () => type(s), { key: SHOWN[s] }), means = L.RULE.signs[s]; if (means) b.append(el('small', '', means)); return b; });
+  const last = button('Σβήσε ένα', erase, { key: 'KeyX' }), go = button('Δώσ’ το στη μηχανή', send, { key: 'KeyE' }), up = button('Άφησέ το', leave, { key: 'KeyQ' }); go.classList.add('main'); delete up.dataset.key;   /* otherwise ui.js would put it where E is */
+  const element = el('div', 'ladder', style, line, el('div', 'rows', el('div', 'signs', ...tiles), el('div', 'acts', last, go, up)));
+  let drawn;
+  return {
+    element,
+    write({ text, word, busy, next: hint }) {
+      written.textContent = text; line.classList.toggle('long', signs(text).length > 6); line.dataset.look = word === null ? '' : 'bad';
+      if (drawn !== word) { drawn = word; rope.innerHTML = drawing(sketch(word)); rope.setAttribute('aria-label', word === null ? '' : word || 'ε'); }
+      tiles.forEach((b, i) => { b.disabled = busy || !may(text, SIGNS[i]); b.classList.toggle('next', hint === SIGNS[i]); }); last.disabled = busy || !text; last.classList.toggle('next', hint === 'back'); go.disabled = up.disabled = busy; go.classList.toggle('next', hint === 'send');
+    }
+  };
+}
+
+/* ================ The same rope, and both machines read it ================ */
+export function createBoth(ctx) {
+  const { game, mem, room, P, lines: L, did, tell, act, exam, busy, talking } = ctx, R = rig(ctx), T = L.BOTH;
+  let mine = false;
+  /** Both lamps burn: the door of the cabin opens. */
+  function opens() {
+    R.tells = true;
+    act({ ...L.GOALS.both.hang }, async s => {
+      game.sound('yes', P.ladder); game.audio.layer('cable', 1, 4); await s.wait(.4);
+      await tell('mitsos', L.ROPE.sees.both); room.rope.door(true); did('both'); game.won(['cf-meets-regular'], { spot: 'rope', hard: 1 }); await s.wait(.7);
+      await tell('granny', T.done);
+    }, R.V.all).then(() => { R.tells = false; });
+  }
+  return {
+    goal: now => GOAL.both(mem, { ...now, mark: mem.both ? null : R.mark }),
+    talk: {
+      mitsos() { if (mem.both) return false; if (R.row) R.says(); else tell('mitsos', L.ROPE.again); },
+      eleftheria() { if (!mem.both) return false; exam('eleftheria', JUN26_2B, { give: T.paper, after: T.written, award: 'june-2b', seat: 'free', skills: ['exam-closure-answer', 'cf-meets-regular'], view: beside }); }
+    },
+    view: () => mem.both ? null : R.view(),
+    update(dt, time, who, turn) {
+      mine = turn; if (!mine || mem.both) return;
+      if (!R.tells && R.still && !busy() && !talking() && R.up() && R.now().row === 'both') opens();
+      R.watches(dt);
+    },
+    load() { mine = false; R.load(); },
+    begun: () => !mem.both && !!R.row, restart() { keepText(mem, 'row', ''); room.rope.put(''); R.load(); },
+    probe: R
+  };
+  /** Beside her paper: the ladder with its cabin, and the two lamps. */
+  function beside(w, h) { const { from, at, across } = R.V.all(w, h), off = w > h && h > 480 ? 9 : 0; return { from: { ...from, x: from.x + off }, at: { ...at, x: at.x + off }, across }; }
+}
