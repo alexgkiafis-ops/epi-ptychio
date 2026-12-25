@@ -47,6 +47,7 @@ import { avatar } from './player/avatar.js';
 import { createOnline } from './online/online.js';
 import { over } from './online/others.js';
 import { RUN, drive, freeze, motor } from './player/motor.js';
+import { enters } from './ui/chat.js';
 import { createUI } from './ui/ui.js';
 import { nearest, news, within } from './world/spots.js';
 
@@ -495,6 +496,7 @@ async function start() {
   /** from: 'talk' when it was a finger on the talk box itself, which only ever sends the line on. */
   function act(from) {
     if (state !== 'play') return;
+    if (game.spot || ui.saying || ui.asking || stage.holds) did = performance.now();
     /* A press on the picture answers nothing. The keys and the answers themselves do: see input.choose() and ui.ask(). */
     if (ui.back) return void ui.turn(1);   /* he is reading an older line: forward again, and nothing else */
     if (ui.asking) return ui.finish();
@@ -595,6 +597,11 @@ async function start() {
   /** Other feathers, from the menu: he sees them on himself behind it, and so do the others. */
   function paint(n) { keepStyle(n); pigeon.paint(n); online.paint(n); style = n; dirty = true; }
   const chats = () => state === 'play' && ui.chat.open() && (input.clear(), true);   /* the keys are the letters' now, and he stands */
+  /* Enter opens the chat as well, as in most games. It is also a key for «do» (DO in src/engine/input.js): so only while there is nothing to do or to go on with, a moment
+     after the last thing was done and the last line of talk went (one presses once too often), and only while somebody else plays: enters() in src/ui/chat.js. */
+  let did = -Infinity;   /* when «do» last had something to do */
+  const busy = () => !!(game.spot || ui.saying || ui.asking || stage.holds || machine || taken || trip || errand || ui.exam || input.choosing);
+  const lull = () => Math.min(performance.now() - did, (game.time - spoke) * 1000);   /* ms since anything was done or said */
   const jump = () => { if (state === 'play' && !stage.holds && !ui.asking) game.jump = true; };
 
   /* ---------- A machine that is seen from above, and a finger on it ---------- */
@@ -685,6 +692,7 @@ async function start() {
       /* The book of the course (src/book/ingame.js). While he plays, a place that has B for itself keeps it. */
       if (e.code === 'KeyB' && (state === 'menu' || !(taken && Object.hasOwn(taken, 'KeyB')) && !ui.keyed('KeyB')) && openAt(game)) return take(() => {});
       if ((e.code === 'Slash' || e.key === '/' || e.key === '?') && chats()) return take(() => {});   /* the chat, as in most games; on some keyboards that sign is on another key */
+      if ((e.code === 'Enter' || e.code === 'NumpadEnter') && state === 'play' && enters(ui.chat.others, busy(), lull()) && !e.target.closest?.('button, a') && chats()) return take(() => {});
       if (state !== 'play' && e.code === 'KeyM') return take(() => choose('mute', !settings.mute));
       if (state !== 'play') return;
       /* The talk box turns back and forward, and the task opens and folds. Q is the place's own while it has it. */

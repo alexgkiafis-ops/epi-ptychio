@@ -6,14 +6,15 @@
 .online,.chat{will-change:transform}
 
 /* ---------- How many play now ---------- */
-/* A pigeon and a number, himself included, beside the signs for the log and the book. It carries the key that opens the field. The sign that the sound is off stands one further to the left. */
+/* A pigeon that says something, and a number, himself included, beside the signs for the log and the book: here people talk, and so many are there. The speech bubble is this sign's
+   alone (the log is a page of lines, keys.js), so nobody who looks for the chat opens the log. It carries the key that opens the field. The sign that the sound is off stands one further to the left. */
 #ui .online{position:absolute;top:max(.6rem,env(safe-area-inset-top));right:calc(max(.6rem,env(safe-area-inset-right)) + 4.3rem);display:flex;align-items:center;gap:.4rem;margin:0;padding:.35rem .45rem .45rem .5rem;background:var(--ink);pointer-events:none;transition:opacity .15s}
 #ui[data-tome] .online{right:calc(max(.6rem,env(safe-area-inset-right)) + 8.6rem)}
 .online .pic{height:1.3rem}
 .online b{min-width:.75rem;font:700 1.45rem/.9 var(--big);text-align:center}
 .online kbd{height:1.3rem;min-width:1.3rem;margin-left:.05rem;font-size:1.05rem;background:none;color:var(--dim);box-shadow:inset 0 0 0 .1rem var(--line)}
-#ui[data-with] .mute{right:calc(max(.6rem,env(safe-area-inset-right)) + 10.9rem)}
-#ui[data-with][data-tome] .mute{right:calc(max(.6rem,env(safe-area-inset-right)) + 15.2rem)}
+#ui[data-with] .mute{right:calc(max(.6rem,env(safe-area-inset-right)) + 12.2rem)}
+#ui[data-with][data-tome] .mute{right:calc(max(.6rem,env(safe-area-inset-right)) + 16.5rem)}
 
 /* ---------- What they write ---------- */
 /* At the lower left, over the name of the area, every line a strip of its own. Beside what is said there is room for it on a wide window
@@ -50,13 +51,34 @@
 .chat.open .lines:not(:empty)+.write{border-top:.0625rem solid var(--line)}
 #ui .chat input{flex:1 1 auto;min-width:0;height:2.3rem;margin:0;padding:0 .55rem .1rem;background:#120b04;color:var(--cream);border:.125rem solid var(--line);border-radius:0;
   font:500 1.05rem/1 Commissioner,system-ui,sans-serif;user-select:text;-webkit-user-select:text;-webkit-touch-callout:default;touch-action:manipulation}
-#ui .chat input:focus{border-color:var(--yellow);outline:0}
+#ui .chat input:focus{border-color:var(--yellow);outline:0;caret-color:var(--yellow)}
 .chat input::placeholder{color:#8f7a55}
 .chat output{flex:none;color:var(--dim);font:700 1.25rem/1 var(--big)}
 .chat output:empty{display:none}
 .chat .write kbd{flex:none;height:1.4rem;font-size:1.05rem;background:none;color:var(--dim);box-shadow:inset 0 0 0 .1rem var(--line)}
 .chat .write.has kbd{background:var(--yellow);color:var(--ink);box-shadow:0 .16rem 0 #b9860c}
 #ui .chat .send{display:none}
+.chat .write .way{display:none}
+
+/* ---------- The field, closed ---------- */
+/* Whoever has never written sees the field itself as soon as somebody else plays, and whoever has sees it under the lines of the others (chat.js, «rest»): one quiet row that is a
+   field at a glance, with a caret that stands still, what one does there, and the key that opens it. A free mouse or a finger opens it by pressing it. Twice it asks to be seen
+   (.nudge): it hops, its frame and its key are yellow for a moment, and that is all. It comes like a line, and goes out of sight before it is put away. On a phone it has the
+   place of the lines, under the task, and is there only where nothing else is: see «Fingers». */
+.chat.rest .write{display:flex;position:relative;align-self:flex-start;gap:0;width:min(15.6rem,100%);margin-top:.34rem;padding:0;background:#120b04;border:.125rem solid var(--line);outline:.16rem solid var(--ink);pointer-events:auto;cursor:text}
+.chat.rest .write::before{content:'';position:absolute;left:.55rem;top:.4rem;bottom:.4rem;width:.14rem;background:var(--yellow);pointer-events:none}
+#ui .chat.rest input{height:1.85rem;padding:0 .3rem .1rem .95rem;background:none;border:0;cursor:text}
+.chat.rest input::placeholder{color:var(--dim)}
+.chat.rest .write kbd{display:none}
+.chat.rest .write .way{display:inline-grid;height:1.3rem;min-width:1.3rem;margin-right:.3rem;font-size:1.05rem;background:var(--cream);color:var(--ink);box-shadow:0 .14rem 0 var(--dim);pointer-events:none}
+:where([data-hands=keys]) .chat.rest .write:hover{border-color:var(--cream)}
+#ui[data-lap] .chat.rest :is(.write,input){pointer-events:none}
+.chat.comes .write{animation:chat-in .2s var(--out)}
+.chat.leaves .write{opacity:0;transition:opacity .25s}
+.chat.known.fade:not(.open) .write{opacity:0;transition:opacity .6s}
+.chat.rest.nudge .write{border-color:var(--yellow);box-shadow:inset 0 0 0 .07rem var(--yellow);animation:chat-hop .95s .2s var(--out)}
+.chat.rest.nudge .write .way{background:var(--yellow);box-shadow:0 .14rem 0 #b9860c}
+@keyframes chat-hop{0%,38%,74%,100%{transform:none}18%{transform:translateY(var(--hop,-.4rem))}56%{transform:translateY(calc(var(--hop,-.4rem)*.45))}}
 
 /* ---------- What one of them has just written, over his head (labels.js, 'speech wrote') ---------- */
 /* The bubble of everybody who talks here, with his name on its upper edge as the talk box has it. A word without end is broken. */
@@ -69,7 +91,7 @@
 /* The count is a button here, the way into the field and out of it. On a phone on its side it stands beside the pause button, and the sentence
    of the task ends before it. Held upright the first row is full, so it has the place under the pause button, and what lives at the top begins
    one row lower (--row, play.css). */
-#ui[data-hands=touch] .online{top:var(--t);right:calc(var(--e) + 50px);height:44px;min-width:44px;padding:0 9px 1px;justify-content:center;gap:5px}
+#ui[data-hands=touch] .online{top:var(--t);right:calc(var(--e) + 50px);height:44px;min-width:44px;padding:0 9px 1px;justify-content:center;gap:6px}
 [data-hands=touch] .online kbd{display:none}
 [data-hands=touch] .online .pic{height:20px}
 [data-hands=touch] .online b{font-size:22px}
@@ -78,16 +100,16 @@
 #ui[data-hands=touch] .online.down{background:var(--yellow);color:var(--ink)}
 #ui[data-hands=touch][data-with] .mute{right:var(--e)}
 @media not all and (max-aspect-ratio:1/1){
-  [data-hands=touch][data-with] .goal{max-width:calc(100% - var(--l) - var(--e) - 124px)}
-  [data-hands=touch][data-with] .panel{padding-right:calc(var(--side) + 56px)}
+  [data-hands=touch][data-with] .goal{max-width:calc(100% - var(--l) - var(--e) - 146px)}
+  [data-hands=touch][data-with] .panel{padding-right:calc(var(--side) + 78px)}
 }
 @media(max-height:480px){
-  #ui[data-hands=touch][data-with][data-machine] .talk{right:calc(var(--e) + 124px)}
+  #ui[data-hands=touch][data-with][data-machine] .talk{right:calc(var(--e) + 146px)}
 }
 @media(max-aspect-ratio:1/1){
   #ui[data-hands=touch] .online{top:calc(var(--t) + 50px);right:var(--e)}
   [data-hands=touch][data-with] .hud{--row:max(102px,var(--task,0px))}
-  #ui[data-hands=touch][data-with] .mute{right:calc(var(--e) + 74px)}
+  #ui[data-hands=touch][data-with] .mute{right:calc(var(--e) + 96px)}
   /* The open card of the task is as wide as the screen: the count stands under it then, and so does the row that it needs. */
   #ui[data-hands=touch][data-task] .online{top:calc(var(--t) + var(--task,50px))}
   [data-hands=touch][data-with][data-task] .hud{--row:calc(var(--task,52px) + 50px)}
@@ -97,7 +119,7 @@
    Its letters are 16 pixels tall: under smaller ones an iPhone moves the whole page nearer. */
 [data-hands=touch] .chat{top:calc(var(--free,3.6rem) + 6px);bottom:auto;left:var(--l);width:min(19rem,100% - 2*var(--l) - 72px)}
 [data-hands=touch] .chat:not(.open) li.told{display:none}
-[data-hands=touch] .chat.open{width:min(30rem,100% - var(--l) - var(--e) - 130px)}
+[data-hands=touch] .chat.open{width:min(30rem,100% - var(--l) - var(--e) - 152px)}
 [data-hands=touch] .chat .write{order:-1;padding:5px}
 [data-hands=touch] .chat.open .lines:not(:empty)+.write{border-top:0;border-bottom:.0625rem solid var(--line)}
 [data-hands=touch] .chat .lines{max-height:min(47vh - var(--free,3.6rem),100vh - var(--free,3.6rem) - var(--b) - var(--base) - 20px)}
@@ -106,11 +128,45 @@
 [data-hands=touch] .chat .write kbd{display:none}
 #ui[data-hands=touch] .chat .send{display:grid;place-items:center;flex:none;width:44px;height:44px;background:var(--line);color:var(--cream)}
 #ui[data-hands=touch] .chat .write.has .send{background:var(--yellow);color:var(--ink)}
+/* The closed field is as tall as a finger needs, and nothing but the field: no key, no button to send. Under it the lines have that much less room. It is there whole or
+   not at all: --fits is one pixel while nothing is short of room, and nothing as soon as one of three is. --over: down to the stick, where slips, a panel or what is said have
+   pushed it, and to what E does, which stands over the stick on a phone held upright. --over-said: on a phone on its side what is said stands at the bottom with what E does
+   over it. --over-area: the name of the area stands over the stick for three seconds (.low, ui.area), and then the lines end over it as well. While something is asked it is
+   away. Over a machine the picture under the top row is the drawing's: there it is not, and the sign in the corner is the way in. */
+[data-hands=touch] .chat.rest .write{--over:calc(100vh - var(--free,3.6rem) - var(--b) - var(--base) - 58px);--over-said:1px;--over-area:1px;--fits:clamp(0px,min(var(--over),var(--over-said),var(--over-area))*999,1px);--hop:-4px;
+  width:min(200px,100%);max-height:calc(var(--fits)*44);margin:0 0 calc(var(--fits)*6);padding:0;border-width:calc(var(--fits)*2);outline-width:calc(var(--fits)*2);overflow:hidden}
+#ui[data-hands=touch] .chat.rest input{height:40px;padding:0 6px 1px 17px}
+[data-hands=touch] .chat.rest .write::before{left:9px;top:10px;bottom:10px;width:2px}
+#ui[data-hands=touch] .chat.rest :is(.send,.way),#ui[data-hands=touch][data-machine] .chat.rest .write{display:none}
+#ui[data-hands=touch][data-asking] .chat.rest .write{--over:-1px}
+[data-hands=touch] .chat.rest .lines{max-height:min(47vh - var(--free,3.6rem) - 50px,100vh - var(--free,3.6rem) - var(--b) - var(--base) - 70px)}
+@media(max-aspect-ratio:1/1){
+  [data-hands=touch] .chat.rest .write{--over:calc(100vh - var(--free,3.6rem) - var(--b) - var(--base) - 124px)}
+}
+@media(max-height:480px){
+  [data-hands=touch][data-talk] .chat.rest .write{--over-said:calc(100vh - var(--free,3.6rem) - var(--said,6rem) - 126px)}
+}
+@media not all and (max-aspect-ratio:1/1){
+  [data-hands=touch] .chat.low.rest .write{--over-area:calc(100vh - var(--free,3.6rem) - var(--base) - 4.4rem - 54px)}
+  [data-hands=touch] .chat.low:not(.open) .lines{max-height:min(47vh - var(--free,3.6rem),100vh - var(--free,3.6rem) - var(--base) - 4.4rem - 10px)}
+  [data-hands=touch] .chat.low.rest:not(.open) .lines{max-height:min(47vh - var(--free,3.6rem) - 50px,100vh - var(--free,3.6rem) - var(--base) - 4.4rem - 60px)}
+}
+/* A low phone on its side has room for the field and one line of two rows under it: the whole of it is read in the open box. Where there is not even that much, the line
+   waits: something without a size is first in the list, so that the newest line is not the first and goes over like the others, whole, and is never cut through. */
+@media(max-height:352px){
+  [data-hands=touch] .chat.rest:not(.open) li>p{-webkit-line-clamp:2}
+}
+[data-hands=touch] .chat:not(.open) .lines::before{content:'';flex:none;order:-2147483647;width:100%;height:0;margin-bottom:-.16rem}
+/* A narrow phone held upright, with the sound off: the sign of that stands beside the count, where the box would lie on it. So the box begins one row lower. */
+@media(max-aspect-ratio:1/1) and (max-width:372px){
+  [data-hands=touch] .mute:not([hidden])~.chat{top:max(var(--free,3.6rem) + 6px,var(--t) + 100px)}
+}
 .chat .send .pic{height:16px}
 .chat .send .pic:first-child,.chat .write.has .send .pic:last-child{display:none}
 .chat .write.has .send .pic:first-child{display:block}
 @media(max-aspect-ratio:1/1){
-  [data-hands=touch] .chat.open{width:auto;right:calc(var(--e) + 74px)}
+  [data-hands=touch] .chat{width:min(19rem,100% - 2*var(--l) - 94px)}
+  [data-hands=touch] .chat.open{width:auto;right:calc(var(--e) + 96px)}
 }
 
 /* ---------- In the menu: who he is for the others (self.js) ---------- */
@@ -157,4 +213,5 @@
 
 @media(prefers-reduced-motion:reduce){
   .chat li.new>p,.label.speech.wrote>span{animation:none}
+  .chat.comes .write,.chat.rest.nudge .write{animation:none}
 }
