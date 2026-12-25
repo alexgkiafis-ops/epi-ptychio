@@ -44,6 +44,7 @@ test('hammer, ladle, handles, stone and rope are where the hands are', async () 
   });
   for (const k of ['hit', 'lean', 'stir', 'push', 'taken', 'laid']) assert.ok(seen[k], `${k} was not seen in 70 seconds`);
   const a = joint('rope', 'propL'), m = new V(...AT.mast), d = m.clone().sub(a).normalize(); assert.ok(joint('rope', 'propR').sub(a).cross(d).length() < .08, 'both hands are on the rope');
+  if (room.crane) assert.ok(room.world.solids.some(s => s.y0 === 0 && s.y1 === 3 && Math.abs((s.x0 + s.x1) / 2 - AT.mast[0]) < .6 && Math.abs((s.z0 + s.z1) / 2 - AT.mast[2]) < .6), 'and it is tied to the mast of bridge.js (AT.mast)');
   assert.deepEqual([...new Set(heard.map(h => h[0]))].filter(w => !['hammer', 'thud', 'bray', 'rope'].includes(w)), [], 'every sound has a name that the head of life.js knows');
 });
 

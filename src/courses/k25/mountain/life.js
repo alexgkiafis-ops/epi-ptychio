@@ -44,13 +44,13 @@ const ease = k => k * k * (3 - 2 * k), clamp = (v, a = 0, b = 1) => Math.max(a, 
 /* ---------- Where everybody stands (x, z). Our bank south of the road, the far bank south of the stairs, the terrace ---------- */
 export const AT = {
   block: [35.6, 6.3], hammer: [35.6, 8.17], rubble: [35.3, 4.5], depot: [38.3, 5.6], rack: [39.3, 12.6],
-  lane: 32.3, slabsN: [31.15, 10.3], slabsS: [31.15, 21.6],
+  lane: 32.3, slabsN: [31.15, 10.6], slabsS: [31.15, 21.6],
   loop: [[33.8, 22.4], [33.8, 11.2], [34.35, 10.65], [34.9, 11.2], [34.9, 22.4], [34.35, 22.95]],
   /* from the heap by the road over the bridge along its south side, round on the far bank where the stones come off (UNLOAD), and back */
   over: [[38.4, 7.7], [37.65, 7.1], [36.95, 7.7], [36.6, 9.4], [34.4, 9.9], [33.8, 6.4], [33, 2.7], [30.4, 1.1], [8.9, 1.15], [7.7, 3], [6.6, 5.6], [5.6, 5], [6.9, 2.4], [8.9, 1.15], [30.4, 1.1], [33.2, 2.9], [34, 6.6], [34.3, 10.5], [36.4, 10.6], [38.4, 9.4]],
   heap: [6.2, 7.2], fire: [36.9, 16.6], table: [37.4, 22.2], jug: [36.05, 23.7], wash: [32.9, 38.5, 26.4],
   /* the head of the mast of the crane (bridge.js, MAST), who holds its rope, and the stone on which he sits when he has let go */
-  mast: [33.2, 10.55, -6.65], hold: [31.9, 5], stool: [31.5, 6.8],
+  mast: [33.5, 10.55, -3.25], hold: [31.9, 5.4], stool: [31.5, 7.1],
   /* the stone on whose edge the next one waits, the end of the heap by the road where it goes, and the seat on the terrace with the way there */
   ledge: [38.3, 15.35], off: [37.35, 5.6], seat: [-7.3, 15.3], up: [[37.2, 9.7], [33.9, 9.6], [33.5, 3.1], [29.6, 1.15], [8.7, 1.15], [8.9, 8.4], [8.7, 12.2], [-6.4, 12.2], [-7.7, 14.6]]
 }, UNLOAD = 10;
@@ -107,7 +107,7 @@ const DO = {
   idle(q, t, S) { POSE.idle(q, t, S); }
 }, HIT = .68, raised = k => k < .42 ? ease(k / .42) : k < .58 ? 1 : k < HIT ? 1 - ((k - .58) / (HIT - .58)) ** 2 : 0;
 /* Found by trying: with these angles the hands are where the work is ([left], [right]) */
-const BLOW = { hit: [[17, -26, 92, 33], [53, -22, 74, 4]], top: [[145, -25, 1, 6], [163, -7, 0, -3]] }, LEVEL = 8, STIR = [[14, 24, 62, 40], [103, -15, 36, 8], [9, 0, -22, -6], [14, -13, -27, 0]], ROPE = [[26, -33, 74, 28], [79, -32, 10, 5]];
+const BLOW = { hit: [[17, -26, 92, 33], [53, -22, 74, 4]], top: [[145, -25, 1, 6], [163, -7, 0, -3]] }, LEVEL = 8, STIR = [[14, 24, 62, 40], [103, -15, 36, 8], [9, 0, -22, -6], [14, -13, -27, 0]], ROPE = [[22, -29, 70, 27], [81, -33, 1, 0]];
 function load(q, k) { const m = (a, c) => a + (c - a) * ease(k); q.lean = m(0, 44); q.hy = m(.94, .93); q.pelvis[0] = m(0, 12); q.fL[0] = q.fR[0] = .06; q.head[0] = m(0, -14); arms(q, [m(-60, -68), 19, m(34, 55), -8], [m(-72, -77), 11, m(54, 70), -7]); }
 POSE.quarry = (q, t, S) => { const j = S.job; (DO[j?.pose] ?? POSE.idle)(q, t, S, j); };
 
@@ -285,7 +285,7 @@ export function createLife(kit) {
     const cut = (dx, up, i) => ({ ...block(.86, .56, .6, i % 2 ? '#fff4ea' : '#ffffff'), s: placed(block(.86, .56, .6).s, pose(dx, up * .56, (i % 2) * .05, (i * 37 % 7 - 3) * .03)) }), low = AT.off[0] - AT.depot[0], end = [{ ...block(.8, REST, .6), s: placed(block(.8, REST, .6).s, pose(low, 0, 0)) }, { ...block(...LOAD, '#f6e6da'), s: placed(block(...LOAD).s, pose(low, REST, EDGE)) }];
     const [dx, dz] = AT.depot, heaps = [[[0, 0], [.95, 0], [.5, 1]], [[0, 0]]].map(list => thing([...end, ...list.map((p, i) => cut(...p, i))], dx, levelAt(dx), dz, 0, scene, false)), over = thing([[-.95, 0], [0, 0], [.95, 0], [-.45, 1]].map((p, i) => cut(...p, i)), AT.heap[0], levelAt(AT.heap[0]), AT.heap[1], .3, scene, false);
     solids.push(box(dx - 1.4, dx + 1.4, dz - .32, dz + .32, levelAt(dx), levelAt(dx) + .56));
-    let way = null, s = 0, link = null, mode = 'walk', left = 3, u = 0, t = 0, loaded = true, lead = LEAD, off = 0, soon = false;
+    let way = null, s = 0, link = null, mode = 'walk', left = 3, u = 0, t = 0, loaded = true, lead = LEAD, off = 0, soon = false;   /* soon: it goes over as soon as it is at the north end of its round and the small one is on the bridge before it */
     const route = pts => { const len = pts.map((p, i) => Math.hypot(pts[(i + 1) % pts.length][0] - p[0], pts[(i + 1) % pts.length][1] - p[1])), total = len.reduce((a, c) => a + c, 0); return { pts, len, total }; }, ROUTES = { loop: route(AT.loop), over: route(AT.over) }, NORTH = ROUTES.loop.len[0] + ROUTES.loop.len[1];
     /* where the way is at s. Below 0: on the straight piece that brings it there from where it was */
     const at = (v, o) => { if (v < 0 && link) { const k = clamp(1 + v / link.len), p0 = way.pts[0]; o.x = link.x + (p0[0] - link.x) * k; o.z = link.z + (p0[1] - link.z) * k; o.yaw = Math.atan2(p0[0] - link.x, p0[1] - link.z); return o; }
@@ -297,7 +297,7 @@ export function createLife(kit) {
       t += dt; const balk = mode === 'balk' || mode === 'tug' || mode === 'sorry';
       if (mode === 'walk') { const v = (stood ? 1 : .8) * dt, before = s; s += v; u += v / .62; left -= v; w.job.walked += v;
         for (const [at_, on] of stops()) { const a = (before % way.total + way.total) % way.total, b = a + v; if (before >= 0 && a <= at_ && b > at_ && loaded !== on) { mode = 'load'; t = 0; left = on ? 1 : 0; } }
-        if (soon && (before % way.total + way.total) % way.total <= NORTH && (before % way.total + way.total) % way.total + v > NORTH) return over_(false);
+        if (soon && W_.carrier.deck.x < 30 && (before % way.total + way.total) % way.total <= NORTH && (before % way.total + way.total) % way.total + v > NORTH) return over_(false);
         if (!stood && left < 0 && mode === 'walk') { mode = 'balk'; t = 0; heard('bray', D); } }
       else if (mode === 'balk' && t > 1.1) { mode = 'tug'; t = 0; } else if (mode === 'tug' && t > 5.4) { mode = 'sorry'; t = 0; } else if (mode === 'sorry' && t > 3.2 * tempo + .4) { mode = 'walk'; left = 2.6 + (clock * 7 % 4); }
       else if (mode === 'load' && t > 3.4) { loaded = !!left; beast.load(loaded); heard('thud', D); mode = 'walk'; left = 9; }
