@@ -15,7 +15,7 @@ import { SIGNS, HEAVY, add, back, due, fits, lanterns, may, next, signs, sketch 
 import { rope as sees, stairs } from './check.js';
 import { MOST } from './deck.js';
 import { JUN26_2B } from './papers.js';
-import { CARGO, GOAL, LADDER, keepText, lamps, settle } from './play.js';
+import { CARGO, GOAL, LADDER, keepText, settle } from './play.js';
 
 const N = Math.PI, ANY = SIGNS[2], lies = (w, h) => w > h && h < 480;   /* a phone on its side */
 
@@ -53,7 +53,7 @@ function rig(ctx) {
     D.shine(null); if (back || !word) return void D.lamps(lanterns(word));
     D.hurry(); return D.run(word, { fast: () => rolls !== mine || n !== word.length - 1, each() { n++; } }).then(r => { if (rolls !== mine) return; if (r.yes) D.shine(r.way); else D.lamps(r.lights); });
   }
-  const shine = () => { for (const [name, yes] of Object.entries(lamps(read, mem.lamp))) if (shown[name] !== yes) { shown[name] = yes; room.lamp(name, yes); } }, shown = {};
+  const shine = () => { const { balance, stairs: ladder } = sees(read, !!mem.lamp); for (const [name, yes] of [['balance', balance], ['stairs', ladder]]) if (shown[name] !== yes) { shown[name] = yes; room.lamp(name, yes); } }, shown = {};
   /** As soon as it hangs there both machines read it, and then the lamps say what they found. */
   async function reads(letter) {
     const mine = visit; read = letter ? read + letter : read.slice(0, -1);
