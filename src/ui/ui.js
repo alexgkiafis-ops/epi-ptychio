@@ -331,7 +331,7 @@ export function createUI(root, on) {
   const screen = to => {
     root.dataset.from = root.dataset.screen ?? '';
     root.dataset.screen = to;
-    if (to !== 'play') chat.close();   /* what he had typed waits for him */
+    if (to !== 'play') chat.close(); else chat.met(false);   /* what he had typed waits for him. And the closed field does not draw his eye in the moment he begins, or comes back from a menu */
     sync();
   };
 

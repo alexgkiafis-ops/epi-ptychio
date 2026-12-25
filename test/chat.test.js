@@ -379,7 +379,7 @@ test('the page shows the field with its key, the sign of the chat is the only sp
   assert.match(ui, /<input type="text" tabindex="-1"[^>]*placeholder="Γράψε στους άλλους">/, 'the words are the field\'s own, and Tab does not walk into it');
   assert.match(ui, /<kbd class="way" aria-hidden="true">\/<\/kbd><kbd aria-hidden="true">Enter<\/kbd>/, 'the key that is shown is /');
   assert.match(ui, /knows: n => on\.set\?\.\('chat', n\)/); assert.match(ui, /knows: on\.settings\?\.chat/);
-  assert.match(ui, /if \(mates\.near\) chat\.met\(/);
+  assert.match(ui, /if \(mates\.near\) chat\.met\(/); assert.match(ui, /if \(to !== 'play'\) chat\.close\(\); else chat\.met\(false\);/, 'nor in the moment he begins to play');
   assert.match(css, /\.chat\.rest \.write\{display:flex/); assert.match(css, /\.chat \.write \.way\{display:none\}/, 'open, the key beside the field is Enter');
   assert.match(css, /#ui\[data-hands=touch\] \.chat\.rest input\{height:40px/, 'with its frame, as tall as a finger needs');
   assert.match(css, /#ui\[data-hands=touch\]\[data-machine\] \.chat\.rest \.write\{display:none\}/, 'over a machine a phone has no room for it');
