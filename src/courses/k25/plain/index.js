@@ -295,10 +295,13 @@ export function createPlace(game) {
     async board() {
       if (!await sit() || !await blow()) return;
       if (open()) { did('gone'); ride('train', { vehicle: room.train.coaches(), start: 'train', say: L.LEAVING.ride.map((text, i) => ({ at: .1 + i * .17, who: granny, text })) }); return; }
-      act(L.GOALS.leave.ride, async s => {
+      let still = false;   /* he is still here: the class could not be fetched. The train stands at the stop again, with its whistle */
+      await act(L.GOALS.leave.ride, async s => {
         room.train.go('west'); await s.wait(3.4); await tell('granny', L.LEAVING.sleep); did('gone');
-        await shut(1.6); if (bench.on && !await game.travel('k25')) wideOpen();
+        await shut(1.6); await s.wait(.05);   /* behind the menu the clock of a scene stands still, and nobody can travel from there: he goes when it is closed */
+        if (bench.on && !await game.travel('k25')) { room.train.put('stop'); wideOpen(); still = true; }
       });
+      if (still) leave.board();
     }
   };
   const S = { road, entry: createEntry(ctx), wire: createWire(ctx), exit: createExit(ctx), switch: createSwitch(ctx), silo: createSilo(ctx), leave };
@@ -423,7 +426,10 @@ export function createPlace(game) {
     scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' }, passages: room.exit ? [{ ...room.exit, to: 'k25/coast' }] : [],
     spawn(from) { const p = from === 'k25/coast' ? null : AT(); return p ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, look: p.yaw } : room.spawn; },
     start(from, how) {
-      seamless = !!how?.seamless; line.length = 0; talking = away = false; doing = paper = speaker = shown = framed = hung = last = null; exam.on = false; bench.on = bench.blows = null; bench.leaves = false; left = UNLOAD; walks.clear(); card.clear(); counts.clear(); for (const k in posts) delete posts[k];
+      seamless = !!how?.seamless; line.length = 0; talking = away = false; doing = paper = speaker = shown = framed = hung = last = null; exam.on = false; bench.on = bench.blows = null; bench.leaves = false; left = UNLOAD; walks.clear(); card.clear();
+      /* Whoever was on the way out when he left the plain has got there meanwhile: the same three as when the place is built. */
+      for (const [who, done] of [['lena', mem.atSwitch && mem.sheets?.lena], ['marina', mem.sheets?.marina], ['tasos', mem.loaded]]) if (done && WHO[who]) { WHO[who].remove(); WHO[who] = null; gone.add(who); }
+       counts.clear(); for (const k in posts) delete posts[k];
       id = turn(mem); load();
       for (const b of BOOKS) room.book(b, !hasBook(game, b));
       for (const [who, seat] of Object.entries(SEATS)) if (who === 'tasos' ? mem.loaded : mem.sheets?.[who]) game.rescue(seat);   /* whoever left before they had finished talking. Nothing happens the second time */
