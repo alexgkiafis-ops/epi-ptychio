@@ -2,7 +2,7 @@
    What somebody writes is a stranger's text. It is only ever set as text, never as HTML and never as mathematics, and it is cut
    to one line of LETTERS letters before it is shown. Style: chat.css.
 
-   createChat({ sign, count, box, list, write, field, left, send, label, on, can, hands, most, mark, sound }) → {
+   createChat({ sign, count, box, list, write, field, left, send, label, on, can, seen, hands, most, mark, sound, knows }) → {
      with(n)      so many OTHERS play now. null: there is no line to them, and nothing of this is seen. The count has himself
                   in it, and he can write also while he is alone (the user, 25/12/2026: «it should always be available»). Whoever writes at
                   the moment the line breaks keeps his field: it would shut in the middle of a word, and the rest of the word would be keys
@@ -19,10 +19,19 @@
      gone(id)     his words over his head go at once      speaks(id)   do they stand there?
      scene(yes)   two bars are on the picture: nothing is written and nothing stands over a head meanwhile
      fit()        how many lines fit over the keyboard of a phone is measured again
+     others       what with(n) was told last
+     met(calm)    somebody stands near him and in sight: in every frame for as long as it is so. calm: nothing else asks for his eyes (see below)
    }
+   enters(others, busy, quiet)   may Enter open the field now? For src/main.js, which gives it «/» at any time.
+   How he finds it (the user, 25/12/2026: «many players do not figure out that they can chat»). The field itself stands there closed, one quiet row with «Γράψε στους άλλους»
+   and its key (box.rest): as soon as somebody else plays, until he has written his first line in this browser. After that he knows, and it is there only under the lines of the
+   others, and goes with them. Whoever is alone does not see it. A free mouse or a finger on it opens it (on.ask), like the key. Twice it draws his eye, for a moment and never
+   again (box.nudge): the first time somebody stands near him, once it has stood there for SETTLED ms with nothing else going on, and the first time somebody writes.
+   knows: what this browser remembers of that, WROTE | MET | HEARD. on.knows(n): it is more now, keep it.
    sign: the count at the top right, and for a finger the way in. box: .chat, with the list of lines and the row of the field.
    label(options): labels.add. on.write(text): he has sent it, trimmed and never empty. false: not now, he has written too much at once. on.writes(yes): he began to write, or stopped.
-   can(): may he write now? hands(): 'keys' or 'touch'. most(): how many lines stand there at once while nobody writes.
+   on.ask(): he pressed the closed field. → true if it opened. Without it the field opens itself. on.rests(yes): the closed field has come, or gone.
+   can(): may he write now? seen(): is the box in sight, as far as can() does not say? hands(): 'keys' or 'touch'. most(): how many lines stand there at once while nobody writes.
    mark(n): the count changed (the page moves aside for the sign).
    Enter sends and closes, an empty Enter and Esc close, and no key that is pressed in the field reaches the game. */
 
@@ -30,7 +39,12 @@ export const LETTERS = 120, LINES = 50;
 const SHORT = 84, DEAF = 900, SLOW = 1600;   /* letters over a head: the whole of it is in the box. ms without a key after which keys count again, and that he reads «Λίγο πιο αργά» */
 const SEEN = 10000, FADE = 600, FAR = 30;   /* ms a line is seen, ms the box takes to go, and metres from which a bubble is read */
 const NEAR = 20;                             /* letters left from which the field says how many */
+export const WROTE = 1, MET = 2, HEARD = 4;  /* he has written a line; the field has drawn his eye when somebody stood near; and when somebody wrote */
+const SETTLED = 2000, DRAWN = 2000, LEAVES = 250;   /* ms the closed field has stood there in peace before it moves; ms it draws the eye; ms it takes to go (chat.css) */
 
+/** Does Enter open the field? It is the key for «do» as well, so the game says what is going on. others: as with(n) has it. busy: there is something to do or to go on with, a scene,
+    a machine, a line of talk. quiet: ms since anything was done or said: within ENTER of it one has only pressed once too often. Alone it opens nothing: the key that is shown is «/». */
+export const ENTER = 1500, enters = (others, busy, quiet) => others > 0 && !busy && quiet >= ENTER;
 /** What may be sent of what he typed, and what is shown of what came: one line without spaces at its ends, LETTERS letters at most. */
 export const tidy = (text, most = LETTERS) => [...String(text ?? '').replace(/\s+/g, ' ').trim()].slice(0, most).join('').trim();
 /** What stands over a head: the beginning of a long line. */
@@ -38,13 +52,30 @@ export const brief = text => { const all = [...tidy(text)]; return all.length > 
 /** ms that words stay over a head: longer for more of them. */
 export const stay = text => Math.min(9000, 3000 + 60 * [...String(text ?? '')].length);
 
-export function createChat({ sign, count, box, list, write, field, left, send, label, on = {}, can = () => true, hands = () => 'keys', most = () => 5, mark = () => {}, sound = () => {} }) {
+export function createChat({ sign, count, box, list, write, field, left, send, label, on = {}, can = () => true, seen = () => true, hands = () => 'keys', most = () => 5, mark = () => {}, sound = () => {}, knows = 0 }) {
   const lines = [], fresh = [], heads = new Map(), view = globalThis.visualViewport;
   let n = null, writing = false, draft = '', scene = false, quiet = 0, clear = 0, heard = -Infinity, laid = 0, deaf = 0, slow = 0, last = null;
+  let resting = false, rested = 0, busy = 0, leave = 0, drawn = 0;
+  knows = knows & (WROTE | MET | HEARD); box.classList.toggle('known', !!(knows & WROTE));
   const called = name => tidy(name, 24) || 'Περιστέρι';
   const settle = () => { clearTimeout(quiet); clearTimeout(clear); box.classList.remove('fade'); };
-  /* The box goes: first out of sight, then the lines are put away, so nothing jumps while it can be seen. */
-  const hush = () => { box.classList.add('fade'); clear = setTimeout(() => { for (const li of fresh.splice(0)) li.classList.remove('fresh'); box.classList.remove('fade'); }, FADE); };
+  /* The closed field: is it there? quick: without a motion of its own, for it comes out of the open field or goes into it, or it has gone out of sight with the lines. */
+  const rests = (quick = false) => {
+    const yes = n !== null && !writing && (knows & WROTE ? fresh.some(li => !li.classList.contains('mine')) : n > 0);
+    if (yes === resting) return;
+    resting = yes; clearTimeout(leave); box.classList.remove('leaves', 'comes'); on.rests?.(yes);
+    if (yes) { rested = Date.now(); box.classList.add('rest'); if (!quick) box.classList.add('comes'); }
+    else if (quick) box.classList.remove('rest', 'nudge');
+    else { box.classList.add('leaves'); leave = setTimeout(() => box.classList.remove('rest', 'leaves', 'nudge'), LEAVES); }
+  };
+  const learn = what => { knows |= what; box.classList.toggle('known', !!(knows & WROTE)); on.knows?.(knows); };
+  /* 'comes' goes first: left there, the field would come in a second time when the hop is over and its motion is the old one again. */
+  const nudge = what => { learn(what); clearTimeout(drawn); box.classList.remove('comes'); box.classList.add('nudge'); drawn = setTimeout(() => box.classList.remove('nudge'), DRAWN); };
+  const ask = () => on.ask ? on.ask() : api.open();
+  /* Does he see the closed field now? Where it has no room the sheet takes it away (chat.css, «Fingers»): only the page knows, and it is asked at the moment that counts, never in a frame. */
+  const sight = () => !scene && can() && seen() && !document.hidden, stands = () => write.getBoundingClientRect().height > 20;
+  /* The box goes: first out of sight, then the lines are put away, so nothing jumps while it can be seen. Whoever knows the field sees it go with them (chat.css, «known»). */
+  const hush = () => { box.classList.add('fade'); clear = setTimeout(() => { for (const li of fresh.splice(0)) li.classList.remove('fresh'); rests(true); box.classList.remove('fade'); }, FADE); };
   const counted = () => {
     if (slow) return;
     const room = LETTERS - [...field.value].length;
@@ -58,6 +89,7 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
       clearTimeout(slow); left.textContent = 'Λίγο πιο αργά'; sound('back'); slow = setTimeout(() => { slow = 0; counted(); }, SLOW);
       return;
     }
+    if (text && !(knows & WROTE)) learn(WROTE);
     api.close(true); sound(text ? 'tick' : 'back');
   };
 
@@ -65,7 +97,7 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
     with(m) {
       n = typeof m === 'number' && m >= 0 ? Math.floor(m) : null;
       sign.hidden = n === null; box.hidden = n === null && !writing;
-      mark(n);
+      mark(n); rests();
       if (n === null) return;
       count.textContent = String(n + 1);
       sign.setAttribute('aria-label', `${n < 1 ? 'Παίζεις μόνος τώρα' : `Παίζετε ${n + 1} τώρα`}. Γράψε στους άλλους`);
@@ -84,14 +116,15 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
       fresh.push(li);
       while (fresh.length > Math.max(1, most())) fresh.shift().classList.remove('fresh');
       setTimeout(() => li.classList.remove('new'), 400);
-      settle(); quiet = setTimeout(hush, SEEN);
+      settle(); quiet = setTimeout(hush, SEEN); rests();
       if (end) list.scrollTop = list.scrollHeight;
       const now = Date.now();
       if (!mine && !writing && can() && now - heard > 1500) { heard = now; sound('hover'); }
+      if (!mine && resting && !(knows & (WROTE | HEARD)) && sight() && stands()) nudge(HEARD);   /* somebody writes to him, and he has never written: here is where */
     },
     open() {
       if (writing || n === null || scene || !can()) return false;
-      writing = true;
+      writing = true; rests(true);
       box.classList.add('open');
       field.value = draft; counted();
       field.focus({ preventScroll: true });
@@ -107,10 +140,17 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
       box.classList.remove('open');
       field.value = '';
       if (document.activeElement === field) field.blur();
-      box.hidden = n === null;
+      box.hidden = n === null; rests(true);
       on.writes?.(false);
     },
-    get writing() { return writing; },
+    get writing() { return writing; }, get others() { return n; },
+    met(calm = true) {
+      if (knows & (WROTE | MET) || !resting) return;
+      const now = Date.now();
+      if (!calm || !sight()) { busy = now; return; }
+      if (now - Math.max(busy, rested) < SETTLED) return;
+      if (stands()) nudge(MET); else busy = now;
+    },
 
     over({ id, name, text, at, mine = false } = {}) {
       text = tidy(text);
@@ -126,11 +166,11 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
       if (!b) return;
       heads.delete(id); clearTimeout(b.timer);
       /* Read over his head, it does not come up in the box afterwards. */
-      if (b.li?.classList.contains('told')) { const i = fresh.indexOf(b.li); if (i >= 0) fresh.splice(i, 1); b.li.classList.remove('told', 'fresh'); }
+      if (b.li?.classList.contains('told')) { const i = fresh.indexOf(b.li); if (i >= 0) fresh.splice(i, 1); b.li.classList.remove('told', 'fresh'); rests(); }
       b.l.show(false); setTimeout(() => b.l.remove(), 200);   /* it fades first (play.css, «Labels») */
     },
     speaks: id => heads.has(id),
-    scene(yes) { scene = !!yes; if (scene) api.close(false, true); },
+    scene(yes) { scene = !!yes; if (scene) api.close(false, true); else busy = Date.now(); },
     /* A phone lays its keyboard over the lower part of the page and tells how much is left: the lines end above it. */
     fit() {
       if (!writing || !view || hands() !== 'touch') return;
@@ -162,6 +202,9 @@ export function createChat({ sign, count, box, list, write, field, left, send, l
     else if (e.key === 'PageUp' || e.key === 'ArrowUp' || e.key === 'PageDown' || e.key === 'ArrowDown') { e.preventDefault(); list.scrollTop += (e.key.endsWith('Up') ? -1 : 1) * (e.key.startsWith('Page') ? list.clientHeight * .8 : 40); }
   });
   field.addEventListener('input', counted);
+  /* A free mouse or a finger on the closed field opens it, wherever in the row it came down. A mouse that the picture has caught never gets here: its way in is the key. */
+  field.addEventListener('focus', () => { if (!writing && !ask()) field.blur(); });
+  write.addEventListener('click', e => { if (resting && !writing && e.target !== field) ask(); });
   /* The keyboard of a phone was put away, or he went somewhere else: the field goes, and keeps what he had typed. */
   field.addEventListener('blur', () => setTimeout(() => { if (writing && document.activeElement !== field) api.close(); }, 0));
   /* The button beside the field sends, and with nothing to send it closes. It answers when it is touched and takes no focus, so the keyboard stays. */

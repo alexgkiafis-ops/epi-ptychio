@@ -5,7 +5,7 @@
    createMates(layer, { pad, covered, speaks }) → {      speaks(id): do his words stand over his head?      pad(), covered(l, t, r, b): as goal.js has them. At the edge an arrow steps aside for the box that lies there, the chat or a button
      put(all)      once a frame, before place(): the others in this place, each { id, name, style, s: { x, y, z } | null, low, far, on } (src/online/others.js), or null: nobody is to be shown now, as in a scene
      place(camera, width, height, world)      once a frame, after the camera is set. world: { solids }, for who stands behind a wall
-     count         how many arrows there are now
+     count         how many arrows there are now      near   how many stand near and in sight now: those with a name, or with their words, over the head
    }
    needs(far, on, edge, blocked)     does he need an arrow, and not only his name?
    One element for each, that only ever gets a new transform; words are written only when they change. Style: mates.css */
@@ -26,7 +26,7 @@ export function createMates(layer, { pad = () => ({ left: 40, right: 40, top: 40
     for (let i = 0; i < 16; i++) { if (free(o.x, o.y + i * 24 * sy)) { o.y += i * 24 * sy; return; } if (free(o.x + i * 24 * sx, o.y)) { o.x += i * 24 * sx; return; } }
   }
   const pins = new Map(), out = {}, rim = {}, inner = {};
-  let all = null, shown = 0;
+  let all = null, shown = 0, near = 0;
   function pin(v) {
     const box = document.createElement('div'), arrow = document.createElement('i'), name = document.createElement('b');
     box.className = 'mate off'; box.append(arrow, name); layer.append(box);
@@ -36,11 +36,11 @@ export function createMates(layer, { pad = () => ({ left: 40, right: 40, top: 40
   }
   const off = p => { if (p.on) { p.on = false; p.was = ''; p.box.classList.add('off'); } };
   return {
-    get count() { return shown; },
+    get count() { return shown; }, get near() { return near; },
     put(list) { all = list; },
     place(camera, width, height, world, dt = 1 / 60) {
       for (const [id, p] of pins) if (!all?.has(id)) { p.box.remove(); pins.delete(id); }
-      shown = 0;
+      shown = near = 0;
       if (!all?.size) return;
       const e = camera.matrixWorld.elements, view = camera.matrixWorldInverse.elements, lens = camera.projectionMatrix.elements, free = pad();
       for (const k of ['left', 'right', 'top', 'bottom']) { rim[k] = free[k] + INSET; inner[k] = 8; }
@@ -55,6 +55,7 @@ export function createMates(layer, { pad = () => ({ left: 40, right: 40, top: 40
         }
         aim(view, lens, s.x, y, s.z, width, height, rim, out, inner);
         const tag = !needs(v.far, v.on, out.edge, p.blocked);
+        if (tag) near++;
         if (tag ? speaks(v.id) : shown >= MOST) { off(p); continue; }
         if (tag !== p.tag) { p.tag = tag; p.box.classList.toggle('tag', tag); }
         if (out.edge) clear(out, width, height);

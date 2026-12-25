@@ -12,12 +12,13 @@ export function pixels(rows, colours = {}) {
 const HORN = ['....#', '...##', '#####', '#####', '#####', '#####', '...##', '....#'];
 export const LOUD = pixels(HORN.map((r, y) => r + ['......', '...#..', '.#..#.', '..#.#.', '..#.#.', '.#..#.', '...#..', '......'][y]));
 export const QUIET = pixels(HORN.map((r, y) => r + ['......', '.x..x.', '.x..x.', '..xx..', '..xx..', '.x..x.', '.x..x.', '......'][y]), { x: '#e23a24' });
-/** What was said: a sheet with lines on it, and the corner of a speech bubble. */
-export const SAID = pixels(['kkkkkkkkkkk', 'kccccccccck', 'kckkkkkkcck', 'kccccccccck', 'kckkkkkccck', 'kccccccccck', 'kkkkkckkkkk', '....kck....', '.....k.....'], { k: '#1c1208', c: '#fff2cf' });
+/** What was said in the story: a page of a script, each line with the mark of who says it. No speech bubble: that is the sign of the chat (FLOCK), and the two must never be taken for each other. */
+export const SAID = pixels(['cccccccc..', 'ccccccccc.', 'crckkkkccc', 'cccccccccc', 'crckkkkkkc', 'cccccccccc', 'crckkkkccc', 'cccccccccc', 'crckkkkkkc', 'cccccccccc'], { c: '#fff2cf', k: '#1c1208', r: '#e23a24' });
 /** The book of the course: red cloth, a ring of gold, the pages at its foot. */
 export const TOME = pixels(['.kkkkkkkkkk', 'kdrrrrrrrrk', 'kdrrryyrrrk', 'kdrryrryrrk', 'kdrryrryrrk', 'kdrrryyrrrk', 'kdrrrrrrrrk', 'kdrrrrrrrrk', 'kdkkkkkkkkk', 'kdccccccck.', '.kkkkkkkkk.'], { k: '#1c1208', d: '#9f241d', r: '#d23a2e', y: '#ffc42b', c: '#fff2cf' });
-/** The others who play: a pigeon, as each of them is one. Beside it stands how many they are. */
-export const FLOCK = pixels(['.......ccc..', '......ccccc.', '......cckccy', '......cccc..', '..cccccccc..', '.cdddccrcc..', 'cddddccrc...', '.cccccccc...', '....c.c.....', '...yy.yy....'], { c: '#fff2cf', d: '#cdb98f', k: '#1c1208', y: '#ffc42b', r: '#e23a24' });
+/** The others who play, and where one talks to them: a pigeon, as each of them is one, that says something. Beside it stands how many they are. */
+export const FLOCK = pixels(['.......ccc....bbbbbbb.', '......ccccc..bbbbbbbbb', '......cckccy.bbkbkbkbb', '......cccc...bbbbbbbbb', '..cccccccc....bbbbbbb.', '.cdddccrcc....bb......', 'cddddccrc.....b.......', '.cccccccc.............', '....c.c...............', '...yy.yy..............'],
+  { c: '#fff2cf', d: '#cdb98f', k: '#1c1208', y: '#ffc42b', r: '#e23a24', b: '#ffc42b' });
 /** What is written leaves, the field is put away, and a name can be written anew. */
 export const SEND = pixels(['...#..', '...##.', '######', '######', '...##.', '...#..']);
 export const SHUT = pixels(['#...#', '.#.#.', '..#..', '.#.#.', '#...#']);

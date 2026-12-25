@@ -31,6 +31,7 @@
                    me: { x, y, z }, the feet of the player's own character. What is said (speech) and what is plain makes way for it,
                    by the shortest way up or to a side: see aside()
      keep(rects)   [[left, top, right, bottom], …] in CSS pixels: no label is shown there (the buttons of a phone)
+     clear(rects)  the same shape: no words that a player wrote lie on these with any part of their bubble (the closed field of the chat). They are read in its box then
      count         how many are on the screen now
    }
    At most LIMIT are shown at once; the ones added first win. Style: play.css, «Labels». */
@@ -176,7 +177,7 @@ export function apart(list, width = Infinity) {
 
 export function createLabels(layer) {
   const all = [], written = [], p = { x: 0, y: 0, d: 0, front: false }, spot = { x: 0, y: 0, z: 0 }, self = { l: 0, t: 0, r: 0, b: 0 }, box = { l: 0, t: 0, r: 0, b: 0 }, off = { x: 0, y: 0 };
-  let zones = [], warned = false, turn = 0;
+  let zones = [], shut = [], warned = false, turn = 0;
   /* A misspelled look is a plain label that looks like a choice, so it is said. The word stays a class, as it always was. */
   const known = (now, given, text) => {
     const odd = strange(given);
@@ -202,7 +203,7 @@ export function createLabels(layer) {
       layer.append(el); all.push(l);
       return me;
     },
-    keep(rects) { zones = rects ?? []; },
+    keep(rects) { zones = rects ?? []; }, clear(rects) { shut = rects ?? []; },
     place(camera, width, height, wide = 1, world = null, me = null) {
       if (!all.length) { api.count = 0; return; }
       camera.updateMatrixWorld?.();   /* the game may have moved the camera after the last picture */
@@ -241,6 +242,11 @@ export function createLabels(layer) {
             if (l.way) { x += Math.round(off.x); y += Math.round(off.y); }
           }
           for (const z of zones) if (x > z[0] && x < z[2] && y > z[1] && y < z[3]) { on = false; break; }
+          if (on && l.raw && shut.length) {   /* where the bubble will stand, as inside() has it */
+            if (!l.w) { l.w = l.body.offsetWidth || 0; l.h = l.body.offsetHeight || 0; }
+            const half = l.w / 2, cx = Math.max(half + AIR, Math.min(width - half - AIR, x)), cy = Math.max(TAIL + l.h + TAB + AIR, y);
+            for (const z of shut) if (cx + half > z[0] && cx - half < z[2] && cy > z[1] && cy - TAIL - l.h - TAB < z[3]) { on = false; break; }
+          }
           if (on) {
             if (size !== l.size) { l.el.classList.replace('s' + l.size, 's' + size) || l.el.classList.add('s' + size); l.size = size; l.w = 0; }
             /* What a player wrote is put down after all the others, where no other such bubble is: for that it is measured, once at each size. */
