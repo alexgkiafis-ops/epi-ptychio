@@ -1,7 +1,8 @@
 /* The land of the mountain (docs/places/mountain.md, 3 and 4, and above them the contract of 25/12/2026): a quarry cut in three steps into violet rock, and a ravine through its
    floor that the bay came into. The platform where the train of the plain stands, the road with the narrow rails of the wagonette, the ravine, the first cliff with the lift of the
-   two shafts and the stairs beside it, the first terrace, the great lift in its pit, the ground on the second cliff where the cable car starts, and the upper station on the rim of
-   the plateau. Ground with true heights, what is solid, and everything that stands still. Both lifts are stuck for good: towers of iron, a car between two storeys, doors shut.
+   two shafts and the stairs beside it, the first terrace, the great lift in its pit, the second stairs over two benches of rock, the ground on the second cliff where the cable car
+   starts, and the upper station on the rim of the plateau. Ground with true heights, what is solid, and everything that stands still. Both lifts are stuck for good: towers of
+   iron, a car between two storeys, doors shut. The way is on foot: road, bridge, stairs, terrace, stairs.
    Four pieces are made by other hands and hang in here (see «The pieces of the place» below): bridge.js (the bridge, its crane, the ground of Δέσπω), yard.js (the yard of the
    station, the pile, the wagonette), deck.js (the deck of the cable car, its rope and cabins), life.js (who works here). How it looks: look.js. The things themselves: props.js.
    Sky, sun and all that is far: createCountry (land/country.js).
@@ -10,23 +11,29 @@
 
      const room = createRoom(game)        index.js: { scene: room.scene, world: room.world, lightAt: room.lightAt, spawn: room.spawn, … }
        room.scene  room.world { solids, surface, floor }  room.lightAt(x, z)  room.far (what createCountry gave: far.point(id), far.sun(k), far.show(id, yes))
-       room.update(dt, time, who)         every frame: the water, the flags, the birds, the books that glint, and the pieces
+       room.update(dt, time, who)         every frame: the water, the flags, the birds, the train, the books that glint, and the pieces
        room.spawn  { x, y, z, yaw, look, pitch }   points.arrive: on the platform, looking west
        room.exits  { plain: { x, z, w, d }, plateau: { x, z, w, d } }   beside the train, and the west door of the hall of the upper station. index.js says where to
 
    MEASURES   RAVINE { x0 10, x1 29, water −4, gap [−1.7, 1.7] }  TRACK { z 0, half .45, top .07, from 57, to −1.8 }: the two rails of the wagonette lie at z ±half, their top at y `top`,
-              from the yard to our edge and from the far edge to the foot of the cliff. Between the edges they are the bridge's.  SHAFTS  LIFT  STAIRS  DECK (where shadows lie at y 24)  CABLE
+              from the yard to our edge and from the far edge to the foot of the cliff. Between the edges they are the bridge's.  TRAIN { x 70: its middle, rail .36: the top of its rails }
+              SHAFTS  LIFT  STAIRS (x 8 → −6, z 9 to 13)  STAIRS2 (three flights in the same line, up to x −30.4, −41.2 and −52)  BENCHES (look.js)  DECK (where shadows lie at y 24)  CABLE
    WHERE THINGS ARE   room.points, each { x, y, z } and yaw where somebody who stands there looks. y: the ground there, or the thing itself if hands go there
-       arrive                                on the platform
-       edge  far                             our edge of the ravine on the road, and the far one: where one stands when the way ends there
+       arrive                                on the platform, beside the gap in the side of the open coach
        lift  stairsFoot  stairsTop           before the two doors at the foot of the cliff · (8.9, 11) and (−7.2, 11)
        bigLift                               before the door of the great lift, on the terrace
+       stairs2Foot  stairs2Top               (−21.7, 11) on the terrace and (−53.3, 11) up at the cable car
+       landing  landing2                     on the floor of each bench, at its edge, looking east over the quarry: y 14 and y 19
        granny { stairs, terrace }
        bookStack  bookGrammars  bookWhich    where each book lies
        upper  west                           the upper station: where the cabin lands, and the first step beyond the hall
        tower plateau peak plain coast lighthouse sun      far away, at their true place
        The pieces add theirs (granny, despo … two deep).
      room.lanterns   [{ x, y, z }…] nine along the way. They burn always
+     room.train      the train of the plain (plain/train.js), in the metres of this place:
+                     spot(car, x, y, z) → { x, y, z } of a point of a wagon (0 engine, 1 coach, 2 open coach, 3 goods: x along it from its middle, y over the rail, z out of its middle, + south)
+                     seat(i) → { x, y, z, yaw, look } on the bench of the open coach, 0 the player, 1 beside him     door() → { x, y, z, yaw } on the platform, where he gets off and on
+                     flap() 1: the flap of the wagon of goods is open (it is, to the south)     doors(open)  whistle()  people(n)     cars: its four groups     driver: the actor in the engine
 
    WHAT ONE CAN DO   each returns room
        room.book(id, there)             'stack' on the bench at the west end of the platform, 'grammars' on a block beside the road where the ground of Δέσπω begins, 'which' on the bench
@@ -223,10 +230,13 @@ export function createRoom(game) {
     b.add(flatTop([x0, x1, N, S], SEA, 6), mat.water, { light: 'sun' });
     /* the pillar that was left standing: it comes up out of the water, and from the road one sees its head over the edge */
     mass(20.5, 27, 12.5, 17.5, SEA - 1, 2.4, { m: 'sawn', solid: false }); mass(22.2, 27, 13.6, 17.5, 2.4, 4.4, { m: 'sawn', solid: false }); mass(23.2, 26.4, 14.4, 17.2, 4.4, 7.6, { m: 'rock', solid: false }); mass(24, 25.8, 15, 16.8, 7.6, 9.4, { m: 'rock', solid: false });
+    mass(14.6, 19.4, -24, -19, low, 1.4, { m: 'sawn', solid: false }); mass(15.6, 18.6, -23.2, -19.8, 1.4, 3.9, { m: 'rock', solid: false });   /* and a lower one north of the bridge */
     /* rock that broke off lies in the water at the foot of the walls */
     for (const [i, [x, z, r, h]] of [[26.4, -30.4, 1.7, 1.5], [12.6, -19.6, 1.4, 1.2], [26.8, 18.6, 1.5, 1.3], [12.4, 25, 1.7, 1.4], [21, 27.4, 2.1, 1.2], [16.6, -31, 1.9, 1.3]].entries()) put(M.heap(r, h, i), x, SEA - .3, z, i * 1.3, 1, { tint: i % 2 ? '#f2d2c6' : '#e6bfb6' });
-    blocks(x1 + .6, N + .3, x1 + .6, -8, 0, 1); fence(x1 + .25, -8, x1 + .25, gap[0], 0); fence(x1 + .25, gap[1], x1 + .25, 8, 0); blocks(x1 + .6, 8, x1 + .6, S - 2, 0, 4);
-    blocks(x0 - .6, N + .3, x0 - .6, -8, 0, 2); fence(x0 - .25, -8, x0 - .25, gap[0], 0); fence(x0 - .15, gap[1], x0 - .15, 14.6, 0); blocks(x0 - .6, 14.6, x0 - .6, S - 2, 0, 3);
+    blocks(x1 + .6, N + .3, x1 + .6, -8, 0, 1); fence(x1 + .25, -8, x1 + .25, gap[0] - .8, 0); fence(x1 + .25, gap[1] + .8, x1 + .25, 8, 0); blocks(x1 + .6, 8, x1 + .6, S - 2, 0, 4);
+    blocks(x0 - .6, N + .3, x0 - .6, -8, 0, 2); fence(x0 - .25, -8, x0 - .25, gap[0] - .8, 0); fence(x0 - .15, gap[1] + .8, x0 - .15, 14.6, 0); blocks(x0 - .6, 14.6, x0 - .6, S - 2, 0, 3);
+    /* where the road goes out over the edge, a post of cut stone on each side of it: the heads of the bridge */
+    for (const x of [x1 + .3, x0 - .3]) for (const s of [-1, 1]) { const z = s * (gap[1] + .42); b.add(block(x - .36, x + .36, 0, 1.45, z - .36, z + .36, { size: 2, skip: 'y' }), mat.block, { line: true }); b.add(block(x - .44, x + .44, 1.45, 1.63, z - .44, z + .44, { size: 2 }), mat.cut, { tint: '#f3e6dc' }); solids.push(box(x - .4, x + .4, z - .4, z + .4, 0, 1.63, hide)); shade.box(x - .36, x + .36, z - .36, z + .36, 0, 1.6); }
     const lips = [x1 - .5, x0 + .3].map(x => box(x, x + .2, gap[0], gap[1], low, 2.6, { cam: false, barrier: 'ravine' }));
     solids.push(...lips);
     return {
@@ -316,7 +326,7 @@ export function createRoom(game) {
   pile(70.6, 4.6, 6.4, 2, 1.4, .04); pile(56.6, -9.4, 4.4, 2, 1.3, .1);
 
   /* ---------- The road of the quarry and the narrow rails of the wagonette: from the yard of the station to our edge of the ravine, and from the far edge to the foot of the cliff ---------- */
-  for (const [a, c] of [[RAVINE.x1, 40], [SHAFTS.x1 + .4, RAVINE.x0]]) b.add(flatTop([a, c, -2.6, 2.6], .01), mat.floor, { tint: '#fff1dc', light: 'sun' });
+  for (const [a, c] of [[RAVINE.x1, 40], [SHAFTS.x1 + .4, RAVINE.x0]]) { b.add(flatTop([a, c, -2.6, 2.6], .01), mat.floor, { tint: '#fff1dc', light: 'sun' }); for (const z of [-1.9, -1.35, 1.35, 1.9]) b.add(flatTop([a + .3, c - .3, z - .09, z + .09], .014), mat.floor, { tint: '#e3c4b4', light: 'sun' }); }   /* and the ruts of the carts that went before there were rails */
   for (const r of [[-46, -6, -2.2, 2.2], [STAIRS2.tops[0] + STAIRS2.n * TREAD, STAIRS.x0, STAIRS.z0 + .2, STAIRS.z1 - .2]]) b.add(flatTop(r, Y1 + .01), mat.floor, { tint: '#fff1dc', light: 'sun' });
   for (const [a, c] of [[RAVINE.x1, TRACK.from], [TRACK.to, RAVINE.x0]]) { b.add(flatTop([a, c, -.8, .8], .012, 2), mat.ties, { light: 'sun' }); for (const s of [-1, 1]) b.add(M.bar(a, c, .01, TRACK.top, s * TRACK.half - .04, s * TRACK.half + .04, 'y'), mat.plain, { tint: C.rustDark, small: true }); }
   put(M.buffer(), TRACK.to - .12, 0, 0, 0, .6, small);
@@ -324,6 +334,10 @@ export function createRoom(game) {
     [-18, 13.5, 2.4, 1.3, 1.4, .1, Y1], [-18.1, 13.5, 2.2, 1.2, 1.3, -.1, Y1 + 1.3], [-21, 14.2, 2.4, 1.3, 1.4, -.12, Y1], [-23.7, 15.4, 2.1, 1.2, 1.3, .1, Y1], [-14, -22, 2, 1.2, 1.3, .3, Y1], [-17, -23.5, 1.7, 1, 1.2, -.2, Y1]]) stone(x, z, w, h, d, turn, y);
   /* Blocks piled at the edge of the terrace, over the lift that should take them down: they stand in the last sun, and their shadow lies on the bank below. */
   pile(-7, -8.5, 8.4, 3, 2.6, Math.PI / 2, Y1, 1.2);
+  /* On the floors of the two benches: blocks that were cut and never taken down, a seat at the edge where the men ate, and two pines that nobody cut. */
+  pile(-37.4, 26.2, 5.4, 2, 1.3, .08, 14); stone(-39.6, 22.6, 2.2, 1.2, 1.3, -.2, 14); pile(-47.6, 20.4, 4.2, 2, 1.3, Math.PI / 2 + .06, 19);
+  put(T.bench(2), -32.5, 14, 21, Math.PI / 2, 1, small); solids.push(box(-32.8, -32.2, 20, 22, 14, 14.47, hide));
+  pine(-45, 27.4, 19, 1.9); pine(-48.4, 28.2, 19, 1.4);
 
   /* ---------- The lift with the two shafts, at the foot of the first cliff ---------- */
   /** The shadow of a tower of iron: its four posts, its level bars, its roof. */
