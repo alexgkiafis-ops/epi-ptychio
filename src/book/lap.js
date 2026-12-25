@@ -19,8 +19,8 @@
      lap.step(dt) → true if there is a new picture to draw, with lap.draw(scene). Whoever holds the game still calls it for every frame instead of the step of the game
      lap.paint(canvas)      lap.skip()    to the end of the film at once, there or back
      lap.up(canvas) → Promise    the way back: he is on his feet where he stood, with the camera where it was. Kept when he is there
-     lap.on        is he at it?
-     moves(t, u, c), path(c, y, z), TIMES    what the film works out for a moment, without a page and without a place. For the tests */
+     lap.on        is he at it?        lap.going     does he move: on the way there or back?
+     moves(t, u, c), path(c, y, z), laid(p, aspect), TIMES    what the film works out for a moment, without a page and without a place. level(world, m): can he sit there? For the tests */
 import * as THREE from 'three';
 import { PIGEON_SCALE as S } from '../config.js';
 import { LENS } from '../engine/camera.js';
@@ -42,12 +42,12 @@ const turn = (a, b) => atan2(sin(b - a), cos(b - a));
 
 /* The clock of the film. There it runs from 0 to TOP, when the lens looks straight down at the paper. Back it runs from 0 to END, and the camera goes the same way as it came, REWIND times as fast. */
 const PACE = 1.25, TOP = 5.25, END = 100 / 24, REWIND = 1.6;
-export const TIMES = { top: TOP, end: END, rewind: REWIND, pace: PACE };
 const WAITS = 3.05;               /* so far the camera goes without knowing where the pages are: after that the lens is made for them */
-const COMES = 1.55, GOES = 2.5;   /* by when the camera has come from the game to where the film begins, and from when on it goes back */
+const COMES = 1.55, GOES = 3, HOME = 4.5;   /* by when the camera has come from the game to where the film begins. From when on it goes back there, once the book is nearly in the bag, and when it is there: a moment after the film */
+export const TIMES = { top: TOP, end: END, rewind: REWIND, pace: PACE, home: HOME };
 const FADE = .4;                  /* seconds after which the pages have covered the paper (.32 in held.css) */
 /* The lens of the film: 29° on a picture of 16:9. SEEN: how much of that picture, from side to side, the narrowest screen has to show. */
-const TELE = tan(14.5 * RAD), SEEN = .62;
+const TELE = tan(14.5 * RAD), SEEN = .56;
 
 /* ---------- The book: the boxes of camera.js in its colours, as one piece for everything that moves together ---------- */
 const DARK = 0, RED = 1, GOLD = 2, BLOCK = 3, PAGE = 4, EDGE = 5, BAND = 6, LEAF = 7, FAINT = 8, DUST = 9;
@@ -158,7 +158,7 @@ export function laid(p, aspect) {
 }
 
 /** Is there level ground for him to sit on, with room for his legs, and is he doing nothing else? */
-function level(world, m, laden) {
+export function level(world, m, laden) {
   const b = m.body, fx = sin(m.yaw), fz = cos(m.yaw);
   if (laden || !b.grounded || m.doing || m.flight || m.frozen || !['idle', 'walk', 'run', 'land'].includes(m.act)) return false;
   for (const [side, ahead] of [[0, -.3], [0, .35], [-.6, .75], [.6, .75], [0, 1.05]]) {
@@ -213,7 +213,7 @@ export function createLap({ view, picture, avatar }) {
   function strike() {
     const back = s.u !== null, c = back ? TOP - REWIND * s.u : s.c, now = moves(back ? Math.max(0, c) : s.t, s.u, c), root = rig.root, { q, sit, front, open, flipLift, pov } = now;
     /* He begins as he stood, and ends as he will stand. */
-    rig.strike(!back && s.t < .3 ? blend(s.stood, q, smooth(s.t / .3)) : back && s.from && s.u - s.from.u < .3 ? blend(s.from.q, q, smooth((s.u - s.from.u) / .3)) : back && s.u > END - .4 ? blend(q, s.stands, smooth((s.u - END + .4) / .4)) : q);
+    rig.strike(!back && s.t < .3 ? blend(s.stood, q, smooth(s.t / .3)) : back && s.from && s.u - s.from.u < .3 ? blend(s.from.q, q, smooth((s.u - s.from.u) / .3)) : back && s.u > HOME - .4 ? blend(q, s.stands, smooth((s.u - HOME + .4) / .4)) : q);
     s.q = q;
     const lies = s.paper && laid(s.paper, lens.aspect), g = path(c, now.at[1], now.at[2]);
     book.visible = now.out && !s.clean;
@@ -235,8 +235,8 @@ export function createLap({ view, picture, avatar }) {
     ground(now, back);
 
     /* ---------- The lens ---------- */
-    const out = g.radius * cos(g.up), k = back ? 1 - smooth((s.u - GOES) / (END - GOES)) : smooth(s.t / COMES), side = s.side;
-    from.set(side * out * sin(g.angle), g.y + g.radius * sin(g.up) + .43 * now.follow, g.z + out * cos(g.angle)); to.set(0, g.y, g.z);
+    const out = g.radius * cos(g.up), k = back ? 1 - smooth((s.u - GOES) / (HOME - GOES)) : smooth(s.t / COMES), side = s.side;
+    from.set(side * out * sin(g.angle), g.y + g.radius * sin(g.up) + .43 * now.follow, g.z + out * cos(g.angle)); to.set(0, g.y + .43 * now.follow, g.z);
     root.localToWorld(from); root.localToWorld(to);
     /* From the game's own place it goes round him to there, and the same way back. */
     if (k < 1) {
@@ -258,7 +258,7 @@ export function createLap({ view, picture, avatar }) {
 
   /** The dark under him, and what flies up when he sits down. */
   function ground(now, back) {
-    const { q, sit } = now, own = avatar.shadow, k = back ? 1 - smooth((s.u - GOES) / (END - GOES)) : smooth(s.t / COMES);
+    const { q, sit } = now, own = avatar.shadow, k = back ? 1 - smooth((s.u - GOES) / (HOME - GOES)) : smooth(s.t / COMES);
     own.position.copy(rig.root.localToWorld(at.set(.22 * k * .5, 0, now.shift - .12 * k))); own.position.y = s.ground + .015; own.scale.set(1 + .3 * k, 1, 1 + .08 * k); own.rotation.y = s.m.yaw; own.visible = true;
     dark[0].position.set(0, .012, now.shift); dark[0].scale.set(1.4, 1, 1); dark[0].material.opacity = .6 * sit;
     for (let i = 0; i < 2; i++) { const f = rig.root.worldToLocal(j[i ? 'ankleR' : 'ankleL'].getWorldPosition(at)), m = dark[i + 1]; m.position.set(f.x, .014, f.z + .06); m.scale.set(.49, 1, .66); m.material.opacity = Math.max(0, .66 - 1.6 * (q.feet[i].y - .14)) * k; }
@@ -296,7 +296,7 @@ export function createLap({ view, picture, avatar }) {
   const again = () => { if (s) s.fresh = true; };
 
   return {
-    get on() { return !!s; }, paint, draw,
+    get on() { return !!s; }, get going() { return !!s && !s.shown; }, paint, draw,
     begin({ world, m, eye: e, pages, show, cut = false }) {
       if (s || !level(world, m, !!avatar.carrying)) return false;
       const b = m.body, root = rig.root, r0 = hypot(e.x - b.x, e.z - b.z), a0 = atan2(e.x - b.x, e.z - b.z), half = tan(lens.fov * RAD / 2), out = cos(e.pitch), stood = avatar.pose, ground = b.y;
@@ -318,8 +318,8 @@ export function createLap({ view, picture, avatar }) {
       if (!s) return false;
       const go = dt * PACE;
       if (s.u !== null) {
-        s.u = s.jump || s.cut ? END : s.u + go;
-        if (s.u >= END) { end(); return true; }
+        s.u = s.jump || s.cut ? HOME : s.u + go;
+        if (s.u >= HOME) { end(); return true; }
       } else if (s.shown) {
         if (s.rests > 0 && (s.rests -= dt) <= 0) s.clean = s.fresh = true;   /* the pages have covered it */
         if (!s.fresh) return false;

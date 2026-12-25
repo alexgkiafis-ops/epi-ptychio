@@ -788,6 +788,17 @@ async function start() {
     rest();
   }
 
+  /** He sits down with his book, or gets up again. Meanwhile the sea and the people go on, and nothing else: no place is asked whether something is to happen. While he reads all of it
+      stands still, unless the window changes. → is there a new picture? */
+  function reads(dt) {
+    if (lap.going) {
+      game.time += dt;
+      try { here.place.alive?.(dt, game.time, who); } catch (e) { fault(e); }
+      for (let i = here.actors.length; i--;) here.actors[i]?.update(dt, game.time, who);
+    }
+    return lap.step(dt);
+  }
+
   /* ---------- What a place gets ---------- */
   const glow = Object.assign(document.createElement('div'), { ariaHidden: 'true' });
   glow.style.cssText = 'position:fixed;inset:0;pointer-events:none;opacity:0';
@@ -831,7 +842,7 @@ async function start() {
     requestAnimationFrame(tick);
     const dt = (now - last) / 1000;
     last = now;
-    if (state === 'read') { if (!game.held && (lap.step(Math.max(0, Math.min(.1, dt))) || dirty)) { dirty = false; lap.draw(here.place.scene); } return; }   /* he reads: only he moves, and then nothing, unless the window changes */
+    if (state === 'read') { if (!game.held && (reads(Math.max(0, Math.min(.1, dt))) || dirty)) { dirty = false; lap.draw(here.place.scene); } return; }
     if (game.held || state === 'menu' && !dirty) return; /* a still picture costs nothing */
     if (state !== 'menu') { step(Math.max(0, Math.min(.1, dt))); pace.beat(dt); pace.tick(dt); }
     dirty = false;
@@ -848,7 +859,7 @@ async function start() {
     warp(x, z, yaw = 0, pitch, y = footing(here.place.world, x, z, m.body.r, 0, m.body.h)) { stand({ x, y, z, yaw }); if (pitch !== undefined) { cam.pitch = pitch; track(cam, here.place.world, feel(), 0, true); } ui.settle(); },
     async showSolids() { here.place.scene.add((await import('./debug.js')).outlines(here.place.world.solids)); },
     /** Advance by hand while game.held is true. */
-    step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) if (state === 'read') lap.step(dt); else step(dt); lap.draw(here.place.scene); }, lap,
+    step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) if (state === 'read') reads(dt); else step(dt); lap.draw(here.place.scene); }, lap,
     bench: Object.assign(async secs => (await import('./bench.js')).run(game, secs), { tools: () => import('./bench.js') })
   });
   attach(game);
