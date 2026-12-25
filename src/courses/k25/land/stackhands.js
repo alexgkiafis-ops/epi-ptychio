@@ -183,14 +183,14 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
     if (over) { last = over; ago = 0; } else ago += dt;
     if (!R || busy) return;
     /* On another disc than his he is told nothing before he has begun: his blinks. */
-    if (!R.ready && over) { wrong = lately = null; if (over !== R.at) return; R.ready = true; wrong = `disc ${over}`; if (same('ready', over)) settle(); return; }
+    if (!R.ready && over) { if (over !== R.at) return; R.ready = true; wrong = `disc ${over}`; if (same('ready', over)) settle(); return; }
     if (closed()) return;
     if (!R.pressed) {
       const under = tread(x, z).map(p => ({ a: arrow(p.i), off: p.off })), good = under.find(p => takes(p.a)), other = under[0], on = other?.off < -.05 ? other.a.i : null;
       R.still = R.still === undefined || R.still === on ? on : null;   /* the plate on which the walk has found him: he has not stepped onto it, so it is his choice only when he stays there */
       if (good && good.off < (lead ? -.05 : EDGE)) return !R.ready && R.still === good.a.i && !stays(`plate ${good.a.i}`, dt) ? undefined : lead ? take(good.a, 'plate') : begun() && pressed(good.a);
       if (good && !R.free) R.near = Math.min(R.near, good.off);
-      if (other?.off < -.06) { if ((R.ready && fits(other.a) || last === other.a.from && ago < JUST || stays(`plate ${other.a.i}`, dt)) && refuse(other.a)) last = null; return; }
+      if (other?.off < -.06) { if (R.ready && fits(other.a) || last === other.a.from && ago < JUST || stays(`plate ${other.a.i}`, dt)) refuse(other.a); return; }
       if (lead && rail(x, z, was, dt)) return;
     }
     lately = null;

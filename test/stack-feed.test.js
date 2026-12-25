@@ -148,14 +148,14 @@ test('a machine that has a choice goes back for the way that accepts', async () 
 });
 
 test('what is written beside it is what is true: the word with the letter that no arrow reads, and the stack', async () => {
-  const f = beside(ROPE), { m } = f, d = dice(3); m.put(''); const labels = () => m.panel().children.map(e => e.getAttribute('aria-label')), kept = m.panel().children, now = () => kept.map(e => e.getAttribute('aria-label'));
+  const f = beside(ROPE), { m } = f, d = dice(3); m.put(''); const labels = () => m.panel().children.map(e => e.getAttribute('aria-label'));
   assert.deepEqual(labels(), ['Λέξη: ε, η κενή λέξη', 'Στοίβα: άδεια']); const box = m.panel().children;
   for (let i = 0, w = ''; i < 120; i++) {
     const back = w && d.chance(.45), l = d.one('aab'); w = back ? w.slice(0, -1) : w + l; back ? m.unfeed() : m.feed(l); f.go(d.one([0, .1, .5]));
     const t = after(lean(ROPE), w), n = w.length - t.left.length, say = [`Λέξη: ${w ? `${w}${n === w.length ? '. Διαβάστηκε όλη.' : `. Γράμμα ${n + 1}: ${w[n]}`}` : 'ε, η κενή λέξη'}`, `Στοίβα: ${t.stack.length ? `από πάνω προς τα κάτω ${[...t.stack].reverse().join(' ')}` : 'άδεια'}`];
     assert.deepEqual(box.map(e => e.getAttribute('aria-label')), say, `the panel that hangs there after ${w}`);
   }
-  assert.ok(now()); m.rest(); assert.equal(m.panel(), null);
+  m.rest(); assert.equal(m.panel(), null);
 });
 
 /* ---------- A pile of true things ---------- */
@@ -186,6 +186,18 @@ test('true things on the pile: it moves them by its calls alone, one by one, and
   m.put('aab'); s.pile.set(['a', 'a', 'a']); f.log.length = 0; m.feed('b'); assert.deepEqual([s.lying, f.told('push', 'pop')], [[], [['pop', 'a', false]]]); s.pile.set(['a']); f.log.length = 0; m.unfeed(); assert.deepEqual([s.lying, f.told('push', 'pop')], [['a'], [['push', 'a', true]]]);
 });
 
+test('an arrow that takes one off and puts one on is seen as both, and taken back as both', async () => {
+  const s = sacks(), f = beside({ ...STATION, id: 'swap', stack: AB, moves: [['q_0', 'a', '', 'q_0', 'a'], ['q_0', 'b', 'a', 'q_1', 'b'], ['q_1', 'b', 'b', 'q_1', '']] }, { pile: s.pile }), { m } = f; m.put('aa'); f.log.length = 0; s.calls.length = 0;
+  m.feed('b'); assert.deepEqual([s.lying, f.told('push', 'pop')], [['a', 'b'], [['pop', 'a', false], ['push', 'b', false]]]); f.log.length = 0; m.unfeed(); assert.deepEqual([s.lying, f.told('push', 'pop')], [['a', 'a'], [['pop', 'b', true], ['push', 'a', true]]]); assert.ok(!s.calls.some(c => c[0] === 'set'));
+});
+
+test('the panel is asked for again whenever it is another one: a word comes, a word goes, a cell is written', () => {
+  const f = beside({ ...STATION, moves: [STATION.moves[0], ['q_0', 'b', null, 'q_1', ''], STATION.moves[2]] }), { m } = f, asks = act => { f.log.length = 0; act(); return f.told('panel').length; };
+  assert.equal(asks(() => m.walk('ab')), 1); assert.ok(m.panel()); assert.equal(asks(() => m.walk(null)), 0, 'the pieces that hang there show the new word themselves'); assert.equal(asks(() => m.feed('a')), 0); assert.equal(asks(() => m.rest()), 1); assert.equal(m.panel(), null); assert.equal(asks(() => m.rest()), 0);
+  assert.equal(asks(() => m.put('a')), 1); assert.equal(asks(() => m.run('ab')), 0); assert.equal(asks(() => m.rest()), 1); assert.equal(asks(() => void m.run('a')), 1);
+  assert.equal(asks(() => m.write(1)), 1); assert.equal(m.panel().children.length, 4, 'what it is about, a, ε, and «Άσε το»'); assert.equal(asks(() => m.choose('a')), 1); assert.equal(m.panel()?.children.length ?? 0, 2, 'and the word again that the lantern reads'); m.rest(); assert.equal(asks(() => m.walk(null)), 1); assert.equal(asks(() => m.clear()), 1); assert.equal(m.panel(), null);
+});
+
 test('a pile that is full holds what it can, and is right again as soon as there is room', async () => {
   for (const own of [false, true]) {
     const s = sacks({ most: 3 }), f = beside(STATION, { pile: own ? { x: 11, z: 0, most: 3 } : s.pile }), { m } = f; m.put('');
@@ -201,6 +213,9 @@ test('the pile that is built here: weights fall in, go out at the top, and end w
   assert.equal(p.pop(), 'b'); p.push('b'); assert.deepEqual(p.items, ['a', 'b'], 'it comes back while it is still in the air'); go(1.5); assert.deepEqual(heights(), [.32, .77]);
   p.push('a'); assert.equal(p.push('a'), false); assert.equal(p.items.length, 3); p.pop(); p.pop(); p.pop(); assert.equal(p.pop(), null); assert.deepEqual([p.items, p.top], [[], null]); go(2); assert.deepEqual(heights(), [], 'nothing stays in the air');
   p.set(['b', 'a']); assert.deepEqual([p.items, heights()], [['b', 'a'], [.32, .77]], 'at once'); p.push('b'); p.hurry(); assert.deepEqual(heights(), [.32, .77, 1.22]); p.pop(); go(.05); p.hurry(); assert.deepEqual(heights(), [.32, .77], 'nor does it hang there when there is no time');
+  /* Asked to look at it one sees all of it swell, with what lies on it, and it is as large as before when nobody asks any more. What should not be there any more is red now and then. */
+  const large = secs => { let most = 0; for (let i = 0; i < secs * 60; i++) { p.update(1 / 60, i / 60); most = Math.max(most, p.group.scale.y); } return most; }, colours = () => { const out = new Set(); for (let i = 0; i < 120; i++) { p.update(1 / 60, i / 60); p.group.traverse(o => { if (o.userData.tint) out.add(o.userData.tint); }); } return out; };
+  p.hint(); assert.ok(large(2) > 1.04); p.hint(false); assert.equal(large(1), 1); const plain = colours(); p.blink(); assert.equal([...colours()].filter(c => !plain.has(c)).length, 1); p.blink(false); go(.1); assert.deepEqual(colours(), plain);
 });
 
 /* ---------- Walked: the station ---------- */
@@ -253,6 +268,8 @@ test('a plate that does not go down answers from outside too: not to somebody wh
   const cross = async (f, i, dx, dz) => { const p = f.m.where({ arrow: i }); f.g.stand(p.x - dx * 1.6, p.z - dz * 1.6); await f.g.run(.1); f.log.length = 0; await f.g.push(dx, dz, .9); assert.ok(Math.hypot(f.hero.x - p.x, f.hero.z - p.z) > 1.2, 'he is past it'); await f.g.run(.1); }, stay = async (f, i) => { const p = f.m.where({ arrow: i }); f.g.stand(p.x, p.z + 1.5); await f.g.run(.1); f.log.length = 0; assert.ok(await f.g.go(p.x, p.z, { near: .25 })); await f.g.run(1.6); return f.log.map(e => e[0]).filter(k => k !== 'panel'); };
   const f = await yard(), { m } = f, shut = [['q_0', 'b']], anew = o => m.walk(null, o).may({ shut });
   anew(); await cross(f, 1, 0, 1); await cross(f, 2, 1, 0); assert.deepEqual([f.told('shut', 'wrong', 'ready').length, m.reading.ready], [0, false]);
+  /* The open one has him from its plate on. Beside the plate he has only crossed it, unless he stays there too. */
+  f.g.stand(-3.5, 2.3); f.log.length = 0; await f.g.push(1, 0, 1.6); assert.ok(f.hero.x > 1.8); assert.deepEqual([f.told('ready').length, m.reading.ready], [0, false]); const [x, y] = m.plan.way('q_0', 'q_0').pts.reduce((a, b) => b[0] > a[0] ? b : a), side = m.plan.world(x, y); f.g.stand(side.x, side.z); await f.g.run(.5); assert.equal(f.told('ready').length, 0); await f.g.run(1.8); assert.deepEqual(f.told('ready', 'press', 'step').map(e => e[0]), ['ready', 'press', 'step']);
   anew(); assert.deepEqual(await stay(f, 1), ['ready', 'shut']); assert.deepEqual([m.over, f.last('shut').arrow.i], ['q_0', 1], 'and he stands where it begins');
   anew(); assert.deepEqual(await stay(f, 2), ['wrong']); assert.deepEqual([f.last('wrong').kind, f.last('wrong').arrow.i, m.reading.ready], ['away', 2, false], 'this one does not leave his circle');
   anew({ begun: 'aaabbb' }); assert.deepEqual(await stay(f, 2), ['ready', 'wrong', ]); assert.deepEqual([f.last('wrong').kind, f.last('wrong').top], ['stack', null]);
@@ -268,10 +285,31 @@ test('a plate on which the walk finds him takes him when he stays there, not at 
   m.rest(); g.stand(p.x, p.z); await g.run(.1); m.walk(null); f.log.length = 0; await g.run(.1); await g.push(0, 1, .4); assert.equal(f.told('ready').length, 0); await g.push(0, -1, .5); assert.equal(f.told('ready').length, 1);
 });
 
+test('a clumsy one, who walks and stands anywhere: nothing he steps onto leaves him without an answer, and pile and word are always what the theory says', async () => {
+  const told = ['ready', 'press', 'step', 'back', 'shut', 'wrong']; let steps = 0, ends = 0, stood = 0;
+  for (let seed = 1; seed <= 3; seed++) {
+    const d = dice(seed), f = await yard({ spawn: { x: 12 * d.next() - 3, z: 10 * d.next() - 3 } }), { m, g, s, log, hero } = f, answer = () => log.findLast(e => told.includes(e[0])) ?? null; m.walk(null); let on = null, since = 0, mark = null, led = 0;
+    g.watch = () => {
+      const R = m.reading; m.may({ shut: R.word.length < 3 ? [['q_0', 'b']] : [['q_0', 'a']] }); assert.deepEqual(s.lying, R.stack); if (!R.pressed) { const t = after(lean(STATION), R.word); assert.deepEqual([t.left, t.at, t.stack], ['', R.at, R.stack]); }
+      led = R.led ? led + 1 / 30 : 0; assert.ok(led < 2, 'nobody is left in the air');
+      const p = R.led ? null : [0, 1, 2].map(i => ({ i, ...m.where({ arrow: i }) })).find(p => Math.abs(hero.x - p.x) < .9 && Math.abs(hero.z - p.z) < .3);
+      if ((p?.i ?? null) !== on) { on = p?.i ?? null; since = 0; mark = answer(); } else if (p) { since += 1 / 30; if (Math.abs(since - 1.1) < .017) { stood++; assert.ok(answer() !== mark || mark?.[1]?.arrow?.i === on, `he stands on plate ${on}, his word is at ${R.at}: ${JSON.stringify(mark)}`); } }
+    };
+    for (let i = 0; i < 40; i++) {
+      const k = d.next(), p = m.where(k < .7 ? { arrow: d.one([0, 1, 2]) } : { state: d.one(['q_0', 'q_1']) }), begun = m.reading.word;
+      if (k < .35) await g.push(d.next() - .5, d.next() - .5, .1 + d.next() * .7); else if (k < .8) { await g.go(p.x + d.next() - .5, p.z + (d.next() - .5) * .4, { near: .3, secs: 3 }); await g.run(d.chance(.6) ? 1.3 : .2); } else if (k < .9) m.end(); else { m.rest(); m.walk(null, { begun }); }
+    }
+    steps += f.told('step').length; ends += f.told('end').length;
+  }
+  assert.ok(steps > 9 && ends > 2 && stood > 5, `${steps} ${ends} ${stood}`);
+});
+
 test('after the first one he walks the same arrow again, as he did before: it does not go down, and says so although he does not stop', async () => {
   const f = await yard(), { m, g } = f; m.walk(null, { begun: 'aaa' }).may({ shut: [['q_0', 'a']] }); await f.on('q_0'); await f.off(EAST); assert.equal(m.reading.word, 'aaab');
   g.stand(6.5, 0); await g.run(.1); f.log.length = 0; await g.push(-1, 0, 1.7); assert.equal(m.over, 'q_0'); assert.deepEqual(f.told('wrong').map(e => e[1].kind), ['disc'], 'on his way back he only crosses it');
   g.stand(0, 0); await g.run(.1); f.log.length = 0; await g.push(1, 0, 1.7); assert.deepEqual(f.told('wrong').map(e => [e[1].kind, e[1].arrow?.i]), [['away', 1]]); assert.deepEqual([m.over, m.reading.word, f.s.lying.length], ['q_1', 'aaab', 2]);
+  /* Nor does it say so again and again when he stops halfway, beside it. */
+  g.stand(0, 0); await g.run(.1); f.log.length = 0; assert.ok(await g.go(2.25, -.1, { near: .12, secs: 2 })); await g.run(1.5); assert.deepEqual([m.over, f.told('wrong').length], [null, 1]);
   /* So does the arrow a, and from here none leaves. */
   g.stand(0, 0); await g.run(.1); f.log.length = 0; await g.push(0, 1, .75); assert.deepEqual(f.told('wrong').map(e => [e[1].kind, e[1].arrow?.read]), [['away', 'a']]);
 });
@@ -322,7 +360,7 @@ test('whoever is told something may do anything with it there and then, and what
     if (['feed', 'unfeed', 'put'].includes(mover)) { assert.equal(m.reading, null); if (m.lit) { const t = after(lean(STATION), m.fed.word); seenFed++; assert.deepEqual([s.lying, m.lit, m.burns, m.says], [t.stack, t.at, !t.stuck, t.yes ? 'yes' : 'no'], `${i}: ${m.fed.word}`); } }
     else if (mover === 'walk' || mover === 'word') { const R = m.reading; seenWalk++; assert.deepEqual([s.lying, m.lit, m.fed, m.says], [R.stack, null, null, R.over ? R.yes ? 'yes' : 'no' : null], `${i}: ${R.word}`); }
     else if (mover === 'rest') assert.deepEqual([m.reading, m.fed, m.lit, m.says], [null, null, null, null]);
-    if (i % 100 === 0) { deep = 9; m.put('aab'); assert.deepEqual(s.lying, ['a']); Object.assign(f.who, fresh.who, { y: 0 }); same(still(f), then, `after ${i}`); deep = 0; m.rest(); mover = 'rest'; }
+    if (i % 100 === 0) { deep = 9; m.put('aab'); assert.deepEqual(s.lying, ['a']); Object.assign(f.who, fresh.who, { y: 0 }); same(still(f), then, `after ${i}`); deep = 0; mover = 'rest'; m.rest(); }
   }
   assert.ok(seenFed > 200 && seenWalk > 200, `${seenFed} ${seenWalk}`);
 });
@@ -332,6 +370,9 @@ test('and nothing that was meant for the walk or the run before comes after it',
   for (const [k, then] of [['push', ['ready', 'push', 'ready', 'stuck']], ['step', ['ready', 'push', 'press', 'step', 'ready', 'stuck']]]) {
     const f = beside(STATION, { hears: { [k]: first(() => m.walk('x')) } }); m = f.m; once = true; m.walk('aa'); for (const z of [0, 2.9, 0, 0]) { Object.assign(f.who, { x: m.where({ arrow: 0 }).x * (z ? 1 : 0), z: z ? m.where({ arrow: 0 }).z : 0, y: .07 }); f.go(.1); } assert.deepEqual(names(f), then, k);
   }
+  /* He has gone straight to the arrow, and whoever hears that he has begun wants to say something first: this arrow is shut now, and does not take him. */
+  { const f = await yard({ hears: { ready: () => m.may({ shut: [['q_0', 'a'], ['q_0', 'b']] }) } }); m = f.m; m.walk(null); const p = m.where({ arrow: 0 }); assert.ok(await f.g.go(p.x, p.z, { near: .2 })); await f.g.run(1); assert.deepEqual([f.log.map(e => e[0]).filter(k => k !== 'panel'), m.reading.word, m.over], [['ready', 'shut'], '', 'q_0']); }
+  { const f = await yard({ hears: { ready: () => m.rest() } }); m = f.m; m.walk(null); const p = m.where({ arrow: 0 }); await f.g.go(p.x, p.z, { near: .2 }); await f.g.run(1); assert.deepEqual([f.told('press', 'shut', 'step').length, m.reading], [0, null]); }
   const f = beside(STATION, { hears: { push: first(() => m.put('aab')) } }); m = f.m; once = true; const said = m.run('aabb'); for (let i = 0; i < 90; i++) { f.go(1 / 30); await null; await null; } assert.equal((await said).yes, true); assert.deepEqual([m.lit, m.says, m.pile.items, m.fed.word], ['q_1', 'no', ['a'], 'aab']);
 });
 
@@ -361,6 +402,13 @@ test('the pile is in the picture as much as the machine, on every screen, and wh
     lens.fov = Math.atan(half) * 360 / Math.PI; lens.aspect = w / h; lens.updateProjectionMatrix(); lens.position.set(about.x - Math.sin(yaw) * Math.cos(pitch) * reach, up + Math.sin(pitch) * reach, about.z - Math.cos(yaw) * Math.cos(pitch) * reach); lens.lookAt(about.x, up, about.z); lens.updateMatrixWorld();
     const inside = (x, y, z, text) => { at.set(x, y, z).project(lens); assert.ok(Math.max(Math.abs(at.x), Math.abs(at.y)) < 1, `${text} at ${w} × ${h}: ${at.x.toFixed(2)} ${at.y.toFixed(2)}`); };
     for (const i of [0, 1, 2]) { const p = m.where({ arrow: i }); inside(p.x, 0, p.z, `arrow ${i}`); } for (const s of STATION.states) inside(s.x, 0, s.y, s.id);
-    for (const x of [10.3, 11.7]) for (const y of [0, 2]) inside(x, y, 0, 'the pile'); if (o.see) inside(-6, 0, 2, 'what the place asked for'); if (o.legend) { const b = m.plan.box; at.set(b.x, 0, b.y + b.h / 2 + 1.1).project(lens); assert.ok(at.y > (w > h ? -.62 : -1), `the words in front of it are not where somebody speaks: ${at.y.toFixed(2)}`); } if (o.also && w > h) for (const s of [0, 6.5]) inside(s, 0, -8, 'the other machine');
+    for (const x of [10.3, 11.7]) for (const y of [0, 2]) inside(x, y, 0, 'the pile'); if (o.see && w > h) inside(-6, 0, 2, 'what the place asked for'); if (o.legend) { const b = m.plan.box; at.set(b.x, 0, b.y + b.h / 2 + 1.1).project(lens); assert.ok(at.y > (w > h ? -.62 : -1), `the words in front of it are not where somebody speaks: ${at.y.toFixed(2)}`); } if (o.also && w > h) for (const s of [0, 6.5]) inside(s, 0, -8, 'the other machine');
   }
+  /* However much the place wants to show besides: the letters on the plates are read, also on a phone that is held upright, and also after it has been turned. In pixels of the screen. */
+  const { m } = beside(STATION, { pile: sacks().pile, legend: true, see: [{ x: -5.1, z: -6.4, up: 1.5 }, { x: 13.9, z: -5.9, up: 2.9 }] }), about = m.frame.about, high = [];
+  for (const [w, h] of [[390, 844], [1280, 720], [844, 390], [390, 844]]) {
+    const tall = Math.tan(27.5 * Math.PI / 180), side = Math.min(1, tall * w / h), half = w > h ? tall : side * h / w, f = m.plan.fit(w / h, half); high.push(.86 * .94 * Math.sin(f.pitch) / (f.reach + 1) / half * h / 2); assert.equal(m.frame.about, about, 'the camera keeps the point that it was given');
+    const at = m.where({ arrow: 1 }); assert.ok(Math.abs(f.about.x - at.x) < 6 && Number.isFinite(f.about.z));
+  }
+  assert.ok(Math.min(...high) > 11, high.map(v => v.toFixed(1)).join(' ')); assert.equal(high[0], high[3]);
 });
