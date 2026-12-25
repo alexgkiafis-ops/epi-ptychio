@@ -6,8 +6,10 @@
      … node tools/fps.mjs --parts k25/plain --at=…            what each thing in that picture costs: it is taken away and the picture measured again
      … node tools/fps.mjs --move k25/coast                    real time: the first seconds there, looking once all the way round, the next places being made ready, the step or the ride into them. A frame is felt if it is over 50 ms
                                                               and half as long again as the usual one. --profile: which code was at work in those
+     … node tools/fps.mjs k25/coast --beside --at=…           with the places behind its passages made ready first, and the passages left in place: near one of them the next place is drawn as well
+                                                              (docs/engine.md, «Περάσματα»). Stand where no passage is, or he is taken over. Before each picture a second and a half goes by, in which it comes
    Options  --root=<folder>  another copy of the game (one with src and node_modules), to compare    --rounds=5 --frames=16  how often
-            --gpu  this computer's own graphics card    --all  everything in the country is lit    --mem='{"entered":true}'  what the place remembers, for one that is heavier later on
+            --gpu  this computer's own graphics card    --all  everything in the country is lit    --mem='{"entered":true}'  what the place remembers, for one that is heavier later on. For several places: --mem='{"k25/coast":{"bridge":true},"k25/plain":{…}}'
 
    ms      one frame, from the first line of code until it is really painted: the median, and the worst of all. Below 16.7 there is room for 60 fps
    code    the part of it that is our own code and the orders to the card. The rest is painting
@@ -31,9 +33,9 @@ const PAGE = () => {
   const deg = Math.PI / 180, one = new Uint8Array(4), median = l => [...l].sort((a, b) => a - b)[l.length >> 1];
   const t = window.fps = {
     /** Nothing goes on by itself any more, and nobody is taken away while he is only being measured. */
-    hold() { game.held = true; const p = game.place; t.kept ??= { p, passages: p.passages, exit: p.exit }; p.passages = []; p.exit = null; },
+    hold() { game.held = true; const p = game.place; t.kept ??= { p, passages: p.passages, exit: p.exit }; if (!t.beside) p.passages = []; p.exit = null; },
     free() { const { p, passages, exit } = t.kept ?? {}; if (p) { p.passages = passages; p.exit = exit; } t.kept = null; game.held = false; },
-    stand(v) { game.stage.cut(); game.input.clear?.(); game.warp(v.x, v.z, v.yaw * deg, (v.pitch ?? 6) * deg, v.y ?? 0); game.glide = 1; },
+    stand(v) { game.stage.cut(); game.input.clear?.(); game.warp(v.x, v.z, v.yaw * deg, (v.pitch ?? 6) * deg, v.y ?? 0); game.glide = 1; if (t.beside) for (let i = 0; i < 100; i++) { game.camera.yaw = v.yaw * deg; game.camera.idle = 0; game.step(1 / 60); } },
     frame() {
       const gl = game.view.renderer.getContext(), a = performance.now();
       game.step(1 / 60);
@@ -106,8 +108,9 @@ async function open(place, { still = true } = {}) {
   await page.until('!!window.game && !!game.place', 120000);
   await page.run(`(${PAGE})()`);
   if ('all' in opt) await page.run(() => { try { game.shared.lit = Object.fromEntries(['lighthouse', 'tolls', 'train', 'mills', 'cable', 'lights', 'tower'].map(k => [k, true])); } catch { /* the yard has none */ } });
-  if (opt.mem && place !== 'yard') await page.run(async (place, mem) => { const { save } = await import('/src/game/save.js'), [course] = place.split('/'); Object.assign(save.course(course).places[place] ??= {}, mem); }, place, JSON.parse(opt.mem));
+  if (opt.mem && place !== 'yard') await page.run(async (place, mem) => { const { save } = await import('/src/game/save.js'), [course] = place.split('/'), each = Object.keys(mem).some(k => k.includes('/')) ? mem : { [place]: mem }; for (const [name, m] of Object.entries(each)) Object.assign(save.course(course).places[name] ??= {}, m); }, place, JSON.parse(opt.mem));
   await page.run(async (place, lit) => { game.settings.lines = 'normal'; game.pace.reset('normal'); game.begin(); await new Promise(r => setTimeout(r, 300)); if (place !== 'yard' && !await game.travel(place)) throw new Error(`Nobody arrives in ${place}`); }, place);
+  if ('beside' in opt && place !== 'yard') await page.run(async () => { fps.beside = true; for (const p of game.place.passages ?? []) await Promise.race([game.prepare(p.to), new Promise(r => setTimeout(r, 150000))]); });
   if (still) { await sleep(1500); await page.run('fps.hold(), fps.arrived = { x: game.hero.x, y: game.hero.y, z: game.hero.z, yaw: game.camera.yaw * 180 / Math.PI, pitch: 6 }'); }
   return page;
 }

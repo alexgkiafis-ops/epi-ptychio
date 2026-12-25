@@ -309,9 +309,11 @@ export function createPlace(game) {
   const S = { road, entry: createEntry(ctx), wire: createWire(ctx), exit: createExit(ctx), switch: createSwitch(ctx), silo: createSilo(ctx), leave };
   for (const s of Object.values(S)) spots.push(...(s.spots ?? []).map(quietly));
   let id = turn(mem);   /* the station that has its turn */
-  const load = () => { for (const s of Object.values(S)) s.load?.(); room.train.put(standing(mem)); room.signal('in', !!mem.entered); room.signal('out', !!(mem.red ? mem.out : mem.sent)); room.lamp('silo', true); room.lamp('mountain', !!mem.lamp); room.mills(!!shared.lit?.mills);
-    for (const [layer, plays] of [['signal', mem.entered], ['board', mem.sent], ['train', mem.out], ['switch', mem.lamp], ['mills', shared.lit?.mills]]) game.audio.layer(layer, plays ? 1 : 0, .05);
+  const load = (sounds = true) => { for (const s of Object.values(S)) s.load?.(); room.train.put(standing(mem)); room.signal('in', !!mem.entered); room.signal('out', !!(mem.red ? mem.out : mem.sent)); room.lamp('silo', true); room.lamp('mountain', !!mem.lamp); room.mills(!!shared.lit?.mills);
+    if (sounds) for (const [layer, plays] of [['signal', mem.entered], ['board', mem.sent], ['train', mem.out], ['switch', mem.lamp], ['mills', shared.lit?.mills]]) game.audio.layer(layer, plays ? 1 : 0, .05);
   };
+  /** Whoever was on the way out when he left the plain has got there meanwhile: the same three as when the place is built. */
+  const departed = () => { for (const [who, done] of [['lena', mem.atSwitch && mem.sheets?.lena], ['marina', mem.sheets?.marina], ['tasos', mem.loaded]]) if (done && WHO[who]) { WHO[who].remove(); WHO[who] = null; gone.add(who); } };
 
   /* ---------- Who stands where ---------- */
   /** Where everybody is when no station says anything else. */
@@ -431,9 +433,7 @@ export function createPlace(game) {
     spawn(from) { const p = from === 'k25/coast' ? null : AT(); return p ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, look: p.yaw } : room.spawn; },
     start(from, how) {
       seamless = !!how?.seamless; line.length = 0; talking = away = false; doing = paper = speaker = shown = framed = hung = last = null; exam.on = false; bench.on = bench.blows = null; bench.leaves = false; left = UNLOAD; walks.clear(); card.clear();
-      /* Whoever was on the way out when he left the plain has got there meanwhile: the same three as when the place is built. */
-      for (const [who, done] of [['lena', mem.atSwitch && mem.sheets?.lena], ['marina', mem.sheets?.marina], ['tasos', mem.loaded]]) if (done && WHO[who]) { WHO[who].remove(); WHO[who] = null; gone.add(who); }
-       counts.clear(); for (const k in posts) delete posts[k];
+      departed(); counts.clear(); for (const k in posts) delete posts[k];
       id = turn(mem); load();
       for (const b of BOOKS) room.book(b, !hasBook(game, b));
       for (const [who, seat] of Object.entries(SEATS)) if (who === 'tasos' ? mem.loaded : mem.sheets?.[who]) game.rescue(seat);   /* whoever left before they had finished talking. Nothing happens the second time */
@@ -444,6 +444,13 @@ export function createPlace(game) {
     begun: () => S[id].begun?.() ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγουν μόνο τα βέλη που έβαλες' } : null,
     restart() { S[id].restart?.(); keep(); },
     alive(dt, time, who) { room.update(dt, time, who); },   /* the wheat, the mills and the train, while he takes his book out */
+    /** As the story has left it, at once, without a sound and without a word: for whoever sees the plain from the village and has not been in it today (game/next.js, «beside»). Γιαγιά is with him, over there. */
+    dress() {
+      const heard = room.heard; room.heard = null;   /* the ribbon of the telegraph is laid out without its noise */
+      departed(); id = turn(mem); try { load(false); } finally { room.heard = heard; } for (const b of BOOKS) room.book(b, !hasBook(game, b)); if (mem.entered) room.train.off(null, { now: true });
+      const to = { ...homes(), ...S[id].people?.() };
+      for (const who of ['lena', 'marina', 'tasos']) { const a = WHO[who], p = to[who]; if (!a || !p || typeof p !== 'object') continue; posts[who] = p; a.place(p.x, p.z, p.yaw ?? 0, p.y); a.seat(p.seat ?? null); a.pose(p.seat ? 'sit' : 'idle'); if (who === 'marina') { room.suitcase?.(!mem.entered ? null : p.seat ? 'signalOut' : 'platform'); a.model.root.visible = !!mem.entered; } }
+    },
     update(dt, time, who) {
       if (game.ui?.saying) spoken = game.time;
       room.update(dt, time, who); carried(dt);

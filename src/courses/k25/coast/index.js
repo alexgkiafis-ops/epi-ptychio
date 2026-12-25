@@ -1161,6 +1161,8 @@ export function createPlace(game) {
       restarted = which || (mem.at?.text ?? null);
     },
     alive(dt, time, who) { room.update(dt, time, who); },   /* the sea, the gulls and the boats, while he takes his book out */
+    /** As the story has left it, at once, without a sound and without a word: for whoever sees the village from the plain and has not been in it today (game/next.js, «beside»). The bridge he walks on is this one. */
+    dress() { dress(); dressLight(); dressTolls(); dressFani(); if (mem.lamp && argyris) { argyris.remove(); argyris = null; } if (mem.sheet) leaves(); },
     update(dt, time, who) {
       if (game.ui?.saying) spoken = game.time;
       room.update(dt, time, who); if (sight.shut && (tube.width !== game.view.width || tube.height !== game.view.height)) narrow(sight.near, sight.shut);   /* the window has changed */

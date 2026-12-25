@@ -113,8 +113,9 @@ async function start() {
         room.writings.add(w); on.add(w.mesh);
         return w;
       } },
-      /* What a place wants of the player is said only while he is in it. */
+      /* What a place wants of the player is said only while he is in it. And a place that is only drawn beside the one he is in lives without a sound: what is heard has its place in the metres of his own. */
       goal: { value(text, o) { if (here === room) goal(text, o); } },
+      sound: { value(name, o) { if (here === room) game.sound(name, o); } },
       actor: { value(o) {
         const a = createActor({ scene: room.cast, world, lightAt: light, ...o }), { remove } = a;
         a.remove = () => { const i = room.actors.indexOf(a); if (i >= 0) room.actors.splice(i, 1); remove.call(a); };
@@ -226,7 +227,7 @@ async function start() {
     came = { from: from ?? old.name, with: what };
     if (PLACES[name].course && !PLACES[name].inner) progress.went(PLACES[name].course, name);
     does(); region(name);
-    safe(there.place, 'start', came.from, { ...what, seamless: true });
+    there.started = true; safe(there.place, 'start', came.from, { ...what, seamless: true });
     return true;
   }
 
@@ -269,7 +270,7 @@ async function start() {
     } else { const p = spawn(old.place, name); hero.place(p.x, p.z, p.yaw, p.y); track(cam, old.place.world, feel(), 0, true); }
     state = 'play';
     if (there) {
-      mood(); safe(there.place, 'start', from, o.with); warn();
+      there.started = true; mood(); safe(there.place, 'start', from, o.with); warn();
       prepare(name);   /* what he has not seen yet, a sign behind a house, the floor of a machine, is painted and sent to the card now, a little in each frame, and not at the moment he sees it */
     }
     else say({ text: await outdated() ? 'Βγήκε καινούργια έκδοση του παιχνιδιού. Ανανέωσε τη σελίδα: η πρόοδός σου είναι κρατημένη.' : 'Η πόρτα κόλλησε. Μάλλον φταίει το δίκτυο.' });
@@ -523,7 +524,7 @@ async function start() {
     await warn(false);   /* the place waits with its first words */
     if (far && await travel(to.name, { from: to.from })) return;
     if (far) mood();
-    safe(here.place, 'start', null);
+    here.started = true; safe(here.place, 'start', null);
     if (wanted) travel(wanted);
   }
   function pause() {

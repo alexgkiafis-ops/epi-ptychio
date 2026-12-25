@@ -32,6 +32,8 @@
                                Build it a finger behind or below the real thing, so that the real one covers it as it comes
      scene.userData.real(name, metres)   the place `name` is drawn itself as far as so many metres from the eye: leave out what stands in for it there. 0: it is gone (land/country.js: far.real)
      scene.userData.aside(yes)           this scene is drawn beside another one now: without its own sky and far land (far.aside)
+     dress()                   of the place itself: everything stands as the story has left it, at once, without a sound and without a word. Asked once, before the place is drawn beside another one,
+                               if he has not been in it since it was built (whoever goes on in the Κάμπος sees the village from there, and its bridge has to be down). room.started says that he has
      Nobody is in two places: somebody of the neighbour with the name of somebody who is here is not drawn (Γιαγιά, who comes along: game/walks.js) */
 import * as THREE from 'three';
 
@@ -180,7 +182,10 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
         if (there && (there === now?.room || want > 0) && (!best || want > best.want)) best = { there, p, want };
       }
       if (now && best && best.there !== now.room) best = null;   /* first the one that is there goes */
-      if (!now && best) now = { room: best.there, p: best.p, k: 0, reach: 0 };
+      if (!now && best) {
+        now = { room: best.there, p: best.p, k: 0, reach: 0 };
+        if (!now.room.started && !now.room.dressed) { now.room.dressed = true; try { now.room.place.dress?.(); } catch (x) { fault(x); } }
+      }
       if (!now) return;
       if (best) now.p = best.p;
       const to = best ? best.want : 0, by = dt / SWEEP;
