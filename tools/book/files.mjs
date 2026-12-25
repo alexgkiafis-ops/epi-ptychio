@@ -2,7 +2,7 @@
      load(names?) → { chapters, asked, planned, plan, common, skills, exams }     chapters: all that lie in src/courses/k25/book, each with its `path`. asked: those that were named
                     (a number, a name, or the path of a file that may lie anywhere), or all. planned: id → title of every line of contents.txt. plan: the same lines as
                     [{ number, id, part, title }…], for what is not written yet
-     check(chapter, book) → as checkChapter() of src/book/check.js
+     check(chapter, book) → as checkChapter() of src/book/check.js, and whether a word lies on something in a drawn automaton (overlaps.mjs)
      langsOf(chapter path) → what a chapter keeps in code beside it: NN-id.langs.js, { name: { alphabet, has, … } } */
 import { existsSync } from 'node:fs';
 import { readdir, readFile } from 'node:fs/promises';
@@ -13,6 +13,7 @@ import { parse } from '../../src/book/parse.js';
 import { EXAMS } from '../../src/courses/k25/skills/exams.js';
 import { skill } from '../../src/courses/k25/skills/index.js';
 import { LANGUAGES } from '../../src/theory/languages.js';
+import { overlaps } from './overlaps.mjs';
 
 export const ROOT = resolve(fileURLToPath(import.meta.url), '../../..'), HOME = join(ROOT, 'src/courses/k25/book');
 const FILE = /^\d+-[a-z0-9-]+\.md$/;
@@ -37,4 +38,4 @@ export async function load(names = []) {
 }
 /** The languages that have a name, for one chapter: its own, those of the book, those of src/theory. */
 export const namedFor = (chapter, book) => name => chapter.langs?.[name] ?? book.common?.[name] ?? (Object.hasOwn(LANGUAGES, name) ? LANGUAGES[name] : undefined);
-export const check = (chapter, book) => checkChapter(chapter, { ...book, named: namedFor(chapter, book) });
+export const check = (chapter, book) => { const all = { ...book, named: namedFor(chapter, book) }; return [...checkChapter(chapter, all), ...overlaps(chapter, all)].sort((a, b) => a.line - b.line || a.note - b.note); };
