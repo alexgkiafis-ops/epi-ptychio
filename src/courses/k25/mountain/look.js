@@ -216,7 +216,7 @@ function pale() {
 }
 /** The water of the ravine from above, 6 m: deep and still as the bay, with a few short strokes far apart. room.js moves it in steps. */
 function water() {
-  const T = ['#3f4a86', '#4e5a94', '#5b68a4', '#8490c0'];
+  const T = ['#4b5290', '#5a609a', '#666ca6', '#959cc8'];
   return paint(64, 64, T, (g, w, h) => { g.fillStyle = T[1]; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = T[i % 2 ? 0 : 2]; g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 5 + Math.floor(rnd() * 11), 1); } for (let i = 0; i < 5; i++) { g.fillStyle = T[3]; g.fillRect(Math.floor(rnd() * w), Math.floor(rnd() * h), 3 + Math.floor(rnd() * 4), 1); } }, { grain: 3 });
 }
 /** Planks that have seen weather: grey in the grain, warm where feet keep them clean. */
