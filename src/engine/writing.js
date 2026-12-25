@@ -31,8 +31,8 @@
         g                                             the canvas itself, one unit is a metre
    lay(words, size, measure)   where each piece of a line goes, without a canvas (test/writing.test.js)
 
-   When it is painted: not when it is made, because a region has a hundred of them and the player waits, but at the last moment before it is seen, or a few
-   at a time while the region is made ready (map.userData.paint, game/next.js). So whatever draw() asks for has to be there until then.
+   When it is painted: not when it is made, because a region has a hundred of them and the player waits, but at the last moment before it is seen, or line by
+   line while the region is made ready (map.userData.paint, game/next.js). So whatever draw() asks for has to be there until then.
 
    How it stays readable. The picture is drawn again for every smaller size it is seen at, with lines that never get thinner than a
    pixel, and not shrunk: a word far away is drawn small, not blurred. It is sampled a little sharper than usual (SHARP), and more
@@ -84,18 +84,21 @@ export function broken(words, size, wide, measure) {
   return out;
 }
 
-/** The pen for one picture. k: its pixels for a metre. */
-function createPen(g, k, colour, written) {
+/** The pen for one picture. k: its pixels for a metre. part: only the lines of words from part.from to part.to are really written, and what is drawn between them, in the same order as always;
+    part.more: there was something after that. part.raw: somebody took the canvas itself, so nobody knows what he draws. */
+function createPen(g, k, colour, written, part = { from: 0, to: Infinity }) {
+  let line = 0; const mine = (lines = 0) => { const at = line; line += lines; part.more ||= at >= part.to; return at >= part.from && at < part.to; };
   const measure = (t, size) => { g.font = `700 ${size}px ${FONT}`; return g.measureText(t).width; }, thin = line => Math.max(line, 1.15 / k);
   /* Letters are measured at a size the browser likes. A font of .3 pixels, scaled up, is rounded to nothing. */
   const M = 64, wide = (t, size) => measure(t, M) * size / M;
   const trace = (points, close) => { g.beginPath(); points.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); if (close) g.closePath(); };
   const finish = ({ line = .04, ink = colour, fill, dash }) => {
+    if (!mine()) return;
     if (fill) { g.fillStyle = fill; g.fill(); }
     if (line) { g.setLineDash(dash ?? []); g.lineWidth = thin(line); g.strokeStyle = ink; g.stroke(); g.setLineDash([]); }
   };
   const pen = {
-    g,
+    get g() { part.raw = true; return g; },
     text(words, x, y, { size = .3, ink = colour, align = 'centre', wide: most = 0, wrap = 0, weight = 700 } = {}) {
       words = String(words ?? '');
       let lines = broken(words, size, wrap, wide).map(t => lay(t, size, wide)), w = Math.max(...lines.map(l => l.w));
@@ -106,6 +109,7 @@ function createPen(g, k, colour, written) {
       lines.forEach((l, i) => {
         const x0 = x - (align === 'left' ? 0 : align === 'right' ? l.w : l.w / 2);
         for (const b of l.bits) {
+          if (!mine(1)) continue;
           const X = x0 + b.x, Y = top + i * row - b.up, em = b.size * k;
           if (b.sign) {
             const u = UNIT * b.size;
@@ -135,6 +139,7 @@ function createPen(g, k, colour, written) {
       const [px, py] = points[i], d = Math.hypot(x - px, y - py) || 1, dx = (x - px) / d, dy = (y - py) / d, half = Math.max(tip * .55, 2 / k);
       const body = points.filter(([a, b], j) => j < points.length - 1 && Math.hypot(a - x, b - y) > tip * .8);
       pen.line([...body, [x - dx * tip * .8, y - dy * tip * .8]], { line, ink });
+      if (!mine()) return;
       trace([[x, y], [x - dx * tip - dy * half, y - dy * tip + dx * half], [x - dx * tip + dy * half, y - dy * tip - dx * half]], true);
       g.fillStyle = ink; g.fill();
     }
@@ -208,23 +213,29 @@ function createPicture({ w, h, ink, ground, worn, fine }, draw) {
   map.premultiplyAlpha = clear;
   const whole = [[0, 0, 1, 1]], me = { map, get words() { me.paint(); return words; }, users, list: whole, wet: false, gone: false };
   const note = (text, x, y, size) => { words.push({ text, x: x - w / 2, y: h / 2 - y, size }); };
-  /** One of its sizes. */
-  function size(i) {
-    const c = levels[i], layer = clear ? null : busy ? sheet(c.width, c.height) : desk(c.width, c.height), g = brush(layer ?? c), s = c.width / w, was = busy;
-    if (!i) words.length = 0;
-    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height);
+  /** One of its sizes. some: only so many lines of words of it, and next time it goes on from there → true: all of it is painted. A letter costs a millisecond where there is no graphics card
+      the first time it is seen in a size, and a note has sixty: that would be a moment one feels. */
+  function size(i, some = Infinity) {
+    const c = levels[i], p = half ?? { layer: clear ? null : busy || some < Infinity ? sheet(c.width, c.height) : desk(c.width, c.height), from: 0 }, { layer, from } = p, g = brush(layer ?? c), s = c.width / w, was = busy, part = { from, to: from + some, more: false, raw: false };
+    half = null;
+    if (!i && !from) words.length = 0;
+    if (!from) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); }
     g.save(); g.scale(s, c.height / h);
     busy = true;
-    try { draw?.(createPen(g, s, ink, i ? null : note)); } finally { busy = was; g.restore(); }
+    try { draw?.(createPen(g, s, ink, i || from ? null : note, part)); } finally { busy = was; g.restore(); }
+    if (part.raw && some < Infinity) return size(i);
+    if (part.more) { half = { layer, from: part.to }; g.getImageData(0, 0, 1, 1); return false; }   /* a browser paints only when somebody asks for a dot */
     if (worn && i < 3) { g.save(); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = worn / (1 + i * .7); g.fillStyle = g.createPattern(specks(), 'repeat'); g.fillRect(0, 0, c.width, c.height); g.restore(); }
-    if (!layer) return;
+    if (some < Infinity) g.getImageData(0, 0, 1, 1);
+    if (!layer) return true;
     const q = brush(c);
     if (typeof ground === 'string') { q.fillStyle = ground; q.fillRect(0, 0, c.width, c.height); } else { q.imageSmoothingEnabled = i > 1; q.drawImage(ground, 0, 0, c.width, c.height); }
     q.drawImage(layer, 0, 0, c.width, c.height, 0, 0, c.width, c.height);
+    return true;
   }
-  /** All sizes that are left, or only the next one. true: that was the last. */
+  /** All that is left, or only the next line of words of the next size. true: that was the last. */
   function paint(one) {
-    while (at < levels.length) { size(at++); if (one && at < levels.length) return false; }
+    while (at < levels.length) { if (size(at, one ? 1 : Infinity)) at++; if (one && at < levels.length) return false; }
     at = 0;
     if (clear) {
       const c = levels.find(c => Math.max(c.width, c.height) <= 256) ?? levels[0], d = brush(c).getImageData(0, 0, c.width, c.height).data;
@@ -233,8 +244,8 @@ function createPicture({ w, h, ink, ground, worn, fine }, draw) {
     map.needsUpdate = true;
     return true;
   }
-  let asked = 0, at = 0;
-  me.draw = fn => { draw = fn; me.wet = true; asked++; at = 0; me.list = whole; for (const tell of users) tell(); };
+  let asked = 0, at = 0, half = null;   /* half: a size that is not finished */
+  me.draw = fn => { draw = fn; me.wet = true; asked++; at = 0; half = null; me.list = whole; for (const tell of users) tell(); };
   me.paint = map.userData.paint = one => {
     if (!me.wet || me.gone) return true;
     if (!paint(one)) return false;

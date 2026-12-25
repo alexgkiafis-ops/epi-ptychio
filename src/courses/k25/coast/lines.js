@@ -109,12 +109,12 @@ export const ASTRAY = {
 
 /* ---------- The lighthouse ---------- */
 /* call, off, same, boats, shines: Αργύρης. see, hint, together, road: grandma, or he if she is not there. landed: Φανή, who runs from her boat to the tolls.
-   boats: while one looks at them (index.js). again: to whoever talks to Αργύρης once more, before and after. The lever is pulled and the arrow is not there: nothing, as long
-   as he has not been told what is missing in the drawing, and then empty. see: only while it is missing. With an arrow in its place it is IDLE.pull */
+   boats: while one looks at them (index.js). again: to whoever talks to Αργύρης once more, before and after. A lever does what its arrow says (lever() in play.js).
+   lower: the first time that it goes down. «Δυνάμωσε» in the circle that has no arrow for it: nothing, as long as he has not been told what is missing in the drawing, and then empty. see: only while it is missing. With an arrow in its place it is IDLE.pull */
 export const LIGHT = {
   call: ['Γεια σου. Εγώ προσέχω τον φάρο.', 'Κόλλησε στα χαμηλά. Τραβάω τον μοχλό και δεν δυναμώνει.', 'Κι οι βάρκες περιμένουν να δυναμώσει για να γυρίσουν.', 'Το σχέδιό του είναι εδώ μπροστά. Μπορείς να δεις τι φταίει;'],
   see: ['Εδώ a είναι το «δυνάμωσε» και b το «χαμήλωσε».', 'Στα «Χαμηλά» το a δεν πάει πουθενά. Γι’ αυτό ο φάρος ρωτάει τον πύργο.', 'Πιάσε το a και βάλ’ το στον κύκλο όπου πρέπει να πάει.'],
-  nothing: 'Είδες; Τίποτα. Κοίτα το σχέδιο, εδώ μπροστά.', empty: 'Δεν έγινε τίποτα. Το βέλος a δεν πάει ακόμα πουθενά.',
+  lower: 'Να χαμηλώσει, χαμηλώνει. Να δυναμώσει δεν μπορεί.', nothing: 'Είδες; Τίποτα. Κοίτα το σχέδιο, εδώ μπροστά.', empty: 'Δεν έγινε τίποτα. Το βέλος a δεν πάει ακόμα πουθενά.',
   off: 'Τον δυνάμωσες, κι αυτός έσβησε!', same: 'Τον δυνάμωσες, κι έμεινε ίδιος.',
   hint: 'Είναι στα χαμηλά και τον δυναμώνεις. Πρέπει να πάει στα δυνατά.', together: 'Πάμε μαζί. Βάλ’ το στον κύκλο «Δυνατά».',
   boats: 'Δυνάμωσε! Κοίτα, γυρίζουν οι βάρκες!', shines: 'Σ’ ευχαριστώ. Τώρα μπορώ να πάω να ξαπλώσω λίγο.',

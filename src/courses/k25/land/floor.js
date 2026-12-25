@@ -31,7 +31,7 @@
      floor.show({ discs, names, rails, sockets, start, finals, plates, post }, { now })   true or false each, only what is told changes. now: without a movement.
                   plates: 'none' 'word' 'letter' for all. In the beginning everything is there, and plates are letters
      floor.plate(from, letter, 'none' | 'word' | 'letter')   one of them. It turns over when it changes
-     floor.dim(true | false | [[from, letter]…])   rails that are only half there: all, none, or these and no others
+     floor.dim(true | false | [[from, letter]…])   rails that are only half there: all, none, or these and no others.   floor.dull(from, letter)   is this one, or does the whole drawing sleep?
      floor.shine(from, letter)   a light runs along it once     floor.hint({ arrow: [from, letter] } | { state: id } | { socket: [from, letter] } | null)  this blinks until told otherwise
      floor.name(id, 'q_0')       other words on a disc          floor.sand(0 … 1)  how much of the floor is under sand
      floor.blame({ arrow: [from, letter] } | { start: id } | { final: id } | { state: id } | null)   this is red until told otherwise, or until it is lifted
@@ -395,6 +395,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
     show(o, { now = false } = {}) { Object.assign(shown, o); if (o.plates) sides.clear(); still ||= now; return me; },
     plate(from, letter, side) { if (sides.get(key(from, letter)) !== side) { if ((sides.get(key(from, letter)) ?? shown.plates) !== side && side === 'letter') noise('flip', where({ plate: [from, letter] })); sides.set(key(from, letter), side); } return me; },
     dim(which) { dims = new Set(which === true ? states.flatMap(q => alphabet.map(l => key(q.id, l))) : Array.isArray(which) ? which.map(k => key(...k)) : []); return me; },
+    dull: (from, letter) => wake === false || dims.has(key(from, letter)),
     shine(from, letter) { for (const w of look.rails.values()) if (w.from === from && w.letters.includes(letter)) { w.shine = -1; noise('shine', where({ plate: [from, letter] })); } return me; },
     hint(o) { hint = o ?? null; return me; },
     blame(o) { if (o && JSON.stringify(o) !== JSON.stringify(blamed)) noise('blame', o.arrow ? at(...o.arrow) : where({ state: o.state ?? o.final ?? o.start })); blamed = o ?? null; return me; },

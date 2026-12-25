@@ -50,6 +50,15 @@ export const LIGHT = {
   moves: [['off', 'a', 'low'], ['off', 'b', 'off'], ['low', 'a', 'high'], ['low', 'b', 'off'], ['high', 'a', 'high'], ['high', 'b', 'low']],
   words: { a: 'δυνάμωσε', b: 'χαμήλωσε' }, sign: { asks: 'Φέγγει ο φάρος;', letters: 'a: δυνάμωσε · b: χαμήλωσε' }
 };
+/** What a lever of the lighthouse does, whoever pulls it and whatever he has been told: the lantern goes along the arrow of its letter, and the lamp with it. Only where no arrow leaves
+    nothing happens: that is «δυνάμωσε» from «Χαμηλά», until he has laid it. moves: as they lie there now. told: the drawing has been explained. lowered: it has been said that it can be lowered.
+    → { to: the circle, or null, says: the line of LIGHT in lines.js for whoever sees it, or null }. off, same: he has laid the arrow to the wrong circle. */
+export function lever(letter, { lit, moves, mended = false, told = false, lowered = false }) {
+  const to = moves.find(([p, l]) => p === lit && l === letter)?.[2] ?? null, stuck = !moves.some(([p, l]) => p === 'low' && l === 'a');
+  if (!to) return { to, says: told ? 'empty' : 'nothing' };
+  if (letter === 'b') return { to, says: stuck && lit === 'low' && !lowered ? 'lower' : null };
+  return { to, says: mended || lit !== 'low' || to === 'high' ? null : to === 'off' ? 'off' : 'same' };
+}
 /* The bar and the booth stand at the corner of the drawing that is free (room.js): whoever lays an arrow sees in one picture what it does. */
 export const TOLLS = {
   id: 'tolls', face: Math.PI, alphabet: ['a', 'b'], start: 'locked', finals: ['locked', 'open'],

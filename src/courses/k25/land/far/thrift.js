@@ -3,17 +3,14 @@
      grained(shape, box, off)   does one see the fine pattern of the ground on it: has it any, and is it near enough to the region that lies round off
      bald(material)             the same material without the pattern: what had one is as much darker as the pattern is on the average.
                                 The air is mixed in at the corners, so nothing is left to do for a dot
-     join(chunks, names, name)  things of one material that stand still and that one sees together become one, in the place of the first
-     front(object, self)        leaves out the triangles that turn their back to every place where the eye can be: FROM. In the coast even to HOME
-     turned(objects, self, x)   every frame: is he still at HOME, or do they need all of FROM again. x: of the eye, in the country
-     FROM, eyes(self)           those places, and the eight corners of each */
+     join(chunks, is, name)     things of one material that stand still become one, in the place of the first. is(object): does it belong to them? What of it one sees
+                                is for engine/sieve.js: nothing has to be kept apart because it lies on another side
+     FROM, eyes(self)           where the eye can be in each region, and the eight corners of that: what turns its back to all of it is not even built (south.js) */
 import * as THREE from 'three';
 
 /** Where the eye can be in each region, [x0, x1, z0, z1] in the metres of the country, with all rides: the boat of the tower is already in the coast from the
     middle of the bay on. Up to 170 m high, for the stairs of the tower. A camera that leaves its box sees holes. */
 export const FROM = { coast: [-480, 135, -140, 62], plain: [-560, 135, -240, 62], mountain: [-720, -120, -240, 20], plateau: [-860, -420, -240, 20], tower: [-900, -400, -240, 60] };
-/** And where he is as long as he walks. Who leaves it by boat gets the rest of the triangles on the way (turned). */
-const HOME = { coast: [-150, 135, -140, 62] };
 export const eyes = (self, from = FROM) => { const [x0, x1, z0, z1] = from[self] ?? [-900, 135, -240, 62]; return [x0, x1].flatMap(x => [1, 170].flatMap(y => [z0, z1].map(z => [x, y, z]))); };
 
 const NEAR = 230, MEAN = '.958', KEPT = new Map();
@@ -30,8 +27,8 @@ export function bald(material) {
   m.fragmentShader = 'varying vec3 c; void main() { gl_FragColor = vec4(c, 1.); }';
   return m;
 }
-export function join(chunks, names, name) {
-  const all = chunks.filter(c => names.includes(c.object.name)), [first] = all; if (all.length < 2) return;
+export function join(chunks, is, name) {
+  const all = chunks.filter(c => is(c.object)), [first] = all; if (all.length < 2) return;
   const key = all.map(c => c.object.geometry.uuid).join();
   if (!KEPT.has(key)) {
     const g = new THREE.BufferGeometry(), index = []; let from = 0;
@@ -41,24 +38,4 @@ export function join(chunks, names, name) {
   }
   first.object.geometry = KEPT.get(key); first.object.name = name;
   for (const c of all.slice(1)) { c.object.removeFromParent(); chunks.splice(chunks.indexOf(c), 1); }
-}
-const TURNED = new Map();
-function facing(g, self, from) {
-  const key = `${g.uuid} ${self} ${from === HOME}`; if (TURNED.has(key)) return TURNED.get(key);
-  const q = g.attributes.position.array, all = g.index.array, kept = [], places = eyes(self, from);
-  for (let i = 0; i < all.length; i += 3) {
-    const a = all[i] * 3, b = all[i + 1] * 3, c = all[i + 2] * 3, x = q[a], y = q[a + 1], z = q[a + 2], ex = q[b] - x, ey = q[b + 1] - y, ez = q[b + 2] - z, fx = q[c] - x, fy = q[c + 1] - y, fz = q[c + 2] - z;
-    const nx = ey * fz - ez * fy, ny = ez * fx - ex * fz, nz = ex * fy - ey * fx; if (places.some(e => nx * (e[0] - x) + ny * (e[1] - y) + nz * (e[2] - z) > 0)) kept.push(all[i], all[i + 1], all[i + 2]);
-  }
-  const out = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) out.setAttribute(n, a);
-  out.setIndex(new THREE.BufferAttribute(all.constructor.from(kept), 1)); if (!g.boundingBox) g.computeBoundingBox(); out.boundingSphere = g.boundingSphere; out.boundingBox = g.boundingBox; TURNED.set(key, out);
-  return out;
-}
-export function front(object, self) {
-  const g = object.geometry; if (!g.index) return;
-  object.userData.wide = facing(g, self, FROM); object.geometry = object.userData.home = HOME[self] ? facing(g, self, HOME) : object.userData.wide;
-}
-export function turned(objects, self, x) {
-  const at = HOME[self]; if (!at) return; const home = x > at[0] && x < at[1];
-  for (const o of objects) if (o.userData.wide) o.geometry = home ? o.userData.home : o.userData.wide;
 }

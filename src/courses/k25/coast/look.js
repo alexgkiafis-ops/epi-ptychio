@@ -6,7 +6,7 @@
      createLook() → { mat: { sheet, plain, cobble, flag, sand, field, plaster }, at: { name: [u0, v0, u1, v1] } }   at: where a picture is on the sheet
      createShade(casts, { area }) → { mesh, at(x, z) }  every shadow of the place as one picture on the ground, and how light it is at a point */
 import * as THREE from 'three';
-import { flat } from '../../../engine/batch.js';
+import { lean } from '../../../engine/batch.js';
 import { dice, fill, sheet, texture } from '../../../engine/paint.js';
 import { pack, paint, tones } from '../../../world/kit.js';
 
@@ -122,7 +122,9 @@ function leaves(colour) {
 /** Materials of thin things that stand in the way of nobody but the lens: nearer to it than GONE they are not drawn, and up to WHOLE they come in squares. */
 const GONE = 2.3, WHOLE = 3.7;
 function thin(material) {
-  material.onBeforeCompile = s => {
+  const was = material.onBeforeCompile;
+  material.onBeforeCompile = (s, r) => {
+    was.call(material, s, r);
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vAway;').replace('#include <project_vertex>', '#include <project_vertex>\nvAway = -mvPosition.z;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vAway;\nfloat grid(vec2 p) { p = floor(mod(p, 4.)); vec2 a = mod(p, 2.), b = floor(p * .5); return (mod(2. * a.x + 3. * a.y, 4.) * 4. + mod(2. * b.x + 3. * b.y, 4.) + .5) / 16.; }')
       .replace('void main() {', `void main() {\nif ((vAway - ${GONE}) / ${(WHOLE - GONE).toFixed(2)} < grid(gl_FragCoord.xy)) discard;`);
@@ -135,9 +137,9 @@ export function thinned(group) { group.name = 'thin'; group.traverse(m => { if (
 
 export function createLook() {
   const s = pack(Object.fromEntries(Object.entries(PICTURES).map(([k, f]) => [k, f()])), 256);
-  const rep = c => flat(texture(c)), sheetMat = flat(s.map), plain = flat();
+  const rep = c => lean(texture(c)), sheetMat = lean(s.map), plain = lean();
   sheetMat.name = 'coast sheet'; plain.name = 'coast plain';
-  return { at: s.at, mat: { sheet: sheetMat, plain, thin: thin(flat()), thinSheet: thin(flat(s.map)), cobble: rep(stones(C.cobble, 8, 6.4, 6)), plaster: rep(plaster()), flag: rep(stones(C.flag, 64 / 6, 8, 5)), thinFlag: thin(rep(stones(C.flag, 64 / 6, 8, 5))), sand: rep(sandy()), field: rep(wheat()) } };
+  return { at: s.at, mat: { sheet: sheetMat, plain, thin: thin(lean()), thinSheet: thin(lean(s.map)), cobble: rep(stones(C.cobble, 8, 6.4, 6)), plaster: rep(plaster()), flag: rep(stones(C.flag, 64 / 6, 8, 5)), thinFlag: thin(rep(stones(C.flag, 64 / 6, 8, 5))), sand: rep(sandy()), field: rep(wheat()) } };
 }
 
 /* ---------- Shadows ---------- */
@@ -169,7 +171,7 @@ export function createShade(casts, { area, y = 1, long = 1.5, most = 12, cell = 
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ alphaMap: map, color: '#3d2aa8', transparent: true, opacity: .36, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
-  mesh.material.onBeforeCompile = q => { q.fragmentShader = q.fragmentShader.replace('#include <alphamap_fragment>', 'diffuseColor.a *= texture2D(alphaMap, vAlphaMapUv).r;'); };
+  mesh.material.onBeforeCompile = q => { q.fragmentShader = 'uniform vec3 diffuse; uniform float opacity; uniform sampler2D alphaMap; varying vec2 vAlphaMapUv; void main() { gl_FragColor = vec4(diffuse, opacity * texture2D(alphaMap, vAlphaMapUv).r); }'; };
   mesh.name = 'coast shade'; mesh.matrixAutoUpdate = false; mesh.renderOrder = 1;
   return { mesh, at: (x, z) => dark(Math.floor(X(x)), Math.floor(Z(z))) ? .62 : 1 };
 }

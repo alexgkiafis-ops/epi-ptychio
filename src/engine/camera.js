@@ -45,12 +45,15 @@ function reach(world, c, pitch, ground, lid) {
 
 /* world.narrow(x, z): there runs a way between walls (the ramps of the hill over the coast). There the lens stays on his side of every wall that is higher
    than his BREAST, and does not climb over it: from the other side one saw the wall, and not him. So it comes near, looks over his head (OVER more than
-   usual), and as steeply as it takes to have him in the picture from the WAIST up. It never comes nearer to that point than ARM. TIGHT: with so much
+   usual), and as steeply as it takes to have him in the picture from the WAIST up. It never comes nearer to that point than ARM: whoever leans with his
+   back on a wall has it over him, and it looks past his HEAD, which is in the lower half of the picture, at what lies before him. TIGHT: with so much
    room behind him all of that begins. LEVEL: whoever looks higher than this does so on purpose, and then the lens lets him. */
-const BREAST = .95, OVER = .22, WAIST = .8, ARM = .95, TIGHT = 2.2, LEVEL = .07, HALF = Math.tan((LENS.fov / 2 - 1) * Math.PI / 180);
+const BREAST = 1, OVER = .22, WAIST = .8, HEAD = 1.7, ARM = .95, TIGHT = 2.2, LEVEL = .07, HALF = Math.tan((LENS.fov / 2 - 1) * Math.PI / 180);
+const over = room => Math.sqrt(Math.max(0, ARM * ARM - room * room));
 function steep(room) {
-  const m = (EYE + OVER - WAIST) / Math.max(.05, room);
-  return Math.max(m > HALF ? Math.atan((Math.sqrt(m * m * HALF * HALF + 4 * HALF * (m - HALF)) - m * HALF) / 2 / HALF) : 0, Math.acos(Math.min(1, room / ARM)));
+  const b = Math.max(.02, room), m = (EYE + OVER - WAIST) / b, line = m > HALF ? Math.atan((Math.sqrt(m * m * HALF * HALF + 4 * HALF * (m - HALF)) - m * HALF) / 2 / HALF) : 0;
+  if (b > ARM * Math.cos(line)) return line;
+  return Math.max(Math.atan((EYE + OVER - WAIST + over(b)) / b) - Math.atan(HALF), Math.atan((EYE + OVER - HEAD + over(b)) / b) - Math.atan(HALF / 2));
 }
 
 export function look(c, dx, dy) {
@@ -102,8 +105,15 @@ export function track(c, world, who, dt, snap = false) {
   const ground = Math.min(who.y, c.ty - up);
 
   /* If a wall is right behind, rise and look down instead of pressing into the player's neck. */
-  let tilt = Math.max(c.pitch, least), back = reach(world, c, tilt, ground, lid);
-  if (back < close) {
+  let tilt = Math.max(c.pitch, least), back = reach(world, c, tilt, ground, lid), under = false;
+  if (back < close && tight) {
+    /* In a narrow way there is always room towards the horizon: under a balcony, an awning or a tree the lens goes down, and stays with him under it. */
+    const flat = Math.max(0, least), step = tilt > flat ? -.1 : .1;
+    let hi = tilt, lo = null;
+    for (let p = tilt; p !== flat && lo === null;) { p = step < 0 ? Math.max(flat, p + step) : Math.min(flat, p + step); if (reach(world, c, p, ground, lid) >= close) lo = p; else hi = p; }
+    if (lo !== null) for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; reach(world, c, m, ground, lid) >= close ? lo = m : hi = m; }
+    under = (lo ?? flat) < c.tilt; tilt = lo ?? flat;
+  } else if (back < close) {
     let lo = tilt, hi = null, best = back, bestTilt = tilt;
     for (let p = tilt; p < STEEP;) {
       p = Math.min(STEEP, p + .1);
@@ -115,14 +125,16 @@ export function track(c, world, who, dt, snap = false) {
     if (hi !== null) for (let i = 0; i < 6; i++) { const m = (lo + hi) / 2; reach(world, c, m, ground, lid) >= close ? hi = m : lo = m; }
     tilt = hi ?? bestTilt;
   }
-  c.tilt += (tilt - c.tilt) * ease(tilt > c.tilt ? 12 : 5);
+  c.tilt += (tilt - c.tilt) * (under ? 1 : ease(tilt > c.tilt ? 12 : 5));   /* down under something at once: otherwise the lens would jump at him first, and then go back */
   back = reach(world, c, c.tilt, ground, lid);
   /* In at once, out slowly. Where there is only air over a wall it need not be at once. */
   c.reach = back > c.reach ? c.reach + (back - c.reach) * ease(4) : tight ? Math.min(reach(world, c, c.tilt, ground), c.reach + (back - c.reach) * ease(14)) : back;
 
-  c.x = c.tx - Math.sin(c.yaw) * Math.cos(c.tilt) * c.reach;
-  c.y = c.ty + Math.sin(c.tilt) * c.reach;
-  c.z = c.tz - Math.cos(c.yaw) * Math.cos(c.tilt) * c.reach;
+  let out = Math.cos(c.tilt) * c.reach, high = Math.sin(c.tilt) * c.reach;
+  if (tight && high < over(out)) { const k = cast(world, c.tx, c.ty, c.tz, -Math.sin(c.yaw) * out / ARM, over(out) / ARM, -Math.cos(c.yaw) * out / ARM, ARM, MARGIN, lid) / ARM; high = Math.max(high, over(out) * k); out *= k; }
+  c.x = c.tx - Math.sin(c.yaw) * out;
+  c.y = c.ty + high;
+  c.z = c.tz - Math.cos(c.yaw) * out;
   /* Raised beds do not stop the camera, so lift it out of their soil. */
   c.y = Math.max(c.y, floorAt(world, c.x, c.z, MARGIN, .5) + LOW);
   /* On a slope the ground rises behind whoever walks down: it stays well over the grass and the steps. */

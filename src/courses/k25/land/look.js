@@ -21,7 +21,8 @@
      awake     false: nobody is at work on it, and it lies there dull. true: its brass shines
      stroke(pts, width, { long, wide, edge, upto }) → a strip along points as a geometry (position, at, ink), for rails.js */
 import * as THREE from 'three';
-import { batch, flat } from '../../../engine/batch.js';
+import { batch, fades, flat } from '../../../engine/batch.js';
+import { steady } from '../../../engine/steady.js';
 import { INK } from '../../../engine/ink.js';
 import { dice, sheet, texture } from '../../../engine/paint.js';
 import { block, loft, placed, pose } from '../../../engine/shapes.js';
@@ -105,12 +106,12 @@ function woven(list, heights = [.022, .014]) {
 }
 
 /** Brass in iron. For each strip, by its slot: A alpha, dim, flow · B the colour of its glow and how much · C where a lamp is on it, in metres. */
-const brass = (half = .25, long = 1.25) => new THREE.ShaderMaterial({
+const brass = (half = .25, long = 1.25) => steady(new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   uniforms: { time: clock, sleep: { value: 0 }, wide: { value: half }, tip: { value: long }, tint: { value: colour(TINT.brass) }, deep: { value: colour('#a8691a') }, dark: { value: colour(INK) }, dull: { value: colour('#bd8f62') }, A: { value: vec4s(MOST) }, B: { value: vec4s(MOST) }, C: { value: vec4s(MOST) } },
-  vertexShader: `attribute vec3 at; attribute vec2 of; uniform vec4 A[${MOST}], B[${MOST}], C[${MOST}]; varying vec3 p; varying float layer; varying vec4 a, b, c;
+  vertexShader: `attribute vec3 at; attribute vec2 of; uniform vec4 A[${MOST}], B[${MOST}], C[${MOST}]; varying vec3 p; varying float layer; flat varying vec4 a, b, c;
     void main() { p = at; layer = of.x; int i = int(of.y + .5); a = A[i]; b = B[i]; c = C[i]; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
-  fragmentShader: `uniform float time, sleep, wide, tip; uniform vec3 tint, deep, dark, dull; varying vec3 p; varying float layer; varying vec4 a, b, c;
+  fragmentShader: `uniform float time, sleep, wide, tip; uniform vec3 tint, deep, dark, dull; varying vec3 p; varying float layer; flat varying vec4 a, b, c;
     void main() {
       if (a.x < .01) discard;
       /* A bar of brass: a groove down its middle, one shoulder in the light from the top left of the picture and the other in its own shade. */
@@ -126,7 +127,7 @@ const brass = (half = .25, long = 1.25) => new THREE.ShaderMaterial({
       if (layer > .5) k = mix(dark, dull * .6, a.y * .75);
       gl_FragColor = vec4(k, a.x);
     }`
-});
+}));
 
 /* ---------- Every letter and name of one machine, on one sheet ---------- */
 
@@ -164,15 +165,15 @@ function createAtlas() {
     dirty = true;
     return c.rect;
   }
-  function paint() {
-    if (!dirty) return;
-    dirty = false;
-    if (canvas.height !== H) { canvas.height = H; map.dispose(); }
-    const g = canvas.getContext('2d');
-    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-    for (const c of cells.values()) { g.save(); g.beginPath(); g.rect(c.x, c.y, c.w, c.h); g.clip(); g.translate(c.x, c.y); g.fillStyle = g.strokeStyle = '#f00'; c.draw(g, c.k); g.restore(); }
-    map.needsUpdate = true;
-  }
+  /** Whatever is new, or only one more cell of it → true: that was all. The floor itself paints only while one is near it, but all its letters at once are a moment one feels on a weak
+      computer: so while the place is made ready they are painted one by one (game/next.js). */
+  let left = null; const paint = map.userData.paint = one => {
+    const g = canvas.getContext('2d', { willReadFrequently: true });
+    if (dirty) { dirty = false; if (canvas.height !== H) { canvas.height = H; map.dispose(); } g.fillStyle = '#000'; g.fillRect(0, 0, W, H); left = [...cells.values()]; }
+    if (!left) return true;
+    while (left.length) { const c = left.shift(); g.save(); g.beginPath(); g.rect(c.x, c.y, c.w, c.h); g.clip(); g.translate(c.x, c.y); g.fillStyle = g.strokeStyle = '#f00'; c.draw(g, c.k); g.restore(); if (one && left.length) { g.getImageData(0, 0, 1, 1); return false; } }
+    left = null; map.needsUpdate = true; return true;
+  };
   /* A letter that was drawn before its font had arrived is drawn again. */
   if (typeof document !== 'undefined') document.fonts?.ready?.then(() => { dirty = true; });
   /** The sheet has become higher since this was last asked: whoever copied a place on it has to copy it again. */
@@ -205,16 +206,16 @@ function plinths(states, r, sides = 32) {
 /** For each disc: T lift, spin, size, how far it has given · G the colour of its light and how much · H the colour between its two rings, and how much of
     the second ring is there · N where its name is on the sheet · J how much of the name is there, how far the ring of light has run (below 0: none),
     and how wide and high the name is written. box: where the middle of a name is on its disc. */
-const stoneware = (r, sheet, box) => new THREE.ShaderMaterial({
+const stoneware = (r, sheet, box) => steady(new THREE.ShaderMaterial({
   uniforms: { r: { value: r }, sleep: { value: 0 }, map: { value: grain() }, sheet: { value: sheet }, box: { value: box }, tint: { value: colour(TINT.stone) }, dark: { value: colour(INK) }, T: { value: vec4s(DISCS) }, G: { value: vec4s(DISCS) }, H: { value: vec4s(DISCS) }, N: { value: vec4s(DISCS) }, J: { value: vec4s(DISCS) } },
-  vertexShader: `attribute vec3 q, home; uniform vec4 T[${DISCS}], G[${DISCS}], H[${DISCS}], N[${DISCS}], J[${DISCS}]; varying vec3 p; varying vec4 g, h, n, j;
+  vertexShader: `attribute vec3 q, home; uniform vec4 T[${DISCS}], G[${DISCS}], H[${DISCS}], N[${DISCS}], J[${DISCS}]; varying vec3 p; flat varying vec4 g, h, n, j;
     void main() {
       int i = int(home.z + .5); vec4 t = T[i]; p = q; g = G[i]; h = H[i]; n = N[i]; j = J[i];
       vec3 l = vec3(q.x, position.y - t.w * step(.01, position.y), q.y) * t.z;
       float c = cos(t.y), s = sin(t.y); l.yz = vec2(l.y * c - l.z * s, l.y * s + l.z * c);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(home.x + l.x, l.y + t.x, home.y + l.z, 1.);
     }`,
-  fragmentShader: `uniform float r, sleep; uniform sampler2D map, sheet; uniform vec3 tint, dark; uniform vec2 box; varying vec3 p; varying vec4 g, h, n, j;
+  fragmentShader: `uniform float r, sleep; uniform sampler2D map, sheet; uniform vec3 tint, dark; uniform vec2 box; varying vec3 p; flat varying vec4 g, h, n, j;
     float band(float d, float a, float b, float e) { return smoothstep(a - e, a + e, d) * (1. - smoothstep(b - e, b + e, d)); }
     void main() {
       float d = length(p.xy) / r, e = fwidth(d) * .6, turn = fract(atan(p.x, -p.y) / 6.2831853 + 1.);
@@ -232,7 +233,7 @@ const stoneware = (r, sheet, box) => new THREE.ShaderMaterial({
       c = mix(c, dark, smoothstep(.925 - e, .925 + e, d));
       gl_FragColor = vec4(mix(c, dark, p.z), 1.);
     }`
-});
+}));
 
 /* ---------- Whatever carries a letter: a box, with its picture on top ---------- */
 function crate() {
@@ -242,15 +243,30 @@ function crate() {
   face([1, 0, 0], [.5, 0, .5], [.5, 0, -.5], [.5, 1, -.5], [.5, 1, .5]); face([-1, 0, 0], [-.5, 0, -.5], [-.5, 0, .5], [-.5, 1, .5], [-.5, 1, -.5]);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  g.setAttribute('cell', new THREE.InstancedBufferAttribute(new Float32Array(CAPS * 4), 4)); g.setAttribute('coat', new THREE.InstancedBufferAttribute(new Float32Array(CAPS * 4), 4));
   return g;
 }
+/** `most` of these boxes in one shape. Without a graphics card every one of an InstancedMesh costs as much as a thing of its own, and there are up to thirty on a floor.
+    → { g, put(i, matrix, cell, coat), done(count) }: a box that has not changed since the last picture is not written again. cell, coat: four numbers */
+function boxes(most) {
+  const one = crate(), P = one.attributes.position.array, V = P.length / 3, g = new THREE.BufferGeometry(), was = new Float32Array(most * 24).fill(NaN), now = new Float32Array(24), often = (a, n) => { const out = new Float32Array(most * V * n); for (let i = 0; i < most; i++) out.set(a, i * V * n); return new THREE.BufferAttribute(out, n); }, own = n => new THREE.BufferAttribute(new Float32Array(most * V * n), n).setUsage(THREE.DynamicDrawUsage);
+  g.setAttribute('position', own(3)); g.setAttribute('normal', often(one.attributes.normal.array, 3)); g.setAttribute('uv', often(one.attributes.uv.array, 2)); g.setAttribute('cell', own(4)); g.setAttribute('coat', own(4));
+  const { position, cell, coat } = g.attributes; let lo = most, hi = -1;
+  return {
+    g,
+    put(i, m, a, b) {
+      now.set(m.elements); now.set(a, 16); now.set(b, 20); let same = true; for (let k = 0; k < 24; k++) if (was[i * 24 + k] !== now[k]) { same = false; break; } if (same) return;
+      was.set(now, i * 24); lo = Math.min(lo, i); hi = Math.max(hi, i);
+      for (let v = 0, o = i * V; v < V; v++, o++) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; for (let k = 0; k < 3; k++) position.array[o * 3 + k] = now[k] * x + now[k + 4] * y + now[k + 8] * z + now[k + 12]; cell.array.set(a, o * 4); coat.array.set(b, o * 4); }
+    },
+    done(count) { g.setDrawRange(0, count * V); if (hi >= 0) for (const a of [position, cell, coat]) { a.addUpdateRange(lo * V * a.itemSize, (hi - lo + 1) * V * a.itemSize); a.needsUpdate = true; } lo = most; hi = -1; }
+  };
+}
 /** coat: its colour, and how strong the ink on it is. Below 0 there is no box, only the marks, and −1 − k says how strong they are. */
-const enamel = sheet => new THREE.ShaderMaterial({
+const enamel = sheet => steady(new THREE.ShaderMaterial({
   side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, uniforms: { sheet: { value: sheet }, sleep: { value: 0 }, dark: { value: colour(INK) }, hot: { value: colour(TINT.hot) }, ground: { value: colour('#d9b48c') } },
-  vertexShader: `attribute vec4 cell, coat; varying vec2 at; varying vec4 where, paint; varying vec3 n;
-    void main() { at = uv; where = cell; paint = coat; n = normal; gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.); }`,
-  fragmentShader: `uniform sampler2D sheet; uniform float sleep; uniform vec3 dark, hot, ground; varying vec2 at; varying vec4 where, paint; varying vec3 n;
+  vertexShader: `attribute vec4 cell, coat; varying vec2 at; flat varying vec4 where, paint; varying vec3 n;
+    void main() { at = uv; where = cell; paint = coat; n = normal; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: `uniform sampler2D sheet; uniform float sleep; uniform vec3 dark, hot, ground; varying vec2 at; flat varying vec4 where, paint; varying vec3 n;
     void main() {
       float top = step(.5, n.y);
       vec3 c = paint.rgb * (.72 + .28 * max(0., n.y) + .08 * n.z) * (1. - .14 * sleep);
@@ -266,14 +282,14 @@ const enamel = sheet => new THREE.ShaderMaterial({
       }
       gl_FragColor = vec4(c, 1.);
     }`
-});
+}));
 
 /** A soft light: on the ground under the lantern, and in front of a lamp that burns. */
-const halo = tint => new THREE.ShaderMaterial({
+const halo = tint => steady(new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { tint: { value: colour(tint) }, much: { value: 0 } },
   vertexShader: 'varying vec2 p; void main() { p = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: 'uniform vec3 tint; uniform float much; varying vec2 p; void main() { float k = max(0., 1. - length(p)); gl_FragColor = vec4(tint * k * k * much, 1.); }'
-});
+}));
 const shade = ([, ny, nz]) => { const k = .74 + .26 * Math.max(0, ny) + .08 * nz; return [k, k * .98, k * 1.02]; };
 /** Parts [shape, colour] as one thing with a black outline. */
 function thing(parts, line = .025) { const b = batch(shade), m = flat(); for (const [s, tint, o] of parts) b.add(s, m, { tint, line: true, ...o }); return b.build({ line }); }
@@ -282,13 +298,15 @@ export function createLook(game, plan) {
   const { r, s, size } = plan, group = new THREE.Group(), near = new THREE.Group(), P = size.plate, atlas = createAtlas(), small = Math.max(s, .62);
   /* Local x and z are x and y of the page. */
   group.position.y = plan.y; group.rotation.y = plan.face - Math.PI; group.name = 'floor'; group.add(near);
-  const lay = (g, m, x = 0, y = 0, z = 0, order = 0, into = group) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.renderOrder = order; o.frustumCulled = false; into.add(o); return o; };
+  const lay = (g, m, x = 0, y = 0, z = 0, order = 0, into = group) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.renderOrder = order; into.add(o); return o; };
+  /* Shapes that change, and discs that the shader lifts, are asked whether the whole floor is in the picture. */
+  const all = new THREE.Sphere(new THREE.Vector3(plan.box.x, 1, plan.box.y), Math.hypot(plan.box.w, plan.box.h) / 2 + 4), whole = g => { g.boundingSphere = all; return g; };
   const glow = (v, tint, much, dt, speed = 10) => { if (tint) { const c = rgb(tint); v.set(c.r, c.g, c.b, v.w); } v.w = ease(v.w, much, dt, speed); };
   const me = { awake: true };
   let sleep = 0;
 
   /* ---------- Discs, their names, the > ---------- */
-  const discs = new Map(), M = stoneware(r, atlas.map, new THREE.Vector2(0, r * .2)), U = M.uniforms, stones = plan.states.length ? lay(plinths(plan.states, r), M) : null;
+  const discs = new Map(), M = stoneware(r, atlas.map, new THREE.Vector2(0, r * .2)), U = M.uniforms, stones = plan.states.length ? lay(whole(plinths(plan.states, r)), M) : null;
   plan.states.forEach((q, n) => {
     const i = Math.min(n, DISCS - 1), d = { id: q.id, on: true, k: 1, twice: false, ring: 0, glow: null, much: 0, gold: TINT.brass, named: true, words: q.name, trod: false, was: false, wave: -1, give: { h: 0, v: 0 }, lift: 0, spin: 0, hide: false, cell: NONE };
     /* q_0 is read from as far as a whole word: what is short is written large. */
@@ -321,7 +339,7 @@ export function createLook(game, plan) {
   });
 
   /* ---------- Arrows: all of them one thing to draw ---------- */
-  const rails = new Map(), gone = new Set(), free = Array.from({ length: MOST - 1 }, (_, i) => MOST - 2 - i), B = brass(size.rail / 2, size.head.long), tracks = lay(new THREE.BufferGeometry(), B, 0, 0, 0, 1);
+  const rails = new Map(), gone = new Set(), free = Array.from({ length: MOST - 1 }, (_, i) => MOST - 2 - i), B = brass(size.rail / 2, size.head.long), tracks = lay(whole(new THREE.BufferGeometry()), B, 0, 0, 0, 1);
   const shape = (w, upto) => strip(w.pts, size.rail, { long: size.head.long, wide: size.head.wide * (w.loop ? .82 : 1), upto });
   let stale = true;
   const arms = { on: false, id: null, k: 0, glow: null, much: 0, slot: MOST - 1, length: 0, layers: null, drawn: null };
@@ -362,14 +380,14 @@ export function createLook(game, plan) {
   }
 
   /* ---------- Plates, sockets and the «?»: boxes, all of them one thing to draw ---------- */
-  const box = crate(), E = enamel(atlas.map), caps = new THREE.InstancedMesh(box, E, CAPS), X = new THREE.Matrix4(), Y = new THREE.Matrix4(), cream = rgb(TINT.cream), iron = rgb('#241a1c');
-  caps.frustumCulled = false; caps.count = 0; near.add(caps);
+  const box = boxes(CAPS), E = enamel(atlas.map), caps = new THREE.Mesh(whole(box.g), E), X = new THREE.Matrix4(), Y = new THREE.Matrix4(), cream = rgb(TINT.cream), iron = rgb('#241a1c'), CELL = [0, 0, 0, 0], COAT = [0, 0, 0, 0];
+  near.add(caps);
   let count = 0;
   /** One box more in this frame. tint multiplies its colour. */
   function cap(m, c, tint, ink, cell = NONE) {
     if (count >= CAPS) return;
-    const t = tint ? rgb(tint) : null, i = count++;
-    caps.setMatrixAt(i, m); box.attributes.cell.setXYZW(i, cell.x, cell.y, cell.z, cell.w); box.attributes.coat.setXYZW(i, c.r * (t?.r ?? 1), c.g * (t?.g ?? 1), c.b * (t?.b ?? 1), ink);
+    const t = tint ? rgb(tint) : null; CELL[0] = cell.x; CELL[1] = cell.y; CELL[2] = cell.z; CELL[3] = cell.w; COAT[0] = c.r * (t?.r ?? 1); COAT[1] = c.g * (t?.g ?? 1); COAT[2] = c.b * (t?.b ?? 1); COAT[3] = ink;
+    box.put(count++, m, CELL, COAT);
   }
   const letters = (key, text, w, h, size, gap = 0) => atlas.cell(key, w, h, (g, k) => scribe(g, k, text, w / 2, h / 2, size, w * (gap ? .94 : .86), gap));
 
@@ -445,7 +463,7 @@ export function createLook(game, plan) {
 
   /* ---------- The end that is held: from its socket to the pigeon ---------- */
   const reel = { on: false, pts: null, m: brass(size.rail / 2, size.head.long), was: '', ghost: false, k: 0 };
-  reel.mesh = lay(new THREE.BufferGeometry(), reel.m, 0, RISE + .02, 0, 3);
+  reel.mesh = lay(whole(new THREE.BufferGeometry()), reel.m, 0, RISE + .02, 0, 3);
   /** pts on the page. ghost: it is not laid yet, but this is how it would lie. */
   reel.set = (pts, ghost = false) => {
     reel.on = !!pts;
@@ -453,7 +471,7 @@ export function createLook(game, plan) {
     const now = pts.map(p => p.map(v => v.toFixed(2))).join() + ghost;
     reel.ghost = ghost;
     if (now === reel.was) return;
-    reel.was = now; reel.mesh.geometry.dispose(); reel.mesh.geometry = woven([{ layers: strip(pts, size.rail, { long: size.head.long, wide: size.head.wide }), slot: 0, length: 1 }]);
+    reel.was = now; reel.mesh.geometry.dispose(); reel.mesh.geometry = whole(woven([{ layers: strip(pts, size.rail, { long: size.head.long, wide: size.head.wide }), slot: 0, length: 1 }]));
   };
   reel.update = (dt, time) => {
     reel.k = ease(reel.k, reel.on ? 1 : 0, dt, 16); reel.mesh.visible = reel.k > .02;
@@ -520,25 +538,25 @@ export function createLook(game, plan) {
     };
   } else { post.sign = post.hang = () => {}; }
   post.update = (dt, time) => {
-    pillar.visible = post.on;
+    pillar.visible = post.on; fades(pillar, 2.3, 3.7);   /* whoever turns round on the floor has it right before his lens, with whatever was hung on it since */
     for (const t of post.tags) { const lit = post.light === t.yes; if (post.was !== post.light) { t.on.show(lit); t.off.show(!lit); } t.aura.visible = lit; t.aura.material.uniforms.much.value = lit ? .5 + .1 * Math.sin(time * 5) : 0; }
     post.was = post.light;
   };
 
   /* ---------- Sand over all of it ---------- */
-  const heap = new THREE.ShaderMaterial({
+  const heap = steady(new THREE.ShaderMaterial({
     transparent: true, uniforms: { k: { value: 0 }, tint: { value: colour(TINT.sand) }, map: { value: grain() }, ext: { value: new THREE.Vector2(plan.box.w / 2 + 1.6, plan.box.h / 2 + 1.6) } },
     vertexShader: 'varying vec2 p; void main() { p = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
     fragmentShader: `uniform float k; uniform vec3 tint; uniform vec2 ext; uniform sampler2D map; varying vec2 p;
       float rough(vec2 q) { return sin(q.x * 2.1 + sin(q.y * 1.7)) * .3 + sin(q.y * 3.3 + q.x * .8) * .2 + texture2D(map, q * .19).r * .9; }
       void main() {
-        vec2 q = abs(p) / ext; float edge = (1. - pow(pow(q.x, 4.) + pow(q.y, 4.), .25)) * min(ext.x, ext.y) - .1 - .4 * rough(p * 1.1);   /* a drift, not a rug */
+        vec2 q = p / ext; q *= q; float edge = (1. - sqrt(sqrt(dot(q, q)))) * min(ext.x, ext.y) - .1 - .4 * rough(p * 1.1);   /* a drift, not a rug */
         float left = k * 3.4 - 1.2 + rough(p) - (p.x / ext.x * .5 + .5) * 1.2;   /* it goes from the right to the left */
         if (edge < 0. || left < 0.) discard;
         vec3 c = tint * mix(.86, 1.06, texture2D(map, p * .3).r); c *= 1. - .09 * smoothstep(.0, .5, abs(fract(p.y * .9 + sin(p.x * 1.1) * .3 + sin(p.x * .43 + p.y) * .3) - .5));
         gl_FragColor = vec4(mix(c, tint * .78, 1. - smoothstep(0., .1, min(edge, left))), 1.);
       }`
-  });
+  }));
   const dune = lay(new THREE.PlaneGeometry(plan.box.w + 3.2, plan.box.h + 3.2).rotateX(-Math.PI / 2), heap, plan.box.x, .16, plan.box.y, 5);
   dune.visible = false;
 
@@ -564,9 +582,9 @@ export function createLook(game, plan) {
       /* A new word has made the sheet higher: everything that was written before it lies elsewhere on it now, so it is all said again. */
       if (atlas.grown()) { pass(0); atlas.grown(); }
       if (stones) stones.visible = [...discs.values()].some(o => o.k > 0 && !o.hide);
-      if (stale) { stale = false; tracks.geometry.dispose(); tracks.geometry = woven([...gone, ...rails.values(), ...arms.layers ? [arms] : []].map(o => ({ layers: o.layers, slot: o.slot, length: o === arms ? 0 : o.length }))); }
+      if (stale) { stale = false; tracks.geometry.dispose(); tracks.geometry = whole(woven([...gone, ...rails.values(), ...arms.layers ? [arms] : []].map(o => ({ layers: o.layers, slot: o.slot, length: o === arms ? 0 : o.length })))); }
       tracks.visible = arms.k > .01 || gone.size > 0 || [...rails.values()].some(o => o.alpha > .01);
-      caps.count = count; caps.visible = count > 0; caps.instanceMatrix.needsUpdate = box.attributes.cell.needsUpdate = box.attributes.coat.needsUpdate = true;
+      box.done(count); caps.visible = count > 0;
       atlas.paint();
     },
     now() { for (const o of [...discs.values(), ...rails.values(), ...plates.values(), ...sockets.values()]) o.now(); arms.k = arms.on && arms.id ? 1 : 0; lantern.k = lantern.on ? 1 : 0; sleep = me.awake ? 0 : 1; }

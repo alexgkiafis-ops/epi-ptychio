@@ -5,14 +5,26 @@
    wall that is much longer than it is thick is one line far away too.
    Right in front of the camera it is not drawn: from inside a small thing it would turn the whole picture black. */
 import * as THREE from 'three';
+import { steady } from './steady.js';
 
 export const INK = '#1c1208';
 
 /** Size of one drawn pixel at one metre. View updates it when the window or the lens changes. */
 export const pixel = { value: .003 };
 
+/** What three.js does to bend a skin, for characters whose every corner hangs on one bone alone (rig.js): it asks for four, sixteen looks into a picture for each corner. */
+const skinned = code => `
+  #ifdef USE_SKINNING
+    ${code}
+  #endif
+`;
+export const BONE = {
+  base: skinned('mat4 boneMatX = getBoneMatrix(skinIndex.x);'), normal: skinned('objectNormal = (bindMatrixInverse * (boneMatX * (bindMatrix * vec4(objectNormal, 0.)))).xyz;'),
+  corner: skinned('transformed = (bindMatrixInverse * (boneMatX * (bindMatrix * vec4(transformed, 1.)))).xyz;')
+};
+
 export function ink({ line = .02, color = INK, whole = false } = {}) {
-  return new THREE.ShaderMaterial({
+  const m = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     uniforms: { line: { value: line }, color: { value: new THREE.Color(color) }, pixel },
     vertexShader: `
@@ -22,10 +34,8 @@ export function ink({ line = .02, color = INK, whole = false } = {}) {
       varying float away;
       void main() {
         #include <beginnormal_vertex>
-        #include <skinbase_vertex>
-        #include <skinnormal_vertex>
         #include <begin_vertex>
-        #include <skinning_vertex>
+        ${BONE.base} ${BONE.normal} ${BONE.corner}
         vec4 mvPosition = modelViewMatrix * vec4(transformed, 1.);
         float px = max(.05, -mvPosition.z) * pixel;
         vec3 out3 = ${whole ? 'mat3(modelViewMatrix) * objectNormal' : 'normalize(mat3(modelViewMatrix) * objectNormal)'} * clamp(line, px${whole ? ' * 1.2' : ''}, px * 2.5);
@@ -44,4 +54,5 @@ export function ink({ line = .02, color = INK, whole = false } = {}) {
         gl_FragColor = vec4(color, 1.);
       }`
   });
+  return whole ? steady(m) : m;   /* the back of a whole house is painted behind its front */
 }
