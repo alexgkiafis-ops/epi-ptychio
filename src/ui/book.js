@@ -9,6 +9,7 @@
    A D or the arrows change area, or go from book to book, and Enter opens one, W S or the arrows scroll. Tab walks through the buttons, and through what opens with a press
    («και άλλα …», a <summary>), and stays inside. */
 import { SHEETS } from '../courses/k25/sheets/list.js';
+import { mine } from '../book/ingame.js';
 import { read, shelf } from './books.js';
 import { books, first, notes, progress } from './sheet.js';
 
@@ -20,7 +21,7 @@ export function createBook(root, { sound, shut }) {
 
   const draw = () => {
     paper?.remove(); paper = null; box.classList.remove('papers');
-    desk.innerHTML = tab === 'notes' ? notes(model, area) : tab === 'books' ? books(shelf()) : progress(model);
+    desk.innerHTML = tab === 'notes' ? notes(model, area) : tab === 'books' ? books(shelf(), mine()) : progress(model);
     desk.scrollTop = 0;
     desk.setAttribute('aria-label', TABS.find(t => t[0] === tab)[1]);
     for (const b of box.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', b.dataset.tab === tab);
