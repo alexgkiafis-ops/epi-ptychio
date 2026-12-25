@@ -71,8 +71,12 @@ import { batch } from '../../../engine/batch.js';
 import { box, circle, turned } from '../../../engine/physics.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
 import { createCountry } from '../land/country.js';
+import { createBridge } from './bridge.js';
+import { createDeck } from './deck.js';
+import { createLife } from './life.js';
 import { C, LONG, bake, createLook, createShade, force, levelAt, shaded, split } from './look.js';
 import { createProps } from './props.js';
+import { createYard } from './yard.js';
 
 const TAU = Math.PI * 2, Y1 = 9, Y2 = 24, Y3 = 46, SEA = -4, N = -34, S = 30, E = 100, CLIFF1 = -5, CLIFF2 = -52, RIM = -107, WEST = -130;
 /* ---------- The measures (docs/places/mountain.md, 3) ---------- */
@@ -516,6 +520,21 @@ export function createRoom(game) {
     .map(([x, y, z]) => ({ glass: bright(block(-.22, .22, -.22, .22, -.22, .22, { size: 0 }), '#ffd98a', x, y, z), halo: halo(x, y, z, 3.4, '#ffd98a') }));
   const redGlow = [bright(block(LIFT.x0 - .1, LIFT.x1 + .1, Y1 - .14, Y1 + .24, -1.6, 1.6, { size: 0, skip: 'yY' }), '#ff5a40', 0, 0, 0), halo(LIFT.x1 + .3, Y1 + .1, 0, 5, '#ff5a40')];
 
+  /* ---------- The pieces of the place, each in a file of its own and made by a hand of its own: bridge.js yard.js deck.js life.js ----------
+     create…(kit) → { api, points, update(dt, time, who) }: api is laid into room, points into room.points (granny, despo … two deep). They are made here, before the batches
+     are closed and before the shadows are drawn: what stands still goes into the batches, only what moves is a thing().
+       put(parts, x, y, z, turn, size, { small })   parts of props.js (M) or of the coast (T) that stand still     b.add(shape, material, { at, tint, line, light, small })   one shape
+       thinly(parts, x, y, z, turn)   poles, rails, lamps: they do not stop the camera and vanish before the lens     thing(parts, x, y, z, turn, parent, inShade) → group   it moves
+       paved fence parapet stone pile gallery mass level face cliff hole cut flatTop   the land and what lies on it, as this file uses them      shade   the shadows on the ground (look.js)
+       glide(value, speed, show) → { set(to, now), v }   a number that goes there by itself, a little in every frame     solid(box, yes)   it is there for the feet or not
+       halo(x, y, z, size, colour, parent)  bright(shape, colour, x, y, z)   a light that is not lit until .visible      word(text, x, y, z, face, w, h, on)   white letters
+       solids, hide ({ cam: false })     room   the finished room, for calls from one piece to another once everything is there     heard(what, { x, y, z })   a sound is due */
+  const kit = {
+    game, scene, world, solids, hide, mat, T, M, C, b, shade, put, thinly, thing, paved, fence, parapet, stone, pile, gallery, mass, level, face, cliff, hole, cut, flatTop, glide, solid, halo, bright, word,
+    Y1, Y2, Y3, SEA, CLIFF1, CLIFF2, room: null, heard: (what, at) => kit.room?.heard?.(what, at)
+  };
+  const pieces = [createBridge, createYard, createDeck, createLife].map(make => make(kit));
+
   const built = b.build(); scene.add(built.g);
   { const g = mouths.build(); g.name = 'gallery lamps'; scene.add(g);
     const pos = [], uv = []; for (const [x, y, z] of glowing) for (const [dz, dy, u, v] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, -1, 0, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { pos.push(x, y + dy * 1.7, z - dz * 1.7); uv.push(u, v); }
@@ -546,6 +565,7 @@ export function createRoom(game) {
   };
   for (const k of ['tower', 'plateau', 'peak', 'silo', 'village', 'lighthouse']) points[{ silo: 'plain', village: 'coast' }[k] ?? k] = far.point(k);
   points.sun = { x: -900, y: 80, z: 0 };
+  for (const { points: more = {} } of pieces) for (const [name, at] of Object.entries(more)) points[name] = points[name] && !('x' in at) ? { ...points[name], ...at } : at;
   const sights = [{ from: { x: 74, y: 3.4, z: -3.4 }, at: { x: 0, y: 7, z: 0 } }, { from: { x: 34, y: 9, z: 7 }, at: { x: -50, y: 22, z: 0 } }, { from: { x: -24, y: 22, z: 10 }, at: { x: -77, y: 27, z: 0 } }, { from: { x: 7.5, y: 2.4, z: 6.2 }, at: { x: -3.5, y: .4, z: SHAFTS.left } }];
   const floors = {
     hoist: { x: 44, z: 20, y: 0, discs: [[41, 20], [47, 20]], pile: { x: 50, z: 17.6, y: 0, face: 0 }, post: { x: 38.2, z: 22.6, face: 0, tall: 2.6 }, poles: {}, frame: { yaw: Math.PI } },
@@ -580,6 +600,7 @@ export function createRoom(game) {
       /* what is small is not drawn from the other end of the quarry: from the deck and above nothing small of the floor, from the floor nothing small up there */
       if (who) { const x = who.x, y = who.y, see = { east: x > -60, mid: x > -100, west: x < -30 || y > 12 }; for (const [name, part] of Object.entries(built.parts)) { const [land, kind] = name.split(' '); if (kind !== 'big') part.visible = see[land]; } }
       for (const g of moving) if (g.step(dt)) moving.delete(g);
+      for (const piece of pieces) piece.update?.(dt, time, who);
       /* a car never moves further in one frame than feet can follow */
       for (const c of Object.values(cars)) if (c.y !== c.to) { const d = c.to - c.y, s = Math.min(.18, c.floor / c.secs * dt); place(c, Math.abs(d) <= s ? c.to : c.y + Math.sign(d) * s); }
       for (const d of Object.values(doors)) { const ok = d.want && d.ready(); if (ok !== d.open) { d.open = ok; d.k.set(ok ? 1 : 0); for (const s of [].concat(d.shut)) if (!d.rides) solid(s, !ok); } }
@@ -592,5 +613,6 @@ export function createRoom(game) {
     }
   };
   sign('yard', ['ΛΙΘΟΞΟΕΙΟΝ']);
-  return room;
+  for (const { api = {} } of pieces) for (const [name, what] of Object.entries(api)) room[name] = room[name] && typeof what === 'object' && typeof room[name] === 'object' ? Object.assign(room[name], what) : what;
+  return kit.room = room;
 }
