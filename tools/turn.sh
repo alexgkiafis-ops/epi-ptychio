@@ -2,8 +2,12 @@
 # Many agents, one computer: waits for a free place, then runs the command.
 #   tools/turn.sh node tools/shot.mjs …       one of five places
 #   tools/turn.sh --alone npm run fps         waits for all of them, so nothing else spoils the numbers
-# A place is a lock on a file. It is given back when the command ends, however it ends.
+# A place is a lock on a file. It is given back when the command ends, however it ends. Windows has no such locks: turn.mjs.
 set -u
+if [ "${OS:-}" = Windows_NT ]; then
+  alone=(); if [ "${1:-}" = "--alone" ]; then alone=(--alone); shift; fi
+  exec node "$(dirname "$0")/turn.mjs" "${alone[@]}" "$(cygpath -m "$BASH").exe" -c 'exec "$@"' turn "$@"
+fi
 places="${TMPDIR:-/tmp}/epi-ptychio-turns"; mkdir -p "$places"
 if [ "${1:-}" = "--alone" ]; then
   shift

@@ -1,7 +1,7 @@
 /* Drives a headless Chrome over its own debugging protocol. No packages needed: Node has WebSocket.
    Sound is always muted, and the profile is a temporary folder that is deleted afterwards.
    Many run on one computer, so Chrome gets a hard limit on its memory (as in cap.sh) and on its life: if the tool that opened it
-   is killed, it does not stay behind for ever. Where there is no systemd it runs without them. */
+   is killed, it does not stay behind for ever. Linux does it with systemd, Windows with cap.cs. Where there is neither it runs without them. */
 import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setFlagsFromString } from 'node:v8';
 import { thin } from './thin.mjs';
+import { cap } from './cap.mjs';
 
 export const ROOT = resolve(fileURLToPath(import.meta.url), '../..');
 export const sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -32,10 +33,15 @@ setFlagsFromString('--max-old-space-size=1000');   /* the tool itself: a script 
 const LIFE = 1200;   /* seconds */
 /* With a session bus Chrome would move itself out of the limit, into a scope of its own. */
 let caps;
-const capped = (memory, command) => {
+const WINDOWS = process.platform === 'win32';
+const capped = (memory, command, { cores, peak }) => {
+  if (WINDOWS) { const exe = cap(); return exe ? [exe, memory, `--life=${LIFE}`, `--parent=${process.pid}`, `--peak=${peak}`, ...(cores ? [`--cores=${cores}`] : []), ...command] : command; }
+  if (cores) command = ['taskset', '-c', cores, ...command];
   caps ??= process.platform === 'linux' && spawnSync('systemd-run', ['--user', '--scope', '-q', 'true'], { stdio: 'ignore' }).status === 0;
   return caps ? ['systemd-run', '--user', '--scope', '-q', '-p', `MemoryMax=${memory}`, '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue', '-p', `RuntimeMaxSec=${LIFE}`, 'env', 'DBUS_SESSION_BUS_ADDRESS=disabled:', ...command] : command;
 };
+/** Chrome of this computer. CHROME: another one */
+const chromeHere = () => process.env.CHROME ?? (WINDOWS ? [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean).map(f => join(f, 'Google/Chrome/Application/chrome.exe')).find(existsSync) : null) ?? 'google-chrome';
 /* Otherwise a signal ends Node without its 'exit', and with it goes the last chance to close Chrome. */
 let signals = false;
 const heed = () => { if (!signals) for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(s, () => process.exit(1)); signals = true; };
@@ -52,8 +58,7 @@ export async function launch({ gpu = CARD, cores = null, width = 1280, height = 
   const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--mute-audio', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding', '--hide-scrollbars', '--force-device-scale-factor=1', `--window-size=${width},${height}`,
     ...(gpu ? ['--ignore-gpu-blocklist', '--enable-gpu'] : ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']), ...flags, 'about:blank'];
-  const chrome = process.env.CHROME ?? 'google-chrome';
-  const [first, ...rest] = capped(memory, [...(cores ? ['taskset', '-c', cores] : []), chrome, ...args]), child = spawn(first, rest, { stdio: 'ignore' });
+  const most = join(profile, 'peak.txt'), [first, ...rest] = capped(memory, [chromeHere(), ...args], { cores, peak: most }), child = spawn(first, rest, { stdio: 'ignore', windowsHide: true });
   heed();
   /* If a check crashes, do not leave a browser behind. */
   const crash = () => { child.kill(); rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); };
@@ -70,6 +75,7 @@ export async function launch({ gpu = CARD, cores = null, width = 1280, height = 
   };
   /** The most memory it has used so far, in MB. 0: nobody counted. */
   const peak = () => {
+    if (WINDOWS) try { return +readFileSync(most, 'utf8') || 0; } catch { return 0; }
     try { return caps ? Math.round(readFileSync(join('/sys/fs/cgroup', readFileSync(`/proc/${child.pid}/cgroup`, 'utf8').trim().split('::')[1], 'memory.peak'), 'utf8') / 2 ** 20) : 0; } catch { return 0; }
   };
   /** before: code for the page to run before any of its own, as text. */
