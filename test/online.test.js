@@ -17,7 +17,7 @@ const { ACTS, MOVES } = await import('../src/player/moves.js'), { DASH, HEIGHT, 
 const { PLACES } = await import('../src/game/places.js'), { box } = await import('../src/engine/physics.js');
 
 /* ---------- The room without Cloudflare ---------- */
-const context = () => { const all = []; return { all, getWebSockets: () => all, acceptWebSocket: ws => all.push(ws), setWebSocketAutoResponse() {}, getWebSocketAutoResponseTimestamp: ws => ws.ping ?? null }; };
+const context = () => { const all = []; return { all, waitUntil() {}, storage: { due: null, async setAlarm(t) { this.due = t; }, async deleteAlarm() { this.due = null; } }, getWebSockets: () => all, acceptWebSocket: ws => all.push(ws), setWebSocketAutoResponse() {}, getWebSocketAutoResponseTimestamp: ws => ws.ping ?? null }; };
 /** Somebody at the room: said is what he has heard. */
 function guest(room, ip = '1.1.1.1') {
   const before = room.ctx.all.length; const real = globalThis.Response; globalThis.Response = class { constructor(_, o) { Object.assign(this, o); } };
@@ -57,6 +57,47 @@ test('whoever sends what is no word of ours, too much of it or too often is show
   const one = fresh(), his = Array.from({ length: 40 }, () => guest(one, '6.6.6.6')); assert.equal(his[29].answer.status, 101); assert.equal(his[30].answer.status, 503, 'nobody alone takes every seat'); assert.equal(guest(one, '2.2.2.2').answer.status, 101);
 });
 
+function refused(bad) {
+  const room = fresh(), b = guest(room), others = createOthers(); b.say(['at', 'yard', 1]); others.hear(['in', 7, 1]); const v = others.all.get(7);
+  for (const word of bad) {
+    const g = guest(room); g.say(['at', 'yard', 2]); const n = b.said.length; g.say(word);
+    assert.equal(g.shut, 1008, String(word)); assert.deepEqual(b.said.slice(n), [['out', g.id]]);
+    others.hear([7, ...word]); assert.equal(v.trail.length, 0); assert.equal(v.off, null); assert.equal(unpack(word), null);
+  }
+  return others;
+}
+test('a push is three numbers or nothing', () => {
+  const short = [1, 2, 3, 4, 5, 1, 0, 16];
+  refused([[...short, 7], [...short, 7, 12], [...short, 7, 12, 14, 0]]);
+});
+test('both ends know how far a word can go, including the spot where he leaves the other', () => {
+  const full = [9999999999, -500000, 500000, 0, -314, 63, 64 * 8 - 1, 1023, 4294967295, 500000, -500000];
+  const room = fresh(), a = guest(room), b = guest(room); a.say(['at', 'yard', 0]); b.say(['at', 'yard', 1]);
+  for (const word of [full.slice(0, 8), full]) { a.say(word); assert.deepEqual(b.said.at(-1), [a.id, ...word]); assert.ok(unpack(word)); }
+  /* a later version has moves that this one does not know: they pass, and here he stands */
+  const later = unpack(full.with(5, 63).with(6, 511)); assert.equal(later.act, 'idle'); assert.equal(later.doing, null);
+  const bad = [[0, 1e10], [1, -500001], [2, 500001], [3, 500001], [4, -315], [5, -1], [5, 64], [6, -1], [6, 64 * 8], [7, 1024], [7, -1], [8, -1], [8, 0], [8, 2 ** 32], [9, 500001], [10, -500001], [1, NaN], [9, Infinity], [3, .5]];
+  const others = refused(bad.map(([i, n]) => full.with(i, n)));
+  others.hear([7, ...full]); assert.deepEqual(others.all.get(7).trail[0].to, { x: 5000, z: -5000 });
+});
+
+test('the alarm wakes the sleeping room even when the only words are pings, and stops with the last line', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1e12 });
+  const room = fresh(), { ctx } = room, { storage } = ctx, start = Date.now();
+  const wake = async () => { t.mock.timers.tick(storage.due - Date.now()); storage.due = null; await new Room(ctx, {}).alarm(); };
+  assert.equal(storage.due, null);
+  const a = guest(room), b = guest(room); a.say(['at', 'a', 1, 'b']); b.say(['at', 'b', 2]);
+  assert.equal(storage.due, start + 150000);
+  t.mock.timers.tick(120000); a.ws.ping = new Date(); await wake();
+  assert.equal(b.shut, 1001); assert.deepEqual(a.said.at(-1), ['out', b.id]); assert.equal(a.here, 0); assert.equal(storage.due, start + 270000);
+  const again = new Room(ctx, {}), gone = guest(again); assert.equal(storage.due, Date.now() + 30000);
+  again.webSocketClose(gone.ws); assert.equal(storage.due, start + 270000, 'no early alarm for somebody who has left');
+  const c = guest(again); assert.equal(storage.due, Date.now() + 30000);
+  await wake(); assert.equal(c.shut, 1001); assert.equal(storage.due, start + 270000);
+  await wake(); assert.equal(a.shut, 1001); assert.equal(storage.due, null);
+  const last = new Room(ctx, {}), d = guest(last); assert.ok(storage.due); last.webSocketClose(d.ws); assert.equal(storage.due, null);
+});
+
 test('whoever shut his laptop without a word is gone after a while', t => {
   t.mock.timers.enable({ apis: ['Date'], now: 1e12 });
   const room = fresh(), a = guest(room), b = guest(room); a.say(['at', 'yard', 1]); b.say(['at', 'yard', 2]);
@@ -66,7 +107,7 @@ test('whoever shut his laptop without a word is gone after a while', t => {
   const c = guest(room); c.dead = true; c.say(['at', 'yard', 3]); t.mock.timers.tick(170e3); b.ws.ping = new Date();
   let woken = new Room(room.ctx, {}); woken.webSocketMessage(b.ws, '[3,0,0,0,0,0,0,0]'); assert.equal(c.shut, 1001); assert.deepEqual(b.said.at(-1), ['out', c.ws.kept.id]);
   woken = new Room(room.ctx, {}); const heard = b.said.length; woken.webSocketMessage(b.ws, '["at","yard",2]'); assert.equal(b.said.length, heard, 'nobody else is there');
-  const d = guest(room); t.mock.timers.tick(31e3); d.ws.ping = b.ws.ping = new Date(); room.sweep(true); assert.equal(d.shut, 1001, 'he has never said where he is');
+  const d = guest(room); t.mock.timers.tick(31e3); d.ws.ping = b.ws.ping = new Date(); room.sweep(); assert.equal(d.shut, 1001, 'he has never said where he is');
 });
 
 test('the room opens for the game and for our own computers, and near those who play', async () => {
@@ -106,7 +147,7 @@ test('alone he says nothing, and in company only while something changes', () =>
   const w = wire(), m = motor(0, 0), states = () => w.sent.filter(t => /^\[\d/.test(t)).length, go = (secs, x) => { for (let i = 0; i < secs * 60; i++) { w.pass(1000 / 60); drive(m, { solids: [] }, { x, z: 0 }, 1 / 60); m.events.length = 0; w.line.tell(m, {}); } };
   w.line.at('yard', 3); w.line.open(); w.line.open(); assert.equal(w.socks.length, 1); w.up(); assert.deepEqual(w.sent, ['["at","yard",3]']);
   go(3, 1); assert.equal(states(), 0, 'alone');
-  w.hears(['in', 5, 1, 'yard']); assert.equal(states(), 1, 'whoever comes sees him at once');
+  w.hears(['in', 5, 1, 'yard']); w.pass(0); assert.equal(states(), 1, 'whoever comes sees him at once');
   go(2, 0); const still = states(); assert.ok(still <= 4, `${still}: he has only come to a stop`); go(10, 0); assert.equal(states(), still, 'he stands');
   go(4, 1); const ran = states() - still; assert.ok(ran >= 28 && ran <= 4000 / EVERY + 3, `${ran} in four seconds`);
   w.line.tell(m, { still: true }); assert.equal(unpack(JSON.parse(w.sent.at(-1))).act, 'idle', 'the menu, in the very frame he opens it');
@@ -114,6 +155,18 @@ test('alone he says nothing, and in company only while something changes', () =>
   /* He goes through a door while word of somebody behind him is still on its way. */
   w.line.at('k25/coast', 3); const heard = w.heard.length; w.hears(['in', 6, 1, 'yard']); w.hears([6, 1, 0, 0, 0, 0, 0, 0, 0]); go(1, 1); assert.equal(w.heard.length, heard); assert.equal(w.line.others, 0); assert.equal(states(), n);
 });
+test('one answer serves a crowd, even without another frame, and none goes to somebody deaf', () => {
+  const w = wire(), m = motor(0, 0), states = () => w.sent.filter(t => /^\[\d/.test(t)).map(t => JSON.parse(t)[0]);
+  w.line.at('a', 1, 'b'); w.line.open(); w.up(); w.line.tell(m, {});
+  for (let i = 1; i <= 59; i++) w.hears(['in', i, 0, 'a', '', 0]);
+  w.pass(80); assert.equal(states().length, 1);
+  w.hears(['in', 1, 0, 'b', '', 0, 1]); w.pass(80); assert.equal(states().length, 1, 'even though others hear him');
+  for (let i = 0; i < 80; i++) { w.hears(['in', 1, 0, 'a', '', 0]); w.line.tell(m, {}); w.pass(1); }
+  w.pass(50); const times = states(); assert.ok(times.length >= 3 && times.at(-1) >= 239);
+  for (let i = 1; i < times.length; i++) assert.ok(times[i] - times[i - 1] >= 40, String(times));
+  w.hears(['in', 1, 0, 'a', '', 0]); w.line.close(); const n = states().length; w.pass(100); assert.equal(states().length, n);
+});
+
 test('a broken line is picked up again, later and later, and a silent one is broken', () => {
   const w = wire(); w.line.at('yard', 3); w.line.open(); w.up(); w.hears(['in', 5, 1, 'yard']);
   w.socks.at(-1).onclose(); assert.deepEqual(w.heard.slice(-2), [[], ['here', null]], 'nobody is there any more'); assert.equal(w.line.on, false);
@@ -361,7 +414,7 @@ test('what somebody writes reaches everybody, wherever he is, as one plain short
   a.say(JSON.stringify(['say', 'α'.repeat(700)])); assert.equal(a.shut, 1008);
 });
 test('from the start screen one sees who plays, and nobody sees him or counts him until he begins', async () => {
-  const room = fresh(), [a, b] = [guest(room), guest(room)], S = [1, 2, 3, 4, 5, 1, 0, 16, 0], id = b.ws.kept.id; a.say(['at', 'yard', 1]); b.say(['look', 'yard']);
+  const room = fresh(), [a, b] = [guest(room), guest(room)], S = [1, 2, 3, 4, 5, 1, 0, 16], id = b.ws.kept.id; a.say(['at', 'yard', 1]); b.say(['look', 'yard']);
   assert.deepEqual([a.here, b.here], [0, 1]); assert.deepEqual(a.said.at(-1).slice(0, 2).concat(a.said.at(-1)[5]), ['in', id, 1], 'he hears that somebody looks on, and speaks'); a.say(S); assert.deepEqual(b.said.at(-1), [a.ws.kept.id, ...S]);
   const c = guest(room); c.say(['look', 'yard']); assert.ok(!c.said.some(m => m[1] === id), 'two who look on have nothing to tell each other');
   const { others } = crowd({}, [1, 5, 0]); others.hear(a.said.at(-1)); assert.equal(others.all.has(id), false, 'and there is no pigeon'); b.say(['at', 'yard', 9]); assert.deepEqual([a.here, b.here], [1, 1]); others.hear(a.said.at(-1)); assert.equal(others.all.has(id), true);

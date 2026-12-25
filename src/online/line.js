@@ -1,7 +1,7 @@
 /* The line to the others who play at this moment. Everybody has a world of his own, and nothing of it is told: only where one stands, what his legs do, and whether he reads (the user,
    25/12/2026: «position and rotation of a player and if he does the reading animation or not and if he jumps stuff like that, everything else stays local»), and what he writes to the others
    under the name he has given himself (the same day). The other end is online/room.js, a small program at Cloudflare on its free plan, so what is said is little: nothing at all while nobody else sees him
-   or he stands still, and at most EVERY so often while he moves. If it does not answer, everybody plays alone and nobody notices. No three.js here, so the tests can listen.
+   or he stands still, except one answer together for those who have just come. He says where he steps every 120 ms, sooner when what he does changes. Answers are at least 40 ms apart. If it does not answer, everybody plays alone and nobody notices. No three.js here, so the tests can listen.
 
      where()                      the address of the room, or null: the tools and our own computers are not on it, unless the address of the page says ?online (or ?online=ws://…)
      createLine({ url, hear, … }) → {
@@ -12,15 +12,13 @@
        paint(style)               he has other feathers now
        tell(m, flags)             every frame, whatever the game does: his motor (player/motor.js), and { reads, bag, scarf, whom, to, hard, leaves, free, still }. whom: the id of the one he pushes, or 0. to: { x, z } where that one is now, in his picture. hard: he has knocked him over. leaves: he has just let him go, there. free: he can be pushed. still: his game stands (the menu), and so does he
        again()                    the network is back: at once, and not when the next attempt would be due
-     }                            hear(a) is called with what comes from the room: ['in', id, style, place, name], ['out', id], [id, ...pack()] in the metres of the place that his last 'in' named, ['say', id, name, text], ['here', how many others play], ['you', his own id],
+     }                            hear(a) is called with what comes from the room: ['in', id, style, place, name, looks, deaf], ['out', id], [id, ...pack()] in the metres of the place that his last 'in' named, ['say', id, name, text], ['here', how many others play], ['you', his own id],
                                   or null for that number when there is no line, and [] when nobody is in his place any more, because he has left it or the line is broken
-     pack(m, flags, t), unpack(list)      how he stands, as eight whole numbers, and three more while he pushes somebody; and back:
+     pack(m, flags, t), unpack(list)      how he stands, as eight whole numbers, and three more while he pushes somebody; and back, or null if it is no such word:
        { t, x, y, z, yaw, act, doing, part, reads, bag, scarf, hard, free, leaves, whom, to }   t: ms of his own clock. act: what the legs do. doing, part: the move on top and how far it has come (player/moves.js), or null */
 import { ONLINE } from '../config.js';
-
-/** The words for what a pigeon does. Their order is what is sent: new ones only at the end. */
-export const ACT = ['idle', 'run', 'jump', 'land', 'slip', 'reel', 'fly', 'drift', 'duck', 'frozen', 'thaw'];
-export const DOING = [null, 'peck', 'throw', 'cheer', 'sad', 'sit', 'hurt', 'seat', 'sat', 'nap', 'doze', 'alight'];
+import { ACT, DOING, standing } from './word.js';
+export { ACT, DOING };
 
 export const EVERY = 120;   /* ms between two messages of somebody who moves */
 const SOON = 40, PING = 30e3, DEAD = 80e3, AGAIN = 2e3, LATEST = 300e3;   /* ms: between two when what he does has changed, between two pings, without any word after which the line is broken, before it is tried again, and at most */
@@ -31,7 +29,11 @@ export function pack(m, { reads = false, bag = false, scarf = false, whom = 0, t
   const b = m.body, d = still ? null : m.doing, pushes = whom && to && !still;
   return [Math.round(t), cm(b.x + m.soft.x), cm((still ? b.ground : b.y) + m.soft.y), cm(b.z + m.soft.z), cm(wrap(m.yaw)), still ? 0 : Math.max(0, ACT.indexOf(m.act)), d ? Math.max(0, DOING.indexOf(d.name)) * 8 + d.part : 0, +!!reads + 2 * !!bag + 4 * !!scarf + 8 * (hard && !still) + 16 * (free && !still) + 32 * (pushes && leaves), ...pushes ? [whom, cm(to.x), cm(to.z)] : []];
 }
-export const unpack = ([t, x, y, z, yaw, act, doing, flags, whom = 0, wx, wz]) => ({ t, x: x / 100, y: y / 100, z: z / 100, yaw: yaw / 100, act: ACT[act] ?? 'idle', doing: DOING[doing >> 3] ?? null, part: doing & 7, reads: !!(flags & 1), bag: !!(flags & 2), scarf: !!(flags & 4), hard: !!(flags & 8), free: !!(flags & 16), leaves: !!(flags & 32), whom, to: whom ? { x: wx / 100, z: wz / 100 } : null });
+export function unpack(a) {
+  if (!standing(a)) return null;
+  const [t, x, y, z, yaw, act, doing, flags, whom = 0, wx, wz] = a;
+  return { t, x: x / 100, y: y / 100, z: z / 100, yaw: yaw / 100, act: ACT[act] ?? 'idle', doing: DOING[doing >> 3] ?? null, part: doing & 7, reads: !!(flags & 1), bag: !!(flags & 2), scarf: !!(flags & 4), hard: !!(flags & 8), free: !!(flags & 16), leaves: !!(flags & 32), whom, to: whom ? { x: wx / 100, z: wz / 100 } : null };
+}
 
 export function where(at = globalThis.location) {
   if (!at) return null;
@@ -41,14 +43,20 @@ export function where(at = globalThis.location) {
 }
 
 export function createLine({ url = where(), hear, Socket = globalThis.WebSocket, now = () => performance.now(), later = (f, ms) => setTimeout(f, ms), never = clearTimeout, chance = Math.random }) {
-  let ws = null, wanted = false, place = null, called = null, tries = 0, heard = 0, clock = null, last = null, him = null, sent = 0, asked = false;
+  let ws = null, wanted = false, place = null, called = null, tries = 0, heard = 0, clock = null, last = null, him = null, sent = -Infinity, answer = null;
+  const asked = new Set();   /* who still waits to see him */
   const near = new Map();   /* id → does he hear him? Who else is where he sees them, or looks on */
   let ears = 0;             /* how many of them hear him: only for them it is worth saying anything */
   const knows = (id, hears) => { if (hears === null) near.delete(id); else near.set(id, hears); ears = 0; for (const yes of near.values()) if (yes) ears++; };
   const say = a => { if (ws?.readyState === 1) ws.send(typeof a === 'string' ? a : JSON.stringify(a)); };
   const set = (f, ms) => { never(clock); clock = later(f, ms); };
 
-  function alone() { near.clear(); ears = 0; last = him = null; hear([]); }
+  function enough() { asked.clear(); never(answer); answer = null; }
+  /* One step over the bridge can bring fifty-nine «in»s together. The next frame answers them all. A window out of sight has no frames, so it has its own clock for this, apart from the ping. */
+  function soon() {
+    if (answer === null && asked.size && him) answer = later(() => { answer = null; if (asked.size && him) tell(...him); }, Math.max(0, Math.ceil(sent + SOON - now())));
+  }
+  function alone() { enough(); near.clear(); ears = 0; last = him = null; hear([]); }
   function beat() {
     if (now() - heard > DEAD) return lost();
     say('ping'); set(beat, PING);
@@ -73,9 +81,12 @@ export function createLine({ url = where(), hear, Socket = globalThis.WebSocket,
       /* Word of a place that he has left meanwhile, or does not see into any more, is late, and nobody would ever take it back. Whom he knew is gone there. */
       if (a[0] === 'in' && a[3] !== place?.[1] && !(place?.[3] && a[3] === place[3])) { if (!near.has(a[1])) return; a = ['out', a[1]]; }
       /* Whoever has just come has seen nothing of him yet. */
-      if (a[0] === 'in') { knows(a[1], !a[6]); asked = true; } else if (a[0] === 'out') knows(a[1], null); else if (!['say', 'here', 'you'].includes(a[0]) && !near.has(a[0])) return;
+      if (a[0] === 'in' || a[0] === 'out') {
+        const yes = a[0] === 'in' ? !a[6] : null;
+        knows(a[1], yes);
+        if (yes) { asked.add(a[1]); soon(); } else asked.delete(a[1]);
+      } else if (!['say', 'here', 'you'].includes(a[0]) && !near.has(a[0])) return;
       hear(a);
-      if (asked && him) tell(...him);   /* at once, and not with the next frame: in a window that is out of sight there is none */
     };
   }
 
@@ -83,11 +94,13 @@ export function createLine({ url = where(), hear, Socket = globalThis.WebSocket,
     him = [m, flags];
     if (!ears || ws?.readyState !== 1) return;
     const t = now(), s = pack(m, flags, t), l = last;
-    if (!asked) {
+    if (asked.size && t < sent + SOON) return soon();
+    if (!asked.size) {
       const other = !l || s[5] !== l[5] || s[6] !== l[6] || s[7] !== l[7] || s[8] !== l[8], moved = other || Math.abs(s[1] - l[1]) > NEAR || Math.abs(s[2] - l[2]) > NEAR || Math.abs(s[3] - l[3]) > NEAR || Math.abs(wrap((s[4] - l[4]) / 100)) * 100 > TURNED;
       if (!moved || t - sent < (other ? flags.still ? 0 : SOON : EVERY)) return;   /* after the word that he stands there may be no other frame */
     }
-    asked = false; last = s; sent = t; say(s);
+    if (asked.size) enough();
+    last = s; sent = t; say(s);
   }
 
   return {

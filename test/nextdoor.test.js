@@ -29,19 +29,19 @@ test('whoever sees into a place hears of who is there; the other hears only that
   a.say('sees', 'k25/plain'); b.since(); r.room.webSocketClose(a.ws); assert.deepEqual(b.since(), [['out', a.id]]);
 });
 
-test('every pair, through every change: each knows of the others exactly what he should, hears it once, and is never told that somebody is gone who is not. Also when the room has slept', () => {
+test('every pair, through every change: each knows of the others exactly what he should, hears it once, and only a fresh start breaks an unbroken view. Also when the room has slept', () => {
   let dice = 5; const rnd = n => (dice = dice * 16807 % 2147483647) % n, P = ['a', 'b', 'c'];
   for (let round = 0; round < 60; round++) {
     const r = createRoom(), all = Array.from({ length: 2 + round % 3 }, () => guest(r)); let steps = 0;
     for (; steps < 60; steps++) {
-      const g = all[rnd(all.length)], before = all.map(y => all.map(x => [hears(y, x), JSON.stringify(y.knows.get(x.id))])), what = g.at ? ['at', 'sees', 'sees', 'look', 'style', 'name', 'say'][rnd(7)] : ['at', 'look'][rnd(2)], p = P[rnd(3)], q = [null, ...P][rnd(4)]; for (const o of all) o.since();
-      if (what === 'at') { Object.assign(g, { at: p, sees: q, looks: 0, style: rnd(9) }); g.say('at', p, g.style, ...q ? [q] : []); } else if (what === 'look') { Object.assign(g, { at: p, sees: null, looks: 1 }); g.say('look', p); } else if (what === 'sees') { g.sees = q; g.say('sees', q); } else if (what === 'style') g.say('style', g.style = rnd(9)); else if (what === 'name') g.say('name', g.name = `n${rnd(4)}`); else g.say(...S);
+      const g = all[rnd(all.length)], before = all.map(y => all.map(x => [hears(y, x), JSON.stringify(y.knows.get(x.id))])), what = g.at ? ['at', 'sees', 'sees', 'look', 'style', 'name', 'say'][rnd(7)] : ['at', 'look'][rnd(2)], p = P[rnd(3)], q = [null, ...P][rnd(4)], again = what === 'at' && plays(g) && g.at === p; for (const o of all) o.since();
+      if (what === 'at') { Object.assign(g, { at: p, sees: q, looks: 0, style: rnd(9) }); g.say('at', p, g.style, ...q ? [q] : []); } else if (what === 'look') { Object.assign(g, { at: p, sees: null, looks: 1 }); g.say('look', p); } else if (what === 'sees') { g.sees = q; g.say('sees', q); } else if (what === 'style') g.say('style', g.style = rnd(9)); else if (what === 'name') g.say('name', g.name = `n${rnd(4)}`); else g.say(...S.with(1, steps));   /* a new position, always: a repeated answer may go only once */
       if (rnd(9) === 0) r.sleeps();
       for (const [i, y] of all.entries()) for (const [j, x] of all.entries()) {
         if (x === y) continue;
         const said = y.said.filter(a => a[0] === 'in' || a[0] === 'out' ? a[1] === x.id : false).map(a => a[0]), told = y.knows.get(x.id), n = `round ${round}, step ${steps}: ${what} ${p} ${q}, ${JSON.stringify([y, x].map(o => [o.at, o.sees, o.looks]))}`;
         assert.deepEqual(told, hears(y, x) ? [x.style, x.at, x.name, 0, ...hears(x, y) ? [] : [1]] : hears(x, y) ? [x.style, y.at, x.name, 1] : undefined, n);
-        if (before[i][j][0] && hears(y, x)) assert.ok(!said.includes('out'), `gone for a moment. ${n}`); assert.ok(said.length <= 2, n);
+        if (before[i][j][0] && hears(y, x)) assert.deepEqual(said.includes('out'), !!again && x === g, n); assert.ok(said.length <= 2, n);
         if (g !== x && g !== y) assert.deepEqual(said, [], `it was no business of theirs. ${n}`); else if (!['at', 'look'].includes(what) && before[i][j][1] === JSON.stringify(told)) assert.deepEqual(said, [], `nothing is new. ${n}`);
         if (!before[j][i][0] && hears(x, y)) assert.ok(said.includes('in'), `whom somebody begins to see has to say how he stands. ${n}`);
         assert.equal(y.said.some(a => a[0] === x.id), what === 'say' && x === g && hears(y, x), n);
@@ -94,6 +94,30 @@ for (const [slow, more] of LINES) {
 test('to and fro over the line, again and again, also while the last word of it is still on its way', () => {
   const w = createBridge({ slow: 180, more: 30, seed: 12 }), he = w.join({ z: 3 }), she = w.join({ z: 5, x: 2 }); w.frames(150); const a = watch(he, she), b = watch(she, he); he.want.z = -1;
   w.frames(2400, i => { if (i % 60 === 0) { he.want.z = he.spot().z > 0 ? -1 : 1; if (i % 180 === 0) she.want.z = she.spot().z > 0 ? -1 : 1; } }, () => { a.look(); b.look(); }); assert.ok(he.words.length > 15, `${he.words.length}`);
+});
+
+test('of the copies an old page sends only one goes on, but a newcomer sees him even if he stands still', () => {
+  const r = createRoom(), a = guest(r), b = guest(r), c = guest(r), d = guest(r);
+  for (const g of [a, b, c]) g.say('at', 'a', 1);
+  b.since(); a.say(...S); a.say(...S.with(0, 2)); assert.deepEqual(b.since(), [[a.id, ...S]]);
+  d.say('at', 'a', 2); d.since(); a.say(...S.with(0, 3)); assert.deepEqual(d.since(), [[a.id, ...S.with(0, 3)]]);
+});
+
+for (const old of [false, true]) test(`with fifty-nine others watching both sides he can run to and fro on ${old ? 'an old' : 'a new'} page without being thrown out`, () => {
+  const w = createBridge({ more: 0 }), he = w.join({ z: 2, old }); let heard = 0;
+  /* They need no pictures of their own. Count what one hears and what he has sent: an old page still answers fifty-nine times. */
+  for (let i = 0; i < 59; i++) w.call(t => { if (!i && typeof JSON.parse(t)[0] === 'number') heard++; }).say('["at","a",0,"b"]');
+  he.dash = true; w.frames(590, () => { he.want.z = he.name === 'a' ? -1 : 1; });
+  assert.ok(he.words.filter(a => a[0] === 'at').length > 10); assert.equal(w.lines[0].shut, undefined);
+  assert.ok(heard > 50 && heard <= 250, String(heard)); if (!old) assert.ok(he.said.length <= 250, String(he.said.length));
+});
+
+test('nobody asks the ground for walls all the way to somebody too far away to draw', () => {
+  const w = createBridge(), she = w.join({ z: 6 }), he = w.join({ at: 'b', x: 300, z: -6 }); let asked = 0;
+  const high = w.join({ at: 'b', z: -6 }); high.m.body.y = 500;
+  she.rooms.b.place.world.ground = () => { asked++; }; w.frames(120);
+  assert.ok(she.online.all.get(high.id).far > 250);
+  assert.ok(she.online.all.get(he.id).far > 250); assert.equal(asked, 0);
 });
 
 test('one goes through a door: he is gone at once and leaves nothing behind, in either scene, and is there again when he comes', () => {
@@ -159,6 +183,14 @@ test('an old page beside a new one, with the new room: in one place they see eac
     /* The old one steps over himself: that is a door to him. */
     old.want.z = -1; w.frames(200); old.want.z = 0; w.frames(60); assert.equal(old.name, 'b'); assert.equal(old.online.all.size, 0); assert.equal(he.sees(old)?.home, 'b'); old.door('yard', 0, 0); w.frames(40); assert.equal(he.online.all.has(old.id), false); assert.ok(w.lines.every(l => l.shut === undefined));
   }
+});
+
+test('an old page forgets a knock when the other begins anew in the same place', () => {
+  const w = createBridge({ more: 0 }), he = w.join({ z: 6, old: true }), she = w.join({ z: 4, old: true });
+  w.frames(100); he.want.z = -1; he.dash = true; w.frames(18); assert.ok(he.told.hard);
+  const heard = []; he.heard = a => { if (a[1] === she.id) heard.push(a[0]); };
+  she.door('a', 10, 8); he.want.z = 0; w.frames(50);
+  assert.deepEqual(heard, ['out', 'in']); assert.deepEqual(he.gone, [she.id]); assert.equal(he.sees(she).x, 10); assert.equal(he.sees(she).does, null);
 });
 
 test('old pages by themselves hear from the new room what they heard from the old one', () => {
