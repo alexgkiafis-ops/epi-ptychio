@@ -86,28 +86,30 @@ const line = (left, body, open = false) => ({ left, body: body === null ? null :
 const PAIRS = { letters: ['a', 'b', 'S', 'ε'], lines: [line('S', null, true), line('S', null, true)] };
 const MIDDLE = { letters: ['a', 'b', 'd', 'S', 'D', 'ε'], lines: [line('S', 'aSb'), line('S', 'ε', true), line('D', null, true), line('D', null, true)] };
 const PIECES = { letters: ['a', 'b', 'c', 'S', 'X', 'Y', 'ε'], lines: [line('S', null, true), line('X', 'aXb'), line('X', 'D'), line('D', 'dD'), line('D', 'ε'), line('Y', null, true), line('Y', null, true)] };
+/** Every line of it, also those with nothing after the arrow yet. */
+const says = b => b.lines.map(spell).join('\n');
 /** A board, whatever it says, and somebody who types a whole line: '.' takes the last sign back, '/' is done with the line. */
 function sit(first) {
   const said = [], r = createRules({ on: { write: e => said.push(e) } });
   if (first) r.set(first);
-  return { r, said, type(signs) { for (const s of signs) assert.ok(s === '.' ? r.unsign() : s === '/' ? r.finish() : r.sign(s), `«${s}» of «${signs}», after ${r.text()}`); } };
+  return { r, said, type(signs) { for (const s of signs) assert.ok(s === '.' ? r.unsign() : s === '/' ? r.finish() : r.sign(s), `«${s}» of «${signs}», after ${says(r)}`); } };
 }
 
 test('the first board: he writes both rules, line after line, and the pen is put down', () => {
   const { r, said, type } = sit(PAIRS);
-  assert.equal(r.text(), 'S →\nS →'); assert.equal(r.missing, 2); assert.equal(r.pen, null); assert.equal(r.sign('a'), false, 'nobody writes without the pen');
+  assert.equal(says(r), 'S →\nS →'); assert.equal(r.missing, 2); assert.equal(r.pen, null); assert.equal(r.sign('a'), false, 'nobody writes without the pen');
   assert.equal(r.write(), true); assert.deepEqual([r.pen, r.cell, r.whole], [0, 0, false]); assert.equal(r.finish(), false, 'an empty line is not finished');
   type('aSb'); assert.deepEqual([r.pen, r.cell, r.whole, r.missing], [0, 3, true, 1]); assert.deepEqual(said, [], 'he is still at it');
   type('/'); assert.deepEqual(said, [{ line: 0, body: ['a', 'S', 'b'], was: null }]); assert.deepEqual([r.pen, r.cell], [1, 0]);
   type('ε/'); assert.deepEqual(said.at(-1), { line: 1, body: [], was: null }); assert.equal(r.pen, null); assert.equal(r.missing, 0);
   assert.deepEqual(r.rules(), [{ sign: 'S', body: ['a', 'S', 'b'] }, { sign: 'S', body: [] }]);
-  assert.equal(differ(parse(r.text()), parse('S → aSb | ε'), 9), null, 'and the theory reads it as he means it');
+  assert.equal(differ(parse(says(r)), parse('S → aSb | ε'), 9), null, 'and the theory reads it as he means it');
 });
 
 test('ε stands alone: the next sign takes its place, and after a sign there is none', () => {
   const { r, type } = sit(PAIRS);
-  r.write(); type('ε'); assert.equal(r.text(), 'S → ε\nS →'); assert.deepEqual([r.cell, r.whole], [0, true]); assert.equal(r.can('ε'), false);
-  type('a'); assert.equal(r.text(), 'S → a\nS →'); assert.equal(r.can('ε'), false); type('.'); assert.equal(r.can('ε'), true); assert.equal(r.unsign(), false); type('ε.'); assert.equal(r.text(), 'S →\nS →');
+  r.write(); type('ε'); assert.equal(says(r), 'S → ε\nS →'); assert.deepEqual([r.cell, r.whole], [0, true]); assert.equal(r.can('ε'), false);
+  type('a'); assert.equal(says(r), 'S → a\nS →'); assert.equal(r.can('ε'), false); type('.'); assert.equal(r.can('ε'), true); assert.equal(r.unsign(), false); type('ε.'); assert.equal(says(r), 'S →\nS →');
 });
 
 test('no more signs than a line has room for, and none that has no button', () => {
@@ -119,7 +121,7 @@ test('no more signs than a line has room for, and none that has no button', () =
 test('a line that was written is written anew, and only a line that is another now is told', () => {
   const { r, said, type } = sit(MIDDLE);
   assert.equal(r.missing, 2); assert.equal(r.write(0), false, 'the first line is not open'); assert.equal(r.write(1), true); assert.equal(r.cell, 0);
-  type('D'); assert.equal(r.text(), 'S → aSb\nS → D\nD →\nD →'); type('/'); assert.deepEqual(said, [{ line: 1, body: ['D'], was: [] }]); assert.equal(r.pen, 2);
+  type('D'); assert.equal(says(r), 'S → aSb\nS → D\nD →\nD →'); type('/'); assert.deepEqual(said, [{ line: 1, body: ['D'], was: [] }]); assert.equal(r.pen, 2);
   r.write(1); type('.D'); r.write(null); assert.equal(said.length, 1); assert.equal(r.pen, null);
   assert.equal(r.write(), true); assert.equal(r.pen, 2, 'and then the first that is empty');
 });
@@ -128,7 +130,7 @@ test('from line to line, over those that are shut', () => {
   const { r, type } = sit(PIECES);
   r.write(); assert.equal(r.pen, 0); assert.equal(r.other(1), true); assert.equal(r.pen, 5); r.other(1); assert.equal(r.pen, 6); r.other(1); assert.equal(r.pen, 0); r.other(-1); assert.equal(r.pen, 6);
   type('bYc/'); assert.equal(r.pen, 0, 'round to the top, where one is still empty'); type('XY/'); assert.equal(r.pen, 5); type('ε/'); assert.equal(r.pen, null); assert.equal(r.other(1), false);
-  assert.equal(differ(parse(r.text()), parse('S → XY\nX → aXb | D\nD → dD | ε\nY → bYc | ε'), 7), null);
+  assert.equal(differ(parse(says(r)), parse('S → XY\nX → aXb | D\nD → dD | ε\nY → bYc | ε'), 7), null);
   const { r: down, type: t } = sit(PIECES); down.write(5); t('bYc/'); assert.equal(down.pen, 6, 'done with a line he goes on below it, though one above is empty too');
   const one = sit({ ...PAIRS, lines: [line('S', null, true), line('S', 'ε')] }).r; one.write(); assert.equal(one.other(1), false); assert.equal(one.pen, 0);
 });
@@ -158,35 +160,36 @@ test('whoever puts the chalk down in the middle of a line goes on in that line',
 test('S becomes X in every line, one after the other, as one reads', () => {
   const { r } = sit(MIDDLE); r.load('S → aSb\nS → D\nD → dD\nD → ε');
   const at = r.places('S'); assert.deepEqual(at, [{ line: 0, at: -1 }, { line: 0, at: 1 }, { line: 1, at: -1 }]);
-  r.change(at[0], 'X'); assert.equal(r.text(), 'X → aSb\nS → D\nD → dD\nD → ε'); r.change(at[1], 'X'); r.change(at[2], 'X');
-  assert.equal(r.text(), 'X → aXb\nX → D\nD → dD\nD → ε'); assert.deepEqual(r.places('S'), []);
-  r.set(PIECES); assert.equal(r.text(), 'S →\nX → aXb\nX → D\nD → dD\nD → ε\nY →\nY →');
+  r.change(at[0], 'X'); assert.equal(says(r), 'X → aSb\nS → D\nD → dD\nD → ε'); r.change(at[1], 'X'); r.change(at[2], 'X');
+  assert.equal(says(r), 'X → aXb\nX → D\nD → dD\nD → ε'); assert.deepEqual(r.places('S'), []);
+  r.set(PIECES); assert.equal(says(r), 'S →\nX → aXb\nX → D\nD → dD\nD → ε\nY →\nY →');
 });
 
 test('as one text for the memory, and back', () => {
   const { r, type } = sit(PIECES); r.write(); type('XY/bYc/ε/');
   const t = r.text(); assert.equal(t, 'S → XY\nX → aXb\nX → D\nD → dD\nD → ε\nY → bYc\nY → ε');
   r.set(PIECES); assert.equal(r.missing, 3); r.load(t); assert.equal(r.text(), t);
-  r.set(PIECES); r.load('Y →\nY → bcY'); assert.equal(r.text(), 'S →\nX → aXb\nX → D\nD → dD\nD → ε\nY →\nY → bcY', 'each line takes the next one with its own sign, an empty one too');
-  for (const bad of [undefined, null, '', '→', 'S', 'S → S → S', 'S → a🙂', 'S → aεb', `S → ${'a'.repeat(MOST + 1)}`, 'Q → a']) { r.set(PIECES); r.load(bad); assert.equal(r.text(), 'S →\nX → aXb\nX → D\nD → dD\nD → ε\nY →\nY →', String(bad)); }
+  r.set(PIECES); assert.equal(r.text(), 'X → aXb\nX → D\nD → dD\nD → ε', 'what is not written yet is no rule'); r.write(6); type('bY/'); assert.equal(says(r), 'S →\nX → aXb\nX → D\nD → dD\nD → ε\nY →\nY → bY'); assert.equal(r.text(), 'X → aXb\nX → D\nD → dD\nD → ε\nY → bY');
+  r.load(r.text()); assert.equal(says(r), 'S →\nX → aXb\nX → D\nD → dD\nD → ε\nY → bY\nY → bY', 'each line takes the next rule for its own sign, and one that finds none stays as it was'); r.set(PIECES); r.load('Y →\nY → bcY'); assert.equal(says(r), 'S →\nX → aXb\nX → D\nD → dD\nD → ε\nY →\nY → bcY');
+  for (const bad of [undefined, null, '', '→', 'S', 'S → S → S', 'S → a🙂', 'S → aεb', `S → ${'a'.repeat(MOST + 1)}`, 'Q → a']) { r.set(PIECES); r.load(bad); assert.equal(says(r), 'S →\nX → aXb\nX → D\nD → dD\nD → ε\nY →\nY →', String(bad)); }
 });
 
 test('the text is read as it was written, a line with nothing in it too', () => {
-  for (const board of [PAIRS, MIDDLE, PIECES]) { const { r } = sit(board); assert.deepEqual(read(r.text()), r.lines.map(({ left, body }) => ({ left, body }))); }
+  for (const board of [PAIRS, MIDDLE, PIECES]) { const { r } = sit(board); assert.deepEqual(read(says(r)), r.lines.map(({ left, body }) => ({ left, body }))); assert.deepEqual(read(r.text()), r.rules().filter(l => l.body).map(({ sign, body }) => ({ left: sign, body }))); }
   assert.deepEqual(read('S → aSb\nS →\nS → ε'), [{ left: 'S', body: ['a', 'S', 'b'] }, { left: 'S', body: null }, { left: 'S', body: [] }]);
   for (const none of [undefined, null, '', '→', '→ a', 'S', 'S → S → S']) assert.deepEqual(read(none), [], String(none));
 });
 
 test('another hand writes: into a line that is shut as well, and nobody is told that he has written', () => {
-  const { r, said } = sit(MIDDLE); r.blamed = 1; r.put(1, ['D']); assert.equal(r.blamed, null); r.put(0, null); assert.equal(r.text(), 'S →\nS → D\nD →\nD →'); r.put(0, []); assert.equal(r.text(), 'S → ε\nS → D\nD →\nD →'); assert.deepEqual(said, []);
+  const { r, said } = sit(MIDDLE); r.blamed = 1; r.put(1, ['D']); assert.equal(r.blamed, null); r.put(0, null); assert.equal(says(r), 'S →\nS → D\nD →\nD →'); r.put(0, []); assert.equal(says(r), 'S → ε\nS → D\nD →\nD →'); assert.deepEqual(said, []);
 });
 
 test('whoever listens may set another board, or lead him elsewhere, while the pen leaves its line', () => {
   const r = createRules({ on: { write: e => { if (e.line === 0) r.set(MIDDLE); } } }); r.set(PAIRS); r.write(); r.sign('a'); r.finish();
-  assert.equal(r.text(), spell(MIDDLE.lines[0]) + '\nS → ε\nD →\nD →'); assert.ok(r.pen === null || r.lines[r.pen].open);
+  assert.equal(says(r), spell(MIDDLE.lines[0]) + '\nS → ε\nD →\nD →'); assert.ok(r.pen === null || r.lines[r.pen].open);
   const q = createRules({ on: { write: e => { if (e.line === 0) q.lock(); } } }); q.set(PAIRS); q.write(); q.sign('a'); q.finish(); assert.equal(q.pen, null); assert.equal(q.missing, 1);
   const y = createRules({ on: { write: e => { if (e.line === 0 && y.lines.length === 5) y.set({ lines: [...y.lines, ...PIECES.lines.slice(5)] }); } } }); y.set({ ...PIECES, lines: PIECES.lines.slice(0, 5) });
-  y.write(); y.sign('X'); y.sign('Y'); y.finish(); assert.equal(y.text(), 'S → XY\nX → aXb\nX → D\nD → dD\nD → ε\nY →\nY →'); assert.equal(y.pen, 5, 'the two lines of Y come once S has something, and the pen goes on to them'); assert.equal(y.sign('b'), true);
+  y.write(); y.sign('X'); y.sign('Y'); y.finish(); assert.equal(says(y), 'S → XY\nX → aXb\nX → D\nD → dD\nD → ε\nY →\nY →'); assert.equal(y.pen, 5, 'the two lines of Y come once S has something, and the pen goes on to them'); assert.equal(y.sign('b'), true);
 });
 
 test('a hundred thousand presses at random: the board is always one that can stand there', () => {
@@ -194,15 +197,15 @@ test('a hundred thousand presses at random: the board is always one that can sta
   for (const first of [PAIRS, MIDDLE, PIECES]) {
     const { r, said } = sit(first), left = r.lines.map(l => l.left).join(''), shut = JSON.stringify(r.lines.filter(l => !l.open));
     for (let i = 0; i < 34000; i++) {
-      const k = rnd(12), before = said.length, told = r.text();
+      const k = rnd(12), before = said.length, told = says(r);
       if (k < 6) r.sign(r.letters[rnd(r.letters.length)]); else if (k < 8) r.unsign(); else if (k === 8) r.finish(); else if (k === 9) r.other(rnd(2) * 2 - 1); else if (k === 10) r.write([null, undefined, rnd(9)][rnd(3)]); else if (rnd(20) === 0) { r.lock(); assert.equal(r.pen, null); r.lock(false); } else r.blamed = rnd(first.lines.length);
-      const { pen, lines } = r, text = r.text();
+      const { pen, lines } = r, text = says(r);
       assert.ok(pen === null ? r.cell === null && !r.whole : lines[pen].open && r.cell === (lines[pen].body?.length ?? 0));
       assert.ok(lines.every(l => l.body === null || l.body.length <= MOST && l.body.every(s => s !== 'ε' && r.letters.includes(s) || !l.open)));
       assert.equal(lines.map(l => l.left).join(''), left); assert.equal(JSON.stringify(lines.filter(l => !l.open)), shut); assert.equal(r.missing, lines.filter(l => l.open && !l.body).length);
       if (k >= 8 && k !== 11) assert.equal(text, told, 'only a sign, or one less, changes what stands there');
       if (said.length > before) { const { line: at, body, was } = said.at(-1); assert.deepEqual(body, lines[at].body); assert.notDeepEqual(body, was); }
-      if (i % 50 === 0) { const copy = createRules(); copy.set({ ...first, lines: first.lines.map(l => l.open ? { ...l, body: null } : l) }); copy.load(text); assert.equal(copy.text(), text); }
+      if (i % 50 === 0) { const copy = createRules(); copy.set({ ...first, lines: first.lines.map(l => l.open ? { ...l, body: null } : l) }); copy.load(r.text()); assert.equal(copy.text(), r.text()); for (const rule of r.text().split('\n').filter(Boolean)) assert.match(rule, /^\S → \S+$/u, 'whoever reads it finds a rule in every line'); }
     }
   }
 });
@@ -238,15 +241,15 @@ async function at(first, { bare = false, on = {}, spots = [], people = [], ...mo
 }
 /** The middle of a line, over the ground. where() says it, and is silent while he writes: so it is asked in a second board that says the same. */
 function rowOf(slab, i) { const t = createSlab({ writing: o => ({ draw() {}, tint() {}, remove() {}, mesh: new Object3D() }), hero: {}, view: null }, { lines: slab.lines, letters: [] }); return t.where(i).y - .2; }
-const texts = async (f, secs) => { const seen = [f.slab.text()]; await f.g.run(secs, () => { const t = f.slab.text(); if (t !== seen.at(-1)) seen.push(t); return false; }); return seen; };
+const texts = async (f, secs) => { const seen = [says(f.slab)]; await f.g.run(secs, () => { const t = says(f.slab); if (t !== seen.at(-1)) seen.push(t); return false; }); return seen; };
 
 test('he goes to the board, writes both rules with the keys, and has his feet back', async () => {
   const f = await at(PAIRS), { g, slab } = f; assert.equal(g.offered(), null); await g.go(.95, 1.6); assert.equal(g.offered(), 'crane-slab'); assert.equal(slab.spots[0].verb(), 'Γράψε'); assert.equal(slab.spots[0].title(), 'Στον πίνακα του γερανού');
   await g.act(); await g.run(1); assert.equal(slab.writing, 0); assert.equal(g.hero.frozen, 'calm'); assert.ok(Math.hypot(g.hero.x - .95, g.hero.z - 1.15) < .2, 'he stands at the slate'); assert.equal(g.offered(), null);
   assert.deepEqual(f.words(), [['a', true], ['b', true], ['S', true], ['ε', true], ['Σβήσε ένα', false], ['Έτοιμο', false], ['Άλλη γραμμή', true], ['Άφησέ το', true]]);
-  await f.press('Digit1', 'KeyS', 'KeyB'); assert.equal(slab.text(), 'S → aSb\nS →'); assert.deepEqual(f.heard.filter(s => s !== 'tock'), ['chalk', 'a', 'chalk', 'chalk', 'b']); assert.deepEqual(f.words().filter(([, may]) => !may), [['ε', false]]);
+  await f.press('Digit1', 'KeyS', 'KeyB'); assert.equal(says(slab), 'S → aSb\nS →'); assert.deepEqual(f.heard.filter(s => s !== 'tock'), ['chalk', 'a', 'chalk', 'chalk', 'b']); assert.deepEqual(f.words().filter(([, may]) => !may), [['ε', false]]);
   await f.press('KeyE', 'KeyE'); assert.equal(slab.writing, 1, 'an empty line is not finished'); assert.equal(f.heard.at(-1), 'stuck'); await f.press('Digit4', 'KeyZ', 'Digit4', 'Enter');
-  assert.equal(slab.text(), 'S → aSb\nS → ε'); assert.deepEqual(f.told.map(e => e.line), [0, 1]); assert.equal(slab.missing, 0); assert.equal(slab.next(), null); assert.equal(f.keys, null); assert.equal(f.hung, null); assert.equal(f.hands.size, 0); assert.equal(g.hero.frozen, false);
+  assert.equal(says(slab), 'S → aSb\nS → ε'); assert.deepEqual(f.told.map(e => e.line), [0, 1]); assert.equal(slab.missing, 0); assert.equal(slab.next(), null); assert.equal(f.keys, null); assert.equal(f.hung, null); assert.equal(f.hands.size, 0); assert.equal(g.hero.frozen, false);
   assert.equal(g.offered(), null, 'the E that was pressed once too often does not take up the chalk again'); await g.run(.8); assert.equal(g.offered(), 'crane-slab'); assert.equal(slab.spots[0].verb(), 'Άλλαξε');
   g.leave();
 });
@@ -254,7 +257,7 @@ test('he goes to the board, writes both rules with the keys, and has his feet ba
 test('W and Q put the chalk down, an arrow to the side does not, and he goes on where he was', async () => {
   const f = await at(PAIRS), { g, slab } = f; await f.sits(); await f.press('KeyA', 'ArrowLeft', 'ArrowRight'); assert.equal(slab.writing, 0); assert.equal(f.heard.at(-1), 'stuck');
   await f.press('KeyW'); assert.equal(f.gives, false, 'and the key means what it always does'); assert.equal(slab.writing, null); assert.equal(g.hero.frozen, false); await g.push(0, 1, .5); await g.go(.95, 1.6); await g.run(.4); await g.act(); await g.run(.6); assert.equal(slab.writing, 0);
-  await f.press('KeyS', 'KeyQ'); assert.equal(slab.text(), 'S → aS\nS →'); assert.equal(f.keys, null); await g.run(.7); await g.act(); await g.run(.3); assert.equal(slab.writing, 0);
+  await f.press('KeyS', 'KeyQ'); assert.equal(says(slab), 'S → aS\nS →'); assert.equal(f.keys, null); await g.run(.7); await g.act(); await g.run(.3); assert.equal(slab.writing, 0);
   g.stand(6, 6, 0); await g.run(.1); assert.equal(slab.writing, null, 'somebody has taken him away'); assert.equal(g.hero.frozen, false); g.leave();
 });
 
@@ -264,7 +267,7 @@ test('Q while he is still on his way to the slate, and E again', async () => {
 
 test('somebody stands where he has to stand', async () => {
   const { person } = await import('../src/people/people.js'), f = await at(PAIRS, { people: [{ name: 'Δέσπω', voice: 'thought', model: person({ species: 'goat', build: ['broad', { tall: 1.66 }], fur: '#eadfca', top: ['apron', '#7c64a6', '#f3e8da'], shoes: ['boots', '#4a3a30'] }), x: .95, z: 1.15, yaw: 0, give: .1 }] }), { g, slab } = f;
-  await g.go(-.6, 1.7, { near: .6 }); g.face({ x: 0, z: 0 }); assert.equal(g.offered(), 'crane-slab'); await g.act(); await g.run(5); assert.equal(slab.writing, 0); assert.equal(g.hero.frozen, 'calm'); await f.press('Digit1'); assert.equal(slab.text(), 'S → a\nS →'); g.leave();
+  await g.go(-.6, 1.7, { near: .6 }); g.face({ x: 0, z: 0 }); assert.equal(g.offered(), 'crane-slab'); await g.act(); await g.run(5); assert.equal(slab.writing, 0); assert.equal(g.hero.frozen, 'calm'); await f.press('Digit1'); assert.equal(says(slab), 'S → a\nS →'); g.leave();
 });
 
 test('a finger on a line opens it, and the game does not pull the lever beside him as well', async () => {
@@ -280,39 +283,39 @@ test('the E that sends on what somebody says does not finish his line as well', 
 });
 
 test('d is the stone, and D with Shift the board', async () => {
-  const f = await at(MIDDLE), { g, slab } = f; slab.hint(1); await f.sits(); assert.equal(slab.writing, 1, 'the one that is asked for'); await f.press('KeyZ'); f.keys.ShiftLeft.down(); await f.press('KeyD'); f.keys.ShiftLeft.up(); await f.press('KeyE'); assert.equal(slab.text(), 'S → aSb\nS → D\nD →\nD →');
-  await f.press('KeyD'); f.keys.ShiftRight.down(); await f.press('KeyD'); f.keys.ShiftRight.up(); await f.press('KeyE', 'Digit6', 'KeyE'); assert.equal(slab.text(), 'S → aSb\nS → D\nD → dD\nD → ε'); assert.equal(slab.next(), null); g.leave();
+  const f = await at(MIDDLE), { g, slab } = f; slab.hint(1); await f.sits(); assert.equal(slab.writing, 1, 'the one that is asked for'); await f.press('KeyZ'); f.keys.ShiftLeft.down(); await f.press('KeyD'); f.keys.ShiftLeft.up(); await f.press('KeyE'); assert.equal(says(slab), 'S → aSb\nS → D\nD →\nD →');
+  await f.press('KeyD'); f.keys.ShiftRight.down(); await f.press('KeyD'); f.keys.ShiftRight.up(); await f.press('KeyE', 'Digit6', 'KeyE'); assert.equal(says(slab), 'S → aSb\nS → D\nD → dD\nD → ε'); assert.equal(slab.next(), null); g.leave();
 });
 
 test('S becomes X before his eyes, one after the other, and then the board of the two pieces', async () => {
   const f = await at(MIDDLE), { g, slab } = f; slab.load('S → aSb\nS → D\nD → dD\nD → ε'); let done = false; slab.rename('S', 'X').then(() => { done = true; }); assert.equal(slab.busy, true); assert.equal(slab.write(), false, 'meanwhile nobody writes');
   assert.deepEqual(await texts(f, 6), ['S → aSb\nS → D\nD → dD\nD → ε', 'X → aSb\nS → D\nD → dD\nD → ε', 'X → aXb\nS → D\nD → dD\nD → ε', 'X → aXb\nX → D\nD → dD\nD → ε']); assert.equal(done, true); assert.equal(slab.busy, false); assert.deepEqual(f.heard, ['tock', 'wipe', 'chalk', 'tock', 'wipe', 'chalk', 'tock', 'wipe', 'chalk']); assert.deepEqual(f.told, []);
   const was = f.signs.length; await Promise.all([slab.set({ letters: PIECES.letters, lines: [line('S', null, true), ...slab.lines.map(l => ({ ...l, open: false }))] }), g.run(2)]); assert.equal(f.signs.length, was + 1, 'only the new line is written, the others go one place down');
-  await f.sits(); assert.equal(slab.writing, 0); await f.press('KeyX', 'KeyY', 'KeyE'); assert.equal(slab.text(), 'S → XY\nX → aXb\nX → D\nD → dD\nD → ε'); g.leave();
+  await f.sits(); assert.equal(slab.writing, 0); await f.press('KeyX', 'KeyY', 'KeyE'); assert.equal(says(slab), 'S → XY\nX → aXb\nX → D\nD → dD\nD → ε'); g.leave();
 });
 
 test('Δέσπω makes ε out of a line: sign by sign, and nobody is told that he wrote it', async () => {
   const f = await at({ ...PAIRS, lines: [line('S', 'aSb', true), line('S', 'ab', true)] }), { slab, g } = f; slab.blame(1); let done = false; slab.rewrite({ line: 1, body: [] }).then(() => { done = true; });
   assert.deepEqual(await texts(f, 4), ['S → aSb\nS → ab', 'S → aSb\nS → a', 'S → aSb\nS →', 'S → aSb\nS → ε']); assert.equal(done, true); assert.deepEqual(f.told, []); assert.deepEqual(f.heard, ['blame', 'tock', 'wipe', 'wipe', 'chalk']); assert.equal(slab.next(), null, 'and it is not to blame any more');
-  slab.rewrite({ line: 1, body: ['a', 'b'] }, { now: true }); assert.equal(slab.text(), 'S → aSb\nS → ab'); slab.rewrite({ line: 0, body: null }, { now: true }); assert.equal(slab.missing, 1); let skipped = false; slab.rewrite({ line: 1, body: [] }, { fast: () => skipped }); await g.run(.2); skipped = true; await g.run(.1); assert.equal(slab.text(), 'S →\nS → ε'); assert.equal(slab.busy, false);
+  slab.rewrite({ line: 1, body: ['a', 'b'] }, { now: true }); assert.equal(says(slab), 'S → aSb\nS → ab'); slab.rewrite({ line: 0, body: null }, { now: true }); assert.equal(slab.missing, 1); let skipped = false; slab.rewrite({ line: 1, body: [] }, { fast: () => skipped }); await g.run(.2); skipped = true; await g.run(.1); assert.equal(says(slab), 'S →\nS → ε'); assert.equal(slab.busy, false);
   /* and out of a list, one line after the other. What stands there already stays */
-  slab.set({ letters: PIECES.letters, lines: [line('Y', 'bbcc', true), line('Y', 'ε', true)] }, { now: true }); f.heard.length = 0; slab.rewrite([{ line: 0, body: ['b', 'Y', 'c'] }, { line: 1, body: [] }]); assert.deepEqual((await texts(f, 6)).map(t => t.split('\n')[0]), ['Y → bbcc', 'Y → bbc', 'Y → bb', 'Y → b', 'Y →', 'Y → b', 'Y → bY', 'Y → bYc']); assert.equal(slab.text(), 'Y → bYc\nY → ε'); assert.equal(slab.busy, false);
-  slab.rewrite([{ line: 1, body: ['b', 'c'] }, { line: 0, body: ['b'] }]); await g.run(1.2); assert.equal(slab.text(), 'Y → bYc\nY → b'); await g.run(5); assert.equal(slab.text(), 'Y → b\nY → bc'); assert.deepEqual(f.told, []); g.leave();
+  slab.set({ letters: PIECES.letters, lines: [line('Y', 'bbcc', true), line('Y', 'ε', true)] }, { now: true }); f.heard.length = 0; slab.rewrite([{ line: 0, body: ['b', 'Y', 'c'] }, { line: 1, body: [] }]); assert.deepEqual((await texts(f, 6)).map(t => t.split('\n')[0]), ['Y → bbcc', 'Y → bbc', 'Y → bb', 'Y → b', 'Y →', 'Y → b', 'Y → bY', 'Y → bYc']); assert.equal(says(slab), 'Y → bYc\nY → ε'); assert.equal(slab.busy, false);
+  slab.rewrite([{ line: 1, body: ['b', 'c'] }, { line: 0, body: ['b'] }]); await g.run(1.2); assert.equal(says(slab), 'Y → bYc\nY → b'); await g.run(5); assert.equal(says(slab), 'Y → b\nY → bc'); assert.deepEqual(f.told, []); g.leave();
 });
 
 test('whoever leaves the place, or hurries, gets the end of it at once: nothing of it comes later, over another board', async () => {
   const S = 'S → aSb\nS → D\nD → dD\nD → ε', X = S.replace(/S/g, 'X'), next = { letters: PIECES.letters, lines: [line('S', null, true), ...PIECES.lines.slice(1, 5)] };
   for (const [name, begin, end] of [['rename', s => s.rename('S', 'X'), X], ['rewrite', s => s.rewrite([{ line: 1, body: [] }, { line: 3, body: ['d'] }]), S.replace('S → D', 'S → ε').replace('D → ε', 'D → d')], ['set', s => s.set(next), 'S →\nX → aXb\nX → D\nD → dD\nD → ε']]) for (const secs of [0, .1, .6, 1.1]) {
-    const f = await at(MIDDLE), { g, slab } = f; slab.load(S); let kept = null; begin(slab).then(() => { kept = slab.text(); }, e => { kept = e; }); await g.run(secs); g.leave(); assert.equal(slab.busy, false, name); assert.equal(slab.text(), end, `${name} after ${secs}`); await g.run(0); await null; assert.equal(kept, end, `${name}: whoever waits for it hears of it`);
-    await g.back(); slab.set(next, { now: true }); const t = slab.text(); await g.run(4); assert.equal(slab.text(), t); assert.equal(slab.busy, false); await f.sits(); assert.equal(slab.writing, 0); g.leave();
+    const f = await at(MIDDLE), { g, slab } = f; slab.load(S); let kept = null; begin(slab).then(() => { kept = says(slab); }, e => { kept = e; }); await g.run(secs); g.leave(); assert.equal(slab.busy, false, name); assert.equal(says(slab), end, `${name} after ${secs}`); await g.run(0); await null; assert.equal(kept, end, `${name}: whoever waits for it hears of it`);
+    await g.back(); slab.set(next, { now: true }); const t = says(slab); await g.run(4); assert.equal(says(slab), t); assert.equal(slab.busy, false); await f.sits(); assert.equal(slab.writing, 0); g.leave();
   }
-  const f = await at(MIDDLE), { g, slab } = f; slab.load(S); let n = 0; slab.rename('S', 'X').then(() => n++); slab.rename('X', 'S').then(() => n++); slab.set(PAIRS).then(() => n++); assert.equal(slab.text(), 'S →\nS →', 'one thing at a time: what was on is over before the next begins'); slab.hurry(); await g.run(.1); assert.equal(n, 3);
-  slab.set(MIDDLE, { now: true }); slab.rename('S', 'X'); await g.run(.6); slab.load('X → aXb\nX →\nD → dD'); await g.run(6); assert.equal(slab.text(), 'X → aXb\nX →\nD → dD\nD →'); g.leave();
+  const f = await at(MIDDLE), { g, slab } = f; slab.load(S); let n = 0; slab.rename('S', 'X').then(() => n++); slab.rename('X', 'S').then(() => n++); slab.set(PAIRS).then(() => n++); assert.equal(says(slab), 'S →\nS →', 'one thing at a time: what was on is over before the next begins'); slab.hurry(); await g.run(.1); assert.equal(n, 3);
+  slab.set(MIDDLE, { now: true }); slab.rename('S', 'X'); await g.run(.6); slab.load('X → aXb\nX →\nD → dD'); await g.run(6); assert.equal(says(slab), 'X → aXb\nX →\nD → dD\nD →'); g.leave();
 });
 
 test('whoever leaves while he writes: the line stands, is told, and nothing of the board is left on the screen', async () => {
   const f = await at(PAIRS), { g, slab } = f; await f.sits(); await f.press('KeyA', 'KeyS'); g.leave(); assert.deepEqual(f.told, [{ line: 0, body: ['a', 'S'], was: null, leaves: true }]); assert.equal(f.keys, null); assert.equal(f.hung, null); assert.equal(f.hands.size, 0);
-  const text = slab.text(); await g.back(); slab.set({ ...PAIRS, lines: slab.lines }, { now: true }); assert.equal(slab.text(), text); await f.sits(); assert.equal(slab.writing, 0); assert.equal(g.hero.frozen, 'calm'); await f.press('KeyB', 'KeyQ'); assert.deepEqual(f.told.at(-1), { line: 0, body: ['a', 'S', 'b'], was: ['a', 'S'] }); g.leave();
+  const text = says(slab); await g.back(); slab.set({ ...PAIRS, lines: slab.lines }, { now: true }); assert.equal(says(slab), text); await f.sits(); assert.equal(slab.writing, 0); assert.equal(g.hero.frozen, 'calm'); await f.press('KeyB', 'KeyQ'); assert.deepEqual(f.told.at(-1), { line: 0, body: ['a', 'S', 'b'], was: ['a', 'S'] }); g.leave();
 });
 
 test('as soon as the board is shut its keys are the game’s, so that a film can have them', async () => {
@@ -323,7 +326,7 @@ test('as soon as the board is shut its keys are the game’s, so that a film can
 test('the two lines of Y come from on.write, with the sign c, and he is at the first of them', async () => {
   const f = await at({ letters: PIECES.letters.filter(s => s !== 'c'), lines: PIECES.lines.slice(0, 5) }, { on: { write(e, slab) { if (e.line === 0 && slab.lines.length === 5) slab.set({ letters: PIECES.letters, lines: [...slab.lines, ...PIECES.lines.slice(5)] }); } } }), { g, slab } = f;
   const signs = () => f.words().map(([w]) => w).filter(w => w.length === 1); await f.sits(); assert.deepEqual(signs(), ['a', 'b', 'S', 'X', 'Y', 'ε']); assert.equal(f.keys.KeyC, undefined); assert.ok(!f.words().some(([w]) => w === 'Άλλη γραμμή'), 'as long as only one line is his there is no other'); await f.press('KeyX', 'KeyY', 'KeyE'); await g.run(1); assert.equal(slab.lines.length, 7); assert.equal(slab.writing, 5); assert.deepEqual(signs(), PIECES.letters, 'and c with them'); assert.ok(f.words().some(([w]) => w === 'Άλλη γραμμή'));
-  assert.equal(f.signs.filter(s => s.strong > 0 && s.strong < .8).length, 4, 'while he writes, the four that are not his are pale'); await f.press('KeyB', 'KeyY', 'KeyC', 'KeyE', 'Digit7', 'KeyE'); assert.equal(slab.text(), 'S → XY\nX → aXb\nX → D\nD → dD\nD → ε\nY → bYc\nY → ε'); await g.run(1); assert.ok(f.signs.slice(0, 5).every(s => s.strong === 0 || s.strong === 1));
+  assert.equal(f.signs.filter(s => s.strong > 0 && s.strong < .8).length, 4, 'while he writes, the four that are not his are pale'); await f.press('KeyB', 'KeyY', 'KeyC', 'KeyE', 'Digit7', 'KeyE'); assert.equal(says(slab), 'S → XY\nX → aXb\nX → D\nD → dD\nD → ε\nY → bYc\nY → ε'); await g.run(1); assert.ok(f.signs.slice(0, 5).every(s => s.strong === 0 || s.strong === 1));
   /* the same once more, and the chalk goes down while the two lines are still coming */
   slab.set({ letters: ['X'], lines: slab.lines.slice(0, 5).map((l, i) => i ? l : { ...l, body: null }) }, { now: true }); slab.write(0); slab.type('X'); slab.done(); assert.equal(slab.busy, true); assert.equal(slab.writing, 5); assert.equal(slab.write(null), true); await g.run(.1); assert.equal(slab.writing, null); assert.equal(f.keys, null); assert.equal(f.hung, null); g.leave();
 });
@@ -331,7 +334,7 @@ test('the two lines of Y come from on.write, with the sign c, and he is at the f
 test('the line that is to blame opens first, and what the light says about each', async () => {
   const f = await at(PAIRS), { g, slab } = f; slab.load('S → aS\nS → ε'); await g.run(.2); const light = () => f.slab.group.getObjectByName('light'), colour = () => light().material.color.getHexString(); assert.equal(light().visible, false);
   slab.shine(1); await g.run(1); assert.equal(colour(), 'c08a3c'); const up = light().position.y; slab.shine(0); await g.run(1); assert.ok(light().position.y > up); slab.shine(null); slab.blame(0); await g.run(1); assert.equal(colour(), 'ff5a3c'); assert.equal(slab.next(), 0);
-  await f.sits(); assert.equal(slab.writing, 0); assert.equal(colour(), 'ff5a3c', 'red until he changes it'); await f.press('KeyB'); await g.run(.5); assert.equal(colour(), '6a66b4'); assert.equal(slab.text(), 'S → aSb\nS → ε'); g.leave();
+  await f.sits(); assert.equal(slab.writing, 0); assert.equal(colour(), 'ff5a3c', 'red until he changes it'); await f.press('KeyB'); await g.run(.5); assert.equal(colour(), '6a66b4'); assert.equal(says(slab), 'S → aSb\nS → ε'); g.leave();
 });
 
 test('what he writes, and what he builds for, is in the picture of every screen', async () => {
@@ -352,7 +355,7 @@ test('seven lines stand on the slate, one under the other, and the arrow of a go
 });
 
 test('it runs with nothing but what the kit gives to every place, as the flow of the Βουνό plays it in Node', async () => {
-  const f = await at(PAIRS, { bare: true }), { g, slab } = f; await f.sits(); assert.equal(slab.writing, 0); for (const s of 'aSb') { slab.type(s); await g.run(.1); } slab.done(); slab.type('ε'); slab.wipe(); slab.type('ε'); slab.done(); await g.run(1); assert.equal(slab.text(), 'S → aSb\nS → ε'); assert.equal(slab.id, 'crane'); await Promise.all([slab.rename('S', 'X'), g.run(6)]); assert.equal(slab.text(), 'X → aXb\nX → ε'); g.leave();
+  const f = await at(PAIRS, { bare: true }), { g, slab } = f; await f.sits(); assert.equal(slab.writing, 0); for (const s of 'aSb') { slab.type(s); await g.run(.1); } slab.done(); slab.type('ε'); slab.wipe(); slab.type('ε'); slab.done(); await g.run(1); assert.equal(says(slab), 'S → aSb\nS → ε'); assert.equal(slab.id, 'crane'); await Promise.all([slab.rename('S', 'X'), g.run(6)]); assert.equal(says(slab), 'X → aXb\nX → ε'); g.leave();
 });
 
 test('ten minutes of somebody who presses everything, runs off, comes back, and of a crane that works meanwhile', async () => {

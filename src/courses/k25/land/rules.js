@@ -15,7 +15,8 @@
        places('S')    [{ line, at }…] wherever this sign stands, line by line, at −1: left of the arrow          change({ line, at }, 'X')   there it is this sign now
        put(line, body)   another hand than his has written there: also in a line that is shut, and on.write does not hear of it
        on             write({ line, body, was })   the pen has left a line that says something else than before        changed()   anything at all is another now
-     spell({ left, body }) → 'S → aSb', and 'S →' as long as nothing stands there      read(text) → [{ left, body }…], back again from a rule in every line. Whoever reads slab.text() reads it with this
+       text()         'S → aSb\nS → ε', for the memory. A line with nothing after the arrow is no rule and is not in it          load(text)   each line takes the next rule for its sign
+     spell({ left, body }) → 'S → aSb', and 'S →' as long as nothing stands there      read(text) → [{ left, body }…], back again from a rule in every line
      capital('S')   is it a sign that still changes (μη τερματικό), or a stone? */
 export const MOST = 7;
 export const capital = sign => /^\p{Lu}/u.test(sign), spell = ({ left, body }) => `${left} → ${body === null ? '' : body.join('') || 'ε'}`.trimEnd();
@@ -77,7 +78,7 @@ export function createRules({ on = {} } = {}) {
   function put(line, body) { rows[line].body = body && [...body]; if (bad === line) bad = null; return changed(); }
 
   /* ---------- As one text ---------- */
-  const text = () => rows.map(spell).join('\n');
+  const text = () => rows.filter(r => r.body !== null).map(spell).join('\n');
   /** Each line of the board takes the next line of the text that has the same sign on the left. A text that was cut off, or one with signs that this board does not know, says nothing. */
   function load(words) {
     const known = new Set([...letters, ...rows.flatMap(r => [r.left, ...r.body ?? []])]), said = read(words);

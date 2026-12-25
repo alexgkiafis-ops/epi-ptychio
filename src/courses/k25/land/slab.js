@@ -26,8 +26,8 @@
                                 What is said has the top then, above the first line, and the signs the bottom
      slab.panel()               what hangs on the screen while he writes, or null. A new one each time he takes the chalk     on.panel()   it is another now: game.panel(slab.panel())
      slab.lines   [{ left, body, open }…]      slab.rules()   [{ sign, body }…], as judge() wants it
-     slab.text()  slab.load(text)   'S → aSb\nS → ε', a rule in every line, for the memory. load after set: each line of the board takes the next line of the text with the same sign on the left. read(text) of
-                                rules.js gives the lines of a text, those too that he has not written yet
+     slab.text()  slab.load(text)   'S → aSb\nS → ε', a rule in every line, for the memory. What he has not written yet is not in it: whoever makes a board out of a text leaves so many lines empty. load after set:
+                                each line of the board takes the next rule of the text with the same sign on the left
      slab.blame(line | null)    it is red until he changes it     slab.shine(line | null)   the crane is at this rule: it is lit until another one is, or none
      slab.hint(line | null)     this one is asked for: it blinks, and E begins there     slab.lock(yes)   nobody writes, while the crane works. His keys are given back at once
      slab.where(line)           { x, y, z } for the arrow of a goal, the whole board without a line. null while he writes: then the chalk shows where
