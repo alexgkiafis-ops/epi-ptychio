@@ -14,7 +14,7 @@ const MORE = Number(process.env.MORE) || 1;
 /* ---------- Boards ---------- */
 /** Every row of up to n signs. */
 const all = (signs, n) => { let last = [[]]; const out = [[]]; for (let i = 0; i < n; i++) { last = last.flatMap(b => signs.map(s => [...b, s])); out.push(...last); } return out; };
-const X = 'X → aXb | D, D → dD | ε', FIRST = { pairs: '', middle: 'S → aSb, ', pieces: `${X}, ` };
+const X = 'X → aXb | D, D → dD | ε';
 /** 'S → aSb | ε, D → dD | _' as slab.rules() gives it. _: nothing there yet. */
 const board = text => text.split(',').flatMap(t => { const [sign, sides] = t.split('→').map(t => t.trim()); return sides.split('|').map(t => ({ sign, body: t.trim() === '_' ? null : [...t.trim()].filter(s => s !== 'ε') })); });
 const show = rules => rules.map(r => `${r.sign} → ${r.body ? r.body.join('') || 'ε' : '_'}`).join(', '), grammar = (rules, start = 'S') => ({ start, rules: rules.map(r => [r.sign, r.body]) });
@@ -75,15 +75,23 @@ const TRUE = {
 };
 
 const N = { pairs: n => 'a'.repeat(n) + 'b'.repeat(n), middle: n => `ab${'d'.repeat(n)}`.replace(/b(d*)/, '$1b'), pieces: n => 'b'.repeat(n) + 'c'.repeat(n) };
+/** The right words of each step up to seven letters, without the empty one. */
+const GOOD = Object.fromEntries(Object.entries(STAGES).map(([name, s]) => [name, words(grammar(s.right), 7).filter(Boolean)]));
 /** One board: judge() answers, and everything about its answer is true. */
 function ask(rules, name) {
   const v = judge(rules, name), say = `${name}: ${show(rules)}: ${v.row} ${v.word ?? ''}`, g = grammar(rules), right = RIGHT[name], p = play(rules, v, name, say), ends = !isEmpty(g);
   assert.ok(v.ok ? v.row === null : ROWS[name].includes(v.row), say);
+  /* The line: one of its sign, and one that he can write in. None, if there is none yet. */
+  if (v.line === null) assert.ok(v.ok || v.row === 'empty' && !rules.some(r => r.sign === v.sign), say); else assert.ok(rules[v.line].sign === v.sign && !(name === 'middle' ? v.line === 0 : name === 'pieces' && 'XD'.includes(v.sign)), `${say}: line ${v.line}`);
   /* The word: it is as v.kind says, and there is no shorter one. */
   const made = ends ? words(g, 7, { limit: 3000, alphabet: ['a', 'b', 'c', 'd'] }) : [], bad = made.find(w => !right(w));
   if (v.ok) { assert.equal(bad, undefined, say); assert.equal(letters(p.at.join('')), STAGES[name].goal, say); assert.equal(v.end.how, 'stands', say); assert.ok(!p.hang.length, say); return v; }
-  if (!ends) { assert.ok(['endless', 'empty'].includes(v.kind), say); assert.equal(v.word, null, say); } else if (v.row !== 'swapped') assert.equal(v.kind, v.word !== null && accepts(g, v.word) ? 'extra' : 'missing', say);
-  if (ends) { assert.equal(right(v.word), !accepts(g, v.word), say); if (v.kind === 'extra' && accepts(g, v.word)) assert.ok(!bad || bad.length === v.word.length, `${say}: ${bad} is shorter`); }
+  if (!ends) { assert.ok(['endless', 'empty'].includes(v.kind), say); assert.equal(v.word, null, say); } else assert.equal(v.kind, accepts(g, v.word) ? 'extra' : 'missing', say);
+  if (v.kind === 'extra') assert.ok(!right(v.word) && (!bad || bad.length === v.word.length), `${say}: ${bad} is shorter`);
+  if (v.kind === 'missing') {
+    const lost = GOOD[name].find(w => (v.sign !== 'Y' || /^b+c+$/.test(w)) && !accepts(g, w)); assert.ok(right(v.word), say); assert.equal(lost?.length ?? 0, v.word.length > 7 ? 0 : v.word.length, `${say}: ${lost} is missing`);
+    if (name !== 'pieces') assert.equal(bad, undefined, `${say}: and what about ${bad}?`);
+  }
   /* The bridge: whoever hears that it falls sees it fall, and nobody else does. Only in S → aY the stones of one word stand in two openings: then the word that is missing is named, and nothing is said about them. */
   const torn = name === 'pieces' && v.row === 'other' && v.kind === 'missing' && v.line === 0 && !firm(p), falls = FALLS.includes(v.row) || v.row === 'other' && v.kind === 'extra' || torn, { how, places } = v.end;
   if (torn) assert.ok(rules[0].body.length > 1 && rules[0].body.some(s => 'abc'.includes(s)), say);
