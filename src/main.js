@@ -7,6 +7,7 @@
      game.progress(course) { saved, seats, bar }, the same object until something in it changes
      game.again()          the room the player is in forgets what was done in it and begins as on arrival: restart() of the place
      game.leave()          out of it: to `leave` of the place, else through its exit, else to the classroom of its course or the yard
+     game.read({ pages, show })   he takes his book out: the game stands still, without its menu, and where he can he sits down with it (src/book/lap.js, src/book/ingame.js)
      game.audio, game.ui   as they are
      game.board(way | null)   somebody carries the player: way.tick(dt) → { x, y, z, yaw, ground } says every frame where he sits, or null when it is over,
                            ground: how low the camera may go,
@@ -828,7 +829,7 @@ async function start() {
     requestAnimationFrame(tick);
     const dt = (now - last) / 1000;
     last = now;
-    if (state === 'read') { if (!game.held && lap.step(Math.max(0, Math.min(.1, dt)))) view.draw(here.place.scene); return; }   /* he reads: only he moves, and then nothing */
+    if (state === 'read') { if (!game.held && (lap.step(Math.max(0, Math.min(.1, dt))) || dirty)) { dirty = false; view.draw(here.place.scene); } return; }   /* he reads: only he moves, and then nothing, unless the window changes */
     if (game.held || state === 'menu' && !dirty) return; /* a still picture costs nothing */
     if (state !== 'menu') { step(Math.max(0, Math.min(.1, dt))); pace.beat(dt); pace.tick(dt); }
     dirty = false;

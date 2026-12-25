@@ -9,7 +9,7 @@ export default async p => {
   const book = () => p.run(() => { const f = document.querySelector('.folio.on'); return f && { pages: +f.dataset.pages, nums: [...f.querySelectorAll('.folio-low b')].map(b => b.textContent).filter(Boolean).join('|'), of: +[...f.querySelectorAll('.folio-low small')].map(e => e.textContent).join('').replace(/\D/g, ''), head: [...f.querySelectorAll('.folio-top span')].map(b => b.textContent), tab: f.querySelector('.folio-tabs .on')?.dataset.tab ?? null, ribbon: f.querySelector('.folio-ribbon.away')?.textContent ?? null, theme: f.dataset.theme ?? '', id: f.querySelector('.folio-flow>*')?.dataset.id ?? null }; });
   const first = async () => (await book()).nums.split('|')[0];
   const kept = () => p.run(`import('/src/book/keep.js').then(m => m.keep.at())`);
-  const there = async (what = '.folio .chapter, .folio .contents, .folio .page') => { await p.until(`!!document.querySelector(${JSON.stringify(what)}) && !document.querySelector('.folio-wait:not([hidden])')`, 30); await real(700); await p.wait(.3); };
+  const there = async (what = '.folio .chapter, .folio .contents, .folio .page') => { await p.until(`!!document.querySelector(${JSON.stringify(what)}) && !document.querySelector('.folio-wait:not([hidden])') && document.getElementById('ui').dataset.lap !== 'comes'`, 30); await real(700); await p.wait(.3); };
   /** The middle of the n-th thing of this kind that is whole on the pages in sight. */
   const seen = (sel, n = 0) => p.run((sel, n) => { const l = document.querySelector('.folio-leaves').getBoundingClientRect(), r = [...document.querySelectorAll(sel)].map(e => e.getBoundingClientRect()).filter(r => r.width && r.left >= l.left && r.right <= l.right && r.top >= l.top && r.bottom <= l.bottom)[n]; return r ? [r.left + r.width / 2, r.top + r.height / 2] : null; }, sel, n);
   const press = async (sel, n) => { const at = await seen(sel, n); ok(`in sight: ${sel}`, !!at); if (at) await p.click(at); };
@@ -21,7 +21,7 @@ export default async p => {
   if (phone) await p.click('.tomekey'); else await p.key('KeyB'); await there('.folio .chapter'); ok('B opens the chapter that belongs to where he is', (await book()).id === 'exam', (await book()).id);
   await p.click('.folio-out'); await real(500); await p.wait(.6);
 
-  /* ---------- He takes it out: a thing in his wings, and the world round it ---------- */
+  /* ---------- He takes it out and sits down with it (src/book/lap.js): the pages in his lap, and the world round them ---------- */
   await p.run(`import('/src/book/ingame.js').then(m => { m.openAt(game, '${station}'); return 0; })`); await there('.folio .chapter');
   const g = await p.run(() => {
     const r = q => { const b = document.querySelector(q).getBoundingClientRect(); return [b.left, b.top, b.right, b.bottom].map(Math.round); }, text = [...document.querySelectorAll('.folio-flow p')].find(e => e.innerText.length > 200 && !e.closest('.head, .try, li')), range = document.createRange(); range.selectNodeContents(text);
@@ -36,7 +36,7 @@ export default async p => {
   ok(`a full line holds ${phone && !low ? '40' : '45'} to 65 letters`, g.letters >= (phone && !low ? 40 : 45) && g.letters <= 65, g.letters);
   if (!phone) { ok('two pages side by side', (await book()).pages === 2); ok('a sixth of the width is world at each side', l >= w / 6 - .5 && w - r >= w / 6 - .5, `${l} and ${w - r} of ${w}`); ok('a strip of the world above and below', t >= 16 && h - b >= 16, `${t}, ${h - b}`); }
   else { ok('one page', (await book()).pages === 1); if (low) ok('held flat: the world at both sides', l >= 60 && w - r >= 60, `${l}, ${w - r}`); else ok('held upright: the world above it', t >= h * .1, `${t} of ${h}`); }
-  ok('nothing else of the game lies on the picture', !g.others.length, g.others.join()); ok('his two wings hold it', g.wings === 2); ok('the game stands still behind it', g.mode === 'menu', g.mode);
+  ok('nothing else of the game lies on the picture', !g.others.length, g.others.join()); ok('no drawn wing lies on it', g.wings === 0); ok('the game stands still behind it, and without its menu', g.mode === 'read', g.mode);
   await p.shot('1-open');
 
   /* ---------- Pages that turn ---------- */

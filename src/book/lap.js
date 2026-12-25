@@ -1,5 +1,6 @@
 /* How he takes the book out and reads it, where he stands: he reaches into his bag, takes out the red book with the gold, opens it, sits down with his legs apart and reads.
-   Then the camera goes into his head, and what is seen is what he sees: the open book in his lap, his legs with the socks and the red shoes beside it, the ground.
+   Then the camera goes into his head, and what is seen is what he sees: the open book in his lap, his legs with the socks and the red shoes beside it, the ground. Of him
+   only his legs are drawn then: no wing lies on the pages (the user, the same day: «I do not like the wings on the book»).
    The moves, the book and the way the wings are aimed at it are the user's own animation (25/12/2026, pigeon-reading/scene.js: «Codex made me this nice animation for when
    the book opens»), number for number, on its clock (t). Its garden and its light are not here: he is in the world, in its light and with its black lines.
 
@@ -18,6 +19,7 @@
      lap.skip()    at the open book at once
      lap.up() → Promise    the way back: he is on his feet where he stood, with the camera where it was, within BACK seconds. Kept when he is there
      lap.on        is he at it?
+     moves(t), TIMES    what scene.js works out for a moment of its clock, and its three moments. For the tests
 
    The first time in a visit it takes about three seconds, every later time one: the same moves, quicker. */
 import * as THREE from 'three';
@@ -38,13 +40,15 @@ const turn = (a, b) => atan2(sin(b - a), cos(b - a));
 
 /* The clock of scene.js: at FROM he begins to reach, at INTO he sits and the camera goes into his head, at READS he reads. */
 const FROM = .5, INTO = 3.45, READS = 4;
-const FIRST = { out: 2.25, into: .75 }, LATER = { out: .62, into: .38 }, BACK = .42;   /* seconds: until he sits, and into his head. And the way back */
+export const TIMES = { from: FROM, into: INTO, reads: READS };
+const FIRST = { out: 2.25, into: .75 }, LATER = { out: .52, into: .34 }, BACK = .36;   /* seconds: until he sits, and into his head. And the way back */
 const CUT = .42;     /* of the way into his head: so far the camera flies at his face, then it looks out of it */
 const FACE = .34;    /* m before his head: nearer than this his head fills the picture, and his body is not drawn */
 /* What scene.js films with: a lens of 29° on a picture of 16:9. Ours is wider, so it stands nearer and shows as much. */
 const TELE = tan(14.5 * RAD);
-/* Out of his eyes. First wide and ahead, then down at the book: so steep, so that his shoes lie beside it and not under it. */
-const WIDE = { pitch: 38 * RAD, more: 12 }, DOWN = { pitch: 62 * RAD, least: 34, most: 66 }, SPLAY = 47;
+/* Out of his eyes. First wide and ahead, then down at the book. His shoes are to be seen: beside the paper where the screen has room at its sides, and there his legs
+   go as far apart as that asks. Else beyond its upper edge, with his legs together, and he looks down as steeply as that asks. */
+const WIDE = { pitch: 38 * RAD, more: 12 }, DOWN = { pitch: 62 * RAD, steep: 86 * RAD, least: 34, most: 76 }, SPLAY = [4, 58], BESIDE = .14, ABOVE = .1;
 
 /* ---------- The book: the boxes of scene.js in its colours, as one piece for everything that moves together ---------- */
 const DARK = 0, RED = 1, GOLD = 2, BLOCK = 3, PAGE = 4, EDGE = 5, LINE = 6, BAND = 7, LEAF = 8, FAINT = 9;
@@ -92,7 +96,7 @@ function tome() {
 
 /* ---------- The moves of scene.js ---------- */
 /** Everything that scene.js works out for a moment of its clock: the pose (q, for strike() of the pigeon), and how far each of its moves has come. */
-function moves(t) {
+export function moves(t) {
   const ease = (a, b) => smooth((t - a) / (b - a)), pulse = (a, b, c) => ease(a, b) - ease(b, c);
   const reach = pulse(.55, 1.14, 1.98), lift = ease(1.05, 1.66), front = ease(1.53, 2.1), open = ease(1.93, 2.56), sit = ease(2.84, 3.21), read = ease(3.43, 4), fall = clamp((t - 2.85) / .36) ** 2;
   const land = pulse(3.14, 3.23, 3.4), bounce = pulse(3.21, 3.39, 3.64), dip = pulse(2.48, 2.75, 2.98), breath = sin((t - 4) * pi * 1.2);
@@ -146,13 +150,29 @@ export function createLap({ view, picture, avatar }) {
     return { x: (r.left + r.width / 2 - p.left) / p.width * 2 - 1, y: 1 - (r.top + r.height / 2 - p.top) / p.height * 2, w: r.width / p.width, h: r.height / p.height, span: r.span === 1 ? 1 : 2 };
   }
 
+  /** How steeply he looks down in the last picture (s.pitch) and how far apart his legs are (s.splay), so that his shoes are where the paper leaves room. q: how he sits.
+      The legs follow one picture later: the pose is struck before his head is known. */
+  function shoes(p, half, q, yaw) {
+    const f = q.feet[0], ahead = f.z - q.shift, drop = q.hips - f.y, far = hypot(ahead, drop), beside = 1 - p.w - Math.abs(p.x) >= BESIDE || 1 - p.y - p.h < ABOVE;
+    /** Where a shoe is in that picture, from the middle of it: [to the side, up], 1 at its edge. */
+    const shoe = (splay, pitch) => {
+      eye.position.copy(head); eye.rotation.set(-pitch, yaw + pi, 0); eye.updateMatrixWorld(true);
+      eye.worldToLocal(rig.root.localToWorld(at.set(.19 + far * sin(splay), f.y + .1 + drop * (1 - cos(splay)), q.shift + ahead * cos(splay))));
+      return [Math.abs(at.x / at.z) / (half * lens.aspect), at.y / -at.z / half];
+    };
+    /** The value between a and b for which what grows with it reaches `want`. */
+    const find = (a, b, want, grows) => { for (let i = 0; i < 14; i++) { const m = (a + b) / 2; if (grows(m) < want) a = m; else b = m; } return (a + b) / 2; };
+    s.pitch = beside ? DOWN.pitch : find(DOWN.pitch, DOWN.steep, (p.y + p.h + 1) / 2, v => shoe(.12, v)[1]);
+    s.splay = find(SPLAY[0] * RAD, SPLAY[1] * RAD, beside ? (Math.min(1 - p.x, 1 + p.x) + p.w) / 2 : .5, v => shoe(v, s.pitch)[0]) / RAD;
+  }
+
   /** The picture of this moment. into: 0 before the camera goes for his head, 1 when it looks at the book out of it. back: 0 to 1 on the way back, else −1. */
   function draw() {
     const now = moves(s.t), root = rig.root, away = s.back >= 0, inside = !away && s.into >= CUT, fit = inside ? smooth((s.into - CUT) / (1 - CUT)) : 0, home = away ? smooth(s.back) : 0;
     /* The pose. He begins as he stood, and his legs go further apart when he sees them himself: so that his shoes are beside the book. */
     let q = now.q;
     if (s.stand && s.t < FROM + .3) q = blend(s.stand, q, smooth((s.t - FROM) / .3));
-    if (fit) q = { ...q, splay: mix(q.splay, s.splay, fit) };
+    if (fit && s.splay !== null) q = { ...q, splay: mix(q.splay, s.splay, fit) };
     if (home) q = blend(q, s.stand ?? moves(FROM).q, home);
     rig.strike(q); j.neck.scale.x = j.neck.scale.z = 1;
     /* The book, as scene.js holds it. On the way back it shuts and goes where it came from. */
@@ -163,7 +183,7 @@ export function createLap({ view, picture, avatar }) {
     book.visible = s.t > 1.05 && home < .92; book.scale.setScalar(.075 + .925 * lift);
     halves[0].rotation.y = -fold; halves[1].rotation.y = fold;
     leaf.visible = now.read > 0 && now.flip > 0 && now.flip < 1 && !inside && !away; leaf.rotation.y = fold + (pi - 2 * fold) * now.flip;
-    ribbon.rotation.z = .14 * sin(2 * pi * s.t) + .18 * now.land;
+    ribbon.rotation.z = .14 * sin(2 * pi * s.t) + .18 * now.land; ribbon.scale.setScalar(1 - fit);   /* the pages have a ribbon of their own */
     tone.copy(rig.body.material.color);
     root.updateMatrixWorld(true);
     /* His wings: each tip goes for a lower corner of the book, as in scene.js. What scene.js adds to a point of its world is added in the pigeon's own measure. */
@@ -195,11 +215,12 @@ export function createLap({ view, picture, avatar }) {
       const p = s.paper = paper() ?? s.paper, yaw = s.m.yaw, own = book.getWorldPosition(at).distanceTo(head);
       const one = p?.span === 1, across = (one ? HALF.w : 2 * (HALF.x + HALF.w / 2)) * S / 2;
       const half = p ? clamp(across / (own * p.w) / lens.aspect, tan(DOWN.least * RAD / 2), tan(DOWN.most * RAD / 2)) : tan(s.fov * RAD / 2), down = atan(half) * 2 / RAD;
-      const pitch = mix(WIDE.pitch, DOWN.pitch, fit); fov = mix(Math.min(80, Math.max(s.fov, down) + WIDE.more), down, fit); hidden = true;
+      if (p) shoes(p, half, q, yaw);
+      const pitch = mix(WIDE.pitch, s.pitch, fit); fov = mix(Math.min(80, Math.max(s.fov, down) + WIDE.more), down, fit); hidden = true;
       from.copy(head); to.set(head.x + sin(yaw) * cos(pitch), head.y - sin(pitch), head.z + cos(yaw) * cos(pitch));
       if (p && fit) {
         const deep = across / (p.w * half * lens.aspect);
-        eye.position.copy(head); eye.rotation.set(-DOWN.pitch, yaw + pi, 0); eye.updateMatrix();
+        eye.position.copy(head); eye.rotation.set(-s.pitch, yaw + pi, 0); eye.updateMatrix();
         lies.compose(spot.set(p.x * deep * half * lens.aspect - (one ? HALF.x * S : 0), p.y * deep * half, -deep + HALF.face * S), about, size.set(S, p.h * deep * half / (HALF.h / 2), S)).premultiply(eye.matrix).premultiply(eye.matrix.copy(root.matrixWorld).invert());
         lies.decompose(spot, way, size);
         book.position.lerp(spot, fit); book.quaternion.slerp(way, fit); book.scale.lerp(size, fit);
@@ -240,7 +261,7 @@ export function createLap({ view, picture, avatar }) {
       const k = near(fov) * S, high = b.y + 1.15 * S, room = side => [.81, .41].every(a => cast(world, b.x, high, b.z, sin(m.yaw + side * a) * .98, .19, cos(m.yaw + side * a) * .98, 6.1 * k, .2) > 5.2 * k);
       const side = room(1) ? 1 : room(-1) ? -1 : 0, turned = turn(m.yaw, a0), a1 = m.yaw + (side ? side * (.81 - .4 * smooth((FROM - .45) / 3.55)) : turned);
       s = { world, m, pages, show, eye, look, fov, a0, r0, a1, da: turn(a0, a1), side, turn: turned, t: FROM, into: 0, back: -1, shown: false, fresh: false, jump: cut, cut, pace, paper: null, gone: null,
-        stand: avatar.pose, splay: SPLAY, was: root.visible, done: [] };
+        stand: avatar.pose, splay: null, pitch: DOWN.pitch, was: root.visible, done: [] };
       seen = true;
       root.visible = true; root.add(book); book.visible = false;
       addEventListener('resize', again);
@@ -253,14 +274,14 @@ export function createLap({ view, picture, avatar }) {
         if (s.back >= 1) { end(); return false; }
       } else if (s.shown) {
         if (!s.fresh) return false;
-        s.fresh = false;
+        s.fresh = false; draw();
       } else {
         if (s.cut && !(s.paper ??= paper())) return false;   /* no picture of the way there */
         const there = s.t >= INTO && !!(s.paper ??= paper());
         if (s.jump) { s.t = Math.max(s.t, READS); if (s.paper ??= paper()) s.into = 1; }
         else if (s.t < INTO) s.t = Math.min(INTO, s.t + dt * (INTO - FROM) / s.pace.out);
         else { s.t += there ? dt * (READS - INTO) / s.pace.into : dt; if (there) s.into = Math.min(1, s.into + dt / s.pace.into); }
-        if (s.into >= 1) { draw(); s.shown = true; s.show(); return true; }
+        if (s.into >= 1) { draw(); draw(); s.shown = true; s.show(); return true; }
       }
       draw();
       return true;

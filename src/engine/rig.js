@@ -1,5 +1,5 @@
 /* A character as one skinned mesh and one outline, so it costs two draw calls however many parts it has.
-   Every part follows exactly one joint. */
+   Every part follows exactly one joint. toon(map): its paint, for a thing that it holds and that has to stand in the same light (src/book/lap.js). */
 import * as THREE from 'three';
 import { atlas, sheet } from './paint.js';
 import { placed } from './shapes.js';
