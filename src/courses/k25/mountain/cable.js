@@ -1,36 +1,38 @@
 /* The cable car (docs/script-mountain.md, «Το τελεφερίκ»). What hangs on the rope is a word: b a weight, a a cabin. What he hangs comes in at place 1 and pushes the others one place on, and at place 3, down here,
-   stands the ladder. Two machines read it, and two lamps say what they found: ΙΣΟΡΡΟΠΕΙ has a stack and works, ΣΚΑΛΑ is dark. Three stations of the way as the header of index.js has them. They share the rope and
-   the two drawings, so make those once, for all three (a function deck(ctx) with what it made in a WeakMap by ctx).
+   stands the ladder. Two machines read it and two lamps say what they found: ΙΣΟΡΡΟΠΕΙ has a stack and works, ΣΚΑΛΑ is dark. Three stations of the way as the header of index.js has them. They share the rope and
+   the two drawings, so there is one deck(ctx) for all three, made by whichever comes first (ctx.things.cargo is there already then).
 
-   the rope        room.rope.row is the word, its last letter hangs at place 1. E at P.shelfB hangs a weight, at P.shelfA a cabin (await room.rope.hang('b')), at P.unhook the last one goes back (off()). At most what
-                   the rope holds. After each: keepText(mem, 'row', row), and both machines do one step: createStacker(game, settle(CARGO, room.floors.cargo), …).feed(letter), unfeed(), and the lanterns of
-                   createMany(game, settle(LADDER, room.floors.stairs), …).lamps([…]) where the word has led them. Then the lamps: lamps(row, mem.lamp) of play.js → room.lamp(name, on). In the same frame, all of it
-   what he sees    Whoever stands still for a moment after hanging hears what Μήτσος sees: rope(row) of check.js → ROPE.sees[row], each once in a while, never in the way of the next E
+   the rope        E at P.shelfB hangs a weight, at P.shelfA a cabin (await room.rope.hang('b')), at P.unhook the last one goes back (await room.rope.off()). It holds what the deck says. The word is room.rope.row, its last
+                   letter hangs at place 1. After each: keepText(mem, 'row', row), keep(). These spots are there from mem.mitsos on, but not while the board of the ladder has its turn, and not with mem.both
+   the machines    C = lay(createStacker(game, settle(CARGO, room.floors.cargo), { y, pile, … }), 'cargo'): C.feed(letter), C.unfeed(), C.put(word). D = lay(createMany(game, settle(LADDER, room.floors.stairs), …), 'stairs'):
+                   D.lamps([…]), the circles where the word has led its lanterns. D lies under the dust and is still until mem.lamp. In the same frame the lamps: lamps(row, mem.lamp) of play.js → room.lamp(name, on)
+   what he sees    When nothing has been hung for about two seconds: Μήτσος says lines.ROPE.sees[rope(row, mem.lamp).row] of check.js. Not the same one twice in a row, and never while something is on its way.
+                   'ready' and 'both' come at once, and are what the station waits for
 
-   createRope     he hangs first, and is told afterwards what is missing
-     mem.mitsos=1  talk.mitsos(), or he gets to within 4 m of him: ROPE.hello, about what hangs there and that one lamp is dark. No machine is explained yet
-     hanging       until something hangs there and it balances: ROPE.balance. Then the goal is the ladder
-     mem.ladder    he is at the ladder (P.ladder), or presses E there (board()): at place 3 hangs a weight, or nothing: ROPE.none, ROPE.weight, said by the pigeon. It does not balance: ROPE.falls, Μήτσος does not let him in. A cabin
-                   hangs there: await sit(), await ring(), nothing moves: ROPE.dark, await rise()
-     mem.mitsos=2  Μήτσος at once, beside the ladder: ROPE.why: the third place from the end, and the machine that is stuck
-     goal          GOAL.rope(mem, { far, balance, mark }): far: he is not up there · balance: it balances and something hangs there · mark: the shelf that is next
-     people        mitsos: P.mitsos, and to the ladder for ROPE.why · granny: P.granny.deck
+   createRope      T = lines.ROPE. He hangs first, and is told afterwards what is missing
+     mitsos=1      talk.mitsos(), or he comes within 4 m of him: T.hello, with its last line the lamp and the drawing with the stack → did('mitsos', 1). Until then nothing can be hung
+     even          the first time it balances, something hangs there, and no cabin stands at the ladder ('short', 'weightAtLadder'): did('even'). The goal changes
+     mitsos=2      'ready': a cabin stands at the ladder, it balances, and still one lamp is dark. T.sees.ready and then T.why; with its second line one sees the dusty drawing and the board beside it → did('mitsos', 2)
+     help          grandma T.help[0] when he has balanced twice without a cabin at the ladder, T.help[1] the next time
+     goal          GOAL.rope(mem, { far, mark }): far: he is not up there yet · mark: the shelf that is next     people   granny: P.granny.deck. mitsos: P.mitsos is the frame's
 
-   createRule     which words have a cabin at the ladder, with the signs of the telegraph
-     writing       E at P.rule: the board room.rule, on which he writes a, b, (a ∪ b) and * with buttons and with their keys, as at the telegraph of the plain (plain/wire.js, wire-text.js). mem.stairs = keepText, after every
-                   sign. RULE.hello before the first one. Under it a small rope shows words that come out
-     sending       the last button: stairs(expression) of check.js. Wrong: the word it goes wrong on hangs under the board, and Μήτσος says RULE.wrong[row] (row 'other' takes the word). wrong('rule'): the second
-                   time grandma as well, RULE.help[0], the third RULE.help[1]
-     mem.lamp      right: act(): the wire to the Tower falls, the drawing of the ladder machine is dusted off (room.floors.stairs), and what hangs there now lights its lamp, or not. RULE.done
-     goal          GOAL.rule(mem, { writes })       people   mitsos beside the board · granny: P.granny.rule       view   the board while he writes
+   createRule      T = lines.RULE. Which words have a cabin at the ladder, with the signs of the telegraph
+     hello         at P.rule, before the first sign: T.hello, with its second line the places 1, 2, 3 under the rope
+     writing       E at P.rule «Γράψε»: on room.rule he writes a, b, (a ∪ b), * with buttons and with keys, as at the telegraph (plain/wire.js, plain/wire-text.js). T.signs stands under the last two buttons. After every sign
+                   keepText(mem, 'stairs', text), keep(). The last button hands it to stairs(text) of check.js → { ok, row, word }
+     wrong         the word it goes wrong on is written under what he wrote. Μήτσος T.wrong[row]. n = ctx.wrong('ladder'): the second time grandma after him T.help.second, from the third on T.help.third
+     lamp          right: act(): the dust goes from the drawing, it comes to life. T.done (a list with who says it), and with its last line Μήτσος takes down what hangs there: await room.rope.off() until it is empty. Then, written at
+                   once: keepText(mem, 'row', ''), did('lamp')
+     goal          GOAL.rule(mem, { there }): there: he stands at the board, or writes     people   granny: P.granny.rule     view   the board while he writes
 
-   createBoth     until both lamps burn
-     hanging       as above, from what hangs there. BOTH.hello. Who does not find it hears BOTH.help after a while, or when he asks (the hint of the goal)
-     mem.both      both lamps: act() with both drawings in the picture: BOTH.done. room.rope.door(true)
-     the paper     talk.eleftheria(): exam('eleftheria', JUN26_2B, { give: BOTH.paper, after: BOTH.written, award: 'june-2b', seat: 'free', skills }). Whoever gets into the cabin without it goes on (the frame)
-     goal          GOAL.both(mem, { mark })       people   granny: P.granny.deck       eleftheria: on her bench (the frame has it)
-   Getting in, ringing and leaving for good is the frame's (`leave` in index.js).
-   Played by tools/play/mountain/cable.mjs, its head is in tools/play/mountain.mjs. */
+   createBoth      T = lines.BOTH. The same rope, and both machines read it
+     both          'both': lines.ROPE.sees.both, act() with both drawings and both lamps in the picture, room.rope.door(true) → did('both'), T.done
+     help          T.help, when he has balanced twice without a cabin at the ladder
+     the paper     talk.eleftheria(): before mem.both false (she says what the frame has for her). After it: ctx.exam('eleftheria', JUN26_2B, { give: T.paper, after: T.written, award: 'june-2b', seat: 'free', skills: ['exam-closure-answer', 'cf-meets-regular'] }). Whoever
+                   gets into the cabin without it goes on (the frame), and it stays with her
+     goal          GOAL.both(mem, { mark })       people   granny: P.granny.deck. eleftheria: on her bench, the frame has it
+   Getting in before the door is open is the frame's as well (BARRIERS 'cabin.…'), and so is the ride (`leave` in index.js).
+   Played by tools/play/mountain/cable.mjs (what that has to export stands at the head of tools/play/mountain.mjs). */
 export function createRope() { return null; }
 export function createRule() { return null; }
 export function createBoth() { return null; }
