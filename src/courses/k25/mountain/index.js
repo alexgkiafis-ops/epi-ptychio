@@ -453,7 +453,8 @@ export function createPlace(game) {
     restart() { S[id].restart?.(); keep(); },
     update(dt, time, who) {
       if (game.ui?.saying) spoken = game.time;
-      room.update(dt, time, who); if (away) besides(); carry(dt);
+      room.update(dt, time, who); room.train.driver.model.root.visible = false;   /* he is out here, on his own feet */
+      if (away) besides(); carry(dt);
       for (const t of laid) t.update(dt, time, who);
       if (h.y > 4) waitsNot('stavros');   /* he has gone up the stairs without it */
       looksDown();
