@@ -1,0 +1,101 @@
+    2.5 s  begin                    yard, at -4.6, 1.4
+           ▶ Μίλα στη γιαγιά σου, δίπλα στα δέντρα
+    2.5 s  run import('/src/content/bag.js').then(m => m.takeBag(game))
+    2.5 s  run (async () => { const { save } = await import('/src/game/save.js'); Object.assign(save.course('k25').places['k25/mountain'] ??= {}, {"met":true,"blocked":true…
+    3.8 s  travel k25/mountain      k25/mountain, at 9.8, 0
+           ▶ Μπες στο μάθημα της Κ25: η πόρτα με το φως
+           ▶ (no goal)
+           → k25/mountain
+           ▶ Μίλα στον Μήτσο, δίπλα στη μανιβέλα
+           ! warning: A goat of 737 triangles: 700 is the limit.
+    4.8 s  wait 1
+
+--- rope
+    4.8 s  run ({ x: game.hero.x, z: game.hero.z })
+    7.3 s  go -0.6, 1.9, { near: 0.6 } 10.5 m
+    8.4 s  wait 1.1
+    8.8 s  look 270, 10
+   10.6 s  walk 0, 1, 1.8           k25/mountain, at -1.6, 1.9
+           (thinks): Το ασανσέρ κόλλησε στη μέση. Πάω από τα σκαλοπάτια.
+   11.0 s  wait 0.4
+   12.2 s  read
+   12.5 s  wait 0.35
+   12.5 s  run game.place.probe.talking
+       ok  «Το ασανσέρ κόλλησε στη μέση. Πάω από τα σκαλοπάτια.»: Το ασανσέρ κόλλησε στη μέση. Πάω από τα σκαλοπάτια.
+   12.5 s  run game.place.probe.station === 'rope'
+   13.0 s  wait 0.5
+   13.0 s  run game.place.probe.asks
+   13.0 s  state
+       ok  rope, 0: «Μίλα στον Μήτσο, δίπλα στη μανιβέλα» has a want and a why
+   13.0 s  run !game.place.probe.S['rope'].skipped
+   13.0 s  run game.place.probe.pass()
+   15.2 s  wait 2.2
+           ▶ Κρέμασε βαρίδια από το ράφι τους, και μετά άλλες τόσες καμπίνες
+   15.2 s  run game.place.probe.station === 'rope'
+   15.7 s  wait 0.5
+   15.7 s  run game.place.probe.asks
+   15.7 s  state
+       ok  rope, 1: «Κρέμασε βαρίδια από το ράφι τους, και μετά άλλες τόσες καμπίνες» has a want and a why
+   15.7 s  run !game.place.probe.S['rope'].skipped
+   15.7 s  run game.place.probe.pass()
+   17.9 s  wait 2.2
+           ▶ Κρέμασε ώσπου να σταθεί καμπίνα στη σκάλα, στη θέση 3
+   17.9 s  run game.place.probe.station === 'rope'
+   18.4 s  wait 0.5
+   18.4 s  run game.place.probe.asks
+   18.4 s  state
+       ok  rope, 2: «Κρέμασε ώσπου να σταθεί καμπίνα στη σκάλα, στη θέση 3» has a want and a why
+   18.4 s  run !game.place.probe.S['rope'].skipped
+   18.4 s  run game.place.probe.pass()
+   20.6 s  wait 2.2
+   20.6 s  run game.place.probe.station === 'rope'
+   21.1 s  wait 0.5
+   21.1 s  run game.place.probe.asks
+   21.1 s  state
+       ok  rope, 3: «Κρέμασε ώσπου να σταθεί καμπίνα στη σκάλα, στη θέση 3» has a want and a why
+   21.1 s  run !game.place.probe.S['rope'].skipped
+   21.1 s  run game.place.probe.pass()
+   23.3 s  wait 2.2
+           ▶ Πήγαινε στον πίνακα της σκάλας, δίπλα στο σκονισμένο σχέδιο
+   23.3 s  run game.place.probe.station === 'rope'
+
+--- rule
+   23.3 s  run game.place.probe.P['stairsFoot']
+   23.3 s  run game.hero.y
+   23.3 s  run ({ x: game.hero.x, z: game.hero.z })
+   26.5 s  go 8.9, 11, { near: 0.8 } 14.6 m
+   26.5 s  run game.place.probe.P['stairsTop']
+   26.5 s  run game.hero.y
+   26.5 s  run ({ x: game.hero.x, z: game.hero.z })
+   28.8 s  go -7.2, 11, { near: 0.8 } 16.2 m
+           Γιαγιά: Κοίτα κάτω. Ο γερανός χτίζει με κανόνες, η μηχανή του σταθμού ελέγχει με στοίβα.
+   28.8 s  run game.place.probe.P['stairs2Foot']
+   28.8 s  run game.hero.y
+   28.8 s  run ({ x: game.hero.x, z: game.hero.z })
+   33.3 s  go -21.72, 11, { near: 0.8 } 14.4 m
+   33.3 s  run game.place.probe.P['stairs2Top']
+   33.3 s  run game.hero.y
+   33.3 s  run ({ x: game.hero.x, z: game.hero.z })
+   37.3 s  go -39.61, 10.94, { near: 3 } 18 m
+   37.3 s  run ({ x: game.hero.x, z: game.hero.z })
+   39.3 s  go -53.3, 11, { near: 0.8 } 13.7 m
+           ! warning: There is no sound «thud»
+           ! warning: Γιαγιά finds no way from -45.72, 9.62 to -56.8, 4, height 24: it goes as near as it can
+           ! warning: There is no sound «drag»
+   39.9 s  wait 0.6
+   40.3 s  read
+   40.7 s  wait 0.35
+   40.7 s  run game.place.probe.talking
+   40.7 s  run (s => s && { x: s.who?.x ?? s.x, z: s.who?.z ?? s.z })(game.place.spots.find(s => s.id === 'crank'))
+   40.7 s  run ({ x: game.hero.x, z: game.hero.z })
+   41.8 s  wait 1.1
+
+STOPPED at step 69, p.use(crank) in line 51 of mountain.mjs
+the closest place that can be reached is -56.1, 0.1, still 0.2 m away: «something without a tag» (x -56.3 to -52.9, z -3 to 0.4, from 24 to 25.5 m high) is in the way
+
+k25/mountain · play · 41.8 s · at -53.32, 11, 24 m up, facing 270°, camera 270° and 10° down
+  goal     Πήγαινε στον πίνακα της σκάλας, δίπλα στο σκονισμένο σχέδιο (arrow at the edge, 97,46)
+  others   granny 1.9 m N · mitsos 10.3 m N · lantern-8 10.7 m E · crank 11.3 m N · cabin 12.6 m NW · dust 13.7 m W · stack 14.2 m W · book-classes 15.1 m NW · eleftheria 15.8 m NW · lantern-7 21.3 m E · lantern-6 31.8 m E · carrier 33.4 m E · lantern-5 44.8 m E · lifts 53.8 m E · lantern-3 54.8 m E · rope 57.2 m E · stavros 60.6 m E (not now) · despo 62.2 m E (not now) · lantern-4 62.6 m E · lantern-2 63.3 m E · donkey 68.7 m E · stavros-up 83.4 m E · ravine 83.7 m E (not now) · lantern-1 83.8 m E · barrow 85.7 m E · crane 85.9 m E (not now) · hammer 89.7 m E · board 90.1 m E (not now) · lantern-0 91 m E · cauldron 91.2 m E · book-grammars 93 m E · driver 115.5 m E (not now) · book-stack 116.5 m E · train 118.2 m E · mirrors 121.7 m E · clock 129.1 m E · crates 137.1 m E
+  sounds   board, drag ×9, goal, hammer ×4, thud ×2
+  memory   {"met":true,"blocked":true,"sacks":3,"fooled":true,"cart":true,"letter":true,"ground":4,"rules":{"n":3,"text":"S → XY\nX → aXb\nX → D\nD → dD\nD → ε\nY → bYc\nY → ε"},"step":3,"gap":true,"crossed":true,"sheets":{},"over":{"stavros":true},"mitsos":2,"row":{"n":2,"text":"bbbaaa"},"even":true,"at":{"n":1,"text":"rule"},"terrace":true}
+  picture  C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\stopped.png
