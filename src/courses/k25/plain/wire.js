@@ -58,9 +58,10 @@ export function createWire(ctx) {
     called = true; rings = 6; room.bell(); game.sound('bell', { ...P.telegraph, far: 20 }); room.tape(SAY.tape); desk.print(SAY.tape);
     if (near(WHO.lena, P.lena.wire, 2)) return;   /* he has come back to it: she is there already, and the bell calls him */
     stays = { x: WHO.lena.x, y: WHO.lena.y, z: WHO.lena.z, yaw: WHO.lena.yaw };
-    tell('lena', SAY.call).then(() => { stays = null; });
+    tell('lena', SAY.call, { shows: [near(WHO.lena, h, 9) ? null : CALLS] }).then(() => { stays = null; });
   }
   let stays = null;   /* where Lena stands until she has said it */
+  const CALLS = { from: { get x() { return WHO.lena.x - 4.4; }, y: 3.3, get z() { return WHO.lena.z - 3.4; } }, at: { get x() { return WHO.lena.x; }, y: 2.1, get z() { return WHO.lena.z; } }, across: 5 };   /* who it is that calls, for somebody who is far away */
   const ROUND = { ...P.lena.train, way: [{ x: 21.7, z: -27 }, { x: 22.4, z: -9 }, { x: 22.4, z: 3.6 }, { x: 24.6, z: 8.3 }, { x: 28.5, z: 8.2 }] };   /* to the platform, round the end of the train that stands there */
   async function asks() {
     if (asking) return;

@@ -35,7 +35,7 @@
      act(goal, async s => { … }, view)               something happens and he looks on: nothing answers his E, `goal` is the goal line ({ text, want, why }), and the camera has `view`, if there is one. One at a
                                                      time → a promise of what it returns. s: as in game.scene
      film(s, [{ from, at, across, secs, hold, each }…])   inside act(): the camera shows something for some seconds, and E gives it back
-     exam(id, sheet, { give, after, award, seat, skills, view })   a paper, `give` before and `after` afterwards, said by WHO[id]. It writes mem.sheets[id] → true when it is written. The letter: { key: 'letter' }.
+     exam(id, sheet, { give, after, award, seat, skills, view, shows })   a paper, `give` before (with the pictures `shows`) and `after` afterwards, said by WHO[id]. It writes mem.sheets[id] → true when it is written. The letter: { key: 'letter' }.
                                                      Put away it stays with him, and the train waits no longer for it
      lay(machine, id)                                puts it on the ground: its picture, what is solid, its spots, and its update() in every frame → the machine.      things[id]
      on(machine, more)                               is he on it? A little further out than in, so that nobody stands on the line
@@ -161,12 +161,12 @@ export function createPlace(game) {
     } finally { game.keys(null); if (was) was.film = false; }
   }
   /** key: another name in mem than sheets[id], for the letter, which is no question of an exam */
-  async function exam(id, sheet, { give = [], after = [], award, seat, skills = [], view = null, key = null } = {}) {
+  async function exam(id, sheet, { give = [], shows, after = [], award, seat, skills = [], view = null, key = null } = {}) {
     const name = key ?? id;
     if (exam.on || busy()) return false;
     exam.on = true;
     try {
-      if (!mem.drafts?.[name]) await tell(id, give);
+      if (!mem.drafts?.[name]) await tell(id, give, { shows });
       const got = await game.scene('sheet', async s => {
         panel(null); paper = sheet.machine ? createExam(game, sheet, sheet.machine) : createAnswer(game, sheet, { reader: 'Η γιαγιά', beside: true, keep: kept => { mem.drafts = { ...mem.drafts, [name]: { kept } }; keep(); } });   /* whoever leaves by the menu finds it as it was */
         paper.view = view;
@@ -417,7 +417,7 @@ export function createPlace(game) {
   /* ---------- The place ---------- */
   let glint = 0;
   /** Where he goes on, station by station. */
-  const AT = () => { const at = standing(mem), train = { x: room.train.STANDS[at] - 5.2, y: at === 'platform' || at === 'stop' ? 1.2 : 1, z: 8.2, yaw: Math.PI }; return { road: mem.met ? { x: 31, y: 1.2, z: 8.4, yaw: -E } : null, entry: { x: 16.8, y: 1, z: -9, yaw: -E }, wire: mem.sent ? train : (mem.lena ?? 0) > 1 ? { ...P.telegraph, z: P.telegraph.z + 2.4 } : { x: 31, y: 1.2, z: 8.4, yaw: -E },
+  const AT = () => { const at = standing(mem), train = { x: room.train.STANDS[at] - 5.2, y: at === 'platform' || at === 'stop' ? 1.2 : 1, z: 8.2, yaw: Math.PI }; return { road: mem.met ? { x: 31, y: 1.2, z: 8.4, yaw: -E } : null, entry: { x: 16.8, y: 1, z: -9, yaw: -E }, wire: mem.sent ? train : (mem.lena ?? 0) > 1 ? { ...P.telegraph, z: P.telegraph.z + 2.4 } : { x: 16.8, y: 1, z: -9.4, yaw: 0 },
     exit: mem.red ? { x: 22.4, y: 1, z: 18.6, yaw: -E } : train, switch: mem.atSwitch ? { x: -51, y: 1, z: 20.4, yaw: -E } : train, silo: mem.atStop ? { x: -75.4, y: 1, z: 13, yaw: -E } : { x: -60, y: 1, z: 8.4, yaw: -E }, leave: train }[id]; };
   return {
     scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' }, passages: room.exit ? [{ ...room.exit, to: 'k25/coast' }] : [],
