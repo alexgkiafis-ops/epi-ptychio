@@ -90,6 +90,7 @@
 /* ---------- Pieces (pieces.js) ---------- */
 /* --n cells, the marker on cell --i, --fit of them in sight. The row slides so that the marker stays in the middle,
    without ever showing what is before the first cell or after the last. */
+.pieces .means{display:none}
 .pieces{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:.5rem .6rem}
 .piece{--cell:1.7rem;--fit:17;--i:0;--n:1;--bg:var(--ink);position:relative;display:flex;align-items:center;gap:.75rem;min-width:0;padding:.35rem .7rem .4rem;background:var(--bg);border:.125rem solid var(--line);
   color:var(--cream);font:700 1.9rem/1 var(--big);text-align:left;transition:border-color .15s}
@@ -312,6 +313,9 @@
 
 /* The panel keeps clear of the corner buttons, and the talk box of a phone, which lives at the top too, stands under it. */
 [data-hands=touch] .panel{top:calc(var(--t) + var(--row,0px));padding:0 var(--side)}
+/* what the letters of a machine mean, under the word or the question */
+[data-hands=touch] .pieces .asks+.means{align-self:flex-start;margin-top:-.35rem}
+[data-hands=touch] .pieces .means{display:block;flex:none;align-self:flex-end;margin:0;padding:.2rem .6rem .25rem;background:var(--ink);color:var(--cream);font:600 1rem/1.15 Commissioner,system-ui,sans-serif;white-space:nowrap}
 [data-hands=touch][data-panel] .talk{top:calc(var(--t) + var(--row,0px) + var(--panel,0px) + 1.6rem)}
 [data-hands=touch][data-panel] .talk.thought{top:calc(var(--t) + var(--row,0px) + var(--panel,0px) + .5rem)}
 /* The sentence stops short of the pause button, and of the sign that the sound is off where that stands beside it. */

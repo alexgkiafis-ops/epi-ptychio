@@ -568,24 +568,38 @@ async function start() {
     machine = now; picture.style.cursor = '';
     ui.machine(!!now); input.free('machine', !!now);
   }
+  /** The point of the ground of the machine under this point of the window, or null. ray points there from the lens. */
+  function ground(x, y) {
+    const e = view.camera.position; ray.set(x / width * 2 - 1, 1 - y / height * 2, .5).unproject(view.camera).sub(e);
+    const k = (machine.y - e.y) / ray.y; return k > 0 ? { x: e.x + ray.x * k, z: e.z + ray.z * k } : null;
+  }
+  /** A bare patch of it, where he can walk to: he goes there and does nothing. So a finger on the open passage takes him through it, and does not pay a second time at the counter where he stands. */
+  function bare(x, y) {
+    if (state !== 'play' || !machine || ui.saying || ui.asking || ui.exam || stage.holds || trip) return null;
+    const p = ground(x, y), b = m.body; if (!p || Math.hypot(p.x - b.x, p.z - b.z) < 1) return null;
+    const way = route(here.place.world, { x: b.x, y: b.y, z: b.z }, p, b.r, { h: b.h }); return { ...p, spots: [], points: way.whole ? way.points : null };
+  }
   /** What lies under this point of the window: a plate or a circle, or anything else that would answer E there, such as the lever beside them. → { x, z, spots } */
   function meant(x, y) {
     if (state !== 'play' || !machine || ui.saying || ui.asking || stage.holds || trip) return null;
-    const e = view.camera.position;
-    ray.set(x / width * 2 - 1, 1 - y / height * 2, .5).unproject(view.camera).sub(e);
-    const k = (machine.y - e.y) / ray.y, px = e.x + ray.x * k, pz = e.z + ray.z * k;
-    if (!(k > 0)) return null;
+    const e = view.camera.position, p = ground(x, y); if (!p) return null;
+    const { x: px, z: pz } = p, open = here.place.spots.filter(s => !s.floor && (!s.when || s.when()));
+    /* What stands up is meant by its roof and its sign too, though the finger lies over the ground behind it: s.about, { x, z, r, tall }. Whoever stands there is meant from head to foot. */
+    const covers = a => { for (let h = 0; h <= a.tall; h += .25) { const q = (machine.y + h - e.y) / ray.y; if (Math.hypot(e.x + ray.x * q - a.x, e.z + ray.z * q - a.z) < a.r) return true; } return false; };
+    const stands = open.find(s => s.about && covers(s.about)) ?? open.find(s => s.who && covers({ x: s.who.x, z: s.who.z, r: .5, tall: 1.4 }));   /* whoever pays at the window means the booth, and not who sits in it */
+    if (stands) return { x: (stands.who ?? stands).x, z: (stands.who ?? stands).z, spots: [stands] };
     const to = machine.pointed(px, pz);
     if (to) return to;
     let best = null, min = 1.3;
-    for (const s of here.place.spots) if (!s.floor && (!s.when || s.when())) { const a = s.who ?? s, d = Math.hypot(a.x - px, a.z - pz); if (d < min) { min = d; best = s; } }
+    for (const s of open) { const a = s.who ?? s, d = Math.hypot(a.x - px, a.z - pz); if (d < min) { min = d; best = s; } }
     return best && { x: (best.who ?? best).x, z: (best.who ?? best).z, spots: [best] };
   }
-  /** He goes there, round whatever stands in the way, and does what E does there, as a finger on a sheet does. Where a tap meets nothing, no arrow is laid either. */
+  /** He goes there, round whatever stands in the way, and does what E does there, as a finger on a sheet does. Where a tap meets nothing, no arrow is laid either: it is E only at his own feet. */
   function point(x, y) {
-    const to = meant(x, y), b = m.body;
+    const to = meant(x, y) ?? bare(x, y), b = m.body;
     if (!to) { if (!machine || ui.saying || !game.spot?.floor) act(); return; }
-    amble = { points: route(here.place.world, { x: b.x, y: b.y, z: b.z }, to, b.r, { h: b.h }).points, i: 0, spots: to.spots, secs: 12, late: 0 };
+    if (to.points === null) return;   /* the sea, or behind a wall */
+    amble = { points: to.points ?? route(here.place.world, { x: b.x, y: b.y, z: b.z }, to, b.r, { h: b.h }).points, i: 0, spots: to.spots, secs: 12, late: 0 };
     audio.play('tick');
   }
   /** Every frame of that way. A key, the stick or a jump ends it. */
