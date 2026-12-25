@@ -242,6 +242,8 @@ export function createLife(kit) {
   /** What somebody has in the right hand points the way it has to, whatever the hand does: from the hand to a place, or up from level ahead by an angle (degrees). */
   const aims = (w, tool, x, y, z) => { const j = w.m.joints.propR; j.updateWorldMatrix(true, false); tool.quaternion.setFromUnitVectors(DOWN, j.worldToLocal(tip.set(x, y, z)).normalize()); };
   const angled = (w, tool, a) => { const h = held(w), r = w.m.root.rotation.y, c = Math.cos(a * RAD); aims(w, tool, h.x + Math.sin(r) * c, h.y + Math.sin(a * RAD), h.z + Math.cos(r) * c); };
+  /* on the front edge of a stone .46 high, so that the shins are before it and not in it */
+  const sits = (w, [x, z], yaw, by) => { w.a.seat(.46); w.deck.x = x + Math.sin(yaw) * by; w.deck.z = z + Math.cos(yaw) * by; };
   /* hammer: three blows, a rest. The head of the sledge is .91 from her right hand */
   { const [x, z] = AT.hammer, w = worker('hammer', x, z, N), at = { x: AT.block[0], y: levelAt(x) + WEDGE, z: AT.block[1] }; let struck = false;
     const sledge = thing([P(bar(-.028, .028, -.84, .3, -.028, .028), WOOD[1], false), P(bar(-.085, .085, -1, -.82, -.17, .17), C.iron, false)], 0, 0, 0, 0, w.m.joints.propR, false);
@@ -266,19 +268,19 @@ export function createLife(kit) {
   { const [x, z] = AT.hold, [mx, my, mz] = AT.mast, yaw = Math.atan2(mx - x, mz - z), sx = Math.sin(yaw), cz = Math.cos(yaw), w = worker('rope', x, z, yaw), top = { x: mx, y: my, z: mz }, end = { x: 0, y: 0, z: 0 }, [qx, qz] = AT.stool; let loose = 0, long = 1, wide = 0;
     const holds = rounds(w, [{ t: 7, pose: 'hold', yaw, run(k) { const a = clamp((k - .5) / .07), c = ease(clamp((k - .66) / .3)); w.job.k = a - c; w.deck.lean = -.3 + .13 * (a - c); w.deck.x = x + sx * .24 * (a - c); w.deck.z = z + cz * .24 * (a - c); } }, { t: 4.5, pose: 'hold', yaw, rest: true }]);
     const free = rounds(w, [{ t: 2.6, pose: 'letgo', yaw, begin() { const h = held(w); wide = Math.hypot(h.x - mx, h.z - mz); long = Math.hypot(wide, my - h.y); wide = Math.asin(wide / long); heard('rope', w.deck); }, run(k) { w.job.k = k; w.deck.lean = -.3 * (1 - clamp(k * 5)); loose = ease(clamp(k * 1.7)); } },
-      { to: () => [qx + Math.sin(SEES) * .6, qz + Math.cos(SEES) * .6], v: () => 1, pose: 'walk' }, { until: () => false, pose: 'sit', yaw: SEES, rest: true, begin() { w.a.seat(.46); w.deck.x = qx; w.deck.z = qz; } }]);
+      { to: () => [qx + Math.sin(SEES) * .6, qz + Math.cos(SEES) * .6], v: () => 1, pose: 'walk' }, { until: () => false, pose: 'sit', yaw: SEES, rest: true, begin() { sits(w, AT.stool, SEES, .11); } }]);
     w.firm = ['hold', 'sit']; w.job.tired = true;
     w.rope = () => { if (loose) { const a = wide * (1 - loose), l = long + (my - .75 - long) * loose; end.x = mx - sx * Math.sin(a) * l; end.y = my - Math.cos(a) * l; end.z = mz - cz * Math.sin(a) * l; cords.lay(0, top, end, .03); cords.hide(3); return; }
       const h = held(w, 'L'); cords.lay(0, top, h, .03); end.x = h.x - sx * .5; end.y = levelAt(x) + .03; end.z = h.z - cz * .5; cords.lay(3, h, end, .03); };
     w.put = now => { w.a.seat(null); if (stood) { w.run = free; loose = now ? 1 : 0; long = my; if (now) { w.deck.lean = 0; w.deck.yaw = SEES; free.reset(2); } else free.reset(0); } else { w.run = holds; loose = 0; w.deck.lean = -.3; w.deck.x = x; w.deck.z = z; w.deck.yaw = yaw; holds.reset(0); } }; }
   /* carrier: he takes a stone onto his back from the edge of the ledge and lays it down on the end of the heap, both times where one like it lies already: so nobody sees it come or go.
      When the bridge stands he carries that one there, goes over it and up the stairs, and sits */
-  { const A = [AT.ledge[0], AT.ledge[1] - EDGE - BACK], B = [AT.off[0], AT.off[1] + EDGE + BACK], w = worker('carrier', ...A, N), [qx, qz] = AT.seat, mine = thing([block(...LOAD, '#f6e6da')], 0, 0, 0, 0, w.m.joints.chest, false);
+  { const A = [AT.ledge[0], AT.ledge[1] - EDGE - BACK], B = [AT.off[0], AT.off[1] + EDGE + BACK], w = worker('carrier', ...A, N), mine = thing([block(...LOAD, '#f6e6da')], 0, 0, 0, 0, w.m.joints.chest, false);
     mine.position.set(...ONBACK); mine.visible = false; const has = on => { if (mine.visible !== on) { mine.visible = on; heard('thud', w.deck); } }, lug = to => ({ to: () => to, v: () => .46, pose: 'lug' }), then = { end() { if (stood) { w.run = goes; goes.reset(0); } } };
     const carries = rounds(w, [{ t: 2.8, pose: 'heave', yaw: N, run(k) { w.job.k = clamp(k * 1.8 - .8); if (k > .44) has(true); } }, lug([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]), { t: 4.4, rest: true, pose: 'burden' }, lug(B),
       { t: 2.6, pose: 'heave', yaw: 0, run(k) { w.job.k = clamp(1 - k * 1.8); if (k > .56) has(false); }, ...then }, { t: 3.4, rest: true, pose: 'pant', ...then }, { to: () => A, v: () => w.job.pace, pose: 'walk', ...then }]);
-    const goes = rounds(w, [...AT.up.map(p => ({ to: () => p, v: () => w.job.pace * 1.15, pose: 'walk' })), { until: () => false, pose: 'sit', yaw: E, rest: true, begin() { w.a.seat(.46); w.deck.x = qx; w.deck.z = qz; } }]); w.firm = ['heave', 'lug', 'burden', 'sit'];
-    w.put = now => { if (stood && !now) return; w.a.seat(null); mine.visible = false; if (stood) { w.run = goes; w.deck.yaw = E; goes.reset(AT.up.length); w.deck.y = levelAt(qx, qz); } else { w.run = carries; [w.deck.x, w.deck.z] = A; w.deck.y = 0; w.deck.yaw = N; carries.reset(0); } }; }
+    const goes = rounds(w, [...AT.up.map(p => ({ to: () => p, v: () => w.job.pace * 1.15, pose: 'walk' })), { until: () => false, pose: 'sit', yaw: E, rest: true, begin() { sits(w, AT.seat, E, .23); } }]); w.firm = ['heave', 'lug', 'burden', 'sit'];
+    w.put = now => { if (stood && !now) return; w.a.seat(null); mine.visible = false; if (stood) { w.run = goes; w.deck.yaw = E; goes.reset(AT.up.length); w.deck.y = levelAt(...AT.seat); } else { w.run = carries; [w.deck.x, w.deck.z] = A; w.deck.y = 0; w.deck.yaw = N; carries.reset(0); } }; }
   /* donkey: it goes round its way, he is LEAD ahead of it with the rope in his hand. way: the points of a closed way, s: metres along it. Before the bridge it stops when it wants */
   const beast = donkey(), LEAD = 1.55;
   { scene.add(beast.root); const w = worker('donkey', AT.loop[0][0], AT.loop[0][1] - LEAD, N), place = lump(.4, 1.1), D = { x: 0, y: 0, z: 0, yaw: 0 }; folk.donkey = D;
