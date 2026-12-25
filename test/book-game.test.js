@@ -36,11 +36,11 @@ test('every station leads to a chapter that the book has or is going to have', (
 
 test('whoever has the bag has the book, and nobody else', () => {
   campus.yard = {}; assert.deepEqual([hasTheBook(), mine()], [false, null]);
-  const game = { mode: 'play', ui: { saying: false, asking: false }, pause() { throw Error('nothing opens'); } };
+  const game = { mode: 'play', ui: { saying: false, asking: false }, read() { throw Error('nothing opens'); }, pause() { throw Error('the menu comes'); } };
   assert.equal(openAt(game), false); assert.equal(tellPage(game, 'coast/gate'), undefined);
   save.course('k25').at = 'k25/coast'; assert.equal(hasTheBook(), true, 'also in a save of the days when one could walk past grandma'); save.course('k25').at = null; assert.equal(hasTheBook(), false);
   campus.yard = { pack: true }; assert.equal(hasTheBook(), true);
-  /* Between two places and before the game has begun it stays shut. While somebody speaks or a scene plays it opens as the pause does: game.pause() decides. */
+  /* Between two places and before the game has begun it stays shut. While somebody speaks or a scene plays it opens too: game.read() holds the game still, and the menu never comes for it (game.pause()). */
   for (const o of [{ mode: 'title' }, { mode: 'travel' }]) assert.equal(openAt({ ...game, ...o }), false, JSON.stringify(o));
   for (const o of [{ ui: { saying: true } }, { ui: { asking: true } }, { mode: 'scene' }]) assert.throws(() => openAt({ ...game, name: 'yard', ...o }), /nothing opens/, JSON.stringify(o));
   campus.yard = {};

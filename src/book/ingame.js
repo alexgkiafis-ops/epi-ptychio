@@ -3,8 +3,10 @@
 
      hasTheBook()            has he got it?
      openAt(game, station)   he takes it out, open at the page of that station (stations.js). Without one: at the chapter for what he has before him, the first time he opens it
-                             there, and after that at the very page where he was reading. The game stands still behind it, its last picture stays in sight round the book, and
-                             Esc, B, «Κλείσε» or the back button of a phone goes straight back to where he stood: into the game, the menu or the notebook.
+                             there, and after that at the very page where he was reading. The game stands still, and no menu comes. Where he can he sits down with it, and
+                             the pages are seen out of his own eyes, in his lap (lap.js): any key or press on the way there is at the pages at once. Where he cannot,
+                             he reads as he is, and the pages come over the last picture. Esc, B, «Κλείσε» or the back button of a phone goes straight back to where he
+                             stood: into the game, the menu or the notebook.
                              → false if it stays shut: he has none, or he is between two places. B is this, everywhere (src/main.js), and so are B on a slip and the little book
                              beside the button for the pause (src/ui/ui.js)
      tellPage(game, station) a small slip «Στο βιβλίο: …». It waits until nobody speaks, and goes by itself after nine seconds. Whoever begins to speak sends it
@@ -65,22 +67,32 @@ export function mine() {
 }
 
 /* ---------- Open and shut ---------- */
-/** Out of the bag, over whatever is there (src/ui/folio.js holds the rest still). The game is not drawn while he reads: its last picture stays. */
+/* All that lap.js is told of the pages: where the paper lies on the screen, once it is there, and (comes) that this is the moment to be seen. Whatever stands in the place of these
+   pages one day gives the same two. Until then #ui[data-lap=comes] keeps them out of sight, though they are laid out where they will be (folio.css). */
+const paper = () => {
+  const f = ui().querySelector('.folio.on'), r = f?.querySelector('.folio-block')?.getBoundingClientRect();
+  return r?.width ? { left: r.left, top: r.top, width: r.width, height: r.height, span: f.dataset.pages === '1' ? 1 : 2 } : null;
+};
+/** Out of the bag, over whatever is there (src/ui/folio.js holds the rest still). The game is not drawn while he reads: its last picture stays.
+    sit(o) → { sits, skip(), up() } of game.read(): where he walks about. Without it the book lies over the menu or the notebook. */
 let lies = null, whole = null;   /* lies: the time he holds it now, from the press that took it out, or null. whole: the game, once attach() knows it */
-function lay(at, { sound, shut, left = '' }) {
+function lay(at, { sound, shut, left = '', sit = null }) {
   if (lies) { if (opened()) open(at); return; }
-  const mine = lies = {}, held = whole?.held;
-  offer?.(); if (whole) whole.held = true;
-  const there = () => { removeEventListener('keydown', wait, true); ui().removeAttribute('data-tome-comes'); };
+  const mine = {}, held = whole?.held, there = () => { removeEventListener('keydown', wait, true); removeEventListener('pointerdown', press, true); ui().removeAttribute('data-tome-comes'); };
+  const sat = sit?.({ pages: paper, show() { if (lies === mine) { ui().dataset.lap = 'open'; there(); } } }), lap = !!sat?.sits;
+  lies = mine; offer?.(); if (whole && !sat) whole.held = true;
   const back = () => {
     if (lies !== mine) return;
-    lies = null; there(); if (whole) whole.held = held;
-    shut(); tell();
+    lies = null; there(); if (whole && !sat) whole.held = held;
+    (sat?.up() ?? Promise.resolve()).then(() => { if (!lies) ui().removeAttribute('data-lap'); shut(); tell(); });
   };
-  /* The first time it may be on its way for a moment: the little red book is lit meanwhile (bookcard.css). Until it is there no key does anything behind it, and Esc calls it off. */
-  const wait = e => { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); if (opened()) close(); else back(); } };
+  /* Until the pages are there no key does anything behind them. On his way down any key or press is at the pages at once, and Esc calls it off. The first time the book may be on its
+     way for a moment: the little red book is lit meanwhile (bookcard.css). */
+  const wait = e => { e.stopImmediatePropagation(); if (e.key === 'Escape') { e.preventDefault(); if (opened()) close(); else back(); } else if (!e.repeat) sat?.skip(); };
+  const press = e => { e.stopPropagation(); sat?.skip(); };
   addEventListener('keydown', wait, true); ui().setAttribute('data-tome-comes', '');
-  open(at, { sound, shut: back, left }).then(there, e => { console.error(e); back(); });
+  if (lap) { addEventListener('pointerdown', press, true); ui().dataset.lap = 'comes'; }
+  open(at, { sound, shut: back, left }).then(() => { if (!lap) there(); else ui().removeAttribute('data-tome-comes'); }, e => { console.error(e); back(); });
 }
 export const fromMenu = sound => lay('', { sound, shut: () => sound('back') });
 
@@ -90,11 +102,11 @@ export function openAt(game, station = '') {
   if (!hasTheBook()) return false;
   if (game.ui.listening) game.ui.unsaid();   /* the page of what was said is put away first, and it may lie over the game or the menu */
   const sound = n => game.sound(n);
-  if (game.mode === 'menu') { lay(page(station), { sound, shut: () => sound('back') }); return true; }
+  if (game.mode === 'menu' || lies) { lay(page(station), { sound, shut: () => sound('back') }); return true; }
   if (game.mode !== 'play' && game.mode !== 'scene') return false;
   const here = station || around(game.name, game.place?.probe?.area), at = station || here !== keep.from() ? page(here) : '', was = keep.at();
   if (here) keep.come(here);
-  game.pause(); lay(at, { sound, shut: () => game.resume(), left: at && was.split('#')[0] !== at.split('#')[0] ? was : '' });
+  lay(at, { sound, sit: o => game.read(o), shut: () => game.resume(), left: at && was.split('#')[0] !== at.split('#')[0] ? was : '' });
   return true;
 }
 

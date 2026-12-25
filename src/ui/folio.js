@@ -1,4 +1,5 @@
-/* The open book that the pigeon holds: it comes up from below, lies over the world, which stays in sight round it, and goes down again. Two pages side by side where there
+/* The open book that the pigeon holds: it comes up from below, lies over the world, which stays in sight round it, and goes down again. Where he sits down with it and
+   sees it in his own lap (src/book/lap.js, #ui[data-lap] in folio.css) it does not come from anywhere: it is on the blank book at once, and goes as fast. Two pages side by side where there
    is room, one where there is not. What is in it is one long text that flows from page to page by itself (CSS columns), so nothing in here knows what a chapter is: the book
    of the course (src/book/index.js) and grandma's manuals (reader.js) both lie in it. Look: folio.css. Only one can be open.
 
@@ -29,42 +30,6 @@
    The back button of a phone puts it away as well: its step in the history stays for the next time, because taking it back would be one more step back. */
 import './folio.css';
 import { detail } from '../engine/pace.js';
-import { pixels } from './keys.js';
-
-/* The tip of a wing, as he sees it himself: five flight feathers in the greys of the pigeon (src/player/pigeon.js), dark at their ends, and the small feathers over their roots.
-   It comes in from the lower corner of the screen, and the corner of the book is at 20, 12 of it. */
-const WING = pixels([
-  '..........kkkk......................................',
-  '.........kbbbbk.......kkk...........................',
-  '........kbbbbbk......kbbbk..........................',
-  '........kbbbbbk.....kbbbbk......k...................',
-  '.......kdddbbbk....kbbbbbbk...kkbk..................',
-  '.......kldddddk...kddbbbbk..kkbbbbk.................',
-  '.......klmdmdk...kldddbbbk.kbbbbbbk.................',
-  '......kllddmmk..kllmdddbk.kdbbbbbbk....kkk..........',
-  '......klmdmmk...kllddddk.kdddbbbbbk.kkkbbbk.........',
-  '......klmdmmk..kllmdmmmkklldddbbbk.kbbbbbbk.........',
-  '.....klldmmmk.kllmdmmmkkllmddddbk.kdbbbbbbk.........',
-  '.....klmdmmk.kllmdmmmkkllmddmddkkkddbbbbbbk.........',
-  '.....klmdmmk.klmddmmkkllmdmmmmkklldddbbbbk..kkkk....',
-  '....klldmmk.kllmdmmmkllmdmmmmkkllmddddbbkkkkbbbbk...',
-  '....klmdmmkkllmdmmmkllmdmmmmklllmdddddkkkbbbbbbbk...',
-  '....klddmk.klmdmmmkllmdmmmkkllmddmmmdkkdddbbbbbbk...',
-  '...klldmmkklmdmmmkllmdmmmklllmddmmmkklldddbbbbbk....',
-  '...klmdmmkllddmmkllmdmmmkllmddmmmmklllmmdddbbbk.....',
-  '..kkldmmkklmdmmkllddmmmkllmddmmmkkllmmdddddbkk......',
-  'kkwwkkmmklmdmmkllddmmmkllmdmmmmkllmmddmmmddk........',
-  'kwwwwwkklldmmmklddmmmklmddmmmkkllmddmmmmmkk.........',
-  'kwwwwkwwkkdmmkmddmmkklmdmmmmkllmddmmmmkkk...........',
-  'kwwwkwwwwwkmkmddmmklmddmmmkklmddmmmmkk..............',
-  'wkkwkwwwwkkkkdmmmklmdmmmmklmddmmmmkk................',
-  'wwwkkwwwkwwwwkmmklddmmmkkmddmmmmkk..................',
-  'wwkkwkkkwwwwkkkkmddmmkkmddmmmmkk....................',
-  'wkwwwwwkkwwkwwwwkkmmkmddmmmmkk......................',
-  'wkwwwwkkwkkkwwwkkwkkddmmmmkk........................',
-  'kkwwwkwwwwwkwwkwwwwwkmmkkk..........................',
-  'lkkwwkwwwwwwkwkwwwwwwkk.............................',
-], { k: '#1c1208', w: '#ccd6de', l: '#abb8c9', m: '#8f9db4', d: '#58657d', b: '#3f4a60' });
 
 const SETTLES = 3000, FEW = 9;   /* ms in which what he pressed, or where he was sent, stays in sight while the text round it still changes. Pictures that a leaf needs on its way over to look like one: 26 a second */
 const PRESSED = 'button, a, input, textarea, select, label, summary, [role=button], [tabindex="0"], svg .can';
@@ -91,7 +56,7 @@ export function openFolio({ kind = 'reader', label = '', tabs = [], theme = '', 
           <i class="folio-fold"></i><button class="folio-ribbon" type="button" tabindex="-1"><span></span></button><i class="folio-leaf"></i>
           <p class="folio-wait" role="status" hidden></p>
         </div><i class="folio-stack r"></i></div>
-      <i class="folio-wing l">${WING}</i><i class="folio-wing r">${WING}</i></div>`;
+      </div>`;
   const $ = q => box.querySelector(q), flow = $('.folio-flow'), sheet = $('.folio-sheet'), leaves = $('.folio-leaves'), ribbon = $('.folio-ribbon');
   if (kind === 'vivlio') leaves.classList.add('vivlio-in');   /* the rules of the game end here (src/book/fence.js) */
   let spread = 0, cols = 1, span = 1, gone = false, moving = null, mark = null, held = null, sent = null, queued = false, ends = [false, false];

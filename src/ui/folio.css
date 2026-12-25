@@ -1,5 +1,5 @@
-/* The open book in the pigeon's wings (folio.js): a red cover that sticks out behind the pages, the paper of the exam sheets (exam.css), the leaves that are read and
-   the leaves that are still to come at its two sides, the fold, a ribbon, tabs, and the tips of two wings at its lower corners. The world stays in sight all round it, a
+/* The open book of the pigeon (folio.js): a red cover that sticks out behind the pages, the paper of the exam sheets (exam.css), the leaves that are read and
+   the leaves that are still to come at its two sides, the fold, a ribbon and tabs. The world stays in sight all round it, a
    little darker towards the edges. Wide: two pages side by side. Narrow, or low: one. Whoever lies in it brings the look of its own text (reader.css, src/book/book.css).
 
    Every selector here has .folio in it, or is about the picture of a turning leaf: that is how the fence of the course book (src/book/fence.js) knows them, and leaves
@@ -115,10 +115,14 @@
 .folio-side{position:absolute;top:0;bottom:0;width:calc((100% - var(--f-w))/2);cursor:w-resize}
 .folio-side.l{left:0}.folio-side.r{right:0;cursor:e-resize}
 
-/* ---------- The tips of his wings: they hold it at its lower corners ---------- */
-.folio-wing{--f-wing:12.5rem;position:absolute;bottom:calc(var(--f-wing)*-.3462);left:calc(var(--f-wing)*-.3846);width:var(--f-wing);pointer-events:none;view-transition-name:folio-wing-l}
-.folio-wing.r{left:auto;right:calc(var(--f-wing)*-.3846);transform:scaleX(-1);view-transition-name:folio-wing-r}
-.folio-wing .pic{display:block;width:100%;height:auto}
+/* ---------- In his lap (src/book/lap.js): he has sat down with the book, and this is its paper as he sees it himself. It is laid out where it will be from the first moment, but it
+   is not seen (comes) until the blank book of the game lies exactly under it (open). Then it is there at once, and it goes as fast: nothing slides ---------- */
+#ui[data-lap]>:not(.folio){opacity:0!important;transition:opacity .12s}
+#ui[data-lap] .folio-book{transform:none;transition:none}
+#ui[data-lap=comes] .folio{opacity:0;pointer-events:none}
+#ui[data-lap=open] .folio{animation:folio-lap .14s linear both}
+#ui[data-lap] .folio:not(.on){opacity:0;animation:none;transition:opacity .1s}
+@keyframes folio-lap{from{opacity:0}to{opacity:1}}
 
 /* ---------- While it comes ---------- */
 .folio-wait{position:absolute;left:50%;top:38%;z-index:2;margin:0;padding:.4rem 1.1rem .5rem;background:var(--f-slip);border:2px solid var(--f-ink);box-shadow:.2rem .2rem 0 rgba(20,12,6,.35);color:var(--f-text);font-size:1.1rem;font-weight:600;white-space:nowrap;transform:translateX(-50%)}
@@ -129,10 +133,9 @@
 html[data-leaf]{view-transition-name:none}
 /* A press while the leaf is in the air goes through to the book: whoever turns fast loses no press. */
 html[data-leaf]::view-transition{pointer-events:none}
-::view-transition-group(folio-pages),::view-transition-group(folio-leaf),::view-transition-group(folio-wing-l),::view-transition-group(folio-wing-r){animation:none}
+::view-transition-group(folio-pages),::view-transition-group(folio-leaf){animation:none}
 ::view-transition-old(folio-pages),::view-transition-new(folio-pages){animation:none;mix-blend-mode:normal;opacity:1}
-::view-transition-old(folio-wing-l),::view-transition-old(folio-wing-r),::view-transition-old(folio-leaf){display:none}
-::view-transition-new(folio-wing-l),::view-transition-new(folio-wing-r){animation:none;mix-blend-mode:normal;opacity:1}
+::view-transition-old(folio-leaf){display:none}
 ::view-transition-new(folio-leaf){display:none}
 html[data-leaf=next]::view-transition-old(folio-pages){z-index:1;animation:folio-off var(--leaf,.34s) var(--leaf-ease) both}
 html[data-leaf=back]::view-transition-new(folio-pages){z-index:1;animation:folio-on var(--leaf,.34s) var(--leaf-ease) both}
@@ -154,7 +157,6 @@ html[data-leaf=back][data-leaf-pages="1"]::view-transition-image-pair(folio-leaf
 /* ---------- One page: a narrow window, a phone held upright ---------- */
 .folio[data-pages="1"]{--f-w:min(100% - .7rem,35rem);--f-top:calc(11% + var(--f-tabs));--f-bottom:1.5rem;--f-out:.32rem;--f-stack:.9rem;--f-po:1.05rem;--f-pi:1.05rem;--f-gap:3rem;--f-head:2.2rem;--f-foot:2.6rem}
 .folio[data-pages="1"] .folio-tabs{left:var(--f-out);right:var(--f-out);gap:2px}
-.folio[data-pages="1"] .folio-wing{--f-wing:9.6rem}
 /* On one page the tabs have their short names: there is no room for the long ones. */
 .folio[data-pages="1"] .folio-tabs .long{display:none}.folio[data-pages="1"] .folio-tabs .short{display:inline}
 #ui .folio[data-pages="1"] .folio-tabs button{padding-inline:.42rem;height:calc(var(--f-tabs) + .35rem);font-size:1.3rem}
@@ -170,7 +172,6 @@ html[data-leaf=back][data-leaf-pages="1"]::view-transition-image-pair(folio-leaf
   #ui .folio[data-pages="1"] .folio-tabs button.tool{box-shadow:none}
   .folio-tabs .gap{display:none}
   #ui .folio-out{top:auto;bottom:max(.5rem,env(safe-area-inset-bottom));right:auto;left:max(.5rem,env(safe-area-inset-left))}
-  .folio[data-pages="1"] .folio-wing{--f-wing:8.6rem}
   /* The end of the ribbon has no room below the book: it lies on the foot of the page, left of its number. */
   #ui .folio[data-pages="1"] .folio-ribbon.away{left:21%;bottom:-.45rem;height:2rem}
   #ui .folio[data-pages="1"] .folio-ribbon.away>span{max-width:10.5rem}
