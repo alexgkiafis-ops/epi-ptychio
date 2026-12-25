@@ -13,7 +13,7 @@
      g.hero  g.place  g.probe  g.mem  g.game  g.time
      g.leave()  g.back({ from, how })      out of it, as to the class, and in again. g.back({ mem, bag, met }): in again as somebody else, who remembers that. It is three times
                              as quick as another enter(), but whoever has gone for good from this place (a rescued one) is not there any more
-     g.sheet                 the exam sheet that lies there (ui/exam.js is a stand-in here), or null. g.sheet.done()   it has been written
+     g.sheet                 the exam sheet that lies there (ui/exam.js is a stand-in here), or null. g.sheet.done()   it has been written   g.sheet.leave()   put away
    Chance is the same in every run. */
 import { registerHooks } from 'node:module';
 import { PerspectiveCamera, Group, Scene } from 'three';
@@ -103,7 +103,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     frame(f, secs = .8) { fixed = f?.from ? f : null; reframe(cam, fixed ? null : f); lens.go(secs); }, scene: (id, script, o) => stage.play(`${name}/${id}`, script, o),
     actor(o) { const a = createActor({ scene, world, lightAt: () => 1, ...o }), { remove } = a; a.remove = () => { actors.splice(actors.indexOf(a), 1); remove.call(a); }; actors.push(a); return a; }
   };
-  globalThis.examSheet = () => { let written = false; const s = { goal: 'Διάβασε το χαρτί', done() { written = true; }, remove() { if (paper === s) paper = null; }, async write(scene) { while (!written) await scene.wait(.05); return {}; } }; return paper = s; };
+  globalThis.examSheet = () => { let written = false, left = false; const s = { goal: 'Διάβασε το χαρτί', done() { written = true; }, leave() { left = true; }, remove() { if (paper === s) paper = null; }, async write(scene) { while (!written && !left) await scene.wait(.05); return written ? {} : null; } }; return paper = s; };
 
   built = await place.createPlace(game);
   built.spots ??= []; built.scene.add(scene); built.world.solids.push(...early); built.world.grid = null;

@@ -131,7 +131,8 @@ test('whoever goes away and comes back, in whatever phase, finds everybody where
 test('he may stand on the bridge or at the very edge of the water when he has written the sheet: both come to him, and nobody walks into the sea', async () => {
   for (const [x, z] of [[6.9, -50], [4.4, -49], [-11, -38], [-11, -24]]) {
     const g = await enter(coast, { mem: copy(M.down) }), { granny } = g.probe, P = g.probe.P, low = { granny: 9, fani: 9 }; await arrives(g); g.stand(P.tollPay.x, P.tollPay.z); g.face(P.tollSeat); await g.run(.1); assert.equal(g.offered(), 'fani'); await g.act(); await g.read(); assert.ok(await g.until(() => g.sheet, 6));
-    g.stand(x, z); await g.run(.4); g.watch = () => { for (const id of ['granny', 'fani']) if (g.probe[id]) low[id] = Math.min(low[id], g.probe[id].y); }; g.sheet.done(); await g.run(6); await g.read(); await g.run(5); await g.read(); await g.run(3);
+    const sheet = g.sheet; sheet.done(); g.stand(x, z); g.watch = () => {   /* it is written, and as it folds he is off already. With the sheet open he does not get so far: test/sheet.test.js */
+      for (const id of ['granny', 'fani']) if (g.probe[id]) low[id] = Math.min(low[id], g.probe[id].y); }; await g.run(6); await g.read(); await g.run(5); await g.read(); await g.run(3);
     assert.ok(low.granny > .9 && low.fani > .9, `${x}, ${z}: ${JSON.stringify(low)}`); assert.ok(g.said.some(([who, l]) => who === 'Γιαγιά' && /ξυπνήσεις/.test(l)), JSON.stringify(g.said.slice(-3))); assert.ok(Math.hypot(granny.x - g.hero.x, granny.z - g.hero.z) < 6, `grandma speaks from ${granny.x.toFixed(1)}, ${granny.z.toFixed(1)}`);
   }
 });

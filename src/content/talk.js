@@ -84,7 +84,7 @@ export const GRANNY = {
     bag: { want: 'Ξέχασες την τσάντα σου και σου την έφερε.', why: 'Έχει μέσα κέρματα που θα σου χρειαστούν.' },
     door: { want: 'Το μάθημα έχει αρχίσει.', why: 'Την Κ25 τη χρωστάς ακόμα.' },
     again: { want: 'Στο χωριό πας όταν σε παίρνει ο ύπνος.', why: 'Συνεχίζεις από εκεί που είχες μείνει.' },
-    awake: { want: 'Στην τάξη ξύπνησαν ο Αργύρης και η Φανή.', why: 'Ο δρόμος μετά τη γέφυρα δεν είναι έτοιμος ακόμα.' }
+    awake: { want: 'Στην τάξη ξύπνησαν ο Αργύρης και η Φανή.', why: 'Ονειρεύτηκαν το ίδιο μέρος με εσένα.' }
   },
   /* He has been there and is awake again, for the first time. told: she had said here that she would wait on the hill. new: he had walked past her. */
   woke: {

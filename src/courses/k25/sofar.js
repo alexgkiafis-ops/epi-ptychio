@@ -2,14 +2,14 @@
    lighthouse shine has nothing more to do over there. He wakes up, speaks with those who woke up with him, and from then on the class, the yard and the village say the same.
    None of them sends him to another, but he may sleep and wake up as often as he likes. When the next region opens this goes, or asks for more.
    Word for word as docs/script.md has it («Το τέλος, για την ώρα»).
-     SOFAR            goal, want, why: the goal line. granny: what she says then, in the yard and in the village
+     SOFAR            goal, want, why (none): the goal line. granny: what she says then, in the yard and in the village
      through(course)  he has walked as far as the road goes      ended(course)  and has spoken with everybody who is awake (`met` in the memory of the class)
                       course: save.course('k25') */
 import { resumeAt } from '../../game/places.js';
 import { SAVED } from './class/seats.js';
 
 export const SOFAR = {
-  goal: 'Αυτά ήταν για την ώρα', want: 'Ο δρόμος μετά τη γέφυρα δεν είναι έτοιμος ακόμα.', why: 'Η πρόοδός σου έχει σωθεί και συνεχίζεις όταν ανοίξει.',
+  goal: 'Αυτά ήταν για την ώρα', want: 'Ο δρόμος μετά τη γέφυρα δεν είναι έτοιμος. Η πρόοδός σου έχει σωθεί.', why: null,   /* nothing is to be done, so there is no reason for it either */
   granny: 'Ο δρόμος μετά τη γέφυρα δεν άνοιξε ακόμα. Θα σου πω εγώ.'
 };
 export function through({ at, places, awards }) {

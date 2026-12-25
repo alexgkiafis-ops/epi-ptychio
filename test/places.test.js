@@ -218,7 +218,13 @@ test('a question of a past exam that has been written counts there, and only the
   await p.study('k25'); p.award('k25', 'june-1a'); assert.deepEqual([share(), p.model('k25').grade], [[['2026-06', .15]], 0]);
   for (const s of skills.SKILLS) p.won('k25', [s.id], { hard: 1, quiet: true });
   const m = p.model('k25'); near(m.exams[0].share, .15 + .85 / 3, .001); near(m.exams[1].share, 1 / 3, .001); near(m.bar, (1 + 1 / 3) / 25, .001); near(m.grade, 10 / 3, .01);
-  assert.deepEqual(m.paper, { name: 'Ιούνιος 2026', points: .15 }, 'the exam he is filling in');
+  assert.deepEqual([m.paper.name, m.paper.points], ['Ιούνιος 2026', .15], 'the exam he is filling in'); near(m.paper.today, m.exams[0].share); assert.ok(m.paper.today >= m.paper.points, 'today he would not get less than what he has written');
+  /* nobody is promised an award that no open place gives: only what can be won today is listed, and what he has */
+  for (const [id, c] of Object.entries(COURSES)) {
+    const files = Object.entries(PLACES).filter(([, q]) => q.course === id).map(([name]) => name === id ? `courses/${id}/class/index.js` : `courses/${name}/index.js`), given = new Set(files.flatMap(f => [...readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8').matchAll(/game\.award\('([^']+)'/g)].map(a => a[1])));
+    assert.deepEqual([...c.now].sort(), Object.keys(c.awards).filter(a => given.has(a)).sort(), `${id}: now`);
+  }
+  assert.deepEqual(p.model('k25').awards.map(a => a.id), ['june-1a']); p.award('k25', 'fewest'); assert.deepEqual(p.model('k25').awards.map(a => a.id), ['june-1a', 'fewest'], 'what he has stays, wherever it came from');
   for (const c of Object.values(COURSES)) for (const step of c.way ?? []) assert.ok(Object.hasOwn(c.awards, step), `${step} is a step of the way and no award`);
 });
 

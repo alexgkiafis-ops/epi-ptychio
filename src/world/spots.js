@@ -2,7 +2,7 @@
    when you come near and takes you in. What the yard looks like is in yard.js, and what is said there in src/content/talk.js.
    nearest() and within() serve every place: which spot is the player at, and has he walked out? */
 import { UPPER, back } from '../courses/k25/hall/ways.js';
-import { hasBag, takeBag, wear } from '../content/bag.js';
+import { hasBag, takeBag } from '../content/bag.js';
 import { BARRIERS, COURSES, GRANNY, THINGS, WORDS } from '../content/talk.js';
 import { SOFAR, ended, through } from '../courses/k25/sofar.js';
 import { save } from '../game/save.js';
@@ -104,7 +104,7 @@ function grannyOf(game, granny, needles = null) {
   }
   return {
     get asks() { return asks; },
-    start() { granny.here(true); granny.has(!hasBag()); granny.offer(offers()); wear(game); needles?.stripes(done()); needles?.away(answered()); if (holds()) needles?.offer(true); busy = false; },
+    start() { granny.here(true); granny.has(!hasBag()); granny.offer(offers()); needles?.stripes(done()); needles?.away(answered()); if (holds()) needles?.offer(true); busy = false; },
     update(dt, time) {
       needles?.update(dt, time);
       if (game.ui.saying) spoken = game.time;

@@ -31,8 +31,13 @@ export const TASK = {
   sheet: { want: 'Να γράψεις τα διόδια όπως τα θέλει η εξέταση.', why: 'Είναι αληθινό θέμα και πιάνει 15 μονάδες.' },
   /* a save of an older version, where the tolls came first: the bridge is down, and the boats are still out */
   late: { want: 'Ο φάρος πρέπει να φέγγει δυνατά για να γυρίσουν οι βάρκες.', why: 'Οι βάρκες περιμένουν ακόμα έξω.' },
-  end: { want: 'Ο δρόμος μετά τη γέφυρα δεν είναι έτοιμος ακόμα.', why: 'Στην τάξη ξύπνησαν ο Αργύρης και η Φανή.' }
+  /* all is done but for the lesson of the little gate, which he has walked past */
+  left: { want: 'Εκεί έμεινε ένα σχέδιο που δεν είδες: τι είναι λέξη και τι γλώσσα.', why: 'Τα ζητάει η εξέταση.' },
+  end: { want: 'Ο δρόμος μετά τη γέφυρα δεν είναι έτοιμος ακόμα.', why: 'Ο Αργύρης και η Φανή ξύπνησαν στην τάξη. Δες τι έχουν να σου πουν.' }
 };
+/** What is said otherwise at the little gate once the lighthouse shines: there it is no longer the way to anything. */
+const WORDS = 'Στην εξέταση σου δίνουν τέτοια σχέδια και ρωτάνε για λέξεις.';
+export const LATE = { gate: { why: WORDS }, back: { why: WORDS }, try: { why: WORDS } };
 
 /* ---------- The hill ---------- */
 /* told: she said in the yard that she would be there. new: she did not. Then tower: what the tower is, wherever she says it, on the hill or to whoever ran past
@@ -79,6 +84,7 @@ export const HANDS = {
   stop: 'Στάσου λίγο πριν περάσεις. Κοίτα κάτω.', shut: 'Θέλει κέρμα. Έχεις στην τσάντα σου.',
   mind: ['Είναι το σχέδιο για το πορτάκι.', 'Αν μάθεις να το διαβάζεις, θα φτιάξεις και τον φάρο.', 'Έχει δύο κύκλους, γιατί είναι ή κλειδωμένο ή ξεκλείδωτο.', 'Το φανάρι δείχνει πώς είναι τώρα.'],
   rails: { 'locked b': 'Έριξες κέρμα και το φανάρι πήγε στο «Ξεκλείδωτο».', 'open a': 'Πέρασες και το φανάρι γύρισε στο «Κλειδωμένο».', 'locked a': 'Έσπρωξες χωρίς κέρμα. Το φανάρι έμεινε στο «Κλειδωμένο».', 'open b': 'Ήταν ήδη ξεκλείδωτο. Με δεύτερο κέρμα έμεινε ίδιο.' },
+  late: 'Τον φάρο τον έφτιαξες. Εδώ θα δεις και τις λέξεις.',   /* in place of the second of mind, when he comes back to it later */
   /* after the last of the four. With the third line the plates turn over */
   all: ['Κάθε βέλος δείχνει πού πάει το φανάρι όταν κάνεις κάτι.', 'Μια τέτοια μηχανή λέγεται αυτόματο.', 'Στην εξέταση τα βέλη έχουν γράμματα. Εδώ a είναι το σπρώξιμο, b το κέρμα.']
 };
@@ -96,6 +102,7 @@ export const WALK = {
 /** What the exam calls all this. Then where they go now. */
 export const LANGUAGE = ['Όλες μαζί οι λέξεις που παίρνουν ΝΑΙ είναι η γλώσσα του αυτόματου.', 'Εδώ είναι όσες τελειώνουν σε b.', 'Στην εξέταση ο κύκλος λέγεται κατάσταση.', 'Αυτή με το > είναι η αρχική. Οι διπλές είναι οι τελικές.'];
 export const ONWARD = ['Το πορτάκι έχει όλα του τα βέλη, γι’ αυτό δεν ρωτάει τον πύργο.', 'Ωραία, τώρα ξέρεις. Πάμε στον φάρο, στην άκρη του μόλου.', 'Τον προσέχει ο Αργύρης. Θα τον βρεις στην πόρτα.'];
+export const KNOWS = ['Το πορτάκι έχει όλα του τα βέλη, γι’ αυτό δεν ρωτάει τον πύργο.', 'Ωραία, τώρα ξέρεις και τις λέξεις.'];   /* in place of ONWARD, when the lighthouse shines already */
 /** What does not fit the word he is walking: an arrow with another letter, an arrow of another circle, another circle without an arrow, letters where none are
     wanted. Then a word of his own that gets ΟΧΙ: what happened, the second time also what it takes, the third time together. */
 export const ASTRAY = {
@@ -172,10 +179,13 @@ export const TOLL = {
 /* ---------- The sheet ---------- */
 export const SHEET = {
   give: ['Πριν φύγεις, δες αυτό. Έπεσε στην εξέταση τον Ιούνιο.', 'Ζητάει ακριβώς αυτό που μόλις έφτιαξες.'],
+  /* he has put it away without writing it, and he asks for it again */
+  kept: 'Το κρατάω εγώ. Όποτε θες, ζήτα μου το.', back: 'Πάρ’ το πάλι. Ό,τι έγραψες είναι ακόμα εκεί.',
   thanks: 'Το έλυσες! Πιάνει δεκαπέντε μονάδες.',
   after: ['Εδώ είχες έτοιμους τους κύκλους. Στην εξέταση θα τους βρίσκεις εσύ.'],
   /* what comes now: the way of this version is over, or he came here first and the lighthouse still waits. over: he lit it last */
-  end: 'Αυτό θα το μάθουμε μετά. Για σήμερα φτάνει, ώρα να ξυπνήσεις.', light: 'Αυτό θα το μάθουμε μετά. Πάμε τώρα στον φάρο, οι βάρκες περιμένουν.', over: 'Για σήμερα φτάνει. Ώρα να ξυπνήσεις.'
+  end: 'Αυτό θα το μάθουμε μετά. Για σήμερα φτάνει, ώρα να ξυπνήσεις.', light: 'Αυτό θα το μάθουμε μετά. Πάμε τώρα στον φάρο, οι βάρκες περιμένουν.', over: 'Για σήμερα φτάνει. Ώρα να ξυπνήσεις.',
+  left: 'Αυτό θα το μάθουμε μετά. Έμεινε το σχέδιο στο πορτάκι του μόλου.'   /* in place of end */
 };
 
 /* ---------- Whoever talks to grandma again hears what is to be done now, once more and in other words ---------- */
@@ -188,7 +198,7 @@ export const IDLE = {
   empty: 'Στάσου στον κύκλο με το > και πάτα μόνο «Τέλος λέξης».', own: 'Σταμάτα στον διπλό κύκλο και πάτα «Τέλος λέξης».',
   /* ask: the first time he asks for help at the lighthouse. light: the second time */
   toLight: 'Ο φάρος είναι στην άκρη του μόλου. Μίλα στον Αργύρη, στην πόρτα.', ask: 'Φέγγει χαμηλά και τον δυναμώνεις. Πώς πρέπει να φέγγει μετά;', light: 'Πιάσε το βέλος a, δίπλα στον κύκλο «Χαμηλά», και βάλ’ το στον κύκλο «Δυνατά».', pull: 'Τράβα «δυνάμωσε», να δούμε αν δουλεύει.',
-  toTolls: 'Η Φανή είναι στα διόδια, δίπλα στη γέφυρα.', sheet: 'Πάρε το χαρτί από τη Φανή. Είναι θέμα της εξέτασης.', end: 'Για σήμερα φτάνει. Ώρα να ξυπνήσεις.',
+  toTolls: 'Η Φανή είναι στα διόδια, δίπλα στη γέφυρα.', sheet: 'Πάρε το χαρτί από τη Φανή. Είναι θέμα της εξέτασης.', end: 'Για σήμερα φτάνει. Ώρα να ξυπνήσεις.', left: 'Στο πορτάκι του μόλου έμεινε ένα σχέδιο. Αν θες, πάμε να το δούμε.',
   /* he is to try the tolls. go: he has paid, and the bar is up */
   tolls: { free: ['Πέρνα κάτω από την μπάρα χωρίς να πληρώσεις. Να δούμε αν χτυπάει.'], pay: ['Πλήρωσε στο σπιτάκι και μετά πέρνα.'], go: ['Πλήρωσες και η μπάρα είναι πάνω. Πέρνα.'] },
   /* once for each book of hers that he has found, before what is to be done now */

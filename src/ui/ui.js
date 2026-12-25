@@ -84,7 +84,7 @@
                         awards: [{ id, name, text, got: date | null }],
                         notes: [{ area, items: [{ id, name, simple, yes, no, formal, symbols: [[sign, words]], asked: ['2024-06 1α'], strength: 0…1, fresh }] }],
                         exams: [{ id: '2026-06', name: 'Ιούνιος 2026', share: 0…1 }],
-                        paper: { name: 'Ιούνιος 2026', points: 0…1 } or null: the exam he is filling in, and what he has written of it }
+                        paper: { name: 'Ιούνιος 2026', points: 0…1, today: 0…1 } or null: the exam he is filling in, what he has written of it, and what he would get today }
      on.where()       the name of the place the player is in, for the page of what was said
      on.said(yes)     the player asked for the page «Τι ειπώθηκε», or to close it. Answer with ui.said(…)
      on.book(tab)     the player pressed «Το σκονάκι» ('notes'), «Βιβλία» ('books') or «Πρόοδος» ('progress') in the menu, or asked to close it (null).

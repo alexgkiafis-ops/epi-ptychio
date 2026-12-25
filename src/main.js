@@ -35,6 +35,7 @@ import { CAMPUS, createProgress, slip } from './game/progress.js';
 import { save } from './game/save.js';
 import { createStage } from './game/stage.js';
 import { copy, download } from './game/transfer.js';
+import { wear } from './content/bag.js';
 import { createActor } from './people/actor.js';
 import { createHeading } from './engine/heading.js';
 import { footing, route } from './people/steer.js';
@@ -133,6 +134,7 @@ async function start() {
   function enter(room, at) {
     here = room; trip?.lost?.(); trip = null;
     pigeon.enter(room.place.scene); sight(room.place); stand(at);
+    wear(game);   /* his bag, wherever he begins: «Συνέχισε» goes straight into any place, and not through the yard, where it was handed to him */
     audio.place(room.place.sounds ?? null)?.catch?.(console.error);
   }
   const mood = () => audio.mood(here.place.mood ?? PLACES[here.name].mood);

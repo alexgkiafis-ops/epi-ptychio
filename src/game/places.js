@@ -15,6 +15,7 @@
      seats     how many can be rescued
      saved     id → { name, line }   who, and what he says in the notebook, in the order they sit
      awards    id → { name, text }   what for, in one sentence
+     now       the awards that can be won in what is open today. Only these are listed as still to be had, and all that he has: nobody is promised what no place gives yet
      way       awards that are steps of its story, whether their place is open already or not: with the seats they are the progress bar
      written   award → { exam, points, needs }   it stands for a question of a past exam that the player has written: how much of that exam it is,
                0 to 1, and the skills it needs, as in src/courses/<id>/skills/exams.js (the test compares them)
@@ -32,7 +33,7 @@ export const PLACES = {
 };
 
 export const COURSES = {
-  k25: { ...DOORS.k25, first: 'k25', land: 'Ναιόχι', asleep: () => import('../courses/k25/class/eyes.js'), seats: 12, saved: SAVED, awards: HONOURS, way: ['june-1a', 'sep19-1a', 'july-1a', 'sept-1b', 'sept-1b-no', 'june-2a', 'june-2b', 'june-3', 'sept21-3', 'sept24-3', 'sunset', 'passed'], written: { 'june-1a': { exam: '2026-06', points: .15, needs: ['for-every', 'regex-tiles', 'dfa-pattern', 'exam-regular-answer'] } } }
+  k25: { ...DOORS.k25, first: 'k25', land: 'Ναιόχι', asleep: () => import('../courses/k25/class/eyes.js'), seats: 12, saved: SAVED, awards: HONOURS, now: ['june-1a'], way: ['june-1a', 'sep19-1a', 'july-1a', 'sept-1b', 'sept-1b-no', 'june-2a', 'june-2b', 'june-3', 'sept21-3', 'sept24-3', 'sunset', 'passed'], written: { 'june-1a': { exam: '2026-06', points: .15, needs: ['for-every', 'regex-tiles', 'dfa-pattern', 'exam-regular-answer'] } } }
 };
 
 /** Where to go on in a course. at: the place the player was last in. It may be gone by now, or belong to a newer version of the game. */

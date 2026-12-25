@@ -7,7 +7,8 @@
        try { return await paper.write(s); } finally { paper.remove(); paper = null; }
      }, { free: true });
      paper.write(s)     all of moment 10: the sheet comes in and is read, piece by piece, asks for the start, the finals and where
-                        some arrows lead, is answered, and folds away. → { start, finals, arrows }: true where the first try was right
+                        some arrows lead, is answered, and folds away. → { start, finals, arrows }: true where the first try was right. null: he has put it away
+     paper.leave()      put it away now: he has walked off. What he has written stays in game.mem.papers, and the next sheet begins there
      paper.goal         what the goal line has to say at this moment (null: only before and after). Read it in update()
      paper.remove()     gives everything back: keys, pigeon, screen. After write() too
      floor              createFloor() of land/floor.js, the machine finished on it. Its arrows, its > and its double circles go away while the sheet asks for
@@ -16,7 +17,7 @@
                         Without a floor the pigeon stands still and keys choose on the sheet: A D and E
      light(what)        if you want to light more: { start: id } { final: id } { arrow: [from, letter] }, or null when the sheet goes
    Three pages are read, and then it is written. Q, or «πίσω» on the paper, turns back to what was explained, also in the middle of the writing, and E comes
-   forward to where he was. What does not fit scrolls (.words), its button stands below it, and a swipe never turns the page. While there is more to read
+   forward to where he was. On the first page Q is «Άφησέ το»: the sheet is put away. What does not fit scrolls (.words), its button stands below it, and a swipe never turns the page. While there is more to read
    below, E shows that first. Every explanation is in «Τι ειπώθηκε» too (ui.wrote).
    Whoever leaves in the middle finds what he has written: { page, start, finals, moves, tries, clean } is in game.mem.papers under the id of the sheet.
    The same mistake gets more help each time: a word that goes wrong and why, then the rule in other words, then the circle itself (help in the sheet).
@@ -30,7 +31,7 @@ import { flat, tells } from './flat.js';
 import { maths } from './maths.js';
 
 const GUARD = .55;   /* seconds a question stands there before it can be answered: nobody answers what he has not seen */
-const TICK = .03, PAGES = 3, BACK = Symbol('back');
+const TICK = .03, PAGES = 3, BACK = Symbol('back'), AWAY = Symbol('away');
 const el = (tag, name, html = '') => { const e = document.createElement(tag); if (name) e.className = name; e.innerHTML = html; return e; };
 /** What the office has printed. Each piece of the line is a box of its own. */
 function printed(sheet) {
@@ -86,11 +87,15 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
   function look() { const now = floor.over ?? null; if (now !== over) { over = now; ring(over); if (over) sound('tick'); } }
   /** A button with the key that does the same: a click is a tap, and never a swipe that began there. */
   const key = label => { const b = el('button', '', `<kbd>E</kbd><b>${maths(label)}</b>`); b.type = 'button'; b.tabIndex = -1; b.onclick = e => { e.stopPropagation(); enter(); }; return b; };
+  /** The button of Q: to the page before, or on the first page away with it. */
+  let left = false;
+  function turner() { turns.hidden = !back; turns.classList.toggle('drops', back === 'away'); turns.lastElementChild.textContent = back === 'away' ? 'Άφησέ το' : 'πίσω'; }
   /** goals: [with the feet, with a finger, with the keys]. choice: a button with this on it instead of circles. what: what the exam calls the circle that is asked for. */
   async function hear(kind, caption, goals, { choice = null, what = '', turn = true } = {}) {
+    if (left) throw AWAY;
     ask = kind; live = false; got = undefined; back = turn;
     element.dataset.ask = kind; element.classList.remove('live');
-    asks.innerHTML = maths(caption ?? ''); term.hidden = !what; term.innerHTML = maths(what); turns.hidden = !turn;
+    asks.innerHTML = maths(caption ?? ''); term.hidden = !what; term.innerHTML = maths(what); turner();
     does.replaceChildren(...kind === 'circle' ? [el('small', '', floor ? '<kbd>E</kbd> στον κύκλο που στέκεσαι' : '<kbd>A</kbd><kbd>D</kbd> άλλος κύκλος <kbd>E</kbd> αυτός')] : []);
     if (choice) does.append(key(choice));
     const aim = () => { goal = goals[touch() ? 1 : floor ? 0 : 2]; };
@@ -100,6 +105,7 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
     if (kind === 'circle') { over = floor ? floor.over ?? null : null; ring(floor ? over : undefined); }
     while (got === undefined) { if (floor && ask === 'circle') look(); aim(); await s.wait(TICK); }
     ask = null; live = back = false; drawing.cancel(); delete element.dataset.ask; element.classList.remove('live', 'nobody');
+    if (got === AWAY) throw AWAY;
     return got;
   }
   /** The same, but whoever turns back meanwhile reads, comes forward again, and is asked anew. */
@@ -115,10 +121,11 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
 
   /** What comes next on the paper comes by itself after so many seconds, and at once for whoever presses. Nothing goes away meanwhile. */
   async function beat(secs) {
-    ask = 'beat'; live = back = false; got = undefined; goal = READ[touch() ? 1 : 0]; asks.innerHTML = ''; term.hidden = turns.hidden = true;
+    if (left) throw AWAY;
+    ask = 'beat'; live = false; back = !at && 'away'; got = undefined; goal = READ[touch() ? 1 : 0]; asks.innerHTML = ''; term.hidden = true; turner();
     if (!does.querySelector('button')) does.replaceChildren(key(GO)); element.classList.add('live');
     for (let t = 0; t < secs && got === undefined; t += TICK) { live = t > GUARD * .6; await s.wait(TICK); }
-    ask = null; live = false;
+    ask = null; live = back = false; if (got === AWAY) throw AWAY;
   }
 
   /* false: this key means what it always does. Whoever is still talking hears it first. */
@@ -130,13 +137,13 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
     if (ask === 'beat') got = true; else if (ask === 'next') onward();
     else if (!floor) drawing.choose(); else if (over) got = over; else say('Στάσου πάνω σε έναν κύκλο και μετά πάτα E.');
   };
-  const before = () => { if (busy()) return false; if (live && back) { got = BACK; sound('page'); } };
+  const before = () => { if (busy()) return false; if (live && back) { got = back === 'away' ? AWAY : BACK; sound('page'); } };
   const side = d => () => busy() ? false : void (live && ask === 'circle' && drawing.move(d) && sound('tick'));
   const keys = { KeyE: enter, Enter: enter, KeyQ: before, ...!floor && { Space: enter, KeyA: side(-1), ArrowLeft: side(-1), KeyD: side(1), ArrowRight: side(1) } };
   /* The .hud stops every touch, and with it the scrolling and the clicks. A click is a tap and never a swipe. On the paper itself it only hurries what is still coming. */
   element.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });
   element.addEventListener('click', () => { if (ask === 'beat' && live) got = true; });
-  turns.onclick = () => before();
+  turns.onclick = e => { e.stopPropagation(); before(); };   /* a tap on the paper itself hurries it on */
 
   /* ----- three pages to read: the line, sign by sign, the notice of the machine over it, and the question ----- */
   async function lay(i, whole) {
@@ -159,7 +166,7 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
   async function read(i) {
     while (i < PAGES) {
       await lay(i, i < page);
-      if (await hear('next', '', READ, { choice: GO, turn: i > 0 }) === BACK) { i--; continue; }
+      if (await hear('next', '', READ, { choice: GO, turn: i > 0 || 'away' }) === BACK) { i--; continue; }
       if (++i > page) { page = i; store(); }
     }
     for (const p of element.querySelectorAll('.formula [data-id]')) { p.classList.add('on'); p.classList.remove('lit'); }
@@ -240,33 +247,39 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
   return {
     element, remove,
     get goal() { return goal; },
+    leave() { if (left || gone) return; left = true; if (ask) got = AWAY; },
     async write(scene) {
-      s = scene; load();
-      goal = 'Διάβασε το χαρτί'; game.quiet(true); game.keys(keys, { free: !floor }); floor?.may?.({ arrows: false, centre: null }); if (!floor) game.hero.freeze('calm');
-      root.setAttribute('data-exam', ''); root.querySelector('.hud').append(element);
-      sound('page'); requestAnimationFrame(() => requestAnimationFrame(() => element.classList.add('on')));
-      const again = page >= PAGES;   /* he was writing already */
-      if (again) { for (const p of element.querySelectorAll('.formula [data-id]')) p.classList.add('on'); phase('draw'); draw(); }
-      await s.wait(.7);
-      await read(page);
-
-      /* The circles, in pencil. */
-      phase('draw'); floor?.show?.({ start: !!mine.start, finals: mine.finals.length === M.finals.length, rails: false, sockets: false }); await s.wait(.25); draw();
-      if (!mine.start) { say(sheet.named); if (!again) { told(sheet.named); for (const t of Object.values(sheet.terms ?? {})) told(t); } }   /* it stands there while the first question is asked */
-      await askStart(); await askFinals();
-      const asked = ([from, , to]) => sheet.blank.some(b => b[0] === from && b[1] === to), has = m => mine.moves.some(o => o.join() === m.join());
-      for (const m of M.moves.filter(m => !asked(m) && !has(m))) { mine.moves.push(m); draw(); sound('note', { gain: .4 }); light({ arrow: [m[0], m[1]] }); await s.wait(.55); }
-      store();
-      for (const m of sheet.blank.flatMap(([from, to]) => M.moves.filter(m => m[0] === from && m[2] === to))) if (!has(m)) await askArrow(m);
-      floor?.show?.({ rails: true });
-
-      await wait('next', '', ['Γράψε την απάντηση: E', 'Γράψε την απάντηση', 'Γράψε την απάντηση: E'], { choice: 'Γράψε την απάντηση' });
-      phase('said'); $('.yes').hidden = false; drawing.el.setAttribute('aria-label', $('.yes').textContent); sound('stamp', { delay: .3 });
-      await s.wait(1); await wait('next', '', ['Δίπλωσε το χαρτί: E', 'Δίπλωσε το χαρτί', 'Δίπλωσε το χαρτί: E'], { choice: 'Δίπλωσέ το' });
+      try { return await fill(scene); } catch (e) { if (e !== AWAY) throw e; }
       element.classList.add('away'); light(null); sound('page'); await s.wait(.5); remove();
-      return { ...clean };
+      return null;
     }
   };
+  async function fill(scene) {
+    s = scene; load();
+    goal = 'Διάβασε το χαρτί'; game.quiet(true); game.keys(keys, { free: !floor }); floor?.may?.({ arrows: false, centre: null }); if (!floor) game.hero.freeze('calm');
+    root.setAttribute('data-exam', ''); root.querySelector('.hud').append(element);
+    sound('page'); requestAnimationFrame(() => requestAnimationFrame(() => element.classList.add('on')));
+    const again = page >= PAGES;   /* he was writing already */
+    if (again) { for (const p of element.querySelectorAll('.formula [data-id]')) p.classList.add('on'); phase('draw'); draw(); }
+    await s.wait(.7);
+    await read(page);
+
+    /* The circles, in pencil. */
+    phase('draw'); floor?.show?.({ start: !!mine.start, finals: mine.finals.length === M.finals.length, rails: false, sockets: false }); await s.wait(.25); draw();
+    if (!mine.start) { say(sheet.named); if (!again) { told(sheet.named); for (const t of Object.values(sheet.terms ?? {})) told(t); } }   /* it stands there while the first question is asked */
+    await askStart(); await askFinals();
+    const asked = ([from, , to]) => sheet.blank.some(b => b[0] === from && b[1] === to), has = m => mine.moves.some(o => o.join() === m.join());
+    for (const m of M.moves.filter(m => !asked(m) && !has(m))) { mine.moves.push(m); draw(); sound('note', { gain: .4 }); light({ arrow: [m[0], m[1]] }); await s.wait(.55); }
+    store();
+    for (const m of sheet.blank.flatMap(([from, to]) => M.moves.filter(m => m[0] === from && m[2] === to))) if (!has(m)) await askArrow(m);
+    floor?.show?.({ rails: true });
+
+    await wait('next', '', ['Γράψε την απάντηση: E', 'Γράψε την απάντηση', 'Γράψε την απάντηση: E'], { choice: 'Γράψε την απάντηση' });
+    phase('said'); $('.yes').hidden = false; drawing.el.setAttribute('aria-label', $('.yes').textContent); sound('stamp', { delay: .3 });
+    await s.wait(1); await wait('next', '', ['Δίπλωσε το χαρτί: E', 'Δίπλωσε το χαρτί', 'Δίπλωσε το χαρτί: E'], { choice: 'Δίπλωσέ το' });
+    element.classList.add('away'); light(null); sound('page'); await s.wait(.5); remove();
+    return { ...clean };
+  }
 }
 
 export function finished(sheet, machine) {

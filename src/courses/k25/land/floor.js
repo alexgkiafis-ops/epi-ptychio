@@ -51,7 +51,7 @@
                                     led: the arrow that is taking him now
 
    Building
-     floor.may({ arrows, centre })  what E does now. arrows: true, sockets answer. centre: 'start' or 'final', the middle of a disc puts > or the second ring there, and
+     floor.may({ arrows, centre })  what E does now. arrows: true, sockets answer, or [[from, letter]…], only these do, wherever he stands. centre: 'start' or 'final', the middle of a disc puts > or the second ring there, and
                                     takes it away again. null: nothing. In the beginning: { arrows: true, centre: null }
      An arrow that is missing is a tile with its letter at the rim of its disc, with a dashed piece and «?». E beside it takes its end, E anywhere on a
      disc lays it there, and then the tile is gone: the arrow lies there with its plate, as on paper. E on that plate lifts it again.
@@ -152,12 +152,19 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
   }
 
   /* ---------- What E does ---------- */
-  const open = (from, letter) => shown.sockets && shown.discs && hands.allowed.arrows && !hands.held && hands.isMine(from, letter), spots = [];
+  const allows = (from, letter) => { const a = hands.allowed.arrows; return Array.isArray(a) ? a.some(([p, l]) => p === from && l === letter) : !!a; };
+  const open = (from, letter) => shown.sockets && shown.discs && allows(from, letter) && !hands.held && hands.isMine(from, letter), spots = [];
   /* Where the end of each of his arrows is taken hold of: its tile at the rim, or its plate when it lies. */
   const grips = new Map(), grip = (from, letter) => grips.get(key(from, letter)) ?? where({ socket: [from, letter] });
   const beside = () => hands.mine.some(([p, l]) => { const g = grip(p, l); return open(p, l) && Math.hypot(g.x - hero.x, g.z - hero.z) < .8; });
+  /* The patch where it answers: halfway to the next one that answers too, and no more than ROOMY. On the picture he stands before whatever is a step behind him, so it lies a little to the side of whoever
+     looks at the drawing: once a player stood on the letter, as he saw it, was 1.2 m from it, and no E came. */
+  const ROOMY = 1.7, look0 = machine.face ?? 0, patch = (from, letter) => {
+    const g = grip(from, letter); let w = ROOMY; for (const [p, l] of hands.mine) if ((p !== from || l !== letter) && open(p, l)) { const o = grip(p, l); w = Math.min(w, Math.hypot(o.x - g.x, o.z - g.z) - .2); }
+    w = Math.max(.6, w); const k = (w - .6) * .4; return { x: g.x - Math.sin(look0) * k, z: g.z - Math.cos(look0) * k, w };
+  };
   for (const [from, letter] of hands.mine) {
-    spots.push({ id: `${machine.id ?? 'floor'}-${from}-${letter}`, get x() { return grip(from, letter).x; }, get z() { return grip(from, letter).z; }, y, w: .6, d: .6, reach: .85, verb: () => hands.to(from, letter) ? 'Σήκωσε' : 'Πιάσε', title: () => `Βέλος ${letter} · ${name(from)}`, when: () => open(from, letter), do: () => { hands.take(from, letter); } });
+    spots.push({ id: `${machine.id ?? 'floor'}-${from}-${letter}`, get x() { return patch(from, letter).x; }, get z() { return patch(from, letter).z; }, y, get w() { return patch(from, letter).w; }, get d() { return patch(from, letter).w; }, reach: .85, verb: () => hands.to(from, letter) ? 'Σήκωσε' : 'Πιάσε', title: () => `Βέλος ${letter} · ${name(from)}`, when: () => open(from, letter), do: () => { hands.take(from, letter); } });
   }
   /* The whole disc answers, wherever he stands on it and wherever he looks. */
   for (const q of states) {
@@ -257,7 +264,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
     const R = hands.reading, held = hands.held, focus = R?.ready && !(R.over && !R.free) ? R.at : null, blink = .5 + .5 * Math.sin(time * 6.5), pressed = R?.pressed ?? R?.led ?? (lit && { from: lit[0], letter: lit[1] });
     const feet = (hero.y ?? y) < y + RISE + .1 && !led ? hands.over : null;
     if (feet !== trodden) { trodden = feet; if (feet) noise('disc', where({ state: feet }), R ? {} : { gain: .5 }); }
-    const soft = (from, letter) => dims.has(key(from, letter)), touch = held || !hands.allowed.arrows ? null : hands.mine.find(([p, l]) => { const g = grip(p, l); return hands.to(p, l) && Math.hypot(g.x - hero.x, g.z - hero.z) < .9; }) ?? null;
+    const soft = (from, letter) => dims.has(key(from, letter)), touch = held || !hands.allowed.arrows ? null : hands.mine.find(([p, l]) => { const g = grip(p, l); return hands.to(p, l) && allows(p, l) && Math.hypot(g.x - hero.x, g.z - hero.z) < .9; }) ?? null;
     for (const d of look.discs.values()) {
       d.on = shown.discs; d.named = shown.names; d.twice = shown.finals && hands.finals.includes(d.id); d.gold = blamed?.final === d.id ? TINT.bad : TINT.brass; d.trod = feet === d.id;
       let glow = null, much = 0;
@@ -291,7 +298,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, on = 
     }
     for (const s of look.sockets.values()) {
       const mine = held?.from === s.from && held.letter === s.letter, h = same(hint?.socket, [s.from, s.letter]), first = same(near, [s.from, s.letter]);
-      s.on = shown.sockets && shown.discs; s.lit = h || first && !held && hands.allowed.arrows ? .72 + .28 * blink : .3;
+      s.on = shown.sockets && shown.discs; s.lit = h || !held && (Array.isArray(hands.allowed.arrows) ? allows(s.from, s.letter) : first && hands.allowed.arrows) ? .72 + .28 * blink : .3;
       s.glow = same(blamed?.arrow, [s.from, s.letter]) ? '#ff6a50' : mine || h && blink > .5 || same(touch, [s.from, s.letter]) ? '#ffe98a' : null; s.dim = 0;
     }
     look.post.on = shown.post; look.awake = wake ?? (far < 2.5 || !!lamp || !!going);
