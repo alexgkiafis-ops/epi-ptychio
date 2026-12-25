@@ -56,7 +56,7 @@ export function createWire(ctx) {
   /* ================ The bell, and what the Mountain wants ================ */
   function calls() {
     called = true; rings = 6; room.bell(); game.sound('bell', { ...P.telegraph, far: 20 }); room.tape(SAY.tape); desk.print(SAY.tape);
-    if (!near(WHO.lena, h, 14)) return;   /* he has come back to it: she is there already, and the bell calls him */
+    if (near(WHO.lena, P.lena.wire, 2)) return;   /* he has come back to it: she is there already, and the bell calls him */
     stays = { x: WHO.lena.x, y: WHO.lena.y, z: WHO.lena.z, yaw: WHO.lena.yaw };
     tell('lena', SAY.call).then(() => { stays = null; });
   }

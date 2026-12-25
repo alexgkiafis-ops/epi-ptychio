@@ -221,7 +221,7 @@ test('a question of a past exam that has been written counts there, and only the
   assert.deepEqual([m.paper.name, m.paper.points], ['Ιούνιος 2026', .15], 'the exam he is filling in'); near(m.paper.today, m.exams[0].share); assert.ok(m.paper.today >= m.paper.points, 'today he would not get less than what he has written');
   /* nobody is promised an award that no open place gives: only what can be won today is listed, and what he has */
   for (const [id, c] of Object.entries(COURSES)) {
-    const files = Object.entries(PLACES).filter(([, q]) => q.course === id).map(([name]) => name === id ? `courses/${id}/class/index.js` : `courses/${name}/index.js`), code = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), parts = f => (/import\.meta\.glob\(\[([^\]]*)/.exec(code(f))?.[1].match(/[\w-]+\.js/g) ?? []).map(n => f.replace('index.js', n)),   /* a place that is made of stations: each of them has its paper */
+    const files = Object.entries(PLACES).filter(([, q]) => q.course === id).map(([name]) => name === id ? `courses/${id}/class/index.js` : `courses/${name}/index.js`), code = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8'), parts = f => [...code(f).matchAll(/from '\.\/([\w-]+\.js)'/g)].map(m => f.replace('index.js', m[1])),   /* a place that is made of stations: each of them has its paper */
       given = new Set(files.flatMap(f => [f, ...parts(f)]).flatMap(f => [...code(f).matchAll(/(?:game\.award\(|\baward: )'([^']+)'/g)].map(a => a[1])));
     assert.deepEqual([...c.now].sort(), Object.keys(c.awards).filter(a => given.has(a)).sort(), `${id}: now`);
   }

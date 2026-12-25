@@ -52,7 +52,7 @@ export const GOALS = {
 };
 
 /* ---------- From the bridge to the station ---------- */
-/** bridge: at its end, and with the second line one sees the train in the wheat with the red light before it. early: he goes to the train first, and nobody gets on. lena: at the western end of the
+/** bridge: at its end. With the first line one sees the rails go over the ditch, where nobody can walk, with the second the train in the wheat and the red light before it. early: he goes to the train first, and nobody gets on. lena: at the western end of the
     platform. With the second line one sees the signal, with the third the drawing with its one circle */
 export const ROAD = {
   bridge: [['granny', 'Στον πύργο πάμε από το Βουνό, κι εκεί πάει μόνο το τρένο.'], [null, 'Μα το τρένο είναι σταματημένο. Έχει κόκκινο.'], ['granny', 'Πάμε να ρωτήσουμε στον σταθμό.']],
