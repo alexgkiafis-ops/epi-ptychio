@@ -27,7 +27,7 @@ import { JUNE_1A } from '../sheets/june.js';
 import { createWalks } from '../../../game/walks.js';
 import { SOFAR, ended as roadEnds } from '../sofar.js';
 import { ARROWS, ASTRAY, BAG, HANDS, HILL, IDLE, LANGUAGE, LIGHT as SAID, LOOKS, NOTE, ONWARD, OVER, PIER, SHEET, SQUARE, STATHIS, TELESCOPE, TOLL, TURN, WALK } from './lines.js';
-import { FROM, LIGHT, PAPER, TOLLS, TURNSTILE, back as isBack, goal, goes, keepRight, keepText, lesson, lost, railsSeen, short, steady, step as asked, task as taskOf, untried } from './play.js';
+import { FROM, LIGHT, PAPER, TOLLS, TURNSTILE, back as isBack, goal, goes, keepRight, keepText, lesson, lever, lost, railsSeen, short, steady, step as asked, task as taskOf, untried } from './play.js';
 import { Sphere, Vector3 } from 'three';
 import { free as clearWay } from '../../../engine/shot.js';
 import { LYING, slopeWalk } from './hill.js';
@@ -64,7 +64,7 @@ const VIEWS = {
   bar: { from: { x: 5, y: 11.6, z: 0 }, at: { x: -6.8, y: 1, z: 0 }, across: 14 },
   /* the lever is pulled: the lantern on the drawing and the lamp of the lighthouse over it. From the south east, so that the sun is not behind the lamp. On a phone on its side
      the card of the goal reaches past the middle of the picture: there the lamp stands to the right of it */
-  pull: (w, h) => ({ from: { x: -40, y: 16, z: 15 }, at: lies(w, h) ? { x: -64, y: 13.6, z: 11 } : { x: -64, y: w <= h ? 9 : 10.4, z: -1 }, across: w <= h ? 20 : 17 }),
+  pull: (w, h) => ({ from: { x: -40, y: 16, z: 15 }, at: lies(w, h) ? { x: -64, y: 9.9, z: 4 } : { x: -64, y: w <= h ? 9 : 9.7, z: -.4 }, across: w <= h ? 20 : lies(w, h) ? 24 : 19 }),
   ...FROM
 };
 /** Whoever is here sees the tolls from above. m: metres round it. */
@@ -347,7 +347,7 @@ export function createPlace(game) {
     lay() { hums(); L.hint(null); keepText(mem, 'light', L.text()); keep(); panelBuild(); }
   } });
   let stays = false;   /* grandma does not go yet: she has something to say as soon as Αργύρης is in */
-  let pulling = false, waited = 0, linger = 0, helped = 0;   /* waited: for grandma, who is on her way. linger: the picture stays a moment after the lever, so that one sees where the lantern has stopped. helped: how often he has asked her for help here */
+  let pulling = false, waited = 0, linger = 0, helped = 0, lowered = false;   /* lowered: he has heard that the lamp can go down, and only not up. waited: for grandma, who is on her way. linger: the picture stays a moment after the lever, so that one sees where the lantern has stopped. helped: how often he has asked her for help here */
   const GLOW = { off: 'off', low: 'low', high: 'high' };
   function dressLight() {
     L.load(mem.light?.text ?? ''); L.lamp(mem.lamp ? 'high' : 'low'); L.wake(mem.called || mem.lamp ? null : false); room.lamp(mem.lamp ? 'high' : 'low', { now: true });
@@ -361,20 +361,22 @@ export function createPlace(game) {
     const where = letter === 'a' ? P.up : P.down, his = argyris ?? granny, hers = near(granny, h, 20) ? granny : his;   /* what happened he says, whose lighthouse it is. What it takes she says */
     if (pulling || L.held) return;
     game.sound(letter === 'a' ? 'up' : 'down', where); room.lever(letter === 'a' ? 'up' : 'down');
-    /* It is stuck, and does nothing at all, whichever lever it is. Whoever sees that before he knows the drawing is sent there. */
-    if (!mem.lamp && !L.told && L.missing.length) { game.sound('question', where); return void (talking || talkArgyris(true)); }
     pulling = true;
     try {
-      const from = L.lit, laid = L.machine.moves.some(([p, l]) => p === from && l === letter), to = await L.roll(letter);
-      if (!laid) { game.sound('question', where); return void tell(his, SAID.empty); }
+      const from = L.lit, { to, says } = lever(letter, { lit: from, moves: L.machine.moves, mended: !!mem.lamp, told: !!L.told, lowered });
+      /* Also for whoever has not been told yet what the drawing is. From the first lever on it lies there bright, with all its arrows: he has just seen one of them work */
+      if (!mem.lamp && !L.told) { L.wake(null); L.dim(false); }
+      await L.roll(letter);
+      if (!to) { game.sound('question', where); return void (says === 'empty' ? tell(his, SAID.empty) : talking || talkArgyris('nothing')); }
       room.lamp(GLOW[to]); if (to === 'off' && from !== 'off') game.sound('dim', P.light); if (to === 'low' && from !== 'low') game.sound('low', P.light);
-      if (letter === 'b' || mem.lamp || from !== 'low') return;
-      if (to === 'high') return void shines();
+      if (to === 'high' && from === 'low' && !mem.lamp) return void shines();
+      if (!says) return;
       await pause(1.3);   /* one sees what the lamp does, and then somebody says it */
+      if (says === 'lower') return void (talking || talkArgyris('lower'));
       /* Not what the lever is for: it is seen, it is said, and the arrow is in its socket again. */
       const n = wrong('arrow low a');
       game.lost(['dfa-state-meaning'], { spot: 'lighthouse' }); L.blame({ arrow: ['low', 'a'] });
-      await tell(his, to === 'off' ? SAID.off : SAID.same);
+      await tell(his, SAID[says]);
       if (n > 1) await tell(hers, n > 2 ? SAID.together : SAID.hint);
       if (n > 2) help = 'high';
       L.blame(null); lampTo('low'); if (L.take('low', 'a')) L.drop(); keepText(mem, 'light', L.text()); keep();
@@ -411,12 +413,14 @@ export function createPlace(game) {
     room.door(false); game.sound('close', D);
   }, { free: true });
   /** Αργύρης waits until he is spoken to, or until somebody pulls a lever. Then it is his lighthouse that is mended. Whoever cannot read a drawing yet is asked first, and what he has
-      heard by then he does not hear again (mem.hailed). pulled: he has just seen that nothing happens. */
-  async function talkArgyris(pulled = false) {
-    if (mem.called || mem.lamp) return tell(argyris, pulled ? SAID.nothing : SAID.again[mem.lamp ? 'after' : 'before']);
+      heard by then he does not hear again (mem.hailed). pulled: what he has just seen, 'nothing' or 'lower'. To whoever finds the lamp gone out he does not say that it is stuck at low. */
+  async function talkArgyris(pulled = !mem.lamp && !lowered && L.lit === 'off' ? 'lower' : null) {
+    if (pulled === 'lower') lowered = true;
+    if (mem.called || mem.lamp) return tell(argyris, SAID[pulled] ?? SAID.again[mem.lamp ? 'after' : 'before']);
     const hail = mem.hailed ? [] : SAID.call.slice(0, pulled ? 1 : 3), done = () => { mem.called = true; L.wake(null); keep(); };
-    if (!lesson(mem)) return tell(argyris, [...hail, pulled ? SAID.nothing : SAID.call[3]]).then(done);
-    const yes = await knows(argyris, [...hail, pulled ? SAID.nothing : TURN.argyris]);
+    const lines = to => [...hail, ...pulled ? [SAID[pulled]] : [], ...pulled === 'nothing' ? [] : [to]];   /* «nothing» sends him to the drawing itself */
+    if (!lesson(mem)) return tell(argyris, lines(SAID.call[3])).then(done);
+    const yes = await knows(argyris, lines(TURN.argyris));
     mem.hailed = true; if (!yes) mem.met = true;   /* she is at the little gate then, as he says, also for whoever has run past her in the square */
     keep(); if (yes) done();
   }
@@ -1126,7 +1130,7 @@ export function createPlace(game) {
       const wakes = first(how); stay++; seamless = !!how?.seamless;
       if (!mem.hill) mem.hill = mem.seen ? wakes ? 'told' : undefined : 'new';
       if (mem.tried?.alarm && mem.tried.pass && !mem.bridge) opened();
-      visit++; line.length = 0; treks.clear(); granny.haste = 1; if (fani) fani.haste = 1; room.door(false, { now: true }); talking = turning = pulling = acting = asking = walkOn = shining = stays = filming = lowering = hushed = guided = putting = wishing = false; linger = waited = 0; sweep.on = sweep.done = pier.on = letters.on = language.on = sheet.on = tellLight.on = L.told = false; sweep.said = helped = 0; card.clear();
+      visit++; line.length = 0; treks.clear(); granny.haste = 1; if (fani) fani.haste = 1; room.door(false, { now: true }); talking = turning = pulling = acting = asking = walkOn = shining = stays = filming = lowering = hushed = guided = putting = wishing = false; linger = waited = 0; sweep.on = sweep.done = pier.on = letters.on = language.on = sheet.on = tellLight.on = L.told = false; sweep.said = helped = 0; lowered = false; card.clear();
       lamp = 'locked'; help = area = post = frameOn = shown = saying = begun = speaker = shutAt = null; counts.clear(); leans = soaked = 0; dry = []; then = {};
       room.turnstile({ open: false, now: true }); room.print('');
       dress(); dressLight(); dressTolls(); dressFani(); hums(.01); shows = bye = null;

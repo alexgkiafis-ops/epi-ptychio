@@ -2,7 +2,7 @@
    that make a village lived in. Each is a list of parts { s: shape, m: 'sheet' | 'plain' | …, tint, line }, with its feet at y 0 and its middle at
    the origin unless it says where it stands. room.js puts them into the picture: still things into one batch(), moving ones each into its own.
      createProps(at) → { house, plaque, lighthouse, boat, tree, pole, lamp, booth, … }      at: where each picture is on the sheet (look.js) */
-import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
+import { block, loft, placed, pose, rimmed, shape } from '../../../engine/shapes.js';
 import { card, crate, join, part, pipe, wear } from '../../../world/kit.js';
 import { C, tones } from './look.js';
 
@@ -80,7 +80,9 @@ export function createProps(at) {
       }
       const [x, w, h] = st.at(-1); tri([x, 0, -w * .3, 0, 0], [x, 0, w * .3, 1, 0], [x, h, w, 1, 1]); tri([x, 0, -w * .3, 0, 0], [x, h, w, 1, 1], [x, h, -w, 0, 1]);
     }, { flat: true });
-    const body = [S(wear(hull, at.hull), stripe), S(wear(within, at.wall), '#f2cf9e', false), S(wear(inside, at.wall), '#ffe2b8', false)];
+    /* Its black line along the rim is that of a boat with a lid, for the side that one sees from without and for the one that one sees from within */
+    const lid = shape(tri => { for (let i = 0; i + 1 < st.length; i++) { const [xa, wa, ha] = st[i], [xb, wb, hb] = st[i + 1]; tri([xa, ha, wa, 0, 0], [xb, hb, wb, 0, 0], [xb, hb, -wb, 0, 0]); tri([xa, ha, wa, 0, 0], [xb, hb, -wb, 0, 0], [xa, ha, -wa, 0, 0]); } }, { flat: true });
+    const body = [S(wear(hull, at.hull), stripe, false), { s: rimmed(hull, lid), m: null, line: true }, { s: rimmed(within, lid), m: null, line: true }, S(wear(within, at.wall), '#f2cf9e', false), S(wear(inside, at.wall), '#ffe2b8', false)];
     if (!rigged) return [...body, P(bar(-.7, -.42, .4, .62, -.8, .8), W[2], false), P(bar(.8, 1.08, .4, .6, -.76, .76), W[2], false)];
     return [...body,
       S(crate(1, 2.2, deck, deck + .95, -.6, .6, { all: at.wall, y: null, Y: null }), '#fffaf0', false), P(bar(.9, 2.3, deck + .95, deck + 1.05, -.7, .7), C.blue, false), S(plaque('W', { x0: 1, x1: 2.2, z0: -.6, z1: .6 }, 0, deck + .38, .6, .42, at.pane), '#ffffff', false),

@@ -2,6 +2,7 @@
    region; what moves is made for each. One mesh for every p.part(), and one object each for all wires, all lamps and all smoke together.
    Everybody who moves (p.folk, people.js) is one mesh for each side of the hill. */
 import * as THREE from 'three';
+import { herd, sieve } from '../../../../engine/sieve.js';
 import { kit } from './kit.js';
 import { crowd } from './people.js';
 import * as south from './south.js';
@@ -47,7 +48,7 @@ export function raise({ self, heap, bake, put, dress, air, glsl, mesh }) {
       vertexShader: `uniform vec3 tint; attribute float reach; varying vec3 c; ${glsl} void main() { vec4 w = modelMatrix * vec4(position, 1.); vec3 a; float h = airy(w.xyz - cameraPosition, a); c = mix(color * tint, a, h); gl_Position = distance(w.xyz, cameraPosition) > reach ? vec4(9., 9., 9., 1.) : placedFar(w); }`,
       fragmentShader: 'varying vec3 c; void main() { gl_FragColor = vec4(c, 1.); }'
     });
-    put(new THREE.LineSegments(geometry({ position: [pos, 3], color: [all.flatMap(a => a.wires.col), 3], reach: [all.flatMap(a => a.wires.far), 1] }), m)).name = 'far lines';
+    const o = put(new THREE.LineSegments(geometry({ position: [pos, 3], color: [all.flatMap(a => a.wires.col), 3], reach: [all.flatMap(a => a.wires.far), 1] }), m)); o.name = 'far lines'; o.userData.sift = sieve(o, { cell: 60 });
   }
 
   const lamps = all.flatMap(a => a.lamps), words = [...new Set(lamps.map(l => l.on))], burn = { value: words.map(() => 0) }, lines = { value: 360 };
@@ -82,9 +83,9 @@ export function raise({ self, heap, bake, put, dress, air, glsl, mesh }) {
     const side = ({ x, z, act }) => { if (act === 'row' || z > -100 && x < (z < 0 ? 40 : 0)) return 3;   /* what one sees with the tower */ const a = (Math.atan2(x - 80, z) / Math.PI * 180 + 405) % 360; return Math.floor(a / 90); }, sides = [[], [], [], []], away = f => self === 'plain' ? Math.hypot(Math.max(-150 - f.x, 0, f.x - 48), Math.max(-178 - f.z, 0, f.z + 38)) : 0;   /* from the plain: whoever is over 100 m away has no legs, and over 230 m he is three dots */
     for (const f of all.flatMap(a => a.folk)) { const d = away(f); if (!HERE?.(f) && (d < 230 || f.act === 'cloth')) sides[side(f)].push(d > 100 && f.small === undefined && !['row', 'goat', 'line', 'cloth'].includes(f.act) ? { ...f, small: true } : f); }
     KEPT.set(crowds, sides.map((l, i) => { if (!l.length) return null; const c = crowd(l, { bake, ground: kit.ground }), g = new THREE.BufferGeometry(), [a, b, d, e, f, h] = c.box, place = new THREE.BufferAttribute(new Float32Array(c.corners * 3), 3); place.setUsage(THREE.DynamicDrawUsage);
-      g.setAttribute('position', place); g.setAttribute('color', new THREE.Float32BufferAttribute(c.color, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c.corners * 2).fill(.01), 2)); g.setIndex(c.index); g.boundingBox = new THREE.Box3(new THREE.Vector3(a, d, f), new THREE.Vector3(b, e, h)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); return { g, pose: c.pose, name: ['south', 'east', 'north', 'west'][i] }; }));
+      g.setAttribute('position', place); g.setAttribute('color', new THREE.Float32BufferAttribute(c.color, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c.corners * 2).fill(.01), 2)); g.setIndex(c.index); g.boundingBox = new THREE.Box3(new THREE.Vector3(a, d, f), new THREE.Vector3(b, e, h)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); return { g, pose: c.pose, made: herd(c.each, g.index.array), name: ['south', 'east', 'north', 'west'][i] }; }));
   }
-  const people = KEPT.get(crowds).filter(Boolean).map((c, i) => { const m = put(new THREE.Mesh(c.g, dress(c.g))); m.name = `far people ${c.name}`; m.userData.moves = true; return { ...c, m, i, beat: null }; });
+  const people = KEPT.get(crowds).filter(Boolean).map((c, i) => { const m = put(new THREE.Mesh(c.g, dress(c.g))); m.name = `far people ${c.name}`; m.userData.moves = true; m.userData.made = c.made; m.userData.sift = sieve(m, { made: c.made }); return { ...c, m, i, beat: null }; });
   /* Each side has its own moment in the fifth of a second, so that no frame has to pose them all. */
   const live = (time, lit) => { for (const q of people) { const beat = Math.floor(time * 5 + q.i / 4); if (beat === q.beat || q.beat !== null && !q.m.visible) continue; q.beat = beat; q.pose(q.g.attributes.position.array, time, lit); q.g.attributes.position.needsUpdate = true; } };
 

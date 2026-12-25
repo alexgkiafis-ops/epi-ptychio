@@ -68,7 +68,7 @@ export function createStove({ renderer, camera, breathe, now = () => performance
       await breathe();
       let from = now();
       const rest = async () => { await breathe(); from = now(); }, slice = () => now() - from > SLICE ? rest() : null, done = new Set();
-      /* What is written somewhere is painted only now, one size after the other, see engine/writing.js. */
+      /* What is written somewhere is painted only now, line by line, see engine/writing.js. */
       for (const t of parts(scene).textures) if (t.image && !t.isRenderTargetTexture) { while (t.userData?.paint?.(true) === false) await slice(); await slice(); renderer.initTexture(t); await slice(); }
       /* The card makes shaders on the side, one after the other. To ask for anything about one makes the whole game wait until the card has done all it
          was told, so that is asked once for all of them. */

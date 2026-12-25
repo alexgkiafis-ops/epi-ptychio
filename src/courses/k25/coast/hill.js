@@ -13,13 +13,14 @@
                        picture, however wide the window is, and not before the tower for whoever stands with grandma
      LYING             { from, at }: what he sees with his cheek in the grass, for a still picture
      inShade(x, z)     under the pine and behind the chapel      narrow(x, z)     where the lens has to come near
-     createHill({ b, thinly, put, solids, mat, at, T, game, town }) → { grass, trees, basket, seat, tick(time) }     puts it all into the still picture of
-                       room.js. grass, trees, basket: for the scene. seat: what is solid of grandma's place on the bench while she is not there */
+     createHill({ b, thinly, put, solids, mat, at, T, game, town }) → { grass, trees, basket, seat, tick(time), near(who) }     puts it all into the still picture of
+                       room.js. grass, trees (a list), basket: for the scene. seat: what is solid of grandma's place on the bench while she is not there. near: leaves out what is too
+                       small to be seen from where he is */
 import * as THREE from 'three';
-import { batch, flat } from '../../../engine/batch.js';
+import { batch, lean } from '../../../engine/batch.js';
 import { dice, sheet, texture } from '../../../engine/paint.js';
 import { circle, turned } from '../../../engine/physics.js';
-import { block, loft, mitre, pose, shape } from '../../../engine/shapes.js';
+import { against, block, crease, loft, mitre, placed, pose, seamless, shape } from '../../../engine/shapes.js';
 import { card, part } from '../../../world/kit.js';
 import { gardener, lump } from '../../../world/trees.js';
 import { LANDMARKS, heightAt } from '../land/country.js';
@@ -72,6 +73,12 @@ export function ground(x, z) {
   const u = (x - XS[i]) / (XS[i + 1] - XS[i]), v = (z - ZS[j]) / (ZS[j + 1] - ZS[j]), a = H[i][j], b = H[i + 1][j], c = H[i][j + 1], d = H[i + 1][j + 1];
   return u + v <= 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v);
 }
+/** What the hill hides of all that is behind it, as blocks [x0, x1, z0, z1, top] that are nowhere higher than it is (engine/sieve.js): its flat top, its back in slices of four metres,
+    and the walls that hold the ramps in pieces of two: who walks behind one sees nothing of what lies right under it. */
+export const HIDES = [[EDGE + .1, 95, -HALF, HALF, TOP - .03],
+  ...Array.from({ length: 24 }, (_, i) => -48 + i * 4).filter(z => z >= HALF || z + 4 <= -HALF).map(z => { let top = Infinity; for (let x = 82; x <= 92; x++) for (let d = 0; d <= 4; d++) top = Math.min(top, ground(x, z + d)); return [82, 92, z, z + 4, top - .05]; }),
+  ...[[RAMP.D[0] - .3, -HALF, END, LEVEL.D], [RAMP.D[1], NORTH, HALF, LEVEL.C], [RAMP.C[1], -HALF, SOUTH, LEVEL.B], [RAMP.B[1], NORTH, HEAD, LEVEL.A]].flatMap(([x, from, to, level]) => { const n = Math.ceil((to - from) / 2.2); return Array.from({ length: n }, (_, i) => { const a = lerp(from, to, i / n), c = lerp(from, to, (i + 1) / n); return [x - .04, x + .34, a, c, Math.min(level(a), level(c)) + .34]; }); }),
+  [RAMP.A[1] - .04, RAMP.A[1] + .34, CUT + .4, HALF, TOP + .1]];
 /** Where the lens stays on his side of what is higher than he is (world.narrow, camera.js): on the ramps, round the trunk of the pine and along the walls of the chapel. */
 export const narrow = (x, z) => x > 68.4 && x < EDGE && Math.abs(z) < 11 || Math.hypot(x - PINE.x, z - PINE.z) < 4.6 || Math.abs(x - CHAPEL.x) < 6 && Math.abs(z - CHAPEL.z) < 5;
 export const inShade = (x, z) => { const u = (x - PINE.x - 3) / 5.2, v = (z - PINE.z) / 3.4; return u * u + v * v < 1 || x > CHAPEL.x + 2 && x < CHAPEL.x + 6.5 && Math.abs(z - CHAPEL.z) < 2; };
@@ -94,9 +101,10 @@ function blades() {
   return texture(s, { repeat: false, mips: false });
 }
 function meadow() {
-  const map = blades(), m = flat(map, { alphaTest: .5, side: THREE.DoubleSide }), time = { value: 0 }, k = batch(), r = dice(5);
+  const map = blades(), m = lean(map, { alphaTest: .5, side: THREE.DoubleSide }), time = { value: 0 }, k = batch(), r = dice(5);
   m.name = 'grass';
-  m.onBeforeCompile = s => { s.uniforms.wind = time; s.vertexShader = 'uniform float wind;\nvarying vec3 vAt;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvAt = mvPosition.xyz;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat sway = sin(wind * 1.7 + position.x * .45 + position.z * .3) * .6 + sin(wind * 3.1 + position.x * 1.7) * .25;\ntransformed.x += uv.y * uv.y * (.1 + sway * .13);\ntransformed.z += uv.y * uv.y * sway * .06;');
+  const plain = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => { plain.call(m, s, r); s.uniforms.wind = time; s.vertexShader = 'uniform float wind;\nvarying vec3 vAt;\n' + s.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvAt = mvPosition.xyz;').replace('#include <begin_vertex>', '#include <begin_vertex>\nfloat sway = sin(wind * 1.7 + position.x * .45 + position.z * .3) * .6 + sin(wind * 3.1 + position.x * 1.7) * .25;\ntransformed.x += uv.y * uv.y * (.1 + sway * .13);\ntransformed.z += uv.y * uv.y * sway * .06;');
     /* Right before the lens it goes away in squares, so that nobody looks at the world through one stalk. And a picture that is seen from its edge is only a
        line of dots: that one is left out, the other of the tuft stands across it. */
     s.fragmentShader = 'varying vec3 vAt;\n' + s.fragmentShader.replace('void main() {', 'void main() {\nvec2 cell = mod(floor(gl_FragCoord.xy), 2.);\nif (-vAt.z < .55 + .15 * (cell.x + 2. * abs(cell.x - cell.y)) || abs(dot(normalize(cross(dFdx(vAt), dFdy(vAt))), normalize(vAt))) < .28) discard;'); };
@@ -115,8 +123,9 @@ function meadow() {
     if (!top(x, z) || bare(x, z) || r() > (x < 82 ? .3 + thick * .3 : .22 + thick * .55)) continue;
     tuft(x, z, .75 + r() * .55, r() < .16);
   }
-  /* Where he lies: a few stalks right before his eyes, on the grass and not over the edge, each turned halfway to him. */
-  for (const [x, z, size, p] of [[80.32, -.1, .62, 1], [80.32, .72, .42, 0], [80.32, 1.95, .55, 0], [80.32, 1.42, .34, 0], [80.35, 2.22, .62, 1], [80.4, 2.75, .5, 0], [80.75, .5, .2, 0], [80.6, 1.62, .24, 0], [80.8, 1.9, .2, 0], [80.4, 1.05, .17, 0], [80.85, .1, .22, 0]]) tuft(x, z, size, p, Math.atan2(z - LYING.from.z, x - LYING.from.x) + .8);
+  /* Where he lies: a few stalks right before his eyes, on the grass and not over the edge, each turned halfway to him. None nearer than 1.2 m, with the wind in it: there it
+     would go to pieces (above). */
+  for (const [x, z, size, p] of [[80.32, -.1, .62, 1], [80.32, .72, .42, 0], [80.32, 1.95, .55, 0], [80.32, 1.42, .34, 0], [80.35, 2.22, .62, 1], [80.4, 2.75, .5, 0], [80.75, .5, .2, 0], [80.6, 1.62, .24, 0], [80.64, 1.95, .2, 0], [80.4, 1.05, .17, 0], [80.7, .08, .22, 0]]) tuft(x, z, size, p, Math.atan2(z - LYING.from.z, x - LYING.from.x) + .8);
   const g = k.build(); g.name = 'meadow';
   return { grass: g, tick(t) { time.value = t; } };
 }
@@ -124,7 +133,7 @@ function meadow() {
 /* ---------- Everything on it ---------- */
 const BASKET = Math.PI - .62, GRASS = '#a9a458', PAVED = '#f4e2d0', STONES = '#d8b8a4', LIME = '#fff8ee';
 export function createHill({ b, thinly, put, solids, mat, at: pics, T, game, town }) {
-  const hide = { cam: false }, r = dice(31), soil = flat(texture((() => {
+  const hide = { cam: false }, r = dice(31), soil = lean(texture((() => {
     /* short dry grass: a few pale strokes on one colour, and nothing dark */
     const s = sheet(64, 64), g = s.getContext('2d'), q = dice(3); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64);
     for (let i = 0; i < 170; i++) { g.fillStyle = ['#f1ecd8', '#e6dfc6', '#f6f1df'][Math.floor(q() * 3)]; g.fillRect(Math.floor(q() * 64), Math.floor(q() * 64), 1, 2 + Math.floor(q() * 3)); }
@@ -139,19 +148,18 @@ export function createHill({ b, thinly, put, solids, mat, at: pics, T, game, tow
     const x = (XS[i] + XS[i + 1]) / 2, z = (ZS[j] + ZS[j + 1]) / 2, way = within(j) && x > 68.4 && x < EDGE && !(x > RAMP.B[1] && z > CUT && z < SOUTH),   /* both turns are paved up to the wall. What is left of the terrace is a bed */
        [m, tint, size] = way ? [mat.cobble, PAVED, 3.2] : [soil, GRASS, 2.4];
     const p = (a, c) => [XS[a], H[a][c], ZS[c], XS[a] / size, -ZS[c] / size];
-    /* the ground as far as the chapel is drawn with the near half of the top: with his lens over it he sees it before him, and nothing else of the far half */
-    b.add(shape(t => { t(p(i, j), p(i, j + 1), p(i + 1, j)); t(p(i + 1, j), p(i, j + 1), p(i + 1, j + 1)); }, { flat: true }), m, { tint, land: XS[i] === 84 && within(j) ? 'top' : undefined });
+    b.add(shape(t => { t(p(i, j), p(i, j + 1), p(i + 1, j)); t(p(i + 1, j), p(i, j + 1), p(i + 1, j + 1)); }, { flat: true }), m, { tint });
   }
   /* the bank of the canal under its edge, as far as the canal goes */
   b.add(shape(t => { const q = [[EDGE, -1.5, -46, EDGE / 1.6, -1], [XS[0], -1.5, -46, XS[0] / 1.6, -1], [XS[0], 1.02, -46, XS[0] / 1.6, .6], [EDGE, 1.02, -46, EDGE / 1.6, .6]]; t(q[0], q[1], q[2]); t(q[0], q[2], q[3]); }, { flat: true }), mat.flag, { tint: STONES });
   /** Something flat that lies on the level top: a fan of points [x, z]. */
-  const lies = (points, m, tint, size, up = .012, land = undefined) => b.add(shape(t => { for (let i = 1; i + 1 < points.length; i++) { const [a, c, d] = [points[0], points[i], points[i + 1]], face = (c[1] - a[1]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[1] - a[1]) > 0; t(...(face ? [a, c, d] : [a, d, c]).map(([x, z]) => [x, TOP + up, z, x / size, -z / size])); } }, { flat: true }), m, { tint, land });
+  const lies = (points, m, tint, size, up = .012) => b.add(shape(t => { for (let i = 1; i + 1 < points.length; i++) { const [a, c, d] = [points[0], points[i], points[i + 1]], face = (c[1] - a[1]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[1] - a[1]) > 0; t(...(face ? [a, c, d] : [a, d, c]).map(([x, z]) => [x, TOP + up, z, x / size, -z / size])); } }, { flat: true }), m, { tint });
   /* The way goes on over the top to the door of the chapel, 1.5 m wide. It lies a finger over the ground, so it ends on the stones of the ramp and not where
      they begin: from below one saw the grass as a green line right across the way. */
   { const way = [...PATH.slice(0, 3).map(([x, , z]) => [x, z]), [EDGE - .8, -1.2]], out = way.map((p, i) => { const a = way[i - 1] ?? p, c = way[i + 1] ?? p, d = Math.hypot(c[0] - a[0], c[1] - a[1]); return [(c[1] - a[1]) / d * .75, -(c[0] - a[0]) / d * .75]; });
     for (let i = 0; i + 1 < way.length; i++) lies([[way[i][0] + out[i][0], way[i][1] + out[i][1]], [way[i + 1][0] + out[i + 1][0], way[i + 1][1] + out[i + 1][1]], [way[i + 1][0] - out[i + 1][0], way[i + 1][1] - out[i + 1][1]], [way[i][0] - out[i][0], way[i][1] - out[i][1]]], mat.cobble, PAVED, 3.2); }
   /* The shade of the pine and of the chapel, on the grass. */
-  lies(Array.from({ length: 14 }, (_, i) => [PINE.x + 3 + Math.cos(-i / 14 * TAU) * 5.2, PINE.z + Math.sin(-i / 14 * TAU) * 3.4]), soil, shaded(GRASS), 2.4, .008, 'top');
+  lies(Array.from({ length: 14 }, (_, i) => [PINE.x + 3 + Math.cos(-i / 14 * TAU) * 5.2, PINE.z + Math.sin(-i / 14 * TAU) * 3.4]), soil, shaded(GRASS), 2.4, .008);
   lies([[CHAPEL.x + 2, CHAPEL.z + 2], [CHAPEL.x + 6.5, CHAPEL.z + 2], [CHAPEL.x + 6.5, CHAPEL.z - 2], [CHAPEL.x + 2, CHAPEL.z - 2]], soil, shaded(GRASS), 2.4, .008);
 
   /** A wall of dry stone along points [x, z]: it stands on the lower ground beside it and rises `over` above the higher. cap: its top is whitewashed.
@@ -159,25 +167,30 @@ export function createHill({ b, thinly, put, solids, mat, at: pics, T, game, tow
       high: nobody gets over it below this height, from whatever wall he jumps. tint: also one for each piece. ends: [first, last] whether it has a face there:
       false where another wall goes on in the same plane, or the height from which it is seen, where the other wall is lower. An edge between two of them is a line of dots. */
   const drywall = (points, { over = 1, thick = .42, tint = STONES, keep = 0, cap = false, at: flush = null, foot = null, high = 0, ends = [true, true] } = {}) => {
-    const half = mitre(points, thick);
+    const half = mitre(points, thick), pieces = [];
     for (let i = 0; i + 1 < points.length; i++) {
       const [ax, az] = points[i], [bx, bz] = points[i + 1], len = Math.hypot(bx - ax, bz - az), [[anx, anz], [bnx, bnz]] = [half[i], half[i + 1]];
       const top = (x, z, nx, nz) => flush ?? Math.max(ground(x + nx, z + nz) ?? 0, ground(x - nx, z - nz) ?? 0) + over, low = (x, z, nx, nz) => foot ? foot(x, z) : Math.min(ground(x + nx, z + nz) ?? 0, ground(x - nx, z - nz) ?? 0) - .3, u = len / 1.6;
       const [a0, a1, b0, b1] = [low(ax, az, anx, anz), top(ax, az, anx, anz), low(bx, bz, bnx, bnz), top(bx, bz, bnx, bnz)], v = y => y / 1.6, u0 = (ax + az) / 1.6;
-      b.add(shape(t => {
-        for (const s of [1, -1]) { const P = [ax + anx * s, az + anz * s], Q = [bx + bnx * s, bz + bnz * s], q = [[P[0], a0, P[1], u0, v(a0)], [Q[0], b0, Q[1], u0 + u, v(b0)], [Q[0], b1, Q[1], u0 + u, v(b1)], [P[0], a1, P[1], u0, v(a1)]]; if (s > 0) { t(q[0], q[1], q[2]); t(q[0], q[2], q[3]); } else { t(q[1], q[0], q[3]); t(q[1], q[3], q[2]); } }
+      pieces.push(shape(t => {
+        /* each face down to the ground on its own side and no further: of the one behind a ramp two thirds would lie under its stones, and be painted all the same */
+        /* where the foot is told, a side that has the ground right under its top all along is seen no deeper than that */
+        const filled = s => flush !== null && [.1, .5, .9].every(k => (ground(lerp(ax + anx * s, bx + bnx * s, k) + anx * s * .3, lerp(az + anz * s, bz + bnz * s, k) + anz * s * .3) ?? 0) > flush - .5);
+        for (const s of [1, -1]) { const full = foot && filled(s), own = (x, z, y) => full ? flush - .5 : foot ? y : (ground(x, z) ?? 0) - .3, P = [ax + anx * s, az + anz * s], Q = [bx + bnx * s, bz + bnz * s], q = [[P[0], own(...P, a0), P[1], u0, v(own(...P, a0))], [Q[0], own(...Q, b0), Q[1], u0 + u, v(own(...Q, b0))], [Q[0], b1, Q[1], u0 + u, v(b1)], [P[0], a1, P[1], u0, v(a1)]]; if (s > 0) { t(q[0], q[1], q[2]); t(q[0], q[2], q[3]); } else { t(q[1], q[0], q[3]); t(q[1], q[3], q[2]); } }
         if (!cap) { const q = [[ax + anx, a1, az + anz, u0, 0], [bx + bnx, b1, bz + bnz, u0 + u, 0], [bx - bnx, b1, bz - bnz, u0 + u, .26], [ax - anx, a1, az - anz, u0, .26]]; t(q[0], q[1], q[2]); t(q[0], q[2], q[3]); }
         for (const [x, z, nx, nz, low, hi, s, end] of [...i ? [] : [[ax, az, anx, anz, a0, a1, 1, ends[0]]], ...i + 2 < points.length ? [] : [[bx, bz, bnx, bnz, b0, b1, -1, ends[1]]]]) { if (end === false) continue; const lo = end === true ? low : end, e = [[x - nx * s, lo, z - nz * s, 0, v(lo)], [x + nx * s, lo, z + nz * s, .26, v(lo)], [x + nx * s, hi, z + nz * s, .26, v(hi)], [x - nx * s, hi, z - nz * s, 0, v(hi)]]; t(e[0], e[1], e[2]); t(e[0], e[2], e[3]); }
-      }, { flat: true }), mat.flag, { tint: Array.isArray(tint) ? tint[i] ?? tint.at(-1) : tint, line: true });
+      }, { flat: true }));
       /* a row of flat stones under whitewash, a hand wider than the wall */
       if (cap) { const w = 1 + .16 / thick, q = [[ax + anx * w, a1, az + anz * w], [bx + bnx * w, b1, bz + bnz * w], [bx - bnx * w, b1, bz - bnz * w], [ax - anx * w, a1, az - anz * w]], lift = ([x, y, z]) => [x, y + .09, z, 0, 0], f = q.map(lift);
-        b.add(shape(t => { t(f[0], f[1], f[2]); t(f[0], f[2], f[3]); t([...q[0], 0, 0], [...q[2], 0, 0], [...q[1], 0, 0]); t([...q[0], 0, 0], [...q[3], 0, 0], [...q[2], 0, 0]); for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; if (k % 2 && (k === 1 ? i + 2 < points.length : i)) continue; t([...q[k], 0, 0], [...q[m], 0, 0], f[m]); t([...q[k], 0, 0], f[m], f[k]); } }, { flat: true }), mat.plain, { tint: LIME, line: true }); }
+        b.add(shape(t => { t(f[0], f[1], f[2]); t(f[0], f[2], f[3]); t([...q[0], 0, 0], [...q[2], 0, 0], [...q[1], 0, 0]); t([...q[0], 0, 0], [...q[3], 0, 0], [...q[2], 0, 0]); for (let k = 0; k < 4; k++) { const m = (k + 1) % 4; if (k % 2 && (k === 1 ? i + 2 < points.length : i)) continue; t([...q[k], 0, 0], [...q[m], 0, 0], f[m]); t([...q[k], 0, 0], f[m], f[k]); } }, { flat: true }), mat.plain, { tint: LIME, line: true });
+        for (const s of [1.06, -1.06]) b.add(crease([ax + anx * s, a1, az + anz * s], [bx + bnx * s, b1, bz + bnz * s], [anx * s, 0, anz * s]), null, { line: true }); }
       /* It is solid as high as it is drawn, piece by piece, for its top goes down with the ramp. The lens stops before a wall that holds a ramp, and not
          inside its top. The others stop it only for whoever stands at their foot: from above one looks over them. */
       const n = cap ? Math.ceil(len / 1.2) : 1, turn = -Math.atan2(bz - az, bx - ax);
       for (let k = 0; k < n; k++) { const m = (k + .5) / n; solids.push(turned(lerp(ax, bx, m), lerp(az, bz, m), len / n + .06, thick, turn, Math.min(a0, b0), Math.max(Math.max(lerp(a1, b1, k / n), lerp(a1, b1, (k + 1) / n)) + keep, high), cap ? {} : { cam: 'foot' })); }
       if (i && Math.hypot(anx, anz) > thick * .6) solids.push(turned(ax, az, thick, thick, turn, a0, a1 + keep, { cam: 'foot' }));   /* the corner itself */
     }
+    seamless(pieces).forEach((s, i) => b.add(s, mat.flag, { tint: Array.isArray(tint) ? tint[i] ?? tint.at(-1) : tint, line: true }));
   };
   const line = (x0, z0, x1, z1, n) => Array.from({ length: n + 1 }, (_, i) => [lerp(x0, x1, i / n), lerp(z0, z1, i / n)]);
   /* The walls that hold the ramps: each from where two ramps are level with each other to the far end. Their points are where the ground has its edges. */
@@ -197,15 +210,16 @@ export function createHill({ b, thinly, put, solids, mat, at: pics, T, game, tow
   drywall([[68.28, 6.3], [68.28, 11.2]], { over: 1, keep: 1, thick: .62 });   /* right against the house: a slot between the two would look like a hole in the ground */
   /* From the upper ramps one could fly on to the roofs beside the balcony, and from their backs out of the village. */
   for (const m of [-1, 1]) solids.push(turned(68.2, m * 8.6, .3, 5.2, 0, FOOT, TOP + 2.6, hide), turned(63, m * 6.35, 10.6, .3, 0, 9, TOP + 2.6, hide));
-  /* Prickly pears outside the walls, each between a few stones. A leaf is six corners and a thick middle. */
-  const leaf = (w, h, t) => shape(tri => { const rim = [[0, 0], [.42, .22], [.5, .6], [.2, 1], [-.24, .98], [-.5, .55], [-.4, .2]].map(([x, y]) => [x * w, y * h, 0, 0, 0]); rim.forEach((a, i) => { const c = rim[(i + 1) % rim.length]; tri(a, c, [0, h * .55, t, 0, 0]); tri(c, a, [0, h * .55, -t, 0, 0]); }); }, { flat: true });
-  const pear = (x, z, s) => { const y = ground(x, z) + .1; for (const [dx, dz, d] of [[.55, .2, .26], [-.5, .3, .32], [.1, -.5, .22]]) b.add(loft([[-.2, d], [d * .9, d * .4]], 5, true), mat.plain, { at: pose(x + dx * s, y, z + dz * s, dx * 5), tint: '#c9ab98' });
-    for (const [dx, dy, dz, w, h, t] of [[0, 0, 0, .5, .8, .3], [.42, 0, .22, .42, .62, 1.1], [-.44, .05, .05, .4, .6, -.5], [.35, .55, .1, .36, .6, 1.3], [-.3, .6, -.1, .38, .62, -.7], [.1, 1.05, .1, .3, .48, .2]]) b.add(leaf(w, h, .1), mat.plain, { at: pose(x + dx * s, y + dy * s - .2, z + dz * s, t, s), tint: dy > .5 ? '#7f9a5c' : '#6c8a55', line: true }); };
-  for (const [x, z, s] of [[72.9, -11.7, 1.1], [84, -11.7, 1], [90.5, -11.6, 1.3], [78.4, 11.7, 1.2], [89, 11.6, 1]]) pear(x, z, s);
-
   /* What grows here is planted as in the yard of the department (world/trees.js): bark on the wood, boughs of needles whose light side is up and whose ends
      hang in teeth. And like those trees it goes away in squares, its black edge too, before it is right in front of the lens. */
-  const garden = batch(bake), grow = gardener(garden, TOP - .1), q = dice(12), NEEDLES = new THREE.Color(1.3, 1.34, 1.24), DARK = new THREE.Color(1.16, 1.2, 1.34);
+  const garden = batch(bake), grow = gardener(garden, TOP - .1), east = batch(bake), plant = gardener(east, TOP - .1), low = batch(bake), sow = gardener(low, TOP - .1), q = dice(12), NEEDLES = new THREE.Color(1.3, 1.34, 1.24), DARK = new THREE.Color(1.16, 1.2, 1.34), NEW = new THREE.Color(1.16, 1.2, 1.3), OLD = new THREE.Color(1.02, 1.1, 1.3);
+  /* Prickly pears outside the walls, each between a few stones. A leaf is seven corners and a thick middle. Only beside the ramps, where the lens stays inside: on the top it
+     stands outside behind whoever leans on the wall, and one of them would be before him. */
+  const leaf = (w, h, d) => { const [u0, v0, u1, v1] = grow.at.leaf, p = ([x, y], z = 0) => [x * w, (y - .5) * h, z, u0 + (u1 - u0) * (x + .5), v0 + (v1 - v0) * y], rim = [[0, 0], [.42, .22], [.5, .6], [.2, 1], [-.24, .98], [-.5, .55], [-.4, .2]];
+    return shape(tri => rim.forEach((a, i) => { const c = rim[(i + 1) % rim.length]; tri(p(a), p(c), p([0, .55], d)); tri(p(c), p(a), p([0, .55], -d)); }), { flat: true }); };
+  const pear = (x, z, s) => { const y = ground(x, z) + .1; for (const [dx, dz, d] of [[.55, .2, .26], [-.5, .3, .32], [.1, -.5, .22]]) b.add(loft([[-.2, d], [d * .9, d * .4]], 5, true), mat.plain, { at: pose(x + dx * s, y, z + dz * s, dx * 5), tint: '#c9ab98' });
+    for (const [dx, dy, dz, w, h, t] of [[0, 0, 0, .5, .8, .3], [.42, 0, .22, .42, .62, 1.1], [-.44, .05, .05, .4, .6, -.5], [.35, .55, .1, .36, .6, 1.3], [-.3, .6, -.1, .38, .62, -.7], [.1, 1.05, .1, .3, .48, .2]]) sow.leaves(leaf(w, h, .1), pose(x + dx * s, y - .2 + (dy + h / 2) * s, z + dz * s, t, s), dy > .5 ? NEW : OLD); };
+  for (const [x, z, s] of [[72.9, -11.7, 1.1], [78.4, 11.7, 1.2]]) pear(x, z, s);
   /* The pine: old, bent a little to the east by the wind from the sea, wide and flat on top. */
   const P = PINE, py = TOP;
   grow.limb(P.x, P.z, [[0, 0, 0, .52], [.02, .6, 0, .38], [.25, 2.7, 0, .3], [.75, 4.7, .1, .23], [1.05, 6, .1, .14]], { sides: 7 });
@@ -244,7 +258,7 @@ export function createHill({ b, thinly, put, solids, mat, at: pics, T, game, tow
   /* the leaf of the door alone, without the edge of its picture: the frame of stone is its edge */
   { const [u0, v0, u1, v1] = part(pics.door, 3 / 24, 4 / 44, 21 / 24, 42 / 44), x = F - .1, y0 = .13, y1 = 2.25, w = .52;
     b.add(shape(t => { t([x, y0, -w, u0, v0], [x, y0, w, u1, v0], [x, y1, w, u1, v1]); t([x, y0, -w, u0, v0], [x, y1, w, u1, v1], [x, y1, -w, u0, v1]); }, { flat: true }), mat.sheet, { at: here });
-    for (const s of [-1, 1]) thing(F - .2, F, y0, y1, s < 0 ? -w - .16 : w, s < 0 ? -w : w + .16, '#c3cfe6', true); thing(F - .22, F, y1, y1 + .18, -w - .24, w + .24, '#c3cfe6', true);
+    for (const [a, c, e, f, g] of [[.2, y0, y1, -w - .16, -w], [.2, y0, y1, w, w + .16], [.22, y1, y1 + .18, -w - .24, w + .24]]) { thing(F - a, F, c, e, f, g, '#c3cfe6'); b.add(against(placed(block(F - a, F, c, e, f, g), here), [-1, 0, 0]), null, { line: true }); }
     thing(F - .12, F, y1 + .36, y1 + .8, -.04, .04, C.blue); thing(F - .12, F, y1 + .58, y1 + .66, -.17, .17, C.blue); }
   thing(F - .1, F, 1.25, 1.75, .92, 1.12, '#4b3a4c'); thing(F - .12, F, 1.3, 1.42, .97, 1.07, C.glow); thing(F - .11, F, 3.42, 4.08, -.34, .34, '#7a4a5c');
   b.add(loft([[0, .2], [.12, .17], [.34, .08], [.4, .03]], 7), mat.plain, { at: pose(K.x + F - .12, ky + 3.5, K.z), tint: C.bronze, line: true });
@@ -262,13 +276,19 @@ export function createHill({ b, thinly, put, solids, mat, at: pics, T, game, tow
   { const X = RAMP.B[1] + .1, y = z => LEVEL.B(z), row = (x0, z0, x1, z1) => b.add(shape(t => { const w = .11, along = x0 === x1, q = (x, z, dy, s) => [along ? x + s * w : x, y(z) + dy, along ? z : z + s * w, (along ? z : x) / 1.6, dy + s * .1]; const [A, B, D, E] = [q(x0, z0, .1, -1), q(x1, z1, .1, -1), q(x1, z1, .1, 1), q(x0, z0, .1, 1)], [a, c, d, e] = [q(x0, z0, -.1, -1), q(x1, z1, -.1, -1), q(x1, z1, -.1, 1), q(x0, z0, -.1, 1)]; const face = (p, q, r, s) => { t(p, q, r); t(p, r, s); };
       if (along) { face(A, B, D, E); face(a, c, B, A); face(d, e, E, D); } else { face(E, D, B, A); face(e, d, D, E); face(c, a, A, B); } }, { flat: true }), mat.plain, { tint: LIME });
     row(X, CUT + .3, X, SOUTH); row(X - .11, SOUTH - .1, 79.55, SOUTH - .1); }
-  for (const [z, size, tint] of [[1.2, 1, '#9fb06a'], [1.95, .75, '#b9a4d4'], [5.2, .95, '#8fae62'], [7.7, .85, '#b9a4d4']]) { const x = 79 - size * .1; place(green.bush(size, tint), x, ground(x, z) - .1, z, z * 3); solids.push(circle(x, z, .28 * size, ground(x, z) - .3, ground(x, z) + .5, hide)); }
+  /* a bush is what the trees of the yard are, only low: flat heaps of leaves over each other on a few stems */
+  const f = dice(8);
+  for (const [z, s] of [[1.2, 1], [1.95, .72], [5.2, .95], [7.7, .85]]) { const x = 79 - s * .1, y = ground(x, z); solids.push(circle(x, z, .28 * s, y - .3, y + .5, hide));
+    for (const [dx, dz] of [[-.12, .22], [.1, -.2]]) sow.limb(x, z, [[0, y - TOP, 0, .035 * s], [dx * s, y - TOP + .45 * s, dz * s, .02 * s]], { sides: 3, line: false });
+    for (const [dx, up, dz, r, h] of [[.06, .62, 0, .4, .26], [-.14, .42, .32, .34, .22], [-.02, .38, -.32, .32, .2]]) sow.leaves(lump(f, grow.at.leaf, { n: 6, rx: r * s, ry: h * s, jag: .18, keel: .7 }), pose(x + dx * s, y + up * s, z + dz * s, f() * 3), up > .5 ? NEW : OLD); }
   place(green.bloom(2.7, 2.5, 2), 79.52, ground(79, 3.7) - .1, 3.7, west); place(green.bloom(2.3, 3, 5), 79.52, ground(79, 6.8) - .1, 6.8, west);
+  /* nobody walks through flowers: along the wall one goes round them. [x, z, how wide, from, to] */
+  for (const [x, z, w, y0, y1] of [[79.52, 3.7, 2.3, 12.5, 15], [79.52, 6.8, 2, 11.8, 14.8], [71.12, 8.2, 2.4, FOOT, FOOT + 3.5], [73.92, 2.4, 2.6, 10.9, 13.4], [71.12, -3.4, 2.1, 7, 9.1]]) solids.push(turned(x - .2, z, .44, w, 0, y0, y1, hide));
   /* What one sees from the court at the foot: the store room of the hill behind a blue door, a bougainvillea beside it and one over the wall above. */
   place(green.bloom(2.8, 3.6, 3), 71.12, FOOT - .1, 8.2, west); place(green.bloom(3, 1.9, 7, true), 73.92, LEVEL.B(2.4) + .3, 2.4, west); place(green.bloom(2.4, 1.5, 4, true), 71.12, LEVEL.C(-3.4) + .3, -3.4, west);
   { const X = 71.14, z = 4.7, [u0, v0, u1, v1] = part(pics.door, 3 / 24, 4 / 44, 21 / 24, 42 / 44), y0 = FOOT, y1 = FOOT + 2.1, w = .62;
     b.add(shape(t => { t([X - .05, y0, z - w, u0, v0], [X - .05, y0, z + w, u1, v0], [X - .05, y1, z + w, u1, v1]); t([X - .05, y0, z - w, u0, v0], [X - .05, y1, z + w, u1, v1], [X - .05, y1, z - w, u0, v1]); }, { flat: true }), mat.sheet);
-    for (const m of [-1, 1]) b.add(block(X - .16, X, y0, y1, z + (m < 0 ? -w - .22 : w), z + (m < 0 ? -w : w + .22), { size: 0 }), mat.plain, { tint: '#f6e2cf', line: true }); b.add(block(X - .18, X, y1, y1 + .26, z - w - .34, z + w + .34, { size: 0 }), mat.plain, { tint: '#fff0de', line: true }); solids.push(turned(X - .06, z, .24, 1.9, 0, FOOT, y1 + .26, hide)); }
+    for (const [a, c, e, f, g, tint] of [[.16, y0, y1, -w - .22, -w, '#f6e2cf'], [.16, y0, y1, w, w + .22, '#f6e2cf'], [.18, y1, y1 + .26, -w - .34, w + .34, '#fff0de']]) { const s = block(X - a, X, c, e, z + f, z + g, { size: 0 }); b.add(s, mat.plain, { tint }); b.add(against(s, [-1, 0, 0]), null, { line: true }); } solids.push(turned(X - .06, z, .24, 1.9, 0, FOOT, y1 + .26, hide)); }
   /* A row of darker stones at the foot of each wall, where the rain stands. */
   for (const [x, zs, level, above] of [[71.14, [NORTH, -7.2, -4.2, END, 8.5, 10.9], LEVEL.D, LEVEL.C], [73.94, [-10.9, NORTH, 7.2, SOUTH], LEVEL.C, LEVEL.B], [79.54, [CUT + .3, SOUTH, 10.9], LEVEL.B, () => TOP]]) for (let i = 0; i + 1 < zs.length; i++) { const [a, c] = [zs[i], zs[i + 1]], y = z => level(z), h = z => Math.min(.5, above(z) - level(z) + .18);   /* as low as the wall where that is low: so it ends where the wall ends */
     b.add(shape(t => { const q = [[x - .015, y(a) - .1, a, a / 2.4, 0], [x - .015, y(c) - .1, c, c / 2.4, 0], [x - .015, y(c) + h(c), c, c / 2.4, .25], [x - .015, y(a) + h(a), a, a / 2.4, .25]]; t(q[0], q[1], q[2]); t(q[0], q[2], q[3]); }, { flat: true }), mat.flag, { tint: '#b3917f' }); }
@@ -284,11 +304,11 @@ export function createHill({ b, thinly, put, solids, mat, at: pics, T, game, tow
     { const x = 64.6, z = 36.6, at = pose(x, h(x, z), z, .5), on2 = (sh, tint) => b.add(sh, mat.plain, { at, tint }); on2(block(-.05, .05, 0, 2, -.05, .05, { size: 0 }), '#6a4a3a'); on2(block(-.8, .8, 1.42, 1.52, -.05, .05, { size: 0 }), '#6a4a3a'); on2(block(-.42, .42, .8, 1.56, -.12, .12, { size: 0 }), '#c2503f'); on2(loft([[1.78, .5], [1.84, .48], [1.86, .22], [2.12, .16]], 7), '#e8c878'); } }
 
   /* Cypresses behind the wall in the east, in two groups and of every height: between them one looks at the vineyards and the road over the pass. Each is
-     two or three flames of needles, one out of the other. */
+     two or three flames of needles, one out of the other. They are a picture of their own, as is what grows low beside the ramps: whoever sees the one does not see the other. */
   for (const [x, z, tall] of [[98.4, -8.6, 8.6], [99.8, -7, 6.4], [97.6, 8.4, 7.2], [99, 9.8, 9.4], [92, 14.5, 7.4], [84, -15, 8.4], [96, -14.5, 6.6]]) {
     const y = (ground(x, z) ?? heightAt(x, z)) - TOP, wide = .1 + tall * .095;
-    grow.limb(x, z, [[0, y - .2, 0, .2], [0, y + tall * .16, 0, .14]], { sides: 4, line: false });
-    for (const [from, to, k] of tall > 7.3 ? [[.05, .72, 1], [.24, .9, .9], [.46, 1, .72]] : [[.06, .8, 1], [.36, 1, .84]]) { const h = (to - from) * tall; grow.leaves(lump(q, grow.at.dark, { n: 6, rx: wide * k, ry: h * .84, jag: .14, peak: 1, keel: .19, rings: [[.52, .74], [.06, 1]], wobble: .12 }), pose(x, TOP + y + (from + (to - from) * .16) * tall, z, q() * 3), DARK); }
+    plant.limb(x, z, [[0, y - .2, 0, .2], [0, y + tall * .16, 0, .14]], { sides: 4, line: false });
+    for (const [from, to, k] of tall > 7.3 ? [[.05, .72, 1], [.24, .9, .9], [.46, 1, .72]] : [[.06, .8, 1], [.36, 1, .84]]) { const h = (to - from) * tall; plant.leaves(lump(q, grow.at.dark, { n: 6, rx: wide * k, ry: h * .84, jag: .14, peak: 1, keel: .19, rings: [[.52, .74], [.06, 1]], wobble: .12 }), pose(x, TOP + y + (from + (to - from) * .16) * tall, z, q() * 3), DARK); }
   }
 
   /* The stone with the names: the first of those that stand wherever a way divides. */
@@ -308,7 +328,9 @@ export function createHill({ b, thinly, put, solids, mat, at: pics, T, game, tow
   wicker.add(loft([[0, .13], [.15, .18], [.19, .19]], 7), mat.plain, { at: at(0, 0, 0), tint: '#c08a48', line: true });
   for (const [dx, dz, tint] of [[-.06, .04, '#e0a82e'], [.07, -.03, '#4a78b8'], [.01, -.09, '#8d57b4']]) wicker.add(loft([[-.07, .035], [0, .085], [.07, .035]], 6), mat.plain, { at: at(dx, .2, dz, dx * 9), tint });
   const basket = wicker.build(); basket.name = 'basket'; basket.visible = false;
-  const trees = garden.build(); trees.name = 'hill trees';
-  return { ...meadow(), basket, trees, seat };
+  const trees = [garden, east, low].map((k, i) => { const g = k.build(); g.name = ['hill trees', 'hill cypresses', 'hill bushes'][i]; return g; }), lines = trees.map(g => g.children.find(m => m.material.isShaderMaterial)), grown = meadow();
+  /** Down in the village nobody sees the black lines of the trees up here, and on the pier not a stalk of the grass. */
+  const near = who => { for (const m of lines) m.visible = who.x > 40; grown.grass.visible = who.x > -10; };
+  return { ...grown, basket, trees, seat, near };
 }
 const shaded = hex => '#' + [1, 3, 5].map((i, k) => Math.round(parseInt(hex.slice(i, i + 2), 16) * [.6, .58, .72][k]).toString(16).padStart(2, '0')).join('');

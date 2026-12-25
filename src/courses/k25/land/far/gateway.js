@@ -3,7 +3,8 @@
 
      onward()          is the plain in the game? This is the one switch: its line in src/game/places.js. As long as it is not there the gate is shut and nobody passes
      ROAD              { x0, x1: the fence on both sides, z0: where the gate is, z1: the edge of the canal }
-     gateway(open)     → [{ s, m: 'plain' | 'straw', tint, line }], the ground at y 0. straw: a picture that repeats every 1.3 m     RICKS  [x, z, r] of each, to walk round it */
+     gateway(open)     → [{ s, m: 'plain' | 'straw', tint, line, rail }], the ground at y 0. straw: a picture that repeats every 1.3 m. rail: fence and gate, a hand thick: from far away nobody sees them
+     RICKS             [x, z, r] of each, to walk round it */
 import { block, placed, pose, shape } from '../../../../engine/shapes.js';
 import { OPEN } from '../../../../game/places.js';
 
@@ -15,7 +16,7 @@ const bar = (x0, x1, y0, y1, z0, z1) => block(x0, x1, y0, y1, z0, z1, { size: 0,
 /** One leaf of the gate, w wide, from its hinge along +x (side 1) or −x: five rails, two uprights, a brace. */
 function leaf(w, side) {
   const x = (a, b) => side > 0 ? [a, b] : [-b, -a], q = [[.1, .3], [w - .1, 1.44], [w - .1, 1.57], [.1, .43]].map(([a, y]) => [side * a, y, .05, 0, 0]);
-  return [...[.28, .58, .88, 1.18, 1.48].map(y => P(bar(...x(0, w), y, y + .11, -.04, .04), WOOD)), ...[[0, .1], [w - .1, w]].map(([a, b]) => P(bar(...x(a, b), .2, 1.66, -.055, .055), DARK, true)),
+  return [...[.28, .58, .88, 1.18, 1.48].map(y => P(bar(...x(0, w), y, y + .11, -.04, .04), WOOD)), ...[[0, .1], [w - .1, w]].map(([a, b]) => P(bar(...x(a, b), .2, 1.66, -.055, .055), DARK)),
     P(shape(tri => { const f = (a, b, c) => { tri(a, b, c); tri(b, a, c); }; f(q[0], q[1], q[2]); f(q[0], q[2], q[3]); }, { flat: true }), DARK)];
 }
 /** A rick as one builds it: sheaves that stand round a pole, each a little out of the row, a cap of thatch, straw that fell off round the foot. */
@@ -28,10 +29,10 @@ function rick(x, z, r) {
   const m = pose(x, 0, z); return out.map(p => ({ ...p, s: placed(p.s, m) }));
 }
 export function gateway(open) {
-  const { x0, x1, z0, z1 } = ROAD, mid = (x0 + x1) / 2, w = (x1 - x0) / 2 - .2, out = RICKS.flatMap(r => rick(...r));
+  const { x0, x1, z0, z1 } = ROAD, mid = (x0 + x1) / 2, w = (x1 - x0) / 2 - .2, out = [];
   for (const x of [x0, x1]) { for (let z = z1 - .4; z > z0 - .3; z -= 2.3) out.push(P(placed(bar(-.07, .07, 0, 1.15, -.07, .07), pose(x, 0, z)), DARK)); for (const y of [.55, .98]) out.push(P(bar(x - .035, x + .035, y, y + .1, z0 - .3, z1 - .4), WOOD)); out.push(P(bar(x - .11, x + .11, 0, 1.75, z0 - .11, z0 + .11), DARK, true)); }
   /* Open, each leaf stands along its fence, turned into the field a little more than a quarter: there it is in nobody's way, and one sees that somebody has opened it. */
   for (const s of [1, -1]) { const m = pose(s > 0 ? x0 + .16 : x1 - .16, 0, z0, open ? s * 1.78 : 0); for (const p of leaf(w, s)) out.push({ ...p, s: placed(p.s, m) }); }
   if (!open) out.push(P(bar(mid - .7, mid + .7, .98, 1.1, z0 + .06, z0 + .13), DARK, true), P(bar(mid - .09, mid + .09, .9, 1.18, z0 + .13, z0 + .17), IRON));   /* the bar that holds both leaves, and its iron */
-  return out;
+  return [...RICKS.flatMap(r => rick(...r)), ...out.map(p => ({ ...p, rail: true }))];
 }

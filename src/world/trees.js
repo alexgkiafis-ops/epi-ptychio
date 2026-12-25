@@ -24,7 +24,9 @@ const VEIL = `
 
 /** Makes a material that does so, for whatever grows somewhere else too. */
 export function dissolves(m) {
-  m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + VEIL); };
+  const was = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <clipping_planes_fragment>', '#include <clipping_planes_fragment>' + VEIL); };
+  m.customProgramCacheKey = () => `dissolves ${key}`;
   return m;
 }
 const veiled = map => dissolves(flat(map));

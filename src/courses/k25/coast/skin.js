@@ -2,12 +2,13 @@
    Doors, shutters and rails are painted in greys, so that every house gives them its own colour (tint). town.js, green.js, shore.js and
    life.js build with it.
 
-     createSkin() → { at: { name: [u0, v0, u1, v1] }, mat: { wall, pics, cut } }
+     createSkin() → { at: { name: [u0, v0, u1, v1] }, mat: { wall, pics, cut, veil } }
        wall   whitewash that goes on from wall to wall: 3.2 m to a picture
        pics   the sheet                         cut    the same sheet for what has holes: both sides, nothing where the picture is clear
+       veil   the sheet for crowns that one walks under: whole, and right before the lens they go away in squares as cut does
      TRIM     the colours a house may give its woodwork       WASH   the colours of walls */
 import * as THREE from 'three';
-import { flat } from '../../../engine/batch.js';
+import { lean } from '../../../engine/batch.js';
 import { dice, fill, texture } from '../../../engine/paint.js';
 import { pack, paint, tones, write } from '../../../world/kit.js';
 import { dissolves } from '../../../world/trees.js';
@@ -146,10 +147,10 @@ function wash() {
 export function createSkin() {
   const s = pack(Object.fromEntries(Object.entries(PICTURES).map(([k, f]) => [k, f()])), 256);
   /* Whitewash has so little in it that it needs no smaller copies for far away: one look into the picture for every dot, not two. */
-  const rep = (c, name, mips = true) => { const m = flat(texture(c, { mips })); m.name = `town ${name}`; return m; };
+  const rep = (c, name, mips = true) => { const m = lean(texture(c, { mips })); m.name = `town ${name}`; return m; };
   /* Two materials for one sheet: what has holes is seen from both sides and costs more for every dot of it, so only that is drawn so. It is leaves, rails
      and nets, and right before the lens it goes away in squares like the trees of the yard. */
-  const pics = flat(s.map), cut = dissolves(flat(s.map, { alphaTest: .5, side: THREE.DoubleSide }));
-  pics.name = 'town pics'; cut.name = 'town cut';
-  return { at: s.at, mat: { pics, cut, wall: rep(wash(), 'wall', false) } };
+  const pics = lean(s.map), cut = dissolves(lean(s.map, { alphaTest: .5, side: THREE.DoubleSide })), veil = dissolves(lean(s.map));
+  pics.name = 'town pics'; cut.name = 'town cut'; veil.name = 'town veil';
+  return { at: s.at, mat: { pics, cut, veil, wall: rep(wash(), 'wall', false) } };
 }

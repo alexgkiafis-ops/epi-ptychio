@@ -115,7 +115,8 @@ export function createShore({ town, b, solids, mat, T, scene, measures }) {
     solids.push(turned(x, z, .84, .6, turn, G, G + n * .5, hide));
   }
   /* Oars against a wall, a barrel, a few pots of basil where the captain's wife wants them. */
-  for (const dz of [0, .22]) fine.add(bar(-.035, .035, 0, 3, -.035, .035, 'y'), M.plain, { at: pose(2.42, G, 13.1 + dz, 0, 1, 0, -.13), tint: '#b0764a' });
+  for (const [z, turn] of [[14.88, .06], [15.1, -.05]]) { const at = pose(2.05, G, z, 0, 1, turn, -.14); fine.add(bar(-.035, .035, 0, 2.2, -.035, .035, 'y'), M.plain, { at, tint: '#b0764a' }); fine.add(bar(-.02, .02, 2.2, 2.95, -.09, .09), M.plain, { at, tint: '#fffaf0' }); }   /* their blades up, between the door and the window */
+  solids.push(turned(2.24, 14.99, .5, .34, 0, G, G + 2.2, hide));
   small(green.jar(1), 1.9, G, 19.4, 1); solids.push(circle(1.9, 19.4, .42, G, G + 1.17, hide)); small(green.basil(), 2.1, G, 14.6); small(green.tin('#2f9a98'), 2.15, G, 17.6); solids.push(circle(2.1, 14.6, .22, G, G + .7, hide), circle(2.15, 17.6, .22, G, G + .7, hide));
 
   let beat = -1;

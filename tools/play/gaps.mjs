@@ -3,8 +3,8 @@
         game has, and the sky magenta. Either of them between two patches is a gap. Bare ground up to
         14 m from the water is the shore, and allowed.
      2. From straight above, on every slope that world.ground() knows: is something drawn there at the height on which one walks?
-     3. As he sees it himself, on the hill and in the village: every view is painted twice, as it is and with all the parts that the place leaves out
-        because they are not in the picture (watch in coast/town.js). A part that one does see leaves a hole in the ground.
+     3. As he sees it himself, on the hill, in the village and in the plain: every view is painted twice, as it is and with all that the place leaves out
+        because it is not in the picture (watch in coast/town.js, engine/sieve.js). A part that one does see leaves a hole in the ground.
      tools/turn.sh node tools/play.mjs tools/play/gaps.mjs <folder> [--place=k25/coast] [--at=hill,path,foot,pier,square,tolls,light,bridge]
    Every gap is written down, the picture has a ring round it, and the script fails if there is one. */
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -25,13 +25,14 @@ export default async p => {
   /* ---------- From above ---------- */
   const holes = await p.run(`(async () => {
     const w = game.place.world; if (!w.ground) return [];
-    const THREE = await import('/node_modules/.vite/deps/three.js').catch(() => import('three')), ray = new THREE.Raycaster(), s = game.place.scene, all = [], down = new THREE.Vector3(0, -1, 0), D = .2, bad = new Map(); s.updateMatrixWorld(true);
+    const THREE = await import('/node_modules/.vite/deps/three.js').catch(() => import('three')), ray = new THREE.Raycaster(), s = game.place.scene, all = [], down = new THREE.Vector3(0, -1, 0), D = .2, bad = new Map(), eye = s.userData.eye; if (eye) { eye.whole = true; play.paint(); }   /* everything, and not only what is in the picture (engine/sieve.js) */
+    s.updateMatrixWorld(true);
     s.traverse(o => { if (o.isMesh && o.visible && o.geometry?.attributes?.position && !o.isSkinnedMesh && !o.material?.isShaderMaterial && !/^far/.test(o.name)) all.push(o); });
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let x = -120; x < 130; x += 2) for (let z = -90; z < 90; z += 2) if (w.ground(x, z) !== undefined) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); z0 = Math.min(z0, z); z1 = Math.max(z1, z); }
     /* only where somebody can come: the rest of a slope is the far country's */
     x0 = Math.max(x0, 66); x1 = Math.min(x1, 97); z0 = Math.max(z0, -12); z1 = Math.min(z1, 12);
     for (let x = x0; x <= x1; x += D) for (let z = z0; z <= z1; z += D) { const g = w.ground(x, z); if (g === undefined) continue; /* on the face of a terrace a finger's breadth to the side is already a metre lower */ const steep = Math.max(...[[.12, 0], [-.12, 0], [0, .12], [0, -.12]].map(([a, b]) => Math.abs((w.ground(x + a, z + b) ?? g) - g))); if (steep > .3) continue; ray.set(new THREE.Vector3(x + .013, g + 3, z + .017), down); if (!ray.intersectObjects(all, false).some(h => h.point.y > g - .1)) bad.set(Math.round(x / D) + ',' + Math.round(z / D), [x, z, g]); }
-    const out = []; while (bad.size) { const [k0] = bad.keys(), q = [k0], g = []; while (q.length) { const k = q.pop(); if (!bad.has(k)) continue; g.push(bad.get(k)); bad.delete(k); const [a, b] = k.split(',').map(Number); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) q.push((a + i) + ',' + (b + j)); } const X = g.map(h => h[0]), Z = g.map(h => h[1]); out.push({ n: g.length, x: [Math.min(...X), Math.max(...X)], z: [Math.min(...Z), Math.max(...Z)], y: g[0][2] }); }
+    if (eye) eye.whole = false; const out = []; while (bad.size) { const [k0] = bad.keys(), q = [k0], g = []; while (q.length) { const k = q.pop(); if (!bad.has(k)) continue; g.push(bad.get(k)); bad.delete(k); const [a, b] = k.split(',').map(Number); for (const [i, j] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) q.push((a + i) + ',' + (b + j)); } const X = g.map(h => h[0]), Z = g.map(h => h[1]); out.push({ n: g.length, x: [Math.min(...X), Math.max(...X)], z: [Math.min(...Z), Math.max(...Z)], y: g[0][2] }); }
     return out.sort((a, b) => b.n - a.n); })()`);
   for (const h of holes) console.log(`GAP in the ground: ${h.n} dots, x ${h.x.map(v => v.toFixed(1)).join('…')}, z ${h.z.map(v => v.toFixed(1)).join('…')}, y ${h.y.toFixed(2)}`);
   p.ok('nobody looks through the ground he walks on', !holes.length, holes.length);
@@ -41,9 +42,9 @@ export default async p => {
     const THREE = await import('/node_modules/.vite/deps/three.js').catch(() => import('three')), s = game.place.scene; document.getElementById('ui').style.visibility = 'hidden'; s.background = new THREE.Color('#ff00ff'); s.fog = null; let k = 0;
     const paint = (o, c) => { o.material = o.material.clone(); o.material.fragmentShader = 'void main() { gl_FragColor = vec4(' + c + ', 1.); }'; o.material.needsUpdate = true; };
     s.traverse(o => { if (!o.isMesh && !o.isPoints) return; let far = false; for (let a = o; a; a = a.parent) far ||= /^far|country/.test(a.name ?? ''); const n = o.name;
-      if (o.isPoints || /far (sky|sun|beam|lights)/.test(n)) { o.visible = false; return; }
+      if (o.isPoints || /far (sky|sun|path|beam|lights)/.test(n)) { o.visible = false; return; }
       if (/far (end|surface)/.test(n)) return;
-      if (n === 'far ground') paint(o, '0., 1., 0.'); else if (n === 'far water') paint(o, '.1, .3, 1.'); else if ((far || o.renderOrder < 0) && o.material?.isShaderMaterial) paint(o, ['.7, .2, .1', '.1, .6, .2', '.8, .5, .1', '.5, .2, .6', '.1, .5, .5', '.7, .6, .1'][k++ % 6]); });
+      if (n === 'far ground') { o.userData.chunk.on = true; paint(o, '0., 1., 0.'); } else if (n === 'far water') paint(o, '.1, .3, 1.'); else if ((far || o.renderOrder < 0) && o.material?.isShaderMaterial) paint(o, ['.7, .2, .1', '.1, .6, .2', '.8, .5, .1', '.5, .2, .6', '.1, .5, .5', '.7, .6, .1'][k++ % 6]); });
   })()`);
   let all = 0;
   for (const [name, [x, z, up]] of Object.entries(FROM[place])) if (!want || want.includes(name)) {
@@ -72,11 +73,11 @@ export default async p => {
   p.ok('nobody looks between two hills', !all, all);
 
   /* ---------- What is left out ---------- */
-  const STAND = { 'k25/coast': { pine: [83.6, 6.3], chapel: [88, -1.6], edge: [81, 0], east: [94, 5], ramp: [75.55, 0], bend: [72.75, 9.6], court: [63, 0], street: [40, 0], square: [20, 0], quay: [-6, 14], light: [-54, 6] } }[place];
+  const STAND = { 'k25/coast': { pine: [83.6, 6.3], chapel: [88, -1.6], edge: [81, 0], east: [94, 5], ramp: [75.55, 0], bend: [72.75, 9.6], court: [63, 0], street: [40, 0], square: [20, 0], quay: [-6, 14], light: [-54, 6] }, 'k25/plain': { bridge: [40, 62.6], road: [40, 34], platform: [31, 8.4], entry: [22.8, -9], exit: [22.4, 18.6], telegraph: [25, -28.6], switch: [-51, 20.4], silo: [-75.4, 13] } }[place];
   if (!STAND || want) return;
   await p.run(`(() => { const s = game.place.scene, was = s.onBeforeRender, c = document.createElement('canvas'); let all = false; c.width = 640; c.height = 360; const g = c.getContext('2d', { willReadFrequently: true });
     s.onBeforeRender = function (...a) { was?.apply(this, a); if (all) s.traverse(o => { if (o.userData.box) o.visible = o.userData.on !== false; }); };
-    const take = yes => { all = yes; play.paint(); all = false; g.imageSmoothingEnabled = false; g.drawImage(document.getElementById('view'), 0, 0, 640, 360); return g.getImageData(0, 0, 640, 360).data; };
+    const take = yes => { all = yes; if (s.userData.eye) s.userData.eye.whole = yes; play.paint(); all = false; g.imageSmoothingEnabled = false; g.drawImage(document.getElementById('view'), 0, 0, 640, 360); return g.getImageData(0, 0, 640, 360).data; };
     window.leftOut = () => { const a = take(false).slice(), b = take(true); let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 24) n++; return n; }; })()`);
   let out = 0;
   for (const [name, [x, z]] of Object.entries(STAND)) { await p.warp(x, z, 0); await p.wait(.5); for (const pitch of [9, 30]) for (let yaw = 0; yaw < 360; yaw += 30) { await p.look(yaw, pitch); await p.wait(.3); const n = await p.run('leftOut()'); if (n > 60) { out++; console.log(`LEFT OUT although one sees it, ${name}, yaw ${yaw}, ${pitch} down: ${n} dots`); } } }   /* birds and smoke move a few dots */
