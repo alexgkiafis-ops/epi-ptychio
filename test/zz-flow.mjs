@@ -1,0 +1,14 @@
+import { registerHooks } from 'node:module';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+registerHooks({ load(url, context, next) { if (url.endsWith('/k25/mountain/index.js')) return { format: 'module', shortCircuit: true, source: readFileSync(fileURLToPath(url), 'utf8').replace(/import\.meta\.glob\([^)]*\)/, '{}').replace('spots = [], ui =', "spots = [], stub = (() => { const p = (x, z) => ({ x, y: 0, z, yaw: 0 }); P.despo ??= { ravine: p(34, 5), ground: p(36, -8), board: p(37, -8), far: p(6, 3) }; P.stavros = { down: p(33, 6), bank: p(35, 6), step: p(8, 11), ...P.stavros }; for (const k of ['ravine', 'ground', 'board', 'far']) P.granny[k] ??= p(38, 4); room.crane ??= { seat: { x: 20, y: 6, z: 0, yaw: 0 }, hold() {} }; })(), ui =") }; return next(url, context); } });
+import { enter } from './kit/place.js';
+const mountain = await import('../src/courses/k25/mountain/index.js');
+const { before } = await import('../src/courses/k25/mountain/play.js');
+const mem = { ...before('leave', 0) }; console.log(JSON.stringify(mem).slice(0, 400));
+const g = await enter(mountain, { course: 'k25', name: 'k25/mountain', mem });
+const { room } = g.probe ?? {}; console.log('spawn', g.hero.x.toFixed(1), g.hero.z.toFixed(1), 'goal', g.goal?.text, 'row', room?.rope.row, room?.rope.open);
+const said = () => g.said.map(s => s.join(': ')).join(' | ');
+await g.go(room.points.ladder.x, room.points.ladder.z + .2, { near: .6, secs: 14 }); await g.run(1); console.log('at', g.hero.x.toFixed(1), g.hero.z.toFixed(1), 'offered', g.offered());
+await g.act(); await g.run(2.5); console.log('sits', g.hero.x.toFixed(2), g.hero.y.toFixed(2), g.hero.z.toFixed(2), 'offered', g.offered(), 'goal', g.goal?.text);
+await g.act(); await g.run(6); console.log('rides', g.hero.x.toFixed(2), g.hero.y.toFixed(2), 'gone', room.rope.gone.toFixed(2), said());

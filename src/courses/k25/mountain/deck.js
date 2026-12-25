@@ -94,6 +94,10 @@ export function createDeck(kit) {
   /* The crate on which Μήτσος sits, beside the capstan that he cannot turn any more */
   const CRATE = { x: WHEEL.x - 1.3, z: WHEEL.z + 2.8, r: .31, tall: .47 };
   { const { x, z, r, tall } = CRATE; put([P(block(-r, r, .06, tall - .06, -r, r, { size: 1, skip: 'yY' }), WOOD[2], false, 'plank'), P(bar(-r - .03, r + .03, tall - .06, tall, -r - .03, r + .03), WOOD[2]), P(bar(-r - .03, r + .03, 0, .06, -r - .03, r + .03, 'y'), WOOD[0], false)], x, Y, z, .35); solids.push(circle(x, z, r, Y, Y + tall, hide)); shade.box(x - r, x + r, z - r, z + r, Y, Y + tall); }
+  /* The reel with the spare rope, in the corner behind the wheel: far from the word, whose background stays empty */
+  { const x = -53.7, z = -8.4, r = 1.05, turn = .35, side = (at, parts) => parts.map(p => ({ ...p, s: placed(p.s, pose(at, r, 0, 0, 1, 0, Math.PI / 2)) })), disc = [P(loft([[-.07, r], [.07, r]], 12), WOOD[1]), P(loft([[-.12, .3], [.12, .3]], 6), IRON[1], false)];
+    put([...side(-.62, disc), ...side(.62, disc), ...side(0, [P(loft([[-.55, .68], [.55, .68]], 12), C.rope, false)]), ...[-1, 1].map(s => P(bar(-.8, .8, 0, .2, s * .62 - .12, s * .62 + .12, 'y'), WOOD[0], false))], x, Y, z, turn);
+    solids.push(circle(x, z, 1.05, Y, Y + 2 * r)); shade.box(x - .75, x + .75, z - .8, z + .8, Y, Y + 1.9); }
 
   /* ---------- The wheel, its shaft and the capstan: one thing that turns ---------- */
   const flatRing = (r0, r1, y0, y1, n) => shape(tri => { for (let i = 0; i < n; i++) { const a = i / n * TAU, c = (i + 1) / n * TAU, v = (r, t, y) => [Math.sin(t) * r, y, Math.cos(t) * r, 0, 0];
