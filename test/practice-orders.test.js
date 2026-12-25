@@ -1,27 +1,33 @@
 /* The first ten orders of the workshops (docs/practice.md, 8), as data, and what holds them against src/theory: the answer of each has exactly the words of its
    language, every wrong answer falls first on the word that is written beside it, a drawing or a line that somebody brings is wrong first on the word to be found,
-   and no line that is said has more than 14 words. Whoever changes an order changes it here and in the document.
+   whatever else a player builds gets a sentence that is true of its word, and whoever repairs only what is red always comes to a right drawing. No line has more than
+   14 words, and every line stands in the document as it is here: whoever changes a word changes it in both.
 
-   Whoever builds src/courses/k25/practice/orders.js moves ORDERS there as it is and imports it here: the tests stay.
+   Whoever builds src/courses/k25/practice/orders.js moves ORDERS, said() and red() there as they are and imports them here: the tests stay.
 
    An order
      id  region 'coast' | 'plain'   who: as the place calls him (SAY of coast/life.js, WHO of plain/index.js)
-     kind    'find'   a drawing or a line lies there, and he says the shortest word on which it is wrong       given, word, lamp, tries, fine(word, lamp), found
-             'build'  circles and arrows                                                                       wrongs [{ what, built, word, lamp, says }]
-             'write'  a line from tiles                                                                        wrongs [{ what, built | fill, word, lamp, says }]
-     step    how much lies there already: 'find' · 'arrows' (written circles, some arrows) · 'circles' (written circles, more than are needed) · 'blank' · 'part' (a line with a hole) ·
+     kind    'find'   a drawing or a line lies there, and he says a word on which it is wrong       given, word: the shortest, lamp, tries: what one says first, fine(word, lamp), found(word)
+             'build'  circles and arrows                                                            wrongs [{ what, built, word, lamp, says }]
+             'write'  a line from tiles                                                             wrongs [{ what, built | fill, word, lamp, says }]
+     step    how much lies there already: 'find' · 'arrows' (written circles, some arrows) · 'circles' (written circles, more than are needed) · 'part' (a line with a hole) · 'blank' ·
              'paper' (a question of a past exam on stamped paper, no trial)
-     letters { a, b } what the two letters are, the same for this thing in every order      asks: the board over ΝΑΙ and ΟΧΙ
+     letters { a, b } what the two letters are, the same for this thing in every order      asks: the question over ΝΑΙ and ΟΧΙ
      language  an id of src/theory/languages.js, or has(word) with signs: how the exam writes it        asked: the exam it comes from, as languages.js writes it
-     says    what he says in the talk box, the first time        wish    what stands on the strip while he works        yes, no: words on the slip
+     says    what he says in the talk box, the first time        wish    what stands on the slip while he works        yes, no: words on the slip
      answer  a machine of automata.js, or the text of an expression: exactly the language. lamp: what the wrong thing says to the word (for a line: does it make it)
-     written { circle: words }   means { circle: what it remembers }, in ink when it is right      remember: the help after the second trial that fell      thanks, stays */
+     written { circle: words }   means { circle: what it remembers }, in ink when it is right      remember, help: what he says after the second trial that fell      thanks, stays
+     skills  for game.won(): hard 1, .5 after the third help, 2 for a paper that is right the first time */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { examples } from '../src/courses/k25/coast/village-play.js';
+import { skill } from '../src/courses/k25/skills/index.js';
 import * as FA from '../src/theory/automata.js';
 import { parse, toNFA } from '../src/theory/regex.js';
 import { LANGUAGES } from '../src/theory/languages.js';
 import { show, upTo } from '../src/theory/words.js';
+import { asked } from '../src/ui/sheet.js';
 
 const AB = ['a', 'b'];
 /** A machine from a table: circle → [where a leads, where b leads]. null: that arrow is not there. */
@@ -45,10 +51,11 @@ const ORDERS = [
     yes: ['ab', 'ba', 'aab'], no: ['', 'a', 'bb'], answer: SWEET,
     written: { none: 'Τίποτα ακόμα', coffee: 'Μπήκε καφές', both: 'Μπήκαν και τα δύο' },
     given: dfa('none', ['both'], { none: ['coffee', 'none'], coffee: ['coffee', 'both'], both: ['both', 'both'] }),
-    word: 'ba', lamp: false, found: 'Στην ba είπε ΟΧΙ. Έχει όμως και ζάχαρη και καφέ!',
+    word: 'ba', lamp: false, found: w => `Στην ${show(w)} είπε ΟΧΙ. Έχει όμως και ζάχαρη και καφέ!`,
     tries: ['ab', 'a', 'b'], fine: (w, lamp) => `Στην ${show(w)} είπε ${lamp ? 'ΝΑΙ' : 'ΟΧΙ'}, και σωστά. Ψάξε άλλη.`,
     help: ['Δοκίμασε τις μικρές λέξεις με τη σειρά: ε, a, b, aa, ab, ba.', 'Ρίξε πρώτα ζάχαρη και μετά καφέ.'],
-    thanks: 'Αυτό ήταν! Φέρνω την καφετιέρα, να της το φτιάξεις σωστά.', stays: 'Το σχέδιό του κρέμεται στον τοίχο του εργαστηρίου, με το «ba» από κάτω.' },
+    thanks: 'Αυτό ήταν! Φέρνω την καφετιέρα, να της το φτιάξεις σωστά.', stays: 'Το σχέδιό του κρέμεται στον τοίχο του εργαστηρίου, με τη λέξη σου από κάτω.',
+    skills: ['dfa-run'] },
 
   { id: 'coast-2', region: 'coast', who: 'washing', kind: 'build', step: 'arrows', letters: WASH, asks: 'Βγήκαν καθαρά;', language: 'bAfterA', asked: '2018-06 1α',
     says: ['Το πλυντήριό μου έχει τρία λαμπάκια. Τα έγραψα στους κύκλους.'],
@@ -64,24 +71,26 @@ const ORDERS = [
       { what: 'το ξέβγαλμα μένει στο «Θέλει ξέβγαλμα»', built: dfa('clean', ['clean'], { clean: ['wants', 'clean'], wants: ['soap', 'wants'], soap: ['soap', 'soap'] }), word: 'ab', lamp: false,
         says: ['Έκανα πλύση και ξέβγαλμα, και είπε ΟΧΙ. Τα ρούχα όμως είναι καθαρά.'] }],
     remember: 'Αν έρθει πλύση πάνω σε πλύση, το σαπούνι δεν φεύγει πια.',
-    thanks: 'Μοσχομύρισαν! Να ’σαι καλά.', stays: 'Δεύτερο σκοινί με μπουγάδα στον κεντρικό δρόμο.' },
+    thanks: 'Μοσχομύρισαν! Να ’σαι καλά.', stays: 'Τρίτο σκοινί με μπουγάδα στον κεντρικό δρόμο.',   /* two hang there today: LINES of coast/life.js */
+    skills: ['dfa-state-meaning'] },
 
   { id: 'coast-3', region: 'coast', who: 'harbour', kind: 'build', step: 'circles', letters: BOATS, asks: 'Όλα καλά στο λιμάνι;', asked: null,
     has: w => { let n = 0; for (const c of w) { n += c === 'a' ? 1 : -1; if (n < 0 || n > 2) return false; } return true; },
     signs: 'L = {w ∈ {a,b}* | σε κάθε πρόθεμα της w τα a είναι όσα τα b, ή ένα ή δύο περισσότερα}',
-    says: ['Γύρισαν όλες οι βάρκες μαζί, και ο μετρητής του λιμανιού κόλλησε.', 'Για τις ξένες βάρκες έχω δύο θέσεις.'],
-    wish: ['Θέλω ΟΧΙ αν μπει τρίτη, ή αν βγει βάρκα που δεν μπήκε.'],
-    yes: ['', 'a', 'aab', 'abab'], no: ['b', 'aaa', 'abb'], answer: PORT,
-    written: { none: 'Καμία μέσα', one: 'Μία μέσα', two: 'Δύο μέσα', off: 'Χάλασε το μέτρημα', three: 'Τρεις μέσα', just: 'Μόλις μπήκε μία' },
+    says: ['Κόλλησε ο μετρητής του λιμανιού. Δεν ξέρω πόσες βάρκες είναι μέσα.', 'Για τις ξένες βάρκες έχω δύο θέσεις.'],
+    wish: ['Θέλω ΟΧΙ αν βρεθούν τρεις μέσα, ή αν βγει βάρκα που δεν μπήκε.'],
+    yes: ['', 'a', 'aab', 'aaba'], no: ['b', 'aaa', 'abb'], answer: PORT,
+    written: { none: 'Καμία μέσα', one: 'Μία μέσα', two: 'Δύο μέσα', off: 'Κάτι πήγε στραβά', three: 'Τρεις μέσα', just: 'Μόλις μπήκε μία' },
     wrongs: [
       { what: 'η τρίτη βάρκα μένει στο «Δύο μέσα»', built: dfa('none', ['none', 'one', 'two'], { none: ['one', 'off'], one: ['two', 'none'], two: ['two', 'one'], off: ['off', 'off'] }), word: 'aaa', lamp: true,
         says: ['Μπήκε και τρίτη βάρκα, και είπε ΝΑΙ. Πού θα δέσει;'] },
       { what: 'το b στο «Καμία μέσα» γυρίζει στον ίδιο κύκλο', built: dfa('none', ['none', 'one', 'two'], { none: ['one', 'none'], one: ['two', 'none'], two: ['off', 'one'], off: ['off', 'off'] }), word: 'b', lamp: true,
         says: ['Έβγαλα βάρκα από άδειο λιμάνι, και είπε ΝΑΙ. Ποια βάρκα έφυγε;'] },
-      { what: 'διπλός μόνο ο «Καμία μέσα»', built: dfa('none', ['none'], { none: ['one', 'off'], one: ['two', 'none'], two: ['off', 'one'], off: ['off', 'off'] }), word: 'a', lamp: false,
-        says: ['Μπήκε μία βάρκα, και είπε ΟΧΙ. Έχω όμως δύο θέσεις.'] }],
+      { what: 'από το «Τρεις μέσα» το b γυρίζει στο «Δύο μέσα»', built: dfa('none', ['none', 'one', 'two'], { none: ['one', 'off'], one: ['two', 'none'], two: ['three', 'one'], three: ['off', 'two'], off: ['off', 'off'] }), word: 'aaab', lamp: true,
+        says: ['Μπήκαν τρεις, βγήκε μία, και είπε ΝΑΙ. Η τρίτη δεν είχε θέση.'] }],
     remember: 'Εγώ μετράω πόσες είναι μέσα: καμία, μία ή δύο. Τίποτα άλλο.',
-    thanks: 'Τώρα μετράει μόνος του. Βρήκα ώρα να βάψω τη βάρκα μου.', stays: 'Μια ξένη βάρκα, με άλλο χρώμα, δένει στην πρώτη θέση.' },
+    thanks: 'Τώρα μετράει μόνος του. Βρήκα ώρα να βάψω τη βάρκα μου.', stays: 'Μια ξένη βάρκα, με άλλο χρώμα, δένει στην προκυμαία.',
+    skills: ['dfa-design'] },
 
   { id: 'coast-4', region: 'coast', who: 'cafe', kind: 'build', step: 'blank', letters: COFFEE, asks: 'Είναι γλυκός;', language: 'bothLetters', asked: '2014-07 1α',
     says: ['Έφερα την καφετιέρα. Τώρα φτιάξ’ της το σχέδιο από την αρχή.'],
@@ -96,7 +105,8 @@ const ORDERS = [
       { what: 'από το «και τα δύο» τα βέλη φεύγουν ξανά', built: dfa('q0', ['q3'], { q0: ['q1', 'q2'], q1: ['q1', 'q3'], q2: ['q3', 'q2'], q3: ['q1', 'q2'] }), word: 'aba', lamp: false,
         says: ['Έριξα καφέ, ζάχαρη, καφέ, και είπε ΟΧΙ. Η ζάχαρη είναι ακόμα μέσα.'] }],
     remember: 'Εγώ θυμάμαι δύο πράγματα: αν μπήκε καφές, και αν μπήκε ζάχαρη.',
-    thanks: 'Γλυκός, όπως πρέπει! Πέρνα από το καφενείο, κερνάω.', stays: 'Τραπέζια κάτω από τον πλάτανο. Στον πίνακα του καφενείου, με κιμωλία: «ΓΛΥΚΟΣ».' },
+    thanks: 'Γλυκός, όπως πρέπει! Πέρνα από το καφενείο, κερνάω.', stays: 'Φλιτζάνια που αχνίζουν στα τραπέζια κάτω από τον πλάτανο. Στον πίνακα του καφενείου, με κιμωλία: «ΓΛΥΚΟΣ».',   /* the tables stand there today, empty: coast/town.js */
+    skills: ['dfa-design', 'dfa-two-things'] },
 
   { id: 'coast-5', region: 'coast', who: 'washing', kind: 'build', step: 'blank', letters: WASH, asks: 'Βγήκαν καθαρά;', language: 'twoBAfterA', asked: '2019-06 1α',
     says: ['Τα χοντρά ρούχα θέλουν πιο πολύ νερό.'],
@@ -111,22 +121,24 @@ const ORDERS = [
       { what: 'ο κύκλος με το > δεν είναι διπλός', built: dfa('q0', ['q4'], { q0: ['q1', 'q4'], q4: ['q1', 'q4'], q1: ['q3', 'q2'], q2: ['q3', 'q4'], q3: ['q3', 'q3'] }), word: '', lamp: false,
         says: ['Δεν έβαλα τίποτα, και είπε ΟΧΙ. Άδειο πλυντήριο δεν έχει σαπούνι.'] }],
     remember: 'Εγώ μετράω πόσα ξεβγάλματα χρωστάει ακόμα: δύο, ένα ή κανένα.',
-    thanks: 'Ούτε ίχνος σαπούνι. Σου χρωστάω ένα γλυκό του κουταλιού.', stays: 'Γλάστρες στο περβάζι της και ανοιχτά παντζούρια.' },
+    thanks: 'Ούτε ίχνος από σαπούνι. Σου χρωστάω ένα γλυκό του κουταλιού.', stays: 'Γλάστρες και ανοιχτά παντζούρια στο σπίτι της.',
+    skills: ['dfa-design', 'dfa-pattern'] },
 
   { id: 'coast-6', region: 'coast', who: 'harbour', kind: 'build', step: 'paper', letters: null, asks: null, language: 'atMostTwoA', asked: '2012-02 1α',
     says: ['Ένας φοιτητής ξέχασε αυτό το χαρτί στο παγκάκι μου.'],
-    wish: ['Γράψ’ το του όπως ζητάει, χωρίς δοκιμή. Θα το βρει έτοιμο.'],
+    wish: ['Γράψ’ το όπως ζητάει, χωρίς δοκιμή. Θα το βρει έτοιμο.'],
     yes: ['', 'b', 'aba', 'bab'], no: ['aaa', 'abaa'], answer: TWO,
     means: { q0: 'κανένα a', q1: 'ένα a', q2: 'δύο a', q3: 'πάνω από δύο' },
     wrongs: [
       { what: 'τρεις κύκλοι, και το τρίτο a μένει στον τελευταίο', built: dfa('q0', ['q0', 'q1', 'q2'], { q0: ['q1', 'q0'], q1: ['q2', 'q1'], q2: ['q2', 'q2'] }), word: 'aaa', lamp: true,
         says: ['Στην aaa είπε ΝΑΙ. Η aaa έχει τρία a.'] },
       { what: 'διπλός μόνο ο κύκλος «δύο a»', built: dfa('q0', ['q2'], { q0: ['q1', 'q0'], q1: ['q2', 'q1'], q2: ['q3', 'q2'], q3: ['q3', 'q3'] }), word: '', lamp: false,
-        says: ['Στην ε είπε ΟΧΙ. Κανένα a είναι λιγότερα από δύο.'] },
+        says: ['Στην ε είπε ΟΧΙ. Δεν έχει κανένα a, και αυτό επιτρέπεται.'] },
       { what: '«το πολύ δύο» σαν «λιγότερα από δύο»', built: dfa('q0', ['q0', 'q1'], { q0: ['q1', 'q0'], q1: ['q2', 'q1'], q2: ['q2', 'q2'] }), word: 'aa', lamp: false,
         says: ['Στην aa είπε ΟΧΙ. Το πολύ δύο σημαίνει και ακριβώς δύο.'] }],
     remember: 'Μέτρα τα a όπως μετράω τις βάρκες: κανένα, ένα, δύο, πάρα πολλά.',
-    thanks: 'Σωστό, και χωρίς δοκιμή! Το αφήνω στο παγκάκι, να το βρει.', stays: 'Το χαρτί, σφραγισμένο, στο παγκάκι της προκυμαίας. Στην «Πρόοδο»: «Φεβ 2012 · 1α: γραμμένο, χωρίς δοκιμή».' },
+    thanks: 'Σωστό, και χωρίς δοκιμή! Το αφήνω στο παγκάκι, να το βρει.', stays: 'Το χαρτί, σφραγισμένο, στο παγκάκι της προκυμαίας. Στην «Πρόοδο»: «Χωρίς δοκιμή: Φεβ 2012 · 1α».',
+    skills: ['dfa-design', 'exam-regular-answer'] },
 
   /* ---------- Κάμπος: the telegraph and the fifth line. A train is a word, whoever asks ---------- */
   { id: 'plain-1', region: 'plain', who: 'driver', kind: 'find', step: 'find', letters: TRAIN, asks: 'Το τραβάει η μηχανή;', asked: null,
@@ -134,21 +146,23 @@ const ORDERS = [
     says: ['Δύο φορτία κολλητά δεν τα τραβάω. Σπάει ο γάντζος.', 'Έγραψα μόνος μου ποια τρένα παίρνω. Κάποιο σωστό τρένο λείπει.'],
     wish: ['Γράψε ένα τρένο που το τραβάω, και η γραμμή μου δεν το βγάζει.'],
     yes: ['', 'a', 'ab', 'bab'], no: ['aa', 'baa'], answer: '(b ∪ ab)*(a ∪ ε)',
-    given: '(b ∪ ab)*', word: 'a', lamp: false, found: 'Το a είναι ένα φορτίο μόνο του. Το τραβάω, και λείπει!',
+    given: '(b ∪ ab)*', word: 'a', lamp: false, found: w => w === 'a' ? 'Το a είναι ένα φορτίο μόνο του. Το τραβάω, και λείπει!' : `Το ${show(w)} το τραβάω, και η γραμμή μου δεν το βγάζει!`,
     tries: ['b', 'ab', 'aa'], fine: (w, lamp) => lamp ? `Το ${show(w)} το βγάζει, και το τραβάω. Ψάξε άλλο.` : `Το ${show(w)} δεν το βγάζει, και σωστά. Ψάξε άλλο.`,
     help: ['Δοκίμασε τα μικρά τρένα με τη σειρά: ε, a, b, aa, ab, ba.', 'Βάλε το φορτίο τελευταίο.'],
-    thanks: 'Αυτό ήταν. Σβήνω τη γραμμή μου. Γράψ’ τη εσύ σωστά.', stays: 'Η γραμμή του μένει στην πινακίδα της πέμπτης γραμμής, με το «a» από κάτω.' },
+    thanks: 'Αυτό ήταν. Σβήνω τη γραμμή μου. Γράψ’ τη εσύ σωστά.', stays: 'Στον τοίχο της αποθήκης, με κιμωλία, η δική του γραμμή, και από κάτω η λέξη σου.',
+    skills: ['regex-match', 'regex-check'] },
 
-  { id: 'plain-2', region: 'plain', who: 'carter', kind: 'write', step: 'part', letters: TRAIN, asks: 'Χωράει το κάρο;', language: 'twoBAfterA', asked: '2019-06 1α',
-    says: ['Φορτώνω τα ψάρια στα βαγόνια του φορτίου, με το κάρο.'],
-    wish: ['Μετά από κάθε φορτίο θέλω τουλάχιστον δύο βαγόνια επιβάτες.', 'Αλλιώς το κάρο μου δεν χωράει δίπλα στο επόμενο φορτίο.'],
+  { id: 'plain-2', region: 'plain', who: 'carter', kind: 'write', step: 'part', letters: TRAIN, asks: 'Κρατάει στην ανηφόρα;', language: 'twoBAfterA', asked: '2019-06 1α',
+    says: ['Στην ανηφόρα το φορτίο κυλάει πίσω. Φρένο έχουν μόνο τα βαγόνια με επιβάτες.'],
+    wish: ['Μετά από κάθε φορτίο θέλω αμέσως δύο βαγόνια επιβάτες, ή και παραπάνω.'],
     yes: ['', 'b', 'abb', 'babb'], no: ['a', 'ab', 'aabb'], hole: '(b ∪ □)*', fill: 'abb', answer: '(b ∪ abb)*',
     wrongs: [
       { what: 'ένα βαγόνι επιβάτες αντί για δύο', fill: 'ab', word: 'ab', lamp: true, says: ['Βγήκε το ab. Μετά το φορτίο έχει μόνο ένα βαγόνι επιβάτες.'] },
       { what: 'το φορτίο μόνο του', fill: 'a', word: 'a', lamp: true, says: ['Βγήκε το a. Ένα φορτίο μόνο του, χωρίς επιβάτες πίσω του.'] },
       { what: 'οι επιβάτες πριν από το φορτίο', fill: 'bba', word: 'abb', lamp: false, says: ['Το abb το θέλω και δεν βγαίνει. Οι επιβάτες μπαίνουν μετά το φορτίο.'] }],
     remember: 'Το κομμάτι που λείπει είναι ένα φορτίο μαζί με τους επιβάτες του.',
-    thanks: 'Τώρα χωράει το κάρο. Τα ψάρια φεύγουν σήμερα.', stays: 'Τα κασόνια με τα ψάρια είναι πάνω στο βαγόνι του φορτίου.' },
+    thanks: 'Τώρα κρατάει. Φορτώνω τα κασόνια μου ήσυχος.', stays: 'Τα κασόνια του κάρου είναι πάνω στο βαγόνι του φορτίου.',
+    skills: ['regex-tiles'] },
 
   { id: 'plain-3', region: 'plain', who: 'driver', kind: 'write', step: 'blank', letters: TRAIN, asks: 'Το τραβάει η μηχανή;', asked: null,
     has: w => !w.includes('aa'), signs: 'L = {w ∈ {a,b}* | μέσα στη w δεν υπάρχει το aa}',
@@ -158,8 +172,9 @@ const ORDERS = [
       { what: 'η δική του γραμμή: λείπει το a στο τέλος', built: '(b ∪ ab)*', word: 'a', lamp: false, says: ['Ένα φορτίο μόνο του το τραβάω. Η γραμμή σου δεν το βγάζει.'] },
       { what: 'όλα τα τρένα', built: '(a ∪ b)*', word: 'aa', lamp: true, says: ['Βγήκε το aa: δύο φορτία κολλητά. Αυτό δεν το τραβάω.'] },
       { what: 'το a στο τέλος μπαίνει πάντα', built: '(b ∪ ab)*a', word: '', lamp: false, says: ['Και το άδειο τρένο το τραβάω. Η γραμμή σου δεν το βγάζει.'] }],
-    remember: 'Κάθε φορτίο θέλει επιβάτες πίσω του. Μόνο το τελευταίο μένει μόνο του.',
-    thanks: 'Αυτά τα τραβάω όλα. Σφύριξε όποτε θες.', stays: 'Η πινακίδα της πέμπτης γραμμής κρατάει την έκφρασή του. Στην τρίτη γραμμή ένα τρενάκι b a b a.' },
+    remember: 'Κάθε φορτίο θέλει επιβάτες πίσω του. Μόνο το τελευταίο γίνεται και χωρίς.',
+    thanks: 'Αυτά τα τραβάω όλα. Σφύριξε όποτε θες.', stays: 'Η έκφρασή του μένει στην πινακίδα της πέμπτης γραμμής, και πίσω της το τρενάκι b a b a.',
+    skills: ['regex-write'] },
 
   { id: 'plain-4', region: 'plain', who: 'reaper', kind: 'write', step: 'paper', letters: null, asks: null, language: 'noAbb', asked: '2021-06-1500 1α',
     says: ['Το πήρε ο αέρας από το τρένο και έπεσε στα στάχυα μου.'],
@@ -170,27 +185,59 @@ const ORDERS = [
       { what: 'η γραμμή του σταθμού, που είναι για το «χωρίς ab»', built: 'b*a*', word: 'ab', lamp: false, says: ['Το ab δεν έχει μέσα abb, και η γραμμή σου δεν το βγάζει.'] },
       { what: 'τα b στο τέλος αντί για την αρχή', built: '(a ∪ ab)*b*', word: 'ba', lamp: false, says: ['Το ba δεν έχει μέσα abb, και η γραμμή σου δεν το βγάζει.'] }],
     remember: 'Πρώτα όσα b θέλεις. Μετά, κάθε a παίρνει το πολύ ένα b.',
-    thanks: 'Σωστό, και χωρίς δοκιμή! Το κρεμάω στο σκιάχτρο, να το βρει.', stays: 'Το χαρτί κρέμεται στο σκιάχτρο. Στην «Πρόοδο»: «Ιούν 2021 (15:00) · 1α: γραμμένο, χωρίς δοκιμή».' }
+    thanks: 'Σωστό, και χωρίς δοκιμή! Το κρεμάω στο σκιάχτρο, να το βρει.', stays: 'Το χαρτί κρέμεται στο σκιάχτρο. Στην «Πρόοδο»: «Χωρίς δοκιμή: Ιούν 2021 (15:00) · 1α».',
+    skills: ['regex-write', 'regex-tiles', 'exam-regular-answer'] }
 ];
 
+/* ---------- What the world answers, whatever he builds ---------- */
+const go = (m, q, l) => m.moves.find(([p, k]) => p === q && k === l)?.[2] ?? null;
+/** What he says about a word on which the player's thing is wrong: the line that is written for this word, or one that is true of any. */
+const said = (o, word, lamp) => {
+  const own = o.wrongs?.find(w => w.word === word)?.says, w = show(word);
+  if (own) return own;
+  if (o.kind === 'build') return [`Στην ${w} είπε ${lamp ? 'ΝΑΙ' : 'ΟΧΙ'}, και έπρεπε να πει ${lamp ? 'ΟΧΙ' : 'ΝΑΙ'}.`];
+  if (!o.letters) return [lamp ? `Βγήκε το ${w}, και δεν ανήκει στην L.` : `Το ${w} ανήκει στην L, και η γραμμή σου δεν το βγάζει.`];
+  return [lamp ? `Βγήκε το ${word ? w : 'άδειο τρένο'}, και δεν το θέλω.` : `Το ${word ? w : 'άδειο τρένο'} το θέλω, και η γραμμή σου δεν το βγάζει.`];
+};
+/** What turns red when a drawing falls on a word: the arrow along which the word comes into a circle that stands for something else already, the socket of an arrow that is
+    missing, or else the ring of the circle where it ends. (judge() of coast/village-play.js often blames a piece that this word never came to, and wants every arrow.) */
+const red = (m, right, word) => {
+  const first = examples(m), means = q => [...first[q]].reduce((r, l) => go(right, r, l), right.start);
+  let q = m.start, r = right.start;
+  for (const l of word) {
+    const to = go(m, q, l); r = go(right, r, l);
+    if (!to) return { socket: [q, l] };
+    if (means(to) !== r) return { arrow: [q, l] };
+    q = to;
+  }
+  return { final: q };
+};
+
 /* ---------- What reads them ---------- */
-const WORDS = upTo(AB, 10), machine = x => typeof x === 'string' ? toNFA(parse(x, AB), AB) : x, has = o => o.language ? LANGUAGES[o.language].has : o.has;
+const WORDS = upTo(AB, 10), SHORT = WORDS.filter(w => w.length < 8), machine = x => typeof x === 'string' ? toNFA(parse(x, AB), AB) : x, has = o => o.language ? LANGUAGES[o.language].has : o.has;
 const built = (o, w) => machine(w.fill ? o.hole.replace('□', w.fill) : w.built), about = o => `${o.id} (${o.who})`;
 /** Words as somebody reads them aloud: a letter, a word of the language and ε count, a dash or a colon alone does not. */
 const count = line => line.split(/\s+/).filter(t => /[\p{L}\p{N}]/u.test(t)).length;
-const lines = o => [...o.says, ...o.wish, ...(o.wrongs ?? []).flatMap(w => w.says), ...(o.help ?? []), o.remember, o.thanks, o.found, ...(o.tries ?? []).map(w => o.fine(w, FA.accepts(machine(o.given), w)))].filter(Boolean);
-const make = ORDERS.filter(o => o.kind !== 'find'), find = ORDERS.filter(o => o.kind === 'find');
+/** The words on which what somebody brings is wrong. */
+const holes = o => SHORT.filter(w => FA.accepts(machine(o.given), w) !== has(o)(w));
+const lines = o => [...o.says, ...o.wish, ...(o.wrongs ?? []).flatMap(w => w.says), ...(o.help ?? []), o.remember, o.thanks, ...(o.found ? holes(o).map(o.found) : []), ...(o.tries ?? []).map(w => o.fine(w, FA.accepts(machine(o.given), w)))].filter(Boolean);
+const make = ORDERS.filter(o => o.kind !== 'find'), find = ORDERS.filter(o => o.kind === 'find'), draw = ORDERS.filter(o => o.kind === 'build');
+/** The same dice every time. */
+const dice = seed => n => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return Math.floor(((t ^ (t >>> 14)) >>> 0) / 4294967296 * n); };
 
-test('ten orders: six of the village and four of the plain, and nobody comes twice in a row', () => {
+test('ten orders: six of the village and four of the plain, one step of the ladder after the other, and nobody comes twice in a row', () => {
   assert.equal(new Set(ORDERS.map(o => o.id)).size, 10);
+  const LADDER = ['find', 'arrows', 'part', 'circles', 'blank', 'paper'];
   for (const [region, n] of [['coast', 6], ['plain', 4]]) {
     const mine = ORDERS.filter(o => o.region === region);
     assert.equal(mine.length, n, region);
-    mine.forEach((o, i) => i && assert.notEqual(o.who, mine[i - 1].who, `${about(o)} comes right after himself`));
+    mine.forEach((o, i) => { if (i) { assert.notEqual(o.who, mine[i - 1].who, `${about(o)} comes right after himself`); assert.ok(LADDER.indexOf(o.step) >= LADDER.indexOf(mine[i - 1].step), `${about(o)} is easier than the one before`); } });
     assert.equal(mine[0].step, 'find', `${region} begins with something nobody fails at`);
     assert.equal(mine.at(-1).step, 'paper', `${region} ends with the exam's own question`);
   }
   for (const o of ORDERS) assert.ok(o.language ? LANGUAGES[o.language] && LANGUAGES[o.language].asked.includes(o.asked) : o.signs && o.has && o.asked === null, `${about(o)}: its language`);
+  for (const o of ORDERS) for (const other of ORDERS) if (o.who === other.who && o.letters && other.letters) assert.deepEqual(o.letters, other.letters, `${about(o)}: his letters mean something else in ${other.id}`);
+  for (const o of ORDERS) { assert.ok(o.skills.length && o.skills.every(id => skill(id)), `${about(o)}: ${o.skills}`); assert.equal(o.skills.includes('exam-regular-answer'), o.step === 'paper', about(o)); }
 });
 
 test('the answer of every order has exactly the words of its language', () => {
@@ -234,13 +281,14 @@ test('every wrong answer falls first on the word that is written beside it, and 
   }
 });
 
-test('what somebody brings is wrong first on the word to be found, and right on what is tried before it', () => {
+test('what somebody brings is wrong first on the word to be found, right on what is tried before it, and whatever word shows it is a find', () => {
   for (const o of find) {
     const given = machine(o.given), d = FA.differ(given, machine(o.answer));
     assert.deepEqual([d.word, d.a], [o.word, o.lamp], about(o));
     assert.equal(o.tries.length, 3, about(o));
     for (const w of o.tries) assert.equal(FA.accepts(given, w), has(o)(w), `${about(o)}: it is wrong on ${show(w)} already`);
-    assert.ok(o.found.includes(o.word) && o.help.length === 2, about(o));
+    assert.ok(holes(o).length > 20 && o.help.length === 2, about(o));
+    for (const w of holes(o)) { assert.equal(FA.accepts(given, w), o.lamp, `${about(o)}: ${w} shows it the other way round`); assert.ok(o.found(w).includes(` ${w} `), `${about(o)}: ${w} is not named`); }
     if (o.written) assert.deepEqual(Object.keys(o.written).sort(), [...given.states].sort(), about(o));
   }
 });
@@ -256,7 +304,7 @@ test('what lies there already is a part of the answer, and what is written on th
   }
   assert.deepEqual(Object.keys(arrows.written).sort(), [...arrows.answer.states].sort());
   assert.equal(Object.keys(circles.written).length, 6);
-  for (const o of [circles]) for (const w of [o.answer, ...o.wrongs.map(w => w.built)]) assert.ok(w.states.every(q => q in o.written));
+  for (const w of [circles.answer, ...circles.wrongs.map(w => w.built)]) assert.ok(w.states.every(q => q in circles.written));
   assert.equal(part.hole.replace('□', part.fill), part.answer);
   for (const o of ORDERS.filter(o => o.means)) assert.deepEqual(Object.keys(o.means).sort(), [...o.answer.states].sort(), about(o));
 });
@@ -265,17 +313,59 @@ test('no line has more than 14 words, no more than 45 come before he does someth
   for (const o of ORDERS) {
     for (const l of lines(o)) assert.ok(count(l) <= 14, `${about(o)}: ${count(l)} words: ${l}`);
     assert.ok([...o.says, ...o.wish].reduce((n, l) => n + count(l), 0) <= 45, about(o));
-    for (const l of [...(o.wrongs ?? []).flatMap(w => w.says), ...(o.help ?? []), o.remember, o.found].filter(Boolean)) assert.ok(!/λάθος|ξέχασες|πρόσεξε|πάλι/i.test(l), `${about(o)}: ${l}`);
+    for (const l of [...(o.wrongs ?? []).flatMap(w => w.says), ...(o.help ?? []), o.remember, ...(o.found ? [o.found(o.word)] : [])].filter(Boolean)) assert.ok(!/λάθος|ξέχασες|πρόσεξε|πάλι/i.test(l), `${about(o)}: ${l}`);
     assert.ok(count(o.thanks) > 1 && o.stays, about(o));
+    /* In this country nothing is broken, it is stuck (docs/feedback.md, 18 and 19). */
+    for (const l of [...lines(o), ...Object.values(o.written ?? {}), ...Object.values(o.means ?? {})]) assert.ok(!/χάλασ/i.test(l), `${about(o)}: ${l}`);
   }
 });
 
-test('the sentence about a word says what happened to it', () => {
-  for (const o of make) for (const w of o.wrongs) {
-    const said = w.says.join(' ');
-    if (o.kind === 'build') assert.ok(said.includes(w.lamp ? 'ΝΑΙ' : 'ΟΧΙ') && !said.includes(w.lamp ? 'ΟΧΙ' : 'ΝΑΙ'), `${about(o)}: ${said}`);
-    else assert.ok(w.lamp ? /Βγήκε/.test(said) && !/δεν (το )?βγά|δεν βγαίν/.test(said) : /δεν (το )?βγάζει|δεν βγαίνει/.test(said), `${about(o)}: ${said}`);
-    /* On stamped paper nothing is dressed: there the sentence names the word in letters. Elsewhere it says it in the things of the person, and the word hangs on the post. */
-    if (o.step === 'paper') assert.ok(said.includes(show(w.word)), `${about(o)}: the word is not named: ${said}`);
+test('the sentence about a word says what happened to it, for the three likeliest and for every other word', () => {
+  for (const o of make) for (const word of SHORT) {
+    const lamp = !has(o)(word), own = o.wrongs.some(w => w.word === word), list = said(o, word, lamp), text = list.join(' ');
+    if (o.kind === 'build') { const says = text.match(/είπε (ΝΑΙ|ΟΧΙ)/)?.[1]; assert.equal(says, lamp ? 'ΝΑΙ' : 'ΟΧΙ', `${about(o)}: ${text}`); }
+    else assert.ok(lamp ? /Βγήκε/.test(text) && !/βγάζει|δεν βγαίν/.test(text) : /δεν (το )?βγάζει|δεν βγαίνει/.test(text), `${about(o)}: ${text}`);
+    for (const l of list) assert.ok(count(l) <= 14, `${about(o)}: ${l}`);
+    /* On stamped paper nothing is dressed: there the sentence names the word in letters. Elsewhere it may say it in the things of the person, and the word hangs beside the lamps. */
+    if (o.step === 'paper' || !own) assert.ok(text.includes(word || (o.letters && o.kind === 'write' ? 'άδειο τρένο' : 'ε')), `${about(o)}: the word is not named: ${text}`);
   }
+});
+
+test('what turns red lies on the way of the word, and whoever repairs only that always comes to a right drawing', () => {
+  const at = (o, i) => red(o.wrongs[i].built, o.answer, o.wrongs[i].word);
+  assert.deepEqual(draw.map(o => [0, 1, 2].map(i => JSON.stringify(at(o, i)))), [
+    ['{"arrow":["wants","a"]}', '{"arrow":["wants","a"]}', '{"arrow":["wants","b"]}'], ['{"arrow":["two","a"]}', '{"arrow":["none","b"]}', '{"arrow":["three","b"]}'],
+    ['{"arrow":["q0","b"]}', '{"final":"q2"}', '{"arrow":["q3","a"]}'], ['{"arrow":["q1","a"]}', '{"arrow":["q1","b"]}', '{"final":"q0"}'], ['{"arrow":["q2","a"]}', '{"final":"q0"}', '{"final":"q2"}']]);
+  const throws = dice(25), some = () => { const ids = Array.from({ length: 1 + throws(6) }, (_, i) => `s${i}`); return { alphabet: AB, states: ids, start: 's0', finals: ids.filter(() => throws(2)), moves: ids.flatMap(q => AB.filter(() => throws(5)).map(l => [q, l, ids[throws(ids.length)]])) }; };
+  for (const o of draw) for (const start of [...o.wrongs.map(w => w.built), ...Array.from({ length: 80 }, some)]) {
+    const m = structuredClone(start), R = o.answer;
+    let d, n = 0;
+    while ((d = FA.differ(m, R))) {
+      assert.ok(n++ < 40, `${about(o)}: he goes round in a circle from ${JSON.stringify(start)}`);
+      const x = red(m, R, d.word), way = [...d.word].reduce((w, l) => { const [q] = w.at(-1); return q ? [...w.slice(0, -1), [q, l], [go(m, q, l)]] : w; }, [[m.start]]);
+      if (x.final) { assert.equal(way.at(-1)[0], x.final); m.finals = m.finals.includes(x.final) ? m.finals.filter(q => q !== x.final) : [...m.finals, x.final]; continue; }
+      /* He lays this one arrow where it belongs: on a circle that stands for the right thing, or on an empty place. */
+      const [q, l] = x.arrow ?? x.socket, first = examples(m), means = p => p in first ? [...first[p]].reduce((r, k) => go(R, r, k), R.start) : null, want = go(R, means(q), l);
+      assert.ok(way.some(s => s[0] === q && s[1] === l), `${about(o)}: ${q} ${l} is not on the way of ${d.word}`);
+      let to = m.states.find(p => means(p) === want);
+      if (!to) m.states.push(to = `new${n}`);
+      m.moves = [...m.moves.filter(([p, k]) => p !== q || k !== l), [q, l, to]];
+    }
+  }
+});
+
+test('every line, language, answer and wrong word stands in docs/practice.md as it is here', () => {
+  const DOC = readFileSync(new URL('../docs/practice.md', import.meta.url), 'utf8'), blocks = DOC.split('\n## 8.')[1].split('\n## 9.')[0].split(/\n(?=\*\*\d+\. )/).slice(1), even = t => t.replace(/\s+/g, ' '), tight = t => t.replace(/\s/g, '');
+  assert.equal(blocks.length, ORDERS.length);
+  ORDERS.forEach((o, i) => {
+    const b = even(blocks[i]), stands = (t, what) => assert.ok(b.includes(t), `${about(o)}: ${what} is not in the document: ${t}`);
+    assert.ok(b.startsWith(`**${i + 1}. `), about(o));
+    for (const l of [...o.says, ...o.wish, ...(o.wrongs ?? []).flatMap(w => w.says), ...(o.help ?? []), o.remember, o.thanks, ...(o.found ? [o.found(o.word), o.fine(o.tries[0], FA.accepts(machine(o.given), o.tries[0]))] : [])].filter(Boolean)) stands(`«${l}»`, 'a line');
+    stands(o.language ? LANGUAGES[o.language].text : o.signs.replace('L = ', ''), 'the language');
+    if (o.asked) stands(asked(o.asked), 'the exam');
+    for (const w of o.wrongs ?? [o]) stands(`**${show(w.word)}**`, 'a word');
+    for (const e of [o.answer, o.given, o.hole, ...(o.wrongs ?? []).flatMap(w => [w.fill, w.built])]) if (typeof e === 'string') assert.ok(tight(b).includes(tight(e)), `${about(o)}: ${e} is not in the document`);
+    for (const words of Object.values(o.written ?? {})) stands(`«${words}»`, 'a circle');
+    for (const words of Object.values(o.means ?? {})) stands(words, 'what a circle remembers');
+  });
 });
