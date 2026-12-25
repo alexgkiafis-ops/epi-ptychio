@@ -1,0 +1,95 @@
+✖ every board of the script gets the row that it has there, and every right one is right (40.4205ms)
+✔ what the crane builds is what the script describes (11.0344ms)
+✔ the first step: every board of two lines with up to four signs, also half written (966.7086ms)
+✖ the second step: S → aSb stays, one line for S and two for D (8.701ms)
+✔ the third step: one line for S and two for Y, the others stay (732.5222ms)
+✔ the ladder of the cable car: every expression of up to four signs, and many longer ones (151.3909ms)
+✔ the rope: both lamps say what is so, and Μήτσος has a line for everything that can hang there (1.9255ms)
+✖ the names are those of docs/script-mountain.md, and each of them was met (1.4783ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 5
+ℹ fail 3
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2076.5059
+
+✖ failing tests:
+
+test at test\mountain-check.test.js:122:1
+✖ every board of the script gets the row that it has there, and every right one is right (40.4205ms)
+  AssertionError [ERR_ASSERTION]: pairs: S → aaSbb, S → ab: onlyHere aabb: not true of aaa...bbb , stands 
+      at ask (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-1/test/mountain-check.test.js:96:10)
+      at meet (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-1/test/mountain-check.test.js:103:43)
+      at TestContext.<anonymous> (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-1/test/mountain-check.test.js:123:206)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.start (node:internal/test_runner/test:944:17)
+      at startSubtestAfterBootstrap (node:internal/test_runner/harness:296:17) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\mountain-check.test.js:152:1
+✖ the second step: S → aSb stays, one line for S and two for D (8.701ms)
+  AssertionError [ERR_ASSERTION]: middle: S → aSb, S → dD, D → dD, D → ε: onlyHere ab: not true of aaadddbbb , stands 
+      at ask (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-1/test/mountain-check.test.js:96:10)
+      at blames (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-1/test/mountain-check.test.js:100:248)
+      at TestContext.<anonymous> (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-1/test/mountain-check.test.js:154:30)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: false,
+    expected: true,
+    operator: '==',
+    diff: 'simple'
+  }
+
+test at test\mountain-check.test.js:195:1
+✖ the names are those of docs/script-mountain.md, and each of them was met (1.4783ms)
+  AssertionError [ERR_ASSERTION]: middle
+  + actual - expected
+  
+  + [
+  +   'empty',
+  +   'kept',
+  +   'noStop',
+  +   'under',
+  +   'one',
+  +   'twoByTwo',
+  +   'onlyHere',
+  +   'atLeast',
+  +   'other'
+  + ]
+  - []
+  
+      at TestContext.<anonymous> (file:///C:/Users/alexg/AppData/Local/Temp/epi-far/place-1/test/mountain-check.test.js:196:59)
+      at Test.runInAsyncScope (node:async_hooks:214:14)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Test.processPendingSubtests (node:internal/test_runner/test:744:18)
+      at Test.postRun (node:internal/test_runner/test:1173:19)
+      at Test.run (node:internal/test_runner/test:1101:12)
+      at async Test.processPendingSubtests (node:internal/test_runner/test:744:7) {
+    generatedMessage: false,
+    code: 'ERR_ASSERTION',
+    actual: [
+      'empty',    'kept',
+      'noStop',   'under',
+      'one',      'twoByTwo',
+      'onlyHere', 'atLeast',
+      'other'
+    ],
+    expected: [],
+    operator: 'deepStrictEqual',
+    diff: 'simple'
+  }
