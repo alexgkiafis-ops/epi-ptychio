@@ -159,13 +159,13 @@ export function createBridge(kit) {
   const run = (st, dt) => { for (const t of [...st.tweens]) { if (!st.tweens.has(t)) continue; t.k = Math.min(1, t.k + dt / t.secs * (t.quick?.() ? 8 : 1)); t.show(t.k); if (t.k >= 1) { st.tweens.delete(t); t.done(); } } };
 
   /* ---------- Dust and water: a handful of square dots ---------- */
-  const DOTS = 72, dots = { pos: new Float32Array(DOTS * 3).fill(-999), col: new Float32Array(DOTS * 3), list: Array.from({ length: DOTS }, () => ({ life: 0 })), next: 0, live: 0 };
+  const DOTS = 180, dots = { pos: new Float32Array(DOTS * 3).fill(-999), col: new Float32Array(DOTS * 3), list: Array.from({ length: DOTS }, () => ({ life: 0 })), next: 0, live: 0 };
   { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(dots.pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('color', new THREE.BufferAttribute(dots.col, 3).setUsage(THREE.DynamicDrawUsage)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(27, 0, -4), 34);
     dots.mesh = new THREE.Points(geo, new THREE.PointsMaterial({ size: .34, vertexColors: true, fog: false })); dots.mesh.name = 'bridge dust'; dots.mesh.visible = false; group.add(dots.mesh); dots.geo = geo; }
   let seed = 5; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
   /** n dots from a point: out sideways by `out`, up by `up`, and down again with `weigh`. */
   const puff = (x, y, z, n, colour, out = 1.2, up = 1, weigh = 3, wide = .5, deep = .5) => { const c = new THREE.Color(colour); for (let i = 0; i < n; i++) { const d = dots.list[dots.next], a = rnd() * TAU, k = .5 + rnd() * .5, sh = .78 + rnd() * .22; dots.next = (dots.next + 1) % DOTS; Object.assign(d, { x: x + (rnd() - .5) * wide * 2, y, z: z + (rnd() - .5) * deep * 2, vx: Math.cos(a) * out * k, vy: up * (.5 + rnd()), vz: Math.sin(a) * out * k, life: .5 + rnd() * .5, weigh, r: c.r * sh, g: c.g * sh, b: c.b * sh }); } dots.mesh.visible = true; };
-  const dustAt = (x, y, z, wide = .5, n = 9) => puff(x, y + .1, z, n, C.dust, 1.5, .7, 1.6, wide, 1.5), splashAt = (x, z, n = 14) => { puff(x, SEA + .1, z, n, '#f4fbff', 1.6, 4.4, 11, .5, 1.2); puff(x, SEA + .1, z, 5, '#bfe3ee', 2.6, 1.4, 6, .5, 1.2); heard('splash', { x, y: SEA, z }); };
+  const dustAt = (x, y, z, wide = .5, n = 9) => puff(x, y + .1, z, n, C.dust, 1.5, .7, 1.6, wide, 1.5), splashAt = (x, z) => { puff(x, SEA + .1, z, 13, '#f8fdff', .9, 6.4, 11, .4, 1.3); puff(x, SEA + .1, z, 8, '#bfe3ee', 3.4, 2, 7, .6, 1.5); heard('splash', { x, y: SEA, z }); };
 
   /* ---------- The stones ---------- */
   /** The carved letters of a stone: on its north face, and on its higher tread for whoever walks west over it. Each twice: the cut, and beside it the edge that lies in the shadow or in the last sun. */
@@ -355,9 +355,11 @@ export function createBridge(kit) {
       const about = (st, px, py, a) => { const dx = st.home.x - px, dy = st.home.y - py; st.at.set(px + dx * Math.cos(a) - dy * Math.sin(a), py + dx * Math.sin(a) + dy * Math.cos(a), 0); st.turn.set(0, 0, a); pose1(st); };
       const t1 = Math.sqrt(2 * 7 / g) + .1;
       if (how === 'drop' || how === 'turned') {
-        /* each by itself, one after the other: its free end sinks, and then all of it */
+        /* each by itself, one after the other, from the one that stands furthest out: its free end sinks, and then all of it */
+        const ends = st => { const A = archOf(st.place); return Math.min(st.place - A.first, last(A) - st.place); };
+        list.sort((a, c) => ends(c) - ends(a));
         await Promise.all(list.map((st, i) => (async () => {
-          await wait(work, i * .16, quick); if (me !== work.turn) return;
+          await wait(work, i * .3, quick); if (me !== work.turn) return;
           const way = how === 'turned' ? st.cut.dir || ways.get(st) : ways.get(st), px = st.home.x - way * W / 2, py = how === 'turned' ? st.cut.hi : st.cut.min; heard('slide', { x: st.home.x, y: st.home.y, z: 0 });
           await tween(work, how === 'turned' ? .3 : .42, k => about(st, px, py, -way * sink(k) * (how === 'turned' ? .5 : .42)), quick); if (me !== work.turn) return;
           mark(st); await tween(work, t1, k => drop(st, k * t1, way * 1.1, 0, [0, -way * 1.6]), quick);
@@ -370,8 +372,12 @@ export function createBridge(kit) {
         list.forEach(mark); heard('slide', { x: (x0 + x1) / 2, y: 0, z: 0 });
         await tween(work, t1 + .3, k => list.forEach((st, i) => { const t = Math.max(0, k * (t1 + .3) - Math.abs(st.home.x - (way < 0 ? x0 : x1)) * .03); drop(st, t, way * .5, (i % 2 - .5) * .8, [(i % 3 - 1) * .5, -way * (.5 + i % 2)]); }), quick);
       } else if (how === 'air') {
-        list.forEach(mark); heard('slide', { x: list[0].home.x, y: 0, z: 0 });
-        await tween(work, t1, k => list.forEach(st => drop(st, k * t1, 0, 0, [0, .12])), quick);
+        /* it hangs there for a moment, as in the old cartoons, sags at the end that nobody holds, and is gone in one piece */
+        const xs = list.map(st => st.home.x), x0 = Math.min(...xs) - W / 2, x1 = Math.max(...xs) + W / 2, way = keeps(Math.max(...list.map(st => st.place)) + 1) || x0 < PIER[1] + .1 && x0 > PIER[1] - .1 || x0 < FAR + .1 ? -1 : 1, px = way > 0 ? x1 : x0;
+        heard('creak', { x: (x0 + x1) / 2, y: 0, z: 0 });
+        await tween(work, .7, k => { for (const st of list) about(st, px, 0, way * (.05 * sink(k) + .012 * Math.sin(k * TAU * 2.5))); }, quick); if (me !== work.turn) return;
+        list.forEach(mark); heard('slide', { x: (x0 + x1) / 2, y: 0, z: 0 });
+        await tween(work, t1, k => list.forEach(st => drop(st, k * t1, 0, 0, [0, way * .16])), quick);
       } else {
         /* the heap lets go: one to the north, one to the south, from the top down, and what stood under it goes with it */
         const all = [...pile.reverse(), ...list]; all.forEach(mark); heard('rumble', { x: all[0].home.x, y: 2, z: 0 });
@@ -390,7 +396,7 @@ export function createBridge(kit) {
   thing([...T.leverStand(), P(bar(-.5, .5, -.02, .05, -.5, .5, 'y'), '#f6dfd2', false, 'cut')], LEVER.x, 0, LEVER.z, LEVER.face, group, false); LEVER.arm = thing(T.leverArm(), LEVER.x, .84, LEVER.z, LEVER.face, group, false); LEVER.arm.rotation.z = -.55;
   solids.push(circle(LEVER.x, LEVER.z, .32, 0, 1, kit.hide));
   const crane = {
-    seat,
+    seat, view: { from: { x: 16, y: 6, z: -17 }, at: { x: 26, y: 2.6, z: -2 }, across: 19 },
     hold(yes) { begin(work, () => {}); if (stand[2]?.his && yes) free(takeStone(2)); if (yes) hookStone(); else if (old.stone) { free(old.stone); old.stone = null; } held = !!yes; snap(); return crane; },
     async dip({ fast } = {}) {
       const quick = quickly(fast), me = begin(work, snap), st = old.stone, there = stand[2]; if (!st) return;
