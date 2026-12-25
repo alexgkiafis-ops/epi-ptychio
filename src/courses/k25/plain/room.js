@@ -465,11 +465,12 @@ export function createRoom(game) {
   const sacks = [], loading = [], sliding = []; let count = 0, held = 0, changed = true;   /* sacks: those on the table in their order, the first is the next to go. loading, sliding: on their way */
   const bag = (i, k = 1) => { const s = slot(i); return { ...s, at: i, k }; };
   function lift(n) { held = Math.max(0, Math.min(FULL, n)); for (let i = 0; i < FULL; i++) { const layer = Math.floor(i / 6), k = i % 6; if (i < held) lie(inside, i, -1.9 + (k % 3) * 1.25 + (layer % 2) * .3, 1.04 + layer * .32, (k > 2 ? .52 : -.52) + (layer % 2 ? .08 : 0), ((i * 37) % 7) * .06 - .18); else { inside[0].setMatrixAt(i, m4.makeScale(0, 0, 0)); inside[1].setMatrixAt(i, m4); } } for (const m of inside) { m.count = held; m.instanceMatrix.needsUpdate = true; m.visible = held > 0; } }
+  let visit = 0;   /* what still waits for a sack from before put() waits for nothing */
   const ramp = {
     get count() { return count; }, wagon(n) { if (n !== undefined) lift(n); return held; },
-    put(n) { for (const o of [...sliding, ...loading]) o.done(false); sliding.length = loading.length = sacks.length = 0; count = Math.max(0, Math.min(MOST - 4, Math.round(n))); for (let i = 0; i < count; i++) sacks.push(bag(i)); changed = true; return ramp; },
+    put(n) { visit++; for (const o of [...sliding, ...loading]) o.done(false); sliding.length = loading.length = sacks.length = 0; count = Math.max(0, Math.min(MOST - 4, Math.round(n))); for (let i = 0; i < count; i++) sacks.push(bag(i)); changed = true; return ramp; },
     down() { if (count >= MOST - 4) return Promise.resolve(false); const i = count++; heard('sack-slide', { x: CHUTE.x, y: 8, z: -4 }); return new Promise(done => sliding.push({ i, d: 0, v: 3.4, t: 0, done })); },
-    load() { if (!count) return Promise.resolve(false); return new Promise(done => { const go = () => { const s = sacks.shift(); if (!s) return void wait(.05).then(go); count--; sacks.forEach((o, i) => { Object.assign(o, { from: { x: o.x, y: o.y, z: o.z }, ...slot(i), at: i, k: 0 }); }); heard('sack-load', { x: FLAP.x, y: 2, z: FLAP.z }); loading.push({ x: s.x, y: s.y, z: s.z, turn: s.turn, t: 0, done }); }; go(); }); }
+    load() { if (!count) return Promise.resolve(false); const mine = visit; return new Promise(done => { const go = () => { if (mine !== visit) return void done(false); const s = sacks.shift(); if (!s) return void wait(.05).then(go); count--; sacks.forEach((o, i) => { Object.assign(o, { from: { x: o.x, y: o.y, z: o.z }, ...slot(i), at: i, k: 0 }); }); heard('sack-load', { x: FLAP.x, y: 2, z: FLAP.z }); loading.push({ x: s.x, y: s.y, z: s.z, turn: s.turn, t: 0, done }); }; go(); }); }
   };
   const waits = [], wait = secs => new Promise(done => waits.push({ secs, done }));
   function carry(dt) {
