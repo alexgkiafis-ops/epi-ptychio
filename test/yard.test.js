@@ -1,14 +1,14 @@
-/* «Πας παντού στην αυλή χωρίς να κολλάς, να πέφτεις ή να βγαίνεις έξω.» And the pile of desks: at every one of its steps
-   it is a stack, it has no gap, and nobody gets past it, over it or onto it. */
+/* «Πας παντού στην αυλή χωρίς να κολλάς, να πέφτεις ή να βγαίνεις έξω.» And the heap of old desks across the way east: nobody gets past it, over it, onto it
+   or in among the chairs that fell out of it, whoever feels his way along it is caught nowhere, and neither he nor the lens goes into what one sees of it. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { STEP } from '../src/engine/physics.js';
-import { HEIGHT } from '../src/player/motor.js';
-import { DOORS, EAST, NORTH, PILE, SOUTH, STEPS, STOA_PILLARS, WEST, facing, outside, stack, stepOf, world, worldAt } from '../src/world/layout.js';
+import { PITCH, follow, track } from '../src/engine/camera.js';
+import { placed } from '../src/engine/shapes.js';
+import { drive, motor } from '../src/player/motor.js';
+import { DESKS, DOORS, EAST, KERB, NORTH, SOUTH, STOA, WEST, facing, world } from '../src/world/layout.js';
 import { explore } from '../tools/reach.mjs';
 
-const { start, seen, back, leaks, places } = explore({ outside: p => outside(p, 0) });
-const DESKS = ['desk', 'bare', 'carved'], desks = step => PILE.pieces.filter(p => p.goes > step && DESKS.includes(p.what));
+const { start, seen, back, leaks, places } = explore();
 
 test('nobody ever leaves the yard', () => {
   const lim = (f, k) => places.reduce((a, p) => f(a, p[k]), f === Math.min ? Infinity : -Infinity).toFixed(1);
@@ -40,73 +40,73 @@ test('you can stand in front of every door', () => {
   }
 });
 
-/* ---------- The pile ---------- */
+/* ---------- The heap of old desks ---------- */
 
-test('the pile gets lower twelve times, one desk at a time, and the bottom row leaves last, all of it', () => {
-  assert.ok(STEPS >= 12);
-  for (let step = 1; step < STEPS; step++) assert.equal(desks(step - 1).length - desks(step).length, 1, `step ${step} takes one desk`);
-  const last = desks(STEPS - 1);
-  assert.ok(last.length > 1 && last.every(p => p.y === 0), 'what is left before the last step stands on the ground');
-  assert.equal(PILE.pieces.filter(p => p.goes > STEPS || p.goes < 1).length, 0);
-  const top = step => Math.max(0, ...PILE.blocks.filter(b => b.goes > step).map(b => b.y1));
-  for (let step = 1; step <= STEPS; step++) assert.ok(top(step) <= top(step - 1), `step ${step} is not higher than the one before`);
-  assert.ok(top(0) > top(5) && top(5) > top(STEPS - 1) && top(STEPS) === 0);
+/** What one sees of it: { desks, chairs } and `dots`, points a hand apart along every edge. Whoever asks for a desk has its pictures painted, here on a sheet that takes no paint. */
+async function heap() {
+  const sheet = () => { const c = { width: 1, height: 1 }, g = new Proxy({}, { get: (o, k) => k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'canvas' ? c : () => g, set: () => true }); c.getContext = () => g; return c; }, own = globalThis.document;
+  globalThis.document = { createElement: sheet };
+  try {
+    const { addDesks, furniture } = await import('../src/world/desks.js'), F = furniture(), dots = [], wood = [];
+    addDesks({ add(shape, material, { at }) {
+      if (shape !== F.desk.legs && shape !== F.chair.legs) wood.push(shape);
+      const p = placed(shape, at).pos;
+      for (let i = 0; i < p.length; i += 9) for (const [a, b] of [[0, 3], [3, 6], [6, 0]]) {
+        const d = [0, 1, 2].map(k => p[i + b + k] - p[i + a + k]), n = Math.ceil(Math.hypot(...d) / .1);
+        for (let j = 0; j < n; j++) dots.push(d.map((v, k) => p[i + a + k] + v * j / n));
+      }
+    } });
+    return { dots, chairs: wood.filter(s => s === F.chair.wood).length, desks: wood.filter(s => s !== F.chair.wood).length, carved: wood.filter(s => s === F.carved.wood).length };
+  } finally { globalThis.document = own; }
+}
+/** Pushes that way for some seconds → where he ends up, and what he was told he leans on */
+function push(x, z, dx, dz, { secs = 5, y = 0 } = {}) {
+  const m = motor(x, z, 0, y), told = new Set();
+  for (let t = 0; t < secs; t += 1 / 60) { drive(m, world, { x: dx, z: dz }, 1 / 60); for (const e of m.events.splice(0)) if (e.type === 'insist') told.add(e.barrier); }
+  return { x: m.body.x, y: m.body.y, z: m.body.z, told: [...told].join() };
+}
+
+test('it is the heap of the first day: forty-four desks and eighteen chairs, more than three metres high, and one with writing on it', async () => {
+  const { dots, desks, chairs, carved } = await heap(), top = dots.reduce((m, d) => Math.max(m, d[1]), 0);
+  assert.deepEqual([desks, chairs, carved], [44, 18, 1]); assert.ok(top > 3.3 && top < 3.4, `${top.toFixed(2)} m high`);
 });
 
-test('it is a stack: nothing leaves from under something, and nothing is left in the air', () => {
-  const over = (a, b) => Math.abs(a.x - b.x) < .75 && Math.abs(a.z - b.z) < .75;
-  for (const p of PILE.pieces) {
-    const under = PILE.pieces.filter(q => q.on < p.on - .2 && over(p, q));
-    if (p.on > .01) assert.ok(under.length, `the ${p.what} at ${p.on.toFixed(2)} lies on something`);
-    for (const q of under) assert.ok(q.goes >= p.goes, `the ${q.what} at ${q.on.toFixed(2)} leaves at step ${q.goes}, from under a ${p.what} that stays until ${p.goes}`);
-  }
-  for (const b of PILE.blocks) {
-    const under = PILE.blocks.filter(c => c !== b && c.y1 <= b.y0 + .01 && c.z1 > b.z0 && c.z0 < b.z1);
-    if (b.y0 > 0) assert.ok(under.length && under.every(c => c.goes >= b.goes), 'what you bump into follows the same rule');
-  }
+test('nobody gets past the heap, onto it, or into the strip between it and the bed', () => {
+  const east = places.filter(p => p.x > EAST), at = p => `${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)}`;
+  assert.ok(east.some(p => p.z > 9) && east.some(p => p.z < STOA.z1), 'one stands before it on both sides');
+  assert.deepEqual(east.filter(p => p.z > STOA.z1 && (p.x > DESKS[0].x0 - .34 || p.z < 8 || p.y > KERB + .01)).map(at), []);
 });
 
-test('no gap ever opens: the bottom row runs from the pillar to the wall, too high to jump', () => {
-  const pillar = STOA_PILLARS[1], row = PILE.blocks.filter(b => b.y0 === 0).sort((a, b) => a.z0 - b.z0);
-  assert.ok(row.every(b => b.goes === STEPS), 'everything on the ground leaves at the last step');
-  assert.ok(row[0].z0 - (pillar[1] + .35) < .1 && row[0].x1 > pillar[0] - .35, 'it begins at the pillar');
-  let z = row[0].z0;
-  for (const b of row) { assert.ok(b.z0 <= z, `a gap at z ${z.toFixed(2)}`); z = Math.max(z, b.z1); }
-  assert.equal(z, SOUTH, 'it ends at the wall');
-  for (const b of row) assert.ok(b.y1 > HEIGHT + STEP + .3, `a jump and a step reach ${(HEIGHT + STEP).toFixed(2)}, the row is ${b.y1.toFixed(2)} high`);
-  assert.equal(PILE.low, Math.min(...row.map(b => b.y1)));
+test('whoever leans on it hears about it: from the tiles, from the bed, and from the arcade', () => {
+  for (const [name, x, z, dx, dz, y] of [['the tiles', 14, 10, 1, 0, 0], ['the bed', 14, 5.5, 1, 0, KERB], ['the arcade', 16.3, 2.5, 0, 1, 0]]) assert.equal(push(x, z, dx, dz, { secs: 1.5, y }).told, 'desks', name);
 });
 
-test('the class is counted in twelfths, and the way opens only when all of it is back', () => {
-  for (let n = 0; n <= 12; n++) assert.equal(stepOf(n / 12), n);
-  assert.equal(stepOf(.999), STEPS - 1);
-  assert.equal(stepOf(-1), 0); assert.equal(stepOf(7), STEPS); assert.equal(stepOf(NaN), 0); assert.equal(stepOf(undefined), 0);
-});
-
-/* The east end of the yard at every step. West of it nothing changes, so that part was walked once, above. */
-const EDGE = 12.5, east = step => explore({ world: worldAt(step), spawn: { x: 14, z: 10 }, outside: p => p.x < EDGE || outside(p, step) });
-const name = p => `${p.x.toFixed(2)},${p.y.toFixed(2)},${p.z.toFixed(2)}`;
-
-test('at every step before the last, nobody gets past the desks, over them or onto them', () => {
-  for (let step = 0; step < STEPS; step++) {
-    const r = east(step);
-    assert.ok(r.places.length > 300, `step ${step}: the search went nowhere`);
-    assert.deepEqual(r.places.filter(p => outside(p, step)).map(name), [], `step ${step}: out`);
-    assert.deepEqual(r.places.filter(p => p.x > PILE.x0 - .3 && p.z > PILE.z0 - .3).map(name), [], `step ${step}: in or on the pile`);
-    assert.deepEqual(r.places.filter(p => p.x > EAST + 1 && p.y > .5).map(name), [], `step ${step}: up on something`);
+test('whoever feels his way along it, however hard he pushes against it, comes to its end and is caught nowhere', () => {
+  for (const hard of [10, 30, 45, 60, 75]) {
+    const a = hard * Math.PI / 180, across = Math.sin(a), along = Math.cos(a);
+    const north = push(15, SOUTH - .5, across, -along), south = push(15, 8.7, across, along), bed = push(14.6, 5, across, along, { y: KERB, secs: 7 });
+    assert.ok(north.z < 8.4, `${hard}°, north over the tiles: caught at ${north.x.toFixed(2)}, ${north.z.toFixed(2)}`);
+    for (const p of [south, bed]) assert.ok(p.z > SOUTH - .4, `${hard}°, south to the wall: caught at ${p.x.toFixed(2)}, ${p.z.toFixed(2)}`);
   }
 });
 
-test('the desks are the only barrier across the dry passage east', () => {
-  assert.ok(world.solids.some(s => s.barrier === 'desks'));
-  assert.ok(!world.solids.some(s => s.tag === 'gate' || s.barrier === 'gate'));
-});
+test('he goes through nothing that he sees of it, and neither does the lens, wherever he stands and looks', async () => {
+  const { dots } = await heap(), solid = world.solids.filter(s => s.barrier === 'desks');
+  /* As high as he is. Behind it, where nobody comes, more of it lies about. */
+  const [across, along] = DESKS, free = dots.filter(([x, y, z]) => y < 1.7 && !(x > across.x1 && z > along.z1) && !solid.some(s => s.edges.every(e => (x - e.x) * e.nx + (z - e.z) * e.nz < .05)));
+  assert.deepEqual(free.slice(0, 5).map(d => d.map(v => v.toFixed(2)).join()), [], 'something sticks out of what one bumps into');
 
-test('when the pile changes, whoever stands in the yard stays solid', () => {
-  const porter = { x0: 0, x1: 1, z0: 0, z1: 1, y0: 0, y1: 2, tag: 'actor' }, before = world.solids.length;
-  world.solids.push(porter);
-  stack(3); assert.ok(world.solids.includes(porter));
-  stack(STEPS); assert.ok(world.solids.includes(porter)); assert.ok(!world.solids.some(s => s.tag === 'desks'));
-  world.solids.splice(world.solids.indexOf(porter), 1); stack(0);
-  assert.equal(world.solids.length, before);
+  const CELL = .3, cells = new Map(), key = (x, y, z) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)},${Math.floor(z / CELL)}`; let least = CELL, where = '', views = 0;
+  for (const d of dots) { const k = key(...d); cells.has(k) ? cells.get(k).push(d) : cells.set(k, [d]); }
+  for (const p of places.filter(p => p.x > 11 && p.z > STOA.z0)) for (let yaw = 0; yaw < 6.28; yaw += Math.PI / 8) for (const pitch of [PITCH.min, 0, PITCH.start, .5, PITCH.max]) {
+    const c = follow(yaw); c.pitch = pitch; views++;
+    track(c, world, { ...p, yaw, moving: false }, 1 / 60, true);
+    /* and on its way out to there: after a wall it comes back slowly */
+    for (const k of [.4, .7, 1]) {
+      const out = Math.cos(c.tilt) * c.reach * k, [x, y, z] = [c.tx - Math.sin(yaw) * out, c.ty + Math.sin(c.tilt) * c.reach * k, c.tz - Math.cos(yaw) * out];
+      for (const i of [-CELL, 0, CELL]) for (const j of [-CELL, 0, CELL]) for (const l of [-CELL, 0, CELL]) for (const d of cells.get(key(x + i, y + j, z + l)) ?? []) { const far = Math.hypot(d[0] - x, d[1] - y, d[2] - z); if (far < least) { least = far; where = `from ${p.x.toFixed(1)}, ${p.z.toFixed(1)} at ${[x, y, z].map(v => v.toFixed(2))}`; } }
+    }
+  }
+  console.log(`# ${views} views, the lens never nearer than ${least.toFixed(2)} m to a desk`);
+  assert.ok(least > .15, `${least.toFixed(2)} m, ${where}`);
 });

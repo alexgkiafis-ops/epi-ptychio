@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { block } from '../engine/shapes.js';
 import { dice } from '../engine/paint.js';
-import { DRAIN, EAST, NORTH, PASSAGE, PAVEMENT, ROOF, SOUTH, STOA, STOA_PILLARS, WEST, WET_SIGNS, door } from './layout.js';
+import { DESKS, DRAIN, EAST, NORTH, PASSAGE, PAVEMENT, ROOF, SOUTH, STOA, STOA_PILLARS, WEST, WET_SIGNS, door } from './layout.js';
 import { GROUND, SHADE } from './light.js';
 import { C, far, mix } from './palette.js';
 import { quad, rect, site, TILE } from './mason.js';
@@ -143,6 +143,7 @@ function mirror(k) {
   const none = { light: 'none' }, top = STOA.top, DOWN = -60;
   add(quad([EAST, -top, STOA.z1], [ARCADE_END, -top, STOA.z1], [ARCADE_END, -top, STOA.z0], [EAST, -top, STOA.z0], [0, 0, 10, 2.2]), wall, { tint: tint(mix(C.white, '#4a3c66', .2)), ...none });
   for (const [x, z] of STOA_PILLARS) add(block(x - .35, x + .35, -top, 0, z - .35, z + .35, { size: TILE, skip: 'yY' }), wall, { tint: mix(C.white, C.cream, .3), ...none });
+  for (const d of DESKS) add(block(d.x0, d.x1, -d.h, 0, d.z0, d.z1, { skip: 'yY' }), plain, { tint: tint(mix(C.rust, C.soil, .5)), ...none });
   for (const s of WET_SIGNS ?? []) add(block(s.x - .04, s.x + .04, -.62, 0, s.z - .2, s.z + .2, { skip: 'yY' }), plain, { tint: tint(C.stripe), ...none });
   /* Walls all round, each with the sky under it. [wall, from, to, height, colour] */
   for (const [w, a, b, h, c] of [

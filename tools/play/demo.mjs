@@ -201,7 +201,7 @@ export default async p => {
   if ((await p.state()).place === 'k25/demo') { await p.go(.85, 4.6); await p.look(0, 9); await p.walk(0, 1, .6); await p.until('game.name === "yard" && game.mode === "play"', 5); }
   await p.wait(1);
   ok('exit: over the threshold into the yard, along the wall too', await get('game.name') === 'yard' && await get('Math.abs(game.hero.x - 5) < 2'));
-  ok('the old pile in the yard is as high as ever', await get('game.place.step()') === 0);
+  ok('the old desks lie in the yard as ever', await get(`game.place.world.solids.some(s => s.tag === 'desks')`));
   await p.use('granny'); await p.read(); await p.use('granny'); await p.until('game.mem.pack', 15); await p.read();   /* she tells it, and then she hands the bag over */
   /** In class he sits down in his own chair, and falls asleep: that is the way to where he was. */
   const asleep = async () => { await p.use('k25'); await p.wait(.8); await p.read(); await p.use('chair'); await p.wait(.5); await p.read(); await p.until('game.name === "k25/demo" && game.mode === "play"', 60).catch(() => {}); await p.wait(.5); };

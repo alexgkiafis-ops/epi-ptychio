@@ -183,7 +183,7 @@ export function live(game, yard, { needles = null, doors = null } = {}) {
       yard.setDoor('k25', ajar);
       game.audio.near(Math.max(0, Math.min(1, (8.5 - away) / 5.5)));
       if (!shut && who.z < K25.z - .25 && Math.abs(who.x - K25.x) < K25.w / 2) go();
-      /* The glass tube over the door of Κ25 fills as the class gets on. The pile of old desks stays as it is. */
+      /* The glass tube over the door of Κ25 fills as the class gets on. */
       const now = game.progress('k25');
       if (now !== shown) { shown = now; yard.setBar?.(now.bar); }
       yard.update(dt, time, who);
