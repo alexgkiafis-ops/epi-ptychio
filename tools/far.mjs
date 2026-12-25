@@ -1,7 +1,8 @@
 /* The other computer as one more place for heavy work. What lies in this working copy, committed or not, goes there over GitHub, runs there, and the text, the pictures and the exit code
    come back. Nobody sits there and no agent runs there: only this program. docs/together.md.
 
-     node tools/far.mjs serve [--places=3]        on the computer that helps, in the folder of the project. It stays until it is stopped
+     node tools/far.mjs serve [--places=3]        on the computer that helps, in the folder of the project. It stays until it is stopped. Never more places than a third of its threads, and one for each
+                                                 3.4 GB of its memory: with six on 14 GB it was full within ten minutes (25/12/2026). With less than 2.5 GB free it takes one job at a time
      node tools/far.mjs run <command>             here. Exit code and text are those of the command. 125: nobody there could take it, run it here
      node tools/far.mjs takes <command>           is somebody there with a free place, and is it a command for him? Exit code 0 or 1. turn.sh and cap.sh ask this by themselves when it is full here
      node tools/far.mjs state                     who is there and what waits
@@ -11,7 +12,7 @@
    On GitHub it is three kinds of branches, which nobody else looks at: far/alive/<time>.<places>, far/jobs/<id>, far/done/<id>. The one who helps takes them away again. */
 import { execFile, execFileSync, spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
-import { cpus, tmpdir } from 'node:os';
+import { cpus, freemem, tmpdir, totalmem } from 'node:os';
 import { basename, dirname, extname, join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 
@@ -107,7 +108,7 @@ async function run(command) {
 
 /* ---------- There ---------- */
 async function serve() {
-  const root = git(['rev-parse', '--show-toplevel']), places = Number(options.places) || Math.max(2, Math.min(4, Math.floor(cpus().length / 3))), home = join(tmpdir(), 'epi-far'), busy = new Map(), seen = new Set();
+  const root = git(['rev-parse', '--show-toplevel']), places = Math.min(Number(options.places) || 4, Math.max(1, Math.floor(cpus().length / 3)), Math.max(1, Math.floor(totalmem() / 2 ** 30 / 3.4))), home = join(tmpdir(), 'epi-far'), busy = new Map(), seen = new Set();
   const modules = [root, dirname(resolve(root, git(['rev-parse', '--git-common-dir'], { cwd: root })))].map(d => join(d, 'node_modules')).find(existsSync);
   if (!modules) { console.error('First: npm ci'); process.exit(1); }
   await gitLater(['fetch', '-q', 'origin'], { cwd: root });
@@ -162,6 +163,7 @@ async function serve() {
       const { jobs, done, refs } = await look();
       for (const j of jobs.sort((a, b) => a.id < b.id ? -1 : 1)) {
         const s = slots.find(p => !busy.has(p)); if (!s) break;
+        if (busy.size && freemem() < 2.5 * 2 ** 30) break;   /* the computer is somebody's: with little memory left only one at a time */
         if (seen.has(j.id)) continue;
         seen.add(j.id); busy.set(s, j.id); work(j, s).finally(() => busy.delete(s));
       }

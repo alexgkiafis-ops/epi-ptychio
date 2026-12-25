@@ -11,13 +11,12 @@
      END       the end of the story: asks (what he wakes up to, the end of the very sentence at which he fell asleep), come (to the board),
                go, lamp, write (the goal line; touch: with a finger), done (the three lines for his answer), door, after (goals), exam (whoever talks to him then)
      back      what he says when one wakes up for the first time, and rules: whoever talks to him then hears this. waking: in place of the first of them, once more than three are awake */
-import { SOFAR } from '../sofar.js';
 
 export const TEXT = {
   goals: { sit: 'Κάθισε στο άδειο θρανίο', listen: 'Άκου τον καθηγητή', on: 'Κάθισε στο θρανίο σου για να ξανακοιμηθείς',
-    seated: 'Κοιμήσου ξανά, ή σήκω από το θρανίο σου',
+    seated: 'Σήκω από το θρανίο σου',
     rest: 'Σήκω από το θρανίο σου και μίλα σε όσους ξύπνησαν', meet: 'Μίλα σε όσους ξύπνησαν' },
-  chair: { verb: 'Κάθισε', first: 'Άδειο θρανίο', title: 'Το θρανίο σου', again: 'Κοιμήσου ξανά' },
+  chair: { verb: 'Κάθισε', first: 'Άδειο θρανίο', title: 'Το θρανίο σου', again: 'Κοιμήσου ξανά', up: 'Σήκω' },
   professor: 'Ο Καθηγητής', asleep: 'Κοιμάται βαθιά. Δεν ξυπνάει με τίποτα.',
   hello: ['Καλώς ήρθες. Μόλις αρχίσαμε.', 'Κάθισε εκεί πίσω, έχει ένα άδειο θρανίο.'],
   sleepy: 'Σκεφτείτε το λίγο.',
@@ -27,8 +26,9 @@ export const TEXT = {
 };
 export const WANTS = {
   lecture: { want: 'Το μάθημα έχει αρχίσει.' },
-  wait: { want: SOFAR.want, why: SOFAR.why },
+  wait: { want: 'Ο Αργύρης και η Φανή ξύπνησαν κι αυτοί.', why: 'Ονειρεύτηκαν το ίδιο μέρος με εσένα.' },
   sleep: { want: 'Στο χωριό πας όταν σε παίρνει ο ύπνος.', why: 'Συνεχίζεις από εκεί που είχες μείνει.' },
+  rise: { want: 'Για να γυρίσεις στο χωριό, κάθισε πάλι στο θρανίο σου.', why: 'Συνεχίζεις από εκεί που είχες μείνει.' },
   board: { want: 'Ο καθηγητής ρώτησε αν υπάρχει μηχανή που απαντάει σωστά σε όλα. Θέλει να γράψεις την απάντησή σου στον πίνακα.', why: 'Με την απάντησή σου τελειώνει το μάθημα.' },
   exam: { want: 'Το μάθημα τελείωσε. Η εξέταση της Κ25 γίνεται τώρα, στο αμφιθέατρο.', why: 'Αν περάσεις την εξέταση, πέρασες την Κ25.' }
 };

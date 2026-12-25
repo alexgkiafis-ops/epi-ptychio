@@ -18,7 +18,7 @@ const even = t => t.replace(/[*_]/g, '').replace(/\s+/g, ' ').replace(' (Esc)', 
 const DOC = read('docs/script.md'), SCRIPT = even(DOC.replace(/\n> /g, '\n')), stands = t => assert.ok(SCRIPT.includes(even(t)), `not in docs/script.md: ${t}`);
 const all = o => typeof o === 'string' ? [o] : Array.isArray(o) ? o.flatMap(all) : o && typeof o === 'object' ? Object.values(o).flatMap(all) : [];
 
-const { OVER, ...LINES } = COAST, { end, title, verb, bag, stripes, ...YARD } = GRANNY, { pass, chair, professor, ...CLASS } = TEXT, { board, exam, wait, ...WANTED } = WANTS;
+const { OVER, ...LINES } = COAST, { end, title, verb, bag, stripes, ...YARD } = GRANNY, { pass, chair, professor, ...CLASS } = TEXT, { board, exam, ...WANTED } = WANTS;
 const life = read('src/courses/k25/coast/life.js'), village = [...life.slice(life.indexOf('const SAY'), life.indexOf('export function')).matchAll(/'([^']+[.!])'/g)].map(m => m[1]);
 const said = [...all([LINES, YARD, CLASS, WANTED, LECTURE, ENDS['k25/coast'], SEATS.map(s => s.line), boardSays(false).map(l => l.text)]).filter(t => /[α-ω]/i.test(t)), ...village,
   LINES.WALK.own.after('…')[0], LINES.ASTRAY.no('…'), LINES.ASTRAY.letter('a', 'b'), LINES.ASTRAY.away('Κλειδωμένο'), LINES.ASTRAY.disc('Κλειδωμένο')];
@@ -30,7 +30,7 @@ test('every line that is said stands in the script', () => {
 
 test('what is said where the road ends today stands in the script of the last region that is open', () => {
   const last = Object.keys(ENDS).find(id => ENDS[id] === SOFAR), folder = last.split('/')[1], script = even(read(folder === 'coast' ? 'docs/script.md' : `docs/script-${folder}.md`).replace(/\n> /g, '\n'));
-  for (const t of all([SOFAR, wait])) assert.ok(script.includes(even(t)), `${last} is the last region, and its script does not have: ${t}`);
+  for (const t of all(SOFAR)) assert.ok(script.includes(even(t)), `${last} is the last region, and its script does not have: ${t}`);
 });
 
 test('and every line of the script is said by somebody', () => {

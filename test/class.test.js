@@ -8,6 +8,8 @@ import { AWARDS, BLOCK, COLS, DOING, HEADING, HONOURS, LAID, LAST, MINE, PILLOW,
 import { END, LECTURE, TEXT, WANTS } from '../src/courses/k25/class/lines.js';
 import { plan } from '../src/courses/k25/class/plan.js';
 import { TOLLS } from '../src/courses/k25/coast/play.js';
+import { TASK } from '../src/courses/k25/coast/lines.js';
+import { SOFAR } from '../src/courses/k25/sofar.js';
 import { D, DOOR, DROWSY, EXIT, PORTRAIT, PROF, W, entry, heed } from '../src/courses/k25/class/room.js';
 import { JUNE } from '../src/courses/k25/class/seats.js';
 import { COURSES, OPEN } from '../src/game/places.js';
@@ -127,7 +129,9 @@ test('whoever is awake sits on his chair, and thinks that it was a dream', () =>
 
 test('what the goal says fits the moment: no sending back to sleep when nothing more is built', () => {
   for (const t of [TEXT.goals.rest, TEXT.goals.meet, WANTS.wait.want, WANTS.wait.why]) assert.doesNotMatch(t, /[Κκ]οιμήσου|για να συνεχίσεις/, t);
-  assert.match(WANTS.wait.want + WANTS.wait.why, /σωθεί/);
+  assert.match(SOFAR.want, /σωθεί/);
+  /* under «ΓΙΑΤΙ» stands a reason, and not how far the game is built */
+  for (const w of [WANTS.wait, WANTS.rise, TASK.end, TASK.left, GRANNY.wants.awake, SOFAR]) assert.doesNotMatch(w.why ?? '', /έτοιμος|σωθεί|άνοιξε/, w.why);
 });
 
 test('the end says plainly that the answer is no, and promises no later lecture', () => {

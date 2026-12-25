@@ -45,7 +45,7 @@ import { END, LECTURE, TEXT, WANTS } from './lines.js';
 import { D, DOOR, DROWSY, EXIT, H, PORTRAIT, PROF, RESTED, SEATED, W, WINDOWS, entry, heed } from './room.js';
 import { BLOCK, COURSE, MINE, PILLOW, ROOM, ROWS, SEATS, TILE, boardSays, chair, lit, present, spot, trying, warmth } from './seats.js';
 import { BUSY, award, pictures as small, sitter, thing } from './sitters.js';
-import { SOFAR, asleep, ended, through as walked } from '../sofar.js';
+import { SOFAR, asleep, awake as risenNow, ended, through as walked } from '../sofar.js';
 
 const POSES = 16, SEAT = .465, DESK = .76, RAD = Math.PI / 180;
 /** What the pigeon does while it is on its chair (src/player/moves.js). */
@@ -360,8 +360,11 @@ export function createPlace(game = {}) {
   let spoken = -9;   /* when the last line was still on the screen. The E that closed it does not start it again: for a moment nobody answers */
   const rested = () => !(game.time - spoken < 1);
   const onChair = () => SITS.includes(game.hero?.doing);
-  /* From his chair, too: whoever has just woken up there goes back with one E. */
-  const chairSpot = { id: 'chair', x: MINE.chair.x, z: MINE.chair.z, w: .4, d: .4, get reach() { return lecturing || dozing || lifting || staging || onChair() && asked() ? 0 : 1.35; }, verb: () => onChair() ? TEXT.chair.again : TEXT.chair.verb, title: TEXT.chair.first, do: sit };
+  /* Whoever has just woken up there gets up with E, and nothing else. Once it was «Κοιμήσου ξανά»: the key that had closed a line put him to sleep again, and he woke up, and went in a
+     circle. His desk takes him back when he has stood for a moment, and for longer where nothing is left to do over there. */
+  let rose = -9;
+  const chairSpot = { id: 'chair', x: MINE.chair.x, z: MINE.chair.z, w: .4, d: .4, get reach() { return lecturing || dozing || lifting || staging || !onChair() && game.time - rose < (through() ? 3 : 1.2) ? 0 : 1.35; }, when: rested,
+    verb: () => onChair() ? TEXT.chair.up : mem.slept && !over() ? TEXT.chair.again : TEXT.chair.verb, title: TEXT.chair.first, do: () => { if (!onChair()) sit(); else if (seated0) { seated0 = false; getOff(); } } };
   const own = [blackboardSpot, chairSpot], spots = [...own];
   let desks = null, block = [], shown = '', written = false, count = -1, warm = 0, flicker = -1, tick = -1, seen = null;
 
@@ -438,11 +441,14 @@ export function createPlace(game = {}) {
 
   /** He has spoken with him since he woke up. */
   const greets = id => { mem.met = { ...mem.met, [id]: true }; game.keep?.(); };
+  /** The next one who is awake and has not been spoken to: over his head the goal has its mark. */
+  const risen = [], unmet = () => { const s = risen.find(o => !mem.met?.[o.id]); return s ? { at: { x: s.x, y: 1.75, z: s.z } } : {}; };
 
   /** Every desk with its chair and its things, and at each of them somebody: awake and busy if he is `here`, else asleep on it. */
   function furnish(here, awards) {
     if (desks) { scene.remove(desks); desks.traverse(o => { o.geometry?.dispose(); if (o.material && o.material !== wood && o.material !== m) o.material.dispose(); }); }
     for (const s of sitting) { scene.remove(s.p.root, ...s.stills); s.live = null; }
+    risen.length = 0;
     /* Only what was put here by the last class: the list also has what characters stand on. */
     for (const s of block) solids.splice(solids.indexOf(s), 1);
     block = []; spots.length = 0; spots.push(...own); sitting.length = 0;
@@ -469,6 +475,7 @@ export function createPlace(game = {}) {
         spots.push({ ...title, x: c.x, z: c.z, w: .4, d: .4, get reach() { return awake(1.3); }, when: rested, do: () => game.say(TEXT.asleep) });
         continue;
       }
+      risen.push({ id: seat.id, x: c.x, z: c.z });
       if (one) { if (!BUSY[seat.doing]?.held) BUSY[seat.doing]?.things?.((s, o = {}) => put(s, { ...o, at: o.at ? M.clone().multiply(o.at) : M }), at); }
       else sitter(put, at, seat, M);
       block.push(
@@ -603,7 +610,7 @@ export function createPlace(game = {}) {
     game.hero.bag?.(!on && hasBag());
   }
   /** He has had enough of sitting: he slides off the chair on the side of the way, and the camera is behind him again. */
-  function getOff() { const h = game.hero; h.place(MINE.beside.x, MINE.beside.z, Math.PI, 0); h.act('alight'); game.frame(null); }
+  function getOff() { const h = game.hero; rose = game.time; h.place(MINE.beside.x, MINE.beside.z, Math.PI, 0); h.act('alight'); game.frame(null); }
   /** Where he wakes up: with his head on his desk. He lifts it as his eyes open, and sits. */
   function rest(secs) { const h = game.hero; lifting = true; h.act('nap', secs).then(whole => { lifting = false; if (whole) h.act('sat'); }); game.frame(seatedView(true), 0); seated0 = true; }
   /** He has heard the lecture: two seconds, and he is there. Whoever has not seen the hill yet takes the chalk with him this time too, if he has the box before his eyes. */
@@ -797,8 +804,8 @@ export function createPlace(game = {}) {
       if (staging) goal(null);
       else if (answer.on) { const touch = document.querySelector('[data-hands=touch]') ? 'touch' : 'keys'; goal((his?.guide === 'words' ? END.write : END.lamp)[touch], WANTS.board); }
       else if (over() && !dozing && !(mem.answered && passed())) goal(...mem.answered ? [END.door, { at: { x: 0, y: DOOR.h + .15, z: D }, ...WANTS.exam }] : [END.go, { at: { ...at3(LAMP.x, .05), z: -D + .2 }, ...WANTS.board }]);
-      else if (!lecturing && !dozing) goal(...!mem.slept ? [TEXT.goals.sit, { ...mine, ...WANTS.lecture }] : mem.answered ? [END.after] : through() ? ended(save.course(COURSE)) ? [SOFAR.goal, SOFAR] : [seated0 ? TEXT.goals.rest : TEXT.goals.meet, WANTS.wait]
-        : [seated0 ? TEXT.goals.seated : TEXT.goals.on, { ...!seated0 && mine, ...WANTS.sleep, ...asleep(save.course(COURSE)) }]);
+      else if (!lecturing && !dozing) goal(...!mem.slept ? [TEXT.goals.sit, { ...mine, ...WANTS.lecture }] : mem.answered ? [END.after] : through() ? ended(save.course(COURSE)) ? [SOFAR.goal, SOFAR] : [seated0 ? TEXT.goals.rest : TEXT.goals.meet, { ...unmet(), ...WANTS.wait, ...risenNow(save.course(COURSE), true) }]
+        : seated0 ? [TEXT.goals.seated, { ...WANTS.rise, ...asleep(save.course(COURSE), true) }] : [TEXT.goals.on, { ...mine, ...WANTS.sleep, ...asleep(save.course(COURSE)) }]);
       else if (!dozing) { goal(TEXT.goals.listen); if (!onChair() && !lifting) game.hero.act('sat'); }
       chairSpot.title = mem.slept ? TEXT.chair.title : TEXT.chair.first;
       hang(onChair() || lifting);

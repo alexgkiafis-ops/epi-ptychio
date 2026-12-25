@@ -1,0 +1,10 @@
+/* The faces of the book where it stands on its own address. In the game they are there already (index.html, src/ui/style.css, src/ui/book.css). Commissioner has three parts: Greek,
+   Latin, and the signs of the course, so that ∪ ∈ ≠ ⊢ ⇒ have the weight of the letters beside them on every machine. All of them are free (OFL). */
+@font-face{font-family:Commissioner;font-weight:100 900;font-display:swap;src:url(/fonts/commissioner-greek.woff2) format('woff2');unicode-range:U+0370-03FF}
+@font-face{font-family:Commissioner;font-weight:100 900;font-display:swap;src:url(/fonts/commissioner-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Commissioner;font-weight:100 900;font-display:swap;src:url(../ui/signs/signs.ttf) format('truetype');unicode-range:U+2115,U+211A,U+211D,U+2124,U+2190-2193,U+21D0,U+21D2,U+21D4,U+2200,U+2203,U+2205,U+2208-2209,U+2216,U+2218,U+221A,U+2227-222A,U+2260,U+2264-2265,U+2282-2283,U+2286-2287,U+2294,U+22A2,U+25B7,U+25CE,U+25E6,U+2713,U+27E8-27E9}
+@font-face{font-family:Handjet;font-weight:100 900;font-display:swap;src:url(/fonts/handjet-greek.woff2) format('woff2');unicode-range:U+0370-03FF}
+@font-face{font-family:Handjet;font-weight:100 900;font-display:swap;src:url(/fonts/handjet-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Zero;font-weight:100 900;font-display:swap;src:url(../ui/signs/zero.ttf) format('truetype');unicode-range:U+0028-0029,U+0030,U+0394}
+@font-face{font-family:Hand;font-display:swap;src:url(../ui/hand/hand-greek.woff2) format('woff2');unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
+@font-face{font-family:Hand;font-display:swap;src:url(../ui/hand/hand-latin.woff2) format('woff2');unicode-range:U+0000-0061,U+0063-0070,U+0072-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2212,U+2215}

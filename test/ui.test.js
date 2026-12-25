@@ -426,9 +426,9 @@ test('progress: the grade, which exams would be passed, who is back, awards', ()
 });
 
 test('progress: the exam he is filling in stands in large numbers, and the honest guess below it', () => {
-  const html = progress({ ...MODEL, grade: .1, bar: .12, paper: { name: 'Ιούνιος 2026', points: .15 } });
+  const html = progress({ ...MODEL, grade: .1, bar: .12, paper: { name: 'Ιούνιος 2026', points: .15, today: .18 } });
   assert.ok(html.includes('<b>15</b><span>από 100</span>') && html.includes('Ιούνιος 2026') && html.includes('Μονάδες που έχεις ήδη γράψει.'));
-  assert.ok(html.includes('Αν έγραφες σήμερα') && html.includes('<b>0,1</b>') && html.includes('12%') && html.includes('Εκκρεμεί'));
+  assert.ok(html.includes('Αν το έγραφες σήμερα') && html.includes('<b>18</b>') && html.includes('12%') && html.includes('Εκκρεμεί'));
   assert.ok(progress({ ...MODEL, paper: { name: '<i>', points: 0 } }).includes('κανένα θέμα'));
 });
 

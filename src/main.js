@@ -27,7 +27,6 @@ import { gather } from './engine/sight.js';
 import { LEVEL, aside, behind, createLens, portrait, still, title, toward, wide } from './engine/shot.js';
 import { LIGHT, createView } from './engine/view.js';
 import { createWriting } from './engine/writing.js';
-import { wear } from './content/bag.js';
 import { createAudio } from './audio/audio.js';
 import { createHero } from './game/hero.js';
 import { createStove, gap, shift } from './game/next.js';
@@ -36,6 +35,7 @@ import { CAMPUS, createProgress, slip } from './game/progress.js';
 import { save } from './game/save.js';
 import { createStage } from './game/stage.js';
 import { copy, download } from './game/transfer.js';
+import { wear } from './content/bag.js';
 import { createActor } from './people/actor.js';
 import { createHeading } from './engine/heading.js';
 import { footing, route } from './people/steer.js';
@@ -134,6 +134,7 @@ async function start() {
   function enter(room, at) {
     here = room; trip?.lost?.(); trip = null;
     pigeon.enter(room.place.scene); sight(room.place); stand(at);
+    wear(game);   /* his bag, wherever he begins: «Συνέχισε» goes straight into any place, and not through the yard, where it was handed to him */
     audio.place(room.place.sounds ?? null)?.catch?.(console.error);
   }
   const mood = () => audio.mood(here.place.mood ?? PLACES[here.name].mood);
@@ -502,7 +503,6 @@ async function start() {
     audio.unlock(); audio.play('start'); if (!far) mood();
     ui.play(); input.lock(); fill(); picture.focus({ preventScroll: true });
     await warn(false);   /* the place waits with its first words */
-    if (far) wear(game);   /* the yard does it as it starts, and he is not going to be there */
     if (far && await travel(to.name, { from: to.from })) return;
     if (far) mood();
     safe(here.place, 'start', null);

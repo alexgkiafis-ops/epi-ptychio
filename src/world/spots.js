@@ -2,7 +2,7 @@
    when you come near and takes you in. What the yard looks like is in yard.js, and what is said there in src/content/talk.js.
    nearest() and within() serve every place: which spot is the player at, and has he walked out? */
 import { UPPER, back } from '../courses/k25/hall/ways.js';
-import { hasBag, takeBag, wear } from '../content/bag.js';
+import { hasBag, takeBag } from '../content/bag.js';
 import { BARRIERS, COURSES, GRANNY, THINGS, WORDS } from '../content/talk.js';
 import { SOFAR, asleep, awake, ended, news as ofRoad, opened, through } from '../courses/k25/sofar.js';
 import { save } from '../game/save.js';
@@ -107,7 +107,7 @@ function grannyOf(game, granny, needles = null) {
   }
   return {
     get asks() { return asks; },
-    start() { granny.here(true); granny.has(!hasBag()); granny.offer(offers()); wear(game); needles?.stripes(done()); needles?.away(answered()); if (holds()) needles?.offer(true); busy = false; },
+    start() { granny.here(true); granny.has(!hasBag()); granny.offer(offers()); needles?.stripes(done()); needles?.away(answered()); if (holds()) needles?.offer(true); busy = false; },
     update(dt, time) {
       needles?.update(dt, time);
       if (game.ui.saying) spoken = game.time;
@@ -117,7 +117,7 @@ function grannyOf(game, granny, needles = null) {
         if (answered()) return;   /* nothing is left to knit */
       } else {
         const now = hasBag() || been() ? 'door' : mem.told ? 'bag' : 'talk';
-        if (ended(K())) goal(SOFAR.goal, SOFAR); else goal(goals[now], { ...TO[now], ...now !== 'door' || !been() ? GRANNY.wants[now] : through(K()) ? awake(K()) : { ...GRANNY.wants.again, ...asleep(K()) } });
+        if (ended(K())) goal(SOFAR.goal, SOFAR); else goal(goals[now], { ...TO[now], ...now !== 'door' || !been() ? GRANNY.wants[now] : through(K()) ? { ...GRANNY.wants.awake, ...awake(K()) } : { ...GRANNY.wants.again, ...asleep(K()) } });
       }
       /* Two needles, never quite in time. They stop while she talks, and while she holds the bag out. */
       if ((stitch -= dt) <= 0) { stitch = .55 + Math.random() * .9; if (!game.ui.saying && !granny.busy) game.sound('needles', { x: at.x, z: at.z, far: 5 }); }

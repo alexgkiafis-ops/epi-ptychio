@@ -4,24 +4,31 @@
    him to another, but he may sleep and wake up as often as he likes. And whoever had come to the end before the road went on hears that it does: on the start screen, in the class and in the yard.
    Word for word as docs/script.md («Το τέλος, για την ώρα») and docs/script-plain.md («Από το χωριό στον Κάμπο», «Φεύγουμε για το Βουνό») have it.
      ENDS             by region: goal, want, why: the goal line at its end. granny: what she says then, in the yard and over there. done(mem): has he done all of it? asleep: that he goes there when he falls
-                      asleep. awake(ids): who woke up, by name. And of whatever comes after the village: news: that it is there now, in one sentence. opened: the same as she says it, once, in the yard
+                      asleep. rise: the same to whoever sits at his desk and is told to get up. awake(ids): who woke up, by name. here(ids): the same, in the class itself. And of whatever comes after the village: news: that it is there now, in one sentence. opened: the same as she says it, once, in the yard
      SOFAR            the one of the last region that is open
      through(course)  he has walked as far as the road goes      ended(course)  and has spoken with everybody who is awake (`met` in the memory of the class)
      over(region, course)   is there nothing more to do for whoever is in this region? In the last one that is when he has ended, in those before it when he is through: no goal sends him on from there
-     asleep(course)   awake(course)   → what goes with a goal in the class and in the yard, { want, why }: where he goes when he falls asleep, and before that what is new there; who woke up and waits for him
+     asleep(course, seated)   awake(course, here)   → what goes with a goal in the class and in the yard, { want, why }: where he goes when he falls asleep, and before that what is new there; who woke up
+                      and waits for him. seated: he has just woken up at his desk. here: he is in the class
      news(course)     opened(course)  for whoever has done all there was and has not been in the region that is new since. Else null
                       course: save.course('k25') */
 import { OPEN, resumeAt } from '../../game/places.js';
 import { SAVED } from './class/seats.js';
 
-const HE = ['argyris', 'epsilon', 'halt', 'pump', 'stack', 'tape'], names = ids => { const all = ids.map(id => `${HE.includes(id) ? 'ο' : 'η'} ${SAVED[id].name}`); return all.length > 1 ? `${all.slice(0, -1).join(', ')} και ${all.at(-1)}` : all[0]; };
-const NOW = { goal: 'Αυτά ήταν για την ώρα', why: 'Η πρόοδός σου έχει σωθεί και συνεχίζεις όταν ανοίξει.', awake: ids => `Στην τάξη ${ids.length > 1 ? 'ξύπνησαν' : 'ξύπνησε'} ${names(ids)}.` };
+const HE = ['argyris', 'epsilon', 'halt', 'pump', 'stack', 'tape'], men = ids => ids.some(id => HE.includes(id)), names = ids => { const all = ids.map(id => `${HE.includes(id) ? 'ο' : 'η'} ${SAVED[id].name}`); return all.length > 1 ? `${all.slice(0, -1).join(', ')} και ${all.at(-1)}` : all[0]; };
+const NOW = {
+  goal: 'Αυτά ήταν για την ώρα', why: null,   /* nothing is to be done, so there is no reason for it either */
+  awake: ids => `Στην τάξη ${ids.length > 1 ? 'ξύπνησαν' : 'ξύπνησε'} ${names(ids)}.`,
+  here: ids => { const all = names(ids), one = ids.length < 2; return `${all[0].toUpperCase()}${all.slice(1)} ${one ? 'ξύπνησε' : 'ξύπνησαν'} κι ${men(ids) ? one ? 'αυτός' : 'αυτοί' : one ? 'αυτή' : 'αυτές'}.`; }
+}, DREAMT = ids => `${ids.length > 1 ? 'Ονειρεύτηκαν' : 'Ονειρεύτηκε'} το ίδιο μέρος με εσένα.`;
 export const ENDS = {
   'k25/coast': {
-    ...NOW, want: 'Ο δρόμος μετά τη γέφυρα δεν είναι έτοιμος ακόμα.', granny: 'Ο δρόμος μετά τη γέφυρα δεν άνοιξε ακόμα. Θα σου πω εγώ.', asleep: 'Στο χωριό πας όταν σε παίρνει ο ύπνος.', done: ({ sheet, lamp }) => !!(sheet && lamp)
+    ...NOW, want: 'Ο δρόμος μετά τη γέφυρα δεν είναι έτοιμος. Η πρόοδός σου έχει σωθεί.', granny: 'Ο δρόμος μετά τη γέφυρα δεν άνοιξε ακόμα. Θα σου πω εγώ.',
+    asleep: 'Στο χωριό πας όταν σε παίρνει ο ύπνος.', rise: 'Για να γυρίσεις στο χωριό, κάθισε πάλι στο θρανίο σου.', done: ({ sheet, lamp }) => !!(sheet && lamp)
   },
   'k25/plain': {
-    ...NOW, want: 'Το Βουνό δεν είναι έτοιμο ακόμα.', granny: 'Το Βουνό δεν άνοιξε ακόμα. Θα σου πω εγώ.', asleep: 'Στον Κάμπο πας όταν σε παίρνει ο ύπνος.',
+    ...NOW, want: 'Το Βουνό δεν είναι έτοιμο. Η πρόοδός σου έχει σωθεί.', granny: 'Το Βουνό δεν άνοιξε ακόμα. Θα σου πω εγώ.',
+    asleep: 'Στον Κάμπο πας όταν σε παίρνει ο ύπνος.', rise: 'Για να γυρίσεις στον Κάμπο, κάθισε πάλι στο θρανίο σου.',
     news: 'Άνοιξε ο δρόμος μετά τη γέφυρα!', opened: 'Άνοιξε ο δρόμος μετά τη γέφυρα! Κάθισε στο θρανίο σου.', done: ({ gone }) => !!gone
   }
 };
@@ -36,5 +43,5 @@ export const over = (region, course) => region === LAST ? ended(course) : throug
 /** He has done all there was before the last region came, and has never set foot in it. */
 function unseen({ at, places }) { const i = REGIONS.indexOf(LAST); return i > 0 && at !== LAST && !Object.keys(places[LAST] ?? {}).length && ENDS[REGIONS[i - 1]].done(places[REGIONS[i - 1]] ?? {}); }
 export const news = course => unseen(course) ? SOFAR.news : null, opened = course => unseen(course) ? SOFAR.opened : null;
-export function asleep(course) { const now = news(course), there = (ENDS[resumeAt('k25', course.at)] ?? ENDS['k25/coast']).asleep; return now ? { want: now, why: there } : { want: there }; }
-export const awake = course => left(course).length ? { want: SOFAR.awake(left(course)), why: SOFAR.want } : null;
+export function asleep(course, seated = false) { const now = news(course), there = (ENDS[resumeAt('k25', course.at)] ?? ENDS['k25/coast'])[seated ? 'rise' : 'asleep']; return now ? { want: now, why: there } : { want: there }; }
+export const awake = (course, here = false) => { const ids = left(course); return ids.length ? { want: SOFAR[here ? 'here' : 'awake'](ids), why: DREAMT(ids) } : null; };

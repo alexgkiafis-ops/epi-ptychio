@@ -51,10 +51,10 @@ test('and every goal, with what is wanted and why', () => {
   const goals = [], walk = o => { if (typeof o === 'function') return; if (o.text) return void goals.push(o); for (const v of Object.values(o)) walk(v); }; walk(GOALS);
   for (const [letter, c] of [['b', 'clear'], ['a', 'clear'], ['a', 'cargo'], ['b', 'cargo']]) goals.push(GOALS.entry.take(letter, L.CIRCLES[c])); goals.push(GOALS.entry.lay('η ερώτηση του βέλους'), GOALS.silo.put(1), GOALS.silo.take(1), COAST.OVER.goal, { ...ENDS['k25/plain'], text: ENDS['k25/plain'].goal });
   assert.ok(goals.length > 45, `${goals.length}`);
-  for (const g of goals) for (const t of [g.text, g.want, g.why]) if (!/^Πιάσε το βέλος (a|b, δίπλα στον κύκλο «Με)/.test(t)) stands(t);
-  const have = new Set(goals.flatMap(g => [g.text, g.want, g.why]).map(t => flat(even(t))));
+  for (const g of goals) for (const t of [g.text, g.want, g.why].filter(Boolean)) if (!/^Πιάσε το βέλος (a|b, δίπλα στον κύκλο «Με)/.test(t)) stands(t);
+  const have = new Set(goals.flatMap(g => [g.text, g.want, g.why]).filter(Boolean).map(t => flat(even(t))));
   for (const [text, ...rest] of rows('Στόχος')) {
     for (const t of flat(even(text)).split(' / ')) { const bare = t.replace(/ \((?!\d)[^)]*\)$/, ''); assert.ok(have.has(bare), `no such goal: ${bare}`); }
-    rest.forEach(t => { if (t !== 'το ίδιο') assert.ok(have.has(flat(even(t))), `no such want or why: ${t}`); });
+    rest.forEach(t => { if (t && t !== 'το ίδιο') assert.ok(have.has(flat(even(t))), `no such want or why: ${t}`); });
   }
 });

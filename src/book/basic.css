@@ -1,0 +1,67 @@
+/* What the look of the book (book.css, read before this) leaves to its machinery: the drawn automata, what is written and chosen on the page, what runs, what is looked for. The names
+   of the variables are its own, and these stand in where it is not there: a page that can still be read and printed. */
+:where(.vivlio){--ink:#1c1a17;--paper:#fff;--paper-2:#f6f1e3;--soft:#5d5548;--line:#cfc7b8;--rule:#8b7b5d;--sun:#ffc42b;--sun-soft:#fde7a6;--on-sun:#241a10;--yes:#1c6a35;--no:#a3241a;--yes-soft:#dcebd0;--no-soft:#f6ddd2;--pen:#1d3c96;--door:#1c4391;--cloth:#a3241a;font-family:Commissioner,system-ui,sans-serif;line-height:1.6;color:var(--ink);background:var(--paper)}
+:where(.vivlio .chapter){max-width:44rem;margin:0 auto;padding:1rem}
+
+/* ---------- An automaton: the measures of src/ui/drawing.js. --w: how many times the radius of a circle it is wide, so that all of them are drawn at one size where there is room ---------- */
+.vivlio svg.machine{display:block;flex:0 1 auto;width:min(100%,calc(var(--w,10)*1.86em));height:auto;overflow:visible;font-family:Commissioner,system-ui,sans-serif}
+.vivlio .machine :is(circle,path){fill:none;stroke:var(--ink);stroke-width:5.5;stroke-linecap:round;stroke-linejoin:round}
+.vivlio .machine text{text-anchor:middle;fill:var(--ink)}
+.vivlio .machine .name{font-size:54px;font-weight:620;font-style:italic}.vivlio .machine .name .sub{font-size:37px;font-style:normal}
+.vivlio .machine :is(.arrow,.hole) text{font-size:44px;font-weight:700}
+.vivlio .machine .note{font-size:35px;font-weight:600;fill:var(--soft)}
+.vivlio .machine .twice{display:none}.vivlio .machine .final .twice{display:inline}
+.vivlio .machine .rim{fill:var(--paper);transition:fill .15s}.vivlio .machine .open .rim{stroke-dasharray:18 20}
+.vivlio .machine .token{visibility:hidden}.vivlio .machine .token.on{visibility:visible}.vivlio .machine .token circle{fill:var(--sun);stroke:var(--on-sun)}
+/* The hole of a hole: in the text .hole is a line to write on, here it is an arrow that leads nowhere yet. */
+.vivlio .machine .hole .line{stroke-dasharray:15 17}.vivlio .machine .hole circle{fill:var(--sun);stroke:var(--on-sun)}.vivlio .machine .hole .asks{fill:var(--on-sun)}
+.vivlio .machine .arrow.lit :is(.line,.tip){stroke-width:11}.vivlio .machine .arrow.lit [data-on]{fill:var(--cloth)}
+.vivlio .machine .state.lit .rim{fill:var(--sun-soft)}.vivlio .machine .state.good .rim{fill:var(--yes-soft)}.vivlio .machine .state.bad .rim{fill:var(--no-soft)}
+.vivlio .machine .state.good :is(.rim,.twice){stroke:var(--yes)}.vivlio .machine .state.bad :is(.rim,.twice){stroke:var(--no)}
+.vivlio .machine .take{fill:transparent;stroke:none}.vivlio .machine .can{cursor:pointer}.vivlio .machine .can:focus-visible{outline:none}.vivlio .machine .can:focus-visible .rim{stroke:var(--door);stroke-width:14}
+.vivlio .machine .from .rim{fill:var(--sun)}
+.vivlio .try .machine .rim{fill:var(--paper)}
+
+/* ---------- Looking for a word ---------- */
+.vivlio .find>i{position:relative;width:.95em;height:.95em;border:.13em solid currentColor;border-radius:50%}.vivlio .find>i::after{content:'';position:absolute;right:-.42em;bottom:-.3em;width:.5em;height:.13em;background:currentColor;transform:rotate(45deg)}
+.vivlio .search{position:sticky;top:calc(var(--head,3em) + env(safe-area-inset-top));z-index:6;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5em .6em;align-items:start;padding:.7em var(--pad,1em) .8em;background:var(--paper);border-bottom:.12em solid var(--ink);max-height:calc(100dvh - var(--head,3em));overflow-y:auto}
+.vivlio .search ol{grid-column:1/-1;margin:0;padding:0;list-style:none}.vivlio .search li{margin:0;border-top:.06em solid var(--line)}.vivlio .search li.none{padding:.7em 0;color:var(--soft)}
+.vivlio .search a{display:block;padding:.55em 0 .6em;color:var(--ink);text-decoration:none;line-height:1.4}.vivlio .search a>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;color:var(--soft);font-size:.92em}.vivlio .search a:hover b{text-decoration:underline}
+
+/* ---------- What is written and chosen. .live: the answer works. What was printed in its place stays beside it, for the paper (.on-paper) ---------- */
+.vivlio .on-paper,.vivlio .result:not(.on){display:none}
+/* What was solved is known also the next time. */
+.vivlio .try[data-done]>.label::after{content:'';display:inline-block;width:.95em;height:.95em;margin-left:.5em;vertical-align:-.12em;background:var(--yes);-webkit-mask:var(--m-tick) center/contain no-repeat;mask:var(--m-tick) center/contain no-repeat}
+@media print{.vivlio .try[data-done]>.label::after{content:none}.vivlio .answer.live>*{display:none!important}.vivlio .answer.live>.on-paper{display:block!important}}
+.vivlio .answer .send>.go{min-width:7em}.vivlio .result .quiet{margin-top:.7em}.vivlio .result>p.small{margin:.6em 0 0}
+.vivlio .field{min-width:0}.vivlio .field .keys{margin-top:.35em}
+/* A choice that is a button and not a square with words. */
+.vivlio .option.pick{--b-just:flex-start;--b-align:flex-start;--b-gap:.7em;--b-pad:.55em .9em .6em .75em;--b-font:400 1em/1.4 Commissioner}.vivlio :is(button,#_).option.pick{width:100%;text-align:left}.vivlio .option.pick>span{flex:1;min-width:0}.vivlio .option.pick.on{--b-bg:var(--sun-soft)}
+.vivlio .order>li.was-wrong::before{background:var(--no)!important}.vivlio .order.live>li{grid-template-columns:auto minmax(0,1fr) auto}
+/* A gap in a sentence: as high as a line, and what is in it reads on with the sentence. */
+.vivlio .live .blanks{line-height:2.5}.vivlio .blanks :is(button,#_).hole{display:inline;min-width:3.4em;min-height:0;margin:0 .1em;padding:.3em .6em .34em;border:.1em solid var(--ink);border-bottom-width:.2em;background:var(--paper);box-shadow:none;color:var(--soft);font:inherit;font-weight:650;line-height:1.5;transform:none;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.vivlio .blanks :is(button,#_).hole.full{color:var(--pen)}.vivlio .blanks :is(button,#_).hole[aria-pressed=true]{background:var(--sun-soft)}.vivlio .blanks :is(button,#_).hole.was-wrong{border-style:dashed;border-color:var(--no)}
+.vivlio .live .things>li{display:block;padding:.7em 0 .8em}.vivlio .live .things p{margin:0 0 .5em}.vivlio .live .things .options{grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5em),1fr));color:var(--ink);font-size:1em}.vivlio .live .boxes span{font-weight:400}
+.vivlio :is(.verdicts,.proof,.cutter,.path,.derives,.holes){display:grid;gap:.8em;min-width:0}.vivlio :is(.proof,.cutter,.path,.derives,.holes)>*{margin:0;min-width:0}
+.vivlio .cutter .tape{flex-wrap:wrap;row-gap:.2em}.vivlio .path .way{min-height:2.8em;justify-content:flex-start}.vivlio .derives .derivation{min-height:1.8em}
+.vivlio .moves-in{display:grid;gap:.6em}.vivlio .moves-in>*{margin:0;min-width:0}.vivlio .pd{padding:0;list-style:none}.vivlio .pd li{display:flex;flex-wrap:wrap;align-items:center;gap:.15em;margin:0 0 .5em;font-weight:650;white-space:pre}.vivlio .pd input[type=text]{display:inline-block;width:2.4em;min-height:2.5em;padding:.2em .2em;text-align:center}.vivlio .pd button{--b-min:2.6em;--b-pad:.2em;margin-left:.5em}
+
+/* ---------- An automaton that the reader draws ---------- */
+.vivlio .builder{display:grid;gap:.6em;min-width:0}.vivlio .builder>*{margin:0;min-width:0}.vivlio .builder .said{min-height:3em;margin-inline:auto}.vivlio .builder svg.machine{touch-action:manipulation}
+.vivlio .gap{color:var(--no);font-weight:700}.vivlio .moves.small{font-size:.92em;color:var(--ink)}.vivlio .jobs{display:flex;flex-wrap:wrap;gap:.5em}
+
+/* ---------- A word that runs. What was printed instead of it goes when it comes ---------- */
+.vivlio .run{position:relative;grid-template-columns:minmax(0,1fr)}.vivlio .run:focus-visible{outline-offset:.3em}.vivlio .run .keys{justify-content:center}
+/* Room for the edge of the last box and for the point under the one that is read: what scrolls sideways is cut above and below too. */
+.vivlio .run .tape{margin-bottom:0;padding:.1em .2em 1em .1em}.vivlio .run .tape.turing{margin-bottom:0;padding-bottom:2.3em}
+.vivlio .both{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:.6em 1.6em;max-width:100%}.vivlio .beside{display:flex;align-items:flex-end;gap:1em}.vivlio .beside .stack{min-height:6.4em}.vivlio .run .derivation{justify-content:center;min-height:1.8em}
+.vivlio [data-alive]>.way,.vivlio [data-alive]>.stage:has(.run-of){display:none}
+@media print{.vivlio [data-alive]>.way,.vivlio [data-alive]>.stage:has(.run-of){display:flex}.vivlio .search{display:none}}
+
+/* ---------- Round the chapters ---------- */
+.vivlio .shown-now{animation:book-shown 1.6s ease-out}@keyframes book-shown{0%,45%{outline:.18em solid var(--sun);outline-offset:.35em}100%{outline:.18em solid transparent;outline-offset:.35em}}
+.vivlio .whole{margin:2.6em 0 0}.vivlio .wait{padding:3em 0 1em;color:var(--soft)}.vivlio[data-waiting] .read-line{transform:scaleX(1);animation:book-wait 1s steps(8) infinite alternate}@keyframes book-wait{from{opacity:.25}to{opacity:1}}
+.vivlio .lexicon .at{white-space:nowrap;font-size:.87em}
+/* A chapter that is not written yet: grey, flat, and the word «Γράφεται». */
+.vivlio .chapters>.later{color:var(--soft)}.vivlio .chapters>.later>p:first-child{display:grid;margin:0;grid-template-columns:2.1em minmax(0,1fr);align-items:baseline;gap:0 .2em;line-height:1.3}.vivlio .chapters>.later .no{font:700 1.3em/1 var(--big)}.vivlio .chapters>.later .marks{display:block}.vivlio .chapters>.later .marks b{padding:.1em .5em .14em;border:.09em dashed var(--rule);color:var(--soft);font-weight:600}
+.vivlio .whole-book .chapter+.chapter{break-before:page}.vivlio .whole-book .sections{display:none}

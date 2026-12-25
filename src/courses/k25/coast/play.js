@@ -30,10 +30,10 @@
      step(floor)  what is asked at the tolls now: { arrow: [from, letter] } { start: true } { finals: [ids still to come] } { ready: true }
      goes(from, letter)  where that arrow belongs      keepRight(text)  what somebody has built there in an older version, without what was wrong
      back(mem)    Φανή is back from the sea: the lighthouse is bright, or the bridge was already down in a save of an older version
-     task(mem)    the word he walks now: 'b' 'ba' 'empty' 'own' or null     lesson(mem)  has he still to learn to read a drawing?
+     task(mem)    the word he walks now: 'b' 'ba' 'empty' 'own' or null     lesson(mem)  has he still to learn to read a drawing?     unlearnt(mem)  may he still?
      keepText(mem, key, text)          a machine of the player as one text with a rising number (src/game/save.js) */
 import { SOFAR } from '../sofar.js';
-import { TASK, HILL, OVER } from './lines.js';
+import { LATE, TASK, HILL, OVER } from './lines.js';
 
 /* ---------- The machines ---------- */
 const PUSH = 'a', COIN = 'b';
@@ -111,6 +111,8 @@ const WALKED = ['b', 'ba', 'ba', null, 'end', 'end', null];
 /** Which word is walked now. 'end': all are done, only what it is called in the exam is still to be said. */
 export const task = mem => { const n = mem.walked ?? 0; return n === 3 ? mem.empty ? 'own' : 'empty' : WALKED[n] ?? null; };
 export const lesson = mem => (mem.walked ?? 0) < 6 && mem.turn !== 'later' && !mem.bridge;
+/** Is there still something for him at the little gate? Also for whoever has said that he can read a drawing, or has gone over the bridge already: it waits there for as long as the game lasts. */
+export const unlearnt = mem => (mem.walked ?? 0) < 6;
 export const back = mem => !!(mem.lamp || mem.bridge);
 export const keepText = (mem, key, text) => { if (mem[key]?.text !== text) mem[key] = { n: (mem[key]?.n ?? 0) + 1, text }; };
 const count = o => Object.keys(o ?? {}).length;
@@ -161,17 +163,20 @@ export function untried(mem, lamp) {
       waits     he stands where he is wanted, and grandma is still on her way        comes   Φανή is on her way from the harbour to the tolls
       up        the bar of the tolls is up: he has paid
       film      'light' 'bridge': he looks on          help   the disc the arrow belongs on, after the third mistake
+      takes     he has come back to the little gate for what he had walked past
       paper     { text, at } what the sheet asks for       ended   the road is not built any further than he has been (over() of sofar.js)       goesOn   the plain behind the bridge is in the game
       floor     { reading, over, held, missing, start, finals } of the machine he is at. over: the circle he stands on. As long as the lighthouse or the tolls do what he
                 has laid, floor and up are what they were before: then it is not known yet what comes next */
 export function goal(mem, now) {
-  const to = (t, text, at = null) => ({ ...TASK[t], text, at });
+  const to = (t, text, at = null) => ({ ...TASK[t], ...mem.lamp && LATE[t], text, at });
   if (now.lying) return to('hill', HILL.goals.lie);
   if (mem.hill === 'new') return to('hill', HILL.goals.granny, ['granny']);
   if (now.film) return to(now.film === 'light' ? 'light' : 'fani', now.film === 'light' ? 'Δες: ο φάρος δυνάμωσε και οι βάρκες γυρίζουν' : 'Δες: η γέφυρα κατεβαίνει');
   if (now.paper) return { want: null, why: null, ...now.paper };   /* the question is on the sheet itself, and nothing may lie over it */
+  if (now.takes && unlearnt(mem)) return gate(mem, now, to);
+  if (mem.sheet && mem.lamp && now.goesOn && !now.ended) return { ...OVER.goal, at: ['across'] };   /* over there, and not on the bridge: whoever stands in the middle of it has it before him, and not over his head */
+  if (mem.sheet && mem.lamp && unlearnt(mem)) return to('left', 'Πήγαινε στο πορτάκι του μόλου, ή ξύπνα (μενού)', ['bar']);
   if (now.ended && mem.sheet && mem.lamp) return { text: SOFAR.goal, want: SOFAR.want, why: SOFAR.why, at: null };   /* whoever has left something here on his way is still sent to it */
-  if (mem.sheet && mem.lamp && now.goesOn) return { ...OVER.goal, at: ['across'] };   /* over there, and not on the bridge: whoever stands in the middle of it has it before him, and not over his head */
   if (mem.sheet && mem.lamp) return to('end', `Ξύπνα: άνοιξε το μενού${now.touch ? '' : ' (Esc)'} και πάτα «Ξύπνα»`);
   /* The tolls before the lighthouse is bright: a paper, and then the lighthouse, but for whoever has left grandma in the middle of her lesson. */
   if (now.area === 'tolls' && !back(mem) && !(mem.noted && mem.pier && lesson(mem))) return mem.noted ? to('road', ROAD, ['argyris']) : to(mem.met ? 'road' : 'way', 'Διάβασε το χαρτί στα διόδια', ['note']);
@@ -193,6 +198,7 @@ function gate(mem, now, to) {
      has asked already, or has gone to bed since: then nobody is sent to him. */
   if (now.area === 'light' && !mem.hailed && !mem.called && !mem.lamp) return to(...MAN);
   if (now.stops) return listen('back', to);
+  if (now.takes && hands < 4 && !now.past) return pass(now.lamp, to);
   /* Whoever stands at the bar wants to get past it, once he knows what for: from her, or from the paper of Φανή. */
   if (now.area === 'turnstile' && now.bag && hands < 3 && !now.past && (mem.met || mem.noted)) return pass(now.lamp, to);
   /* Where they go: from the hill to the tower, and once he knows what is in the way, to the lighthouse. She is on her way to the square herself: it is the square that shows him where. */
@@ -237,6 +243,7 @@ function tolls(mem, { area, floor: f, asks, help, waits, comes, up }, to) {
     return tried.alarm ? to('payLast', 'Πλήρωσε στο σπιτάκι', ['tollTray']) : to(tried.pass ? 'freeLast' : 'free', 'Πέρνα κάτω από την μπάρα, χωρίς να πληρώσεις', ['tollBar']);
   }
   if (!mem.told) return asks ? listen('tolls', to) : waits ? to('tolls', 'Περίμενε τη γιαγιά: πάει στην μπάρα', ['granny']) : to('tolls', 'Πήγαινε στο σχέδιο των διοδίων', at());
+  if (asks) return to('tolls', 'Δες τι κάνει η γιαγιά', ['granny']);   /* as long as she acts it out nothing answers his E, and no goal names what he will do then */
   if (f.held) return help ? to('tolls', `Βάλε το βέλος ${circle(TOLLS, help)}`, at({ state: help })) : to('tolls', 'Βάλε το βέλος στον κύκλο όπου πρέπει να πάει');   /* which one that is, is the question on the screen */
   if (s.arrow) return to('tolls', `Πιάσε το βέλος ${s.arrow[1]}, δίπλα ${circle(TOLLS, s.arrow[0])}`, at({ socket: s.arrow }));
   if (s.start) return help ? to('start', `Βάλε το > ${circle(TOLLS, help)}`, at({ state: help })) : to('start', 'Βάλε το > στον κύκλο απ’ όπου ξεκινάει κάθε λέξη');

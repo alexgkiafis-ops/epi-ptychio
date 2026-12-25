@@ -22,7 +22,7 @@
                           The same object until something in it changes, so whoever looks at every frame only has to compare
      model(course)        all of it for the notebook, see src/ui/ui.js. null before the first visit. late: true as long as the map is
                           missing: the grade is then that of the last time,
-                          paper: { name, points } the newest past exam, and how much of it he has written himself, 0 to 1; and the notes are there without their words
+                          paper: { name, points, today } the newest past exam, how much of it he has written himself, 0 to 1, and with what he could do of the rest today; and the notes are there without their words
      kept()   touch()     something was changed here, or it was changed somewhere else
      read(course)         the notebook has been read: nothing in it is new any more
 
@@ -135,7 +135,8 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, came
   /** The newest exam the player has a hand in, and how much of it he has written. */
   function paper(id, learn) {
     const all = Object.entries(courses[id].written ?? {}), exam = all.map(([, w]) => w.exam).sort().at(-1); if (!exam) return null;
-    return { name: [learn?.readiness() ?? []].flat().find(e => e.id === exam)?.name ?? '', points: all.filter(([award, w]) => w.exam === exam && save.course(id).awards[award]).reduce((n, [, w]) => n + w.points, 0) };
+    const e = learn && exams(id, learn).find(e => e.id === exam), points = all.filter(([award, w]) => w.exam === exam && save.course(id).awards[award]).reduce((n, [, w]) => n + w.points, 0);
+    return { name: e?.name ?? '', points, today: Math.max(points, e?.share ?? 0) };
   }
   /** What the player has written of a past exam counts there in full, whatever he could do again alone (`written` in places.js). */
   function exams(id, learn) {
@@ -211,7 +212,7 @@ export function createProgress({ save, courses, maps = {}, tell = () => {}, came
       return {
         course: { code, name }, late: late(id), grade: learn?.grade() ?? (+c.last?.grade || c.best || 0), bar: of(id).bar, seats,
         saved: Object.keys(c.saved).filter(k => c.saved[k]).sort(first).map(k => ({ id: k, name: saved[k]?.name ?? k, line: saved[k]?.line })),
-        awards: Object.entries(awards).map(([k, a]) => ({ id: k, name: a.name, text: a.text, got: c.awards[k] ?? null })),
+        awards: Object.entries(awards).filter(([k]) => c.awards[k] || (courses[id].now ?? [k]).includes(k)).map(([k, a]) => ({ id: k, name: a.name, text: a.text, got: c.awards[k] ?? null })),
         notes: [...areas].map(([area, items]) => ({ area, items })),
         exams: learn ? exams(id, learn) : [], paper: paper(id, learn)
       };

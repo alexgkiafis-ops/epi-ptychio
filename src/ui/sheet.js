@@ -99,6 +99,8 @@ export function notes(model, area = 0) {
 /* ---------- Πρόοδος ---------- */
 const meter = (v, pass) => `<i class="meter${pass === undefined ? '' : ' line'}"><i style="--k:${unit(v).toFixed(3)}"></i></i>`;
 
+/** Of the same sheet both numbers, and in the same units: what he has written, and what he would get with what he can do by now. Never less, so where it is not more it is not said. */
+const hundred = v => Math.round(unit(v ?? 0) * 100);
 export function progress(model) {
   if (!model?.course) return `<article class="report blank"><header><p class="office">Γραμματεία · ανεπίσημο αντίγραφο</p><h2>Κατάσταση προόδου</h2></header>
     <p class="nothing">Δεν έχεις μπει ακόμα σε μάθημα. Η καρτέλα σου είναι άδεια, και αυτό είναι το μόνο επίσημο πάνω της.</p></article>`;
@@ -119,7 +121,7 @@ export function progress(model) {
       <p class="num" role="img" aria-label="${mark(grade)} στα 10"><b>${mark(grade)}</b><span>στα 10</span></p>
       <p class="verdict">${pass ? 'Περνάς.' : 'Όχι ακόμα.'}</p>`}
       <i class="stamp" aria-hidden="true">${pass ? 'Περνάει' : 'Εκκρεμεί'}</i>
-      ${sheet ? `<p class="whole today"><span>Αν έγραφες σήμερα</span>${meter(grade / 10, true)}<b>${mark(grade)}</b></p>${grade / 10 < sheet.points ? '<p class="fine why">Μετράει και τα θέματα που δεν έχεις δει ακόμα.</p>' : ''}` : ''}
+      ${sheet && hundred(sheet.today) > hundred(sheet.points) ? `<p class="whole today"><span>Αν το έγραφες σήμερα</span>${meter(sheet.today, true)}<b>${hundred(sheet.today)}</b></p>` : ''}
       <p class="whole"><span>Το μάθημα</span>${meter(bar)}<b>${percent(bar)}</b></p>
     </section>
     <section class="seats">
