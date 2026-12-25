@@ -1,5 +1,5 @@
 /* The yard of the station (contract of the Mountain, chapters 1 and 3): the dry stone wall with its one opening, the sacks that come off the train onto a pile and go from the pile into the
-   wagonette, the wagonette and its rails as far as the foot of the cliff, the swept ground of the drawing and the blue board. A stack, seen before anybody calls it so: the derrick has one hook,
+   wagonette, the wagonette all the way to the foot of the cliff, the swept ground of the drawing and the blue board. A stack, seen before anybody calls it so: the derrick has one hook,
    and its hook reaches only the sack on top. Nothing here plays a sound or says a word: kit.heard('whistle' | 'roll' | 'rest' | 'sack' | 'hook' | 'stuck', { x, y, z }).
 
      createYard(kit) → { api, points, update(dt, time, who) }, hung into the room by room.js
@@ -24,8 +24,9 @@
      Bridge and yard were both given x 40 to 46, z −8 to −4. The wall goes round it: z −7.6 from the platform to x 46.6, south to z −3.6, west to the opening. So the ground of Δέσπω has a wall at its back.
      The wagon of goods is expected at x 58.3 to 63.7, z ±1.3, its rim at 2.28 (plain/train.js): the three sacks lie on its load, which is drawn here.
      The drawing lies at z 6.4, close under the rails, and the board leans back: so the picture of the stack machine itself (its frame) holds the wagon, the pile, the wagonette and the board.
-     The wagonette waits at x 32.6, a little before the edge, so that one can stand in front of it, and ends at x 1.2.
-     No rails over the bridge: they would lie on the letters. The wheels roll on the stones. Rails: x 57 to 29.2, and 9.8 to −0.6 on the far bank. Nobody is pushed aside by the wagonette. */
+     The wagonette waits at x 32.6, a little before the edge, so that one can stand in front of it, and ends at x −0.1, before the buffer of the land.
+     The rails are the land's (kit.TRACK), and there are none over the bridge: they would lie on the letters, so the wheels roll on the stones. Only the stop at their end in the yard is made here.
+     Nobody is pushed aside by the wagonette. */
 import * as THREE from 'three';
 import { flat } from '../../../engine/batch.js';
 import { dice, texture } from '../../../engine/paint.js';
@@ -38,7 +39,7 @@ import { P, bar, strut } from './props.js';
 const W = -Math.PI / 2, E = Math.PI / 2, N = Math.PI, mix = (a, b, k) => a + (b - a) * k, smooth = k => k * k * (3 - 2 * k), near = (v, to, step) => Math.abs(to - v) <= step ? to : v + Math.sign(to - v) * step;
 /* ---------- Measures ---------- */
 const TALL = 1.6, GATE = { x: 40.35, half: 1.15 }, RUNS = [[[60, -7.62], [46.62, -7.62], [46.62, -3.62], [40.35, -3.62], [40.35, -2.05]], [[40.35, 2.05], [40.35, 19.62], [59.62, 19.62], [59.62, 1.62]]];
-const RAILS = [[29.2, 57], [-.6, 9.8]], GAUGE = .76, STOPS = { gate: 40.9, edge: 32.6, over: 1.2 }, CART = { long: 2.6, wide: 1.4, wheel: .3, base: 1.3, deck: .62 };
+const STOPS = { gate: 40.9, edge: 32.6, over: -.1 }, CART = { long: 2.6, wide: 1.4, wheel: .3, base: 1.3, deck: .62 };
 const MAST = { x: 58, z: 2.5, tall: 6.4, jib: 5.7 }, R = 2.7, SPOTS = [.25, .52, .79], AP = -2.19, RIM = 2.3, CARRY = 3.75;
 const round = (a, y, yaw = 0) => [MAST.x + R * Math.sin(a), y, MAST.z - R * Math.cos(a), yaw];   /* a point under the hook: a is the angle of the jib, 0 north, clockwise seen from above */
 const PILE = { x: round(AP)[0], z: round(AP)[2], foot: .42, most: 6 }, SACK = { long: 1.06, wide: .7, high: .44, lies: .4 }, HEAD = 5.1, ARM = { x: 41.2, z: 1.6, y: 3.5 }, HANG = .66, DROP = 3.2, ROD = 3.05;
@@ -63,7 +64,7 @@ function dryStone() {
 }
 
 export function createYard(kit) {
-  const { scene, mat, M, b, shade, put, thinly, thing, paved, solids, solid, halo, bright, heard } = kit, IRON = M.IRON, WOOD = M.WOOD;
+  const { scene, mat, M, b, shade, put, thinly, thing, paved, solids, solid, halo, bright, heard } = kit, IRON = M.IRON, WOOD = M.WOOD, GAUGE = 2 * (kit.TRACK?.half ?? .45), TOP = kit.TRACK?.top ?? .07;
   const dry = flat(texture(dryStone())); dry.name = 'mountain dry stone';
   const STONE = [C.rock, '#a084c2', '#7d62a0', C.rockLight, '#cdb1a8', C.rock, '#9478b4', '#e2cfc0'], rnd = dice(41), sun = false;   /* sun: the light things of the yard are made in */
 
@@ -102,12 +103,8 @@ export function createYard(kit) {
   /* What has fallen off it lies at its foot. */
   for (const [x, z, s, t] of [[41.5, 13.3, .34, .5], [41.3, 13.9, .22, 2], [47.5, 18.8, .3, 1.1], [58.8, 12.6, .36, .3]]) b.add(block(-s, s, 0, s * 1.1, -s * .7, s * .7, { size: 0, skip: 'y' }), mat.plain, { at: pose(x, 0, z, t), tint: STONE[Math.floor(t * 3) % 5], line: true, small: true });
 
-  /* ---------- The rails of the wagonette, and the ground that is kept swept for the drawing ---------- */
-  for (const [x0, x1] of RAILS) {
-    b.add(shape(tri => { const v = (x, z) => [x, .014, z, x / 2, -z / 2]; tri(v(x0, .62), v(x1, .62), v(x1, -.62)); tri(v(x0, .62), v(x1, -.62), v(x0, -.62)); }, { flat: true }), mat.ties, { light: 'sun' });
-    for (const s of [-1, 1]) b.add(bar(x0, x1, .02, .12, s * GAUGE / 2 - .035, s * GAUGE / 2 + .035, 'y'), mat.plain, { tint: IRON[0], line: false });
-  }
-  for (const [x, turn] of [[RAILS[0][1] + .12, 0], [RAILS[1][0] - .12, N]]) { put([P(bar(-.1, .12, 0, .62, -.62, -.42, 'y'), WOOD[0]), P(bar(-.1, .12, 0, .62, .42, .62, 'y'), WOOD[0]), P(bar(-.16, .02, .34, .58, -.72, .72), C.red)], x, 0, 0, turn); solids.push(box(x - .2, x + .2, -.72, .72, 0, .62)); }
+  /* ---------- Where the rails of the wagonette end in the yard (the rails are the land's: TRACK), and the ground that is kept swept for the drawing ---------- */
+  put([P(bar(-.1, .12, 0, .62, -.62, -.42, 'y'), WOOD[0]), P(bar(-.1, .12, 0, .62, .42, .62, 'y'), WOOD[0]), P(bar(-.16, .02, .34, .58, -.72, .72), C.red)], 57.12, 0, 0); solids.push(box(56.92, 57.32, -.72, .72, 0, .62));
   paved(SWEPT, 0);
 
   /* ---------- A sack: fat, with a tied mouth. It lies along z, its mouth to +z, its belly on y 0 ---------- */
@@ -154,7 +151,7 @@ export function createYard(kit) {
 
   /* ---------- The wagonette: an iron frame on four wheels, a deck of planks with low sides, a brake to stand at ---------- */
   const cartParts = [
-    ...[-1, 1].map(s => P(bar(-CART.long / 2, CART.long / 2, .36, .52, s * .42 - .05, s * .42 + .05), IRON[0])), ...[-1, 1].map(s => P(bar(s * (CART.long / 2 + .02) - .05, s * (CART.long / 2 + .02) + .05, .34, .54, -.6, .6), IRON[1])),
+    ...[-1, 1].map(s => P(bar(-CART.long / 2, CART.long / 2, .36, .52, s * .3 - .05, s * .3 + .05), IRON[0])), ...[-1, 1].map(s => P(bar(s * (CART.long / 2 + .02) - .05, s * (CART.long / 2 + .02) + .05, .34, .54, -.6, .6), IRON[1])),
     ...[-1, 1].map(s => P(bar(s * (CART.long / 2 + .16) - .1, s * (CART.long / 2 + .16) + .1, .38, .5, -.09, .09), IRON[0], false)),
     P(bar(-CART.long / 2, CART.long / 2, .52, CART.deck, -CART.wide / 2, CART.wide / 2), '#ffffff', true, 'plank'),
     ...[-1, 1].map(s => P(bar(-CART.long / 2 + .04, CART.long / 2 - .04, CART.deck + .1, CART.deck + .3, s * (CART.wide / 2 - .03) - .03, s * (CART.wide / 2 - .03) + .03), WOOD[1], true, 'plank')),
@@ -163,7 +160,7 @@ export function createYard(kit) {
   ];
   const cartG = thing(cartParts, STOPS.gate, 0, 0, 0, scene, sun); cartG.name = 'wagonette';
   const wheel = () => [P(placed(loft([[-.05, CART.wheel], [.05, CART.wheel]], 8), pose(0, 0, 0, 0, 1, Math.PI / 2)), IRON[0], false), ...[0, Math.PI / 2].map(a => P(placed(block(-.04, .04, -CART.wheel + .05, CART.wheel - .05, -.07, .07, { size: 0, skip: 'yY' }), pose(0, 0, 0, 0, 1, 0, a)), IRON[2], false))];
-  const axles = [-1, 1].map(s => thing([...[-1, 1].flatMap(z => wheel().map(p => ({ ...p, s: placed(p.s, pose(0, 0, z * GAUGE / 2)) }))), P(bar(-.035, .035, -.035, .035, -GAUGE / 2, GAUGE / 2), C.iron, false)], s * CART.base / 2, CART.wheel + .12, 0, 0, cartG, sun));
+  const axles = [-1, 1].map(s => thing([...[-1, 1].flatMap(z => wheel().map(p => ({ ...p, s: placed(p.s, pose(0, 0, z * GAUGE / 2)) }))), P(bar(-.035, .035, -.035, .035, -GAUGE / 2, GAUGE / 2), C.iron, false)], s * CART.base / 2, CART.wheel + TOP, 0, 0, cartG, sun));
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: '#4a3a8c', transparent: true, opacity: .42, depthWrite: false, fog: false })); shadow.rotation.x = -Math.PI / 2; shadow.scale.set(CART.long + 1.7, CART.wide, 1); shadow.position.set(.85, .03, 0); shadow.renderOrder = 1; cartG.add(shadow);
   /** Where the n-th sack lies on its deck: four across it, three on top of them, and whatever comes after that on top of those. */
   const inCart = n => n < 4 ? [-.93 + n * .62, CART.deck, 0, n % 2 ? N : 0] : n < 7 ? [-.62 + (n - 4) * .62, CART.deck + .36, 0, n % 2 ? N : 0] : [-.31 + (n - 7) % 2 * .62, CART.deck + .72 + Math.floor((n - 7) / 2) * .36, 0, 0];
@@ -173,7 +170,7 @@ export function createYard(kit) {
   const road = x => { const h = kit.room?.bridge?.height; return x >= 29 || x <= 10 ? 0 : h ? (h(x - .3) + h(x) + h(x + .3)) / 3 : hump(x); };
   function drawCart() {
     const a = road(cart.x - CART.base / 2), c = road(cart.x + CART.base / 2), wob = cart.shake > 0 ? Math.sin(cart.shake * 46) * .012 * Math.min(1, cart.shake * 3) : 0;
-    cartG.position.set(cart.x, (a + c) / 2 - cart.dip - .1 * Math.max(0, Math.min(1, 29 - cart.x, cart.x - 10)), 0);   /* off the rails it stands a rail lower */
+    cartG.position.set(cart.x, (a + c) / 2 - cart.dip - TOP * Math.max(0, Math.min(1, 29 - cart.x, cart.x - 10)), 0);   /* off the rails it stands a rail lower */
     cartG.rotation.set(wob * 1.6, 0, -Math.atan2(a - c, CART.base) + wob); for (const ax of axles) ax.rotation.z = -cart.x / CART.wheel; shadow.visible = a + c < .02;
   }
   const park = () => { for (const [name, s] of Object.entries(parked)) solid(s, cart.rests && cart.at === name); }, arrive = ok => { for (const done of cart.waiting.splice(0)) done(ok); };
