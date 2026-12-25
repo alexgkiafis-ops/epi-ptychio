@@ -1,41 +1,46 @@
 /* The deck of the cable car (the contract of 25/12/2026, chapters 0, 1 and 3): planks on the second cliff, y 24. An endless rope runs from the great wheel on its tower, level over the
-   deck, under the pylon beyond the west edge and up to the wheel of the upper station. What hangs on it is a word: weights (b, black iron) and cabins (a, red and cream, for two).
-   Each comes from its shelf on the flat cart, on rails, to place 1 under the rope, and the rope lets down a hook for it. The others go one place on, west, towards the plateau.
-   The rope is as high over a cabin's floor as everywhere in the country (CABLE.hang, 6.6 m), so a thing hangs on a long line and stands on its shelf without one.
-   The wheel lies flat on a tower of four legs, and the shaft under it ends in a capstan: that is the «crank» Μήτσος walked round. The ladder stands at place 3 and nowhere else.
-   A row that does not balance pulls the rope down where its iron hangs, and the wheel creaks and holds. Nothing here plays a sound or says a word: kit.heard(what, at).
+   deck, under the pylon beyond the west edge and up to the wheel of the upper station. What hangs on it is a word: weights (b, black iron) and cabins (a, red and cream, for two), and each
+   carries its letter on top, all in one line under the rope. From its shelf a thing rolls on the flat cart to place 1, and the rope lets down a hook for it. The others go one place on,
+   west, towards the plateau. The rope is as high over a cabin's floor as everywhere in the country (CABLE.hang, 6.6 m), so a thing hangs on a long line and stands on its shelf without one.
+   The wheel lies flat on a tower of four legs, and the shaft under it ends in a capstan: that is the «crank» Μήτσος walked round, and he sits beside it. The ladder stands at place 3 and
+   nowhere else. A row that does not balance pulls the rope down where there is too much of it, the wheel creaks and holds. Nothing here plays a sound or says a word: kit.heard(what, at).
 
-   From the south, looking north, it is one picture (room.rope.frame): the two lamps over the rope, the rope, the row under it from left (far) to right (place 1), the three numbers on
-   the planks, the stack machine (floors.cargo), the ladder machine (floors.stairs). He hangs from points.stand, at the south end of the rails between the two shelves.
+   Seen from the south it is one picture (room.rope.frame), from top to bottom: the two lamps with their names, the rope, the row from left (far) to right (place 1), the three numbers on the
+   planks, the stack machine (floors.cargo), the ladder machine (floors.stairs) and beside it the leaning board of the ladder. On the right the two shelves: he hangs from points.stand,
+   between them, with a handle on either side and the lever in front of him.
 
      createDeck(kit) → { api, points, update }        room.js lays api into room and points into room.points
      room.rope.row                  the word that hangs there, 'bbbaaa': the first letter is the farthest away, the last one hangs at place 1. It is this at once, the picture follows
-     room.rope.put(row)             at once. Whatever was on its way is there, and every promise of it is kept
-     await room.rope.hang('a' | 'b', { now, fast })   from its shelf to place 1, the others one place on. → false and nothing happens if MOST (8) hang there already
-     await room.rope.off({ now, fast })               the last one goes back to its shelf, the others come one place back. → false if nothing hangs
+     room.rope.busy                 something is on its way
+     room.rope.put(row)             at once, and down here again if the row had left. Whatever was on its way is there, and every promise of it is kept
+     await room.rope.hang('a' | 'b', { now, fast })   from its shelf to place 1, the others one place on. → false and nothing happens if MOST (8) hang there already, or the row has left
+     await room.rope.off({ now, fast })               the last one goes back to its shelf, the others come one place back. → false if nothing hangs, or the row has left
      room.rope.at(n)                the n-th place from the end, 1 … 8: { x, y, z }, the middle of what hangs there
      room.rope.balances             what the rope shows: as many cabins as weights, and all weights first. (What is said about it is check.js's.)
      await room.rope.leave(k, { now, secs = 20, fast })   the whole row goes up the rope: 0 as it hangs, 1 when the cabin of the ladder stands at the upper station (−108.6, y 46).
-                                    Back with leave(0). What comes to the upper wheel is taken off there. room.rope.gone: where it is now, 0 … 1
-     room.rope.seat  seat2          { x, y, z, yaw }: the two places on the bench of the cabin at the ladder, they look back east over the ravine. They go with it, in every frame
+                                    Back with leave(0) or put(). What comes to the upper wheel is taken off there. room.rope.gone: where it is now, 0 … 1
+     room.rope.seat  seat2          { x, y, z, yaw, look }: the two places on the bench of the cabin at the ladder, they look back east. look: the yaw for his camera, a little to the
+                                    south, because uphill, right behind him, hang the weights. They go with it, in every frame, and are always the same objects
      room.rope.floor                { x, y, z }: the middle of its floor now, for somebody who stands
      room.rope.door(open)           the small gate on top of the ladder, which is the door of the cabin that hangs there. It opens only while a cabin hangs still at place 3,
                                     and shuts by itself when the row moves. Shut: barrier 'cabin'
      room.rope.vehicle()            a cabin with its line, floor at y 0, looking along +z: for ride('cable', { vehicle }) of land/ride.js. room.rope.away(yes): ours is hidden meanwhile
-     room.rope.frame                { from, at, across } for game.frame(): the one picture. room.rope.WAY { secs, seat, reach, up, pitch }: as WAYS.cable of land/ride.js has them
-     room.lamp('balance' | 'stairs', on)   the two lamps over the rope, «ΙΣΟΡΡΟΠΕΙ» and «ΣΚΑΛΑ»
+     room.rope.frame                { from, at, across } for game.frame(): the one picture, for the screen as it is now (wide, a phone on its side, a phone held upright). Ask again when it turns
+     room.lamp('balance' | 'stairs', on)   the two lamps over the rope, «ΙΣΟΡΡΟΠΕΙ» and «ΣΚΑΛΑ», and their names light up with them
      room.bell()                    the bell in the cabin at the ladder swings
-     room.rule                      { x, y, z, face, w, h }: the blue board on the tower, over the capstan, where he writes which rows are right
-     room.floors.cargo  .stairs     where the two drawings lie: { x, z, y, r, discs: [[x, z]…] from west to east, pile, post, poles, frame }. Both are read looking north
-     points   stand  shelfA shelfB (the handles beside him)  unhook (the lever on the buffer)  mitsos  crank  rule  ladder  bell  bench (Ελευθερία sits)  bookWhich
-              granny { deck, rule, ladder }
-     what kit.heard is told   'cart' 'hook' (it hangs) 'unhook' 'creak' (the wheel, when the row does not balance) 'taut' (when it does) 'gate' 'bell' 'start' 'arrive'
+     room.rule                      { x, y, z, face, tilt, w, h } for game.writing(): the blue board of the ladder, low and leaning like a desk, at the near edge of its drawing. Over it
+                                    one sees the three places
+     room.floors.cargo  .stairs     where the two drawings lie: { x, z, y, r, discs: [[x, z]…] from west to east, pile, post }, both read looking north. r belongs to it: larger ones would
+                                    lie on each other. post: null, neither has one: what the machine says is the lamp with its name, which is painted beside each drawing too
+     points   stand  shelfA shelfB (the handles beside him)  unhook (the lever before him)  mitsos (he sits: y is his crate, on: 'sit', foot)  crank  rule  ladder  bell
+              bench (Ελευθερία sits, y the planks, the seat .47 higher)  bookWhich  places (the numbers)  lampDark  up (where the rope leaves)  granny { deck, rule, ladder }
+     what kit.heard is told   'cart' 'hook' (it hangs) 'unhook' 'creak' (the wheel, when the row stops to balance) 'taut' (when it does again) 'gate' 'bell' 'start' 'arrive'
      solid with a name   'crank' the capstan · 'cabin' the gate of the ladder
-   Exported for whoever builds beside it: PLACE(n), STEP, MOST, BENCH.
+   Exported for whoever builds beside it: PLACE(n), STEP, MOST, BENCH. In Node, with the real pigeon: test/mountain-deck.test.js.
 
    Decided here: the wheel lies flat and the returning strand runs 2.6 m north of the row (z −2.6), as the wheel of the upper station lies. The row is level over the whole deck, the
-   pylon that holds the rope down stands at x −77 on the bare ground, place 8 hangs beyond the planks. The rope goes straight from there to the upper wheel (kit.ropeY), not along
-   the bow of land/ride.js. The east edge has no rail where the second stairs come up (z 9 to 13). */
+   pylon that holds the rope down stands at x −77 on the bare ground, place 8 hangs beyond the planks. The rope goes straight from there to the upper wheel, not along the bow of
+   land/ride.js. The shelves stand so far south that they hide none of the numbers. The south of the east edge is free: there one looks back over the whole quarry. */
 import * as THREE from 'three';
 import { box, circle } from '../../../engine/physics.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
@@ -108,16 +113,18 @@ export function createDeck(kit) {
   b.add(strut([BEND, ROPE, 0], [HIGH, topY(HIGH), 0], .08), mat.plain, { tint: INK, light: 'sun' }); b.add(strut([BEND, ROPE, BACK], [HIGH, topY(HIGH), -1.15], .08), mat.plain, { tint: INK, light: 'sun' });
   b.add(strut([WHEEL.x, ROPE, BACK], [BEND, ROPE, BACK], .08), mat.plain, { tint: INK, light: 'sun' });
 
-  /* ---------- The two lamps over the rope, each beside its name, on a bridge of iron north of both strands. The one for the ladder stands over the ladder ---------- */
-  const SIGN = { z: BACK - 1.1, low: ROPE - Y - .9, h: 1.3, x0: -74.5, x1: -60.6 }, LAMPS = { balance: { text: 'ΙΣΟΡΡΟΠΕΙ', x: -69.35, w: 5.7 }, stairs: { text: 'ΣΚΑΛΑ', x: X3 + .5, w: 3.4 } }, DIM = '#9aa0c4';
+  /* ---------- The two lamps over the rope, each beside its name, right above the strand that carries the row, so that no rope runs across them from wherever one looks. A bridge of iron
+     between the two strands holds them out. The one for the ladder hangs over the ladder ---------- */
+  const SIGN = { z: -1.55, low: ROPE - Y + .16, h: 1.25, x0: -74.5, x1: -60.6 }, LAMPS = { balance: { text: 'ΙΣΟΡΡΟΠΕΙ', x: -69.35, w: 5.7 }, stairs: { text: 'ΣΚΑΛΑ', x: X3 + .5, w: 3.4 } }, DIM = '#9aa0c4';
   { const { z, low, h, x0, x1 } = SIGN, parts = [];
-    for (const x of [x0, x1]) { const s = x === x0 ? 1 : -1; parts.push(P(bar(x - .16, x + .16, 0, low + h + .3, -.16, .16, 'y'), IRON[1]), P(strut([x + s * 1.4, low - .16, 0], [x, low - 1.7, 0], .13), IRON[0], false), P(bar(x - .34, x + .34, 0, .14, -.34, .34, 'y'), IRON[0], false)); solids.push(circle(x, z, .22, Y, Y + 6, hide)); shade.box(x - .16, x + .16, z - .16, z + .16, Y, Y + low + h); }
-    for (const y of [low - .2, low + h + .1]) parts.push(P(bar(x0, x1, y, y + .2, -.11, .11, 'xX'), IRON[1], false));
+    for (const x of [x0, x1]) { const s = x === x0 ? 1 : -1; parts.push(P(bar(x - .16, x + .16, 0, low + h - .1, -.16, .16, 'y'), IRON[1]), P(strut([x + s * 1.4, low - .06, 0], [x, low - 1.6, 0], .13), IRON[0], false), P(bar(x - .34, x + .34, 0, .14, -.34, .34, 'y'), IRON[0], false)); solids.push(circle(x, z, .22, Y, Y + 6, hide)); shade.box(x - .16, x + .16, z - .16, z + .16, Y, Y + low + h); }
+    for (const y of [low - .1, low + h - .3]) parts.push(P(bar(x0, x1, y, y + .2, -.11, .11, 'xX'), IRON[1], false));
+    for (const { x, w } of Object.values(LAMPS)) for (const a of [x - w / 2, x + w / 2 - .4]) parts.push(P(bar(a - .07, a + .07, low + h - .27, low + h - .13, .11, -z - .12, 'zZ'), IRON[0], false));
     thinly(parts, 0, Y, z);
-    for (const l of Object.values(LAMPS)) { const x = l.x - l.w / 2 - h / 2, y = Y + low + h / 2, face = [P(bar(-l.w / 2, l.w / 2, -h / 2, h / 2, -.1, 0), C.blue), P(bar(-l.w / 2 - h, -l.w / 2, -h / 2, h / 2, -.32, .02), BLACK[0])];
-      put([...face, P(placed(loft([[-.05, .52], [.05, .52]], 14), pose(x - l.x, 0, .04, 0, 1, Math.PI / 2)), C.glass, false)], l.x, y, z + .24);
-      l.word = word(l.text, l.x, y, z + .26, 0, l.w - .4, h - .1);
-      l.glass = bright(placed(loft([[-.04, .47], [.04, .47]], 14), pose(0, 0, 0, 0, 1, Math.PI / 2)), C.glow, x, y, z + .35); l.halo = halo(x, y, z + .6, 4.2); } }
+    for (const l of Object.values(LAMPS)) { const x = l.x - l.w / 2 - h / 2, y = Y + low + h / 2;
+      put([P(bar(-l.w / 2, l.w / 2, -h / 2, h / 2, -.12, 0), C.blue), P(bar(-l.w / 2 - h, -l.w / 2, -h / 2, h / 2, -.2, .06), BLACK[0]), P(placed(loft([[-.05, .52], [.05, .52]], 14), pose(x - l.x, 0, .08, 0, 1, Math.PI / 2)), C.glass, false)], l.x, y, 0);
+      l.word = word(l.text, l.x, y, .02, 0, l.w - .4, h - .1);
+      l.glass = bright(placed(loft([[-.04, .47], [.04, .47]], 14), pose(0, 0, 0, 0, 1, Math.PI / 2)), C.glow, x, y, .15); l.halo = halo(x, y, .4, 4.2); } }
 
   /* ---------- The rails of the cart, the two shelves with what stands on them, the handles and the lever ---------- */
   const RED = C.red, WHITE = '#fffaf0';
@@ -168,18 +175,18 @@ export function createDeck(kit) {
   /* each drawing has the name of the lamp that it lights */
   for (const [text, x, z, w] of [[LAMPS.balance.text, -67.7, 8.9, 3.3], [LAMPS.stairs.text, -69.9, 13.6, 2.2]]) paint(x - w / 2, x + w / 2, z - .45, z + .45, pen => pen.text(text, w / 2, .45, { size: 1, wide: w - .1, ink: C.white }));
   /* the board of the ladder leans like a desk beside its drawing, so low that one sees the three places over it */
-  const RULE = { x: -65, y: Y + 1, z: 14.95, face: 0, w: 4, h: 1, tilt: .7 };
+  const RULE = { x: -65, y: Y + .82, z: 14.95, face: 0, w: 4, h: 1, tilt: .88 };
   { const { x, y, z, w, h, tilt } = RULE, up = y - Y, lean = pose(0, up, 0, 0, 1, -tilt), flat = (...a) => placed(bar(...a), lean);
     put([P(flat(-w / 2 - .1, w / 2 + .1, -h / 2 - .1, h / 2 + .1, -.1, -.01), C.blue), P(flat(-w / 2 - .14, w / 2 + .14, -h / 2 - .16, -h / 2 - .1, -.12, .06), WOOD[2], false),
       ...[-1, 1].flatMap(s => { const a = s * (w / 2 - .45); return [P(bar(a - .07, a + .07, 0, up - .02, -.2, -.06, 'yY'), IRON[1]), P(bar(a - .08, a + .08, 0, .08, -.5, .3, 'y'), IRON[0], false), P(strut([a, .06, .22], [a, up - .3, -.02], .09), IRON[0], false)]; })], x, Y, z);
-    solids.push(box(x - w / 2 - .1, x + w / 2 + .1, z - .4, z + .35, Y, Y + 1.3, hide)); shade.box(x - w / 2, x + w / 2, z - .35, z + .35, Y, Y + 1.2); }
+    solids.push(box(x - w / 2 - .1, x + w / 2 + .1, z - .45, z + .4, Y, Y + 1.15, hide)); shade.box(x - w / 2, x + w / 2, z - .4, z + .4, Y, Y + 1); }
 
   /* ---------- What hangs: every cabin is one shape and every weight another, so they cost their triangles once ---------- */
   const first = {}, spare = { a: [], b: [] }, FEET = { a: FLOOR, b: IRON_LOW }, HEAD = { a: PLATE.a + PLATE.size + .2, b: PLATE.b + PLATE.size + .2 };
   const make = kind => { const g = first[kind] ? first[kind].clone() : (first[kind] = thing(kind === 'a' ? cabin() : weight(), 0, Y, 0, 0, scene, false)); g.name = `rope ${kind}`; scene.add(g); return { kind, g, s: 0, x: 0 }; };
   const take = kind => { const t = spare[kind].pop() ?? make(kind); t.g.visible = true; return t; }, free = t => { t.g.visible = false; spare[t.kind].push(t); };
   const stand = (t, x, z, up = 0) => { t.x = x; t.g.position.set(x, Y + CART + up, z); t.line = null; };
-  let hung = [], row = '', gone = 0, sag = { d: 0, p: .5 }, turned = 0, wobble = 0, away = false, jobs = [], lines = [], carried = null;
+  let hung = [], row = '', gone = 0, to = 0, sag = { d: 0, p: .5 }, turned = 0, wobble = 0, away = false, jobs = [], lines = [], carried = null;
   const span = WHEEL.x - BEND, hump = (u, p) => { const v = u < p ? u / p : (1 - u) / (1 - p); return v * (2 - v); }, sagAt = x => x > BEND && x < WHEEL.x ? sag.d * hump((WHEEL.x - x) / span, sag.p) : 0;
   const gripY = (x, y) => y + HANG - sagAt(x);
   /** It hangs s metres along the rope from place 1. */
@@ -205,7 +212,7 @@ export function createDeck(kit) {
   const walls = [[-CAB.x, CAB.x, -CAB.z, CAB.z, -.14, 0, { surface: 'wood' }], [-CAB.x, CAB.x, -CAB.z - .04, -CAB.z + .06, 0, 2, hide], [-CAB.x - .04, -CAB.x + .06, -CAB.z, CAB.z, 0, 2, hide], [CAB.x - .06, CAB.x + .04, -CAB.z, CAB.z, 0, 2, hide], [-CAB.x, -CAB.door, CAB.z - .06, CAB.z + .04, 0, 2, hide], [CAB.door, CAB.x, CAB.z - .06, CAB.z + .04, 0, 2, hide], [-CAB.x + .06, -CAB.x + .5, -CAB.z, CAB.z, 0, .47, hide]].map(w => ({ w, s: box(0, 1, 0, 1, 0, 1, w[6]) }));
   const sill = box(X3 - CAB.door, X3 + CAB.door, CAB.z - .25, LADDER.z0 + .1, Y, Y + FLOOR, { surface: 'wood' });   /* half a step in the doorway of a cabin that hangs low */
   let inside = false, cabAt = {};
-  const seat = { x: 0, y: 0, z: -.38, yaw: Math.PI / 2 }, seat2 = { x: 0, y: 0, z: .38, yaw: Math.PI / 2 }, floor = { x: 0, y: 0, z: 0 };
+  const seat = { x: 0, y: 0, z: -.38, yaw: Math.PI / 2, look: 1.14 }, seat2 = { ...seat, z: .38 }, floor = { x: 0, y: 0, z: 0 };
   function cabinAt(x, y) { cabAt = { x, y }; for (const { w, s } of walls) Object.assign(s, box(x + w[0], x + w[1], w[2], w[3], y + w[4], y + w[5], w[6])); world.grid = null; }
   const bell = thing([P(loft([[-.34, .17], [-.26, .15], [-.1, .06], [-.06, .06]], 8), C.bronze, false), P(bar(-.012, .012, -1, -.3, -.012, .012, 'yY'), C.rope, false), P(bar(-.03, .03, -.06, 0, -.03, .03), IRON[0], false)], X3, Y, 0, 0, scene, false); let ring = 9;
   /** Where the cabin of the ladder is, and with it its seats, its bell and what is solid of it. */
@@ -241,38 +248,38 @@ export function createDeck(kit) {
   const sh = k => SHELF[k], onCart = (t, z, up = 0) => stand(t, X1, z, up), hangY = k => gripY(X1, Y + FLOOR) - HANG + FEET[k] - FLOOR - Y - CART;
   const refill = k => { const t = take(k); stand(t, sh(k).stock[0], HOME); sh(k).ready = t; };
   const JOBS = {
-    hang: kind => { let t, from, z0, turn0, x0; return { secs: 1.5,
+    hang: kind => { let t, from, z0, turn0, x0; return { secs: 1.8,
       begin() { carried = t = sh(kind).ready; x0 = t.x; refill(kind); from = hung.map(h => h.s); z0 = cart.z; turn0 = turned; heard('cart', { x: X1, y: Y, z: HOME }); },
       show(k) { const on = ease(seg(k, 0, .2)), run = ease(seg(k, .2, .84)), push = ease(seg(k, .22, .8)), up = ease(seg(k, .84, 1)), z = k < .2 ? lerp(z0, HOME, on) : lerp(HOME, 0, run);
         cart.set(z); stand(t, lerp(x0, X1, on), k < .2 ? HOME : z, hangY(kind) * up); if (k > .7) t.line = [X1, lerp(gripY(X1, Y + FLOOR), t.g.position.y + HEAD[kind], seg(k, .7, .84)), gripY(X1, Y + FLOOR)];
         hung.forEach((h, i) => hangAt(h, from[i] + STEP * push)); turned = turn0 + STEP * push; },
       end() { carried = null; hung.push(t); cart.to = HOME; heard('hook', { x: X1, y: Y + 2, z: 0 }); } }; },
-    off: () => { let t, from, z0, turn0, old, kind; return { secs: 1.7,
+    off: () => { let t, from, z0, turn0, old, kind; return { secs: 2,
       begin() { carried = t = hung.pop(); kind = t.kind; old = sh(kind).ready; sh(kind).ready = t; from = hung.map(h => h.s); z0 = cart.z; turn0 = turned; pull.set(1, true); pull.set(0); heard('unhook', { x: X1, y: Y + 2, z: 0 }); },
       show(k) { const come = ease(seg(k, 0, .3)), down = ease(seg(k, .3, .42)), back = ease(seg(k, .36, .8)), run = ease(seg(k, .42, .86)), offIt = ease(seg(k, .86, 1)), z = k < .42 ? lerp(z0, 0, come) : lerp(0, HOME, run);
         cart.set(z); stand(t, lerp(X1, sh(kind).x, offIt), k < .42 ? 0 : z, hangY(kind) * (1 - down)); if (k < .5) t.line = [X1, lerp(t.g.position.y + HEAD[kind], gripY(X1, Y + FLOOR), seg(k, .42, .5)), gripY(X1, Y + FLOOR)];
         if (old) stand(old, lerp(sh(kind).x, sh(kind).stock[0], offIt), HOME);
         hung.forEach((h, i) => hangAt(h, from[i] - STEP * back)); turned = turn0 - STEP * back; },
       end() { carried = null; if (old) free(old); stand(t, sh(kind).x, HOME); cart.set(HOME); cart.to = HOME; } }; },
-    leave: (to, secs) => { let from, turn0; const ramp = .16, soft = k => k < ramp ? k * k / (2 * ramp * (1 - ramp)) : k > 1 - ramp ? 1 - (1 - k) * (1 - k) / (2 * ramp * (1 - ramp)) : (k - ramp / 2) / (1 - ramp); return { ride: true, secs: 1,
-      begin() { from = gone; turn0 = turned; this.secs = Math.max(.01, Math.abs(to - from) * secs); if (to !== from) heard('start', { x: X3, y: Y + 2, z: 0 }); },
-      show(k) { gone = lerp(from, to, soft(k)); turned = turn0 + (gone - from) * RIDE; hung.forEach((t, i) => hangAt(t, restS(i))); },
-      end() { gone = to; if (to === 1 && from !== 1) heard('arrive', { x: TOP, y: Y3, z: 0 }); } }; }
+    leave: (end, secs) => { let from, turn0; const ramp = .16, soft = k => k < ramp ? k * k / (2 * ramp * (1 - ramp)) : k > 1 - ramp ? 1 - (1 - k) * (1 - k) / (2 * ramp * (1 - ramp)) : (k - ramp / 2) / (1 - ramp); return { ride: true, secs: 1,
+      begin() { from = gone; turn0 = turned; this.secs = Math.max(.01, Math.abs(end - from) * secs); if (end !== from) heard('start', { x: X3, y: Y + 2, z: 0 }); },
+      show(k) { gone = lerp(from, end, soft(k)); turned = turn0 + (gone - from) * RIDE; hung.forEach((t, i) => hangAt(t, restS(i))); },
+      end() { gone = end; if (end === 1 && from !== 1) heard('arrive', { x: TOP, y: Y3, z: 0 }); } }; }
   };
   const queue = (job, { now, fast } = {}) => new Promise(done => { jobs.push(Object.assign(job, { done, fast })); if (now) flush(); });
   /** Everything that waits is there at once. */
   function flush() { for (const j of jobs.splice(0)) { if (!j.begun) j.begin(); j.show(1); j.end(); j.done(true); } swing.set(swing.to, true); settle(true); cart.set(HOME); for (const k of 'ab') stand(sh(k).ready, sh(k).x, HOME); ladder(); }
 
   /* The one picture for a wide screen, for a phone on its side (lower: the goal takes more of it) and for one that is held upright */
-  const seen = (x, z, pitch, far, across) => ({ from: { x, y: Y + 1 + far * Math.sin(pitch), z: z + far * Math.cos(pitch) }, at: { x, y: Y + 1, z }, ...across && { across } }), VIEWS = { wide: seen(-65.5, 4, .63, 21.4), low: seen(-65.5, 3.5, .63, 22.8), upright: seen(-67.3, 2.6, .8, 24, 21.6) };
+  const seen = (x, z, pitch, far, across) => ({ from: { x, y: Y + 1 + far * Math.sin(pitch), z: z + far * Math.cos(pitch) }, at: { x, y: Y + 1, z }, ...across && { across } }), VIEWS = { wide: seen(-65.5, 4, .63, 21.4), low: seen(-65.5, 3.5, .63, 22.8), upright: seen(-66.9, 2.6, .8, 24, 22) };
   const rope = {
     get row() { return row; }, get gone() { return gone; }, balances: true, seat, seat2, floor,
     get busy() { return jobs.length > 0; },
-    put(word = '') { flush(); gone = 0; for (const t of hung) free(t); row = [...String(word)].filter(c => c === 'a' || c === 'b').slice(-MOST).join(''); hung = [...row].map(take); flush(); return rope; },
-    hang(kind, o) { if (kind !== 'a' && kind !== 'b' || row.length >= MOST) return Promise.resolve(false); row += kind; return queue(JOBS.hang(kind), o); },
-    off(o) { if (!row) return Promise.resolve(false); row = row.slice(0, -1); return queue(JOBS.off(), o); },
+    put(word = '') { flush(); gone = to = 0; for (const t of hung) free(t); row = [...String(word)].filter(c => c === 'a' || c === 'b').slice(-MOST).join(''); hung = [...row].map(take); flush(); return rope; },
+    hang(kind, o) { if (kind !== 'a' && kind !== 'b' || row.length >= MOST || to) return Promise.resolve(false); row += kind; return queue(JOBS.hang(kind), o); },
+    off(o) { if (!row || to) return Promise.resolve(false); row = row.slice(0, -1); return queue(JOBS.off(), o); },
     at: n => ({ x: PLACE(n), y: Y + 1.7, z: 0 }),
-    leave(k, { now, secs = 20, fast } = {}) { return queue(JOBS.leave(clamp(k), secs), { now, fast }); },
+    leave(k, { now, secs = 20, fast } = {}) { to = clamp(k); return queue(JOBS.leave(to, secs), { now, fast }); },
     door(open) { rope.open = !!open; return rope; }, open: false,
     vehicle() { const g = new THREE.Group(), t = take('a'), body = t.g.clone(), m = new THREE.Mesh(new THREE.BoxGeometry(.07, HANG - HEAD.a, .07), ropes.material); m.position.y = (HANG + HEAD.a) / 2; body.position.set(0, 0, 0); body.rotation.y = Math.PI / 2; body.add(m); g.add(body); free(t); return g; },
     away(yes) { away = !!yes; settle(true); ladder(); return rope; },
@@ -291,7 +298,7 @@ export function createDeck(kit) {
     mitsos: { x: CRATE.x, y: Y + CRATE.tall, z: CRATE.z, yaw: -.35, on: 'sit', foot: { x: CRATE.x, y: Y, z: CRATE.z + .75, yaw: -.35 } }, crank: { x: WHEEL.x - 1.2, y: Y + 1.04, z: WHEEL.z + 1 }, rule: { x: RULE.x, y: Y, z: RULE.z + 1.35, yaw: N_ },
     ladder: { x: X3, y: Y, z: LADDER.z0 + 3 * LADDER.tread + .7, yaw: N_ }, bell: { x: X3 + .66, y: Y + FLOOR + 1.2, z: 0 }, bench: { x: BENCH.x, y: Y, z: BENCH.z - .35, yaw: BENCH.yaw }, bookWhich: { x: BENCH.x, y: Y + .47, z: BENCH.z + .55 },
     places: { x: PLACE(2), y: Y, z: 3.2 }, lampDark: { x: SIGN.x1, y: Y, z: SIGN.z }, up: { x: D.x0 + .7, y: Y, z: 1.7 },
-    granny: { deck: { x: X1 + 2.1, y: Y, z: HOME + 2.6, yaw: N_ + .4 }, rule: { x: RULE.x - 2.9, y: Y, z: RULE.z + 1.2, yaw: N_ - .5 }, ladder: { x: X3 + 1.5, y: Y, z: 3.4, yaw: N_ + .5 } }
+    granny: { deck: { x: X1 + 2.6, y: Y, z: HOME + 3.2, yaw: N_ + .5 }, rule: { x: RULE.x - 2.9, y: Y, z: RULE.z + 1.2, yaw: N_ - .5 }, ladder: { x: X3 + 1.5, y: Y, z: 3.4, yaw: N_ + .5 } }
   };
   const api = { rope, floors, rule: RULE, lamp(name, on) { const l = LAMPS[name]; if (l) { l.glass.visible = l.halo.visible = !!on; l.word.tint?.(on ? C.glow : DIM); } return kit.room; },
     bell() { ring = 0; heard('bell', points.bell); return kit.room; } };
