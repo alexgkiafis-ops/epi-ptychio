@@ -1,23 +1,25 @@
 /* The head of the crane (docs/script-mountain.md, «Το γεφύρι»): what comes out of the rules on its board, which of them is wrong, by the name of a row of the script, and what the crane builds
    until one sees it. And the two questions of the cable car. No picture and no words: those are bridge.js, deck.js and lines.js. test/mountain-check.test.js asks about every likely board and many
-   thousands of the others, and carries out each plan once more by itself.
+   thousands of the others, carries out each plan once more by itself, and holds every sentence of Δέσπω against what stands there then.
 
-     judge(rules, stage) → { ok, row, table, kind, word, sign, letter, line, fix, steps, end }          a millisecond or two: ask after every sign
-       rules    [{ sign: 'S', body: ['a', 'S', 'b'] | [] (ε) | null (nothing there yet) }…], all lines of the board, in any order: slab.rules()       stage   'pairs' 'middle' 'pieces' (STAGES)
+     judge(rules, stage) → { ok, row, kind, word, sign, letter, line, fix, steps, end }          a millisecond or two: ask after every sign
+       rules    [{ sign: 'S', body: ['a', 'S', 'b'] | [] (ε) | null (nothing there yet), open }…], all lines of the board, in any order: slab.rules()       stage   'pairs' 'middle' 'pieces' (STAGES)
+                open: false: the line is given. It may be left out: it only says whose fault it is if he has written the same as stands in a given line
        ok       they make every word of the stage and no other. Then steps is how they make its goal, and all from row to fix is null
-       row      the name of what Δέσπω says: a line of the table of this stage (ROWS)
-       table    the stage in whose table that line stands: this one, only what S does wrong all by itself in a later stage (noStop, noPair) stands in the first
-       kind     'extra'     word comes out and must not          'missing'   word is right and never comes out          Always the shortest, '' (ε) only when no other is missing
+       row      the name of what Δέσπω says: a line of the table of this stage (ROWS). Where that has two sentences, sign or letter says which
+       sign     S, D or Y: whose lines are wrong. noStop with S: every line of S has an S in it. With D or Y: that one never goes          letter   in noMate, which stones have no mate: 'a' 'b' 'c'
+       kind     'extra'     word comes out and must not        'missing'   word is right and never comes out        Always the shortest. One that is missing has a pair, 'ab' and not 'd', as long as one
+                            with a pair is missing, and is one of the second arch if Y is to blame. '' (ε) only when no other is missing. Longer than 15 letters: its beginning, with … at the end
                 'endless'   no word ever comes out, because sign never goes         'empty'   the crane comes to sign, and no line says what to put there. word is null in both
-       sign     S, D or Y: whose lines are wrong          letter   in noMate, which stones have no mate: 'a' 'b' 'c'
        line     the one that has to change, for slab.blame(): the one that does the harm, or an empty one of this sign, if that is all that is missing. null: there is no line for this sign yet
-       fix      only in atLeast: { line, body }. The bridge stands, and with this line it is right: Δέσπω changes it herself, and the story goes on
+       fix      what he built stands, and with this it is right: [{ line, body }…], for slab.rewrite(). Δέσπω writes it herself, and the story goes on as if he had. Always in atLeast (his line becomes ε) and
+                atLeastPair (D), and in the third step in twoByTwo and onlyHere (the lines of Y become bYc and ε, whichever of them are not so already). Otherwise null
        steps    what the crane does, from S alone up to the moment where one sees it: [{ sign, line, space, lay, boards, over }…]. None at all only if S itself has no rule yet
                 space    [from, to): the places under the board that goes up. S hangs over [0, 9) in the first two stages, over [0, 13) in the third
                 lay      [{ letter, place }…] in the order in which they are set: from both feet in turn, towards the middle
-                boards   [{ sign, space }…] that hang there instead, on the way over. from may be to: no place is left, and a thin board hangs between two stones
+                boards   [{ sign, space }…] that hang there instead, on the way over. from may be to: no place is left, and a thin board hangs between two stones. Many at once only for rules like S → bSSSS
                 over     more than fits: a fourth pair, a fourth flat stone, a third pair in the second arch. These go on top of what is there, so places come twice. Only the last steps are:
-                         three if it does not stop, otherwise one
+                         up to three if it does not stop, otherwise one
        end      { how, places: [those that fall] }, for room.bridge.fall(). Nothing falls: 'stands' the opening is full (in stage pairs: three pairs) · 'gap' a hole is left, or a board still hangs
                 'drop' they have no mate, or they stand on a flat one · 'lean' the whole arch, two on one side and one on the other · 'air' both on the same side, nobody holds them ·
                 'turned' at the foot of the others · 'pile' too many
@@ -26,27 +28,28 @@
      begin: ab is a | b. What S makes in the third stage is laid out over both openings, the first piece over the first one.
      How far it builds: three pairs, three flat stones, two pairs, if the rules can do that, otherwise as much as they can. Where a wrong word is named (other) it builds that word and nothing else.
 
-     STAGES   { pairs, middle, pieces }, each { language, goal: 'aaabbb', places: 9 | 13, signs: the buttons, right: the board as it should be, as rules }          ROWS   the names, table by table
+     STAGES   { pairs, middle, pieces }, each { language, goal: 'aaabbb', places: 9 | 13, signs: the buttons (c only from when the lines of Y are there), hand: the signs whose lines he writes,
+                right: the board as it should be, as rules }          ROWS   the names, table by table, in the order of the script
 
      stairs(expression) → { ok, row, word }     is it all words over {a, b} with an a in the third place from the end? expression: the text, or its signs one by one. word: the shortest that is
-                wrong or missing, null when there is nothing to read
+                wrong or missing, null when there is nothing to read. No longer than 8 letters as long as he has no more than 14 signs, so it fits on the rope
      rope(row, works = true) → { balance, stairs, order, row }     what hangs there, the first letter the farthest away: the two lamps, whether all weights hang before the cabins, and the line of
-                Μήτσος. works: the machine for the ladder does. As long as it does not, its lamp stays dark */
+                Μήτσος. works: the machine for the ladder does. As long as it does not, its lamp stays dark, and row is 'ready' where it will be 'both' */
 import { differ, isEmpty as none, product } from '../../../theory/automata.js';
 import { isEmpty, tree, words } from '../../../theory/grammar.js';
 import { parse, toNFA } from '../../../theory/regex.js';
 
 export const ROWS = {
   pairs: ['empty', 'noStop', 'noMate', 'beside', 'one', 'noPair', 'lean', 'turned', 'twoByTwo', 'onlyHere', 'atLeast', 'other'],
-  middle: ['empty', 'kept', 'noStop', 'under', 'one', 'twoByTwo', 'onlyHere', 'atLeast', 'other'],
+  middle: ['empty', 'kept', 'noFlat', 'noStop', 'under', 'one', 'atMost', 'twoByTwo', 'onlyHere', 'atLeast', 'atLeastPair', 'other'],
   pieces: ['empty', 'swapped', 'onePiece', 'noStop', 'noMate', 'beside', 'one', 'noPair', 'lean', 'turned', 'copied', 'twoByTwo', 'onlyHere', 'atLeast', 'other'],
-  stairs: ['blank', 'unread', 'last', 'second', 'anywhere', 'fromStart', 'three', 'otherShort', 'otherWeight', 'otherMissing'],
+  stairs: ['blank', 'unread', 'last', 'second', 'fourth', 'anywhere', 'fromStart', 'three', 'otherShort', 'otherWeight', 'otherMissing'],
   rope: ['nothing', 'order', 'weights', 'cabins', 'onlyLadder', 'short', 'weightAtLadder', 'ready', 'both']
 };
 
 /* ---------- The words ----------
    A word that stands is three numbers: n pairs a … b in the first arch, m flat stones d in its middle, k pairs b … c in the second arch */
-const PIER = 9, LONG = 15;
+const PIER = 9, LONG = 15, capital = s => /^[A-Z]$/.test(s);
 const word = ({ n = 0, m = 0, k = 0 }) => 'a'.repeat(n) + 'd'.repeat(m) + 'b'.repeat(n + k) + 'c'.repeat(k);
 function size(w) { const [, a, d, b, c] = /^(a*)(d*)(b*)(c*)$/.exec(w) ?? []; return a !== undefined && b.length === a.length + c.length ? { n: a.length, m: d.length, k: c.length } : null; }
 
@@ -60,7 +63,7 @@ const WISH = [[N, M], [N, [0]], [[0], M], [[0], [0]]].flatMap(([ns, ms]) => ns.f
 function stage(language, goal, signs, right, S) {
   const every = [];
   for (let n = 0; 2 * n <= LONG; n++) for (let m = 0; 2 * n + m <= LONG; m++) for (let k = 0; 2 * n + m + 2 * k <= LONG; k++) if (n + m + k && S({ n, m, k })) every.push(word({ n, m, k }));
-  return { language, goal, signs, places: goal.length > PIER ? 13 : PIER, right: right.map(r => ({ sign: r[0], body: [...r.slice(2)] })), S, every: every.sort((a, b) => a.length - b.length || (a < b ? -1 : 1)) };
+  return { language, goal, signs, hand: signs.filter(s => capital(s) && s !== 'X'), places: goal.length > PIER ? 13 : PIER, right: right.map(r => ({ sign: r[0], body: [...r.slice(2)] })), S, every: every.sort((a, b) => a.length - b.length || (a < b ? -1 : 1)) };
 }
 export const STAGES = {
   pairs: stage('a^nb^n', 'aaabbb', ['a', 'b', 'S', 'ε'], ['S→aSb', 'S→'], s => !s.m && !s.k),
@@ -70,7 +73,7 @@ export const STAGES = {
 
 /* ---------- One rule is carried out ----------
    What the crane builds is a syntax tree of grammar.js, { symbol, rule: the line, children }. A capital without children is a board that keeps hanging */
-const capital = s => /^[A-Z]$/.test(s), board = k => capital(k.symbol), read = n => n.word ??= n.children ? n.children.map(read).join('') : board(n) ? '' : n.symbol, need = kids => kids.reduce((sum, k) => sum + read(k).length, 0);
+const board = k => capital(k.symbol), read = n => n.word ??= n.children ? n.children.map(read).join('') : board(n) ? '' : n.symbol, need = kids => kids.reduce((sum, k) => sum + read(k).length, 0);
 /* The two openings, and both of them where S itself still hangs over the pier: which stones stand at their feet, and what lies in the middle. A sign brings its own stones, wherever its board hangs. */
 const NEAR = { from: 0, to: PIER, left: 'a', right: 'b', flat: 'd' }, FAR = { from: PIER, to: 13, left: 'b', right: 'c' }, BOTH = { from: 0, to: 13, left: 'a', right: 'c' };
 const FEET = { X: { left: 'a', right: 'b', flat: 'd' }, Y: { left: 'b', right: 'c', flat: undefined } };
@@ -104,13 +107,13 @@ function lay(kids, from, to, at, out) {
   for (const kid of mid) {
     if (!board(kid)) { out.lay.push({ letter: kid.symbol, place: inside(p++) }); continue; }
     const i = share.indexOf(kid), wide = Math.min(rest, need([kid]) + (i < 0 ? 0 : part(i + 1) - part(i)));
-    out.boards.push({ kid, space: [p, p + wide].map(p => Math.min(p, at.to)), at: at === BOTH ? at : { ...at, ...FEET[kid.symbol] } }); p += wide; rest -= wide;
+    const space = [p, p + wide].map(p => Math.min(p, at.to)), where = at !== BOTH ? at : space[1] <= PIER ? NEAR : space[0] >= PIER ? FAR : BOTH;
+    out.boards.push({ kid, space, at: where === BOTH ? BOTH : { ...where, ...FEET[kid.symbol] } }); p += wide; rest -= wide;
   }
 }
 function put(kids, [from, to], at) {
   const out = { lay: [], boards: [], over: false }, signs = kids.map(k => k.symbol), c = cut(signs);
   if (at !== BOTH || signs.includes('S')) lay(kids, from, to, at, out);
-  else if (from >= PIER) lay(kids, from, to, FAR, out);
   else { lay(kids.slice(0, c), from, PIER, NEAR, out); lay(kids.slice(c), PIER, to, FAR, out); }
   return out;
 }
@@ -166,14 +169,21 @@ function study(rules, stage) {
   /** How the crane builds this word out of a sign, and the best that it can make of it. */
   const way = (w, z = 'S') => tree(from(z), w);
   function best(z = 'S', fits = () => true) { const has = new Set(made(z)), s = WISH.find(s => has.has(word(s)) && fine(word(s), stage, z) && fits(s)); return way(s ? word(s) : made(z).find(Boolean) ?? '', z); }
-  /** The line of this sign that has to change: one that is still empty, or else the first that does not stand on the right board. */
-  function blame(z) {
-    const key = r => r.body && (z === 'D' ? r.body.toSorted() : r.body).join(''), mine = rules.flatMap((r, line) => r.sign === z ? [line] : []), right = stage.right.filter(r => r.sign === z).map(key);
-    const claim = (line, i) => i >= 0 && key(rules[line]) === right[i] && ((right[i] = undefined), true), rest = mine.filter((line, i) => !claim(line, i)).filter(line => !claim(line, right.indexOf(key(rules[line]))));
-    return rest.find(line => !rules[line].body) ?? rest[0] ?? null;
+  /** The lines of this sign that are not as on the right board, each with what is still missing there: [{ line, body }…]. */
+  function change(z) {
+    const key = r => r.body && (z === 'D' ? r.body.toSorted() : r.body).join(''), mine = rules.flatMap((r, line) => r.sign === z ? [line] : []), right = stage.right.filter(r => r.sign === z);
+    /* A line that is right takes its place there: first one that is given, then whoever stands at the same height, then any. */
+    const claim = (line, i) => i >= 0 && right[i] && key(rules[line]) === key(right[i]) && ((right[i] = null), true), any = line => claim(line, right.findIndex(r => r && key(r) === key(rules[line])));
+    const rest = mine.filter(line => rules[line].open !== false || !any(line)).filter(line => !claim(line, mine.indexOf(line))).filter(line => !any(line)), left = right.filter(Boolean);
+    return rest.map((line, i) => ({ line, body: [...left[i].body] }));
   }
-  return { rules, stage, of, met, dead, made, way, best, blame };
+  /** The one to blame: one that is still empty, or else the first. */
+  const blame = z => { const rest = change(z); return (rest.find(r => !rules[r.line].body) ?? rest[0])?.line ?? null; };
+  return { rules, stage, of, met, dead, made, way, best, change, blame };
 }
+
+/** Every word of the stage comes out, and no other. */
+const right = ({ made, stage }) => { const all = made(); return all.length > stage.every.length && all.every(w => fine(w, stage)); };
 
 /* ---------- What is wrong ----------
    Each of these gives { row, kind, word, sign, letter, line, fix, root: what the crane builds, heap }, or null */
@@ -190,7 +200,7 @@ function under({ stage, of, dead, made, best }) {
 }
 
 /** No word ever comes out. The way leads from S to the sign that has no rule, or to one that comes back with every rule. */
-function stuck({ stage, of, dead, best, blame }) {
+function stuck({ of, dead, best, blame, stage }) {
   if (!dead('S')) return null;
   const path = []; let z = 'S', loop = null;
   while (!loop) {
@@ -201,11 +211,12 @@ function stuck({ stage, of, dead, best, blame }) {
     else { const to = out.body.findIndex(s => capital(s) && dead(s)); path.push({ ...out, to }); z = out.body[to]; }
   }
   /* What comes before it on the way over is built first, and before a sign becomes another one it sets its pairs. */
-  const step = (inner, r) => node(r, r.to, inner, (s, i) => i < r.to && !dead(s) ? best(s, w => w.n + r.body.slice(0, i).filter(c => c === 'a').length < 4) : null);
+  const before = r => r.body.map((s, i) => i < r.to && capital(s) && !dead(s) ? best(s, w => w.n + r.body.slice(0, i).filter(c => c === 'a').length < 4) : null), step = (inner, r) => { r.first ??= before(r); return node(r, r.to, inner, (_, i) => r.first[i]); };
   const set = (sign, root) => { const r = of(sign).find(pairs); if (r) for (let i = pairs(r); i <= (sign === 'Y' ? 2 : 3); i += pairs(r)) root = node(r, r.body.indexOf(sign), root); return root; };
   let root = { symbol: loop ? loop[0].sign : z };
-  if (loop) for (let i = 3 + (loop.every(r => r.body.every(capital)) ? 0 : stage.places); i; i--) root = loop.reduceRight(step, root);
-  if (loop?.length > 1) { root = set(loop[0].sign, root); z = loop.find(r => blame(r.sign) !== null)?.sign ?? z; }
+  /* As often as it takes until nothing fits any more. If it sets no stones, three times. */
+  if (loop) for (let i = 3 + (read(loop.reduceRight(step, root)) ? stage.places : 0); i; i--) root = loop.reduceRight(step, root);
+  if (loop?.length > 1) { root = set(loop[0].sign, root); z = loop.find(r => r.sign !== 'S').sign; }   /* S → DD, D → S: S does become D, but D never goes */
   return { row: loop ? 'noStop' : 'empty', kind: loop ? 'endless' : 'empty', sign: z, line: blame(z), root: path.reduceRight((root, r) => set(r.sign, step(root, r)), root), heap: 3 };
 }
 
@@ -214,12 +225,12 @@ function fault(n, stage, path = []) {
   for (const k of n.children) if (k.children) { const f = fault(k, stage, [...path, n]); if (f) return f; }
   return fine(read(n), stage, n.symbol) ? null : [...path, n];
 }
-/** The row for a rule of S or Y with at most one capital that makes something wrong out of right pieces, by where its stones go. */
-function blunder(signs, at) {
+/** The row for a rule of S or Y (z) with at most one capital that makes something wrong out of right pieces, by where its stones go. */
+function blunder(z, signs, at) {
   const { left: L, right: R } = at, i = signs.findIndex(capital), k = i < 0 ? parts(signs, at) : i, u = signs.slice(0, k), v = signs.slice(i < 0 ? k : k + 1), only = (side, c) => side.every(s => s === c);
   if (at === FAR && signs.includes('a')) return 'copied';
   if (only(u, L) && only(v, R)) return !u.length || !v.length ? 'noMate' : u.length + v.length === 3 ? 'lean' : null;
-  return only(u, R) && only(v, L) ? 'turned' : i >= 0 && !(u.length && v.length) ? 'beside' : null;
+  return only(u, R) && only(v, L) ? 'turned' : signs[i] === z && !(u.length && v.length) ? 'beside' : null;
 }
 /** The same without the boards of which nothing comes: they keep hanging, for nobody waits until the crane has taken away seven of them one by one. */
 const quick = n => read(n) && n.children ? { ...n, children: n.children.map(quick) } : board(n) ? { symbol: n.symbol } : n;
@@ -233,7 +244,7 @@ function wrong({ stage, made, way, best }) {
     const { at } = plan(root, stage), seen = Array.from({ length: PIER }, (_, p) => at[p] ?? '.').join('');
     return size(read(bad).replaceAll('d', '')) && /^\w*d+a|bd+\w*$/.test(seen) ? { ...found, row: 'under' } : found;
   }
-  const row = (stage === STAGES.pairs || z === 'Y') && signs.filter(capital).length < 2 && blunder(signs, at); if (!row) return found;
+  const row = (stage === STAGES.pairs || z === 'Y') && signs.filter(capital).length < 2 && blunder(z, signs, at); if (!row) return found;
   /* The rule does its work as often as there is room for it. And in the second arch one sees it best when the first one stands. */
   const own = signs.indexOf(z), often = t => t ? { ...bad, children: bad.children.map((k, i) => i === own ? often(t - 1) : k) } : bad.children[own], a = signs => signs.filter(k => k.symbol === 'a').length;
   for (let t = own < 0 || row === 'lean' || row === 'beside' ? 1 : at === FAR ? 2 : 3; t; t--) {
@@ -253,47 +264,56 @@ function swapped({ stage, of, best }) {
 }
 
 /** Right words come out, but one is missing. */
-function lacks({ rules, stage, met, made, way, best, blame }) {
+function lacks({ rules, stage, of, met, made, way, best, change, blame }) {
   if (!made().some(w => fine(w, stage))) return null;
-  const has = new Set(made()), missing = z => stage.every.find(w => !has.has(w) && fine(w, stage, z)) ?? (has.has('') ? null : ''), miss = missing('S'); if (miss === null) return null;
+  const has = new Set(made()), missing = z => { const lost = stage.every.filter(w => !has.has(w) && fine(w, stage, z)); return lost.find(w => w.includes('b')) ?? lost[0] ?? (has.has('') ? null : ''); }, miss = missing('S'); if (miss === null) return null;
   const root = best('S', s => !plan(way(word(s)), stage).falls.length), { at, falls } = plan(root, stage), full = stands(at, stage), sizes = made().flatMap(w => size(w) ?? []), some = f => sizes.some(f), got = size(at.filter(Boolean).join('')) ?? {};
   /* If the second arch is to blame, the word is one of its own: bbcc says more there than the shortest bridge of all. */
-  const answer = (row, sign, fix = null) => ({ row, kind: 'missing', word: sign === 'Y' ? missing('Y') : miss, sign, line: fix?.line ?? blame(sign), fix, root });
+  const answer = (row, sign, fix = null) => ({ row, kind: 'missing', word: sign === 'Y' && missing('Y') || miss, sign, line: fix ? fix[0].line : blame(sign), fix, root });
   if (falls.length) return answer('other', 'S');          /* S → aY: the two halves of one word stand in two openings */
-  if (stage !== STAGES.middle && !some(s => s.n || s.m || s.k)) return answer('noPair', 'S');
-  if (stage === STAGES.middle && got.n === 3 && !met.has('D') && !some(s => s.m)) return answer('kept', 'S');
+  if (stage !== STAGES.middle && !some(s => s.n || s.m || s.k)) return answer('noPair', stage === STAGES.pieces && of('S')[0].body.length ? 'Y' : 'S');
+  if (stage === STAGES.middle && got.n === 3 && !some(s => s.m)) return met.has('D') ? answer('noFlat', 'D') : answer('kept', 'S');
   if (stage === STAGES.pieces) { const near = stones(at, NEAR).length, far = stones(at, FAR).length; if (near === PIER && !far && !met.has('Y') || far === 4 && !near && !met.has('X')) return answer('onePiece', 'S'); }
-  if (full) for (const [line, r] of rules.entries()) if (r.body?.length && !r.body.some(capital) && right(rules.with(line, { ...r, body: [] }), stage)) return answer('atLeast', r.sign, { line, body: [] });
+  /* It stands, and with these lines instead of his it makes every word: then Δέσπω may write them. */
+  const mends = fix => right(study(rules.map((r, i) => ({ ...r, body: (fix.find(f => f.line === i) ?? r).body })), stage));
+  if (full) for (const [line, { sign, body }] of rules.entries()) {
+    if (body?.length && !body.some(capital) && mends([{ line, body: [] }])) return answer('atLeast', sign, [{ line, body: [] }]);
+    if (stage === STAGES.middle && sign === 'S' && !some(s => !s.n) && body?.join('') !== 'aSb' && mends([{ line, body: ['D'] }])) return answer('atLeastPair', sign, [{ line, body: ['D'] }]);
+  }
   /* What this step is about, how many of them fill the opening, and how many Δέσπω wants tomorrow. */
   const [d, z, most, next] = stage === STAGES.pairs ? ['n', 'S', 3, 5] : stage === STAGES.middle ? ['m', 'D', 3, 5] : ['k', 'Y', 2, 3], sign = met.has(z) ? z : 'S';
   if (stage === STAGES.middle ? got.n === 3 : sign === z) {
-    if (z === 'Y' && !some(s => s[d])) return answer('noPair', sign);
-    if (got[d] === 1 && !some(s => s[d] > 1)) return answer('one', sign);
-    if (got[d] === 2 && !some(s => s[d] % 2) && (z !== 'Y' || some(s => s[d] > 2))) return answer('twoByTwo', sign);
-    if (full && got[d] === most && !some(s => s[d] === next)) return answer('onlyHere', sign);
+    const more = n => some(s => s[d] > n), odd = some(s => s[d] % 2), both = stage === STAGES.pieces ? change(z) : null;
+    if (z === 'Y' && !more(0)) return answer('noPair', sign);
+    if (got[d] === 1 && !more(1)) return answer('one', sign);
+    /* The whole bridge stands, so he passes: she writes both lines. Not if they are not all that is wrong. */
+    if (!both || full && mends(both)) {
+      if (got[d] === 2 && !odd && (z !== 'Y' || more(2))) return answer('twoByTwo', sign, both);
+      if (stage === STAGES.middle && got.m === 2 && !more(2)) return answer('atMost', sign);
+      if (full && got[d] === most && !some(s => s[d] === next)) return answer('onlyHere', sign, both);
+    }
   }
-  return answer('other', [...met].find(z => blame(z) !== null) ?? 'S');
+  return answer('other', stage.hand.find(z => blame(z) !== null));
 }
-const right = (rules, stage) => { const b = study(rules, stage); return !stuck(b) && !wrong(b) && !lacks(b); };
 
-const HOW = { noMate: 'drop', lean: 'lean', beside: 'air', turned: 'turned', copied: 'turned', swapped: 'turned', under: 'drop' }, TABLE = { S: 'pairs', X: 'pairs', D: 'middle', Y: 'pieces' };
+const HOW = { empty: 'gap', noMate: 'drop', lean: 'lean', beside: 'air', turned: 'turned', copied: 'turned', swapped: 'turned', under: 'drop' };
 export function judge(rules, name) {
   const stage = STAGES[name], b = study(rules, stage);
   let f = stage === STAGES.middle && under(b) || stuck(b);
   if (!f) {
-    /* A wrong word that does not fit is no picture of anything, as long as there is something else to say. */
-    const extra = wrong(b), first = extra?.row === 'other' && plan(extra.root, stage).over && lacks(b) || (extra ?? lacks(b)), turn = first && stage === STAGES.pieces && swapped(b);
+    /* A wrong word that does not fit is no picture of anything, as long as there is something else to say. But he does not pass with it. */
+    const extra = wrong(b), small = extra && (extra.row !== 'other' || !plan(extra.root, stage).over), lost = small ? null : lacks(b), first = extra && (!lost || lost.fix) ? extra : lost, turn = first && stage === STAGES.pieces && swapped(b);
     f = !first ? { root: b.way(stage.goal) } : turn ? { ...turn, kind: first.kind, word: first.word } : first;
   }
   const { row = null, kind = null, word = null, sign = null, letter = null, line = null, fix = null } = f, { steps, at, falls } = plan(f.root, stage, f.heap), heap = steps.flatMap(s => s.over ? s.lay.map(l => l.place) : []);
   const how = row === 'noStop' || heap.length && !falls.length ? 'pile' : !falls.length ? stands(at, stage) ? 'stands' : 'gap' : HOW[row] ?? fall(at, falls);
-  const places = how === 'lean' ? stones(at, falls[0] < PIER ? NEAR : FAR) : [...new Set([...falls, ...heap])].sort((a, b) => a - b);
-  return { ok: !row, row, table: row && (row === 'noStop' || row === 'noPair' ? TABLE[sign] : name), kind, word, sign, letter, line, fix, steps, end: { how, places } };
+  const places = how === 'gap' ? [] : how === 'lean' ? stones(at, falls[0] < PIER ? NEAR : FAR) : [...new Set([...falls, ...heap])].sort((a, b) => a - b);
+  return { ok: !row, row, kind, word: word?.length > LONG ? `${word.slice(0, 12)}…` : word, sign, letter, line, fix, steps, end: { how, places } };
 }
 
 /* ---------- The cable car ---------- */
 const AB = ['a', 'b'], any = '(a ∪ b)', nfa = text => toNFA(parse(text, AB), AB), THIRD = nfa(`${any}*a${any}${any}`), inside = (m, all) => none(product(m, all, 'minus'));
-const LAST = nfa(`${any}*a`), SECOND = nfa(`${any}*a${any}`), START = nfa(`${any}${any}a${any}*`), THREE = nfa(any.repeat(3)), ANYWHERE = [`${any}*a${any}*`, `${any}*a${any}${any}*`, `${any}*a${any}${any}${any}*`].map(nfa);
+const LAST = nfa(`${any}*a`), SECOND = nfa(`${any}*a${any}`), FOURTH = nfa(`${any}*a${any.repeat(3)}`), START = nfa(`${any}${any}a${any}*`), THREE = nfa(any.repeat(3)), ANYWHERE = [`${any}*a${any}*`, `${any}*a${any}${any}*`, `${any}*a${any}${any}${any}*`].map(nfa);
 
 export function stairs(expression) {
   const text = [expression ?? ''].flat().join(''); let m;
@@ -302,7 +322,7 @@ export function stairs(expression) {
   const d = differ(m, THIRD); if (!d) return { ok: true, row: null, word: null };
   const last = d.a && inside(m, LAST), second = d.a && inside(m, SECOND);
   const row = d.a ? ANYWHERE.some(l => !differ(m, l)) ? 'anywhere' : last !== second ? last ? 'last' : 'second' : d.word.length < 3 ? 'otherShort' : 'otherWeight'
-    : d.word[2] !== 'a' && inside(m, START) ? 'fromStart' : d.word.length > 3 && inside(m, THREE) ? 'three' : 'otherMissing';
+    : inside(m, FOURTH) && !inside(m, THIRD) ? 'fourth' : d.word[2] !== 'a' && inside(m, START) ? 'fromStart' : d.word.length > 3 && inside(m, THREE) ? 'three' : 'otherMissing';
   return { ok: false, row, word: d.word };
 }
 
