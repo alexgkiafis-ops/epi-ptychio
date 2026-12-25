@@ -17,12 +17,15 @@
                   and whoever takes him says trod(arrow) on the plate, arrive(arrow) on the disc, or lost(arrow). 'back': the arrow is right but it is shut, or the stack has something
                   else on top: he is set back on his disc. Where two arrows lie side by side as one, only a plate says which of them is meant. How near to where an arrow begins he has to
                   step off: SOME degrees beside a straight one, and WIDE if it is the only one that takes him. TIGHT beside a loop, which is broad as it is, and for one that does not count
+                  The walk begins on the disc where the word is, or with an arrow that leaves it: an open plate there and then, any other part and any other plate when he stays on it for PAUSE.
+                  From then on whatever leaves his disc answers at once. What begins at another disc answers when he goes along it from there, or stays on it for PAUSE
        shut(i)    is this one shut        stop()   nothing is read any more, and nobody is told */
 import { accepts, run } from '../../../theory/pushdown.js';
 import { along } from '../../../ui/drawing.js';
 
 const EDGE = .3, NEAR = 1.1, TIGHT = 17, WIDE = 45, PAUSE = .7;   /* as in hands.js */
 const SOME = 26;   /* degrees: whoever goes straight from one disc to the next passes 20 beside where the arrow begins, and he means it */
+const JUST = 1.2;   /* seconds: whoever comes onto a plate so soon after the disc where its arrow begins has not crossed it, he goes along it */
 const NONE = { write: false, shut: [] };
 export const CELLS = ['read', 'out', 'in'];
 export const key = i => `k${i}`;
@@ -90,7 +93,7 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
   const own = new Map(machine.moves.flatMap(([, u, b, , c], i) => { const k = [u, b, c].flatMap((v, j) => v === null || v === undefined ? [j] : []); return k.length ? [[i, k]] : []; }));
   const arrow = i => arrows(moves)[i], find = a => typeof a === 'number' ? a : Array.isArray(a) ? moves.findIndex(([p, u]) => p === a[0] && (u ?? '') === (a[1] === 'ε' ? '' : a[1])) : a?.i ?? -1;
   let R = null, over = null, wrong = null, may = NONE, pen = null;   /* wrong: what he was told already, until he leaves it */
-  let busy = null, leaving = false, lately = null, spent = 0;   /* the arrow that takes him · he has just stepped off the disc · what he stands on that does not count, and for how long */
+  let busy = null, leaving = null, lately = null, spent = 0, last = null, ago = 0;   /* the arrow that takes him · the disc he has just stepped off · what he stands on that does not count, and for how long · the disc he was on last, and how long ago */
 
   /* ---------- The word and the stack ---------- */
   /** Tells it, and → is this still the same walk? Whoever hears it may have begun another one, or ended it. */
@@ -99,9 +102,9 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
   const shut = a => may.shut.some(s => Array.isArray(s) ? s[0] === a.from && (s[1] === 'ε' ? '' : s[1]) === a.read : find(s) === a.i);
   /* fits: the word allows it. can: so does the stack. takes: and nobody has shut it */
   const fits = a => whole(a) && a.from === R.at && (R.free || a.read === '' || a.read === due()), can = a => fits(a) && (a.out === '' || a.out === topOf()), takes = a => can(a) && !shut(a);
-  const closed = () => R.over && (!R.free || R.once), open = () => R?.ready && !R.pressed && !closed() ? arrows(moves).filter(takes) : [];
+  const closed = () => R.over && (!R.free || R.once), open = () => R && !R.pressed && !closed() ? arrows(moves).filter(takes) : [];
   const left = () => R.free ? '' : R.letters.slice(R.i).join(''), word = () => R.letters.join(''), yes = () => finals.has(R.at) && !R.stack.length && !left();
-  function stop() { R = wrong = busy = null; leaving = false; }
+  function stop() { R = wrong = busy = leaving = lately = last = null; }
   function walk(given, { from = machine.start, stack = [], begun = '', once = false } = {}) {
     const free = given === null || given === undefined, so = free && begun ? after(theory(), begun, from) : null, letters = [...free ? begun.slice(0, begun.length - (so?.left.length ?? 0)) : given];
     stop(); pen = null;
@@ -134,7 +137,10 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
   function no(name, e) { if (wrong === name) return; wrong = name; tell('wrong', { ...e, at: R.at, want: due() }); }
 
   /* ---------- Taken along an arrow, or not ---------- */
-  function take(a, from) { busy = a; leaving = false; wrong = null; if (from === 'plate') pressed(a); if (busy === a) lead(a, from); }
+  /** He has begun: he stands on the disc where the word is, or goes straight for an arrow that leaves it, as the goal and a finger on the drawing send him. → had he begun before? If not, this
+      arrow has its turn in the next picture: whoever has just been told may have changed everything. */
+  function begun() { if (R.ready) return true; R.ready = true; tell('ready', R.at); return false; }
+  function take(a, from) { if (!begun()) return; busy = a; leaving = null; wrong = null; if (from === 'plate') pressed(a); if (busy === a) lead(a, from); }
   const trod = a => { if (busy === a && !R.pressed) pressed(a); };
   const arrive = a => { if (busy !== a) return; busy = null; over = a.to; if (!R.pressed) pressed(a); stepped(a); };
   const lost = a => { if (busy !== a) return; busy = null; if (R.pressed && undone(a)) tell('back', a); if (R?.ends) finish(); };
@@ -142,6 +148,7 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
   function refuse(a) {
     const name = `plate ${a.i}`, mine = fits(a), was = R;
     if (wrong === name) return false;
+    if (mine && !begun()) return true;
     if (mine && shut(a)) { wrong = name; tell('shut', { arrow: a }); }
     else {
       no(name, mine ? { kind: 'stack', arrow: a, top: topOf() } : { kind: !whole(a) ? 'unwritten' : a.from === R.at ? 'letter' : 'away', arrow: a });
@@ -154,35 +161,40 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
   const stays = (name, dt) => { spent = name === lately ? spent + dt : dt; lately = name; return spent >= PAUSE; };
   /** Off the disc where an arrow begins, or onto it from the side, shaft or point: it need not be the plate. → was there one */
   function rail(x, z, was, dt) {
-    if (over) leaving = false; else if (was === R.at) leaving = true;
+    if (over) leaving = null; else if (was) leaving = was;
     const list = arrows(moves).map(a => [a.from, key(a.i), a.to]), of = w => w.letters.map(l => arrow(+l.slice(1))), one = w => { const t = of(w).filter(takes); return t.length === 1 ? t[0] : null; }, why = w => refuse(of(w).find(fits) ?? of(w)[0]);
-    const foot = leaving ? plan.foot(R.at, x, z, list) : [], first = foot[0], mine = foot.find(one), sure = open().length === 1, loop = w => w.from === w.to;
-    if (leaving && !first) { const q = plan.state(R.at), p = plan.page(x, z); if (Math.hypot(p.x - q.x, p.y - q.y) > plan.r * 1.2) leaving = false; }   /* gone past every beginning */
-    /* apt: the word would allow the nearest, only the stack or the place does not. A loop is broad as it is, and whoever walks as he likes has to have room to walk away. */
-    const apt = !!first && of(first).some(fits), about = apt && !loop(first) ? SOME : TIGHT, wide = mine && (sure && !(R.free && loop(mine)) ? WIDE : loop(mine) ? TIGHT : SOME);
+    const foot = leaving ? plan.foot(leaving, x, z, list) : [], first = foot[0], mine = foot.find(one), other = leaving !== R.at, sure = open().length === 1, loop = w => w.from === w.to;
+    if (leaving && !first) { const q = plan.state(leaving), p = plan.page(x, z); if (Math.hypot(p.x - q.x, p.y - q.y) > plan.r * 1.2) leaving = null; }   /* gone past every beginning */
+    /* apt: the word would allow the nearest, only the stack or the place does not. A loop is broad as it is, and whoever walks as he likes has to have room to walk away. other: he goes from
+       another disc straight to the next one, as he may have done before, only that this arrow does not count now. The loop there tells him when he is on its plate. */
+    const apt = !!first && of(first).some(fits), about = (apt || other) && first && !loop(first) ? SOME : TIGHT, wide = mine && (sure && !(R.free && loop(mine)) ? WIDE : loop(mine) ? TIGHT : SOME);
     if (mine && mine.off < wide && (mine === first || sure && first.off >= (apt ? about : TIGHT / 2))) { take(one(mine), 'foot'); return true; }
-    if (first?.off < about && !of(first).some(takes) && why(first)) return true;
-    const side = over ? null : plan.on(x, z, list).find(w => w.off < 0);
-    if (!side) return false;
-    if (one(side)) take(one(side), 'foot'); else if (!of(side).some(takes) && stays(`rail ${side.from}>${side.to}`, dt)) why(side);
+    const near = first?.off < about && !of(first).some(takes) && !(other && loop(first));
+    if (near && why(first)) return true;
+    const side = over ? null : plan.on(x, z, list).find(w => w.off < 0), patient = () => stays(`rail ${side.from}>${side.to}`, dt);
+    if (!side) return near;
+    if (one(side)) { if (R.ready || patient()) take(one(side), 'foot'); } else if (!of(side).some(takes) && patient()) why(side);
     return true;
   }
 
   function feel(x, z, dt = Infinity) {
     const was = over;
     over = plan.disc(x, z);
+    if (over) { last = over; ago = 0; } else ago += dt;
     if (!R || busy) return;
-    if (!R.ready) { if (over !== R.at) return; R.ready = true; wrong = `disc ${over}`; if (same('ready', over)) settle(); return; }
+    /* On another disc than his he is told nothing before he has begun: his blinks. */
+    if (!R.ready && over) { wrong = lately = null; if (over !== R.at) return; R.ready = true; wrong = `disc ${over}`; if (same('ready', over)) settle(); return; }
     if (closed()) return;
     if (!R.pressed) {
-      const under = tread(x, z).map(p => ({ a: arrow(p.i), off: p.off })), good = under.find(p => takes(p.a)), other = under[0];
-      if (good && good.off < (lead ? -.05 : EDGE)) return lead ? take(good.a, 'plate') : pressed(good.a);
+      const under = tread(x, z).map(p => ({ a: arrow(p.i), off: p.off })), good = under.find(p => takes(p.a)), other = under[0], on = other?.off < -.05 ? other.a.i : null;
+      R.still = R.still === undefined || R.still === on ? on : null;   /* the plate on which the walk has found him: he has not stepped onto it, so it is his choice only when he stays there */
+      if (good && good.off < (lead ? -.05 : EDGE)) return !R.ready && R.still === good.a.i && !stays(`plate ${good.a.i}`, dt) ? undefined : lead ? take(good.a, 'plate') : begun() && pressed(good.a);
       if (good && !R.free) R.near = Math.min(R.near, good.off);
-      if (other?.off < -.06) { if (fits(other.a) || stays(`plate ${other.a.i}`, dt)) refuse(other.a); return; }
+      if (other?.off < -.06) { if ((R.ready && fits(other.a) || last === other.a.from && ago < JUST || stays(`plate ${other.a.i}`, dt)) && refuse(other.a)) last = null; return; }
       if (lead && rail(x, z, was, dt)) return;
     }
     lately = null;
-    if (!over) { if (wrong?.startsWith('disc') || !lead && tread(x, z)[0]?.off > EDGE) wrong = null; return; }
+    if (!over) { if (wrong?.startsWith('disc') || tread(x, z)[0]?.off > EDGE) wrong = null; return; }
     if (R.pressed) {
       const a = R.pressed;
       /* A loop leads back to where it began, so only the far end of the way counts: he has to have left the disc. */
