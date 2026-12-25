@@ -1,0 +1,125 @@
+    6.6 s  travel k25/plain         k25/plain, at 40, 62.6
+           ▶ Μίλα στη γιαγιά σου, δίπλα στα δέντρα
+           ▶ (no goal)
+           → k25/plain
+           ▶ Πήγαινε στον σταθμό
+    7.6 s  wait 1
+    7.6 s  run (() => { game.place.probe.WHO.granny.model.root.traverse(o => { o.layers.mask = 0; }); })()
+    7.7 s  warp 36, 8.8, 3.14       k25/plain, at 36, 8.8
+    8.2 s  look 180, 9
+    9.0 s  wait 0.8
+           ▶ Μίλα στη Λένα, στην αποβάθρα
+    9.0 s  shot plat-n-a            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-n-a.png   40 objects, 8020 triangles
+    9.1 s  warp 45, 9.4, 3.14       k25/plain, at 45, 9.2
+    9.5 s  look 180, 9
+   10.3 s  wait 0.8
+   10.3 s  shot plat-n2-a           C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-n2-a.png   37 objects, 6217 triangles
+   10.4 s  warp 36, 8.4, 3.93       k25/plain, at 36, 8.4
+   10.8 s  look 225, 14
+   11.6 s  wait 0.8
+   11.6 s  shot plat-d-a            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-d-a.png   128 objects, 21930 triangles
+   11.7 s  warp 48.6, 14.5, 1.57    k25/plain, at 48.6, 14.5
+   12.1 s  look 90, 6
+           ▶ Πήγαινε στον σταθμό
+   12.9 s  wait 0.8
+   12.9 s  shot east-a              C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\east-a.png   40 objects, 6526 triangles
+   13.0 s  warp 36, 15.6, 0         k25/plain, at 36, 15.7
+   13.4 s  look 0, 9
+   14.2 s  wait 0.8
+   14.2 s  shot yard-s-a            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\yard-s-a.png   33 objects, 5742 triangles
+   14.3 s  warp 22, -29.8, 0        k25/plain, at 22, -29.8
+   14.7 s  look 0, 9
+   15.5 s  wait 0.8
+   15.5 s  shot tele-s-a            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\tele-s-a.png   46 objects, 8348 triangles
+   15.6 s  warp 49.6, -12, 4.71     k25/plain, at 49.6, -12
+   16.0 s  look 270, 9
+   16.8 s  wait 0.8
+   16.8 s  shot shed-w-a            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\shed-w-a.png   62 objects, 10258 triangles
+   16.9 s  warp 4, -34, 1.05        k25/plain, at 4, -34
+   17.3 s  look 60, 9
+   18.1 s  wait 0.8
+   18.1 s  shot mill-a              C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\mill-a.png   43 objects, 6903 triangles
+   18.2 s  warp -44, 8.6, 3.14      k25/plain, at -44, 8.6
+   18.7 s  look 180, 9
+   19.5 s  wait 0.8
+   19.5 s  shot hut-a               C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\hut-a.png   36 objects, 5854 triangles
+   19.5 s  run game.place.world.narrow = () => .12
+   19.6 s  warp 36, 8.8, 3.14       k25/plain, at 36, 8.8
+   20.0 s  look 180, 9
+           ▶ Μίλα στη Λένα, στην αποβάθρα
+   20.8 s  wait 0.8
+   20.8 s  shot plat-n-b            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-n-b.png   128 objects, 17597 triangles
+   20.9 s  warp 45, 9.4, 3.14       k25/plain, at 45, 9.2
+   21.3 s  look 180, 9
+   22.1 s  wait 0.8
+   22.1 s  shot plat-n2-b           C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-n2-b.png   106 objects, 16091 triangles
+   22.2 s  warp 36, 8.4, 3.93       k25/plain, at 36, 8.4
+   22.6 s  look 225, 14
+   23.4 s  wait 0.8
+   23.4 s  shot plat-d-b            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-d-b.png   194 objects, 28382 triangles
+   23.5 s  warp 48.6, 14.5, 1.57    k25/plain, at 48.6, 14.5
+   23.9 s  look 90, 6
+           ▶ Πήγαινε στον σταθμό
+   24.7 s  wait 0.8
+   24.7 s  shot east-b              C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\east-b.png   55 objects, 11386 triangles
+   24.8 s  warp 36, 15.6, 0         k25/plain, at 36, 15.7
+   25.2 s  look 0, 9
+   26.0 s  wait 0.8
+   26.0 s  shot yard-s-b            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\yard-s-b.png   55 objects, 15254 triangles
+   26.1 s  warp 22, -29.8, 0        k25/plain, at 22, -29.8
+   26.5 s  look 0, 9
+   27.3 s  wait 0.8
+   27.3 s  shot tele-s-b            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\tele-s-b.png   212 objects, 29956 triangles
+   27.4 s  warp 49.6, -12, 4.71     k25/plain, at 49.6, -12
+   27.8 s  look 270, 9
+   28.6 s  wait 0.8
+   28.6 s  shot shed-w-b            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\shed-w-b.png   224 objects, 29213 triangles
+   28.7 s  warp 4, -34, 1.05        k25/plain, at 4, -34
+   29.2 s  look 60, 9
+   30.0 s  wait 0.8
+   30.0 s  shot mill-b              C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\mill-b.png   171 objects, 25341 triangles
+   30.1 s  warp -44, 8.6, 3.14      k25/plain, at -44, 8.6
+   30.5 s  look 180, 9
+   31.3 s  wait 0.8
+   31.3 s  shot hut-b               C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\hut-b.png   56 objects, 9618 triangles
+   31.3 s  run game.place.world.narrow = () => true
+   31.4 s  warp 36, 8.8, 3.14       k25/plain, at 36, 8.8
+   31.8 s  look 180, 9
+           ▶ Μίλα στη Λένα, στην αποβάθρα
+   32.6 s  wait 0.8
+   32.6 s  shot plat-n-c            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-n-c.png   125 objects, 17516 triangles
+   32.7 s  warp 45, 9.4, 3.14       k25/plain, at 45, 9.2
+   33.1 s  look 180, 9
+   33.9 s  wait 0.8
+   33.9 s  shot plat-n2-c           C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-n2-c.png   90 objects, 11740 triangles
+   34.0 s  warp 36, 8.4, 3.93       k25/plain, at 36, 8.4
+   34.4 s  look 225, 14
+   35.2 s  wait 0.8
+   35.2 s  shot plat-d-c            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\plat-d-c.png   194 objects, 28384 triangles
+   35.3 s  warp 48.6, 14.5, 1.57    k25/plain, at 48.6, 14.5
+   35.7 s  look 90, 6
+           ▶ Πήγαινε στον σταθμό
+   36.5 s  wait 0.8
+   36.5 s  shot east-c              C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\east-c.png   55 objects, 11395 triangles
+   36.6 s  warp 36, 15.6, 0         k25/plain, at 36, 15.7
+   37.0 s  look 0, 9
+   37.8 s  wait 0.8
+   37.8 s  shot yard-s-c            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\yard-s-c.png   48 objects, 9213 triangles
+   37.9 s  warp 22, -29.8, 0        k25/plain, at 22, -29.8
+   38.3 s  look 0, 9
+   39.1 s  wait 0.8
+   39.1 s  shot tele-s-c            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\tele-s-c.png   212 objects, 29946 triangles
+   39.2 s  warp 49.6, -12, 4.71     k25/plain, at 49.6, -12
+   39.7 s  look 270, 9
+   40.5 s  wait 0.8
+   40.5 s  shot shed-w-c            C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\shed-w-c.png   224 objects, 29187 triangles
+   40.6 s  warp 4, -34, 1.05        k25/plain, at 4, -34
+   41.0 s  look 60, 9
+   41.8 s  wait 0.8
+   41.8 s  shot mill-c              C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\mill-c.png   172 objects, 25613 triangles
+   41.9 s  warp -44, 8.6, 3.14      k25/plain, at -44, 8.6
+   42.3 s  look 180, 9
+   43.1 s  wait 0.8
+   43.1 s  shot hut-c               C:\Users\alexg\AppData\Local\Temp\epi-far\place-3\.far\out\0\hut-c.png   56 objects, 9606 triangles
+
+Done in 58.8 s, 932 MB.
