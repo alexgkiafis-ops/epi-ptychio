@@ -46,6 +46,7 @@
              more: buttons of the place, such as «Τέλος λέξης» for m.end()       on.panel()   it is another one now: game.panel(m.panel()) again */
 import { circle, turned } from '../../../engine/physics.js';
 import { button, row, stack as stackPiece, word as wordPiece } from '../../../ui/pieces.js';
+import { createView } from './floor-share.js';
 import { TAG, TINT, createLook } from './look.js';
 import { createPile } from './pile.js';
 import { RISE, createPlan } from './plan.js';
@@ -53,30 +54,35 @@ import { CELLS, after, cellplan, createStackHands, createTrail, key } from './st
 import { INK, THREE, ease } from './tools.js';
 
 const SPEED = 7.5, HOP = 7.5, FEED = .45, ON = .068;   /* metres a second: the lantern that runs alone, the pigeon along an arrow. Seconds: the lantern that is fed. How high a plate is under a foot */
-const CELL = .54, HIGH = .7;   /* a cell of a plate at r 1.7 */
+const CELL = .7, SMALL = .54, HIGH = .86;   /* a cell of a plate at r 1.7, as high as the letter of any other floor. SMALL: where two discs stand close to each other */
 export const NAMES = ['διαβάζει', 'βγάζει', 'βάζει'];
 const nothing = { items: [], push(s) { this.items.push(s); }, pop() { return this.items.pop() ?? null; }, set(l) { this.items = [...l]; }, blink() {}, hint() {}, shake() {}, hurry() {}, update() {}, solids: [], group: null, where: null };
 const DULL = new THREE.Color('#5a5370'), CLEAR = new THREE.Color('#ffffff');   /* over a lantern that has gone out, and over one that burns */
 
-export function createStacker(game, machine, { y = 0, pile: place = null, post, on = {}, silent = false, legend = false } = {}) {
-  const ids = machine.moves.map((_, i) => key(i)), plan = createPlan({ ...machine, alphabet: ids, miss: [] }, { y, post: post === undefined ? machine.post : post }), { r, states } = plan, s = Math.max(plan.s, .6);
-  const size = { w: CELL * 3 * s, h: HIGH * s }, plates = cellplan(plan, machine.moves, size), look = createLook(game, plan);
+export function createStacker(game, machine, { y = 0, pile: place = null, post, see = [], also = [], on = {}, silent = false, legend = false } = {}) {
+  const theirs = !!place?.push, pile = place === null ? { ...nothing, items: [] } : theirs ? place : createPile(game, { id: machine.id, y, face: (machine.face ?? Math.PI) + Math.PI, silent, ...place });
+  const top = pile.where, ids = machine.moves.map((_, i) => key(i)), plan = createPlan({ ...machine, alphabet: ids, miss: [] }, { y, post: post === undefined ? machine.post : post, see: [...see, ...top ? [0, top.y - y - .7].map(up => ({ x: top.x, z: top.z, up })) : []], also: also.map(f => f.plan) });
+  const { r, states } = plan, s = Math.max(plan.s, .6), room = Math.min(...machine.moves.map(([p, , , q]) => p === q ? Infinity : (plan.way(p, q)?.length ?? Infinity) - .75 * plan.size.head.long));   /* most of the point of an arrow is seen beside its plate */
+  const size = { w: 3 * Math.max(SMALL * s, Math.min(CELL * s, room / 3)), h: HIGH * s }, plates = cellplan(plan, machine.moves, size), look = createLook(game, plan), view = createView(game, plan);
   const tell = (what, ...e) => on[what]?.(...e), noise = (what, at, o) => { if (!silent) game.sound?.(what, { ...at && { x: at.x, z: at.z }, ...o }); };
   const spot3 = (p, up) => { const w = plan.world(p.x, p.y); return { x: w.x, y: y + up, z: w.z }; };
-  const pile = place === null ? { ...nothing, items: [] } : place.push ? place : createPile(game, { id: machine.id, y, face: plan.face + Math.PI, silent, ...place });
   const shown = { discs: true, names: true, rails: true, start: true, finals: true, plates: true, post: true };
   let dims = new Set(), hint = null, blamed = null, hero = { x: 0, z: 0 }, still = true, talk = null, alone = null, led = null, trodden = null;   /* alone: the word that nobody walks, for the panel */
 
   /* ---------- The pile: nothing else moves it ---------- */
   let most = Infinity;   /* it has turned out that it holds no more than so many */
-  /** This is on the stack from now on. What comes or goes one by one is seen and told, a greater change is there at once. */
+  const holds = list => pile.items.join() === list.slice(0, most).join(), lay = list => { pile.set(list.slice(0, most)); };
+  /** This is on the stack from now on. What comes or goes one by one is seen, a greater change is there at once. → what is to be told of it: tells() does, when all the rest is as it should
+      be, because whoever hears it may move the machine himself. */
   function heap(list, back = false) {
-    const want = list.slice(0, most), now = [...pile.items];
+    const want = list.slice(0, most), now = [...pile.items], moved = [];
     let same = 0; while (same < want.length && want[same] === now[same]) same++;
-    if (now.length + want.length - 2 * same > 2) return void pile.set(want);
-    for (const sign of now.slice(same).reverse()) { pile.pop({ back }); tell('pop', sign, back); }
-    for (const sign of want.slice(same)) { if (pile.push(sign, { back }) === false) return void (most = pile.items.length); tell('push', sign, back); }
+    if (now.length + want.length - 2 * same > 2) { lay(list); return moved; }
+    for (const sign of now.slice(same).reverse()) { pile.pop({ back }); moved.push(['pop', sign, back]); }
+    for (const sign of want.slice(same)) { if (pile.push(sign, { back }) === false) { most = pile.items.length; break; } moved.push(['push', sign, back]); }
+    return moved;
   }
+  const tells = moved => { for (const m of moved) tell(...m); };
 
   /* ---------- Along an arrow: two hops, and the plate between them reads the letter, as on a floor ---------- */
   function lead(a, from) {
@@ -87,14 +93,18 @@ export function createStacker(game, machine, { y = 0, pile: place = null, post, 
     }
     led = a;
     (async () => {
-      if (from === 'foot') { if (!await hop(plates.at(a.i), ON, .26)) return; hands.trod(a); await rest(.1); }
+      if (from === 'foot') {
+        if (!await hop(plates.at(a.i), ON, .26)) return;
+        hands.trod(a); await rest(.1);
+        if (led !== a || plates.tread(h.x, h.z).find(p => p.i === a.i).off > .2) return;   /* nobody reads this arrow any more, or he has been put somewhere else */
+      }
       if (await hop(plan.land(a.from, a.to), RISE, .3)) hands.arrive(a);
     })().finally(() => { if (led === a) led = null; hands.lost(a); });
   }
 
   const rattle = a => { const p = look.plates.get(`${a.from} ${key(a.i)}`); if (p) p.shake = 1; noise('stuck'); };
   const hands = createStackHands(machine, { plan, tread: plates.tread, lead: game.hero?.fly ? lead : null, on: {
-    laid(list) { pile.set(list); pile.blink(false); fresh(); }, stack: heap, changed() { if (fed) follow(fed.word); else fresh(); },   /* another machine may say something else to the same word */
+    laid(list, over) { if (!holds(list) && !(over && theirs)) lay(list); pile.blink(false); fresh(); }, stack(list, back) { tells(heap(list, back)); }, changed() { if (fed) follow(fed.word); else fresh(); },   /* another machine may say something else to the same word */
     ready(id) { look.post.light = null; fresh(); tell('ready', id); },
     press(a) { look.post.light = null; pile.blink(false); noise(a.read || 'disc', where({ plate: a.i })); fresh(); tell('press', a); }, back(a) { noise('back'); fresh(); tell('back', a); },
     step(e) { fresh(); tell('step', e); },
@@ -139,13 +149,16 @@ export function createStacker(game, machine, { y = 0, pile: place = null, post, 
     p.signs.word = game.writing({ on: p.g, face: 'up', look: Math.PI, fine: 120, ink: INK, at: { x: 0, y: .1, z: 0 }, w, h, ground: TINT.cream, draw: () => {} });
     p.side = 'word'; p.now(); faces.set(i, { p, sign: p.signs.word, was: null }); paint(i);
   }
-  let key3 = null;
+  let key3 = null, told = null;   /* the words in front of the drawing, and which of them is yellow */
   if (legend) {
     const w = 5.1 * s, h = .78 * s, c = w / 3, spot = legend === true ? { x: plan.box.x, y: plan.box.y + plan.box.h / 2 + .75 } : plan.page(legend.x, legend.z);
-    key3 = game.writing({ on: group, face: 'up', look: Math.PI, at: { x: spot.x, y: .02, z: spot.y }, w, h, fine: 110, ink: INK, ground: TINT.cream, draw(p) {
-      p.box(0, 0, w, h, { line: 0, fill: TINT.cream }); NAMES.forEach((t, j) => p.text(t, c * (j + .5), h / 2, { size: h * .62, wide: c * .92 }));
+    const words = p => {
+      p.box(0, 0, w, h, { line: 0, fill: TINT.cream }); if (told !== null) p.box(c * told, 0, c, h, { line: 0, fill: TINT.hot });
+      NAMES.forEach((t, j) => p.text(t, c * (j + .5), h / 2, { size: h * .62, wide: c * .92 }));
       for (const j of [1, 2]) p.line([[c * j, .05], [c * j, h - .05]], { line: .035 }); p.box(.025, .025, w - .05, h - .05, { line: .05 });
-    } });
+    };
+    const board = game.writing({ on: group, face: 'up', look: Math.PI, at: { x: spot.x, y: .02, z: spot.y }, w, h, fine: 110, ink: INK, ground: TINT.cream, draw: words });
+    key3 = on => { board.show(on); const j = talk?.j ?? null; if (j !== told) { told = j; board.draw(words); } };
   }
 
   /* ---------- What E does, and a finger on the drawing, as in floor.js ---------- */
@@ -167,40 +180,43 @@ export function createStacker(game, machine, { y = 0, pile: place = null, post, 
   const wake = () => { for (const w of waits.splice(0)) w.done(); }, pay = () => { for (const ok of owed.splice(0)) ok(answer(fed)); };
   /** Somebody else moves it from now on. Whoever waits for an answer gets what there is. */
   function quit() { turn++; wake(); pay(); }
+  /** Nobody walks it any more. Whoever is on his way along an arrow comes down where this hop ends. */
+  function halt() { led = null; hands.stop(); }
   function stand(id) { here = !!plan.state(id); dark = false; if (here) trail.put(id, []); }
 
   /** The machine as it is after this word, whatever it was doing until now. secs: so long its lantern is on the way, 0: all of it is there at once. back: a letter less. */
   function follow(word, secs = 0, back = false) {
-    const way = fed?.way ?? [], mine = ++turn, first = !alone;
-    fed = after(hands.machine, word); wake(); if (hands.reading) hands.stop();
-    const moves = fed.way.join() !== way.join(), a = moves && fed.way.length > way.length ? hands.arrow(fed.way.at(-1)) : null;
+    const was = fed ?? after(hands.machine, ''), mine = ++turn, first = !alone;
+    fed = after(hands.machine, word); halt(); wake(); pile.blink(false);
+    /* What somebody else has done meanwhile does not count: from the word before it goes on, with one arrow and one thing on the pile. */
+    if (!here || trail.from !== machine.start || trail.way.join() !== was.way.join()) trail.put(machine.start, was.way);
+    if (secs && !holds(was.stack)) lay(was.stack);
+    here = true; if (!fed.stuck) dark = false;
     alone = { word, i: [...word].length - [...fed.left].length, over: false, yes: false, stack: fed.stack };
-    pile.blink(false); if (secs) heap(fed.stack, back); else pile.set(fed.stack.slice(0, most));
-    /* The lantern may be elsewhere: somebody has put it there, or let it run. */
-    if (!here || trail.from !== machine.start || trail.way.join() !== way.join()) trail.put(machine.start, way);
-    here = true;
+    const moves = fed.way.join() !== was.way.join(), a = moves && !back ? hands.arrow(fed.way.at(-1)) : null, moved = secs ? heap(fed.stack, back) : [];
     const there = () => {
       if (mine !== turn) return;
       if (secs && moves) noise('disc', where({ state: fed.at }));
       if (secs && fed.stuck && !dark) { look.lantern.no = 1; noise('stuck', where({ state: fed.at })); }
       dark = fed.stuck; look.post.light = fed.yes ? 'yes' : 'no'; alone.over = fed.yes || dark; alone.yes = fed.yes; fresh(); pay();
     };
-    if (!secs) { trail.put(machine.start, fed.way); still = true; there(); } else { if (back) noise('back'); else if (a) noise(a.read || 'roll', where({ plate: a.i })); trail.go(fed.way, secs, there); }
-    fresh(); if (first) tell('panel');
-    return answer(fed);
+    if (secs) { if (back) noise('back'); else if (a) noise(a.read || 'roll', where({ plate: a.i })); trail.go(fed.way, secs, there); }
+    else { lay(fed.stack); trail.put(machine.start, fed.way); still = true; there(); }
+    fresh(); const now = answer(fed); tells(moved); if (first) tell('panel');
+    return now;
   }
   const feeds = (word, back) => new Promise(ok => { owed.push(ok); follow(word, FEED, back); });
 
   /** The way that accepts, or else the one that gets furthest: the lantern takes no wrong turn that the machine does not have to take. */
   async function run(w, { from = machine.start, each, fast } = {}) {
-    quit(); hands.stop();
+    quit(); halt();
     const mine = turn, so = after(hands.machine, w, from), said = { ...answer(so), path: so.path }, list = [], quick = () => !!fast?.();
     stand(from); alone = { word: w, i: 0, over: false, yes: so.yes, stack: list }; pile.set([]); pile.blink(false); look.post.light = null; fresh(); tell('panel');
     if (!quick()) await rest(.45);
     for (const [k, i] of so.way.entries()) {
       if (mine !== turn) return said;
       const a = hands.arrow(i), way = so.way.slice(0, k + 1);
-      if (a.out) list.pop(); if (a.in) list.push(a.in); heap(list); fresh();
+      if (a.out) list.pop(); if (a.in) list.push(a.in); tells(heap(list)); fresh();
       if (quick()) trail.put(from, way);
       else { noise(a.read || 'roll', where({ plate: i })); await new Promise(ok => trail.go(way, Math.min(1.5, trail.long(i) / SPEED / plan.s), ok)); if (mine !== turn) return said; noise('disc', where({ state: a.to })); }
       if (a.read) alone.i++; fresh();
@@ -238,10 +254,10 @@ export function createStacker(game, machine, { y = 0, pile: place = null, post, 
     }
     for (const [i, f] of faces) {
       const p = f.p, on = pressed?.i === i;
-      p.on = shown.rails && shown.discs && shown.plates; p.side = p.on ? 'word' : 'none'; p.down = on && !!R?.pressed; p.dim = (soft(i) || focus && p.from !== focus) && !on ? 1 : 0;
+      p.on = shown.rails && shown.discs && shown.plates; p.side = p.on ? 'word' : 'none'; p.down = on && !!R?.pressed; p.dim = (soft(i) || focus && p.from !== focus) && !on && talk?.i !== i ? 1 : 0;
       p.glow = is(blamed, i) ? '#ff8a70' : on || is(hint, i) && blink > .5 || writing === i ? '#fff0a0' : null; paint(i);
     }
-    look.post.on = shown.post; key3?.show(shown.rails && shown.plates && shown.discs);
+    look.post.on = shown.post; key3?.(shown.rails && shown.plates && shown.discs);
   }
   /* A lantern that has gone out: no light on the ground round it, and its glass is dull. */
   const metal = [], pool = group.children.find(o => o.material?.uniforms?.much); look.lantern.g.traverse(o => { if (o.material?.vertexColors) metal.push(o.material); });
@@ -259,12 +275,11 @@ export function createStacker(game, machine, { y = 0, pile: place = null, post, 
     trail.tick(dt);
     const l = look.lantern; l.on = here; l.moving = here && trail.on !== null; if (here) { l.x = trail.x; l.z = trail.y; }
     if (hands.pen) { const p = where({ plate: hands.pen.i }); if (Math.hypot(p.x - who.x, p.z - who.z) > 3.5) hands.write(null); }
-    bed(); dress(time);
-    const c = plan.world(plan.box.x, plan.box.y);
-    look.update(dt, time, Math.max(0, Math.hypot(who.x - c.x, who.z - c.z) - Math.max(plan.box.w, plan.box.h) / 2));
+    const c = plan.world(plan.box.x, plan.box.y), far = Math.max(0, Math.hypot(who.x - c.x, who.z - c.z) - Math.max(plan.box.w, plan.box.h) / 2);
+    look.awake = far < 2.5 || here; bed(); dress(time); view.watch(dt, who, far); look.update(dt, time, far);
     shine(dt); if (still) { still = false; look.now(); }
     for (const f of faces.values()) { const box = f.p.g.children[0], P = plan.size.plate; box.scale.set(size.w / P, 1, size.h / P); }
-    if (!place?.push) pile.update(dt, time);
+    if (!theirs) pile.update(dt, time);
   }
 
   /* ---------- The panel ---------- */
@@ -283,9 +298,9 @@ export function createStacker(game, machine, { y = 0, pile: place = null, post, 
     return row(wordNow, stackNow, ...more);
   }
 
-  const solids = [...states.map(q => { const w = plan.world(q.x, q.y); return circle(w.x, w.z, r, y, y + RISE, { cam: false, tag: 'disc' }); }), ...steps.map(o => o.solid), ...place?.push ? [] : pile.solids];
+  const solids = [...states.map(q => { const w = plan.world(q.x, q.y); return circle(w.x, w.z, r, y, y + RISE, { cam: false, tag: 'disc' }); }), ...steps.map(o => o.solid), ...theirs ? [] : pile.solids];
   if (plan.post) { const w = plan.world(plan.post.x, plan.post.y); solids.push(circle(w.x, w.z, .22, y, y + plan.post.tall, { cam: false, tag: 'post' })); }
-  const root = new THREE.Group(); root.name = `stacker ${machine.id ?? ''}`; root.add(group); if (pile.group && !place?.push) root.add(pile.group);
+  const root = new THREE.Group(); root.name = `stacker ${machine.id ?? ''}`; root.add(group); if (!theirs && pile.group) root.add(pile.group);
   const me = {
     group: root, solids, spots, plan, pile, update, where, inside: plan.inside, drawing: plan.drawing,
     show(o, { now = false } = {}) { Object.assign(shown, o); still ||= now; return me; }, plates(what) { shown.plates = what !== 'none'; return me; },
@@ -295,18 +310,18 @@ export function createStacker(game, machine, { y = 0, pile: place = null, post, 
     name(id, words) { const d = look.discs.get(id); if (d && d.words !== words) { d.words = words; d.paint(); } return me; },
     sand(k) { look.sand(k); return me; }, light(what) { look.post.light = what ?? null; return me; }, get says() { return look.post.light; }, sign(text) { look.post.sign(text ?? null); return me; }, hang(w) { look.post.hang(w); return me; },
     /* walked */
-    walk(w, o) { quit(); fed = alone = null; stand(null); look.post.light = null; hands.walk(w, o); return me; }, end: () => hands.end(), rest() { quit(); fed = alone = null; stand(null); look.post.light = null; hands.rest(); return me; },
+    walk(w, o) { quit(); halt(); fed = alone = null; stand(null); look.post.light = null; hands.walk(w, o); return me; }, end: () => hands.end(), rest() { quit(); halt(); fed = alone = null; stand(null); look.post.light = null; hands.rest(); return me; },
     may(o) { hands.may(o); return me; }, get reading() { return hands.reading; }, get over() { return hands.over; },
     /* fed */
-    feed: letter => feeds((fed?.word ?? '') + letter, false), unfeed: () => fed?.word ? feeds([...fed.word].slice(0, -1).join(''), true) : Promise.resolve(fed && answer(fed)), put: word => follow(word), get fed() { return fed && answer(fed); },
+    feed: letter => feeds((fed?.word ?? '') + letter, false), put: word => follow(word ?? ''), get fed() { return fed && answer(fed); },
+    unfeed: () => fed?.word ? feeds([...fed.word].slice(0, -1).join(''), true) : owed.length ? new Promise(ok => owed.push(ok)) : Promise.resolve(fed && answer(fed)),
     /* alone */
     run, lamp(id) { quit(); stand(id); return me; }, get lit() { return here ? trail.at : null; }, get burns() { return here && !dark; }, hurry() { trail.hurry(); wake(); pile.hurry(); still = true; return me; },
     /* written */
     write: i => hands.write(i === null ? null : hands.find(i)), choose: t => hands.choose(t), clear() { blamed = null; hands.clear(); return me; }, text: hands.text, load(t) { blamed = null; hands.load(t); return me; },
     get machine() { return hands.machine; }, get arrows() { return hands.arrows; }, get missing() { return hands.arrows.filter(a => [a.read, a.out, a.in].some(v => v === null || v === undefined)).map(a => a.i); },
     panel,
-    /* The pile is in the picture too: the stack is half of what there is to see. */
-    frame: (() => { const at = pile.where ? plan.page(pile.where.x, pile.where.z).x : plan.box.x, x0 = Math.min(plan.box.x - plan.box.w / 2, at - .7), x1 = Math.max(plan.box.x + plan.box.w / 2, at + .7), tall = plan.box.h > 10, c = plan.world((x0 + x1) / 2, plan.box.y + 1.2 * plan.s); return { yaw: plan.face, pitch: plan.s > .7 ? .98 : .9, reach: plan.s > .7 ? tall ? 12.8 : 11.5 : 7, across: Math.max(6.5, Math.min(22, x1 - x0 + 3)), about: { x: c.x, z: c.z, k: .6 } }; })()
+    get frame() { return view.frame; }
   };
   return me;
 }

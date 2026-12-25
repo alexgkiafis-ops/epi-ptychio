@@ -19,7 +19,8 @@
 import { accepts, run } from '../../../theory/pushdown.js';
 import { along } from '../../../ui/drawing.js';
 
-const EDGE = .3, NEAR = 1.1, TIGHT = 17, WIDE = 45, PAUSE = .7;   /* as in hands.js */
+const EDGE = .3, NEAR = 1.1, TIGHT = 17, WIDE = 45, PAUSE = .7;   /* as in hands.js. WIDE: also where it is the only one that is open */
+const SOME = 26;   /* degrees: whoever goes straight from one disc to the next passes 20 beside where the arrow begins, and he means it */
 const NONE = { write: false, shut: [] };
 export const CELLS = ['read', 'out', 'in'];
 export const key = i => `k${i}`;
@@ -98,9 +99,9 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
   const left = () => R.free ? '' : R.letters.slice(R.i).join(''), word = () => R.letters.join(''), yes = () => finals.has(R.at) && !R.stack.length && !left();
   function stop() { R = wrong = busy = null; leaving = false; }
   function walk(given, { from = machine.start, stack = [], begun = '', once = false } = {}) {
-    const free = given === null || given === undefined, so = free && begun ? after(theory(), begun, from) : null;
+    const free = given === null || given === undefined, so = free && begun ? after(theory(), begun, from) : null, letters = [...free ? begun.slice(0, begun.length - (so?.left.length ?? 0)) : given];
     stop(); pen = null;
-    R = { free, once, letters: [...free ? begun : given], i: free ? [...begun].length : 0, at: so?.at ?? from, stack: [...so?.stack ?? stack], ready: false, pressed: null, over: false, ends: false, near: Infinity };
+    R = { free, once, letters, i: free ? letters.length : 0, at: so?.at ?? from, stack: [...so?.stack ?? stack], ready: false, pressed: null, over: false, ends: false, near: Infinity };
     tell('laid', [...R.stack]);
   }
   function finish() {
@@ -151,10 +152,11 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
   function rail(x, z, was, dt) {
     if (over) leaving = false; else if (was === R.at) leaving = true;
     const list = arrows(moves).map(a => [a.from, key(a.i), a.to]), of = w => w.letters.map(l => arrow(+l.slice(1))), one = w => { const t = of(w).filter(takes); return t.length === 1 ? t[0] : null; }, why = w => refuse(of(w).find(fits) ?? of(w)[0]);
-    const foot = leaving ? plan.foot(R.at, x, z, list) : [], first = foot[0], mine = foot.find(one), sure = !R.free && open().length === 1;
+    const foot = leaving ? plan.foot(R.at, x, z, list) : [], first = foot[0], mine = foot.find(one), sure = open().length === 1;
     if (leaving && !first) { const q = plan.state(R.at), p = plan.page(x, z); if (Math.hypot(p.x - q.x, p.y - q.y) > plan.r * 1.2) leaving = false; }   /* gone past every beginning */
-    if (mine && mine.off < (sure ? WIDE : TIGHT) && (mine === first || sure && first.off >= TIGHT / 2)) { take(one(mine), 'foot'); return true; }
-    if (first?.off < TIGHT && !of(first).some(takes) && why(first)) return true;
+    const apt = !!first && of(first).some(fits);   /* the word would allow it, only the stack or the place does not */
+    if (mine && mine.off < (sure ? WIDE : SOME) && (mine === first || sure && first.off >= (apt ? SOME : TIGHT / 2))) { take(one(mine), 'foot'); return true; }
+    if (first?.off < (apt ? SOME : TIGHT) && !of(first).some(takes) && why(first)) return true;
     const side = over ? null : plan.on(x, z, list).find(w => w.off < 0);
     if (!side) return false;
     if (one(side)) take(one(side), 'foot'); else if (!of(side).some(takes) && stays(`rail ${side.from}>${side.to}`, dt)) why(side);
@@ -216,7 +218,7 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
   const theory = () => ({ alphabet: [...machine.alphabet], stack: [...machine.stack], states: [...ids], start: machine.start, finals: [...finals], moves: moves.map(m => [...m]) });
 
   return {
-    arrow, find, open, cells, own: i => own.has(i), signs, feel, trod, arrive, lost, walk, end: finish, stop, rest() { stop(); tell('laid', []); }, shut: i => shut(arrow(i)),
+    arrow, find, open, cells, own: i => own.has(i), signs, feel, trod, arrive, lost, walk, end: finish, stop, rest() { stop(); tell('laid', [], true); }, shut: i => shut(arrow(i)),
     write, choose, put, clear, text, load, get pen() { return pen && { ...pen }; }, get over() { return over; }, may(o) { may = { ...NONE, ...o && may, ...o }; may.shut ??= []; }, get allowed() { return may; },
     get arrows() { return arrows(moves); }, get machine() { return theory(); },
     get reading() { return R && { free: R.free, word: word(), i: R.i, letter: due(), left: left(), at: R.at, ready: R.ready, pressed: R.pressed && { ...R.pressed }, led: busy && { ...busy }, over: R.over, yes: R.over && yes(), stack: [...R.stack], open: open() }; }

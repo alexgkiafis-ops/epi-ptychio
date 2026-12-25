@@ -1,0 +1,297 @@
+/* The stack machine that is moved from outside (src/courses/k25/land/stacker.js, stackhands.js, pile.js), the whole of it in Node, against src/theory/pushdown.js and against a second reading of
+   the course's definition. Two uses (docs/script-mountain.md): at the rope of the cable car it is fed letter by letter, and at the station the real pigeon walks it, while the pile is true sacks
+   of somebody else. No picture: what an eye would see is read off the things that would be drawn (seen). How single plates are walked without a lead: test/land-mountain.test.js. */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Object3D, Scene } from 'three';
+import { enter } from './kit/place.js';
+import { accepts } from '../src/theory/pushdown.js';
+const { createStacker } = await import('../src/courses/k25/land/stacker.js'), { createPile } = await import('../src/courses/k25/land/pile.js'), { after } = await import('../src/courses/k25/land/stackhands.js');
+
+/* ---------- The machines ---------- */
+const q = (...x) => x.map((x, i) => ({ id: `q_${i}`, x, y: 0, loop: 0 })), AB = ['a', 'b'];
+/** The station: a brings a sack down, b loads the one on top. The rope: b is a weight, a a cabin. Both as docs/script-mountain.md has them. */
+const STATION = { id: 'station', alphabet: AB, stack: ['a'], start: 'q_0', finals: ['q_0', 'q_1'], states: q(0, 6.5), moves: [['q_0', 'a', '', 'q_0', 'a'], ['q_0', 'b', 'a', 'q_1', ''], ['q_1', 'b', 'a', 'q_1', '']] };
+const ROPE = { id: 'rope', alphabet: AB, stack: ['b'], start: 'q_0', finals: ['q_0', 'q_1'], states: q(0, 6.5), moves: [['q_0', 'b', '', 'q_0', 'b'], ['q_0', 'a', 'b', 'q_1', ''], ['q_1', 'a', 'b', 'q_1', '']] };
+/** Two that have a choice: the same word backwards (S → aSa | bSb | ε), and j = i + k with arrows of ε. */
+const MIRROR = { id: 'mirror', alphabet: AB, stack: AB, start: 'q_0', finals: ['q_1'], states: q(0, 6.5), moves: [['q_0', 'a', '', 'q_0', 'a'], ['q_0', 'b', '', 'q_0', 'b'], ['q_0', '', '', 'q_1', ''], ['q_1', 'a', 'a', 'q_1', ''], ['q_1', 'b', 'b', 'q_1', '']] };
+const SUM = { id: 'sum', alphabet: ['a', 'b', 'c'], stack: AB, start: 'q_0', finals: ['q_3'], states: q(0, 6.5, 13, 19.5), moves: [['q_0', 'a', '', 'q_0', 'a'], ['q_0', '', '', 'q_1', ''], ['q_1', 'b', 'a', 'q_1', ''], ['q_1', '', '', 'q_2', ''], ['q_2', 'b', '', 'q_2', 'b'], ['q_2', '', '', 'q_3', ''], ['q_3', 'c', 'b', 'q_3', '']] };
+const lean = m => ({ ...m, states: m.states.map(s => s.id) });
+
+/** The same chance in every run (mulberry32). */
+const dice = seed => { const next = () => { let t = seed += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; return { next, chance: p => next() < p, one: list => list[Math.floor(next() * list.length)] }; };
+const all = (letters, n) => { const out = ['']; for (let i = 0; out.at(-1).length < n || out.length < letters.length ** n; i++) { if (out[i].length === n) break; for (const l of letters) out.push(out[i] + l); } return out; };
+
+/** The definition once more, by hand: every state and stack in which the machine can be after so many letters. → how many letters can be read, where it can be then, and is the word in L(M) */
+function eye(M, word) {
+  let now = new Map([[`${M.start}|`, [M.start, '']]]), read = 0;
+  const close = m => { for (const [, [p, st]] of m) for (const [from, u, off, to, on] of M.moves) if (from === p && u === '' && st.endsWith(off)) { const s = st.slice(0, st.length - off.length) + on, k = `${to}|${s}`; if (s.length <= word.length + 2 && !m.has(k)) m.set(k, [to, s]); } return m; };
+  close(now);
+  for (const l of word) {
+    const next = new Map(); for (const [, [p, st]] of now) for (const [from, u, off, to, on] of M.moves) if (from === p && u === l && st.endsWith(off)) { const s = st.slice(0, st.length - off.length) + on; next.set(`${to}|${s}`, [to, s]); }
+    if (!next.size) return { read, at: now, yes: false };
+    now = close(next); read++;
+  }
+  return { read, at: now, yes: M.finals.some(f => now.has(`${f}|`)) };
+}
+
+/* ---------- Somebody who stands beside it ---------- */
+const writing = o => { const mesh = new Object3D(), w = { mesh, show(yes = true) { mesh.visible = !!yes; return w; }, tint(t) { mesh.userData.tint = t; return w; }, draw() { return w; }, remove() { mesh.removeFromParent(); } }; o?.on?.add(mesh); return w; };
+const LISTEN = ['ready', 'press', 'back', 'step', 'end', 'shut', 'wrong', 'stuck', 'push', 'pop', 'panel'];
+/** A machine at which nobody walks. go(secs): time goes by, sixty frames a second. */
+function beside(machine, o = {}) {
+  const log = [], on = Object.fromEntries(LISTEN.map(k => [k, (...e) => { log.push([k, ...e]); o.hears?.[k]?.(...e); }])), who = { x: 0, y: 0, z: 9 }, f = { log, who, time: 0, frames: 0 };
+  f.m = createStacker({ writing, sound() {}, view: null }, machine, { pile: { x: 11, z: 0, most: 14 }, ...o, on });
+  f.go = (secs, each) => { for (let t = secs; t > 1e-9; t -= 1 / 60) { f.m.update(1 / 60, f.time += 1 / 60, who); f.frames++; each?.(); } return f; };
+  f.told = (...names) => log.filter(e => names.includes(e[0]));
+  return f;
+}
+/** Is it all as the theory says it is after this word? The answer, the lantern, the lamp on the post, the pile. */
+function right(f, M, word, a, most = Infinity) {
+  const { m } = f, t = eye(M, word), k = `${t.read < word.length ? 'stuck at ' : ''}${word || 'ε'}`;
+  assert.equal(a.word, word); assert.equal(a.yes, accepts(lean(M), word), k); assert.equal(a.yes, t.yes, k); assert.equal(a.stuck, t.read < word.length, k); assert.equal(a.left, word.slice(t.read), k);
+  assert.ok(t.at.has(`${a.at}|${a.stack.join('')}`), k); assert.equal(a.final, M.finals.includes(a.at)); assert.equal(a.empty, !a.stack.length);
+  assert.deepEqual(m.fed, a); assert.equal(m.burns, !a.stuck, k); assert.equal(m.lit, a.at, k); assert.equal(m.says, a.yes ? 'yes' : 'no', k); assert.deepEqual(m.pile.items, a.stack.slice(0, most), k);
+}
+/** Everything of it that would be drawn, as text: what is there, where, how large, in which colours. */
+function seen(m) {
+  const out = [], n = v => Math.round(v * 1e3) / 1e3, lamp = m.where({ lantern: true });
+  const value = v => typeof v === 'number' ? n(v) : v?.isColor ? v.getHexString() : v?.isTexture ? [...v.image?.data?.slice?.(0, 4096) ?? []].map(n).join(' ') : v?.toArray ? v.toArray().map(n).join(' ') : Array.isArray(v) ? v.map(value).join(' ') : '';
+  (function look(o, path) {
+    if (!o.visible) return void out.push(`${path} is hidden`);
+    const { position: p, rotation: r, scale: s, material, userData, geometry } = o, turns = lamp && Math.hypot(p.x - lamp.x, p.z - lamp.z) < .01;   /* which way round the lantern stands after it has rolled is all the same */
+    out.push([path, ...p.toArray().map(n), n(r.x), turns ? '' : n(r.y), n(r.z), ...s.toArray().map(n), userData.tint ?? '', material?.color?.getHexString?.() ?? '', ...Object.entries(material?.uniforms ?? {}).map(([k, u]) => `${k}: ${value(k === 'G' ? u.value.map(g => g.w ? g : 0) : u.value)}`), ...o.isInstancedMesh ? [o.count, [...o.instanceMatrix.array.slice(0, 16 * o.count)].map(n).join(' '), ...['cell', 'coat'].map(k => [...geometry.attributes[k]?.array.slice(0, 4 * o.count) ?? []].map(n).join(' '))] : []].join(' '));
+    o.children.forEach((c, i) => look(c, `${path}/${i}`));
+  })(m.group, '');
+  return out;
+}
+const still = f => { f.time = 1000; f.go(3); return seen(f.m); };
+const same = (now, then, text) => { assert.equal(now.length, then.length, text); now.forEach((l, i) => assert.equal(l, then[i], text)); };
+
+/* ---------- The theory ---------- */
+test('the machine after a word: as the definition says, for every word, and for machines nobody would draw', () => {
+  for (const [M, n] of [[STATION, 9], [ROPE, 9], [MIRROR, 7], [SUM, 6]]) for (const w of all(M.alphabet, n)) {
+    const a = after(lean(M), w), t = eye(M, w);
+    assert.deepEqual([a.yes, a.stuck, a.left], [t.yes, t.read < w.length, w.slice(t.read)], `${M.id} ${w}`); assert.ok(t.at.has(`${a.at}|${a.stack.join('')}`), `${M.id} ${w}`);
+    /* and the way it tells leads there */
+    let p = M.start, st = '', left = w; for (const i of a.way) { const [from, u, off, to, on] = M.moves[i]; assert.ok(from === p && left.startsWith(u) && st.endsWith(off), `${M.id} ${w} ${a.way}`); p = to; left = left.slice(u.length); st = st.slice(0, st.length - off.length) + on; }
+    assert.deepEqual([p, st, left], [a.at, a.stack.join(''), a.left]);
+  }
+  const d = dice(11), S = ['s', 'p', 'q'];
+  for (let i = 0; i < 150; i++) {
+    const M = { alphabet: AB, stack: AB, states: S, start: 's', finals: S.filter(() => d.chance(.5)), moves: Array.from({ length: 5 }, () => [d.one(S), d.one(['a', 'b', 'a', 'b', '']), d.one(['', '', 'a', 'b']), d.one(S), d.one(['', 'a', 'b'])]).filter(m => m[1] || !m[4]) };
+    for (const w of all(AB, 5)) { const a = after(M, w), t = eye(M, w); assert.deepEqual([a.yes, a.left], [t.yes, w.slice(t.read)], JSON.stringify([M.moves, M.finals, w])); assert.ok(t.at.has(`${a.at}|${a.stack.join('')}`)); }
+  }
+});
+
+/* ---------- Fed: the rope of the cable car ---------- */
+test('the rows of the script: what balances, what is too much, and what comes in the wrong order', async () => {
+  const f = beside(ROPE), { m } = f, hang = async l => { const p = l ? m.feed(l) : m.unfeed(); f.go(.5); return p; };
+  right(f, ROPE, '', m.put('')); assert.equal(m.says, 'yes', 'an empty rope balances'); assert.equal(m.lit, 'q_0');
+  for (const l of 'bbb') assert.equal((await hang(l)).yes, false); assert.deepEqual(m.pile.items, ['b', 'b', 'b']);
+  for (const l of 'aa') await hang(l); assert.deepEqual([m.fed.word, m.says, m.lit, m.burns], ['bbbaa', 'no', 'q_1', true]);
+  assert.deepEqual(await hang('a'), { word: 'bbbaaa', left: '', at: 'q_1', stack: [], final: true, empty: true, yes: true, stuck: false }); assert.equal(m.says, 'yes');
+  /* One cabin too many: no weight is left for it. It goes out and stays dark, whatever else he hangs, until this one hangs there no more. */
+  assert.deepEqual([(await hang('a')).left, m.burns, m.lit, m.says], ['a', false, 'q_1', 'no']);
+  for (const l of 'ba') { assert.equal((await hang(l)).stuck, true); assert.equal(m.burns, false); } assert.equal(m.fed.left, 'aba');
+  for (const dark of [true, true, false]) { assert.equal((await hang()).stuck, dark); assert.equal(m.burns, !dark); } right(f, ROPE, 'bbbaaa', m.fed);
+  for (const [w, left, at] of [['aab', 'aab', 'q_0'], ['bab', 'b', 'q_1'], ['bbab', 'b', 'q_1'], ['bbaaa', 'a', 'q_1'], ['aaa', 'aaa', 'q_0']]) { const a = m.put(w); assert.deepEqual([a.left, a.at, m.burns, m.says], [left, at, false, 'no'], w); right(f, ROPE, w, a); }
+});
+
+test('thousands of letters, come and gone in any order and at any speed: the lamp says what the theory says', async () => {
+  for (const [M, turns] of [[ROPE, 1500], [STATION, 700], [MIRROR, 700], [SUM, 400]]) {
+    const f = beside(M), { m } = f, d = dice(M.id.length); let word = '', open = [], last = null, was = null, ways = 0;
+    /* It never jumps: from picture to picture it goes no further than all the arrows between where it was and where it has to go allow, in .45 s. */
+    const long = Math.max(...M.moves.map(([p, , , to]) => m.plan.path(p, to).reduce((n, b, i, l) => i ? n + Math.hypot(b[0] - l[i - 1][0], b[1] - l[i - 1][1]) : 0, 0)));
+    const goes = () => { const p = m.where({ lantern: true }), k = Math.hypot(p.x - was.x, p.z - was.z); assert.ok(k < 1e-6 + ways * long / .45 / 60 * 1.01, `${M.id} ${word}: it jumped ${k.toFixed(2)} m`); was = p; };
+    m.put(''); was = m.where({ lantern: true });
+    for (let i = 0; i < turns; i++) {
+      const back = word && d.chance(word.length > 9 ? .8 : .42), l = back ? '' : d.one(M === ROPE ? word.includes('a') ? 'aaab' : 'bbba' : M === STATION ? word.includes('b') ? 'bbba' : 'aaab' : M.alphabet);
+      const before = after(lean(M), word).way; word = back ? word.slice(0, -1) : word + l; const way = after(lean(M), word).way; let one = 0; while (one < way.length && way[one] === before[one]) one++; ways += way.length + before.length - 2 * one; const at = f.time, p = (back ? m.unfeed() : m.feed(l)).then(a => { last = a; return f.time - at; }); open.push(p);
+      assert.deepEqual([m.fed.word, m.pile.items], [word, after(lean(M), word).stack], 'word and pile are there at once, only the lantern is on its way');
+      f.go(d.one([0, 0, .05, .2, .4, .5]), goes); if (!d.chance(.45)) continue;
+      last = null; const then = f.time; f.go(.47, goes); const took = await Promise.all(open); open = []; ways = 0;
+      assert.ok(last && m.lit, `${word}: an answer in less than half a second`); assert.ok(took.at(-1) < .5 + then - at); right(f, M, word, last);
+      if (d.chance(.08)) { word = Array.from({ length: Math.floor(d.next() * 7) }, () => d.one(M.alphabet)).join(''); right(f, M, word, m.put(word)); was = m.where({ lantern: true }); }
+    }
+  }
+});
+
+test('several at once get one answer, and it is that of the last', async () => {
+  const f = beside(ROPE), { m } = f, got = [], ask = p => p.then(a => got.push(a.word));
+  ask(m.feed('b')); f.go(.2); ask(m.feed('b')); f.go(.2); ask(m.feed('a')); ask(m.unfeed()); f.go(.3); await null; assert.deepEqual(got, []); f.go(.2); await null; assert.deepEqual(got, ['bb', 'bb', 'bb', 'bb']);
+  /* Nothing hangs there: it is asked all the same, and the answer comes when the lantern stands. */
+  got.length = 0; ask(m.unfeed()); f.go(.5); ask(m.unfeed()); f.go(.1); ask(m.unfeed()); await null; assert.deepEqual(got, ['b']); f.go(.5); await null; assert.deepEqual(got, ['b', '', '']); assert.equal((await m.unfeed()).word, '');
+  ask(m.feed('b')); f.go(.1); right(f, ROPE, 'ba', m.put('ba')); await null; assert.equal(got.at(-1), 'ba', 'whoever still waits hears what is true now');
+  ask(m.feed('a')); f.go(.1); m.hurry(); await null; assert.equal(got.at(-1), 'baa'); assert.equal(m.lit, 'q_1');
+  ask(m.unfeed()); f.go(.1); m.rest(); await null; assert.equal(got.at(-1), 'ba', 'and nobody waits for ever'); assert.deepEqual([m.fed, m.lit, m.pile.items, await m.unfeed()], [null, null, [], null]);
+});
+
+test('unfeed and put bring everything back as it was, whatever came in between, also in the middle of a movement', async () => {
+  const words = { rope: ['', 'b', 'bbb', 'bba', 'bbaa', 'bbaaa', 'aab', 'bbab'], mirror: ['', 'ab', 'abba', 'abab'] }, d = dice(5);
+  for (const M of [ROPE, MIRROR]) for (const w of words[M.id]) {
+    const fresh = beside(M); fresh.m.put(w); const then = still(fresh);
+    for (const last of ['put', 'unfeed', 'feed']) {
+      const f = beside(M), { m } = f;
+      /* What the place, the player and the story may do with it in the meantime. */
+      const other = [() => m.feed(d.one(AB)), () => m.unfeed(), () => m.put('bbaa'), () => m.run('bba'), () => m.run('ab', { fast: () => true }), () => m.lamp('q_1'), () => m.lamp(null), () => m.light('yes'), () => m.hurry(), () => m.walk('bb'), () => m.walk(null, { begun: 'b' }), () => m.rest(), () => m.end(), () => m.pile.blink(true), () => m.pile.push('b'), () => m.pile.pop()];
+      for (let i = 0; i < 12; i++) { d.one(other)(); f.go(d.one([0, .02, .1, .3, .6])); }
+      if (last === 'put') m.put(w); else if (last === 'unfeed') { m.put(w); m.feed('a'); f.go(.1); m.run('b'); f.go(.6); m.feed('b'); f.go(.15); m.unfeed(); f.go(.02); m.pile.set(['b']); m.lamp('q_1'); m.unfeed(); } else { m.put(w.slice(0, -2)); for (const l of w.slice(-2)) m.feed(l); }
+      f.go(d.one([0, .2])); same(still(f), then, `${M.id} ${w || 'ε'}, ${last}`); right(f, M, w, m.fed);
+    }
+  }
+});
+
+test('a machine that has a choice goes back for the way that accepts', async () => {
+  const f = beside(MIRROR), { m } = f, hang = async l => { const p = l ? m.feed(l) : m.unfeed(); f.go(.5); return p; };
+  for (const l of 'abb') await hang(l); assert.equal(m.fed.yes, false); const a = await hang('a'); assert.deepEqual([a.yes, a.at, a.stack, m.says], [true, 'q_1', [], 'yes']); await hang('a'); assert.equal(m.fed.yes, false); assert.equal((await hang()).yes, true);
+});
+
+test('what is written beside it is what is true: the word with the letter that no arrow reads, and the stack', async () => {
+  const f = beside(ROPE), { m } = f, d = dice(3); m.put(''); const labels = () => m.panel().children.map(e => e.getAttribute('aria-label')), kept = m.panel().children, now = () => kept.map(e => e.getAttribute('aria-label'));
+  assert.deepEqual(labels(), ['Λέξη: ε, η κενή λέξη', 'Στοίβα: άδεια']); const box = m.panel().children;
+  for (let i = 0, w = ''; i < 120; i++) {
+    const back = w && d.chance(.45), l = d.one('aab'); w = back ? w.slice(0, -1) : w + l; back ? m.unfeed() : m.feed(l); f.go(d.one([0, .1, .5]));
+    const t = after(lean(ROPE), w), n = w.length - t.left.length, say = [`Λέξη: ${w ? `${w}${n === w.length ? '. Διαβάστηκε όλη.' : `. Γράμμα ${n + 1}: ${w[n]}`}` : 'ε, η κενή λέξη'}`, `Στοίβα: ${t.stack.length ? `από πάνω προς τα κάτω ${[...t.stack].reverse().join(' ')}` : 'άδεια'}`];
+    assert.deepEqual(box.map(e => e.getAttribute('aria-label')), say, `the panel that hangs there after ${w}`);
+  }
+  assert.ok(now()); m.rest(); assert.equal(m.panel(), null);
+});
+
+/* ---------- A pile of true things ---------- */
+/** The sacks of the station, as their hand may build them: only the calls that pile.js promises. Whoever reaches for anything else has broken the contract. */
+function sacks({ most = Infinity } = {}) {
+  const lying = [], calls = [], may = ['push', 'pop', 'set', 'items', 'blink', 'shake', 'hint', 'hurry', 'where'];
+  const own = {
+    where: { x: 11, y: 3, z: 0 }, get items() { return [...lying]; }, push(s, o) { calls.push(['push', s, !!o?.back]); if (lying.length >= most) return false; lying.push(s); }, pop(o) { calls.push(['pop', lying.at(-1) ?? null, !!o?.back]); return lying.pop() ?? null; },
+    set(l) { calls.push(['set', l.join('')]); lying.splice(0, Infinity, ...l); }, blink(y) { calls.push(['blink', y]); }, shake() { calls.push(['shake']); }, hint(y) { calls.push(['hint', y]); }, hurry() { calls.push(['hurry']); }
+  };
+  const pile = new Proxy(own, { get(o, k) { assert.ok(may.includes(k), `the machine reached for pile.${String(k)}`); return o[k]; }, set(_, k) { assert.fail(`the machine wrote pile.${String(k)}`); } });
+  return { pile, calls, lying, moved: () => calls.filter(c => c[0] === 'push' || c[0] === 'pop') };
+}
+
+test('true things on the pile: it moves them by its calls alone, one by one, and tells every one of them', async () => {
+  const s = sacks(), f = beside(STATION, { pile: s.pile }), { m } = f, d = dice(21), sum = []; let word = '';
+  assert.equal(m.group.children.length, 1, 'the place draws them'); assert.equal(m.pile, s.pile); assert.deepEqual(m.where({ pile: true }), { x: 11, y: 3, z: 0 }); assert.equal(m.solids.some(o => o.r > .45 && Math.hypot(o.x - 11, o.z) < 1), false, 'and their solid is its own');
+  m.put(''); s.calls.length = 0; f.log.length = 0;
+  for (let i = 0; i < 2500; i++) {
+    const back = word && d.chance(word.length > 8 ? .8 : .44), l = d.one(word.includes('b') ? 'bbba' : 'aaab'); word = back ? word.slice(0, -1) : word + l;
+    const n = s.calls.length, before = [...s.lying], p = back ? m.unfeed() : m.feed(l); assert.deepEqual(s.lying, after(lean(STATION), word).stack);
+    for (const c of s.calls.slice(n)) assert.ok(c[0] === 'blink' || (c[0] === 'push' || c[0] === 'pop') && c[2] === !!back, `${word}: ${c}`); assert.ok(Math.abs(s.lying.length - before.length) <= 1, 'one letter, one sack');
+    f.go(d.one([0, 0, .1, .47])); if (d.chance(.2)) { f.go(.47); right(f, STATION, word, await p); }
+  }
+  assert.deepEqual(f.told('push', 'pop').map(([what, sign, back]) => [what, sign, back]), s.moved(), 'on.push and on.pop tell what happened to the pile, no more and no less');
+  for (const [what, sign] of f.told('push', 'pop')) what === 'push' ? sum.push(sign) : assert.equal(sum.pop(), sign); assert.deepEqual(sum, s.lying);
+});
+
+test('a pile that is full holds what it can, and is right again as soon as there is room', async () => {
+  for (const own of [false, true]) {
+    const s = sacks({ most: 3 }), f = beside(STATION, { pile: own ? { x: 11, z: 0, most: 3 } : s.pile }), { m } = f; m.put('');
+    for (const w of ['a', 'aa', 'aaa', 'aaaa', 'aaaaa']) { const p = m.feed('a'); f.go(.5); right(f, STATION, w, await p, 3); } assert.equal(m.fed.stack.length, 5);
+    for (const [l, n] of [['b', 3], ['b', 3], ['b', 2], ['', 3], ['b', 2], ['b', 1], ['b', 0]]) { l ? m.feed(l) : m.unfeed(); f.go(.5); assert.equal(m.pile.items.length, n); } assert.equal(m.says, 'yes');
+    m.put('aaaa'); assert.equal(m.pile.items.length, 3); m.put('ab'); assert.deepEqual(m.pile.items, []);
+  }
+});
+
+test('the pile that is built here: weights fall in, go out at the top, and end where they belong', () => {
+  const p = createPile({ writing, sound() {} }, { most: 3 }), go = secs => { for (let t = secs, i = 0; t > 0; t -= 1 / 60) p.update(1 / 60, i += 1 / 60); }, heights = () => p.group.children.filter(c => c.isGroup && c.children.length > 4).map(g => +g.position.y.toFixed(2));
+  assert.ok(p.push('a')); go(.05); p.push('b'); assert.deepEqual([p.items, p.top, p.full], [['a', 'b'], 'b', false]); go(1.5); assert.deepEqual(heights(), [.32, .77]);
+  assert.equal(p.pop(), 'b'); p.push('b'); assert.deepEqual(p.items, ['a', 'b'], 'it comes back while it is still in the air'); go(1.5); assert.deepEqual(heights(), [.32, .77]);
+  p.push('a'); assert.equal(p.push('a'), false); assert.equal(p.items.length, 3); p.pop(); p.pop(); p.pop(); assert.equal(p.pop(), null); assert.deepEqual([p.items, p.top], [[], null]); go(2); assert.deepEqual(heights(), [], 'nothing stays in the air');
+  p.set(['b', 'a']); assert.deepEqual([p.items, heights()], [['b', 'a'], [.32, .77]], 'at once'); p.push('b'); p.hurry(); assert.equal(heights().length, 3); assert.ok(Math.max(...heights()) < 1.3);
+});
+
+/* ---------- Walked: the station ---------- */
+/** The yard of the station with the real pigeon in it. */
+async function yard(o = {}) {
+  const s = sacks(), log = []; let m = null; const make = o.machine ?? STATION;
+  const g = await enter({ async createPlace(game) {
+    const scene = new Scene(), old = game.writing; game.writing = e => { const w = old(e); for (const k of ['show', 'tint', 'draw']) w[k] = () => w; return w; };
+    m = createStacker(game, make, { pile: s.pile, legend: true, ...o, on: Object.fromEntries(LISTEN.map(k => [k, (...e) => { log.push([k, ...e]); o.hears?.[k]?.(...e); }])) }); scene.add(m.group);
+    return { scene, spots: m.spots, spawn: { x: 3, z: 7, yaw: Math.PI }, world: { solids: m.solids, surface: () => 'stone' }, update(dt, time, who) { m.update(dt, time, who); } };
+  } }, { name: 'k25/yard' });
+  const f = { g, s, m, log, hero: g.hero, told: (...n) => log.filter(e => n.includes(e[0])), last: k => log.findLast(e => e[0] === k)?.[1],
+    /** Off his disc in this direction, until an arrow has him. off: and until he is somewhere again. */
+    async leave([x, z]) { for (let i = 0; i < 24 && !m.reading.led; i++) await g.push(x, z, .034); assert.ok(m.reading.led, 'an arrow has him'); }, async off(way) { await f.leave(way); await g.until(() => !m.reading?.led, 3); await g.run(.35); }, async on(id, near = .5) { const p = m.where({ state: id }); assert.ok(await g.go(p.x, p.z + .25, { near })); await g.run(.2); } };
+  return f;
+}
+const NORTH = [0, -1], EAST = [1, 0];
+
+test('the station as in the script: three down, two loaded, ΟΧΙ, the last one, ΝΑΙ', async () => {
+  const f = await yard(), { m, s, log } = f, stand = () => [m.reading.word, m.reading.at, s.lying.join('')];
+  m.walk(null).may({ shut: [['q_0', 'b']] }); assert.equal(m.reading.ready, false); await f.on('q_0'); assert.deepEqual(f.told('ready'), [['ready', 'q_0']]);
+  /* The arrow b is shut: it stays up, nothing is read, he is back on his disc, and it says so every time he tries. */
+  for (const n of [1, 2]) { await f.off(EAST); assert.equal(f.told('shut').length, n); assert.deepEqual(f.last('shut').arrow, { i: 1, from: 'q_0', to: 'q_1', read: 'b', out: 'a', in: '' }); assert.deepEqual(stand(), ['', 'q_0', '']); assert.ok(Math.hypot(f.hero.x, f.hero.z) < 1.7, 'back on his disc'); }
+  assert.equal(f.told('press', 'wrong', 'back').length, 0); assert.deepEqual(m.reading.open.map(a => a.i), [0]);
+  for (const w of ['a', 'aa', 'aaa']) { await f.off(NORTH); assert.deepEqual(stand(), [w, 'q_0', w]); } assert.deepEqual(log.slice(-3).map(e => e[0]), ['push', 'press', 'step']);
+  /* From now on only b. */
+  m.may({ shut: [['q_0', 'a']] }); f.log.length = 0; await f.off(NORTH); assert.equal(f.last('shut').arrow.i, 0); assert.equal(s.lying.length, 3);
+  await f.off(EAST); assert.deepEqual(stand(), ['aaab', 'q_1', 'aa']); await f.off(NORTH); assert.deepEqual(stand(), ['aaabb', 'q_1', 'a']); assert.deepEqual(s.moved().slice(-2), [['pop', 'a', false], ['pop', 'a', false]]);
+  assert.deepEqual(m.end(), { word: 'aaabb', left: '', at: 'q_1', stack: ['a'], final: true, empty: false, yes: false }); assert.equal(m.says, 'no'); assert.deepEqual(s.calls.at(-1), ['blink', true], 'what is left lies there and blinks'); assert.equal(m.end(), null, 'pressed twice, it is over once');
+  await f.off(NORTH); assert.deepEqual(stand(), ['aaabbb', 'q_1', '']); assert.equal(m.says, null, 'he went on, so nothing is said yet'); assert.equal(m.end().yes, true); assert.equal(m.says, 'yes');
+  /* One more: the pile has none. And the arrow a does not begin here. */
+  f.log.length = 0; await f.off(NORTH); assert.deepEqual([f.last('wrong').kind, f.last('wrong').top, f.last('wrong').arrow.i, m.reading.word], ['stack', null, 2, 'aaabbb']); assert.ok(s.calls.some(c => c[0] === 'shake'));
+  const a = m.where({ arrow: 0 }); f.log.length = 0; await f.g.go(a.x, a.z, { near: .3 }); await f.g.run(1); assert.equal(f.told('wrong').findLast(e => e[1].arrow)?.[1].kind, 'away'); assert.equal(m.reading.word, 'aaabbb');
+  m.rest(); assert.equal(m.reading, null);
+});
+
+test('whoever goes straight from one circle to the other is taken along the arrow that is open', async () => {
+  const f = await yard(), { m } = f; m.walk(null, { begun: 'aa' }).may({ shut: [['q_0', 'a']] }); assert.deepEqual([m.reading.word, m.reading.stack], ['aa', ['a', 'a']]);
+  for (const z of [-.5, 0, .5]) { await f.g.stand(0, z); await f.g.run(.2); await f.off(EAST); assert.deepEqual([m.reading.at, m.reading.word], ['q_1', 'aab'], `from ${z}`); m.walk(null, { begun: 'aa' }); }
+});
+
+test('back in the middle of it: as far as he had come, and the sacks lie as they lay', async () => {
+  const f = await yard(), { m, s } = f; for (const [begun, at, lies] of [['', 'q_0', ''], ['aa', 'q_0', 'aa'], ['aaa', 'q_0', 'aaa'], ['aaabb', 'q_1', 'a'], ['aab', 'q_1', 'a']]) { m.walk(null, { begun }); assert.deepEqual([m.reading.at, m.reading.word, s.lying.join('')], [at, begun, lies]); }
+  m.walk(null, { begun: 'aaa' }); s.calls.length = 0; m.rest(); assert.equal(s.lying.length, 3, 'he goes away, and true sacks do not go with him'); m.walk(null, { begun: 'aaa' }); assert.ok(!s.calls.some(c => c[0] === 'set'), 'what lies there already is not laid again');
+  m.walk(null, { begun: 'aabbb' }); assert.deepEqual([m.reading.word, m.reading.stack], ['aabb', []], 'as far as it can be read');
+  m.walk(null, { begun: 'aaab' }); await f.on('q_1'); await f.off(NORTH); assert.deepEqual([m.reading.word, s.lying], ['aaabb', ['a']]);
+});
+
+test('«Τέλος λέξης» in the middle of an arrow counts when he is at its end, and a word he was given is over with its last letter', async () => {
+  const f = await yard(), { m, s } = f; m.walk(null); await f.on('q_0'); await f.leave(NORTH); assert.ok(await f.g.until(() => m.reading.pressed, 2)); assert.equal(m.end(), null); assert.equal(f.told('end').length, 0); await f.g.run(1);
+  assert.deepEqual(f.last('end'), { word: 'a', left: '', at: 'q_0', stack: ['a'], final: true, empty: false, yes: false }); assert.deepEqual(f.told('step', 'end').map(e => e[0]), ['step', 'end']);
+  m.walk('aab'); assert.deepEqual(s.lying, []); f.log.length = 0; await f.g.run(.1); await f.off(NORTH); await f.off(NORTH); assert.equal(f.told('end').length, 0); await f.off(EAST); assert.deepEqual([f.last('end').word, f.last('end').yes, f.last('end').stack], ['aab', false, ['a']]);
+});
+
+test('whoever moves the machine last is the only one who does, also while he is on his way along an arrow', async () => {
+  const cut = { rest: m => m.rest(), walk: m => m.walk(null), feed: m => void m.feed('a'), put: m => m.put('aab'), run: m => void m.run('ab') };
+  for (const [what, act] of Object.entries(cut)) for (const later of [false, true]) {
+    const f = await yard(), { m, s } = f; m.walk(null, { begun: 'a' }); await f.on('q_0'); f.log.length = 0; await f.leave(NORTH); if (later) assert.ok(await f.g.until(() => m.reading.pressed, 2), what);
+    const n = f.told('press').length; act(m); await f.g.run(2.6); assert.equal(f.told('press').length, n, `${what}: nobody reads this arrow any more`); assert.equal(f.told('step').length, 0, what); assert.equal(m.reading?.word ?? '', '');
+    if (what === 'feed') assert.deepEqual([m.fed.word, s.lying], ['a', ['a']]); if (what === 'put') assert.deepEqual([m.fed.word, s.lying, m.lit], ['aab', ['a'], 'q_1']); if (what === 'walk') assert.deepEqual(s.lying, []);
+    assert.equal(f.hero.doing === 'fly', false); await f.on('q_1'); m.walk(null, { begun: 'aab' }); await f.g.run(.2); assert.equal(m.reading.ready, true, `${what}: and the next walk begins like any other`);
+  }
+  /* Somebody takes him away before he has arrived: the letter is not read, and the sack goes back to where it came from. */
+  const f = await yard(), { m, s } = f; m.walk(null); await f.on('q_0'); await f.leave(NORTH); assert.ok(await f.g.until(() => m.reading.pressed, 2)); f.g.stand(3, 7); await f.g.run(.5); assert.deepEqual(s.moved(), [['push', 'a', false], ['pop', 'a', true]]); assert.deepEqual(f.told('press', 'step', 'back').map(e => e[0]), ['press', 'back']); assert.deepEqual([m.reading.word, m.reading.at], ['', 'q_0']);
+});
+
+test('whoever is told something may do anything with it there and then', () => {
+  const d = dice(77); let deep = 0, m = null;
+  const acts = [() => m.feed(d.one(AB)), () => m.unfeed(), () => m.put('aab'), () => m.walk('aabb'), () => m.walk(null, { begun: 'aa' }), () => m.rest(), () => m.end(), () => m.may({ shut: d.chance(.5) ? [['q_0', 'b']] : [] }), () => m.run('ab'), () => m.lamp('q_1'), () => m.hurry()];
+  const hears = Object.fromEntries(LISTEN.map(k => [k, () => { if (deep < 3 && d.chance(.5)) { deep++; try { d.one(acts)(); } finally { deep--; } } }])), s = sacks(), f = beside(STATION, { pile: s.pile, hears }); m = f.m;
+  const fresh = beside(STATION, { pile: sacks().pile }); fresh.m.put('aab'); const then = still(fresh), feet = [[0, 0], [0, -2.7], [2.6, .6], [6.5, 0], [6.5, -2.7], [3.2, 2]];
+  for (let i = 0; i < 1500; i++) {
+    if (d.chance(.3)) d.one(acts)(); const [x, z] = d.one(feet); Object.assign(f.who, { x, z, y: .07 }); f.go(d.one([.02, .1, .3]));
+    if (m.reading) assert.deepEqual(s.lying, m.reading.stack, 'one stack, whoever moved it last'); else if (m.fed && m.burns && m.lit) assert.ok(m.fed.word !== null);
+    if (i % 50 === 0) { deep = 9; m.may({ shut: [] }).put('aab'); assert.deepEqual(s.lying, ['a']); Object.assign(f.who, fresh.who, { y: 0 }); same(still(f), then, `after ${i}`); m.rest(); deep = 0; }
+  }
+});
+
+test('a lantern that runs alone: every step on its way, and only its answer when somebody has overtaken it', async () => {
+  const f = beside(STATION), { m } = f, steps = [], wait = async p => { let r = null; p.then(a => { r = a; }); for (let i = 0; i < 900 && !r; i++) { f.go(1 / 30); await null; await null; await null; } return r; };
+  assert.deepEqual(await wait(m.run('aabb', { each: (a, n, st) => { steps.push([a.i, n, st.join('')]); } })), { word: 'aabb', left: '', at: 'q_1', stack: [], final: true, empty: true, yes: true, stuck: false, path: ['q_0', 'q_0', 'q_0', 'q_1', 'q_1'] });
+  assert.deepEqual(steps, [[0, 1, 'a'], [0, 2, 'aa'], [1, 3, 'a'], [2, 4, '']]); assert.deepEqual([m.lit, m.says, m.burns], ['q_1', 'yes', true]);
+  const no = await wait(m.run('abb')); assert.deepEqual([no.yes, no.left, m.burns, m.says], [false, 'b', false, 'no']);
+  const cut = m.run('aabb'); f.go(1); m.put('ab'); assert.equal((await wait(cut)).yes, true); f.go(2); assert.deepEqual([m.fed.word, m.lit, m.pile.items, m.says], ['ab', 'q_1', [], 'yes']);
+  const quick = m.run('aabb', { fast: () => true }); for (let i = 0; i < 40; i++) await null; assert.equal((await quick).yes, true); assert.equal(m.lit, 'q_1', 'whoever skips it finds it done');
+});
+
+/* ---------- Where the plates lie ---------- */
+test('the three cells are as large as the room between two discs allows, and hide neither a disc nor the point of their arrow', () => {
+  for (const [apart, wide] of [[6, 1.6], [6.5, 2.05], [7, 2.1]]) {
+    const { m } = beside({ ...STATION, states: q(0, apart) }), { plan } = m, step = [0, 1, 2].map(i => { const w = m.where({ arrow: i }); return m.solids.find(o => o.tag === 'plate' && Math.hypot((o.x0 + o.x1) / 2 - w.x, (o.z0 + o.z1) / 2 - w.z) < .05); });
+    for (const o of step) assert.ok(o && o.x1 - o.x0 >= wide - 1e-6 && o.z1 - o.z0 > .8, `${apart}: ${JSON.stringify(o)}`);
+    const mid = step[1], way = plan.way('q_0', 'q_1'); assert.ok(mid.x0 > 1.6, 'not on the disc it comes from'); assert.ok(way.pts.at(-1)[0] - mid.x1 > .7, `${apart}: the point still shows`);
+  }
+  const { m } = beside(MIRROR), at = [0, 1].map(i => m.where({ arrow: i })); assert.ok(Math.abs(at[0].z - at[1].z) > .86, 'two on one arrow lie one over the other');
+});
