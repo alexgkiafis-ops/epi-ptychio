@@ -35,7 +35,7 @@ const SLIDE = .08;             /* so much faster or slower than ours his clock m
 const PAUSE = EVERY * 2, LEAP = 4, KEEPS = 40;   /* ms between two messages after which he stood still meanwhile, metres that nobody runs in one step: he was put there, and messages kept while nobody looks */
 const MOST = { sharp: 6, normal: 4, low: 2 }, FAR = 60;   /* so many are drawn, and nobody further away than this: there he is a dot */
 const STOPPED = 1000, LOST = 1500, SILENT = 450;   /* ms: a clock that is so much behind has stood still, because the computer slept. After so long without a word nobody pushes any more: his line is dead. And whoever moves is never silent so long: his line has stopped for a moment, and his legs do not run on the spot */
-const WALKS = 1.2, STANDS = .6, HOP = .5;   /* m/s from which on somebody is seen to walk, whatever his word says of his legs, and below which he stands again. m in one picture that nobody runs: his line has stopped for a moment, and he catches up */
+const WALKS = 1.2, STANDS = .6, HOP = .5, LOW = .7;   /* m/s from which on somebody is seen to walk, whatever his word says of his legs, and below which he stands again. m in one picture that nobody runs: his line has stopped for a moment, and he catches up. m over the ground, as high as one jumps */
 const INSIDE = .6, LENS = .42, PICK = .5;   /* metres between two who stand in each other. Metres from the lens to him, from his feet to his head: nearer it is in him, and sees nothing else. Seconds until it is asked again who is nearest */
 const WIDE = .3, TALL = 1.6, DEEP = .12, HIGH = 2.2;   /* m: how wide and tall he is for whoever bumps into him, how far in him one is no more outside, and how far over him it is another floor */
 const PUSH = 3.4, TOUCHES = .06, STRAIGHT = .5, NEAR = 3;   /* m/s of both while one pushes the other. m between them. How straight one has to go at him (a cosine). m between them, by the word of the other, beyond which he cannot mean it: he is somewhere else by now */
@@ -228,7 +228,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
     /* His own word again, in everything. What is still between fades away, however fast he goes meanwhile. */
     if (!p.gone) { p.gone = true; p.dx = p.x - s.x; p.dy = p.y - s.y; p.dz = p.z - s.z; }
     const d = Math.hypot(p.dx, p.dy, p.dz), k = d > LEAP ? 0 : Math.max(0, 1 - Math.min(QUICK, Math.max(.1, d * HOME)) * dt / (d || 1));
-    p.dx *= k; p.dy *= k; p.dz *= k;
+    p.dx *= k; p.dy *= Math.min(k, Math.max(0, 1 - 10 * dt)); p.dz *= k;
     if (d * k < .005) { v.pred = null; return s; }
     p.x = s.x + p.dx; p.y = s.y + p.dy; p.z = s.z + p.dz;
     return { ...s, x: p.x, y: p.y, z: p.z };
@@ -242,7 +242,8 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       const to = v.off + LATE, slip = dt * 1000 * SLIDE;
       v.lag = v.lag === null || Math.abs(to - v.lag) > STOPPED ? to : v.lag + Math.max(-slip, Math.min(slip, to - v.lag));
       const was = v.s; let s = v.trail.length ? between(v.trail, time - v.lag) : null;
-      if (s && !['idle', 'frozen', 'thaw'].includes(s.act) && !s.doing && time - v.heard > SILENT) s = { ...s, act: 'idle' };
+      /* Not a word of somebody who was on his way: he stands, and if that was in mid air he comes down first. */
+      const still = time - v.heard - SILENT; if (s && still > 0 && !['idle', 'frozen', 'thaw'].includes(s.act) && !s.doing) s = { ...s, act: 'idle', y: s.y - Math.max(0, s.y - v.m.body.ground) * Math.min(1, still / 150) };
       if (s) { if (s.doing === 'hurt' && !v.hurts) v.up = Math.max(v.up, time + SAFE); v.hurts = s.doing === 'hurt'; }   /* whoever it was: his own game lets nobody else do it now */
       if (!steps) v.shoved = false;
       /* His line has stopped for a moment, and now all of it comes at once: he runs there, quickly, and does not hop. */
@@ -258,7 +259,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       if (dt > 0) v.speed += ((gone > LEAP ? 0 : gone / dt) - v.speed) * (1 - Math.exp(-dt * 10));
       /* Whoever goes over the ground walks, and nobody slides along like a statue, whatever the reason (the user, 25/12/2026: «moving without walk animation»). */
       v.walks = v.speed > (v.walks ? STANDS : WALKS);
-      if (v.walks && s.act === 'idle' && !s.doing && v.m.body.grounded) v.s = { ...s, act: 'run' };
+      if (v.walks && s.act === 'idle' && !s.doing && s.y - v.m.body.ground < LOW) v.s = { ...s, act: 'run' };
       v.far = Math.hypot(s.x - me.x, s.z - me.z);
       if (s.reads !== !!was?.reads) v.took = was ? time : -Infinity;   /* when he took his book out. Whoever has it already when one comes sits there */
     }
