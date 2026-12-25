@@ -150,6 +150,8 @@ export function createRoom(game) {
     for (let s = from, i = seed; s < to - .5; i++) { const l = Math.min(to - s, 1.7 + (i * 7 % 5) * .28), h = .7 + (i * 3 % 4) * .11, w = .68 + (i * 5 % 3) * .09, d = at + ((i * 11 % 5) - 2) * .035, r = ew ? [s + .04, s + l - .04, d - w / 2, d + w / 2] : [d - w / 2, d + w / 2, s + .04, s + l - .04]; b.add(block(r[0], r[1], y, y + h, r[2], r[3], { size: 2, skip: 'y' }), mat.block, { tint: i % 3 ? '#ffffff' : '#f6dfd2' }); s += l; }
     const r = ew ? [from, to, at - .45, at + .45] : [at - .45, at + .45, from, to]; solids.push(box(...r, y, y + 1.3, hide)); shade.box(r[0] + .1, r[1] - .1, r[2] + .1, r[3] - .1, y, y + .85);
   };
+  /** A post of cut stone with a cap, where something begins: the bridge, a flight of stairs. */
+  const newel = (x, z, y, tall = 1.45, r = .36) => { b.add(block(x - r, x + r, y, y + tall, z - r, z + r, { size: 2, skip: 'yY' }), mat.block, { line: true }); b.add(block(x - r - .08, x + r + .08, y + tall, y + tall + .18, z - r - .08, z + r + .08, { size: 2 }), mat.cut, { tint: '#f3e6dc' }); solids.push(box(x - r - .04, x + r + .04, z - r - .04, z + r + .04, y, y + tall + .18, hide)); shade.box(x - r, x + r, z - r, z + r, y, y + tall + .1); };
   /** A flight of stairs up to the west: n steps of cut stone from (x1, y0), between z0 and z1, and outside them a wall of stone along each side that rises with it, so that
       nobody steps off. from: the height of the ground it stands on. wall: the x where the side walls end, if that is before the last step. */
   const TREAD = (STAIRS.x1 - STAIRS.x0) / STAIRS.n, THICK = .35;
@@ -197,6 +199,7 @@ export function createRoom(game) {
       b.add(shape(tri => { const n = 11, p = Array.from({ length: n }, (_, i) => { const a = i / n * TAU, l = r * (.66 + rnd() * .34); return [x + Math.cos(a) * l * 1.3, z + Math.sin(a) * l * .8]; }); for (let i = 0; i < n; i++) { const [a, c] = p[i], [d, e] = p[(i + 1) % n], v = (x, z) => [x, y + .004, z, x / 4, -z / 4]; tri(v(x, z), v(d, e), v(a, c)); } }, { flat: true }), mat.floor, { tint: '#fffaf2', light: 'sun' }); }
   /* The stairs: 45 steps of cut stone, free beside the cliff and then through it. Always open. */
   flight(STAIRS.x1, 0, STAIRS.n, STAIRS.z0, STAIRS.z1, { wall: CLIFF1 });
+  for (const z of [STAIRS.z0 - .36, STAIRS.z1 + .36]) { newel(STAIRS.x1 + .3, z, 0, 1.5); newel(STAIRS2.tops[0] + STAIRS2.n * TREAD + .3, z, Y1, 1.5); }   /* and where each way up begins, a post on either side */
   /* The way up from the terrace: before the south half of the second cliff the rock still stands in two benches, five metres each. Three flights of 25 steps go up over them in
      one line with the first stairs, and on each bench one stands on a wide floor of rock, 14 and 19 m over the quarry, and looks back over the ravine and the bay. */
   { const { z0, z1, n, tops } = STAIRS2, foot = x => x + n * TREAD;
@@ -235,8 +238,10 @@ export function createRoom(game) {
     for (const [i, [x, z, r, h]] of [[26.4, -30.4, 1.7, 1.5], [12.6, -19.6, 1.4, 1.2], [26.8, 18.6, 1.5, 1.3], [12.4, 25, 1.7, 1.4], [21, 27.4, 2.1, 1.2], [16.6, -31, 1.9, 1.3]].entries()) put(M.heap(r, h, i), x, SEA - .3, z, i * 1.3, 1, { tint: i % 2 ? '#f2d2c6' : '#e6bfb6' });
     blocks(x1 + .6, N + .3, x1 + .6, -8, 0, 1); fence(x1 + .25, -8, x1 + .25, gap[0] - .8, 0); fence(x1 + .25, gap[1] + .8, x1 + .25, 8, 0); blocks(x1 + .6, 8, x1 + .6, S - 2, 0, 4);
     blocks(x0 - .6, N + .3, x0 - .6, -8, 0, 2); fence(x0 - .25, -8, x0 - .25, gap[0] - .8, 0); fence(x0 - .15, gap[1] + .8, x0 - .15, 14.6, 0); blocks(x0 - .6, 14.6, x0 - .6, S - 2, 0, 3);
+    /* where only a rail guards the edge, a kerb of white stone runs along it: a bright line before the dark */
+    for (const [a, c, e, f] of [[x1, x1 + .55, -8, gap[0] - .8], [x1, x1 + .55, gap[1] + .8, 8], [x0 - .55, x0, -8, gap[0] - .8], [x0 - .55, x0, gap[1] + .8, 14.6]]) b.add(flatTop([a, c, e, f], .016, 2), mat.block, { tint: '#fffaf0', light: 'sun' });
     /* where the road goes out over the edge, a post of cut stone on each side of it: the heads of the bridge */
-    for (const x of [x1 + .3, x0 - .3]) for (const s of [-1, 1]) { const z = s * (gap[1] + .42); b.add(block(x - .36, x + .36, 0, 1.45, z - .36, z + .36, { size: 2, skip: 'y' }), mat.block, { line: true }); b.add(block(x - .44, x + .44, 1.45, 1.63, z - .44, z + .44, { size: 2 }), mat.cut, { tint: '#f3e6dc' }); solids.push(box(x - .4, x + .4, z - .4, z + .4, 0, 1.63, hide)); shade.box(x - .36, x + .36, z - .36, z + .36, 0, 1.6); }
+    for (const x of [x1 + .3, x0 - .3]) for (const s of [-1, 1]) newel(x, s * (gap[1] + .42), 0);
     const lips = [x1 - .5, x0 + .3].map(x => box(x, x + .2, gap[0], gap[1], low, 2.6, { cam: false, barrier: 'ravine' }));
     solids.push(...lips);
     return {
@@ -325,9 +330,18 @@ export function createRoom(game) {
   /* Blocks that wait for the train, beside the track. */
   pile(70.6, 4.6, 6.4, 2, 1.4, .04); pile(56.6, -9.4, 4.4, 2, 1.3, .1);
 
+  /* What waits for the train also shuts the station off from the quarry: blocks two and three high, from the wall of its yard to the rock in the north and to the edge over the bay in
+     the south. So one way out is left, through the yard (yard.js), where the wagonette stands in the opening. Barrier 'wall', as the wall itself. */
+  for (const [x, z, long, rows, turn] of [[47.6, -10.7, 5.2, 2, .05], [47.2, -16, 5, 3, -.05], [47.8, -21.4, 5, 2, .06], [47.7, 22.4, 4.6, 2, -.05], [47.3, 26.5, 3.6, 3, .06]]) pile(x, z, long, rows, 1.6, Math.PI / 2 + turn);
+  for (const [z0, z1] of [[-24, -8], [20, S - 1]]) solids.push(box(46.8, 48.4, z0, z1, 0, 3.4, { cam: false, barrier: 'wall' }));
+
   /* ---------- The road of the quarry and the narrow rails of the wagonette: from the yard of the station to our edge of the ravine, and from the far edge to the foot of the cliff ---------- */
   for (const [a, c] of [[RAVINE.x1, 40], [SHAFTS.x1 + .4, RAVINE.x0]]) { b.add(flatTop([a, c, -2.6, 2.6], .01), mat.floor, { tint: '#fff1dc', light: 'sun' }); for (const z of [-1.9, -1.35, 1.35, 1.9]) b.add(flatTop([a + .3, c - .3, z - .09, z + .09], .014), mat.floor, { tint: '#e3c4b4', light: 'sun' }); }   /* and the ruts of the carts that went before there were rails */
+  for (const z of [-1.35, 1.35]) b.add(flatTop([-45.6, -7.6, z - .14, z + .14], Y1 + .014), mat.floor, { tint: '#e3c4b4', light: 'sun' });   /* what they dragged from one lift to the other */
   for (const r of [[-46, -6, -2.2, 2.2], [STAIRS2.tops[0] + STAIRS2.n * TREAD, STAIRS.x0, STAIRS.z0 + .2, STAIRS.z1 - .2]]) b.add(flatTop(r, Y1 + .01), mat.floor, { tint: '#fff1dc', light: 'sun' });
+  /* On the far bank the way of the feet leaves the rails and turns south to the stairs, along the edge: trodden pale, with a floor of cut stone before the first step. */
+  b.add(shape(tri => { const v = (x, z) => [x, .01, z, x / 4, -z / 4], P = [v(3.2, 2.6), v(9.3, 2.6), v(9.3, 8.5), v(6.2, 8.5)]; tri(P[3], P[2], P[1]); tri(P[3], P[1], P[0]); }, { flat: true }), mat.floor, { tint: '#fff1dc', light: 'sun' });
+  paved([STAIRS.x1, RAVINE.x0 - .3, STAIRS.z0 - .3, STAIRS.z1 + .3], 0, 'cut');
   for (const [a, c] of [[RAVINE.x1, TRACK.from], [TRACK.to, RAVINE.x0]]) { b.add(flatTop([a, c, -.8, .8], .012, 2), mat.ties, { light: 'sun' }); for (const s of [-1, 1]) b.add(M.bar(a, c, .01, TRACK.top, s * TRACK.half - .04, s * TRACK.half + .04, 'y'), mat.plain, { tint: C.rustDark, small: true }); }
   put(M.buffer(), TRACK.to - .12, 0, 0, 0, .6, small);
   for (const [x, z, w, h, d, turn, y = 0] of [[34, -21.4, 2.4, 1.3, 1.4, .06], [36.8, -21.7, 2, 1.1, 1.2, -.1], [4.6, -9.6, 2.2, 1.2, 1.3, .1], [4.7, -9.7, 2, 1.1, 1.2, -.12, 1.2], [2, -10.6, 1.8, 1, 1.2, -.2],
@@ -374,13 +388,15 @@ export function createRoom(game) {
 
   /* ---------- Where the land ends: walls of rough blocks, a rail where one leans to look down, and pines where nobody cut ---------- */
   parapet(CLIFF1 + .6, S - 1.4, RAVINE.x0 - 1, S - 1.4, 0); parapet(RAVINE.x1 + 1, S - 1.4, E - 1, S - 1.4, 0); parapet(E - 1, N + .4, E - 1, -2, 0); parapet(E - 1, 2, E - 1, S - 1.8, 0); parapet(BENCHES[0][1] + .4, S - 1.4, CLIFF1 - .6, S - 1.4, Y1);
+  /* and nobody goes along on their outer side, where a step of ground is left before the edge */
+  for (const [x0, x1, z0, z1, y] of [[RAVINE.x1 + 1, E + 1, S - 1.7, S + 1, 0], [CLIFF1 + .6, RAVINE.x0 - 1, S - 1.7, S + 1, 0], [BENCHES[0][1] + .4, CLIFF1 - .6, S - 1.7, S + 1, Y1], [E - 1.3, E + 1, N, -2, 0], [E - 1.3, E + 1, 2, S, 0]]) solids.push(box(x0, x1, z0, z1, y, y + 3.4, hide));
   fence(CLIFF1 - .3, N, CLIFF1 - .3, -3.5, Y1); fence(CLIFF1 - .3, 3.5, CLIFF1 - .3, STAIRS.z0 - .1, Y1); fence(CLIFF1 - .3, STAIRS.z1 + .1, CLIFF1 - .3, S - 1.4, Y1);
   solids.push(box(HALL.x0 - 4, HALL.x0 - 3.7, -HALL.z, HALL.z, Y3, Y3 + 4, hide), box(E + .2, E + .5, -1.6, 1.6, 0, 3, hide));
   for (const [x, z, y, size] of [[66, -37, 5, 2], [62.5, -36.6, 5, 1.5], [36, -37.2, 9, 1.8], [8, -36.6, 8, 1.9], [4.6, -37.6, 8, 1.4], [84, -43.4, 17, 2.1], [22, -44, 13, 1.7], [-20, -37, Y1 + 6, 1.9], [-23.4, -36.4, Y1 + 6, 1.4], [-44, -43, Y1 + 17, 2],
     [-66, -37, Y2 + 5.85, 1.8], [-98, -36.8, Y2 + 8.85, 2], [-100, 20, Y2 - .15, 2.1], [-97, 23.6, Y2 - .15, 1.5], [-92, -22, Y2 - .15, 1.9], [-86, 24, Y2 - .15, 2.2], [92, 22, 0, 2], [95, 18.6, 0, 1.5], [93, -24, 0, 2.2], [-121, 17, Y3, 2], [-113, -19, Y3, 1.8]]) pine(x, z, y, size);
 
   /* ---------- Words ---------- */
-  const word = (text, x, y, z, face, w, h = .36, on) => game.writing({ at: { x, y, z }, face, w, h, text, ink: C.white, ...(on ? { on } : {}) });
+  const word = (text, x, y, z, face, w, h = .36, on) => game.writing({ at: { x, y, z }, face, w, h, text, ink: C.white, ...(w > 2.4 ? { fine: 100 } : {}), ...(on ? { on } : {}) });
   b.add(M.bar(-1.7, 1.7, -.4, .4, -.07, -.01), mat.plain, { at: pose(80.6, PLAT.y + 3.5, -3.6), tint: C.blue, line: true }); word('ΒΟΥΝΟ', 80.6, PLAT.y + 3.5, -3.58, 0, 3.2, .6);
 
   /* ---------- Rubble at the foot of what is being cut, and what the workers left where they stopped ---------- */
