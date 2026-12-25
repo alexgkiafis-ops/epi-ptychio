@@ -248,7 +248,7 @@
 **Καινούργιο, για τρεις μαζί.** Πρώτα στέκεται ολόκληρη η παραγγελία 4.
 
 - **Α, δεδομένα και κρίση:** `practice/orders.js`. Τα `ORDERS`, `said`, `red` του τεστ μετακομίζουν όπως είναι. `judge(order,built)` → `{ok,word,lamp,says,red,missing}`, `help(order,built,n)`, `next(shop,learn)`. Βαθμός: `hard` 1, με την τρίτη βοήθεια .5, χαρτί με την πρώτη 2. Ποτέ `game.lost`.
-- **Β, χέρια και οθόνη:** `land/workfloor.js`, `order()` στο `ui/pieces.js`, `play.css`, `land/discs.js`, `land/hands.js`, `engine/touch.js`, `main.js`. `createWorkfloor(game,place,{on})` → `take(order,text)`, `try()`, `undo()`, `sweep()`, `help(h)`, `text()`. `on`: `letter`, `answer`, `changed`, `done`. Στο `plan.js` κάθε κύκλος θέλει χώρο για θηλιά, αλλιώς κόβεται στο πλάγιο κινητό. Παίζεται στο `?place=k25/land`.
+- **Β, χέρια και οθόνη:** `land/workfloor.js`, `order()` στο `ui/pieces.js`, `play.css`, `land/discs.js`, `land/hands.js`, `engine/touch.js`, `main.js`. `createWorkfloor(game,place,{on})` → `take(order,text)`, `try()`, `undo()`, `sweep()`, `help(h)`, `text()`. `on`: `letter`, `answer`, `changed`, `done`. Το `discs.js` δίνει `down: []` στο `plan.js`, αλλιώς οι θηλιές κόβονται στο πλάγιο κινητό. Παίζεται στο `?place=k25/land`.
 - **Γ, τόπος και άνθρωποι:** `coast/shop.js`, `land/seat.js`, `coast/index.js`, `room.js`, `life.js`, `lines.js`, `ui/sheet.js`. `createShop(game,room,{tell})` → `spots`, `update`, `load`. Το πράγμα στον πάγκο: `thing.play(letter)`, `thing.answer(yes)`. `mem.shop={done:{id:true},floor:{n,text}}`: παραγγελία, σχέδιο και δοκιμές σε ένα κείμενο.
 - **Μετά, ο Κάμπος:** όποιος έχει το `plain/` δίνει στο `createDesk` τις 7 ως 10. Το ε στο πλήκτρο 7, γιατί το E στέλνει.
 
