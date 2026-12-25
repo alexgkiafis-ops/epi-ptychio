@@ -105,7 +105,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       const was = all.get(id);
       if (was && what === 'in') { was.name = more[2] ?? ''; if (was.style !== more[0]) { was.style = more[0]; was.a?.paint(was.style); } return; }
       if (was) drop(was);
-      if (what === 'in') { all.set(id, { id, style: more[0], name: more[2] ?? '', trail: [], off: null, lag: null, s: null, on: false, firm: false, shoved: false, pred: null, up: 0, wall: circle(0, 0, WIDE, 0, 1, { tag: 'player', cam: false }), m: motor(0, 0), a: null, reader: null, speed: 0, far: Infinity, took: -Infinity, seen: -Infinity, heard: 0, hit: null, went: false, hurts: false, walks: false, own: null }); asked = 0; }
+      if (what === 'in') { all.set(id, { id, style: more[0], name: more[2] ?? '', trail: [], off: null, lag: null, s: null, on: false, firm: false, shoved: false, pred: null, up: 0, wall: circle(0, 0, WIDE, 0, 1, { tag: 'player', cam: false }), m: motor(0, 0), a: null, reader: null, speed: 0, far: Infinity, took: -Infinity, seen: -Infinity, heard: 0, hit: null, went: false, hurts: false, walks: false, turned: 0, own: null }); asked = 0; }
       return;
     }
     const v = all.get(what);
@@ -273,9 +273,11 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       if (!s) continue;
       const gone = was ? Math.hypot(s.x - was.x, s.z - was.z) : 0;
       if (dt > 0) v.speed += ((gone > LEAP ? 0 : gone / dt) - v.speed) * (1 - Math.exp(-dt * 10));
-      /* Whoever goes over the ground walks, and nobody slides along like a statue, whatever the reason (the user, 25/12/2026: «moving without walk animation»). */
-      v.walks = v.speed > (v.walks ? STANDS : WALKS);
-      if (v.walks && s.act === 'idle' && !s.doing && s.y - v.m.body.ground < LOW) v.s = { ...s, act: 'run' };
+      /* Whoever goes over the ground walks, and nobody slides along like a statue, whatever the reason (the user, 25/12/2026: «moving without walk animation»). And on the way back to where he really is he looks where he goes. */
+      const goes = dt > 0 && gone < LEAP ? gone / dt : 0; v.walks = goes > STANDS && (v.walks || v.speed > WALKS);
+      const legs = v.walks && s.act === 'idle' && !s.doing && s.y - v.m.body.ground < LOW, back = goes > WALKS && (legs || s.act === 'run' && !!v.pred?.over);
+      v.turned += ((back ? turn(s.yaw, Math.atan2(s.x - was.x, s.z - was.z)) : 0) - v.turned) * (1 - Math.exp(-dt * 14));
+      if (legs || Math.abs(v.turned) > .01) v.s = { ...s, yaw: s.yaw + v.turned, ...legs && { act: 'run' } };
       v.far = Math.hypot(s.x - me.x, s.z - me.z);
       if (s.reads !== !!was?.reads) v.took = was ? time : -Infinity;   /* when he took his book out. Whoever has it already when one comes sits there */
     }
