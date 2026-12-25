@@ -21,7 +21,7 @@
      up()                     both stairs up to the cable car                 fill(id, sheet, done)    a paper from its first E to the last            again()   the page is closed and opened again */
 import { existsSync } from 'node:fs';
 import * as L from '../../src/courses/k25/mountain/lines.js';
-import { FOLK, STATIONS, STEPS, before } from '../../src/courses/k25/mountain/play.js';
+import { STATIONS, STEPS, before } from '../../src/courses/k25/mountain/play.js';
 
 export default async p => {
   const { ok } = p, way = p.options.way ?? 'intended', wrong = way === 'mistakes', [from, piece = 0] = (p.options.from || 'arrive').split('.'), to = p.options.to ?? null, P = 'game.place.probe';
@@ -89,8 +89,8 @@ export default async p => {
   const kit = { p, ok, way, wrong, L, STEPS, get, mem, goal, until, quiet, settle, asked: () => asked, heard, hears, showing, wants, shot, seen, go, use, onto, where, says, shuts, up, fill, again }, stray = {};
   /** For whoever strays: before a station he tries whatever is shut there. */
   const walls = {
-    pile: async () => { await shuts('gate', { x: 42.8, z: 0 }, 270); await shuts('wall', { x: 52, z: 18.2 }, 0); }, ground: async () => { await shuts('gap.water', await get(`${P}.P.edge`), 270); await says('stavros-up', L.PEOPLE.stavros[0]); },
-    rope: async () => { await shuts('lift', { x: -.6, z: 1.9 }, 270); }, rule: async () => { await up(); const c = await get(`${P}.P.crank`); await shuts('crank', { x: c.x - 1.9, z: c.z - .6 }, 90); heard(L.BARRIERS.crank[1][1]); await shuts('cabin.shut', await get(`${P}.P.ladder`), 180); }
+    pile: async () => { await shuts('gate', { x: 42.8, z: 0 }, 270); await shuts('wall', { x: 52, z: 18.2 }, 0); }, ground: async () => { await shuts('gap.water', await get(`${P}.P.edge`), 270); await says('stavros-up', L.PEOPLE.stavros[0]); for (const id of ['hammer', 'barrow', 'donkey', 'cauldron']) await says(id, L.PEOPLE[id][0]); },
+    rope: async () => { await shuts('lift', { x: -.6, z: 1.9 }, 270); await says('rope', L.PEOPLE.rope[1]); }, rule: async () => { await up(); const c = await get(`${P}.P.crank`); await shuts('crank', { x: c.x - 1.9, z: c.z - .6 }, 90); heard(L.BARRIERS.crank[1][1]); await shuts('cabin.shut', await get(`${P}.P.ladder`), 180); }
   };
   /** What nobody listens to: strayed parts are named strays.<station>. */
   for (const file of ['station', 'arch', 'cable']) if (existsSync(new URL(`./mountain/${file}.mjs`, import.meta.url))) { const { strays = {}, ...more } = (await import(`./mountain/${file}.mjs`)).default(kit); Object.assign(parts, more); Object.assign(stray, strays); }
@@ -114,6 +114,5 @@ export default async p => {
   if (Object.keys(known).length) await get(`(async () => { const { save } = await import('/src/game/save.js'); Object.assign(save.course('k25').places['k25/mountain'] ??= {}, ${JSON.stringify(known)}); save.keep(); })()`);
   await p.travel('k25/mountain'); await p.wait(1);
   for (const name of STATIONS.slice(STATIONS.indexOf(from), to ? STATIONS.indexOf(to) : undefined)) { if ('breaks' in p.options) await breaks(name); console.log(`\n--- ${name}`); if (way === 'strays') await walls[name]?.(); await (way === 'strays' && stray[name] || parts[name] || (() => passes(name)))(); }
-  if (way === 'strays') for (const id of FOLK) if (await get(`!!${P}.WHO['${id}']`)) { await use(id); await p.wait(.4); await quiet(); }
   count(); console.log(JSON.stringify(await mem()));
 };
