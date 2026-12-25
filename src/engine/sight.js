@@ -7,7 +7,8 @@
      blocks.count                               how many there are
 
    One look over the scene when somebody begins to talk, a millisecond or two; after that a question costs a few hundred triangles.
-   What one can see through (transparent, or cut out like leaves), and what is no mesh, is not in it. A face that is not drawn from there hides nothing. */
+   What one can see through (transparent, or cut out like leaves), and what is no mesh, is not in it. A face that is not drawn from there hides nothing.
+   Nor is the far country: it is drawn before all else and never stands before anything (country.js). */
 import { whole } from './sieve.js';
 
 const ROUND = 6.5, HIGH = 4.6, LOW = .4;   /* metres round the way, and over it: as far as the camera goes. LOW: what lies on the ground hides no head */
@@ -34,7 +35,7 @@ export function gather(scene, a, b, skip = []) {
     }
   }
   function visit(o) {
-    if (!o.visible || skip.includes(o)) return;
+    if (!o.visible || o.name === 'country' || skip.includes(o)) return;
     const material = Array.isArray(o.material) ? o.material[0] : o.material;
     if (o.isMesh && material && material.visible !== false && !material.transparent && !material.alphaTest && material.depthTest !== false && material.depthWrite !== false && o.geometry.attributes.position) {
       const g = o.geometry, W = o.matrixWorld.elements;

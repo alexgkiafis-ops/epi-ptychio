@@ -21,6 +21,7 @@ test('what is seen through, is not there, belongs to the speaker or is far away 
   const scene = new THREE.Scene(), man = board(0, 1.4, -3), gone = board(0, 1.4, -2); gone.visible = false;
   scene.add(board(0, 1.4, -2, { transparent: true }), board(0, 1.4, -2, { alphaTest: .5 }), man, gone, board(0, 1.4, -40));
   assert.equal(look(scene, [man]).count, 0);
+  const country = new THREE.Group(); country.name = 'country'; country.add(board(0, 1.4, -2)); scene.add(country); assert.equal(look(scene, [man]).count, 0, 'the far country is drawn before all else');
   const many = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial(), 2), m = new THREE.Matrix4(), group = new THREE.Group();
   many.setMatrixAt(0, m.makeTranslation(-1, 1.4, -2)); many.setMatrixAt(1, m.makeRotationY(Math.PI).setPosition(1, 1.4, -2));
   group.position.x = 1; group.add(many); const other = new THREE.Scene(); other.add(group);

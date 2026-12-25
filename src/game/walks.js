@@ -14,14 +14,14 @@
 
    Only who is out of the picture for a while and LOST metres from the player is set down where he was going, and only where that is out of the picture too, or so far from the lens that nobody is
    told apart there (TINY). Whoever has been left behind makes haste as long as nobody sees it, and whoever comes up behind him while he walks stays out of the line between him and the lens.
-   So does she who stands beside him, as soon as somebody else talks to him. */
+   So does whoever is beside him, walking or standing. */
 import { free as clearWay } from '../engine/shot.js';
 import { body } from '../engine/physics.js';
 import { clear, glide, pace, route } from '../people/steer.js';
 
 const LOST = 14, TINY = 52, LOOK = .15, GRAVITY = 20;
-/* Beside him: how far off, and where it is narrow, how near she stops when he stands, from where on she goes after him, and how fast she is at most, in the picture and out of it. */
-const OFF = [1.35, .95], NEAR = .9, FAR = 2.5, TOP = 5.6, HASTE = 9.5, NEXT = .45;
+/* Beside him: how far off, and where it is narrow, how near she stops when he stands, from where on she goes after him, and how fast she is at most, in the picture and out of it. PATIENT: so long one may see her and not him. */
+const OFF = [1.35, .95], NEAR = .9, FAR = 2.5, TOP = 5.6, HASTE = 9.5, NEXT = .45, PATIENT = .5;
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r;
 
 let along = null;   /* where she was beside him when he went over */
@@ -76,25 +76,26 @@ export function createWalks(game, { world, talks = () => null }) {
     treks.delete(who); who.haste = 1;
     const own = world.solids.find(s => s.tag === 'actor' && Math.abs(s.x - who.x) < .01 && Math.abs(s.z - who.z) < .01) ?? null;
     const b = body(who.x, who.y, who.z, who.r * .8, who.tall * .9); b.grounded = true;
-    pals.set(who, { b, own, on: { x: who.x, y: who.y, z: who.z, yaw: who.yaw, ground: who.y }, path: null, next: 0, side: 1, speed: 0, out: 0, look: 0, stuck: 0, still: 0, act: 'idle', goes: false, held: false });
+    pals.set(who, { b, own, on: { x: who.x, y: who.y, z: who.z, yaw: who.yaw, ground: who.y }, path: null, next: 0, side: 1, speed: 0, out: 0, look: 0, stuck: 0, still: 0, hid: 0, act: 'idle', goes: false, held: false });
   }
   function alone(who) {
     const c = pals.get(who);
     if (!c) return;
     pals.delete(who); if (c.held) { who.pose('idle'); who.aboard(null); }
   }
-  /** Where she wants to be: at his side, on the one where she is already, if there is room. While he stands she stays where she is, as long as that is beside him, and not before the lens while somebody
-      else talks to him: then she goes to the side where nobody stands. */
-  function spot(c, who) {
-    const { b } = c, dx = b.x - h.x, dz = b.z - h.z, d = Math.hypot(dx, dz) || 1e-3, word = talks();
+  /** Where she wants to be: at his side, on the one where she is already, if there is room, and never between him and the lens. While he stands she stays where she is, as long as that is beside him. If one
+      sees her then and not him she goes to the side: at once when somebody else talks to him, and there to the one where nobody stands, otherwise when it lasts, for he may only be turning the picture. */
+  function spot(c, who, dt) {
+    const { b } = c, dx = b.x - h.x, dz = b.z - h.z, d = Math.hypot(dx, dz) || 1e-3, word = talks(), before = p => game.view.camera.position.y < h.y + 4 && hides(p), room = p => clear(world, h.x, h.z, p.x, p.z, b.r, h.y, b.h);
     if (last.speed < .6) {
       const p = d > FAR || d < NEAR ? { x: h.x + dx / d * 1.6, z: h.z + dz / d * 1.6 } : null;
-      if (!word || word === who || game.view.camera.position.y > h.y + 4 || !hides(p ?? b)) return p;
-      const { x, z } = line(h), s = line(word).aside > 0 ? -1 : 1; return [s, -s].map(s => ({ x: h.x - z * s * 1.5, z: h.z + x * s * 1.5 })).find(q => clear(world, h.x, h.z, q.x, q.z, b.r, h.y, b.h)) ?? p;
+      c.hid = word !== who && before(p ?? b) ? c.hid + dt : 0; if (!c.hid || !word && c.hid < PATIENT) return p;
+      const { x, z } = line(h), s = word ? line(word).aside > 0 ? -1 : 1 : line(b).aside < 0 ? -1 : 1; return [s, -s].map(s => ({ x: h.x - z * s * 1.5, z: h.z + x * s * 1.5 })).find(room) ?? p;
     }
     const fx = last.vx / last.speed, fz = last.vz / last.speed, right = dx * -fz + dz * fx;
     if (Math.abs(right) > .5) c.side = Math.sign(right);
-    for (const off of OFF) for (const s of [c.side, -c.side]) { const p = { x: h.x - fz * s * off + fx * .25, z: h.z + fx * s * off + fz * .25 }; if (clear(world, h.x, h.z, p.x, p.z, b.r, h.y, b.h)) { c.side = s; return p; } }
+    const all = OFF.flatMap(off => [c.side, -c.side].map(s => ({ s, x: h.x - fz * s * off + fx * .25, z: h.z + fx * s * off + fz * .25 }))).filter(room), p = all.find(p => !before(p)) ?? all[0];
+    if (p) { c.side = p.s; return p; }
     return { x: h.x - fx * 1.5, z: h.z - fz * 1.5 };   /* a narrow way: behind him */
   }
   const without = (c, f) => { const { own } = c, y0 = own?.y0, y1 = own?.y1; if (own) own.y0 = own.y1 = -1e6; try { return f(); } finally { if (own) { own.y0 = y0; own.y1 = y1; } } };
@@ -106,7 +107,7 @@ export function createWalks(game, { world, talks = () => null }) {
     /* She was left behind, and nobody sees her nor the place: from there on she is with him again. */
     if (c.out > .6 && gap > 26) for (const back of [7, 9, 12]) { const y = game.camera?.yaw ?? h.yaw, p = { x: h.x - Math.sin(y) * back, z: h.z - Math.cos(y) * back }, at = without(c, () => glide(world, h.x, h.z, p.x, p.z, b.r, h.y, b.h)); if (at === at && !seen({ ...p, y: at })) { b.x = p.x; b.z = p.z; b.y = b.ground = at; b.vx = b.vz = 0; c.path = null; if (!c.held) who.place(p.x, p.z, h.yaw, at); break; } }
     /* Now and then she looks how to get there: straight, or round what is in the way. */
-    const to = without(c, () => spot(c, who));
+    const to = without(c, () => spot(c, who, dt));
     if ((c.next -= dt) <= 0 || c.path && !to) {
       c.next = NEXT;
       const e = to && without(c, () => clear(world, b.x, b.z, to.x, to.z, b.r, b.y, b.h));
