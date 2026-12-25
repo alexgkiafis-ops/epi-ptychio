@@ -3,7 +3,8 @@
 
      notes(model, area) → HTML    «Το σκονάκι»: the crib sheet, showing the area with that index
      progress(model) → HTML       «Πρόοδος»: the grade today, who is back in class, awards, past exams. The card of a sheet that is written opens it (data-paper)
-     books(shelf) → HTML          «Βιβλία»: the covers of what has been found (shelf() of books.js), or a quiet line when there is nothing
+     books(shelf, volume) → HTML     «Βιβλία»: the book of the course, large (volume: mine() of src/book/ingame.js, null as long as he has none), and under it the covers of what
+                                  has been found (shelf() of books.js). A quiet line when there is nothing at all
      tally(model) → { notes, fresh, grade, bar }   for the two buttons of the pause menu
      first(model) → the index of the first area with something new in it, or −1
      asked('2024-06 1α') → 'Ιούν 2024 · 1α'      asked('2021-06-1500 1β') → 'Ιούν 2021 (15:00) · 1β', one of two sittings that month
@@ -48,8 +49,15 @@ export function tally(model) {
 export const first = model => (model?.notes ?? []).findIndex(a => (a.items ?? []).some(i => i.fresh));
 
 /* ---------- Τα βιβλία ---------- */
-export const books = shelf => shelf.length ? `<ul class="shelf">${shelf.map(b => `<li><button type="button" data-read="${safe(b.id)}"><b>${safe(b.title)}</b><i class="seal" aria-hidden="true"></i><small>${safe(b.about)}</small>${b.fresh ? '<em>νέο</em>' : ''}</button></li>`).join('')}</ul>`
-  : '<p class="nothing">Άδειο ράφι. Ό,τι βιβλίο μαζέψεις μπαίνει εδώ.</p>';
+/* It lies open: its cover, and beside that a page that says where he was and what he has done with it. All of it is one button, for the click see data-vivlio in ui.js.
+   data-read is only for A and D, which go from book to book (book.js). Nothing on it says that something is locked, because nothing is. */
+const own = o => `<button type="button" class="volume" data-read="k25" data-vivlio>
+    <span class="front"><i class="seal" aria-hidden="true"></i><b>Θεωρία Υπολογισμού</b><small>Το βιβλίο της Κ25</small></span>
+    <span class="inside"><span class="go-on">${o.at ? `<b>Συνέχισε${o.at.chapter ? ' από:' : ''}</b>${o.at.chapter ? `<span>${maths(o.at.chapter)}</span>` : ''}${o.at.section ? `<small>${maths(o.at.section)}</small>` : ''}` : '<b>Άρχισε</b><span>Όλη η ύλη, από την αρχή ως την εξέταση</span>'}</span>
+      ${o.waits ? '' : `<span class="done"><span>Κεφάλαια που διάβασες</span><span><b>${o.read}</b> από ${o.chapters}</span><span>Προβλήματα που έλυσες</span><span><b>${o.solved}</b> από ${o.problems}</span><span>Κεφάλαια που έζησες στο παιχνίδι</span><span><b>${o.lived}</b></span></span>`}<kbd aria-hidden="true">B</kbd></span>
+  </button>`;
+export const books = (shelf, volume = null) => (volume ? own(volume) : '') + (shelf.length ? `<ul class="shelf${volume ? ' small' : ''}">${shelf.map(b => `<li><button type="button" data-read="${safe(b.id)}"><b>${safe(b.title)}</b><i class="seal" aria-hidden="true"></i><small>${safe(b.about)}</small>${b.fresh ? '<em>νέο</em>' : ''}</button></li>`).join('')}</ul>`
+  : volume ? '' : '<p class="nothing">Άδειο ράφι. Ό,τι βιβλίο μαζέψεις μπαίνει εδώ.</p>');
 
 /* ---------- Το σκονάκι ---------- */
 /* Pen strokes, so that a tick looks the same on every machine and never like a form's. */
