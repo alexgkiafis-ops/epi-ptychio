@@ -11,7 +11,7 @@
 import { maths, safe } from '../ui/maths.js';
 
 export const PARTS = [['Πριν αρχίσεις', 'Όσα χρειάζονται, και τίποτα παραπάνω', ''], ['Θέμα 1', 'Κανονικές γλώσσες', '25 μονάδες'], ['Θέμα 2', 'Γλώσσες χωρίς συμφραζόμενα', '25 μονάδες'],
-  ['Θέμα 3', 'Μηχανές Turing, και όσα δεν λύνονται', '25 μονάδες'], ['Θέμα 4', 'Τα δέκα Σωστό ή Λάθος', '25 μονάδες'], ['Στο τέλος', 'Ολόκληρα διαγωνίσματα και λεξικό', '']];
+  ['Θέμα 3', 'Μηχανές Turing, και όσα δεν λύνονται', '25 μονάδες'], ['Θέμα 4', 'Τα δέκα Σωστό ή Λάθος', '25 μονάδες'], ['Στο τέλος', 'Ολόκληρα διαγωνίσματα, κάθε παλιό θέμα και λεξικό', '']];
 const PIECE = /(?:[^\s(){}α-ωά-ώϊϋΐΰ]|[({](?:(?![α-ωά-ώ]{2})[^(){}])*[)}])+/u, FORMULA = new RegExp(`${PIECE.source}(?: [=≠≤≥∈∉⊆⊂∪∩⊢⇒→·+−] ${PIECE.source})*`, 'gu');
 export const heading = title => { let out = '', from = 0; for (const { 0: f, index } of String(title ?? '').matchAll(FORMULA)) if (/[\s^_]/.test(f)) { out += `${maths(title.slice(from, index))}<span class="piece">${maths(f)}</span>`; from = index + f.length; } return out + maths(String(title ?? '').slice(from)); };
 export const nameOf = c => `${c.number} · ${c.short}`;

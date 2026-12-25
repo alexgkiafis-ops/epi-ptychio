@@ -45,13 +45,13 @@ export function book() {
       server.watcher.on('all', (_, file) => { if (!file.startsWith(HOME + sep)) return; store = null; server.moduleGraph.invalidateAll(); server.ws.send({ type: 'full-reload' }); });
       server.middlewares.use((req, res, next) => { const m = /^\/vivlio\/[a-z0-9-]+\/?(?=$|\?)/.exec(req.url ?? ''); if (m) req.url = '/vivlio/index.html' + req.url.slice(m[0].length); next(); });
     },
-    /** The pages of the chapters: the built vivlio/index.html with the text in it. */
+    /** The pages of the chapters: the built vivlio/index.html with the text in it. What the frame asks for is one step further up. The links of the text know where they are (up: '../'). */
     async closeBundle() {
       if (mode !== 'build') return;
       const file = join(out, 'vivlio/index.html'), plain = await readFile(file, 'utf8').catch(() => null);
       if (!plain) return;
       const b = await all(), chapters = b.list(), words = b.words();
-      const page = (main, title, about, deep) => { let t = plain.replace(/<!--book-->[\s\S]*<!--\/book-->/, () => main).replace(/<title>[^<]*<\/title>/, () => `<title>${safe(title)}</title>`).replace(/(<meta name="description" content=")[^"]*/, (_, a) => a + safe(about)); return deep ? t.replace(/(["'(])\.\.\//g, '$1../../') : t; };
+      const page = (main, title, about, deep) => (deep ? plain.replace(/(["'(])\.\.\//g, '$1../../') : plain).replace(/<!--book-->[\s\S]*<!--\/book-->/, () => main).replace(/<title>[^<]*<\/title>/, () => `<title>${safe(title)}</title>`).replace(/(<meta name="description" content=")[^"]*/, (_, a) => a + safe(about));
       const put = async (id, text) => { await mkdir(join(out, 'vivlio', id), { recursive: true }); await writeFile(join(out, 'vivlio', id, 'index.html'), text); };
       await writeFile(file, page(sheet({ main: contents(chapters, { plan: b.later }) }), NAME, 'Ολόκληρο το μάθημα της Θεωρίας Υπολογισμού, από το μηδέν ως την εξέταση, με προβλήματα και λύσεις.', false));
       for (const [i, c] of chapters.entries()) await put(c.id, page(sheet({ up: '../', part: c.part, chapter: `${c.number} · ${c.short}`, main: chapterOf(b.one(b.chapters[i]), chapters[i - 1], chapters[i + 1]), thumb: thumb(chapters[i - 1], chapters[i + 1]) }), `${c.title} · Το βιβλίο της Κ25`, (field(b.chapters[i].head, 'after')?.nodes?.find(n => n.items)?.items ?? []).map(x => x.text).join('. '), true));
