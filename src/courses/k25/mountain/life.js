@@ -9,6 +9,7 @@
                                  gets small and one grows over there, and everybody rests less. Without it: as game.shared.lit.bridge says when the place is made.
                                  now: everybody is at once where that work begins. Otherwise the donkey walks over from where it is. Safe twice and in the middle of anything
        room.folk.donkey          { x, y, z } of the animal, kept up to date
+       room.folk.heed            true. false: nobody stops for him, for the seconds in which the camera is not his
      kit.heard(what, at)         'hammer' as the sledge meets the wedge, 'thud' a stone is put down, 'drag' the block on its sledge moves, 'bray' the donkey says no
 
    WHO DOES WHAT, each in a rhythm with a rest in it. Whoever the player comes near lets go, turns to him and waits until he has gone (MEET, LEAVE): so nobody walks into
@@ -39,13 +40,14 @@ const ease = k => k * k * (3 - 2 * k), clamp = (v, a = 0, b = 1) => Math.max(a, 
 
 /* ---------- Where everybody stands (x, z). Our bank south of the road, the far bank south of the stairs, the terrace ---------- */
 const AT = {
-  block: [36.4, 7.6], hammer: [36.4, 8.98], halves: [38.6, 4.7], rubble: [38.3, 10.1], rack: [39.45, 13.2],
-  lane: 32.3, slabsN: [31.15, 8.4], slabsS: [31.15, 22.9], depot: [35.2, 4.3],
-  loop: [[33.8, 22.4], [33.8, 8.6], [34.35, 8.05], [34.9, 8.6], [34.9, 22.4], [34.35, 22.95]],
-  over: [[34.6, 6.1], [33.6, 5.9], [31, 2.6], [29.6, 1.15], [9.4, 1.15], [7.9, 3], [6.6, 5.6], [5.6, 5], [7.4, 2.4], [9.4, 1.15], [29.6, 1.15], [31.6, 3.4], [34.4, 7.1], [35, 6.6]],
+  block: [35.6, 6.3], hammer: [35.6, 8.02], rubble: [35.3, 4.5], depot: [38.3, 5.6], rack: [39.3, 12.6],
+  lane: 32.3, slabsN: [31.15, 8.4], slabsS: [31.15, 22.9],
+  loop: [[33.8, 22.4], [33.8, 11.2], [34.35, 10.65], [34.9, 11.2], [34.9, 22.4], [34.35, 22.95]],
+  /* from the heap by the road over the bridge along its south side, round on the far bank where the stones come off (UNLOAD), and back */
+  over: [[37.9, 8], [36.6, 9.7], [34.2, 9.7], [33.7, 6.4], [31.2, 3], [29.6, 1.15], [9.4, 1.15], [7.9, 3], [6.6, 5.6], [5.6, 5], [7.4, 2.4], [9.4, 1.15], [29.6, 1.15], [31.5, 3.3], [33.9, 6.6], [34.4, 10.3], [36.8, 10.4], [38.3, 9.2]],
   heap: [6.2, 7.2], fire: [36.9, 16.6], table: [37.7, 22], wash: [32.9, 38.5, 26.4], jug: [36.35, 23.5],
   rope: [[-.5, 18.6], [7.2, 18.6]], carrier: [[-27, 15.6], [-13.5, 15.6]]
-};
+}, UNLOAD = 8;
 const NAMES = { hammer: 'Ρήνα', barrow: 'Θανάσης', carrier: 'Φώτης', donkey: 'Παντελής', cauldron: 'Κούλα', rope: 'Γιάννος' };
 /* Animals of this world, no two alike and none like Δέσπω (goat), Σταύρος (hedgehog), Μήτσος (bear), Ελευθερία (donkey) or the driver (tortoise). */
 const LOOKS = {
@@ -57,13 +59,14 @@ const LOOKS = {
   rope: { voice: { like: 'bear', pitch: 1.1 }, look: { species: 'bulldog', build: ['broad', { tall: 1.78, round: .82 }], fur: '#c9b08a', alt: '#f6ead6', top: ['tee', '#f3e8da'], bottom: ['trousers', '#4a4a62'], shoes: ['boots', '#2a2430'], extras: ['lanyard'], lanyard: '#c8322a', face: { lids: .4, frown: .3 } } }
 };
 
-/* ---------- How they hold themselves at work. One pose for all, 'quarry': it hands over to what its owner does now (look.style.job, the same object its worker holds).
+/* ---------- How they hold themselves at work. An arm is turned against the chest: whoever leans forwards by 30 and wants it level before him raises it by 120.
+    One pose for all, 'quarry': it hands over to what its owner does now (look.style.job, the same object its worker holds).
    Whoever walks moves his legs by the metres he has gone (job.walked), so that the feet of the slowest do not skate ---------- */
 const arms = (q, l, r = l) => { for (let i = 0; i < 4; i++) { q.aL[i] = l[i]; q.aR[i] = r[i]; } };
 const walks = (q, t, S, j) => j.moving ? POSE.walk(q, j.walked / j.pace * 1.0, S) : POSE.idle(q, t, S);
 const DO = {
   /* k: one blow. Up over the head, a breath, down on the wedge at HIT, and a moment with the head of the sledge on it */
-  swing(q, t, S, j) { POSE.idle(q, t, S); const k = j.k, up = k < .42 ? ease(k / .42) : k < .58 ? 1 : k < HIT ? 1 - ((k - .58) / (HIT - .58)) ** 2 : 0, a = 38 + 150 * up, bend = 44 * Math.sin(Math.PI * up);
+  swing(q, t, S, j) { POSE.idle(q, t, S); const k = j.k, up = k < .42 ? ease(k / .42) : k < .58 ? 1 : k < HIT ? 1 - ((k - .58) / (HIT - .58)) ** 2 : 0, a = 94 + 86 * up, bend = 40 * Math.sin(Math.PI * up);
     arms(q, [a - 5, -15, 16 + bend, 24], [a, -5, 10 + bend, 24]); q.lean = 27 - 36 * up; q.hy = .915 + .06 * up; q.pelvis[0] = 5 - 8 * up; q.fL[2] = .24; q.fR[2] = -.17; q.fL[0] = q.fR[0] = .07; q.head[0] = 10 - 16 * up; q.brow = k > HIT && k < HIT + .1 ? .6 : 0; },
   /* the head of the sledge on the ground before her, a hand to her brow */
   lean(q, t, S, j) { POSE.idle(q, t, S); const wipe = Math.sin(Math.PI * clamp(j.k * 2.2)); arms(q, [18 + 62 * wipe, 12 + 16 * wipe, 14 + 136 * wipe, 30], [34, 3, 6, 0]); q.head[0] = 6 * wipe; q.head[2] = -5 * wipe; q.lean = 5; },
@@ -78,8 +81,8 @@ const DO = {
   walk: (q, t, S, j) => walks(q, t, S, j),
   sad(q, t, S) { POSE.sad(q, t, S); },
   /* k: rounds of the ladle */
-  stir(q, t, S, j) { POSE.idle(q, t, S); const a = j.k * TAU, c = Math.cos(a), s = Math.sin(a); arms(q, [40 + 6 * c, -6, 62, 30], [52 + 9 * c, 4 + 10 * s, 38 - 10 * c, 20]); q.lean = 15; q.twist = 7 * s; q.head[0] = 13; },
-  taste(q, t, S, j) { POSE.idle(q, t, S); const wipe = Math.sin(Math.PI * clamp(j.k * 1.6)); arms(q, [18 + 60 * wipe, 12 + 14 * wipe, 14 + 136 * wipe, 30], [52, 4, 38, 20]); q.lean = 9; q.head[0] = -6; },
+  stir(q, t, S, j) { POSE.idle(q, t, S); const a = j.k * TAU, c = Math.cos(a), s = Math.sin(a); arms(q, [58 + 5 * c, -8, 40, 30], [65 + 7 * c, 4 + 11 * s, 18 - 7 * c, 20]); q.lean = 15; q.twist = 7 * s; q.head[0] = 13; },
+  taste(q, t, S, j) { POSE.idle(q, t, S); const wipe = Math.sin(Math.PI * clamp(j.k * 1.6)); arms(q, [18 + 60 * wipe, 12 + 14 * wipe, 14 + 136 * wipe, 30], [59, 4, 18, 20]); q.lean = 9; q.head[0] = -6; },
   /* k: one heave of three */
   haul(q, t, S, j) { walks(q, t, S, j); const k = Math.sin(Math.PI * j.k) ** 2; q.lean = 34 + 8 * k; q.hy -= .09; arms(q, [66, -30, 146, 30], [74, -6, 150, 30]); q.head[0] = 12; q.brow = .5 * k; },
   sit(q, t, S) { POSE.sit(q, t, S); },
@@ -120,7 +123,7 @@ function donkey() {
 
 export function createLife(kit) {
   const { game, scene, solids, mat, M, shade, put, thinly, thing, heard } = kit, world = kit.world, WOOD = M.WOOD, IRON = M.IRON, CUT = M.CUT, small = { small: true };
-  const ground = (x, z) => stood && x > 10 && x < 29 && Math.abs(z) < 1.75 ? kit.room?.bridge?.height?.(x) ?? levelAt(x) : levelAt(x);
+  const ground = (x, z) => stood && x > 10 && x < 29 && Math.abs(z) < 1.75 ? kit.room?.bridge?.height?.(x) ?? 0 : levelAt(x);
   let stood = !!game.shared?.lit?.bridge, tempo = stood ? .55 : 1, began = false, tick = -1, clock = 0;
 
   /* ---------- What stands still: into the batches of the land, with its shadow and its place for the feet ---------- */
@@ -128,13 +131,13 @@ export function createLife(kit) {
   const cloth = (a, c, e, f, tint) => P(shape(tri => { const q = (p, r, s, u) => { tri([...p, 0, 0], [...r, 1, 0], [...s, 1, 1]); tri([...p, 0, 0], [...s, 1, 1], [...u, 0, 1]); }; q(a, c, e, f); q(f, e, c, a); }, { flat: true }), tint, false);
   /* the block she splits: a row of iron wedges in the cut, and the two halves a finger apart */
   { const [x, z] = AT.block, y = levelAt(x);
-    put([P(bar(-.86, -.02, 0, .92, -.5, .5, 'y'), '#ffffff', true, 'block'), P(bar(.02, .86, 0, .9, -.5, .5, 'y'), '#fff4ea', true, 'block'), P(bar(-.02, .02, 0, .84, -.47, .47, 'yY'), C.seam, false), ...[-.3, 0, .3].map(w => P(bar(-.04, .04, .8, 1.02, w - .045, w + .045), IRON[0], false))], x, y, z);
-    solids.push(box(x - .86, x + .86, z - .5, z + .5, y, y + .9)); shade.box(x - .86, x + .86, z - .5, z + .5, 0, .9);
-    const [hx, hz] = AT.halves; for (const [dx, dz, w, t] of [[0, 0, .86, .1], [-1.05, .25, .8, -.16]]) { put(moved([block(w, .86, .98, '#fff4ea')], pose(0, 0, 0, t)), hx + dx, y, hz + dz); solids.push(box(hx + dx - w / 2, hx + dx + w / 2, hz + dz - .5, hz + dz + .5, y, y + .86)); shade.box(hx + dx - w / 2, hx + dx + w / 2, hz + dz - .5, hz + dz + .5, 0, .86); }
-    const [rx, rz] = AT.rubble; put(M.heap(1.1, .5, 2), rx, y, rz); put(M.heap(.6, .3, 1), rx - 2.3, y, rz - 1.3); shade.round(rx, rz, .9, 0, .3); }
-  /* the tools against the wall of the station yard: picks, a crowbar, a spare sledge */
-  { const [x, z] = AT.rack, y = levelAt(x), lean = (dz, long, head) => [P(strut([-.42, 0, dz], [.02, long, dz], .05), WOOD[1], false), ...head.map(([a, c, e, f]) => P(strut([.02 + a, long + c, dz + e], [.02 - a, long + f, dz - e], .07), IRON[0], false))];
-    put([...lean(-.5, 1.5, [[.02, -.06, .34, .02]]), ...lean(-.1, 1.45, [[.02, -.06, .3, .0]]), ...lean(.35, 1.6, []), P(strut([-.36, 0, .7], [.02, 1.3, .7], .05), WOOD[1], false), P(bar(-.08, .12, 1.22, 1.36, .56, .84), IRON[0], false)], x, y, z, 0, 1, small); shade.box(x - .45, x, z - .7, z + .85, 0, .9); }
+    put([P(bar(-1, -.02, 0, 1.08, -.55, .55, 'y'), '#ffffff', true, 'block'), P(bar(.02, 1, 0, 1.05, -.55, .55, 'y'), '#fff4ea', true, 'block'), P(bar(-.02, .02, 0, .98, -.52, .52, 'yY'), C.seam, false), ...[-.34, 0, .34].map(w => P(bar(-.045, .045, .93, 1.2, w - .05, w + .05), IRON[0], false))], x, y, z);
+    solids.push(box(x - 1, x + 1, z - .55, z + .55, y, y + 1.05)); shade.box(x - 1, x + 1, z - .55, z + .55, 0, 1.05);
+    const [rx, rz] = AT.rubble; put(M.heap(.95, .45, 2), rx, y, rz); put(M.heap(.55, .28, 1), rx + 1.5, y, rz - .2); shade.round(rx, rz, .75, 0, .3); }
+  /* the tools, leaning on a rail between two posts: two picks, a crowbar, a spare sledge */
+  { const [x, z] = AT.rack, y = levelAt(x), lean = (dz, long, head) => [P(strut([-.5, 0, dz], [.03, long, dz], .05), WOOD[1], false), ...head.map(([c, e, f, t]) => P(strut([.03, long + c, dz - e], [.03, long + f, dz + e], t), IRON[0], false))];
+    put([P(bar(-.05, .05, 0, 1.2, -1.05, -.95, 'y'), WOOD[0], true), P(bar(-.05, .05, 0, 1.2, .95, 1.05, 'y'), WOOD[0], true), P(bar(-.04, .04, 1.06, 1.14, -1.15, 1.15), WOOD[1], true),
+      ...lean(-.62, 1.42, [[-.03, .3, -.1, .07], [-.1, .3, -.03, .07]]), ...lean(-.2, 1.38, [[-.03, .28, -.1, .07], [-.1, .28, -.03, .07]]), ...lean(.25, 1.6, []), ...lean(.65, 1.3, [[-.02, .13, -.02, .15]])], x, y, z, 0, 1, small); shade.box(x - .5, x + .05, z - 1.05, z + 1.05, 0, 1.1); }
   /* the flat stones of the road, two stacks, and what waits at our end of the road for the bridge */
   const slabs = (n, seed = 0) => Array.from({ length: n }, (_, i) => { const dx = ((i * 7 + seed) % 5 - 2) * .025, dz = ((i * 3 + seed) % 4 - 1.5) * .03; return P(bar(-.52 + dx, .52 + dx, i * .1, i * .1 + .09, -.34 + dz, .34 + dz, i ? 'y' : 'y'), i % 3 === 1 ? '#fbe6dc' : '#ffffff', true, 'block'); });
   for (const [[x, z], n] of [[AT.slabsN, 5], [AT.slabsS, 9]]) { const y = levelAt(x); put(slabs(n, n), x, y, z); put(slabs(n - 3, n + 2), x, y, z + (n > 6 ? -1 : 1) * .95, .08); solids.push(box(x - .55, x + .55, z - (n > 6 ? 1.35 : .4), z + (n > 6 ? .4 : 1.35), y, y + n * .1)); shade.box(x - .52, x + .52, z - .4, z + .4, 0, n * .1); }
@@ -215,14 +218,14 @@ export function createLife(kit) {
   }
 
   /* hammer: the sledge is in her right hand, its head .82 from it. Three blows, a rest */
-  { const [x, z] = AT.hammer, w = worker('hammer', x, z, N), at = { x: AT.block[0], y: levelAt(x) + 1, z: AT.block[1] }; let struck = false;
-    thing([P(bar(-.022, .022, -.8, .12, -.022, .022), WOOD[1], false), P(bar(-.065, .065, -.93, -.78, -.13, .13), '#55505e', false)], 0, 0, 0, 0, w.m.joints.propR, false);
+  { const [x, z] = AT.hammer, w = worker('hammer', x, z, N), at = { x: AT.block[0], y: levelAt(x) + 1.2, z: AT.block[1] }; let struck = false;
+    thing([P(bar(-.028, .028, -.84, .14, -.028, .028), WOOD[1], false), P(bar(-.085, .085, -1, -.82, -.17, .17), C.iron, false)], 0, 0, 0, 0, w.m.joints.propR, false);
     w.run = rounds(w, [{ t: 4.8, pose: 'swing', yaw: N, begin() { struck = false; }, run(k) { const u = k * 3 % 1; w.job.k = k >= 1 ? .99 : u; if (u < HIT) struck = false; else if (!struck) { struck = true; heard('hammer', at);
       chips.forEach((c, i) => { const a = i * 2.4 + clock; c.t = 0; c.x = at.x + (i % 3 - 1) * .08; c.y = at.y; c.z = at.z; c.vx = Math.sin(a) * (1 + i % 3 * .5); c.vz = Math.cos(a) * (1 + i % 2 * .7); c.vy = 1.6 + (i % 4) * .5; }); } } },
       { t: 4.2, pose: 'lean', rest: true, run(k) { w.job.k = k; } }]); }
   /* cauldron: the ladle is in her right hand and reaches into the pot */
   { const [fx, fz] = AT.fire, w = worker('cauldron', fx + .72, fz + .68, Math.atan2(-.72, -.68));
-    thing([P(bar(-.02, .02, -.92, .1, -.02, .02), WOOD[1], false), P(loft([[-1, .07, .07], [-.9, .09, .09]], 5), '#55505e', false)], 0, 0, 0, 0, w.m.joints.propR, false);
+    thing([P(bar(-.022, .022, -.6, .1, -.022, .022), WOOD[1], false), P(loft([[-.7, .06, .06], [-.6, .09, .09]], 5), '#55505e', false)], 0, 0, 0, 0, w.m.joints.propR, false);
     w.run = rounds(w, [{ t: 7.5, pose: 'stir', yaw: w.heading, run(k) { w.job.k = k * 5; } }, { t: 3.4, pose: 'taste', rest: true, run(k) { w.job.k = k; } }]); }
   /* barrow: two of them, full and empty, and only one is there. Its wheel is its middle, its handles are at 1.87 behind that */
   { const x = AT.lane, [, zn] = AT.slabsN, [, zs] = AT.slabsS, w = worker('barrow', x, zs, N), y = levelAt(x), g = new THREE.Group(), tilt = new THREE.Group(), load = slabs(6, 1).map(p => ({ ...p, m: 'plain', tint: '#f6e6da', s: placed(p.s, pose(-.08, .36, 0, 0, .78)) })), place = lump(.42, .8);
@@ -259,8 +262,8 @@ export function createLife(kit) {
     const at = (v, o) => { if (v < 0 && link) { const k = clamp(1 + v / link.len), p0 = way.pts[0]; o.x = link.x + (p0[0] - link.x) * k; o.z = link.z + (p0[1] - link.z) * k; o.yaw = Math.atan2(p0[0] - link.x, p0[1] - link.z); return o; }
       v = (v % way.total + way.total) % way.total; let i = 0; while (v > way.len[i]) v -= way.len[i++]; const a = way.pts[i], b = way.pts[(i + 1) % way.pts.length], k = v / (way.len[i] || 1); o.x = a[0] + (b[0] - a[0]) * k; o.z = a[1] + (b[1] - a[1]) * k; o.yaw = Math.atan2(b[0] - a[0], b[1] - a[1]); return o; };
     const P0 = { x: 0, z: 0, yaw: 0 }, show = dt => { at(s, P0); const y = ground(P0.x, P0.z); D.x = P0.x; D.z = P0.z; D.y += clamp(dt * 9) * (y - D.y); D.yaw += clamp(dt * 3.2) * turn(D.yaw, P0.yaw); beast.root.position.set(D.x, D.y, D.z); beast.root.rotation.y = D.yaw; place(D.x, D.y, D.z); blots(2, D.x, D.y, D.z, 1.1, 1.7, D.yaw); };
-    /* the ends of the way over the bridge, where the stones go on and off: s of its points 0 and 6 */
-    const stops = () => stood ? [[.05, true], [ROUTES.over.len.slice(0, 6).reduce((a, c) => a + c, 0), false]] : [];
+    /* the ends of the way over the bridge, where the stones go on and off */
+    const stops = () => stood ? [[.05, true], [ROUTES.over.len.slice(0, UNLOAD).reduce((a, c) => a + c, 0), false]] : [];
     w.party = dt => {
       t += dt; const balk = mode === 'balk' || mode === 'tug' || mode === 'sorry';
       if (mode === 'walk') { const v = (stood ? 1 : .8) * dt, before = s; s += v; u += v / .62; left -= v; w.job.walked += v;
@@ -286,6 +289,7 @@ export function createLife(kit) {
 
   /* ---------- Every frame ---------- */
   const all = Object.values(W_), reset = now => { tempo = stood ? .55 : 1; for (const w of all) { if (w.put && (now || w.id === 'donkey')) w.put(now); if (now) { w.met = false; w.a.look(null); } } };
+  folk.heed = true;
   folk.after = (yes, { now = false } = {}) => { if (!!yes === stood && !now) return folk; stood = !!yes; reset(now); return folk; };
   const aboard = () => { for (const w of all) w.a.aboard(w.deck); };
   for (const w of all) w.put?.(true); W_.donkey.put(true);
@@ -295,7 +299,7 @@ export function createLife(kit) {
     clock = time;
     for (const w of all) {
       const d = w.deck, dx = who ? who.x - d.x : 20, dz = who ? who.z - d.z : 0; w.d = Math.hypot(dx, dz);
-      const meets = !!who && Math.abs((who.y ?? 0) - d.y) < 2.2 && w.d < (w.met ? LEAVE : MEET); w.m.root.visible = w.d < GONE; if (w.id === 'donkey') beast.root.visible = w.d < GONE;
+      const meets = folk.heed && !!who && Math.abs((who.y ?? 0) - d.y) < 2.2 && w.d < (w.met ? LEAVE : MEET); w.m.root.visible = w.d < GONE; if (w.id === 'donkey') beast.root.visible = w.d < GONE;
       if (meets !== w.met) { w.met = meets; w.a.look(meets ? 'hero' : null); if (meets && w.job.pose !== 'sit') w.was = w.job.pose; }
       if (w.met) { w.still = false; w.job.moving = false; if (w.job.pose !== 'sit') { w.job.pose = w.firm && w.was === 'push' ? 'push' : 'idle'; if (!w.firm) { const by = turn(d.yaw, Math.atan2(dx, dz)); d.yaw += Math.sign(by) * Math.min(Math.abs(by), dt * 3.4); } } if (w.id === 'donkey') w.stand(); }
       else { if (w.was) { w.job.pose = w.was; w.was = null; }
@@ -307,11 +311,11 @@ export function createLife(kit) {
     const n = Math.floor(time * 16); if (n === tick) return; const step = Math.min(.2, (n - tick) / 16); tick = n;
     const dk = W_.donkey; if (dk.d < FAR + 20) { beast.strike(beast.mode ?? 'stand', time, beast.u ?? 0); dk.rope(); } if (W_.rope.d < FAR + 20) W_.rope.rope();
     const [fx, fz] = AT.fire, fy = levelAt(fx);
-    for (let i = 0; i < SMOKE[1]; i++) { const k = (time / 5.5 + i / SMOKE[1]) % 1, g = .55 + .35 * k; air.set(SMOKE[0] + i, fx + .1 + k * 1.5 + .12 * Math.sin(k * 9 + i), fy + 1 + k * 4.6, fz + .2 * Math.sin(k * 6 + i * 2), (.1 + .34 * k) * (k > .8 ? (1 - k) * 5 : 1), [g, g * .92, g * 1.02], k * 3 + i); }
+    for (let i = 0; i < SMOKE[1]; i++) { const k = (time / 6 + i / SMOKE[1]) % 1, g = .66 + .3 * k; air.set(SMOKE[0] + i, fx + .1 + k * 1.7 + .12 * Math.sin(k * 9 + i), fy + 1 + k * 3.8, fz + .2 * Math.sin(k * 6 + i * 2), (.07 + .17 * k) * (k > .75 ? (1 - k) * 4 : 1), [g, g * .9, g * .98], k * 3 + i); }
     for (let i = 0; i < FLAME[1]; i++) { const f = .5 + .5 * Math.sin(n * 2.4 + i * 2.1); air.set(FLAME[0] + i, fx + Math.sin(i * 2.1) * .14, fy + .14 + .1 * f, fz + Math.cos(i * 2.1) * .14, .07 + .06 * f, i ? [1, .62 + .2 * f, .18] : [1, .86, .4], n + i); }
-    for (let i = 0; i < STEAM[1]; i++) { const k = (time / 2.6 + i / 2) % 1; air.set(STEAM[0] + i, fx + .1 * Math.sin(i * 3 + k * 4), fy + .85 + k * .7, fz, .05 + .07 * k * (1 - k) * 4, [1, .97, .92], k * 2); }
+    for (let i = 0; i < STEAM[1]; i++) { const k = (time / 2.6 + i / 2) % 1; air.set(STEAM[0] + i, fx + .12 * Math.sin(i * 3 + k * 4), fy + .86 + k * .5, fz + .1 * Math.cos(i * 3), .02 + .035 * k * (1 - k) * 4, [1, .97, .92], k * 2); }
     chips.forEach((c, i) => { if (c.t > 1.2) return void air.set(CHIP[0] + i, 0, -50, 0, 0, [1, 1, 1]); c.t += step; c.vy -= 9 * step; c.x += c.vx * step; c.y = Math.max(levelAt(c.x) + .03, c.y + c.vy * step); c.z += c.vz * step; if (c.y < levelAt(c.x) + .04) c.vx = c.vz = 0;
-      const dust = i >= 8; air.set(CHIP[0] + i, dust ? AT.block[0] + (i - 8.5) * .3 * c.t : c.x, dust ? levelAt(c.x) + 1 + c.t * .5 : c.y, dust ? AT.block[1] : c.z, dust ? (.06 + .2 * c.t) * (c.t < .9 ? 1 : 0) : .035 + (i % 3) * .012, dust ? [.98, .93, .88] : [1, .97, .9], c.t * 9 + i); });
+      const dust = i >= 8; air.set(CHIP[0] + i, dust ? AT.block[0] + (i - 8.5) * .3 * c.t : c.x, dust ? levelAt(AT.block[0]) + 1.2 + c.t * .5 : c.y, dust ? AT.block[1] : c.z, dust ? (.06 + .2 * c.t) * (c.t < .9 ? 1 : 0) : .035 + (i % 3) * .012, dust ? [.98, .93, .88] : [1, .97, .9], c.t * 9 + i); });
     air.done();
   }
   return { api: { folk }, points: {}, update };
