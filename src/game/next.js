@@ -123,7 +123,7 @@ export function createStove({ renderer, camera, breathe, now = () => performance
 /* ---------- Beside: the next place, itself, near a passage ---------- */
 /* SEE: from so many metres before the passage. WHOLE: from here on all of it, and it has to be more than the two strips of a border lie apart. SWEEP: seconds from nothing to all.
    BAND: the part of its reach over which it thins out. */
-export const SEE = { sharp: 46, normal: 24, low: 18 }, WHOLE = 6, SWEEP = 1.6, BAND = .3;
+export const SEE = { sharp: 46, normal: 20, low: 16 }, WHOLE = 6, SWEEP = 1.6, BAND = .3;
 /** How much of the neighbour is there, 0 to 1, for somebody s metres from the passage. */
 export const part = (s, see) => Math.max(0, Math.min(1, (see - s) / Math.max(.01, see - WHOLE)));
 /** So many metres from the eye it is drawn then. away: from the eye to the passage. far: how far the lens sees. Infinity: everything. */
