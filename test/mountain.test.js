@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as L from '../src/courses/k25/mountain/lines.js';
-import { BUILT, CARGO, FOLK, GOAL, HOIST, LADDER, RIGHT, STAGE, STATIONS, STEPS, WAITS, WORD, after, barrier, before, board, despo, lamps, lit, next, says, settle, stands, turn } from '../src/courses/k25/mountain/play.js';
+import { ROWS, judge, rope, stairs } from '../src/courses/k25/mountain/check.js';
+import { BUILT, CARGO, FOLK, GOAL, HOIST, LADDER, RIGHT, STAGE, STATIONS, STEPS, WAITS, after, barrier, before, board, despo, lit, next, says, settle, stands, turn } from '../src/courses/k25/mountain/play.js';
 import * as automata from '../src/theory/automata.js';
 import * as grammar from '../src/theory/grammar.js';
 import * as pushdown from '../src/theory/pushdown.js';
@@ -20,7 +21,7 @@ test('the machines on the ground are the languages of their questions, and lie w
   for (const m of [HOIST, CARGO]) assert.deepEqual(pushdown.problems(bare(m)), [], m.id);
   for (const w of upTo(8, AB)) {
     const n = w.length / 2; assert.equal(pushdown.accepts(bare(HOIST), w), w === 'a'.repeat(n) + 'b'.repeat(n), `sacks: ${w}`); assert.equal(pushdown.accepts(bare(CARGO), w), w === 'b'.repeat(n) + 'a'.repeat(n), `rope: ${w}`);
-    for (const works of [true, false]) assert.deepEqual(lamps(w, works), { balance: pushdown.accepts(bare(CARGO), w), stairs: works && automata.accepts(bare(LADDER), w) }, `the lamps for ${w}`);
+    for (const works of [true, false]) { const { balance, stairs } = rope(w, works); assert.deepEqual([balance, stairs], [pushdown.accepts(bare(CARGO), w), works && automata.accepts(bare(LADDER), w)], `the lamps for ${w}`); }
   }
   assert.equal(automata.differ(bare(LADDER), toNFA(parse('(a ∪ b)*a(a ∪ b)(a ∪ b)', AB), AB)), null);
   const there = settle(HOIST, { discs: [[52, 11], [45, 11]], face: 0 }); assert.deepEqual(there.states.map(q => [q.name, q.x, q.y]), [[L.PILE.circles[0], 45, 11], [L.PILE.circles[1], 52, 11]]); assert.equal(there.face, 0);
@@ -33,7 +34,7 @@ test('the boards of the crane make exactly the bridges they should', () => {
   for (const [step, text] of RIGHT.entries()) {
     const g = grammar.parse(text);
     for (const w of upTo(step === 2 ? 6 : 8, [...letters[step]])) assert.equal(grammar.accepts(g, w), fits(step, w), `board ${step + 1}: ${w || 'ε'}`);
-    assert.ok(fits(step, WORD[step]) && grammar.accepts(g, WORD[step]), WORD[step]);
+    assert.ok(fits(step, BUILT[step + 1]) && grammar.accepts(g, BUILT[step + 1]), BUILT[step + 1]);
   }
   assert.ok(grammar.accepts(grammar.parse(RIGHT[0]), BUILT[0].replace('S', 'ab')), 'where S hangs before the first step, a pair is missing');
 });
@@ -50,11 +51,22 @@ test('each board begins with what he has written before, and keeps it at any mom
   }
 });
 
-test('Δέσπω has an answer to everything the crane may build, and it is the one of the script', () => {
-  assert.deepEqual([0, 1, 2, 3].map(n => STAGE[n]), ['pairs', 'middle', 'pieces', 'pieces']);
-  for (const stage of ['pairs', 'middle', 'pieces']) for (const row of Object.keys(L.CRANE[stage])) if (!['hello', 'second', 'help', 'done'].includes(row)) for (const v of [{ word: 'a', kind: 'extra' }, { word: '', kind: 'missing' }, { word: 'c', kind: 'endless', sign: 'Y' }]) { const l = despo(stage, { row, ...v }); assert.ok(l.length && l.every(t => typeof t === 'string' && !/undefined|\[object/.test(t)), `${stage} ${row}`); }
-  assert.deepEqual(['a', 'b'].map(word => despo('pairs', { row: 'noMate', word })[0]), [L.CRANE.pairs.noMate.a, L.CRANE.pairs.noMate.b]); assert.deepEqual(['abb', 'ddcc'].map(word => despo('pieces', { row: 'noMate', word })[0]), [L.CRANE.pieces.noMate.b, L.CRANE.pieces.noMate.c]);
-  assert.deepEqual(['S', 'Y'].map(sign => despo('pieces', { row: 'empty', sign })[0]), [L.CRANE.pieces.empty.S, L.CRANE.pieces.empty.Y]); assert.deepEqual(despo('pairs', { row: 'other', kind: 'extra', word: 'aab' }), ['Έτσι χτίζει και την aab, και αυτή δεν στέκεται.']); assert.deepEqual(despo('pieces', { row: 'other', kind: 'missing', word: 'bc' }), ['Την bc δεν τη χτίζει ποτέ, κι ας στέκεται.']);
+test('Δέσπω and Μήτσος have an answer to everything he may write or hang, and it is the line of that name', () => {
+  for (const stage of ['pairs', 'middle', 'pieces']) for (const row of ROWS[stage]) assert.ok(L.CRANE[stage][row], `${stage} ${row}`); for (const row of ROWS.stairs) assert.ok(L.RULE.wrong[row], row); for (const row of ROWS.rope) assert.ok(L.ROPE.sees[row], row);
+  /* every body of up to three signs in one open line, and the longer ones of the script, with the other lines empty, right, or ε */
+  const met = new Set(), bodies = signs => { let last = [[]]; const out = [null, []]; for (let i = 0; i < 3; i++) out.push(...last = last.flatMap(b => signs.map(s => [...b, s]))); return out; };
+  for (const step of [0, 1, 2]) {
+    const { lines, letters: signs } = board(step, RIGHT[step]), all = [...bodies(signs.filter(s => s !== 'ε')), ...['aaSbb', 'aaabbb', 'aaSb', 'bbYcc', 'bbcc', 'bbYc'].map(b => [...b]).filter(b => b.every(s => signs.includes(s)))];
+    for (const [i, l] of lines.entries()) if (l.open) for (const body of all) for (const other of [null, 'right', []]) {
+      const v = judge(lines.map((o, k) => ({ sign: o.left, body: k === i ? body : !o.open || other === 'right' ? o.body : other })), STAGE[step]); if (v.ok) continue;
+      const said = despo(STAGE[step], v), what = `${STAGE[step]}: ${l.left} → ${body?.join('')} (${v.row})`; assert.ok(said.length && said.every(t => typeof t === 'string' && !/undefined|null|\[object/.test(t)), what); met.add(`${STAGE[step]} ${v.row}`);
+      if (v.row !== 'other') assert.ok([L.CRANE[STAGE[step]][v.row]].flatMap(x => typeof x === 'string' ? [x] : Object.values(x)).includes(said[0]), what);
+    }
+  }
+  for (const stage of ['pairs', 'middle', 'pieces']) for (const row of ROWS[stage]) assert.ok(met.has(`${stage} ${row}`), `nobody ever hears ${stage} ${row}`);
+  assert.deepEqual(despo('pairs', judge([{ sign: 'S', body: ['S', 'b'] }, { sign: 'S', body: [] }], 'pairs')), [L.CRANE.pairs.noMate.b]); assert.deepEqual(['S', 'D'].map(sign => despo('middle', { row: 'noStop', sign })[0]), [L.CRANE.middle.noStop.S, L.CRANE.middle.noStop.D]);
+  for (const text of ['', '*', 'a', '(a ∪ b)*a', 'b*a(a ∪ b)(a ∪ b)', '(a ∪ b)*b(a ∪ b)(a ∪ b)', 'aaa']) assert.ok(L.RULE.wrong[stairs(text).row], text); assert.ok(stairs('(a ∪ b)*a(a ∪ b)(a ∪ b)').ok);
+  for (const w of upTo(6, AB)) for (const works of [true, false]) assert.ok(L.ROPE.sees[rope(w, works).row], w);
 });
 
 test('whatever is shut has its one thought, and what is open has none', () => {
@@ -111,8 +123,8 @@ test('whoever can be seen has something to say, whatever has happened', () => {
 
 /** What is said one after the other without a moment in which he does something: the names of the pieces, in this order. */
 const BREATHS = [
-  ['PILE.wrong.allAtOnce', 'PILE.done'], ['GROUND.here'], ['CRANE.middle.done', 'CRANE.pieces.hello'], ['CRANE.pieces.done'], ['CROSSING.written', 'ROPE.up'], ['ROPE.sees.ready', 'ROPE.why'], ['ROPE.sees.both', 'BOTH.done'],
-  ...['pairs', 'middle', 'pieces'].flatMap(s => Object.keys(L.CRANE[s]).filter(k => !['hello', 'second', 'help', 'done', 'atLeast', 'noMate', 'other'].includes(k) && typeof L.CRANE[s][k] === 'string').flatMap(k => [[...s === 'pairs' ? ['CRANE.alone', 'CRANE.dips.0'] : [], `CRANE.${s}.${k}`], ...['second', 'line', 'third'].map((h, i) => [...s === 'pairs' ? [`CRANE.dips.${i > 1 ? 2 : 1}`] : [], `CRANE.${s}.${k}`, `CRANE.${s}.help.${h}`])])),
+  ['PILE.wrong.allAtOnce', 'PILE.done'], ['GROUND.here'], ['CRANE.middle.done', 'CRANE.pieces.hello'], ['ROPE.down'], ['LEAVING.high', 'LEAVING.cold'], ['LEAVING.high', 'LEAVING.sleep'], ['BARRIERS.crank'], ['CRANE.pieces.done'], ['CROSSING.written', 'ROPE.up'], ['ROPE.sees.ready', 'ROPE.why'], ['ROPE.sees.both', 'BOTH.done'],
+  ...['pairs', 'middle', 'pieces'].flatMap(s => Object.keys(L.CRANE[s]).filter(k => !['hello', 'chooses', 'board', 'second', 'help', 'done', 'atLeast', 'noMate', 'other'].includes(k) && typeof L.CRANE[s][k] === 'string').flatMap(k => [[...s === 'pairs' ? ['CRANE.alone', 'CRANE.dips.0'] : [], `CRANE.${s}.${k}`], ...['second', 'line', 'third'].map((h, i) => [...s === 'pairs' ? [`CRANE.dips.${i > 1 ? 2 : 1}`] : [], `CRANE.${s}.${k}`, `CRANE.${s}.help.${h}`])])),
   ...Object.keys(L.RULE.wrong).flatMap(k => ['second', 'third'].map(h => [`RULE.wrong.${k}`, `RULE.help.${h}`]))
 ];
 test('no line is long, and nobody talks for more than 45 words before he does something', () => {

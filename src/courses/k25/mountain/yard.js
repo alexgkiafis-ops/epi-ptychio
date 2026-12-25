@@ -49,17 +49,18 @@ const seat = i => PILE.foot + i * SACK.lies, yawOn = i => Math.atan2(-OUT[1], OU
 /** How high the road of the bridge is at x as the contract has it (chapter 0, 4 and 5), for as long as there is no bridge to ask: aaadddbbb, the pier, bbcc. */
 const hump = x => x >= 29 || x <= 10 ? 0 : x > 17.75 ? .4 * Math.max(0, Math.min((29 - x) / 1.25, 3, 9 - (29 - x) / 1.25)) : x >= 15 ? 0 : .4 * Math.min((15 - x) / 1.25, 4 - (15 - x) / 1.25);
 
-/** Dry stone as it is laid without mortar: no two stones alike, most of them the violet rock that was in the way, a few cream offcuts of the saw, and dark where one looks into the wall.
-    Every stone has light on its upper edge and shade under it. The picture is 1.6 m. */
+/** Dry stone as it is laid without mortar, 1.6 m of it: stones a hand to two hands high and no two alike, half of them the violet rock that was in the way, the others cream offcuts of
+    the saw, and dark where one looks into the wall. Every stone has light on its upper edge, shade under it and a corner knocked off. The top course stands on edge. */
 function dryStone() {
-  const rnd = dice(23), T = ['#35264a', '#553f74', C.rockDark, '#7d62a0', C.rock, '#a084c2', '#b9a0a8', '#cdb1a8', '#e2cfc0', C.rose], ROWS = [6, 5, 7, 5, 6, 5, 6, 6, 5, 7, 6];
-  return paint(64, 64, T, (g, w) => {
-    g.fillStyle = T[0]; g.fillRect(0, 0, w, 64);
-    let y = 0; const stone = (x, y, l, h) => {
-      const k = rnd(), c = k < .64 ? 2 + Math.floor(rnd() * 3) : k < .95 ? 6 + Math.floor(rnd() * 2) : 9;
-      for (const at of [x, x + w]) { g.fillStyle = T[c]; g.fillRect(at + 1, y + 1, l - 1, h - 1); g.fillStyle = T[c + 1 === 9 ? 8 : Math.min(8, c + 1)]; g.fillRect(at + 2, y + 1, l - 3, 1); g.fillStyle = T[c > 5 ? 6 : 1]; g.fillRect(at + 1, y + h - 1, l - 2, 1); g.fillStyle = T[0]; g.fillRect(at + 1, y + 1, 1, 1); g.fillRect(at + l - 1, y + h - 1, 1, 1); }
+  const rnd = dice(23), GAP = '#4b3766', KINDS = [[C.rock, '#a084c2', C.rockDark], ['#a084c2', C.rockLight, '#7d62a0'], [C.rockLight, '#cdb7e2', '#9478b4'], ['#cdb1a8', '#e2cfc0', '#b9a0a8'], ['#e2cfc0', '#f3e4d6', '#cdb1a8'], [C.rose, '#f3d0c2', '#c9948a']], ROWS = [9, 10, 8, 11, 9, 8, 9];
+  return paint(64, 64, [GAP, ...KINDS.flat()], (g, w) => {
+    g.fillStyle = GAP; g.fillRect(0, 0, w, 64);
+    const stone = (x, y, l, h) => {
+      const k = rnd(), [body, light, dark] = KINDS[k < .3 ? 0 : k < .48 ? 1 : k < .6 ? 2 : k < .78 ? 3 : k < .95 ? 4 : 5], chip = rnd() < .5;
+      for (const at of [x, x + w]) { g.fillStyle = body; g.fillRect(at + 1, y + 1, l - 1, h - 1); g.fillStyle = light; g.fillRect(at + 2, y + 1, l - 3, 1); g.fillStyle = dark; g.fillRect(at + 1, y + h - 1, l - 2, 1); g.fillStyle = GAP; g.fillRect(chip ? at + 1 : at + l - 1, y + 1, 1, 1); g.fillRect(chip ? at + l - 1 : at + 1, y + h - 1, 1, 1); }
     };
-    ROWS.forEach((h, r) => { for (let x = -Math.floor(rnd() * 8); x < w;) { const l = 5 + Math.floor(rnd() * 12), tall = r + 1 < ROWS.length && rnd() < .14; stone(x, y, l, tall ? h + ROWS[r + 1] : h); x += l; } y += h; });
+    let y = 0;
+    for (const [r, h] of ROWS.entries()) { for (let x = -Math.floor(rnd() * 8); x < w;) { const l = r ? 9 + Math.floor(rnd() * 14) : 4 + Math.floor(rnd() * 4); stone(x, y, l, h); x += l; } y += h; }
   }, { grain: 4 });
 }
 
@@ -68,7 +69,7 @@ export function createYard(kit) {
   const dry = flat(texture(dryStone())); dry.name = 'mountain dry stone';
   const STONE = [C.rock, '#a084c2', '#7d62a0', C.rockLight, '#cdb1a8', C.rock, '#9478b4', '#e2cfc0'], rnd = dice(41), sun = false;   /* sun: the light things of the yard are made in */
 
-  /* ---------- The wall: a body that leans in, cope stones that lie loose on it, great blocks at corners, ends and at the opening ---------- */
+  /* ---------- The wall: a body that leans in, the stones that still lie loose on it, great blocks at corners, ends and at the opening ---------- */
   /** A piece of wall from a to b: wide at the foot, narrow at the top. Its picture runs on along the wall (u0 metres have gone before). */
   const course = ([ax, az], [bx, bz], h, foot, top, u0) => shape(tri => {
     const l = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / l, nz = (bx - ax) / l, at = (k, side, y) => { const w = (y ? top : foot) / 2 * side; return [mix(ax, bx, k) + nx * w, y, mix(az, bz, k) + nz * w, (u0 + k * l) / TALL, y / TALL]; };
@@ -82,10 +83,10 @@ export function createYard(kit) {
     for (let k = 0; k < n; k++) {   /* a hundred years: no two pieces are as high, and where it has sunk somebody has laid a stone more */
       const p = [mix(a[0], c[0], k / n), mix(a[1], c[1], k / n)], q = [mix(a[0], c[0], (k + 1) / n), mix(a[1], c[1], (k + 1) / n)], h = TALL - .14 + .12 * rnd(), foot = .8 + .08 * rnd();
       b.add(course(p, q, h, foot, .56, gone), dry, { line: true }); gone += l / n;
-      for (let s = .06, m = l / n; s < m - .3;) {   /* the cope: rough stones laid across, the heavy ones on edge, each as it came */
-        const long = Math.min(m - s, .6 + .9 * rnd()), thick = .13 + .17 * rnd() * rnd() + (rnd() < .2 ? .12 : 0), mid = s + long / 2;
-        b.add(block(-long / 2 + .015, long / 2 - .015, -.04, thick, -.3 - .07 * rnd(), .3 + .07 * rnd(), { size: 0, skip: 'y' }), mat.plain, { at: pose(p[0] + dx * mid, h, p[1] + dz * mid, Math.atan2(-dz, dx) + (rnd() - .5) * .16, 1, (rnd() - .5) * .14, (rnd() - .5) * .1), tint: STONE[Math.floor(rnd() * STONE.length)], line: true });
-        s += long;
+      for (let s = .1 + .5 * rnd(), m = l / n; s < m - .7;) {   /* what still lies on top: heavy stones laid across, each as it came, and a gap where one has gone */
+        const long = Math.min(m - s - .1, .6 + .8 * rnd()), thick = .16 + .2 * rnd(), wide = .27 + .08 * rnd(), off = 7 * rnd(), mid = s + long / 2;
+        b.add(placed(block(off - long / 2, off + long / 2, -.03, thick, -wide, wide, { size: TALL, skip: 'y' }), pose(-off)), dry, { at: pose(p[0] + dx * mid, h, p[1] + dz * mid, Math.atan2(-dz, dx) + (rnd() - .5) * .12, 1, (rnd() - .5) * .1, (rnd() - .5) * .08), line: true });
+        s += long + (rnd() < .45 ? .25 + .7 * rnd() : .04);
       }
     }
     const x0 = Math.min(a[0], c[0]) - .4, x1 = Math.max(a[0], c[0]) + .4, z0 = Math.min(a[1], c[1]) - .4, z1 = Math.max(a[1], c[1]) + .4;
@@ -95,10 +96,10 @@ export function createYard(kit) {
   quoin(59.62, 1.62, 1.05, TALL + .2, .03, '#f6dfd2'); quoin(59.9, -7.62, 1, TALL + .15);
   /* The opening: two blocks on each side that no goat and no wagonette moves, and a cap that has lain there since. */
   for (const s of [-1, 1]) {
-    const z = s * (GATE.half + .5);
-    b.add(block(-.56, .56, 0, 1.08, -.5, .5, { size: 0, skip: 'y' }), mat.block, { at: pose(GATE.x, 0, z, .03 * s), tint: '#f1d2c4', line: true }); b.add(block(-.5, .5, 1.08, 1.92, -.46, .46, { size: 0, skip: 'y' }), mat.block, { at: pose(GATE.x, 0, z, -.05 * s), line: true });
-    b.add(block(-.62, .62, 1.92, 2.1, -.56, .56, { size: 0, skip: 'y' }), mat.plain, { at: pose(GATE.x, 0, z, .04), tint: C.rock, line: true });
-    solids.push(box(GATE.x - .56, GATE.x + .56, z - .5, z + .5, 0, 3.4, { barrier: 'wall' })); shade.box(GATE.x - .5, GATE.x + .5, z - .45, z + .45, 0, 2.1);
+    const z = s * (GATE.half + .62);
+    b.add(block(-.7, .7, 0, 1.06, -.62, .62, { size: 0, skip: 'y' }), mat.block, { at: pose(GATE.x, 0, z, .03 * s), tint: '#f1d2c4', line: true }); b.add(block(-.6, .6, 1.06, 1.9, -.54, .54, { size: 0, skip: 'y' }), mat.block, { at: pose(GATE.x + .04 * s, 0, z + .03 * s, -.06 * s), line: true });
+    b.add(block(-.74, .74, 1.9, 2.12, -.66, .66, { size: 0, skip: 'y' }), mat.plain, { at: pose(GATE.x, 0, z, .05), tint: C.rock, line: true });
+    solids.push(box(GATE.x - .7, GATE.x + .7, z - .62, z + .62, 0, 3.4, { barrier: 'wall' })); shade.box(GATE.x - .62, GATE.x + .62, z - .56, z + .56, 0, 2.1);
   }
   /* What has fallen off it lies at its foot. */
   for (const [x, z, s, t] of [[41.5, 13.3, .34, .5], [41.3, 13.9, .22, 2], [47.5, 18.8, .3, 1.1], [58.8, 12.6, .36, .3]]) b.add(block(-s, s, 0, s * 1.1, -s * .7, s * .7, { size: 0, skip: 'y' }), mat.plain, { at: pose(x, 0, z, t), tint: STONE[Math.floor(t * 3) % 5], line: true, small: true });
@@ -250,7 +251,7 @@ export function createYard(kit) {
   const onBoard = (v, out = 0) => [BOARD.x, BOARD.up + v * Math.cos(BOARD.lean) + out * Math.sin(BOARD.lean), BOARD.z - v * Math.sin(BOARD.lean) + out * Math.cos(BOARD.lean)], top = BOARD.h / 2 + .08;
   put([P(placed(bar(-BOARD.w / 2 - .1, BOARD.w / 2 + .1, -top, top, -.08, -.01), pose(0, BOARD.up, 0, 0, 1, -BOARD.lean)), C.blue), P(placed(loft([[0, .11], [.1, .17], [.24, .17], [.34, .1]], 8), pose(0, onBoard(top)[1], onBoard(top, -.05)[2] - BOARD.z)), C.lampOff)], BOARD.x, 0, BOARD.z);
   thinly([-1, 1].map(s => P(bar(s * (BOARD.w / 2 - .3) - .06, s * (BOARD.w / 2 - .3) + .06, 0, BOARD.up + .2, -.2, -.1, 'y'), IRON[1], false)), BOARD.x, 0, BOARD.z);
-  shade.box(BOARD.x - BOARD.w / 2, BOARD.x + BOARD.w / 2, BOARD.z - .3, BOARD.z + .1, BOARD.up - BOARD.h / 2, BOARD.up + BOARD.h / 2);
+  shade.box(BOARD.x - BOARD.w / 2, BOARD.x + BOARD.w / 2, BOARD.z - .3, BOARD.z + .1, BOARD.up - BOARD.h / 2, BOARD.up + BOARD.h / 2); solids.push(box(BOARD.x - BOARD.w / 2 - .15, BOARD.x + BOARD.w / 2 + .15, BOARD.z - .4, BOARD.z + .32, 0, 3.4));
   const write = (text, v, w, h) => { const [x, y, z] = onBoard(v, .012); return kit.game.writing({ at: { x, y, z }, face: 0, tilt: BOARD.lean, w, h, text, ink: C.white }); };
   write('Μπήκαν όλα;', .36, BOARD.w - .4, .74);
   const answer = write('ΝΑΙ', -.42, 2, .66); answer.show(false);
@@ -267,7 +268,7 @@ export function createYard(kit) {
 
   arrange([]); drawCart(); park();
   const api = {
-    pile, board, floors: { hoist: { ...FLOOR, pile: { x: PILE.x, z: PILE.z, y: 0, face: 0 }, post: null, poles: {}, frame: { yaw: N } } },
+    pile, board, floors: { hoist: { ...FLOOR, pile: { x: PILE.x, z: PILE.z, y: 0, face: 0 }, post: null, poles: {}, frame: { yaw: N }, see: [{ x: STOPS.gate, z: 0, up: 1.5 }, { x: 59.9, z: .5, up: RIM + .6 }] } },
     sacks: {
       get wagon() { return onTrain; }, get cart() { return loaded; },
       put({ wagon = onTrain, pile: n, cart: c = loaded } = {}) { onTrain = Math.max(0, wagon); loaded = Math.max(0, c); arrange(n === undefined ? undefined : Array(n).fill('a')); return api.sacks; },

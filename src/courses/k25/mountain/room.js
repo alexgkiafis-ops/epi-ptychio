@@ -1,7 +1,8 @@
 /* The land of the mountain (docs/places/mountain.md, 3 and 4, and above them the contract of 25/12/2026): a quarry cut in three steps into violet rock, and a ravine through its
    floor that the bay came into. The platform where the train of the plain stands, the road with the narrow rails of the wagonette, the ravine, the first cliff with the lift of the
-   two shafts and the stairs beside it, the first terrace, the great lift in its pit, the ground on the second cliff where the cable car starts, and the upper station on the rim of
-   the plateau. Ground with true heights, what is solid, and everything that stands still. Both lifts are stuck for good: towers of iron, a car between two storeys, doors shut.
+   two shafts and the stairs beside it, the first terrace, the great lift in its pit, the second stairs over two benches of rock, the ground on the second cliff where the cable car
+   starts, and the upper station on the rim of the plateau. Ground with true heights, what is solid, and everything that stands still. Both lifts are stuck for good: towers of
+   iron, a car between two storeys, doors shut. The way is on foot: road, bridge, stairs, terrace, stairs.
    Four pieces are made by other hands and hang in here (see «The pieces of the place» below): bridge.js (the bridge, its crane, the ground of Δέσπω), yard.js (the yard of the
    station, the pile, the wagonette), deck.js (the deck of the cable car, its rope and cabins), life.js (who works here). How it looks: look.js. The things themselves: props.js.
    Sky, sun and all that is far: createCountry (land/country.js).
@@ -10,23 +11,29 @@
 
      const room = createRoom(game)        index.js: { scene: room.scene, world: room.world, lightAt: room.lightAt, spawn: room.spawn, … }
        room.scene  room.world { solids, surface, floor }  room.lightAt(x, z)  room.far (what createCountry gave: far.point(id), far.sun(k), far.show(id, yes))
-       room.update(dt, time, who)         every frame: the water, the flags, the birds, the books that glint, and the pieces
+       room.update(dt, time, who)         every frame: the water, the flags, the birds, the train, the books that glint, and the pieces
        room.spawn  { x, y, z, yaw, look, pitch }   points.arrive: on the platform, looking west
        room.exits  { plain: { x, z, w, d }, plateau: { x, z, w, d } }   beside the train, and the west door of the hall of the upper station. index.js says where to
 
    MEASURES   RAVINE { x0 10, x1 29, water −4, gap [−1.7, 1.7] }  TRACK { z 0, half .45, top .07, from 57, to −1.8 }: the two rails of the wagonette lie at z ±half, their top at y `top`,
-              from the yard to our edge and from the far edge to the foot of the cliff. Between the edges they are the bridge's.  SHAFTS  LIFT  STAIRS  DECK (where shadows lie at y 24)  CABLE
+              from the yard to our edge and from the far edge to the foot of the cliff. Between the edges they are the bridge's.  TRAIN { x 70: its middle, rail .36: the top of its rails }
+              SHAFTS  LIFT  STAIRS (x 8 → −6, z 9 to 13)  STAIRS2 (three flights in the same line, up to x −30.4, −41.2 and −52)  BENCHES (look.js)  DECK (where shadows lie at y 24)  CABLE
    WHERE THINGS ARE   room.points, each { x, y, z } and yaw where somebody who stands there looks. y: the ground there, or the thing itself if hands go there
-       arrive                                on the platform
-       edge  far                             our edge of the ravine on the road, and the far one: where one stands when the way ends there
+       arrive                                on the platform, beside the gap in the side of the open coach
        lift  stairsFoot  stairsTop           before the two doors at the foot of the cliff · (8.9, 11) and (−7.2, 11)
        bigLift                               before the door of the great lift, on the terrace
+       stairs2Foot  stairs2Top               (−21.7, 11) on the terrace and (−53.3, 11) up at the cable car
+       landing  landing2                     on the floor of each bench, at its edge, looking east over the quarry: y 14 and y 19
        granny { stairs, terrace }
        bookStack  bookGrammars  bookWhich    where each book lies
        upper  west                           the upper station: where the cabin lands, and the first step beyond the hall
        tower plateau peak plain coast lighthouse sun      far away, at their true place
        The pieces add theirs (granny, despo … two deep).
      room.lanterns   [{ x, y, z }…] nine along the way. They burn always
+     room.train      the train of the plain (plain/train.js), in the metres of this place:
+                     spot(car, x, y, z) → { x, y, z } of a point of a wagon (0 engine, 1 coach, 2 open coach, 3 goods: x along it from its middle, y over the rail, z out of its middle, + south)
+                     seat(i) → { x, y, z, yaw, look } on the bench of the open coach, 0 the player, 1 beside him     door() → { x, y, z, yaw } on the platform, where he gets off and on
+                     flap() 1: the flap of the wagon of goods is open (it is, to the south)     doors(open)  whistle()  people(n)     cars: its four groups     driver: the actor in the engine
 
    WHAT ONE CAN DO   each returns room
        room.book(id, there)             'stack' on the bench at the west end of the platform, 'grammars' on a block beside the road where the ground of Δέσπω begins, 'which' on the bench
@@ -45,8 +52,9 @@ import * as THREE from 'three';
 import { batch } from '../../../engine/batch.js';
 import { box, circle, turned } from '../../../engine/physics.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
-import { createCountry } from '../land/country.js';
-import { createGlow } from '../plain/look.js';
+import { SHAPES, createCountry } from '../land/country.js';
+import { createGlow, createLook as plainLook } from '../plain/look.js';
+import { createTrain } from '../plain/train.js';
 import { createBridge } from './bridge.js';
 import { createDeck } from './deck.js';
 import { createLife } from './life.js';
@@ -57,6 +65,7 @@ import { createYard } from './yard.js';
 const TAU = Math.PI * 2, Y1 = 9, Y2 = 24, Y3 = 46, SEA = -4, N = -34, S = 30, E = 100, CLIFF1 = -5, CLIFF2 = -52, RIM = -107, WEST = -130;
 /* ---------- The measures (the contract of 25/12/2026, and docs/places/mountain.md, 3) ---------- */
 export const RAVINE = { x0: 10, x1: 29, water: SEA, gap: [-1.7, 1.7] };
+export const TRAIN = { x: 70, rail: .36 };
 export const TRACK = { z: 0, half: .45, top: .07, from: 57, to: -1.8 };
 export const SHAFTS = { x0: -5, x1: -2, left: 1.9, right: -1.9, stuck: -1.25, held: 4.1, roof: 16 };
 export const LIFT = { x0: -52, x1: -48.5, pit: [-52, -47, -3, 3], low: 1.5, held: 15.2, roof: 36 };
@@ -65,8 +74,6 @@ export const STAIRS = { x0: -6, x1: 8, z0: 9, z1: 13, n: 45, rise: .2 };
 export const STAIRS2 = { z0: 9, z1: 13, n: 25, tops: [-30.4, -41.2, -52] };
 export const DECK = { x0: -76, x1: -52, z0: -11, z1: 18, y: Y2 };
 export const CABLE = { a: [-77, Y2], b: [-108.6, Y3], hang: 6.6 };
-/** How high the stairs are at x. */
-export const stairY = x => x >= STAIRS.x1 ? 0 : x <= STAIRS.x0 ? Y1 : STAIRS.rise * (Math.floor((STAIRS.x1 - x) / ((STAIRS.x1 - STAIRS.x0) / STAIRS.n)) + 1);
 
 /** A rectangle [x0, x1, z0, z1] without the rectangles in it, as rectangles. */
 function cut(outer, holes) {
@@ -143,6 +150,8 @@ export function createRoom(game) {
     for (let s = from, i = seed; s < to - .5; i++) { const l = Math.min(to - s, 1.7 + (i * 7 % 5) * .28), h = .7 + (i * 3 % 4) * .11, w = .68 + (i * 5 % 3) * .09, d = at + ((i * 11 % 5) - 2) * .035, r = ew ? [s + .04, s + l - .04, d - w / 2, d + w / 2] : [d - w / 2, d + w / 2, s + .04, s + l - .04]; b.add(block(r[0], r[1], y, y + h, r[2], r[3], { size: 2, skip: 'y' }), mat.block, { tint: i % 3 ? '#ffffff' : '#f6dfd2' }); s += l; }
     const r = ew ? [from, to, at - .45, at + .45] : [at - .45, at + .45, from, to]; solids.push(box(...r, y, y + 1.3, hide)); shade.box(r[0] + .1, r[1] - .1, r[2] + .1, r[3] - .1, y, y + .85);
   };
+  /** A post of cut stone with a cap, where something begins: the bridge, a flight of stairs. */
+  const newel = (x, z, y, tall = 1.45, r = .36) => { b.add(block(x - r, x + r, y, y + tall, z - r, z + r, { size: 2, skip: 'yY' }), mat.block, { line: true }); b.add(block(x - r - .08, x + r + .08, y + tall, y + tall + .18, z - r - .08, z + r + .08, { size: 2 }), mat.cut, { tint: '#f3e6dc' }); solids.push(box(x - r - .04, x + r + .04, z - r - .04, z + r + .04, y, y + tall + .18, hide)); shade.box(x - r, x + r, z - r, z + r, y, y + tall + .1); };
   /** A flight of stairs up to the west: n steps of cut stone from (x1, y0), between z0 and z1, and outside them a wall of stone along each side that rises with it, so that
       nobody steps off. from: the height of the ground it stands on. wall: the x where the side walls end, if that is before the last step. */
   const TREAD = (STAIRS.x1 - STAIRS.x0) / STAIRS.n, THICK = .35;
@@ -190,6 +199,7 @@ export function createRoom(game) {
       b.add(shape(tri => { const n = 11, p = Array.from({ length: n }, (_, i) => { const a = i / n * TAU, l = r * (.66 + rnd() * .34); return [x + Math.cos(a) * l * 1.3, z + Math.sin(a) * l * .8]; }); for (let i = 0; i < n; i++) { const [a, c] = p[i], [d, e] = p[(i + 1) % n], v = (x, z) => [x, y + .004, z, x / 4, -z / 4]; tri(v(x, z), v(d, e), v(a, c)); } }, { flat: true }), mat.floor, { tint: '#fffaf2', light: 'sun' }); }
   /* The stairs: 45 steps of cut stone, free beside the cliff and then through it. Always open. */
   flight(STAIRS.x1, 0, STAIRS.n, STAIRS.z0, STAIRS.z1, { wall: CLIFF1 });
+  for (const z of [STAIRS.z0 - .36, STAIRS.z1 + .36]) { newel(STAIRS.x1 + .3, z, 0, 1.5); newel(STAIRS2.tops[0] + STAIRS2.n * TREAD + .3, z, Y1, 1.5); }   /* and where each way up begins, a post on either side */
   /* The way up from the terrace: before the south half of the second cliff the rock still stands in two benches, five metres each. Three flights of 25 steps go up over them in
      one line with the first stairs, and on each bench one stands on a wide floor of rock, 14 and 19 m over the quarry, and looks back over the ravine and the bay. */
   { const { z0, z1, n, tops } = STAIRS2, foot = x => x + n * TREAD;
@@ -223,10 +233,15 @@ export function createRoom(game) {
     b.add(flatTop([x0, x1, N, S], SEA, 6), mat.water, { light: 'sun' });
     /* the pillar that was left standing: it comes up out of the water, and from the road one sees its head over the edge */
     mass(20.5, 27, 12.5, 17.5, SEA - 1, 2.4, { m: 'sawn', solid: false }); mass(22.2, 27, 13.6, 17.5, 2.4, 4.4, { m: 'sawn', solid: false }); mass(23.2, 26.4, 14.4, 17.2, 4.4, 7.6, { m: 'rock', solid: false }); mass(24, 25.8, 15, 16.8, 7.6, 9.4, { m: 'rock', solid: false });
+    mass(14.6, 19.4, -24, -19, low, 1.4, { m: 'sawn', solid: false }); mass(15.6, 18.6, -23.2, -19.8, 1.4, 3.9, { m: 'rock', solid: false });   /* and a lower one north of the bridge */
     /* rock that broke off lies in the water at the foot of the walls */
     for (const [i, [x, z, r, h]] of [[26.4, -30.4, 1.7, 1.5], [12.6, -19.6, 1.4, 1.2], [26.8, 18.6, 1.5, 1.3], [12.4, 25, 1.7, 1.4], [21, 27.4, 2.1, 1.2], [16.6, -31, 1.9, 1.3]].entries()) put(M.heap(r, h, i), x, SEA - .3, z, i * 1.3, 1, { tint: i % 2 ? '#f2d2c6' : '#e6bfb6' });
-    blocks(x1 + .6, N + .3, x1 + .6, -8, 0, 1); fence(x1 + .25, -8, x1 + .25, gap[0], 0); fence(x1 + .25, gap[1], x1 + .25, 8, 0); blocks(x1 + .6, 8, x1 + .6, S - 2, 0, 4);
-    blocks(x0 - .6, N + .3, x0 - .6, -8, 0, 2); fence(x0 - .25, -8, x0 - .25, gap[0], 0); fence(x0 - .15, gap[1], x0 - .15, 14.6, 0); blocks(x0 - .6, 14.6, x0 - .6, S - 2, 0, 3);
+    blocks(x1 + .6, N + .3, x1 + .6, -8, 0, 1); fence(x1 + .25, -8, x1 + .25, gap[0] - .8, 0); fence(x1 + .25, gap[1] + .8, x1 + .25, 8, 0); blocks(x1 + .6, 8, x1 + .6, S - 2, 0, 4);
+    blocks(x0 - .6, N + .3, x0 - .6, -8, 0, 2); fence(x0 - .25, -8, x0 - .25, gap[0] - .8, 0); fence(x0 - .15, gap[1] + .8, x0 - .15, 14.6, 0); blocks(x0 - .6, 14.6, x0 - .6, S - 2, 0, 3);
+    /* where only a rail guards the edge, a kerb of white stone runs along it: a bright line before the dark */
+    for (const [a, c, e, f] of [[x1, x1 + .55, -8, gap[0] - .8], [x1, x1 + .55, gap[1] + .8, 8], [x0 - .55, x0, -8, gap[0] - .8], [x0 - .55, x0, gap[1] + .8, 14.6]]) b.add(flatTop([a, c, e, f], .016, 2), mat.block, { tint: '#fffaf0', light: 'sun' });
+    /* where the road goes out over the edge, a post of cut stone on each side of it: the heads of the bridge */
+    for (const x of [x1 + .3, x0 - .3]) for (const s of [-1, 1]) newel(x, s * (gap[1] + .42), 0);
     const lips = [x1 - .5, x0 + .3].map(x => box(x, x + .2, gap[0], gap[1], low, 2.6, { cam: false, barrier: 'ravine' }));
     solids.push(...lips);
     return {
@@ -255,16 +270,42 @@ export function createRoom(game) {
     b.add(flatTop([x + .1, x + 4.2, z - wide / 2 + .2, z + wide / 2 - .2], y + .02, 2), mat.floor, { tint: '#ffd9a0', light: 'shade' });   /* its light on the ground */
   };
 
-  /* ---------- The platform and the train of the plain ---------- */
+  /* ---------- The platform, and the train of the plain at it ---------- */
   const PLAT = { x0: 60, x1: 84, z0: -7, z1: -1.45, y: .5 };
   b.add(block(PLAT.x0, PLAT.x1, 0, PLAT.y, PLAT.z0, PLAT.z1, { size: 2, skip: 'y' }), mat.cut, { line: true }); solids.push(box(PLAT.x0, PLAT.x1, PLAT.z0, PLAT.z1, 0, PLAT.y)); shade.box(PLAT.x1 - .05, PLAT.x1, PLAT.z0, PLAT.z1, 0, PLAT.y);
   for (const [x0, x1, y] of [[59.2, 59.6, .17], [59.6, 60, .34]]) { b.add(block(x0, x1, 0, y, PLAT.z0, PLAT.z1, { size: 2, skip: 'yX' }), mat.cut, { tint: '#f3e6dc' }); solids.push(box(x0, x1, PLAT.z0, PLAT.z1, 0, y)); }
+  /* The line of the plain ends here: a bed of broken stone with sleepers on it, two rails, a buffer. On it stands the train of the plain (plain/train.js, the same train), as it
+     stands at a stop: the engine in the east, the coach, the open coach, and in the west the wagon of goods with its flap open towards the yard. It thinks in the metres of the
+     plain. So it hangs in a group that is moved, and what it gives of places comes out in ours: room.train. */
   far.show('train', false);
-  put(M.train(PLAT.y), 72, 0, 0); put(M.buffer(), 58.6, 0, 0); shade.box(59.8, 66.8, -1.2, 1.2, 0, 2.7).box(64.4, 66.8, -1.2, 1.2, 2.7, 3.6).box(67.4, 76.6, -1.4, 1.4, 0, 3.3).box(77.4, 84.4, -1.4, 1.4, 0, 3.3);
-  for (const z of [-.72, .72]) b.add(M.bar(58.6, E + 6, 0, .09, z - .05, z + .05, 'y'), mat.plain, { tint: C.rustDark });
-  b.add(flatTop([58.9, E + 6, -1.05, 1.05], .012, 2), mat.ties, { light: 'sun' });
-  solids.push(box(59.8, 66.8, -1.2, 1.2, 0, 3.7), box(67.4, 76.6, -1.45, 1.25, 0, PLAT.y, { surface: 'wood' }), box(67.4, 71.15, -1.3, -1.15, PLAT.y, 3.3, hide), box(72.85, 76.6, -1.3, -1.15, PLAT.y, 3.3, hide), box(67.4, 76.6, 1.15, 1.3, PLAT.y, 3.3, hide),
-    box(67.4, 67.5, -1.25, 1.25, PLAT.y, 3.3, hide), box(76.5, 76.6, -1.25, 1.25, PLAT.y, 3.3, hide), box(67.3, 76.7, -1.4, 1.4, 3.1, 3.3, hide), box(77.4, 84.4, -1.25, 1.25, 0, 3.3));
+  { const a = 57.9, c = E + 6, top = TRAIN.rail - .08, v = (x, y, z) => [x, y, z, x / 2, z / 2];
+    b.add(flatTop([a, c, -1.3, 1.3], top, 2), mat.ties, { light: 'sun' });
+    b.add(shape(tri => { for (const s of [-1, 1]) { const P = [v(a, 0, s * 1.75), v(c, 0, s * 1.75), v(c, top, s * 1.3), v(a, top, s * 1.3)]; if (s > 0) { tri(P[0], P[1], P[2]); tri(P[0], P[2], P[3]); } else { tri(P[1], P[0], P[3]); tri(P[1], P[3], P[2]); } } tri(v(a, 0, 1.75), v(a, top, 1.3), v(a, top, -1.3)); tri(v(a, 0, 1.75), v(a, top, -1.3), v(a, 0, -1.75)); }, { flat: true }), mat.floor, { tint: '#dcc4cc' });
+    for (const s of [-1, 1]) b.add(M.bar(a + .5, c, top, TRAIN.rail, s * .98 - .04, s * .98 + .04, 'y'), mat.plain, { tint: C.rustDark });
+    put(M.buffer(), a + .5, top, 0); solids.push(box(a, c, -1.75, 1.75, 0, top / 2), box(a, c, -1.3, 1.3, 0, top)); }
+  const train = (() => {
+    const hold = new THREE.Group(), shift = new THREE.Vector3(), eye = { x: 0, y: 0, z: 0 }, mine = new WeakMap();
+    /** A place the train gives, which goes with it, as one of ours that goes with it too. */
+    const ours = p => { let o = mine.get(p); if (!o) mine.set(p, o = { get x() { return p.x + shift.x; }, get y() { return p.y + shift.y; }, get z() { return p.z + shift.z; }, get ground() { return p.ground === undefined ? undefined : p.ground + shift.y; }, get yaw() { return p.yaw; }, get lean() { return p.lean; }, get look() { return p.look; } }); return o; };
+    const stage = Object.create(game, { actor: { value: o => { const a = game.actor(o), aboard = a.aboard; a.aboard = to => aboard(to && ours(to)); return a; } } });
+    const t = createTrain({ game: stage, scene: hold, look: plainLook(), solids: [], world: {}, heard: (what, at) => room.heard?.(what, at && { x: at.x + shift.x, y: at.y + shift.y, z: at.z + shift.z }) });
+    t.put('stop'); const o = t.spot(0, 0, 0); shift.set(TRAIN.x - t.x, TRAIN.rail - o.y, -o.z); hold.position.copy(shift); hold.name = 'train of the plain'; scene.add(hold);
+    solids.push(box(TRAIN.x - 12.05, TRAIN.x + 12.05, -1.42, 1.42, TRAIN.rail - .06, TRAIN.rail + 3.84, { tag: 'train' }));
+    shade.box(TRAIN.x - 11.7, TRAIN.x + 11.7, -1.35, 1.35, TRAIN.rail + .3, TRAIN.rail + 2.3).box(TRAIN.x, TRAIN.x + 11.7, -1.35, 1.35, TRAIN.rail + 2.3, TRAIN.rail + 3.5);
+    const seats = [0, 1].map(i => ours(t.seat(i))), door = { x: t.door().x + shift.x, y: PLAT.y, z: PLAT.z1 - 1.25, yaw: 0 };
+    /* Beyond the ravine it is the train as the country draws it from afar (its SHAPES): the same measures and colours, a twentieth of the work. And the two who ride in it in the
+       plain never get off here: they are not drawn. */
+    const afar = thing(['engine', 'coach', 'open', 'goods'].flatMap((id, i) => SHAPES[id]().map(p => ({ s: placed(p.s, pose(9 - i * 6, 0, 0)), m: 'plain', tint: p.tint, line: false }))), TRAIN.x, TRAIN.rail, 0, 0, scene, false); afar.name = 'train from afar'; afar.visible = false;
+    return {
+      cars: t.cars, driver: t.driver, seat: (i = 0) => seats[i] ?? seats[0], door: () => door, flap: () => t.flap(), people: n => t.people(n),
+      spot(car, x, y, z = 0) { const p = t.spot(car, x, y, z); return { x: p.x + shift.x, y: p.y + shift.y, z: p.z + shift.z }; },
+      doors(open) { t.doors(open); return room; }, whistle() { t.whistle(); return room; },
+      update(dt, time, who) {
+        if (who) { eye.x = who.x - shift.x; eye.y = who.y - shift.y; eye.z = who.z - shift.z; const near = who.x > (afar.visible ? 3 : 1); t.root.visible = near; afar.visible = !near; }
+        t.update(dt, time, who ? eye : null); for (const a of Object.values(t.riders)) if (a.model?.root) a.model.root.visible = false;
+      }
+    };
+  })();
   /* The station house, two storeys of cut stone behind the platform, with a roof on posts for whoever waits. The clock stopped at 7:12 with all the others. */
   const STATION = { x: 80.4, z: -9.7, w: 7, d: 5, tall: 6.9 };
   { const { x, z, w, d, tall } = STATION, on = (parts, side, u, y) => put(M.moved(parts, M.wallAt(w, d, side, u, y)), x, 0, z);
@@ -290,14 +331,21 @@ export function createRoom(game) {
   pile(70.6, 4.6, 6.4, 2, 1.4, .04); pile(56.6, -9.4, 4.4, 2, 1.3, .1);
 
   /* ---------- The road of the quarry and the narrow rails of the wagonette: from the yard of the station to our edge of the ravine, and from the far edge to the foot of the cliff ---------- */
-  for (const [a, c] of [[RAVINE.x1, 40], [SHAFTS.x1 + .4, RAVINE.x0]]) b.add(flatTop([a, c, -2.6, 2.6], .01), mat.floor, { tint: '#fff1dc', light: 'sun' });
+  for (const [a, c] of [[RAVINE.x1, 40], [SHAFTS.x1 + .4, RAVINE.x0]]) { b.add(flatTop([a, c, -2.6, 2.6], .01), mat.floor, { tint: '#fff1dc', light: 'sun' }); for (const z of [-1.9, -1.35, 1.35, 1.9]) b.add(flatTop([a + .3, c - .3, z - .09, z + .09], .014), mat.floor, { tint: '#e3c4b4', light: 'sun' }); }   /* and the ruts of the carts that went before there were rails */
   for (const r of [[-46, -6, -2.2, 2.2], [STAIRS2.tops[0] + STAIRS2.n * TREAD, STAIRS.x0, STAIRS.z0 + .2, STAIRS.z1 - .2]]) b.add(flatTop(r, Y1 + .01), mat.floor, { tint: '#fff1dc', light: 'sun' });
+  /* On the far bank the way of the feet leaves the rails and turns south to the stairs, along the edge: trodden pale, with a floor of cut stone before the first step. */
+  b.add(shape(tri => { const v = (x, z) => [x, .01, z, x / 4, -z / 4], P = [v(3.2, 2.6), v(9.3, 2.6), v(9.3, 8.5), v(6.2, 8.5)]; tri(P[3], P[2], P[1]); tri(P[3], P[1], P[0]); }, { flat: true }), mat.floor, { tint: '#fff1dc', light: 'sun' });
+  paved([STAIRS.x1, RAVINE.x0 - .3, STAIRS.z0 - .3, STAIRS.z1 + .3], 0, 'cut');
   for (const [a, c] of [[RAVINE.x1, TRACK.from], [TRACK.to, RAVINE.x0]]) { b.add(flatTop([a, c, -.8, .8], .012, 2), mat.ties, { light: 'sun' }); for (const s of [-1, 1]) b.add(M.bar(a, c, .01, TRACK.top, s * TRACK.half - .04, s * TRACK.half + .04, 'y'), mat.plain, { tint: C.rustDark, small: true }); }
   put(M.buffer(), TRACK.to - .12, 0, 0, 0, .6, small);
   for (const [x, z, w, h, d, turn, y = 0] of [[34, -21.4, 2.4, 1.3, 1.4, .06], [36.8, -21.7, 2, 1.1, 1.2, -.1], [4.6, -9.6, 2.2, 1.2, 1.3, .1], [4.7, -9.7, 2, 1.1, 1.2, -.12, 1.2], [2, -10.6, 1.8, 1, 1.2, -.2],
     [-18, 13.5, 2.4, 1.3, 1.4, .1, Y1], [-18.1, 13.5, 2.2, 1.2, 1.3, -.1, Y1 + 1.3], [-21, 14.2, 2.4, 1.3, 1.4, -.12, Y1], [-23.7, 15.4, 2.1, 1.2, 1.3, .1, Y1], [-14, -22, 2, 1.2, 1.3, .3, Y1], [-17, -23.5, 1.7, 1, 1.2, -.2, Y1]]) stone(x, z, w, h, d, turn, y);
   /* Blocks piled at the edge of the terrace, over the lift that should take them down: they stand in the last sun, and their shadow lies on the bank below. */
   pile(-7, -8.5, 8.4, 3, 2.6, Math.PI / 2, Y1, 1.2);
+  /* On the floors of the two benches: blocks that were cut and never taken down, a seat at the edge where the men ate, and two pines that nobody cut. */
+  pile(-37.4, 26.2, 5.4, 2, 1.3, .08, 14); stone(-39.6, 22.6, 2.2, 1.2, 1.3, -.2, 14); pile(-47.6, 20.4, 4.2, 2, 1.3, Math.PI / 2 + .06, 19);
+  put(T.bench(2), -32.5, 14, 21, Math.PI / 2, 1, small); solids.push(box(-32.8, -32.2, 20, 22, 14, 14.47, hide));
+  pine(-45, 27.4, 19, 1.9); pine(-48.4, 28.2, 19, 1.4);
 
   /* ---------- The lift with the two shafts, at the foot of the first cliff ---------- */
   /** The shadow of a tower of iron: its four posts, its level bars, its roof. */
@@ -340,7 +388,7 @@ export function createRoom(game) {
     [-66, -37, Y2 + 5.85, 1.8], [-98, -36.8, Y2 + 8.85, 2], [-100, 20, Y2 - .15, 2.1], [-97, 23.6, Y2 - .15, 1.5], [-92, -22, Y2 - .15, 1.9], [-86, 24, Y2 - .15, 2.2], [92, 22, 0, 2], [95, 18.6, 0, 1.5], [93, -24, 0, 2.2], [-121, 17, Y3, 2], [-113, -19, Y3, 1.8]]) pine(x, z, y, size);
 
   /* ---------- Words ---------- */
-  const word = (text, x, y, z, face, w, h = .36, on) => game.writing({ at: { x, y, z }, face, w, h, text, ink: C.white, ...(on ? { on } : {}) });
+  const word = (text, x, y, z, face, w, h = .36, on) => game.writing({ at: { x, y, z }, face, w, h, text, ink: C.white, ...(w > 2.4 ? { fine: 100 } : {}), ...(on ? { on } : {}) });
   b.add(M.bar(-1.7, 1.7, -.4, .4, -.07, -.01), mat.plain, { at: pose(80.6, PLAT.y + 3.5, -3.6), tint: C.blue, line: true }); word('ΒΟΥΝΟ', 80.6, PLAT.y + 3.5, -3.58, 0, 3.2, .6);
 
   /* ---------- Rubble at the foot of what is being cut, and what the workers left where they stopped ---------- */
@@ -365,23 +413,19 @@ export function createRoom(game) {
       } });
     } }
 
-  /* ---------- What the air carries: steam of the engine that waits, pennants on what stands highest, birds over the quarry.
+  /* ---------- What the air carries: pennants on what stands highest, birds over the quarry.
      One picture for all of it, moved eight times a second, as everything here moves ---------- */
   const air = (() => {
-    const PUFFS = [[61.1, PLAT.y + 3.6, 0, [1, .97, .9], 1]].flatMap(([x, y, z, c, s]) => Array.from({ length: 5 }, (_, i) => ({ x, y, z, c, s, t: i / 5 })));
     const FLAGS = [[SHAFTS.x0 + 1.5, SHAFTS.roof + .7, 0], [LIFT.pit[0] + 2.5, LIFT.roof + 1.3, 0], [-120, Y3 + 7.1, 0], [STATION.x, STATION.tall + 2.1, STATION.z]];
     const BIRDS = Array.from({ length: 6 }, (_, i) => ({ r: 26 + i * 5.5, h: 34 + (i * 7) % 11, a: i * 1.9, v: .11 + (i % 3) * .03, cx: 10 - i * 9, cz: -18 + (i % 2) * 14 }));
-    const n = PUFFS.length * 36 + FLAGS.length * 3 + BIRDS.length * 6, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), geo = new THREE.BufferGeometry();
+    const n = FLAGS.length * 3 + BIRDS.length * 6, pos = new Float32Array(n * 3), col = new Float32Array(n * 3), geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.DoubleSide, fog: false })); mesh.name = 'air'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; scene.add(mesh);
     for (const [x, y, z] of FLAGS) b.add(M.bar(x - .04, x + .04, y, y + 2.3, z - .04, z + .04, 'y'), mat.plain, { tint: C.ink, light: 'sun' });
-    const BOX = [[-1, -1, -1], [1, -1, -1], [1, 1, -1], [-1, 1, -1], [-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]], QUADS = [[4, 5, 6, 7, .92], [1, 0, 3, 2, .8], [5, 1, 2, 6, .74], [0, 4, 7, 3, 1], [7, 6, 2, 3, 1.06], [0, 1, 5, 4, .7]], red = new THREE.Color(C.red), dark = new THREE.Color('#3a2c44');
+    const red = new THREE.Color(C.red), dark = new THREE.Color('#3a2c44');
     let k = 0; const v = (x, y, z, r, g, bl) => { pos[k] = x; pos[k + 1] = y; pos[k + 2] = z; col[k] = r; col[k + 1] = g; col[k + 2] = bl; k += 3; };
     function draw(time) {
       k = 0;
-      for (const p of PUFFS) { const t = (time / 5.5 + p.t) % 1, r = (.22 + t * .85) * p.s * (t > .8 ? (1 - t) / .2 : 1), x = p.x + t * t * 3.2 + Math.sin(p.t * 40) * .3 * t, y = p.y + t * 5.4, z = p.z + Math.cos(p.t * 31) * .5 * t;
-        const a = p.t * 9 + t * 2.4, cs = Math.cos(a), sn = Math.sin(a), q = i => { const o = BOX[i]; return [x + (o[0] * cs - o[2] * sn) * r, y + o[1] * r * .78, z + (o[0] * sn + o[2] * cs) * r]; };
-        for (const [i0, i1, i2, i3, l] of QUADS) for (const i of [i0, i1, i2, i0, i2, i3]) { const c = q(i); v(c[0], c[1], c[2], Math.min(1, p.c[0] * l), Math.min(1, p.c[1] * l), Math.min(1, p.c[2] * l)); } }
       for (const [i, [x, y, z]] of FLAGS.entries()) { const w = Math.sin(time * 5 + i * 2), u = Math.sin(time * 3.1 + i); v(x + .04, y + 2.25, z, red.r, red.g, red.b); v(x + .04, y + 1.55, z, red.r * .8, red.g * .8, red.b * .8); v(x + 1.5, y + 1.86 + w * .12, z + u * .32, red.r, red.g, red.b); }
       for (const [i, q] of BIRDS.entries()) { const a = q.a + time * q.v, x = q.cx + Math.cos(a) * q.r, z = q.cz + Math.sin(a) * q.r, y = q.h + Math.sin(a * 3) * 1.5, tx = -Math.sin(a), tz = Math.cos(a), up = Math.sin(time * 9 + i * 1.7) > 0 ? .35 : -.2;
         for (const s of [-1, 1]) { v(x + tx * .35, y, z + tz * .35, dark.r, dark.g, dark.b); v(x - tx * .25, y, z - tz * .25, dark.r, dark.g, dark.b); v(x - tz * s * .9, y + up, z + tx * s * .9, dark.r, dark.g, dark.b); } }
@@ -442,10 +486,10 @@ export function createRoom(game) {
        glide(value, speed, show) → { set(to, now), v }   a number that goes there by itself, a little in every frame     solid(box, yes)   it is there for the feet or not
        halo(x, y, z, size, colour, parent)  bright(shape, colour, x, y, z)   a light that is not lit until .visible      word(text, x, y, z, face, w, h, on)   white letters
        solids, hide ({ cam: false })     room   the finished room, for calls from one piece to another once everything is there     heard(what, { x, y, z })   a sound is due
-       RAVINE TRACK PLAT SHAFTS LIFT STAIRS STAIRS2 BENCHES DECK CABLE, ropeY(x)   the measures at the head of this file, and how high the rope of the cable car is at x */
+       RAVINE TRACK TRAIN PLAT SHAFTS LIFT STAIRS STAIRS2 BENCHES DECK CABLE, ropeY(x)   the measures at the head of this file, and how high the rope of the cable car is at x */
   const kit = {
     game, scene, world, solids, hide, mat, T, M, C, b, shade, put, thinly, thing, paved, fence, parapet, blocks, flight, stone, pile, gallery, mass, level, face, cliff, hole, cut, flatTop, glide, solid, halo, bright, word,
-    Y1, Y2, Y3, SEA, CLIFF1, CLIFF2, RAVINE, TRACK, PLAT, SHAFTS, LIFT, STAIRS, STAIRS2, BENCHES, DECK, CABLE, ropeY, room: null, heard: (what, at) => kit.room?.heard?.(what, at)
+    Y1, Y2, Y3, SEA, CLIFF1, CLIFF2, RAVINE, TRACK, TRAIN, PLAT, SHAFTS, LIFT, STAIRS, STAIRS2, BENCHES, DECK, CABLE, ropeY, room: null, heard: (what, at) => kit.room?.heard?.(what, at)
   };
   const pieces = [createBridge, createYard, createDeck, createLife].map(make => make(kit)), given = Object.assign({}, ...pieces.map(p => p.points ?? {}));
 
@@ -456,7 +500,7 @@ export function createRoom(game) {
   if (!given.bookWhich && !given.bench) stone(-54, 19.6, 1.1, .55, .8, -.1, Y2 - .15);
   for (const k of Object.values(BOOKS)) { k.g = thing(T.book(), k.x, k.y, k.z, k.turn ?? -.2); k.glint = halo(k.x, k.y + .25, k.z + .06, .9, '#fff3c8'); }
 
-  const built = b.build(); scene.add(built.g);
+  const built = b.build(); built.g.name = 'land'; scene.add(built.g);
   { const g = mouths.build(); g.name = 'gallery lamps'; scene.add(g);
     const pos = [], uv = []; for (const [x, y, z] of glowing) for (const [dz, dy, u, v] of [[-1, -1, 0, 0], [1, -1, 1, 0], [1, 1, 1, 1], [-1, -1, 0, 0], [1, 1, 1, 1], [-1, 1, 0, 1]]) { pos.push(x, y + dy * 1.7, z - dz * 1.7); uv.push(u, v); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
@@ -470,7 +514,7 @@ export function createRoom(game) {
   /* ---------- Where things are ---------- */
   const W = -Math.PI / 2, at = ({ x, y, z }) => ({ x, y, z });
   const points = {
-    arrive: { x: 72, y: PLAT.y, z: -3, yaw: W },
+    arrive: { x: train.door().x, y: PLAT.y, z: PLAT.z1 - 1.9, yaw: W },
     lift: { x: -.4, y: 0, z: 0, yaw: W }, stairsFoot: { x: 8.9, y: 0, z: 11, yaw: W }, stairsTop: { x: -7.2, y: Y1, z: 11, yaw: W }, bigLift: { x: -46.3, y: Y1, z: 0, yaw: W },
     stairs2Foot: { x: STAIRS2.tops[0] + STAIRS2.n * TREAD + .9, y: Y1, z: 11, yaw: W }, stairs2Top: { x: CLIFF2 - 1.3, y: Y2, z: 11, yaw: W }, landing: { x: BENCHES[0][1] - 1.5, y: 14, z: 17, yaw: -W }, landing2: { x: BENCHES[1][1] - 1.5, y: 19, z: 17, yaw: -W },
     granny: { stairs: { x: 9.1, y: 0, z: 7.8, yaw: 2.8 }, terrace: { x: -9.6, y: Y1, z: 13.6, yaw: 2.2 } },
@@ -482,13 +526,13 @@ export function createRoom(game) {
   for (const [name, more] of Object.entries(given)) points[name] = points[name] && !('x' in more) ? { ...points[name], ...more } : more;
 
   const room = {
-    scene, world, lightAt, points, far, lanterns: LAN, ravine: RAVINE, track: TRACK,
+    scene, world, lightAt, points, far, train, lanterns: LAN, ravine: RAVINE, track: TRACK,
     spawn: { x: points.arrive.x, y: PLAT.y, z: points.arrive.z, yaw: W, look: W, pitch: .02 },
-    exits: { plain: { x: 72, z: .3, w: 2.6, d: 1.2 }, plateau: { x: HALL.x0 - 1.4, z: 0, w: 1.4, d: HALL.z * 2 } },
+    exits: { plain: { x: train.door().x, z: PLAT.z1 - .5, w: 1, d: 1 }, plateau: { x: HALL.x0 - 1.4, z: 0, w: 1.4, d: HALL.z * 2 } },
     book(id, there) { const k = BOOKS[id]; if (k) { k.g.visible = !!there; if (!there) k.glint.visible = false; } return room; },
     lights(on) { lights(on); return room; },
     update(dt, time, who) {
-      far.tick(time); air.tick(time); ravine.tick(who);
+      far.tick(time); air.tick(time); ravine.tick(who); train.update(dt, time, who);
       const beat = Math.floor(time * 3); mat.water.map.offset.set(beat * .006 % 1, beat * .0025 % 1);
       /* what is small is not drawn from the other end of the quarry: from the level of the cable car and above nothing small of the floor, from the floor nothing small up there */
       if (who) { const x = who.x, y = who.y, see = { east: x > -60, mid: x > -100, west: x < -30 || y > 12 }; for (const [name, part] of Object.entries(built.parts)) { const [land, kind] = name.split(' '); if (kind !== 'big') part.visible = see[land]; } }

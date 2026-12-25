@@ -93,6 +93,8 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
   let busy = null, leaving = false, lately = null, spent = 0;   /* the arrow that takes him · he has just stepped off the disc · what he stands on that does not count, and for how long */
 
   /* ---------- The word and the stack ---------- */
+  /** Tells it, and → is this still the same walk? Whoever hears it may have begun another one, or ended it. */
+  const same = (...e) => { const was = R; tell(...e); return !!R && R === was; };
   const due = () => R && !R.free ? R.letters[R.i] ?? null : null, topOf = () => R?.stack.at(-1) ?? null, whole = a => [a.read, a.out, a.in].every(v => v !== null && v !== undefined);
   const shut = a => may.shut.some(s => Array.isArray(s) ? s[0] === a.from && (s[1] === 'ε' ? '' : s[1]) === a.read : find(s) === a.i);
   /* fits: the word allows it. can: so does the stack. takes: and nobody has shut it */
@@ -120,14 +122,14 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
     if (R.ends || !R.free && R.i >= R.letters.length && (finals.has(R.at) && !R.stack.length || !open().length)) finish();
     else if (!R.free && !open().length && !arrows(moves).some(a => a.from === R.at && (a.read === due() || a.read === '' || !whole(a)))) tell('stuck', { at: R.at, want: due(), left: left(), stack: [...R.stack], arrow: null });
   }
-  const shift = (a, undone) => { const [off, put] = undone ? [a.in, a.out] : [a.out, a.in]; if (off) R.stack.pop(); if (put) R.stack.push(put); tell('stack', [...R.stack], undone); };
-  function pressed(a) { R.pressed = a; R.over = false; wrong = null; shift(a, false); tell('press', a); }
-  function undone(a) { R.pressed = null; R.near = Infinity; shift(a, true); }
+  const shift = (a, undone) => { const [off, put] = undone ? [a.in, a.out] : [a.out, a.in]; if (off) R.stack.pop(); if (put) R.stack.push(put); return same('stack', [...R.stack], undone); };
+  function pressed(a) { R.pressed = a; R.over = false; wrong = null; if (shift(a, false)) tell('press', a); }
+  /** → is it still the same walk */
+  function undone(a) { R.pressed = null; R.near = Infinity; return shift(a, true); }
   function stepped(a) {
-    if (R?.pressed !== a) return;   /* whoever was told that he pressed it has begun something else */
+    if (R?.pressed !== a) return;
     R.at = a.to; R.pressed = null; R.near = Infinity; wrong = `disc ${a.to}`; if (a.read) { if (R.free) R.letters.push(a.read); R.i++; }
-    tell('step', { ...a, n: R.i, left: left(), word: word(), stack: [...R.stack] });
-    settle();
+    if (same('step', { ...a, n: R.i, left: left(), word: word(), stack: [...R.stack] })) settle();
   }
   function no(name, e) { if (wrong === name) return; wrong = name; tell('wrong', { ...e, at: R.at, want: due() }); }
 
@@ -135,7 +137,7 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
   function take(a, from) { busy = a; leaving = false; wrong = null; if (from === 'plate') pressed(a); if (busy === a) lead(a, from); }
   const trod = a => { if (busy === a && !R.pressed) pressed(a); };
   const arrive = a => { if (busy !== a) return; busy = null; over = a.to; if (!R.pressed) pressed(a); stepped(a); };
-  const lost = a => { if (busy !== a) return; busy = null; if (R.pressed) { undone(a); tell('back', a); } if (R?.ends) finish(); };
+  const lost = a => { if (busy !== a) return; busy = null; if (R.pressed && undone(a)) tell('back', a); if (R?.ends) finish(); };
   /** Why this arrow does not take him, told once until he has left it. If it is the right one, he goes back to where he can do something about it. → was it told now */
   function refuse(a) {
     const name = `plate ${a.i}`, mine = fits(a), was = R;
@@ -170,7 +172,7 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
     const was = over;
     over = plan.disc(x, z);
     if (!R || busy) return;
-    if (!R.ready) { if (over !== R.at) return; R.ready = true; wrong = `disc ${over}`; tell('ready', over); settle(); return; }
+    if (!R.ready) { if (over !== R.at) return; R.ready = true; wrong = `disc ${over}`; if (same('ready', over)) settle(); return; }
     if (closed()) return;
     if (!R.pressed) {
       const under = tread(x, z).map(p => ({ a: arrow(p.i), off: p.off })), good = under.find(p => takes(p.a)), other = under[0];
@@ -185,7 +187,7 @@ export function createStackHands(machine, { plan, tread, lead = null, on = {} })
       const a = R.pressed;
       /* A loop leads back to where it began, so only the far end of the way counts: he has to have left the disc. */
       if (over === a.to) return stepped(a);
-      undone(a); if (!R) return;
+      if (!undone(a)) return;
       if (over === R.at) { wrong = `disc ${over}`; tell('back', a); } else no(`disc ${over}`, { kind: 'disc', arrow: a, to: over });
       if (R?.ends) finish();
       return;
