@@ -327,3 +327,14 @@ test('she steps out of the line to whoever talks to him, and not only out of the
   }
   t.leave();
 });
+
+test('while he reads, the plate lies beside him, flat and face up, and then he has it again exactly as before', async () => {
+  const t = await visit({ plate: 2 }, false), a = avatar(0), scene = new THREE.Scene(), board = plate(new THREE.MeshBasicMaterial(), [0, 0, 1, 1]), m = t.game.motor, box = new THREE.Box3(), show = n => { for (let i = 0; i < n; i++) { a.show(m, 1 / 30); scene.updateMatrixWorld(true); } };
+  a.enter(scene); a.carry(board, HELD); show(20); const p = board.position.clone(), q = board.quaternion.clone(), { x, y, z } = m.body, at = { x: x + .9, y, z, yaw: .4 };
+  assert.ok(a.lay(at)); assert.equal(a.carrying, null); assert.equal(board.parent, scene); let last = Infinity;
+  for (let i = 0; i < 12; i++) { a.settle(1 / 30); scene.updateMatrixWorld(true); const d = Math.hypot(board.position.x - at.x, board.position.z - at.z); last = d; }
+  assert.equal(a.settle(1 / 30), false, 'it lies still'); box.setFromObject(board); assert.ok(box.min.y > y && box.max.y < y + .12, `it lies flat, ${(box.min.y - y).toFixed(3)} to ${(box.max.y - y).toFixed(3)} m over the ground`); const c = box.getCenter(new THREE.Vector3()); assert.ok(Math.hypot(c.x - at.x, c.z - at.z) < .02 && last < .5);
+  a.lift(); assert.equal(a.carrying, board); show(1); assert.ok(board.position.distanceTo(p) > .3, 'it comes up from where it lay'); show(14); assert.ok(board.position.distanceTo(p) < 1e-6 && board.quaternion.angleTo(q) < 1e-6); a.lift(); assert.equal(a.carrying, board);
+  /* whoever leaves meanwhile leaves nothing behind, and a throw in the middle of it takes the right thing */
+  a.lay(at); a.enter(new THREE.Scene()); assert.equal(board.parent, null); a.lift(); assert.equal(a.carrying, null); a.carry(board, HELD); show(3); a.lay(at); a.settle(1); a.lift(); a.launch(m, { x: x + 3, y, z }, () => {}); assert.equal(a.carrying, null); t.leave();
+});

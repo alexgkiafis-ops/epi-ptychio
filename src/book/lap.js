@@ -15,7 +15,7 @@
      createLap({ view, picture, avatar }) → lap
      lap.begin({ world, m, eye, pages, show, cut }) → true if he sits down. false: he cannot sit here (no level ground under him and before him, in the air, in the middle
                 of a move, something on his head), and nothing has changed: he reads as he is. world, m: the place and the motor of the moment, and he stands still from now on.
-                eye: where the camera is ({ x, y, z, yaw, pitch }), and where it will be again. cut: no way there, only the last picture (less motion wished for, a weak computer)
+                eye: where the camera is ({ x, y, z, yaw, pitch }), and where it will be again. cut: no way there, only the last picture (less motion wished for)
      lap.step(dt) → true if there is a new picture to draw, with lap.draw(scene). Whoever holds the game still calls it for every frame instead of the step of the game
      lap.paint(canvas)      lap.skip()    to the end of the film at once, there or back
      lap.up(canvas) → Promise    the way back: he is on his feet where he stood, with the camera where it was. Kept when he is there
@@ -181,13 +181,14 @@ export function laid(p, aspect) {
   return { whole, half, tall: p.h * 2 * AWAY * half / FACE.h, aside: whole ? 0 : p.side ? -FACE.w / 2 : FACE.w / 2 };
 }
 
-/** Is there level ground for him to sit on, with room for his legs, and is he doing nothing else? */
+/** Can he sit down where he stands, with room for his legs, and is he doing nothing else? What is under him has to be nearly level. Before him it may fall away, a slope, a step or the edge of a roof: there his
+    legs hang down. It may not rise: they would be in it. Once all of it had to be level, and on the road up to the town the book opened without him (the user, 26/12/2026). */
 export function level(world, m, laden) {
   const b = m.body, fx = sin(m.yaw), fz = cos(m.yaw);
   if (laden || !b.grounded || m.doing || m.flight || m.frozen || !['idle', 'walk', 'run', 'land'].includes(m.act)) return false;
   for (const [side, ahead] of [[0, -.3], [0, .35], [-.6, .75], [.6, .75], [0, 1.05]]) {
     const x = b.x + (fx * ahead + fz * side) * S, z = b.z + (fz * ahead - fx * side) * S;
-    if (Math.abs(footing(world, x, z, b.r * .5, b.y, b.h) - b.y) > .07) return false;
+    const up = footing(world, x, z, b.r * .5, b.y, b.h) - b.y; if (up > (ahead < .7 ? .07 : .13) || up < (ahead < .7 ? -.13 : -Infinity)) return false;
   }
   return cast(world, b.x, b.y + .3, b.z, fx, 0, fz, 1.1 * S, .05) > S;
 }

@@ -7,7 +7,7 @@
    really do has the last word.
 
    createPace({ show, cost, heavy, reach }) → {
-     heavy(step)     it has not run for ten seconds, with the picture that he keeps. Said once. hard: is it like that here
+     heavy(step)     it has not run for ten seconds, with the picture that he keeps. Said once
      reach           for tools only, a fixed distance multiplier
      show(step)      draw that sharp from now on          cost()   ms for one picture as sharp as now, until it is really painted
      reset(choice)   'auto' or a step
@@ -34,7 +34,7 @@ const HARD = 24, TELLS = 10;      /* below so many fps for so many seconds: then
 export function createPace({ show, cost, reach, heavy = () => {} }) {
   const p = {
     step: 'normal', auto: true, chances: CHANCES, tried: 0,
-    get settled() { return p.tried < 0; }, get hard() { return told || p.auto && p.step === 'low'; }
+    get settled() { return p.tried < 0; }
   };
   let sum = 0, n = 0, wait = 2, bad = 0, from = 1, to = 1, elapsed = GLIDE, slow = 0, told = false;
   const set = r => { from = to = detail.reach = r; elapsed = GLIDE; slow = 0; };

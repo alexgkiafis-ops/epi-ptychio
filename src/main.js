@@ -33,7 +33,7 @@ import { LIGHT, createView } from './engine/view.js';
 import { createWriting } from './engine/writing.js';
 import { createAudio } from './audio/audio.js';
 import { attach, openAt } from './book/ingame.js';
-import { createLap } from './book/lap.js';
+import { createLap, level } from './book/lap.js';
 import { createHero } from './game/hero.js';
 import { soft } from './engine/samples.js';
 import { createBeside, createStove, createWork, gap, shift } from './game/next.js';
@@ -45,7 +45,7 @@ import { copy, download } from './game/transfer.js';
 import { wear } from './content/bag.js';
 import { createActor } from './people/actor.js';
 import { createHeading } from './engine/heading.js';
-import { footing, route } from './people/steer.js';
+import { footing, free as vacant, route } from './people/steer.js';
 import { keepStyle, playerStyle } from './player/plumage.js';
 import { avatar } from './player/avatar.js';
 import { createOnline } from './online/online.js';
@@ -591,6 +591,12 @@ async function start() {
     state = 'menu'; progress.kept();   /* also what he was about to do: a browser that is put away may never come back */
     input.clear(); input.unlock(); ui.room(out()); ui.menu(settings); audio.pause(); tells();
   }
+  /** Where he lays down what he carries while he reads: at his side, or behind him, where it is level and nothing stands. */
+  function atHisSide(world) {
+    const { x, y, z } = m.body, fx = Math.sin(m.yaw), fz = Math.cos(m.yaw);
+    for (const [side, ahead] of [[-.88, .12], [.88, .12], [-.8, -.55], [.8, -.55], [0, -.95]]) { const p = { x: x + fz * side + fx * ahead, z: z - fx * side + fz * ahead }; if (Math.abs(footing(world, p.x, p.z, .24, y, .4) - y) < .07 && vacant(world, p.x, p.z, .34, y, .4)) return { ...p, y, yaw: m.yaw + .3 * Math.sign(side) }; }
+    return null;
+  }
   /** He takes his book out (src/book/ingame.js): the game stands still as behind the menu, but no menu comes. Where he can, he sits down with it (src/book/lap.js), and
       o says where the pages are and when they appear. → { sits, paint(canvas), skip(), up(canvas) → Promise }: paint and up take a picture of the pages for his book, skip goes to the end of
       the way there or back, up() is the way back to his feet, and after it resume(). null: the game does not stand.
@@ -598,8 +604,11 @@ async function start() {
   function read(o) {
     if (state === 'menu') { direct = false; ui.play(); } else if (state === 'play') { progress.kept(); input.clear(); input.unlock(); audio.pause(); } else return null;
     state = 'read';
-    const sits = !stage.holds && !trip && lap.begin({ world: here.place.world, m, eye: lens.eye, cut: calm.matches || pace.hard, ...o });
-    return { sits, paint: canvas => { if (sits) lap.paint(canvas); }, skip: () => lap.skip(), up: canvas => lap.up(canvas) };
+    /* He always takes it out with his own wings («why is the opening book animation gone?», the user, 26/12/2026: it was left out for good once the game had run slowly for ten seconds, and whenever he carried
+       something). What he carries lies beside him meanwhile, and before a wall he turns to where there is room for his legs. */
+    const { world } = here.place, may = !stage.holds && !trip, was = m.yaw; if (may) m.yaw = was + ([0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI].find(by => { m.yaw = was + by; return level(world, m); }) ?? 0);
+    const at = may && pigeon.load && level(world, m) ? atHisSide(world) : null, lies = !!at && pigeon.lay(at), sits = may && lap.begin({ world, m, eye: lens.eye, cut: calm.matches, ...o }); if (lies && !sits) pigeon.lift();
+    return { sits, paint: canvas => { if (sits) lap.paint(canvas); }, skip: () => lap.skip(), up: async canvas => { const there = await lap.up(canvas); pigeon.lift(); return there; } };
   }
   function resume() {
     if (state !== 'menu' && state !== 'read') return;
@@ -909,7 +918,7 @@ async function start() {
       for (let i = here.actors.length; i--;) here.actors[i]?.update(dt, game.time, who);
       beside.step(dt, game.time, who, view.camera); others(dt, false);
     }
-    return lap.step(dt);
+    const lays = pigeon.settle(dt); return lap.step(dt) || lays;
   }
 
   /* ---------- What a place gets ---------- */

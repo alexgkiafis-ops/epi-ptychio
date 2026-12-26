@@ -13,7 +13,7 @@ const heard = {}, dispatch = type => { for (const f of heard[type] ?? []) f(); }
 await import('../src/game/save.js');   /* before there is a document: what he has is kept nowhere here */
 globalThis.document ??= { createElement: blank };
 globalThis.addEventListener = (type, f) => { (heard[type] ??= []).push(f); }; globalThis.removeEventListener = (type, f) => { heard[type] = (heard[type] ?? []).filter(g => g !== f); };
-const { createLap, TIMES } = await import('../src/book/lap.js'), { avatar } = await import('../src/player/avatar.js'), { motor } = await import('../src/player/motor.js'), { box } = await import('../src/engine/physics.js');
+const { createLap, level, TIMES } = await import('../src/book/lap.js'), { avatar } = await import('../src/player/avatar.js'), { motor } = await import('../src/player/motor.js'), { box } = await import('../src/engine/physics.js');
 
 /* [frame (a twenty-fourth of a second of the film), the lens, which way it looks, how wide (degrees), the book: where, how it is turned, how large, how far each half is turned in, then of the
    pigeon: how high his hips are, and how his left wing, his right knee and his neck are turned]. Lengths in his own measure, he looks along +Z. */
@@ -151,6 +151,9 @@ test('where he cannot sit he is left as he is: in the air, in the middle of a mo
   const x = Math.sin(.6) * .55, z = Math.cos(.6) * .55;
   assert.equal(s.begin({ world: { solids: [box(x - .3, x + .3, z - .3, z + .3, 0, .2)], floor: 0 } }), false, 'a step before him');
   assert.equal(s.begin({ world: { solids: [box(-3, 3, z + .2, z + .6, 0, 3)], floor: 0 } }), false, 'a wall before him');
+  /* a slope: up it his legs would be in the ground, across it and down it they are not. And at an edge they hang down */
+  const hill = { solids: [], floor: 0, ground: (x, z) => .2 * (x * Math.sin(.6) + z * Math.cos(.6)) }; s.m.body.y = s.m.body.ground = 0; assert.equal(level(hill, s.m), false, 'up a slope'); for (const by of [Math.PI / 2, Math.PI]) assert.ok(level(hill, { ...s.m, yaw: .6 + by }), 'across it, or down');
+  const edge = { solids: [box(-3, 3, -3, 3, 0, 2)], floor: 0 }, sits = { ...s.m, yaw: 0, body: { ...s.m.body, x: 0, y: 2, ground: 2, z: 2.6 } }; assert.ok(level(edge, sits), 'at the edge of a roof'); assert.equal(level(edge, { ...sits, body: { ...sits.body, z: 2.9 } }), false, 'not half over it');
   assert.equal(s.lap.on, false); assert.equal(s.rig.root.children.length, kids, 'and nothing was changed for it'); assert.equal(s.begin(), true);
 });
 

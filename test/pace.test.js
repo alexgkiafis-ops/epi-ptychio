@@ -59,7 +59,7 @@ test('with others in the picture only the distance is judged, never how sharp it
 
 test('«Κανονική» has every dot of the best picture, and «Πρόχειρη» is what is left for a computer without a graphics card: «Αυτόματη» finds it behind the curtain, and stays there', async () => {
   const { LINES } = await import('../src/config.js'); assert.equal(LINES.normal, LINES.sharp); assert.ok(LINES.low < LINES.normal);
-  const { p, run } = computer(() => 40); p.look(); assert.deepEqual(detail, { step: 'low', reach: 1.6 }); assert.ok(p.hard && p.settled); run(20, 30); p.look(); assert.equal(detail.step, 'low');
-  const one = computer(() => 12); one.p.look(); assert.deepEqual(detail, { step: 'normal', reach: 1.6 }); assert.ok(!one.p.hard);
+  const { p, run } = computer(() => 40); p.look(); assert.deepEqual(detail, { step: 'low', reach: 1.6 }); assert.ok(p.settled); run(20, 30); p.look(); assert.equal(detail.step, 'low');
+  const one = computer(() => 12); one.p.look(); assert.deepEqual(detail, { step: 'normal', reach: 1.6 });
   const kept = computer(() => 40, 'normal'); kept.p.look(); kept.run(12, 30); assert.equal(detail.step, 'normal', 'whoever has chosen it keeps it'); kept.p.reset('auto');
 });

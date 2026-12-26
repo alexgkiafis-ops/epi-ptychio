@@ -18,6 +18,8 @@
        free()                it is gone for good, and gives back what it has on the graphics card
        m.whistle             the station mistress’s whistle. It lands once, then swings with his stride and settles when he stops
        bag(yes)              its bag, on its back or not. The scarf (scarf.js) it puts on by itself, as soon as it is his
+       lay({ x, y, z, yaw })   puts what he carries down there while his wings are busy (the book, src/main.js): a board flat on its back, anything else as it stood. true if there was something. settle(dt)
+                             moves it there, for whoever does not call show() meanwhile, and says whether it still moves. lift() takes it up again, as he had it
        launch(m, to, done)   lets go: it flies in an arc and comes to stand at `to` ({ x, y, z }), in the scene. Then done(object),
                              or done(null) if there was nothing. stick: one turn from the wings, no bounce
      }
@@ -70,6 +72,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
   /* ---------- On the head or in the wings ---------- */
 
   a.carry = (object, { weight, hold, sink = 0, back = 0, arms = false, from } = {}) => {
+    there(); laid = null;
     const old = held()?.object ?? null;
     if (old) { seat.remove(old); old.position.set(0, 0, 0); }
     load = null; again = true;
@@ -90,7 +93,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
       object.position.y -= load.tall / 2;
       load.from = from;
     }
-    load.object = object;
+    load.object = object; load.how = { weight, hold, sink, back, arms };
     return old;
   };
   function rest() {
@@ -99,10 +102,35 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
     seat.rotation.set(tip * .5 + l.z * TIP, 0, -l.x * TIP);
   }
 
+  /* ---------- On the ground beside him ---------- */
+
+  /* laid: what lies there, or is on its way down. rises: what is on its way up again: it hangs in his wings already, and comes from where it lay. */
+  const HOP = .3, soft = k => k * k * (3 - 2 * k), over = new THREE.Matrix4(), size = new THREE.Vector3(); let laid = null, rises = null;
+  a.lay = ({ x, y, z, yaw = 0 }) => {
+    const l = held(); if (!l || !scene) return false;
+    there(); const o = l.object, own = o.quaternion.clone(); seat.updateWorldMatrix(true, false); scene.attach(o); load = null; again = true;
+    const q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(l.arms ? -Math.PI / 2 : 0, yaw, 0, 'YXZ')), p1 = new THREE.Vector3(x, y, z); if (l.arms) p1.add(new THREE.Vector3(0, -l.tall / 2, l.depth / 2 + .012).applyQuaternion(q1));
+    laid = { o, own, how: l.how, t: 0, p0: o.position.clone(), q0: o.quaternion.clone(), p1, q1 }; return true;
+  };
+  a.settle = dt => {
+    if (!laid || laid.t === 1) return false;
+    const { o, p0, p1, q0, q1 } = laid, k = soft(laid.t = Math.min(1, laid.t + dt / HOP)); o.position.lerpVectors(p0, p1, k); o.position.y += .5 * k * (1 - k); o.quaternion.slerpQuaternions(q0, q1, k); return true;
+  };
+  a.lift = () => {
+    const l = laid; if (!l) return; laid = null; if (l.o.parent !== scene) return;   /* the place has taken it back meanwhile */
+    l.o.updateWorldMatrix(true, false); const from = l.o.matrixWorld.clone(); l.o.quaternion.copy(l.own); a.carry(l.o, l.how); rises = { o: l.o, from, t: 0, p: l.o.position.clone(), q: l.o.quaternion.clone() };
+  };
+  /** What is on its way up is there at once. */
+  function there() { if (!rises) return; const { o, p, q } = rises; rises = null; if (o.parent === seat) { o.position.copy(p); o.quaternion.copy(q); } }
+  function rise(dt) {
+    const r = rises; if (r.o.parent !== seat || (r.t += dt / HOP) >= 1) return there();
+    const k = soft(r.t); seat.updateWorldMatrix(true, false); over.copy(seat.matrixWorld).invert().multiply(r.from).decompose(r.o.position, r.o.quaternion, size); r.o.position.lerp(r.p, k); r.o.quaternion.slerp(r.q, k);
+  }
+
   /* ---------- Through the air ---------- */
 
   a.launch = (m, to, done) => {
-    const l = held(), b = m.body;
+    there(); const l = held(), b = m.body;
     if (!l || !scene) return done?.(null);
     land();
     load = null; again = true;
@@ -163,7 +191,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
     last = m; watching = 0;
     if (old !== null) quit(old);
   };
-  a.enter = s => { a.follow(null); land(); scene = s; s.add(model.root, shadow); };
+  a.enter = s => { a.follow(null); land(); there(); if (laid?.o.parent === scene) laid.o.removeFromParent(); laid = null; scene = s; s.add(model.root, shadow); };
   /** light: 0 in deep shade, 1 in the sun. */
   a.show = (m, dt, lit = 1) => {
     const b = m.body, x = b.x + m.soft.x, y = b.y + m.soft.y, z = b.z + m.soft.z;
@@ -214,7 +242,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
     /* White for the two poses after a blow, and cold for as long as something holds it. */
     const glow = flash > 0 ? 1.7 : 1, cold = look === 'frozen' ? 1 : 0;
     tone.setRGB((.62 + .38 * light) * glow * (1 - .2 * cold), (.64 + .36 * light) * glow, (.76 + .24 * light) * glow * (1 + .22 * cold));
-    if (flight) fly(m, dt);
+    if (flight) fly(m, dt); if (rises) rise(dt); if (laid) a.settle(dt);
   };
   a.hide = hidden => { model.root.visible = !hidden; };
   /* The shape is the same for all of them, only the picture on it is another. */
