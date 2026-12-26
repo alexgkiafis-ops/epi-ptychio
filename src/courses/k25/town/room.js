@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { floorAt } from '../../../engine/physics.js';
 import { createEye } from '../../../engine/sieve.js';
+import { slices } from '../../../game/next.js';
 import { createCountry } from '../land/country.js';
 import { paints } from './paint.js';
 import { bake, createGlow } from '../plain/look.js';
@@ -19,19 +20,21 @@ import { workshops } from './workshops.js';
 import { square } from './square.js';
 import { outskirts } from './road.js';
 
-export function createRoom(game) {
+export async function createRoom(game) {
+  const rest = slices(game.breathe);   /* it is built while he still walks in the plain: rest() gives the frame back whenever a slice of the work is over (game/next.js) */
   const scene = new THREE.Scene(), far = createCountry('k25/town', { scene, lit: () => game.shared.lit });
+  await rest();
   /* The plain is a level floor. Keep its camera rules across the boards too, including when
      looking up at the clock, so the lens does not rise as the player changes banks. */
   const solids = [], world = { solids, ground: (x, z) => z < 39 ? ground(x, z) : undefined, slide, floor: 1,
     narrow: (x, z) => z < 32 || z > 87, surface: (s, x, z) => s?.surface ?? (z > 32 ? 'soil' : 'stone') };
   const b = createStill({ bake }), look = paints(), t = tools(b, look.mat, solids, undefined, 0, undefined, look.at);
-  terraces(t, solids);
+  await rest(); terraces(t, solids); await rest();
   const counts = {}, fires = [];
-  for (const h of HOUSES) { const n = t.stats.n; house(t, h); dressHouse(t, h, fires); counts[h.id] = t.stats.n - n; }
-  tower(t); scaffold(t); clock(t);
+  for (const h of HOUSES) { const n = t.stats.n; house(t, h); dressHouse(t, h, fires); counts[h.id] = t.stats.n - n; await rest(); }
+  tower(t); await rest(); scaffold(t); clock(t); await rest();
   const T = createProps(look.farm), lights = [];
-  workshops(t, lights); square(t, T, solids, lights); outskirts(t, T, solids, look.farm);
+  await rest(); workshops(t, lights); await rest(); square(t, T, solids, lights); await rest(); outskirts(t, T, solids, look.farm); await rest();
   const passage = bridge(scene, look.mat, solids, true);
   const glow = createGlow(lights.length); lights.forEach(([x, y, z, r], i) => glow.set(i, { x, y, z, r, colour: '#ffd47c' })); scene.add(glow.mesh);
   const roofAt = (x, z) => floorAt(world, x, z, .01, 100);
@@ -41,7 +44,7 @@ export function createRoom(game) {
   });
   scene.userData.blocks = blocks;
   const before = scene.onBeforeRender, eye = createEye(() => blocks);
-  const still = b.build(), light = sunlight(still); scene.add(still);
+  await rest(); const still = b.build(); await rest(); const light = sunlight(still); scene.add(still); await rest();
   scene.onBeforeRender = function (r, s, camera, ...more) {
     before.call(this, r, s, camera, ...more);
     eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera));

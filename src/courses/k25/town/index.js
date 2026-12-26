@@ -42,7 +42,7 @@ function telescope(game) {
 }
 
 export async function createPlace(game) {
-  const room = createRoom(game), spots = [], h = game.hero;
+  const room = await createRoom(game), spots = [], h = game.hero;
   const pop = await residents(game, room, spots), breeze = air(room), lad = pop.all.find(q => q.id === 'lad');
   let seat = null, inside;
   function stand() {
@@ -50,7 +50,7 @@ export async function createPlace(game) {
     game.board(null); h.freeze(false); h.act(null); h.place(seat.x, seat.z, seat.yaw, seat.y); seat = null;
   }
   function sit(id, title, [x, y, z, yaw = 0], raise = .47) {
-    spots.push({ id, title, verb: 'Κάτσε', x, y, z, w: 1.1, d: .64, reach: 1.54, do() {
+    spots.push({ id, title, verb: 'Κάθισε', x, y, z, w: 1.1, d: .64, reach: 1.54, do() {
       seat = { x: h.x, y: h.y, z: h.z, yaw: h.yaw };
       h.act('seat', Infinity); h.freeze('calm');
       game.board({ tick() {
