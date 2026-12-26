@@ -59,7 +59,7 @@ export function sign(game, i, { name, levels = 0 }) {
   const { x, z } = lay(i), { w, h, up, foot, turn } = TENT, at = { x: x + 2.9, z: z + SIZE / 2 + 1 }, tilt = Math.atan2(foot, up), group = new THREE.Group();
   group.position.set(at.x, 0, at.z); group.rotation.y = turn; group.updateMatrix();
   /* Two thin leaves that lean on each other, and what is written lies on them. */
-  const b = batch(([nx, ny, nz]) => { const k = .93 + .05 * nz + .02 * ny; return [k, k, k * .98]; }), plain = flat();
+  const b = batch(([nx, ny, nz]) => { const k = .93 + .05 * nz + .02 * ny; return [k, k, k * .98]; }, { whole: true }), plain = flat();
   for (const s of [1, -1]) b.add(block(-w / 2, w / 2, 0, h, -.02, 0, { size: 0 }), plain, { tint: s > 0 ? PAPER : '#e2d8be', line: true, at: pose(0, 0, s * foot, s > 0 ? 0 : Math.PI, 1, -tilt) });
   b.add(block(-w / 2 - .02, w / 2 + .02, up, up + .05, -.03, .03, { size: 0 }), plain, { tint: COLOURS.ink });
   group.add(b.build({ line: .012 }));
