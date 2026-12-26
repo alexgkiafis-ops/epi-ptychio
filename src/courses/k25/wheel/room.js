@@ -25,7 +25,7 @@ export async function createRoom(game) {
     const w = Math.hypot(...a.map((v, i) => v - c[i])) / size, h = Math.hypot(...c.map((v, i) => v - d[i])) / size;
     b.add(shape(tri => { tri([...a, 0, 0], [...c, w, 0], [...d, w, h]); tri([...a, 0, 0], [...d, w, h], [...e, 0, h]); }, { flat: true }), mat[m], { tint });
   };
-  const ctx = { scene, b, mat, ride, quad, look, game };
+  const folk = {}, ctx = { scene, b, mat, ride, quad, look, game, folk };   /* folk: name → who else walks here, for the wheat (game/walkers.js) */
   await rest();
   plots((a, c, d, e) => {
     if (Math.max(a[1], c[1], d[1], e[1]) >= WATER) quad(a, c, d, e, a[0] < -48 ? 'stubble' : 'grass', undefined, 4);
@@ -54,5 +54,5 @@ export async function createRoom(game) {
     before.call(this, r, s, camera, ...more);
     eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera)); water.look(eye, camera); mill.look(eye);
   };
-  return { scene, lightAt, stands, twice: [bridge], world: ride.world, ride, ring, splash: water.splash, update(dt, time, who) { swing(dt, time, who); water.update(time); mill.spin(); far.tick(time); look.wind(time); } };
+  return { scene, folk, lightAt, stands, twice: [bridge], world: ride.world, ride, ring, splash: water.splash, update(dt, time, who) { swing(dt, time, who); water.update(time); mill.spin(); far.tick(time); look.wind(time); } };
 }

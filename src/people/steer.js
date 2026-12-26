@@ -9,7 +9,9 @@
      footing(world, x, z, r, y, h)           → the height of the floor to put somebody on who was at height y: the one under it,
                                              and if that is inside something solid, the nearest floor that has room for it
      route(world, from, to, r, o)            → { points: [{ x, y, z }…], whole }. whole: it ends at `to`; otherwise as near as anybody gets
+     seek(world, from, to, r, o)             the same route a little at a time, for whoever looks while he walks: a generator, whose last value is what route() returns. A wall may have moved meanwhile
      pace(world, body, dt, gravity)          move() of the physics for somebody who walks: the body goes where the way said it can
+   world.dry: nobody goes by himself where the floor is lower than that, because there is water.
    r: radius of the body, h: its height (1.65 if not told), y: 0 if not told.
    to.y: the floor it has to end on, a step more or less, where one is above another. Without it, the one the way comes to.
    o: { y: the feet at the start (from.y if not told), h, cell: size of the squares it thinks in, room: how far round the straight
@@ -52,6 +54,7 @@ export function stand(world, x, z, r, y = 0, h = TALL) {
     const top = probe.ground;
     if (top > y) { y = top; continue; }   /* a step up: and is there room for its head up there? */
     const under = floorAt(world, x, z, SOLE, top);
+    if (top < world.dry && y >= world.dry) return NaN;
     if (y - top > LEDGE || top - under > LEDGE) { hard = y - under > LEDGE + RISE; return NaN; }
     return top;
   }
@@ -89,7 +92,8 @@ export function footing(world, x, z, r, y = 0, h = TALL) {
 
 const DIRS = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, Math.SQRT2], [1, -1, Math.SQRT2], [-1, 1, Math.SQRT2], [-1, -1, Math.SQRT2]];
 
-export function route(world, from, to, r, { y = from.y ?? 0, h = TALL, cell = Math.max(.25, r * .9), room = 6, most = 5000 } = {}) {
+export function route(...a) { const way = seek(...a); let r; do r = way.next(); while (!r.done); return r.value; }
+export function* seek(world, from, to, r, { y = from.y ?? 0, h = TALL, cell = Math.max(.25, r * .9), room = 6, most = 5000 } = {}) {
   const fits = e => e === e && (to.y === undefined || Math.abs(e - to.y) <= STEP + SAME), straight = glide(world, from.x, from.z, to.x, to.z, r, y, h);
   if (fits(straight)) return { points: [{ x: to.x, y: straight, z: to.z }], whole: true };
   /* squares inside a box round both ends */
@@ -124,6 +128,7 @@ export function route(world, from, to, r, { y = from.y ?? 0, h = TALL, cell = Ma
   while (heap.length && seen < most) {
     const n = pop();
     if (shut[n]) continue;
+    yield;
     shut[n] = true; seen++;
     const s = at[n], i = s % W, k = Math.floor(s / W), e = high[n];
     if (far(s) < far(at[best])) best = n;
@@ -153,7 +158,7 @@ export function route(world, from, to, r, { y = from.y ?? 0, h = TALL, cell = Ma
   let here = { x: from.x, y, z: from.z };
   for (let i = 0; i < cells.length;) {
     let j = cells.length - 1;
-    while (j > i && !(Math.abs(glide(world, here.x, here.z, cells[j].x, cells[j].z, r, here.y, h) - cells[j].y) < SAME)) j--;
+    while (j > i && !(Math.abs(glide(world, here.x, here.z, cells[j].x, cells[j].z, r, here.y, h) - cells[j].y) < SAME)) { j--; yield; }
     points.push(here = cells[j]); i = j + 1;
   }
   return { points, whole };

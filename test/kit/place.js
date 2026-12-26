@@ -7,12 +7,14 @@
      g.run(secs, each)       time goes by. each(): called in every frame, and true ends it      g.until(when, secs) → was it true in the end?
      g.watch = () => …       called in every frame from now on, whatever he does
      g.go(x, z, { near, secs })     he walks there, round whatever is in the way → has he got there?      g.stand(x, z, yaw)   he is there at once
-     g.push(x, z, secs)      he pushes that way (of the world), whatever is there      g.face(p)      turns to it
+     g.push(x, z, secs, jump)      he pushes that way (of the world), whatever is there, and jumps first      g.face(p)      turns to it
      g.offered()             id of what E does now, or null      g.act()    E      g.read(secs)   E, until nobody says anything      g.answer(i)   the next question, from 0
      g.goal                  { text, want, why, at: {x, y, z} | null } of the moment      g.said        every line, [who, text]
      g.hero  g.place  g.probe  g.mem  g.game  g.time
      g.leave()  g.back({ from, how })      out of it, as to the class, and in again. g.back({ mem, bag, met }): in again as somebody else, who remembers that. It is three times
                              as quick as another enter(), but whoever has gone for good from this place (a rescued one) is not there any more
+     g.takes(old, d, from)   he comes over the border out of the place `old`, d metres further on in this one, with his step and his look: test/kit/land.js      g.halts   true ends every run()
+     g.actors  g.cam         whoever stands here, and the camera that follows him
      g.panel                 what the place has hung on the screen (game.panel()), or null
      g.sheet                 the exam sheet that lies there (ui/exam.js and ui/answer.js are a stand-in here), or null. g.sheet.done()   it has been written
                              g.sheet.leave()   put away: a sheet of ui/exam.js        g.sheet.later()   put away: a paper of ui/answer.js
@@ -117,14 +119,14 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
   for (const a of actors) a.place(a.x, a.z, a.yaw, a.y);
   function begin(from, how, spawn = built.spawn) {
     const p = typeof spawn === 'function' ? spawn(from, how) : spawn;
-    m = motor(p.x, p.z, p.yaw ?? 0, p.y ?? 0); cam = follow(p.look ?? p.yaw ?? 0); if (p.pitch !== undefined) cam.pitch = cam.tilt = p.pitch; cam.wide = wide(camera); fixed = errand = shot = null; want = { x: 0, z: 0 }; lens.k = 1; hush(); track(cam, built.world, feel(), 0, true); aim(0); built.start?.(from, how);
+    m = motor(p.x, p.z, p.yaw ?? 0, p.y ?? 0); cam = follow(p.look ?? p.yaw ?? 0); if (p.pitch !== undefined) cam.pitch = cam.tilt = p.pitch; cam.wide = wide(camera); fixed = errand = shot = null; want = { x: 0, z: 0 }; lens.k = 1; hush(); track(cam, built.world, feel(), 0, true); aim(0); p.before?.(); built.start?.(from, how);
   }
 
   /* ---------- One frame ---------- */
   function aim(dt) { const far = shot ? shot(to) : fixed ? still(to, fixed, cam.wide) : behind(to, cam); lens.take(to, dt, built.world); const { eye } = lens; camera.position.set(eye.x, eye.y, eye.z); camera.rotation.set(-eye.pitch, eye.yaw + Math.PI, eye.roll); camera.updateMatrixWorld(); return far; }
   function frame() {
     game.time += DT;
-    const w = { x: want.x, z: want.z, jump: false, dash: false };
+    const w = { x: want.x, z: want.z, jump: !!want.jump, dash: false }; want.jump = false;
     if (errand) { const dx = errand.x - m.body.x, dz = errand.z - m.body.z, d = Math.hypot(dx, dz); if (d > Math.max(.05, m.speed ** 2 / 90)) { w.x = dx / d; w.z = dz / d; } else { const { done } = errand; errand = null; w.x = w.z = 0; done(); } } else if (stage.holds || asks) w.x = w.z = 0;
     const on = trip?.tick(DT); if (on) { const b = m.body; w.x = w.z = 0; b.x = on.x; b.y = b.ground = seat.floor = on.y; b.z = on.z; b.vx = b.vy = b.vz = 0; b.grounded = true; if (on.yaw !== undefined) { m.yaw = on.yaw; m.facing = null; } }
     drive(m, on ? seat : built.world, w, DT); for (const e of m.events.splice(0)) built.on?.[e.type]?.(e);
@@ -138,13 +140,13 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
   }
   /* The promises of the scenes come between two frames, as in a browser. */
   const g = {
-    hero, game, mem, said, place: built, get probe() { return built.probe; }, get time() { return game.time; }, get goal() { const a = game.asked; if (!a) return null; const p = typeof a.at === 'function' ? a.at({}) : a.at; return { text: a.text, want: a.want, why: a.why, at: p ? { x: p.x, y: p.y, z: p.z } : null }; },
+    hero, game, mem, said, actors, halts: false, get cam() { return cam; }, place: built, get probe() { return built.probe; }, get time() { return game.time; }, get goal() { const a = game.asked; if (!a) return null; const p = typeof a.at === 'function' ? a.at({}) : a.at; return { text: a.text, want: a.want, why: a.why, at: p ? { x: p.x, y: p.y, z: p.z } : null }; },
     get panel() { return hung; }, get sheet() { return paper; }, get talking() { return words.saying ? { who: talker, text: words.text } : null; }, get asked() { return asks; },
-    async run(secs, each) { for (let i = 0, n = Math.round(secs / DT); i < n; i++) { frame(); await null; await null; if (i % 8 === 0) await soon(); g.watch?.(); if (each?.()) return true; } return false; }, watch: null,
+    async run(secs, each) { for (let i = 0, n = Math.round(secs / DT); i < n; i++) { frame(); await null; await null; if (i % 8 === 0) await soon(); g.watch?.(); if (g.halts) return false; if (each?.()) return true; } return false; }, watch: null,
     until: (when, secs = 20) => when() ? Promise.resolve(true) : g.run(secs, when),
     stand(x, z, yaw, y) { m.body.vx = m.body.vz = 0; hero.place(x, z, yaw ?? m.yaw, y ?? footing(built.world, x, z, m.body.r, 1, m.body.h)); feel(); cam.yaw = m.yaw; track(cam, built.world, who, 0, true); lens.k = 1; aim(0); },
     face(p) { hero.yaw = Math.atan2(p.x - hero.x, p.z - hero.z); cam.yaw = hero.yaw; },
-    async push(x, z, secs) { const l = Math.hypot(x, z) || 1; want = { x: x / l, z: z / l }; await g.run(secs); want = { x: 0, z: 0 }; },
+    async push(x, z, secs, jump = false) { const l = Math.hypot(x, z) || 1; want = { x: x / l, z: z / l, jump }; await g.run(secs); want = { x: 0, z: 0 }; },
     async go(x, z, { near = .5, secs = 25 } = {}) {
       const there = () => Math.hypot(hero.x - x, hero.z - z) < near; let way = [], again = 0;
       const ok = await g.run(secs, () => {
@@ -159,6 +161,11 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     async act() { if (stage.next()) return void await g.run(.05); const s = g.here(); if (!s) return void hush(); if (s.peck) { hero.face((s.who ?? s).x, (s.who ?? s).z); await Promise.race([hero.act('peck'), g.run(.6)]); } s.do(); await g.run(.05); },
     async read(secs = 40) { let quiet = 0; await g.run(secs, () => { if (asks) return true; if (words.saying && game.time - since > .12) { stage.next() || hush(); quiet = 0; } else quiet += DT; return quiet > .5; }); },
     answer(i) { if (asks) asks.done(i); else answers.push(i); },
+    takes(old, d, from) {
+      const { body: a, yaw } = old.game.motor, eye = old.game.view.camera; game.time = old.game.time;
+      begin(from, { seamless: true }, { x: a.x + d.x, y: a.y + d.y, z: a.z + d.z, yaw, look: old.cam.yaw, pitch: old.cam.pitch, before() { camera.position.copy(eye.position).add(d); camera.quaternion.copy(eye.quaternion); camera.updateMatrixWorld(); } });
+      const { body: b } = m; for (const k of ['vx', 'vy', 'vz', 'grounded', 'ground']) b[k] = a[k]; b.ground += d.y; m.speed = old.game.motor.speed;
+    },
     leave() { stage.cut(); built.stop?.(); trip?.lost?.(); trip = null; hush(); asks = null; paper = null; answers.length = 0; },
     async back({ from = 'k25', how, ...now } = {}) { if (now.mem) { for (const k of Object.keys(mem)) delete mem[k]; Object.assign(mem, now.mem); said.length = 0; Math.random = dice(7); remember(now); } begin(from, how); await g.run(.1); }
   };

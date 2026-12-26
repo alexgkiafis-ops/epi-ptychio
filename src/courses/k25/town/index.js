@@ -2,14 +2,23 @@
    The people keep their own hours even while seen from the other bank. Only the player affects the lens. */
 import { GRAVITY } from '../../../player/motor.js';
 import { pixel } from '../../../engine/ink.js';
+import { createGranny } from '../granny.js';
 import { createRoom } from './room.js';
-import { HOUSES } from './plan.js';
+import { LINES } from './lines.js';
+import { HOUSES, inside as housed, street } from './plan.js';
 import { residents, air } from './life.js';
 import { BENCHES, GLASS, HORSE, PLANK } from './square.js';
 import { SHADE } from './workshops.js';
 
 const SHOPS = HOUSES.filter(h => h.shop);
 const at = ([x, y, z]) => ({ x, y, z });
+/* Γιαγιά goes with him along the road, the lanes, the stairs and the square, and on the lids of the two lower rows, for those are the edge of the street above them, with the benches and the telescope. Not on
+   any other roof, a scaffold or a wooden horse, and into no shop: there is room for one, and the lens looks in through the door. */
+function may(h) {
+  const home = housed(h.x, h.z), floor = !home ? street(h.x, h.z) : home.row !== undefined && h.y > home.top - 1 ? home.top : -9;
+  return h.y < floor + .55;
+}
+const posts = h => { const s = SHOPS.find(s => s === housed(h.x, h.z) && h.y < s.y + 1); return s ? [2.5, -2.5].map(d => ({ x: s.x + d, z: s.z + s.k * d + 1.3 })) : []; };
 
 /* Like the telescope in the village, a much narrower angle, with the rim of the eyepiece left in view.
    Look from the objective, so the lens never passes through the rail or sees the brass barrel from within. */
@@ -44,6 +53,8 @@ function telescope(game) {
 export async function createPlace(game) {
   const room = await createRoom(game), spots = [], h = game.hero;
   const pop = await residents(game, room, spots), breeze = air(room), lad = pop.all.find(q => q.id === 'lad');
+  const granny = createGranny(game, { name: 'k25/town', scene: room.scene, world: room.world, lines: LINES.granny, may, posts, talks: () => pop.speaking, decks: [{ to: 'k25/plain', x: 64, z: 96.1, w: 2.5, d: 3.7 }] });
+  spots.push(granny.spot);
   let seat = null, inside;
   function stand() {
     if (!seat) return;
@@ -71,10 +82,10 @@ export async function createPlace(game) {
   const alive = (dt, time, who) => { room.update(dt, time); pop.tick(dt, who); breeze(time, lad.time); };
   return {
     ...room, spots, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' },
-    start() { game.goal?.(null); pop.place(); }, dress: pop.place, alive,
+    start(from, how) { game.goal?.(null); pop.place(); granny.start(from, how); }, dress: pop.place, alive(dt, time, who) { alive(dt, time, who); granny.alive(dt, who); }, probe: { room, pop, granny },
     stop() { stand(); if (inside) game.frame(null); inside = null; },
     update(dt, time, who) {
-      alive(dt, time, who);
+      alive(dt, time, who); granny.update(dt);
       const shop = SHOPS.find(p => Math.abs(h.x - p.x) < 1.8 && h.z <= p.z + (inside === p ? .55 : -.02) && h.z > p.z - 4.1 && Math.abs(h.y - p.y) < 2);
       if (inside === shop) return;
       inside = shop;
