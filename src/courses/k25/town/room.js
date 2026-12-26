@@ -18,9 +18,13 @@ import { clock } from './clock.js';
 import { createProps } from '../plain/props.js';
 import { workshops } from './workshops.js';
 import { square } from './square.js';
+import { FAIR } from './carousel.js';
+import { createFair } from './fair.js';
 import { outskirts } from './road.js';
 
-export async function createRoom(game) {
+const ROUND = [FAIR[0] - 4.6, FAIR[1], FAIR[2] - 4.6, FAIR[0] + 4.6, FAIR[1] + 6.3, FAIR[2] + 4.6];
+/** now: the seconds of the carousel, those of the world. A test has its own. */
+export async function createRoom(game, { now } = {}) {
   const rest = slices(game.breathe);   /* it is built while he still walks in the plain: rest() gives the frame back whenever a slice of the work is over (game/next.js) */
   const scene = new THREE.Scene(), far = createCountry('k25/town', { scene, lit: () => game.shared.lit });
   await rest();
@@ -35,6 +39,10 @@ export async function createRoom(game) {
   tower(t); await rest(); scaffold(t); clock(t); await rest();
   const T = createProps(look.farm), lights = [];
   await rest(); workshops(t, lights); await rest(); square(t, T, solids, lights); await rest(); outskirts(t, T, solids, look.farm); await rest();
+  const fair = createFair(look, { solids, world, clock: now }); scene.add(fair.group); await rest();
+  /* All that anybody here moves is where it is by now before somebody bumps into it, and a friend sits on the horse of this picture and not on the one of half a second ago */
+  let asked = false; const turn = () => { fair.step(); asked = true; };
+  Object.assign(world, { beforeDrive(m, want) { turn(); return want; }, passenger: fair.friend });
   const passage = bridge(scene, look.mat, solids, true);
   const glow = createGlow(lights.length); lights.forEach(([x, y, z, r], i) => glow.set(i, { x, y, z, r, colour: '#ffd47c' })); scene.add(glow.mesh);
   const roofAt = (x, z) => floorAt(world, x, z, .01, 100);
@@ -44,11 +52,12 @@ export async function createRoom(game) {
   });
   scene.userData.blocks = blocks;
   const before = scene.onBeforeRender, eye = createEye(() => blocks);
-  await rest(); const still = b.build(); await rest(); const light = sunlight(still); scene.add(still); await rest();
+  await rest(); const still = b.build(); await rest(); const light = sunlight(still, [fair.roof]); fair.lit(light); scene.add(still); await rest();
   scene.onBeforeRender = function (r, s, camera, ...more) {
     before.call(this, r, s, camera, ...more);
     eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera));
+    fair.group.visible = !eye.hides(...ROUND);   /* it goes by itself, so it is asked by itself: from the streets below the houses are before it */
   };
-  return { scene, world, passages: [passage], eye, lightAt: (x, z) => light(x, game.hero?.y ?? ground(x, z), z), roofAt, counts, fires, spawn: { x: 63.5, z: 93.7, y: 1, yaw: Math.PI + .9, pitch: -.06 },
-    update(dt, time) { far.tick(time); look.wind(time); } };
+  return { scene, world, passages: [passage], eye, fair, turn, lightAt: (x, z) => light(x, game.hero?.y ?? ground(x, z), z), roofAt, counts, fires, spawn: { x: 63.5, z: 93.7, y: 1, yaw: Math.PI + .9, pitch: -.06 },
+    update(dt, time) { if (!asked) fair.step(); asked = false; fair.show(); far.tick(time); look.wind(time); } };
 }

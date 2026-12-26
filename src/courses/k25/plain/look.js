@@ -39,7 +39,7 @@ export const C = {
 export const T = { green: '#2c5a48', cream: '#f1dfb6', black: '#2b2632', red: '#b9342a', brass: '#dfa93a', lit: '#ffdf8c', roof: '#8d8672' };
 
 /* ---------- Light ---------- */
-const LIT = [1.04, .98, .84], GRAZED = [.93, .79, .68], SHADE = [.58, .56, .8];
+export const LIT = [1.04, .98, .84], GRAZED = [.93, .79, .68], SHADE = [.58, .56, .8];
 /** The sun is low and due west. West walls are warm white, the ground and the roofs nearly so, north and south walls are grazed by it, and east
     walls have only the sky: a cool violet. Near the ground everything is a little darker, so that things stand on it. */
 export function bake([nx, ny, nz = 0], [, y]) {

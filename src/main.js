@@ -10,7 +10,7 @@
      game.read({ pages, show })   he takes his book out: the game stands still, without its menu, and where he can he sits down with it (src/book/lap.js, src/book/ingame.js)
      game.audio, game.ui   as they are
      game.board(way | null)   somebody carries the player: way.tick(dt) → { x, y, z, yaw, ground } says every frame where he sits, or null when it is over,
-                           ground: how low the camera may go,
+                           ground: how low the camera may go, way.around: or the world it goes round with him, where it has to mind walls and roofs,
                            and may travel seamlessly in between. way.spot: what E does meanwhile. way.lost(): the place was left another way
                            (src/courses/k25/land/ride.js)
    and of a place: spawn may be a function of the name of the place the player comes from. exit: { x, z, w, d, to }, a piece of
@@ -207,7 +207,7 @@ async function start() {
     ui.panel(null); ui.jumps(null); quiet(false);
     if (!trip && (fixed || cam.frame)) frame(null);
     /* What is left of an old shot is kept as a difference to the new one. So that has to be worked out before the numbers change, and once more after. */
-    const settle = place => { const around = trip ? below : place.world; feel(); track(cam, around, who, 0); if (fixed) still(to, fixed, cam.wide); else behind(to, cam); lens.take(to, 0, around); };
+    const settle = place => { const around = trip ? trip.around ?? below : place.world; feel(); track(cam, around, who, 0); if (fixed) still(to, fixed, cam.wide); else behind(to, cam); lens.take(to, 0, around); };
     settle(old.place);
     moved(b); moved(cam); cam.tx += d.x; cam.ty += d.y; cam.tz += d.z; b.ground += d.y; b.floor = null; b.touching.length = 0;
     moved(view.camera.position); view.camera.updateMatrixWorld();   /* the lens itself too: the new place asks where it is in its first update, before the frame has aimed it, and whoever stood further than that from the old numbers lost his outline for a frame */
@@ -812,7 +812,7 @@ async function start() {
     game.time += dt;
     if (state === 'play') play(dt);
     else if (state === 'title') { want.x = want.z = 0; want.jump = false; drive(m, here.place.world, want, dt); m.events.length = 0; }
-    const { place, actors } = here, { eye } = lens, around = trip ? below : place.world;
+    const { place, actors } = here, { eye } = lens, around = trip ? trip.around ?? below : place.world;
     feel();
     track(cam, around, who, dt);
     try { place.update?.(dt, game.time, who); } catch (e) { fault(e); }

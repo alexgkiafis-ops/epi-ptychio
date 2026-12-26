@@ -1,47 +1,31 @@
 /* A fair which stopped almost a day ago. Only the things the townsfolk have touched since then are out of line.
-   The seat on the grey horse, the benches and telescope are the same points here and in index.js. */
+   The benches and telescope are the same points here and in index.js. */
 import { circle } from '../../../engine/physics.js';
 import { pose } from '../../../engine/shapes.js';
 import { scope } from '../land/scope.js';
 import { GOLD, RED, BLUE, INK, MILK, OAK, quad, paving } from './kit.js';
+import { CRATE, DECK, EDGE, FAIR } from './carousel.js';
 import { tree } from './road.js';
 import { bend, HOUSES, BEDS } from './plan.js';
 
 const TAU = Math.PI * 2, GREEN = '#266e60', SAND = '#efc887';
 export const BENCHES = [[7, 14, 3.32, 0], [17.6, 14, -4.58, -.64], [-13, 8.5, 2.8, 1.57]];
-export const GLASS = [18.8, 14, 3.86], FAIR = [-13, 14, -10], HORSE = [-13, 14.19, -7.13], PLANK = [0, 37.19, -15.25];
+export const GLASS = [18.8, 14, 3.86], PLANK = [0, 37.19, -15.25];
 
+/* What stands still of the carousel. All that goes round is in fair.js. */
 function fair(t) {
-  t.round(0, 0, 0, [[0, 4], [.19, 4.14]], 16, RED, true);
+  t.round(0, 0, 0, [[0, 4], [DECK, 4.14]], 16, RED, true);
   t.round(0, .185, 0, [[0, 4], [.012, 3.89]], 16, SAND);
   t.round(0, .19, 0, [[0, 1.6], [.42, 1.31], [3.47, 1.31], [3.92, 1.68]], 10, GREEN);
-  const p = (i, r, h) => [Math.sin(i * TAU / 16) * r, h, Math.cos(i * TAU / 16) * r];
-  for (let i = 0; i < 16; i++) {
-    t.put(quad(p(i, 4.5, 4.29), p(i + 1, 4.5, 4.29), p(i + 1, .32, 6.26), p(i, .32, 6.26)), i % 2 ? MILK : RED);
-    t.put(quad(p(i, 4.36, 4.2), p(i, .31, 5.96), p(i + 1, .31, 5.96), p(i + 1, 4.36, 4.2)), i % 2 ? SAND : '#914440');
-    const f = t.turn(0, 0, 0, (i + .5) * TAU / 16, 60);
-    f.rect(0, 3.63, 4.3, 1.67, .54, .18, i % 2 ? RED : BLUE);
-    f.rect(0, 4.17, 4.37, 1.69, .14, .22, GOLD);
-    f.pic('wheel', 0, 3.64, 4.405, .51, .51, GOLD);
-    f.pic('arch', 0, .74, 1.34, .48, 2.6, GOLD, 42, 'pics');
-  }
+  for (let i = 0; i < 16; i++) t.turn(0, 0, 0, (i + .5) * TAU / 16, 60).pic('arch', 0, .74, 1.34, .48, 2.6, GOLD, 42, 'pics');
   t.round(0, 6.18, 0, [[0, .38], [.28, .36], [.64, .02]], 7, GOLD);
   t.rect(0, 6.55, 0, .085, 1, .085, OAK); t.pic('stripes', .59, 6.83, 0, 1.24, .69, '#fff', 75, 'sign');
   t.solid(0, 3.65, 0, 6.5, 1.09, 6.5, { veil: true });
-  for (let i = 0; i < 6; i++) {
-    const f = t.turn(0, 0, 0, TAU * i / 6, 47).turn(0, 0, 2.87), h = 1.1 + (i % 3) * .18, c = [MILK, OAK, '#476682'][i % 3];
-    f.rect(.24, .2, 0, .088, 4.6, .088, GOLD);
-    f.rect(0, h - .37, 0, 1.19, .53, .49, c, 'plain', true);
-    f.rect(-.09, h, 0, .58, .22, .58, i % 2 ? BLUE : RED);
-    f.beam([.42, h, 0], [.75, h + .72, 0], .37, c);
-    f.rect(.91, h + .47, 0, .59, .32, .33, c, 'plain', true);
-    f.rect(.78, h + .45, 0, .09, .38, .36, RED);
-    f.rect(.66, h + .75, 0, .18, .24, .23, c);
-    f.rect(.87, h + .64, 0, .071, .078, .36, INK);
-    for (const j of [-1, 1]) for (const s of [-1, 1]) f.beam([.43 * s, h - .28, j * .16], [.73 * s, h - .79, j * .16], .14, c);
-    f.beam([-.53, h, 0], [-.91, h - .54, 0], .18, '#7b3835');
-    if (i) f.solid(0, .19, 0, 1.16, h, .55, { cam: 'foot' });
-  }
+  /* The keeper gets his breath back on it. */
+  const { a, r, high, wide } = CRATE, f = t.turn(Math.sin(a) * r, 0, Math.cos(a) * r, a + .12, 60);
+  f.rect(0, .015, 0, wide - .06, high - .05, wide - .06, '#c98646', 'plank', true);
+  for (const s of [-1, 1]) { f.rect(s * (wide / 2 - .05), 0, 0, .1, high - .02, wide, OAK, 'plank'); f.rect(0, high - .045, s * wide * .26, wide + .024, .045, .19, '#dd9c56', 'plank'); }
+  f.solid(0, 0, 0, wide, high, wide, { cam: 'foot' });
 }
 function fountain(t) {
   for (const [r, h, color] of [[2.24, .24, BLUE], [2.08, .73, '#a58073'], [1.87, .78, MILK], [1.72, .79, '#3f7997']]) t.round(0, 0, 0, [[h - .14, r], [h, r]], 12, color);
@@ -77,7 +61,7 @@ function arches(t) {
 }
 export function square(t, T, solids, lights) {
   fair(t.turn(...FAIR));
-  solids.push(circle(-13, -10, 4.06, 14, 14.19), circle(-13, -10, 1.39, 14, 17.87));
+  solids.push(circle(-13, -10, EDGE, 14, 14 + DECK), circle(-13, -10, 1.39, 14, 17.87));
   fountain(t.turn(-18.5, 8.5, 2.03, 0, 60));
   solids.push(circle(-18.5, 2.03, 2.06, 8.5, 9.3), circle(-18.5, 2.03, .86, 8.5, 11.6));
   for (const [i, pt] of BENCHES.entries()) {

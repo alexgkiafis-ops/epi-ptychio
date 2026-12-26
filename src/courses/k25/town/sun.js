@@ -4,13 +4,34 @@
 import * as THREE from 'three';
 import { whole } from '../../../engine/sieve.js';
 
+/* Depth is stored in whole bytes. Stay just clear of integer ties. At x = -12 the bench
+   shadow otherwise ties the green plaster exactly and rounding scatters blue pixels across it. */
+const BIAS = 126 - 1 / 16;
 const W = 800, H = 480, U = (x, z) => (z + x * .26 + 100) * 4, V = (x, y) => (y + x * .5 + 40) * 4;
-export function sunlight(group) {
-  /* Depth is stored in whole bytes. Stay just clear of integer ties. At x = -12 the bench
-     shadow otherwise ties the green plaster exactly and rounding scatters blue pixels across it. */
-  const bias = 126 - 1 / 16;
+/** What a material has to know of it. bare: its mesh turns, so it is asked where the corner is in the world and not in the mesh, and this is the light without the shadow of the carousel's
+    own roof: that lies along the rays of the sun, and would throw teeth on itself that change as it goes round. Corners with an attribute `horse` under 0 are of the roof, and what is under -1 has no sun in any case. */
+export function shine(m, map, bare = null) {
+  const moving = !!bare;
+  m.street = map;  /* next.js can warm and release it with the other maps of the room */
+  const before = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.customProgramCacheKey = () => `town light ${moving ? 'going round ' : ''}` + key;
+  m.onBeforeCompile = function (shader, renderer) {
+    before.call(this, shader, renderer);
+    shader.uniforms.street = { value: map }; if (moving) shader.uniforms.bare = { value: bare };
+    shader.vertexShader = 'varying vec3 ray;\n' + shader.vertexShader.replace('void main() {', `void main() { vec3 stands = ${moving ? '(modelMatrix * vec4(position, 1.)).xyz' : 'position'}; ray = vec3((stands.z + .26 * stands.x + 100.) / 200., (stands.y + stands.x * .5 + 40.) / 120., (stands.x * 1.5 + ${BIAS}) / 255.);${moving ? ' roof = horse < -1.5 ? 2. : horse < -.5 ? 1. : 0.;' : ''}`);
+    if (moving) shader.vertexShader = 'varying float roof;\n' + shader.vertexShader;
+    const tint = ` if (${moving ? '(roof > 1.5 ? 1. : roof > .5 ? texture2D(bare, ray.xy).r : texture2D(street, ray.xy).r)' : 'texture2D(street, ray.xy).r'} < ray.z) outgoingLight *= vec3(.56, .57, .81); `;
+    shader.fragmentShader = `${moving ? 'varying float roof; uniform sampler2D bare;' : ''}` + 'varying vec3 ray; uniform sampler2D street;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', tint + '\n#include <opaque_fragment>').replace('gl_FragColor = c;', tint.replace('outgoingLight', 'c.rgb') + 'gl_FragColor = c;');
+  };
+}
+/** more: things that are no part of the group and throw a shadow all the same, as { geometry, material }: the roof of the carousel, which looks the same however far it has turned.
+    → how light it is at a point, its map, and bare: the map without `more` */
+export function sunlight(group, more = []) {
   const depth = new Uint8Array(W * H).fill(255);
-  for (const o of group.children) {
+  const picture = () => { const t = new THREE.DataTexture(depth.slice(), W, H, THREE.RedFormat); t.needsUpdate = true; return t; };
+  let bare = null;
+  for (const o of [...group.children, ...more]) {
+    if (o === more[0]) bare = picture();
     const m = o.material;
     if (m.isShaderMaterial || m.alphaTest || /dust|field|pave|flag|road|grass/.test(m.name)) continue;
     const g = o.geometry, a = g.attributes.position.array, list = whole(g);
@@ -28,21 +49,11 @@ export function sunlight(group) {
       }
     }
   }
-  const map = new THREE.DataTexture(depth, W, H, THREE.RedFormat);
-  map.needsUpdate = true;
+  const map = picture();
   for (const o of group.children) {
     const m = o.material;
     if (m.isShaderMaterial || /porcelain|signs|glow/.test(m.name)) continue;
-    m.street = map;  /* next.js can warm and release it with the other maps of the room */
-    const before = m.onBeforeCompile, key = m.customProgramCacheKey();
-    m.customProgramCacheKey = () => 'town light ' + key;
-    m.onBeforeCompile = function (shader, renderer) {
-      before.call(this, shader, renderer);
-      shader.uniforms.street = { value: map };
-      shader.vertexShader = 'varying vec3 ray;\n' + shader.vertexShader.replace('void main() {', 'void main() { ray = vec3((position.z + .26 * position.x + 100.) / 200., (position.y + position.x * .5 + 40.) / 120., (position.x * 1.5 + ' + bias + ') / 255.);');
-      const tint = ' if (texture2D(street, ray.xy).r < ray.z) outgoingLight *= vec3(.56, .57, .81); ';
-      shader.fragmentShader = 'varying vec3 ray; uniform sampler2D street;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', tint + '\n#include <opaque_fragment>').replace('gl_FragColor = c;', tint.replace('outgoingLight', 'c.rgb') + 'gl_FragColor = c;');
-    };
+    shine(m, map);
   }
-  return (x, y, z) => depth[Math.floor(V(x, y)) * W + Math.floor(U(x, z))] < bias + x * 1.5 ? .58 : 1;
+  return Object.assign((x, y, z) => depth[Math.floor(V(x, y)) * W + Math.floor(U(x, z))] < BIAS + x * 1.5 ? .58 : 1, { map, bare });
 }

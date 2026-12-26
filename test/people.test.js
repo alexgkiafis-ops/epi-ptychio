@@ -12,7 +12,7 @@ const S = { phase: .3, ...gait(.58), bounce: 1, swagger: 1, swing: 1 };
 const numbers = q => Object.values(q).flat();
 
 test('every pose of docs/engine.md exists, and gives a whole body at any moment', () => {
-  assert.deepEqual(NAMES, ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show', 'mow', 'wipe', 'stoop']);
+  assert.deepEqual(NAMES, ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show', 'mow', 'wipe', 'stoop', 'push', 'puff']);
   const q = blank();
   for (const name of NAMES) for (let p = 0; p < 200; p++) {
     POSE[name](q, p / RATE, S);
@@ -725,7 +725,7 @@ test('Γιαγιά: her wings grow out of the shawl at her shoulder and lie roun
     return [.02, -.25, -.425, -.6, -.86].map(y => { const ring = all.filter(c => Math.abs(c.p.y - y) < .001), z = ring.map(c => c.p.z), x = ring.map(c => c.p.x * (s === 'L' ? 1 : -1)); return { front: ring[z.indexOf(Math.max(...z))].k, back: ring[z.indexOf(Math.min(...z))].k, face: ring[x.indexOf(Math.max(...x))].k }; }); };
   const W = { L: wing('L'), R: wing('R') }, at = k => g.joints.chest.worldToLocal(g.body.getVertexPosition(k, V())).divideScalar(U);
   assert.ok(rest.y > .5);
-  const FEET = NAMES.filter(n => !['sit', 'knit', 'give'].includes(n));
+  const FEET = NAMES.filter(n => !['sit', 'knit', 'give', 'puff'].includes(n));
   for (const name of FEET) for (let t = 0; t < 8; t += .25) {
     for (let i = 0; i < 4; i++) g.strike(name, t + i / 100);
     g.root.updateMatrixWorld(true); g.body.skeleton.update();
