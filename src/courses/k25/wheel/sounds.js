@@ -20,7 +20,9 @@ export const EFFECTS = {
   spill: () => finish(mix(splash(.98), creak(.4, 45, 70, 32), .44), .63, .002, .14),
   splash: () => finish(mix(mix(splash(1.45), thump(80, .48, 42), .6), splash(.74, 15), .64, .18), .86, .002, .22),
   rush: () => finish(mix(whoosh(2, 400, 1800, 9), splash(.7), .32), .5, .02, .2),
+  /* the water that roars past whoever sits in it. It begins and ends softly, so that one breath of it runs into the next (HISS, ride.js) */
+  rapids: () => takes(3, k => { const x = whoosh(2.5, 520, 1900, 31 + k); mix(x, whoosh(2.3, 190, 620, 51 + k), .7, .1); mix(x, splash(1.1, 60 + k), .2, .5 + .2 * k); return finish(x, .5, .02, .2); }),
   dive: () => finish(whoosh(1.1, 180, 1220, 22), .62, .05, .2),
   race: () => finish(mix(ring(3, [[436, 1, 2.8], [441, .48, 2.1], [880, .84, 1.4], [1154, .55, .7], [1830, .35, .39]], .002), thump(235, .09, 9), .46), .77, .002, .35)
 };
-export const LOUD = { ...Object.fromEntries(WHEAT.map(k => [k, HOW[k]])), axle: .65, spill: .85, splash: 1.23, rush: .78, dive: .83, race: 1.1 };
+export const LOUD = { ...Object.fromEntries(WHEAT.map(k => [k, HOW[k]])), axle: .65, spill: .85, splash: 1.23, rush: .78, rapids: .8, dive: .83, race: 1.1 };

@@ -103,7 +103,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
   const game = {
     time: 0, name, hero, stage, mem, shared, ui: { get saying() { return words.saying; }, hush, get asking() { return !!asks; } }, view: { camera, width: size[0] / 2 | 0, height: size[1] / 2 | 0 }, get motor() { return m; }, get place() { return built; }, get spots() { return built.spots; }, mode: 'play', log: calls,
     audio: { layer: nothing, bed: nothing, mood: nothing, near: nothing }, sound: nothing, shake: nothing, flash: nothing, region: nothing, writing, label: () => ({ remove: nothing }), panel(el) { hung = el ?? null; }, quiet: nothing, keys: nothing, note: nothing, fetch: nothing, pause: nothing, resume: nothing,
-    board(way) { trip = way; }, input: { get right() { return want.x; }, get ahead() { return -want.z; } },
+    get camera() { return cam; }, board(way) { trip = way; }, input: { get right() { return want.x; }, get ahead() { return -want.z; } },
     keep: () => save.keep(), won: nothing, lost: nothing, stuck: nothing, award: id => { all.awards[id] ??= 1; }, rescue: id => { all.saved[id] ??= 1; }, progress: () => ({ saved: Object.keys(all.saved).length, seats: 12, bar: 0 }),
     goal(text, o = {}) { game.asked = text ? { text, ...o } : null; }, asked: null, travel: async to => { calls.push(to); return true; },
     say(l, o = {}) { const one = Array.isArray(l) ? l[0] : l; crew.say(o.who ?? one.who ?? null, one.text ?? one); },

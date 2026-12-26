@@ -7,7 +7,7 @@ import { slices } from '../../../game/next.js';
 import { createEye } from '../../../engine/sieve.js';
 import { shape } from '../../../engine/shapes.js';
 import { createCountry } from '../land/country.js';
-import { WATER, WAY, sections } from '../land/far/mill.js';
+import { LEVEL, WATER, WAY, sections } from '../land/far/mill.js';
 import { createLook, bake } from '../plain/look.js';
 import { createStill } from '../plain/built.js';
 import { ground, plots } from './ground.js';
@@ -20,12 +20,19 @@ export async function createRoom(game) {
   const scene = new THREE.Scene(), rest = slices(game.breathe);
   const far = createCountry('k25/wheel', { scene, lit: () => game.shared?.lit ?? {} });
   await rest();
-  const look = createLook(), { mat } = look, b = createStill({ bake }), ride = createRide({ sound(name, p) { game.sound(name, p); if (name === 'splash') water.splash(p); } });
-  const quad = (a, c, d, e, m, tint, size = 1.8) => {
-    const w = Math.hypot(...a.map((v, i) => v - c[i])) / size, h = Math.hypot(...c.map((v, i) => v - d[i])) / size;
-    b.add(shape(tri => { tri([...a, 0, 0], [...c, w, 0], [...d, w, h]); tri([...a, 0, 0], [...d, w, h], [...e, 0, h]); }, { flat: true }), mat[m], { tint });
+  const look = createLook(), { mat } = look, b = createStill({ bake }), trees = createStill({ bake }), ride = createRide({ sound(name, p) { game.sound(name, p); if (name === 'splash') water.splash(p); } });
+  /* Who comes down the first slide now: he himself, and the friends who are drawn here. */
+  const list = [], me = {}, rushing = () => {
+    list.length = 0; const m = game.motor, b = m?.body;
+    if (ride.rushing) list.push(Object.assign(me, { x: b.x, y: b.y, z: b.z, yaw: m.yaw, speed: ride.rushing }));
+    game.online?.all?.forEach(v => { if (v.on && !v.next && v.s?.doing === 'sit' && v.s.y > LEVEL - .3 && v.speed > 1.5) list.push({ x: v.s.x, y: v.s.y, z: v.s.z, yaw: v.s.yaw, speed: v.speed }); });
+    return list;
   };
-  const ctx = { scene, b, mat, ride, quad, look, game };
+  const quad = (a, c, d, e, m, tint, size = 1.8, still = b) => {
+    const w = Math.hypot(...a.map((v, i) => v - c[i])) / size, h = Math.hypot(...c.map((v, i) => v - d[i])) / size;
+    still.add(shape(tri => { tri([...a, 0, 0], [...c, w, 0], [...d, w, h]); tri([...a, 0, 0], [...d, w, h], [...e, 0, h]); }, { flat: true }), mat[m], { tint });
+  };
+  const ctx = { scene, b, trees, mat, ride, quad, look, game, rushing };
   await rest();
   plots((a, c, d, e) => {
     if (Math.max(a[1], c[1], d[1], e[1]) >= WATER) quad(a, c, d, e, a[0] < -48 ? 'stubble' : 'grass', undefined, 4);
@@ -46,13 +53,13 @@ export async function createRoom(game) {
   await rest();
   const { swing, ring, lightAt, stands } = garden(ctx);
   { const { world } = ride, under = world.surface; world.surface = (s, x, z) => s?.surface ?? (stands(x, z) === 1 ? 'straw' : under(s, x, z)); } await rest();
-  const water = spray(ctx), valley = b.build(); scene.add(valley);
-  /* The lens can be inside an apple tree while the player stands in the next row. */
-  for (const mesh of valley.children) if ([mat.leaves, mat.plain, mat.sheet].includes(mesh.material) || mesh.name === 'plain outlines') fades(mesh, 2.7, 3.9);
+  const water = spray(ctx); scene.add(b.build());
+  /* The lens can be inside an apple tree while the player stands in the next row: what grows dissolves right before it, with its lines, and nothing that is built does. */
+  scene.add(fades(trees.build(), 2.7, 3.9));
   const before = scene.onBeforeRender, eye = createEye();
   scene.onBeforeRender = function (r, s, camera, ...more) {
     before.call(this, r, s, camera, ...more);
-    eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera)); water.look(eye, camera); mill.look(eye);
+    eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera)); trees.look(eye); water.look(eye, camera); mill.look(eye);
   };
   return { scene, lightAt, stands, twice: [bridge], world: ride.world, ride, ring, splash: water.splash, update(dt, time, who) { swing(dt, time, who); water.update(time); mill.spin(); far.tick(time); look.wind(time); } };
 }

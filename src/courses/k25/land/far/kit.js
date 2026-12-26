@@ -25,7 +25,7 @@
      farm(p, x, z, { face })                             house, barn, a few trees, smoke
      town(p, { at: [x, z], wide, deep, face, count, … }) → [{ x, y, z, w, d, h }…]     in rows up the slope, all looking the same way
      chapel, clock(p, x, y, z, { r, face })              the clock of this country, always 7:12
-   MACHINES           viaduct(p, [x, z], [x, z], { deck, spans, wide })    pylon(p, x, z, { h, face, solid })  pylons(p, points, { h, every })  with its wires
+   MACHINES           viaduct(p, [x, z], [x, z], { deck, spans, wide, rise })    pylon(p, x, z, { h, face, solid })  pylons(p, points, { h, every })  with its wires
      tunnel(p, x, y, z, { face })     wagons(n) and trainLights(p, x, y, z, yaw, n)  the long red train     beam(p, a, b, thick, tint)   a bar between two points: scaffolds, cranes, spokes */
 import { placed, pose } from '../../../../engine/shapes.js';
 import { C, SHAPES, box, drum, gable } from '../country.js';
@@ -189,16 +189,16 @@ export function beam(p, a, b, thick = .5, tint = K.iron, o) {
   for (let i = 0; i < 3; i++) { const j = (i + 1) % 3; p.quad(A[i], A[j], B[j], B[i], tint, o); }
 }
 /** Arches from bank to bank. deck: how high the rails lie. → at(t): [x, y, z] on the rails, 0 to 1, and its yaw */
-export function viaduct(p, a, b, { deck = 30, spans: n = 9, wide = 6, tint = K.stone, shade = K.stoneDark, pier = 3.4 } = {}) {
-  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], v = (t, s, y) => [a[0] + u[0] * t - u[1] * s, y, a[1] + u[1] * t + u[0] * s], step = l / n, r = (step - pier) / 2, crown = deck - 2, W = wide / 2, face = (s, q, k = tint) => s > 0 ? p.quad(...q, k) : p.quad(...[...q].reverse(), k);
+export function viaduct(p, a, b, { deck = 30, spans: n = 9, wide = 6, tint = K.stone, shade = K.stoneDark, pier = 3.4, rise = 0 } = {}) {   /* rise: metres that its top is higher at a. The arches stay level */
+  const l = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / l, (b[1] - a[1]) / l], v = (t, s, y) => [a[0] + u[0] * t - u[1] * s, y, a[1] + u[1] * t + u[0] * s], step = l / n, r = (step - pier) / 2, crown = deck - 2, W = wide / 2, top = t => deck + rise * (1 - t / l), face = (s, q, k = tint) => s > 0 ? p.quad(...q, k) : p.quad(...[...q].reverse(), k);
   for (let i = 0; i <= n; i++) {
     const t = i * step, y0 = Math.min(ground(...[0, 2].map(k => v(t, W, 0)[k])), ground(...[0, 2].map(k => v(t, -W, 0)[k]))) - 2, y1 = crown - r, h = pier / 2, g = h * 1.25; if (y0 > y1) continue;
     for (const s of [1, -1]) { face(s, [v(t - g, s * W * 1.1, y0), v(t + g, s * W * 1.1, y0), v(t + h, s * W, y1), v(t - h, s * W, y1)]); face(s, [v(t + s * g, -W * 1.1, y0), v(t + s * g, W * 1.1, y0), v(t + s * h, W, y1), v(t + s * h, -W, y1)].reverse(), shade); }
   }
-  for (let i = 0; i < n; i++) { const m = (i + .5) * step, k = 6, q = j => { const c = Math.PI * (1 - j / k); return [m + Math.cos(c) * r, crown - r + Math.sin(c) * r]; }; for (let j = 0; j < k; j++) { const [t0, y0] = q(j), [t1, y1] = q(j + 1); for (const s of [1, -1]) face(s, [v(t0, s * W, y0), v(t1, s * W, y1), v(t1, s * W, deck), v(t0, s * W, deck)]); p.quad(v(t0, -W, y0), v(t1, -W, y1), v(t1, W, y1), v(t0, W, y0), shade); } }
-  for (const s of [1, -1]) { for (let i = 0; i <= n; i++) { const t = i * step, h = pier / 2; face(s, [v(t - h, s * W, crown - r), v(t + h, s * W, crown - r), v(t + h, s * W, deck), v(t - h, s * W, deck)]); } face(s, [v(-h2(pier), s * (W + .5), deck), v(l + h2(pier), s * (W + .5), deck), v(l + h2(pier), s * (W + .5), deck + 1.2), v(-h2(pier), s * (W + .5), deck + 1.2)], K.lime); }
-  p.quad(v(-2, W + .5, deck + .2), v(l + 2, W + .5, deck + .2), v(l + 2, -W - .5, deck + .2), v(-2, -W - .5, deck + .2), shade);
-  return { length: l, at: t => { const [x, y, z] = v(l * t, 0, deck + .2); return { x, y, z, yaw: Math.atan2(u[0], u[1]) }; } };
+  for (let i = 0; i < n; i++) { const m = (i + .5) * step, k = 6, q = j => { const c = Math.PI * (1 - j / k); return [m + Math.cos(c) * r, crown - r + Math.sin(c) * r]; }; for (let j = 0; j < k; j++) { const [t0, y0] = q(j), [t1, y1] = q(j + 1); for (const s of [1, -1]) face(s, [v(t0, s * W, y0), v(t1, s * W, y1), v(t1, s * W, top(t1)), v(t0, s * W, top(t0))]); p.quad(v(t0, -W, y0), v(t1, -W, y1), v(t1, W, y1), v(t0, W, y0), shade); } }
+  for (const s of [1, -1]) { for (let i = 0; i <= n; i++) { const t = i * step, h = pier / 2; face(s, [v(t - h, s * W, crown - r), v(t + h, s * W, crown - r), v(t + h, s * W, top(t + h)), v(t - h, s * W, top(t - h))]); } const e = h2(pier); face(s, [v(-e, s * (W + .5), top(-e)), v(l + e, s * (W + .5), top(l + e)), v(l + e, s * (W + .5), top(l + e) + 1.2), v(-e, s * (W + .5), top(-e) + 1.2)], K.lime); }
+  p.quad(v(-2, W + .5, top(-2) + .2), v(l + 2, W + .5, top(l + 2) + .2), v(l + 2, -W - .5, top(l + 2) + .2), v(-2, -W - .5, top(-2) + .2), shade);
+  return { length: l, at: t => { const [x, y, z] = v(l * t, 0, top(l * t) + .2); return { x, y, z, yaw: Math.atan2(u[0], u[1]) }; } };
 }
 const h2 = v => v / 2;
 /** Where the rails go into the hill: a stone front with a dark mouth, at the height y, looking the way of face. Put it where the ground is higher than y + 8. */

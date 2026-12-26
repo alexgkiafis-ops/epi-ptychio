@@ -15,7 +15,7 @@ import * as folk from './folk.js';
 const TAU = Math.PI * 2, WOOD = '#5b3f3a', RIM = '#74503f', SOIL = '#bd9463', LUSH = ['#9fa650', '#a9ab56', '#93a04f', '#b7ae5a'];
 const clamp = t => Math.max(0, Math.min(1, t)), soft = t => { t = clamp(t); return t * t * (3 - 2 * t); }, lerp = (a, b, t) => a + (b - a) * t;
 /* Both walks see the face of the wheel. The trestles and the trough turn with the axle. */
-import { WHEEL, phase, CHANNEL, HUT, SPANS, LEVEL, POPLARS, TREES, STREAM, POOL, SLIDE, WAY, sections } from './mill.js';
+import { WHEEL, phase, CHANNEL, HUT, SPANS, LEVEL, flume, POPLARS, TREES, STREAM, POOL, SLIDE, WAY, sections } from './mill.js';
 export { WHEEL };
 const { yaw } = WHEEL;
 export const WAIT = [[-160, 84, 2.5], [-196, 94, 2.9], [-236, 44, 2.2], [-292, 30, 2.7]], HOME = [[-250, 114, 2.4], [-266, 117, 2.7], [-282, 120, 2.3], [-300, 122, 2.6]];
@@ -35,7 +35,7 @@ export function build(kit, p) {
   const { K } = kit;
   /* ---------- North-east: the wheel and its water ---------- */
   p.part('near mill');
-  const { x, y, z, r } = WHEEL, top = LEVEL;
+  const { x, y, z, r } = WHEEL;
   /* Where the canal ends nobody else has ground: a wall across it, land behind it, and the stream that falls over the wall. */
   p.quad([79.6, .99, -62], [79.6, .99, -40], [106, .99, -40], [106, .99, -62], K.meadow, { grain: 14 }).quad([79.6, 1, -54.4], [79.6, -1.6, -54.4], [79.6, -1.6, -45.6], [79.6, 1, -45.6], K.wall);
   p.quad([79.6, 1.12, -52.4], [79.6, 1.12, -47], [92.4, 1.24, -62], [88.4, 1.24, -67], K.stream).quad([79.5, 1.12, -52.4], [79.5, -.2, -52.6], [79.5, -.2, -46.8], [79.5, 1.12, -47], '#c4c4e2');
@@ -50,11 +50,18 @@ export function build(kit, p) {
     for (const d of [-1, 1]) kit.beam(p, q(d * 5, 0, s * 3.15), q(0, y + .4, s * 3.15), .85, K.stoneDark);
     kit.beam(p, q(-4.6, y - 7.2, s * 3.2), q(4.6, y - 7.2, s * 3.2), .58, WOOD);
   }
-  const from = at(CHANNEL.at(-2)), to = at(CHANNEL.at(-1));
-  kit.viaduct(p, from, to, { deck: top - .8, spans: SPANS, wide: 2.2, pier: 2.4 });
-  p.quad([from[0], top + .45, from[1] + .9], [to[0], top + .45, to[1] + .9], [to[0], top + .45, to[1] - .9], [from[0], top + .45, from[1] - .9], K.stream);
-  p.add([{ s: kit.box(-2, 12, top - .5, top + .4, -5.8, -3, 'y'), tint: WOOD }], x, 0, z, yaw);
-  kit.beam(p, q(2, 0, -4.4), q(2, top, -4.4), .7, WOOD);
+  /* The channel goes down from the wheel to the cistern: of wood as far as the first arch, and from there on their back. */
+  const from = at(CHANNEL.at(-2)), to = at(CHANNEL.at(-1)), high = CHANNEL.at(-2)[2] - LEVEL, chute = sections(CHANNEL);
+  kit.viaduct(p, from, to, { deck: LEVEL - .8, spans: SPANS, wide: 2.2, pier: 2.4, rise: high });
+  for (let i = 1; i < chute.length; i++) {
+    const v = (j, w, rise) => { const [a, h, b] = chute[j].at(w, rise); return [x + a, h, z + b]; };
+    p.quad(v(i - 1, -1.1, .42), v(i - 1, 1.1, .42), v(i, 1.1, .42), v(i, -1.1, .42), K.stream);
+    if (i === chute.length - 1) break;
+    p.quad(v(i - 1, 1.35, -.6), v(i - 1, -1.35, -.6), v(i, -1.35, -.6), v(i, 1.35, -.6), WOOD);
+    for (const w of [-1.35, 1.35]) { const [a, b] = w < 0 ? [i, i - 1] : [i - 1, i]; p.quad(v(a, w, -.6), v(b, w, -.6), v(b, w, .5), v(a, w, .5), WOOD); }
+    if (i === 1) p.quad(v(0, -1.35, -.6), v(0, 1.35, -.6), v(0, 1.35, .5), v(0, -1.35, .5), WOOD);
+  }
+  kit.beam(p, q(2, 0, -4.4), q(2, flume(2) - .3, -4.4), .7, WOOD); kit.beam(p, q(-1.6, 0, -4.4), q(-1.6, flume(-1.6) - .6, -4.4), .6, WOOD);
   /* The landing turns across the wheel. The steps start at the foot of the path. */
   const plank = (a, b, v, w, low = 2.6) => p.quad(q(a, low, w), q(b, low, w), q(b, 2.6, v), q(a, 2.6, v), RIM);
   plank(-8.05, -4.95, 14.4, 19, 1.15); plank(-8.05, -4.95, 4, 14.4); plank(-11.5, -3.4, 1.2, 4);
@@ -85,7 +92,7 @@ export function build(kit, p) {
     const v = (j, w, rise = .22) => { const [a, h, b] = slide[j].at(w, rise); return [x + a, h, z + b]; };
     p.quad(v(i - 1, -1.4), v(i - 1, 1.4), v(i, 1.4), v(i, -1.4), K.stream);
     for (const w of [-1.4, 1.4]) {
-      const a = w < 0 ? i - 1 : i, b = w < 0 ? i : i - 1;
+      const a = w < 0 ? i : i - 1, b = w < 0 ? i - 1 : i;   /* seen from outside */
       p.quad(v(a, w, -.64), v(b, w, -.64), v(b, w, .5), v(a, w, .5), K.lime);
     }
   }
