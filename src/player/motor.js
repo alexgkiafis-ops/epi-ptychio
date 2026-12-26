@@ -13,6 +13,7 @@
                                        arc: metres it rises above the straight line. pose: 'fly' beats its wings, 'drift' only hangs,
                                        'duck' goes along the ground, flat (arc: 0)
      put(m, x, z, yaw, y)   face(m, x, z)   freeze(m, true | 'calm' | false)   m.rate (speed, 1 as usual)
+     m.world, m.also                  where the last step was taken, to make room for what he holds even between poses
      m.bank                            radians that he leans to his right, for a place that carries him round a bend (the slide of the wheel). It sets it back itself
      m.jumps = false                   it stays on the ground. main.js still tells the place about the key
      quit(m)                           nobody will drive it again, because the player has left the place: its flight and its move
@@ -179,6 +180,7 @@ export function freeze(m, on) {
 
 /** want: { x, z } direction in the world with length up to 1, jump: true on the frame it was pressed, dash: he is in a hurry. */
 export function drive(m, world, want, dt, also = null) {
+  m.world = world; m.also = also;
   if (world.beforeDrive) want = world.beforeDrive(m, want, dt);
   if (m.flight !== null) return glide(m, world, dt);
   const b = m.body, d = m.doing, asked = Math.hypot(want.x, want.z);

@@ -1,4 +1,4 @@
-/* Between Lena's paper and the whistle. Her train still stands at the platform. Only finishing the conversation sends him to town, and only E at the clock lets him board. */
+/* Between Lena's paper and the whistle. Her train still stands at the platform. The time changes as the thrown board lands. Only finishing the conversation sends him to town, and only E at the clock lets him board. */
 import { GOAL } from './play.js';
 import { HELD } from '../town/plate.js';
 
@@ -29,9 +29,17 @@ export function createHour(ctx) {
   let hanging = false;
   async function hang() {
     hanging = true; watch(true);
-    hero.carry(null); room.plate(true); game.sound('mark');
-    shared.plate = 3; mem.hung = true; keep();
-    await act(null, s => s.wait(1.5), clock);
+    /* The face towards the road, clear of the cart. The hour takes the last 44 of 128 dots (crossing.js). */
+    hero.place(51.94, 10.06, 2.17, under.y);
+    await act(null, async s => {
+      const o = await hero.throw({ x: under.x + .8, y: under.y + 2.085, z: under.z + .118, stick: true });
+      /* A menu return may already have put that same board back in his wings. */
+      if (hero.carrying !== o) o?.removeFromParent();
+      if (!hanging) return;   /* Leaving during the flight lands the object in the old scene. He still owes the station its time. */
+      room.plate(true); game.sound('mark');
+      shared.plate = 3; mem.hung = true; keep();
+      await s.wait(.48);
+    }, { from: { x: 55.73, y: 2.84, z: 12.92 }, at: { x: 51.98, y: 3.08, z: 9.94 }, across: 3.64, cut: true });
     await tell('driver', T.ready, { shows: [engine] });
     await ctx.whistle(lena); hanging = false; watch(false);
   }
@@ -58,6 +66,6 @@ export function createHour(ctx) {
       room.plate(!!mem.hung || !!mem.red || shared.plate === 3);
       if (here && put()) hero.carry(room.sign, HELD);
     },
-    stop() { if (hero.carrying === room.sign) hero.carry(null); }
+    stop() { hanging = false; if (hero.carrying === room.sign) hero.carry(null); }
   };
 }

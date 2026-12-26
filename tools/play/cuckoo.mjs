@@ -1,4 +1,4 @@
-/* The first errand, played with keys or with two thumbs. Start from the save of the driver, wearing his plate.
+/* The first errand, played with keys or with two thumbs. Start from the save of the driver, carrying his plate in both wings.
    --plate=0 or 3 for the whole walk before or after the station. --trip=trays|errors [--which=012] repeats each mistake three times.
    --tap chooses the arrows and discs by touching the drawing, including the last correction.
    --trip=leave [--by=step|menu|reload] can also take --which. restart, alone, forever and street each take their own walk.

@@ -11,7 +11,7 @@ export default async p => {
   const go = (x, z) => p.go(x, z, { near: .32 });
   const path = async points => { for (const [x, z] of points) await go(x, z); };
   const yes = async (label, expr) => p.ok(label, await p.run(expr));
-  const wears = async name => {
+  const holds = async name => {
     await yes(name, "game.shared.plate === 2 && game.hero.carrying?.name === '7:12'");
     await p.shot(name);
   };
@@ -103,21 +103,23 @@ export default async p => {
   }
   await talk('master', PLATE.first.map(pair => pair[1]), 'master');
   await go(12.54, -11.42); await p.use('pile'); await p.wait(1); await p.read(); await p.wait(1);
-  await wears('taken');
+  await holds('taken');
   if (trip === 'early') return;
   await yes('no talk with an absent friend', '!game.mem.old');
   if (!('short' in p.options)) {
-    await go(17.6, -6); await p.use('bench-1'); await p.wait(.9); await wears('bench'); await p.act();
-    await go(18.8, 2.45); await p.use('glass'); await p.wait(1.8); await wears('telescope'); await p.wait(4); await wears('wheel'); await p.wait(3);
-    await path([[12.9, -5], [0, -7], [-8.7, -9.5]]); await p.use('horse'); await p.wait(2); await wears('carousel'); await p.act(); await p.wait(1);
+    await go(17.6, -6); await p.use('bench-1'); await p.wait(.9); await holds('bench'); await p.act();
+    await go(18.8, 2.45); await p.use('glass'); await p.wait(1.8); await holds('telescope'); await p.wait(4); await holds('wheel'); await p.wait(3);
+    await path([[12.9, -5], [0, -7], [-8.7, -9.5]]); await p.use('horse'); await p.wait(2); await holds('carousel'); await p.act(); await p.wait(1);
     await go(-8.5, -15.1);
     await path([[-8.5, -19.65], [8.52, -19.65], [8.52, -16.9], [-8.5, -16.9], [-8.5, -19.65], [8.5, -19.65], [8.5, -17.32], [0, -17.32]]);
-    await yes('up three flights', 'game.hero.y >= 36.9'); await go(0, -15.3); await p.look(0, 20); await wears('plank');
-    await p.walk(0, 1, 1.65); await p.wait(1); await yes('back on the square', 'game.hero.y < 15'); await wears('down');
+    await yes('up three flights', 'game.hero.y >= 36.9'); await go(0, -15.3); await p.look(0, 20); await holds('plank');
+    await p.walk(0, 1, 1.65); await p.wait(1); await yes('back on the square', 'game.hero.y < 15'); await holds('down');
   }
   await path([[12.9, -5.2], [12.9, 9.4], [7.6, 9.4], [7.6, 15.7]]); await p.jump();
-  await yes('on the roof of the bakery', 'game.hero.y > 8'); await p.look(0, 24); await wears('roof');
-  await go(7.6, 18.7); await p.look(0, 30); await p.down('KeyW'); await p.key('Space'); await p.wait(.37); await p.up('KeyW');
-  await p.until('game.hero.y < 8 && game.motor.body.vy > 0', 2); await p.wait(.22); await yes('the awning throws him up', 'game.hero.y > 6.1'); await wears('bounce');
-  await p.wait(2); await wears('street');
+  await yes('on the roof of the bakery', 'game.hero.y > 8'); await p.look(0, 24); await holds('roof');
+  await go(7.6, 18.7); await p.look(0, 30);
+  if (p.phone) { await p.key('Space'); await p.walk(0, 1, .41); }
+  else { await p.down('KeyW'); await p.key('Space'); await p.wait(.37); await p.up('KeyW'); }
+  await p.until('game.hero.y < 8 && game.motor.body.vy > 0', 2); await p.wait(.22); await yes('the awning throws him up', 'game.hero.y > 6.1'); await holds('bounce');
+  await p.wait(2); await holds('street');
 };

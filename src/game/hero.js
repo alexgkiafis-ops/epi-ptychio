@@ -17,17 +17,19 @@
      jumps                         false: the jump key makes no jump here, but on.jump of the place still hears it. true in every new place
      bag(yes)                      its bag, on its back or not. Once it has one it keeps it everywhere (src/content/bag.js hands it over)
      push(vx, vy, vz)              thrown or shoved, metres a second. For a moment the legs can do little about it
-     carry(object3D | null, { weight, hold, sink, back }) → what it carried before, taken out of the scene
+     carry(object3D | null, { weight, hold, sink, back, arms, from }) → what it carried before, taken out of the scene
                                    The thing stands on the head on the middle of its underside. weight 0 to 1 is guessed from
                                    its size: the neck gives, and from .3 both wings go up to hold it (hold). sink: metres the head
                                    goes up into it. It stays up there through everything: take it off before a knock if it should fall.
                                    From then on the thing moves, also when it was built as a batch, which stands still unless told
-     carrying                      what is up there now, or null
+                                   arms: a board between its wings. from: lift from a flat pile at { y, z } above its feet and
+                                   ahead, in pigeon units. Advance from.pose from 0 to 8, then it carries as usual
+     carrying                      what it has now, or null
      throw(to) → Promise           what it carries flies to `to` ({ x, y, z }, or 3.6 m ahead), stays in the scene, and the promise
-                                   gives it back when it has landed. With nothing on its head it only goes through the move, and
-                                   the promise gives null.
+                                   gives it back when it has landed. With empty wings and head it only goes through the move, and
+                                   the promise gives null. stick: a board turns once and sticks where it lands.
                                    Thrown is thrown, from the moment you ask: carrying is null at once, though the thing leaves the
-                                   head three poses later, and it gets there whatever cuts the move short (another move, carry(),
+                                   bird three poses later, and it gets there whatever cuts the move short (another move, carry(),
                                    the door). A second throw() meanwhile gets null at once and changes nothing. So a place that looks
                                    at carrying first, or at what it was given back, counts one throw however often the player presses
      act(name, secs) → Promise     peck    .4 s. The promise is kept the moment the beak hits, .8 m ahead. secs: keeps pecking

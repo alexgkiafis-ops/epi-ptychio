@@ -1,6 +1,6 @@
 /* A small collision world. Every solid is a convex footprint on the ground (polygon or circle)
    stretched from y0 up to y1. Characters are upright cylinders.
-   x → east, z → south, y → up, metres. No dependencies, so the tests run it in Node. */
+   x → east, z → south, y → up, metres. nearby and overlap also give a carried board room to turn (player/arms.js). */
 
 /** Ledges up to this height are walked over instead of bumped into. */
 export const STEP = .2;
@@ -62,14 +62,14 @@ export function raft(x, y, z, w, d, angle = 0) {
 /* Result of the last successful overlap(): direction out of the solid, and how far to go. */
 const out = { nx: 0, nz: 0, depth: 0 };
 
-/** Does a disc at (x, z) touch the footprint? Fills `out` if it does. */
-function overlap(s, x, z, r) {
+/** Does a disc at (x, z) touch the footprint? Returns the shared `out` if it does. Read it before the next query. */
+export function overlap(s, x, z, r) {
   if (x + r <= s.x0 || x - r >= s.x1 || z + r <= s.z0 || z - r >= s.z1) return false;
   if (s.edges === undefined) {
     const dx = x - s.x, dz = z - s.z, d = Math.hypot(dx, dz);
     if (d >= s.r + r) return false;
     out.nx = d > 1e-9 ? dx / d : 1; out.nz = d > 1e-9 ? dz / d : 0; out.depth = s.r + r - d;
-    return true;
+    return out;
   }
   let near = null, far = -Infinity;
   for (const e of s.edges) {
@@ -86,16 +86,16 @@ function overlap(s, x, z, r) {
       if (d < best) { best = d; bx = dx; bz = dz; }
     }
     if (best >= r) return false;
-    if (best > 1e-9) { out.nx = bx / best; out.nz = bz / best; out.depth = r - best; return true; }
+    if (best > 1e-9) { out.nx = bx / best; out.nz = bz / best; out.depth = r - best; return out; }
   }
   out.nx = near.nx; out.nz = near.nz; out.depth = r - far;
-  return true;
+  return out;
 }
 
 /* Solids near a point, remembered per 2 m square, so a crowded map costs no more than an empty one.
    A world whose solids change must set world.grid = null. */
 const CELL = 2, REACH = .7;
-function nearby(world, x, z) {
+export function nearby(world, x, z) {
   const grid = world.grid ??= new Map(), i = Math.floor(x / CELL), k = Math.floor(z / CELL), id = i * 65536 + k;
   let list = grid.get(id);
   if (list === undefined) grid.set(id, list = world.solids.filter(s => !s.veil &&

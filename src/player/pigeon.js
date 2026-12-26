@@ -1,4 +1,5 @@
 /* The pigeon from demos/stop-motion.html: same shapes, same paint, same poses.
+   WING: the stiff wing, also used to find where its feathers touch a board (arms.js).
    pigeon() → the rig of engine/rig.js, with strike(pose), crown(to), bag(yes): with its bag or without, and scarf(yes). Whoever wears the scarf has the bag too. */
 import * as THREE from 'three';
 import { feathers, fill, paint } from '../engine/paint.js';
@@ -13,6 +14,7 @@ import { SHIN, SOLE, THIGH } from './moves.js';
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
 /** The top of the head, above the joint that turns it. */
 const CROWN = .2;
+export const WING = loft([[-.98, .012, .02, 0, -.27], [-.8, .045, .1, 0, -.2], [-.55, .07, .19, 0, -.12], [-.28, .085, .245, 0, -.05], [-.08, .08, .2], [.02, .05, .11]], 10);
 const grey = ['#3f4a60', '#58657d', '#74829b', '#8f9db4', '#abb8c9', '#ccd6de'];
 
 const art = ({ coat, neck, accent }) => {
@@ -56,7 +58,7 @@ const art = ({ coat, neck, accent }) => {
         g.strokeStyle = '#ffd24a'; g.lineWidth = 1.6;
         for (let i = -2; i < 6; i++) { g.beginPath(); g.moveTo(-2, i * 8); g.lineTo(w + 2, i * 8 + 12); g.stroke(); }
       }, { recolour: tie, grain: 6 })],
-    wing: [loft([[-.98, .012, .02, 0, -.27], [-.8, .045, .1, 0, -.2], [-.55, .07, .19, 0, -.12], [-.28, .085, .245, 0, -.05], [-.08, .08, .2], [.02, .05, .11]], 10),
+    wing: [WING,
       paint(56, 40, grey, (g, w, h) => {
         fill(g, w, h, '#abb8c9', '#8f9db4', '#8f9db4');
         feathers(g, w, h * .5, '#74829b', 7, 5, 5);

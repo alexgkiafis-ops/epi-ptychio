@@ -1,9 +1,10 @@
 /* A place of the game in Node: its real rooms, people, scenes and camera, and the real pigeon that walks, talks and presses E. No picture and no browser, and thirty frames
    a second, as on a weak computer: a minute of the game takes a second or two. For what depends on who stands where, and for how long: test/meet.test.js.
 
-     const g = await enter(place, { course, name, mem, bag, met, size, from, how })
+     const g = await enter(place, { course, name, mem, bag, met, size, from, how, bird })
        place    a module with createPlace(game)      mem   what is remembered there (game.mem)      bag   false: he has none, in the yard      size   of the screen, [1280, 720]
        met      { saved, places… } more of the course, for the class
+       bird     a real avatar when a test needs to follow what he carries, even through the air
      g.run(secs, each)       time goes by. each(): called in every frame, and true ends it      g.until(when, secs) → was it true in the end?
      g.watch = () => …       called in every frame from now on, whatever he does
      g.go(x, z, { near, secs })     he walks there, round whatever is in the way → has he got there?      g.stand(x, z, yaw)   he is there at once
@@ -70,7 +71,7 @@ const DT = 1 / 30, soon = () => new Promise(r => { setImmediate(r); });
 /** The same chance in every run (mulberry32). */
 const dice = seed => () => { let t = seed += 0x6D2B79F5; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
-export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {}, bag = true, met = {}, shared = {}, size = [1280, 720], from = 'k25', how } = {}) {
+export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {}, bag = true, met = {}, shared = {}, size = [1280, 720], from = 'k25', how, bird } = {}) {
   Math.random = dice(7);
   [ground.innerWidth, ground.innerHeight] = size; [page.documentElement.clientWidth, page.documentElement.clientHeight] = size;
   const ui = page.getElementById('ui'); ui.dataset = { hands: size[0] < 1000 ? 'touch' : 'keys', screen: 'play' }; ui.attributes = {};
@@ -88,7 +89,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
   let built = null, m = null, cam = null, fixed = null, shot = null, errand = null, asks = null, line = 0, talker = null, paper = null, hung = null, want = { x: 0, z: 0 }, spot = null, since = 0;
   const words = { saying: false, text: '' }, lens = createLens(), to = {}, who = { x: 0, y: 0, z: 0, yaw: 0, moving: false }, answers = [];
   const world = { get solids() { return built ? built.world.solids : early; }, get surface() { return built?.world.surface; }, get floor() { return built?.world.floor; }, get ground() { return built?.world.ground; }, get grid() { return built ? built.world.grid : null; }, set grid(v) { if (built) built.world.grid = v; } };
-  const hero = createHero({ motor: () => m, avatar: { follow() {}, bag() {}, carry(object, { weight = 0 } = {}) { const old = this.carrying; this.carrying = object; this.load = object && { weight }; return old; }, carrying: null, load: null, launch: (_, __, done) => done(null) } });
+  const hero = createHero({ motor: () => m, avatar: bird ?? { follow() {}, bag() {}, carry(object, { weight = 0 } = {}) { const old = this.carrying; this.carrying = object; this.load = object && { weight }; return old; }, carrying: null, load: null, launch: (_, __, done) => done(null) } });
   const feel = () => Object.assign(who, { x: m.body.x + m.soft.x, y: m.body.y + m.soft.y, z: m.body.z + m.soft.z, yaw: m.yaw, moving: m.speed > 1 });
 
   /* ---------- Talking, filming and walking, as src/main.js does it for the stage ---------- */
@@ -120,6 +121,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
   for (const a of actors) a.place(a.x, a.z, a.yaw, a.y);
   function begin(from, how, spawn = built.spawn) {
     const p = typeof spawn === 'function' ? spawn(from, how) : spawn;
+    bird?.enter(built.scene); bird?.bag(bag);
     m = motor(p.x, p.z, p.yaw ?? 0, p.y ?? 0); cam = follow(p.look ?? p.yaw ?? 0); if (p.pitch !== undefined) cam.pitch = cam.tilt = p.pitch; cam.wide = wide(camera); fixed = errand = shot = null; want = { x: 0, z: 0 }; lens.k = 1; hush(); track(cam, built.world, feel(), 0, true); aim(0); p.before?.(); built.start?.(from, how);
   }
 
@@ -137,7 +139,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     stage.update(DT);
     feel(); track(cam, built.world, who, DT); built.update?.(DT, game.time, who);
     for (let i = actors.length; i--;) actors[i]?.update(DT, game.time, who);
-    aim(DT);
+    bird?.show(m, DT); aim(DT);
   }
   /* The promises of the scenes come between two frames, as in a browser. */
   const g = {

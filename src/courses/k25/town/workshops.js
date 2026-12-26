@@ -1,4 +1,5 @@
 /* Five open shops, and the jobs on their benches. Things on a wall are painted from the street side.
+   The painter's pile leaves the top board loose (plate.js).
    The four metres behind the bells stay clear on one side so that you can go in.
    In the colours of the plain: its wood, its brick, its green and its brass, and whatever is a thing of its own has the black line.
    What stands inside a shop is told to `inside(house)` and not to the town: one sees it only through the mouth of the shop, and whoever stands on the square over its roof
@@ -124,9 +125,9 @@ export function workshops(root, lights, inside = () => root) {
   m.pic('time', 0, 2.01, .16, 1.52, .77, '#fff', 60, 'sign', false);
   for (const x of [-1.12, -.77]) m.round(x, .91, .69, [[0, .13], [.24, .16]], 7, x > -1 ? BLUE : RED);
   m.rect(-.18, .91, .6, .76, .05, .47, MILK);
-  /* The slight turns leave the red and brass rims of all five visible. */
-  for (let i = 0; i < 5; i++) {
-    const q = m.turn(PILE.x - MASTER.x, .91 + .076 * i, PILE.z - MASTER.z, [.08, -.12, .02, -.04, .13][i]);
+  /* Four fixed, the fifth comes away (plate.js). */
+  for (let i = 0; i < 4; i++) {
+    const q = m.turn(PILE.x - MASTER.x, .91 + .076 * i, PILE.z - MASTER.z, [.08, -.12, .02, -.04][i]);
     q.rect(0, 0, 0, .84, .076, .46, i % 2 ? INK : RED, 'plain', false, 24, 'yY');
     q.put(quad([-.42, .076, .23], [.42, .076, .23], [.42, .076, -.23], [-.42, .076, -.23], m.skin('time')), '#fff', 'ink', false, 28, false);
   }

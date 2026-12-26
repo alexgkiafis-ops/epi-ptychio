@@ -24,6 +24,7 @@ globalThis.document ??= { createElement: canvas, addEventListener() {}, document
 (await import('../src/engine/samples.js')).soft.on = true;   /* the budget is that of a computer without a graphics card, and there the town leaves out more */
 globalThis.matchMedia ??= () => ({ matches: false });
 const { createPlace } = await import('../src/courses/k25/town/index.js'), { createActor } = await import('../src/people/actor.js');
+const { HELD } = await import('../src/courses/k25/town/plate.js');
 const { bridge } = await import('../src/courses/k25/town/bridge.js'), { DAY } = await import('../src/courses/k25/town/rounds.js');
 const { createCountry, across, whose, heightAt } = await import('../src/courses/k25/land/country.js');
 const { CLOCK } = await import('../src/courses/k25/land/far/north.js');
@@ -296,7 +297,7 @@ test('a look round the square, upper streets, rear roofs, balcony and plank stay
   t.diagnostic(mb.toFixed(3) + ' MB of pictures.'); assert.ok(mb < 8, mb);
   const { avatar } = await import('../src/player/avatar.js'), pigeon = avatar(0, { scarf: () => false });
   const { role } = await import('../src/people/cast.js'), pair = new THREE.Group(), lady = createActor({ ...role('granny'), scene: pair, world });
-  scene.add(pair); pigeon.enter(pair); pigeon.bag(true); pigeon.carry(place.sign, { weight: 0 });
+  scene.add(pair); pigeon.enter(pair); pigeon.bag(true); pigeon.carry(place.sign, HELD);
   const c = new THREE.PerspectiveCamera(LENS.fov, 844 / 390, LENS.near, LENS.far), frustum = new THREE.Frustum(), vp = new THREE.Matrix4();
   const saved = { ...detail }; detail.step = 'sharp'; detail.reach = 1;
   let time = 0, peak = 0, most = 0;

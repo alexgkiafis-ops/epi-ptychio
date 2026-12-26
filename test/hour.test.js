@@ -1,24 +1,28 @@
-/* From the paper to the whistle, including a return to either bank with every memory. The real places and E, without a browser. */
+/* From the paper to the whistle, including both banks, his grip on the plate and room to turn in town. The real places and E, without a browser. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { enter } from './kit/place.js';
 import { before } from '../src/courses/k25/plain/play.js';
 import { HOUR, EXIT, LOOKS, GOALS } from '../src/courses/k25/plain/lines.js';
 import { PLATE, LINES, GOALS as TOWN } from '../src/courses/k25/town/lines.js';
-import { HELD, plate } from '../src/courses/k25/town/plate.js';
+import { HELD, plate, TOP } from '../src/courses/k25/town/plate.js';
+import { drive, motor, put } from '../src/player/motor.js';
+import { nearby, floorAt, overlap } from '../src/engine/physics.js';
+import { PIGEON_SCALE as S } from '../src/config.js';
 import { avatar } from '../src/player/avatar.js';
+import { grip } from '../src/player/arms.js';
 import * as THREE from 'three';
 
 const plain = await import('../src/courses/k25/plain/index.js'), town = await import('../src/courses/k25/town/index.js');
-const home = (shared, mem = before('hour')) => enter(plain, { name: 'k25/plain', shared, mem });
-const visit = (shared, together = true, mem = {}) => enter(town, { name: 'k25/town', shared, mem, met: { places: { 'k25/coast': { bridge: together } } } });
+const home = (shared, mem = before('hour')) => enter(plain, { name: 'k25/plain', shared, mem, bird: avatar() });
+const visit = (shared, together = true, mem = {}) => enter(town, { name: 'k25/town', shared, mem, bird: avatar(), met: { places: { 'k25/coast': { bridge: together } } } });
 const lines = g => g.said.map(([, text]) => text);
 async function use(g, id, x, z, y, expected) {
   const spot = g.place.spots.find(s => s.id === id);
   g.stand(x, z, Math.PI, y); g.face(spot.who ?? spot); await g.run(.1);
   assert.equal(g.offered(), id);
   const was = g.said.length;
-  await g.act(); await g.read(); await g.run(1.2);
+  await g.act(); if (id === 'pile') await g.run(.55); await g.read(); await g.run(1.2);
   assert.deepEqual(lines(g).slice(was), expected);
 }
 const master = (g, expected) => use(g, 'master', 11.03, -11.35, 14, expected);
@@ -48,7 +52,14 @@ test('the first talk, two refusals and only then the clock and the whistle', asy
   g.stand(52.6, 10.25, Math.PI, 1); await g.run(.1); assert.equal(g.offered(), 'hang');
   const { position, uv } = g.place.scene.getObjectByName('still').getObjectByName('plain sheet').geometry.attributes;
   const blue = uv.array.slice();
-  g.stand(51.24, 10.25, Math.PI, 1); await g.run(.1); assert.equal(g.offered(), 'hang'); await g.act();
+  const marks = [];
+  g.game.sound = name => { if (name === 'mark') marks.push(g.time); };
+  g.stand(51.24, 10.25, Math.PI, 1); await g.run(.1); assert.equal(g.offered(), 'hang');
+  const start = g.time;
+  await g.act(); await g.run(.72);
+  assert.equal(shared.plate, 2); assert.deepEqual(uv.array, blue); assert.deepEqual(marks, []);
+  assert.ok(await g.until(() => shared.plate === 3, .4)); assert.deepEqual(marks, [g.time]);
+  assert.ok(g.time - start > .87 && g.time - start < 1.1); assert.ok(!g.talking);
   assert.equal(shared.plate, 3); assert.ok(g.mem.hung); assert.equal(g.hero.carrying, null);
   /* Only the hour changes, four corners on each face. Neither the word nor a neighbouring sign borrows those pixels. */
   const changed = [];
@@ -83,6 +94,10 @@ test('he may start again on either bank, before, during and after, or long after
     await t.back();
     assert.equal(t.goal?.text, [undefined, TOWN.ask.text, TOWN.back.text, undefined][plate]);
     assert.equal(!!t.hero.carrying, plate === 2);
+    if (plate === 2) {
+      const o = t.hero.carrying; o.updateWorldMatrix(true, false);
+      assert.ok(o.matrixWorld.elements[5] > .94, 'he comes back with the board upright even if it last lay on the pile');
+    }
     t.leave(); await g.back({ mem: before(plate === 3 ? 'exit' : 'hour') });
     assert.equal(g.probe.station, plate === 3 ? 'exit' : 'hour');
     assert.equal(!!g.hero.carrying, plate === 2);
@@ -92,6 +107,28 @@ test('he may start again on either bank, before, during and after, or long after
   }
   delete shared.plate; await g.back({ mem: { ...before('hour'), red: true } });
   assert.equal(shared.plate, 3); assert.equal(g.probe.station, 'exit'); assert.ok(!lines(g).includes(HOUR.first[0][1])); g.leave();
+});
+
+test('leaving during the lift or the flight restores the last thing he finished', async () => {
+  const shared = { plate: 1 }, t = await visit(shared, false, { master: 1 });
+  t.stand(12.54, -11.42, Math.PI, 14); await t.run(.1);
+  const sign = t.place.sign; sign.updateWorldMatrix(true, false);
+  const pile = sign.matrixWorld.clone();
+  await t.act(); await t.run(.17);
+  sign.updateWorldMatrix(true, false);
+  assert.ok(pile.elements.every((x, i) => Math.abs(x - sign.matrixWorld.elements[i]) < .001), 'the top one stays put until his wings arrive');
+  await t.run(.16); assert.equal(shared.plate, 1);
+  t.leave(); await t.back();
+  assert.ok(!t.hero.carrying); assert.equal(sign.parent, t.place.scene);
+  t.stand(12.54, -11.42, Math.PI, 14); await t.run(.1);
+  const again = t.time;
+  await t.act(); assert.ok(await t.until(() => shared.plate === 2, .55));
+  assert.ok(t.time - again >= .5); t.leave();
+  const g = await home(shared);
+  g.stand(51.24, 10.25, Math.PI, 1); await g.run(.1); await g.act(); await g.run(.44);
+  assert.ok(!g.hero.carrying); g.leave(); await g.back();
+  assert.equal(shared.plate, 2); assert.equal(g.hero.carrying, g.probe.room.sign); assert.ok(!g.mem.hung);
+  await g.run(1); assert.ok(!g.talking); g.leave();
 });
 
 test('nobody calls across the border, and whoever stands by her turns just once per visit', async () => {
@@ -170,11 +207,96 @@ test('as long as the picture is somewhere else he stands, and with the key held 
   g.leave(); await g.back(); await g.run(.2); assert.ok(!g.game.motor.frozen, 'whoever leaves in the middle can walk when he is back'); g.leave();
 });
 
-test('the board on his head does not go into the wall he runs into, however he sways', async () => {
-  const t = await visit({ plate: 2 }, false), a = avatar(0), scene = new THREE.Scene(), board = plate(new THREE.MeshBasicMaterial(), [0, 0, 1, 1]), box = new THREE.Box3(), m = t.game.motor;
-  a.enter(scene); a.carry(board, HELD); t.stand(7.6, 22.5, 0, 3); let far = -9;   /* before the door across from the bakery */
-  for (let i = 0; i < 150; i++) { await t.push(0, i < 60 ? 1 : 0, 1 / 30); a.show(m, 1 / 30); scene.updateMatrixWorld(true); if (i > 40) far = Math.max(far, box.setFromObject(board).min.z - m.body.z); }
-  assert.ok(m.body.z > 24.2, 'he is at the wall'); assert.ok(far > .1 && far < m.body.r, `its face is ${far.toFixed(3)} m before him, and the wall ${m.body.r}`); t.leave();
+test('the real feathers meet the rim, with the beak above it and even the scarf and feet outside', () => {
+  const a = avatar(0, { scarf: () => true }), b = plate(new THREE.MeshBasicMaterial(), [0, 0, 1, 1]), m = motor(0, 0);
+  a.enter(new THREE.Scene()); a.bag(true); a.carry(b, HELD);
+  const { body, joints } = a.model, { position, skinIndex } = body.geometry.attributes, { bones, boneInverses } = body.skeleton;
+  const { index } = body.geometry, pts = Array.from({ length: position.count }, () => new THREE.Vector3());
+  const inverse = new THREE.Matrix4(), skin = new THREE.Matrix4(), tri = new THREE.Triangle();
+  const box = new THREE.Box3(new THREE.Vector3(-.42, 0, -.038), new THREE.Vector3(.42, .46, .038));
+  const inside = box.clone().expandByScalar(-.0004), close = box.clone().expandByScalar(.0004);
+  function check(name) {
+    a.root.updateMatrixWorld(true); inverse.copy(b.matrixWorld).invert();
+    let chin = Infinity;
+    /* Each vertex belongs to one bone. Compare the drawn skin, in the board's own axes, to within .4 mm. */
+    for (let i = 0; i < pts.length; i++) {
+      const j = skinIndex.getX(i), p = pts[i].fromBufferAttribute(position, i).applyMatrix4(skin.multiplyMatrices(bones[j].matrixWorld, boneInverses[j]));
+      if (bones[j] === joints.head) chin = Math.min(chin, p.y);
+      p.applyMatrix4(inverse);
+    }
+    assert.ok(chin > box.clone().applyMatrix4(b.matrixWorld).max.y, name + ' face');
+    const on = new Set();
+    for (let i = 0; i < index.count; i += 3) {
+      const j = index.getX(i), bone = bones[skinIndex.getX(j)];
+      tri.set(pts[j], pts[index.getX(i + 1)], pts[index.getX(i + 2)]);
+      if (!close.intersectsTriangle(tri)) continue;
+      assert.ok(bone === joints.wingL || bone === joints.wingR, name + ' body');
+      assert.ok(!inside.intersectsTriangle(tri), name + ' feather through board');
+      on.add(bone);
+    }
+    assert.equal(on.size, 2, name + ' grip');
+  }
+  for (const [act, ...parts] of [['idle', 16], ['run', 8], ['jump', 9], ['land', 4], ['seat', 5, 16, 2], ['sit', 5, 16, 5],
+    ['peck', 6], ['hurt', 2, 4, 4, 8, 5], ['throw', 3], ['take', 8]]) {
+    for (const [part, count] of parts.entries()) for (let pose = 0; pose < count; pose++) {
+      const move = ['seat', 'sit', 'peck', 'hurt', 'throw'].includes(act);
+      Object.assign(m, { act: move || act === 'take' ? 'idle' : act, pose, stride: pose / 8, doing: move ? { name: act, part, pose, room: 1.2 } : null });
+      if (act === 'take') a.load.from = { pose, y: TOP.high / S, z: TOP.away / S };
+      for (const k of [0, 1, -1]) {
+        Object.assign(a.load, { x: .12 * k, y: .045 * k, z: -.065 * k, tight: k > 0 ? 1 : 0 });
+        m.fresh = true; a.show(m, 0);
+        const name = [act, part, pose, k].join(' ');
+        if (act !== 'take' || pose >= 2) check(name);
+        if (!a.pose.lap && act !== 'throw' && act !== 'take') {
+          grip(a.model, b.parent, a.pose, m, a.load, true); check(name + ' narrow');
+        }
+      }
+    }
+  }
+  a.free();
+});
+
+test('he runs into and along town walls, round posts, past people and turns in corners with the whole board outside', async t => {
+  const a = avatar(0, { scarf: () => true }), g = await enter(town, { name: 'k25/town', shared: { plate: 2 }, bird: a });
+  const { world, sign } = g.place, m = g.game.motor, seen = new Set(), kinds = new Set();
+  const corners = Array.from({ length: 8 }, (_, i) => new THREE.Vector3(i & 1 ? .42 : -.42, i & 2 ? .46 : 0, i & 4 ? .038 : -.038));
+  const pt = new THREE.Vector3(), dt = 1 / 30;
+  let frames = 0;
+  function step(x, z) {
+    drive(m, world, { x, z, dash: true }, dt); m.events.length = 0;
+    a.show(m, dt); sign.updateWorldMatrix(true, false); frames++;
+    for (const { solid: s } of m.body.touching) {
+      seen.add(s); kinds.add(s.tag ?? (s.carousel ? 'horse' : !s.edges ? 'post' : s.edges[0].nx && s.edges[0].nz ? 'turned' : 'box'));
+    }
+    for (const corner of corners) {
+      const { x, y, z } = pt.copy(corner).applyMatrix4(sign.matrixWorld);
+      for (const s of nearby(world, x, z)) {
+        if (y <= s.y0 || y >= s.y1 || x <= s.x0 || x >= s.x1 || z <= s.z0 || z >= s.z1) continue;
+        if (s.edges ? s.edges.some(e => (x - e.x) * e.nx + (z - e.z) * e.nz >= 0) : Math.hypot(x - s.x, z - s.z) >= s.r) continue;
+        assert.fail(`corner at ${x}, ${y}, ${z} inside solid ${world.solids.indexOf(s)}`);
+      }
+    }
+  }
+  /* Try an approach to every solid, including upper storeys and individual treads. Skip starts inside a neighbour. */
+  for (const [i, s] of world.solids.entries()) {
+    if (s.veil || s.y1 <= 1.2) continue;
+    const e = s.edges?.[i % s.edges.length], dx = e?.nx ?? Math.sin(i * 2.7), dz = e?.nz ?? Math.cos(i * 2.7);
+    const x = e ? e.x + .5 * e.dx * e.l : s.x + dx * s.r, z = e ? e.z + .5 * e.dz * e.l : s.z + dz * s.r;
+    const y = floorAt(world, x + .75 * dx, z + .75 * dz, .32, s.y1 - .5), u = x + dx * .8, v = z + dz * .8;
+    if (y + .2 >= s.y1 || s.y0 >= y + 1.6 || nearby(world, u, v).some(o => o.y1 > y + .2 && o.y0 < y + 1.65 && overlap(o, u, v, .34))) continue;
+    put(m, u, v, Math.atan2(-dx, -dz), y);
+    for (let j = 0; j < 10; j++) step(-dx, -dz);
+    for (let j = 0; j < 12; j++) { m.yaw += Math.PI / 6; step(0, 0); }
+    for (let j = 0; j < 7; j++) step(dz - .35 * dx, -dx - .35 * dz);
+  }
+  /* Between the house and the stair there is .72 m. On the high stair he falls past overlapping treads. */
+  put(m, 12.49, 26.95, 1.92, 3);
+  for (let j = 0; j < 24; j++) { m.yaw += Math.PI / 12; step(0, 0); }
+  put(m, 1.66, -61.26, 2.27, 32.85); Object.assign(m.body, { vy: -5.65, ground: 15.3, grounded: false });
+  for (let j = 0; j < 8; j++) { m.yaw += Math.PI / 9; step(0, 0); }
+  t.diagnostic(`${frames} frames, ${seen.size} solids touched`);
+  for (const kind of ['actor', 'post', 'horse', 'turned', 'box']) assert.ok(kinds.has(kind), kind);
+  assert.ok(seen.size > 800); g.leave();
 });
 
 test('grandma does not tell him on the square that the painter is on the square, and no wheat is said to be where he sees the town', async () => {

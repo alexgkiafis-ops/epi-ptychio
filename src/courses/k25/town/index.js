@@ -11,7 +11,7 @@ import { createStory } from '../story.js';
 import { createCuckoo } from './cuckoo.js';
 import { atMaster } from './master.js';
 import { goal } from './play.js';
-import { HELD } from './plate.js';
+import { HELD, stack } from './plate.js';
 import { LINES, PLATE } from './lines.js';
 import { HOUSES, inside as housed, street } from './plan.js';
 import { residents, air } from './life.js';
@@ -143,6 +143,8 @@ export async function createPlace(game, more) {
     start(from, how) {
       story.clear(); spoken = -9; looks = false; game.goal?.(null); pop.place(); pop.visit(); granny.start(from, how); bird.start(); breath.start();
       if (game.shared.plate === 2) h.carry(room.sign, HELD);
+      else if (game.shared.plate !== 3) stack(room, PILE);
+      else room.sign.removeFromParent();
     },
     dress() { pop.place(); bird.start(); }, alive(dt, time, who) { alive(dt, time, who); granny.alive(dt, who); },
     probe: { bird, room, pop, granny, WHO, story, get talking() { return story.talking; }, get speaker() { return story.speaker; }, get shown() { return story.shown; }, get asks() { return story.asks; } },
@@ -151,7 +153,9 @@ export async function createPlace(game, more) {
     update(dt, time, who) {
       alive(dt, time, who, true); granny.update(dt); breath.tick(dt);
       if (story.talking) spoken = game.time;
-      bird.update(dt); story.goal(dt, () => !looks && (bird.goal() ?? goal(game.mem, game.shared.plate)));   /* nor does its arrow hang in the black round the picture of the telescope */
+      /* The open goal would hide his hands on a small screen while the camera is at the bench. */
+      const taking = game.shared.plate === 1 && h.carrying === room.sign;
+      bird.update(dt); story.goal(dt, () => !taking && !looks && (bird.goal() ?? goal(game.mem, game.shared.plate)));   /* nor does its arrow hang in the black round the picture of the telescope */
       /* Its wood is heard while it goes, now and then, and from near only */
       if (fair.pace > .08 && (rolled += fair.by) > next) { rolled = 0; next = 1.7 + Math.random() * 1.6; game.sound('turns', { x: FAIR[0], z: FAIR[2], far: 5, rate: .86 + .22 * fair.pace }); }
       const shop = SHOPS.find(p => Math.abs(h.x - p.x) < 1.8 && h.z <= p.z + (inside === p ? .55 : -.02) && h.z > p.z - 4.1 && Math.abs(h.y - p.y) < 2);

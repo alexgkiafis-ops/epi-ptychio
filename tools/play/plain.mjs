@@ -197,7 +197,7 @@ export default async p => {
       for (const [i, name] of ['master', 'request', 'pile', 'paint'].entries()) await showing(PLATE.first[i][1], name);
       await quiet(); await wants(TOWN.take.text, true);
       if (wrong) { await use('master'); await quiet(); heard(PLATE.again); }
-      await p.wait(1.5); await p.go(12.54, -11.42, { near: .27 }); await use('pile');
+      await p.wait(1.5); await p.go(12.54, -11.42, { near: .27 }); await use('pile'); await until('game.shared.plate === 2', 2);
       for (const [i, name] of ['old', 'granny', 'ate'].entries()) await showing(i < 2 ? PLATE.old[i][1] : PLATE.ate[0], name);
       await quiet(); await wants(TOWN.back.text, true); ok('old friends', await get('game.mem.old && game.shared.plate === 2 && !!game.hero.carrying'));
       if (wrong) { await p.go(11.04, -11.35, { near: .27 }); await use('master'); await quiet(); heard(PLATE.back); }
@@ -211,8 +211,8 @@ export default async p => {
       await along([[50, -41], [50, -21], [50, 0], [54.7, 2], [54.7, 7.9], [52, 9]]);
       await withHer('back to the platform');
       if (wrong || way === 'strays') { await along([[52, 10.1], [48, 10.4]]); await refused(1); await along([[48, 10.4], [51.3, 10.4]]); }
-      await use('hang'); await p.wait(.85); await shot('hung'); await until(`${P}.talking`, 5); await p.wait(3); await shot('on-time'); await showing(L.EXIT.whistle, 'whistle'); await quiet(); heard(L.HOUR.ready); heard(L.EXIT.whistle);
-      ok('the head is clear and the train can go', await get(`!game.hero.carrying && game.shared.plate === 3 && game.mem.hung && ${P}.station === 'exit'`));
+      await use('hang'); await until('game.shared.plate === 3', 2); await shot('hung'); await until(`${P}.talking`, 5); await p.wait(3); await shot('on-time'); await showing(L.EXIT.whistle, 'whistle'); await quiet(); heard(L.HOUR.ready); heard(L.EXIT.whistle);
+      ok('his wings are free and the train can go', await get(`!game.hero.carrying && game.shared.plate === 3 && game.mem.hung && ${P}.station === 'exit'`));
     },
     exit: async () => {
       await go({ x: 36, z: 8.6 }, 1); if (from === 'exit' || 'breaks' in p.options) { await hears('Πάρε τη σφυρίχτρα'); await p.wait(1); await seen(); await shot('whistle'); } await quiet(); heard('Πάρε τη σφυρίχτρα της σταθμάρχισσας'); await wants('Μπες στο τρένο, στο ανοιχτό βαγόνι', true);

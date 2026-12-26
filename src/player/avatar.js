@@ -1,28 +1,30 @@
-/* Joins the motor (where the pigeon is) to the model (what you see), and looks after what it carries on its head.
+/* Joins the motor (where the pigeon is) to the model (what you see), and looks after what it carries on its head or in its wings.
 
      avatar(style, { scarf }) → { root, shadow, triangles, strikes,      style: its feathers (plumage.js). scarf(): does it wear one? Left out: what the player has. Somebody else's says it himself (src/online/others.js)
        enter(scene)   show(m, dt, light)   hide(hidden)
        follow(m | null)      the motor it has from now on. Every place has a new one, and the one before is given up (motor.js:
                              quit): its flight and its move end, cut short. enter() and show() see to it, and so does the hero
                              before it promises anything. On entering, what was in the air lands at once, in the scene it was thrown in
-       carry(object3D | null, { weight, hold, sink, back }) → what it carried before. carrying: what is up there now, or null
+       carry(object3D | null, { weight, hold, sink, back, arms, from }) → what it carried before. carrying: what it has now, or null
            The thing stands on the head on the middle of its own underside, whatever its origin is, and keeps its size and its turn.
            From then on it moves: a batch, which stands still for ever (matrixAutoUpdate = false), is told to follow its position.
            weight: 0 to 1, how much the neck gives. Left out, it is guessed from the size: a letter .15, a desk 1.
            hold: both wings go up to steady it. Left out: for anything heavier than .3
            sink: metres the head goes up into it, for a hat, or for a desk that rests on its top with the legs hanging down
            back: metres behind the crown. The head leans further forward than he can walk up to a wall, and a thin board on it goes in and out of the wall
+           arms: hold a board upright against the breast, facing out. from: lift off a pile (arms.js), otherwise he already holds it
        model, pose, again()  for whoever poses it by hand for a while (src/book/lap.js): the rig itself, the pose it stands in, and «it is the motor's again»
        paint(style)          other feathers on the same pigeon, at once
        free()                it is gone for good, and gives back what it has on the graphics card
        bag(yes)              its bag, on its back or not. The scarf (scarf.js) it puts on by itself, as soon as it is his
        launch(m, to, done)   lets go: it flies in an arc and comes to stand at `to` ({ x, y, z }), in the scene. Then done(object),
-                             or done(null) if there was nothing up there
+                             or done(null) if there was nothing. stick: one turn from the wings, no bounce
      }
    What is carried moves at the pigeon's own sixteen poses a second. What is thrown moves on every frame, like the world. */
 import * as THREE from 'three';
 import { PIGEON_SCALE } from '../config.js';
 import { sheet } from '../engine/paint.js';
+import { brace, clear, grip } from './arms.js';
 import { TIP, burden, sway } from './load.js';
 import { quit } from './motor.js';
 import { blend, figure } from './moves.js';
@@ -54,6 +56,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
   pivot.rotation.order = 'YXZ';
   let look = null, shown = null, light = 1, lift = 0, flash = 0, since = 0, again = false, scene = null, load = null, flight = null, bagged = false, scarfed = false, jolt = 0;
   let last = null;   /* the motor it follows */
+  let watching = 0;   /* he keeps looking up for a moment after the clap */
   /* Somebody took it off the head without a word: then it is not carried any more. */
   const held = () => { if (load !== null && load.object.parent !== seat) { load = null; again = true; } return load; };
   const a = { root: model.root, shadow, model, triangles: model.triangles, strikes: 0, get carrying() { return held()?.object ?? null; }, get load() { return held(); }, get pose() { return shown; }, again() { again = true; } };
@@ -61,9 +64,9 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
   /* Somebody has just hung it on, and that shows: the knees give for a few poses, whatever the legs are doing. */
   a.bag = yes => { if (yes && !bagged) jolt = JOLT.length; bagged = !!yes; model.bag(bagged); again = true; };
 
-  /* ---------- On the head ---------- */
+  /* ---------- On the head or in the wings ---------- */
 
-  a.carry = (object, { weight, hold, sink = 0, back = 0 } = {}) => {
+  a.carry = (object, { weight, hold, sink = 0, back = 0, arms = false, from } = {}) => {
     const old = held()?.object ?? null;
     if (old) { seat.remove(old); old.position.set(0, 0, 0); }
     load = null; again = true;
@@ -72,12 +75,18 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
     if (flight?.o === object) land();
     /* Without this a batch keeps the matrix of the place where it stood, and is measured and shown over there. */
     object.matrixAutoUpdate = true;
-    object.removeFromParent(); object.position.set(0, 0, 0); object.updateMatrixWorld(true);
+    object.removeFromParent(); object.position.set(0, 0, 0);
+    if (arms) object.rotation.set(0, 0, 0);   /* it may have been lying flat or turning in flight on the last visit */
+    object.updateMatrixWorld(true);
     box.setFromObject(object);
     if (box.isEmpty()) { box.min.set(-.15, 0, -.15); box.max.set(.15, .3, .15); }
     object.position.set(-(box.min.x + box.max.x) / 2, -box.min.y - sink, -(box.min.z + box.max.z) / 2 - back);
     seat.add(object);
-    load = burden(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z, { weight, hold, sink });
+    load = burden(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z, { weight, hold, sink, arms });
+    if (arms) {
+      object.position.y -= load.tall / 2;
+      Object.assign(load, { from, tight: 0, dx: 0, dz: 0, aside: 0 });
+    }
     load.object = object;
     return old;
   };
@@ -95,11 +104,19 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
     land();
     load = null; again = true;
     seat.updateWorldMatrix(true, false);
-    const o = l.object, e = seat.matrixWorld.elements, half = l.tall / 2, y0 = e[13] - l.sink + half;
+    const o = l.object, e = seat.matrixWorld.elements, half = l.tall / 2, y0 = l.arms ? e[13] : e[13] - l.sink + half;
     to ??= { x: b.x + Math.sin(m.yaw) * THROW, y: b.ground, z: b.z + Math.cos(m.yaw) * THROW };
     /* It turns over about its middle, so that is the point that flies. */
     pivot.position.set(e[12], y0, e[14]); pivot.rotation.set(0, m.yaw, 0);
-    scene.add(pivot); pivot.add(o); o.position.y += l.sink - half;
+    scene.add(pivot); pivot.add(o);
+    if (!l.arms) o.position.y += l.sink - half;
+    if (l.arms && to.stick) {
+      /* Start in the exact pose of the last grip, and turn once about the board's middle. */
+      seat.getWorldQuaternion(pivot.quaternion);
+      flight = { o, done, scene, stick: true, t: 0, secs: .78, x0: e[12], y0, z0: e[14], x1: to.x, y1: to.y + half, z1: to.z,
+        high: .48, turns: 1, pitch: pivot.rotation.x, yaw: pivot.rotation.y < 0 ? pivot.rotation.y + 2 * Math.PI : pivot.rotation.y };
+      return;
+    }
     const far = Math.hypot(to.x - e[12], to.z - e[14]), secs = Math.max(.4, Math.min(1.1, .32 + far * .09));
     flight = { o, done, scene, half, t: 0, secs, x0: e[12], y0, z0: e[14], x1: to.x, y1: (to.y ?? b.ground) + half, z1: to.z, high: FALL * secs * secs / 8, turns: far > 1.5 ? 1 : 0, down: false };
   };
@@ -108,7 +125,14 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
     if (u < 1) {
       pivot.position.set(f.x0 + (f.x1 - f.x0) * u, f.y0 + (f.y1 - f.y0) * u + 4 * f.high * u * (1 - u), f.z0 + (f.z1 - f.z0) * u);
       pivot.rotation.x = u * f.turns * Math.PI * 2;
-    } else if (v < 1) {
+      if (f.stick) {
+        /* Leave space in front of the clock for the far rim to come round. */
+        pivot.position.z += 4 * .42 * u * (1 - u);
+        pivot.rotation.x += (1 - u) * f.pitch;
+        pivot.rotation.y = Math.PI + (f.yaw - Math.PI) * (1 - u);
+      }
+    } else if (f.stick) { watching = .42; land(); }
+    else if (v < 1) {
       if (!f.down) { f.down = true; m.events.push({ type: 'drop', x: f.x1, z: f.z1 }); }
       pivot.position.set(f.x1, f.y1 + .5 * f.high * v * (1 - v), f.z1);
       pivot.rotation.x = 0;
@@ -120,6 +144,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
     if (!f) return;
     flight = null;
     pivot.position.set(f.x1, f.y1, f.z1); pivot.rotation.x = 0;
+    if (f.stick) pivot.rotation.y = Math.PI;
     /* Taken out of the air meanwhile, it stays where they put it. */
     if (f.o.parent === pivot) f.scene.attach(f.o);
     f.scene.remove(pivot);
@@ -132,7 +157,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
   a.follow = m => {
     const old = last;
     if (m === old) return;
-    last = m;
+    last = m; watching = 0;
     if (old !== null) quit(old);
   };
   a.enter = s => { a.follow(null); land(); scene = s; s.add(model.root, shadow); };
@@ -140,26 +165,32 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
   a.show = (m, dt, lit = 1) => {
     const b = m.body, x = b.x + m.soft.x, y = b.y + m.soft.y, z = b.z + m.soft.z;
     a.follow(m);
-    since += dt;
+    since += dt; watching = Math.max(0, watching - dt);
     if (scarfed !== scarf()) { scarfed = !scarfed; model.scarf(scarfed); again = true; if (scarfed) jolt = JOLT.length; }
-    if (m.fresh || again) {
-      if (held()) sway(load, m, since);
-      const q = figure(m, load), give = m.fresh && jolt > 0 ? JOLT[--jolt] : 0, d = m.doing, now = d ? d.name : m.act;
+    if (m.fresh || again || load?.from && load.from.pose !== load.pose) {
+      if (held()) {
+        if (load.from?.pose >= 8) load.from = null;
+        sway(load, m, since);
+      }
+      const q = figure(m, load?.arms ? null : load), give = m.fresh && jolt > 0 ? JOLT[--jolt] : 0, d = m.doing, now = d ? d.name : m.act;
       /* The first pose of a new act is halfway from the last one. A blow and a spell do not wait, and a blow shows white. */
       const sudden = now === 'hurt' || now === 'frozen';
       flash = now === 'hurt' && look !== 'hurt' ? 2 : Math.max(0, flash - 1);
       shown = now !== look && shown && !sudden ? blend(shown, q, .5) : q;
       look = now;
       if (give) shown = { ...shown, hips: shown.hips - give, squash: shown.squash * (1 - give * .6), lean: shown.lean + give * 60, headX: shown.headX + give * 70 };
+      if (load?.arms || flight?.stick || watching) shown = brace(shown, m, load, flight?.stick ? flight.t : Infinity);
       model.strike(shown);
       lift = shown.air * S;
-      if (load) rest();
+      if (load?.arms) { grip(model, seat, shown, m, load); load.pose = load.from?.pose; }
+      else if (load) rest();
       m.fresh = again = false; since = 0; a.strikes++;
     }
     model.root.position.set(x, y + lift, z);
     model.root.rotation.y = m.yaw; model.root.rotation.z = m.bank ?? 0;
+    if (load?.arms && !load.from) clear(model, seat, shown, m, load, dt);
     const floor = b.under ?? b.ground, up = Math.max(0, y + lift - floor);   /* under: he sits on something that is smaller than his shadow */
-    shadow.position.set(x, floor + .015, z);
+    shadow.position.set(model.root.position.x, floor + .015, model.root.position.z);
     shadow.scale.setScalar(1 - Math.min(.5, up * .45));
     light += (lit - light) * Math.min(1, dt * 8);
     /* White for the two poses after a blow, and cold for as long as something holds it. */
