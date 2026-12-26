@@ -161,11 +161,14 @@ async function start() {
   const stove = createStove({ renderer: view.renderer, camera: view.camera, breathe });
   /* Near a passage the place behind it is drawn as well, itself, so that the step over the line shows nothing (game/next.js, «beside»). */
   const beside = createBeside({ renderer: view.renderer, room: name => waits[name]?.done ? rooms.ready(name) ?? null : null, keep(name) { left[name] = game.time; }, sharp: () => pace.step, fault: e => fault(e) });
-  /** Built, and on the graphics card. get.ready() of the keeper says only the first. */
-  function prepare(name) {
+  /** Built, and on the graphics card. get.ready() of the keeper says only the first. beside: it will be seen from here before he is in it. Then it is dressed as the story has left it now, before its
+      pictures are painted. It was only when it came into sight, and all its signs and floors were written in that one frame: it lasted half a second («had also noticed it happening once when crossing the bridge», the user).
+      When it comes it is dressed once more (game/next.js), and only what has changed meanwhile is written again. */
+  function prepare(name, beside = false) {
     left[name] = game.time;
     return waits[name] ??= (async () => {
       const room = await rooms(name);
+      if (beside && !room.started) { await room.game.breathe(); safe(room.place, 'dress'); }
       await stove.heat(room.place.scene, room.game.breathe);
       waits[name].done = true;
       return true;
@@ -189,7 +192,8 @@ async function start() {
   /** place.passages: [{ x, z, w, d, to, near, when }]. Ground on which the next region begins. It is made ready from `near` metres on. */
   let toldToWait = false;   /* he was told to wait: that is no longer true once he may go on */
   /* Only start the next neighbour when the nearer one is ready. Turning towards another
-     border can give it the next frame, even halfway through building this one. */
+     border can give it the next frame, even halfway through building this one.
+     → { to, beside, away } or null. away: metres from here to the border */
   function next(place, { x, z }) {
     let first = null, best = Infinity;
     for (const p of place.passages ?? []) {
@@ -197,9 +201,9 @@ async function start() {
       const d = gap(p, x, z);
       if (d > (p.near ?? FAR_WAY) * (p.beside ? detail.reach : 1)) continue;
       left[p.to] = game.time;
-      if (!waits[p.to]?.done && d < best) { best = d; first = p.to; }
+      if (!waits[p.to]?.done && d < best) { best = d; first = p; }
     }
-    return first;
+    return first && { to: first.to, beside: !!first.beside, away: best };
   }
   /** On the title screen and in the lecture we already know the next destination.
       Only after that, on a desktop, prepare at most one neighbour of its landing. */
@@ -210,12 +214,12 @@ async function start() {
     const room = rooms.ready(name);
     if (!room?.place.passages?.length || room.started) return;
     const first = next(room.place, spawn(room.place, from, how));
-    if (first) { was.ahead?.push(first); prepare(first); }
+    if (first) { was.ahead?.push(first.to); prepare(first.to, first.beside); }
   }
   function cross() {
     const { x, z } = m.body;
     firstInLine = next(here.place, m.body);
-    if (firstInLine) prepare(firstInLine);
+    if (firstInLine) prepare(firstInLine.to, firstInLine.beside);
     for (const p of here.place.passages ?? []) {
       const d = p.when && !p.when() ? Infinity : gap(p, x, z);
       if (d > 0) continue;
@@ -303,11 +307,11 @@ async function start() {
       if (!game.held && PLACES[name].course && !PLACES[name].inner) {
         const end = performance.now() + 310;
         firstInLine = next(there.place, m.body);
-        if (firstInLine) rooms.fetch(firstInLine);
+        if (firstInLine) rooms.fetch(firstInLine.to);
         /* With neither lettering nor a crossing, the first draw can send just
            what is in sight. On one core even compiling the rest delays the door. */
         if (firstInLine || there.writings.size || !soft.on) await work.behind(name, prepare(name), firstInLine ? 120 : 300);
-        if (firstInLine && performance.now() < end) await work.behind(firstInLine, prepare(firstInLine), end - performance.now());
+        if (firstInLine && performance.now() < end) await work.behind(firstInLine.to, prepare(firstInLine.to, firstInLine.beside), end - performance.now());
       }
       peek = true;
     } else { const p = spawn(old.place, name); hero.place(p.x, p.z, p.yaw, p.y); track(cam, old.place.world, feel(), 0, true); }
@@ -963,11 +967,19 @@ async function start() {
     tells();
     if (state === 'read') { if (!game.held && (reads(Math.max(0, Math.min(.1, dt))) || dirty)) { dirty = false; lap.draw(here.place.scene); } return; }
     if (game.held || state === 'menu' && !dirty || covered) return; /* a still picture costs nothing */
-    draw(dt);
-    /* On a slow software renderer a frame can last a tenth of a second. Spend
-       a small part of that on the road ahead, so a sprint does not outrun the queue. */
-    if (state === 'play' || state === 'title') work.frame(firstInLine, soft.on ? Math.min(20, Math.max(4, dt * 180)) : 2.5);
+    const from = performance.now(); draw(dt); costs += (performance.now() - from - costs) * .1;
+    if (state === 'play' || state === 'title') work.frame(firstInLine?.to, spare(dt));
   };
+  /* So many milliseconds of a frame go into what is being built for later: three, and nobody feels it. On the title screen, and close to a border behind which nothing is ready yet, all that is left of a sixtieth of a
+     second (or of two, where the picture itself takes longer than one) after our own work in the last frames and what the browser needs: rather a few frames fewer than a wall across the road. How it was measured: docs/tech.md
+     On a slow software renderer a frame can last a tenth of a second: a small part of that, so that a sprint does not outrun the queue. */
+  let costs = 8;   /* of ours, a frame, smoothed */
+  const FRAME = 1000 / 60, OTHERS = 4.5, LEAST = 2.5;
+  function spare(dt) {
+    if (soft.on) return Math.min(20, Math.max(4, dt * 180));
+    const most = state === 'title' || firstInLine?.away < 25 ? 9 : 3, left = Math.ceil((costs + OTHERS + LEAST) / FRAME) * FRAME - costs - OTHERS;
+    return Math.max(LEAST, Math.min(most, left));
+  }
   addEventListener('resize', () => { cam.wide = wide(view.camera); dirty = true; });
   requestAnimationFrame(tick);
 
@@ -978,7 +990,7 @@ async function start() {
     warp(x, z, yaw = 0, pitch, y = footing(here.place.world, x, z, m.body.r, 0, m.body.h)) { stand({ x, y, z, yaw }); if (pitch !== undefined) { cam.pitch = pitch; track(cam, here.place.world, feel(), 0, true); } ui.settle(); },
     async showSolids() { here.place.scene.add((await import('./debug.js')).outlines(here.place.world.solids)); },
     /** Advance by hand while game.held is true. */
-    step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) if (state === 'read') reads(dt); else step(dt); lap.draw(here.place.scene); work.frame(firstInLine, 4); }, lap,
+    step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) if (state === 'read') reads(dt); else step(dt); lap.draw(here.place.scene); work.frame(firstInLine?.to, 4); }, lap,
     bench: Object.assign(async secs => (await import('./bench.js')).run(game, secs), { tools: () => import('./bench.js') })
   });
   attach(game);

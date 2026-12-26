@@ -24,8 +24,10 @@ function write(fill) {
   for (const n of ['part', 'wire', 'lamp', 'smoke']) me[n] = (...a) => { all.push([n, a]); return me; };
   fill(me); return all;
 }
-function read(all, p, from) {
+function* read(all, p, from) {
+  let n = 0;
   for (const [what, a] of all) {
+    if (!(++n % 400)) yield;
     if (what === 'tri') { if (faces(a[0], a[1], a[2], from)) p.tri(...a); } else if (what !== 'add') p[what](...a);
     else { const [{ pos, nor }, tint] = a, s = { pos: [], nor: [] }; for (let i = 0; i < pos.length; i += 9) { const v = k => [pos[i + k], pos[i + k + 1], pos[i + k + 2]]; if (faces(v(0), v(3), v(6), from)) for (let k = 0; k < 9; k++) { s.pos.push(pos[i + k]); s.nor.push(nor[i + k]); } } p.add([{ s, tint }]); }
   }
@@ -148,7 +150,7 @@ function footbridge(kit, p) {
 }
 
 export const own = true;   /* what nobody sees is another thing in each region */
-export function build(kit, heap, { self } = {}) { read(written ??= write(p => place(kit, p)), heap, eyes(self)); }
+export function* build(kit, heap, { self } = {}) { written ??= write(p => place(kit, p)); yield; yield* read(written, heap, eyes(self)); }
 function place(kit, p) {
   const { K, ground, box, beam } = kit;
 

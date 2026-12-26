@@ -12,7 +12,7 @@ import { ground } from './ground.js';
 import { BENCH, BELL } from './people.js';
 
 const dark = '#5c3533', yellow = '#f9b843', green = '#718637', white = '#fff4bd';
-export function garden({ b, trees, scene, ride, look: { mat, at }, quad, game, folk }) {
+export async function garden({ b, trees, scene, ride, look: { mat, at }, quad, game, folk, rest = async () => {} }) {
   const rows = [], casts = [], T = createProps(at), { solids } = ride.world;
   const put = (parts, x, z, y = ground(x, z), yaw = 0, scale = 1, reach = 0) => {
     const where = pose(x, y, z, yaw, scale);
@@ -44,6 +44,7 @@ export function garden({ b, trees, scene, ride, look: { mat, at }, quad, game, f
       trees.add(loft([[0, .04], [.14, .21], [.32, .04]], 3, true), stem, { tint: j % 2 ? '#ec5324' : yellow, at: pose(u, y + h, v, a), reach: 13 });
     }
   }
+  await rest();
   for (const z of [-48, 52]) for (let x = -88; x < 114; x += 8) {
     const edge = (u, w, low = false) => [u, ground(u, z) + (low ? -1.4 : 1.8 + .32 * Math.cos(u)), z + w];
     const v = z < 0 ? .9 : -.9, a = z < 0 ? x : x + 8, d = z < 0 ? x + 8 : x;
@@ -54,6 +55,7 @@ export function garden({ b, trees, scene, ride, look: { mat, at }, quad, game, f
     const y = ground(114, z + 2.5);
     b.add(block(114, 115, y - 4, y + 2.45, z, z + 5, { skip: 'y', size: 2 }), mat.stone, { line: true });
   }
+  await rest();
   const [hx, hz] = HUT, x0 = hx - 4.5, x1 = hx + 4.5, z0 = hz - 3.5, z1 = hz + 3.5;
   const hut = createBuilder({ mat, at }).house({ far: b, near: { add: (s, m, o) => b.add(s, m, { ...o, reach: 30 }) } },
     { x0, x1, z0, z1, y: 1.15, h: 5, top: 7.1, wall: 'plaster', tint: '#ffe6ad', foot: 1.16, ridge: 'x',
@@ -62,6 +64,7 @@ export function garden({ b, trees, scene, ride, look: { mat, at }, quad, game, f
   solids.push(box(x0, x1, z0, z1, .2, 8.25));
   put(T.barrel(), 30.8, 19.8); put(T.tub(), 29.5, 19.6); put(T.pot(), 25, 20.25);
   put(T.duck(), 6, 14, .92, 1.7); put(T.duck(), 6.7, 15, .92, 1.1, .78);
+  await rest();
   /* A row of flowers along each bank, with reed beds at the shallows. */
   for (let i = 0; i < 245; i++) {
     const a = i * 2.4, r = 13 + 19 * ((i * .618) % 1), x = r * Math.cos(a), z = r * Math.sin(a);
@@ -69,6 +72,7 @@ export function garden({ b, trees, scene, ride, look: { mat, at }, quad, game, f
     if (y < .55 || y > 1.6 || x < -17 && z > 4 && z < 35 || x > 21 && z > 16) continue;
     grow(y < 1 ? T.reeds(1.7) : i % 3 ? T.tuft(1.3) : T.poppies(2.2), x, z, y - .045, a + i * .013);
   }
+  await rest();
   /* The last wheat before the stream. Its cut ends look back at the ditch. */
   const path = sections(WAY);
   for (const s of [-1, 1]) for (let i = 0; i < 2; i++) {
@@ -101,6 +105,7 @@ export function garden({ b, trees, scene, ride, look: { mat, at }, quad, game, f
     for (const [i, r] of rims.entries()) { const j = x < r[1][0] ? 0 : 1, rim = r[j][1] + (r[j + 1][1] - r[j][1]) * (x - r[j][0]) / (r[j + 1][0] - r[j][0]), deep = i ? z - rim : rim - z; if (deep > -.3) return deep > 0 ? 1 : .8; }
     return 0;
   };
+  await rest();
   const wheat = createWheat(rows, { mat, grows: stands, light: (x, z) => shade.at(x, z) < 1 ? 0 : 1, y: 1, lid: .8, on: { land: e => game.sound?.('swish', e), flush: e => game.sound?.('lark', e), brush: e => walk.brushed(e) } }), walk = walkers(game);
   scene.add(b.take(wheat.mesh, { reach: 57, slack: .3 }), wheat.tufts.group);
   /* A cistern full to its lip. Its overflow runs between two blue and white posts. */
@@ -125,6 +130,7 @@ export function garden({ b, trees, scene, ride, look: { mat, at }, quad, game, f
      so the shadow of a tree can run down a bank without extra triangles. */
   for (const s of [-1, 1]) casts.push({ round: [s * 3, 0, 1.8], h: 8 });
   casts.push({ box: [-15, -12, 0, 3], h: 2.6 }, { box: [89, 92, -12, -11.7], h: 3 });
+  await rest();
   const shade = createShade(casts, { area: [-50, 130, -50, 54], cell: 8 });
   for (const m of [mat.grass, mat.water, mat.road]) {
     m.onBeforeCompile = shader => {

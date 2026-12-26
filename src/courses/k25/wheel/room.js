@@ -51,7 +51,7 @@ export async function createRoom(game) {
   aqueduct(ctx); await rest();
   const mill = wheel(ctx); mill.spin();
   await rest();
-  const { swing, ring, lightAt, stands } = garden(ctx);
+  const { swing, ring, lightAt, stands } = await garden({ ...ctx, rest });
   { const { world } = ride, under = world.surface; world.surface = (s, x, z) => s?.surface ?? (stands(x, z) === 1 ? 'straw' : under(s, x, z)); } await rest();
   const water = spray(ctx); scene.add(await b.build(rest));
   /* The lens can be inside an apple tree while the player stands in the next row: what grows dissolves right before it, with its lines, and nothing that is built does. */

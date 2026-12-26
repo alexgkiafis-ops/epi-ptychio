@@ -13,6 +13,7 @@
      crowd(list, { bake, ground }) → { color, index, corners, box, each, pose(out, time, lit) }     pose writes all corners as they are at that time, x y z after each other.
                                                 each: for herd() of engine/sieve.js, where the triangles of each are, his finer parts last, and in which box he stays
    He is a bird in a coat like everybody here: legs, a coat, two wings, a head with a beak, a hat for whoever works in the sun. Five pictures a second. */
+import { steps } from '../../../../engine/steps.js';
 const TAU = Math.PI * 2, R = Math.PI / 180;
 const COAT = ['#b8483e', '#3f6fae', '#f3e2cf', '#54406a', '#d59a3a', '#4f7d6a', '#7d4a52', '#e8a6a0'], HEAD = ['#6a6472', '#f2e8dc', '#8b6a52', '#4d4656', '#c9a27e'], BEAK = '#f0a23c', DARK = '#40323f', STRAW = '#ecc873';
 /* which part of him: 0 body, 1 2 legs, 3 4 wings, 5 head */
@@ -50,9 +51,12 @@ function things(put, o) {
 }
 
 /** Everybody of one side. */
-export function crowd(list, { bake, ground }) {
+export function crowd(list, o) { return steps(gathered(list, o)); }
+/** The same, a few of them at a time, for whoever builds a place while somebody plays next door. */
+export function* gathered(list, { bake, ground }) {
   const color = [], index = [], body = [], part = [], all = [], each = [], box = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
-  list.forEach(({ x, z, y = ground(x, z), act = 'stand', yaw = 0, long = 0, coat, head, hat = act === 'work', size = 1.25, small = Math.min(Math.hypot(x - 80, z), Math.hypot(x + 60, z)) > 185, until = '', step, draw }, n) => {
+  for (const [n, who] of list.entries()) { if (n && !(n % 8)) yield; one(who, n); }
+  function one({ x, z, y = ground(x, z), act = 'stand', yaw = 0, long = 0, coat, head, hat = act === 'work', size = 1.25, small = Math.min(Math.hypot(x - 80, z), Math.hypot(x + 60, z)) > 185, until = '', step, draw }, n) {
     const k = Math.abs(Math.sin(x * 12.9 + z * 78.2 + n) * 43758.5) % 1, a = yaw * R, s = size * (.94 + k * .14), runs = act === 'walk' || act === 'goat', rise = runs && long ? (ground(x + Math.sin(a) * long, z + Math.cos(a) * long) - ground(x, z)) / long : 0;
     const known = new Map(), from = part.length, first = index.length, later = [], into = list => (limb, tint, ...v) => {
       const [p, q, r] = v, e = q.map((b, i) => b - p[i]), f = r.map((b, i) => b - p[i]), m = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...m) || 1, u = m.map(b => b / l);
@@ -67,7 +71,7 @@ export function crowd(list, { bake, ground }) {
     const far = wide + .7 + (runs || act === 'row' ? long : 0), up = act === 'climb' ? long : 0, down = act === 'line' ? long : 0;
     const low = [x - far, y + deep - down + Math.min(0, rise * long), z - far], high = [x + far, y + tall + up + Math.max(0, rise * long), z + far];
     low.forEach((v, i) => { box[i * 2] = Math.min(box[i * 2], v); }); high.forEach((v, i) => { box[i * 2 + 1] = Math.max(box[i * 2 + 1], v); }); each.push({ from: first, mid: first + own, to: index.length, wide: .3 * s, box: [...low, ...high] });
-  });
+  }
   const M = Array.from({ length: 6 }, () => new Float64Array(12));
   return { color, index, corners: part.length, box, each, pose(out, time, lit = {}) { const t = Math.floor(time * 5) / 5; for (const o of all) if (!o.until || !lit[o.until]) place(o, t, M, out, body, part); else for (let i = o.from; i < o.to; i++) { out[i * 3] = o.x; out[i * 3 + 1] = o.y; out[i * 3 + 2] = o.z; } } };
 }

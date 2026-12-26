@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { herd, sieve } from '../../../../engine/sieve.js';
 import { kit } from './kit.js';
-import { crowd } from './people.js';
+import { gathered } from './people.js';
 import * as south from './south.js';
 import * as west from './west.js';
 import * as north from './north.js';
@@ -43,7 +43,7 @@ export function* raise({ self, heap, bake, put, dress, air, glsl, mesh, gone: { 
   const all = [];
   for (const [name, place] of visible) {
     const key = place.own ? `${name} ${self}` : name;
-    if (!KEPT.has(key)) { const g = gather(heap, bake, whose); g.p.part(name); place.build(kit, g.p, { self }); KEPT.set(key, g.done()); }
+    if (!KEPT.has(key)) { const g = gather(heap, bake, whose); g.p.part(name); const built = place.build(kit, g.p, { self }); if (built?.next) yield* built; KEPT.set(key, g.done()); }
     all.push(KEPT.get(key)); yield;
   }
   for (const { parts } of all) for (const { name, shape, of } of parts) {
@@ -94,8 +94,10 @@ export function* raise({ self, heap, bake, put, dress, air, glsl, mesh, gone: { 
   if (!KEPT.has(crowds)) {
     const side = ({ x, z, act }) => { if (act === 'row' || z > -100 && x < (z < 0 ? 40 : 0)) return 3;   /* what one sees with the tower */ const a = (Math.atan2(x - 80, z) / Math.PI * 180 + 405) % 360; return Math.floor(a / 90); }, sides = [[], [], [], []], away = f => self === 'town' ? Math.hypot(Math.max(-120 - f.x, 0, f.x - 32), Math.max(-350 - f.z, 0, f.z + 158)) : self === 'plain' ? Math.hypot(Math.max(-150 - f.x, 0, f.x - 48), Math.max(-178 - f.z, 0, f.z + 38)) : 0;   /* from the plain: whoever is over 100 m away has no legs, and over 230 m he is three dots */
     for (const f of all.flatMap(a => a.folk)) { const d = away(f); if (!high && !HERE?.(f) && (d < 230 || f.act === 'cloth')) sides[side(f)].push(d > 100 && f.small === undefined && !['row', 'goat', 'line', 'cloth'].includes(f.act) ? { ...f, small: true } : f); }
-    KEPT.set(crowds, sides.map((l, i) => { if (!l.length) return null; const c = crowd(l, { bake, ground: kit.ground }), g = new THREE.BufferGeometry(); c.each.forEach((e, k) => { e.of = theirs(l[k]); }); const [a, b, d, e, f, h] = c.box, place = new THREE.BufferAttribute(new Float32Array(c.corners * 3), 3); place.setUsage(THREE.DynamicDrawUsage);
-      g.setAttribute('position', place); g.setAttribute('color', new THREE.Float32BufferAttribute(c.color, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c.corners * 2).fill(.01), 2)); g.setIndex(c.index); g.boundingBox = new THREE.Box3(new THREE.Vector3(a, d, f), new THREE.Vector3(b, e, h)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); return { g, pose: c.pose, made: herd(c.each, g.index.array), name: ['south', 'east', 'north', 'west'][i] }; }));
+    const made = [];
+    for (const [i, l] of sides.entries()) { if (!l.length) { made.push(null); continue; } const c = yield* gathered(l, { bake, ground: kit.ground }), g = new THREE.BufferGeometry(); c.each.forEach((e, k) => { e.of = theirs(l[k]); }); const [a, b, d, e, f, h] = c.box, place = new THREE.BufferAttribute(new Float32Array(c.corners * 3), 3); place.setUsage(THREE.DynamicDrawUsage);
+      g.setAttribute('position', place); g.setAttribute('color', new THREE.Float32BufferAttribute(c.color, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c.corners * 2).fill(.01), 2)); g.setIndex(c.index); g.boundingBox = new THREE.Box3(new THREE.Vector3(a, d, f), new THREE.Vector3(b, e, h)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); made.push({ g, pose: c.pose, made: herd(c.each, g.index.array), name: ['south', 'east', 'north', 'west'][i] }); yield; }
+    KEPT.set(crowds, made);
   }
   const people = KEPT.get(crowds).filter(Boolean).map((c, i) => { const m = put(new THREE.Mesh(c.g, dress(c.g))); m.name = `far people ${c.name}`; m.userData.moves = true; m.userData.made = c.made; m.userData.sift = sieve(m, { made: c.made }); return { ...c, m, i, beat: null }; });
   /* Each side has its own moment in the fifth of a second, so that no frame has to pose them all. */
