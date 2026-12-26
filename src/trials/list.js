@@ -5,5 +5,5 @@
      size   [w, d], metres from west to east and from north to south. Two squares keep two metres between them, and the front of each stays free
      load   () => import('./<id>/index.js'), the module with its createTrial */
 export const TRIALS = [
-  { id: 'empty', name: 'Άδεια δοκιμή', x: 0, z: 0, size: [14, 14], load: () => import('./empty/index.js') }
+  { id: 'duel', name: 'Η μονομαχία', x: 0, z: 0, size: [14, 13], load: () => import('./duel/index.js') }
 ];

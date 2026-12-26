@@ -125,7 +125,7 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
   const nearest = ({ x, z }) => all.reduce((a, t) => !a || outside(t.line, x, z) < outside(a.line, x, z) ? t : a, null)?.line;
 
   return {
-    scene, world, spots, mood: 'inside', lightAt: () => 1, leave: { to: 'yard' },
+    scene, world, spots, mood: 'inside', sounds: new URL('./sounds.js', import.meta.url), lightAt: () => 1, leave: { to: 'yard' },
     probe: { maker, home, all, get on() { return on?.line.id ?? null; } },
     spawn: () => front ? { x: front.x, z: front.z + front.size[1] / 2 - .8, yaw: Math.PI } : START,
     start() { front = last = null; next(game.hero); },

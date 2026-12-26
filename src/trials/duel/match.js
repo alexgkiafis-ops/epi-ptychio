@@ -20,7 +20,7 @@
      mark { who }      back  the word lies there to be changed      type { c }  wipe  a tile more, or less      write  he lays his word      bar  the player's bracket moves
      turn { k }  one of the four slabs shows what the exam writes      won      level  the ground changes      walk  they change squares      express  the board shows the expression      set  nothing but the picture
    show = { level, side, light 0–4, slabs [4], turned 0–4, n, line (cells from the left, or null), frame 'idle' 'in' 'out', note, cells [{ c, pow, at 'x' 'y' 'z' '', ghost, id }], bar { from, to, text } | null, times, locked,
-            marks { you, him }, won [levels], board, lines [record] } */
+            marks { you, him }, won [levels], board, lines [record], power (the ⁿ is there), both (they may change squares) } */
 import { LEVELS, ROOM, breaks, cut, cuts, has, hisWord, judge, looks, number, powered, room, says, times, unroll } from './rules.js';
 import { BEGINS, BIG, CALL, CUT, GAME, KEYS, LOST, NO, POWER, PRESS, REGULAR, SLABS, TASK, THERE, UNSAID, WON, record, slab, verdict } from './words.js';
 
@@ -29,11 +29,11 @@ const ROUND = ['word', 'times', 'number', 'cut'];
 export function createMatch() {
   const s = { level: 1, before: 0, side: 'south', phase: 'idle', open: false, seated: false, r: '', hidden: false, called: null, count: 1, w: '', n: 0, c: null, last: null, said: 3, t: 0, h: null, lost: {}, losses: 0, rounds: 0, streak: 0, there: 0, stand: null, moved: false, anchor: null, failed: 0 };
   const visits = { 1: 0, 2: 0, 3: 0, 4: 0 }, told = {}, won = new Set();
-  const show = { level: 1, side: 'south', light: 0, slabs: [...SLABS], turned: 0, n: null, line: null, frame: 'idle', note: '', cells: [], bar: null, times: null, locked: false, marks: { you: 0, him: 0 }, won: [], board: 1, lines: [] };
+  const show = { level: 1, side: 'south', light: 0, slabs: [...SLABS], turned: 0, n: null, line: null, frame: 'idle', note: '', cells: [], bar: null, times: null, locked: false, marks: { you: 0, him: 0 }, won: [], board: 1, lines: [], power: false, both: false };
 
   /* ---------- Beats ---------- */
   let out = [];
-  const put = (what, data = {}, change = {}) => { Object.assign(show, change); out.push({ do: what, ...data, show: structuredClone(show) }); };
+  const put = (what, data = {}, change = {}) => { Object.assign(show, change, { power: !!told.hidden, both: s.rounds > 0 }); out.push({ do: what, ...data, show: structuredClone(show) }); };
   const call = text => put('call', { text }), line = (...all) => { for (const text of all.flat(2)) if (text) put('line', { text }); }, no = (text = null) => put('no', { text });
   const once = key => !told[key] && (told[key] = true);
   /** Every act goes through here: what it does, and then the beats. */
@@ -84,8 +84,8 @@ export function createMatch() {
     const c = s.c = cut(level, w, n, s.h, s.t), same = c.immune && s.last === `${level} ${r} ${n} ${c.p} ${c.q}`;
     s.last = c.immune ? `${level} ${r} ${n} ${c.p} ${c.q}` : null;
     put('looks', { list: looks(level, w, n, c), twice: !c.immune }, { light: 3 });
-    call(same ? CALL.same : c.immune ? CALL.held : CALL.cut);
     put('cut', {}, { ...laid(1), ...slabs(2, slab.y(y())) });
+    call(same ? CALL.same : c.immune ? CALL.held : CALL.cut);
     if (once('cut')) line(CUT(n));
     s.phase = 'times'; s.count = 1;
     put('set', {}, { light: 4 });
@@ -160,7 +160,7 @@ export function createMatch() {
   function levelWon(i) {
     const { level, r } = s, { slabs: texts, lines } = record(level, r, i);
     line(WON.level[level](r[0].toLowerCase()));
-    texts.forEach((t, k) => put('turn', { k }, { ...slabs(k, t), turned: k + 1, lines: [...show.lines, ...lines[k]] }));
+    texts.forEach((t, k) => put('turn', { k }, { bar: null, ...slabs(k, t), turned: k + 1, lines: [...show.lines, ...lines[k]] }));
     over();
   }
   function over() { won.add(s.level); s.phase = 'over'; s.open = false; put('won', {}, { won: [...won].sort(), light: 0 }); }

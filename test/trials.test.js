@@ -11,6 +11,8 @@ import { COURSES, PLACES, recalled, resumeAt, ways } from '../src/game/places.js
 
 const { HALF, outside } = floor, visit = (trials, o) => enter(trials ? { createPlace: game => floor.createPlace(game, { trials }) } : floor, { course: 'campus', name: 'trials', from: 'yard', ...o });
 const home = g => Math.hypot(g.probe.maker.x - g.probe.home.x, g.probe.maker.z - g.probe.home.z) < .4;
+/** The stand-in, there to be copied: the default list has the real ones. */
+const EMPTY = [{ id: 'empty', name: 'Άδεια δοκιμή', x: 0, z: 0, size: [14, 14], load: () => import('../src/trials/empty/index.js') }];
 /** A test that writes down what happens to it. */
 const spy = (id, x, z, make = () => ({})) => { const t = { id, name: id, x, z, size: [10, 10], log: [], loads: 0, load: async () => { t.loads++; return { createTrial: async ctx => { t.ctx = ctx; await ctx.rest(); return t.made = { spots: [], solids: [], enter: () => t.log.push('enter'), leave: () => t.log.push('leave'), ...make(ctx, t) }; } }; } }; return t; };
 
@@ -31,7 +33,7 @@ test('it belongs to no course: nothing of a course, its awards or the start scre
 });
 
 test('in, to the stand-in, used, begun again, out, and back', async () => {
-  const g = await visit(), { probe } = g, [t] = probe.all;
+  const g = await visit(EMPTY), { probe } = g, [t] = probe.all;
   assert.ok(g.goal.at, 'one is told where to go'); assert.ok(await g.until(() => t.trial, 5), 'it arrives while he is on his way');
   assert.equal(g.place.begun(), null);
   assert.ok(await g.go(0, 1.1, { near: .2 })); assert.equal(probe.on, 'empty'); assert.equal(g.goal.text, 'Πάτα το κουμπί στη μέση');
