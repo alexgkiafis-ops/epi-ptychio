@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { enter } from './kit/place.js';
 
-const { ENDS } = await import('../src/courses/k25/sofar.js'), plain = await import('../src/courses/k25/plain/index.js'), L = await import('../src/courses/k25/plain/lines.js'), { ASKED, WHOLE, before, goes } = await import('../src/courses/k25/plain/play.js'), { LETTERS, MAST } = await import('../src/courses/k25/plain/train.js');
+const { ENDS } = await import('../src/courses/k25/sofar.js'), plain = await import('../src/courses/k25/plain/index.js'), L = await import('../src/courses/k25/plain/lines.js'), { ASKED, TRAINS, WHOLE, before, goes, lets } = await import('../src/courses/k25/plain/play.js'), { LETTERS, MAST } = await import('../src/courses/k25/plain/train.js');
 const words = lines => (Array.isArray(lines) ? lines : [lines]).map(l => Array.isArray(l) ? l.at(-1) : l.text ?? l), has = (g, line) => g.said.some(([, text]) => text === line);
 const g = await enter(plain, { name: 'k25/plain', mem: {}, from: 'coast' });
 /** Everything the goal has said from now on, in its order. */
@@ -15,23 +15,36 @@ const use = async id => {
   await g.go(at().x, at().z, { near: 1.1 }); await g.read(); assert.ok(await g.until(there, 20), `E is for ${id} there, not for ${g.offered()}: he ${g.hero.x.toFixed(1)}, ${g.hero.z.toFixed(1)}, ${id} ${at().x.toFixed(1)}, ${at().z.toFixed(1)}`); await g.act(); await g.run(.3);
 };
 
-test('from the bridge to Lena there is one goal, and nobody sends him anywhere else', async () => {
+test('from the bridge to Lena: to the station for the train, then he sees it stand there, then he asks. And no goal comes twice', async () => {
   const all = goals(); await g.run(1); await g.go(40, 54, { near: 1 }); await g.run(1); await g.read();
   for (const line of words(L.ROAD.bridge)) assert.ok(has(g, line), line);
-  await g.go(40, 9, { near: 1 }); await g.run(.5); await g.read(); assert.equal(all.length, 1, all.join(' | '));
-  await use('lena'); await g.read(); await g.run(1); assert.equal(g.mem.lena, 1); assert.equal(all.length, 2, all.join(' | '));
+  await g.go(40, 9, { near: 1 }); await g.run(.5); await g.read(); await g.run(2.4); for (const line of words(L.ROAD.seen)) assert.ok(has(g, line), line); assert.ok(g.mem.seen); assert.deepEqual(all, [L.GOALS.road.go.text, L.GOALS.road.ask.text]);
+  await use('lena'); await g.read(); await g.run(2.4); assert.equal(g.mem.lena, 1); assert.deepEqual(all, [L.GOALS.road.go.text, L.GOALS.road.ask.text, L.GOALS.entry.go.text]);
 });
 
-test('whoever hears from the driver or from the signal that it is red is sent to ask why it stays red, and no longer why the train stands', async () => {
+test('from whatever side he comes he sees it before anybody tells him: at the train, at the signal, at the cart', async () => {
+  for (const [x, z] of [[-8, 9], [10, 13], [24, 16], [52, 14.6], [8, -5]]) { await g.back({ mem: { met: true } }); g.stand(x, z, 0); await g.run(.6); assert.equal(g.said[0]?.[1], L.ROAD.seen[0][1], `${x}, ${z}`); await g.read(); await g.run(.3); assert.ok(g.mem.seen); }
+  await g.back({ mem: { met: true } }); await g.run(.5); assert.ok(!g.mem.seen && !g.said.length, 'whoever comes back before that finds the station before him'); assert.equal(g.goal.text, L.GOALS.road.go.text);
+});
+
+test('whoever hears from the driver or from the signal that it is red is sent to ask why it stays red, and no longer why the train does not come in', async () => {
   for (const who of ['driver', 'signal']) {
-    await g.back({ mem: { met: true } }); g.stand(31, 8.4, 0, 1.2); await g.run(1); assert.equal(g.goal.text, L.GOALS.road.stands.text);
+    await g.back({ mem: { met: true, seen: true } }); g.stand(31, 8.4, 0, 1.2); await g.run(1); assert.equal(g.goal.text, L.GOALS.road.ask.text);
     await use(who); await g.read(); await g.run(2.5); assert.ok(has(g, who === 'driver' ? L.ROAD.early.driver : L.LOOKS.signal)); assert.equal(g.goal.text, L.GOALS.road.red.text, who); assert.ok(g.goal.want && g.goal.why && g.goal.at, 'and the arrow is still over Lena');
     const m = structuredClone(g.mem); await g.leave(); await g.back({ mem: m }); await g.run(.5); assert.equal(g.goal.text, L.GOALS.road.red.text, 'also when he comes back'); await use('lena'); await g.read(); await g.run(1); assert.equal(g.goal.text, L.GOALS.entry.go.text);
   }
 });
 
+test('whoever has laid an arrow before there were small trains is not sent to the lever, and what he starts again he does not answer again', async () => {
+  const half = { up: [], moves: [['p0', 'b', 'p0']], finals: [], names: {} };
+  await g.back({ mem: { ...before('entry'), entry: { n: 3, text: JSON.stringify(half) } } }); g.stand(8, -9, 0); await g.run(1.5); await g.read(); assert.equal(g.mem.judged, 5); assert.match(g.goal.text, /^Πιάσε το βέλος a/);
+  for (const [m, t] of [[before('entry'), L.GOALS.entry.go.text], [before('wire'), L.GOALS.wire.go.text]]) { await g.back({ mem: m }); await g.run(.4); assert.equal(g.goal?.text, t, 'whoever comes back in the middle has a goal at once'); }
+  await g.back({ mem: { ...before('entry'), entry: { n: 3, text: JSON.stringify(half) } } });
+  g.place.restart(); await g.leave(); await g.back(); g.stand(8, -9, 0); await g.run(1); await g.read(); assert.equal(g.mem.judged, 5); assert.equal(g.goal.text, L.GOALS.entry.stand.text);
+});
+
 test('at the signal the question, the goal, the wagon, the button, the arrow in his beak and the answer speak of one letter, wherever he stands and however often he is wrong', async () => {
-  await g.back({ mem: before('entry') }); const D = g.probe.things.entry, wagons = [], { passes } = D, call = v => typeof v === 'function' ? v() : v, at = q => { const { x, y } = D.plan.state(q); return D.plan.world(x, y); };
+  await g.back({ mem: { ...before('entry'), judged: 5 } }); const D = g.probe.things.entry, wagons = [], { passes } = D, call = v => typeof v === 'function' ? v() : v, at = q => { const { x, y } = D.plan.state(q); return D.plan.world(x, y); };
   D.passes = l => { wagons.push(l); return passes(l); };
   const id = name => D.find(L.CIRCLES[name]), asks = () => g.panel?.children[0].textContent ?? null, offer = () => { const s = g.here(); return s?.floor ? s : null; }, onto = async q => { const { x, z } = at(q); g.stand(x, z, 0); await g.run(.7); }, button = () => call(offer()?.verb ?? null), live = () => [...new Set(D.spots.filter(s => s.when?.()).map(s => call(s.title)))];   /* live: all that the drawing would answer now, wherever he went */
   await onto('p0'); await g.run(1); await g.read(); await onto('p0'); await g.read(); await g.run(.5); await g.read();
@@ -66,7 +79,17 @@ test('the train has come in: Lena calls him to the telegraph wherever he stands,
     for (const line of words(L.WIRE.call)) assert.ok(has(g, line), `from ${x}, ${z}: «${line}» of ${g.said.map(s => s.join(': ')).join(' | ')}`);
     assert.equal(early, null, `from ${x}, ${z} the goal was there before her`); assert.match(all.at(-1), /τηλέγραφο/);
   }
-  await g.leave(); await g.back(); g.said.length = 0; await g.run(3); await g.read(); assert.ok(!has(g, words(L.WIRE.call)[0]), 'she is there already when he comes back'); assert.match(g.goal.text, /τηλέγραφο/);
+  for (const [mem, again] of [[{ ...before('wire') }, true], [{ ...before('wire'), lena: 2 }, false]]) { await g.back({ mem }); await g.run(3); await g.read(); assert.equal(has(g, words(L.WIRE.call)[0]), again, 'whoever comes back before he has been there hears it once more'); await g.run(2); assert.match(g.goal.text, again ? /τηλέγραφο/ : /ταμπέλα a\*/); }
+});
+
+test('the four small lines: first the one with a*, which counts when he has gone round and straight, whichever comes first, and what each gives stands under its board', async () => {
+  for (const order of [['a', ''], ['', 'aa']]) {
+    await g.back({ mem: { ...before('wire'), lena: 2 } }); g.stand(26, -20, 0); await g.run(3); assert.equal(g.goal.text, L.GOALS.wire.star.text); const { yard } = g.probe.S.wire.probe, W = L.WIRE;
+    const passes = async (i, w) => { const r = yard[i], to = o => { const p = r.where(o); g.stand(p.x, p.z, 0); }; g.said.length = 0; to({ start: true }); await g.run(.4); const word = [...w]; if (i > 1) { to({ disc: '' }); await g.run(.2); for (let k = 0; k < (i === 3 ? w.length / 2 : w.length); k++) { g.place.spots.find(s => s.id === `line-${i}-round-0`).do(); assert.ok(await g.until(() => !r.led, 12)); await g.run(.2); } } else for (const [k, l] of word.entries()) { to({ path: i ? (l === 'a' ? '0' : '1') : `${k}` }); await g.run(.3); } to({ end: true }); assert.ok(await g.until(() => !!g.talking, 12), `${W && w}: she says something`); await g.read(); await g.run(2.4); };
+    await passes(2, order[0]); assert.ok(!g.mem.signs?.length, 'half of it does not count'); assert.equal(g.said.at(-1)[1], order[0] ? W.straight : W.round); { const p = yard[2].where({ start: true }); g.stand(p.x, p.z, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire[order[0] ? 'straight' : 'round'].text); } assert.equal(yard[2].given, null);
+    await passes(2, order[1]); assert.deepEqual(g.mem.signs, ['a*']); assert.equal(yard[2].given, W.gives['a*']); g.stand(30, -20, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire.try(2).text);
+    if (order[0]) { await passes(0, 'ba'); await passes(1, 'b'); g.stand(30, -20, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire.try(4).text); await passes(3, ''); assert.equal(g.mem.signs.length, 3); await passes(3, 'baba'); assert.equal(g.mem.signs.length, 4); g.stand(30, -20, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire.write.text); const m = structuredClone(g.mem); await g.leave(); await g.back({ mem: m }); assert.deepEqual(yard.map(r => r.given), Object.values(W.gives).toSorted((a, b) => yard.findIndex(r => W.gives[r.words.replace('∪', ' ∪ ').replace(/ +/g, ' ').trim()] === a) - yard.findIndex(r => W.gives[r.words.replace('∪', ' ∪ ').replace(/ +/g, ' ').trim()] === b))); }
+  }
 });
 
 test('the paper of Lena is for whoever wants it: put away it holds up nothing, and it is there again', async () => {
@@ -101,6 +124,50 @@ test('on every other drawing of the region E does what the goal asks and nothing
     const D = g.probe.things[key], found = new Set(), title = new Map(); assert.match(g.goal.text, goal);
     for (const { x, z } of D.spots.filter(s => s.floor && !s.ground).map(s => ({ x: s.x, z: s.z }))) { g.stand(x, z, 0); await g.run(.1); for (const s of D.spots) if (s.floor && s.when()) { found.add(s); title.set(s, `${call(s.verb)} · ${call(s.title)}`); } }   /* on each of its places, all that would answer there */
     const says = [...found].map(s => title.get(s)).sort(); if (typeof offers === 'number') { assert.equal(says.length, offers, says.join(' | ')); assert.ok(says.every(s => s.startsWith(ONE)), says.join(' | ')); } else assert.deepEqual(says, [...offers].sort(), g.goal.text);
+  }
+});
+
+/* From here on each enters a place of its own, on every screen: the sheet of the exam (test/kit/place.js) belongs to whoever has entered last. */
+/** Is that box anywhere in the picture as the lens stands now? */
+const inside = (s, [x0, x1, y0, y1, z0, z1]) => { const v = new Vector3(), { camera } = s.game.view; for (let i = 0; i <= 12; i++) for (const y of [y0, (y0 + y1) / 2, y1]) for (const z of [z0, z1]) { v.set(x0 + (x1 - x0) * i / 12, y, z).project(camera); if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) return true; } return false; };
+const TRAIN = [-2.2, 22.2, 1, 4.4, 2.7, 5.3], GIVES = /κόκκινο|στέκεται|δεν μπαίνει|σήμα/i;
+
+test('before he has got to the station nobody knows that the train has a problem: no goal, no line, no picture (the user, 26/12/2026)', async () => {
+  for (const size of [[1280, 720], [844, 390], [390, 844]]) for (const mem of [{}, { met: true }]) {
+    const s = await enter(plain, { name: 'k25/plain', mem: structuredClone(mem), from: 'coast', size }), wants = new Set(); s.watch = () => { if (s.goal) for (const t of [s.goal.text, s.goal.want, s.goal.why]) wants.add(t); };
+    await s.run(.6); await s.go(40, 54, { near: 1 });
+    if (!mem.met) { assert.ok(await s.until(() => !!s.talking, 6), 'she speaks beyond the bridge'); assert.equal(s.talking.text, words(L.ROAD.bridge)[0]); await s.run(2); assert.ok(!inside(s, TRAIN), `${size.join(' × ')}: the train is in the picture of the Mountain`); const { mountain, tower } = s.probe.P, v = new Vector3(), at = p => v.set(p.x, p.y, p.z).project(s.game.view.camera).x, m = at(mountain), t = at(tower); assert.ok(Math.abs(m) < .95 && Math.abs(t) < .95 && t < m, `${size.join(' × ')}: the Mountain at ${m.toFixed(2)}, the Tower at ${t.toFixed(2)}`); }
+    await s.read(); await s.go(40, 34, { near: 1 }); await s.run(1.5); { const w = s.probe.WHO.granny; await s.until(() => Math.hypot(w.x - s.hero.x, w.z - s.hero.z) < 1.6, 6); s.place.spots.find(o => o.id === 'granny').do(); await s.read(); assert.ok(has(s, L.IDLE.road)); }
+    assert.ok(!s.mem.seen); assert.deepEqual([...wants], [L.GOALS.road.go.text, L.GOALS.road.go.want, L.GOALS.road.go.why]); assert.ok(s.goal.at && Math.hypot(s.goal.at.x - s.probe.WHO.lena.x, s.goal.at.z - s.probe.WHO.lena.z) > 8, 'the arrow is over the platform and over nobody');
+    for (const t of [...wants, ...s.said.map(l => l[1])]) assert.ok(!GIVES.test(t), t);
+    await s.leave();
+  }
+});
+
+test('he is the signal himself for five small trains: what he says happens, a wrong answer is said and the same train comes again, and whoever goes away finds it waiting', async () => {
+  assert.deepEqual(TRAINS.map(lets), [true, false, true, true, false]); const J = L.ENTRY.judge;
+  for (const size of [[1280, 720], [844, 390], [390, 844]]) {
+    const s = await enter(plain, { name: 'k25/plain', mem: before('entry'), from: 'k25', size }), D = s.probe.things.entry, P = s.probe.P.lever, { probe } = s.probe.S.entry, v = new Vector3(), { camera } = s.game.view, press = name => s.panel?.children.find(b => b.children?.[1]?.textContent === name || b.lastChild?.innerHTML === name) ?? null;
+    const button = name => { const b = press(name); return b && !b.disabled ? b : null; }, seen = (what, x, y, z) => { v.set(x, y, z).project(camera); assert.ok(v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1, `${size.join(' × ')}: ${what} is not in the picture (${v.x.toFixed(2)}, ${v.y.toFixed(2)})`); }, asks = async () => { for (let k = 0; k < 90; k++) { if (button(J.yes) || button(J.no)) return true; if (s.talking) await s.read(); await s.run(.3); } return false; };
+    s.stand(8, -12.6, 0); await s.run(1.5); await s.read(60); await s.run(1); await s.read(); for (const [, line] of L.ENTRY.hello) assert.ok(has(s, line), line);
+    assert.equal(s.goal.text, L.GOALS.entry.lever.text); assert.ok(Math.hypot(s.goal.at.x - P.x, s.goal.at.z - P.z) < .1); s.stand(P.x, P.z, 0);
+    for (const [i, w] of TRAINS.entries()) {
+      const right = lets(w) ? J.yes : J.no, other = lets(w) ? J.no : J.yes, times = i === 1 || i === 3 ? 3 : i === 4 ? 1 : 0;
+      for (let n = 0; n <= times; n++) {
+        await s.until(() => probe.small?.i === i, 20); assert.ok(await asks(), `${w || 'ε'}: he is asked`); await s.read(); await s.run(.6); assert.equal(s.goal.text, L.GOALS.entry.judge(i + 1).text); assert.equal(!!press(J.more), i > 2);
+        if (!i) { for (const [id, a] of [['Lena', s.probe.WHO.lena], ['the pigeon', s.hero]]) seen(id, a.x, a.y + 1, a.z); await s.until(() => !s.probe.WHO.granny.walking, 20); const a = s.probe.WHO.granny; seen('grandma', a.x, a.y + 1, a.z); for (const x of [13, 7, 1]) seen('a letter of the train that waits', x, 2.2, 2.7); }
+        if (i < 3) assert.equal(D.small, w, 'it stands there'); else assert.equal(D.small, null, 'it has gone by');
+        if (i === 3 && !n) { button(J.more).click(); await s.run(.3); assert.equal(s.probe.doing.goal.text, L.GOALS.entry.eye.text); assert.ok(await asks()); await s.run(.6); }
+        if (i === 1 && !n) { s.stand(P.x, P.z - 5, 0); await s.run(.5); assert.equal(s.panel, null, 'whoever goes away has no buttons'); await s.run(2.2); assert.equal(s.goal.text, L.GOALS.entry.lever.text); assert.equal(D.small, w, 'and the small train waits'); s.stand(P.x, P.z, 0); assert.ok(await asks()); button(other).click(); await s.run(.2); assert.ok(button(J.yes) && !s.probe.doing, 'the E of a moment ago is not his answer'); await s.run(.6); }
+        if (n < times) {
+          if (n === 2 && times === 3) assert.ok(!has(s, J.together[lets(w) ? 'yes' : 'no'])); s.said.length = 0; button(other).click(); await s.until(() => !!s.talking, 20); assert.equal(D.small, w, 'one sees the train he has decided about'); await s.read();
+          assert.deepEqual(s.said.map(l => l[1]), [J.wrong[w], ...n === 1 ? [J.look] : n === 2 ? [J.together[lets(w) ? 'yes' : 'no']] : []]); assert.equal(s.mem.judged ?? 0, i);
+        } else { if (times === 3) assert.ok(!button(other), 'the third time only that button is left'); button(right).click(); assert.ok(await s.until(() => s.mem.judged === i + 1, 10)); }
+      }
+      if (i === 2) { const m = structuredClone(s.mem); await s.leave(); await s.back({ mem: m }); s.stand(P.x, P.z, 0); await s.run(1); assert.ok(!has(s, L.ENTRY.hello[0][1]), 'he goes on with the next one'); }
+    }
+    await s.run(1); await s.read(); assert.ok(has(s, J.over)); await s.run(2.4); assert.equal(s.goal.text, L.GOALS.entry.stand.text); s.stand(P.x, P.z, 0); await s.run(1); assert.equal(s.panel, null, 'and the lever is done with');
+    await s.leave();
   }
 });
 

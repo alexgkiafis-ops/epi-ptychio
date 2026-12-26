@@ -245,7 +245,7 @@ export function createPlan(machine, { y = 0, post = machine.post, see = [], also
   }
   const box = { x: (all.x0 + all.x1) / 2, y: (all.y0 + all.y1) / 2, w: all.x1 - all.x0, h: all.y1 - all.y0 };
   const track = box.y - box.h / 2 - .75;
-  const stand = post === null ? null : post ? { ...page(post.x, post.z), face: post.face ?? face + Math.PI, tall: post.tall ?? 2.9, tilt: post.tilt ?? 0, asks: post.asks ?? null, wide: !!post.wide } : { x: all.x0 + .4, y: all.y0 - .6, face: face + Math.PI, tall: 2.9 };
+  const stand = post === null ? null : post ? { ...page(post.x, post.z), face: post.face ?? face + Math.PI, tall: post.tall ?? 2.9, tilt: post.tilt ?? 0, asks: post.asks ?? null, wide: !!post.wide, rows: post.rows ?? 0 } : { x: all.x0 + .4, y: all.y0 - .6, face: face + Math.PI, tall: 2.9 };
   /* The picture from which one reads it. Everything of the machine as it should be lies between what the screen writes at its top (the goal) and
      what it writes below (whoever speaks, or the thumbs of a phone), and clear of the top left corner on a wide screen: behind the machine stand its post
      with ΝΑΙ and ΟΧΙ and whoever explains it, and they are in the picture too as long as it does not come nearer than that. All in halves of the screen from its middle: −1 is its top and its left edge. A screen that is held upright

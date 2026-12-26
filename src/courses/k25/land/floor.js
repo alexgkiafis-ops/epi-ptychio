@@ -42,7 +42,8 @@
      floor.name(id, 'q_0')       other words on a disc          floor.sand(0 … 1)  how much of the floor is under sand
      floor.blame({ arrow: [from, letter] } | { start: id } | { final: id } | { state: id } | null)   this is red until told otherwise, or until it is lifted
      floor.sign('two\nlines' | null)   the board on the post: the question, the letters, the language
-     floor.light('yes' | 'no' | null)   the post                floor.hang(word)  this word hangs on a board beside its lamps from now on, each word once, the last three
+     floor.light('yes' | 'no' | null)   the post                floor.hang(word)  this word hangs on a board beside its lamps from now on, each word once, the last three. floor.hang(word, 'yes' | 'no')  under that lamp, one below
+                                                              the other, on a post with room for them (post.rows: so many). floor.hang(null)  none
 
    Walking a word
      He stands on the disc the word is at and steps off it where an arrow begins, or towards it, or onto any part of the arrow, shaft or point: the arrow
@@ -310,7 +311,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, also 
     for (const d of look.dents.values()) {
       const there = !hands.there(d.id);
       d.on = shown.discs && shown.dents && there && hands.open(d.id);
-      d.much = !there ? 0 : hint?.state === d.id ? .4 + .6 * blink : lands() === d.id ? 1 : held && hands.allowed.arrows && hands.takes(d.id) ? .42 + .28 * blink : 0;
+      d.much = !there ? 0 : hint?.state === d.id || hint?.states?.includes(d.id) ? .4 + .6 * blink : lands() === d.id ? 1 : held && hands.allowed.arrows && hands.takes(d.id) ? .42 + .28 * blink : 0;
     }
     for (const d of look.discs.values()) {
       if (d.up !== hands.there(d.id)) d.up ? d.sink() : d.raise();
@@ -320,7 +321,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, also 
       if (R?.over && R.at === d.id) { glow = hands.finals.includes(d.id) ? TINT.good : TINT.bad; much = .55; }
       if (R && !R.ready && R.at === d.id || R?.pressed?.to === d.id) { glow = TINT.hot; much = .25 + .5 * blink; }
       if (lands() === d.id) { glow = TINT.hot; much = .5 + .25 * blink; }
-      if (hint?.state === d.id) { glow = TINT.hot; much = .25 + .55 * blink; }
+      if (hint?.state === d.id || hint?.states?.includes(d.id)) { glow = TINT.hot; much = .25 + .55 * blink; }
       if (blamed?.state === d.id || blamed?.final === d.id) { glow = TINT.bad; much = .55 + .25 * blink; }
       if (glow) d.glow = glow;
       d.much = much;
@@ -415,7 +416,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, also 
     name(id, words) { title(id, words); return me; }, words: name,
     sand(k) { look.sand(k); return me; },
     light(what) { look.post.light = what ?? null; return me; },
-    sign(text) { look.post.sign(text ?? null); return me; }, hang(word) { look.post.hang(word); for (const s of pins) { s.y0 = y + plan.post.tall - 1.4; s.y1 = y + plan.post.tall; } return me; },
+    sign(text) { look.post.sign(text ?? null); return me; }, hang(word, under = null) { look.post.hang(word, under); if (!under) for (const s of pins) { s.y0 = y + plan.post.tall - 1.4; s.y1 = y + plan.post.tall; } return me; },
     get blamed() { return blamed; },
     /* walked */
     walk(word, o) { look.post.light = null; if (word === null && !o) hands.walk(null); else hands.walk(word, o); return me; },

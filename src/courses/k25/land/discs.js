@@ -13,6 +13,9 @@
                 fresh: true: the circle came up for this arrow. Whether that was right is for the place to say
      d.sink(id)                   the circle goes down again and the arrow is back in its socket → [[from, letter]…]. After that d.take(from, letter) puts it into his beak again
      await d.passes('b')          a small wagon with this letter rolls past the far edge of the drawing, to the left for whoever reads it (discs-wagon.js)
+     await d.train('bba')         a small train with its engine comes and stands there, or goes past an eye wagon by wagon: d.train(word, { eye, each, fast }).  await d.goes(yes)  away with it.
+                                  d.blames(i)  d.lights(i)  this wagon is red, or bright.  d.small  its word, or null. All of it: discs-wagon.js
+     d.hint({ states: [ids] })    several of them blink, also those that are still empty
      d.write(from, letter, to)    an arrow that lays itself
      d.close(yes, { now })        the empty places that are left are closed, once the drawing is whole. false: they are open again
      d.laid  [ids] that are up    d.words(id)    d.find('Με φορτίο') → its id, or null    d.down  [ids] of the empty places that are open now
@@ -62,11 +65,11 @@ function finding(game, { places, ...machine }, { y = 0, words = null, on = {}, p
   const pass = createPass(game, f.plan, { silent }), group = new THREE.Group();
   group.add(f.group, pass.group);
   const own = Object.create(f, {
-    group: { value: group }, laid: { get: () => places.map(p => p.id).filter(f.there) },
+    group: { value: group }, laid: { get: () => places.map(p => p.id).filter(f.there) }, small: { get: () => pass.small },
     update: { value(dt, time, who) { f.update(dt, time, who); pass.update(dt); } }, hurry: { value() { pass.hurry(); f.hurry(); return own; } }
   });
   return Object.assign(own, {
-    passes: letter => pass.passes(letter),
+    passes: letter => pass.passes(letter), train: pass.train, goes: pass.goes, blames: pass.blames, lights: pass.lights,
     write(from, letter, to) { f.wire([[from, letter, to]]); if (!silent) game.sound?.(`lay-${letter}`, f.where({ state: to })); return own; },
     close(yes = true, { now = false } = {}) { f.show({ dents: !yes }, { now }); return own; },
     find: text => own.laid.find(id => f.words(id) === text) ?? null

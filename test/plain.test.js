@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as L from '../src/courses/k25/plain/lines.js';
 import { TURNS, exitOf } from '../src/courses/k25/land/floor-plain.js';
-import { ASKED, DONE, GOAL, PAPERS, RIGHT, STATIONS, WHOLE, before, calls, entry, goes, standing, turn } from '../src/courses/k25/plain/play.js';
+import { ASKED, DONE, GOAL, PAPERS, RIGHT, STATIONS, TRAINS, WHOLE, before, calls, entry, goes, lets, standing, turn } from '../src/courses/k25/plain/play.js';
 import { accepts, complement, differ, isDeterministic, problems, reversal } from '../src/theory/automata.js';
 import { parse, toNFA } from '../src/theory/regex.js';
 import { plain } from '../src/ui/maths.js';
@@ -33,6 +33,18 @@ test('the four arrows of the entry: each is asked for once its circle is there, 
   assert.deepEqual([[], ['clear'], ['clear', 'cargo']].map(finals => entry({ missing, finals })), [{ finals: 0 }, { finals: 1 }, { ready: true }]);
 });
 
+test('the five small trains: one without a wagon, one with goods alone, both answers, and what is let in is what the drawing will let in', () => {
+  assert.equal(TRAINS.length, 5); assert.equal(TRAINS.filter(w => !w).length, 1); assert.equal(TRAINS.filter(w => /^a+$/.test(w)).length, 1); assert.equal(TRAINS[0], 'bba', 'the first is the train that waits');
+  for (const w of TRAINS) { assert.equal(lets(w), accepts(RIGHT.entry, w), w); assert.ok(L.ENTRY.judge.wrong[w], w); assert.equal(lets(w), !/^Όχι/.test(L.ENTRY.judge.wrong[w]), w); } assert.equal(Object.keys(L.ENTRY.judge.wrong).length, 5); assert.deepEqual([true, false].map(y => TRAINS.filter(w => lets(w) === y).length), [3, 2]);
+});
+
+test('what Lena has sent so far: it begins with the train without wagons, every train of it is let in, and nothing but a comma parts them', () => {
+  for (const t of [L.WIRE.tape[1].split(' ΒΟΥΝΟ')[0], L.WIRE.ribbon]) { assert.ok(t.startsWith('ε, '), t); assert.ok(t.endsWith(', …') && !t.includes('·'), t); const words = t.slice(0, -3).split(', ').map(w => w === 'ε' ? '' : w); assert.equal(new Set(words).size, words.length); for (const w of words) assert.ok(accepts(RIGHT.entry, w), w); }
+  for (const [sign, t] of Object.entries(L.WIRE.gives)) { const m = toNFA(parse(sign, AB), AB); for (const w of t.replace(', …', '').split(', ')) assert.ok(accepts(m, w === 'ε' ? '' : w), `${sign} gives ${w}`); assert.equal(t.endsWith('…'), sign.includes('*')); }
+});
+
+test('no question of an arrow is about the next wagons only: a train may end here as well', () => { for (const { asks } of Object.values(L.ENTRY.arrows)) { assert.ok(asks.endsWith('Αλλάζει κάτι από εδώ και πέρα;'), asks); assert.ok(!/για τα επόμενα/.test(asks)); } assert.ok(!JSON.stringify(L).includes('για τα επόμενα')); });
+
 test('the stations have their turn one after the other, and the train stands where it belongs', () => {
   assert.deepEqual(STATIONS.map(s => turn(before(s))), STATIONS); assert.deepEqual(STATIONS.map(s => standing(before(s))), ['wait', 'wait', 'platform', 'platform', 'red', 'stop', 'stop']);
   assert.equal(standing({ ...before('switch'), atSwitch: true }), 'switch'); for (const s of STATIONS) assert.ok(DONE[s]);
@@ -46,19 +58,19 @@ test('no paper holds the train: only that of Lena is on the way, until they have
 });
 
 /** What somebody may do between two goals, however he wanders: nothing he has not done yet may send him back to an earlier one. */
-test('a goal never goes back: on the road there is one, wherever he walks, and once he has heard that it is red he asks why it stays so', () => {
-  for (const [more, g] of [[{}, 'stands'], [{ met: true }, 'stands'], [{ stuck: true }, 'red'], [{ met: true, stuck: true }, 'red']]) for (const now of [{}, { platform: true }]) assert.equal(GOAL[turn(more)](more, now).text, L.GOALS.road[g].text); assert.equal(turn({ stuck: true }), 'road');
+test('a goal never goes back: to the station, then why the train does not come in, and once he has heard that it is red why it stays so', () => {
+  for (const [more, g] of [[{}, 'go'], [{ met: true }, 'go'], [{ met: true, seen: true }, 'ask'], [{ stuck: true }, 'red'], [{ met: true, seen: true, stuck: true }, 'red']]) for (const now of [{}, { platform: true }]) assert.equal(GOAL[turn(more)](more, now).text, L.GOALS.road[g].text); assert.equal(turn({ stuck: true }), 'road');
 });
 
 /** Every state somebody can be in: what he has done of a station, piece by piece, and what may hold at that moment. */
 const PIECES = {
-  road: [{}, { met: true }, { met: true, stuck: true }], entry: [{}], wire: [{}, { lena: 2 }, { lena: 2, signs: ['ba'] }, { lena: 2, signs: ['ba', 'a ∪ b', 'a*', '(ba)*'] }, { lena: 2, known: true }, { lena: 2, known: true, tries: 3 }, { lena: 2, sent: true }],
+  road: [{}, { met: true }, { met: true, seen: true }, { met: true, seen: true, stuck: true }], entry: [{}, { judged: 3 }, { judged: 5 }], wire: [{}, { lena: 2 }, { lena: 2, signs: ['ba'] }, { lena: 2, star: 'round' }, { lena: 2, signs: ['a*'] }, { lena: 2, signs: ['a*', 'ba', '(ba)*'] }, { lena: 2, signs: ['ba', 'a ∪ b', 'a*', '(ba)*'] }, { lena: 2, known: true }, { lena: 2, known: true, tries: 3 }, { lena: 2, sent: true }],
   exit: [{}, { red: true }, { red: true, copied: true }], switch: [{}, { atSwitch: true }],
   silo: [{}, { atStop: true }, { tasos: 1 }, { tasos: 1, fooled: 1 }, { tasos: 1, fooled: 1, upto: 3 }, { tasos: 1, fooled: 1, upto: 4 }, { tasos: 1, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3, letter: true }], leave: [{}, { gone: true }]
 };
 const NOW = {
-  road: [{}], entry: [{}, { here: true }, ...ASKED.flatMap(asks => [{ here: true, told: true, asks }, { here: true, told: true, asks, touch: true }, { here: true, told: true, asks, held: true }]), ...[0, 1, 2].map(doubles => ({ here: true, told: true, doubles }))],
-  wire: [{}, { platform: true }, { writes: true }, { lost: true }, ...['begin', 'walk', 'round'].map(line => ({ line }))],
+  road: [{}], entry: [{}, { here: true }, ...[0, 1, 5].map(small => ({ here: true, small })), ...ASKED.flatMap(asks => [{ here: true, told: true, asks }, { here: true, told: true, asks, touch: true }, { here: true, told: true, asks, held: true }]), ...[0, 1, 2].map(doubles => ({ here: true, told: true, doubles }))],
+  wire: [{}, { platform: true }, { writes: true }, { lost: true }, ...['begin', 'walk', 'round', 'straight'].map(line => ({ line }))],
   exit: [{}, { sits: true }, { here: true }, ...[0, 1].map(turned => ({ here: true, step: 'turn', turned })), ...['away', 'begin', 'single'].map(step => ({ here: true, step, turned: 2 })), ...[0, 1].map(started => ({ here: true, step: 'start', turned: 2, started }))], switch: [{}, { sits: true }, { here: true }, { here: true, doubles: 1 }],
   silo: [{}, { far: true }, { here: true }, { ramp: true }, ...[1, 5].flatMap(n => [{ pebble: { put: n } }, { pebble: { take: n } }])], leave: [{}, { sits: true }]
 };
@@ -76,7 +88,7 @@ test('there is a goal in every state, with what is wanted and why, and short eno
   for (const t of seen) assert.ok(plain(t).length <= 62, `${plain(t).length}: ${t}`);
   /* every goal of the script that this file gives is given in some state */
   const all = []; (function walk(o, path) { if (typeof o === 'function') return; if (o.text) return void all.push([path, o.text]); for (const [k, v] of Object.entries(o)) walk(v, `${path}.${k}`); })(L.GOALS, '');
-  for (const [path, t] of all) if (!/comes|trial|ride|silo\.round/.test(path)) assert.ok(seen.has(t), `nobody ever gets the goal ${path}: ${t}`);   /* those four are there while something is being shown */
+  for (const [path, t] of all) if (!/comes|trial|ride|silo\.round|entry\.eye/.test(path)) assert.ok(seen.has(t), `nobody ever gets the goal ${path}: ${t}`);   /* those five are there while something is being shown */
 });
 
 test('no line is long, and nobody talks for more than 45 words before he does something', () => {
@@ -87,7 +99,7 @@ test('no line is long, and nobody talks for more than 45 words before he does so
     if (Array.isArray(o) && o.every(x => typeof x === 'string' || Array.isArray(x) && x.length === 2)) return void groups.push([path, o.map(x => Array.isArray(x) ? x[1] : x)]);
     for (const [k, v] of Object.entries(o)) go(v, `${path}.${k}`);
   };
-  const { GOALS, ...said } = L; go(said, '');
+  const { GOALS, WIRE: { tape, ribbon, gives, ...wire }, ...rest } = L, said = { ...rest, WIRE: wire }; go(said, '');   /* without what is only written: the tape on the wall, the one on the ground, and the chalk under the boards */
   assert.ok(groups.length > 100);
   for (const [path, g] of groups) { const n = g.reduce((n, t) => n + words(t), 0); assert.ok(n <= 45, `${path}: ${n} words`); for (const t of g) { assert.ok(words(t) <= 14, `${path}, ${words(t)}: ${t}`); assert.ok(!/χάλασ|καμία μηχανή/i.test(t), `the country is stuck, not broken: ${t}`); } }
 });

@@ -188,7 +188,7 @@ export const SHEET = {
 /** Once the road goes on behind the bridge (one line in src/game/places.js), as docs/script-plain.md has it («Από το χωριό στον Κάμπο»). sheet: in place of its `end`. back: in place of `over`, and whenever
     she is spoken to from then on */
 export const OVER = {
-  sheet: 'Αυτό θα το μάθουμε στον σταθμό. Πάμε, κατέβηκε η γέφυρα.', back: 'Η γέφυρα είναι κάτω. Πάμε απέναντι, στον σταθμό.',
+  sheet: 'Πάμε, κατέβηκε η γέφυρα. Απέναντι παίρνουμε το τρένο.', back: 'Η γέφυρα είναι κάτω. Πάμε απέναντι, στον σταθμό.',
   goal: { text: 'Πέρνα τη γέφυρα μαζί με τη γιαγιά', want: 'Θέλουμε να φτάσουμε στον πύργο, στην άλλη άκρη του κόλπου.', why: 'Απέναντι είναι ο σταθμός, και στον πύργο πάμε με το τρένο.' }
 };
 
