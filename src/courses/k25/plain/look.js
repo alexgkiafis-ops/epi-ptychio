@@ -9,7 +9,7 @@
              sheet: every single picture (at.name → its rectangle)   plain: colour only   none: nothing is drawn, only its outline (a hull)
              train: the pictures of the train on a sheet of their own (on.name), 24 dots a metre. on.white: what has only a colour, so that a wagon is one thing to draw
        wind(time)   moves the water of the canal, in steps
-     createWheat(rows, { mat, grows, light, y, lid, on }) → { mesh, tufts, tick(dt, time, crowd, camera) }   the wheat that moves: ears that sway at the edge of every field (rows:
+     createWheat(rows, { mat, grows, light, y, lid, on }) → { mesh, tufts, shade(picture, x0, z0), tick(dt, time, crowd, camera) }   the wheat that moves: ears that sway at the edge of every field (rows:
                [[x0, z0, x1, z1, tall, y]…]), and round whoever walks in it real ears that give way to him (engine/tufts.js). It opens mat.field and mat.stalk round him, and its gusts
                are the bands of light on mat.field. crowd: who walks about, the one the lens follows first
      createShade(casts, { area, heightAt }) → { mesh, at(x, z) }   every shadow as one picture, laid on the ground and on the wheat
@@ -335,20 +335,39 @@ export function createWheat(rows, { mat, grows, light, y = 1, lid = .8, on }) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(s.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(s.uv, 2));
   const clock = { value: 0 }, material = new THREE.ShaderMaterial({
-    name: 'plain wheat', side: THREE.DoubleSide, uniforms: { map: { value: map }, gust: tufts.gust, uWind: clock },
+    name: 'plain wheat', side: THREE.DoubleSide, uniforms: { map: { value: map }, gust: tufts.gust, uWind: clock, uShade: { value: null }, uArea: { value: new THREE.Vector4() } },
     vertexShader: `uniform vec2 gust; uniform float uWind; varying vec2 vUv;
+      #ifdef SHADED
+        uniform vec4 uArea; varying vec2 vAt;
+      #endif
       void main() {
         vec2 at = position.xz, g = ${GUSTS()}; vUv = uv;
+        #ifdef SHADED
+          vAt = vec2((at.x - uArea.x) * uArea.z, 1. - (at.y - uArea.y) * uArea.w);
+        #endif
         float blows = max(1. - smoothstep(.1, .2, g.x), smoothstep(.7, 1., g.x)) * smoothstep(0., .08, g.y) * (1. - smoothstep(.52, .6, g.y)), sway = sin(uWind * 2.3 + position.x * .9 + position.z * 1.3) * .06;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(${WIND.to[0]} * .24 * blows + sway, -.06 * blows, ${WIND.to[1]} * .24 * blows + sway * .4) * uv.y, 1.);
       }`,
-    fragmentShader: 'uniform sampler2D map; varying vec2 vUv;\nvoid main() { vec4 c = texture2D(map, vUv); if (c.a < .5) discard; gl_FragColor = vec4(c.rgb, 1.); }'
+    fragmentShader: `uniform sampler2D map; varying vec2 vUv;
+      #ifdef SHADED
+        uniform sampler2D uShade; varying vec2 vAt;
+      #endif
+      void main() {
+        vec4 c = texture2D(map, vUv); if (c.a < .5) discard;
+        #ifdef SHADED
+          if (texture2D(uShade, vAt).a > .5) c.rgb = c.rgb * .64 + vec3(.072, .056, .175);
+        #endif
+        gl_FragColor = vec4(c.rgb, 1.);
+      }`
   });
   tufts.opens(material, { inner: .6, squares: false }); tufts.opens(mat.stalk, { inner: .6, squares: false });   /* at one line, which costs every dot of them least: the tufts that stand there instead come one by one, and hide it */
   mat.field.uniforms.uHole = tufts.hole; mat.field.uniforms.uGust = mat.beyond.uniforms.uGust = tufts.gust;
   const mesh = new THREE.Mesh(g, material);
   mesh.name = 'plain wheat'; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;
-  return { mesh, tufts, tick(dt, time, crowd, camera) { clock.value = Math.floor(time * 8) / 8; tufts.update(dt, time, crowd, camera); } };
+  return { mesh, tufts,
+    /** The picture of the shadows (createShade) and where it begins. These ears stand upright, so no shadow is laid on them: round a field in the shade of a house they were a bright yellow rim. It has just the colour of the shadow that lies on the sheet. */
+    shade(picture, x0, z0) { material.uniforms.uShade.value = picture; material.uniforms.uArea.value.set(x0, z0, PX / picture.image.width, PX / picture.image.height); material.defines = { ...material.defines, SHADED: '' }; material.needsUpdate = true; },
+    tick(dt, time, crowd, camera) { clock.value = Math.floor(time * 8) / 8; tufts.update(dt, time, crowd, camera); } };
 }
 
 /* ---------- What shines and what rises ---------- */

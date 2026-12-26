@@ -614,7 +614,7 @@ export async function createRoom(game) {
   const outlined = ({ x, z }) => scene.traverse(o => { if (o.isSkinnedMesh && o.material.isShaderMaterial) { const at = o.parent.position; o.visible = Math.hypot(x - at.x, z - at.z) < (o === train.driver.model.line ? INSIDE : INKED) * detail.reach; } });
 
   await rest();
-  const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL });
+  const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL }); wheat.shade(shade.mesh.material.map, X0, Z0);
   await rest();
   const still = b.build();
   /* The fields behind the ditch are for whoever stands in the plain. Beside another place that place's own country has them: from the hill of the village the flat sheet went right through the valley, before the wheel (the user, 26/12/2026: «some weird yellow thing infront of the wheel from afar»). */
