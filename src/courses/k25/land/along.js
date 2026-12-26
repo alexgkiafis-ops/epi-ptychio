@@ -127,7 +127,7 @@ export function createRunner(walk, { halts = () => false, tries = () => true, on
     if (!edge) { if (q.d > .51 * foot) return; board(); }
     if (to.edge === lead && to.s < .5 * s) return back();
     const found = path(to); if (!found) return;
-    const { way } = found; walk.open(); hold(edge, true); dir = found.dir; if (dir < 0 && home()) start(way.shift());
+    const { way } = found; hold(edge, true); dir = found.dir; if (dir < 0 && home()) start(way.shift());
     trip = { way, to }; hopped = false;
   }
   function pointed(x, z) {
@@ -152,7 +152,7 @@ export function createRunner(walk, { halts = () => false, tries = () => true, on
   /** All the way back to the >, by himself. */
   function back() {
     if (!edge) board();
-    walk.open(); hold(edge, true); if (home()) start(backs(edge.to)[0]);
+    hold(edge, true); if (home()) start(backs(edge.to)[0]);
     dir = -1; trip = { home: true }; hopped = false;
   }
 

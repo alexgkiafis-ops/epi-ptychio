@@ -298,6 +298,8 @@ test('from the end he goes back and does more, and that is another train. On the
     f.go(-1, 0, f.still); f.step(); f.go(-1, 0, f.still); at(x); assert.equal(f.word, '', 'past the disc of the b all of them are gone'); f.step(0, 1); f.step(); f.go(0, 0, () => f.still() && f.word === 'a'); at(x); f.go(1, 0);
     assert.deepEqual(f.log.filter(l => l[0] === '>'), ['>bb', '>bbb', '>bbbb', '>a']); f.step(); f.runner.home(); f.go(0, 0, f.still); assert.ok(Math.abs(f.b.x) < .04 && !f.word); f.go(1, 0); assert.equal(f.log.at(-1), '>');
   }
+  /* a key in the same moment as E: he stays, and his train is not read once more */
+  const e = feet('ba', { hz: 60 }); e.go(1, 0); e.step(); e.runner.home(); e.pass(20, Math.SQRT1_2, -Math.SQRT1_2); assert.equal(e.log.filter(l => l[0] === '>').length, 1);
   /* left and down together, or down alone while he is under way, is the round */
   for (const [x, z] of [[-.7, .7], [0, 1], [.7, .7]]) { const f = feet('a*', { hz: 60 }); f.go(1, 0); f.step(); f.pass(9, -1); f.step(x, z); f.step(x, z); f.go(x && x < 0 ? -1 : 0, 0, () => f.word === 'a'); }
 });
