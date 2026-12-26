@@ -253,7 +253,8 @@ test('a look round the square, upper streets, rear roofs, balcony and plank stay
           if (o.isMesh) tris += Math.min(g.drawRange.count, (g.index ?? g.attributes.position).count) / 3 * (o.isInstancedMesh ? o.count : 1);
         });
         peak = Math.max(peak, tris);
-        assert.ok(tris <= 28000 && calls <= 270, [x, y, z, yaw, pitch, tris, calls].join(' '));
+        assert.ok(tris <= 30000 && calls <= 270,   /* what every place may cost (LIMIT in tools/around.mjs). Seven of the people as themselves are a third of it */
+          [x, y, z, yaw, pitch, tris, calls].join(' '));
       }
     }
     assert.ok(peak > 12000);
