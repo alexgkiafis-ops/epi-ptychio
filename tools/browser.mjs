@@ -82,7 +82,7 @@ export async function launch({ gpu = CARD, cores = null, width = 1280, height = 
     try { return caps ? Math.round(readFileSync(join('/sys/fs/cgroup', readFileSync(`/proc/${child.pid}/cgroup`, 'utf8').trim().split('::')[1], 'memory.peak'), 'utf8') / 2 ** 20) : 0; } catch { return 0; }
   };
   /** before: code for the page to run before any of its own, as text. */
-  return { page: (url, { before } = {}) => page(port, url, width, height, phone, [`window.studyReach = ${reach};`, lines && `try { localStorage['study-project/settings'] ??= '{"lines":"${lines}","picked":true}'; } catch {}`, before].filter(Boolean).join('\n')), close, peak };
+  return { page: (url, { before } = {}) => page(port, url, width, height, phone, [`window.studyReach = ${reach};`, lines && `window.studyLines = ${JSON.stringify(lines)};`, before].filter(Boolean).join('\n')), close, peak };
 }
 
 const GONE = 'The page is gone. It crashed, or Chrome reached the limit of its memory (tools/browser.mjs)';

@@ -3,8 +3,10 @@
 import { GRAVITY } from '../../../player/motor.js';
 import { pixel } from '../../../engine/ink.js';
 import { createBreath } from '../../../game/breath.js';
+import { createGranny } from '../granny.js';
 import { createRoom } from './room.js';
-import { HOUSES } from './plan.js';
+import { LINES } from './lines.js';
+import { HOUSES, inside as housed, street } from './plan.js';
 import { residents, air } from './life.js';
 import { BENCHES, GLASS, PLANK } from './square.js';
 import { DECK, FAIR, HORSES, RING, SADDLE } from './carousel.js';
@@ -12,6 +14,13 @@ import { SHADE } from './workshops.js';
 
 const SHOPS = HOUSES.filter(h => h.shop);
 const at = ([x, y, z]) => ({ x, y, z });
+/* Γιαγιά goes with him along the road, the lanes, the stairs and the square, and on the lids of the two lower rows, for those are the edge of the street above them, with the benches and the telescope. Not on
+   any other roof, a scaffold or a wooden horse, and into no shop: there is room for one, and the lens looks in through the door. */
+function may(h) {
+  const home = housed(h.x, h.z), floor = !home ? street(h.x, h.z) : home.row !== undefined && h.y > home.top - 1 ? home.top : -9;
+  return h.y < floor + .55;
+}
+const posts = h => { const s = SHOPS.find(s => s === housed(h.x, h.z) && h.y < s.y + 1); return s ? [2.5, -2.5].map(d => ({ x: s.x + d, z: s.z + s.k * d + 1.3 })) : []; };
 
 /* Like the telescope in the village, a much narrower angle, with the rim of the eyepiece left in view.
    Look from the objective, so the lens never passes through the rail or sees the brass barrel from within. */
@@ -52,6 +61,8 @@ const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), ease = k =>
 export async function createPlace(game, more) {
   const room = await createRoom(game, more), spots = [], h = game.hero;
   const pop = await residents(game, room, spots), breeze = air(room), lad = pop.all.find(q => q.id === 'lad');
+  const granny = createGranny(game, { name: 'k25/town', scene: room.scene, world: room.world, lines: LINES.granny, may, posts, talks: () => pop.speaking, decks: [{ to: 'k25/plain', x: 64, z: 96.1, w: 2.5, d: 3.7 }] });
+  spots.push(granny.spot);
   let seat = null, inside, rolled = 0, next = 1;   /* rolled, next: how far the carousel has gone since it creaked, and when it does again */
   const breath = createBreath(game, () => ['calm']);
   function stand() {
@@ -106,10 +117,10 @@ export async function createPlace(game, more) {
   const alive = (dt, time, who) => { room.update(dt, time); pop.tick(dt, who); breeze(time, lad.time); };
   return {
     ...room, spots, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' },
-    start() { game.goal?.(null); pop.place(); breath.start(); }, dress: pop.place, alive,
+    start(from, how) { game.goal?.(null); pop.place(); granny.start(from, how); breath.start(); }, dress: pop.place, alive(dt, time, who) { alive(dt, time, who); granny.alive(dt, who); }, probe: { room, pop, granny },
     stop() { if (seat || inside) game.frame(null); stand(); inside = null; },
     update(dt, time, who) {
-      alive(dt, time, who); breath.tick(dt);
+      alive(dt, time, who); granny.update(dt); breath.tick(dt);
       /* Its wood is heard while it goes, now and then, and from near only */
       if (fair.pace > .08 && (rolled += fair.by) > next) { rolled = 0; next = 1.7 + Math.random() * 1.6; game.sound('turns', { x: FAIR[0], z: FAIR[2], far: 5, rate: .86 + .22 * fair.pace }); }
       const shop = SHOPS.find(p => Math.abs(h.x - p.x) < 1.8 && h.z <= p.z + (inside === p ? .55 : -.02) && h.z > p.z - 4.1 && Math.abs(h.y - p.y) < 2);

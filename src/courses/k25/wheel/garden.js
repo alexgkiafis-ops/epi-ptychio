@@ -12,7 +12,7 @@ import { ground } from './ground.js';
 import { BENCH, BELL } from './people.js';
 
 const dark = '#5c3533', yellow = '#f9b843', green = '#718637', white = '#fff4bd';
-export function garden({ b, trees, scene, ride, look: { mat, at }, quad, game }) {
+export function garden({ b, trees, scene, ride, look: { mat, at }, quad, game, folk }) {
   const rows = [], casts = [], T = createProps(at), { solids } = ride.world;
   const put = (parts, x, z, y = ground(x, z), yaw = 0, scale = 1, reach = 0) => {
     const where = pose(x, y, z, yaw, scale);
@@ -136,7 +136,7 @@ export function garden({ b, trees, scene, ride, look: { mat, at }, quad, game })
   }
   let struck = -10, time = 0;
   return { lightAt: shade.at, stands, ring() { struck = time; }, swing(dt, t, who) {
-    wheat.tick(dt, t, walk.crowd(who ?? game.hero ?? { x: 1e3, y: 0, z: 1e3 }), game.view?.camera); time = t; const k = t - struck;
+    wheat.tick(dt, t, walk.crowd(who ?? game.hero ?? { x: 1e3, y: 0, z: 1e3 }, folk), game.view?.camera); time = t; const k = t - struck;
     bell.rotation.z = Math.sin(k * 8) * Math.exp(-1.6 * k) * .89;
   } };
 }

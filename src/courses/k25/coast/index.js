@@ -26,6 +26,7 @@ import { LANDMARKS } from '../land/country.js';
 import { createFloor } from '../land/floor.js';
 import { JUNE_1A } from '../sheets/june.js';
 import { createBreath } from '../../../game/breath.js';
+import { elsewhere } from '../../../game/company.js';
 import { createWalks } from '../../../game/walks.js';
 import { SOFAR, over as roadEnds } from '../sofar.js';
 import { ARROWS, ASTRAY, HANDS, HILL, IDLE, KNOWS, LANGUAGE, LIGHT as SAID, LOOKS, NOTE, ONWARD, OVER, PIER, SHEET, SQUARE, STATHIS, TELESCOPE, TOLL, TURN, WALK } from './lines.js';
@@ -1148,7 +1149,7 @@ export async function createPlace(game) {
       return first(how) ? room.spawn : STATIONS[mem.at?.text] ?? (mem.sheet ? STATIONS.tolls : room.spawn);
     },
     start(from, how) {
-      const wakes = first(how); stay++; seamless = !!how?.seamless;
+      const wakes = first(how); stay++; elsewhere(); seamless = !!how?.seamless;
       if (!mem.hill) mem.hill = mem.seen ? wakes ? 'told' : undefined : 'new';
       if (mem.tried?.alarm && mem.tried.pass && !mem.bridge) opened();
       visit++; line.length = 0; treks.clear(); granny.haste = 1; if (fani) fani.haste = 1; room.door(false, { now: true }); talking = turning = pulling = acting = asking = walkOn = shining = stays = filming = lowering = hushed = guided = putting = wishing = false; linger = waited = 0; sweep.on = sweep.done = pier.on = letters.on = language.on = sheet.on = tellLight.on = L.told = false; sweep.said = helped = 0; lowered = takes = false; card.clear();

@@ -20,6 +20,16 @@ const home = (id, x, z, y, w, d, top, tile = 0, extra = {}) => {
 export const here = (h, u, v) => [h.x + u, h.z + v + h.k * u];
 export const local = (h, x, z) => [x - h.x, z - h.z - h.k * (x - h.x)];
 export const corners = h => [[-1, 0], [1, 0], [1, -1], [-1, -1]].map(([u, v]) => here(h, u * h.w / 2, v * h.d));
+/** How high the street is there: the road, the lanes and the stairs between the houses, the square and the wings. A house stands in it, and may be higher (inside). */
+export function street(x, z) {
+  const wing = Math.abs(x) > 60, up = (from, to, a, b, t = z) => a + (b - a) * Math.max(0, Math.min(1, (from - t) / (from - to)));
+  if (z > 32) return up(39, 32, 1, 3);
+  if (wing) return z > -8.6 ? up(2.4, -8.6, 3, 8.5) : z > -22 ? up(-11, -22, 8.5, 14) : up(-23, -29.5, 14, 15.3);
+  const v = z - bend(x);
+  return v > 10.3 ? up(19.3, 10.3, 3, 8.5, v) : z > -23 ? up(5.9, -3.1, 8.5, 14, v) : up(-23, -29.5, 14, 15.3);
+}
+/** The house that this point is in, or on the roof of. */
+export const inside = (x, z) => HOUSES.find(h => { const [u, v] = local(h, x, z); return Math.abs(u) < h.w / 2 && v < -.02 && v > -h.d; });
 export const byName = name => HOUSES.find(h => h.id === name);
 export const roof = (h, v) => h.top - h.tile * Math.abs(1 + 2 * v / h.d);
 

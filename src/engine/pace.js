@@ -1,7 +1,7 @@
 /* How sharp the picture is and how far one sees. Three steps (LINES in src/config.js): sharp, «Καθαρή», all of it. normal, «Κανονική»: the same near him, and the simple shapes of what is far away begin sooner.
    low, «Πρόχειρη»: that, and drawn with half as many dots, which is what costs where there is no graphics card.
-   The game begins with sharp, «Καθαρή», and what somebody has he keeps, however slow his computer is: nobody but he changes it (the user, 26/12/2026: «I had said settings should be best quality by default so I do not
-   know why you keep changing that». Three times a rule of ours had taken it away because the computer was busy for a moment). Whoever has a slideshow for ten seconds is told once that there is a lighter picture: heavy().
+   The game begins with normal, «Κανονική» (src/settings.js), and what somebody has he keeps, however slow his computer is: nobody but he changes it (the user, 26/12/2026: «I do not know why you keep changing that».
+   Three times a rule of ours had taken his picture away because the computer was busy for a moment). Whoever has a slideshow for ten seconds is told once that there is a lighter picture: heavy().
 
    «Αυτόματη» is for whoever chooses it. It begins with normal. Behind the curtain it tries sharp where a frame costs so little that there is room for it, and goes to low where one costs far too much. What the frames then
    really do has the last word.
@@ -39,7 +39,7 @@ export function createPace({ show, cost, reach, heavy = () => {} }) {
   let sum = 0, n = 0, wait = 2, bad = 0, from = 1, to = 1, elapsed = GLIDE, slow = 0, told = false;
   const set = r => { from = to = detail.reach = r; elapsed = GLIDE; slow = 0; };
   const clear = pause => { sum = n = 0; wait = pause; }, go = step => { bad = 0; clear(1); detail.step = step; set(reach ?? (step === 'sharp' ? LONG : MIDDLE)); if (step !== p.step) { p.step = step; show(step); } };
-  p.reset = (choice = 'sharp') => { p.auto = choice === 'auto'; p.tried = 0; p.chances = CHANCES; go(p.auto ? 'normal' : choice); };
+  p.reset = (choice = 'normal') => { p.auto = choice === 'auto'; p.tried = 0; p.chances = CHANCES; go(p.auto ? 'normal' : choice); };
   p.rest = secs => { slow = 0; clear(Math.max(wait, secs)); };
   p.look = () => {
     if (!p.auto) return;

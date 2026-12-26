@@ -580,7 +580,7 @@ async function start() {
     if (why !== 'tab' && state !== 'title') { stale = true; pause(); }
   });
   function choose(name, value) {
-    settings[name] = value; if (name === 'lines') settings.picked = true;
+    settings[name] = value;
     keep();
     if (name === 'lines') { pace.reset(value); peek = dirty = true; }
     if (name === 'mouse') input.speed = value;
@@ -724,7 +724,7 @@ async function start() {
     }
     return best;
   }
-  const pace = Object.assign(createPace({ reach: window.studyReach, show: step => view.setLines(LINES[step]), cost, heavy(step) { if (step !== 'low') show({ kind: 'note', title: 'Κολλάει η εικόνα;', text: step === 'sharp' ? 'Στις ρυθμίσεις έχει και πιο ελαφριές: «Κανονική», και «Πρόχειρη» για πολύ αργούς υπολογιστές.' : 'Στις ρυθμίσεις έχει και πιο ελαφριά. Διάλεξε «Πρόχειρη».' }); } }), {
+  const pace = Object.assign(createPace({ reach: window.studyReach, show: step => view.setLines(LINES[step]), cost }), {
     fps: 0, count: 0, span: 0,
     /** The number at the top left (F3). */
     beat(dt) {

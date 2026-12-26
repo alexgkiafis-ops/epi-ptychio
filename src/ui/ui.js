@@ -82,7 +82,7 @@
                       what he knows of it is on.settings.chat, kept with on.set('chat', n). others: how many others play, or null.
                       In the menu he gives himself a name and other feathers (self.js).
    and listens through `on`:
-     on.settings      { music 0–1, effects 0–1, mute, lines: 'auto'|'sharp'|'normal'|'low', mouse .2–3, fps }
+     on.settings      { music 0–1, effects 0–1, mute, mouse .2–3, fps }
      on.set(name, value)   on.start(anew) (anew: from the yard, although he has played)   on.resume()
      on.jump()   on.act(from) (what E does; from is 'talk' for a finger on the talk box, which only sends the line on)   on.pause()   from the buttons under a finger
      on.sound(name)   'hover', 'click', 'back', 'tick' (slider moved)
@@ -196,7 +196,7 @@ export function createUI(root, on) {
             <button class="doc slip" data-book="progress"><b>Πρόοδος</b><small></small><i class="meter"><i></i></i></button>
           </div>
           ${plumes()}
-          ${rows(['music', 'effects', 'mute', 'talk', 'lines', 'mouse', 'fps'], 'pause')}
+          ${rows(['music', 'effects', 'mute', 'talk', 'mouse', 'fps'], 'pause')}
           <button class="row more"><span class="name">Η πρόοδός σου</span><span class="sub">πάρ’ τη, φέρ’ τη, σβήσ’ τη</span><i></i></button>
           <div class="deep" aria-hidden="true"><p><span>κι άλλα</span><i></i></p></div>
         </section>

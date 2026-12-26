@@ -45,13 +45,14 @@ export function family(game, room) {
   const little = game.actor({ x: -20, y: 1.15, z: 6, id: 'little', name: 'Ο μικρός του', voice: { like: 'mouse', pitch: 1.23 }, world: { solids: [], floor: 0 }, shadow: false,
     model: person({ species: 'fish', build: 'short', top: ['tee', '#f34a25'], bottom: ['shorts', '#305298'], extras: ['cap'], hat: '#ffcb36' }) });
   for (const a of [little, waterman]) fades(a.model.root, 1, 1.65);
+  let speaking = null;
   function talk(a, lines) {
     let i = 0;
     return a.spot({ reach: 2.55, when: () => Math.abs(a.y - game.hero.y) < 1.75,
-      do: () => game.scene('talk', s => s.say(a, lines[i++ % lines.length]), { free: true }) });
+      do: () => game.scene('talk', async s => { speaking = a; try { await s.say(a, lines[i++ % lines.length]); } finally { speaking = null; } }, { free: true }) });
   }
   let diving = false;
-  return { waterman, little, spots: [talk(waterman, WATERMAN), talk(little, LITTLE)], update(t) {
+  return { waterman, little, get speaking() { return speaking; }, spots: [talk(waterman, WATERMAN), talk(little, LITTLE)], update(t) {
     const q = round(room.ride.buckets[0]);
     if (diving && q.y < .92) room.splash(q);
     diving = q.y > 1 && q.lean > 1;

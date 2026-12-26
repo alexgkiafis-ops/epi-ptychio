@@ -36,7 +36,7 @@
      scene.userData.aside(yes, metres)   this scene is drawn beside another one now: without its own sky and far land, and only so far from the eye (far.aside)
      dress()                   of the place itself: everything stands as the story has left it, at once, without a sound and without a word. Asked once, before the place is drawn beside another one,
                                if he has not been in it since it was built (whoever goes on in the Κάμπος sees the village from there, and its bridge has to be down). room.started says that he has
-     Nobody is in two places: somebody of the neighbour with the name of somebody who is here is not drawn (Γιαγιά, who comes along: game/walks.js) */
+     Nobody is in two places: somebody of the neighbour with the name of somebody who is here is not drawn (Γιαγιά, who comes along: game/walks.js), unless that one is away (actor.away: game/company.js): then she is still over there */
 import { detail } from '../engine/pace.js';
 import * as THREE from 'three';
 
@@ -240,7 +240,7 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
       e.x += d.x; e.y += d.y; e.z += d.z; camera.updateMatrixWorld();
       try {
         there.place.alive?.(dt, time, w);
-        for (const a of there.actors) if (a.name && a.model?.root && here.actors.some(o => o.name === a.name)) hide(a.model.root);
+        for (const a of there.actors) if (a.name && a.model?.root && here.actors.some(o => o.name === a.name && !o.away)) hide(a.model.root);
         for (let i = there.actors.length; i--;) there.actors[i]?.update(dt, time, w);
       } catch (x) { fault(x); } finally { e.x -= d.x; e.y -= d.y; e.z -= d.z; camera.updateMatrixWorld(); }
     }

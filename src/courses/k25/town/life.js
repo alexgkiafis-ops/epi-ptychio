@@ -153,7 +153,7 @@ export async function residents(game, room, spots) {
     }
     if ((wait -= dt) <= 0) { small(); wait = .16; }
   }
-  return { all, actors, place, tick };
+  return { all, actors, place, tick, get speaking() { return speaking?.a ?? null; } };
 }
 
 /** A glint falls just beyond the plank and vanishes among the paving stones. */

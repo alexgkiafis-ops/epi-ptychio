@@ -11,7 +11,7 @@ import { createRide, end, across, run } from '../src/courses/k25/wheel/ride.js';
 import { hides, inWood } from '../src/courses/k25/wheel/lens.js';
 import { here, local, phase, WHEEL, LEVEL, WATER, WAY, CHANNEL, SPANS, downstream, wade, LONG } from '../src/courses/k25/land/far/mill.js';
 import { ground } from '../src/courses/k25/wheel/ground.js';
-import { WATERMAN, LITTLE, COOK } from '../src/courses/k25/wheel/lines.js';
+import { WATERMAN, LITTLE, COOK, GRANNY, HOLD } from '../src/courses/k25/wheel/lines.js';
 import { createRoom } from '../src/courses/k25/wheel/room.js';
 import { createPlace } from '../src/courses/k25/wheel/index.js';
 import { OFFSET, REGIONS } from '../src/courses/k25/land/country.js';
@@ -178,6 +178,7 @@ test('the two fish and the cook answer with the seven lines in the book, and the
   await g.run(.12);
   await talk(g, 'waterman', WATERMAN);
   await talk(g, 'little', LITTLE);
+  for (const text of [...GRANNY, HOLD]) assert.ok(script.includes(`- ${text}\n`), text);
   let bell = 0;
   g.game.sound = name => { if (name === 'race') bell++; };
   g.stand(90.5, -10.7, Math.PI, LEVEL); await g.act();
