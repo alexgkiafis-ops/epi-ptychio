@@ -79,6 +79,9 @@
 | 67 | «there are moments that the game actually lags more than usual … when you load into the adventure world first time … drops the fps to around 20 for few seconds … had also noticed it happening once when crossing the bridge» | έκλεισε στο `joined` (26/12, 07:10): τα γράμματα των πινακίδων ζωγραφίζονται 30 φορές πιο γρήγορα, και ό,τι χτίζεται για μετά παίρνει λίγο από κάθε καρέ. Αριθμοί: `docs/tech.md` |
 | 68 | «from that view I See a yellow thingy that is infront of trees and everything, some kind of layer» | έκλεισε στο `joined` (26/12, 06:33): τα στάρια πίσω από το χαντάκι ζωγραφίζονταν μετά τη μακρινή χώρα και περνούσαν μπροστά από δέντρα και σπίτια. Τώρα ζωγραφίζονται μαζί της, και ό,τι στέκεται μπροστά τους τα κρύβει |
 | 69 | «at the arrows where we learn regular expressions … as I enter the camera turns around so the forward I Was pressing now takes the character back leaving … annoying to walk past» | έκλεισε στο `joined` (26/12, 06:33): η εικόνα από ψηλά έρχεται μόνο όταν σταματήσεις πάνω σε ένα σχέδιο, όχι όταν περνάς τρέχοντας. Ισχύει σε όλα τα σχέδια του Κάμπου |
+| 70 | «I dont want the label to be over my head I want to be holding it» (η πινακίδα «7:12») | ανοιχτό (26/12, 18:10): τη χτίζει το ChatGPT, όπως ζήτησε ο χρήστης |
+| 71 | «I want to actually show animation of using the whistle, can have chat gpt make those» | ανοιχτό (26/12, 18:10): το χτίζει το ChatGPT. Δεν φαινόταν πουθενά σφυρίχτρα, ούτε στη Λένα ούτε σε αυτόν, και όταν σφύριζε έβλεπες μόνο την πλάτη του |
+| 72 | «when I use the κιαλια on the town it shows me places but there is no dialuge explaining what I look at» | ανοιχτό (26/12, 18:10): το κιάλι της πόλης δεν είχε ποτέ λόγια, ενώ του λόφου έχει. Τα γράφει το Fable |
 
 ## 25/12/2026, τι βρήκαν τρεις δοκιμαστές στην έκδοση που παίζουν οι φίλοι
 
