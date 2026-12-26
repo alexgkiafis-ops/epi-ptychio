@@ -323,7 +323,7 @@ async function start() {
     if (covered) {
       covered = false;
       if (!game.held && state === 'play' && PLACES[name].course && !PLACES[name].inner) {
-        const now = performance.now(); draw((now - last) / 1000); last = now;
+        const now = performance.now(); try { draw((now - last) / 1000); } catch (e) { fault(e); } last = now;   /* a fault in it must not leave the curtain closed */
       }
     }
     ui.curtain(false);
