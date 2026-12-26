@@ -36,6 +36,11 @@ export default async p => {
   /** Somebody begins with this. Whoever walks reads what is said meanwhile, so it may have been said already. */
   const hears = async part => { for (let i = 0; i < 60 && !p.heard.some(o => o.text?.includes(part)); i++) { if (await get(`${P}.talking`)) { await p.wait(.2); if (await get('!!game.ui?.saying')) break; } await p.wait(.2); } };
   let shots = 0; const shot = async (name, few = false) => {   /* few: a picture of a few plain things from close by */
+     /* The letters he is being shown must survive the dialogue, including on the small screen. */
+     if (p.phone && name === 'small-letters') ok('the card is visible above the words', await get(`(() => {
+       const card = document.querySelector('.panel .word'), talk = document.querySelector('.talk');
+       return !!card && card.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && card.getBoundingClientRect().bottom < talk.getBoundingClientRect().top;
+     })()`));
      await p.shot(`${String(++shots).padStart(2, '0')}-${name}`); const { colours } = p.picture; if (colours !== null && colours < (few ? 30 : 60)) ok(`${name}: the lens is not inside something`, false, `${colours} colours in the whole picture`); };
   /** Whoever has the word is in the picture, unless the picture is of what he speaks of. The driver is seen through the window of his cab, which play.hidden() takes for a wall. */
   const seen = async () => { if (await get(`!!${P}.shown`)) return; const s = await get(`(w => { const a = ${P}.WHO[${P}.speaker]; if (!a) return { who: null }; const c = game.view.camera, v = new c.position.constructor(a.x, a.y + 1.2, a.z).project(c); return { who: ${P}.speaker, x: v.x, y: v.y, z: v.z, d: Math.hypot(a.x - game.hero.x, a.z - game.hero.z) }; })()`); if (s.who) ok(`${s.who} is seen while speaking`, s.z < 1 && Math.abs(s.x) < 1 && Math.abs(s.y) < 1.1, JSON.stringify(s)); const n = s.who && await get(`play.hidden([${s.who === 'driver' ? '' : `${P}.WHO.${s.who}, `}game.hero].flatMap(o => [.7, 1.3].map(up => [o.x, o.y + up, o.z])))`); if (n > 1) ok(`  and nothing stands before ${s.who} and the pigeon`, false, `${n} of 4 points of them are hidden`); };

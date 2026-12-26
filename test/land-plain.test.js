@@ -282,3 +282,17 @@ test('it gets one circle more, and is what the theory says each time', async () 
   for (const n of [3, 4, 2]) { g.load(JSON.stringify({ upto: n })); assert.deepEqual([g.upto, g.machine.states.length, differ(g.machine, chain(n))], [n, n + 2, null], 'from the beginning again it counts less'); }
   h.walks('aaabb'); g.end(); assert.equal(h.last('end').right, false); g.load('{"up'); assert.equal(g.upto, 2);
 });
+
+test('each lamp has room for three bold words side by side, the empty word too, and none lies on another or beside its lamp', () => {
+  for (const [yes, no] of [[['bba', '', 'aa'], ['ab', 'bab']], [['aa', 'aaaa'], ['', 'a', 'aaa']]]) {
+    const slips = [], D = createDiscs({ ...game, writing(o) { slips.push(o); return writing(); } }, placed(ENTRY, GROUND), { y: 1 }); slips.length = 0;
+    for (const w of yes) D.hang(w, 'yes'); for (const w of no) D.hang(w, 'no');
+    const words = [...yes, ...no]; assert.equal(slips.length, words.length, 'every word has found its place');
+    const at = slips.map(o => ({ x0: o.on.position.x - o.w / 2, x1: o.on.position.x + o.w / 2, y0: o.on.position.y - o.h / 2, y1: o.on.position.y + o.h / 2 }));
+    for (const [i, o] of slips.entries()) {
+      o.draw({ text(t, x, y, { size, weight, wide }) { assert.equal(t, words[i] || 'ε'); assert.ok(size >= .8 && weight >= 800 && wide >= .3 * Math.max(1, words[i].length), t); } });
+      assert.ok(o.h >= .6); assert.ok(i < yes.length ? at[i].x1 <= .01 : at[i].x0 >= -.01, `${words[i]} under its own lamp`);
+      for (let j = 0; j < i; j++) assert.ok(at[i].x0 > at[j].x1 || at[i].x1 < at[j].x0 || at[i].y0 > at[j].y1 || at[i].y1 < at[j].y0, `${words[i]} lies on ${words[j]}`);
+    }
+  }
+});

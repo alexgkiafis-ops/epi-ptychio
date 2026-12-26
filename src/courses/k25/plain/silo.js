@@ -157,9 +157,9 @@ export function createSilo(ctx) {
   function pebble() { const f = five; f.done++; room.pebbles(f.way === 'put' ? f.done : FIVE - f.done); }
 
   /* ================ Who stands where ================ */
-  /** While he walks there, whoever talks with him stands at the edge of the drawing towards the rails, on this side of the post or on that. They stay for as long as he can hear them from there. */
-  const edge = x => ({ x, y: 1, z: 12.4, yaw: 0 }), away = p => Math.hypot(p.x - h.x, p.z - h.z), along = (...places) => { let now = places[0]; return () => away(now) < 9.6 ? now : (now = places.reduce((a, b) => away(a) < away(b) ? a : b)); };
-  const granny = along(edge(-83.7), edge(-91.9)), tasos = along(edge(-85.3), edge(-90.3), edge(-80.4)), stays = () => open() && !greets && (telling || C.inside(h.x, h.z, 3));
+  /* Both watch from the strip between the rails and the drawing, clear of the post and the longest row of circles. */
+  const edge = x => ({ x, y: 1, z: 12.4, yaw: 0, watch: d => C.inside(h.x, h.z, d) });
+  const granny = edge(-83.7), tasos = edge(-85.3), stays = () => open() && !greets && (telling || granny.watch(5));
 
   /* grandma beside him at the box. She gets there behind his back, and never between him and what he has to do */
   const watches = { x: -83.4, y: 1, z: 11.2, yaw: 2.1, way: [{ x: -78.2, y: 1, z: 12.3 }, { x: -82.2, y: 1, z: 12.3 }] }, box = { x: P.pebbles.x, y: 1.9, z: P.pebbles.z - 1.3 };
@@ -178,7 +178,7 @@ export function createSilo(ctx) {
       },
       granny() { const I = L.IDLE; tell('granny', mem.letter ? I.pebbles : fooled() > 1 ? I.letter : asked() ? I.three : mem.tasos ? I.silo : near(h, P.tasos.ramp, 16) ? I.tasos : I.toStop); }
     },
-    people: () => stays() ? { granny: granny(), tasos: tasos() } : { granny: pebbles() ? watches : 'beside', tasos: P.tasos.ramp },
+    people: () => stays() ? { granny, tasos } : { granny: pebbles() ? watches : 'beside', tasos: P.tasos.ramp },
     view: () => open() && !greets && (on(C) || telling) ? C : pebbles() && near(h, P.pebbles, 2) ? BOX : null, needs: () => telling,
     spots: [
       { id: 'grow', get x() { return place().x; }, get z() { return place().z; }, w: 2.4, d: 2.4, reach: .5, verb: 'Βάλε κύκλο', title: () => `«${Math.min(4, C.upto + 1)}»`, when: () => mine && more(), do: grows },
@@ -195,7 +195,7 @@ export function createSilo(ctx) {
       if (pebbles()) count();
       if (!open()) return;
       const here = on(C);
-      if (here && !taught && !busy() && !talking() && near(WHO.granny, h, 9) && near(WHO.tasos, h, 9)) { taught = true; tell(null, SAY.floor); }
+      if (here && !taught && !busy() && !talking() && near(WHO.granny, granny, 2) && near(WHO.tasos, tasos, 2)) { taught = true; tell(null, SAY.floor); }
       if (!busy()) { if (C.reading) { if (here) hang(); else { C.rest(); blank(); C.hint(null); panel(null); clears(); } } else if (here && !telling && !asked()) fresh(); }
     },
     load() {

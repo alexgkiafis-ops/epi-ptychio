@@ -24,7 +24,7 @@ export function createView(game, plan) {
     strip = strip ? { x0: Math.min(strip.x0, now.x0), x1: Math.max(strip.x1, now.x1), y1: Math.max(strip.y1, now.y1) } : now;
   }
   const hands = () => globalThis.document?.getElementById?.('ui')?.dataset?.hands, low = () => hands() === 'touch' && globalThis.innerWidth > globalThis.innerHeight;
-  /** On a phone on its side, and on a tablet: the band at the top where people talk, and the corners of the two thumbs, with what is pressed over the right one (play.css, «Over a
+  /** On a phone on its side, and on a tablet: the word at the top, speech below, and the corners of the two thumbs, with what is pressed over the right one (play.css, «Over a
       machine»). In halves of the screen, from where the stick and the button lie when nobody holds them. null: another screen */
   let thumbs = null, shape = '';
   function corners() {
@@ -32,7 +32,11 @@ export function createView(game, plan) {
     const H = globalThis.innerHeight, W = globalThis.innerWidth, ui = globalThis.document.getElementById('ui');
     const box = q => ui.querySelector(q)?.getBoundingClientRect(), s = box('.stick:not(.held)'), j = box('.jump'), now = `${W} ${H}`, x = v => v / W * 2 - 1, y = v => v / H * 2 - 1;
     if (s?.width && j?.width || now !== shape) { shape = now; const l = s?.width ? s.right : 170, t = s?.width ? s.top : H - 160, r = j?.width ? j.right + 12 : W - 34, u = j?.width ? j.top : H - 124; thumbs = { top: y(H <= 480 ? 110 : 190), left: { x: x(l + 6), y: y(t - 4) }, right: { x: x(r - 126), y: y(u - 112) } }; }
-    return thumbs;
+    /* Leave the lower row of circles above the speech. Its box can grow as the words come. */
+    const talk = ui.dataset.talk && box('.talk');
+    if (!talk?.height || talk.bottom < H * .65) return thumbs;
+    const card = ui.dataset.panel === 'word' && box('.panel');
+    return { ...thumbs, top: y(card ? card.bottom + 5 : 42), low: y(Math.max(H * .58, talk.top - 8)) };
   }
   let change = null;
   const fitted = c => { change?.(); change = null; plan.fit(c.aspect, Math.tan(c.fov * Math.PI / 360), strip, corners(), base); };

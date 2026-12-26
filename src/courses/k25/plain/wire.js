@@ -22,6 +22,8 @@ const lies = (w, h) => w > h && h < 480;   /* a phone on its side */
 /* What one is shown while somebody speaks of it: the arms that say whether a train may come and leave, and the four lines with their boards, from so high up that the crane is before none of them. */
 export const ARM = { from: { x: 22, y: 3.2, z: 8.8 }, at: { x: 25.7, y: 5.5, z: 5.6 }, across: 4.5 }, ARMS = { from: { x: 22.6, y: 4, z: 12.6 }, at: { x: 25.9, y: 5.9, z: 5.6 }, across: 5.4 };   /* ARMS: both, the green one and the red one */
 export const FOUR = (w, h) => ({ from: { x: 34, y: 22, z: lies(w, h) ? 2.4 : 1 }, at: { x: 34, y: 1, z: lies(w, h) ? -6.2 : -7.6 }, across: 24 });
+/* While Lena gives him her paper: from inside the row of lamps, for from outside it one of them stands before somebody. He is at her side: across the platform. He stands south of her: along it, with the train and the station. */
+export const PAPER = [{ from: { x: 31.8, y: 4.1, z: 10.1 }, at: { x: 31.55, y: 2.2, z: 7.8 }, across: 4.3 }, { from: { x: 27.1, y: 3.7, z: 8.5 }, at: { x: 32, y: 2.1, z: 7.6 }, across: 4.6 }];
 /* While he goes from one line to the next, and to the first one from the telegraph: from above, behind him, and always to the north as at every line, so that a push moves him and not the picture. */
 const YARDS = { yaw: Math.PI, pitch: .62, reach: 8.6, up: 1.1, across: 9 };
 const KEYS = { KeyA: 'a', KeyB: 'b', KeyU: '∪', Digit8: '*', NumpadMultiply: '*', Digit9: '(', Digit0: ')' }, SHOWN = { a: 'KeyA', b: 'KeyB', '∪': 'KeyU', '*': 'Digit8', '(': 'Digit9', ')': 'Digit0' };
@@ -84,6 +86,11 @@ export function createWire(ctx) {
 
   /* ================ Writing ================ */
   const five = lay(createRails(game, null, { id: 'five', ...FIFTH, y: 1, board: room.boards.five }), 'five');
+  const before = room.scene.onBeforeRender, lines = [...yard, five];
+  room.scene.onBeforeRender = function (renderer, scene, camera, ...more) {
+    before.call(this, renderer, scene, camera, ...more);
+    for (const r of lines) r.clear(camera.position, h);
+  };
   let text = '', writing = false, sending = false, together = false, fault = '', look = '';   /* together: grandma does it with him, and the sign that comes next blinks. look: 'good' or 'bad' as soon as the answer is there */
   const desk = createDesk(ctx, { type, erase, send, leave: () => leaves(), SAY });
   function shows(now) { const t = spaced(text); five.set(half(text), { now, text: text ? t : '…' }); draws(); }
@@ -157,7 +164,7 @@ export function createWire(ctx) {
         mark: writing || !r ? begin(toTry()) : what === 'round' ? on ? r.where({ disc: r.net.discs[0].path }) : begin(r) : on ? r.next() : begin(signs().includes(YARD[line].sign) ? toTry() : r) });
     },
     talk: {
-      lena() { if (mem.sent) { exam('lena', JUN21_1A, { ...L.LENA_SHEET, award: 'june21-1a', seat: 'loop', skills: ['dfa-pattern', 'exam-regular-answer'], view: beside }); return; } if (!asked()) { if (near(WHO.lena, P.lena.wire, 2)) asks(); else tell('lena', SAY.call[1]); return; } tell('lena', SAY.again); },
+      lena() { if (mem.sent) { exam('lena', JUN21_1A, { ...L.LENA_SHEET, shows: (([side, along]) => { const x = h.x - WHO.lena.x, z = h.z - WHO.lena.z, v = z > Math.abs(x) ? along : x < 0 ? side : null; return v && L.LENA_SHEET.give.map(() => v); })(PAPER), award: 'june21-1a', seat: 'loop', skills: ['dfa-pattern', 'exam-regular-answer'], view: beside }); return; } if (!asked()) { if (near(WHO.lena, P.lena.wire, 2)) asks(); else tell('lena', SAY.call[1]); return; } tell('lena', SAY.again); },
       granny() { tell('granny', mem.sent ? onPlatform() ? L.IDLE.lena : L.IDLE.toLena : !asked() ? L.IDLE.toWire : writing || near(h, P.telegraph, 5) || all() || mem.known ? L.IDLE.write : L.IDLE.yard); }
     },
     people: () => ({ granny: writing || sending || !mem.sent && near(h, P.telegraph, 4) ? P.granny.wire : all() && !mem.sent && line === null ? last && !near(h, P.granny.wire, 11) ? last : P.granny.wire : line !== null ? ends[line] : 'beside', lena: stays ?? (mem.sent && !sending ? ROUND : called ? P.lena.wire : P.lena.signal) }),

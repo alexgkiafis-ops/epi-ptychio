@@ -549,7 +549,7 @@ export function createRoom(game) {
   points.sun = { x: -900, y: 80, z: 0 };
   const sights = [{ from: { x: 74, y: 3.4, z: -3.4 }, at: { x: 0, y: 7, z: 0 } }, { from: { x: 34, y: 9, z: 7 }, at: { x: -50, y: 22, z: 0 } }, { from: { x: -24, y: 22, z: 10 }, at: { x: -77, y: 27, z: 0 } }, { from: { x: 7.5, y: 2.4, z: 6.2 }, at: { x: -3.5, y: .4, z: SHAFTS.left } }];
   const floors = {
-    hoist: { x: 44, z: 20, y: 0, discs: [[41, 20], [47, 20]], pile: { x: 50, z: 17.6, y: 0, face: 0 }, post: { x: 38.2, z: 22.6, face: 0, tall: 2.6 }, poles: {}, frame: { yaw: Math.PI } },
+    hoist: { x: 44, z: 20, y: 0, discs: [[41, 20], [47, 20]], pile: { x: 50, z: 17.6, y: 0, face: 0 }, post: { x: 38.55, z: 23, face: 0, tall: 2.6, tilt: .55, left: true }, poles: {}, frame: { yaw: Math.PI } },
     cargo: { x: -61.25, z: -7, y: Y2, discs: [[-58, -7], [-64.5, -7]], pile: { x: -68.6, z: -7, y: Y2, face: 0 }, post: { x: -56.4, z: -9.1, face: 0, tall: 2.6 }, poles: {}, frame: { yaw: Math.PI } },
     door: { x: -63.75, z: 6, y: Y2, discs: [[-54, 6], [-60.5, 6], [-67, 6], [-73.5, 6]], pile: null, post: { x: -52.8, z: 8, face: Math.PI, tall: 2.6 }, poles: {}, frame: { yaw: 0 } }
   };

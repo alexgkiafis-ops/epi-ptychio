@@ -5,7 +5,7 @@ import { herd, sieve } from '../../../engine/sieve.js';
 import { LEVEL, SLIDE, WATER, here, sections } from '../land/far/mill.js';
 import { trough } from './ride.js';
 
-const WAKES = 3, DROPS = 40, LIFE = .6;   /* he and two friends, and what each of them throws up */
+const WAKES = 3, DROPS = 30, LIFE = .6;   /* he and two friends, and what each of them throws up */
 
 /** rushing() → [{ x, y, z, yaw, speed }…]: who comes down the first slide now */
 export function spray({ scene, ride, rushing = () => [] }) {
@@ -19,7 +19,9 @@ export function spray({ scene, ride, rushing = () => [] }) {
     passes.push({ from, draw });
   }
   let at, age = 2, hit, time = 0;
-  function drop(x, y, z, w, h, dx = 0, dz = 0) {
+  function drop(x, y, z, w, h, dx = 0, dz = 0, eye = null) {
+    /* The lens passes through the pool. Leave a metre of air even at the tip of a flying drop. */
+    if (eye && (x - eye.x) ** 2 + (y - eye.y) ** 2 + (z - eye.z) ** 2 < 1.35 ** 2) { vertices.array.fill(0, at, at + 9); at += 9; return; }
     for (const n of [x - w, y, z - w, x + w, y, z + w, x + dx, y + h, z + dz]) vertices.array[at++] = n;
   }
   patch([-13, 0, -13, 15, 24, 13], 75, () => {
@@ -40,18 +42,23 @@ export function spray({ scene, ride, rushing = () => [] }) {
       }
     });
   }
-  patch([-40, .9, -38, 28, 4, 38], 22, () => {
+  patch([-40, .9, -38, 28, 4, 38], 22, eye => {
     for (let i = 0; i < 22; i++) {
       const a = i * 2.4, k = (time + i * .12) % 1;
-      drop(11.6 + Math.sin(a) * k * 1.6, WATER + .12, 10 + Math.cos(a) * k * 1.5, .127, (.75 - k * .5) * Math.sin(k * 3.14), -k, .07);
+      drop(11.6 + Math.sin(a) * k * 1.6, WATER + .12, 10 + Math.cos(a) * k * 1.5, .038, (.19 - k * .1) * Math.sin(k * 3.14), -k * .15, .035, eye);
     }
   });
-  /* The crown: in the pool, or up in the channel and the cistern. */
-  patch([-40, .9, -38, 96, LEVEL + 5, 38], 30, () => {
-    for (let i = 0; i < 30; i++) {
-      if (age >= 1) { vertices.array.fill(0, at, at + 9); at += 9; continue; }
-      const a = i * 2.4, k = age * (2 + Math.sin(17 * i)), x = Math.sin(a), z = Math.cos(a), n = hit.size;
-      drop(hit.x + x * k * n, hit.y, hit.z + z * k * n, .18 * (1 - age), (6 + i % 6) * age * (1 - age) * n * n, x * .58 * n, z * .58 * n);
+  /* The crown borrows ten drops from each wake. Height is where a drop flies, only its short tail follows the arc. */
+  const count = 60, drops = Array.from({ length: count }, (_, i) => {
+    const a = i * 2.4, speed = 2 + Math.sin(17 * i);
+    return { x: Math.sin(a) * speed, z: Math.cos(a) * speed, up: 6 + i % 6, w: .025 + i % 4 * .008 };
+  });
+  patch([-40, .9, -38, 96, LEVEL + 5, 38], count, eye => {
+    if (age >= 1) return vertices.array.fill(0, at, at + count * 9);
+    const n = hit.size, k = age * n;
+    for (const { x, z, up, w } of drops) {
+      const v = up * (1 - 2 * age) * n;
+      drop(hit.x + x * k, hit.y + up * k * (1 - age) * n, hit.z + z * k, w * n, (.06 + Math.abs(v) * .014) * n, x * .02 * n, z * .02 * n, eye);
     }
   });
   /* Two wings of water beside whoever sits in it and rushes down, the higher the faster he is. They are thrown forward with him and fall back, so they stand beside him in the air and close behind him. */
@@ -75,9 +82,12 @@ export function spray({ scene, ride, rushing = () => [] }) {
      under the slide long before the middle of the aqueduct is near. */
   const made = herd(groups, Uint16Array.from({ length: pos.length / 3 }, (_, i) => i));
   made.away = new Float32Array(groups.length).fill(60);
+  const visible = sieve(mesh, { made });
   return { splash(p) { age = 0; const high = p.y > LEVEL - 1; hit = { x: p.x, y: (high ? p.y : WATER) + .13, z: p.z, size: high ? .6 : 1 }; }, update(t) {
     age += (t - time) / (hit?.size ?? 1); time = t;
-    for (const p of passes) { at = p.from * 3; p.draw(); }
+  }, look(eye) {
+    for (const p of passes) { at = p.from * 3; p.draw(eye); }
     vertices.needsUpdate = true;
-  }, look: sieve(mesh, { made }) };
+    return visible(eye);
+  } };
 }
