@@ -47,7 +47,7 @@ export function createWire(ctx) {
      still on his way to the >: she has to be there before he is. */
   const post = (r, w, aside = 0) => {
     const { x, z } = r.where({ end: true }), p = { x: x + 1 - aside * .2, y: 1, z: z + 1.7 + aside, yaw: 0, run: true, watch: d => near(h, p, 11 + d), get way() {
-      const { x0, z0, z1 } = r.box, open = (x, z) => free(room.world, x, z, w.r, 1, w.tall), up = z0 - (r === five ? 3 : 3.6), low = z1 + .6, past = [2.2, 3, 3.6, 4.2, 4.8].map(d => x + d).find(x => [up, (up + z) / 2, z - .7, z, z + .7, p.z].every(z => open(x, z)));   /* round the buffer, and whatever stands beside it */
+      const { x0, z0, z1 } = r.box, open = (x, z) => free(room.world, x, z, w.r, 1, w.tall), up = z0 - (r === five ? 3 : 3.6), low = [1.5, 1, .6].map(d => z1 + d).find(z => open(x0 - .9, z) && open(p.x, z)) ?? z1 + .6, past = [2.2, 3, 3.6, 4.2, 4.8].map(d => x + d).find(x => [up, (up + z) / 2, z - .7, z, z + .7, p.z].every(z => open(x, z)));   /* round the buffer, and whatever stands beside it */
       const far = way => [...way, [p.x, p.z]].reduce(([l, ax, az], [x, z]) => [l + Math.hypot(x - ax, z - az), x, z], [0, w.x, w.z])[0];
       const ways = w.z < z - .6 ? [[[x0 - .9, Math.min(w.z, z)], [x0 - .9, low], [p.x, low]], ...past ? [[[Math.min(Math.max(w.x, x0), past), up], [past, up], [past, p.z]]] : []] : [w.x < p.x - 1.5 ? [[Math.max(w.x, x0), low], [p.x, low]] : []];
       return (ways.filter(w => w.every(q => open(...q))).sort((a, b) => far(a) - far(b))[0] ?? ways.at(-1)).map(([x, z]) => ({ x, z }));
