@@ -301,20 +301,21 @@ export function createLook(extra = {}, signs = {}) {
     no graphics card). Wind goes over it in gusts, a few steps a second: a light crest where the ears bow, a darker wake behind it, in patches that come from the west. Where the tufts
     stand (createWheat) it is open, and goes in the squares of its own picture at the rim: how early each of them goes is written beside its colour. Seen from below too, by a lens that
     stands in the wheat. Its uniforms are the tufts' own.
-    → { field, beyond }: beyond is the same for the fields behind the ditch, where nobody ever walks: it never opens, and under it there is no ground. */
+    → { field, beyond }: beyond is the same for the fields behind the ditch, where nobody ever walks: it never opens, and under it there is no ground. It is painted with the far country and has its kind of depth (placedFar() in
+    land/country.js), so that trees, houses and hills which stand before a field are before it. */
 function crop(picture) {
   const w = picture.width, h = picture.height, from = picture.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, d = new Uint8Array(w * h * 4), BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   /* a canvas begins at the top, a list of numbers at the bottom */
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = (j * w + i) * 4, b = ((h - 1 - j) * w + i) * 4; d[b] = from[a]; d[b + 1] = from[a + 1]; d[b + 2] = from[a + 2]; d[b + 3] = 128 + Math.round(127 * (BAYER[(j & 3) * 4 + (i & 3)] + .5) / 16); }
   const map = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.UnsignedByteType); map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestMipmapLinearFilter; map.generateMipmaps = true; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.needsUpdate = true;
-  const sheet = (name, opens) => new THREE.ShaderMaterial({
+  const sheet = (name, opens, far = false) => new THREE.ShaderMaterial({
     name, side: opens ? THREE.DoubleSide : THREE.FrontSide, uniforms: { map: { value: map }, uHole: { value: new THREE.Vector3(0, 0, 1e3) }, uGust: { value: new THREE.Vector2() } },
     vertexShader: `uniform vec3 uHole; uniform vec2 uGust; attribute vec3 color; varying vec2 vUv, vHole, vGust; varying vec3 vTint;
-      void main() { vUv = uv; vTint = color; ${opens ? 'vHole = (position.xz - uHole.xy) * uHole.z;' : ''} vGust = vec2(dot(position.xz, vec2(${WIND.a[0]}, ${WIND.a[1]})), dot(position.xz, vec2(${WIND.b[0]}, ${WIND.b[1]}))) - uGust; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+      void main() { vUv = uv; vTint = color; ${opens ? 'vHole = (position.xz - uHole.xy) * uHole.z;' : ''} vGust = vec2(dot(position.xz, vec2(${WIND.a[0]}, ${WIND.a[1]})), dot(position.xz, vec2(${WIND.b[0]}, ${WIND.b[1]}))) - uGust; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); ${far ? 'gl_Position.z = gl_Position.w - .8;' : ''} }`,
     fragmentShader: `uniform sampler2D map; varying vec2 vUv, vHole, vGust; varying vec3 vTint;
       void main() { vec4 c = texture2D(map, vUv); ${opens ? 'if (dot(vHole, vHole) < c.a * .96 + .04) discard;' : ''} vec2 g = fract(vGust); gl_FragColor = vec4(c.rgb * vTint * (1. + (.09 * step(g.x, .16) - .05 * step(.86, g.x)) * step(g.y, .6)), 1.); }`
   });
-  return { field: sheet('plain field', true), beyond: sheet('plain beyond', false) };
+  return { field: sheet('plain field', true), beyond: sheet('plain beyond', false, true) };
 }
 
 /* ---------- Wheat that moves ---------- */

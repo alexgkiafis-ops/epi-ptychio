@@ -77,6 +77,8 @@
 | 65 | «also προχειρη has too big of a description making the box height bigger than the others» | έκλεισε στο `joined` (26/12, 05:05): «πιο γρήγορη» |
 | 66 | «for now, lets remove the εικονα settings and only keep κανονική being fixed one» | έκλεισε στο `joined` (26/12, 05:09): η γραμμή «Εικόνα» έφυγε από τις ρυθμίσεις, όλοι έχουν την «Κανονική», ό,τι κι αν είχαν διαλέξει |
 | 67 | «there are moments that the game actually lags more than usual … when you load into the adventure world first time … drops the fps to around 20 for few seconds … had also noticed it happening once when crossing the bridge» | ανοιχτό: χτίζονται οι διπλανές περιοχές όσο παίζεις |
+| 68 | «from that view I See a yellow thingy that is infront of trees and everything, some kind of layer» | έκλεισε στο `joined` (26/12, 06:33): τα στάρια πίσω από το χαντάκι ζωγραφίζονταν μετά τη μακρινή χώρα και περνούσαν μπροστά από δέντρα και σπίτια. Τώρα ζωγραφίζονται μαζί της, και ό,τι στέκεται μπροστά τους τα κρύβει |
+| 69 | «at the arrows where we learn regular expressions … as I enter the camera turns around so the forward I Was pressing now takes the character back leaving … annoying to walk past» | έκλεισε στο `joined` (26/12, 06:33): η εικόνα από ψηλά έρχεται μόνο όταν σταματήσεις πάνω σε ένα σχέδιο, όχι όταν περνάς τρέχοντας. Ισχύει σε όλα τα σχέδια του Κάμπου |
 
 ## 25/12/2026, τι βρήκαν τρεις δοκιμαστές στην έκδοση που παίζουν οι φίλοι
 

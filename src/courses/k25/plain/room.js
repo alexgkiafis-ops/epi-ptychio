@@ -619,8 +619,10 @@ export async function createRoom(game) {
   const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL }); wheat.shade(shade.mesh.material.map, X0, Z0);
   await rest();
   const still = b.build();
-  /* The fields behind the ditch are for whoever stands in the plain. Beside another place that place's own country has them: from the hill of the village the flat sheet went right through the valley, before the wheel (the user, 26/12/2026: «some weird yellow thing infront of the wheel from afar»). */
-  { const outer = still.children.filter(o => o.material === mat.beyond), told = scene.userData.aside; scene.userData.aside = (yes, metres) => { told?.(yes, metres); for (const o of outer) o.visible = !yes; }; }   /* by `visible`: the layers are the sieve's, which gave them back for one frame whenever the lens had turned far enough, and the sheet flickered (the user) */
+  /* The fields behind the ditch belong to the far country: they go behind the town and under the hills. Painted after it, as part of the room, they were a yellow line through the trees, the stack and the houses of the town («some kind of
+     layer … infront of trees and everything», the user, 26/12/2026), and from the hill of the village a sheet through the valley. In that group they are also gone when this place is drawn beside another.
+     Right after the way of the sun over the water: that one is painted on whatever is there already, and would lie on the wheat. */
+  { const country = scene.getObjectByName('country'), { renderOrder } = country.children.find(o => o.name === 'far path'); for (const o of still.children.filter(o => o.material === mat.beyond)) { o.renderOrder = renderOrder + .5; country.add(o); } }
   scene.add(still, b.take(shade.mesh)); cover(scene, still); b.take(wheat.mesh, { reach: 60, slack: .3 }); wheat.tufts.opens(shade.mesh.material, { inner: .75, squares: false });   /* no shadow hangs in the air where the sheet is open: the ears there are in the shade themselves (light) */
   /* An eye of its own: that of the far country looks in the metres of the country. */
   await rest();

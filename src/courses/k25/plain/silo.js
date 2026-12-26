@@ -179,7 +179,7 @@ export function createSilo(ctx) {
       granny() { const I = L.IDLE; tell('granny', mem.letter ? I.pebbles : fooled() > 1 ? I.letter : asked() ? I.three : mem.tasos ? I.silo : near(h, P.tasos.ramp, 16) ? I.tasos : I.toStop); }
     },
     people: () => stays() ? { granny: granny(), tasos: tasos() } : { granny: pebbles() ? watches : 'beside', tasos: P.tasos.ramp },
-    view: () => open() && !greets && (on(C) || telling) ? C : pebbles() && near(h, P.pebbles, 2) ? BOX : null,
+    view: () => open() && !greets && (on(C) || telling) ? C : pebbles() && near(h, P.pebbles, 2) ? BOX : null, needs: () => telling,
     spots: [
       { id: 'grow', get x() { return place().x; }, get z() { return place().z; }, w: 2.4, d: 2.4, reach: .5, verb: 'Βάλε κύκλο', title: () => `«${Math.min(4, C.upto + 1)}»`, when: () => mine && more(), do: grows },
       { id: 'pebble', x: box.x, z: box.z, w: 1.4, d: .6, reach: 1.9, verb: () => five.way === 'put' ? 'Βάλε' : 'Βγάλε', title: 'Πετραδάκι', when: () => mine && pebbles() && five.goes && five.done < five.there, do: pebble },
