@@ -16,7 +16,7 @@ const bar = (x0, x1, y0, y1, z0, z1) => block(x0, x1, y0, y1, z0, z1, { size: 0,
 /** One leaf of the gate, w wide, from its hinge along +x (side 1) or −x: five rails, two uprights, a brace. */
 function leaf(w, side) {
   const x = (a, b) => side > 0 ? [a, b] : [-b, -a], q = [[.1, .3], [w - .1, 1.44], [w - .1, 1.57], [.1, .43]].map(([a, y]) => [side * a, y, .05, 0, 0]);
-  return [...[.28, .58, .88, 1.18, 1.48].map(y => P(bar(...x(0, w), y, y + .11, -.04, .04), WOOD)), ...[[0, .1], [w - .1, w]].map(([a, b]) => P(bar(...x(a, b), .2, 1.66, -.055, .055), DARK)),
+  return [...[.28, .58, .88, 1.18, 1.48].map(y => P(bar(...x(.1, w - .1), y, y + .11, -.04, .04), WOOD)), ...[[0, .1], [w - .1, w]].map(([a, b]) => P(bar(...x(a, b), .2, 1.66, -.055, .055), DARK)),
     P(shape(tri => { const f = (a, b, c) => { tri(a, b, c); tri(b, a, c); }; f(q[0], q[1], q[2]); f(q[0], q[2], q[3]); }, { flat: true }), DARK)];
 }
 /** A rick as one builds it: sheaves that stand round a pole, each a little out of the row, a cap of thatch, straw that fell off round the foot. */
@@ -52,7 +52,7 @@ export function gateway(open) {
   }, { flat: true }), sign), tint));
   paint('#fff5cc', [[-.54, 0], [-.24, -.18], [.06, -.15], [.33, 0]]);
   paint('#63c6c3', [[-.54, 0], [.33, 0], [.05, .18], [-.25, .2]]);
-  paint('#fff5cc', [[.26, 0], [.49, -.17], [.49, .17]]);
+  paint('#fff5cc', [[.33, 0], [.49, -.17], [.49, .17]]);
   out.push(P(placed(bar(-.34, -.26, .015, .095, .08, .09), sign), IRON));
   /* Open, each leaf stands along its fence, turned into the field a little more than a quarter: there it is in nobody's way, and one sees that somebody has opened it. */
   for (const s of [1, -1]) { const m = pose(s > 0 ? x0 + .105 : x1 - .105, 0, z0, open ? s * 1.78 : 0); for (const p of leaf(w, s)) out.push({ ...p, s: placed(p.s, m) }); }

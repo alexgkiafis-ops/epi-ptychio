@@ -164,7 +164,7 @@ export async function createRoom(game) {
   const EARTHED = lids([rect(SQUARE.x0, SQUARE.x1 + .4, SQUARE.z0, SQUARE.z1), ROAD, rect(2, 12.6, -46, -33), GREEN, rect(2.7, HILL.x0, 20, BEACH.z0), rect(LANE.x0, LANE.x1, LANE.z0, LANE.z1), rect(43.54, HILL.x0, -19, -6), rect(44.04, HILL.x0, 6, 19), rect(58, HILL.x0, -6, 6), rect(56, HILL.x0, NORTH, -18), rect(56, HILL.x0, 18, 50),
     ...HOUSES.map(([x0, x1, z0, z1]) => rect(x0, x1, z0, z1))]), MACHINES = lids([ROUNDS.turnstile, ROUNDS.tolls, ROUNDS.alarm]);
   ground(rect(WEST, 2, NORTH, BEACH.z0), PAVE, 'flag', { net: { hid: MACHINES, step: 4 }, sides: (x, z, a, c) => x === WEST && a === WEST || z === NORTH && c === NORTH });
-  for (const e of [[WEST - .03, WEST + .03, NORTH, -PIER.z], [WEST - .03, WEST + .03, PIER.z, BEACH.z0], [WEST, BRIDGE.x0 - .5, NORTH - .03, NORTH + .03]]) b.add(block(e[0], e[1], PAVE - .1, PAVE + .012, e[2], e[3], { size: 0 }), mat.plain, { tint: C.ink, lit: false });
+  for (const e of [[WEST - .03, WEST + .03, NORTH + .03, -PIER.z], [WEST - .03, WEST + .03, PIER.z, BEACH.z0], [WEST - .03, BRIDGE.x0 - .5, NORTH - .03, NORTH + .03]]) b.add(block(e[0], e[1], PAVE - .1, PAVE + .012, e[2], e[3], { size: 0 }), mat.plain, { tint: C.ink, lit: false });
   await rest();
   ground(rect(2, HILL.x0, NORTH, BEACH.z0), EARTH, 'sand', { tint: '#dcc4a8', net: { hid: EARTHED, step: 4 } }); ground(rect(BEACH.x1, HILL.x0, BEACH.z0, 50), EARTH, 'sand', { tint: GRASS, net: { hid: EARTHED } });
   /* grass under the olives of the grove and in the gardens: from the hill the town is white between two greens */
@@ -319,13 +319,13 @@ export async function createRoom(game) {
   put(T.booth('S'), KIOSK.x, G, KIOSK.z); casts.push({ box: [KIOSK.x - 1.1, KIOSK.x + 1.1, KIOSK.z - 1.1, KIOSK.z + 1.1], h: 1.1, most: .3 });
   const rotor = thing(T.rotor(), BAR.x, G + .98, -.78, -Math.PI / 2), gateDoor = thing(T.gate(), GATE.x, G, GATE.z0), coin = thing(T.coin(), SLOT.x + .2, G + 1.3, SLOT.z);
   coin.visible = false; upTo(70, BAR.x, 0, rotor, gateDoor);
-  const lights = { red: bright(block(-.09, .09, 0, .14, -.09, .09, { size: 0 }), '#ff4a3a', BAR.x, G + .98, -.94), green: bright(block(-.09, .09, 0, .14, -.09, .09, { size: 0 }), '#6dff8a', BAR.x, G + .98, -.94) };
+  const lights = { red: bright(block(-.09, .09, 0, .14, -.09, .09, { size: 0, skip: 'y' }), '#ff4a3a', BAR.x, G + .98, -.94), green: bright(block(-.09, .09, 0, .14, -.09, .09, { size: 0, skip: 'y' }), '#6dff8a', BAR.x, G + .98, -.94) };
   const lightHalo = { red: halo(BAR.x, G + 1.08, -.94, .9, '#ff5a40'), green: halo(BAR.x, G + 1.08, -.94, .9, '#6dff8a') };
   const barSolid = box(BAR.x - .1, BAR.x + .1, -.6, .5, G, G + 1.2, { barrier: 'bar', cam: false }), gateSolid = box(GATE.x - .08, GATE.x + .08, GATE.z0, GATE.z1, G, G + 1.2, { barrier: 'gate', cam: false }), gateOpen = turned(GATE.x + .37, GATE.z0 - .33, 1, .08, .73, G, G + 1.05, hide);   /* open it stands beside the fence, out of the way */
   solids.push(box(BAR.x - .2, BAR.x + .2, -1, -.56, G, G + 1, hide), box(SLOT.x - .16, SLOT.x + .16, SLOT.z - .2, SLOT.z + .2, G, G + 1.3, hide), box(BAR.x - .06, BAR.x + .06, -2.5, -1.45, G, G + 1, hide), box(BAR.x - .06, BAR.x + .06, .5, GATE.z0, G, G + 1, hide),
     box(KIOSK.x - 1.1, KIOSK.x + 1.1, KIOSK.z - 1.1, KIOSK.z + 1.1, G, G + 3.8), box(KIOSK.x - .7, KIOSK.x + .7, KIOSK.z + 1.1, KIOSK.z + 1.4, G + .95, G + 1.1, hide), ...[-2.42, 2.42].map(z => circle(BAR.x + .25, z, .12, G, G + 3.7, hide)), barSolid, gateSolid);
   /* blown against the booth and the fence, where nobody stands: feet would sink into a heap that lies in the way */
-  const sandHeap = thing([[-8.35, -5.35, .95], [-11.4, -2.1, .7]].map(([x, z, r]) => ({ s: loft([[0, r, r * .8, x, z], [.1, r * .7, r * .55, x, z], [.16, r * .3, r * .22, x + .1, z]], 7), m: 'sand', tint: '#ffffff', line: false })), 0, G, 0);
+  const sandHeap = thing([[-8.35, -5.35, .95], [-11.4, -2.1, .7]].map(([x, z, r]) => ({ s: loft([[-.012, r, r * .8, x, z], [.1, r * .7, r * .55, x, z], [.16, r * .3, r * .22, x + .1, z]], 7), m: 'sand', tint: '#ffffff', line: false })), 0, G, 0);
 
   /* ---------- The pier and the lighthouse ---------- */
   for (const [x, s] of [[-16, 1], [-22, -1], [-28, 1], [-34, -1], [-40, 1], [-46, -1]]) { put(T.bollard(), x, G, s * 2.2); solids.push(circle(x, s * 2.2, .17, G, G + .5, hide)); }

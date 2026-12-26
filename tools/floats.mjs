@@ -107,7 +107,7 @@ export async function room(id) {
   if (id === 'coast') { r.bridge(1); r.gate(true); r.tollBar(true); r.turnstile({ solid: false }); }
   return r;
 }
-export function collect(scene, far) {
+export function collect(scene, far, faceData) {
   const faces = [], country = scene.getObjectByName('country');
   scene.updateMatrixWorld(true);
   scene.traverse(o => {
@@ -127,7 +127,7 @@ export function collect(scene, far) {
       if (/coast\/life\.js|plain\/farm\.js/.test(name)) continue;
       const paint = source?.tint ?? (colour ? new T.Color().fromBufferAttribute(colour, index ? index[i] : i) : o.material.color);
       const tint = paint?.isColor ? '#' + paint.getHexString() : typeof paint === 'string' ? paint : 'unpainted';
-      faces.push({ v, name, label, tint, of: o.userData.chunk?.of || (saved?.tags ?? g.userData.of)?.[i / step] || 0 });
+      faces.push({ v, name, label, tint, ...faceData?.(o, index, i), of: o.userData.chunk?.of || (saved?.tags ?? g.userData.of)?.[i / step] || 0 });
     }
   });
   return faces;

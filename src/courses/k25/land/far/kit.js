@@ -70,13 +70,14 @@ function pieces(poly) {
   for (let n = 0; q.length > 3 && n < 200; n++) { const i = q.findIndex((b, i) => { const a = q[(i + q.length - 1) % q.length], c = q[(i + 1) % q.length]; return turn(a, b, c) > 0 && !q.some(o => o !== a && o !== b && o !== c && turn(a, b, o) >= 0 && turn(b, c, o) >= 0 && turn(c, a, o) >= 0); }); if (i < 0) break; out.push([q[(i + q.length - 1) % q.length], q[i], q[(i + 1) % q.length]]); q.splice(i, 1); }
   return [...out, q];
 }
-export function drape(p, poly, tint, { grain = 14, lift, glow } = {}) {
+export function drape(p, poly, tint, { grain = 14, lift, layer = 0, glow } = {}) {
+  /* Roads cross fields, and a farmyard can lie on both. Space the layers by the depth precision at the far end of the walk. */
   for (const piece of pieces(poly)) under(bounds(piece), (a, b, c) => {
     let q = piece; const t = [[a[0], a[2]], [b[0], b[2]], [c[0], c[2]]]; if (area(t) < 0) t.reverse();
     for (let i = 0; i < 3 && q.length > 2; i++) q = half(q, t[i], t[(i + 1) % 3]);
     if (q.length < 3 || Math.abs(area(q)) < .4) return;
     const e = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], f = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]];
-    const v = q.map(([x, z]) => [x, a[1] - (n[0] * (x - a[0]) + n[2] * (z - a[2])) / n[1] + (lift ?? lifted(x, z)), z]);
+    const v = q.map(([x, z]) => [x, a[1] - (n[0] * (x - a[0]) + n[2] * (z - a[2])) / n[1] + (lift ?? lifted(x, z) + layer * (.035 + (x * x + z * z) * .0000009)), z]);
     for (let i = 1; i + 1 < v.length; i++) p.tri(v[0], v[i + 1], v[i], tint, { grain, glow });
   });
 }
@@ -84,7 +85,7 @@ export function drape(p, poly, tint, { grain = 14, lift, glow } = {}) {
 const spans = (a, b, poly) => { const t = [0, 1]; for (let i = 0; i < poly.length; i++) { const c = poly[i], d = poly[(i + 1) % poly.length], ex = b[0] - a[0], ez = b[1] - a[1], fx = d[0] - c[0], fz = d[1] - c[1], k = ex * fz - ez * fx; if (Math.abs(k) < 1e-9) continue; const s = ((c[0] - a[0]) * fz - (c[1] - a[1]) * fx) / k, u = ((c[0] - a[0]) * ez - (c[1] - a[1]) * ex) / k; if (s > 0 && s < 1 && u >= 0 && u <= 1) t.push(s); } t.sort((x, y) => x - y); return t.slice(1).map((v, i) => [t[i], v]).filter(([u, v]) => v - u > 1e-6 && inPoly(lerp(a[0], b[0], (u + v) / 2), lerp(a[1], b[1], (u + v) / 2), poly)); };
 /** Left and right edge of a band along a way. */
 const edges = (pts, wide) => pts.map((q, i) => { const a = pts[i - 1] ?? q, b = pts[i + 1] ?? q, l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, w = (typeof wide === 'function' ? wide(i / (pts.length - 1)) : wide) / 2; return [[q[0] + (b[1] - a[1]) / l * w, q[1] - (b[0] - a[0]) / l * w], [q[0] - (b[1] - a[1]) / l * w, q[1] + (b[0] - a[0]) / l * w]]; });
-export function road(p, pts, { wide = 5, tint = K.road, step = 30, curved = true, ...o } = {}) { const e = edges(along(curved && pts.length > 2 ? smooth(pts) : pts, step), wide); for (let i = 0; i + 1 < e.length; i++) drape(p, [e[i][0], e[i + 1][0], e[i + 1][1], e[i][1]], tint, { grain: 9, ...o }); }
+export function road(p, pts, { wide = 5, tint = K.road, step = 30, curved = true, ...o } = {}) { const e = edges(along(curved && pts.length > 2 ? smooth(pts) : pts, step), wide); for (let i = 0; i + 1 < e.length; i++) drape(p, [e[i][0], e[i + 1][0], e[i + 1][1], e[i][1]], tint, { grain: 9, layer: 1, ...o }); }
 export const stream = (p, pts, o = {}) => road(p, pts, { wide: t => 4 + 9 * (1 - t), tint: K.stream, grain: 0, ...o });
 export const strand = (p, pts, o = {}) => road(p, pts, { wide: 7, tint: K.strand, ...o });
 export function terraces(p, poly, { every = 5, h = 1.5, tint = K.wall, from = 0 } = {}) {
@@ -134,7 +135,7 @@ export function rows(p, poly, { dir = 0, gap = 5, h = 1.5, wide = 1.8, every = 0
 }
 export function fields(p, [a, b, c, d], { cols = 4, rows: n = 3, tints = K.fields, hedge: green = K.hedge, seed = 1, grain = 7, h = 1.9 } = {}) {
   const r = dice(seed), at = (s, t) => [0, 1].map(k => lerp(lerp(a[k], b[k], s), lerp(d[k], c[k], s), t)), S = Array.from({ length: n + 1 }, () => Array.from({ length: cols + 1 }, (_, i) => clamp((i + (i && i < cols ? (r() - .5) * .5 : 0)) / cols))), T = Array.from({ length: n + 1 }, (_, j) => clamp((j + (j && j < n ? (r() - .5) * .4 : 0)) / n)), q = (i, j) => at(S[j][i], T[j]);
-  let last = -1; for (let j = 0; j < n; j++) for (let i = 0; i < cols; i++) { let k = Math.floor(r() * tints.length); if (k === last) k = (k + 1) % tints.length; last = k; drape(p, [q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)], tints[k], { grain }); }
+  let last = -1; for (let j = 0; j < n; j++) for (let i = 0; i < cols; i++) { let k = Math.floor(r() * tints.length); if (k === last) k = (k + 1) % tints.length; last = k; drape(p, [q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)], tints[k], { grain, layer: -1 }); }
   if (green) for (let j = 0; j <= n; j++) for (let i = 0; i <= cols; i++) { if (i < cols && r() < .85) hedge(p, [q(i, j), q(i + 1, j)], { h, tint: green, seed: i + j * 9 }); if (j < n && r() < .7) hedge(p, [q(i, j), q(i, j + 1)], { h, tint: green, seed: i * 5 + j }); }
 }
 
@@ -153,7 +154,7 @@ export function house(p, x, z, { w = 9, d = 7, h = 6.4, face = 0, roof = 'gable'
 export const chapel = (p, x, z, { face = 0, size = 1.5 } = {}) => p.add(SHAPES.chapel(), x, ground(x, z), z, (face + 90) * R, size);
 export function farm(p, x, z, { face = 0, seed = 1, walls = K.lime, trees = true, smoke = true, pane: wide = 1.6 } = {}) {
   const { f, r } = way(face), q = (a, b) => [x + r[0] * a + f[0] * b, z + r[1] * a + f[1] * b], [bx, bz] = q(12, -2);
-  drape(p, rect(...q(5, 3), 30, 20, face), K.path, { grain: 6 });
+  drape(p, rect(...q(5, 3), 30, 20, face), K.path, { grain: 6, layer: 2 });
   house(p, x, z, { w: 11, d: 7.4, h: 6.4, face, walls, seed, lit: 2, pane: wide }); house(p, bx, bz, { w: 7, d: 12, h: 4.4, face, walls: K.stone, top: K.tile[1], seed, blind: true });
   const [cx, cz] = q(3, 0); p.add([{ s: box(-.7, .7, 6, 10, -.7, .7), tint: K.stone }], cx, ground(x, z), cz, face * R); if (smoke) p.smoke(cx, ground(x, z) + 10.4, cz);
   if (trees) wood(p, [q(-10, -14), q(20, -15), q(19, -8), q(4, -7), q(-9, -5)], { h: 8, step: 7, seed });

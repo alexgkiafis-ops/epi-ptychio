@@ -22,7 +22,7 @@ export function createGreen(at) {
   function plane() {
     const G = ['#86ad5e', '#77a054', '#93b866', '#6c9650'];
     return [
-      S(wear(loft([[0, 1.02, .95], [.4, .74], [3.4, .56], [4.3, .7]], 6), at.trunk), '#ffffff'),
+      S(wear(loft([[-.02, 1.02, .95], [.4, .74], [3.4, .56], [4.3, .7]], 6), at.trunk), '#ffffff'),
       ...[[2.6, .5, 1.2], [-2.4, 1.4, -.4], [.3, -2.7, .6], [-.6, 2.2, 2.4]].map(([x, z, up]) => limb([[x * .1, 3.9, z * .1, .36], [x * .55, 5.3 + up * .2, z * .55, .26], [x, 6.3 + up * .4, z, .15]], 4)),
       lump(.2, 7.2, -.1, 3.6, 3.3, G[0], 6), lump(3.7, 5.9, .9, 3, 2.6, G[1], 5), lump(-3.6, 6.1, 1.6, 3, 2.5, G[2], 6), lump(.7, 5.8, -3.8, 3, 2.5, G[1], 5), lump(-.9, 6, 4, 3, 2.6, G[0], 6),
       lump(3.2, 5.5, -3, 2.5, 2.1, G[3], 5), lump(-3.6, 5.4, -2.6, 2.7, 2.2, G[2], 5)   /* and no flat sprays: beside so large a crown they hang in the air */
@@ -66,7 +66,7 @@ export function createGreen(at) {
   /** Bougainvillea that has climbed a wall that looks to +z: w wide, h high. A bare stem, and cushions of flowers that stand out from the wall, few below and
       more above: so it is round for whoever walks along the wall too. seed: no two alike. hang: it comes over the wall from behind, y 0 is the top, without a stem. */
   const cushion = (x, y, w, h, deep, flip, tint, back = true) => ({ back, ...X(shape(tri => {
-    const [u0, v0, u1, v1] = at.bloom, n = 2, q = (i, j) => { const s = i / n, t = j / n, k = Math.sin(Math.PI * s) * (.25 + .75 * Math.sin(Math.PI * t)); return [x + (s - .5) * w, y + (t - .5) * h, .03 + deep * k, u0 + (u1 - u0) * (flip ? 1 - s : s), v0 + (v1 - v0) * t]; };
+    const [u0, v0, u1, v1] = at.bloom, n = 2, q = (i, j) => { const s = i / n, t = j / n, k = Math.sin(Math.PI * s) * (.25 + .75 * Math.sin(Math.PI * t)); return [x + (s - .5) * w, y + (t - .5) * h, .03 + deep * (k + .13), u0 + (u1 - u0) * (flip ? 1 - s : s), v0 + (v1 - v0) * t]; };
     for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const [a, b, c, d] = [q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1)]; tri(a, b, c); tri(a, c, d); }
   }), tint) });
   const bloom = (w = 3, h = 2.6, seed = 1, hang = false) => {

@@ -99,7 +99,7 @@ export function createShore({ town, b, solids, mat, T, scene, measures }) {
   const coil = (x, z, size = 1) => fine.add(loft([[0, .34 * size], [.14, .36 * size], [.16, .16 * size]], 6), M.plain, { at: pose(x, G, z), tint: '#d9b98a' });
   coil(WEST + 1.1, 14.6); coil(WEST + 1.5, -29.2, .8);
   /* his rope: from the bollard over the edge of the quay, and down into the water */
-  fine.add(bar(WEST - .08, WEST + .5, G + .02, G + .07, 13.97, 14.03, 'y'), M.plain, { tint: '#b08a5a' }); fine.add(bar(WEST - .11, WEST - .05, 0, G + .07, 13.97, 14.03, 'y'), M.plain, { tint: '#b08a5a' });
+  fine.add(bar(WEST - .05, WEST + .5, G + .02, G + .07, 13.97, 14.03, 'y'), M.plain, { tint: '#b08a5a' }); fine.add(bar(WEST - .11, WEST - .05, 0, G + .07, 13.97, 14.03, 'y'), M.plain, { tint: '#b08a5a' });
   /** A net hung between two poles to dry: w wide along the way it is turned. */
   const rack = (x, z, turn, w = 3.4, to = b) => {
     for (const s of [-1, 1]) to.add(bar(-.05, .05, 0, 2.3, -.05, .05, 'y'), M.plain, { at: pose(x + Math.cos(turn) * s * w / 2, G, z - Math.sin(turn) * s * w / 2), tint: '#8a5a3a' });

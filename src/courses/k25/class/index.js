@@ -187,7 +187,7 @@ function copyOf(mesh) {
   if (from.attributes.uv) g.setAttribute('uv', from.attributes.uv);
   for (const name of ['position', 'normal']) g.setAttribute(name, new THREE.BufferAttribute(new Float32Array(n * 3), 3));
   const still = new THREE.Mesh(g, mesh.material);
-  still.matrixAutoUpdate = false;
+  still.matrixAutoUpdate = false; still.userData.moves = true; /* the pose is refreshed every few frames */
   return still;
 }
 /** The pose that a mesh with bones is in now, pressed into its copy. */
@@ -272,9 +272,9 @@ export function createPlace(game = {}) {
   /* room for what awards bring: a shelf along the east wall, and a cork board by the door */
   add(crate(W - SHELF.deep, W, SHELF.y - .04, SHELF.y, SHELF.z0, SHELF.z1, at.wood), { line: true });
   for (const z of [SHELF.z0 + .3, (SHELF.z0 + SHELF.z1) / 2, SHELF.z1 - .3]) add(crate(W - SHELF.deep + .04, W, SHELF.y - .26, SHELF.y - .04, z - .02, z + .02, at.dark), { tint: '#c8c0d8' });
-  add(crate(CORK.x0, CORK.x1, CORK.y0, CORK.y1, D - .04, D, { z: part(at.wood, 0, 0, 1, .2), all: at.wood }), { line: true });
+  add(crate(CORK.x0, CORK.x1, CORK.y0, CORK.y1, D - .035, D, { z: part(at.wood, 0, 0, 1, .2), all: at.wood }), { line: true });
   for (let x = CORK.x0 + .06; x < CORK.x1 - .1; x += .845) add(card([x + .845, CORK.y0 + .06, D - .042], [x, CORK.y0 + .06, D - .042], [x, CORK.y1 - .06, D - .042], [x + .845, CORK.y1 - .06, D - .042], at.cork), { tint: '#e8e0f0' });
-  add(card([CORK.x1 - 1, CORK.y1 - .26, D - .046], [CORK.x0 + 1, CORK.y1 - .26, D - .046], [CORK.x0 + 1, CORK.y1 - .02, D - .046], [CORK.x1 - 1, CORK.y1 - .02, D - .046], at.honours), { tint: '#e8e0f0' });
+  add(card([CORK.x1 - 1, CORK.y1 - .26, D - .049], [CORK.x0 + 1, CORK.y1 - .26, D - .049], [CORK.x0 + 1, CORK.y1 - .02, D - .049], [CORK.x1 - 1, CORK.y1 - .02, D - .049], at.honours), { tint: '#e8e0f0' });
 
   /* light that comes in: on the floor, and hanging in the dust */
   for (const p of PATCHES) {

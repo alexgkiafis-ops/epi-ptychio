@@ -67,7 +67,7 @@ function court(k) {
   /* The offices go on along the north side… */
   const n = site('S', STOA.z0);
   add(rect(40, X, 0, ROOF_EAST), wall, { at: n.at, tint: far(C.cream, .3) });
-  add(lump(40, X, 5.95, ROOF_EAST, 0, .12, 'xX'), wall, { at: n.at, tint: far(C.white, .3) });
+  add(lump(40.12, X, 5.95, ROOF_EAST, 0, .12, 'xX'), wall, { at: n.at, tint: far(C.white, .3) });
   add(rect(42.2, 45.5, 3.9, 5.2, .03, at.window3), pics, { at: n.at, tint: far('#ffffff', .3) });
   add(rect(46.2, 48, 0, 2.4, .02, at.door2), pics, { at: n.at, tint: far('#ffffff', .3) });
   /* …and at the end of the court stands a white house with a round window in its gable. Past it the ground runs on under pines. */

@@ -126,7 +126,7 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
   const tops = [];   /* [x0, x1, z0, z1, top] of everything that has a roof */
   const roofAt = (x, z) => Math.max(0, ...tops.filter(t => x > t[0] && x < t[1] && z > t[2] && z < t[3]).map(t => t[4]));
   /** A crate of fish, .8 × .5 × .56, as it is stamped at the pier. */
-  const crateOf = () => crate(-.4, .4, 0, .5, -.28, .28, { all: at.crate, y: null });
+  const crateOf = (depth = .28) => crate(-.4, .4, 0, .5, -depth, depth, { all: at.crate, y: null });
 
   /* ---------- What a wall can have ---------- */
   function shutters(k, w, u, y0, y1, half, trim, shut, low) {
@@ -209,7 +209,7 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
   const chimney = (x, z, y) => { fine.add(bar(x - .28, x + .28, y, y + .95, z - .28, z + .28, 'yY'), M.plain, { tint: WASH.white }); fine.add(bar(x - .36, x + .36, y + .95, y + 1.1, z - .36, z + .36, 'y'), M.plain, { tint: '#d98a5c' }); };
 
   /* A chair is a seat of straw, a back and two sides. */
-  const chair = tint => [{ s: bar(-.21, .21, .42, .47, -.21, .21, 'y'), m: 'plain', tint: '#e2bd84', line: false }, { s: bar(-.21, .21, .62, .95, .17, .21, 'xXyY'), m: 'plain', tint, line: false },
+  const chair = tint => [{ s: bar(-.22, .22, .42, .47, -.22, .22, 'y'), m: 'plain', tint: '#e2bd84', line: false }, { s: bar(-.17, .17, .62, .95, .17, .21, 'xXyY'), m: 'plain', tint, line: false },
     ...[[-.21, -.21], [.17, -.21], [-.21, .17], [.17, .17]].map(([x, z]) => ({ s: bar(x, x + .04, 0, z > 0 ? .95 : .42, z, z + .04, 'yY'), m: 'plain', tint, line: false }))];
   const table = () => [{ s: loft([[.72, .46], [.77, .46]], 6), m: 'plain', tint: '#fffaf0', line: false }, { s: bar(-.04, .04, 0, .72, -.04, .04, 'yY'), m: 'plain', tint: '#4b3a4c', line: false }];
   /** What stands on a roof that somebody uses: [kind, …]. y: its floor. */
@@ -302,7 +302,7 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
   /* and nothing of it is painted that lies under a house */
   const housed = lids(PLAN.map(([, x0, x1, z0, z1]) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]])), ground = (x0, x1, z0, z1, y, tint = '#e6cdc0') => {
     /* its side to the east is the foot of the next terrace, or of the hill */
-    land.add(stone(x0, x1, .9, y, z0, z1, 'y'), null, { line: true }); land.add(stone(x0, x1, .9, y, z0, z1, 'yYX'), M.flag, { tint });
+    land.add(stone(x0, x1, .9, y, z0, z1, 'y'), null, { line: true }); land.add(stone(x0, x1, .9, y, z0 === 6 ? 6.025 : z0, z1 === -6 ? -6.025 : z1, 'yYX'), M.flag, { tint });
     land.add(shape(tri => { for (const q of squares([[x0, z1], [x1, z1], [x1, z0], [x0, z0]], { hid: housed, step: 2 })) for (let i = 1; i + 1 < q.length; i++) tri(...[q[0], q[i], q[i + 1]].map(([x, z]) => [x, y, z, (x - x0) / 1.6, (z1 - z) / 1.6])); }, { flat: true }), M.flag, { tint });
   };
   /* It begins a finger inside the walls that stand on it: two surfaces in one plane fight, and the whole street sees it. */
@@ -346,7 +346,7 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
       on(shape(tri => { for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, u = Math.cos(a) * .035, w = Math.sin(a) * .035, z = face + s * .008, q = (d, m) => [-.1 + Math.sin(a) * d + u * m, .58 + Math.cos(a) * d - w * m, z, 0, 0]; tri(...out(q(.05, 1), q(.5, 1), q(.5, -1))); tri(...out(q(.05, 1), q(.5, -1), q(.05, -1))); } }, { flat: true }), '#b98d68');
       on(bar(-.18, -.02, .5, .66, s > 0 ? face : face - .07, s > 0 ? face + .07 : face), '#57506a'); on(bar(-1.15, 1.15, .74, 1, s * .6 - .03, s * .6 + .03, 'y'), wood); on(placed(bar(0, 1.95, -.04, .04, -.04, .04), pose(1.1, .66, s * .5, 0, 1, 0, -.34)), wood); }
     on(bar(-1.02, -.96, 0, .62, -.05, .05, 'yY'), wood);
-    if (load === 'fish') for (const [cx, cy, cz, t] of [[-.55, .74, -.26, .1], [-.5, .74, .3, -.15], [.4, .74, -.2, .2], [.42, .74, .32, 0], [-.1, 1.24, .05, .6]]) fine.add(placed(crateOf(), pose(cx, cy, cz, t)), M.pics, { at: m });
+    if (load === 'fish') for (const [cx, cy, cz, t] of [[-.55, .74, -.26, .1], [-.5, .74, .3, -.15], [.4, .74, -.2, .2], [.42, .74, .32, 0], [-.1, 1.24, .05, .6]]) fine.add(placed(crateOf(.22), pose(cx, cy, cz, t)), M.pics, { at: m });
     else for (const [cx, cz, size] of [[-.7, -.24, .8], [-.62, .32, .7], [.05, .06, .9], [.7, -.26, .7], [.74, .3, .8]]) for (const p of green.jar(size)) fine.add(placed(p.s, pose(cx, .72, cz, cx * 9)), M[p.m], { at: m, tint: p.tint, line: p.line });
     solids.push(turned(x, z, 2.5, 1.5, turn, G, G + 1.3, hide)); for (const s of [-1, 1]) for (const [along, high] of [[1.6, .66], [2.5, .34]]) solids.push(turned(x + Math.cos(turn) * along + Math.sin(turn) * s * .5, z - Math.sin(turn) * along + Math.cos(turn) * s * .5, .9, .1, turn, G, G + high, hide)); casts.push({ box: [x - 1, x + 1, z - .8, z + .8], h: .9 }); };
   cart(10.9, -9.2, .5, 'fish');

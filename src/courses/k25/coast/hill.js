@@ -152,7 +152,7 @@ export function createHill({ b, thinly, put, thing: alone, solids, mat, at: pics
     b.add(shape(t => { t(p(i, j), p(i, j + 1), p(i + 1, j)); t(p(i + 1, j), p(i, j + 1), p(i + 1, j + 1)); }, { flat: true }), m, { tint });
   }
   /* the bank of the canal under its edge, as far as the canal goes */
-  b.add(shape(t => { const q = [[EDGE, -1.5, -46, EDGE / 1.6, -1], [XS[0], -1.5, -46, XS[0] / 1.6, -1], [XS[0], 1.02, -46, XS[0] / 1.6, .6], [EDGE, 1.02, -46, EDGE / 1.6, .6]]; t(q[0], q[1], q[2]); t(q[0], q[2], q[3]); }, { flat: true }), mat.flag, { tint: STONES });
+  b.add(shape(t => { const q = [[EDGE, -1.5, -46, EDGE / 1.6, -1], [68, -1.5, -46, 68 / 1.6, -1], [68, 1.02, -46, 68 / 1.6, .6], [EDGE, 1.02, -46, EDGE / 1.6, .6]]; t(q[0], q[1], q[2]); t(q[0], q[2], q[3]); }, { flat: true }), mat.flag, { tint: STONES });
   /** Something flat that lies on the level top: a fan of points [x, z]. */
   const lies = (points, m, tint, size, up = .012) => b.add(shape(t => { for (let i = 1; i + 1 < points.length; i++) { const [a, c, d] = [points[0], points[i], points[i + 1]], face = (c[1] - a[1]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[1] - a[1]) > 0; t(...(face ? [a, c, d] : [a, d, c]).map(([x, z]) => [x, TOP + up, z, x / size, -z / size])); } }, { flat: true }), m, { tint });
   /* The way goes on over the top to the door of the chapel, 1.5 m wide. It lies a finger over the ground, so it ends on the stones of the ramp and not where
@@ -261,7 +261,7 @@ export function createHill({ b, thinly, put, thing: alone, solids, mat, at: pics
     b.add(shape(t => { t([x, y0, -w, u0, v0], [x, y0, w, u1, v0], [x, y1, w, u1, v1]); t([x, y0, -w, u0, v0], [x, y1, w, u1, v1], [x, y1, -w, u0, v1]); }, { flat: true }), mat.sheet, { at: here });
     for (const [a, c, e, f, g] of [[.2, y0, y1, -w - .16, -w], [.2, y0, y1, w, w + .16], [.22, y1, y1 + .18, -w - .24, w + .24]]) { thing(F - a, F, c, e, f, g, '#c3cfe6'); b.add(against(placed(block(F - a, F, c, e, f, g), here), [-1, 0, 0]), null, { line: true }); }
     thing(F - .12, F, y1 + .36, y1 + .8, -.04, .04, C.blue); thing(F - .12, F, y1 + .58, y1 + .66, -.17, .17, C.blue); }
-  thing(F - .1, F, 1.25, 1.75, .92, 1.12, '#4b3a4c'); thing(F - .12, F, 1.3, 1.42, .97, 1.07, C.glow); thing(F - .11, F, 3.42, 4.08, -.34, .34, '#7a4a5c');
+  thing(F - .1, F, 1.25, 1.75, .92, 1.12, '#4b3a4c'); thing(F - .12, F - .1, 1.3, 1.42, .97, 1.07, C.glow); thing(F - .11, F, 3.42, 4.08, -.34, .34, '#7a4a5c');
   b.add(loft([[0, .2], [.12, .17], [.34, .08], [.4, .03]], 7), mat.plain, { at: pose(K.x + F - .12, ky + 3.5, K.z), tint: C.bronze, line: true });
   solids.push(turned(K.x - .1, K.z, 5.6, 3.9, 0, ky - 1, ky + 4.6));
   for (const [z, turn, size] of [[1.62, .25, 1.25], [-1.62, -.2, 1.1]]) { town.place(town.green.pot('green'), K.x + F - .42, ky, K.z + z, turn, size); solids.push(circle(K.x + F - .42, K.z + z, .2 * size, ky, ky + .75, hide)); }

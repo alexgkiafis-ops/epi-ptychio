@@ -109,14 +109,14 @@ function shipyard(kit, p) {
   for (const [i, [u, v]] of [[0, .38], [.38, .7], [.7, 1]].entries()) { const s = i % 2 ? -1 : 1; beam(p, [x, h(u), z - s * w(u)], [x, h(v), z + s * w(v)], .5, RUST); beam(p, [x, h(v), z - w(v)], [x, h(v), z + w(v)], .5, RUST); }
   /* the slip and the ship on it: planked behind, only ribs in front, and over them hangs the bow */
   const keel = KEEL, f = z - 25, b = z - CRANE.bow + 6;
-  p.add([S(-6, 6, -2, 1.6, z - 60, z - 5, K.stone, 'y'), S(-.7, .7, 1.6, keel, b - 8, z - 9, RIB), S(-4.6, 4.6, 1.4, keel, z - 22, z - 18, MAST, ''), S(-4.6, 4.6, 1.4, keel, b - 1, b + 3, MAST, '')], x, 0, 0);
+  p.add([S(-6, 6, -2, 1.6, z - 60, z - 5, K.stone, 'y'), S(-.7, .7, 1.6, keel, b - 8, z - 9, RIB), S(-4.6, 4.6, 1.4, keel - .25, z - 22, z - 18, MAST, ''), S(-4.6, 4.6, 1.4, keel - .25, b - 1, b + 3, MAST, '')], x, 0, 0);
   hull(p, x, keel, [[z - 8, 3.4, 10.4, 1.6], [z - 14, 4.7, 9.8, 2.6], [f, 4.9, 9.2, 2.8]].reverse());
   p.add([S(-3, 3, keel + 9.6, keel + 12.6, z - 18, z - 10, HULL)], x, 0, 0);
   for (let i = 1; i < 6; i++) for (const s of [1, -1]) beam(p, [x + s * .6, keel, lerp(f, b, i / 6)], [x + s * 4.8, keel + 9.3, lerp(f, b, i / 6)], .5, RIB);
   for (const s of [1, -1]) beam(p, [x + s * 4.8, keel + 9, f], [x + s * 4.7, keel + 9.4, b], .45, RIB);
   /* two sheds, timber, a light that was just lit */
   kit.house(p, x + 36, z + 1, { w: 24, d: 11, h: 7.6, face: 175, blind: true, walls: K.stone, top: K.tile[1] }); kit.house(p, x - 26, z + 4, { w: 18, d: 10, h: 6.4, face: 170, blind: true, walls: K.lime });
-  const [tx, tz] = under(SIDE); for (const [a, n] of [[-5, 3], [0, 3], [5, 2]]) p.add([S(-2, 2, -1, n * 1.3, -7, 7, a ? K.plough : RIB)], tx + a, kit.ground(tx, tz), tz, SIDE);
+  const [tx, tz] = under(SIDE); for (const [a, n] of [[-5, 3], [0, 3], [5, 2]]) p.add([S(-2, 2, -1, n * 1.3 + (a ? 0 : .3), -7, 7, a ? K.plough : RIB)], tx + a, kit.ground(tx, tz), tz, SIDE);
   p.lamp(x + 23, 7, z - 5, { r: .8 }); p.lamp(x + 2.6, y + rail - 4, z - 2.4, { r: .7 });
 }
 const under = turn => [CRANE.x - Math.sin(turn) * CRANE.bow, CRANE.z - Math.cos(turn) * CRANE.bow];
@@ -186,11 +186,11 @@ function place(kit, p) {
   forest(kit, p, [[-46, 372], [-8, 352], [40, 356], [72, 384], [40, 410], [-4, 398], [-30, 430], [-66, 420]], { h: 10, step: 12, seed: 7 });
 
   p.part('south lias');
-  kit.drape(p, kit.rect(50, 112, 13, 22, FACE + 90), K.path, { grain: 6 });
+  kit.drape(p, kit.rect(50, 112, 13, 22, FACE + 90), K.path, { grain: 6, layer: 2 });
   station(kit, p, ...LOWER, { face: FACE });
   kit.farm(p, 120, 148, { face: 200, seed: 2 });
   kit.terraces(p, [[120, 200], [210, 190], [230, 260], [150, 280]], { every: 6 }); kit.rows(p, [[124, 206], [206, 198], [222, 252], [152, 268]], { dir: 82, gap: 6 });
-  kit.road(p, [[58, 66], [76, 120], [110, 170], [128, 214], [186, 232], [170, 262], [222, 280], [236, 318]], { wide: 3.6 }); kit.road(p, [[70, 106], [62, 108], [56, 106]], { wide: 3 });
+  kit.road(p, [[58, 66], [76, 120], [110, 170], [128, 214], [186, 232], [170, 262], [222, 280], [236, 318]], { wide: 3.6 }); kit.road(p, [[70, 106], [62, 108], [56, 106]], { wide: 3, layer: 3 });
   { const r = ROPE(kit); for (const s of [-1.6, 1.6]) p.wire(Array.from({ length: 31 }, (_, i) => { const q = on(r, i / 30); return [q[0] + s, q[1], q[2] - s]; }), { far: 900 });
     for (const [x, z] of [[100, 185], [165, 262]]) { const g = ground(x, z); for (const [a, b] of [[-3, -3], [3, -3], [3, 3], [-3, 3]]) kit.beam(p, [x + a, g - 1, z + b], [x + a * .25, g + 32, z + b * .25], .45, MAST); kit.beam(p, [x - 4, g + 33, z + 4], [x + 4, g + 33, z - 4], .6, MAST); } }
   /* the side of that hill that looks west: a wood in its gully, and a few walls under it */

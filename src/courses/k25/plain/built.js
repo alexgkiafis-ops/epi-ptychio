@@ -85,15 +85,15 @@ export function createBuilder({ mat, at }) {
       const [a, b, c, e] = skin ? [[skin[0], skin[1]], [skin[2], skin[1]], [skin[2], skin[3]], [skin[0], skin[3]]] : [[u0 / size, h0 / size], [u1 / size, h0 / size], [u1 / size, h1 / size], [u0 / size, h1 / size]];
       tri([...p(u0, h0, d), ...a], [...p(u1, h0, d), ...b], [...p(u1, h1, d), ...c]); tri([...p(u0, h0, d), ...a], [...p(u1, h1, d), ...c], [...p(u0, h1, d), ...e]);
     }, { flat: true });
-    /** The sides of a hole that goes r deep: left, right, over it, and under it if it does not begin at the ground. */
-    f.sides = (u0, u1, h0, h1, r, size = WALL) => shape(tri => {
+    /** The sides of a hole that goes r deep: left, right, over it, and below unless the ground or the doorstep already fills it. */
+    f.sides = (u0, u1, h0, h1, r, floor, size = WALL) => shape(tri => {
       const q = (a, b, c, e, w, t) => { tri([...a, 0, 0], [...b, w / size, 0], [...c, w / size, t / size]); tri([...a, 0, 0], [...c, w / size, t / size], [...e, 0, t / size]); };
       q(p(u0, h0, 0), p(u0, h0, -r), p(u0, h1, -r), p(u0, h1, 0), r, h1 - h0); q(p(u1, h0, -r), p(u1, h0, 0), p(u1, h1, 0), p(u1, h1, -r), r, h1 - h0);
-      q(p(u0, h1, 0), p(u0, h1, -r), p(u1, h1, -r), p(u1, h1, 0), r, u1 - u0); if (h0 > .05) q(p(u0, h0, 0), p(u1, h0, 0), p(u1, h0, -r), p(u0, h0, -r), u1 - u0, r);
+      q(p(u0, h1, 0), p(u0, h1, -r), p(u1, h1, -r), p(u1, h1, 0), r, u1 - u0); if (floor && h0 > .05) q(p(u0, h0, 0), p(u1, h0, 0), p(u1, h0, -r), p(u0, h0, -r), u1 - u0, r);
     }, { flat: true });
     /** A box on it, as numbers for block() and crate(). */
     f.box = (u0, u1, h0, h1, d0, d1) => { const a = p(u0, h0, d0), b = p(u1, h1, d1); return [Math.min(a[0], b[0]), Math.max(a[0], b[0]), a[1], b[1], Math.min(a[2], b[2]), Math.max(a[2], b[2])]; };
-    f.p = p;
+    f.back = { Z: 'z', z: 'Z', X: 'x', x: 'X' }[f.out]; f.p = p;
     return f;
   };
   /** A wall with holes: the pieces of it that are left. holes: [{ u0, u1, h0, h1 }], none over another's side. */
@@ -180,29 +180,29 @@ export function createBuilder({ mat, at }) {
       const u = f.u(where), u0 = u - w / 2, u1 = u + w / 2, h0 = y0, h1 = y0 + hh, r = o.deep ?? DEEP[kind];
       if (kind === 'pic') { K.far.add(f.quad(u0, u1, h0, h1, o.out ?? .03, o.skin), mat.sheet, { tint: o.tint ?? '#ffffff', lit: o.lit ?? true }); continue; }
       holes.push({ u0, u1, h0, h1, kind });
-      if (r > 0) K.far.add(f.sides(u0, u1, h0, h1, r), mat[wallMat], { tint: darker });
+      if (r > 0) K.far.add(f.sides(u0, u1, h0, h1, r, kind !== 'door'), mat[wallMat], { tint: darker });
       if (kind === 'door') {
         K.far.add(f.quad(u0, u1, h0, h1, -r, at.door), mat.sheet, {});
-        K.near.add(block(...f.box(u0 - .18, u1 + .18, h1, h1 + .3, 0, .07), { size: WALL, skip: '' }), mat.stone, { tint: STONE });
+        K.near.add(block(...f.box(u0 - .18, u1 + .18, h1, h1 + .3, 0, .07), { size: WALL, skip: f.back }), mat.stone, { tint: STONE });
         K.far.add(block(...f.box(u0 - .2, u1 + .2, h0 - .02, h0 + .16, -r, .42), { size: WALL, skip: 'y' }), mat.stone, { tint: STONE });
       } else if (kind === 'gate') {
         K.far.add(f.quad(u0, u1, h0, h1, -r, at.gate), mat.sheet, { tint: o.tint ?? '#ffffff' });
-        K.near.add(block(...f.box(u0 - .25, u1 + .25, h1, h1 + .36, 0, .08), { size: WALL, skip: '' }), mat.stone, { tint: STONE });
+        K.near.add(block(...f.box(u0 - .25, u1 + .25, h1, h1 + .36, 0, .08), { size: WALL, skip: f.back }), mat.stone, { tint: STONE });
         K.near.add(block(...f.box(u0 - .3, u1 + .3, h1 + .5, h1 + .58, .06, .12), { size: 0, skip: '' }), mat.plain, { tint: C.iron });
       } else if (kind === 'win') {
         K.far.add(f.quad(u0, u1, h0, h1, -r, at.window), mat.sheet, {});
-        K.near.add(block(...f.box(u0 - .12, u1 + .12, h0 - .12, h0, -r, .1), { size: WALL, skip: 'y' }), mat.stone, { tint: STONE });
-        K.near.add(block(...f.box(u0 - .1, u1 + .1, h1, h1 + .2, 0, .05), { size: WALL, skip: '' }), mat.stone, { tint: STONE });
+        K.near.add(block(...f.box(u0 - .12, u1 + .12, h0 - .12, h0, 0, .1), { size: WALL, skip: 'y' + f.back }), mat.stone, { tint: STONE });
+        K.near.add(block(...f.box(u0 - .1, u1 + .1, h1, h1 + .2, 0, .05), { size: WALL, skip: f.back }), mat.stone, { tint: STONE });
         if (!o.bare) {
           if (o.shut) K.far.add(f.quad(u0, u1, h0, h1, -.04, part(at.shutter, 0, 0, 1, 1)), mat.sheet, {});
-          else for (const s of [-1, 1]) { const a = s < 0 ? u0 - w / 2 - .02 : u1 + .02, bx = f.box(a, a + w / 2, h0, h1, .0, .05); K.far.add(f.quad(a, a + w / 2, h0, h1, .055, at.shutter), mat.sheet, {}); K.near.add(block(...bx, { size: 0, skip: f.out }), mat.plain, { tint: tones(C.blue, .7)[0] }); }
+          else for (const s of [-1, 1]) { const a = s < 0 ? u0 - w / 2 - .02 : u1 + .02, bx = f.box(a, a + w / 2, h0, h1, .0, .05); K.far.add(f.quad(a, a + w / 2, h0, h1, .055, at.shutter), mat.sheet, {}); K.near.add(block(...bx, { size: 0, skip: f.out + f.back }), mat.plain, { tint: tones(C.blue, .7)[0] }); }
         }
       } else if (kind === 'panes') K.far.add(f.quad(u0, u1, h0, h1, -r, [at.panes[0], at.panes[1], at.panes[0] + (at.panes[2] - at.panes[0]) * Math.min(1, w / 4.8), at.panes[3]]), mat.sheet, {});
       else if (kind === 'dark') K.far.add(f.quad(u0, u1, h0, h1, -r), mat.plain, { tint: '#2a1a22', lit: false });
       else if (kind === 'way') {
         /* Right through: its two walls and what is over one's head are the sides of the hole. Stone round it. */
-        K.near.add(block(...f.box(u0 - .3, u0, h1 - .1, h1 + .34, 0, .08), { size: WALL, skip: '' }), mat.stone, { tint: STONE }); K.near.add(block(...f.box(u1, u1 + .3, h1 - .1, h1 + .34, 0, .08), { size: WALL, skip: '' }), mat.stone, { tint: STONE });
-        K.near.add(block(...f.box(u0 - .3, u1 + .3, h1 + .02, h1 + .34, 0, .08), { size: WALL, skip: '' }), mat.stone, { tint: STONE });
+        K.near.add(block(...f.box(u0 - .3, u0, h1 - .1, h1 + .34, 0, .08), { size: WALL, skip: f.back }), mat.stone, { tint: STONE }); K.near.add(block(...f.box(u1, u1 + .3, h1 - .1, h1 + .34, 0, .08), { size: WALL, skip: f.back }), mat.stone, { tint: STONE });
+        K.near.add(block(...f.box(u0, u1, h1 + .02, h1 + .34, 0, .08), { size: WALL, skip: f.back }), mat.stone, { tint: STONE });
       }
     }
     for (const s of pierced(f, 0, len, spec.from ?? 0, h, holes)) K.far.add(s, mat[wallMat], { tint });
@@ -219,10 +219,17 @@ export function createBuilder({ mat, at }) {
       const f = frame(side, x0, x1, z0, z1, y), len = f.len, holes = wall(K, f, spec, len, h, openings[side] ?? [], { wallMat, tint, darker });
       /* The foot of stone stands out of the wall, and stops at every door. */
       if (foot > from) {
-        const gaps = holes.filter(o => o.h0 < foot - .05).sort((a, b) => a.u0 - b.u0); let a = -.07 * out[0];
-        for (const o of [...gaps, { u0: len + .07 * out[1], u1: len + .07 }]) { if (o.u0 - a > .05) K.far.add(block(...f.box(a, o.u0, from, foot, -.02, .07), { size: WALL, skip: 'y' }), mat.stone, { tint: footTint }); a = o.u1; }
+        const gaps = holes.filter(o => o.h0 < foot - .05).sort((a, b) => a.u0 - b.u0); /* The long sides own the two corners. Stop the returns at their inside edges. */
+        const start = o => o < 0 ? .07 : f.U[0] ? -.07 : 0;
+        const [left, right] = f.U[1] > 0 ? 'zZ' : 'Zz';
+        let a = start(out[0]);
+        for (const o of [...gaps, { u0: len - start(out[1]) }]) {
+          const skip = 'y' + f.back + (a === 0 ? left : '') + (o.u0 === len ? right : '');
+          if (o.u0 - a > .05) K.far.add(block(...f.box(a, o.u0, from, foot, 0, .07), { size: WALL, skip }), mat.stone, { tint: footTint });
+          a = o.u1;
+        }
       }
-      for (const b of band) K.far.add(block(...f.box(-.06 * out[0], len + .06 * out[1], b, b + .22, -.02, .06), { size: WALL, skip: '' }), mat.stone, { tint: '#fff8ea' });
+      for (const b of band) K.far.add(block(...f.box(f.U[0] ? -.06 * out[0] : .02, len - (f.U[0] ? -.06 * out[1] : .02), b, b + .22, -.02, .06), { size: WALL, skip: '' }), mat.stone, { tint: '#fff8ea' });
       /* The wall under the end of the roof. */
       if (gables && ridge && top > h && (ridge === 'x' ? 'EW' : 'SN').includes(side)) K.far.add(shape(tri => tri([...f.p(0, h), 0, h / WALL], [...f.p(len, h), len / WALL, h / WALL], [...f.p(len / 2, top), len / 2 / WALL, top / WALL]), { flat: true }), mat[wallMat], { tint });
     }

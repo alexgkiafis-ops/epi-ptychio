@@ -47,7 +47,7 @@ export function pierced(u0, u1, y0, y1, holes) {
   let u = u0;
   for (const h of list) {
     if (h.u0 > u) parts.push(rect(u, h.u0, y0, y1));
-    if (h.top < y1) parts.push(rect(Math.max(u0, h.u0 - .04), Math.min(u1, h.u1 + .04), h.top, y1, .003));
+    if (h.top < y1) parts.push(rect(Math.max(u0, h.u0), Math.min(u1, h.u1), h.top, y1));
     u = Math.max(u, h.u1);
   }
   if (u < u1) parts.push(rect(u, u1, y0, y1));

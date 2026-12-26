@@ -459,7 +459,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
 
   /* ---------- The land ---------- */
   const hem = (p, a, b, tint, deep = 40) => p.quad([a[0], a[1] - deep, a[2]], [b[0], b[1] - deep, b[2]], b, a, tint).quad([b[0], b[1] - deep, b[2]], [a[0], a[1] - deep, a[2]], a, b, tint);
-  const jig = k => (rnd() - .5) * k, coastLine = (p, pts, y, tint, low = -1.5, out = 5) => pts.slice(1).forEach(([x, z], i) => { const [a, b] = pts[i], d = Math.hypot(x - a, z - b), nx = -(z - b) / d * out, nz = (x - a) / d * out; p.quad([a, y, b], [a + nx, low, b + nz], [x + nx, low, z + nz], [x, y, z], tint, { grain: 9 }); });
+  const jig = k => (rnd() - .5) * k, coastLine = (p, pts, y, tint, low = -1.5, out = 5) => pts.slice(1).forEach(([x, z], i) => { const [a, b] = pts[i]; p.quad([a, y, b], [a, low, b + out], [x, low, z + out], [x, y, z], tint, { grain: 9 }); });
   mesh(p => {
     /* Fields: strips that somebody ploughs, each its own gold. The track runs between two rows of them. */
     const cols = [-440, -404, -366, -330, -292, -258, -222, -190, -160, -134, -104, -70, -40, -8, 24, 60, 96], rows = [-114.5, -138, -168, -205, -250, -305, -375, -460], tints = [C.field, C.field2, C.field3, C.stubble, C.field, C.field2, C.olive];
@@ -493,14 +493,14 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     /* the strand goes down into the water, and the hollow behind the neck of the tower is dry ground */
     const line = BAY.slice(BAY.findIndex(([x, z]) => x === 31 && z === 50)); line.slice(1).forEach(([c, e], i) => { const [a, b] = line[i], d = Math.hypot(c - a, e - b), x = (e - b) / d * 5, z = -(c - a) / d * 5; p.quad([a, 1, b], [a - x, -1.5, b - z], [c - x, -1.5, e - z], [c, 1, e], C.strand, { grain: 9 }); });
     p.quad([-884, 1, -146], [-884, 1, -103], [-766, 1, -103], [-766, 1, -146], C.south3, { grain: 14 });
-    road(p, [[59, 47], [57, 62], [44, 77], [20, 84], [-8, 91], [-42, 98]], { wide: 5, tint: C.road, step: 16 });   /* from the village to the road along the water */
+    road(p, [[59, 47], [57, 62], [44, 77], [20, 84], [-8, 91], [-42, 98]], { wide: 5, tint: C.road, step: 16, layer: 2 });   /* from the village to the road along the water */
   }, { name: 'banks', hills: true });
   /* Higher hills behind them, far off: they close the view all the way round, and the sun stands over them. */
   mesh(p => RANGES.forEach((r, i) => range(p, r, { deep: i ? 330 : 300 })), { name: 'ranges', hills: true, bald: true });
   /* The hill of the chapel, for everybody but the coast, which builds it. */
   if (self !== 'coast') mesh(p => { const xs = [40, 56, 67, 77, 94], zs = [-50, -26, -9, 9, 26, 50], v = (x, z) => [x, x < 60 ? 1 : Math.max(1, chapelHill(x, z)), z]; for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) { const a = v(xs[i], zs[j]), b = v(xs[i], zs[j + 1]), c = v(xs[i + 1], zs[j + 1]), d = v(xs[i + 1], zs[j]); p.tri(a, b, c, C.olive, { grain: 14 }).tri(a, c, d, C.olive, { grain: 14 }); } }, { name: 'hill', region: 'coast', of: 'coast' });
   if (self !== 'coast') mesh(p => {
-    p.add([S(box(-11.5, 90, -2, .96, -46, 30, 'y'), C.road), S(box(-8, 30, -2, .96, 30, 40, 'y'), C.strand), S(box(30, 90, -2, .96, 30, 50, 'y'), C.south), S(box(-60, -11.5, -2, 1, -2.5, 2.5, 'y'), C.road), S(disc(-2, 1, 10, 10, 14, -58, 0), C.road), S(disc(-2, 1, 4, 4, 10, -70.5, 0), C.road), S(box(-68, -60, -2, 1, -2.2, 2.2, 'y'), C.road)]);
+    p.add([S(box(-11.5, 90, -2, .96, -46, 30, 'y'), C.road), S(box(-8, 30, -2, .96, 30, 40, 'y'), C.strand), S(box(30, 90, -2, .96, 30, 50, 'y'), C.south), S(box(-60, -11.5, -2, 1, -2.5, 2.5, 'y'), C.road), S(loft([[-2, 10, 10, -58], [1, 10, 10, -58]], 14, true), C.road), S(loft([[-2, 4, 4, -70.5], [1, 4, 4, -70.5]], 10, true), C.road), S(box(-68, -60, -2, 1, -2.2, 2.2, 'y'), C.road)]);
     p.add(HOUSES.filter(([, x1]) => x1 !== 8.1).map(([x0, x1, z0, z1, y]) => S(box(x0, x1, 0, y + .4, z0, z1), C.white))); fronts(p, HOUSES, { C }); quay(p, { S, C, loft, box, hoop });
     p.add([S(box(58, 68, 0, 5, -6, 6), C.road), S(hoop([[1, .6], [5, .45], [6.4, 6], [9, 5.4], [11.4, .2]].map(([y, r]) => [y, r, r, 12.6, 4.8]), 7), C.pine)]);
     p.add(SHAPES.chapel(), 88, 17, -4.4); p.add([S(drum(0, 5.4, .52, .35, 5), C.bark), S(hoop([[4.8, .32, .32], [5.4, 3.8, 4.7], [6.8, 3.2, 4], [7.6, .35, .35]], 7), C.pine)], 82, 17, 4); p.add(SHAPES.lighthouse(), -70.5, 1, 0);
@@ -509,7 +509,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   /* The mountains. Their feet are the quarry, and in the west the plateau. */
   mesh(p => {
     const xs = [-880, -835, -790, -750, -712, -676, -644, -615, -588, -560, -534, -508, -482, -455, -428, -398, -365, -330, -290], zs = [-142, -170, -198, -228, -260, -292, -325, -360, -400, -450, -520, -600];
-    const y = (x, z) => x < -633 ? z > -165 ? 50 : 50 + massif(x, z) * .8 : Math.max(foot(x), massif(x, z)), pt = xs.map((x, i) => zs.map((z, j) => { const a = x + (j && i && i < xs.length - 1 ? jig(13) : 0), b = z + (j ? jig(12) : 0); return [a, y(a, b), b]; }));
+    const y = (x, z) => x < -633 ? z > -165 ? 49.35 : 50 + massif(x, z) * .8 : Math.max(foot(x), massif(x, z)), pt = xs.map((x, i) => zs.map((z, j) => { const a = x + (j && i && i < xs.length - 1 ? jig(13) : 0), b = z + (j ? jig(12) : 0); return [a, y(a, b), b]; }));
     DRAWN.massif = pt;
     for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) {
       const a = pt[i][j + 1], b = pt[i][j], c = pt[i + 1][j], d = pt[i + 1][j + 1], tint = (q, w, e) => { const h = (q[1] + w[1] + e[1]) / 3; return h > 128 ? C.snow : h < 9 && xs[i] > -440 ? C.field3 : h > 84 ? C.rockLight : (i * 7 + j * 5) % 3 ? C.rock : C.rockDark; };
@@ -524,7 +524,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   /* Old steps of the quarry, high up beside the peak: too steep to work there any more. One sees from everywhere what the mountain is for: seams across the
      stone where the blocks were sawn, a derrick that holds one since 7:12, the hut of the foreman, blocks that wait. */
   mesh(p => { const steps = [[-446, -186, 30, 15], [-458, -199, 27, 31], [-470, -212, 24, 47], [-482, -225, 20, 62]];
-    steps.forEach(([x, z, w, y], i) => { p.add([S(box(x - 30, x + 7, y - 24, y, z - w - 14, z + w), '#bda2d2'), S(box(x - 30, x + 7.5, y - 1.6, y + .1, z - w - 14.4, z + w + .4, ''), '#d9c6e2')]);
+    steps.forEach(([x, z, w, y], i) => { p.add([S(box(x - 30, x + 7, y - 24, y - 1.6, z - w - 14, z + w), '#bda2d2'), S(box(x - 30, x + 7.5, y - 1.6, y + .1, z - w - 14.4, z + w + .4, ''), '#d9c6e2')]);
       for (const h of [4.6, 9.2]) p.add([S(box(x + 6.6, x + 7.35, y - h - .8, y - h, z - w - 14.2, z + w + .3, ''), C.rock)]);
       for (let k = 0; k < 4 - i; k++) { const b = z + w - 7 - k * 9 - i * 4; p.add([S(box(x + 1, x + 5, y, y + 3 - k % 2, b - 2.4, b + 2.4), k % 2 ? '#d9c6e2' : '#cdb5da')]); } });
     const [dx, dy, dz] = [-452, 31, -188]; p.add([S(box(dx - .7, dx + .7, dy, dy + 21, dz - .7, dz + .7), C.ink ?? '#4a3a55'), S(box(dx + 9.4, dx + 10.6, dy + 7.6, dy + 9.2, dz + 14, dz + 17), '#e9dcef')]);
@@ -532,9 +532,9 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     p.add([S(box(-468, -462, 47, 51.4, -200, -192), '#f3dcc8'), S(box(-468.8, -461.2, 51.4, 53, -201, -191, ''), C.red)]); }, { name: 'steps', region: 'mountain' });
 
   if (self !== 'mountain') mesh(p => {
-    p.add([S(box(-526, -436, -3, 4, -146, -80), C.rockLight), S(box(-440, -436, 4, 5.4, -118, -104), C.cut), S(box(-568, -526, -3, 13, -146, -80), C.cut), S(box(-633, -568, -3, 28, -146, -80), C.rockLight), S(box(-568.6, -567, 13, 27.6, -146, -80), C.cut)]);
+    p.add([S(box(-526, -436, -3, 4, -146, -80), C.rockLight), S(box(-440, -436, 4, 5.4, -118, -104), C.cut), S(box(-568, -526, -3, 13, -146, -80), C.cut), S(box(-633, -568, -3, 28, -146, -80), C.rockLight), S(box(-568, -567, 13, 27.6, -146, -80), C.cut)]);
     for (const y of [16.5, 20, 23.5]) p.add([S(box(-567, -566.4, y, y + .7, -146, -80, ''), C.rock)]); for (const y of [6.5, 9.6]) p.add([S(box(-526, -525.6, y, y + .6, -146, -80, ''), C.rock)]);
-    p.add([S(box(-526, -518, 4, 20, -114.4, -105.6), C.rockDark), S(box(-527, -517, 20, 21, -115.4, -104.6, ''), C.red)]);   /* the lift with the two shafts */
+    p.add([S(box(-526, -518, 4, 20, -114.4, -105.6, 'yx'), C.rockDark), S(box(-527, -517, 20, 21, -115.4, -104.6, ''), C.red)]);   /* the lift with the two shafts */
     p.add([S(box(-573, -565.6, 13, 40, -113.6, -106.4), C.rockDark), S(box(-575, -564, 40, 41.4, -115.4, -104.6, ''), C.red), S(box(-575, -574, 28, 40, -111, -109), C.bronze)]);   /* the great one, which carries the cable car */
     p.add([S(box(-452, -450, 4, 13, -91, -89), C.wood), S(box(-464, -446, 12, 13, -90.6, -89.4, ''), C.wood)]);   /* the crane */
   }, { name: 'quarry', region: 'mountain', of: 'mountain' });
