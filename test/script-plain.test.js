@@ -16,8 +16,8 @@ const SCRIPT = even(DOC.replace(/\n> /g, '\n')).replace(/ \*/g, ' *'), all = o =
 const flat = t => t.replace(/\*/g, ''), WHOLE = flat(SCRIPT), stands = t => assert.ok(WHOLE.includes(flat(even(t))), `not in docs/script-plain.md: ${t}`);
 
 /* Whatever is put together by a function, as the document has it. */
-const { GOALS, WIRE, ENTRY, SILO, HOUR, ROUNDS, ...REST } = L, { signs, replies, ...wire } = WIRE, { together, ...entry } = ENTRY, { fooled, ...silo } = SILO;
-const MADE = [signs.ba('ba'), signs['a ∪ b']('a'), ['', 'aa'].map(signs['a*']), ['', 'ba'].map(signs['(ba)*']), replies.extra('ab'), replies.bba('bba'), replies.cargo('a'), replies.people('b'), replies.other('bbaa'), replies.empty(''), replies.right(''), fooled(3), ROUNDS.circle(3), ROUNDS.after(3)].flat(3).flatMap(all);
+const { GOALS, WIRE, ENTRY, SILO, HOUR, ROUNDS, ...REST } = L, { signs, replies, other, same, more, lets: train, ...wire } = WIRE, { together, ...entry } = ENTRY, { fooled, ...silo } = SILO;
+const MADE = [signs.ba('ba'), signs['a ∪ b']('a'), ['', 'aa'].map(signs['a*']), ['', 'ba'].map(signs['(ba)*']), other('b'), same('a', 'b'), more('aa', 'a*'), more('baba', '(ba)*'), train.first('bb'), train.first(''), train.second('b'), train.second(''), ['b', '', 'bba'].map(train.also), replies.extra('ab'), replies.bba('bba'), replies.cargo('a'), replies.people('b'), replies.other('bbaa'), replies.empty(''), replies.right(''), fooled(3), ROUNDS.circle(3), ROUNDS.after(3)].flat(3).flatMap(all);
 const said = [...all([REST, HOUR, ROUNDS, wire, entry, silo, ENDS['k25/plain']]), ...MADE].filter(t => /[α-ωΑ-Ω]/i.test(t) && !['granny', 'lena', 'marina', 'tasos', 'driver'].includes(t));
 
 test('every line that is said stands in the script', () => {

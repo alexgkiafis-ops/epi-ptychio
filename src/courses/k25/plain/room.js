@@ -102,7 +102,7 @@ const LEVER = { x: -.35, z: -1 };
 const LAMPS = { mountain: { x: -51.8, z: 6.35 }, silo: { x: -47.4, z: 1.1 } };
 const LANTERNS = [[30, 9.5], [50, 9.5], [-4, 10.3], [-21, 10.3], [-38, 10.3], [-52.6, -9.2], [-76.2, -18]];
 /** Where somebody stands and speaks, and where one stands to listen: no wheat hides him to the waist (docs/places/plain.md, 8). room.points has them by name, and test/near-plain.test.js holds the two together. */
-const STAND = { lena: { platform: [27.4, 7.5], signal: [15.2, -2.4], wire: [23.2, -29.4], train: [34.6, 7.2] }, granny: { bridge: [41.2, 58.4], platform: [29.6, 8.6], signalIn: [.9, -5.5], wire: [19.3, -29], train: [36.6, 8.3], signalOut: [7, 18], switch: [-48.8, 18.4], silo: [-73.7, 17.6] },
+const STAND = { lena: { platform: [27.4, 7.5], signal: [15.2, -2.4], wire: [20.3, -29.2], train: [34.6, 7.2] }, granny: { bridge: [41.2, 58.4], platform: [29.6, 8.6], signalIn: [.9, -5.5], wire: [18.9, -29], train: [36.6, 8.3], signalOut: [7, 18], switch: [-48.8, 18.4], silo: [-73.7, 17.6] },
   marina: { platform: [45.2, 7.2], signalOut: [23.1, 14.6] }, tasos: { ramp: [-76.5, 8.4], letter: [-75.4, 8.9] }, carter: [49.1, 13.4], tray: [-80.6, 10.8], window: [13, 7.4] };
 /* The ditch that waters the plain runs all round it, DEEP down and WIDE across. EDGE: its near bank. FAR: so far goes the wheat, under the foot of the hills: the far country leaves out its own fields for it. */
 const FAR = 360, EDGE = { west: -99.2, north: -59.8, east: 68.2, south: STRAND.bank }, WIDE = 4.2, WET = .64, BRIDGE = { x0: 38, x1: 42, z1: 70 };

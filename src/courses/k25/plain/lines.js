@@ -32,7 +32,7 @@ export const GOALS = {
     go: G('Πήγαινε στον τηλέγραφο, στον τοίχο της αποθήκης', 'Να ανάψει πράσινο και για το Βουνό.', 'Το κόκκινο το κρατάει το Βουνό. Από χθες μας ρωτάει κάτι στον τηλέγραφο.'),
     /* the four small lines: first the one with the star, then the others in any order. n: the one that comes now */
     star: G('Περπάτα τη μικρή γραμμή με την ταμπέλα a*', 'Να πούμε στο Βουνό ποια τρένα δεχόμαστε, όλα μαζί.', 'Ένα ένα δεν τελειώνουν ποτέ. Με τα σημάδια τα γράφεις όλα μαζί.'), try: n => G(`Περπάτα και τις άλλες μικρές γραμμές (${n} από 4)`, SIGNS, 'Με αυτά τα σημάδια θα γράψεις στον τηλέγραφο. Αν τα ξέρεις, γράψε τώρα.'),
-    begin: G('Στάσου στην αρχή της μικρής γραμμής, αριστερά', SIGNS, WHICH), walk: G('Περπάτα πάνω στη μικρή γραμμή ως την άκρη', SIGNS, WHICH), straight: G('Πέρνα τώρα ίσια, χωρίς γύρο', SIGNS, 'Να δεις τι βγαίνει όταν δεν κάνεις κανέναν γύρο.'), round: G('Κάνε και έναν γύρο στο αστέρι', SIGNS, 'Αλλιώς δεν βλέπεις τι κάνει το *.'), write: G('Γράψε στον τηλέγραφο ποια τρένα δεχόμαστε', ...TELL), trial: G('Δες: τι τρένο βγαίνει από αυτό που έγραψες', ...TELL),
+    begin: G('Στάσου στην αρχή της μικρής γραμμής, αριστερά', SIGNS, WHICH), walk: G('Περπάτα πάνω στη μικρή γραμμή ως την άκρη', SIGNS, WHICH), straight: G('Πήγαινε στην αρχή και πέρνα ίσια, χωρίς γύρο', SIGNS, 'Να δεις τι βγαίνει όταν δεν κάνεις κανέναν γύρο.'), round: G('Κάνε και έναν γύρο στο αστέρι', SIGNS, 'Αλλιώς δεν βλέπεις τι κάνει το *.'), write: G('Γράψε στον τηλέγραφο ποια τρένα δεχόμαστε', ...TELL), trial: G('Δες: τι τρένο βγαίνει από αυτό που έγραψες', ...TELL),
     back: G('Γύρνα στη Λένα, στην αποβάθρα', LEAVE, 'Πήγε να πει στον μηχανοδηγό ότι άναψε πράσινο.'), paper: G('Δείξε στη Λένα πώς βρίσκεις τους κύκλους', 'Να μπορεί να φτιάξει μόνη της το επόμενο σήμα που θα κολλήσει.', 'Εσύ φεύγεις με το τρένο, κι αυτή μένει στον σταθμό.')
   },
   hour: {
@@ -110,6 +110,7 @@ export const ENTRY = {
 
 /* ---------- The telegraph and the four lines with the boards ---------- */
 const HILL = 'ΒΟΥΝΟ: ', MISSING = w => `${HILL}ΛΕΙΠΕΙ ΤΟ ${w}. ΔΕΝ ΤΟ ΔΕΧΕΣΤΕ;`;
+const THAT = w => w ? `το ${w}` : 'η σκέτη μηχανή', ENGINE = w => w ? `Το ${w}` : 'Η σκέτη μηχανή';
 export const WIRE = {
   /* call: where she stands, as soon as the train is in. With the first line one sees both arms. Then she runs. tape: the two lines on the wall since yesterday, what the Mountain asks and what Lena has sent so far.
      ribbon: hers, on the ground along the wall, as far as she has got. asks: with the first line one sees the tape on the wall, with the second her ribbon, with the last the six keys. ask: hers. no: one sees the
@@ -117,15 +118,22 @@ export const WIRE = {
   call: ['Για το Βουνό όμως έχει ακόμα κόκκινο.', 'Το κρατάει το Βουνό. Έλα στον τηλέγραφο.'], tape: ['ΒΟΥΝΟ: Ο ΠΥΡΓΟΣ ΔΕΝ ΑΠΑΝΤΑΕΙ. ΚΡΑΤΑΩ ΚΟΚΚΙΝΟ. ΠΟΙΑ ΤΡΕΝΑ ΔΕΧΕΣΤΕ;', 'ε, b, a, bb, ba, aa, bbb, bba, baa, aaa, … ΒΟΥΝΟ: ΚΙ ΑΛΛΑ;'], ribbon: 'ε, b, a, bb, ba, aa, bbb, bba, baa, aaa, bbbb, bbba, bbaa, baaa, aaaa, …',
   asks: [['lena', 'Τα τρένα για εδώ τα ετοιμάζουν στο Βουνό. Ρωτάνε ποια δεχόμαστε.'], ['lena', 'Τους τα γράφω ένα ένα από χθες. Δεν τελειώνουν.'], [null, 'Να τους στείλουμε το σχέδιο;'], ['granny', 'Σχέδιο δεν περνάει από το σύρμα. Με αυτά τα σημάδια τα γράφεις όλα μαζί.']],
   ask: 'Εγώ δεν τα ξέρω τα σημάδια. Εσύ;', options: ['Όχι ακόμα.', 'Ναι, τα ξέρω.'], no: [['granny', 'Τα δείχνουν οι μικρές γραμμές. Πρώτα αυτή με το a*.']], yes: 'Τότε γράψε εσύ ποια τρένα δεχόμαστε.', again: 'Γράψε με a, b και σημάδια: μπροστά οι επιβάτες, πίσω το φορτίο.',
-  /* what grandma says at the end of a small line, by the word he has made. The one with a* counts once he has gone round and straight, the one with (ba)* once he has gone round: round, straight, for whoever still has to.
-     gives: with chalk under its board, as soon as it counts: all the trains it makes. Nobody says that */
+  /* what grandma says at the end of a small line, by the word he has made. Each once, until the place is entered again (tells() of wire-text.js says when). The one with a* counts once he has gone round
+     and straight, the one with (ba)* once he has gone round: round, straight, for whoever still has to, and none, full if he comes there again without having done it. twice: ba once more. other: the
+     other letter of a ∪ b, same: the same one again. more, ever: once the line counts, the first train it had not made yet, and the next. gives: with chalk under its board, as soon as it counts: all
+     the trains it makes. Nobody says that */
   signs: {
     ba: () => ['Το ένα δίπλα στο άλλο: πρώτα το b, μετά το a.'], 'a ∪ b': () => ['Το ∪ σημαίνει «ή»: ή το a ή το b. Το λένε ένωση.'],
     'a*': w => [w ? 'Κάθε γύρος βάζει ένα a. Το * σημαίνει: όσες φορές θέλεις.' : 'Χωρίς γύρο δεν μπήκε κανένα a: βγήκε η κενή λέξη ε.'],
     '(ba)*': w => w ? ['Η παρένθεση κρατάει μαζί το ba: κάθε γύρος βάζει και τα δύο.', 'Αν έγραφε ba*, θα ξαναπερνούσε μόνο το a.'] : ['Χωρίς γύρο βγαίνει η κενή λέξη ε.']
   },
   gives: { ba: 'ba', 'a ∪ b': 'a, b', 'a*': 'ε, a, aa, aaa, …', '(ba)*': 'ε, ba, baba, …' },
-  round: 'Τώρα ξαναπέρνα, και κάνε και έναν γύρο.', straight: 'Τώρα πέρνα και ίσια, χωρίς γύρο.', send: 'Στείλε', keys: { a: 'φορτίο', b: 'επιβάτες' },
+  round: 'Τώρα γύρνα στο αστέρι και κάνε έναν γύρο.', none: 'Πάλι χωρίς γύρο. Γύρνα στο αστέρι και κάνε έναν.', straight: 'Τώρα πήγαινε στην αρχή και πέρνα ίσια, χωρίς γύρο.', full: 'Το τρένο δεν άδειασε. Πήγαινε στην αρχή και πέρνα ίσια.',
+  twice: 'Πάλι το ba. Από αυτή την ταμπέλα δεν βγαίνει άλλο τρένο.', other: w => `Τώρα βγήκε το ${w}. Κάθε φορά περνάς μόνο από τον έναν δρόμο.`, same: (w, o) => `Πάλι το ${w}. Το ${o} βγαίνει από τον άλλο δρόμο.`,
+  more: (w, sign) => `Και το ${w} βγαίνει από το ${sign}.`, ever: 'Με κάθε γύρο ακόμα βγαίνει καινούργιο τρένο. Γι’ αυτό δεν τελειώνουν ποτέ.',
+  /* and Lena, to a train of his own expression that is let in: the first one, the second, and one that needs no more words. Never «σωστά»: that one train is right does not say that all of them are */
+  lets: { first: w => `${ENGINE(w)} μπαίνει. Δες τι άλλο δίνει αυτό που έγραψες.`, second: w => `Και ${THAT(w)} μπαίνει. Μπορείς να φτιάξεις το bba, που μόλις μπήκε;`, also: w => `Και ${THAT(w)} μπαίνει.` },
+  send: 'Στείλε', keys: { a: 'φορτίο', b: 'επιβάτες' },
   /* what comes back on the tape for what he has sent, and what Lena says to it. w: the word on which the two differ (wire-text.js). extra: his own gives a train that nobody lets in. The others: a train that is let in is missing */
   replies: {
     extra: w => [`${HILL}ΣΑΣ ΣΤΕΛΝΩ ΚΑΙ ΤΟ ${w};`, 'Όχι αυτό! Έχει επιβάτες πίσω από το φορτίο.'], bba: w => [MISSING(w), 'Κάτι λείπει ακόμα. Αυτό που έγραψες δεν δίνει το bba, που μόλις μπήκε.'], cargo: w => [MISSING(w), 'Κάτι λείπει ακόμα. Μπαίνουν και τρένα μόνο με φορτίο.'], people: w => [MISSING(w), 'Κάτι λείπει ακόμα. Μπαίνουν και τρένα μόνο με επιβάτες.'],
