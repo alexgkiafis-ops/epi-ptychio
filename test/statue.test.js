@@ -30,6 +30,14 @@ test('a black edge stays one, a writing is a plate or nothing, and what cannot b
   assert.ok(!all.some(m => m !== glass && m.material.map));
 });
 
+test('from down the line the upright placards keep their letters while the track plates flatten', () => {
+  const g = new THREE.Group(), sign = box('#ffffff'), floor = box('#ffffff');
+  sign.userData.plate = floor.userData.plate = '#fffddd'; floor.rotation.x = -Math.PI / 2; g.add(sign, floor);
+  const far = statue(g, { signs: true }); far(true);
+  assert.ok(drawn(g).includes(sign)); assert.ok(!drawn(g).includes(floor)); assert.equal(far.meshes, 1);
+  far(false); assert.deepEqual(drawn(g), [sign, floor]);
+});
+
 test('the parts of one thing go together: no rung without its ladder, no lamp without its pole. Only a knob goes alone', async () => {
   const { createStill, whole } = await import('../src/courses/k25/plain/built.js'), { block } = await import('../src/engine/shapes.js'), { createEye } = await import('../src/engine/sieve.js'), mat = new THREE.MeshBasicMaterial();
   const B = (...b) => ({ s: block(...b, { size: 0 }) }), pole = B(-.05, .05, 0, 3, -.05, .05), light = B(-.2, .2, 3, 3.5, -.2, .2), rungs = Array.from({ length: 9 }, (_, i) => B(.4, .9, i * .3, i * .3 + .04, 0, .04)), knob = B(0, .04, 1, 1.04, .05, .09), parts = [pole, light, ...rungs, knob];

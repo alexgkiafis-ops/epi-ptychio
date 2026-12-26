@@ -109,15 +109,32 @@ export const LARGEST = 128;
 export function atlas(pictures, width = 256, pad = 4) {
   for (const c of pictures) if (c.width > LARGEST || c.height > LARGEST) console.warn(`A picture of ${c.width}×${c.height} is over the limit of ${LARGEST}.`);
   const order = pictures.map((c, i) => [c, i]).sort((a, b) => b[0].height - a[0].height), at = [];
-  let x = 0, y = 0, row = 0;
-  const spots = order.map(([c, i]) => {
-    const w = c.width + pad * 2, h = c.height + pad * 2;
-    if (x + w > width) { x = 0; y += row; row = 0; }
-    const s = { c, i, x: x + pad, y: y + pad };
-    x += w; row = Math.max(row, h);
-    return s;
-  });
-  const height = Math.ceil((y + row) / pad) * pad, base = sheet(width, height), g = desk(base);   /* no higher than what is in it: every line of it is there for each figure once more */
+  /* A row across a full sheet can be almost empty, particularly the last one on each animal.
+     Try narrower rows in whole mip blocks. Keep both the pictures and their gutters intact. */
+  const least = Math.max(0, ...pictures.map(c => c.width)) + 2 * pad, spots = [];
+  function fit(w, save) {
+    const rows = [];
+    let y = 0;
+    for (const [c, i] of order) {
+      const span = c.width + 2 * pad;
+      let row = rows.find(r => r.x + span <= w);
+      if (!row) {
+        row = { x: 0, y }; rows.push(row);
+        y += c.height + 2 * pad;   /* the tallest picture of the row is always its first */
+      }
+      if (save) spots.push({ c, i, x: row.x + pad, y: row.y + pad });
+      row.x += span;
+    }
+    return Math.ceil(y / pad) * pad;
+  }
+  let best = Infinity;
+  for (let w = width; w >= least; w -= pad) {
+    const h = fit(w), area = w * h;
+    if (h > 1024) continue;
+    if (area < best) { width = w; best = area; }
+  }
+  const height = fit(width, true);
+  const base = sheet(width, height), g = desk(base);   /* no higher than what is in it: every line of it is there for each figure once more */
   for (const { c, i, x, y } of spots) at[i] = [x / width, 1 - (y + c.height) / height, (x + c.width) / width, 1 - y / height];
   const levels = [base];
   if (pending) pending.push(pack); else pack();

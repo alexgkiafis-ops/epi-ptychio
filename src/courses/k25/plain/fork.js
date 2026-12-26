@@ -32,7 +32,7 @@ export function fork({ far, game, mat, at, scene, casts, lay, solids, thing }) {
     casts.push(...h.casts); solids.push(box(spec.x0, spec.x1, spec.z0, spec.z1, 1, 1 + spec.top));
   };
   const { x, z, bank, end } = FORK;
-  const add = (s, tint, reach = 20, line = false) => (reach > 41 ? far : b).add(s, mat.plain, { tint, reach: reach > 41 ? reach : Math.min(reach, 18), line });
+  const add = (s, tint, reach = 20, line = false) => (reach > 41 ? far : b).add(s, mat.plain, { tint, whole: reach >= 38 ? 1.45 : 0, line });
   const piece = (x, y, z, w, h, d, colour, reach, line) => add(block(x - w / 2, x + w / 2, y, y + h, z - d / 2, z + d / 2), colour, reach, line);
   lay(x, bank, z - 1.45, z + 1.45, 1.03, 'dust');
   put(footbridge(bank, z, end - bank));
@@ -78,8 +78,8 @@ export function fork({ far, game, mat, at, scene, casts, lay, solids, thing }) {
   const steam = createSteam(6); scene.add(steam.mesh);
   const yard = b.build(); yard.name = 'reapers'; scene.add(yard);
   return { look: b.look, update(time, close) {
-    sign.show(close(44, 34, 24)); steam.mesh.visible = spoon.visible = close(cook.x, cook.z, 26);
-    if (!spoon.visible) return;
+    /* The lettering and six white puffs stand out even across the field. */
+    sign.show(close(44, 34, 80)); spoon.visible = close(cook.x, cook.z, 64);
     const t = Math.floor(time * 10) / 10;
     spoon.rotation.set(-.7, 0, .35 * Math.sin(t * 4)); spoon.position.x = 52.6 - .21 * Math.sin(t * 4);
     for (let i = 0; i < 6; i++) { const k = (t / 2 + i / 6) % 1; steam.set(i, 52.65 + k * k, 2.1 + 1.85 * k, 32.7 + .13 * Math.sin(9 * k), .19 + .56 * k, k); }

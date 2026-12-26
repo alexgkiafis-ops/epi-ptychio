@@ -137,6 +137,9 @@ function* bundles(geometry, cell, both, K, large) {
    so the edge is the same dots. kind: which way, for each triangle. like: the first triangle of its face: each face is a cell by itself. room: how many square metres it has. And of every bundle of a black edge bundles() says how thin its thinnest triangle is */
 const BANDS = [0, 0, .25, .8], WORTH = 450;
 function* bordered(geometry) {
+  /* An inset corner must lose its ink with the original corner. Without this attribute
+     the entire batch stayed black until the sieve dropped it in a single frame. */
+  const gone = geometry.attributes.gone?.array, fade = gone && Array.from(gone);
   const p = geometry.attributes.position.array, q = geometry.attributes.normal.array, all = geometry.index.array, pos = [], nor = [], out = [], kind = [], like = [], room = [], { reach } = geometry.userData, upTo = [], of = i => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]], less = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   for (let i = 0; i < all.length; i += 3) {
     if (!(i % (3 * 512))) yield;
@@ -146,12 +149,13 @@ function* bordered(geometry) {
       if (wide > 1.2 && size > 3 && dot(n, m) > .99999 * Math.hypot(...n) * Math.hypot(...m)) {
         const rim = band => P.map((o, k) => { const u = way[k].map(x => x / long[k]), w = way[(k + 3) % 4].map(x => -x / long[(k + 3) % 4]), s = Math.hypot(...cross(u, w)); return o.map((x, j) => x + (u[j] + w[j]) * band / s); });
         const rims = [2, 3].map(k => rim(BANDS[k])).map(v => v.every((o, k) => dot(less(v[(k + 1) % 4], o), way[k]) > .2 * long[k] ** 2) ? v : null);
-        if (rims[0]) { cut = true; put(1, size, a, b, c, a, c, d); rims.forEach((v, r) => { if (!v) { put(3, size, a, b, c, a, c, d); return; } const at = (p.length + pos.length) / 3; v.forEach((o, k) => { pos.push(...o); nor.push(q[Q[k] * 3], q[Q[k] * 3 + 1], q[Q[k] * 3 + 2]); }); put(r + 2, size, ...Q.flatMap((o, k) => { const j = (k + 1) % 4; return [o, Q[j], at + j, o, at + j, at + k]; })); }); }
+        if (rims[0]) { cut = true; put(1, size, a, b, c, a, c, d); rims.forEach((v, r) => { if (!v) { put(3, size, a, b, c, a, c, d); return; } const at = (p.length + pos.length) / 3; v.forEach((o, k) => { pos.push(...o); if (gone) fade.push(gone[Q[k]]); nor.push(q[Q[k] * 3], q[Q[k] * 3 + 1], q[Q[k] * 3 + 2]); }); put(r + 2, size, ...Q.flatMap((o, k) => { const j = (k + 1) % 4; return [o, Q[j], at + j, o, at + j, at + k]; })); }); }
       }
     }
     if (cut) i += 3; else put(0, 0, a, b, c);
   }
   const g = new THREE.BufferGeometry(), count = (p.length + pos.length) / 3; g.setAttribute('position', new THREE.BufferAttribute(Float32Array.from([...p, ...pos]), 3)); g.setAttribute('normal', new THREE.BufferAttribute(Float32Array.from([...q, ...nor]), 3));
+  if (gone) g.setAttribute('gone', new THREE.Float32BufferAttribute(fade, 1));
   g.setIndex(new THREE.BufferAttribute((count < 65536 ? Uint16Array : Uint32Array).from(out), 1)); g.boundingSphere = geometry.boundingSphere; g.userData.ways = { kind, like, room }; g.userData.reach = reach?.length ? upTo : reach; return g;
 }
 export function herd(list, index) {
@@ -170,10 +174,14 @@ export function* sift(mesh, { cell = 9, large = Infinity, rim = 0, slack = rim ?
   for (const [name, a] of Object.entries(was.attributes)) g.setAttribute(name, a);
   g.setIndex(order); g.userData.whole = index; g.boundingSphere = was.boundingSphere; g.boundingBox = was.boundingBox; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();
   if (tags) { const of = g.userData.of = new Uint8Array(index.length / K); for (let i = 0; i < C; i++) for (let j = from[first[i]], end = from[first[i + 1]]; j < end; j += K) of[j / K] = tags[i]; }   /* whose each is, in the order of `whole` */
+  /* Past the last corner that can still carry ink the shader discards the whole
+     cell. Use its own distance here too, especially on a small screen. */
+  const inkRange = g.attributes.gone && mesh.material.uniforms?.seen;
   mesh.geometry = g; let count = index.length, asked = -1, reach = 1, tried = false;
   return eye => {
-    if (asked === eye.turn && (!away || reach === detail.reach && tried === trial)) return count / K;   /* he stands still */
-    const { x: ex, y: ey, z: ez, planes: P, whole, gone, far } = eye, short = far < 1e9; let same = true; asked = eye.turn; reach = detail.reach;
+    const range = inkRange?.value ?? detail.reach;
+    if (asked === eye.turn && (!away || reach === range && tried === trial)) return count / K;   /* he stands still */
+    const { x: ex, y: ey, z: ez, planes: P, whole, gone, far } = eye, short = far < 1e9; let same = true; asked = eye.turn; reach = range;
     /* Keep the last real picture for the four metres of play. During and immediately after a trial
        the index may contain things that were absent from that picture. */
     const testing = !!away && trial, skip = !testing && !tried; tried = testing;

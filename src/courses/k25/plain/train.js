@@ -283,7 +283,7 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
   /* ---------- On the open benches ---------- */
   /* They look about while it waits. At the platform one after the other hops over the side, as the pigeon and his grandmother do, and goes home. at: where he is on that way, in metres of the place; null: he sits */
   await rest();
-  const guests = GUESTS.map(([kind, fur, coat, bench, z, yaw], i) => { const g = new THREE.Group(); g.add(built(shapes.guest(kind, coat, fur).map(p => ({ ...p, s: placed(p.s, pose(0, 0, 0, -Math.PI / 2 + yaw)) })))); g.name = 'guest'; return { g, i, x: BENCH[bench] - .02, z, yaw, at: null, wait: 0, line: g.children[0].children.find(m => m.material.isShaderMaterial) }; });
+  const guests = GUESTS.map(([kind, fur, coat, bench, z, yaw], i) => { const g = new THREE.Group(); g.add(built(shapes.guest(kind, coat, fur).map(p => ({ ...p, s: placed(p.s, pose(0, 0, 0, -Math.PI / 2 + yaw)) })), { gone: INSIDE })); g.name = 'guest'; return { g, i, x: BENCH[bench] - .02, z, yaw, at: null, wait: 0, line: g.children[0].children.find(m => m.material.isShaderMaterial) }; });
   function sits(yes) { for (const o of guests) { o.at = null; o.g.visible = yes; if (yes) { cars[2].add(o.g); o.g.position.set(o.x, FLOOR + .06, o.z); o.g.rotation.set(0, 0, 0); } } }
   function hop() { for (const o of guests) if (o.g.visible && !o.at) { const { x } = cars[2].position; scene.add(o.g); o.at = { from: [x + o.x, RAIL + FLOOR + .06, LINE + o.z], k: 0, way: [[x + o.x, LINE + 2.9 + .3 * (o.i % 2)], ...HOME] }; o.wait = .5 + [1, 0, 2, 3][o.i] * 1.1; } }
   function guest(o, dt, time) {
@@ -419,7 +419,9 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
     for (const p of puffs) if (p.t <= p.long) p.t += dt;
     /* behind the windows somebody turns his head now and then */
     if (near) for (const b of bays) if (b.who.length && (b.next -= dt) < 0) { b.next = 1.6 + (b.i * 37 % 11) / 5; if (b.turned) b.now++; b.turned ^= 1; show(b); }
-    const eye = game.view?.camera.position ?? who; for (const o of guests) if (o.g.visible) { o.line.visible = !eye || Math.hypot(eye.x - middle, eye.z - LINE) < INSIDE * detail.reach; o.g.children[0].visible = !o.at || !game.view || !hides(o.g.position, 2); guest(o, dt, time); }
+    /* The open coach can be a whole carriage away from the middle of the train.
+       Ask at the bench, or at the passenger himself once he has got off. */
+    const eye = game.view?.camera.position ?? who; for (const o of guests) if (o.g.visible) { o.line.visible = !eye || Math.hypot(eye.x - (o.at ? 0 : chain.x[2]) - o.g.position.x, eye.z - (o.at ? 0 : LINE) - o.g.position.z) < INSIDE * detail.reach; o.g.children[0].visible = !o.at || !game.view || !hides(o.g.position, 2); guest(o, dt, time); }
     const close = !who || Math.hypot(who.x - chain.x[0], who.z - LINE) < FACES * detail.reach; driver.model.root.visible = root.visible && close;
     if (opened && !out.includes(riders.man) && leans !== (at === 'wait' && close && (!eye || eye.z > LINE))) lean(!leans);   /* from the other side of the train he is one of those on the windows */
   }

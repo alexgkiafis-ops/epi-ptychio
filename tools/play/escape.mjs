@@ -6,8 +6,9 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 /* where one may be, [x0, x1, z0, z1]. dry: whoever is lower than this is in the water, but on the ground `wade` */
 export const IN = { 'k25/coast': { from: [[80.8, -1.2], [20, 0], [-30, 0]], rooms: [[68, 95.7, -11.1, 11.1], [-13, 68.5, -46.4, 46], [2.8, 9.2, -57, -45], [-30, 40, -130, -53.9], [-84, -12, -14, 14]], dry: .55, wade: [-14.6, 30.2, 29.4, 47] },
-  /* to the ditch on three sides and the canal on the fourth, and the bridge (EDGE and BRIDGE of plain/room.js) */
-  'k25/plain': { from: [[40, 62.6], [0, 10]], rooms: [[-99.2, 68.2, -59.8, 60], [37.6, 42.4, 58, 70.4]], dry: .6 } };
+  /* The two metres of shallows stop at the sea wall. Only the two decks go on (STRAND in land/far/strand.js). */
+  'k25/plain': { from: [[40, 62.6], [0, 10]], rooms: [[-99.2, 68.2, -59.8, 60], [37.6, 42.4, 58, 70.4],
+    [-99.2, 3, 60, 62], [-19.28, -16.72, 62, 73], [-63.28, -60.72, 62, 74], [68.2, 72.4, 34.45, 37.55], [48.5, 51.5, -64, -59.8]], dry: .6, wade: [-99.2, 3, 60, 62] } };
 export default async p => {
   const place = p.options.place ?? 'k25/coast', { from, rooms, dry = -Infinity, wade = [0, 0, 0, 0] } = IN[place], start = typeof p.options.from === 'string' ? p.options.from.split(';').map(q => q.split(',').map(Number)) : from, folder = process.argv.slice(2).filter(a => !a.startsWith('--'))[1] ?? '.';
   await mkdir(folder, { recursive: true });

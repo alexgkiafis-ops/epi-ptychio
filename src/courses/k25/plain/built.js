@@ -208,7 +208,7 @@ export function createBuilder({ mat, at }) {
         K.near.add(block(...f.box(u0 - .1, u1 + .1, h1, h1 + .2, 0, .05), { size: WALL, skip: f.back }), mat.stone, { tint: STONE });
         if (!o.bare) {
           if (o.shut) K.far.add(f.quad(u0, u1, h0, h1, -.04, part(at.shutter, 0, 0, 1, 1)), mat.sheet, {});
-          else for (const s of [-1, 1]) { const a = s < 0 ? u0 - w / 2 - .02 : u1 + .02, bx = f.box(a, a + w / 2, h0, h1, .0, .05); K.far.add(f.quad(a, a + w / 2, h0, h1, .055, at.shutter), mat.sheet, {}); K.near.add(block(...bx, { size: 0, skip: f.out + f.back }), mat.plain, { tint: tones(C.blue, .7)[0] }); }
+          else for (const s of [-1, 1]) { const a = s < 0 ? u0 - w / 2 - .02 : u1 + .02, bx = f.box(a, a + w / 2, h0, h1, .0, .05); K.far.add(f.quad(a, a + w / 2, h0, h1, .055, at.shutter), mat.sheet, { whole: w * 2 }); K.near.add(block(...bx, { size: 0, skip: f.out + f.back }), mat.plain, { tint: tones(C.blue, .7)[0], whole: w * 2 }); }
         }
       } else if (kind === 'panes') K.far.add(f.quad(u0, u1, h0, h1, -r, [at.panes[0], at.panes[1], at.panes[0] + (at.panes[2] - at.panes[0]) * Math.min(1, w / 4.8), at.panes[3]]), mat.sheet, {});
       else if (kind === 'dark') K.far.add(f.quad(u0, u1, h0, h1, -r), mat.plain, { tint: '#2a1a22', lit: false });

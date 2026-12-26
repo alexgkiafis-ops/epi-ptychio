@@ -29,7 +29,7 @@ export function shine(m, map, bare = null) {
     → how light it is at a point, its map, and bare: the map without `more` */
 export function sunlight(group, more = []) {
   const depth = new Uint8Array(W * H).fill(255);
-  const picture = () => { const t = new THREE.DataTexture(depth.slice(), W, H, THREE.RedFormat); t.needsUpdate = true; return t; };
+  const picture = () => { const t = new THREE.DataTexture(depth.slice(), W, H, THREE.RedFormat); t.name = 'town light'; t.needsUpdate = true; return t; };
   let bare = null;
   for (const o of [...group.children, ...more]) {
     if (o === more[0]) bare = picture();

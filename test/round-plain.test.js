@@ -25,3 +25,18 @@ test('beside every house of the plain one sees him, whichever way he turns, and 
   }
   const all = Object.entries(lost); assert.ok(n > 1500, `${n} views`); assert.equal(all.length, 0, `${all.reduce((s, [, l]) => s + l.length, 0)} of ${n}: ${all.map(([k, l]) => `${k} (${l.length}): ${l.slice(0, 5).join('; ')}`).join(' | ')}`);
 });
+
+test('a running jump from the sand, the ends of the decks or either bridge stays on this side of the water barriers', async () => {
+  const { motor, drive } = await import('../src/player/motor.js'), { rooms, wade, dry } = (await import('../tools/play/escape.mjs')).IN['k25/plain'];
+  for (const [x, z] of [[-98.5, 61], [2, 61], [-50, 61], [-18, 72], [-62, 73], [70, 36], [50, -61]]) {
+    for (let i = 0; i < 8; i++) {
+      const m = motor(x, z), b = m.body, on = ([a, c, d, e]) => b.x >= a && b.x <= c && b.z >= d && b.z <= e;
+      b.y = footing(world, x, z, b.r, 1);
+      const yaw = i * Math.PI / 4;
+      for (let j = 0; j < 80; j++) {
+        drive(m, world, { x: Math.sin(yaw), z: Math.cos(yaw), dash: true, jump: j === 5 }, 1 / 60);
+        assert.ok(rooms.some(on) && (b.y >= dry || on(wade)), [x, z, i, b.x, b.y, b.z].join(' '));
+      }
+    }
+  }
+});

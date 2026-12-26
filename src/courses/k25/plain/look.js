@@ -361,7 +361,7 @@ export function createWheat(rows, { mat, grows, light, y = 1, lid = .8, on }) {
       void main() {
         vec4 c = texture2D(map, vUv); if (c.a < .5) discard;
         #ifdef SHADED
-          if (texture2D(uShade, vAt).a > .5) c.rgb = c.rgb * .64 + vec3(.072, .056, .175);
+          if (texture2D(uShade, vAt).r > .5) c.rgb = c.rgb * .64 + vec3(.072, .056, .175);
         #endif
         gl_FragColor = vec4(c.rgb, 1.);
       }`
@@ -420,16 +420,19 @@ export function createShade(casts, { area, heightAt = () => 1, most = 26, cell =
   /* Hard squares. What the brush left half dark is dark on every second square, like the shadows of the yard. */
   const img = g.getImageData(0, 0, w, h), d = img.data;
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const k = (j * w + i) * 4 + 3, a = d[k]; d[k] = a > 200 || a > 40 && (i + j) % 2 === 0 ? 255 : 0; }
-  g.globalCompositeOperation = 'source-over'; g.putImageData(img, 0, 0);
-  const dark = (i, j) => i >= 0 && j >= 0 && i < w && j < h && d[(j * w + i) * 4 + 3] > 127;
-  const map = new THREE.CanvasTexture(c); map.name = 'plain shade'; map.magFilter = map.minFilter = THREE.NearestFilter; map.generateMipmaps = false;
+  /* The ink was black everywhere. Keep just its coverage, one byte at the original resolution. */
+  const alpha = new Uint8Array(w * h);
+  for (let i = 0; i < alpha.length; i++) alpha[i] = d[4 * i + 3];
+  const dark = (i, j) => i >= 0 && j >= 0 && i < w && j < h && alpha[j * w + i] > 127;
+  const map = new THREE.DataTexture(alpha, w, h, THREE.RedFormat); map.flipY = true; map.needsUpdate = true; map.name = 'plain shade'; map.magFilter = map.minFilter = THREE.NearestFilter; map.generateMipmaps = false;
   /* Only the squares that have a shadow in them are drawn, each at the height of what it falls on. */
   const pos = [], uv = [], n = cell * PX, any = (i, j) => { for (let b = j; b < Math.min(h, j + n); b++) for (let a = i; a < Math.min(w, i + n); a++) if (dark(a, b)) return true; return false; };
   const strip = (i0, i1, j, y) => { const j1 = Math.min(h, j + n); for (const [a, b] of [[i0, j1], [i1, j1], [i1, j], [i0, j1], [i1, j], [i0, j]]) { pos.push(x0 + a / PX, y, z0 + b / PX); uv.push(a / w, 1 - b / h); } };
   /* Shadows are long from west to east: squares in a row that lie at one height are one strip. */
   for (let j = 0; j < h; j += n) { let from = -1, y0 = 0; for (let i = 0; i <= w; i += n) { const on = i < w && any(i, j), y = on ? heightAt(x0 + (i + n / 2) / PX, z0 + (j + n / 2) / PX) + .014 : 0; if (from >= 0 && (!on || y !== y0)) { strip(from, Math.min(w, i), j, y0); from = -1; } if (on && from < 0) { from = i; y0 = y; } } }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map, color: '#33287c', transparent: true, opacity: .36, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+  const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ alphaMap: map, color: 0, transparent: true, opacity: .36, depthWrite: false, fog: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }));
+  mesh.material.onBeforeCompile = shader => { shader.fragmentShader = shader.fragmentShader.replace('#include <alphamap_fragment>', 'diffuseColor.a *= texture2D(alphaMap, vAlphaMapUv).r;'); };
   mesh.name = 'plain shade'; mesh.matrixAutoUpdate = false; mesh.renderOrder = 1;
   return { mesh, at: (x, z) => dark(Math.floor(X(x)), Math.floor(Z(z))) ? .62 : 1 };
 }

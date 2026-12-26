@@ -1,6 +1,7 @@
 /* The one who counts the buckets, and the one who has been round more times than his father can count.
    A rider on the outside seat, the child never stops somebody stepping in. */
 import { detail } from '../../../engine/pace.js';
+import { ink } from '../../../engine/ink.js';
 import { fades } from '../../../engine/batch.js';
 import { person } from '../../../people/people.js';
 import { BANK, BOARD, DECK, LEVEL, RATE, TAU, WHEEL, flume, here, mix } from '../land/far/mill.js';
@@ -44,7 +45,13 @@ export function family(game, room) {
   /* His entire course is aboard, even when he dives. Leave his circle off the narrow moving floor. */
   const little = game.actor({ x: -20, y: 1.15, z: 6, id: 'little', name: 'Ο μικρός του', voice: { like: 'mouse', pitch: 1.23 }, world: { solids: [], floor: 0 }, shadow: false,
     model: person({ species: 'fish', build: 'short', top: ['tee', '#f34a25'], bottom: ['shorts', '#305298'], extras: ['cap'], hat: '#ffcb36' }) });
-  for (const a of [little, waterman]) fades(a.model.root, 1, 1.65);
+  /* Across the pond their dark silhouettes are what one sees first. Fade the ink over
+     the same distance as the figures, or the father's blue vest blends into the bank. */
+  for (const { model } of [little, waterman]) {
+    const m = model.line.material;
+    model.line.material = ink({ line: m.uniforms.line.value, gone: 100 }); m.dispose();
+    fades(model.root, 1, 1.65);
+  }
   let speaking = null;
   function talk(a, lines) {
     let i = 0;
@@ -61,8 +68,8 @@ export function family(game, room) {
     const eye = game.view.camera.position;
     for (const a of [waterman, little]) {
       const d = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z) / detail.reach;
-      a.model.root.visible = d < (a === little ? 36 : 28);
-      a.model.line.visible = d < 17;
+      a.model.root.visible = d < 100;
+      a.model.line.visible = a.model.root.visible;
     }
   } };
 }

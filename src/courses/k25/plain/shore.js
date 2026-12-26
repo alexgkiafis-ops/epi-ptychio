@@ -400,7 +400,8 @@ function moor(boat, x, z, yaw, post, scene, material, at) {
   let frame = -1;
   return (time, close) => {
     mesh.visible = close(x, z, 115);
-    const near = close(x, z, 35), step = near ? Math.floor(time * 16) : -2;
+    /* Even across the bay a change from a tilted hull to a level one moves its whole rim. */
+    const near = close(x, z, 35), step = Math.floor(time * 16);
     if (!mesh.visible || frame === step) return;
     frame = step;
     /* The painter is the last eight triangles. Beyond the shore a rope is thinner than a dot. */

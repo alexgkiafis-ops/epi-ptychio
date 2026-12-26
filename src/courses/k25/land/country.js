@@ -511,6 +511,9 @@ function* country(name, { scene, lit: says = () => null, lights = true, sea: wet
   for (const [x0, x1] of [[-1e4, -620], [-620, -225], [-225, 31], [31, 1e4]]) hillside('south', (x, y, z, i, j) => j === 0 && x < 30 && x > -888 ? C.strand : j === 2 && x > -700 && x < -40 ? C.road : rise(x > 90 ? dry : greens, x, y, z, i, j), x0, x1);
   hillside('west', (x, y, z, i, j) => rise(greens, x, y, z, i, j)); hillside('east', (x, y, z, i, j) => x < 112 && Math.abs(z) < 40 ? C.olive : rise(dry, x, y, z, i, j)); hillside('north', (x, y, z, i, j) => rise(dry, x, y, z, i, j)); hillside('knoll', (x, y, z, i, j) => mix(dry, i, j));
   mesh(p => {
+    /* From the high end of the slide one sees over the eastern hills. Their last
+       column ends at 540, short of the foot of the range. Let the meadow run under both. */
+    if (self === 'wheel') p.quad([505, 0, -460], [505, 0, 50], [750, 6, 50], [750, 6, -460], C.south3, { grain: 20 });
     /* Under the edge of what the coast builds the ground goes on: two edges that only meet let the light through. */
     for (const [a, b] of [[31, 60], [60, 90], [90, 104]]) { const y = x => terrain(x, 50) - .25; p.quad([a, y(a), 41], [a, y(a), 52], [b, y(b), 52], [b, y(b), 41], C.south, { grain: 14 }); }
     /* the strand goes down into the water, and the hollow behind the neck of the tower is dry ground */

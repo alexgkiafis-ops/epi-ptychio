@@ -195,6 +195,9 @@ export async function createRoom(game) {
     }
   }
   await rest();
+  /* The far side of the northern ditch. From the bridge one can look under the edge of
+     the wheat. Carry the stubble to the foot of the town, just below the real farms. */
+  lay(-FAR, 90 - OFF.x, -123, N0, G - .05, 'stubble');
   /* The ditch itself: two banks of earth with grass at their rim, and the water between them, so high that one sees it as one comes. One does not jump it. */
   { const S = .72, lip = .5, y = WET, rim = '#b4cf78', soil = '#d9a878', cut = (a, b, n) => Array.from({ length: n }, (_, i) => [a + (b - a) * i / n, a + (b - a) * (i + 1) / n]);
     lay(W0 + S - .1, W1 - S + .1, N0 + S, EDGE.south, y, 'water', { size: 4 }); lay(E0 + S - .1, E1 - S + .1, N0 + S, EDGE.south, y, 'water', { size: 4 });
@@ -620,7 +623,7 @@ export async function createRoom(game) {
   const outlined = ({ x, z }) => scene.traverse(o => { if (o.isSkinnedMesh && o.material.isShaderMaterial) { const at = o.parent.position; o.visible = Math.hypot(x - at.x, z - at.z) < (o === train.driver.model.line ? INSIDE : INKED) * detail.reach; } });
 
   await rest();
-  const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL }); wheat.shade(shade.mesh.material.map, X0, Z0);
+  const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL }); wheat.shade(shade.mesh.material.alphaMap, X0, Z0);
   await rest();
   const still = await b.build(rest);
   /* The fields behind the ditch belong to the far country: they go behind the town and under the hills. Painted after it, as part of the room, they were a yellow line through the trees, the stack and the houses of the town («some kind of
@@ -669,7 +672,7 @@ export async function createRoom(game) {
       const eye = game.view?.camera.position, close = (x, z, metres) => { const r = metres * detail.reach; return Math.hypot(hx - x, hz - z) < r || !!eye && Math.hypot(eye.x - x, eye.z - z) < r; };   /* near him, or near the lens: some pictures are taken where he is not */
       shore.update(time, close); kitchen.update(time, close);
       /* What is written small is there only for whoever is near it. Looked at four times a second. */
-      if (tick !== seen) { seen = tick; outlined(game.view?.camera.position ?? { x: hx, z: hz }); for (const l of labels) { const on = Math.hypot(hx - l.x, hz - l.z) < (l.on ? 34 : 30) * detail.reach && !(l.goes && game.shared?.lit?.train); if (on !== l.on) { l.on = on; l.t.show(on); } }
+      if (tick !== seen) { seen = tick; outlined(game.view?.camera.position ?? { x: hx, z: hz }); for (const l of labels) { const on = Math.hypot(hx - l.x, hz - l.z) < (l.on ? 68 : 64) * detail.reach && !(l.goes && game.shared?.lit?.train); if (on !== l.on) { l.on = on; l.t.show(on); } }
         const went = !!game.shared?.lit?.train, i = solids.indexOf(goodsSolid); shipped = went; flour.visible = went; if (went === i >= 0) { if (went) solids.splice(i, 1); else solids.push(goodsSolid); world.grid = null; } }
       const was = train.at, standing = !train.moving; train.update(dt, time, who); if (train.moving || standing !== !train.moving || was !== moored) { if (was !== moored && !train.moving) unloaded(was !== 'wait'); moored = train.at; shut(); far.show?.('train', false); if (stones.some(s => s.on === 'wagon')) placeStones(); }
       crane(dt); carry(dt); roll(dt, Math.hypot(hx - TRAY.x, hz - TRAY.z));
@@ -678,7 +681,7 @@ export async function createRoom(game) {
       for (const l of Object.values(levers)) { if (l.t < 9) l.t += dt; const k = l.t < .25 ? l.t / .25 : Math.max(0, 1 - (l.t - .6) / .5); l.h.rotation.x = -.45 + Math.min(1, k) * 1.1; }
       if (typed && typed.n < typed.text.length) { typed.t += dt; const n = Math.min(typed.text.length, Math.floor(typed.t * 34 / 4) * 4 + 1 + (typed.t * 34 >= typed.text.length ? 9 : 0)); if (n > typed.n) { typed.n = Math.min(typed.text.length, n); type(typed.text, typed.n); } }
       if (ringing > 0 || bell.rotation.x) { ringing = Math.max(0, ringing - dt); bell.rotation.x = ringing ? Math.sin(time * 26) * .42 * Math.min(1, ringing) : 0; }
-      { const t = Math.floor(time * 2.5) / 2.5; dog.scale.y = 1 + Math.sin(t * 1.9) * .035; dog.visible = close(43.7, 16.5, 26); goods.visible = fish.visible = !shipped && close(50, 9, 38); }
+      { const t = Math.floor(time * 2.5) / 2.5; dog.scale.y = 1 + Math.sin(t * 1.9) * .035; dog.visible = close(43.7, 16.5, 26); goods.visible = fish.visible = !shipped && close(50, 9, 90); }
       now = time; if (Math.floor(time * 5) !== Math.floor((time - dt) * 5) || !posed) { posed = true; field.pose(folk.geometry.attributes.position.array, time + fieldwork.ahead, fieldwork.real); folk.geometry.attributes.position.needsUpdate = true; }
       /* Hens: a few steps, then they peck. Only while somebody can see them. */
       const henSeen = Math.hypot(hx - YARD0.x, hz - YARD0.z) < 46 * detail.reach;

@@ -55,6 +55,7 @@ import { costume } from '../../../engine/paint.js';
 import { LINED } from '../../../engine/rig.js';
 import { slices } from '../../../game/next.js';
 import { atCrossing } from '../town/crossing.js';
+import { pixel } from '../../../engine/ink.js';
 import { detail, trial } from '../../../engine/pace.js';
 import { fades } from '../../../engine/batch.js';
 import { createBreath } from '../../../game/breath.js';
@@ -468,14 +469,17 @@ export async function createPlace(game) {
     const his = !framed || !!framed.frame, eye = game.view.camera.position, about = (p, r) => near(p, he, r * detail.reach) || near(p, eye, r * detail.reach);
     for (const [k, a] of Object.entries(WHO)) if (a?.model?.root && !a.away && k !== 'driver' && !farm.who[k] && !fishers.who[k]) {
       const { root, line } = a.model, metres = 64;
-      root.visible = (k !== 'marina' || !!mem.entered) && about(a, metres + (root.visible ? 4 : 0)) && (his && near(a, he, 8) || k === speaker || !room.hides(a, a.tall + .4));
+      root.visible = (k !== 'marina' || !!mem.entered) && about(a, Math.max(metres, .13 / pixel.value) + (root.visible ? 4 : 0)) && (his && near(a, he, 8) || k === speaker || !room.hides(a, a.tall + .4));
       a.distant = detail.reach > 1 && !near(a, eye, metres) && !near(a, he, metres);
       line.visible = near(a, eye, LINED * detail.reach);
     }
     if (speaker !== 'cook') WHO.cook.pose(game.time % 9 < 1.5 ? 'think' : 'wipe');
     fishers.update(he, eye, room.hides);
     if (speaker === 'driver') WHO.driver.model.root.visible = true;   /* the picture shows him, however far away he is */
-    for (const t of laid) t.group.visible = !framed?.bare && about(middle(t), t.group.visible ? 54 : 50);   /* flat on the ground: from further away a circle is two dots high */
+    /* The circles lie flat but the boards and wagons stand upright. Keep the distant
+       models until a two metre sign is about seven pixels tall, even across the field. */
+    const signs = Math.max(50, .18 / pixel.value);
+    for (const t of laid) t.group.visible = !framed?.bare && about(middle(t), signs + (t.group.visible ? 4 : 0));
   }
   /* Give every trial the same starting picture, including what was already near enough to stay. */
   let prior;

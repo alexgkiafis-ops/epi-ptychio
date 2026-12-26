@@ -28,7 +28,7 @@ export const BONE = {
   corner: skinned('transformed = (bindMatrixInverse * (boneMatX * (bindMatrix * vec4(transformed, 1.)))).xyz;')
 };
 
-const seen = { get value() { return detail.reach; } };   /* how far one sees now (pace.js), for every line that goes */
+const seen = { get value() { return Math.min(detail.reach, 1 / (460 * pixel.value)); } };   /* how far one sees now (pace.js), for every line that goes */
 export function ink({ line = .02, color = INK, whole = false, gone = false } = {}) {
   const m = new THREE.ShaderMaterial({
     side: THREE.BackSide,
@@ -47,18 +47,24 @@ export function ink({ line = .02, color = INK, whole = false, gone = false } = {
         vec3 out3 = ${whole ? 'mat3(modelViewMatrix) * objectNormal' : 'normalize(mat3(modelViewMatrix) * objectNormal)'} * clamp(line, px${whole ? ' * 1.2' : ''}, px * 2.5);
         float side = max(abs(out3.x), abs(out3.y));
         if (side > px * .12) out3.xy *= max(1., px * 1.04 / side);
+        ${gone ? `/* Even with a long view a line must die away once it hides the thing it surrounds.
+           At 720 lines a dot spans about a tenth of a metre at 60 m. Ease out the last fraction before culling. */
+        float end = gone * seen;
+        left = end > 0. ? 2. * (1. - length(mvPosition.xyz) / end) : 1.;
+        out3 *= smoothstep(0., .6, left);` : ''}
         mvPosition.xyz += out3;
         gl_Position = projectionMatrix * mvPosition;
-        away = -mvPosition.z;${gone ? '\n        left = gone > 0. ? (gone * seen - length(mvPosition.xyz)) / (gone * seen * .5) : 1.;' : ''}
+        away = -mvPosition.z;
       }`,
     fragmentShader: `
       #include <common>
       uniform vec3 color;
       varying float away;${gone ? '\n      varying float left;' : ''}
       void main() {
-        if (away < .6) discard;
+        if (away < .6${gone ? ' || left <= 0.' : ''}) discard;
         gl_FragColor = vec4(${gone ? `mix(vec3(${AIR.join(', ')}), color, clamp(left, 0., 1.))` : 'color'}, 1.);
       }`
   });
+  if (gone) m.userData.gone = gone;   /* samples.js projects the very same corners */
   return whole ? steady(m) : m;   /* the back of a whole house is painted behind its front */
 }

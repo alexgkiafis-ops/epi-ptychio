@@ -30,7 +30,7 @@
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { batch, flat } from '../../../engine/batch.js';
-import { INK } from '../../../engine/ink.js';
+import { INK, pixel } from '../../../engine/ink.js';
 import { box, circle, turned } from '../../../engine/physics.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
 import { statue } from '../../../engine/statue.js';
@@ -214,7 +214,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   /* ---------- The board with the expression: what he walks on is lit there too ---------- */
   let papers = [], drawn = null, lit = null;
   let text = null;   /* what stands on the board instead, letter for letter */
-  const one = statue(group);
+  const one = statue(group, { signs: true });
   const words = () => text === null ? spell(tree) : [{ text, path: null }], post = sign ? new THREE.Group() : null;
   const SIGN = { w: 2.4, h: 1, y: 2.25, tilt: .5, back: .62, ...typeof sign === 'object' ? sign : {} };
   if (post) { const { w, h, y: high, tilt } = SIGN; post.add(thing([...[-w / 2 + .2, w / 2 - .2].map(v => bar(v - .06, v + .06, 0, high - .02, -.22, -.1, '#5d3a12')), [placed(block(-w / 2 - .08, w / 2 + .08, -h / 2 - .08, h / 2 + .08, -.08, 0, { size: 0 }), pose(0, high, 0, 0, 1, -tilt)), '#7a5238']])); group.add(post); }
@@ -347,7 +347,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     const c = net.world((net.box.x0 + net.box.x1) / 2, (net.box.y0 + net.box.y1) / 2), off = who ? Math.max(0, Math.hypot(who.x - c.x, who.z - c.z) - (net.box.x1 - net.box.x0) / 2) : 0, blink = .5 + .5 * Math.sin(time * 6.5);
     feel(who);
     const g = going; if (g && runs) { runs.s += dt * 8 * net.s; if (runs.s >= g.to) { runs.s = g.to; finish(); } }
-    k = ease(k, seen ? 1 : 0, dt, 9); m.uniforms.alpha.value = solid.uniforms.alpha.value = k; group.visible = off < FAR * detail.reach && k > .01; near.visible = off < SIGNS * detail.reach; iron.visible = off < NEAR * detail.reach; paint.visible = !iron.visible;
+    k = ease(k, seen ? 1 : 0, dt, 9); m.uniforms.alpha.value = solid.uniforms.alpha.value = k; group.visible = off < FAR * detail.reach && k > .01; near.visible = off < SIGNS * detail.reach; iron.visible = off < Math.max(NEAR, .076 / pixel.value) * detail.reach; paint.visible = !iron.visible;
     write();
     /* Each piece is laid from its beginning, and the next one begins when the one before it lies. */
     let first = true, left = 0; for (const e of net.edges) left += Math.max(0, e.length / net.s + 1 - grown.get(e.key));

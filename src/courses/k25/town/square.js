@@ -68,9 +68,10 @@ export function square(t, T, solids, lights) {
     const a = t.turn(...pt, 56), l = i ? 2.4 : 4.6;
     a.parts(T.bench(l)); a.solid(0, 0, 0, l, .47, .52, { cam: 'foot' });
   }
-  const metal = (s, tint, line = true) => ({ s, tint, line }), brass = (s, tint, line) => metal(s, GOLD, line);
+  /* A black rim on each little collar would hide the brass at street level. */
+  const metal = (s, tint) => ({ s, tint }), brass = s => metal(s, GOLD);
   const g = t.turn(...GLASS, 1.96, 38);
-  g.parts(scope(metal, brass, t.uv.white)); g.solid(0, 0, 0, .54, 1.38, .54, { cam: 'foot' });
+  g.parts(scope(metal, brass, t.uv.white, 6), 38, 1.2); g.solid(0, 0, 0, .54, 1.38, .54, { cam: 'foot' });
   arches(t);
   for (const s of [-1, 1]) {
     const f = t.turn(2.55 * s, 8.5, 14.37);
@@ -137,12 +138,14 @@ export function square(t, T, solids, lights) {
   /* Each clothes line has a hook at either end. */
   for (const [x, y, z, w] of [[-18.4, 8.5, -1.65, 8.8], [31, 8.5, 9, 6.6], [-31, 8.5, 11, 6.1], [-7.3, 14, .41, 5.94], [18, 14, -10, 6.5], [-31.3, 14, -19, 3.8], [32, 15.3, -32, 7]]) {
     const h = x === -18.4 ? 2.2 : 3.48;
-    for (const s of [-1, 1]) t.rect(x + s * w / 2, y, z, .094, h + .06, .1, OAK, 'plain', false, 58, 'y');
+    for (const s of [-1, 1]) t.rect(x + s * w / 2, y, z, .094, h + .06, .1, OAK, 'plain', false, 58, 'y', 3, h);
     t.pic('wash', x, y + h - 1.64, z, w, 1.64, '#fff', 58, 'cut');
     t.beam([x - w / 2, y + h, z], [x + w / 2, y + h, z], .04, INK, 'plain', 50);
   }
+  /* The dark iron carries its own silhouette. Keep post, cage and roof with the light. */
+  const lamp = T.lantern().map(p => p.line ? { ...p, tint: '#24453c', line: false } : p);
   for (const [x, y, z] of [[-4.1, 3, 24.12], [16.2, 3, 23.45], [-28.48, 3, 19.73], [35, 3, 17.68], [-11.6, 8.5, 10.1], [15.36, 8.5, 9.3], [-19.4, 14, -12], [6.36, 14, -8.07], [21, 14, -8], [-23, 15.3, -32], [26, 15.3, -31]]) {
-    t.turn(x, y, z).parts(T.lantern(), 56); solids.push(circle(x, z, .13, y, y + 3.28)); lights.push([x, y + 2.74, z, .61]);
+    t.turn(x, y, z).parts(lamp, 56, 1.2); solids.push(circle(x, z, .13, y, y + 3.28)); lights.push([x, y + 2.74, z, .61]);
   }
   for (const h of HOUSES) if (h.back && !h.stair && h.i % 2) {
     const f = t.street(h);

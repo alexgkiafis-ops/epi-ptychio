@@ -16,6 +16,7 @@
 import { outfit } from '../../../engine/paint.js';
 import { steps } from '../../../engine/steps.js';
 import { LINED } from '../../../engine/rig.js';
+import { pixel } from '../../../engine/ink.js';
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { person } from '../../../people/people.js';
@@ -146,11 +147,14 @@ function* farm({ game, room, speaks }) {
     asked(id) { const w = hands.find(o => o.id === id); if (!w?.here) return; w.heard = 0; w.job.asked(); },
     update(dt, he = game.hero) {
       h = he; const talks = speaks(), eye = lens()?.position;
+      /* Five workers beside one another change a whole row of the picture if their
+         small figures take over while each is still a dozen dots tall. */
+      const scale = detail.reach * Math.max(1, .123 / (NEAR * pixel.value));
       for (const w of hands) {
         const { a } = w, to = w.here ? a : w.hand, d = Math.min(Math.hypot(to.x - h.x, to.z - h.z), eye ? Math.hypot(to.x - eye.x, to.z - eye.z) : Infinity);
         w.heard = talks === w.id ? 0 : w.heard + dt;
-        if (!w.here && d < NEAR * detail.reach) { w.here = true; a.model.root.visible = true; F.real(w.id, true); w.job.begin(); }
-        else if (w.here && d > FAR * detail.reach && talks !== w.id && (w.job.atHome || d > GONE * detail.reach || !seen(a))) { w.job.end(); w.here = false; a.model.root.visible = false; a.place(a.x, a.z, a.yaw, a.y); F.real(w.id, false); }
+        if (!w.here && d < NEAR * scale) { w.here = true; a.model.root.visible = true; F.real(w.id, true); w.job.begin(); }
+        else if (w.here && d > FAR * scale && talks !== w.id && (w.job.atHome || d > GONE * scale || !seen(a))) { w.job.end(); w.here = false; a.model.root.visible = false; a.place(a.x, a.z, a.yaw, a.y); F.real(w.id, false); }
         if (!w.here) continue;
         a.distant = detail.reach > 1 && d > FAR;
         a.model.root.visible = !a.distant || !eye || !room.hides?.(a, a.tall + .4);

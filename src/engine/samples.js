@@ -35,7 +35,7 @@ function hits(ax, ay, bx, by, cx, cy, side, w, h) {
 
 export function samples(mesh, { far = false, line = false, moving } = {}) {
   const skin = mesh.isSkinnedMesh, last = new THREE.Matrix4(), lens = new THREE.Matrix4();
-  let src, out, points, stamp, turn = 0, version, count, drawn, w, h, bones, saved, dot, width;
+  let src, out, points, stamp, turn = 0, version, count, drawn, w, h, bones, saved, dot, width, reach;
   mesh.onBeforeRender = function (renderer, scene, camera, g, material) {
     const order = g.index;
     if (!soft.on || !order || !camera.isPerspectiveCamera || g.drawRange.start || !renderer.getCurrentViewport || !scene.userData.eye || scene.userData.eye.whole || renderer.getRenderTarget() || moving?.()) {
@@ -44,7 +44,7 @@ export function samples(mesh, { far = false, line = false, moving } = {}) {
     }
     renderer.getCurrentViewport(viewport);
     const W = viewport.z, H = viewport.w, index = order.array, n = Math.min(index.length, g.drawRange.count), map = camera.projectionMatrix;
-    const B = skin && this.skeleton.boneMatrices;
+    const B = skin && this.skeleton.boneMatrices, gone = line && material.userData.gone, seen = gone && material.uniforms.seen.value;
     mv.multiplyMatrices(camera.matrixWorldInverse, this.matrixWorld);
     if (src !== index || skin && bones.length !== B.length) {
       src = index; out = index.slice(); version = -1;
@@ -53,14 +53,14 @@ export function samples(mesh, { far = false, line = false, moving } = {}) {
       if (skin) bones = B.slice();
     }
     let same = version === order.version && count === n && W === w && H === h && lens.equals(map) && last.equals(mv)
-      && (!line || dot === pixel.value && width === material.uniforms.line.value);
+      && (!line || reach === seen && dot === pixel.value && width === material.uniforms.line.value);
     if (skin && same) for (let i = 0; i < B.length; i++) if (bones[i] !== B[i]) { same = false; break; }
     if (!same) {
       last.copy(mv); lens.copy(map); count = n; w = W; h = H; turn++;
       const pos = g.attributes.position.array, nor = line && g.attributes.normal.array, ids = skin && g.attributes.skinIndex.array;
       const m = map.elements, sx = w * .5 * m[0], sy = h * .5 * m[5], ox = (w * (1 - m[8]) - 1) * .5, oy = (h * (1 - m[9]) - 1) * .5;
       const side = material.side === THREE.DoubleSide ? 0 : (material.side === THREE.BackSide ? -1 : 1) * (this.matrixWorld.determinant() < 0 ? -1 : 1);
-      dot = pixel.value; width = line && material.uniforms.line.value;
+      reach = seen; dot = pixel.value; width = line && material.uniforms.line.value;
       let matrix = mv.elements, bone = -1;
       if (skin) { bones.set(B); transform.multiplyMatrices(mv, this.bindMatrixInverse); }
       drawn = 0;
@@ -76,7 +76,10 @@ export function samples(mesh, { far = false, line = false, moving } = {}) {
             const l = nor[t], b = nor[t + 1], c = nor[t + 2], u = a[0] * l + a[4] * b + a[8] * c, v = a[1] * l + a[5] * b + a[9] * c, f = a[2] * l + a[6] * b + a[10] * c;
             const px = dot * Math.max(.05, Z), scale = Math.min(px * 2.5, Math.max(px, width)) / (Math.sqrt(u * u + v * v + f * f) || 1);
             const edge = Math.max(Math.abs(u), Math.abs(v)) * scale, expand = scale * (edge > .12 * px ? Math.max(1, px * 1.04 / edge) : 1);
-            X += u * expand; Y += v * expand; Z -= f * scale;
+            /* Match the easing of the outline in ink.js before asking which triangles miss every dot. */
+            const end = gone && (gone === true ? g.attributes.gone.array[k] : gone) * reach;
+            const fade = end ? Math.min(1, Math.max(0, (1 - Math.sqrt(X * X + Y * Y + Z * Z) / end) / .3)) : 1, ease = fade * fade * (3 - 2 * fade);
+            X += u * expand * ease; Y += v * expand * ease; Z -= f * scale * ease;
           }
           points[t] = ox + sx * X / Z; points[t + 1] = oy + sy * Y / Z; points[t + 2] = Z;
         }

@@ -17,11 +17,12 @@ const flat = new Map(), WHITE = new THREE.Color('#ffffff');
 const inks = new Map(), edge = m => { const key = m.vertexShader + m.fragmentShader + Object.values(m.uniforms).map(u => u.value?.getHexString?.() ?? u.value).join(); if (!inks.has(key)) inks.set(key, m); return inks.get(key); };
 const look = (map, side, cut) => { const key = `${map?.uuid ?? ''} ${side} ${cut}`; if (!flat.has(key)) flat.set(key, new THREE.MeshBasicMaterial({ map, side, alphaTest: cut, vertexColors: true, fog: false })); return flat.get(key); };
 
-export function statue(group) {
+export function statue(group, { signs = false } = {}) {
   let copy = null, was = null, hidden = [], sum = null;
   const inside = new THREE.Matrix4(), m = new THREE.Matrix4(), n = new THREE.Matrix3(), v = new THREE.Vector3(), c = new THREE.Color();
   const seen = f => { const walk = o => { if (o === copy || !o.visible) return; f(o); for (const k of o.children) walk(k); }; for (const k of group.children) walk(k); };
-  const joins = o => o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material.visible !== false && o.geometry.attributes.position && (o.userData.plate !== undefined || o.material.isShaderMaterial && o.material.side === THREE.BackSide || o.material.isMeshBasicMaterial && !o.material.transparent);
+  /* A board facing the street still shows its letters long after the ones underfoot are edge on. */
+  const joins = o => o.isMesh && !(signs && o.userData.plate !== undefined && Math.abs(o.matrixWorld.elements[9]) < .7) && !o.isSkinnedMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material.visible !== false && o.geometry.attributes.position && (o.userData.plate !== undefined || o.material.isShaderMaterial && o.material.side === THREE.BackSide || o.material.isMeshBasicMaterial && !o.material.transparent);
   /** Where everything stands and how it is painted, as one number: whatever moves or changes its colour changes it. */
   function print() {
     let h = 0; const add = x => { h = Math.imul(h ^ Math.round(x * 512), 0x9e3779b1); h ^= h >>> 15; };

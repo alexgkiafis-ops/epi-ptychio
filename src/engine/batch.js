@@ -27,7 +27,7 @@ export function batch(bake = () => [1, 1, 1], { whole = false } = {}) {
     return b;
   };
   /** Materials need vertexColors: true. Use flat() below. material.userData.order: when to draw it, 0 if it does not matter. */
-  b.build = ({ line = whole ? .0135 : .02 } = {}) => {
+  b.build = ({ line = whole ? .0135 : .02, gone = false } = {}) => {
     const group = new THREE.Group(), put = (attributes, material, order = material.userData.order ?? 0, front = null) => {
       const m = new THREE.Mesh(share(attributes), material);
       m.geometry.computeBoundingSphere();
@@ -38,7 +38,7 @@ export function batch(bake = () => [1, 1, 1], { whole = false } = {}) {
       group.add(m);
     };
     for (const [material, p] of piles) put({ position: [p.pos, 3], uv: [p.uv, 2], color: [p.col, 3] }, material, undefined, p.front);
-    if (out.pos.length) put({ position: [out.pos, 3], normal: [out.nor, 3] }, ink({ line, whole }), .5);   /* after what it surrounds: nearly all of it lies behind that, and is then not painted */
+    if (out.pos.length) put({ position: [out.pos, 3], normal: [out.nor, 3] }, ink({ line, whole, gone }), .5);   /* after what it surrounds: nearly all of it lies behind that, and is then not painted */
     group.matrixAutoUpdate = false;
     return group;
   };

@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { painted, samples, soft } from '../src/engine/samples.js';
+import { sieve } from '../src/engine/sieve.js';
+import { ink } from '../src/engine/ink.js';
 import { cover } from '../src/engine/cover.js';
 
 soft.on = true;   /* as on a computer without a graphics card */
@@ -41,6 +43,22 @@ test('even the smallest face that covers a pixel survives, also on the first fra
     assert.deepEqual([...g.index.array], index);
     assert.equal(g.drawRange.count, Infinity);
   }
+});
+
+test('the dot test follows both a single outline and a batch with a different range at each corner', () => {
+  const { draw } = picture(), g = new THREE.BoxGeometry(1, 1, 1).translate(0, 0, -4);
+  g.setAttribute('gone', new THREE.Float32BufferAttribute(new Float32Array(g.attributes.position.count).fill(6), 1));
+  const edge = gone => samples(new THREE.Mesh(g, ink({ gone })), { line: true });
+  const one = draw(edge(6)); assert.ok(one.length); assert.deepEqual(draw(edge(true)), one);
+});
+
+test('the inset borders of a large wall carry the distance of its ink onto every new corner', () => {
+  const g = new THREE.BoxGeometry(6, 5, 3), n = g.attributes.position.count;
+  g.setIndex([0, 1, 3, 0, 3, 2]);
+  g.setAttribute('gone', new THREE.Float32BufferAttribute(new Float32Array(n).fill(54), 1));
+  const wall = new THREE.Mesh(g, ink({ gone: true })); sieve(wall, { rim: .01 });
+  const { position, gone } = wall.geometry.attributes;
+  assert.ok(position.count > n); assert.equal(gone.count, position.count); assert.ok(gone.array.every(d => d === 54));
 });
 
 test('a joint or the sieve can change what is in the picture without moving the lens', () => {
