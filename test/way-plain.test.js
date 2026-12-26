@@ -1,4 +1,4 @@
-/* The Κάμπος as one plays it, in the real place and without a browser (test/kit/place.js): what is said, and what the goal says, one after the other. */
+/* The Κάμπος as one plays it, in the real place and without a browser (test/kit/place.js): what is said, and what the goal says, one after the other, and how the small lines take his feet. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
@@ -277,4 +277,81 @@ test('whoever only runs past the four lines keeps his own picture, and it goes u
   g.game.input = { ahead: 0, right: 0 }; await g.run(.6); assert.ok(seen().length > 0, `he has let go at ${g.hero.x.toFixed(1)}, ${g.hero.z.toFixed(1)}, and sees them from above`);
   /* and there it stays while he walks about in it, until he is out */
   shown.length = 0; await g.push(-1, 1, 1.5); assert.ok(!shown.includes(null), 'he walks about, and it stays'); await g.push(0, 1, 6); assert.equal(shown.at(-1), null, `out of the yard: ${g.hero.z.toFixed(1)}`);
+});
+
+test('the five lines steer his real feet. E at speed, an arrow held through the fork, a tap on the second round and the next free step', async () => {
+  const mem = () => ({ ...before('wire'), lena: 2, board: { text: 'a*b*', n: 4 } });
+  const g = await enter(plain, { name: 'k25/plain', mem: mem() }), { yard, five } = g.probe.S.wire.probe, { world } = g.place;
+  const start = async r => {
+    await g.back({ mem: mem() });
+    const p = r.where({ start: true }); g.stand(p.x, p.z, Math.PI); await g.run(1.5);
+    assert.ok(world.arrows() && r.reading.ready);
+  };
+  const branch = yard[1]; await start(branch); await g.push(1, 0, 1);
+  assert.ok(branch.waiting); assert.equal(branch.reading.word, '');
+  const fork = g.hero.x; await g.push(0, 1, 1 / 30);
+  const state = branch.group.children.find(o => o.material?.uniforms?.state).material.uniforms.state.value;
+  assert.equal(g.hero.x, fork);
+  for (const e of branch.net.out(branch.net.edges[0].to)) assert.equal(state[e.i].z > .3, e.path === '1', 'only b is lit, before he moves');
+  await g.push(0, 1, 1.8); assert.ok(branch.reading.over); assert.equal(branch.reading.word, 'b');
+  for (const i of [2, 3]) {
+    const r = yard[i]; await start(r);
+    await g.push(1, 0, (r.where({ disc: '' }).x - g.hero.x) / 4.6);
+    assert.equal(g.offered(), 'line-' + i + '-round-0'); assert.equal(g.place.spots.find(s => s.id === g.offered()).verb, 'Κάνε έναν γύρο');
+    await g.act(); let steps = 0;
+    await g.run(3.4, () => { assert.ok(g.hero.grounded && !g.game.motor.flight); if (g.game.motor.act === 'run') steps++; });
+    assert.ok(steps > 40 && r.waiting); assert.equal(r.reading.word, i === 2 ? 'a' : 'ba');
+    assert.ok(Math.abs(g.hero.x - r.where({ disc: '' }).x) < .04);
+    await g.push(1, 0, 1.6); assert.ok(r.reading.over && !r.on);
+  }
+  await start(five);
+  const ground = g.place.spots.find(s => s.ground?.inside(g.hero.x, g.hero.z, 7)).ground;
+  const p = five.where({ path: '1.0' }), tap = ground.pointed(p.x, p.z);
+  await g.run(.3); assert.ok(five.waiting, 'the pointer alone does nothing');
+  tap.along(g.game.motor); await g.run(5);
+  assert.equal(five.reading.word, 'b'); assert.equal(g.offered(), 'five-round-1');
+  await g.push(0, 1, .1, true); assert.ok(!five.on && !g.hero.grounded && !world.arrows());
+  const ba = yard[0]; await start(ba); await g.push(1, 0, .6); await g.push(0, 1, .2); assert.ok(ba.on);
+  await g.push(0, 1, .25); assert.ok(!world.arrows() && !ba.on);
+});
+
+test('all eight discs of the longest fifth line have their own E, and relaying the line lets go of his feet', async () => {
+  const text = 'a*b*'.repeat(4), g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2, board: { text, n: text.length } } });
+  const { five } = g.probe.S.wire.probe, p = five.where({ start: true });
+  g.stand(p.x, p.z, Math.PI); await g.run(1.5);
+  assert.ok(five.fits && five.net.discs.length === 8);
+  const q = five.where({ path: '7.0' });
+  five.spots.at(-1).ground.pointed(q.x, q.z).along(g.game.motor);
+  await g.run(7); assert.equal(five.reading.word, 'b'); assert.equal(g.offered(), 'five-round-7');
+  await g.act(); await g.run(.3); assert.ok(five.led);
+  five.set(null, { now: true }); assert.ok(!five.on && !five.led && !five.reading.ready);
+});
+
+test('WASD, arrows and a thumb on either screen take the same fork. Away from the rails the arrows look round', async t => {
+  const { createInput } = await import('../src/engine/input.js');
+  const g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2 } }), r = g.probe.S.wire.probe.yard[1];
+  /* Listen where the browser would. The same down and up must still match when he leaves the line in between. */
+  const events = {}, listen = (name, f) => (events[name] ??= []).push(f), send = (name, o) => { for (const f of events[name]) f({ target: stage, preventDefault() {}, ...o }); };
+  const { innerWidth, innerHeight } = globalThis; t.after(() => Object.assign(globalThis, { innerWidth, innerHeight }));
+  t.mock.method(globalThis, 'addEventListener', listen);
+  const stage = { addEventListener: listen }, input = g.game.input = createInput(stage, { arrows: g.place.world.arrows, hands() {}, stick() {} }, () => 'play');
+  const key = (code, down) => send(down ? 'keydown' : 'keyup', { code, timeStamp: g.time * 1000 });
+  const push = secs => g.push(input.right, -input.ahead, secs), p = r.where({ start: true });
+  for (const pair of [['KeyD', 'KeyW'], ['ArrowRight', 'ArrowUp'], [844, 390], [390, 844]]) {
+    await g.back({ mem: { ...before('wire'), lena: 2 } });
+    g.stand(p.x, p.z, Math.PI); await g.run(1.6);
+    const phone = typeof pair[0] === 'number', touch = (name, x, y) => send(name, { pointerType: 'touch', pointerId: 1, clientX: x, clientY: pair[1] - y, timeStamp: g.time * 1000 });
+    if (phone) {
+      [globalThis.innerWidth, globalThis.innerHeight] = pair;
+      touch('pointerdown', 70, 80); touch('pointermove', 104, 80);
+    } else key(pair[0], true);
+    assert.equal(input.right, 1); await push(.8); assert.ok(r.waiting);
+    if (phone) touch('pointermove', 70, 114);
+    else { key(pair[0], false); key(pair[1], true); }
+    assert.equal(input.ahead, 1); await push(2.1);
+    assert.equal(r.reading.word, 'a'); assert.ok(r.reading.over && !r.on);
+    if (phone) touch('pointerup', 70, 114); else key(pair[1], false);
+    assert.ok(!input.right && !input.ahead);
+    key('ArrowRight', true); assert.ok(input.lookX === 1 && !input.right); key('ArrowRight', false);
+  }
 });

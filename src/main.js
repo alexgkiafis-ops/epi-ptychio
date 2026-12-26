@@ -1,6 +1,7 @@
 /* Puts the pieces together, runs the loop, and builds `game`, which is all that a place of the game ever sees (docs/engine.md).
    His whistle travels with him only in the adventure, including across a border.
    goal accepts a short tag above the text. A fixed frame with alone hides the pigeon, including what he carries.
+   A drawing may take the arrow keys for walking (world.arrows) and the last part of a tap (ground.pointed returns along).
    Nothing here knows any particular place: they are listed in src/game/places.js, and each looks after itself.
 
    What docs/engine.md does not say, because only the yard and the tools need it:
@@ -673,7 +674,7 @@ async function start() {
 
   /* ---------- A machine that is seen from above, and a finger on it ---------- */
   /* machine: the ground of the floor he is at (land/floor.js) while the camera stands over it. Nothing opens over it by itself then, and the mouse is free for it.
-     amble: he is on his way to where somebody pointed: { points, i, spots, secs, late } */
+     amble: he is on his way to where somebody pointed: { points, i, spots, secs, late, along? }. along takes over where the free walk ends */
   let machine = null, amble = null;
   const ray = new THREE.Vector3(), BESIDE = 7;   /* metres round the drawing: its lever and its bar are part of it */
   function overlook(f) {
@@ -714,7 +715,7 @@ async function start() {
     const to = meant(x, y) ?? bare(x, y), b = m.body;
     if (!to) { if (!machine || ui.saying || !game.spot?.floor) act(); return; }
     if (to.points === null) return;   /* the sea, or behind a wall */
-    amble = { points: to.points ?? route(here.place.world, { x: b.x, y: b.y, z: b.z }, to, b.r, { h: b.h }).points, i: 0, spots: to.spots, secs: 12, late: 0 };
+    amble = { points: to.points ?? route(here.place.world, { x: b.x, y: b.y, z: b.z }, to, b.r, { h: b.h }).points, i: 0, spots: to.spots, along: to.along, secs: 12, late: 0 };
     audio.play('tick');
   }
   /** Every frame of that way. A key, the stick or a jump ends it. */
@@ -726,6 +727,7 @@ async function start() {
       if (d > (last ? Math.max(.06, m.speed ** 2 / 90) : .3)) { want.x = dx / d; want.z = dz / d; } else g.i++;
       return;
     }
+    if (g.along) { amble = null; return g.along(m); }
     const s = g.spots[0], a = s?.who ?? s, spot = nearest(g.spots, b.x, b.z, a ? Math.atan2(a.x - b.x, a.z - b.z) : m.yaw, null, b.y);
     if (spot) { amble = null; if (a && !spot.floor) hero.face(a.x, a.z); return void use(spot); }
     if (ui.exam && taken?.KeyE && s?.floor) { amble = null; return void (taken.KeyE.down ?? taken.KeyE)(); }   /* on the floor beside a sheet E answers the sheet */
@@ -744,6 +746,7 @@ async function start() {
     copy: () => copy(save.text()), import: (text, from) => save.merge(text, from), reset: () => { ui.forget(); return save.reset(); }, trouble: () => save.trouble ?? found
   });
   const input = createInput(picture, {
+    arrows: () => here?.place.world.arrows?.(),
     jump, act, tap: point, menu: pause, lost: pause, book: notes, mute: () => choose('mute', !settings.mute),
     step: n => ui.pick(n), take: i => ui.confirm(i),
     hands: kind => ui.hands(kind), stick: (at, dx, dy) => ui.stick(at, dx, dy), rest: () => ui.rest(),
@@ -842,6 +845,7 @@ async function start() {
       want.x = ahead * sin - right * cos; want.z = ahead * cos + right * sin;
       if (amble) strolls(dt);
     }
+    want.walking = !!(errand || amble || watching || ui.asking);   /* a place must leave a walk to a mark alone */
     want.dash = input.dash;
     want.jump = game.jump && !watching && !trip; game.jump = false;
     const on = trip?.tick(dt); m.body.under = undefined;

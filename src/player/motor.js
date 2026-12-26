@@ -3,6 +3,7 @@
 
      motor(x, z, yaw, y)               a new one, standing there. y: its feet, for a floor that is not the ground
      drive(m, world, want, dt, also)   one frame. also: solids that stand in his way and in nobody else's (physics.js, move), or null
+     world.beforeDrive(m, want, dt) → want for this step. pace, if given, scales speed and stride for this step alone
      act(m, name | null, { secs, hit, end })   a move from moves.js on top of the legs: peck throw cheer sad sit hurt, and blow on the bench.
                                        null lets the one that is on come to its end. hit(): the moment it counts.
                                        A peck reaches 1.2 m ahead, or as far as there is room: m.doing.room
@@ -224,7 +225,7 @@ export function drive(m, world, want, dt, also = null) {
   }
 
   m.hurry += ((want.dash && wanted > .5 && !slide ? 1 : 0) - m.hurry) * (1 - Math.exp(-dt * 7));
-  const flung = d !== null && d.name === 'hurt', rate = m.rate * (1 + (DASH - 1) * m.hurry), top = RUN * rate;
+  const flung = d !== null && d.name === 'hurt', rate = m.rate * (want.pace ?? 1) * (1 + (DASH - 1) * m.hurry), top = RUN * rate;
   /* Half the speed is not the same run in slow motion: the strides get shorter and only a little slower. */
   m.gait = Math.min(STRIDE + .2 * m.hurry, Math.sqrt(rate));
   const tx = slide ? slide[0] * SLIP + wx : wx * top, tz = slide ? slide[1] * SLIP + wz : wz * top;
@@ -300,7 +301,7 @@ export function drive(m, world, want, dt, also = null) {
       if (m.act === 'run') {
         /* A foot lands an eighth and five eighths into the cycle, which at full speed is poses 1 and 5 of 8. */
         const before = Math.floor(m.stride * 2 - .25);
-        m.stride += (m.gait ? m.rate * (1 + (DASH - 1) * m.hurry) / m.gait : 0) / 8;
+        m.stride += (m.gait ? rate / m.gait : 0) / 8;
         const foot = Math.floor(m.stride * 2 - .25);
         if (foot !== before) say(m, 'step', { foot: foot & 1, surface: surface(m, world) });
       }

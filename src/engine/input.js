@@ -1,4 +1,5 @@
-/* Keyboard, mouse and fingers. Keys are read by position, so a Greek layout works like an English one. */
+/* Keyboard, mouse and fingers. Keys are read by position, so a Greek layout works like an English one.
+   on.arrows() at key down: the arrows walk like WASD until let go, even if he steps off the drawing meanwhile. */
 import { createTouch } from './touch.js';
 
 const WALK = { KeyW: [0, 1], KeyS: [0, -1], KeyA: [-1, 0], KeyD: [1, 0] };
@@ -26,12 +27,12 @@ export const unknown = names => names.filter(n => !CODE.test(n));
     e.code. up comes for every down, also when the keys are given back in between. null: they are the game's again.
     A name that no key has, like keyA or a, is told to whoever wrote it. */
 export function createInput(stage, on, playing) {
-  const held = new Set(), loose = new Set(), down = new Set();
+  const held = new Map(), loose = new Set(), down = new Set();
   let taken = null;
   const input = { right: 0, ahead: 0, dash: false, turnX: 0, turnY: 0, lookX: 0, lookY: 0, speed: 1, locked: false, choosing: false, hands: matchMedia('(hover: none) and (pointer: coarse)').matches ? 'touch' : 'keys' };
   const sum = keys => {
     let x = 0, y = 0;
-    for (const c of held) if (c in keys) { x += keys[c][0]; y += keys[c][1]; }
+    for (const c of held.values()) if (c in keys) { x += keys[c][0]; y += keys[c][1]; }
     return [Math.sign(x), Math.sign(y)];
   };
   let last = null, when = 0;   /* the direction that was pressed last */
@@ -81,7 +82,11 @@ export function createInput(stage, on, playing) {
       if ((t?.down ?? t)?.() !== false) return;
       down.delete(e.code);   /* not now, it says: then the key means what it always does */
     }
-    if (e.code in WALK || e.code in LOOK) { if (!e.repeat && e.code in WALK) twice(e.code, e.timeStamp); held.add(e.code); axes(); e.preventDefault(); }
+    if (e.code in WALK || e.code in LOOK) {
+      const c = held.get(e.code) ?? (e.code in LOOK && on.arrows?.() ? { ArrowUp: 'KeyW', ArrowLeft: 'KeyA', ArrowDown: 'KeyS', ArrowRight: 'KeyD' }[e.code] : e.code);
+      if (!e.repeat && c in WALK) twice(c, e.timeStamp);
+      held.set(e.code, c); axes(); e.preventDefault();
+    }
     else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) on.jump(); }
     else if (e.repeat) return;
     else if (DO.includes(e.code)) { e.preventDefault(); on.act(); }
