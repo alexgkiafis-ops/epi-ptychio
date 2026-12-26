@@ -388,7 +388,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     return { id: `${id}-round-${i}`, get x() { return at('x'); }, get z() { return at('z'); }, y, w: 1.3, d: 1.3, reach: .3, verb: 'Κάνε έναν γύρο', title: () => { const { path } = net.discs[i] ?? {}; return spell(tree).filter(o => within(o.path, path ?? null)).map(o => o.text).join(''); }, when: () => !!net.discs[i] && turns() === net.discs[i], do: () => { const d = net.discs[i]; if (d && turns() === d) runner.round(d); } };
   });
   /* The one press too many that was meant for the last words about his train does not send him off: nobody speaks, or is about to, and it has been read. */
-  const home = { id: `${id}-home`, get x() { return h()?.x ?? 1e6; }, get z() { return h()?.z ?? 1e6; }, y, w: .6, d: .6, reach: .3, verb: 'Πήγαινε στην αρχή', title: '', when: () => !!walk && !runner.homes && !turns() && (runner.lost || runner.ends && !(way.reading.over && (reads || now - since < 1 || speaks()))), do: () => { if (home.when()) runner.home(); } };
+  const home = { id: `${id}-home`, get x() { return h()?.x ?? 1e6; }, get z() { return h()?.z ?? 1e6; }, y, w: .6, d: .6, reach: .3, verb: 'Πήγαινε στην αρχή', title: () => words().map(o => o.text).join(''), when: () => !!walk && !runner.homes && !turns() && (runner.lost || runner.ends && !(way.reading.over && (reads || now - since < 1 || speaks()))), do: () => { if (home.when()) runner.home(); } };
   const spots = [...rounds, home, { id: `${id}-ground`, x, z, y, w: 0, d: 0, reach: 0, verb: '', title: '', when: () => false, do() {}, ground: {
     /* The usual seven metres round a drawing reach across the next line. */
     y, inside: (wx, wz, m) => !!walk && inside(wx, wz, Math.min(m, 1.7)),

@@ -42,15 +42,18 @@ export function createWire(ctx) {
   let told = [];
   const speaks = () => about > 0 || talking() || game.time - spoke < .6;
   const yard = YARD.map(({ sign, x, z }, i) => lay(createRails(game, parse(sign), { id: `line-${i}`, x, z, y: 1, sign: { y: 3 }, halts: () => owes(i) === 'round' && !yard[i].reading?.word, tries: () => tries(), speaks, on: { end: e => ended(i, e) } }), `line-${i}`));
-  /* Whoever watches stands to the right of the end, on the side of the reader: there she hides neither a plate nor a wagon that is just being read, and is in the picture. aside: so much further off, where two
-     stand. She never comes over the rails he runs on: from the south along the lower edge of the line, from the north behind the train with its board and round the buffer. She runs, and sets off while he is
+  /* Whoever watches stands to the right of the end, on the side of the reader: there she hides neither a plate nor a wagon that is just being read, and is in the picture. aside: so much further down, where two
+     stand. She never comes over the rails he runs on: from the south along the lower edge of the line, from the north round its nearer end, and there behind the train with its board. She runs, and sets off while he is
      still on his way to the >: she has to be there before he is. */
-  const post = (r, aside = 0) => {
-    const { x, z } = r.where({ end: true }), { x0, z0, z1 } = r.box, w = WHO.granny, p = { y: 1, yaw: 0, run: true, watch: d => near(h, p, 11 + d), x: x + 1 + aside, z: z + 1.7 + aside * .6 }, north = z0 - 3.6, low = z1 + .8, room_ = (x, z) => free(room.world, x, z, w.r, 1, w.tall);
-    const past = x + ([2.2, 3, 3.6, 4.2, 4.8].find(d => [north, (north + z) / 2, z - .7, z, z + .7, p.z].every(q => room_(x + d, q))) ?? 2.2);   /* round the buffer, and whatever stands beside it */
-    const way = w.z > z - .6 ? w.x < p.x - 1.5 ? [[Math.max(w.x, x0), low], [p.x, low]] : [] : r === five ? [[x0 - .9, low], [p.x, low]] : [[Math.min(Math.max(w.x, x0), past), north], [past, north], [past, p.z]];
-    return { ...p, way: way.map(([x, z]) => ({ x, z })).filter(p => room_(p.x, p.z)) };
-  }, hers = { r: null, at: null }, awaits = r => { if (hers.r !== r) Object.assign(hers, { r, at: post(r, r === five ? 1.3 : 0) }); return hers.at; };
+  const post = (r, w, aside = 0) => {
+    const { x, z } = r.where({ end: true }), p = { x: x + 1 - aside * .2, y: 1, z: z + 1.7 + aside, yaw: 0, run: true, watch: d => near(h, p, 11 + d), get way() {
+      const { x0, z0, z1 } = r.box, open = (x, z) => free(room.world, x, z, w.r, 1, w.tall), up = z0 - (r === five ? 3 : 3.6), low = z1 + .45, past = [2.2, 3, 3.6, 4.2, 4.8].map(d => x + d).find(x => [up, (up + z) / 2, z - .7, z, z + .7, p.z].every(z => open(x, z)));   /* round the buffer, and whatever stands beside it */
+      const far = way => [...way, [p.x, p.z]].reduce(([l, ax, az], [x, z]) => [l + Math.hypot(x - ax, z - az), x, z], [0, w.x, w.z])[0];
+      const ways = w.z < z - .6 ? [[[x0 - .9, Math.min(w.z, z)], [x0 - .9, low], [p.x, low]], ...past ? [[[Math.min(Math.max(w.x, x0), past), up], [past, up], [past, p.z]]] : []] : [w.x < p.x - 1.5 ? [[Math.max(w.x, x0), low], [p.x, low]] : []];
+      return (ways.filter(w => w.every(q => open(...q))).sort((a, b) => far(a) - far(b))[0] ?? ways.at(-1)).map(([x, z]) => ({ x, z }));
+    } };
+    return p;
+  }, hers = { r: null, at: null }, awaits = r => { if (hers.r !== r) Object.assign(hers, { r, at: post(r, WHO.granny, r === five ? 1.9 : 0) }); return hers.at; };
   const ahead = () => { const r = tries() ? toTry() : null; return r && near(h, r.where({ start: true }), hers.r === r ? 12 : 9) ? r : null; };
   const gran = () => {
     if (line !== null) return awaits(yard[line]);
@@ -120,7 +123,7 @@ export function createWire(ctx) {
   const five = lay(createRails(game, null, { id: 'five', ...FIFTH, y: 1, board: room.boards.five, speaks, judge: word => { const i = word.indexOf('ab'); return i < 0 ? -1 : i + 1; }, on: { end: e => made(e) } }), 'five');
   let watches = P.lena.wire, seen = { let: new Set(), not: new Set() };   /* watches: from where Lena sees what he makes of it. seen: what she has seen of the text as it stands now */
   /** His own line can be walked once it can be read, and not while he sits there and writes on. */
-  const treads = () => { const writes = writing || sending; if (writes || !text || reply(text).kind === 'unread') return void five.rest(!writes); const { x, y, z } = post(five); watches = { x, y, z, yaw: 0 }; five.walk(); }, on5 = () => five.holds, view5 = (w, h_) => five.view(w, h_);
+  const treads = () => { const writes = writing || sending; if (writes || !text || reply(text).kind === 'unread') return void five.rest(!writes); watches = post(five, WHO.lena); five.walk(); }, on5 = () => five.holds, view5 = (w, h_) => five.view(w, h_);
   /** A train that he has made of it with his own feet. Lena stands by, and says what the station says to such a train. Whether his expression is right she never says: that is the answer of the Mountain. */
   function made({ word, news }) {
     if (!asked() || mem.sent || !news) return;
