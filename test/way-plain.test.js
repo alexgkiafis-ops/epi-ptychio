@@ -155,6 +155,28 @@ test('on every other drawing of the region E does what the goal asks and nothing
 const inside = (s, [x0, x1, y0, y1, z0, z1]) => { const v = new Vector3(), { camera } = s.game.view; for (let i = 0; i <= 12; i++) for (const y of [y0, (y0 + y1) / 2, y1]) for (const z of [z0, z1]) { v.set(x0 + (x1 - x0) * i / 12, y, z).project(camera); if (v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1) return true; } return false; };
 const TRAIN = [-2.2, 22.2, 1, 4.4, 2.7, 5.3], GIVES = /κόκκινο|στέκεται|δεν μπαίνει|σήμα/i;
 
+test('what he has written can be walked like the other lines, Lena sees a train that must not come in, and while he writes nobody walks there (the user, 26/12/2026: «the a*b* is not working»)', async () => {
+  const g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2 } }), signs = ['ba', 'a ∪ b', 'a*', '(ba)*'], at = async text => { await g.back({ mem: { ...before('wire'), lena: 2, signs, board: { n: text.length, text } } }); await g.run(.6); await g.read(); g.said.length = 0; return g.probe.S.wire.probe.five; };
+  const walks = async (five, rounds) => { const to = o => { const p = five.where(o); g.stand(p.x, p.z, 0); }; to({ start: true }); await g.run(.4); for (const [path, n] of rounds) { to({ disc: path }); await g.run(.3); for (let i = 0; i < n; i++) { assert.match(g.offered() ?? '', /^five-round-/); await g.act(); await g.run(2.4); } } const { word } = five.reading; to({ end: true }); await g.run(5); return word; };
+  const bad = L.WIRE.replies.extra('ab')[1];
+  let five = await at('a*b*'); assert.equal(await walks(five, [['0', 1], ['1', 2]]), 'abb'); assert.ok(has(g, bad), 'Lena says what is wrong with it'); await g.read();
+  five = await at('a*b*'); assert.equal(await walks(five, [['1', 2]]), 'bb'); assert.ok(!has(g, bad), 'a train that may come in is no mistake');
+  five = await at('b*a*'); assert.equal(await walks(five, [['0', 2], ['1', 1]]), 'bba'); assert.ok(!has(g, bad));
+  for (const text of ['', 'a*(b', '*']) { five = await at(text); assert.equal(five.reading, null, `«${text}» cannot be read, and not be walked`); }
+});
+test('on the small lines nobody walks beside him: grandma stands at the side while he turns round there, also when he only plays with them, and joins him again when he is off (the user, 26/12/2026)', async () => {
+  const g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2 } });
+  for (const mem of [{ ...before('wire'), lena: 2, known: true }, { ...before('hour') }]) {
+    await g.back({ mem }); g.stand(30, -7.5, 0); await g.run(3); await g.read(); const { yard } = g.probe.S.wire.probe, granny = g.probe.WHO.granny;
+    for (const r of [yard[2], yard[3], yard[1]]) {
+      const { x0, x1 } = r.box, z = r.where({ start: true }).z; g.stand(x0 + 1.2, z, Math.PI / 2); await g.run(1.6);
+      let least = 9; for (const to of [x1 - 1.6, x0 + 1.2, x1 - 1.6, (x0 + x1) / 2]) { const from = g.hero.x; for (let i = 0; i < 40 && Math.abs(g.hero.x - to) > .3; i++) { await g.push(Math.sign(to - from), 0, .1); least = Math.min(least, Math.hypot(granny.x - g.hero.x, granny.z - g.hero.z)); assert.ok(Math.abs(granny.z - z) > .85 || granny.x < x0 - .3 || granny.x > x1 + .3, `she stands on it, at ${granny.x.toFixed(1)}, ${granny.z.toFixed(1)}`); } }
+      assert.ok(least > .7, `she was ${least.toFixed(2)} m from him`);
+    }
+    g.stand(30, -19.6, 0); await g.run(.5); await g.read(); await g.run(4); assert.ok(Math.hypot(granny.x - g.hero.x, granny.z - g.hero.z) < 3.2, `and then she is with him again: ${granny.x.toFixed(1)}, ${granny.z.toFixed(1)}`);
+  }
+});
+
 test('before he has got to the station nobody knows that the train has a problem: no goal, no line, no picture (the user, 26/12/2026)', async () => {
   for (const size of [[1280, 720], [844, 390], [390, 844]]) for (const mem of [{}, { met: true }]) {
     const s = await enter(plain, { name: 'k25/plain', mem: structuredClone(mem), from: 'coast', size }), wants = new Set(); s.watch = () => { if (s.goal) for (const t of [s.goal.text, s.goal.want, s.goal.why]) wants.add(t); };

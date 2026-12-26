@@ -1,6 +1,6 @@
 /* The rails of a regular expression on the ground (docs/places/plain.md, 4): every sign of the expression is a piece of track, steel on sleepers in a bed of stones. What becomes what is
    told in track.js, which is all of this without a picture: a letter is a straight with its plate, ∪ opens into branches and closes again, a star is a round beside the line that comes back
-   to the same small turning disc. On the left the > , on the right the buffer where the line ends. Right behind the line, away from the reader, stands a small engine on a track of its own, and
+   to the same small turning disc: it leaves it the way he was going and comes back from behind, and small arrows between the rails say so. On the left the > , on the right the buffer where the line ends. Right behind the line, away from the reader, stands a small engine on a track of its own, and
    every letter that is read adds a wagon at the end of its train: engine, b, a, from left to right, as the word is written. Try it: ?place=k25/land-plain.
 
      const rails = createRails(game, tree, { id, x, z, face, y: 1, fit, tall, sign, board, on, silent });   scene.add(rails.group)
@@ -176,6 +176,13 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     };
     /* from and to a disc the rails end at its rim */
     net.edges.forEach((e, i) => { track(e.pts, i, e.length, discs.has(e.from) ? rim : 0, discs.has(e.to) ? e.length - rim : e.length, e.part !== 'none'); const was = old.get(e.key); grown.set(e.key, was ?? (at ? 1e3 : 0)); });
+    /* Which way round, between the rails: on the way out, on the way back, and from one letter to the next. There one goes from right to left, and without them (ba)* would read a b. */
+    const arrow = (e, i, m) => {
+      const p = point(e.pts, m), g = stroke([[-.14, -.17], [.11, 0], [-.14, .17]].map(q => q.map(v => v * s)), .1 * s, { edge: .04 }), { position: { array: v }, ink: { array: ink } } = g.attributes;
+      for (const [o, high] of [[B, .004], [C, SLEEPER.high + .008]]) for (const layer of [1, 0]) for (let n = 0; n < ink.length; n++) if (ink[n] === layer) { const u = v[n * 3], w = v[n * 3 + 2]; o.put(p.x + p.dx * u - p.dy * w, high + (layer ? 0 : .006), p.y + p.dy * u + p.dx * w, m / s, 0, 0, 1, layer ? 8 : 7, i); }
+      g.dispose();
+    };
+    net.edges.forEach((e, i) => { if (e.part === 'round') arrow(e, i, e.length * .5); else if (e.ring !== null && e.letter !== null && net.edges.some(o => o.to === e.from && o.letter !== null)) arrow(e, i, .02 * s); });
     /* the discs, a hand high, with their own piece of track */
     for (const [i, d] of net.discs.entries()) {
       const e = MOST + Math.min(i, DISCS - 1), n = 26, c = a => [Math.sin(a) * rim, Math.cos(a) * rim];

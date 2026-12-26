@@ -82,6 +82,10 @@
 | 70 | «I dont want the label to be over my head I want to be holding it» (η πινακίδα «7:12») | ανοιχτό (26/12, 18:10): τη χτίζει το ChatGPT, όπως ζήτησε ο χρήστης |
 | 71 | «I want to actually show animation of using the whistle, can have chat gpt make those» | ανοιχτό (26/12, 18:10): το χτίζει το ChatGPT. Δεν φαινόταν πουθενά σφυρίχτρα, ούτε στη Λένα ούτε σε αυτόν, και όταν σφύριζε έβλεπες μόνο την πλάτη του |
 | 72 | «when I use the κιαλια on the town it shows me places but there is no dialuge explaining what I look at» | ανοιχτό (26/12, 18:10): το κιάλι της πόλης δεν είχε ποτέ λόγια, ενώ του λόφου έχει. Τα γράφει το Fable |
+| 73 | «in the regular expressions train trails thing, in a* for example, when the pigeon goes through the loop, he is taking the left path to do the loop instead of the right, the right makes more sense so he continues forward and ends up back instead» | ανοιχτό (26/12, 19:36): ο γύρος φεύγει από τον δίσκο προς τα εμπρός και γυρίζει από πίσω, σε κάθε αστέρι |
+| 74 | «also the a*b* is not working» | ανοιχτό (26/12, 19:40): ό,τι έγραφε στον τηλέγραφο στρωνόταν σαν γραμμή ίδια με τις άλλες, αλλά δεν περπατιόταν. Τώρα θα περπατιέται |
+| 75 | «using this minigame feels a bit weird, especially when the grandma is following me on it cause it makes turning around choosing my path harder» | ανοιχτό (26/12, 19:45): η γιαγιά μένει έξω από τις γραμμές, και μετά ξαναφτιάχνεται ο τρόπος που τις περπατάς |
+| 76 | «why is the opening book animation gone?» | ανοιχτό (26/12, 20:05): δεν παίζει όσο κρατάει κάτι, και με την πινακίδα «7:12» κρατάει συνέχεια. Θα την αφήνει δίπλα του, θα διαβάζει και θα την ξαναπαίρνει |
 
 ## 25/12/2026, τι βρήκαν τρεις δοκιμαστές στην έκδοση που παίζουν οι φίλοι
 

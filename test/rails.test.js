@@ -2,7 +2,7 @@
    the line that comes back to where it began, and whoever walks there writes a word of the expression, whatever he does. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { TRACK, bent, chain, closest, createNet, createWalk, picture, point, room, round, route, spell } from '../src/courses/k25/land/track.js';
+import { TRACK, bent, chain, closest, createNet, createWalk, picture, point, room, round, route, spell, within } from '../src/courses/k25/land/track.js';
 import { accepts, parse, print } from '../src/theory/regex.js';
 
 const all = n => { const out = ['']; for (let i = 0; out.length < 2 ** (n + 1) - 1; i++) out.push(out[i] + 'a', out[i] + 'b'); return out; };
@@ -21,7 +21,8 @@ test('every piece goes on where the last one ended, in the same direction, but a
       const at = i => { const n = net.nodes[i]; return [n.x, n.y]; };
       assert.ok(far(e.pts[0], at(e.from)) < 1e-6 && far(e.pts.at(-1), at(e.to)) < 1e-6, `${t} ${e.key}`);
       for (const o of net.out(e.to)) if (!discs.has(e.to)) { const a = point(e.pts, e.length), b = point(o.pts, 0); assert.ok(a.dx * b.dx + a.dy * b.dy > .96, `${t}: ${e.key} → ${o.key}`); }
-      if (e.plate) { const p = point(e.pts, e.at); assert.ok(p.dx > .99 && Math.abs(p.dy) < .05, `${t}: a plate lies on a straight, and one goes over it from left to right`); }
+      /* on the far side of a round one comes back, and in a round of that round one goes on again */
+      if (e.plate) { const p = point(e.pts, e.at), deep = net.discs.filter(d => within(e.path, d.path)).length; assert.ok(p.dx * (deep % 2 ? -1 : 1) > .99 && Math.abs(p.dy) < .05, `${t}: a plate lies on a straight, and one goes over ${e.key} the right way`); }
     }
   }
 });
@@ -35,11 +36,22 @@ test('a star is a round beside the straight line, on the side of the reader, and
     for (const d of net.discs) {
       const r = round(net, d), read = r.stops.filter(s => s.edge);
       assert.equal(read.length, plates); assert.ok(far(r.pts[0], [d.x, d.y]) < 1e-6 && far(r.pts.at(-1), [d.x, d.y]) < 1e-6, 'it ends where it began');
-      assert.ok(r.pts.every(p => p[1] > -1e-6), 'all of it lies before the line'); assert.ok(read.every((s, i) => !i || s.edge.plate.x > read[i - 1].edge.plate.x), 'its letters stand as they are written, from left to right');
+      assert.ok(r.pts.every(p => p[1] > -1e-6), 'all of it lies before the line');
+      const long = r.stops.at(-1).s, out = point(r.pts, .4), back = point(r.pts, long - .4); assert.ok(out.x > d.x && out.dx > 0 && back.x < d.x && back.dx > 0, 'he leaves the disc the way he was going, and comes back from behind');
+      assert.ok(read.every((s, i) => !i || s.edge.plate.x < read[i - 1].edge.plate.x), 'on the far side he goes from right to left, and meets the letters in their order');
       for (let i = 1; i < r.stops.length; i++) assert.ok(r.stops[i].s - r.stops[i - 1].s < 2.7);
     }
   }
   assert.deepEqual(route(createNet(parse('(ba)*')), 'baba').edges.filter(e => e.letter).map(e => e.letter), ['b', 'a', 'b', 'a']);
+});
+test('a round on a round leaves its disc the way he is going there, and comes back from behind too', () => {
+  for (const t of ['(a*b*)*', 'b*(a ∪ ab)*', '((ab)*b)*']) {
+    const net = createNet(parse(t));
+    for (const d of net.discs) {
+      const deep = net.discs.filter(o => o !== d && within(d.path, o.path)).length, to = deep % 2 ? -1 : 1, first = net.edges.find(e => e.from === d.n && e.ring === d.path), last = net.edges.find(e => e.to === d.n && e.ring === d.path), out = point(first.pts, .4 * net.s), back = point(last.pts, last.length - .4 * net.s);
+      assert.ok((out.x - d.x) * to > 0 && out.dx * to > 0 && (back.x - d.x) * to < 0 && back.dx * to > 0, `${t}: ${d.path}`);
+    }
+  }
 });
 test('a round with one plate is nearly a circle', () => { const net = createNet(parse('a*')), { pts } = round(net, net.discs[0]), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), w = Math.max(...xs) - Math.min(...xs), h = Math.max(...ys) - Math.min(...ys); assert.ok(w / h > .9 && w / h < 1.15, `${w} × ${h}`); });
 
@@ -109,7 +121,9 @@ test('nobody is ever stuck, and he is never told to go where he cannot', () => {
   /* the other branch instead of the first one: one or the other, never both */
   const g = walker('a ∪ b'); g.start(); g.plate('a'); g.go(5, 0); g.plate('b'); assert.deepEqual(g.last('back'), { i: 0, word: '' }); g.end(); assert.equal(g.last('end').word, 'b');
   /* half a round on foot, and then straight on: a pair in brackets belongs together */
-  const h = walker('(ba)*'); h.start(); h.plate('b'); const d = h.net.discs[0]; h.go(d.x, d.y); h.end(); assert.equal(h.count('end'), 0); assert.deepEqual(h.next(), h.net.edges.find(e => e.letter === 'a').plate); h.plate('a'); h.end(); assert.equal(h.last('end').word, 'ba');
+  const h = walker('(ba)*'); h.start(); h.plate('b'); const d = h.net.discs[0]; h.go(d.x, d.y); h.end(); assert.equal(h.count('end'), 0); const a = h.net.edges.find(e => e.letter === 'a').plate; assert.deepEqual(h.next(), a); h.plate('a'); h.disc(); h.end(); assert.equal(h.last('end').word, 'ba');
+  /* and whoever leaves the round over the b has begun a second time: he is sent to its a */
+  const o = walker('(ba)*'); o.start(); o.disc(); o.turn(); o.plate('b'); o.end(); assert.equal(o.count('end'), 0); assert.deepEqual(o.next(), a); o.plate('a'); o.disc(); o.end(); assert.equal(o.last('end').word, 'baba');
   /* he goes back over what he has read: nothing is read twice */
   const k = walker('ba'); k.start(); k.plate('b'); k.plate('a'); k.plate('b'); k.end(); assert.equal(k.last('end').word, 'ba'); assert.equal(k.count('step'), 2);
   /* a disc behind a plate he has not read yet */

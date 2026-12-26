@@ -130,7 +130,7 @@ export async function createPlace(game) {
   const walk = walkers(game), crowd = who => { room.crowd = walk.crowd(who, WHO); }; room.brushed = walk.brushed;
   /** Whoever looks out of the train, wherever it stands: seen from the road. */
   const looksOut = p => lower({ from: { get x() { return p().x - 1.4; }, y: 3.1, z: 9.3 }, at: { get x() { return p().x + .3; }, y: 3, z: 4.7 }, across: 4.6 }, .6), views = { driver: looksOut(() => P.driver), window: looksOut(() => P.window) };
-  const walks = createWalks(game, { world, talks: () => WHO[story.speaker] ?? null, wanted: () => WHO[story.want] ?? null });
+  const walks = createWalks(game, { world, talks: () => WHO[story.speaker] ?? null, wanted: () => WHO[story.want] ?? null, may: () => { const a = S.wire.apart(); return a === undefined ? a : !a; }, posts: (him, who) => S.wire.posts(who) });   /* she never walks on the small lines beside him */
   /* Over the two other bridges she goes with him too (game/company.js): the boards that stand in both places. */
   const hers = createCompany('k25/plain', { game, scene, who: granny, walks, decks: [{ to: 'k25/wheel', x: 70.2, z: 36, w: 3.8, d: 2.6 }, { to: 'k25/town', x: 50, z: -61.9, w: 2.5, d: 3.7 }] });
   /* The back of a head would fill the screen of a phone. Keep Lena and grandma whole in the two close shots. */

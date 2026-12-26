@@ -3,7 +3,8 @@
 
    What becomes what. A letter is a straight with its plate. What stands side by side follows each other. ∪ opens into branches and closes again, ε is a straight without a
    plate. A star is a round beside the line: on the straight line lies a small turning disc, and from it a track goes round, on the side of the reader, over what stands before the
-   star, from left to right, and back to the same disc. Whoever walks straight on does not take it. Whoever turns in goes round, stands where he was, and can turn in again.
+   star, and back to the same disc. It leaves the disc the way he was going and comes back from behind, as a train has to (the user, 26/12/2026: «so he continues forward and ends up back»). So on the far
+   side one goes from right to left, and a star inside a star turns once more. Whoever walks straight on does not take it. Whoever turns in goes round, stands where he was, and can turn in again.
 
      createNet(tree, { x, z, face, fit, tall }) → { s, box, nodes: [{ x, y }], edges, discs, start, end, fits, world, page, … }
         Measured on the page, as plan.js does: x to the right, y down, the > at 0, 0. s: how large a metre is. An edge is a piece of track from one node to the next:
@@ -90,36 +91,37 @@ export function createNet(tree, { x = 0, z = 0, face = Math.PI, fit = 40, tall =
   const nodes = [], raw = [], gaps = [], rounds = [], at = (x, y) => nodes.push({ x, y }) - 1;
   const edge = (from, to, path, part, ring, pts, letter = null) => raw.push({ from, to, letter, path, part, ring, pts, plate: letter === null ? null : { x: (pts[0][0] + pts.at(-1)[0]) / 2, y: pts[0][1] } });
   const link = (a, b, path, part, ring) => edge(a, b, path, part, ring, swerve(nodes[a], nodes[b]));
-  function place(t, path, S, E, ring) {
-    const k = kind(t), m = measure(t, ring !== null), a = nodes[S], b = nodes[E], spare = b.x - a.x - m.w;
+  /** to: 1 where one goes to the right, −1 on the far side of a round, where one comes back. */
+  function place(t, path, S, E, ring, to = 1) {
+    const k = kind(t), m = measure(t, ring !== null), a = nodes[S], b = nodes[E], spare = (b.x - a.x) * to - m.w;
     if (spare > .01 && k !== 'sym') {   /* more room than it needs: it lies in the middle */
-      const p = at(a.x + spare / 2, a.y), q = at(b.x - spare / 2, b.y);
+      const p = at(a.x + to * spare / 2, a.y), q = at(b.x - to * spare / 2, b.y);
       link(S, p, path, 'join', ring); link(q, E, path, 'join', ring);
-      return place(t, path, p, q, ring);
+      return place(t, path, p, q, ring, to);
     }
     if (k === 'sym') return edge(S, E, path, 'sym', ring, [[a.x, a.y], [b.x, b.y]], t[1]);
     if (k === 'eps') return link(S, E, path, 'eps', ring);
     if (k === 'none') { gaps.push({ x: (a.x + b.x) / 2, y: a.y, path }); return link(S, E, path, 'none', ring); }
     if (k === 'star') {
-      const c = loop(t[1] ?? null), n = at((a.x + b.x) / 2, a.y), o = nodes[n], p = at(o.x - c.inner / 2, o.y + c.deep), q = at(o.x + c.inner / 2, o.y + c.deep);
+      const c = loop(t[1] ?? null), n = at((a.x + b.x) / 2, a.y), o = nodes[n], p = at(o.x + to * c.inner / 2, o.y + c.deep), q = at(o.x - to * c.inner / 2, o.y + c.deep);
       const arm = side => bent([[o.x, o.y], [o.x + side * Math.min(c.half, T.reach), o.y + T.neck], ...c.half > T.reach + .3 ? [[o.x + side * c.half, o.y + T.neck]] : [], [o.x + side * c.half, o.y + c.deep], [o.x + side * c.inner / 2, o.y + c.deep]], T.turn);
       rounds.push({ n, path });
       link(S, n, path, 'join', ring); link(n, E, path, 'join', ring);
-      edge(n, p, path, 'round', path, arm(-1)); place(t[1] ?? null, sub(path, 0), p, q, path); return edge(q, n, path, 'round', path, arm(1).reverse());
+      edge(n, p, path, 'round', path, arm(to)); place(t[1] ?? null, sub(path, 0), p, q, path, -to); return edge(q, n, path, 'round', path, arm(-to).reverse());
     }
     const list = kids(t), ms = list.map(c => measure(c, ring !== null));
     if (k === 'cat') {
       let p = S, px = a.x;
       return list.forEach((c, i) => {
         const gap = joint(t, i);
-        if (gap) { const n = at(px += gap, a.y); link(p, n, path, 'join', ring); p = n; }
-        px += ms[i].w;
+        if (gap) { const n = at(px += to * gap, a.y); link(p, n, path, 'join', ring); p = n; }
+        px += to * ms[i].w;
         const q = i === list.length - 1 ? E : at(px, a.y);
-        place(c, sub(path, i), p, q, ring); p = q;
+        place(c, sub(path, i), p, q, ring, to); p = q;
       });
     }
     const ys = fan(ms), long = forks(ys);
-    ys.forEach((y, i) => { const p = at(a.x + long, a.y + y), q = at(b.x - long, a.y + y); link(S, p, sub(path, i), 'fork', ring); place(list[i], sub(path, i), p, q, ring); link(q, E, sub(path, i), 'fork', ring); });
+    ys.forEach((y, i) => { const p = at(a.x + to * long, a.y + y), q = at(b.x - to * long, a.y + y); link(S, p, sub(path, i), 'fork', ring); place(list[i], sub(path, i), p, q, ring, to); link(q, E, sub(path, i), 'fork', ring); });
   }
   const m = measure(tree), long = m.w + 2 * T.lead, up = m.up + T.bed / 2, s = Math.max(LEAST, Math.min(1, fit / long, tall / (up + m.dn + T.bed / 2)));
   const start = at(0, 0), S = at(T.lead, 0), E = at(T.lead + m.w, 0), end = at(long, 0);
