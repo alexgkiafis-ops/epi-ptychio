@@ -10,7 +10,6 @@ import { drive, motor, put } from '../src/player/motor.js';
 import { nearby, floorAt, overlap } from '../src/engine/physics.js';
 import { PIGEON_SCALE as S } from '../src/config.js';
 import { avatar } from '../src/player/avatar.js';
-import { grip } from '../src/player/arms.js';
 import * as THREE from 'three';
 
 const plain = await import('../src/courses/k25/plain/index.js'), town = await import('../src/courses/k25/town/index.js');
@@ -245,60 +244,62 @@ test('the real feathers meet the rim, with the beak above it and even the scarf 
       Object.assign(m, { act: move || act === 'take' ? 'idle' : act, pose, stride: pose / 8, doing: move ? { name: act, part, pose, room: 1.2 } : null });
       if (act === 'take') a.load.from = { pose, y: TOP.high / S, z: TOP.away / S };
       for (const k of [0, 1, -1]) {
-        Object.assign(a.load, { x: .12 * k, y: .045 * k, z: -.065 * k, tight: k > 0 ? 1 : 0 });
+        Object.assign(a.load, { x: .12 * k, y: .045 * k, z: -.065 * k });
         m.fresh = true; a.show(m, 0);
         const name = [act, part, pose, k].join(' ');
         if (act !== 'take' || pose >= 2) check(name);
-        if (!a.pose.lap && act !== 'throw' && act !== 'take') {
-          grip(a.model, b.parent, a.pose, m, a.load, true); check(name + ' narrow');
-        }
       }
     }
   }
   a.free();
 });
 
-test('he runs into and along town walls, round posts, past people and turns in corners with the whole board outside', async t => {
+test('beside walls, in corners, on stairs and past people he makes room for the board without a jump, and never looks away from where he goes', async t => {
   const a = avatar(0, { scarf: () => true }), g = await enter(town, { name: 'k25/town', shared: { plate: 2 }, bird: a });
   const { world, sign } = g.place, m = g.game.motor, seen = new Set(), kinds = new Set();
-  const corners = Array.from({ length: 8 }, (_, i) => new THREE.Vector3(i & 1 ? .42 : -.42, i & 2 ? .46 : 0, i & 4 ? .038 : -.038));
-  const pt = new THREE.Vector3(), dt = 1 / 30;
-  let frames = 0;
+  const corners = Array.from({ length: 4 }, (_, i) => new THREE.Vector3(i & 1 ? .42 : -.42, i & 2 ? .46 : 0, .038)), pt = new THREE.Vector3(), dt = 1 / 60;
+  let frames = 0, wide = 0, x0, z0;
+  /* deep: how far the worst corner is in something */
+  const deep = () => corners.reduce((worst, corner) => {
+    const { x, y, z } = pt.copy(corner).applyMatrix4(sign.matrixWorld);
+    for (const s of nearby(world, x, z)) if (y > s.y0 && y < s.y1 && !s.air) worst = Math.max(worst, Math.min(overlap(s, x, z, .0001)?.depth ?? 0, y - s.y0, s.y1 - y));
+    return worst;
+  }, 0);
   function step(x, z) {
     drive(m, world, { x, z, dash: true }, dt); m.events.length = 0;
     a.show(m, dt); sign.updateWorldMatrix(true, false); frames++;
-    for (const { solid: s } of m.body.touching) {
-      seen.add(s); kinds.add(s.tag ?? (s.carousel ? 'horse' : !s.edges ? 'post' : s.edges[0].nx && s.edges[0].nz ? 'turned' : 'box'));
-    }
-    for (const corner of corners) {
-      const { x, y, z } = pt.copy(corner).applyMatrix4(sign.matrixWorld);
-      for (const s of nearby(world, x, z)) {
-        if (y <= s.y0 || y >= s.y1 || x <= s.x0 || x >= s.x1 || z <= s.z0 || z >= s.z1) continue;
-        if (s.edges ? s.edges.some(e => (x - e.x) * e.nx + (z - e.z) * e.nz >= 0) : Math.hypot(x - s.x, z - s.z) >= s.r) continue;
-        assert.fail(`corner at ${x}, ${y}, ${z} inside solid ${world.solids.indexOf(s)}`);
-      }
-    }
+    for (const { solid: s } of m.body.touching) { seen.add(s); kinds.add(s.tag ?? (s.carousel ? 'horse' : !s.edges ? 'post' : s.edges[0].nx && s.edges[0].nz ? 'turned' : 'box')); }
+    const { position: p, rotation } = a.root, dx = p.x - m.body.x - m.soft.x, dz = p.z - m.body.z - m.soft.z;
+    assert.equal(rotation.y, m.yaw);
+    assert.ok(Math.hypot(dx, dz) < .75, `he stands ${Math.hypot(dx, dz)} m from his feet`);
+    if (x0 !== undefined) assert.ok(Math.hypot(dx - x0, dz - z0) < .05, `he jumps ${Math.hypot(dx - x0, dz - z0)} m at ${m.body.x}, ${m.body.y}, ${m.body.z}`);
+    x0 = dx; z0 = dz; if (deep() > .1) wide++;
   }
-  /* Try an approach to every solid, including upper storeys and individual treads. Skip starts inside a neighbour. */
+  /* Up to every solid, upper storeys and single treads too, round on the spot, along it and away. */
   for (const [i, s] of world.solids.entries()) {
     if (s.veil || s.y1 <= 1.2) continue;
     const e = s.edges?.[i % s.edges.length], dx = e?.nx ?? Math.sin(i * 2.7), dz = e?.nz ?? Math.cos(i * 2.7);
     const x = e ? e.x + .5 * e.dx * e.l : s.x + dx * s.r, z = e ? e.z + .5 * e.dz * e.l : s.z + dz * s.r;
     const y = floorAt(world, x + .75 * dx, z + .75 * dz, .32, s.y1 - .5), u = x + dx * .8, v = z + dz * .8;
     if (y + .2 >= s.y1 || s.y0 >= y + 1.6 || nearby(world, u, v).some(o => o.y1 > y + .2 && o.y0 < y + 1.65 && overlap(o, u, v, .34))) continue;
-    put(m, u, v, Math.atan2(-dx, -dz), y);
-    for (let j = 0; j < 10; j++) step(-dx, -dz);
-    for (let j = 0; j < 12; j++) { m.yaw += Math.PI / 6; step(0, 0); }
-    for (let j = 0; j < 7; j++) step(dz - .35 * dx, -dx - .35 * dz);
+    put(m, u, v, Math.atan2(-dx, -dz), y); x0 = undefined;
+    for (let j = 0; j < 20; j++) step(-dx, -dz);
+    for (let j = 0; j < 24; j++) { m.yaw += Math.PI / 12; step(0, 0); }
+    for (let j = 0; j < 14; j++) step(dz - .35 * dx, -dx - .35 * dz);
+    for (let j = 0; j < 8; j++) step(dx, dz);
   }
-  /* Between the house and the stair there is .72 m. On the high stair he falls past overlapping treads. */
-  put(m, 12.49, 26.95, 1.92, 3);
-  for (let j = 0; j < 24; j++) { m.yaw += Math.PI / 12; step(0, 0); }
-  put(m, 1.66, -61.26, 2.27, 32.85); Object.assign(m.body, { vy: -5.65, ground: 15.3, grounded: false });
-  for (let j = 0; j < 8; j++) { m.yaw += Math.PI / 9; step(0, 0); }
-  t.diagnostic(`${frames} frames, ${seen.size} solids touched`);
+  /* And where he falls past the treads of the high stair. */
+  put(m, 1.66, -61.26, 2.27, 32.85); Object.assign(m.body, { vy: -5.65, ground: 15.3, grounded: false }); x0 = undefined;
+  for (let j = 0; j < 60; j++) { m.yaw += Math.PI / 18; step(0, 0); }
+  t.diagnostic(`${frames} frames, ${seen.size} solids touched, a corner in one for ${(100 * wide / frames).toFixed(1)}%`);
+  /* Before a plain wall he comes to rest with the whole board outside. */
+  for (const [x, z, yaw, y] of [[18.9, 29.3, Math.PI, 3], [18.9, 29.3, 2.4, 3], [16, 29.3, 1.9, 3], [-18.9, 29.3, -2.2, 3]]) {
+    put(m, x, z, yaw, y); x0 = undefined;
+    for (let j = 0; j < 42; j++) step(Math.sin(yaw), Math.cos(yaw));
+    assert.ok(m.body.touching.length, 'a wall'); assert.ok(deep() < .01, `at the wall, looking ${yaw.toFixed(1)}: ${deep()}`);
+  }
   for (const kind of ['actor', 'post', 'horse', 'turned', 'box']) assert.ok(kinds.has(kind), kind);
-  assert.ok(seen.size > 800); g.leave();
+  assert.ok(seen.size > 800); assert.ok(wide / frames < .08); g.leave();
 });
 
 test('grandma does not tell him on the square that the painter is on the square, and no wheat is said to be where he sees the town', async () => {

@@ -1,5 +1,5 @@
 /* A board carried in both wings. brace() after the rest of the pose, grip() after strike(), clear() even between poses:
-   a step or a turn of the motor might have put a corner through a wall. Distances on the bird are in its own units.
+   he runs up to a wall between two of them. Distances on the bird are in its own units.
    Take from a flat pile, or throw from the breast. Neither is another word to send to somebody playing with an older page. */
 import * as THREE from 'three';
 import { PIGEON_SCALE as S, POSES } from '../config.js';
@@ -77,20 +77,16 @@ function flare(y, z, swing, side, w, h, d) {
 }
 
 const axis = new THREE.Vector3(1, 0, 0), relative = new THREE.Quaternion(), shoulder = new THREE.Vector3();
-export function grip(rig, seat, q, m, l, narrow = false) {
-  l.narrow = narrow;
+export function grip(rig, seat, q, m, l) {
   const { hips, torso, wingL, wingR } = rig.joints, i = l.from?.pose, toss = m.doing?.name === 'throw';
   let y = .555 + Math.min(0, q.lean * .012) + clamp(l.y, -.045, .045);
-  let z = .79 + clamp(l.z, -.024, .065) - .027 * l.tight;
+  let z = .79 + clamp(l.z, -.024, .065);
   let pitch = -.15 - q.lean * RAD * .55 + clamp(l.z * .65, -.04, .04), take = 1;
   /* As the lower rim comes in he straightens the board, keeping the top clear of his scarf. */
   pitch += Math.max(0, .79 - z) * 2.6;
   if (q.lap) { y = .46; z = .79; pitch = -.15 - q.lean * RAD * .55; }
   else z += Math.max(0, q.lean - 16) * .0028;
-  if (narrow) {
-    /* In a passage barely as wide as his shoulders hold the board by the two long edges. */
-    y = .2 + Math.min(0, q.lean * .0045); z = .805; pitch = -.09;
-  } else if (i !== undefined) {
+  if (i !== undefined) {
     take = at([.2, .65, 1], i);
     /* From the pile in the world to the breast, clearing the pile before it turns upright. */
     y = at([l.from.y, l.from.y, l.from.y, l.from.y, 1.82, 1.78, 1.68, 1.58, 1.60], i) - q.hips;
@@ -110,99 +106,86 @@ export function grip(rig, seat, q, m, l, narrow = false) {
   } else seat.position.set(0, y, z).applyQuaternion(torso.quaternion).add(hips.position);
   seat.quaternion.multiplyQuaternions(torso.quaternion, relative);
   shoulder.copy(wingL.position).applyQuaternion(torso.quaternion).add(hips.position).sub(seat.position).applyQuaternion(relative.copy(seat.quaternion).invert());
-  if (narrow) seat.rotateZ(Math.PI / 2);
-  const w = narrow ? l.tall : l.w, h = narrow ? l.w : l.tall;
   const swing = Math.atan2(-shoulder.z, shoulder.y) + (i !== undefined || toss ? .21 : .035);
   const reach = swing - pitch + (i !== undefined ? q.lean * RAD : 0);
-  l.tips ??= [new THREE.Vector3(), new THREE.Vector3()];
   for (const side of [1, -1]) {
-    const angle = flare(shoulder.y, shoulder.z, swing, side, w / (2 * S) - wingL.position.x, h / (2 * S), l.depth / (2 * S));
-    const wing = side > 0 ? wingL : wingR, tip = l.tips[side > 0 ? 0 : 1];
-    wing.rotation.set(-reach * take, 0, side * angle);
-    /* The pointed feather wraps past the edge. Save its reach for the wall as well. */
-    tip.set(0, -.98, -.27).applyQuaternion(wing.quaternion).add(wing.position).applyQuaternion(torso.quaternion)
-      .add(hips.position).sub(seat.position).multiplyScalar(S);
+    const angle = flare(shoulder.y, shoulder.z, swing, side, l.w / (2 * S) - wingL.position.x, l.tall / (2 * S), l.depth / (2 * S));
+    (side > 0 ? wingL : wingR).rotation.set(-reach * take, 0, side * angle);
   }
 }
 
-/* Each nearby solid has a tangent facing the player. Keep the whole box this side of it: half the projection
-   of each of its three axes on the normal adds up to the distance the furthest corner reaches. This also sees
-   a thin post between the corners and people, through whom the camera (cast) can pass. */
-const centre = new THREE.Vector3(), turn = new THREE.Matrix4(), board = new THREE.Matrix4();
-const left = new THREE.Vector3(), right = new THREE.Vector3();
-function fit(root, seat, m, l, dx, dz, outside) {
-  const pos = root.position, { w, tall, depth } = l, e = turn.makeRotationFromQuaternion(root.quaternion).elements;
-  centre.copy(seat.position).multiplyScalar(S).applyMatrix4(turn);
-  left.copy(l.tips[0]).applyMatrix4(turn); right.copy(l.tips[1]).applyMatrix4(turn);
-  turn.multiply(board);
-  const y = pos.y + centre.y, high = (w * Math.abs(e[1]) + tall * Math.abs(e[5]) + depth * Math.abs(e[9])) / 2;
-  /* A second wall may take some of the first one's room. Query the grid again at the corrected centre. */
-  for (let n = 0; n < 8; n++) {
-    const x = pos.x + centre.x + dx, z = pos.z + centre.z + dz, near = nearby(m.world, x, z);
-    let moved = false;
-    for (let i = 0; i < near.length + (m.also?.length ?? 0); i++) {
-      const s = i < near.length ? near[i] : m.also[i - near.length];
-      if (s.y1 <= y - high || s.y0 >= y + high) continue;
-      const hit = outside ? overlap(s, x, z, .55) : overlap(s, m.body.x, m.body.z, 1.6);
-      if (!hit) continue;
-      const { nx, nz } = hit;
-      const span = (w * Math.abs(nx * e[0] + nz * e[2]) + tall * Math.abs(nx * e[4] + nz * e[6]) + depth * Math.abs(nx * e[8] + nz * e[10])) / 2;
-      const gap = outside ? .55 : 1.6 + nx * (x - m.body.x) + nz * (z - m.body.z);
-      /* In a squeeze the board has priority. Otherwise leave room for the last feather too. */
-      const room = outside ? span : Math.max(span, -nx * left.x - nz * left.z + .025, -nx * right.x - nz * right.z + .025);
-      const by = hit.depth + room - gap + .018;
-      if (by > .0001) {
-        dx += nx * by; dz += nz * by; moved = true;
-        break;
-      }
-    }
-    if (!moved) { l.dx = dx; l.dz = dz; return true; }
+/* Room for the board. He never turns away from where he goes: before a wall he only hangs back a little, along one he keeps a
+   hand's breadth more between them. What a step or a turn asks for may change from one frame to the next, what one sees of it may not:
+   it starts before he touches (SOFT), and moves no faster than EASE, slower still on its way back. So a corner may be in a wall
+   for a tenth of a second. That is nothing, and a bird that twitches is something.
+     board: from his middle to HALF on either side and FRONT ahead, LOW to HIGH over his feet, whatever the legs are doing */
+const HALF = .47, FRONT = .715, BACK = .1, LOW = .8, HIGH = 1.24, SOFT = .2, EASE = 2.9, HOME = .8, STILL = .025, MOST = .5, BODY = .3;
+const asks = Array.from({ length: 24 }, () => ({ x: 0, z: 0, by: 0 }));
+
+/* The shortest way out of one solid, on his own side of it: { x, z, by } in `out`. Its own edges are tried, and the board's. */
+function way(s, bx, bz, sin, cos, out) {
+  const mid = (FRONT + BACK) / 2, deep = (FRONT - BACK) / 2, x = bx + sin * mid, z = bz + cos * mid;
+  const need = (nx, nz, gap) => {
+    const by = HALF * Math.abs(nx * cos - nz * sin) + deep * Math.abs(nx * sin + nz * cos) - gap;
+    if (by < out.by) { out.x = nx; out.z = nz; out.by = by; }
+  };
+  out.by = Infinity;
+  let ahead = Infinity, left = Infinity, right = Infinity;
+  if (s.edges === undefined) {
+    const dx = bx - s.x, dz = bz - s.z, d = Math.hypot(dx, dz) || 1, f = -dx * sin - dz * cos, w = -dx * cos + dz * sin;
+    need(dx / d, dz / d, ((x - s.x) * dx + (z - s.z) * dz) / d - s.r);
+    ahead = f - s.r; left = w - s.r; right = -w - s.r;
+  } else for (const e of s.edges) {
+    if ((bx - e.x) * e.nx + (bz - e.z) * e.nz > 0) need(e.nx, e.nz, (x - e.x) * e.nx + (z - e.z) * e.nz);
+    const dx = e.x - bx, dz = e.z - bz, f = dx * sin + dz * cos, w = dx * cos - dz * sin;
+    ahead = Math.min(ahead, f); left = Math.min(left, w); right = Math.min(right, -w);
   }
-  return false;
+  if (out.by === Infinity) return false;   /* he is inside it, as on a stair he falls past: no way is the right one */
+  need(-sin, -cos, ahead - mid); need(-cos, sin, left); need(cos, -sin, right);
+  return out.by > -SOFT;
 }
 
-/* A step back from a door jamb must not put him through the other jamb. */
-function blocked(m, l) {
-  const b = m.body, x = b.x + l.dx, z = b.z + l.dz;
-  for (const s of nearby(m.world, x, z)) {
-    if (s.y1 > b.y + .2 && s.y0 < b.y + 1.4 && overlap(s, x, z, .29)) return true;
+const free = { x: 0, z: 0 };
+function room(m) {
+  const b = m.body, sin = Math.sin(m.yaw), cos = Math.cos(m.yaw), y = b.y + m.soft.y;
+  let n = 0;
+  free.x = free.z = 0;
+  const ask = s => {
+    const over = Math.min(s.y1 - y - LOW, y + HIGH - s.y0);
+    if (over <= 0 || s.air || n === asks.length || !way(s, b.x, b.z, sin, cos, asks[n])) return;
+    const { by } = asks[n];
+    asks[n++].by = (by < SOFT ? (by + SOFT) ** 2 / (4 * SOFT) : by) * Math.min(1, over * 4);
+  };
+  for (const s of nearby(m.world, b.x + sin * .4, b.z + cos * .4)) ask(s);
+  if (m.also) for (const s of m.also) ask(s);
+  /* All of them at once, so that it does not matter which one is first. Between two walls that both push he ends up in the middle. */
+  for (let i = 0; i < 9 && n; i++) {
+    let x = 0, z = 0, k = 0;
+    for (let j = 0; j < n; j++) {
+      const a = asks[j], by = a.by - a.x * free.x - a.z * free.z;
+      if (by > .001) { x += a.x * by; z += a.z * by; k++; }
+    }
+    if (!k) break;
+    free.x += x / k; free.z += z / k;
   }
-  return false;
+  const far = Math.hypot(free.x, free.z);
+  if (far > MOST) { free.x *= MOST / far; free.z *= MOST / far; }
+  /* But his own back does not go into anything for it. */
+  for (let i = 0; i < 2 && n; i++) for (const s of nearby(m.world, b.x + free.x, b.z + free.z)) {
+    if (s.y1 <= y + .6 || s.y0 >= y + 1.4) continue;   /* his feet find their own way among the treads */
+    const hit = overlap(s, b.x + free.x, b.z + free.z, BODY);
+    if (hit) { free.x += hit.nx * hit.depth; free.z += hit.nz * hit.depth; }
+  }
 }
 
-export function clear(rig, seat, q, m, l, dt) {
-  if (!m.world) return;
-  const { root } = rig, fade = Math.exp(-dt * 13);
-  board.makeRotationFromQuaternion(seat.quaternion);
-  /* Give way at once, come forward more gently. */
-  root.rotation.y += l.aside * fade;
-  const fits = fit(root, seat, m, l, l.dx * fade, l.dz * fade, false);
-  if (!fits || Math.hypot(l.dx, l.dz) > .58 || (l.dx || l.dz) && blocked(m, l)) {
-    let best = fits ? Math.hypot(l.dx, l.dz) + .6 : Infinity, dx = l.dx, dz = l.dz, angle = root.rotation.y, narrow = l.narrow;
-    /* A smaller turn can call for a much longer step. Prefer staying near his feet. On falling under a flight
-       of stairs he can already be between the treads. Then start outside them and come back to the nearest edge. */
-    function tryTurns(step) {
-      for (let i = 0; i < 24; i++) {
-        const by = (i % 2 ? i + 1 : -i) * Math.PI / 24;
-        const cost = Math.abs(by) * .14 + (l.narrow ? .1 : 0);
-        if (cost > best) break;
-        root.rotation.y = m.yaw + by;
-        if (!fit(root, seat, m, l, step * Math.sin(root.rotation.y), step * Math.cos(root.rotation.y), true)) continue;
-        const score = Math.hypot(l.dx, l.dz) + cost + (blocked(m, l) ? .55 : 0);
-        if (score < best) { best = score; dx = l.dx; dz = l.dz; angle = root.rotation.y; narrow = l.narrow; }
-      }
-    }
-    tryTurns(0);
-    if (best > .54 && !l.narrow && !q.lap && m.doing?.name !== 'throw') {
-      grip(rig, seat, q, m, l, true);
-      board.makeRotationFromQuaternion(seat.quaternion);
-      tryTurns(0);
-    }
-    for (let step = .6; step < 2 && best === Infinity; step += .6) tryTurns(step);
-    if (narrow !== l.narrow) grip(rig, seat, q, m, l, narrow);
-    root.rotation.y = angle; l.dx = dx; l.dz = dz;
-  }
-  l.aside = root.rotation.y - m.yaw;
-  l.tight = Math.min(1, Math.hypot(l.dx, l.dz) * 5);
-  root.position.x += l.dx; root.position.z += l.dz;
+/** by: { x, z } how far he stands from where his motor is. Every frame, also when the board has just left him: he comes back as gently. */
+export function clear(root, m, l, by, dt) {
+  const b = m.body, cut = Math.hypot(b.x - by.wasX, b.z - by.wasZ) > .8;
+  by.wasX = b.x; by.wasZ = b.z;
+  if (l?.arms && !l.from && m.world && m.doing?.name !== 'seat') room(m); else free.x = free.z = 0;
+  const dx = free.x - by.x, dz = free.z - by.z, l2 = free.x * free.x + free.z * free.z, home = l2 < by.x * by.x + by.z * by.z;
+  const d = Math.hypot(dx, dz), go = Math.max(0, d - (l2 ? STILL : 0));   /* so little is not worth a move: he would tremble on every tread of a stair */
+  const k = cut ? 1 : d < .001 ? 0 : Math.min(go * (1 - Math.exp(-dt * (home ? 6 : 24))), (home ? HOME : EASE) * dt) / d;
+  by.x += dx * k; by.z += dz * k;
+  root.position.x += by.x; root.position.z += by.z;
 }

@@ -57,6 +57,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
   pivot.rotation.order = 'YXZ';
   let look = null, shown = null, light = 1, lift = 0, flash = 0, since = 0, again = false, scene = null, load = null, flight = null, bagged = false, scarfed = false, jolt = 0;
   let worn = false, catchAt = 0, settle = 0;
+  const by = { x: 0, z: 0, wasX: 0, wasZ: 0 };   /* what the board takes for itself between him and a wall */
   let last = null;   /* the motor it follows */
   let watching = 0;   /* he keeps looking up for a moment after the clap */
   /* Somebody took it off the head without a word: then it is not carried any more. */
@@ -87,7 +88,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
     load = burden(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z, { weight, hold, sink, arms });
     if (arms) {
       object.position.y -= load.tall / 2;
-      Object.assign(load, { from, tight: 0, dx: 0, dz: 0, aside: 0 });
+      load.from = from;
     }
     load.object = object;
     return old;
@@ -205,7 +206,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
     }
     model.root.position.set(x, y + lift, z);
     model.root.rotation.y = m.yaw; model.root.rotation.z = m.bank ?? 0;
-    if (load?.arms && !load.from) clear(model, seat, shown, m, load, dt);
+    clear(model.root, m, load, by, dt);
     const floor = b.under ?? b.ground, up = Math.max(0, y + lift - floor);   /* under: he sits on something that is smaller than his shadow */
     shadow.position.set(model.root.position.x, floor + .015, model.root.position.z);
     shadow.scale.setScalar(1 - Math.min(.5, up * .45));
