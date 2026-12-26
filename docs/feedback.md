@@ -60,6 +60,11 @@
 | 45 | «Im past that little bridge and I See hay is following me where I walk but I was not seeing hay being placed there so its weird», «wheat appears on the bridge and water» | έκλεισε στο `joined` (26/12, 03:06): ο Κάμπος ζει δίπλα και όταν έχεις βγει από αυτόν, και τα στάχυά του νόμιζαν ότι πέρα από το χαντάκι είναι όλο χωράφι. Τώρα τελειώνουν στο χαντάκι (`stands` στο `plain/room.js`, `test/wheat-plain.test.js`) |
 | 47 | «there is a sign there floating a bit weird» | έκλεισε στο `joined` (26/12, 03:06): η πινακίδα των σάκων στην αποθήκη στέκεται σε πάσσαλο, όπως στον σταθμό |
 | 50 | «some weird yellow thing infront of the wheel from afar» | έκλεισε στο `joined` (26/12, 03:10): τα έξω χωράφια του Κάμπου είναι ένα ίσιο φύλλο για όποιον στέκεται μέσα του. Από τον λόφο περνούσε μέσα από την κοιλάδα. Δίπλα σε άλλο τόπο μαζεύεται |
+| 51 | «I still see that yellow thing infront of the wheel flicker at times as I move the camera» | έκλεισε στο `joined` (26/12, 03:56): το κόσκινο της εικόνας έβαζε το φύλλο ξανά για ένα καρέ κάθε φορά που γύριζε αρκετά ο φακός. 420 καρέ με τον φακό να γυρίζει, σε κανένα δεν φαίνεται |
+| 52 | «the little bridge there looks weird» (από τον λόφο) | έκλεισε στο `joined` (26/12, 03:56): η πλαγιά του λόφου σκέπαζε το μισό γεφύρι και το ποτάμι, γιατί το πλέγμα του εδάφους δεν είχε γραμμή εκεί που τελειώνει ο λόφος (`land/far/ground.js`) |
+| 53 | «the slide thing ending mid air there looks off right?» | ανοιχτό: η αρχή του πρώτου αυλακιού στον Τροχό. Μαζί με την τσουλήθρα (`wheel`) |
+| 54 | «can see the empty inside of the wheat thing from that angle» | έκλεισε στο `joined` (26/12, 03:56): τα χωράφια της κοιλάδας είχαν τοίχο μόνο στο μονοπάτι. Τώρα είναι κλειστά γύρω γύρω |
+| 55 | «I do not hear music as I explore … the world is quiet, is it cause I havent done the quests?» | έκλεισε στο `joined` (26/12, 03:56): η ήρεμη μουσική ήταν γραμμένη και δεν την άναβε κανείς. Τώρα έρχεται, παίζει ενάμισι λεπτό, φεύγει για λίγο και ξανάρχεται, σε χωριό, Κάμπο, πόλη και κοιλάδα (`game/breath.js`). Ό,τι φτιάχνει προσθέτει όργανο, όπως πριν |
 
 ## 25/12/2026, τι βρήκαν τρεις δοκιμαστές στην έκδοση που παίζουν οι φίλοι
 
