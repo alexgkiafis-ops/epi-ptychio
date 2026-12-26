@@ -12,40 +12,43 @@ import { ground } from './ground.js';
 import { BENCH, BELL } from './people.js';
 
 const dark = '#5c3533', yellow = '#f9b843', green = '#718637', white = '#fff4bd';
-export function garden({ b, scene, ride, look: { mat, at }, quad, game }) {
+export function garden({ b, trees, scene, ride, look: { mat, at }, quad, game }) {
   const rows = [], casts = [], T = createProps(at), { solids } = ride.world;
   const put = (parts, x, z, y = ground(x, z), yaw = 0, scale = 1, reach = 0) => {
     const where = pose(x, y, z, yaw, scale);
     for (const p of parts) b.add(p.s, mat[p.m], { ...p, at: where, reach: p.fine ? 18 : reach });
   };
+  /* What grows is where the lens may stand: it has pictures of its own, which dissolve right before it (room.js). */
+  const bark = mat.sheet.clone(), stem = mat.plain.clone(); bark.name = 'plain bark'; stem.name = 'plain stem';
+  const grow = (parts, x, z, y = ground(x, z), yaw = 0, scale = 1) => { const at = pose(x, y, z, yaw, scale); for (const p of parts) trees.add(p.s, p.m === 'sheet' ? bark : mat[p.m], { ...p, at }); };
   const beam = (a, c, y, h, v, w, tint, reach = 0) => b.add(block(a, c, y, h, v, w, { skip: 'y' }), mat.plain, { tint, reach, line: true });
   const trunk = (x, z) => solids.push(circle(x, z, .24, ground(x, z) - .3, ground(x, z) + 2.4, { cam: false }));
   /* The gap is wide enough to see the stairs before reaching the footbridge. */
   for (const [i, [x, z]] of POPLARS.entries()) {
     casts.push({ crown: [x, z, 1.08], h: 10 });
-    put(T.poplar(.82 + .11 * (i % 3)), x, z);
+    grow(T.poplar(.82 + .11 * (i % 3)), x, z);
     trunk(x, z);
   }
   for (const [x, z] of TREES) {
     const y = ground(x, z);
     casts.push({ crown: [x, z, 2.2], h: 5.2 });
     trunk(x, z);
-    b.add(loft([[-.24, .28], [2.4, .14]], 4, true), mat.plain, { tint: dark, at: pose(x, y, z) });
+    trees.add(loft([[-.24, .28], [2.4, .14]], 4, true), stem, { tint: dark, at: pose(x, y, z) });
     const crown = loft([[1.7, .82], [2.63, 2.52], [5.4, .42]], 5, true), place = pose(x, y, z, x);
-    b.add(crown, mat.leaves, { at: place, tint: x % 2 ? '#82963f' : '#697a36' });
-    b.add(crown, mat.none, { at: place, line: true, reach: 14 });
+    trees.add(crown, mat.leaves, { at: place, tint: x % 2 ? '#82963f' : '#697a36' });
+    trees.add(crown, mat.none, { at: place, line: true, reach: 14 });
     /* Hang each fruit on the ridge, which narrows as it goes up. */
     for (let j = 0; j < 5; j++) {
       const a = j * Math.PI * .4 + x, h = 2.56 + j % 3 * .32, r = 2.56 - (h + .14 - 2.63) * 2.1 / 2.77;
       const u = x - r * Math.sin(a), v = z - r * Math.cos(a);
-      b.add(loft([[0, .04], [.14, .21], [.32, .04]], 3, true), mat.plain, { tint: j % 2 ? '#ec5324' : yellow, at: pose(u, y + h, v, a), reach: 13 });
+      trees.add(loft([[0, .04], [.14, .21], [.32, .04]], 3, true), stem, { tint: j % 2 ? '#ec5324' : yellow, at: pose(u, y + h, v, a), reach: 13 });
     }
   }
   for (const z of [-48, 52]) for (let x = -88; x < 114; x += 8) {
     const edge = (u, w, low = false) => [u, ground(u, z) + (low ? -1.4 : 1.8 + .32 * Math.cos(u)), z + w];
     const v = z < 0 ? .9 : -.9, a = z < 0 ? x : x + 8, d = z < 0 ? x + 8 : x;
-    quad(edge(a, v, true), edge(d, v, true), edge(d, v), edge(a, v), 'leaves', green);
-    quad(edge(a, v), edge(d, v), edge(d, -v), edge(a, -v), 'leaves', green);
+    quad(edge(a, v, true), edge(d, v, true), edge(d, v), edge(a, v), 'leaves', green, 1.8, trees);
+    quad(edge(a, v), edge(d, v), edge(d, -v), edge(a, -v), 'leaves', green, 1.8, trees);
   }
   for (let z = -48; z < 52; z += 5) {
     const y = ground(114, z + 2.5);
@@ -64,7 +67,7 @@ export function garden({ b, scene, ride, look: { mat, at }, quad, game }) {
     const a = i * 2.4, r = 13 + 19 * ((i * .618) % 1), x = r * Math.cos(a), z = r * Math.sin(a);
     const y = ground(x, z);
     if (y < .55 || y > 1.6 || x < -17 && z > 4 && z < 35 || x > 21 && z > 16) continue;
-    put(y < 1 ? T.reeds(1.7) : i % 3 ? T.tuft(1.3) : T.poppies(2.2), x, z, y - .045, a + i * .013, 1, 32);
+    grow(y < 1 ? T.reeds(1.7) : i % 3 ? T.tuft(1.3) : T.poppies(2.2), x, z, y - .045, a + i * .013);
   }
   /* The last wheat before the stream. Its cut ends look back at the ditch. */
   const path = sections(WAY);
@@ -80,7 +83,7 @@ export function garden({ b, scene, ride, look: { mat, at }, quad, game }) {
     }
     for (let j = 0; j < 6; j++) {
       const [x, , z] = p(a, 1.33), [u, , v] = p(c, 1.33), t = (j + .5) / 6;
-      put(j % 3 ? T.tuft() : T.poppies(), x * t + u * (1 - t), z * t + v * (1 - t), 1, j, .78, 20);
+      grow(j % 3 ? T.tuft() : T.poppies(), x * t + u * (1 - t), z * t + v * (1 - t), 1, j, .78);
     }
   }
   /* It gives way to whoever leaves the path, as in the plain. Where it stands: on both sides, from the ditch to where it is cut */
@@ -94,7 +97,7 @@ export function garden({ b, scene, ride, look: { mat, at }, quad, game }) {
   scene.add(b.take(wheat.mesh, { reach: 57, slack: .3 }), wheat.tufts.group);
   /* A cistern full to its lip. Its overflow runs between two blue and white posts. */
   const { x, z } = BELL, y = LEVEL;
-  quad([88, y + .11, -9.98], [88, y + .11, -5], [92, y + .11, -5], [92, y + .11, -9.98], 'water', '#b9ffff');
+  quad([87.6, y + .12, -10.9], [87.6, y + .12, -5], [92.2, y + .12, -5], [92.2, y + .12, -10.9], 'water', '#b9ffff');
   for (const s of [-1, 1]) {
     const v = x + s;
     beam(v - .12, v + .12, y, y + 3.32, z - .14, z + .14, dark);

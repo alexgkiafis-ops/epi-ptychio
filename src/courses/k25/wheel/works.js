@@ -3,10 +3,10 @@
 import * as THREE from 'three';
 import { detail } from '../../../engine/pace.js';
 import { block, loft, pose } from '../../../engine/shapes.js';
-import { batch, fades } from '../../../engine/batch.js';
+import { batch } from '../../../engine/batch.js';
 import { bake } from '../plain/look.js';
-import { BOARD, DECK, GAP, LEVEL, SLIDE, SPANS, WHEEL, here, sections } from '../land/far/mill.js';
-import { TREADS, across, end, lip, run, trough } from './ride.js';
+import { BOARD, DECK, GAP, LEVEL, SLIDE, MOUTH, SPANS, WHEEL, flume, here, mix, sections } from '../land/far/mill.js';
+import { TREADS, across, end, lip, run, start, trough } from './ride.js';
 
 const iron = '#3a2932', oak = '#875035', warm = '#c87c44', gold = '#ffc44d';
 /* Draw the broad faces first. From the hill one sees the rings and the pans of the buckets,
@@ -43,7 +43,9 @@ export function wheel({ scene, mat, b, ride }) {
     }
   }
   for (const [r, w, tint] of [[1.82, 1.54, oak], [1.32, 1.72, warm], [.79, 3.64, iron], [.64, 3.83, gold]]) plank(loft([[-w, r], [w, r]], 10, true), tint, pose(0, 0, 0, 0, 1, Math.PI / 2));
-  const rings = fades(rim.build(), 5.1, 5.9); axle.add(rings);
+  /* It stays solid, however near the lens is: a beam that breaks into dots is worse than one that is in the way («the wheel becomes transparent a bit cause of camera», the user,
+     26/12/2026). The lens keeps out of the wood instead (lens.js). */
+  const rings = rim.build(); axle.add(rings); rings.children[0].name = 'the wheel';
   const spokes = broad(rings.children[0].geometry, n => Math.abs(n.z) > .45 || n.length() > 5);
   const slat = (s, tint) => tray.add(s, paint, { tint });
   slat(block(-1.5, 1.5, -.28, .02, -.9, .9, { skip: 'xXzZ' }), warm);
@@ -72,7 +74,9 @@ export function wheel({ scene, mat, b, ride }) {
     wood(block(s < 0 ? -11.5 : u, s < 0 ? u : -3.4, 3.16, 3.33, 1.24, 1.43));
     for (const x of [u, s < 0 ? -11.4 : -3.5]) wood(block(x - .12, x + .12, -.3, 3.42, 1.21, 1.46));
   }
-  wood(block(1.55, 2.45, -.3, LEVEL, -4.85, -3.95));
+  wood(block(1.55, 2.45, -.3, flume(2) - .3, -4.85, -3.95));
+  /* The board that shuts the upper end of the channel. */
+  wood(block(MOUTH - .12, MOUTH + .02, flume(MOUTH) - .68, flume(MOUTH) + .54, -5.79, -3.01));
   function spin() {
     axle.rotation.z = -ride.angle;
     ride.buckets.forEach(({ x, y, z, a }, i) => {
@@ -104,16 +108,18 @@ export function aqueduct({ b, mat, quad }) {
   }
   const step = run / SPANS, half = 1.2, r = step / 2 - half;
   const point = (t, y, w) => { const [x, z] = across(t, w); return [x, y, z]; };
+  /* The arches are level and the channel is not: the wall over them reaches a finger's breadth up into its floor all the way. */
+  const under = t => mix(start.y, end.y, t / run) - .58;
   for (let i = 0; i <= SPANS; i++) {
     const t = step * i, [x, z] = across(t), at = pose(x, 0, z, end.yaw);
-    b.add(block(-1.1, 1.1, -.6, 19.96, -half, half, { size: 2, skip: 'yY' }), mat.stone, { at, line: true });
+    b.add(block(-1.1, 1.1, -.6, under(t), -half, half, { size: 2, skip: 'yY' }), mat.stone, { at, line: true });
     b.add(block(-1.29, 1.29, 13.55, 14.13, -1.37, 1.37), mat.flag, { at, line: true });
     if (i === SPANS) break;
     const arch = j => [t + step / 2 - Math.cos(j * Math.PI / 8) * r, 14.1 + Math.sin(j * Math.PI / 8) * r];
     for (let j = 0; j < 8; j++) {
       const [a, h] = arch(j), [c, k] = arch(j + 1);
       for (const s of [-1, 1]) {
-        const A = point(a, h, s * 1.1), B = point(c, k, s * 1.1), C = point(c, 19.96, s * 1.1), D = point(a, 19.96, s * 1.1);
+        const A = point(a, h, s * 1.1), B = point(c, k, s * 1.1), C = point(c, under(c), s * 1.1), D = point(a, under(a), s * 1.1);
         quad(...(s === 1 ? [A, B, C, D] : [B, A, D, C]), 'stone');
       }
       quad(point(a, h, -1.1), point(c, k, -1.1), point(c, k, 1.1), point(a, h, 1.1), 'stone');

@@ -3,7 +3,7 @@
 import { detail } from '../../../engine/pace.js';
 import { fades } from '../../../engine/batch.js';
 import { person } from '../../../people/people.js';
-import { BANK, BOARD, DECK, LEVEL, RATE, TAU, WHEEL, here, mix } from '../land/far/mill.js';
+import { BANK, BOARD, DECK, LEVEL, RATE, TAU, WHEEL, flume, here, mix } from '../land/far/mill.js';
 import { WATERMAN, LITTLE } from './lines.js';
 
 export const BENCH = { x: 94, y: LEVEL, z: -7.5, yaw: -Math.PI / 2 };
@@ -19,12 +19,12 @@ function round(q) {
   if (t < tip) return pos(q.u + .92, q.y, .35, -.7, t < 2 ? 'wave' : 'cheer');
   if (t < tip + .56) {
     const k = (t - tip) / .56;
-    return pos(mix(1.43, 4.1, k), mix(23, LEVEL, k) + 1.8 * k * (1 - k), mix(.35, -4.4, k), 2.6, 'cheer', k * .5);
+    return pos(mix(1.43, 4.1, k), mix(23, flume(4.1), k) + 1.8 * k * (1 - k), mix(.35, -4.4, k), 2.6, 'cheer', k * .5);
   }
-  if (t < 10) return pos(mix(4.1, 7.6, (t - tip - .56) / (10 - tip - .56)), LEVEL, -4.4, Math.PI / 2, 'run');
+  if (t < 10) { const u = mix(4.1, 7.6, (t - tip - .56) / (10 - tip - .56)); return pos(u, flume(u), -4.4, Math.PI / 2, 'run'); }
   if (t < 11.8) {
     const k = (t - 10) / 1.8;
-    return pos(7.6 + 4 * k, LEVEL + 8.6 * k - 29 * k * k, -4.4 - 4.7 * k, 2.5, 'cheer', 2 * k);
+    return pos(7.6 + 4 * k, flume(7.6) + 8.6 * k - (flume(7.6) + 8.4) * k * k, -4.4 - 4.7 * k, 2.5, 'cheer', 2 * k);
   }
   if (t < 17.4) {
     const k = (t - 11.8) / 5.6;

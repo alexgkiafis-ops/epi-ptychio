@@ -3,7 +3,7 @@
    are ordinary gravity. Only the little step across the gap aims for where a bucket WILL be. */
 import { box, poly, raft, turned } from '../../../engine/physics.js';
 import { act, fly, GRAVITY, push } from '../../../player/motor.js';
-import { BOARD, CHANNEL, CISTERN, DECK, GAP, LEVEL, RATE, SPANS, WATER, WHEEL, bucket, downhill, here, local, phase, sections } from '../land/far/mill.js';
+import { BOARD, CHANNEL, CISTERN, DECK, GAP, LEVEL, LONG, MOUTH, RATE, SPANS, WATER, WHEEL, bucket, downhill, downstream, flume, here, local, mix, phase, sections, wade } from '../land/far/mill.js';
 import { ground } from './ground.js';
 
 export const trough = sections(CHANNEL), start = trough.at(-2), end = trough.at(-1), run = Math.hypot(end.x - start.x, end.z - start.z);
@@ -14,10 +14,18 @@ export function lip(q, w, h = 0) {
   return q === end ? [x - 2 * Math.sin(q.yaw), y, z - 2 * Math.cos(q.yaw)] : [x, y, z];
 }
 export const TREADS = Array.from({ length: 10 }, (_, i) => [19 - .46 * i, DECK - (9 - i) * .16]);
+/* The wheel for the lens of whoever stands beside it: as wide at every height as it is there. Their feet know nothing of it, for them there are the trays. */
+const DISC = [[-.7, 3, 8.9], [3, 6, 11.3], [6, 17.6, 12.8], [17.6, 20.6, 11.3], [20.6, 23.7, 8.9]];
 const hidden = { cam: false }, air = { ...hidden, air: true }, wood = { ...hidden, surface: 'wood' };
 const angle = a => Math.atan2(Math.sin(a), Math.cos(a));
 const STEP = .38, TAKE = .63, TIP = Math.PI + .045, NINE = 9;
+/* The first slide: seconds from under the wheel to the cistern, how much of its speed it has at the beginning, where it lets go of him (metres before its end), and how often the water is heard. */
+const TEN = 10, SLOW = .36, OUT = LONG - 1.6, FROM = wade(...here(3.2, -4.4)), HISS = 1.35;
+/* The floor of the channel goes down in steps of two or three centimetres: nobody feels them, and nobody floats. */
+const TREAD = .026;
 const still = { x: 0, z: 0 };
+
+const STREAM = 2.2;   /* m/s that the water takes along whoever only stands in it */
 
 export function createRide({ clock = phase, sound = () => {} } = {}) {
   const solids = [], rafts = [], world = { solids, rafts, floor: -.7, ground, beforeDrive, passenger, surface: (s, x, z) => s?.surface ?? (ground(x, z) < WATER ? 'wet' : 'soil') };
@@ -34,14 +42,19 @@ export function createRide({ clock = phase, sound = () => {} } = {}) {
   beam(-11.5, -3.4, 1.12, 4, 2.27, DECK);
   for (const u of [BOARD - 1.55, BOARD + 1.55]) beam(u - .08, u + .08, 3.9, 14.5, DECK, DECK + .69);
   for (const [u, w] of [[-11.5, BOARD - 1.45], [BOARD + 1.45, -3.4]]) beam(u, w, 1.12, 1.31, DECK, DECK + .69);
+  const disc = DISC.map(([low, high, half]) => turned(0, 0, 2 * half, 2.5, WHEEL.yaw, low, high, { veil: true, air: true })); solids.push(...disc);
   solids.push(box(...CISTERN, LEVEL - 1.5, LEVEL, hidden));
+  beam(MOUTH - .12, MOUTH + .02, -5.79, -3.01, flume(MOUTH) - .68, flume(MOUTH) + .54, hidden);
   for (let i = 1; i < trough.length; i++) {
-    const p = trough[i - 1], q = trough[i], dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz);
-    const strip = (a, b, foot, head, edge = w => q.at(w)) => poly([p.at(a), edge(a), edge(b), p.at(b)].map(([x, , z]) => [x, z]), foot, head, hidden);
-    solids.push(strip(-1.35, 1.35, LEVEL - .64, LEVEL));
-    for (const s of [-1, 1]) solids.push(strip(s * 1.1, s * 1.35, LEVEL - .12, LEVEL + .5, w => lip(q, w)));
-    const r = raft((p.x + q.x) / 2, LEVEL, (p.z + q.z) / 2, 2.2, d + .18, Math.atan2(dx, dz));
-    Object.assign(r, { flowX: 1.5 * dx / d, flowZ: 1.5 * dz / d, surface: 'wet', channel: i }); rafts.push(r);
+    const p = trough[i - 1], q = trough[i], dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz), n = Math.ceil((p.y - q.y) / TREAD);
+    for (let j = 0; j < n; j++) {
+      const y = mix(p.y, q.y, (j + .5) / n), k = (j + .5) / n;
+      const strip = (a, b, foot, head, edge = w => q.at(w)) => poly([[a, j], [a, j + 1], [b, j + 1], [b, j]].map(([w, e]) => { const [x, , z] = p.at(w), [u, , v] = edge(w); return [mix(x, u, e / n), mix(z, v, e / n)]; }), foot, head, hidden);
+      solids.push(strip(-1.35, 1.35, y - .64, y));
+      for (const s of [-1, 1]) solids.push(strip(s * 1.1, s * 1.35, y - .12, y + .5, w => lip(q, w)));
+      const r = raft(mix(p.x, q.x, k), y, mix(p.z, q.z, k), 2.2, d / n + .18, Math.atan2(dx, dz));
+      Object.assign(r, { flowX: STREAM * dx / d, flowZ: STREAM * dz / d, surface: 'wet', channel: i }); rafts.push(r);
+    }
   }
   for (let i = 0; i <= SPANS; i++) solids.push(turned(...across(i * run / SPANS), 2.2, 2.4, end.yaw, -.6, 14.1));
   const buckets = Array.from({ length: WHEEL.count }, (_, i) => {
@@ -67,11 +80,31 @@ export function createRide({ clock = phase, sound = () => {} } = {}) {
     return { ...s, x, y: near.y, z, riding: true };
   }
   const closest = a => buckets.reduce((best, q) => Math.abs(angle(q.a - a)) < Math.abs(angle(best.a - a)) ? q : best);
-  let aboard, skip, held, chute, seconds, pour, high, falling, last;
+  let aboard, skip, held, chute, way, bears = 0, seconds, pour, tipped, hiss, plunge, high, falling, last;
   function reset() {
     if (chute) rafts.splice(rafts.indexOf(chute), 1);
-    aboard = skip = held = chute = pour = last = null; high = falling = seconds = 0; turn(); turn(ride.angle);
+    aboard = skip = held = chute = way = pour = tipped = plunge = last = null; high = falling = seconds = 0; turn(); turn(ride.angle);
   }
+  /* The two ways down with the water. One sits on a floor of one's own that goes along the course: { secs, first, at: seconds → where, out(m): how one leaves it }. */
+  const second = { secs: NINE, at(t) { const p = downhill(t / NINE); p.y = Math.max(p.y, ground(p.x, p.z), p.z < -2.55 ? LEVEL : 0) + .025; return p; }, out: m => push(m, -7, 1.5, -.8) };
+  /* From wherever he has come down in the channel. Always the same push from the water, so whoever landed further on is a little sooner there. */
+  function first({ x, y, z }) {
+    const from = wade(x, z), long = OUT - from, secs = TEN * Math.min(1, .15 + .85 * long / (OUT - FROM)), o = downstream(from), dx = x - o.x, dz = z - o.z, how = k => from + long * k * (SLOW + (1 - SLOW) * k);
+    return { secs, first: true, speed: t => long / secs * (SLOW + 2 * (1 - SLOW) * t / secs),
+      at(t) {
+        const k = t / secs, d = how(k), p = downstream(d), ahead = downstream(d + 1.2).yaw, bend = angle(ahead - downstream(d - 1.2).yaw), off = Math.exp(-t * 3), side = -.42 * bend;
+        /* The bend carries him up against its outer side, and he leans into it. */
+        return { x: p.x + dx * off + side * Math.cos(p.yaw), y: p.y + .025, z: p.z + dz * off - side * Math.sin(p.yaw), yaw: p.yaw, bank: -.62 * bend };
+      },
+      out(m) { push(m, 6.6 * Math.sin(end.yaw), 2.6, 6.6 * Math.cos(end.yaw)); plunge = true; } };
+  }
+  function sit(m, course) {
+    const b = m.body;
+    way = course; chute = raft(b.x, b.y, b.z, 1.9, 1.9); rafts.push(chute);
+    bears = way.at(0).yaw; b.floor = chute; b.vx = b.vz = 0; seconds = hiss = 0; act(m, 'sit', { secs: way.secs }); sound('rush', b);
+    return still;
+  }
+  function rise(m) { rafts.splice(rafts.indexOf(chute), 1); chute = way = null; m.body.floor = null; m.bank = 0; act(m, null); }
   function beforeDrive(m, want, dt) {
     if (last !== m) { reset(); last = m; }
     turn();
@@ -84,11 +117,18 @@ export function createRide({ clock = phase, sound = () => {} } = {}) {
     }
     m.rate = !tray && b.y < WATER ? .6 : 1;
     if (chute) {
+      /* Somebody has put him elsewhere meanwhile: then it goes on without him. */
+      if (Math.hypot(b.x - chute.x, b.y - chute.y, b.z - chute.z) > 2.5) { rise(m); return want; }
+      /* Whatever happened to him on the way, a menu, a friend, a word, he sits where the water is. */
+      Object.assign(b, { x: chute.x, y: chute.y, z: chute.z, vx: 0, vy: 0, vz: 0, grounded: true, floor: chute });
+      if (m.doing?.name !== 'sit') act(m, 'sit', { secs: way.secs - seconds });
       seconds += dt;
-      const p = downhill(seconds / NINE);
-      chute.to(p.x, Math.max(p.y, ground(p.x, p.z), p.z < -2.55 ? LEVEL : 0) + .025, p.z); m.yaw = p.yaw;
-      if (seconds < NINE) return still;
-      rafts.pop(); chute = null; b.floor = null; act(m, null); push(m, -7, 1.5, -.8);
+      const p = way.at(Math.min(seconds, way.secs)); bears = p.yaw;
+      chute.to(p.x, p.y, p.z); m.yaw = way.first ? m.yaw + angle(p.yaw - m.yaw) * (1 - Math.exp(-dt * 9)) : p.yaw; m.bank = p.bank ?? 0;
+      if (way.first && (hiss -= dt) <= 0) { const k = seconds / way.secs; hiss += HISS; sound('rapids', { gain: .45 + .55 * k, rate: .82 + .36 * k }); }
+      if (seconds < way.secs) return still;
+      const { out } = way;
+      rise(m); out(m);
       return still;
     }
     if (!pour && !aboard && !tray && v > .3 && v < 1.68 && Math.abs(u - BOARD) < 1.7 && b.y >= DECK - .15 && b.y < DECK + 1 && dv < -.1) {
@@ -106,13 +146,15 @@ export function createRide({ clock = phase, sound = () => {} } = {}) {
       }
       return still;
     }
+    /* From a tray into the channel, tipped or by a jump of his own: that is the way down. Whoever has come up on foot from the cistern walks in it. */
+    if (tray) tipped = true; else if (b.y < LEVEL - .6 || b.x > 85) tipped = false;
     if (tray) {
       if (tray.a < 1.4) skip = null;
       if (want.jump && tray.a > 2.87 && tray.a < 3.8) skip = tray;
       if (tray !== skip && tray.a >= TIP && tray.a < 3.8) {
         const [x, z] = here(3.2, -4.4);
         pour = { x, z }; b.floor = null;
-        push(m, 0, 1.1, 0); sound('spill', b);
+        push(m, 0, 2.3, 0); sound('spill', b);
       } else {
         if (held && (dv > -.25 || Math.abs(du) > .6 || want.jump)) held = false;
         if (held) return still;
@@ -121,20 +163,15 @@ export function createRide({ clock = phase, sound = () => {} } = {}) {
     if (pour) {
       if (b.grounded) { pour = null; m.reel = 0; b.vx = b.vz = 0; }
       else {
-        const t = Math.max(dt, (b.vy + Math.sqrt(Math.max(0, b.vy ** 2 + 2 * GRAVITY * (b.y - LEVEL)))) / GRAVITY);
+        const t = Math.max(dt, (b.vy + Math.sqrt(Math.max(0, b.vy ** 2 + 2 * GRAVITY * (b.y - flume(3.2))))) / GRAVITY);
         b.vx = (pour.x - b.x) / t; b.vz = (pour.z - b.z) / t;
         return still;
       }
     }
     if (b.grounded && b.y >= LEVEL - .6 && b.y <= LEVEL + .1 && b.x > 84.5 && b.x < 89.2 && b.z >= -4.25 && b.z < -2.5 && want.z > .05) {
-      chute = raft(b.x, b.y, b.z, 1.9, 1.9); rafts.push(chute);
-      b.floor = chute; b.vx = b.vz = 0; seconds = 0; act(m, 'sit', { secs: NINE }); sound('rush', b);
-      return still;
+      return sit(m, second);
     }
-    if (held && b.floor?.channel && dv < -.25 && Math.abs(du) < .6) {
-      const yaw = trough[b.floor.channel].yaw;
-      return { ...want, x: Math.sin(yaw), z: Math.cos(yaw) };
-    }
+    if (tipped && b.grounded && b.floor?.channel) { tipped = held = false; sound('splash', b); return sit(m, first(b)); }
     if (!tray) held = false;
     return want;
   }
@@ -144,13 +181,17 @@ export function createRide({ clock = phase, sound = () => {} } = {}) {
       high = Math.max(high, b.y);
       if (!falling && high - b.y > 4) { sound('dive', b); falling = true; }
     } else {
-      if (!b.floor?.bucket && high - b.y > 1.1 && b.y < WATER) sound('splash', b);
+      if (plunge || !b.floor?.bucket && high - b.y > 1.1 && b.y < WATER) { sound('splash', b); plunge = false; }
       else if (high - b.y > 4 && !b.floor?.bucket && b.y >= WATER && !m.doing) {
         act(m, 'hurt', { secs: .55 }); m.doing.begun = true;
       }
       high = b.y; falling = false;
     }
   }
-  const ride = { world, buckets, turn, after, reset, get slide() { return !!chute; }, get pouring() { return !!pour; } };
+  /** clear(true): the lens stays out of the wheel. false: he is in it himself, and it goes where it likes (lens.js looks after it) */
+  const clear = yes => { for (const s of disc) s.cam = yes ? undefined : false; };
+  const ride = { world, buckets, turn, after, reset, clear, get slide() { return !!chute && !way.first; }, get pouring() { return !!pour; },
+    /* which way the water runs where he sits. He himself turns to it in the first moment */ get bears() { return bears; },
+    /* how fast he goes down the first one, m/s, or 0 */ get rushing() { return chute && way.first ? way.speed(seconds) : 0; } };
   reset(); return ride;
 }

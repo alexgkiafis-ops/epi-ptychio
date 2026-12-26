@@ -156,7 +156,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
       m.fresh = again = false; since = 0; a.strikes++;
     }
     model.root.position.set(x, y + lift, z);
-    model.root.rotation.y = m.yaw;
+    model.root.rotation.y = m.yaw; model.root.rotation.z = m.bank ?? 0;
     const up = Math.max(0, y + lift - b.ground);
     shadow.position.set(x, b.ground + .015, z);
     shadow.scale.setScalar(1 - Math.min(.5, up * .45));
