@@ -17,6 +17,8 @@
                                                      near that place, and then there. null: he has gone. Whoever is not named is where the frame has him (homes() below)
      view() → a machine | a picture | null           the picture while he is at work: something that was laid (its own .frame), { from, at, across, bare } (bare: no machine can be seen in it, none is drawn) or a function of the width and height of the screen, always the
                                                      same object for the same picture. ctx.on(machine) says whether he is on it
+                                                     It comes when he has stopped there, and not for whoever only runs past (camera() below)
+     needs()                                         true: he cannot do without that picture now, and it comes at once: he writes, or somebody explains what stands in it
      board()                                         he gets on: he has pressed E at the open coach. Without it the driver says why the train does not go
      spots: [ … ]                                    what else E does here, as in docs/engine.md. They exist all the time, so give them a when(). None answers while something is being shown
      update(dt, time, who, mine)                     in every frame. mine: this station has its turn
@@ -416,11 +418,17 @@ export async function createPlace(game) {
   for (const b of BOOKS) if (bookAt(b)) spots.push(quietly({ id: `book-${b}`, get x() { return bookAt(b).x; }, get z() { return bookAt(b).z; }, w: .4, d: .4, reach: 1.5, verb: 'Πάρε', title: 'Βιβλίο', when: () => !hasBook(game, b), do() { collectBook(game, b); room.book(b, false); } }));
 
   /* ---------- What is on the screen ---------- */
-  let framed = null, hung = null, turned = 0, calm = 0, shape = 0;   /* framed: the picture there is now. hung: the id of what is on the panel */
+  let framed = null, hung = null, turned = 0, calm = 0, shape = 0, wasX = 0, wasZ = 0, stood = 0, looks = false;   /* framed: the picture there is now. hung: the id of what is on the panel. wasX, wasZ: where he was a frame ago. stood: for so many seconds he has been standing, or nearly.
+     looks: he has stopped at the drawing he is on, and sees it from above */
   function panel(id_, make) { if (hung === (id_ ?? null)) return; hung = id_ ?? null; game.panel(id_ ? make() : null); }
   const picture = v => !v ? null : typeof v === 'function' ? v(document.documentElement.clientWidth, document.documentElement.clientHeight) : v.frame ?? v;
   function camera(dt) {
-    const v = doing?.film ? framed : paper ? paper.view : shown ?? doing?.view ?? (bench.on || away ? null : S[id].view?.()) ?? null, wide = innerWidth / innerHeight;
+    stood = Math.hypot(h.x - wasX, h.z - wasZ) > 1.5 * dt || Math.hypot(game.input?.ahead ?? 0, game.input?.right ?? 0) > .1 ? 0 : stood + dt; wasX = h.x; wasZ = h.z;
+    /* The picture of a drawing on the ground comes when he stops there, and not for whoever only runs past. It looks from the south: whoever came from the north with his finger on «ahead» was suddenly running back the way he
+       had come, out of it, had his own picture again, and ran in once more («the forward I Was pressing now takes the character back leaving … annoying to walk past», the user, 26/12/2026). Once it is there it stays while he
+       walks about on it. Whoever has run into something and still wants on has not stopped. What a scene or somebody who talks has to show comes at once, and so does what he cannot do without (S[…].needs). */
+    const here = bench.on || away ? null : S[id].view?.() ?? null; looks = !!here && (looks || stood > .25 || !!S[id].needs?.());
+    const v = doing?.film ? framed : paper ? paper.view : shown ?? doing?.view ?? (looks ? here : null), wide = innerWidth / innerHeight;
     if (v !== framed || typeof v === 'function' && shape !== wide) {
       const to = picture(v), lens = game.view.camera.position, far = to?.from && Math.hypot(to.from.x - lens.x, to.from.z - lens.z) > 45;   /* from one end of the plain to the other nobody flies, nor from the first drawing to the platform, through the engine: there the picture changes at once */
       framed = v; shape = wide; game.frame(to, far ? .01 : .9);
@@ -488,7 +496,7 @@ export async function createPlace(game) {
       { x: 71.95, z: 36, w: 1.5, d: 3.4, to: 'k25/wheel', beside: true, open: () => OPEN.includes('k25/wheel'), see: 26 }] : [],   /* twice: what is the village's and stands here too, until the village itself is drawn beside the plain (docs/engine.md, «Περάσματα») */
     spawn(from) { const p = from === 'k25/coast' ? null : AT(); return p ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, look: p.yaw } : room.spawn; },
     start(from, how) {
-      seamless = !!how?.seamless; walks.clear(); line.length = 0; talking = away = false; doing = paper = speaker = shown = framed = hung = last = null; exam.on = false; bench.on = bench.blows = null; bench.leaves = false; left = UNLOAD; card.clear();
+      seamless = !!how?.seamless; walks.clear(); line.length = 0; talking = away = false; doing = paper = speaker = shown = framed = hung = last = null; looks = false; stood = 0; exam.on = false; bench.on = bench.blows = null; bench.leaves = false; left = UNLOAD; card.clear();
       departed(); counts.clear(); for (const k in posts) delete posts[k];
       id = turn(mem); load();
       for (const b of BOOKS) room.book(b, !hasBook(game, b));

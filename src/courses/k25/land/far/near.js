@@ -83,7 +83,7 @@ export function build(kit, p) {
     const edge = (j, w) => { const [a, , b] = way[j].at(w); return [x + a, i < 3 ? 1.83 : 1.45, z + b]; };
     p.quad(edge(i - 1, 1.5), edge(i, 1.5), edge(i, -1.5), edge(i - 1, -1.5), i === 4 ? WOOD : '#dbae72');
   }
-  p.quad([38.4, 1.8, -146], [38.4, 1.8, -50], [77, 1.8, -50], [77, 1.8, -146], '#dbac47', { grain: 8 });
+  p.quad([38.4, 1.78, -146], [38.4, 1.78, -50], [77, 1.78, -50], [77, 1.78, -146], '#dbac47', { grain: 8 });   /* a finger lower than the wheat of the plain, which lies over a part of it (plain/room.js) */
   /* From the high roofs one sees the hedges at both edges of the orchard,
      and the stone sides of the run down from the pool. */
   for (const v of [-48, 52]) kit.hedge(p, [[x - 87.6, z + v], [x + 114, z + v]], { step: 17, wide: 1.8, h: 1.8, tint: '#718637' });

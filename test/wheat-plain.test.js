@@ -51,10 +51,12 @@ test('no ear stands where somebody speaks or something is drawn: three metres ro
   wheat.field.move(14, 38.6); assert.ok(wheat.field.grown(13.8, 38.6) > .9); assert.ok(wheat.field.grown(14.5, 38.6) < .5); assert.ok(wheat.field.grown(15, 38.6) === 0);
 });
 
-test('the fields behind the ditch are put away while the plain is drawn beside another place: from the hill of the village they were a yellow sheet before the wheel', () => {
+test('the fields behind the ditch are painted with the far country, behind the town and under its hills, and are gone with it beside another place', () => {
   const { scene } = room, outer = []; scene.traverse(o => { if (o.material?.name === 'plain beyond') outer.push(o); }); assert.ok(outer.length > 0);
-  scene.userData.aside(true, Infinity); assert.ok(outer.every(o => !o.visible), 'beside another place');
-  /* and it stays away while the lens turns: whatever the sieve decides anew in a frame says nothing about it */
-  const lens = new THREE.PerspectiveCamera(55, 16 / 9, .1, 400); for (let i = 0; i < 24; i++) { lens.position.set(60, 14, 100); lens.rotation.set(0, i * Math.PI / 12, 0); lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert(); scene.onBeforeRender({ info: { render: {} }, getRenderTarget: () => null }, scene, lens); assert.ok(outer.every(o => !o.visible), `turned by ${i * 15}°`); }
-  scene.userData.aside(false); assert.ok(outer.every(o => o.visible), 'and here again for whoever stands in it');
+  const country = scene.getObjectByName('country'), [end, path] = ['far end', 'far path'].map(name => country.children.find(o => o.name === name));
+  for (const o of outer) { assert.equal(o.parent, country); assert.ok(o.renderOrder < end.renderOrder, 'before the depth of the far picture is wiped'); assert.ok(o.renderOrder > path.renderOrder, 'after the way of the sun over the water, or it shines on the wheat'); assert.match(o.material.vertexShader, /gl_Position\.z = gl_Position\.w - \.8;/, 'with its kind of depth'); }
+  const seen = o => { for (; o; o = o.parent) if (!o.visible) return false; return true; };
+  scene.userData.aside(true, Infinity); assert.ok(outer.every(o => !seen(o)), 'beside another place');
+  const lens = new THREE.PerspectiveCamera(55, 16 / 9, .1, 400); for (let i = 0; i < 24; i++) { lens.position.set(60, 14, 100); lens.rotation.set(0, i * Math.PI / 12, 0); lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert(); scene.onBeforeRender({ info: { render: {} }, getRenderTarget: () => null }, scene, lens); assert.ok(outer.every(o => !seen(o)), `turned by ${i * 15}°`); }
+  scene.userData.aside(false); assert.ok(outer.every(seen), 'and here again for whoever stands in it');
 });

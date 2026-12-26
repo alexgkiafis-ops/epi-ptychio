@@ -144,3 +144,19 @@ test('the end, as long as nothing comes after it: the train stands there, nobody
   await g.back({ mem: { ...before('leave'), gone: true } }); await g.run(1.5); assert.equal(g.goal.text, ENDS['k25/plain'].goal); at(); await g.run(1.5); assert.notEqual(g.offered(), 'train'); assert.equal(g.probe.room.train.at, 'stop');
   await use('driver'); await g.read(); assert.ok(has(g, L.LEAVING.waits)); assert.ok(!has(g, L.LEAVING.ready), 'nor does he call him'); await use('granny'); await g.read(); assert.ok(has(g, ENDS['k25/plain'].granny));
 });
+
+test('whoever only runs past the four lines keeps his own picture, and it goes up as soon as he stops there', async () => {
+  const { enter } = await import('./kit/place.js'), { before } = await import('../src/courses/k25/plain/play.js'), g = await enter(await import('../src/courses/k25/plain/index.js'), { name: 'k25/plain', mem: { ...before('wire'), lena: 2 } });
+  const shown = [], was = g.game.frame; g.game.frame = (v, secs) => { shown.push(v ? v.from ?? v : null); return was?.(v, secs); };
+  const seen = () => shown.filter(Boolean);
+  /* straight through the yard, from the road of the town and back to it */
+  for (const [z, from, to] of [[-12, 53, 16], [-20, 53, 16], [-20, 16, 53]]) { g.stand(from, z, Math.sign(to - from) * Math.PI / 2); await g.run(1); shown.length = 0; await g.push(Math.sign(to - from), 0, 8); assert.ok(Math.abs(g.hero.x - to) < 3, `he is through: ${g.hero.x}`); assert.deepEqual(seen(), [], 'no picture of the lines on the way'); }
+  /* on the way somebody shows him something: he sees that, and when it is over his own picture again, not that of the yard */
+  g.stand(53, -12, -Math.PI / 2); await g.run(1); const train = g.place.spots.find(s => s.id === 'train'); shown.length = 0; await g.push(-1, 0, 1); train.do(); await g.push(-1, 0, 1.2); assert.equal(seen().length, 1, 'the driver');
+  for (let i = 0; i < 6 && g.probe.talking; i++) { g.game.stage.next(); await g.push(-1, 0, .3); } assert.ok(!g.probe.talking && g.hero.x > 22 && g.hero.x < 48, `it is over, and he is in the yard: ${g.hero.x}`); assert.equal(seen().length, 1, 'and nothing after it'); assert.equal(shown.at(-1), null);
+  /* he runs against a buffer at the end of a line, with his finger still on the key: that is no stop */
+  g.stand(53, -24, -Math.PI / 2); await g.run(.5); shown.length = 0; g.game.input = { ahead: 1, right: 0 }; await g.push(-1, 0, 6.5); assert.ok(g.hero.x > 28, `it holds him: ${g.hero.x}`); assert.deepEqual(seen(), []);
+  g.game.input = { ahead: 0, right: 0 }; await g.run(.6); assert.ok(seen().length > 0, `he has let go at ${g.hero.x.toFixed(1)}, ${g.hero.z.toFixed(1)}, and sees them from above`);
+  /* and there it stays while he walks about in it, until he is out */
+  shown.length = 0; await g.push(-1, 1, 1.5); assert.ok(!shown.includes(null), 'he walks about, and it stays'); await g.push(0, 1, 6); assert.equal(shown.at(-1), null, `out of the yard: ${g.hero.z.toFixed(1)}`);
+});
