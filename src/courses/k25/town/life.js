@@ -100,7 +100,7 @@ export async function residents(game, room, spots) {
     const q = { id, color, fur, a, p, time: 0, full: false, tool: prop(id) };
     /* Keep their coats outlined until the line would be as wide as an arm. */
     const m = model.line.material;
-    model.line.material = ink({ line: m.uniforms.line.value, gone: 24 }); m.dispose();
+    model.line.material = ink({ line: m.uniforms.line.value, gone: 20 }); m.dispose();
     model.root.visible = false;
     /* Aboard still follows the moving spot and keeps its feet and shadow there. Only the skeleton can sleep. */
     const strike = model.strike;
@@ -155,7 +155,7 @@ export async function residents(game, room, spots) {
     for (const q of all) {
       const m = q.a.model, full = near.includes(q);
       if (full !== q.full) { q.full = full; wait = 0; }
-      m.root.visible = full; m.line.visible = full && q.distance < 24 * detail.reach;
+      m.root.visible = full; m.line.visible = full && q.distance < 20 * detail.reach;
       q.a.distant = q.distance > (TWINS.includes(q.id) ? 60 : 40);
     }
     if ((wait -= dt) <= 0) { small(); wait = .16; }

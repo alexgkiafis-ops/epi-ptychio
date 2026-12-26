@@ -1,20 +1,21 @@
 /* What stands still in the clockmakers' town, and the walkable world it makes. The same roofs tell the camera
-   what it can leave out and the long shadows where to fall. The sky and the whole view south belong to the country. */
-import { cover } from '../../../engine/cover.js';
+   what it can leave out and the long shadows where to fall. The sky and the whole view south belong to the country.
+   It is built and lit as the Κάμπος is, whose town it is: the plain's builder and pictures (built.js, look.js), its light in every corner and its one flat blot for a shadow (sun.js). */
 import * as THREE from 'three';
-import { floorAt } from '../../../engine/physics.js';
+import { cover } from '../../../engine/cover.js';
+import { costume } from '../../../engine/paint.js';
+import { circle, floorAt } from '../../../engine/physics.js';
 import { createEye } from '../../../engine/sieve.js';
 import { slices } from '../../../game/next.js';
 import { createCountry } from '../land/country.js';
 import { paints } from './paint.js';
-import { createSkin } from '../coast/skin.js';
-import { bake, createGlow, createLook } from '../plain/look.js';
-import { createStill } from '../plain/built.js';
+import { createGlow, createLook } from '../plain/look.js';
+import { createBuilder, createStill } from '../plain/built.js';
 import { house, dressHouse, slide, tower, scaffold } from './houses.js';
 import { ground, terraces } from './hill.js';
 import { HOUSES } from './plan.js';
 import { tools } from './kit.js';
-import { sunlight } from './sun.js';
+import { light, shadows } from './sun.js';
 import { bridge } from './bridge.js';
 import { clock } from './clock.js';
 import { createProps } from '../plain/props.js';
@@ -34,13 +35,15 @@ export async function createRoom(game, { now } = {}) {
      looking up at the clock, so the lens does not rise as the player changes banks. */
   const solids = [], world = { solids, ground: (x, z) => z < 39 ? ground(x, z) : undefined, slide, floor: 1,
     narrow: (x, z) => z < 32 || z > 87, surface: (s, x, z) => s?.surface ?? (z > 32 ? 'soil' : 'stone') };
-  const b = createStill({ bake }), look = paints(await createLook({}, {}, rest), await createSkin(rest)), t = tools(b, look.mat, solids, undefined, 0, undefined, look.at);
+  const plain = await createLook({}, {}, rest), b = createStill({ bake: light }), look = await costume(rest, () => paints(plain)), floors = [], t = tools(b, look.mat, solids, undefined, 0, { n: 0, floors, B: createBuilder({ mat: look.mat, at: look.farm }) }, look.at);
   await rest(); terraces(t, solids); await rest();
   const counts = {}, fires = [];
   for (const h of HOUSES) { const n = t.stats.n; house(t, h); dressHouse(t, h, fires); counts[h.id] = t.stats.n - n; await rest(); }
   tower(t); await rest(); scaffold(t); clock(t); await rest();
   const T = createProps(look.farm), lights = [];
-  await rest(); workshops(t, lights); await rest(); square(t, T, solids, lights); await rest(); outskirts(t, T, solids, look.farm); await rest();
+  /* What stands inside each shop is a thing of its own, drawn only for a lens that can look in through its mouth: from the street before it, never from the square over its roof. */
+  const rooms = HOUSES.filter(h => h.shop).map(h => ({ h, still: createStill({ bake: light }) })), inside = h => tools(rooms.find(r => r.h === h).still, look.mat, solids, undefined, 0, t.stats, look.at);
+  await rest(); workshops(t, lights, inside); await rest(); square(t, T, solids, lights); await rest(); outskirts(t, T, solids, look.farm); await rest();
   const fair = createFair(look, { solids, world, clock: now }); scene.add(fair.group); await rest();
   /* All that anybody here moves is where it is by now before somebody bumps into it, and a friend sits on the horse of this picture and not on the one of half a second ago */
   let asked = false; const turn = () => { fair.step(); asked = true; };
@@ -54,12 +57,18 @@ export async function createRoom(game, { now } = {}) {
   });
   scene.userData.blocks = blocks;
   const before = scene.onBeforeRender, eye = createEye(() => blocks);
-  await rest(); const still = await b.build(rest); await rest(); const light = sunlight(still, [fair.roof]); fair.lit(light); scene.add(still); cover(scene, still); await rest();
+  await rest(); const still = await b.build(rest); await rest();
+  for (const r of rooms) { r.group = r.still.build(); r.group.name = 'inside ' + r.h.id; scene.add(r.group); }
+  /* The mouth of a shop is 3.2 m high and its room 4 m deep: over the line from the foot of its back wall through its lintel nobody sees into it, nor from behind its front. */
+  const into = ({ x, y, z }, h) => z > h.z ? y < h.y + 3.6 + .85 * (z - h.z) : z > h.z - 4.1 && Math.abs(x - h.x) < 1.9 && y < h.y + 3.3;
+  /* The roof of the carousel is round and over one's head as the leaves of a tree are, and looks the same however far it has turned. */
+  const shade = await shadows(world, floors, { casts: [{ ...circle(FAIR[0], FAIR[2], 4.4, FAIR[1] + 3.6, FAIR[1] + 6.3), crown: true }], rest }); scene.add(still, b.take(shade.mesh)); cover(scene, still); await rest();
   scene.onBeforeRender = function (r, s, camera, ...more) {
     before.call(this, r, s, camera, ...more);
     eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera));
+    for (const r of rooms) if (r.group.visible = eye.whole || into(eye, r.h)) r.still.look(eye);
     fair.group.visible = !eye.hides(...ROUND);   /* it goes by itself, so it is asked by itself: from the streets below the houses are before it */
   };
-  return { scene, world, passages: [passage], eye, fair, turn, lightAt: (x, z) => light(x, game.hero?.y ?? ground(x, z), z), roofAt, counts, fires, spawn: { x: 63.5, z: 93.7, y: 1, yaw: Math.PI + .9, pitch: -.06 },
+  return { scene, world, passages: [passage], eye, fair, turn, lightAt: (x, z) => shade.at(x, game.hero?.y ?? ground(x, z), z), roofAt, counts, fires, spawn: { x: 63.5, z: 93.7, y: 1, yaw: Math.PI + .9, pitch: -.06 },
     update(dt, time) { if (!asked) fair.step(); asked = false; fair.show(); far.tick(time); look.wind(time); } };
 }

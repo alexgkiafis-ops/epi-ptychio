@@ -1,7 +1,8 @@
 /* The path begins on the platform. Its clock hangs on the end lantern so the sacks and the porter's way are untouched.
    All the work up to and including the bridge goes into the plain's existing still scenery. */
-import { pose } from '../../../engine/shapes.js';
-import { flight, quad, tools, INK, MILK, BLUE, RED, GOLD, OAK } from './kit.js';
+import { pose, shape } from '../../../engine/shapes.js';
+import { C } from '../plain/look.js';
+import { flight, gabled, tools, INK, MILK, BLUE, RED, GOLD, OAK, PALE, STONE, WALL, quad } from './kit.js';
 export { signs } from './paint.js';
 import { bridge } from './bridge.js';
 import { LINES } from './lines.js';
@@ -66,8 +67,8 @@ export function tiles(x, z) {
    the last stride takes you away from the ditch. Follow the pitch of the tiles in small steps. */
 function gable(t, a, e, h, top, side) {
   const rise = h + .42, stair = t.turn(side * (a + .76), 0, e, Math.PI, 27);
-  flight(stair.turn(0, 0, 2 * e + .48), 1.5, 2 * e - .72, rise);
-  stair.rect(0, 0, .6, 1.5, rise, 1.2, '#cda784', 'stone', false, 27, 'y');
+  flight(stair.turn(0, 0, 2 * e + .48), 1.5, 2 * e - .72, rise, { cope: -side, landing: 1.2 });   /* the stair is turned round: its outer cheek is the one away from the house */
+  stair.rect(0, 0, .6, 1.5, rise, 1.2, STONE, 'stone', false, 27, 'y');
   stair.solid(0, 0, .6, 1.5, rise, 1.2);
   for (let i = 0; i < 24; i++) {
     const v = (i - 11.5) * e / 12;
@@ -86,7 +87,8 @@ export async function crossing({ rest, b, solids, mat, T, sheet, scene, band, la
     /* On the edge of the plain the windows can share the station's painted shutters.
        These three roofs are seen from well beyond the rails. Only the sills and doors cost detail. */
     const cottage = t.turn(x, 1, z), w = x1 - x0, d = z1 - z0, a = w / 2, e = d / 2;
-    cottage.rect(0, 0, 0, w, h, d, tint, i === 1 ? 'brick' : 'stone', true, 0, 'yY');
+    const built = i === 1 ? 'brick' : 'stone';
+    cottage.rect(0, 0, 0, w, h, d, tint, built, false, 0, 'yY'); cottage.put(gabled(-a, a, -e, e, 0, h - .19, top - .19), '#ffffff', 'none', true);
     const side = i === 1 ? 1 : -1;
     cottage.solid(0, 0, 0, w, h, d); casts.push({ box: [x0, x1, z0, z1], h, ridge: 'x', top });
     gable(cottage, a, e, h, top, side);
@@ -95,20 +97,22 @@ export async function crossing({ rest, b, solids, mat, T, sheet, scene, band, la
     roof({ x0, x1, z0, z1, y: 1, h: h - .16, top: top - .16, over: .42, ends: .43, tint: MILK });
     for (const s of [-1, 1]) {
       const f = cottage.turn(0, 0, 0, s < 0 ? Math.PI : 0, 29);
-      f.put(quad([a, h, e], [a, h, -e], [a, top, 0], [a, top, 0]), tint, 'stone', false, 0);
+      /* The wall under the end of the roof, of what the house is built of and in its courses: it was cut stone on the house of brick too, one picture pulled over all of it. */
+      f.put(shape(tri => tri([a, h, e, 0, h / WALL], [a, h, -e, 2 * e / WALL, h / WALL], [a, top, 0, e / WALL, top / WALL]), { flat: true }), tint, built, false, 0);
       for (const [g, u, v] of [[f, -2.6, e], [f, 2.6, e], [f.turn(0, 0, 0, Math.PI / 2), 0, a]]) {
         if (v === a && s === side) continue;
         g.pic('window', u, 1.04, v + .026, 1.12, 1.44, '#fff', 38, 'sheet');
         const shut = !i && v === e;
         for (const k of [-1, 1]) g.pic('shutter', u + k * (shut ? .29 : .84), 1.04, v + .037, shut ? .56 : .51, 1.44, i === 1 ? '#c1e491' : '#fff', 29, 'sheet');
-        g.rect(u, .93, v + .06, 1.36, .12, .18, MILK, 'plain', false, 21, 'yz');
+        g.rect(u, .93, v + .06, 1.36, .12, .18, PALE, 'stone', false, 21, 'yz');
       }
     }
     cottage.pic('door', 0, 0, e + .03, 1.39, 2.4, '#fff', 47, 'sheet');
-    cottage.rect(0, 2.4, e + .06, 1.69, .18, .24, MILK, 'stone', false, 32);
-    cottage.rect(0, 0, e + .17, 1.81, .14, .43, '#d6a475', 'stone', false, 20);
-    cottage.rect(2.7, top - .38, 0, .63, 2.46, .74, '#ffdcc8', 'brick');
-    cottage.rect(2.7, top + 1.97, 0, .84, .19, .94, OAK, 'plain', false, 35);
+    cottage.rect(0, 2.4, e + .06, 1.69, .18, .24, STONE, 'stone', false, 32);
+    cottage.rect(0, 0, e + .17, 1.81, .14, .43, STONE, 'stone', false, 20);
+    /* A chimney of brick with a stone on it and its black line, as those of the station. */
+    cottage.rect(2.7, top - .38, 0, .63, 2.46, .74, C.brick, 'brick', true, 0, 'yY');
+    cottage.rect(2.7, top + 2.08, 0, .84, .17, .94, STONE, 'plain', false, 35);
     const garden = i === 2 ? 4.8 : 7.4;
     lay(x0 - 1.7, x1 + 1, z1, z1 + garden, 1.018, 'stubble', { tint: '#b2bd76' });
     band([[x, z1 + .1], [x, z1 + 2.56], [i === 1 ? 48.5 : 51.5, z1 + 4.27]], 1.48, 1.032, 'road');
@@ -127,11 +131,8 @@ export async function crossing({ rest, b, solids, mat, T, sheet, scene, band, la
   for (let j = 0; j < 2; j++) set(T.hen(j === 1 ? '#c4633a' : MILK), 55 + j * 1.3, 1, -42.61 - j * .7, j * 2.64, 1, 24);
   for (const x of [60.75, 64.7]) post(t, x, -44.67, 1, 2.46, OAK);
   t.rect(62.72, 3.32, -44.67, 4, .041, .04, INK);
-  for (let i = 0; i < 4; i++) {
-    const f = t.turn(61.33 + i * .92, 3.34, -44.67, 0, 38).move(pose(0, 0, 0, 0, 1, -.22));
-    f.rect(0, -1.08, 0, .64, 1.08, .054, [MILK, BLUE, RED, MILK][i]);
-    f.rect(0, -.97, 0, .66, .098, .072, GOLD);
-  }
+  /* The washing of the town's lines (paint.js), seen from both sides: it was four boards of one colour each. */
+  for (const yaw of [0, Math.PI]) t.turn(62.72, 1.72, -44.67, yaw, 38).pic('linen', 0, 0, .01, 3.2, 1.6, '#fff', 38, 'sheet');
   return bridge(scene, mat, solids, false, b);
 }
 
