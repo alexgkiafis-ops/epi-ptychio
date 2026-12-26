@@ -119,3 +119,88 @@ test('the chain may be pulled anywhere in her round. She goes back to gold by he
   assert.ok(pale>0 && pale<=50 && gold>=was+2); assert.ok(await g.until(()=>!oven.busy,3));
   g.leave();
 });
+
+/* ---------- What a stranger ran into (26/12/2026) ---------- */
+const SITS = ['sit', 'sleep', 'knit', 'give', 'puff'];
+const press = (g, key) => { const b = g.panel?.querySelectorAll('button').find(b => b.dataset.key === key); assert.ok(b, 'no button ' + key); b.click(); };
+const met = { places: { 'k25/coast': { bridge: true } } };
+const BASKET = { x: 10.15, z: 20.6 }, off = (a, p) => Math.hypot(a.x - p.x, a.z - p.z);
+/** Reads whatever is said at once, until the task is over. → the seconds in which there was only something to watch */
+async function watch(g, each = () => {}) {
+  const { bird } = g.probe; let only = 0;
+  assert.ok(await g.until(() => bird.task && !(g.panel && bird.asking !== null), 3));
+  for (let i = 0; i < 4000 && (bird.task || g.probe.talking); i++) {
+    await g.run(1 / 30); each();
+    if (g.talking) { await g.act(); } else if (!g.probe.talking) only += 1 / 30;
+  }
+  assert.ok(!bird.task, 'it does not end'); return only;
+}
+
+test('a bake with his cuckoo is over in about twenty seconds, what he has seen once in fifteen, and the wrong tray is held out before anybody speaks', async () => {
+  const g = await visit(drawn(good)), { bird, granny } = g.probe, baker = g.probe.pop.all.find(q => q.id === 'baker');
+  const bake = async () => { g.stand(-2.1, 22.4, Math.PI, 3); await g.run(.6); press(g, 'KeyT'); };
+  g.watch = () => { for (const q of g.probe.pop.all) assert.ok(!SITS.includes(q.p.pose) || q.p.seat !== undefined, `${q.id} sits on the ground`); };
+  await bake(); const first = await watch(g); assert.ok(g.mem.sings); assert.ok(first < 24, `${first.toFixed(1)} s of watching`);
+  g.leave(); await g.back({ met, mem: { ...drawn(good), fails: { same: 1 } } }); await bake();
+  const again = await watch(g); assert.ok(again < 17 && again < first * .8, `${again.toFixed(1)} s the second time`);
+  for (const [m, tool] of [[machine(3, 2, 4), 'pale'], [machine(3, 1, 0), 'black'], [machine(3, 1, 5), null]]) {
+    g.leave(); await g.back({ met, mem: drawn(m) }); await bake(); g.said.length = 0; let shown = 0;
+    const { tools } = g.probe.room.oven;
+    await watch(g, () => {
+      if (!bird.showingTray) return;
+      shown += 1 / 30; assert.equal(g.said.length, 0, 'she speaks before one has seen it'); assert.equal(baker.p.pose, tool ? 'hold' : 'think');
+      if (shown > .1) assert.equal(baker.carry ?? null, tool && tools[tool]);
+      /* whoever is within 2.4 m of the lens dissolves, and grandma is left of this picture */
+      const { from, at } = bird.view, turn = Math.atan2(granny.who.x - from.x, granny.who.z - from.z) - Math.atan2(at.x - from.x, at.z - from.z);
+      assert.ok(Math.abs(Math.atan2(Math.sin(turn), Math.cos(turn))) > 1, 'grandma stands in the picture of the tray');
+    });
+    assert.ok(shown > 1 && shown < 3, `${tool}: shown for ${shown.toFixed(1)} s`); assert.ok(g.mem.red);
+  }
+  g.leave();
+});
+
+test('grandma is at her place when the picture of the oven is there, and never crosses it', async () => {
+  const g = await visit({ baker: 1 }), { bird, granny } = g.probe;
+  g.stand(4.32, 20.52, Math.PI, 3); await g.run(.3); assert.equal(g.offered(), 'cuckoo'); await g.act();
+  await watch(g, () => { if (bird.task === 'burn') assert.ok(off(granny.who, BASKET) < .5, `she is at ${granny.who.x}, ${granny.who.z}`); });
+  g.leave();
+});
+
+test('the key he came with moves nobody while the lens is away, one pushed anew takes him out, and who comes back only has to stand there', async () => {
+  const g = await visit({ baker: 2, called: 0 }), { bird } = g.probe;
+  g.stand(3, 20.6, Math.PI / 2, 3); await g.run(.2); assert.equal(g.goal.text.includes('Στάσου'), true);
+  g.stand(4.35, 20.6, Math.PI, 3); assert.ok(await g.until(() => bird.asking === 0, 8), 'the goal says stand there, and nothing happens');
+  const { x, z } = g.hero; await g.push(-1, 0, .2); await g.run(.2); assert.equal(bird.asking, 0, 'a tap is no farewell'); assert.ok(off(g.hero, { x, z }) < .05);
+  await g.push(-1, 0, 1); assert.ok(!bird.task && g.hero.x < x - 1, 'he cannot leave'); assert.ok(!g.game.motor.frozen);
+  await g.go(4.35, 20.6, { near: .3 }); assert.ok(await g.until(() => bird.asking === 0, 8), 'nor come back');
+  g.leave(); await g.back({ met, mem: { baker: 1 } });
+  g.stand(4.32, 20.52, Math.PI, 3); await g.run(.3); g.place.spots.find(s => s.id === 'cuckoo').do(); await g.push(1, 0, 2);
+  assert.equal(bird.task, 'burn'); assert.ok(off(g.hero, { x: 4.32, z: 20.52 }) < .3, 'he runs on, and does not see where');
+  g.leave();
+});
+
+test('she shows the stamp as a whole: the lens stands further from it than people begin to dissolve', async () => {
+  const g = await visit({ ...drawn(good), sings: true }), { bird, granny } = g.probe; let seen = 0;
+  g.stand(8.8, 20.9, Math.PI, 3); assert.ok(await g.until(() => off(granny.who, BASKET) < .4, 12), 'she goes there with him, and he does not wait for her');
+  g.place.spots.find(s => s.id === 'buns').do();
+  await watch(g, () => { const v = g.probe.shown; if (typeof v !== 'function' || !g.said.at(-1)?.[1].includes('Τα τύλιξε')) return; const { from, at } = v(1280, 720); seen++; assert.ok(Math.hypot(from.x - at.x, from.z - at.z) > 2.5); });
+  assert.ok(seen && g.mem.took); assert.ok(bird.goal()); g.leave();
+});
+
+test('nothing of the street stands before the board, and what the letter means lies clear of every arrow, large enough to be read', async () => {
+  const { FLOOR, SIGN, VIEW } = await import('../src/courses/k25/town/drawing.js'), { createPlan } = await import('../src/courses/k25/land/plan.js');
+  const g = await visit(drawn(good)), { plan } = g.probe.bird.D, post = FLOOR.post, f = plan.fit(16 / 9, Math.tan(27.5 * Math.PI / 180)), { pitch } = f, { far } = f.lens;
+  /* The question stands below the circles there, and the lens comes as near as the clock lets it. */
+  assert.ok(far < 13.6, `the lens stands ${far.toFixed(1)} m away`); assert.ok(VIEW.length > 3 && createPlan);
+  const above = { x: f.home.x, y: 3 + far * Math.sin(pitch), z: f.home.y + far * Math.cos(pitch) }, road = { x: 0, y: 5, z: 38 };
+  const lamps = g.place.world.solids.filter(s => s.r === .13 && s.y0 === 3); assert.ok(lamps.length);
+  for (const eye of [above, road]) for (const u of [-2, -1, 0, 1, 2]) for (const up of [.7, 1.5, 2.4]) for (const l of lamps) for (let k = .02; k < 1; k += .005) {
+    const x = eye.x + (post.x + u - eye.x) * k, y = eye.y + (3 + up - eye.y) * k, z = eye.z + (post.z - eye.z) * k;
+    assert.ok(y > 6.6 || Math.hypot(x - l.x, z - l.z) > .5, `a lamp at ${l.x}, ${l.z} stands before the board`);
+  }
+  for (const [x, z] of plan.marks) assert.ok(Math.abs(x - SIGN.x) > SIGN.w / 2 || Math.abs(z - SIGN.z) > SIGN.h / 2, `an arrow over the sign at ${x}, ${z}`);
+  assert.ok(g.written.some(w => w.same === CARDS.sign && w.ground));
+  /* Whoever jumps down on the board from a roof stands on it: it is as high as his ankles in front, and as high as he is at the back. Once he stood in the air over its lower edge. */
+  for (const [z, low, high] of [[22.6, 3, 4.3], [22, 3.9, 4.9], [21.3, 4.8, 5.7]]) { g.stand(post.x, z, Math.PI, 7); await g.run(1.5); assert.ok(g.hero.y > low && g.hero.y < high, `at ${z} he is ${g.hero.y.toFixed(2)} high`); }
+  g.leave();
+});

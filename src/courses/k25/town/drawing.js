@@ -16,7 +16,8 @@ export const FLOOR = {
     { id: 'p1', x: 2.1, y: 22.4, loop: 45, stubs: { a: 120 }, side: 'down' }, { id: 'p2', x: 0, y: 26.1, loop: 90, stubs: { a: 250 }, side: 'down' }],
   post: { x: -6.68, z: 22.88, face: 0, tall: 1 + 2 * SLIP, rows: 2, wide: true, tilt: .69, asks: C.asks }
 };
-export const EDGE = { x: 5.9, z: 23.86, yaw: -1.72 }, VIEW = [...SEE, { ...EDGE, up: 1.5 }];
+export const EDGE = { x: 4.3, z: 24.5, yaw: -1.8 }, VIEW = [...SEE, { ...EDGE, up: 1.5 }];
+export const SIGN = { x: .6, y: 3.065, z: 20.13, w: 3.02, h: 1.26 };
 export const side = i => calls(i) ? 'yes' : 'no';
 
 export async function drawing(game, room, story, test, rest) {
@@ -32,8 +33,10 @@ export async function drawing(game, room, story, test, rest) {
     final(id, yes) { game.sound(yes ? 'mark' : 'unmark'); store(id); controls(); }
   } }, rest);
   room.scene.add(D.group); room.world.solids.push(...D.solids); room.world.grid = null;
-  game.writing({ on: D.group, at: { x: 0, y: 3.065, z: 20.25 }, face: 'up', look: Math.PI, w: 4.12, h: .59, fine: 90, tint: '#321a20',
-    draw(p) { p.text(C.sign, 2.06, .3, { size: .44, ink: '#fff', wide: 4.12 }); } });
+  /* What the letter means, on a pale plate as large as the names of the circles. Between the loops that the two upper circles may get, at the foot of the stair, clear of the card on every screen. */
+  const [letter, ...means] = C.sign.split(' '), two = [[letter, ...means.slice(0, 2)].join(' '), means.slice(2).join(' ')];
+  game.writing({ on: D.group, at: SIGN, face: 'up', look: Math.PI, w: SIGN.w, h: SIGN.h, fine: 90, ground: '#fff6dc', same: C.sign,
+    draw(p) { p.box(.03, .03, SIGN.w - .06, SIGN.h - .06, { line: .06, ink: '#1c1320' }); two.forEach((l, i) => p.text(l, SIGN.w / 2, .37 + i * .54, { size: .54, ink: '#1c1320', wide: SIGN.w - .24 })); } });
   function name() {
     path = chain(D.machine);
     for (const id of path.drop) D.sink(id);
@@ -70,7 +73,9 @@ export async function drawing(game, room, story, test, rest) {
     const id = D.held?.from ?? a?.[0], i = path.ids.indexOf(id);
     story.panel('cuckoo ' + i + !!D.held + !!guide, () => {
       const parts = [];
-      if (i >= 0) { const el = document.createElement('p'); el.className = 'piece asks'; el.textContent = C.questions[i]; parts.push(el); }
+      if (i >= 0) { const el = document.createElement('p'); el.className = 'piece asks'; el.textContent = C.questions[i]; parts.push(el);
+        /* Held upright a phone shows the plate on the paving too small to read: there the card says it too (play.css). */
+        const note = document.createElement('small'); note.textContent = C.sign; el.append(note); }
       if (D.held) parts.push(button('Άκυρο', () => D.drop(), { key: 'KeyQ' }));
       else if (path.to && !guide) parts.push(button(C.test, () => { if (!D.held && open && !replay && !story.talking) test(judge(D.machine)); }, { key: 'KeyT' }));
       if (!parts.length) return null;

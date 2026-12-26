@@ -24,7 +24,7 @@ export function house(root, h) {
   if (shop) {
     /* Keep the same stops for the walker, but plaster each flank in one piece. Otherwise
        the ink draws the back of the shop as a black crack all the way up the outside. Inside it is in the shade: its walls and its ceiling are darker (the passage of the station). */
-    wall(0, -d / 2 - 2, 3.5, d - 4, y, 'yYxXz');
+    wall(0, -d / 2 - 2, 3.5, d - 4, y, h.row === undefined ? 'yYxX' : 'yYxXz');   /* only on the two terraces is its back in the hill. Behind the shop of the gears one walks, and saw through it */
     solid(0, -d / 2 - 2, w, d - 4);
     for (const s of [-1, 1]) {
       const x = s * (a + 1.75) / 2;

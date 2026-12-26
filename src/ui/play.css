@@ -477,6 +477,10 @@
   .cuckoo-tray .cuckoo-card{flex-basis:100%}
 }
 .panel .cuckoo-arrow .asks{margin:0}
+.cuckoo-arrow .asks small{display:none}
+@media (max-width:560px) and (orientation:portrait){.cuckoo-arrow .asks small{display:block;margin-top:.15rem;font-size:1rem;font-weight:550;opacity:.85}}
+/* With keys nothing lies at the bottom but what E does. There the question stands over it, under the three circles, and the lens can come as near as the clock over the drawing lets it. */
+@media (min-width:901px){[data-hands=keys] .panel:has(.cuckoo-arrow){top:auto!important;bottom:4.3rem;padding:0 1rem}}
 @media (max-height:480px) and (min-width:660px){
   [data-hands=touch] .panel .cuckoo-tray{margin-left:auto}
 }

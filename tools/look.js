@@ -126,7 +126,11 @@ export async function prepare(game) {
     feet(points) {
       /* From over his head straight down, 30 cm round the middle of him, from his knees to DEPTH below his feet. So deep because somebody who sleeps over his desk is solid as a box: whoever climbs
          on him stands a little over his back. What this finds is a floor that nobody has drawn. */
-      const DEPTH = 1.2, back = warn(false), down = new THREE.PerspectiveCamera(2 * Math.atan(.3 / 1.6) * 180 / Math.PI, 1, 1.25, 1.6 + DEPTH), out = [];
+      const DEPTH = 1.2, back = warn(false);
+      /* A board that dissolves before the lens does not dissolve under him, and a drawing on the ground (land/look.js) that is put away because he is far off is there when he stands on it. */
+      for (const [o, m] of own) if (m.userData?.fades) o.material = flat;
+      const near = []; scene.traverse(o => { if (o.name === 'floor' && !o.isMesh) for (const g of [o, ...o.children.filter(c => c.isGroup && !c.visible && c.children.length)]) if (!g.visible) { g.visible = true; near.push(g); } });
+      const down = new THREE.PerspectiveCamera(2 * Math.atan(.3 / 1.6) * 180 / Math.PI, 1, 1.25, 1.6 + DEPTH), out = [];
       down.rotation.set(-Math.PI / 2, 0, 0);
       for (let from = 0; from < points.length; from += soles.many) {
         const some = points.slice(from, from + soles.many);
@@ -134,6 +138,7 @@ export async function prepare(game) {
         soles.fetch();
         some.forEach((p, k) => { if (off && p.y + off.y < 0) return;   /* he wades, and what is under the water is not drawn */ soles.give(k, sole); for (let i = 0; i < sole.length; i += 4) if (sole[i + 1] < 60 && sole[i + 2] < 60) return; out.push(p); });   /* black, or a wall */
       }
+      for (const g of near) g.visible = false;
       back();
       return out;
     },

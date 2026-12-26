@@ -30,7 +30,8 @@ export default async function cuckoo(p, visiting = false) {
   const quiet = async () => { await watch('!' + b + '.task && !' + P + '.talking', 90); await p.wait(.5); };
   const ask = async i => { await watch(b + '.asking===' + i, 80); await p.wait(.65); };
   const reply = async y => { if (p.phone) await p.click(y ? 'ΝΑΙ, βγαίνει' : 'ΟΧΙ, μένει μέσα'); else await p.key(y ? 'KeyE' : 'KeyQ'); };
-  const pull = async () => { await go(4.32, 20.52); await p.use('cuckoo'); };
+  /* Whoever only stands there has her begin the trays by herself. */
+  const pull = async () => { await go(4.32, 20.52); if (!await p.run('!!' + b + '.task')) await p.use('cuckoo'); };
   const point = q => p.run(D + '.where(' + JSON.stringify(q) + ')');
   const step = async q => { const { x, z } = await point(q); await go(x, z); await p.wait(.42); };
   const circle = i => ({ state: 'p' + i }), arrow = i => ({ socket: ['p' + i, 'a'] });

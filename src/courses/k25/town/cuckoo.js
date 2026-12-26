@@ -6,9 +6,12 @@ import { AT, SHOP } from './oven.js';
 import { BIRD as B, CARDS as C, LINES, ORDER as G } from './lines.js';
 import { WORDS, accident, alone, answer, beginTray, calls, fail, phase, tray } from './play.js';
 import { drawing, EDGE, side } from './drawing.js';
-import { baking, run } from './baking.js';
+import { baking, brisk, run } from './baking.js';
 
 const BASKET = { x: 10.15, z: 20.6, yaw: -1.08 }, GUARD = .45;
+/* How much faster than in her daily round she works while he can only watch: with him as the cuckoo, and with his own cuckoo. AGAIN: what he has seen before. HURRY: with E.
+   LET: a direction pushed for so long, and not still held from before the lens left him, takes him away. */
+const BRISK = 1.3, BAKES = 1.4, AGAIN = 1.5, HURRY = 5, LET = .3;
 const at = ([x, y, z]) => ({ x, y, z }), spot = (id, p, verb, title, reach, when, act) => ({ id, ...at(p), y: 3, w: .34, d: .34, verb, title, reach, when, do: act });
 /* Leave the uncovered part of a phone for the drawing: above the paper upright, to its right on its side. */
 function paper(w, h) {
@@ -32,24 +35,28 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
     const { x, y, z, yaw } = lady;
     return { from: { x: x + 2.78 * Math.sin(yaw), y: y + 1.65, z: z + 2.78 * Math.cos(yaw) }, at: { x, y: y + .97, z }, across: 1.62, alone: true };
   };
-  /* On a tall screen the lens has to stand further back. Look across the tray from the street, clear of grandma. */
-  const shownTray = (w, h) => ({ from: w < h ? { x: 3.53, y: 4.6, z: 23.35 } : { x: 5.38, y: 4.51, z: 24.44 },
-    at: { x: 5.46, y: 3.84, z: 22.74 }, across: 1.98, alone: true });
+  /* From her side, as high as her hat, so that one sees the tray from above and her boots under it. Her clock and her oven are behind her, and grandma beside the drawing is out of it. */
+  const shownTray = { from: { x: 6.3, y: 4.62, z: 24.85 }, at: { x: 5.52, y: 3.82, z: 22.4 }, across: 1.9, alone: true };
   const basket = { from: { x: 10.4, y: 4.65, z: 21.87 }, at: { x: 9, y: 3.8, z: 19.8 }, across: 2.4 };
-  /* Read the stamp from the front of the parcel itself. Grandma may have turned to answer him. */
+  /* Read the stamp from the front of the parcel itself. Grandma may have turned to answer him. Not from nearer: whoever is within 2.4 m of the lens dissolves (granny.js), and her wings are before the parcel. */
   const parcel = () => {
     const m = oven.parcel.matrixWorld.elements, a = Math.max(-1.04, Math.min(1.04, Math.atan2(m[8], m[10]))), x = m[12], y = m[13] + .14, z = m[14];
-    return { from: { x: x + Math.sin(a) * 2.08, y: y + .24, z: z + Math.cos(a) * 2.08 }, at: { x, y, z }, across: 1.4, alone: true };
+    return { from: { x: x + Math.sin(a) * 2.6, y: y + .24, z: z + Math.cos(a) * 2.6 }, at: { x, y, z }, across: 1.4, alone: true };
   };
   const door = () => Math.hypot(h.x - SHOP[0], h.z - SHOP[2], h.y - 3);
   const near = () => granny.here && door() <= 12, now = () => phase(mem, near());
   const under = () => Math.abs(h.y - 3) < 1 && Math.hypot(h.x - AT.under[0], h.z - AT.under[2]) < 1.12;
-  let post = null, view = null, task = null, work = null, fast = false, stood = 0, watching = false, waiting = false, asking = null, yes = null, since = 0, visit = 0;
+  let post = null, view = null, task = null, work = null, fast = false, stood = 0, watching = false, waiting = false, asking = null, yes = null, since = 0, visit = 0, loose = false, pushed = 0, gone = false;
   let day = null, pulls = 0, sound = false, served = null, opening = false, question = 0;
   function send(p) {
     if (p === post || !granny.here) return;
     post = p;
     if (p) granny.walks.send(lady, p); else granny.walks.beside(lady);
+  }
+  /** The picture changes now, and she is in the next one or crosses it: there she stands already. */
+  function stand(p) {
+    if (post !== p || Math.hypot(lady.x - p.x, lady.z - p.z) > .3) { granny.walks.halt(lady); lady.place(p.x, p.z, p.yaw, 3); }
+    post = p;
   }
   function carry(what) { lady.carry(what); lady.pose(what ? 'hold' : 'idle'); }
   const done = () => !story.talking;
@@ -57,20 +64,27 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
   function begin(name, steps) {
     if (work) return;
     if (design.open) design.update(false);
-    task = name; work = run(steps); fast = false;
+    task = name; work = run(steps); fast = loose = false; pushed = 0;
+    h.freeze('calm');   /* the lens leaves him. With the key held he ran on blindly, before the clock and before the oven */
     game.keys({ KeyE: hurry, Enter: hurry });
   }
   function end() {
-    work = task = asking = view = null; fast = false; panel(null); game.keys(null); baker.release();
+    work = task = asking = view = null; fast = false; panel(null); game.keys(null); h.freeze(false); baker.release();
   }
   function away() {
     story.paper?.remove();
-    visit++; opening = waiting = watching = false; stood = 0;
+    visit++; opening = waiting = watching = false;
     if (work) end();
     if (design.open) design.update(false);
     carry(null); if (post) send(null);
     if (mem.called && mem.called < 5) { mem.called = beginTray(mem.called); game.keep(); }
     if (!mem.sings) { D.light(null); D.lamp(null); D.glow(null); }
+  }
+  /** Whoever pushes a direction anew wants to go. The key he came with says nothing until it is let go. */
+  function leaves(dt) {
+    const { ahead = 0, right = 0 } = game.input ?? {};
+    if (Math.hypot(ahead, right) < .3) { loose = true; pushed = 0; } else if (loose) pushed += dt;
+    return pushed > LET;
   }
   function start() {
     visit++; post = null;
@@ -86,14 +100,15 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
   /* ---------- The black bun, then the tray everyone has been waiting for ---------- */
   function first() {
     const v = visit; mem.baker = 1; shared.buns ??= 'burnt'; game.keep();
-    tell(null, B.first, { still: near, shows: [basket, bun, closed], between(i) { if (i === 1) carry(oven.bun); } }).then(() => { if (v === visit) carry(null); });
+    tell(null, B.first, { still: near, holds: true, shows: [basket, bun, closed], between(i) { if (i === 1) carry(oven.bun); } }).then(() => { if (v === visit) carry(null); });
   }
   function* burn() {
-    view = bakery; send(BASKET); yield .47;
-    tell('baker', B.burn[0]); yield* baker.ready(); yield* baker.put(); yield* baker.pull(); oven.chain(); yield .58; yield done;
-    tell('baker', B.burn[1]); yield* baker.flip(); yield* baker.pull(); oven.chain(); yield .68; yield done;
-    tell('baker', B.burn[2]); yield* baker.flip(true); yield* baker.take('black'); yield done;
-    yield* baker.serveBurnt(); baker.clear();
+    const quick = steps => brisk(BRISK, steps), read = function* () { yield done; fast = false; };   /* one E, one step */
+    view = bakery; stand(BASKET); yield .47;
+    tell('baker', B.burn[0]); yield* quick(baker.ready()); yield* quick(baker.put()); yield* quick(baker.pull()); oven.chain(); yield .58; yield* read();
+    tell('baker', B.burn[1]); yield* quick(baker.flip()); yield* quick(baker.pull()); oven.chain(); yield .68; yield* read();
+    tell('baker', B.burn[2]); yield* quick(baker.flip(true)); yield* quick(baker.take('black')); yield* read();
+    yield* quick(baker.serveBurnt()); baker.clear();
     mem.baker = 2; mem.called = 0; game.keep();
     tell(null, B.offer, { still: near }); yield done; waiting = true;
   }
@@ -114,28 +129,32 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
     });
   }
   function* mistake(i, trial) {
-    const a = accident(i);
-    if (a === 2) yield* baker.flip(true);
-    yield* baker.take(['', 'pale', 'black'][a], trial);
+    const a = accident(i), quick = steps => brisk(BRISK, steps), what = ['', 'pale', 'black'][a];
     if (trial) {
-      view = shownTray;
-      yield 1.53; view = D;
+      view = bakery; baker.back();
+      if (a === 2) yield* quick(baker.flip(true));
+      yield* baker.fetch(what); view = shownTray; baker.shows(); yield 1.6; view = D;
+    } else {
+      if (a === 2) yield* quick(baker.flip(true));
+      yield* quick(baker.take(what));
     }
     tell('baker', (trial ? B.trial : B.tray)[a]); yield done;
     oven.smoke(false);
   }
   function* trays() {
-    view = bakery; send(BASKET);
+    const quick = steps => brisk(BRISK, steps);
+    view = bakery; stand(BASKET);
     while (mem.called < 5) {
       const i = mem.called, second = i > 2, fresh = i === beginTray(i);
       if (fresh) {
-        question = i; baker.clear(); card(second ? 2 : 0); yield* baker.ready(); yield .42;
+        question = i; baker.clear(); card(second ? 2 : 0); yield* quick(baker.ready()); yield .42;
         if (second && !mem.listened) { tell('granny', B.listen); yield done; mem.listened = true; game.keep(); }
       }
       if (i) {
-        if (second) { view = clock; panel(null); yield .36; }
-        if (calls(i)) { yield* baker.knead(.45); yield* baker.flip(); } else yield* baker.put();
-        yield* baker.pull(); oven.chain(); question = i;
+        /* What she does with the tray is not to be seen now, and nobody looks at a wall for eight seconds. A moment of silence, and there she comes. */
+        if (second) { view = clock; panel(null); baker.done(calls(i)); yield .9; }
+        else if (calls(i)) { yield* quick(baker.knead(.45)); yield* quick(baker.flip()); } else yield* quick(baker.put());
+        yield* quick(baker.pull()); oven.chain(); question = i;
       }
       /* After the third miss grandma answers the question actually before him. Restarting a tray may have changed it. */
       if (alone(mem, i)) { tell('granny', B.call[+calls(i)]); yield done; }
@@ -154,15 +173,16 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
         const n = mem.fails[tray(i)];
         if (n === 2) { tell('granny', B.think[+second]); yield done; }
       } else if (yes) {
-        yield* baker.take('gold'); yield* baker.serve();
+        yield* quick(baker.take('gold')); yield* quick(baker.serve());
         if (!second) { tell('baker', B.gold); yield done; }
       }
     }
-    panel(null); D.light(null); send(EDGE);
-    tell('granny', B.road, { shows: [bakery, D] }); yield done;
+    panel(null); D.light(null); question = 5;
+    tell('granny', B.road, { shows: [bakery, D], between(i) { if (i) send(EDGE); } }); yield done; send(EDGE);
   }
 
-  /* ---------- A real bake. Under the awning for the work, overhead before each pull. ---------- */
+  /* ---------- A real bake. Under the awning for the work, overhead for each pull. ----------
+     The lens cuts from the oven to the drawing, and what she walks meanwhile nobody waits for. The second tray goes quicker than the first, and all of it once he has seen her bake with his cuckoo. */
   function lamp(i, bad) {
     const out = D.finals.includes(D.lit);
     if (out) oven.cuckoo();
@@ -171,34 +191,36 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
     return out;
   }
   function* trial(d) {
-    send(EDGE); baker.hold(); D.lamp('p0'); D.blame(null); D.blame({ word: null }); D.light(null); D.glow(null);
+    const seen = ['start', 'same', 'extra', 'missing'].some(k => mem.fails?.[k]) ? AGAIN : 1;
+    stand(EDGE); baker.hold(); baker.begins(); D.lamp('p0'); D.blame(null); D.blame({ word: null }); D.light(null); D.glow(null);
     const last = d?.word.length ?? 4;
     for (let i = 0; i <= last; i++) {
-      view = bakery;
-      if (!i || i === 3) { yield* baker.ready(); baker.look(); yield .42; }
+      const pace = BAKES * seen * (i > 2 ? 1.25 : 1), quick = steps => brisk(pace, steps);
+      view = bakery; fast = false;   /* one E, one step: the E of an impatient hand does not take the whole bake away */
+      if (!i || i === 3) { yield* quick(baker.ready()); baker.look(); yield .42 / seen; }
       if (i) {
-        if (calls(i)) { yield* baker.knead(.42); yield* baker.flip(); } else yield* baker.put();
-        view = D; yield* baker.pull(); oven.chain(); D.roll('a'); yield () => !!D.lit;
+        if (calls(i)) { baker.back(); yield* quick(baker.flip()); } else yield* quick(baker.put());
+        view = D; baker.leaves(); yield* quick(baker.pull()); oven.chain(); D.roll('a'); yield () => !!D.lit;
       } else view = D;
       const bad = d && i === last, out = lamp(i, bad);
-      yield out ? .51 : .85;
-      if (out) { view = perch; yield 1.09; }
+      yield (out ? .51 : .85) / seen;
+      if (out) { view = perch; yield 1.09 / seen; }
       if (bad) {
+        fast = false;
         const n = fail(mem, d.type); design.wrong(d);
-        view = bakery; yield* mistake(i, true);
+        yield* mistake(i, true);
         if (n > 1) { tell('granny', n === 2 ? B.second[d.type] : B.together[d.help]); yield done; }
         return;
       }
-      if (out) { view = bakery; yield* baker.take('gold'); yield* baker.serve(); }
+      if (out) { view = bakery; yield* quick(baker.gold()); }
     }
     mem.sings = true; shared.buns = 'good'; oven.basket('gold'); game.keep();
     game.won(['dfa-design', 'dfa-state-meaning'], { spot: 'cuckoo' });
     tell(null, B.sings, { shows: [bakery, D] }); yield done;
   }
   function* wrap() {
-    view = bakery; send(BASKET); day = served = null; baker.clear();
-    const since = game.time;
-    yield* baker.wrap(); yield () => Math.hypot(lady.x - BASKET.x, lady.z - BASKET.z) < .45 || game.time - since > 5;
+    view = bakery; stand(BASKET); day = served = null; baker.clear();
+    yield* brisk(BRISK, baker.wrap());
     tell(null, B.wrap, { shows: [bakery, bakery, parcel, bakery], between(i) { if (i === 1) { baker.carry(null); carry(oven.parcel); } } });
     yield done; mem.took = true; game.keep(); send(EDGE);
   }
@@ -252,20 +274,23 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
   look('drawing', [-2.1, 3, 22.4], 'Σχέδιο του κούκου', B.looks.drawing, D, () => !(mem.baker >= 2));
   function update(dt) {
     const here = near(), free = !story.busy() && !story.talking && !game.ui?.saying;
+    stood = game.input?.ahead || game.input?.right ? 0 : stood + dt;
     if (!here && (post || waiting || work || design.open)) away();
     if (!mem.baker && here && free && door() <= 9 && h.y < 3.6 && h.z >= 19.3 && h.z < 24.7 && granny.near(4)) first();
     if (work) {
-      const repeat = task === 'trial' ? mem.red : task === 'trays' && mem.fails?.[tray(question)];
-      if (work(dt * (fast ? 5 : repeat ? 1.28 : 1))) end();
+      if (leaves(dt)) { gone = true; return away(); }
+      if (work(dt * (fast ? HURRY : task === 'trays' && mem.fails?.[tray(question)] ? AGAIN : 1))) end();
       return;
     }
-    if (waiting && under() && free) { waiting = false; begin('trays', trays()); return; }
+    /* Whoever went away and comes back does what the goal says, and she begins. As soon as he stands there, or the last step he takes to it would take him away again. Who has just pushed himself out of it may stop for breath. */
+    if (here && now() === 'tray') waiting = true;
+    if (!under()) gone = false;
+    if (waiting && under() && free && stood > (gone ? 1.2 : .12)) { waiting = gone = false; begin('trays', trays()); return; }
     const phase = now(), drawing = phase === 'drawing';
     if (here && (drawing || phase === 'paper' || phase === 'buns' || mem.sings && D.inside(h.x, h.z, 1))) {
       if (phase === 'paper' && post !== EDGE) carry(oven.parcel);
-      send(EDGE);
+      send(phase === 'buns' ? BASKET : EDGE);
     } else if (post && !waiting && !opening) { carry(null); send(null); }
-    stood = game.input?.ahead || game.input?.right ? 0 : stood + dt;
     watching = !!(here && (drawing || mem.sings) && h.y < 4.55 && h.x < 4.18 && D.inside(h.x, h.z, watching ? 1 : .15) && (watching || stood > .22 || D.held));
     if (drawing || design.open) design.update(drawing && watching && !story.busy());
   }
@@ -274,7 +299,7 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
     if (!near()) return null;
     if (task === 'burn') return G.burn;
     if (task === 'trial') return G.trial;
-    if (task === 'trays') return view === clock ? G.listen : questionGoal(question);
+    if (task === 'trays') return question > 4 ? false : view === clock ? G.listen : questionGoal(question);
     switch (now()) {
       case 'tray': return waiting && under() ? questionGoal(mem.called) : { ...G.under, at: at(AT.under) };
       case 'drawing': return design.goal();

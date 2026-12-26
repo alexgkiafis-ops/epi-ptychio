@@ -151,7 +151,7 @@ export function square(t, T, solids, lights) {
   }
   /* The dark iron carries its own silhouette. Keep post, cage and roof with the light. */
   const lamp = T.lantern().map(p => p.line ? { ...p, tint: '#24453c', line: false } : p);
-  for (const [x, y, z] of [[-4.1, 3, 24.12], [16.2, 3, 23.45], [-28.48, 3, 19.73], [35, 3, 17.68], [-11.6, 8.5, 10.1], [15.36, 8.5, 9.3], [-19.4, 14, -12], [6.36, 14, -8.07], [21, 14, -8], [-23, 15.3, -32], [26, 15.3, -31]]) {
+  for (const [x, y, z] of [[-9.9, 3, 24.3], [16.2, 3, 23.45], [-28.48, 3, 19.73], [35, 3, 17.68], [-11.6, 8.5, 10.1], [15.36, 8.5, 9.3], [-19.4, 14, -12], [6.36, 14, -8.07], [21, 14, -8], [-23, 15.3, -32], [26, 15.3, -31]]) {
     t.turn(x, y, z).parts(lamp, 56); solids.push(circle(x, z, .13, y, y + 3.28)); lights.push([x, y + 2.74, z, .61]);
   }
   for (const h of HOUSES) if (h.back && !h.stair && h.i % 2) {

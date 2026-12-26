@@ -314,7 +314,7 @@ test('all sixteen drawings on the landing of the bakery, even before the last ar
   assert.equal(n,16);
   for (const [x,z] of p.marks) {
     assert.ok(x > -4.5 && x < 4.65 && z >= 19.4 && z < 28.4 && (z < 25.6 || Math.abs(x) < 3.8), [x,z].join());
-    for (const [a,b] of [[-3.7,20.3],[-4.1,24.12],[4.87,20.4]]) assert.ok(Math.hypot(x-a,z-b) > .4);
+    for (const [a,b] of [[-3.7,20.3],[4.87,20.4]]) assert.ok(Math.hypot(x-a,z-b) > .4);
   }
   const thumbs = { top: 220/390-1, left: {x:-.58,y:.16}, right:{x:.62,y:-.21} };
   for (const aspect of [16/9,4/3,844/390,390/844]) assert.ok(p.fit(aspect,aspect<1?1:.52,null,aspect>2?thumbs:null).lens.far<30);

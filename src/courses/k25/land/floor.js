@@ -110,7 +110,7 @@ import { createSeats, createTip, createView } from './floor-share.js';
 import { createHands } from './hands.js';
 import { steps } from '../../../engine/steps.js';
 import { TAG, TILE, TINT, buildLook } from './look.js';
-import { RISE, boardWidth, createPlan } from './plan.js';
+import { RISE, SLIP, boardWidth, createPlan } from './plan.js';
 
 const SPEED = 7.5, ASIDE = 4.5;   /* the lantern, metres a second: along an arrow, and out of his way */
 const HOP = 7.5, ON = .068;   /* the pigeon along an arrow, metres a second · how high a plate is under a foot */
@@ -386,9 +386,17 @@ export function* buildFloor(game, machine, { y = 0, yours = {}, post, see, also 
   }
 
   const tops = states.map(q => { const w = plan.world(q.x, q.y); return circle(w.x, w.z, r, y, hands.there(q.id) ? y + RISE : y, { cam: false, tag: 'disc' }); }), solids = [...tops];
-  if (plan.post) { const w = plan.world(plan.post.x, plan.post.y); solids.push(circle(w.x, w.z, .22, y, y + plan.post.tall, { cam: false, tag: 'post' }));
-    /* and its board, which leans back at the tolls */
-    const { face, tall, tilt = 0 } = plan.post, lean = Math.sin(tilt) * tall; solids.push(turned(w.x - Math.sin(face) * lean / 2, w.z - Math.cos(face) * lean / 2, boardWidth(plan.post), .3 + lean, face, y + Math.max(.3, tall - 1.5), y + tall, { cam: false, tag: 'post' })); }
+  if (plan.post) { const w = plan.world(plan.post.x, plan.post.y);
+    /* And its board, which leans back at the tolls. One that lies nearly flat, to be read from above, is as high in front as his ankles: whoever jumps down on it from a roof stands on it, and not in the air over it. */
+    const { face, tall, tilt = 0, rows = 0, wide, asks } = plan.post, lean = Math.sin(tilt) * tall, foot = tall - (wide ? .83 : 1.49) - rows * SLIP;
+    solids.push(circle(w.x, w.z, .22, y, y + (lean < 1 ? tall : foot + .1), { cam: false, tag: 'post' }));
+    const slab = (back, deep, y0, y1) => solids.push(turned(w.x - Math.sin(face) * back, w.z - Math.cos(face) * back, boardWidth(plan.post), deep, face, y + y0, y + y1, { cam: false, tag: 'post' }));
+    if (lean < 1) slab(lean / 2, .3 + lean, Math.max(.3, tall - 1.5), tall);
+    else {   /* foot: where it begins to lean, long: from there to the end of its question (look.js) */
+      const long = (wide ? .95 : 1.6) + rows * SLIP + (wide ? .6 : .46) * (asks?.split('\n').length ?? 0), n = 10, deep = long * Math.sin(tilt) / n, high = long * Math.cos(tilt) / n;
+      for (let i = 0; i < n; i++) slab(deep * (i + .5), deep + .01, Math.max(0, foot + high * (i + .5) - .5), foot + high * (i + .5) + .07);
+    }
+  }
   /* Whatever stands a hand high is a step: the plates with the names, those of the arrows as high as they are under a foot, the tiles of the sockets. Otherwise
      he stands in them up to his laces, and his shadow lies under them. They come and go and give way to an arrow, and so do the steps. */
   const steps = new Map(states.flatMap(q => [q.id, ...alphabet.flatMap(l => [key(q.id, l), `socket ${key(q.id, l)}`])]).map(k => [k, turned(0, 0, 1, 1, 0, y, y, { cam: false, tag: 'plate' })])); let bedded = '';

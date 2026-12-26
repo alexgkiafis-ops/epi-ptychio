@@ -28,7 +28,7 @@ export function postman(t, who) {
   }
   let y = ground(x, z);
   for (const [front, base] of STEPS) if (z < front) y = base + Math.min(28, Math.ceil((front - z) / 9 * 28)) * 5.5 / 28;
-  if (!u || u === 93) return point(x, y, z, Math.PI - .24, t < 5 ? 'think' : 'give');
+  if (!u || u === 93) return point(x, y, z, Math.PI - .24, t < 5 ? 'think' : 'hold');
   return point(x, y, z, yaw + (t >= 95 ? Math.PI : 0), 'walk');
 }
 /* The twins come round the chimney, jump across the main stair and turn back at the blue end house.
@@ -48,7 +48,7 @@ export const DAY = {
     t %= 12;
     const k = clamp((t - 1.4) / 3) - clamp((t - 9) / 3);
     return point(7.43, 3, -1.87 + k * 2.54 + 19.3, t < 1.4 || t >= 9 ? Math.PI : t > 4.5 && t < 6.8 ? 1.91 : -.26,
-      t < 1.4 ? 'stoop' : t > 7 && t < 9 ? 'think' : t > 4.4 && t < 7 ? 'give' : 'walk', { tray: t >= 1.25 && t < 6.45 });
+      t < 1.4 ? 'stoop' : t > 7 && t < 9 ? 'think' : t > 4.4 && t < 7 ? 'hold' : 'walk', { tray: t >= 1.25 && t < 6.45 });
   },
   post: postman,
   master: t => point(11.6, 14, -13.31, 0, t % 6 < 5 ? 'write' : 'think', { lean: .16 }),
@@ -60,7 +60,7 @@ export const DAY = {
     return point(-16.12 - 2.28 * k, 8.5, -1.04, t < 1.7 ? 2.2 : t < 4 ? -1.57 : t < 5.7 ? Math.PI : 1.57, t < 1.7 ? 'stoop' : t < 4 || t >= 5.7 ? 'walk' : 'wave');
   },
   /* A half step outside the door. Inside it, the jamb hid her raised paw from the stairs. */
-  boxes: t => point(7.03, 8.5, 6.26, .91, ['write','hold','think','give'][Math.floor(t / 2.1) % 4]),
+  boxes: t => point(7.03, 8.5, 6.26, .91, ['write','hold','think','show'][Math.floor(t / 2.1) % 4]),
   bear: keeper,   /* with his carousel, by the clock of the world */
   gear: t => point(-25.89, 14, -20.79, 2.02, t % 5 < 4 ? 'write' : 'think', { lean: .14 }),
   donkey: t => point(6.14, 14, 3.38, t % 9 < 3 ? .8 : .09, 'sit', { seat: .47 }),
