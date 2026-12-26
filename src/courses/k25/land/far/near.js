@@ -71,7 +71,7 @@ export function build(kit, p) {
   kit.farm(p, 196, 60, { face: 290, seed: 7 }); { const a = 290 / 57.2958, f = [Math.sin(a), Math.cos(a)], b = [196 - f[1] * 12 + f[0] * 4.02, 60 + f[0] * 12 + f[1] * 4.02]; kit.pane(p, b[0], ground(196 - f[1] * 12 - f[0] * 2, 60 + f[0] * 12 - f[1] * 2), b[1], 290, 3, 3.2, false); }   /* and the door of its barn */
   firs(kit, p, [[262, 106], [286, 92], [308, 112], [300, 140], [270, 142], [252, 124]], { seed: 5, h: 10, tints: K.wood });
   kit.road(p, [[100, -44], [126, -56], [152, -76], [178, -70], [204, -48], [218, -76], [240, -56], [256, -78], [300, -72], [360, -84], [440, -70]], { wide: 4.5 });
-  kit.road(p, [[126, -56], [144, -18], [158, 20], [178, 46], [184, 62], [170, 88]], { wide: 4 });
+  kit.road(p, [[126, -56], [144, -18], [158, 20], [178, 46], [184, 62]], { wide: 4, layer: 3 });
   folk.east(kit, p);
 
   /* The foot of that hill, on the side of the chapel: an olive grove on walls of dry stone, a meadow that was mown, and a flock on its way home. */

@@ -283,11 +283,13 @@ function round(g, t, rnd) {
     for (let i = 0; i < 3; i++) { tri(top, p[(i + 1) % 3], p[i]); tri(low, p[i], p[(i + 1) % 3]); }
   }, { flat: true });
   /* Fruit sits on corners of the ball, low and to the sides, where nobody clipped. */
+  const picked = new Set(); /* adjoining triangles share corners */
   for (let i = 0, done = 0; i < ball.pos.length && done < 8; i += 3 * (5 + Math.floor(rnd() * 14))) {
     const [px, py, pz] = [ball.pos[i], ball.pos[i + 1], ball.pos[i + 2]];
     if (py > r * .5 || Math.hypot(px, pz) < r * .5) continue;
-    g.plain(fruit, pose(x + px * 1.02, GROUND + cy + py, z + pz * 1.02, rnd() * 3));
-    done++;
+    const angle = rnd() * 3, corner = [px, py, pz].join(); done++;
+    if (!picked.has(corner)) g.plain(fruit, pose(x + px * 1.02, GROUND + cy + py, z + pz * 1.02, angle));
+    picked.add(corner);
   }
   /* And the ones that fell. */
   for (let i = 0; i < 2; i++) { const a = rnd() * TAU, d = .5 + rnd() * .7; g.plain(fruit, pose(x + Math.abs(Math.cos(a)) * d, GROUND + .06, z + Math.sin(a) * d, rnd() * 3)); }

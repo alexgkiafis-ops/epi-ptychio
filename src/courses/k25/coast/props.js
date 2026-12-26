@@ -134,7 +134,7 @@ export function createProps(at) {
   /** A length of harbour fence along z, from 0 to l: two rails on posts. */
   const fence = l => { const n = Math.max(2, Math.round(l / 1.1) + 1); return [P(bar(-.04, .04, .9, .98, 0, l), DARK, false), P(bar(-.04, .04, .45, .52, 0, l), DARK, false), ...Array.from({ length: n }, (_, i) => P(bar(-.05, .05, 0, 1, i / (n - 1) * l - .05, i / (n - 1) * l + .05), DARK, false))]; };
   /** The little gate, hinged at the origin, 1 m along +z. */
-  const gate = () => [P(bar(-.035, .035, .2, .95, 0, 1), C.blue), P(bar(-.05, .05, 0, 1.05, -.05, .05), DARK, false)];
+  const gate = () => [P(bar(-.035, .035, .2, .95, 0, 1), C.blue)];
   /** A coin. */
   const coin = () => [P(placed(loft([[0, .09], [.025, .09]], 8), pose(0, 0, 0, 0, 1, Math.PI / 2)), C.gold)];
 
@@ -176,7 +176,7 @@ export function createProps(at) {
   const boomPost = () => [S(crate(-.15, .15, 0, 1.36, -.24, -.09, { all: at.brass, y: null }), '#ffffff'), P(cap(-.19, .19, -.28, -.05, 1.36, 1.46), B[1])];
   const fork = () => [P(bar(-.06, .06, 0, 1.06, -.06, .06), DARK), P(bar(-.07, .07, 1.04, 1.1, -.15, .15), DARK, false), ...[-.13, .13].map(z => P(bar(-.05, .05, 1.1, 1.34, z - .03, z + .03), DARK, false))];
   /** The siren: a red lamp on a black foot. siren(true): the same glass alight (room.js shows it while the alarm rings). */
-  const siren = lit => lit ? [{ ...P(loft([[.12, .21], [.36, .21], [.47, .12], [.51, .03]], 10), '#ff5238', false), lit: false }] : [P(loft([[0, .3], [.08, .3], [.12, .22]], 10), DARK), P(loft([[.12, .19], [.36, .19], [.46, .11], [.5, .02]], 10), '#96241f')];
+  const siren = lit => lit ? [{ ...P(loft([[.12, .21], [.36, .21], [.47, .12], [.51, .03]], 10), '#ff5238', false), lit: false }] : [P(loft([[-.012, .3], [.08, .3], [.12, .22]], 10), DARK), P(loft([[.12, .19], [.36, .19], [.46, .11], [.5, .02]], 10), '#96241f')];
   /** Half the bridge: 4 m wide (x 0 to 4), 4 m long along −z from its hinge at z 0 (far: along +z), the deck at y 0. The far half is built the other
       way round and not turned, so that the low sun lights both halves from the same side. */
   const leaf = (far = false) => { const [z0, z1] = far ? [0, 4] : [-4, 0]; return [S(crate(0, 4, -.22, 0, z0, z1, { all: at.wood }), '#ffffff'), P(bar(-.08, .1, 0, .32, z0, z1), DARK), P(bar(3.9, 4.08, 0, .32, z0, z1), DARK)]; };
@@ -197,7 +197,7 @@ export function createProps(at) {
   const clock = () => [P(bar(-.09, .09, 0, 3.1, -.09, .09), DARK), P(bar(-.2, .2, 0, .35, -.2, .2), DARK), S(crate(-.16, .16, 3.1, 4.0, -.45, .45, { X: at.clock, x: at.clock, all: at.brass }), '#ffffff'), P(cap(-.2, .2, -.5, .5, 4, 4.25), C.blue)];
   const telescope = () => scope(P, S, at.brass);
   /** A manual: red, with the circle of gold. It stands up, its cover to +z. */
-  const book = () => [S(crate(-.14, .14, 0, .38, -.035, .035, { Z: at.book, z: at.book, all: null }), '#ffffff', false), P(bar(-.14, .14, 0, .38, -.032, .032), C.red)];
+  const book = () => [S(crate(-.14, .14, 0, .38, -.035, .035, { Z: at.book, z: at.book, all: null }), '#ffffff', false), P(block(-.14, .14, 0, .38, -.035, .035, { size: 0, skip: 'zZ' }), C.red)];
   /** An awning over an open front: w wide, d deep, sloping down to +z. */
   const awning = (w, d = 1.6) => [S(card([-w / 2, -.5, d], [w / 2, -.5, d], [w / 2, 0, 0], [-w / 2, 0, 0], at.awning, true), '#ffffff', false)];
   /** The shelf with the manuals, 2.4 wide, against a wall that looks to +z. */

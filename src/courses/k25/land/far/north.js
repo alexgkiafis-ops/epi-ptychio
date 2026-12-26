@@ -87,7 +87,7 @@ export function build(kit, p) {
 
   /* Κεραμαριό: the kilns still burn, nobody has to be asked for that. */
   p.part('north tiles');
-  kit.road(bare, [[-128, -372], [-134, -440], [-196, -470], [-150, -488], [-206, -508]], { wide: 5.5, step: 26 });
+  kit.road(bare, [[-128, -372], [-134, -440], [-196, -470], [-150, -488], [-206, -508]], { wide: 5.5, step: 26, layer: 2 });
   kit.town(p, { at: [-222, -530], wide: 112, deep: 50, face: 340, count: 20, seed: 12, pane: 3 });
   for (const [x, z, h] of [[-188, -494, 30], [-174, -500, 25]]) { const y = ground(x, z); round(p, x, y - 2, z, [[0, 3], [h, 1.9], [h + .1, 2.4], [h + 1.8, 2.4]], 8, K.tile[1]); p.smoke(x, y + h, z, { size: 2.1 }); }
   kit.house(p, -182, -486, { w: 30, d: 11, h: 5.4, face: 350, walls: K.stone, top: K.tile[1], pane: 2.6, lit: 4, seed: 2 });

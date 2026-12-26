@@ -24,9 +24,9 @@ const SHADOW = OUT / 1.05, SIDE = PILLAR_DEPTH * .45 / 1.05; /* what a band and 
 /** A thin rail on posts along the top of a wall. */
 function railing(k, w, u0, u1, y, hue = c => c) {
   const n = Math.max(1, Math.round((u1 - u0) / 2.4));
-  k.add(block(u0, u1, y + .5, y + .58, -.04, .04, { skip: 'xX' }), k.plain, { at: w.at, tint: hue(C.iron, (u0 + u1) / 2), line: true });
+  k.add(block(u0 + .04, u1 - .04, y + .5, y + .58, -.04, .04, { skip: 'xX' }), k.plain, { at: w.at, tint: hue(C.iron, (u0 + u1) / 2), line: true });
   for (let i = 0; i <= n; i++) { const u = u0 + (u1 - u0) * i / n; k.add(rect(u - .045, u + .045, y, y + .5), k.plain, { at: w.at, tint: hue(C.iron, u) }); }
-  k.add(rect(u0, u1, y + .22, y + .28), k.plain, { at: w.at, tint: hue(C.iron, (u0 + u1) / 2) });
+  k.add(rect(u0, u1, y + .22, y + .28, .012), k.plain, { at: w.at, tint: hue(C.iron, (u0 + u1) / 2) });
 }
 
 /** What every tall side has: pillars, upper floors with their windows, white bands and the railing.
@@ -47,11 +47,12 @@ function rise(k, w, u0, u1, pillars, { first = 0, floors = [1, 2], from = 0, sun
         add(rect(c - 1.3, c + 1.3, y0, y1, .03, at[(bay.n * 2 + f + j) % 3 ? 'window' : 'window2']), pics, { at: M, tint: hue('#ffffff', c) });
         add(lump(c - 1.42, c + 1.42, y0 - .1, y0, 0, .1), wall, { at: M, tint: hue(C.white, c) });
       }
-      if (sunny && i && open > .5) add(rect(a, a + SIDE, Math.max(from, FLOORS[f]), FLOORS[f + 1], .004), wall, { at: M, tint: hue(tone(bay.n + f), mid), light: 'shade' });
+      if (sunny && i && open > .5) add(rect(a, a + SIDE, Math.max(from, FLOORS[f]), FLOORS[f + 1], .009), wall, { at: M, tint: hue(tone(bay.n + f), mid), light: 'shade' });
     }
     for (const [y0, y1] of bands) {
-      add(lump(bay.u0, bay.u1, y0, y1, 0, OUT, 'xX'), wall, { at: M, tint: hue(C.white, mid) });
-      if (sunny) add(rect(bay.u0, bay.u1, y0 - SHADOW, y0, .004), wall, { at: M, tint: hue(tone(bay.n + BANDS.findIndex(q => q[0] === y0)), mid), light: 'shade' });
+      const inset = w.face === 'E' ? OUT : 0; /* the two long walls already carry the band round the corners */
+      add(lump(Math.max(bay.u0, u0 + inset), Math.min(bay.u1, u1 - inset), y0, y1, 0, OUT, 'xX'), wall, { at: M, tint: hue(C.white, mid) });
+      if (sunny) add(rect(bay.u0, bay.u1, y0 - SHADOW, y0, .018), wall, { at: M, tint: hue(tone(bay.n + BANDS.findIndex(q => q[0] === y0)), mid), light: 'shade' });
     }
   }
   railing(k, w, u0, u1, ROOF, hue);
@@ -104,7 +105,7 @@ function north(k) {
   for (const bay of rise(k, w, WEST, EAST, pil, { sunny: true })) {
     const mine = doors.filter(d => d.x > bay.a && d.x < bay.b), holes = mine.map(d => doorway(k, w, d, { y0: PAVEMENT })), lit = mine.some(d => d.open);
     k.add(pierced(bay.u0, bay.u1, 0, FLOORS[1], holes), k.wall, { at: w.at, tint: tone(bay.n) });
-    k.add(rect(bay.a, bay.a + SIDE, 0, FLOORS[1], .004), k.wall, { at: w.at, tint: tone(bay.n), light: 'shade' });
+    k.add(rect(bay.a, bay.a + SIDE, 0, FLOORS[1], .009), k.wall, { at: w.at, tint: tone(bay.n), light: 'shade' });
     ribbon(k, w, bay.a, bay.b, holes, 1.85, 2.5, lit);
     for (const h of holes) if (!h.door.open) notice(k, w, h.u1 + .22);
   }
@@ -142,7 +143,7 @@ function west(k) {
     if (under) {
       /* The entrance and the passage share one deep canopy. */
       holes.push({ u0: p0, u1: p1, top: PASSAGE.top });
-      k.add(lump(...w.span(CANOPY.z0, CANOPY.z1), CANOPY.y0, CANOPY.y1, 0, CANOPY.out), k.wall, { at: w.at, tint: C.white });
+      k.add(lump(...w.span(CANOPY.z0, CANOPY.z1), CANOPY.y0, CANOPY.y1, OUT, CANOPY.out), k.wall, { at: w.at, tint: C.white });
     }
     k.add(pierced(bay.u0, bay.u1, 0, FLOORS[1], holes), k.wall, { at: w.at, tint: tone(bay.n) });
     let from = bay.a + .35;
@@ -158,7 +159,7 @@ function west(k) {
   k.add(rect(x0, WEST, 0, PASSAGE.top), k.wall, { at: site('S', PASSAGE.z0).at, tint: shade, light: 'shade' });
   const paint = { at: site('N', PASSAGE.z1).at, tint: '#bdb5d2', light: 'none' }, half = (-WEST - x0) / 2;
   k.add(rect(-WEST, half, 0, PASSAGE.top, 0, k.at.mural1), k.pics, paint); k.add(rect(half, -x0, 0, PASSAGE.top, 0, k.at.mural2), k.pics, paint);
-  const lid = PASSAGE.top - .002, out = WEST + .05;
+  const lid = PASSAGE.top - .012, out = WEST + .05;
   k.add(quad([x0, lid, PASSAGE.z0], [out, lid, PASSAGE.z0], [out, lid, PASSAGE.z1], [x0, lid, PASSAGE.z1], [0, 0, 3, 1.5]), k.wall, { tint: deep(C.white), light: 'shade' });
 }
 
@@ -171,7 +172,7 @@ function east(k) {
     add(rect(u0, u1, top, ROOF_EAST), wall, { at: s.at, tint: pale, light });
     add(lump(u0 - round, u1, band[1][0], band[1][1], 0, OUT), wall, { at: s.at, tint: C.white, light });
     add(lump(open[0] - round, open[1], band[0][0], band[0][1], 0, OUT, 'y'), wall, { at: s.at, tint: C.white, light });
-    if (open[0] > u0) add(lump(u0, open[0], band[0][0], band[0][1], 0, OUT), wall, { at: s.at, tint: C.white, light });
+    if (open[0] > u0) add(lump(u0, open[0], band[0][0], band[0][1], 0, OUT, 'y'), wall, { at: s.at, tint: C.white, light });
     for (let i = 0; i < n; i++) {
       const c = u0 + (u1 - u0) * (i + .5) / n;
       add(rect(c - 1.65, c + 1.65, 4.4, 5.65, .03, at.window3), pics, { at: s.at, light });
@@ -181,12 +182,12 @@ function east(k) {
   };
 
   /* The wall you see from the yard. The sun only grazes it, so what sticks out throws long shadows. */
-  add(pierced(NORTH, STOA.z0 + .002, 0, top, [doorway(k, w, d, { plate: [3.3, OUT] })]), wall, { at: w.at, tint: pale });
+  add(pierced(NORTH, STOA.z0, 0, top, [doorway(k, w, d, { plate: [3.3, OUT] })]), wall, { at: w.at, tint: pale });
   add(rect(-9.5, -6.35, 1.05, 2.3, .03, at.slats), pics, { at: w.at });
   add(lump(-6.2, -6.05, 0, top, 0, .1), wall, { at: w.at, tint: C.white });
   upper(w, NORTH, z1, 4, undefined, [STOA.z0, z1]);
-  add(rect(NORTH, STOA.z0, top - drop, top, .004), wall, { at: w.at, tint: pale, light: 'shade' });
-  add(rect(NORTH, z1, 5.95 - drop, 5.95, .004), wall, { at: w.at, tint: pale, light: 'shade' });
+  add(rect(NORTH, STOA.z0, top - drop, top, .009), wall, { at: w.at, tint: pale, light: 'shade' });
+  add(rect(NORTH, z1, 5.95 - drop, 5.95, .009), wall, { at: w.at, tint: pale, light: 'shade' });
   notice(k, w, -9.9);
 
   /* The wing over the arcade, from the next court, and its far end. */
@@ -195,7 +196,7 @@ function east(k) {
 
   /* Under it: the arcade. Ceiling with a beam at every pillar, and the wall of the offices along the north. */
   const back = site('S', STOA.z0);
-  add(quad([EAST - OUT, top, STOA.z0 - .1], [40 + OUT, top, STOA.z0 - .1], [40 + OUT, top, z1 + OUT], [EAST - OUT, top, z1 + OUT], [0, 0, 10, 2.2]), wall, { tint: deep(C.white), light: 'shade' });
+  add(quad([EAST - OUT, top, STOA.z0], [40 + OUT, top, STOA.z0], [40 + OUT, top, z1 + OUT], [EAST - OUT, top, z1 + OUT], [0, 0, 10, 2.2]), wall, { tint: deep(C.white), light: 'shade' });
   /* A little way past the corner, or a hairline of sky opens where the two walls meet. */
   add(rect(EAST - .012, 40, 0, top), wall, { at: back.at, tint: shade, light: 'shade' });
   for (const [x, z] of STOA_PILLARS) {

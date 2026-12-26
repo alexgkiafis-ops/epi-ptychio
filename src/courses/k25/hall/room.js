@@ -181,7 +181,10 @@ export function createRoom(game = {}) {
   climb.push([TOP, S, LAND]);
   for (const [za, zb, y] of climb) {
     skirt(W, za, W, zb, y);
-    if (y) skirt(-W, zb, -W, za, y); else { skirt(-W, zb, -W, LOW.z1 + .75, 0); skirt(-W, LOW.z0 - .75, -W, za, 0); }
+    if (y) skirt(-W, zb, -W, za, y); else {
+      if (zb > LOW.z1 + .75) skirt(-W, zb, -W, Math.max(za, LOW.z1 + .75), 0);
+      if (za < LOW.z0 - .75) skirt(-W, Math.min(zb, LOW.z0 - .75), -W, za, 0);
+    }
   }
   skirt(W, S, HIGH.x1 + .85, S, LAND);
   for (let i = 0; i < 8; i++) for (let k = 0; k < 7; k++) {
@@ -198,7 +201,7 @@ export function createRoom(game = {}) {
   /* the lower door, in the west wall: the thickness of the wall, the arcade behind it far too bright, its green frame, and both leaves
      folded back against the wall */
   {
-    const { z0, z1, h } = LOW, x = -W - DEEP, post = (za, zb, ya, yb) => add(crate(-W - .02, -W + .06, ya, yb, za, zb, at.frame), { line: true });
+    const { z0, z1, h } = LOW, x = -W - DEEP, post = (za, zb, ya, yb) => add(crate(-W, -W + .06, ya, yb, za, zb, at.frame), { line: true });
     add(card([x, 0, z1], [x, 0, z0], [x, h, z0], [x, h, z1], at.arcade), dim);
     add(card([x, 0, z0], [-W, 0, z0], [-W, h, z0], [x, h, z0], at.plain), { tint: '#ffe6c0' }); add(card([-W, 0, z1], [x, 0, z1], [x, h, z1], [-W, h, z1], at.plain), { tint: '#c9a890' });
     add(card([x, h, z0], [-W, h, z0], [-W, h, z1], [x, h, z1], at.plain), { tint: '#a8907a' }); add(card([x, 0, z1], [-W, 0, z1], [-W, 0, z0], [x, 0, z0], at.floor), { ...dim, tint: '#ffe0b0' });
@@ -207,7 +210,7 @@ export function createRoom(game = {}) {
   }
   /* the upper door, in the south wall behind the top of the west stairs: the yard behind it, and both leaves folded back */
   {
-    const { x0, x1, h } = HIGH, y = LAND, B = S, z = B + DEEP, post = (xa, xb, ya, yb) => add(crate(xa, xb, ya, yb, B - .06, B + .02, at.frame), { line: true });
+    const { x0, x1, h } = HIGH, y = LAND, B = S, z = B + DEEP, post = (xa, xb, ya, yb) => add(crate(xa, xb, ya, yb, B - .06, B, at.frame), { line: true });
     add(card([x1, y, z], [x0, y, z], [x0, y + h, z], [x1, y + h, z], at.yard), dim);
     add(card([x0, y, z], [x0, y, B], [x0, y + h, B], [x0, y + h, z], at.plain), { tint: '#ffe6c0' }); add(card([x1, y, B], [x1, y, z], [x1, y + h, z], [x1, y + h, B], at.plain), { tint: '#ffe6c0' });
     add(card([x0, y + h, z], [x1, y + h, z], [x1, y + h, B], [x0, y + h, B], at.plain), { tint: '#a8907a' }); add(card([x0, y, z], [x1, y, z], [x1, y, B], [x0, y, B], at.planks), { ...dim, tint: '#ffe0b0' });
@@ -221,7 +224,7 @@ export function createRoom(game = {}) {
     crate(-BOARD.x - .1, BOARD.x + .1, BOARD.y1, BOARD.y1 + .1, N, N1, at.wood), crate(-BOARD.x - .1, BOARD.x + .1, BOARD.y0 - .1, BOARD.y0, N, N + .2, at.wood),
     crate(-BOARD.x - .1, -BOARD.x, BOARD.y0, BOARD.y1, N, N1, at.wood), crate(BOARD.x, BOARD.x + .1, BOARD.y0, BOARD.y1, N, N1, at.wood)
   ), { line: true });
-  for (const [x, w] of [[-3.1, .5], [.8, .5], [3.6, .5]]) add(card([x, BOARD.y0 + .004, N + .19], [x + w, BOARD.y0 + .004, N + .19], [x + w, BOARD.y0 + .004, N + .04], [x, BOARD.y0 + .004, N + .04], at.chalk));
+  for (const [x, w] of [[-3.1, .5], [.8, .5], [3.6, .5]]) add(card([x, BOARD.y0 + .006, N + .19], [x + w, BOARD.y0 + .006, N + .19], [x + w, BOARD.y0 + .006, N + .04], [x, BOARD.y0 + .006, N + .04], at.chalk));
   add(wear(loft([[-.03, CLOCK.r], [.03, CLOCK.r]], 12), at.dark), { at: pose(CLOCK.x, CLOCK.y, N + .035, 0, 1, Math.PI / 2), line: true });
   add(round(CLOCK.r - .03, at.clock), { ...dim, tint: '#c4bdd2', at: pose(CLOCK.x, CLOCK.y, N + .072) });
 
@@ -229,10 +232,10 @@ export function createRoom(game = {}) {
   {
     const { x0, x1, z0, z1, h } = TABLE, c = CHAIR;
     add(crate(x0, x1, h - .05, h, z0, z1, { all: at.wood, Y: part(at.top, 0, 0, 1, 1) }), { line: true });
-    add(crate(x0 + .1, x1 - .1, .12, h - .05, z1 - .1, z1 - .06, at.panel), { line: true });
+    add(crate(x0 + .12, x1 - .12, .12, h - .05, z1 - .1, z1 - .06, at.panel), { line: true });
     for (const x of [x0 + .06, x1 - .12]) add(crate(x, x + .06, 0, h - .05, z0 + .06, z1 - .06, at.panel), { line: true });
-    add(join(crate(c.x - .23, c.x + .23, c.h - .04, c.h, c.z - .22, c.z + .22, at.wood), crate(c.x - .23, c.x + .23, c.h + .2, c.h + .5, c.z - .24, c.z - .2, at.wood)), { line: true });
-    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(crate(c.x + sx * .2 - .02, c.x + sx * .2 + .02, 0, sz < 0 ? c.h + .5 : c.h - .04, c.z + sz * .2 - .02, c.z + sz * .2 + .02, at.panel));
+    add(join(crate(c.x - .23, c.x + .23, c.h - .04, c.h, c.z - .23, c.z + .22, at.wood), crate(c.x - .23, c.x + .23, c.h + .2, c.h + .5, c.z - .24, c.z - .2, at.wood)), { line: true });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) add(crate(c.x + sx * .2 - .02, c.x + sx * .2 + .02, 0, sz < 0 ? c.h + .48 : c.h - .04, c.z + sz * .2 - .02, c.z + sz * .2 + .02, at.panel));
     /* three stacks of old sheets, each under its band */
     for (const x of STACK.x) {
       add(crate(x - STACK.w / 2, x + STACK.w / 2, h, h + STACK.h, STACK.z - STACK.d / 2, STACK.z + STACK.d / 2, { all: at.edges, Y: at.sheet }), { line: true });
@@ -357,7 +360,7 @@ export function createRoom(game = {}) {
   const hands = [[.19, .036, C.ink], [.29, .024, C.ink], [.3, .01, C.red]].map(([long, wide, colour], i) => {
     const g = new THREE.PlaneGeometry(wide, long + .05); g.translate(0, long / 2 - .025, 0);
     const hand = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: colour, fog: false }));
-    hand.position.set(CLOCK.x, CLOCK.y, N + .076 + i * .003); scene.add(hand);
+    hand.position.set(CLOCK.x, CLOCK.y, N + .08 + i * .008); scene.add(hand);
     return hand;
   });
   function clock(secs = 0) {

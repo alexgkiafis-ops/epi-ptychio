@@ -2,7 +2,7 @@
 import { flat } from '../engine/batch.js';
 import { dice, fill, texture } from '../engine/paint.js';
 import { loft, pose, shape } from '../engine/shapes.js';
-import { BINS, BOLLARDS, CLEANER, COOLERS, EAST, KERB, NOTICE_BOARDS, PLANTERS, SEATS, SIGNS, SOUTH, WET_SIGNS } from './layout.js';
+import { BINS, BOLLARDS, CLEANER, COOLERS, EAST, KERB, NOTICE_BOARDS, PLANTERS, SEATS, SIGNS, SOUTH, WEST, NORTH, WET_SIGNS } from './layout.js';
 import * as light from './light.js';
 import { C } from './palette.js';
 import { TAU, card, centred, crate, inset, join, mix, pack, paint, part, pipe, tone, tones, wear, write } from './kit.js';
@@ -233,7 +233,7 @@ function planter(b, G, S, { id, points }, k) {
     const q = (a, bb, c, d, u0, u1, v0, v1) => { tri([...a, u0, v0], [...bb, u1, v0], [...c, u1, v1]); tri([...a, u0, v0], [...c, u1, v1], [...d, u0, v1]); };
     out.forEach(([x, z], i) => {
       const j = (i + 1) % n, [a, c] = out[j], [ix, iz] = inn[i], [jx, jz] = inn[j], u0 = run / U, u1 = (run += Math.hypot(a - x, c - z)) / U;
-      q([x, 0, z], [a, 0, c], [a, KERB, c], [x, KERB, z], u0, u1, 0, TOP);
+      if (!(x === WEST && a === WEST || z === NORTH && c === NORTH)) q([x, 0, z], [a, 0, c], [a, KERB, c], [x, KERB, z], u0, u1, 0, TOP);
       q([x, KERB, z], [a, KERB, c], [jx, KERB, jz], [ix, KERB, iz], u0, u1, TOP, 1);
       q([jx, SOIL - .04, jz], [ix, SOIL - .04, iz], [ix, KERB, iz], [jx, KERB, jz], u1, u0, TOP - .2, TOP);
     });
@@ -248,7 +248,7 @@ function planter(b, G, S, { id, points }, k) {
     for (let m = 0; m < steps; m++) { const t = m / steps; path.push([x + (a - x) * t + (rnd() - .5) * .22, SOIL + .022, z + (c - z) * t + (rnd() - .5) * .22, .022]); }
   });
   const end = path[0];
-  path.push([end[0] + .5, SOIL + .022, end[2] + .35, .022], [end[0] + .62, SOIL + .1, end[2] + .5, .022]);
+  path.push([end[0] + .5, SOIL + .09, end[2] + .35, .022], [end[0] + .62, SOIL + .1, end[2] + .5, .022]);
   b.add(pipe(path, 3, S.at.dark, { smooth: false }), S.material, { tint: '#8a8a90' });
 }
 
@@ -293,8 +293,8 @@ export function addThings(b) {
   });
 
   /* Bins: orange with a blue bag folded over the rim, and one of stone. */
-  const bin = join(wear(loft([[0, .25], [.03, .27], [.8, .31]], 6), at.bin), wear(loft([[.74, .325], [.9, .34], [.95, .31]], 6), at.bag), wear(loft([[.951, .27], [.952, .02]], 6), at.hole));
-  const stone = join(wear(loft([[0, .4], [.84, .43], [.86, .4]], 4), at.stone), wear(loft([[.86, .36], [.93, .37], [.95, .3]], 4), at.dark), wear(loft([[.951, .26], [.952, .02]], 4), at.hole));
+  const bin = join(wear(loft([[0, .25], [.03, .27], [.8, .31]], 6), at.bin), wear(loft([[.74, .325], [.9, .34], [.95, .31]], 6), at.bag), wear(loft([[.959, .27], [.96, .02]], 6), at.hole));
+  const stone = join(wear(loft([[0, .4], [.84, .43], [.86, .4]], 4), at.stone), wear(loft([[.86, .36], [.93, .37], [.95, .3]], 4), at.dark), wear(loft([[.959, .26], [.96, .02]], 4), at.hole));
   BINS.forEach(({ x, z, look }, i) => add(look === 'stone' ? stone : bin, { at: pose(x, 0, z, look === 'stone' ? Math.PI / 4 : i * 1.3 + .4), line: true }));
 
   const bollard = wear(loft([[0, .095], [.98, .095], [1.03, .06]], 6), at.bollard);
@@ -305,7 +305,8 @@ export function addThings(b) {
     const x0 = EAST - .4, zm = (z0 + z1) / 2;
     add(crate(x0, EAST, y0 + .06, y1, z0 + .03, z1 - .03, { x: at.cooler, all: at.white }), { line: true });
     for (const z of [z0 + .16, z1 - .16]) add(crate(x0 + .05, EAST, y0, y0 + .06, z - .03, z + .03, at.steel), { tint: '#9a9a9a' });
-    const up = 3.02 + i * .07, side = i % 2 ? z1 - .08 : z0 + .08;
+    /* The longest run goes above the other three bends. */
+    const up = 3.02 + [3, 1, 2, 0][i] * .08, side = i % 2 ? z1 - .08 : z0 + .08;
     add(pipe([[EAST - .04, y1 - .12, side, .05], [EAST - .04, up, side, .05], [EAST - .04, up, -1.86, .05]], 4, at.white, { smooth: false, spin: TAU / 8 }), { line: true });
     add(pipe([[x0 + .1, y0 + .1, zm + .2, .018], [EAST - .03, y0 - .12, zm + .26, .018], [EAST - .03, .03, zm + .3 - i * .04, .018]], 3, at.dark, { smooth: false }));
   });
@@ -319,7 +320,7 @@ export function addThings(b) {
 
   /* Orange seats on a steel beam, under the arcade. One shell went missing years ago. */
   const shell = join(
-    crate(-.23, .23, 0, .05, -.02, .42, { all: part(at.seat, 0, .6, 1, 1) }),
+    crate(-.23, .23, 0, .05, 0, .42, { all: part(at.seat, 0, .6, 1, 1) }),
     crate(-.23, .23, -.02, .44, -.05, 0, { Z: part(at.seat, 0, 0, 1, .55), all: part(at.seat, 0, .62, 1, .9) })
   );
   for (const row of SEATS.rows) {

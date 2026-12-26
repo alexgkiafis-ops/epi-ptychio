@@ -124,7 +124,7 @@ export function createShore({ scene, b, mat, at, T, house, band, lay, solids, ca
   const spots = [], ticking = [];
   water(solids, west);
   solids.push(box(west - 1, west, bank, 90, -1, 12, canal), turned(36.4, 52.83, 1.42, .12, -.24, 1, 2.3, hidden));
-  band([[38.3, 53.8], [35.9, 53.9], [34.3, 55.1], [32.8, 57.1], [29.5, 58.2], [23, 58.55], [15, 58.2], [8, 58.6], [2, 58.25]], 1.42, 1.011, 'dust');
+  band([[38.3, 53.8], [35.9, 53.9], [34.3, 55.1], [32.8, 57.1], [29.5, 58.2], [23, 58.55], [15, 58.2], [8, 58.6], [2, 58.25]], 1.42, 1.027, 'dust');
   /* A scalloped edge that goes a little way under the wheat. At the ditch the water runs through the gap. */
   b.add(shape(tri => {
     const v = (x, z) => [x, 1.008, z, x / 3, -z / 3];
@@ -160,7 +160,7 @@ export function createShore({ scene, b, mat, at, T, house, band, lay, solids, ca
         const a = s * .33, p = [a - .14, -.45, 0, 0, 0], q = [a + .14, -.45, 0, 1, 0], r = [a + .28 + s * .38, h * (s ? .75 : 1), 0, .5, 1];
         tri(p, q, r); tri(q, p, r);
       }
-    }, { flat: true }), tint, pose(x, y, z, Math.sin(x) * .75));
+    }, { flat: true }), tint, pose(x, y, z, Math.sin(x) * .75 + .08));
   }
 
   /* Landing stages. The seams and the iron heads of the nails are painted in the boards. */
@@ -228,14 +228,14 @@ export function createShore({ scene, b, mat, at, T, house, band, lay, solids, ca
 
   /* Dinner on the doorstep. A low wooden chair on each side, his pulled out towards the stage. */
   const [hx, hz] = homes[1].hut, table = hz + 3.94;
-  const leg = (x, z, h, tint) => bar(x - .048, x + .048, 1, 1 + h, z - .048, z + .048, tint, false, 'y', 26);
+  const leg = (x, z, h, tint) => bar(x - .04, x + .04, 1, 1 + h, z - .04, z + .04, tint, false, 'y', 26);
   pic(crate(-.88, .88, .68, .84, -.53, .53, { all: at.cloth, y: at.planks }), pose(hx, 1, table), true);
   small(hx, table, 1.75, 1.06, .84);
   for (const s of [-1, 1]) {
     const x = hx + (s > 0 ? 1.56 : -1.09), z = table + (s > 0 ? .22 : 0), plate = pose(hx + .48 * s, 1.84, table);
     for (const d of [-.22, .22]) {
       leg(hx + .72 * s, table + d * 1.82, .71, TAR);
-      leg(x - .23 * s, z + d, .46, BLUE); leg(x + .23 * s, z + d, 1.06, BLUE);
+      leg(x - .23 * s, z + d, .39, BLUE); leg(x + .23 * s, z + d, .81, BLUE);
     }
     bar(x - .28, x + .28, 1.39, 1.48, z - .29, z + .29, '#d3a360', true, '', 36);
     bar(x + s * .23 - .05, x + s * .23 + .05, 1.81, 2.07, z - .28, z + .28, BLUE, true, '', 36);

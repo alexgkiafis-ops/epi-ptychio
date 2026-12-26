@@ -50,8 +50,8 @@ export function createGround(k, light) {
 
   /* The yard itself. Blocks lie under everything, and run in under the walls so that no light shows along their feet;
      slabs lie a hair above them. */
-  const U = .3, UP = .004, tile = { tint: C.tile, size: T, y: UP };
-  stone.rect(WEST - U, EAST + .5, NORTH - U, SOUTH + U, { tint: C.stone });
+  const U = .3, UP = .006, tile = { tint: C.tile, size: T, y: UP };
+  stone.rect(WEST - U, EAST, NORTH - U, SOUTH + U, { tint: C.stone });
   slab.rect(WEST - U, EAST, 8.4, SOUTH + U, tile);
   slab.rect(10.8, EAST + U, -8.6, STOA.z0, tile);
   slab.rect(10.8, EAST, STOA.z0, 8.4, tile);
@@ -78,20 +78,20 @@ export function createGround(k, light) {
   const edge = mix(C.kerb, C.ochre, .5), face = ([ax, az], [bx, bz]) => { for (const [x, z, q] of [[ax, az, 0], [bx, bz, 0], [bx, bz, y], [ax, az, 0], [bx, bz, y], [ax, az, y]]) slab.corner(x, q, z, (x + z) / T, q / T, edge); };
   face([x0, z1], [EAST + U, z1]); face([x0, NORTH - U], [x0, z1]);
   /* It runs on a little way under the tiles outside, or a hairline of sky opens along the threshold. */
-  slab.rect(k0 - .1, k1 + .1, NORTH - 1 - U, NORTH + .03, { tint: '#ffe9a8', size: T, y: y - .004, lit: 'lit' });
+  slab.rect(k0 - .1, k1 + .1, NORTH - 1 - U, NORTH + .03, { tint: '#ffe9a8', size: T, y: y - .009, lit: 'lit' });
 
-  /* Ways out. Each piece laps under its neighbour, and there is ground under the slabs too: they lie so little above
+  /* Ways out. Each piece meets its neighbour, and there is ground under the slabs too: they lie so little above
      the yard that you could look in under their edge, from the height of a shoe. */
-  stone.rect(PASSAGE.x0, WEST, PASSAGE.z0 - U, PASSAGE.z1 + U, { tint: C.stone, lit: 'deep' });
+  stone.rect(PASSAGE.x0, WEST - U, PASSAGE.z0 - U, PASSAGE.z1 + U, { tint: C.stone, lit: 'deep' });
   stone.rect(EAST, MOPPED, STOA.z0 - U, STOA.z1, { tint: C.stone });
-  away.stone.rect(EAST, FAR_EAST, STOA.z1 - .03, SOUTH + U, { tint: C.stone });
+  away.stone.rect(EAST, FAR_EAST, STOA.z1, SOUTH + U, { tint: C.stone });
   slab.rect(PASSAGE.x0, WEST, PASSAGE.z0 - U, PASSAGE.z1 + U, { ...tile, lit: 'deep' });
   slab.rect(EAST, MOPPED + .03, STOA.z0 - U, STOA.z1, tile);
-  away.slab.rect(EAST, FAR_EAST, STOA.z1 - .03, SOUTH + U, tile);
+  away.slab.rect(EAST, FAR_EAST, STOA.z1, SOUTH + U, tile);
   away.slab.rect(ARCADE_END - .03, FAR_EAST, STOA.z0 - U, STOA.z1, tile);
   /* The street in the west and the open ground far in the east, both in the sun and mostly haze. */
-  away.stone.rect(-AWAY, PASSAGE.x0 + .5, -90, 90, { tint: far(C.asphalt, .15), size: 4, lit: 'lit' });
-  away.slab.rect(FAR_EAST - .5, AWAY, -90, 90, { tint: far(C.tile, .3), size: 3.2, lit: 'lit' });
+  away.stone.rect(-AWAY, PASSAGE.x0, -90, 90, { tint: far(C.asphalt, .15), size: 4, lit: 'lit' });
+  away.slab.rect(FAR_EAST, AWAY, -90, 90, { tint: far(C.tile, .3), size: 3.2, lit: 'lit' });
 
   /* The mopped floor: the same slabs, darker, and thin enough to see the arcade upside down underneath. */
   const r = dice(31), xs = [MOPPED], zs = [];
@@ -104,7 +104,7 @@ export function createGround(k, light) {
     return [edge || i > 12 ? x : x + (r() - .5) * .5 * (i === 1 ? 1.2 : .5), z, edge ? C.tile : mix(damp, C.tile, r() * .18), a];
   }));
   for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j < 6; j++)
-    for (const [a, b] of [[i, j], [i, j + 1], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i + 1, j]]) { const [x, z, tint, o] = P[a][b]; wet.corner(x, .006, z, x / T, -z / T, tint, 'map', o); }
+    for (const [a, b] of [[i, j], [i, j + 1], [i + 1, j + 1], [i, j], [i + 1, j + 1], [i + 1, j]]) { const [x, z, tint, o] = P[a][b]; wet.corner(x, .012, z, x / T, -z / T, tint, 'map', o); }
 
   /* The yard's own ground is painted before everything, the ground outside after the walls that hide most of it. */
   for (const [p, map, fog, order] of [[stone, k.stone, false, -2], [slab, k.slab, false, -2], [away.stone, k.stone, true, 1], [away.slab, k.slab, true, 1]]) {
@@ -118,7 +118,7 @@ export function createGround(k, light) {
   /* Glints on top. They slide as you move, the way light on water follows whoever looks at it. */
   const shine = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ map: k.glint, vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
   const gp = [], gu = [], gc = [], cols = [[MOPPED + .15, 0], [MOPPED + 1.1, .8], [27, .55], [ARCADE_END, 0]];
-  for (let i = 0; i + 1 < cols.length; i++) for (const [a, z] of [[i, STOA.z0], [i, STOA.z1], [i + 1, STOA.z1], [i, STOA.z0], [i + 1, STOA.z1], [i + 1, STOA.z0]]) { const [x, v] = cols[a]; gp.push(x, .01, z); gu.push(x / 4.2, z / 2.1); gc.push(v, v, v); }
+  for (let i = 0; i + 1 < cols.length; i++) for (const [a, z] of [[i, STOA.z0], [i, STOA.z1], [i + 1, STOA.z1], [i, STOA.z0], [i + 1, STOA.z1], [i + 1, STOA.z0]]) { const [x, v] = cols[a]; gp.push(x, .015, z); gu.push(x / 4.2, z / 2.1); gc.push(v, v, v); }
   for (const [name, list, n] of [['position', gp, 3], ['uv', gu, 2], ['color', gc, 3]]) shine.geometry.setAttribute(name, new THREE.Float32BufferAttribute(list, n));
   shine.matrixAutoUpdate = false;
   group.add(film, shine);

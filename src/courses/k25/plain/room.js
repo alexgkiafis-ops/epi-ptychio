@@ -205,7 +205,7 @@ export async function createRoom(game) {
     lay(W1, W1 + lip, N1, EDGE.south - .4, G + .005, 'stubble', { tint: rim, size: 2.4 }); lay(E0 - lip, E0, N1, EDGE.south - .4, G + .005, 'stubble', { tint: rim, size: 2.4 }); lay(W1, E0, N1, N1 + lip, G + .005, 'stubble', { tint: rim, size: 2.4 }); lay(W0 - .5, W0, N0, EDGE.south - .4, G + .005, 'stubble', { tint: rim, size: 2.4 });
     for (const z of [-46, -33, -18, -9, 17, 28, 41, 52]) put(T.reeds(1.5), z % 2 ? W1 - .9 : W0 + .9, WET - .1, z, z); for (const x of [-84, -52, -20, 12, 44]) put(T.reeds(1.5), x, WET - .1, N1 - .9, x); }
   await rest();
-  for (const y of YARDS) lay(y.x0, y.x1, y.z0, y.z1, G + .01, 'gravel', { size: 6.4, worn: 4.4 }); lay(21.6, 26.5, 1.6, 13.4, G + .01, 'gravel', { size: 6.4, worn: 4 }); lay(-.4, 21.6, .6, 2.4, G + .006, 'gravel', { size: 6.4 });
+  for (const y of YARDS) lay(y.x0, y.x1, y.z0, y.z1, G + .01, 'gravel', { size: 6.4, worn: 4.4 }); lay(21.6, 26.5, 1.6, 13.4, G + .01, 'gravel', { size: 6.4, worn: 4 }); lay(-.4, 21.6, .6, 2.3, G + .022, 'gravel', { size: 6.4 });
   /* The drawings: calm flags, and a rim of cut stone round them as a threshing floor has. */
   for (const { x0, x1, z0, z1 } of Object.values(FLOORS)) {
     const R = .5, rim = (a, c, d, e) => lay(a, c, d, e, G + .012, 'stone', { tint: '#e2cfb4', size: 1.6 });
@@ -222,13 +222,13 @@ export async function createRoom(game) {
   /* Roads: two ruts and grass at the edges. Setts before the station and through it. */
   band([[40, 57.6], [40, 19.2]], 3.6, G + .008, 'road', { size: 3.2 }); lay(33, 47.8, 14.6, 19.2, G + .011, 'pave', { size: 1.8 }); band([[40, 14.6], [40, 10.2]], 3, G + .014, 'pave', { size: 1.8 });
   band([[21.6, ROAD], [-72, ROAD]], 3, G + .008, 'road', { size: 3.2 }); band(PATH, 2.2, G + .009, 'road', { size: 3.2 }); band([[-77.6, -27], [-77.6, 1.4]], 2.2, G + .009, 'road', { size: 3.2 });
-  band([[-24, 9.4], [-24, 20.4]], 1.8, G + .009, 'road', { size: 3.2 }); band([[14.4, -22.6], ...MILLWAY.slice(1)], 1.8, G + .009, 'road', { size: 3.2 });
+  band([[-24, 9.4], [-24, 20.4]], 1.8, G + .021, 'road', { size: 3.2 }); band([[14.4, -22.6], ...MILLWAY.slice(1)], 1.8, G + .034, 'road', { size: 3.2 });
   await rest();
   /* The railway: sleepers in ballast, and two rails that shine all the way to the sun. Over the ditch there is nothing between them. */
   const irons = (x0, x1) => { for (const z of [-.72, .72]) for (let a = x0; a < x1; a += 28) { const c = Math.min(x1, a + 28); b.add(block(a, c, G + .02, G + .06, LINE + z - .05, LINE + z + .05, { size: 0, skip: 'yYxX' }), mat.plain, { tint: '#7a5a4c' }); lay(a, c, LINE + z - .065, LINE + z + .065, G + .061, 'plain', { tint: '#fff1b8', lit: false }); } };
   const bed = (x0, x1) => band([[x0, LINE], [x1, LINE]], 3.4, G + .02, 'track');
   bed(66, W1 + .5); bed(W0 - .5, -FAR); irons(-FAR, 66.3);
-  { const rails = SIDING.map(([x, z], i) => { const [ax, az] = SIDING[Math.max(0, i - 1)], [bx, bz] = SIDING[Math.min(SIDING.length - 1, i + 1)], l = Math.hypot(bx - ax, bz - az); return [i === SIDING.length - 1 ? x - .4 : x, i === SIDING.length - 1 ? z - .7 : z, -(bz - az) / l, (bx - ax) / l]; }); band(SIDING, 3.4, G + .015, 'track'); for (const s of [-.72, .72]) band(rails.map(([x, z, nx, nz]) => [x + nx * s, z + nz * s]), .13, G + .055, 'plain', { tint: '#fff1b8', lit: false }); }
+  { const rails = SIDING.map(([x, z], i) => { const [ax, az] = SIDING[Math.max(0, i - 1)], [bx, bz] = SIDING[Math.min(SIDING.length - 1, i + 1)], l = Math.hypot(bx - ax, bz - az); return [i === SIDING.length - 1 ? x - .4 : x, i === SIDING.length - 1 ? z - .7 : z, -(bz - az) / l, (bx - ax) / l]; }); band(SIDING, 3.4, G + .037, 'track'); for (const s of [-.72, .72]) band(rails.map(([x, z, nx, nz]) => [x + nx * s, z + nz * s]), .13, G + .055, 'plain', { tint: '#fff1b8', lit: false }); }
   put(T.trestle(W0 - .5, W1 + .5, G - WET + .3), 0, G + .02, LINE); for (const [x, s] of [[W1, 1], [W0, -1]]) for (const z of [LINE - 1.9, LINE + 1.9]) b.add(block(x - .35, x + .35, G - .7, G + .5, z - .28, z + .28, { size: 1.6, skip: 'y' }), mat.stone, { tint: '#e2cfb4', line: true });
   put(T.buffer(), 66.3, G, LINE); put(T.buffer(), SIDING.at(-1)[0] - .4, G, SIDING.at(-1)[1] - .7, Math.atan2(-8, 5));
   await rest();
@@ -283,7 +283,7 @@ export async function createRoom(game) {
   await rest();
   const { x0: SX0, x1: SX1, z0: SZ0, z1: SZ1, c0, c1 } = STATION, WAY = 3.2, UP = 6.7, RIDGE = 8.8;
   house({ x0: c0, x1: c1, z0: SZ0, z1: SZ1, h: UP, top: RIDGE, ridge: 'z', band: [3.42], over: .6, hull: false, solid: false,
-    f: { S: [['way', 40, 0, 3, WAY, { deep: SZ1 - SZ0 }], ['win', 38, 4.25, 1.1, 1.6], ['win', 42, 4.25, 1.1, 1.6], ['pic', 40, 6.9, 1.3, 1.3, { skin: at.clock, out: .06 }], ['pic', 42.75, 1.35, .5, .68, { skin: at.paper }]],
+    f: { S: [['way', 40, 0, 3, WAY, { deep: SZ1 - SZ0 }], ['win', 38, 4.25, 1.1, 1.6], ['win', 42, 4.25, 1.1, 1.6], ['pic', 40, 6.9, 1.3, 1.3, { skin: at.clock, out: .068 }], ['pic', 42.75, 1.35, .5, .68, { skin: at.paper }]],
       N: [['way', 40, 0, 3, WAY], ['win', 38, 4.25, 1.1, 1.6, { shut: true }], ['win', 42, 4.25, 1.1, 1.6]] } });
   for (const [a, c] of [[c0, STATION.p0], [STATION.p1, c1]]) b.add(block(a, c, G, G + WAY, SZ0, SZ1, { size: 0 }), mat.none, { line: true });
   b.add(block(c0, c1, G + WAY, G + UP, SZ0, SZ1, { size: 0 }), mat.none, { line: true });
@@ -293,13 +293,13 @@ export async function createRoom(game) {
   house({ x0: c1, x1: SX1, z0: SZ0, z1: SZ1, h: 3.6, top: 5, ridge: 'x', faces: 'SNE', solid: false, f: { S: [['door', 45.25, 0, 1.3, 2.5]], N: [['win', 45.4, 1, 1.1, 1.6]], E: [['gate', 12.4, 0, 2.2, 2.6]] } });
   wall(SX0, STATION.p0, SZ0, SZ1, G + 7); wall(STATION.p1, SX1, SZ0, SZ1, G + 7); solids.push(box(STATION.p0, STATION.p1, SZ0, SZ1, G + WAY, G + 7, veil), box(c0 - .7, c1 + .7, SZ0 - 2.5, SZ0, G + 3.6, G + 4.25, veil));
   B.lean(K, { side: 'N', x0: c0, x1: c1, z0: SZ0, z1: SZ1, y: G, u0: -.7, u1: c1 - c0 + .7, deep: 2.5, h: 4.1, drop: .45, kind: 'plank', tint: '#b98a62' });
-  for (const x of [c0 + .3, 38.2, 41.8, c1 - .3]) solids.push(box(x - .08, x + .08, SZ0 - 2.2, SZ0, G + 2.6, G + 3.7, veil)), put([{ s: T.strut([x, 2.35, SZ0], [x, 3.76, SZ0 - 2.12], .13), m: 'plain', tint: C.green, line: true }, { s: block(x - .09, x + .09, 2.05, 3.8, SZ0 - .1, SZ0, { size: 0, skip: 'z' }), m: 'plain', tint: C.green, line: false }], 0, G, 0);
+  for (const x of [c0 + .3, 38.2, 41.8, c1 - .3]) solids.push(box(x - .08, x + .08, SZ0 - 2.2, SZ0, G + 2.6, G + 3.7, veil)), put([{ s: T.strut([x, 2.35, SZ0], [x, 3.76, SZ0 - 2.12], .13), m: 'plain', tint: C.green, line: true }, { s: block(x - .09, x + .09, 2.05, 3.8, SZ0 - .1, SZ0, { size: 0, skip: 'Z' }), m: 'plain', tint: C.green, line: false }], 0, G, 0);
   B.chimney(K, 37.4, 11.4, G + 7.2, G + 9.5); B.chimney(K, 34.2, 11.2, G + 4, G + 5.7);
-  b.add(block(PLATFORM.x0, PLATFORM.x1, G - .2, PLATFORM.y, PLATFORM.z0, PLATFORM.z1, { size: 1.8 }), mat.pave, { line: true }); lay(PLATFORM.x0, PLATFORM.x1, PLATFORM.z0, PLATFORM.z0 + .5, PLATFORM.y + .004, 'stone', { size: 1.6, tint: '#fff4e2' });
+  b.add(block(PLATFORM.x0, PLATFORM.x1, G - .2, PLATFORM.y, PLATFORM.z0, PLATFORM.z1, { size: 1.8 }), mat.pave, { line: true }); lay(PLATFORM.x0, PLATFORM.x1, PLATFORM.z0, PLATFORM.z0 + .5, PLATFORM.y + .018, 'stone', { size: 1.6, tint: '#fff4e2' });
   solids.push(box(PLATFORM.x0, PLATFORM.x1, PLATFORM.z0, PLATFORM.z1, G - 1, PLATFORM.y, { surface: 'stone' }));
   put(T.bench(), 45.4, PLATFORM.y, 9.85, N); solids.push(box(44.2, 46.6, 9.5, 10.2, G, PLATFORM.y + .5, hide));
   /* The name of the place, on a board over the way, on both sides. */
-  for (const [face, z] of [[0, SZ1], [N, SZ0]]) { put(T.plaque(3, 3.44, 4.1), 40, G, z + (face ? -.07 : .07), face); game.writing({ at: { x: 40, y: G + 3.77, z: z + (face ? -.13 : .13) }, face, w: 2.9, h: .62, ground: C.slate, ink: '#fff2cf', fine: 80, same: 'station', draw(pen) { pen.text('ΚΑΜΠΟΣ', 1.45, .22, { size: .38 }); pen.text('ΣΙΔΗΡΟΔΡΟΜΟΣ ΝΑΙΟΧΙΟΥ', 1.45, .49, { size: .14 }); } }); }
+  for (const [face, z] of [[0, SZ1], [N, SZ0]]) { put(T.plaque(2.96, 3.44, 4.1), 40, G, z + (face ? -.07 : .07), face); game.writing({ at: { x: 40, y: G + 3.77, z: z + (face ? -.13 : .13) }, face, w: 2.9, h: .62, ground: C.slate, ink: '#fff2cf', fine: 80, same: 'station', draw(pen) { pen.text('ΚΑΜΠΟΣ', 1.45, .22, { size: .38 }); pen.text('ΣΙΔΗΡΟΔΡΟΜΟΣ ΝΑΙΟΧΙΟΥ', 1.45, .49, { size: .14 }); } }); }
   /* Before it: setts, a bench under the clock, two tubs of flowers at the way, a dog in the last sun, a trolley with the trunks of somebody who did not leave. Flowers on the sills. */
   set(T.bench(1.7), 37.4, G, 15, 0); solids.push(box(36.5, 38.3, 14.6, 15.3, G, G + .5, hide)); set(T.bench(), 34.75, G, 15, 0); solids.push(box(33.6, 35.9, 14.6, 15.3, G, G + .5, hide)); for (const x of [38.75, 42.1]) { set(T.tub(), x === 38.75 ? 36.1 : x, G, 15.05); post(x === 38.75 ? 36.1 : x, 15.05, G + .5, .32); }
   for (const x of [34.4, 35.1]) set(T.pot(), x, G + 1, SZ1 - .02); for (const x of [37.7, 38.25, 41.7, 42.35]) set(T.pot(), x, G + 4.25, SZ1 - .02); set(T.pot(), 45.1, G + 1, SZ0 + .02); set(T.pot(), 45.65, G + 1, SZ0 + .02);
@@ -446,7 +446,7 @@ export async function createRoom(game) {
       }
       q(a1, a0, b0, b1, .4, l); q(a0, A0, B0, b0, .1, l); q(A1, a1, b1, B1, .1, l);
     }, { flat: true }), mat.plank, { tint: '#b98a62', line: true });
-    b.add(block(HX0 - .3, xb, G + top - .12, G + top, HZ1 + .3, z1, { size: 1.6 }), mat.plank, { tint: '#b98a62', line: true }); for (const x of [HX0 - .2, xb, xa - .1]) b.add(block(x - .06, x + .06, G, G + (x === xa - .1 ? 1 : top + 1), z1 - .12, z1, { size: 0, skip: 'y' }), mat.plain, { tint: '#7a5238' });
+    b.add(block(HX0 - .3, xb, G + top - .12, G + top, HZ1 + .3, z1, { size: 1.6 }), mat.plank, { tint: '#b98a62', line: true }); for (const x of [HX0 - .2, xb, xa - .1]) b.add(block(x - .06, x + .06, G, G + (x === xa - .1 ? 1 : top + 1), z1 - .12, z1 + .012, { size: 0, skip: 'y' }), mat.plain, { tint: '#7a5238' });
     b.add(shape(tri => { for (const up of [.95, .5]) { const p = [[xa - .1, G + up, z1 - .06], [xb, G + top + up, z1 - .06], [xb, G + top + up + .08, z1 - .06], [xa - .1, G + up + .08, z1 - .06]]; tri([...p[0], 0, 0], [...p[1], 1, 0], [...p[2], 1, 1]); tri([...p[0], 0, 0], [...p[2], 1, 1], [...p[3], 0, 1]); tri([...p[1], 0, 0], [...p[0], 1, 0], [...p[3], 1, 1]); tri([...p[1], 0, 0], [...p[3], 1, 1], [...p[2], 0, 1]); } }, { flat: true }), mat.plain, { tint: '#7a5238' });
     for (const up of [.5, .95]) b.add(block(HX0 - .2, xb, G + top + up, G + top + up + .08, z1 - .1, z1 - .02, { size: 0, skip: 'xX' }), mat.plain, { tint: '#7a5238' });
     wall(HX0 - .3, xa, z0, z1, G + 3.2); casts.push({ box: [HX0 - .3, HX1 + .3, HZ0 - .3, z1], h: 5.6, top: 7, ridge: 'x' }); }
@@ -458,7 +458,7 @@ export async function createRoom(game) {
   for (const [id, name] of [['mountain', 'ΒΟΥΝΟ'], ['silo', 'ΣΙΛΟ']]) { const { x, z } = LAMPS[id], f = TURNED; put(T.guard(), x, G, z, f); post(x, z, 4.6, .3); for (const s of [1, -1]) game.writing({ at: { x: x + Math.sin(f) * .06 * s, y: G + 2.38, z: z + Math.cos(f) * .06 * s }, face: s > 0 ? f : f + N, w: 1.96, h: .52, ground: '#2f5fa8', ink: '#ffffff', fine: 100, text: name }); }
 
   /* ---------- The stop ---------- */
-  b.add(block(STOP.x0, STOP.x1, G - .2, STOP.y, STOP.z0, STOP.z1, { size: 1.8 }), mat.pave, { line: true }); lay(STOP.x0, STOP.x1, STOP.z0, STOP.z0 + .5, STOP.y + .004, 'stone', { size: 1.6, tint: '#fff4e2' }); solids.push(box(STOP.x0, STOP.x1, STOP.z0, STOP.z1, G - 1, STOP.y, { surface: 'stone' }));
+  b.add(block(STOP.x0, STOP.x1, G - .2, STOP.y, STOP.z0, STOP.z1, { size: 1.8 }), mat.pave, { line: true }); lay(STOP.x0, STOP.x1, STOP.z0, STOP.z0 + .5, STOP.y + .018, 'stone', { size: 1.6, tint: '#fff4e2' }); solids.push(box(STOP.x0, STOP.x1, STOP.z0, STOP.z1, G - 1, STOP.y, { surface: 'stone' }));
   /* A shelter of boards at its western end, open to the line, a bench in it, cans of milk that wait. */
   { const y = STOP.y, x0 = -87.7, x1 = -84.9, z0 = 8.3, z1 = 9.9, P_ = (bx, tint = '#dfe6d2', line = true) => b.add(block(...bx, { size: 1.6, skip: 'y' }), mat.plank, { tint, line });
     P_([x0, x1, y, y + 2.7, z1 - .12, z1]); P_([x0, x0 + .12, y, y + 2.7, z0 + .5, z1 - .12]); P_([x1 - .12, x1, y, y + 2.7, z0 + .5, z1 - .12]);

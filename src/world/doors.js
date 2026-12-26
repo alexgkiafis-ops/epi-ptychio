@@ -29,15 +29,15 @@ function gauge(k, group, K, w) {
   const WIDE = 4.4, y1 = BANDS[0][0] - .02, y0 = y1 - .38, RIM = .07, a = K.x - WIDE / 2, b = K.x + WIDE / 2, inner = WIDE - RIM * 2;
   const dark = { at: w.at, light: 'none' }, D = .08;
   k.add(lump(a, b, y0, y1, 0, D), k.plain, { at: w.at, tint: C.green, line: true });
-  k.add(rect(a + RIM, b - RIM, y0 + RIM, y1 - RIM, D + .002), k.plain, { ...dark, tint: '#14262a' });
-  for (let i = 1; i < 12; i++) { const u = a + RIM + inner * i / 12; k.add(rect(u - .012, u + .012, y0 + RIM, y1 - RIM, D + .008), k.plain, { ...dark, tint: C.greenDark }); }
+  k.add(rect(a + RIM, b - RIM, y0 + RIM, y1 - RIM, D + .007), k.plain, { ...dark, tint: '#14262a' });
+  for (let i = 1; i < 12; i++) { const u = a + RIM + inner * i / 12; k.add(rect(u - .012, u + .012, y0 + RIM, y1 - RIM, D + .021), k.plain, { ...dark, tint: C.greenDark }); }
   /* The light: two strips, the upper one paler, as a tube shines. Its length is its scale. */
   const g = new THREE.BufferGeometry(), h = y1 - y0 - RIM * 2, lo = new THREE.Color('#ffc13a'), mid = new THREE.Color('#ffe27a'), hi = new THREE.Color('#fff6c4');
   const P = [], Q = [], strip = (v0, v1, c0, c1) => { for (const [x, v, c] of [[0, v0, c0], [1, v0, c0], [1, v1, c1], [0, v0, c0], [1, v1, c1], [0, v1, c1]]) { P.push(x, v, 0); Q.push(c.r, c.g, c.b); } };
   strip(0, .45, lo, mid); strip(.45, 1, mid, hi);
   g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(Q, 3));
   const light = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, fog: false }));
-  light.position.set(a + RIM, y0 + RIM, NORTH + D + .005);
+  light.position.set(a + RIM, y0 + RIM, NORTH + D + .014);
   light.visible = false;
   group.add(light);
   let want = 0, shown = 0;

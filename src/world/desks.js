@@ -65,8 +65,8 @@ export function furniture() {
 export function addDesks(b) {
   const F = furniture(), rnd = dice(1998), j = k => (rnd() - .5) * k, [A, B] = DESKS, H = .76, SIDE = Math.PI / 2;
   /** turn: about the vertical. tip: over its long edge. lean: one end up. */
-  const put = (thing, x, y, z, turn = 0, tip = 0, lean = 0, line = true) => {
-    const m = pose(x, y, z, turn, 1, tip, lean);
+  const put = (thing, x, y, z, turn = 0, tip = 0, lean = 0, line = true, height = H) => {
+    const m = pose(x, y, z, turn, [1, height / H, 1], tip, lean);
     b.add(thing.wood, F.material, { at: m, line }); b.add(thing.legs, F.material, { at: m });
   };
   const over = (thing, x, y, z, turn, tall, line) => put(thing, x, y + tall, z, turn, j(.08), Math.PI + j(.08), line);
@@ -88,7 +88,7 @@ export function addDesks(b) {
   put(F.desk, front, 0, at(3), SIDE); put(F.bare, front + .1, H + .34, at(3) - .1, SIDE, j(.1), .55); put(F.bare, front + .06, H * 2 + .2, at(3) + .12, SIDE + .2, 0, -.12);
   put(F.chair, front + .06, H * 3 + .16, at(3) + .1, -SIDE + .4, .08, -.12); hat(front + .06, H * 3 + .6, at(3) + .1, .8);
   /* 4: on end again, with the next one hung over it like washing */
-  put(F.bare, front + .4, .6, at(4) - .3, .15, 0, SIDE); put(F.desk, front + .02, 0, at(4) + .42, SIDE + Math.PI + .1); put(F.bare, front + .12, 1.24, at(4) + .1, SIDE + .1, 0, -.2);
+  put(F.bare, front + .4, .6, at(4) - .3, .15, 0, SIDE); put(F.desk, front + .02, 0, at(4) + .42, SIDE + Math.PI + .1, 0, 0, true, H - .006); put(F.bare, front + .12, 1.24, at(4) + .1, SIDE + .1, 0, -.2);
   over(F.bare, front + .1, 1.24 + H + .06, at(4) + .1, SIDE - .25, H); put(F.chair, front - .02, H, at(4) + .46, -SIDE - .5, 0, .1);
   /* 5: by the wall, what did not fit anywhere: a spiral */
   put(F.desk, front, 0, at(5), SIDE + Math.PI); put(F.bare, front + .04, H, at(5) - .04, .25); put(F.bare, front + .06, H * 2, at(5), SIDE - .5); hat(front + .06, H * 3, at(5) - .1, .4);
@@ -97,8 +97,8 @@ export function addDesks(b) {
   put(F.chair, front - .28, .2, at(0) + .66, .4, 0, SIDE); put(F.chair, front - .3, .2, at(2) + .7, 2.6, 0, -SIDE); put(F.chair, front - .26, .22, at(3) + .64, -.5, SIDE + .2, 0);
   /* behind them, the rest, so that nobody thinks of squeezing through */
   for (let i = 0; i < 6; i++) {
-    put(F.bare, back + j(.1), 0, at(i) + .45 + j(.2), j(.5), 0, 0, false);
-    if (i % 2) over(F.bare, back + j(.16), H, at(i) + .3 + j(.3), SIDE + j(.6), H, false); else put(F.bare, back + j(.1), H + .3, at(i) + .3, SIDE + j(.3), j(.3), .5 + j(.3), false);
+    put(F.bare, back + j(.1), 0, at(i) + .45 + j(.2), j(.5), 0, 0, false, H - .012);
+    if (i % 2) over(F.bare, back + j(.16), H - .012, at(i) + .3 + j(.3), SIDE + j(.6), H, false); else put(F.bare, back + j(.1), H + .3, at(i) + .3, SIDE + j(.3), j(.3), .5 + j(.3), false);
     if (i % 3 === 1) put(F.bare, back, H * 2, at(i) + .2, j(1), 0, 0, false);
   }
 
