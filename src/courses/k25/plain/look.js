@@ -5,11 +5,13 @@
 
      C                 the colours            bake(normal, position)   the light of the low sun in the west, for batch()
      createLook() → { mat, at, on }
-       mat   pictures that repeat, one material each:  field stalk dust road stubble grass gravel pave flag water track tile brick stone plaster plank leaves
+       mat   pictures that repeat, one material each:  field (beyond: the same behind the ditch) stalk dust road stubble grass gravel pave flag water track tile brick stone plaster plank leaves
              sheet: every single picture (at.name → its rectangle)   plain: colour only   none: nothing is drawn, only its outline (a hull)
              train: the pictures of the train on a sheet of their own (on.name), 24 dots a metre. on.white: what has only a colour, so that a wagon is one thing to draw
-       wind(time)   moves the bands of light over the fields and the water of the canal, in steps
-     createWheat(rows) → { mesh, tick(time) }   ears that sway at the edge of every field. rows: [[x0, z0, x1, z1, tall, y]…]
+       wind(time)   moves the water of the canal, in steps
+     createWheat(rows, { mat, grows, light, y, lid, on }) → { mesh, tufts, tick(dt, time, crowd, camera) }   the wheat that moves: ears that sway at the edge of every field (rows:
+               [[x0, z0, x1, z1, tall, y]…]), and round whoever walks in it real ears that give way to him (engine/tufts.js). It opens mat.field and mat.stalk round him, and its gusts
+               are the bands of light on mat.field. crowd: who walks about, the one the lens follows first
      createShade(casts, { area, heightAt }) → { mesh, at(x, z) }   every shadow as one picture, laid on the ground and on the wheat
        casts   { box: [x0, x1, z0, z1], h, ridge?: 'x' | 'z', top? }   a house: h to the eaves, top to the ridge
                { round: [x, z, r], h }   a tower      { crown: [x, z, r], h, from }   a tree: its leaves begin at `from`
@@ -21,6 +23,7 @@
 import * as THREE from 'three';
 import { flat } from '../../../engine/batch.js';
 import { dice, fill, sheet, texture } from '../../../engine/paint.js';
+import { GUSTS, WIND, createTufts } from '../../../engine/tufts.js';
 import { shape } from '../../../engine/shapes.js';
 import { pack, paint, tones } from '../../../world/kit.js';
 
@@ -65,6 +68,24 @@ function stalks() {
 function ears() {
   const T = tones(C.wheat, .72, .9, 1, 1.14);
   return paint(64, 32, [...T, C.ear], (g, w, h) => { for (let x = 1; x < w; x += 3) { const top = Math.floor(rnd() * 9), lean = rnd() < .5 ? -1 : 1; g.fillStyle = T[1 + Math.floor(rnd() * 2)]; g.fillRect(x, top + 8, 1, h); g.fillStyle = rnd() < .4 ? C.ear : T[3]; g.fillRect(x, top, 2, 8); g.fillStyle = T[2]; g.fillRect(x + lean, top + 2, 1, 4); } }, { grain: 5, clear: true });
+}
+/** Ears as one sees them from near, each a thing of its own: kernels in two rows, one side in the light, awns, and a stalk. For the tufts round whoever walks in the wheat
+    (createWheat). The rows at the edges, which nobody sees from so near, wear ears(). 2 cm a dot, and no higher than the ears are: without a graphics card every dot of it costs,
+    also the clear ones. */
+function heads() {
+  const T = tones(C.wheat, .7, .86, 1, 1.12), S = tones(C.stalk, .82, 1);
+  return paint(64, 18, [...T, C.ear, ...S], (g, w, h) => {
+    for (let x = 2; x < w - 3; x += 5 + Math.floor(rnd() * 2)) {
+      const top = 3 + Math.floor(rnd() * 4), long = 9 + Math.floor(rnd() * 3), nod = rnd() < .5 ? -1 : 1, bright = rnd() < .35;
+      g.fillStyle = S[rnd() < .5 ? 0 : 1]; g.fillRect(x, top + long, 1, h);
+      for (let k = 0; k < long; k++) {
+        const at = x + (k < long / 2 ? nod : 0);   /* it nods at its top */
+        g.fillStyle = bright ? C.ear : T[3]; g.fillRect(at, top + k, 1, 1); g.fillStyle = T[k % 3 ? 2 : 1]; g.fillRect(at + 1, top + k, 1, 1);
+        if (k && k < long - 1 && k % 3 === 1) { g.fillStyle = T[2]; g.fillRect(at - 1, top + k, 1, 1); } if (k && k < long - 2 && k % 3 === 2) { g.fillStyle = T[0]; g.fillRect(at + 2, top + k, 1, 1); }
+      }
+      g.fillStyle = T[3]; g.fillRect(x + nod - 1, top - 2, 1, 2); g.fillRect(x + nod + 2, top - 3, 1, 3); g.fillRect(x + nod, top - 1, 1, 1);
+    }
+  }, { grain: 4, clear: true });
 }
 /** Trodden earth: pale, with small stones. Laid in a band it has two ruts of wheels along it and grass at both edges. */
 function dust(road = false) {
@@ -264,29 +285,47 @@ export { RIDERS };
 
 export function createLook(extra = {}, signs = {}) {
   const painted = (list, more) => pack({ ...Object.fromEntries(Object.entries(list).map(([k, f]) => [k, f()])), ...more }, 256), s = painted({ ...PICTURES, ...extra }, signs), train = painted(ONBOARD), rep = (c, name) => { const m = flat(texture(c)); m.name = `plain ${name}`; return m; };
-  const sheetMat = flat(s.map, { alphaTest: .5 }), plain = flat(), none = flat(null, { visible: false }), wind = { value: 0 };
+  const sheetMat = flat(s.map, { alphaTest: .5 }), plain = flat(), none = flat(null, { visible: false });
   const trainMat = flat(train.map, { alphaTest: .5 }); trainMat.name = 'plain train'; sheetMat.name = 'plain sheet'; plain.name = 'plain plain'; none.name = 'plain hull';
   const mat = {
-    sheet: sheetMat, train: trainMat, plain, none, field: rep(field(), 'field'), stalk: rep(stalks(), 'stalk'), tile: rep(PICTURES.roof(), 'tile'), track: rep(track(), 'track'), dust: rep(dust(), 'dust'), road: rep(dust(true), 'road'),
+    sheet: sheetMat, train: trainMat, plain, none, ...crop(field()), stalk: rep(stalks(), 'stalk'), tile: rep(PICTURES.roof(), 'tile'), track: rep(track(), 'track'), dust: rep(dust(), 'dust'), road: rep(dust(true), 'road'),
     stubble: rep(stubble(), 'stubble'), grass: rep(grass(), 'grass'), gravel: rep(gravel(C.gravel), 'gravel'), pave: rep(setts(C.pave, 16, 16), 'pave'), flag: rep(setts(C.pave, 32, 16, tones(C.pave, .93, .975, 1, 1.02), 2), 'flag'),
     water: rep(water(), 'water'), brick: rep(brick(), 'brick'), stone: rep(stone(), 'stone'), plaster: rep(plaster(), 'plaster'), plank: rep(plank(), 'plank'), leaves: rep(leaves(), 'leaves')
   };
   /* What lies on the ground is painted last, and the upper layers of it before the lower ones: a dot that is behind a house, a wagon or a flag is then not painted at all (built.js, renderOrder). */
-  ['pave', 'flag', 'track', 'road', 'dust', 'grass', 'field', 'stalk', 'gravel', 'stubble', 'water'].forEach((n, i) => { mat[n].userData.order = 1 + i / 20; });
-  /* Wind over the fields: bands of lighter ears that go east, a few steps a second. One step and one product for a pixel, nothing more. */
-  mat.field.onBeforeCompile = sh => {
-    sh.uniforms.uWind = wind;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vGust;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvGust = position.x * .031 + position.z * .011;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWind;\nvarying float vGust;').replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1. + .09 * step(fract(vGust - uWind), .16) - .05 * step(.55, fract(vGust - uWind)) * step(fract(vGust - uWind), .63);');
-  };
-  mat.field.customProgramCacheKey = () => 'plain field';
-  return { at: s.at, on: train.at, mat, wind(time) { wind.value = Math.floor(time * 6) / 6 * .11; mat.water.map.offset.x = Math.floor(time * 5) / 5 * .035; } };
+  ['pave', 'flag', 'track', 'road', 'dust', 'grass', 'field', 'stalk', 'gravel', 'stubble', 'water'].forEach((n, i) => { mat[n].userData.order = 1 + i / 20; }); mat.beyond.userData.order = mat.field.userData.order;
+  return { at: s.at, on: train.at, mat, wind(time) { mat.water.map.offset.x = Math.floor(time * 5) / 5 * .035; } };
+}
+
+/** The sheet that is the wheat from far: its picture times the light of its corners, and nothing else that three.js would ask (lean() in engine/batch.js: half the price where there is
+    no graphics card). Wind goes over it in gusts, a few steps a second: a light crest where the ears bow, a darker wake behind it, in patches that come from the west. Where the tufts
+    stand (createWheat) it is open, and goes in the squares of its own picture at the rim: how early each of them goes is written beside its colour. Seen from below too, by a lens that
+    stands in the wheat. Its uniforms are the tufts' own.
+    → { field, beyond }: beyond is the same for the fields behind the ditch, where nobody ever walks: it never opens, and under it there is no ground. */
+function crop(picture) {
+  const w = picture.width, h = picture.height, from = picture.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, d = new Uint8Array(w * h * 4), BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  /* a canvas begins at the top, a list of numbers at the bottom */
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = (j * w + i) * 4, b = ((h - 1 - j) * w + i) * 4; d[b] = from[a]; d[b + 1] = from[a + 1]; d[b + 2] = from[a + 2]; d[b + 3] = 128 + Math.round(127 * (BAYER[(j & 3) * 4 + (i & 3)] + .5) / 16); }
+  const map = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.UnsignedByteType); map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestMipmapLinearFilter; map.generateMipmaps = true; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.needsUpdate = true;
+  const sheet = (name, opens) => new THREE.ShaderMaterial({
+    name, side: opens ? THREE.DoubleSide : THREE.FrontSide, uniforms: { map: { value: map }, uHole: { value: new THREE.Vector3(0, 0, 1e3) }, uGust: { value: new THREE.Vector2() } },
+    vertexShader: `uniform vec3 uHole; uniform vec2 uGust; attribute vec3 color; varying vec2 vUv, vHole, vGust; varying vec3 vTint;
+      void main() { vUv = uv; vTint = color; ${opens ? 'vHole = (position.xz - uHole.xy) * uHole.z;' : ''} vGust = vec2(dot(position.xz, vec2(${WIND.a[0]}, ${WIND.a[1]})), dot(position.xz, vec2(${WIND.b[0]}, ${WIND.b[1]}))) - uGust; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `uniform sampler2D map; varying vec2 vUv, vHole, vGust; varying vec3 vTint;
+      void main() { vec4 c = texture2D(map, vUv); ${opens ? 'if (dot(vHole, vHole) < c.a * .96 + .04) discard;' : ''} vec2 g = fract(vGust); gl_FragColor = vec4(c.rgb * vTint * (1. + (.09 * step(g.x, .16) - .05 * step(.86, g.x)) * step(g.y, .6)), 1.); }`
+  });
+  return { field: sheet('plain field', true), beyond: sheet('plain beyond', false) };
 }
 
 /* ---------- Wheat that moves ---------- */
-/** Along every edge of a field stand ears, in rows one behind the other. Wind goes over them in bands, a few times a second, in steps. */
-export function createWheat(rows) {
-  const map = texture(ears()), clock = { value: 0 }, q = dice(3);
+/** Along every edge of a field stand ears, in rows one behind the other, and the gusts that go over the sheet bow them as they pass, a few times a second, in steps. Round whoever
+    walks in the wheat stand real ears (engine/tufts.js), with a finer picture of their own: there these rows, the sheet and its sides go away, and the tufts are what answers him. */
+export function createWheat(rows, { mat, grows, light, y = 1, lid = .8, on }) {
+  const map = texture(ears()), q = dice(3);
+  /* Dot for dot: near the lens every ear stays one, however flat a card lies. Where they sink into the sheet they take on its colour: that of the wheat, in the light on what lies
+     flat. And the ground between the stalks is that colour in the dark, or nearly that colour for whoever looks down on it from above. */
+  const gold = bake([0, 1, 0], [0, y + lid, 0]).map((v, i) => v * parseInt(C.wheat.slice(1 + i * 2, 3 + i * 2), 16) / 255);
+  const tufts = createTufts({ map: { picture: texture(heads(), { mips: false }), across: 1.3, up: .35 }, grows, light, y, lid, far: gold, floor: { dark: gold.map((v, i) => v * [.54, .46, .5][i]), light: gold.map(v => v * .94) }, tall: 1.06, head: .35, stem: C.stalk, chaff: [C.sun, C.ear, C.wheat], on });
   const s = shape(tri => {
     for (const [x0, z0, x1, z1, tall = 1, y = 1] of rows) {
       const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / 7)), u = q() * 5;
@@ -295,17 +334,21 @@ export function createWheat(rows) {
   }, { flat: true });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(s.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(s.uv, 2));
-  const material = new THREE.MeshBasicMaterial({ map, alphaTest: .5, side: THREE.DoubleSide, fog: false });
-  material.onBeforeCompile = sh => {
-    sh.uniforms.uWind = clock;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWind;').replace('#include <begin_vertex>', `#include <begin_vertex>
-      float gust = sin(uWind * .9 - (position.x + position.z * .6) * .07), sway = sin(uWind * 2.3 + position.x * .9 + position.z * 1.3) * .06 + max(0., gust) * .22;
-      transformed.x += sway * uv.y; transformed.z += sway * .4 * uv.y; transformed.y -= max(0., gust) * .06 * uv.y;`);
-  };
-  material.customProgramCacheKey = () => 'plain wheat';
+  const clock = { value: 0 }, material = new THREE.ShaderMaterial({
+    name: 'plain wheat', side: THREE.DoubleSide, uniforms: { map: { value: map }, gust: tufts.gust, uWind: clock },
+    vertexShader: `uniform vec2 gust; uniform float uWind; varying vec2 vUv;
+      void main() {
+        vec2 at = position.xz, g = ${GUSTS()}; vUv = uv;
+        float blows = max(1. - smoothstep(.1, .2, g.x), smoothstep(.7, 1., g.x)) * smoothstep(0., .08, g.y) * (1. - smoothstep(.52, .6, g.y)), sway = sin(uWind * 2.3 + position.x * .9 + position.z * 1.3) * .06;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(${WIND.to[0]} * .24 * blows + sway, -.06 * blows, ${WIND.to[1]} * .24 * blows + sway * .4) * uv.y, 1.);
+      }`,
+    fragmentShader: 'uniform sampler2D map; varying vec2 vUv;\nvoid main() { vec4 c = texture2D(map, vUv); if (c.a < .5) discard; gl_FragColor = vec4(c.rgb, 1.); }'
+  });
+  tufts.opens(material, { inner: .6, squares: false }); tufts.opens(mat.stalk, { inner: .6, squares: false });   /* at one line, which costs every dot of them least: the tufts that stand there instead come one by one, and hide it */
+  mat.field.uniforms.uHole = tufts.hole; mat.field.uniforms.uGust = mat.beyond.uniforms.uGust = tufts.gust;
   const mesh = new THREE.Mesh(g, material);
   mesh.name = 'plain wheat'; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;
-  return { mesh, tick(time) { clock.value = Math.floor(time * 8) / 8; } };
+  return { mesh, tufts, tick(dt, time, crowd, camera) { clock.value = Math.floor(time * 8) / 8; tufts.update(dt, time, crowd, camera); } };
 }
 
 /* ---------- What shines and what rises ---------- */

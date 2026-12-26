@@ -8,10 +8,12 @@
                   tile   one sign is written            whistle   the little engines behind the four lines, and couple   a wagon more behind one of them
      THE SILO     sack-slide  it comes down the chute   sack-drop   and lies there          sack-load   into the wagon             pebble   into the box of wood       mills   4 s: sails and wood
      THE GROUND   chalk   a drawing is copied, 4.6 s: strokes, long and short
+     THE WHEAT    step-straw   a foot in it (world.surface)      brush   half a metre through it: one after the other is a rustle as fast as he goes, and none when he stands
+                  swish   somebody comes down in it             lark    a bird starts up before him
      As on the coast: telegraph (somebody taps) glint telescope question print
    Music: calm from the start, and a layer for every thing that works again: signal board switch mills. train: from the moment it leaves, its wheels are the beat.
    By itself: wind in the ears, and what sings in the trees in the evening. */
-import { RATE, TAU, crackle, creak, filter, finish, hit, hz, latch, loop, mix, noise, note, ring, shape, sine, sweep, takes, tape, thump, whoosh } from '../../../audio/kit.js';
+import { RATE, TAU, crackle, creak, filter, finish, hit, hz, latch, loop, mix, noise, note, ring, shape, sine, step, sweep, takes, tape, thump, whoosh, wing } from '../../../audio/kit.js';
 import { piece } from '../../../audio/score.js';
 import { LOOPS as EVENING, EFFECTS as COAST, FLOOR, LOUD as COAST_LOUD } from '../coast/sounds.js';
 
@@ -65,12 +67,23 @@ export const EFFECTS = {
   pebble: () => takes(4, k => { const x = tape(.36); for (const [t, g] of [[0, 1], [.09 + .008 * k, .5], [.15, .22]]) { mix(x, ring(.08, [[1900 + 110 * k, .6, .03], [3400 + 90 * k, .3, .015]], .0004), g, t); mix(x, thump(300 + 14 * k, .06, k), g * .7, t); } return finish(x, .5, .0004, .04); }),
   mills: () => { const x = tape(4); mix(x, creak(1.2, 14, 40, 5), .7); mix(x, creak(.9, 18, 46, 8), .5, 1.4); for (let i = 0; i < 6; i++) mix(x, whoosh(.6, 260, 900, i + 3), .5, .7 + i * .52); mix(x, note('santouri', 'D5', 1.6), .3, 2.2); mix(x, note('santouri', 'A5', 1.4), .3, 2.5); return finish(x, .6, .004, .5); },
 
+  /* ---------- The wheat ---------- */
+  /* A foot on straw: the heel of a step on soil, duller, and the dry stalks that give under it. */
+  'step-straw': () => step(92, 1500, { len: .2, extra: (x, k, r) => { mix(x, crackle(.17, 150, 3100, k), .55, .004); mix(x, shape(filter(noise(.12, k * 41), 'band', 2300 + 300 * r(), .8), t => Math.min(1, t / .02) * Math.exp(-t * 30)), .35, .01); } }),
+  /* Ears along somebody who goes through them. Soft at both ends, so that one after the other is one rustle, and five of them, so that it is never a machine. */
+  brush: () => takes(5, k => { const n = .34, x = shape(filter(filter(noise(n, k * 19), 'band', 2600 + 240 * (k % 3), .6), 'high', 900), t => Math.sin(Math.PI * Math.min(1, t / n)) ** 1.5); mix(x, crackle(n - .04, 70, 4200, k), .35, .02); return finish(x, .32, .02, .08); }),
+  /* Somebody comes down in it: the ears go aside all at once, and stand up again. */
+  swish: () => takes(2, k => { const x = tape(.62); mix(x, whoosh(.46, 900, 3800 + 300 * k, k * 7), 1, .02); mix(x, crackle(.5, 120, 3200, k), .5); mix(x, shape(filter(noise(.45, k * 3), 'band', 1700, .7), t => Math.min(1, t / .006) * Math.exp(-t * 7)), .7); return finish(x, .5, .002, .2); }),
+  /* A lark that sat in there: small quick wings, and it calls as it goes. */
+  lark: () => { const x = tape(1.2); for (let i = 0; i < 9; i++) mix(x, wing(i + 2, .5), .7 - .05 * i, i * .085); for (const [t, f] of [[.25, 3300], [.42, 3900], [.6, 3500], [.74, 4300]]) mix(x, shape(sine(.11, u => f * (1 + .1 * Math.sin(TAU * 31 * u))), hit(.008, .1)), .28, t); return finish(x, .5, .003, .3); },
+
   /* ---------- The ground ---------- */
   chalk: () => { const x = tape(4.7); let t = 0; for (const [i, n] of [.9, .5, .24, .24, .7, .5, .24, .24, .6].entries()) { mix(x, shape(filter(filter(noise(n, 31 + i), 'band', 3100 + 260 * (i % 3), 1.1), 'high', 900), u => Math.min(1, u / .015) * Math.min(1, (n - u) / .03) * (.7 + .3 * Math.sin(TAU * 31 * u))), .8, t); mix(x, thump(260, .04, i), .4, t); t += n + .03; } return finish(x, .4, .001, .05); }
 };
 export const LOUD = {
   ...FLOOR.LOUD, ...Object.fromEntries(Object.keys(shared).map(n => [n, COAST_LOUD[n]])), 'wagon-a': 1, 'wagon-b': .8, chuff: .5, steam: .6, clank: .5, brake: .45, brakes: 1, jolt: .9, rest: .6, doors: .6, engine: 1.1, train: 1.2,
-  'whistle-lena': .8, signal: .9, junction: 1, crane: .4, stone: .6, bell: .7, tape: .5, tile: .5, whistle: .8, couple: .6, 'sack-slide': .5, 'sack-drop': .7, 'sack-load': .7, pebble: .7, mills: .9, chalk: .6
+  'whistle-lena': .8, signal: .9, junction: 1, crane: .4, stone: .6, bell: .7, tape: .5, tile: .5, whistle: .8, couple: .6, 'sack-slide': .5, 'sack-drop': .7, 'sack-load': .7, pebble: .7, mills: .9, chalk: .6,
+  'step-straw': .42, brush: .3, swish: .6, lark: .5
 };
 
 export const LOOPS = {

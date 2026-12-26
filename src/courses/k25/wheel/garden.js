@@ -5,13 +5,14 @@ import { box, circle } from '../../../engine/physics.js';
 import { block, loft, pose } from '../../../engine/shapes.js';
 import { createBuilder } from '../plain/built.js';
 import { createProps } from '../plain/props.js';
+import { walkers } from '../../../game/walkers.js';
 import { bake, createShade, createWheat } from '../plain/look.js';
 import { HUT, LEVEL, POPLARS, TREES, WAY, sections } from '../land/far/mill.js';
 import { ground } from './ground.js';
 import { BENCH, BELL } from './people.js';
 
 const dark = '#5c3533', yellow = '#f9b843', green = '#718637', white = '#fff4bd';
-export function garden({ b, scene, ride, look: { mat, at }, quad }) {
+export function garden({ b, scene, ride, look: { mat, at }, quad, game }) {
   const rows = [], casts = [], T = createProps(at), { solids } = ride.world;
   const put = (parts, x, z, y = ground(x, z), yaw = 0, scale = 1, reach = 0) => {
     const where = pose(x, y, z, yaw, scale);
@@ -82,8 +83,15 @@ export function garden({ b, scene, ride, look: { mat, at }, quad }) {
       put(j % 3 ? T.tuft() : T.poppies(), x * t + u * (1 - t), z * t + v * (1 - t), 1, j, .78, 20);
     }
   }
-  const wheat = createWheat(rows);
-  scene.add(b.take(wheat.mesh, { reach: 57, slack: .3 }));
+  /* It gives way to whoever leaves the path, as in the plain. Where it stands: on both sides, from the ditch to where it is cut */
+  const rims = [-1, 1].map(s => [0, 1, 2].map(j => { const [x, , z] = path[j].at(s * 1.85); return [j === 0 ? -87.6 : j === 2 ? -49 : x, z]; }));
+  const stands = (x, z) => {
+    if (x < -87.6 || x > -49 || z < -47 || z > 51) return 0;
+    for (const [i, r] of rims.entries()) { const j = x < r[1][0] ? 0 : 1, rim = r[j][1] + (r[j + 1][1] - r[j][1]) * (x - r[j][0]) / (r[j + 1][0] - r[j][0]), deep = i ? z - rim : rim - z; if (deep > -.3) return deep > 0 ? 1 : .8; }
+    return 0;
+  };
+  const wheat = createWheat(rows, { mat, grows: stands, light: (x, z) => shade.at(x, z) < 1 ? 0 : 1, y: 1, lid: .8, on: { land: e => game.sound?.('swish', e), flush: e => game.sound?.('lark', e), brush: e => walk.brushed(e) } }), walk = walkers(game);
+  scene.add(b.take(wheat.mesh, { reach: 57, slack: .3 }), wheat.tufts.group);
   /* A cistern full to its lip. Its overflow runs between two blue and white posts. */
   const { x, z } = BELL, y = LEVEL;
   quad([88, y + .11, -9.98], [88, y + .11, -5], [92, y + .11, -5], [92, y + .11, -9.98], 'water', '#b9ffff');
@@ -115,8 +123,8 @@ export function garden({ b, scene, ride, look: { mat, at }, quad }) {
     m.customProgramCacheKey = () => 'wheel shade';
   }
   let struck = -10, time = 0;
-  return { lightAt: shade.at, ring() { struck = time; }, swing(t) {
-    wheat.tick(t); time = t; const k = t - struck;
+  return { lightAt: shade.at, stands, ring() { struck = time; }, swing(dt, t, who) {
+    wheat.tick(dt, t, walk.crowd(who ?? game.hero ?? { x: 1e3, y: 0, z: 1e3 }), game.view?.camera); time = t; const k = t - struck;
     bell.rotation.z = Math.sin(k * 8) * Math.exp(-1.6 * k) * .89;
   } };
 }

@@ -61,7 +61,7 @@ test('the wagons take up their slack one after the other, never further than the
 
 /* ---------- What stands there ---------- */
 const still = [], wheat = []; room.scene.updateMatrixWorld(true);
-room.scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.visible && !/^far|^country/.test(o.name) && !o.material.isShaderMaterial && o.parent?.name === 'still') (/field|stalk/.test(o.material.name) ? wheat : still).push(o); });
+room.scene.traverse(o => { if (o.isMesh && !o.isSkinnedMesh && !o.isInstancedMesh && o.visible && !/^far|^country/.test(o.name) && (!o.material.isShaderMaterial || /field/.test(o.material.name)) && o.parent?.name === 'still') (/field|stalk/.test(o.material.name) ? wheat : still).push(o); });   /* the sheet of the wheat has a shader of its own (look.js) */
 /** Rectangles of standing wheat, from its top: half of one, cut from corner to corner, says how large it is. */
 const sheets = (() => { const { geometry: g } = wheat.find(o => /field/.test(o.material.name)), p = g.attributes.position, list = []; for (let i = 0; i < g.index.count; i += 3) { const v = [0, 1, 2].map(k => g.index.array[i + k]), x = v.map(k => p.getX(k)), z = v.map(k => p.getZ(k)); list.push([Math.min(...x), Math.max(...x), Math.min(...z), Math.max(...z)]); } return list; })();
 const fromWheat = ({ x0, x1, z0, z1 }) => Math.min(...sheets.map(([a, b, c, d]) => Math.hypot(Math.max(0, a - x1, x0 - b), Math.max(0, c - z1, z0 - d)))), spot = ({ x, z }) => ({ x0: x, x1: x, z0: z, z1: z });

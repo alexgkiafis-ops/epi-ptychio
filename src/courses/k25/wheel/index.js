@@ -15,10 +15,10 @@ export async function createPlace(game) {
     spawn: () => ({ x, z, y: 1.15, yaw: Math.PI + WHEEL.yaw, pitch: .12 }),
     start() { ride.reset(); frame = null; game.goal(null); }, stop() { game.frame(null); },
     dress() { ride.reset(); },
-    alive(dt, t) { ride.turn(); room.update(t); fish.update(t); },
+    alive(dt, t, who) { ride.turn(); room.update(dt, t, who); fish.update(t); },
     update(dt, t) {
       const m = game.motor, b = m.body;
-      ride.after(m); room.update(t); fish.update(t);
+      ride.after(m); room.update(dt, t, b); fish.update(t);
       const now = Math.floor(ride.angle / (Math.PI * 2) * WHEEL.count);
       if (beat !== now && Math.hypot(b.x, b.z) < 38) game.sound('axle', { x: 0, z: 0 });
       beat = now;

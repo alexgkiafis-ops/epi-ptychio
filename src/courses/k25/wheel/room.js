@@ -44,7 +44,8 @@ export async function createRoom(game) {
   aqueduct(ctx); await rest();
   const mill = wheel(ctx); mill.spin();
   await rest();
-  const { swing, ring, lightAt } = garden(ctx); await rest();
+  const { swing, ring, lightAt, stands } = garden(ctx);
+  { const { world } = ride, under = world.surface; world.surface = (s, x, z) => s?.surface ?? (stands(x, z) === 1 ? 'straw' : under(s, x, z)); } await rest();
   const water = spray(ctx), valley = b.build(); scene.add(valley);
   /* The lens can be inside an apple tree while the player stands in the next row. */
   for (const mesh of valley.children) if ([mat.leaves, mat.plain, mat.sheet].includes(mesh.material) || mesh.name === 'plain outlines') fades(mesh, 2.7, 3.9);
@@ -53,5 +54,5 @@ export async function createRoom(game) {
     before.call(this, r, s, camera, ...more);
     eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera)); water.look(eye, camera); mill.look(eye);
   };
-  return { scene, lightAt, twice: [bridge], world: ride.world, ride, ring, splash: water.splash, update(time) { swing(time); water.update(time); mill.spin(); far.tick(time); look.wind(time); } };
+  return { scene, lightAt, stands, twice: [bridge], world: ride.world, ride, ring, splash: water.splash, update(dt, time, who) { swing(dt, time, who); water.update(time); mill.spin(); far.tick(time); look.wind(time); } };
 }

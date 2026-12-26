@@ -202,7 +202,7 @@ test('one wheel on both sides of the ditch, with its pins on the same clock and 
   assert.deepEqual(CHANNEL.at(-1), [88, -9]);
   assert.equal(SPANS, 7);
   const room = await createRoom({ view: { camera: new THREE.PerspectiveCamera() } });
-  room.update(1);
+  room.update(0, 1);
   assert.equal(room.scene.getObjectByName('far near wheel'), undefined);
   const trays = room.scene.getObjectByName('fifteen buckets');
   assert.equal(trays.count, 15);
@@ -219,7 +219,7 @@ test('one wheel on both sides of the ditch, with its pins on the same clock and 
 test('looking around from the rim, arches, slide and orchards stays within the room and country allowance', async () => {
   const camera = new THREE.PerspectiveCamera(55, 16 / 9, .1, 1200), frustum = new THREE.Frustum(), matrix = new THREE.Matrix4();
   const r = await createRoom({ shared: { lit: { tolls: true } }, view: { camera } }), { scene } = r;
-  r.update(1); scene.updateMatrixWorld(true);
+  r.update(0, 1); scene.updateMatrixWorld(true);
   for (const spot of [[-90, 4, 20], [-87, 4, 21], [-13, 5, 0], [0, 26, 0], [10, 23, 4], [32, 23, 1], [60, 13, 9], [75, 19, 12],
     [88, 23, -14], [97, 24, -6], [99, 26, -18], [108, 27, -37], [114, 29.56, -27], [114, 29, -12], [112, 33, 30]]) {
     const beside = spot[0] < -88;
@@ -239,4 +239,11 @@ test('looking around from the rim, arches, slide and orchards stays within the r
       assert.ok(calls <= (beside ? 40 : 120) && triangles <= (beside ? 6000 : 16500), [spot, a, pitch, calls, triangles].join(' '));
     }
   }
+});
+
+test('the last wheat before the stream gives way too: it stands on both sides of the path, and not on it', async () => {
+  const { WAY, sections } = await import('../src/courses/k25/land/far/mill.js'), room = await createRoom({ shared: { lit: {} }, view: { camera: new THREE.PerspectiveCamera() } }), path = sections(WAY), on = (j, w) => { const [x, , z] = path[j].at(w); return room.stands(x, z); };
+  assert.equal(on(1, 0), 0, 'the path'); assert.equal(on(1, 1.9), 1); assert.equal(on(1, -1.9), 1); assert.equal(on(1, 1.7), .8, 'the rows at its edge'); assert.equal(room.stands(-70, -46), 1); assert.equal(room.stands(-70, -48), 0); assert.equal(room.stands(-40, 30), 0, 'it is cut before the stream');
+  assert.equal(room.world.surface(null, -70, -40), 'straw'); assert.ok(room.world.surface(null, ...[0, 2].map(k => path[1].at(0)[k])) !== 'straw');
+  let said = []; const g = { sound: (n, o) => said.push(n), online: { all: new Map([['a', { id: 'a', on: true, s: { x: -70, y: 1, z: 40, doing: null } }]]) }, hero: {} }, { walkers } = await import('../src/game/walkers.js'), w = walkers(g), list = w.crowd({ x: 1, y: 2, z: 3 }); assert.deepEqual(list.map(o => [o.x, o.z]), [[1, 3], [-70, 40]]); w.brushed({ first: true, speed: 5 }); assert.deepEqual(said, ['brush']);
 });

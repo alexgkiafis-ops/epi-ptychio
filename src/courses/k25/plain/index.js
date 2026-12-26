@@ -54,6 +54,7 @@ import { slices } from '../../../game/next.js';
 import { atCrossing } from '../town/crossing.js';
 import { detail, trial } from '../../../engine/pace.js';
 import { fades } from '../../../engine/batch.js';
+import { walkers } from '../../../game/walkers.js';
 import { createWalks } from '../../../game/walks.js';
 import { OPEN } from '../../../game/places.js';
 import { role } from '../../../people/cast.js';
@@ -115,6 +116,8 @@ export async function createPlace(game) {
   await rest();
   const riders = room.train.riders ?? {}, WHO = { granny: game.actor({ ...role('granny'), ...P.granny.bridge, give: .2 }), lena: mem.atSwitch && mem.sheets?.lena ? null : person_('lena', P.lena.platform), marina: mem.sheets?.marina ? null : person_('marina', P.marina), tasos: mem.loaded ? null : person_('tasos', P.tasos.ramp),
     cook: person_('cook', cook), driver: room.train.driver ?? null, carter: P.carter ? person_('carter', P.carter) : null, ...farm.who, ...fishers.who, man: riders.man ?? null, lady: riders.lady ?? null }, granny = WHO.granny;
+  /* Who walks about, for the wheat that gives way (room.crowd, engine/tufts.js), and what one hears of it: a rustle as fast as he goes, and a swish where somebody comes down (room.heard). */
+  const walk = walkers(game), crowd = who => { room.crowd = walk.crowd(who, WHO); }; room.brushed = walk.brushed;
   /** Whoever looks out of the train, wherever it stands: seen from the road. */
   const looksOut = p => lower({ from: { get x() { return p().x - 1.4; }, y: 3.1, z: 9.3 }, at: { get x() { return p().x + .3; }, y: 3, z: 4.7 }, across: 4.6 }, .6), views = { driver: looksOut(() => P.driver), window: looksOut(() => P.window) };
   const walks = createWalks(game, { world, talks: () => WHO[speaker] ?? null, wanted: () => WHO[want] ?? null });
@@ -493,7 +496,7 @@ export async function createPlace(game) {
     begun: () => S[id].begun?.() ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγουν μόνο τα βέλη που έβαλες' } : null,
     restart() { S[id].restart?.(); keep(); },
     preview,
-    alive(dt, time, who) { room.update(dt, time, who); farm.update(dt, who); far(who); },   /* the wheat, the mills, the train and who works in the fields, while he takes his book out, or looks over from the village */
+    alive(dt, time, who) { crowd(who); room.update(dt, time, who); farm.update(dt, who); far(who); },   /* the wheat, the mills, the train and who works in the fields, while he takes his book out, or looks over from the village */
     /** As the story has left it, at once, without a sound and without a word: for whoever sees the plain from the village and has not been in it today (game/next.js, «beside»). Γιαγιά is with him, over there. */
     dress() {
       const heard = room.heard; room.heard = null;   /* the ribbon of the telegraph is laid out without its noise */
@@ -504,7 +507,7 @@ export async function createPlace(game) {
     },
     update(dt, time, who) {
       if (game.ui?.saying) spoken = game.time;
-      room.update(dt, time, who); carried(dt); farm.update(dt, h);
+      crowd(who); room.update(dt, time, who); carried(dt); farm.update(dt, h);
       for (const t of laid) t.update(dt, time, who);
       if (mem.lamp && !mem.atStop && room.train.at === 'stop' && !room.train.moving) did('atStop');
       unloads(dt); if (mem.atSwitch && mem.sheets?.lena) leaves('lena', INTO);   /* she stays as long as there is something to see to */
