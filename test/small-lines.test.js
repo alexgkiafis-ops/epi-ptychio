@@ -86,7 +86,7 @@ test('what is asked on the line of a* names the start, and its arrow stands ther
   await plays(g, r, 'home'); assert.equal(await goal(), G.straight.text); assert.ok(over({ end: true }), 'empty: to the end'); await plays(g, r, 'on'); assert.deepEqual(g.mem.signs, ['a*']);
   await comes(); await begins(r); await plays(g, r, 'on'); await quiet(); await g.read(); assert.equal(await goal(), G.round.text); assert.ok(over({ disc: '' })); await plays(g, r, 'on'); await g.read(); await plays(g, r, 'back'); assert.equal(await goal(), G.round.text); await plays(g, r, '0', 'on'); assert.deepEqual(g.mem.signs, ['a*']);
   /* whoever knows the signs is asked for nothing, and the line works for him too */
-  await comes({ known: true }); await begins(r); await plays(g, r, '0', 'on'); await quiet(); assert.deepEqual(said(), W.signs['a*']('a')); assert.equal(await goal(), G.write.text); await g.read(); assert.ok(r.holds && g.place.world.arrows(), 'the picture and the arrows stay with the line'); await plays(g, r, 'back'); assert.equal(g.offered(), 'line-2-round-0');
+  await comes({ known: true }); await begins(r); await plays(g, r, '0', 'on'); await quiet(); assert.deepEqual(said(), W.signs['a*']('a')); assert.equal(await goal(), G.write.text); await g.read(); assert.ok(r.holds, 'the picture stays with the line'); await plays(g, r, 'back'); assert.equal(g.offered(), 'line-2-round-0');
 });
 
 /* ---------- Who stands where, and the telegraph ---------- */

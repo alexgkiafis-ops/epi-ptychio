@@ -19,7 +19,7 @@
      The one idea: the train behind the line is always the word of the way from the > to where he stands, and the line always answers. Walked forward a plate gives its wagon, walked back it takes it
      again, and past a disc go all that were won there. Whoever comes in at a disc or at the end has a train at once if no letter is missing before him. Otherwise there is none: the > blinks hard, plates,
      disc and buffer rattle, and the rails lead only back. At the end the train is read, every time, also when nobody stands there. From there he may go back and do more, and it is another train.
-     Walking    guide(world, lines, still)   let the rails steer his feet (along.js) and take the arrow keys while he is on them, or while still(): the picture stands over a line and cannot be turned
+     Walking    guide(world, lines)   let the rails steer his feet (along.js). The arrow keys are the camera’s, as everywhere
                 rails.walk()   from now on. rails.rest(dead)  no more: he sits down to write. dead: what lies there cannot be read, and looks it
                 E: at a disc, and all the way round it, `<id>-round-<i>`. Where there is no train, and beside one that is through, `<id>-home`: he runs back to the > by himself
                 rails.reading  null or { word, ready, over, path } (createWalk)      rails.next()  where he goes next, { x, y, z }: the >, the plate that is due, the end. null: the word is over
@@ -486,10 +486,8 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   return me;
 }
 
-/** One yard, one pair of feet. Elsewhere in the place even the arrows still turn the camera. still(): his picture is that of a line and stands still. There is nothing to
-    turn then, so whoever steps beside the rails with the arrows can also come back with them. */
-export function guide(world, lines, still = () => false) {
-  world.arrows = () => lines.some(r => r.on) || still();
+/** One yard, one pair of feet. The arrow keys belong to the camera here as everywhere (the user, twice): they never walk. */
+export function guide(world, lines) {
   world.beforeDrive = (m, want, dt) => {
     for (const r of lines) want = r.drive(m, want, dt);
     return want;

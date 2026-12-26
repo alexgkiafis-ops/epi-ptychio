@@ -130,7 +130,7 @@ export function createWire(ctx) {
     const text = sees(word, seen); seen[lets(word) ? 'let' : 'not'].add(word); remarks(five, 'lena', text ? [{ text }] : [], { far: 9, shows: [view5] });
   }
   const before = room.scene.onBeforeRender, lines = [...yard, five];
-  guide(room.world, lines, () => !writing && (line !== null || on5()));
+  guide(room.world, lines);
   /* On the lines there is room for one: whoever walked beside him there stood in his way when he turned round (the user, 26/12/2026). under: seconds that he has been on one of them, below 0 off all of them. Whoever only runs across is not on it yet. */
   let under = -9; const beneath = who => lines.findIndex(r => r.led || r.inside(who.x, who.z, .5)), apart = () => under > .4 ? true : under < -.8 ? false : undefined, posts = who => {   /* if she stands on one herself: over its nearest edge. Otherwise she stays where she is */
     const r = lines[lines.findIndex(r => r.inside(who.x, who.z, .5))]; if (!r) return []; const { x0, x1, z0, z1 } = r.box;

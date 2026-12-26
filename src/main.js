@@ -1,7 +1,7 @@
 /* Puts the pieces together, runs the loop, and builds `game`, which is all that a place of the game ever sees (docs/engine.md).
    His whistle travels with him only in the adventure, including across a border.
    goal accepts a short tag above the text. A fixed frame with alone hides the pigeon, including what he carries.
-   A drawing may take the arrow keys for walking (world.arrows) and the last part of a tap (ground.pointed returns along).
+   A drawing may take the last part of a tap (ground.pointed returns along).
    Nothing here knows any particular place: they are listed in src/game/places.js, and each looks after itself.
 
    What docs/engine.md does not say, because only the yard and the tools need it:
@@ -746,7 +746,6 @@ async function start() {
     copy: () => copy(save.text()), import: (text, from) => save.merge(text, from), reset: () => { ui.forget(); return save.reset(); }, trouble: () => save.trouble ?? found
   });
   const input = createInput(picture, {
-    arrows: () => here?.place.world.arrows?.(),
     jump, act, tap: point, menu: pause, lost: pause, book: notes, mute: () => choose('mute', !settings.mute),
     step: n => ui.pick(n), take: i => ui.confirm(i),
     hands: kind => ui.hands(kind), stick: (at, dx, dy) => ui.stick(at, dx, dy), rest: () => ui.rest(),
