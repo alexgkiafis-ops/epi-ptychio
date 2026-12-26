@@ -84,9 +84,12 @@ async function around(page, ok, { what, inside = null, doors = null, taken = [],
   if (land.skies.length) { const r = await look(spots.filter((_, i) => i % 24 === 0), turn(10), [-.42, .1], { sky: true }, none()); ok(`${what}: the sky has no gaps`, !r.hole.length, show(r.hole)); await save('sky', r.hole, true); }
 
   /* ---------- What it costs ---------- */
+  /* As a computer without a graphics card has it, for that is what the limits are for: there whatever falls between the dots is left out (src/engine/samples.js), also when this check runs with a card. */
+  const card = await page.run(async () => { const { soft } = await import('/src/engine/samples.js'), was = soft.on; soft.on = true; return was; });
   const some = await page.run(async (spots, gap) => (await import('/tools/reach.mjs')).spread(spots, gap), spots, gap * 1.4), most = { calls: { n: 0 }, triangles: { n: 0 } };
   for (let i = 0; i < some.length; i += MANY) { const r = await page.run((l, y) => edge.weigh(l, y), some.slice(i, i + MANY), turn(yaws)); for (const k in most) if (r[k].n > most[k].n) most[k] = r[k]; }
   const from_ = w => `, from ${[w.x, w.y, w.z].map(v => v.toFixed(1)).join()} looking ${deg(w.yaw)}°`;
+  await page.run(async was => { (await import('/src/engine/samples.js')).soft.on = was; return 1; }, card);
   ok(`${what}: objects in the heaviest view`, most.calls.n <= LIMIT.calls, `${most.calls.n} of ${LIMIT.calls}`);
   ok(`${what}: triangles in the heaviest view`, most.triangles.n <= corners, `${most.triangles.n} of ${corners}${from_(most.triangles)}`);
   ok(`${what}: its pictures`, ...pictures(await page.run(() => edge.pictures())));

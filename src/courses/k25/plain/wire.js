@@ -145,7 +145,8 @@ export function createWire(ctx) {
   /** The drawing of the signal beside the paper, which has the left half of a wide screen and the lower part of a tall one. */
   const beside = (w, h) => { const { x0, x1, z0, z1 } = room.floors.signalIn, x = (x0 + x1) / 2, z = (z0 + z1) / 2, tall = w <= h, off = tall ? 0 : lies(w, h) ? 13 : 9; return { from: { x: x + off, y: 17.6, z: z - (tall ? 24 : 12.6) }, at: { x: x + off, y: 1, z: z - (tall ? 10 : -.6) }, across: tall ? 16 : 32 }; };
 
-  const inYard = () => h.x > 20.5 && h.x < 50 && h.z > -31 && h.z < 1.4;
+  /* Not in the strip beside the platform: from there the beam of the crane hangs right before the lens, over half of the picture (test/lens-plain.test.js). */
+  const inYard = () => h.x > 20.5 && h.x < 50 && h.z > -31 && h.z < -6;
   const onPlatform = () => h.z > 5.6 && h.z < 10.6 && h.x > 25.5 && h.x < 54.5;
   return {
     goal(now) {

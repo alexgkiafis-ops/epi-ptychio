@@ -46,3 +46,16 @@ test('«Πράσινο! Μπαίνει!»: the arm that has turned green is in t
     for (const px of [2.5, 13.5]) { const [a, b] = on({ x: px, y: 1, z: -12.4 }); assert.ok(a > 0 && a < w && b < h, `${w} × ${h}: the loop at ${px} is at ${a.toFixed()}, ${b.toFixed()}`); }
   }
 });
+
+test('the yard from above, wherever he stops in it: nothing hangs right before the lens. Beside the platform, under the crane, he keeps his own picture', async () => {
+  const g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2 }, from: 'k25' }), { WHO, things, S } = g.probe; await g.run(1);
+  for (const a of Object.values(WHO)) if (a?.model?.root) a.model.root.visible = false; for (const t of Object.values(things)) t.group.visible = true; sheets(g); g.place.scene.updateMatrixWorld(true);
+  const bad = [], tan = Math.tan(55 * Math.PI / 360), aspect = 16 / 9; let from = 0;
+  for (let z = 1; z > -30.5; z -= 1.5) for (let x = 21; x < 50; x += 2) {
+    g.stand(x, z, Math.PI); S.wire.update?.(1 / 30, 0, { x, y: 1, z }, true); const v = S.wire.view(); if (!v || typeof v === 'function' || v.from) continue; from++;   /* a small line has a lens of its own */
+    const sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), up = Math.sin(v.pitch), flat = Math.cos(v.pitch), eye = [g.hero.x - sin * flat * v.reach, 1 + v.up + up * v.reach, g.hero.z - cos * flat * v.reach], [a, b, c] = eye, blocks = gather(g.place.scene, { x: a, y: b - 3, z: c }, { x: a, y: b, z: c });
+    let hit = 0, all = 0; for (let i = -6; i <= 6; i++) for (let j = -4; j <= 4; j++) { const p = i / 6.5 * tan * aspect, q = j / 4.5 * tan, d = [sin * flat - cos * p + sin * up * q, -up + flat * q, cos * flat + sin * p + cos * up * q], l = Math.hypot(...d); all++; if (blocks(a, b, c, ...eye.map((e, k) => e + d[k] / l * 3))) hit++; }
+    if (hit / all > MOST) bad.push(`${x}, ${z}: ${Math.round(hit / all * 100)} %`);
+  }
+  assert.ok(from > 100, `${from} places with the picture of the yard`); assert.deepEqual(bad, []);
+});

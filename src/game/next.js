@@ -73,7 +73,10 @@ export function createStove({ renderer, camera, breathe, now = () => performance
     /* Without its background it wipes nothing: the picture of this frame is on the canvas already. */
     scene.onBeforeRender = () => {}; scene.matrixWorldAutoUpdate = false; scene.background = null; renderer.autoClear = false;
     renderer.getViewport?.(aside);
+    /* What the renderer has counted stays that of the picture he sees, for whoever asks how heavy it was. */
+    const { info } = renderer, counts = info?.render && { ...info.render };
     try { renderer.setViewport?.(-4, -4, 1, 1); renderer.render(scene, eye); } finally {
+      if (counts) Object.assign(info.render, counts);
       renderer.setViewport?.(aside); renderer.autoClear = clear;
       scene.onBeforeRender = before; scene.matrixWorldAutoUpdate = auto; scene.background = sky;
       some.forEach((o, i) => { o.frustumCulled = cull[i]; });
