@@ -1,5 +1,6 @@
 /* Nobody winds the clocks. Through the whole town one hears the wind and one's own feet, and on the square now and then the old wood of the carousel.
-   At the bakery there is a chain to pull, and whoever puts its cuckoo right hears the first machine of the town again. */
+   At the bakery there is a chain to pull, and whoever puts its cuckoo right hears the first machine of the town again. The arrows use the familiar sounds of the coast. */
+import { FLOOR } from '../coast/sounds.js';
 import { creak, filter, finish, hit, mix, noise, ring, shape, sine, sweep, takes, tape, thump } from '../../../audio/kit.js';
 
 export const AIR = { echo: .14, beds: [{ name: 'wind', loud: .56 }] };
@@ -16,6 +17,7 @@ function pipe(f, len, seed) {
   return mix(x, shape(filter(noise(len, seed), 'band', f * 2.1, 2.6), t => Math.min(1, t / .008) * (.55 * Math.exp(-t * 38) + .13) * Math.min(1, (len - t) / .05)), .55);
 }
 export const EFFECTS = {
+  lift: FLOOR.EFFECTS.lift, mark: FLOOR.EFFECTS.mark, unmark: FLOOR.EFFECTS.unmark,
   /* A wooden bearing gives a little, and gives again: soft and low, without the edge of a door */
   turns: () => takes(3, k => { const x = tape(1.15); mix(x, filter(creak(.62 + .08 * k, 13 + k, 24 + 3 * k, k + 31), 'low', 900, .7), .8); mix(x, filter(creak(.3, 22, 15, k + 41), 'low', 700, .7), .4, .74); mix(x, thump(84 + 4 * k, .2, k + 5), .4); return finish(x, .5, .004, .25); }),
   /* One pull of the cuckoo's chain, and the whole errand is told by it: five links run over their wheel, the wooden latch falls, dry and without a ring, and two links run back.

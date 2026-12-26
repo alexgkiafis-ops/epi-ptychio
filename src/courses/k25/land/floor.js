@@ -4,6 +4,7 @@
    Where things stand comes from layout() of src/ui/drawing.js, so floor, page of a book and exam sheet are one drawing. Without a picture, for the
    tests: plan.js (where everything is) and hands.js (what the player did). How it looks: look.js. Try it: ?place=k25/land (index.js).
 
+     buildFloor yields the same floor in pieces, for createDiscs when he walks towards a place.
      const floor = createFloor(game, machine, { y: 1, yours, post, see, on, silent });   scene.add(floor.group)
      world.solids.push(...floor.solids);   spots: [...floor.spots, …]       floor.update(dt, time, who) in every frame
        machine    { id, states: [{ id, name, x, y, loop }], alphabet, start, finals, moves, miss, face, words, r } as in coast/play.js: x, y of a state are
@@ -43,7 +44,7 @@
      floor.blame({ arrow: [from, letter] } | { start: id } | { final: id } | { state: id } | null)   this is red until told otherwise, or until it is lifted
      floor.sign('two\nlines' | null)   the board on the post: the question, the letters, the language
      floor.light('yes' | 'no' | null)   the post                floor.hang(word)  this word hangs on a board beside its lamps from now on, each word once, the last three. floor.hang(word, 'yes' | 'no')  under that lamp, one below
-                                                              the other, on a post with room for them (post.rows: so many). floor.hang(null)  none
+                                                              the other, on a post with room for them (post.rows: so many). floor.hang(null)  none. glow(word) and blame({ word }) colour the slip independently of the drawing
 
    Walking a word
      He stands on the disc the word is at and steps off it where an arrow begins, or towards it, or onto any part of the arrow, shaft or point: the arrow
@@ -107,7 +108,8 @@
 import { circle, turned } from '../../../engine/physics.js';
 import { createSeats, createTip, createView } from './floor-share.js';
 import { createHands } from './hands.js';
-import { TAG, TILE, TINT, createLook } from './look.js';
+import { steps } from '../../../engine/steps.js';
+import { TAG, TILE, TINT, buildLook } from './look.js';
 import { RISE, boardWidth, createPlan } from './plan.js';
 
 const SPEED = 7.5, ASIDE = 4.5;   /* the lantern, metres a second: along an arrow, and out of his way */
@@ -123,8 +125,10 @@ export const SENTENCES = {
   away: ({ name }) => ({ verb: low() ? 'Βγάλ’ τον' : 'Βγάλε τον κύκλο', title: name }), begin: () => ({ verb: low() ? 'Νέος κύκλος' : 'Βάλε καινούργιο κύκλο', title: 'με το >' })
 };
 
-export function createFloor(game, machine, { y = 0, yours = {}, post, see, also = [], words = null, says = {}, opens = null, on = {}, silent = false } = {}) {
-  const plan = createPlan(machine, { y, post: post === undefined ? machine.post : post, see, also: also.map(f => f.plan) }), look = createLook(game, plan), { r, states, alphabet } = plan;
+export function createFloor(game, machine, o) { return steps(buildFloor(game, machine, o)); }
+export function* buildFloor(game, machine, { y = 0, yours = {}, post, see, also = [], words = null, says = {}, opens = null, on = {}, silent = false } = {}) {
+  const plan = createPlan(machine, { y, post: post === undefined ? machine.post : post, see, also: also.map(f => f.plan) }), { r, states, alphabet } = plan;
+  yield; const look = yield* buildLook(game, plan); yield;
   const called = new Map(states.map(q => [q.id, q.name ?? q.id])), name = id => called.get(id) ?? id, key = (from, letter) => `${from} ${letter}`, same = (a, b) => !!a && !!b && a[0] === b[0] && a[1] === b[1];
   const spot3 = (p, up) => { const w = plan.world(p.x, p.y); return { x: w.x, y: y + up, z: w.z }; };
   const tell = (what, ...a) => on[what]?.(...a), noise = (what, at, o) => { if (!silent) game.sound?.(what, { ...at && { x: at.x, z: at.z }, ...o }); };
@@ -412,11 +416,12 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, also 
     dull: (from, letter) => wake === false || dims.has(key(from, letter)),
     shine(from, letter) { for (const w of look.rails.values()) if (w.from === from && w.letters.includes(letter)) { w.shine = -1; noise('shine', where({ plate: [from, letter] })); } return me; },
     hint(o) { hint = o ?? null; return me; },
-    blame(o) { if (o && JSON.stringify(o) !== JSON.stringify(blamed)) noise('blame', o.arrow ? at(...o.arrow) : where({ state: o.state ?? o.final ?? o.start })); blamed = o ?? null; return me; },
+    glow(word) { look.post.colour?.(word, false); return me; },
+    blame(o) { if (o && 'word' in o) { look.post.colour?.(o.word, true); return me; } if (o && JSON.stringify(o) !== JSON.stringify(blamed)) noise('blame', o.arrow ? at(...o.arrow) : where({ state: o.state ?? o.final ?? o.start })); blamed = o ?? null; return me; },
     name(id, words) { title(id, words); return me; }, words: name,
     sand(k) { look.sand(k); return me; },
     light(what) { look.post.light = what ?? null; return me; },
-    sign(text) { look.post.sign(text ?? null); return me; }, hang(word, under = null) { look.post.hang(word, under); if (!under) for (const s of pins) { s.y0 = y + plan.post.tall - 1.4; s.y1 = y + plan.post.tall; } return me; },
+    sign(text) { look.post.sign(text ?? null); return me; }, hang(word, under = null) { look.post.hang(word, under); if (!under && word !== null) for (const s of pins) { s.y0 = y + plan.post.tall - 1.4; s.y1 = y + plan.post.tall; } return me; },
     get blamed() { return blamed; },
     /* walked */
     walk(word, o) { look.post.light = null; if (word === null && !o) hands.walk(null); else hands.walk(word, o); return me; },

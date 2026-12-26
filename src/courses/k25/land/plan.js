@@ -3,6 +3,7 @@
    drawing as on paper (layout() of src/ui/drawing.js), and the whole floor only has to be turned once to lie in the world.
 
      createPlan(machine, { y, post, see }) → { face, r, s, y, alphabet, states, layout, drawing, world(px, py), page(x, z), … }
+       machine.pitch        a fixed angle for a landing between roofs. Otherwise a wide screen looks more from the side
        s                    how large everything is beside a floor of r 1.7
        rails(moves)         one for each pair of discs: [{ key, from, to, letters, pts, length, head, plates: { a: { x, y } } }]
        plate(from, letter, to)   where the plate of this arrow lies
@@ -283,7 +284,7 @@ export function createPlan(machine, { y = 0, post = machine.post, see = [], also
     if (thumbs) taken = null;   /* the band at the top is where it hangs */
     const key = `${only?.key ?? ''} ${deep} ${single} ${base?.toFixed(2)} ${aspect.toFixed(3)} ${tan.toFixed(3)} ${taken ? [taken.x0, taken.x1, taken.y1].map(v => v.toFixed(2)) : ''} ${thumbs ? [thumbs.top, thumbs.low ?? .985, thumbs.left.x, thumbs.left.y, thumbs.right.x, thumbs.right.y].map(v => v.toFixed(2)) : ''}`;
     if (frame.lens?.key === key) return frame;
-    const upright = aspect < 1, slice = upright && machine.window, list = only ? only.list : upright && (single || !also.length) ? marks.filter(([x, , of]) => (deep || of[0] !== 'below') && (!slice || Math.abs(x - box.x) < slice / 2)) : together, boards = only ? [] : upright && single ? posts : more, span = reach(list), pitch = upright ? 1.26 : 1.06, [top, low] = upright ? [-.36, Math.max(-.05, Math.min(.5, base ?? .5))] : thumbs ? [thumbs.top, thumbs.low ?? .985] : [-.8, .6], corner = upright || thumbs || machine.near ? null : { x: -.34, y: -.4 }, sin = Math.sin(pitch), cos = Math.cos(pitch), side = tan * aspect;
+    const upright = aspect < 1, slice = upright && machine.window, list = only ? only.list : upright && (single || !also.length) ? marks.filter(([x, , of]) => (deep || of[0] !== 'below') && (!slice || Math.abs(x - box.x) < slice / 2)) : together, boards = only ? [] : upright && single ? posts : more, span = reach(list), pitch = machine.pitch ?? (upright ? 1.26 : 1.06), [top, low] = upright ? [-.36, Math.max(-.05, Math.min(.5, base ?? .5))] : thumbs ? [thumbs.top, thumbs.low ?? .985] : [-.8, .6], corner = upright || thumbs || machine.near ? null : { x: -.34, y: -.4 }, sin = Math.sin(pitch), cos = Math.cos(pitch), side = tan * aspect;
     /* How far towards the camera (a) and away from it (b) the band reaches on the ground, for every metre the camera stands back. */
     const a = low * tan / (sin + low * tan * cos), b = -top * tan / (sin + top * tan * cos), xs = [span.x0, span.x1, ...upright && !slice ? boards.map(o => o.x) : []], x = (Math.min(...xs) + Math.max(...xs)) / 2, h = span.y1 - span.y0 + .3;
     const on = (mx, my, cy, far, cx, up = 0) => { const t = my - cy, deep = far - t * cos - up * sin; return [(mx - cx) / deep / side, (t * sin - up * cos) / deep / tan]; }, held = (nx, ny) => thumbs && (nx < thumbs.left.x && ny > thumbs.left.y || nx > thumbs.right.x && ny > thumbs.right.y);

@@ -1,6 +1,6 @@
 /* The plain and Ρολογάδες share a queue of lines, the pictures that go with them, an action or a paper at a time, a panel and a goal.
    tell, ask, act, film, exam, panel: as in plain/index.js. WHO is the cast by name. camera(0) puts the picture up with the very first letter.
-   goal(dt, next, ride) asks next() for the goal when nothing else has the screen. point(at) finds its arrow. tell with hideGoal puts it away until the last word. With linger, a gap keeps the last line.
+   goal(dt, next, ride) asks next() for the goal when nothing else has the screen. point(at) finds its arrow. tag labels an optional goal, including the paper. exam can name its reader (by) separately from its save (id). tell with hideGoal puts it away until the last word. With linger, a gap keeps the last line.
    clear() on entering: a scene cut short by leaving has no more lines to say. */
 import { steady } from './coast/play.js';
 
@@ -58,18 +58,18 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
     } finally { game.keys(null); if (was) was.film = false; }
   }
   /** key: another name in mem than sheets[id], for the letter, which is no question of an exam */
-  async function exam(id, sheet, { give = [], shows, after = [], award, seat, skills = [], view = null, key = null } = {}) {
+  async function exam(id, sheet, { by = id, tag = null, give = [], shows, after = [], award, seat, skills = [], view = null, key = null } = {}) {
     const name = key ?? id;
     if (exam.on || busy()) return false;
     exam.on = true;
     try {
-      if (!mem.drafts?.[name]) await tell(id, give, { shows });
+      if (!mem.drafts?.[name]) await tell(by, give, { shows });
       /* The town can be built on its own, without paying for the exam pages on the walk in. */
       if (sheet.machine) createExam ??= (await import('../../ui/exam.js')).createExam;
       else createAnswer ??= (await import('../../ui/answer.js')).createAnswer;
       const got = await game.scene('sheet', async s => {
         panel(null); paper = sheet.machine ? createExam(game, sheet, sheet.machine) : createAnswer(game, sheet, { reader: 'Η γιαγιά', beside: true, keep: kept => { mem.drafts = { ...mem.drafts, [name]: { kept } }; keep(); } });   /* whoever leaves by the menu finds it as it was */
-        paper.view = view;
+        paper.view = view; paper.tag = tag;
         try { const r = await paper.write(s, mem.drafts?.[name]?.kept); return sheet.machine ? { ...r, done: !!r } : r; } finally { paper.remove(); paper = null; hung = null; }
       }, { free: true });
       for (const w of got.wrong ?? []) if (w.skill) game.lost([w.skill], { spot: `sheet-${name}` });
@@ -77,7 +77,7 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
       if (!got.done) { keep(); const word = later(id); if (word) await tell(id, word); return false; }
       if (key) mem[key] = true; else mem.sheets = { ...mem.sheets, [id]: true };
       keep(); if (award) game.award(award); if (seat) game.rescue(seat); if (skills.length) game.won(skills, { spot: `sheet-${name}`, hard: 2 });
-      await tell(id, after);
+      await tell(by, after);
       return true;
     } finally { exam.on = false; }
   }
@@ -90,7 +90,7 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
     const g = paper ? paper.goal && (typeof paper.goal === 'string' ? { text: paper.goal, at: null } : paper.goal) : ride ? { ...ride, at: null } : doing?.goal ? { at: null, ...doing.goal } : next();
     if (hide || g === false || !g && !linger) { last = want = target.want = target.why = null; card.clear(); game.goal?.(null); return; }
     last = g ?? (last && { ...last, at: null }); if (!last) return;
-    const c = card.show(last, dt, !!paper || !linger); want = c.at; target.want = c.want ?? null; target.why = c.why ?? null; game.goal(doing?.film ? null : c.text, target);
+    const c = card.show(last, dt, !!paper || !linger); want = c.at; target.want = c.want ?? null; target.why = c.why ?? null; target.tag = paper?.tag ?? c.tag ?? null; game.goal(doing?.film ? null : c.text, target);
   }
 
   return { tell, ask, pause, act, film, exam, busy, panel, picture, goal,

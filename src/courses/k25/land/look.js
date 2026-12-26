@@ -9,7 +9,9 @@
 
      createLook(game, plan) → { group, near, discs, arms, past, rails, plates, sockets, dents, set(list, now, whole), move, plate(from, letter), socket(from, letter), reel, lantern, post,
                                 sand(k), awake, update(dt, time, far), now() }
+     buildLook(game, plan) yields between pieces for a place being made next door.
      Every piece has fields that say how it wants to be, and update() brings it there. floor.js only sets them:
+       post.colour(word, red) lights a slip where it hangs, or turns it red. null clears that colour
        disc    on named twice glow much gold words (then paint())   trod: somebody stands on it, it gives and a ring of light runs outwards
                lift spin hide: for discs.js, which brings them up out of the ground and turns them over
                A name of four letters or more is on an enamel plate at the rim (plan.label), where no foot and no lantern covers it, and is as
@@ -26,6 +28,7 @@
      stroke(pts, width, { long, wide, edge, upto }) → a strip along points as a geometry (position, at, ink), for rails.js */
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
+import { steps } from '../../../engine/steps.js';
 import { batch, fades, flat } from '../../../engine/batch.js';
 import { sampleBatch, samples } from '../../../engine/samples.js';
 import { steady } from '../../../engine/steady.js';
@@ -332,7 +335,8 @@ const shade = ([, ny, nz]) => { const k = .74 + .26 * Math.max(0, ny) + .08 * nz
 /** Parts [shape, colour] as one thing with a black outline. */
 function thing(parts, line = .025) { const b = batch(shade), m = flat(); for (const [s, tint, o] of parts) b.add(s, m, { tint, line: true, ...o }); return sampleBatch(b.build({ line })); }
 
-export function createLook(game, plan) {
+export function createLook(game, plan) { return steps(buildLook(game, plan)); }
+export function* buildLook(game, plan) {
   const sign = plan.sign ?? (l => l), spoken = plan.words ?? (t => t), down = plan.down ?? new Set();
   const { r, s, size } = plan, group = new THREE.Group(), near = new THREE.Group(), P = size.plate, atlas = createAtlas(), small = Math.max(s, .62);
   /* Local x and z are x and y of the page. */
@@ -390,6 +394,7 @@ export function createLook(game, plan) {
     return [q.id, d];
   }));
 
+  yield;
   /* ---------- Arrows: all of them one thing to draw ---------- */
   const rails = new Map(), gone = new Set(), free = Array.from({ length: MOST - 2 }, (_, i) => MOST - 3 - i), B = brass(size.rail / 2, size.head.long), tracks = lay(whole(new THREE.BufferGeometry()), B, 0, 0, 0, 1);
   /* The brass and its rim are flat on the floor. From a hill many of their triangles lie
@@ -438,6 +443,7 @@ export function createLook(game, plan) {
     for (const [k, p] of plates) if (!laid.has(k)) { p.lies = false; if (now) p.now(); }
   }
 
+  yield;
   /* ---------- Plates, sockets and the «?»: boxes, all of them one thing to draw ---------- */
   const box = boxes(CAPS), E = enamel(atlas.map), caps = new THREE.Mesh(whole(box.g), E), X = new THREE.Matrix4(), Y = new THREE.Matrix4(), cream = rgb(TINT.cream), iron = rgb('#241a1c'), CELL = [0, 0, 0, 0], COAT = [0, 0, 0, 0];
   near.add(caps);
@@ -560,6 +566,7 @@ export function createLook(game, plan) {
     if (k >= 1) { mover.on = false; mover.mesh.visible = false; const f = mover.done; mover.done = null; f?.(); }
   };
 
+  yield;
   /* ---------- The lantern ---------- */
   const lantern = { on: false, x: 0, z: 0, k: 0, moving: false, turn: 0, g: new THREE.Group() }, L = Math.max(.62, s) * (plan.near ? 1.35 : 1);   /* from far above it has to be larger */
   lantern.g.add(thing([
@@ -580,6 +587,7 @@ export function createLook(game, plan) {
     lantern.g.scale.setScalar(L * lantern.k); pool.position.set(lantern.x, lantern.y + .03, lantern.z); pool.scale.setScalar(2.6 * L); pool.material.uniforms.much.value = lantern.k * (.5 + .06 * Math.sin(time * 9));
   };
 
+  yield;
   /* ---------- The post: ΝΑΙ and ΟΧΙ, the board, the ribbons ---------- */
   const post = { on: true, light: null, was: undefined, tags: [], board: null, text: null, ribbons: [] };
   const stand = plan.post, pillar = new THREE.Group(), PINS = { size: .72, wide: 2.14, x: (stand?.wide ? 2.55 : 1.8) * (stand?.left ? -1 : 1) };   /* PINS: the board of post.hang(). x: its middle, right beside the lamps. SLIP: from one word to the next under a lamp */
@@ -593,12 +601,14 @@ export function createLook(game, plan) {
     /* Meet the back of the tilted board. A fixed slope let the ends poke through the lowest slips. */
     const sin = Math.sin(stand.tilt ?? 0), cos = Math.cos(stand.tilt ?? 0), rise = low - .05 + .4 * cos - .08 * sin, run = .56 - .4 * sin - .08 * cos;
     pillar.add(thing([[loft([[0, .2], [.1, .2], [.14, .09], [stand.tilt ? low + .1 : H, .08]], 8), '#5b3f63'], ...stand.tilt ? [[block(-B / 2 + .03, B / 2 - .03, 0, .09, -.62, .3, { size: 0 }), '#5b3f63'], ...[.15 - B / 2, B / 2 - .15].map(x => [placed(block(-.05, .05, 0, Math.hypot(rise, run), -.05, .05, { size: 0 }), pose(x, .05, -.56, 0, 1, Math.atan2(run, rise))), '#4a3352'])] : []]));   /* one that leans back has a broad foot and two stays behind it */
+    yield;
     head.add(thing([...asks ? [[block(-AW / 2, AW / 2, over - low, over - low + AH, -.14, .12, { size: 0 }), '#5b3f63']] : [[loft([[H - low - .02, .16], [H - low + .1, .2], [H - low + .22, .02]], 8), TINT.brass]],
       [block(-B / 2 - .08, B / 2 + .08, 0, over - low, -.14, .12, { size: 0 }), '#5b3f63']
     ]));
     /* A post that asks has large letters, and is read from above: fewer dots per metre are as many per letter. */
+    yield;
     const paper = o => game.writing({ on: pillar, face: 0, fine: stand.asks ? 96 : FINE, ink: INK, ...o }), high = o => paper({ ...o, on: head, at: { ...o.at, y: o.at.y - low } });
-    if (asks) high({ at: { x: 0, y: over + AH / 2 - .02, z: .12 }, w: AW - .14, h: AH - .1, lift: .02, ground: '#fff0c8', same: stand.asks, draw: p => asks.forEach((l, i) => p.text(l, (AW - .14) / 2, .03 + ROW * (i + .5), { size: side ? .6 : .47, wide: AW - .24 })) });
+    const question = asks && high({ at: { x: 0, y: over + AH / 2 - .02, z: .12 }, w: AW - .14, h: AH - .1, lift: .02, ground: '#fff0c8', same: stand.asks, draw: p => asks.forEach((l, i) => p.text(l, (AW - .14) / 2, .03 + ROW * (i + .5), { size: side ? .6 : .47, wide: AW - .24 })) });
     for (const [i, yes, words, off, on, dull] of [[0, 'yes', 'ΝΑΙ', '#24402f', '#8dff9a', '#6f9c7c'], [1, 'no', 'ΟΧΙ', '#4b2230', '#ff7a5c', '#a8707a']]) {
       const w = o => high({ at: { x: beside(i), y: lamp(i), z: .12 }, w: W, h: T, lift: .02, ...o }), draw = ink => ({ same: `${words} ${ink}`, draw: p => p.text(words, W / 2, T / 2, { size: T * .98, ink }) });
       const aura = new THREE.Mesh(new THREE.PlaneGeometry(W * 2.3, T * 3.4), halo(on));
@@ -608,7 +618,14 @@ export function createLook(game, plan) {
     post.sign = text => {
       if (text === post.text) return;
       post.text = text; if (post.board) { post.board.w.remove(); post.board.g.removeFromParent(); post.board = null; }
+      if (ROWS && question) question.mesh.matrix.elements[13] = over - low + AH / 2 + (text ? 1 : 0);
       if (!text) return;
+      /* With slips, the board goes on the same slope, between question and lamps, leaving room below for every slip. */
+      if (ROWS && asks) {
+        const w = AW - .14, h = 1, y = over - low + AH + h / 2, g = thing([[block(-AW / 2, AW / 2, y - h / 2, y + h / 2 + .07, -.14, .12, { size: 0 }), '#5b3f63']]);
+        head.add(g); post.board = { g, w: high({ at: { x: 0, y: over + h / 2, z: .12 }, lift: .02, w, h, ground: '#214640', draw: p => text.split('\n').forEach((l, i) => p.text(l, w / 2, .25 + i * .5, { size: .43, wide: w - .12, ink: i ? '#fffde4' : '#ffda73' })) }) };
+        return;
+      }
       const lines = String(text).split('\n'), row = .3, most = Math.max(...lines.map(l => l.length)), w = Math.min(4, Math.max(1.6, most * .128 + .4)), h = lines.length * row + .3, y = Math.max(h / 2 + .12, lamp(1) - T / 2 - .2 - h / 2), g = thing([[block(-w / 2 - .06, w / 2 + .06, y - h / 2 - .06, y + h / 2 + .06, -.05, .1, { size: 0 }), '#8a5a2c']]);
       pillar.add(g); post.board = { g, w: paper({ at: { x: 0, y, z: .1 }, w, h, ground: '#fff0c8', draw: p => lines.forEach((l, i) => p.text(l, w / 2, .15 + row * (i + .5), { size: .29, wide: w - .2 })) }) };
     };
@@ -619,6 +636,14 @@ export function createLook(game, plan) {
       if (row >= ROWS || l.some(o => o.word === word)) return;
       const arm = new THREE.Group(), t = paper({ on: arm, fine: 72, at: { x: 0, y: 0, z: 0 }, w, h: SLIP - .07, ground: '#fffbe8', draw: p => p.text(word || 'ε', w / 2, (SLIP - .07) / 2, { size: .84, wide: w - .1, weight: 900 }) });
       arm.position.set(beside(side === 'yes' ? 0 : 1) - W / 2 + from + w / 2, (ROWS - row - .5) * SLIP + .05, .135); arm.rotation.z = [-.025, .02, -.015][l.length % 3]; head.add(arm); l.push({ word, t, arm, row, to: from + w });
+    };
+    let lit = null, bad = null;
+    post.colour = (word, red) => {
+      if (red) bad = word; else lit = word;
+      for (const o of [...slips.yes, ...slips.no]) {
+        o.t.tint(o.word === bad ? '#ff5147' : o.word === lit ? '#ffd929' : '#ffffff');
+        o.arm.scale.setScalar(o.word === lit || o.word === bad ? 1.08 : 1);
+      }
     };
     post.hang = (word, side = null) => {
       if (word === null) { for (const o of [...post.ribbons.splice(0), ...slips.yes.splice(0), ...slips.no.splice(0)]) { o.t.remove(); o.arm.removeFromParent(); } return; }
@@ -638,6 +663,7 @@ export function createLook(game, plan) {
     post.was = post.light;
   };
 
+  yield;
   /* ---------- Sand over all of it ---------- */
   const heap = steady(new THREE.ShaderMaterial({
     transparent: true, uniforms: { k: { value: 0 }, tint: { value: colour(TINT.sand) }, map: { value: grain() }, ext: { value: new THREE.Vector2(plan.box.w / 2 + 1.6, plan.box.h / 2 + 1.6) } },

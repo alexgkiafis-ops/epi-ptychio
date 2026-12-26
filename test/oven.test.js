@@ -11,7 +11,7 @@ function canvas() {
   c.getContext = () => g; return c;
 }
 globalThis.document ??= { createElement: canvas, addEventListener() {} }; globalThis.addEventListener ??= () => {};
-const { createOven, fixtures, LENSES, SEE, SHOP, OUT, FAR, NOTE, CALL } = await import('../src/courses/k25/town/oven.js');
+const { AT, createOven, fixtures, LENSES, SEE, SHOP, OUT, FAR, NOTE, CALL } = await import('../src/courses/k25/town/oven.js');
 const { tools } = await import('../src/courses/k25/town/kit.js'), sounds = await import('../src/courses/k25/town/sounds.js');
 
 const FRAME = 1 / 60, HAND = .1;   /* a hand's breadth, metres */
@@ -50,7 +50,7 @@ test('it is built in steps of a few milliseconds, as two things to draw, and wit
   assert.ok(objects <= 8, objects + ' objects'); assert.ok(triangles > 900 && triangles < 1400, triangles + ' triangles');
   /* A tray in somebody's hands is as light as the one it replaces is simple: one thing to draw, no line. */
   for (const s of ['raw', 'gold', 'pale', 'black']) { const o = oven.tools[s]; assert.equal(o.children.length, 1); assert.equal(o.children[0].geometry.attributes.position.count / 3, 100); assert.equal(oven.tools[s], o, 'made once'); }
-  for (const o of [oven.parcel, oven.bun]) { assert.ok(o.isObject3D && o.children.length === 1); assert.ok(o.children[0].geometry.attributes.position.count / 3 < 90); }
+  for (const o of [oven.parcel, oven.bun]) { assert.ok(o.isObject3D && o.children.length === 2 && o.children[1].material === line.material, 'paper has a black line'); assert.ok(o.children[0].geometry.attributes.position.count / 3 < 90); }
   /* No shader of its own: the picture's and the line's are those the town has already (batch.js lean, ink.js with the carousel's numbers). */
   assert.equal(mesh.material.customProgramCacheKey(), 'lean 0.5'); assert.equal(line.material.userData.gone, 45); assert.equal(FAR, 45);
   assert.equal(oven.tools.gold.children[0].material, mesh.material); assert.equal(oven.parcel.children[0].material, mesh.material);
@@ -166,7 +166,14 @@ test('smoke comes out of the mouth while something burns, steam stands over the 
   /* From beyond 45 m, or behind a house, nothing of it is drawn at all. */
   const works = oven.group.children[0];
   oven.look({ x: 4.68, y: 5, z: 19.3 + 44 }); assert.ok(works.visible); oven.look({ x: 4.68, y: 5, z: 19.3 + 46 }); assert.ok(!works.visible);
-  oven.look({ x: 7, y: 4.5, z: 24, hides: () => true }); assert.ok(!works.visible); oven.smoke(true); step(1); assert.ok(!puffs.mesh.visible); oven.smoke(false); step(3);
+  oven.look({ x: 7, y: 4.5, z: 24, hides: () => true }); assert.ok(!works.visible); oven.smoke(true); step(1); assert.ok(!puffs.mesh.visible);
+  /* Through the lens of the clock one only hears the chain: smoke or steam would tell what the oven does. The clock itself is there. */
+  for (const [w, h] of [[1280, 720], [844, 390], [390, 844]]) { oven.look(LENSES.clockface(w, h).from); step(.1); assert.ok(works.visible && !puffs.mesh.visible, `${w}×${h}: smoke before the clock`); oven.look(LENSES.bakery(w, h).from); step(.1); assert.ok(puffs.mesh.visible); }
+  oven.smoke(false); step(3);
+  /* Nor from behind its own house: from the square, whose picture is the heaviest of the town, and from the street above. But past the corner by the stair one sees the clock, over the edge of the roof the awning's end, and from inside the shop everything. */
+  for (const [x, y, z] of [[9, 16.8, .2], [9, 15.6, -.2], [12, 16.4, -3], [4, 16.2, .9], [3, 8.3 + 2.4, 10.5], [0, 10, 8], [7, 10.4, 14]]) { oven.look({ x, y, z }); assert.ok(!works.visible, `drawn for nobody from ${[x, y, z]}`); }
+  for (const [x, y, z] of [[2.6, 4.6, 19], [4.7, 11.5, 19], [7.6, 4.6, 17], [6.2, 4.4, 20.8], [0, 4.4, 27]]) { oven.look({ x, y, z }); assert.ok(works.visible, `missing from ${[x, y, z]}`); }
+  oven.look({ x: 9, y: 16.8, z: .2, whole: true, hides: () => false }); assert.ok(works.visible, 'the tools see everything');
   oven.look({ x: 7, y: 4.5, z: 24, hides: () => false }); assert.ok(works.visible);
 });
 
@@ -190,7 +197,7 @@ test('three lenses for three shapes of screen: under the lip of the awning, noth
     for (const [name, l] of Object.entries({ b, c, d })) assert.ok(l.stays <= 1, `${shape}: ${name} would stand back ${l.stays} times`);
     assert.ok(b.from.z > 23.5 && b.from.z < 24.6 && b.from.y > 4.2 && b.from.y < 4.8, `${shape}: bakery`); assert.ok(c.from.z > 19.9 && c.from.z < 24.6 && c.from.y > 3.24 && c.from.y < 3.6, `${shape}: clockface`);
     /* bakery: the clock, the mouth of the oven, the counter and its tray, the basket, and three who stand there, heads and feet: under the clock, at the mouth, beside the basket. */
-    for (const p of [...CLOCK, ...MOUTH, TRAY, [9.08, 3.75, 19.84], [4.87, 4.7, 20.4], [4.87, 3, 20.4], [7.43, 4.3, 17.4], [7.43, 3, 17.4], [10.15, 5, 20.6], [10.15, 3, 20.6]]) assert.ok(b.holds(...p), `${shape}: bakery leaves out ${p}: ${JSON.stringify(b.sees(...p))}`);
+    for (const p of [...CLOCK, ...MOUTH, TRAY, [9.08, 3.75, 19.84], [AT.under[0], 4.7, AT.under[2]], [AT.under[0], 3, AT.under[2]], [7.43, 4.3, 17.4], [7.43, 3, 17.4], [10.15, 5, 20.6], [10.15, 3, 20.6]]) assert.ok(b.holds(...p), `${shape}: bakery leaves out ${p}: ${JSON.stringify(b.sees(...p))}`);
     /* All of it under the lip of the awning: its hem hangs down to 5.48 over the line z 21.75, from x 5.32 east. The ridge of the clock is seen under it, or west of it. */
     { const k = (b.from.z - 21.75) / (b.from.z - 19.6), x = b.from.x + (4.68 - b.from.x) * k, y = b.from.y + (6.12 - b.from.y) * k; assert.ok(x < 5.32 || y < 5.46, `${shape}: the awning hangs before the clock, ${y}`); }
     /* clockface: all of the clock, and nothing of the oven. It stands west of the line from the far end of the oven's mouth (8.68 · 16.7) past the post of the shop front (5.75 · 19.3),
@@ -203,5 +210,13 @@ test('three lenses for three shapes of screen: under the lip of the awning, noth
     for (const p of [[-3.3, 3, 22.4], [3.3, 3, 22.4], [0, 3, 27.3], [0, 3, 21.2], ...SEE.map(q => [q.x, 3 + q.up, q.z])]) assert.ok(d.holds(...p), `${shape}: design leaves out ${p}: ${JSON.stringify(d.sees(...p))}`);
   }
   /* What the drawing on the ground has to hold besides its own circles (land/plan.js `see`): the ridge of the clock, its pull, the corner of the awning. */
-  assert.equal(SEE.length, 3); assert.ok(Math.abs(SEE[0].x - 4.68) < .01 && SEE[0].up > 3.1); assert.ok(Math.abs(SEE[1].x - 4.87) < .01 && Math.abs(SEE[1].z - 19.62) < .01); assert.deepEqual([SEE[2].x, SEE[2].z], [5.6, 22.4]);
+  assert.equal(SEE.length, 3); assert.ok(Math.abs(SEE[0].x - 4.68) < .01 && SEE[0].up > 3.1); assert.ok(Math.abs(SEE[1].x - 4.87) < .01 && Math.abs(SEE[1].z - 19.62) < .01);
+  /* Whoever stands where AT says is not before what is to be seen. In the picture of the bakery neither the listener nor who pulls is before the pull; in that of the drawing the tray she shows is over the edge of the roof
+     opposite (6.8 high at z 24) and west of the awning (from x 5.32, hem at 5.48 over z 21.75). BODY: half as wide as one of them is, wings and all. */
+  const BODY = .42, wide = eye(LENSES.bakery(1280, 720), 1280, 720), pull = wide.sees(AT.pull[0], AT.pull[1], AT.pull[2]).x;
+  for (const at of [AT.under, AT.pulls]) { const a = wide.sees(at[0] - BODY, 4, at[2]).x, b = wide.sees(at[0] + BODY, 4, at[2]).x; assert.ok(pull < a - .01 || pull > b + .01, `somebody at ${at} is before the pull`); }
+  for (const [w, h] of [[1280, 720], [390, 844]]) {
+    const { from } = LENSES.design(w, h), [x, y, z] = AT.shows, over = (dx, up, at) => { const k = (from.z - at) / (from.z - z); return [from.x + (x + dx - from.x) * k, from.y + (y + up - from.y) * k]; };
+    assert.ok(over(0, .95, 24)[1] > 6.85, `${w}×${h}: the roof opposite is before the tray she shows`); const [u, v] = over(.4, 1.2, 21.75); assert.ok(u < 5.32 || v < 5.4, `${w}×${h}: the awning is before it`);
+  }
 });

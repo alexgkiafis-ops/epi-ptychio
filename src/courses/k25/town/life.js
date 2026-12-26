@@ -1,6 +1,6 @@
 /* A fifth of a second at a time in the distance, normal actors in conversation. The small people keep their
    own colours, heights and ears and share one moving mesh. Nobody jumps to a new spot when changing scale.
-   hold(id, fn) borrows somebody from DAY: fn(dt) gives a point as DAY does. With null he walks back and his watch starts again.
+   hold(id, fn) borrows somebody from DAY: fn(dt) gives a point as DAY does and may supply its own tool. With null he walks back and his watch starts again.
    says(id, fn) answers E with fn() instead of his own lines: a line, a list, or { lines, shows, hideGoal, after }. Null gives him his lines back.
    visit() lets each standing neighbour greet grandma once. tick gets her only on this bank. */
 import { slices } from '../../../game/next.js';
@@ -138,7 +138,7 @@ export async function residents(game, room, spots, story) {
     const { p, id } = q;
     if (id === 'bear') q.time = room.fair.at;
     else if (!q.back && (!q.wave && q !== speaking || TWINS.includes(id) && p.y > 8.5)) q.time += dt;
-    const next = DAY[id](q.time);
+    const next = DAY[id](q.time, game.hero);
     if (q.back) {
       const dx = next.x - p.x, dy = next.y - p.y, dz = next.z - p.z, k = Math.min(1, dt * 2.1 / (Math.hypot(dx, dy, dz) || .001));
       if (k < 1) return { x: p.x + k * dx, y: p.y + k * dy, z: p.z + k * dz, yaw: Math.atan2(dx, dz), pose: 'walk' };
@@ -160,7 +160,7 @@ export async function residents(game, room, spots, story) {
         /* He goes on with his round and talks as he goes. Where he stands or sits he turns to whoever speaks to him, and in time back to his work */
         const to = q === speaking && next.still ? Math.atan2(who.x - next.x, who.z - next.z) - next.yaw : 0, by = Math.atan2(Math.sin(to), Math.cos(to));
         q.aside = (q.aside ?? 0) + (Math.max(-1.9, Math.min(1.9, by)) - (q.aside ?? 0)) * (1 - Math.exp(-dt * 6)); next.yaw += q.aside;
-      } else if (q === speaking) { next.yaw = Math.atan2(who.x - p.x, who.z - p.z); if (!next.seat) next.pose = 'talk'; }
+      } else if (q === speaking && !q.held) { next.yaw = Math.atan2(who.x - p.x, who.z - p.z); if (!next.seat) next.pose = 'talk'; }
       /* Nobody calls her from another floor, in the middle of a stride, or while somebody has the word. */
       const still = !next.seat && !q.held && !['walk', 'push', 'run'].includes(next.pose);
       if (granny && still && !story.talking && !game.ui?.saying) {
@@ -171,7 +171,8 @@ export async function residents(game, room, spots, story) {
       const hanging = (q.time + 11.35) % 16 < 8;
       if (id === 'wash') towel.visible = hanging && Math.hypot(who.x - p.x, who.z - p.z) < 40;
       const carry = next.pose !== 'wave' && q.tool && (next.tray || next.oil || id === 'boxes' && q.time % 8.4 < 6.3 || id === 'wash' && !hanging && q.time % 8 > 1 || ['lad','master','gear'].includes(id));
-      if (!!carry !== !!q.carry) { q.carry = carry; a.carry(carry ? q.tool : null); }
+      const tool = next.tool ?? (carry ? q.tool : null);
+      if (tool !== q.carry) { q.carry = tool; a.carry(tool); }
       if (id === 'bear') can.visible = !carry && Math.hypot(who.x - CAN.x, who.z - CAN.z) < 40;
       p.lean = 0; p.seat = p.ground = p.gone = undefined;
       Object.assign(p, next);

@@ -154,3 +154,13 @@
 .answer-sheet.written[data-phase=read] .lines{display:flex;overflow:visible;padding:0}
 .answer-sheet.written .lines li{padding-right:0}
 @media(max-width:560px){.exam-sheet.answer-sheet.written{padding:.9rem 1rem 1.2rem}}
+
+/* The first four examples are the five slips on the post. Keep them in reach of the eye. */
+@media(orientation:portrait) and (min-height:740px){
+  #ui .answer-sheet.beside[data-sheet=jun15-1a]{top:38vh}
+  #ui .answer-sheet.beside[data-sheet=jun15-1a] .do{max-height:39vh}
+  #ui .answer-sheet.beside[data-sheet=jun15-1a]:not(.told) .tell{font-size:1.08rem;line-height:1.28}
+}
+@media(min-width:740px) and (max-width:899px) and (orientation:landscape){
+  #ui .answer-sheet.beside[data-sheet=jun15-1a]{left:.5rem;right:auto;width:60%;margin:0}
+}

@@ -14,7 +14,7 @@
    Everything is HTML: one box, and one arrow that only ever gets a new transform. Style: play.css, «The task».
 
    createGoal(box, pin, { live, sound, pad, room, covered }) → {
-     put(text | null, at, { want, why, parts })
+     put(text | null, at, { want, why, parts, tag })   tag: a small line above the sentence, for an optional errand
                             the sentence, written as mathematics is everywhere (maths.js). null: none.
                             at: null, { x, y, z }, or a function that gives one (it gets a spare object to fill) or null
                             parts: ['…'] or [{ text, done }], the pieces of the task, each a few words
@@ -64,7 +64,7 @@ const RIM = { left: WIDE, right: WIDE, top: TALL, bottom: 6 };
 export function createGoal(box, pin, { live = null, sound = () => {}, pad = () => ({ left: 40, right: 40, top: 40, bottom: 40 }), room = () => true, covered = () => false } = {}) {
   const $ = q => box.querySelector?.(q) ?? null;
   const words = $('.now p') ?? $('p') ?? box, head = $('.now'), wants = $('.want'), whys = $('.why span'), list = $('.parts'), arrow = pin.firstChild ?? pin, to = { x: 0, y: 0, z: 0 }, out = {};
-  let text = null, at = null, mark = null, shown = '', want = null, why = null, parts = null, given = null, key = '';
+  let tag = null, text = null, at = null, mark = null, shown = '', want = null, why = null, parts = null, given = null, key = '';
   let open = false, near = false, roomy = true, hand = null, from = null, last = null;   /* hand: what the player said himself. from: where he stood when a task without a place came */
   arrow.innerHTML = ARROW;
   const hide = () => { if (mark) { mark = null; pin.classList.add('off'); shown = ''; } };
@@ -113,6 +113,8 @@ export function createGoal(box, pin, { live = null, sound = () => {}, pad = () =
         box.classList.toggle('more', more());
         fit();
       }
+      const label = t && o?.tag || null;
+      if (tag !== label) { tag = label; if (tag) words.dataset.tag = tag; else delete words.dataset.tag; }
       if (t === text) return false;
       text = t;
       box.hidden = t === null;

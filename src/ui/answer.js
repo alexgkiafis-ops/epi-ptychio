@@ -13,7 +13,7 @@
                              → { done: true, first, wrong, kept }       first: no line failed at the first reading. wrong: [{ part, id, skill }], each once: for game.lost
                              → { done: false, first, wrong, kept }      he pressed «Αργότερα» (Q). Remember kept and hand it back: he goes on from there
      paper.show(s, kept)     the finished sheet once more, to be read. For a thing in the world: «Ξαναδιάβασε: το χαρτί». Without kept: the answer of the sheet itself
-                                    beside: true, on a wide screen the paper has the left half, as that of exam.js, and the machine it speaks of stays in sight on the right
+                                    beside: true, on a wide screen the paper has the left half, as that of exam.js, and the machine it speaks of stays in sight on the right. sheet.id identifies papers that keep it on a phone too
      paper.goal              what the goal line has to say now (null: only before and after). Read it in update()
      paper.remove()          gives everything back: keys, pigeon, screen. Call it in the stop() of the place too: a scene that is left never comes to its finally
      finished(sheet) → { element, remove }   the same sheet when it has been written, to be read again on «Πρόοδος»: the question, all that was explained, the answer in ink
@@ -71,6 +71,7 @@ export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', be
       <p class="asks"${sheet.asks.length ? '' : ' hidden'}>${sheet.asks.map(([id, t]) => id ? `<u data-id="${id}">${maths(t)}</u>` : maths(t)).join('')}</p><ul class="notes"></ul></div>
     <ol class="lines"></ol><button type="button" tabindex="-1" class="under" data-of="lines" hidden></button>
     <div class="do"><p class="why" role="status"></p><p class="tell"></p><p class="asked"></p><p class="hint"></p><div class="bits"></div><button type="button" tabindex="-1" class="under" data-of="bits" hidden></button><div class="now"></div></div>`);
+  if (sheet.id) element.dataset.sheet = sheet.id;   /* a sheet whose drawing must stay in the picture, even on a phone */
   element.dataset.phase = 'read'; element.classList.toggle('beside', beside); element.classList.toggle('bare', !sheet.formula && !sheet.asks.length); element.setAttribute('role', 'group'); element.setAttribute('aria-label', `${sheet.title}, ${sheet.head}`);
   const $ = q => element.querySelector(q), notes = $('.notes'), lines = $('.lines'), pieces = $('.bits'), row = $('.now');
   const sound = (n, o) => game.sound(n, o), touch = () => root.dataset.hands === 'touch';

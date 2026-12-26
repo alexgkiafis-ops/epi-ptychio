@@ -1,5 +1,6 @@
 /* The carousel of Ρολογάδες goes round, and its keeper is the one who turns it. The user saw him instead of the horses going round, sitting on the ground.
    The timetable is asked at every tenth of a second, with the shapes of the horses as they are built. */
+import { createWriting } from '../src/engine/writing.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
@@ -16,6 +17,7 @@ function canvas() {
 }
 await import('../src/game/save.js');   /* the player's own pigeon asks it for his scarf, and it wants a whole page where there is a document */
 globalThis.document ??= { createElement: canvas };
+globalThis.matchMedia ??= () => ({ matches: false });
 const { createPlace } = await import('../src/courses/k25/town/index.js'), { createActor } = await import('../src/people/actor.js'), { person } = await import('../src/people/people.js'), { avatar } = await import('../src/player/avatar.js');
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), out = p => Math.hypot(p.x - FAIR[0], p.z - FAIR[2]);
 
@@ -85,7 +87,7 @@ test('he leans on the horse with both feet on the floor until it gives, begins n
 let now = 0;
 const cast = new THREE.Group(), actors = [], m = motor(-13, -4.6, Math.PI, 14), cam = follow(Math.PI), said = [];
 const hero = { get x() { return m.body.x; }, get y() { return m.body.y; }, get z() { return m.body.z; }, get yaw() { return m.yaw; }, act() {}, freeze(on) { m.frozen = on; }, push() {}, place(x, z, yaw, y) { Object.assign(m.body, { x, z, y, ground: y, vx: 0, vy: 0, vz: 0, grounded: true, floor: null }); m.yaw = yaw; } };
-const game = { hero, shared: {}, camera: cam, input: { ahead: 0, right: 0 }, frame(f) { game.framed = f; }, sound() {}, trip: null, board(way) { game.trip = way; },
+const game = { mem: {}, writing({ on = cast, ...o }) { const w = createWriting(o); on.add(w.mesh); return w; }, hero, shared: {}, camera: cam, input: { ahead: 0, right: 0 }, frame(f) { game.framed = f; }, sound() {}, trip: null, board(way) { game.trip = way; },
   scene(id, fn) { return fn({ wait() {}, say: (a, line) => new Promise(done => said.push({ a, line, done })) }); }, actor(o) { const a = createActor({ ...o, scene: cast, world: town(), lightAt: null }); actors.push(a); return a; } };
 const hold = { solids: [], floor: 1 }; const town = () => hold;
 const place = await createPlace(game, { now: () => now }), { world, spots, fair } = place, bear = actors.find(a => a.id === 'bear');

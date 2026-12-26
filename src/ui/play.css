@@ -198,6 +198,7 @@
 .goal .now>i::before{content:'';width:.6rem;height:.84rem;background:var(--ink);clip-path:polygon(0 0,34% 0,34% 17%,67% 17%,67% 34%,100% 34%,100% 66%,67% 66%,67% 83%,34% 83%,34% 100%,0 100%)}
 .goal .now>p{flex:1 1 auto;min-width:0;margin:0;padding:.3rem .85rem .42rem .7rem;font-size:1.22rem;font-weight:600;line-height:1.22;text-wrap:balance}
 /* There is more than the sentence: its key, and a corner that says which way the card goes. */
+.goal .now p[data-tag]::before{content:attr(data-tag);display:block;color:var(--yellow);font-size:.84em;line-height:1.04;margin-bottom:.12rem}
 .goal .fold{display:none;flex:none;align-self:center;align-items:center;gap:.4rem;padding:0 .6rem .05rem 0}
 .goal.more .fold{display:flex}
 .goal .fold kbd{height:1.3rem;min-width:1.3rem;font-size:1.05rem;background:none;color:var(--dim);box-shadow:inset 0 0 0 .1rem var(--line)}
@@ -466,4 +467,16 @@
 
 @media(prefers-reduced-motion:reduce){
   .toast,.toast.out,.stack .pile b{animation-duration:.01s!important}
+}
+
+/* The tray and both answers stay in one place, including the explanation of the empty word. */
+.panel .cuckoo-tray .cuckoo-card{display:flex;flex-direction:column;justify-content:center;align-items:center;font-size:1.32rem;font-weight:700;line-height:1.18;padding:.32rem .78rem}
+.cuckoo-card small{font-size:.94rem;font-weight:550}
+@media (max-width:560px){
+  .panel .cuckoo-tray{justify-content:center;flex-wrap:wrap}
+  .cuckoo-tray .cuckoo-card{flex-basis:100%}
+}
+.panel .cuckoo-arrow .asks{margin:0}
+@media (max-height:480px) and (min-width:660px){
+  [data-hands=touch] .panel .cuckoo-tray{margin-left:auto}
 }

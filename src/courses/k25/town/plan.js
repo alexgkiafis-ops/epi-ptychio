@@ -49,7 +49,9 @@ for (const s of [-1, 1]) {
       const shop = !i ? j ? s > 0 ? 'music' : 'weights' : s > 0 ? 'oven' : 'weather' : null;
       home(shop ?? side + j + i, x, z + bend(x), y, b - a, 9, y + 5.5, 0, { k, shop, row: j });
     }
-    if (i % 2 || i === 0) home(side + 'Garden' + i, x, 30.65 + bend(x), 3, 9, 6, 8.2, 1.4, { k, garden: true });
+    /* Leave the landing open from above as well as on foot. The stairs on the east house used to hide a whole arrow. */
+    if (!i) home(side + 'Garden0', s * 8.86, 30.78, 3, 6.58, 4.83, 8.2, 1.4, { k, garden: true });
+    else if (i % 2) home(side + 'Garden' + i, x, 30.65 + bend(x), 3, 9, 6, 8.2, 1.4, { k, garden: true });
   }
   /* Up the wings to either side of the square. A stair on the end house serves a whole row. */
   for (const [j, [front, first, n, high]] of [[-8, 24, 1, 6.1], [-11.3, 35, 1, 8.4], [-21, 46, 1, 5.8],

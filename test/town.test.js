@@ -1,5 +1,6 @@
 /* The way from the ditch to the plank, then back by the roofs. Use the same solids, character models, spots,
    camera and visibility tests as a live room. No WebGL required. */
+import { createWriting } from '../src/engine/writing.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
@@ -10,7 +11,7 @@ import { follow, track, LENS } from '../src/engine/camera.js';
 import { detail } from '../src/engine/pace.js';
 import { whole } from '../src/engine/sieve.js';
 import { COTTAGES, HOUSES, ROAD, WAYSIDE, bend, byName, corners, local } from '../src/courses/k25/town/plan.js';
-import { LINES, PLATE, GOALS } from '../src/courses/k25/town/lines.js';
+import { LINES, PLATE, GOALS, BIRD, ORDER, CARDS } from '../src/courses/k25/town/lines.js';
 
 function canvas() {
   const c = { width: 1, height: 1, style: {} };
@@ -21,6 +22,7 @@ function canvas() {
 globalThis.innerWidth = 1280; globalThis.innerHeight = 720;
 globalThis.document ??= { createElement: canvas, addEventListener() {}, documentElement: { clientWidth: innerWidth, clientHeight: innerHeight } }; globalThis.addEventListener ??= () => {};
 (await import('../src/engine/samples.js')).soft.on = true;   /* the budget is that of a computer without a graphics card, and there the town leaves out more */
+globalThis.matchMedia ??= () => ({ matches: false });
 const { createPlace } = await import('../src/courses/k25/town/index.js'), { createActor } = await import('../src/people/actor.js');
 const { bridge } = await import('../src/courses/k25/town/bridge.js'), { DAY } = await import('../src/courses/k25/town/rounds.js');
 const { createCountry, across, whose, heightAt } = await import('../src/courses/k25/land/country.js');
@@ -28,7 +30,7 @@ const { CLOCK } = await import('../src/courses/k25/land/far/north.js');
 
 const cast = new THREE.Group(), actors = [], hero = { x: 64, y: 1, z: 93, yaw: Math.PI, act() {}, freeze() {}, place(x, z, yaw, y) { Object.assign(this, { x, y, z, yaw }); }, push(...v) { this.thrown = v; } };
 const said = [], heard = [], game = {
-  hero, mem: {}, shared: {}, keep() {}, frame() {}, sound(k) { heard.push(k); }, board(way) { this.trip = way; },
+  writing({ on = cast, ...o }) { const w = createWriting(o); on.add(w.mesh); return w; }, hero, mem: {}, shared: {}, keep() {}, frame() {}, sound(k) { heard.push(k); }, board(way) { this.trip = way; },
   scene(id, fn) { return fn({ wait() {}, say(a, line) { said.push([a?.id, line]); } }); },
   actor(o) { const a = createActor({ ...o, scene: cast, world: { solids: [], floor: 1 } }); actors.push(a); return a; }
 };
@@ -135,16 +137,20 @@ test('a late running leap off the back or the ends of the high rows lands inside
     }
   }
 });
-/* Quotes can themselves contain quotes. Only the order at the oven is still to come. */
-test('the neighbours and the plate, in both directions against the script', () => {
+/* Quotes can themselves contain quotes. */
+test('the neighbours, plate and first errand, in both directions against the script', () => {
   const doc = readFileSync(new URL('../docs/script-town.md', import.meta.url), 'utf8');
   const quotes = line => { const out = []; let deep = 0, from = 0; [...line].forEach((c, i) => { if (c === '«') { if (!deep++) from = i + 1; } else if (c === '»' && !--deep) out.push([...line].slice(from, i).join('')); }); return out; };
-  const script = doc.split('## Ο κούκος του φούρνου')[0], granny = doc.split('## Αν μιλήσεις ξανά στη γιαγιά')[1].split('> στα ταψιά')[0];
-  const lines = [...Object.values(LINES).flat(), ...Object.values(PLATE).flat(2).filter(t => t && /[Α-ω]/.test(t))];
+  const script = doc.split('## Ο κούκος του φούρνου')[0];
+  const greek = v => typeof v === 'string' ? /[Α-ω]/.test(v) ? [v] : [] : Object.values(v ?? {}).flatMap(greek);
+  for (const l of greek(CARDS)) assert.ok(doc.includes(l), l);
+  const lines = [...Object.values(LINES).flat(), ...greek(PLATE), ...greek(BIRD)];
   for (const l of lines) { assert.ok(doc.includes(l), l); assert.ok(l.split(/\s+/).length <= 14, l); }
-  for (const l of (script + granny).split('\n').filter(l => l.startsWith('> ')).flatMap(l => quotes(l.split(' *(')[0]))) assert.ok(lines.includes(l), l);
+  for (const l of doc.split('\n').filter(l => l.startsWith('> ')).flatMap(l => quotes(l.split(' *(')[0]))) assert.ok(lines.includes(l), l);
   assert.ok(lines.includes(doc.split('| η στοίβα στον πάγκο του Μάστορα | ')[1].split(' |')[0]));
   for (const group of [...Object.values(LINES), PLATE.first.map(pair => pair[1]), ...PLATE.ate.map(end => [...PLATE.old.map(pair => pair[1]), end])]) assert.ok(group.join(' ').split(/\s+/).length <= 45, group);
+  for (const k of ['first', 'offer', 'burn', 'road', 'arrows', 'sings', 'wrap', 'warm']) assert.ok(greek(BIRD[k]).join(' ').split(/\s+/).length <= 45, k);
+  for (const g of Object.values(ORDER)) { assert.ok(g.text.length <= 62); for (const l of Object.values(g)) assert.ok(doc.includes(l), l); }
   const goals = Object.values(GOALS);
   for (const g of goals) { assert.match(g.text, /^[Α-ΩΆΈΉΊΌΎΏ][^.]*$/); assert.ok(g.text.length <= 62); for (const t of [g.text, g.want, g.why]) assert.ok(script.includes(t), t); }
   const rows = script.split('| Στόχος | Θέλουμε | Γιατί |')[1].trim().split('\n').slice(1, 4);
@@ -163,7 +169,7 @@ test('every line is in the script and in the plan, and every actor answers again
   }
   assert.deepEqual(replies, new Set(Object.values(LINES).flat().filter(l => !LINES.note.includes(l))));
   for (const s of spots.filter(s => s.id.startsWith('bell-') || s.id === 'cuckoo')) s.do();
-  assert.equal(heard.filter(k => k === 'bell').length, 5); assert.ok(heard.includes('locked'));
+  assert.equal(heard.filter(k => k === 'bell').length, 5); assert.ok(heard.includes('clack'));
   for (const s of spots.filter(s => s.verb === 'Κάτσε')) { s.do(); near(game.trip.tick().x, s.x); game.trip.spot.do(); assert.equal(game.trip, null); }
   near(DAY.post(180).x, DAY.post(0).x); near(DAY.post(90).y, 14);
 });
@@ -280,6 +286,14 @@ test('from the west end of the platform at least forty houses break the skyline 
 /* The card counts every triangle that survives the sieve, including the far country and the outlines.
    Include the pigeon with his bag and the plate, and grandma beside him. */
 test('a look round the square, upper streets, rear roofs, balcony and plank stays within budget', async t => {
+  const { D } = place.probe.bird;
+  D.load(JSON.stringify({ up: ['p1', 'p2'], moves: [['p0','a','p1'],['p1','a','p2'],['p2','a','p1']], finals: ['p2'], names: { p1: CARDS.names[1], p2: CARDS.names[2] } }));
+  for (const i of [0,1,2,3,4]) D.hang('a'.repeat(i), i === 2 || i === 4 ? 'yes' : 'no');
+  D.lamp('p0'); D.sign(CARDS.language + '\n' + CARDS.chalk);
+  const pictures = new Set();
+  scene.traverse(o => { for (const m of [o.material ?? []].flat()) for (const v of [...Object.values(m), ...Object.values(m.uniforms ?? {}).map(u => u.value)].flat()) if (v?.isTexture) pictures.add(v); });
+  const mb = [...pictures].reduce((n, p) => n + p.image.width * p.image.height * (p.format === THREE.RedFormat ? 1 : p.format === THREE.RGFormat ? 2 : 4) * (p.generateMipmaps || p.mipmaps.length > 1 ? 4/3 : 1), 0) / 1e6;
+  t.diagnostic(mb.toFixed(3) + ' MB of pictures.'); assert.ok(mb < 8, mb);
   const { avatar } = await import('../src/player/avatar.js'), pigeon = avatar(0, { scarf: () => false });
   const { role } = await import('../src/people/cast.js'), pair = new THREE.Group(), lady = createActor({ ...role('granny'), scene: pair, world });
   scene.add(pair); pigeon.enter(pair); pigeon.bag(true); pigeon.carry(place.sign, { weight: 0 });
@@ -288,7 +302,7 @@ test('a look round the square, upper streets, rear roofs, balcony and plank stay
   let time = 0, peak = 0, most = 0;
   try {
     for (const aspect of [844 / 390, 16 / 9]) for (const [x, y, z] of [[0, 37.19, -15.25], [0, 37, -17.5], [8, 24.3, -18], [-8.67, 30.65, -17], [-5, 14, -13], [-16, 14.19, -8], [-8, 14, -8], [4, 14, 4], [12, 14, 1], [0, 14, -6], [9, 14, 4], [19, 14, 2],
-      [3, 8.5, 11], [18, 8.5, 7], [0, 3, 23], [-30, 24.6, -37], [24, 34, -62], [5, 14, -14], [-19, 14, -13], [33, 14, -7], [2, 1, 44], [50, 1, 87]]) {
+      [3, 8.5, 11], [18, 8.5, 7], [0, 3, 23], [4, 3, 21], [-2, 3, 26], [7, 3, 18], [-30, 24.6, -37], [24, 34, -62], [5, 14, -14], [-19, 14, -13], [33, 14, -7], [2, 1, 44], [50, 1, 87]]) {
       c.aspect = aspect; c.updateProjectionMatrix();
       hero.place(x, z, 0, y); pigeon.show(motor(x, z, 0, y), .1);
       lady.place(x - 1.4, z, 0, y); lady.update(.1, time, hero);

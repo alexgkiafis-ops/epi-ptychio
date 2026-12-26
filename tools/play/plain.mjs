@@ -5,6 +5,7 @@
    strays     nobody listens: he runs past everybody, gets on where nothing goes yet, gets off, goes back the whole way, lets every machine lie in the middle and closes the page. He takes no paper
    --from     begins with what is remembered by then (before() of play.js)      --to: stops before that station. paper, marina and letter are the second halves of wire, exit and silo: a run stays short
    --hour-pictures   check the whole way but take pictures only between the paper of Lena and the whistle
+   --cuckoo   on the way back with the plate, play the whole bakery errand, including June 2015
    --breaks   leaves by the menu, reloads, and starts the machine again before every station: what he did stays, and there is always a goal
    What has to happen is checked in game.mem, what has to be said in the lines that were heard. Whoever says something has to be in the picture, and he and the pigeon with nothing before them.
    Every picture is looked at: with the lens inside something it has hardly any colours. What else is wrong with it only the eye sees.
@@ -182,6 +183,14 @@ export default async p => {
       await wants(TOWN.ask.text, true);
       const up = [...LANE.slice(1), [0, 20], [0, 8], [0, -5], [6, -10], [11.1, -11.2]];
       await along(up.slice(0, 6)); await shot('street'); await withHer('to the stairs');
+      /* The first greeting is free. Read it here, before turning the camera to go up the stairs. */
+      if (await get(P + '.talking')) {
+        if ('cuckoo' in p.options) {
+          const { BIRD } = await import('../../src/courses/k25/town/lines.js');
+          for (const [i, name] of ['welcome', 'burnt', 'closed'].entries()) await showing(BIRD.first[i][1], name);
+        }
+        await quiet();
+      }
       await along(up.slice(6)); await p.wait(1); await withHer('to the square'); await shot('square');
       if (way === 'strays') { await p.go(12.54, -11.42, { near: .27 }); await use('pile'); await quiet(); heard(PLATE.look); await p.go(11.04, -11.35, { near: .27 }); }
       await use('master');
@@ -193,6 +202,10 @@ export default async p => {
       await quiet(); await wants(TOWN.back.text, true); ok('old friends', await get('game.mem.old && game.shared.plate === 2 && !!game.hero.carrying'));
       if (wrong) { await p.go(11.04, -11.35, { near: .27 }); await use('master'); await quiet(); heard(PLATE.back); }
       await along([...up].reverse().slice(1, 5)); await withHer('downstairs'); await shot('return');
+      if ('cuckoo' in p.options) {
+        const { default: cuckoo } = await import('./cuckoo.mjs');
+        await quiet(); await cuckoo(p, true); await p.go(0, 23); await quiet();
+      }
       await along([...up].reverse().slice(5)); await along([[64, 93.8]]); await p.go(64, 97.65); await until(`game.name === 'k25/plain'`, 15); await p.wait(.6);
       await wants(L.GOALS.hour.hang.text, true); ok('the plate came over with him', await get('!!game.hero.carrying'));
       await along([[50, -41], [50, -21], [50, 0], [54.7, 2], [54.7, 7.9], [52, 9]]);

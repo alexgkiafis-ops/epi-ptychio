@@ -296,3 +296,26 @@ test('each lamp has room for three bold words side by side, the empty word too, 
     }
   }
 });
+
+test('all sixteen drawings on the landing of the bakery, even before the last arrow', async () => {
+  globalThis.matchMedia ??= () => ({ matches: false });
+  document.addEventListener ??= () => {}; globalThis.addEventListener ??= () => {};
+  const { FLOOR, VIEW } = await import('../src/courses/k25/town/drawing.js');
+  const p = createDiscs(game, FLOOR, { y: 3.05, passes: false, see: VIEW }).plan;
+  let n = 0;
+  for (const path of ['0','01','02','012','021']) {
+    const up = [...path].map(i => 'p' + i), last = up.at(-1), moves = up.slice(1).map((id,i) => [up[i], 'a', id]);
+    for (const to of [null, ...up]) {
+      const arrows = to ? [...moves, [last, 'a', to]] : moves;
+      reads(p, up, arrows, to ? [] : [[last,'a']], path + ' to ' + to); n++;
+      for (const q of p.states) if (!up.includes(q.id)) assert.ok(!p.crossed(q.id, arrows));
+    }
+  }
+  assert.equal(n,16);
+  for (const [x,z] of p.marks) {
+    assert.ok(x > -4.5 && x < 4.65 && z >= 19.4 && z < 28.4 && (z < 25.6 || Math.abs(x) < 3.8), [x,z].join());
+    for (const [a,b] of [[-3.7,20.3],[-4.1,24.12],[4.87,20.4]]) assert.ok(Math.hypot(x-a,z-b) > .4);
+  }
+  const thumbs = { top: 220/390-1, left: {x:-.58,y:.16}, right:{x:.62,y:-.21} };
+  for (const aspect of [16/9,4/3,844/390,390/844]) assert.ok(p.fit(aspect,aspect<1?1:.52,null,aspect>2?thumbs:null).lens.far<30);
+});

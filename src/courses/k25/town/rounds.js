@@ -1,6 +1,6 @@
 /* One timetable, in seconds, for the near actors and for their little silhouettes in the distance.
    Both go on the same round even when nobody sees them. A pause in a conversation stops only that person's watch, and
-   not that of the keeper of the carousel: it would jump. */
+   not that of the keeper of the carousel: it would jump. The postman steps around the reader on the landing. After the repair baking.js takes the baker's watch. */
 import { bend, ROAD, STEPS } from './plan.js';
 import { ground } from './hill.js';
 import { keeper } from './carousel.js';
@@ -14,11 +14,18 @@ function route(points, t) {
   return [mix(x, u, k), mix(z, v, k), Math.atan2(u - x, v - z)];
 }
 const WAY = [[0, 37, 80.99], [3, 33.25, 80.68], [9, ...ROAD[2]], [24, ...ROAD[3]], [39, ...ROAD[4]], [47, 0, 34], [56, 0, 22.1],
-  [61, -6.94, 21.3], [66, 0, 21.7], [74, 0, 9.6], [84, 0, -4.4], [88, 4.4, -9.43], [93, 10.36, -11.65]];
-export function postman(t) {
+  /* Between the barrel and the new post, then along its back to the weather shop. */
+  [58.5, -4.18, 21.57], [59.3, -4.77, 20.48], [61, -6.94, 20.43], [62.7, -4.77, 20.48], [63.5, -4.18, 21.57], [66, 0, 21.7], [74, 0, 9.6], [84, 0, -4.4], [88, 4.4, -9.43], [93, 10.36, -11.65]];
+export function postman(t, who) {
   t %= 180;
   const u = t < 5 ? 0 : t < 83 ? (t - 5) * 93 / 78 : t < 95 ? 93 : 93 * (1 - (t - 95) / 85);
-  const [x, z, yaw] = route(WAY, u);
+  let [x, z, yaw] = route(WAY, u);
+  /* Step around the reader. Walking straight down the middle would carry him away from the third disc. */
+  if (who && z > 19 && z < 32 && who.y < 4.5) {
+    const by = clamp((2.3 - Math.hypot(who.x - x, who.z - z)) / 1.25);
+    if (Math.abs(Math.cos(yaw)) > .8) x += (who.x < x ? 1 : -1) * by;
+    else z += (who.z < z ? 1 : -1) * by;
+  }
   let y = ground(x, z);
   for (const [front, base] of STEPS) if (z < front) y = base + Math.min(28, Math.ceil((front - z) / 9 * 28)) * 5.5 / 28;
   if (!u || u === 93) return point(x, y, z, Math.PI - .24, t < 5 ? 'think' : 'give');

@@ -1,12 +1,14 @@
 /* Ρολογάδες is open from the start. Nothing here asks for progress in the fields.
    The people keep their own hours even while seen from the other bank. Only start/update restore the plate, show a goal and let them greet grandma.
-   story.js queues talk, actions and papers as in the plain. play.js chooses the goal, master.js gives the painter and his pile their answers. */
+   story.js queues talk, actions and papers as in the plain. play.js chooses the goal, master.js gives the painter and his pile their answers. cuckoo.js lends the baker her clock and the player its drawing. */
 import { GRAVITY } from '../../../player/motor.js';
+import { slices } from '../../../game/next.js';
 import { pixel } from '../../../engine/ink.js';
 import { createBreath } from '../../../game/breath.js';
 import { createGranny } from '../granny.js';
 import { createRoom } from './room.js';
 import { createStory } from '../story.js';
+import { createCuckoo } from './cuckoo.js';
 import { atMaster } from './master.js';
 import { goal } from './play.js';
 import { LINES, PLATE } from './lines.js';
@@ -65,10 +67,10 @@ const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), ease = k =>
 export async function createPlace(game, more) {
   const room = await createRoom(game, more), spots = [], h = game.hero;
   const WHO = {}, marks = { bridge: { x: 64, y: 2.6, z: 96 }, pile: { ...PILE, y: 15.6 } };
-  const point = id => { if (story.talking) return null; const a = WHO[id]; return a ? { x: a.x, y: a.y + (id === 'master' ? 3.36 : a.tall + .5), z: a.z } : marks[id] ?? null; };
+  const point = id => { if (story.talking) return null; if (typeof id === 'object') return id; const a = WHO[id]; return a ? { x: a.x, y: a.y + (id === 'master' ? 3.36 : a.tall + .5), z: a.z } : marks[id] ?? null; };
   const story = createStory(game, WHO, { camera, point, occupied: () => !!seat, linger: false, always: true });
   const pop = await residents(game, room, spots, story), breeze = air(room), lad = pop.all.find(q => q.id === 'lad');
-  const granny = createGranny(game, { name: 'k25/town', scene: room.scene, world: room.world, lines: () => PLATE.granny[game.shared.plate - 1] ?? LINES.granny, may, posts, talks: () => pop.speaking, wanted: () => WHO[story.want] ?? null, decks: [{ to: 'k25/plain', x: 64, z: 96.1, w: 2.5, d: 3.7 }] });
+  const granny = createGranny(game, { name: 'k25/town', scene: room.scene, world: room.world, lines: () => bird.line() ?? PLATE.granny[game.shared.plate - 1] ?? LINES.granny, may, posts, talks: () => pop.speaking, wanted: () => WHO[story.want] ?? null, decks: [{ to: 'k25/plain', x: 64, z: 96.1, w: 2.5, d: 3.7 }] });
   Object.assign(WHO, pop.actors, { granny: granny.who });
   spots.push(granny.spot, atMaster(game, room, pop, granny, story));
   let seat = null, inside, rolled = 0, next = 1;   /* rolled, next: how far the carousel has gone since it creaked, and when it does again */
@@ -117,32 +119,34 @@ export async function createPlace(game, more) {
   const horse = () => fair.seat(before());
   spots.push({ id: 'horse', title: 'Καρουζέλ', verb: 'Κάθισε', get x() { return horse().x; }, get z() { return horse().z; }, y: FAIR[1] + DECK, w: .5, d: .5, reach: 1.6, do: ride });
   spots.push({ id: 'glass', title: 'Κιάλι', verb: 'Κοίτα', ...at(GLASS), w: .5, d: .5, reach: 1.55, do: () => telescope(game) });
-  const ring = (id, x, y, z, chain = false) => spots.push({ id, x, y, z, w: .3, d: .3, reach: 1.3, verb: chain ? 'Τράβηξε' : 'Χτύπα', title: chain ? 'Αλυσίδα' : 'Καμπανάκι',
-    do() { h.act('peck'); game.sound(chain ? 'locked' : 'bell', { x, y: y + 1.72, z }); } });
+  const rest = slices(game.breathe); await rest();
+  const bird = await createCuckoo(game, room, pop, granny, story, spots, rest); await rest();
+  const ring = (id, x, y, z) => spots.push({ id, x, y, z, w: .3, d: .3, reach: 1.3, verb: 'Χτύπα', title: 'Καμπανάκι',
+    do() { h.act('peck'); game.sound('bell', { x, y: y + 1.72, z }); } });
   for (const { id, x, y, z } of SHOPS) ring('bell-' + id, x + 1.54, y, z + .32);
-  ring('cuckoo', SHADE.x - 2.78, 3, 19.62, true);
 
-  for (const s of spots) { const { when } = s; s.when = () => !story.busy() && !story.talking && (!when || when()); }
+  for (const s of spots) { const { when } = s; s.when = () => !bird.blocked && !story.busy() && !story.talking && (!when || when()); }
   let framed = null, shape = 0, shopView = null;
   function camera() {
-    const v = story.doing?.film ? framed : story.paper ? story.paper.view : story.shown ?? story.doing?.view ?? shopView;
+    const v = story.doing?.film ? framed : story.paper ? story.paper.view : story.shown ?? story.doing?.view ?? bird.view ?? shopView;
     if (v === framed && (typeof v !== 'function' || shape === innerWidth / innerHeight)) return;
     if (typeof v === 'function') shape = innerWidth / innerHeight;
     game.frame(story.picture(v), v && v !== shopView ? .01 : .35); framed = v;
   }
-  const alive = (dt, time, who, here) => { room.update(dt, time); pop.tick(dt, who, here && granny.here ? granny.who : null); breeze(time, lad.time); };
+  const alive = (dt, time, who, here) => { room.update(dt, time); bird.alive(dt, time, who, here); pop.tick(dt, who, here && granny.here ? granny.who : null); breeze(time, lad.time); };
   return {
     ...room, spots, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' },
     start(from, how) {
-      story.clear(); game.goal?.(null); pop.place(); pop.visit(); granny.start(from, how); breath.start();
+      story.clear(); game.goal?.(null); pop.place(); pop.visit(); granny.start(from, how); bird.start(); breath.start();
       if (game.shared.plate === 2) h.carry(room.sign, { weight: 0 });
     },
-    dress: pop.place, alive(dt, time, who) { alive(dt, time, who); granny.alive(dt, who); },
-    probe: { room, pop, granny, WHO, story, get talking() { return story.talking; }, get speaker() { return story.speaker; }, get shown() { return story.shown; }, get asks() { return story.asks; } },
-    stop() { if (seat || framed) game.frame(null); stand(); inside = framed = shopView = null; if (h.carrying === room.sign) h.carry(null); },
+    dress() { pop.place(); bird.start(); }, alive(dt, time, who) { alive(dt, time, who); granny.alive(dt, who); },
+    probe: { bird, room, pop, granny, WHO, story, get talking() { return story.talking; }, get speaker() { return story.speaker; }, get shown() { return story.shown; }, get asks() { return story.asks; } },
+    begun: () => granny.here && bird.design.begun() ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγουν μόνο τα βέλη που έβαλες' } : null, restart: bird.design.restart,
+    stop() { bird.stop(); if (seat || framed) game.frame(null); stand(); inside = framed = shopView = null; if (h.carrying === room.sign) h.carry(null); },
     update(dt, time, who) {
       alive(dt, time, who, true); granny.update(dt); breath.tick(dt);
-      story.goal(dt, () => goal(game.mem, game.shared.plate));
+      bird.update(dt); story.goal(dt, () => bird.goal() ?? goal(game.mem, game.shared.plate));
       /* Its wood is heard while it goes, now and then, and from near only */
       if (fair.pace > .08 && (rolled += fair.by) > next) { rolled = 0; next = 1.7 + Math.random() * 1.6; game.sound('turns', { x: FAIR[0], z: FAIR[2], far: 5, rate: .86 + .22 * fair.pace }); }
       const shop = SHOPS.find(p => Math.abs(h.x - p.x) < 1.8 && h.z <= p.z + (inside === p ? .55 : -.02) && h.z > p.z - 4.1 && Math.abs(h.y - p.y) < 2);

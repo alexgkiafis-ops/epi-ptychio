@@ -1,4 +1,5 @@
 /* Puts the pieces together, runs the loop, and builds `game`, which is all that a place of the game ever sees (docs/engine.md).
+   goal accepts a short tag above the text. A fixed frame with alone hides the pigeon, including what he carries.
    Nothing here knows any particular place: they are listed in src/game/places.js, and each looks after itself.
 
    What docs/engine.md does not say, because only the yard and the tools need it:
@@ -340,7 +341,7 @@ async function start() {
   /** What to do now, in one sentence with a verb, at the top left for as long as it holds. at: { x, y, z }, or a function that gives one
       or null: an arrow stands over that point, and at the edge of the screen when it is out of the picture. null: nothing is asked.
       It is gone when the player leaves the place. */
-  function goal(text, { at = null, want = null, why = null, parts = null } = {}) { asked = { text: text ?? null, at, want, why, parts }; if (ui.goal(asked.text, at, asked) && asked.text && !PASSES.test(asked.text) && !ui.exam) does(asked.text); }
+  function goal(text, { at = null, want = null, why = null, parts = null, tag = null } = {}) { asked = { text: text ?? null, at, want, why, parts, tag }; if (ui.goal(asked.text, at, asked) && asked.text && !PASSES.test(asked.text) && !ui.exam) does(asked.text); }
   /* What he is about to do is remembered for the start screen (onward). What passes by itself is not that, and neither is a question on a sheet: he gets the sheet again. */
   const PASSES = /^(Άκου|Δες|Περίμενε|Σήκω:)/, does = text => progress.does(PLACES[here.name].course ?? CAMPUS, here.name, text);
   /** Where «Συνέχισε» leads: { name, from, called, text }. The last place of a course he was in, as he left it: into the classroom of a country he comes by waking up. Before there is
@@ -882,7 +883,7 @@ async function start() {
     /* Nobody wants to look out of its head, nor, while somebody else is filmed, at half a beak in the corner or at the back of its
        head where his face should be. Its shadow goes with it. deep: how far in front of the lens it is. */
     const dx = who.x - eye.x, dy = eye.y - who.y - EYE, dz = who.z - eye.z, deep = (dx * Math.sin(eye.yaw) + dz * Math.cos(eye.yaw)) * Math.cos(eye.pitch) + dy * Math.sin(eye.pitch);
-    pigeon.hide(Math.hypot(dx, dy, dz) < .8 || !!shot && (deep < 1.4 || to.alone && lens.k > .5));
+    pigeon.hide(Math.hypot(dx, dy, dz) < .8 || fixed?.alone || !!shot && (deep < 1.4 || to.alone && lens.k > .5));
     pigeon.shadow.visible = pigeon.root.visible;
     others(dt, stage.holds);
 

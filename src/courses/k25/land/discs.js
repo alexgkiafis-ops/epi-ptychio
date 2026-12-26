@@ -8,6 +8,8 @@
      const d = createDiscs(game, { id, face, r, places: [{ id, name, x, y, loop }], alphabet, start, rows: 2 }, { y: 1, words, post, on, silent });   scene.add(d.group), solids, spots, update
        places   x, y are x, z of the world. start: the id of the one that is there from the beginning, with its name. More of the others than are needed, so that their
                 number says nothing. The ready ones of the plain: floor-plain.js
+       With rest as a fourth argument, await createDiscs for a drawing with a start. He can go on playing while it is made.
+       passes: false    no line of wagons behind the drawing, no train methods
        words    (id, { from, letter }) => 'Με φορτίο'    what the circle is called that has just come up there
        on       take({ from, letter, lifted })  lay({ from, letter, to, fresh })  drop({ from, letter })  final(id, yes)  roll(e)  stay(from, letter)
                 fresh: true: the circle came up for this arrow. Whether that was right is for the place to say
@@ -47,7 +49,8 @@ import * as THREE from 'three';
 import { circle } from '../../../engine/physics.js';
 import { INK } from '../../../engine/ink.js';
 import { pipe } from '../../../world/kit.js';
-import { SENTENCES, createFloor } from './floor.js';
+import { steps } from '../../../engine/steps.js';
+import { SENTENCES, buildFloor } from './floor.js';
 import { createHands } from './hands.js';
 import { TINT, createLook } from './look.js';
 import { RISE, createPlan } from './plan.js';
@@ -57,19 +60,19 @@ import { C, ease, moving } from './tools.js';
 const SPEED = 7.5, D = Math.PI / 180, APART = 64;
 const apart = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
 
-export const createDiscs = (game, machine, o) => machine.start ? finding(game, machine, o) : village(game, machine, o);
+export const createDiscs = (game, machine, o, rest) => machine.start ? steps(finding(game, machine, o), rest) : village(game, machine, o);
 
-function finding(game, { places, ...machine }, { y = 0, words = null, on = {}, post, see = [], silent = false, ...more } = {}) {
+function* finding(game, { places, ...machine }, { y = 0, words = null, on = {}, post, see = [], passes = true, silent = false, ...more } = {}) {
   const states = places.map(p => ({ ...p, name: p.name ?? ' ', wide: p.wide ?? 6 })), down = places.filter(p => p.id !== machine.start).map(p => p.id), miss = places.flatMap(p => machine.alphabet.map(l => [p.id, l]));
-  const f = createFloor(game, { ...machine, states, down, finds: true, passes: true, miss, moves: [], finals: [] }, { y, post, see, words, says: SENTENCES, yours: { finals: true }, on, silent, ...more });
-  const pass = createPass(game, f.plan, { silent }), group = new THREE.Group();
-  group.add(f.group, pass.group);
+  const f = yield* buildFloor(game, { ...machine, states, down, finds: true, passes, miss, moves: [], finals: [] }, { y, post, see, words, says: SENTENCES, yours: { finals: true }, on, silent, ...more });
+  const pass = passes && createPass(game, f.plan, { silent }), group = new THREE.Group();
+  group.add(f.group); if (pass) group.add(pass.group);
   const own = Object.create(f, {
-    group: { value: group }, laid: { get: () => places.map(p => p.id).filter(f.there) }, small: { get: () => pass.small },
-    update: { value(dt, time, who) { f.update(dt, time, who); pass.update(dt); } }, hurry: { value() { pass.hurry(); f.hurry(); return own; } }
+    group: { value: group }, laid: { get: () => places.map(p => p.id).filter(f.there) }, small: { get: () => pass?.small },
+    update: { value(dt, time, who) { f.update(dt, time, who); if (pass) pass.update(dt); } }, hurry: { value() { if (pass) pass.hurry(); f.hurry(); return own; } }
   });
   return Object.assign(own, {
-    passes: letter => pass.passes(letter), train: pass.train, goes: pass.goes, blames: pass.blames, lights: pass.lights,
+    ...pass && { passes: letter => pass.passes(letter), train: pass.train, goes: pass.goes, blames: pass.blames, lights: pass.lights },
     write(from, letter, to) { f.wire([[from, letter, to]]); if (!silent) game.sound?.(`lay-${letter}`, f.where({ state: to })); return own; },
     close(yes = true, { now = false } = {}) { f.show({ dents: !yes }, { now }); return own; },
     find: text => own.laid.find(id => f.words(id) === text) ?? null

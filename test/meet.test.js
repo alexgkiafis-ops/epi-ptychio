@@ -209,3 +209,21 @@ test('the painter and the baker can always answer, even with their watches stopp
   }
   g.leave();
 });
+
+test('the baker replies at once between trays, by the drawing and while her clock works', async () => {
+  const { BIRD } = await import('../src/courses/k25/town/lines.js');
+  const g = await enter(town, { name: 'k25/town', mem: { baker: 2, called: 0 }, met: { places: { 'k25/coast': { bridge: true } } } });
+  const { pop, bird } = g.probe;
+  const ask = async lines => {
+    const n = g.said.length;
+    g.stand(7.23, 20.86, Math.PI, 3); await g.run(.1); g.face(pop.actors.baker);
+    assert.equal(g.offered(), 'baker'); await g.act(); assert.equal(g.said[n][1], lines[0]);
+    await g.read(); assert.deepEqual(g.said.slice(n).map(([, text]) => text), lines);
+  };
+  pop.hold('baker', () => ({ x: 7.23, y: 3, z: 19.86, yaw: 0, pose: 'hold' }));
+  for (const i of [0, 3, 5]) { g.mem.called = i; await ask([i === 5 ? BIRD.drawing : BIRD.baking]); }
+  pop.hold('baker', null);
+  g.mem.sings = true; bird.D.lamp('p0');
+  assert.ok(await g.until(() => pop.actors.baker.z > 19.54, 8)); await ask(BIRD.warm);
+  g.leave();
+});
