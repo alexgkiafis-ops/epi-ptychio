@@ -2,7 +2,7 @@
    own colours, heights and ears and share one moving mesh. Nobody jumps to a new spot when changing scale.
    hold(id, fn) borrows somebody from DAY: fn(dt) gives a point as DAY does. With null he walks back and his watch starts again.
    says(id, fn) answers E with fn() instead of his own lines: a line, a list, or { lines, shows, hideGoal, after }. Null gives him his lines back.
-   visit() lets each standing neighbour greet grandma once. tick gets her only on this bank. */
+   visit() lets each standing neighbour greet grandma once, as soon as his hands are free. tick gets her only on this bank. */
 import { slices } from '../../../game/next.js';
 import { costume } from '../../../engine/paint.js';
 import * as THREE from 'three';
@@ -40,6 +40,12 @@ const words = id => LINES[line(id)].map((s, i) => [line(id) === 'bench' ? i === 
 /* They run off before one's eyes, all along the roofs, and are themselves for as long as one sees them. Everybody else is one of the little figures below from 72 m on, where he is a dozen dots high.
    The twins were too, from 52 m on, and turned into dolls while one looked at them (the user, 26/12/2026). */
 const TWINS = ['gold', 'grey'];
+/* Whoever greets has something in his hands. It goes down first and comes up again after: on the ground before him, on the bench, or into the pocket of an apron. So far before him, and so high. LAY: seconds.
+   It was gone while he waved, and back in the same frame. A tray full of buns and an open oil can are finished with first. */
+const DOWN = { boxes: [.62, 0], wash: [.6, .37], master: [.72, .95], gear: [.02, .8], lad: [.02, .7] }, LAY = .24;
+/* So fast they turn on the spot. In one frame round to her and in one back again they were dolls on a stick. */
+const TURN = 9;
+const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 /** One indexed mesh of coats, faces and caps. The boxes follow the walkers. */
 function little(scene, all, eye) {
   const pos = [], colors = [], indices = [], list = [];
@@ -103,7 +109,8 @@ export async function residents(game, room, spots, story) {
   for (const [id, name, species, build, top, color, bottom, extras, fur] of folk) {
     const model = await costume(rest, () => person({ species, build, top: [top, color, id === 'gear' ? '#d9ac67' : MILK], bottom: [bottom, NAVY], shoes: [bottom === 'shorts' ? 'sneakers' : 'boots', '#573733'], extras, hat: color, ...(fur ? { fur } : {}) }));
     const p = DAY[id](0), a = actors[id] = game.actor({ id, name, voice: species === 'tortoise' ? 'turtle' : species === 'stork' ? 'crow' : species, model, ...p, z: p.z + (p.seat ? .88 : 0), give: .12 });
-    const q = { id, color, fur, a, p, time: 0, full: false, tool: prop(id) };
+    const q = { id, color, fur, a, p, time: 0, full: false, tool: prop(id), down: 0 };
+    if (q.tool && DOWN[id]) { q.laid = q.tool.clone(); q.laid.matrixAutoUpdate = true; q.laid.visible = false; room.scene.add(q.laid); }
     /* Keep their coats outlined until the line would be as wide as an arm. */
     const m = model.line.material;
     model.line.material = ink({ line: m.uniforms.line.value, gone: lined }); m.dispose();
@@ -152,25 +159,38 @@ export async function residents(game, room, spots, story) {
   /* What he oils with stands on the platform while he pushes. */
   const keeper = all.find(q => q.id === 'bear'), can = keeper.tool.clone(); can.matrixAutoUpdate = true; can.position.set(CAN.x, CAN.y + .18, CAN.z); room.scene.add(can);
   let wait = 0;
+  const hands = new THREE.Vector3();
+  /** On its way down, down, or on its way up again. */
+  function lay(q, dt, yes, waves) {
+    if (!q.laid) return;
+    if (yes && !q.down) q.laid.rotation.y = q.p.yaw;
+    q.down = Math.max(waves ? .01 : 0, Math.min(1, q.down + (yes ? dt : -dt) / LAY));
+    q.laid.visible = q.down > 0; if (!q.down) return;
+    const { x, y, z } = q.p, [far, high] = DOWN[q.id], a = q.laid.rotation.y, k = q.down * q.down * (3 - 2 * q.down);
+    q.a.model.hold.getWorldPosition(hands);
+    q.laid.position.set(x + Math.sin(a) * far, y + high, z + Math.cos(a) * far).lerp(hands, 1 - k);
+  }
   function tick(dt, who, granny) {
     const list = [], speaking = cast[story.speaker];
     for (const q of all) {
       const { p, a, id } = q, next = step(q, dt, speaking);
       if (id === 'bear') {
         /* He goes on with his round and talks as he goes. Where he stands or sits he turns to whoever speaks to him, and in time back to his work */
-        const to = q === speaking && next.still ? Math.atan2(who.x - next.x, who.z - next.z) - next.yaw : 0, by = Math.atan2(Math.sin(to), Math.cos(to));
+        const to = q === speaking && next.still ? Math.atan2(who.x - next.x, who.z - next.z) - next.yaw : 0, by = turn(0, to);
         q.aside = (q.aside ?? 0) + (Math.max(-1.9, Math.min(1.9, by)) - (q.aside ?? 0)) * (1 - Math.exp(-dt * 6)); next.yaw += q.aside;
       } else if (q === speaking) { next.yaw = Math.atan2(who.x - p.x, who.z - p.z); if (!next.seat) next.pose = 'talk'; }
       /* Nobody calls her from another floor, in the middle of a stride, or while somebody has the word. */
-      const still = !next.seat && !q.held && !['walk', 'push', 'run'].includes(next.pose);
-      if (granny && still && !story.talking && !game.ui?.saying) {
+      const still = !next.seat && !q.held && !next.tray && !next.oil && !['walk', 'push', 'run'].includes(next.pose);
+      if (granny && (still || q.wave) && !story.talking && !game.ui?.saying) {
         const dx = granny.x - next.x, dz = granny.z - next.z;
         if (!q.greeted && Math.hypot(dx, granny.y - next.y, dz) <= 6) { q.greeted = true; q.wave = 1.2; }
         if (q.wave > 0) { next.yaw = Math.atan2(dx, dz); next.pose = 'wave'; next.lean = 0; q.wave = Math.max(0, q.wave - dt); }
       } else q.wave = 0;
       const hanging = (q.time + 11.35) % 16 < 8;
       if (id === 'wash') towel.visible = hanging && Math.hypot(who.x - p.x, who.z - p.z) < 40;
-      const carry = next.pose !== 'wave' && q.tool && (next.tray || next.oil || id === 'boxes' && q.time % 8.4 < 6.3 || id === 'wash' && !hanging && q.time % 8 > 1 || ['lad','master','gear'].includes(id));
+      if (!TWINS.includes(id) && (id !== 'bear' || next.still) && !q.held) next.yaw = p.yaw + turn(p.yaw, next.yaw) * (1 - Math.exp(-dt * TURN));
+      const work = q.tool && (next.tray || next.oil || id === 'boxes' && q.time % 8.4 < 6.3 || id === 'wash' && !hanging && q.time % 8 > 1 || ['lad','master','gear'].includes(id));
+      lay(q, dt, work && q.wave > LAY, work && next.pose === 'wave'); const carry = work && !q.down && next.pose !== 'wave';
       if (!!carry !== !!q.carry) { q.carry = carry; a.carry(carry ? q.tool : null); }
       if (id === 'bear') can.visible = !carry && Math.hypot(who.x - CAN.x, who.z - CAN.z) < 40;
       p.lean = 0; p.seat = p.ground = p.gone = undefined;

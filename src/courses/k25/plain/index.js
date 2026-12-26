@@ -274,7 +274,6 @@ export async function createPlace(game) {
   const S = { road };
   for (const [name, make] of Object.entries({ entry: createEntry, wire: createWire, hour: createHour, exit: createExit, switch: createSwitch, silo: createSilo })) { await rest(); S[name] = make(ctx); }   /* each plans its own drawing, and that is a frame's work by itself */
   S.leave = leave; await rest();
-  if (room.town) spots.push(...atCrossing(game, S.hour).map(quietly));
   for (const s of Object.values(S)) spots.push(...(s.spots ?? []).map(quietly));
   let id = turn(mem);   /* the station that has its turn */
   const load = (sounds = true) => { for (const s of Object.values(S)) s.load?.(sounds); room.train.put(standing(mem)); room.signal('in', !!mem.entered); room.signal('out', !!(mem.red ? mem.out : mem.sent)); room.lamp('silo', true); room.lamp('mountain', !!mem.lamp); room.mills(!!shared.lit?.mills);
@@ -326,6 +325,7 @@ export async function createPlace(game) {
   };
   const RIDERS = ['man', 'lady'], FAINT = ['carter', ...RIDERS];   /* FAINT: who is there for whoever passes, and seen from no further away. Who works in the fields: farm.js says */
   const PAUSE = 1, rested = spot => { const { when } = spot; spot.when = () => game.time - spoken > PAUSE && (!when || when()); return quietly(spot); };   /* the E that closed the last line is often pressed once too often */
+  if (room.town) spots.push(...atCrossing(game, S.hour).map(rested));   /* he stands right below the board when Lena hands him the whistle, and one E more showed it to him once again */
   /** The station whose paper he still has. */
   const paperOf = who => { const p = PAPERS[who]; return p && mem[p.after] && !mem.sheets?.[who] ? S[p.station].talk?.[who] : null; };
   function speak(who) {
@@ -433,7 +433,7 @@ export async function createPlace(game) {
   /** Where he goes on, station by station. */
   const AT = () => { const at = standing(mem), train = { x: room.train.STANDS[at] - 5.2, y: at === 'platform' || at === 'stop' ? 1.2 : 1, z: 8.2, yaw: Math.PI }; return { road: mem.seen || mem.stuck ? { x: 31, y: 1.2, z: 8.4, yaw: -E } : mem.met ? { x: 40, y: 1, z: 25, yaw: Math.PI } : null,   /* who has not been at the station yet finds it before him */
     entry: { x: 16.8, y: 1, z: -9, yaw: -E }, wire: mem.sent ? train : (mem.lena ?? 0) > 1 ? { ...P.telegraph, z: P.telegraph.z + 2.4 } : { x: 16.8, y: 1, z: -9.4, yaw: 0 },
-    hour: train, exit: mem.red ? { x: 22.4, y: 1, z: 18.6, yaw: -E } : train, switch: mem.atSwitch ? { x: -51, y: 1, z: 20.4, yaw: -E } : train, silo: mem.atStop ? { x: -75.4, y: 1, z: 13, yaw: -E } : { x: -60, y: 1, z: 8.4, yaw: -E }, leave: train }[id]; };
+    hour: { ...train, x: train.x + 3.6, yaw: E }, exit: mem.red ? { x: 22.4, y: 1, z: 18.6, yaw: -E } : train, switch: mem.atSwitch ? { x: -51, y: 1, z: 20.4, yaw: -E } : train, silo: mem.atStop ? { x: -75.4, y: 1, z: 13, yaw: -E } : { x: -60, y: 1, z: 8.4, yaw: -E }, leave: train }[id]; };
   return {
     scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' }, passages: room.exit ? [...(room.town ? [room.town] : []), { ...room.exit, to: 'k25/coast', beside: true, twice: room.twice },
       { x: 71.95, z: 36, w: 1.5, d: 3.4, to: 'k25/wheel', beside: true, open: () => OPEN.includes('k25/wheel'), see: 26 }] : [],   /* twice: what is the village's and stands here too, until the village itself is drawn beside the plain (docs/engine.md, «Περάσματα») */
@@ -475,7 +475,8 @@ export async function createPlace(game) {
       far(h);
       if ((glint -= dt) < 0) { glint = 4; for (const b of BOOKS) { const p = bookAt(b); if (p && !hasBook(game, b) && near(p, h, 7)) game.sound('glint', { x: p.x, z: p.z, far: 3 }); } }
     },
-    on: { ride: rides, insist(e) { if (e?.barrier === 'ditch' && !story.talking && !busy()) tell(null, Math.abs(h.z - 4) < 5 && h.x < -90 ? L.LOOKS.rails : L.LOOKS.ditch); } },
+    /* Not in the north: there he has Ρολογάδες before him, and no wheat */
+    on: { ride: rides, insist(e) { if (e?.barrier === 'ditch' && !story.talking && !busy() && h.z > -55) tell(null, Math.abs(h.z - 4) < 5 && h.x < -90 ? L.LOOKS.rails : L.LOOKS.ditch); } },
     /* for tools/play/plain.mjs */
     probe: { room, P, WHO, farm, things, S, walks, bench, mem, get station() { return id; }, get area() { return id; }, /* for the book: src/book/stations.js */ get busy() { return busy(); }, get doing() { return story.doing; }, get talking() { return story.talking; }, get speaker() { return story.speaker; }, get thinks() { return !!S[id].thinks; }, get shown() { return story.shown; }, get paper() { return story.paper; }, get post() { return post; }, get asks() { return story.asks; } }
   };

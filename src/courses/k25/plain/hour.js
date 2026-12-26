@@ -1,5 +1,6 @@
 /* Between Lena's paper and the whistle. Her train still stands at the platform. Only finishing the conversation sends him to town, and only E at the clock lets him board. */
 import { GOAL } from './play.js';
+import { HELD } from '../town/plate.js';
 
 /* A cut between ends of the train: a travelling lens would pass right through the platform roof. */
 const clock = (w, h) => ({ from: { x: 52.3, y: 3.93, z: 12.95 }, at: { x: 51.62, y: h < 480 ? 3.78 : 4.12, z: 9.4 }, across: 3.1, cut: true });
@@ -10,7 +11,8 @@ const lena = (w, h) => ({ from: { x: 37.7, y: 2.85, z: 9.25 }, at: { x: 34.6, y:
 
 export function createHour(ctx) {
   const { mem, shared, hero, P, WHO, room, game, tell, act, keep, views, near, busy, talking, lines: { HOUR: T, GOALS, LOOKS, IDLE } } = ctx;
-  const engine = (w, h) => ({ ...views.driver(w, h), cut: true });
+  /* From the side of the clock: where the lens stands elsewhere Marina waits for her suitcase, and hung before it like a ghost of dots. */
+  const engine = (w, h) => { const v = views.driver(w, h); return { from: { x: P.driver.x + 1.1, y: v.from.y, z: 9.1 }, at: { x: P.driver.x - .1, y: v.at.y, z: v.at.z }, across: v.across, cut: true }; };
   /* He cannot walk while the lens is at the other end of the platform. Put away the stick as well:
      the slips earned on Lena's paper wait with it, clear of the cab and the clock on a phone. */
   const watch = yes => { hero.freeze(yes ? 'calm' : false); game.ui?.keys?.(yes); };
@@ -20,7 +22,7 @@ export function createHour(ctx) {
     await tell(null, T.first, { shows: [engine, clock, clock, null, hill] });
     watch(false); shared.plate = 1; keep();
   }
-  const driver = () => !shared.plate ? first() : tell('driver', T.driver[shared.plate - 1], { shows: [engine] });
+  const driver = () => !shared.plate ? first() : tell('driver', T.driver[shared.plate - 1], { shows: [engine], holds: true });
   const put = () => shared.plate === 2;
   /* P.board is the post. He can also stand directly under the time at the far end of the board. */
   const under = { ...P.board, x: P.board.x + 1.62, w: 2.44, d: .6, reach: 1.6 };
@@ -43,7 +45,7 @@ export function createHour(ctx) {
       granny: () => tell('granny', !shared.plate ? IDLE.toLena : put() ? IDLE.hang : IDLE.toTown)
     },
     boardSpot: { id: 'departure', ...under, verb: 'Κοίτα', title: 'Πινακίδα', when: () => !put(),
-      do: () => tell(null, LOOKS.board[Number(shared.plate === 3)], { shows: [clock] }) },
+      do: () => tell(null, LOOKS.board[Number(shared.plate === 3)], { shows: [clock], holds: true }) },
     spots: [{ id: 'hang', ...under, verb: T.hang, title: T.title, when: () => put() && !talking(), do: hang }],
     update(dt, time, who, mine) {
       if (!mine || busy() || talking()) return;
@@ -54,7 +56,7 @@ export function createHour(ctx) {
       hanging = false;
       if (here && (mem.hung || mem.red) && shared.plate !== 3) { shared.plate = 3; keep(); }
       room.plate(!!mem.hung || !!mem.red || shared.plate === 3);
-      if (here && put()) hero.carry(room.sign, { weight: 0 });
+      if (here && put()) hero.carry(room.sign, HELD);
     },
     stop() { if (hero.carrying === room.sign) hero.carry(null); }
   };

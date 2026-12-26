@@ -5,12 +5,13 @@
        follow(m | null)      the motor it has from now on. Every place has a new one, and the one before is given up (motor.js:
                              quit): its flight and its move end, cut short. enter() and show() see to it, and so does the hero
                              before it promises anything. On entering, what was in the air lands at once, in the scene it was thrown in
-       carry(object3D | null, { weight, hold, sink }) → what it carried before. carrying: what is up there now, or null
+       carry(object3D | null, { weight, hold, sink, back }) → what it carried before. carrying: what is up there now, or null
            The thing stands on the head on the middle of its own underside, whatever its origin is, and keeps its size and its turn.
            From then on it moves: a batch, which stands still for ever (matrixAutoUpdate = false), is told to follow its position.
            weight: 0 to 1, how much the neck gives. Left out, it is guessed from the size: a letter .15, a desk 1.
            hold: both wings go up to steady it. Left out: for anything heavier than .3
            sink: metres the head goes up into it, for a hat, or for a desk that rests on its top with the legs hanging down
+           back: metres behind the crown. The head leans further forward than he can walk up to a wall, and a thin board on it goes in and out of the wall
        model, pose, again()  for whoever poses it by hand for a while (src/book/lap.js): the rig itself, the pose it stands in, and «it is the motor's again»
        paint(style)          other feathers on the same pigeon, at once
        free()                it is gone for good, and gives back what it has on the graphics card
@@ -62,7 +63,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
 
   /* ---------- On the head ---------- */
 
-  a.carry = (object, { weight, hold, sink = 0 } = {}) => {
+  a.carry = (object, { weight, hold, sink = 0, back = 0 } = {}) => {
     const old = held()?.object ?? null;
     if (old) { seat.remove(old); old.position.set(0, 0, 0); }
     load = null; again = true;
@@ -74,7 +75,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
     object.removeFromParent(); object.position.set(0, 0, 0); object.updateMatrixWorld(true);
     box.setFromObject(object);
     if (box.isEmpty()) { box.min.set(-.15, 0, -.15); box.max.set(.15, .3, .15); }
-    object.position.set(-(box.min.x + box.max.x) / 2, -box.min.y - sink, -(box.min.z + box.max.z) / 2);
+    object.position.set(-(box.min.x + box.max.x) / 2, -box.min.y - sink, -(box.min.z + box.max.z) / 2 - back);
     seat.add(object);
     load = burden(box.max.x - box.min.x, box.max.y - box.min.y, box.max.z - box.min.z, { weight, hold, sink });
     load.object = object;

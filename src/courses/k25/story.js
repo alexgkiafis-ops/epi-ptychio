@@ -1,6 +1,7 @@
 /* The plain and Ρολογάδες share a queue of lines, the pictures that go with them, an action or a paper at a time, a panel and a goal.
    tell, ask, act, film, exam, panel: as in plain/index.js. WHO is the cast by name. camera(0) puts the picture up with the very first letter.
    goal(dt, next, ride) asks next() for the goal when nothing else has the screen. point(at) finds its arrow. tell with hideGoal puts it away until the last word. With linger, a gap keeps the last line.
+   tell with holds: he stands still for as long as the picture is somewhere else. With the key held down he ran on blindly, and saw himself again at the other end of the square.
    clear() on entering: a scene cut short by leaving has no more lines to say. */
 import { steady } from './coast/play.js';
 
@@ -9,11 +10,13 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
   let hung = null;
   /* ---------- Talk: one after the other ---------- */
   const line = [];
-  let talking = false, speaker = null, hide = false;
-  function tell(by, lines, { between, shows, still, first = false, hideGoal = false } = {}) {
+  let talking = false, speaker = null, hide = false, held = false;
+  /** On a phone the stick goes with it: it would lie there and do nothing. */
+  function hold(yes) { if (held === yes) return; held = yes; game.hero.freeze(yes ? 'calm' : false); game.ui?.keys?.(yes); }
+  function tell(by, lines, { between, shows, still, first = false, hideGoal = false, holds = false } = {}) {
     const all = [lines].flat().map(l => Array.isArray(l) ? l : [by, l]);
     if (!all.length) return Promise.resolve();
-    return new Promise(done => { line[first ? 'unshift' : 'push']({ all, between, shows, still, hideGoal, done }); talk(); });
+    return new Promise(done => { line[first ? 'unshift' : 'push']({ all, between, shows, still, hideGoal, holds, done }); talk(); });
   }
   const ask = (by, text, options) => new Promise(done => { line.push({ all: [[by, text]], options, done }); talk(); });
   function talk() {
@@ -24,10 +27,10 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
         const t = line.shift(); hide = t.hideGoal;
         for (const [i, [by, text]] of t.all.entries()) {
           if (t.still && !t.still()) break;
-          t.between?.(i); shown = t.shows?.[i] ?? null; speaker = by; camera(0);
+          t.between?.(i); shown = t.shows?.[i] ?? null; speaker = by; hold(!!t.holds && !!shown); camera(0);
           if (t.options) t.done(await s.ask(WHO[by] ?? null, text, t.options)); else await s.say(WHO[by] ?? null, text);
         }
-        shown = null; hide = false; if (!t.options) t.done();
+        hold(false); shown = null; hide = false; if (!t.options) t.done();
         await 0; speaker = line.length ? line[0].all[0][0] : null;   /* whoever waited for the end of it may have more to say */
         await s.wait(.05);
       }
@@ -96,6 +99,6 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
   return { tell, ask, pause, act, film, exam, busy, panel, picture, goal,
     get talking() { return talking; }, get speaker() { return speaker; }, get doing() { return doing; }, get shown() { return shown; }, get paper() { return paper; }, get want() { return want; },
     get asks() { const at = point(want); return { want: target.want, why: target.why, at: at && { ...at } }; },
-    clear() { line.length = 0; talking = hide = exam.on = false; doing = paper = speaker = shown = hung = last = want = null; card.clear(); }
+    clear() { line.length = 0; hold(false); talking = hide = exam.on = false; doing = paper = speaker = shown = hung = last = want = null; card.clear(); }
   };
 }

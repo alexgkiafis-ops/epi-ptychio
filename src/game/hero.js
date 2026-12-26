@@ -17,7 +17,7 @@
      jumps                         false: the jump key makes no jump here, but on.jump of the place still hears it. true in every new place
      bag(yes)                      its bag, on its back or not. Once it has one it keeps it everywhere (src/content/bag.js hands it over)
      push(vx, vy, vz)              thrown or shoved, metres a second. For a moment the legs can do little about it
-     carry(object3D | null, { weight, hold, sink }) → what it carried before, taken out of the scene
+     carry(object3D | null, { weight, hold, sink, back }) → what it carried before, taken out of the scene
                                    The thing stands on the head on the middle of its underside. weight 0 to 1 is guessed from
                                    its size: the neck gives, and from .3 both wings go up to hold it (hold). sink: metres the head
                                    goes up into it. It stays up there through everything: take it off before a knock if it should fall.
