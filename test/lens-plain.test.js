@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import * as THREE from 'three';
 import { enter } from './kit/place.js';
 
-const { gather } = await import('../src/engine/sight.js'), { still, wide } = await import('../src/engine/shot.js'), { axes } = await import('../src/engine/writing.js'), plain = await import('../src/courses/k25/plain/index.js'), { VIEWS: SIGNAL } = await import('../src/courses/k25/plain/signal.js'), { FOUR } = await import('../src/courses/k25/plain/wire.js'), { before } = await import('../src/courses/k25/plain/play.js');
+const { gather } = await import('../src/engine/sight.js'), { still, wide } = await import('../src/engine/shot.js'), { axes } = await import('../src/engine/writing.js'), plain = await import('../src/courses/k25/plain/index.js'), { VIEWS: SIGNAL } = await import('../src/courses/k25/plain/signal.js'), { FOUR } = await import('../src/courses/k25/plain/wire.js'), { before } = await import('../src/courses/k25/plain/play.js'), { MAST } = await import('../src/courses/k25/plain/train.js');
 const SCREENS = [[1280, 720], [844, 390], [390, 844]], NEAR = 2, MOST = .1, FOLDER = new URL('../src/courses/k25/plain/', import.meta.url);
 
 /** All of them that are written down as numbers, from the files themselves: so one that somebody adds tomorrow is asked too. */
@@ -35,4 +35,14 @@ test('nothing of the place fills the picture of a fixed lens of the plain, on an
     for (const { name, view } of all) for (const size of SCREENS) { const n = taken(g.place.scene, view, size); looks++; if (n > MOST) bad.set(`${name}, ${size.join(' × ')}, the train at ${room.train.at}`, `${Math.round(n * 100)} %`); } for (const r of seen) r.visible = true;
   }
   assert.ok(looks > 600, `${looks}`); assert.deepEqual([...bad].map(l => l.join(': ')), []);
+});
+
+test('«Πράσινο! Μπαίνει!»: the arm that has turned green is in the picture, below the line of the goal, and so is all of the drawing', () => {
+  const ARM = { x: MAST - .42, y: 1 + 5.9, z: 5.6 };
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1440, 900], [844, 390], [915, 412]]) {
+    const v = SIGNAL.comes(w, h), aspect = w / h, tan = Math.max(Math.tan(55 * Math.PI / 360), Math.min(1, .62 / aspect)), camera = new THREE.PerspectiveCamera(Math.atan(tan) * 360 / Math.PI, aspect, .1, 200), o = {}; still(o, v, wide({ fov: camera.fov, aspect }));
+    const flat = Math.cos(o.pitch); camera.position.set(o.x - Math.sin(o.yaw) * flat * o.reach, o.y + Math.sin(o.pitch) * o.reach, o.z - Math.cos(o.yaw) * flat * o.reach); camera.lookAt(o.x, o.y, o.z); camera.updateMatrixWorld(true);
+    const on = ({ x, y, z }) => { const p = new THREE.Vector3(x, y, z).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; }, [x, y] = on(ARM); assert.ok(x > 20 && y > (h > 480 ? 70 : 50), `${w} × ${h}: ${x.toFixed()}, ${y.toFixed()}`);
+    for (const px of [2.5, 13.5]) { const [a, b] = on({ x: px, y: 1, z: -12.4 }); assert.ok(a > 0 && a < w && b < h, `${w} × ${h}: the loop at ${px} is at ${a.toFixed()}, ${b.toFixed()}`); }
+  }
 });

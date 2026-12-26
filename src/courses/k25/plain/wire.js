@@ -151,7 +151,7 @@ export function createWire(ctx) {
     goal(now) {
       if ((!called || stays) && !back) return null;   /* first she says it, and then he is sent there. Whoever comes back has been sent already */
       const r = line === null ? null : yard[line], R = r?.reading, on = R?.ready && !R.over, begin = to => to.where({ start: true });
-      const what = !r ? null : !turned && owes(line) || (on ? 'walk' : 'begin');
+      const what = !r ? null : !turned && owes(line) || (on ? 'walk' : signs().includes(YARD[line].sign) ? null : 'begin');   /* one that counts already is done with: the arrow is over another, and the words say so too */
       return GOAL.wire(mem, { ...now, platform: onPlatform(), writes: writing && !lostStar(), lost: lostStar(), line: writing ? null : what,
         mark: writing || !r ? begin(toTry()) : what === 'round' ? on ? r.where({ disc: r.net.discs[0].path }) : begin(r) : on ? r.next() : begin(signs().includes(YARD[line].sign) ? toTry() : r) });
     },
@@ -160,7 +160,7 @@ export function createWire(ctx) {
       granny() { tell('granny', mem.sent ? onPlatform() ? L.IDLE.lena : L.IDLE.toLena : !asked() ? L.IDLE.toWire : writing || near(h, P.telegraph, 5) || all() || mem.known ? L.IDLE.write : L.IDLE.yard); }
     },
     people: () => ({ granny: writing || sending || !mem.sent && near(h, P.telegraph, 4) ? P.granny.wire : all() && !mem.sent && line === null ? last && !near(h, P.granny.wire, 11) ? last : P.granny.wire : line !== null ? ends[line] : 'beside', lena: stays ?? (mem.sent && !sending ? ROUND : called ? P.lena.wire : P.lena.signal) }),
-    view: () => writing || sending && !mem.sent ? deskView() : asking && near(h, P.telegraph, 5) ? room.views.talk : line !== null ? views[line] : tries() && inYard() ? YARDS : null,
+    view: () => writing || sending && !mem.sent ? deskView() : (asking || mem.sent && talking()) && near(h, P.telegraph, 5) ? room.views.talk : line !== null ? views[line] : tries() && inYard() ? YARDS : null,
     spots: [{ id: 'telegraph', x: P.telegraph.x, z: P.telegraph.z - 1.4, w: 1.6, d: .8, reach: 1.7, verb: 'Γράψε', title: 'Τηλέγραφος', when: () => mine && asked() && !mem.sent && !writing && !asking, do: () => { sits(); } }],
     update(dt, time, who, turn) {
       mine = turn; line = place(); desk.tick(dt);

@@ -48,7 +48,7 @@ export function createPass(game, plan, { silent = false } = {}) {
   const move = (to, o) => { small.done?.(); return new Promise(done => { Object.assign(small, { to, v: 0, pace: HURRY, creeps: false, each: null, eye: null, gone: false, fast: null, done, ...o }); }); };
   function train(word, { eye = null, each = null, fast = null } = {}) {
     if (word === null) return void clear();
-    if (!eye && small?.word === word && small.gap === GAP * SIZE) return move(home(word.length), { fast });
+    if (!eye && small?.word === word && small.gap === GAP * SIZE) return small.x === home(word.length) ? Promise.resolve() : move(home(word.length), { fast });   /* one that stands there already has nowhere to go, and would never arrive */
     clear(); small = { word, cars: ['engine', ...word].map(k => Object.assign(free(k), { on: true })), gap: eye ? APART : GAP * SIZE, run: 0, past: 0 };
     if (!eye) { small.x = ends(word.length).right; return move(home(word.length), { fast }); }
     const at = plan.page(eye.x, eye.z).x; small.x = at + ASIDE; return move(at - ASIDE - word.length * APART, { fast, eye: at, each, pace: CREEP, creeps: true, gone: true });

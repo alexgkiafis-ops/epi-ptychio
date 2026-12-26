@@ -71,6 +71,29 @@ test('at the signal the question, the goal, the wagon, the button, the arrow in 
   D.passes = passes; await g.run(2); await g.read(); assert.equal(D.missing.length, 0); assert.match(g.goal.text, /^Κάνε διπλό/); assert.ok(!live().some(t => t.startsWith('Βέλος')), 'what is right stays');
 });
 
+test('while the picture shows the train that stands there he does not run on blindly, also with the key held down, and then he goes on', async () => {
+  await g.back({ mem: { met: true } }); g.stand(40, 22, Math.PI); let at = null; await g.push(0, -1, 4); assert.equal(g.talking?.text, L.ROAD.seen[0][1]); at = g.hero.z; assert.ok(at > 14.5, `he stands before the station, at ${at.toFixed(1)}`);
+  await g.read(); await g.run(.3); await g.push(0, -1, 1); assert.ok(g.hero.z < at - 2, 'and now he walks again'); assert.ok(g.mem.seen);
+});
+
+/** The pictures the small train is made of, from the left, as they stand now. */
+const rolling = () => { const all = []; g.place.scene.traverse(o => { if (o.name === 'pass') for (const w of o.children) if (w.visible && w.scale.x > 1) all.push(+w.position.x.toFixed(2)); }); return all.sort((a, b) => a - b); };
+test('what Lena says of a small train is seen: it stands clear of the board again before she speaks, also when it was sent back', async () => {
+  await g.back({ mem: { ...before('entry') } }); g.stand(8, -9, 0); await g.run(1); await g.read(); const { lever } = g.probe.P, small = () => g.probe.S.entry.probe.small; g.stand(lever.x, lever.z, 0); assert.ok(await g.until(() => { if (g.talking) void g.read(1); return small()?.asking; }, 40)); await g.run(.6);
+  const there = rolling(); assert.ok(there.length >= 4); g.said.length = 0; void g.probe.S.entry.probe.answers(false); assert.ok(await g.until(() => has(g, L.ENTRY.judge.wrong.bba), 20)); assert.deepEqual(rolling(), there);
+  await g.read(); assert.ok(await g.until(() => small()?.asking, 10), 'and the same one is asked about again');
+});
+
+test('whoever leaves by the menu in the middle of something finds it as if it had not begun: nobody goes on with what he did not see, and no train is in the station that stands outside', async () => {
+  const lines = [...Object.values(L.ENTRY.judge.wrong), L.ENTRY.judge.letters, L.ENTRY.judge.over, ...words(L.WIRE.call), ...words(L.ENTRY.comes).slice(1)], again = async (what, secs) => { const m = structuredClone(g.mem); await g.leave(); await g.run(.4); g.said.length = 0; await g.back(); await g.run(3); const { room, S } = g.probe; assert.deepEqual(g.mem.judged, m.judged, `${what} ${secs}`); assert.deepEqual(g.said.map(s => s[1]).filter(l => lines.includes(l)), [], `${what}, left after ${secs} s`); assert.equal(!!g.mem.entered, room.train.at === 'platform' && !room.train.moving, `${what}, left after ${secs} s: ${room.train.at}`);   /* all of his drawing lies there, so it comes in once more */
+    assert.equal(S.entry.probe.small, null); assert.ok(g.goal?.text); };
+  for (const secs of [.3, 3, 6, 9]) { await g.leave(); await g.back({ mem: { ...before('entry'), entry: { n: 7, text: WHOLE.entry } } }); g.stand(8.4, -10, 0); assert.ok(await g.until(() => g.probe.room.train.at === 'platform', 20)); await g.run(secs); assert.ok(!g.mem.entered, 'it is still on its way'); await again('the train comes in', secs); }
+  for (const secs of [.2, .9]) for (const wrong of [false, true]) {
+    await g.leave(); await g.back({ mem: { ...before('entry'), judged: 1 } }); const { lever } = g.probe.P, probe = g.probe.S.entry.probe; g.stand(lever.x, lever.z, 0); await g.run(secs); assert.ok(probe.small); if (wrong) { assert.ok(await g.until(() => probe.small?.asking, 30)); await g.run(.6); void probe.answers(true); await g.run(secs); } await again(wrong ? 'a wrong answer' : 'a small train comes', secs);
+  }
+  await g.leave();
+});
+
 test('the train has come in: Lena calls him to the telegraph wherever he stands, and then the goal sends him there', async () => {
   for (const [x, z] of [[8.4, -10], [14, -5], [20.4, -2]]) {
     const all = goals(); await g.back({ mem: { ...before('entry'), entry: { n: 7, text: WHOLE.entry } } }); g.stand(x, z, 0);
@@ -87,7 +110,7 @@ test('the four small lines: first the one with a*, which counts when he has gone
     await g.back({ mem: { ...before('wire'), lena: 2 } }); g.stand(26, -20, 0); await g.run(3); assert.equal(g.goal.text, L.GOALS.wire.star.text); const { yard } = g.probe.S.wire.probe, W = L.WIRE;
     const passes = async (i, w) => { const r = yard[i], to = o => { const p = r.where(o); g.stand(p.x, p.z, 0); }; g.said.length = 0; to({ start: true }); await g.run(.4); const word = [...w]; if (i > 1) { to({ disc: '' }); await g.run(.2); for (let k = 0; k < (i === 3 ? w.length / 2 : w.length); k++) { g.place.spots.find(s => s.id === `line-${i}-round-0`).do(); assert.ok(await g.until(() => !r.led, 12)); await g.run(.2); } } else for (const [k, l] of word.entries()) { to({ path: i ? (l === 'a' ? '0' : '1') : `${k}` }); await g.run(.3); } to({ end: true }); assert.ok(await g.until(() => !!g.talking, 12), `${W && w}: she says something`); await g.read(); await g.run(2.4); };
     await passes(2, order[0]); assert.ok(!g.mem.signs?.length, 'half of it does not count'); assert.equal(g.said.at(-1)[1], order[0] ? W.straight : W.round); { const p = yard[2].where({ start: true }); g.stand(p.x, p.z, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire[order[0] ? 'straight' : 'round'].text); } assert.equal(yard[2].given, null);
-    await passes(2, order[1]); assert.deepEqual(g.mem.signs, ['a*']); assert.equal(yard[2].given, W.gives['a*']); g.stand(30, -20, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire.try(2).text);
+    await passes(2, order[1]); assert.deepEqual(g.mem.signs, ['a*']); assert.equal(yard[2].given, W.gives['a*']); assert.equal(g.goal.text, L.GOALS.wire.try(2).text, 'he still stands at its end, and what is asked now is not this one'); g.stand(30, -20, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire.try(2).text);
     if (order[0]) { await passes(0, 'ba'); await passes(1, 'b'); g.stand(30, -20, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire.try(4).text); await passes(3, ''); assert.equal(g.mem.signs.length, 3); await passes(3, 'baba'); assert.equal(g.mem.signs.length, 4); g.stand(30, -20, 0); await g.run(2.4); assert.equal(g.goal.text, L.GOALS.wire.write.text); const m = structuredClone(g.mem); await g.leave(); await g.back({ mem: m }); assert.deepEqual(yard.map(r => r.given), Object.values(W.gives).toSorted((a, b) => yard.findIndex(r => W.gives[r.words.replace('∪', ' ∪ ').replace(/ +/g, ' ').trim()] === a) - yard.findIndex(r => W.gives[r.words.replace('∪', ' ∪ ').replace(/ +/g, ' ').trim()] === b))); }
   }
 });

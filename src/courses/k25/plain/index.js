@@ -305,7 +305,8 @@ export async function createPlace(game) {
     update(dt, time, who, mine) {
       if (!mine) return;
       if (!mem.seen && !mem.stuck && !road.sees && arrives()) {   /* before anything else that waits to be said */
-        road.sees = true; mem.met = true; let i = 0; tell(null, L.ROAD.seen, { shows: [room.views.stands], first: true, still: () => !i++ || near(granny, h, 6) }).then(() => { road.sees = false; did('seen'); });
+        road.sees = true; mem.met = true; let n = 0;   /* he stands still while he looks: with the key held down he ran on blindly, through the station and over the lines, and had the train behind him when he saw himself again */
+        tell(null, L.ROAD.seen, { shows: [room.views.stands], first: true, still: () => !n++ || near(granny, h, 6), between: i => h.freeze(i ? false : 'calm') }).then(() => { h.freeze(false); road.sees = false; did('seen'); });
       }
       if (mem.met || road.on || h.z > 57.5) return;
       if (h.z < 30) return void did('met');   /* he has run past her. The goal says the same */
