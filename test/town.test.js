@@ -242,7 +242,7 @@ test('a look round the square, upper streets, rear roofs, balcony and plank stay
         track(lens, world, { x, y, z, yaw, moving: false }, .1, true);
         c.position.set(lens.x, lens.y, lens.z); c.rotation.set(-lens.tilt, lens.yaw + Math.PI, 0, 'YXZ'); c.updateMatrixWorld();
         place.update(.1, time += .1, hero); for (const a of actors) a.update(.1, time, hero);
-        assert.ok(actors.filter(a => a.model.root.visible).length <= 5);
+        assert.ok(actors.filter(a => a.model.root.visible).length <= 7, 'the five that are nearest, and the twins');
         scene.updateMatrixWorld(); scene.onBeforeRender(null, scene, c);
         frustum.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
         let tris = 0, calls = 0;
@@ -253,7 +253,7 @@ test('a look round the square, upper streets, rear roofs, balcony and plank stay
           if (o.isMesh) tris += Math.min(g.drawRange.count, (g.index ?? g.attributes.position).count) / 3 * (o.isInstancedMesh ? o.count : 1);
         });
         peak = Math.max(peak, tris);
-        assert.ok(tris <= 27000 && calls <= 270, [x, y, z, yaw, pitch, tris, calls].join(' '));
+        assert.ok(tris <= 28000 && calls <= 270, [x, y, z, yaw, pitch, tris, calls].join(' '));
       }
     }
     assert.ok(peak > 12000);

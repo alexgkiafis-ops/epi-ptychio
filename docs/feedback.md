@@ -65,6 +65,9 @@
 | 53 | «the slide thing ending mid air there looks off right?» | ανοιχτό: η αρχή του πρώτου αυλακιού στον Τροχό. Μαζί με την τσουλήθρα (`wheel`) |
 | 54 | «can see the empty inside of the wheat thing from that angle» | έκλεισε στο `joined` (26/12, 03:56): τα χωράφια της κοιλάδας είχαν τοίχο μόνο στο μονοπάτι. Τώρα είναι κλειστά γύρω γύρω |
 | 55 | «I do not hear music as I explore … the world is quiet, is it cause I havent done the quests?» | έκλεισε στο `joined` (26/12, 03:56): η ήρεμη μουσική ήταν γραμμένη και δεν την άναβε κανείς. Τώρα έρχεται, παίζει ενάμισι λεπτό, φεύγει για λίγο και ξανάρχεται, σε χωριό, Κάμπο, πόλη και κοιλάδα (`game/breath.js`). Ό,τι φτιάχνει προσθέτει όργανο, όπως πριν |
+| 56 | «while the town next to the fields that chat gpt made is cool, feels like the art style is a bit not consistent with the other places we build» | ανοιχτό: δίπλα δίπλα με το χωριό και τον Κάμπο, η σκιά βάφει ολόκληρους τοίχους βαθύ μοβ (φωτεινότητα στη μέση .52, αντί .64 και .70), οι τοίχοι είναι μεγάλες άβαφες επιφάνειες, λείπουν μαύρες γραμμές, παράθυρα και πλάκες είναι διπλάσια, σχεδόν πουθενά κεραμίδια. Το αναλαμβάνει το Fable |
+| 57 | «the kids running in the town become low quality when running away from you, I do not think thats necesary its just two kids» | έκλεισε στο `joined` (26/12, 04:06): τα δίδυμα μένουν ο εαυτός τους όσο φαίνονται. Οι υπόλοιποι ως τα 72 m |
+| 58 | «when looking that angle at some houses the roof appears invinsible from that angle cause we look from  under it, making the house look off» | έκλεισε στο `joined` (26/12, 04:06): ήταν φύλλα που φαίνονταν μόνο από πάνω. Τα τρία σπίτια στο πέρασμα έχουν τη στέγη του σταθμού, τα δώδεκα με κεραμίδια στην πόλη σανίδες από κάτω και άκρη. Και τα δέντρα εκεί έγιναν τα δέντρα του Κάμπου |
 
 ## 25/12/2026, τι βρήκαν τρεις δοκιμαστές στην έκδοση που παίζουν οι φίλοι
 

@@ -369,7 +369,7 @@ export async function createRoom(game) {
   for (const z of GATES) { band([[47.8, z], [SHED.x0, z]], 3.4, G + .02, 'track'); for (const s of [-.72, .72]) band([[47.8, z + s], [SHED.x0, z + s]], .13, G + .055, 'plain', { tint: '#fff1b8', lit: false }); put(T.buffer(), 47.7, G, z, N); solids.push(box(47.4, 48, z - 1, z + 1, G, G + 1.05, hide)); }
   set(T.bunker(), 58.4, G, -1.5); wall(56.9, 59.9, -2.8, -.2, G + 1.2, hide); set(T.sleepers(), 53.4, G, -2.2, .1); solids.push(box(52.1, 54.7, -3.1, -.4, G, G + .7, hide)); set(T.axles(), 48.3, G, -12.8, E); solids.push(box(47.5, 49.1, -14, -11.6, G, G + 1, hide));
   for (const [x, z] of [[54.2, -24.6], [59.6, -24.8]]) poplar(x, z, .95);
-  const town = crossing({ b, solids, mat, T, sheet: at, scene, band, lay, set, casts });
+  const town = crossing({ b, solids, mat, T, sheet: at, scene, band, lay, set, casts, roof: spec => B.roof(K, spec), tree, poplar });
   /* The tank from which the engines drink, and a stork on it. */
   put(T.tank(), TANK.x, G, TANK.z, E); solids.push(circle(TANK.x, TANK.z, 2.2, G, G + 9)); casts.push({ round: [TANK.x, TANK.z, 2], h: 8 }); put(T.nest(), TANK.x, G + 8.5, TANK.z);
 

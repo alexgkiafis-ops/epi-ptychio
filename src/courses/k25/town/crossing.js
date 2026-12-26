@@ -75,7 +75,7 @@ function gable(t, a, e, h, top, side) {
   t.solid(2.7, top - .38, 0, .65, 2.54, .74, { cam: 'foot' });
 }
 
-export function crossing({ b, solids, mat, T, sheet, scene, band, lay, set, casts }) {
+export function crossing({ b, solids, mat, T, sheet, scene, band, lay, set, casts, roof, tree, poplar }) {
   const t = tools(b, mat, solids, undefined, 0, undefined, sheet);
   platform(t, T);
   band([[54.7, 2.15], [50, .6], [50, -59.8]], 3, 1.043, 'road', { tint: '#fff3d6', size: 4.5 });
@@ -88,11 +88,12 @@ export function crossing({ b, solids, mat, T, sheet, scene, band, lay, set, cast
     const side = i === 1 ? 1 : -1;
     cottage.solid(0, 0, 0, w, h, d); casts.push({ box: [x0, x1, z0, z1], h, ridge: 'x', top });
     gable(cottage, a, e, h, top, side);
+    /* A roof as the station has it, with boards under the tiles, an edge and a gutter: it was a sheet that one saw only from above, and whoever stood below the gable looked past it into the sky (the user, 26/12/2026). Its
+       upper side is where one climbs and slides: the wood goes below that. */
+    roof({ x0, x1, z0, z1, y: 1, h: h - .16, top: top - .16, over: .42, ends: .43, tint: MILK });
     for (const s of [-1, 1]) {
       const f = cottage.turn(0, 0, 0, s < 0 ? Math.PI : 0, 29);
-      f.put(quad([-a - .43, h - .18, e + .42], [a + .43, h - .18, e + .42], [a + .43, top, 0], [-a - .43, top, 0], [0, 0, 4, 1.4]), MILK, 'tile', false, 0);
       f.put(quad([a, h, e], [a, h, -e], [a, top, 0], [a, top, 0]), tint, 'stone', false, 0);
-      f.rect(0, h - .31, e + .35, w + .84, .16, .15, OAK);
       for (const [g, u, v] of [[f, -2.6, e], [f, 2.6, e], [f.turn(0, 0, 0, Math.PI / 2), 0, a]]) {
         if (v === a && s === side) continue;
         g.pic('window', u, 1.04, v + .026, 1.12, 1.44, '#fff', 38, 'sheet');
@@ -117,16 +118,9 @@ export function crossing({ b, solids, mat, T, sheet, scene, band, lay, set, cast
       }
     }
   }
-  for (const [x, z] of [[44.9, -53.1], [66.3, -48], [31, -42.1]]) {
-    t.round(x, 1, z, [[0, .22], [3.4, .18]], 5, OAK, false, 52);
-    t.round(x, 3.3, z, [[0, .66], [2, 1.16], [7.6, .13]], 5, '#567c43');
-    t.solid(x, 1, z, .43, 3.4, .43); casts.push({ crown: [x, z, 1.1], h: 9.91, from: 2.4 });
-  }
-  for (const [x, z] of [[53.54, -46.81], [38, -43.12], [63, -30.62]]) {
-    t.rect(x, 1, z, .47, 2.8, .47, OAK, 'plank', false, 44);
-    t.round(x, 3.46, z, [[0, 1.65], [.86, 2.06], [2.66, .72]], 6, '#819d4b', false, 44);
-    t.solid(x, 1, z, .62, 2.8, .62); casts.push({ crown: [x, z, 1.8], h: 5.3, from: 2.6 });
-  }
+  /* The plain's own trees. They were plain green shapes without bark and leaves. */
+  for (const [x, z] of [[44.9, -53.1], [66.3, -48], [31, -42.1]]) poplar(x, z, .88);
+  for (const [x, z] of [[53.54, -46.81], [38, -43.12], [63, -30.62]]) tree(x, z, 6.4, 2.2);
   t.pic('paper', 59.44, 2.14, -47.91, .43, .59, '#fff', 27, 'sheet');
   for (let j = 0; j < 2; j++) set(T.hen(j === 1 ? '#c4633a' : MILK), 55 + j * 1.3, 1, -42.61 - j * .7, j * 2.64, 1, 24);
   for (const x of [60.75, 64.7]) post(t, x, -44.67, 1, 2.46, OAK);

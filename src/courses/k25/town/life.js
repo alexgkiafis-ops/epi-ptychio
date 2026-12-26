@@ -29,6 +29,9 @@ const folk = [
 const line = id => ['gold','grey'].includes(id) ? 'twins' : ['donkey','tortoise'].includes(id) ? 'bench' : id;
 const words = id => LINES[line(id)].map((s, i) => [line(id) === 'bench' ? i === 1 ? 'tortoise' : 'donkey' : id, s]);
 
+/* They run off before one's eyes, all along the roofs, and are themselves for as long as one sees them. Everybody else is one of the little figures below from 72 m on, where he is a dozen dots high.
+   The twins were too, from 52 m on, and turned into dolls while one looked at them (the user, 26/12/2026). */
+const TWINS = ['gold', 'grey'];
 /** One indexed mesh of coats, faces and caps. The boxes follow the walkers. */
 function little(scene, all, eye) {
   const pos = [], colors = [], indices = [], list = [];
@@ -123,15 +126,15 @@ export async function residents(game, room, spots) {
       Object.assign(p, next);
       a.pose(p.pose); a.seat(p.seat ?? null);
       q.distance = Math.hypot(who.x - p.x, (who.y ?? 1) - p.y, who.z - p.z);
-      if (q.distance < Math.min(52, 33 * detail.reach) || q === speaking) list.push(q);
+      if (q.distance < (TWINS.includes(id) ? 130 : Math.min(72, 45 * detail.reach)) || q === speaking) list.push(q);
     }
     list.sort((a, b) => a.distance - b.distance);
-    const near = list.slice(0, 5);
+    const near = [...list.filter(q => TWINS.includes(q.id)), ...list.filter(q => !TWINS.includes(q.id)).slice(0, 5)];
     for (const q of all) {
       const m = q.a.model, full = near.includes(q);
       if (full !== q.full) { q.full = full; wait = 0; }
-      m.root.visible = full; m.line.visible = q.distance < 15 * detail.reach;
-      q.a.distant = q.distance > 21;
+      m.root.visible = full; m.line.visible = q.distance < 40 * detail.reach;
+      q.a.distant = q.distance > (TWINS.includes(q.id) ? 60 : 40);
     }
     if ((wait -= dt) <= 0) { small(); wait = .16; }
   }
