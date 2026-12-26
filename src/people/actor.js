@@ -59,7 +59,7 @@ const GRAVITY = 20, HERO = .34, TURN = 7, ARRIVE = .08;
    within NEAR of its tip, whether it looks at him or not. One longer than SHORT does so only from BRIEF: when he is in its face. */
 const BEAK = .55, SHORT = .4, ASIDE = .78, NEAR = .8, BRIEF = .3;
 /* After its last word it goes on looking at the player for LINGER seconds, and longer if he has not gone away. */
-const LINGER = 2.5, LOOKS = ['hero', 'ahead'], SEATED = ['sit', 'sleep', 'knit', 'give'];
+const LINGER = 2.5, LOOKS = ['hero', 'ahead'], SEATED = ['sit', 'sleep', 'knit', 'give', 'puff'];
 /* How fast one of two who talk makes room, until they stand APART, and how far from its post it goes for that. */
 const YIELD = 1.25, YIELDS = 1.2, INSISTS = .7;
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), cm = v => +v.toFixed(2);

@@ -4,7 +4,7 @@ import { detail } from '../../../engine/pace.js';
 import { ink } from '../../../engine/ink.js';
 import { fades } from '../../../engine/batch.js';
 import { person } from '../../../people/people.js';
-import { BANK, BOARD, DECK, LEVEL, RATE, TAU, WHEEL, here, mix } from '../land/far/mill.js';
+import { BANK, BOARD, DECK, LEVEL, RATE, TAU, WHEEL, flume, here, mix } from '../land/far/mill.js';
 import { WATERMAN, LITTLE } from './lines.js';
 
 export const BENCH = { x: 94, y: LEVEL, z: -7.5, yaw: -Math.PI / 2 };
@@ -20,12 +20,12 @@ function round(q) {
   if (t < tip) return pos(q.u + .92, q.y, .35, -.7, t < 2 ? 'wave' : 'cheer');
   if (t < tip + .56) {
     const k = (t - tip) / .56;
-    return pos(mix(1.43, 4.1, k), mix(23, LEVEL, k) + 1.8 * k * (1 - k), mix(.35, -4.4, k), 2.6, 'cheer', k * .5);
+    return pos(mix(1.43, 4.1, k), mix(23, flume(4.1), k) + 1.8 * k * (1 - k), mix(.35, -4.4, k), 2.6, 'cheer', k * .5);
   }
-  if (t < 10) return pos(mix(4.1, 7.6, (t - tip - .56) / (10 - tip - .56)), LEVEL, -4.4, Math.PI / 2, 'run');
+  if (t < 10) { const u = mix(4.1, 7.6, (t - tip - .56) / (10 - tip - .56)); return pos(u, flume(u), -4.4, Math.PI / 2, 'run'); }
   if (t < 11.8) {
     const k = (t - 10) / 1.8;
-    return pos(7.6 + 4 * k, LEVEL + 8.6 * k - 29 * k * k, -4.4 - 4.7 * k, 2.5, 'cheer', 2 * k);
+    return pos(7.6 + 4 * k, flume(7.6) + 8.6 * k - (flume(7.6) + 8.4) * k * k, -4.4 - 4.7 * k, 2.5, 'cheer', 2 * k);
   }
   if (t < 17.4) {
     const k = (t - 11.8) / 5.6;
@@ -52,13 +52,14 @@ export function family(game, room) {
     model.line.material = ink({ line: m.uniforms.line.value, gone: 100 }); m.dispose();
     fades(model.root, 1, 1.65);
   }
+  let speaking = null;
   function talk(a, lines) {
     let i = 0;
     return a.spot({ reach: 2.55, when: () => Math.abs(a.y - game.hero.y) < 1.75,
-      do: () => game.scene('talk', s => s.say(a, lines[i++ % lines.length]), { free: true }) });
+      do: () => game.scene('talk', async s => { speaking = a; try { await s.say(a, lines[i++ % lines.length]); } finally { speaking = null; } }, { free: true }) });
   }
   let diving = false;
-  return { waterman, little, spots: [talk(waterman, WATERMAN), talk(little, LITTLE)], update(t) {
+  return { waterman, little, get speaking() { return speaking; }, spots: [talk(waterman, WATERMAN), talk(little, LITTLE)], update(t) {
     const q = round(room.ride.buckets[0]);
     if (diving && q.y < .92) room.splash(q);
     diving = q.y > 1 && q.lean > 1;

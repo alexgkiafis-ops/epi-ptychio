@@ -23,6 +23,7 @@
                                                                       and not before. mix(x, z): how light it is at that point, so that no ground is the same everywhere
        still.take(mesh, { reach, … })     something else that stays where it is, asked in the same way: the wheat, the shadows. …: options of sieve()
        still.build() → group     still.look(eye)   before every picture, as soon as the eye has looked: createEye() of engine/sieve.js, in the metres of the place */
+import { samples } from '../../../engine/samples.js';
 import * as THREE from 'three';
 import { ink } from '../../../engine/ink.js';
 import { share } from '../../../engine/share.js';
@@ -67,7 +68,7 @@ export function createStill({ bake }) {
       return this;
     },
     build() {
-      const group = new THREE.Group(), put = (shape_, material, reach, order, more) => { const m = new THREE.Mesh(share(shape_), material); m.name = material.name; m.renderOrder = order; m.matrixAutoUpdate = false; group.add(still.take(m, { reach, ...more })); };
+      const group = new THREE.Group(), put = (shape_, material, reach, order, more) => { const m = new THREE.Mesh(share(shape_), material); m.name = material.name; m.renderOrder = order; m.matrixAutoUpdate = false; group.add(still.take(m, { reach, ...more })); if (m.geometry.index.count > 300) samples(m, { line: !!more?.rim }); };
       for (const [material, p] of piles) put({ position: [p.pos, 3], uv: [p.uv, 2], color: [p.col, 3] }, material, p.reach, material.userData.order ?? 0);
       const line = ink({ line: .02, gone: true }); line.name = 'plain outlines'; put({ position: [lines.pos, 3], normal: [lines.nor, 3], gone: [lines.gone, 1] }, line, lines.reach, .5, { rim: .01 });   /* after what it surrounds, for nearly all of it lies behind that, and before the ground */
       group.matrixAutoUpdate = false; group.name = 'still'; return group;
@@ -204,7 +205,7 @@ export function createBuilder({ mat, at }) {
         K.near.add(block(...f.box(u0 - .1, u1 + .1, h1, h1 + .2, 0, .05), { size: WALL, skip: f.back }), mat.stone, { tint: STONE });
         if (!o.bare) {
           if (o.shut) K.far.add(f.quad(u0, u1, h0, h1, -.04, part(at.shutter, 0, 0, 1, 1)), mat.sheet, {});
-          else for (const s of [-1, 1]) { const a = s < 0 ? u0 - w / 2 - .02 : u1 + .02, bx = f.box(a, a + w / 2, h0, h1, .0, .05); K.far.add(f.quad(a, a + w / 2, h0, h1, .055, at.shutter), mat.sheet, {}); K.near.add(block(...bx, { size: 0, skip: f.out + f.back }), mat.plain, { tint: tones(C.blue, .7)[0] }); }
+          else for (const s of [-1, 1]) { const a = s < 0 ? u0 - w / 2 - .02 : u1 + .02, bx = f.box(a, a + w / 2, h0, h1, .0, .05); K.far.add(f.quad(a, a + w / 2, h0, h1, .055, at.shutter), mat.sheet, { whole: w * 2 }); K.near.add(block(...bx, { size: 0, skip: f.out + f.back }), mat.plain, { tint: tones(C.blue, .7)[0], whole: w * 2 }); }
         }
       } else if (kind === 'panes') K.far.add(f.quad(u0, u1, h0, h1, -r, [at.panes[0], at.panes[1], at.panes[0] + (at.panes[2] - at.panes[0]) * Math.min(1, w / 4.8), at.panes[3]]), mat.sheet, {});
       else if (kind === 'dark') K.far.add(f.quad(u0, u1, h0, h1, -r), mat.plain, { tint: '#2a1a22', lit: false });

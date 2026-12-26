@@ -36,7 +36,7 @@
      scene.userData.aside(yes, metres)   this scene is drawn beside another one now: without its own sky and far land, and only so far from the eye (far.aside)
      dress()                   of the place itself: everything stands as the story has left it, at once, without a sound and without a word. Asked once, before the place is drawn beside another one,
                                if he has not been in it since it was built (whoever goes on in the Κάμπος sees the village from there, and its bridge has to be down). room.started says that he has
-     Nobody is in two places: somebody of the neighbour with the name of somebody who is here is not drawn (Γιαγιά, who comes along: game/walks.js) */
+     Nobody is in two places: somebody of the neighbour with the name of somebody who is here is not drawn (Γιαγιά, who comes along: game/walks.js), unless that one is away (actor.away: game/company.js): then she is still over there */
 import { detail } from '../engine/pace.js';
 import * as THREE from 'three';
 
@@ -132,7 +132,7 @@ export function slices(breathe, now = () => performance.now()) {
 /* ---------- Beside: the next place, itself, near a passage ---------- */
 /* SEE: so many metres before the passage all of it is there (at detail.reach 1). PLAY: so many more before it goes again, and so much nearer another one has to be. WHOLE: from here on it is surely all there, and it has to be
    more than the two strips of a border lie apart. SWEEP: seconds from nothing to all. BAND: the part of its reach over which it thins out while it comes. */
-export const SEE = { sharp: 46, normal: 20, low: 16 }, PLAY = 8, WHOLE = 6, SWEEP = 1.2, BAND = .3;
+export const SEE = { sharp: 46, normal: 30, low: 20 }, PLAY = 8, WHOLE = 6, SWEEP = 1.2, BAND = .3;
 /** Is the neighbour to be there, 1 or 0, for somebody s metres from the passage? was: it is there already. */
 export const part = (s, see, was = false) => +(s < see + (was ? PLAY : 0));
 /** So many metres from the eye it is drawn then. away: from the eye to the passage. far: how far the lens sees. Infinity: everything. */
@@ -240,7 +240,7 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
       e.x += d.x; e.y += d.y; e.z += d.z; camera.updateMatrixWorld();
       try {
         there.place.alive?.(dt, time, w);
-        for (const a of there.actors) if (a.name && a.model?.root && here.actors.some(o => o.name === a.name)) hide(a.model.root);
+        for (const a of there.actors) if (a.name && a.model?.root && here.actors.some(o => o.name === a.name && !o.away)) hide(a.model.root);
         for (let i = there.actors.length; i--;) there.actors[i]?.update(dt, time, w);
       } catch (x) { fault(x); } finally { e.x -= d.x; e.y -= d.y; e.z -= d.z; camera.updateMatrixWorld(); }
     }

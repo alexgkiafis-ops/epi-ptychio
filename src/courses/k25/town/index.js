@@ -2,14 +2,25 @@
    The people keep their own hours even while seen from the other bank. Only the player affects the lens. */
 import { GRAVITY } from '../../../player/motor.js';
 import { pixel } from '../../../engine/ink.js';
+import { createBreath } from '../../../game/breath.js';
+import { createGranny } from '../granny.js';
 import { createRoom } from './room.js';
-import { HOUSES } from './plan.js';
+import { LINES } from './lines.js';
+import { HOUSES, inside as housed, street } from './plan.js';
 import { residents, air } from './life.js';
-import { BENCHES, GLASS, HORSE, PLANK } from './square.js';
+import { BENCHES, GLASS, PLANK } from './square.js';
+import { DECK, FAIR, HORSES, RING, SADDLE } from './carousel.js';
 import { SHADE } from './workshops.js';
 
 const SHOPS = HOUSES.filter(h => h.shop);
 const at = ([x, y, z]) => ({ x, y, z });
+/* Γιαγιά goes with him along the road, the lanes, the stairs and the square, and on the lids of the two lower rows, for those are the edge of the street above them, with the benches and the telescope. Not on
+   any other roof, a scaffold or a wooden horse, and into no shop: there is room for one, and the lens looks in through the door. */
+function may(h) {
+  const home = housed(h.x, h.z), floor = !home ? street(h.x, h.z) : home.row !== undefined && h.y > home.top - 1 ? home.top : -9;
+  return h.y < floor + .55;
+}
+const posts = h => { const s = SHOPS.find(s => s === housed(h.x, h.z) && h.y < s.y + 1); return s ? [2.5, -2.5].map(d => ({ x: s.x + d, z: s.z + s.k * d + 1.3 })) : []; };
 
 /* Like the telescope in the village, a much narrower angle, with the rim of the eyepiece left in view.
    Look from the objective, so the lens never passes through the rail or sees the brass barrel from within. */
@@ -41,10 +52,19 @@ function telescope(game) {
   }, { always: true });
 }
 
-export async function createPlace(game) {
-  const room = await createRoom(game), spots = [], h = game.hero;
+/* The lens of whoever rides: under the canopy, whose fringe would hide the square, and from every horse as high, over the head of the one behind */
+const RIDES = i => ({ reach: 2.6, across: 2.6, pitch: .18, up: 2.68 - HORSES[i].high - SADDLE });
+/* On and off a horse he hops, in so many seconds. OFFSIDE: so far out he gets off, clear of every horse that comes after. Whoever leaves the lens alone for AGAIN seconds has it behind him again. */
+const HOP = .42, OFFSIDE = .85, AGAIN = 1.1;
+const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), ease = k => k * k * (3 - 2 * k);
+
+export async function createPlace(game, more) {
+  const room = await createRoom(game, more), spots = [], h = game.hero;
   const pop = await residents(game, room, spots), breeze = air(room), lad = pop.all.find(q => q.id === 'lad');
-  let seat = null, inside;
+  const granny = createGranny(game, { name: 'k25/town', scene: room.scene, world: room.world, lines: LINES.granny, may, posts, talks: () => pop.speaking, decks: [{ to: 'k25/plain', x: 64, z: 96.1, w: 2.5, d: 3.7 }] });
+  spots.push(granny.spot);
+  let seat = null, inside, rolled = 0, next = 1;   /* rolled, next: how far the carousel has gone since it creaked, and when it does again */
+  const breath = createBreath(game, () => ['calm']);
   function stand() {
     if (!seat) return;
     game.board(null); h.freeze(false); h.act(null); h.place(seat.x, seat.z, seat.yaw, seat.y); seat = null;
@@ -61,7 +81,33 @@ export async function createPlace(game) {
     } });
   }
   for (const [i, [x, ...rest]] of BENCHES.entries()) sit('bench-' + i, 'Παγκάκι', [i ? x : x + 1.47, ...rest]);
-  sit('plank', 'Μαδέρι', PLANK, 0); sit('horse', 'Καρουζέλ', [...HORSE, Math.PI / 2], 1.12);
+  sit('plank', 'Μαδέρι', PLANK, 0);
+  /* The carousel: on whichever horse is before him, and round with it. The lens goes round as the horse does, so that all that moves is the square, and the mouse still turns it. */
+  const { fair } = room, before = () => fair.nearest(h.x + Math.sin(h.yaw) * .6, h.z + Math.cos(h.yaw) * .6), bear = pop.actors.bear;
+  function ride() {
+    const i = before(); let from = { x: h.x, y: h.y, z: h.z, yaw: h.yaw }, to = null, t = 0;
+    seat = from;
+    h.act('seat', Infinity); h.freeze('calm'); game.frame(RIDES(i), .9);
+    const off = () => {
+      if (to) return;
+      /* Beside his horse on the platform, a little on, as he still has its speed. Not on the keeper's feet. From where he is by now: he may have thought better of it half way up */
+      const s = fair.seat(i), a = s.yaw - Math.PI / 2, round = by => ({ x: FAIR[0] + Math.sin(a + by) * (RING + OFFSIDE), z: FAIR[2] + Math.cos(a + by) * (RING + OFFSIDE) }), on = fair.pace * HOP;
+      const free = [on, on + .2, on - .2, on + .4, on - .4].map(round).find(p => Math.hypot(p.x - bear.x, p.z - bear.z) > .8) ?? round(on);
+      from = { x: h.x, y: h.y, z: h.z, yaw: h.yaw }; to = { ...free, y: FAIR[1] + DECK, yaw: s.yaw }; seat = to; t = 0; h.act(null); game.frame(null, .7);
+    };
+    game.board({ around: room.world, lost() { seat = null; }, spot: { id: 'stand', x: FAIR[0], z: FAIR[2], verb: 'Κατέβα', title: 'Καρουζέλ', do: off },
+      tick(dt) {
+        room.turn(); t += dt;
+        if (!to && t > HOP && (game.input?.ahead || game.input?.right)) off();
+        const s = to ?? fair.seat(i), k = Math.min(1, t / HOP), e = ease(k), lens = game.camera;
+        if (to && k === 1) { stand(); return null; }
+        if (lens && !to) { lens.yaw += fair.by; if (lens.idle > AGAIN) lens.yaw += Math.sin(turn(lens.yaw, s.yaw)) * 1.5 * dt; }
+        const y = from.y + (s.y - from.y) * e + .8 * k * (1 - k);
+        return { x: from.x + (s.x - from.x) * e, y, z: from.z + (s.z - from.z) * e, yaw: from.yaw + turn(from.yaw, s.yaw) * e, under: Math.min(y, FAIR[1] + DECK) };
+      } });
+  }
+  const horse = () => fair.seat(before());
+  spots.push({ id: 'horse', title: 'Καρουζέλ', verb: 'Κάθισε', get x() { return horse().x; }, get z() { return horse().z; }, y: FAIR[1] + DECK, w: .5, d: .5, reach: 1.6, do: ride });
   spots.push({ id: 'glass', title: 'Κιάλι', verb: 'Κοίτα', ...at(GLASS), w: .5, d: .5, reach: 1.55, do: () => telescope(game) });
   const ring = (id, x, y, z, chain = false) => spots.push({ id, x, y, z, w: .3, d: .3, reach: 1.3, verb: chain ? 'Τράβηξε' : 'Χτύπα', title: chain ? 'Αλυσίδα' : 'Καμπανάκι',
     do() { h.act('peck'); game.sound(chain ? 'locked' : 'bell', { x, y: y + 1.72, z }); } });
@@ -71,10 +117,12 @@ export async function createPlace(game) {
   const alive = (dt, time, who) => { room.update(dt, time); pop.tick(dt, who); breeze(time, lad.time); };
   return {
     ...room, spots, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' },
-    start() { game.goal?.(null); pop.place(); }, dress: pop.place, alive,
-    stop() { stand(); if (inside) game.frame(null); inside = null; },
+    start(from, how) { game.goal?.(null); pop.place(); granny.start(from, how); breath.start(); }, dress: pop.place, alive(dt, time, who) { alive(dt, time, who); granny.alive(dt, who); }, probe: { room, pop, granny },
+    stop() { if (seat || inside) game.frame(null); stand(); inside = null; },
     update(dt, time, who) {
-      alive(dt, time, who);
+      alive(dt, time, who); granny.update(dt); breath.tick(dt);
+      /* Its wood is heard while it goes, now and then, and from near only */
+      if (fair.pace > .08 && (rolled += fair.by) > next) { rolled = 0; next = 1.7 + Math.random() * 1.6; game.sound('turns', { x: FAIR[0], z: FAIR[2], far: 5, rate: .86 + .22 * fair.pace }); }
       const shop = SHOPS.find(p => Math.abs(h.x - p.x) < 1.8 && h.z <= p.z + (inside === p ? .55 : -.02) && h.z > p.z - 4.1 && Math.abs(h.y - p.y) < 2);
       if (inside === shop) return;
       inside = shop;

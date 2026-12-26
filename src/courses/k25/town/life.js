@@ -10,6 +10,7 @@ import { person } from '../../../people/people.js';
 import { bake, createSteam } from '../plain/look.js';
 import { DAY } from './rounds.js';
 import { LINES } from './lines.js';
+import { CAN } from './carousel.js';
 import { BLUE, GOLD, MILK, INK, RED } from './kit.js';
 
 const TEAL = '#327a70', NAVY = '#373957', ROSE = '#c74d65';
@@ -30,6 +31,9 @@ const folk = [
 const line = id => ['gold','grey'].includes(id) ? 'twins' : ['donkey','tortoise'].includes(id) ? 'bench' : id;
 const words = id => LINES[line(id)].map((s, i) => [line(id) === 'bench' ? i === 1 ? 'tortoise' : 'donkey' : id, s]);
 
+/* They run off before one's eyes, all along the roofs, and are themselves for as long as one sees them. Everybody else is one of the little figures below from 72 m on, where he is a dozen dots high.
+   The twins were too, from 52 m on, and turned into dolls while one looked at them (the user, 26/12/2026). */
+const TWINS = ['gold', 'grey'];
 /** One indexed mesh of coats, faces and caps. The boxes follow the walkers. */
 function little(scene, all, eye) {
   const pos = [], colors = [], indices = [], list = [];
@@ -76,6 +80,10 @@ function prop(id) {
   } else if (id === 'master' || id === 'gear' || id === 'lad') {
     b.add(block(-.025, .025, -.04, .26, -.02, .02), m, { tint: GOLD });
     b.add(block(-.054, .054, .24, .38, -.04, .04), m, { tint: id === 'master' ? RED : NAVY });
+  } else if (id === 'bear') {   /* his oil can. It hangs from his hands, and stands as high as it is */
+    b.add(loft([[-.18, .085], [-.09, .08], [-.03, .03], [0, .03]], 7, true), m, { tint: GOLD, line: true });
+    b.add(loft([[-.12, .02, .02, 0, .06], [.05, .009, .009, 0, .25]], 4, true), m, { tint: INK });
+    b.add(block(-.012, .012, -.14, -.11, -.15, -.07), m, { tint: INK }); b.add(block(-.012, .012, -.14, -.02, -.165, -.14), m, { tint: INK }); b.add(block(-.012, .012, -.04, -.015, -.15, -.02), m, { tint: INK });
   } else if (id === 'wash') b.add(block(-.21, .21, -.37, .1, -.02, .04), m, { tint: MILK });
   else return null;
   return b.build();
@@ -87,13 +95,14 @@ export async function residents(game, room, spots) {
     const model = person({ species, build, top: [top, color, id === 'gear' ? '#d9ac67' : MILK], bottom: [bottom, NAVY], shoes: [bottom === 'shorts' ? 'sneakers' : 'boots', '#573733'], extras, hat: color, ...(fur ? { fur } : {}) });
     const p = DAY[id](0), a = actors[id] = game.actor({ id, name, voice: species === 'tortoise' ? 'turtle' : species === 'stork' ? 'crow' : species, model, ...p, z: p.z + (p.seat ? .88 : 0), give: .12 });
     const q = { id, color, fur, a, p, time: 0, full: false, tool: prop(id) };
-    /* The smaller coat takes over at 33 metres. Keep the big one's line until then. */
+    /* Keep their coats outlined until the line would be as wide as an arm. */
     const m = model.line.material;
-    model.line.material = ink({ line: m.uniforms.line.value }); m.dispose();
+    model.line.material = ink({ line: m.uniforms.line.value, gone: 24 }); m.dispose();
     model.root.visible = false;
     /* Aboard still follows the moving spot and keeps its feet and shadow there. Only the skeleton can sleep. */
     const strike = model.strike;
-    model.strike = (...args) => { if (q.full) strike(...args); };
+    /* Whoever tells how many metres he has gone has feet that go just as fast, however slowly he begins (poses.js, push) */
+    model.strike = (pose, t, more) => { if (q.full) strike(pose, q.p.gone !== undefined && (pose === 'walk' || pose === 'push') ? q.p.gone / model.gait.speed.walk : t, more); };
     all.push(q);
     await game.breathe?.();
   }
@@ -112,34 +121,43 @@ export async function residents(game, room, spots) {
   /* The blue towel spends one trip on the line and one trip back in the basket. */
   const towel = new THREE.Mesh(new THREE.BoxGeometry(.61, .68, .055), new THREE.MeshBasicMaterial({ color: '#58a7be' }));
   towel.position.set(-18.4, 10.36, -1.571); room.scene.add(towel);
+  /* What he oils with stands on the platform while he pushes. */
+  const keeper = all.find(q => q.id === 'bear'), can = keeper.tool.clone(); can.matrixAutoUpdate = true; can.position.set(CAN.x, CAN.y + .18, CAN.z); room.scene.add(can);
   let wait = 0;
   function tick(dt, who) {
     const list = [];
     for (const q of all) {
       const { p, a, id } = q;
-      if (q !== speaking || p.ground !== undefined && p.y > 8.5 && (id === 'gold' || id === 'grey')) q.time += dt;
+      if (id === 'bear') q.time = room.fair.at;
+      else if (q !== speaking || p.ground !== undefined && p.y > 8.5 && (id === 'gold' || id === 'grey')) q.time += dt;
       const next = DAY[id](q.time);
-      if (q === speaking) { next.yaw = Math.atan2(who.x - p.x, who.z - p.z); if (!next.seat) next.pose = 'talk'; }
+      if (id === 'bear') {
+        /* He goes on with his round and talks as he goes. Where he stands or sits he turns to whoever speaks to him, and in time back to his work */
+        const to = q === speaking && next.still ? Math.atan2(who.x - next.x, who.z - next.z) - next.yaw : 0, by = Math.atan2(Math.sin(to), Math.cos(to));
+        q.aside = (q.aside ?? 0) + (Math.max(-1.9, Math.min(1.9, by)) - (q.aside ?? 0)) * (1 - Math.exp(-dt * 6)); next.yaw += q.aside;
+      } else if (q === speaking) { next.yaw = Math.atan2(who.x - p.x, who.z - p.z); if (!next.seat) next.pose = 'talk'; }
       const hanging = (q.time + 11.35) % 16 < 8;
       if (id === 'wash') towel.visible = hanging && Math.hypot(who.x - p.x, who.z - p.z) < 40;
-      const carry = q.tool && (next.tray || id === 'boxes' && q.time % 8.4 < 6.3 || id === 'wash' && !hanging && q.time % 8 > 1 || ['lad','master','gear'].includes(id));
+      const carry = q.tool && (next.tray || next.oil || id === 'boxes' && q.time % 8.4 < 6.3 || id === 'wash' && !hanging && q.time % 8 > 1 || ['lad','master','gear'].includes(id));
       if (!!carry !== !!q.carry) { q.carry = carry; a.carry(carry ? q.tool : null); }
+      if (id === 'bear') can.visible = !carry && Math.hypot(who.x - CAN.x, who.z - CAN.z) < 40;
+      if (id === 'bear') { p.lean = 0; p.seat = undefined; }
       Object.assign(p, next);
       a.pose(p.pose); a.seat(p.seat ?? null);
       q.distance = Math.hypot(who.x - p.x, (who.y ?? 1) - p.y, who.z - p.z);
-      if (q.distance < Math.min(52, 33 * detail.reach) || q === speaking) list.push(q);
+      if (q.distance < (TWINS.includes(id) ? 130 : Math.min(72, 45 * detail.reach)) || q === speaking) list.push(q);
     }
     list.sort((a, b) => a.distance - b.distance);
-    const near = list.slice(0, 5);
+    const near = [...list.filter(q => TWINS.includes(q.id)), ...list.filter(q => !TWINS.includes(q.id)).slice(0, 5)];
     for (const q of all) {
       const m = q.a.model, full = near.includes(q);
       if (full !== q.full) { q.full = full; wait = 0; }
-      m.root.visible = full; m.line.visible = full;
-      q.a.distant = q.distance > 21;
+      m.root.visible = full; m.line.visible = full && q.distance < 24 * detail.reach;
+      q.a.distant = q.distance > (TWINS.includes(q.id) ? 60 : 40);
     }
     if ((wait -= dt) <= 0) { small(); wait = .16; }
   }
-  return { all, actors, place, tick };
+  return { all, actors, place, tick, get speaking() { return speaking?.a ?? null; } };
 }
 
 /** A glint falls just beyond the plank and vanishes among the paving stones. */

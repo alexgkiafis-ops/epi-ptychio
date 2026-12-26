@@ -30,7 +30,7 @@ export function tools(b, mat, solids, at = pose(), far = 0, stats = { n: 0 }, uv
     move(new THREE.Matrix4().makeRotationFromQuaternion(q).setPosition(...mid)).rect(0, -d.length() / 2, 0, size, d.length(), size, tint, m, false, reach, skip);
   };
   const parts = (items, r = far, span) => { for (const p of items) put(p.s, p.tint, p.m, p.line, p.fine ? p.fine === true ? 18 : p.fine : r, p.lit, p.fine ? 0 : span); };
-  const pic = (name, x, y, z, w, h, tint, reach = far, m = 'ink', lit = true) => put(face(x, y, z, w, h, uv[name]), tint, m, false, reach, lit);
+  const pic = (name, x, y, z, w, h, tint, reach = far, m = 'ink', lit = true) => put(face(x, y, z, w, h, uv[name]), tint, m, false, reach, lit, Math.max(whole, Math.hypot(w, h)));
   return { put, parts, pic, uv, solid, xyz, rect, round, beam, move, turn, street, stats };
 }
 
@@ -39,7 +39,7 @@ export function flight(t, width, length, height, { open = false, wood = false, i
   /* Keep the full width of a stair legible between the houses, even on steep flights with shallow treads.
      A free flight has to hold its silhouette from end to end. */
   const w = width / 2, step = length / n, dh = height / n, tint = wood ? '#cf8950' : '#f1cc98', m = wood ? 'plank' : 'flag';
-  const span = open ? length : Math.max(width * .6, Math.sqrt(width * (step + dh)));
+  const span = Math.max(width, length);
   for (let i = 0; i < n; i++) {
     const z = -i * step, y = (i + 1) * dh, bottom = open ? Math.max(0, y - .38) : 0;
     t.solid(0, bottom, z - step / 2, width, y - bottom, step, { surface: wood ? 'wood' : 'stone' });

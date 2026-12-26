@@ -90,5 +90,5 @@ test('a weaker picture gets less of it, and nearer, and its sheet stays whole; n
   const { t } = make({ grows: () => 1 }), he = { x: 0, y: 1, z: 0 }, cam = camera(0, 3.2, 5), was = detail.step, seen = {};
   try { for (const step of ['sharp', 'normal', 'low']) { detail.step = step; for (let i = 0; i < 40; i++) t.update(DT, i * DT, [he], cam); seen[step] = { triangles: drawn(t), hole: 1 / t.hole.value.z, things: t.group.children.filter(m => m.visible).length }; } } finally { detail.step = was; }
   assert.equal(t.group.children.length, 3); assert.ok(seen.sharp.triangles <= 6000, `${seen.sharp.triangles} triangles`); assert.ok(seen.sharp.hole > 4);
-  assert.ok(seen.normal.triangles < seen.sharp.triangles / 4 && seen.low.triangles < seen.normal.triangles * .8, JSON.stringify(seen)); assert.ok(seen.normal.hole < .02 && seen.low.hole < .02, 'no hole'); assert.equal(seen.normal.things, 1, 'heads only');
+  assert.deepEqual(seen.normal, seen.sharp, '«Κανονική» is as good near him, and wheat is only near him'); assert.ok(seen.low.triangles < seen.sharp.triangles / 4, JSON.stringify(seen)); assert.ok(seen.low.hole < .02, 'no hole'); assert.equal(seen.low.things, 1, 'heads only');
 });

@@ -47,6 +47,7 @@
      SHAPES[id]()              the far things as shapes with colours: [{ s, tint }], foot at 0: tower, lighthouse, silo, mill, sails, engine, coach, open,
                                goods, cabin, upper, chapel, pine. A region that builds the real thing starts from these measures and adds detail,
                                so that it is known again on arriving */
+import { samples } from '../../../engine/samples.js';
 import * as THREE from 'three';
 import { block, loft, placed, pose, shape, squares } from '../../../engine/shapes.js';
 import { share } from '../../../engine/share.js';
@@ -504,6 +505,9 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   for (const [x0, x1] of [[-1e4, -620], [-620, -225], [-225, 31], [31, 1e4]]) hillside('south', (x, y, z, i, j) => j === 0 && x < 30 && x > -888 ? C.strand : j === 2 && x > -700 && x < -40 ? C.road : rise(x > 90 ? dry : greens, x, y, z, i, j), x0, x1);
   hillside('west', (x, y, z, i, j) => rise(greens, x, y, z, i, j)); hillside('east', (x, y, z, i, j) => x < 112 && Math.abs(z) < 40 ? C.olive : rise(dry, x, y, z, i, j)); hillside('north', (x, y, z, i, j) => rise(dry, x, y, z, i, j)); hillside('knoll', (x, y, z, i, j) => mix(dry, i, j));
   mesh(p => {
+    /* From the high end of the slide one sees over the eastern hills. Their last
+       column ends at 540, short of the foot of the range. Let the meadow run under both. */
+    if (self === 'wheel') p.quad([505, 0, -460], [505, 0, 50], [750, 6, 50], [750, 6, -460], C.south3, { grain: 20 });
     /* Under the edge of what the coast builds the ground goes on: two edges that only meet let the light through. */
     for (const [a, b] of [[31, 60], [60, 90], [90, 104]]) { const y = x => terrain(x, 50) - .25; p.quad([a, y(a), 41], [a, y(a), 52], [b, y(b), 52], [b, y(b), 41], C.south, { grain: 14 }); }
     /* the strand goes down into the water, and the hollow behind the neck of the tower is dry ground */
@@ -608,7 +612,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   const patterns = [];
   for (const [full, flat] of smooth) for (const { object } of chunks) if (object.material === flat && !object.userData.moves) patterns.push({ object, flat, full });
   /* Of all of it only what one can see from where one is (engine/sieve.js). The further away, the larger a bundle may be: it is as wide in the picture as one near by */
-  for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) o.userData.sift = sieve(o, { cell: (x, z) => 12 * 2 ** Math.max(0, Math.round(Math.log2(Math.hypot(x - off.x, z - off.z) / 110))) });
+  for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) o.userData.sift = sieve(samples(o, { far: true }), { cell: (x, z) => 12 * 2 ** Math.max(0, Math.round(Math.log2(Math.hypot(x - off.x, z - off.z) / 110))) });
 
   /* ---------- What moves ---------- */
   const sails = self === 'plain' ? [] : [1, 2, 3].map(i => { const m = LANDMARKS[`mill${i}`], g = mesh(p => p.add(SHAPES.sails()), { name: `sails ${i}`, region: 'plain', of: 'plain' }); const { face } = MILLS[i - 1]; g.position.set(m.x + Math.sin(face) * 2.75, m.y + 7.6, m.z + Math.cos(face) * 2.75); g.rotation.set(0, face, .4 + (i - 1) * .5, 'YXZ'); g.updateMatrix(); return g; });

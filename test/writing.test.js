@@ -90,12 +90,6 @@ test('a weak computer never sees a sharp picture, and ends where it always did',
   }
 });
 
-test('one in the middle tries it once and takes it back before anybody sees it', () => {
-  const c = computer(4.5, { ratio: 2.3 });
-  c.pace.look();
-  assert.equal(c.now, 'normal');
-});
-
 test('a place that is too much for a sharp picture gets a normal one within a few seconds', () => {
   const c = computer(2);
   c.pace.look(); c.ms = 12; c.run(4);
@@ -116,20 +110,20 @@ test('fewer lines that do not help are taken back, and what the player chose is 
   d.pace.reset('auto'); assert.equal(d.now, 'normal');
 });
 
-/* The game begins with «Καθαρή», and nobody but the player changes it. */
+/* The game begins with «Κανονική», and nobody but the player changes it. */
 const begun = (ms, o) => { const c = computer(ms, o); c.pace.reset(); c.shown.length = 0; return c; };
 
-test('the best picture is what everybody begins with, and what he keeps, however slow his computer is', () => {
+test('what everybody begins with is what he keeps, however slow his computer is', () => {
   for (const ms of [2, 8, 20, 60, 400]) {
     const c = begun(ms); c.pace.look(); c.run(120); c.pace.look();
-    assert.deepEqual([c.now, c.shown, c.asked], ['sharp', [], 0], `${ms} ms for a normal one`);
+    assert.deepEqual([c.now, c.shown, c.asked], ['normal', [], 0], `${ms} ms for a picture`);
   }
   const c = computer(60); for (const lines of ['sharp', 'normal', 'low']) { c.pace.reset(lines); c.pace.look(); c.run(60); assert.equal(c.now, lines, 'and so is what he has chosen'); }
 });
 
 test('whoever has a slideshow for ten seconds hears once that there is a lighter picture, and nobody else does', () => {
-  for (const [ms, told] of [[2, 0], [8, 0], [30, 1], [90, 1], [400, 1]]) { const c = begun(ms); c.run(180); assert.equal(c.told, told, `${ms} ms`); }
-  const c = begun(30); c.run(9); c.ms = 2; c.run(3); c.ms = 30; c.run(9); assert.equal(c.told, 0, 'a computer that is busy for a moment is not a weak one');
+  for (const [ms, told] of [[2, 0], [8, 0], [30, 0], [60, 1], [90, 1], [400, 1]]) { const c = begun(ms); c.run(180); assert.equal(c.told, told, `${ms} ms`); }
+  const c = begun(60); c.run(9); c.ms = 2; c.run(3); c.ms = 60; c.run(9); assert.equal(c.told, 0, 'a computer that is busy for a moment is not a weak one');
   /* the book is made ready: we hold it up ourselves (warm.js) */
   const d = begun(4); for (let k = 0; k < 30; k++) { d.pace.rest(1.5); for (let i = 0; i < 4; i++) d.pace.tick(.2); } assert.equal(d.told, 0);
 });

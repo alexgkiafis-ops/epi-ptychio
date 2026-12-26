@@ -12,7 +12,7 @@ function wall(t, x, z, end, deep, y, h = 1.3, trim = 0) {
   const d = Math.hypot(end - x, deep - z), f = t.turn((x + end) / 2, y, (z + deep) / 2, Math.atan2(z - deep, end - x));
   /* At a return the long wall owns the corner. Keep the walking solid full length. */
   const inset = Math.abs(trim);
-  f.rect(trim / 2, -.09, 0, d - inset, h - .02, .43, '#d6ac81', 'stone', false, 0, 'y');
+  f.rect(trim / 2, -.09, 0, d - inset, h - .02, .43, '#d6ac81', 'stone', false, 0, 'y', 3, h + 1);
   f.rect(trim / 2, h - .11, 0, d - inset, .13, .52, '#fff0bd', 'wall', false, 65, 'y', 3, h + 1);
   f.solid(0, -.09, 0, d, h + .09, .44);
 }

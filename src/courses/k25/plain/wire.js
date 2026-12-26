@@ -152,7 +152,7 @@ export function createWire(ctx) {
       granny() { tell('granny', mem.sent ? onPlatform() ? L.IDLE.lena : L.IDLE.toLena : !asked() ? L.IDLE.toWire : writing || near(h, P.telegraph, 5) || all() || mem.known ? L.IDLE.write : L.IDLE.yard); }
     },
     people: () => ({ granny: writing || sending || !mem.sent && near(h, P.telegraph, 4) ? P.granny.wire : line !== null ? ends[line] : 'beside', lena: stays ?? (mem.sent && !sending ? ROUND : called ? P.lena.wire : P.lena.signal) }),
-    view: () => writing || sending && !mem.sent ? deskView() : line !== null ? views[line] : tries() && inYard() ? YARDS : null,
+    view: () => writing || sending && !mem.sent ? deskView() : line !== null ? views[line] : tries() && inYard() ? YARDS : null, needs: () => writing || sending,
     spots: [{ id: 'telegraph', x: P.telegraph.x, z: P.telegraph.z - 1.4, w: 1.6, d: .8, reach: 1.7, verb: 'Γράψε', title: 'Τηλέγραφος', when: () => mine && asked() && !mem.sent && !writing && !asking, do: () => { sits(); } }],
     update(dt, time, who, turn) {
       mine = turn; line = place(); desk.tick(dt);

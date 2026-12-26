@@ -7,7 +7,6 @@ const ROWS = {
   music: { label: 'Μουσική', min: 0, max: 1, step: .05, show: percent },
   effects: { label: 'Εφέ', min: 0, max: 1, step: .05, show: percent },
   mute: { label: 'Σίγαση', key: 'M' },
-  lines: { label: 'Εικόνα', pick: [['sharp', 'Καθαρή', 'η καλύτερη'], ['normal', 'Κανονική', 'μεγάλα pixels'], ['low', 'Πρόχειρη', 'πιο γρήγορη'], ['auto', 'Αυτόματη', 'όσο αντέχει']] },
   talk: { label: 'Διάλογοι', pick: [['press', 'Περιμένουν', 'μέχρι να πατήσεις'], ['auto', 'Μόνοι τους', 'με την ώρα τους']] },
   mouse: { label: 'Ταχύτητα κάμερας', min: .2, max: 3, step: .1, show: v => v.toFixed(1).replace('.', ',') + '×' },
   fps: { label: 'Μετρητής fps', key: 'F3' }

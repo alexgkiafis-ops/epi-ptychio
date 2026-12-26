@@ -1,4 +1,4 @@
-/* What the two fish and the cook say, one line at a time (docs/script-wheel.md). */
+/* What the two fish, the cook and Γιαγιά say, one line at a time (docs/script-wheel.md). */
 export const WATERMAN = [
   'Γυρίζει από τότε που κατέβηκε η γέφυρα. Είναι το ίδιο νερό.',
   'Ανέβα από την εξέδρα. Πάνω σε αδειάζει στο αυλάκι.',
@@ -6,3 +6,6 @@ export const WATERMAN = [
 ];
 export const LITTLE = ['Αν πηδήξεις τη στιγμή που γέρνει, μένεις μέσα!', 'Πάμε κούρσα ως την καμπάνα;'];
 export const COOK = ['Πέντε θερίζουν κι ένας μαγειρεύει. Εγώ διάλεξα πρώτος.', 'Για τον Τροχό; Από το μονοπάτι, πίσω από τις λεύκες.'];
+export const GRANNY = ['Ο Τροχός ανεβάζει το νερό στα πάνω περιβόλια. Ανεβάζει κι εσένα, αν θες.', 'Εγώ σε κουβά δεν μπαίνω. Θα σε βλέπω από εδώ κάτω.', 'Κάνε όσους γύρους θες. Ο πύργος δεν πάει πουθενά.'];
+/* Once, by herself, when he steps on the wheel and she stays below */
+export const HOLD = 'Κρατήσου καλά! Εγώ σε περιμένω κάτω.';

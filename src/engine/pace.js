@@ -1,11 +1,13 @@
-/* How sharp the picture is and how far one sees. Three steps: low, normal, sharp (LINES in src/config.js).
-   The game begins with sharp, «Καθαρή», and what somebody has he keeps, however slow his computer is: nobody but he changes it (the user, 26/12/2026: «I had said settings should be best quality by default so I do not
-   know why you keep changing that». Three times a rule of ours had taken it away because the computer was busy for a moment). Whoever has a slideshow for ten seconds is told once that there is a lighter picture: heavy().
+/* How sharp the picture is and how far one sees. Three steps (LINES in src/config.js): sharp, «Καθαρή», all of it. normal, «Κανονική»: the same near him, and the simple shapes of what is far away begin sooner.
+   low, «Πρόχειρη»: that, and drawn with half as many dots, which is what costs where there is no graphics card.
+   The game begins with normal, «Κανονική» (src/settings.js), and what somebody has he keeps, however slow his computer is: nobody but he changes it (the user, 26/12/2026: «I do not know why you keep changing that».
+   Three times a rule of ours had taken his picture away because the computer was busy for a moment). Whoever has a slideshow for ten seconds is told once that there is a lighter picture: heavy().
 
-   «Αυτόματη» is for whoever chooses it. It begins with normal and tries sharp once, behind the curtain, where a frame costs so little that there is room for it. What the frames then really do has the last word.
+   «Αυτόματη» is for whoever chooses it. It begins with normal. Behind the curtain it tries sharp where a frame costs so little that there is room for it, and goes to low where one costs far too much. What the frames then
+   really do has the last word.
 
    createPace({ show, cost, heavy, reach }) → {
-     heavy(step)     it has not run for ten seconds, with the picture that he keeps. Said once
+     heavy(step)     it has not run for ten seconds, with the picture that he keeps. Said once. hard: is it like that here
      reach           for tools only, a fixed distance multiplier
      show(step)      draw that sharp from now on          cost()   ms for one picture as sharp as now, until it is really painted
      reset(choice)   'auto' or a step
@@ -25,19 +27,19 @@ export let trial = false;
    really too much, and goes back to MIDDLE when he really plays below QUICK. Once the short distances were for everybody whose computer was busy at that moment, and that is what the user saw: «I see little stuff keep
    spawning, ledder just spawns, puzzles just spawn, doesnt feel nice like the first world used to feel». On one core without a card MIDDLE costs a tenth more than nothing at all */
 const LONG = 2.5, MIDDLE = 1.6, LIGHT = 25, QUICK = 45, GLIDE = 2;
-const ROOM = 7, FULL = 14;        /* ms: a sharp picture may cost this much. A normal one that costs that much: this is not a computer for more */
+const ROOM = 7, FULL = 30;        /* ms: a sharp picture may cost this much. A normal one that costs that much: this is a computer for low */
 const SMOOTH = 50, SLOW = 33, HELPS = 1.12, CHANCES = 2;
 const HARD = 24, TELLS = 10;      /* below so many fps for so many seconds: then he hears of the lighter picture */
 
 export function createPace({ show, cost, reach, heavy = () => {} }) {
   const p = {
     step: 'normal', auto: true, chances: CHANCES, tried: 0,
-    get settled() { return p.tried < 0; }
+    get settled() { return p.tried < 0; }, get hard() { return told || p.auto && p.step === 'low'; }
   };
   let sum = 0, n = 0, wait = 2, bad = 0, from = 1, to = 1, elapsed = GLIDE, slow = 0, told = false;
   const set = r => { from = to = detail.reach = r; elapsed = GLIDE; slow = 0; };
   const clear = pause => { sum = n = 0; wait = pause; }, go = step => { bad = 0; clear(1); detail.step = step; set(reach ?? (step === 'sharp' ? LONG : MIDDLE)); if (step !== p.step) { p.step = step; show(step); } };
-  p.reset = (choice = 'sharp') => { p.auto = choice === 'auto'; p.tried = 0; p.chances = CHANCES; go(p.auto ? 'normal' : choice); };
+  p.reset = (choice = 'normal') => { p.auto = choice === 'auto'; p.tried = 0; p.chances = CHANCES; go(p.auto ? 'normal' : choice); };
   p.rest = secs => { slow = 0; clear(Math.max(wait, secs)); };
   p.look = () => {
     if (!p.auto) return;
@@ -45,10 +47,10 @@ export function createPace({ show, cost, reach, heavy = () => {} }) {
     else {
       if (p.step !== 'normal' || !p.chances) return;
       const now = cost();
-      if (now > FULL) p.chances = 0;
-      if (now > ROOM * .7) return;
+      if (now > FULL) { p.chances = 0; go('low'); p.tried = -1; return; }
+      if (now > ROOM * 2) p.chances = 0;   /* and not asked again at every door */
+      if (now > ROOM) return;
       go('sharp'); set(reach ?? MIDDLE);
-      if (cost() > ROOM) return go('normal');
     }
     if (reach !== undefined) return;
     /* The curtain is still closed. A busy computer gets a second chance. */

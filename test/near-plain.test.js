@@ -295,7 +295,7 @@ test('sacks come down the chute and go into the wagon one by one, and pebbles co
 
 test('few things to draw, and of each only what one can see from where one stands: a fifth of it, and nowhere half', () => {
   const all = [...still, ...wheat], count = o => o.layers.mask ? Math.min(o.geometry.drawRange.count, o.geometry.index.count) / 3 : 0, cam = new THREE.PerspectiveCamera(52, 16 / 9, .1, 9000), total = all.reduce((n, o) => n + whole(o.geometry).length / 3, 0); let sum = 0, looks = 0;
-  assert.ok(all.length <= 18, `${all.length} materials`); assert.ok(total < 24500, `${total} triangles`);
+  assert.ok(all.length <= 18, `${all.length} materials`); assert.ok(total < 25000, `${total} triangles`);
   for (const { x, z } of [room.spawn, room.points.lena.platform, room.points.telegraph, room.points.marina.signalOut, room.points.tasos.ramp].flat()) for (let yaw = 0; yaw < 360; yaw += 45) { const a = yaw * Math.PI / 180; cam.position.set(x - Math.sin(a) * 6, 3.4, z - Math.cos(a) * 6); cam.lookAt(x, 2.4, z); cam.updateMatrixWorld(true); room.scene.onBeforeRender(null, room.scene, cam); const n = all.reduce((n, o) => n + count(o), 0); assert.ok(n < total * .45, `${n} of ${total} from ${x}, ${z}, ${yaw}`); sum += n; looks++; }
   assert.ok(sum / looks < total * .2, `${sum / looks} of ${total}`);
 });

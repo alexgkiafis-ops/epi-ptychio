@@ -35,7 +35,12 @@ export function house(root, h) {
   } else {
     for (const s of [-1, 1]) {
       const u = s * (a + .22), b = s > 0 ? 0 : -d;
-      t.put(quad([-u, eave, b], [u, eave, b], [u, top, -d / 2], [-u, top, -d / 2], [0, 0, w / 3, 1.3]), ['#fff2e4','#dfbfbd','#ffc685','#e6bb99'][h.i % 4], 'tile');
+      /* Tiles on boards, a hand thick, and a little over the wall: a sheet alone is not there for whoever looks up at it from below (the user, 26/12/2026). The upper side is where one climbs (roof()). */
+      const out = b + s * .42, low = eave - .84 * (top - eave) / d, at = (x, y, v, down = 0) => [x, y - down, v], T = .16;
+      const [A, B, C, D] = [[-u, low, out], [u, low, out], [u, top, -d / 2], [-u, top, -d / 2]], [E, F, G, H] = [A, B, C, D].map(c => at(...c, T));
+      t.put(quad(A, B, C, D, [0, 0, w / 3, 1.3]), ['#fff2e4','#dfbfbd','#ffc685','#e6bb99'][h.i % 4], 'tile');
+      t.put(quad(F, E, H, G, [0, 0, w / 3, 1.3]), '#a8714c', 'plank');
+      for (const q of [[E, F, B, A], [F, G, C, B], [H, E, A, D]]) t.put(quad(...q, [0, 0, 2, .1]), '#9c5a3c');
       t.put(quad([s * a, eave, b], [s * a, eave, -d - b], [s * a, top, -d / 2], [s * a, top, -d / 2]), wash, 'wall');
     }
     for (let i = 0; i < 20; i++) {
@@ -164,6 +169,5 @@ export function dressHouse(root, h, fires) {
   }
   if (tile) {
     t.rect(0, top - .08, -d / 2, w + .5, .15, .21, '#d67743', 'plain', false, 64, 'y');
-    for (const s of [-1, 1]) t.rect(0, eave - .16, s > 0 ? 0 : -d, w + .44, .17, .18, INK, 'plain', false, 80, 'y');
   } else if (!stair && !(h.back && i % 2) && i % 3 === 1) t.put(paving(-2, .6, -4.5, -2.6, top + .03, 1), '#f6bc83', 'flag', false, 35);
 }

@@ -19,7 +19,7 @@ const root = resolve(opt.root ?? ROOT), { serve } = await import(pathToFileURL(j
 /* Where one really walks. In the metres of each place. */
 const street = (z, y) => [-58, -48, -36, -24, -12, 12, 24, 36, 48, 58].map(x => [x, z + bend(x), y]);
 const WAYS = {
-  'k25/town': [ROAD, street(22, 3), street(8, 8.5),
+  'k25/town': [ROAD, [[0, 24], [0, 13], [0, 4], [-10, 4], [0, 4], [17, 4]], street(22, 3), street(8, 8.5),
     [[0, 22, 3], [0, 10.3, 8.5], [0, 6, 8.5], [0, -3.1, 14], [0, -18, 14]],
     [[-21, -6, 14], [21, -6, 14]], ...[-1, 1].map(s => [[17 * s, -6, 14], [17 * s, -23, 14], [17 * s, -30, 15.3], [17 * s, -44, 15.3]]),
     /* The clock fills the middle of the first street. Two ramps occupy the next two. */
@@ -30,7 +30,7 @@ const WAYS = {
     [[-7.6, -19.65, 14], [7.6, -19.65, 24.3], [8.9, -16.9, 24.3], [-7.6, -16.9, 30.65], [-8.88, -19.65, 30.65], [7.6, -19.65, 37], [-5, -17, 37]]],
   'k25/wheel': [WAY, [[...here(BOARD, 14), DECK], [...here(BOARD, 2), DECK]],
     [[-35, 38], [28, 32], [64, 23], [100, 18]], [[-46, -35], [0, -38], [50, -32], [88, -24]],
-    CHANNEL.map(([x, z]) => [x, z, LEVEL]), SLIDE],
+    CHANNEL.map(([x, z, y = LEVEL]) => [x, z, y]), SLIDE],
   'k25/plain': [[[40, 62], [40, 24], [40, 11], [20, 11], [-10, 10.5], [-40, 11], [-70, 10.5], [-92, 8]], [[36, 54], [20, 58], [-18, 57.5], [-62, 57.5], [-94, 57]], [[44, 4], [30, -8], [14, -24], [-20, -24], [-62, -20], [-78, -30]], [[60, 16], [58, -20], [34, -28]]],
   'k25/coast': [[[84, 0], [60, 0], [38, 0], [15, 0], [6, -20], [6, -44]], [[15, 0], [-10, 0], [-40, 0], [-60, 0]], [[12, 6], [10, 30], [20, 36]]],
   yard: [[[0, 12], [0, -6], [18, -4], [26, 2]], [[0, 0], [-18, 0]]]
@@ -51,7 +51,13 @@ const PAGE = async () => {
     detail.reach = reach; for (const t of [game.time + 999.4, game.time, game.time + 999.4, game.time]) game.place.update?.(0, t, game.hero); game.place.preview?.(game.hero); game.view.draw(game.place.scene); if (i !== undefined) return grab(i);
   };
   window.pops = {
-    at({ x, z, y, tray, yaw, reach, least }) {
+    at(q) {
+      /* The horses and their keeper follow the wall clock even with the game held.
+         Give the three pictures the very same instant, then let the clock run again. */
+      const now = Date.now, t = now(); Date.now = () => t;
+      try { return this.compare(q); } finally { Date.now = now; }
+    },
+    compare({ x, z, y, tray, yaw, reach, least }) {
       game.held = true; game.stage.cut(); game.frame(null); game.input.clear?.();
       /* Find the tray nearest this angle afresh on every turn of the camera. */
       if (tray !== undefined) {
@@ -90,7 +96,9 @@ const PAGE = async () => {
   };
 };
 
-const site = await serve(), chrome = await launch({ lines: opt.lines ?? 'sharp', reach: REACH }), p = await chrome.page(`${site.url}?fast`);
+/* At 1280 × 720 the integer scale of the game gives 720 lines even for normal.
+   Use the actual 540-line picture for that test. Keep the larger one for sharp. */
+const site = await serve(), chrome = await launch({ lines: opt.lines ?? 'sharp', reach: REACH, ...opt.lines === 'normal' && { width: 960, height: 540 } }), p = await chrome.page(`${site.url}?fast`);
 let bad = 0;
 try {
   await p.until('!!window.game && !!game.place', 60000); await p.run(`(${PAGE})()`); await p.run('game.begin(), 1'); await sleep(400); await p.run('game.mem.pack = true, 1');

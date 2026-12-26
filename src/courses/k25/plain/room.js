@@ -50,6 +50,8 @@
        Three get off, and not four: Μαρίνα and the two passengers who have something to say. Whoever is seen has to answer, and each of them costs as much as a wagon. The others stay behind the windows.
        The first mill stands at (0, −36): from there it is as far from the second one as before, and neither the lens over the drawing of the entrance nor the yard has it in the picture.
        The wire of the telegraph goes over the mast of the signal: that is how the signal asked the Tower, and no pole stands near a drawing. The machine in the store has two poles of its own. */
+import { sampleBatch } from '../../../engine/samples.js';
+import { cover } from '../../../engine/cover.js';
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { batch } from '../../../engine/batch.js';
@@ -152,7 +154,7 @@ export async function createRoom(game) {
       at.needsUpdate = col.needsUpdate = true;
     } };
   };
-  const thing = (parts, x = 0, y = 0, z = 0, turn = 0, to = scene) => { const k = batch(bake), g = new THREE.Group(); for (const p of parts) k.add(p.s, mat[p.m], { tint: p.tint, line: p.line, lit: p.lit }); g.add(k.build()); g.position.set(x, y, z); g.rotation.y = turn; to.add(g); return g; };
+  const thing = (parts, x = 0, y = 0, z = 0, turn = 0, to = scene) => { const k = batch(bake), g = new THREE.Group(); for (const p of parts) k.add(p.s, mat[p.m], { tint: p.tint, line: p.line, lit: p.lit }); g.add(sampleBatch(k.build())); g.position.set(x, y, z); g.rotation.y = turn; to.add(g); return g; };
   /** Flat ground: its picture lies the same way everywhere, size metres wide. worn: metres of the squares in which it gets lighter and darker as if by itself, so that no yard is one colour from end to end. */
   const cloudy = (x, z) => 1 + .075 * Math.sin(x * .53 + Math.sin(z * .37) * 1.9) * Math.cos(z * .47 - Math.sin(x * .29) * 1.4) + .045 * Math.sin(x * 1.31 + z * .83);
   const lay = (x0, x1, z0, z1, y, m, { tint, size = 3.2, lit = true, worn = 0 } = {}) => b.add(shape(tri => { const c = (x, z) => [x, y, z, x / size, -z / size], n = worn ? Math.ceil((x1 - x0) / worn) : 1, k = worn ? Math.ceil((z1 - z0) / worn) : 1; for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = x0 + (x1 - x0) * i / n, d = x0 + (x1 - x0) * (i + 1) / n, e = z0 + (z1 - z0) * j / k, f = z0 + (z1 - z0) * (j + 1) / k; tri(c(a, f), c(d, f), c(d, e)); tri(c(a, f), c(d, e), c(a, e)); } }, { flat: true }), mat[m], { tint, lit, mix: worn ? cloudy : null });
@@ -251,8 +253,9 @@ export async function createRoom(game) {
   const X0 = -104, Z0 = -64, CELL = 2, NX = 88, NZ = 62, sown = Uint8Array.from({ length: NX * NZ }, (_, k) => +!open(X0 + (k % NX + .5) * CELL, Z0 + (Math.floor(k / NX) + .5) * CELL)), grows = (i, j) => i < 0 || j < 0 || i >= NX || j >= NZ || !!sown[j * NX + i], rows = [];
   /** Does wheat stand at that point? Beyond the squares: the fields behind the ditch, as their sheets lie. */
   const wheatAt = (x, z) => { const i = Math.floor((x - X0) / CELL), j = Math.floor((z - Z0) / CELL); return i >= 0 && j >= 0 && i < NX && j < NZ ? !!sown[j * NX + i] : z < Z0 || (x < X0 ? z < 2 || z > 6 : x >= X0 + NX * CELL) && z < EDGE.south - 2.4; };
-  /** For the ears that stand round whoever walks (engine/tufts.js): 1 in the wheat, .8 a hand outside its edge, where its rows of ears stand, 0 elsewhere. */
-  const stands = (x, z) => wheatAt(x, z) ? 1 : wheatAt(x - .3, z) || wheatAt(x + .3, z) || wheatAt(x, z - .3) || wheatAt(x, z + .3) ? .8 : 0;
+  /** For the ears that stand round whoever walks (engine/tufts.js): 1 in the wheat, .8 a hand outside its edge, where its rows of ears stand, 0 elsewhere. And 0 behind the ditch: there other places have
+      their own ground, and this one goes on living beside them. Whoever had come over the little bridge into the town had ears growing round him in the grass and on the road (the user, 26/12/2026). */
+  const stands = (x, z) => x < EDGE.west || x > EDGE.east || z < EDGE.north || z > EDGE.south ? 0 : wheatAt(x, z) ? 1 : wheatAt(x - .3, z) || wheatAt(x + .3, z) || wheatAt(x, z - .3) || wheatAt(x, z + .3) ? .8 : 0;
   await rest();
   const tops = shape(tri => {
     const c = (x, z) => [x, TOP, z, x / 3.2, -z / 3.2], quad = (x0, x1, z0, z1) => { tri(c(x0, z1), c(x1, z1), c(x1, z0)); tri(c(x0, z1), c(x1, z0), c(x0, z0)); };
@@ -357,7 +360,7 @@ export async function createRoom(game) {
   B.lean(K, { side: 'S', ...STORE, y: G, u0: .15, u1: FIFTH.x + 3.6 - STORE.x0, deep: 1.15, h: 4.15, drop: .3 }); B.chimney(K, 24, -36.6, G + 6, G + 8);
   put(T.plaque(6.4, 1.25, 3.35), FIFTH.x, G, FIFTH.z, 0); boards.five = { at: { x: FIFTH.x, y: G + 2.3, z: FIFTH.z + .07 }, face: 0, w: 6.3, h: 2, size: 1.1, fine: 60, ...SLATE };
   set(T.stack(4), 42.4, G, -30.6, .2); solids.push(box(41.4, 43.4, -31.5, -29.8, G, G + 1.3, hide)); set(T.crates(), 36.9, G, -30.9, .3); set(T.barrow(), 41.2, G, -29.4, -2.2); set(T.tools(), 37.4, G, -31.5);
-  tag(42.4, G + 1.05, -29.72, 0, 'ΚΑΜΠΟΣ · ΓΙΑ ΤΟ ΒΟΥΝΟ', 1.7);
+  put(moved(STAKE, pose(0, 0, 0, N)), 42.6, G, -30.56); tag(42.6, G + 1.2, -29.52, 0, 'ΚΑΜΠΟΣ · ΓΙΑ ΤΟ ΒΟΥΝΟ', 1.62);   /* on a stake of its own, as at the station: it hung in the air before the sacks (the user) */
   /* The telegraph: a table under the roof, the machine on it, the ribbon over the rack beside it, the bell. A wire goes from the wall up to a pole of its own, and on to the line. */
   const TAPE = { w: WIRE.w, h: 1.3, y: G + 2.85 }; put(T.telegraph(), WIRE.x, G, WIRE.z); solids.push(box(WIRE.x - .9, WIRE.x + .9, WIRE.z - .5, WIRE.z + .4, G, G + 1.2, hide)); put(T.rack(TAPE.w, TAPE.h, 2), WIRE.rack, TAPE.y, STORE.z1 + .1); put(T.bracket(), WIRE.x - .95, G + 3.05, STORE.z1 + .04);
   const bell = thing(T.bell(), WIRE.x - .95, G + 3.13, STORE.z1 + .42); set(T.bench(1.5), 26.6, G, -31.25, 0); solids.push(box(25.8, 27.4, -31.5, -31, G, G + .5, hide));
@@ -371,7 +374,7 @@ export async function createRoom(game) {
   for (const z of GATES) { band([[47.8, z], [SHED.x0, z]], 3.4, G + .02, 'track'); for (const s of [-.72, .72]) band([[47.8, z + s], [SHED.x0, z + s]], .13, G + .055, 'plain', { tint: '#fff1b8', lit: false }); put(T.buffer(), 47.7, G, z, N); solids.push(box(47.4, 48, z - 1, z + 1, G, G + 1.05, hide)); }
   set(T.bunker(), 58.4, G, -1.5); wall(56.9, 59.9, -2.8, -.2, G + 1.2, hide); set(T.sleepers(), 53.4, G, -2.2, .1); solids.push(box(52.1, 54.7, -3.1, -.4, G, G + .7, hide)); set(T.axles(), 48.3, G, -12.8, E); solids.push(box(47.5, 49.1, -14, -11.6, G, G + 1, hide));
   for (const [x, z] of [[54.2, -24.6], [59.6, -24.8]]) poplar(x, z, .95);
-  const town = crossing({ b, solids, mat, T, sheet: at, scene, band, lay, set, casts });
+  const town = crossing({ b, solids, mat, T, sheet: at, scene, band, lay, set, casts, roof: spec => B.roof(K, spec), tree, poplar });
   /* The tank from which the engines drink, and a stork on it. */
   put(T.tank(), TANK.x, G, TANK.z, E); solids.push(circle(TANK.x, TANK.z, 2.2, G, G + 9)); casts.push({ round: [TANK.x, TANK.z, 2], h: 8 }); put(T.nest(), TANK.x, G + 8.5, TANK.z);
 
@@ -616,9 +619,14 @@ export async function createRoom(game) {
   const outlined = ({ x, z }) => scene.traverse(o => { if (o.isSkinnedMesh && o.material.isShaderMaterial) { const at = o.parent.position; o.visible = Math.hypot(x - at.x, z - at.z) < (o === train.driver.model.line ? INSIDE : INKED) * detail.reach; } });
 
   await rest();
-  const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL });
+  const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL }); wheat.shade(shade.mesh.material.alphaMap, X0, Z0);
   await rest();
-  scene.add(b.build(), b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 }); wheat.tufts.opens(shade.mesh.material, { inner: .75, squares: false });   /* no shadow hangs in the air where the sheet is open: the ears there are in the shade themselves (light) */
+  const still = b.build();
+  /* The fields behind the ditch belong to the far country: they go behind the town and under the hills. Painted after it, as part of the room, they were a yellow line through the trees, the stack and the houses of the town («some kind of
+     layer … infront of trees and everything», the user, 26/12/2026), and from the hill of the village a sheet through the valley. In that group they are also gone when this place is drawn beside another.
+     Right after the way of the sun over the water: that one is painted on whatever is there already, and would lie on the wheat. */
+  { const country = scene.getObjectByName('country'), { renderOrder } = country.children.find(o => o.name === 'far path'); for (const o of still.children.filter(o => o.material === mat.beyond)) { o.renderOrder = renderOrder + .5; country.add(o); } }
+  scene.add(still, b.take(shade.mesh)); cover(scene, still); b.take(wheat.mesh, { reach: 60, slack: .3 }); wheat.tufts.opens(shade.mesh.material, { inner: .75, squares: false });   /* no shadow hangs in the air where the sheet is open: the ears there are in the shade themselves (light) */
   /* An eye of its own: that of the far country looks in the metres of the country. */
   await rest();
   { const before = scene.onBeforeRender, eye = createEye(() => scene.userData.blocks); scene.onBeforeRender = function (r, s, camera, ...more) { before.call(this, r, s, camera, ...more); eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera)); kitchen.look(eye); train.lookAt(camera, eye.whole); folk.userData.sift(scene.userData.eye); }; }
@@ -660,7 +668,7 @@ export async function createRoom(game) {
       const eye = game.view?.camera.position, close = (x, z, metres) => { const r = metres * detail.reach; return Math.hypot(hx - x, hz - z) < r || !!eye && Math.hypot(eye.x - x, eye.z - z) < r; };   /* near him, or near the lens: some pictures are taken where he is not */
       shore.update(time, close); kitchen.update(time, close);
       /* What is written small is there only for whoever is near it. Looked at four times a second. */
-      if (tick !== seen) { seen = tick; outlined(game.view?.camera.position ?? { x: hx, z: hz }); for (const l of labels) { const on = Math.hypot(hx - l.x, hz - l.z) < (l.on ? 34 : 30) * detail.reach && !(l.goes && game.shared?.lit?.train); if (on !== l.on) { l.on = on; l.t.show(on); } }
+      if (tick !== seen) { seen = tick; outlined(game.view?.camera.position ?? { x: hx, z: hz }); for (const l of labels) { const on = Math.hypot(hx - l.x, hz - l.z) < (l.on ? 68 : 64) * detail.reach && !(l.goes && game.shared?.lit?.train); if (on !== l.on) { l.on = on; l.t.show(on); } }
         const went = !!game.shared?.lit?.train, i = solids.indexOf(goodsSolid); shipped = went; flour.visible = went; if (went === i >= 0) { if (went) solids.splice(i, 1); else solids.push(goodsSolid); world.grid = null; } }
       const was = train.at, standing = !train.moving; train.update(dt, time, who); if (train.moving || standing !== !train.moving || was !== moored) { if (was !== moored && !train.moving) unloaded(was !== 'wait'); moored = train.at; shut(); far.show?.('train', false); if (stones.some(s => s.on === 'wagon')) placeStones(); }
       crane(dt); carry(dt); roll(dt, Math.hypot(hx - TRAY.x, hz - TRAY.z));
@@ -669,7 +677,7 @@ export async function createRoom(game) {
       for (const l of Object.values(levers)) { if (l.t < 9) l.t += dt; const k = l.t < .25 ? l.t / .25 : Math.max(0, 1 - (l.t - .6) / .5); l.h.rotation.x = -.45 + Math.min(1, k) * 1.1; }
       if (typed && typed.n < typed.text.length) { typed.t += dt; const n = Math.min(typed.text.length, Math.floor(typed.t * 34 / 4) * 4 + 1 + (typed.t * 34 >= typed.text.length ? 9 : 0)); if (n > typed.n) { typed.n = Math.min(typed.text.length, n); type(typed.text, typed.n); } }
       if (ringing > 0 || bell.rotation.x) { ringing = Math.max(0, ringing - dt); bell.rotation.x = ringing ? Math.sin(time * 26) * .42 * Math.min(1, ringing) : 0; }
-      { const t = Math.floor(time * 2.5) / 2.5; dog.scale.y = 1 + Math.sin(t * 1.9) * .035; dog.visible = close(43.7, 16.5, 26); goods.visible = fish.visible = !shipped && close(50, 9, 38); }
+      { const t = Math.floor(time * 2.5) / 2.5; dog.scale.y = 1 + Math.sin(t * 1.9) * .035; dog.visible = close(43.7, 16.5, 26); goods.visible = fish.visible = !shipped && close(50, 9, 90); }
       now = time; if (Math.floor(time * 5) !== Math.floor((time - dt) * 5) || !posed) { posed = true; field.pose(folk.geometry.attributes.position.array, time + fieldwork.ahead, fieldwork.real); folk.geometry.attributes.position.needsUpdate = true; }
       /* Hens: a few steps, then they peck. Only while somebody can see them. */
       const henSeen = Math.hypot(hx - YARD0.x, hz - YARD0.z) < 46 * detail.reach;

@@ -258,9 +258,9 @@ test('nobody goes away because one walks through him. Only on the start screen, 
   assert.deepEqual(crowd({}, [1, .1, 0, 'sat'], [2, 5, 0, 'sat'], [3, 5.1, 0, 'nap'], [4, 6, 0, 'sat']).seen(), [2, 4]);
 });
 test('nobody stands before the lens or in a scene, and a weak computer draws the nearest', () => {
-  const { me, eye, seen } = crowd({}, [2, 5, 0], [4, 0, -3], [5, 8, 0], [6, 9, 1], [7, 10, 3], [8, 100, 0]); eye.z = -3;
-  assert.deepEqual(seen(), [2, 5, 6, 7], 'not the one in the lens, not the far one'); assert.deepEqual(seen({ hide: true }), []);
-  assert.deepEqual(seen({ step: 'low' }), [2, 5], 'whoever is not drawn takes nobody else his turn'); me.x = 9.5; assert.deepEqual(seen({ step: 'low' }), [5, 6]);
+  const { me, eye, seen } = crowd({}, [2, 5, 0], [4, 0, -3], [5, 8, 0], [6, 9, 1], [7, 10, 3], [8, 100, 0], [9, 11, 4]); eye.z = -3;
+  assert.deepEqual(seen(), [2, 5, 6, 7, 9], 'not the one in the lens, not the far one'); assert.deepEqual(seen({ hide: true }), []);
+  assert.deepEqual(seen({ step: 'low' }), [2, 5, 6, 7], 'whoever is not drawn takes nobody else his turn'); me.x = 9.5; assert.deepEqual(seen({ step: 'low' }), [5, 6, 7, 9]);
 });
 
 test('a longer view has room for more players, still bounded by houses and the old limit on who can push', () => {
@@ -269,7 +269,7 @@ test('a longer view has room for more players, still bounded by houses and the o
   try {
     detail.reach = 2.5;
     assert.equal(seen().length, 15);
-    assert.equal(seen({ step: 'normal' }).length, 4);
+    assert.equal(seen({ step: 'normal' }).length, 15); assert.equal(seen({ step: 'low' }).length, 4, 'and nobody further away than before');
     assert.deepEqual(crowd({}, [1, 149, 0], [2, 151, 0]).seen(), [1]);
     assert.deepEqual(crowd({ world: { solids: [box(40, 60, -30, 30, 0, 10)] } }, [1, 100, 0]).seen(), []);
     seen();

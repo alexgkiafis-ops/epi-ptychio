@@ -9,7 +9,7 @@
              sheet: every single picture (at.name → its rectangle)   plain: colour only   none: nothing is drawn, only its outline (a hull)
              train: the pictures of the train on a sheet of their own (on.name), 24 dots a metre. on.white: what has only a colour, so that a wagon is one thing to draw
        wind(time)   moves the water of the canal, in steps
-     createWheat(rows, { mat, grows, light, y, lid, on }) → { mesh, tufts, tick(dt, time, crowd, camera) }   the wheat that moves: ears that sway at the edge of every field (rows:
+     createWheat(rows, { mat, grows, light, y, lid, on }) → { mesh, tufts, shade(picture, x0, z0), tick(dt, time, crowd, camera) }   the wheat that moves: ears that sway at the edge of every field (rows:
                [[x0, z0, x1, z1, tall, y]…]), and round whoever walks in it real ears that give way to him (engine/tufts.js). It opens mat.field and mat.stalk round him, and its gusts
                are the bands of light on mat.field. crowd: who walks about, the one the lens follows first
      createShade(casts, { area, heightAt }) → { mesh, at(x, z) }   every shadow as one picture, laid on the ground and on the wheat
@@ -21,7 +21,7 @@
                size 0: there is none. Both are one thing to draw and no triangles
    The sky, the sun and whatever is far away are not here: land/country.js has them for every region. */
 import * as THREE from 'three';
-import { flat } from '../../../engine/batch.js';
+import { lean } from '../../../engine/batch.js';
 import { dice, fill, sheet, texture } from '../../../engine/paint.js';
 import { GUSTS, WIND, createTufts } from '../../../engine/tufts.js';
 import { shape } from '../../../engine/shapes.js';
@@ -39,7 +39,7 @@ export const C = {
 export const T = { green: '#2c5a48', cream: '#f1dfb6', black: '#2b2632', red: '#b9342a', brass: '#dfa93a', lit: '#ffdf8c', roof: '#8d8672' };
 
 /* ---------- Light ---------- */
-const LIT = [1.04, .98, .84], GRAZED = [.93, .79, .68], SHADE = [.58, .56, .8];
+export const LIT = [1.04, .98, .84], GRAZED = [.93, .79, .68], SHADE = [.58, .56, .8];
 /** The sun is low and due west. West walls are warm white, the ground and the roofs nearly so, north and south walls are grazed by it, and east
     walls have only the sky: a cool violet. Near the ground everything is a little darker, so that things stand on it. */
 export function bake([nx, ny, nz = 0], [, y]) {
@@ -284,9 +284,9 @@ const ONBOARD = {
 export { RIDERS };
 
 export function createLook(extra = {}, signs = {}) {
-  const painted = (list, more) => pack({ ...Object.fromEntries(Object.entries(list).map(([k, f]) => [k, f()])), ...more }, 256), s = painted({ ...PICTURES, ...extra }, signs), train = painted(ONBOARD), rep = (c, name) => { const m = flat(texture(c)); m.name = `plain ${name}`; return m; };
-  const sheetMat = flat(s.map, { alphaTest: .5 }), plain = flat(), none = flat(null, { visible: false });
-  const trainMat = flat(train.map, { alphaTest: .5 }); trainMat.name = 'plain train'; sheetMat.name = 'plain sheet'; plain.name = 'plain plain'; none.name = 'plain hull';
+  const painted = (list, more) => pack({ ...Object.fromEntries(Object.entries(list).map(([k, f]) => [k, f()])), ...more }, 256), s = painted({ ...PICTURES, ...extra }, signs), train = painted(ONBOARD), rep = (c, name) => { const m = lean(texture(c)); m.name = `plain ${name}`; return m; };
+  const sheetMat = lean(s.map, { alphaTest: .5 }), plain = lean(), none = lean(null, { visible: false });
+  const trainMat = lean(train.map, { alphaTest: .5 }); trainMat.name = 'plain train'; sheetMat.name = 'plain sheet'; plain.name = 'plain plain'; none.name = 'plain hull';
   const mat = {
     sheet: sheetMat, train: trainMat, plain, none, ...crop(field()), stalk: rep(stalks(), 'stalk'), tile: rep(PICTURES.roof(), 'tile'), track: rep(track(), 'track'), dust: rep(dust(), 'dust'), road: rep(dust(true), 'road'),
     stubble: rep(stubble(), 'stubble'), grass: rep(grass(), 'grass'), gravel: rep(gravel(C.gravel), 'gravel'), pave: rep(setts(C.pave, 16, 16), 'pave'), flag: rep(setts(C.pave, 32, 16, tones(C.pave, .93, .975, 1, 1.02), 2), 'flag'),
@@ -301,20 +301,21 @@ export function createLook(extra = {}, signs = {}) {
     no graphics card). Wind goes over it in gusts, a few steps a second: a light crest where the ears bow, a darker wake behind it, in patches that come from the west. Where the tufts
     stand (createWheat) it is open, and goes in the squares of its own picture at the rim: how early each of them goes is written beside its colour. Seen from below too, by a lens that
     stands in the wheat. Its uniforms are the tufts' own.
-    → { field, beyond }: beyond is the same for the fields behind the ditch, where nobody ever walks: it never opens, and under it there is no ground. */
+    → { field, beyond }: beyond is the same for the fields behind the ditch, where nobody ever walks: it never opens, and under it there is no ground. It is painted with the far country and has its kind of depth (placedFar() in
+    land/country.js), so that trees, houses and hills which stand before a field are before it. */
 function crop(picture) {
   const w = picture.width, h = picture.height, from = picture.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, d = new Uint8Array(w * h * 4), BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   /* a canvas begins at the top, a list of numbers at the bottom */
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = (j * w + i) * 4, b = ((h - 1 - j) * w + i) * 4; d[b] = from[a]; d[b + 1] = from[a + 1]; d[b + 2] = from[a + 2]; d[b + 3] = 128 + Math.round(127 * (BAYER[(j & 3) * 4 + (i & 3)] + .5) / 16); }
   const map = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.UnsignedByteType); map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestMipmapLinearFilter; map.generateMipmaps = true; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.needsUpdate = true;
-  const sheet = (name, opens) => new THREE.ShaderMaterial({
+  const sheet = (name, opens, far = false) => new THREE.ShaderMaterial({
     name, side: opens ? THREE.DoubleSide : THREE.FrontSide, uniforms: { map: { value: map }, uHole: { value: new THREE.Vector3(0, 0, 1e3) }, uGust: { value: new THREE.Vector2() } },
     vertexShader: `uniform vec3 uHole; uniform vec2 uGust; attribute vec3 color; varying vec2 vUv, vHole, vGust; varying vec3 vTint;
-      void main() { vUv = uv; vTint = color; ${opens ? 'vHole = (position.xz - uHole.xy) * uHole.z;' : ''} vGust = vec2(dot(position.xz, vec2(${WIND.a[0]}, ${WIND.a[1]})), dot(position.xz, vec2(${WIND.b[0]}, ${WIND.b[1]}))) - uGust; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+      void main() { vUv = uv; vTint = color; ${opens ? 'vHole = (position.xz - uHole.xy) * uHole.z;' : ''} vGust = vec2(dot(position.xz, vec2(${WIND.a[0]}, ${WIND.a[1]})), dot(position.xz, vec2(${WIND.b[0]}, ${WIND.b[1]}))) - uGust; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); ${far ? 'gl_Position.z = gl_Position.w - .8;' : ''} }`,
     fragmentShader: `uniform sampler2D map; varying vec2 vUv, vHole, vGust; varying vec3 vTint;
       void main() { vec4 c = texture2D(map, vUv); ${opens ? 'if (dot(vHole, vHole) < c.a * .96 + .04) discard;' : ''} vec2 g = fract(vGust); gl_FragColor = vec4(c.rgb * vTint * (1. + (.09 * step(g.x, .16) - .05 * step(.86, g.x)) * step(g.y, .6)), 1.); }`
   });
-  return { field: sheet('plain field', true), beyond: sheet('plain beyond', false) };
+  return { field: sheet('plain field', true), beyond: sheet('plain beyond', false, true) };
 }
 
 /* ---------- Wheat that moves ---------- */
@@ -335,20 +336,39 @@ export function createWheat(rows, { mat, grows, light, y = 1, lid = .8, on }) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(s.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(s.uv, 2));
   const clock = { value: 0 }, material = new THREE.ShaderMaterial({
-    name: 'plain wheat', side: THREE.DoubleSide, uniforms: { map: { value: map }, gust: tufts.gust, uWind: clock },
+    name: 'plain wheat', side: THREE.DoubleSide, uniforms: { map: { value: map }, gust: tufts.gust, uWind: clock, uShade: { value: null }, uArea: { value: new THREE.Vector4() } },
     vertexShader: `uniform vec2 gust; uniform float uWind; varying vec2 vUv;
+      #ifdef SHADED
+        uniform vec4 uArea; varying vec2 vAt;
+      #endif
       void main() {
         vec2 at = position.xz, g = ${GUSTS()}; vUv = uv;
+        #ifdef SHADED
+          vAt = vec2((at.x - uArea.x) * uArea.z, 1. - (at.y - uArea.y) * uArea.w);
+        #endif
         float blows = max(1. - smoothstep(.1, .2, g.x), smoothstep(.7, 1., g.x)) * smoothstep(0., .08, g.y) * (1. - smoothstep(.52, .6, g.y)), sway = sin(uWind * 2.3 + position.x * .9 + position.z * 1.3) * .06;
         gl_Position = projectionMatrix * modelViewMatrix * vec4(position + vec3(${WIND.to[0]} * .24 * blows + sway, -.06 * blows, ${WIND.to[1]} * .24 * blows + sway * .4) * uv.y, 1.);
       }`,
-    fragmentShader: 'uniform sampler2D map; varying vec2 vUv;\nvoid main() { vec4 c = texture2D(map, vUv); if (c.a < .5) discard; gl_FragColor = vec4(c.rgb, 1.); }'
+    fragmentShader: `uniform sampler2D map; varying vec2 vUv;
+      #ifdef SHADED
+        uniform sampler2D uShade; varying vec2 vAt;
+      #endif
+      void main() {
+        vec4 c = texture2D(map, vUv); if (c.a < .5) discard;
+        #ifdef SHADED
+          if (texture2D(uShade, vAt).r > .5) c.rgb = c.rgb * .64 + vec3(.072, .056, .175);
+        #endif
+        gl_FragColor = vec4(c.rgb, 1.);
+      }`
   });
   tufts.opens(material, { inner: .6, squares: false }); tufts.opens(mat.stalk, { inner: .6, squares: false });   /* at one line, which costs every dot of them least: the tufts that stand there instead come one by one, and hide it */
   mat.field.uniforms.uHole = tufts.hole; mat.field.uniforms.uGust = mat.beyond.uniforms.uGust = tufts.gust;
   const mesh = new THREE.Mesh(g, material);
   mesh.name = 'plain wheat'; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;
-  return { mesh, tufts, tick(dt, time, crowd, camera) { clock.value = Math.floor(time * 8) / 8; tufts.update(dt, time, crowd, camera); } };
+  return { mesh, tufts,
+    /** The picture of the shadows (createShade) and where it begins. These ears stand upright, so no shadow is laid on them: round a field in the shade of a house they were a bright yellow rim. It has just the colour of the shadow that lies on the sheet. */
+    shade(picture, x0, z0) { material.uniforms.uShade.value = picture; material.uniforms.uArea.value.set(x0, z0, PX / picture.image.width, PX / picture.image.height); material.defines = { ...material.defines, SHADED: '' }; material.needsUpdate = true; },
+    tick(dt, time, crowd, camera) { clock.value = Math.floor(time * 8) / 8; tufts.update(dt, time, crowd, camera); } };
 }
 
 /* ---------- What shines and what rises ---------- */

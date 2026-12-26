@@ -17,7 +17,7 @@ function canvas() {
     k === 'measureText' ? () => ({ width: 9 }) : k === 'canvas' ? c : k in o ? o[k] : () => g });
   c.getContext = () => g; return c;
 }
-globalThis.document ??= { createElement: canvas };
+globalThis.document ??= { createElement: canvas, addEventListener() {} }; globalThis.addEventListener ??= () => {};
 const { createPlace } = await import('../src/courses/k25/town/index.js'), { createActor } = await import('../src/people/actor.js');
 const { bridge } = await import('../src/courses/k25/town/bridge.js'), { DAY } = await import('../src/courses/k25/town/rounds.js');
 const { createCountry, across, whose, heightAt } = await import('../src/courses/k25/land/country.js');
@@ -137,10 +137,10 @@ test('every line is in the script and in the plan, and every actor answers again
   const plan = words('places/town.md');
   assert.deepEqual(words('script-town.md'), Object.values(LINES).flat());
   for (const l of Object.values(LINES).flat()) assert.ok(plan.includes(l), l);
-  assert.equal(actors.length, 12); const replies = new Set();
+  assert.equal(actors.length, 13, 'the twelve who live here, and Γιαγιά'); const replies = new Set();
   for (const s of spots.filter(s => s.who)) {
     assert.equal(s.y, s.who.y);
-    for (let j = 0; j < 2; j++) { said.length = 0; await s.do(); assert.ok(said.length); for (const [id, l] of said) { assert.ok(actors.some(a => a.id === id)); replies.add(l); } }
+    for (let j = 0; j < 3; j++) { said.length = 0; await s.do(); assert.ok(said.length); for (const [id, l] of said) { assert.ok(actors.some(a => a.id === id)); replies.add(l); } }
   }
   assert.deepEqual(replies, new Set(Object.values(LINES).flat().filter(l => !LINES.note.includes(l))));
   for (const s of spots.filter(s => s.id.startsWith('bell-') || s.id === 'cuckoo')) s.do();
@@ -242,7 +242,7 @@ test('a look round the square, upper streets, rear roofs, balcony and plank stay
         track(lens, world, { x, y, z, yaw, moving: false }, .1, true);
         c.position.set(lens.x, lens.y, lens.z); c.rotation.set(-lens.tilt, lens.yaw + Math.PI, 0, 'YXZ'); c.updateMatrixWorld();
         place.update(.1, time += .1, hero); for (const a of actors) a.update(.1, time, hero);
-        assert.ok(actors.filter(a => a.model.root.visible).length <= 5);
+        assert.ok(actors.filter(a => a.model.root.visible).length <= 7, 'the five that are nearest, and the twins');
         scene.updateMatrixWorld(); scene.onBeforeRender(null, scene, c);
         frustum.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
         let tris = 0, calls = 0;
@@ -253,7 +253,8 @@ test('a look round the square, upper streets, rear roofs, balcony and plank stay
           if (o.isMesh) tris += Math.min(g.drawRange.count, (g.index ?? g.attributes.position).count) / 3 * (o.isInstancedMesh ? o.count : 1);
         });
         peak = Math.max(peak, tris);
-        assert.ok(tris <= 27000 && calls <= 270, [x, y, z, yaw, pitch, tris, calls].join(' '));
+        assert.ok(tris <= 30000 && calls <= 270,   /* what every place may cost (LIMIT in tools/around.mjs). Seven of the people as themselves are a third of it */
+          [x, y, z, yaw, pitch, tris, calls].join(' '));
       }
     }
     assert.ok(peak > 12000);

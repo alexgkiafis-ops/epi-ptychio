@@ -11,8 +11,9 @@ export const PIGEON_SCALE = .72;
 export const ONLINE = 'wss://online.epi-ptychio.workers.dev/v1';
 
 /** About how many lines the 3D is drawn at before it is scaled up by a whole number (docs/tech.md, «Όρια απόδοσης»).
-    Which of them on «auto»: src/engine/pace.js. */
-export const LINES = { sharp: 540, normal: 360, low: 270 };
+    «Κανονική» is as sharp as the best one and only simpler far away (the user, 26/12/2026: «doesnt need to be so blury near you, only far away … I feel like a person who lost his glasses»: it was 360 lines, 310 in his window).
+    The coarse picture is «Πρόχειρη», for whoever has no graphics card. Which of them on «auto»: src/engine/pace.js. */
+export const LINES = { sharp: 540, normal: 540, low: 360 };
 
 /** From the middle of the on-screen stick to its rim, in CSS pixels. */
 export const STICK = 52;

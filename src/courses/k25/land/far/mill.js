@@ -21,7 +21,11 @@ export const STREAM = [[-48, 48], [-38, 34], [-29, 1], [-19, -4], [0, 0], [21, -
 export const POPLARS = [-38, -31, -23, -15, -8, 0, 10, 17, 24, 29, 40].map((z, i) => [-29 - i % 2, z]);
 export const TREES = Array.from({ length: 20 }, (_, i) => [78 + i % 5 * 7, -39 + Math.floor(i / 5) * 7])
   .concat([[27, 32], [36, 24], [17, 27], [42, 18], [-11, 23], [-25, 4], [-5, 28]]);
-export const CHANNEL = [here(-2.2, -4.4), here(7.7, -4.4), here(9.4, -4.55), here(11, -5.15), [12.4, 5.85], [88, -9]];
+/* The first slide: he is tipped in a metre above it, and it goes down through the bend and over the arches, to be at LEVEL where it runs into the cistern.
+   It was level, and whoever sat in it stood there for a minute («the first water slide isn't a slide», the user, 26/12/2026). */
+export const MOUTH = -2.2, CHANNEL = [[...here(MOUTH, -4.4), 22], [...here(7.7, -4.4), 21.7], [...here(9.4, -4.55), 21.65], [...here(11, -5.15), 21.6], [12.4, 5.85, 21.55], [88, -9]];
+/** How high its floor is beside the wheel, so many metres along the rim. */
+export const flume = u => mix(CHANNEL[0][2], CHANNEL[1][2], (u - MOUTH) / 9.9);
 export const CISTERN = [85, 97, -14, -3], SPANS = 7;
 /* Sections across a continuous channel. Neighbouring lengths share the same two corners, including on the bend. */
 export function sections(points) {
@@ -52,4 +56,27 @@ export function downhill(k) {
   while (i < drops.length - 1 && d > drops[i]) d -= drops[i++];
   const [x, z, y] = SLIDE[i].map((v, j) => mix(v, SLIDE[i + 1][j], d / drops[i]));
   return { x, y, z, yaw: Math.atan2(SLIDE[i + 1][0] - SLIDE[i][0], SLIDE[i + 1][1] - SLIDE[i][1]) };
+}
+/* The same for the channel, by the metres from its beginning. The corners of the stone are cut for whoever sits in it: he goes round them in one bend. */
+const reaches = lengths(CHANNEL), ROUND = 1.5;
+export const LONG = sum(reaches);
+function point(d) {
+  let i = 0; d = Math.max(0, Math.min(LONG, d));
+  while (i < reaches.length - 1 && d > reaches[i]) d -= reaches[i++];
+  const [x, z, y = LEVEL] = CHANNEL[i], [a, b, c = LEVEL] = CHANNEL[i + 1], k = d / reaches[i];
+  return [mix(x, a, k), mix(z, b, k), mix(y, c, k)];
+}
+export function downstream(d) {
+  const a = point(d - ROUND), b = point(d), c = point(d + ROUND), [x, z, y] = b.map((v, i) => (a[i] + v + c[i]) / 3);
+  return { x, y, z, yaw: Math.atan2(c[0] - a[0], c[1] - a[1]) };
+}
+/** How far down the channel is he who stands at x, z? */
+export function wade(x, z) {
+  let best = 0, near = Infinity, from = 0;
+  for (const [i, l] of reaches.entries()) {
+    const [a, b] = CHANNEL[i], [c, d] = CHANNEL[i + 1], t = clamp(((x - a) * (c - a) + (z - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)), off = Math.hypot(x - mix(a, c, t), z - mix(b, d, t));
+    if (off < near) { near = off; best = from + t * l; }
+    from += l;
+  }
+  return best;
 }

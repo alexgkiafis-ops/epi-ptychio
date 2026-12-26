@@ -25,6 +25,8 @@ import { button, row, word } from '../../../ui/pieces.js';
 import { LANDMARKS } from '../land/country.js';
 import { createFloor } from '../land/floor.js';
 import { JUNE_1A } from '../sheets/june.js';
+import { createBreath } from '../../../game/breath.js';
+import { elsewhere } from '../../../game/company.js';
 import { createWalks } from '../../../game/walks.js';
 import { SOFAR, over as roadEnds } from '../sofar.js';
 import { ARROWS, ASTRAY, HANDS, HILL, IDLE, KNOWS, LANGUAGE, LIGHT as SAID, LOOKS, NOTE, ONWARD, OVER, PIER, SHEET, SQUARE, STATHIS, TELESCOPE, TOLL, TURN, WALK } from './lines.js';
@@ -128,7 +130,8 @@ export async function createPlace(game) {
   /* The music makes room while a word is heard: a is a low note and b a high one. */
   const alive = () => ['calm', ...walked() > 5 ? ['turnstile'] : [], ...mem.lamp ? ['lamp'] : [], ...mem.bridge ? ['bridge'] : []];
   let hushed = false;
-  const hush = yes => { if (hushed === yes) return; hushed = yes; for (const l of alive()) game.audio.layer(l, yes ? .1 : 1, .6); };
+  const breath = createBreath(game, () => mem.hill === 'told' ? alive() : []);   /* he wakes up in silence, and the music comes once she has told him what there is to tell */
+  const hush = yes => { if (hushed === yes) return; hushed = yes; for (const l of alive()) game.audio.layer(l, (yes ? .1 : 1) * breath.level, .6); };
   const hum = (id, yes, secs) => game.audio.bed(`wire-${id}`, yes ? 1 : 0, secs);
   const F = {}, floors = [];
   function lay(machine, o) {
@@ -1146,14 +1149,14 @@ export async function createPlace(game) {
       return first(how) ? room.spawn : STATIONS[mem.at?.text] ?? (mem.sheet ? STATIONS.tolls : room.spawn);
     },
     start(from, how) {
-      const wakes = first(how); stay++; seamless = !!how?.seamless;
+      const wakes = first(how); stay++; elsewhere(); seamless = !!how?.seamless;
       if (!mem.hill) mem.hill = mem.seen ? wakes ? 'told' : undefined : 'new';
       if (mem.tried?.alarm && mem.tried.pass && !mem.bridge) opened();
       visit++; line.length = 0; treks.clear(); granny.haste = 1; if (fani) fani.haste = 1; room.door(false, { now: true }); talking = turning = pulling = acting = asking = walkOn = shining = stays = filming = lowering = hushed = guided = putting = wishing = false; linger = waited = 0; sweep.on = sweep.done = pier.on = letters.on = language.on = sheet.on = tellLight.on = L.told = false; sweep.said = helped = 0; lowered = takes = false; card.clear();
       lamp = 'locked'; help = area = post = frameOn = shown = saying = begun = speaker = shutAt = null; counts.clear(); leans = soaked = 0; dry = []; then = {};
       room.turnstile({ open: false, now: true }); room.print('');
       dress(); dressLight(); dressTolls(); dressFani(); hums(.01); shows = bye = null;
-      for (const [layer, on] of [['turnstile', walked() > 5], ['lamp', mem.lamp], ['bridge', mem.bridge]]) game.audio.layer(layer, on ? 1 : 0, .05);
+      for (const [layer, on] of [['turnstile', walked() > 5], ['lamp', mem.lamp], ['bridge', mem.bridge]]) game.audio.layer(layer, on ? 1 : 0, .05); breath.start();
       game.audio.bed('beam', mem.lamp ? 1 : 0, .05);
       if (mem.lamp && argyris) { argyris.remove(); argyris = null; }
       if (mem.sheet) leaves();
@@ -1174,7 +1177,7 @@ export async function createPlace(game) {
     /** As the story has left it, at once, without a sound and without a word: for whoever sees the village from the plain and has not been in it today (game/next.js, «beside»). The bridge he walks on is this one. */
     dress() { dress(); dressLight(); dressTolls(); dressFani(); if (mem.lamp && argyris) { argyris.remove(); argyris = null; } if (mem.sheet) leaves(); for (const f of floors) { f.hurry(); for (const dt of [0, 2, 2]) f.update(dt, dt, { x: 6, y: 1, z: -51.6 }); } },   /* the drawings on the ground too, as if he had just gone over the bridge: they lay there only once he was in the village, all at once */
     update(dt, time, who) {
-      if (game.ui?.saying) spoken = game.time;
+      if (game.ui?.saying) spoken = game.time; breath.tick(dt, hushed || eyes.open < 1);
       room.update(dt, time, who); if (sight.shut && (tube.width !== game.view.width || tube.height !== game.view.height)) narrow(sight.near, sight.shut);   /* the window has changed */
       for (const f of floors) f.update(dt, time, who);
       follow(dt);

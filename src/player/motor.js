@@ -13,6 +13,7 @@
                                        arc: metres it rises above the straight line. pose: 'fly' beats its wings, 'drift' only hangs,
                                        'duck' goes along the ground, flat (arc: 0)
      put(m, x, z, yaw, y)   face(m, x, z)   freeze(m, true | 'calm' | false)   m.rate (speed, 1 as usual)
+     m.bank                            radians that he leans to his right, for a place that carries him round a bend (the slide of the wheel). It sets it back itself
      m.jumps = false                   it stays on the ground. main.js still tells the place about the key
      quit(m)                           nobody will drive it again, because the player has left the place: its flight and its move
                                        end where they are, cut short, so that whoever waits for done or end hears of it
@@ -49,7 +50,7 @@ const STRIDE = 1.15;
 
 /** world: { solids, slide?(x, z) → [dx, dz] | null, surface?(floor, x, z) → name } */
 export const motor = (x, z, yaw = 0, y = 0) => ({
-  body: body(x, y, z), yaw, act: 'idle', time: 0, pose: 0, fresh: true,
+  body: body(x, y, z), yaw, bank: 0, act: 'idle', time: 0, pose: 0, fresh: true,
   sinceGround: 0, sinceAsk: 9, jumped: false, slipping: false, pushing: null, pushed: 0,
   /* What the eye sees lags behind sudden corrections, so nothing pops. */
   soft: { x: 0, y: 0, z: 0 }, speed: 0, events: [],

@@ -30,10 +30,11 @@
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { batch, flat } from '../../../engine/batch.js';
-import { INK } from '../../../engine/ink.js';
+import { INK, pixel } from '../../../engine/ink.js';
 import { box, circle, turned } from '../../../engine/physics.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
 import { statue } from '../../../engine/statue.js';
+import { sampleBatch, samples } from '../../../engine/samples.js';
 import { TINT, stroke } from './look.js';
 import { TRACK, chain, createNet, createWalk, picture, point, round, route, spell, within } from './track.js';
 
@@ -122,7 +123,7 @@ function corners(s) {
 
 /* ---------- Small things ---------- */
 const shade = ([nx, ny, nz]) => { const k = .7 + .3 * Math.max(0, ny) + .1 * nz - .06 * nx; return [k * 1.02, k * .99, k * .98]; };
-function thing(parts, line = .02) { const b = batch(shade), m = flat(); for (const [s, tint, o] of parts) if (s) b.add(s, m, { tint, line: true, ...o }); return b.build({ line }); }
+function thing(parts, line = .02) { const b = batch(shade), m = flat(); for (const [s, tint, o] of parts) if (s) b.add(s, m, { tint, line: true, ...o }); return sampleBatch(b.build({ line })); }
 const bar = (x0, x1, y0, y1, z0, z1, tint, o) => [block(x0, x1, y0, y1, z0, z1, { size: 0 }), tint, o], thin = { line: false };
 const G = { green: '#2c5a48', dark: '#1f4236', cream: '#f1dfb6', black: '#2b2632', red: '#b9342a', brass: '#dfa93a', lit: '#ffdf8c', wood: '#a8683f', rust: '#a5563a', stone: '#c9bdb0', seat: '#8f4634', case: '#7d4a63' };
 /** The wheels as one sees them, a dark disc each, on both sides; and the frame that rests on them. */
@@ -156,6 +157,9 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   /* ---------- The track ---------- */
   const m = ground(), S = m.uniforms.state.value, bed = new THREE.Mesh(new THREE.BufferGeometry(), m), paint = new THREE.Mesh(new THREE.BufferGeometry(), m), solid = m.clone(), iron = new THREE.Mesh(new THREE.BufferGeometry(), solid);
   Object.assign(solid.uniforms, m.uniforms); Object.assign(solid, { depthWrite: true, polygonOffset: false });
+  /* The sleepers and both rails are very narrow seen across the fields. While they are still
+     coming down their corners are in the hands of the shader. */
+  samples(iron, { moving: () => net.edges.some((e, i) => S[i].y < e.length / net.s + 1) });
   for (const [o, into, order] of [[bed, group, 1], [paint, group, 1.1], [iron, near, 1.2]]) { o.renderOrder = order; o.position.y = .012; into.add(o); }
   let grown = new Map(), row = 0;   /* grown: the edges that lie there, by their keys, and how many metres of each. row: y of the track of the train, on the page */
   function lie(at) {
@@ -183,6 +187,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     }
     row = net.box.y0 - OFF * s; track([[-1.3, row], [Math.max(9.5 * s, net.box.x1), row]], TRAIN, Math.max(9.5 * s, net.box.x1) + 1.3);
     for (const [o, c] of [[bed, A], [paint, B], [iron, C]]) { o.geometry.dispose(); o.geometry = c.build(); }
+    iron.geometry.setIndex(Array.from({ length: iron.geometry.attributes.position.count }, (_, i) => i));
     if (post) post.position.set(.3 + SIGN.w / 2, 0, row - SIGN.back);
     dress(at); write(); fence();
   }
@@ -209,7 +214,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   /* ---------- The board with the expression: what he walks on is lit there too ---------- */
   let papers = [], drawn = null, lit = null;
   let text = null;   /* what stands on the board instead, letter for letter */
-  const one = statue(group);
+  const one = statue(group, { signs: true });
   const words = () => text === null ? spell(tree) : [{ text, path: null }], post = sign ? new THREE.Group() : null;
   const SIGN = { w: 2.4, h: 1, y: 2.25, tilt: .5, back: .62, ...typeof sign === 'object' ? sign : {} };
   if (post) { const { w, h, y: high, tilt } = SIGN; post.add(thing([...[-w / 2 + .2, w / 2 - .2].map(v => bar(v - .06, v + .06, 0, high - .02, -.22, -.1, '#5d3a12')), [placed(block(-w / 2 - .08, w / 2 + .08, -h / 2 - .08, h / 2 + .08, -.08, 0, { size: 0 }), pose(0, high, 0, 0, 1, -tilt)), '#7a5238']])); group.add(post); }
@@ -342,7 +347,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     const c = net.world((net.box.x0 + net.box.x1) / 2, (net.box.y0 + net.box.y1) / 2), off = who ? Math.max(0, Math.hypot(who.x - c.x, who.z - c.z) - (net.box.x1 - net.box.x0) / 2) : 0, blink = .5 + .5 * Math.sin(time * 6.5);
     feel(who);
     const g = going; if (g && runs) { runs.s += dt * 8 * net.s; if (runs.s >= g.to) { runs.s = g.to; finish(); } }
-    k = ease(k, seen ? 1 : 0, dt, 9); m.uniforms.alpha.value = solid.uniforms.alpha.value = k; group.visible = off < FAR * detail.reach && k > .01; near.visible = off < SIGNS * detail.reach; iron.visible = off < NEAR * detail.reach; paint.visible = !iron.visible;
+    k = ease(k, seen ? 1 : 0, dt, 9); m.uniforms.alpha.value = solid.uniforms.alpha.value = k; group.visible = off < FAR * detail.reach && k > .01; near.visible = off < SIGNS * detail.reach; iron.visible = off < Math.max(NEAR, .076 / pixel.value) * detail.reach; paint.visible = !iron.visible;
     write();
     /* Each piece is laid from its beginning, and the next one begins when the one before it lies. */
     let first = true, left = 0; for (const e of net.edges) left += Math.max(0, e.length / net.s + 1 - grown.get(e.key));

@@ -25,7 +25,7 @@ test('everybody sees 1.6 times as far, in the best picture 2.5 times, and nobody
 
 test('«Αυτόματη»: 2.5 times in a sharp picture, unless two pictures behind the curtain say that it is far too much', () => {
   for (const [times, reach] of [[[24], 2.5], [[60, 25], 2.5], [[26, 26], 1.6]]) {
-    const all = [3, 5, ...times], { p, asks } = computer(() => all.shift()); p.look(); assert.deepEqual(detail, { step: 'sharp', reach }); assert.ok(asks.slice(2).every(r => r === 2.5));
+    const all = [3, ...times], { p, asks } = computer(() => all.shift()); p.look(); assert.deepEqual(detail, { step: 'sharp', reach }); assert.ok(asks.slice(1).every(r => r === 2.5));
   }
 });
 
@@ -55,4 +55,11 @@ test('with others in the picture only the distance is judged, never how sharp it
   crowd(40, 5.2); assert.equal(detail.reach, 1.6);
   crowd(40, 30); assert.deepEqual(detail, { step: 'sharp', reach: 1.6 });
   p.reset('auto');
+});
+
+test('«Κανονική» has every dot of the best picture, and «Πρόχειρη» is what is left for a computer without a graphics card: «Αυτόματη» finds it behind the curtain, and stays there', async () => {
+  const { LINES } = await import('../src/config.js'); assert.equal(LINES.normal, LINES.sharp); assert.ok(LINES.low < LINES.normal);
+  const { p, run } = computer(() => 40); p.look(); assert.deepEqual(detail, { step: 'low', reach: 1.6 }); assert.ok(p.hard && p.settled); run(20, 30); p.look(); assert.equal(detail.step, 'low');
+  const one = computer(() => 12); one.p.look(); assert.deepEqual(detail, { step: 'normal', reach: 1.6 }); assert.ok(!one.p.hard);
+  const kept = computer(() => 40, 'normal'); kept.p.look(); kept.run(12, 30); assert.equal(detail.step, 'normal', 'whoever has chosen it keeps it'); kept.p.reset('auto');
 });
