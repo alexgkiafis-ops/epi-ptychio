@@ -1,9 +1,10 @@
-/* Τροχός. No story to advance, no ticket. Leave the lens in the player's hands. */
+/* Τροχός. No story to advance, no ticket. He keeps the station plate across the bridge. Leave the lens in the player's hands. */
 import { slices } from '../../../game/next.js';
 import { costume } from '../../../engine/paint.js';
 import { OPEN } from '../../../game/places.js';
 import { createBreath } from '../../../game/breath.js';
 import { createGranny } from '../granny.js';
+import { HELD } from '../town/plate.js';
 import { createRoom } from './room.js';
 import { ground } from './ground.js';
 import { GRANNY, HOLD } from './lines.js';
@@ -35,7 +36,11 @@ export async function createPlace(game) {
   return { scene, world, lightAt: room.lightAt, spots: [...fish.spots, granny.spot, ...orchard(game, room)], mood: 'silence', sounds: new URL('./sounds.js', import.meta.url),
     passages: [{ x: -91.5, z: 20, w: 1.6, d: 3.4, to: 'k25/plain', twice: room.twice, beside: true, open: () => OPEN.includes('k25/plain'), see: 26 }], leave: { to: 'k25' }, probe: { room, ride, fish, granny },
     spawn: () => ({ x, z, y: 1.15, yaw: Math.PI + WHEEL.yaw, pitch: .12 }),
-    start(from, how) { ride.reset(); view.rest(); frame = null; game.goal(null); granny.start(from, how); breath.start(); }, stop() { game.frame(null); },
+    start(from, how) {
+      ride.reset(); view.rest(); frame = null; game.goal(null); granny.start(from, how); breath.start();
+      if (game.shared.plate === 2) game.hero.carry(room.sign, HELD);
+    },
+    stop() { if (game.hero.carrying === room.sign) game.hero.carry(null); game.frame(null); },
     dress() { ride.reset(); },
     alive(dt, t, who) { ride.turn(); room.update(dt, t, who); fish.update(t); granny.alive(dt, who); },
     update(dt, t) {

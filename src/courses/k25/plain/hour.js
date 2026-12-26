@@ -1,4 +1,4 @@
-/* Between Lena's paper and the throw of her whistle (whistle.js). Her train still stands at the platform. The time changes as the thrown board lands. Only finishing the conversation sends him to town, and only E at the clock lets him board. */
+/* Between Lena's paper and the throw of her whistle (whistle.js). Her train still stands at the platform. The time changes as the thrown board lands. The request and the throw are saved before the scene, even if he leaves during it. */
 import { GOAL } from './play.js';
 import { HELD } from '../town/plate.js';
 
@@ -15,9 +15,9 @@ export function createHour(ctx) {
   const watch = yes => { hero.freeze(yes ? 'calm' : false); game.ui?.keys?.(yes); };
   async function first() {
     if (busy() || talking()) return;
-    watch(true);
+    shared.plate = 1; keep(); watch(true);
     await tell(null, T.first, { shows: [engine, clock, clock, null, hill] });
-    watch(false); shared.plate = 1; keep();
+    watch(false);
   }
   const driver = () => !shared.plate ? first() : tell('driver', T.driver[shared.plate - 1], { shows: [engine], holds: true });
   const put = () => shared.plate === 2;
@@ -25,16 +25,15 @@ export function createHour(ctx) {
   const under = { ...P.board, x: P.board.x + 1.62, w: 2.44, d: .6, reach: 1.6 };
   let hanging = false;
   async function hang() {
-    hanging = true; watch(true);
+    hanging = true; watch(true); shared.plate = 3; mem.hung = true; keep();
     /* The face towards the road, clear of the cart. The hour takes the last 44 of 128 dots (crossing.js). */
     hero.place(51.94, 10.06, 2.17, under.y);
     await act(null, async s => {
       const o = await hero.throw({ x: under.x + .8, y: under.y + 2.085, z: under.z + .118, stick: true });
       /* A menu return may already have put that same board back in his wings. */
       if (hero.carrying !== o) o?.removeFromParent();
-      if (!hanging) return;   /* Leaving during the flight lands the object in the old scene. He still owes the station its time. */
+      if (!hanging) return;
       room.plate(true); game.sound('mark');
-      shared.plate = 3; mem.hung = true; keep();
       await s.wait(.48);
     }, { from: { x: 55.73, y: 2.84, z: 12.92 }, at: { x: 51.98, y: 3.08, z: 9.94 }, across: 3.64, cut: true });
     await tell('driver', T.ready, { shows: [engine] });

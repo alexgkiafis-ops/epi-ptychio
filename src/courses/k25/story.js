@@ -2,7 +2,7 @@
    tell, ask, act, film, exam, panel: as in plain/index.js. WHO is the cast by name. camera(0) puts the picture up with the very first letter.
    goal(dt, next, ride) asks next() for the goal when nothing else has the screen. point(at) finds its arrow. tag labels an optional goal, including the paper. exam can name its reader (by) separately from its save (id). tell with hideGoal puts it away until the last word. With linger, a gap keeps the last line.
    tell with holds: he stands still for as long as the picture is somewhere else. With the key held down he ran on blindly, and saw himself again at the other end of the square.
-   clear() on entering: a scene cut short by leaving has no more lines to say. */
+   clear() on entering: a scene cut short by leaving has no more lines to say and cannot clear the new scene on return. */
 import { steady } from './coast/play.js';
 
 export function createStory(game, WHO, { camera, point, createAnswer, createExam, occupied = () => false, later = () => null, linger = true, always = false }) {
@@ -43,8 +43,8 @@ export function createStory(game, WHO, { camera, point, createAnswer, createExam
   const busy = () => !!doing || !!paper || occupied();
   function act(goal, f, view = null) {
     if (doing) return Promise.resolve(null);
-    doing = { goal, view }; panel(null);
-    return game.scene('act', async s => { try { return await f(s); } finally { doing = null; } }, { free: true });
+    const action = { goal, view }; doing = action; panel(null);
+    return game.scene('act', async s => { try { return await f(s); } finally { if (doing === action) doing = null; } }, { free: true });
   }
   async function film(s, shots) {
     let free = false, ready = false;   /* the E that closed the last line, or one too many, does not take the film away */

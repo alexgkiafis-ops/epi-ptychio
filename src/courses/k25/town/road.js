@@ -1,6 +1,6 @@
-/* The scythed field below town, the crofts either side of the road, and the still belt up to the top of
-   the straw. Everything beyond the dry wall belongs to the country. Trees and things made of wood come from the farm. */
-import { circle, poly } from '../../../engine/physics.js';
+/* The scythed field below town, the crofts either side of the road, and the moving belt up to the top of
+   the straw. Its steps carry him at the speed of the boards painted on top. Everything beyond the dry wall belongs to the country. Trees and things made of wood come from the farm. */
+import { circle, poly, raft } from '../../../engine/physics.js';
 import { loft, pose } from '../../../engine/shapes.js';
 import { wear } from '../../../world/kit.js';
 import { ground } from './hill.js';
@@ -29,7 +29,22 @@ export function tree(t, T, solids, x, y, z, h, ripe = false) {
     solids.push(circle(x, z, h * .35, y + h * .41, y + h * .8, { veil: true }));
   }
 }
-function engine(t, T, solids, at) {
+const LOW = 4.4, HIGH = -7.4, SPEED = 1;
+/* Only the four corners of the belt change, in the same mesh as all the doors. */
+export function belt(still) {
+  const { position: p, uv } = still.getObjectByName('plain plank').geometry.attributes, corners = [];
+  for (let i = 0; i < p.count; i++) {
+    if (Math.abs(p.getZ(i) - 72) > 1.13) continue;
+    if (p.getX(i) === Math.fround(LOW) && p.getY(i) === Math.fround(4.2) || p.getX(i) === Math.fround(HIGH) && p.getY(i) === Math.fround(10.2)) corners.push([i, uv.getX(i)]);
+  }
+  return time => {
+    const by = time * SPEED * 5 / (LOW - HIGH) % 1;
+    uv.clearUpdateRanges();
+    for (const [i, u] of corners) { uv.setX(i, u - by); uv.addUpdateRange(i * 2, 1); }
+    uv.needsUpdate = true;
+  };
+}
+function engine(t, T, solids, at, steps) {
   /* Eight metres from end to end. The gangway at the back takes one to the belt, and the bales leave the near side free. */
   /* Red boards, iron and brass: the colours of the train that stands at the station. */
   const m = t.turn(7, 1, 72);
@@ -48,7 +63,7 @@ function engine(t, T, solids, at) {
   }
   m.pic('cog', -1.33, 1.88, 1.93, 1.21, 1.21, MILK, 70);
   flight(m.turn(-1.32, 0, -7, Math.PI), 1.85, 5.26, 3.2, { wood: true, inset: .15, edge: true });
-  const a = 4.4, b = -7.4, hi = 10.2, hill = x => 4.2 + (x - a) * 6 / (b - a);
+  const a = LOW, b = HIGH, hi = 10.2, hill = x => 4.2 + (x - a) * 6 / (b - a);
   t.put(quad([a, 4.2, 70.88], [b, hi, 70.88], [b, hi, 73.12], [a, 4.2, 73.12], [0, 0, 5, 1]), C.weathered, 'plank');
   t.put(quad([a, 3.94, 73.12], [b, hi - .26, 73.12], [b, hi - .26, 70.88], [a, 3.94, 70.88], [0, 0, 5, 1]), C.weathered, 'plank');   /* the belt from below: one walks under it to the stack */
   for (const z of [70.94, 73.08]) {
@@ -59,6 +74,7 @@ function engine(t, T, solids, at) {
   for (let i = 0; i < 36; i++) {
     const x = a + (b - a) * (i + .5) / 36, y = hill(x);
     t.solid(x, y - .26, 72, (a - b) / 36, .26, 2.18);
+    steps.push(Object.assign(raft(x, y, 72, (a - b) / 36, 2.18), { flowX: -SPEED }));
     if (i % 3 === 1) t.rect(x, y, 72, .08, .061, 2.03, GOLD, 'plain', false, 49);
     if (i % 12 === 3) t.move(pose(x, y + .26, 71.62, 0, [1.32, 1.8, 1.32], 0, -2.04)).parts(T.bundle(), 60);
   }
@@ -77,7 +93,7 @@ function engine(t, T, solids, at) {
   }
 }
 export function outskirts(t, T, solids, at) {
-  engine(t, T, solids, at);
+  const steps = []; engine(t, T, solids, at, steps);
   for (const h of HOUSES) if (h.garden) {
     const { x, y, z, w, d } = h, f = t.street(h), a = w / 2;
     if (y === 1) {
@@ -126,4 +142,5 @@ export function outskirts(t, T, solids, at) {
   trough.rect(0, 0, 0, 2.32, .7, 1.25, STONE, 'stone', true);
   trough.put(paving(-1, 1, -.43, .43, .72), '#7aa2aa', 'water');
   trough.solid(0, 0, 0, 2.32, .7, 1.25);
+  return steps;
 }

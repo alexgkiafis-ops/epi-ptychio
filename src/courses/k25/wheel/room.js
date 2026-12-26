@@ -1,5 +1,5 @@
 /* The mill valley. createRoom(game) builds a little at a time as the player comes down the fork.
-   A separate eye in wheel metres sifts the valley. The country sifts itself in country metres. */
+   The plate uses the same face as at the station. A separate eye in wheel metres sifts the valley. The country sifts itself in country metres. */
 import * as THREE from 'three';
 import { batch, fades } from '../../../engine/batch.js';
 import { join } from '../../../world/kit.js';
@@ -13,6 +13,8 @@ import { createLook, bake } from '../plain/look.js';
 import { createStill } from '../plain/built.js';
 import { ground, plots } from './ground.js';
 import { createRide } from './ride.js';
+import { time as plateTime } from '../town/paint.js';
+import { plate } from '../town/plate.js';
 import { garden } from './garden.js';
 import { spray } from './water.js';
 import { aqueduct, wheel } from './works.js';
@@ -21,7 +23,7 @@ export async function createRoom(game) {
   const scene = new THREE.Scene(), rest = slices(game.breathe);
   const far = await createCountry('k25/wheel', { scene, lit: () => game.shared?.lit ?? {} }, rest);
   await rest();
-  const look = await createLook({}, {}, rest), { mat } = look, b = createStill({ bake }), trees = createStill({ bake }), ride = createRide({ sound(name, p) { game.sound(name, p); if (name === 'splash') water.splash(p); } });
+  const look = await createLook({}, { time: plateTime() }, rest), { mat } = look, b = createStill({ bake }), trees = createStill({ bake }), ride = createRide({ sound(name, p) { game.sound(name, p); if (name === 'splash') water.splash(p); } });
   /* Who comes down the first slide now: he himself, and the friends who are drawn here. */
   const list = [], me = {}, rushing = () => {
     list.length = 0; const m = game.motor, b = m?.body;
@@ -67,5 +69,5 @@ export async function createRoom(game) {
     before.call(this, r, s, camera, ...more);
     eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera)); trees.look(eye); water.look(eye); mill.look(eye);
   };
-  return { scene, folk, lightAt, stands, twice: [bridge], world: ride.world, ride, ring, splash: water.splash, update(dt, time, who) { swing(dt, time, who); water.update(time); mill.spin(); far.tick(time); look.wind(time); } };
+  return { scene, sign: plate(mat.sheet, look.at.time), folk, lightAt, stands, twice: [bridge], world: ride.world, ride, ring, splash: water.splash, update(dt, time, who) { swing(dt, time, who); water.update(time); mill.spin(); far.tick(time); look.wind(time); } };
 }

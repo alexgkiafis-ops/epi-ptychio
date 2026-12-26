@@ -160,7 +160,9 @@ test('a friend on a delayed connection has both feet on a visible bucket, with r
 test('the two fish and the cook answer with the seven lines in the book, and the bell and the seat work', async t => {
   t.mock.method(Date, 'now', () => 4000);
   const script = await readFile(new URL('../docs/script-wheel.md', import.meta.url), 'utf8');
-  const g = await enter({ createPlace }, { name: 'k25/wheel' });
+  const g = await enter({ createPlace }, { name: 'k25/wheel', shared: { plate: 2 } });
+  assert.equal(g.hero.carrying?.name, '7:12'); g.leave(); assert.ok(!g.hero.carrying); await g.back();
+  assert.equal(g.hero.carrying?.name, '7:12');
   async function talk(g, id, lines) {
     for (const text of lines) {
       const spot = g.place.spots.find(s => s.id === id);

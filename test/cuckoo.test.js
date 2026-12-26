@@ -7,7 +7,7 @@ import { accepts, differ } from '../src/theory/automata.js';
 import { LANGUAGES } from '../src/theory/languages.js';
 import { sheetProblems } from '../src/ui/marking.js';
 import { ERRANDS } from '../src/courses/k25/town/errands.js';
-import { BIRD, CARDS } from '../src/courses/k25/town/lines.js';
+import { BIRD, CARDS, ORDER } from '../src/courses/k25/town/lines.js';
 import { WORDS, alone, answer, beginTray, chain, judge, phase } from '../src/courses/k25/town/play.js';
 import { JUN15_1A as sheet } from '../src/courses/k25/town/papers.js';
 
@@ -87,6 +87,10 @@ test('no grandma, no errand, even with buns waiting or a paper begun', async () 
 test('an edit frees the lost circles and their names, cancelling restores the arrow, leaving starts that tray over', async () => {
   const g = await visit(drawn(good)), { D } = g.probe.bird;
   g.stand(-2.1,22.4,Math.PI,3); await g.run(.6); assert.ok(g.probe.bird.design.open);
+  assert.equal(g.goal.text, ORDER.try.text);
+  g.stand(4.65,20.6,Math.PI,3); await g.run(.5);
+  assert.equal(g.goal.text, ORDER.start.text); assert.equal(g.goal.why, ORDER.try.why); assert.equal(g.goal.at.x, -2.1);
+  g.stand(-2.1,22.4,Math.PI,3); await g.run(.6);
   D.take('p0','a'); D.drop(); assert.deepEqual(D.machine,good);
   D.take('p0','a'); D.lay('p2'); assert.deepEqual(chain(D.machine).ids,['p0','p2','p1']); assert.equal(D.words('p1'),CARDS.names[2]);
   assert.equal(D.words('p2'),CARDS.names[1]); await g.run(2);
@@ -94,7 +98,8 @@ test('an edit frees the lost circles and their names, cancelling restores the ar
   for (const i of [1,2,4]) {
     g.mem.called=i; g.mem.hung=5; g.leave(); await g.back(); assert.equal(g.mem.called,beginTray(i)); assert.equal(g.mem.hung,5);
   }
-  g.leave();
+  g.stand(4.35,20.6,Math.PI,3); assert.ok(await g.until(() => g.talking?.text === BIRD.listen, 8));
+  assert.ok(g.mem.listened); g.leave();
 });
 
 test('the chain may be pulled anywhere in her round. She goes back to gold by herself', async () => {
@@ -141,6 +146,7 @@ test('a bake with his cuckoo is over in about twenty seconds, what he has seen o
   const bake = async () => { g.stand(-2.1, 22.4, Math.PI, 3); await g.run(.6); press(g, 'KeyT'); };
   g.watch = () => { for (const q of g.probe.pop.all) assert.ok(!SITS.includes(q.p.pose) || q.p.seat !== undefined, `${q.id} sits on the ground`); };
   await bake(); const first = await watch(g); assert.ok(g.mem.sings); assert.ok(first < 24, `${first.toFixed(1)} s of watching`);
+  assert.ok(g.said.some(([, s]) => s === 'Βγήκε! Και τα δύο ταψιά χρυσά.'));
   g.leave(); await g.back({ met, mem: { ...drawn(good), fails: { same: 1 } } }); await bake();
   const again = await watch(g); assert.ok(again < 17 && again < first * .8, `${again.toFixed(1)} s the second time`);
   for (const [m, tool] of [[machine(3, 2, 4), 'pale'], [machine(3, 1, 0), 'black'], [machine(3, 1, 5), null]]) {
@@ -175,7 +181,7 @@ test('the key he came with moves nobody while the lens is away, one pushed anew 
   await g.go(4.35, 20.6, { near: .3 }); assert.ok(await g.until(() => bird.asking === 0, 8), 'nor come back');
   g.leave(); await g.back({ met, mem: { baker: 1 } });
   g.stand(4.32, 20.52, Math.PI, 3); await g.run(.3); g.place.spots.find(s => s.id === 'cuckoo').do(); await g.push(1, 0, 2);
-  assert.equal(bird.task, 'burn'); assert.ok(off(g.hero, { x: 4.32, z: 20.52 }) < .3, 'he runs on, and does not see where');
+  assert.equal(g.mem.baker, 2); assert.equal(bird.task, 'burn'); assert.ok(off(g.hero, { x: 4.32, z: 20.52 }) < .3, 'he runs on, and does not see where');
   g.leave();
 });
 
@@ -203,4 +209,28 @@ test('nothing of the street stands before the board, and what the letter means l
   /* Whoever jumps down on the board from a roof stands on it: it is as high as his ankles in front, and as high as he is at the back. Once he stood in the air over its lower edge. */
   for (const [z, low, high] of [[22.6, 3, 4.3], [22, 3.9, 4.9], [21.3, 4.8, 5.7]]) { g.stand(post.x, z, Math.PI, 7); await g.run(1.5); assert.ok(g.hero.y > low && g.hero.y < high, `at ${z} he is ${g.hero.y.toFixed(2)} high`); }
   g.leave();
+});
+
+test('the same arrow and an interrupted retry keep the correction, a good test survives the film', async () => {
+  const g = await visit(drawn(machine(3,2,4))), { bird } = g.probe, { D } = bird;
+  const bake = async () => { g.stand(-2.1,22.4,Math.PI,3); await g.run(.6); press(g,'KeyT'); await g.run(.1); };
+  await bake(); await watch(g); await g.run(1.2);
+  D.take('p2','a'); D.lay('p2'); assert.deepEqual(D.blamed, { arrow: ['p2','a'] });
+  await g.run(2); await bake(); await g.push(0,1,.62);
+  assert.deepEqual(D.blamed, g.mem.red.blame);
+  g.leave(); await g.back({ met, mem: drawn(good) }); await bake(); g.leave(); await g.back();
+  assert.ok(g.mem.sings); assert.equal(g.game.shared.buns,'good'); g.leave();
+});
+
+test('the parcel and the chalk survive leaving during either thank you', async () => {
+  const g = await visit({ ...drawn(good), sings: true }), { bird, granny } = g.probe;
+  g.stand(8.61,20.56,Math.PI,3); await g.run(.6); await g.act();
+  assert.ok(await g.until(() => !!g.talking, 10)); await g.push(0,1,.8); await g.read();
+  assert.ok(g.mem.took); assert.equal(bird.goal().text, ORDER.paper.text);
+  g.leave(); await g.back(); g.stand(6,23.2,Math.PI,3); await g.run(5);
+  g.stand(granny.who.x+1,granny.who.z,Math.PI,3); g.face(granny.who); await g.act();
+  assert.ok(await g.until(() => !!g.sheet, 3));
+  let chalk; bird.D.sign = text => { chalk = text; }; g.sheet.done();
+  assert.ok(await g.until(() => !!g.talking, 3)); g.leave(); await g.back();
+  assert.equal(chalk, CARDS.language + '\n' + CARDS.chalk); g.leave();
 });

@@ -1,6 +1,6 @@
 /* The bakery errand, beside the road to the painter. createCuckoo owns the spots, camera, optional goal and grandma's place
    while the pigeon is here. alive keeps the clock running on either bank. baking.js moves the baker, drawing.js reads the floor.
-   A sequence yields only to game time. E can hurry the walk without answering the question at its end. */
+   The choice is saved before its demonstration. A sequence yields only to game time. E can hurry the walk without answering the question at its end. */
 import { button, row } from '../../../ui/pieces.js';
 import { AT, SHOP } from './oven.js';
 import { BIRD as B, CARDS as C, LINES, ORDER as G } from './lines.js';
@@ -23,7 +23,7 @@ function paper(w, h) {
 
 export async function createCuckoo(game, room, pop, granny, story, spots, rest) {
   const { hero: h, mem, shared } = game, { oven } = room, { tell, panel } = story, lady = granny.who;
-  const design = await drawing(game, room, story, d => begin('trial', trial(d)), rest), { D } = design, baker = baking(pop, oven);
+  const design = await drawing(game, room, story, test, rest), { D } = design, baker = baking(pop, oven);
   /* The answer buttons sit across the bottom on a tall phone. Put the knob just above them. */
   const lens = name => (w, h) => name === 'clockface' && w < h ?
     { from: { x: 4.26, y: 4.04, z: 21.67 }, at: { x: 4.71, y: 4.41, z: 19.74 }, across: 1.52, alone: true } :
@@ -74,6 +74,10 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
   function away() {
     story.paper?.remove();
     visit++; opening = waiting = watching = false;
+    if (task === 'trial') {
+      design.mark();
+      if (mem.sings) { D.lamp('p0'); oven.basket('gold').put('counter', 'gold').steam(true); }
+    }
     if (work) end();
     if (design.open) design.update(false);
     carry(null); if (post) send(null);
@@ -89,7 +93,7 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
   function start() {
     visit++; post = null;
     /* Coming over the bridge can be the middle of a tray, already visible from the plain. */
-    if (day && mem.sings) return;
+    if (day && mem.sings) { design.sign(); return; }
     if (day) baker.release();
     day = served = null; sound = false; pulls = 0;
     if (mem.called) { mem.hung ??= mem.called; mem.called = beginTray(mem.called); }
@@ -109,7 +113,6 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
     tell('baker', B.burn[1]); yield* quick(baker.flip()); yield* quick(baker.pull()); oven.chain(); yield .68; yield* read();
     tell('baker', B.burn[2]); yield* quick(baker.flip(true)); yield* quick(baker.take('black')); yield* read();
     yield* quick(baker.serveBurnt()); baker.clear();
-    mem.baker = 2; mem.called = 0; game.keep();
     tell(null, B.offer, { still: near }); yield done; waiting = true;
   }
   /* A word and the buttons are one panel, so the thumbs and the goal always leave room for both. */
@@ -148,7 +151,7 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
       const i = mem.called, second = i > 2, fresh = i === beginTray(i);
       if (fresh) {
         question = i; baker.clear(); card(second ? 2 : 0); yield* quick(baker.ready()); yield .42;
-        if (second && !mem.listened) { tell('granny', B.listen); yield done; mem.listened = true; game.keep(); }
+        if (second && !mem.listened) { mem.listened = true; game.keep(); tell('granny', B.listen); yield done; }
       }
       if (i) {
         /* What she does with the tray is not to be seen now, and nobody looks at a wall for eight seconds. A moment of silence, and there she comes. */
@@ -190,8 +193,15 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
     if (bad) D.blame({ word: WORDS[i] });
     return out;
   }
-  function* trial(d) {
+  function test(d) {
     const seen = ['start', 'same', 'extra', 'missing'].some(k => mem.fails?.[k]) ? AGAIN : 1;
+    if (d) { fail(mem, d.type); design.wrong(d); }
+    else { mem.sings = true; shared.buns = 'good'; }
+    game.keep();
+    if (!d) game.won(['dfa-design', 'dfa-state-meaning'], { spot: 'cuckoo' });
+    begin('trial', trial(d, seen));
+  }
+  function* trial(d, seen) {
     stand(EDGE); baker.hold(); baker.begins(); D.lamp('p0'); D.blame(null); D.blame({ word: null }); D.light(null); D.glow(null);
     const last = d?.word.length ?? 4;
     for (let i = 0; i <= last; i++) {
@@ -207,30 +217,29 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
       if (out) { view = perch; yield 1.09 / seen; }
       if (bad) {
         fast = false;
-        const n = fail(mem, d.type); design.wrong(d);
+        const n = mem.fails[d.type]; design.mark();
         yield* mistake(i, true);
         if (n > 1) { tell('granny', n === 2 ? B.second[d.type] : B.together[d.help]); yield done; }
         return;
       }
       if (out) { view = bakery; yield* quick(baker.gold()); }
     }
-    mem.sings = true; shared.buns = 'good'; oven.basket('gold'); game.keep();
-    game.won(['dfa-design', 'dfa-state-meaning'], { spot: 'cuckoo' });
+    oven.basket('gold');
     tell(null, B.sings, { shows: [bakery, D] }); yield done;
   }
   function* wrap() {
     view = bakery; stand(BASKET); day = served = null; baker.clear();
     yield* brisk(BRISK, baker.wrap());
     tell(null, B.wrap, { shows: [bakery, bakery, parcel, bakery], between(i) { if (i === 1) { baker.carry(null); carry(oven.parcel); } } });
-    yield done; mem.took = true; game.keep(); send(EDGE);
+    yield done; send(EDGE);
   }
   async function write() {
     const v = visit; opening = true;
     try {
       const { JUN15_1A } = await import('./papers.js');
       if (v !== visit || now() !== 'paper') return;
-      await story.exam('cuckoo', JUN15_1A, { by: 'granny', after: B.solved, view: paper, tag: G.paper.tag, skills: ['exponent-pattern', 'empty-word', 'one-letter-lengths', 'exam-regular-answer'] });
-      if (v === visit && mem.sheets?.cuckoo) { design.sign(); carry(null); }
+      await story.exam('cuckoo', JUN15_1A, { by: 'granny', view: paper, tag: G.paper.tag, skills: ['exponent-pattern', 'empty-word', 'one-letter-lengths', 'exam-regular-answer'] });
+      if (v === visit && mem.sheets?.cuckoo) { design.sign(); carry(null); await tell('granny', B.solved); }
     } finally { if (v === visit) opening = false; }
   }
 
@@ -258,16 +267,16 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
     if (!granny.here) { oven.chain(); return tell('baker', B.alone, { shows: [closed] }); }
     if (mem.sings) return ring();
     oven.chain();
-    if (!(mem.baker >= 2)) { shared.buns ??= 'burnt'; return begin('burn', burn()); }
+    if (!(mem.baker >= 2)) { shared.buns ??= 'burnt'; mem.baker = 2; mem.called = 0; game.keep(); return begin('burn', burn()); }
     if (mem.called < 5) { waiting = true; send(BASKET); return tell('baker', B.again); }
   }
   const paperHere = () => now() === 'paper';
   const ordinary = granny.spot.do;
   Object.assign(granny.spot, { verb: () => paperHere() ? C.write : 'Μίλα', title: () => paperHere() ? C.sheet : lady.name, do: () => paperHere() ? write() : ordinary() });
-  pop.says('baker', () => mem.sings ? B.warm : !granny.here || mem.baker !== 2 ? null : mem.called === 5 ? B.drawing : B.baking);
+  pop.says('baker', () => mem.sings ? mem.took ? [B.fed, B.warm[1]] : B.warm : !granny.here || mem.baker !== 2 ? null : mem.called === 5 ? B.drawing : B.baking);
   const look = (id, p, title, text, view, when) => spots.push(spot(id, p, 'Κοίτα', title, 1, when, () => tell(null, text, { shows: [view] })));
   spots.unshift(...D.spots, spot('cuckoo', AT.pull, C.pull, C.chain, 1.42, () => !D.held, pull),
-    spot('buns', [AT.counter[0], 3, 19.96], C.take, C.buns, 1.65, () => now() === 'buns', () => begin('wrap', wrap())));
+    spot('buns', [AT.counter[0], 3, 19.96], C.take, C.buns, 1.65, () => now() === 'buns', () => { mem.took = true; game.keep(); begin('wrap', wrap()); }));
   look('clockface', [4.1, 3, 19.43], 'Ρολόι του κούκου', B.looks.clock, closed, () => !mem.sings && h.x < 4.38);
   look('basket', AT.basket, 'Καλάθι', B.looks.basket, basket, () => !mem.sings);
   look('papers', AT.papers, 'Χαρτιά', B.looks.papers, bakery, () => now() !== 'buns');
@@ -297,6 +306,7 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
   const questionGoal = i => ({ ...G.answer, text: G.answer.text.replace('1', i + 1) });
   function goal() {
     if (!near()) return null;
+    if (task === 'wrap') return false;
     if (task === 'burn') return G.burn;
     if (task === 'trial') return G.trial;
     if (task === 'trays') return question > 4 ? false : view === clock ? G.listen : questionGoal(question);

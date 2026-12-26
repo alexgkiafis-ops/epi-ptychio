@@ -1,5 +1,5 @@
 /* Ρολογάδες is open from the start. Nothing here asks for progress in the fields.
-   The people keep their own hours even while seen from the other bank. Only start/update restore the plate, show a goal and let them greet grandma.
+   Benches and saddles wait for the approach key to come up. The people keep their own hours even while seen from the other bank. Only start/update restore the plate, show a goal and let them greet grandma.
    story.js queues talk, actions and papers as in the plain. play.js chooses the goal and what the telescope turns to, master.js gives the painter and his pile their answers. cuckoo.js lends the baker her clock and the player its drawing. */
 import { GRAVITY } from '../../../player/motor.js';
 import { slices } from '../../../game/next.js';
@@ -69,12 +69,19 @@ export async function createPlace(game, more) {
     if (!seat) return;
     game.board(null); h.freeze(false); h.act(null); h.place(seat.x, seat.z, seat.yaw, seat.y); seat = null;
   }
+  /* The step that brought him to a seat cannot take him off it. */
+  function onFootAgain() {
+    const walking = () => game.input?.ahead || game.input?.right;
+    let ready = !walking();
+    return () => { if (!walking()) ready = true; else return ready; };
+  }
   function sit(id, title, [x, y, z, yaw = 0], raise = .47) {
     spots.push({ id, title, verb: 'Κάθισε', x, y, z, w: 1.1, d: .64, reach: 1.54, do() {
+      const leave = onFootAgain();
       seat = { x: h.x, y: h.y, z: h.z, yaw: h.yaw };
       h.act('seat', Infinity); h.freeze('calm');
       game.board({ tick() {
-        if (game.input?.ahead || game.input?.right) { stand(); return null; }
+        if (leave()) { stand(); return null; }
         return { x, y: y + raise, ground: y, z, yaw };
       }, lost() { seat = null; },
         spot: { id: 'stand', x, z, verb: 'Σήκω', title, do: stand } });
@@ -85,7 +92,7 @@ export async function createPlace(game, more) {
   /* The carousel: on whichever horse is before him, and round with it. The lens goes round as the horse does, so that all that moves is the square, and the mouse still turns it. */
   const { fair } = room, before = () => fair.nearest(h.x + Math.sin(h.yaw) * .6, h.z + Math.cos(h.yaw) * .6), bear = pop.actors.bear;
   function ride() {
-    const i = before(); let from = { x: h.x, y: h.y, z: h.z, yaw: h.yaw }, to = null, t = 0;
+    const i = before(), leave = onFootAgain(); let from = { x: h.x, y: h.y, z: h.z, yaw: h.yaw }, to = null, t = 0;
     seat = from;
     h.act('seat', Infinity); h.freeze('calm'); game.frame(RIDES(i), .9);
     game.motor.slung = true;   /* the pole of the horse is right before his breast: the whistle hangs on his back meanwhile */
@@ -99,7 +106,7 @@ export async function createPlace(game, more) {
     game.board({ around: room.world, lost() { seat = null; }, spot: { id: 'stand', x: FAIR[0], z: FAIR[2], verb: 'Κατέβα', title: 'Καρουζέλ', do: off },
       tick(dt) {
         room.turn(); t += dt;
-        if (!to && t > HOP && (game.input?.ahead || game.input?.right)) off();
+        if (!to && leave() && t > HOP) off();
         const s = to ?? fair.seat(i), k = Math.min(1, t / HOP), e = ease(k), lens = game.camera;
         if (to && k === 1) { stand(); return null; }
         if (lens && !to) { lens.yaw += fair.by; if (lens.idle > AGAIN) lens.yaw += Math.sin(turn(lens.yaw, s.yaw)) * 1.5 * dt; }
@@ -149,7 +156,7 @@ export async function createPlace(game, more) {
       alive(dt, time, who, true); granny.update(dt); breath.tick(dt);
       if (story.talking) spoken = game.time;
       /* The open goal would hide his hands on a small screen while the camera is at the bench. */
-      const taking = game.shared.plate === 1 && h.carrying === room.sign;
+      const taking = story.busy() && h.carrying === room.sign;
       glass.fit(); bird.update(dt); story.goal(dt, () => !taking && !looks && (bird.goal() ?? goal(game.mem, game.shared.plate)));   /* nor does its arrow hang in the black round the picture of the telescope */
       /* Its wood is heard while it goes, now and then, and from near only */
       if (fair.pace > .08 && (rolled += fair.by) > next) { rolled = 0; next = 1.7 + Math.random() * 1.6; game.sound('turns', { x: FAIR[0], z: FAIR[2], far: 5, rate: .86 + .22 * fair.pace }); }
