@@ -1,6 +1,6 @@
 /* Every word that is said in the Κάμπος, station by station in the order of the way, word for word as docs/script-plain.md has it. The rules for a line are at the top of
    docs/script.md. Whoever needs another line writes it there first, and then here: test/script-plain.test.js compares the two.
-   Each waits for E. A list is said one after the other, by whom the station says, or [who, text]: null is what the pigeon thinks. Whoever talks can be seen.
+   Each waits for E. EXIT.whistle is split at the throw. A list is said one after the other, by whom the station says, or [who, text]: null is what the pigeon thinks. Whoever talks can be seen.
    A list of [line, line…] after a wrong answer: the first time, the second, the third.
    Never more than 45 words before the player does something again, and never more than 14 in a line: test/plain.test.js counts them. */
 
@@ -163,7 +163,7 @@ export const HOUR = {
 
 /* ---------- The train leaves, and stops: which trains go out ---------- */
 export const EXIT = {
-  whistle: 'Πάρε τη σφυρίχτρα της σταθμάρχισσας. Ανέβα και σφύριξε, να ξεκινήσει.', blow: 'Σφύριξε',
+  whistle: ['Πάρε τη σφυρίχτρα της σταθμάρχισσας.', 'Ανέβα και σφύριξε, να ξεκινήσει.'], blow: 'Σφύριξε',
   red: [['driver', 'Κόκκινο; Μα από εδώ μόλις μπήκαμε!'], ['granny', 'Τώρα το τρένο βγαίνει με την όπισθεν. Το τελευταίο βαγόνι περνάει πρώτο.'], ['granny', 'Το σήμα είδε πρώτα φορτίο και μετά επιβάτες. Λάθος σειρά.'], ['granny', 'Για τα τρένα που βγαίνουν θέλει δεύτερο σχέδιο. Πάμε να το φτιάξουμε.']],
   lena: 'Το πρώτο σχέδιο δουλεύει. Για όσα φεύγουν δεν έχουμε ακόμα κανένα.', asks: 'Σωστή σειρά, ανάποδα;',
   /* with the first line one sees the train as the signal reads it now: a, b, b, engine. With the second her on her suitcase before it, with the last the first drawing */

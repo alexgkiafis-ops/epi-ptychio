@@ -226,6 +226,7 @@ h.carry(object3D | null, { weight, hold, sink, back, arms, from })   // στο �
 h.carrying                  // τι κουβαλάει τώρα, ή null
 await h.throw({ x, y, z })  // πετάει αυτό που κουβαλάει. Μένει στη σκηνή, και το παίρνεις πίσω όταν πέσει
 await h.act('peck' | 'cheer' | 'sad' | 'sit' | 'hurt' | null, secs)   // true αν τελείωσε ολόκληρο. null: ως εδώ
+await h.act('blow')         // σφυρίζει καθιστός. Στο φύσημα ακούει ο χώρος το on.blow και μετά μένει καθιστός
 h.doing                     // το όνομα της κίνησης που κάνει, ή null
 h.freeze(true | 'calm' | false)   // true: άγαλμα, παγωμένο. 'calm': απλώς μένει στη θέση του. Η κάμερα γυρίζει
 h.frozen

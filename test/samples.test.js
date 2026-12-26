@@ -17,7 +17,7 @@ function picture() {
   function draw(o) {
     const g = o.geometry;
     o.onBeforeRender(r, scene, camera, g, o.material);
-    const drawn = g.index.array.slice(0, g.drawRange.count);
+    const drawn = g.index.array.slice(g.drawRange.start, g.drawRange.start + g.drawRange.count);
     o.onAfterRender(r, scene, camera, g, o.material);
     return drawn;
   }
@@ -42,6 +42,18 @@ test('even the smallest face that covers a pixel survives, also on the first fra
     }
     assert.deepEqual([...g.index.array], index);
     assert.equal(g.drawRange.count, Infinity);
+  }
+});
+
+test('the start of the range can move while the count stays the same, as when he changes what he wears', () => {
+  const { draw } = picture(), g = new THREE.PlaneGeometry(1, 1).translate(0, 0, -4);
+  const a = [...g.index.array];
+  g.setIndex([...a.slice(0, 3), 0, 1, 2, ...a.slice(3)]);
+  const mesh = samples(new THREE.Mesh(g, new THREE.MeshBasicMaterial()));
+  for (const first of [0, 3, 0]) {
+    g.setDrawRange(first, 6);
+    assert.deepEqual([...draw(mesh)], a.slice(first, first + 3));
+    assert.deepEqual(g.drawRange, { start: first, count: 6 });
   }
 });
 

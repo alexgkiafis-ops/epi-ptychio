@@ -1,4 +1,5 @@
 /* Puts the pieces together, runs the loop, and builds `game`, which is all that a place of the game ever sees (docs/engine.md).
+   His whistle travels with him only in the adventure, including across a border.
    goal accepts a short tag above the text. A fixed frame with alone hides the pigeon, including what he carries.
    Nothing here knows any particular place: they are listed in src/game/places.js, and each looks after itself.
 
@@ -840,7 +841,7 @@ async function start() {
     free = !(on || errand || watching || fixed || machine || ui.exam || ui.asking || m.frozen || m.doing && !['peck', 'throw'].includes(m.doing.name));
     drive(m, on ? seat : here.place.world, want, dt, online.meet(m, want, dt, free));
     if (m.events.length) for (const e of m.events.splice(0)) {
-      if (e.type !== 'insist') audio.play(e.type, e);
+      if (e.type !== 'insist' && e.type !== 'blow') audio.play(e.type, e);
       game.log.push({ ...e, at: game.time, act: m.act, pose: m.pose });
       if (game.log.length > 400) game.log.splice(0, 200);
       safe(here.place.on ?? {}, e.type, e);
@@ -873,6 +874,7 @@ async function start() {
     track(cam, around, who, dt);
     try { place.update?.(dt, game.time, who); } catch (e) { fault(e); }
     for (let i = actors.length; i--;) actors[i]?.update(dt, game.time, who);
+    m.whistle = !!(here.course !== CAMPUS && !PLACES[here.name].inner && here.game.shared.whistle);
     pigeon.show(m, dt, place.lightAt?.(who.x, who.z) ?? 1);
 
     const far = state === 'title' ? title(to, who, view.camera.aspect, game.time) : shot ? shot(to) : fixed ? still(to, fixed, cam.wide) : behind(to, cam);

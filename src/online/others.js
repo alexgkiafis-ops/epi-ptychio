@@ -11,7 +11,7 @@
    place where he really is, and his shadow lies in that place's own scene, because its ground is drawn after everything of this one that is see-through as long as only a part of it is there. All that is kept of him (trail, s, own,
    pred, hit) is in the metres of the place the player is in, always: a word is moved when it is heard, and when the player steps over himself all of it is moved once (over). So nothing changes for anybody who sees one of the two step over.
    What comes over the line is where somebody was, a few times a second. He is shown LATE ms after it, on his own clock, so that he runs evenly however unevenly the messages come. What his
-   legs do in between is not sent: his motor (player/motor.js) is moved on here, pose by pose, as drive() would, without a floor and without walls.
+   legs do in between is not sent. The whistle is worn as long as he says, and a single breath never loops: his motor (player/motor.js) is moved on here, pose by pose, as drive() would, without a floor and without walls.
 
      createOthers({ bang }) → {      bang({ x, z }): he has knocked somebody over there
        hear(a)                 what line.js hears: ['in', id, style, place, name, looks, deaf], ['out', id], [id, …], ['you', id], []. looks: he only looks on, from the start screen or across the border. deaf: he cannot hear the player. 'in' of somebody who is here already: he has other feathers now, another name or has crossed the border. A fresh start in the same place comes after an 'out'
@@ -53,7 +53,7 @@ const lift = up => Math.min(UP, Math.sqrt(Math.max(0, 2 * GRAVITY * (HEIGHT - up
 const AWAY = 2.8;   /* m between where one pushes him and his own newest word: he does not go along, and one pushes nothing but his picture */
 const STUCK = .4, LEAVES = 700, PULL = 8, THERE = .04;  /* s that one pushes somebody against a wall until one is let through. ms that it is said where one has left him, how quickly he makes up for what he is behind, and m that are no difference */
 const CALM = .3, OWN = .5, WAITS = 1.8, HOME = 5, QUICK = 4, FARTHEST = 7;   /* s that he has to stand there, and s after the last push: from then on he may have gone somewhere by himself, and by then he has to be where he was left. Then his own word counts, and what is still between fades away: so quickly, and with so many m/s at most, or more if it is far. Further than that he is simply there */
-const SEATS = ['seat', 'sat', 'nap', 'doze'], CHAIR = .3;   /* in the class everybody has the same chair, each in his own world: there too only one is drawn */
+const SEATS = ['seat', 'sat', 'nap', 'doze', 'blow'], CHAIR = .3;   /* in the class everybody has the same chair, each in his own world: there too only one is drawn */
 const HERE = { x: 0, y: 0, z: 0 };
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 
@@ -69,6 +69,7 @@ export function between(trail, p) {
 /** His motor, dt later. s: how he stands, from between(). speed: metres a second, as one sees him go. */
 export function mime(m, s, speed, dt) {
   const b = m.body;
+  m.whistle = !!s.whistle;
   b.x = s.x; b.y = s.y; b.z = s.z; m.yaw = s.yaw; m.speed = speed;
   if (s.act !== m.act) { m.act = s.act; m.time = m.pose = m.stride = 0; m.fresh = true; }
   if (s.doing !== (m.doing?.name ?? null)) { m.doing = s.doing && MOVES[s.doing].parts[s.part] ? { name: s.doing, part: s.part, pose: 0, room: -1 } : null; m.fresh = true; }
@@ -86,7 +87,7 @@ export function mime(m, s, speed, dt) {
       const { parts } = MOVES[d.name], { n, loop } = parts[d.part];
       if (++d.pose < n) continue;
       /* A part that goes round goes on until he says that the next one has begun, and so does a move of one part. The last pose of a longer one stays until he says that it is over. */
-      if (loop || parts.length === 1) d.pose = 0; else if (d.part + 1 < parts.length) { d.part++; d.pose = 0; } else d.pose = n - 1;
+      if (loop || parts.length === 1 && d.name !== 'blow') d.pose = 0; else if (d.part + 1 < parts.length) { d.part++; d.pose = 0; } else d.pose = n - 1;
     }
   }
   m.pose = pose; m.fresh = true;

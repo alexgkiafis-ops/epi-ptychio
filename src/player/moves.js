@@ -2,7 +2,7 @@
    own units (it is 2.4 units tall). No three.js here, so the tests can read the poses.
 
    ACTS    what the legs do by themselves: run idle jump slip reel frozen thaw, and fly drift duck while hero.fly has it. pose(u, m): the whole body at u (0 to 1)
-   MOVES   what is played on top, when somebody asks: peck throw cheer sad sit hurt (src/game/hero.js), and at a desk: seat sat nap doze alight
+   MOVES   what is played on top, when somebody asks: peck throw cheer sad sit hurt (src/game/hero.js), and at a desk: seat sat nap doze alight. On the bench: blow (lift: how far to the beak, puff: air, bounce: off the tie)
            still: the whole body, and the player waits. Otherwise only the top half, and the legs go on running.
            parts: [{ n: poses, t: table, loop: 'time' (for secs) | 'air' (until it lands) }]
            hit: the pose of the first part at which it counts. free: the player may end it. secs: how long, if nobody says
@@ -156,6 +156,22 @@ const SEAT_DOWN = {
 const SEAT_STAY = { ...SEATED, squash: [1, 1.005, 1.012, 1.016, 1.018, 1.016, 1.012, 1.005, 1, .996, .992, .99, .989, .99, .992, .996],
   headX: [-3, -3, -3, -3, -3, -3, -3, -3, -3, -3, -2, 0, 0, -2, -3, -3], headY: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 14, 14, 8, 0, 0],
   feet: [HANG[0], { ...HANG[1], z: [.37, .37, .37, .37, .39, .43, .45, .43, .39, .37], pitch: [14, 14, 14, 14, 10, 4, 0, 4, 10, 14] }] };
+/* His feet stay planted on the same footrest. Five poses to draw breath, twelve for the pea.
+   The wing on the far side cups the barrel. He lets it fall before he turns to the engine. */
+const TOWARD = [0, 3, 8, 12, ...Array(14).fill(13), 9, 5];
+const BLOW = {
+  ...SEATED,
+  lean: [-1, 3, 5, -2, -9, 3, 7, 5, 8, 6, 8, 6, 9, 7, 9, 7, 9, 6, 4, 1, -3, -5, -5, -4, -4, -4, -3, -2, -1],
+  squash: [1, .97, 1, 1.07, 1.14, 1.08, 1.04, 1.05, 1.01, 1.02, .98, 1, .96, .97, .94, .95, .92, .93, .97, 1, 1.04, 1.02, 1],
+  headX: [0, 13, 9, -8, -18, 5, 9, 6, 10, 7, 11, 8, 11, 8, 12, 9, 12, 10, 6, 1, -6, -12, -16, -18, -18, -18, -14, -8, -3],
+  headY: [...TOWARD, -12, -44, -80, -108, -116, -116, -88, -43, 0],
+  twist: [...TOWARD, -4, -12, -20, -23, -23, -23, -17, -8, 0],
+  swing: [[18, 68, 98, 117, 139, 130, 130, 131, 130, 131, 130, 131, 130, 131, 130, 131, 130, 116, 92, 61, 29, 10, 5], [5, 0, -6, -13, -16, -8, 4, 1, 4, 1, 4, 1, 4, 1, 4, 1, 4, 10, 14, 9, 5]],
+  flare: [[12, -12, -21, -18, ...Array(13).fill(-20.5), -14, 4, 22, 24, 16, 12], [12, 16, 22, 28, 36, 24, 17, 20, 17, 20, 17, 20, 17, 20, 17, 20, 17, 13, 12]],
+  tie: [6, 5, 4, 10, 21, 64, 83, 68, 87, 73, 86, 70, 88, 70, 87, 70, 79, 43, 18, 6, 4, 9, 6],
+  lift: [0, 0, .28, .68, ...Array(13).fill(1), .83, .51, .16, 0], puff: [0, 0, 0, 0, 0, 1, .78, 1.12, .91, 1.05, .86, 1.14, .87, 1.1, .82, 1, .8, 0],
+  bounce: [...Array(21).fill(0), .12, .07, 0, .035, 0]
+};
 /* Has had enough: leans out to its left, over the edge of the seat. */
 const SEAT_OFF = { ...SEATED, lean: [6, 10], twist: [10, 18], roll: [-5, -9], headY: [24, 34], side: [.05, .12], flare: [[20, 30], [12, 12]] };
 /* Asleep on the desk: the breast on its edge, the neck along it, one cheek down. It breathes with its back. */
@@ -304,7 +320,8 @@ export const MOVES = {
   sat: { still: true, free: true, secs: Infinity, parts: [{ n: 16, t: SEAT_STAY, loop: 'time' }, { n: 2, t: SEAT_OFF }] },
   nap: { still: true, secs: 2, parts: [{ n: 16, t: NAP[0], loop: 'time' }, { n: 8, t: NAP[1] }] },
   doze: { still: true, secs: 4, parts: [{ n: 6, t: DOZE }, { n: 16, t: NAP[0], loop: 'time' }, { n: 8, t: NAP[1] }] },
-  alight: { still: true, parts: [{ n: 6, t: ALIGHT }] }
+  alight: { still: true, parts: [{ n: 6, t: ALIGHT }] },
+  blow: { still: true, parts: [{ n: 29, t: BLOW }], hit: 5 }
 };
 
 /** What a load on the head does to a pose: the neck gives, the head keeps still, the body stays under it.

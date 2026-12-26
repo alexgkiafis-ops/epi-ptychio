@@ -66,9 +66,11 @@ test('the first talk, two refusals and only then the clock and the whistle', asy
   for (let i = 0; i < uv.count; i++) if (blue[i * 2] !== uv.getX(i) || blue[i * 2 + 1] !== uv.getY(i)) changed.push(position.getZ(i) > 9.4);
   assert.equal(changed.length, 8); assert.equal(changed.filter(Boolean).length, 4);
   await g.run(1.6); assert.equal(g.talking.text, HOUR.ready);
-  await g.read(); assert.equal(lines(g).at(-1), EXIT.whistle); assert.equal(g.probe.station, 'exit');
+  await g.read(); assert.equal(lines(g).at(-1), EXIT.whistle[0]);
+  await g.until(() => !!shared.whistle, 2); assert.ok(shared.whistle);
+  await g.run(.7); await g.read(); assert.deepEqual(lines(g).slice(-2), EXIT.whistle); assert.equal(g.probe.station, 'exit');
   /* He stands below the board: the E that closed her line, pressed once more, must not show it to him again. */
-  assert.equal(g.offered(), null); await g.act(); await g.run(.2); assert.equal(lines(g).at(-1), EXIT.whistle);
+  assert.equal(g.offered(), null); await g.act(); await g.run(.2); assert.equal(lines(g).at(-1), EXIT.whistle[1]);
   await g.run(1); await use(g, 'departure', 51.3, 10.1, 1, [LOOKS.board[1]]);
   g.leave();
 });

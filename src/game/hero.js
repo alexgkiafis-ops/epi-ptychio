@@ -35,6 +35,7 @@
      act(name, secs) → Promise     peck    .4 s. The promise is kept the moment the beak hits, .8 m ahead. secs: keeps pecking
                                    throw   the same as throw()
                                    cheer   a star jump, .75 s. secs: keeps jumping
+                                   blow    on a bench, whistle and go on sitting. The place hears on.blow at the beak
                                    sad     hangs its head for secs (1.1), then straightens
                                    sit     down on the floor for secs. Without secs: until the player has had enough
                                    hurt    knocked off its feet: flies back (or where push() sends it), lands sitting, sees stars
@@ -107,6 +108,8 @@ export function createHero({ motor, avatar }) {
       const m = now();
       if (!name || name === 'idle') { act(m, null); return Promise.resolve(false); }
       if (name === 'throw') return h.throw();
+      /* Before show() in this very frame: awaiting the promise first would put him on his feet for a pose. */
+      if (name === 'blow') return new Promise(done => act(m, name, { end(whole) { if (whole) act(m, 'sat', { secs: Infinity }); done(whole); } }));
       return new Promise(done => act(m, name, { secs, hit: name === 'peck' ? () => done(true) : undefined, end: done }));
     }
   };

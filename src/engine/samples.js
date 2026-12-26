@@ -4,7 +4,7 @@
 
    samples(mesh, { far, line, moving }) for indexed triangles, one material, one sample per pixel. far: the country draws
    beyond the far plane. line: the ordinary edge of ink.js. moving(): the shader is moving the corners, leave them all.
-   The sieve still owns the index between pictures.
+   The sieve still owns the index between pictures. Both ends of the range can move (whistle at the beginning, bag at the end).
    Only where the processor paints (soft.on, engine/view.js): there every triangle costs more than asking for it here. With a graphics card it is the other way round, and in the heaviest view of the plain it cost 4 ms a frame
    to save the card what it does for nothing (measured 26/12/2026). */
 import * as THREE from 'three';
@@ -35,15 +35,15 @@ function hits(ax, ay, bx, by, cx, cy, side, w, h) {
 
 export function samples(mesh, { far = false, line = false, moving } = {}) {
   const skin = mesh.isSkinnedMesh, last = new THREE.Matrix4(), lens = new THREE.Matrix4();
-  let src, out, points, stamp, turn = 0, version, count, drawn, w, h, bones, saved, dot, width, reach;
+  let src, out, points, stamp, turn = 0, version, start, count, drawn, w, h, bones, saved, dot, width, reach;
   mesh.onBeforeRender = function (renderer, scene, camera, g, material) {
     const order = g.index;
-    if (!soft.on || !order || !camera.isPerspectiveCamera || g.drawRange.start || !renderer.getCurrentViewport || !scene.userData.eye || scene.userData.eye.whole || renderer.getRenderTarget() || moving?.()) {
+    if (!soft.on || !order || !camera.isPerspectiveCamera || !renderer.getCurrentViewport || !scene.userData.eye || scene.userData.eye.whole || renderer.getRenderTarget() || moving?.()) {
       if (order && version !== undefined) { order.clearUpdateRanges(); order.needsUpdate = true; version = undefined; }
       return;
     }
     renderer.getCurrentViewport(viewport);
-    const W = viewport.z, H = viewport.w, index = order.array, n = Math.min(index.length, g.drawRange.count), map = camera.projectionMatrix;
+    const W = viewport.z, H = viewport.w, index = order.array, first = g.drawRange.start, n = Math.min(index.length - first, g.drawRange.count), map = camera.projectionMatrix;
     const B = skin && this.skeleton.boneMatrices, gone = line && material.userData.gone, seen = gone && material.uniforms.seen.value;
     mv.multiplyMatrices(camera.matrixWorldInverse, this.matrixWorld);
     if (src !== index || skin && bones.length !== B.length) {
@@ -52,19 +52,19 @@ export function samples(mesh, { far = false, line = false, moving } = {}) {
       points = new Float32Array(size * 3); stamp = new Uint32Array(size);
       if (skin) bones = B.slice();
     }
-    let same = version === order.version && count === n && W === w && H === h && lens.equals(map) && last.equals(mv)
+    let same = version === order.version && start === first && count === n && W === w && H === h && lens.equals(map) && last.equals(mv)
       && (!line || reach === seen && dot === pixel.value && width === material.uniforms.line.value);
     if (skin && same) for (let i = 0; i < B.length; i++) if (bones[i] !== B[i]) { same = false; break; }
     if (!same) {
-      last.copy(mv); lens.copy(map); count = n; w = W; h = H; turn++;
+      last.copy(mv); lens.copy(map); start = first; count = n; w = W; h = H; turn++;
       const pos = g.attributes.position.array, nor = line && g.attributes.normal.array, ids = skin && g.attributes.skinIndex.array;
       const m = map.elements, sx = w * .5 * m[0], sy = h * .5 * m[5], ox = (w * (1 - m[8]) - 1) * .5, oy = (h * (1 - m[9]) - 1) * .5;
       const side = material.side === THREE.DoubleSide ? 0 : (material.side === THREE.BackSide ? -1 : 1) * (this.matrixWorld.determinant() < 0 ? -1 : 1);
       reach = seen; dot = pixel.value; width = line && material.uniforms.line.value;
       let matrix = mv.elements, bone = -1;
       if (skin) { bones.set(B); transform.multiplyMatrices(mv, this.bindMatrixInverse); }
-      drawn = 0;
-      for (let i = 0; i < n; i += 3) {
+      drawn = start;
+      for (let i = start; i < start + n; i += 3) {
         for (let j = i; j < i + 3; j++) {
           const k = index[j]; if (stamp[k] === turn) continue; stamp[k] = turn;
           if (skin && ids[k * 4] !== bone) {
@@ -89,7 +89,8 @@ export function samples(mesh, { far = false, line = false, moving } = {}) {
         if (near > 1 && !hits(points[a], points[a + 1], points[b], points[b + 1], points[c], points[c + 1], side, w, h)) continue;
         out[drawn++] = index[i]; out[drawn++] = index[i + 1]; out[drawn++] = index[i + 2];
       }
-      order.clearUpdateRanges(); if (drawn) order.addUpdateRange(0, drawn); order.needsUpdate = true; version = order.version;
+      drawn -= start;
+      order.clearUpdateRanges(); if (drawn) order.addUpdateRange(start, drawn); order.needsUpdate = true; version = order.version;
     }
     saved = g.drawRange.count; g.drawRange.count = drawn; order.array = out;
   };
