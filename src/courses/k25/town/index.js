@@ -43,7 +43,7 @@ function telescope(game) {
 }
 
 /* The lens of whoever rides: under the canopy, whose fringe would hide the square, and from every horse as high, over the head of the one behind */
-const RIDES = i => ({ reach: 3.1, across: 3.1, pitch: .18, up: 2.68 - HORSES[i].high - SADDLE });
+const RIDES = i => ({ reach: 2.6, across: 2.6, pitch: .18, up: 2.68 - HORSES[i].high - SADDLE });
 /* On and off a horse he hops, in so many seconds. OFFSIDE: so far out he gets off, clear of every horse that comes after. Whoever leaves the lens alone for AGAIN seconds has it behind him again. */
 const HOP = .42, OFFSIDE = .85, AGAIN = 1.1;
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), ease = k => k * k * (3 - 2 * k);
@@ -77,10 +77,10 @@ export async function createPlace(game, more) {
     h.act('seat', Infinity); h.freeze('calm'); game.frame(RIDES(i), .9);
     const off = () => {
       if (to) return;
-      /* Beside his horse on the platform, a little on, as he still has its speed. Not on the keeper's feet */
+      /* Beside his horse on the platform, a little on, as he still has its speed. Not on the keeper's feet. From where he is by now: he may have thought better of it half way up */
       const s = fair.seat(i), a = s.yaw - Math.PI / 2, round = by => ({ x: FAIR[0] + Math.sin(a + by) * (RING + OFFSIDE), z: FAIR[2] + Math.cos(a + by) * (RING + OFFSIDE) }), on = fair.pace * HOP;
       const free = [on, on + .2, on - .2, on + .4, on - .4].map(round).find(p => Math.hypot(p.x - bear.x, p.z - bear.z) > .8) ?? round(on);
-      from = s; to = { ...free, y: FAIR[1] + DECK, yaw: s.yaw }; seat = to; t = 0; h.act(null); game.frame(null, .7);
+      from = { x: h.x, y: h.y, z: h.z, yaw: h.yaw }; to = { ...free, y: FAIR[1] + DECK, yaw: s.yaw }; seat = to; t = 0; h.act(null); game.frame(null, .7);
     };
     game.board({ around: room.world, lost() { seat = null; }, spot: { id: 'stand', x: FAIR[0], z: FAIR[2], verb: 'Κατέβα', title: 'Καρουζέλ', do: off },
       tick(dt) {
@@ -89,7 +89,8 @@ export async function createPlace(game, more) {
         const s = to ?? fair.seat(i), k = Math.min(1, t / HOP), e = ease(k), lens = game.camera;
         if (to && k === 1) { stand(); return null; }
         if (lens && !to) { lens.yaw += fair.by; if (lens.idle > AGAIN) lens.yaw += Math.sin(turn(lens.yaw, s.yaw)) * 1.5 * dt; }
-        return { x: from.x + (s.x - from.x) * e, y: from.y + (s.y - from.y) * e + .8 * k * (1 - k), z: from.z + (s.z - from.z) * e, yaw: from.yaw + turn(from.yaw, s.yaw) * e };
+        const y = from.y + (s.y - from.y) * e + .8 * k * (1 - k);
+        return { x: from.x + (s.x - from.x) * e, y, z: from.z + (s.z - from.z) * e, yaw: from.yaw + turn(from.yaw, s.yaw) * e, under: Math.min(y, FAIR[1] + DECK) };
       } });
   }
   const horse = () => fair.seat(before());

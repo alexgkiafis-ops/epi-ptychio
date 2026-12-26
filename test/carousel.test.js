@@ -5,7 +5,8 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { body, circle, floorAt, move } from '../src/engine/physics.js';
 import { GRAVITY, drive, motor } from '../src/player/motor.js';
-import { follow, track } from '../src/engine/camera.js';
+import { LENS, follow, track } from '../src/engine/camera.js';
+import { POSE, blank } from '../src/people/poses.js';
 import { BOB, CAN, CRATE, DECK, EDGE, FAIR, HORSES, PERIOD, POLE, REST, RING, TAU, TURN, WHOLE, gone, keeper, onRing, seat, turned } from '../src/courses/k25/town/carousel.js';
 
 function canvas() {
@@ -13,12 +14,13 @@ function canvas() {
   const g = new Proxy({}, { get: (o, k) => k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) : k === 'measureText' ? () => ({ width: 9 }) : k === 'canvas' ? c : k in o ? o[k] : () => g });
   c.getContext = () => g; return c;
 }
+await import('../src/game/save.js');   /* the player's own pigeon asks it for his scarf, and it wants a whole page where there is a document */
 globalThis.document ??= { createElement: canvas };
-const { createPlace } = await import('../src/courses/k25/town/index.js'), { createActor } = await import('../src/people/actor.js');
+const { createPlace } = await import('../src/courses/k25/town/index.js'), { createActor } = await import('../src/people/actor.js'), { person } = await import('../src/people/people.js'), { avatar } = await import('../src/player/avatar.js');
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), out = p => Math.hypot(p.x - FAIR[0], p.z - FAIR[2]);
 
 /* What a horse takes of the ground, along it and across: its trunk with the blanket, its head, its legs, its tail (fair.js). */
-const SHAPES = [[-.6, .6, .29], [.6, 1.21, .18], [-.81, .81, .24], [0, .35, .28], [-1.01, -.6, .1]];
+const SHAPES = [[-.6, .6, .29], [.6, 1.21, .18], [-.81, .81, .24], [0, .4, .3], [-1.01, -.6, .1]];
 function toHorses(p, angle) {
   let least = Infinity;
   for (const { at } of HORSES) {
@@ -44,7 +46,7 @@ test('all of it repeats, and after his two rounds every horse stands where a hor
 });
 
 test('the keeper is in no horse, pole or column, on the floor there is, and nothing about him jumps', async () => {
-  const { person } = await import('../src/people/people.js'), wide = .388, speed = person({ species: 'bear', build: 'broad' }).gait.speed.walk;
+  const wide = .388, speed = person({ species: 'bear', build: 'broad' }).gait.speed.walk;
   const STEP = .01; let last = keeper(0), quick = 0;
   for (let t = 0; t <= PERIOD + .1; t += STEP) {
     const p = keeper(t), angle = turned(t), r = out(p), d = Math.hypot(p.x - last.x, p.z - last.z), say = `at ${t.toFixed(2)}`;
@@ -68,11 +70,22 @@ test('the keeper is in no horse, pole or column, on the floor there is, and noth
   assert.ok(Math.abs(out(CAN) - 3.75) < .1);
 });
 
+test('he leans on the horse with both feet on the floor until it gives, begins no walk with one in the air, and rests with his hands on his knees', () => {
+  const model = person({ species: 'bear', build: 'broad' }), g = model.gait, S = { phase: .3, ...g, bounce: 1, swagger: 1, swing: 1 }, q = blank(), feet = t => { const p = keeper(t); POSE[p.pose](q, p.gone / g.speed.walk, S); return [q.fL[1], q.fR[1]]; };
+  for (let t = 6.85; t <= 7.65; t += .05) assert.ok(Math.max(...feet(t)) < .02, `at ${t.toFixed(2)} he stands on one foot: ${feet(t)}`);
+  for (let t = .02; t < PERIOD; t += .02) if (keeper(t).pose === 'walk' && !['walk', 'push'].includes(keeper(t - .02).pose)) assert.ok(Math.max(...feet(t)) < .03, `at ${t.toFixed(2)} he sets out: ${feet(t)}`);
+  const at = (name, down = 0) => new THREE.Vector3(0, -down, 0).applyMatrix4(model.joints[name].matrixWorld);
+  for (let i = 0; i < 40; i++) {
+    model.strike('puff', i / 16, { seat: CRATE.high }); model.root.updateMatrixWorld(true); if (i < 2) continue;
+    for (const s of 'LR') { const hand = at('hand' + s, model.measures.hand * .5), d = hand.distanceTo(at('shin' + s)); assert.ok(d < .24 && hand.y > at('shin' + s).y + .05, `his hand is ${d.toFixed(2)} m from his knee`); }
+  }
+});
+
 /* ---------- In the place ---------- */
 let now = 0;
 const cast = new THREE.Group(), actors = [], m = motor(-13, -4.6, Math.PI, 14), cam = follow(Math.PI), said = [];
 const hero = { get x() { return m.body.x; }, get y() { return m.body.y; }, get z() { return m.body.z; }, get yaw() { return m.yaw; }, act() {}, freeze(on) { m.frozen = on; }, push() {}, place(x, z, yaw, y) { Object.assign(m.body, { x, z, y, ground: y, vx: 0, vy: 0, vz: 0, grounded: true, floor: null }); m.yaw = yaw; } };
-const game = { hero, shared: {}, camera: cam, input: { ahead: 0, right: 0 }, frame() {}, sound() {}, trip: null, board(way) { game.trip = way; },
+const game = { hero, shared: {}, camera: cam, input: { ahead: 0, right: 0 }, frame(f) { game.framed = f; }, sound() {}, trip: null, board(way) { game.trip = way; },
   scene(id, fn) { return fn({ say: (a, line) => new Promise(done => said.push({ a, line, done })) }); }, actor(o) { const a = createActor({ ...o, scene: cast, world: town(), lightAt: null }); actors.push(a); return a; } };
 const hold = { solids: [], floor: 1 }; const town = () => hold;
 const place = await createPlace(game, { now: () => now }), { world, spots, fair } = place, bear = actors.find(a => a.id === 'bear');
@@ -143,6 +156,11 @@ test('one sits on the horse that is before him, goes round with it, and gets off
     assert.ok(toHorses(hero, fair.angle) > .3 && Math.abs(hero.y - 14.19) < 1e-6 && out(hero) < EDGE + .1 && m.body.grounded, `off at ${out(hero).toFixed(2)}, ${hero.y}`);
     let x = hero.x, z = hero.z; for (let s = 0; s < 1.6; s += dt) { step(dt); assert.ok(Math.hypot(hero.x - x, hero.z - z) < 3 * dt + .02 && m.body.vy === 0, 'nobody throws him'); x = hero.x; z = hero.z; }
   }
+  /* he thinks better of it while he is still on his way up: back from where he is, and not from the saddle */
+  hero.place(FAIR[0] + 3.75, FAIR[2], -Math.PI / 2, 14.19); for (let i = 0; i < 3; i++) step(1 / 60);
+  spot.do(); for (let i = 0; i < 6; i++) step(1 / 60); let last = { x: hero.x, y: hero.y, z: hero.z }; game.trip.spot.do();
+  for (let i = 0; i < 40; i++) { step(1 / 60); assert.ok(Math.hypot(hero.x - last.x, hero.y - last.y, hero.z - last.z) < .3, 'he is somewhere else at once'); last = { x: hero.x, y: hero.y, z: hero.z }; }
+  assert.equal(game.trip, null);
   /* he leaves the place in the middle of it */
   spot.do(); step(1 / 60); place.stop(); assert.equal(game.trip, null);
 });
@@ -151,7 +169,7 @@ test('a friend who rides is on the horse of this picture, and one who walks is w
   now = PERIOD * 80 + 20; fair.step(); const then = fair.seat(2); now += .45; fair.step();
   const s = { ...then, act: 'idle', doing: 'seat' }, q = world.passenger(s), at = fair.seat(2);
   assert.ok(q.riding && Math.hypot(q.x - at.x, q.y - at.y, q.z - at.z) < 1e-9 && q.act === 'idle'); assert.equal(s.x, then.x);
-  assert.equal(world.passenger({ ...s, doing: null }).riding, undefined); assert.equal(world.passenger({ ...s, x: 7, z: 3.3, y: 14.47 }).riding, undefined);
+  assert.equal(world.passenger({ ...s, y: 14.19, doing: null }).riding, undefined); assert.equal(world.passenger({ ...s, x: 7, z: 3.3, y: 14.47 }).riding, undefined);
 });
 
 test('spoken to he goes on with his round, and where he sits he turns to whoever speaks', async () => {
@@ -165,4 +183,41 @@ test('spoken to he goes on with his round, and where he sits he turns to whoever
   }
   assert.equal(keeper(now).pose, 'puff'); assert.ok(Math.abs(wrap(Math.atan2(hero.x - bear.x, hero.z - bear.z) - bear.yaw)) < .3, 'he looks at him');
   said.at(-1).done(); await over; for (let i = 0; i < 60; i++) step(dt); assert.ok(Math.abs(wrap(bear.yaw - keeper(now).yaw)) < .1);
+});
+
+test('a friend whose menu is open stays on his horse, while the next ones come past the spot of his last word', () => {
+  now = PERIOD * 100 + 16; fair.step(); const word = { ...fair.seat(4), act: 'idle', doing: null, part: 0 };   /* line.js sends nobody's chair while his game stands */
+  for (let t = 0; t < 27; t += 1 / 30) {
+    now += 1 / 30; fair.step(); const q = world.passenger({ ...word }), at = fair.seat(4);
+    assert.ok(q.riding && Math.hypot(q.x - at.x, q.y - at.y, q.z - at.z) < 1e-9, `after ${t.toFixed(1)} s he is not on his horse`);
+  }
+  /* long after, somebody else says the very same */
+  now += 5; fair.step(); fair.step(); const i = fair.nearest(word.x, word.z), q = world.passenger({ ...word, y: fair.seat(i).y }); if (q.riding) assert.ok(Math.abs(wrap(q.yaw - fair.seat(i).yaw)) < 1e-9);
+});
+
+test('whoever rides throws his shadow on the platform, and not on the air beside his horse', () => {
+  const deck = 14 + DECK, spot = spots.find(s => s.id === 'horse'); now = PERIOD * 110 + 20; hero.place(FAIR[0], FAIR[2] + 3.75, Math.PI, 14.19); step(1 / 60); spot.do();
+  for (let i = 0; i < 60; i++) { now += 1 / 60; const on = game.trip.tick(1 / 60); assert.ok(on.under <= deck + 1e-9 && on.under >= 13.99 && on.y >= on.under - 1e-9); Object.assign(m.body, { x: on.x, y: on.y, z: on.z, ground: on.y, under: on.under }); }
+  const a = avatar(0); a.enter(new THREE.Scene()); a.show(m, 1 / 60); assert.ok(m.body.y > deck + 1 && Math.abs(a.shadow.position.y - deck) < .03);
+  m.body.under = undefined; a.show(m, 1 / 60); assert.ok(Math.abs(a.shadow.position.y - m.body.y) < .03, 'everybody else on what he stands on');
+  assert.ok(Math.abs(world.passenger({ ...fair.seat(1), act: 'idle', doing: 'seat' }).under - deck) < 1e-9); place.stop();
+});
+
+test('from the saddle the head of the horse behind is not in the picture, on a low horse and on a high one', () => {
+  const spot = spots.find(s => s.id === 'horse'), half = LENS.fov * Math.PI / 360;
+  for (let i = 0; i < 6; i++) {
+    const a = fair.angle + HORSES[i].at; hero.place(FAIR[0] + Math.sin(a) * 3.75, FAIR[2] + Math.cos(a) * 3.75, a + Math.PI, 14.19); spot.do(); const { reach, pitch, up } = game.framed; place.stop();
+    const s = fair.seat(i), back = Math.cos(pitch) * reach, eye = { x: s.x - Math.sin(s.yaw) * back, y: s.y + up + Math.sin(pitch) * reach, z: s.z - Math.cos(s.yaw) * back }, h = HORSES[(i + 5) % 6];
+    for (const u of [.61, 1.21]) for (const v of [-.17, .17]) {
+      const q = onRing(fair.angle + h.at, u, v), y = 14 + h.high + BOB + .8, ahead = (q.x - eye.x) * Math.sin(s.yaw) + (q.z - eye.z) * Math.cos(s.yaw);
+      assert.ok(ahead < .1 || Math.atan2(eye.y - y, ahead) - pitch > half - .03, `horse ${h.i} before the lens of ${i}: ${(Math.atan2(eye.y - y, ahead) - pitch).toFixed(2)}`);
+    }
+  }
+});
+
+test('no shadow lies on a side of the roof that is turned away from the sun', () => {
+  for (const o of fair.group.children.filter(o => o.material.street)) {
+    const s = { uniforms: {}, vertexShader: THREE.ShaderLib.basic.vertexShader, fragmentShader: THREE.ShaderLib.basic.fragmentShader }; o.material.onBeforeCompile(s, {});
+    assert.match(s.vertexShader, /faces = horse < -\.5 \? smoothstep\(0\., \.3, dot\(/); assert.match(s.fragmentShader, /mix\(vec3\(1\.\), vec3\(\.56, \.57, \.81\), faces\)/);
+  }
 });

@@ -57,7 +57,7 @@ export function createFair({ mat, at }, { solids = [], world = null, clock = sec
     horse = i + 1;
     f.rect(0, h - .37, 0, 1.19, .53, .49, c, 'plain', true);
     f.rect(-.09, h, 0, .58, SADDLE, .58, i % 2 ? BLUE : RED);
-    f.rect(.17, h - .33, 0, .3, .5, .56, i % 2 ? BLUE : RED);   /* its girth, wide enough for the feet of whoever sits there */
+    f.rect(.21, h - .33, 0, .38, .5, .6, i % 2 ? BLUE : RED);   /* its girth, wide enough for the feet of whoever sits there */
     f.beam([.42, h, 0], [.75, h + .72, 0], .37, c);
     f.rect(.91, h + .47, 0, .59, .32, .33, c, 'plain', true);
     f.rect(.78, h + .45, 0, .09, .38, .36, RED);
@@ -94,12 +94,14 @@ export function createFair({ mat, at }, { solids = [], world = null, clock = sec
   const backs = HORSES.map(h => Object.assign(raft(FAIR[0], 0, FAIR[2], 1, 1), { deck: circle(0, 0, .42, 0, 0), surface: 'wood', h }));
   solids.push(...bodies); if (world) (world.rafts ??= []).push(...backs);
 
+  const told = new Map();   /* where friends said last that they ride → { i, at }: on which horse that was, and when somebody asked for it */
   const fair = { group, roof: { geometry: stone, material: looks[0] }, angle: 0, by: 0, pace: 0, at: 0,
     lit({ map, bare }) { for (const m of looks) { shine(m, map, bare); m.bare = bare; } },   /* next.js releases every picture that a material holds */
     step() {
       const now = clock(), angle = turned(now), by = Math.atan2(Math.sin(angle - fair.angle), Math.cos(angle - fair.angle)), far = Math.abs(by) > .2;
       if (now > fair.at) fair.pace = far ? 0 : by / (now - fair.at);
       fair.at = now; fair.angle = angle; fair.by = by;
+      for (const [key, { at }] of told) if (Math.abs(now - at) > 1) told.delete(key);
       for (const s of bodies) { const { x, z } = onRing(angle + s.h.at, s.along); s.x = x; s.z = z; }
       for (const s of backs) { const { x, z } = onRing(angle + s.h.at); s.to(x, FAIR[1] + s.h.high + SADDLE + lift(s.h.i, angle), z); if (far) s.dx = s.dy = s.dz = 0; }   /* the game stood still for a while: nobody is flung after his horse */
     },
@@ -107,9 +109,17 @@ export function createFair({ mat, at }, { solids = [], world = null, clock = sec
     seat: i => seat(i, fair.angle),
     nearest(x, z) { let best = 0, min = Infinity; for (const { i, at: a } of HORSES) { const q = onRing(fair.angle + a), d = Math.hypot(q.x - x, q.z - z); if (d < min) { min = d; best = i; } } return best; },
     friend(s) {
-      if (s.doing !== 'seat' || Math.hypot(s.x - FAIR[0], s.z - FAIR[2]) > RING + .5) return s;
-      const q = fair.seat(fair.nearest(s.x, s.z)), d = Math.hypot(q.x - s.x, q.z - s.z);
-      return d < 1.45 && Math.abs(q.y - s.y) < .6 ? { ...s, ...q, riding: true } : s;
+      /* His menu is open: his game sends him without his chair then, as somebody who stands there, and he is on his horse all the same */
+      const sits = s.doing === 'seat', stands = !s.doing && s.act === 'idle';
+      if (!sits && !stands || Math.hypot(s.x - FAIR[0], s.z - FAIR[2]) > RING + .5) return s;
+      /* Whoever says nothing new has said where his horse was then. The next ones come past that very spot, and he does not change over to them. */
+      const key = [s.x, s.y, s.z].join(); let known = told.get(key);
+      if (known) told.delete(key); else {
+        const i = fair.nearest(s.x, s.z), q = fair.seat(i); if (Math.hypot(q.x - s.x, q.z - s.z) >= 1.45 || Math.abs(q.y - s.y) >= .6) return s;
+        known = { i }; if (told.size >= 40) told.delete(told.keys().next().value);
+      }
+      known.at = fair.at; told.set(key, known);
+      return { ...s, ...fair.seat(known.i), under: FAIR[1] + DECK, riding: true };
     }
   };
   fair.step(); fair.by = fair.pace = 0; fair.show();

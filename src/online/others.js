@@ -362,7 +362,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
         if (v.bag !== s.bag) v.a.bag(v.bag = s.bag);
         mime(m, s, v.speed, dt);
         const at = v.next ? next.place : place, by = v.next ? next.by : HERE, x = s.x - by.x, z = s.z - by.z;   /* where he is in the metres of his own place */
-        m.body.ground = Math.min(s.y, floorAt(at.world, x, z, m.body.r * .8, s.y - by.y) + by.y); m.body.grounded = s.y - m.body.ground < .05;
+        m.body.ground = Math.min(s.y, floorAt(at.world, x, z, m.body.r * .8, s.y - by.y) + by.y); m.body.grounded = s.y - m.body.ground < .05; m.body.under = s.under === undefined ? undefined : s.under + by.y;
         /* He has shut it while nobody could see him, or he runs off already: he has cut the film short. */
         if (v.reader.on && !s.reads && (time - v.seen > 1000 || v.walks || s.act === 'jump')) v.reader.end();
         if (s.reads && !v.reader.on) { v.a.show(m, 0); v.reader.begin((time - v.took) / 1000); }

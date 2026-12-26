@@ -9,7 +9,8 @@ import { whole } from '../../../engine/sieve.js';
 const BIAS = 126 - 1 / 16;
 const W = 800, H = 480, U = (x, z) => (z + x * .26 + 100) * 4, V = (x, y) => (y + x * .5 + 40) * 4;
 /** What a material has to know of it. bare: its mesh turns, so it is asked where the corner is in the world and not in the mesh, and this is the light without the shadow of the carousel's
-    own roof: that lies along the rays of the sun, and would throw teeth on itself that change as it goes round. Corners with an attribute `horse` under 0 are of the roof, and what is under -1 has no sun in any case. */
+    own roof: that lies along the rays of the sun, and would throw teeth on itself that change as it goes round. Corners with an attribute `horse` under 0 are of the roof, and what is under -1 has no sun in any case.
+    faces: a side of the roof that is turned away from the sun is as dark as it gets, and no shadow of a house lies on it. It comes and goes little by little, as the side turns. */
 export function shine(m, map, bare = null) {
   const moving = !!bare;
   m.street = map;  /* next.js can warm and release it with the other maps of the room */
@@ -18,10 +19,10 @@ export function shine(m, map, bare = null) {
   m.onBeforeCompile = function (shader, renderer) {
     before.call(this, shader, renderer);
     shader.uniforms.street = { value: map }; if (moving) shader.uniforms.bare = { value: bare };
-    shader.vertexShader = 'varying vec3 ray;\n' + shader.vertexShader.replace('void main() {', `void main() { vec3 stands = ${moving ? '(modelMatrix * vec4(position, 1.)).xyz' : 'position'}; ray = vec3((stands.z + .26 * stands.x + 100.) / 200., (stands.y + stands.x * .5 + 40.) / 120., (stands.x * 1.5 + ${BIAS}) / 255.);${moving ? ' roof = horse < -1.5 ? 2. : horse < -.5 ? 1. : 0.;' : ''}`);
-    if (moving) shader.vertexShader = 'varying float roof;\n' + shader.vertexShader;
-    const tint = ` if (${moving ? '(roof > 1.5 ? 1. : roof > .5 ? texture2D(bare, ray.xy).r : texture2D(street, ray.xy).r)' : 'texture2D(street, ray.xy).r'} < ray.z) outgoingLight *= vec3(.56, .57, .81); `;
-    shader.fragmentShader = `${moving ? 'varying float roof; uniform sampler2D bare;' : ''}` + 'varying vec3 ray; uniform sampler2D street;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', tint + '\n#include <opaque_fragment>').replace('gl_FragColor = c;', tint.replace('outgoingLight', 'c.rgb') + 'gl_FragColor = c;');
+    shader.vertexShader = 'varying vec3 ray;\n' + shader.vertexShader.replace('void main() {', `void main() { vec3 stands = ${moving ? '(modelMatrix * vec4(position, 1.)).xyz' : 'position'}; ray = vec3((stands.z + .26 * stands.x + 100.) / 200., (stands.y + stands.x * .5 + 40.) / 120., (stands.x * 1.5 + ${BIAS}) / 255.);${moving ? ' roof = horse < -1.5 ? 2. : horse < -.5 ? 1. : 0.; faces = horse < -.5 ? smoothstep(0., .3, dot(normalize(mat3(modelMatrix) * normal), vec3(-.871, .436, .227))) : 1.;' : ''}`);
+    if (moving) shader.vertexShader = 'varying float roof, faces;\n' + shader.vertexShader;
+    const tint = ` if (${moving ? '(roof > 1.5 ? 1. : roof > .5 ? texture2D(bare, ray.xy).r : texture2D(street, ray.xy).r)' : 'texture2D(street, ray.xy).r'} < ray.z) outgoingLight *= ${moving ? 'mix(vec3(1.), vec3(.56, .57, .81), faces)' : 'vec3(.56, .57, .81)'}; `;
+    shader.fragmentShader = `${moving ? 'varying float roof, faces; uniform sampler2D bare;' : ''}` + 'varying vec3 ray; uniform sampler2D street;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', tint + '\n#include <opaque_fragment>').replace('gl_FragColor = c;', tint.replace('outgoingLight', 'c.rgb') + 'gl_FragColor = c;');
   };
 }
 /** more: things that are no part of the group and throw a shadow all the same, as { geometry, material }: the roof of the carousel, which looks the same however far it has turned.

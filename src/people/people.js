@@ -251,6 +251,12 @@ export function person(look = {}) {
     j['fore' + s].quaternion.copy(qi.copy(qt).invert()).multiply(qs.setFromRotationMatrix(a4.makeBasis(X, Y, Z.crossVectors(X, Y))));
   }
 
+  /** On top of his knee, as the chest sees it: there his hand stays, however his back goes up and down. */
+  function knee(side) {
+    j.hips.updateMatrix(); j.chest.updateMatrix(); j['leg' + side].updateMatrix(); c4.copy(j.chest.matrix).invert();
+    return A.set(0, -B.thigh, 0).applyMatrix4(j['leg' + side].matrix).add(P.set(0, B.lr + B.hand * .3, -B.hand * .2)).applyMatrix4(c4);
+  }
+
   function leg(s, side, f, sit, chair, yaw) {
     const T1 = B.thigh, T2 = B.shin, toes = side * f[4] * RAD;
     Hp.set(side * B.hipW, 0, 0).applyQuaternion(qp).add(j.hips.position);
@@ -347,6 +353,7 @@ export function person(look = {}) {
       else if (h && !h.tilted) prop.quaternion.copy(qp).multiply(j.chest.quaternion).multiply(j['arm' + side].quaternion).multiply(j['fore' + side].quaternion).invert();
       if (kept && sip && side === 'R') j.head.rotation.x -= sip * .22;
     }
+    if (name === 'puff' && chair && !fowl && !extra.carry) for (const [side, sign] of limbs) if (own.includes(side)) reach(side, sign, knee(side));
     /* what it carries lies on both hands */
     if (hold.children.length) {
       r.root.updateMatrixWorld(true);

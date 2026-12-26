@@ -11,6 +11,7 @@
      game.audio, game.ui   as they are
      game.board(way | null)   somebody carries the player: way.tick(dt) → { x, y, z, yaw, ground } says every frame where he sits, or null when it is over,
                            ground: how low the camera may go, way.around: or the world it goes round with him, where it has to mind walls and roofs,
+                           under: how high the ground is that his shadow falls on, where that is not what he sits on (a horse on its pole),
                            and may travel seamlessly in between. way.spot: what E does meanwhile. way.lost(): the place was left another way
                            (src/courses/k25/land/ride.js)
    and of a place: spawn may be a function of the name of the place the player comes from. exit: { x, z, w, d, to }, a piece of
@@ -777,8 +778,8 @@ async function start() {
     }
     want.dash = input.dash;
     want.jump = game.jump && !watching && !trip; game.jump = false;
-    const on = trip?.tick(dt);
-    if (on) { const b = m.body; b.x = on.x; b.y = b.ground = seat.floor = on.y; b.z = on.z; below.floor = on.ground ?? on.y; b.vx = b.vy = b.vz = 0; b.grounded = true; if (on.yaw !== undefined) { m.yaw = on.yaw; m.facing = null; } }
+    const on = trip?.tick(dt); m.body.under = undefined;
+    if (on) { const b = m.body; b.x = on.x; b.y = b.ground = seat.floor = on.y; b.z = on.z; below.floor = on.ground ?? on.y; b.vx = b.vy = b.vz = 0; b.grounded = true; b.under = on.under; if (on.yaw !== undefined) { m.yaw = on.yaw; m.facing = null; } }
     if (want.jump && !m.jumps) { want.jump = false; safe(here.place.on ?? {}, 'jump', { type: 'jump', x: m.body.x, z: m.body.z }); }
     /* The others bump into him and push him along, and he them. But not away from what he is busy with, a scene, a machine, a sheet, a chair: then they walk through him. */
     free = !(on || errand || watching || fixed || machine || ui.exam || ui.asking || m.frozen || m.doing && !['peck', 'throw'].includes(m.doing.name));

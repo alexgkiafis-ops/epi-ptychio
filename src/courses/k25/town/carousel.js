@@ -78,13 +78,17 @@ function plan(t) {
 }
 /* All of it once, sixty times a second: how far he has walked by then, and his body, which turns no quicker than somebody of his size. The second time round it is
    already turned the way the first one ended. */
+const HALF = .5357, BRACED = .912;   /* half of the way he goes in one round of his legs, gait() of people.js */
 const RATE = 60, N = PERIOD * RATE, yaws = new Float64Array(N + 1), walked = new Float64Array(N + 1), turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
 {
   let yaw = 0;
   for (let lap = 0; lap < 2; lap++) for (let i = 0; i <= N; i++) {
     const p = plan(Math.min(i, N - 1e-6) / RATE), q = plan(Math.max(0, Math.min(i, N - 1e-6) - 1) / RATE);
     const x = Math.sin(p.a) * p.r - Math.sin(q.a) * q.r, z = Math.cos(p.a) * p.r - Math.cos(q.a) * q.r, d = Math.hypot(x, z);
-    walked[i] = i ? walked[i - 1] + d : 0;
+    /* From the can to the horse his steps are a little shorter than the ground he covers, and so he has both feet down when he leans on it and it does not give yet.
+       Whoever does not walk has his feet together again for the next time: he does not begin with one of them in the air. */
+    const steps = p => p.pose === 'walk' || p.pose === 'push';
+    walked[i] = !i ? 0 : steps(p) || steps(q) ? walked[i - 1] + d * (i < BEHIND * RATE ? BRACED : 1) : Math.round(walked[i - 1] / HALF) * HALF;
     const to = p.face ?? (d > .001 ? Math.atan2(x, z) : yaw), by = turn(yaw, to);
     yaw += Math.sign(by) * Math.min(Math.abs(by) * .2, 5.5 / RATE);
     yaws[i] = yaw;

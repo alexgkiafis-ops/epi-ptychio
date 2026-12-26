@@ -315,12 +315,13 @@ export const POSE = {
   push(q, t, S) {
     POSE.walk(q, t, S);
     const c = Math.cos(t / S.walk * TAU);
+    q.fL[3] = Math.max(0, q.fL[3]); q.fR[3] = Math.max(0, q.fR[3]);   /* he sets his feet down flat, and stands on both of them until it gives */
     q.hy -= .045; q.hz = -.1; q.pelvis[0] = 5; q.lean = 19 + .4 * (q.lean - 5); q.twist *= .35; q.roll *= .5;
     set(q.aL, 98 + 2.5 * c, -13, 13 - 5 * c, 12); set(q.aR, 98 - 2.5 * c, -13, 13 + 5 * c, 12);
     q.head[0] = 1; q.head[1] = 0; q.brow = .12; q.frown = .2; q.ears = -.35; set(q.tail, .2, .4 * q.tail[1]);
   },
 
-  /* On a seat and out of breath: his arms on his knees and his whole back going up and down. */
+  /* On a seat and out of breath: his hands on his knees (knee() in people.js brings them there) and his whole back going up and down. */
   puff(q, t, S) {
     POSE.sit(q, t, S);
     const b = wave(t / 1.3), slow = wave(t / 5.2 + S.phase);

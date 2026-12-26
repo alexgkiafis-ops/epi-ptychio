@@ -157,8 +157,8 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
     }
     model.root.position.set(x, y + lift, z);
     model.root.rotation.y = m.yaw;
-    const up = Math.max(0, y + lift - b.ground);
-    shadow.position.set(x, b.ground + .015, z);
+    const floor = b.under ?? b.ground, up = Math.max(0, y + lift - floor);   /* under: he sits on something that is smaller than his shadow */
+    shadow.position.set(x, floor + .015, z);
     shadow.scale.setScalar(1 - Math.min(.5, up * .45));
     light += (lit - light) * Math.min(1, dt * 8);
     /* White for the two poses after a blow, and cold for as long as something holds it. */
