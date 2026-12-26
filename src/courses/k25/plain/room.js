@@ -248,8 +248,9 @@ export async function createRoom(game) {
   const X0 = -104, Z0 = -64, CELL = 2, NX = 88, NZ = 62, sown = Uint8Array.from({ length: NX * NZ }, (_, k) => +!open(X0 + (k % NX + .5) * CELL, Z0 + (Math.floor(k / NX) + .5) * CELL)), grows = (i, j) => i < 0 || j < 0 || i >= NX || j >= NZ || !!sown[j * NX + i], rows = [];
   /** Does wheat stand at that point? Beyond the squares: the fields behind the ditch, as their sheets lie. */
   const wheatAt = (x, z) => { const i = Math.floor((x - X0) / CELL), j = Math.floor((z - Z0) / CELL); return i >= 0 && j >= 0 && i < NX && j < NZ ? !!sown[j * NX + i] : z < Z0 || (x < X0 ? z < 2 || z > 6 : x >= X0 + NX * CELL) && z < EDGE.south - 2.4; };
-  /** For the ears that stand round whoever walks (engine/tufts.js): 1 in the wheat, .8 a hand outside its edge, where its rows of ears stand, 0 elsewhere. */
-  const stands = (x, z) => wheatAt(x, z) ? 1 : wheatAt(x - .3, z) || wheatAt(x + .3, z) || wheatAt(x, z - .3) || wheatAt(x, z + .3) ? .8 : 0;
+  /** For the ears that stand round whoever walks (engine/tufts.js): 1 in the wheat, .8 a hand outside its edge, where its rows of ears stand, 0 elsewhere. And 0 behind the ditch: there other places have
+      their own ground, and this one goes on living beside them. Whoever had come over the little bridge into the town had ears growing round him in the grass and on the road (the user, 26/12/2026). */
+  const stands = (x, z) => x < EDGE.west || x > EDGE.east || z < EDGE.north || z > EDGE.south ? 0 : wheatAt(x, z) ? 1 : wheatAt(x - .3, z) || wheatAt(x + .3, z) || wheatAt(x, z - .3) || wheatAt(x, z + .3) ? .8 : 0;
   await rest();
   const tops = shape(tri => {
     const c = (x, z) => [x, TOP, z, x / 3.2, -z / 3.2], quad = (x0, x1, z0, z1) => { tri(c(x0, z1), c(x1, z1), c(x1, z0)); tri(c(x0, z1), c(x1, z0), c(x0, z0)); };
@@ -354,7 +355,7 @@ export async function createRoom(game) {
   B.lean(K, { side: 'S', ...STORE, y: G, u0: .15, u1: FIFTH.x + 3.6 - STORE.x0, deep: 1.15, h: 4.15, drop: .3 }); B.chimney(K, 24, -36.6, G + 6, G + 8);
   put(T.plaque(6.4, 1.25, 3.35), FIFTH.x, G, FIFTH.z, 0); boards.five = { at: { x: FIFTH.x, y: G + 2.3, z: FIFTH.z + .07 }, face: 0, w: 6.3, h: 2, size: 1.1, fine: 60, ...SLATE };
   set(T.stack(4), 42.4, G, -30.6, .2); solids.push(box(41.4, 43.4, -31.5, -29.8, G, G + 1.3, hide)); set(T.crates(), 36.9, G, -30.9, .3); set(T.barrow(), 41.2, G, -29.4, -2.2); set(T.tools(), 37.4, G, -31.5);
-  tag(42.4, G + 1.05, -29.72, 0, 'ΚΑΜΠΟΣ · ΓΙΑ ΤΟ ΒΟΥΝΟ', 1.7);
+  put(moved(STAKE, pose(0, 0, 0, N)), 42.6, G, -30.56); tag(42.6, G + 1.2, -29.52, 0, 'ΚΑΜΠΟΣ · ΓΙΑ ΤΟ ΒΟΥΝΟ', 1.62);   /* on a stake of its own, as at the station: it hung in the air before the sacks (the user) */
   /* The telegraph: a table under the roof, the machine on it, the ribbon over the rack beside it, the bell. A wire goes from the wall up to a pole of its own, and on to the line. */
   const TAPE = { w: WIRE.w, h: 1.3, y: G + 2.85 }; put(T.telegraph(), WIRE.x, G, WIRE.z); solids.push(box(WIRE.x - .9, WIRE.x + .9, WIRE.z - .5, WIRE.z + .4, G, G + 1.2, hide)); put(T.rack(TAPE.w, TAPE.h, 2), WIRE.rack, TAPE.y, STORE.z1 + .1); put(T.bracket(), WIRE.x - .95, G + 3.05, STORE.z1 + .04);
   const bell = thing(T.bell(), WIRE.x - .95, G + 3.13, STORE.z1 + .42); set(T.bench(1.5), 26.6, G, -31.25, 0); solids.push(box(25.8, 27.4, -31.5, -31, G, G + .5, hide));

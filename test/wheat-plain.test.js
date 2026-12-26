@@ -44,6 +44,8 @@ test('no ear stands where somebody speaks or something is drawn: three metres ro
   for (const [id, f] of Object.entries(room.floors)) for (let x = f.x0 - 2.6; x <= f.x1 + 2.6; x += .65) for (let z = f.z0 - 2.6; z <= f.z1 + 2.6; z += .65) assert.equal(room.stands(x, z), 0, `an ear at ${x.toFixed(1)}, ${z.toFixed(1)}, at the drawing ${id}`);
   /* the edge of the mown field west of the road, x = 14: wheat to the west of it */
   assert.equal(room.stands(13.9, 38.6), 1); assert.equal(room.stands(14.2, 38.6), .8, 'where the rows of ears stand'); assert.equal(room.stands(14.45, 38.6), 0); assert.equal(room.stands(40, 30), 0, 'the road');
+  /* behind the ditch there are other places: this one goes on living beside them, and whoever walks there has none of its ears round him (the user, 26/12/2026: in the town, on the bridge and in the water of the valley) */
+  for (let x = -140; x <= 220; x += 3.7) for (let z = -260; z <= 90; z += 3.7) if (x < -99.2 || x > 68.2 || z < -59.8) assert.equal(room.stands(x, z), 0, `an ear behind the ditch, at ${x.toFixed(1)}, ${z.toFixed(1)}`);
   /* and what the cards read between the spots says the same (the picture asks «more than a half») */
   wheat.field.move(14, 38.6); assert.ok(wheat.field.grown(13.8, 38.6) > .9); assert.ok(wheat.field.grown(14.5, 38.6) < .5); assert.ok(wheat.field.grown(15, 38.6) === 0);
 });
