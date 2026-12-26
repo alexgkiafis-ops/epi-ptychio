@@ -1,0 +1,261 @@
+/* The way from the ditch to the plank, then back by the roofs. Use the same solids, character models, spots,
+   camera and visibility tests as a live room. No WebGL required. */
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { readFileSync } from 'node:fs';
+import * as THREE from 'three';
+import { body, cast as trace, floorAt, move } from '../src/engine/physics.js';
+import { GRAVITY, RUN, DASH, LIFT, drive, motor } from '../src/player/motor.js';
+import { follow, track, LENS } from '../src/engine/camera.js';
+import { detail } from '../src/engine/pace.js';
+import { COTTAGES, HOUSES, ROAD, bend, byName, corners } from '../src/courses/k25/town/plan.js';
+import { LINES } from '../src/courses/k25/town/lines.js';
+
+function canvas() {
+  const c = { width: 1, height: 1, style: {} };
+  const g = new Proxy({}, { get: (o, k) => k === 'getImageData' ? (x, y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }) :
+    k === 'measureText' ? () => ({ width: 9 }) : k === 'canvas' ? c : k in o ? o[k] : () => g });
+  c.getContext = () => g; return c;
+}
+globalThis.document ??= { createElement: canvas };
+const { createPlace } = await import('../src/courses/k25/town/index.js'), { createActor } = await import('../src/people/actor.js');
+const { bridge } = await import('../src/courses/k25/town/bridge.js'), { DAY } = await import('../src/courses/k25/town/rounds.js');
+const { createCountry, across, whose, heightAt } = await import('../src/courses/k25/land/country.js');
+const { CLOCK } = await import('../src/courses/k25/land/far/north.js');
+
+const cast = new THREE.Group(), actors = [], hero = { x: 64, y: 1, z: 93, yaw: Math.PI, act() {}, freeze() {}, place(x, z, yaw, y) { Object.assign(this, { x, y, z, yaw }); }, push(...v) { this.thrown = v; } };
+const said = [], heard = [], game = {
+  hero, shared: {}, frame() {}, sound(k) { heard.push(k); }, board(way) { this.trip = way; },
+  scene(id, fn) { return fn({ say(a, line) { said.push([a.id, line]); } }); },
+  actor(o) { const a = createActor({ ...o, scene: cast, world: { solids: [], floor: 1 } }); actors.push(a); return a; }
+};
+const place = await createPlace(game), { world, scene, spots, roofAt } = place;
+scene.add(cast); place.dress(); place.start();
+const near = (a, b, d = .015) => assert.ok(Math.abs(a - b) <= d, a + ' expected near ' + b);
+const run = (x, y, z, dx, dz, length, jump = false, speed = RUN, floor = world) => {
+  const b = body(x, y, z);
+  if (jump) { b.vy = LIFT; b.grounded = false; }
+  for (let i = 0; i < length * 60 / speed; i++) {
+    b.vx = dx * speed; b.vz = dz * speed; move(floor, b, 1 / 60, GRAVITY);
+    assert.ok(b.y > .99 && Number.isFinite(b.x + b.y + b.z));
+  }
+  return b;
+};
+test('one open bridge with matching boards, two metres between thresholds and room to turn back', () => {
+  const plain = [], a = bridge(null, {}, plain, false, { add() {} }), b = place.passages[0];
+  assert.ok(a.beside && b.beside && a.open() && b.open()); assert.equal(a.to, 'k25/town'); assert.equal(b.to, 'k25/plain');
+  const q = across(a.to, b.to, { ...b, y: 1 });
+  near(q.x, a.x); near(q.z - b.d / 2 - a.z - a.d / 2, 2);
+  const deck = { floor: 1, solids: plain };
+  for (let z = -62.9; z < -60.9; z += .2) for (let x = 49.1; x < 51; x += .24) {
+    near(floorAt(deck, x, z, .29, 1), 1.08); near(floorAt(world, x + 14, z + 158, .29, 1), 1.08);
+  }
+  assert.ok(run(64, 1.08, 96, 0, -1, 4).z < 92.1);
+  assert.ok(run(64, 1.08, 96, 1, 0, 3).x < 65.2);
+});
+test('from the mailboxes up both flights, along the lanes and through the arches under the stairs', () => {
+  for (let i = 1; i < ROAD.length; i++) {
+    const [x, z] = ROAD[i - 1], [u, v] = ROAD[i], d = Math.hypot(u - x, v - z);
+    const b = run(x, world.ground(x, z) ?? world.floor, z, (u - x) / d, (v - z) / d, d);
+    near(b.x, u, .15); near(b.z, v, .15);
+  }
+  for (const speed of [RUN, RUN * DASH]) {
+    const b = run(0, 1, 40, 0, -1, 48, false, speed);
+    near(b.y, 14); near(b.z, -8, .14);
+    for (const x of [12.9, 24.9, 36.9, 48.9, -36.9, -48.9]) near(run(x, 3, 21 + bend(x), 0, -1, 26, false, speed).y, 14);
+  }
+  for (const [y, z] of [[3, 12.3], [8.5, -1.1]]) {
+    const b = run(-2.44, y, z, 1, 0, 4.9); near(b.y, y); near(b.x, 2.46, .14);
+  }
+});
+test('the three landings turn, the plank has a floor and one can drop off, climb the belt and bounce', () => {
+  for (const [x, z, y, high] of [[-8.3, -19.65, 14, 24.3], [8.4, -16.9, 24.3, 30.65], [-8.3, -19.65, 30.65, 37]]) {
+    const b = run(x, y, z, -Math.sign(x), 0, 17); near(b.y, high); assert.ok(b.x * x < -64);
+  }
+  near(run(0, 37, -17.32, 0, 1, 2.1).y, 37.19);
+  near(run(0, 37.19, -15.25, 0, 1, 10.4).y, 14);
+  near(run(5.68, 1, 64, 0, 1, 8).y, 4.2);
+  near(run(5.68, 4.2, 72, -1, 0, 15.7).y, 10.18);
+  near(run(-10, 10.18, 72, 0, 1, 11).y, 1);
+  const y = roofAt(7.5, 20.48); near(y, 5.86);
+  hero.place(7.5, 20.48, 0, y); place.on.land(); near(hero.thrown[1] ** 2 / (2 * GRAVITY), 2);
+});
+test('all houses have an approach, a continuous roof and an edge one can leave, including the last two rows', () => {
+  assert.ok(HOUSES.length >= 60);
+  for (const h of HOUSES) {
+    const { x, y, z, k, w, d, tile, stair, id, top } = h;
+    assert.ok(place.counts[id] <= 350, id);
+    if (id === 'clock') { near(roofAt(11, -25), 24.3); continue; }
+    for (const u of [-.25, 0, .25]) near(roofAt(x + u * w, z + u * w * k - d / 2), top, .1);
+    if (tile || stair) {
+      const sx = x + (stair || -1) * (w / 2 + .78);
+      const b = run(sx, y, z + 2 + k * (sx - x), 0, -1, d + 1.6);
+      near(b.y, h.eave, .21);
+      const on = run(b.x, b.y, b.z, tile ? 1 : -stair, tile ? k : 0, tile ? 2.45 : 1.81, !!tile);
+      assert.ok(on.y >= h.eave - .01 && Math.abs(on.x - x) < w / 2, id);
+      if (tile) assert.ok(on.grounded && world.slide(on.x, on.z), id);
+    } else if (h.row !== undefined) {
+      near(run(x, top, z - d - .83, 0, 1, 4.5).y, top);
+    } else if (!id.endsWith('50') && !id.endsWith('60')) {
+      const prev = HOUSES.find(a => Math.abs(a.x - x + Math.sign(x) * 11.1) < .02 && Math.abs(a.z - z) < 1);
+      assert.ok(prev, id);
+      const b = run(prev.x + Math.sign(x) * 4.56, prev.top, z - 3.2, Math.sign(x), 0, 3.2, true);
+      assert.ok(Math.abs(b.x - x) < w / 2, id); near(b.y, top);
+    }
+    assert.ok([0, -2, 2].some(u => {
+      const start = z + k * u - 1.07, base = roofAt(x + u, start);
+      if (base > top + .01) return false;
+      const edge = run(x + u, base, start, 0, 1, 2.64, h.row !== undefined);
+      return edge.z > z + k * u && edge.y < top;
+    }), id + ' walks off');
+  }
+  for (const s of [1, -1]) {
+    const name = s < 0 ? 'westBack' : 'eastBack', first = byName(name + '50'), last = byName(name + '60');
+    near(run(s * 1.7, 15.3, -35.45, 0, -1, 17.4).y, first.top);
+    near(run(s * 1.22, first.top, -52.9, 0, -1, 9.3).y, last.top);
+    near(run(s * 1.22, last.top, -62.1, s, 0, 4).y, last.top);
+    near(run(-s * 2.03, 8.5, 14.37, s, 0, 5.94, true, RUN * DASH).y, 8.5);
+  }
+});
+test('a late running leap off the back or the ends of the high rows lands inside the wall', () => {
+  const speed = RUN * DASH;
+  for (const s of [1, -1]) {
+    /* A jump still counts a tenth of a second after the feet have left an edge. */
+    const last = byName((s < 0 ? 'west' : 'east') + 'Back64');
+    const side = run(last.x + s * (last.w / 2 + 1), last.top, last.z - 4, s, 0, 19, true, speed);
+    near(side.y, 15.3); assert.ok(side.x * s < 72.5);
+    const back = run(last.x, last.top, last.z - last.d - 1, 0, -1, 19, true, speed);
+    near(back.y, 15.3); assert.ok(back.z > -82);
+    for (const z of [-29, -23, -22, -18, -11, -9, -5, 0, 32, 34]) {
+      const b = run(s * 71.4, roofAt(s * 71.4, z), z, s * .36, .93, 7, true, speed);
+      assert.ok(b.x * s < 72.25, 'going down at ' + z);
+    }
+  }
+});
+test('every line is in the script and in the plan, and every actor answers again, on the right floor', async () => {
+  const words = path => [...readFileSync(new URL('../docs/' + path, import.meta.url), 'utf8').matchAll(/«([^»]+)»/g)].map(m => m[1]);
+  const plan = words('places/town.md');
+  assert.deepEqual(words('script-town.md'), Object.values(LINES).flat());
+  for (const l of Object.values(LINES).flat()) assert.ok(plan.includes(l), l);
+  assert.equal(actors.length, 12); const replies = new Set();
+  for (const s of spots.filter(s => s.who)) {
+    assert.equal(s.y, s.who.y);
+    for (let j = 0; j < 2; j++) { said.length = 0; await s.do(); assert.ok(said.length); for (const [id, l] of said) { assert.ok(actors.some(a => a.id === id)); replies.add(l); } }
+  }
+  assert.deepEqual(replies, new Set(Object.values(LINES).flat().filter(l => !LINES.note.includes(l))));
+  for (const s of spots.filter(s => s.id.startsWith('bell-') || s.id === 'cuckoo')) s.do();
+  assert.equal(heard.filter(k => k === 'bell').length, 5); assert.ok(heard.includes('locked'));
+  for (const s of spots.filter(s => s.verb === 'Κάτσε')) { s.do(); near(game.trip.tick().x, s.x); game.trip.spot.do(); assert.equal(game.trip, null); }
+  near(DAY.post(180).x, DAY.post(0).x); near(DAY.post(90).y, 14);
+});
+
+test('the distant walls are on the same plots, and the scaffold, hands, straw and workers belong to town', () => {
+  const away = createCountry('k25/mountain', { scene: new THREE.Scene(), lit: () => ({}) });
+  const north = f => f.group.children.filter(o => /^far north (clock|thresher|minute hand|straw)$/.test(o.name));
+  const parts = north(away), wall = parts.find(o => o.name.endsWith('clock')).geometry.attributes.position;
+  assert.equal(parts.length, 4); assert.equal(north(scene.userData.country).length, 0);
+  for (const o of parts) {
+    if (o.userData.moves) assert.equal(o.userData.chunk.of, whose('town'));
+    else assert.ok(o.geometry.userData.of.every(b => b === whose('town')));
+  }
+  const key = (x, y, z) => [x, y, z].map(v => Math.round(v * 1000)).join(',');
+  const all = new Set(Array.from({ length: wall.count }, (_, i) => key(wall.getX(i), wall.getY(i), wall.getZ(i))));
+  for (const h of HOUSES) for (const [x, z] of corners(h)) assert.ok(all.has(key(x - 48, h.eave, z - 272)), h.id);
+  near(heightAt(CLOCK.x, CLOCK.z) + CLOCK.up, 46); assert.ok(all.has(key(-48, 71, -300)));
+  assert.deepEqual(across('town', 'plain', { x: 64, y: 1, z: 94 }), { x: 50, y: 1, z: -64 });
+});
+
+async function station() {
+  const { createRoom } = await import('../src/courses/k25/plain/room.js');
+  return createRoom({ shared: {}, writing: () => ({ set() {}, show() {}, draw() {} }),
+    actor: a => createActor({ ...a, world: { solids: [], floor: 1 }, scene: new THREE.Group() }) });
+}
+const plain = await station();
+
+test('one can climb and slide off all three cottages without clearing the ditch', () => {
+  const { world } = plain;
+  for (const [a, b, c, d, h, top] of COTTAGES) {
+    const side = a > 50 ? -1 : 1, x = side < 0 ? a - .76 : b + .76;
+    const up = run(x, 1, c - 1, 0, 1, d - c + .32, false, RUN, world);
+    near(up.y, 1 + h + .42);
+    const on = run(x, up.y, up.z, -side, 0, 2.4, true, RUN, world);
+    assert.ok(on.grounded && on.x > a && on.x < b && on.y > 1 + h);
+    near(floorAt(world, (a + b) / 2, (c + d) / 2, .05, 12), 1 + top, .09);
+    for (const z of [on.z, c + .66, (c + d) / 2 - .23]) {
+      const m = motor(on.x, z, 0, floorAt(world, on.x, z, .3, 12));
+      for (let k = 0; k < 120; k++) drive(m, world, { x: 0, z: 0 }, 1 / 60);
+      assert.ok(m.events.some(e => e.type === 'slip')); near(m.body.y, 1);
+      assert.ok(m.body.z > -59.8);
+    }
+    for (let z = up.z; z > c; z -= .2) {
+      const start = floorAt(world, x, z, .3, 12);
+      assert.ok(run(x, start, z, 0, -1, 13, true, RUN * DASH, world).z > -59.8);
+    }
+  }
+});
+
+test('from the west end of the platform at least forty houses break the skyline or show a wall', () => {
+  const way = [[54.7, 7.5], [54.7, 2], [50, .6], [50, -62]];
+  for (const route of [way, [...way].reverse()]) for (let i = 1; i < route.length; i++) {
+    const [x, z] = route[i - 1], [u, v] = route[i], d = Math.hypot(u - x, v - z);
+    const next = run(x, floorAt(plain.world, x, z, .24, 1.2), z, (u - x) / d, (v - z) / d, d, false, RUN * DASH, plain.world);
+    near(next.x, u, .15); near(next.z, v, .15);
+  }
+  const yaw = 201 * Math.PI / 180, c = follow(yaw);
+  c.pitch = Math.PI / 12;
+  track(c, plain.world, { x: 26, y: 1.2, z: 6.1, yaw, moving: false }, .1, true);
+  /* The far figure has the walls, tiles and tower. Send five rays to each roof past the
+     actual signal, sheds and cottages of the plain. One exposed end is enough. */
+  const eye = across('plain', 'town', c), buildings = { solids: world.solids.filter(s => s.house || s.y1 > 37) };
+  const roofs = HOUSES.filter(h => [-.45, -.22, 0, .22, .45].some(f => {
+    const u = h.w * f, delta = [h.x + u - eye.x, h.top - .36 - eye.y, h.z + h.k * u - h.tile * 2.5 - eye.z];
+    const d = Math.hypot(...delta), way = delta.map(v => v / d);
+    return trace(plain.world, c.x, c.y, c.z, ...way, d, .003) >= d - .2 &&
+      trace(buildings, eye.x, eye.y, eye.z, ...way, d, .003) >= d - (h.tile ? 5 : .25);
+  }));
+  assert.ok(roofs.length >= 40, roofs.length + ' visible');
+  for (const [x, z] of [[50, -62.2], [50, -61.8]]) {
+    for (const a of [0, Math.PI, 3.6]) {
+      const eyes = [plain.world, world].map((w, j) => {
+        const lens = follow(a); lens.pitch = -.12;
+        track(lens, w, { x: x + j * 14, z: z + j * 158, y: 1.08, yaw: a, moving: false }, .1, true);
+        return lens;
+      });
+      const b = across('plain', 'town', eyes[0]);
+      for (const k of ['x', 'y', 'z']) near(eyes[1][k], b[k]);
+    }
+  }
+});
+
+/* The card counts every triangle that survives the sieve, including the far country and the outlines.
+   Leave 3000 triangles and 30 calls for the pigeon and what he wears. */
+test('a look round the square, upper streets, rear roofs, balcony and plank stays within budget', () => {
+  const c = new THREE.PerspectiveCamera(LENS.fov, 16 / 9, LENS.near, LENS.far), frustum = new THREE.Frustum(), vp = new THREE.Matrix4();
+  const saved = { ...detail }; detail.step = 'sharp'; detail.reach = 1;
+  let time = 0, peak = 0;
+  try {
+    for (const [x, y, z] of [[0, 37.19, -15.25], [0, 37, -17.5], [8, 24.3, -18], [-8.67, 30.65, -17], [-5, 14, -13], [-16, 14.19, -8], [-8, 14, -8], [4, 14, 4], [12, 14, 1], [0, 14, -6], [9, 14, 4], [19, 14, 2],
+      [3, 8.5, 11], [18, 8.5, 7], [0, 3, 23], [-30, 24.6, -37], [24, 34, -62], [5, 14, -14], [-19, 14, -13], [33, 14, -7], [2, 1, 44], [50, 1, 87]]) {
+      hero.place(x, z, 0, y);
+      for (let k = 0; k < 16; k++) for (const pitch of [.06, .25, .48]) {
+        const yaw = k * Math.PI / 8, lens = follow(yaw); lens.pitch = pitch;
+        track(lens, world, { x, y, z, yaw, moving: false }, .1, true);
+        c.position.set(lens.x, lens.y, lens.z); c.rotation.set(-lens.tilt, lens.yaw + Math.PI, 0, 'YXZ'); c.updateMatrixWorld();
+        place.update(.1, time += .1, hero); for (const a of actors) a.update(.1, time, hero);
+        assert.ok(actors.filter(a => a.model.root.visible).length <= 5);
+        scene.updateMatrixWorld(); scene.onBeforeRender(null, scene, c);
+        frustum.setFromProjectionMatrix(vp.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse));
+        let tris = 0, calls = 0;
+        scene.traverseVisible(o => {
+          if (!o.geometry || !o.layers.test(c.layers) || o.frustumCulled && !frustum.intersectsObject(o)) return;
+          calls++;
+          const g = o.geometry;
+          if (o.isMesh) tris += Math.min(g.drawRange.count, (g.index ?? g.attributes.position).count) / 3 * (o.isInstancedMesh ? o.count : 1);
+        });
+        peak = Math.max(peak, tris);
+        assert.ok(tris <= 27000 && calls <= 270, [x, y, z, yaw, pitch, tris, calls].join(' '));
+      }
+    }
+    assert.ok(peak > 12000);
+  } finally { Object.assign(detail, saved); }
+});

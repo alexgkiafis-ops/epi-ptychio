@@ -104,7 +104,7 @@ export function south(kit, p) {
 }
 function north(kit, p) {
   for (const { x, z, id, ...o } of FIELD) p.folk(x, z, o);   /* over the bridge, in the first field */
-  p.folk(-46, -192, { act: 'work', yaw: 180, size: 1.6 }); p.folk(-34, -193, { yaw: 250, size: 1.6 }); p.folk(-66, -206, { act: 'walk', yaw: 80, long: 18, size: 1.6, hat: true });
+  p.folk(-46, -192, { of: 'town', act: 'work', yaw: 180, size: 1.6 }); p.folk(-34, -193, { of: 'town', yaw: 250, size: 1.6 }); p.folk(-66, -206, { of: 'town', act: 'walk', yaw: 80, long: 18, size: 1.6, hat: true });
   p.folk(104, -140, { act: 'work', yaw: 90, size: 1.35 }); p.folk(112, -128, { act: 'work', yaw: 200, size: 1.35 }); p.folk(118, -88, { act: 'wave', yaw: 200, size: 1.4, until: 'tolls' }); p.folk(131, -85, { act: 'stand', yaw: 200, size: 1.4, until: 'tolls' });   /* they stand under the wheel and look up */
   p.folk(-236, -92, { act: 'walk', yaw: 90, long: 60, small: true, size: 1.8 });
 }

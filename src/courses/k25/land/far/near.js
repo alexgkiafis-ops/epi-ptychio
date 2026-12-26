@@ -8,6 +8,7 @@
      boat           four of them wait outside with a lantern each. With lit.lighthouse they sail home, to the strand of Αντίπερα
      flock, storks  birds ask nobody: some circle over the meadows, nine travel round the bay. Not at night
    WHEEL: { x, z, r, y } the wheel, y its axle     WAIT, HOME: where the boats lie, [x, z, yaw]     All in the metres of the country */
+import * as THREE from 'three';
 import { ground } from './kit.js';
 import * as folk from './folk.js';
 
@@ -104,7 +105,7 @@ function boat(kit, p, x, z, yaw) {
 /** Birds as two wings each: list of [x, y, z, yaw, how high the wings are]. */
 const bird = (p, x, y, z, yaw, lift, span, tint) => { const c = Math.cos(yaw), s = Math.sin(yaw), q = (a, h, b) => [x + a * c + b * s, y + h, z - a * s + b * c]; for (const m of [1, -1]) { const t = [q(0, 0, span * .3), q(m * span / 2, lift * span * .5, -span * .06), q(0, 0, -span * .2)]; p.tri(...t, tint, { light: false }).tri(...t.reverse(), tint, { light: false }); } };
 
-export function live(kit, { mesh, tick }) {
+export function live(kit, { mesh, tick, self }) {
   const { x, y, z, r } = WHEEL, put = (m, a, b, c, yaw = 0) => { m.position.set(a, b, c); m.rotation.y = yaw; m.updateMatrix(); };
   const wheel = mesh('wheel', p => {
     const c = (a, d, o) => [Math.cos(a) * d, Math.sin(a) * d, o], n = 16, w = 1.5;
@@ -115,6 +116,8 @@ export function live(kit, { mesh, tick }) {
     }
     p.add([{ s: kit.box(-.8, .8, -.8, .8, -2.6, 2.6), tint: WOOD }]);
   });
+  /* One can see the back of the wheel through the telescope up in town. */
+  if (self === 'town') { const shared = wheel.material; wheel.material = shared.clone(); wheel.material.uniforms = shared.uniforms; wheel.material.side = THREE.DoubleSide; }
   wheel.rotation.order = 'YXZ'; put(wheel, x, y, z, yaw);
 
   const fleet = WAIT.map(() => mesh('boat', p => boat(kit, p, 0, 0, 0)));   /* one shape, four times: only while they are under way */

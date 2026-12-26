@@ -262,8 +262,8 @@ const ONBOARD = {
 };
 export { RIDERS };
 
-export function createLook(extra = {}) {
-  const painted = list => pack(Object.fromEntries(Object.entries(list).map(([k, f]) => [k, f()])), 256), s = painted({ ...PICTURES, ...extra }), train = painted(ONBOARD), rep = (c, name) => { const m = flat(texture(c)); m.name = `plain ${name}`; return m; };
+export function createLook(extra = {}, signs = {}) {
+  const painted = (list, more) => pack({ ...Object.fromEntries(Object.entries(list).map(([k, f]) => [k, f()])), ...more }, 256), s = painted({ ...PICTURES, ...extra }, signs), train = painted(ONBOARD), rep = (c, name) => { const m = flat(texture(c)); m.name = `plain ${name}`; return m; };
   const sheetMat = flat(s.map, { alphaTest: .5 }), plain = flat(), none = flat(null, { visible: false }), wind = { value: 0 };
   const trainMat = flat(train.map, { alphaTest: .5 }); trainMat.name = 'plain train'; sheetMat.name = 'plain sheet'; plain.name = 'plain plain'; none.name = 'plain hull';
   const mat = {

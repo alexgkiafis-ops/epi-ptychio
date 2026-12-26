@@ -51,6 +51,7 @@
      pause(secs)                                     so many seconds of the game */
 import { LINED } from '../../../engine/rig.js';
 import { slices } from '../../../game/next.js';
+import { atCrossing } from '../town/crossing.js';
 import { detail, trial } from '../../../engine/pace.js';
 import { fades } from '../../../engine/batch.js';
 import { createWalks } from '../../../game/walks.js';
@@ -318,6 +319,7 @@ export async function createPlace(game) {
   const S = { road };
   for (const [name, make] of Object.entries({ entry: createEntry, wire: createWire, exit: createExit, switch: createSwitch, silo: createSilo })) { await rest(); S[name] = make(ctx); }   /* each plans its own drawing, and that is a frame's work by itself */
   S.leave = leave; await rest();
+  if (room.town) spots.push(...atCrossing(game));
   for (const s of Object.values(S)) spots.push(...(s.spots ?? []).map(quietly));
   let id = turn(mem);   /* the station that has its turn */
   const load = (sounds = true) => { for (const s of Object.values(S)) s.load?.(); room.train.put(standing(mem)); room.signal('in', !!mem.entered); room.signal('out', !!(mem.red ? mem.out : mem.sent)); room.lamp('silo', true); room.lamp('mountain', !!mem.lamp); room.mills(!!shared.lit?.mills);
@@ -330,11 +332,14 @@ export async function createPlace(game) {
   /** Where everybody is when no station says anything else. */
   const homes = () => ({ granny: 'beside', lena: !mem.lena ? P.lena.platform : !mem.entered ? P.lena.signal : !mem.sent ? P.lena.wire : P.lena.train, marina: mem.red ? P.marina.signalOut : P.marina.platform, tasos: P.tasos.ramp });
   let seamless = false;   /* he has come over the bridge just now, and she with him */
+  /* She keeps to her bank at the little bridge. Without this she follows into a place
+     where she has no part and is left standing in the middle of the boards. */
+  const bank = { x: 52.56, y: 1, z: -58.61, yaw: Math.PI + .43 };
   let post = null; const posts = {};   /* post: where grandma has been sent, or 'beside' */
   function move(now = false) {
     const to = { ...homes(), ...S[id].people?.() };
     if (!bench.on && !bench.leaves && !away && !(talking && speaker === 'granny' && !now)) {
-      const p = to.granny, there = ashore(h) || (p !== 'beside' && p && near(h, p, post === p ? 16 : 11) ? p : 'beside');
+      const p = room.town && h.z < -48 ? bank : to.granny, there = ashore(h) || (p !== 'beside' && p && near(h, p, post === p ? 16 : 11) ? p : 'beside');
       if (now) { post = there; walks.halt(granny); stands(); if (there !== 'beside' || !seamless || !walks.meet(granny)) { const q = there === 'beside' ? beside() : there; granny.place(q.x, q.z, q.yaw ?? h.yaw, q.y); } if (there === 'beside') walks.beside(granny); }
       else if (there !== post) { post = there; if (there === 'beside') walks.beside(granny); else walks.send(granny, there, { way: there.way, run: there.run }); }
     }
@@ -466,7 +471,7 @@ export async function createPlace(game) {
   const AT = () => { const at = standing(mem), train = { x: room.train.STANDS[at] - 5.2, y: at === 'platform' || at === 'stop' ? 1.2 : 1, z: 8.2, yaw: Math.PI }; return { road: mem.met ? { x: 31, y: 1.2, z: 8.4, yaw: -E } : null, entry: { x: 16.8, y: 1, z: -9, yaw: -E }, wire: mem.sent ? train : (mem.lena ?? 0) > 1 ? { ...P.telegraph, z: P.telegraph.z + 2.4 } : { x: 16.8, y: 1, z: -9.4, yaw: 0 },
     exit: mem.red ? { x: 22.4, y: 1, z: 18.6, yaw: -E } : train, switch: mem.atSwitch ? { x: -51, y: 1, z: 20.4, yaw: -E } : train, silo: mem.atStop ? { x: -75.4, y: 1, z: 13, yaw: -E } : { x: -60, y: 1, z: 8.4, yaw: -E }, leave: train }[id]; };
   return {
-    scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' }, passages: room.exit ? [{ ...room.exit, to: 'k25/coast', beside: true, twice: room.twice }] : [],   /* twice: what is the village's and stands here too, until the village itself is drawn beside the plain (docs/engine.md, «Περάσματα») */
+    scene, world, spots, lightAt: room.lightAt, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' }, passages: room.exit ? [...(room.town ? [room.town] : []), { ...room.exit, to: 'k25/coast', beside: true, twice: room.twice }] : [],   /* twice: what is the village's and stands here too, until the village itself is drawn beside the plain (docs/engine.md, «Περάσματα») */
     spawn(from) { const p = from === 'k25/coast' ? null : AT(); return p ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, look: p.yaw } : room.spawn; },
     start(from, how) {
       seamless = !!how?.seamless; line.length = 0; talking = away = false; doing = paper = speaker = shown = framed = hung = last = null; exam.on = false; bench.on = bench.blows = null; bench.leaves = false; left = UNLOAD; walks.clear(); card.clear();
@@ -487,6 +492,7 @@ export async function createPlace(game) {
       const heard = room.heard; room.heard = null;   /* the ribbon of the telegraph is laid out without its noise */
       departed(); id = turn(mem); try { load(false); } finally { room.heard = heard; } for (const b of BOOKS) room.book(b, !hasBook(game, b)); if (mem.entered) room.train.off(null, { now: true });
       const to = { ...homes(), ...S[id].people?.() };
+      if (room.town) granny.place(bank.x, bank.z, bank.yaw, bank.y);
       for (const who of ['lena', 'marina', 'tasos']) { const a = WHO[who], p = to[who]; if (!a || !p || typeof p !== 'object') continue; posts[who] = p; a.place(p.x, p.z, p.yaw ?? 0, p.y); a.seat(p.seat ?? null); a.pose(p.seat ? 'sit' : 'idle'); if (who === 'marina') { room.suitcase?.(!mem.entered ? null : p.seat ? 'signalOut' : 'platform'); a.model.root.visible = !!mem.entered; } }
     },
     update(dt, time, who) {

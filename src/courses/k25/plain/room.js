@@ -62,6 +62,7 @@ import { FIELD } from '../land/far/folk.js';
 import { RICKS, gateway } from '../land/far/gateway.js';
 import { STRAND } from '../land/far/strand.js';
 import { crowd } from '../land/far/people.js';
+import { crossing, COTTAGES, signs, tiles } from '../town/crossing.js';
 import { createBuilder, createStill, whole } from './built.js';
 import { C, bake, createGlow, createLook, createShade, createWheat } from './look.js';
 import { createProps, moved } from './props.js';
@@ -96,7 +97,7 @@ const rect = (x0, x1, z0, z1) => (x, z) => x > x0 && x < x1 && z > z0 && z < z1,
 const along = (pts, r) => (x, z) => pts.some((p, i) => { if (!i) return false; const [ax, az] = pts[i - 1], dx = p[0] - ax, dz = p[1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < r; });
 const MILLWAY = [[14, -23], [6, -30.4], [2.4, -33.6]], round = (f, m) => rect(f.x0 - m, f.x1 + m, f.z0 - m, f.z1 + m);
 const CLEAR = 4.4;   /* metres from the middle of a square of wheat: three between its edge and whoever stands there, or a drawing */
-const OPEN = [bare, rect(35.4, 43.1, 47, 61), rect(36.9, 43.1, 14, 61), rect(43, 51, 47.6, 58.4), ...YARDS.map(y => round(y, 0)), rect(24, 60, 9.8, 21.8), rect(-140, 70, 1.6, 9.8), rect(5, 27, 1.6, 13.9),
+const OPEN = [bare, rect(48, 52, -60, 2), rect(46, 54, -60, -56), rect(32, 66, -56, -40), rect(52, 64, -40, -28), rect(35.4, 43.1, 47, 61), rect(36.9, 43.1, 14, 61), rect(43, 51, 47.6, 58.4), ...YARDS.map(y => round(y, 0)), rect(24, 60, 9.8, 21.8), rect(-140, 70, 1.6, 9.8), rect(5, 27, 1.6, 13.9),
   ...Object.values(FLOORS).map(f => round(f, CLEAR)), ...Object.values(STAND).flatMap(s => Array.isArray(s) ? [s] : Object.values(s)).map(([x, z]) => disc(x, z, CLEAR)), rect(STORE.x0 - .6, STORE.x1 + .6, STORE.z0 - .6, -32), rect(62, 67.6, -4.6, 1.8), rect(HUT.x - 4.4, HUT.x + 3.4, 9.8, 20.2),
   rect(-100, -44, 9.8, 13), rect(-55, -44, -1.4, 9.8), along(SIDING, 4.6), along(PATH, 4), rect(-88, -66, -51, -26), rect(-85, -73, -28, 2), rect(STOP.x0 - 12, STOP.x1 + 2, 1.6, 12),
   ...MILLS.map(m => disc(m.x, m.z, 5)), along([[-24, 9.8], [-24, 20]], 1.3), along(MILLWAY, 1.3), along([[-2, -33.6], [-9.4, -24.6]], 1.2), ...LANTERNS.map(([x, z]) => disc(x, z, 1.5)),
@@ -106,12 +107,12 @@ const open = (x, z) => OPEN.some(f => f(x, z));
 
 export async function createRoom(game) {
   const rest = slices(game.breathe);   /* It is built while he still plays next door: rest() gives the frame back whenever a slice of the work is over (game/next.js) */
-  const scene = new THREE.Scene(), look = createLook(pictures()), { mat, at } = look, T = createProps(at), B = createBuilder({ mat, at }), solids = [], casts = [], hide = { cam: false }, veil = { veil: true };   /* veil: what hangs over one's head: only the lens stops under it */
+  const scene = new THREE.Scene(), look = createLook(pictures(), signs()), { mat, at } = look, T = createProps(at), B = createBuilder({ mat, at }), solids = [], casts = [], hide = { cam: false }, veil = { veil: true };   /* veil: what hangs over one's head: only the lens stops under it */
   const heard = (what, where) => room.heard?.(what, where);
   /* ---------- What large things hide ---------- */
   /* What nobody looks over or through who stands on the ground, up to its eaves: whoever is all behind one of them is not drawn (index.js). On both sides of its way through the station is a house of its own. Of the
      train: the coach, the low sides of the open one, and the wagon for goods as far as its flap; not the engine, for one sees through under its tanks. CARS: which one, from where to where, how high. They are told where they are when it has moved. */
-  const big = (x0, x1, z0, z1, top) => ({ x0, x1, z0, z1, top }), CARS = [[1, -2.7, 2.7, 3.3], [2, -1.72, 2.7, 2.06], [3, -2.7, 1.3, 2.28]].map(([car, from, to, high]) => Object.assign(big(0, 0, LINE - 1.24, LINE + 1.24, G + high), { car, from, to })), HOUSES = [big(STORE.x0, STORE.x1, STORE.z0, STORE.z1, G + STORE.h), big(SHED.x0, SHED.x1, SHED.z0, SHED.z1, G + SHED.h), big(STATION.x0, STATION.p0, STATION.z0, STATION.z1, G + 3.6), big(STATION.p1, STATION.x1, STATION.z0, STATION.z1, G + 3.6)], BIG = [...HOUSES, ...CARS];
+  const big = (x0, x1, z0, z1, top) => ({ x0, x1, z0, z1, top }), CARS = [[1, -2.7, 2.7, 3.3], [2, -1.72, 2.7, 2.06], [3, -2.7, 1.3, 2.28]].map(([car, from, to, high]) => Object.assign(big(0, 0, LINE - 1.24, LINE + 1.24, G + high), { car, from, to })), HOUSES = [...COTTAGES.map(([a, b, c, d, h]) => big(a, b, c, d, G + h)), big(STORE.x0, STORE.x1, STORE.z0, STORE.z1, G + STORE.h), big(SHED.x0, SHED.x1, SHED.z0, SHED.z1, G + SHED.h), big(STATION.x0, STATION.p0, STATION.z0, STATION.z1, G + 3.6), big(STATION.p1, STATION.x1, STATION.z0, STATION.z1, G + 3.6)], BIG = [...HOUSES, ...CARS];
   scene.userData.blocks = HOUSES.map(b => [b.x0, b.x1, b.z0, b.z1, b.top]);   /* the same for the land that lies behind them (engine/sieve.js) */
   /** Does the line from the eye e to this point go through that box? */
   function through(b, e, x, y, z) {
@@ -236,7 +237,7 @@ export async function createRoom(game) {
   const canal = { barrier: 'canal', cam: false }, ditch = { barrier: 'ditch', cam: false };
   solids.push(box(STRAND.wall, BRIDGE.x0, EDGE.south - .5, EDGE.south, G, G + 4, canal), box(BRIDGE.x1, FAR, EDGE.south - .5, EDGE.south, G, G + 4, canal),
     box(BRIDGE.x0 - .4, BRIDGE.x0, EDGE.south - .5, BRIDGE.z1, G, G + 4, hide), box(BRIDGE.x1, BRIDGE.x1 + .4, EDGE.south - .5, BRIDGE.z1, G, G + 4, hide), box(BRIDGE.x0, BRIDGE.x1, BRIDGE.z1, BRIDGE.z1 + .4, G, G + 4, hide),
-    box(W1 - .5, W1, N0, .8, G, G + 4, ditch), box(W1 - .5, W1, .8, 7.4, G, G + 4, { barrier: 'rails', cam: false }), box(W1 - .5, W1, 7.4, EDGE.south, G, G + 4, ditch), box(W0, E1, N1 - .5, N1, G, G + 4, ditch), box(E0, E0 + .5, N0, EDGE.south, G, G + 4, ditch));
+    box(W1 - .5, W1, N0, .8, G, G + 4, ditch), box(W1 - .5, W1, .8, 7.4, G, G + 4, { barrier: 'rails', cam: false }), box(W1 - .5, W1, 7.4, EDGE.south, G, G + 4, ditch), box(W0, 48.5, N1 - .5, N1, G, G + 4, ditch), box(51.5, E1, N1 - .5, N1, G, G + 4, ditch), box(E0, E0 + .5, N0, EDGE.south, G, G + 4, ditch));
   await rest();
   /* The bridge is the village's. Here stands one like it, for whoever comes when the village is not there. */
   const twice = []; { const g = thing(T.bridge(BRIDGE.x0, BRIDGE.x1, EDGE.south, 68), 0, G, 0); g.name = 'the bridge of the coast'; twice.push(g); }
@@ -249,7 +250,8 @@ export async function createRoom(game) {
     /* Squares in a row are one strip, and strips of one width under each other one sheet. */
     const lying = new Map(), done = s => quad(X0 + s.a * CELL, X0 + s.c * CELL, Z0 + s.from * CELL, Z0 + s.to * CELL);
     for (let j = 0; j <= NZ; j++) { const now = new Map(); if (j < NZ) for (let i = 0, from = -1; i <= NX; i++) { const w = i < NX && grows(i, j); if (w && from < 0) from = i; if (!w && from >= 0) { now.set(`${from} ${i}`, { a: from, c: i, from: j, to: j + 1 }); from = -1; } } for (const [k, s] of lying) if (now.has(k) && j - s.from < 12) { now.get(k).from = s.from; } else done(s); lying.clear(); for (const [k, s] of now) lying.set(k, s); }
-    quad(-FAR, FAR, -FAR, Z0); quad(-FAR, X0, Z0, 2); quad(-FAR, X0, 6, EDGE.south - 2.4); quad(X0 + NX * CELL, FAR, Z0, EDGE.south - 2.4);
+    /* The north bank and the hill have ground of their own now. */
+    quad(-FAR, -87, -FAR, Z0); quad(62, FAR, -FAR, Z0); quad(-87, 62, -FAR, -240); quad(-FAR, X0, Z0, 2); quad(-FAR, X0, 6, EDGE.south - 2.4); quad(X0 + NX * CELL, FAR, Z0, EDGE.south - 2.4);
   }, { flat: true });
   await rest();
   const stalks = shape(tri => {
@@ -266,7 +268,7 @@ export async function createRoom(game) {
     const long = (ax, az, bx, bz) => { const u = Math.hypot(bx - ax, bz - az) / 1.6; tri([ax, G, az, 0, 0], [bx, G, bz, u, 0], [bx, TOP, bz, u, 1]); tri([ax, G, az, 0, 0], [bx, TOP, bz, u, 1], [ax, TOP, az, 0, 1]); };
     long(-FAR, 2, X0, 2); long(X0, 6, -FAR, 6); long(X0, 2, X0, Z0); long(X0, EDGE.south - 2.4, X0, 6);
     /* And the fields behind the ditch, in the north and in the east: whoever stood at its edge looked in under the wheat, on to bare ground. */
-    run(NX, i => !grows(i, 0), (a, c) => long(X0 + a * CELL, Z0, X0 + c * CELL, Z0)); run(NZ, j => !grows(NX - 1, j), (a, c) => long(X0 + NX * CELL, Z0 + a * CELL, X0 + NX * CELL, Z0 + c * CELL));
+    run(NX, i => !grows(i, 0) && (X0 + i * CELL < -88 || X0 + i * CELL >= 62), (a, c) => long(X0 + a * CELL, Z0, X0 + c * CELL, Z0)); run(NZ, j => !grows(NX - 1, j), (a, c) => long(X0 + NX * CELL, Z0 + a * CELL, X0 + NX * CELL, Z0 + c * CELL));
   }, { flat: true });
   b.add(tops, mat.field); b.add(stalks, mat.stalk);
   await rest();
@@ -356,8 +358,9 @@ export async function createRoom(game) {
   house({ ...SHED, ridge: 'z', foot: .9, over: .7, f: { W: [...GATES.map(z => ['gate', z, 0, 3.4, 4.4]), ['win', -12.8, 2.3, 1.1, 1.6, { bare: true }]], S: [['win', 54.3, 2.3, 1.1, 1.6, { bare: true }], ['win', 58.9, 2.3, 1.1, 1.6, { bare: true }], ['dark', 56.6, 6.7, 1.1, 1.1]] } });
   B.chimney(K, 56.6, -9, G + 8.4, G + 9.8); B.chimney(K, 56.6, -17, G + 8.4, G + 9.8);
   for (const z of GATES) { band([[47.8, z], [SHED.x0, z]], 3.4, G + .02, 'track'); for (const s of [-.72, .72]) band([[47.8, z + s], [SHED.x0, z + s]], .13, G + .055, 'plain', { tint: '#fff1b8', lit: false }); put(T.buffer(), 47.7, G, z, N); solids.push(box(47.4, 48, z - 1, z + 1, G, G + 1.05, hide)); }
-  set(T.bunker(), 58.4, G, -1.5); wall(56.9, 59.9, -2.8, -.2, G + 1.2, hide); set(T.sleepers(), 53.4, G, -2.2, .1); solids.push(box(52.1, 54.7, -3.1, -.4, G, G + .7, hide)); set(T.axles(), 49.4, G, -12.8, E); solids.push(box(48.6, 50.2, -14, -11.6, G, G + 1, hide));
+  set(T.bunker(), 58.4, G, -1.5); wall(56.9, 59.9, -2.8, -.2, G + 1.2, hide); set(T.sleepers(), 53.4, G, -2.2, .1); solids.push(box(52.1, 54.7, -3.1, -.4, G, G + .7, hide)); set(T.axles(), 48.3, G, -12.8, E); solids.push(box(47.5, 49.1, -14, -11.6, G, G + 1, hide));
   for (const [x, z] of [[54.2, -24.6], [59.6, -24.8]]) poplar(x, z, .95);
+  const town = crossing({ b, solids, mat, T, sheet: at, scene, band, lay, set, casts });
   /* The tank from which the engines drink, and a stork on it. */
   put(T.tank(), TANK.x, G, TANK.z, E); solids.push(circle(TANK.x, TANK.z, 2.2, G, G + 9)); casts.push({ round: [TANK.x, TANK.z, 2], h: 8 }); put(T.nest(), TANK.x, G + 8.5, TANK.z);
 
@@ -495,7 +498,7 @@ export async function createRoom(game) {
 
   /* ---------- What moves ---------- */
   const shore = createShore({ scene, b, mat, at, T, house, band, lay, solids, casts, west: W1, beyond: W0, far: FAR });
-  const world = { solids, floor: 0, ground, narrow: () => true, surface: floor => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof */
+  const world = { solids, floor: 0, ground, slide: tiles, narrow: () => true, surface: floor => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof */
   await rest();
   const train = createTrain({ game, scene, look, solids, world, heard, hides });
   /* Lamps that say something: a ball of light, and a soft one round it, which one sees across the fields. */
@@ -628,7 +631,7 @@ export async function createRoom(game) {
 
   const room = {
     scene, world, lightAt, shore, points, boards, floors: FLOORS, hides, train, ramp, heard: null, views: VIEWS, field: hands,
-    spawn: { x: 40, y: G, z: 62.6, yaw: N, look: N + .5, pitch: .08 }, exit: { x: 40, z: 67.4, w: 4.4, d: 5.8 }, twice,
+    spawn: { x: 40, y: G, z: 62.6, yaw: N, look: N + .5, pitch: .08 }, exit: { x: 40, z: 67.4, w: 4.4, d: 5.8 }, twice, town,
     signal(id, green) { const a = arms[id]; if (!a) return room; a.to = green ? -.72 : 0; a.l.set(green ? GREEN_ : RED); return room; },
     lamp(id, on) { guards[id]?.set(GREEN_, !!on); if (on) bladeTo = id === 'silo' ? -.12 : 0; return room; },
     lever(id) { if (levers[id]) levers[id].t = 0; return room; },

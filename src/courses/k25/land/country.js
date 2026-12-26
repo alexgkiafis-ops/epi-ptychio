@@ -58,6 +58,7 @@ import { KEEP, RANGES, patches, terrain } from './far/ground.js';
 import { raise } from './far/index.js';
 import { fronts, quay } from './far/fronts.js';
 import { STRAND, offshore, station, strand } from './far/strand.js';
+import { stationLane } from './far/north.js';
 import { kit } from './far/kit.js';
 import { detail } from '../../../engine/pace.js';
 import { bald, grained, join } from './far/thrift.js';
@@ -66,13 +67,14 @@ const R = Math.PI / 180, TAU = Math.PI * 2;
 
 /* ---------- Where things are ---------- */
 export const OFFSET = {
+  'k25/town': { x: -48, y: 0, z: -272 },
   'k25/coast': { x: 0, y: 0, z: 0 }, 'k25/plain': { x: -34, y: 0, z: -114 }, 'k25/mountain': { x: -520, y: 4, z: -110 },
   'k25/plateau': { x: -705, y: 50, z: -110 }, 'k25/tower': { x: -833, y: 46, z: -110 },
   'k25/ways': { x: -34, y: 0, z: -114 }   /* only for us: an empty place where the plain is, to try the passages. It builds nothing, so all of the country is there as seen from afar */
 };
 const long = name => name.includes('/') ? name : `k25/${name}`;
 /** Who has a bit of his own in what stands in for him (engine/sieve.js, userData.of): 'plain' → 2, 'coast plain' → 3. */
-export const REGIONS = ['coast', 'plain', 'mountain', 'plateau', 'tower'], whose = names => names ? names.split(' ').reduce((m, n) => m | 1 << REGIONS.indexOf(n.split('/').at(-1)), 0) : 0;
+export const REGIONS = ['coast', 'plain', 'mountain', 'plateau', 'tower', 'town'], whose = names => names ? names.split(' ').reduce((m, n) => m | 1 << REGIONS.indexOf(n.split('/').at(-1)), 0) : 0;
 export const known = name => !!OFFSET[long(name)];
 const offset = name => OFFSET[long(name)] ?? (() => { throw new Error(`country.js knows no region «${name}»`); })();
 const moved = (p, o, k) => ({ ...p, x: p.x + o.x * k, y: (p.y ?? 0) + o.y * k, z: p.z + o.z * k });
@@ -330,7 +332,7 @@ function cut(points) {
 /** What each region has itself besides its own landmarks, how much of the ground round it, and whether water lies under it. */
 /** The corners of the mountains as they are drawn, for what stands on them (far/west.js). Filled with the first country. */
 export const DRAWN = { massif: null };
-const HERE = { coast: { water: true }, plain: { water: true }, mountain: { water: false }, plateau: { water: false }, tower: { water: true } };
+const HERE = { town: { water: true }, coast: { water: true }, plain: { water: true }, mountain: { water: false }, plateau: { water: false }, tower: { water: true } };
 const LENS = 260;
 const SHAPED = new Map();   /* what has been made: { shape, dice } */
 export const lit = ['lighthouse', 'tolls', 'train', 'mills', 'cable', 'lights', 'tower', 'sun'];
@@ -574,7 +576,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     p.add(SHAPES.silo(), -114, 1, -148); for (const i of [1, 2, 3]) { const m = LANDMARKS[`mill${i}`]; p.add(SHAPES.mill(), m.x, m.y, m.z, MILLS[i - 1].face + Math.PI / 2); }
     p.add([S(box(-79.6, -76.4, 1, 4.1, -102.9, -99.9), C.brick), S(box(-79.9, -76.1, 4.1, 6.6, -103.2, -99.6), '#d9c9ac'), S(box(-79.95, -76.05, 4.95, 6.2, -103.25, -99.55, 'yY'), '#4c4a78'), S(gable(-80.4, -75.6, 6.6, 8, -103.7, -99.1), C.roof), S(box(-104.2, -103.8, 1, 4.1, -160.2, -159.8), C.wood), S(box(-104.9, -103.1, 4.1, 4.95, -160.45, -159.55), C.white), S(gable(-105.05, -102.95, 4.85, 5.5, -160.62, -159.38), C.roof)]);
     for (const [x, z, n] of [[-172, -146, 3], [-296, -128, 2]]) clump(p, x, z, { n, seed: -x });   /* few, and never one alone */
-    strand(kit, p, OFFSET['k25/plain']); station(kit, p);
+    strand(kit, p, OFFSET['k25/plain']); station(kit, p); stationLane(kit, p);
   }, { name: 'plain', region: 'plain', of: 'plain' });
   if (self !== 'coast' && self !== 'plain') mesh(p => p.add([S(box(4, 8, .6, 1, -54.5, -45.5, ''), C.wood), ...[-46.3, -53.7].flatMap(z => [S(box(3.55, 3.95, 1, 8, z - .2, z + .2), C.iron), S(box(8.05, 8.45, 1, 8, z - .2, z + .2), C.iron), S(box(3.95, 8.05, 7.5, 7.9, z - .16, z + .16, ''), C.blue)])]), { name: 'bridge', of: 'coast plain' });
 

@@ -1,0 +1,149 @@
+/* The path begins on the platform. Its clock hangs on the end lantern so the sacks and the porter's way are untouched.
+   All the work up to and including the bridge goes into the plain's existing still scenery. */
+import { pose } from '../../../engine/shapes.js';
+import { flight, quad, tools, INK, MILK, BLUE, RED, GOLD, OAK } from './kit.js';
+export { signs } from './paint.js';
+import { bridge } from './bridge.js';
+import { LINES } from './lines.js';
+import { COTTAGES } from './plan.js';
+export { COTTAGES };
+
+const post = (t, x, z, y, h, c) => {
+  t.rect(x, y, z, .17, h, .17, c, 'plain', true);
+  t.solid(x, y, z, .22, h, .22, { cam: false });
+};
+function platform(t, T) {
+  t = t.turn(0, 0, 0, 0, 35);
+  /* Deck in three lengths, clear of the polished heads of the two rails. */
+  for (const [a, b] of [[2.03, 3.19], [3.36, 4.64], [4.81, 5.9]]) {
+    t.rect(54.7, 1.025, (a + b) / 2, 3, .092, b - a, MILK, 'plank', false, 35, 'y');
+    for (let i = -2.5; i < 3; i++) {
+      const x = 54.7 + .426 * i;
+      t.put(quad([x, 1.119, b], [x + .024, 1.119, b], [x + .024, 1.119, a], [x, 1.119, a]), OAK);
+    }
+  }
+  t.solid(54.7, 1, 4, 3, .117, 3.87, { surface: 'wood' });
+  for (const [x, z] of [[56.9, 6.6], [56.48, 1.46]]) {
+    post(t, x, z, 1, 3.14, BLUE);
+    t.solid(x, 2.69, z, 1.77, 1.67, .28, { veil: true });
+    for (const s of [-1, 1]) {
+      const f = t.move(pose(x, 3.53, z + s * .06, 0, 1, 0, s * .74));
+      f.rect(0, -.14, 0, 1.96, .28, .096, MILK, 'plain', true);
+      for (const u of [-.79, .79]) f.rect(u, -.14, 0, .25, .28, .12, RED);
+    }
+  }
+  t.rect(56.63, 2.87, 6.6, .76, .12, .16, INK);
+  t.turn(56.36, 2.87, 6.6, 0, 29).parts(T.bell());
+  post(t, 52.4, 6.6, 1.18, 2.26, OAK);
+  for (const [i, name] of ['plain', 'town'].entries()) {
+    const f = t.turn(52.4, 2.36 + i * .56, 6.6, i ? -.67 : -.13);
+    f.rect(0, 0, .08, 1.86, .51, .12, OAK);
+    f.solid(0, 0, .08, 1.87, .53, .2, { veil: true });
+    f.pic(name, 0, 0, .152, 1.86, .51, '#fff', 38, 'sheet', false);
+  }
+  const clock = t.turn(50, 1.2, 9.4);
+  clock.solid(-1.62, 2.05, 0, 2.44, 2.35, .35, { veil: true });
+  clock.rect(0, 2.82, 0, .11, 1.76, .15, INK);
+  clock.rect(-1.07, 4.51, 0, 2.46, .15, .16, INK);
+  clock.beam([0, 3.42, 0], [-.82, 4.57, 0], .108, INK);
+  clock.rect(-1.62, 4.1, 0, .12, .43, .14, GOLD);
+  clock.move(pose(-1.62, 3.36, 0, 0, 1, Math.PI / 2)).round(0, 0, 0, [[-.14, .8], [.14, .8]], 16, GOLD);
+  clock.rect(-1.62, 2.05, 0, 2.44, .53, .16, BLUE);
+  for (const s of [-1, 1]) {
+    const f = clock.turn(-1.62, 0, 0, s > 0 ? 0 : Math.PI);
+    f.pic('stationClock', 0, 2.58, .157, 1.56, 1.56, '#fff', 54, 'sheet', false);
+    f.pic('trainTime', 0, 2.05, .095, 2.44, .53, '#fff', 46, 'sheet', false);
+  }
+}
+
+export function tiles(x, z) {
+  for (const [a, b, c, d] of COTTAGES) if (x > a - .26 && x < b + .26 && z > c - .26 && z < d + .26)
+    return [0, z < (c + d) / 2 ? -1 : 1];
+}
+
+/* The gable facing the lane has a stair from the fields up to the garden eave. Even at a run
+   the last stride takes you away from the ditch. Follow the pitch of the tiles in small steps. */
+function gable(t, a, e, h, top, side) {
+  const rise = h + .42, stair = t.turn(side * (a + .76), 0, e, Math.PI, 27);
+  flight(stair.turn(0, 0, 2 * e + .48), 1.5, 2 * e - .72, rise);
+  stair.rect(0, 0, .6, 1.5, rise, 1.2, '#cda784', 'stone', false, 27, 'y');
+  stair.solid(0, 0, .6, 1.5, rise, 1.2);
+  for (let i = 0; i < 24; i++) {
+    const v = (i - 11.5) * e / 12;
+    t.solid(0, h - .02, v, 2 * a, .02 + (top - h) * (1 - Math.abs(v) / e), e / 12);
+  }
+  t.solid(2.7, top - .38, 0, .65, 2.54, .74, { cam: 'foot' });
+}
+
+export function crossing({ b, solids, mat, T, sheet, scene, band, lay, set, casts }) {
+  const t = tools(b, mat, solids, undefined, 0, undefined, sheet);
+  platform(t, T);
+  band([[54.7, 2.15], [50, .6], [50, -59.8]], 3, 1.043, 'road', { tint: '#fff3d6', size: 4.5 });
+  for (const [i, [x0, x1, z0, z1, h, top, tint]] of COTTAGES.entries()) {
+    const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
+    /* On the edge of the plain the windows can share the station's painted shutters.
+       These three roofs are seen from well beyond the rails. Only the sills and doors cost detail. */
+    const cottage = t.turn(x, 1, z), w = x1 - x0, d = z1 - z0, a = w / 2, e = d / 2;
+    cottage.rect(0, 0, 0, w, h, d, tint, i === 1 ? 'brick' : 'stone', true, 0, 'yY');
+    const side = i === 1 ? 1 : -1;
+    cottage.solid(0, 0, 0, w, h, d); casts.push({ box: [x0, x1, z0, z1], h, ridge: 'x', top });
+    gable(cottage, a, e, h, top, side);
+    for (const s of [-1, 1]) {
+      const f = cottage.turn(0, 0, 0, s < 0 ? Math.PI : 0, 29);
+      f.put(quad([-a - .43, h - .18, e + .42], [a + .43, h - .18, e + .42], [a + .43, top, 0], [-a - .43, top, 0], [0, 0, 4, 1.4]), MILK, 'tile', false, 0);
+      f.put(quad([a, h, e], [a, h, -e], [a, top, 0], [a, top, 0]), tint, 'stone', false, 0);
+      f.rect(0, h - .31, e + .35, w + .84, .16, .15, OAK);
+      for (const [g, u, v] of [[f, -2.6, e], [f, 2.6, e], [f.turn(0, 0, 0, Math.PI / 2), 0, a]]) {
+        if (v === a && s === side) continue;
+        g.pic('window', u, 1.04, v + .026, 1.12, 1.44, '#fff', 38, 'sheet');
+        const shut = !i && v === e;
+        for (const k of [-1, 1]) g.pic('shutter', u + k * (shut ? .29 : .84), 1.04, v + .037, shut ? .56 : .51, 1.44, i === 1 ? '#c1e491' : '#fff', 29, 'sheet');
+        g.rect(u, .93, v + .06, 1.36, .12, .18, MILK, 'plain', false, 21, 'yz');
+      }
+    }
+    cottage.pic('door', 0, 0, e + .03, 1.39, 2.4, '#fff', 47, 'sheet');
+    cottage.rect(0, 2.4, e + .06, 1.69, .18, .24, MILK, 'stone', false, 32);
+    cottage.rect(0, 0, e + .17, 1.81, .14, .43, '#d6a475', 'stone', false, 20);
+    cottage.rect(2.7, top - .38, 0, .63, 2.46, .74, '#ffdcc8', 'brick');
+    cottage.rect(2.7, top + 1.97, 0, .84, .19, .94, OAK, 'plain', false, 35);
+    const garden = i === 2 ? 4.8 : 7.4;
+    lay(x0 - 1.7, x1 + 1, z1, z1 + garden, 1.018, 'stubble', { tint: '#b2bd76' });
+    band([[x, z1 + .1], [x, z1 + 2.56], [i === 1 ? 48.5 : 51.5, z1 + 4.27]], 1.48, 1.032, 'road');
+    for (const u of [-2.64, 2.62]) {
+      set(T.poppies(1.7), x + u, 1.02, z1 + .58, u);
+      if (i !== 2) {
+        set(T.fence(3.43), x + u, 1, z1 + garden, 0, 1, 49);
+        t.solid(x + u, 1, z1 + garden, 3.44, 1.06, .14);
+      }
+    }
+  }
+  for (const [x, z] of [[44.9, -53.1], [66.3, -48], [31, -42.1]]) {
+    t.round(x, 1, z, [[0, .22], [3.4, .18]], 5, OAK, false, 52);
+    t.round(x, 3.3, z, [[0, .66], [2, 1.16], [7.6, .13]], 5, '#567c43');
+    t.solid(x, 1, z, .43, 3.4, .43); casts.push({ crown: [x, z, 1.1], h: 9.91, from: 2.4 });
+  }
+  for (const [x, z] of [[53.54, -46.81], [38, -43.12], [63, -30.62]]) {
+    t.rect(x, 1, z, .47, 2.8, .47, OAK, 'plank', false, 44);
+    t.round(x, 3.46, z, [[0, 1.65], [.86, 2.06], [2.66, .72]], 6, '#819d4b', false, 44);
+    t.solid(x, 1, z, .62, 2.8, .62); casts.push({ crown: [x, z, 1.8], h: 5.3, from: 2.6 });
+  }
+  t.pic('paper', 59.44, 2.14, -47.91, .43, .59, '#fff', 27, 'sheet');
+  for (let j = 0; j < 2; j++) set(T.hen(j === 1 ? '#c4633a' : MILK), 55 + j * 1.3, 1, -42.61 - j * .7, j * 2.64, 1, 24);
+  for (const x of [60.75, 64.7]) post(t, x, -44.67, 1, 2.46, OAK);
+  t.rect(62.72, 3.32, -44.67, 4, .041, .04, INK);
+  for (let i = 0; i < 4; i++) {
+    const f = t.turn(61.33 + i * .92, 3.34, -44.67, 0, 38).move(pose(0, 0, 0, 0, 1, -.22));
+    f.rect(0, -1.08, 0, .64, 1.08, .054, [MILK, BLUE, RED, MILK][i]);
+    f.rect(0, -.97, 0, .65, .098, .061, GOLD);
+  }
+  return bridge(scene, mat, solids, false, b);
+}
+
+export function atCrossing(game) {
+  return [
+    { id: 'bell-crossing', x: 56.9, y: 1, z: 6.6, w: .6, d: .55, reach: 1.51, verb: 'Χτύπα', title: 'Καμπανάκι',
+      do() { game.hero.act('peck'); game.sound('bell', { x: 56.36, y: 2.54, z: 6.6 }); } },
+    { id: 'station-note', x: 59.5, y: 1, z: -47.86, w: 1.3, d: .38, reach: 1.75, verb: 'Διάβασε', title: 'Χαρτί',
+      do: () => game.scene('station-note', s => s.say(null, LINES.note[0])) }
+  ];
+}

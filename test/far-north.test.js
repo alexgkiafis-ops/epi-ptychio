@@ -55,19 +55,3 @@ test('the straw lies on the belt until the mills turn, and never leaves it', () 
   for (let t = 508; t < 520; t += .1) { far.tick(t); const k = straw.position.x / run[0]; assert.ok(k >= 0 && k < 1 / 3 + 1e-9, `${k}`); seen.add(k.toFixed(3)); }
   assert.ok(seen.size > 10, 'it moves');
 });
-
-test('both sides of the clock ladder carry the rungs even from the hill at 360 lines', async () => {
-  const { pixels } = await import('../tools/floats.mjs'), { x, z, front } = CLOCK;
-  const bottom = heightAt(x, z) + 9, distance = Math.hypot(x - 80.5, front - 1.5), bars = new Set();
-  for (const o of far.group.children) if (o.isMesh && o.geometry.attributes.position) {
-    const points = [...corners(o)];
-    for (let i = 0; i < points.length; i += 3) {
-      const t = points.slice(i, i + 3);
-      if (!t.every(([a, , b]) => Math.abs(a - x - 4.4) < 2 && b > front && b < front + 1)) continue;
-      const xs = t.map(p => p[0]), ys = t.map(p => p[1]);
-      if (Math.min(...ys) > bottom + .1 || Math.max(...ys) < bottom + 16) continue;
-      if (pixels(Math.max(...xs) - Math.min(...xs), distance, 360) >= 1) bars.add(Math.min(...xs) < x + 4.4 ? 'left' : 'right');
-    }
-  }
-  assert.equal(bars.size, 2);
-});

@@ -251,7 +251,7 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
 
   /* ---------- Wheels: one thing to draw for all of them ---------- */
   const wheel = (() => { const k = batch(() => [.92, .86, .84]); k.add(spokes(on.wheel), mat.train, {}); k.add(wear(hoop(-.07, .07), on.white), mat.train, { tint: '#4a4452' }); return k.build().children[0].geometry; })();
-  const spots = WHEELS.flatMap((list, car) => list.flatMap(([x, r]) => [1, -1].map(s => ({ car, x, r, z: s * .98 })))), wheels = new THREE.InstancedMesh(wheel, mat.train, spots.length); wheels.name = 'wheels'; wheels.frustumCulled = false; root.add(wheels);
+  const spots = WHEELS.flatMap((list, car) => list.flatMap(([x, r]) => [1, -1].map(s => ({ car, x, r, z: s * .98 })))), wheels = new THREE.InstancedMesh(wheel, mat.train, spots.length); wheels.name = 'wheels'; root.add(wheels);
   const steel = '#b8b0a4', thing = (parts, to) => { const g = new THREE.Group(); g.add(built(parts)); to.add(g); return g; }, plain = (s, tint, line = false) => ({ s: wear(s, on.white), tint, line });
   const rods = thing([1, -1].flatMap(s => { const z = [Math.min(s * 1.1, s * 1.18), Math.max(s * 1.1, s * 1.18)]; return [plain(bar(DRIVE.x[0] - .1, DRIVE.x[1] + .1, -.06, .06, ...z), steel, true), ...DRIVE.x.map(x => plain(bar(x - .1, x + .1, -.1, .1, Math.min(s * .98, s * 1.22), Math.max(s * .98, s * 1.22)), '#8a8290'))]; }), cars[0]);
   const reach = 1.62, main = thing([1, -1].map(s => plain(bar(0, reach, -.05, .05, Math.min(s * 1.2, s * 1.27), Math.max(s * 1.2, s * 1.27)), steel, true)), cars[0]);
@@ -309,7 +309,7 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
   }
   function place() {
     cars.forEach((g, i) => { g.position.set(chain.x[i], RAIL, LINE); g.rotation.set(going ? Math.sin(clock * 5.3 + i * 1.9) * .0035 * Math.min(1, Math.abs(chain.v[i])) : 0, 0, chain.nod[i]); });
-    if (spun !== rolled + chain.x[3] * 1e-3) { spun = rolled + chain.x[3] * 1e-3; spots.forEach((w, i) => { m4.compose(p4.set(chain.x[w.car] + w.x, RAIL + w.r, LINE + w.z), q4.setFromEuler(e4.set(0, w.z < 0 ? Math.PI : 0, w.z < 0 ? rolled / w.r + .4 : -rolled / w.r)), s4.set(w.r, w.r, 1)); wheels.setMatrixAt(i, m4); }); wheels.instanceMatrix.needsUpdate = true; }
+    if (spun !== rolled + chain.x[3] * 1e-3) { spun = rolled + chain.x[3] * 1e-3; spots.forEach((w, i) => { m4.compose(p4.set(chain.x[w.car] + w.x, RAIL + w.r, LINE + w.z), q4.setFromEuler(e4.set(0, w.z < 0 ? Math.PI : 0, w.z < 0 ? rolled / w.r + .4 : -rolled / w.r)), s4.set(w.r, w.r, 1)); wheels.setMatrixAt(i, m4); }); wheels.instanceMatrix.needsUpdate = true; wheels.computeBoundingSphere(); }
     const a = -rolled / DRIVE.r, px = Math.cos(a) * DRIVE.pin, py = Math.sin(a) * DRIVE.pin; rods.position.set(px, DRIVE.r + py, 0); main.position.set(DRIVE.x[1] + px, DRIVE.r + py, 0); main.rotation.z = Math.asin((.84 - DRIVE.r - py) / reach);
     for (const [i, s] of seats.entries()) { s.x = chain.x[2] + BENCH[0] - .02; s.y = RAIL + SEAT; s.z = LINE + (i ? .5 : -.56); }
     const b = chain.x[2] - 2.16; step.x = b; step.y = b > 26 && b < 54 || b > -88 && b < -72 ? 1.2 : 1; step.z = LINE + 2.7;
