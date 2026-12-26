@@ -2,7 +2,7 @@
    of them against src/theory. x to the right and y down for whoever reads the drawing, in metres from the middle of its ground: the same numbers whichever way he looks.
 
      placed(ENTRY, room.floors.signalIn)   → the machine for createDiscs, createFloor, createMany or createCounter: x, y of its circles are x, z of the world, and so is its post. The
-                 ground { x0, x1, z0, z1, face } only says where the middle is and which way one looks
+                 ground { x0, x1, z0, z1, face } only says where the middle is and which way one looks. Its post has room under both lamps for the words of five small trains (rows)
      ENTRY       for createDiscs: which trains come in. p0 is there, p1 to p5 are empty. NAMES: what its circles are called. IN: what it has to be in the end
      meaning(text)      what somebody has built there, from its text(): { clear: 'p0', cargo: 'p2' | null, mess: 'p4' | null }
      exitOf(text)       for createMany: the same drawing, circle for circle where he has put them at the entry, with the new start on one of the places that are left. Its circles are
@@ -19,7 +19,7 @@ export const IN = { alphabet: AB, states: ['clear', 'cargo', 'mess'], start: 'cl
    of what may come runs over them. */
 const X = 4.5, Y = 2, W = 5.51, up = { loop: 0, side: 'down', stubs: { a: 0, b: 75 } }, low = { loop: 180, side: 'up', stubs: { a: 180, b: 90 } };
 export const ENTRY = {
-  id: 'signalIn', face: S, r: 1.4, rows: 2, near: true, alphabet: AB, start: 'p0', post: { x: 6.2, y: -5, tall: 1, wide: true, tilt: .34, asks: 'Σωστή σειρά;' },
+  id: 'signalIn', face: S, r: 1.4, rows: 2, near: true, alphabet: AB, start: 'p0', post: { x: 6.2, y: -5, tall: 1 + 3 * .4, rows: 3, wide: true, tilt: .34, asks: 'Σωστή σειρά;' },
   places: [{ id: 'p0', name: NAMES.clear, x: -W, y: -Y, ...up, stubs: { a: 75, b: 0 } }, { id: 'p1', x: X - W, y: -Y, ...up }, { id: 'p2', x: 2 * X - W, y: -Y, ...up }, { id: 'p3', x: W - 2 * X, y: Y, ...low }, { id: 'p4', x: W - X, y: Y, ...low }, { id: 'p5', x: W, y: Y, ...low }]
 };
 export function meaning(text) {
@@ -45,7 +45,7 @@ export function exitOf(text, fresh = null) {
   /* The post right behind the last loop of the upper row: the nearer it is to them, the nearer comes the picture of a phone that is held upright. */
   const last = Math.max(...[...two, place(at.mess), here].filter(q => q.y < 0).map(q => q.x));
   return {
-    id: 'signalOut', face: N, r: ENTRY.r, rows: 2, near: true, finds: true, alphabet: AB, start: 'clear', finals: ['clear', 'cargo'], moves: IN.moves, miss: [['fresh', 'ε'], ['fresh', 'ε2']], post: { ...ENTRY.post, x: last + 2.71, asks: 'Σωστή σειρά,\nανάποδα;' },
+    id: 'signalOut', face: N, r: ENTRY.r, rows: 2, near: true, finds: true, alphabet: AB, start: 'clear', finals: ['clear', 'cargo'], moves: IN.moves, miss: [['fresh', 'ε'], ['fresh', 'ε2']], post: { ...ENTRY.post, x: last + 2.71, tall: 1, rows: 0, asks: 'Σωστή σειρά,\nανάποδα;' },
     states: ['clear', 'cargo', 'mess'].map(q => { const { stubs, ...p } = place(at[q]); return { ...p, id: q, name: NAMES[q] }; }),
     begin: { id: 'fresh', name: ' ', x: here.x, y: here.y, loop: here.loop, arms: best.arms, stubs: { ε: best.one, ε2: best.other } }
   };

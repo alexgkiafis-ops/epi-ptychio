@@ -21,7 +21,7 @@
                                → { word, yes, read, letter }. each(letter, i), fast: () => s.skipped      rails.hurry()  whatever moves is there at once
      Building   rails.set(tree, { now, text })   other rails: what lay there already stays, the rest is laid piece by piece. text: what its board says instead      rails.tree  rails.words  the expression as text
      Seen       rails.show(yes)   rails.train('ab')   these wagons stand there at once
-                rails.hint({ path } | { disc: path } | null)  it blinks
+                rails.hint({ path } | { disc: path } | null)  it blinks        rails.board(yes)  its board is lit as long as somebody speaks of it        rails.gives('ε, a, aa, …')  with chalk under its board. null: nothing
      Where      rails.where({ path } | { start: true } | { end: true } | { disc: path } | { train: true })  → { x, y, z } or null       rails.inside(x, z, m)      rails.box  { x0, x1, z0, z1 }
                 rails.view(w, h, tilt)  the picture for game.frame(): all of it, with the train and its sign, on a screen of that shape. tilt: how steeply it looks down, in radians, if not as usual
      wagon(game, 'b')   one small wagon alone, with its letter, for whoever needs one: a Group on y 0 that looks along x
@@ -29,7 +29,7 @@
      b*a* 12.6, .7, 3.9. The train wants 2.3 more behind it, and its sign 1.1 more behind that. The > wants 1.1 on the left, the buffer 1.1 on the right */
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
-import { batch, flat } from '../../../engine/batch.js';
+import { batch, fades, flat } from '../../../engine/batch.js';
 import { INK, pixel } from '../../../engine/ink.js';
 import { box, circle, turned } from '../../../engine/physics.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
@@ -216,22 +216,31 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   let text = null;   /* what stands on the board instead, letter for letter */
   const one = statue(group, { signs: true });
   const words = () => text === null ? spell(tree) : [{ text, path: null }], post = sign ? new THREE.Group() : null;
+  let glows = false, given = null;   /* glows: somebody speaks of this board. given: what stands on the slate under it */
   const SIGN = { w: 2.4, h: 1, y: 2.25, tilt: .5, back: .62, ...typeof sign === 'object' ? sign : {} };
   if (post) { const { w, h, y: high, tilt } = SIGN; post.add(thing([...[-w / 2 + .2, w / 2 - .2].map(v => bar(v - .06, v + .06, 0, high - .02, -.22, -.1, '#5d3a12')), [placed(block(-w / 2 - .08, w / 2 + .08, -h / 2 - .08, h / 2 + .08, -.08, 0, { size: 0 }), pose(0, high, 0, 0, 1, -tilt)), '#7a5238']])); group.add(post); }
   function write(force) {
-    const key = `${lit} ${words().map(o => o.text).join('')}`;
+    const key = `${lit} ${glows} ${words().map(o => o.text).join('')}`;
     if (!force && key === drawn) return;
     drawn = key;
     const list = words(), draw = (w, h, large, ink) => p => {
       const none = 'rgba(0,0,0,0)', space = o => o.text.trim() !== o.text ? .24 : 0, wide = (o, s) => p.text(o.text.trim(), -99, -99, { size: s, ink: none, align: 'left' }).w + s * (space(o) * 2 + .04), total = s => list.reduce((n, o) => n + wide(o, s), 0);
       let s = large; const t = total(s); if (t > w * .92) s *= w * .92 / t;
-      let left = (w - total(s)) / 2;
+      let left = (w - total(s)) / 2; if (glows) p.box(.03, .03, w - .06, h - .06, { fill: TINT.hot, ink: '#c98a10', line: .06 });
       const at = list.map(o => { const l = wide(o, s), a = left; left += l; return { o, a, l }; }), on = o => lit !== null && within(o.path, lit);
       for (const { o, a, l } of at) if (on(o)) p.box(a - .01, h / 2 - s * .54, l + .02, s * 1.08, { fill: TINT.hot, ink: TINT.hot, line: .001 });
       for (const { o, a } of at) p.text(o.text.trim(), a + s * (space(o) + .02), h / 2, { size: s, align: 'left', ink: on(o) ? INK : ink });
     };
     const all = [...post ? [{ on: post, at: { x: 0, y: SIGN.y, z: 0 }, face: 0, tilt: SIGN.tilt, w: SIGN.w, h: SIGN.h, fine: 110, ground: TINT.cream, ink: INK, lift: .015, size: .9 }] : [], ...board ? [{ face: 0, ground: '#2f4a45', ink: '#fff2cf', size: .8, ...board }] : []];
     all.forEach(({ size: large, ...o }, i) => { const d = draw(o.w, o.h, large, o.ink); if (papers[i]) papers[i].draw(d); else papers[i] = game.writing({ ...o, draw: d }); });
+  }
+
+  /** On a slate under the board, with chalk: all the words the line gives. It hangs lower than the board and a little before it, over the train. */
+  function gives(text) {
+    if (!post || (given?.text ?? null) === text) return;
+    if (given) { given.w.remove(); given.plate.removeFromParent(); given = null; } if (!text) return;
+    const h = .54, wide = SIGN.w + .5, y_ = SIGN.y - (SIGN.h / 2 + .06) * Math.cos(SIGN.tilt) - h / 2 + .02, z_ = (SIGN.h / 2 + .06) * Math.sin(SIGN.tilt) + .05, at = { x: 0, y: y_, z: z_ }, plate = thing([[placed(block(-wide / 2, wide / 2, -h / 2, h / 2, -.06, 0, { size: 0 }), pose(0, y_, z_, 0, 1, -.3)), '#5d3a12']]); post.add(plate);
+    given = { text, plate, w: game.writing({ on: post, at, face: 0, tilt: .3, w: wide - .1, h: h - .1, fine: 80, ground: '#2f4a45', ink: '#f6f1e2', lift: .012, draw: p => p.text(text, (wide - .1) / 2, (h - .1) / 2, { size: .46, wide: wide - .3 }) }) };
   }
 
   /* ---------- The train ---------- */
@@ -372,7 +381,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
       const tint = p.shake > .2 ? '#ff8a70' : e && walk && lit === e.path || runs && p.down > 0 || e && hinted?.path === e.path && blink > .5 ? TINT.hot : '#ffffff'; if (tint !== p.tint) { p.tint = tint; p.w.tint(tint); }
     }
     roll(dt, time); fence();
-    if (post) post.visible = seen; still = false;
+    if (post) { post.visible = seen; fades(post, 3.2, 5); } still = false;   /* the lens over the next line, or over the telegraph, stands close behind it */
     one(off > NEAR * detail.reach && near.visible && !going && !led && !(runs?.s > -99));
   }
 
@@ -386,6 +395,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     set(t, { now = false, text: says = null } = {}) { tree = t; text = says; hinted = null; finish(); runs = null; empty(); relay(now); if (now) still = true; return me; },
     /* seen */
     show(yes) { seen = !!yes; return me; }, hint(o) { hinted = o ?? null; return me; },
+    board(yes) { glows = !!yes; return me; }, gives(text) { gives(text); return me; }, get given() { return given?.text ?? null; },
     train(word) { empty(); for (const l of word) couple(l, true); return me; },
     /* where */
     where, inside, view: (w, h, tilt) => { const b = net.box, s = size(), back = post ? [row - SIGN.back, SIGN.y + .5] : [row, 1.8 * s]; return picture(net, [[b.x0, ...back], [b.x1 + .2, ...back], [b.x0, b.y1 + .2, 0], [b.x1 + .2, b.y1 + .2, 0]], { w, h, y, tilt }); }

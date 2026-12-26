@@ -15,6 +15,7 @@
                              as quick as another enter(), but whoever has gone for good from this place (a rescued one) is not there any more
      g.takes(old, d, from)   he comes over the border out of the place `old`, d metres further on in this one, with his step and his look: test/kit/land.js      g.halts   true ends every run()
      g.actors  g.cam         whoever stands here, and the camera that follows him
+     g.written               all that was written on things (game.writing()), as it was asked for: here it is no picture
      g.panel                 what the place has hung on the screen (game.panel()), or null
      g.sheet                 the exam sheet that lies there (ui/exam.js and ui/answer.js are a stand-in here), or null. g.sheet.done()   it has been written
                              g.sheet.leave()   put away: a sheet of ui/exam.js        g.sheet.later()   put away: a paper of ui/answer.js
@@ -101,7 +102,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     put(by, x, z, o) { if (by !== hero) return by.place(x, z, by.yaw, o?.y); errand = null; by.place(x, z, by.yaw, o?.y ?? footing(world, x, z, m.body.r, m.body.y, m.body.h)); },
     pose(by, pose) { if (by === hero) hero.act(pose); else by.pose(pose); }, fail(id, e) { throw Object.assign(e, { message: `the scene ${id}: ${e.message}` }); }, long() {}
   }, stage = createStage(crew);
-  const nothing = () => {}, writing = () => ({ mesh: new Group(), remove: nothing, show: nothing, draw: nothing, tint: nothing });
+  const nothing = () => {}, written = [], writing = o => (written.push(o), { mesh: new Group(), remove: nothing, show: nothing, draw: nothing, tint: nothing, fade: nothing });
   const game = {
     time: 0, name, hero, stage, mem, shared, ui: { get saying() { return words.saying; }, hush, get asking() { return !!asks; } }, view: { camera, width: size[0] / 2 | 0, height: size[1] / 2 | 0 }, get motor() { return m; }, get place() { return built; }, get spots() { return built.spots; }, mode: 'play', log: calls,
     audio: { layer: nothing, bed: nothing, mood: nothing, near: nothing }, sound: nothing, shake: nothing, flash: nothing, region: nothing, writing, label: () => ({ remove: nothing }), panel(el) { hung = el ?? null; }, quiet: nothing, keys: nothing, note: nothing, fetch: nothing, pause: nothing, resume: nothing,
@@ -141,7 +142,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
   /* The promises of the scenes come between two frames, as in a browser. */
   const g = {
     hero, game, mem, said, actors, halts: false, get cam() { return cam; }, place: built, get probe() { return built.probe; }, get time() { return game.time; }, get goal() { const a = game.asked; if (!a) return null; const p = typeof a.at === 'function' ? a.at({}) : a.at; return { text: a.text, want: a.want, why: a.why, at: p ? { x: p.x, y: p.y, z: p.z } : null }; },
-    get panel() { return hung; }, get sheet() { return paper; }, get talking() { return words.saying ? { who: talker, text: words.text } : null; }, get asked() { return asks; },
+    written, get panel() { return hung; }, get sheet() { return paper; }, get talking() { return words.saying ? { who: talker, text: words.text } : null; }, get asked() { return asks; },
     async run(secs, each) { for (let i = 0, n = Math.round(secs / DT); i < n; i++) { frame(); await null; await null; if (i % 8 === 0) await soon(); g.watch?.(); if (g.halts) return false; if (each?.()) return true; } return false; }, watch: null,
     until: (when, secs = 20) => when() ? Promise.resolve(true) : g.run(secs, when),
     stand(x, z, yaw, y) { m.body.vx = m.body.vz = 0; hero.place(x, z, yaw ?? m.yaw, y ?? footing(built.world, x, z, m.body.r, 1, m.body.h)); feel(); cam.yaw = m.yaw; track(cam, built.world, who, 0, true); lens.k = 1; aim(0); },

@@ -3,9 +3,11 @@
    Then he writes, and what he writes lies on the fifth line as rails at once. The answer comes back on the ribbon: the shortest train on which he is wrong, and the fifth line shows how his own
    expression makes it, or where it gets stuck. What there is to know about that without a picture: wire-text.js.
 
-   How it goes, all of it from mem: the bell rings, Lena calls and runs (mem.lena 1) · at the telegraph she says what the Mountain wants, and asks whether he knows the signs (mem.lena 2, mem.known) ·
-   the lines, in any order, from the first minute on and whoever's turn it is (mem.signs) · he writes and sends (mem.board, mem.tries) until it is right (mem.sent) · Lena goes to the platform with
-   the paper. The four lines lie two by two, so that each has its train right behind it and nothing of another one before it. */
+   How it goes, all of it from mem: the arm for the Mountain has been red from the first picture on, and its question has hung on the wall since yesterday. As soon as the train is in, Lena says so where she
+   stands, and runs (mem.lena 1) · at the telegraph she says what the Mountain wants and how far she has got with it, train by train, and asks whether he knows the signs (mem.lena 2, mem.known) · the small
+   lines, first the one with a*, because that is the answer to a list that does not end, then the others in any order (mem.signs, mem.star). One may walk them from the first minute on, but nobody explains
+   and nothing counts before · he writes and sends (mem.board, mem.tries) until it is right (mem.sent). The bell rings when an answer comes, and only then · Lena goes to the platform with the paper.
+   The four lines lie two by two, so that each has its train right behind it and nothing of another one before it. */
 import { parse } from '../../../theory/regex.js';
 import { createRails } from '../land/rails.js';
 import { picture } from '../land/track.js';
@@ -15,10 +17,10 @@ import { SHORT, SIGNS, half, hint, may, next, reply, tidy } from './wire-text.js
 
 /** x, z: where its > lies. tilt: how steeply its lens looks down, if not as usual. The crane of the station turns right behind whoever reads the first one: its lens stands over the line and not in the crane. */
 export const YARD = [{ sign: 'ba', x: 24, z: -4.2, tilt: 1.2 }, { sign: 'a ∪ b', x: 36.4, z: -3 }, { sign: 'a*', x: 24, z: -13.6 }, { sign: '(ba)*', x: 35.6, z: -13.6 }], FIFTH = { x: 23.4, z: -24.4, fit: 17.4, tall: 6.4 };
-const star = sign => sign.includes('*'), spaced = text => text.replace(/∪/g, ' ∪ ');
+const STAR = 2, star = sign => sign.includes('*'), spaced = text => text.replace(/∪/g, ' ∪ ');   /* STAR: which of them is a* */
 const lies = (w, h) => w > h && h < 480;   /* a phone on its side */
-/* What one is shown while somebody speaks of it: the arm that says whether a train may leave, and the four lines with their boards, from so high up that the crane is before none of them. */
-const ARM = { from: { x: 22, y: 3.2, z: 8.8 }, at: { x: 25.7, y: 5.5, z: 5.6 }, across: 4.5 };
+/* What one is shown while somebody speaks of it: the arms that say whether a train may come and leave, and the four lines with their boards, from so high up that the crane is before none of them. */
+export const ARM = { from: { x: 22, y: 3.2, z: 8.8 }, at: { x: 25.7, y: 5.5, z: 5.6 }, across: 4.5 }, ARMS = { from: { x: 22.6, y: 4, z: 12.6 }, at: { x: 25.9, y: 5.9, z: 5.6 }, across: 5.4 };   /* ARMS: both, the green one and the red one */
 export const FOUR = (w, h) => ({ from: { x: 34, y: 22, z: lies(w, h) ? 2.4 : 1 }, at: { x: 34, y: 1, z: lies(w, h) ? -6.2 : -7.6 }, across: 24 });
 /* While he goes from one line to the next, and to the first one from the telegraph: from above, behind him, and always to the north as at every line, so that a push moves him and not the picture. */
 const YARDS = { yaw: Math.PI, pitch: .62, reach: 8.6, up: 1.1, across: 9 };
@@ -27,38 +29,42 @@ const KEYS = { KeyA: 'a', KeyB: 'b', KeyU: '∪', Digit8: '*', NumpadMultiply: '
 export function createWire(ctx) {
   const { game, mem, room, P, WHO, hero: h, lines: L, keep, tell, ask, act, film, exam, lay, near, panel, busy, talking, pause } = ctx, SAY = L.WIRE;
   const signs = () => mem.signs ?? [], all = () => signs().length === YARD.length, starred = () => signs().some(star), asked = () => (mem.lena ?? 0) > 1;
-  let mine = false, called = false, rings = 0, asking = false, heard = 0;   /* called: Lena has said that she goes there. rings: seconds until the bell rings again. heard: how much of what the Mountain wants she has said */
+  let mine = false, called = false, asking = false, back = false, heard = 0;   /* back: the train was in when he came. called: Lena says, or has said, that he is to come there. heard: how much of what the Mountain wants she has said */
 
   /* ================ The four lines ================ */
-  let line = null, straight = null;   /* line: the one he is at. straight: the line with a star that he has passed without a round */
-  const yard = YARD.map(({ sign, x, z }, i) => lay(createRails(game, parse(sign), { id: `line-${i}`, x, z, y: 1, sign: true, on: { ready() { if (straight !== i) straight = null; }, turn() { straight = null; }, end: e => ended(i, e.word) } }), `line-${i}`));
+  let line = null, missed = null, turned = false, last = null;   /* line: the one he is at. last: where she stood when he had tried them all, and has gone on from there by herself (people()) missed: the line with (ba)* that he has passed without a round. turned: he has turned in at the star since he set off */
+  const yard = YARD.map(({ sign, x, z }, i) => lay(createRails(game, parse(sign), { id: `line-${i}`, x, z, y: 1, sign: { y: 3 }, on: { ready() { turned = false; if (missed !== i) missed = null; }, turn() { turned = true; missed = null; }, end: e => ended(i, e.word) } }), `line-${i}`));
   /* Grandma near the end of each, between the line and its train: there she hides neither a plate nor a wagon, and is in the picture. She runs: she has to be there before he is. */
   const ends = yard.map(r => { const { x, z } = r.where({ end: true }); return { x: x - 2, y: 1, z: z + r.net.box.y0 - .55, yaw: 0, run: true }; }), views = yard.map((r, i) => (w, h) => r.view(w, h, YARD[i].tilt));
   async function ended(i, word) {
     game.sound('whistle', { ...h, gain: .5 });
     if (!asked()) return;   /* he only crosses the yard: nobody has spoken of words and rounds yet */
-    const { sign } = YARD[i], had = signs().includes(sign), goes = had || !star(sign) || !!word;
-    straight = goes ? null : i;
-    if (goes && !had) { mem.signs = [...signs(), sign]; keep(); }
+    /* a* counts once he has gone past its star and round it, whichever comes first: that it may be no time at all he has to see. The other star counts with its first round. */
+    const { sign } = YARD[i], had = signs().includes(sign), how = word ? 'round' : 'straight', half = i === STAR && !had && (mem.star ?? how) === how, goes = had || (i === STAR ? !half : !star(sign) || !!word);
+    if (half) mem.star = how; missed = goes || i === STAR ? null : i; turned = false;
+    if (goes && !had) { mem.signs = [...signs(), sign]; chalks(i); } keep();
     for (let t = 0; t < 4 && !near(WHO.granny, h, 6); t += .2) await pause(.2);   /* she stands at its end, or she is on her way there */
-    await tell('granny', [...SAY.signs[sign](word), ...goes ? [] : [SAY.round]]);
-    if (!had && all() && mine && !mem.sent) tell('granny', SAY.done);
+    await tell('granny', [...SAY.signs[sign](word), ...goes ? [] : [word ? SAY.straight : SAY.round]]);
+    if (!had && all() && mine && !mem.sent && line === i) { last = ends[i]; ctx.walks.send(WHO.granny, P.granny.wire); }   /* that was the last: she goes on to the telegraph, and he sees where */
   }
+  /** What the line gives stands under its board from now on. */
+  const chalks = i => { game.sound('mark', yard[i].where({ train: true })); yard[i].gives(SAY.gives[YARD[i].sign]); };
+  /** What he still has to do on this line before it counts: go round, or straight past. */
+  const owes = i => signs().includes(YARD[i].sign) ? null : i === STAR ? { round: 'straight', straight: 'round' }[mem.star] ?? null : missed === i ? 'round' : null;
   /** Is he here to try them? Whoever knows the signs, or has not been asked yet, only crosses the yard, and is at a line only once he writes a letter there. */
   const tries = () => asked() && !mem.sent && (lostStar() || !mem.known && !all());
   /** Which line is he at? A little further out than in, so that nobody stands on the edge. */
   const place = () => { const at = yard.findIndex((r, i) => r.led || r.inside(h.x, h.z, line === i ? 1.7 : .3) && (line === i || tries() || asked() && r.reading.word && !r.reading.over)); return at < 0 ? null : at; };
-  /** The line to go to next: the one with the star for whoever has missed that sign, otherwise the nearest that he has not tried. */
-  const toTry = () => { const left = yard.map((r, i) => i).filter(i => !signs().includes(YARD[i].sign)); if (lostStar()) return yard[2]; const d = i => { const p = yard[i].where({ start: true }); return Math.hypot(p.x - h.x, p.z - h.z); }; return yard[left.sort((a, b) => d(a) - d(b))[0] ?? 0]; };
+  /** The line to go to next: first the one with a*, then the nearest that he has not tried. */
+  const toTry = () => { const left = yard.map((r, i) => i).filter(i => !signs().includes(YARD[i].sign)); if (lostStar() || left.includes(STAR)) return yard[STAR]; const d = i => { const p = yard[i].where({ start: true }); return Math.hypot(p.x - h.x, p.z - h.z); }; return yard[left.sort((a, b) => d(a) - d(b))[0] ?? 0]; };
   /** Twice wrong, and he has neither written a star nor gone round one: what he is missing is a sign he has not seen at work. */
   const lostStar = () => (mem.tries ?? 0) > 1 && !starred() && !text.includes('*');
 
-  /* ================ The bell, and what the Mountain wants ================ */
+  /* ================ The other arm, and what the Mountain wants ================ */
   function calls() {
-    called = true; rings = 6; room.bell(); game.sound('bell', { ...P.telegraph, far: 20 }); room.tape(SAY.tape); desk.print(SAY.tape);
-    if (near(WHO.lena, P.lena.wire, 2)) return;   /* he has come back to it: she is there already, and the bell calls him */
+    called = true;
     stays = { x: WHO.lena.x, y: WHO.lena.y, z: WHO.lena.z, yaw: WHO.lena.yaw };
-    tell('lena', SAY.call, { shows: [near(WHO.lena, h, 9) ? null : CALLS] }).then(() => { stays = null; });
+    tell('lena', SAY.call, { shows: [ARMS, near(WHO.lena, h, 9) ? null : CALLS] }).then(() => { stays = null; });
   }
   let stays = null;   /* where Lena stands until she has said it */
   const CALLS = { from: { get x() { return WHO.lena.x - 4.4; }, y: 3.3, get z() { return WHO.lena.z - 3.4; } }, at: { get x() { return WHO.lena.x; }, y: 2.1, get z() { return WHO.lena.z; } }, across: 5 };   /* who it is that calls, for somebody who is far away */
@@ -67,10 +73,11 @@ export function createWire(ctx) {
     if (asking) return;
     asking = true; WHO.lena.look('hero');
     try {
-      while (heard < SAY.asks.length) { await tell('lena', SAY.asks.slice(heard), { shows: [room.views.wire, room.views.wire, ARM].slice(heard), still: () => near(WHO.lena, h, 8), between: () => { heard++; } }); if (!near(WHO.lena, h, 8)) return; }
+      while (heard < SAY.asks.length) { await tell('lena', SAY.asks.slice(heard), { shows: [room.views.tape, room.views.ribbon, null, room.views.keys].slice(heard), still: () => near(WHO.lena, h, 8), between: () => { heard++; } }); if (!near(WHO.lena, h, 8)) return; }
       const yes = await ask('lena', SAY.ask, SAY.options);
       mem.lena = 2; if (yes) mem.known = true; keep();
-      await tell('lena', yes ? SAY.yes : SAY.no, { shows: yes ? [] : [FOUR, FOUR] });
+      if (!yes) yard[STAR].board(true);
+      try { await tell('lena', yes ? SAY.yes : SAY.no, { shows: yes ? [] : [FOUR] }); } finally { yard[STAR].board(false); }
       if (yes && near(h, P.telegraph, 3)) sits();
     } finally { asking = false; }
   }
@@ -95,7 +102,8 @@ export function createWire(ctx) {
     if (writing) { h.face(p.x, p.z - 2); h.freeze('calm'); }
   }
   function leaves(over = false) { if (!writing || sending && !over) return; writing = false; h.freeze(false); game.keys(null); panel(null); }
-  const prints = t => { room.tape(t); desk.print(t); return t.length / 34 + .3; };   /* seconds until it stands there */
+  /** The answer comes in the place of what Lena had sent, and with it the bell rings: seconds until it stands there. */
+  const prints = t => { room.bell(); game.sound('bell', { ...P.telegraph, far: 20 }); room.tape([SAY.tape[0], t]); desk.print(t); return t.length / 34 + .3; };
 
   function send() {
     if (sending || busy() || !text) return;
@@ -141,33 +149,33 @@ export function createWire(ctx) {
   const onPlatform = () => h.z > 5.6 && h.z < 10.6 && h.x > 25.5 && h.x < 54.5;
   return {
     goal(now) {
-      if (!called) return null;   /* first she calls him, and then he is sent there */
+      if ((!called || stays) && !back) return null;   /* first she says it, and then he is sent there. Whoever comes back has been sent already */
       const r = line === null ? null : yard[line], R = r?.reading, on = R?.ready && !R.over, begin = to => to.where({ start: true });
-      const what = !r ? null : straight === line ? 'round' : on ? 'walk' : 'begin';
+      const what = !r ? null : !turned && owes(line) || (on ? 'walk' : signs().includes(YARD[line].sign) ? null : 'begin');   /* one that counts already is done with: the arrow is over another, and the words say so too */
       return GOAL.wire(mem, { ...now, platform: onPlatform(), writes: writing && !lostStar(), lost: lostStar(), line: writing ? null : what,
         mark: writing || !r ? begin(toTry()) : what === 'round' ? on ? r.where({ disc: r.net.discs[0].path }) : begin(r) : on ? r.next() : begin(signs().includes(YARD[line].sign) ? toTry() : r) });
     },
     talk: {
-      lena() { if (mem.sent) { exam('lena', JUN21_1A, { ...L.LENA_SHEET, award: 'june21-1a', seat: 'loop', skills: ['dfa-pattern', 'exam-regular-answer'], view: beside }); return; } if (!asked()) { if (near(WHO.lena, P.lena.wire, 2)) asks(); else tell('lena', SAY.call); return; } tell('lena', SAY.again); },
+      lena() { if (mem.sent) { exam('lena', JUN21_1A, { ...L.LENA_SHEET, award: 'june21-1a', seat: 'loop', skills: ['dfa-pattern', 'exam-regular-answer'], view: beside }); return; } if (!asked()) { if (near(WHO.lena, P.lena.wire, 2)) asks(); else tell('lena', SAY.call[1]); return; } tell('lena', SAY.again); },
       granny() { tell('granny', mem.sent ? onPlatform() ? L.IDLE.lena : L.IDLE.toLena : !asked() ? L.IDLE.toWire : writing || near(h, P.telegraph, 5) || all() || mem.known ? L.IDLE.write : L.IDLE.yard); }
     },
-    people: () => ({ granny: writing || sending || !mem.sent && near(h, P.telegraph, 4) ? P.granny.wire : line !== null ? ends[line] : 'beside', lena: stays ?? (mem.sent && !sending ? ROUND : called ? P.lena.wire : P.lena.signal) }),
-    view: () => writing || sending && !mem.sent ? deskView() : line !== null ? views[line] : tries() && inYard() ? YARDS : null, needs: () => writing || sending,
+    people: () => ({ granny: writing || sending || !mem.sent && near(h, P.telegraph, 4) ? P.granny.wire : all() && !mem.sent && line === null ? last && !near(h, P.granny.wire, 11) ? last : P.granny.wire : line !== null ? ends[line] : 'beside', lena: stays ?? (mem.sent && !sending ? ROUND : called ? P.lena.wire : P.lena.signal) }),
+    view: () => writing || sending && !mem.sent ? deskView() : (asking || mem.sent && talking()) && near(h, P.telegraph, 5) ? room.views.talk : line !== null ? views[line] : tries() && inYard() ? YARDS : null, needs: () => writing || sending || asking || !!mem.sent && talking(),
     spots: [{ id: 'telegraph', x: P.telegraph.x, z: P.telegraph.z - 1.4, w: 1.6, d: .8, reach: 1.7, verb: 'Γράψε', title: 'Τηλέγραφος', when: () => mine && asked() && !mem.sent && !writing && !asking, do: () => { sits(); } }],
     update(dt, time, who, turn) {
       mine = turn; line = place(); desk.tick(dt);
       if (!mine || mem.sent || asked() || busy()) return;
       if (!called) { if (!talking() && WHO.lena && !room.train.moving) calls(); return; }
-      if ((rings -= dt) < 0 && !asking) { rings = 7; room.bell(); game.sound('bell', { ...P.telegraph, far: 14 }); }
       if (!asking && !talking() && !stays && near(h, P.telegraph, 3.6) && near(WHO.lena, P.lena.wire, 1.6)) asks();
     },
     load() {
-      leaves(true); sending = asking = false; stays = straight = line = null; heard = 0; called = asked() || !!mem.sent; fault = look = ''; text = mem.board?.text ?? ''; together = hint(text, mem.tries ?? 0) === 2 && !mem.sent;
-      for (const r of yard) r.walk(); shows(true); const t = !mem.entered ? '' : mem.sent ? SAY.replies.right()[0] : asked() ? SAY.tape : ''; room.tape(t); desk.print(t, true);
+      leaves(true); sending = asking = turned = false; stays = missed = line = last = null; back = !!mem.entered; heard = 0; called = asked() || !!mem.sent; fault = look = ''; text = mem.board?.text ?? ''; together = hint(text, mem.tries ?? 0) === 2 && !mem.sent;
+      yard.forEach((r, i) => { r.walk(); r.gives(signs().includes(YARD[i].sign) ? SAY.gives[YARD[i].sign] : null); }); shows(true);
+      const t = mem.sent ? SAY.replies.right()[0] : SAY.tape[1]; room.tape([SAY.tape[0], t]); desk.print(mem.sent ? t : SAY.tape[0], true);   /* it has hung there since yesterday */
     },
     begun: () => !mem.sent && !!text, restart() { text = ''; keepText(mem, 'board', ''); keep(); },
     stop() { leaves(true); },
-    probe: { yard, five, get line() { return line; }, get writing() { return writing; }, get sending() { return sending; }, get text() { return text; }, get ends() { return ends; }, type, erase, send }
+    probe: { yard, five, views, desks: DESKS.map(d => d.view), get line() { return line; }, get writing() { return writing; }, get sending() { return sending; }, get text() { return text; }, get ends() { return ends; }, type, erase, send }
   };
 }
 

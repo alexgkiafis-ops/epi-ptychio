@@ -15,12 +15,12 @@
    WHAT MOVES   nothing here remembers anything. room.heard = (what, { x, y, z }) => …   is told whatever makes a noise, by the names below and those of train.js
        room.signal('in' | 'out', green)     that arm of the signal goes up and its lamp turns green
        room.lamp('silo' | 'mountain', on)   the lamp of that track, where the rails part. The blades of the switch lie towards the one that was lit last
-       room.lever('signal' | 'switch')      a lever goes down and comes back up
+       room.lever('switch')                 a lever goes down and comes back up      room.lever('entry', 'yes' | 'no' | null)   the one beside the board of the first drawing leans towards that lamp, or stands
        room.ramp.put(n)                     so many sacks lie on the table at the stop, at once. A sack that is on its way is gone
        await room.ramp.down()               one comes down the chute from the silo and lies behind the others        «sack-slide» «sack-drop»
        await room.ramp.load()               the first one goes over the flap into the wagon, the others move up. false: there is none     «sack-load»
        room.ramp.count                      how many lie there       room.ramp.wagon(n)   so many lie in the wagon, 0 to 15. Without n: how many
-       room.tape(text)                      what the ribbon of the telegraph says, two lines, type by type. '' : nothing       «tape»
+       room.tape(text)                      what the ribbon of the telegraph says, two lines, type by type. '' : nothing. [above, below]: these two, and a line that stands there already is not typed again      «tape»
        room.bell()                          the bell over the telegraph rings for two seconds       «bell»
        room.mills(on)   room.lantern(i, on)   they burn from the beginning, as they have since yesterday      room.book(id, there)   'expressions' 'guessing' 'closure' 'pumping'
        room.pebbles(n)                      so many of the five pebbles lie in the box at the stop, the others beside it, 0 at the beginning: one goes over with a small hop      «pebble»
@@ -28,14 +28,17 @@
      By itself: at the platform the crane takes six blocks of stone out of the wagon, one after the other, about a minute («crane», «stone»). After put() it has done that already.
 
    WHERE THINGS ARE   room.points, each { x, y, z, yaw }: yaw is where somebody who stands there looks
-       bridge station crane · lena { platform, signal, wire, train } · granny { bridge, platform, signalIn, yard [4], wire, train, signalOut, switch, silo } · marina { platform, signalOut }
+       bridge arrival: over the platform, over nobody · station crane · lena { platform, signal, wire, train } · granny { bridge, platform, signalIn, yard [4], wire, train, signalOut, switch, silo } · marina { platform, signalOut }
        tasos { ramp, letter } · pebbles: before the box · telegraph: where one writes · driver window: where one stands to talk to him or to the passenger who looks out, they go with the train ·
-       carter · clock millDoor scarecrow tank sacks handcar
+       carter · clock millDoor scarecrow tank sacks handcar ribbon: what Λένα has sent, along the wall of the store · lever: where he stands who pulls the one of the first drawing · eye: what one looks at when the
+       small trains go by as the signal sees them
        signal ditch · mills [3] · bookExpressions bookGuessing bookClosure bookPumping · lanterns [7]
      room.floors   { signalIn signalOut toSilo toMountain counter }: { x0, x1, z0, z1, face }: ground that is swept for a drawing. Nothing stands between it and the lens that reads it
      room.hides(p, tall)   is all of somebody who stands at p, tall metres high, behind one of the big houses or a wagon of the train, as the lens stands now? Then there is no need to draw him
      room.boards.five   { at, face, w, h, ground, ink, … }: a board on the wall of the store beside the ribbon, over the line that shows what he writes. It looks south. The other four lines bring signs of their own
-     room.views    { signalIn signalOut switch counter wire pebbles crane waits }: pictures for game.frame() that show a drawing with what stands behind it, tried with a stand-in for each
+     room.views    { signalIn signalOut switch counter pebbles crane }: pictures for game.frame() that show a drawing with what stands behind it, tried with a stand-in for each
+                   far: the Mountain over the wheat and the Tower on its left, and no train · stands: from the edge of the platform the two red arms, the train that waits and the scarecrow · scarecrow · lever: the small line,
+                   its board and the lever · eye: one small wagon at a time · tape ribbon keys: what is spoken of at the telegraph, and talk: who speaks there. Some of them are functions of the width and height of the screen
      barriers      whoever pushes against the edge of the land is told by on.insist: 'rails' where the line goes over the ditch, 'ditch' elsewhere, 'canal' in the south
      room.field    who works in the fields, for farm.js: hands [{ id, act, x, z, yaw, long }] in the metres of this place, yaw in radians: FIELD of land/far/folk.js. A small figure stands for each
                    of them as long as nobody says otherwise: real(id, on): he is there himself now, and the figure is gone. walker() → { at, back }: how far the figure of the one who
@@ -48,6 +51,8 @@
    NOT AS docs/places/plain.md HAS IT
        At the red light the train stands at x 27.2 and not at 28: at 28 the mast of the signal is right before the letter of the open coach, for whoever reads it from the south.
        Three get off, and not four: Μαρίνα and the two passengers who have something to say. Whoever is seen has to answer, and each of them costs as much as a wagon. The others stay behind the windows.
+       The small trains that go by as the signal sees them are looked at beside its board and not right before it (EYE): there the letters of the train behind stood in the same picture, and he is to see one.
+       The Mountain is not in the middle of the picture «far» but right of it: in the middle, the train would be in it.
        The first mill stands at (0, −36): from there it is as far from the second one as before, and neither the lens over the drawing of the entrance nor the yard has it in the picture.
        The wire of the telegraph goes over the mast of the signal: that is how the signal asked the Tower, and no pole stands near a drawing. The machine in the store has two poles of its own. */
 import { sampleBatch } from '../../../engine/samples.js';
@@ -70,6 +75,7 @@ import { crossing, COTTAGES, signs, tiles } from '../town/crossing.js';
 import { createBuilder, createStill, whole } from './built.js';
 import { C, bake, createGlow, createLook, createShade, createWheat } from './look.js';
 import { createProps, moved } from './props.js';
+import { WIRE as SAID } from './lines.js';
 import { bare, createShore, ground, pictures } from './shore.js';
 import { INKED, INSIDE, MAST, STANDS, createTrain } from './train.js';
 
@@ -78,7 +84,7 @@ const G = 1, TOP = G + .8, N = Math.PI, E = Math.PI / 2, Wt = -Math.PI / 2, OFF 
 export const LINE = 4, ROAD = 8;
 const STATION = { x0: 33, x1: 47, z0: 10.2, z1: 14.6, p0: 38.5, p1: 41.5, c0: 36.5, c1: 43.5 }, PLATFORM = { x0: 26, x1: 54, z0: 5.9, z1: 10.2, y: G + .2 }, RAMP = { x0: 28, x1: 34, z0: -.3, z1: 2.3, y: G + .95 };
 const YARDS = [{ x0: 15.7, x1: 62.5, z0: -32.4, z1: 1.6 }, { x0: 14, x1: 15.7, z0: -38.6, z1: -14.6 }], FIFTH = { x: 32.4, z: -31.6 };
-const STORE = { x0: 19.6, x1: 43.6, z0: -38.4, z1: -31.68, h: 4.9, top: 7.2 }, SHED = { x0: 51.6, x1: 61.6, z0: -21.8, z1: -4.2, h: 6.2, top: 8.7 }, TANK = { x: 64.4, z: -1 }, GREEN = { x: 54, z: 17.6 }, WIRE = { x: 21.3, z: -31.2, w: 7.6, rack: 24.9 };
+const STORE = { x0: 19.6, x1: 43.6, z0: -38.4, z1: -31.68, h: 4.9, top: 7.2 }, SHED = { x0: 51.6, x1: 61.6, z0: -21.8, z1: -4.2, h: 6.2, top: 8.7 }, TANK = { x: 64.4, z: -1 }, GREEN = { x: 54, z: 17.6 }, WIRE = { x: 21.3, z: -31.2, w: 7.6, rack: 24.9 }, RIBBON = { x: 25.4, z: -30.55, w: 6, h: .42 }, EYE = { x: 10 };
 const HUT = { x: -44, z: 12.6 }, SILO = { x: -80, z: -34, r: 5 }, COTE = { x: -70, z: -46 }, STOP = { x0: -88, x1: -72, z0: 6.2, z1: 10, y: G + .2 };
 const SIDING = [[-46, 4], [-52, 2.4], [-58, -1.6], [-64, -8], [-70, -16], [-75, -24]], PATH = [[-44, 6.5], [-44, .4], [-50, -3.4], [-57, -9.6], [-63, -17.4], [-66.5, -25.2]];
 /** Swept ground for the five drawings. face: where somebody looks who reads it. signalIn lies so far to the west that the word of the train that waits is in its picture on every screen, and the lines of the
@@ -86,6 +92,10 @@ const SIDING = [[-46, 4], [-52, 2.4], [-58, -1.6], [-64, -8], [-70, -16], [-75, 
 export const FLOORS = { signalIn: { x0: 1, x1: 15, z0: -12, z1: 0, face: 0 }, signalOut: { x0: 7, x1: 21, z0: 11, z1: 22, face: N }, toSilo: { x0: -60.4, x1: -50, z0: 11, z1: 23, face: N }, toMountain: { x0: -72, x1: -61.6, z0: 11, z1: 23, face: N }, counter: { x0: -97, x1: -75, z0: 12, z1: 21, face: N } };
 /** The way of a sack: [z, y over the ground], out of the silo, over the rails (higher than any chimney that passes) and down to the table. x: the middle of the trough. */
 export const CHUTE = { x: -82.6, w: 1.1, way: [[-28.6, 13.4], [1.3, 6.4], [3.2, 5.95], [4.7, 5.15], [5.7, 3.7], [7.1, 1.5], [7.6, 1.2]], feet: [-24, -17, -10, -3, 1.6] }, TABLE = { x0: -83.8, x1: -77.4, z: 7.7, d: 1.05, h: .86 };
+/** Across the field from the windows of the train that waits: somebody has had it before his eyes since yesterday. */
+const CROW = { x: 3, z: 12.4 };
+/** The one lever of the station, on the free side of the board of the first drawing (ENTRY.post of land/floor-plain.js). Whoever pulls it stands at LEVER.z - 1.05. */
+const LEVER = { x: -.35, z: -1 };
 const LAMPS = { mountain: { x: -51.8, z: 6.35 }, silo: { x: -47.4, z: 1.1 } };
 const LANTERNS = [[30, 9.5], [50, 9.5], [-4, 10.3], [-21, 10.3], [-38, 10.3], [-52.6, -9.2], [-76.2, -18]];
 /** Where somebody stands and speaks, and where one stands to listen: no wheat hides him to the waist (docs/places/plain.md, 8). room.points has them by name, and test/near-plain.test.js holds the two together. */
@@ -362,6 +372,12 @@ export async function createRoom(game) {
   set(T.stack(4), 42.4, G, -30.6, .2); solids.push(box(41.4, 43.4, -31.5, -29.8, G, G + 1.3, hide)); set(T.crates(), 36.9, G, -30.9, .3); set(T.barrow(), 41.2, G, -29.4, -2.2); set(T.tools(), 37.4, G, -31.5);
   put(moved(STAKE, pose(0, 0, 0, N)), 42.6, G, -30.56); tag(42.6, G + 1.2, -29.52, 0, 'ΚΑΜΠΟΣ · ΓΙΑ ΤΟ ΒΟΥΝΟ', 1.62);   /* on a stake of its own, as at the station: it hung in the air before the sacks (the user) */
   /* The telegraph: a table under the roof, the machine on it, the ribbon over the rack beside it, the bell. A wire goes from the wall up to a pole of its own, and on to the line. */
+  /* What Λένα has sent since yesterday, train by train: a strip of paper from the table down to the ground and on along the wall. Nothing stands on it, and one may walk over it. */
+  b.add(shape(tri => { const x = WIRE.x + .8, u = x + .16, { z, h } = RIBBON, p = (x, y, s) => [x, y, z + s * h / 2, 0, 0]; for (const [a, c] of [[p(x - .2, G + .915, 1), p(x + .1, G + .915, 1)], [p(x + .1, G + .915, 1), p(u, G + .02, 1)], [p(u, G + .02, 1), p(RIBBON.x - RIBBON.w / 2, G + .02, 1)]]) { const d = [...a], e = [...c]; d[2] -= h; e[2] -= h; tri(a, c, e); tri(a, e, d); tri(a, e, c); tri(a, d, e); } }, { flat: true }), mat.plain, { tint: '#fff8ea' });
+  game.writing({ at: { x: RIBBON.x, y: G + .025, z: RIBBON.z }, face: 'up', look: N, w: RIBBON.w, h: RIBBON.h, ground: '#fff8ea', ink: C.ink, fine: 120, draw(pen) { const { g } = pen; g.fillStyle = '#d9cdb4'; for (let x = .1; x < RIBBON.w; x += .2) for (const y of [.035, RIBBON.h - .035]) g.fillRect(x - .015, y - .015, .03, .03); pen.text(SAID.ribbon, .12, RIBBON.h / 2 + .01, { size: .3, align: 'left', wide: RIBBON.w - .24 }); } });
+  /* The six signs with which one writes, on a sloping board at its front edge. */
+  { const x = WIRE.x, y = G + 1, z = WIRE.z + .43, tilt = .75; b.add(placed(block(-.72, .72, -.17, .17, -.05, 0, { size: 0 }), pose(x, y, z, 0, 1, -tilt)), mat.plain, { tint: '#4a2f1c' });
+    game.writing({ at: { x, y, z }, face: 0, tilt, w: 1.38, h: .3, ground: '#4a2f1c', fine: 170, lift: .008, draw(pen) { ['a', 'b', '∪', '*', '(', ')'].forEach((s, i) => { pen.box(.025 + i * .225, .035, .205, .23, { fill: '#fff1cf', ink: '#1c1208', line: .012 }); pen.text(s === '*' ? '∗' : s, .1275 + i * .225, .15, { size: .22, ink: C.ink }); }); } }); }
   const TAPE = { w: WIRE.w, h: 1.3, y: G + 2.85 }; put(T.telegraph(), WIRE.x, G, WIRE.z); solids.push(box(WIRE.x - .9, WIRE.x + .9, WIRE.z - .5, WIRE.z + .4, G, G + 1.2, hide)); put(T.rack(TAPE.w, TAPE.h, 2), WIRE.rack, TAPE.y, STORE.z1 + .1); put(T.bracket(), WIRE.x - .95, G + 3.05, STORE.z1 + .04);
   const bell = thing(T.bell(), WIRE.x - .95, G + 3.13, STORE.z1 + .42); set(T.bench(1.5), 26.6, G, -31.25, 0); solids.push(box(25.8, 27.4, -31.5, -31, G, G + .5, hide));
   /* Beside the store the place of the small car that goes by hand: the station mistress went to the Tower with it. */
@@ -434,7 +450,7 @@ export async function createRoom(game) {
   for (const [k, m] of MOWN.entries()) for (let i = 0; i < SHEAVES[k][0]; i++) { const [, dx, dz] = SHEAVES[k], x = m.x0 + 1.6 + (i % 3) * dx + (i * 37 % 10) / 14, z = k === 1 ? m.z1 - 2 - Math.floor(i / 3) * dz - (i % 3) * .5 : m.z0 + (k ? 4.2 : 6.4) + Math.floor(i / 3) * dz + (i * 53 % 10) / 12; set(T.sheaf(), x, G, z, i * 1.3); }
   for (const [x, z] of [[-33.6, -8.6], [-38.9, -6.6]]) { put(T.rick(), x, G, z, x); solids.push(circle(x, z, 2.1, G, G + 3.5)); casts.push({ round: [x, z, 1.9], h: 3 }); }
   set(T.cart('hay'), -32.6, G, -2.4, .25); solids.push(circle(-32.6, -2.4, 1.3, G, G + 1.6, hide));
-  put(T.scarecrow(), -6, G, 13.8, N); post(-6, 13.8, 3, .2);
+  put(T.scarecrow(), CROW.x, G, CROW.z, N); post(CROW.x, CROW.z, 3, .2);
   /* Who works in them. The far country has the same five at the same places (far/folk.js), so that from the village one sees them as well, and here a small figure of the same kind stands for each
      as long as he is far away. Near by he is somebody (farm.js), and his figure is gone: until. The one who walks goes on where the other left off: PACE, as in far/people.js. */
   await rest();
@@ -523,8 +539,8 @@ export async function createRoom(game) {
   const guards = Object.fromEntries(Object.entries(LAMPS).map(([id, { x, z }]) => [id, light(x + Math.sin(TURNED) * .25, G + 3.2, z + Math.cos(TURNED) * .25, 1.3, .022)])); for (const g of Object.values(guards)) g.set(GREEN_, false);
   const blade = thing([{ s: block(-3, 0, 0, .06, -.07, .07, { size: 0 }), m: 'plain', tint: '#fff1b8', line: false, lit: false }], -45.6, G + .05, LINE - .72); let bladeTo = -.12;
   /* Levers: a foot and a handle that goes down and comes back. */
-  const LEVERS = { signal: [24.4, 6.5], switch: [-49.4, 6.2] }, levers = {};
-  for (const [id, [x, z]] of Object.entries(LEVERS)) { put([{ s: block(-.22, .22, 0, .3, -.16, .16, { size: 0 }), m: 'plain', tint: '#4b3a4c', line: true }], x, G, z); const h = thing([{ s: block(-.05, .05, 0, 1.15, -.05, .05, { size: 0 }), m: 'plain', tint: C.brass, line: true }, { s: block(-.09, .09, 1.1, 1.32, -.09, .09, { size: 0 }), m: 'plain', tint: C.red, line: true }], x, G + .2, z); h.rotation.x = -.45; levers[id] = { h, t: 9 }; post(x, z, 2, .25); }
+  const LEVERS = { entry: [LEVER.x, LEVER.z], switch: [-49.4, 6.2] }, levers = {};   /* the first leans to one side or the other and stays so until told otherwise */
+  for (const [id, [x, z]] of Object.entries(LEVERS)) { put([{ s: block(-.22, .22, 0, .3, -.16, .16, { size: 0 }), m: 'plain', tint: '#4b3a4c', line: true }], x, G, z); const h = thing([{ s: block(-.05, .05, 0, 1.15, -.05, .05, { size: 0 }), m: 'plain', tint: C.brass, line: true }, { s: block(-.09, .09, 1.1, 1.32, -.09, .09, { size: 0 }), m: 'plain', tint: C.red, line: true }], x, G + .2, z); if (id === 'switch') h.rotation.x = -.45; levers[id] = { h, t: 9, to: 0 }; post(x, z, 2, .25); }
 
   /* The crane: six blocks of the Mountain, one after the other out of the wagon and onto the ramp, about a minute. hook: a, where the beam points (0: towards the line), r along it, y of what holds the block. */
   await rest();
@@ -600,7 +616,7 @@ export async function createRoom(game) {
   const tapeWriting = game.writing({ at: { x: WIRE.rack, y: TAPE.y, z: STORE.z1 + .18 }, face: 0, w: TAPE.w, h: TAPE.h, ground: '#fff8ea', fine: 80, draw() {} }); let ringing = 0, typed = null;
   /** In two lines as even as they can be, cut where a sentence ends if there is such a place. */
   const halves = t => { if (t.length < 22) return ['', t]; const all = [...t].map((c, i) => c === ' ' ? i : -1).filter(i => i > 0), cost = i => Math.abs(i - t.length / 2) - (/[.;:!]/.test(t[i - 1]) ? 9 : 0), i = all.reduce((a, c) => cost(c) < cost(a) ? c : a, all[0] ?? 0); return i ? [t.slice(0, i), t.slice(i + 1)] : ['', t]; };
-  function type(text, n = Infinity) { const [a, c] = halves(text), rows = a ? [a, c] : [c], h = TAPE.h / 2; tapeWriting.draw(pen => { const { g } = pen; g.fillStyle = '#5a4030'; g.fillRect(0, h - .035, TAPE.w, .07); g.fillStyle = '#d9cdb4'; for (let x = .12; x < TAPE.w; x += .24) for (const y of [.06, h - .1, h + .1, TAPE.h - .06]) g.fillRect(x - .02, y - .02, .04, .04); let left = n; const size = Math.min(.56, ...rows.map(r => TAPE.w * .94 / Math.max(1, r.length) / .47)); rows.forEach((r, i) => { const t = r.slice(0, Math.max(0, left)); left -= r.length; if (t) pen.text(t, .2, h * (a ? i : 0) + h / 2 + .01, { size, ink: C.ink, align: 'left' }); }); }); }
+  function type(text, n = Infinity) { const [a, c] = Array.isArray(text) ? text : halves(text), rows = a ? [a, c] : [c], h = TAPE.h / 2; tapeWriting.draw(pen => { const { g } = pen; g.fillStyle = '#5a4030'; g.fillRect(0, h - .035, TAPE.w, .07); g.fillStyle = '#d9cdb4'; for (let x = .12; x < TAPE.w; x += .24) for (const y of [.06, h - .1, h + .1, TAPE.h - .06]) g.fillRect(x - .02, y - .02, .04, .04); let left = n; const size = Math.min(.56, ...rows.map(r => TAPE.w * .94 / Math.max(1, r.length) / (r.length > 34 ? .37 : .47))); rows.forEach((r, i) => { const t = r.slice(0, Math.max(0, left)); left -= r.length; if (t) pen.text(t, .2, h * (a ? i : 0) + h / 2 + .01, { size, ink: C.ink, align: 'left', wide: TAPE.w - .4 }); }); }); }
   type('');
 
   /* ---------- Who lives here without a word ---------- */
@@ -639,13 +655,13 @@ export async function createRoom(game) {
   /* ---------- Where things are ---------- */
   const P = (x, z, yaw = 0, y = G) => ({ x, y, z, yaw }), PY = PLATFORM.y, out = (m, r, a = 0) => [m.x + Math.sin(m.face + a) * r, m.z + Math.cos(m.face + a) * r], { lena: L_, granny: G_, tasos: T_ } = STAND, onCase = { ...P(...STAND.marina.signalOut, -1.2), seat: .46 };
   const points = {
-    bridge: P(40, 57.6, N), station: P(40, 15.2, N), signal: P(MAST, 7.2, N), crane: { x: CRANE.x, y: G + 4, z: CRANE.z, yaw: 0 },
+    bridge: P(40, 57.6, N), arrival: P(40, 8, 0, PY), lever: P(LEVER.x, LEVER.z - 1.05), eye: P(EYE.x, 0), ribbon: P(RIBBON.x + 1.2, RIBBON.z + .5, N), station: P(40, 15.2, N), signal: P(MAST, 7.2, N), crane: { x: CRANE.x, y: G + 4, z: CRANE.z, yaw: 0 },
     lena: { platform: P(...L_.platform, Wt, PY), signal: P(...L_.signal, Wt), wire: P(...L_.wire, N - .5), train: P(...L_.train, N, PY) },
     granny: { bridge: P(...G_.bridge, N), platform: P(...G_.platform, Wt, PY), signalIn: P(...G_.signalIn, E), yard: [P(44.2, -.7, Wt), P(44.2, -5.6, Wt), P(44, -10.2, Wt), P(45.2, -17, Wt)], wire: P(...G_.wire, 2.6), train: P(...G_.train, N, PY), signalOut: P(...G_.signalOut, E), switch: P(...G_.switch, Wt), silo: P(...G_.silo, Wt) },
     marina: { ...onCase, platform: P(...STAND.marina.platform, .4, PY), signalOut: { ...onCase } },
     tasos: { ramp: P(...T_.ramp, -.6, STOP.y), letter: P(...T_.letter, -.2, STOP.y) }, pebbles: P(...STAND.tray, N), telegraph: P(WIRE.x + .3, WIRE.z + 1.7, N),
     get driver() { const { x } = train.spot(0, -1.5, 0), z = LINE + 3.1; return { x, y: x > 26 && x < 54 ? PY : G, z, yaw: N }; }, get window() { const { x } = train.window; return P(x, LINE + 3.4, N, x > 26 && x < 54 ? PY : G); },
-    carter: P(...STAND.carter, Wt), clock: P(40, 16.4, N), millDoor: P(...out(MILLS[0], 3.4), MILLS[0].face + N), scarecrow: P(-6, 12.9, 0), tank: P(TANK.x - 2.6, TANK.z + 1.4, E), sacks: P(48.7, 7.7, E, PY), handcar: P(PARK.x + .2, PARK.z + 3.1, N), ditch: P(-96.8, 5.2, Wt),
+    carter: P(...STAND.carter, Wt), clock: P(40, 16.4, N), millDoor: P(...out(MILLS[0], 3.4), MILLS[0].face + N), scarecrow: P(CROW.x, CROW.z - .9, 0), tank: P(TANK.x - 2.6, TANK.z + 1.4, E), sacks: P(48.7, 7.7, E, PY), handcar: P(PARK.x + .2, PARK.z + 3.1, N), ditch: P(-96.8, 5.2, Wt),
     mills: MILLS.map(m => ({ x: m.x, y: G + 6, z: m.z })), millDoors: MILLS.map(m => P(...out(m, 3.4), m.face + N)),
     bookExpressions: P(45.9, 9.9, 0, PY + .47), bookGuessing: P(HUT.x - .5, HUT.z - 1.72, 0, G + 1.06), get bookClosure() { const p = train.spot(2, 1.42, 1.46, .5); return { ...p, yaw: 0 }; }, bookPumping: P(COTE.x - .6, COTE.z + .5),
     lanterns: LANTERNS.map(([x, z], i) => P(x, z, 0, i < 2 ? PY : G)),
@@ -658,8 +674,8 @@ export async function createRoom(game) {
     spawn: { x: 40, y: G, z: 62.6, yaw: N, look: N + .5, pitch: .08 }, exit: { x: 40, z: 67.4, w: 4.4, d: 5.8 }, twice, town,
     signal(id, green) { const a = arms[id]; if (!a) return room; a.to = green ? -.72 : 0; a.l.set(green ? GREEN_ : RED); return room; },
     lamp(id, on) { guards[id]?.set(GREEN_, !!on); if (on) bladeTo = id === 'silo' ? -.12 : 0; return room; },
-    lever(id) { if (levers[id]) levers[id].t = 0; return room; },
-    tape(text = '') { text = String(text ?? ''); if (text === typed?.text) return room; typed = { text, n: 0, t: 0 }; if (!text) type(''); else heard('tape', { x: WIRE.x, y: 2, z: WIRE.z }); return room; },
+    lever(id, side) { const l = levers[id]; if (id === 'entry') l.to = side === 'yes' ? -.62 : side === 'no' ? .62 : 0; else if (l) l.t = 0; return room; },   /* ΝΑΙ is on the left of whoever stands before it and looks south */
+    tape(text = '') { const rows = Array.isArray(text), key = rows ? text.join('\n') : text = String(text ?? ''); if (key === typed?.key) return room; const from = rows && typed?.text[0] === text[0] ? text[0].length : 0; typed = { key, text, n: from, from, t: 0, long: rows ? text[0].length + text[1].length : text.length }; if (!key) type(''); else heard('tape', { x: WIRE.x, y: 2, z: WIRE.z }); return room; },
     bell() { ringing = 2.2; heard('bell', { x: WIRE.x, y: 4, z: WIRE.z }); return room; },
     mills(on) { millsOn = !!on; return room; },
     lantern(i, on) { const l = LANTERNS[i]; if (l) { flames.setMatrixAt(i, on ? m4.makeTranslation(l[0], i < 2 ? PLATFORM.y : G, l[1]) : m4.makeScale(0, 0, 0)); flames.instanceMatrix.needsUpdate = true; } return room; },
@@ -678,8 +694,9 @@ export async function createRoom(game) {
       crane(dt); carry(dt); roll(dt, Math.hypot(hx - TRAY.x, hz - TRAY.z));
       spin += ((millsOn ? .7 : 0) - spin) * Math.min(1, dt * .6); rotors.forEach((r, i) => { r.rotation.z += spin * dt * (1 - i * .08); });
       for (const a of Object.values(arms)) a.g.rotation.z += (a.to - a.g.rotation.z) * Math.min(1, dt * 5); blade.rotation.y += (bladeTo - blade.rotation.y) * Math.min(1, dt * 8);
-      for (const l of Object.values(levers)) { if (l.t < 9) l.t += dt; const k = l.t < .25 ? l.t / .25 : Math.max(0, 1 - (l.t - .6) / .5); l.h.rotation.x = -.45 + Math.min(1, k) * 1.1; }
-      if (typed && typed.n < typed.text.length) { typed.t += dt; const n = Math.min(typed.text.length, Math.floor(typed.t * 34 / 4) * 4 + 1 + (typed.t * 34 >= typed.text.length ? 9 : 0)); if (n > typed.n) { typed.n = Math.min(typed.text.length, n); type(typed.text, typed.n); } }
+      { const { h, to } = levers.entry; h.rotation.z += (to - h.rotation.z) * Math.min(1, dt * 12); }
+      for (const l of [levers.switch]) { if (l.t < 9) l.t += dt; const k = l.t < .25 ? l.t / .25 : Math.max(0, 1 - (l.t - .6) / .5); l.h.rotation.x = -.45 + Math.min(1, k) * 1.1; }
+      if (typed && typed.n < typed.long) { typed.t += dt; const { from, long } = typed, n = Math.min(long, from + Math.floor(typed.t * 34 / 4) * 4 + 1 + (from + typed.t * 34 >= long ? 9 : 0)); if (n > typed.n) { typed.n = n; type(typed.text, n); } }
       if (ringing > 0 || bell.rotation.x) { ringing = Math.max(0, ringing - dt); bell.rotation.x = ringing ? Math.sin(time * 26) * .42 * Math.min(1, ringing) : 0; }
       { const t = Math.floor(time * 2.5) / 2.5; dog.scale.y = 1 + Math.sin(t * 1.9) * .035; dog.visible = close(43.7, 16.5, 26); goods.visible = fish.visible = !shipped && close(50, 9, 90); }
       now = time; if (Math.floor(time * 5) !== Math.floor((time - dt) * 5) || !posed) { posed = true; field.pose(folk.geometry.attributes.position.array, time + fieldwork.ahead, fieldwork.real); folk.geometry.attributes.position.needsUpdate = true; }
@@ -707,6 +724,12 @@ export async function createRoom(game) {
 const VIEWS = {
   signalIn: { from: { x: 8, y: 12.4, z: -19.2 }, at: { x: 8, y: 1, z: -4.6 }, across: 13 }, signalOut: { from: { x: 14, y: 12.4, z: 29.4 }, at: { x: 14, y: 1, z: 14.9 }, across: 13 },
   switch: { from: { x: -61, y: 13.4, z: 31 }, at: { x: -61, y: 1, z: 15 }, across: 21 }, counter: { from: { x: -86, y: 11.4, z: 28.4 }, at: { x: -86, y: 1, z: 14.4 }, across: 20 },
-  wire: { from: { x: 24.6, y: 4.3, z: -21.6 }, at: { x: 24.6, y: 3, z: -31.5 }, across: 7.6 }, pebbles: { from: { x: -80, y: 4.4, z: 14.6 }, at: { x: -80.6, y: 1.8, z: 8 }, across: 4.4 },
-  crane: (w, h) => ({ from: { x: 28.4, y: 4.6, z: 14.6 }, at: { x: 30, y: w > h && h < 480 ? 4.8 : 3.2, z: 1.2 }, across: 8 }), waits: { from: { x: 27.6, y: 3.8, z: 11 }, at: { x: 12.4, y: 2.4, z: 3.6 }, across: 9 }
+  tape: { from: { x: 24.9, y: 3.5, z: -26.2 }, at: { x: 24.9, y: 3.72, z: -31.5 }, across: 7.9 }, keys: { from: { x: 21.4, y: 3.05, z: -29.2 }, at: { x: 21.3, y: 1.95, z: -30.85 }, across: 1.7 },
+  ribbon: (w, h) => w > h ? { from: { x: 25.1, y: 5.7, z: -28.2 }, at: { x: 25.1, y: 1, z: -30.6 }, across: 7 } : { from: { x: 24.3, y: 5.4, z: -28.4 }, at: { x: 24.3, y: 1, z: -30.4 }, across: 3.8 },   /* over the head of Λένα, who stands before the table */
+  talk: (w, h) => w > h ? { from: { x: 19.4, y: 3.3, z: -24.4 }, at: { x: 21.9, y: 2.5, z: -30 }, across: 6 } : { from: { x: 20.2, y: 3.3, z: -23.6 }, at: { x: 21.4, y: 2.3, z: -30 }, across: 5.4 },   /* the three of them at the table: from behind him the little engine of the fifth line stood before them */ pebbles: { from: { x: -80, y: 4.4, z: 14.6 }, at: { x: -80.6, y: 1.8, z: 8 }, across: 4.4 },
+  /* On every screen as far to the right as it may look without the train that waits: that would tell him before he has seen it (the user). So the wider the screen, the further to the left. */
+  far: (w, h) => { const a = (w > 1.9 * h ? 5 : w > h ? 11 : 15) * N / 180, from = { x: 30, y: 4.8, z: 56.8 }; return { from, at: { x: from.x - 60 * Math.cos(a), y: from.y + 5.4, z: from.z - 60 * Math.sin(a) }, across: 20 }; },
+  stands: (w, h) => w > h ? { from: { x: 31.4, y: 3.6, z: 13.6 }, at: { x: 14.6, y: 4.3, z: 5.4 }, across: 12 } : { from: { x: 30, y: 4, z: 20 }, at: { x: 20.4, y: 4.6, z: 3 }, across: 12 }, scarecrow: { from: { x: 7.6, y: 3.1, z: 8.6 }, at: { x: 3, y: 2.3, z: 12.4 }, across: 4 },
+  lever: { from: { x: 3.4, y: 5.4, z: -9.4 }, at: { x: 2.6, y: 1.5, z: -.4 }, across: 8 }, eye: { from: { x: EYE.x, y: 4.5, z: -2.1 }, at: { x: EYE.x, y: 1.2, z: .05 }, across: 2.6 },   /* before the gap between two wagons of the train behind, and so steeply that their letters are not in it: he sees one letter at a time */
+  crane: (w, h) => ({ from: { x: 28.4, y: 4.6, z: 14.6 }, at: { x: 30, y: w > h && h < 480 ? 4.8 : 3.2, z: 1.2 }, across: 8 })
 };

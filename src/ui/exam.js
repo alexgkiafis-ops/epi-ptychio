@@ -234,7 +234,7 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
     const what = machine.words?.[l], where = `το βέλος ${l} από το ${name(from)}`, key = `${from} ${l}`;
     for (;;) {
       drawing.light(null); shine(key, [to]); drawing.stub(from, l); drawing.token(from);
-      const id = await wait('circle', `Είσαι στο ${name(from)} και έρχεται ${l}${what ? `, δηλαδή ${what}` : ''}. ${finds ? 'Αλλάζει κάτι για τα επόμενα;' : 'Πού πας;'}`, [`Στάσου εκεί που πάει ${where}: E`, `Άγγιξε εκεί που πάει ${where}`, `Διάλεξε πού πάει ${where}: E`], { what: finds && sheet.terms.arrow, first: from });
+      const id = await wait('circle', `Είσαι στο ${name(from)} και έρχεται ${l}${what ? `, δηλαδή ${what}` : ''}. ${finds ? 'Αλλάζει κάτι από εδώ και πέρα;' : 'Πού πας;'}`, [`Στάσου εκεί που πάει ${where}: E`, `Άγγιξε εκεί που πάει ${where}`, `Διάλεξε πού πάει ${where}: E`], { what: finds && sheet.terms.arrow, first: from });
       wipe(); drawing.stub(null); const fresh = id === place();
       if (id === to) {
         mine.moves.push([from, l, to]); store(); draw(); sound('mark'); if (fresh) { say(sheet.comes[to], 'good'); told(sheet.comes[to]); } drawing.light({ arrows: [[from, l]] }, 'good'); light({ arrow: [from, l] }); floor?.hint?.(null);
