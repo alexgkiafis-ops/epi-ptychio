@@ -14,7 +14,7 @@
                   step({ letter, i, word, path })   the plate goes down, the letter is read, its wagon comes      back({ i, word })   he went back to a fork and takes another branch, or back over the last plate
                   wrong({ got, path })              a plate he cannot come to from where he is: it rattles         end({ word })        he is through
 
-     Walking    guide(world, lines, still)   let the rails steer his feet (along.js) and take the arrow keys while he is on them, or while still(): the picture stands over a line and cannot be turned
+     Walking    guide(world, lines)   let the rails steer his feet (along.js)
                 rails.walk()   every plate he comes to writes its letter. It begins when he comes to the >, and again whenever he comes back there.
                                Whoever goes away in the middle of a word has done with it.
                                Whoever leaves a disc towards its round, or presses E there, runs along it, until a fork or the same disc again. rails.rest()  no more reading
@@ -431,10 +431,8 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   return me;
 }
 
-/** One yard, one pair of feet. Elsewhere in the place even the arrows still turn the camera. still(): his picture is that of a line and stands still. There is nothing to
-    turn then, so whoever steps beside the rails with the arrows can also come back with them. */
-export function guide(world, lines, still = () => false) {
-  world.arrows = () => lines.some(r => r.on) || still();
+/** One yard, one pair of feet. The arrow keys belong to the camera here as everywhere (the user, twice): they never walk. */
+export function guide(world, lines) {
   world.beforeDrive = (m, want, dt) => {
     for (const r of lines) want = r.drive(m, want, dt);
     return want;

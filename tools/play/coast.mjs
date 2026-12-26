@@ -11,6 +11,7 @@
    --breaks   leaves, reloads and starts again before every part
    --from     begins at the start screen, or later, with what is remembered by then. What has to happen is checked in game.mem. The pictures are for the eye.
    At the end it says how many goal lines there were, and that none of them was gone before it could be read. */
+import { GOALS as FIELDS } from '../../src/courses/k25/plain/lines.js';
 export default async p => {
   const { ok } = p, way = p.options.way ?? 'intended', wrong = way === 'mistakes', from = p.options.from ?? ({ fast: 'light', old: 'sheet' }[way] ?? 'start'), P = 'game.place.probe';
   const get = code => p.run(code), mem = () => get('JSON.parse(JSON.stringify(game.mem))'), goal = async () => (await p.state()).goal?.text ?? null;
@@ -176,7 +177,7 @@ export default async p => {
     await until(`${P}.film === 'bridge' || game.mem.bridge`, 20); await p.wait(2.6); await p.shot('34-bridge'); ok('he stands before the bridge, and grandma beside him', await get(`((a, b) => Math.hypot(game.hero.x - a.x, game.hero.z - a.z) < 1 && Math.hypot(${P}.granny.x - b.x, ${P}.granny.z - b.z) < 1)(${P}.P.tollEdge, ${P}.P.tollSide)`));
     await until('game.mem.bridge', 20); await quiet(); heard('κάθε a αμέσως μετά από b'); heard('κάθε πέρασμα αμέσως μετά από πληρωμή'); await p.wait(.5); await p.shot('35-down');
     await wants('Πάρε το χαρτί', true); ok('and Φανή, whom the goal names, answers at once', await here('fani'), await get(`${P}.her.at`));
-    ok('the bar stays up for him', await at({ up: true, rings: false, lit: 'open' })); await crosses(true); await p.shot('35b-gate'); await wants('Ρώτα στον σταθμό γιατί σταμάτησε το τρένο'); await crosses(false); await wants('Πάρε το χαρτί'); await p.go(6, -40, { near: 1 }); ok('over the bridge without the paper and back, and nothing rings', await at({ rings: false }));
+    ok('the bar stays up for him', await at({ up: true, rings: false, lit: 'open' })); await crosses(true); await p.shot('35b-gate'); await wants(FIELDS.road.go.text); await crosses(false); await wants('Πάρε το χαρτί'); await p.go(6, -40, { near: 1 }); ok('over the bridge without the paper and back, and nothing rings', await at({ rings: false }));
   };
   /** Over the bridge into the plain, or back. Grandma is with him, and may stand where he wants to go. */
   const crosses = async there => {
@@ -283,7 +284,7 @@ export default async p => {
     await p.travel('k25', 'k25/coast'); await p.wait(2.5); await quiet(); await p.wait(1.2); await p.key('KeyE'); await p.wait(.8); ok('E at his desk lets him get up, and not fall asleep again', !await get(`['sat', 'doze', 'nap'].includes(game.hero.doing)`)); await p.wait(3); await p.use('chair'); await until(`game.name === 'k25/coast'`, 40);
     await p.wait(2); ok('he sat down again, and is where he was', (await p.state()).place === 'k25/coast'); await until('!!game.ui.aim.text', 15); if (/^Σήκω/.test(await goal())) { await p.walk(0, 1, .4); await p.wait(1); }   /* an older save: he opens his eyes on the hill, once */
     await wants('Πέρνα τη γέφυρα μαζί με τη γιαγιά'); await p.shot('43-again'); await p.use('granny'); await quiet(); heard('Πάμε απέναντι, στον σταθμό');
-    await p.go(6, -48, { near: .6 }); await p.shot('44-bridge'); await crosses(true); await p.shot('45-plain'); await wants('Ρώτα στον σταθμό γιατί σταμάτησε το τρένο', true); await quiet(); await crosses(false); await p.shot('46-back'); await wants('Πέρνα τη γέφυρα μαζί με τη γιαγιά');
+    await p.go(6, -48, { near: .6 }); await p.shot('44-bridge'); await crosses(true); await p.shot('45-plain'); await wants(FIELDS.road.go.text, true); await quiet(); await crosses(false); await p.shot('46-back'); await wants('Πέρνα τη γέφυρα μαζί με τη γιαγιά');
   };
   /** Every goal line of the coast, but those of the sheet: how many there were, and whether each could be read. film: something was shown then, and the goal was taken off for it. */
   const count = () => {
