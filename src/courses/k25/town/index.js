@@ -106,10 +106,10 @@ export async function createPlace(game, more) {
   }
   const horse = () => fair.seat(before());
   spots.push({ id: 'horse', title: 'Καρουζέλ', verb: 'Κάθισε', get x() { return horse().x; }, get z() { return horse().z; }, y: FAIR[1] + DECK, w: .5, d: .5, reach: 1.6, do: ride });
-  const glass = createEyepiece(game, { rim });
+  const glass = createEyepiece(game, { rim, blinks: true });
   spots.push({ id: 'glass', title: 'Κιάλι', verb: 'Κοίτα', ...at(GLASS), w: .5, d: .5, reach: 1.55, async do() {
     looks = true;
-    try { await game.scene('telescope', s => glass.look(s, EYE, sights(game.shared.plate, game.shared.lit).map(t => ({ ...SIGHTS[t.at], text: t.text })), at(GLASS)), { always: true }); } finally { looks = false; }
+    try { await game.scene('telescope', s => glass.look(s, EYE, sights(game.shared.plate, game.shared.lit).map(t => ({ ...SIGHTS[t.at], text: t.text })), at(GLASS)), { always: true }); } finally { looks = false; spoken = game.time; }
   } });
   const rest = slices(game.breathe); await rest();
   const bird = await createCuckoo(game, room, pop, granny, story, spots, rest); await rest();

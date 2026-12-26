@@ -188,12 +188,15 @@ test('the telescope of the square has a line for every thing at every point of t
   }
   /* The spot itself: the tube clicks at each, nobody says the line, and the picture is whole again afterwards */
   const { pixel } = await import('../src/engine/ink.js');   /* how thin the black lines are: the tube keeps them so, and the tests after this one count them as they were */
-  const was = { scene: game.scene, make: document.createElement, find: document.getElementById, dot: pixel.value }, clicks = heard.length, seen = [], camera = { zoom: 1, fov: 50, updateProjectionMatrix() {} };
+  const was = { scene: game.scene, make: document.createElement, find: document.getElementById, dot: pixel.value }, clicks = heard.length, seen = [], ways = [], camera = { zoom: 1, fov: 50, updateProjectionMatrix() {} };
   document.createElement = (...a) => Object.assign(was.make(...a), { remove() {} }); document.getElementById = () => ({ dataset: {}, style: {}, after() {} });
-  Object.assign(game, { view: { camera, width: 1280, height: 720 }, scene: (id, play) => play({ wait(secs, each) { each?.(1); }, look(v) { seen.push([v, null]); }, say(who, line) { seen.at(-1)[1] = [who, line, camera.zoom]; } }) });
-  Object.assign(game.shared, { plate: 2, lit: { lighthouse: true } });
+  Object.assign(game, { view: { camera, width: 1280, height: 720 }, scene: (id, play) => play({ wait(secs, each) { each?.(1); }, look(v, o) { seen.push([v, null]); ways.push(o.secs); }, say(who, line) { seen.at(-1)[1] = [who, line, camera.zoom]; } }) });
+  Object.assign(game.shared, { plate: 2, lit: { lighthouse: true } }); game.time = 10;
   try {
-    await spots.find(s => s.id === 'glass').do();
+    const spot = spots.find(s => s.id === 'glass'); await spot.do();
+    /* On its way there and back the lens would go through his head and the plate he carries: it is there at once, while the tube is shut. And the E too many does not begin it anew */
+    assert.deepEqual(ways, [0, 1.5, 1.5, 1.5, 0]);
+    assert.ok(!spot.when(), 'one E too many begins it anew'); game.time += 1.5; assert.ok(spot.when(), 'and a moment later he may look again');
     const want = sights(2, { lighthouse: true });
     assert.deepEqual(seen.map(([, line]) => line?.slice(0, 2)), [...want.map(t => [null, t.text]), undefined]);
     assert.equal(heard.slice(clicks).filter(k => k === 'telescope').length, want.length);
@@ -202,7 +205,7 @@ test('the telescope of the square has a line for every thing at every point of t
       assert.deepEqual(v.from, EYE); assert.ok(Math.abs(turn) < .001 && zoom > 2, `${want[i].at}: turned by ${turn}, ${zoom} times nearer`);
     }
     assert.equal(seen.at(-1)[0], null); assert.equal(camera.zoom, 1);
-  } finally { Object.assign(game, { scene: was.scene, view: undefined }); document.createElement = was.make; document.getElementById = was.find; pixel.value = was.dot; delete game.shared.plate; delete game.shared.lit; }
+  } finally { Object.assign(game, { scene: was.scene, view: undefined }); document.createElement = was.make; document.getElementById = was.find; pixel.value = was.dot; delete game.shared.plate; delete game.shared.lit; delete game.time; }
   const { EFFECTS, LOUD } = await import('../src/courses/k25/town/sounds.js'), coast = await import('../src/courses/k25/coast/sounds.js');
   assert.ok(EFFECTS.telescope === coast.EFFECTS.telescope && LOUD.telescope === coast.LOUD.telescope, 'the tube of the hill');
 });
