@@ -310,7 +310,7 @@ test('a tap from the end goes back along the rails, past every disc without a st
 
 test('on a disc he has stopped on, the first push along one of its tracks takes him, if he is here for the lines. Where there is no train it knocks', () => {
   for (const [text, i, z, word, lit] of [['a*', 0, 0, 'a', true], ['a*b*', 1, .5, 'b', true], ['(ba)*', 0, -.5, 'ba', true], ['ba*', 0, .3, '', false]]) {
-    const d = feet(text).disc(i), here = o => { const f = feet(text, { x: d.x + .2, z: d.y + z, ...o }); f.pass(9); assert.ok(!f.runner.on && f.walk.may(d.n) === lit); return f; };
+    const d = feet(text).disc(i), here = o => { const f = feet(text, { x: d.x + .2, z: d.y + z, ...o }); f.pass(9); assert.ok(!f.runner.on && f.walk.may(d.n) === lit && f.walk.reading.ready === (lit && !o)); return f; };
     const f = here(); f.pass(3, 0, 1); f.pass(12); if (lit) { f.go(0, 0, f.still); assert.equal(f.word, word); } else { assert.deepEqual(f.says, ['disc']); assert.ok(f.runner.on && f.runner.lost); f.pass(3, 1); assert.deepEqual(f.says, ['disc', 'end']); }
     const g = here(); g.pass(9, 0, -1); assert.ok(!g.runner.on && g.b.z < d.y + z - .5, 'any other push is his own'); const k = here({ tries: () => false }); k.pass(3, 0, 1); assert.ok(!k.runner.on);
     if (lit) { const h = here(); h.runner.round(d); h.pass(12); h.go(0, 0, h.still); h.pass(20, 0, -1); assert.ok(!h.runner.on && h.b.z < d.y - .2, 'after a round too'); const e = here({ tries: () => false }); e.runner.round(d); e.pass(12); e.go(0, 0, () => e.still() && !!e.word); assert.equal(e.word, word, 'E takes everybody'); }

@@ -19,7 +19,7 @@ const nothing = () => {}, paper = () => ({ remove: nothing, draw: nothing, tint:
 /** One line alone, with a real motor on it, its spots, its solid things and its sounds. */
 function yard(text, hz, seed) {
   const chance = dice(seed), of = l => l[Math.floor(chance() * l.length)], heard = [], m = motor(-3, 2), b = m.body, dt = 1 / hz, game = { hero: b, writing: paper, sound: n => heard.push(n), place: null };
-  const said = { word: '', tries: true, asks: false, quiet: true }, r = createRails(game, half(text), { id: 'x', fit: 17.4, tall: 6.4, least: 0, tries: () => said.tries, halts: () => said.asks && !r.reading?.word, judge: w => w.indexOf('ab') + (w.includes('ab') ? 1 : 0), speaks: () => !said.quiet, on: { end: e => { said.word = e.word; said.ends = (said.ends ?? 0) + 1; }, open: () => { said.opened = true; } } });
+  const said = { word: '', tries: true, asks: false, quiet: true }, r = createRails(game, half(text), { id: 'x', fit: 17.4, tall: 6.4, least: 0, tries: () => said.tries, halts: () => said.asks && !r.reading?.word, judge: w => w.indexOf('ab') + (w.includes('ab') ? 1 : 0), speaks: () => said.quiet ? null : 'now', on: { end: e => { said.word = e.word; said.ends = (said.ends ?? 0) + 1; }, open: () => { said.opened = true; } } });
   const world = { solids: r.solids }, { net } = r, last = net.nodes[net.end], from = net.nodes[net.start]; guide(world, [r]); r.walk();
   let time = 0, spot = null, was = null, log = [], own = false, came = false, mute = 0;
   const where = () => net.page(b.x, b.z), whole = () => `${text} at ${hz}, seed ${seed}, ${time.toFixed(2)} s, at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}: ${log.slice(-9).join(' · ')}`, ok = (yes, what) => { if (!yes) assert.fail(`${what} (${whole()})`); };

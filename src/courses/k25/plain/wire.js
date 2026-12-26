@@ -40,7 +40,7 @@ export function createWire(ctx) {
   let line = null, last = null;   /* line: the one he is at. last: where she stood when he had tried them all, and has gone on from there by herself (people()) */
   /** Since he has entered the place, for each line: the words that have come to its end, and what she has said there. */
   let told = [];
-  const speaks = () => about > 0 || talking() || game.time - spoke < .6;
+  const speaks = () => talking() ? about ? 'now' : 'else' : about ? 'soon' : null;
   const yard = YARD.map(({ sign, x, z }, i) => lay(createRails(game, parse(sign), { id: `line-${i}`, x, z, y: 1, sign: { y: 3 }, halts: () => owes(i) === 'round' && !yard[i].reading?.word, tries: () => tries(), speaks, on: { end: e => ended(i, e) } }), `line-${i}`));
   /* Whoever watches stands to the right of the end, on the side of the reader: there she hides neither a plate nor a wagon that is just being read, and is in the picture. aside: so much further down, where two
      stand. She never comes over the rails he runs on: from the south along the lower edge of the line, from the north round its nearer end, and there behind the train with its board. She runs, and sets off while he is
@@ -64,8 +64,8 @@ export function createWire(ctx) {
     hers.r = null; return 'beside';
   };
   const views = yard.map((r, i) => (w, h) => r.view(w, h, YARD[i].tilt));
-  /* trains: how many have come to an end so far, on any line. about: the one that somebody speaks to, or is about to, or 0. remark: what is on the screen now goes when the next one comes. spoke: when somebody last did */
-  let trains = 0, about = 0, remark = false, spoke = -9;
+  /* trains: how many have come to an end so far, on any line. about: the one that somebody speaks to, or is about to, or 0. remark: what is on the screen now goes when the next one comes */
+  let trains = 0, about = 0, remark = false;
   /** She says it to the train that has just come to the end of r, as soon as it has been read and she is there: list as from tells(). far: from further away nobody says anything. */
   async function remarks(r, who, list, { far = Infinity, shows } = {}) {
     const mine = ++trains, stands = () => mine === trains && !!r.reading?.over; if (remark) game.ui.hush();
@@ -228,7 +228,7 @@ export function createWire(ctx) {
     view: () => writing || sending && !mem.sent ? deskView() : on5() ? view5 : (asking || mem.sent && talking()) && near(h, P.telegraph, 5) ? room.views.talk : trackView(), needs: () => writing || sending || asking || !!mem.sent && talking() || lines.some(r => r.waiting),
     spots: [{ id: 'telegraph', x: P.telegraph.x, z: P.telegraph.z - 1.4, w: 1.6, d: .8, reach: 1.7, verb: 'Γράψε', title: 'Τηλέγραφος', when: () => mine && asked() && !mem.sent && !writing && !asking, do: () => { sits(); } }],
     update(dt, time, who, turn) {
-      if (talking()) spoke = game.time; mine = turn; line = place(); desk.tick(dt); under = beneath(h) < 0 ? Math.min(0, under) - dt : Math.max(0, under) + dt;
+      mine = turn; line = place(); desk.tick(dt); under = beneath(h) < 0 ? Math.min(0, under) - dt : Math.max(0, under) + dt;
       if (!mine || mem.sent || asked() || busy()) return;
       if (!called) { if (!talking() && WHO.lena && !room.train.moving) calls(); return; }
       if (!asking && !talking() && !stays && near(h, P.telegraph, 3.6) && near(WHO.lena, P.lena.wire, 1.6)) asks();
