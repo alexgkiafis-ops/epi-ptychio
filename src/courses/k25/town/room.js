@@ -1,4 +1,4 @@
-/* What stands still in the clockmakers' town, and the walkable world it makes. The same roofs tell the camera
+/* The belt and what stands still in the clockmakers' town, and the walkable world it makes. The same roofs tell the camera
    what it can leave out and the long shadows where to fall. The sky and the whole view south belong to the country.
    It is built and lit as the Κάμπος is, whose town it is: the plain's builder and pictures (built.js, look.js), its light in every corner and its one flat blot for a shadow (sun.js). */
 import * as THREE from 'three';
@@ -25,7 +25,7 @@ import { square } from './square.js';
 import { FAIR } from './carousel.js';
 import { createFair } from './fair.js';
 import { createOven } from './oven.js';
-import { outskirts } from './road.js';
+import { belt, outskirts } from './road.js';
 
 const ROUND = [FAIR[0] - 4.6, FAIR[1], FAIR[2] - 4.6, FAIR[0] + 4.6, FAIR[1] + 6.3, FAIR[2] + 4.6];
 /** now: the seconds of the carousel, those of the world. A test has its own. */
@@ -45,13 +45,14 @@ export async function createRoom(game, { now } = {}) {
   const T = createProps(look.farm), lights = [];
   /* What stands inside each shop is a thing of its own, drawn only for a lens that can look in through its mouth: from the street before it, never from the square over its roof. */
   const rooms = HOUSES.filter(h => h.shop).map(h => ({ h, still: createStill({ bake: light }) })), inside = h => tools(rooms.find(r => r.h === h).still, look.mat, solids, undefined, 0, t.stats, look.at);
-  await rest(); workshops(t, lights, inside); await rest(); square(t, T, solids, lights); await rest(); outskirts(t, T, solids, look.farm); await rest();
+  await rest(); workshops(t, lights, inside); await rest(); square(t, T, solids, lights); await rest(); const steps = outskirts(t, T, solids, look.farm); await rest();
   const fair = createFair(look, { solids, world, clock: now }); scene.add(fair.group); await rest();
   /* The bakery's cuckoo, trays and smoke (oven.js). It tells the town's own sounds when to play: a place that is only drawn beside another says nothing. */
   const oven = await createOven({ sound: (name, o) => game.sound?.(name, o), rest }); scene.add(oven.group); await rest();
   /* All that anybody here moves is where it is by now before somebody bumps into it, and a friend sits on the horse of this picture and not on the one of half a second ago */
   let asked = false; const turn = () => { fair.step(); asked = true; };
-  Object.assign(world, { beforeDrive(m, want) { turn(); return want; }, passenger: fair.friend });
+  const backs = world.rafts, moving = backs.concat(steps);
+  Object.assign(world, { beforeDrive(m, want) { turn(); world.rafts = game.shared.lit?.mills ? moving : backs; return want; }, passenger: fair.friend });
   const passage = bridge(scene, look.mat, solids, true);
   const glow = createGlow(lights.length); lights.forEach(([x, y, z, r], i) => glow.set(i, { x, y, z, r, colour: '#ffd47c' })); scene.add(glow.mesh);
   const roofAt = (x, z) => floorAt(world, x, z, .01, 100);
@@ -61,7 +62,7 @@ export async function createRoom(game, { now } = {}) {
   });
   scene.userData.blocks = blocks;
   const before = scene.onBeforeRender, eye = createEye(() => blocks);
-  await rest(); const still = await b.build(rest); await rest();
+  await rest(); const still = await b.build(rest); await rest(); const roll = belt(still); await rest();
   for (const r of rooms) { r.group = r.still.build(); r.group.name = 'inside ' + r.h.id; scene.add(r.group); }
   /* The mouth of a shop is 3.2 m high and its room 4 m deep: over the line from the foot of its back wall through its lintel nobody sees into it, nor from behind its front. */
   const into = ({ x, y, z }, h) => z > h.z ? y < h.y + 3.6 + .85 * (z - h.z) : z > h.z - 4.1 && Math.abs(x - h.x) < 1.9 && y < h.y + 3.3;
@@ -76,5 +77,5 @@ export async function createRoom(game, { now } = {}) {
   };
   /* Only a reload starts him here. A few steps along the lane put the lens clear of the blue rail behind his head. */
   return { scene, world, sign: plate(look.mat.ink, look.at.time), passages: [passage], eye, fair, oven, turn, lightAt: (x, z) => shade.at(x, game.hero?.y ?? ground(x, z), z), roofAt, counts, fires, spawn: { x: 58, z: 91, y: 1, yaw: Math.PI + .9, pitch: .03 },
-    update(dt, time) { if (!asked) fair.step(); asked = false; fair.show(); oven.update(dt, time); far.tick(time); look.wind(time); } };
+    update(dt, time) { if (game.shared.lit?.mills) roll(time); if (!asked) fair.step(); asked = false; fair.show(); oven.update(dt, time); far.tick(time); look.wind(time); } };
 }

@@ -143,7 +143,7 @@ test('one sits on the horse that is before him, goes round with it, and gets off
     const from = 3.75, a = 2 + t; hero.place(FAIR[0] + Math.sin(a) * from, FAIR[2] + Math.cos(a) * from, a + Math.PI, 14.19); step(dt);
     const i = fair.nearest(hero.x + Math.sin(hero.yaw) * .6, hero.z + Math.cos(hero.yaw) * .6); cam.yaw = 1; cam.idle = 0;
     assert.ok(Math.hypot(spot.x - fair.seat(i).x, spot.z - fair.seat(i).z) < 1e-9 && Math.hypot(spot.x - hero.x, spot.z - hero.z) < 2.4);
-    spot.do(); assert.ok(game.trip);
+    game.input.ahead = 1; spot.do(); assert.ok(game.trip);
     let last = { x: hero.x, z: hero.z, yaw: hero.yaw };
     for (let s = 0; s < 3; s += dt) {
       cam.idle = 0; const was = cam.yaw - fair.angle; step(dt);
@@ -152,7 +152,7 @@ test('one sits on the horse that is before him, goes round with it, and gets off
       if (s > .5) { const q = seat(i, turned(now)); assert.ok(Math.hypot(hero.x - q.x, hero.y - q.y, hero.z - q.z) < 1e-6 && Math.abs(wrap(hero.yaw - q.yaw)) < 1e-6, 'on his horse, and he looks where it goes'); }
       last = { x: hero.x, z: hero.z };
     }
-    cam.idle = 9; for (let s = 0; s < 2.5; s += dt) step(dt); assert.ok(Math.abs(wrap(cam.yaw - hero.yaw)) < .5, 'left alone, the lens comes behind him');
+    game.input.ahead = 0; cam.idle = 9; for (let s = 0; s < 2.5; s += dt) step(dt); assert.ok(Math.abs(wrap(cam.yaw - hero.yaw)) < .5, 'left alone, the lens comes behind him');
     game.input.ahead = 1; step(dt); game.input.ahead = 0; for (let s = 0; s < .6; s += dt) step(dt);
     assert.equal(game.trip, null); assert.equal(m.frozen, false);
     assert.ok(toHorses(hero, fair.angle) > .3 && Math.abs(hero.y - 14.19) < 1e-6 && out(hero) < EDGE + .1 && m.body.grounded, `off at ${out(hero).toFixed(2)}, ${hero.y}`);

@@ -70,7 +70,7 @@ const linen = () => paint(64, 32, [...CREAM, ...REDS, ...BLUES, ...WOOD], (g) =>
   box(g, 55, 2, 8, 9, CREAM[2]); box(g, 55, 11, 3, 13, CREAM[2]); box(g, 60, 11, 3, 13, CREAM[2]); box(g, 55, 2, 8, 1, CREAM[1]); box(g, 57, 11, 1, 13, CREAM[1]); box(g, 62, 11, 1, 13, CREAM[1]); peg(56); peg(61);
 }, { grain: 3, clear: true });
 /* The station shares the hands, lettering and colours, and needs just these few small pictures. */
-const time = () => sign('7:12', RED, MILK, 52);
+export const time = () => sign('7:12', RED, MILK, 52);
 export function signs() {
   return { stationClock: dial(false), linen: linen(),
     town: sign('ΡΟΛΟΓΑΔΕΣ'), plain: sign('ΚΑΜΠΟΣ'), time: time(),

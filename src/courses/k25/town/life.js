@@ -1,7 +1,7 @@
 /* A fifth of a second at a time in the distance, normal actors in conversation. The small people keep their
    own colours, heights and ears and share one moving mesh. Nobody jumps to a new spot when changing scale.
    hold(id, fn) borrows somebody from DAY: fn(dt) gives a point as DAY does and may supply its own tool. With null he walks back and his watch starts again.
-   says(id, fn) answers E with fn() instead of his own lines: a line, a list, or { lines, shows, hideGoal, after }. Null gives him his lines back.
+   says(id, fn) answers E with fn() instead of his own lines: a line, a list, or { lines, shows, hideGoal, holds }. Null gives him his lines back.
    visit() lets each standing neighbour greet grandma once, as soon as his hands are free. tick gets her only on this bank. */
 import { slices } from '../../../game/next.js';
 import { costume } from '../../../engine/paint.js';
@@ -135,7 +135,6 @@ export async function residents(game, room, spots, story) {
     const doTalk = async () => {
       const reply = q.says?.() ?? words(q.id);
       await story.tell(q.id, reply.lines ?? reply, reply);
-      reply.after?.();
     };
     spots.push({ ...q.a.spot({ reach: 2.3, do: doTalk }), get y() { return q.p.y; } });
   }

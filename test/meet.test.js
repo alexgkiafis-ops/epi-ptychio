@@ -227,6 +227,8 @@ test('the baker replies at once between trays, by the drawing and while her cloc
   pop.hold('baker', null);
   g.mem.sings = true; bird.D.lamp('p0');
   assert.ok(await g.until(() => pop.actors.baker.z > 19.54, 8)); await ask(BIRD.warm);
+  g.mem.took = true; pop.hold('baker', () => ({ x: 7.23, y: 3, z: 19.86, yaw: 0, pose: 'hold' }));
+  await ask(['Ο κούκος βγαίνει πάλι σε κάθε ταψί.', BIRD.warm[1]]);
   g.leave();
 });
 
