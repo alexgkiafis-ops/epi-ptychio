@@ -72,7 +72,7 @@ test('it sleeps while nobody is near anything that grows: nothing is drawn and t
   const run = (secs, speed = 0) => { for (let s = 0; s < secs; s += DT) { he.x += speed * DT; time += DT; t.update(DT, time, [he], cam); } };
   run(1); assert.equal(t.awake, false); assert.equal(t.group.visible, false); assert.ok(t.hole.value.z > 100, 'no hole'); assert.equal(t.field.awake, 0);
   run(1.3, 4.6); assert.ok(he.x < 7.7 && !t.awake, 'two and a half metres from it: still asleep');
-  run(.55, 4.6); assert.ok(he.x < 9.6 && t.awake, `at ${he.x.toFixed(1)}, before he is in it, it is there`); run(.3, 4.6); assert.ok(1 / t.hole.value.z > 4.5, 'and the sheet is open round him');
+  run(.55, 4.6); assert.ok(he.x < 9.6 && t.awake, `at ${he.x.toFixed(1)}, before he is in it, it is there`); assert.ok(1 / t.hole.value.z < .02, 'and the sheet is still whole: whoever goes along its edge sees it as thick as from afar'); run(.5, 4.6); assert.ok(he.x < 11.2 && 1 / t.hole.value.z > 4.5, 'one step in, and it is open round him');
   heard.length = 0; run(1, 4.6); assert.ok(heard.filter(h => h[0] === 'brush').length >= 7, 'one hears him go through it'); assert.ok(t.field.awake > 0);
   run(.3); heard.length = 0; run(1); assert.equal(heard.filter(h => h[0] === 'brush').length, 0, 'and nothing when he stands');
   run(3, -4.6); assert.ok(he.x < 5); run(8); assert.equal(t.awake, false, 'he has left, the lane has closed: asleep'); assert.equal(t.group.visible, false); assert.ok(t.hole.value.z > 100);

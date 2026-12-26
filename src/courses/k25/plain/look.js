@@ -325,7 +325,7 @@ export function createWheat(rows, { mat, grows, light, y = 1, lid = .8, on }) {
   /* Dot for dot: near the lens every ear stays one, however flat a card lies. Where they sink into the sheet they take on its colour: that of the wheat, in the light on what lies
      flat. And the ground between the stalks is that colour in the dark, or nearly that colour for whoever looks down on it from above. */
   const gold = bake([0, 1, 0], [0, y + lid, 0]).map((v, i) => v * parseInt(C.wheat.slice(1 + i * 2, 3 + i * 2), 16) / 255);
-  const tufts = createTufts({ map: { picture: texture(heads(), { mips: false }), across: 1.3, up: .35 }, grows, light, y, lid, far: gold, floor: { dark: gold.map((v, i) => v * [.54, .46, .5][i]), light: gold.map(v => v * .94) }, tall: 1.06, head: .35, stem: C.stalk, chaff: [C.sun, C.ear, C.wheat], on });
+  const tufts = createTufts({ map: { picture: texture(heads(), { mips: false }), across: 1.3, up: .35 }, grows, light, y, lid, far: gold, floor: { dark: gold.map((v, i) => v * [.68, .6, .56][i]), light: gold.map(v => v * .94) }, tall: 1.06, head: .35, stem: C.stalk, chaff: [C.sun, C.ear, C.wheat], on });
   const s = shape(tri => {
     for (const [x0, z0, x1, z1, tall = 1, y = 1] of rows) {
       const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / 7)), u = q() * 5;

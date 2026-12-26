@@ -3,7 +3,7 @@
 
      onward()          is the plain in the game? This is the one switch: its line in src/game/places.js. As long as it is not there the gate is shut and nobody passes
      ROAD              { x0, x1: the fence on both sides, z0: where the gate is, z1: the edge of the canal }
-     gateway(open)     → [{ s, m: 'plain' | 'straw', tint, line, rail }], the ground at y 0. straw: a picture that repeats every 1.3 m. rail: fence and gate, a hand thick: from far away nobody sees them
+     gateway(open)     → [{ s, m: 'plain' | 'straw', tint, line, rail }], the ground at y 0. straw: a picture of straw, 0 to 1 both ways. rail: fence and gate, a hand thick: from far away nobody sees them
      RICKS             [x, z, r] of each, to walk round it */
 import { block, placed, pose, shape } from '../../../../engine/shapes.js';
 import { OPEN } from '../../../../game/places.js';
@@ -19,13 +19,27 @@ function leaf(w, side) {
   return [...[.28, .58, .88, 1.18, 1.48].map(y => P(bar(...x(.1, w - .1), y, y + .11, -.04, .04), WOOD)), ...[[0, .1], [w - .1, w]].map(([a, b]) => P(bar(...x(a, b), .2, 1.66, -.055, .055), DARK)),
     P(shape(tri => { const f = (a, b, c) => { tri(a, b, c); tri(b, a, c); }; f(q[0], q[1], q[2]); f(q[0], q[2], q[3]); }, { flat: true }), DARK)];
 }
-/** A rick as one builds it: sheaves that stand round a pole, each a little out of the row, a cap of thatch, straw that fell off round the foot. */
+/** A rick as one builds it: sheaves that stand round a pole, bound once, over them a cap of thatch in two courses, and round the foot the straw that fell off. It is closed on all sides, below the eaves as well: one
+    walks round it. It was sheets that stood side by side, made for whoever looks over from the village, and from near the wheat showed between them. One sheaf is one picture of straw, 0 to 1 both ways. */
 function rick(x, z, r) {
-  const n = 11, k = (i, j) => { const v = Math.sin(i % n * 12.9 + j * 78.2 + x) * 43758.5; return v - Math.floor(v); }, H = r * 1.05, v = (i, j, d, y, s = 0) => { const a = (i + s) / n * TAU; return [Math.sin(a) * d * r, y, Math.cos(a) * d * r, a * r / 1.3, y / 1.3]; }, out = [], S = (s, m, tint) => out.push({ s, m, tint, line: false });
-  for (let q = 0; q < 4; q++) S(shape(t => { for (let i = q; i < n; i += 4) { const d = .92 + k(i, 1) * .16, a = v(i, 0, d + .06, 0), c = v(i, 0, d + .06, 0, 1.02), e = v(i, 0, d * .86, H * (.94 + k(i, 2) * .1), 1.02), f = v(i, 0, d * .86, H * (.94 + k(i, 2) * .1)); t(a, c, e); t(a, e, f); } }, { flat: true }), 'straw', ['#ffffff', '#ecd9b8', '#fff6da', '#dcc29a'][q]);
-  for (const odd of [0, 1]) S(shape(t => { for (let i = odd; i < n; i += 2) { const low = H * (.74 + k(i, 3) * .14), a = v(i, 0, 1.12, low), c = v(i, 0, 1.12, low + r * .06, 1.04), e = v(i, 0, .3, H + r * .62, 1.04), f = v(i, 0, .3, H + r * .62); t(a, c, e); t(a, e, f); t(f, e, [0, H + r * .86, 0, 0, 0]); } }, { flat: true }), 'straw', odd ? '#d0a878' : '#bd9464');
-  S(shape(t => { for (let i = 0; i < n * 2; i++) { const a = i * 1.7, d = 1.02 + k(i, 5) * .5, u = Math.sin(a) * d * r, w = Math.cos(a) * d * r, l = .3 + k(i, 6) * .4, s = a * 3; for (const g of [1, -1]) { const q = [[u, .02, w, 0, 0], [u + Math.sin(s) * l, .05, w + Math.cos(s) * l, 0, 0], [u + .1, .2 + k(i, 7) * .16, w + .06, 0, 0]]; t(...(g > 0 ? q : q.reverse())); } } }, { flat: true }), 'plain', '#f3cd70');
-  out.push(P(bar(-.05, .05, H, H + r * 1.15, -.05, .05), '#7a5644'));
+  const n = 11, H = r * 1.05, out = [], k = (i, j) => { const v = Math.sin((i + n) % n * 12.9 + j * 78.2 + x) * 43758.5; return v - Math.floor(v); };
+  const at = (i, d, y, u, v) => { const a = i / n * TAU; return [Math.sin(a) * d * r, y, Math.cos(a) * d * r, u, v]; }, S = (tint, line, emit) => out.push({ s: shape(emit, { flat: true }), m: 'straw', tint, line });
+  /** From ring to ring: each { edge(i), mid(i) } → [d, y, v], where two sheaves meet and in the middle of one. */
+  const round = (t, ...rings) => { for (let q = 1; q < rings.length; q++) for (let i = 0; i < n; i++) {
+    const [low, up] = [rings[q - 1], rings[q]], p = (g, h, u) => { const [d, y, v] = h ? g.mid(i) : g.edge(i + u); return at(i + (h ? .5 : u), d, y, h ? .5 : u, v); };
+    for (const [a, b] of [[0, null], [null, 1]]) { const f = (g, u) => p(g, u === null, u); t(f(low, a), f(low, b), f(up, b)); t(f(low, a), f(up, b), f(up, a)); }
+  } };
+  const same = (d, y, v) => ({ edge: () => [d, y, v], mid: () => [d, y, v] }), sheaf = (d, y, v, out) => ({ edge: () => [d * .95, y, v], mid: i => [d * out + k(i, 1) * .07, y, v] });
+  S('#ffffff', true, t => round(t, sheaf(1.02, 0, 0, 1.03), sheaf(.88, H * .62, .6, 1), sheaf(.95, H * .92, 1, 1.02)));
+  const eave = { edge: i => [1.12, H * (.8 + k(i, 2) * .05), .72], mid: i => [1.2, H * (.66 + k(i, 3) * .1), .64] };
+  S('#8f7350', false, t => round(t, same(.8, H * .9, .7), eave));
+  S('#f0dcb4', true, t => round(t, eave, same(.6, H + r * .4, 1)));
+  /* the upper course: its underside is a thing of its own and has no line, or a black dash would show wherever its edge stands off the lower one */
+  const step = { edge: i => [.7, H + r * (.33 + k(i, 4) * .04), .7], mid: i => [.76, H + r * (.22 + k(i, 5) * .06), .64] };
+  S('#8f7350', false, t => round(t, same(.56, H + r * .36, .7), step));
+  S('#fff3d2', true, t => round(t, step, same(.04, H + r * .88, 1)));
+  S('#ead7ae', false, t => round(t, { edge: i => [1.16 + k(i, 6) * .1, .012, .02], mid: i => [1.26 + k(i, 7) * .3, .012, .02] }, sheaf(.96, .16, .3, 1.03)));
+  out.push(P(bar(-.05, .05, H + r * .8, H + r * 1.15, -.05, .05), '#7a5644'));
   const m = pose(x, 0, z); return out.map(p => ({ ...p, s: placed(p.s, m) }));
 }
 export function gateway(open) {

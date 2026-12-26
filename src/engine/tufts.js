@@ -16,7 +16,7 @@
        wind     { a: [kx, kz, speed], b: […], to: [x, z], lean, tilt }: two trains of gusts, as the place paints them on its sheet (GUSTS below is the same in GLSL). Where both
                 are over a tuft it leans that way
        levels   { sharp, normal, low }: { reach, full, hole, keep, stalks, near, every, wide } for every step of engine/pace.js. reach: metres round the middle that have
-                tufts. full: as far as that they stand at their whole height, then they sink into the sheet. hole: metres in which the sheet is open, with the stalks and
+                tufts. full: as far as that they stand at their whole height, then they sink into the sheet. hole: metres in which the sheet is open for him who is in it, with the stalks and
                 the ground between them (0: it stays whole, and only heads stand out of it). keep: how many of them stand (1: all). stalks: for each, 0 to 3. near: so many
                 metres before the lens they go into the ground. every: 2: only every second one is there at all, and wide: so much wider
        on       { land({ x, z, hard, far }), flush({ x, y, z }), brush({ x, z, speed, far, first }) }: somebody came down in it, far metres from the middle · a bird starts up ·
@@ -320,7 +320,7 @@ export function createTufts({ map, grows, light = () => 1, y = 0, tall = 1.05, h
   /** Does anything grow within r metres of there? Asked of the place itself, so that it can be asked while the numbers sleep. */
   const close = (x, z, r) => { for (let k = 0; k < PROBES.length; k++) if (grows(x + PROBES[k][0] * r, z + PROBES[k][1] * r) >= .5 || k && grows(x + PROBES[k][0] * r / 2, z + PROBES[k][1] * r / 2) >= .5) return true; return false; };
   const STRIDE = .5, OFTEN = .13, BRUSH = { x: 0, z: 0, speed: 0, far: 0, first: false };   /* metres through it between two sounds of it, and never more seconds than that while he moves · what on.brush is told, the same object every time */
-  let wake = 0, linger = 0, frame = 0, hops = 14 + rnd() * 20, flush = 40 + rnd() * 40;
+  let wake = 0, amid = 0, linger = 0, frame = 0, hops = 14 + rnd() * 20, flush = 40 + rnd() * 40;
   const t = {
     group, field, hole, gust, awake: false, steep: 0, levels,
     opens(material, { inner = INNER, squares = true } = {}) {
@@ -340,6 +340,8 @@ export function createTufts({ map, grows, light = () => 1, y = 0, tall = 1.05, h
       if (mid && !wanted) for (let i = 1; i < crowd.length && !wanted; i++) { const w = crowd[i]; wanted = Math.abs(w.x - mid.x) < across / 2 - 2 && Math.abs(w.z - mid.z) < across / 2 - 2 && close(w.x, w.z, .5); }
       linger = wanted ? .7 : Math.max(0, linger - dt);
       wake = clamp(wake + (wanted ? dt / .3 : linger > 0 ? 0 : -dt / .6));
+      /* The sheet opens for him who is in it. Whoever goes along the edge of a field sees it as thick as it is from everywhere else: open, it was a few stalks before bare ground. */
+      amid = clamp(amid + (mid && close(mid.x, mid.z, .45) ? dt / .22 : -dt / .5));
       if (!mid || !wake && !field.awake && !inAir && !lark.on) { if (t.awake) { t.awake = group.visible = false; hole.value.z = 1e3; known.clear(); } return; }
       t.awake = group.visible = true; field.move(mid.x, mid.z);
       for (let i = 0; i < crowd.length; i++) {
@@ -368,7 +370,7 @@ export function createTufts({ map, grows, light = () => 1, y = 0, tall = 1.05, h
       if (known.size > crowd.length) for (const [w, k] of known) if (k.seen !== frame) known.delete(w);
       field.step(dt); if (field.changed) { field.changed = false; numbers.needsUpdate = true; }
       /* What the cards are told. The hole opens as it wakes, and the wind goes in steps, as the place's own. */
-      const eased = wake * wake * (3 - 2 * wake), open = level.hole * eased, full = level.full * eased;
+      const eased = wake * wake * (3 - 2 * wake), open = level.hole * Math.min(eased, amid * amid * (3 - 2 * amid)), full = level.full * eased;
       /* The middle of what is open lies a step from him towards the lens: so its rim is behind the lens, also on a screen that is held upright and sees the ground at its own feet. */
       const ex = camera.position.x - mid.x, ez = camera.position.z - mid.z, el = Math.hypot(ex, ez), step = el > .001 ? Math.min(1.2, el * .22) / el : 0, mx = mid.x + ex * step, mz = mid.z + ez * step;
       hole.value.set(mx, mz, 1 / Math.max(.01, open)); gust.value.set(Math.floor(time * 6) / 6 * wind.a[2], Math.floor(time * 6) / 6 * wind.b[2]);
