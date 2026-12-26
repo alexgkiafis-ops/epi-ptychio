@@ -285,7 +285,7 @@ export function createWriting({ at = { x: 0, y: 0, z: 0 }, face = 0, look = Math
   };
   material.customProgramCacheKey = () => 'writing';
   const mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
-  mesh.name = 'writing'; mesh.matrixAutoUpdate = false;
+  mesh.name = 'writing'; mesh.matrixAutoUpdate = false; if (clear || typeof ground === 'string') mesh.userData.plate = clear ? null : ground;   /* what is left of it from afar (statue.js) */
   mesh.matrix.set(right[0], top[0], out[0], at.x + out[0] * lift, right[1], top[1], out[1], at.y + out[1] * lift, right[2], top[2], out[2], at.z + out[2] * lift, 0, 0, 0, 1);
 
   let picture = null, strength = 1, gone = false, late = false;

@@ -25,7 +25,7 @@ function gather(heap, bake) {
     get size() { return parts.reduce((n, q) => n + q.heap.size, 0); },
     get sizes() { return Object.fromEntries(parts.map(q => [q.name, q.heap.size])); },
     tri(...a) { now.tri(...a); return p; }, quad(...a) { now.quad(...a); return p; }, add(...a) { now.add(...a); return p; },
-    wire(pts, { tint = '#5d5066', far = 700 } = {}) { const c = rgb(tint); for (let i = 1; i < pts.length; i++) { wires.pos.push(...pts[i - 1], ...pts[i]); wires.col.push(...c, ...c); wires.far.push(far, far); } return p; },
+    wire(pts, { tint = '#5d5066', far = 700 } = {}) { const c = rgb(tint); for (let i = 1; i < pts.length; i++) { wires.pos.push(...pts[i - 1], ...pts[i]); wires.col.push(...c, ...c); wires.far.push(far * 1.5, far * 1.5); } return p; },
     lamp(x, y, z, { r = .6, on = null, tint = '#ffe39a', of = '' } = {}) { lamps.push({ x, y, z, r, on, tint, of }); return p; },   /* of: the region that has this lamp itself, as in country.js */
     smoke(x, y, z, { size = 1, of = '' } = {}) { smoke.push([x, y, z, size, of]); return p; },
     folk(x, z, o = {}) { folk.push({ x, z, ...o }); return p; }

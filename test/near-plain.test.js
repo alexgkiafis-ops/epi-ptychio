@@ -238,7 +238,7 @@ test('one last fish, in either order of meeting them, and a bite every ten secon
       f.update(f.who[id]); assert.deepEqual(Object.keys(f.who).filter(k => f.who[k].model.root.visible), ['captain', 'wife'], 'from the one stage one sees who is on the other'); f.update(f.who[id], f.who[id], a => a !== f.who[id]); assert.deepEqual(Object.keys(f.who).filter(k => f.who[k].model.root.visible), [id], 'but not through a house');
       await f.speak(id, (who, line) => { assert.equal(who, id); assert.equal(line, PEOPLE[id][n]); });
     }
-    f.update(room.spawn); assert.ok(!room.shore.rod.mesh.visible);
+    f.update({ x: 52, z: 8 }); assert.ok(!room.shore.rod.mesh.visible, 'from the platform of the station nobody can make them out');
     assert.equal(kept.length, 4); assert.deepEqual(kept.at(-1), { captain: 2, wife: 2 });
   }
   assert.equal(bite(7.2).dip, 1); assert.ok(bite(7.48).bend > .95);

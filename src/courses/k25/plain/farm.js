@@ -13,6 +13,7 @@
                  his brow where he began, and again. Whoever stands where his blade goes makes him wait.
    THE BOY       takes a sheaf from where they lie, carries it over, stands it up against the others, and goes for the next, with a breath after every second one. When none lies there any
                  more he rests, and as soon as nobody sees the two heaps all is as it was. */
+import { LINED } from '../../../engine/rig.js';
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { person } from '../../../people/people.js';
@@ -151,7 +152,7 @@ export function createFarm({ game, room, speaks }) {
         a.distant = detail.reach > 1 && d > FAR;
         a.model.root.visible = !a.distant || !eye || !room.hides?.(a, a.tall + .4);
         w.job.update(dt);
-        if (eye) a.model.line.visible = near(a, eye, (a.model.line.visible ? 27 : 25) * detail.reach);   /* further from the lens an outline is thinner than a dot */
+        if (eye) a.model.line.visible = near(a, eye, LINED * detail.reach);
       }
     },
     probe: { hands }

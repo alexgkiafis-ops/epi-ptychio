@@ -24,4 +24,4 @@ if [ "$*" = "npm test" ] || [[ "$*" == "node --test "* ]]; then
     sleep 1
   done
 fi
-exec systemd-run --user --scope -q -p MemoryMax="$max" -p MemorySwapMax=0 -p OOMPolicy=continue "$@"
+exec systemd-run --user --scope -q -p CPUWeight=8 -p MemoryMax="$max" -p MemorySwapMax=0 -p OOMPolicy=continue "$@"

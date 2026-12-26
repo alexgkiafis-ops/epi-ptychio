@@ -18,9 +18,9 @@
    Everything is in the metres of the place. Heights in a spec are over its own ground (y).
 
      const still = createStill({ bake })     all that never moves, as one thing to draw for each material and one for all outlines. Of each only what one can see from where one is (engine/sieve.js)
-       still.add(shape, material, { at, tint, line, lit, reach, mix })     as batch().add. How far away a shape is still drawn follows from how large it is (seen()): what would be three dots high is not
-                                                                      there any more, and its outline goes long before it. reach: metres, if it is to go earlier than that. mix(x, z): how light
-                                                                      it is at that point, so that no ground is the same everywhere
+       still.add(shape, material, { at, tint, line, lit, mix, whole })     as batch().add. How far away a shape is still drawn follows from how large it is (seen()): what would be a few dots is not there
+                                                                      any more, and its outline dissolves before it. whole: how large the thing is of which it is a part, whole(parts): then it goes with that,
+                                                                      and not before. mix(x, z): how light it is at that point, so that no ground is the same everywhere
        still.take(mesh, { reach, … })     something else that stays where it is, asked in the same way: the wheat, the shadows. …: options of sieve()
        still.build() → group     still.look(eye)   before every picture, as soon as the eye has looked: createEye() of engine/sieve.js, in the metres of the place */
 import * as THREE from 'three';
@@ -31,36 +31,45 @@ import { sieve } from '../../../engine/sieve.js';
 import { card, crate, part } from '../../../world/kit.js';
 import { C, tones } from './look.js';
 
-/** How far a shape of that size is seen, and its outline: sized by its two longest sides, so that a long thin bar stays longer than a knob. In steps, so that the cells of the sieve stay few. 0: always. */
-const STEPS = [16, 22, 30, 40, 54, 72, 96], stepped = d => STEPS.find(s => s >= d) ?? 0;
-function seen({ pos }) {
+/** How large a shape is, by its two longest sides: so a long thin bar counts for more than a knob. */
+export function large(pos) {
   const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < pos.length; i++) { const k = i % 3; if (pos[i] < lo[k]) lo[k] = pos[i]; if (pos[i] > hi[k]) hi[k] = pos[i]; }
-  const [a, b] = hi.map((v, k) => v - lo[k]).sort((p, q) => q - p), size = Math.sqrt(a * Math.max(b, .02));
-  return { thing: stepped(size * 74), ink: stepped(Math.min(72, 8 + size * 19)) };
+  const [a, b] = hi.map((v, k) => v - lo[k]).sort((p, q) => q - p); return Math.sqrt(a * Math.max(b, .02));
 }
-const least = (...all) => { const l = all.filter(Boolean); return l.length ? Math.min(...l) : 0; };
+/** The same for all the parts of one thing together. */
+export function whole(parts) {
+  const box = []; for (const { s: { pos } } of parts) { const lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity]; for (let i = 0; i < pos.length; i++) { const k = i % 3; if (pos[i] < lo[k]) lo[k] = pos[i]; if (pos[i] > hi[k]) hi[k] = pos[i]; } box.push(...lo, ...hi); }
+  return large(box);
+}
+/** How far it is seen, and its outline, in steps, so that the cells of the sieve stay few. 0: always. It goes when it is a few dots large, and it goes as a whole: what belongs to something larger stays as long as
+    that does, or the rungs of a ladder went before its sides, and the pole of a lamp before its light («their poles are invinsible, their top is visible, so its stuff flying», the user, 26/12/2026). Only knobs go alone. */
+const STEPS = [16, 22, 30, 40, 54, 72, 96], stepped = d => STEPS.find(s => s >= d) ?? 0, KNOB = .1;
+function seen({ pos }, whole = 0) {
+  const own = large(pos), size = own < KNOB ? own : Math.max(own, whole * .8);
+  return { thing: stepped(size * 74), ink: stepped(12 + own * 30) };
+}
 export function createStill({ bake }) {
-  const piles = new Map(), lines = { pos: [], nor: [], reach: [] }, sifts = [], colour = new THREE.Color();
+  const piles = new Map(), lines = { pos: [], nor: [], gone: [], reach: [] }, sifts = [], colour = new THREE.Color();
   const still = {
     look(eye) { for (const sift of sifts) sift(eye); },
     take(mesh, { reach = 0, ...more } = {}) { mesh.geometry.userData.reach = reach; sifts.push(sieve(mesh, { cell: 8, ...more })); return mesh; },
-    add(s, material, { at, tint = '#ffffff', line = false, lit = true, reach = 0, mix = null } = {}) {
+    add(s, material, { at, tint = '#ffffff', line = false, lit = true, mix = null, whole = 0 } = {}) {
       if (material === undefined) throw new Error('A shape without a picture: nobody would ever see it');   /* null and { visible: false } are meant so */
       if (at) s = placed(s, at);
-      const far = seen(s), drawn = material && material.visible !== false;
+      const far = seen(s, whole), drawn = material && material.visible !== false;
       if (drawn) {
         if (!piles.has(material)) piles.set(material, { pos: [], uv: [], col: [], reach: [] });
-        const p = piles.get(material), n = s.pos.length, d = least(far.thing, reach); colour.set(tint);
+        const p = piles.get(material), n = s.pos.length, d = far.thing; colour.set(tint);
         for (let i = 0; i < n; i += 3) { const k = lit ? bake([s.nor[i], s.nor[i + 1], s.nor[i + 2]], [s.pos[i], s.pos[i + 1], s.pos[i + 2]]) : [1, 1, 1], m = mix ? mix(s.pos[i], s.pos[i + 2]) : 1; p.pos.push(s.pos[i], s.pos[i + 1], s.pos[i + 2]); p.col.push(colour.r * k[0] * m, colour.g * k[1] * m, colour.b * k[2] * m); }
         for (const v of s.uv) p.uv.push(v); for (let i = 0; i < n; i += 9) p.reach.push(d);
       }
-      if (line) { const d = least(far.ink, reach); for (const v of s.pos) lines.pos.push(v); for (const v of s.soft) lines.nor.push(v); for (let i = 0; i < s.pos.length; i += 9) lines.reach.push(d); }
+      if (line) { const d = far.ink; for (const v of s.pos) lines.pos.push(v); for (const v of s.soft) lines.nor.push(v); for (let i = 0; i < s.pos.length; i += 3) lines.gone.push(d); for (let i = 0; i < s.pos.length; i += 9) lines.reach.push(d); }
       return this;
     },
     build() {
       const group = new THREE.Group(), put = (shape_, material, reach, order, more) => { const m = new THREE.Mesh(share(shape_), material); m.name = material.name; m.renderOrder = order; m.matrixAutoUpdate = false; group.add(still.take(m, { reach, ...more })); };
       for (const [material, p] of piles) put({ position: [p.pos, 3], uv: [p.uv, 2], color: [p.col, 3] }, material, p.reach, material.userData.order ?? 0);
-      const line = ink({ line: .02 }); line.name = 'plain outlines'; put({ position: [lines.pos, 3], normal: [lines.nor, 3] }, line, lines.reach, .5, { rim: .01 });   /* after what it surrounds, for nearly all of it lies behind that, and before the ground */
+      const line = ink({ line: .02, gone: true }); line.name = 'plain outlines'; put({ position: [lines.pos, 3], normal: [lines.nor, 3], gone: [lines.gone, 1] }, line, lines.reach, .5, { rim: .01 });   /* after what it surrounds, for nearly all of it lies behind that, and before the ground */
       group.matrixAutoUpdate = false; group.name = 'still'; return group;
     }
   };

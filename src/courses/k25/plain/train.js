@@ -29,6 +29,7 @@
    At the red light it brakes hard: all of them bump into each other and nod. createRun() and createChain() are that without a picture (test/near-plain.test.js).
    Whoever stands on the rails before it is pushed aside.
    Nothing here plays a sound. room.heard(what, { x, y, z }) is told: 'steam' 'chuff' 'clank' 'brakes' 'jolt' 'rest' 'doors' 'step' and the letter of each wagon that passes. */
+import { LINED } from '../../../engine/rig.js';
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { createEye, sieve } from '../../../engine/sieve.js';
@@ -42,8 +43,8 @@ import { RIDERS, T, bake, createSteam } from './look.js';
 const TAU = Math.PI * 2, RAIL = 1.06, LINE = 4;
 /** Metres. Further from the lens than INKED the outline of somebody is thinner than a dot (room.js takes it away), and further than INSIDE that of who sits in the train cannot be told from the dark round him. Further than FACES whoever is on
    the train is painted on its windows. */
-export const INKED = 30, INSIDE = 18;
-const FACES = 32;
+export const INKED = LINED, INSIDE = 30;
+const FACES = 46;
 
 /* ---------- Its ways, as numbers ---------- */
 /** The x of its middle where it stands (docs/places/plain.md, 3). red: a little further than there, or the mast of the signal would stand right before the letter of the open coach. LONG: from the middle of one wagon to the next. SPOT: the middle of each, from the middle of the train. */

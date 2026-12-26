@@ -38,6 +38,7 @@
      d.blame({ arrow } | { start } | { final } | { state, arrows: [[from, letter]…] } | null)   red. The arrows beside a state blink
      d.hint({ state } | { states: [ids] } | { socket } | null)
      lamp roll run hurry light sign show sand hang where inside frame drawing held over near start finals drop clear   as in floor.js */
+import { statue } from '../../../engine/statue.js';
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { circle } from '../../../engine/physics.js';
@@ -289,12 +290,8 @@ function village(game, { id: name = 'discs', face = Math.PI, r = 1.2, places, al
     for (const [from, letter] of missing()) { const s = plan.socket(from, letter), d = Math.hypot(p.x - s.x, p.y - s.y) - (same(near, [from, letter]) ? .4 : 0); if (d < min) { min = d; best = [from, letter]; } }
     return best;
   }
-  /* From 20 metres away a finished floor is a line on the ground, and 80 things to draw: only its post stays. */
-  let away = null;
-  function afar(yes) {
-    if (away) { for (const [o, v] of away) o.visible = v; away = null; }
-    if (yes) { away = new Map(look.group.children.filter(o => !(plan.post && Math.hypot(o.position.x - plan.post.x, o.position.z - plan.post.y) < .01)).map(o => [o, o.visible])); for (const o of away.keys()) o.visible = false; }
-  }
+  /* From 20 metres away a finished floor is 80 things to draw and a line on the ground: then it is one thing. It was not there at all, and sprang up as one came. */
+  const afar = statue(look.group);
   function update(dt, time, who = hero) {
     afar(false);
     hero = who;

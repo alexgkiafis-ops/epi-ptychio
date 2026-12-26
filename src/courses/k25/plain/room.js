@@ -62,7 +62,7 @@ import { FIELD } from '../land/far/folk.js';
 import { RICKS, gateway } from '../land/far/gateway.js';
 import { STRAND } from '../land/far/strand.js';
 import { crowd } from '../land/far/people.js';
-import { createBuilder, createStill } from './built.js';
+import { createBuilder, createStill, whole } from './built.js';
 import { C, bake, createGlow, createLook, createShade, createWheat } from './look.js';
 import { createProps, moved } from './props.js';
 import { bare, createShore, ground, pictures } from './shore.js';
@@ -126,11 +126,10 @@ export async function createRoom(game) {
   const far = createCountry('k25/plain', { scene, lit: () => game.shared?.lit ?? {} });
 
   await rest();
-  /* What stands still: a few things to draw, and of each only what is in the picture (built.js). What is small is drawn only from as near as one can make it out: NEAR metres, or as many as it says. */
-  const b = createStill({ bake }), NEAR = 30, small = { add(sh, material, o = {}) { b.add(sh, material, { reach: NEAR, ...o }); return small; } }, K = { far: b, near: small };
-  const put = (parts, x = 0, y = 0, z = 0, turn = 0, size = 1) => { const m = pose(x, y, z, turn, size); for (const p of parts) b.add(p.s, mat[p.m], { at: m, tint: p.tint, line: p.line, lit: p.lit, reach: p.fine === true ? NEAR : p.fine || 0 }); };
-  /** The same for what is small and stands about: all of it is drawn only from near. far: metres */
-  const set = (parts, x, y, z, turn, size, far_ = 34) => put(parts.map(p => ({ ...p, fine: p.fine ? Math.min(NEAR, far_) : far_ })), x, y, z, turn, size);
+  /* What stands still: a few things to draw, and of each only what is in the picture (built.js). What is small goes when it is a few dots large, the parts of one thing together: what belongs to a house as if it were SILL metres */
+  const b = createStill({ bake }), SILL = .7, small = { add(sh, material, o = {}) { b.add(sh, material, { whole: SILL, ...o }); return small; } }, K = { far: b, near: small };
+  const put = (parts, x = 0, y = 0, z = 0, turn = 0, size = 1) => { const m = pose(x, y, z, turn, size), all = whole(parts) * size; for (const p of parts) b.add(p.s, mat[p.m], { at: m, tint: p.tint, line: p.line, lit: p.lit, whole: all }); };
+  const set = put;   /* what is small and stands about. It had a distance of its own, and sprang up before one's feet */
   /** Many of one thing that move or go, as one thing to draw. */
   const instanced = (parts, n, material, to, name) => { const k = batch(bake); for (const p of parts) k.add(p.s, material, { tint: p.tint, lit: p.lit ?? true }); const m = new THREE.InstancedMesh(k.build().children[0].geometry, material, n); m.name = name; m.frustumCulled = false; to.add(m); return m; };
   /** A thing that moves: a group of its own. */
@@ -309,7 +308,8 @@ export async function createRoom(game) {
   tree(GREEN.x, GREEN.z, 10, 3.6); set(T.bench(2), GREEN.x - 1.5, G, GREEN.z + 1, -.7); put(T.tuft(), 52, G, 15.9); put(T.tuft(), 56.6, G, 20, 1); put(T.poppies(), 51.4, G, 20.6, .4); put(T.poppies(), 27.4, G, 19.8, .4); put(T.tuft(), 31.2, G, 20.6, 1);
   /* What waits for the train (docs/world.md): fish from the coast on a cart, sacks of the plain. Both go with it, and then the cart takes flour home. */
   /* goes: the train takes it along, with its label */
-  const labels = [], tag = (x, y, z, face, text, w = 1.5, goes = false) => { labels.push({ t: game.writing({ at: { x, y, z }, face, w, h: .26, ground: '#f6ead2', ink: C.ink, fine: 110, text }), x, z, goes, on: true }); };
+  /* Its plate is part of what stands still, and seen from as far as that. Only the words come when one is near enough for them: until then nothing is missing. goes: it is on something that goes away */
+  const labels = [], tag = (x, y, z, face, text, w = 1.5, goes = false) => { if (!goes) b.add(block(-w / 2, w / 2, -.13, .13, -.02, -.008, { size: 0, skip: '' }), mat.plain, { at: pose(x, y, z, face), tint: '#f6ead2', whole: 1 }); labels.push({ t: game.writing({ at: { x, y, z }, face, w, h: .26, ground: '#f6ead2', ink: C.ink, fine: 110, text }), x, z, goes, on: true }); };
   put(T.cart(), 50.4, G, 11.6, .5); const fish = thing(T.load.fish(), 50.4, G, 11.6, .5), flour = thing(T.load.sacks(), 50.4, G, 11.6, .5); solids.push(box(49.2, 51.6, 10.8, 12.4, G, G + 1.4, hide)); tag(50.4 + Math.sin(.5) * .72, G + 1.39, 11.6 + Math.cos(.5) * .72, .5, 'ΑΚΤΗ · ΓΙΑ ΤΟ ΒΟΥΝΟ', 1.6, true);
   /* The sacks have their label on a stake before them, towards the line. */
   const STAKE = [{ s: block(-.03, .03, 0, 1.36, -.98, -.92, { size: 0, skip: 'y' }), m: 'plain', tint: '#7a5238', line: false }, { s: block(-.88, .88, 1.04, 1.36, -1.01, -.98, { size: 0 }), m: 'plain', tint: '#f6ead2', line: true }];

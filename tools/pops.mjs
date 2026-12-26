@@ -47,14 +47,15 @@ const PAGE = async () => {
       }
       found.sort((a, b) => b.n - a.n); see(1e3);
       /* What is it? With all of it there, a ray through a dot of it from the lens */
-      for (const f of found.slice(0, 14)) {
+      for (const f of found.slice(0, 24)) {
         const votes = new Map();
         for (let k = 0; k < 5; k++) { const j = f.some[Math.floor((k + .5) / 5 * f.some.length)]; ray.setFromCamera(new THREE.Vector2(((j % w) + .5) / w * 2 - 1, ((j / w | 0) + .5) / h * 2 - 1), game.view.camera);
           const hit = ray.intersectObjects(game.place.scene.children, true).find(o => { for (let p = o.object; p; p = p.parent) if (!p.visible) return false; return o.distance > 1 && !o.object.material?.colorWrite === false || o.object.material?.visible !== false && o.distance > 1; }); if (!hit) continue;
           const names = []; for (let p = hit.object; p && p.type !== 'Scene'; p = p.parent) if (p.name) names.push(p.name); const key = names.slice(0, 2).join(' < ') || hit.object.type; const v = votes.get(key) ?? { n: 0, d: hit.distance, p: hit.point }; v.n++; votes.set(key, v); }
         const [name, v] = [...votes].sort((a, b) => b[1].n - a[1].n)[0] ?? ['?', { d: 0, p: { x: 0, y: 0, z: 0 } }]; Object.assign(f, { name, far: v.d, at: [v.p.x, v.p.y, v.p.z] });
       }
-      const out = found.map(({ some, ...f }) => f); this.last = { is, all, out }; return { w, h, found: out.slice(0, 14), more: Math.max(0, out.length - 14), sum: out.reduce((a, f) => a + f.n, 0) };
+      /* The far country has a finer pattern on its ground the further one sees. That is decided once and not while he walks (land/country.js). Only its wires come and go */
+      const out = found.map(({ some, ...f }) => f).filter(f => f.at && (!/country$/.test(f.name) || /far lines/.test(f.name))); this.last = { is, all, out }; return { w, h, found: out.slice(0, 14), more: Math.max(0, out.length - 14), sum: out.reduce((a, f) => a + f.n, 0) };
     },
     /** The last view, as it is and as it should be, side by side, with a red frame round what is missing. */
     picture() {
