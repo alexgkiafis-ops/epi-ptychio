@@ -8,6 +8,7 @@ import { part, tones } from '../../../world/kit.js';
 import { C } from '../plain/look.js';
 import { CLOSE, GOLD, GREEN, RED, BLUE, INK, MILK, OAK, PALE, face, quad } from './kit.js';
 import { HOUSES } from './plan.js';
+import { fixtures } from './oven.js';
 
 const COPPER = C.rust, BOARD = C.plank, CASE = tones(C.wood, .82)[0];
 export const SHADE = { x: 7.65, y: 5.86, z: 20.48, w: 4.65, d: 2.45 };
@@ -47,30 +48,32 @@ export function awning(t, a, b, c, d, hem = 0) {
   t.put(shape(tri => { for (const [p, q, r, v] of [[a, b, c, d], [f, e, h, g], [e, f, b, a], [f, g, c, b], [g, h, d, c], [h, e, a, d]]) { tri(P(p), P(q), P(r)); tri(P(p), P(r), P(v)); } }, { flat: true }), '#fff', 'none', 22);
 }
 function bakery(t, q, lights) {
-  /* A black mouth in a brick vault, the fire still bright inside. */
+  /* A black mouth in a brick vault, the fire still bright inside. Its hearth reaches out far enough for a tray to lie on it, before the dark. */
   q.rect(0, 0, -3.32, 3.46, 2.28, 1.35, C.brick, 'brick', CLOSE);
   q.rect(0, 2.28, -3.36, 1.64, .93, 1.2, tones(C.brick, .9)[0], 'brick', CLOSE);
   q.solid(0, 0, -3.32, 3.46, 3.2, 1.35);
-  q.rect(0, .83, -2.57, 2.85, .14, .52, PALE, 'stone', CLOSE);
+  q.rect(0, .83, -2.47, 2.85, .14, .72, PALE, 'stone', CLOSE);
   q.put(face(0, .97, -2.595, 2.06, 1.2), INK);
   for (let i = 0; i < 9; i++) {
     const a = i * Math.PI / 8;
     q.move(pose(Math.cos(a) * 1.04, 1 + Math.sin(a) * 1.02, -2.55, 0, 1, 0, a)).rect(0, -.19, 0, .31, .38, i % 2 ? .23 : .2, i % 2 ? PALE : C.stone, 'plain');
-    const x = (i - 4) * .19, y = 1.33 + .33 * Math.sin(i * 2.4) ** 2;
-    q.round(x, .98, -2.5, [[0, .17], [y - .98, .005]], 4, '#ff631f');
-    q.round(x, .99, -2.42, [[0, .14], [(y - .98) * .8, .005]], 4, '#fff48a');
   }
-  lights.push([...t.xyz(0, 1.3, -2), 1.1]);
+  /* The fire burns to both sides. Between them, where the tray goes, only embers glow at the back: what lies there has the dark behind it and a fire to its left and right (oven.js). */
+  for (const [x, h] of [[-.76, .33], [-.58, .58], [.58, .52], [.76, .36]]) {
+    q.round(x, .98, -2.5, [[0, .17], [h, .005]], 4, '#ff631f');
+    q.round(x, .99, -2.42, [[0, .14], [h * .8, .005]], 4, '#fff48a');
+  }
+  for (const [i, x] of [-.34, -.17, 0, .17, .34].entries()) q.round(x, .98, -2.64, [[0, .08], [.1 + .04 * (i % 2), .005]], 4, i % 2 ? '#fff48a' : '#ff631f');
+  for (const x of [-.66, .66]) lights.push([...t.xyz(x, 1.28, -2), .56]);   /* a glow on each fire, and none over the dark between them, or a tray there is seen through a veil */
+  /* The basket at the door. What lies in it changes, and so does all else here that moves: the buns, the trays, the cuckoo and its chains are oven.js. */
   t.round(1.43, 0, .54, [[0, .36], [.61, .49], [.75, .44]], 8, C.wood, CLOSE);
-  for (let i = 0; i < 5; i++) t.round(1.43 + Math.cos(i * 1.4) * .25, .75, .54 + Math.sin(i * 1.4) * .24, [[0, .17], [.11, .13]], 5, i % 2 ? '#522521' : '#2d1f24');
   awning(t, [-2.33, 2.8, 2.45], [2.33, 2.8, 2.45], [2.33, 3.26, .02], [-2.33, 3.26, .02], .32);
-  for (const s of [-1, 1]) t.beam([s * 2.25, 1.89, 0], [s * 2.25, 2.77, 2.44], .086, OAK, 'plain', 0, CLOSE);
+  /* Its cloth lies on a rail at either side, with a short brace at the wall, and on one along its front. A strut from below stood right across the cuckoo clock for whoever looks at the shop from the street. */
+  for (const s of [-1, 1]) { t.beam([s * 2.25, 3.17, .04], [s * 2.25, 2.72, 2.42], .075, OAK, 'plain', 0, CLOSE); t.beam([s * 2.25, 2.66, .02], [s * 2.25, 3.02, .82], .06, OAK, 'plain', 0, CLOSE, false); }
+  t.beam([-2.31, 2.71, 2.41], [2.31, 2.71, 2.41], .07, OAK, 'plain', 0, CLOSE);
   t.solid(0, 2.73, 1.2, SHADE.w, .13, SHADE.d, { tag: 'awning', surface: 'wood' });
-  t.rect(-2.87, 1.46, .22, .77, 1.05, .43, OAK, 'plank', CLOSE);
-  t.pic('watch', -2.87, 1.6, .45, .68, .68, MILK);
-  for (const s of [-1, 1]) t.beam([-2.87, 2.76, .2 + s * .004], [-2.87 + s * .54, 2.46, .2 + s * .004], .16, GREEN, 'plain', 0, CLOSE);
-  t.pic('chain', -2.78, .41, .32, .11, 1.12, '#fff', 32, 'sign');
-  t.round(-2.78, .31, .32, [[0, .056], [.1, .1], [.21, .03]], 5, GOLD);
+  /* The cuckoo clock on the wall, left of the mouth of the shop, and the old exam papers on the counter. */
+  fixtures(t, q);
 }
 export function workshops(root, lights, inside = () => root) {
   for (const h of HOUSES.filter(h => h.shop)) {

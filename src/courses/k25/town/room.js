@@ -23,6 +23,7 @@ import { workshops } from './workshops.js';
 import { square } from './square.js';
 import { FAIR } from './carousel.js';
 import { createFair } from './fair.js';
+import { createOven } from './oven.js';
 import { outskirts } from './road.js';
 
 const ROUND = [FAIR[0] - 4.6, FAIR[1], FAIR[2] - 4.6, FAIR[0] + 4.6, FAIR[1] + 6.3, FAIR[2] + 4.6];
@@ -45,6 +46,8 @@ export async function createRoom(game, { now } = {}) {
   const rooms = HOUSES.filter(h => h.shop).map(h => ({ h, still: createStill({ bake: light }) })), inside = h => tools(rooms.find(r => r.h === h).still, look.mat, solids, undefined, 0, t.stats, look.at);
   await rest(); workshops(t, lights, inside); await rest(); square(t, T, solids, lights); await rest(); outskirts(t, T, solids, look.farm); await rest();
   const fair = createFair(look, { solids, world, clock: now }); scene.add(fair.group); await rest();
+  /* The bakery's cuckoo, trays and smoke (oven.js). It tells the town's own sounds when to play: a place that is only drawn beside another says nothing. */
+  const oven = await createOven({ sound: (name, o) => game.sound?.(name, o), rest }); scene.add(oven.group); await rest();
   /* All that anybody here moves is where it is by now before somebody bumps into it, and a friend sits on the horse of this picture and not on the one of half a second ago */
   let asked = false; const turn = () => { fair.step(); asked = true; };
   Object.assign(world, { beforeDrive(m, want) { turn(); return want; }, passenger: fair.friend });
@@ -68,7 +71,8 @@ export async function createRoom(game, { now } = {}) {
     eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera));
     for (const r of rooms) if (r.group.visible = eye.whole || into(eye, r.h)) r.still.look(eye);
     fair.group.visible = !eye.hides(...ROUND);   /* it goes by itself, so it is asked by itself: from the streets below the houses are before it */
+    oven.look(eye);
   };
-  return { scene, world, passages: [passage], eye, fair, turn, lightAt: (x, z) => shade.at(x, game.hero?.y ?? ground(x, z), z), roofAt, counts, fires, spawn: { x: 63.5, z: 93.7, y: 1, yaw: Math.PI + .9, pitch: -.06 },
-    update(dt, time) { if (!asked) fair.step(); asked = false; fair.show(); far.tick(time); look.wind(time); } };
+  return { scene, world, passages: [passage], eye, fair, oven, turn, lightAt: (x, z) => shade.at(x, game.hero?.y ?? ground(x, z), z), roofAt, counts, fires, spawn: { x: 63.5, z: 93.7, y: 1, yaw: Math.PI + .9, pitch: -.06 },
+    update(dt, time) { if (!asked) fair.step(); asked = false; fair.show(); oven.update(dt, time); far.tick(time); look.wind(time); } };
 }
