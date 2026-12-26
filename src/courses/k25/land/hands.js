@@ -5,6 +5,7 @@
         floor.js promises for building and for walking: take lay drop put clear text load walk end rest, and
         feel(x, z, dt)   where the player is now, every frame, and the seconds since the last one. Everything he does by walking comes out of this.
                      Without dt there is no patience: a plate that does not count is told at once, and not after PAUSE
+        walk(null, { from, prefix })   continue the word already walked from the circle it reached. A guided step must land before end().
         may({ arrows, centre, to })
         takes(id)    may what he holds be laid here now, or a ring?
      on: what floor.js tells, and changed(): something lies elsewhere now
@@ -112,13 +113,14 @@ export function createHands(machine, { plan, yours = {}, on = {}, lead = null, o
 
   /* ---------- Walking a word ---------- */
   const due = () => R && !R.free ? R.letters[R.i] ?? null : null;
-  function walk(word, { from = start, once = false } = {}) {
+  /* A free walk may resume with the letters already walked, on the circle they reached. */
+  function walk(word, { from = start, once = false, prefix = '' } = {}) {
     wrong = lately = busy = refused = null; leaving = false;
-    R = { once, free: word === null || word === undefined, letters: [...word ?? ''], i: 0, at: from ?? ids[0], from: from ?? ids[0], ready: false, pressed: null, over: false, near: Infinity };
+    R = { once, free: word === null || word === undefined, letters: [...word ?? prefix], i: prefix.length, at: from ?? ids[0], from: from ?? ids[0], ready: !!prefix, pressed: null, over: false, near: Infinity };
   }
   const word = () => R.letters.join('');
   function finish() {
-    if (!R?.ready || R.pressed || R.over) return null;
+    if (busy || !R?.ready || R.pressed || R.over) return null;
     R.over = true;
     const e = { word: word(), at: R.at, yes: finals.has(R.at) };
     tell('end', e);

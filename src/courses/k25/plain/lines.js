@@ -111,6 +111,7 @@ export const ENTRY = {
 /* ---------- The telegraph and the four lines with the boards ---------- */
 const HILL = 'ΒΟΥΝΟ: ', MISSING = w => `${HILL}ΛΕΙΠΕΙ ΤΟ ${w}. ΔΕΝ ΤΟ ΔΕΧΕΣΤΕ;`;
 export const WIRE = {
+  try: 'Δες ένα τρένο',
   /* call: where she stands, as soon as the train is in. With the first line one sees both arms. Then she runs. tape: the two lines on the wall since yesterday, what the Mountain asks and what Lena has sent so far.
      ribbon: hers, on the ground along the wall, as far as she has got. asks: with the first line one sees the tape on the wall, with the second her ribbon, with the last the six keys. ask: hers. no: one sees the
      four small lines, and the board with the star is lit. keys: under the letters he writes with */
@@ -204,9 +205,9 @@ export const SILO = {
   fooled: n => [['granny', `Κοίτα: και με δύο σακιά και με ${COUNT[n]} ήσουν στον κύκλο «2».`], ['granny', `Μετά από εκεί η μηχανή δεν ξέρει αν ήταν δύο ή ${COUNT[n]}.`], [null, 'Να της βάλουμε κι άλλον κύκλο;']], three: 'Τώρα μετράει ως το τρία. Βρες πάλι μια λέξη όπου απαντάει λάθος.', four: 'Τώρα μετράει ως το τέσσερα.', over: { 3: 'Κατέβασε τέσσερα και φόρτωσε τρία.', 4: 'Κατέβασε πέντε και φόρτωσε τέσσερα.' },
   never: [['granny', 'Όσους κύκλους κι αν βάλεις, κάποτε θα έρθουν περισσότερα σακιά.'], ['granny', 'Μόνο με κύκλους και βέλη δεν γίνεται.'], ['granny', 'Οι λέξεις όπου μπαίνουν όλα τα σακιά δεν είναι κανονική γλώσσα.'], ['tasos', 'Δηλαδή δεν φταίει κανένα βέλος.'], ['tasos', 'Τότε θα τα μετράω με πετραδάκια, ένα για κάθε σακί.']]
 };
-/** The lantern walks the word that fooled the machine, and he sends it round at the last circle, before he writes about it. circle: n, that circle. after: so many sacks are left on the ramp, one for each round */
+/** The lantern walks a word of its own that fools the machine, and he sends it round at the last circle, before he writes about it. circle: n, that circle. after: so many sacks are left on the ramp, one for each round */
 export const ROUNDS = {
-  before: 'Κοίτα πρώτα τη λέξη που ξεγέλασε τη μηχανή.', circle: n => `Στον κύκλο «${n}» το a κάνει γύρο. Στείλε εκεί το φανάρι.`, more: 'Κάνε έναν γύρο', enough: 'Φτάνει',
+  before: 'Κοίτα πρώτα το φανάρι. Θα ξεγελάσει κι αυτό τη μηχανή.', circle: n => `Στον κύκλο «${n}» το a κάνει γύρο. Στείλε εκεί το φανάρι.`, more: 'Κάνε έναν γύρο', enough: 'Φτάνει',
   after: n => [['tasos', `Έμειναν ${COUNT[n]} σακιά, και λέει ΝΑΙ!`], ['granny', 'Όσους γύρους κι αν κάνεις, η μηχανή λέει το ίδιο.'], ['granny', 'Με περισσότερα γράμματα από κύκλους, από κάποιον κύκλο περνάς δεύτερη φορά.'], ['granny', 'Αυτό λέγεται Θεώρημα Άντλησης. Με αυτό θα γράψεις το γράμμα.']]
 };
 export const LETTER = { give: ['Στο Βουνό θα ρωτήσουν γιατί δεν τα μετράει η μηχανή.', 'Μου γράφεις ένα γράμμα; Να καταλάβουν ότι δεν γίνεται.'], after: ['Ωραία. Με αυτό δεν μπορεί να διαφωνήσει κανείς.'] };
@@ -230,6 +231,8 @@ export const PEOPLE = {
 };
 /** plan: the drawing of the signal, before he has spoken with Lena. later: those of the switch and of the stop, before the train is there. rails: over the ditch in the west, and ditch anywhere else */
 export const LOOKS = {
+  desk: 'Το Βουνό ρωτάει κάτι. Πρώτα όμως πρέπει να μπει το τρένο.', counter: 'Γράφει «Μπήκαν όλα;». Ας ρωτήσω πρώτα τον Τάσο.',
+  start: 'Κάθε λέξη ξεκινάει από τον κύκλο με το >.', empty: 'Δεν έχει σακί στη ράμπα.',
   board: ['Αναχώρηση 7:15.', 'Αναχώρηση 7:12. Η μπογιά είναι ακόμα φρέσκια.'],
   net: 'Δίχτυ. Ό,τι μπει, δεν ξαναβγαίνει.',
   clock: 'Έχει κολλήσει στις εφτά και δώδεκα.', lantern: 'Το φανάρι έμεινε αναμμένο από χθες.', signal: 'Το σήμα του σταθμού. Κόλλησε στο κόκκινο.', plan: 'Έχει μόνο έναν κύκλο. Ας ρωτήσω στον σταθμό.', later: 'Πρώτα πρέπει να φτάσει ως εδώ το τρένο. Ας πάω στον σταθμό.',

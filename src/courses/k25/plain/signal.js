@@ -1,4 +1,5 @@
-/* The signal of the station (docs/places/plain.md, 2, lines 2 and 4). Two stations of the way, each as the header of index.js has them.
+/* Both finished drawings run sample trains without changing the lesson or the train on the tracks.
+   The signal of the station (docs/places/plain.md, 2, lines 2 and 4). Two stations of the way, each as the header of index.js has them.
 
    createEntry   which trains come in. First he is the signal himself: at the lever beside the board he says ΝΑΙ or ΟΧΙ to five small trains, the last two as the signal sees them, wagon by wagon. What he has
                  answered hangs under the two lamps. Then the drawing: one circle lies there. A small wagon rolls past, and the card asks the same every time: does anything change from here on? If not, the
@@ -69,11 +70,12 @@ export function createEntry(ctx) {
     if (thinks) return;
     const p = name(from), q = name(to), k = `${p} ${letter}`, Q = T.arrows[k], right = goes(p, letter), there = !fresh || D.laid.some(i => i !== to && name(i) === right), good = fresh ? !there : q === right;
     thinks = true; may();
+    if (good) store();
     D.passes(letter);
     (async () => {
       D.lamp(from); await pause(.15); await D.roll(letter);
       if (good) {
-        store(); await tell('granny', Q.yes);
+        await tell('granny', Q.yes);
         if (fresh && q === 'mess') { for (const l of ['a', 'b']) { D.write(to, l, to); await pause(.5); } store(); D.close(true); await tell('granny', T.trap); }
       } else {
         const n = wrong(`entry ${k}`); game.lost(['dfa-design'], { spot: 'signal' }); D.blame({ arrow: [from, letter] });
@@ -97,7 +99,7 @@ export function createEntry(ctx) {
      only: the third time she has said which button it is. asking: the buttons hang there, and their keys are his. doing: something rolls */
   let small = null, known = -1, only = null, asking = false, doing = false, eyed = false, since = 0;   /* since: when he was asked. The E that hurried the train on is not yet his answer: GUARD, as at a paper of the exam */
   const GUARD = .45;
-  const judged = () => mem.judged ?? 0, atLever = () => near(h, P.lever, small ? 1.9 : 1.15), card = word('\u00a0', { name: 'Λέξη' }), note = document.createElement('small'), GONE = '\u00a0';
+  const judged = () => mem.judged ?? 0, atLever = () => near(h, P.lever, small ? 1.9 : 1.15) || near(h, P.handle, 1.15), card = word('\u00a0', { name: 'Λέξη' }), note = document.createElement('small'), GONE = '\u00a0';
   const says = y => button(y ? J.yes : J.no, () => answers(y), { key: y ? 'KeyE' : 'KeyQ' }), yes = says(true), no = says(false), more = button(J.more, () => again(), { key: 'KeyT' }); delete no.dataset.key;   /* otherwise ui.js would put it over the right thumb, far from the other */
   /* The word, and right under it in small letters what the empty one is called. */
   const both = document.createElement('div'); both.className = 'spelt'; both.append(card, note); note.className = 'piece'; both.style.cssText = 'position:relative'; note.style.cssText = 'position:absolute;top:calc(100% + .3rem);left:0;padding:.2rem .6rem .3rem;font:600 1rem/1.2 Commissioner,system-ui,sans-serif;white-space:nowrap';
@@ -131,11 +133,12 @@ export function createEntry(ctx) {
   async function answers(y) {
     if (!asking || doing || game.time - since < GUARD || (only && only !== (y ? 'yes' : 'no'))) return;
     const { i, w, by } = small, side = y ? 'yes' : 'no', right = lets(w) === y; rests(); doing = true;
+    if (right) { mem.judged = i + 1; keep(); }
     try {
       await act(GOALS.entry.judge(i + 1), async s => {
         const fast = () => s.skipped; spells(by ? GONE : w); hangs(); room.lever('entry', side); game.sound('lever', P.lever); await s.wait(.3); D.light(side);
         if (right) {
-          game.sound(side, P.lever); spells(w, null, 'good'); D.hang(w, side); mem.judged = i + 1; keep(); if (by) await s.wait(1.3); else await D.goes(y, { fast });
+          game.sound(side, P.lever); spells(w, null, 'good'); D.hang(w, side); if (by) await s.wait(1.3); else await D.goes(y, { fast });
         } else {
           if (by) await s.wait(.5); else await D.goes(y, { far: false, fast }); if (!small) return; D.light(null); room.lever('entry', null); if (by || !y) await D.train(w, { fast }); if (!small) return;   /* gone back a little its last wagon is behind the board, and just that one Lena speaks of */
           const at = lets(w) ? null : w.indexOf('ab') + 1; D.blames(at); spells(w, at, 'bad'); const n = wrong(`judge ${i}`), it = lets(w) ? 'yes' : 'no';
@@ -176,7 +179,23 @@ export function createEntry(ctx) {
     });
   }
 
+  const examples = [...TRAINS, 'ba', 'abb', 'bbb']; let sample = 0;
+  function send() {
+    const w = examples[sample++ % examples.length], yes = lets(w);
+    act(null, async s => {
+      D.light(null); D.lamp('p0'); spells(w ? GONE : ''); hangs();
+      let rolling;
+      await D.train(w, { slow: true, each(l, i) { if (l) { spells(w.slice(0, i + 1), i); rolling = D.roll(l); } } });
+      await rolling; D.light(yes ? 'yes' : 'no'); spells(w, null, yes ? 'good' : 'bad');
+      await D.goes(yes); panel(null);
+    }, D);
+  }
+  const ready = () => mem.entered && !room.train.moving && !talking();
   return {
+    spots: [
+      { id: 'lever', ...P.handle, d: 1.4, reach: 1.3, verb: 'Στείλε μικρό τρένο', title: 'Μοχλός', when: ready, do: send },
+      { id: 'entry-test', get x() { return h.x; }, get z() { return h.z; }, reach: 1, verb: 'Στείλε μικρό τρένο', title: 'Σχέδιο του σήματος', when: () => ready() && !!D.over, do: send }
+    ],
     goal: ({ touch }) => thinks || doing ? null : GOAL.entry(mem, (s => ({ touch, here: hello.said && on(D, 3), small: judged() > 4 ? null : small && atLever() ? judged() + 1 : 0, told, held: !!D.held, to: help, asks: s.arrow ?? null, doubles: s.finals ?? 0, mark: !told ? ['entry', { state: 'p0' }] : D.held ? help && ['entry', { state: place(help) }] : s.arrow ? ['entry', socket(s.arrow)] : null }))(now())),
     talk: {
       granny() { const s = now(); tell('granny', !on(D, 3) ? IDLE.toEntry : judged() < 5 ? small ? IDLE.judge : IDLE.lever : !told ? IDLE.first : s.arrow ? T.arrows[s.arrow.join(' ')].asks : IDLE.finals); },
@@ -196,8 +215,11 @@ export function createEntry(ctx) {
       if (!busy()) asks();
     },
     load() {
-      hello.on = hello.said = hello.first = comes.on = thinks = false; said = help = null; waited = 0;
+      sample = 0; hello.on = hello.said = hello.first = comes.on = thinks = false; said = help = null; waited = 0;
       D.load(mem.entered && !whole() ? WHOLE.entry : mem.entry?.text ?? ''); D.blame(null); D.hint(null); D.light(null);
+      /* He may have left on the fourth answer, before the two automatic loops. */
+      const trap = id('mess');
+      if (trap && D.missing.some(([q]) => q === trap)) { for (const [q, l] of D.missing) if (q === trap) D.write(q, l, q); store(); }
       small = only = null; known = -1; asking = doing = eyed = false; D.train(null); room.lever('entry', null);
       told = D.machine.moves.length > 0; if (told) mem.judged = 5;   /* whoever has laid an arrow has no more to do with the small trains */
       hello.on = hello.said = told || judged() > 0; D.hang(null); for (const w of TRAINS.slice(0, judged())) D.hang(w, lets(w) ? 'yes' : 'no');
@@ -234,7 +256,7 @@ export function createExit(ctx) {
   const later = f => { thinks = true; may(); f().finally(() => { thinks = false; may(); }); };
 
   /** A copy with chalk, on this side of the line. */
-  const copy = () => act(GOALS.exit.copy, async s => { game.sound('chalk', X.where({ state: 'clear' })); await X.draw(5, { fast: () => s.skipped }); did('copied'); store(); }, X).then(() => tell('granny', T.copied)).then(may);
+  const copy = () => { did('copied'); return act(GOALS.exit.copy, async s => { game.sound('chalk', X.where({ state: 'clear' })); await X.draw(5, { fast: () => s.skipped }); store(); }, X).then(() => tell('granny', T.copied)).then(may); };
   /** He has done one thing, and one sees it. Then she says why the next. */
   const says = lines => { store(); later(async () => { await pause(.8); await tell('granny', lines); }); };
   function rounds() { store(); if (turned() < 2) may(); else says(T.trap); }
@@ -248,12 +270,12 @@ export function createExit(ctx) {
     if (mine) return;
     const put = () => { mine = true; X.put('final', id); mine = false; };
     if (id !== 'cargo') { wrong('exit final'); game.lost(['rewire-arrows'], { spot: 'signal-out' }); return later(async () => { await tell('granny', T.stays); put(); }); }
-    store(); trial();
+    trial();
   }
   /** abb, letter by letter: two arrows ε, so two lanterns. */
   function trial() {
     if (trial.on || mem.out) return;
-    trial.on = true;
+    trial.on = mem.out = true; store(); may(); game.won(['rewire-arrows', 'nfa-accepts'], { spot: 'signal-out' });
     act(GOALS.exit.trial, async s => {
       const v = word('abb', { at: 0, name: 'Λέξη' }), fast = () => s.skipped; panel('trial', () => row(v));
       await tell('granny', T.trial);
@@ -261,7 +283,6 @@ export function createExit(ctx) {
       v.look(r.yes ? 'good' : 'bad'); X.shine(r.way); await tell('granny', T.run.yes);
       X.shine(null); X.hint({ state: 'cargo', arrow: ['cargo', 'a'] }); await tell('granny', T.name); X.hint(null); panel(null);   /* it has its name while one looks at it */
       room.signal('out', true); game.sound('signal', { x: 25.5, z: 5.6 });
-      mem.out = true; store(); game.won(['rewire-arrows', 'nfa-accepts'], { spot: 'signal-out' });
     }, X).then(() => { trial.on = false; may(); X.lamps(null); tell('driver', T.green, { shows: [views.driver] }); });
   }
 
@@ -276,16 +297,17 @@ export function createExit(ctx) {
       game.shared.lit = { ...game.shared.lit, train: true }; game.audio.layer('train', 1, 3);
       D.lamp(D.find('Χωρίς φορτίο'));
       await ctx.ride('red', { pass(l, i) { if (!i) panel('red', () => row(tape)); tape.set('abb'.slice(0, i + 1), i); steps = steps.then(() => D.roll(l)).then(() => { tape.at(i + 1); if (l === 'b') { D.light('no'); tape.look('bad'); room.signal('out', false); game.sound('no', { x: 25.5, z: 5.6 }); game.audio.layer('train', 0, 2); } }); } });
-      await steps; await s.wait(.8); panel(null);
+      did('red'); await steps; await s.wait(.8); panel(null);
     }, VIEWS.comes).then(async () => {
       if (!ctx.sits()) return void (backs = false);
-      await tell(null, T.red, { shows: [views.driver], between(i) { if (i === T.red.length - 1) { backs = false; did('red'); } } });
+      await tell(null, T.red, { shows: [views.driver] }); backs = false;
       things.entry.light(null); things.entry.lamp(null); bench.may = true;
     });
   }
 
   /* When the plate has just gone up she calls from the door at once. On a return visit she waits for him there. */
   function whistle() { heard.whistle = true; return ctx.gift.give(); }
+  const samples = ['abb', 'ba', 'aab', 'bab']; let sample = 0;
   return {
     whistle,
     goal: () => thinks || backs ? null : GOAL.exit(mem, !X ? {} : { sits: !!ctx.sits(), here: on(X, 1), step: step(), turned: turned(), started: laid(), mark: marks() }),
@@ -297,6 +319,9 @@ export function createExit(ctx) {
     view: () => X && !mem.out && mem.red && on(X) ? X : null,
     board,
     spots: [
+      { id: 'exit-test', get x() { return h.x; }, get z() { return h.z; }, reach: 1, verb: () => 'Δοκίμασε το ' + samples[sample], title: 'Το δεύτερο σχέδιο',
+        when: () => mem.out && !room.train.moving && !talking() && !!X?.over,
+        do() { const w = samples[sample]; sample = (sample + 1) % samples.length; act(null, () => X.run(w), X); } },
       { id: 'copy', get x() { return middle().x; }, get z() { return middle().z; }, w: 13, d: 10, reach: .3, verb: 'Αντίγραψε', title: 'Το πρώτο σχέδιο', when: () => !!mem.red && !mem.copied && !!X && !talking(), do: copy },
       ...[['clear', 'b'], ['cargo', 'a']].map(([q, l]) => ({ id: `exit-loop-${q}`, get x() { return X?.where({ plate: [q, l, q] })?.x ?? 1e6; }, get z() { return X?.where({ plate: [q, l, q] })?.z ?? 1e6; }, w: .8, d: .8, reach: 1, verb: 'Γύρνα το ανάποδα', title: `Βέλος ${l}`, when: () => !!mem.copied && !mem.out && !thinks && step() === 'turn', do: () => { tell('granny', T.loop); } }))
     ],
@@ -308,12 +333,12 @@ export function createExit(ctx) {
       if (!mem.red && !ctx.shared.whistle && !heard.whistle && !talking() && near(WHO.lena, h, 9)) whistle();
       if (mem.red && !mem.copied && !heard.hello && X.inside(who.x, who.z, .6) && near(WHO.granny, aside(), 2) && near(WHO.marina, P.marina.signalOut, 1)) { heard.hello = true; tell(null, T.hello, { shows: [VIEWS.other, VIEWS.hers, things.entry] }); }   /* and what he copies: the first drawing */
       if (mem.copied && !mem.out && !thinks && !talking() && newcomer() && laid() > 1 && !X.finals.includes('cargo') && on(X, 1)) trial();   /* he went away in the middle of it */
-      hands();
+      if (X.held) hands();   /* the panel at the other end of the station belongs to the desk */
     },
     load() {
       if (mem.red && !ctx.shared.whistle) { ctx.shared.whistle = true; keep(); }
       ctx.gift?.wear();
-      heard = {}; thinks = backs = trial.on = false; if (!mem.entered) return;
+      sample = 0; heard = {}; thinks = backs = trial.on = false; if (!mem.entered) return;
       make(); if (mem.copied) X.load(mem.out && !/"begun":true/.test(mem.exit?.text ?? '') ? WHOLE.exit : mem.exit?.text ?? ''); else X.blank();
       X.lamps(null); X.light(null); X.shine(null); may();
     },

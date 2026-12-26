@@ -9,6 +9,7 @@
 
      A small train with its engine before it, one at a time: for whoever is the signal himself (plain/signal.js). fast: () => true: it is there at once
        await train('bba', { fast })              it comes in on the right and stands in the middle of the line. '': the engine alone. If it is there already it comes back to the middle
+       await train('bab', { slow: true, each })   it stops in the middle after showing each wagon, ready to go either way
        await train('bab', { eye, each, fast })   it goes past a point of the world without a stop, slowly, and its wagons so far apart that whoever looks from close by sees one at a time.
                                                  each(letter | null, i): this one is before that point now (null: the engine, −1), and each(null, n) when the last has gone by. Then the line is empty
        await goes(yes, { far, fast })            away with it: to the left, or back to where it came from. far: false: only a few metres, and there it stands
@@ -46,10 +47,14 @@ export function createPass(game, plan, { silent = false } = {}) {
   const home = n => box.x - n * GAP * SIZE / 2 - ASTERN, ends = n => ({ left: box.x - half - 1 - n * GAP * SIZE, right: box.x + half + 1 });
   function clear() { const s = small; small = null; if (!s) return; for (const o of s.cars) over(o); s.done?.(); }
   const move = (to, o) => { small.done?.(); return new Promise(done => { Object.assign(small, { to, v: 0, pace: HURRY, creeps: false, each: null, eye: null, gone: false, fast: null, done, ...o }); }); };
-  function train(word, { eye = null, each = null, fast = null } = {}) {
+  function train(word, { slow = false, eye = null, each = null, fast = null } = {}) {
     if (word === null) return void clear();
     if (!eye && small?.word === word && small.gap === GAP * SIZE) return small.x === home(word.length) ? Promise.resolve() : move(home(word.length), { fast });   /* one that stands there already has nowhere to go, and would never arrive */
     clear(); small = { word, cars: ['engine', ...word].map(k => Object.assign(free(k), { on: true })), gap: eye ? APART : GAP * SIZE, run: 0, past: 0 };
+    if (slow) {
+      small.x = ends(word.length).right;
+      return move(home(word.length), { eye: home(word.length) + word.length * small.gap, each, pace: small.gap / 1.65, creeps: true });   /* even the longest arrow takes 1.5 s */
+    }
     if (!eye) { small.x = ends(word.length).right; return move(home(word.length), { fast }); }
     const at = plan.page(eye.x, eye.z).x; small.x = at + ASIDE; return move(at - ASIDE - word.length * APART, { fast, eye: at, each, pace: CREEP, creeps: true, gone: true });
   }

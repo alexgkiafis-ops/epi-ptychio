@@ -1,4 +1,4 @@
-/* Between Lena's paper and the throw of her whistle (whistle.js). Her train still stands at the platform. The time changes as the thrown board lands. Only finishing the conversation sends him to town, and only E at the clock lets him board. */
+/* Between Lena's paper and the throw of her whistle (whistle.js). Her train still stands at the platform. The time changes as the thrown board lands. Lena sends him to town, and only E at the clock lets him board. */
 import { GOAL } from './play.js';
 import { HELD } from '../town/plate.js';
 
@@ -16,8 +16,8 @@ export function createHour(ctx) {
   async function first() {
     if (busy() || talking()) return;
     watch(true);
-    await tell(null, T.first, { shows: [engine, clock, clock, null, hill] });
-    watch(false); shared.plate = 1; keep();
+    await tell(null, T.first, { shows: [engine, clock, clock, null, hill], between(i) { if (i === T.first.length - 1) { shared.plate = 1; keep(); } } });
+    watch(false);
   }
   const driver = () => !shared.plate ? first() : tell('driver', T.driver[shared.plate - 1], { shows: [engine], holds: true });
   const put = () => shared.plate === 2;
