@@ -27,7 +27,7 @@ test('he puts it away, or walks off with it, and may have it again', async () =>
   for (const id of ['locked', 'open', 'alarm']) { const c = B.where({ state: id }); assert.ok(await g.go(c.x, c.z, { near: .5, secs: 20 }), id); await g.run(.4); assert.ok(g.sheet, `he walks to ${id}`); }
   /* and as soon as he leaves it the sheet is gone, before the picture has lost him */
   assert.ok(await g.until(() => !g.sheet || (g.push(-1, 1, .2), false), 6)); assert.ok(B.inside(g.hero.x, g.hero.z, 3.4), `${g.hero.x.toFixed(1)}, ${g.hero.z.toFixed(1)}`); await g.run(1); await g.read(4);
-  await takes(g); g.sheet.done(); await g.run(3); await g.read(8); assert.ok(g.mem.sheet); g.leave();
+  await takes(g); g.sheet.done(); assert.ok(g.mem.sheet); await g.run(3); await g.read(8); assert.ok(g.mem.sheet); g.leave();
 });
 
 test('its first page has a way out: Q, and the same button under a finger', async () => {

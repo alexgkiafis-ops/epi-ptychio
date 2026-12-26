@@ -4,6 +4,7 @@
    things themselves: props.js. The houses, the church, the trees and what people leave at their doors: town.js (with skin.js and green.js).
    The edge of the water: shore.js. What lives there: life.js, whose three people are room.spots, for whoever lists the spots of the place. x east, z south, y up. The sea is at y 0, the village at y 1, the balcony at y 5. The sun is due west.
 
+     GATEWAY      edges of the lane and line of the toll bar, for the crossing on foot
      const room = await createRoom(game)        index.js: { scene: room.scene, world: room.world, lightAt: room.lightAt, spawn: room.spawn, … }
        room.scene  room.world { solids, surface, floor }  room.lightAt(x, z)
        room.update(dt, time, who)         in every frame: whatever moves here moves by itself, to where the calls below send it
@@ -99,7 +100,8 @@ const WORKSHOP = { x0: 17.5, x1: 23.5, z0: -17, z1: -12, h: 3.6 }, CAFE = { x0: 
 const HILL = { x0: 68 };   /* from here on the ground is hill.js */
 const BAR = { x: -12, z: 0 }, SLOT = { x: -10.5, z: -.8 }, GATE = { x: -12, z0: 1.45, z1: 2.5 }, KIOSK = { x: -10, z: -4.5 };
 /** The tolls: the lane to the bridge from x0 to x1, and the bar that closes it. Behind the bar there is room for two before the canal. The booth is on the right of the lane. */
-const GATEWAY = { x0: 3.92, x1: 7.86, z: -42.4 }, BOOTH = { x: 9.42, z: -42.3 };
+export const GATEWAY = { x0: 3.92, x1: 7.86, z: -42.4 };
+const BOOTH = { x: 9.42, z: -42.3 };
 
 /* ---------- Shapes of ground ---------- */
 /** A flat piece of ground with upright sides: points [x, z] of a convex outline, from y0 up to y1. Its picture lies the same way everywhere

@@ -20,6 +20,8 @@ export default async p => {
   await p.use('stack-0'); const rules = await p.read(); ok('four lines of rules', rules.length === 4, rules.length);
   ok('now a seat', await goal() === 'Κάθισε σε μια άδεια θέση', await goal());
   await p.use('seat-4'); await p.read(); await p.until(`!!${probe}.sheet`, 10); await p.wait(.8); await p.shot('04-page-1a');
+  await p.key('KeyN'); ok('the notebook stays shut while writing', await get("game.mode === 'play' && !game.ui.reading"));
+  await p.key('Escape'); await p.wait(.3); ok('also from the menu', await get("[...document.querySelectorAll('[data-book]')].every(b => b.disabled)")); await p.key('Escape'); await p.wait(.3);
   ok('nothing sticks out', (await wide()).out === 0 && (await wide()).side <= 1, JSON.stringify(await wide()));
 
   /* ---------- 1(α): a machine, by hand ---------- */

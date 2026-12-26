@@ -114,7 +114,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     frame(f, secs = .8) { fixed = f?.from ? f : null; reframe(cam, fixed ? null : f); lens.go(secs); }, scene: (id, script, o) => stage.play(`${name}/${id}`, script, o),
     actor(o) { const a = createActor({ scene, world, lightAt: () => 1, ...o }), { remove } = a; a.remove = () => { actors.splice(actors.indexOf(a), 1); remove.call(a); }; actors.push(a); return a; }
   };
-  globalThis.examSheet = () => { let got; const s = { goal: 'Διάβασε το χαρτί', done() { got = { done: true, wrong: [] }; }, later() { got = { done: false, wrong: [] }; }, leave() { got ??= null; }, remove() { if (paper === s) paper = null; }, async write(scene) { while (got === undefined) await scene.wait(.05); return got; } }; return paper = s; };
+  globalThis.examSheet = (game, sheet, machine, options) => { let got; const s = { goal: 'Διάβασε το χαρτί', done() { options?.written?.(); got = { done: true, wrong: [] }; }, later() { got = { done: false, wrong: [] }; }, leave() { got ??= null; }, remove() { if (paper === s) paper = null; }, async write(scene) { while (got === undefined) await scene.wait(.05); return got; } }; return paper = s; };
 
   built = await place.createPlace(game);
   built.spots ??= []; built.scene.add(scene); built.world.solids.push(...early); built.world.grid = null;

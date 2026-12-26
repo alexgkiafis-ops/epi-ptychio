@@ -103,6 +103,7 @@ export const MACHINES = { turnstile: TURNSTILE, light: LIGHT, tolls: TOLLS };
    empty  he has seen what the word without letters gets      hung   { abb: true } on the post
    noted  he has read the paper of Φανή               turn   'later': he can read a drawing, he says   hailed called  Αργύρης has told him what is wrong, and asked him to mend it      lamp   the lighthouse shines
    light toll  { n, text } what he has built there   wish   Fani has said what she wants         told  grandma has said why there are three circles
+   paid   { n, text } the tape until he crosses the raised bar, then empty
    tried  { alarm, pass } at the tolls, on foot: he has set off the alarm · he has paid and passed. Both: the bridge comes down
    bridge  sheet                                     fails  { 'arrow open b': 2 } how often he was wrong there
    wings  wonders   what he has thought once: at the edge of the water, and on the drawing of the tolls before Φανή was back

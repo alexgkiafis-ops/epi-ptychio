@@ -16,7 +16,7 @@ import { maths } from '../../../../ui/marking.js';
 import { partsOf } from './list.js';
 import { num, PASS } from './mark.js';
 import { where } from './where.js';
-import { act, cardOf, choices, CIRCLES, ROWS, shelf, signsOf, stampOf, tiles, touched, waiting } from './write.js';
+import { act, cardOf, choices, CIRCLES, filled, ROWS, shelf, signsOf, stampOf, tiles, touched, waiting } from './write.js';
 
 const GUARD = 350;   /* ms: no press counts in the first moment */
 const STEPS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
@@ -161,11 +161,10 @@ export function createSheet(game, paper, { kept, result = null, clock = () => 0,
     for (const e of element.querySelectorAll('.page :is(.asked-side,.mine,.all)')) e.scrollTop = scrolls[e.className] ?? 0;
     const all = things(); ring((keep && all.find(e => e.dataset.do === keep)) || (result ? $('[data-do=next]') : page.querySelector('.verdict [data-do],.truths [data-do],.none [data-do]')));
     told = result ? last ? touch() ? 'Δίπλωσε το διορθωμένο φύλλο' : 'Δίπλωσε το φύλλο: E' : touch() ? 'Διάβασε τη διόρθωση και πάτα «Επόμενο»' : 'Διάβασε τη διόρθωση: E για το επόμενο'
-      : touched2() ? 'Σήκω (Q) και παράδωσε το φύλλο στην έδρα' : touch() ? 'Γράψε το φύλλο. Με το «Σήκω» σηκώνεσαι' : 'Γράψε το φύλλο. Q: σηκώνεσαι';
-    if (touch() && !result && touched2()) told = 'Σήκω και παράδωσε το φύλλο στην έδρα';
+      : filled(paper, kept) ? 'Σήκω (Q) και παράδωσε το φύλλο στην έδρα' : touch() ? 'Γράψε το φύλλο. Με το «Σήκω» σηκώνεσαι' : 'Γράψε το φύλλο. Q: σηκώνεσαι';
+    if (touch() && !result && filled(paper, kept)) told = 'Σήκω και παράδωσε το φύλλο στην έδρα';
   }
   /** Has every part something on it? */
-  const touched2 = () => parts.every(x => kept[stampOf(+x.id[0])] || x.pieces.every(y => touched(y, kept)));
 
   /* ---------- Hands ---------- */
   const things = () => [...element.querySelectorAll('[data-do]:not([disabled])')];
@@ -214,7 +213,7 @@ export function createSheet(game, paper, { kept, result = null, clock = () => 0,
 
   /* ---------- It comes and goes ---------- */
   game.quiet(true); game.keys(keys); game.hero.freeze('calm');
-  root.setAttribute('data-exam', ''); root.setAttribute('data-answer', ''); root.querySelector('.hud').append(element);
+  root.setAttribute('data-exam', result ? 'read' : 'write'); root.setAttribute('data-answer', ''); root.querySelector('.hud').append(element);
   draw(); game.sound('page'); requestAnimationFrame(() => requestAnimationFrame(() => element.classList.add('on')));
   const watch = $('.clock'), tick = () => { const t = time(clock()); if (watch.textContent !== t) watch.textContent = t; }; tick();
   const beat = result ? null : setInterval(tick, 500);

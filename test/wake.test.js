@@ -27,3 +27,11 @@ test('his bag is put on wherever he comes in, and not only in the yard', async (
   const main = await readFile(new URL('../src/main.js', import.meta.url), 'utf8'), door = /function enter\(room, at\) \{([\s\S]*?)\n  \}/.exec(main)[1];
   assert.match(door, /\bwear\(game\)/, 'every way into a place goes through enter() of main.js');
 });
+
+test('he has heard the lecture before his eyes close, and answered before the professor speaks', async () => {
+  const g = await enter(room, { name: 'k25', from: 'yard' });
+  await g.read(); g.place.spots.find(s => s.id === 'chair').do(); await g.run(1); await g.read();
+  assert.ok(g.mem.slept); g.leave();
+  await g.back({ from: 'yard', mem: { slept: true, end: true, twelve: true, text: '[]' } });
+  assert.ok(g.mem.answered); g.leave();
+});

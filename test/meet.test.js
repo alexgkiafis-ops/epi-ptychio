@@ -78,11 +78,12 @@ test('in every state of Φανή, and wherever she is in it, E comes as long as 
 test('the evening of the friend: he builds the last circle, tries the tolls, the bridge comes down, and Φανή gives him the sheet at once', async () => {
   for (const [size, dawdle] of [[[1280, 720], 0], [PHONES[0], 9]]) {
     const g = await enter(coast, { mem: copy(M.last), size }), P = g.probe.P, { her } = g.probe, open = g.probe.F.tolls.where({ state: 'open' }), seen = new Set(); g.watch = () => { seen.add(her.at); };
-    await g.go(open.x, open.z, { near: .4 }); await g.read(); assert.equal(g.offered(), 'tolls-open-final'); await g.act(); await settle(g); await g.run(dawdle);
+    const locked = g.probe.F.tolls.where({ state: 'locked' }); g.stand(locked.x, locked.z); await g.run(.2); assert.notEqual(g.offered(), 'tolls-locked-final');
+    await g.go(open.x, open.z, { near: .4 }); await g.read(); assert.equal(g.offered(), 'tolls-open-final'); await g.act(); assert.ok(JSON.parse(g.mem.toll.text).finals.includes('open')); await settle(g); await g.run(dawdle);
     assert.ok(await g.until(() => her.at === 'booth', 9), `${her.at}: she is behind her window soon, though he has not gone anywhere`);
     await settle(g); await g.go(5.9, -41.3, { near: .3 }); g.face({ x: 5.9, z: -45 }); await g.run(.1); assert.equal(g.offered(), 'under'); await g.act(); await g.run(1.5); await settle(g); assert.ok(g.mem.tried.alarm);
     await g.go(P.tollPay.x, P.tollPay.z, { near: .2 }); g.face(P.tollTray); await g.run(.1); assert.equal(g.offered(), 'pay', 'as long as he tries them, E at the window pays'); await g.act(); await g.run(1.5);
-    await g.go(5.9, -41.2, { near: .3 }); await g.go(5.9, -43.8, { near: .3 }); for (let i = 0; i < 20 && !g.mem.bridge; i++) { await g.read(); await g.run(1); } assert.ok(g.mem.bridge, 'the bridge is down'); await g.read(); await g.run(2.2);
+    await g.go(5.9, -41.2, { near: .3 }); await g.go(5.9, -43.8, { near: .3 }); for (let i = 0; i < 20 && (!g.mem.bridge || g.probe.acting); i++) { await g.read(); await g.run(1); } assert.ok(g.mem.bridge, 'the bridge is down'); await g.read(); await g.run(2.2);
     assert.equal(g.goal.text, 'Πάρε το χαρτί από τη Φανή'); await g.go(P.tollPay.x, P.tollPay.z, { near: .3 }); g.face(P.tollSeat); await g.run(.1); assert.equal(g.offered(), 'fani'); await g.act(); await g.read(); await g.until(() => g.sheet, 5);
     assert.ok(g.sheet, 'the sheet lies there'); assert.ok(await g.until(() => her.at === 'tolls' && Math.hypot(g.probe.fani.x - P.fani.x, g.probe.fani.z - P.fani.z) < .3, 9), 'she has come out, and stands beside her booth');
     await g.go(-.5, -35.6, { near: .5 }); g.sheet.done(); await g.until(() => g.talking, 6); assert.ok(Math.hypot(g.probe.fani.x - g.hero.x, g.probe.fani.z - g.hero.z) < 5.2, 'and whoever says «Το έλυσες!» stands before him');
@@ -172,7 +173,7 @@ test('in the yard and in the class it is the same', async () => {
     assert.ok(to(g, 'granny'), `${name}: E beside her is ${g.offered()}`); await g.act(); await g.read(); await g.run(3); assert.notEqual(g.goal?.text, goal, `${name}: he has talked to her, and it still says so`);
   }
   const g = await enter(room, { name: 'k25', mem: { slept: true, back: true }, ...met() }); await g.run(1.5); assert.equal(g.goal?.text, 'Μίλα σε όσους ξύπνησαν');
-  for (const id of ['argyris', 'arrow']) { assert.equal(g.goal?.text, 'Μίλα σε όσους ξύπνησαν'); assert.ok(to(g, `seat-${id}`), `beside ${id} E is ${g.offered()}`); await g.act(); await g.read(); await g.run(1.5); assert.ok(g.mem.met[id]); }
+  for (const id of ['argyris', 'arrow']) { assert.equal(g.goal?.text, 'Μίλα σε όσους ξύπνησαν'); assert.ok(to(g, `seat-${id}`), `beside ${id} E is ${g.offered()}`); await g.act(); assert.ok(g.mem.met[id]); await g.read(); await g.run(1.5); }
   assert.equal(g.goal?.text, 'Αυτά ήταν για την ώρα');
   /* and whoever has just woken up there, at his desk */
   g.leave(); await g.back({ from: last, mem: { slept: true, back: true }, ...met() }); await g.run(4); assert.match(g.goal.text, /μίλα σε όσους ξύπνησαν/); assert.ok(to(g, 'seat-argyris'));
@@ -227,4 +228,52 @@ test('the baker replies at once between trays, by the drawing and while her cloc
   g.mem.sings = true; bird.D.lamp('p0');
   assert.ok(await g.until(() => pop.actors.baker.z > 19.54, 8)); await ask(BIRD.warm);
   g.leave();
+});
+
+/* Leave at the first sign of success, before the answer is read out. */
+test('the pier remembers the word and lets him walk another after the lesson', async () => {
+  const g = await enter(coast, { mem: { ...M.words, walked: 1, ...at('turnstile') } }), T = g.probe.F.turnstile;
+  const step = async o => { const p = T.where(o); await g.go(p.x, p.z, { near: .16 }); await g.run(.25); };
+  const b = async () => { await step({ state: 'locked' }); await settle(g); await step({ plate: ['locked', 'b'] }); await step({ state: 'open' }); };
+  await b(); beside(g, 'granny'); await g.act(); await settle(g); assert.equal(g.said.at(-1)[1], 'Τώρα ανέβα στο βέλος a.');
+  await step({ plate: ['open', 'a'] }); await step({ state: 'locked' }); assert.equal(g.mem.walked, 3);
+  g.leave(); await g.back({ mem: { ...M.words, walked: 3, empty: true, ...at('turnstile') } });
+  await b(); g.panel.querySelector('button').click(); assert.equal(g.mem.walked, 5); assert.ok(g.mem.hung.b);
+  g.leave(); await g.back({ mem: { ...M.learnt, ...at('turnstile') } });
+  await step({ state: 'open' }); assert.equal(g.offered(), 'drawing'); await g.act(); await settle(g);
+  await b(); assert.equal(T.reading.word, 'b'); g.panel.querySelector('button').click(); assert.ok(T.reading.over); assert.ok(!g.mem.hung);
+  await step({ state: 'locked' }); assert.equal(T.reading.word, ''); const [end, wipe] = g.panel.querySelectorAll('button');
+  end.click(); assert.ok(T.reading.over); wipe.click(); assert.ok(!T.reading.over);
+  g.stand(4, 0); await g.run(.2); assert.ok(!T.reading); g.leave();
+  await g.back({ mem: { ...M.four, rails: {}, ...at('turnstile') } });
+  g.place.spots.find(s => s.id === 'slot').do(); assert.ok(g.mem.rails['locked b']); g.leave();
+});
+
+test('the lighthouse keeps a lifted end and a repair, and the telescope sees the lamp now', async () => {
+  const g = await enter(coast, { mem: { ...M.called, ...at('light') } }), L = g.probe.F.light;
+  const use = async id => { const p = g.place.spots.find(s => s.id === id); g.stand(p.x + .8, p.z); g.face(p); await g.run(.1); assert.equal(g.offered(), id); await g.act(); };
+  const p = L.where({ state: 'low' }); g.stand(p.x, p.z); await g.run(1); await settle(g);
+  L.take('low', 'a'); L.drop(); assert.equal(g.mem.light.text, L.text());
+  g.leave(); await g.back({ mem: { ...M.called, light: text({ moves: [['low', 'a', 'off']] }), ...at('light') } }); await use('up'); assert.ok(!g.mem.light.text);
+  g.leave(); await g.back({ mem: { ...M.called, ...at('light') } }); await use('up'); assert.ok(g.mem.lamp);
+  g.leave(); await g.back({ mem: { ...M.lit, ...at('light') } });
+  for (let i = 0; i < 2; i++) { await use('down'); await g.run(3); }
+  assert.equal(L.lit, 'off'); await use('telescope'); await g.until(() => g.talking); assert.ok(g.said.some(([, t]) => t === 'Ο φάρος του χωριού. Τώρα είναι σβηστός.')); g.leave();
+});
+
+test('a payment survives the walk across the drawing and a return to the village', async () => {
+  const g = await enter(coast, { mem: { ...M.last, ...toll(TOLLS.finals), tried: { alarm: true } } });
+  g.stand(9.42, -40.09, Math.PI); await g.run(5); await settle(g); await g.act(); await g.run(2);
+  assert.ok(g.probe.tolls.up); await g.go(0, -38); await g.go(-.9, -44, { near: .2 }); await g.run(2); assert.ok(!g.mem.tried?.pass);
+  g.leave(); await g.back(); await g.run(5); await settle(g); assert.equal(g.probe.tolls.done, 'b'); assert.ok(g.probe.tolls.up);
+  g.stand(5.9, -41); await g.run(.1); g.stand(5.9, -43); await g.run(.1); assert.ok(g.mem.tried.pass);
+  g.leave(); await g.back(); assert.ok(g.mem.bridge); assert.equal(g.probe.tolls.lit, 'open'); g.leave();
+});
+
+test('if he leaves while granny congratulates him, only the story page is left', async () => {
+  const yard = await import('../src/world/spots.js'), met = { awards: { sunset: 1, passed: 1 }, places: { k25: { answered: true } } };
+  const g = await enter(yard, { name: 'yard', course: 'campus', mem: { scarf: true }, met });
+  const talk = async () => { g.stand(-.44, 5.14, Math.PI); await g.run(1.2); await g.act(); };
+  await talk(); await g.until(() => g.talking); await g.act(); assert.ok(await g.until(() => g.talking?.text.includes('Πέρασες'), 3));
+  g.leave(); await g.back(); const n = g.said.length; await talk(); await g.read(); assert.ok(g.panel); assert.equal(g.said.length, n); g.leave();
 });

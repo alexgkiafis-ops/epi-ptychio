@@ -57,9 +57,9 @@ export function white(paper, kept) {
 const units = n => n === 1 ? 'μία μονάδα' : `${num(n)} μονάδες`;
 export function verdict(paper, r, exam) {
   if (!r.pass) {
-    const l = r.lost[0], p = r.parts.find(x => x.label === l.label), why = p.pieces.at(-1);
+    const l = r.lost[0], p = r.parts.find(x => x.label === l.label);
     return [`Πήρες ${units(r.points)}. Η βάση είναι ${PASS}, άρα σου λείπουν ${num(PASS - r.points)}.`, `Οι περισσότερες χάθηκαν στο θέμα ${l.label}: ${num(l.points)} από τις ${p.of}.`,
-      why?.blank ? 'Εκεί δεν έγραψες τίποτα.' : null, 'Μπορείς να ξαναγράψεις όποτε θέλεις.'].filter(Boolean);
+      p.pieces.every(m => m.blank) ? 'Εκεί δεν έγραψες τίποτα.' : null, 'Μπορείς να ξαναγράψεις όποτε θέλεις.'].filter(Boolean);
   }
   return exam ? [`Πήρες ${units(r.points)}. Η βάση είναι ${PASS}.`, 'Πέρασες την Κ25.'] : [`Πήρες ${units(r.points)}. Η βάση είναι ${PASS}, άρα αυτό το φύλλο το περνάς.`, 'Ήταν δοκιμή. Η εξέταση γίνεται μόλις τελειώσει το μάθημα.'];
 }

@@ -17,7 +17,7 @@
    What is on the blackboard is really written on it (board.js), and written again when the sheet of June is done.
    The end of the story is here too (docs/world.md, «Το τέλος»): when the sun has set in the other country, all twelve are awake. Whoever wakes up then
    sees them all sit up, and is asked to the board: there he draws the third lamp himself (answer.js). game.mem: end (he was sent here awake),
-   twelve (he has seen them all awake), text (his strokes), answered (the lecture is over, and the exam begins: the yard and the hall ask for it).
+   twelve (he has seen them all awake), text (his strokes), answered (as soon as the answer is on the board, the yard and the hall open the exam).
    Until the road goes on over there, it ends here, plainly, as soon as he has spoken with everybody who woke up (../sofar.js): met, { id: true }. */
 import * as THREE from 'three';
 import { PIGEON_SCALE } from '../../../config.js';
@@ -435,7 +435,8 @@ export function createPlace(game = {}) {
       try {
         one.heeds = true; one.extra.look = look;
         s.look(one, { yaw, dist: tall ? Math.min(reach, PORTRAIT.tall) : reach, height: one.face + (innerHeight < 480 ? PORTRAIT.low : 0), side: PORTRAIT.side, pitch: PORTRAIT.pitch, secs: PORTRAIT.secs });
-        s.say(one, COURSES[COURSE].saved[seat.id].line).then(() => { over = true; greets(seat.id); }, () => {});
+        greets(seat.id);
+        s.say(one, COURSES[COURSE].saved[seat.id].line).then(() => { over = true; }, () => {});
         while (!over && Math.hypot(h.x - x, h.z - z) < PORTRAIT.leave) await s.wait(.05);
       } finally { one.heeds = false; one.extra.look = one.gaze; }
     }, { free: true });
@@ -588,10 +589,9 @@ export function createPlace(game = {}) {
           await s.say(prof, text);
         }
         /* Whoever has read faster than he draws does not sit and wait for the chalk: the rest of it is on the board in two or three seconds. */
-        rush = true;
+        mem.slept = true; game.keep(); rush = true;
         for (let left = 4; drawn < DRAWN && left > 0; left -= .1) await s.wait(.1);
-        gaze = null; await drift(s);
-        mem.slept = true; game.keep(); leave();
+        gaze = null; await drift(s); leave();
       } finally { lecturing = rush = false; gaze = null; prof?.look(null); }
     }, { free: true });
   }
@@ -684,7 +684,7 @@ export function createPlace(game = {}) {
     },
     shown(a) { his = a; chalkUp(); },
     step(name) { game.frame(SHOTS[name](), .9); },
-    done(strokes) { mem.text = JSON.stringify(strokes); game.keep(); }
+    done(strokes) { mem.text = JSON.stringify(strokes); }   /* closing() keeps both in this frame */
   });
   /** The piece of chalk, where the hand is. */
   function marks() {
@@ -714,7 +714,7 @@ export function createPlace(game = {}) {
   /** Three lines, and it is over. The board has both on it now: what he drew then, and the answer. */
   function closing() {
     if (staging || mem.answered) return;
-    staging = true; game.panel?.(null); goal(null);
+    staging = mem.answered = true; game.keep(); game.panel?.(null); goal(null);
     game.scene('answer', async s => {
       const h = game.hero;
       try {
@@ -731,7 +731,6 @@ export function createPlace(game = {}) {
         await s.say(prof, END.done[1]);
         s.look(null, { secs: .9 });
         await s.say(prof, END.done[2]);
-        mem.answered = true; game.keep();
       } finally { heads(null); h.freeze(false); prof?.pose('idle'); prof?.look(null); staging = false; }
     });
   }
