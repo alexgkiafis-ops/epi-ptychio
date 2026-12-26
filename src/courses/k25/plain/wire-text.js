@@ -7,6 +7,7 @@
      reply(text)       → { kind, word }     'right' · 'unread', word: which fault: 'open' 'star' 'or' · or one word on which his own and the rule of the station differ. First what he makes and nobody
                        lets in, the shortest: 'extra'. Then what is let in and he does not make: 'bba', the train that has just come in, or the shortest one: 'cargo' 'people' only one kind of
                        wagon, 'other'. The one without wagons, 'empty', only when nothing else is missing: it is the strangest of all, and 85 of 100 wrong texts lack it
+     examples(text)    short trains for the desk after the reply, shortest first. Empty if it cannot be read
      hint(text, n)     what grandma adds when he is wrong for the n-th time: null, or which of L.WIRE.hints: 0 the star of the passengers, unless he has it already, 1 the goods, 2 all of it
      next(text)        the sign that comes next in b*a*, 'back' if the last one has to go first, null when it stands there       tidy(text)   as the exam prints it */
 import { accepts, product, shortest, words } from '../../../theory/automata.js';
@@ -37,6 +38,10 @@ export function half(text) {
     return out.length > 1 ? ['cat', ...out] : out[0] ?? null;
   }
   return either();
+}
+
+export function examples(text) {
+  try { return words(toNFA(parse(text, AB), AB), 8); } catch { return []; }
 }
 
 const FAULTS = { open: 'open', star: 'star', side: 'or' };

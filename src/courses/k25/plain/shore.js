@@ -3,7 +3,7 @@
      ground(x,z)   the bank of sand slopes into the bay, as coastLine in land/country.js draws it
      pictures()    the additions to the sheet of look.js
      createShore   builds with the room's still things and shadows. update(time, close) rocks the boats and lets the smoke rise.
-     createFishers(game, room.shore)   who, spots(tell), speak(id, tell), update(he, eye, hides) for index.js
+     createFishers(game, room.shore)   who, spots(tell), speak(id, tell), update(he, eye, hides) for index.js. Each reply counts as soon as it begins.
    Metres of the plain. All the little pictures of the boats and the catch share one sheet. */
 import { LINED } from '../../../engine/rig.js';
 import * as THREE from 'three';
@@ -327,8 +327,8 @@ export function createFishers(game, { sit, mend, rod, nets }) {
       /* Turn sideways on the crate so that he can look round without taking the rod through his chest. */
       else a.face(sit.x - .8, sit.z + .94);
       a.look('hero');
-      await tell(id, PEOPLE[id][n]);
       if ((mem[id] ?? 0) <= n) { mem[id] = n + 1; game.keep(); }
+      await tell(id, PEOPLE[id][n]);
       a.look(null); speaking = null;
       const back = a === wife ? mend : sit;
       a.face(back.x + Math.sin(back.yaw), back.z + Math.cos(back.yaw));

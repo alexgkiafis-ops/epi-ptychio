@@ -12,7 +12,7 @@
                   refused('b')    there is no sack to take: the arrow stays shut, he is set back on his circle, and the word is as it was
                   end({ word, yes, shows, real, right })            yes: what it said, all of them are in. right: is that true
                   press(arrow)  back(arrow)  wrong(e)     as in a floor
-     counter.walk()             he walks as he likes, from 0 on, and every arrow is a letter       counter.end()  «Τέλος λέξης»: the word is over, on.end      counter.rest()
+     counter.walk(prefix)       resume a word, or with no prefix he walks as he likes, from 0 on, and every arrow is a letter       counter.end()  «Τέλος λέξης»: the word is over, on.end      counter.rest()
      counter.reading            as floor.reading      counter.word  counter.shows  counter.real
      await counter.grow()       the next circle comes up, and the loop goes over to it by itself. false: there is no place left       counter.upto
      counter.marks(true, word)  under the circles where he stood in this word stand in chalk the sacks that were really there: one under 1, and under 2 two and three. As far as the
@@ -80,7 +80,11 @@ export function createCounter(game, { id = 'counter', x = 0, y: z = 0, face = Ma
     update: { value(dt, time, who) { floor.update(dt, time, who); for (const [q, w] of signs) w.tint(chalked && q === twice && Math.sin(time * 6.5) < 0 ? '#ffe34d' : '#ffffff'); } }
   });
   return Object.assign(own, {
-    walk() { floor.walk(null, { once: true }); return own; }, grow,
+    walk(prefix = '') {
+      word = prefix; now = FRESH; afresh();
+      for (const l of word) stand(now = next(now, l, upto));
+      floor.walk(null, { once: true, prefix, from: now.shows === null ? LOST : String(now.shows) }); return own;
+    }, grow,
     marks(yes = true, of = null) {
       if (yes && of !== null) { afresh(); let s = FRESH; for (const l of of) stand(s = next(s, l, upto)); }
       chalked = !!yes; floor.lower(chalked); chalk(); return own;

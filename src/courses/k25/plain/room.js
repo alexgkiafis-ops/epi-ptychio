@@ -31,7 +31,7 @@
    WHERE THINGS ARE   room.points, each { x, y, z, yaw }: yaw is where somebody who stands there looks
        bridge arrival: over the platform, over nobody · station crane · crossing townBridge board · lena { platform, signal, wire, train } · granny { bridge, platform, signalIn, yard [4], wire, train, signalOut, switch, silo } · marina { platform, signalOut }
        tasos { ramp, letter } · pebbles: before the box · telegraph: where one writes · driver window: where one stands to talk to him or to the passenger who looks out, they go with the train ·
-       carter · clock millDoor scarecrow tank sacks handcar ribbon: what Λένα has sent, along the wall of the store · lever: where he stands who pulls the one of the first drawing · eye: what one looks at when the
+       carter · clock millDoor scarecrow tank sacks handcar ribbon: what Λένα has sent, along the wall of the store · handle: the lever itself · lever: where he stands who pulls the one of the first drawing · eye: what one looks at when the
        small trains go by as the signal sees them
        signal ditch · mills [3] · bookExpressions bookGuessing bookClosure bookPumping · lanterns [7]
      room.floors   { signalIn signalOut toSilo toMountain counter }: { x0, x1, z0, z1, face }: ground that is swept for a drawing. Nothing stands between it and the lens that reads it
@@ -578,11 +578,12 @@ export async function createRoom(game) {
   const bag = (i, k = 1) => { const s = slot(i); return { ...s, at: i, k }; };
   function lift(n) { held = Math.max(0, Math.min(FULL, n)); for (let i = 0; i < FULL; i++) { const layer = Math.floor(i / 6), k = i % 6; if (i < held) lie(inside, i, -1.9 + (k % 3) * 1.25 + (layer % 2) * .3, 1.04 + layer * .32, (k > 2 ? .52 : -.52) + (layer % 2 ? .08 : 0), ((i * 37) % 7) * .06 - .18); else { inside[0].setMatrixAt(i, m4.makeScale(0, 0, 0)); inside[1].setMatrixAt(i, m4); } } for (const m of inside) { m.count = held; m.instanceMatrix.needsUpdate = true; m.visible = held > 0; } }
   let visit = 0;   /* what still waits for a sack from before put() waits for nothing */
+  /* Beyond the last visible sack the panel counts the overflow. Load those first. */
   const ramp = {
     get count() { return count; }, wagon(n) { if (n !== undefined) lift(n); return held; },
-    put(n) { visit++; for (const o of [...sliding, ...loading]) o.done(false); sliding.length = loading.length = sacks.length = 0; count = Math.max(0, Math.min(MOST - 4, Math.round(n))); for (let i = 0; i < count; i++) sacks.push(bag(i)); changed = true; return ramp; },
-    down() { if (count >= MOST - 4) return Promise.resolve(false); const i = count++; heard('sack-slide', { x: CHUTE.x, y: 8, z: -4 }); return new Promise(done => sliding.push({ i, d: 0, v: 3.4, t: 0, done })); },
-    load() { if (!count) return Promise.resolve(false); const mine = visit; return new Promise(done => { const go = () => { if (mine !== visit) return void done(false); const s = sacks.shift(); if (!s) return void wait(.05).then(go); count--; sacks.forEach((o, i) => { Object.assign(o, { from: { x: o.x, y: o.y, z: o.z }, ...slot(i), at: i, k: 0 }); }); heard('sack-load', { x: FLAP.x, y: 2, z: FLAP.z }); loading.push({ x: s.x, y: s.y, z: s.z, turn: s.turn, t: 0, done }); }; go(); }); }
+    put(n) { visit++; for (const o of [...sliding, ...loading]) o.done(false); sliding.length = loading.length = sacks.length = 0; count = Math.max(0, Math.round(n)); for (let i = 0; i < Math.min(count, MOST - 4); i++) sacks.push(bag(i)); changed = true; return ramp; },
+    down() { const i = count++; if (i >= MOST - 4) return Promise.resolve(true); heard('sack-slide', { x: CHUTE.x, y: 8, z: -4 }); return new Promise(done => sliding.push({ i, d: 0, v: 3.4, t: 0, done })); },
+    load() { if (!count) return Promise.resolve(false); if (count > MOST - 4) { count--; return Promise.resolve(true); } const mine = visit; return new Promise(done => { const go = () => { if (mine !== visit) return void done(false); const s = sacks.shift(); if (!s) return void wait(.05).then(go); count--; sacks.forEach((o, i) => { Object.assign(o, { from: { x: o.x, y: o.y, z: o.z }, ...slot(i), at: i, k: 0 }); }); heard('sack-load', { x: FLAP.x, y: 2, z: FLAP.z }); loading.push({ x: s.x, y: s.y, z: s.z, turn: s.turn, t: 0, done }); }; go(); }); }
   };
   const waits = [], wait = secs => new Promise(done => waits.push({ secs, done }));
   function carry(dt) {
@@ -674,7 +675,7 @@ export async function createRoom(game) {
   /* ---------- Where things are ---------- */
   const P = (x, z, yaw = 0, y = G) => ({ x, y, z, yaw }), PY = PLATFORM.y, out = (m, r, a = 0) => [m.x + Math.sin(m.face + a) * r, m.z + Math.cos(m.face + a) * r], { lena: L_, granny: G_, tasos: T_ } = STAND, onCase = { ...P(...STAND.marina.signalOut, -1.2), seat: .46 };
   const points = {
-    bridge: P(40, 57.6, N), arrival: P(40, 8, 0, PY), lever: P(LEVER.x, LEVER.z - 1.05), eye: P(EYE.x, 0), ribbon: P(RIBBON.x + 1.2, RIBBON.z + .5, N), station: P(40, 15.2, N), signal: P(MAST, 7.2, N), crane: { x: CRANE.x, y: G + 4, z: CRANE.z, yaw: 0 },
+    bridge: P(40, 57.6, N), arrival: P(40, 8, 0, PY), handle: LEVER, lever: P(LEVER.x, LEVER.z - 1.05), eye: P(EYE.x, 0), ribbon: P(RIBBON.x + 1.2, RIBBON.z + .5, N), station: P(40, 15.2, N), signal: P(MAST, 7.2, N), crane: { x: CRANE.x, y: G + 4, z: CRANE.z, yaw: 0 },
     lena: { platform: P(...L_.platform, Wt, PY), signal: P(...L_.signal, Wt), wire: P(...L_.wire, N - .5), train: P(...L_.train, N, PY) },
     granny: { bridge: P(...G_.bridge, N), platform: P(...G_.platform, Wt, PY), signalIn: P(...G_.signalIn, E), yard: [P(44.2, -.7, Wt), P(44.2, -5.6, Wt), P(44, -10.2, Wt), P(45.2, -17, Wt)], wire: P(...G_.wire, 2.6), train: P(...G_.train, N, PY), signalOut: P(...G_.signalOut, E), switch: P(...G_.switch, Wt), silo: P(...G_.silo, Wt) },
     marina: { ...onCase, platform: P(...STAND.marina.platform, .4, PY), signalOut: { ...onCase } },

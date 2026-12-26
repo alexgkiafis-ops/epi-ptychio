@@ -32,6 +32,8 @@ test('the first talk, two refusals and only then the clock and the whistle', asy
   const shared = {}, g = await home(shared);
   assert.equal(g.probe.P.bridge.z, 57.6); assert.equal(g.probe.P.townBridge.z, -61.9);
   assert.equal(shared.plate, undefined); assert.equal(g.probe.station, 'hour');
+  for (const [, line] of HOUR.first.slice(0, -1)) { assert.equal(g.talking.text, line); await g.act(); }
+  assert.equal(g.talking.text, HOUR.first.at(-1)[1]); assert.equal(shared.plate, 1);
   await g.read(); await g.run(2);
   assert.deepEqual(lines(g), HOUR.first.map(pair => pair[1])); assert.equal(shared.plate, 1);
   await train(g, 0); assert.ok(!g.probe.bench.on);

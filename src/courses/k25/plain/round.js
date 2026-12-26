@@ -1,4 +1,4 @@
-/* The round (docs/places/plain.md, 2, line 6; every word: docs/script-plain.md). Before Tasos has his letter the lantern does on the drawing of the silo what the letter says: it walks the word that fooled the
+/* The round (docs/places/plain.md, 2, line 6; every word: docs/script-plain.md). Before Tasos has his letter the lantern does on the drawing of the silo what the letter says: it walks a word of its own that fools the
    machine as far as the last circle, goes round there as often as he sends it, one sack more each time, and then down again. However often that was, the machine says ΝΑΙ. On the screen lie the three pieces of
    the word with the names the course has for them, x, y and z: so the Pumping Theorem is something he has done before any paper asks for it. What it looks like in signs is in the notebook.
 
@@ -10,7 +10,7 @@ const LOOK = `.round{display:flex;align-items:flex-start;gap:.5rem}.round :is(.x
 [data-hands=touch] .round{flex-direction:column;align-items:center;gap:6px}[data-hands=touch] .round .word{flex-direction:row;align-items:center;gap:.35rem;--cell:.95rem;padding:.2rem .4rem}[data-hands=touch] .round .press{white-space:nowrap}[data-hands=touch] .round .sacks .tag{display:none}[data-hands=touch] .round .sacks svg{height:1.6rem}
 @media(max-height:480px){[data-hands=touch] .round{flex-direction:row}}`;
 
-export function createRound({ game, act, tell, panel, word, button, lines: L }, { C, sack, clears, lies, sacks }) {
+export function createRound({ game, did, act, tell, panel, word, button, lines: L }, { C, sack, clears, lies, sacks }) {
   const T = L.ROUNDS; let answer = null;
   const press = yes => { if (!answer || game.ui?.saying) return false; answer(yes); };
   const more = button(T.more, () => press(true), { key: 'KeyE' }), enough = button(T.enough, () => press(false), { key: 'KeyT' }); more.classList.add('main');
@@ -37,9 +37,9 @@ export function createRound({ game, act, tell, panel, word, button, lines: L }, 
       else if (l === 'a') { Y.hidden = false; Y.set('a'.repeat(++rounds)); }
       else { Z.hidden = false; Z.set('b'.repeat(i + 1 - n - rounds)); return; }
       on = await asks();
+      if (!on) { did('round'); game.won(['loop-gives-xyz'], { spot: 'silo' }); }
     } });
     await lies(); ramp.look('hot'); await s.wait(.5); const said = T.after(rounds); await tell(null, said, { shows: said.map(() => look) }); panel(null);   /* they speak of the drawing, and stand beside him */
     C.light(null); C.rest(); clears();
-    game.won(['loop-gives-xyz'], { spot: 'silo' });
   }, look); };
 }

@@ -236,7 +236,7 @@ test('one last fish, in either order of meeting them, and a bite every ten secon
     const f = createFishers(game, room.shore), other = first === 'wife' ? 'captain' : 'wife';
     for (const [id, n] of [[first, 0], [first, 0], [other, 0], ['wife', 0], ['captain', 1], ['wife', 1]]) {
       f.update(f.who[id]); assert.deepEqual(Object.keys(f.who).filter(k => f.who[k].model.root.visible), ['captain', 'wife'], 'from the one stage one sees who is on the other'); f.update(f.who[id], f.who[id], a => a !== f.who[id]); assert.deepEqual(Object.keys(f.who).filter(k => f.who[k].model.root.visible), [id], 'but not through a house');
-      await f.speak(id, (who, line) => { assert.equal(who, id); assert.equal(line, PEOPLE[id][n]); });
+      await f.speak(id, (who, line) => { assert.equal(who, id); assert.equal(line, PEOPLE[id][n]); assert.equal(kept.at(-1)[id], n + 1); });
     }
     f.update({ x: 52, z: 8 }); assert.ok(!room.shore.rod.mesh.visible, 'from the platform of the station nobody can make them out');
     assert.equal(kept.length, 4); assert.deepEqual(kept.at(-1), { captain: 2, wife: 2 });
@@ -288,6 +288,7 @@ test('sacks come down the chute and go into the wagon one by one, and pebbles co
   ramp.put(1); assert.equal(ramp.count, 1); assert.equal(await run(3, ramp.load()), true); assert.equal(ramp.count, 0); assert.equal(ramp.wagon(), 1); assert.equal(await run(1, ramp.load()), false, 'there is none');
   assert.equal(await run(8, ramp.down()), true); const more = Promise.all([ramp.down(), ramp.down()]); await run(12, more); assert.equal(ramp.count, 3); assert.deepEqual(['sack-slide', 'sack-drop', 'sack-load'].map(n => told.some(t => t[0] === n)), [true, true, true]);
   for (let n = 0; n < 3; n++) await run(3, ramp.load()); assert.equal(ramp.count, 0); assert.equal(ramp.wagon(), 4);
+  ramp.put(20); await ramp.down(); assert.equal(ramp.count, 21); await run(3, ramp.load()); assert.equal(ramp.count, 20); ramp.put(0);
   for (let n = 0; n <= 5; n++) R.pebbles(n); await run(1); R.pebbles(0); await run(1); assert.ok(told.filter(t => t[0] === 'pebble').length >= 6);
   for (const f of [() => R.signal('in', true), () => R.signal('out', false), () => R.lamp('silo', true), () => R.lamp('mountain', false), () => R.lever('switch'), () => R.mills(true), () => R.lantern(0, false), () => R.book('closure', false), () => R.suitcase('platform'), () => R.tape('ΒΟΥΝΟ: Ο ΠΥΡΓΟΣ ΔΕΝ ΑΠΑΝΤΑΕΙ. ΠΟΙΑ ΤΡΕΝΑ ΔΕΧΕΣΤΕ;'), () => R.bell()]) assert.equal(f(), R); await run(3);
   for (const k of ['expressions', 'guessing', 'closure', 'pumping']) assert.ok(R.points[`book${k[0].toUpperCase()}${k.slice(1)}`], k);
