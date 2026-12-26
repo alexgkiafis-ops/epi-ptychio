@@ -9,6 +9,7 @@
    Colours are baked into the corners. A black edge (a ShaderMaterial that shows its back) stays one. A writing becomes a plate of the colour it is written on: from there nobody can read it. What only consists of marks,
    without a plate, is left out. Bodies with a skin, lines, and what is see-through stay as they are. */
 import * as THREE from 'three';
+import { samples } from './samples.js';
 
 const flat = new Map(), WHITE = new THREE.Color('#ffffff');
 /** One material for each picture (or none): the colour lies in the corners. */
@@ -41,6 +42,11 @@ export function statue(group) {
     for (const [material, p] of piles) if (p.pos.length) {
       const g = new THREE.BufferGeometry(), put = (name, list, size) => { if (list.length) g.setAttribute(name, new THREE.Float32BufferAttribute(list, size)); }; put('position', p.pos, 3); put('uv', p.uv, 2); put('color', p.col, 3); put('normal', p.nor, 3); for (const [name, list] of Object.entries(p.more)) put(name, list, 1);
       const mesh = new THREE.Mesh(g, material); mesh.name = 'statue'; mesh.matrixAutoUpdate = false; copy.add(mesh);
+      /* At a grazing angle a whole row of faces can fall between two lines of the screen. */
+      if (p.pos.length >= 720 && (material.isMeshBasicMaterial || material.uniforms?.line)) {
+        g.setIndex(Array.from({ length: p.pos.length / 3 }, (_, i) => i));
+        samples(mesh, { line: material.isShaderMaterial });
+      }
     }
     group.add(copy); copy.updateMatrixWorld(true);
   }

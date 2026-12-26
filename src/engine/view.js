@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { LINES } from '../config.js';
 import { LENS } from './camera.js';
 import { pixel } from './ink.js';
+import { painted, soft } from './samples.js';
 
 /* Colours reach the screen exactly as painted, like in the demo. It is also the cheapest path. */
 THREE.ColorManagement.enabled = false;
@@ -22,6 +23,7 @@ export function createView(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, stencil: false });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;
   renderer.setPixelRatio(1);
+  { const gl = renderer.getContext(), info = gl.getExtension('WEBGL_debug_renderer_info'); soft.on = painted(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER)); }
   /* To ask whether a shader is right costs a tenth of a second for each one on a weak computer, because the whole game waits for the answer. So only we
      ask, while we work on it. ?fast: like the players (tools/fps.mjs). */
   renderer.debug.checkShaderErrors = !!import.meta.env?.DEV && !new URLSearchParams(location.search).has('fast');

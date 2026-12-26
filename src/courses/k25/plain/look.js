@@ -21,7 +21,7 @@
                size 0: there is none. Both are one thing to draw and no triangles
    The sky, the sun and whatever is far away are not here: land/country.js has them for every region. */
 import * as THREE from 'three';
-import { flat } from '../../../engine/batch.js';
+import { lean } from '../../../engine/batch.js';
 import { dice, fill, sheet, texture } from '../../../engine/paint.js';
 import { GUSTS, WIND, createTufts } from '../../../engine/tufts.js';
 import { shape } from '../../../engine/shapes.js';
@@ -284,9 +284,9 @@ const ONBOARD = {
 export { RIDERS };
 
 export function createLook(extra = {}, signs = {}) {
-  const painted = (list, more) => pack({ ...Object.fromEntries(Object.entries(list).map(([k, f]) => [k, f()])), ...more }, 256), s = painted({ ...PICTURES, ...extra }, signs), train = painted(ONBOARD), rep = (c, name) => { const m = flat(texture(c)); m.name = `plain ${name}`; return m; };
-  const sheetMat = flat(s.map, { alphaTest: .5 }), plain = flat(), none = flat(null, { visible: false });
-  const trainMat = flat(train.map, { alphaTest: .5 }); trainMat.name = 'plain train'; sheetMat.name = 'plain sheet'; plain.name = 'plain plain'; none.name = 'plain hull';
+  const painted = (list, more) => pack({ ...Object.fromEntries(Object.entries(list).map(([k, f]) => [k, f()])), ...more }, 256), s = painted({ ...PICTURES, ...extra }, signs), train = painted(ONBOARD), rep = (c, name) => { const m = lean(texture(c)); m.name = `plain ${name}`; return m; };
+  const sheetMat = lean(s.map, { alphaTest: .5 }), plain = lean(), none = lean(null, { visible: false });
+  const trainMat = lean(train.map, { alphaTest: .5 }); trainMat.name = 'plain train'; sheetMat.name = 'plain sheet'; plain.name = 'plain plain'; none.name = 'plain hull';
   const mat = {
     sheet: sheetMat, train: trainMat, plain, none, ...crop(field()), stalk: rep(stalks(), 'stalk'), tile: rep(PICTURES.roof(), 'tile'), track: rep(track(), 'track'), dust: rep(dust(), 'dust'), road: rep(dust(true), 'road'),
     stubble: rep(stubble(), 'stubble'), grass: rep(grass(), 'grass'), gravel: rep(gravel(C.gravel), 'gravel'), pave: rep(setts(C.pave, 16, 16), 'pave'), flag: rep(setts(C.pave, 32, 16, tones(C.pave, .93, .975, 1, 1.02), 2), 'flag'),

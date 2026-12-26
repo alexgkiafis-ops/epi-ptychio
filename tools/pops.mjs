@@ -16,6 +16,7 @@ if (!folder || !places.length) { console.log('node tools/pops.mjs <folder> <plac
 const root = resolve(opt.root ?? ROOT), { serve } = await import(pathToFileURL(join(root, 'tools/browser.mjs'))), REACH = +(opt.reach ?? 1.6), STEP = +(opt.step ?? 6), LEAST = +(opt.least ?? 14), MOST = +(opt.most ?? 60);
 /* Where one really walks. In the metres of each place. */
 const WAYS = {
+  'k25/town': [[[48, 86], [26, 78], [14, 62], [0, 34], [0, 24], [0, 13], [0, 4], [-10, 4], [0, 4], [17, 4]]],
   'k25/plain': [[[40, 62], [40, 24], [40, 11], [20, 11], [-10, 10.5], [-40, 11], [-70, 10.5], [-92, 8]], [[36, 54], [20, 58], [-18, 57.5], [-62, 57.5], [-94, 57]], [[44, 4], [30, -8], [14, -24], [-20, -24], [-62, -20], [-78, -30]], [[60, 16], [58, -20], [34, -28]]],
   'k25/coast': [[[84, 0], [60, 0], [38, 0], [15, 0], [6, -20], [6, -44]], [[15, 0], [-10, 0], [-40, 0], [-60, 0]], [[12, 6], [10, 30], [20, 36]]],
   yard: [[[0, 12], [0, -6], [18, -4], [26, 2]], [[0, 0], [-18, 0]]]

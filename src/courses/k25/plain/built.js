@@ -23,6 +23,7 @@
                                                                       and not before. mix(x, z): how light it is at that point, so that no ground is the same everywhere
        still.take(mesh, { reach, … })     something else that stays where it is, asked in the same way: the wheat, the shadows. …: options of sieve()
        still.build() → group     still.look(eye)   before every picture, as soon as the eye has looked: createEye() of engine/sieve.js, in the metres of the place */
+import { samples } from '../../../engine/samples.js';
 import * as THREE from 'three';
 import { ink } from '../../../engine/ink.js';
 import { share } from '../../../engine/share.js';
@@ -67,7 +68,7 @@ export function createStill({ bake }) {
       return this;
     },
     build() {
-      const group = new THREE.Group(), put = (shape_, material, reach, order, more) => { const m = new THREE.Mesh(share(shape_), material); m.name = material.name; m.renderOrder = order; m.matrixAutoUpdate = false; group.add(still.take(m, { reach, ...more })); };
+      const group = new THREE.Group(), put = (shape_, material, reach, order, more) => { const m = new THREE.Mesh(share(shape_), material); m.name = material.name; m.renderOrder = order; m.matrixAutoUpdate = false; group.add(still.take(m, { reach, ...more })); if (m.geometry.index.count > 300) samples(m, { line: !!more?.rim }); };
       for (const [material, p] of piles) put({ position: [p.pos, 3], uv: [p.uv, 2], color: [p.col, 3] }, material, p.reach, material.userData.order ?? 0);
       const line = ink({ line: .02, gone: true }); line.name = 'plain outlines'; put({ position: [lines.pos, 3], normal: [lines.nor, 3], gone: [lines.gone, 1] }, line, lines.reach, .5, { rim: .01 });   /* after what it surrounds, for nearly all of it lies behind that, and before the ground */
       group.matrixAutoUpdate = false; group.name = 'still'; return group;

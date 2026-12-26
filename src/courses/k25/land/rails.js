@@ -34,6 +34,7 @@ import { INK } from '../../../engine/ink.js';
 import { box, circle, turned } from '../../../engine/physics.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
 import { statue } from '../../../engine/statue.js';
+import { sampleBatch, samples } from '../../../engine/samples.js';
 import { TINT, stroke } from './look.js';
 import { TRACK, chain, createNet, createWalk, picture, point, round, route, spell, within } from './track.js';
 
@@ -122,7 +123,7 @@ function corners(s) {
 
 /* ---------- Small things ---------- */
 const shade = ([nx, ny, nz]) => { const k = .7 + .3 * Math.max(0, ny) + .1 * nz - .06 * nx; return [k * 1.02, k * .99, k * .98]; };
-function thing(parts, line = .02) { const b = batch(shade), m = flat(); for (const [s, tint, o] of parts) if (s) b.add(s, m, { tint, line: true, ...o }); return b.build({ line }); }
+function thing(parts, line = .02) { const b = batch(shade), m = flat(); for (const [s, tint, o] of parts) if (s) b.add(s, m, { tint, line: true, ...o }); return sampleBatch(b.build({ line })); }
 const bar = (x0, x1, y0, y1, z0, z1, tint, o) => [block(x0, x1, y0, y1, z0, z1, { size: 0 }), tint, o], thin = { line: false };
 const G = { green: '#2c5a48', dark: '#1f4236', cream: '#f1dfb6', black: '#2b2632', red: '#b9342a', brass: '#dfa93a', lit: '#ffdf8c', wood: '#a8683f', rust: '#a5563a', stone: '#c9bdb0', seat: '#8f4634', case: '#7d4a63' };
 /** The wheels as one sees them, a dark disc each, on both sides; and the frame that rests on them. */
@@ -156,6 +157,9 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   /* ---------- The track ---------- */
   const m = ground(), S = m.uniforms.state.value, bed = new THREE.Mesh(new THREE.BufferGeometry(), m), paint = new THREE.Mesh(new THREE.BufferGeometry(), m), solid = m.clone(), iron = new THREE.Mesh(new THREE.BufferGeometry(), solid);
   Object.assign(solid.uniforms, m.uniforms); Object.assign(solid, { depthWrite: true, polygonOffset: false });
+  /* The sleepers and both rails are very narrow seen across the fields. While they are still
+     coming down their corners are in the hands of the shader. */
+  samples(iron, { moving: () => net.edges.some((e, i) => S[i].y < e.length / net.s + 1) });
   for (const [o, into, order] of [[bed, group, 1], [paint, group, 1.1], [iron, near, 1.2]]) { o.renderOrder = order; o.position.y = .012; into.add(o); }
   let grown = new Map(), row = 0;   /* grown: the edges that lie there, by their keys, and how many metres of each. row: y of the track of the train, on the page */
   function lie(at) {
@@ -183,6 +187,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     }
     row = net.box.y0 - OFF * s; track([[-1.3, row], [Math.max(9.5 * s, net.box.x1), row]], TRAIN, Math.max(9.5 * s, net.box.x1) + 1.3);
     for (const [o, c] of [[bed, A], [paint, B], [iron, C]]) { o.geometry.dispose(); o.geometry = c.build(); }
+    iron.geometry.setIndex(Array.from({ length: iron.geometry.attributes.position.count }, (_, i) => i));
     if (post) post.position.set(.3 + SIGN.w / 2, 0, row - SIGN.back);
     dress(at); write(); fence();
   }

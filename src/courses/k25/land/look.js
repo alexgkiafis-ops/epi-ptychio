@@ -27,6 +27,7 @@
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { batch, fades, flat } from '../../../engine/batch.js';
+import { sampleBatch, samples } from '../../../engine/samples.js';
 import { steady } from '../../../engine/steady.js';
 import { INK } from '../../../engine/ink.js';
 import { dice, sheet, texture } from '../../../engine/paint.js';
@@ -329,7 +330,7 @@ const halo = tint => steady(new THREE.ShaderMaterial({
 }));
 const shade = ([, ny, nz]) => { const k = .74 + .26 * Math.max(0, ny) + .08 * nz; return [k, k * .98, k * 1.02]; };
 /** Parts [shape, colour] as one thing with a black outline. */
-function thing(parts, line = .025) { const b = batch(shade), m = flat(); for (const [s, tint, o] of parts) b.add(s, m, { tint, line: true, ...o }); return b.build({ line }); }
+function thing(parts, line = .025) { const b = batch(shade), m = flat(); for (const [s, tint, o] of parts) b.add(s, m, { tint, line: true, ...o }); return sampleBatch(b.build({ line })); }
 
 export function createLook(game, plan) {
   const sign = plan.sign ?? (l => l), spoken = plan.words ?? (t => t), down = plan.down ?? new Set();
@@ -391,6 +392,9 @@ export function createLook(game, plan) {
 
   /* ---------- Arrows: all of them one thing to draw ---------- */
   const rails = new Map(), gone = new Set(), free = Array.from({ length: MOST - 2 }, (_, i) => MOST - 3 - i), B = brass(size.rail / 2, size.head.long), tracks = lay(whole(new THREE.BufferGeometry()), B, 0, 0, 0, 1);
+  /* The brass and its rim are flat on the floor. From a hill many of their triangles lie
+     between two rows of dots. Every one left is drawn twice, once from each side. */
+  samples(tracks);
   const shape = (w, upto) => strip(w.pts, size.rail, { long: size.head.long, wide: size.head.wide * (w.loop ? .82 : 1), upto });
   let stale = true;
   const [arms, past] = [0, 1].map(dim => {
@@ -663,7 +667,11 @@ export function createLook(game, plan) {
       if (atlas.grown()) { pass(0); atlas.grown(); }
       if (stones) stones.visible = [...discs.values()].some(o => o.k > 0 && !o.hide);
       if (basin) basin.visible = [...dents.values()].some(o => o.k > .01);
-      if (stale) { stale = false; tracks.geometry.dispose(); tracks.geometry = whole(woven([...gone, ...rails.values(), ...[arms, past].filter(o => o.layers)].map(({ layers, slot, length }) => ({ layers, slot, length })))); }
+      if (stale) {
+        stale = false; tracks.geometry.dispose();
+        const g = woven([...gone, ...rails.values(), ...[arms, past].filter(o => o.layers)].map(({ layers, slot, length }) => ({ layers, slot, length })));
+        g.setIndex(Array.from({ length: g.attributes.position.count }, (_, i) => i)); tracks.geometry = whole(g);
+      }
       tracks.visible = arms.k > .01 || past.k > .01 || gone.size > 0 || [...rails.values()].some(o => o.alpha > .01);
       box.done(count); caps.visible = count > 0;
       atlas.paint();

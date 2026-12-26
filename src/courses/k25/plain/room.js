@@ -50,6 +50,8 @@
        Three get off, and not four: Μαρίνα and the two passengers who have something to say. Whoever is seen has to answer, and each of them costs as much as a wagon. The others stay behind the windows.
        The first mill stands at (0, −36): from there it is as far from the second one as before, and neither the lens over the drawing of the entrance nor the yard has it in the picture.
        The wire of the telegraph goes over the mast of the signal: that is how the signal asked the Tower, and no pole stands near a drawing. The machine in the store has two poles of its own. */
+import { sampleBatch } from '../../../engine/samples.js';
+import { cover } from '../../../engine/cover.js';
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { batch } from '../../../engine/batch.js';
@@ -152,7 +154,7 @@ export async function createRoom(game) {
       at.needsUpdate = col.needsUpdate = true;
     } };
   };
-  const thing = (parts, x = 0, y = 0, z = 0, turn = 0, to = scene) => { const k = batch(bake), g = new THREE.Group(); for (const p of parts) k.add(p.s, mat[p.m], { tint: p.tint, line: p.line, lit: p.lit }); g.add(k.build()); g.position.set(x, y, z); g.rotation.y = turn; to.add(g); return g; };
+  const thing = (parts, x = 0, y = 0, z = 0, turn = 0, to = scene) => { const k = batch(bake), g = new THREE.Group(); for (const p of parts) k.add(p.s, mat[p.m], { tint: p.tint, line: p.line, lit: p.lit }); g.add(sampleBatch(k.build())); g.position.set(x, y, z); g.rotation.y = turn; to.add(g); return g; };
   /** Flat ground: its picture lies the same way everywhere, size metres wide. worn: metres of the squares in which it gets lighter and darker as if by itself, so that no yard is one colour from end to end. */
   const cloudy = (x, z) => 1 + .075 * Math.sin(x * .53 + Math.sin(z * .37) * 1.9) * Math.cos(z * .47 - Math.sin(x * .29) * 1.4) + .045 * Math.sin(x * 1.31 + z * .83);
   const lay = (x0, x1, z0, z1, y, m, { tint, size = 3.2, lit = true, worn = 0 } = {}) => b.add(shape(tri => { const c = (x, z) => [x, y, z, x / size, -z / size], n = worn ? Math.ceil((x1 - x0) / worn) : 1, k = worn ? Math.ceil((z1 - z0) / worn) : 1; for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const a = x0 + (x1 - x0) * i / n, d = x0 + (x1 - x0) * (i + 1) / n, e = z0 + (z1 - z0) * j / k, f = z0 + (z1 - z0) * (j + 1) / k; tri(c(a, f), c(d, f), c(d, e)); tri(c(a, f), c(d, e), c(a, e)); } }, { flat: true }), mat[m], { tint, lit, mix: worn ? cloudy : null });
@@ -615,7 +617,7 @@ export async function createRoom(game) {
   await rest();
   const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL });
   await rest();
-  scene.add(b.build(), b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 }); wheat.tufts.opens(shade.mesh.material, { inner: .75, squares: false });   /* no shadow hangs in the air where the sheet is open: the ears there are in the shade themselves (light) */
+  const still = b.build(); scene.add(still, b.take(shade.mesh)); cover(scene, still); b.take(wheat.mesh, { reach: 60, slack: .3 }); wheat.tufts.opens(shade.mesh.material, { inner: .75, squares: false });   /* no shadow hangs in the air where the sheet is open: the ears there are in the shade themselves (light) */
   /* An eye of its own: that of the far country looks in the metres of the country. */
   await rest();
   { const before = scene.onBeforeRender, eye = createEye(() => scene.userData.blocks); scene.onBeforeRender = function (r, s, camera, ...more) { before.call(this, r, s, camera, ...more); eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera)); kitchen.look(eye); train.lookAt(camera, eye.whole); folk.userData.sift(scene.userData.eye); }; }
