@@ -21,8 +21,8 @@ import { ramp } from './heads.js';
 import { miss } from './names.js';
 
 const WHITE = ramp('#f1ede2'), PAPER = '#f7f2e4';
-const cloth = (w, h, colours, draw, grain = 8) => paint(w, h, colours, draw, { grain });
-const plain = (c, w = 16, h = 12, draw) => cloth(w, h, [...c, INK, PAPER], (g, a, b) => { fill(g, a, b, c[3], c[2], c[1]); draw?.(g, a, b); });
+const cloth = (w, h, colours, draw, grain = 8, pattern) => paint(w, h, colours, draw, { grain, pattern });
+const plain = (c, w = 16, h = 12, draw) => cloth(w, h, [...c, INK, PAPER], (g, a, b) => { fill(g, a, b, c[3], c[2], c[1]); draw?.(g, a, b); }, 8, !draw && 'plain');
 
 /* ---------- Tops ---------- */
 /* sleeves: 'long', 'short' or 'none'. chest(g, w, h, c, a): c is the colour of the cloth as [deep, dark, mid, light], a the second colour.
@@ -159,12 +159,12 @@ export function dress(look, C, R) {
     top.chest(g, w, h, tc, ta);
     if (waist < 1) { g.fillStyle = bc[2]; g.fillRect(0, h * waist, w, h); g.fillStyle = bc[0]; g.fillRect(0, h * waist, w, 1.4); }
     for (const d of look.chest?.draw ?? []) d(g, w, h, tc, ta);
-  });
-  const arm = (c, lower) => cloth(16, 12, [...c, ...ta, ...tc, INK], (g, w, h) => { fill(g, w, h, lower ? c[2] : c[3], c[2], lower ? c[1] : c[2]); top.arm?.(g, w, h, c, ta, lower); });
+  }, 8, !look.chest?.draw?.length && ['top', t.kind]);
+  const arm = (c, lower) => cloth(16, 12, [...c, ...ta, ...tc, INK], (g, w, h) => { fill(g, w, h, lower ? c[2] : c[3], c[2], lower ? c[1] : c[2]); top.arm?.(g, w, h, c, ta, lower); }, 8, ['sleeve', t.kind, lower]);
   const sleeve = top.sleeve ?? tc, skin = plain(fur);
-  const leg = lower => cloth(16, 12, [...bc, ...ba, INK], (g, w, h) => { fill(g, w, h, lower ? bc[2] : bc[3], bc[2], lower ? bc[1] : bc[2]); bottom.leg(g, w, h, bc, ba, lower); });
+  const leg = lower => cloth(16, 12, [...bc, ...ba, INK], (g, w, h) => { fill(g, w, h, lower ? bc[2] : bc[3], bc[2], lower ? bc[1] : bc[2]); bottom.leg(g, w, h, bc, ba, lower); }, 8, ['leg', b.kind, lower]);
   const shod = s.kind !== 'bare', kind = R.feet in FEET ? R.feet : 'paw', bird = R.hands === 'wing';
-  const foot = shod ? cloth(24, 12, [...sc, ...sa, INK, PAPER, '#d8d2c0', '#d8321f'], (g, w, h) => { fill(g, w, h, sc[3], sc[2], sc[1]); SHOE[s.kind](g, w, h, sc, sa); })
+  const foot = shod ? cloth(24, 12, [...sc, ...sa, INK, PAPER, '#d8d2c0', '#d8321f'], (g, w, h) => { fill(g, w, h, sc[3], sc[2], sc[1]); SHOE[s.kind](g, w, h, sc, sa); }, 8, ['shoe', s.kind])
     : cloth(24, 12, [...fur, '#3a2c2a', '#5a4a44', INK, '#f0b23a', '#e89a1e', '#b8741a', '#8a5412', '#f0a23a', '#e8861e', '#b8641a', '#8a4a12'], (g, w, h) => { fill(g, w, h, fur[3], fur[2], fur[1]); FEET[kind](g, w, h, fur, C.alt, bird); });
   const skirt = top.skirt ? { part: top.skirt, pic: plain(tc, 32, 16, (g, w, h) => { g.fillStyle = tc[1]; g.fillRect(w / 2 - .6, 0, 1.2, h); g.fillRect(0, h - 1.6, w, 1.6); }), flare: 1.12 }
     : bottom.skirt ? { part: bottom.skirt, pic: plain(bc, 32, 16, (g, w, h) => { g.fillStyle = bc[1]; for (let x = 2; x < w; x += 5) g.fillRect(x, 3, 1.2, h); g.fillStyle = bc[0]; g.fillRect(0, h - 1.6, w, 1.6); }), flare: 1.35 } : null;

@@ -20,12 +20,13 @@
      createSteam(n) → { mesh, set(i, x, y, z, size, old, light) }   round puffs like those over the chimneys far away (land/far/index.js): old 0 to 1, and at the end they go away dot by dot.
                size 0: there is none. Both are one thing to draw and no triangles
    The sky, the sun and whatever is far away are not here: land/country.js has them for every region. */
+import { steps } from '../../../engine/steps.js';
 import * as THREE from 'three';
 import { lean } from '../../../engine/batch.js';
 import { dice, fill, sheet, texture } from '../../../engine/paint.js';
 import { GUSTS, WIND, createTufts } from '../../../engine/tufts.js';
 import { shape } from '../../../engine/shapes.js';
-import { pack, paint, tones } from '../../../world/kit.js';
+import { painted, paint, tones } from '../../../world/kit.js';
 
 export const C = {
   sky: '#e79a5a', haze: '#f3c27a', sun: '#fff3c8', gold: '#ffd772', wheat: '#e2b13c', ear: '#f4cf5a', stalk: '#c9922e', earth: '#cf9a62', gravel: '#b9a08c',
@@ -283,15 +284,19 @@ const ONBOARD = {
 };
 export { RIDERS };
 
-export function createLook(extra = {}, signs = {}) {
-  const painted = (list, more) => pack({ ...Object.fromEntries(Object.entries(list).map(([k, f]) => [k, f()])), ...more }, 256), s = painted({ ...PICTURES, ...extra }, signs), train = painted(ONBOARD), rep = (c, name) => { const m = lean(texture(c)); m.name = `plain ${name}`; return m; };
+export function createLook(extra, signs, rest) { return steps(palette(extra, signs), rest); }
+function* palette(extra = {}, signs = {}) {
+  const s = yield* painted({ ...PICTURES, ...extra }, signs), train = yield* painted(ONBOARD), rep = (c, name) => { const m = lean(texture(c)); m.name = `plain ${name}`; return m; };
   const sheetMat = lean(s.map, { alphaTest: .5 }), plain = lean(), none = lean(null, { visible: false });
   const trainMat = lean(train.map, { alphaTest: .5 }); trainMat.name = 'plain train'; sheetMat.name = 'plain sheet'; plain.name = 'plain plain'; none.name = 'plain hull';
-  const mat = {
-    sheet: sheetMat, train: trainMat, plain, none, ...crop(field()), stalk: rep(stalks(), 'stalk'), tile: rep(PICTURES.roof(), 'tile'), track: rep(track(), 'track'), dust: rep(dust(), 'dust'), road: rep(dust(true), 'road'),
-    stubble: rep(stubble(), 'stubble'), grass: rep(grass(), 'grass'), gravel: rep(gravel(C.gravel), 'gravel'), pave: rep(setts(C.pave, 16, 16), 'pave'), flag: rep(setts(C.pave, 32, 16, tones(C.pave, .93, .975, 1, 1.02), 2), 'flag'),
-    water: rep(water(), 'water'), brick: rep(brick(), 'brick'), stone: rep(stone(), 'stone'), plaster: rep(plaster(), 'plaster'), plank: rep(plank(), 'plank'), leaves: rep(leaves(), 'leaves')
+  yield;
+  const mat = { sheet: sheetMat, train: trainMat, plain, none, ...crop(field()) };
+  const pictures = {
+    stalk: () => stalks(), tile: () => PICTURES.roof(), track: () => track(), dust: () => dust(), road: () => dust(true),
+    stubble: () => stubble(), grass: () => grass(), gravel: () => gravel(C.gravel), pave: () => setts(C.pave, 16, 16), flag: () => setts(C.pave, 32, 16, tones(C.pave, .93, .975, 1, 1.02), 2),
+    water: () => water(), brick: () => brick(), stone: () => stone(), plaster: () => plaster(), plank: () => plank(), leaves: () => leaves()
   };
+  for (const [key, f] of Object.entries(pictures)) { yield; mat[key] = rep(f(), key); }
   /* What lies on the ground is painted last, and the upper layers of it before the lower ones: a dot that is behind a house, a wagon or a flag is then not painted at all (built.js, renderOrder). */
   ['pave', 'flag', 'track', 'road', 'dust', 'grass', 'field', 'stalk', 'gravel', 'stubble', 'water'].forEach((n, i) => { mat[n].userData.order = 1 + i / 20; }); mat.beyond.userData.order = mat.field.userData.order;
   return { at: s.at, on: train.at, mat, wind(time) { mat.water.map.offset.x = Math.floor(time * 5) / 5 * .035; } };

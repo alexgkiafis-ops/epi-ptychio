@@ -87,7 +87,7 @@ export function broken(words, size, wide, measure) {
 
 /** The pen for one picture. k: its pixels for a metre. part: only the lines of words from part.from to part.to are really written, and what is drawn between them, in the same order as always;
     part.more: there was something after that. part.raw: somebody took the canvas itself, so nobody knows what he draws. */
-function createPen(g, k, colour, written, part = { from: 0, to: Infinity }) {
+function createPen(g, k, colour, written, part = { from: 0, to: Infinity }, cache) {
   let line = 0; const mine = (lines = 0) => { const at = line; line += lines; part.more ||= at >= part.to; return at >= part.from && at < part.to; };
   const measure = (t, size) => { g.font = `700 ${size}px ${FONT}`; return g.measureText(t).width; }, thin = line => Math.max(line, 1.15 / k);
   /* Letters are measured at a size the browser likes. A font of .3 pixels, scaled up, is rounded to nothing. */
@@ -102,8 +102,16 @@ function createPen(g, k, colour, written, part = { from: 0, to: Infinity }) {
     get g() { part.raw = true; return g; },
     text(words, x, y, { size = .3, ink = colour, align = 'centre', wide: most = 0, wrap = 0, weight = 700 } = {}) {
       words = String(words ?? '');
-      let lines = broken(words, size, wrap, wide).map(t => lay(t, size, wide)), w = Math.max(...lines.map(l => l.w));
-      if (most && w > most) { size *= most / w; lines = broken(words, size, wrap, wide).map(t => lay(t, size, wide)); w = Math.max(...lines.map(l => l.w)); }
+      /* The pen works in metres. Only the strokes depend on the size of the picture. */
+      const key = cache && JSON.stringify([words, size, most, wrap]);
+      let plan = cache?.get(key);
+      if (!plan) {
+        const fit = () => { const lines = broken(words, size, wrap, wide).map(t => lay(t, size, wide)); return { lines, size, w: Math.max(...lines.map(l => l.w)) }; };
+        plan = fit();
+        if (most && plan.w > most) { size *= most / plan.w; plan = fit(); }
+        cache?.set(key, plan);
+      }
+      const { lines, w } = plan; size = plan.size;
       const row = size * ROW, top = y - (lines.length - 1) * row / 2 + size * CAP / 2;
       written?.(words, x + (align === 'left' ? w / 2 : align === 'right' ? -w / 2 : 0), y, size);
       g.fillStyle = g.strokeStyle = ink; g.lineCap = 'butt'; g.lineJoin = 'miter'; g.textBaseline = 'alphabetic';
@@ -172,7 +180,7 @@ let speck = null;
 function specks() {
   if (speck) return speck;
   speck = sheet(128, 128);
-  const g = speck.getContext('2d'), rnd = dice(77);
+  const g = brush(speck), rnd = dice(77);
   g.fillStyle = '#000';
   for (let i = 0; i < 2600; i++) { g.globalAlpha = .35 + .65 * rnd(); g.fillRect(rnd() * 128, rnd() * 128, 1 + rnd(), 1); }
   return speck;
@@ -216,6 +224,7 @@ function createPicture({ w, h, ink, ground, worn, fine }, draw) {
   const note = (text, x, y, size) => { words.push({ text, x: x - w / 2, y: h / 2 - y, size }); };
   /** One of its sizes. some: only so many lines of words of it, and next time it goes on from there → true: all of it is painted. A letter costs a millisecond where there is no graphics card
       the first time it is seen in a size, and a note has sixty: that would be a moment one feels. */
+  const cache = new Map();
   function size(i, some = Infinity) {
     const c = levels[i], p = half ?? { layer: clear ? null : busy || some < Infinity ? sheet(c.width, c.height) : desk(c.width, c.height), from: 0 }, { layer, from } = p, g = brush(layer ?? c), s = c.width / w, was = busy, part = { from, to: from + some, more: false, raw: false };
     half = null;
@@ -223,11 +232,10 @@ function createPicture({ w, h, ink, ground, worn, fine }, draw) {
     if (!from) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); }
     g.save(); g.scale(s, c.height / h);
     busy = true;
-    try { draw?.(createPen(g, s, ink, i || from ? null : note, part)); } finally { busy = was; g.restore(); }
+    try { draw?.(createPen(g, s, ink, i || from ? null : note, part, cache)); } finally { busy = was; g.restore(); }
     if (part.raw && some < Infinity) return size(i);
-    if (part.more) { half = { layer, from: part.to }; g.getImageData(0, 0, 1, 1); return false; }   /* a browser paints only when somebody asks for a dot */
+    if (part.more) { half = { layer, from: part.to }; return false; }
     if (worn && i < 3) { g.save(); g.globalCompositeOperation = 'destination-out'; g.globalAlpha = worn / (1 + i * .7); g.fillStyle = g.createPattern(specks(), 'repeat'); g.fillRect(0, 0, c.width, c.height); g.restore(); }
-    if (some < Infinity) g.getImageData(0, 0, 1, 1);
     if (!layer) return true;
     const q = brush(c);
     if (typeof ground === 'string') { q.fillStyle = ground; q.fillRect(0, 0, c.width, c.height); } else { q.imageSmoothingEnabled = i > 1; q.drawImage(ground, 0, 0, c.width, c.height); }
@@ -237,7 +245,7 @@ function createPicture({ w, h, ink, ground, worn, fine }, draw) {
   /** All that is left, or only the next line of words of the next size. true: that was the last. */
   function paint(one) {
     while (at < levels.length) { if (size(at, one ? 1 : Infinity)) at++; if (one && at < levels.length) return false; }
-    at = 0;
+    at = 0; cache.clear();
     if (clear) {
       const c = levels.find(c => Math.max(c.width, c.height) <= 256) ?? levels[0], d = brush(c).getImageData(0, 0, c.width, c.height).data;
       me.list = patches((x, y) => d[(y * c.width + x) * 4 + 3] > 0, c.width, c.height, Math.max(1, Math.min(24, c.width >> 3)), Math.max(1, Math.min(24, c.height >> 3)));
@@ -246,7 +254,7 @@ function createPicture({ w, h, ink, ground, worn, fine }, draw) {
     return true;
   }
   let asked = 0, at = 0, half = null;   /* half: a size that is not finished */
-  me.draw = fn => { draw = fn; me.wet = true; asked++; at = 0; half = null; me.list = whole; for (const tell of users) tell(); };
+  me.draw = fn => { cache.clear(); draw = fn; me.wet = true; asked++; at = 0; half = null; me.list = whole; for (const tell of users) tell(); };
   me.paint = map.userData.paint = one => {
     if (!me.wet || me.gone) return true;
     if (!paint(one)) return false;

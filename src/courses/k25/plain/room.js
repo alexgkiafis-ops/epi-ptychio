@@ -111,7 +111,7 @@ const open = (x, z) => OPEN.some(f => f(x, z));
 
 export async function createRoom(game) {
   const rest = slices(game.breathe);   /* It is built while he still plays next door: rest() gives the frame back whenever a slice of the work is over (game/next.js) */
-  const scene = new THREE.Scene(), look = createLook(pictures(), signs()), { mat, at } = look, T = createProps(at), B = createBuilder({ mat, at }), solids = [], casts = [], hide = { cam: false }, veil = { veil: true };   /* veil: what hangs over one's head: only the lens stops under it */
+  const scene = new THREE.Scene(), look = await createLook(pictures(), signs(), rest), { mat, at } = look, T = createProps(at), B = createBuilder({ mat, at }), solids = [], casts = [], hide = { cam: false }, veil = { veil: true };   /* veil: what hangs over one's head: only the lens stops under it */
   const heard = (what, where) => room.heard?.(what, where);
   /* ---------- What large things hide ---------- */
   /* What nobody looks over or through who stands on the ground, up to its eaves: whoever is all behind one of them is not drawn (index.js). On both sides of its way through the station is a house of its own. Of the
@@ -128,7 +128,7 @@ export async function createRoom(game) {
 
   /* Sky, sun, the two lamps for whoever walks, and everything that is far: the village behind, the bay, the Mountain, the Plateau, the Tower. */
   await rest();
-  const far = createCountry('k25/plain', { scene, lit: () => game.shared?.lit ?? {} });
+  const far = await createCountry('k25/plain', { scene, lit: () => game.shared?.lit ?? {} }, rest);
 
   await rest();
   /* What stands still: a few things to draw, and of each only what is in the picture (built.js). What is small goes when it is a few dots large, the parts of one thing together: what belongs to a house as if it were SILL metres */
@@ -371,7 +371,7 @@ export async function createRoom(game) {
   for (const z of GATES) { band([[47.8, z], [SHED.x0, z]], 3.4, G + .02, 'track'); for (const s of [-.72, .72]) band([[47.8, z + s], [SHED.x0, z + s]], .13, G + .055, 'plain', { tint: '#fff1b8', lit: false }); put(T.buffer(), 47.7, G, z, N); solids.push(box(47.4, 48, z - 1, z + 1, G, G + 1.05, hide)); }
   set(T.bunker(), 58.4, G, -1.5); wall(56.9, 59.9, -2.8, -.2, G + 1.2, hide); set(T.sleepers(), 53.4, G, -2.2, .1); solids.push(box(52.1, 54.7, -3.1, -.4, G, G + .7, hide)); set(T.axles(), 48.3, G, -12.8, E); solids.push(box(47.5, 49.1, -14, -11.6, G, G + 1, hide));
   for (const [x, z] of [[54.2, -24.6], [59.6, -24.8]]) poplar(x, z, .95);
-  const town = crossing({ b, solids, mat, T, sheet: at, scene, band, lay, set, casts, roof: spec => B.roof(K, spec), tree, poplar });
+  const town = await crossing({ rest, b, solids, mat, T, sheet: at, scene, band, lay, set, casts, roof: spec => B.roof(K, spec), tree, poplar });
   /* The tank from which the engines drink, and a stork on it. */
   put(T.tank(), TANK.x, G, TANK.z, E); solids.push(circle(TANK.x, TANK.z, 2.2, G, G + 9)); casts.push({ round: [TANK.x, TANK.z, 2], h: 8 }); put(T.nest(), TANK.x, G + 8.5, TANK.z);
 
@@ -508,10 +508,10 @@ export async function createRoom(game) {
   LANTERNS.forEach(([x, z], i) => { const y = i < 2 ? PLATFORM.y : G; put(T.lantern(), x, y, z); post(x, z, y + 3, .14); set(T.knot(), x + .1, y + 2.22, z); flames.setMatrixAt(i, new THREE.Matrix4().makeTranslation(x, y, z)); });
 
   /* ---------- What moves ---------- */
-  const shore = createShore({ scene, b, mat, at, T, house, band, lay, solids, casts, west: W1, beyond: W0, far: FAR });
+  const shore = await createShore({ rest, scene, b, mat, at, T, house, band, lay, solids, casts, west: W1, beyond: W0, far: FAR });
   const world = { solids, floor: 0, ground, slide: tiles, narrow: () => true, surface: (floor, x, z) => floor?.surface ?? (floor?.tag === 'disc' ? 'bronze' : wheatAt(x, z) ? 'straw' : 'soil') };   /* narrow: beside a house the lens comes near him, as in the village (camera.js), and never climbs over its roof */
   await rest();
-  const train = createTrain({ game, scene, look, solids, world, heard, hides });
+  const train = await createTrain({ rest, game, scene, look, solids, world, heard, hides });
   /* Lamps that say something: a ball of light, and a soft one round it, which one sees across the fields. */
   const RED = '#ff4a34', GREEN_ = '#4df088', DEAD = '#6a6472', ball = new THREE.OctahedronGeometry(.27, 1), glow = createGlow(4); scene.add(glow.mesh); let burning = 0;
   await rest();
@@ -524,6 +524,7 @@ export async function createRoom(game) {
   for (const [id, [x, z]] of Object.entries(LEVERS)) { put([{ s: block(-.22, .22, 0, .3, -.16, .16, { size: 0 }), m: 'plain', tint: '#4b3a4c', line: true }], x, G, z); const h = thing([{ s: block(-.05, .05, 0, 1.15, -.05, .05, { size: 0 }), m: 'plain', tint: C.brass, line: true }, { s: block(-.09, .09, 1.1, 1.32, -.09, .09, { size: 0 }), m: 'plain', tint: C.red, line: true }], x, G + .2, z); h.rotation.x = -.45; levers[id] = { h, t: 9 }; post(x, z, 2, .25); }
 
   /* The crane: six blocks of the Mountain, one after the other out of the wagon and onto the ramp, about a minute. hook: a, where the beam points (0: towards the line), r along it, y of what holds the block. */
+  await rest();
   const jib = thing(T.jib(CRANE.long, CRANE.up), CRANE.x, RAMP.y, CRANE.z), runner = thing(T.runner()), claw = thing(T.hook()), rope = new THREE.Mesh(new THREE.BoxGeometry(.06, 1, .06), new THREE.MeshBasicMaterial({ color: '#3a3040' })); rope.geometry.translate(0, -.5, 0); scene.add(rope);
   const polar = (x, z) => ({ a: Math.atan2(x - CRANE.x, z - CRANE.z), r: Math.hypot(x - CRANE.x, z - CRANE.z) }), swung = (a, l) => ({ x: CRANE.x + Math.sin(a) * l, z: CRANE.z + Math.cos(a) * l }), BLOCK = 1, REST = { a: E, r: 3.2, y: RAMP.y + 2.5 }, HIGH = 4.85, WEIGHS = 2.4;
   /* the upper three first. In the wagon: x from its middle, height over its floor. On the ramp: two rows */
@@ -532,6 +533,7 @@ export async function createRoom(game) {
   function placeStones() { for (const s of stones) { const p = s.on === 'wagon' ? train.spot(3, s.x, 1.04 + s.up * BLOCK) : s.on === 'ramp' ? { ...s.to, y: RAMP.y } : { ...swung(hook.a, hook.r), y: hook.y - BLOCK }; s.g.position.set(p.x, p.y, p.z); s.g.rotation.y = s.on === 'hook' ? hook.a - s.from : 0; s.g.visible = s.on !== 'wagon' || train.at !== 'away'; } }
   function placeCrane() { const p = swung(hook.a, hook.r), y = RAMP.y + CRANE.up - .4; jib.rotation.y = runner.rotation.y = claw.rotation.y = hook.a; runner.position.set(p.x, y, p.z); claw.position.set(p.x, hook.y, p.z); rope.position.set(p.x, y - .2, p.z); rope.scale.y = Math.max(.05, y - .2 - hook.y - .3); }
   function unloaded(yes) { craning = null; for (const s of stones) s.on = yes ? 'ramp' : 'wagon'; hook = { ...REST }; placeStones(); placeCrane(); }
+  await rest();
   const soft = k => k * k * (3 - 2 * k), mix = (a, b, k) => a + (b - a) * soft(Math.min(1, k));
   function crane(dt) {
     if (train.at === 'platform' && !train.moving && !craning) { const s = stones.find(s => s.on === 'wagon'); if (s) { craning = { s, t: 0, i: 0, was: { ...hook } }; heard('crane', { ...swung(0, 4), y: 5 }); } }
@@ -591,6 +593,7 @@ export async function createRoom(game) {
   }
 
   /* ---------- The ribbon and the bell of the telegraph ---------- */
+  await rest();
   const tapeWriting = game.writing({ at: { x: WIRE.rack, y: TAPE.y, z: STORE.z1 + .18 }, face: 0, w: TAPE.w, h: TAPE.h, ground: '#fff8ea', fine: 80, draw() {} }); let ringing = 0, typed = null;
   /** In two lines as even as they can be, cut where a sentence ends if there is such a place. */
   const halves = t => { if (t.length < 22) return ['', t]; const all = [...t].map((c, i) => c === ' ' ? i : -1).filter(i => i > 0), cost = i => Math.abs(i - t.length / 2) - (/[.;:!]/.test(t[i - 1]) ? 9 : 0), i = all.reduce((a, c) => cost(c) < cost(a) ? c : a, all[0] ?? 0); return i ? [t.slice(0, i), t.slice(i + 1)] : ['', t]; };
@@ -604,6 +607,7 @@ export async function createRoom(game) {
   const swallow = () => [{ s: shape(tri => { const p = [[0, 0, -.16], [-.3, .04, .1], [0, 0, .02], [.3, .04, .1], [0, -.02, .26]]; tri([...p[0], 0, 0], [...p[1], 0, 1], [...p[2], 1, 1]); tri([...p[0], 0, 0], [...p[2], 1, 1], [...p[3], 1, 0]); tri([...p[0], 0, 0], [...p[2], 1, 1], [...p[1], 0, 1]); tri([...p[0], 0, 0], [...p[3], 1, 0], [...p[2], 1, 1]); tri([...p[2], 0, 0], [...p[1], 0, 1], [...p[4], 1, 1]); tri([...p[2], 0, 0], [...p[4], 1, 1], [...p[1], 0, 1]); }, { flat: true }), m: 'plain', tint: '#2a2a44', line: false }];
   const swallows = [[-2, 17, 8, 0], [30, 34, 11, 2]].map(([x, z, r, q]) => ({ g: thing(swallow(), x, G + 4, z), x, z, r, q }));
   /* Books. */
+  await rest();
   const CASE = { platform: [44, PLATFORM.y, 7.4, .5], signalOut: [STAND.marina.signalOut[0], G, STAND.marina.signalOut[1], -1.2] }, suitcase = thing(T.trunk('#b8506e'), 0, -9, 0); suitcase.visible = false;
   const BOOKS = { expressions: thing(T.book(), 45.9, PLATFORM.y + .47, 9.9, .4), guessing: thing(T.book(), HUT.x - .5, G + 1.06, HUT.z - 1.72, -.3), closure: thing(T.book(), 1.42, .48 + .98, .5, .5, train.cars[2]), pumping: thing(T.book(), COTE.x - .6, G, COTE.z + .5, .9) };
   let millsOn = false, spin = 0, seen = -1, posed = false, shipped = false, now = 0;
@@ -618,7 +622,7 @@ export async function createRoom(game) {
   await rest();
   const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL }); wheat.shade(shade.mesh.material.map, X0, Z0);
   await rest();
-  const still = b.build();
+  const still = await b.build(rest);
   /* The fields behind the ditch are for whoever stands in the plain. Beside another place that place's own country has them: from the hill of the village the flat sheet went right through the valley, before the wheel (the user, 26/12/2026: «some weird yellow thing infront of the wheel from afar»). */
   { const outer = still.children.filter(o => o.material === mat.beyond), told = scene.userData.aside; scene.userData.aside = (yes, metres) => { told?.(yes, metres); for (const o of outer) o.visible = !yes; }; }   /* by `visible`: the layers are the sieve's, which gave them back for one frame whenever the lens had turned far enough, and the sheet flickered (the user) */
   scene.add(still, b.take(shade.mesh)); cover(scene, still); b.take(wheat.mesh, { reach: 60, slack: .3 }); wheat.tufts.opens(shade.mesh.material, { inner: .75, squares: false });   /* no shadow hangs in the air where the sheet is open: the ears there are in the shade themselves (light) */

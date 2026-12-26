@@ -18,9 +18,9 @@ import { aqueduct, wheel } from './works.js';
 
 export async function createRoom(game) {
   const scene = new THREE.Scene(), rest = slices(game.breathe);
-  const far = createCountry('k25/wheel', { scene, lit: () => game.shared?.lit ?? {} });
+  const far = await createCountry('k25/wheel', { scene, lit: () => game.shared?.lit ?? {} }, rest);
   await rest();
-  const look = createLook(), { mat } = look, b = createStill({ bake }), trees = createStill({ bake }), ride = createRide({ sound(name, p) { game.sound(name, p); if (name === 'splash') water.splash(p); } });
+  const look = await createLook({}, {}, rest), { mat } = look, b = createStill({ bake }), trees = createStill({ bake }), ride = createRide({ sound(name, p) { game.sound(name, p); if (name === 'splash') water.splash(p); } });
   /* Who comes down the first slide now: he himself, and the friends who are drawn here. */
   const list = [], me = {}, rushing = () => {
     list.length = 0; const m = game.motor, b = m?.body;
@@ -53,7 +53,7 @@ export async function createRoom(game) {
   await rest();
   const { swing, ring, lightAt, stands } = garden(ctx);
   { const { world } = ride, under = world.surface; world.surface = (s, x, z) => s?.surface ?? (stands(x, z) === 1 ? 'straw' : under(s, x, z)); } await rest();
-  const water = spray(ctx); scene.add(b.build());
+  const water = spray(ctx); scene.add(await b.build(rest));
   /* The lens can be inside an apple tree while the player stands in the next row: what grows dissolves right before it, with its lines, and nothing that is built does. */
   scene.add(fades(trees.build(), 2.7, 3.9));
   const before = scene.onBeforeRender, eye = createEye();

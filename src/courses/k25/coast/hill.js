@@ -16,6 +16,7 @@
      createHill({ b, thinly, put, thing, solids, mat, at, T, game, town }) → { grass, trees, basket, seat, scope, tick(time), near(who) }     puts it all into the still picture of
                        room.js. grass, trees (a list), basket: for the scene. seat: what is solid of grandma's place on the bench while she is not there. near: leaves out what is too
                        small to be seen from where he is */
+import { steps } from '../../../engine/steps.js';
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { batch, lean } from '../../../engine/batch.js';
@@ -101,7 +102,7 @@ function blades() {
   const d = g.getImageData(0, 0, 192, 48); for (let i = 3; i < d.data.length; i += 4) d.data[i] = d.data[i] > 110 ? 255 : 0; g.putImageData(d, 0, 0);
   return texture(s, { repeat: false, mips: false });
 }
-function meadow() {
+function* meadow() {
   const map = blades(), m = lean(map, { alphaTest: .5, side: THREE.DoubleSide }), time = { value: 0 }, k = batch(), r = dice(5);
   m.name = 'grass';
   const plain = m.onBeforeCompile;
@@ -120,6 +121,7 @@ function meadow() {
   const bare = (x, z) => along(x, z) < 1.25 || Math.hypot(x - PINE.x, z - PINE.z) < 1.9 || Math.abs(x - CHAPEL.x) < 3.4 && Math.abs(z - CHAPEL.z) < 2.6 || x > CHAPEL.x - 5.4 && x < CHAPEL.x && Math.abs(z - CHAPEL.z) < 2.1 || Math.hypot(x - WAKE.x, (z - WAKE.z) * 1.4) < .95 || x > 78 && x < 81.4 && Math.abs(z - lerp(1.1, .75, (81.4 - x) / 3)) < .5 || Math.hypot(x - BENCH.x, z - BENCH.z) < 1;
   /* It grows in patches, and most of it at the edge that looks to the sea. */
   for (let n = 0; n < 290; n++) {
+    if (!(n % 32)) yield;
     const x = 80.8 + r() * 13.6, z = -9.9 + r() * 19.8, thick = .5 + .5 * Math.sin(x * .8 + 1) * Math.sin(z * .7);
     if (!top(x, z) || bare(x, z) || r() > (x < 82 ? .3 + thick * .3 : .22 + thick * .55)) continue;
     tuft(x, z, .75 + r() * .55, r() < .16);
@@ -133,7 +135,8 @@ function meadow() {
 
 /* ---------- Everything on it ---------- */
 const BASKET = Math.PI - .62, GRASS = '#a9a458', PAVED = '#f4e2d0', STONES = '#d8b8a4', LIME = '#fff8ee';
-export function createHill({ b, thinly, put, thing: alone, solids, mat, at: pics, T, game, town }) {
+export function createHill(options, rest) { return steps(hillside(options), rest); }
+function* hillside({ b, thinly, put, thing: alone, solids, mat, at: pics, T, game, town }) {
   const hide = { cam: false }, r = dice(31), soil = lean(texture((() => {
     /* short dry grass: a few pale strokes on one colour, and nothing dark */
     const s = sheet(64, 64), g = s.getContext('2d'), q = dice(3); g.fillStyle = '#fff'; g.fillRect(0, 0, 64, 64);
@@ -154,6 +157,7 @@ export function createHill({ b, thinly, put, thing: alone, solids, mat, at: pics
   /* the bank of the canal under its edge, as far as the canal goes */
   b.add(shape(t => { const q = [[EDGE, -1.5, -46, EDGE / 1.6, -1], [68, -1.5, -46, 68 / 1.6, -1], [68, 1.02, -46, 68 / 1.6, .6], [EDGE, 1.02, -46, EDGE / 1.6, .6]]; t(q[0], q[1], q[2]); t(q[0], q[2], q[3]); }, { flat: true }), mat.flag, { tint: STONES });
   /** Something flat that lies on the level top: a fan of points [x, z]. */
+  yield;
   const lies = (points, m, tint, size, up = .012) => b.add(shape(t => { for (let i = 1; i + 1 < points.length; i++) { const [a, c, d] = [points[0], points[i], points[i + 1]], face = (c[1] - a[1]) * (d[0] - a[0]) - (c[0] - a[0]) * (d[1] - a[1]) > 0; t(...(face ? [a, c, d] : [a, d, c]).map(([x, z]) => [x, TOP + up, z, x / size, -z / size])); } }, { flat: true }), m, { tint });
   /* The way goes on over the top to the door of the chapel, 1.5 m wide. It lies a finger over the ground, so it ends on the stones of the ramp and not where
      they begin: from below one saw the grass as a green line right across the way. */
@@ -272,6 +276,7 @@ export function createHill({ b, thinly, put, thing: alone, solids, mat, at: pics
 
   /* The terrace under the top: low bushes along the wall and two bougainvilleas up it. Nothing there is higher than a knee: whoever walks down and looks
      to the sea has his lens right over it. */
+  yield;
   const { green, place } = town, west = -Math.PI / 2;
   /* A kerb of pale stones parts the bed from the paving, all the way round it. */
   { const X = RAMP.B[1] + .1, y = z => LEVEL.B(z), row = (x0, z0, x1, z1) => b.add(shape(t => { const w = .11, along = x0 === x1, q = (x, z, dy, s) => [along ? x + s * w : x, y(z) + dy, along ? z : z + s * w, (along ? z : x) / 1.6, dy + s * .1]; const [A, B, D, E] = [q(x0, z0, .1, -1), q(x1, z1, .1, -1), q(x1, z1, .1, 1), q(x0, z0, .1, 1)], [a, c, d, e] = [q(x0, z0, -.1, -1), q(x1, z1, -.1, -1), q(x1, z1, -.1, 1), q(x0, z0, -.1, 1)]; const face = (p, q, r, s) => { t(p, q, r); t(p, r, s); };
@@ -313,6 +318,7 @@ export function createHill({ b, thinly, put, thing: alone, solids, mat, at: pics
   }
 
   /* The stone with the names: the first of those that stand wherever a way divides. */
+  yield;
   const S = STONE, face = -.44, far = id => Math.round(Math.hypot(LANDMARKS[id].x - S.x, LANDMARKS[id].z - S.z) / 10) * 10;
   b.add(loft([[0, .44, .19], [1.02, .4, .16], [1.2, .26, .12]], 8), mat.plain, { at: pose(S.x, FOOT, S.z, face), tint: '#fff3e8', line: true });
   solids.push(circle(S.x, S.z, .36, FOOT, FOOT + 1.2, hide));
@@ -329,7 +335,7 @@ export function createHill({ b, thinly, put, thing: alone, solids, mat, at: pics
   wicker.add(loft([[0, .13], [.15, .18], [.19, .19]], 7), mat.plain, { at: at(0, 0, 0), tint: '#c08a48', line: true });
   for (const [dx, dz, tint] of [[-.06, .04, '#e0a82e'], [.07, -.03, '#4a78b8'], [.01, -.09, '#8d57b4']]) wicker.add(loft([[-.07, .035], [0, .085], [.07, .035]], 6), mat.plain, { at: at(dx, .2, dz, dx * 9), tint });
   const basket = wicker.build(); basket.name = 'basket'; basket.visible = false;
-  const trees = [garden, east, low].map((k, i) => { const g = k.build(); g.name = ['hill trees', 'hill cypresses', 'hill bushes'][i]; return g; }), lines = trees.map(g => g.children.find(m => m.material.isShaderMaterial)), grown = meadow();
+  const trees = [garden, east, low].map((k, i) => { const g = k.build(); g.name = ['hill trees', 'hill cypresses', 'hill bushes'][i]; return g; }), lines = trees.map(g => g.children.find(m => m.material.isShaderMaterial)), grown = yield* meadow();
   /** Down in the village nobody sees the black lines of the trees up here, and on the pier not a stalk of the grass. */
   const near = who => { for (const m of lines) m.visible = who.x > 80 - 40 * detail.reach; grown.grass.visible = who.x > 80 - 90 * detail.reach; };
   return { ...grown, basket, trees, seat, scope, near };

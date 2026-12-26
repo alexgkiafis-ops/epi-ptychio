@@ -24,11 +24,12 @@
        still.take(mesh, { reach, … })     something else that stays where it is, asked in the same way: the wheat, the shadows. …: options of sieve()
        still.build() → group     still.look(eye)   before every picture, as soon as the eye has looked: createEye() of engine/sieve.js, in the metres of the place */
 import { samples } from '../../../engine/samples.js';
+import { steps } from '../../../engine/steps.js';
 import * as THREE from 'three';
 import { ink } from '../../../engine/ink.js';
 import { share } from '../../../engine/share.js';
 import { block, placed, shape } from '../../../engine/shapes.js';
-import { sieve } from '../../../engine/sieve.js';
+import { sieve, sift } from '../../../engine/sieve.js';
 import { card, crate, part } from '../../../world/kit.js';
 import { C, tones } from './look.js';
 
@@ -67,10 +68,12 @@ export function createStill({ bake }) {
       if (line) { const d = far.ink; for (const v of s.pos) lines.pos.push(v); for (const v of s.soft) lines.nor.push(v); for (let i = 0; i < s.pos.length; i += 3) lines.gone.push(d); for (let i = 0; i < s.pos.length; i += 9) lines.reach.push(d); }
       return this;
     },
-    build() {
-      const group = new THREE.Group(), put = (shape_, material, reach, order, more) => { const m = new THREE.Mesh(share(shape_), material); m.name = material.name; m.renderOrder = order; m.matrixAutoUpdate = false; group.add(still.take(m, { reach, ...more })); if (m.geometry.index.count > 300) samples(m, { line: !!more?.rim }); };
-      for (const [material, p] of piles) put({ position: [p.pos, 3], uv: [p.uv, 2], color: [p.col, 3] }, material, p.reach, material.userData.order ?? 0);
-      const line = ink({ line: .02, gone: true }); line.name = 'plain outlines'; put({ position: [lines.pos, 3], normal: [lines.nor, 3], gone: [lines.gone, 1] }, line, lines.reach, .5, { rim: .01 });   /* after what it surrounds, for nearly all of it lies behind that, and before the ground */
+    build(rest) { return steps(still.pieces(), rest); },
+    *pieces() {
+      const group = new THREE.Group(), put = function* (shape_, material, reach, order, more) { const m = new THREE.Mesh(share(shape_), material); m.name = material.name; m.renderOrder = order; m.matrixAutoUpdate = false; m.geometry.userData.reach = reach; sifts.push(yield* sift(m, { cell: 8, ...more })); group.add(m); if (m.geometry.index.count > 300) samples(m, { line: !!more?.rim }); };
+      for (const [material, p] of piles) { yield* put({ position: [p.pos, 3], uv: [p.uv, 2], color: [p.col, 3] }, material, p.reach, material.userData.order ?? 0); }
+      yield;
+      const line = ink({ line: .02, gone: true }); line.name = 'plain outlines'; yield* put({ position: [lines.pos, 3], normal: [lines.nor, 3], gone: [lines.gone, 1] }, line, lines.reach, .5, { rim: .01 });   /* after what it surrounds, for nearly all of it lies behind that, and before the ground */
       group.matrixAutoUpdate = false; group.name = 'still'; return group;
     }
   };

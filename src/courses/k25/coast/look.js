@@ -5,10 +5,11 @@
      C                 the colours            bake(normal, position)   the light of a sun that stands low in the west, for batch()
      createLook() → { mat: { sheet, plain, cobble, flag, sand, field, plaster }, at: { name: [u0, v0, u1, v1] } }   at: where a picture is on the sheet
      createShade(casts, { area }) → { mesh, at(x, z) }  every shadow of the place as one picture on the ground, and how light it is at a point */
+import { steps } from '../../../engine/steps.js';
 import * as THREE from 'three';
 import { lean } from '../../../engine/batch.js';
 import { dice, fill, sheet, texture } from '../../../engine/paint.js';
-import { pack, paint, tones } from '../../../world/kit.js';
+import { painted, paint, tones } from '../../../world/kit.js';
 
 export const C = {
   sky: '#e9785f', haze: '#f6a27c', sea: '#98465f', seaLight: '#c66a74', gold: '#ffd772', sun: '#fff3c8',
@@ -135,8 +136,9 @@ function thin(material) {
 /** The outlines of what is built from them go at the same distance. */
 export function thinned(group) { group.name = 'thin'; group.traverse(m => { if (m.material?.fragmentShader?.includes('away < .6')) m.material.fragmentShader = m.material.fragmentShader.replace('away < .6', `away < ${((GONE + WHOLE) / 2).toFixed(2)}`); }); return group; }
 
-export function createLook() {
-  const s = pack(Object.fromEntries(Object.entries(PICTURES).map(([k, f]) => [k, f()])), 256);
+export function createLook(rest) { return steps(palette(), rest); }
+function* palette() {
+  const s = yield* painted(PICTURES); yield;
   const rep = c => lean(texture(c)), sheetMat = lean(s.map), plain = lean();
   sheetMat.name = 'coast sheet'; plain.name = 'coast plain';
   return { at: s.at, mat: { sheet: sheetMat, plain, thin: thin(lean()), thinSheet: thin(lean(s.map)), cobble: rep(stones(C.cobble, 8, 6.4, 6)), plaster: rep(plaster()), flag: rep(stones(C.flag, 64 / 6, 8, 5)), thinFlag: thin(rep(stones(C.flag, 64 / 6, 8, 5))), sand: rep(sandy()), field: rep(wheat()) } };

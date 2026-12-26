@@ -125,10 +125,10 @@ const ROUNDS = { turnstile: pad(-8.7, .7, -5.8, 5.8), light: round(HEAD.x, HEAD.
 
 export async function createRoom(game) {
   const rest = slices(game.breathe);   /* It is built while he still plays next door: rest() gives the frame back whenever a slice of the work is over (game/next.js) */
-  const scene = new THREE.Scene(), { mat, at } = createLook(), T = createProps(at), solids = [], casts = [], hide = { cam: false };
+  const scene = new THREE.Scene(), { mat, at } = await createLook(rest), T = createProps(at), solids = [], casts = [], hide = { cam: false };
   /* The sky, the light and everything that is too far to walk to: the real country, each thing at its place. */
   await rest();
-  const country = createCountry('k25/coast', { scene, lit: () => game.shared.lit });
+  const country = await createCountry('k25/coast', { scene, lit: () => game.shared.lit }, rest);
 
   /* What stands still is one picture, all of it: one thing to draw for each material. Before every picture engine/sieve.js draws of it what one can see from there (town.js, watch): so it has not
      to be divided into parts by hand, and whatever is behind one's back or behind a house costs nothing. Only its black edges are in parts: those of a part that is far away are not
@@ -214,9 +214,9 @@ export async function createRoom(game) {
   /* ---------- Houses ---------- */
   /* Everything that is built: town.js. Here stay the ground, the machines, and what moves. */
   await rest();
-  const town = createTown({ b, solids, casts, mat, T, game, scene, laneY, measures: { LANE, TERRACE, OFFICE, WORKSHOP, CAFE, G, blocks: HIDES } }), roofAt = town.roofAt;
+  const town = await createTown({ rest, b, solids, casts, mat, T, game, scene, laneY, measures: { LANE, TERRACE, OFFICE, WORKSHOP, CAFE, G, blocks: HIDES } }), roofAt = town.roofAt;
   await rest();
-  const hill = createHill({ b, thinly, put, thing, solids, mat, at, T, game, town });
+  const hill = await createHill({ b, thinly, put, thing, solids, mat, at, T, game, town }, rest);
   /* Where a house is lower than a wall would be, the steps have a low white wall of their own, two steps at a time. */
   await rest();
   for (let i = 0; i < LANE.steps; i += 2) for (const s of [-1, 1]) {
@@ -470,7 +470,7 @@ export async function createRoom(game) {
   await rest();
   const shade = createShade(casts, { area: [-76, 50, -64, 50] });
   await rest();
-  town.build();
+  await town.build();
   /* every part of the still picture is asked before each frame whether it is in it at all (town.js) */
   await rest();
   const still = whole.build(); still.name = 'still'; const lines = Object.entries(edges).map(([name, k]) => { const g = k.build(); g.name = `${name} edges`; return g; }); town.watch([still, ...lines, ...hill.trees]);
@@ -532,7 +532,8 @@ export async function createRoom(game) {
   }
 
   const room = {
-    sign, scene, world, lightAt, points, floors, country, town, onward: through, passages: through ? [{ x: 6, z: -58.8, w: 4.6, d: 14.4, to: 'k25/plain', beside: true, twice: yonder }] : [], boats: FLEET.map(f => f.g), get spots() { return life.spots; },   /* the three stand there once somebody lists them */
+    /* The passage goes to the wall at -74. Someone who outruns the load must still be in it when the plain arrives. */
+    sign, scene, world, lightAt, points, floors, country, town, onward: through, passages: through ? [{ x: 6, z: -62.8, w: 4.6, d: 22.4, to: 'k25/plain', beside: true, twice: yonder }] : [], boats: FLEET.map(f => f.g), get spots() { return life.spots; },   /* the three stand there once somebody lists them */
     spawn: { x: WAKE.x, y: WAKE.y, z: WAKE.z, yaw: WAKE.yaw, look: WAKE.yaw, pitch: .12 },
     turnstile({ open: o, solid: s } = {}, { now } = {}) { if (o !== undefined) { open = !!o; show(); } if (s !== undefined) solid(barSolid, !!s); return room; },
     turnBar({ now } = {}) { turn.set(turn.to - TAU / 3, now); return room; },

@@ -2,7 +2,7 @@
    pictures of the game wait for it: a whole second in a new browser, just when the film comes to the pages. After that the browser keeps them, also for his next visit.
    So the book is laid out once and its parts are painted one after the other, so faint that nobody sees them, each while nothing moves that he looks at.
 
-     warm(hold, { quiet, busy }) → stop()        hold: of held.js        quiet() → is this such a moment? He reads a line, stands still, or has not begun yet (ingame.js)
+     warm(hold, { quiet, busy }) → stop()        hold: of held.js        quiet() → is this such a moment? The game stands still in the pause menu (ingame.js)
                                        busy()   the next second does not say how fast this computer is: we hold it up ourselves (pace.js)
                                        stop()   he takes the book out now: what is not painted yet will be painted then */
 const FAINT = .002, TICK = 200, REST = 400;   /* ms between two looks whether it is quiet, and between two parts */

@@ -141,41 +141,69 @@ export function layout({ states = [], alphabet = [], r = 1.7, turn = 13, pad = 1
   }
 
   /* ----- what may stand where: every line and every letter there may ever be ----- */
+  /* The search tries hundreds of angles at each disc. Only samples in the few squares
+     around a candidate can touch it. Keep the exact distance test at the edges. */
+  const cells = new Map(), cell = x => Math.floor(x / r);
+  function close(x, y, w, h, round) {
+    for (let i = cell(x - w); i <= cell(x + w); i++) {
+      const row = cells.get(i);
+      if (row) for (let j = cell(y - h); j <= cell(y + h); j++) {
+        const points = row.get(j);
+        if (points) for (const p of points) if (Math.abs(p[0] - x) < w && Math.abs(p[1] - y) < h && (!round || Math.hypot(p[0] - x, p[1] - y) < w)) return true;
+      }
+    }
+    return false;
+  }
   const lines = [], boxes = [], core = { x0: Infinity, y0: Infinity, x1: -Infinity, y1: -Infinity };
   const grow = (o, x, y, m = 0) => { o.x0 = Math.min(o.x0, x - m); o.y0 = Math.min(o.y0, y - m); o.x1 = Math.max(o.x1, x + m); o.y1 = Math.max(o.y1, y + m); };
   for (const a of S) {
     grow(core, a.x, a.y, r);
     for (const b of S) if (can(a, b)) { for (const p of dense(route(a.id, b.id).pts, r * .12)) { lines.push(p); grow(core, p[0], p[1]); } boxes.push(label(a.id, b.id)); }
   }
+  function index(p) {
+    const i = cell(p[0]), j = cell(p[1]);
+    if (!cells.has(i)) cells.set(i, new Map());
+    const row = cells.get(i);
+    if (!row.has(j)) row.set(j, []);
+    row.get(j).push(p);
+  }
+  lines.forEach(index);
   /** Does a box touch a circle, a line or other letters? m: the room it wants round itself. */
   const hit = (R, m) => S.some(s => Math.hypot(Math.max(Math.abs(s.x - R.x) - R.w / 2, 0), Math.max(Math.abs(s.y - R.y) - R.h / 2, 0)) < r + m * .5)
-    || lines.some(p => Math.abs(p[0] - R.x) < R.w / 2 + m && Math.abs(p[1] - R.y) < R.h / 2 + m)
+    || close(R.x, R.y, R.w / 2 + m, R.h / 2 + m)
     || boxes.some(b => Math.abs(b.x - R.x) < (b.w + R.w) / 2 + m && Math.abs(b.y - R.y) < (b.h + R.h) / 2 + m);
 
   /* Three things want the room that the arrows leave round a circle. The piece that may be asked for chooses first, because it is the longest,
      and then the note. If a note finds no room that way, the notes choose first. The sign of the start comes last: it is short, and all but
      one of the circles never get it. */
   const taken = s => [...S.filter(o => o !== s).flatMap(o => [can(s, o) && [route(s.id, o.id).out, 0], can(o, s) && [route(o.id, s.id).in, 0]]), can(s, s) && [s.loop, A.wide / 2]].filter(Boolean);
-  const room = (s, deg, more = []) => Math.min(360, ...[...taken(s), ...more].map(([t, half]) => apart(t, deg) - half));
+  const angles = new Map(S.map(s => [s, taken(s)]));
+  function room(s, deg, more) {
+    let best = 360;
+    for (const [t, half] of angles.get(s)) best = Math.min(best, apart(t, deg) - half);
+    for (const [t, half] of more) best = Math.min(best, apart(t, deg) - half);
+    return best;
+  }
   const LEFT = [[270, 45]];   /* where the sign of the start likes to be */
   const near = (b, x, y) => Math.hypot(Math.max(Math.abs(b.x - x) - b.w / 2, 0), Math.max(Math.abs(b.y - y) - b.h / 2, 0));
 
   /* ----- the piece that is asked for: it leaves where nothing else is, points at nobody, and stays among the others if it can ----- */
-  const stubs = new Map();
+  const stubs = new Map(), found = new Map();
   function stub(from, letter) {
     const s = by.get(from), key = `${from} ${letter}`;
     if (stubs.has(key) || !s) return stubs.get(key) ?? null;
-    const { w, h } = size([letter]);
+    const { w, h } = size([letter]), told = s.stubs?.[letter], same = JSON.stringify([from, w, h, told]);
+    /* Equal-sized letters ask exactly the same question. */
+    if (found.has(same)) { const t = { ...found.get(same), letter }; stubs.set(key, t); return t; }
     const shape = (deg, side) => {
       const a = rim(s, deg, r), b = rim(s, deg, r * (1 + STUB.long)), q = rim(s, deg, r * (1 + STUB.long + STUB.ask + .06)), nx = Math.cos(deg * D) * side, ny = Math.sin(deg * D) * side;
       const d = r * GAP + Math.abs(nx) * w / 2 + Math.abs(ny) * h / 2, m = rim(s, deg, r * (1 + STUB.long * .5));
       return { from, letter, deg: (deg + 360) % 360, pts: [[a.x, a.y], [b.x, b.y]], length: r * STUB.long, ask: { x: q.x, y: q.y, r: r * STUB.ask }, label: { x: m.x + nx * d, y: m.y + ny * d, w, h } };
     };
     /** Does a round thing touch somebody else's circle, a line or letters? */
-    const round = (x, y, d) => S.some(o => o !== s && Math.hypot(o.x - x, o.y - y) < r + d) || lines.some(q => Math.hypot(q[0] - x, q[1] - y) < d) || boxes.some(b => near(b, x, y) < d);
+    const round = (x, y, d) => S.some(o => o !== s && Math.hypot(o.x - x, o.y - y) < r + d) || close(x, y, d, d, true) || boxes.some(b => near(b, x, y) < d);
     const free = t => !hit(t.label, r * .05) && !round(t.ask.x, t.ask.y, t.ask.r + r * .08) && !dense(t.pts, r * .15).slice(2).some(p => round(p[0], p[1], r * .26));
     let best = null;
-    const told = s.stubs?.[letter];
     for (const deg of told === undefined ? Array.from({ length: 72 }, (_, i) => i * 5) : [told]) for (const side of [1, -1]) {
       const t = shape(deg, side), far = t.ask.r * 1.2, spill = Math.max(0, core.x0 - t.ask.x + far, t.ask.x + far - core.x1, core.y0 - t.ask.y + far, t.ask.y + far - core.y1);
       /* Whether it is free takes long to find out, so it is asked only where that can still make it the best. */
@@ -185,11 +213,11 @@ export function layout({ states = [], alphabet = [], r = 1.7, turn = 13, pad = 1
       if (!best || score > best.score) best = { ...t, score };
     }
     const { score, ...t } = best;
-    stubs.set(key, t);
+    stubs.set(key, t); found.set(same, t);
     return t;
   }
   let asked = [];
-  const pieces = () => { stubs.clear(); asked = S.flatMap(s => all.map(l => stub(s.id, l))); };
+  const pieces = () => { stubs.clear(); found.clear(); asked = S.flatMap(s => all.map(l => stub(s.id, l))); };
 
   /* ----- the notes: under the circle, pushed aside or put above it where something is in the way ----- */
   const tags = new Map();
@@ -221,11 +249,17 @@ export function layout({ states = [], alphabet = [], r = 1.7, turn = 13, pad = 1
   for (const s of S) {
     const mine = asked.filter(t => t.from === s.id).map(t => [t.deg, 20]);
     const shape = deg => { const tip = rim(s, deg, r * 1.02), arm = t => { const p = rim(tip, deg + t, r * MARK.arm); return [p.x, p.y]; }; return { deg: (deg + 360) % 360, pts: [arm(MARK.open), [tip.x, tip.y], arm(-MARK.open)] }; };
-    const good = t => room(s, t.deg, mine) - (dense(t.pts, r * .12).some(p => boxes.some(b => near(b, p[0], p[1]) < r * .1) || lines.some(q => Math.hypot(q[0] - p[0], q[1] - p[1]) < r * .2)) ? 100 : 0);
+    const good = t => room(s, t.deg, mine) - (dense(t.pts, r * .12).some(p => boxes.some(b => near(b, p[0], p[1]) < r * .1) || close(p[0], p[1], r * .2, r * .2, true)) ? 100 : 0);
     const tries = Array.from({ length: 24 }, (_, i) => shape(270 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * 15));
-    marks.set(s.id, tries.find(t => good(t) >= 24) ?? tries.reduce((a, b) => good(b) > good(a) ? b : a));
+    let best = -Infinity;
+    for (const t of tries) {
+      const score = good(t);
+      if (score > best) { marks.set(s.id, t); best = score; }
+      if (score >= 24) break;
+    }
   }
-  for (const m of marks.values()) lines.push(...dense(m.pts, r * .12));
+  found.clear();
+  for (const m of marks.values()) for (const p of dense(m.pts, r * .12)) { lines.push(p); index(p); }
 
   /* ----- the sheet: everything there may ever be, and room round it ----- */
   const all4 = { ...core };

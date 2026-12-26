@@ -44,7 +44,7 @@ test('the next place is there or it is not, and nobody stands where it comes and
 
 test('the two strips of a border lie nearer to each other than the way on which all of the neighbour is there', () => {
   /* coast/room.js and plain/room.js, in the metres of the country */
-  const coast = { x: 6, z: -58.8, w: 4.6, d: 14.4 }, plain = { x: 40 + OFFSET['k25/plain'].x, z: 67.4 + OFFSET['k25/plain'].z, w: 4.4, d: 5.8 };
+  const coast = { x: 6, z: -62.8, w: 4.6, d: 22.4 }, plain = { x: 40 + OFFSET['k25/plain'].x, z: 67.4 + OFFSET['k25/plain'].z, w: 4.4, d: 5.8 };
   const between = (plain.z - plain.d / 2) - (coast.z + coast.d / 2);
   assert.ok(between >= 2 && between < WHOLE - 2, `${between} m: whoever has stepped over is still where all of the other place is drawn`);
   assert.ok(Math.abs(gap(coast, 6, -51.6 + 3) - 3) < 1e-9);
@@ -143,6 +143,9 @@ test('whoever goes on in the plain sees the drawings of the tolls over there fro
   const all = f => { const l = []; f.group.updateMatrixWorld(true); f.group.traverse(o => { if (!o.isMesh) return; let seen = true; for (let p = o; p; p = p.parent) seen &&= p.visible; l.push(`${seen ? 'seen' : 'not seen'}, ${o.matrixWorld.getMaxScaleOnAxis().toFixed(2)} at ${o.matrixWorld.elements[13].toFixed(2)}`); }); return l; };
   const g = await enter(coast, { mem }); g.stand(6, -51, 0); await g.run(3); const there = all(g.probe.F.tolls); g.leave(); assert.ok(there.filter(l => l.startsWith('seen')).length > 6);
   const fresh = await coast.createPlace(g.game); fresh.dress(); assert.deepEqual(all(fresh.probe.F.tolls), there, 'as when he has just gone over the bridge');
+  const crossing = fresh.passages.find(p => p.to === 'k25/plain');
+  assert.equal(gap(crossing, 6, -73.66), 0, 'a runner at the end of the road while the plain loads still crosses');
+  assert.ok(gap(crossing, 6, -51.5) > 0, 'the first step onto the crossing stays put');
 });
 
 test('the approach grows with the picture and the actual crossing stays put', () => {

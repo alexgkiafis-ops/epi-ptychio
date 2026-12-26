@@ -73,6 +73,14 @@ export function pack(pictures, width = 256) {
   const names = Object.keys(pictures), { map, at } = atlas(names.map(n => pictures[n]), width);
   return { map, at: Object.fromEntries(names.map((n, i) => [n, at[i]])), pictures };
 }
+
+/** The same sheet from a list of painters. The largest region has dozens of
+    pictures. Leave a place to rest between them and keep the order of the grain. */
+export function* painted(list, more) {
+  const pictures = {};
+  for (const [k, f] of Object.entries(list)) { pictures[k] = f(); yield; }
+  return pack({ ...pictures, ...more });
+}
 /** Part of a rectangle, in fractions from its left and its top. */
 export const part = ([u0, v0, u1, v1], x0, y0, x1, y1) => [u0 + (u1 - u0) * x0, v1 - (v1 - v0) * y1, u0 + (u1 - u0) * x1, v1 - (v1 - v0) * y0];
 /** A shape wearing one rectangle of a sheet instead of a whole picture. Its own uv must stay within 0 to 1. */

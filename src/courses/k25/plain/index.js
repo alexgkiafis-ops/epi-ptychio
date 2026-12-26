@@ -49,6 +49,7 @@
      sides(west, east, round)                        → a function for people(): where grandma stands beside a drawing, on the side where he is. round: the corners from west to east, so that she never walks across it
      views                                           pictures that more than one needs: driver, at his window, wherever the train stands
      pause(secs)                                     so many seconds of the game */
+import { costume } from '../../../engine/paint.js';
 import { LINED } from '../../../engine/rig.js';
 import { slices } from '../../../game/next.js';
 import { atCrossing } from '../town/crossing.js';
@@ -114,10 +115,10 @@ export async function createPlace(game) {
   const person_ = (id, at) => { const { look, ...o } = LOOKS[id]; return game.actor({ id, ...o, model: person(look), ...at, give: .1 }); };
   room.heard = (what, { x, z }) => game.sound(HEARD[what] ?? what, { x, z });
   await rest();
-  const farm = createFarm({ game, room, speaks: () => speaker }), fishers = createFishers(game, room.shore);
+  const farm = await createFarm({ game, room, speaks: () => speaker }, rest), fishers = await costume(rest, () => createFishers(game, room.shore));
   await rest();
-  const riders = room.train.riders ?? {}, WHO = { granny: game.actor({ ...role('granny'), ...P.granny.bridge, give: .2 }), lena: mem.atSwitch && mem.sheets?.lena ? null : person_('lena', P.lena.platform), marina: mem.sheets?.marina ? null : person_('marina', P.marina), tasos: mem.loaded ? null : person_('tasos', P.tasos.ramp),
-    cook: person_('cook', cook), driver: room.train.driver ?? null, carter: P.carter ? person_('carter', P.carter) : null, ...farm.who, ...fishers.who, man: riders.man ?? null, lady: riders.lady ?? null }, granny = WHO.granny;
+  const riders = room.train.riders ?? {}, WHO = { granny: await costume(rest, () => game.actor({ ...role('granny'), ...P.granny.bridge, give: .2 })), lena: mem.atSwitch && mem.sheets?.lena ? null : await costume(rest, () => person_('lena', P.lena.platform)), marina: mem.sheets?.marina ? null : await costume(rest, () => person_('marina', P.marina)), tasos: mem.loaded ? null : await costume(rest, () => person_('tasos', P.tasos.ramp)),
+    cook: await costume(rest, () => person_('cook', cook)), driver: room.train.driver ?? null, carter: P.carter ? await costume(rest, () => person_('carter', P.carter)) : null, ...farm.who, ...fishers.who, man: riders.man ?? null, lady: riders.lady ?? null }, granny = WHO.granny;
   /* Who walks about, for the wheat that gives way (room.crowd, engine/tufts.js), and what one hears of it: a rustle as fast as he goes, and a swish where somebody comes down (room.heard). */
   const walk = walkers(game), crowd = who => { room.crowd = walk.crowd(who, WHO); }; room.brushed = walk.brushed;
   /** Whoever looks out of the train, wherever it stands: seen from the road. */

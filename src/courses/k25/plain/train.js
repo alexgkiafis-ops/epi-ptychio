@@ -29,6 +29,7 @@
    At the red light it brakes hard: all of them bump into each other and nod. createRun() and createChain() are that without a picture (test/near-plain.test.js).
    Whoever stands on the rails before it is pushed aside.
    Nothing here plays a sound. room.heard(what, { x, y, z }) is told: 'steam' 'chuff' 'clank' 'brakes' 'jolt' 'rest' 'doors' 'step' and the letter of each wagon that passes. */
+import { costume } from '../../../engine/paint.js';
 import { LINED } from '../../../engine/rig.js';
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
@@ -221,12 +222,17 @@ const SILL = { bay: 2, y: 1.5, z: .74, lean: .55 };
 /** Without his legs: they are behind the wall of the engine all his life. */
 function bust(model) { const hidden = Object.keys(model.joints).flatMap((n, i) => /^(leg|shin|foot)/.test(n) ? [i] : []); for (const { geometry: g } of [model.body, model.line]) { const list = g.index.array, of = g.attributes.skinIndex.array, keep = []; for (let i = 0; i < list.length; i += 3) if (!hidden.includes(of[list[i] * 4])) keep.push(list[i], list[i + 1], list[i + 2]); g.setIndex(keep); } return model; }
 
-export function createTrain({ game, scene, look, solids, world, heard = () => {}, hides = () => false }) {
+export async function createTrain({ rest, game, scene, look, solids, world, heard = () => {}, hides = () => false }) {
   const { mat, on } = look, shapes = createShapes(on), root = new THREE.Group(); root.name = 'train'; scene.add(root);
   const built = (parts, line) => { const k = batch(bake); for (const p of parts) if (p?.s) k.add(p.s, mat.train, { tint: p.tint, line: p.line, lit: p.lit ?? true }); return sampleBatch(k.build(line)); };
-  const cars = [shapes.engine(), shapes.coach(), shapes.open(), shapes.goods()].map((parts, i) => { const g = new THREE.Group(); g.name = ['engine', 'coach', 'open coach', 'goods wagon'][i]; g.add(built(parts)); root.add(g); return g; });
+  const cars = [];
+  for (const [i, name] of ['engine', 'coach', 'open', 'goods'].entries()) {
+    const g = new THREE.Group(); g.name = ['engine', 'coach', 'open coach', 'goods wagon'][i];
+    g.add(built(shapes[name]())); root.add(g); cars.push(g); await rest();
+  }
   /* Change a whole body at once, keeping the load, wheels and letters on the same wagon. The separate copy for a ride always gets the full shape. */
-  const simple = createShapes(on, true), local = new THREE.Camera(), bodies = cars.map((car, i) => {
+  const simple = createShapes(on, true), local = new THREE.Camera(), bodies = [];
+  for (const [i, car] of cars.entries()) {
     const group = car.children[0], full = group.children.map(m => m.geometry), light = built(simple[['engine', 'coach', 'open', 'goods'][i]]());
     /* Ask the same question as for the station walls, in the metres of each rocking wagon. */
     const versions = [group, light].map(g => {
@@ -238,8 +244,8 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
         group.children.forEach((m, j) => { m.geometry = geometry[j]; m.layers.mask = sift[j](eye) ? 1 : 0; });
       };
     });
-    return { full, versions };
-  });
+    bodies.push({ full, versions }); await rest();
+  }
   const lookAt = (camera, whole) => {
     if (!root.visible) return;
     const small = !whole && Math.hypot(camera.position.x - middle, camera.position.z - LINE) > INSIDE;
@@ -257,6 +263,7 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
   const rods = thing([1, -1].flatMap(s => { const z = [Math.min(s * 1.1, s * 1.18), Math.max(s * 1.1, s * 1.18)]; return [plain(bar(DRIVE.x[0] - .1, DRIVE.x[1] + .1, -.06, .06, ...z), steel, true), ...DRIVE.x.map(x => plain(bar(x - .1, x + .1, -.1, .1, Math.min(s * .98, s * 1.22), Math.max(s * .98, s * 1.22)), '#8a8290'))]; }), cars[0]);
   const reach = 1.62, main = thing([1, -1].map(s => plain(bar(0, reach, -.05, .05, Math.min(s * 1.2, s * 1.27), Math.max(s * 1.2, s * 1.27)), steel, true)), cars[0]);
   /* The door towards the platform, and the flap through which sacks go in. */
+  await rest();
   const leaf = new THREE.Group(); leaf.position.set(DOOR.x + DOOR.w / 2, 0, 1.33); cars[1].add(leaf); leaf.add(built([{ s: card([-DOOR.w, DOOR.y0, 0], [0, DOOR.y0, 0], [0, DOOR.y1, 0], [-DOOR.w, DOOR.y1, 0], on.door, true) }])); thing([{ s: card([DOOR.x + DOOR.w / 2, DOOR.y0, -1.33], [DOOR.x - DOOR.w / 2, DOOR.y0, -1.33], [DOOR.x - DOOR.w / 2, DOOR.y1, -1.33], [DOOR.x + DOOR.w / 2, DOOR.y1, -1.33], turned(on.door)) }], cars[1]);
   const flap = thing(shapes.flap(), cars[3]); flap.position.set(1.32, FLOOR + .02, 1.2);
 
@@ -275,6 +282,7 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
 
   /* ---------- On the open benches ---------- */
   /* They look about while it waits. At the platform one after the other hops over the side, as the pigeon and his grandmother do, and goes home. at: where he is on that way, in metres of the place; null: he sits */
+  await rest();
   const guests = GUESTS.map(([kind, fur, coat, bench, z, yaw], i) => { const g = new THREE.Group(); g.add(built(shapes.guest(kind, coat, fur).map(p => ({ ...p, s: placed(p.s, pose(0, 0, 0, -Math.PI / 2 + yaw)) })))); g.name = 'guest'; return { g, i, x: BENCH[bench] - .02, z, yaw, at: null, wait: 0, line: g.children[0].children.find(m => m.material.isShaderMaterial) }; });
   function sits(yes) { for (const o of guests) { o.at = null; o.g.visible = yes; if (yes) { cars[2].add(o.g); o.g.position.set(o.x, FLOOR + .06, o.z); o.g.rotation.set(0, 0, 0); } } }
   function hop() { for (const o of guests) if (o.g.visible && !o.at) { const { x } = cars[2].position; scene.add(o.g); o.at = { from: [x + o.x, RAIL + FLOOR + .06, LINE + o.z], k: 0, way: [[x + o.x, LINE + 2.9 + .3 * (o.i % 2)], ...HOME] }; o.wait = .5 + [1, 0, 2, 3][o.i] * 1.1; } }
@@ -334,9 +342,10 @@ export function createTrain({ game, scene, look, solids, world, heard = () => {}
 
   /* ---------- People ---------- */
   const none = { x: 0, y: -60, z: 0, yaw: 0 }, away = n => ({ x: -30 - n * 2, z: -36 });   /* away: in an open field, side by side. When a place opens, everybody is put on its floor once (src/main.js), so they go aboard in the first frame after that */
-  const driver = game.actor({ id: 'driver', name: 'Μηχανοδηγός', voice: { like: 'argyris', pitch: .82, rough: .3 }, model: bust(person(DRIVER)), ...away(0), give: 0 });
+  const driver = game.actor({ id: 'driver', name: 'Μηχανοδηγός', voice: { like: 'argyris', pitch: .82, rough: .3 }, model: bust(await costume(rest, () => person(DRIVER))), ...away(0), give: 0 });
   let opened = false, out = []; const aboard = () => { if (opened) driver.aboard(at === 'away' ? none : desk); };
-  const riders = Object.fromEntries(Object.entries(LOOKS).map(([id, { look: l, ...o }], i) => [id, game.actor({ id, ...o, model: person(l), ...away(i + 1), give: .2 })]));
+  const riders = {};
+  for (const [i, [id, { look: l, ...o }]] of Object.entries(LOOKS).entries()) riders[id] = game.actor({ id, ...o, model: await costume(rest, () => person(l)), ...away(i + 1), give: .2 });
   /** He leans out of his window, or draws his head in: then somebody is painted on it as on the others. */
   function lean(yes) { leans = yes; if (opened) riders.man.aboard(yes ? sill : none); people(many); }
   const waits = [], later = (secs, each) => new Promise(done => waits.push({ t: 0, secs, each, done }));

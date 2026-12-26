@@ -22,6 +22,7 @@
                                   { mid, wide } too: from mid on come its finer parts, so many metres wide: they are left out where that is less than a dot, but never in a sharp picture
          → sift(eye) → how many triangles are drawn now. Where there are none the mesh has no layer, so that `visible` goes on belonging to the place
      whole(geometry)              the index with everything in it, for whoever asks what stands there and not what is seen (sight.js, ridge.js) */
+import { steps } from './steps.js';
 import * as THREE from 'three';
 import { pixel } from './ink.js';
 import { detail, trial } from './pace.js';
@@ -94,11 +95,12 @@ const MADE = new WeakMap();   /* the same corners are in several regions: cut on
     from both sides, so the way they look does not matter.
     → index: all the triangles, bundle after bundle, `from`: where each begins. first: the first bundle of each cell, box: 6 numbers for each cell. way: 6 for each bundle: where it looks,
     x y z, the smallest and the largest distance of its corners along that, and how far one of its triangles may look away from it */
-function bundles(geometry, cell, both, K, large) {
+function* bundles(geometry, cell, both, K, large) {
   const { kind, like } = geometry.userData.ways ?? {}, { reach = 0, of = null } = geometry.userData, steps = [0], p = geometry.attributes.position.array, all = geometry.index?.array ?? Uint32Array.from({ length: p.length / 3 }, (_, i) => i), N = all.length / K, nor = new Float32Array(N * 3), cells = new Map(), flat = new Uint8Array(N), high = kind ? new Float32Array(N) : null; let G = 0, count = 0;   /* K: 3 corners, or 2 of a line */
   /* What hangs on a wall (batch.js, back: false) looks the way the wall does, however its leaves bend: all its triangles together say which way that is */
   const walls = new Float64Array(N * 3); for (const [from, to] of geometry.userData.front ?? []) { const sum = [0, 0, 0]; for (let i = from; i < to; i++) { const [a, b, c] = [0, 1, 2].map(k => all[i * 3 + k] * 3), e = [0, 1, 2].map(k => p[b + k] - p[a + k]), f = [0, 1, 2].map(k => p[c + k] - p[a + k]); sum[0] += e[1] * f[2] - e[2] * f[1]; sum[1] += e[2] * f[0] - e[0] * f[2]; sum[2] += e[0] * f[1] - e[1] * f[0]; } for (let i = from; i < to; i++) { flat[i] = 1; walls.set(sum, i * 3); } }
   for (let i = 0; i < N; i++) {
+    if (!(i % 512)) yield;
     const t = (like ? like[i] : i) * K, a = all[t] * 3, b = all[t + 1] * 3, c = all[t + K - 1] * 3, ax = p[a], ay = p[a + 1], az = p[a + 2], bx = p[b], by = p[b + 1], bz = p[b + 2], cx = p[c], cy = p[c + 1], cz = p[c + 2];
     let nx = (by - ay) * (cz - az) - (bz - az) * (cy - ay), ny = (bz - az) * (cx - ax) - (bx - ax) * (cz - az), nz = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax); if (flat[i]) { nx = walls[i * 3]; ny = walls[i * 3 + 1]; nz = walls[i * 3 + 2]; } const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1; if (K === 3 && nx === 0 && ny === 0 && nz === 0) continue;   /* a triangle without an inside: nobody ever sees it */
     nor[i * 3] = nx /= l; nor[i * 3 + 1] = ny /= l; nor[i * 3 + 2] = nz /= l; count++; if (high) high[i] = l / Math.max(Math.hypot(bx - ax, by - ay, bz - az), Math.hypot(cx - bx, cy - by, cz - bz), Math.hypot(ax - cx, ay - cy, az - cz));
@@ -115,6 +117,7 @@ function bundles(geometry, cell, both, K, large) {
   const C = cells.size, index = new all.constructor(count * K), from = new Uint32Array(G + 1), way = new Float64Array(G * 6), first = new Uint32Array(C + 1), box = new Float64Array(C * 6), one = kind ? new Uint8Array(G) : null, room = kind ? new Float32Array(G) : null, thin = kind ? new Float32Array(G) : null, away = steps.length > 1 ? new Float32Array(C) : null, tags = of ? new Uint8Array(C) : null;
   let n = 0, g = 0, o = 0;
   for (const piles of cells.values()) {
+    if (!(o % 128)) yield;
     let x0 = Infinity, y0 = Infinity, z0 = Infinity, x1 = -Infinity, y1 = -Infinity, z1 = -Infinity;
     for (const [look, pile] of piles) {
       let sx = 0, sy = 0, sz = 0, lo = Infinity, hi = -Infinity, off = 0; for (const i of pile) { sx += nor[i * 3]; sy += nor[i * 3 + 1]; sz += nor[i * 3 + 2]; } const l = Math.hypot(sx, sy, sz) || 1; sx /= l; sy /= l; sz /= l;
@@ -133,9 +136,10 @@ function bundles(geometry, cell, both, K, large) {
    does not where one looks along the wall so flatly that the border is thinner than the line, and where it saves more than its six triangles cost. The corners outside are the same three times,
    so the edge is the same dots. kind: which way, for each triangle. like: the first triangle of its face: each face is a cell by itself. room: how many square metres it has. And of every bundle of a black edge bundles() says how thin its thinnest triangle is */
 const BANDS = [0, 0, .25, .8], WORTH = 450;
-function bordered(geometry) {
+function* bordered(geometry) {
   const p = geometry.attributes.position.array, q = geometry.attributes.normal.array, all = geometry.index.array, pos = [], nor = [], out = [], kind = [], like = [], room = [], { reach } = geometry.userData, upTo = [], of = i => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]], less = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   for (let i = 0; i < all.length; i += 3) {
+    if (!(i % (3 * 512))) yield;
     const [a, b, c, a2, c2, d] = all.subarray(i, i + 6), first = out.length / 3, put = (k, big, ...l) => { out.push(...l); for (let j = 0; j < l.length; j += 3) { kind.push(k); like.push(first); room.push(big); if (reach?.length) upTo.push(reach[i / 3]); } }; let cut = false;
     if (a === a2 && c === c2) {
       const Q = [a, b, c, d], P = Q.map(of), way = P.map((o, k) => less(P[(k + 1) % 4], o)), long = way.map(w => Math.hypot(...w)), n = cross(way[0], way[1]), m = cross(way[2], way[3]), wide = Math.min(...long), size = (Math.hypot(...n) + Math.hypot(...m)) / 2;
@@ -156,9 +160,12 @@ export function herd(list, index) {
   return { index, from, way: new Float64Array(G * 6).map((_, i) => i % 6 === 5 ? 1e9 : 0), first, box, fine, tags: list.some(o => o.of) ? Uint8Array.from(list, o => o.of ?? 0) : null, C, G };
 }
 
-export function sieve(mesh, { cell = 9, large = Infinity, rim = 0, slack = rim ? .06 : 0, made } = {}) {
-  const side = mesh.material.side, K = mesh.isLineSegments ? 2 : 3, back = side === THREE.BackSide, was = back && rim && mesh.geometry.attributes.normal ? bordered(mesh.geometry) : mesh.geometry, both = !!made || K === 2 || side === THREE.DoubleSide, key = `${cell} ${large} ${both}`; if (!MADE.has(was)) MADE.set(was, {});
-  const { index, from, way, first, box, one, room, thin, fine, away, tags, C, G } = made ?? (MADE.get(was)[key] ??= bundles(was, cell, both, K, large));
+export function sieve(mesh, options) { return steps(sift(mesh, options)); }
+/** The same work in pieces for landscapes. One material can have tens of thousands
+    of triangles. Keep their order, even when building a single mesh takes several frames. */
+export function* sift(mesh, { cell = 9, large = Infinity, rim = 0, slack = rim ? .06 : 0, made } = {}) {
+  const side = mesh.material.side, K = mesh.isLineSegments ? 2 : 3, back = side === THREE.BackSide, was = back && rim && mesh.geometry.attributes.normal ? yield* bordered(mesh.geometry) : mesh.geometry, both = !!made || K === 2 || side === THREE.DoubleSide, key = `${cell} ${large} ${both}`; if (!MADE.has(was)) MADE.set(was, {});
+  const { index, from, way, first, box, one, room, thin, fine, away, tags, C, G } = made ?? (MADE.get(was)[key] ??= yield* bundles(was, cell, both, K, large));
   const g = new THREE.BufferGeometry(), out = index.slice(), order = new THREE.BufferAttribute(out, 1).setUsage(THREE.DynamicDrawUsage), on = new Uint8Array(G).fill(1), there = new Uint8Array(C).fill(1);
   for (const [name, a] of Object.entries(was.attributes)) g.setAttribute(name, a);
   g.setIndex(order); g.userData.whole = index; g.boundingSphere = was.boundingSphere; g.boundingBox = was.boundingBox; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();

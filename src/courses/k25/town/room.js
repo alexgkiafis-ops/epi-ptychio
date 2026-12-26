@@ -7,7 +7,8 @@ import { createEye } from '../../../engine/sieve.js';
 import { slices } from '../../../game/next.js';
 import { createCountry } from '../land/country.js';
 import { paints } from './paint.js';
-import { bake, createGlow } from '../plain/look.js';
+import { createSkin } from '../coast/skin.js';
+import { bake, createGlow, createLook } from '../plain/look.js';
 import { createStill } from '../plain/built.js';
 import { house, dressHouse, slide, tower, scaffold } from './houses.js';
 import { ground, terraces } from './hill.js';
@@ -27,13 +28,13 @@ const ROUND = [FAIR[0] - 4.6, FAIR[1], FAIR[2] - 4.6, FAIR[0] + 4.6, FAIR[1] + 6
 /** now: the seconds of the carousel, those of the world. A test has its own. */
 export async function createRoom(game, { now } = {}) {
   const rest = slices(game.breathe);   /* it is built while he still walks in the plain: rest() gives the frame back whenever a slice of the work is over (game/next.js) */
-  const scene = new THREE.Scene(), far = createCountry('k25/town', { scene, lit: () => game.shared.lit });
+  const scene = new THREE.Scene(), far = await createCountry('k25/town', { scene, lit: () => game.shared.lit }, rest);
   await rest();
   /* The plain is a level floor. Keep its camera rules across the boards too, including when
      looking up at the clock, so the lens does not rise as the player changes banks. */
   const solids = [], world = { solids, ground: (x, z) => z < 39 ? ground(x, z) : undefined, slide, floor: 1,
     narrow: (x, z) => z < 32 || z > 87, surface: (s, x, z) => s?.surface ?? (z > 32 ? 'soil' : 'stone') };
-  const b = createStill({ bake }), look = paints(), t = tools(b, look.mat, solids, undefined, 0, undefined, look.at);
+  const b = createStill({ bake }), look = paints(await createLook({}, {}, rest), await createSkin(rest)), t = tools(b, look.mat, solids, undefined, 0, undefined, look.at);
   await rest(); terraces(t, solids); await rest();
   const counts = {}, fires = [];
   for (const h of HOUSES) { const n = t.stats.n; house(t, h); dressHouse(t, h, fires); counts[h.id] = t.stats.n - n; await rest(); }
@@ -53,7 +54,7 @@ export async function createRoom(game, { now } = {}) {
   });
   scene.userData.blocks = blocks;
   const before = scene.onBeforeRender, eye = createEye(() => blocks);
-  await rest(); const still = b.build(); await rest(); const light = sunlight(still, [fair.roof]); fair.lit(light); scene.add(still); cover(scene, still); await rest();
+  await rest(); const still = await b.build(rest); await rest(); const light = sunlight(still, [fair.roof]); fair.lit(light); scene.add(still); cover(scene, still); await rest();
   scene.onBeforeRender = function (r, s, camera, ...more) {
     before.call(this, r, s, camera, ...more);
     eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera));

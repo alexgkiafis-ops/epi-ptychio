@@ -33,7 +33,8 @@ import { createAudio } from './audio/audio.js';
 import { attach, openAt } from './book/ingame.js';
 import { createLap } from './book/lap.js';
 import { createHero } from './game/hero.js';
-import { createBeside, createStove, gap, shift } from './game/next.js';
+import { soft } from './engine/samples.js';
+import { createBeside, createStove, createWork, gap, shift } from './game/next.js';
 import { COURSES, PLACES, entrance, keeper, resumeAt, unlisted, wakes, ways } from './game/places.js';
 import { CAMPUS, createProgress, slip } from './game/progress.js';
 import { save } from './game/save.js';
@@ -106,6 +107,7 @@ async function start() {
       for (const a of room.actors) a.place(a.x, a.z, a.yaw, a.y);   /* now there is a floor */
     };
     room.game = Object.create(game, {
+      breathe: { value: work.forRoom(name) },
       mem: { get: () => progress.mem(course, name) }, shared: { get: () => progress.mem(course, `${course}/land`) },
       label: { value: ({ at, ...o }) => ui.label({ ...o, at: p => here !== room ? null : typeof at === 'function' ? at(p) : at }) },
       /* on: something of the place that moves, and the writing with it. Otherwise it stands in the room. */
@@ -130,6 +132,7 @@ async function start() {
   const rooms = keeper(async (name, module) => {
     const room = belong(name);
     await progress.study(PLACES[name].course);
+    if (name !== FIRST) await room.game.breathe();
     room.open(await module.createPlace(room.game));
     return room;
   });
@@ -152,10 +155,9 @@ async function start() {
   const mood = () => audio.mood(here.place.mood ?? PLACES[here.name].mood);
 
   /* ---------- The next place, while he still walks in this one ---------- */
-  const rests = [], waits = {}, left = {};   /* who waits for the next frame, the places on their way, and when he was last in or near one */
-  /** Kept when a new frame has begun, so that long work can be done in slices. Behind the curtain nobody waits for anything. */
-  const breathe = () => state === 'play' ? new Promise(go => { rests.push(go); }) : Promise.resolve();
-  function rest() { if (state === 'play') rests.shift()?.(); else for (const go of rests.splice(0)) go(); }
+  const work = createWork(), waits = {}, left = {};
+  const breathe = () => here.game.breathe() ?? Promise.resolve();
+  let firstInLine = null, covered = false;
   const stove = createStove({ renderer: view.renderer, camera: view.camera, breathe });
   /* Near a passage the place behind it is drawn as well, itself, so that the step over the line shows nothing (game/next.js, «beside»). */
   const beside = createBeside({ renderer: view.renderer, room: name => waits[name]?.done ? rooms.ready(name) ?? null : null, keep(name) { left[name] = game.time; }, sharp: () => pace.step, fault: e => fault(e) });
@@ -164,7 +166,7 @@ async function start() {
     left[name] = game.time;
     return waits[name] ??= (async () => {
       const room = await rooms(name);
-      await stove.heat(room.place.scene);
+      await stove.heat(room.place.scene, room.game.breathe);
       waits[name].done = true;
       return true;
     })().catch(e => { console.error(e); setTimeout(() => { delete waits[name]; }, 4000); return false; });
@@ -174,6 +176,9 @@ async function start() {
   function sweep() {
     if (game.time - swept < 5) return;
     swept = game.time;
+    /* A lecture can last much longer than AWAY. What he is about to visit is
+       still in use, even though there is no passage on the classroom floor. */
+    for (const name of here.ahead ?? []) left[name] = game.time;
     for (const name in left) {
       const room = rooms.ready(name);
       if (room === here || !room || game.time - left[name] < AWAY || waits[name] && !waits[name].done) continue;
@@ -183,12 +188,36 @@ async function start() {
   }
   /** place.passages: [{ x, z, w, d, to, near, when }]. Ground on which the next region begins. It is made ready from `near` metres on. */
   let toldToWait = false;   /* he was told to wait: that is no longer true once he may go on */
+  /* Only start the next neighbour when the nearer one is ready. Turning towards another
+     border can give it the next frame, even halfway through building this one. */
+  function next(place, { x, z }) {
+    let first = null, best = Infinity;
+    for (const p of place.passages ?? []) {
+      if (p.when && !p.when()) continue;
+      const d = gap(p, x, z);
+      if (d > (p.near ?? FAR_WAY) * (p.beside ? detail.reach : 1)) continue;
+      left[p.to] = game.time;
+      if (!waits[p.to]?.done && d < best) { best = d; first = p.to; }
+    }
+    return first;
+  }
+  /** On the title screen and in the lecture we already know the next destination.
+      Only after that, on a desktop, prepare at most one neighbour of its landing. */
+  async function ahead(name, from, how) {
+    const was = here;
+    if (was.name !== FIRST) was.ahead = [name];
+    if (!await prepare(name) || here !== was || input.hands === 'touch' || was.name === FIRST && state !== 'title') return;
+    const room = rooms.ready(name);
+    if (!room?.place.passages?.length || room.started) return;
+    const first = next(room.place, spawn(room.place, from, how));
+    if (first) { was.ahead?.push(first); prepare(first); }
+  }
   function cross() {
     const { x, z } = m.body;
+    firstInLine = next(here.place, m.body);
+    if (firstInLine) prepare(firstInLine);
     for (const p of here.place.passages ?? []) {
       const d = p.when && !p.when() ? Infinity : gap(p, x, z);
-      if (d > (p.near ?? FAR_WAY) * (p.beside ? detail.reach : 1)) continue;
-      prepare(p.to);
       if (d > 0) continue;
       if (waits[p.to]?.done) {
         if (toldToWait) { toldToWait = false; ui.hush(); }
@@ -253,12 +282,13 @@ async function start() {
       return await prepare(name) && state === 'play' && here === was && go(name, how);
     }
     const o = typeof how === 'string' ? { from: how } : Number.isFinite(how?.x) ? { at: how } : how ?? {}, old = here, from = o.from ?? old.name;
-    state = 'travel';
+    state = 'travel'; firstInLine = null;
     offer(null); input.clear(); keys(null);
     if (PLACES[name]?.course) progress.study(PLACES[name].course);
     let there = null;
-    try { [there] = await Promise.all([rooms(name), ui.curtain(true)]); } catch (e) { console.error(e); await ui.curtain(true); }
+    try { [there] = await Promise.all([work.behind(name, rooms(name)), ui.curtain(true)]); } catch (e) { console.error(e); await ui.curtain(true); }
     if (there) {
+      covered = true;   /* no frame of the new place before start() */
       stage.cut();   /* first, so that nobody takes the end of a question for an answer */
       safe(old.place, 'stop');
       ui.hush(); ui.panel(null); ui.jumps(null); game.about = null; quiet(false); goal(null);
@@ -268,6 +298,17 @@ async function start() {
       enter(there, o.at ?? spawn(there.place, from, o.with));
       if (PLACES[name].course && !PLACES[name].inner) { progress.went(PLACES[name].course, name); region(name); }
       does();
+      /* Start with the pictures that would otherwise block his first steps. If a
+         neighbour is close, put any time left into that crossing. */
+      if (!game.held && PLACES[name].course && !PLACES[name].inner) {
+        const end = performance.now() + 310;
+        firstInLine = next(there.place, m.body);
+        if (firstInLine) rooms.fetch(firstInLine);
+        /* With neither lettering nor a crossing, the first draw can send just
+           what is in sight. On one core even compiling the rest delays the door. */
+        if (firstInLine || there.writings.size || !soft.on) await work.behind(name, prepare(name), firstInLine ? 120 : 300);
+        if (firstInLine && performance.now() < end) await work.behind(firstInLine, prepare(firstInLine), end - performance.now());
+      }
       peek = true;
     } else { const p = spawn(old.place, name); hero.place(p.x, p.z, p.yaw, p.y); track(cam, old.place.world, feel(), 0, true); }
     state = 'play';
@@ -276,6 +317,15 @@ async function start() {
       prepare(name);   /* what he has not seen yet, a sign behind a house, the floor of a machine, is painted and sent to the card now, a little in each frame, and not at the moment he sees it */
     }
     else say({ text: await outdated() ? 'Βγήκε καινούργια έκδοση του παιχνιδιού. Ανανέωσε τη σελίδα: η πρόοδός σου είναι κρατημένη.' : 'Η πόρτα κόλλησε. Μάλλον φταίει το δίκτυο.' });
+    /* The first real picture uploads what is in sight, even a sign added by start().
+       Do that before uncovering the canvas. Otherwise the old picture can be exposed
+       and the player already running before he has a single frame of where he is. */
+    if (covered) {
+      covered = false;
+      if (!game.held && state === 'play' && PLACES[name].course && !PLACES[name].inner) {
+        const now = performance.now(); draw((now - last) / 1000); last = now;
+      }
+    }
     ui.curtain(false);
     return !!there;
   }
@@ -835,7 +885,6 @@ async function start() {
     /* The picture is a little larger than the window, because it is scaled by a whole number. */
     if (drawn !== view.width * 1e5 + view.height) { drawn = view.width * 1e5 + view.height; width = parseFloat(picture.style.width); height = parseFloat(picture.style.height); }
     ui.place(view.camera, width, height, far, place.world, pigeon.root.visible ? who : null);
-    rest();
   }
 
   /** The others who play and are in this place now, or in the one that is drawn beside it (src/online). In a scene of the story nobody stands in the picture who has nothing to do with it. */
@@ -871,6 +920,7 @@ async function start() {
   });
   Object.assign(game, {
     hero, say, travel, frame, use, keys, quiet, goal, again, leave, audio, ui, view, breathe, prepare, read,
+    ahead,
     near: name => !!waits[name]?.done, board(way) { trip = way; },
     region, resume: course => course ? travel(into(course)) : resume(),
     fetch(to) { if (to.includes('/')) return rooms.fetch(to); progress.study(to); rooms.fetch(into(to)); },
@@ -890,11 +940,21 @@ async function start() {
   const first = await rooms(FIRST);
   enter(first, spawn(first.place, null));
   pace.reset(settings.lines);
-  const on = onward(); if (on && on.name !== FIRST) rooms.fetch(on.name);
+  const on = onward();
+  if (on && on.name !== FIRST) {
+    if (PLACES[on.name].inner) rooms.fetch(on.name);
+    else ahead(on.name, on.from);
+  }
   ui.title(on); ui.muted(settings.mute); ui.curtain(false);
   online.watch();
   const study = () => { for (const id in COURSES) if (progress.begun(id)) progress.study(id); };
   study(); addEventListener('online', study);
+  function draw(dt) {
+    if (state !== 'menu') { step(Math.max(0, Math.min(.1, dt))); pace.beat(dt); pace.tick(dt, !!company || beside.on); }
+    dirty = false;
+    if (peek && state !== 'menu') { peek = false; measured = detail.reach; pace.look(); preview(); }
+    view.draw(here.place.scene);
+  }
   let last = performance.now();
   const tick = now => {
     requestAnimationFrame(tick);
@@ -902,11 +962,11 @@ async function start() {
     last = now;
     tells();
     if (state === 'read') { if (!game.held && (reads(Math.max(0, Math.min(.1, dt))) || dirty)) { dirty = false; lap.draw(here.place.scene); } return; }
-    if (game.held || state === 'menu' && !dirty) return; /* a still picture costs nothing */
-    if (state !== 'menu') { step(Math.max(0, Math.min(.1, dt))); pace.beat(dt); pace.tick(dt, !!company || beside.on); }
-    dirty = false;
-    if (peek && state !== 'menu') { peek = false; measured = detail.reach; pace.look(); preview(); }   /* the curtain is still closed */
-    view.draw(here.place.scene);
+    if (game.held || state === 'menu' && !dirty || covered) return; /* a still picture costs nothing */
+    draw(dt);
+    /* On a slow software renderer a frame can last a tenth of a second. Spend
+       a small part of that on the road ahead, so a sprint does not outrun the queue. */
+    if (state === 'play' || state === 'title') work.frame(firstInLine, soft.on ? Math.min(20, Math.max(4, dt * 180)) : 2.5);
   };
   addEventListener('resize', () => { cam.wide = wide(view.camera); dirty = true; });
   requestAnimationFrame(tick);
@@ -918,7 +978,7 @@ async function start() {
     warp(x, z, yaw = 0, pitch, y = footing(here.place.world, x, z, m.body.r, 0, m.body.h)) { stand({ x, y, z, yaw }); if (pitch !== undefined) { cam.pitch = pitch; track(cam, here.place.world, feel(), 0, true); } ui.settle(); },
     async showSolids() { here.place.scene.add((await import('./debug.js')).outlines(here.place.world.solids)); },
     /** Advance by hand while game.held is true. */
-    step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) if (state === 'read') reads(dt); else step(dt); lap.draw(here.place.scene); }, lap,
+    step(dt = 1 / 60, n = 1) { for (let i = 0; i < n; i++) if (state === 'read') reads(dt); else step(dt); lap.draw(here.place.scene); work.frame(firstInLine, 4); }, lap,
     bench: Object.assign(async secs => (await import('./bench.js')).run(game, secs), { tools: () => import('./bench.js') })
   });
   attach(game);

@@ -1,4 +1,6 @@
 /* Τροχός. No story to advance, no ticket. Leave the lens in the player's hands. */
+import { slices } from '../../../game/next.js';
+import { costume } from '../../../engine/paint.js';
 import { OPEN } from '../../../game/places.js';
 import { createBreath } from '../../../game/breath.js';
 import { createGranny } from '../granny.js';
@@ -24,7 +26,7 @@ const POSTS = [[-2.9, 20.4], [-3.4, 21.6], [-10.2, 20.6]].map(([u, v]) => { cons
 export async function createPlace(game) {
   const room = await createRoom(game), { scene, world, ride } = room;
   const [x, z] = here(-6.5, 20);
-  const fish = family(game, room);
+  const fish = await costume(slices(game.breathe), () => family(game, room));
   world.dry = WATER + .03;
   const granny = createGranny(game, { name: 'k25/wheel', scene, world, lines: GRANNY, may, posts, talks: () => fish.speaking, decks: [{ to: 'k25/plain', x: -89.8, z: 20, w: 3.8, d: 2.6 }] });
   room.folk.granny = granny.who;

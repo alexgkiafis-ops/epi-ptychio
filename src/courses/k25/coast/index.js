@@ -12,6 +12,7 @@
                   of a walk waits for ever: trek() sees to it that everybody gets there. And whoever the goal names answers E wherever he is on his way (test/meet.test.js)
    The little gate, the lighthouse, the tolls, the sheet, in this order below, then the hill, the water, and the wooden gate where the road ends for now. tools/play/coast.mjs plays it.
    The boat, the telegraph and the ribbons (village*.js) wait: nothing here makes createVillage(), so nothing of them stands there. What is remembered of them stays remembered. */
+import { costume } from '../../../engine/paint.js';
 import { slices } from '../../../game/next.js';
 import { detail } from '../../../engine/pace.js';
 import { save } from '../../../game/save.js';
@@ -83,14 +84,14 @@ export async function createPlace(game) {
 
   /* ---------- People ---------- */
   await rest();
-  const granny = game.actor({ ...role('granny'), ...P.granny.square, give: .2 });
-  let fani = mem.sheet ? null : game.actor({ ...role('fani'), ...P.fani, give: .1 });
+  const granny = await costume(rest, () => game.actor({ ...role('granny'), ...P.granny.square, give: .2 }));
+  let fani = mem.sheet ? null : await costume(rest, () => game.actor({ ...role('fani'), ...P.fani, give: .1 }));
   /* Nobody can sit inside something solid: the bench leaves him his place, and he is solid there himself. */
   const seat = world.solids.findIndex(b => b.x0 < P.bench.x && b.x1 > P.bench.x && b.z0 < P.bench.z && b.z1 > P.bench.z && b.y1 - P.bench.y > .3 && b.y1 - P.bench.y < .6);
   if (seat >= 0) { const { x0, x1, z0, z1, y0, y1 } = world.solids[seat]; world.solids.splice(seat, 1, box(x0, P.stathis.x - .34, z0, z1, y0, y1, { cam: false }), box(P.stathis.x + .34, x1, z0, z1, y0, y1, { cam: false })); world.grid = null; }
   await rest();
-  const stathis = game.actor({ ...role('stathis'), ...P.stathis, give: 0 });   /* whoever had helped him in an older version has him in class */
-  let argyris = mem.lamp ? null : game.actor({ ...role('argyris'), ...P.argyrisDown, give: .1 });   /* at the door of his lighthouse, where whoever comes along the pier sees him */
+  const stathis = await costume(rest, () => game.actor({ ...role('stathis'), ...P.stathis, give: 0 }));   /* whoever had helped him in an older version has him in class */
+  let argyris = mem.lamp ? null : await costume(rest, () => game.actor({ ...role('argyris'), ...P.argyrisDown, give: .1 }));   /* at the door of his lighthouse, where whoever comes along the pier sees him */
   const WHO = { granny, stathis, get fani() { return fani; }, get argyris() { return argyris; } };
   argyris?.look('hero');
   stathis.seat(P.stathis.seat ?? .45); stathis.pose('sit');

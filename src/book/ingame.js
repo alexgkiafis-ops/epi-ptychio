@@ -21,7 +21,7 @@
      counts(chapters, keep, lived)   those numbers, from any list. For mine() and the tests
      SAYS                    every word of the slips. They stand in docs/script.md as well
    There is no other way to it (user, 25/12/2026: «I really only want them to be able to open it inside the game only»).
-   Nothing of it is downloaded with the game: the book comes a little after he has got it, a chapter when he opens it, and what was made of the chapters is thrown away when he
+   Nothing of it is downloaded with the game: the book comes at a pause after he has got it, a chapter when he opens it, and what was made of the chapters is thrown away when he
    shuts it. */
 import { hasBag } from '../content/bag.js';
 import { slip } from '../ui/books.js';
@@ -38,7 +38,7 @@ export const SAYS = {
   there: ['Άνοιξέ το σε αυτή τη σελίδα.', 'Άγγιξέ το για να ανοίξει εκεί.'],
   lost: 'Το βιβλίο δεν ήρθε. Μάλλον φταίει το δίκτυο.'   /* he gets up again with nothing in his wings, and says why */
 };
-const STAY = 9000, READ = 4000, CALM = 600, TICK = 200, AHEAD = 4000, STILL = 800;   /* ms a slip stays, after which it has been read, of silence before it comes, between two looks, after which the book is fetched once he has it, and that he has stood when it is made ready */
+const STAY = 9000, READ = 4000, CALM = 600, TICK = 200;   /* ms a slip stays, after which it has been read, of silence before it comes, and between two looks */
 const ui = () => document.getElementById('ui');
 
 export const hasTheBook = hasBag;
@@ -170,13 +170,14 @@ export function tellPage(game, station) {
 
 export function attach(game) {
   const { won } = game, button = ui().querySelector('.tomekey');
-  /* Made ready while nothing moves that he looks at: before he begins, in the pause, while a line waits for him, or when he has stood still for a moment. */
-  let still = 0; const quiet = () => ['title', 'menu'].includes(game.mode) || still >= STILL && (game.mode === 'play' || !!game.ui.waiting);
-  const fetched = setInterval(() => { if (hasTheBook()) { clearInterval(fetched); setTimeout(() => soon({ quiet, busy: () => game.pace?.rest(1.5) }), AHEAD); } }, TICK);
+  /* Even during a line of dialogue the road and the people on it move. Only
+     in the pause menu can a first book layout or snapshot hold up no frame. */
+  const quiet = () => game.mode === 'menu';
   game.won = (ids, o) => { const r = won(ids, o), station = BY_ITSELF[`${game.name}/${o?.spot}`]; if (station) tellPage(game, station); return r; };
-  let told = false;   /* he has seen the card, or it is on its way */
+  let fetched = false, told = false;   /* he has seen the card, or it is on its way */
   const look = () => {
-    const his = hasTheBook(); still = (game.motor?.speed ?? 0) < .05 ? still + TICK : 0;
+    const his = hasTheBook();
+    if (his && !fetched && quiet()) { fetched = true; soon({ quiet, busy: () => game.pace?.rest(1.5) }); }
     if (button && button.hidden === his) { button.hidden = !his; ui().toggleAttribute('data-tome', his); }
     if (!his || keep.card()) told = his;
     else if (!told) { told = true; present(game, SAYS.title, '', SAYS.got, seen => { if (seen) keep.carded(); else told = false; }); }

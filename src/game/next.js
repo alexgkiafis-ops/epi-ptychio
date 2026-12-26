@@ -5,6 +5,7 @@
                         it stands: scene.userData.offset (land/country.js writes it). Without one it stands at 0, 0, 0
    gap(area, x, z)      metres from here to a piece of ground { x, z, w, d } or { x, z, r }
    slices(breathe) → rest()      for whoever builds a place: `await rest()` between two steps, and he who plays next door meanwhile does not feel it
+   createWork()   one allowance for the whole frame, shared by every room and its stove
    createStove({ renderer, camera, breathe }) → {
      heat(scene) → Promise     every shader, picture and shape of it goes to the graphics card, a few milliseconds in each frame, so that the
                                first look at it costs no more than any other
@@ -81,7 +82,7 @@ export function createStove({ renderer, camera, breathe, now = () => performance
     }
   }
   /** The card makes shaders on the side. Whoever asks for one too early waits for it with the whole game. */
-  async function ready(programs) {
+  async function ready(programs, breathe) {
     for (let i = 0; i < 400 && programs.some(p => p.isReady && !p.isReady()); i++) {
       const from = now();
       await breathe();
@@ -89,31 +90,35 @@ export function createStove({ renderer, camera, breathe, now = () => performance
     }
   }
   return {
-    async heat(scene) {
+    async heat(scene, pause = breathe) {
+      await pause();
       const lights = [], things = [], kinds = new Map(), list = () => renderer.info.programs ?? [];
       scene.traverse(o => { if (o.isLight) lights.push(o); else if (o.geometry && o.material) { things.push(o); for (const m of [o.material].flat()) if (!kinds.has(m)) kinds.set(m, o); } });
       scene.updateMatrixWorld();
-      await breathe();
-      let from = now();
-      const rest = async () => { await breathe(); from = now(); }, slice = () => now() - from > SLICE ? rest() : null, done = new Set();
-      /* What is written somewhere is painted only now, line by line, see engine/writing.js. */
-      for (const t of parts(scene).textures) if (t.image && !t.isRenderTargetTexture) { while (t.userData?.paint?.(true) === false) await slice(); await slice(); renderer.initTexture(t); await slice(); }
-      /* The card makes shaders on the side, one after the other. To ask for anything about one makes the whole game wait until the card has done all it
-         was told, so that is asked once for all of them. */
+      const slice = slices(pause, now), done = new Set();
+      await slice();
+      /* Ask for the programs first. While the card builds them we can paint the signs.
+         Asking for uniforms sooner would make the whole page wait for the card. */
       const fresh = [], news = [];
       for (const o of new Set(kinds.values())) {
         const known = new Set(list());
         renderer.compile(o, camera, scene);
         const some = list().filter(p => !known.has(p));
-        if (some.length) { fresh.push(...some); news.push(o); await rest(); await ready(some); from = now(); } else await slice();
+        if (some.length) { fresh.push(...some); news.push(o); }
+        await slice();
       }
-      for (const p of fresh) p.getUniforms?.();
+      for (const t of parts(scene).textures) if (t.image && !t.isRenderTargetTexture) {
+        while (t.userData?.paint?.(true) === false) await slice();
+        await slice(); renderer.initTexture(t); await slice();
+      }
+      await ready(fresh, pause);
+      for (const p of fresh) { p.getUniforms?.(); await slice(); }
       /* The first thing that is drawn with a new one is a frame's work by itself: only then the card really takes it in. */
-      for (const o of news) { await rest(); if (o.parent) { touch(scene, lights, [o]); done.add(o); } }
-      if (news.length) await rest();
+      for (const o of news) { await pause(); if (o.parent) { touch(scene, lights, [o]); done.add(o); } }
+      if (news.length) await pause();
       const left = things.filter(o => !done.has(o));
       while (left.length) { const some = left.splice(0, MANY).filter(o => o.parent); if (some.length) touch(scene, lights, some); await slice(); }
-      await rest();
+      await pause();
     },
     cool(scene, ...others) {
       const mine = parts(scene), used = others.map(parts);
@@ -125,8 +130,41 @@ export function createStove({ renderer, camera, breathe, now = () => performance
 /** For whoever builds a place: a place is half a second of work, and he still plays next door. → rest(), to be waited for between two steps: when they have taken longer than a slice it gives the
     frame back. breathe: game.breathe. Without it (a test) nobody waits, and behind the curtain it is over at once. */
 export function slices(breathe, now = () => performance.now()) {
+  if (breathe?.slice) return breathe.slice;
   let from = now();
   return async () => { if (breathe && now() - from > SLICE) { await breathe(); from = now(); } };
+}
+
+/** One queue even when three passages are within reach. Only the builder invited this frame
+    may run. A download finishing or a new builder starting does not buy another slice.
+    Behind the curtain finish only the destination, then spend a bounded time on its pictures. */
+export function createWork(now = () => performance.now()) {
+  const waiting = [];
+  let active, until = 0, hurry = null;
+  function wake(i) { if (i >= 0) waiting.splice(i, 1)[0].go(); }
+  function forRoom(name) {
+    const rush = () => name === hurry && now() < until;
+    const breathe = () => rush() ? null : new Promise(go => { waiting.push({ name, go }); });
+    breathe.slice = () => active === name && now() < until ? null : breathe();
+    return breathe;
+  }
+  return {
+    forRoom,
+    frame(first, ms) {
+      const i = waiting.findIndex(w => w.name === first);
+      if (!waiting.length || hurry) return;
+      active = waiting[i < 0 ? 0 : i].name; until = now() + ms;
+      wake(i < 0 ? 0 : i);
+    },
+    async behind(name, task, ms = Infinity) {
+      active = hurry = name; until = now() + ms;
+      wake(waiting.findIndex(w => w.name === name));
+      let alarm;
+      try {
+        return await (ms === Infinity ? task : Promise.race([task, new Promise(go => { alarm = setTimeout(go, ms); })]));
+      } finally { clearTimeout(alarm); active = undefined; hurry = null; until = 0; }
+    }
+  };
 }
 
 /* ---------- Beside: the next place, itself, near a passage ---------- */

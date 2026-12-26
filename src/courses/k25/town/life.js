@@ -1,5 +1,7 @@
 /* A fifth of a second at a time in the distance, normal actors in conversation. The small people keep their
    own colours, heights and ears and share one moving mesh. Nobody jumps to a new spot when changing scale. */
+import { slices } from '../../../game/next.js';
+import { costume } from '../../../engine/paint.js';
 import * as THREE from 'three';
 import { batch, flat } from '../../../engine/batch.js';
 import { detail } from '../../../engine/pace.js';
@@ -89,9 +91,10 @@ function prop(id) {
 }
 
 export async function residents(game, room, spots) {
+  const rest = slices(game.breathe);
   const all = [], actors = {}, eye = room.eye;
   for (const [id, name, species, build, top, color, bottom, extras, fur] of folk) {
-    const model = person({ species, build, top: [top, color, id === 'gear' ? '#d9ac67' : MILK], bottom: [bottom, NAVY], shoes: [bottom === 'shorts' ? 'sneakers' : 'boots', '#573733'], extras, hat: color, ...(fur ? { fur } : {}) });
+    const model = await costume(rest, () => person({ species, build, top: [top, color, id === 'gear' ? '#d9ac67' : MILK], bottom: [bottom, NAVY], shoes: [bottom === 'shorts' ? 'sneakers' : 'boots', '#573733'], extras, hat: color, ...(fur ? { fur } : {}) }));
     const p = DAY[id](0), a = actors[id] = game.actor({ id, name, voice: species === 'tortoise' ? 'turtle' : species === 'stork' ? 'crow' : species, model, ...p, z: p.z + (p.seat ? .88 : 0), give: .12 });
     const q = { id, color, fur, a, p, time: 0, full: false, tool: prop(id) };
     model.root.visible = false;
@@ -100,7 +103,7 @@ export async function residents(game, room, spots) {
     /* Whoever tells how many metres he has gone has feet that go just as fast, however slowly he begins (poses.js, push) */
     model.strike = (pose, t, more) => { if (q.full) strike(pose, q.p.gone !== undefined && (pose === 'walk' || pose === 'push') ? q.p.gone / model.gait.speed.walk : t, more); };
     all.push(q);
-    await game.breathe?.();
+    await rest();
   }
   const place = () => { for (const q of all) q.a.aboard(q.p); };
   const small = little(room.scene, all, eye);

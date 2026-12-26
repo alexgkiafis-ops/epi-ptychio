@@ -13,6 +13,8 @@
                  his brow where he began, and again. Whoever stands where his blade goes makes him wait.
    THE BOY       takes a sheaf from where they lie, carries it over, stands it up against the others, and goes for the next, with a breath after every second one. When none lies there any
                  more he rests, and as soon as nobody sees the two heaps all is as it was. */
+import { outfit } from '../../../engine/paint.js';
+import { steps } from '../../../engine/steps.js';
 import { LINED } from '../../../engine/rig.js';
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
@@ -35,7 +37,8 @@ export const HANDS = {
     look: { species: 'rabbit', ears: 'flop', build: 'short', fur: '#c9a57a', alt: '#f3e6d0', top: ['shirt', '#9db8c9'], bottom: ['shorts', '#7a5a3a'], shoes: 'bare', extras: ['straw'], hat2: '#3a7a5a', marks: ['freckles'], face: { lids: .05 }, style: { bounce: 1.4 } } }
 };
 
-export function createFarm({ game, room, speaks }) {
+export function createFarm(options, rest) { return steps(farm(options), rest); }
+function* farm({ game, room, speaks }) {
   let h = game.hero; const F = room.field, who = {}, hands = [], near = (a, b, r) => Math.hypot(a.x - b.x, a.z - b.z) < r;
   const lens = () => game.view?.camera;
   /** Is somebody who stands there in the picture? */
@@ -43,12 +46,12 @@ export function createFarm({ game, room, speaks }) {
   function seen(p) { const c = lens(); if (!c) return false; v3.set(p.x, (p.y ?? 1) + .8, p.z).applyMatrix4(m4.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); return v3.z < 1 && Math.abs(v3.x) < 1.15 && Math.abs(v3.y) < 1.25; }
 
   for (const hand of F.hands) {
-    const { look, rest, ...o } = HANDS[hand.id], a = game.actor({ id: hand.id, ...o, model: person(look), x: hand.x, z: hand.z, yaw: hand.yaw, y: hand.y, give: .1 }), update = a.update;
+    const { look, rest, ...o } = HANDS[hand.id], a = game.actor({ id: hand.id, ...o, model: yield* outfit(() => person(look)), x: hand.x, z: hand.z, yaw: hand.yaw, y: hand.y, give: .1 }), update = a.update;
     const w = { id: hand.id, a, hand, here: false, heard: 9, rest: rest * RAD, dx: Math.sin(hand.yaw), dz: Math.cos(hand.yaw) };
     a.update = (dt, time, to) => { if (w.here) update?.(dt, time, to); };   /* who is not there does nothing, and costs nothing */
     if (a.model?.root) a.model.root.visible = false;
     w.job = hand.act === 'walk' ? carrier(w) : mower(w);
-    who[hand.id] = a; hands.push(w);
+    who[hand.id] = a; hands.push(w); yield;
   }
 
   /* ---------- With a scythe ---------- */

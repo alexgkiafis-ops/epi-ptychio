@@ -76,11 +76,12 @@ function gable(t, a, e, h, top, side) {
   t.solid(2.7, top - .38, 0, .65, 2.54, .74, { cam: 'foot' });
 }
 
-export function crossing({ b, solids, mat, T, sheet, scene, band, lay, set, casts, roof, tree, poplar }) {
+export async function crossing({ rest, b, solids, mat, T, sheet, scene, band, lay, set, casts, roof, tree, poplar }) {
   const t = tools(b, mat, solids, undefined, 0, undefined, sheet);
-  platform(t, T);
+  platform(t, T); await rest();
   band([[54.7, 2.15], [50, .6], [50, -59.8]], 3, 1.043, 'road', { tint: '#fff3d6', size: 4.5 });
   for (const [i, [x0, x1, z0, z1, h, top, tint]] of COTTAGES.entries()) {
+    await rest();
     const x = (x0 + x1) / 2, z = (z0 + z1) / 2;
     /* On the edge of the plain the windows can share the station's painted shutters.
        These three roofs are seen from well beyond the rails. Only the sills and doors cost detail. */

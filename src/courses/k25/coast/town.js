@@ -94,11 +94,11 @@ const white = (x0, x1, y0, y1, z0, z1, skip = '') => block(x0, x1, y0, y1, z0, z
     through on the wall of the other, in dots. ['lid', y, x0, x1, z0, z1]: without it the far edge of a roof that one looks down on is one. */
 const faces = list => shape(tri => { for (const [side, c, a, b, y0, y1] of list) { if (side === 'lid') { const P = (x, z) => [x, c, z, 0, 0]; tri(P(a, y1), P(b, y1), P(b, y0)); tri(P(a, y1), P(b, y0), P(a, y0)); continue; } const q = side === 'N' ? [[b, c], [a, c]] : side === 'S' ? [[a, c], [b, c]] : side === 'E' ? [[c, b], [c, a]] : [[c, a], [c, b]], P = (i, y) => [q[i][0], y, q[i][1], 0, 0]; tri(P(0, y0), P(1, y0), P(1, y1)); tri(P(0, y0), P(1, y1), P(0, y1)); } }, { flat: true });
 
-export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY, measures }) {
+export async function createTown({ rest, b: land, solids, casts, mat, T, game, scene, laneY, measures }) {
   /* How many triangles each part of the village costs, outlines included: town.count, for whoever has to make room. */
   const count = {}; let part0 = 'houses';
   const tally = (s, o, near = '') => { count[part0 + near] = (count[part0 + near] ?? 0) + s.pos.length / 9 * (o?.line ? 2 : 1); };
-  const skin = createSkin(), { at } = skin, M = { ...mat, ...skin.mat, soft: { name: 'soft' } }, green = createGreen(at), hide = { cam: false }, r = dice(57), { LANE, TERRACE, OFFICE, WORKSHOP, CAFE, G, blocks = [] } = measures;
+  const skin = await createSkin(rest), { at } = skin, M = { ...mat, ...skin.mat, soft: { name: 'soft' } }, green = createGreen(at), hide = { cam: false }, r = dice(57), { LANE, TERRACE, OFFICE, WORKSHOP, CAFE, G, blocks = [] } = measures;
 
   /* ---------- Small things: one picture for each part of the village, shown while the player is near it ---------- */
   /* The village has four parts: [its middle x, z, how near the player has to be for its small things, and for the black outlines of the rest]. From far away a line is thinner than a dot, and a third of all the triangles. */
@@ -249,7 +249,7 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
   }
   /* ---------- The houses ---------- */
   const built = {};
-  for (const [name, x0, x1, z0, z1, y0, h, o] of PLAN) { built[name] = house(name, x0, x1, z0, z1, y0, h, o); }
+  for (const [name, x0, x1, z0, z1, y0, h, o] of PLAN) { built[name] = house(name, x0, x1, z0, z1, y0, h, o); await rest(); }
 
   part0 = 'office, workshop, arch';
   /* The telegraph office: one tall storey on its terrace, and on its roof the mast where all the wires of the village meet. */
@@ -306,6 +306,7 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
     land.add(shape(tri => { for (const q of squares([[x0, z1], [x1, z1], [x1, z0], [x0, z0]], { hid: housed, step: 2 })) for (let i = 1; i + 1 < q.length; i++) tri(...[q[0], q[i], q[i + 1]].map(([x, z]) => [x, y, z, (x - x0) / 1.6, (z1 - z) / 1.6])); }, { flat: true }), M.flag, { tint });
   };
   /* It begins a finger inside the walls that stand on it: two surfaces in one plane fight, and the whole street sees it. */
+  await rest();
   for (const g of RAISED) ground(...g);
   /* On the terraces behind the rows: a cypress and an olive. */
   place(green.cypress(7), 55.4, 3.2, -15.6, 3); place(green.olive(1.1, .2), 48.5, 3.2, 15, 2);
@@ -321,6 +322,7 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
   /* A way of larger flags leads from the foot of the lane straight across to the gate of the pier: whoever comes down sees where the village goes. */
   flat(2, 28, -2, 2, G - .006, 'flag', '#fff8ee'); for (const z of [-2.32, 2]) flat(2, 28, z, z + .32, G - .0035, 'plain', '#f3e6d6');
   { const R = 2.45, [u0, v0, u1, v1] = at.pebbles;   /* a ring of them round the bench of the tree, and clear of the way of flags */ for (const [sx, sz] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) flat(Math.min(TREE.x, TREE.x + sx * R), Math.max(TREE.x, TREE.x + sx * R), Math.min(TREE.z, TREE.z + sz * R), Math.max(TREE.z, TREE.z + sz * R), G - .002, 'pics', '#fff6ea', (x, z) => [u0 + (u1 - u0) * Math.abs(x - TREE.x) / R, v0 + (v1 - v0) * Math.abs(z - TREE.z) / R]); }
+  await rest();
   place(green.plane(), TREE.x, G, TREE.z, .4);
   b.add(loft([[0, 1.75], [.46, 1.75], [.46, 1.25], [.3, 1.25]], 12), M.wall, { at: pose(TREE.x, G, TREE.z), tint: WASH.white, line: true });
   solids.push(circle(TREE.x, TREE.z, .8, G, G + 4), circle(TREE.x, TREE.z, 1.75, G, G + .46, hide), circle(TREE.x, TREE.z, 5.6, G + 5.2, G + 10.5, { veil: true })); casts.push({ round: [TREE.x + 1, TREE.z, 6], h: 6 });   /* its shade is the one large shadow of the square: half of it lies in it, and the café */
@@ -349,6 +351,7 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
     if (load === 'fish') for (const [cx, cy, cz, t] of [[-.55, .74, -.26, .1], [-.5, .74, .3, -.15], [.4, .74, -.2, .2], [.42, .74, .32, 0], [-.1, 1.24, .05, .6]]) fine.add(placed(crateOf(.22), pose(cx, cy, cz, t)), M.pics, { at: m });
     else for (const [cx, cz, size] of [[-.7, -.24, .8], [-.62, .32, .7], [.05, .06, .9], [.7, -.26, .7], [.74, .3, .8]]) for (const p of green.jar(size)) fine.add(placed(p.s, pose(cx, .72, cz, cx * 9)), M[p.m], { at: m, tint: p.tint, line: p.line });
     solids.push(turned(x, z, 2.5, 1.5, turn, G, G + 1.3, hide)); for (const s of [-1, 1]) for (const [along, high] of [[1.6, .66], [2.5, .34]]) solids.push(turned(x + Math.cos(turn) * along + Math.sin(turn) * s * .5, z - Math.sin(turn) * along + Math.cos(turn) * s * .5, .9, .1, turn, G, G + high, hide)); casts.push({ box: [x - 1, x + 1, z - .8, z + .8], h: .9 }); };
+  await rest();
   cart(10.9, -9.2, .5, 'fish');
 
   part0 = 'streets';
@@ -388,11 +391,11 @@ export function createTown({ b: land, solids, casts, mat, T, game, scene, laneY,
     roofAt, skin, green, fine, place, small, cart, wallOf, at3, rect, quad, M, count, crateOf, part(name) { part0 = name; },
     points: { tree: { x: TREE.x, y: G, z: TREE.z }, clock: { x: (BELL.x0 + BELL.x1) / 2, y: G + 5.6, z: BELL.z1 + .5 }, cafe: { x: (CAFE.x0 + CAFE.x1) / 2, y: G, z: CAFE.z0 }, well: { x: WELL.x, y: G, z: WELL.z } },
     still: b,
-    build() {
+    async build() {
       const boxed = g => { g.userData.box = new THREE.Box3().setFromObject(sifted(g)); g.userData.on = true; scene.add(g); return g; };
-      for (const [name, k] of Object.entries(fines)) { const g = k.build(); g.name = `fine ${name}`; g.userData.near = AREAS[name]; groups.push(boxed(g)); }
-      { const g = picture.build(); g.name = 'town'; wholes.push(boxed(g)); }
-      for (const [name, k] of Object.entries(lands)) { const g = k.build(); g.name = `town ${name} edges`; wholes.push(boxed(g)); for (const m of g.children) { m.userData.near = AREAS[name]; inks.push(m); } }
+      for (const [name, k] of Object.entries(fines)) { const g = k.build(); g.name = `fine ${name}`; g.userData.near = AREAS[name]; groups.push(boxed(g)); await rest(); }
+      { const g = picture.build(); g.name = 'town'; wholes.push(boxed(g)); await rest(); }
+      for (const [name, k] of Object.entries(lands)) { const g = k.build(); g.name = `town ${name} edges`; wholes.push(boxed(g)); await rest(); for (const m of g.children) { m.userData.near = AREAS[name]; inks.push(m); } }
     },
     /** Other still things of the place that should be asked the same question: the parts of the picture of room.js. */
     watch(list) { for (const g of list) { g.userData.box = new THREE.Box3().setFromObject(sifted(g)); others.push(g); } },

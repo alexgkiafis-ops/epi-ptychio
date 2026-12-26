@@ -34,17 +34,18 @@ function gather(heap, bake, whose) {
   return { p, done: () => ({ parts: parts.filter(q => q.heap.size).map(q => ({ name: q.name, of: q.of, size: q.heap.size, shape: q.heap.geometry() })), wires, lamps, smoke, folk }) };
 }
 
-export function raise({ self, heap, bake, put, dress, air, glsl, mesh, gone: { realm, GONE, isReal }, whose }) {
+export function* raise({ self, heap, bake, put, dress, air, glsl, mesh, gone: { realm, GONE, isReal }, whose }) {
   const one = name => name ? 1 + Math.log2(whose(name)) : 0;   /* a lamp or a smoke has one owner: 1 + its place in REGIONS */
   /* From the high channel the far shore is half a kilometre away. Keep the land and its skyline,
      leave the small holdings, wires and traffic of that shore together. */
   const high = self === 'wheel';
   const visible = Object.entries(PLACES).filter(([name]) => !high || !['west', 'folk'].includes(name));
-  const all = visible.map(([name, place]) => {
+  const all = [];
+  for (const [name, place] of visible) {
     const key = place.own ? `${name} ${self}` : name;
     if (!KEPT.has(key)) { const g = gather(heap, bake, whose); g.p.part(name); place.build(kit, g.p, { self }); KEPT.set(key, g.done()); }
-    return KEPT.get(key);
-  });
+    all.push(KEPT.get(key)); yield;
+  }
   for (const { parts } of all) for (const { name, shape, of } of parts) {
     if (of === self) continue;
     if (high && name.startsWith('south ') && !['south river', 'south lias'].includes(name)) continue;

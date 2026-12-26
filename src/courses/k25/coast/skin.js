@@ -7,10 +7,11 @@
        pics   the sheet                         cut    the same sheet for what has holes: both sides, nothing where the picture is clear
        veil   the sheet for crowns that one walks under: whole, and right before the lens they go away in squares as cut does
      TRIM     the colours a house may give its woodwork       WASH   the colours of walls */
+import { steps } from '../../../engine/steps.js';
 import * as THREE from 'three';
 import { lean } from '../../../engine/batch.js';
 import { dice, fill, texture } from '../../../engine/paint.js';
-import { pack, paint, tones, write } from '../../../world/kit.js';
+import { painted, paint, tones, write } from '../../../world/kit.js';
 import { dissolves } from '../../../world/trees.js';
 
 const TAU = Math.PI * 2, rnd = dice(73);
@@ -144,8 +145,9 @@ function wash() {
     g.strokeStyle = T[3]; g.lineWidth = .7; g.beginPath(); g.moveTo(9, 0); g.lineTo(13, 14); g.lineTo(11, 23); g.moveTo(44, 40); g.lineTo(50, 49); g.lineTo(49, 64); g.stroke();
   }, { grain: 3 });
 }
-export function createSkin() {
-  const s = pack(Object.fromEntries(Object.entries(PICTURES).map(([k, f]) => [k, f()])), 256);
+export function createSkin(rest) { return steps(skin(), rest); }
+function* skin() {
+  const s = yield* painted(PICTURES); yield;
   /* Whitewash has so little in it that it needs no smaller copies for far away: one look into the picture for every dot, not two. */
   const rep = (c, name, mips = true) => { const m = lean(texture(c, { mips })); m.name = `town ${name}`; return m; };
   /* Two materials for one sheet: what has holes is seen from both sides and costs more for every dot of it, so only that is drawn so. It is leaves, rails

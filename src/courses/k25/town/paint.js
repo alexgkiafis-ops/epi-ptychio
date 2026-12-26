@@ -97,8 +97,7 @@ export function signs() {
   };
 }
 
-export function paints() {
-  const look = createLook(), village = createSkin();
+export function paints(look = createLook(), village = createSkin()) {
   const pics = { dial: dial(true), clock: dial(false), cog: gear(12), wheel: gear(8), time: sign('7:12', RED, MILK, 52),
     stripes: piece(36, 32, (g, b, d) => { for (let i = 0; i < 6; i++) { const c = i % 2 ? MILK : RED; b(i * 6, 0, 6, 29, c); d(i * 6 + 3, 29, 3, c); } }),
     rug: piece(54, 40, (g, b) => { for (const [i, c] of [INK, GOLD, RED, BLUE, '#af3433'].entries()) b(i * 2, i * 2, 54 - i * 4, 40 - i * 4, c); g.translate(27, 20); g.rotate(TAU / 8); b(-8, -8, 16, 16, GOLD); b(-5, -5, 10, 10, BLUE); }),

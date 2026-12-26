@@ -777,7 +777,7 @@ export function createPlace(game = {}) {
     exit: EXIT, sounds: new URL('./sounds.js', import.meta.url),
     lightAt: (x, z) => inPatch(x, z) ? 1 : .12 + .5 * warm,
     start(from, how) {
-      dozing = lecturing = lifting = false; says = []; if (dreamt(from)) helped(); refresh(); game.fetch?.(next());
+      dozing = lecturing = lifting = false; says = []; if (dreamt(from)) helped(); refresh(); game.ahead?.(next(), COURSE, { asleep: true });
       if (!mem.slept) { drawn = want = 0; sent = -1; chalkUp(); }
       prof?.place(PROF.left.x, PROF.left.z, PROF.left.yaw);
       game.audio?.bed('room', 1, .5);

@@ -47,12 +47,13 @@
      SHAPES[id]()              the far things as shapes with colours: [{ s, tint }], foot at 0: tower, lighthouse, silo, mill, sails, engine, coach, open,
                                goods, cabin, upper, chapel, pine. A region that builds the real thing starts from these measures and adds detail,
                                so that it is known again on arriving */
+import { steps } from '../../../engine/steps.js';
 import { samples } from '../../../engine/samples.js';
 import * as THREE from 'three';
 import { block, loft, placed, pose, shape, squares } from '../../../engine/shapes.js';
 import { share } from '../../../engine/share.js';
 import { FORK, WHEEL } from './far/mill.js';
-import { covered, createEye, sieve, whole } from '../../../engine/sieve.js';
+import { covered, createEye, sieve, whole, sift } from '../../../engine/sieve.js';
 import { steady } from '../../../engine/steady.js';
 import { ridge } from './ridge.js';
 import { clump, land, range, road } from './far/kit.js';
@@ -340,7 +341,8 @@ const LENS = 260;
 const SHAPED = new Map();   /* what has been made: { shape, dice } */
 export const lit = ['lighthouse', 'tolls', 'train', 'mills', 'cable', 'lights', 'tower', 'sun'];
 
-export function createCountry(name, { scene, lit: says = () => null, lights = true, sea: wet } = {}) {
+export function createCountry(name, options, rest) { return steps(country(name, options), rest); }
+function* country(name, { scene, lit: says = () => null, lights = true, sea: wet } = {}) {
   const here = long(name), off = offset(here), self = here.split('/')[1], mine = id => LANDMARKS[id].region === self, group = new THREE.Group(), away = new THREE.Matrix4().makeTranslation(-off.x, -off.y, -off.z), chunks = [];
   group.name = 'country'; group.matrixAutoUpdate = false; Object.assign(scene.userData, { far: LENS, offset: off });
   grainMap ??= grain(); waterMap ??= water(); skyMap ??= sky();
@@ -421,6 +423,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
      and many far off, and it lies on the water only: where land is in between, there is none. Its strokes are rows of the picture and not of the water, each a
      row and a half of a small screen high, counted from the horizon: so from the pier, where the whole bay is a finger high, it is the same path as from the
      hill. In every other row there is often nothing, and none is as long as the next: it never closes to a shape, or there would be a second sun. */
+  yield;
   const seaLook = { sea: { value: new THREE.Color() }, crest: { value: new THREE.Color() }, gold: { value: new THREE.Color() }, mirror: { value: new THREE.Color() }, land: { value: new THREE.Color() }, drift: { value: new THREE.Vector2() }, eye: { value: new THREE.Vector3() } };
   {
     /* No corner right under the eye, and none straight to its side: there w is 0, and a corner like that is not drawn right everywhere. */
@@ -463,6 +466,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   }
 
   /* ---------- The land ---------- */
+  yield;
   const hem = (p, a, b, tint, deep = 40) => p.quad([a[0], a[1] - deep, a[2]], [b[0], b[1] - deep, b[2]], b, a, tint).quad([b[0], b[1] - deep, b[2]], [a[0], a[1] - deep, a[2]], a, b, tint);
   const jig = k => (rnd() - .5) * k, coastLine = (p, pts, y, tint, low = -1.5, out = 5) => pts.slice(1).forEach(([x, z], i) => { const [a, b] = pts[i]; p.quad([a, y, b], [a, low, b + out], [x, low, z + out], [x, y, z], tint, { grain: 9 }); });
   mesh(p => {
@@ -485,6 +489,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     coastLine(p, [split, SHORE.at(-1)], 1, C.sand); offshore(p, shore);
   }, { name: 'fields', own: self === 'plain' });
   /* The hills round it all, one mesh for each side: their shape is far/ground.js, what stands on them far/{south,west,north,near}.js. */
+  yield;
   const hillside = (side, tint, x0 = -1e4, x1 = 1e4) => mesh(p => {
     let q = patches().find(q => q.name === side);
     /* Beyond the bay only the outline of each ridge shows through. Keep every column along the
@@ -498,6 +503,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
       return q.us[i] < x0 || q.us[i] >= x1;
     } });
   }, { name: `${side} hills ${x0}`, own: side === 'south' && self === 'wheel', hills: true, bald: x1 <= -225 });
+  yield;
   const mix = (list, i, j) => list[Math.floor(Math.abs(Math.sin(i * 12.9 + j * 78.2) * 43758.5) % 1 * list.length)], greens = [C.south, C.south2, C.south3], dry = ['#b5a25b', '#b19d5a', '#baa65f'];   /* calm: what is on them makes them alive */
   /* The bottom of a valley is fresh, and the higher a slope the more it has of the violet of the evening: so a meadow and the hill behind it are two things, also from afar. */
   const blend = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - k) + parseInt(b.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
@@ -513,6 +519,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
     road(p, [[59, 47], [57, 62], [44, 77], [20, 84], [-8, 91], [-42, 98]], { wide: 5, tint: C.road, step: 16, layer: 2 });   /* from the village to the road along the water */
   }, { name: 'banks', hills: true });
   /* Higher hills behind them, far off: they close the view all the way round, and the sun stands over them. */
+  yield;
   mesh(p => RANGES.forEach((r, i) => range(p, r, { deep: i ? 330 : 300 })), { name: 'ranges', hills: true, bald: true });
   /* The hill of the chapel, for everybody but the coast, which builds it. */
   if (self !== 'coast') mesh(p => { const xs = [40, 56, 67, 77, 94], zs = [-50, -26, -9, 9, 26, 50], v = (x, z) => [x, x < 60 ? 1 : Math.max(1, chapelHill(x, z)), z]; for (let i = 0; i + 1 < xs.length; i++) for (let j = 0; j + 1 < zs.length; j++) { const a = v(xs[i], zs[j]), b = v(xs[i], zs[j + 1]), c = v(xs[i + 1], zs[j + 1]), d = v(xs[i + 1], zs[j]); p.tri(a, b, c, C.olive, { grain: 14 }).tri(a, c, d, C.olive, { grain: 14 }); } }, { name: 'hill', region: 'coast', of: 'coast' });
@@ -600,18 +607,20 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   if (self !== 'coast' && self !== 'plain') mesh(p => p.add([S(box(4, 8, .6, 1, -54.5, -45.5, ''), C.wood), ...[-46.3, -53.7].flatMap(z => [S(box(3.55, 3.95, 1, 8, z - .2, z + .2), C.iron), S(box(8.05, 8.45, 1, 8, z - .2, z + .2), C.iron), S(box(3.95, 8.05, 7.5, 7.9, z - .16, z + .16, ''), C.blue)])]), { name: 'bridge', of: 'coast plain' });
 
   /* ---------- Towns, woods, roads and the machines that got stuck: docs/country.md, far/*.js ---------- */
-  const places = raise({ self, heap, bake: bakeAt('plain'), put, dress: shape => dress(shape, slopes), air: { ...air, tint: dusk }, glsl: FAR_GLSL, mesh, gone: { realm, GONE, isReal }, whose });
+  yield;
+  const places = yield* raise({ self, heap, bake: bakeAt('plain'), put, dress: shape => dress(shape, slopes), air: { ...air, tint: dusk }, glsl: FAR_GLSL, mesh, gone: { realm, GONE, isReal }, whose });
 
   /* From the bay all that stands still is four things to draw, one for each material (far/thrift.js; the fields are alone in theirs): on a weak computer that is worth as much as some thousand triangles. */
-  if (bay) for (const [m, name] of [[solid, 'far fields'], [slopes, 'far slopes'], [smooth.get(solid), 'far things'], [smooth.get(slopes), 'far country']]) join(chunks, o => o.material === m && !o.userData.moves, name);
+  if (bay) for (const [m, name] of [[solid, 'far fields'], [slopes, 'far slopes'], [smooth.get(solid), 'far things'], [smooth.get(slopes), 'far country']]) { yield; join(chunks, o => o.material === m && !o.userData.moves, name); }
   /* The plain colours still have their texture coordinates after joining. Use the existing patterned material
      when the distance grows, even for a place built before the curtain closed. Nothing needs rebuilding. */
   const patterns = [];
   for (const [full, flat] of smooth) for (const { object } of chunks) if (object.material === flat && !object.userData.moves) patterns.push({ object, flat, full });
   /* Of all of it only what one can see from where one is (engine/sieve.js). The further away, the larger a bundle may be: it is as wide in the picture as one near by */
-  for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) o.userData.sift = sieve(samples(o, { far: true }), { cell: (x, z) => 12 * 2 ** Math.max(0, Math.round(Math.log2(Math.hypot(x - off.x, z - off.z) / 110))) });
+  for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) { o.userData.sift = yield* sift(samples(o, { far: true }), { cell: (x, z) => 12 * 2 ** Math.max(0, Math.round(Math.log2(Math.hypot(x - off.x, z - off.z) / 110))) }); }
 
   /* ---------- What moves ---------- */
+  yield;
   const sails = self === 'plain' ? [] : [1, 2, 3].map(i => { const m = LANDMARKS[`mill${i}`], g = mesh(p => p.add(SHAPES.sails()), { name: `sails ${i}`, region: 'plain', of: 'plain' }); const { face } = MILLS[i - 1]; g.position.set(m.x + Math.sin(face) * 2.75, m.y + 7.6, m.z + Math.cos(face) * 2.75); g.rotation.set(0, face, .4 + (i - 1) * .5, 'YXZ'); g.updateMatrix(); return g; });
   const train = mesh(p => p.add(TRAIN()), { name: 'train', region: 'plain', of: 'plain mountain' }), cabin = mesh(p => p.add(SHAPES.cabin()), { name: 'cabin', region: 'mountain', of: 'mountain plateau' });
   const puffs = mesh(p => { for (const [x, y, r] of [[0, 0, .7], [2.6, 1, 1.1], [5.8, 1.9, 1.5], [9.6, 2.5, 1.9]]) p.add([S(loft([[y - r * .8, r * .5, r * .5, x], [y, r, r, x], [y + r * .8, r * .4, r * .4, x]], 6), C.white)]); }, { name: 'smoke', region: 'plain', of: 'plain mountain' });
@@ -651,6 +660,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   }
 
   /* ---------- Lights: seen from as far as they burn, never smaller than two dots ---------- */
+  yield;
   const LAMPS = { lighthouse: [], tolls: [], train: [], cable: [], lights: [], tower: [], sun: [] }, lamp = (g, x, y, z, r = .5, c = '#ffe9a0') => LAMPS[g].push([x, y, z, r, c, owner]);
   let owner = 0;   /* whose lamps these are: 1 + its place in REGIONS. It has them itself, so they go where it is drawn beside this one */
   const lampsOf = (name, fill) => { if (self !== name) { owner = 1 + REGIONS.indexOf(name); fill(); owner = 0; } };
@@ -693,6 +703,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   }
 
   /* ---------- Every frame ---------- */
+  yield;
   const lampLight = lights ? new THREE.DirectionalLight('#fff', .5 * Math.PI) : null, ambient = lights ? new THREE.AmbientLight('#fff', .62 * Math.PI) : null;
   if (lights) { lampLight.position.set(...sunAt()); scene.add(ambient, lampLight); }
   const behind = scene.background = new THREE.Color(); scene.add(group);   /* the colour behind everything. Drawn beside another region (aside) the scene has none, and this one waits */

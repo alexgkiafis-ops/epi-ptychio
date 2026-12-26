@@ -115,7 +115,7 @@ function fish(skin) {
   }, { flat: true }), skin);
 }
 
-export function createShore({ scene, b, mat, at, T, house, band, lay, solids, casts, west, beyond, far }) {
+export async function createShore({ rest, scene, b, mat, at, T, house, band, lay, solids, casts, west, beyond, far }) {
   const material = mat.sheet, coast = boats({ ...at, wall: at.planks }), catchOfDay = fish(at.fish), supper = fish(at.cooked);
   const PART = .9;   /* what stands here is seen as part of something about so large (seen() in built.js): crates, a table, a lantern go whole, or not at all */
   const add = (s, tint, m, line = false, reach = 0) => b.add(s, mat.plain, { tint, at: m, line, whole: PART });
@@ -149,6 +149,7 @@ export function createShore({ scene, b, mat, at, T, house, band, lay, solids, ca
       }
     }, { flat: true }), mat.dust, { tint: low ? '#d2ad94' : '#fff1db' });
   };
+  await rest();
   beach(west, wall, 44); beach(-far, beyond, 5);
   /* The mouth stays open, including the two little cheeks at the sides of the fall. */
   for (const x of [west, beyond]) b.add(shape(tri => {
@@ -168,6 +169,7 @@ export function createShore({ scene, b, mat, at, T, house, band, lay, solids, ca
 
   /* Landing stages. The seams and the iron heads of the nails are painted in the boards. */
   for (const [i, home] of homes.entries()) {
+    await rest();
     const { x, end, hut: [a, z], net: [u, v, angle], tied: [bx, bz, yaw], dry: [dx, dz, turn] } = home;
     const left = x - half, right = x + half;
     bar(left, right, deck - .22, deck - .01, start, end, WOOD, true, 'Y');
@@ -191,11 +193,13 @@ export function createShore({ scene, b, mat, at, T, house, band, lay, solids, ca
         add(loft([[.5, .34], [.68, .06]], 4), IRON, pose(left, top, t, E / 2), false, 32);
       }
     }
+    await rest();
     house({ x0: a - 3, x1: a + 3, z0: z - 2, z1: z + 2, h: 2.7, top: 4.05, wall: 'plank', corners: false, tint: i ? '#ffe4c7' : '#fff8e9', foot: .43,
       f: { S: [['door', a, 0, 1.28, 2.1], ['win', a + 1.84, .88, 1, 1.14]], E: [['win', z, .92, 1, 1, { bare: true }]] } });
     /* Each boat has a lifebuoy at home. His hangs by the door, hers on the gable by the trestles. */
     pic(card([-.48, -.48, 0], [.48, -.48, 0], [.48, .48, 0], [-.48, .48, 0], at.ring), i ? pose(a - 3.04, 2.75, z, -E) : pose(a - 1.8, 2.56, z + 2.04), false, 40);
     /* A rack under tension, cork floats across the top. */
+    await rest();
     const rack = pose(u, 1, v, angle);
     for (const l of [-2.2, 2.2]) add(block(l - .09, l + .09, 0, 2.18, -.09, .09, { skip: 'y' }), TAR, rack, true);
     pic(card([-2.2, .28, 0], [2.2, .28, 0], [2.2, 2.21, 0], [-2.2, 2.21, 0], at.net, true), rack, false, 72);
@@ -230,6 +234,7 @@ export function createShore({ scene, b, mat, at, T, house, band, lay, solids, ca
   }
 
   /* Dinner on the doorstep. A low wooden chair on each side, his pulled out towards the stage. */
+  await rest();
   const [hx, hz] = homes[1].hut, table = hz + 3.94;
   const leg = (x, z, h, tint) => bar(x - .04, x + .04, 1, 1 + h, z - .04, z + .04, tint, false, 'y', 26);
   pic(crate(-.88, .88, .68, .84, -.53, .53, { all: at.cloth, y: at.planks }), pose(hx, 1, table), true);
