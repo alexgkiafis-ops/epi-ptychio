@@ -302,6 +302,12 @@ test('from the end he goes back and does more, and that is another train. On the
   for (const [x, z] of [[-.7, .7], [0, 1], [.7, .7]]) { const f = feet('a*', { hz: 60 }); f.go(1, 0); f.step(); f.pass(9, -1); f.step(x, z); f.step(x, z); f.go(x && x < 0 ? -1 : 0, 0, () => f.word === 'a'); }
 });
 
+test('a tap from the end goes back along the rails, past every disc without a stop, and the > is E home', () => {
+  const f = feet('a*b*', { hz: 60 }), [x, y] = f.net.discs, plate = l => f.net.edges.find(e => e.letter === l).plate, on = () => Math.min(...f.net.edges.map(e => closest(e.pts, f.b.x, f.b.z).d)) < .1; f.go(1, 0, b => b.x > y.x - .3); f.runner.round(y); f.go(0, 0, f.still); f.go(1, 0); f.step();
+  let stood = 0; f.tap(plate('a')); f.go(0, 0, () => { assert.ok(on()); if (f.still()) stood++; return f.word === 'a'; }); assert.equal(stood, 0, 'the b has gone as he passed'); f.go(0, 0, f.still); assert.ok(Math.hypot(f.b.x - x.x, f.b.z) < .04); f.go(1, 0); f.step();
+  f.tap({ x: 0, y: 0 }); f.go(0, 0, b => { assert.ok(on()); return f.still(); }); assert.ok(Math.abs(f.b.x) < .04 && !f.word); f.tap(plate('b')); f.go(0, 0, () => f.word === 'b'); f.step(1); f.pass(9, 1); assert.ok(!f.runner.led && !f.word, 'and a key against it ends it'); assert.deepEqual(f.log.filter(l => l[0] === '>'), ['>b', '>a']);
+});
+
 test('on a disc he has stopped on, the first push along one of its tracks takes him, if he is here for the lines. Where there is no train it knocks', () => {
   for (const [text, i, z, word, lit] of [['a*', 0, 0, 'a', true], ['a*b*', 1, .5, 'b', true], ['(ba)*', 0, -.5, 'ba', true], ['ba*', 0, .3, '', false]]) {
     const d = feet(text).disc(i), here = o => { const f = feet(text, { x: d.x + .2, z: d.y + z, ...o }); f.pass(9); assert.ok(!f.runner.on && f.walk.may(d.n) === lit); return f; };
