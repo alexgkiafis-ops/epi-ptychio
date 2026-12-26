@@ -21,10 +21,10 @@
      snap()                    he was put somewhere else, he has not walked there: in the next frame as much of the neighbour is there as belongs to that spot, at once
      now                       { room, p, k, reach } or null, for tools and tests
    }
-   How it goes. From SEE metres before a passage (fewer where the picture is not sharp: a weak computer) the place behind it comes into the picture, and WHOLE metres before the
-   line all of it is there: part(). It comes from near to far, dot by dot: reach() is how many metres from the eye it is drawn, and the BAND before that it thins out
-   in the squares of this game (the veil: a depth that is written over the whole picture before the neighbour is drawn, so no material of his has to know). Whatever changes at once (the
-   place has just come, the way has just opened) takes SWEEP seconds all the same. Behind the line it goes the other way.
+   How it goes. SEE metres before a passage (fewer where the picture is not sharp) the place behind it comes into the picture: all of it, from near to far, dot by dot, in SWEEP seconds. Then it is there, and it goes in the
+   same way when he is PLAY metres further away again. It is a moment that one sees once, and never a state: it used to come as far as he had come, and whoever stood still on the hill had a plain made of dots before him
+   («see how from afar things can look pixelated … I was wondering how necessary it is to look like this», the user, 26/12/2026). While it comes, reach() is how many metres from the eye it is drawn, and the BAND before
+   that it thins out in the squares of this game (the veil: a depth that is written over the whole picture before the neighbour is drawn, so no material of his has to know). Of two neighbours the nearer one is there.
    The neighbour is drawn after everything of this place that is not see-through and before what is (as long as only a part of it is there, after that too, because of the veil), with the same camera, moved by shift(), into the same depth. It lives: its
    alive(dt, time, who) and its people get their frame, with him and the camera where they are in its own metres. It does not tell its story: no update(), no goal, no label, no sound.
 
@@ -130,11 +130,11 @@ export function slices(breathe, now = () => performance.now()) {
 }
 
 /* ---------- Beside: the next place, itself, near a passage ---------- */
-/* SEE: from so many metres before the passage. WHOLE: from here on all of it, and it has to be more than the two strips of a border lie apart. SWEEP: seconds from nothing to all.
-   BAND: the part of its reach over which it thins out. */
-export const SEE = { sharp: 46, normal: 20, low: 16 }, WHOLE = 6, SWEEP = 1.6, BAND = .3;
-/** How much of the neighbour is there, 0 to 1, for somebody s metres from the passage. */
-export const part = (s, see) => Math.max(0, Math.min(1, (see - s) / Math.max(.01, see - WHOLE)));
+/* SEE: so many metres before the passage all of it is there (at detail.reach 1). PLAY: so many more before it goes again, and so much nearer another one has to be. WHOLE: from here on it is surely all there, and it has to be
+   more than the two strips of a border lie apart. SWEEP: seconds from nothing to all. BAND: the part of its reach over which it thins out while it comes. */
+export const SEE = { sharp: 46, normal: 20, low: 16 }, PLAY = 8, WHOLE = 6, SWEEP = 1.2, BAND = .3;
+/** Is the neighbour to be there, 1 or 0, for somebody s metres from the passage? was: it is there already. */
+export const part = (s, see, was = false) => +(s < see + (was ? PLAY : 0));
 /** So many metres from the eye it is drawn then. away: from the eye to the passage. far: how far the lens sees. Infinity: everything. */
 export const reach = (k, away, far) => k >= 1 ? Infinity : k <= 0 ? 0 : away + far * 1.3 * k * k;
 
@@ -209,8 +209,9 @@ export function createBeside({ renderer, room, keep = () => {}, sharp = () => 's
       let best = null;
       if (!quiet) for (const p of here.place.passages ?? []) {
         if (!p.beside || p.when && !p.when() || blind(p)) continue;
-        const there = room(p.to), want = there ? part(gap(p, who.x, who.z), (p.see ?? SEE[sharp()] ?? SEE.normal) * detail.reach) : 0;
-        if (there && (there === now?.room || want > 0) && (!best || want > best.want)) best = { there, p, want };
+        const there = room(p.to); if (!there) continue;
+        const was = there === now?.room, s = gap(p, who.x, who.z), want = part(s, (p.see ?? SEE[sharp()] ?? SEE.normal) * detail.reach, was), near = s - (was ? PLAY : 0);
+        if ((was || want) && (!best || near < best.near)) best = { there, p, want, near };
       }
       const jump = sudden; sudden = false;
       if (jump && now && best?.there !== now.room) { now = null; tell(null); role(); }

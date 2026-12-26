@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { detail } from '../src/engine/pace.js';
-import { BAND, SEE, SWEEP, WHOLE, createBeside, gap, part, reach, shift } from '../src/game/next.js';
+import { BAND, PLAY, SEE, SWEEP, WHOLE, createBeside, gap, part, reach, shift } from '../src/game/next.js';
 import { createEye, herd, sieve, whole } from '../src/engine/sieve.js';
 const blank = () => { const c = { width: 1, height: 1, style: {} }, g = new Proxy({}, { get: (o, k) => k === 'getImageData' || k === 'createImageData' ? (x, y, w = 1, h = 1) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) }) : k === 'measureText' ? () => ({ width: 9 }) : k === 'canvas' ? c : k in o ? o[k] : () => g, set: (o, k, v) => { o[k] = v; return true; } }); c.getContext = () => g; return c; };
 globalThis.document ??= { createElement: blank };
@@ -29,12 +29,12 @@ function world({ open = true, started = true } = {}) {
   return { a, b, beside, calls, drawn, renderer, camera, ready, kept, run };
 }
 
-test('how much of the next place is there: nothing from afar, all of it before the line, and never a jump on the way', () => {
+test('the next place is there or it is not, and nobody stands where it comes and goes', () => {
   for (const see of Object.values(SEE)) {
-    assert.equal(part(see, see), 0); assert.equal(part(see + 30, see), 0); assert.equal(part(WHOLE, see), 1); assert.equal(part(0, see), 1);
-    for (let s = see, last = 0; s >= 0; s -= .25) { const k = part(s, see); assert.ok(k >= last && k - last < .25 / (see - WHOLE) + 1e-9, `${s} m`); last = k; }
+    assert.deepEqual([see + 30, see, see - .1, WHOLE, 0].map(s => part(s, see)), [0, 0, 1, 1, 1]);
+    assert.deepEqual([see + PLAY + .1, see + PLAY - .1, 0].map(s => part(s, see, true)), [0, 1, 1], 'once it is there it stays a little longer');
   }
-  assert.ok(SEE.sharp > SEE.normal && SEE.normal > SEE.low && SEE.low > WHOLE + 6, 'a weak computer has less of it, and nearer, and still a way on which it comes');
+  assert.ok(SEE.sharp > SEE.normal && SEE.normal > SEE.low && SEE.low > WHOLE + 6, 'where the picture is coarse it comes later, and early enough before the line'); assert.ok((SEE.low - WHOLE) / 7.8 > SWEEP, 'also for whoever sprints');
   /* from near to far: it begins at the passage itself, and reaches further than the lens sees before all of it is there */
   assert.equal(reach(0, 40, 260), 0); assert.equal(reach(1, 0, 260), Infinity);
   assert.ok(Math.abs(reach(.01, 40, 260) - 40) < .1, 'it begins where the next place begins');
@@ -55,15 +55,16 @@ test('it comes as he comes nearer, lives there with him and the lens in its own 
   const w = world(), { a, b, beside } = w;
   beside.enter(a);
   assert.equal(w.run(SEE.sharp + 5, 30), null, 'far away nobody is beside'); assert.equal(b.place.lives.length, 0);
-  const half = (SEE.sharp - WHOLE) / 2 + WHOLE - 1;   /* so far from the line of a, which is at z −1 */
-  let now = w.run(half, 200); assert.equal(now.room, b); assert.ok(Math.abs(now.k - .5) < .01, `${now.k}`); assert.ok(!beside.whole('b'));
-  assert.ok(now.reach > half + 5 && now.reach < 200);
+  const half = SEE.sharp - 6;   /* so far from the line of a, which is at z −1 */
+  let now = w.run(half, Math.round(SWEEP / DT / 2)); assert.equal(now.room, b); assert.ok(Math.abs(now.k - .5) < .02, `${now.k}`); assert.ok(!beside.whole('b')); assert.ok(now.reach > half + 5 && now.reach < 200);
+  now = w.run(half, 200); assert.equal(now.k, 1, 'whoever stands still there has all of it before him, and no dots'); assert.equal(now.reach, Infinity);
   const he = b.place.lives.at(-1), her = b.actors[1].updates.at(-1); assert.deepEqual([he.x, he.z], [-100, half]); assert.deepEqual(her, he, 'its people get the same frame');
   assert.deepEqual(w.camera.position.toArray(), [0, 3, half + 5], 'and the lens is back where it was');
   assert.equal(a.place.lives.length, 0, 'his own place is not asked twice'); assert.ok(w.kept.includes('b'));
   now = w.run(WHOLE - 2, 200); assert.equal(now.k, 1); assert.equal(now.reach, Infinity); assert.ok(beside.whole('b') && !beside.whole('a'));
-  w.run(SEE.sharp + 5, Math.ceil(SWEEP / DT) - 5); assert.ok(beside.now.k > 0 && beside.now.k < .1, 'not gone at once either');
-  assert.equal(w.run(SEE.sharp + 5, 10), null);
+  assert.equal(w.run(SEE.sharp + 5, 200).k, 1, 'a few steps back and it is still there');
+  w.run(SEE.sharp + 9, Math.ceil(SWEEP / DT) - 5); assert.ok(beside.now.k > 0 && beside.now.k < .1, 'not gone at once either');
+  assert.equal(w.run(SEE.sharp + 9, 10), null);
 });
 
 test('whatever changes at once takes its time all the same', () => {
@@ -73,7 +74,7 @@ test('whatever changes at once takes its time all the same', () => {
   for (let i = 1, last = 0; i <= Math.ceil(SWEEP / DT); i++) { const { k } = w.run(2); assert.ok(k - last <= DT / SWEEP + 1e-9); last = k; if (i < SWEEP / DT - 1) assert.ok(!beside.whole('b'), 'he is not taken over before all of it is there'); }
   w.run(2, 2); assert.ok(beside.whole('b'));
   /* but whoever is put somewhere has not walked there: what belongs to that spot is there in the next frame (a tool that stands at a hundred points, the curtain that opens) */
-  beside.snap(); assert.equal(w.run(SEE.sharp + 9), null); beside.snap(); assert.equal(w.run(2).k, 1); beside.snap(); assert.ok(Math.abs(w.run((SEE.sharp - WHOLE) / 2 + WHOLE - 1).k - .5) < .01);
+  beside.snap(); assert.equal(w.run(SEE.sharp + 9), null); beside.snap(); assert.equal(w.run(2).k, 1); beside.snap(); assert.equal(w.run(SEE.sharp - 6).k, 1);
   /* and a way that is not open yet (a bridge that is up) shows nothing, however near he stands */
   const shut = { yes: false }, v = world({ open: shut }); v.beside.enter(v.a);
   assert.equal(v.run(2, 60), null); assert.ok(v.beside.blind(v.a.place.passages[0])); shut.yes = true; assert.ok(v.run(2, 2).k > 0);
@@ -90,7 +91,7 @@ test('the scenes are told once what they are, and the far land how far the real 
 
 test('nobody is in two places, and what a place has built of its neighbour goes where the neighbour is', () => {
   const w = world(), { a, b, beside } = w;
-  beside.enter(a); w.run(SEE.sharp - 4, 30);
+  beside.enter(a); w.run(SEE.sharp - 4, 6);
   assert.equal(b.actors[0].model.root.visible, false, 'Γιαγιά is here: the one over there is not drawn'); assert.equal(b.actors[1].model.root.visible, true); assert.equal(a.actors[0].model.root.visible, true);
   assert.equal(a.twice.visible, true, 'the front has not reached it'); assert.equal(b.twice.visible, false, 'and what the neighbour has built of this place is never drawn beside it');
   w.run(3, 200); assert.equal(a.twice.visible, false);
@@ -149,9 +150,8 @@ test('the approach grows with the picture and the actual crossing stays put', ()
   try {
     assert.equal(w.run(80), null);
     detail.reach = 2.5;
-    assert.equal(w.run(114), null);
-    assert.ok(w.run(80, 120).k > 0);
-    assert.ok(w.run(6, 120).k < 1);
+    assert.equal(w.run(115), null);
+    assert.equal(w.run(112, 120).k, 1, 'all of it, from as far as that');
     assert.equal(w.run(5, 120).k, 1);
   } finally { detail.reach = 1; }
 });

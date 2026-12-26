@@ -4,13 +4,15 @@
    whole: the normals say how far each corner goes, and not only which way (outward in shapes.js), and it gets a fifth more than one pixel: so the edge of a
    wall that is much longer than it is thick is one line far away too.
    gone: true: every corner has an attribute `gone`, the metres from the lens at which its line is not there any more (at detail.reach 1; 0: never). Or a number: the same for all of it. A line keeps its pixel however far away it is, so it
-   would go from one step to the next: over the last third of the way it dissolves instead, dot by dot, as everything else that comes and goes in this game (fades() in batch.js).
+   would go from one step to the next: over the last half of the way it takes on the colour of the haze instead. Not in dots: whoever stands there would see nothing but dots (the user, 26/12/2026: «from afar things can
+   look pixelated»).
    Right in front of the camera it is not drawn: from inside a small thing it would turn the whole picture black. */
 import * as THREE from 'three';
 import { detail } from './pace.js';
 import { steady } from './steady.js';
 
 export const INK = '#1c1208';
+const AIR = ['.70', '.50', '.36'];   /* what a line fades into: the low sun in the dust between here and there */
 
 /** Size of one drawn pixel at one metre. View updates it when the window or the lens changes. */
 export const pixel = { value: .003 };
@@ -47,15 +49,15 @@ export function ink({ line = .02, color = INK, whole = false, gone = false } = {
         if (side > px * .12) out3.xy *= max(1., px * 1.04 / side);
         mvPosition.xyz += out3;
         gl_Position = projectionMatrix * mvPosition;
-        away = -mvPosition.z;${gone ? '\n        left = gone > 0. ? (gone * seen - length(mvPosition.xyz)) / (gone * seen * .33) : 1.;' : ''}
+        away = -mvPosition.z;${gone ? '\n        left = gone > 0. ? (gone * seen - length(mvPosition.xyz)) / (gone * seen * .5) : 1.;' : ''}
       }`,
     fragmentShader: `
       #include <common>
       uniform vec3 color;
       varying float away;${gone ? '\n      varying float left;' : ''}
       void main() {
-        if (away < .6) discard;${gone ? '\n        if (left < 1.) { vec2 q = mod(floor(gl_FragCoord.xy), 4.), a = mod(q, 2.), b = floor(q * .5); if (left < (mod(2. * a.x + 3. * a.y, 4.) * 4. + mod(2. * b.x + 3. * b.y, 4.) + .5) / 16.) discard; }' : ''}
-        gl_FragColor = vec4(color, 1.);
+        if (away < .6) discard;
+        gl_FragColor = vec4(${gone ? `mix(vec3(${AIR.join(', ')}), color, clamp(left, 0., 1.))` : 'color'}, 1.);
       }`
   });
   return whole ? steady(m) : m;   /* the back of a whole house is painted behind its front */

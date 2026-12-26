@@ -71,11 +71,11 @@ export const EFFECTS = {
   /* A foot on straw: the heel of a step on soil, duller, and the dry stalks that give under it. */
   'step-straw': () => step(92, 1500, { len: .2, extra: (x, k, r) => { mix(x, crackle(.17, 150, 3100, k), .55, .004); mix(x, shape(filter(noise(.12, k * 41), 'band', 2300 + 300 * r(), .8), t => Math.min(1, t / .02) * Math.exp(-t * 30)), .35, .01); } }),
   /* Ears along somebody who goes through them. Soft at both ends, so that one after the other is one rustle, and five of them, so that it is never a machine. */
-  brush: () => takes(5, k => { const n = .34, x = shape(filter(filter(noise(n, k * 19), 'band', 2600 + 240 * (k % 3), .6), 'high', 900), t => Math.sin(Math.PI * Math.min(1, t / n)) ** 1.5); mix(x, crackle(n - .04, 70, 4200, k), .35, .02); return finish(x, .32, .02, .08); }),
+  brush: () => takes(4, k => { const n = .34, x = shape(filter(filter(noise(n, k * 19), 'band', 2600 + 240 * (k % 3), .6), 'high', 900), t => Math.sin(Math.PI * Math.min(1, t / n)) ** 1.5); mix(x, crackle(n - .04, 70, 4200, k), .35, .02); return finish(x, .32, .02, .08); }),
   /* Somebody comes down in it: the ears go aside all at once, and stand up again. */
-  swish: () => takes(2, k => { const x = tape(.62); mix(x, whoosh(.46, 900, 3800 + 300 * k, k * 7), 1, .02); mix(x, crackle(.5, 120, 3200, k), .5); mix(x, shape(filter(noise(.45, k * 3), 'band', 1700, .7), t => Math.min(1, t / .006) * Math.exp(-t * 7)), .7); return finish(x, .5, .002, .2); }),
+  swish: () => takes(2, k => { const x = tape(.56); mix(x, whoosh(.46, 900, 3800 + 300 * k, k * 7), 1, .02); mix(x, crackle(.44, 120, 3200, k), .5); mix(x, shape(filter(noise(.45, k * 3), 'band', 1700, .7), t => Math.min(1, t / .006) * Math.exp(-t * 7)), .7); return finish(x, .5, .002, .2); }),
   /* A lark that sat in there: small quick wings, and it calls as it goes. */
-  lark: () => { const x = tape(1.2); for (let i = 0; i < 9; i++) mix(x, wing(i + 2, .5), .7 - .05 * i, i * .085); for (const [t, f] of [[.25, 3300], [.42, 3900], [.6, 3500], [.74, 4300]]) mix(x, shape(sine(.11, u => f * (1 + .1 * Math.sin(TAU * 31 * u))), hit(.008, .1)), .28, t); return finish(x, .5, .003, .3); },
+  lark: () => { const x = tape(1.05); for (let i = 0; i < 9; i++) mix(x, wing(i + 2, .5), .7 - .05 * i, i * .085); for (const [t, f] of [[.25, 3300], [.42, 3900], [.6, 3500], [.74, 4300]]) mix(x, shape(sine(.11, u => f * (1 + .1 * Math.sin(TAU * 31 * u))), hit(.008, .1)), .28, t); return finish(x, .5, .003, .3); },
 
   /* ---------- The ground ---------- */
   chalk: () => { const x = tape(4.7); let t = 0; for (const [i, n] of [.9, .5, .24, .24, .7, .5, .24, .24, .6].entries()) { mix(x, shape(filter(filter(noise(n, 31 + i), 'band', 3100 + 260 * (i % 3), 1.1), 'high', 900), u => Math.min(1, u / .015) * Math.min(1, (n - u) / .03) * (.7 + .3 * Math.sin(TAU * 31 * u))), .8, t); mix(x, thump(260, .04, i), .4, t); t += n + .03; } return finish(x, .4, .001, .05); }
