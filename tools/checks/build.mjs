@@ -1,5 +1,6 @@
 /* The game as players will get it: built, served as plain files, and small. Does every place that is open arrive there, and is nothing in it that is only for us?
    What a view costs in each of them is in edges.mjs and land.mjs. The book lies in the bag, and nothing of it is sent before he opens it (src/book/ingame.js), so its files are counted apart.
+   So are the tests on the test floor (src/trials): they come and go, and only whoever walks there asks for them.
    On the site it has no page of its own (vite.config.js). */
 import { readdir, readFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
@@ -15,10 +16,11 @@ await inspect(async (page, ok, server) => {
   /* And of that, what only the open book asks for. The build says itself who asks for whom, at once (imports) or later (dynamicImports). Doors: what the game fetches of the book, later. */
   const parts = JSON.parse(await readFile(join(server.outDir, '.vite/manifest.json'), 'utf8')), theirs = keys => [...keys].flatMap(k => [parts[k].file, ...parts[k].css ?? [], ...parts[k].assets ?? []]).map(f => join(server.outDir, f));
   const reach = (from, shut = () => false) => { const seen = new Set(from); for (const k of seen) for (const n of [...parts[k].imports ?? [], ...(parts[k].dynamicImports ?? []).filter(n => !shut(n))]) seen.add(n); return seen; };
-  const doors = new Set(), played = theirs(reach(['index.html'], n => n.startsWith('src/book/') && doors.add(n)));
-  const read = theirs(reach(doors)).filter((f, i, all) => !played.includes(f) && all.indexOf(f) === i), whole = asks('index.html').filter(f => !read.includes(f)), pages = files.filter(f => !whole.includes(f) && !read.includes(f));
+  const doors = new Set(), floor = new Set(), played = theirs(reach(['index.html'], n => n.startsWith('src/book/') ? doors.add(n) : n.startsWith('src/trials/') && floor.add(n)));
+  const only = (from, shut) => theirs(reach(from, shut)).filter((f, i, all) => !played.includes(f) && all.indexOf(f) === i), read = only(doors), tried = only(floor, n => n.startsWith('src/book/')), whole = asks('index.html').filter(f => !read.includes(f) && !tried.includes(f)), pages = files.filter(f => !whole.includes(f) && !read.includes(f) && !tried.includes(f));
   ok('the game is small', kB(whole) < 1500, `${whole.length} files, ${kB(whole)} of 1500 kB to download, if one goes everywhere`);
   ok('the book comes when he opens it, and not before', read.length > 40, `${read.length} files, ${kB(read)} kB, if one reads it all, behind ${[...doors].map(n => basename(n).replace(/^_|-[^-]*\.js$|\.js$/g, '')).join(', ')}`);
+  ok('the test floor is small, and nobody pays for it who does not go there', tried.length > 1 && kB(tried) < 80, `${tried.length} files, ${kB(tried)} of 80 kB`);
   ok.note(`and beside them, which no page names by itself: ${pages.length} files, ${kB(pages)} kB`);
   const code = [...text.values()].join('\n');
   ok('nor any of our test places', !/Δοκιμαστήριο|Φωτογραφία τμήματος|Εδώ δοκιμάζονται όλα/.test(code));
