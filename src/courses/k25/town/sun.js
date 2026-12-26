@@ -28,7 +28,8 @@ const PX = 2, LONG = 2.1, MOST = 26, THIN = .6, COVER = 6, X0 = -80, Z0 = -90, W
 const LIFT = .05, MAT = .12;
 export async function shadows(world, floors, { casts = [], rest = async () => {} } = {}) {
   const north = new Map(), south = new Map(), hangs = new Map(), key = (i, j) => j * W + i, note = (map, k, a, b) => { const l = map.get(k); if (l) l.push(a, b); else map.set(k, [a, b]); };
-  const inside = (s, x, z) => s.edges ? s.edges.every(e => (x - e.x) * e.nx + (z - e.z) * e.nz <= 1e-6) : Math.hypot(x - s.x, z - s.z) <= Math.max(s.r, .3);
+  /* Round things have eight sides here: a blot of a tree is three or four pieces then, and from the square one sees forty of them. */
+  const inside = (s, x, z) => { if (s.edges) return s.edges.every(e => (x - e.x) * e.nx + (z - e.z) * e.nz <= 1e-6); const r = Math.max(s.r, .3), u = Math.abs(x - s.x), v = Math.abs(z - s.z); return u <= r && v <= r && u + v <= 1.42 * r; };
   const base = k => { const x = X0 + (k % W + .5) / PX, z = Z0 + (Math.floor(k / W) + .5) / PX; return Math.max(world.floor ?? 0, world.ground?.(x, z) ?? 0); };
   for (const s of [...world.solids, ...casts]) {
     const wide = s.x1 - s.x0, deep = s.z1 - s.z0; if (s.air || s.carousel || s.sun === false || Math.max(wide, deep) < 1 && Math.min(wide, deep) < THIN) continue;
@@ -79,7 +80,7 @@ export async function shadows(world, floors, { casts = [], rest = async () => {}
       const next = [];
       for (const o of open) { const same = runs.find(r => r[0] === o[0] && r[1] === o[1]); if (same) { same.done = true; next.push(o); } else {
         const p = cut(cut(cut(cut(f, 0, X0 + (i0 + o[0]) / PX, 1), 0, X0 + (i0 + o[1]) / PX, -1), 2, Z0 + (j0 + o[2]) / PX, 1), 2, Z0 + (j0 + j) / PX, -1);
-        for (let m = 1; m + 1 < p.length; m++) for (const q of [p[0], p[m], p[m + 1]]) pos.push(q[0], high(q[0], q[2]) + LIFT, q[2]);
+        for (let m = 1; m + 1 < p.length; m++) if (Math.abs((p[m][0] - p[0][0]) * (p[m + 1][2] - p[0][2]) - (p[m][2] - p[0][2]) * (p[m + 1][0] - p[0][0])) > 1e-3) for (const q of [p[0], p[m], p[m + 1]]) pos.push(q[0], high(q[0], q[2]) + LIFT, q[2]);   /* a cut can leave a piece without any area */
       } }
       for (const r of runs) if (!r.done) next.push([r[0], r[1], j]);
       open = next;

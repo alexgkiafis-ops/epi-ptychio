@@ -260,3 +260,14 @@ test('a look round the square, upper streets, rear roofs, balcony and plank stay
     assert.ok(peak > 12000);
   } finally { Object.assign(detail, saved); }
 });
+
+/* The light of the plain (sun.js): the sun stands low and due west, a shadow is one flat blot on what lies flat, and no picture is asked for it. */
+test('there is shade in a lane beside a house and under the awning, sun on the street and on a roof, and every blot lies flat', () => {
+  const at = (x, y, z) => { hero.place(x, z, 0, y); return place.lightAt(x, z); };
+  assert.equal(at(12.9, 3.61, 18.3), .62, 'the lane east of the bakery'); assert.equal(at(7.65, 3, 20.5), .62, 'under its awning');
+  assert.equal(at(0, 3, 22), 1, 'the street'); assert.equal(at(7.65, 8.5, 14), 1, 'the roof of the bakery'); assert.equal(at(-40, 1, 60), 1, 'the field');
+  const shade = scene.getObjectByName('town shade'), p = shade.geometry.attributes.position, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  assert.ok(p.count / 3 > 300 && p.count / 3 < 2600, p.count / 3 + ' pieces'); assert.equal(shade.material.map, null);
+  for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a); b.cross(c).normalize(); assert.ok(b.y > .6, 'a blot on a wall at ' + a.toArray()); }
+  for (const m of new Set(scene.getObjectByName('still').children.map(o => o.material))) assert.ok(!m.street, 'no light is asked of a picture, dot for dot');
+});

@@ -5,11 +5,11 @@
    can bump into is other than it was: solid() says where one walks, and every roof is where it was. */
 import { tones } from '../../../world/kit.js';
 import { shape } from '../../../engine/shapes.js';
-import { GOLD, GREEN, INK, PALE, STONE, WALL, SETTS, flight, quad, face, wall as panel, paving } from './kit.js';
+import { GREEN, PALE, STONE, WALL, SETTS, flight, quad, wall as panel, paving } from './kit.js';
 import { C } from '../plain/look.js';
 import { HOUSES, local, roof } from './plan.js';
 
-/* FOOT: how high the stone at the foot of a wall goes, and OUT: how far it stands out of it, as in the plain. PENT: how far the tiles of a flat roof reach out, and how far they come down. */
+/* FOOT: how high the stone at the foot of a wall goes, and OUT: how far it stands out of it, as in the plain (a hair higher: its ledge is not in one plane with the top of a garden wall). PENT: how far the tiles of a flat roof reach out, and how far they come down. */
 const FOOT = .72, OUT = .07, PENT = [.46, .3], THICK = .1, IRONWORK = '#3d3a52';
 /* The black line of the small parts of a house goes this far (built.js), and of what is on its roof or hangs on its front only CLOSE. From the square and the clock one looks down on sixty houses: there the line round each house is enough. */
 const NEAR = 40, CLOSE = 22;
@@ -45,7 +45,7 @@ export function house(root, h) {
     const pent = sides => shape(tri => { for (const [p0, p1, p2, p3, u0, u1, v] of sides) { tri([...p0, u0, 0], [...p1, u1, 0], [...p2, u1, v]); tri([...p0, u0, 0], [...p2, u1, v], [...p3, u0, v]); } }, { flat: true });
     const cloth = [[A, B, D, E, -u, u, len], [F, G, B, A, -u, u, THICK / WALL], [G, I, D, B, 0, len, THICK / WALL], [J, F, A, E, 0, len, THICK / WALL]], boards = [[G, F, J, I, -u, u, len]];
     t.put(pent(cloth), ['#ffffff', '#fff1e6', '#f6e6dc', '#ffffff'][h.i % 4], 'tile'); t.put(pent(boards), C.wood, 'plank');
-    if (h.row !== undefined) t.put(pent([...cloth, ...boards, [E, D, I, J, 0, 1, 1]]), '#ffffff', 'none', 30);   /* its own black line along the two streets where one walks under it. Further up the line of the house is enough */
+    if (h.row !== undefined) t.put(pent([...cloth, ...boards, [E, D, I, J, 0, 1, 1]]), '#ffffff', 'none', CLOSE);   /* its own black line along the two streets where one walks under it. Further up the line of the house is enough */
     if (h.stair) {
       const f = t.turn(h.stair * (a + .84), y, 1);
       flight(f, 1.64, d - 1, top - y);
@@ -56,7 +56,7 @@ export function house(root, h) {
   } else {
     /* Tiles on boards, a hand thick, with a gutter and a ridge: the roof of the station (roof() of the plain). A sheet alone is not there for whoever looks up at it from below (the user, 26/12/2026).
        Its upper side is where one climbs (roof()), so the slab hangs its own thickness below that. */
-    t.B.roof(t.K, { x0: -a, x1: a, z0: -d, z1: 0, h: eave - .16, top: top - .16, over: .42, ends: .22, tint: ['#ffffff', '#fff1e6', '#f6e6dc', '#ffffff'][h.i % 4], line: 54 });
+    t.B.roof(t.K, { x0: -a, x1: a, z0: -d, z1: 0, h: eave - .16, top: top - .16, over: .42, ends: .22, tint: ['#ffffff', '#fff1e6', '#f6e6dc', '#ffffff'][h.i % 4], line: NEAR });
     for (const s of [-1, 1]) t.put(shape(tri => { const p = (z, high) => [s * a, high, z, -s * z / WALL, high / WALL], l = [p(0, eave), p(-d, eave), p(-d / 2, top)]; tri(...(s > 0 ? l : [l[1], l[0], l[2]])); }, { flat: true }), wash, built);
     for (let i = 0; i < 20; i++) {
       const v = -d * (i + .5) / 20;
@@ -125,7 +125,11 @@ export function dressHouse(root, h, fires) {
   for (const s of [-1, 1]) for (const back of h.garden ? [0, 1] : [0]) t.rect(s * (a - .185), y + FOOT, back ? .185 - d : -.185, .47, eave - y - FOOT, .47, PALE, 'stone', false, 0, 'yY' + (s > 0 ? 'x' : 'X') + (back ? 'Z' : 'z'));
   /* The foot of stone stands out of the wall: one piece round the three walls that have no door, and on the fourth it stops at the door and at the mouth of a shop. */
   const doors = h.garden && y === 3 ? 2 : 0;
-  t.rect(0, y, -d / 2 + (doors ? .5 : -.5) * (OUT + .01), w + 2 * OUT, FOOT, d + OUT - .01, STONE, 'stone', false, 0, 'y' + (doors ? 'z' : 'Z') + (row ? 'z' : ''), WALL, false);
+  t.rect(0, y, -d / 2 + (doors ? .5 : -.5) * (OUT + .01), w + 2 * OUT, FOOT, d + OUT - .01, STONE, 'stone', false, 0, 'yY' + (doors ? 'z' : 'Z') + (row ? 'z' : ''));
+  /* Its upper side is a ledge as wide as it stands out, along each of the three walls: one lid over all of the house would lie inside it, where nobody sees it. */
+  const far = doors ? OUT : -d - OUT, ledge = (x0, x1, z0, z1) => t.put(paving(x0, x1, z0, z1, y + FOOT, WALL), STONE, 'stone', false, 0, true, false);
+  for (const s of [-1, 1]) ledge(s > 0 ? a : -a - OUT, s > 0 ? a + OUT : -a, doors ? -d : -d - OUT, doors ? OUT : 0);   /* the wall with the door has its own, round both its corners */
+  if (!row) ledge(-a, a, Math.min(far, far + (doors ? -OUT : OUT)), Math.max(far, far + (doors ? -OUT : OUT)));
   for (const [j, [x, z, width]] of [[0, 0, w], [a, -d / 2, d], [0, -d, w], [-a, -d / 2, d]].entries()) {
     if (row && j === 2) continue;
     const front = !j, end = j % 2, f = t.turn(x, y, z, j * Math.PI / 2, end ? 43 : 78);
@@ -193,10 +197,10 @@ export function dressHouse(root, h, fires) {
     }
   }
   if (i % 4 !== 2 || shop) {
-    /* A chimney of brick with a stone on it. */
+    /* A chimney of brick with a stone on it. On a roof that is a street one walks past it and looks down on the stone, and from the square on forty of them: there it is only its upper side, as wide as the bricks. */
     const x = (i % 2 ? -1 : 1) * (a - .98), v = -d * (tile ? .54 : .72), base = top - (tile ? .36 : 0), high = top + 1 + .27 * (i % 4);
-    t.rect(x, base, v, .54, high - base, .5, C.brick, 'brick', CLOSE, 80, 'yY');
-    t.rect(x, high, v, .74, .17, .7, STONE, 'plain', false, 75, 'y');
+    t.rect(x, base, v, .54, high - base + (tile ? 0 : .17), .5, C.brick, 'brick', CLOSE, 80, 'yY');   /* as high as what one can stand on (solid) */
+    if (tile) t.rect(x, high, v, .74, .17, .7, STONE, 'plain', false, 75, 'y'); else t.put(paving(x - .27, x + .27, v - .25, v + .25, high + .17), STONE, 'plain');
     t.solid(x, base, v, .61, high - base + .17, .57, { cam: 'foot' });
     if (h.id === 'oven' || h.id === 'post' || i % 7 === 0) fires.push(t.xyz(x, high + .17, v));
   }

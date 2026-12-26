@@ -3,7 +3,7 @@
 import { circle } from '../../../engine/physics.js';
 import { pose } from '../../../engine/shapes.js';
 import { scope } from '../land/scope.js';
-import { CLOSE, GOLD, GREEN, RED, BLUE, INK, MILK, OAK, STONE, quad, paving } from './kit.js';
+import { CLOSE, GOLD, GREEN, RED, BLUE, INK, MILK, OAK, PALE, STONE, quad, paving } from './kit.js';
 import { awning } from './workshops.js';
 import { CRATE, DECK, EDGE, FAIR } from './carousel.js';
 import { tree } from './road.js';
@@ -44,7 +44,7 @@ function fountain(t) {
 function arches(t) {
   for (const [x, y, z] of [[12.9, 3, 19.3], [-24.9, 3, 19.3], [36.9, 8.5, 5.9], [-36.9, 3, 19.3], [-48.9, 8.5, 5.9], [24.9, 8.5, 5.9]]) {
     const f = t.turn(x, y, z + bend(x) - .92, 0, 60);
-    f.rect(0, 3.61, 0, 1.8, 1.89, 1.16, SAND, 'wall', true);
+    f.rect(0, 3.61, 0, 1.8, 1.89, 1.16, PALE, 'stone', true);   /* of the pale stone of the low walls on the roofs: one steps over it from one roof to the next */
     f.solid(0, 3.61, 0, 1.86, 1.89, 1.16);
     for (const s of [-1, 1]) f.beam([s * .97, 2.94, .46], [s * .28, 3.79, .46], .27, OAK, 'plain', 0, CLOSE);
     f.pic('peep', 0, 4, .61, .8, .8, '#fff', 48, 'pics');
