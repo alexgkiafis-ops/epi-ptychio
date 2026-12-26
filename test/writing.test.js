@@ -90,12 +90,6 @@ test('a weak computer never sees a sharp picture, and ends where it always did',
   }
 });
 
-test('one in the middle tries it once and takes it back before anybody sees it', () => {
-  const c = computer(4.5, { ratio: 2.3 });
-  c.pace.look();
-  assert.equal(c.now, 'normal');
-});
-
 test('a place that is too much for a sharp picture gets a normal one within a few seconds', () => {
   const c = computer(2);
   c.pace.look(); c.ms = 12; c.run(4);

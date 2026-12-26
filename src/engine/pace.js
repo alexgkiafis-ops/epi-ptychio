@@ -48,6 +48,7 @@ export function createPace({ show, cost, reach, heavy = () => {} }) {
       if (p.step !== 'normal' || !p.chances) return;
       const now = cost();
       if (now > FULL) { p.chances = 0; go('low'); p.tried = -1; return; }
+      if (now > ROOM * 2) p.chances = 0;   /* and not asked again at every door */
       if (now > ROOM) return;
       go('sharp'); set(reach ?? MIDDLE);
     }
