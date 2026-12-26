@@ -6,7 +6,7 @@ import { hasBag, takeBag } from '../content/bag.js';
 import { BARRIERS, COURSES, GRANNY, THINGS, WORDS } from '../content/talk.js';
 import { SOFAR, asleep, awake, ended, news as ofRoad, opened, through } from '../courses/k25/sofar.js';
 import { save } from '../game/save.js';
-import { CLEANER, DOORS, GRANNY as SEAT, NOTICE_BOARDS, SOUTH, SPAWN, VANS, WET, door, facing } from './layout.js';
+import { CLEANER, DOORS, GRANNY as SEAT, MAKER, NOTICE_BOARDS, SOUTH, SPAWN, VANS, WET, door, facing } from './layout.js';
 import { box } from '../engine/physics.js';
 
 /** The spot the player is at and turned towards. A spot is a rectangle on the ground, w × d around (x, z), or whoever walks (who).
@@ -135,8 +135,10 @@ function grannyOf(game, granny, needles = null) {
   };
 }
 
-/** yard: what createYard() returns. needles, doors: what the end of the story puts into it (src/player/scarf.js, src/courses/k25/hall/door.js). maker: the one who makes the game (maker.js). */
-export function live(game, yard, { needles = null, doors = null, maker = null } = {}) {
+/** yard: what createYard() returns. needles, doors: what the end of the story puts into it (src/player/scarf.js, src/courses/k25/hall/door.js).
+    → the place, and joins(maker): the one who makes the game (maker.js) is there from now on. */
+export function live(game, yard, { needles = null, doors = null } = {}) {
+  let maker = null;
   const bark = id => game.say(BARRIERS[id], { about: id, from: driver });
   const thing = id => { const { name, verb, says, barrier } = THINGS[id]; return { id, title: name, verb, do: () => barrier ? bark(barrier) : game.say(says) }; };
   const entrance = d => {
@@ -152,7 +154,7 @@ export function live(game, yard, { needles = null, doors = null, maker = null } 
   const leaves = box(K25.x - K25.w / 2, K25.x + K25.w / 2, K25.z - .3, K25.z, 0, K25.h, { tag: 'door', barrier: K25.id, cam: false });
   function bar(yes) { const { solids } = yard.world ?? {}; if (!solids || yes === solids.includes(leaves)) return; if (yes) solids.push(leaves); else solids.splice(solids.indexOf(leaves), 1); yard.world.grid = null; }
   const spots = [
-    ...DOORS.map(entrance), granny.spot, ...maker ? [maker.spot] : [],
+    ...DOORS.map(entrance), granny.spot,
     /* The amphitheatre, where the exam is. Its door is on the wall only from the moment the lecture is over: until then the yard is as it always was.
        The other door of it is in the court behind the old pile, and nobody gets there. */
     { id: 'hall', x: UPPER.x, z: UPPER.z, w: 1.8, reach: 1.5, verb: WORDS.enter, title: WORDS.hall, when: answered, do: () => game.travel('k25/hall', { with: { door: 'up', exam: true } }) },
@@ -164,11 +166,12 @@ export function live(game, yard, { needles = null, doors = null, maker = null } 
 
   let open = false, ajar = 0, shown = null, called = false, last = -99;   /* called: she has, since he came to the door. Before he touches it, so that it is never just a locked door. last: when. Whoever goes on pushing does not hear it at once again */
   return {
-    ...yard, spots, sounds: new URL('../courses/k25/yard/sounds.js', import.meta.url), probe: { get asks() { return granny.asks; }, maker: maker?.him },
+    ...yard, spots, sounds: new URL('../courses/k25/yard/sounds.js', import.meta.url), probe: { get asks() { return granny.asks; }, get maker() { return maker?.him ?? null; } },
+    joins(m) { maker = m; spots.push(m.spot); },
     /** Whoever comes back from a course steps out of its own door. */
     spawn(from, how) {
       if (from === 'k25/hall') return back('up');   /* whichever door he took inside: the court behind the pile has no way out */
-      if (from === 'trials' && maker) return maker.spawn;
+      if (from === 'trials') return MAKER.back;
       const d = door(from?.split('/')[0]);
       /* On a phone on its side the talk box is over the top of the picture, and the one who talks sits up there. */
       /* Held upright the picture is narrow: then it looks at granny, and not between her and the door. */
@@ -206,9 +209,12 @@ export function live(game, yard, { needles = null, doors = null, maker = null } 
 
 /** It draws on a canvas as soon as it is loaded, so not before somebody wants to see it: the tests do not. */
 export async function createPlace(game) {
-  const [{ createYard }, { createNeedles }, { createDoors }, { createMaker }] = await Promise.all([import('./yard.js'), import('../player/scarf.js'), import('../courses/k25/hall/door.js'), import('./maker.js')]);
+  const [{ createYard }, { createNeedles }, { createDoors }] = await Promise.all([import('./yard.js'), import('../player/scarf.js'), import('../courses/k25/hall/door.js')]);
   const yard = createYard(), doors = createDoors(game, yard.world);
   yard.scene.add(doors.group);
-  const needles = createNeedles(yard.granny);
-  return live(game, yard, { needles, doors, maker: createMaker(game, yard) });   /* he is painted last: every picture takes the next numbers of one die, and the others keep theirs */
+  const place = live(game, yard, { needles: createNeedles(yard.granny), doors });
+  /* He stands behind whoever starts, so nobody waits for him: he is brought and painted, a little in each frame, while the start screen is there already. Without him, if his file does not come, the yard
+     is what it was. After the others he is painted in any case: every picture takes the next numbers of one die, and theirs stay the same. */
+  place.whole = import('./maker.js').then(async m => { place.joins(await m.createMaker(game, yard)); game.prepare?.('yard'); }).catch(console.error);
+  return place;
 }

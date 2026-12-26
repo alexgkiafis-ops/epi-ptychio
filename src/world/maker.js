@@ -1,8 +1,10 @@
 /* The one who makes the game, in the yard: he stands at his easel and draws the yard (MAKER in layout.js says where). He is there for everybody and always, and asks nothing: no goal, no arrow, no call.
    Whoever talks to him may go to the test floor (src/trials), and comes back beside him. What he says is MAKER in src/content/talk.js, how he looks is in src/people/cast.js and maker.js there.
-     createMaker(game, yard) → { spot, spawn, start(from), stop(), update(dt) }   put into the yard by src/world/spots.js
-       spawn: where one stands who comes back   start(from): and then he says a word */
+     createMaker(game, yard) → Promise of { him, spot, start(from), stop(), update(dt) }   put into the yard by src/world/spots.js, a moment after the yard itself is there
+       start(from): whoever comes back from the floor hears a word */
 import { MAKER as SAYS } from '../content/talk.js';
+import { costume } from '../engine/paint.js';
+import { slices } from '../game/next.js';
 import { turn } from '../trials/page.js';
 import { role } from '../people/cast.js';
 import { DOORS, MAKER } from './layout.js';
@@ -17,10 +19,11 @@ export function follows(actor, hero, to) {
   actor.look(Math.hypot(x, z) < NEAR && Math.abs(Math.atan2(Math.sin(off), Math.cos(off))) < ASIDE ? 'hero' : to);
 }
 
-export function createMaker(game, yard) {
+export async function createMaker(game, yard) {
   const { x, z, draws, looks, easel: E } = MAKER, wall = { ...DOORS.find(d => d.id === 'k25'), y: 5 }, board = { x: E.x, y: 1.35, z: E.z }, mem = game.mem;
-  const stand = easel(E); yard.scene.add(stand);
-  const him = game.actor({ ...role('maker'), x, z, yaw: draws, give: 0 });
+  const rest = slices(game.breathe), stand = await costume(rest, () => easel(E)), who = await costume(rest, () => role('maker'));
+  yard.scene.add(stand);
+  const him = game.actor({ ...who, x, z, yaw: draws, give: 0 });
   let clock = 0, stroke = 0, at = null, busy = false, said = false, trips = 0;   /* at: 'write' or 'think', null: he begins anew. busy: he is asked something. said: his last word is still on the screen */
   const word = text => { said = true; him.pose('talk'); him.look(null); game.say({ who: him, text }); };
   async function talk() {
@@ -39,7 +42,7 @@ export function createMaker(game, yard) {
     if (!await turn(game, true, () => game.travel('trials', { lost: { who: him, text: SAYS.lost } }))) { said = true; him.pose('talk'); him.look(null); }
   }
   return {
-    him, spot: him.spot({ do: talk, when: () => !busy }), spawn: MAKER.back,
+    him, spot: him.spot({ do: talk, when: () => !busy }), 
     start(from) { busy = said = false; at = null; if (from === 'trials') word(SAYS.back[Math.min(trips++, 1)]); },
     stop() { him.talk(false); him.place(x, z, draws); },
     update(dt) {

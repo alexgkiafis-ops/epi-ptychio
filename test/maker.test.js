@@ -9,7 +9,8 @@ import { circle } from '../src/engine/physics.js';
 import { route } from '../src/people/steer.js';
 
 /* The yard is there once, as in the game: whoever comes later is somebody else who remembers something else. */
-const g = await enter(await import('../src/world/spots.js'), { course: 'campus', name: 'yard', from: null, bag: false }), visit = async ({ mem = {}, bag = false } = {}) => { g.leave(); g.game.log.length = 0; await g.back({ mem, bag, from: null }); return g; };
+const g = await enter(await import('../src/world/spots.js'), { course: 'campus', name: 'yard', from: null, bag: false }); await g.place.whole;
+const visit = async ({ mem = {}, bag = false } = {}) => { g.leave(); g.game.log.length = 0; await g.back({ mem, bag, from: null }); return g; };
 const up = async (g, near = .3) => { await g.go(MAKER.x + .9, MAKER.z - .9, { near }); g.face(g.probe.maker); await g.run(.05); };
 
 test('he stands aside: behind whoever starts, off the way to granny and to the door of Κ25, and nobody is caught between him, his easel and the wall', () => {

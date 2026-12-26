@@ -35,13 +35,14 @@
    A test that does not arrive, or throws while it is built, says so in the console, and is asked for again after a while. The others do not notice.
    test/trials.test.js plays the floor in Node, with tests of its own given to createPlace(game, { trials }). */
 import * as THREE from 'three';
-import { LIGHT } from '../engine/view.js';
 import { MAKER as WORDS } from '../content/talk.js';
+import { costume } from '../engine/paint.js';
+import { circle } from '../engine/physics.js';
+import { LIGHT } from '../engine/view.js';
 import { slices } from '../game/next.js';
 import { role } from '../people/cast.js';
 import { easel } from '../world/easel.js';
 import { follows } from '../world/maker.js';
-import { circle } from '../engine/physics.js';
 import { AGAIN, AREA, BACK, EDGE, EMPTY, GOAL, LATE, LEAVE } from './lines.js';
 import { TRIALS } from './list.js';
 import { COLOURS, SIZE, bounds, lay, rows, sheet, sign } from './look.js';
@@ -76,9 +77,8 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
   await rest();
 
   /* ---------- The maker, his drawing, and the way back ---------- */
-  const stand = easel(EASEL); scene.add(stand); solids.push(circle(EASEL.x, EASEL.z, .55, 0, 1.9, { tag: 'easel', cam: false }));
-  await rest();
-  const maker = game.actor({ ...role('maker'), ...HOME }), home = Object.freeze({ ...HOME }), back = () => turn(game, false, () => game.travel('yard'));
+  const stand = await costume(rest, () => easel(EASEL)); scene.add(stand); solids.push(circle(EASEL.x, EASEL.z, .55, 0, 1.9, { tag: 'easel', cam: false }));
+  const maker = game.actor({ ...await costume(rest, () => role('maker')), ...HOME }), home = Object.freeze({ ...HOME }), back = () => turn(game, false, () => game.travel('yard'));
   let on = null, last = null, front = null, busy = false, framed = '', asking = false, visits = 0, talks = 0, told = false;   /* on: he is on the square of this one. last: the one he was on when he left the place. front: he begins again at the front edge of this one. told: he knows that a faint frame is empty */
   async function leaves() {
     asking = true; maker.look(null);
