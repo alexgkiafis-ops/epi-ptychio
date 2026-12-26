@@ -142,7 +142,7 @@ export function createField({ n = 64, cell = .4, grows = () => 1, light = () => 
    «normal» all of it, as dense as at «sharp», was a fifth of the whole picture, and half of it with a hole round him was a bald spot). So a weaker picture keeps the place's sheet
    whole: he wades in it as he always did, and out of it stand the heads of the tufts round him, less far out. They lean, part and close as the others do, and where they lie flat
    the bare sheet is the lane. The weakest has every second one only, as on a chessboard of the world, each half as wide again so that the rows stay closed. */
-const LEVELS = { sharp: { reach: 9, full: 5, hole: 5, keep: 1, stalks: 3, near: 1.5, every: 1, wide: 1 }, normal: { reach: 4.4, full: 2.6, hole: 0, keep: 1, stalks: 0, near: 1.5, every: 1, wide: 1 }, low: { reach: 3.8, full: 2, hole: 0, keep: 1, stalks: 0, near: 1.6, every: 2, wide: 1.5 } };
+const LEVELS = { sharp: { reach: 9, full: 5, hole: 5, keep: 1, stalks: 3, near: 1.5, every: 1, wide: 1.3 }, normal: { reach: 4.4, full: 2.6, hole: 0, keep: 1, stalks: 0, near: 1.5, every: 1, wide: 1 }, low: { reach: 3.8, full: 2, hole: 0, keep: 1, stalks: 0, near: 1.6, every: 2, wide: 1.5 } };
 export const WIND = { a: [.031, .011, .11], b: [.009, -.044, .021], to: [.94, .34], lean: .3, tilt: .07 };
 /** The gusts as a place paints them: at a point `at` (x, z in metres), with `gust` where they are now (tufts.gust). Both parts go from 0 to 1 and round again. A gust is over the
     point while the first is below .16 and the second below .6. */
@@ -369,8 +369,10 @@ export function createTufts({ map, grows, light = () => 1, y = 0, tall = 1.05, h
       field.step(dt); if (field.changed) { field.changed = false; numbers.needsUpdate = true; }
       /* What the cards are told. The hole opens as it wakes, and the wind goes in steps, as the place's own. */
       const eased = wake * wake * (3 - 2 * wake), open = level.hole * eased, full = level.full * eased;
-      hole.value.set(mid.x, mid.z, 1 / Math.max(.01, open)); gust.value.set(Math.floor(time * 6) / 6 * wind.a[2], Math.floor(time * 6) / 6 * wind.b[2]);
-      U.uMid.value.set(mid.x, mid.z, open, wake); U.uGrid.value.set(Math.floor(mid.x / row), Math.floor(mid.z / pace), 1 / across, 1 / across);
+      /* The middle of what is open lies a step from him towards the lens: so its rim is behind the lens, also on a screen that is held upright and sees the ground at its own feet. */
+      const ex = camera.position.x - mid.x, ez = camera.position.z - mid.z, el = Math.hypot(ex, ez), step = el > .001 ? Math.min(1.2, el * .22) / el : 0, mx = mid.x + ex * step, mz = mid.z + ez * step;
+      hole.value.set(mx, mz, 1 / Math.max(.01, open)); gust.value.set(Math.floor(time * 6) / 6 * wind.a[2], Math.floor(time * 6) / 6 * wind.b[2]);
+      U.uMid.value.set(mx, mz, open, wake); U.uGrid.value.set(Math.floor(mid.x / row), Math.floor(mid.z / pace), 1 / across, 1 / across);
       U.uAir.value.set(gust.value.x, gust.value.y, Math.floor(time * 8) / 8, level.keep); U.uRing.value.set(level.reach, 1 / Math.max(.5, level.reach - full), pixel.value, 1); U.uNear.value.set(level.near, 0, level.wide ?? 1, full);
       t.see(camera); fly(dt, time, camera);
     },

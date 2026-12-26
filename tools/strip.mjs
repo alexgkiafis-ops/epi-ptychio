@@ -1,7 +1,7 @@
 /* Strips of pictures of somebody who goes through the wheat of the Κάμπος, every tenth of a second of the game's own time: what moves cannot be judged from one picture.
      tools/turn.sh node tools/strip.mjs <folder> [--only=walk,sprint,stand,turn,land,edge] [--lens=own,low,above] [--lines=sharp|normal|low] [--phone] [--frames=24] [--keep]
    One sheet for each run and lens: <folder>/<run>-<lens>-<lines>.png. --keep: every picture by itself too, f-<run>-<lens>-<frame>.png.
-   Runs    walk sprint stand turn land edge (out of it, on to the mown field) into (the other way) knock (he is knocked over) bird (what lives there starts up) wind (he stands on the bank
+   Runs    walk sprint stand turn land edge (out of it, on to the mown field) into (the other way) knock (he is knocked over) bird (what lives there starts up) wind (he stands on the road
            and looks over the field) road east north
    Lenses  own: the game's, behind him. low: from beside him, half a metre over the ground, in the wheat itself. above: seven metres over him. inside: behind him, at the height of the ears
    The game stands still (game.held) and is moved on by hand, six sixtieths for every picture: the same strip on every computer. For another lens the picture is drawn once more from
@@ -26,7 +26,7 @@ const RUNS = {
   north: { at: [0, 50, Math.PI], keys: { 0: ['KeyW'] } },
   bird: { at: [0, 48, -Math.PI / 2], keys: { 0: ['KeyW'] }, does: { 2: 'game.place.probe.room.wheat.spook()' } },
   knock: { at: [0, 38, -Math.PI / 2], keys: { 0: ['KeyW'], 6: [] }, does: { 6: 'game.hero.act("hurt", 1.2)' } },
-  wind: { at: [40, 56, Math.PI * 1.25], keys: {}, pitch: .02 },
+  wind: { at: [40, 28, -Math.PI / 2], keys: {}, pitch: .42 },
   road: { at: [40, 40, Math.PI], keys: { 0: ['KeyW'] } }
 };
 const LENS = { own: null, low: (h, yaw) => ({ x: h.x + Math.cos(yaw) * 2.6 - Math.sin(yaw) * .4, y: 1.55, z: h.z - Math.sin(yaw) * 2.6 - Math.cos(yaw) * .4, to: h }), above: (h, yaw) => ({ x: h.x - Math.sin(yaw) * 1.2, y: 7.4, z: h.z - Math.cos(yaw) * 1.2, to: h }), inside: (h, yaw) => ({ x: h.x - Math.sin(yaw) * 2.2 + Math.cos(yaw) * .5, y: 1.5, z: h.z - Math.cos(yaw) * 2.2 - Math.sin(yaw) * .5, to: h }) };
