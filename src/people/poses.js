@@ -1,12 +1,12 @@
 /* The poses that every person shares, whatever it looks like. Numbers only, no three.js, so the tests can check them.
      POSE[name](q, t, style)   fills the record q with the pose at t seconds
-     NAMES                     idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show mow wipe stoop
+     NAMES                     idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show mow wipe stoop push puff
      gait(leg)                 how fast legs of that length walk and run, and go on behind a scythe, so that feet do not skate
    A record holds angles in degrees and lengths in leg lengths (hip to sole), so one set of poses fits a creature of
    twenty centimetres and one of three metres. src/people/people.js turns it into joints, 16 times a second.
    Arms are written for whoever has arms. A bird takes the same pose with its wings (bird.js). */
 
-export const NAMES = ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show', 'mow', 'wipe', 'stoop'];
+export const NAMES = ['idle', 'walk', 'run', 'talk', 'sit', 'sleep', 'cheer', 'sad', 'angry', 'point', 'hold', 'think', 'wave', 'stuck', 'knit', 'give', 'teach', 'write', 'show', 'mow', 'wipe', 'stoop', 'push', 'puff'];
 export const RATE = 16;
 
 const TAU = Math.PI * 2;
@@ -308,6 +308,26 @@ export const POSE = {
     q.head[0] += 16 * b; set(q.gaze, 0, -.6 * b);
     for (const arm of [q.aL, q.aR]) set(arm, arm[0] + (62 - arm[0]) * b, 9 - 3 * b, 16 + 26 * b, 12 + 8 * b);
     q.fL[0] = q.fR[0] = .07 * b; q.tail[0] = .5 * b;
+  },
+
+  /* Both hands on something heavy before him, at the height of his breast, and his weight behind them. The legs are those of the walk: whoever moves him says how far
+     along his step he is (t: metres gone, divided by gait().speed.walk), so he stands there braced as long as it does not give. */
+  push(q, t, S) {
+    POSE.walk(q, t, S);
+    const c = Math.cos(t / S.walk * TAU);
+    q.fL[3] = Math.max(0, q.fL[3]); q.fR[3] = Math.max(0, q.fR[3]);   /* he sets his feet down flat, and stands on both of them until it gives */
+    q.hy -= .045; q.hz = -.1; q.pelvis[0] = 5; q.lean = 19 + .4 * (q.lean - 5); q.twist *= .35; q.roll *= .5;
+    set(q.aL, 98 + 2.5 * c, -13, 13 - 5 * c, 12); set(q.aR, 98 - 2.5 * c, -13, 13 + 5 * c, 12);
+    q.head[0] = 1; q.head[1] = 0; q.brow = .12; q.frown = .2; q.ears = -.35; set(q.tail, .2, .4 * q.tail[1]);
+  },
+
+  /* On a seat and out of breath: his hands on his knees (knee() in people.js brings them there) and his whole back going up and down. */
+  puff(q, t, S) {
+    POSE.sit(q, t, S);
+    const b = wave(t / 1.3), slow = wave(t / 5.2 + S.phase);
+    q.lean = 21 - 5 * b; q.squash = 1 + .042 * b; q.roll = 1.2 * slow; q.head[0] = 3 - 7 * b; q.head[2] = 2 * slow;
+    set(q.aL, 40 + 4 * b, 9, 30 - 4 * b, 10); set(q.aR, 40 + 4 * b, 9, 30 - 4 * b, 10);
+    q.mouth = .24 + .16 * b; q.brow = .2 - .1 * b; q.ears = -.4;
   },
 
   /* In a loop: the first half of a step, then back at the start with a jolt, for ever. */

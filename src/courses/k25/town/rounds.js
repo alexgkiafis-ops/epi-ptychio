@@ -1,7 +1,9 @@
 /* One timetable, in seconds, for the near actors and for their little silhouettes in the distance.
-   Both go on the same round even when nobody sees them. A pause in a conversation stops only that person's watch. */
+   Both go on the same round even when nobody sees them. A pause in a conversation stops only that person's watch, and
+   not that of the keeper of the carousel: it would jump. */
 import { bend, ROAD, STEPS } from './plan.js';
 import { ground } from './hill.js';
+import { keeper } from './carousel.js';
 
 const clamp = k => Math.min(1, Math.max(0, k)), mix = (a, b, k) => a + (b - a) * k;
 const point = (x, y, z, yaw, pose = 'idle', more) => ({ x, y, z, yaw, pose, ...more });
@@ -51,11 +53,7 @@ export const DAY = {
     return point(-16.12 - 2.28 * k, 8.5, -1.04, t < 1.7 ? 2.2 : t < 4 ? -1.57 : t < 5.7 ? Math.PI : 1.57, t < 1.7 ? 'stoop' : t < 4 || t >= 5.7 ? 'walk' : 'wave');
   },
   boxes: t => point(7.03, 8.5, 5.79, .91, ['write','hold','think','give'][Math.floor(t / 2.1) % 4]),
-  bear(t) {
-    t %= 20;
-    const a = .63 + clamp((t - 4) / 8) * 3.65 - clamp((t - 15) / 5) * 3.65;
-    return point(-13 + 3.48 * Math.sin(a), 14.19, -10 + 3.48 * Math.cos(a), t < 4 ? a + Math.PI : t < 12 ? a + 1.84 : t < 15 ? a : a - 1.57, t < 4 ? 'write' : t < 12 ? 'give' : t < 15 ? 'sit' : 'walk', { lean: t >= 4 && t < 12 ? .27 : 0 });
-  },
+  bear: keeper,   /* with his carousel, by the clock of the world */
   gear: t => point(-25.89, 14, -20.79, 2.02, t % 5 < 4 ? 'write' : 'think', { lean: .14 }),
   donkey: t => point(6.14, 14, 3.38, t % 9 < 3 ? .8 : .09, 'sit', { seat: .47 }),
   tortoise: t => point(7.28, 14, 3.38, t % 9 < 6 ? -.8 : -.13, 'sit', { seat: .47 })
