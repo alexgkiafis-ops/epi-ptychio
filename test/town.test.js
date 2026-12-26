@@ -283,14 +283,18 @@ test('under every roof there are boards, and a shop is drawn inside only for who
   }
 });
 
-/* Three things that only showed to whoever walked through it: a ceiling of stone hid the boards of the tower's roof, the inside of the black line of a stair stood as teeth along the wall it leans on,
+/* Four things that only showed to whoever walked through it: the stone on a chimney had no underside and hung in the air, a ceiling of stone hid the boards of the tower's roof, the inside of the black line of a stair stood as teeth along the wall it leans on,
    and an open shutter, which stops no lens, stood as a blue wedge right before it. */
-test('over the bell there are boards, no black teeth along the stair of a house, and no shutter where the lens can stand', () => {
+test('over the bell there are boards, a stone lies on its chimney, no black teeth along the stair of a house, and no shutter where the lens can stand', () => {
   scene.updateMatrixWorld(); const all = scene.getObjectByName('still').children.filter(o => o.isMesh), ray = new THREE.Raycaster();
   const kept = all.map(o => o.geometry.drawRange.count), first = (from, to) => { ray.set(new THREE.Vector3(...from), new THREE.Vector3(...to).normalize()); return ray.intersectObjects(all, false).find(q => q.object.material.visible)?.object; };
   const index = all.map(o => o.geometry.index); for (const o of all) { o.geometry.setIndex(new THREE.BufferAttribute(Uint32Array.from(whole(o.geometry)), 1)); o.geometry.setDrawRange(0, Infinity); o.geometry.boundingSphere = null; }
   try {
     assert.equal(first([3.2, 57, -26], [0, 1, 0]).name, 'plain plank', 'over the bell');
+    for (const h of HOUSES.filter(h => h.tile && (h.i % 4 !== 2 || h.shop))) {   /* looking up past the edge of a chimney one sees the stone on it, and no sky */
+      const u = (h.i % 2 ? -1 : 1) * (h.w / 2 - .98) + .32, v = -h.d * .54, x = h.x + u, z = h.z + v + h.k * (u - .32), high = h.top + 1 + .27 * (h.i % 4);
+      assert.ok(first([x, high - .4, z], [0, 1, 0]), h.id + ' has a chimney whose stone hangs in the air');
+    }
     let stairs = 0;
     for (const h of HOUSES.filter(h => h.tile || h.stair)) {
       const side = h.tile ? -1 : h.stair, x = h.x + side * (h.w / 2 + .5), z = h.z - 3, y = floorAt(world, x, z, .05, h.top); stairs++;

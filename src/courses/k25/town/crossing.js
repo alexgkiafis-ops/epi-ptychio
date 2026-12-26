@@ -110,7 +110,7 @@ export function crossing({ b, solids, mat, T, sheet, scene, band, lay, set, cast
     cottage.rect(0, 0, e + .17, 1.81, .14, .43, STONE, 'stone', false, 20);
     /* A chimney of brick with a stone on it and its black line, as those of the station. */
     cottage.rect(2.7, top - .38, 0, .63, 2.46, .74, C.brick, 'brick', true, 0, 'yY');
-    cottage.rect(2.7, top + 2.08, 0, .84, .17, .94, STONE, 'plain', false, 35, 'y');
+    cottage.rect(2.7, top + 2.08, 0, .84, .17, .94, STONE, 'plain', false, 35);
     const garden = i === 2 ? 4.8 : 7.4;
     lay(x0 - 1.7, x1 + 1, z1, z1 + garden, 1.018, 'stubble', { tint: '#b2bd76' });
     band([[x, z1 + .1], [x, z1 + 2.56], [i === 1 ? 48.5 : 51.5, z1 + 4.27]], 1.48, 1.032, 'road');

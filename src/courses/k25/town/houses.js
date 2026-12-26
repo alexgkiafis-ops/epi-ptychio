@@ -210,7 +210,8 @@ export function dressHouse(root, h, fires) {
         const y0 = bottom + sill;
         f.pic('window', u, y0, .026, wide, tall, '#fff', 0, 'sheet');
         if (fine) {
-          f.rect(u, y0 - .12, .09, wide + .24, .12, .18, PALE, 'stone', false, 0, 'yz'); leaves(f, u, y0, y0 + tall, wide / 2, open, !l);
+          f.rect(u, y0 - .12, .09, wide + .24, .12, .18, PALE, 'stone', false, 0, l ? 'Yz' : 'yz');   /* upstairs one sees it from below */
+          leaves(f, u, y0, y0 + tall, wide / 2, open, !l);
           /* A stone over it as over every window of the plain, where one walks past it: a window without one is a picture stuck on a wall. */
           if (!l && front) f.put(panel(u, y0 + tall, .03, wide + .2, .2), STONE, 'stone');
           if (h.garden && front && !l && !k) f.pic('box', u, y0, .16, 1.04, .52, '#fff', 30, 'sign');
@@ -221,10 +222,10 @@ export function dressHouse(root, h, fires) {
     }
   }
   if (i % 4 !== 2 || shop) {
-    /* A chimney of brick with a stone on it. On a roof that is a street one walks past it and looks down on the stone, and from the square on forty of them: there it is only its upper side, as wide as the bricks. */
+    /* A chimney of brick with a stone on it, which has its underside: from the street the sky came in between the two, and the stone hung in the air. On a roof that is a street one walks past it and looks down on the stone, and from the square on forty of them: there it is only its upper side, as wide as the bricks. */
     const x = (i % 2 ? -1 : 1) * (a - .98), v = -d * (tile ? .54 : .72), base = top - (tile ? .36 : 0), high = top + 1 + .27 * (i % 4);
     t.rect(x, base, v, .54, high - base + (tile ? 0 : .17), .5, C.brick, 'brick', CLOSE, 80, 'yY');   /* as high as what one can stand on (solid) */
-    if (tile) t.rect(x, high, v, .74, .17, .7, STONE, 'plain', false, 75, 'y'); else t.put(paving(x - .27, x + .27, v - .25, v + .25, high + .17), STONE, 'plain');
+    if (tile) t.rect(x, high, v, .74, .17, .7, STONE, 'plain', false, 75); else t.put(paving(x - .27, x + .27, v - .25, v + .25, high + .17), STONE, 'plain');
     t.solid(x, base, v, .61, high - base + .17, .57, { cam: 'foot' });
     if (h.id === 'oven' || h.id === 'post' || i % 7 === 0) fires.push(t.xyz(x, high + .17, v));
   }
