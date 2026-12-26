@@ -132,7 +132,7 @@ export function slices(breathe, now = () => performance.now()) {
 /* ---------- Beside: the next place, itself, near a passage ---------- */
 /* SEE: so many metres before the passage all of it is there (at detail.reach 1). PLAY: so many more before it goes again, and so much nearer another one has to be. WHOLE: from here on it is surely all there, and it has to be
    more than the two strips of a border lie apart. SWEEP: seconds from nothing to all. BAND: the part of its reach over which it thins out while it comes. */
-export const SEE = { sharp: 46, normal: 20, low: 16 }, PLAY = 8, WHOLE = 6, SWEEP = 1.2, BAND = .3;
+export const SEE = { sharp: 46, normal: 30, low: 20 }, PLAY = 8, WHOLE = 6, SWEEP = 1.2, BAND = .3;
 /** Is the neighbour to be there, 1 or 0, for somebody s metres from the passage? was: it is there already. */
 export const part = (s, see, was = false) => +(s < see + (was ? PLAY : 0));
 /** So many metres from the eye it is drawn then. away: from the eye to the passage. far: how far the lens sees. Infinity: everything. */

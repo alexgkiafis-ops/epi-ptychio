@@ -40,7 +40,7 @@ import { createReader } from './reader.js';
 export const LATE = 200;       /* ms: a message every EVERY, and nearly as much again for a line that stutters */
 const SLIDE = .08;             /* so much faster or slower than ours his clock may go, to be right again after a quick message or a slow one. Put right at once, he would hop */
 const PAUSE = EVERY * 2, LEAP = 4, KEEPS = 40;   /* ms between two messages after which he stood still meanwhile, metres that nobody runs in one step: he was put there, and messages kept while nobody looks */
-const MOST = { sharp: 6, normal: 4, low: 2 }, FAR = 60;   /* so many are drawn, and nobody further away than this: there he is a dot */
+const MOST = { sharp: 6, normal: 6, low: 4 }, FAR = 60;   /* so many are drawn, and nobody further away than this: there he is a dot */
 const STOPPED = 1000, LOST = 1500, SILENT = 450;   /* ms: a clock that is so much behind has stood still, because the computer slept. After so long without a word nobody pushes any more: his line is dead. And whoever moves is never silent so long: his line has stopped for a moment, and his legs do not run on the spot */
 const WALKS = 1.2, STANDS = .6, HOP = .5, LOW = .7;   /* m/s from which on somebody is seen to walk, whatever his word says of his legs, and below which he stands again. m in one picture that nobody runs: his line has stopped for a moment, and he catches up. m over the ground, as high as one jumps */
 const INSIDE = .6, LENS = .42, PICK = .5;   /* metres between two who stand in each other. Metres from the lens to him, from his feet to his head: nearer it is in him, and sees nothing else. Seconds until it is asked again who is nearest */
@@ -300,7 +300,7 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
 
   function show(dt, me, { eye, hide = false, start = false, step = 'sharp' }) {
     if (!all.size || !place) return 0;
-    const time = now(), drawn = [], usual = MOST[step] ?? MOST.normal, reach = step === 'sharp' ? detail.reach : 1, most = Math.round(usual * reach);
+    const time = now(), drawn = [], usual = MOST[step] ?? MOST.normal, reach = step === 'low' ? 1 : detail.reach, most = Math.round(usual * reach);
     let made = false;
     for (const v of all.values()) {
       const to = v.off + LATE, slip = dt * 1000 * SLIDE;

@@ -53,8 +53,8 @@ const CARD = process.env.STUDY_GPU ? process.env.STUDY_GPU !== '0' : process.pla
     reach: fixed distance in a sharp picture, so the computer taking pictures never chooses it.
     memory: what all of Chrome may use together. One tab of the game needs about half a GB.
     lines: how sharp the game draws. It begins with 'sharp' for the players, and without a graphics card that is four times the work, so the tools
-    look at 'normal' unless they are told otherwise. null: whatever the game itself decides. */
-export async function launch({ gpu = CARD, cores = null, width = 1280, height = 720, phone = false, lines = 'normal', reach = 1, flags = [], memory = '2G' } = {}) {
+    look at 'low' unless they are told otherwise. null: whatever the game itself decides. */
+export async function launch({ gpu = CARD, cores = null, width = 1280, height = 720, phone = false, lines = 'low', reach = 1, flags = [], memory = '2G' } = {}) {
   const profile = await mkdtemp(join(tmpdir(), 'study-chrome-'));
   const args = ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--mute-audio', '--no-first-run', '--no-default-browser-check', '--disable-extensions',
     '--disable-component-update', '--disable-background-networking', '--disable-sync', '--disable-default-apps', '--disable-domain-reliability', '--no-pings',

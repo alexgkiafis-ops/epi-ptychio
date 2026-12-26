@@ -541,7 +541,7 @@ async function start() {
   function read(o) {
     if (state === 'menu') { direct = false; ui.play(); } else if (state === 'play') { progress.kept(); input.clear(); input.unlock(); audio.pause(); } else return null;
     state = 'read';
-    const sits = !stage.holds && !trip && lap.begin({ world: here.place.world, m, eye: lens.eye, cut: calm.matches || pace.step === 'low', ...o });
+    const sits = !stage.holds && !trip && lap.begin({ world: here.place.world, m, eye: lens.eye, cut: calm.matches || pace.hard, ...o });
     return { sits, paint: canvas => { if (sits) lap.paint(canvas); }, skip: () => lap.skip(), up: canvas => lap.up(canvas) };
   }
   function resume() {
@@ -723,7 +723,7 @@ async function start() {
     }
     return best;
   }
-  const pace = Object.assign(createPace({ reach: window.studyReach, show: step => view.setLines(LINES[step]), cost, heavy(step) { if (step !== 'low') show({ kind: 'note', title: 'Κολλάει η εικόνα;', text: 'Στις ρυθμίσεις έχει και πιο ελαφριά. Διάλεξε «Κανονική».' }); } }), {
+  const pace = Object.assign(createPace({ reach: window.studyReach, show: step => view.setLines(LINES[step]), cost, heavy(step) { if (step !== 'low') show({ kind: 'note', title: 'Κολλάει η εικόνα;', text: step === 'sharp' ? 'Στις ρυθμίσεις έχει και πιο ελαφριές: «Κανονική», και «Πρόχειρη» για πολύ αργούς υπολογιστές.' : 'Στις ρυθμίσεις έχει και πιο ελαφριά. Διάλεξε «Πρόχειρη».' }); } }), {
     fps: 0, count: 0, span: 0,
     /** The number at the top left (F3). */
     beat(dt) {

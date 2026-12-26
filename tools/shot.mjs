@@ -22,7 +22,7 @@ const phone = 'phone' in opt, [width, height] = (opt.size ?? (phone ? '844x390' 
 const TABS = 3;   /* at once: each is a whole game, and more of them run out of memory */
 await mkdir(folder, { recursive: true });
 
-const site = await serve(), chrome = await launch({ reach, width, height, phone, lines: 'sharp' in opt || 'reach' in opt ? 'sharp' : 'normal' });
+const site = await serve(), chrome = await launch({ reach, width, height, phone, lines: 'sharp' in opt || 'reach' in opt ? 'sharp' : 'low' });
 const loaded = 'window.game && document.fonts.ready.then(() => true)';
 
 /** All tabs have one storage between them, so this is done once, before any of them. */

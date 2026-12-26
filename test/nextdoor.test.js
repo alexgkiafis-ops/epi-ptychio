@@ -170,7 +170,7 @@ test('he stands on the floor and in the light of the place where he is; behind a
 });
 
 test('of all who are drawn those next door are some: a weak computer draws no more of them together than before', () => {
-  const w = createBridge(), she = w.join({ z: 6 }); for (let i = 0; i < 5; i++) { w.join({ z: 7, x: i - 2.5 }); w.join({ at: 'b', z: -6, x: i - 2.5 }); } w.frames(200); assert.equal(she.online.all.size, 10); for (const [step, n] of [['sharp', 6], ['normal', 4], ['low', 2]]) { she.step = step; w.frames(60); assert.equal(she.drawn, n, step); }
+  const w = createBridge(), she = w.join({ z: 6 }); for (let i = 0; i < 5; i++) { w.join({ z: 7, x: i - 2.5 }); w.join({ at: 'b', z: -6, x: i - 2.5 }); } w.frames(200); assert.equal(she.online.all.size, 10); for (const [step, n] of [['sharp', 6], ['normal', 6], ['low', 4]]) { she.step = step; w.frames(60); assert.equal(she.drawn, n, step); }
 });
 
 /* ---------- Pages from before ---------- */

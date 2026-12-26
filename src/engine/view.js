@@ -15,7 +15,7 @@ export const LIGHT = Math.PI;
     Whoever wants more lines than usual gets at least one step more, however small the window is. */
 export function whole(w, h, lines) {
   const k = n => Math.max(1, Math.ceil(Math.min(h, Math.sqrt(w * h * 9 / 16)) / (n * 7 / 6)));
-  return lines > LINES.normal ? Math.max(1, Math.min(k(lines), k(LINES.normal) - 1)) : k(lines);
+  return lines > LINES.low ? Math.max(1, Math.min(k(lines), k(LINES.low) - 1)) : k(lines);
 }
 
 export function createView(canvas) {

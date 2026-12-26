@@ -41,16 +41,17 @@ function platform(t, T) {
     f.solid(0, 0, .08, 1.87, .53, .2, { veil: true });
     f.pic(name, 0, 0, .152, 1.86, .51, '#fff', 38, 'sheet', false);
   }
+  /* It hangs away from the platform's middle: on the other side its board was right before the lens that shows Marina getting off (the user, 26/12/2026: «something blue infront of the screen»). */
   const clock = t.turn(50, 1.2, 9.4);
-  clock.solid(-1.62, 2.05, 0, 2.44, 2.35, .35, { veil: true });
+  clock.solid(1.62, 2.05, 0, 2.44, 2.35, .35, { veil: true });
   clock.rect(0, 2.82, 0, .11, 1.76, .15, INK);
-  clock.rect(-1.07, 4.51, 0, 2.46, .15, .16, INK);
-  clock.beam([0, 3.42, 0], [-.82, 4.57, 0], .108, INK);
-  clock.rect(-1.62, 4.1, 0, .12, .43, .14, GOLD);
-  clock.move(pose(-1.62, 3.36, 0, 0, 1, Math.PI / 2)).round(0, 0, 0, [[-.14, .8], [.14, .8]], 16, GOLD);
-  clock.rect(-1.62, 2.05, 0, 2.44, .53, .16, BLUE);
+  clock.rect(1.07, 4.51, 0, 2.46, .15, .16, INK);
+  clock.beam([0, 3.42, 0], [.82, 4.57, 0], .108, INK);
+  clock.rect(1.62, 4.1, 0, .12, .43, .14, GOLD);
+  clock.move(pose(1.62, 3.36, 0, 0, 1, Math.PI / 2)).round(0, 0, 0, [[-.14, .8], [.14, .8]], 16, GOLD);
+  clock.rect(1.62, 2.05, 0, 2.44, .53, .16, BLUE);
   for (const s of [-1, 1]) {
-    const f = clock.turn(-1.62, 0, 0, s > 0 ? 0 : Math.PI);
+    const f = clock.turn(1.62, 0, 0, s > 0 ? 0 : Math.PI);
     f.pic('stationClock', 0, 2.58, .157, 1.56, 1.56, '#fff', 54, 'sheet', false);
     f.pic('trainTime', 0, 2.05, .095, 2.44, .53, '#fff', 46, 'sheet', false);
   }

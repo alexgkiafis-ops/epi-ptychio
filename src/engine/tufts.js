@@ -139,10 +139,10 @@ export function createField({ n = 64, cell = .4, grows = () => 1, light = () => 
 
 /* ---------- What is drawn ---------- */
 /* Without a graphics card every dot of a card costs, also the clear ones between the ears, and so does every triangle and every corner that is asked where it stands (25/12/2026: at
-   «normal» all of it, as dense as at «sharp», was a fifth of the whole picture, and half of it with a hole round him was a bald spot). So a weaker picture keeps the place's sheet
+   360 lines all of it, as dense as at «sharp», was a fifth of the whole picture, and half of it with a hole round him was a bald spot). So the coarse picture keeps the place's sheet
    whole: he wades in it as he always did, and out of it stand the heads of the tufts round him, less far out. They lean, part and close as the others do, and where they lie flat
-   the bare sheet is the lane. The weakest has every second one only, as on a chessboard of the world, each half as wide again so that the rows stay closed. */
-const LEVELS = { sharp: { reach: 9, full: 5, hole: 5, keep: 1, stalks: 3, near: 1.5, every: 1, wide: 1.3 }, normal: { reach: 4.4, full: 2.6, hole: 0, keep: 1, stalks: 0, near: 1.5, every: 1, wide: 1 }, low: { reach: 3.8, full: 2, hole: 0, keep: 1, stalks: 0, near: 1.6, every: 2, wide: 1.5 } };
+   the bare sheet is the lane. «normal» is as good as «sharp» near him, and this is as near as it gets. */
+const FULL = { reach: 9, full: 5, hole: 5, keep: 1, stalks: 3, near: 1.5, every: 1, wide: 1.3 }, LEVELS = { sharp: FULL, normal: FULL, low: { reach: 4.4, full: 2.6, hole: 0, keep: 1, stalks: 0, near: 1.5, every: 1, wide: 1 } };
 export const WIND = { a: [.031, .011, .11], b: [.009, -.044, .021], to: [.94, .34], lean: .3, tilt: .07 };
 /** The gusts as a place paints them: at a point `at` (x, z in metres), with `gust` where they are now (tufts.gust). Both parts go from 0 to 1 and round again. A gust is over the
     point while the first is below .16 and the second below .6. */

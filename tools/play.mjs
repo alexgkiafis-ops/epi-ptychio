@@ -89,7 +89,7 @@ try {
   site = await serve();
   /* A weak computer: one core, two threads, no graphics card (docs/tech.md). Several at once take different ones. */
   const core = 2 * (process.pid % 3);
-  chrome = await launch({ width, height, phone, lines: 'sharp' in options ? 'sharp' : slow ? null : 'normal', ...(slow && { gpu: false, cores: `${core},${core + 1}` }) });
+  chrome = await launch({ width, height, phone, lines: 'sharp' in options ? 'sharp' : slow ? null : 'low', ...(slow && { gpu: false, cores: `${core},${core + 1}` }) });
   p = await createPlayer(chrome, site.url, { folder, phone, slow, seed: +(options.seed ?? 1), options: { ...options, script: script && basename(script) } });
   if (options.save) await p.load(options.save);
   const limit = +(options.limit ?? 300), late = setTimeout(() => stopped(new Error(`The script did not end in ${limit} s. A longer one needs --limit=${2 * limit}`)), limit * 1000);
