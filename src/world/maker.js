@@ -42,7 +42,7 @@ export async function createMaker(game, yard) {
     if (!await turn(game, true, () => game.travel('trials', { lost: { who: him, text: SAYS.lost } }))) { said = true; him.pose('talk'); him.look(null); }
   }
   return {
-    him, spot: him.spot({ do: talk, when: () => !busy }), 
+    him, spot: him.spot({ do: talk, when: () => !busy }),
     start(from) { busy = said = false; at = null; if (from === 'trials') word(SAYS.back[Math.min(trips++, 1)]); },
     stop() { him.talk(false); him.place(x, z, draws); },
     update(dt) {
