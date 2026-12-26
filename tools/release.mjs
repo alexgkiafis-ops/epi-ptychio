@@ -4,12 +4,14 @@
    Whoever has the game open while a new version comes out goes on asking for the files of his own version: Vite names a file after what is in
    it. If those are gone, the next door does not open («Η πόρτα κόλλησε», 24/12/2026). So every version carries the files of all versions of the
    last DAYS days. dist/versions.json says which they are, newest first: [{ at: ms, files: ['assets/…'] }]. It is read from the site itself, so
-   any computer can publish. --with adds a version that is only on this disk. --dry prepares the folder and publishes nothing. */
+   any computer can publish. --with adds a version that is only on this disk. --dry prepares the folder and publishes nothing.
+   What it has published or fetched once stays on the SHELF of this computer, so that it does not ask the site for 1,700 files every time. */
 import { spawnSync } from 'node:child_process';
-import { copyFile, mkdir, readdir, stat, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readdir, rename, stat, unlink, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 
 const SITE = 'https://epi-ptychio.vercel.app', DAYS = 5, MOST = 80, args = process.argv.slice(2);
+const SHELF = resolve(import.meta.dirname, '../node_modules/.cache/epi-ptychio-versions');
 const dist = resolve(args.find(a => !a.startsWith('--')) ?? 'dist'), dry = args.includes('--dry'), more = args.filter(a => a.startsWith('--with=')).map(a => resolve(a.slice(7)));
 const fail = why => { console.error(`NOT PUBLISHED: ${why}`); process.exit(1); };
 const get = path => fetch(`${SITE}/${path}?${Date.now()}`, { cache: 'no-store', signal: AbortSignal.timeout(20000) });
@@ -42,13 +44,20 @@ const seen = new Set([files.join()]);
 const kept = old.sort((a, b) => b.at - a.at).filter(v => { const key = [...v.files].sort().join(); return at - v.at < DAYS * 864e5 && !seen.has(key) && seen.add(key); }).slice(0, MOST - 1), lost = [];
 await each([...new Set(kept.flatMap(v => v.files))].filter(f => !have.has(f)), async f => {
   if (!/^assets\/[\w.-]+$/.test(f)) return lost.push(f);
+  await mkdir(dirname(join(dist, f)), { recursive: true });
+  if (await copyFile(join(SHELF, f), join(dist, f)).then(() => true, () => false)) return have.add(f);
   const r = await file(f);
   if (!r || r.headers.get('content-type')?.includes('text/html')) return lost.push(f);
-  await mkdir(dirname(join(dist, f)), { recursive: true }); await writeFile(join(dist, f), Buffer.from(await r.arrayBuffer())); have.add(f);
+  await writeFile(join(dist, f), Buffer.from(await r.arrayBuffer())); have.add(f);
 });
 const versions = [{ at, files }, ...kept.map(v => ({ at: v.at, files: v.files.filter(f => have.has(f)) }))];
 await writeFile(join(dist, 'versions.json'), JSON.stringify(versions));
 console.log(`${versions.length} versions, ${have.size} files (${files.length} of the new one)${lost.length ? `. Not found any more: ${lost.join(', ')}` : ''}`);
+/* On the shelf: just what the versions of now need. A whole file or none, also when somebody stops this in the middle. */
+await mkdir(join(SHELF, 'assets'), { recursive: true });
+const shelved = new Set(await assets(SHELF));
+await each([...have].filter(f => !shelved.has(f)), async f => { await copyFile(join(dist, f), join(SHELF, 'fresh-' + f.slice(7))); await rename(join(SHELF, 'fresh-' + f.slice(7)), join(SHELF, f)); });
+await each([...shelved].filter(f => !have.has(f)), f => unlink(join(SHELF, f)));
 if (dry) process.exit(0);
 
 const r = spawnSync('npx', ['vercel', 'deploy', dist, '--prod', '--yes', '--project', 'epi-ptychio', '--scope', 'papertrail4'], { encoding: 'utf8', timeout: 600000 });
