@@ -35,15 +35,16 @@ export async function createMaker(game, yard) {
         stand.close(true); s.look(him, { dist: 3.1, height: 1.45 });
         if (first) { s.pose(him, 'talk'); for (const line of SAYS.first) await s.say(him, line); mem.maker = true; game.keep(); }
         s.pose(him, 'idle'); return await s.ask(him, first ? SAYS.ask : SAYS.again, [yes, no]) === 0;
-      } finally { busy = false; stand.close(false); }
+      } finally { busy = false; }
     }, { always: true });
-    if (!go) return word(SAYS.no);
+    if (!go) { stand.close(false); return word(SAYS.no); }
+    /* The lens is still close, so his board stays whole until the sheet lies over it. */
     him.pose('write'); him.face(E.x, E.z);
-    if (!await turn(game, true, () => game.travel('trials', { lost: { who: him, text: SAYS.lost } }))) { said = true; him.pose('talk'); him.look(null); }
+    if (!await turn(game, true, () => game.travel('trials', { lost: { who: him, text: SAYS.lost } }))) { stand.close(false); said = true; him.pose('talk'); him.look(null); }
   }
   return {
     him, spot: him.spot({ do: talk, when: () => !busy }),
-    start(from) { busy = said = false; at = null; if (from === 'trials') word(SAYS.back[Math.min(trips++, 1)]); },
+    start(from) { busy = said = false; at = null; stand.close(false); if (from === 'trials') word(SAYS.back[Math.min(trips++, 1)]); },
     stop() { him.talk(false); him.place(x, z, draws); },
     update(dt) {
       if (said && !game.ui.saying) { said = false; at = null; }

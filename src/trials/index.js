@@ -87,9 +87,9 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
         if (!on) { stand.close(true); s.look(maker, { dist: 3.1, height: 1.45 }); }
         s.pose(maker, 'talk'); await s.say(maker, SAYS.talks[Math.min(talks++, 1)]); s.pose(maker, 'idle');
         return await s.ask(maker, SAYS.ask, SAYS.answers) === 0;
-      } finally { asking = false; stand.close(false); if (!on) maker.pose('think'); }
+      } finally { asking = false; if (!on) maker.pose('think'); }
     }, { always: true });
-    if (yes) back(); else game.say({ who: maker, text: SAYS.no });
+    if (yes) { if (!await back()) stand.close(false); return; } stand.close(false); game.say({ who: maker, text: SAYS.no });   /* his board stays whole until the sheet lies over it */
   }
   /** What he says as one arrives, while one walks. Nobody is told twice, and nobody who has gone on to a test. */
   const hello = lines => game.scene('hello', async s => { for (const line of lines) { if (on || asking || Math.hypot(maker.x - game.hero.x, maker.z - game.hero.z) > HEARD) return; await s.say(maker, line); } }, { free: true, always: true });
@@ -143,7 +143,7 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
     spawn: () => front ? { x: front.x, z: front.z + SIZE / 2 - .8, yaw: Math.PI } : START,
     start() {
       if (!front) { game.ui.area?.(AREA); hello(SAYS.comes[Math.min(visits++, 1)]); }
-      front = last = null; asking = told = false; next(game.hero);
+      front = last = null; asking = told = false; stand.close(false); next(game.hero);
     },
     stop() { last = on; off(true); },
     begun() { const words = on?.trial.restart && on.trial.begun?.(); return !words ? null : words === true ? AGAIN : words; },
