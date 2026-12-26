@@ -1,4 +1,4 @@
-/* The conversations in docs/script-town.md, in the order of the town plan. Both neighbours on the bench have the same conversation. BIRD, CARDS and ORDER are the lines, labels and optional goals of the bakery. */
+/* The conversations in docs/script-town.md, in the order of the town plan. Both neighbours on the bench have the same conversation. TELESCOPE is what he thinks at the telescope of the square. BIRD, CARDS and ORDER are the lines, labels and optional goals of the bakery. */
 export const LINES = {
   baker: ['Ο φούρνος μου ανάβει με ξύλα. Δεν ρωτάει κανέναν.', 'Ο κούκος μού έλεγε πότε να βγάλω το ταψί. Αυτός ρωτούσε τον πύργο.'],
   post: ['Όλα τα γράμματα είναι για τον πύργο. Το τρένο δεν τα παίρνει.', 'Ο Μάστορας; Στην πλατεία, κάτω από το ρολόι.'],
@@ -34,6 +34,16 @@ export const GOALS = {
   ask: { text: 'Ζήτα μια πινακίδα από τον Μάστορα, κάτω από το μεγάλο ρολόι', want, why },
   take: { text: 'Πάρε μια πινακίδα «7:12» από τον πάγκο του Μάστορα', want, why },
   back: { text: 'Πήγαινε την πινακίδα στον σταθμό', want, why: 'Ο μηχανοδηγός φεύγει μόλις η πινακίδα γράψει την ώρα του ρολογιού.' }
+};
+
+/* What he thinks at the telescope of the square, thing by thing: first what it is, then the one thing about it that matters to him just now. Nobody says it, as on the hill of the village.
+   wheel: he sees it from the side, a dark beam. train: by game.shared.plate, from nobody has sent him (0) to the plate hangs (3). light: as it stopped yesterday, and since he has
+   mended its lamp. tower: as long as it is silent, and when its third lamp burns */
+export const TELESCOPE = {
+  wheel: 'Ο Τροχός, από το πλάι. Στους κουβάδες του χωράω.',
+  train: ['Το τρένο του Κάμπου. Δεν πάει πουθενά.', 'Το τρένο του Κάμπου. Περιμένει μια πινακίδα.', 'Το τρένο του Κάμπου. Την πινακίδα του την έχω εγώ.', 'Το τρένο του Κάμπου. Τώρα περιμένει μόνο εμένα.'],
+  light: ['Ο φάρος του χωριού. Φέγγει πολύ λίγο.', 'Ο φάρος του χωριού. Το φως του φτάνει ως εδώ.'],
+  tower: ['Ο πύργος του Παντογνώστη. Ακόμα δεν απαντάει.', 'Ο πύργος του Παντογνώστη.']
 };
 
 /* The first errand. The same three accidents have different witnesses at the trays and on the drawing. */

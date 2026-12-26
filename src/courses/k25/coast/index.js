@@ -16,7 +16,7 @@ import { costume } from '../../../engine/paint.js';
 import { slices } from '../../../game/next.js';
 import { detail } from '../../../engine/pace.js';
 import { save } from '../../../game/save.js';
-import { pixel } from '../../../engine/ink.js';
+import { createEyepiece } from '../land/eyepiece.js';
 import { box, floorAt } from '../../../engine/physics.js';
 import { role } from '../../../people/cast.js';
 import { footing, free as fits } from '../../../people/steer.js';
@@ -958,37 +958,12 @@ export async function createPlace(game) {
   }
 
   /* ================ The telescope ================ */
-  /* It stands on the hill, and from there one looks through it: nobody flies anywhere. The picture gets narrower, so that what is far comes near, and round it is the
-     dark of the tube. What one looks at goes from so many metres under its point of room.js to so many over it, and it is brought as near as fits. */
+  /* It stands on the hill, and from there one looks through it (land/eyepiece.js). What one looks at goes from so many metres under its point of room.js to so many over it.
+     Round the picture is the dark of the tube, in three steps. side: on a phone on its side its round end is as it was built, for words that stood above it. */
   const SIGHTS = { light: [-20.8, 5.2], bridge: [-7.8, 6.6], tower: [-84, 50] };
-  const tube = document.createElement('canvas'), sight = { near: 1, shut: 0 }; tube.style.cssText = 'position:fixed;left:0;top:0;pointer-events:none;image-rendering:pixelated';
-  /** The round end of the tube: its middle, its radius, and from where to where nothing is written over it, in parts of the height of the picture. On a phone on its side
-      what is said stands above, elsewhere below. */
-  const round = () => { const { width: w, height: h } = game.view, r = Math.min(.37, .46 * w / h); return w > h && ui.dataset.hands === 'touch' ? { y: .64, r: .33, from: .43, to: .89 } : { y: .5, r, from: .5 - r * .93, to: Math.min(.77, .5 + r * .93) }; };
-  /** near: how many times nearer things are. shut: 0 the whole picture … 1 only what the tube leaves of it. */
-  function narrow(near, shut) {
-    const { camera, width: w, height: h } = game.view, view = document.getElementById('view'), g = tube.getContext('2d'), { y, r } = round(), open = r * h + (Math.hypot(w, h) * .6 - r * h) * (1 - shut);
-    Object.assign(sight, { near, shut }); room.scope(shut < .35); camera.zoom = near; camera.updateProjectionMatrix(); pixel.value = 2 * Math.tan(camera.fov * Math.PI / 360) / h / near;   /* the black lines stay as thin as they are */
-    if (!shut) return void tube.remove();
-    if (!tube.isConnected) view.after(tube);
-    tube.width = w; tube.height = h; tube.style.width = view.style.width; tube.style.height = view.style.height;
-    for (const [out, alpha] of [[0, .35], [.035, .55], [.07, 1]]) { g.globalAlpha = alpha; g.fillStyle = '#0d070c'; g.beginPath(); g.rect(0, 0, w, h); g.arc(w / 2, h * y, open * (1 + out), 0, Math.PI * 2, true); g.fill('evenodd'); }
-  }
-  const telescope = () => game.scene('telescope', async s => {
-    const eye = { x: P.telescope.x - 1.4, y: P.telescope.y + 1.42, z: P.telescope.z }, soft = k => k * k * (3 - 2 * k), { camera } = game.view;
-    try {
-      for (const t of TELESCOPE) {
-        const p = P[t.at], [under, over] = SIGHTS[t.at] ?? [-8, 8], { from, to } = round(), was = { ...sight }, secs = was.shut ? 1.5 : 1;
-        const up = over - (.5 - from) / (to - from) * (over - under), d = [p.x - eye.x, p.y + up - eye.y, p.z - eye.z], far = Math.hypot(...d), near = (to - from) * 2 * Math.tan(camera.fov * Math.PI / 360) * far / (over - under);
-        game.sound('telescope', P.telescope);
-        s.look({ from: eye, at: { x: eye.x + d[0] / far * 4, y: eye.y + d[1] / far * 4, z: eye.z + d[2] / far * 4 }, across: .5 }, { secs });
-        /* From one thing to the next it stands back a little, so that one sees where in the land it goes. */
-        await s.wait(secs, k => narrow((was.near + (near - was.near) * soft(k)) * (1 - (was.shut ? .5 : 0) * Math.sin(Math.PI * k)), Math.max(was.shut, soft(k))));
-        await s.say(null, t[t.at === 'light' && mem.lamp ? 'lamp' : t.at === 'bridge' && mem.bridge ? 'bridge' : 'text']);
-      }
-      const { near } = sight; s.look(null, { secs: .8 }); await s.wait(.8, k => narrow(near + (1 - near) * soft(k), 1 - soft(k)));
-    } finally { narrow(1, 0); }
-  }, { always: true });
+  const glass = createEyepiece(game, { scope: there => room.scope(there), side: { y: .64, r: .33, from: .43, to: .89 }, rim(g, w, h, y, open) { for (const [out, alpha] of [[0, .35], [.035, .55], [.07, 1]]) { g.globalAlpha = alpha; g.fillStyle = '#0d070c'; g.beginPath(); g.rect(0, 0, w, h); g.arc(w / 2, h * y, open * (1 + out), 0, Math.PI * 2, true); g.fill('evenodd'); } } });
+  const telescope = () => game.scene('telescope', s => glass.look(s, { x: P.telescope.x - 1.4, y: P.telescope.y + 1.42, z: P.telescope.z },
+    TELESCOPE.map(t => ({ at: P[t.at], span: SIGHTS[t.at], text: () => t[t.at === 'light' && mem.lamp ? 'lamp' : t.at === 'bridge' && mem.bridge ? 'bridge' : 'text'] })), P.telescope), { always: true });
   /* ================ The hill ================ */
   let lens = null, lying = false, chalk = null;   /* chalk: lays the strokes on his eyelids, right before a picture is drawn, when it is known how the camera stands in it */
   const eye = scene.onBeforeRender;
@@ -1179,7 +1154,7 @@ export async function createPlace(game) {
     dress() { dress(); dressLight(); dressTolls(); dressFani(); if (mem.lamp && argyris) { argyris.remove(); argyris = null; } if (mem.sheet) leaves(); for (const f of floors) { f.hurry(); for (const dt of [0, 2, 2]) f.update(dt, dt, { x: 6, y: 1, z: -51.6 }); } },   /* the drawings on the ground too, as if he had just gone over the bridge: they lay there only once he was in the village, all at once */
     update(dt, time, who) {
       if (game.ui?.saying) spoken = game.time; breath.tick(dt, hushed || eyes.open < 1);
-      room.update(dt, time, who); if (sight.shut && (tube.width !== game.view.width || tube.height !== game.view.height)) narrow(sight.near, sight.shut);   /* the window has changed */
+      room.update(dt, time, who); glass.fit();   /* the window has changed */
       for (const f of floors) f.update(dt, time, who);
       follow(dt);
       enter(place()); gates();
@@ -1239,7 +1214,7 @@ export async function createPlace(game) {
       if (!(acting && !asking) && !pulling) then = { floor: area ? { ...look(F[area]) } : null, up: raised, help };
       const g = card.show(goal(mem, Object.assign(now, { lying, area, lamp, speaks: talking ? speaker ?? 'nobody' : null, high: h.x > 27, past: past(), away: h.x > 8 || h.x < -16 || Math.abs(h.z) > 14, stops: !!sweep.on && !swept(), tells: tellLight.on, told: !!L.told, asks: asking, ...then, waits: area === 'tolls' ? B.inside(h.x, h.z) : area === 'light' && L.inside(h.x, h.z) && !near(granny, h, 16), comes: !!mem.lamp && ['sea', 'boat', 'quay'].includes(her.at), shut: shut(), touch: ui.dataset.hands === 'touch', film: shining ? 'light' : lowering ? 'bridge' : null,
         ended: atEnd(), goesOn, takes, paper: paper?.goal ? asGoal(paper.goal) : null })), dt, !!paper || lying || unseen);
-      want = sight.shut ? null : g.at; target.want = g.want ?? null; target.why = g.why ?? null; unseen = eyes.open < .99 || eyes.ink > 0 || filming || shining; game.goal(unseen ? null : g.text, target);   /* nothing lies over the picture while he opens his eyes, or looks on */
+      want = glass.shut ? null : g.at; target.want = g.want ?? null; target.why = g.why ?? null; unseen = eyes.open < .99 || eyes.ink > 0 || filming || shining; game.goal(unseen ? null : g.text, target);   /* nothing lies over the picture while he opens his eyes, or looks on */
     },
     on: { insist() {} },
     /* for tools/play/coast.mjs and test/meet.test.js */

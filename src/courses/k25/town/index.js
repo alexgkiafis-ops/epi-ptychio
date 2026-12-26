@@ -1,16 +1,18 @@
 /* Ρολογάδες is open from the start. Nothing here asks for progress in the fields.
    The people keep their own hours even while seen from the other bank. Only start/update restore the plate, show a goal and let them greet grandma.
-   story.js queues talk, actions and papers as in the plain. play.js chooses the goal, master.js gives the painter and his pile their answers. cuckoo.js lends the baker her clock and the player its drawing. */
+   story.js queues talk, actions and papers as in the plain. play.js chooses the goal and what the telescope turns to, master.js gives the painter and his pile their answers. cuckoo.js lends the baker her clock and the player its drawing. */
 import { GRAVITY } from '../../../player/motor.js';
 import { slices } from '../../../game/next.js';
-import { pixel } from '../../../engine/ink.js';
+import { createEyepiece } from '../land/eyepiece.js';
+import { LANDMARKS, STANDS, toRegion } from '../land/country.js';
+import { WHEEL } from '../land/far/mill.js';
 import { createBreath } from '../../../game/breath.js';
 import { createGranny } from '../granny.js';
 import { createRoom } from './room.js';
 import { createStory } from '../story.js';
 import { createCuckoo } from './cuckoo.js';
 import { atMaster } from './master.js';
-import { goal } from './play.js';
+import { goal, sights } from './play.js';
 import { HELD } from './plate.js';
 import { LINES, PLATE } from './lines.js';
 import { HOUSES, inside as housed, street } from './plan.js';
@@ -29,35 +31,19 @@ function may(h) {
 }
 const posts = h => { const s = SHOPS.find(s => s === housed(h.x, h.z) && h.y < s.y + 1); return s ? [2.5, -2.5].map(d => ({ x: s.x + d, z: s.z + s.k * d + 1.3 })) : []; };
 
-/* Like the telescope in the village, a much narrower angle, with the rim of the eyepiece left in view.
-   Look from the objective, so the lens never passes through the rail or sees the brass barrel from within. */
-function telescope(game) {
-  return game.scene('telescope', async s => {
-    const { camera } = game.view, tube = document.createElement('canvas'), from = { x: 19.3, y: 15.43, z: 5.32 };
-    tube.style.cssText = 'position:fixed;inset:0;pointer-events:none';
-    const zoom = (n, k) => {
-      const { width: w, height: h } = game.view, g = tube.getContext('2d');
-      camera.zoom = n; camera.updateProjectionMatrix(); pixel.value = 2 * Math.tan(camera.fov * Math.PI / 360) / h / n;
-      if (!k) return tube.remove();
-      const view = document.getElementById('view');
-      if (!tube.isConnected) view.after(tube);
-      tube.width = w; tube.height = h; tube.style.width = view.style.width; tube.style.height = view.style.height;
-      const r = Math.min(h, w) * .437 * k + Math.hypot(w, h) * .56 * (1 - k);
-      for (const [d, col] of [[0, '#312439aa'], [4, '#a47144'], [8, '#120f16']]) {
-        g.fillStyle = col; g.beginPath(); g.rect(0, 0, w, h); g.arc(w / 2, h / 2, r + d, 0, Math.PI * 2, true); g.fill('evenodd');
-      }
-    };
-    try {
-      for (const [x, y, z, mag] of [[54, 9.69, 170, 4], [174, 12, 174, 5]]) {
-        const n = camera.zoom, secs = n === 1 ? .85 : 1.8, f = 4 / Math.hypot(x - from.x, y - from.y, z - from.z);
-        s.look({ from, at: { x: from.x + (x - from.x) * f, y: from.y + (y - from.y) * f, z: from.z + (z - from.z) * f }, across: .5 }, { secs });
-        await s.wait(secs, k => zoom(n + (mag - n) * k - (n > 1 ? 3 * Math.sin(Math.PI * k) : 0), n === 1 ? k : 1));
-        await s.wait(2.6);
-      }
-      s.look(null, { secs: .8 }); await s.wait(.8, k => zoom(5 - 4 * k, 1 - k));
-    } finally { zoom(1, 0); }
-  }, { always: true });
-}
+/* The telescope of the square, as the one on the hill of the village (land/eyepiece.js). One looks from its objective, so that the lens never passes through the rail or sees
+   the brass barrel from within. The end of the tube is the town's own: a shade, a ring of brass, the dark. */
+export const EYE = { x: 19.3, y: 15.43, z: 5.32 };
+const rim = (g, w, h, y, open) => { for (const [out, colour] of [[1, '#312439aa'], [1.03, '#a47144'], [1.06, '#120f16']]) { g.fillStyle = colour; g.beginPath(); g.rect(0, 0, w, h); g.arc(w / 2, h * y, open * out, 0, Math.PI * 2, true); g.fill('evenodd'); } };
+const far = (x, y, z) => toRegion('k25/town', { x, y, z });
+/** What it turns to, from the east to the west (sights() of play.js says which of them, and what is thought there): a point of the country in the metres of the town, and from
+    so many metres under it to so many over it. Each was looked at through the tube: the station is not among them, for the long roof of its store hides all but its upper floor.
+    wheel: its axle. train: where it stands before the red light of the station, a little towards its engine, for a mill stands before its last wagon.
+    light: the foot of the lighthouse, and one looks at its upper half, for a mill stands before the lower. tower: its foot on the rock. */
+export const SIGHTS = {
+  wheel: { at: far(WHEEL.x, WHEEL.y, WHEEL.z), span: [-13.5, 13.5] }, train: { at: far(STANDS[0] + 4, 1, LANDMARKS.train.z), span: [-8, 13] },
+  light: { at: far(LANDMARKS.lighthouse.x, LANDMARKS.lighthouse.y, LANDMARKS.lighthouse.z), span: [5, 29] }, tower: { at: far(LANDMARKS.tower.x, LANDMARKS.tower.y, LANDMARKS.tower.z), span: [-30, 128] }
+};
 
 /* The lens of whoever rides: under the canopy, whose fringe would hide the square, and from every horse as high, over the head of the one behind */
 const RIDES = i => ({ reach: 2.6, across: 2.6, pitch: .18, up: 2.68 - HORSES[i].high - SADDLE });
@@ -120,7 +106,11 @@ export async function createPlace(game, more) {
   }
   const horse = () => fair.seat(before());
   spots.push({ id: 'horse', title: 'Καρουζέλ', verb: 'Κάθισε', get x() { return horse().x; }, get z() { return horse().z; }, y: FAIR[1] + DECK, w: .5, d: .5, reach: 1.6, do: ride });
-  spots.push({ id: 'glass', title: 'Κιάλι', verb: 'Κοίτα', ...at(GLASS), w: .5, d: .5, reach: 1.55, async do() { looks = true; try { await telescope(game); } finally { looks = false; } } });
+  const glass = createEyepiece(game, { rim });
+  spots.push({ id: 'glass', title: 'Κιάλι', verb: 'Κοίτα', ...at(GLASS), w: .5, d: .5, reach: 1.55, async do() {
+    looks = true;
+    try { await game.scene('telescope', s => glass.look(s, EYE, sights(game.shared.plate, game.shared.lit).map(t => ({ ...SIGHTS[t.at], text: t.text })), at(GLASS)), { always: true }); } finally { looks = false; }
+  } });
   const rest = slices(game.breathe); await rest();
   const bird = await createCuckoo(game, room, pop, granny, story, spots, rest); await rest();
   const ring = (id, x, y, z) => spots.push({ id, x, y, z, w: .3, d: .3, reach: 1.3, verb: 'Χτύπα', title: 'Καμπανάκι',
@@ -151,7 +141,7 @@ export async function createPlace(game, more) {
     update(dt, time, who) {
       alive(dt, time, who, true); granny.update(dt); breath.tick(dt);
       if (story.talking) spoken = game.time;
-      bird.update(dt); story.goal(dt, () => !looks && (bird.goal() ?? goal(game.mem, game.shared.plate)));   /* nor does its arrow hang in the black round the picture of the telescope */
+      glass.fit(); bird.update(dt); story.goal(dt, () => !looks && (bird.goal() ?? goal(game.mem, game.shared.plate)));   /* nor does its arrow hang in the black round the picture of the telescope */
       /* Its wood is heard while it goes, now and then, and from near only */
       if (fair.pace > .08 && (rolled += fair.by) > next) { rolled = 0; next = 1.7 + Math.random() * 1.6; game.sound('turns', { x: FAIR[0], z: FAIR[2], far: 5, rate: .86 + .22 * fair.pace }); }
       const shop = SHOPS.find(p => Math.abs(h.x - p.x) < 1.8 && h.z <= p.z + (inside === p ? .55 : -.02) && h.z > p.z - 4.1 && Math.abs(h.y - p.y) < 2);
