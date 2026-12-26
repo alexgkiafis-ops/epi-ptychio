@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { enter } from './kit/place.js';
 
 const plain = await import('../src/courses/k25/plain/index.js'), g = await enter(plain, { name: 'k25/plain', mem: { met: true }, from: 'coast' });
-const { room } = g.probe, wheat = room.wheat, heard = []; g.game.sound = (name, o) => heard.push([name, o]);
+const { room } = g.probe, wheat = room.wheat, heard = []; g.game.sound = (name, o) => heard.push([name, { ...o }]);
 const count = name => heard.filter(h => h[0] === name).length;
 
 test('on the bridge and on the road it sleeps, and his steps are steps on soil. In the wheat they are steps in straw', async () => {

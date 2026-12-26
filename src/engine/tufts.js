@@ -274,7 +274,7 @@ export function createTufts({ map, grows, light = () => 1, y = 0, tall = 1.05, h
     air.setAttribute('position', new THREE.BufferAttribute(at, 3).setUsage(THREE.DynamicDrawUsage)); air.setAttribute('color', new THREE.BufferAttribute(tint, 3).setUsage(THREE.DynamicDrawUsage)); air.setIndex(ix); }
   const flying = new THREE.Mesh(air, new THREE.ShaderMaterial({ side: THREE.DoubleSide, name: 'tufts flying', vertexShader: 'attribute vec3 color; varying vec3 vTint;\nvoid main() { vTint = color; gl_Position = projectionMatrix * (viewMatrix * vec4(position, 1.)); }', fragmentShader: 'varying vec3 vTint;\nvoid main() { gl_FragColor = vec4(vTint, 1.); }' }));
   flying.name = 'tufts flying'; flying.frustumCulled = false; flying.matrixAutoUpdate = false; flying.renderOrder = 1.25;
-  const CHAFF = chaff.map(rgb), HOP = rgb(hopper), BIRD = { back: rgb(bird.back), wing: rgb(bird.wing), belly: rgb(bird.belly) }, lark = { on: false, t: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0 };
+  const CHAFF = chaff.map(rgb), HOP = rgb(hopper), BIRD = { back: rgb(bird.back), wing: rgb(bird.wing), belly: rgb(bird.belly) }, lark = { on: false, t: 0, x: 0, y: 0, z: 0, vx: 0, vz: 0, k: 0 };
   let luck = 12345, inAir = 0, next = 0;
   const rnd = () => (luck = luck * 16807 % 2147483647) / 2147483647;
   /** One speck from there, that fast. kind 0: chaff, 1: something that jumps. */
@@ -284,6 +284,8 @@ export function createTufts({ map, grows, light = () => 1, y = 0, tall = 1.05, h
     const o = i * 8; S[o] = x; S[o + 1] = y_; S[o + 2] = z; S[o + 3] = sx; S[o + 4] = sy; S[o + 5] = sz; S[o + 6] = 0; S[o + 7] = life;
   }
   const burst = (x, z, n, power, wx = 0, wz = 0) => { for (let k = 0; k < n; k++) { const a = rnd() * 6.283, r = rnd(); speck(0, x + Math.cos(a) * r * .4, y + tall * (.5 + .5 * rnd()), z + Math.sin(a) * r * .4, wx * .35 + Math.cos(a) * power * (.4 + r), power * (1 + 1.6 * rnd()), wz * .35 + Math.sin(a) * power * (.4 + r), .9 + rnd() * 1.1); } };
+  /** A corner of the bird: so far ahead of its middle, so far to its side, so high, in its own lengths. */
+  const P = (j, a, s, h) => { const b = SMALL * 12 + j * 3, k = lark.k; at[b] = lark.x + (lark.vx * a - lark.vz * s) * k; at[b + 1] = lark.y + h * k; at[b + 2] = lark.z + (lark.vz * a + lark.vx * s) * k; };
   function fly(dt, time, camera) {
     if (!inAir && !lark.on) { flying.visible = false; return; }
     const e = camera.matrixWorld.elements, eye = camera.position, beat = Math.floor(time * 10); flying.visible = true;
@@ -304,7 +306,7 @@ export function createTufts({ map, grows, light = () => 1, y = 0, tall = 1.05, h
       /* Up out of the ears and away, low over them: two wings that beat, a body, a tail. */
       lark.t += dt; const rise = lark.t < .5 ? 2.2 : .35, pace_ = Math.min(8, 2.5 + lark.t * 5); lark.x += lark.vx * pace_ * dt; lark.z += lark.vz * pace_ * dt; lark.y += rise * dt;
       if (lark.t > 4.2) { lark.on = false; at.fill(-9, b, b + 30); } else {
-        const k = Math.min(1, (4.2 - lark.t) * 2) * .12, fx = lark.vx, fz = lark.vz, sx = -fz, sz = fx, flap = Math.floor(lark.t * 16) % 2 ? .75 : -.45, P = (j, a, s, h) => { at[b + j * 3] = lark.x + (fx * a + sx * s) * k; at[b + j * 3 + 1] = lark.y + h * k; at[b + j * 3 + 2] = lark.z + (fz * a + sz * s) * k; };
+        const flap = Math.floor(lark.t * 16) % 2 ? .75 : -.45; lark.k = Math.min(1, (4.2 - lark.t) * 2) * .12;
         P(0, 1, 0, .1); P(1, -.1, .32, 0); P(2, -1.3, 0, -.05); P(3, -.1, -.32, 0); P(4, .45, .2, .05); P(5, -.4, .2, .05); P(6, -.05, 1.25, flap); P(7, .45, -.2, .05); P(8, -.4, -.2, .05); P(9, -.05, -1.25, flap);
       }
     }

@@ -240,8 +240,9 @@ export function createRoom(game) {
     /* Squares in a row are one strip, and strips of one width under each other one sheet. */
     const lying = new Map(), done = s => quad(X0 + s.a * CELL, X0 + s.c * CELL, Z0 + s.from * CELL, Z0 + s.to * CELL);
     for (let j = 0; j <= NZ; j++) { const now = new Map(); if (j < NZ) for (let i = 0, from = -1; i <= NX; i++) { const w = i < NX && grows(i, j); if (w && from < 0) from = i; if (!w && from >= 0) { now.set(`${from} ${i}`, { a: from, c: i, from: j, to: j + 1 }); from = -1; } } for (const [k, s] of lying) if (now.has(k) && j - s.from < 12) { now.get(k).from = s.from; } else done(s); lying.clear(); for (const [k, s] of now) lying.set(k, s); }
-    quad(-FAR, FAR, -FAR, Z0); quad(-FAR, X0, Z0, 2); quad(-FAR, X0, 6, EDGE.south - 2.4); quad(X0 + NX * CELL, FAR, Z0, EDGE.south - 2.4);
   }, { flat: true });
+  /* The fields behind the ditch are sheets of their own (mat.beyond): they never open, for nobody gets there, and under them there is no ground. */
+  const beyond = shape(tri => { const c = (x, z) => [x, TOP, z, x / 3.2, -z / 3.2]; for (const [x0, x1, z0, z1] of [[-FAR, FAR, -FAR, Z0], [-FAR, X0, Z0, 2], [-FAR, X0, 6, EDGE.south - 2.4], [X0 + NX * CELL, FAR, Z0, EDGE.south - 2.4]]) { tri(c(x0, z1), c(x1, z1), c(x1, z0)); tri(c(x0, z1), c(x1, z0), c(x0, z0)); } }, { flat: true });
   const stalks = shape(tri => {
     const side = (ax, az, bx, bz) => {
       const l = Math.hypot(bx - ax, bz - az), u0 = (ax + az) / 1.6, u1 = u0 + l / 1.6, nx = -(bz - az) / l, nz = (bx - ax) / l, row = (d, tall, y) => rows.push([ax + nx * d, az + nz * d, bx + nx * d, bz + nz * d, tall, y]);
@@ -258,7 +259,7 @@ export function createRoom(game) {
     /* And the fields behind the ditch, in the north and in the east: whoever stood at its edge looked in under the wheat, on to bare ground. */
     run(NX, i => !grows(i, 0), (a, c) => long(X0 + a * CELL, Z0, X0 + c * CELL, Z0)); run(NZ, j => !grows(NX - 1, j), (a, c) => long(X0 + NX * CELL, Z0 + a * CELL, X0 + NX * CELL, Z0 + c * CELL));
   }, { flat: true });
-  b.add(tops, mat.field); b.add(stalks, mat.stalk);
+  b.add(tops, mat.field); b.add(beyond, mat.beyond); b.add(stalks, mat.stalk);
   const wheat = createWheat(rows, { mat, grows: stands, light: (x, z) => shade.at(x, z) < 1 ? 0 : 1, y: G, lid: TOP - G, on: { land: e => heard('swish', e), flush: e => heard('lark', e), brush: e => room.brushed?.(e) } });
   scene.add(wheat.mesh, wheat.tufts.group);
   /** How high whatever a shadow falls on is. */
@@ -564,7 +565,7 @@ export function createRoom(game) {
   const outlined = ({ x, z }) => scene.traverse(o => { if (o.isSkinnedMesh && o.material.isShaderMaterial) { const at = o.parent.position; o.visible = Math.hypot(x - at.x, z - at.z) < (o === train.driver.model.line ? INSIDE : INKED); } });
 
   const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL });
-  scene.add(b.build(), b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 }); wheat.tufts.opens(shade.mesh.material);   /* no shadow hangs in the air where the sheet is open: the ears there are in the shade themselves (light) */
+  scene.add(b.build(), b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 }); wheat.tufts.opens(shade.mesh.material, { inner: .75, squares: false });   /* no shadow hangs in the air where the sheet is open: the ears there are in the shade themselves (light) */
   /* An eye of its own: that of the far country looks in the metres of the country. */
   { const before = scene.onBeforeRender, eye = createEye(); scene.onBeforeRender = function (r, s, camera, ...more) { before.call(this, r, s, camera, ...more); eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera)); folk.userData.sift(scene.userData.eye); }; }
   const lightAt = (x, z) => shade.at(x, z);

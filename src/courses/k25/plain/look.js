@@ -5,7 +5,7 @@
 
      C                 the colours            bake(normal, position)   the light of the low sun in the west, for batch()
      createLook() → { mat, at, on }
-       mat   pictures that repeat, one material each:  field stalk dust road stubble grass gravel pave flag water track tile brick stone plaster plank leaves
+       mat   pictures that repeat, one material each:  field (beyond: the same behind the ditch) stalk dust road stubble grass gravel pave flag water track tile brick stone plaster plank leaves
              sheet: every single picture (at.name → its rectangle)   plain: colour only   none: nothing is drawn, only its outline (a hull)
              train: the pictures of the train on a sheet of their own (on.name), 24 dots a metre. on.white: what has only a colour, so that a wagon is one thing to draw
        wind(time)   moves the water of the canal, in steps
@@ -288,31 +288,33 @@ export function createLook() {
   const sheetMat = flat(s.map, { alphaTest: .5 }), plain = flat(), none = flat(null, { visible: false });
   const trainMat = flat(train.map, { alphaTest: .5 }); trainMat.name = 'plain train'; sheetMat.name = 'plain sheet'; plain.name = 'plain plain'; none.name = 'plain hull';
   const mat = {
-    sheet: sheetMat, train: trainMat, plain, none, field: crop(field()), stalk: rep(stalks(), 'stalk'), tile: rep(PICTURES.roof(), 'tile'), track: rep(track(), 'track'), dust: rep(dust(), 'dust'), road: rep(dust(true), 'road'),
+    sheet: sheetMat, train: trainMat, plain, none, ...crop(field()), stalk: rep(stalks(), 'stalk'), tile: rep(PICTURES.roof(), 'tile'), track: rep(track(), 'track'), dust: rep(dust(), 'dust'), road: rep(dust(true), 'road'),
     stubble: rep(stubble(), 'stubble'), grass: rep(grass(), 'grass'), gravel: rep(gravel(C.gravel), 'gravel'), pave: rep(setts(C.pave, 16, 16), 'pave'), flag: rep(setts(C.pave, 32, 16, tones(C.pave, .93, .975, 1, 1.02), 2), 'flag'),
     water: rep(water(), 'water'), brick: rep(brick(), 'brick'), stone: rep(stone(), 'stone'), plaster: rep(plaster(), 'plaster'), plank: rep(plank(), 'plank'), leaves: rep(leaves(), 'leaves')
   };
   /* What lies on the ground is painted last, and the upper layers of it before the lower ones: a dot that is behind a house, a wagon or a flag is then not painted at all (built.js, renderOrder). */
-  ['pave', 'flag', 'track', 'road', 'dust', 'grass', 'field', 'stalk', 'gravel', 'stubble', 'water'].forEach((n, i) => { mat[n].userData.order = 1 + i / 20; });
+  ['pave', 'flag', 'track', 'road', 'dust', 'grass', 'field', 'stalk', 'gravel', 'stubble', 'water'].forEach((n, i) => { mat[n].userData.order = 1 + i / 20; }); mat.beyond.userData.order = mat.field.userData.order;
   return { at: s.at, on: train.at, mat, wind(time) { mat.water.map.offset.x = Math.floor(time * 5) / 5 * .035; } };
 }
 
 /** The sheet that is the wheat from far: its picture times the light of its corners, and nothing else that three.js would ask (lean() in engine/batch.js: half the price where there is
     no graphics card). Wind goes over it in gusts, a few steps a second: a light crest where the ears bow, a darker wake behind it, in patches that come from the west. Where the tufts
     stand (createWheat) it is open, and goes in the squares of its own picture at the rim: how early each of them goes is written beside its colour. Seen from below too, by a lens that
-    stands in the wheat. Its uniforms are the tufts' own. */
+    stands in the wheat. Its uniforms are the tufts' own.
+    → { field, beyond }: beyond is the same for the fields behind the ditch, where nobody ever walks: it never opens, and under it there is no ground. */
 function crop(picture) {
   const w = picture.width, h = picture.height, from = picture.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data, d = new Uint8Array(w * h * 4), BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
   /* a canvas begins at the top, a list of numbers at the bottom */
   for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const a = (j * w + i) * 4, b = ((h - 1 - j) * w + i) * 4; d[b] = from[a]; d[b + 1] = from[a + 1]; d[b + 2] = from[a + 2]; d[b + 3] = 128 + Math.round(127 * (BAYER[(j & 3) * 4 + (i & 3)] + .5) / 16); }
   const map = new THREE.DataTexture(d, w, h, THREE.RGBAFormat, THREE.UnsignedByteType); map.magFilter = THREE.NearestFilter; map.minFilter = THREE.NearestMipmapLinearFilter; map.generateMipmaps = true; map.wrapS = map.wrapT = THREE.RepeatWrapping; map.needsUpdate = true;
-  return new THREE.ShaderMaterial({
-    name: 'plain field', side: THREE.DoubleSide, uniforms: { map: { value: map }, uHole: { value: new THREE.Vector3(0, 0, 1e3) }, uGust: { value: new THREE.Vector2() } },
+  const sheet = (name, opens) => new THREE.ShaderMaterial({
+    name, side: opens ? THREE.DoubleSide : THREE.FrontSide, uniforms: { map: { value: map }, uHole: { value: new THREE.Vector3(0, 0, 1e3) }, uGust: { value: new THREE.Vector2() } },
     vertexShader: `uniform vec3 uHole; uniform vec2 uGust; attribute vec3 color; varying vec2 vUv, vHole, vGust; varying vec3 vTint;
-      void main() { vUv = uv; vTint = color; vHole = (position.xz - uHole.xy) * uHole.z; vGust = vec2(dot(position.xz, vec2(${WIND.a[0]}, ${WIND.a[1]})), dot(position.xz, vec2(${WIND.b[0]}, ${WIND.b[1]}))) - uGust; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+      void main() { vUv = uv; vTint = color; ${opens ? 'vHole = (position.xz - uHole.xy) * uHole.z;' : ''} vGust = vec2(dot(position.xz, vec2(${WIND.a[0]}, ${WIND.a[1]})), dot(position.xz, vec2(${WIND.b[0]}, ${WIND.b[1]}))) - uGust; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: `uniform sampler2D map; varying vec2 vUv, vHole, vGust; varying vec3 vTint;
-      void main() { vec4 c = texture2D(map, vUv); if (dot(vHole, vHole) < c.a * .96 + .04) discard; vec2 g = fract(vGust); gl_FragColor = vec4(c.rgb * vTint * (1. + (.09 * step(g.x, .16) - .05 * step(.86, g.x)) * step(g.y, .6)), 1.); }`
+      void main() { vec4 c = texture2D(map, vUv); ${opens ? 'if (dot(vHole, vHole) < c.a * .96 + .04) discard;' : ''} vec2 g = fract(vGust); gl_FragColor = vec4(c.rgb * vTint * (1. + (.09 * step(g.x, .16) - .05 * step(.86, g.x)) * step(g.y, .6)), 1.); }`
   });
+  return { field: sheet('plain field', true), beyond: sheet('plain beyond', false) };
 }
 
 /* ---------- Wheat that moves ---------- */
@@ -342,8 +344,8 @@ export function createWheat(rows, { mat, grows, light, y = 1, lid = .8, on }) {
       }`,
     fragmentShader: 'uniform sampler2D map; varying vec2 vUv;\nvoid main() { vec4 c = texture2D(map, vUv); if (c.a < .5) discard; gl_FragColor = vec4(c.rgb, 1.); }'
   });
-  tufts.opens(material, { inner: .6, squares: false }); tufts.opens(mat.stalk);   /* the rows are see-through already: they go at one line, and the tufts that stand there instead come one by one */
-  mat.field.uniforms.uHole = tufts.hole; mat.field.uniforms.uGust = tufts.gust;
+  tufts.opens(material, { inner: .6, squares: false }); tufts.opens(mat.stalk, { inner: .6, squares: false });   /* at one line, which costs every dot of them least: the tufts that stand there instead come one by one, and hide it */
+  mat.field.uniforms.uHole = tufts.hole; mat.field.uniforms.uGust = mat.beyond.uniforms.uGust = tufts.gust;
   const mesh = new THREE.Mesh(g, material);
   mesh.name = 'plain wheat'; mesh.matrixAutoUpdate = false; mesh.frustumCulled = false;
   return { mesh, tufts, tick(dt, time, crowd, camera) { clock.value = Math.floor(time * 8) / 8; tufts.update(dt, time, crowd, camera); } };

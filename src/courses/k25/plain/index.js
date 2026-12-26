@@ -117,7 +117,8 @@ export function createPlace(game) {
     if (all?.size) all.forEach(mate);
     if (mates.size && !all?.size) mates.clear(); else if (mates.size > (all?.size ?? 0)) for (const [id, o] of mates) if (o.seen !== crowded) mates.delete(id);
   }
-  room.brushed = e => { const fast = Math.min(1, e.speed / 7.8); game.sound('brush', e.first ? { gain: .25 + .75 * fast, rate: .92 + .16 * fast } : { x: e.x, z: e.z, far: 5, gain: .2 + .6 * fast }); };
+  const own = { gain: 1, rate: 1 }, theirs = { x: 0, z: 0, far: 5, gain: 1 };   /* the same two for every brush: ten of them a second make no rubbish */
+  room.brushed = e => { const fast = Math.min(1, e.speed / 7.8); if (e.first) { own.gain = .25 + .75 * fast; own.rate = .92 + .16 * fast; game.sound('brush', own); } else { theirs.x = e.x; theirs.z = e.z; theirs.gain = .2 + .6 * fast; game.sound('brush', theirs); } };
   /** Whoever looks out of the train, wherever it stands: seen from the road. */
   const looksOut = p => lower({ from: { get x() { return p().x - 1.4; }, y: 3.1, z: 9.3 }, at: { get x() { return p().x + .3; }, y: 3, z: 4.7 }, across: 4.6 }, .6), views = { driver: looksOut(() => P.driver), window: looksOut(() => P.window) };
   const walks = createWalks(game, { world, talks: () => WHO[speaker] ?? null, wanted: () => WHO[want] ?? null });
