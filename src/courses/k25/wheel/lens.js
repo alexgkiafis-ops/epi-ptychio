@@ -9,7 +9,7 @@
                  Left alone it goes round the outside of the wheel and looks from beyond the rim over the plain, the village and the sea. As soon as he turns the camera himself it is his, and it
                  gives way only where it would stand in the wood, or where he would be behind a beam for longer than a moment: a little to the side, as slowly as a head turns */
 import { EYE } from '../../../engine/camera.js';
-import { GAP, RATE, TAU, WHEEL, local } from '../land/far/mill.js';
+import { GAP, RATE, TAU, WHEEL, bucket, here, local } from '../land/far/mill.js';
 
 const RIMS = 1.07, TRAY = { u: 1.54, low: -.28, high: .47, v: .97 }, COS = Math.cos(.39), SIN = Math.sin(.39);
 const POINTS = [[0, .55], [0, .85], [0, 1.15], [-.17, .85], [.17, .85]];
@@ -69,11 +69,34 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 /* From beyond the outer rim on the way up, over the plain. Whoever stays in his tray at the top goes down on the other side, where the channel and the trestles would come between:
    there it looks at him from the middle of the wheel, out between the rims, from FROM to TO of his way round. */
 const UP = WHEEL.yaw + .64, DOWN = WHEEL.yaw + 1.54, FROM = 3.62, TO = 6.1;
+/* Where he stands in his tray decides whether the near rim is before him: from the middle of it, or from its other end, it would be, half the way up. LEAN: so far the lens goes on round, towards
+   the front of the wheel, until it has him in the clear all the way. Nothing hides him there, wherever he stands. */
+const LEAN = .9, STRIDE = .1, BLINK = .12, BOTTOM = .42;
 const CALM = .3, AHEAD = [0, .2, .4, .6, .8, 1, 1.2], PAD = .32, MOST = .95;   /* seconds that his own hand on the camera is waited for, seconds that it thinks ahead, metres that the lens keeps from the wood, and radians a second */
 
 export function createView() {
   const eye = { x: 0, y: 0, z: 0 }, him = { x: 0, y: 0, z: 0 };
   let mine = true, speed = 0, goal = null, due = 0;   /* mine: he has not turned it himself in this ride */
+  let lean = 0, tries = 0; const spot = { u: 9, v: 9, reach: 0 };   /* lean: what it has found for the spot he stands on. tries: what it asks about next, or -1 when it knows */
+  /** Does he vanish behind wood on what is left of his way up, for longer than a BLINK, when one looks along yaw? */
+  function veiled(c, u, v, seat, a, yaw) {
+    const out = Math.cos(c.tilt) * spot.reach, up = Math.sin(c.tilt) * spot.reach; let row = 0;
+    for (let s = Math.max(seat, .9); s < 3.15; s += RATE * .06) {
+      const q = bucket(s), w = a + s - seat; [him.x, him.z] = here(q.u + u, v); him.y = q.y;
+      eye.x = him.x - Math.sin(yaw) * out; eye.z = him.z - Math.cos(yaw) * out; eye.y = q.y + EYE + up;
+      if (inWood(eye, w, .1)) return true;
+      row = hides(eye, him, w) > 2 ? row + .06 : 0; if (row > BLINK) return true;
+    }
+    return false;
+  }
+  /** One question a frame, so that no picture waits for the answer. */
+  function clear(c, who, seat, a) {
+    if (seat > 3.2 || seat < BOTTOM) { lean = tries = 0; spot.u = 9; return UP; }   /* over the top, and through the pool between the feet of the trestles. For his second time up it is all asked again */
+    const [x, v] = local(who.x, who.z), u = x + Math.sin(seat) * WHEEL.radius, reach = c.frame?.reach ? Math.max(c.reach, c.frame.reach) : c.reach;
+    if (Math.hypot(u - spot.u, v - spot.v) > .15 || Math.abs(reach - spot.reach) > .5) { spot.u = u; spot.v = v; spot.reach = reach; tries = 0; }
+    if (tries >= 0) { const by = Math.min(LEAN, tries * STRIDE); if (by === LEAN || !veiled(c, spot.u, spot.v, seat, a, UP + by)) { lean = by; tries = -1; } else tries++; }
+    return UP + lean;
+  }
   /** How bad it is to look along yaw during the next second. Below 1 it is good. */
   function trouble(c, who, seat, a, yaw) {
     const out = Math.cos(c.tilt) * c.reach, up = Math.sin(c.tilt) * c.reach; let row = 0, sum = 0;
@@ -93,14 +116,14 @@ export function createView() {
     return best;
   }
   return {
-    rest() { mine = true; speed = 0; goal = null; due = 0; },
+    rest() { mine = true; speed = 0; goal = null; due = 0; lean = LEAN / 2; tries = 0; spot.u = 9; },
     step(c, who, seat, dt, a) {
       if (c.idle <= dt + .001) { mine = false; goal = null; }
       if (c.idle < (mine ? .6 : CALM)) { speed = 0; return; }
       let left = 0;
       if (mine) {
         /* When he has just stepped in it goes round the outside of the wheel, and not through it. */
-        const to = seat > FROM && seat < TO ? DOWN : UP, off = wrap(c.yaw - to), room = ((to - WHEEL.yaw + Math.PI / 2) % TAU + TAU) % TAU;
+        const to = seat > FROM && seat < TO ? DOWN : clear(c, who, seat, a), off = wrap(c.yaw - to), room = ((to - WHEEL.yaw + Math.PI / 2) % TAU + TAU) % TAU;
         left = off < -room ? -(off + TAU) : off > TAU - room ? TAU - off : -off;
       } else {
         if ((due -= dt) <= 0) { due = .2; const to = aside(c, who, seat, a); if (to === null) { if (goal !== null && Math.abs(goal - c.yaw) < .05) goal = null; } else if (goal === null || trouble(c, who, seat, a, goal) >= 1) goal = to; }

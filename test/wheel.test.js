@@ -272,6 +272,35 @@ test('for a whole ride the lens is in no wood, and no beam hides him for longer 
   g.leave();
 });
 
+test('left alone, the lens has him in the clear on the way up wherever he stands in his tray, also when he comes round a second time', async t => {
+  let g = null; const base = 1e6; t.mock.method(Date, 'now', () => base + (g ? g.time * 1000 : 0));
+  g = await enter({ createPlace }, { name: 'k25/wheel' });
+  const { ride } = g.probe, m = g.game.motor, eye = g.game.view.camera.position, [x, z] = here(-6.5, 3.2), [dx, dz] = here(0, -1);
+  for (const [du, dv] of [[-1, 0], [0, 0], [0, .5], [.5, -.5], [1, .5]]) {
+    g.stand(x, z, board, 2.6); for (let i = 0; i < 80 && !m.body.floor?.bucket; i++) await g.push(dx, dz, .05);
+    const q = m.body.floor, [ox, oz] = here(du, dv); m.body.x = q.x + ox; m.body.z = q.z + oz;
+    let hidden = 0, all = 0;
+    await g.run(8.4, () => {
+      const b = m.body; if (!b.floor?.bucket) return true;
+      const h = hides(eye, b, ride.angle) > 2; hidden = h ? hidden + 1 : 0; all += h;
+      assert.ok(hidden <= 18, `${du}, ${dv}, at ${b.floor.a.toFixed(1)}: half of him behind a beam for ${(hidden / 30).toFixed(1)} s`);
+      if (b.floor.a > 1.4) assert.equal(h, false, `${du}, ${dv}, at ${b.floor.a.toFixed(1)}: behind a beam in the upper half`);
+    });
+    assert.ok(all < 24); assert.ok(await g.until(() => !m.body.floor?.bucket && m.body.grounded, 3)); await g.run(.5);
+  }
+  /* He jumps at the tip and stays in: down the other side, through the pool, and up once more. */
+  const { world } = g.place, before = world.beforeDrive; let hop = false, round = false, seen = 0;
+  world.beforeDrive = (m, want, dt) => before(m, { ...want, jump: hop }, dt);
+  g.stand(x, z, board, 2.6); for (let i = 0; i < 80 && !m.body.floor?.bucket; i++) await g.push(dx, dz, .05);
+  await g.run(28, () => {
+    const b = m.body, a = b.floor?.a; hop = !round && a > 2.95 && a < 3.1; if (!round && a > 4) { const q = b.floor, [ox, oz] = here(.5, -.5); b.x = q.x + ox; b.z = q.z + oz; round = true; }
+    if (round && a > 1.4 && a < 3) { seen++; assert.ok(hides(eye, b, ride.angle) < 3, `the second time, at ${a.toFixed(1)}: behind a beam`); }
+    return round && a > 3 && a < 3.2;
+  });
+  assert.ok(seen > 100, 'round once more'); world.beforeDrive = before;
+  g.leave();
+});
+
 test('nothing of the wheel dissolves: not its rims, its trays, its trestles and its landing, nor their lines', async () => {
   const room = await createRoom({ shared: { lit: {} }, view: { camera: new THREE.PerspectiveCamera() } }), goes = [], code = m => { const s = { vertexShader: m.vertexShader ?? '', fragmentShader: m.fragmentShader ?? 'void main() {\n#include <color_fragment>', uniforms: {} }; if (!m.isShaderMaterial) m.onBeforeCompile(s); return s.fragmentShader; };
   for (const name of ['the wheel', 'fifteen buckets', 'plain plank', 'plain stone', 'plain flag']) { const o = room.scene.getObjectByName(name); assert.ok(o, name); assert.ok(!o.material.userData.fades && !/discard/.test(code(o.material)) && !o.material.transparent, name); }
