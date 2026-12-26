@@ -37,11 +37,13 @@ export const GOALS = {
 };
 
 /* What he thinks at the telescope of the square, thing by thing: first what it is, then the one thing about it that matters to him just now. Nobody says it, as on the hill of the village.
-   wheel: he sees it from the side, a dark beam. train: by game.shared.plate, from nobody has sent him (0) to the plate hangs (3). light: as it stopped yesterday, and since he has
-   mended its lamp. tower: as long as it is silent, and when its third lamp burns */
+   wheel: he sees it from the side, a dark beam. train: as long as it stands outside the station, before the red light. station: once he has let it in, for there the roof of the store
+   hides the train and only the station is seen. By game.shared.plate, from nobody has sent him (0) to the plate hangs (3). light: as it stopped yesterday, and since he has mended its
+   lamp. tower: as long as it is silent, and when its third lamp burns */
 export const TELESCOPE = {
   wheel: 'Ο Τροχός, από το πλάι. Στους κουβάδες του χωράω.',
-  train: ['Το τρένο του Κάμπου. Δεν πάει πουθενά.', 'Το τρένο του Κάμπου. Περιμένει μια πινακίδα.', 'Το τρένο του Κάμπου. Την πινακίδα του την έχω εγώ.', 'Το τρένο του Κάμπου. Τώρα περιμένει μόνο εμένα.'],
+  train: 'Το τρένο του Κάμπου. Δεν πάει πουθενά.',
+  station: ['Ο σταθμός. Το τρένο μπήκε, αλλά δεν φεύγει.', 'Ο σταθμός. Το τρένο περιμένει μια πινακίδα.', 'Ο σταθμός. Την πινακίδα του την έχω εγώ.', 'Ο σταθμός. Το τρένο περιμένει μόνο εμένα.'],
   light: ['Ο φάρος του χωριού. Φέγγει πολύ λίγο.', 'Ο φάρος του χωριού. Το φως του φτάνει ως εδώ.'],
   tower: ['Ο πύργος του Παντογνώστη. Ακόμα δεν απαντάει.', 'Ο πύργος του Παντογνώστη.']
 };

@@ -13,7 +13,7 @@
    Two have a paper of the exam for him (PAPERS), and keep it until he writes it. Only that of Lena is on the way, and not for long: when they have unloaded (UNLOAD) the train goes without it.
    Marina says that she has one, and the way goes on. The one that Tasos leaves in the empty box is for whoever wants it as well: no goal speaks of either.
 
-     turn(mem)            the station that has its turn          standing(mem)   where the train is now: a name of room.train.put()
+     turn(mem)            the station that has its turn          standing(mem)   where the train is now: a name of room.train.put()          berth(mem)   the same, 0 to 4, for the far country
      DONE[station]        what mem holds as soon as that station is over        before(station)   all of mem for somebody who begins with it: for tests and tools
      GOAL[station](mem, now) → { text, want, why, at }     what to do now, in the words of lines.js. A station gives it what it knows in `now` (see there) and hands it on as its goal()
                           at: where the arrow of the goal stands: null · somebody: 'lena' · a point of room.points: 'telegraph', 'granny.wire' · a machine that was laid: ['entry', { socket: […] }], with
@@ -44,13 +44,16 @@ export { keepText, steady } from '../coast/play.js';
    sheets   { lena, marina, tasos } written      papers { … } what he has drawn on the sheet of Lena (src/ui/exam.js)      drafts { … } of a paper that was put away
    unloaded the train waits no longer for him and the paper of Lena
    gone     he has left with the train           fails { 'entry clear a': 2 } how often he was wrong there          at { n, text } the last station          shown { book: true } grandma has seen it
-   game.shared.lit: train as soon as it has left the station, mills after the pebbles */
+   game.shared.lit: train as soon as it has left the station, mills after the pebbles, stands: berth(mem), where the train stands */
 
 export const STATIONS = ['road', 'entry', 'wire', 'hour', 'exit', 'switch', 'silo', 'leave'];
 export const turn = mem => !mem.lena ? 'road' : !mem.entered ? 'entry' : !mem.sent || !mem.sheets?.lena && !mem.unloaded ? 'wire' : !mem.hung && !mem.red ? 'hour' : !mem.out ? 'exit' : !mem.lamp ? 'switch' : !mem.loaded ? 'silo' : 'leave';
 /** The two who have a paper: from when on, and the station that hands it out. UNLOAD: so many seconds beside Lena, and they have unloaded. */
 export const PAPERS = { lena: { after: 'sent', station: 'wire' }, marina: { after: 'out', station: 'exit' } }, UNLOAD = 60;
 export const standing = mem => !mem.entered ? 'wait' : !mem.red ? 'platform' : !mem.atSwitch ? 'red' : !mem.lamp ? 'switch' : 'stop';
+/** The same as a number, 0 to 4, as the far country wants it (STANDS of land/country.js): index.js writes it into game.shared.lit.stands, and whoever looks over from Ρολογάδες or the village sees the train where it is. */
+const BERTHS = ['wait', 'platform', 'red', 'switch', 'stop'];
+export const berth = mem => BERTHS.indexOf(standing(mem));
 export const DONE = {
   road: { met: true, seen: true, lena: 1 }, entry: { judged: 5, entered: true }, wire: { lena: 2, signs: ['ba', 'a ∪ b', 'a*', '(ba)*'], board: { n: 1, text: 'b*a*' }, tries: 1, sent: true, sheets: { lena: true } },
   hour: { hung: true }, exit: { red: true, copied: true, out: true, sheets: { marina: true } }, switch: { atSwitch: true, lamp: true }, silo: { atStop: true, tasos: 2, fooled: 2, upto: 3, round: true, letter: true, loaded: true }, leave: { gone: true }

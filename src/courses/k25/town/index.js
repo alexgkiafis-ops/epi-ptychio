@@ -37,11 +37,13 @@ export const EYE = { x: 19.3, y: 15.43, z: 5.32 };
 const rim = (g, w, h, y, open) => { for (const [out, colour] of [[1, '#312439aa'], [1.03, '#a47144'], [1.06, '#120f16']]) { g.fillStyle = colour; g.beginPath(); g.rect(0, 0, w, h); g.arc(w / 2, h * y, open * out, 0, Math.PI * 2, true); g.fill('evenodd'); } };
 const far = (x, y, z) => toRegion('k25/town', { x, y, z });
 /** What it turns to, from the east to the west (sights() of play.js says which of them, and what is thought there): a point of the country in the metres of the town, and from
-    so many metres under it to so many over it. Each was looked at through the tube: the station is not among them, for the long roof of its store hides all but its upper floor.
+    so many metres under it to so many over it. Each was looked at through the tube.
     wheel: its axle. train: where it stands before the red light of the station, a little towards its engine, for a mill stands before its last wagon.
+    station: its foot. The long roof of the store hides its ground floor and the train at its platform, so one looks at what stands over that roof: the upper floor, the tiles, the smoke.
     light: the foot of the lighthouse, and one looks at its upper half, for a mill stands before the lower. tower: its foot on the rock. */
 export const SIGHTS = {
   wheel: { at: far(WHEEL.x, WHEEL.y, WHEEL.z), span: [-13.5, 13.5] }, train: { at: far(STANDS[0] + 4, 1, LANDMARKS.train.z), span: [-8, 13] },
+  station: { at: far(LANDMARKS.station.x, LANDMARKS.station.y, LANDMARKS.station.z), span: [3, 12] },
   light: { at: far(LANDMARKS.lighthouse.x, LANDMARKS.lighthouse.y, LANDMARKS.lighthouse.z), span: [5, 29] }, tower: { at: far(LANDMARKS.tower.x, LANDMARKS.tower.y, LANDMARKS.tower.z), span: [-30, 128] }
 };
 
@@ -133,6 +135,8 @@ export async function createPlace(game, more) {
     start(from, how) {
       story.clear(); spoken = -9; looks = false; game.goal?.(null); pop.place(); pop.visit(); granny.start(from, how); bird.start(); breath.start();
       if (game.shared.plate === 2) h.carry(room.sign, HELD);
+      /* Whoever was sent up here before the plain said where its train stands (lit.stands, plain/index.js): the driver spoke to him at the platform, so it is there, and not outside the station, where the far country would draw it */
+      const { shared } = game; if (shared.plate && !shared.lit?.stands) { shared.lit = { ...shared.lit, stands: 1 }; game.keep(); }
     },
     dress() { pop.place(); bird.start(); }, alive(dt, time, who) { alive(dt, time, who); granny.alive(dt, who); },
     probe: { bird, room, pop, granny, WHO, story, get talking() { return story.talking; }, get speaker() { return story.speaker; }, get shown() { return story.shown; }, get asks() { return story.asks; } },

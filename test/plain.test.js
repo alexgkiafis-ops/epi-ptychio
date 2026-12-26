@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import * as L from '../src/courses/k25/plain/lines.js';
 import { TURNS, exitOf } from '../src/courses/k25/land/floor-plain.js';
-import { ASKED, DONE, GOAL, PAPERS, RIGHT, STATIONS, TRAINS, WHOLE, before, calls, entry, goes, lets, standing, turn } from '../src/courses/k25/plain/play.js';
+import { ASKED, DONE, GOAL, PAPERS, RIGHT, STATIONS, TRAINS, WHOLE, before, berth, calls, entry, goes, lets, standing, turn } from '../src/courses/k25/plain/play.js';
 import { accepts, complement, differ, isDeterministic, problems, reversal } from '../src/theory/automata.js';
 import { parse, toNFA } from '../src/theory/regex.js';
 import { plain } from '../src/ui/maths.js';
@@ -48,6 +48,8 @@ test('no question of an arrow is about the next wagons only: a train may end her
 test('the stations have their turn one after the other, and the train stands where it belongs', () => {
   assert.deepEqual(STATIONS.map(s => turn(before(s))), STATIONS); assert.deepEqual(STATIONS.map(s => standing(before(s))), ['wait', 'wait', 'platform', 'platform', 'platform', 'red', 'stop', 'stop']);
   assert.equal(standing({ ...before('switch'), atSwitch: true }), 'switch'); for (const s of STATIONS) assert.ok(DONE[s]);
+  /* and the far country is told the same, as a number (land/country.js, STANDS): so the telescope of Ρολογάδες shows the train only where it is */
+  assert.deepEqual(STATIONS.map(s => berth(before(s))), [0, 0, 1, 1, 1, 2, 4, 4]); assert.equal(berth({ ...before('switch'), atSwitch: true }), 3);
 });
 
 test('the clock comes after unloading and before the first whistle, including old memories', () => {
