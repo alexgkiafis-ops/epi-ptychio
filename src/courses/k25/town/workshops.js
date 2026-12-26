@@ -1,13 +1,15 @@
 /* Five open shops, and the jobs on their benches. Things on a wall are painted from the street side.
    The four metres behind the bells stay clear on one side so that you can go in.
-   In the colours of the plain: its wood, its brick, its green and its brass, and whatever is a thing of its own has the black line. */
+   In the colours of the plain: its wood, its brick, its green and its brass, and whatever is a thing of its own has the black line.
+   What stands inside a shop is told to `inside(house)` and not to the town: one sees it only through the mouth of the shop, and whoever stands on the square over its roof
+   paid for five rooms of shelves that he could not see (room.js shows each when the lens can look into it). */
 import { pose, shape } from '../../../engine/shapes.js';
-import { part } from '../../../world/kit.js';
+import { part, tones } from '../../../world/kit.js';
 import { C } from '../plain/look.js';
 import { CLOSE, GOLD, GREEN, RED, BLUE, INK, MILK, OAK, PALE, face, quad } from './kit.js';
 import { HOUSES } from './plan.js';
 
-const COPPER = '#c9763a', BOARD = C.plank;
+const COPPER = C.rust, BOARD = C.plank, CASE = tones(C.wood, .82)[0];
 export const SHADE = { x: 7.65, y: 5.86, z: 20.48, w: 4.65, d: 2.45 };
 const MASTER = { x: 11.6, y: 14, z: -13.1 };
 function workbench(t, x, z, width) {
@@ -25,7 +27,7 @@ function weights(t, x, y, z) {
   }
 }
 export function weather(t, x, y, z) {
-  t.rect(x, y, z, 1.26, .9, .56, '#d98a52', 'plank', CLOSE);
+  t.rect(x, y, z, 1.26, .9, .56, C.plank, 'plank', CLOSE);
   for (const s of [-1, 1]) {
     const u = x + .284 * s, v = z + (s === 1 ? .18 : .35);
     t.beam([x, y + 1.23, z + s * .004], [x + s * .85, y + .81, z + s * .004], .28, GREEN, 'plain', 0, CLOSE);   /* a hair apart: where the two meet they are not in one plane */
@@ -44,22 +46,22 @@ export function awning(t, a, b, c, d, hem = 0) {
   const [e, f, g, h] = [a, b, c, d].map(p => down(p)), P = p => [...p, 0, 0];
   t.put(shape(tri => { for (const [p, q, r, v] of [[a, b, c, d], [f, e, h, g], [e, f, b, a], [f, g, c, b], [g, h, d, c], [h, e, a, d]]) { tri(P(p), P(q), P(r)); tri(P(p), P(r), P(v)); } }, { flat: true }), '#fff', 'none', 22);
 }
-function bakery(t, lights) {
+function bakery(t, q, lights) {
   /* A black mouth in a brick vault, the fire still bright inside. */
-  t.rect(0, 0, -3.32, 3.46, 2.28, 1.35, C.brick, 'brick', CLOSE);
-  t.rect(0, 2.28, -3.36, 1.64, .93, 1.2, '#b9603f', 'brick', CLOSE);
-  t.solid(0, 0, -3.32, 3.46, 3.2, 1.35);
-  t.rect(0, .83, -2.57, 2.85, .14, .52, PALE, 'stone', CLOSE);
-  t.put(face(0, .97, -2.595, 2.06, 1.2), INK);
+  q.rect(0, 0, -3.32, 3.46, 2.28, 1.35, C.brick, 'brick', CLOSE);
+  q.rect(0, 2.28, -3.36, 1.64, .93, 1.2, tones(C.brick, .9)[0], 'brick', CLOSE);
+  q.solid(0, 0, -3.32, 3.46, 3.2, 1.35);
+  q.rect(0, .83, -2.57, 2.85, .14, .52, PALE, 'stone', CLOSE);
+  q.put(face(0, .97, -2.595, 2.06, 1.2), INK);
   for (let i = 0; i < 9; i++) {
     const a = i * Math.PI / 8;
-    t.move(pose(Math.cos(a) * 1.04, 1 + Math.sin(a) * 1.02, -2.55, 0, 1, 0, a)).rect(0, -.19, 0, .31, .38, i % 2 ? .23 : .2, i % 2 ? PALE : C.stone, 'plain');
+    q.move(pose(Math.cos(a) * 1.04, 1 + Math.sin(a) * 1.02, -2.55, 0, 1, 0, a)).rect(0, -.19, 0, .31, .38, i % 2 ? .23 : .2, i % 2 ? PALE : C.stone, 'plain');
     const x = (i - 4) * .19, y = 1.33 + .33 * Math.sin(i * 2.4) ** 2;
-    t.round(x, .98, -2.5, [[0, .17], [y - .98, .005]], 4, '#ff631f');
-    t.round(x, .99, -2.42, [[0, .14], [(y - .98) * .8, .005]], 4, '#fff48a');
+    q.round(x, .98, -2.5, [[0, .17], [y - .98, .005]], 4, '#ff631f');
+    q.round(x, .99, -2.42, [[0, .14], [(y - .98) * .8, .005]], 4, '#fff48a');
   }
   lights.push([...t.xyz(0, 1.3, -2), 1.1]);
-  t.round(1.43, 0, .54, [[0, .36], [.61, .49], [.75, .44]], 8, '#b86933', CLOSE);
+  t.round(1.43, 0, .54, [[0, .36], [.61, .49], [.75, .44]], 8, C.wood, CLOSE);
   for (let i = 0; i < 5; i++) t.round(1.43 + Math.cos(i * 1.4) * .25, .75, .54 + Math.sin(i * 1.4) * .24, [[0, .17], [.11, .13]], 5, i % 2 ? '#522521' : '#2d1f24');
   awning(t, [-2.33, 2.8, 2.45], [2.33, 2.8, 2.45], [2.33, 3.26, .02], [-2.33, 3.26, .02], .32);
   for (const s of [-1, 1]) t.beam([s * 2.25, 1.89, 0], [s * 2.25, 2.77, 2.44], .086, OAK, 'plain', 0, CLOSE);
@@ -70,9 +72,9 @@ function bakery(t, lights) {
   t.pic('chain', -2.78, .41, .32, .11, 1.12, '#fff', 32, 'sign');
   t.round(-2.78, .31, .32, [[0, .056], [.1, .1], [.21, .03]], 5, GOLD);
 }
-export function workshops(root, lights) {
+export function workshops(root, lights, inside = () => root) {
   for (const h of HOUSES.filter(h => h.shop)) {
-    const t = root.turn(h.x, h.y, h.z, 0, 36), kind = h.shop;
+    const t = root.turn(h.x, h.y, h.z, 0, 36), q = inside(h).turn(h.x, h.y, h.z, 0, 36), kind = h.shop;
     /* The hinges of the signs pass straight through the beams. */
     if (kind !== 'oven') {
       t.rect(-1.91, 3.48, .82, .13, .15, 1.74, C.iron, 'plain', CLOSE);
@@ -84,31 +86,31 @@ export function workshops(root, lights) {
     t.round(1.54, 2.2, .31, [[0, .07], [.1, .09]], 5, INK);
     t.pic('clock', 0, 3.56, .022, 1.54, 1.54, MILK, 84, 'ink', false);
     for (const s of [-1, 1]) t.pic('shutter', 1.33 * s, 3.69, .034, .42, 1.22, '#fff', 60, 'sheet');
-    if (kind === 'oven') { bakery(t, lights); workbench(t, .93, -.28, 1.43); continue; }
-    workbench(t, .64, -.6, 1.92);
+    if (kind === 'oven') { bakery(t, q, lights); workbench(q, .93, -.28, 1.43); continue; }
+    workbench(q, .64, -.6, 1.92);
     for (const y of [.91, 1.97]) {
-      t.rect(0, y - .12, -3.72, 3.37, .12, .48, BOARD, 'plank');
+      q.rect(0, y - .12, -3.72, 3.37, .12, .48, BOARD, 'plank');
       for (let i = 0; i < 4; i++) {
         const x = -1.17 + i * .78;
         if (kind === 'music') {
-          t.rect(x, y, -3.76, .63, .34, .41, [RED, GREEN, GOLD, BLUE][i], 'plank');
-          t.rect(x, y + .32, -3.76, .68, .08, .46, GOLD);
-          t.pic('wheel', x, y + .04, -3.53, .28, .28, GOLD);
+          q.rect(x, y, -3.76, .63, .34, .41, [C.wood, RED, C.plank, CASE][i], 'plank');
+          q.rect(x, y + .32, -3.76, .68, .08, .46, GOLD);
+          q.pic('wheel', x, y + .04, -3.53, .28, .28, GOLD);
         } else {
-          t.rect(x, y, -3.78, .62, .82, .37, '#8a5236', 'plank');
-          t.pic(kind === 'gear' ? 'cog' : 'watch', x, y + .12, -3.58, .62, .62, i % 2 ? GOLD : MILK);
+          q.rect(x, y, -3.78, .62, .82, .37, CASE, 'plank');
+          q.pic(kind === 'gear' ? 'cog' : 'watch', x, y + .12, -3.58, .62, .62, i % 2 ? GOLD : MILK);
         }
       }
     }
-    if (kind === 'weather') weather(t, .6, .91, -.55);
+    if (kind === 'weather') weather(q, .6, .91, -.55);
     if (kind === 'gear') {
-      t.pic('cog', .79, .92, -.52, .8, .8, GOLD, 46, 'sign');
-      for (const [x, y, r] of [[-2.85, 2.6, 1.35], [-3.6, 1.13, .85], [2.9, 3.6, 1.25], [3.58, 2.14, .93]]) t.pic('wheel', x, y - r, r > 1 ? .027 : .014, 2 * r, 2 * r, x > 0 ? GOLD : COPPER, 70);
+      q.pic('cog', .79, .92, -.52, .8, .8, GOLD, 46, 'sign');
+      for (const [x, y, r] of [[-2.85, 2.6, 1.35], [-3.6, 1.13, .85], [2.9, 3.6, 1.25], [3.58, 2.14, .93]]) t.pic(r > 1 ? 'big' : 'wheel', x, y - r, r > 1 ? .027 : .014, 2 * r, 2 * r, x > 0 ? GOLD : COPPER, 70);
     }
     if (kind === 'weights') { weights(t, 3.08, .17, .19); weights(t, -3.13, .69, .24); }
     if (kind === 'music') for (const s of [-1, 1]) {
-      t.rect(.64 + s * .43, .91, -.57, .56, .33, .47, s > 0 ? GREEN : RED, 'plank');
-      t.rect(.64 + s * .43, 1.23, -.57, .6, .07, .5, GOLD);
+      q.rect(.64 + s * .43, .91, -.57, .56, .33, .47, s > 0 ? C.plank : RED, 'plank');
+      q.rect(.64 + s * .43, 1.23, -.57, .6, .07, .5, GOLD);
     }
   }
   const m = root.turn(MASTER.x, MASTER.y, MASTER.z, 0, 42);

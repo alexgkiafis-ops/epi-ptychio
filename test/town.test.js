@@ -8,7 +8,8 @@ import { body, cast as trace, floorAt, move } from '../src/engine/physics.js';
 import { GRAVITY, RUN, DASH, LIFT, drive, motor } from '../src/player/motor.js';
 import { follow, track, LENS } from '../src/engine/camera.js';
 import { detail } from '../src/engine/pace.js';
-import { COTTAGES, HOUSES, ROAD, bend, byName, corners } from '../src/courses/k25/town/plan.js';
+import { whole } from '../src/engine/sieve.js';
+import { COTTAGES, HOUSES, ROAD, bend, byName, corners, local } from '../src/courses/k25/town/plan.js';
 import { LINES } from '../src/courses/k25/town/lines.js';
 
 function canvas() {
@@ -84,7 +85,7 @@ test('all houses have an approach, a continuous roof and an edge one can leave, 
   assert.ok(HOUSES.length >= 60);
   for (const h of HOUSES) {
     const { x, y, z, k, w, d, tile, stair, id, top } = h;
-    assert.ok(place.counts[id] <= 470, id);   /* a farm of two storeys with a stair is the dearest: tiles with boards, a gutter and a ridge as the station has them, stone at its foot and corners, sills and shutters where one walks past */
+    assert.ok(place.counts[id] <= 470, id);   /* a farm of two storeys with a stair is the dearest: tiles with boards and a ridge as the station has them, stone at its foot and corners, a coping on its stair, sills and shutters where one walks past */
     if (id === 'clock') { near(roofAt(11, -25), 24.3); continue; }
     for (const u of [-.25, 0, .25]) near(roofAt(x + u * w, z + u * w * k - d / 2), top, .1);
     if (tile || stair) {
@@ -259,6 +260,27 @@ test('a look round the square, upper streets, rear roofs, balcony and plank stay
     }
     assert.ok(peak > 12000);
   } finally { Object.assign(detail, saved); }
+});
+
+/* Whoever stands in a street sees a roof only from below («the roof appears invinsible from that angle cause we look from under it», the user, 26/12/2026): there it is boards, under tiles
+   and under the pent of a roof that is a street. And what stands inside a shop is drawn for a lens that can look in through its mouth, and for no other. */
+test('under every roof there are boards, and a shop is drawn inside only for whoever stands before its mouth', () => {
+  const boards = scene.getObjectByName('still').children.find(o => o.name === 'plain plank'), p = boards.geometry.attributes.position, ix = whole(boards.geometry);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), under = new Map(HOUSES.map(h => [h, 0]));
+  for (let i = 0; i < ix.length; i += 3) {
+    a.fromBufferAttribute(p, ix[i]); b.fromBufferAttribute(p, ix[i + 1]); c.fromBufferAttribute(p, ix[i + 2]);
+    const mid = a.clone().add(b).add(c).divideScalar(3); b.sub(a); c.sub(a); b.cross(c).normalize(); if (b.y > -.5) continue;
+    for (const h of HOUSES) { const [u, v] = local(h, mid.x, mid.z); if (Math.abs(u) < h.w / 2 + .7 && v > -h.d - .7 && v < .7 && mid.y > h.eave - 1 && mid.y < h.top + .1) under.set(h, under.get(h) + 1); }
+  }
+  for (const [h, n] of under) assert.ok(n >= 2, `${h.id} has no boards under its roof`);
+  const lens = new THREE.PerspectiveCamera(LENS.fov, 16 / 9, LENS.near, LENS.far), from = (x, y, z) => { lens.position.set(x, y, z); lens.lookAt(x, y, z - 1); lens.updateMatrixWorld(); scene.updateMatrixWorld(); scene.onBeforeRender(null, scene, lens); };
+  for (const h of HOUSES.filter(h => h.shop)) {
+    const room = scene.getObjectByName('inside ' + h.id); assert.ok(room.children.some(o => o.geometry.attributes.position.count > 30), h.id + ' is empty inside');
+    from(h.x, h.y + 1.9, h.z + 5); assert.ok(room.visible, h.id + ' from the street before it');
+    from(h.x, h.y + 1.6, h.z - 2); assert.ok(room.visible, h.id + ' from inside');
+    from(h.x, h.y + 7.2, h.z - 12); assert.ok(!room.visible, h.id + ' from the street above, over its roof');
+    from(h.x + 6, h.y + 1.9, h.z - 6); assert.ok(!room.visible, h.id + ' from behind its front');
+  }
 });
 
 /* The light of the plain (sun.js): the sun stands low and due west, a shadow is one flat blot on what lies flat, and no picture is asked for it. */

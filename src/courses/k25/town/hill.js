@@ -3,7 +3,7 @@
    Paved as the station is: the streets in setts of 45 cm, the square in flags, the walls that hold the hill in cut stone in courses of 40 cm, all in the colours of the plain. */
 import { poly } from '../../../engine/physics.js';
 import { bend, byName, PLOTS, STEPS, ROAD } from './plan.js';
-import { PALE, SETTS, STONE, WALL, flight, quad } from './kit.js';
+import { PALE, SETTS, STONE, WALL, flight, quad, upright } from './kit.js';
 
 const FLAGS = 1.7, LIGHT = '#fff6e4', WORN = '#f3e2c9';
 
@@ -76,7 +76,7 @@ export function terraces(t, solids) {
     for (let i = 1; i < coping.length; i++) {
       const [a, low] = coping[i - 1], [b, high] = coping[i], side = s * 72.5;
       const p = [side, .5, a], q = [side, .5, b], u = [side, low, a], v = [side, high, b];
-      t.put(quad(...(s < 0 ? [p, q, v, u] : [q, p, u, v]), [0, 0, (a - b) / WALL, high / WALL]), STONE, 'stone');
+      t.put(upright(s < 0 ? [p, q, v, u] : [q, p, u, v]), STONE, 'stone');
       const n = Math.ceil((high - low) / .2) || 1;
       for (let j = 0; j < n; j++) t.solid(side, 1, a + (b - a) * (j + .5) / n, .48, low + (high - low) * (j + .5) / n - 1, (a - b) / n);
       t.beam(u, v, .3 + (i % 2) * .012, PALE);   /* one a hair thicker than the next: where two meet their sides are not in one plane */

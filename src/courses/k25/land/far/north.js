@@ -2,7 +2,7 @@
    What closes the golden plain, from the west to the east: the railway with its water tower, rows of poplars and a farm at the foot of the Mountain,
    the thresher that stopped with its straw half way up, Κεραμαριό with two chimneys, Ρολογάδες round the great clock, and the pine woods of Βορινή Κορφή.
    One part for each slice as seen from the hill, none broader than it has to be: whoever looks at the tower draws only the first. Moves: the straw with lit.mills, the minute hand with lit.tower (CLOCK and STRAW say where). */
-import { COTTAGES, HOUSES, ROAD, TERRACE, WAYSIDE, POPLARS, BEDS, bend, corners } from '../../town/plan.js';
+import { COTTAGES, HOUSES, ROAD, ROOFS, TERRACE, WAYSIDE, POPLARS, BEDS, bend, corners } from '../../town/plan.js';
 import { heightAt, OFFSET } from '../country.js';
 import { TOWER } from './west.js';
 
@@ -94,12 +94,12 @@ function streets(p, kit) {
     for (let i = 0; i < 4; i++) {
       if (i === 2 && h.back) continue;  /* north face, beyond every other region in far/thrift.js */
       const j = (i + 1) % 4;
-      p.quad(down[i], down[j], up[j], up[i], h.wash);
+      p.quad(down[i], down[j], up[j], up[i], h.seen);
     }
     const [a, b, c, d] = up;
     if (h.tile) {
       const ridge = ([u, , v]) => [u, h.top, v - h.d / 2], l = ridge(a), r = ridge(b);
-      p.quad(a, b, r, l, h.lid).quad(c, d, l, r, h.lid).tri(b, c, r, h.wash).tri(d, a, l, h.wash);
+      p.quad(a, b, r, l, h.lid).quad(c, d, l, r, h.lid).tri(b, c, r, h.seen).tri(d, a, l, h.seen);
     } else p.quad(a, b, c, d, TERRACE);
     if (h.back && h.z < -30 && !h.crown) continue;
     const q = (u, y) => [h.x + x + u, y, h.z + z + u * h.k + .06];
@@ -139,11 +139,12 @@ export function stationLane({ box, gable, K }, p) {
 }
 
 function tower(p, { K, C, beam }) {
-  const { x, z, front, r } = CLOCK, wall = '#fff3d3', m = 24, q = (a, d, g) => [x + Math.sin(a) * d, 46 + Math.cos(a) * d, front + g];
+  /* Of the town's own brick, pale stone and tiles (town/houses.js, tower()), and the bell of brass. */
+  const { x, z, front, r } = CLOCK, wall = '#b05f3e', pale = '#e6d9c4', m = 24, q = (a, d, g) => [x + Math.sin(a) * d, 46 + Math.cos(a) * d, front + g];
   taper(p, x, z, 24.3, 54, [6.9, 6.2], [6.9, 6.2], wall);
-  for (const [low, high, w] of [[36, 37, 7.8], [54, 55.2, 8]]) taper(p, x, z, low, high, [w, 7], [w, 7], '#9c5950', K.stone);
+  for (const [low, high, w] of [[36, 37, 7.8], [54, 55.2, 8]]) taper(p, x, z, low, high, [w, 7], [w, 7], pale, pale);
   for (const a of [-5, 5]) for (const b of [-5, 5]) taper(p, x + a, z + b, 55.2, 61, [1, 1], [1, 1], wall);
-  taper(p, x, z, 56, 61, [2.4, 2.4], [.9, .9], C.bronze); taper(p, x, z, 61, 71, [7.5, 7.5], [0, 0], '#ad4330');
+  taper(p, x, z, 56, 61, [2.4, 2.4], [.9, .9], C.gold); taper(p, x, z, 61, 71, [7.5, 7.5], [0, 0], ROOFS[0]);
   /* From the station the scaffold reads as three strokes across five uprights. */
   for (const u of [-10, -5, 0, 5, 10]) beam(p, [x + u, 14, z + 10], [x + u, 37, z + 10], .34, C.wood);
   for (const [i, y, h] of [[1, 14, 24.3], [-1, 24.3, 30.65], [1, 30.65, 37]]) {
@@ -154,7 +155,9 @@ function tower(p, { K, C, beam }) {
   p.folk(x + 11.6, z + 14.9, { of: 'town', act: 'work', y: 14, yaw: 0, size: 1.7, until: 'tower' });
   p.folk(x - 10, z + 20, { of: 'town', y: 14, yaw: 180, size: 1.7, until: 'tower' });
   const disc = (d, g, tint, o) => { for (let i = 0; i < m; i++) p.tri(q(0, 0, g), q((i + 1) / m * TAU, d, g), q(i / m * TAU, d, g), tint, o); };
-  disc(r * 1.12, .1, C.ink, { light: false }); disc(r, .4, '#fff0cf', { glow: true });
+  /* The boards of the station's green behind it, and its rim of brass (town/clock.js). */
+  p.quad([x - 6.31, 37.4, front], [x + 6.31, 37.4, front], [x + 6.31, 53.8, front], [x - 6.31, 53.8, front], '#2e5b46');
+  disc(r * 1.12, .1, '#8a6a2a', { light: false }); disc(r, .4, '#fff0cf', { glow: true });
   for (let i = 0; i < 12; i += 3) hand(p, q(0, 0, .7), i / 12 * TAU, .74, .94, .08, C.ink);
   hand(p, q(0, 0, .8), (7 + 12 / 60) / 12 * TAU, -.12, .52, .075, C.ink);
 }

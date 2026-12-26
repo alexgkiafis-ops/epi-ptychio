@@ -4,7 +4,8 @@ import { circle } from '../../../engine/physics.js';
 import { loft, pose } from '../../../engine/shapes.js';
 import { wear } from '../../../world/kit.js';
 import { ground } from './hill.js';
-import { GOLD, RED, BLUE, INK, MILK, OAK, PALE, STONE, flight, paving, quad } from './kit.js';
+import { C } from '../plain/look.js';
+import { CLOSE, GOLD, GREEN, RED, BLUE, IRON, INK, MILK, OAK, PALE, STONE, flight, paving, quad } from './kit.js';
 import { HOUSES, WAYSIDE, POPLARS } from './plan.js';
 import { weather } from './workshops.js';
 
@@ -29,28 +30,30 @@ export function tree(t, T, solids, x, y, z, h, ripe = false) {
 }
 function engine(t, T, solids, at) {
   /* Eight metres from end to end. The gangway at the back takes one to the belt, and the bales leave the near side free. */
+  /* Red boards, iron and brass: the colours of the train that stands at the station. */
   const m = t.turn(7, 1, 72);
   m.rect(0, 1.1, 0, 7.8, 2.1, 3.78, '#d2452e', 'plank', true);
   m.solid(0, 0, 0, 7.8, 3.2, 3.78);
   m.rect(1.82, 3.2, .06, 3.9, 2.34, 3.3, RED, 'plank', true);
   m.solid(1.82, 3.2, .06, 3.9, 2.34, 3.3);
-  m.rect(1.82, 5.54, 0, 4.12, .16, 3.8, INK);
-  m.round(2.95, 5.68, -.99, [[0, .34], [.23, .23], [2, .23], [2.26, .42]], 6, INK);
+  m.rect(1.82, 5.54, 0, 4.12, .16, 3.8, IRON, 'plain', 40);
+  m.round(2.95, 5.68, -.99, [[0, .34], [.23, .23], [2, .23], [2.26, .42]], 6, IRON, 40);
   m.rect(1.91, 4.23, .08, 3.9, .18, 3.46, GOLD);
   for (let i = 0; i < 10; i++) m.rect(.51 + i * .29, 3.51, 1.72, .12, .54, .08, INK, 'plain', false, 55);
   for (const s of [-1, 1]) for (const x of [-2.46, 2.56]) {
     const f = m.turn(x, 1.17, s * 1.94, s > 0 ? 0 : Math.PI);
-    f.move(pose(0, 0, 0, 0, 1, Math.PI / 2)).round(0, 0, 0, [[-.21, 1.17], [.21, 1.17]], 10, INK);
-    f.pic('wheel', 0, -1.02, .24, 2.04, 2.04, GOLD, 70);
+    f.move(pose(0, 0, 0, 0, 1, Math.PI / 2)).round(0, 0, 0, [[-.21, 1.17], [.21, 1.17]], 10, IRON, 40);
+    f.pic('big', 0, -1.02, .24, 2.04, 2.04, GOLD, 70);
   }
   m.pic('cog', -1.33, 1.88, 1.93, 1.21, 1.21, MILK, 70);
   flight(m.turn(-1.32, 0, -7, Math.PI), 1.85, 5.26, 3.2, { wood: true, inset: .15, edge: true });
   const a = 4.4, b = -7.4, hi = 10.2, hill = x => 4.2 + (x - a) * 6 / (b - a);
-  t.put(quad([a, 4.2, 70.88], [b, hi, 70.88], [b, hi, 73.12], [a, 4.2, 73.12], [0, 0, 5, 1]), '#858583', 'plank');
+  t.put(quad([a, 4.2, 70.88], [b, hi, 70.88], [b, hi, 73.12], [a, 4.2, 73.12], [0, 0, 5, 1]), C.weathered, 'plank');
+  t.put(quad([a, 3.94, 73.12], [b, hi - .26, 73.12], [b, hi - .26, 70.88], [a, 3.94, 70.88], [0, 0, 5, 1]), C.weathered, 'plank');   /* the belt from below: one walks under it to the stack */
   for (const z of [70.94, 73.08]) {
-    t.beam([a, 4.1, z], [b, hi - .1, z], .27, RED);
-    t.beam([-1.9, 1, z], [-1.9, hill(-1.9), z], .23, INK);
-    t.beam([-1.9, 4, z], [2, hill(2), z], .17, OAK);
+    t.beam([a, 4.1, z], [b, hi - .1, z], .27, RED, 'plain', 0, 40);
+    t.beam([-1.9, 1, z], [-1.9, hill(-1.9), z], .23, IRON, 'plain', 0, 40);
+    t.beam([-1.9, 4, z], [2, hill(2), z], .17, OAK, 'plain', 0, CLOSE);
   }
   for (let i = 0; i < 36; i++) {
     const x = a + (b - a) * (i + .5) / 36, y = hill(x);
@@ -83,7 +86,6 @@ export function outskirts(t, T, solids, at) {
     }
     const a1 = f.turn(a - .8, y, .64, 0, 32);
     a1.parts(T.pot());
-    f.pic('bloom', -a + 1.34, y + 2.21, .095, 2.24, 1.15, '#fff', 51, 'cut');
   }
   for (const [x, z, h, ripe] of WAYSIDE) tree(t, T, solids, x, ground(x, z), z, h, ripe);
   /* The watered strips and the stubble. Leave room beside the road for the mailman. */
@@ -100,14 +102,14 @@ export function outskirts(t, T, solids, at) {
     wall(t, s * 72.5, 32, s * 72.5, 36, 1, 3.3);
     for (let i = 0; i < 14; i++) wall(t, s * 72.5, 36 + i / 2, s * 72.5, 36.5 + i / 2, 1, 3.3 - i / 7, 0, false);
   }
-  /* The post boxes. Each farm has its own colour. */
+  /* The post boxes. Each farm has its own colour, of those the plain paints its wood with. */
   const post = t.turn(38.1, 1, 79.9, -.32, 50);
-  for (const x of [-1.87, 1.87]) post.rect(x, 0, 0, .14, 1.36, .16, OAK, 'plank');
-  post.rect(0, 1.12, 0, 4.93, .15, .26, '#b57841', 'plank');
+  for (const x of [-1.87, 1.87]) post.rect(x, 0, 0, .14, 1.36, .16, OAK, 'plank', CLOSE);
+  post.rect(0, 1.12, 0, 4.93, .15, .26, C.plank, 'plank', CLOSE);
   for (let j = 0; j < 7; j++) {
     const x = (j - 3) * .67;
-    post.rect(x, 1.19, 0, .59, .51, .49, [RED, BLUE, GOLD, '#35816b'][j % 4], 'plain', true);
-    post.rect(x, 1.59, 0, .67, .14, .6, INK);
+    post.rect(x, 1.19, 0, .59, .51, .49, [RED, BLUE, MILK, GREEN][j % 4], 'plain', true);
+    post.rect(x, 1.59, 0, .67, .14, .6, IRON);
     post.put(quad([x - .17, 1.33, .25], [x + .17, 1.33, .25], [x + .17, 1.45, .25], [x - .17, 1.45, .25]), MILK);
   }
   post.solid(0, 0, 0, 4.8, 1.72, .49);

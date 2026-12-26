@@ -76,7 +76,8 @@ export function createStill({ bake }) {
   return still;
 }
 
-const WALL = 1.6, DEEP = { door: .24, gate: .16, win: .14, panes: .08, dark: .5, way: 0, pic: 0 };
+/* COURSE: one row of tiles in the picture of a roof, of which 1.6 m are four. */
+const WALL = 1.6, COURSE = .25, DEEP = { door: .24, gate: .16, win: .14, panes: .08, dark: .5, way: 0, pic: 0 };
 /** A wall as its own little world: u runs from left to right as one sees it from outside, d is metres out of it. */
 const FRAMES = {
   S: (x0, x1, z0, z1) => ({ o: [x0, z1], U: [1, 0], n: [0, 1], len: x1 - x0, u: x => x - x0, out: 'Z' }),
@@ -116,23 +117,26 @@ export function createBuilder({ mat, at }) {
     return out;
   };
 
-  /** A roof with two slopes as slabs with an underside. ridge 'x': the ridge runs east to west. h: the top of the wall, top: the ridge. → what it adds to K */
-  function roof(K, { x0, x1, z0, z1, y = 0, h, top, ridge = 'x', over = .55, ends = .4, kind = 'tile', tint = '#ffffff', thick = .16, line = true, gutter = true }) {
+  /** A roof with two slopes as slabs with an underside. ridge 'x': the ridge runs east to west. h: the top of the wall, top: the ridge. → what it adds to K
+      Whoever stands at the wall and looks up sees nothing of the tiles, only the slab from below and its edge: so its underside is boards, and its edges are a whole course of tiles each,
+      however thin it is. Under tiles alone a house had a red sheet for a roof («the roof appears invinsible from that angle cause we look from under it», the user, 26/12/2026). under: the colour of the boards. */
+  function roof(K, { x0, x1, z0, z1, y = 0, h, top, ridge = 'x', over = .55, ends = .4, kind = 'tile', tint = '#ffffff', thick = .16, line = true, gutter = true, under = kind === 'tile' ? W[2] : tint }) {
     const along = ridge === 'x', a0 = along ? x0 - ends : z0 - ends, a1 = along ? x1 + ends : z1 + ends, c0 = along ? z0 : x0, c1 = along ? z1 : x1, mid = (c0 + c1) / 2, s = (top - h) / (mid - c0), low = h - over * s;
     const P = (a, c, up) => along ? [a, y + up, c] : [c, y + up, a], size = 1.6, slope = Math.hypot(mid - c0 + over, top - low) / size;
     for (const dir of [-1, 1]) {
       const e = dir < 0 ? c0 - over : c1 + over, t = thick;
-      K.far.add(shape(tri => {
-        const q = (p0, p1, p2, p3, w, v) => { tri([...p0, 0, 0], [...p1, w, 0], [...p2, w, v]); tri([...p0, 0, 0], [...p2, w, v], [...p3, 0, v]); };
-        const E0 = P(a0, e, low), E1 = P(a1, e, low), R0 = P(a0, mid, top), R1 = P(a1, mid, top), F0 = P(a0, e, low + t), F1 = P(a1, e, low + t), T0 = P(a0, mid, top + t), T1 = P(a1, mid, top + t), w = (a1 - a0) / size;
-        /* seen from above with the eaves towards oneself, the left end is a0 when the slope looks south or west */
-        const flip = along ? dir < 0 : dir > 0, A = flip ? [F1, F0, T0, T1] : [F0, F1, T1, T0], U = flip ? [E0, E1, R1, R0] : [E1, E0, R0, R1];
-        q(...A, w, slope); q(...U, w, slope);                                             /* the tiles, and the boards under them */
-        const [fa, fb] = flip ? [F1, F0] : [F0, F1], [ea, eb] = flip ? [E1, E0] : [E0, E1], [ta, tb] = flip ? [T1, T0] : [T0, T1], [ra, rb] = flip ? [R1, R0] : [R0, R1];
-        q(ea, eb, fb, fa, w, t / size);                                                   /* the edge over the wall */
-        q(eb, rb, tb, fb, slope, t / size); q(ra, ea, fa, ta, slope, t / size);           /* the two ends */
-        q(rb, ra, ta, tb, w, t / size);                                                   /* and the cut at the ridge, which nobody sees but the outline needs */
-      }, { flat: true }), mat[kind === 'tile' ? 'tile' : 'plank'], { tint, line });
+      const q = tri => (p0, p1, p2, p3, w, v) => { tri([...p0, 0, 0], [...p1, w, 0], [...p2, w, v]); tri([...p0, 0, 0], [...p2, w, v], [...p3, 0, v]); };
+      const E0 = P(a0, e, low), E1 = P(a1, e, low), R0 = P(a0, mid, top), R1 = P(a1, mid, top), F0 = P(a0, e, low + t), F1 = P(a1, e, low + t), T0 = P(a0, mid, top + t), T1 = P(a1, mid, top + t), w = (a1 - a0) / size;
+      /* seen from above with the eaves towards oneself, the left end is a0 when the slope looks south or west */
+      const flip = along ? dir < 0 : dir > 0, A = flip ? [F1, F0, T0, T1] : [F0, F1, T1, T0], U = flip ? [E0, E1, R1, R0] : [E1, E0, R0, R1];
+      const [fa, fb] = flip ? [F1, F0] : [F0, F1], [ea, eb] = flip ? [E1, E0] : [E0, E1], [ta, tb] = flip ? [T1, T0] : [T0, T1], [ra, rb] = flip ? [R1, R0] : [R0, R1];
+      const upper = tri => {
+        q(tri)(...A, w, slope);                                                                   /* the tiles */
+        q(tri)(ea, eb, fb, fa, w, COURSE);                                                        /* the edge over the wall: the ends of the lowest course */
+        q(tri)(eb, rb, tb, fb, slope, COURSE); q(tri)(ra, ea, fa, ta, slope, COURSE);             /* the two ends */
+      }, below = tri => q(tri)(...U, w, slope), cut = tri => q(tri)(rb, ra, ta, tb, w, COURSE);   /* the boards under them, and the cut at the ridge, which nobody sees but the outline needs */
+      K.far.add(shape(upper, { flat: true }), mat[kind === 'tile' ? 'tile' : 'plank'], { tint }); K.far.add(shape(below, { flat: true }), mat.plank, { tint: under });
+      if (line) K.far.add(shape(tri => { upper(tri); below(tri); cut(tri); }, { flat: true }), mat.none, { line });
       if (gutter) K.near.add(block(...(along ? [a0 - .05, a1 + .05, y + low - .02, y + low + .1, Math.min(e, e + dir * .16), Math.max(e, e + dir * .16)] : [Math.min(e, e + dir * .16), Math.max(e, e + dir * .16), y + low - .02, y + low + .1, a0 - .05, a1 + .05]), { size: 0, skip: 'Y' }), mat.plain, { tint: C.zinc });
     }
     /* A row of round tiles along the ridge. */

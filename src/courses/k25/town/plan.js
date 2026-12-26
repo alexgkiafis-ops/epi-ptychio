@@ -9,14 +9,20 @@ export function bend(x) {
   return BEND[i] + (d / 12 - i) * (BEND[i + 1] - BEND[i]);
 }
 export const PLOTS = [[3.3, 12], [13.8, 24], [25.8, 36], [37.8, 48], [49.8, 60]];
-/* What a house is built of, and its colour: the plaster of the plain in four washes, and its red brick. One strong colour for the whole Κάμπος. */
-export const WALLS = [['plaster', '#f7ecd6'], ['plaster', '#fbe2b6'], ['brick', '#c86f4c'], ['plaster', '#fff4e0'], ['plaster', '#f1cfa0'], ['plaster', '#f7ecd6'], ['plaster', '#fbe2b6'], ['brick', '#d07a55']];
+/* What a house is built of, and its colour: three in five of the red brick of the station, two of whitewash. One strong colour for the whole Κάμπος, and it is the red of its
+   bricks and tiles: a town of whitewash alone was taken for a street of the village by whoever knew neither place. Cut stone is what holds the hill, its stairs, the foot and
+   the corners of every house, and the house of the Clock. SHOPS: of brick, as the station. */
+export const WALLS = [['brick', '#c86f4c'], ['brick', '#d07a55'], ['brick', '#c2684a'], ['plaster', '#f7ecd6'], ['plaster', '#fbe2b6']];
+const SHOPS = [['brick', '#cf7650'], ['brick', '#c46a48']];
 /* Tiles from afar, and the paving of a roof that is the next street. */
 export const ROOFS = ['#c8442e', '#b93f2c', '#d2553a', '#c04a30'], TERRACE = '#e2cfb2';
 export const HOUSES = [];
+/* How a wall looks from so far that its bricks or stones are no longer dots: its colour times what its picture is on the whole (far/north.js). */
+const FAR = { brick: [.88, .85, .81], stone: [.86, .82, .79], plaster: [.98, .95, .92] };
+const afar = (built, wash) => '#' + [1, 3, 5].map((k, i) => Math.round(parseInt(wash.slice(k, k + 2), 16) * FAR[built][i]).toString(16).padStart(2, '0')).join('');
 const home = (id, x, z, y, w, d, top, tile = 0, extra = {}) => {
-  const i = HOUSES.length, [built, wash] = id === 'clock' ? ['stone', '#eadbc6'] : extra.shop ? WALLS[i % 2 ? 0 : 3] : WALLS[(i * 3 + Math.floor(i / 5)) % WALLS.length], lid = ROOFS[(i * 7 + Math.floor(i / 3)) % ROOFS.length];
-  HOUSES.push({ id, i, x, z, y, w, d, top, tile, eave: top - tile, built, wash, lid, k: 0, ...extra });
+  const i = HOUSES.length, [built, wash] = id === 'clock' ? ['stone', '#eadbc6'] : extra.shop ? SHOPS[i % 2] : WALLS[i % WALLS.length], lid = ROOFS[(i * 7 + Math.floor(i / 3)) % ROOFS.length];
+  HOUSES.push({ id, i, x, z, y, w, d, top, tile, eave: top - tile, built, wash, seen: afar(built, wash), lid, k: 0, ...extra });
 };
 export const here = (h, u, v) => [h.x + u, h.z + v + h.k * u];
 export const local = (h, x, z) => [x - h.x, z - h.z - h.k * (x - h.x)];
@@ -56,7 +62,7 @@ for (const [id, x, z, w, d, top] of [['post', 40.5, 76.6, 9, 7, 5.6], ['mulberry
 /* In the metres of the plain. Walls, eaves, ridge and whitewash of the three houses along the lane. */
 export const COTTAGES = [
   [55, 64, -55, -48, 4.3, 5.94, '#ffdeb3'],
-  [33, 41.5, -55, -48.6, 5.6, 7.42, '#e3b58a'],
+  [33, 41.5, -55, -48.6, 5.6, 7.42, '#c86f4c'],
   [54.6, 62.6, -38.4, -32.9, 3.35, 4.98, '#fff3cb']
 ];
 

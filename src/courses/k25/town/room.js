@@ -39,7 +39,9 @@ export async function createRoom(game, { now } = {}) {
   for (const h of HOUSES) { const n = t.stats.n; house(t, h); dressHouse(t, h, fires); counts[h.id] = t.stats.n - n; await rest(); }
   tower(t); await rest(); scaffold(t); clock(t); await rest();
   const T = createProps(look.farm), lights = [];
-  await rest(); workshops(t, lights); await rest(); square(t, T, solids, lights); await rest(); outskirts(t, T, solids, look.farm); await rest();
+  /* What stands inside each shop is a thing of its own, drawn only for a lens that can look in through its mouth: from the street before it, never from the square over its roof. */
+  const rooms = HOUSES.filter(h => h.shop).map(h => ({ h, still: createStill({ bake: light }) })), inside = h => tools(rooms.find(r => r.h === h).still, look.mat, solids, undefined, 0, t.stats, look.at);
+  await rest(); workshops(t, lights, inside); await rest(); square(t, T, solids, lights); await rest(); outskirts(t, T, solids, look.farm); await rest();
   const fair = createFair(look, { solids, world, clock: now }); scene.add(fair.group); await rest();
   /* All that anybody here moves is where it is by now before somebody bumps into it, and a friend sits on the horse of this picture and not on the one of half a second ago */
   let asked = false; const turn = () => { fair.step(); asked = true; };
@@ -54,11 +56,15 @@ export async function createRoom(game, { now } = {}) {
   scene.userData.blocks = blocks;
   const before = scene.onBeforeRender, eye = createEye(() => blocks);
   await rest(); const still = b.build(); await rest();
+  for (const r of rooms) { r.group = r.still.build(); r.group.name = 'inside ' + r.h.id; scene.add(r.group); }
+  /* The mouth of a shop is 3.2 m high and its room 4 m deep: over the line from the foot of its back wall through its lintel nobody sees into it, nor from behind its front. */
+  const into = ({ x, y, z }, h) => z > h.z ? y < h.y + 3.6 + .85 * (z - h.z) : z > h.z - 4.1 && Math.abs(x - h.x) < 1.9 && y < h.y + 3.3;
   /* The roof of the carousel is round and over one's head as the leaves of a tree are, and looks the same however far it has turned. */
   const shade = await shadows(world, floors, { casts: [{ ...circle(FAIR[0], FAIR[2], 4.4, FAIR[1] + 3.6, FAIR[1] + 6.3), crown: true }], rest }); scene.add(still, b.take(shade.mesh)); await rest();
   scene.onBeforeRender = function (r, s, camera, ...more) {
     before.call(this, r, s, camera, ...more);
     eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera));
+    for (const r of rooms) if (r.group.visible = eye.whole || into(eye, r.h)) r.still.look(eye);
     fair.group.visible = !eye.hides(...ROUND);   /* it goes by itself, so it is asked by itself: from the streets below the houses are before it */
   };
   return { scene, world, passages: [passage], eye, fair, turn, lightAt: (x, z) => shade.at(x, game.hero?.y ?? ground(x, z), z), roofAt, counts, fires, spawn: { x: 63.5, z: 93.7, y: 1, yaw: Math.PI + .9, pitch: -.06 },

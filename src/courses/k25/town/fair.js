@@ -11,9 +11,9 @@ import * as THREE from 'three';
 import { lean } from '../../../engine/batch.js';
 import { ink } from '../../../engine/ink.js';
 import { circle, raft } from '../../../engine/physics.js';
-import { pose } from '../../../engine/shapes.js';
+import { loft, pose } from '../../../engine/shapes.js';
 import { share } from '../../../engine/share.js';
-import { GRAZED, LIT, SHADE } from '../plain/look.js';
+import { C, GRAZED, LIT, SHADE } from '../plain/look.js';
 import { BOB, BODY, DECK, FAIR, HORSES, POLE, RING, SADDLE, TAU, WAVES, lift, onRing, seat, seconds, turned } from './carousel.js';
 import { BLUE, GOLD, INK, MILK, OAK, RED, quad, tools } from './kit.js';
 
@@ -32,15 +32,18 @@ export function createFair({ mat, at }, { solids = [], world = null, clock = sec
     const turn = new THREE.Matrix3().getNormalMatrix(m), v = new THREE.Vector3(), n = s.pos.length / 3, all = (list, matrix, to) => { for (let i = 0; i < n; i++) { v.fromArray(list, i * 3).applyMatrix4(matrix); to.push(v.x, v.y, v.z); } };
     const ways = (list, to) => { for (let i = 0; i < n; i++) { v.fromArray(list, i * 3).applyMatrix3(turn).normalize(); to.push(v.x, v.y, v.z); } };
     const p = piles[name]; colour.set(tint);
-    all(s.pos, m, p.pos); ways(s.nor, p.nor); p.uv.push(...s.uv);
-    for (let i = 0; i < n; i++) {
-      const j = p.nor.length - (n - i) * 3, [x, , z] = p.pos.slice(j, j + 3), under = horse < 0 ? p.nor[j] * x + p.nor[j + 2] * z < -.01 || p.nor[j + 1] < -.2 : high;
-      p.col.push(colour.r * (under ? SHADED[0] : 1), colour.g * (under ? SHADED[1] : 1), colour.b * (under ? SHADED[2] : 1)); p.horse.push(under ? -2 : horse);
+    if (p) {   /* 'none': only its black line */
+      all(s.pos, m, p.pos); ways(s.nor, p.nor); p.uv.push(...s.uv);
+      for (let i = 0; i < n; i++) {
+        const j = p.nor.length - (n - i) * 3, [x, , z] = p.pos.slice(j, j + 3), under = horse < 0 ? p.nor[j] * x + p.nor[j + 2] * z < -.01 || p.nor[j + 1] < -.2 : high;
+        p.col.push(colour.r * (under ? SHADED[0] : 1), colour.g * (under ? SHADED[1] : 1), colour.b * (under ? SHADED[2] : 1)); p.horse.push(under ? -2 : horse);
+      }
     }
     if (line) { all(s.pos, m, piles.line.pos); ways(s.soft, piles.line.nor); for (let i = 0; i < n; i++) piles.line.horse.push(horse); }
   } };
-  const t = tools(sink, { plain: 'plain', ink: 'ink' }, [], pose(), 0, undefined, at), p = (i, r, h) => [Math.sin(i * TAU / 16) * r, h, Math.cos(i * TAU / 16) * r];
+  const t = tools(sink, { plain: 'plain', ink: 'ink', none: 'none' }, [], pose(), 0, undefined, at), p = (i, r, h) => [Math.sin(i * TAU / 16) * r, h, Math.cos(i * TAU / 16) * r];
   horse = -1;
+  t.put(loft([[4.24, 4.5], [6.26, .32]], 16, true), '#ffffff', 'none', true);   /* the black line round its cloth, as every awning of the town has it */
   for (let i = 0; i < 16; i++) {
     t.put(quad(p(i, 4.5, 4.29), p(i + 1, 4.5, 4.29), p(i + 1, .32, 6.26), p(i, .32, 6.26)), i % 2 ? MILK : RED);
     t.put(quad(p(i, 4.36, 4.2), p(i, .31, 5.96), p(i + 1, .31, 5.96), p(i + 1, 4.36, 4.2)), i % 2 ? '#efc887' : '#914440');
@@ -50,7 +53,7 @@ export function createFair({ mat, at }, { solids = [], world = null, clock = sec
     f.pic('wheel', 0, 3.64, 4.405, .51, .51, GOLD);
   }
   for (const { i, at: a, high: h } of HORSES) {
-    const f = t.turn(0, 0, 0, a).turn(0, 0, RING), c = [MILK, OAK, '#476682'][i % 3];
+    const f = t.turn(0, 0, 0, a).turn(0, 0, RING), c = [MILK, OAK, C.weathered][i % 3];   /* a white one, a bay and a grey */
     horse = 0; f.rect(POLE, .2, 0, .088, 3.2, .088, GOLD); f.rect(POLE, 3.4, 0, .088, 1.4, .088, GOLD);
     horse = i + 1;
     f.rect(0, h - .37, 0, 1.19, .53, .49, c, 'plain', true);
