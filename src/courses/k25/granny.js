@@ -38,7 +38,8 @@ export function createGranny(game, { name, scene, world, lines, decks, may, post
       if (how?.seamless) return void side.over(from);
       const plain = 'k25/plain', busy = from === plain && side.other(plain)?.here && !side.other(plain).walks.with(side.other(plain).who);   /* he has left her at her work over there */
       if (busy || !save.course('k25').places['k25/coast']?.bridge) return void (side.here && side.away());
-      side.take(); const p = beside(); who.place(p.x, p.z, h.yaw, p.y); walks.beside(who);
+      side.take(); walks.clear();   /* he may have left from here in the middle of her step: whoever is put somewhere while she is still being carried moves her legs there for ever */
+      const p = beside(); who.place(p.x, p.z, h.yaw, p.y); walks.beside(who);
     },
     update(dt) { side.update(dt); show(); }, alive(dt, he) { side.alive(dt, he); show(); }
   };

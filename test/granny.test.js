@@ -6,8 +6,8 @@ import assert from 'node:assert/strict';
 import { land } from './kit/land.js';
 const { before } = await import('../src/courses/k25/plain/play.js'), { WHEEL, BOARD, here, WATER } = await import('../src/courses/k25/land/far/mill.js'), { ROAD, HOUSES, bend, street } = await import('../src/courses/k25/town/plan.js'), { GRANNY, HOLD } = await import('../src/courses/k25/wheel/lines.js'), { LINES } = await import('../src/courses/k25/town/lines.js'), { floorAt } = await import('../src/engine/physics.js');
 
-const PLAIN = 'k25/plain', WHEEL_ = 'k25/wheel', TOWN = 'k25/town', HER = 'Γιαγιά', DT = 1 / 30;
-const l = await land({ at: PLAIN, mem: { [PLAIN]: before('leave') } });
+const PLAIN = 'k25/plain', VILLAGE = 'k25/coast', WHEEL_ = 'k25/wheel', TOWN = 'k25/town', HER = 'Γιαγιά', DT = 1 / 30;
+const l = await land({ at: PLAIN, mem: { [PLAIN]: before('leave') }, places: [PLAIN, TOWN, WHEEL_, VILLAGE] });
 Date.now = () => 4000 + l.here.time * 1000;   /* the wheel turns by the clock on the wall: here a minute takes a second */
 const her = () => l.drawn(HER)[0] ?? null, off = () => l.here.place.scene.userData.offset, gap = () => { const g = her(), { hero } = l.here, o = off(); return g ? Math.hypot(g.at.x - hero.x - o.x, g.at.z - hero.z - o.z) : Infinity; };
 const walks = () => (l.here.probe.granny ?? l.here.probe).walks, seen = p => { const o = off(); return walks().seen({ x: p.x - o.x, y: p.y - o.y, z: p.z - o.z }); };
@@ -51,6 +51,33 @@ test('he runs ahead over the border: she finishes her way on her own feet, also 
   }
 });
 
+/** She is so many steps behind him, this side of the bridge into the valley. */
+async function lag(x = 48) { await put(64, 36, Math.PI / 2); const { granny } = l.here.probe.WHO, { walks } = l.here.probe; walks.halt(granny); granny.place(x, 36.4, Math.PI / 2, 1); walks.beside(granny); last = null; await l.go(76, 36); assert.equal(l.name, WHEEL_); }
+
+test('he has been in the valley and then in the village: nobody of hers is left standing in the valley, and one sees her come over the bridge', async () => {
+  await ride(WHEEL_); await l.run(1); assert.ok(l.here.probe.granny.here); await ride(VILLAGE); await l.run(.5); assert.ok(l.rooms[WHEEL_].place.probe.granny.who.away, 'the one of the valley is put away');
+  await ride(PLAIN); await l.run(1); assert.equal(her()?.place, PLAIN); await lag(); assert.equal(her()?.place, PLAIN, 'she is seen on her way over there'); assert.ok(await l.run(9, () => gap() < 2.5)); assert.equal(her().place, WHEEL_);
+  await l.go(-94, 20); assert.equal(l.name, PLAIN);
+});
+
+test('he is so far on that her place is not drawn any more, and looks back for her: she comes all the same', async () => {
+  await lag(40); const { hero } = l.here; last = null; l.here.stand(-53, 30, Math.atan2(-91.5 + 53, 20 - 30)); assert.ok(await l.run(3, () => !l.beside.on), 'the plain is not drawn'); assert.ok(await l.run(9, () => gap() < 2.6), `she is ${gap().toFixed(1)} m from him at ${hero.x.toFixed(1)}, ${hero.z.toFixed(1)}`); assert.equal(her().place, WHEEL_);
+  await l.go(-87, 20); await l.go(-94, 20); assert.equal(l.name, PLAIN);
+});
+
+test('he leaves by the menu while she runs, and comes back the same way: she walks with him, and not on the spot', async () => {
+  for (const name of [TOWN, WHEEL_]) {
+    await ride(name); const { hero } = l.here, to = name === WHEEL_ ? [-28, 16] : [58, 90]; await l.run(.5); await l.here.push(to[0] - hero.x, to[1] - hero.z, 1); assert.equal(her().a.stance().act, 'run', 'she runs'); await ride(name); last = null; steps = [];
+    await l.go(...to); await l.run(1.5); assert.ok(gap() < 2.6, `${name}: ${gap().toFixed(1)} m`); assert.equal(her().a.stance().act, 'idle');
+  }
+  await ride(PLAIN);
+});
+
+test('he turns round on the far side and watches: she comes all the way on her feet', async () => {
+  await lag(36); const w = l.here, from = her().at; w.stand(-86, 20.4, -Math.PI / 2); let looks = 0, way = 0, p = from; assert.ok(await l.run(9, () => { const g = her(); if (g) { looks += seen(g.at); way += Math.hypot(g.at.x - p.x, g.at.z - p.z); p = g.at; } return gap() < 2.5; }));
+  assert.ok(looks > 15, `he has seen her in ${looks} frames`); await l.go(-94, 20); assert.equal(l.name, PLAIN);
+});
+
 test('he rides the wheel: she stays at the steps, says so once, stands and looks after him, and is with him again when he is down', async () => {
   await ride(WHEEL_); assert.ok(gap() < 2.5, 'out of the menu she is beside him too'); const w = l.here, b = w.game.motor.body; l.here.said.length = 0;
   for (const turn of [0, 1]) {
@@ -64,6 +91,7 @@ test('he rides the wheel: she stays at the steps, says so once, stands and looks
 
 test('she keeps out of the water, and out of the shops and off the roofs of the town, and joins him when he comes', async () => {
   let low = 9; const w = l.here; await way(at(BOARD, 21), [-23, 16], [-27, 19]); assert.equal(l.name, WHEEL_); await w.push(-1, 0, 1.2); await l.run(3, () => { low = Math.min(low, her().a.y); }); assert.ok(w.hero.y < WATER && low >= WATER, 'he stands in the stream, and she beside it');
+  await w.push(-1, -.1, 3.6); assert.ok(w.hero.x < -39 && w.hero.y > WATER, `he is out on the other side: ${w.hero.x}`); assert.ok(await l.run(40, () => { low = Math.min(low, her()?.a.y ?? 9); return gap() < 2.6; }), `she comes after him, and is ${gap().toFixed(1)} m away`); assert.ok(low >= WATER, `over the bridge, and not through the water: ${low}`);
   await ride(TOWN); const t = l.here, { granny } = t.probe; await put(-9, 21.5, Math.PI); const shop = HOUSES.find(h => h.id === 'weather'); await l.go(shop.x - 1.1, shop.z + 1, { near: .2 }); await t.push(0, -1, .8); assert.ok(t.hero.z < shop.z - .3, `he is in the shop: ${t.hero.x}, ${t.hero.z}, ${shop.x}, ${shop.z}`); await l.run(3); assert.ok(granny.waits && granny.who.z > shop.z, 'she waits before the door'); assert.ok(Math.abs(granny.who.x - shop.x) > 1.5, 'and beside it'); await t.push(0, 1, 1); await l.run(2.5); assert.ok(gap() < 3 && !granny.waits);
   await put(-3, -17, 0, 14); last = null; t.stand(8.4, -18, 0, 24.3); await l.run(4); assert.ok(granny.waits && granny.who.y < 14.6, `he is on the scaffold, and she at ${granny.who.y}`); t.stand(-2, -12, 0, 14); assert.ok(await l.run(9, () => gap() < 2.6)); assert.ok(!granny.waits);
 });
