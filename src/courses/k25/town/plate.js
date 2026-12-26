@@ -3,6 +3,8 @@ import { batch } from '../../../engine/batch.js';
 import { pose, block } from '../../../engine/shapes.js';
 import { face } from './kit.js';
 
+/* How he wears it. No load, and a little back from the crown: his head leans further forward than he can walk up to a wall, and so thin a board was in the wall and out of it again as he breathed. */
+export const HELD = { weight: 0, back: .12 };
 export function plate(mat, time) {
   const b = batch(), w = .84, h = .46, d = .038;
   for (const yaw of [0, Math.PI]) b.add(face(0, 0, d, w, h, time), mat, { at: pose(0, 0, 0, yaw) });

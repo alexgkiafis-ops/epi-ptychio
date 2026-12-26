@@ -321,7 +321,7 @@ export default async p => {
   const breaks = async name => {
     const kept = await mem(), g = await goal(), same = async what => { const m = await mem(), lost = Object.keys(kept).filter(k => k !== 'at' && JSON.stringify(m[k]) !== JSON.stringify(kept[k])); ok(`${name}: ${what} keeps everything`, !lost.length, lost.join(' ')); };
     const menu = async what => { if (p.phone) await p.click('.halt'); else await p.key('Escape'); await p.wait(.6); await p.click(what); await p.wait(2.5); };
-    const now = async what => { const t = await goal(); ok(`${name}: a goal after ${what}`, !!t, t); console.log(`  ${what}: ${g} → ${t}`); await shot(`x-${name}-${what}`); };
+    const now = async what => { if (await get(`${P}.talking`)) { await quiet(); await p.wait(.6); } const t = await goal(); ok(`${name}: a goal after ${what}`, !!t, t); console.log(`  ${what}: ${g} → ${t}`); await shot(`x-${name}-${what}`); };
     await menu('[data-room=leave]'); await until(`game.name === 'k25' && game.mode === 'play'`, 20); await p.wait(1.2); await p.travel('k25/plain'); await p.wait(2); await same('leaving'); await now('leave');
     await p.reload(); await p.travel('k25/plain'); await p.wait(2); await same('a reload'); await now('reload'); if (await get('!!game.place.begun?.()')) { await menu('[data-room=again]'); await now('again'); } await quiet();
   };

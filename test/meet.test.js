@@ -190,7 +190,7 @@ test('the painter and the baker can always answer, even with their watches stopp
     assert.equal(g.offered(), q.id);
     const n = g.said.length;
     await g.act(); await g.run(.07); assert.equal(g.said[n][1], expected[0]);
-    await g.read(); await g.run(.4);
+    await g.read(); await g.run(1.2);   /* for a second nobody begins anew: the E that closed the last line is often pressed once too often */
     assert.deepEqual(g.said.slice(n).map(([, line]) => line), expected);
   };
   for (const id of ['master', 'baker']) {
@@ -216,6 +216,7 @@ test('the baker replies at once between trays, by the drawing and while her cloc
   const { pop, bird } = g.probe;
   const ask = async lines => {
     const n = g.said.length;
+    await g.run(1.1);   /* for a second after the last word nobody begins anew (PAUSE in town/index.js) */
     g.stand(7.23, 20.86, Math.PI, 3); await g.run(.1); g.face(pop.actors.baker);
     assert.equal(g.offered(), 'baker'); await g.act(); assert.equal(g.said[n][1], lines[0]);
     await g.read(); assert.deepEqual(g.said.slice(n).map(([, text]) => text), lines);

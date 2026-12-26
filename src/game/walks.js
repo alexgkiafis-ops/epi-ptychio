@@ -102,7 +102,7 @@ export function createWalks(game, { world, talks = () => null, wanted = () => nu
       if (c.aside && near(c.aside.from, h, .4) && !near(b, c.aside, .35) && (c.aside.left -= dt) > 0) return round(c.aside);   /* she has begun it, and goes there */
       c.aside = null;
       const p = d > FAR || d < NEAR ? { x: h.x + dx / d * 1.6, z: h.z + dz / d * 1.6 } : null;
-      const to = word ? null : wanted(), stands = q => before(q) || !!to && to !== who && before(q, to);
+      const to = word === who ? null : word ?? wanted(), stands = q => before(q) || !!to && to !== who && before(q, to);
       c.hid = word !== who && stands(p ?? b) ? c.hid + dt : 0; if (!c.hid || !word && c.hid < PATIENT) return p;
       const s = word ? line(word).aside > 0 ? -1 : 1 : line(b).aside < 0 ? -1 : 1, all = [s, -s, s * 1.5, s * -1.5].map(s => ({ x: h.x - z * s * 1.5, z: h.z + x * s * 1.5 })).filter(room), q = all.find(q => !stands(q)) ?? all[0]; if (!q) return p;   /* on one side of him there may be a wall: then a step further out on the other */
       c.aside = { ...q, from: { x: h.x, z: h.z }, left: 4 }; return round(q);

@@ -11,6 +11,7 @@ import { createStory } from '../story.js';
 import { createCuckoo } from './cuckoo.js';
 import { atMaster } from './master.js';
 import { goal } from './play.js';
+import { HELD } from './plate.js';
 import { LINES, PLATE } from './lines.js';
 import { HOUSES, inside as housed, street } from './plan.js';
 import { residents, air } from './life.js';
@@ -61,7 +62,7 @@ function telescope(game) {
 /* The lens of whoever rides: under the canopy, whose fringe would hide the square, and from every horse as high, over the head of the one behind */
 const RIDES = i => ({ reach: 2.6, across: 2.6, pitch: .18, up: 2.68 - HORSES[i].high - SADDLE });
 /* On and off a horse he hops, in so many seconds. OFFSIDE: so far out he gets off, clear of every horse that comes after. Whoever leaves the lens alone for AGAIN seconds has it behind him again. */
-const HOP = .42, OFFSIDE = .85, AGAIN = 1.1;
+const HOP = .42, OFFSIDE = .85, AGAIN = 1.1, PAUSE = 1;
 const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), ease = k => k * k * (3 - 2 * k);
 
 export async function createPlace(game, more) {
@@ -70,10 +71,11 @@ export async function createPlace(game, more) {
   const point = id => { if (story.talking) return null; if (typeof id === 'object') return id; const a = WHO[id]; return a ? { x: a.x, y: a.y + (id === 'master' ? 3.36 : a.tall + .5), z: a.z } : marks[id] ?? null; };
   const story = createStory(game, WHO, { camera, point, occupied: () => !!seat, linger: false, always: true });
   const pop = await residents(game, room, spots, story), breeze = air(room), lad = pop.all.find(q => q.id === 'lad');
-  const granny = createGranny(game, { name: 'k25/town', scene: room.scene, world: room.world, lines: () => bird.line() ?? PLATE.granny[game.shared.plate - 1] ?? LINES.granny, may, posts, talks: () => pop.speaking, wanted: () => WHO[story.want] ?? null, decks: [{ to: 'k25/plain', x: 64, z: 96.1, w: 2.5, d: 3.7 }] });
+  const granny = createGranny(game, { name: 'k25/town', scene: room.scene, world: room.world, lines: () => bird.line() ?? (game.shared.plate === 1 && h.y > 13 ? LINES.granny : PLATE.granny[game.shared.plate - 1] ?? LINES.granny),   /* up on the square she does not tell him that the painter is on the square */
+     may, posts, talks: () => pop.speaking, wanted: () => WHO[story.want] ?? null, decks: [{ to: 'k25/plain', x: 64, z: 96.1, w: 2.5, d: 3.7 }] });
   Object.assign(WHO, pop.actors, { granny: granny.who });
   spots.push(granny.spot, atMaster(game, room, pop, granny, story));
-  let seat = null, inside, rolled = 0, next = 1;   /* rolled, next: how far the carousel has gone since it creaked, and when it does again */
+  let looks = false, seat = null, inside, rolled = 0, next = 1;   /* rolled, next: how far the carousel has gone since it creaked, and when it does again */
   const breath = createBreath(game, () => ['calm']);
   function stand() {
     if (!seat) return;
@@ -118,14 +120,16 @@ export async function createPlace(game, more) {
   }
   const horse = () => fair.seat(before());
   spots.push({ id: 'horse', title: 'Καρουζέλ', verb: 'Κάθισε', get x() { return horse().x; }, get z() { return horse().z; }, y: FAIR[1] + DECK, w: .5, d: .5, reach: 1.6, do: ride });
-  spots.push({ id: 'glass', title: 'Κιάλι', verb: 'Κοίτα', ...at(GLASS), w: .5, d: .5, reach: 1.55, do: () => telescope(game) });
+  spots.push({ id: 'glass', title: 'Κιάλι', verb: 'Κοίτα', ...at(GLASS), w: .5, d: .5, reach: 1.55, async do() { looks = true; try { await telescope(game); } finally { looks = false; } } });
   const rest = slices(game.breathe); await rest();
   const bird = await createCuckoo(game, room, pop, granny, story, spots, rest); await rest();
   const ring = (id, x, y, z) => spots.push({ id, x, y, z, w: .3, d: .3, reach: 1.3, verb: 'Χτύπα', title: 'Καμπανάκι',
     do() { h.act('peck'); game.sound('bell', { x, y: y + 1.72, z }); } });
   for (const { id, x, y, z } of SHOPS) ring('bell-' + id, x + 1.54, y, z + .32);
 
-  for (const s of spots) { const { when } = s; s.when = () => !bird.blocked && !story.busy() && !story.talking && (!when || when()); }
+  /* The E that closed the last line is often pressed once too often, as in the plain: for a second nobody begins anew. */
+  let spoken = -9;
+  for (const s of spots) { const { when } = s; s.when = () => !bird.blocked && !story.busy() && !story.talking && game.time - spoken > PAUSE && (!when || when()); }
   let framed = null, shape = 0, shopView = null;
   function camera() {
     const v = story.doing?.film ? framed : story.paper ? story.paper.view : story.shown ?? story.doing?.view ?? bird.view ?? shopView;
@@ -137,8 +141,8 @@ export async function createPlace(game, more) {
   return {
     ...room, spots, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' },
     start(from, how) {
-      story.clear(); game.goal?.(null); pop.place(); pop.visit(); granny.start(from, how); bird.start(); breath.start();
-      if (game.shared.plate === 2) h.carry(room.sign, { weight: 0 });
+      story.clear(); spoken = -9; looks = false; game.goal?.(null); pop.place(); pop.visit(); granny.start(from, how); bird.start(); breath.start();
+      if (game.shared.plate === 2) h.carry(room.sign, HELD);
     },
     dress() { pop.place(); bird.start(); }, alive(dt, time, who) { alive(dt, time, who); granny.alive(dt, who); },
     probe: { bird, room, pop, granny, WHO, story, get talking() { return story.talking; }, get speaker() { return story.speaker; }, get shown() { return story.shown; }, get asks() { return story.asks; } },
@@ -146,7 +150,8 @@ export async function createPlace(game, more) {
     stop() { bird.stop(); if (seat || framed) game.frame(null); stand(); inside = framed = shopView = null; if (h.carrying === room.sign) h.carry(null); },
     update(dt, time, who) {
       alive(dt, time, who, true); granny.update(dt); breath.tick(dt);
-      bird.update(dt); story.goal(dt, () => bird.goal() ?? goal(game.mem, game.shared.plate));
+      if (story.talking) spoken = game.time;
+      bird.update(dt); story.goal(dt, () => !looks && (bird.goal() ?? goal(game.mem, game.shared.plate)));   /* nor does its arrow hang in the black round the picture of the telescope */
       /* Its wood is heard while it goes, now and then, and from near only */
       if (fair.pace > .08 && (rolled += fair.by) > next) { rolled = 0; next = 1.7 + Math.random() * 1.6; game.sound('turns', { x: FAIR[0], z: FAIR[2], far: 5, rate: .86 + .22 * fair.pace }); }
       const shop = SHOPS.find(p => Math.abs(h.x - p.x) < 1.8 && h.z <= p.z + (inside === p ? .55 : -.02) && h.z > p.z - 4.1 && Math.abs(h.y - p.y) < 2);
