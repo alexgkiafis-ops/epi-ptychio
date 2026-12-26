@@ -16,7 +16,7 @@
        model, pose, again()  for whoever poses it by hand for a while (src/book/lap.js): the rig itself, the pose it stands in, and «it is the motor's again»
        paint(style)          other feathers on the same pigeon, at once
        free()                it is gone for good, and gives back what it has on the graphics card
-       m.whistle             the station mistress’s whistle. It lands once, then swings with his stride and settles when he stops
+       m.whistle             the station mistress’s whistle. It lands once, then swings with his stride and settles when he stops. m.slung: over his shoulder, on his back
        bag(yes)              its bag, on its back or not. The scarf (scarf.js) it puts on by itself, as soon as it is his
        launch(m, to, done)   lets go: it flies in an arc and comes to stand at `to` ({ x, y, z }), in the scene. Then done(object),
                              or done(null) if there was nothing. stick: one turn from the wings, no bounce
@@ -197,7 +197,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
       look = now;
       if (give) shown = { ...shown, hips: shown.hips - give, squash: shown.squash * (1 - give * .6), lean: shown.lean + give * 60, headX: shown.headX + give * 70 };
       if (load?.arms || flight?.stick || watching) shown = brace(shown, m, load, flight?.stick ? flight.t : Infinity);
-      model.strike(shown);
+      model.slung = !!m.slung; model.strike(shown);
       lift = shown.air * S;
       if (load?.arms) { grip(model, seat, shown, m, load); load.pose = load.from?.pose; }
       else if (load) rest();

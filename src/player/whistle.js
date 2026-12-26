@@ -1,6 +1,7 @@
 /* The station mistress's brass whistle, in the pigeon's own units. The same parts fit his skin and Lena's little rig (plain/whistle.js).
-   whistleParts() and cordJoints(parent) for rig(). hang(j, left, right) runs the two loose ends from the collar to the eye.
-   whistlePose(j, q, warm) follows the tie, or the end of the beak. The slot is on top when he blows. */
+   whistleParts() and cordJoints(parent) for rig(). NAPE: the piece of the cord that lies under his feathers, for whoever sees it only when it flies. hang(j, left, right) runs the two loose ends from the collar to the eye.
+   whistlePose(j, q, warm, away) follows the tie, or the end of the beak. The slot is on top when he blows. away: 0 to 1, how far it has gone over his right shoulder on to his back, for as
+   long as he holds a book before his breast. warm: he wears the scarf, whose long end hangs there too. */
 import * as THREE from 'three';
 import { fill, paint } from '../engine/paint.js';
 import { block, placed, shape } from '../engine/shapes.js';
@@ -37,12 +38,12 @@ function barrel() {
   }), side]];
 }
 
-/* Two faces of a little eyelet. The knot at the top is where both ends of the cord meet. */
+/* Two faces of a little eyelet, without the wall inside its hole: it is as wide as a straw. The knot at the top is where both ends of the cord meet. */
 const ring = () => shape(tri => {
   const p = (i, r, z = 0) => [r * Math.cos(i * TAU / 6), .094 + r * Math.sin(i * TAU / 6), z, .5, r > .02 ? 1 : 0];
   for (let i = 0; i < 6; i++) {
     const a = p(i, .037), b = p(i + 1, .037), c = p(i + 1, .017, .011), d = p(i, .017, .011), e = p(i + 1, .017, -.011), f = p(i, .017, -.011);
-    tri(a, b, c); tri(a, c, d); tri(b, a, f); tri(b, f, e); tri(c, e, f); tri(c, f, d);
+    tri(a, b, c); tri(a, c, d); tri(b, a, f); tri(b, f, e);
   }
 });
 const strand = () => shape(tri => {
@@ -58,6 +59,7 @@ function span(from, to, q, scale) {
 export const cordJoints = parent => Object.fromEntries(['brass', 'loop', 'cordL', 'cordR'].map(name => [name, [parent, 0, 0, 0]]));
 export const LEFT = new THREE.Vector3(.205, .66, .563), RIGHT = new THREE.Vector3(-.205, .66, .563);
 let parts, air;
+export const NAPE = 8;
 export function whistleParts() {
   if (parts) return parts;
   const line = strand(), red = paint(6, 6, ['#ab1821', '#ec2424', '#ff5635'], (g, w, h) => fill(g, w, h, '#ff5635', '#ec2424', '#ab1821'));
@@ -97,10 +99,19 @@ export function airParts() {
 
 const left = LEFT.clone(), right = RIGHT.clone(), flat = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI / 2);
 const tip = new THREE.Vector3(), lips = new THREE.Vector3(), up = new THREE.Quaternion(), angle = new THREE.Euler();
-export function whistlePose(j, q, warm) {
+/* On his back: outside the feathers, between the end of the scarf and the bag. Where the cord comes out from under the collar there, and how far round it goes: an angle about his neck, 0 before him. */
+const NECK = .27, side = p => Math.atan2(p.x, p.z - NECK), round = (p, a, out, y) => p.set(out * Math.sin(a), y, NECK + out * Math.cos(a)), mix = (a, b, k) => a + (b - a) * k;
+function behind(j, warm, k) {
+  const w = j.brass, up = Math.sin(k * Math.PI), end = Math.PI + (warm ? .22 : -.19), a = side(w.position), out = Math.hypot(w.position.x, w.position.z - NECK);
+  round(w.position, mix(a, -end, k), mix(out, .76, k) + .16 * up, mix(w.position.y, .43, k) + .5 * up);
+  tipped.setFromEuler(angle.set(.16 * k, -end * k, -.46 * (1 - k) - .14 * k, 'YXZ')); w.quaternion.slerp(tipped, Math.min(1, 3 * k));
+  for (const [p, by] of [[left, .17], [right, -.17]]) round(p, mix(side(p), -end + by, k), mix(Math.hypot(p.x, p.z - NECK), .38, k), mix(p.y, .8, k));
+}
+const tipped = new THREE.Quaternion();
+export function whistlePose(j, q, warm, away = 0) {
   const lift = q.lift ?? 0, w = j.brass, k = Math.min(1, Math.max(0, (q.tie - 5) / 55)), swing = q.sway ?? 0;
   /* The silk cannot go through the brass. When he lifts it the tie is free to fly past his other cheek. */
-  j.tie.rotation.set(-Math.min((q.tie + q.lean * .6) * RAD, .17 + .38 * k + 1.05 * lift), 0, -.55 * lift, 'ZXY');
+  j.tie.rotation.set(-Math.min((q.tie + q.lean * .6) * RAD, .17 + .38 * k + 1.05 * lift + 2 * away), 0, -.55 * lift, 'ZXY');
   j.loop.scale.set(warm ? 1.22 : 1, 1, 1);
   w.position.set(.007 * q.twist + swing, .316 + .09 * k, .69 + .165 * k + Math.abs(swing) * .6 + (q.bounce ?? 0));
   w.rotation.set(-.12 - .38 * k, -.19, -.46 - .012 * q.twist + swing * 2, 'ZXY');
@@ -117,5 +128,7 @@ export function whistlePose(j, q, warm) {
     j.air.scale.setScalar(q.puff);
     j.air.rotation.x = (q.headX - q.lean) * RAD;
   }
-  hang(j, left.copy(LEFT).multiply(j.loop.scale), right.copy(RIGHT).multiply(j.loop.scale));
+  left.copy(LEFT).multiply(j.loop.scale); right.copy(RIGHT).multiply(j.loop.scale);
+  if (away) behind(j, warm, away);
+  hang(j, left, right);
 }

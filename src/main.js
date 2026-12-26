@@ -598,7 +598,8 @@ async function start() {
   function read(o) {
     if (state === 'menu') { direct = false; ui.play(); } else if (state === 'play') { progress.kept(); input.clear(); input.unlock(); audio.pause(); } else return null;
     state = 'read';
-    const sits = !stage.holds && !trip && lap.begin({ world: here.place.world, m, eye: lens.eye, cut: calm.matches || pace.hard, ...o });
+    const own = pigeon.root.children.length, sits = !stage.holds && !trip && lap.begin({ world: here.place.world, m, eye: lens.eye, cut: calm.matches || pace.hard, ...o });
+    if (sits) pigeon.model.reads(pigeon.root.children[own]);   /* what lap.js has just hung on him, the book first: the whistle makes room for it */
     return { sits, paint: canvas => { if (sits) lap.paint(canvas); }, skip: () => lap.skip(), up: canvas => lap.up(canvas) };
   }
   function resume() {

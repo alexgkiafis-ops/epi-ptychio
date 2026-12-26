@@ -1,6 +1,8 @@
 /* The pigeon from demos/stop-motion.html: same shapes, same paint, same poses.
    WING: the stiff wing, also used to find where its feathers touch a board (arms.js).
-   pigeon() → the rig of engine/rig.js, with strike(pose), crown(to), bag(yes): with its bag or without, scarf(yes) and whistle(yes). Whoever wears the scarf has the bag too. */
+   pigeon() → the rig of engine/rig.js, with strike(pose), crown(to), bag(yes): with its bag or without, scarf(yes) and whistle(yes). Whoever wears the scarf has the bag too.
+   reads(book): the book that he is about to take out (src/book/lap.js, src/online/reader.js). As it grows out of his bag the whistle goes over his shoulder, and it comes back as it goes in.
+   slung: it hangs there for another reason (avatar.js). */
 import * as THREE from 'three';
 import { feathers, fill, paint } from '../engine/paint.js';
 import { loft, pose } from '../engine/shapes.js';
@@ -9,7 +11,7 @@ import { INK } from '../engine/ink.js';
 import { plumage } from './plumage.js';
 import { bagParts } from './bag.js';
 import { BACK, scarfParts } from './scarf.js';
-import { airParts, cordJoints, whistleParts, whistlePose } from './whistle.js';
+import { NAPE, airParts, cordJoints, whistleParts, whistlePose } from './whistle.js';
 import { SHIN, SOLE, THIGH } from './moves.js';
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
@@ -101,9 +103,10 @@ const JOINTS = {
   hipR: ['hips', -.19, 0, 0], kneeR: ['hipR', 0, -THIGH, 0], ankleR: ['kneeR', 0, -SHIN, 0]
 };
 
+const SMALL = .075;   /* the book of lap.js, while it is in his bag */
 export function pigeon(style = 0) {
   const kit = art(plumage(style)), bag = bagParts(), scarf = scarfParts(), part = (joint, name, x = 0, y = 0, z = 0, rx = 0) => [joint, ...kit[name], pose(x, y, z, 0, 1, rx)];
-  const air = airParts(), brass = whistleParts();
+  const air = airParts(), brass = whistleParts().filter((part, i) => i !== NAPE);
   const r = rig(JOINTS, [
     ...air, ...brass,
     part('torso', 'torso', 0, .3, 0, .62), part('torso', 'collar', 0, .7, .285, .3), part('neck', 'neck'),
@@ -118,7 +121,7 @@ export function pigeon(style = 0) {
   /* Air and whistle at the beginning, bag and scarf at the end. Any combination still takes just two draws. */
   const size = ps => ps.reduce((n, [s]) => n + s.pos.length / 3, 0), all = r.triangles * 3, knit = size(scarf.map(([, s]) => [s])), whole = all - knit, own = size(bag);
   const breath = size(air.map(([, s]) => [s])), bare = breath + size(brass.map(([, s]) => [s]));
-  let packed = false, warm = false, worn = false, puff = false;
+  let packed = false, warm = false, worn = false, puff = false, book = null, away = 0;
   const wear = () => {
     const start = !worn ? bare : puff ? 0 : breath, end = warm ? all : packed ? whole : whole - own;
     r.body.geometry.setDrawRange(start, end - start);
@@ -126,6 +129,7 @@ export function pigeon(style = 0) {
     r.line.geometry.setDrawRange(ink, end - ink);
   };
   r.whistle = yes => { worn = !!yes; wear(); };
+  r.reads = b => { book = b; b.scale.setScalar(SMALL); };
   r.bag = yes => { packed = !!yes; wear(); };
   r.scarf = yes => { warm = !!yes; wear(); };
   wear();
@@ -142,7 +146,10 @@ export function pigeon(style = 0) {
     j.head.rotation.x = -q.bob * 160 * RAD;
     j.head.scale.y = 1 / reach;
     if (puff !== !!q.puff) { puff = !!q.puff; wear(); }
-    if (worn) whistlePose(j, q, warm);
+    /* Never all of it at once, also where the film is cut short. */
+    const out = r.slung ? 1 : book?.parent === r.root ? Math.min(1, (book.scale.x - SMALL) / (1 - SMALL)) : 0;
+    away += Math.max(-.25, Math.min(.25, out - away));
+    if (worn) whistlePose(j, q, warm, away);
     else j.tie.rotation.set(-(q.tie + q.lean * .6) * RAD, 0, 0);
     j.scarf.rotation.set((5 + Math.max(0, q.tie) * .62 - q.lean * .3) * RAD, 0, q.roll * -.6 * RAD);
     j.tail.rotation.x = q.tail * RAD;

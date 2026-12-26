@@ -100,12 +100,13 @@ export async function createPlace(game, more) {
     const i = before(); let from = { x: h.x, y: h.y, z: h.z, yaw: h.yaw }, to = null, t = 0;
     seat = from;
     h.act('seat', Infinity); h.freeze('calm'); game.frame(RIDES(i), .9);
+    game.motor.slung = true;   /* the pole of the horse is right before his breast: the whistle hangs on his back meanwhile */
     const off = () => {
       if (to) return;
       /* Beside his horse on the platform, a little on, as he still has its speed. Not on the keeper's feet. From where he is by now: he may have thought better of it half way up */
       const s = fair.seat(i), a = s.yaw - Math.PI / 2, round = by => ({ x: FAIR[0] + Math.sin(a + by) * (RING + OFFSIDE), z: FAIR[2] + Math.cos(a + by) * (RING + OFFSIDE) }), on = fair.pace * HOP;
       const free = [on, on + .2, on - .2, on + .4, on - .4].map(round).find(p => Math.hypot(p.x - bear.x, p.z - bear.z) > .8) ?? round(on);
-      from = { x: h.x, y: h.y, z: h.z, yaw: h.yaw }; to = { ...free, y: FAIR[1] + DECK, yaw: s.yaw }; seat = to; t = 0; h.act(null); game.frame(null, .7);
+      from = { x: h.x, y: h.y, z: h.z, yaw: h.yaw }; to = { ...free, y: FAIR[1] + DECK, yaw: s.yaw }; seat = to; t = 0; game.motor.slung = false; h.act(null); game.frame(null, .7);
     };
     game.board({ around: room.world, lost() { seat = null; }, spot: { id: 'stand', x: FAIR[0], z: FAIR[2], verb: 'Κατέβα', title: 'Καρουζέλ', do: off },
       tick(dt) {
