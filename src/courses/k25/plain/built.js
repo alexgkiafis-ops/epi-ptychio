@@ -53,8 +53,8 @@ export function createStill({ bake }) {
   const still = {
     look(eye) { for (const sift of sifts) sift(eye); },
     take(mesh, { reach = 0, ...more } = {}) { mesh.geometry.userData.reach = reach; sifts.push(sieve(mesh, { cell: 8, ...more })); return mesh; },
-      if (material === undefined) throw new Error('A shape without a picture: nobody would ever see it');   /* null and { visible: false } are meant so */
     add(s, material, { at, tint = '#ffffff', line = false, lit = true, mix = null, whole = 0 } = {}) {
+      if (material === undefined) throw new Error('A shape without a picture: nobody would ever see it');   /* null and { visible: false } are meant so */
       if (at) s = placed(s, at);
       const far = seen(s, whole), drawn = material && material.visible !== false;
       if (drawn) {

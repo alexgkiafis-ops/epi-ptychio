@@ -38,7 +38,7 @@ const capped = (memory, command, { cores, peak }) => {
   if (WINDOWS) { const exe = cap(); return exe ? [exe, memory, `--life=${LIFE}`, `--parent=${process.pid}`, `--peak=${peak}`, ...(cores ? [`--cores=${cores}`] : []), ...command] : command; }
   if (cores) command = ['taskset', '-c', cores, ...command];
   caps ??= process.platform === 'linux' && spawnSync('systemd-run', ['--user', '--scope', '-q', 'true'], { stdio: 'ignore' }).status === 0;
-  return caps ? ['systemd-run', '--user', '--scope', '-q', '-p', `MemoryMax=${memory}`, '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue', '-p', `RuntimeMaxSec=${LIFE}`, 'env', 'DBUS_SESSION_BUS_ADDRESS=disabled:', ...command] : command;
+  return caps ? ['systemd-run', '--user', '--scope', '-q', '-p', 'CPUWeight=8', '-p', `MemoryMax=${memory}`, '-p', 'MemorySwapMax=0', '-p', 'OOMPolicy=continue', '-p', `RuntimeMaxSec=${LIFE}`, 'env', 'DBUS_SESSION_BUS_ADDRESS=disabled:', ...command] : command;
 };
 /** Chrome of this computer. CHROME: another one */
 const chromeHere = () => process.env.CHROME ?? (WINDOWS ? [process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA].filter(Boolean).map(f => join(f, 'Google/Chrome/Application/chrome.exe')).find(existsSync) : null) ?? 'google-chrome';

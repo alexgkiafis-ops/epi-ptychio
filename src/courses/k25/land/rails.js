@@ -33,13 +33,14 @@ import { batch, flat } from '../../../engine/batch.js';
 import { INK } from '../../../engine/ink.js';
 import { box, circle, turned } from '../../../engine/physics.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
+import { statue } from '../../../engine/statue.js';
 import { TINT, stroke } from './look.js';
 import { TRACK, chain, createNet, createWalk, picture, point, round, route, spell, within } from './track.js';
 
 const T = TRACK, MOST = 56, LEFT = MOST + 6, TRAIN = MOST + 7, DISCS = 6;   /* in the list of states: the edges, then six discs, the > and the track of the train */
 const GAUGE = .3, SLEEPER = { long: .54, wide: .1, high: .06, every: .5 }, RAIL = { wide: .034, high: .125 }, TOP = .05;   /* halves of what is wide or long. TOP: of a disc */
 const PLATE = { high: .15, sink: .045 }, WAGON = 1.46, OFF = 1.75;   /* WAGON: from one to the next. OFF: from the outermost bed to the track of the train: whoever stands on the line hides nothing of it */
-const NEAR = 26, SIGNS = 70, FAR = 130;   /* metres: from here on the rails are only painted on their bed, and nothing at all is drawn */
+const NEAR = 26, SIGNS = 130, FAR = 130;   /* metres: from here on the rails are only painted on their bed and all that stands on them is one thing (statue.js), that is gone, and nothing at all is drawn */
 const clock = { value: 0 }, colour = c => new THREE.Color(c), ease = (now, to, dt, speed) => { const v = now + (to - now) * (1 - Math.exp(-dt * speed)); return Math.abs(v - to) < .002 ? to : v; };
 
 /* ---------- What lies on the ground is one thing to draw, or two for whoever is near ---------- */
@@ -208,6 +209,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   /* ---------- The board with the expression: what he walks on is lit there too ---------- */
   let papers = [], drawn = null, lit = null;
   let text = null;   /* what stands on the board instead, letter for letter */
+  const one = statue(group);
   const words = () => text === null ? spell(tree) : [{ text, path: null }], post = sign ? new THREE.Group() : null;
   const SIGN = { w: 2.4, h: 1, y: 2.25, tilt: .5, back: .62, ...typeof sign === 'object' ? sign : {} };
   if (post) { const { w, h, y: high, tilt } = SIGN; post.add(thing([...[-w / 2 + .2, w / 2 - .2].map(v => bar(v - .06, v + .06, 0, high - .02, -.22, -.1, '#5d3a12')), [placed(block(-w / 2 - .08, w / 2 + .08, -h / 2 - .08, h / 2 + .08, -.08, 0, { size: 0 }), pose(0, high, 0, 0, 1, -tilt)), '#7a5238']])); group.add(post); }
@@ -366,6 +368,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     }
     roll(dt, time); fence();
     if (post) post.visible = seen; still = false;
+    one(off > NEAR * detail.reach && near.visible && !going && !led && !(runs?.s > -99));
   }
 
   const me = {

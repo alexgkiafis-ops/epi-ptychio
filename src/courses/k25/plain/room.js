@@ -308,7 +308,8 @@ export async function createRoom(game) {
   tree(GREEN.x, GREEN.z, 10, 3.6); set(T.bench(2), GREEN.x - 1.5, G, GREEN.z + 1, -.7); put(T.tuft(), 52, G, 15.9); put(T.tuft(), 56.6, G, 20, 1); put(T.poppies(), 51.4, G, 20.6, .4); put(T.poppies(), 27.4, G, 19.8, .4); put(T.tuft(), 31.2, G, 20.6, 1);
   /* What waits for the train (docs/world.md): fish from the coast on a cart, sacks of the plain. Both go with it, and then the cart takes flour home. */
   /* goes: the train takes it along, with its label */
-  const labels = [], tag = (x, y, z, face, text, w = 1.5, goes = false) => { labels.push({ t: game.writing({ at: { x, y, z }, face, w, h: .26, ground: '#f6ead2', ink: C.ink, fine: 110, text }), x, z, goes, on: true }); };
+  /* Its plate is part of what stands still, and seen from as far as that. Only the words come when one is near enough for them: until then nothing is missing. goes: it is on something that goes away */
+  const labels = [], tag = (x, y, z, face, text, w = 1.5, goes = false) => { if (!goes) b.add(block(-w / 2, w / 2, -.13, .13, -.02, -.008, { size: 0, skip: '' }), mat.plain, { at: pose(x, y, z, face), tint: '#f6ead2', whole: 1 }); labels.push({ t: game.writing({ at: { x, y, z }, face, w, h: .26, ground: '#f6ead2', ink: C.ink, fine: 110, text }), x, z, goes, on: true }); };
   put(T.cart(), 50.4, G, 11.6, .5); const fish = thing(T.load.fish(), 50.4, G, 11.6, .5), flour = thing(T.load.sacks(), 50.4, G, 11.6, .5); solids.push(box(49.2, 51.6, 10.8, 12.4, G, G + 1.4, hide)); tag(50.4 + Math.sin(.5) * .72, G + 1.39, 11.6 + Math.cos(.5) * .72, .5, 'ΑΚΤΗ · ΓΙΑ ΤΟ ΒΟΥΝΟ', 1.6, true);
   /* The sacks have their label on a stake before them, towards the line. */
   const STAKE = [{ s: block(-.03, .03, 0, 1.36, -.98, -.92, { size: 0, skip: 'y' }), m: 'plain', tint: '#7a5238', line: false }, { s: block(-.88, .88, 1.04, 1.36, -1.01, -.98, { size: 0 }), m: 'plain', tint: '#f6ead2', line: true }];
@@ -644,7 +645,7 @@ export async function createRoom(game) {
       const eye = game.view?.camera.position, close = (x, z, metres) => { const r = metres * detail.reach; return Math.hypot(hx - x, hz - z) < r || !!eye && Math.hypot(eye.x - x, eye.z - z) < r; };   /* near him, or near the lens: some pictures are taken where he is not */
       shore.update(time, close);
       /* What is written small is there only for whoever is near it. Looked at four times a second. */
-      if (tick !== seen) { seen = tick; outlined(game.view?.camera.position ?? { x: hx, z: hz }); for (const l of labels) { const on = Math.hypot(hx - l.x, hz - l.z) < (l.on ? 50 : 46) * detail.reach && !(l.goes && game.shared?.lit?.train); if (on !== l.on) { l.on = on; l.t.show(on); } }
+      if (tick !== seen) { seen = tick; outlined(game.view?.camera.position ?? { x: hx, z: hz }); for (const l of labels) { const on = Math.hypot(hx - l.x, hz - l.z) < (l.on ? 34 : 30) * detail.reach && !(l.goes && game.shared?.lit?.train); if (on !== l.on) { l.on = on; l.t.show(on); } }
         const went = !!game.shared?.lit?.train, i = solids.indexOf(goodsSolid); shipped = went; flour.visible = went; if (went === i >= 0) { if (went) solids.splice(i, 1); else solids.push(goodsSolid); world.grid = null; } }
       const was = train.at, standing = !train.moving; train.update(dt, time, who); if (train.moving || standing !== !train.moving || was !== moored) { if (was !== moored && !train.moving) unloaded(was !== 'wait'); moored = train.at; shut(); far.show?.('train', false); if (stones.some(s => s.on === 'wagon')) placeStones(); }
       crane(dt); carry(dt); roll(dt, Math.hypot(hx - TRAY.x, hz - TRAY.z));

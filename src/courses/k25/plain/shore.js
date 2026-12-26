@@ -17,6 +17,7 @@ import { createProps as boats } from '../coast/props.js';
 import { crate as slats, net } from '../coast/skin.js';
 import { STRAND } from '../land/far/strand.js';
 import { LOOKS, PEOPLE } from './lines.js';
+import { whole } from './built.js';
 import { bake, createSteam } from './look.js';
 
 const { homes, bank, wall, width, deck, start } = STRAND, half = width / 2, E = Math.PI / 2;
@@ -116,12 +117,13 @@ function fish(skin) {
 
 export function createShore({ scene, b, mat, at, T, house, band, lay, solids, casts, west, beyond, far }) {
   const material = mat.sheet, coast = boats({ ...at, wall: at.planks }), catchOfDay = fish(at.fish), supper = fish(at.cooked);
-  const add = (s, tint, m, line = false, reach = 0) => b.add(s, mat.plain, { tint, at: m, line, reach });
-  const pic = (s, m, line = false, reach = 0, tint) => b.add(s, material, { at: m, line, reach, tint });
+  const PART = .9;   /* what stands here is seen as part of something about so large (seen() in built.js): crates, a table, a lantern go whole, or not at all */
+  const add = (s, tint, m, line = false, reach = 0) => b.add(s, mat.plain, { tint, at: m, line, whole: PART });
+  const pic = (s, m, line = false, reach = 0, tint) => b.add(s, material, { at: m, line, tint, whole: PART });
   const bar = (x0, x1, y0, y1, z0, z1, tint, line = false, skip = 'y', reach = 0) => add(block(x0, x1, y0, y1, z0, z1, { skip }), tint, null, line, reach);
   const shadow = (x, z, w, d, h) => casts.push({ box: [x - w / 2, x + w / 2, z - d / 2, z + d / 2], h });
   const small = (x, z, w, d, h, a = 0) => { solids.push(turned(x, z, w, d, a, 1, 1 + h, hidden)); shadow(x, z, w, d, h); };
-  const still = (parts, m, reach) => { for (const p of parts) b.add(p.s, mat[p.m], { at: m, tint: p.tint, line: p.line, reach }); };
+  const still = (parts, m) => { const all = whole(parts); for (const p of parts) b.add(p.s, mat[p.m], { at: m, tint: p.tint, line: p.line, whole: all }); };
   const spots = [], ticking = [];
   water(solids, west);
   solids.push(box(west - 1, west, bank, 90, -1, 12, canal), turned(36.4, 52.83, 1.42, .12, -.24, 1, 2.3, hidden));
