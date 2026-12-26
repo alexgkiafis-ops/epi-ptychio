@@ -19,6 +19,7 @@ import { light, shadows } from './sun.js';
 import { bridge } from './bridge.js';
 import { clock } from './clock.js';
 import { createProps } from '../plain/props.js';
+import { plate } from './plate.js';
 import { workshops } from './workshops.js';
 import { square } from './square.js';
 import { FAIR } from './carousel.js';
@@ -35,7 +36,7 @@ export async function createRoom(game, { now } = {}) {
      looking up at the clock, so the lens does not rise as the player changes banks. */
   const solids = [], world = { solids, ground: (x, z) => z < 39 ? ground(x, z) : undefined, slide, floor: 1,
     narrow: (x, z) => z < 32 || z > 87, surface: (s, x, z) => s?.surface ?? (z > 32 ? 'soil' : 'stone') };
-  const plain = await createLook({}, {}, rest), b = createStill({ bake: light }), look = await costume(rest, () => paints(plain)), floors = [], t = tools(b, look.mat, solids, undefined, 0, { n: 0, floors, B: createBuilder({ mat: look.mat, at: look.farm }) }, look.at);
+  const plain = await createLook({}, {}, rest), b = createStill({ bake: light, cell: 4 }), look = await costume(rest, () => paints(plain)), floors = [], t = tools(b, look.mat, solids, undefined, 0, { n: 0, floors, B: createBuilder({ mat: look.mat, at: look.farm }) }, look.at);
   await rest(); terraces(t, solids); await rest();
   const counts = {}, fires = [];
   for (const h of HOUSES) { const n = t.stats.n; house(t, h); dressHouse(t, h, fires); counts[h.id] = t.stats.n - n; await rest(); }
@@ -69,6 +70,7 @@ export async function createRoom(game, { now } = {}) {
     for (const r of rooms) if (r.group.visible = eye.whole || into(eye, r.h)) r.still.look(eye);
     fair.group.visible = !eye.hides(...ROUND);   /* it goes by itself, so it is asked by itself: from the streets below the houses are before it */
   };
-  return { scene, world, passages: [passage], eye, fair, turn, lightAt: (x, z) => shade.at(x, game.hero?.y ?? ground(x, z), z), roofAt, counts, fires, spawn: { x: 63.5, z: 93.7, y: 1, yaw: Math.PI + .9, pitch: -.06 },
+  /* Only a reload starts him here. A few steps along the lane put the lens clear of the blue rail behind his head. */
+  return { scene, world, sign: plate(look.mat.ink, look.at.time), passages: [passage], eye, fair, turn, lightAt: (x, z) => shade.at(x, game.hero?.y ?? ground(x, z), z), roofAt, counts, fires, spawn: { x: 58, z: 91, y: 1, yaw: Math.PI + .9, pitch: .03 },
     update(dt, time) { if (!asked) fair.step(); asked = false; fair.show(); far.tick(time); look.wind(time); } };
 }

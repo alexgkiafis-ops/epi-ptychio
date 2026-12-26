@@ -1,8 +1,9 @@
 /* The path begins on the platform. Its clock hangs on the end lantern so the sacks and the porter's way are untouched.
    All the work up to and including the bridge goes into the plain's existing still scenery. */
 import { pose, shape } from '../../../engine/shapes.js';
+import { part } from '../../../world/kit.js';
 import { C } from '../plain/look.js';
-import { flight, gabled, tools, INK, MILK, BLUE, RED, GOLD, OAK, PALE, STONE, WALL, quad } from './kit.js';
+import { flight, gabled, tools, INK, MILK, BLUE, RED, GOLD, OAK, PALE, STONE, WALL, face, quad } from './kit.js';
 export { signs } from './paint.js';
 import { bridge } from './bridge.js';
 import { LINES } from './lines.js';
@@ -50,12 +51,31 @@ function platform(t, T) {
   clock.beam([0, 3.42, 0], [.82, 4.57, 0], .108, INK);
   clock.rect(1.62, 4.1, 0, .12, .43, .14, GOLD);
   clock.move(pose(1.62, 3.36, 0, 0, 1, Math.PI / 2)).round(0, 0, 0, [[-.14, .8], [.14, .8]], 16, GOLD);
-  clock.rect(1.62, 2.05, 0, 2.44, .53, .16, BLUE);
+  clock.rect(1.62, 2.05, 0, 2.44, .53, .16, BLUE, 'plain', false, 46, 'zZ');
   for (const s of [-1, 1]) {
     const f = clock.turn(1.62, 0, 0, s > 0 ? 0 : Math.PI);
     f.pic('stationClock', 0, 2.58, .157, 1.56, 1.56, '#fff', 54, 'sheet', false);
-    f.pic('trainTime', 0, 2.05, .095, 2.44, .53, '#fff', 46, 'sheet', false);
+    for (const [a, b] of [[0, JOIN], [JOIN, 1]]) f.put(face((a + b - 1) * 1.22, 2.05, .08, (b - a) * 2.44, .53, part(t.uv.trainTime, a, 0, b === JOIN ? b - .001 : b, 1)), '#fff', 'sheet', false, 46, false);
   }
+}
+
+/* Both faces already have a rectangle for the hour. Change only its eight corners in the existing batch, with no new mesh or texture upload on the platform. */
+const JOIN = 84 / 128;
+export function departure(still, mat, sheet) {
+  const uv = still.children.find(m => m.material === mat).geometry.attributes.uv, corners = [];
+  const before = part(sheet.trainTime, JOIN, 0, 1, 1).map(Math.fround);
+  for (let i = 0; i < uv.count; i++) {
+    const x = uv.getX(i), y = uv.getY(i);
+    if ((x === before[0] || x === before[2]) && (y === before[1] || y === before[3])) corners.push([i, x === before[0] ? 0 : 2, y === before[1] ? 1 : 3]);
+  }
+  let hung = false;
+  return yes => {
+    if (hung === yes) return;
+    hung = yes;
+    const rect = yes ? sheet.time : before;
+    for (const [i, u, v] of corners) { uv.setXY(i, rect[u], rect[v]); uv.addUpdateRange(i * 2, 2); }
+    uv.needsUpdate = true;
+  };
 }
 
 export function tiles(x, z) {
@@ -136,8 +156,9 @@ export async function crossing({ rest, b, solids, mat, T, sheet, scene, band, la
   return bridge(scene, mat, solids, false, b);
 }
 
-export function atCrossing(game) {
+export function atCrossing(game, hour) {
   return [
+    hour.boardSpot,
     { id: 'bell-crossing', x: 56.9, y: 1, z: 6.6, w: .6, d: .55, reach: 1.51, verb: 'Χτύπα', title: 'Καμπανάκι',
       do() { game.hero.act('peck'); game.sound('bell', { x: 56.36, y: 2.54, z: 6.6 }); } },
     { id: 'station-note', x: 59.5, y: 1, z: -47.86, w: 1.3, d: .38, reach: 1.75, verb: 'Διάβασε', title: 'Χαρτί',

@@ -1,16 +1,20 @@
 /* Ρολογάδες is open from the start. Nothing here asks for progress in the fields.
-   The people keep their own hours even while seen from the other bank. Only the player affects the lens. */
+   The people keep their own hours even while seen from the other bank. Only start/update restore the plate, show a goal and let them greet grandma.
+   story.js queues talk, actions and papers as in the plain. play.js chooses the goal, master.js gives the painter and his pile their answers. */
 import { GRAVITY } from '../../../player/motor.js';
 import { pixel } from '../../../engine/ink.js';
 import { createBreath } from '../../../game/breath.js';
 import { createGranny } from '../granny.js';
 import { createRoom } from './room.js';
-import { LINES } from './lines.js';
+import { createStory } from '../story.js';
+import { atMaster } from './master.js';
+import { goal } from './play.js';
+import { LINES, PLATE } from './lines.js';
 import { HOUSES, inside as housed, street } from './plan.js';
 import { residents, air } from './life.js';
 import { BENCHES, GLASS, PLANK } from './square.js';
 import { DECK, FAIR, HORSES, RING, SADDLE } from './carousel.js';
-import { SHADE } from './workshops.js';
+import { PILE, SHADE } from './workshops.js';
 
 const SHOPS = HOUSES.filter(h => h.shop);
 const at = ([x, y, z]) => ({ x, y, z });
@@ -60,9 +64,13 @@ const turn = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), ease = k =>
 
 export async function createPlace(game, more) {
   const room = await createRoom(game, more), spots = [], h = game.hero;
-  const pop = await residents(game, room, spots), breeze = air(room), lad = pop.all.find(q => q.id === 'lad');
-  const granny = createGranny(game, { name: 'k25/town', scene: room.scene, world: room.world, lines: LINES.granny, may, posts, talks: () => pop.speaking, decks: [{ to: 'k25/plain', x: 64, z: 96.1, w: 2.5, d: 3.7 }] });
-  spots.push(granny.spot);
+  const WHO = {}, marks = { bridge: { x: 64, y: 2.6, z: 96 }, pile: { ...PILE, y: 15.6 } };
+  const point = id => { if (story.talking) return null; const a = WHO[id]; return a ? { x: a.x, y: a.y + (id === 'master' ? 3.36 : a.tall + .5), z: a.z } : marks[id] ?? null; };
+  const story = createStory(game, WHO, { camera, point, occupied: () => !!seat, linger: false, always: true });
+  const pop = await residents(game, room, spots, story), breeze = air(room), lad = pop.all.find(q => q.id === 'lad');
+  const granny = createGranny(game, { name: 'k25/town', scene: room.scene, world: room.world, lines: () => PLATE.granny[game.shared.plate - 1] ?? LINES.granny, may, posts, talks: () => pop.speaking, wanted: () => WHO[story.want] ?? null, decks: [{ to: 'k25/plain', x: 64, z: 96.1, w: 2.5, d: 3.7 }] });
+  Object.assign(WHO, pop.actors, { granny: granny.who });
+  spots.push(granny.spot, atMaster(game, room, pop, granny, story));
   let seat = null, inside, rolled = 0, next = 1;   /* rolled, next: how far the carousel has gone since it creaked, and when it does again */
   const breath = createBreath(game, () => ['calm']);
   function stand() {
@@ -114,19 +122,32 @@ export async function createPlace(game, more) {
   for (const { id, x, y, z } of SHOPS) ring('bell-' + id, x + 1.54, y, z + .32);
   ring('cuckoo', SHADE.x - 2.78, 3, 19.62, true);
 
-  const alive = (dt, time, who) => { room.update(dt, time); pop.tick(dt, who); breeze(time, lad.time); };
+  for (const s of spots) { const { when } = s; s.when = () => !story.busy() && !story.talking && (!when || when()); }
+  let framed = null, shape = 0, shopView = null;
+  function camera() {
+    const v = story.doing?.film ? framed : story.paper ? story.paper.view : story.shown ?? story.doing?.view ?? shopView;
+    if (v === framed && (typeof v !== 'function' || shape === innerWidth / innerHeight)) return;
+    if (typeof v === 'function') shape = innerWidth / innerHeight;
+    game.frame(story.picture(v), v && v !== shopView ? .01 : .35); framed = v;
+  }
+  const alive = (dt, time, who, here) => { room.update(dt, time); pop.tick(dt, who, here && granny.here ? granny.who : null); breeze(time, lad.time); };
   return {
     ...room, spots, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' },
-    start(from, how) { game.goal?.(null); pop.place(); granny.start(from, how); breath.start(); }, dress: pop.place, alive(dt, time, who) { alive(dt, time, who); granny.alive(dt, who); }, probe: { room, pop, granny },
-    stop() { if (seat || inside) game.frame(null); stand(); inside = null; },
+    start(from, how) {
+      story.clear(); game.goal?.(null); pop.place(); pop.visit(); granny.start(from, how); breath.start();
+      if (game.shared.plate === 2) h.carry(room.sign, { weight: 0 });
+    },
+    dress: pop.place, alive(dt, time, who) { alive(dt, time, who); granny.alive(dt, who); },
+    probe: { room, pop, granny, WHO, story, get talking() { return story.talking; }, get speaker() { return story.speaker; }, get shown() { return story.shown; }, get asks() { return story.asks; } },
+    stop() { if (seat || framed) game.frame(null); stand(); inside = framed = shopView = null; if (h.carrying === room.sign) h.carry(null); },
     update(dt, time, who) {
-      alive(dt, time, who); granny.update(dt); breath.tick(dt);
+      alive(dt, time, who, true); granny.update(dt); breath.tick(dt);
+      story.goal(dt, () => goal(game.mem, game.shared.plate));
       /* Its wood is heard while it goes, now and then, and from near only */
       if (fair.pace > .08 && (rolled += fair.by) > next) { rolled = 0; next = 1.7 + Math.random() * 1.6; game.sound('turns', { x: FAIR[0], z: FAIR[2], far: 5, rate: .86 + .22 * fair.pace }); }
       const shop = SHOPS.find(p => Math.abs(h.x - p.x) < 1.8 && h.z <= p.z + (inside === p ? .55 : -.02) && h.z > p.z - 4.1 && Math.abs(h.y - p.y) < 2);
-      if (inside === shop) return;
-      inside = shop;
-      game.frame(shop ? { from: { x: shop.x, y: shop.y + 1.97, z: shop.z + 4.4 }, at: { x: shop.x, y: shop.y + 1.32, z: shop.z - 1.8 }, across: .5 } : null, .35);
+      if (inside !== shop) shopView = shop ? { from: { x: shop.x, y: shop.y + 1.97, z: shop.z + 4.4 }, at: { x: shop.x, y: shop.y + 1.32, z: shop.z - 1.8 }, across: .5 } : null;
+      inside = shop; camera();
     },
     on: { land() {
       if (Math.abs(h.y - SHADE.y) < .05 && Math.abs(h.x - SHADE.x) < 2.7 && Math.abs(h.z - SHADE.z) < 1.55) h.push(0, Math.sqrt(4 * GRAVITY), 4.6);

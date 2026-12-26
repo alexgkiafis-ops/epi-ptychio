@@ -1,5 +1,8 @@
 /* A fifth of a second at a time in the distance, normal actors in conversation. The small people keep their
-   own colours, heights and ears and share one moving mesh. Nobody jumps to a new spot when changing scale. */
+   own colours, heights and ears and share one moving mesh. Nobody jumps to a new spot when changing scale.
+   hold(id, fn) borrows somebody from DAY: fn(dt) gives a point as DAY does. With null he walks back and his watch starts again.
+   says(id, fn) answers E with fn() instead of his own lines: a line, a list, or { lines, shows, hideGoal, after }. Null gives him his lines back.
+   visit() lets each standing neighbour greet grandma once. tick gets her only on this bank. */
 import { slices } from '../../../game/next.js';
 import { costume } from '../../../engine/paint.js';
 import * as THREE from 'three';
@@ -91,7 +94,7 @@ function prop(id) {
   return b.build();
 }
 
-export async function residents(game, room, spots) {
+export async function residents(game, room, spots, story) {
   const rest = slices(game.breathe);
   const all = [], actors = {}, eye = room.eye;
   for (const [id, name, species, build, top, color, bottom, extras, fur] of folk) {
@@ -111,15 +114,34 @@ export async function residents(game, room, spots) {
   }
   const place = () => { for (const q of all) q.a.aboard(q.p); };
   const small = little(room.scene, all, eye);
-  let speaking = null;
+  const cast = Object.fromEntries(all.map(q => [q.id, q]));
+  function hold(id, fn) {
+    const q = cast[id];
+    if (!fn && q.held) q.back = true;
+    q.held = fn; q.wave = 0;
+  }
+  function visit() { for (const q of all) { q.greeted = false; q.wave = 0; } }
   for (const q of all) {
-    const doTalk = () => game.scene('speak-' + line(q.id), async s => {
-      speaking = q;
-      try {
-        for (const [id, text] of words(q.id)) await s.say(actors[id], text);
-      } finally { speaking = null; }
-    }, { always: true });
+    const doTalk = async () => {
+      const reply = q.says?.() ?? words(q.id);
+      await story.tell(q.id, reply.lines ?? reply, reply);
+      reply.after?.();
+    };
     spots.push({ ...q.a.spot({ reach: 2.3, do: doTalk }), get y() { return q.p.y; } });
+  }
+  /* A free watch stays stopped until he has got back to the very place he left it. The keeper's watch is the carousel. */
+  function step(q, dt, speaking) {
+    if (q.held) return { ...q.held(dt) };
+    const { p, id } = q;
+    if (id === 'bear') q.time = room.fair.at;
+    else if (!q.back && (!q.wave && q !== speaking || TWINS.includes(id) && p.y > 8.5)) q.time += dt;
+    const next = DAY[id](q.time);
+    if (q.back) {
+      const dx = next.x - p.x, dy = next.y - p.y, dz = next.z - p.z, k = Math.min(1, dt * 2.1 / (Math.hypot(dx, dy, dz) || .001));
+      if (k < 1) return { x: p.x + k * dx, y: p.y + k * dy, z: p.z + k * dz, yaw: Math.atan2(dx, dz), pose: 'walk' };
+      q.back = false;
+    }
+    return next;
   }
   /* The blue towel spends one trip on the line and one trip back in the basket. */
   const towel = new THREE.Mesh(new THREE.BoxGeometry(.61, .68, .055), new THREE.MeshBasicMaterial({ color: '#58a7be' }));
@@ -127,40 +149,44 @@ export async function residents(game, room, spots) {
   /* What he oils with stands on the platform while he pushes. */
   const keeper = all.find(q => q.id === 'bear'), can = keeper.tool.clone(); can.matrixAutoUpdate = true; can.position.set(CAN.x, CAN.y + .18, CAN.z); room.scene.add(can);
   let wait = 0;
-  function tick(dt, who) {
-    const list = [];
+  function tick(dt, who, granny) {
+    const list = [], speaking = cast[story.speaker];
     for (const q of all) {
-      const { p, a, id } = q;
-      if (id === 'bear') q.time = room.fair.at;
-      else if (q !== speaking || p.ground !== undefined && p.y > 8.5 && (id === 'gold' || id === 'grey')) q.time += dt;
-      const next = DAY[id](q.time);
+      const { p, a, id } = q, next = step(q, dt, speaking);
       if (id === 'bear') {
         /* He goes on with his round and talks as he goes. Where he stands or sits he turns to whoever speaks to him, and in time back to his work */
         const to = q === speaking && next.still ? Math.atan2(who.x - next.x, who.z - next.z) - next.yaw : 0, by = Math.atan2(Math.sin(to), Math.cos(to));
         q.aside = (q.aside ?? 0) + (Math.max(-1.9, Math.min(1.9, by)) - (q.aside ?? 0)) * (1 - Math.exp(-dt * 6)); next.yaw += q.aside;
       } else if (q === speaking) { next.yaw = Math.atan2(who.x - p.x, who.z - p.z); if (!next.seat) next.pose = 'talk'; }
+      /* Nobody calls her from another floor, in the middle of a stride, or while somebody has the word. */
+      const still = !next.seat && !q.held && !['walk', 'push', 'run'].includes(next.pose);
+      if (granny && still && !story.talking && !game.ui?.saying) {
+        const dx = granny.x - next.x, dz = granny.z - next.z;
+        if (!q.greeted && Math.hypot(dx, granny.y - next.y, dz) <= 6) { q.greeted = true; q.wave = 1.2; }
+        if (q.wave > 0) { next.yaw = Math.atan2(dx, dz); next.pose = 'wave'; next.lean = 0; q.wave = Math.max(0, q.wave - dt); }
+      } else q.wave = 0;
       const hanging = (q.time + 11.35) % 16 < 8;
       if (id === 'wash') towel.visible = hanging && Math.hypot(who.x - p.x, who.z - p.z) < 40;
-      const carry = q.tool && (next.tray || next.oil || id === 'boxes' && q.time % 8.4 < 6.3 || id === 'wash' && !hanging && q.time % 8 > 1 || ['lad','master','gear'].includes(id));
+      const carry = next.pose !== 'wave' && q.tool && (next.tray || next.oil || id === 'boxes' && q.time % 8.4 < 6.3 || id === 'wash' && !hanging && q.time % 8 > 1 || ['lad','master','gear'].includes(id));
       if (!!carry !== !!q.carry) { q.carry = carry; a.carry(carry ? q.tool : null); }
       if (id === 'bear') can.visible = !carry && Math.hypot(who.x - CAN.x, who.z - CAN.z) < 40;
-      if (id === 'bear') { p.lean = 0; p.seat = undefined; }
+      p.lean = 0; p.seat = p.ground = p.gone = undefined;
       Object.assign(p, next);
       a.pose(p.pose); a.seat(p.seat ?? null);
       q.distance = Math.hypot(who.x - p.x, (who.y ?? 1) - p.y, who.z - p.z);
-      if (q.distance < (TWINS.includes(id) ? 130 : Math.min(72, 45 * detail.reach)) || q === speaking) list.push(q);
+      if (q.distance < (TWINS.includes(id) ? 130 : Math.min(72, 45 * detail.reach)) || q === speaking || q.wave) list.push(q);
     }
     list.sort((a, b) => a.distance - b.distance);
     const near = [...list.filter(q => TWINS.includes(q.id)), ...list.filter(q => !TWINS.includes(q.id)).slice(0, 5)];
     for (const q of all) {
       const m = q.a.model, full = near.includes(q);
       if (full !== q.full) { q.full = full; wait = 0; }
-      m.root.visible = full; m.line.visible = full && q.distance < 20 * detail.reach;
+      m.root.visible = full; m.line.visible = full && q.distance < 11 * detail.reach;
       q.a.distant = q.distance > (TWINS.includes(q.id) ? 60 : 40);
     }
     if ((wait -= dt) <= 0) { small(); wait = .16; }
   }
-  return { all, actors, place, tick, get speaking() { return speaking?.a ?? null; } };
+  return { all, actors, place, tick, visit, hold, says(id, fn) { cast[id].says = fn; }, get speaking() { return actors[story.speaker] ?? null; } };
 }
 
 /** A glint falls just beyond the plank and vanishes among the paving stones. */

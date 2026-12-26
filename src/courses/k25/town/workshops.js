@@ -11,6 +11,7 @@ import { HOUSES } from './plan.js';
 
 const COPPER = C.rust, BOARD = C.plank, CASE = tones(C.wood, .82)[0];
 export const SHADE = { x: 7.65, y: 5.86, z: 20.48, w: 4.65, d: 2.45 };
+export const PILE = { x: 12.36, y: 14, z: -12.46 };
 const MASTER = { x: 11.6, y: 14, z: -13.1 };
 function workbench(t, x, z, width) {
   t.rect(x, .78, z, width, .13, .78, BOARD, 'plank', CLOSE);
@@ -118,6 +119,12 @@ export function workshops(root, lights, inside = () => root) {
   for (const x of [-1.04, 1.04]) m.rect(x, 0, .1, .095, 2.86, .11, GREEN, 'plain', CLOSE);
   m.rect(0, 2.77, .1, 2.47, .12, .15, GOLD);
   m.pic('time', 0, 2.01, .16, 1.52, .77, '#fff', 60, 'sign', false);
-  for (const x of [-.8, .82]) m.round(x, .91, .69, [[0, .13], [.24, .16]], 7, x > 0 ? BLUE : RED);
-  m.rect(0, .91, .6, 1.17, .11, .59, MILK);
+  for (const x of [-1.12, -.77]) m.round(x, .91, .69, [[0, .13], [.24, .16]], 7, x > -1 ? BLUE : RED);
+  m.rect(-.18, .91, .6, .76, .05, .47, MILK);
+  /* The slight turns leave the red and brass rims of all five visible. */
+  for (let i = 0; i < 5; i++) {
+    const q = m.turn(PILE.x - MASTER.x, .91 + .076 * i, PILE.z - MASTER.z, [.08, -.12, .02, -.04, .13][i]);
+    q.rect(0, 0, 0, .84, .076, .46, i % 2 ? INK : RED, 'plain', false, 24, 'yY');
+    q.put(quad([-.42, .076, .23], [.42, .076, .23], [.42, .076, -.23], [-.42, .076, -.23], m.skin('time')), '#fff', 'ink', false, 28, false);
+  }
 }

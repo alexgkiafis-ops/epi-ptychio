@@ -1,10 +1,11 @@
 /* What happens in the Κάμπος (docs/places/plain.md), without a picture: which station has its turn, where the train stands, what is to be done now, and what is remembered.
-   Plain data and arithmetic, so test/plain.test.js reads it in Node. index.js makes it happen, lines.js says it, the stations are signal.js, wire.js, switch.js and silo.js.
+   Plain data and arithmetic, so test/plain.test.js reads it in Node. index.js makes it happen, lines.js says it, the stations are signal.js, wire.js, hour.js, switch.js and silo.js.
 
    The way, station by station (STATIONS). turn(mem) says whose turn it is, from memory alone: so a reload, a way out in the middle and somebody who runs ahead need no case of their own.
      road     over the bridge to the platform: Lena asks him to mend the signal                                                                             index.js
      entry    he answers for the signal, for five small trains, then he finds its circles himself, and the real train comes in                             signal.js
      wire     the other arm stays red: the question on the tape of the telegraph, the four lines with the boards, b*a*, and the paper of Lena while they unload                      wire.js
+     hour     he brings a plate from Ρολογάδες and hangs it over the departure time                                                                         hour.js
      exit     he sits down in the train and blows the whistle, it backs out, red. The same drawing turned round                                             signal.js
      switch   with the train to where the lines part, two drawings side by side, and the train rolls on to the stop                                         switch.js
      silo     the word that fools the counter, a circle more, and once more; the round of the lantern, the letter, and the pebbles                          silo.js
@@ -33,6 +34,7 @@ export { keepText, steady } from '../coast/play.js';
    entry    { n, text } the drawing of the entry                         entered  the train stands at the platform
    signs    ['ba', 'a ∪ b', 'a*', '(ba)*'] those he has tried in the yard         star     'round' or 'straight': so he has gone along a*, and it counts when he has done both         known    he knows the signs, he says
    board    { n, text } what he has written at the telegraph             tries    how often he has sent something          sent     the Mountain knows, and is green
+   along    grandma has spoken at the crossing    hung    the new time is up. game.shared.plate: absent before the driver speaks, then 1, 2 on his head, 3 on the board
    red      he sat down in the train, it backed out, and the signal turned red
    copied   the first drawing lies there a second time                   exit     { n, text } the drawing of the exit      out      the signal lets it out
    atSwitch the train has come to where the lines part                   mountain { n, text } the double circles there     lamp     the light for the Mountain burns
@@ -44,14 +46,14 @@ export { keepText, steady } from '../coast/play.js';
    gone     he has left with the train           fails { 'entry clear a': 2 } how often he was wrong there          at { n, text } the last station          shown { book: true } grandma has seen it
    game.shared.lit: train as soon as it has left the station, mills after the pebbles */
 
-export const STATIONS = ['road', 'entry', 'wire', 'exit', 'switch', 'silo', 'leave'];
-export const turn = mem => !mem.lena ? 'road' : !mem.entered ? 'entry' : !mem.sent || !mem.sheets?.lena && !mem.unloaded ? 'wire' : !mem.out ? 'exit' : !mem.lamp ? 'switch' : !mem.loaded ? 'silo' : 'leave';
+export const STATIONS = ['road', 'entry', 'wire', 'hour', 'exit', 'switch', 'silo', 'leave'];
+export const turn = mem => !mem.lena ? 'road' : !mem.entered ? 'entry' : !mem.sent || !mem.sheets?.lena && !mem.unloaded ? 'wire' : !mem.hung && !mem.red ? 'hour' : !mem.out ? 'exit' : !mem.lamp ? 'switch' : !mem.loaded ? 'silo' : 'leave';
 /** The two who have a paper: from when on, and the station that hands it out. UNLOAD: so many seconds beside Lena, and they have unloaded. */
 export const PAPERS = { lena: { after: 'sent', station: 'wire' }, marina: { after: 'out', station: 'exit' } }, UNLOAD = 60;
 export const standing = mem => !mem.entered ? 'wait' : !mem.red ? 'platform' : !mem.atSwitch ? 'red' : !mem.lamp ? 'switch' : 'stop';
 export const DONE = {
   road: { met: true, seen: true, lena: 1 }, entry: { judged: 5, entered: true }, wire: { lena: 2, signs: ['ba', 'a ∪ b', 'a*', '(ba)*'], board: { n: 1, text: 'b*a*' }, tries: 1, sent: true, sheets: { lena: true } },
-  exit: { red: true, copied: true, out: true, sheets: { marina: true } }, switch: { atSwitch: true, lamp: true }, silo: { atStop: true, tasos: 2, fooled: 2, upto: 3, round: true, letter: true, loaded: true }, leave: { gone: true }
+  hour: { hung: true }, exit: { red: true, copied: true, out: true, sheets: { marina: true } }, switch: { atSwitch: true, lamp: true }, silo: { atStop: true, tasos: 2, fooled: 2, upto: 3, round: true, letter: true, loaded: true }, leave: { gone: true }
 };
 export function before(station) {
   const mem = {};
@@ -88,6 +90,7 @@ const at = (g, where = null) => ({ ...g, at: where });
                empty place, or null       asks   [from, letter] the arrow that is asked for, in names, or null      doubles   how many circles are double       mark   where the arrow of the goal stands: the socket, or that place
       wire     platform   he is there, or beside Lena       writes   he sits at the telegraph       lost   twice wrong, and he has never gone round a star       line   null · 'begin' · 'walk' · 'round' · 'straight': he is at one
                of the four small lines, before it, on it, or he has passed its star by · 'straight': he has gone round and has still to go past it       mark
+      hour     plate   as above       crossed    he has gone over the rails
       exit     sits   he is on the bench       here       step   'turn' 'away' 'begin' 'start' 'single': what he does on the drawing now       turned  0 1 2       started  0 1 2 arrows ε laid        mark
       switch   sits   here   doubles   mark
       silo     far    he is still on his way         here   he is on the drawing          ramp   he stands with Tasos at the ramp          pebble   { put: 1 } { take: 1 }: it is the turn of this one       mark
@@ -107,6 +110,7 @@ export const GOAL = {
     if (writes || (mem.known || (mem.signs?.length ?? 0) > 3) && !lost) return at(G.wire.write, writes ? null : 'telegraph');
     return at(line ? G.wire[line] : mem.signs?.includes('a*') ? G.wire.try(mem.signs.length + 1) : G.wire.star, mark);
   },
+  hour: (mem, { plate, crossed } = {}) => plate === 2 ? at(G.hour.hang, 'board') : at(G.hour.go, crossed ? 'townBridge' : 'crossing'),
   exit(mem, { sits, here, step = 'turn', turned = 0, started = 0, mark = null } = {}) {
     if (!mem.red) return sits ? at(G.exit.blow) : at(G.exit.board, 'train');
     if (sits || !here) return at(sits ? G.exit.go : G.exit.there, ['exit']);

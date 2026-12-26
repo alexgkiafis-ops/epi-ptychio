@@ -17,7 +17,7 @@
        B.roof(K, …)  B.lean(K, …)  B.post(K, …)  B.steps(K, …)  B.chimney(K, …)      the pieces, for what is not a house
    Everything is in the metres of the place. Heights in a spec are over its own ground (y).
 
-     const still = createStill({ bake })     all that never moves, as one thing to draw for each material and one for all outlines. Of each only what one can see from where one is (engine/sieve.js)
+     const still = createStill({ bake, cell = 8 })     all that never moves, as one thing to draw for each material and one for all outlines. Of each only what one can see from where one is (engine/sieve.js)
        still.add(shape, material, { at, tint, line, lit, mix, whole })     as batch().add. How far away a shape is still drawn follows from how large it is (seen()): what would be a few dots is not there
                                                                       any more, and its outline dissolves before it. line: so many metres instead of true: its outline goes no further than that (one of STEPS). whole: how large the thing is of which it is a part, whole(parts): then it goes with that,
                                                                       and not before. mix(x, z): how light it is at that point, so that no ground is the same everywhere
@@ -50,11 +50,11 @@ function seen({ pos }, whole = 0) {
   const own = large(pos), size = own < KNOB ? own : Math.max(own, whole * .8);
   return { thing: stepped(size * 74), ink: stepped(12 + own * 30) };
 }
-export function createStill({ bake }) {
+export function createStill({ bake, cell = 8 }) {
   const piles = new Map(), lines = { pos: [], nor: [], gone: [], reach: [] }, sifts = [], colour = new THREE.Color();
   const still = {
     look(eye) { for (const sift of sifts) sift(eye); },
-    take(mesh, { reach = 0, ...more } = {}) { mesh.geometry.userData.reach = reach; sifts.push(sieve(mesh, { cell: 8, ...more })); return mesh; },
+    take(mesh, { reach = 0, ...more } = {}) { mesh.geometry.userData.reach = reach; sifts.push(sieve(mesh, { cell, ...more })); return mesh; },
     add(s, material, { at, tint = '#ffffff', line = false, lit = true, mix = null, whole = 0 } = {}) {
       if (material === undefined) throw new Error('A shape without a picture: nobody would ever see it');   /* null and { visible: false } are meant so */
       if (at) s = placed(s, at);
@@ -70,7 +70,7 @@ export function createStill({ bake }) {
     },
     build(rest) { return steps(still.pieces(), rest); },
     *pieces() {
-      const group = new THREE.Group(), put = function* (shape_, material, reach, order, more) { const m = new THREE.Mesh(share(shape_), material); m.name = material.name; m.renderOrder = order; m.matrixAutoUpdate = false; m.geometry.userData.reach = reach; sifts.push(yield* sift(m, { cell: 8, ...more })); group.add(m); if (m.geometry.index.count > 300) samples(m, { line: !!more?.rim }); };
+      const group = new THREE.Group(), put = function* (shape_, material, reach, order, more) { const m = new THREE.Mesh(share(shape_), material); m.name = material.name; m.renderOrder = order; m.matrixAutoUpdate = false; m.geometry.userData.reach = reach; sifts.push(yield* sift(m, { cell, ...more })); group.add(m); if (m.geometry.index.count > 300) samples(m, { line: !!more?.rim }); };
       for (const [material, p] of piles) { yield* put({ position: [p.pos, 3], uv: [p.uv, 2], color: [p.col, 3] }, material, p.reach, material.userData.order ?? 0); }
       yield;
       const line = ink({ line: .02, gone: true }); line.name = 'plain outlines'; yield* put({ position: [lines.pos, 3], normal: [lines.nor, 3], gone: [lines.gone, 1] }, line, lines.reach, .5, { rim: .01 });   /* after what it surrounds, for nearly all of it lies behind that, and before the ground */

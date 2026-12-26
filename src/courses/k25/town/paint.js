@@ -70,9 +70,14 @@ const linen = () => paint(64, 32, [...CREAM, ...REDS, ...BLUES, ...WOOD], (g) =>
   box(g, 55, 2, 8, 9, CREAM[2]); box(g, 55, 11, 3, 13, CREAM[2]); box(g, 60, 11, 3, 13, CREAM[2]); box(g, 55, 2, 8, 1, CREAM[1]); box(g, 57, 11, 1, 13, CREAM[1]); box(g, 62, 11, 1, 13, CREAM[1]); peg(56); peg(61);
 }, { grain: 3, clear: true });
 /* The station shares the hands, lettering and colours, and needs just these few small pictures. */
+const time = () => sign('7:12', RED, MILK, 52);
 export function signs() {
   return { stationClock: dial(false), linen: linen(),
-    town: sign('ΡΟΛΟΓΑΔΕΣ'), plain: sign('ΚΑΜΠΟΣ'), trainTime: sign('ΑΝΑΧΩΡΗΣΗ 7:15', BLUE, MILK, 128),
+    town: sign('ΡΟΛΟΓΑΔΕΣ'), plain: sign('ΚΑΜΠΟΣ'), time: time(),
+    /* The join is at 84 dots, between the word and the hour (crossing.js). */
+    trainTime: paint(128, 27, [INK, GOLD, BLUE], g => {
+      box(g, 0, 0, 128, 27, INK); box(g, 1, 1, 126, 25, GOLD); box(g, 2, 2, 124, 23, BLUE);
+    }, { grain: 0, after(g) { centred(g, 'ΑΝΑΧΩΡΗΣΗ', 43, 8, MILK, { size: 15, gap: 1 }); centred(g, '7:15', 105, 7, MILK, { size: 17 }); } }),
     paper: paint(16, 22, [...FACE, iron, RED], (g) => { box(g, 0, 0, 16, 22, FACE[3]); for (let i = 0; i < 5; i++) box(g, 2, i * 3 + 4, i % 2 ? 7 : 12, 1, iron); dot(g, 8, 1.5, 1.4, RED); dot(g, 12, 19, 2, RED); }, { grain: 2 }),
   };
 }
@@ -128,7 +133,7 @@ export function paints(look = createLook()) {
         for (const [s, col] of [[1, c[0]], [-1, c[1]]]) { g.fillStyle = D; g.beginPath(); g.moveTo(0, -long - 1.5); g.lineTo(s * (wide + 1.5), -17); g.lineTo(0, 0); g.fill(); g.fillStyle = col; g.beginPath(); g.moveTo(0, -long); g.lineTo(s * wide, -17.5); g.lineTo(0, -2); g.fill(); }
         g.restore(); }
       ring(10, D); ring(9, tones(GOLD, .75)[0]); ring(7, GOLD);
-    }, { grain: 4, clear: true }), cog: gear(12), wheel: gear(8), big: gear(8, 64), great: gear(8, 128), rear: dial(false, 0, 80), time: sign('7:12', RED, MILK, 52),
+    }, { grain: 4, clear: true }), cog: gear(12), wheel: gear(8), big: gear(8, 64), great: gear(8, 128), rear: dial(false, 0, 80), time: time(),
     /* A clock that somebody carries to the market or hangs on a shelf, 65 cm: a rim, two hands. */
     watch: paint(16, 16, [INK, ...BRASS, ...FACE], (g) => { dot(g, 8, 8, 8, INK); dot(g, 8, 8, 7, BRASS[2]); dot(g, 8, 8, 5.4, FACE[3]); box(g, 7.5, 4, 1, 4.5, INK); box(g, 5, 7.5, 3.5, 1, INK); for (const [x, y] of [[7.5, 3], [12, 7.5], [7.5, 12], [3, 7.5]]) box(g, x, y, 1, 1, INK); }, { grain: 0, clear: true }),
     /* The cloth of an awning, 4.7 m of it: red and cream, a darker hem, and its edge in tongues. */

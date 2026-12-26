@@ -88,7 +88,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
   let built = null, m = null, cam = null, fixed = null, shot = null, errand = null, asks = null, line = 0, talker = null, paper = null, hung = null, want = { x: 0, z: 0 }, spot = null, since = 0;
   const words = { saying: false, text: '' }, lens = createLens(), to = {}, who = { x: 0, y: 0, z: 0, yaw: 0, moving: false }, answers = [];
   const world = { get solids() { return built ? built.world.solids : early; }, get surface() { return built?.world.surface; }, get floor() { return built?.world.floor; }, get ground() { return built?.world.ground; }, get grid() { return built ? built.world.grid : null; }, set grid(v) { if (built) built.world.grid = v; } };
-  const hero = createHero({ motor: () => m, avatar: { follow() {}, bag() {}, carry: () => null, carrying: null, load: null, launch: (_, __, done) => done(null) } });
+  const hero = createHero({ motor: () => m, avatar: { follow() {}, bag() {}, carry(object, { weight = 0 } = {}) { const old = this.carrying; this.carrying = object; this.load = object && { weight }; return old; }, carrying: null, load: null, launch: (_, __, done) => done(null) } });
   const feel = () => Object.assign(who, { x: m.body.x + m.soft.x, y: m.body.y + m.soft.y, z: m.body.z + m.soft.z, yaw: m.yaw, moving: m.speed > 1 });
 
   /* ---------- Talking, filming and walking, as src/main.js does it for the stage ---------- */

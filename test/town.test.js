@@ -10,7 +10,7 @@ import { follow, track, LENS } from '../src/engine/camera.js';
 import { detail } from '../src/engine/pace.js';
 import { whole } from '../src/engine/sieve.js';
 import { COTTAGES, HOUSES, ROAD, WAYSIDE, bend, byName, corners, local } from '../src/courses/k25/town/plan.js';
-import { LINES } from '../src/courses/k25/town/lines.js';
+import { LINES, PLATE, GOALS } from '../src/courses/k25/town/lines.js';
 
 function canvas() {
   const c = { width: 1, height: 1, style: {} };
@@ -18,7 +18,8 @@ function canvas() {
     k === 'measureText' ? () => ({ width: 9 }) : k === 'canvas' ? c : k in o ? o[k] : () => g });
   c.getContext = () => g; return c;
 }
-globalThis.document ??= { createElement: canvas, addEventListener() {} }; globalThis.addEventListener ??= () => {};
+globalThis.innerWidth = 1280; globalThis.innerHeight = 720;
+globalThis.document ??= { createElement: canvas, addEventListener() {}, documentElement: { clientWidth: innerWidth, clientHeight: innerHeight } }; globalThis.addEventListener ??= () => {};
 const { createPlace } = await import('../src/courses/k25/town/index.js'), { createActor } = await import('../src/people/actor.js');
 const { bridge } = await import('../src/courses/k25/town/bridge.js'), { DAY } = await import('../src/courses/k25/town/rounds.js');
 const { createCountry, across, whose, heightAt } = await import('../src/courses/k25/land/country.js');
@@ -26,8 +27,8 @@ const { CLOCK } = await import('../src/courses/k25/land/far/north.js');
 
 const cast = new THREE.Group(), actors = [], hero = { x: 64, y: 1, z: 93, yaw: Math.PI, act() {}, freeze() {}, place(x, z, yaw, y) { Object.assign(this, { x, y, z, yaw }); }, push(...v) { this.thrown = v; } };
 const said = [], heard = [], game = {
-  hero, shared: {}, frame() {}, sound(k) { heard.push(k); }, board(way) { this.trip = way; },
-  scene(id, fn) { return fn({ say(a, line) { said.push([a.id, line]); } }); },
+  hero, mem: {}, shared: {}, keep() {}, frame() {}, sound(k) { heard.push(k); }, board(way) { this.trip = way; },
+  scene(id, fn) { return fn({ wait() {}, say(a, line) { said.push([a?.id, line]); } }); },
   actor(o) { const a = createActor({ ...o, scene: cast, world: { solids: [], floor: 1 } }); actors.push(a); return a; }
 };
 const place = await createPlace(game), { world, scene, spots, roofAt } = place;
@@ -133,10 +134,26 @@ test('a late running leap off the back or the ends of the high rows lands inside
     }
   }
 });
+/* Quotes can themselves contain quotes. Only the order at the oven is still to come. */
+test('the neighbours and the plate, in both directions against the script', () => {
+  const doc = readFileSync(new URL('../docs/script-town.md', import.meta.url), 'utf8');
+  const quotes = line => { const out = []; let deep = 0, from = 0; [...line].forEach((c, i) => { if (c === '«') { if (!deep++) from = i + 1; } else if (c === '»' && !--deep) out.push([...line].slice(from, i).join('')); }); return out; };
+  const script = doc.split('## Ο κούκος του φούρνου')[0], granny = doc.split('## Αν μιλήσεις ξανά στη γιαγιά')[1].split('> στα ταψιά')[0];
+  const lines = [...Object.values(LINES).flat(), ...Object.values(PLATE).flat(2).filter(t => t && /[Α-ω]/.test(t))];
+  for (const l of lines) { assert.ok(doc.includes(l), l); assert.ok(l.split(/\s+/).length <= 14, l); }
+  for (const l of (script + granny).split('\n').filter(l => l.startsWith('> ')).flatMap(l => quotes(l.split(' *(')[0]))) assert.ok(lines.includes(l), l);
+  assert.ok(lines.includes(doc.split('| η στοίβα στον πάγκο του Μάστορα | ')[1].split(' |')[0]));
+  for (const group of [...Object.values(LINES), PLATE.first.map(pair => pair[1]), ...PLATE.ate.map(end => [...PLATE.old.map(pair => pair[1]), end])]) assert.ok(group.join(' ').split(/\s+/).length <= 45, group);
+  const goals = Object.values(GOALS);
+  for (const g of goals) { assert.match(g.text, /^[Α-ΩΆΈΉΊΌΎΏ][^.]*$/); assert.ok(g.text.length <= 62); for (const t of [g.text, g.want, g.why]) assert.ok(script.includes(t), t); }
+  const rows = script.split('| Στόχος | Θέλουμε | Γιατί |')[1].trim().split('\n').slice(1, 4);
+  assert.deepEqual(rows.map(row => row.split(' | ').map(x => x.replace(/^\| | \|$/g, ''))).map(([text, want, why]) => ({ text, want: want === 'το ίδιο' ? goals[0].want : want, why: why === 'το ίδιο' ? goals[0].why : why })), goals);
+});
+
 test('every line is in the script and in the plan, and every actor answers again, on the right floor', async () => {
   const words = path => [...readFileSync(new URL('../docs/' + path, import.meta.url), 'utf8').matchAll(/«([^»]+)»/g)].map(m => m[1]);
   const plan = words('places/town.md');
-  assert.deepEqual(words('script-town.md'), Object.values(LINES).flat());
+
   for (const l of Object.values(LINES).flat()) assert.ok(plan.includes(l), l);
   assert.equal(actors.length, 13, 'the twelve who live here, and Γιαγιά'); const replies = new Set();
   for (const s of spots.filter(s => s.who)) {
@@ -148,6 +165,20 @@ test('every line is in the script and in the plan, and every actor answers again
   assert.equal(heard.filter(k => k === 'bell').length, 5); assert.ok(heard.includes('locked'));
   for (const s of spots.filter(s => s.verb === 'Κάτσε')) { s.do(); near(game.trip.tick().x, s.x); game.trip.spot.do(); assert.equal(game.trip, null); }
   near(DAY.post(180).x, DAY.post(0).x); near(DAY.post(90).y, 14);
+});
+
+test('the whole town answers before and after each change of the sign', async () => {
+  for (const [plate, answer] of [[undefined, LINES.master], [1, PLATE.first.map(pair => pair[1])], [1, [PLATE.again]], [2, [PLATE.back]], [3, LINES.master]]) {
+    game.shared.plate = plate;
+    for (const s of spots.filter(s => s.who)) {
+      said.length = 0; await s.do();
+      const id = s.who.id, line = ['gold', 'grey'].includes(id) ? 'twins' : ['donkey', 'tortoise'].includes(id) ? 'bench' : id;
+      const got = said.map(([, text]) => text);
+      if (id === 'granny') assert.ok(PLATE.granny[plate - 1] ? got[0] === PLATE.granny[plate - 1] : LINES.granny.includes(got[0]));
+      else assert.deepEqual(got, id === 'master' ? answer : LINES[line]);
+    }
+  }
+  delete game.shared.plate; delete game.mem.master;
 });
 
 test('the distant walls are on the same plots, and the scaffold, hands, straw and workers belong to town', () => {
@@ -172,6 +203,23 @@ async function station() {
     actor: a => createActor({ ...a, world: { solids: [], floor: 1 }, scene: new THREE.Group() }) });
 }
 const plain = await station();
+
+test('the two faces change at the same time and use the same eight corners on every visit', () => {
+  const sheets = [];
+  plain.scene.traverse(o => {
+    const uv = o.geometry?.attributes.uv;
+    if (uv) sheets.push([uv, uv.version, uv.array.slice()]);
+  });
+  plain.plate(true);
+  const changed = sheets.filter(([uv, version]) => uv.version !== version);
+  assert.equal(changed.length, 1);
+  const [[uv, version, before]] = changed, patch = [];
+  for (let i = 0; i < uv.count; i++) if (uv.getX(i) !== before[2 * i] || uv.getY(i) !== before[2 * i + 1]) patch.push([uv.getX(i), uv.getY(i)].join());
+  assert.equal(patch.length, 8);
+  for (const pair of new Set(patch)) assert.equal(patch.filter(p => p === pair).length, 2);
+  plain.plate(true); assert.equal(uv.version, version + 1);
+  plain.plate(false); assert.deepEqual(uv.array, before);
+});
 
 test('one can climb and slide off all three cottages without clearing the ditch', () => {
   const { world } = plain;
@@ -229,15 +277,20 @@ test('from the west end of the platform at least forty houses break the skyline 
 });
 
 /* The card counts every triangle that survives the sieve, including the far country and the outlines.
-   Leave 3000 triangles and 30 calls for the pigeon and what he wears. */
-test('a look round the square, upper streets, rear roofs, balcony and plank stays within budget', () => {
-  const c = new THREE.PerspectiveCamera(LENS.fov, 16 / 9, LENS.near, LENS.far), frustum = new THREE.Frustum(), vp = new THREE.Matrix4();
+   Include the pigeon with his bag and the plate, and grandma beside him. */
+test('a look round the square, upper streets, rear roofs, balcony and plank stays within budget', async t => {
+  const { avatar } = await import('../src/player/avatar.js'), pigeon = avatar(0, { scarf: () => false });
+  const { role } = await import('../src/people/cast.js'), pair = new THREE.Group(), lady = createActor({ ...role('granny'), scene: pair, world });
+  scene.add(pair); pigeon.enter(pair); pigeon.bag(true); pigeon.carry(place.sign, { weight: 0 });
+  const c = new THREE.PerspectiveCamera(LENS.fov, 844 / 390, LENS.near, LENS.far), frustum = new THREE.Frustum(), vp = new THREE.Matrix4();
   const saved = { ...detail }; detail.step = 'sharp'; detail.reach = 1;
-  let time = 0, peak = 0;
+  let time = 0, peak = 0, most = 0;
   try {
-    for (const [x, y, z] of [[0, 37.19, -15.25], [0, 37, -17.5], [8, 24.3, -18], [-8.67, 30.65, -17], [-5, 14, -13], [-16, 14.19, -8], [-8, 14, -8], [4, 14, 4], [12, 14, 1], [0, 14, -6], [9, 14, 4], [19, 14, 2],
+    for (const aspect of [844 / 390, 16 / 9]) for (const [x, y, z] of [[0, 37.19, -15.25], [0, 37, -17.5], [8, 24.3, -18], [-8.67, 30.65, -17], [-5, 14, -13], [-16, 14.19, -8], [-8, 14, -8], [4, 14, 4], [12, 14, 1], [0, 14, -6], [9, 14, 4], [19, 14, 2],
       [3, 8.5, 11], [18, 8.5, 7], [0, 3, 23], [-30, 24.6, -37], [24, 34, -62], [5, 14, -14], [-19, 14, -13], [33, 14, -7], [2, 1, 44], [50, 1, 87]]) {
-      hero.place(x, z, 0, y);
+      c.aspect = aspect; c.updateProjectionMatrix();
+      hero.place(x, z, 0, y); pigeon.show(motor(x, z, 0, y), .1);
+      lady.place(x - 1.4, z, 0, y); lady.update(.1, time, hero);
       for (let k = 0; k < 16; k++) for (const pitch of [.06, .25, .48]) {
         const yaw = k * Math.PI / 8, lens = follow(yaw); lens.pitch = pitch;
         track(lens, world, { x, y, z, yaw, moving: false }, .1, true);
@@ -253,13 +306,14 @@ test('a look round the square, upper streets, rear roofs, balcony and plank stay
           const g = o.geometry;
           if (o.isMesh) tris += Math.min(g.drawRange.count, (g.index ?? g.attributes.position).count) / 3 * (o.isInstancedMesh ? o.count : 1);
         });
-        peak = Math.max(peak, tris);
-        assert.ok(tris <= 30000 && calls <= 270,   /* what every place may cost (LIMIT in tools/around.mjs). Seven of the people as themselves are a third of it */
+        peak = Math.max(peak, tris); most = Math.max(most, calls);
+        assert.ok(tris <= 30000 && calls <= 300,   /* what every place may cost (LIMIT in tools/around.mjs). Seven of the people as themselves are a third of it */
           [x, y, z, yaw, pitch, tris, calls].join(' '));
       }
     }
     assert.ok(peak > 12000);
-  } finally { Object.assign(detail, saved); }
+    t.diagnostic(`At reach 1, up to ${most} objects and ${peak} triangles in the town.`);
+  } finally { scene.remove(pair); Object.assign(detail, saved); }
 });
 
 /* Whoever stands in a street sees a roof only from below («the roof appears invinsible from that angle cause we look from under it», the user, 26/12/2026): there it is boards, under tiles

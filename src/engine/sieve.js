@@ -14,6 +14,7 @@
                                   A mesh or LineSegments
          cell   metres of a cell, or (x, z) → metres      slack   metres that its corners may move (grass in the wind)
          rim    metres more for every metre away, for black edges, which are drawn a few dots outside      made   the bundles, if somebody has cut them already: herd()
+         distance(size)   give the reach of a distant face by its largest dimension. Through a telescope that many times further
          mesh.geometry.userData.reach   metres from the lens at reach 1: one number, or one for each triangle. 0: from everywhere. For small things in a place where one sees far
          mesh.geometry.userData.of      whose stand-in each triangle is: a bit for each of up to eight owners, one number for each triangle (land/country.js). Where the owner itself is
                                         drawn, all that lies nearer than it reaches is left out: eye.clear(bit, metres). 0 metres: nothing of his is there
@@ -95,7 +96,7 @@ const MADE = new WeakMap();   /* the same corners are in several regions: cut on
     from both sides, so the way they look does not matter.
     → index: all the triangles, bundle after bundle, `from`: where each begins. first: the first bundle of each cell, box: 6 numbers for each cell. way: 6 for each bundle: where it looks,
     x y z, the smallest and the largest distance of its corners along that, and how far one of its triangles may look away from it */
-function* bundles(geometry, cell, both, K, large) {
+function* bundles(geometry, cell, both, K, large, distance) {
   const { kind, like } = geometry.userData.ways ?? {}, { reach = 0, of = null } = geometry.userData, steps = [0], p = geometry.attributes.position.array, all = geometry.index?.array ?? Uint32Array.from({ length: p.length / 3 }, (_, i) => i), N = all.length / K, nor = new Float32Array(N * 3), cells = new Map(), flat = new Uint8Array(N), high = kind ? new Float32Array(N) : null; let G = 0, count = 0;   /* K: 3 corners, or 2 of a line */
   /* What hangs on a wall (batch.js, back: false) looks the way the wall does, however its leaves bend: all its triangles together say which way that is */
   const walls = new Float64Array(N * 3); for (const [from, to] of geometry.userData.front ?? []) { const sum = [0, 0, 0]; for (let i = from; i < to; i++) { const [a, b, c] = [0, 1, 2].map(k => all[i * 3 + k] * 3), e = [0, 1, 2].map(k => p[b + k] - p[a + k]), f = [0, 1, 2].map(k => p[c + k] - p[a + k]); sum[0] += e[1] * f[2] - e[2] * f[1]; sum[1] += e[2] * f[0] - e[0] * f[2]; sum[2] += e[0] * f[1] - e[1] * f[0]; } for (let i = from; i < to; i++) { flat[i] = 1; walls.set(sum, i * 3); } }
@@ -109,7 +110,7 @@ function* bundles(geometry, cell, both, K, large) {
     let w = typeof cell === 'function' ? cell(x, z) : cell; while (w < long) w *= 2;
     /* a face as large as that is a cell by itself: of ten walls that lie in one, one can be seen */
     const other = long > large ? i % 2 ? i - 1 : i + 1 : -1, pair = other >= 0 && other < N && all[other * 3] === all[i * 3] && (all[other * 3 + 1] === all[i * 3 + 2] || all[other * 3 + 2] === all[i * 3 + 1]);
-    const upTo = reach.length ? reach[i] : reach; let step = steps.indexOf(upTo); if (step < 0) step = steps.push(upTo) - 1;   /* what goes away at another distance is another cell */
+    const upTo = distance ? distance(long) : reach.length ? reach[i] : reach; let step = steps.indexOf(upTo); if (step < 0) step = steps.push(upTo) - 1;   /* what goes away at another distance is another cell */
     const whose = of ? of[i] : 0;   /* and whoever stands in for somebody else is a cell by itself too */
     const key = kind?.[i] ? -like[i] - 1 : long > large ? -(pair ? Math.min(i, other) : i) - 1 : whose * 2 ** 41 + step * 2 ** 35 + ((Math.floor(x / w) + 1024) * 2048 + Math.floor(z / w) + 1024) * 4096 + (Math.floor(y / w) + 8 & 63) * 64 + Math.round(Math.log2(w) * 2), look = both && !flat[i] ? -1 : (Math.round(nx * 2) + 2) * 25 + (Math.round(ny * 2) + 2) * 5 + Math.round(nz * 2) + 2 + (kind ? kind[i] * 125 : 0);
     let c1 = cells.get(key); if (!c1) { cells.set(key, c1 = new Map()); c1.upTo = upTo; c1.of = whose; } const pile = c1.get(look); if (pile) pile.push(i); else { c1.set(look, [i]); G++; }
@@ -167,9 +168,9 @@ export function herd(list, index) {
 export function sieve(mesh, options) { return steps(sift(mesh, options)); }
 /** The same work in pieces for landscapes. One material can have tens of thousands
     of triangles. Keep their order, even when building a single mesh takes several frames. */
-export function* sift(mesh, { cell = 9, large = Infinity, rim = 0, slack = rim ? .06 : 0, made } = {}) {
-  const side = mesh.material.side, K = mesh.isLineSegments ? 2 : 3, back = side === THREE.BackSide, was = back && rim && mesh.geometry.attributes.normal ? yield* bordered(mesh.geometry) : mesh.geometry, both = !!made || K === 2 || side === THREE.DoubleSide, key = `${cell} ${large} ${both}`; if (!MADE.has(was)) MADE.set(was, {});
-  const { index, from, way, first, box, one, room, thin, fine, away, tags, C, G } = made ?? (MADE.get(was)[key] ??= yield* bundles(was, cell, both, K, large));
+export function* sift(mesh, { cell = 9, large = Infinity, distance, rim = 0, slack = rim ? .06 : 0, made } = {}) {
+  const side = mesh.material.side, K = mesh.isLineSegments ? 2 : 3, back = side === THREE.BackSide, was = back && rim && mesh.geometry.attributes.normal ? yield* bordered(mesh.geometry) : mesh.geometry, both = !!made || K === 2 || side === THREE.DoubleSide, key = `${cell} ${large} ${both} ${distance}`; if (!MADE.has(was)) MADE.set(was, {});
+  const { index, from, way, first, box, one, room, thin, fine, away, tags, C, G } = made ?? (MADE.get(was)[key] ??= yield* bundles(was, cell, both, K, large, distance));
   const g = new THREE.BufferGeometry(), out = index.slice(), order = new THREE.BufferAttribute(out, 1).setUsage(THREE.DynamicDrawUsage), on = new Uint8Array(G).fill(1), there = new Uint8Array(C).fill(1);
   for (const [name, a] of Object.entries(was.attributes)) g.setAttribute(name, a);
   g.setIndex(order); g.userData.whole = index; g.boundingSphere = was.boundingSphere; g.boundingBox = was.boundingBox; if (!g.boundingSphere) g.computeBoundingSphere(); if (!g.boundingBox) g.computeBoundingBox();
@@ -179,7 +180,7 @@ export function* sift(mesh, { cell = 9, large = Infinity, rim = 0, slack = rim ?
   const inkRange = g.attributes.gone && mesh.material.uniforms?.seen;
   mesh.geometry = g; let count = index.length, asked = -1, reach = 1, tried = false;
   return eye => {
-    const range = inkRange?.value ?? detail.reach;
+    const range = distance ? detail.reach * (eye.zoom ?? 1) : inkRange?.value ?? detail.reach;
     if (asked === eye.turn && (!away || reach === range && tried === trial)) return count / K;   /* he stands still */
     const { x: ex, y: ey, z: ez, planes: P, whole, gone, far } = eye, short = far < 1e9; let same = true; asked = eye.turn; reach = range;
     /* Keep the last real picture for the four metres of play. During and immediately after a trial

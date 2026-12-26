@@ -52,7 +52,8 @@ export const DAY = {
     const k = clamp((t - 1.7) / 2.3) - clamp((t - 5.7) / 2.3);
     return point(-16.12 - 2.28 * k, 8.5, -1.04, t < 1.7 ? 2.2 : t < 4 ? -1.57 : t < 5.7 ? Math.PI : 1.57, t < 1.7 ? 'stoop' : t < 4 || t >= 5.7 ? 'walk' : 'wave');
   },
-  boxes: t => point(7.03, 8.5, 5.79, .91, ['write','hold','think','give'][Math.floor(t / 2.1) % 4]),
+  /* A half step outside the door. Inside it, the jamb hid her raised paw from the stairs. */
+  boxes: t => point(7.03, 8.5, 6.26, .91, ['write','hold','think','give'][Math.floor(t / 2.1) % 4]),
   bear: keeper,   /* with his carousel, by the clock of the world */
   gear: t => point(-25.89, 14, -20.79, 2.02, t % 5 < 4 ? 'write' : 'think', { lean: .14 }),
   donkey: t => point(6.14, 14, 3.38, t % 9 < 3 ? .8 : .09, 'sit', { seat: .47 }),

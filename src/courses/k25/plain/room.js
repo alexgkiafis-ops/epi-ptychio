@@ -22,13 +22,14 @@
        room.ramp.count                      how many lie there       room.ramp.wagon(n)   so many lie in the wagon, 0 to 15. Without n: how many
        room.tape(text)                      what the ribbon of the telegraph says, two lines, type by type. '' : nothing. [above, below]: these two, and a line that stands there already is not typed again      «tape»
        room.bell()                          the bell over the telegraph rings for two seconds       «bell»
+       room.plate(yes)   the red 7:12 over the hour on both faces below the platform clock. room.sign is the plate to carry
        room.mills(on)   room.lantern(i, on)   they burn from the beginning, as they have since yesterday      room.book(id, there)   'expressions' 'guessing' 'closure' 'pumping'
        room.pebbles(n)                      so many of the five pebbles lie in the box at the stop, the others beside it, 0 at the beginning: one goes over with a small hop      «pebble»
        room.suitcase('platform' | 'signalOut' | null)     where the suitcase of Μαρίνα stands. At the drawing one can sit on it: room.points.marina
      By itself: at the platform the crane takes six blocks of stone out of the wagon, one after the other, about a minute («crane», «stone»). After put() it has done that already.
 
    WHERE THINGS ARE   room.points, each { x, y, z, yaw }: yaw is where somebody who stands there looks
-       bridge arrival: over the platform, over nobody · station crane · lena { platform, signal, wire, train } · granny { bridge, platform, signalIn, yard [4], wire, train, signalOut, switch, silo } · marina { platform, signalOut }
+       bridge arrival: over the platform, over nobody · station crane · crossing townBridge board · lena { platform, signal, wire, train } · granny { bridge, platform, signalIn, yard [4], wire, train, signalOut, switch, silo } · marina { platform, signalOut }
        tasos { ramp, letter } · pebbles: before the box · telegraph: where one writes · driver window: where one stands to talk to him or to the passenger who looks out, they go with the train ·
        carter · clock millDoor scarecrow tank sacks handcar ribbon: what Λένα has sent, along the wall of the store · lever: where he stands who pulls the one of the first drawing · eye: what one looks at when the
        small trains go by as the signal sees them
@@ -60,6 +61,7 @@ import { cover } from '../../../engine/cover.js';
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { batch } from '../../../engine/batch.js';
+import { costume } from '../../../engine/paint.js';
 import { box, circle, turned } from '../../../engine/physics.js';
 import { block, placed, pose, shape } from '../../../engine/shapes.js';
 import { createEye, herd, sieve } from '../../../engine/sieve.js';
@@ -71,7 +73,8 @@ import { RICKS, gateway } from '../land/far/gateway.js';
 import { STRAND } from '../land/far/strand.js';
 import { crowd } from '../land/far/people.js';
 import { fork } from './fork.js';
-import { crossing, COTTAGES, signs, tiles } from '../town/crossing.js';
+import { plate } from '../town/plate.js';
+import { departure, crossing, COTTAGES, signs, tiles } from '../town/crossing.js';
 import { createBuilder, createStill, whole } from './built.js';
 import { C, bake, createGlow, createLook, createShade, createWheat } from './look.js';
 import { createProps, moved } from './props.js';
@@ -121,7 +124,7 @@ const open = (x, z) => OPEN.some(f => f(x, z));
 
 export async function createRoom(game) {
   const rest = slices(game.breathe);   /* It is built while he still plays next door: rest() gives the frame back whenever a slice of the work is over (game/next.js) */
-  const scene = new THREE.Scene(), look = await createLook(pictures(), signs(), rest), { mat, at } = look, T = createProps(at), B = createBuilder({ mat, at }), solids = [], casts = [], hide = { cam: false }, veil = { veil: true };   /* veil: what hangs over one's head: only the lens stops under it */
+  const scene = new THREE.Scene(), look = await createLook(pictures(), await costume(rest, signs), rest), { mat, at } = look, T = createProps(at), B = createBuilder({ mat, at }), solids = [], casts = [], hide = { cam: false }, veil = { veil: true };   /* veil: what hangs over one's head: only the lens stops under it */
   const heard = (what, where) => room.heard?.(what, where);
   /* ---------- What large things hide ---------- */
   /* What nobody looks over or through who stands on the ground, up to its eaves: whoever is all behind one of them is not drawn (index.js). On both sides of its way through the station is a house of its own. Of the
@@ -641,7 +644,8 @@ export async function createRoom(game) {
   await rest();
   const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL }); wheat.shade(shade.mesh.material.alphaMap, X0, Z0);
   await rest();
-  const still = await b.build(rest);
+  const still = await b.build(rest); await rest();
+  const patch = departure(still, mat.sheet, at), sign = plate(mat.sheet, at.time); await rest();
   /* The fields behind the ditch belong to the far country: they go behind the town and under the hills. Painted after it, as part of the room, they were a yellow line through the trees, the stack and the houses of the town («some kind of
      layer … infront of trees and everything», the user, 26/12/2026), and from the hill of the village a sheet through the valley. In that group they are also gone when this place is drawn beside another.
      Right after the way of the sun over the water: that one is painted on whatever is there already, and would lie on the wheat. */
@@ -661,6 +665,7 @@ export async function createRoom(game) {
     marina: { ...onCase, platform: P(...STAND.marina.platform, .4, PY), signalOut: { ...onCase } },
     tasos: { ramp: P(...T_.ramp, -.6, STOP.y), letter: P(...T_.letter, -.2, STOP.y) }, pebbles: P(...STAND.tray, N), telegraph: P(WIRE.x + .3, WIRE.z + 1.7, N),
     get driver() { const { x } = train.spot(0, -1.5, 0), z = LINE + 3.1; return { x, y: x > 26 && x < 54 ? PY : G, z, yaw: N }; }, get window() { const { x } = train.window; return P(x, LINE + 3.4, N, x > 26 && x < 54 ? PY : G); },
+    crossing: P(54.7, 4, N), townBridge: P(50, -61.9, N), board: P(50, 9.4, N, PY),
     carter: P(...STAND.carter, Wt), clock: P(40, 16.4, N), millDoor: P(...out(MILLS[0], 3.4), MILLS[0].face + N), scarecrow: P(CROW.x, CROW.z - .9, 0), tank: P(TANK.x - 2.6, TANK.z + 1.4, E), sacks: P(48.7, 7.7, E, PY), handcar: P(PARK.x + .2, PARK.z + 3.1, N), ditch: P(-96.8, 5.2, Wt),
     mills: MILLS.map(m => ({ x: m.x, y: G + 6, z: m.z })), millDoors: MILLS.map(m => P(...out(m, 3.4), m.face + N)),
     bookExpressions: P(45.9, 9.9, 0, PY + .47), bookGuessing: P(HUT.x - .5, HUT.z - 1.72, 0, G + 1.06), get bookClosure() { const p = train.spot(2, 1.42, 1.46, .5); return { ...p, yaw: 0 }; }, bookPumping: P(COTE.x - .6, COTE.z + .5),
@@ -671,7 +676,7 @@ export async function createRoom(game) {
   const lone = [null];   /* whoever walks, when nobody says who else does (room.crowd) */
   const room = {
     scene, world, lightAt, shore, points, boards, floors: FLOORS, hides, train, ramp, heard: null, views: VIEWS, field: hands, wheat: wheat.tufts, stands, crowd: [], brushed: null,
-    spawn: { x: 40, y: G, z: 62.6, yaw: N, look: N + .5, pitch: .08 }, exit: { x: 40, z: 67.4, w: 4.4, d: 5.8 }, twice, town,
+    spawn: { x: 40, y: G, z: 62.6, yaw: N, look: N + .5, pitch: .08 }, exit: { x: 40, z: 67.4, w: 4.4, d: 5.8 }, twice, town, plate: patch, sign,
     signal(id, green) { const a = arms[id]; if (!a) return room; a.to = green ? -.72 : 0; a.l.set(green ? GREEN_ : RED); return room; },
     lamp(id, on) { guards[id]?.set(GREEN_, !!on); if (on) bladeTo = id === 'silo' ? -.12 : 0; return room; },
     lever(id, side) { const l = levers[id]; if (id === 'entry') l.to = side === 'yes' ? -.62 : side === 'no' ? .62 : 0; else if (l) l.t = 0; return room; },   /* ΝΑΙ is on the left of whoever stands before it and looks south */

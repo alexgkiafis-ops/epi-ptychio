@@ -46,8 +46,18 @@ test('what Lena has sent so far: it begins with the train without wagons, every 
 test('no question of an arrow is about the next wagons only: a train may end here as well', () => { for (const { asks } of Object.values(L.ENTRY.arrows)) { assert.ok(asks.endsWith('Αλλάζει κάτι από εδώ και πέρα;'), asks); assert.ok(!/για τα επόμενα/.test(asks)); } assert.ok(!JSON.stringify(L).includes('για τα επόμενα')); });
 
 test('the stations have their turn one after the other, and the train stands where it belongs', () => {
-  assert.deepEqual(STATIONS.map(s => turn(before(s))), STATIONS); assert.deepEqual(STATIONS.map(s => standing(before(s))), ['wait', 'wait', 'platform', 'platform', 'red', 'stop', 'stop']);
+  assert.deepEqual(STATIONS.map(s => turn(before(s))), STATIONS); assert.deepEqual(STATIONS.map(s => standing(before(s))), ['wait', 'wait', 'platform', 'platform', 'platform', 'red', 'stop', 'stop']);
   assert.equal(standing({ ...before('switch'), atSwitch: true }), 'switch'); for (const s of STATIONS) assert.ok(DONE[s]);
+});
+
+test('the clock comes after unloading and before the first whistle, including old memories', () => {
+  const m = before('hour');
+  assert.equal(turn({ ...m, sheets: {}, unloaded: true }), 'hour');
+  for (const key of ['red', 'hung']) assert.equal(turn({ ...m, [key]: true }), 'exit');
+  assert.deepEqual(GOAL.hour(m), { ...L.GOALS.hour.go, at: 'crossing' });
+  assert.deepEqual(GOAL.hour(m, { plate: 1, crossed: true }), { ...L.GOALS.hour.go, at: 'townBridge' });
+  assert.deepEqual(GOAL.hour(m, { plate: 2, crossed: true }), { ...L.GOALS.hour.hang, at: 'board' });
+  assert.deepEqual(L.HOUR.first.map(([id]) => id), ['lena', 'driver', 'driver', null, 'lena']);
 });
 
 test('no paper holds the train: only that of Lena is on the way, until they have unloaded, and nobody is sent for the other two', () => {
@@ -65,13 +75,13 @@ test('a goal never goes back: to the station, then why the train does not come i
 /** Every state somebody can be in: what he has done of a station, piece by piece, and what may hold at that moment. */
 const PIECES = {
   road: [{}, { met: true }, { met: true, seen: true }, { met: true, seen: true, stuck: true }], entry: [{}, { judged: 3 }, { judged: 5 }], wire: [{}, { lena: 2 }, { lena: 2, signs: ['ba'] }, { lena: 2, star: 'round' }, { lena: 2, signs: ['a*'] }, { lena: 2, signs: ['a*', 'ba', '(ba)*'] }, { lena: 2, signs: ['ba', 'a ∪ b', 'a*', '(ba)*'] }, { lena: 2, known: true }, { lena: 2, known: true, tries: 3 }, { lena: 2, sent: true }],
-  exit: [{}, { red: true }, { red: true, copied: true }], switch: [{}, { atSwitch: true }],
+  hour: [{}, { along: true }], exit: [{}, { red: true }, { red: true, copied: true }], switch: [{}, { atSwitch: true }],
   silo: [{}, { atStop: true }, { tasos: 1 }, { tasos: 1, fooled: 1 }, { tasos: 1, fooled: 1, upto: 3 }, { tasos: 1, fooled: 1, upto: 4 }, { tasos: 1, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3 }, { tasos: 2, fooled: 2, upto: 3, letter: true }], leave: [{}, { gone: true }]
 };
 const NOW = {
   road: [{}], entry: [{}, { here: true }, ...[0, 1, 5].map(small => ({ here: true, small })), ...ASKED.flatMap(asks => [{ here: true, told: true, asks }, { here: true, told: true, asks, touch: true }, { here: true, told: true, asks, held: true }]), ...[0, 1, 2].map(doubles => ({ here: true, told: true, doubles }))],
   wire: [{}, { platform: true }, { writes: true }, { lost: true }, ...['begin', 'walk', 'round', 'straight'].map(line => ({ line }))],
-  exit: [{}, { sits: true }, { here: true }, ...[0, 1].map(turned => ({ here: true, step: 'turn', turned })), ...['away', 'begin', 'single'].map(step => ({ here: true, step, turned: 2 })), ...[0, 1].map(started => ({ here: true, step: 'start', turned: 2, started }))], switch: [{}, { sits: true }, { here: true }, { here: true, doubles: 1 }],
+  hour: [{}, { plate: 1 }, { plate: 1, crossed: true }, { plate: 2 }], exit: [{}, { sits: true }, { here: true }, ...[0, 1].map(turned => ({ here: true, step: 'turn', turned })), ...['away', 'begin', 'single'].map(step => ({ here: true, step, turned: 2 })), ...[0, 1].map(started => ({ here: true, step: 'start', turned: 2, started }))], switch: [{}, { sits: true }, { here: true }, { here: true, doubles: 1 }],
   silo: [{}, { far: true }, { here: true }, { ramp: true }, ...[1, 5].flatMap(n => [{ pebble: { put: n } }, { pebble: { take: n } }])], leave: [{}, { sits: true }]
 };
 test('the last pebble is the last thing the silo asks for: from then on the goal is the train, and the paper in the empty box is nobody\'s goal', () => {

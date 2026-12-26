@@ -283,7 +283,10 @@ export function createExit(ctx) {
     });
   }
 
+  /* When the plate has just gone up she calls from the door at once. On a return visit she waits for him there. */
+  function whistle(view) { heard.whistle = true; return tell('lena', T.whistle, { shows: [view] }); }
   return {
+    whistle,
     goal: () => thinks || backs ? null : GOAL.exit(mem, !X ? {} : { sits: !!ctx.sits(), here: on(X, 1), step: step(), turned: turned(), started: laid(), mark: marks() }),
     talk: {
       granny() { tell('granny', !mem.red ? IDLE.train : !on(X, 1) ? IDLE.exit : !mem.copied ? IDLE.copy : { turn: IDLE.turn, away: T.trap, begin: T.from, start: IDLE.start, single: IDLE.single }[step()]); },
@@ -301,7 +304,7 @@ export function createExit(ctx) {
       if (mem.out && !heard.offer && !mem.sheets?.marina && !busy() && !talking() && near(WHO.marina, h, 8.5)) { heard.offer = true; tell('marina', T.offer, { shows: [VIEWS.hers] }); }   /* it is green, and the way goes on: then she calls him */
       if (!turn || !X || busy()) return;
       if (X.held && !X.inside(who.x, who.z, 3)) X.drop();
-      if (!mem.red && !heard.whistle && !talking() && near(WHO.lena, h, 9)) { heard.whistle = true; tell('lena', T.whistle); }
+      if (!mem.red && !heard.whistle && !talking() && near(WHO.lena, h, 9)) whistle();
       if (mem.red && !mem.copied && !heard.hello && X.inside(who.x, who.z, .6) && near(WHO.granny, h, 9) && near(WHO.marina, P.marina.signalOut, 1)) { heard.hello = true; tell(null, T.hello, { shows: [VIEWS.other, VIEWS.hers, things.entry] }); }   /* and what he copies: the first drawing */
       if (mem.copied && !mem.out && !thinks && !talking() && newcomer() && laid() > 1 && !X.finals.includes('cargo') && on(X, 1)) trial();   /* he went away in the middle of it */
       hands();

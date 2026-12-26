@@ -104,7 +104,7 @@ test('she stays where the story has something for her to do, and nobody has her 
   await ride(WHEEL_); await l.run(1); assert.equal(l.here.probe.granny.here, false, 'she is not in the valley'); assert.equal(l.drawn(HER).filter(g => g.place === WHEEL_).length, 0);
   last = null; l.here.stand(-80, 20.7, -Math.PI / 2); await l.run(3); const g = p.probe.WHO.granny; assert.ok(!g.away && Math.hypot(g.x - x, g.z - z) < .6 && !['run', 'walk'].includes(g.stance().act), `over there she stands where she stood: ${g.x}, ${g.z}, ${x}, ${z} ${g.stance().act}`);
   await l.go(-94, 20); assert.equal(l.name, PLAIN); await l.go(56, 36); assert.ok(await l.run(20, () => gap() < 3), 'and in the plain she comes to him');
-  const { save } = await import('../src/game/save.js'), all = save.course('k25').places; all['k25/coast'].bridge = false; for (const name of [WHEEL_, TOWN]) { await ride(PLAIN); await ride(name); await l.run(1); assert.equal(l.here.probe.granny.here, false, `${name}: the bridge of the village is up`); assert.equal(her(), null); }
+  const { save } = await import('../src/game/save.js'), all = save.course('k25').places; all['k25/coast'].bridge = false; for (const name of [WHEEL_, TOWN]) { await ride(PLAIN); await ride(name); await l.run(1); assert.equal(l.here.probe.granny.here, false, `${name}: the bridge of the village is up`); assert.equal(her()?.place ?? null, null, `${name}: nobody has brought her to the other bank either`); }
 });
 
 test('the streets of the town are where they are said to be', () => {

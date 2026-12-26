@@ -177,3 +177,35 @@ test('in the yard and in the class it is the same', async () => {
   /* and whoever has just woken up there, at his desk */
   g.leave(); await g.back({ from: last, mem: { slept: true, back: true }, ...met() }); await g.run(4); assert.match(g.goal.text, /μίλα σε όσους ξύπνησαν/); assert.ok(to(g, 'seat-argyris'));
 });
+
+/* Ρολογάδες. The baker answers even in mid-stride. Being held changes where she is, and says changes only her answer. */
+const town = await import('../src/courses/k25/town/index.js');
+const { LINES, PLATE } = await import('../src/courses/k25/town/lines.js');
+test('the painter and the baker can always answer, even with their watches stopped', async () => {
+  const shared = {}, g = await enter(town, { name: 'k25/town', shared }), { pop } = g.probe;
+  const ask = async (q, expected) => {
+    const { x, y, z } = q.p;
+    g.stand(x - (q.id === 'master' ? .5 : 0), z + (q.id === 'master' ? 1.94 : .97), Math.PI, y);
+    g.face(q.p); await g.run(.07);
+    assert.equal(g.offered(), q.id);
+    const n = g.said.length;
+    await g.act(); await g.run(.07); assert.equal(g.said[n][1], expected[0]);
+    await g.read(); await g.run(.4);
+    assert.deepEqual(g.said.slice(n).map(([, line]) => line), expected);
+  };
+  for (const id of ['master', 'baker']) {
+    const q = pop.all.find(a => a.id === id);
+    for (const [plate, answer] of [[undefined, LINES.master], [1, PLATE.first.map(p => p[1])], [1, [PLATE.again]], [2, [PLATE.back]], [3, LINES.master]]) {
+      shared.plate = plate; await ask(q, id === 'master' ? answer : LINES.baker);
+    }
+    const at = { ...q.p, x: q.p.x - 1.1, pose: 'think' }, time = q.time;
+    pop.hold(id, () => at); await g.run(.1);
+    await ask(q, LINES[id]); assert.equal(q.time, time); assert.equal(q.p.pose, 'think');
+    pop.says(id, () => LINES[id][1]); await ask(q, [LINES[id][1]]);
+    pop.says(id, null); await ask(q, LINES[id]);
+    pop.hold(id, null); await g.run(.1);
+    assert.equal(q.p.pose, 'walk'); assert.ok(q.p.x > at.x && q.p.x - at.x < .3);
+    await g.run(1); assert.ok(q.time > time);
+  }
+  g.leave();
+});
