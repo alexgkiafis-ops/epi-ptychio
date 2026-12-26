@@ -30,13 +30,16 @@ export function wheel({ scene, mat, b, ride }) {
   for (let i = 0; i < WHEEL.count; i++) {
     const a = i * GAP, d = (a + GAP / 2), spoke = pose(0, 0, 0, 0, 1, 0, a);
     for (const sign of [-1, 1]) {
-      const v = sign * 1.24;
-      plank(block(-.22, .22, -11.55, -.25, v - .11, v + .11, { skip: 'yY' }), oak, spoke);
+      /* Leave room between the pans and the landing rail. Stop the spokes inside the nave. */
+      const v = sign * 1.07;
+      plank(block(-.22, .22, -11.55, -1.5, v - .052, v + .052, { skip: 'yY' }), oak, spoke);
       for (const [r, w, tint] of [[11.7, .58, oak], [8.6, .39, warm]]) {
-        const h = Math.tan(GAP / 2) * r;
-        plank(block(-h, h, -r, w - r, v - .18, v + .18, { skip: 'xX' }), tint, pose(0, 0, 0, 0, 1, 0, d));
+        /* Mitre both ends along the spoke. Square ends lap at every inner corner. */
+        const h = Math.tan(GAP / 2) * r, board = block(-h, h, -r, w - r, v - .08, v + .08, { skip: 'xX' });
+        for (let j = 0; j < board.pos.length; j += 3) board.pos[j] *= -board.pos[j + 1] / r;
+        plank(board, tint, pose(0, 0, 0, 0, 1, 0, d));
       }
-      plank(block(-.28, .28, -11.57, -11, v - .19, v + .19, { skip: 'xXyY' }), gold, spoke);
+      plank(block(-.28, .28, -11.57, -11, v - .1, v + .1, { skip: 'xXyY' }), gold, spoke);
     }
   }
   for (const [r, w, tint] of [[1.82, 1.54, oak], [1.32, 1.72, warm], [.79, 3.64, iron], [.64, 3.83, gold]]) plank(loft([[-w, r], [w, r]], 10, true), tint, pose(0, 0, 0, 0, 1, Math.PI / 2));
@@ -56,18 +59,18 @@ export function wheel({ scene, mat, b, ride }) {
   buckets.name = 'fifteen buckets'; buckets.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, WHEEL.y, 0), 14); scene.add(buckets);
   const wood = (s, at = pose(0, 0, 0, WHEEL.yaw), tint = '#ffdda3', line = true) => b.add(s, mat.plank, { tint, at, line });
   for (const sign of [-1, 1]) {
-    for (const s of [-1, 1]) wood(block(-.42, .42, -7.5, 7.5, -.45, .45), pose(...xyz(2.55 * s, 5.85, 3.15 * sign), WHEEL.yaw, 1, 0, s * .39), '#b7a09c');
+    for (const s of [-1, 1]) wood(block(-.42, .42, -7.5, 7.5, -.45 + .02 * s, .45 + .02 * s), pose(...xyz(2.55 * s, 5.85, 3.15 * sign), WHEEL.yaw, 1, 0, s * .39), '#b7a09c');
     wood(block(-4, 4, 4.25, 4.72, 3.16 * sign - .55, 3.16 * sign + .55));
   }
   for (const [v, h] of TREADS) wood(block(BOARD - 1.55, BOARD + 1.55, .4, h, v - .46, v, { skip: 'yz' }), undefined, '#ffefc3', false);
-  wood(block(BOARD - 1.55, BOARD + 1.55, 2.27, DECK, 4, 14.4));
-  wood(block(-11.5, -3.4, 2.27, DECK, 1.12, 4));
+  wood(block(BOARD - 1.55, BOARD + 1.55, 2.27, DECK, 4, 14.4, { skip: 'zZ' }));
+  wood(block(-11.5, -3.4, 2.27, DECK, 1.2, 4));
   for (const s of [-1, 1]) {
     const u = BOARD + s * 1.5;
     for (const z of [4, 9.2, 14.4]) wood(block(u - .14, u + .14, -.4, 3.42, z - .14, z + .14));
     wood(block(u - .09, u + .09, 3.16, 3.33, 4, 14.4));
-    wood(block(s < 0 ? -11.5 : u, s < 0 ? u : -3.4, 3.16, 3.33, 1.1, 1.35));
-    for (const x of [u, s < 0 ? -11.4 : -3.5]) wood(block(x - .12, x + .12, -.3, 3.42, 1.1, 1.34));
+    wood(block(s < 0 ? -11.5 : u, s < 0 ? u : -3.4, 3.16, 3.33, 1.24, 1.43));
+    for (const x of [u, s < 0 ? -11.4 : -3.5]) wood(block(x - .12, x + .12, -.3, 3.42, 1.21, 1.46));
   }
   wood(block(1.55, 2.45, -.3, LEVEL, -4.85, -3.95));
   function spin() {

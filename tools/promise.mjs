@@ -1,8 +1,9 @@
-/* node tools/promise.mjs [coast|plain|wheel]   Compare the open places that build stand-ins for each other. Coordinates and sizes in metres of the country.
+/* node tools/promise.mjs [coast|plain|town|wheel]   Compare the open places that build stand-ins for each other. Coordinates and sizes in metres of the country.
    Sample the surfaces, not just the corners (a whole wall can be two triangles). Join neighbouring unmatched samples into lumps and give their most
    common tints. The far side can leave out small things. This is a list to look through: a wall, a tree or a rock may be simpler on purpose.
    Include the western shore and low stages, even beyond the end of the walk. The yard, hall and classroom don't build country meshes.
    People, vehicles in motion, effects, ground and crops are not promises about buildings. */
+import { bend, STEPS } from '../src/courses/k25/town/plan.js';
 import { Vector3, Box3 } from 'three';
 import { pathToFileURL } from 'node:url';
 import { collect, room, survey, describe } from './floats.mjs';
@@ -43,20 +44,32 @@ export function missing(faces, other, inside = () => true, gap = 1.5) {
   return lumps.sort((a, b) => b.size - a.size);
 }
 
+/* In town the bare hill is buried under three streets. Keep things standing on
+   those streets, but do not count the paving as one building the size of the town. */
+function street(x, z) {
+  if (z > 32) return 1 + Math.max(0, 39 - z) * 2 / 7;
+  for (const [front, y] of STEPS) if (z >= front - 9 + bend(x) - .01) return y;
+  return 14 + Math.min(1.3, Math.max(0, -23 - z) / 5);
+}
+
 async function main(ids) {
   survey();
   const rooms = { coast: await room('coast'), plain: await room('plain') };
   const { REGIONS } = await import('../src/courses/k25/land/country.js');
-  if (ids.includes('wheel')) rooms.wheel = await room('wheel');
+  for (const id of ids) rooms[id] ??= await room(id);
   for (const id of ids) {
-    const wheel = id === 'wheel', plain = id === 'plain', own = rooms[id], away = rooms[plain ? 'coast' : 'plain'], offset = own.scene.userData.offset;
+    const town = id === 'town', wheel = id === 'wheel', plain = id === 'plain', own = rooms[id], away = rooms[plain ? 'coast' : 'plain'], offset = own.scene.userData.offset;
+    /* The distant wheel starts with a bucket straight down. Compare the same spoke positions every time. */
+    if (wheel) { own.ride.turn(0); own.update(0); }
     const here = collect(own.scene, false).filter(f => !/train|boat|gull|stork|smoke|flock|siren|chains|shade|water|stalk|plain field|hill grass|people in the fields/i.test(f.name));
     const there = collect(away.scene, true).filter(f => (f.of & (1 << REGIONS.indexOf(id))) && !/train|smoke|hill|track|fields/.test(f.label));
     /* On the bridge each place has part of the next one already, outside the far batch. */
-    const border = wheel ? [] : collect(away.scene, false).filter(f => f.v.every(p => plain ? p.z <= -53.7 : p.z >= 60));
+    const border = town || wheel ? [] : collect(away.scene, false).filter(f => f.v.every(p => plain ? p.z <= -53.7 : p.z >= 60));
     for (const [faces, off] of [[here, offset], [border, away.scene.userData.offset]]) for (const f of faces) f.v = f.v.map(p => p.clone().add(off));
     there.push(...border);
-    const inside = ({ x, y, z }) => wheel
+    const inside = ({ x, y, z }) => town
+      ? x > offset.x - 73 && x < offset.x + 76 && z > offset.z - 82 && z < offset.z + 94 && y > street(x - offset.x, z - offset.z) + .25
+      : wheel
       ? x > 38 && x < 240 && z > -146 && z < -46 && y > own.world.ground(x - offset.x, z - offset.z) + 1.1
       : plain
       ? x > -330 && x < 36 && z > -175 && z <= (x < -20 ? -41 : -54) && y >= 1.24
@@ -70,4 +83,4 @@ async function main(ids) {
     }
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.length > 2 ? process.argv.slice(2) : ['plain', 'coast']);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.length > 2 ? process.argv.slice(2) : ['plain', 'coast', 'town', 'wheel']);

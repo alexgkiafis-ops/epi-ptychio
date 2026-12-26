@@ -5,7 +5,7 @@ import { pose } from '../../../engine/shapes.js';
 import { scope } from '../land/scope.js';
 import { GOLD, RED, BLUE, INK, MILK, OAK, quad, paving } from './kit.js';
 import { tree } from './road.js';
-import { bend, HOUSES } from './plan.js';
+import { bend, HOUSES, BEDS } from './plan.js';
 
 const TAU = Math.PI * 2, GREEN = '#266e60', SAND = '#efc887';
 export const BENCHES = [[7, 14, 3.32, 0], [17.6, 14, -4.58, -.64], [-13, 8.5, 2.8, 1.57]];
@@ -20,12 +20,12 @@ function fair(t) {
     t.put(quad(p(i, 4.5, 4.29), p(i + 1, 4.5, 4.29), p(i + 1, .32, 6.26), p(i, .32, 6.26)), i % 2 ? MILK : RED);
     t.put(quad(p(i, 4.36, 4.2), p(i, .31, 5.96), p(i + 1, .31, 5.96), p(i + 1, 4.36, 4.2)), i % 2 ? SAND : '#914440');
     const f = t.turn(0, 0, 0, (i + .5) * TAU / 16, 60);
-    f.rect(0, 3.63, 4.3, 1.76, .68, .18, i % 2 ? RED : BLUE);
-    f.rect(0, 4.17, 4.37, 1.83, .14, .22, GOLD);
+    f.rect(0, 3.63, 4.3, 1.67, .54, .18, i % 2 ? RED : BLUE);
+    f.rect(0, 4.17, 4.37, 1.69, .14, .22, GOLD);
     f.pic('wheel', 0, 3.64, 4.405, .51, .51, GOLD);
     f.pic('arch', 0, .74, 1.34, .48, 2.6, GOLD, 42, 'pics');
   }
-  t.round(0, 6.18, 0, [[0, .22], [.28, .36], [.64, .02]], 7, GOLD);
+  t.round(0, 6.18, 0, [[0, .38], [.28, .36], [.64, .02]], 7, GOLD);
   t.rect(0, 6.55, 0, .085, 1, .085, OAK); t.pic('stripes', .59, 6.83, 0, 1.24, .69, '#fff', 75, 'sign');
   t.solid(0, 3.65, 0, 6.5, 1.09, 6.5, { veil: true });
   for (let i = 0; i < 6; i++) {
@@ -59,7 +59,7 @@ function fountain(t) {
 function arches(t) {
   for (const [x, y, z] of [[12.9, 3, 19.3], [-24.9, 3, 19.3], [36.9, 8.5, 5.9], [-36.9, 3, 19.3], [-48.9, 8.5, 5.9], [24.9, 8.5, 5.9]]) {
     const f = t.turn(x, y, z + bend(x) - .92, 0, 60);
-    f.rect(0, 3.61, 0, 2.12, 1.89, 1.16, SAND, 'wall', true);
+    f.rect(0, 3.61, 0, 1.8, 1.89, 1.16, SAND, 'wall', true);
     f.solid(0, 3.61, 0, 1.86, 1.89, 1.16);
     for (const s of [-1, 1]) f.beam([s * .97, 2.94, .46], [s * .28, 3.79, .46], .27, '#92573d');
     f.pic('peep', 0, 4, .61, .8, .8, '#fff', 48, 'pics');
@@ -90,7 +90,7 @@ export function square(t, T, solids, lights) {
   arches(t);
   for (const s of [-1, 1]) {
     const f = t.turn(2.55 * s, 8.5, 14.37);
-    f.rect(0, -.2, 0, 1.53, .2, 1.68, '#d4a675', 'plank'); f.solid(0, -.2, 0, 1.53, .2, 1.68);
+    f.rect(0, -.2, 0, 1.5, .2, 1.68, '#d4a675', 'plank'); f.solid(0, -.2, 0, 1.53, .2, 1.68);
     for (const z of [-.65, .65]) f.beam([.78 * s, -1.32, z], [-.72 * s, -.17, z], .16, OAK);
   }
   /* The hour marks are set in the pavement too. Twelve rays point out of the roundel to the lanes. */
@@ -139,14 +139,11 @@ export function square(t, T, solids, lights) {
   }
   /* The windbreak around the north walk. The tree trunks stand in beds of sage.
      Leave a clear path between the beds and another along the wall for a running landing. */
-  for (const [i, [x, y, z, along]] of [
-    [-62, 3, 13, true], [62, 3, 14, true], [-62, 15.3, -43, true], [62, 15.3, -39, true],
-    [61, 15.3, -60, true], [-62, 15.3, -66, true], [-47, 15.3, -74], [-15, 15.3, -73], [8, 15.3, -75], [36, 15.3, -73]
-  ].entries()) {
+  for (const [i, [x, y, z, along]] of BEDS.entries()) {
     const f = t.turn(x, y, z, along ? Math.PI / 2 : 0, 48);
     f.rect(0, -.024, 0, 9.64, .21, 2.74, '#bf8865', 'stone', false, 62, 'y');
     f.solid(0, 0, 0, 9.64, .18, 2.74, { cam: 'foot' });
-    f.put(paving(-4.51, 4.51, -1.12, 1.12, .19), '#b5c775', 'grass');
+    f.put(paving(-4.51, 4.51, -1.12, 1.12, .204), '#b5c775', 'grass');
     for (const u of [-3.34, .18, 3.08]) {
       const [a, h, b] = f.xyz(u, .18, 0);
       tree(t, T, solids, a, h, b, 7.6 + Math.sin(u + i * 2.2) * 1.7);
@@ -154,9 +151,9 @@ export function square(t, T, solids, lights) {
     }
   }
   /* Each clothes line has a hook at either end. */
-  for (const [x, y, z, w] of [[-18.4, 8.5, -1.65, 8.8], [31, 8.5, 9, 6.6], [-31, 8.5, 11, 6.1], [-7.3, 14, .41, 5.94], [18, 14, -10, 6.5], [-33, 14, -19, 6.3], [32, 15.3, -32, 7]]) {
+  for (const [x, y, z, w] of [[-18.4, 8.5, -1.65, 8.8], [31, 8.5, 9, 6.6], [-31, 8.5, 11, 6.1], [-7.3, 14, .41, 5.94], [18, 14, -10, 6.5], [-31.3, 14, -19, 3.8], [32, 15.3, -32, 7]]) {
     const h = x === -18.4 ? 2.2 : 3.48;
-    for (const s of [-1, 1]) t.rect(x + s * w / 2, y, z, .094, h + .06, .1, OAK, 'plain', false, 58);
+    for (const s of [-1, 1]) t.rect(x + s * w / 2, y, z, .094, h + .06, .1, OAK, 'plain', false, 58, 'y');
     t.pic('wash', x, y + h - 1.64, z, w, 1.64, '#fff', 58, 'cut');
     t.beam([x - w / 2, y + h, z], [x + w / 2, y + h, z], .04, INK, 'plain', 50);
   }
@@ -167,6 +164,6 @@ export function square(t, T, solids, lights) {
     const f = t.street(h);
     f.put(quad([-3, h.top + .032, -1], [0, h.top + .032, -1], [0, h.top + .032, -3.4], [-3, h.top + .032, -3.4], f.uv.rug), '#fff', 'ink', false, 39);
     f.turn(-2.2, h.top, -4, 0, 33).parts(T.bench(1.7));
-    f.pic('bloom', 1.34, h.top - 1.45, .16, 3.72, 1.59, '#fff', 44, 'cut');
+    f.pic('bloom', 1.34, h.top - .62, .16, 2.8, 1.16, '#fff', 44, 'cut');
   }
 }

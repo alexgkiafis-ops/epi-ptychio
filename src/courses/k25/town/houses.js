@@ -5,15 +5,24 @@ import { HOUSES, local, roof } from './plan.js';
 
 export function house(root, h) {
   const { w, y, d, top, tile, eave, shop, wash } = h, t = root.street(h), a = w / 2;
-  const wall = (x, z, width, deep, y0, y1) => {
-    t.rect(x, y0, z, width, y1 - y0, deep, wash, 'wall', true);
-    t.solid(x, y0, z, width, y1 - y0, deep, { house: h.id });
-  };
+  const wall = (x, z, width, deep, low = y) => t.rect(x, low, z, width, eave - low, deep, wash, 'wall', true);
+  const solid = (x, z, width, deep, low = y) => t.solid(x, low, z, width, eave - low, deep, { house: h.id });
   if (shop) {
-    wall(0, -d / 2 - 2, w, d - 4, y, eave);
-    for (const s of [-1, 1]) wall(s * (a + 1.75) / 2, -2, a - 1.75, 4, y, eave);
-    wall(0, -2, 3.5, 4, y + 3.2, eave);
-  } else wall(0, -d / 2, w, d, y, eave);
+    /* Keep the same stops for the walker, but plaster each flank in one piece. Otherwise
+       the ink draws the back of the shop as a black crack all the way up the outside. */
+    wall(0, -d / 2 - 2, 3.5, d - 4);
+    solid(0, -d / 2 - 2, w, d - 4);
+    for (const s of [-1, 1]) {
+      const x = s * (a + 1.75) / 2;
+      wall(x, -d / 2, a - 1.75, d);
+      solid(x, -2, a - 1.75, 4);
+    }
+    wall(0, -2, 3.5, 4, y + 3.2);
+    solid(0, -2, 3.5, 4, y + 3.2);
+  } else {
+    wall(0, -d / 2, w, d);
+    solid(0, -d / 2, w, d);
+  }
   if (!tile) {
     t.rect(0, top - .21, -d / 2, w + .16, .22, d + .16, '#ebcc9d', 'flag');
     if (h.stair) {
@@ -63,13 +72,13 @@ export function scaffold(t) {
   for (const [i, [y, high]] of decks.entries()) {
     const s = i === 1 ? -1 : 1, z = i === 1 ? -16.9 : -19.65;
     flight(t.turn(-7.6 * s, y, z, -s * Math.PI / 2), 2, 15.2, high - y, { open: true, wood: true });
-    t.rect(s * 8.88, high - .28, -18.3, 2.56, .28, 5.6, '#d89857', 'plank');
+    t.rect(s * 8.88, high - .28, -18.24, 2.56, .28, 5.48, '#d89857', 'plank');
     t.solid(s * 8.88, high - .28, -18.3, 2.56, .28, 5.6, { surface: 'wood' });
   }
-  t.rect(-1.28, 36.72, -17.4, 17.76, .28, 2.6, '#c99658', 'plank');
+  t.rect(-1.28, 36.72, -17.36, 17.76, .28, 2.52, '#c99658', 'plank');
   t.solid(-1.28, 36.72, -17.4, 17.76, .28, 2.6, { surface: 'wood' });
   for (const x of [-10, -5, 0, 5, 10]) for (const z of [-20.85, -18.48, -15.75]) {
-    t.rect(x, 14, z, .24, 23, .24, '#8a512c', 'plank'); t.solid(x, 14, z, .24, 23, .24);
+    t.rect(x, 14, z, .24, 22.81, .24, '#8a512c', 'plank'); t.solid(x, 14, z, .24, 23, .24);
   }
 }
 
@@ -89,13 +98,25 @@ export function dressHouse(root, h, fires) {
   for (const [j, [x, z, width]] of [[0, 0, w], [a, -d / 2, d], [0, -d, w], [-a, -d / 2, d]].entries()) {
     if (h.row !== undefined && j === 2) continue;
     const front = !j, end = j % 2, f = t.turn(x, y, z, j * Math.PI / 2, end ? 43 : 78);
+    /* The stair takes the whole gable. In the first pair of lanes its other cheek
+       is the next house's wall. The two high ramps run flush against the crown. */
+    const side = j === 1 ? 1 : -1, ramp = end && h.crown && Math.abs(h.x + x) <= 3;
+    if ((end && side === (tile ? -1 : stair)) || (ramp && h.z > -54)) continue;
+    if (end && HOUSES.some(o => {
+      if (!o.stair && !o.tile || o === h) return false;
+      const [u, v] = local(o, h.x + x, h.z + z);
+      const gap = u * (o.tile ? -1 : o.stair) - o.w / 2;
+      return gap > 0 && gap < 1.8 && v + d / 2 > -o.d && v - d / 2 < 1;
+    })) continue;
     const n = end || stair || h.crown && j === 2 ? 2 : 3, door = h.garden && y === 3 ? j === 2 : front && !shop;
+    /* The fountain occupies the missing plot and both lanes beside it are level. */
+    const fountain = h.row === 1 && end && h.x + x <= -12 && h.x + x >= -25.8;
     const posts = !end && !(shop && front);
-    if (posts && !stair) for (const s of [-1, 1]) f.put(face((width / 2 - .18) * s, .05, .033, .33, eave - y - .4), '#fbe4bc', 'wall');
+    if (posts && !stair) for (const s of [-1, 1]) f.put(face((width / 2 - .18) * s, .05, .014, .33, eave - y - .4), '#fbe4bc', 'wall');
     if (front && shop) {
       for (const s of [-1, 1]) {
-        f.rect(s * 1.86, 0, .035, .22, 3.2, .22, deep, 'plain', false, 72, 'yzY');
-        if (shop !== 'gear' && shop !== 'weights' && !(shop === 'oven' && s < 0)) f.pic('win' + tone + (s === 1 ? '2' : '1'), s * 3.04, .85, .045, 1.86, 1.67);
+        f.rect(s * 1.86, 0, .11, .22, 3.2, .22, deep, 'plain', false, 72, 'yzY');
+        if (shop !== 'gear' && shop !== 'weights' && !(shop === 'oven' && s < 0)) f.pic('win' + tone + (s === 1 ? '2' : '1'), s * 3.04, .85, .019, 1.86, 1.67);
       }
       f.rect(0, 3.12, .09, 4.12, .25, .3, deep, 'plain', false, 72, 'z');
       f.put(face(0, .04, -3.985, 3.5, 3.15), '#8e5446', 'plank');
@@ -103,24 +124,34 @@ export function dressHouse(root, h, fires) {
     }
     for (let l = 0; l < levels; l++) for (let k = 0; k < n; k++) {
       const u = (k - (n - 1) / 2) * (width - .5) / n, bottom = dh * l;
+      /* The inner end of a lane climbs a storey. Behind the square the street
+         itself rises 1.3 m, enough to swallow half a ground-floor window. */
+      const uphill = j === 2 || end && (j === 1 ? k === 1 : k === 0);
+      if (ramp && y + bottom + dh > 28) continue;
+      if (uphill && !fountain && (h.row !== undefined || !l && y === 14 && h.z - d < -27)) continue;
       if (door && !l && k === (n === 2 ? i % 2 : 1)) {
-        f.pic('door', u, 0, .047, 1.44, 2.38, deep, 74, 'pics');
+        const high = Math.min(2.38, dh - .24);
+        f.pic('door', u, 0, .028, 1.44, high, deep, 74, 'pics');
         if (!stair) {
-          f.rect(u, 2.34, .1, 1.77, .16, .32, MILK, 'wall', false, 48, 'z');
+          f.rect(u, high - .04, .1, 1.77, .16, .32, MILK, 'wall', false, 48, 'z');
           f.rect(u, 0, .12, 1.77, .14, .52, '#dfc7a6', 'stone', false, 32, 'yz');
         }
       } else {
         const balcony = front && l === 1 && k === (i % n) && !stair;
         if (balcony) {
-          f.pic('tall', u, bottom, .05, 1.12, 2.18, '#fff3d4', 55, 'pics');
+          f.pic('tall', u, bottom, .019, 1.12, Math.min(2.18, dh - .41), '#fff3d4', 55, 'pics');
           f.rect(u, bottom - .15, .55, 2.32, .16, 1.15, MILK, 'wall', false, 55, 'z');
           f.solid(u, bottom - .15, .55, 2.32, .16, 1.15, { veil: true });
           f.pic('rail', u, bottom, 1.12, 2.3, .92, INK, 45, 'cut');
           for (const s of [-1, 1]) f.turn(u + s * 1.12, bottom, .56, s * Math.PI / 2).pic('rail', 0, 0, 0, 1.13, .92, INK, 40, 'cut');
           if (i % 3) f.pic('bloom', u + .32, bottom - .39, 1.16, 1.68, 1.02, '#fff', 34, 'cut');
-        } else if (i % 6 === 3 && !end && k === 0 && !l) {
-          for (const s of [-1, 1]) f.pic('shutter', u + s * .32, .86, .045, .65, 1.52, deep, 60, 'pics');
-        } else if (!end || h.row === undefined || l > 0) f.pic('win' + tone + ((i + j + k * 3 + l) % 4 === 1 ? 1 : 0), u, bottom + (dh - 1.61) * .63, .045, 2.1, 1.61, '#fff', h.crown && front && l === levels - 1 ? 117 : undefined);
+        } else if (i % 6 === 3 && dh >= 2.6 && !end && k === 0 && !l) {
+          for (const s of [-1, 1]) f.pic('shutter', u + s * .32, .86, .019, .64, 1.52, deep, 60, 'pics');
+        } else if (!end || h.row === undefined || l > 0) {
+          const lit = (i + j + k * 3 + l) % 4 === 1, pane = Math.min(1.61, dh - 1.04);
+          const kind = h.back && (i + j * 2 + l * 3 + k) % 7 < 2 ? 3 : lit ? 1 : 0;
+          f.pic('win' + tone + kind, u, bottom + Math.min((dh - pane) * .63, dh - pane - .43), .019, 2.1, pane, '#fff', h.crown && front && l === levels - 1 ? 117 : undefined);
+        }
       }
     }
   }
@@ -134,5 +165,5 @@ export function dressHouse(root, h, fires) {
   if (tile) {
     t.rect(0, top - .08, -d / 2, w + .5, .15, .21, '#d67743', 'plain', false, 64, 'y');
     for (const s of [-1, 1]) t.rect(0, eave - .16, s > 0 ? 0 : -d, w + .44, .17, .18, INK, 'plain', false, 80, 'y');
-  } else if (!stair && i % 3 === 1) t.put(paving(-2, .6, -4.5, -2.6, top + .03, 1), '#f6bc83', 'flag', false, 35);
+  } else if (!stair && !(h.back && i % 2) && i % 3 === 1) t.put(paving(-2, .6, -4.5, -2.6, top + .03, 1), '#f6bc83', 'flag', false, 35);
 }

@@ -55,14 +55,18 @@ export function build(kit, p) {
   p.quad([from[0], top + .45, from[1] + .9], [to[0], top + .45, to[1] + .9], [to[0], top + .45, to[1] - .9], [from[0], top + .45, from[1] - .9], K.stream);
   p.add([{ s: kit.box(-2, 12, top - .5, top + .4, -5.8, -3, 'y'), tint: WOOD }], x, 0, z, yaw);
   kit.beam(p, q(2, 0, -4.4), q(2, top, -4.4), .7, WOOD);
-  kit.beam(p, q(-6.5, 2.35, 1), q(-6.5, 2.35, 16), 1.5, RIM);
+  /* The landing turns across the wheel. The steps start at the foot of the path. */
+  const plank = (a, b, v, w, low = 2.6) => p.quad(q(a, low, w), q(b, low, w), q(b, 2.6, v), q(a, 2.6, v), RIM);
+  plank(-8.05, -4.95, 14.4, 19, 1.15); plank(-8.05, -4.95, 4, 14.4); plank(-11.5, -3.4, 1.2, 4);
+  p.quad(q(-11.5, 2.19, 4), q(-3.4, 2.19, 4), q(-3.4, 2.6, 4), q(-11.5, 2.6, 4), WOOD);
+  for (const u of [-8, -5]) p.quad(q(u - .2, .5, 4), q(u + .2, .5, 4), q(u + .2, 2.19, 4), q(u - .2, 2.19, 4), WOOD);
   kit.house(p, ...at(HUT), { w: 9, d: 7, h: 5, y: 1.15, face: 180, walls: K.lime, top: K.tile[1], lit: 2, seed: 3 });
   /* A pointed crown and its trunk. At the station a whole poplar fits into ten pixels. */
   for (const row of [POPLARS, TREES]) for (const [i, [a, b]] of row.entries()) {
-    const pop = row === POPLARS, base = ground(x + a, z + b) - .4;
+    const pop = row === POPLARS, sides = pop ? 4 : 3, base = ground(x + a, z + b) - .4;
     const h = pop ? 11.2 * (.82 + .11 * (i % 3)) : 5.4, w = pop ? 1.23 : 2.4;
-    const c = (j, v, r) => [x + a + Math.cos(j * Math.PI / 2) * r, base + v, z + b + Math.sin(j * Math.PI / 2) * r];
-    for (let j = 0; j < 4; j++) {
+    const c = (j, v, r) => [x + a + Math.cos(j * TAU / sides) * r, base + v, z + b + Math.sin(j * TAU / sides) * r];
+    for (let j = 0; j < sides; j++) {
       const t = c(j, h * .55, w), u = c(j + 1, h * .55, w);
       p.tri(t, c(0, h, 0), u, K.wood[1]).tri(t, u, c(0, .4, 0), K.wood[2]);
     }
@@ -73,10 +77,17 @@ export function build(kit, p) {
     p.quad(edge(i - 1, 1.5), edge(i, 1.5), edge(i, -1.5), edge(i - 1, -1.5), i === 4 ? WOOD : '#dbae72');
   }
   p.quad([38.4, 1.8, -146], [38.4, 1.8, -50], [77, 1.8, -50], [77, 1.8, -146], '#dbac47', { grain: 8 });
+  /* From the high roofs one sees the hedges at both edges of the orchard,
+     and the stone sides of the run down from the pool. */
+  for (const v of [-48, 52]) kit.hedge(p, [[x - 87.6, z + v], [x + 114, z + v]], { step: 17, wide: 1.8, h: 1.8, tint: '#718637' });
   const slide = sections(SLIDE);
   for (let i = 1; i < slide.length; i++) {
-    const v = (j, w) => { const [a, h, b] = slide[j].at(w, .22); return [x + a, h, z + b]; };
-    p.quad(v(i - 1, -1.3), v(i - 1, 1.3), v(i, 1.3), v(i, -1.3), K.stream);
+    const v = (j, w, rise = .22) => { const [a, h, b] = slide[j].at(w, rise); return [x + a, h, z + b]; };
+    p.quad(v(i - 1, -1.4), v(i - 1, 1.4), v(i, 1.4), v(i, -1.4), K.stream);
+    for (const w of [-1.4, 1.4]) {
+      const a = w < 0 ? i - 1 : i, b = w < 0 ? i : i - 1;
+      p.quad(v(a, w, -.64), v(b, w, -.64), v(b, w, .5), v(a, w, .5), K.lime);
+    }
   }
   p.of('');
   /* The woods lie in the two gullies of the near side and leave the summit and the back between them bare. */

@@ -6,6 +6,9 @@ import { whole } from '../../../engine/sieve.js';
 
 const W = 800, H = 480, U = (x, z) => (z + x * .26 + 100) * 4, V = (x, y) => (y + x * .5 + 40) * 4;
 export function sunlight(group) {
+  /* Depth is stored in whole bytes. Stay just clear of integer ties. At x = -12 the bench
+     shadow otherwise ties the green plaster exactly and rounding scatters blue pixels across it. */
+  const bias = 126 - 1 / 16;
   const depth = new Uint8Array(W * H).fill(255);
   for (const o of group.children) {
     const m = o.material;
@@ -36,10 +39,10 @@ export function sunlight(group) {
     m.onBeforeCompile = function (shader, renderer) {
       before.call(this, shader, renderer);
       shader.uniforms.street = { value: map };
-      shader.vertexShader = 'varying vec3 ray;\n' + shader.vertexShader.replace('void main() {', 'void main() { ray = vec3((position.z + .26 * position.x + 100.) / 200., (position.y + position.x * .5 + 40.) / 120., (position.x * 1.5 + 126.) / 255.);');
+      shader.vertexShader = 'varying vec3 ray;\n' + shader.vertexShader.replace('void main() {', 'void main() { ray = vec3((position.z + .26 * position.x + 100.) / 200., (position.y + position.x * .5 + 40.) / 120., (position.x * 1.5 + ' + bias + ') / 255.);');
       const tint = ' if (texture2D(street, ray.xy).r < ray.z) outgoingLight *= vec3(.56, .57, .81); ';
       shader.fragmentShader = 'varying vec3 ray; uniform sampler2D street;\n' + shader.fragmentShader.replace('#include <opaque_fragment>', tint + '\n#include <opaque_fragment>').replace('gl_FragColor = c;', tint.replace('outgoingLight', 'c.rgb') + 'gl_FragColor = c;');
     };
   }
-  return (x, y, z) => depth[Math.floor(V(x, y)) * W + Math.floor(U(x, z))] < 126 + x * 1.5 ? .58 : 1;
+  return (x, y, z) => depth[Math.floor(V(x, y)) * W + Math.floor(U(x, z))] < bias + x * 1.5 ? .58 : 1;
 }

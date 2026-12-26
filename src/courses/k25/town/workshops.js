@@ -13,7 +13,8 @@ function workbench(t, x, z, width) {
   for (const s of [-1, 1]) t.rect(x + s * (width / 2 - .16), 0, z, .18, .8, .64, OAK, 'plank', false, 32, 'yY');
 }
 function weights(t, x, y, z) {
-  t.rect(x, y + 2.24, z, 1.52, .14, .24, INK);
+  /* Both racks hang off the plaster, even where the chains need extra clearance. */
+  t.rect(x, y + 2.24, (z + .1) / 2, 1.52, .14, z + .14, INK);
   for (const [i, h] of [.84, .12, .43].entries()) {
     const u = x + (i - 1) * .52;
     t.pic('chain', u, y + h + .42, z + .08, .11, 1.86 - h, '#fff', 32, 'sign');
@@ -30,7 +31,7 @@ export function weather(t, x, y, z) {
     t.round(u, y + .33, v + .1, [[0, .11], [.14, .12], [.19, .05]], 5, MILK);
     t.rect(u, y + .38, v + .22, .074, .063, .1, GOLD);
   }
-  t.rect(x, y, z + .2, 1.44, .09, 1.04, OAK);
+  t.rect(x, y, z + .2, 1.44, .09, 1.04, OAK, 'plain', false, 0, 'y');
 }
 function bakery(t, lights) {
   /* A black mouth in a brick vault, the fire still bright inside. */
@@ -41,7 +42,7 @@ function bakery(t, lights) {
   t.put(face(0, .97, -2.595, 2.06, 1.2), INK);
   for (let i = 0; i < 9; i++) {
     const a = i * Math.PI / 8;
-    t.move(pose(Math.cos(a) * 1.04, 1 + Math.sin(a) * 1.02, -2.55, 0, 1, 0, a)).rect(0, -.19, 0, .31, .38, .2, '#eeaf67', 'wall');
+    t.move(pose(Math.cos(a) * 1.04, 1 + Math.sin(a) * 1.02, -2.55, 0, 1, 0, a)).rect(0, -.19, 0, .31, .38, i % 2 ? .23 : .2, '#eeaf67', 'wall');
     const x = (i - 4) * .19, y = 1.33 + .33 * Math.sin(i * 2.4) ** 2;
     t.round(x, .98, -2.5, [[0, .17], [y - .98, .005]], 4, '#ff631f');
     t.round(x, .99, -2.42, [[0, .14], [(y - .98) * .8, .005]], 4, '#fff48a');
@@ -71,8 +72,8 @@ export function workshops(root, lights) {
     t.rect(1.54, 2.57, .15, .12, .62, .2, INK);
     t.round(1.54, 2.29, .31, [[0, .23], [.09, .18], [.32, .094]], 7, GOLD, true);
     t.round(1.54, 2.2, .31, [[0, .07], [.1, .09]], 5, INK);
-    t.pic('clock', 0, 3.56, .06, 1.54, 1.54, MILK, 84, 'ink', false);
-    for (const s of [-1, 1]) t.pic('shutter', 1.38 * s, 3.69, .06, .48, 1.18, GREEN, 60, 'pics');
+    t.pic('clock', 0, 3.56, .022, 1.54, 1.54, MILK, 84, 'ink', false);
+    for (const s of [-1, 1]) t.pic('shutter', 1.38 * s, 3.69, .022, .48, 1.18, GREEN, 60, 'pics');
     if (kind === 'oven') { bakery(t, lights); workbench(t, .93, -.28, 1.43); continue; }
     workbench(t, .64, -.6, 1.92);
     for (const y of [.91, 1.97]) {
@@ -92,7 +93,7 @@ export function workshops(root, lights) {
     if (kind === 'weather') weather(t, .6, .91, -.55);
     if (kind === 'gear') {
       t.pic('cog', .79, .92, -.52, .8, .8, GOLD, 46, 'sign');
-      for (const [x, y, r] of [[-2.85, 2.6, 1.35], [-3.6, 1.13, .85], [2.9, 3.6, 1.25], [3.58, 2.14, .93]]) t.pic('wheel', x, y - r, .12, 2 * r, 2 * r, x > 0 ? GOLD : COPPER, 70);
+      for (const [x, y, r] of [[-2.85, 2.6, 1.35], [-3.6, 1.13, .85], [2.9, 3.6, 1.25], [3.58, 2.14, .93]]) t.pic('wheel', x, y - r, r > 1 ? .027 : .014, 2 * r, 2 * r, x > 0 ? GOLD : COPPER, 70);
     }
     if (kind === 'weights') { weights(t, 3.08, .17, .19); weights(t, -3.13, .69, .24); }
     if (kind === 'music') for (const s of [-1, 1]) {

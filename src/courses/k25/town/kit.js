@@ -35,12 +35,13 @@ export function tools(b, mat, solids, at = pose(), far = 0, stats = { n: 0 }, uv
 }
 
 /** A straight flight, going north. The undersides of a free stair are real too. The first six feet headroom let one pass underneath. */
-export function flight(t, width, length, height, { open = false, wood = false, n = Math.ceil(height / .2) } = {}) {
+export function flight(t, width, length, height, { open = false, wood = false, inset = 0, n = Math.ceil(height / .2) } = {}) {
   const w = width / 2, step = length / n, dh = height / n, tint = wood ? '#cf8950' : '#f1cc98', m = wood ? 'plank' : 'flag';
   for (let i = 0; i < n; i++) {
     const z = -i * step, y = (i + 1) * dh, bottom = open ? Math.max(0, y - .38) : 0;
     t.solid(0, bottom, z - step / 2, width, y - bottom, step, { surface: wood ? 'wood' : 'stone' });
-    t.put(paving(-w, w, z - step, z, y, 2), tint, m);
+    /* Only the exposed part of the last tread. Its solid can run into the landing. */
+    t.put(paving(-w, w, z - step + (i === n - 1 ? inset : 0), z, y, 2), tint, m);
     t.put(face(0, i * dh, z, width, dh, [0, 0, width / 2, .14]), wood ? OAK : '#ba8663', m);
   }
   /* The stringers close the saw teeth. */
