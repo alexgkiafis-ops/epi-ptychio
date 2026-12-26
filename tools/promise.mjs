@@ -60,7 +60,7 @@ async function main(ids) {
   for (const id of ids) {
     const town = id === 'town', wheel = id === 'wheel', plain = id === 'plain', own = rooms[id], away = rooms[plain ? 'coast' : 'plain'], offset = own.scene.userData.offset;
     /* The distant wheel starts with a bucket straight down. Compare the same spoke positions every time. */
-    if (wheel) { own.ride.turn(0); own.update(0); }
+    if (wheel) { own.ride.turn(0); own.update(0, 0); }
     const here = collect(own.scene, false).filter(f => !/train|boat|gull|stork|smoke|flock|siren|chains|shade|water|stalk|plain field|hill grass|people in the fields/i.test(f.name));
     const there = collect(away.scene, true).filter(f => (f.of & (1 << REGIONS.indexOf(id))) && !/train|smoke|hill|track|fields/.test(f.label));
     /* On the bridge each place has part of the next one already, outside the far batch. */

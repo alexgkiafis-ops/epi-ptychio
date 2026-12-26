@@ -38,7 +38,7 @@ test('the rim clears the landing and its spokes throughout a turn', async () => 
   /* After one bucket the same joints come round again. Try the axes too, where
      matching a fixed plank exactly is unlikely to happen by chance. */
   for (const f of [0, .125, .25, .5, .75]) {
-    r.ride.turn(f * GAP); r.update(0);
+    r.ride.turn(f * GAP); r.update(0, 0);
     const hits = twins(surfaces(r.scene, false), .00401, .0005);
     assert.deepEqual(hits.slice(0, 5).map(t => [vec(t.at), t.a, t.b]), [], 'turn ' + f + ' of a bucket');
   }
