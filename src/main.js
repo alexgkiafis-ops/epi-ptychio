@@ -38,7 +38,7 @@ import { createLap, level } from './book/lap.js';
 import { createHero } from './game/hero.js';
 import { soft } from './engine/samples.js';
 import { createBeside, createStove, createWork, gap, shift } from './game/next.js';
-import { COURSES, PLACES, entrance, keeper, resumeAt, unlisted, wakes, ways } from './game/places.js';
+import { COURSES, PLACES, entrance, keeper, recalled, resumeAt, unlisted, wakes, ways } from './game/places.js';
 import { CAMPUS, createProgress, slip } from './game/progress.js';
 import { save } from './game/save.js';
 import { createStage } from './game/stage.js';
@@ -345,7 +345,7 @@ async function start() {
       It is gone when the player leaves the place. */
   function goal(text, { at = null, want = null, why = null, parts = null, tag = null } = {}) { asked = { text: text ?? null, at, want, why, parts, tag }; if (ui.goal(asked.text, at, asked) && asked.text && !PASSES.test(asked.text) && !ui.exam) does(asked.text); }
   /* What he is about to do is remembered for the start screen (onward). What passes by itself is not that, and neither is a question on a sheet: he gets the sheet again. */
-  const PASSES = /^(Άκου|Δες|Περίμενε|Σήκω:)/, does = text => progress.does(PLACES[here.name].course ?? CAMPUS, here.name, text);
+  const PASSES = /^(Άκου|Δες|Περίμενε|Σήκω:)/, does = text => { if (recalled(here.name)) progress.does(PLACES[here.name].course ?? CAMPUS, here.name, text); };
   /** Where «Συνέχισε» leads: { name, from, called, text }. The last place of a course he was in, as he left it: into the classroom of a country he comes by waking up. Before there is
       any, the yard, if he has done something there. text: what is new there since then, else what he was about to do. null: nobody has played here yet. */
   function onward() {
