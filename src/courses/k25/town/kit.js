@@ -65,7 +65,7 @@ export function tools(b, mat, solids, at = pose(), far = 0, share = { n: 0 }, uv
   };
   const rect = (x, y, z, w, h, d, tint, m, line, reach, skip = '', size = WALL, floor = true) => put(block(x - w / 2, x + w / 2, y, y + h, z - d / 2, z + d / 2, { size, skip }), tint, m, line, reach, true, floor);
   /** Only its black line: the edge of something that is painted piece by piece. */
-  const hull = (x, y, z, w, h, d) => put(block(x - w / 2, x + w / 2, y, y + h, z - d / 2, z + d / 2, { size: 0 }), '#ffffff', 'none', true);
+  const hull = (x, y, z, w, h, d, skip = '') => put(block(x - w / 2, x + w / 2, y, y + h, z - d / 2, z + d / 2, { size: 0, skip }), '#ffffff', 'none', true);
   /* m: of what it is, if not of plain colour. Its picture then goes round it in whole pictures and up it in metres, and on its two ends it is wedges, as the stones on the rim of a well are. */
   const round = (x, y, z, rings, n, tint, line, reach, m = 'plain') => {
     const s = loft(rings.map(([h, r, d = r]) => [h + y, r, d, x, z]), n, true);

@@ -9,6 +9,7 @@ import * as THREE from 'three';
 import { batch, flat } from '../../../engine/batch.js';
 import { ink } from '../../../engine/ink.js';
 import { detail } from '../../../engine/pace.js';
+import { soft } from '../../../engine/samples.js';
 import { block, loft, shape } from '../../../engine/shapes.js';
 import { herd, sieve } from '../../../engine/sieve.js';
 import { person } from '../../../people/people.js';
@@ -95,6 +96,8 @@ function prop(id) {
 }
 
 export async function residents(game, room, spots, story) {
+  /* Their black lines fade to nothing at so many metres. Where the processor paints, seven of them cost as much as a street of houses, and they go sooner. */
+  const lined = soft.on ? 11 : 20;
   const rest = slices(game.breathe);
   const all = [], actors = {}, eye = room.eye;
   for (const [id, name, species, build, top, color, bottom, extras, fur] of folk) {
@@ -103,7 +106,7 @@ export async function residents(game, room, spots, story) {
     const q = { id, color, fur, a, p, time: 0, full: false, tool: prop(id) };
     /* Keep their coats outlined until the line would be as wide as an arm. */
     const m = model.line.material;
-    model.line.material = ink({ line: m.uniforms.line.value, gone: 20 }); m.dispose();
+    model.line.material = ink({ line: m.uniforms.line.value, gone: lined }); m.dispose();
     model.root.visible = false;
     /* Aboard still follows the moving spot and keeps its feet and shadow there. Only the skeleton can sleep. */
     const strike = model.strike;
@@ -181,7 +184,7 @@ export async function residents(game, room, spots, story) {
     for (const q of all) {
       const m = q.a.model, full = near.includes(q);
       if (full !== q.full) { q.full = full; wait = 0; }
-      m.root.visible = full; m.line.visible = full && q.distance < 11 * detail.reach;
+      m.root.visible = full; m.line.visible = full && q.distance < lined * detail.reach;
       q.a.distant = q.distance > (TWINS.includes(q.id) ? 60 : 40);
     }
     if ((wait -= dt) <= 0) { small(); wait = .16; }

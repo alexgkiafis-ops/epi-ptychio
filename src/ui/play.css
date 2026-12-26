@@ -224,6 +224,7 @@
 @keyframes goal-tab{50%{opacity:0}}
 [data-fps] .goal{left:calc(max(.6rem,env(safe-area-inset-left)) + 5.4rem);max-width:min(40rem,100% - 6.6rem)}
 .aim,.voice{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;transition:opacity .15s}
+[data-framed][data-talk] .aim,[data-framed]:is([data-talk],[data-panel]) .toasts,[data-machine] .toasts{visibility:hidden}
 .aim{z-index:1}   /* over the slips: nothing else lies under it (covered in ui.js) */
 :is(.aim,.voice).off{opacity:0;visibility:hidden}
 .aim>i{position:absolute;left:-1.05rem;top:-1.17rem;width:2.1rem;height:2.34rem}
@@ -360,7 +361,7 @@
 [data-hands=touch][data-talk] .toasts{top:max(var(--top) + var(--slip),var(--t) + var(--up) + var(--lead) + var(--said,6rem) + .5rem)}
 @media(min-height:481px) and (min-aspect-ratio:1/1){
   /* A tablet: over a machine the question waits while somebody talks, and what is said has its place */
-  [data-hands=touch][data-machine][data-talk] .panel{opacity:0;visibility:hidden}
+  [data-hands=touch][data-machine][data-talk]:not([data-panel=word]) .panel{opacity:0;visibility:hidden}
   #ui[data-hands=touch][data-machine] .talk{top:calc(var(--t) + var(--row,0px) + 1.15rem)}
   /* data-crowd as with keys */
   [data-hands=touch][data-crowd] .panel{padding-left:var(--l)}
@@ -399,17 +400,17 @@
   [data-hands=touch][data-panel] .toasts{left:calc(var(--l) + var(--base) + 12px);width:calc(100% - var(--l) - var(--base) - var(--r) - var(--cap) - 36px);top:calc(var(--t) + var(--up) + var(--panel,0px) + .6rem)}
   [data-hands=touch][data-talk]:not([data-panel]) .toasts{top:calc(var(--top) + var(--slip))}
   [data-full] .toasts{visibility:hidden}
-  /* Over a machine (data-machine, ui.js). Its drawing has the picture below one band at the top, between the two thumbs. In that band stands what is said, and
+  /* Over a machine, the words fit between the thumbs below what he is looking at.
      meanwhile the task and the question wait: the name beside the words, and «πίσω» and «συνέχεια» in a row of their own under them. What E does and «Άφησέ το»
      stand in a column over the jump button, and what E would do it with is said by the task. */
-  #ui[data-hands=touch][data-machine] .talk{top:var(--t);bottom:auto;left:var(--l);right:calc(var(--e) + 54px);display:flex;gap:.9rem;min-height:0!important;padding:.55rem .9rem 34px .75rem;text-align:left}
-  #ui[data-hands=touch][data-machine] .talk.thought{top:var(--t);width:auto;max-width:none}
+  #ui[data-hands=touch][data-machine] .talk{display:flex;gap:.9rem;min-height:0!important;padding:.55rem .9rem 34px .75rem;text-align:left}
+  #ui[data-hands=touch][data-machine] .talk.thought{width:auto;max-width:none}
   #ui[data-hands=touch][data-machine] .talk .who{align-self:flex-start;flex:none;margin:.05rem 0 0}
   #ui[data-hands=touch][data-machine] .talk .trail{display:none}
   #ui[data-hands=touch][data-machine] .talk :is(.text,.old){flex:1;min-width:0;min-height:2.68em;text-wrap:wrap}
   #ui[data-hands=touch][data-machine] .talk .next{bottom:calc(17px - .5rem)}
   #ui[data-hands=touch][data-machine] .talk .prev{min-height:34px}
-  #ui[data-hands=touch][data-machine][data-talk] :is(.goal,.panel){opacity:0;visibility:hidden}
+  #ui[data-hands=touch][data-machine][data-talk] .goal,#ui[data-hands=touch][data-machine][data-talk]:not([data-panel=word]) .panel{opacity:0;visibility:hidden}
   #ui[data-hands=touch][data-machine] .dock{left:auto;right:var(--r);bottom:calc(var(--b) + 1.1*var(--cap) + 12px)}
   #ui[data-hands=touch][data-machine] .prompt{padding:5px}
   #ui[data-hands=touch][data-machine] .prompt .what{display:none}
@@ -450,7 +451,9 @@
   /* «Άφησέ το» over the row of what E does. While somebody talks over a machine the question waits, and what is said has its place: under both, it would lie on the drawing. */
   [data-hands=touch] .hand{bottom:calc(var(--b) + var(--base) + 68px)}
   [data-hands=touch][data-machine][data-talk]:not([data-panel=word]) .panel{opacity:0;visibility:hidden}
-  #ui[data-hands=touch][data-machine] .talk{top:calc(var(--t) + var(--row,0px) + 1.15rem)}
+  /* The lens shows what the speaker means. Keep the centre clear and the word above the speech. */
+  #ui[data-hands=touch]:is([data-machine],[data-framed]):not([data-asking]) .talk{top:auto;bottom:calc(var(--b) + var(--base) + 10px)}
+  #ui[data-hands=touch]:is([data-machine],[data-framed])[data-panel=word][data-talk] .panel{bottom:auto;top:calc(var(--t) + var(--row,0px) + 6px)}
   [data-hands=touch][data-panel=word][data-talk] .toasts{--lead:1.15rem}
 }
 

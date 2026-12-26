@@ -48,7 +48,7 @@
                                goods, cabin, upper, chapel, pine. A region that builds the real thing starts from these measures and adds detail,
                                so that it is known again on arriving */
 import { steps } from '../../../engine/steps.js';
-import { samples } from '../../../engine/samples.js';
+import { samples, soft as painter } from '../../../engine/samples.js';
 import * as THREE from 'three';
 import { block, loft, placed, pose, shape, squares } from '../../../engine/shapes.js';
 import { share } from '../../../engine/share.js';
@@ -620,10 +620,10 @@ function* country(name, { scene, lit: says = () => null, lights = true, sea: wet
   const patterns = [];
   for (const [full, flat] of smooth) for (const { object } of chunks) if (object.material === flat && !object.userData.moves) patterns.push({ object, flat, full });
   /* Of all of it only what one can see from where one is (engine/sieve.js). The further away, the larger a bundle may be: it is as wide in the picture as one near by */
-  /* The square sees the whole plain, with seven people in front of it. Smaller faces of the far country
-     get the same allowance as things in the street (plain/built.js), in steps to keep neighbours in one cell. */
-  const distance = self === 'town' ? size => size < 1 ? 80 : size < 2 ? 150 : size < 3.2 ? 230 : size < 5 ? 350 : size < 7 ? 480 : 0 : undefined;
-  for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) { o.userData.sift = yield* sift(samples(o, { far: true }), { distance, cell: (x, z) => (self === 'town' ? 6 : 12) * 2 ** Math.max(0, Math.round(Math.log2(Math.hypot(x - off.x, z - off.z) / 110))) }); }
+  /* The square sees the whole plain, with seven people in front of it. Where the processor paints, smaller faces of the far country
+     get the same allowance as things in the street (plain/built.js), in steps to keep neighbours in one cell. A graphics card paints all of it. */
+  const distance = self === 'town' && painter.on ? size => size < 1 ? 80 : size < 2 ? 150 : size < 3.2 ? 230 : size < 5 ? 350 : size < 7 ? 480 : 0 : undefined;
+  for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) { o.userData.sift = yield* sift(samples(o, { far: true }), { distance, cell: (x, z) => (distance ? 6 : 12) * 2 ** Math.max(0, Math.round(Math.log2(Math.hypot(x - off.x, z - off.z) / 110))) }); }
 
   /* ---------- What moves ---------- */
   yield;

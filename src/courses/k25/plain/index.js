@@ -48,7 +48,7 @@
      sit()   blow()   ride(where, { pass, say })   rise()    he sits down on the bench of the open coach, grandma beside him · he blows the whistle, and the engine answers: false if he got off before · the train goes
                                                      there with him · he gets off. Each a promise.       sits(): 'sits' or null       bench.may = true: from now on he may get off, with E or by walking
      walks                                           send(), seen() … of src/game/walks.js: somebody goes away for good: leaves(id, way)
-     sides(west, east, round)                        → a function for people(): where grandma stands beside a drawing, on the side where he is. round: the corners from west to east, so that she never walks across it
+     sides(west, east, floor)                        → a function for people(): she stands at the edge where he came to floor() until he leaves the drawing
      views                                           pictures that more than one needs: driver, at his window, wherever the train stands
      pause(secs)                                     so many seconds of the game */
 import { costume } from '../../../engine/paint.js';
@@ -293,7 +293,8 @@ export async function createPlace(game) {
   function move(now = false, comes = false) {
     const to = { ...homes(), ...S[id].people?.() };
     if (!comes && !hers.calls && !bench.on && !bench.leaves && !away && !(story.talking && story.speaker === 'granny' && !now)) {
-      const p = to.granny, there = ashore(h) || (p !== 'beside' && p && near(h, p, post === p ? 16 : 11) ? p : 'beside');
+      /* If left far behind she first catches up out of sight (walks.beside), then walks to the edge in view. */
+      const p = to.granny, there = ashore(h) || (p !== 'beside' && p && (p.watch ? p.watch(post === p ? 5 : 3) && (now || post === p || near(granny, h, 18)) : near(h, p, post === p ? 16 : 11)) ? p : 'beside');
       if (now) { post = there; walks.halt(granny); stands(); if (there !== 'beside' || !seamless || !walks.meet(granny)) { const q = there !== 'beside' ? there : seamless && walks.back(granny) || beside(); granny.place(q.x, q.z, q.yaw ?? h.yaw, q.y); } if (there === 'beside') walks.beside(granny); }
       else if (there !== post) { post = there; if (there === 'beside') walks.beside(granny); else walks.send(granny, there, { way: there.way, run: there.run }); }
     }
@@ -304,14 +305,10 @@ export async function createPlace(game) {
       if (now) { a.place(p.x, p.z, p.yaw ?? 0, p.y); a.seat(p.seat ?? null); a.pose(p.seat ? 'sit' : 'idle'); } else { a.seat(null); a.pose('idle'); walks.send(a, p, { way: p.way, then: () => { a.seat(p.seat ?? null); if (p.seat) a.pose('sit'); } }); }
     }
   }
-  function sides(west, east, round) {
-    const L_ = { ...west, way: [] }, R_ = { ...east, way: [] }, middle = (west.x + east.x) / 2, far = (east.x - west.x) / 4; let now = null, since = 0;
-    return () => {
-      const away = now && (now === R_ ? middle - h.x : h.x - middle) > far; if (!away) since = game.time;   /* not for every step to and fro: only when he has been over there for a while */
-      const to = !now ? h.x < middle ? L_ : R_ : away && game.time - since > 2.5 && !story.talking ? now === R_ ? L_ : R_ : now;
-      if (to !== now) { to.way = now && near(granny, now, 4) ? to === R_ ? round : [...round].reverse() : []; now = to; }
-      return now;
-    };
+  /** Choose the nearer edge on arrival. While he works it is the drawing he must leave, however far the other edge is from her. */
+  function sides(west, east, floor) {
+    const watch = d => floor()?.inside(h.x, h.z, d), left = { ...west, watch }, right = { ...east, watch };
+    return () => post === left || post === right ? post : h.x < (west.x + east.x) / 2 ? left : right;
   }
   /** A place beside him, where there is room. */
   function beside() { for (const a of [E, -E, Math.PI, 2.2, -2.2]) { const p = { x: h.x + Math.sin(h.yaw + a) * 1.5, z: h.z + Math.cos(h.yaw + a) * 1.5, yaw: h.yaw, y: h.y }; if (!world.solids.some(s => s.y1 > h.y + .3 && s.y0 < h.y + 1.4 && s.x0 < p.x + .4 && s.x1 > p.x - .4 && s.z0 < p.z + .4 && s.z1 > p.z - .4)) return p; } return { x: h.x, z: h.z + 1.5, yaw: h.yaw, y: h.y }; }

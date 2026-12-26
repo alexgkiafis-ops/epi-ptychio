@@ -108,7 +108,7 @@ import { circle, turned } from '../../../engine/physics.js';
 import { createSeats, createTip, createView } from './floor-share.js';
 import { createHands } from './hands.js';
 import { TAG, TILE, TINT, createLook } from './look.js';
-import { RISE, createPlan } from './plan.js';
+import { RISE, boardWidth, createPlan } from './plan.js';
 
 const SPEED = 7.5, ASIDE = 4.5;   /* the lantern, metres a second: along an arrow, and out of his way */
 const HOP = 7.5, ON = .068;   /* the pigeon along an arrow, metres a second · how high a plate is under a foot */
@@ -384,7 +384,7 @@ export function createFloor(game, machine, { y = 0, yours = {}, post, see, also 
   const tops = states.map(q => { const w = plan.world(q.x, q.y); return circle(w.x, w.z, r, y, hands.there(q.id) ? y + RISE : y, { cam: false, tag: 'disc' }); }), solids = [...tops];
   if (plan.post) { const w = plan.world(plan.post.x, plan.post.y); solids.push(circle(w.x, w.z, .22, y, y + plan.post.tall, { cam: false, tag: 'post' }));
     /* and its board, which leans back at the tolls */
-    const { face, tall, tilt = 0 } = plan.post, lean = Math.sin(tilt) * tall; solids.push(turned(w.x - Math.sin(face) * lean / 2, w.z - Math.cos(face) * lean / 2, plan.post.wide ? 2.98 : 1.46, .3 + lean, face, y + Math.max(.3, tall - 1.5), y + tall, { cam: false, tag: 'post' })); }
+    const { face, tall, tilt = 0 } = plan.post, lean = Math.sin(tilt) * tall; solids.push(turned(w.x - Math.sin(face) * lean / 2, w.z - Math.cos(face) * lean / 2, boardWidth(plan.post), .3 + lean, face, y + Math.max(.3, tall - 1.5), y + tall, { cam: false, tag: 'post' })); }
   /* Whatever stands a hand high is a step: the plates with the names, those of the arrows as high as they are under a foot, the tiles of the sockets. Otherwise
      he stands in them up to his laces, and his shadow lies under them. They come and go and give way to an arrow, and so do the steps. */
   const steps = new Map(states.flatMap(q => [q.id, ...alphabet.flatMap(l => [key(q.id, l), `socket ${key(q.id, l)}`])]).map(k => [k, turned(0, 0, 1, 1, 0, y, y, { cam: false, tag: 'plate' })])); let bedded = '';

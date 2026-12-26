@@ -20,6 +20,7 @@ function canvas() {
 }
 globalThis.innerWidth = 1280; globalThis.innerHeight = 720;
 globalThis.document ??= { createElement: canvas, addEventListener() {}, documentElement: { clientWidth: innerWidth, clientHeight: innerHeight } }; globalThis.addEventListener ??= () => {};
+(await import('../src/engine/samples.js')).soft.on = true;   /* the budget is that of a computer without a graphics card, and there the town leaves out more */
 const { createPlace } = await import('../src/courses/k25/town/index.js'), { createActor } = await import('../src/people/actor.js');
 const { bridge } = await import('../src/courses/k25/town/bridge.js'), { DAY } = await import('../src/courses/k25/town/rounds.js');
 const { createCountry, across, whose, heightAt } = await import('../src/courses/k25/land/country.js');
@@ -375,4 +376,15 @@ test('there is shade in a lane beside a house and under the awning, sun on the s
   assert.ok(p.count / 3 > 300 && p.count / 3 < 2600, p.count / 3 + ' pieces'); assert.equal(shade.material.map, null);
   for (let i = 0; i < p.count; i += 3) { a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); c.fromBufferAttribute(p, i + 2).sub(a); b.cross(c).normalize(); assert.ok(b.y > .6, 'a blot on a wall at ' + a.toArray()); }
   for (const m of new Set(scene.getObjectByName('still').children.map(o => o.material))) assert.ok(!m.street, 'no light is asked of a picture, dot for dot');
+});
+
+test('the buried backs of terrace houses have no ink to poke through the paving', async () => {
+  const { house } = await import('../src/courses/k25/town/houses.js'), { tools } = await import('../src/courses/k25/town/kit.js');
+  const terraces = HOUSES.filter(h => h.row !== undefined && !h.tile); assert.ok(terraces.length > 4);
+  for (const h of terraces) {
+    const ink = [], t = tools({ add(s, m, o) { if (m === 'ink' && o.line) ink.push(s.pos); } }, { none: 'ink' }, []);
+    house(t, h);
+    const wall = ink[0], faces = z => { let n = 0; for (let i = 2; i < wall.length; i += 9) if ([i, i + 3, i + 6].every(j => Math.abs(wall[j] - z) < .001)) n++; return n; };
+    assert.equal(faces(0), 2, h.id); assert.equal(faces(-h.d), 0, h.id);
+  }
 });

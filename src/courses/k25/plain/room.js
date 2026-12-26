@@ -361,7 +361,7 @@ export async function createRoom(game) {
   b.add(block(RAMP.x0, RAMP.x1, G - .2, RAMP.y, RAMP.z0, RAMP.z1, { size: 1.6 }), mat.stone, { tint: '#e2cfb4', line: true }); b.add(block(RAMP.x0 - .06, RAMP.x1 + .06, RAMP.y - .16, RAMP.y + .02, RAMP.z1 - .2, RAMP.z1 + .06, { size: 0 }), mat.plain, { tint: '#7a5238', line: true });
   b.add(shape(tri => { const a = RAMP.x1, c = RAMP.x1 + 3.2, y = RAMP.y, z0 = RAMP.z0, z1 = RAMP.z1, u = 2; tri([a, y, z1, 0, 0], [c, G, z1, u, 0], [c, G, z0, u, 1.6]); tri([a, y, z1, 0, 0], [c, G, z0, u, 1.6], [a, y, z0, 0, 1.6]); tri([a, G, z1, 0, 0], [c, G, z1, u, 0], [a, y, z1, 0, .6]); tri([c, G, z0, 0, 0], [a, G, z0, u, 0], [a, y, z0, u, .6]); }, { flat: true }), mat.stone, { tint: '#d9c2a4', line: true });
   solids.push(box(RAMP.x0, RAMP.x1, RAMP.z0, RAMP.z1, G - 1, RAMP.y, { surface: 'stone' })); for (let i = 0; i < 5; i++) solids.push(box(RAMP.x1 + i * .64, RAMP.x1 + (i + 1) * .64, RAMP.z0, RAMP.z1, G - 1, G + (RAMP.y - G) * (1 - (i + .7) / 5), { surface: 'stone' }));
-  const CRANE = { x: 28.78, z: 1.12, up: 4.5, long: 4.7 }; put(T.crane(), CRANE.x, RAMP.y, CRANE.z); solids.push(circle(CRANE.x, CRANE.z, .62, G, G + 6, hide));
+  const CRANE = { x: 28.78, z: 1.12, up: 4.5, long: 4.7 }; put(T.crane(), CRANE.x, RAMP.y, CRANE.z); solids.push(circle(CRANE.x, CRANE.z, .62, G, G + 6));
   tag(31.4, RAMP.y - .5, -.32, N, 'ΒΟΥΝΟ · ΓΙΑ ΤΗΝ ΑΚΤΗ', 1.6);
 
   /* ---------- The yard: where trains are made ---------- */
@@ -381,7 +381,7 @@ export async function createRoom(game) {
   /* The six signs with which one writes, on a sloping board at its front edge. */
   { const x = WIRE.x, y = G + 1, z = WIRE.z + .43, tilt = .75; b.add(placed(block(-.72, .72, -.17, .17, -.05, 0, { size: 0 }), pose(x, y, z, 0, 1, -tilt)), mat.plain, { tint: '#4a2f1c' });
     game.writing({ at: { x, y, z }, face: 0, tilt, w: 1.38, h: .3, ground: '#4a2f1c', fine: 170, lift: .008, draw(pen) { ['a', 'b', '∪', '*', '(', ')'].forEach((s, i) => { pen.box(.025 + i * .225, .035, .205, .23, { fill: '#fff1cf', ink: '#1c1208', line: .012 }); pen.text(s === '*' ? '∗' : s, .1275 + i * .225, .15, { size: .22, ink: C.ink }); }); } }); }
-  const TAPE = { w: WIRE.w, h: 1.3, y: G + 2.85 }; put(T.telegraph(), WIRE.x, G, WIRE.z); solids.push(box(WIRE.x - .9, WIRE.x + .9, WIRE.z - .5, WIRE.z + .4, G, G + 1.2, hide)); put(T.rack(TAPE.w, TAPE.h, 2), WIRE.rack, TAPE.y, STORE.z1 + .1); put(T.bracket(), WIRE.x - .95, G + 3.05, STORE.z1 + .04);
+  const TAPE = { w: WIRE.w, h: 2, y: G + 2.85 }; put(T.telegraph(), WIRE.x, G, WIRE.z); solids.push(box(WIRE.x - .9, WIRE.x + .9, WIRE.z - .5, WIRE.z + .4, G, G + 1.2, hide)); put(T.rack(TAPE.w, TAPE.h, 2), WIRE.rack, TAPE.y, STORE.z1 + .1); put(T.bracket(), WIRE.x - .95, G + 3.05, STORE.z1 + .04);
   const bell = thing(T.bell(), WIRE.x - .95, G + 3.13, STORE.z1 + .42); set(T.bench(1.5), 26.6, G, -31.25, 0); solids.push(box(25.8, 27.4, -31.5, -31, G, G + .5, hide));
   /* Beside the store the place of the small car that goes by hand: the station mistress went to the Tower with it. */
   const PARK = { x: 16.8, z: -34.4 }; put(T.parked(), PARK.x, G, PARK.z); solids.push(box(PARK.x - .8, PARK.x + .8, PARK.z - 2.5, PARK.z - 2.1, G, G + .8, hide)); put(T.note(), PARK.x, G, PARK.z + 1.7); post(PARK.x, PARK.z + 1.7, G + 1.2, .2);
@@ -616,10 +616,25 @@ export async function createRoom(game) {
 
   /* ---------- The ribbon and the bell of the telegraph ---------- */
   await rest();
-  const tapeWriting = game.writing({ at: { x: WIRE.rack, y: TAPE.y, z: STORE.z1 + .18 }, face: 0, w: TAPE.w, h: TAPE.h, ground: '#fff8ea', fine: 80, draw() {} }); let ringing = 0, typed = null;
+  const tapeWriting = game.writing({ at: { x: WIRE.rack, y: TAPE.y, z: STORE.z1 + .18 }, face: 0, w: TAPE.w, h: TAPE.h, ground: '#fff8ea', fine: 60, draw() {} }); let ringing = 0, typed = null;
   /** In two lines as even as they can be, cut where a sentence ends if there is such a place. */
   const halves = t => { if (t.length < 22) return ['', t]; const all = [...t].map((c, i) => c === ' ' ? i : -1).filter(i => i > 0), cost = i => Math.abs(i - t.length / 2) - (/[.;:!]/.test(t[i - 1]) ? 9 : 0), i = all.reduce((a, c) => cost(c) < cost(a) ? c : a, all[0] ?? 0); return i ? [t.slice(0, i), t.slice(i + 1)] : ['', t]; };
-  function type(text, n = Infinity) { const [a, c] = Array.isArray(text) ? text : halves(text), rows = a ? [a, c] : [c], h = TAPE.h / 2; tapeWriting.draw(pen => { const { g } = pen; g.fillStyle = '#5a4030'; g.fillRect(0, h - .035, TAPE.w, .07); g.fillStyle = '#d9cdb4'; for (let x = .12; x < TAPE.w; x += .24) for (const y of [.06, h - .1, h + .1, TAPE.h - .06]) g.fillRect(x - .02, y - .02, .04, .04); let left = n; const size = Math.min(.56, ...rows.map(r => TAPE.w * .94 / Math.max(1, r.length) / (r.length > 34 ? .37 : .47))); rows.forEach((r, i) => { const t = r.slice(0, Math.max(0, left)); left -= r.length; if (t) pen.text(t, .2, h * (a ? i : 0) + h / 2 + .01, { size, ink: C.ink, align: 'left', wide: TAPE.w - .4 }); }); }); }
+  function type(text, n = Infinity) {
+    const [a, c] = Array.isArray(text) ? text : halves(text), rows = a ? [a, c] : [c], h = TAPE.h / 2;
+    tapeWriting.draw(pen => {
+      const { g } = pen; g.fillStyle = '#5a4030'; g.fillRect(0, h - .035, TAPE.w, .07); g.fillStyle = '#d9cdb4'; for (let x = .12; x < TAPE.w; x += .24) for (const y of [.06, h - .1, h + .1, TAPE.h - .06]) g.fillRect(x - .02, y - .02, .04, .04);
+      /* Break each message before the first letter is struck, so the words stay put as they appear. */
+      let left = n;
+      rows.forEach((r, i) => {
+        const [first, last] = r.length > 29 ? halves(r) : ['', r], lines = first ? [first, last] : [last];
+        lines.forEach((line, j) => {
+          const t = line.slice(0, Math.max(0, left - (j ? first.length + 1 : 0)));
+          if (t) pen.text(t, .2, h * (i + (j + .5) / lines.length), { size: first ? .48 : .56, ink: C.ink, align: 'left', wide: TAPE.w - .4 });
+        });
+        left -= r.length;
+      });
+    });
+  }
   type('');
 
   /* ---------- Who lives here without a word ---------- */
@@ -730,7 +745,7 @@ const VIEWS = {
   signalIn: { from: { x: 8, y: 12.4, z: -19.2 }, at: { x: 8, y: 1, z: -4.6 }, across: 13 }, signalOut: { from: { x: 14, y: 12.4, z: 29.4 }, at: { x: 14, y: 1, z: 14.9 }, across: 13 },
   switch: { from: { x: -61, y: 13.4, z: 31 }, at: { x: -61, y: 1, z: 15 }, across: 21 }, counter: { from: { x: -86, y: 11.4, z: 28.4 }, at: { x: -86, y: 1, z: 14.4 }, across: 20 },
   tape: { from: { x: 24.9, y: 3.5, z: -26.2 }, at: { x: 24.9, y: 3.72, z: -31.5 }, across: 7.9 }, keys: { from: { x: 21.4, y: 3.05, z: -29.2 }, at: { x: 21.3, y: 1.95, z: -30.85 }, across: 1.7 },
-  ribbon: (w, h) => w > h ? { from: { x: 25.1, y: 5.7, z: -28.2 }, at: { x: 25.1, y: 1, z: -30.6 }, across: 7 } : { from: { x: 24.3, y: 5.4, z: -28.4 }, at: { x: 24.3, y: 1, z: -30.4 }, across: 3.8 },   /* over the head of Λένα, who stands before the table */
+  ribbon: (w, h) => w > h ? { from: { x: 25.1, y: 5.7, z: -28.2 }, at: { x: 25.1, y: 1, z: -30.6 }, across: 7 } : { from: { x: 25.4, y: 5.4, z: -29 }, at: { x: 25.4, y: 1, z: -30.4 }, across: 6.4 },   /* over the head of Λένα, who stands before the table */
   talk: (w, h) => w > h ? { from: { x: 19.4, y: 3.3, z: -24.4 }, at: { x: 21.9, y: 2.5, z: -30 }, across: 6 } : { from: { x: 20.2, y: 3.3, z: -23.6 }, at: { x: 21.4, y: 2.3, z: -30 }, across: 5.4 },   /* the three of them at the table: from behind him the little engine of the fifth line stood before them */ pebbles: { from: { x: -80, y: 4.4, z: 14.6 }, at: { x: -80.6, y: 1.8, z: 8 }, across: 4.4 },
   /* On every screen as far to the right as it may look without the train that waits: that would tell him before he has seen it (the user). So the wider the screen, the further to the left. */
   far: (w, h) => { const a = (w > 1.9 * h ? 5 : w > h ? 11 : 15) * N / 180, from = { x: 30, y: 4.8, z: 56.8 }; return { from, at: { x: from.x - 60 * Math.cos(a), y: from.y + 5.4, z: from.z - 60 * Math.sin(a) }, across: 20 }; },

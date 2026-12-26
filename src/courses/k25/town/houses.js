@@ -39,8 +39,9 @@ export function house(root, h) {
     wall(0, -d / 2, w, d);
     solid(0, -d / 2, w, d);
   }
-  /* Its black line: a box, or under tiles the walls with their gables, a finger below the boards of the roof. */
-  if (tile) t.put(gabled(-a, a, -d, 0, y, eave - SLAB - .03, top - SLAB - .03), '#ffffff', 'none', true); else t.hull(0, y, -d / 2, w, eave - y, d);
+  /* Its black line: a box, or under tiles the walls with their gables, a finger below the boards of the roof.
+     On the two terraces the back is buried right up to the paving. Its outline would stick up through the street. */
+  if (tile) t.put(gabled(-a, a, -d, 0, y, eave - SLAB - .03, top - SLAB - .03), '#ffffff', 'none', true); else t.hull(0, y, -d / 2, w, eave - y, d, h.row === undefined ? '' : 'z');
   if (!tile) {
     /* The roof is a street: the setts of the street lie on it from wall to wall. */
     t.put(paving(-a, a, -d, 0, top, SETTS), '#fff4e2', 'pave');

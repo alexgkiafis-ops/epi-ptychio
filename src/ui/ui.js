@@ -42,11 +42,11 @@
                       width and height are the size of the picture in CSS pixels (the window, if left out).
                       world: { solids } of the place (src/engine/physics.js). With it, a label behind a wall is not shown.
      area(text)      where he has just come to, at the bottom left for three seconds
-     machine(yes)    a machine is seen from above now. Nothing opens over it by itself, and on a phone on its side what is said stands at the top and what
+     machine(yes)    a machine is seen from above now. Nothing opens over it by itself, and on a phone on its side what
                       is pressed in a column over the jump button, so that all of the drawing is free between the two thumbs (play.css, «Over a machine»)
      rest()          → { x, y, r } | null: where the stick waits, for a thumb that comes down on it
      exam            true while a sheet of the exam lies over the picture
-     lift(where)     the lower middle of the picture belongs to a machine for now, so what is said stands at the 'top' or in the lower
+     lift(where, framed)   framed: a fixed view, with speech below on a phone. With keys the lower middle of the picture belongs to a machine for now, so what is said stands at the 'top' or in the lower
                       'right' corner. null: where it always does. With keys only: under a finger it is at the top anyway. By itself the box
                       moves aside when it has lain on the player's character for a moment, and stays there until that conversation is over
      over()          what lies on the picture and would hide a face behind it: [{ l, r, b, t }] of the task, the panel and the talk box, from -1
@@ -319,7 +319,7 @@ export function createUI(root, on) {
   const slips = () => {
     const full = !!shownPanel && speech.saying && root.dataset.hands === 'touch' && low.matches && 16 + high.goal + high.panel + SLIP > innerHeight - 18 - high.said;
     if (full !== root.hasAttribute('data-full')) root.toggleAttribute('data-full', full);
-    if (root.dataset.screen !== 'play' || root.hasAttribute('data-keys') || full || over && root.dataset.hands === 'touch' && low.matches) toasts.hold(); else toasts.go();
+    if (root.dataset.screen !== 'play' || root.hasAttribute('data-keys') || full || over || root.hasAttribute('data-framed') && (speech.saying || shownPanel)) toasts.hold(); else toasts.go();
     hang();
   };
   /* Whoever is not in front cannot be reached with Tab or by a screen reader. */
@@ -683,7 +683,7 @@ export function createUI(root, on) {
     get waiting() { return speech.waiting; },   /* the line stays until E or a tap: then nothing else is offered to E */
     finish: speech.finish,
     hush() { asker.cancel(); speech.hush(); },
-    lift(where) { lifted = where ?? null; },
+    lift(where, framed) { lifted = where ?? null; if (!!framed !== root.hasAttribute('data-framed')) { root.toggleAttribute('data-framed', !!framed); slips(); } },
     over() {
       const boxes = [row, room.open && card, shownPanel, speech.saying && talk].filter(Boolean).map(e => e.getBoundingClientRect()).filter(b => b.width);
       return boxes.map(b => ({ l: b.left / innerWidth * 2 - 1, r: b.right / innerWidth * 2 - 1, t: 1 - b.top / innerHeight * 2, b: 1 - b.bottom / innerHeight * 2 }));

@@ -9,6 +9,7 @@
                  called clear cargo mess fresh. TURNS: the two arrows that are to be turned round. OUT: what it has to be in the end
      SILO MOUNTAIN      for createFloor, side by side, the same drawing. MOUNTAIN with yours: { finals: true }: it begins without double circles, and its finals say what is right
      COUNTER     for createCounter */
+import { SLIP } from './plan.js';
 const AB = ['a', 'b'], N = Math.PI, S = 0;
 
 /* ---------- The signal: the way in ---------- */
@@ -19,7 +20,7 @@ export const IN = { alphabet: AB, states: ['clear', 'cargo', 'mess'], start: 'cl
    of what may come runs over them. */
 const X = 4.5, Y = 2, W = 5.51, up = { loop: 0, side: 'down', stubs: { a: 0, b: 75 } }, low = { loop: 180, side: 'up', stubs: { a: 180, b: 90 } };
 export const ENTRY = {
-  id: 'signalIn', face: S, r: 1.4, rows: 2, near: true, alphabet: AB, start: 'p0', post: { x: 6.2, y: -5, tall: 1 + 3 * .4, rows: 3, wide: true, tilt: .34, asks: 'Σωστή σειρά;' },
+  id: 'signalIn', face: S, r: 1.4, rows: 2, near: true, alphabet: AB, start: 'p0', post: { x: 5.85, y: -5, tall: 1 + 2 * SLIP, rows: 2, wide: true, tilt: .69, asks: 'Σωστή σειρά;' },
   places: [{ id: 'p0', name: NAMES.clear, x: -W, y: -Y, ...up, stubs: { a: 75, b: 0 } }, { id: 'p1', x: X - W, y: -Y, ...up }, { id: 'p2', x: 2 * X - W, y: -Y, ...up }, { id: 'p3', x: W - 2 * X, y: Y, ...low }, { id: 'p4', x: W - X, y: Y, ...low }, { id: 'p5', x: W, y: Y, ...low }]
 };
 export function meaning(text) {
@@ -45,7 +46,7 @@ export function exitOf(text, fresh = null) {
   /* The post right behind the last loop of the upper row: the nearer it is to them, the nearer comes the picture of a phone that is held upright. */
   const last = Math.max(...[...two, place(at.mess), here].filter(q => q.y < 0).map(q => q.x));
   return {
-    id: 'signalOut', face: N, r: ENTRY.r, rows: 2, near: true, finds: true, alphabet: AB, start: 'clear', finals: ['clear', 'cargo'], moves: IN.moves, miss: [['fresh', 'ε'], ['fresh', 'ε2']], post: { ...ENTRY.post, x: last + 2.71, tall: 1, rows: 0, asks: 'Σωστή σειρά,\nανάποδα;' },
+    id: 'signalOut', face: N, r: ENTRY.r, rows: 2, near: true, finds: true, alphabet: AB, start: 'clear', finals: ['clear', 'cargo'], moves: IN.moves, miss: [['fresh', 'ε'], ['fresh', 'ε2']], post: { ...ENTRY.post, x: last + 2.71, tall: 1, tilt: .34, rows: 0, asks: 'Σωστή σειρά,\nανάποδα;' },
     states: ['clear', 'cargo', 'mess'].map(q => { const { stubs, ...p } = place(at[q]); return { ...p, id: q, name: NAMES[q] }; }),
     begin: { id: 'fresh', name: ' ', x: here.x, y: here.y, loop: here.loop, arms: best.arms, stubs: { ε: best.one, ε2: best.other } }
   };
