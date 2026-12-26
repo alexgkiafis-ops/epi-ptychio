@@ -1,7 +1,7 @@
 /* One whistle for the whole journey. Listen on the frame where it reaches his beak and watch the wheels, and read his message on an older page. */
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Vector3 } from 'three';
+import { Group, Vector3 } from 'three';
 import { enter } from './kit/place.js';
 import { before } from '../src/courses/k25/plain/play.js';
 import { pack, unpack, DOING } from '../src/online/line.js';
@@ -81,10 +81,39 @@ test('one breath across the line, sitting on an older page', () => {
     mime(there, says, 0, 1 / 16);
     assert.equal(there.whistle, true); assert.equal(there.doing.name, 'blow');
     bird.whistle(there.whistle); bird.strike(figure(there));
-    assert.ok(triangles() > bare && triangles() <= bare + 347);
+    assert.ok(triangles() > bare && triangles() <= bare + 311);
   }
   assert.equal(there.doing.pose, 28);
   m.doing = { name: 'sat', part: 0 };
   mime(there, unpack(old.pack(m)), 0, .1);
   assert.equal(there.whistle, false); assert.equal(there.doing.name, 'sat');
+});
+
+test('the whistle is offered soon, wherever grandma is, and also to whoever gets off and on again', async () => {
+  const g = await enter(plain, { name: 'k25/plain', shared: { plate: 3, whistle: true }, mem: before('exit') }), { room, bench } = g.probe, d = room.train.door();
+  await g.run(.5); await g.read();
+  const on = async () => { const t = g.time; await g.act(); assert.ok(await g.until(() => g.offered() === 'whistle', 3), 'no whistle'); return g.time - t; };
+  g.stand(d.x, d.z + .9, Math.PI, d.y); await g.run(.1);
+  assert.ok(await on() < 1.2);
+  for (let i = 0; i < 3; i++) {
+    await g.push(0, 1, .1); assert.ok(!bench.on, 'the stick takes him off'); await g.run(.62); assert.ok(await on() < 1.6);
+  }
+  g.leave();
+  for (const [x, z] of [[45, 9], [10, 40], [-80, 20]]) {
+    const g = await enter(plain, { name: 'k25/plain', shared: { plate: 3, whistle: true }, mem: before('exit') }), { WHO, walks, room } = g.probe, d = room.train.door();
+    await g.run(.5); await g.read(); g.stand(d.x, d.z + .9, Math.PI, d.y); await g.run(.1);
+    walks.halt(WHO.granny); WHO.granny.place(x, z, 0);
+    const t = g.time; await g.act(); assert.ok(await g.until(() => g.offered() === 'whistle', 3), `grandma at ${x}, ${z}`); assert.ok(g.time - t < 2, `${(g.time - t).toFixed(1)} s`);
+    g.leave();
+  }
+});
+
+test('it makes room for the book, a little at a time, and comes back', () => {
+  const bird = pigeon(), m = motor(0, 0), book = new Group(), { brass } = bird.joints;
+  bird.whistle(true); bird.root.add(book); bird.reads(book); bird.strike(figure(m));
+  const front = brass.position.clone(); let last = front.clone();
+  const go = to => { for (let i = 0; i < 30; i++) { book.scale.setScalar(to); bird.strike(figure(m)); assert.ok(brass.position.distanceTo(last) < .75, 'a jump'); last = brass.position.clone(); } };
+  go(1); assert.ok(brass.position.z < -.4, 'on his back');
+  go(.075); assert.ok(brass.position.distanceTo(front) < 1e-6);
+  go(1); book.removeFromParent(); go(1); assert.ok(brass.position.distanceTo(front) < 1e-6, 'also when the film is cut short');
 });

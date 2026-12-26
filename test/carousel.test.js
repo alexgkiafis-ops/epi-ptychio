@@ -87,7 +87,7 @@ test('he leans on the horse with both feet on the floor until it gives, begins n
 let now = 0;
 const cast = new THREE.Group(), actors = [], m = motor(-13, -4.6, Math.PI, 14), cam = follow(Math.PI), said = [];
 const hero = { get x() { return m.body.x; }, get y() { return m.body.y; }, get z() { return m.body.z; }, get yaw() { return m.yaw; }, act() {}, freeze(on) { m.frozen = on; }, push() {}, place(x, z, yaw, y) { Object.assign(m.body, { x, z, y, ground: y, vx: 0, vy: 0, vz: 0, grounded: true, floor: null }); m.yaw = yaw; } };
-const game = { mem: {}, writing({ on = cast, ...o }) { const w = createWriting(o); on.add(w.mesh); return w; }, hero, shared: {}, camera: cam, input: { ahead: 0, right: 0 }, frame(f) { game.framed = f; }, sound() {}, trip: null, board(way) { game.trip = way; },
+const game = { mem: {}, motor: {}, writing({ on = cast, ...o }) { const w = createWriting(o); on.add(w.mesh); return w; }, hero, shared: {}, camera: cam, input: { ahead: 0, right: 0 }, frame(f) { game.framed = f; }, sound() {}, trip: null, board(way) { game.trip = way; },
   scene(id, fn) { return fn({ wait() {}, say: (a, line) => new Promise(done => said.push({ a, line, done })) }); }, actor(o) { const a = createActor({ ...o, scene: cast, world: town(), lightAt: null }); actors.push(a); return a; } };
 const hold = { solids: [], floor: 1 }; const town = () => hold;
 const place = await createPlace(game, { now: () => now }), { world, spots, fair } = place, bear = actors.find(a => a.id === 'bear');

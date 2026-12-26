@@ -26,7 +26,7 @@ export function createReader(avatar) {
     const late = secs > .5;
     if (!kit) { kit = tome(); kit.faces.forEach((f, i) => { f.map = pages()[i]; }); }
     r.on = true; t = Math.min(TOP, secs * PACE); u = null; since = 1; q = avatar.pose; from = late || !q ? null : { at: 0, q };
-    rig.root.add(kit.book); kit.book.visible = false;
+    rig.root.add(kit.book); kit.book.visible = false; rig.reads(kit.book);
   };
   r.end = () => {
     if (!r.on) return;

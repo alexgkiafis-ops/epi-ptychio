@@ -607,7 +607,8 @@ async function start() {
     /* He always takes it out with his own wings («why is the opening book animation gone?», the user, 26/12/2026: it was left out for good once the game had run slowly for ten seconds, and whenever he carried
        something). What he carries lies beside him meanwhile, and before a wall he turns to where there is room for his legs. */
     const { world } = here.place, may = !stage.holds && !trip, was = m.yaw; if (may) m.yaw = was + ([0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, Math.PI].find(by => { m.yaw = was + by; return level(world, m); }) ?? 0);
-    const at = may && pigeon.load && level(world, m) ? atHisSide(world) : null, lies = !!at && pigeon.lay(at), sits = may && lap.begin({ world, m, eye: lens.eye, cut: calm.matches, ...o }); if (lies && !sits) pigeon.lift();
+    const at = may && pigeon.load && level(world, m) ? atHisSide(world) : null, lies = !!at && pigeon.lay(at), own = pigeon.root.children.length, sits = may && lap.begin({ world, m, eye: lens.eye, cut: calm.matches, ...o }); if (lies && !sits) pigeon.lift();
+    if (sits) pigeon.model.reads(pigeon.root.children[own]);   /* what lap.js has just hung on him, the book first: the whistle makes room for it */
     return { sits, paint: canvas => { if (sits) lap.paint(canvas); }, skip: () => lap.skip(), up: async canvas => { const there = await lap.up(canvas); pigeon.lift(); return there; } };
   }
   function resume() {

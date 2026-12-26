@@ -9,23 +9,31 @@ import { LEFT, RIGHT, cordJoints, hang, whistleParts } from '../../../player/whi
 export const benchView = ({ x, y, z }) => (w, h) => {
   const narrow = w < h;
   return { from: { x: x - (narrow ? 1.99 : 1.42), y: y + .76, z: z - (narrow ? .46 : .49) },
-    at: { x, y: y + .84, z: z + .36 }, across: 1.97, cut: true };
+    at: { x, y: y + .84, z: z + .36 }, across: 1.97, cut: true, close: true };
 };
 
-/* Find a clear side of the post, the sacks or whoever has come up beside him. He turns to the throw while she has the picture. */
-function catches(room, h, { lena, granny }) {
-  const { x, z, y } = h, toward = x > 46 ? Math.PI : Math.atan2(lena.x - x, lena.z - z);   /* under the clock, clear of the cart */
-  for (const space of [.42, .12, 0]) for (const by of [0, .6, -.6, 1.2, -1.2, 1.8, -1.8, 2.4, -2.4, Math.PI]) {
-    const yaw = toward + by, from = { x: x + 1.87 * Math.sin(yaw), y: y + 1.43, z: z + 1.87 * Math.cos(yaw) };
-    /* free() allows the lens inside a person (the speaker). Here even grandma must be clear of it. */
-    if (space && (Math.hypot(granny.x - from.x, granny.z - from.z) < 1 ||
-      Math.hypot(lena.x - from.x, lena.z - from.z) < 1 || !free(room.world, from.x, from.y, from.z, x, y + 1, z, space))) continue;
-    h.yaw = yaw + .19;
-    return { from, at: { x, y: y + 1.28, z }, across: 1.7, cut: true };
+/* From where one sees `who` best: round him, `out` metres away and `up` over his feet, as near to `toward` as may be. Neither a post nor the cart may cover him from his knees to his crown, and
+   nobody else may stand between, or so near the lens that he fills the picture. Whoever is beside him or behind him is welcome. holds: how much each step away from there costs. → the yaw from him to the lens. */
+const KNEES = [[0, .35], [-.3, .85], [.3, .85], [0, 1.45]];
+function clear(world, { fov, aspect }, who, toward, out, up, holds = .4) {
+  const wide = Math.tan(fov * Math.PI / 360) * aspect;   /* half of what this screen shows, a metre away */
+  let best = toward, least = Infinity;
+  for (let i = 0; i < 24; i++) {
+    const by = (i % 2 ? 1 : -1) * Math.ceil(i / 2) * Math.PI / 12, yaw = toward + by, s = Math.sin(yaw), c = Math.cos(yaw), x = who.x + out * s, y = who.y + up, z = who.z + out * c;
+    let cost = holds * Math.abs(by);
+    for (const [side, high] of KNEES) if (!free(world, x, y, z, who.x + side * c, who.y + high, who.z - side * s)) cost += 3;
+    for (const o of world.solids) if (o.tag === 'actor') {
+      const dx = o.x - x, dz = o.z - z, deep = -dx * s - dz * c, aside = Math.abs(dx * c - dz * s);
+      if (Math.hypot(o.x - who.x, o.z - who.z) < .3) continue;
+      if (Math.hypot(dx, dz) < o.r + .12 || deep > 0 && deep < out && aside < wide * deep + o.r) cost += 3;
+      else if (deep > 0 && deep < 2 * out && Math.abs(aside - wide * deep) < o.r) cost += 1;   /* cut in two by the edge */
+    }
+    if (cost < least) { least = cost; best = yaw; }
   }
+  return best;
 }
 
-export function createWhistle({ game, room, WHO, shared, hero, walks, tell, act, keep, lines }, story) {
+export function createWhistle({ game, room, WHO, shared, hero, walks, tell, act, keep, hurries, lines }, story) {
   const { lena } = WHO, [take, board] = lines.EXIT.whistle;
   const { root, joints: j, body, line } = rig(cordJoints(null), whistleParts(), { line: .009 });
   const { chest, propR, armR, foreR } = lena.model.joints, { strike, free: leave } = lena.model;
@@ -63,8 +71,9 @@ export function createWhistle({ game, room, WHO, shared, hero, walks, tell, act,
   }
   function give() {
     if (shared.whistle) return tell('lena', board);
-    const hers = (w, h) => ({ from: { x: lena.x + .94, y: lena.y + 1.34, z: lena.z + 1.83 },
-      at: { x: lena.x, y: lena.y + (w > h && h < 480 ? .66 : .88), z: lena.z }, across: 1.8, alone: true, cut: true });
+    const side = clear(room.world, game.view.camera, lena, .475, 2.06, 1.34, 4);
+    const hers = (w, h) => ({ from: { x: lena.x + 2.06 * Math.sin(side), y: lena.y + 1.34, z: lena.z + 2.06 * Math.cos(side) },
+      at: { x: lena.x, y: lena.y + (w > h && h < 480 ? .66 : .88), z: lena.z }, across: 1.8, alone: true, cut: true, close: true });
     return act(null, async s => {
       showing = true; hero.freeze('calm'); game.ui.keys?.(true);
       walks.halt(lena); lena.place(lena.x, lena.z, .72, lena.y); lena.look('ahead');
@@ -79,8 +88,10 @@ export function createWhistle({ game, room, WHO, shared, hero, walks, tell, act,
         root.rotation.z = -.36 * i;
       });
       throwing = null;
-      story.doing.view = catches(room, hero, WHO);
-      const yaw = hero.yaw;
+      /* He turns to the throw while she has the picture. Under the clock he has the board with his own number over him, and the train behind. */
+      const { x, y, z } = hero, to = clear(room.world, game.view.camera, hero, x > 46 ? .9 : Math.atan2(lena.x - x, lena.z - z), 1.87, 1.43), yaw = to + .19;
+      hero.yaw = yaw;
+      story.doing.view = { from: { x: x + 1.87 * Math.sin(to), y: y + 1.43, z: z + 1.87 * Math.cos(to) }, at: { x, y: y + 1.28, z }, across: 1.7, cut: true, close: true };
       root.rotation.set(0, yaw, 0);
       j.loop.scale.set(1.34, 1.34, 1.45);
       j.brass.rotation.set(-.24, -.19, -.46); j.brass.position.set(0, .35, .9);
@@ -90,7 +101,8 @@ export function createWhistle({ game, room, WHO, shared, hero, walks, tell, act,
         root.position.set(hero.x + z * Math.sin(yaw), hero.y + S * 1.05 + .63 * f, hero.z + z * Math.cos(yaw));
       });
       shared.whistle = true; keep(); root.visible = false; chest.add(root);
-      await s.wait(10 / POSES);
+      await s.wait(4 / POSES);
+      await Promise.race([s.wait(6 / POSES), new Promise(hurries)]); game.keys?.(null); game.ui.keys?.(true);   /* he looks down at it, and E goes on */
       story.doing.view = hers; await s.wait(1 / POSES);
       await tell('lena', board, { shows: [hers], hideGoal: true });
       showing = false; lena.look(null);

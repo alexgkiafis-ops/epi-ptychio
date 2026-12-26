@@ -63,6 +63,7 @@ export function createHour(ctx) {
       room.plate(!!mem.hung || !!mem.red || shared.plate === 3);
       if (here && put()) hero.carry(room.sign, HELD);
     },
-    stop() { hanging = false; if (hero.carrying === room.sign) hero.carry(null); }
+    /* Also called as soon as it hangs, for then the exit has its turn: until Lena has thrown her whistle there is no goal yet. */
+    stop() { if (!mem.hung) hanging = false; if (hero.carrying === room.sign) hero.carry(null); }
   };
 }

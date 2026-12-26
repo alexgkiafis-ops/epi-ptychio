@@ -51,7 +51,7 @@
      sides(west, east, floor)                        → a function for people(): she stands at the edge where he came to floor() until he leaves the drawing
      gift                                            Lena's whistle (whistle.js): wear on arrival, give at the door. on.blow answers the seated move at all three stops
      views                                           pictures that more than one needs: driver, at his window, wherever the train stands
-     pause(secs)                                     so many seconds of the game */
+     pause(secs)                                     so many seconds of the game     hurries(go): his E does this, until game.keys(null) */
 import { costume } from '../../../engine/paint.js';
 import { LINED } from '../../../engine/rig.js';
 import { slices } from '../../../game/next.js';
@@ -133,11 +133,10 @@ export async function createPlace(game) {
   const walks = createWalks(game, { world, talks: () => WHO[story.speaker] ?? null, wanted: () => WHO[story.want] ?? null, may: () => { const a = S.wire.apart(); return a === undefined ? a : !a; }, posts: (him, who) => S.wire.posts(who) });   /* she never walks on the small lines beside him */
   /* Over the two other bridges she goes with him too (game/company.js): the boards that stand in both places. */
   const hers = createCompany('k25/plain', { game, scene, who: granny, walks, decks: [{ to: 'k25/wheel', x: 70.2, z: 36, w: 3.8, d: 2.6 }, { to: 'k25/town', x: 50, z: -61.9, w: 2.5, d: 3.7 }] });
-  /* The back of a head would fill the screen of a phone. Keep Lena and grandma whole in the two close shots. */
-  for (const a of Object.values(WHO)) if (a && a !== WHO.driver) {
-    if (a === granny || a === WHO.lena) fades(a.model.root, .55, 1);
-    else fades(a.model.root, 1.6, 2.4);
-  }
+  /* Whoever stands right before the lens dissolves: the back of a head would fill the screen of a phone. Whoever talks is further away. Only in the close shots of the whistle (whistle.js, `close`)
+     Lena and grandma stay whole, nearer than that, and for no frame longer. */
+  const lensNear = { value: 1 }, dissolves = a => fades(a.model.root, 1.6, 2.4, a === granny || a === WHO.lena ? lensNear : null);
+  for (const a of Object.values(WHO)) if (a && a !== WHO.driver) dissolves(a);
   /** Somebody goes away for good, on his own feet, and is taken out as soon as nobody sees it. */
   function leaves(id, way) { const who = WHO[id]; if (!who || gone.has(id)) return; const [last, ...rest] = [...way].reverse(); gone.add(id); walks.send(who, last, { way: rest.reverse(), run: false, gone: true, then: () => { who.remove(); WHO[id] = null; } }); }
   const gone = new Set(), INTO = [[36, 8.6], [40, 9.6], [40, 13], [40, 24], [40, 46]].map(([x, z]) => ({ x, z }));   /* INTO: from the platform through the station and away */
@@ -181,24 +180,31 @@ export async function createPlace(game) {
     Object.assign(deck, { x: from.x + (p.x - from.x) * k, y: from.y + (p.y - from.y) * k + 1.8 * k * (1 - k), z: from.z + (p.z - from.z) * k, yaw: p.yaw, ground: p.y });
     if (k === 1) { hop = null; then(); }
   }
-  /** She gets on after him. If she is not there yet she comes first. */
+  /** She gets on after him, while he is still sitting down: the whistle waits for her, and nobody is to wait long. From nearby she comes on her own feet. Whoever is further off is there already: the lens has only just turned.
+      calls: he may have got off and on again before she came, and then only the last time counts. */
+  let calls = 0;
   async function comesToo() {
-    walks.halt(granny); const d = room.train.door();
-    if (!near(granny, d, 2.6)) await Promise.race([granny.walk(d.x + .8, d.z + .5, { run: true, y: d.y }), pause(3)]);
-    if (bench.on) hops(lap, () => { bench.hers = true; granny.seat(LAP); granny.pose('knit'); });
+    const mine = ++calls, d = room.train.door();
+    while (bench.leaves) await pause(.05);   /* she is still on her way down from the last time */
+    walks.halt(granny);
+    if (!near(granny, d, 6)) granny.place(d.x + 1.8, d.z + 1, -E, d.y);
+    await Promise.race([near(granny, d, 2.6) ? pause(.3) : granny.walk(d.x + .8, d.z + .5, { run: true, y: d.y }), pause(1.2)]);
+    if (bench.on && mine === calls && !bench.hers) hops(lap, () => { bench.hers = true; granny.seat(LAP); granny.pose('knit'); });
   }
+  /* While he flies up to the bench or down from it nothing of the train is a wall for the lens: it was pressed into the boards of the coach. */
+  const air = { spot: null, around: { solids: [], floor: 1 }, tick: () => null, lost() { bench.on = null; } };
   async function sit() {
     if (bench.on) return true;
     bench.on = 'sits'; bench.may = bench.haste = false; bench.blows = null; panel(null);
-    const s = room.train.seat(0); h.face(s.x, s.z);
+    const s = room.train.seat(0); let free = false; h.face(s.x, s.z);   /* free: he has let go of the key that brought him here. Held down it threw him off the bench again */
+    game.board(air); comesToo();
     await h.fly({ x: s.x, y: s.y, z: s.z }, .7, { arc: .5 });
     if (!bench.on) return false;
-    comesToo();
     h.act('seat', Infinity); h.freeze('calm');
     game.frame({ reach: 7.5, up: 1.7, pitch: .2, yaw: s.look ?? s.yaw }, 1); game.frame(null, 0);
     bench.way = {
       get spot() { return story.talking ? null : bench.blows && bench.hers ? whistle : bench.may ? off : room.train.moving && !bench.haste ? faster : null; },
-      tick() { const p = room.train.seat(0), { input } = game; if ((bench.may || bench.blows) && !story.talking && input && (input.right || input.ahead)) rise(); return bench.on ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, ground: 1.2 } : null; }, lost() { bench.on = null; }
+      tick() { const p = room.train.seat(0), { input } = game, walks = !!input && !!(input.right || input.ahead); free ||= !walks; if (walks && free && (bench.may || bench.blows) && !story.talking) rise(); return bench.on ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, ground: 1.2 } : null; }, lost() { bench.on = null; }
     };
     game.board(bench.way);
     return true;
@@ -208,15 +214,17 @@ export async function createPlace(game) {
   async function blow() {
     if (!await new Promise(done => { bench.blows = done; })) return false;
     bench.breath = true; game.ui.keys?.(true);
-    const whole = await act(null, () => h.act('blow'), benchView(room.train.seat(0)));
-    bench.breath = false; game.ui.keys?.(false);
+    const whole = await act(null, () => Promise.race([h.act('blow'), new Promise(done => { bench.sees = done; })]), benchView(room.train.seat(0)));
+    bench.breath = false; game.keys(null); game.ui.keys?.(false);
     return whole && bench.on === 'sits';
   }
-  /* On the hit of the move, never on a timer from E. Twelve poses later, steam. */
+  /* On the hit of the move, never on a timer from E. Twelve poses later, steam. From then on E goes on, for whoever has seen it before: he looks back at the engine while it already pulls. */
   function sounds() {
     game.sound('whistle-lena', h); granny.model.startle();
-    pause(.75).then(() => { room.train.whistle(); game.sound('engine', room.train.seat(0)); });
+    pause(.75).then(() => { room.train.whistle(); game.sound('engine', room.train.seat(0)); if (bench.breath) hurries(() => bench.sees(true)); });
   }
+  /** Until game.keys(null) his E does this, and nothing else. The stick, and whatever waits to be announced, stay away all the while. */
+  function hurries(go) { game.keys({ KeyE: go, Enter: go, Space: go }, { free: false }); game.ui.keys?.(true); }
   /** The train goes there with him. pass: as in room.train.go(). */
   async function go(where, { pass = null, say = [] } = {}) {
     bench.may = bench.haste = false;
@@ -229,8 +237,9 @@ export async function createPlace(game) {
     if (!bench.on || bench.leaves) return;
     bench.leaves = true; bench.may = false; bench.blows?.(false); bench.blows = null;
     const d = room.train.door();
-    game.board(null); bench.on = null; h.freeze(false); h.act(null);
+    game.board(air); bench.on = null; h.freeze(false); h.act(null);
     await h.fly({ x: d.x, y: d.y, z: d.z + .5 }, .6, { arc: .5 });
+    game.board(null);
     const off = () => { stands(); bench.leaves = false; post = null; };
     if (hop || bench.hers) hops(() => ({ x: d.x - 1.4, y: d.y, z: d.z + 1, yaw: 0 }), () => { const { x, y, z, yaw } = deck; off(); granny.place(x, z, yaw, y); }); else off();
     game.frame({ yaw: -E, pitch: .16 }, 1.1); game.frame(null, 1.1);   /* he looks along the train, to where they go now, and not at its side */
@@ -244,8 +253,8 @@ export async function createPlace(game) {
   }
 
   /* ---------- The stations ---------- */
-  const ctx = { game, mem, shared, room, P, WHO, hero: h, lines: L, views, keep, did, tell, ask, act, film, exam, lay, things, on, near, wrong, panel, button, row, word, busy, talking: () => story.talking, sit, blow, ride: go, rise, bench, sides, sits: () => bench.on, whistle: () => S.exit.whistle(), walks, leaves, pause, seat: id => SEATS[id] };
-  if (WHO.lena) { await rest(); ctx.gift = await costume(rest, () => createWhistle(ctx, story)); }
+  const ctx = { game, mem, shared, room, P, WHO, hero: h, lines: L, views, keep, did, tell, ask, act, film, exam, lay, things, on, near, wrong, panel, button, row, word, busy, talking: () => story.talking, sit, blow, ride: go, rise, bench, sides, hurries, sits: () => bench.on, whistle: () => S.exit.whistle(), walks, leaves, pause, seat: id => SEATS[id] };
+  if (WHO.lena) { await rest(); ctx.gift = await costume(rest, () => createWhistle(ctx, story)); dissolves(WHO.lena); }
   /** He has got to the station: near the platform, near the train that waits outside it, or near its signal. From the road, from the shore or through the fields: what stands there has nobody told him. */
   const arrives = () => { const x = room.train.STANDS.wait, out = (x0, x1, z0, z1) => Math.hypot(Math.max(0, x0 - h.x, h.x - x1), Math.max(0, z0 - h.z, h.z - z1)); return out(26, 54, 5.9, 10.2) < 6 || out(x - 12, x + 12, 2.76, 5.24) < 9 || near(h, P.signal, 12); };
   const onPlatform = () => h.x > 25.5 && h.x < 54.5 && h.z > 5.6 && h.z < 10.6;
@@ -386,7 +395,7 @@ export async function createPlace(game) {
     const v = story.doing?.film ? framed : story.paper ? story.paper.view : story.shown ?? story.doing?.view ?? (looks ? here : null), wide = innerWidth / innerHeight;
     if (v !== framed || typeof v === 'function' && shape !== wide) {
       const to = picture(v), lens = game.view.camera.position, far = to?.from && Math.hypot(to.from.x - lens.x, to.from.z - lens.z) > 45;   /* from one end of the plain to the other nobody flies, nor from the first drawing to the platform, through the engine: there the picture changes at once */
-      framed = v; shape = wide; game.frame(to, far || cut || to?.cut ? .01 : .9); cut = !!to?.cut;
+      framed = v; shape = wide; game.frame(to, far || cut || to?.cut ? .01 : .9); cut = !!to?.cut; lensNear.value = to?.close ? .35 : 1;
     }
     /* What is written on a floor stays upright: if he has turned the picture and leaves it alone for a while, it comes back. */
     if (!v?.frame) return void (calm = 0);
@@ -463,7 +472,7 @@ export async function createPlace(game) {
       if (came) post = came === 'here' ? null : 'beside';
       move(true, !!came); breath.start();
     },
-    stop() { walks.part(granny); bench.on = null; for (const s of Object.values(S)) s.stop?.(); for (const t of laid) t.drop?.(); game.panel(null); game.frame(null); },
+    stop() { walks.part(granny); bench.on = null; lensNear.value = 1; for (const s of Object.values(S)) s.stop?.(); for (const t of laid) t.drop?.(); game.panel(null); game.frame(null); },
     begun: () => S[id].begun?.() ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγουν μόνο τα βέλη που έβαλες' } : null,
     restart() { S[id].restart?.(); keep(); },
     preview,

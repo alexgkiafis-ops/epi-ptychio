@@ -46,15 +46,16 @@ export function batch(bake = () => [1, 1, 1], { whole = false } = {}) {
 }
 
 /** Everything in `group` goes away in squares right before the lens, its black line too: nearer than `gone` metres nothing of it is drawn, further than `whole` all of it. For what stands
-    in nobody's way but would be a wall before the eye, as the poles of the coast. It may be asked again whenever something was added to the group. */
-export function fades(group, gone, whole) {
+    in nobody's way but would be a wall before the eye, as the poles of the coast. It may be asked again whenever something was added to the group.
+    close: { value } a part of both distances, 1 as said here. For the length of a close shot of somebody it is less, and nobody else has that number. */
+export function fades(group, gone, whole, close = null) {
   group.traverse(o => {
     const m = o.material; if (!m || m.userData.fades) return;
-    const near = `void main() {\n  { vec2 q = mod(floor(gl_FragCoord.xy), 4.), a = mod(q, 2.), b = floor(q * .5); if ((1. / gl_FragCoord.w - ${gone.toFixed(2)}) / ${(whole - gone).toFixed(2)} < (mod(2. * a.x + 3. * a.y, 4.) * 4. + mod(2. * b.x + 3. * b.y, 4.) + .5) / 16.) discard; }`;
+    const near = `${close ? 'uniform float uClose;\n' : ''}void main() {\n  { vec2 q = mod(floor(gl_FragCoord.xy), 4.), a = mod(q, 2.), b = floor(q * .5); if ((1. / gl_FragCoord.w${close ? ' / uClose' : ''} - ${gone.toFixed(2)}) / ${(whole - gone).toFixed(2)} < (mod(2. * a.x + 3. * a.y, 4.) * 4. + mod(2. * b.x + 3. * b.y, 4.) + .5) / 16.) discard; }`;
     const was = m.onBeforeCompile, key = m.customProgramCacheKey();
     m.userData.fades = true;
-    if (m.isShaderMaterial) m.fragmentShader = m.fragmentShader.replace('void main() {', near);
-    else { m.onBeforeCompile = function (s, r) { was.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('void main() {', near); }; m.customProgramCacheKey = () => `${key} fades ${gone} ${whole}`; }
+    if (m.isShaderMaterial) { m.fragmentShader = m.fragmentShader.replace('void main() {', near); if (close) m.uniforms.uClose = close; }
+    else { m.onBeforeCompile = function (s, r) { was.call(this, s, r); if (close) s.uniforms.uClose = close; s.fragmentShader = s.fragmentShader.replace('void main() {', near); }; m.customProgramCacheKey = () => `${key} fades ${gone} ${whole} ${close ? 'close' : ''}`; }
     m.needsUpdate = true;
   });
   return group;
