@@ -9,13 +9,14 @@ export function bend(x) {
   return BEND[i] + (d / 12 - i) * (BEND[i + 1] - BEND[i]);
 }
 export const PLOTS = [[3.3, 12], [13.8, 24], [25.8, 36], [37.8, 48], [49.8, 60]];
-export const WASH = ['#fff0d4', '#e7aa7a', '#f7d686', '#c4dfd6', '#ffd6ac', '#e89373', '#f8ead9', '#b9cddd'];
-const HIGH = ['#d06851', '#ffe4ae', '#88bdab', '#ffd46d', '#a8bed7', '#d08063', '#fff2d6'];
-export const ROOFS = ['#ba4934', '#913f36', '#d8643f', '#3e847e'];
+/* What a house is built of, and its colour: the plaster of the plain in four washes, and its red brick. One strong colour for the whole Κάμπος. */
+export const WALLS = [['plaster', '#f7ecd6'], ['plaster', '#fbe2b6'], ['brick', '#c86f4c'], ['plaster', '#fff4e0'], ['plaster', '#f1cfa0'], ['plaster', '#f7ecd6'], ['plaster', '#fbe2b6'], ['brick', '#d07a55']];
+/* Tiles from afar, and the paving of a roof that is the next street. */
+export const ROOFS = ['#c8442e', '#b93f2c', '#d2553a', '#c04a30'], TERRACE = '#e2cfb2';
 export const HOUSES = [];
 const home = (id, x, z, y, w, d, top, tile = 0, extra = {}) => {
-  const i = HOUSES.length, wash = extra.crown ? HIGH[(i * 3) % HIGH.length] : WASH[(i * 3 + Math.floor(i / 5)) % WASH.length], lid = ROOFS[(i * 7 + Math.floor(i / 3)) % ROOFS.length];
-  HOUSES.push({ id, i, x, z, y, w, d, top, tile, eave: top - tile, wash, lid, k: 0, ...extra });
+  const i = HOUSES.length, [built, wash] = id === 'clock' ? ['stone', '#eadbc6'] : extra.shop ? WALLS[i % 2 ? 0 : 3] : WALLS[(i * 3 + Math.floor(i / 5)) % WALLS.length], lid = ROOFS[(i * 7 + Math.floor(i / 3)) % ROOFS.length];
+  HOUSES.push({ id, i, x, z, y, w, d, top, tile, eave: top - tile, built, wash, lid, k: 0, ...extra });
 };
 export const here = (h, u, v) => [h.x + u, h.z + v + h.k * u];
 export const local = (h, x, z) => [x - h.x, z - h.z - h.k * (x - h.x)];

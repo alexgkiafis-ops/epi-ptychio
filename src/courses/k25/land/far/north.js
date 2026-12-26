@@ -2,7 +2,7 @@
    What closes the golden plain, from the west to the east: the railway with its water tower, rows of poplars and a farm at the foot of the Mountain,
    the thresher that stopped with its straw half way up, Κεραμαριό with two chimneys, Ρολογάδες round the great clock, and the pine woods of Βορινή Κορφή.
    One part for each slice as seen from the hill, none broader than it has to be: whoever looks at the tower draws only the first. Moves: the straw with lit.mills, the minute hand with lit.tower (CLOCK and STRAW say where). */
-import { COTTAGES, HOUSES, ROAD, WAYSIDE, POPLARS, BEDS, bend, corners } from '../../town/plan.js';
+import { COTTAGES, HOUSES, ROAD, TERRACE, WAYSIDE, POPLARS, BEDS, bend, corners } from '../../town/plan.js';
 import { heightAt, OFFSET } from '../country.js';
 import { TOWER } from './west.js';
 
@@ -28,6 +28,7 @@ function hand(p, [x, y, z], a, from, to, w, tint) { const { r } = CLOCK, s = Mat
 
 /* The old knoll is round. Give the two ends of the street their stone foundations,
    with the same bends and changes of level as the walk up from the farms. */
+/* The colours are those of the town's own stone and paving as the low sun shows them (town/hill.js, town/kit.js). */
 function banks(p, { K }) {
   const { x, z } = OFFSET['k25/town'], at = (u, y, v) => [x + u, y, z + v];
   const front = (a, b, d, y, h, color) => p.quad(at(a, y, d), at(b, y, d), at(b, h, d), at(a, h, d), color);
@@ -36,33 +37,33 @@ function banks(p, { K }) {
     const a = edges[i - 1], b = edges[i], q = (x, y, d) => at(x, y, d + bend(x));
     const strip = (d, y, v, h, tint) => p.quad(q(a, y, d), q(b, y, d), q(b, h, v), q(a, h, v), tint);
     p.quad(at(a, 3, 32), at(b, 3, 32), q(b, 3, 10.3), q(a, 3, 10.3), '#cfbf77');
-    strip(10.3, 3, 10.3, 8.5, '#c6a988'); strip(10.3, 8.5, -3.1, 8.5, '#e5c9ab');
-    strip(-3.1, 8.5, -3.1, 14, '#c6a988');
-    p.quad(q(a, 14, -3.1), q(b, 14, -3.1), at(b, 14, -23), at(a, 14, -23), '#edcc96');
+    strip(10.3, 3, 10.3, 8.5, '#c9b6a0'); strip(10.3, 8.5, -3.1, 8.5, '#dbc7a9');
+    strip(-3.1, 8.5, -3.1, 14, '#c9b6a0');
+    p.quad(q(a, 14, -3.1), q(b, 14, -3.1), at(b, 14, -23), at(a, 14, -23), '#e0cba9');
   }
-  p.quad(at(-60, 14, -23), at(60, 14, -23), at(60, 15.3, -29.5), at(-60, 15.3, -29.5), '#edcc96');
-  p.quad(at(-60, 15.3, -29.5), at(60, 15.3, -29.5), at(60, 15.3, -82), at(-60, 15.3, -82), '#edcc96');
-  p.quad(at(-60, 1, 39), at(60, 1, 39), at(60, 3, 32), at(-60, 3, 32), '#b7b465');
+  p.quad(at(-60, 14, -23), at(60, 14, -23), at(60, 15.3, -29.5), at(-60, 15.3, -29.5), '#e0cba9');
+  p.quad(at(-60, 15.3, -29.5), at(60, 15.3, -29.5), at(60, 15.3, -82), at(-60, 15.3, -82), '#e0cba9');
+  p.quad(at(-60, 1, 39), at(60, 1, 39), at(60, 3, 32), at(-60, 3, 32), '#b9ad55');
   for (const s of [-1, 1]) {
     const edge = (v, y) => at(72.5 * s, y, v);
     for (const [v, w, low, high, y] of [[32, -8.6, 4.3, 9.8, 3], [-8.6, -22, 9.8, 15.3, 8.5], [-22, -82, 15.3, 16.6, 15.3]]) {
       const strip = [edge(v, .6), edge(w, .6), edge(w, high), edge(v, low)];
-      p.quad(...(s > 0 ? strip : strip.reverse()), '#d6ac81');
+      p.quad(...(s > 0 ? strip : strip.reverse()), '#ccb9a2');
       const a = Math.min(60 * s, 72.5 * s), b = a + 12.5;
-      p.quad(at(a, y, v), at(b, y, v), at(b, y, w), at(a, y, w), '#dcbb89');
-      front(a, b, v, y === 3 ? .6 : y === 8.5 ? 3 : 8.5, y, '#be9066');
+      p.quad(at(a, y, v), at(b, y, v), at(b, y, w), at(a, y, w), '#d8c5ab');
+      front(a, b, v, y === 3 ? .6 : y === 8.5 ? 3 : 8.5, y, '#bfa98f');
     }
   }
-  front(-65.45, -1.92, 33.1, 2.6, 3.45, '#fff0bd'); front(2.98, 65.45, 33.1, 2.6, 3.45, '#fff0bd');
+  front(-65.45, -1.92, 33.1, 2.6, 3.45, '#f1e3cc'); front(2.98, 65.45, 33.1, 2.6, 3.45, '#f1e3cc');
   /* The plain can come right up to the coping on the bridge. */
   for (const [a, b] of [[-72.5, 62.5], [65.5, 74]]) {
-    front(a, b, 94.21, .8, 2.19, '#d6ac81'); front(a, b, 94.26, 2.19, 2.32, '#fff0bd');
+    front(a, b, 94.21, .8, 2.19, '#ccb9a2'); front(a, b, 94.26, 2.19, 2.32, '#f1e3cc');
     const u = a < 0 ? b : a, v = a < 0 ? .21 : -.21;
-    p.quad(at(u, .8, 94 + v), at(u, .8, 94 - v), at(u, 2.32, 94 - v), at(u, 2.32, 94 + v), '#bf9069');
-    p.quad(at(a, 2.32, 94.26), at(b, 2.32, 94.26), at(b, 2.32, 93.74), at(a, 2.32, 93.74), '#fff0bd');
+    p.quad(at(u, .8, 94 + v), at(u, .8, 94 - v), at(u, 2.32, 94 - v), at(u, 2.32, 94 + v), '#bfa98f');
+    p.quad(at(a, 2.32, 94.26), at(b, 2.32, 94.26), at(b, 2.32, 93.74), at(a, 2.32, 93.74), '#f1e3cc');
   }
   for (const [u, start, end] of [[-72.5, 43, 94], [74, 94, 43]]) {
-    p.quad(at(u, .8, start), at(u, .8, end), at(u, 2.3, end), at(u, 2.3, start), '#d6ac81');
+    p.quad(at(u, .8, start), at(u, .8, end), at(u, 2.3, end), at(u, 2.3, start), '#ccb9a2');
   }
   /* From the plain a tree is a dark foot and a point. Leave the openings in the windbreak. */
   const tree = (u, v, h, fruit, y = v >= 39 ? 1 : 3) => {
@@ -99,15 +100,15 @@ function streets(p, kit) {
     if (h.tile) {
       const ridge = ([u, , v]) => [u, h.top, v - h.d / 2], l = ridge(a), r = ridge(b);
       p.quad(a, b, r, l, h.lid).quad(c, d, l, r, h.lid).tri(b, c, r, h.wash).tri(d, a, l, h.wash);
-    } else p.quad(a, b, c, d, '#ebcc9d');
+    } else p.quad(a, b, c, d, TERRACE);
     if (h.back && h.z < -30 && !h.crown) continue;
     const q = (u, y) => [h.x + x + u, y, h.z + z + u * h.k + .06];
     if (h.crown) {
       const w = h.w / 2, t = h.top;
-      p.quad(q(-w, t - .55), q(w, t - .55), q(w, t), q(-w, t), h.i % 2 ? '#81393c' : '#274f65');
+      p.quad(q(-w, t - .55), q(w, t - .55), q(w, t), q(-w, t), h.lid);   /* the red tiles along its front */
       if (h.i % 4 !== 2) {
         const a = (h.i % 2 ? -1 : 1) * (w - .98), v = h.z + z - h.d * .72, high = t + 1.17 + .27 * (h.i % 4);
-        p.quad([h.x + x + a - .36, t, v], [h.x + x + a + .36, t, v], [h.x + x + a + .36, high, v], [h.x + x + a - .36, high, v], '#7a4141');
+        p.quad([h.x + x + a - .36, t, v], [h.x + x + a + .36, t, v], [h.x + x + a + .36, high, v], [h.x + x + a - .36, high, v], '#b9654a');
       }
     }
     for (const u of (h.crown ? [-3.34, 1.57] : h.i % 2 ? [-2] : [1.4])) {

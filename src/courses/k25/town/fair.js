@@ -1,9 +1,9 @@
 /* All of the carousel that goes round: the canopy, its fringe with the gold wheels, six poles and six horses. Three things to draw, turned about the middle, and
-   the horses go up and down in the shader. Its light is worked out there too, from where a corner is in the world: on the west side of the round they are in the
-   sun, and in the shade of the tower and of their own roof they are not (sun.js). What stands still of it is in square.js, who turns it in carousel.js.
+   the horses go up and down in the shader. Its light is worked out there too, for each corner as it turns: the light of the side it looks to, as everything
+   that stands still has it (sun.js), and no shadow is thrown on it. What stands still of it is in square.js, who turns it in carousel.js.
 
      createFair({ mat, at }, { solids, world, clock }) → {
-       group       to be added to the scene         roof    what throws its shadow on the square: for sunlight()        lit(light)   what sunlight() gave back
+       group       to be added to the scene
        step()      where it is by the clock now: the solids of the horses, and their backs, which carry whoever stands on one. Once in each frame, before anybody moves
        show()      the picture of that            angle    of horse 0      by     how far it has gone since the step before      pace     radians a second      at      the time of that step, for its keeper
        seat(i)     where one sits on horse i, now       nearest(x, z)   → i        friend(s)   a friend who rides, on the horse where he is in this picture (online/others.js) } */
@@ -16,7 +16,6 @@ import { share } from '../../../engine/share.js';
 import { GRAZED, LIT, SHADE } from '../plain/look.js';
 import { BOB, BODY, DECK, FAIR, HORSES, POLE, RING, SADDLE, TAU, WAVES, lift, onRing, seat, seconds, turned } from './carousel.js';
 import { BLUE, GOLD, INK, MILK, OAK, RED, quad, tools } from './kit.js';
-import { shine } from './sun.js';
 
 const vec = v => `vec3(${v.map(n => n.toFixed(3)).join(', ')})`;
 /* bake() of the plain's look.js for a side that turns. It is the same light, corner for corner. */
@@ -50,7 +49,6 @@ export function createFair({ mat, at }, { solids = [], world = null, clock = sec
     f.rect(0, 4.17, 4.37, 1.69, .14, .22, GOLD);
     f.pic('wheel', 0, 3.64, 4.405, .51, .51, GOLD);
   }
-  const roofed = piles.plain.pos.length;
   for (const { i, at: a, high: h } of HORSES) {
     const f = t.turn(0, 0, 0, a).turn(0, 0, RING), c = [MILK, OAK, '#476682'][i % 3];
     horse = 0; f.rect(POLE, .2, 0, .088, 3.2, .088, GOLD); f.rect(POLE, 3.4, 0, .088, 1.4, .088, GOLD);
@@ -84,18 +82,13 @@ export function createFair({ mat, at }, { solids = [], world = null, clock = sec
   line.vertexShader = 'attribute float horse; uniform float round_;\n' + line.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${RIDES}`);
   put({ position: [piles.line.pos, 3], normal: [piles.line.nor, 3], horse: [piles.line.horse, 1] }, line, .5, 'lines');
 
-  /* The roof as it lies in the town, for the light, which is worked out once: its sixteen sides look the same however far they have gone round */
-  const cloth = piles.plain.pos.slice(0, roofed), stone = new THREE.BufferGeometry(); for (let i = 0; i < cloth.length; i++) cloth[i] += FAIR[i % 3];
-  stone.setAttribute('position', new THREE.Float32BufferAttribute(cloth, 3)); stone.setIndex(Array.from({ length: cloth.length / 3 }, (_, i) => i));
-
   /* What one bumps into: three circles for each horse, whose bounds hold for the whole round, because the grid of the physics keeps them. The lens is never caught by one. On their backs one can stand. */
   const wide = RING + 1, bounds = { x0: FAIR[0] - wide, x1: FAIR[0] + wide, z0: FAIR[2] - wide, z1: FAIR[2] + wide };
   const bodies = HORSES.flatMap(h => BODY.map(([along, r]) => Object.assign(circle(FAIR[0], FAIR[2], r, FAIR[1] + DECK, FAIR[1] + h.high + SADDLE - BOB - .02, { cam: false, surface: 'wood', carousel: true }), bounds, { along, h })));
   const backs = HORSES.map(h => Object.assign(raft(FAIR[0], 0, FAIR[2], 1, 1), { deck: circle(0, 0, .42, 0, 0), surface: 'wood', h }));
   solids.push(...bodies); if (world) (world.rafts ??= []).push(...backs);
 
-  const fair = { group, roof: { geometry: stone, material: looks[0] }, angle: 0, by: 0, pace: 0, at: 0,
-    lit({ map, bare }) { for (const m of looks) { shine(m, map, bare); m.bare = bare; } },   /* next.js releases every picture that a material holds */
+  const fair = { group, angle: 0, by: 0, pace: 0, at: 0,
     step() {
       const now = clock(), angle = turned(now), by = Math.atan2(Math.sin(angle - fair.angle), Math.cos(angle - fair.angle)), far = Math.abs(by) > .2;
       if (now > fair.at) fair.pace = far ? 0 : by / (now - fair.at);

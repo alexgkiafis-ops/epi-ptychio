@@ -84,7 +84,7 @@ test('all houses have an approach, a continuous roof and an edge one can leave, 
   assert.ok(HOUSES.length >= 60);
   for (const h of HOUSES) {
     const { x, y, z, k, w, d, tile, stair, id, top } = h;
-    assert.ok(place.counts[id] <= 350, id);
+    assert.ok(place.counts[id] <= 470, id);   /* a farm of two storeys with a stair is the dearest: tiles with boards, a gutter and a ridge as the station has them, stone at its foot and corners, sills and shutters where one walks past */
     if (id === 'clock') { near(roofAt(11, -25), 24.3); continue; }
     for (const u of [-.25, 0, .25]) near(roofAt(x + u * w, z + u * w * k - d / 2), top, .1);
     if (tile || stair) {

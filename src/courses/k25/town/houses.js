@@ -1,55 +1,70 @@
 /* Each roof is the next street's pavement. The stepped tops under the tiles are small enough to slide down,
-   and point away from the ridge. A shop is cut out of its house, with four metres clear behind the lintel. */
-import { BLUE, RED, INK, MILK, flight, quad, face, paving } from './kit.js';
+   and point away from the ridge. A shop is cut out of its house, with four metres clear behind the lintel.
+   A house is built as the Κάμπος builds (plain/built.js): plaster or brick on a foot of cut stone, stone at its corners, one black line round all of it, and
+   red tiles. Where the roof is a street it stays flat and paved, and the tiles are a pent along its front, a hand thick, with boards below. Nothing that one
+   can bump into is other than it was: solid() says where one walks, and every roof is where it was. */
+import { tones } from '../../../world/kit.js';
+import { shape } from '../../../engine/shapes.js';
+import { GOLD, GREEN, INK, PALE, STONE, WALL, SETTS, flight, quad, face, wall as panel, paving } from './kit.js';
+import { C } from '../plain/look.js';
 import { HOUSES, local, roof } from './plan.js';
 
+/* FOOT: how high the stone at the foot of a wall goes, and OUT: how far it stands out of it, as in the plain. PENT: how far the tiles of a flat roof reach out, and how far they come down. */
+const FOOT = .72, OUT = .07, PENT = [.46, .3], THICK = .1, IRONWORK = '#3d3a52';
+/* The black line of the small parts of a house goes this far (built.js), and of what is on its roof or hangs on its front only CLOSE. From the square and the clock one looks down on sixty houses: there the line round each house is enough. */
+const NEAR = 40, CLOSE = 22;
 export function house(root, h) {
-  const { w, y, d, top, tile, eave, shop, wash } = h, t = root.street(h), a = w / 2;
-  const wall = (x, z, width, deep, low = y) => t.rect(x, low, z, width, eave - low, deep, wash, 'wall', true);
+  const { w, y, d, top, tile, eave, shop, wash, built } = h, t = root.street(h), a = w / 2, inner = tones(wash, .7)[0];
+  const wall = (x, z, width, deep, low = y, skip = 'yY') => t.rect(x, low, z, width, eave - low, deep, wash, built, false, 0, skip);
   const solid = (x, z, width, deep, low = y) => t.solid(x, low, z, width, eave - low, deep, { house: h.id });
   if (shop) {
     /* Keep the same stops for the walker, but plaster each flank in one piece. Otherwise
-       the ink draws the back of the shop as a black crack all the way up the outside. */
-    wall(0, -d / 2 - 2, 3.5, d - 4);
+       the ink draws the back of the shop as a black crack all the way up the outside. Inside it is in the shade: its walls and its ceiling are darker (the passage of the station). */
+    wall(0, -d / 2 - 2, 3.5, d - 4, y, 'yYxXz');
     solid(0, -d / 2 - 2, w, d - 4);
     for (const s of [-1, 1]) {
       const x = s * (a + 1.75) / 2;
-      wall(x, -d / 2, a - 1.75, d);
+      wall(x, -d / 2, a - 1.75, d, y, 'yY' + (s > 0 ? 'x' : 'X'));
       solid(x, -2, a - 1.75, 4);
+      t.put(quad(...(s > 0 ? [[1.75, y, -4], [1.75, y, 0], [1.75, y + 3.2, 0], [1.75, y + 3.2, -4]] : [[-1.75, y, 0], [-1.75, y, -4], [-1.75, y + 3.2, -4], [-1.75, y + 3.2, 0]]), [0, y / WALL, 4 / WALL, (y + 3.2) / WALL]), inner, built);
     }
-    wall(0, -2, 3.5, 4, y + 3.2);
+    wall(0, -2, 3.5, 4, y + 3.2, 'yYxXz');
+    t.put(quad([-1.75, y + 3.2, -4], [1.75, y + 3.2, -4], [1.75, y + 3.2, 0], [-1.75, y + 3.2, 0], [0, 0, 3.5 / WALL, 4 / WALL]), tones(C.plank, .66)[0], 'plank');
     solid(0, -2, 3.5, 4, y + 3.2);
   } else {
     wall(0, -d / 2, w, d);
     solid(0, -d / 2, w, d);
   }
+  t.hull(0, y, -d / 2, w, eave - y, d);
   if (!tile) {
-    t.rect(0, top - .21, -d / 2, w + .16, .22, d + .16, '#ebcc9d', 'flag');
+    /* The roof is a street: the setts of the street lie on it from wall to wall. */
+    t.put(paving(-a, a, -d, 0, top, SETTS), '#fff4e2', 'pave');
+    /* Red tiles along its front, as every roof of the plain has them: they hang under the slab, out over the street, and stop nobody's foot. */
+    const [out, drop] = PENT, x = a + .1, hi = top, lo = hi - drop, len = Math.hypot(out, drop) / WALL, u = x / WALL;
+    const A = [-x, lo, out], B = [x, lo, out], D = [x, hi, 0], E = [-x, hi, 0], F = [-x, lo - THICK, out], G = [x, lo - THICK, out], I = [x, hi - THICK, 0], J = [-x, hi - THICK, 0];
+    const pent = sides => shape(tri => { for (const [p0, p1, p2, p3, u0, u1, v] of sides) { tri([...p0, u0, 0], [...p1, u1, 0], [...p2, u1, v]); tri([...p0, u0, 0], [...p2, u1, v], [...p3, u0, v]); } }, { flat: true });
+    const cloth = [[A, B, D, E, -u, u, len], [F, G, B, A, -u, u, THICK / WALL], [G, I, D, B, 0, len, THICK / WALL], [J, F, A, E, 0, len, THICK / WALL]], boards = [[G, F, J, I, -u, u, len]];
+    t.put(pent(cloth), ['#ffffff', '#fff1e6', '#f6e6dc', '#ffffff'][h.i % 4], 'tile'); t.put(pent(boards), C.wood, 'plank');
+    if (h.row !== undefined) t.put(pent([...cloth, ...boards, [E, D, I, J, 0, 1, 1]]), '#ffffff', 'none', 30);   /* its own black line along the two streets where one walks under it. Further up the line of the house is enough */
     if (h.stair) {
       const f = t.turn(h.stair * (a + .84), y, 1);
       flight(f, 1.64, d - 1, top - y);
       /* A real landing, long enough to finish the stride and turn onto the roof. */
-      f.rect(0, 0, -d, 1.64, top - y, 2, '#d6aa7c', 'stone', false, 0, 'y');
+      f.rect(0, 0, -d, 1.64, top - y, 2, STONE, 'stone', NEAR, 0, 'y');
       f.solid(0, 0, -d, 1.64, top - y, 2);
     }
   } else {
-    for (const s of [-1, 1]) {
-      const u = s * (a + .22), b = s > 0 ? 0 : -d;
-      /* Tiles on boards, a hand thick, and a little over the wall: a sheet alone is not there for whoever looks up at it from below (the user, 26/12/2026). The upper side is where one climbs (roof()). */
-      const out = b + s * .42, low = eave - .84 * (top - eave) / d, at = (x, y, v, down = 0) => [x, y - down, v], T = .16;
-      const [A, B, C, D] = [[-u, low, out], [u, low, out], [u, top, -d / 2], [-u, top, -d / 2]], [E, F, G, H] = [A, B, C, D].map(c => at(...c, T));
-      t.put(quad(A, B, C, D, [0, 0, w / 3, 1.3]), ['#fff2e4','#dfbfbd','#ffc685','#e6bb99'][h.i % 4], 'tile');
-      t.put(quad(F, E, H, G, [0, 0, w / 3, 1.3]), '#a8714c', 'plank');
-      for (const q of [[E, F, B, A], [F, G, C, B], [H, E, A, D]]) t.put(quad(...q, [0, 0, 2, .1]), '#9c5a3c');
-      t.put(quad([s * a, eave, b], [s * a, eave, -d - b], [s * a, top, -d / 2], [s * a, top, -d / 2]), wash, 'wall');
-    }
+    /* Tiles on boards, a hand thick, with a gutter and a ridge: the roof of the station (roof() of the plain). A sheet alone is not there for whoever looks up at it from below (the user, 26/12/2026).
+       Its upper side is where one climbs (roof()), so the slab hangs its own thickness below that. */
+    t.B.roof(t.K, { x0: -a, x1: a, z0: -d, z1: 0, h: eave - .16, top: top - .16, over: .42, ends: .22, tint: ['#ffffff', '#fff1e6', '#f6e6dc', '#ffffff'][h.i % 4], line: 54 });
+    for (const s of [-1, 1]) t.put(shape(tri => { const p = (z, high) => [s * a, high, z, -s * z / WALL, high / WALL], l = [p(0, eave), p(-d, eave), p(-d / 2, top)]; tri(...(s > 0 ? l : [l[1], l[0], l[2]])); }, { flat: true }), wash, built);
     for (let i = 0; i < 20; i++) {
       const v = -d * (i + .5) / 20;
       t.solid(0, eave - .02, v, w, roof(h, v) - eave + .02, d / 20, { house: h.id });
     }
     const f = t.turn(-a - .78, y, .5);
     flight(f, 1.5, d - .9, eave - y);
-    f.rect(0, 0, .2 - d, 1.5, eave - y, 1.4, '#d6aa7c', 'stone', false, 0, 'y');
+    f.rect(0, 0, .2 - d, 1.5, eave - y, 1.4, STONE, 'stone', NEAR, 0, 'y');
     f.solid(0, 0, .2 - d, 1.5, eave - y, 1.4);
   }
 }
@@ -76,7 +91,7 @@ export function scaffold(t) {
   const decks = [[14, 24.3], [24.3, 30.65], [30.65, 37]];
   for (const [i, [y, high]] of decks.entries()) {
     const s = i === 1 ? -1 : 1, z = i === 1 ? -16.9 : -19.65;
-    flight(t.turn(-7.6 * s, y, z, -s * Math.PI / 2), 2, 15.2, high - y, { open: true, wood: true });
+    flight(t.turn(-7.6 * s, y, z, -s * Math.PI / 2), 2, 15.2, high - y, { open: true, wood: true, edge: true });
     t.rect(s * 8.88, high - .28, -18.24, 2.56, .28, 5.48, '#d89857', 'plank');
     t.solid(s * 8.88, high - .28, -18.3, 2.56, .28, 5.6, { surface: 'wood' });
   }
@@ -87,21 +102,32 @@ export function scaffold(t) {
   }
 }
 
-/** In these streets every family has a colour. The shutters go upstairs too, and the upstairs neighbour
-    uses the same paint on the wood of the roof. Most of the ironwork is a picture, with air between the bars. */
-export function dressHouse(root, h, fires) {
-  const { w, y, d, top, tile, eave, shop, i, stair } = h, t = root.street(h), a = w / 2;
-  const tone = (i + Math.floor(i / 7)) % 5, deep = [BLUE, RED, '#227e73', '#814637', '#42577e'][tone], levels = Math.max(1, Math.round((eave - y) / 2.93)), dh = (eave - y) / levels;
-  const band = (Y, wide, color) => t.rect(0, Y, -d / 2, w + .044, wide, d + .044, color, 'plain', false, h.crown && Y > y ? 0 : 68, 'yY');
-  if (!shop) band(y, .52, '#a4765b');
-  band(eave - .36, .27, deep);
-  if (!tile && h.row !== undefined) {
-    t.rect(0, top, -.14, w, .46, .32, '#ffdc9e', 'wall', false, 76);
-    t.solid(0, top, -.14, w, .46, .32, { cam: 'foot' });
-    t.rect(0, top + .42, -.14, w + .08, .08, .39, deep, 'plain', false, 60, 'y');
+/* A window stands open as in the village: each leaf hangs a little off the wall, by `open` radians. low: down at the street one looks along the wall, and there the nearer one shows its back. It is the plain's blue shutter. */
+function leaves(f, u, y0, y1, half, open, low = true) {
+  const c = Math.cos(open) * half, s = Math.sin(open) * half, uv = f.skin('shutter', 'sheet'), P = ([x, z], y) => [x, y, z];
+  for (const k of [-1, 1]) {
+    const hinge = [u + k * half, .04], tip = [u + k * (half + c), .04 + s], q = k < 0 ? [P(tip, y0), P(hinge, y0), P(hinge, y1), P(tip, y1)] : [P(hinge, y0), P(tip, y0), P(tip, y1), P(hinge, y1)];
+    f.put(quad(...q, uv), '#ffffff', 'sheet'); if (low) f.put(quad(q[1], q[0], q[3], q[2], uv), '#a9b0c8', 'sheet');
   }
+}
+
+/** What a house has on its walls, in the hand of the plain: stone at its foot and at its free corners, a door of two blue leaves with a stone over it and a step, windows of six panes
+    with a sill and blue shutters, and where somebody lives upstairs a balcony with an iron rail. Where nobody walks past, a window is only its picture. Most of the ironwork is a picture, with air between the bars. */
+export function dressHouse(root, h, fires) {
+  const { w, y, d, top, tile, eave, shop, i, stair, built, wash } = h, t = root.street(h), a = w / 2, row = h.row !== undefined;
+  const levels = Math.max(1, Math.round((eave - y) / 2.93)), dh = (eave - y) / levels, tall = Math.min(1.6, dh - 1.3), wide = tall * .69, sill = Math.min(1, dh - tall - .4);
+  if (!tile && row) {
+    /* The low wall along the front of a roof that is a street, of pale stone. */
+    t.rect(0, top, -.14, w, .46, .32, PALE, 'stone', CLOSE, 76, 'y');
+    t.solid(0, top, -.14, w, .46, .32, { cam: 'foot' });
+  }
+  /* Stone at the corners that stand free: the two sides of it that one sees, a finger out of the wall. */
+  for (const s of [-1, 1]) for (const back of h.garden ? [0, 1] : [0]) t.rect(s * (a - .185), y + FOOT, back ? .185 - d : -.185, .47, eave - y - FOOT, .47, PALE, 'stone', false, 0, 'yY' + (s > 0 ? 'x' : 'X') + (back ? 'Z' : 'z'));
+  /* The foot of stone stands out of the wall: one piece round the three walls that have no door, and on the fourth it stops at the door and at the mouth of a shop. */
+  const doors = h.garden && y === 3 ? 2 : 0;
+  t.rect(0, y, -d / 2 + (doors ? .5 : -.5) * (OUT + .01), w + 2 * OUT, FOOT, d + OUT - .01, STONE, 'stone', false, 0, 'y' + (doors ? 'z' : 'Z') + (row ? 'z' : ''), WALL, false);
   for (const [j, [x, z, width]] of [[0, 0, w], [a, -d / 2, d], [0, -d, w], [-a, -d / 2, d]].entries()) {
-    if (h.row !== undefined && j === 2) continue;
+    if (row && j === 2) continue;
     const front = !j, end = j % 2, f = t.turn(x, y, z, j * Math.PI / 2, end ? 43 : 78);
     /* The stair takes the whole gable. In the first pair of lanes its other cheek
        is the next house's wall. The two high ramps run flush against the crown. */
@@ -113,61 +139,67 @@ export function dressHouse(root, h, fires) {
       const gap = u * (o.tile ? -1 : o.stair) - o.w / 2;
       return gap > 0 && gap < 1.8 && v + d / 2 > -o.d && v - d / 2 < 1;
     })) continue;
-    const n = end || stair || h.crown && j === 2 ? 2 : 3, door = h.garden && y === 3 ? j === 2 : front && !shop;
+    const n = end || stair || h.crown && j === 2 ? 2 : 3, door = h.garden && y === 3 ? j === 2 : front && !shop, at = k => (k - (n - 1) / 2) * (width - .5) / n, way = door ? at(n === 2 ? i % 2 : 1) : null;
     /* The fountain occupies the missing plot and both lanes beside it are level. */
     const fountain = h.row === 1 && end && h.x + x <= -12 && h.x + x >= -25.8;
-    const posts = !end && !(shop && front);
-    if (posts && !stair) for (const s of [-1, 1]) f.put(face((width / 2 - .18) * s, .05, .014, .33, eave - y - .4), '#fbe4bc', 'wall');
+    const rim = width / 2 + OUT, hole = front && shop ? [-1.97, 1.97] : way === null ? null : [way - .85, way + .85];
+    if (j === doors) for (const [p, q] of hole ? [[-rim, hole[0]], [hole[1], rim]] : [[-rim, rim]]) f.rect((p + q) / 2, 0, OUT / 2, q - p, FOOT, OUT, STONE, 'stone', false, 0, 'yz');
     if (front && shop) {
+      /* Posts and a beam of the green of the station, and beside the mouth what he makes, behind glass. */
       for (const s of [-1, 1]) {
-        f.rect(s * 1.86, 0, .11, .22, 3.2, .22, deep, 'plain', false, 72, 'yzY');
-        if (shop !== 'gear' && shop !== 'weights' && !(shop === 'oven' && s < 0)) f.pic('win' + tone + (s === 1 ? '2' : '1'), s * 3.04, .85, .019, 1.86, 1.67);
+        f.rect(s * 1.86, 0, .11, .22, 3.2, .22, GREEN, 'plain', CLOSE, 72);
+        if (shop !== 'gear' && shop !== 'weights' && !(shop === 'oven' && s < 0)) { f.pic('show', s * 3.04, .95, .03, 1.06, 1.5, '#fff', 72, 'ink'); f.rect(s * 3.04, .83, .09, 1.3, .12, .18, PALE, 'stone', false, 0, 'yz'); }
       }
-      f.rect(0, 3.12, .09, 4.12, .25, .3, deep, 'plain', false, 72, 'z');
-      f.put(face(0, .04, -3.985, 3.5, 3.15), '#8e5446', 'plank');
+      f.rect(0, 3.12, .09, 4.12, .25, .3, GREEN, 'plain', CLOSE, 72);
+      f.put(panel(0, .04, -3.985, 3.5, 3.15), tones(C.wood, .78)[0], 'plank');
       continue;
     }
     for (let l = 0; l < levels; l++) for (let k = 0; k < n; k++) {
-      const u = (k - (n - 1) / 2) * (width - .5) / n, bottom = dh * l;
+      const u = at(k), bottom = dh * l;
       /* The inner end of a lane climbs a storey. Behind the square the street
          itself rises 1.3 m, enough to swallow half a ground-floor window. */
       const uphill = j === 2 || end && (j === 1 ? k === 1 : k === 0);
       if (ramp && y + bottom + dh > 28) continue;
-      if (uphill && !fountain && (h.row !== undefined || !l && y === 14 && h.z - d < -27)) continue;
-      if (door && !l && k === (n === 2 ? i % 2 : 1)) {
-        const high = Math.min(2.38, dh - .24);
-        f.pic('door', u, 0, .028, 1.44, high, deep, 74, 'pics');
+      if (uphill && !fountain && (row || !l && y === 14 && h.z - d < -27)) continue;
+      if (door && !l && u === way) {
+        const high = Math.min(2.45, dh - .3);
+        f.pic('door', u, 0, .028, 1.3, high, '#fff', 74, 'sheet');
         if (!stair) {
-          f.rect(u, high - .04, .1, 1.77, .16, .32, MILK, 'wall', false, 48, 'z');
-          f.rect(u, 0, .12, 1.77, .14, .52, '#dfc7a6', 'stone', false, 32, 'yz');
+          f.rect(u, high, .035, 1.66, Math.min(.3, dh - high - .02), .07, STONE, 'stone', false, 48, 'z');
+          f.rect(u, 0, .21, 1.7, .16, .42, STONE, 'stone', false, 32, 'yz');
         }
-      } else {
-        const balcony = front && l === 1 && k === (i % n) && !stair;
-        if (balcony) {
-          f.pic('tall', u, bottom, .019, 1.12, Math.min(2.18, dh - .41), '#fff3d4', 55, 'pics');
-          f.rect(u, bottom - .15, .55, 2.32, .16, 1.15, MILK, 'wall', false, 55, 'z');
-          f.solid(u, bottom - .15, .55, 2.32, .16, 1.15, { veil: true });
-          f.pic('rail', u, bottom, 1.12, 2.3, .92, INK, 45, 'cut');
-          for (const s of [-1, 1]) f.turn(u + s * 1.12, bottom, .56, s * Math.PI / 2).pic('rail', 0, 0, 0, 1.13, .92, INK, 40, 'cut');
-          if (i % 3) f.pic('bloom', u + .32, bottom - .39, 1.16, 1.68, 1.02, '#fff', 34, 'cut');
-        } else if (i % 6 === 3 && dh >= 2.6 && !end && k === 0 && !l) {
-          for (const s of [-1, 1]) f.pic('shutter', u + s * .32, .86, .019, .64, 1.52, deep, 60, 'pics');
-        } else if (!end || h.row === undefined || l > 0) {
-          const lit = (i + j + k * 3 + l) % 4 === 1, pane = Math.min(1.61, dh - 1.04);
-          const kind = h.back && (i + j * 2 + l * 3 + k) % 7 < 2 ? 3 : lit ? 1 : 0;
-          f.pic('win' + tone + kind, u, bottom + Math.min((dh - pane) * .63, dh - pane - .43), .019, 2.1, pane, '#fff', h.crown && front && l === levels - 1 ? 117 : undefined);
-        }
+        continue;
+      }
+      /* fine: somebody walks past it, in the street or in its garden. Further up, at the ends and on the high rows it is a picture. */
+      const fine = (front || j === doors) && l < 2 && !h.crown, open = .12 + (i * 7 + j * 3 + k * 5 + l * 2) % 5 * .1;
+      if (front && l === 1 && k === (i % n) && !stair) {
+        const high = Math.min(2.3, dh - .41);
+        f.pic('tall', u, bottom, .026, 1, high, '#fff', 55, 'pics'); leaves(f, u, bottom + .04, bottom + high - .04, .5, open, false);
+        f.rect(u, bottom - .15, .55, 2.32, .16, 1.15, PALE, 'stone', CLOSE, 55, 'z');
+        f.solid(u, bottom - .15, .55, 2.32, .16, 1.15, { veil: true });
+        f.pic('rail', u, bottom, 1.12, 2.3, .92, IRONWORK, 45, 'cut');
+        for (const s of [-1, 1]) f.turn(u + s * 1.12, bottom, .56, s * Math.PI / 2).pic('rail', 0, 0, 0, 1.13, .92, IRONWORK, 40, 'cut');
+        if (i % 3) f.pic('bloom', u + .32, bottom - .39, 1.16, 1.68, 1.02, '#fff', 34, 'cut');
+      } else if (i % 6 === 3 && dh >= 2.6 && !end && k === 0 && !l) {
+        /* Somebody is away: both leaves shut. */
+        for (const s of [-1, 1]) f.pic('shutter', u + s * wide / 4, sill, .034, wide / 2, tall, '#fff', 60, 'sheet');
+        f.rect(u, sill - .12, .09, wide + .24, .12, .18, PALE, 'stone', false, 0, 'yz');
+      } else if (!end || !row || l > 0) {
+        const y0 = bottom + sill;
+        f.pic('window', u, y0, .026, wide, tall, '#fff', 0, 'sheet');
+        if (fine) { f.rect(u, y0 - .12, .09, wide + .24, .12, .18, PALE, 'stone', false, 0, 'yz'); leaves(f, u, y0, y0 + tall, wide / 2, open, !l); }
+        else if (!end && !h.crown) for (const s of [-1, 1]) f.pic('shutter', u + s * (wide * .75 + .02), y0, .034, wide / 2, tall, '#fff', 0, 'sheet');
       }
     }
   }
   if (i % 4 !== 2 || shop) {
+    /* A chimney of brick with a stone on it. */
     const x = (i % 2 ? -1 : 1) * (a - .98), v = -d * (tile ? .54 : .72), base = top - (tile ? .36 : 0), high = top + 1 + .27 * (i % 4);
-    t.rect(x, base, v, .54, high - base, .5, '#d58a70', 'brick', false, 80, 'y');
-    t.rect(x, high, v, .74, .17, .7, '#6d4040', 'plain', false, 75, 'y');
+    t.rect(x, base, v, .54, high - base, .5, C.brick, 'brick', CLOSE, 80, 'yY');
+    t.rect(x, high, v, .74, .17, .7, STONE, 'plain', false, 75, 'y');
     t.solid(x, base, v, .61, high - base + .17, .57, { cam: 'foot' });
     if (h.id === 'oven' || h.id === 'post' || i % 7 === 0) fires.push(t.xyz(x, high + .17, v));
   }
-  if (tile) {
-    t.rect(0, top - .08, -d / 2, w + .5, .15, .21, '#d67743', 'plain', false, 64, 'y');
-  } else if (!stair && !(h.back && i % 2) && i % 3 === 1) t.put(paving(-2, .6, -4.5, -2.6, top + .03, 1), '#f6bc83', 'flag', false, 35);
+  /* Here and there somebody has laid large flags where he sits in the evening. */
+  if (!tile && !stair && !(h.back && i % 2) && i % 3 === 1) t.put(paving(-2, .6, -4.5, -2.6, top + .03, 1.7), '#fff6e4', 'flag', false, 35);
 }

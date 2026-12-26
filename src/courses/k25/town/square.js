@@ -3,12 +3,13 @@
 import { circle } from '../../../engine/physics.js';
 import { pose } from '../../../engine/shapes.js';
 import { scope } from '../land/scope.js';
-import { GOLD, RED, BLUE, INK, MILK, OAK, quad, paving } from './kit.js';
+import { CLOSE, GOLD, GREEN, RED, BLUE, INK, MILK, OAK, STONE, quad, paving } from './kit.js';
+import { awning } from './workshops.js';
 import { CRATE, DECK, EDGE, FAIR } from './carousel.js';
 import { tree } from './road.js';
 import { bend, HOUSES, BEDS } from './plan.js';
 
-const TAU = Math.PI * 2, GREEN = '#266e60', SAND = '#efc887';
+const TAU = Math.PI * 2, SAND = '#f6e6c8';
 export const BENCHES = [[7, 14, 3.32, 0], [17.6, 14, -4.58, -.64], [-13, 8.5, 2.8, 1.57]];
 export const GLASS = [18.8, 14, 3.86], PLANK = [0, 37.19, -15.25];
 
@@ -45,18 +46,18 @@ function arches(t) {
     const f = t.turn(x, y, z + bend(x) - .92, 0, 60);
     f.rect(0, 3.61, 0, 1.8, 1.89, 1.16, SAND, 'wall', true);
     f.solid(0, 3.61, 0, 1.86, 1.89, 1.16);
-    for (const s of [-1, 1]) f.beam([s * .97, 2.94, .46], [s * .28, 3.79, .46], .27, '#92573d');
+    for (const s of [-1, 1]) f.beam([s * .97, 2.94, .46], [s * .28, 3.79, .46], .27, OAK, 'plain', 0, CLOSE);
     f.pic('peep', 0, 4, .61, .8, .8, '#fff', 48, 'pics');
   }
   /* A cross passage under the high end of each main stair. */
   for (const [y, z] of [[3, 19.3], [8.5, 5.9]]) for (const s of [-1, 1]) {
     const f = t.turn(1.63 * s, y, z - 7, Math.PI / 2 * s, 40);
     for (const j of [-1, 1]) {
-      f.rect(1.63 * j, 0, 0, .37, 3.12, .37, '#cc9b73', 'stone');
+      f.rect(1.63 * j, 0, 0, .37, 3.12, .37, STONE, 'stone', CLOSE);
       f.solid(1.63 * j, 0, 0, .37, 3.12, .37);
-      f.beam([1.66 * j, 2.59, 0], [.77 * j, 3.36, 0], .34, SAND);
+      f.beam([1.66 * j, 2.59, 0], [.77 * j, 3.36, 0], .34, OAK, 'plain', 0, CLOSE);
     }
-    f.rect(0, 3.25, 0, 2.06, .28, .36, SAND);
+    f.rect(0, 3.25, 0, 2.06, .28, .36, OAK, 'plain', CLOSE);
   }
 }
 export function square(t, T, solids, lights) {
@@ -74,8 +75,8 @@ export function square(t, T, solids, lights) {
   arches(t);
   for (const s of [-1, 1]) {
     const f = t.turn(2.55 * s, 8.5, 14.37);
-    f.rect(0, -.2, 0, 1.5, .2, 1.68, '#d4a675', 'plank'); f.solid(0, -.2, 0, 1.53, .2, 1.68);
-    for (const z of [-.65, .65]) f.beam([.78 * s, -1.32, z], [-.72 * s, -.17, z], .16, OAK);
+    f.rect(0, -.2, 0, 1.5, .2, 1.68, '#d4a675', 'plank', CLOSE); f.solid(0, -.2, 0, 1.53, .2, 1.68);
+    for (const z of [-.65, .65]) f.beam([.78 * s, -1.32, z], [-.72 * s, -.17, z], .16, OAK, 'plain', 0, CLOSE);
   }
   /* The hour marks are set in the pavement too. Twelve rays point out of the roundel to the lanes. */
   const sun = t.turn(-1.32, 14.025, -9.83), at = (i, r) => [Math.sin(i * TAU / 24) * r, 0, Math.cos(i * TAU / 24) * r];
@@ -103,15 +104,15 @@ export function square(t, T, solids, lights) {
   }
   for (const [x, z, y, yaw] of [[28, 17.87, 3, .32], [-31, 3.24, 8.5, -.31], [16.9, -21, 14, -1.57], [-24.3, -33, 15.3, 0]]) {
     const stall = t.turn(x, y, z, yaw, 47);
-    stall.rect(0, 0, 0, 2.63, .85, 1.07, '#cb8236', 'plank', true);
+    stall.rect(0, 0, 0, 2.63, .85, 1.07, '#c08a55', 'plank', true);
     stall.solid(0, 0, 0, 2.63, .88, 1.07);
-    for (const u of [-1.17, 1.17]) stall.rect(u, .8, -.38, .12, 2.15, .12, INK);
-    stall.put(quad([-1.53, 2.34, .94], [1.53, 2.34, .94], [1.53, 2.96, -.6], [-1.53, 2.96, -.6], t.uv.stripes), '#fff', 'sign');
+    for (const u of [-1.17, 1.17]) stall.rect(u, .8, -.38, .12, 2.15, .12, GREEN, 'plain', CLOSE);
+    awning(stall, [-1.53, 2.34, .94], [1.53, 2.34, .94], [1.53, 2.96, -.6], [-1.53, 2.96, -.6], .2);
     stall.solid(0, 2.35, .15, 3.04, .4, 1.45, { veil: true });
     for (let i = -1; i <= 1; i++) {
       const col = [GREEN, RED, BLUE][i + 1];
       stall.rect(.83 * i, .85, 0, .68, .84, .51, col, 'plank');
-      stall.pic('clock', i * .83, 1.02, .27, .61, .61, MILK);
+      stall.pic('watch', i * .83, 1.02, .27, .61, .61, MILK);
       stall.rect(.83 * i, 1.66, 0, .79, .12, .59, GOLD);
     }
   }

@@ -19,7 +19,7 @@
 
      const still = createStill({ bake })     all that never moves, as one thing to draw for each material and one for all outlines. Of each only what one can see from where one is (engine/sieve.js)
        still.add(shape, material, { at, tint, line, lit, mix, whole })     as batch().add. How far away a shape is still drawn follows from how large it is (seen()): what would be a few dots is not there
-                                                                      any more, and its outline dissolves before it. whole: how large the thing is of which it is a part, whole(parts): then it goes with that,
+                                                                      any more, and its outline dissolves before it. line: so many metres instead of true: its outline goes no further than that (one of STEPS). whole: how large the thing is of which it is a part, whole(parts): then it goes with that,
                                                                       and not before. mix(x, z): how light it is at that point, so that no ground is the same everywhere
        still.take(mesh, { reach, … })     something else that stays where it is, asked in the same way: the wheat, the shadows. …: options of sieve()
        still.build() → group     still.look(eye)   before every picture, as soon as the eye has looked: createEye() of engine/sieve.js, in the metres of the place */
@@ -63,7 +63,7 @@ export function createStill({ bake }) {
         for (let i = 0; i < n; i += 3) { const k = lit ? bake([s.nor[i], s.nor[i + 1], s.nor[i + 2]], [s.pos[i], s.pos[i + 1], s.pos[i + 2]]) : [1, 1, 1], m = mix ? mix(s.pos[i], s.pos[i + 2]) : 1; p.pos.push(s.pos[i], s.pos[i + 1], s.pos[i + 2]); p.col.push(colour.r * k[0] * m, colour.g * k[1] * m, colour.b * k[2] * m); }
         for (const v of s.uv) p.uv.push(v); for (let i = 0; i < n; i += 9) p.reach.push(d);
       }
-      if (line) { const d = far.ink; for (const v of s.pos) lines.pos.push(v); for (const v of s.soft) lines.nor.push(v); for (let i = 0; i < s.pos.length; i += 3) lines.gone.push(d); for (let i = 0; i < s.pos.length; i += 9) lines.reach.push(d); }
+      if (line) { const d = line === true ? far.ink : Math.min(far.ink || line, line); for (const v of s.pos) lines.pos.push(v); for (const v of s.soft) lines.nor.push(v); for (let i = 0; i < s.pos.length; i += 3) lines.gone.push(d); for (let i = 0; i < s.pos.length; i += 9) lines.reach.push(d); }
       return this;
     },
     build() {

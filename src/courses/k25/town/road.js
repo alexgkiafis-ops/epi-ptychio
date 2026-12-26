@@ -4,22 +4,24 @@ import { circle } from '../../../engine/physics.js';
 import { loft, pose } from '../../../engine/shapes.js';
 import { wear } from '../../../world/kit.js';
 import { ground } from './hill.js';
-import { GOLD, RED, BLUE, INK, MILK, OAK, flight, paving, quad } from './kit.js';
+import { GOLD, RED, BLUE, INK, MILK, OAK, PALE, STONE, flight, paving, quad } from './kit.js';
 import { HOUSES, WAYSIDE, POPLARS } from './plan.js';
 import { weather } from './workshops.js';
 
-function wall(t, x, z, end, deep, y, h = 1.3, trim = 0) {
+/* A dry wall of the fields: cut stone with a pale stone on it, and its black line. */
+function wall(t, x, z, end, deep, y, h = 1.3, trim = 0, line = 40) {
   const d = Math.hypot(end - x, deep - z), f = t.turn((x + end) / 2, y, (z + deep) / 2, Math.atan2(z - deep, end - x));
   /* At a return the long wall owns the corner. Keep the walking solid full length. */
   const inset = Math.abs(trim);
-  f.rect(trim / 2, -.09, 0, d - inset, h - .02, .43, '#d6ac81', 'stone', false, 0, 'y');
-  f.rect(trim / 2, h - .11, 0, d - inset, .13, .52, '#fff0bd', 'wall', false, 65, 'y');
+  f.rect(trim / 2, -.09, 0, d - inset, h - .02, .43, STONE, 'stone', line, 0, 'y');
+  f.rect(trim / 2, h - .11, 0, d - inset, .13, .52, PALE, 'stone', false, 65, 'y');
   f.solid(0, -.09, 0, d, h + .09, .44);
 }
 export function tree(t, T, solids, x, y, z, h, ripe = false) {
   const f = t.turn(x, y, z, x * 2.3);
   const items = ripe ? T.tree(h, h * .41, h > 7 ? '#77a059' : '#9fa435') : T.poplar(h / 11);
-  for (const p of items) f.put(p.s, p.tint, p.m, false, 0);
+  /* The black line of the plain's trees, as far as one stands among them: from the square and the clock one sees a hundred of them. */
+  for (const p of items) f.put(p.s, p.tint, p.m, p.line && (ripe ? 22 : 16), 0, true, false);
   solids.push(circle(x, z, ripe ? .39 : .19, y, y + h * .5, { cam: 'foot' }));
   if (ripe) {
     solids.push(circle(x, z, h * .35, y + h * .41, y + h * .8, { veil: true }));
@@ -28,9 +30,9 @@ export function tree(t, T, solids, x, y, z, h, ripe = false) {
 function engine(t, T, solids, at) {
   /* Eight metres from end to end. The gangway at the back takes one to the belt, and the bales leave the near side free. */
   const m = t.turn(7, 1, 72);
-  m.rect(0, 1.1, 0, 7.8, 2.1, 3.78, '#cd3b27', 'wall', true);
+  m.rect(0, 1.1, 0, 7.8, 2.1, 3.78, '#d2452e', 'plank', true);
   m.solid(0, 0, 0, 7.8, 3.2, 3.78);
-  m.rect(1.82, 3.2, .06, 3.9, 2.34, 3.3, RED, 'wall', true);
+  m.rect(1.82, 3.2, .06, 3.9, 2.34, 3.3, RED, 'plank', true);
   m.solid(1.82, 3.2, .06, 3.9, 2.34, 3.3);
   m.rect(1.82, 5.54, 0, 4.12, .16, 3.8, INK);
   m.round(2.95, 5.68, -.99, [[0, .34], [.23, .23], [2, .23], [2.26, .42]], 6, INK);
@@ -42,7 +44,7 @@ function engine(t, T, solids, at) {
     f.pic('wheel', 0, -1.02, .24, 2.04, 2.04, GOLD, 70);
   }
   m.pic('cog', -1.33, 1.88, 1.93, 1.21, 1.21, MILK, 70);
-  flight(m.turn(-1.32, 0, -7, Math.PI), 1.85, 5.26, 3.2, { wood: true, inset: .15 });
+  flight(m.turn(-1.32, 0, -7, Math.PI), 1.85, 5.26, 3.2, { wood: true, inset: .15, edge: true });
   const a = 4.4, b = -7.4, hi = 10.2, hill = x => 4.2 + (x - a) * 6 / (b - a);
   t.put(quad([a, 4.2, 70.88], [b, hi, 70.88], [b, hi, 73.12], [a, 4.2, 73.12], [0, 0, 5, 1]), '#858583', 'plank');
   for (const z of [70.94, 73.08]) {
@@ -68,8 +70,8 @@ export function outskirts(t, T, solids, at) {
   for (const h of HOUSES) if (h.garden) {
     const { x, y, z, w, d } = h, f = t.street(h), a = w / 2;
     if (y === 1) {
-      f.put(paving(-a - 2, a + 1.95, -d - .86, 3, h.id === 'cider' ? 1.024 : 1.017, 4), '#d2d580', 'grass');
-      f.put(paving(-.93, .93, 0, 3.15, 1.031), '#e4c695', 'flag');
+      f.put(paving(-a - 2, a + 1.95, -d - .86, 3, h.id === 'cider' ? 1.024 : 1.017, 3.2), '#eef0c4', 'grass');
+      f.put(paving(-.93, .93, 0, 3.15, 1.031, 1.7), '#fff6e4', 'flag');
       for (const s of [-1, 1]) {
         const end = h.id === 'cider' && s > 0 ? 2.37 : a + 1.86;
         wall(f, s * 1.32, 2.88, s * end, 2.88, y, .64);
@@ -85,9 +87,9 @@ export function outskirts(t, T, solids, at) {
   }
   for (const [x, z, h, ripe] of WAYSIDE) tree(t, T, solids, x, ground(x, z), z, h, ripe);
   /* The watered strips and the stubble. Leave room beside the road for the mailman. */
-  for (const [a, b, c, d, m, color] of [[-72, -33, 39, 93, 'field', '#f0d47a'], [-32, 17, 66, 83, 'stubble', '#efcd71'], [-32, -17, 40, 65, 'grass', '#ced28c'],
-    [-32, 21, 84, 94, 'field', '#f1e187'], [24, 75, 39, 56, 'field', '#e3b57d'], [37, 75, 57, 72, 'grass', '#d2cc73'], [51, 75, 74, 83, 'field', '#f5cb6b']]) {
-    t.put(paving(a, b, c, d, 1.011, 6), color, m);
+  for (const [a, b, c, d, m, color] of [[-72, -33, 39, 93, 'field', '#ffffff'], [-32, 17, 66, 83, 'stubble', '#ffffff'], [-32, -17, 40, 65, 'grass', '#eef0c4'],
+    [-32, 21, 84, 94, 'field', '#fff6dc'], [24, 75, 39, 56, 'field', '#fbe6c4'], [37, 75, 57, 72, 'grass', '#f4efc8'], [51, 75, 74, 83, 'field', '#ffffff']]) {
+    t.put(paving(a, b, c, d, 1.011, 3.2), color, m);
     for (let x = a + 1; x < b; x += 2.54) t.turn(x, 1, d - .42, x, 30).parts(m === 'stubble' ? T.sheaf() : T.tuft(1.63));
   }
   for (const [x, z, h] of POPLARS) tree(t, T, solids, x, 1, z, h);
@@ -96,7 +98,7 @@ export function outskirts(t, T, solids, at) {
     [23.38, 40, 23.38, 55], [25, 55, 74, 55, -.26], [-35, 40, -35, 85], [-33, 85, 16, 85]]) wall(t, a, b, c, d, 1, 1.3, trim);
   for (const s of [-1, 1]) {
     wall(t, s * 72.5, 32, s * 72.5, 36, 1, 3.3);
-    for (let i = 0; i < 14; i++) wall(t, s * 72.5, 36 + i / 2, s * 72.5, 36.5 + i / 2, 1, 3.3 - i / 7);
+    for (let i = 0; i < 14; i++) wall(t, s * 72.5, 36 + i / 2, s * 72.5, 36.5 + i / 2, 1, 3.3 - i / 7, 0, false);
   }
   /* The post boxes. Each farm has its own colour. */
   const post = t.turn(38.1, 1, 79.9, -.32, 50);
@@ -111,7 +113,7 @@ export function outskirts(t, T, solids, at) {
   post.solid(0, 0, 0, 4.8, 1.72, .49);
   weather(post.turn(-1.32, 1.73, 0, 0, 31), 0, 0, 0);
   const trough = t.turn(-3.74, 2.72, 32.94);
-  trough.rect(0, 0, 0, 2.32, .7, 1.25, '#b89574', 'stone', true);
+  trough.rect(0, 0, 0, 2.32, .7, 1.25, STONE, 'stone', true);
   trough.put(paving(-1, 1, -.43, .43, .72), '#7aa2aa', 'water');
   trough.solid(0, 0, 0, 2.32, .7, 1.25);
 }
