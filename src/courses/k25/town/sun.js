@@ -28,7 +28,7 @@ export function sunlight(group) {
       }
     }
   }
-  const map = new THREE.DataTexture(depth, W, H, THREE.RedFormat);
+  const map = new THREE.DataTexture(depth, W, H, THREE.RedFormat); map.name = 'town light';
   map.needsUpdate = true;
   for (const o of group.children) {
     const m = o.material;

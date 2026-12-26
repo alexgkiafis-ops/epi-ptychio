@@ -104,7 +104,7 @@ export function paints() {
     rug: piece(54, 40, (g, b) => { for (const [i, c] of [INK, GOLD, RED, BLUE, '#af3433'].entries()) b(i * 2, i * 2, 54 - i * 4, 40 - i * 4, c); g.translate(27, 20); g.rotate(TAU / 8); b(-8, -8, 16, 16, GOLD); b(-5, -5, 10, 10, BLUE); }),
     chain: piece(10, 96, (g, b) => { for (let j = 0; j < 96; j += 12) { b(1, j, 8, 10, INK); b(3, j + 2, 4, 6, GOLD); b(4, j + 6, 2, 8, INK); } }) };
   for (const [i, c] of [BLUE, RED, teal, '#814637', '#42577e'].entries()) for (let j = 0; j < 4; j++) pics['win' + i + j] = windowPane(c, j);
-  const a = pack(pics, 512), ink = lean(a.map, { alphaTest: .5 }), cut = lean(a.map, { alphaTest: .5, side: THREE.DoubleSide });
+  const a = pack(pics), ink = lean(a.map, { alphaTest: .5 }), cut = lean(a.map, { alphaTest: .5, side: THREE.DoubleSide });
   ink.name = 'porcelain'; cut.name = 'signs';
   return { ...look, farm: look.at, at: { ...village.at, ...a.at }, mat: { ...look.mat, ...village.mat, ink, sign: cut } };
 }

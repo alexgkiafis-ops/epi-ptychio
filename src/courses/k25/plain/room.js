@@ -193,6 +193,9 @@ export async function createRoom(game) {
     }
   }
   await rest();
+  /* The far side of the northern ditch. From the bridge one can look under the edge of
+     the wheat. Carry the stubble to the foot of the town, just below the real farms. */
+  lay(-FAR, 90 - OFF.x, -123, N0, G - .05, 'stubble');
   /* The ditch itself: two banks of earth with grass at their rim, and the water between them, so high that one sees it as one comes. One does not jump it. */
   { const S = .72, lip = .5, y = WET, rim = '#b4cf78', soil = '#d9a878', cut = (a, b, n) => Array.from({ length: n }, (_, i) => [a + (b - a) * i / n, a + (b - a) * (i + 1) / n]);
     lay(W0 + S - .1, W1 - S + .1, N0 + S, EDGE.south, y, 'water', { size: 4 }); lay(E0 + S - .1, E1 - S + .1, N0 + S, EDGE.south, y, 'water', { size: 4 });

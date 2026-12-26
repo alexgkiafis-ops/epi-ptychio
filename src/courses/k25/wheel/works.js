@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { detail } from '../../../engine/pace.js';
 import { block, loft, pose } from '../../../engine/shapes.js';
 import { batch, fades } from '../../../engine/batch.js';
+import { join } from '../../../world/kit.js';
 import { bake } from '../plain/look.js';
 import { BOARD, DECK, GAP, LEVEL, SLIDE, SPANS, WHEEL, here, sections } from '../land/far/mill.js';
 import { TREADS, across, end, lip, run, trough } from './ride.js';
@@ -54,7 +55,8 @@ export function wheel({ scene, mat, b, ride }) {
     slat(block(-1.52, 1.52, -.24, .17, s * .89 - .065, s * .89 + .065, { skip: 'yYxX' }), iron);
     slat(block(-1.52, 1.52, .17, .24, s * .89 - .075, s * .89 + .075, { skip: 'yxX' }), gold);
   }
-  const buckets = new THREE.InstancedMesh(tray.build().children[0].geometry, paint, WHEEL.count);
+  /* The spokes fade at the lens. A rider still needs to see the floor under his feet. */
+  const buckets = new THREE.InstancedMesh(tray.build().children[0].geometry, mat.plain.clone(), WHEEL.count);
   const pans = broad(buckets.geometry, n => n.length() > .82);
   buckets.name = 'fifteen buckets'; buckets.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, WHEEL.y, 0), 14); scene.add(buckets);
   const wood = (s, at = pose(0, 0, 0, WHEEL.yaw), tint = '#ffdda3', line = true) => b.add(s, mat.plank, { tint, at, line });
@@ -65,13 +67,15 @@ export function wheel({ scene, mat, b, ride }) {
   for (const [v, h] of TREADS) wood(block(BOARD - 1.55, BOARD + 1.55, .4, h, v - .46, v, { skip: 'yz' }), undefined, '#ffefc3', false);
   wood(block(BOARD - 1.55, BOARD + 1.55, 2.27, DECK, 4, 14.4, { skip: 'zZ' }));
   wood(block(-11.5, -3.4, 2.27, DECK, 1.2, 4));
+  const rail = [];
   for (const s of [-1, 1]) {
     const u = BOARD + s * 1.5;
-    for (const z of [4, 9.2, 14.4]) wood(block(u - .14, u + .14, -.4, 3.42, z - .14, z + .14));
-    wood(block(u - .09, u + .09, 3.16, 3.33, 4, 14.4));
-    wood(block(s < 0 ? -11.5 : u, s < 0 ? u : -3.4, 3.16, 3.33, 1.24, 1.43));
-    for (const x of [u, s < 0 ? -11.4 : -3.5]) wood(block(x - .12, x + .12, -.3, 3.42, 1.21, 1.46));
+    for (const z of [4, 9.2, 14.4]) rail.push(block(u - .14, u + .14, -.4, 3.42, z - .14, z + .14));
+    rail.push(block(u - .09, u + .09, 3.16, 3.33, 4, 14.4));
+    rail.push(block(s < 0 ? -11.5 : u, s < 0 ? u : -3.4, 3.16, 3.33, 1.24, 1.43));
+    for (const x of [u, s < 0 ? -11.4 : -3.5]) rail.push(block(x - .12, x + .12, -.3, 3.42, 1.21, 1.46));
   }
+  wood(join(...rail));
   wood(block(1.55, 2.45, -.3, LEVEL, -4.85, -3.95));
   function spin() {
     axle.rotation.z = -ride.angle;
@@ -82,7 +86,8 @@ export function wheel({ scene, mat, b, ride }) {
     buckets.instanceMatrix.needsUpdate = true;
   }
   return { spin, look(eye) {
-    const near = eye.whole || Math.hypot(eye.x, eye.z) < 37 * detail.reach;
+    /* Even across the valley, looking along a spoke shows both of its edges. */
+    const near = eye.whole || Math.hypot(eye.x, eye.z) < 84 * detail.reach;
     spokes(near); pans(near);
   } };
 }

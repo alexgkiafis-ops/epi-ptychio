@@ -1,6 +1,6 @@
 /* The scythed field below town, the crofts either side of the road, and the still belt up to the top of
    the straw. Everything beyond the dry wall belongs to the country. Trees and things made of wood come from the farm. */
-import { circle } from '../../../engine/physics.js';
+import { circle, poly } from '../../../engine/physics.js';
 import { loft, pose } from '../../../engine/shapes.js';
 import { wear } from '../../../world/kit.js';
 import { ground } from './hill.js';
@@ -13,14 +13,15 @@ function wall(t, x, z, end, deep, y, h = 1.3, trim = 0) {
   /* At a return the long wall owns the corner. Keep the walking solid full length. */
   const inset = Math.abs(trim);
   f.rect(trim / 2, -.09, 0, d - inset, h - .02, .43, '#d6ac81', 'stone', false, 0, 'y');
-  f.rect(trim / 2, h - .11, 0, d - inset, .13, .52, '#fff0bd', 'wall', false, 65, 'y');
+  f.rect(trim / 2, h - .11, 0, d - inset, .13, .52, '#fff0bd', 'wall', false, 65, 'y', 3, h + 1);
   f.solid(0, -.09, 0, d, h + .09, .44);
 }
 export function tree(t, T, solids, x, y, z, h, ripe = false) {
   const f = t.turn(x, y, z, x * 2.3);
   const items = ripe ? T.tree(h, h * .41, h > 7 ? '#77a059' : '#9fa435') : T.poplar(h / 11);
   for (const p of items) f.put(p.s, p.tint, p.m, false, 0);
-  solids.push(circle(x, z, ripe ? .39 : .19, y, y + h * .5, { cam: 'foot' }));
+  /* No foothold halfway up the poplar, in the hollow of its crown. */
+  solids.push(circle(x, z, ripe ? .39 : .19, y, y + h * (ripe ? .5 : 1), { cam: 'foot' }));
   if (ripe) {
     solids.push(circle(x, z, h * .35, y + h * .41, y + h * .8, { veil: true }));
   }
@@ -58,7 +59,14 @@ function engine(t, T, solids, at) {
   }
   const rings = [[0, 4.94], [3, 5.21], [6.8, 3.34], [9.18, 2.72]];
   t.turn(-10, 1, 72).put(wear(loft(rings, 12, true), at.straw), MILK, 'sheet', true);
-  for (const [j, [y, r]] of rings.entries()) if (j) solids.push(circle(-10, 72, r, 1, y + 1));
+  /* Follow the twelve faces up the taper. A foot can rest on any course, even between two rings. */
+  for (let j = 1; j < rings.length; j++) {
+    const [y, r] = rings[j], [h, a] = rings[j - 1], n = r < a ? Math.ceil((y - h) / .2) : 1;
+    for (let i = 1; i <= n; i++) {
+      const radius = a + (r - a) * i / n;
+      solids.push(poly(Array.from({ length: 12 }, (_, k) => [-10 - radius * Math.sin(k * Math.PI / 6), 72 - radius * Math.cos(k * Math.PI / 6)]), 1, 1 + h + (y - h) * i / n));
+    }
+  }
   for (const [x, z] of [[-22, 68], [-26, 55], [-29, 58]]) {
     t.turn(x, 1, z).parts(T.rick(), 90); solids.push(circle(x, z, 2, 1, 4.1));
   }

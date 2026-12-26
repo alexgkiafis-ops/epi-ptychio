@@ -46,7 +46,7 @@ export function clock(t) {
     hand.put(face(0, .35, .087, w * .23, r - 1.2), GOLD, 'plain', false, 96);
   }
   disc.round(0, .35, 0, [[0, .76], [.6, .67], [.75, .47]], 12, INK);
-  disc.round(0, 1.11, 0, [[0, .46], [.28, .22]], 10, GOLD);
+  disc.round(0, 1.11, 0, [[0, .46], [.28, .22]], 10, GOLD, false, 0, 1.8);
   t.round(0, 55.5, -28, [[0, 2.5], [.45, 2.5], [.6, 2.04]], 8, GOLD, true);
   t.round(0, 55, -28, [[0, .36], [.55, .45]], 6, INK);
   for (const s of [-1, 1]) for (const j of [-1, 1]) t.beam([7.5 * s, 61, -28 + 7.5 * j], [0, 71, -28], .22, GOLD);

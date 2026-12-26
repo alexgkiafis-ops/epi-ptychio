@@ -2,7 +2,6 @@
    All the moving water is one mesh. Each patch has a fixed envelope for the sieve. */
 import * as THREE from 'three';
 import { herd, sieve } from '../../../engine/sieve.js';
-import { detail } from '../../../engine/pace.js';
 import { LEVEL, SLIDE, WATER, here, sections } from '../land/far/mill.js';
 import { trough } from './ride.js';
 
@@ -51,13 +50,13 @@ export function spray({ scene, ride }) {
   });
   const vertices = new THREE.Float32BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
   geometry.setAttribute('position', vertices);
-  const sift = sieve(mesh, { made: herd(groups, Uint16Array.from({ length: pos.length / 3 }, (_, i) => i)) });
+  /* Judge each stretch from its own banks. From the wheat one can already see the foam
+     under the slide long before the middle of the aqueduct is near. */
+  const made = herd(groups, Uint16Array.from({ length: pos.length / 3 }, (_, i) => i));
+  made.away = new Float32Array(groups.length).fill(60);
   return { splash(p) { age = 0; hit = { x: p.x, z: p.z }; }, update(t) {
     age += t - time; time = t;
     for (const p of passes) { at = p.from * 3; p.draw(); }
     vertices.needsUpdate = true;
-  }, look(eye, camera) {
-    mesh.visible = camera.position.x > -44 * detail.reach && Math.hypot(camera.position.x - 42, camera.position.z) < 60 * detail.reach;
-    if (mesh.visible) sift(eye);
-  } };
+  }, look: sieve(mesh, { made }) };
 }

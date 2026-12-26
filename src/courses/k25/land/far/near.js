@@ -73,10 +73,18 @@ export function build(kit, p) {
   }
   const way = sections(WAY);
   for (let i = 1; i < way.length; i++) {
-    const edge = (j, w) => { const [a, , b] = way[j].at(w); return [x + a, i < 3 ? 1.83 : 1.45, z + b]; };
+    const edge = (j, w) => { const [a, , b] = way[j].at(w); return [j ? x + a : 38.4, j < 2 ? 1.04 : 1.45, z + b]; };
     p.quad(edge(i - 1, 1.5), edge(i, 1.5), edge(i, -1.5), edge(i - 1, -1.5), i === 4 ? WOOD : '#dbae72');
   }
-  p.quad([38.4, 1.8, -146], [38.4, 1.8, -50], [77, 1.8, -50], [77, 1.8, -146], '#dbac47', { grain: 8 });
+  /* The far bank of the ditch meets the stubble. The real orchard replaces both this ground
+     and the wheat when the path comes near. Leave the mouth of the path open. */
+  p.quad([38.4, 1, -178], [38.4, 1, -54], [90, 1, -54], [90, 1, -178], '#ceae68', { grain: 5 });
+  for (const s of [-1, 1]) {
+    const rim = s < 0 ? -146 : -54, end = z + way[0].at(s * 1.85)[2], back = z + way[2].at(s * 1.85)[2];
+    const [a, b, c, d] = s < 0 ? [rim, end, back, rim] : [end, rim, rim, back];
+    p.quad([38.4, 1, a], [38.4, 1, b], [38.4, 1.8, b], [38.4, 1.8, a], '#ce9239', { grain: 3 });
+    p.quad([38.4, 1.8, a], [38.4, 1.8, b], [77, 1.8, c], [77, 1.8, d], '#dbac47', { grain: 8 });
+  }
   /* From the high roofs one sees the hedges at both edges of the orchard,
      and the stone sides of the run down from the pool. */
   for (const v of [-48, 52]) kit.hedge(p, [[x - 87.6, z + v], [x + 114, z + v]], { step: 17, wide: 1.8, h: 1.8, tint: '#718637' });

@@ -73,10 +73,10 @@ export function scaffold(t) {
     const s = i === 1 ? -1 : 1, z = i === 1 ? -16.9 : -19.65;
     flight(t.turn(-7.6 * s, y, z, -s * Math.PI / 2), 2, 15.2, high - y, { open: true, wood: true });
     t.rect(s * 8.88, high - .28, -18.24, 2.56, .28, 5.48, '#d89857', 'plank');
-    t.solid(s * 8.88, high - .28, -18.3, 2.56, .28, 5.6, { surface: 'wood' });
+    t.solid(s * 8.88, high - .28, -18.24, 2.56, .28, 5.48, { surface: 'wood' });
   }
   t.rect(-1.28, 36.72, -17.36, 17.76, .28, 2.52, '#c99658', 'plank');
-  t.solid(-1.28, 36.72, -17.4, 17.76, .28, 2.6, { surface: 'wood' });
+  t.solid(-1.28, 36.72, -17.36, 17.76, .28, 2.52, { surface: 'wood' });
   for (const x of [-10, -5, 0, 5, 10]) for (const z of [-20.85, -18.48, -15.75]) {
     t.rect(x, 14, z, .24, 22.81, .24, '#8a512c', 'plank'); t.solid(x, 14, z, .24, 23, .24);
   }

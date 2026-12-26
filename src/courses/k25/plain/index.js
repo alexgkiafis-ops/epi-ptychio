@@ -341,12 +341,18 @@ export async function createPlace(game) {
   /* She keeps to her bank at the little bridge. Without this she follows into a place
      where she has no part and is left standing in the middle of the boards. */
   const bank = { x: 52.56, y: 1, z: -58.61, yaw: Math.PI + .43 };
+  const fork = { x: 66.64, y: 1, z: 34.92, yaw: E - .24 };
+  const waiting = he => room.town && he.z < -48 ? bank : he.x > 56 && Math.abs(he.z - 36) < 6 ? fork : null;
   let post = null; const posts = {};   /* post: where grandma has been sent, or 'beside' */
   function move(now = false) {
     const to = { ...homes(), ...S[id].people?.() };
     if (!bench.on && !bench.leaves && !away && !(talking && speaker === 'granny' && !now)) {
-      const p = room.town && h.z < -48 ? bank : to.granny, there = ashore(h) || (p !== 'beside' && p && near(h, p, post === p ? 16 : 11) ? p : 'beside');
-      if (now) { post = there; walks.halt(granny); stands(); if (there !== 'beside' || !seamless || !walks.meet(granny)) { const q = there === 'beside' ? beside() : there; granny.place(q.x, q.z, q.yaw ?? h.yaw, q.y); } if (there === 'beside') walks.beside(granny); }
+      const p = waiting(h) ?? to.granny, there = ashore(h) || (p !== 'beside' && p && near(h, p, post === p ? 16 : 11) ? p : 'beside');
+      /* He can turn back before she has reached the bank. Let her finish the walk he
+         saw from the other side instead of moving her to the post in one frame. */
+      if (now && seamless && post === there && (there === fork || there === bank)) {
+        if (!near(granny, there, .05)) walks.send(granny, there);
+      } else if (now) { post = there; walks.halt(granny); stands(); if (there !== 'beside' || !seamless || !walks.meet(granny)) { const q = there === 'beside' ? beside() : there; granny.place(q.x, q.z, q.yaw ?? h.yaw, q.y); } if (there === 'beside') walks.beside(granny); }
       else if (there !== post) { post = there; if (there === 'beside') walks.beside(granny); else walks.send(granny, there, { way: there.way, run: there.run }); }
     }
     for (const who of ['lena', 'marina', 'tasos']) {
@@ -496,7 +502,13 @@ export async function createPlace(game) {
     begun: () => S[id].begun?.() ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγουν μόνο τα βέλη που έβαλες' } : null,
     restart() { S[id].restart?.(); keep(); },
     preview,
-    alive(dt, time, who) { crowd(who); room.update(dt, time, who); farm.update(dt, who); far(who); },   /* the wheat, the mills, the train and who works in the fields, while he takes his book out, or looks over from the village */
+    alive(dt, time, who) {
+      /* She waits on the same bank in both pictures. A cold visit from the Wheel used to put
+         her at the town bridge until the very frame he crossed back into the plain. */
+      const at = room.town && who.z < -59 ? bank : who.x > 68 ? fork : null;
+      if (at && post !== at) { walks.halt(granny); granny.place(at.x, at.z, at.yaw, at.y); post = at; }
+      crowd(who); room.update(dt, time, who); farm.update(dt, who); far(who);
+    },
     /** As the story has left it, at once, without a sound and without a word: for whoever sees the plain from the village and has not been in it today (game/next.js, «beside»). Γιαγιά is with him, over there. */
     dress() {
       const heard = room.heard; room.heard = null;   /* the ribbon of the telegraph is laid out without its noise */

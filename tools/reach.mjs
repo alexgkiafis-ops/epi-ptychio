@@ -22,8 +22,15 @@ function go(world, from, dx, dz, seconds, jump) {
 export function explore({ world = yard.world, spawn = yard.SPAWN, outside = p => yard.outside(p), taken = () => false, fine = 'room', most = Infinity } = {}) {
   const seen = new Map(), back = new Map(), leaks = [], { cell, rise, dirs, walk, leap } = FINE[fine];
   const key = b => `${Math.round(b.x / cell)},${Math.round(b.z / cell)},${Math.round(b.y / rise)}`, WAYS = Array.from({ length: dirs }, (_, i) => [Math.sin(i / dirs * Math.PI * 2), Math.cos(i / dirs * Math.PI * 2)]);
+  /* Keep every jump for the escape test. A picture taken later cannot check the floor under
+     someone in mid-air, on another actor, or on a raft which has since moved. */
+  const fixed = new Set(), record = (k, b) => {
+    const p = { x: b.x, y: b.y, z: b.z };
+    seen.set(k, p);
+    if (b.grounded && b.floor?.tag !== 'actor' && !b.floor?.deck) fixed.add(p);
+  };
   const queue = [];
-  for (const s of [spawn].flat()) { const b = go(world, { y: 0, ...s }, 0, 0, .1), k = key(b); if (!seen.has(k)) { seen.set(k, { x: b.x, y: b.y, z: b.z }); queue.push(k); } }
+  for (const s of [spawn].flat()) { const b = go(world, { y: 0, ...s }, 0, 0, .1), k = key(b); if (!seen.has(k)) { record(k, b); queue.push(k); } }
   const start = queue[0];
   let at = 0;
   for (; at < queue.length && seen.size < most; at++) {
@@ -33,12 +40,12 @@ export function explore({ world = yard.world, spawn = yard.SPAWN, outside = p =>
       if (!back.has(n)) back.set(n, new Set());
       back.get(n).add(k);
       if (seen.has(n)) continue;
-      seen.set(n, { x: b.x, y: b.y, z: b.z });
+      record(n, b);
       if (outside(b)) leaks.push([p, b].map(o => [o.x, o.y, o.z].map(v => v.toFixed(1)).join(' ')).join(' → '));
       else if (!taken(b)) queue.push(n);
     }
   }
-  return { start, seen, back, leaks, endless: at < queue.length, places: [...seen.values()].filter(p => !taken(p)) };
+  return { start, seen, back, leaks, fixed, endless: at < queue.length, places: [...seen.values()].filter(p => !taken(p)) };
 }
 
 /** Some of those places, at least `gap` metres apart, in the order given. */

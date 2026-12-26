@@ -2,8 +2,9 @@
    tree on the same triangles as the bank. Flat shadows would stick out into the air on this hill. */
 import { batch } from '../../../engine/batch.js';
 import { box, circle } from '../../../engine/physics.js';
-import { block, loft, pose } from '../../../engine/shapes.js';
-import { createBuilder } from '../plain/built.js';
+import { block, loft, pose, shape } from '../../../engine/shapes.js';
+import { join } from '../../../world/kit.js';
+import { createBuilder, whole } from '../plain/built.js';
 import { createProps } from '../plain/props.js';
 import { walkers } from '../../../game/walkers.js';
 import { bake, createShade, createWheat } from '../plain/look.js';
@@ -14,11 +15,10 @@ import { BENCH, BELL } from './people.js';
 const dark = '#5c3533', yellow = '#f9b843', green = '#718637', white = '#fff4bd';
 export function garden({ b, scene, ride, look: { mat, at }, quad, game }) {
   const rows = [], casts = [], T = createProps(at), { solids } = ride.world;
-  const put = (parts, x, z, y = ground(x, z), yaw = 0, scale = 1, reach = 0) => {
-    const where = pose(x, y, z, yaw, scale);
-    for (const p of parts) b.add(p.s, mat[p.m], { ...p, at: where, reach: p.fine ? 18 : reach });
+  const put = (parts, x, z, y = ground(x, z), yaw = 0, scale = 1) => {
+    const where = pose(x, y, z, yaw, scale), size = whole(parts) * scale;
+    for (const p of parts) b.add(p.s, mat[p.m], { ...p, at: where, whole: size });
   };
-  const beam = (a, c, y, h, v, w, tint, reach = 0) => b.add(block(a, c, y, h, v, w, { skip: 'y' }), mat.plain, { tint, reach, line: true });
   const trunk = (x, z) => solids.push(circle(x, z, .24, ground(x, z) - .3, ground(x, z) + 2.4, { cam: false }));
   /* The gap is wide enough to see the stairs before reaching the footbridge. */
   for (const [i, [x, z]] of POPLARS.entries()) {
@@ -26,6 +26,14 @@ export function garden({ b, scene, ride, look: { mat, at }, quad, game }) {
     put(T.poplar(.82 + .11 * (i % 3)), x, z);
     trunk(x, z);
   }
+  /* A pointed top and bottom leave enough triangles to see the apples from the path. */
+  const apple = shape(tri => {
+    const rim = i => [-.19 * Math.sin(i * Math.PI / 2), .14, -.19 * Math.cos(i * Math.PI / 2), 0, 0];
+    for (let i = 0; i < 4; i++) {
+      tri(rim(i), rim(i + 1), [0, .32, 0, 0, 0]);
+      tri(rim(i + 1), rim(i), [0, 0, 0, 0, 0]);
+    }
+  }, { flat: true });
   for (const [x, z] of TREES) {
     const y = ground(x, z);
     casts.push({ crown: [x, z, 2.2], h: 5.2 });
@@ -33,12 +41,12 @@ export function garden({ b, scene, ride, look: { mat, at }, quad, game }) {
     b.add(loft([[-.24, .28], [2.4, .14]], 4, true), mat.plain, { tint: dark, at: pose(x, y, z) });
     const crown = loft([[1.7, .82], [2.63, 2.52], [5.4, .42]], 5, true), place = pose(x, y, z, x);
     b.add(crown, mat.leaves, { at: place, tint: x % 2 ? '#82963f' : '#697a36' });
-    b.add(crown, mat.none, { at: place, line: true, reach: 14 });
+    b.add(crown, mat.none, { at: place, line: true });
     /* Hang each fruit on the ridge, which narrows as it goes up. */
     for (let j = 0; j < 5; j++) {
       const a = j * Math.PI * .4 + x, h = 2.56 + j % 3 * .32, r = 2.56 - (h + .14 - 2.63) * 2.1 / 2.77;
       const u = x - r * Math.sin(a), v = z - r * Math.cos(a);
-      b.add(loft([[0, .04], [.14, .21], [.32, .04]], 3, true), mat.plain, { tint: j % 2 ? '#ec5324' : yellow, at: pose(u, y + h, v, a), reach: 13 });
+      b.add(apple, mat.plain, { tint: j % 2 ? '#ec5324' : yellow, at: pose(u, y + h, v, a), whole: .86 });
     }
   }
   for (const z of [-48, 52]) for (let x = -88; x < 114; x += 8) {
@@ -52,7 +60,7 @@ export function garden({ b, scene, ride, look: { mat, at }, quad, game }) {
     b.add(block(114, 115, y - 4, y + 2.45, z, z + 5, { skip: 'y', size: 2 }), mat.stone, { line: true });
   }
   const [hx, hz] = HUT, x0 = hx - 4.5, x1 = hx + 4.5, z0 = hz - 3.5, z1 = hz + 3.5;
-  const hut = createBuilder({ mat, at }).house({ far: b, near: { add: (s, m, o) => b.add(s, m, { ...o, reach: 30 }) } },
+  const hut = createBuilder({ mat, at }).house({ far: b, near: { add: (s, m, o) => b.add(s, m, { ...o, whole: 1.4 }) } },
     { x0, x1, z0, z1, y: 1.15, h: 5, top: 7.1, wall: 'plaster', tint: '#ffe6ad', foot: 1.16, ridge: 'x',
       f: { N: [['door', 27.1, 0, 1.7, 2.65], ['win', 30.1, 1.42, 1.32, 1.26]], W: [['win', 24, 1.56, 1.65, 1.18]] } });
   casts.push(...hut.casts);
@@ -64,7 +72,7 @@ export function garden({ b, scene, ride, look: { mat, at }, quad, game }) {
     const a = i * 2.4, r = 13 + 19 * ((i * .618) % 1), x = r * Math.cos(a), z = r * Math.sin(a);
     const y = ground(x, z);
     if (y < .55 || y > 1.6 || x < -17 && z > 4 && z < 35 || x > 21 && z > 16) continue;
-    put(y < 1 ? T.reeds(1.7) : i % 3 ? T.tuft(1.3) : T.poppies(2.2), x, z, y - .045, a + i * .013, 1, 32);
+    put(y < 1 ? T.reeds(1.7) : i % 3 ? T.tuft(1.3) : T.poppies(2.2), x, z, y - .045, a + i * .013);
   }
   /* The last wheat before the stream. Its cut ends look back at the ditch. */
   const path = sections(WAY);
@@ -73,6 +81,10 @@ export function garden({ b, scene, ride, look: { mat, at }, quad, game }) {
     const a = s > 0 ? i + 1 : i, c = 2 * i + 1 - a;
     const edge = j => [p(j)[0], 1.8, s < 0 ? -47 : 51];
     quad(p(a), p(c), edge(c), edge(a), 'field', undefined, 3.2);
+    if (!i) {
+      const [u, v] = s < 0 ? [edge(0), p(0)] : [p(0), edge(0)];
+      quad([u[0], 1, u[2]], [v[0], 1, v[2]], v, u, 'stalk', undefined, 1.28);
+    }
     quad(p(a, 1.85, 1), p(c, 1.85, 1), p(c), p(a), 'stalk', undefined, 1.28);
     for (const [w, h, y] of [[1.61, 1.05, 1], [2.26, .56, 1.6]]) {
       const [x, , z] = p(a, w), [u, , v] = p(c, w);
@@ -93,17 +105,20 @@ export function garden({ b, scene, ride, look: { mat, at }, quad, game }) {
   const wheat = createWheat(rows, { mat, grows: stands, light: (x, z) => shade.at(x, z) < 1 ? 0 : 1, y: 1, lid: .8, on: { land: e => game.sound?.('swish', e), flush: e => game.sound?.('lark', e), brush: e => walk.brushed(e) } }), walk = walkers(game);
   scene.add(b.take(wheat.mesh, { reach: 57, slack: .3 }), wheat.tufts.group);
   /* A cistern full to its lip. Its overflow runs between two blue and white posts. */
-  const { x, z } = BELL, y = LEVEL;
+  const { x, z } = BELL, y = LEVEL, frame = [];
+  const beam = (s, tint) => { frame.push(s); b.add(s, mat.plain, { tint, whole: 3.32 }); };
   quad([88, y + .11, -9.98], [88, y + .11, -5], [92, y + .11, -5], [92, y + .11, -9.98], 'water', '#b9ffff');
   for (const s of [-1, 1]) {
     const v = x + s;
-    beam(v - .12, v + .12, y, y + 3.32, z - .14, z + .14, dark);
+    beam(block(v - .12, v + .12, y, y + 3.32, z - .14, z + .14, { skip: 'y' }), dark);
     const u = 86 + s * 1.86;
-    beam(u - .17, u + .17, y - .65, y + 1.65, -3.48, -3.1, '#285389');
-    beam(u - .22, u + .22, y + 1.63, y + 1.87, -3.51, -3.06, white);
-    put(T.pot(), BENCH.x, BENCH.z + s * 1.78, y + .03, 0, 1.9, 28);
+    beam(block(u - .17, u + .17, y - .65, y + 1.65, -3.48, -3.1, { skip: 'y' }), '#285389');
+    beam(block(u - .22, u + .22, y + 1.63, y + 1.87, -3.51, -3.06, { skip: 'y' }), white);
+    put(T.pot(), BENCH.x, BENCH.z + s * 1.78, y + .03, 0, 1.9);
   }
-  b.add(block(x - 1.42, x + 1.42, y + 3.01, y + 3.36, z - .17, z + .17), mat.plain, { tint: dark, line: true });
+  beam(block(x - 1.42, x + 1.42, y + 3.01, y + 3.36, z - .17, z + .17), dark);
+  /* The dark frame between the white posts is visible all the way from the bridge. */
+  b.add(join(...frame), null, { line: true });
   put(T.bench(2.6), BENCH.x, BENCH.z, y + .02, BENCH.yaw);
   /* The pull hangs from the clapper and follows the bell when it swings. */
   const brass = batch(bake);

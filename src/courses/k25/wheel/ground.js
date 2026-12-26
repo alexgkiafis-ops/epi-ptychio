@@ -11,6 +11,9 @@ const beside = (x, z, [a, b], [c, d]) => {
 };
 function height(x, z) {
   const hill = terrain(x + WHEEL.x, z + WHEEL.z) ?? 1;
+  /* The stream runs down from the hill. Its notch stops short of the join, or one sees
+     through the bank under the higher, distant stretch of water. */
+  if (z === zs[0]) return x < -48 ? 1 : hill;
   const bank = Math.max(...POOL.map(([a, b], i) => {
     const [c, d] = POOL[(i + 1) % POOL.length];
     return ((x - a) * (d - b) - (z - b) * (c - a)) / Math.hypot(d - b, c - a);

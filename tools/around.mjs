@@ -48,12 +48,15 @@ async function around(page, ok, { what, inside = null, doors = null, taken = [],
     const [{ explore, spread }, layout, { floorAt }, { within }, { prepare }] = await Promise.all(['/tools/reach.mjs', '/src/world/layout.js', '/src/engine/physics.js', '/src/world/spots.js', '/tools/look.js'].map(f => import(f))), { world, exit, passages } = game.place, b = game.motor.body;
     const past = (v, [a, b]) => v < a || v > b, on = (p, [a, b, c, d]) => p.x >= a && p.x <= b && p.z >= c && p.z <= d, { rooms, dry = -Infinity, wade = [0, 0, 0, 0] } = inside ?? {}, ways = [exit, ...passages ?? [], ...taken].filter(Boolean);
     const outside = !inside ? () => false : typeof inside === 'string' ? layout[inside] : rooms ? p => !rooms.some(r => on(p, r)) || p.y < dry && !on(p, wade) : p => ['x', 'y', 'z'].some(k => inside[k] && past(p[k], inside[k]));
-    const { places, leaks, endless } = explore({ world, outside, taken: p => ways.some(w => within(w, p.x, p.z)), fine, most: 6000, spawn: [{ x: b.x, y: b.y, z: b.z }, ...from.map(([x, z]) => ({ x, y: floorAt(world, x, z, .27, 40), z }))] });
+    /* The wheel turns even with the game held. Check every deck in the pose that was drawn,
+       before the first simulated step advances the collision world. */
+    const decks = world.rafts?.map(({ x, y, z }) => ({ x, y, z })) ?? [];
+    const { places, leaks, endless, fixed } = explore({ world, outside, taken: p => ways.some(w => within(w, p.x, p.z)), fine, most: 6000, spawn: [{ x: b.x, y: b.y, z: b.z }, ...from.map(([x, z]) => ({ x, y: floorAt(world, x, z, .27, 40), z }))] });
     window.edge = await prepare(game);
     /* Starting from the outermost places, where the edges are closest. */
     const mid = k => places.reduce((s, p) => s + p[k], 0) / places.length, x = mid('x'), z = mid('z'), far = p => Math.max(Math.abs(p.x - x), Math.abs(p.z - z) * 1.2);
     places.sort((p, q) => far(q) - far(p));
-    return { reached: places.length, leaks, endless, spots: spread(places, gap), feet: edge.feet(spread(places, Math.min(gap, 1.4))), skies: edge.skies };
+    return { reached: places.length, leaks, endless, spots: spread(places, gap), feet: edge.feet([...decks, ...spread(places.filter(p => fixed.has(p)), Math.min(gap, 1.4))]), skies: edge.skies };
   }, { inside, taken, fine, from, gap });
   const { spots } = land, none = () => ({ views: 0, hole: [], behind: [], bare: [], out: [] }), seen = none();
   const look = async (spots, yaws, pitches, o, to = seen) => { for (let i = 0; i < spots.length; i += MANY) { const r = await page.run((...a) => edge.look(...a), spots.slice(i, i + MANY), yaws, pitches, o); to.views += r.views; for (const k of ['hole', 'behind', 'bare', 'out']) to[k].push(...r[k]); } return to; };
@@ -91,7 +94,8 @@ async function around(page, ok, { what, inside = null, doors = null, taken = [],
 }
 
 /* A picture has at most as many dots as 128 × 128 (atlas() in paint.js complains otherwise). Packed sheets, the sky, the map of light and what is written on things and floors may be larger (docs/tech.md). */
-const SIZES = [[/^(far )?sky$/, 1536, 192], [/^sheet$/, 256, 1024], [/^light$/, 320, 160], [/ shade$/, 384, 384], [/^(writing|floor letters)$/, 1024, 1024]];
+/* The town stores one byte per quarter metre of the 200 × 120 m sun projection, including the clock tower. */
+const SIZES = [[/^town light$/, 800, 480], [/^(far )?sky$/, 1536, 192], [/^sheet$/, 256, 1024], [/^light$/, 320, 160], [/ shade$/, 384, 384], [/^(writing|floor letters)$/, 1024, 1024]];
 /** list: { name, w, h, mb } each. → what ok() wants to know */
 function pictures(list) {
   const big = list.filter(t => { const [, w, h] = SIZES.find(([name]) => name.test(t.name)) ?? []; return w ? t.w > w || t.h > h : t.w * t.h > 128 * 128; }), mb = list.reduce((s, t) => s + t.mb, 0);

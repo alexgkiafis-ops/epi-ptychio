@@ -28,17 +28,19 @@ function fair(t) {
   t.round(0, 6.18, 0, [[0, .38], [.28, .36], [.64, .02]], 7, GOLD);
   t.rect(0, 6.55, 0, .085, 1, .085, OAK); t.pic('stripes', .59, 6.83, 0, 1.24, .69, '#fff', 75, 'sign');
   t.solid(0, 3.65, 0, 6.5, 1.09, 6.5, { veil: true });
+  /* The legs and brass pole must stay with their horse as seen over the roofs.
+     Leave off the ends of the legs and neck inside the body. */
   for (let i = 0; i < 6; i++) {
-    const f = t.turn(0, 0, 0, TAU * i / 6, 47).turn(0, 0, 2.87), h = 1.1 + (i % 3) * .18, c = [MILK, OAK, '#476682'][i % 3];
+    const f = t.turn(0, 0, 0, TAU * i / 6, 47, 1.45).turn(0, 0, 2.87), h = 1.1 + (i % 3) * .18, c = [MILK, OAK, '#476682'][i % 3];
     f.rect(.24, .2, 0, .088, 4.6, .088, GOLD);
     f.rect(0, h - .37, 0, 1.19, .53, .49, c, 'plain', true);
     f.rect(-.09, h, 0, .58, .22, .58, i % 2 ? BLUE : RED);
-    f.beam([.42, h, 0], [.75, h + .72, 0], .37, c);
-    f.rect(.91, h + .47, 0, .59, .32, .33, c, 'plain', true);
+    f.beam([.42, h, 0], [.75, h + .72, 0], .37, c, 'plain', 47, 'y');
+    f.rect(.91, h + .47, 0, .59, .32, .33, c);
     f.rect(.78, h + .45, 0, .09, .38, .36, RED);
     f.rect(.66, h + .75, 0, .18, .24, .23, c);
     f.rect(.87, h + .64, 0, .071, .078, .36, INK);
-    for (const j of [-1, 1]) for (const s of [-1, 1]) f.beam([.43 * s, h - .28, j * .16], [.73 * s, h - .79, j * .16], .14, c);
+    for (const j of [-1, 1]) for (const s of [-1, 1]) f.beam([.43 * s, h - .28, j * .16], [.73 * s, h - .79, j * .16], .14, c, 'plain', 47, 'y');
     f.beam([-.53, h, 0], [-.91, h - .54, 0], .18, '#7b3835');
     if (i) f.solid(0, .19, 0, 1.16, h, .55, { cam: 'foot' });
   }
@@ -84,9 +86,10 @@ export function square(t, T, solids, lights) {
     const a = t.turn(...pt, 56), l = i ? 2.4 : 4.6;
     a.parts(T.bench(l)); a.solid(0, 0, 0, l, .47, .52, { cam: 'foot' });
   }
-  const metal = (s, tint, line = true) => ({ s, tint, line }), brass = (s, tint, line) => metal(s, GOLD, line);
+  /* A black rim on each little collar would hide the brass at street level. */
+  const metal = (s, tint) => ({ s, tint }), brass = s => metal(s, GOLD);
   const g = t.turn(...GLASS, 1.96, 38);
-  g.parts(scope(metal, brass, t.uv.white)); g.solid(0, 0, 0, .54, 1.38, .54, { cam: 'foot' });
+  g.parts(scope(metal, brass, t.uv.white, 6), 38, 1.2); g.solid(0, 0, 0, .54, 1.38, .54, { cam: 'foot' });
   arches(t);
   for (const s of [-1, 1]) {
     const f = t.turn(2.55 * s, 8.5, 14.37);
@@ -153,12 +156,14 @@ export function square(t, T, solids, lights) {
   /* Each clothes line has a hook at either end. */
   for (const [x, y, z, w] of [[-18.4, 8.5, -1.65, 8.8], [31, 8.5, 9, 6.6], [-31, 8.5, 11, 6.1], [-7.3, 14, .41, 5.94], [18, 14, -10, 6.5], [-31.3, 14, -19, 3.8], [32, 15.3, -32, 7]]) {
     const h = x === -18.4 ? 2.2 : 3.48;
-    for (const s of [-1, 1]) t.rect(x + s * w / 2, y, z, .094, h + .06, .1, OAK, 'plain', false, 58, 'y');
+    for (const s of [-1, 1]) t.rect(x + s * w / 2, y, z, .094, h + .06, .1, OAK, 'plain', false, 58, 'y', 3, h);
     t.pic('wash', x, y + h - 1.64, z, w, 1.64, '#fff', 58, 'cut');
     t.beam([x - w / 2, y + h, z], [x + w / 2, y + h, z], .04, INK, 'plain', 50);
   }
+  /* The dark iron carries its own silhouette. Keep post, cage and roof with the light. */
+  const lamp = T.lantern().map(p => p.line ? { ...p, tint: '#24453c', line: false } : p);
   for (const [x, y, z] of [[-4.1, 3, 24.12], [16.2, 3, 23.45], [-28.48, 3, 19.73], [35, 3, 17.68], [-11.6, 8.5, 10.1], [15.36, 8.5, 9.3], [-19.4, 14, -12], [6.36, 14, -8.07], [21, 14, -8], [-23, 15.3, -32], [26, 15.3, -31]]) {
-    t.turn(x, y, z).parts(T.lantern(), 56); solids.push(circle(x, z, .13, y, y + 3.28)); lights.push([x, y + 2.74, z, .61]);
+    t.turn(x, y, z).parts(lamp, 56, 1.2); solids.push(circle(x, z, .13, y, y + 3.28)); lights.push([x, y + 2.74, z, .61]);
   }
   for (const h of HOUSES) if (h.back && !h.stair && h.i % 2) {
     const f = t.street(h);

@@ -2,6 +2,7 @@
    own colours, heights and ears and share one moving mesh. Nobody jumps to a new spot when changing scale. */
 import * as THREE from 'three';
 import { batch, flat } from '../../../engine/batch.js';
+import { ink } from '../../../engine/ink.js';
 import { detail } from '../../../engine/pace.js';
 import { block, loft, shape } from '../../../engine/shapes.js';
 import { herd, sieve } from '../../../engine/sieve.js';
@@ -86,6 +87,9 @@ export async function residents(game, room, spots) {
     const model = person({ species, build, top: [top, color, id === 'gear' ? '#d9ac67' : MILK], bottom: [bottom, NAVY], shoes: [bottom === 'shorts' ? 'sneakers' : 'boots', '#573733'], extras, hat: color, ...(fur ? { fur } : {}) });
     const p = DAY[id](0), a = actors[id] = game.actor({ id, name, voice: species === 'tortoise' ? 'turtle' : species === 'stork' ? 'crow' : species, model, ...p, z: p.z + (p.seat ? .88 : 0), give: .12 });
     const q = { id, color, fur, a, p, time: 0, full: false, tool: prop(id) };
+    /* The smaller coat takes over at 33 metres. Keep the big one's line until then. */
+    const m = model.line.material;
+    model.line.material = ink({ line: m.uniforms.line.value }); m.dispose();
     model.root.visible = false;
     /* Aboard still follows the moving spot and keeps its feet and shadow there. Only the skeleton can sleep. */
     const strike = model.strike;
@@ -130,7 +134,7 @@ export async function residents(game, room, spots) {
     for (const q of all) {
       const m = q.a.model, full = near.includes(q);
       if (full !== q.full) { q.full = full; wait = 0; }
-      m.root.visible = full; m.line.visible = q.distance < 15 * detail.reach;
+      m.root.visible = full; m.line.visible = full;
       q.a.distant = q.distance > 21;
     }
     if ((wait -= dt) <= 0) { small(); wait = .16; }
