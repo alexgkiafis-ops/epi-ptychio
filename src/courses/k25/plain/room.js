@@ -613,7 +613,7 @@ export async function createRoom(game) {
 
   /* ---------- The ribbon and the bell of the telegraph ---------- */
   await rest();
-  const tapeWriting = game.writing({ at: { x: WIRE.rack, y: TAPE.y, z: STORE.z1 + .18 }, face: 0, w: TAPE.w, h: TAPE.h, ground: '#fff8ea', fine: 64, draw() {} }); let ringing = 0, typed = null;
+  const tapeWriting = game.writing({ at: { x: WIRE.rack, y: TAPE.y, z: STORE.z1 + .18 }, face: 0, w: TAPE.w, h: TAPE.h, ground: '#fff8ea', fine: 60, draw() {} }); let ringing = 0, typed = null;
   /** In two lines as even as they can be, cut where a sentence ends if there is such a place. */
   const halves = t => { if (t.length < 22) return ['', t]; const all = [...t].map((c, i) => c === ' ' ? i : -1).filter(i => i > 0), cost = i => Math.abs(i - t.length / 2) - (/[.;:!]/.test(t[i - 1]) ? 9 : 0), i = all.reduce((a, c) => cost(c) < cost(a) ? c : a, all[0] ?? 0); return i ? [t.slice(0, i), t.slice(i + 1)] : ['', t]; };
   function type(text, n = Infinity) {

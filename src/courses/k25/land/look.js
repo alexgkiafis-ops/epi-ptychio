@@ -596,8 +596,8 @@ export function createLook(game, plan) {
     head.add(thing([...asks ? [[block(-AW / 2, AW / 2, over - low, over - low + AH, -.14, .12, { size: 0 }), '#5b3f63']] : [[loft([[H - low - .02, .16], [H - low + .1, .2], [H - low + .22, .02]], 8), TINT.brass]],
       [block(-B / 2 - .08, B / 2 + .08, 0, over - low, -.14, .12, { size: 0 }), '#5b3f63']
     ]));
-    /* The larger slips need fewer dots per metre to keep as many per letter. */
-    const paper = o => game.writing({ on: pillar, face: 0, fine: ROWS ? 96 : FINE, ink: INK, ...o }), high = o => paper({ ...o, on: head, at: { ...o.at, y: o.at.y - low } });
+    /* A post that asks has large letters, and is read from above: fewer dots per metre are as many per letter. */
+    const paper = o => game.writing({ on: pillar, face: 0, fine: stand.asks ? 96 : FINE, ink: INK, ...o }), high = o => paper({ ...o, on: head, at: { ...o.at, y: o.at.y - low } });
     if (asks) high({ at: { x: 0, y: over + AH / 2 - .02, z: .12 }, w: AW - .14, h: AH - .1, lift: .02, ground: '#fff0c8', same: stand.asks, draw: p => asks.forEach((l, i) => p.text(l, (AW - .14) / 2, .03 + ROW * (i + .5), { size: side ? .6 : .47, wide: AW - .24 })) });
     for (const [i, yes, words, off, on, dull] of [[0, 'yes', 'ΝΑΙ', '#24402f', '#8dff9a', '#6f9c7c'], [1, 'no', 'ΟΧΙ', '#4b2230', '#ff7a5c', '#a8707a']]) {
       const w = o => high({ at: { x: beside(i), y: lamp(i), z: .12 }, w: W, h: T, lift: .02, ...o }), draw = ink => ({ same: `${words} ${ink}`, draw: p => p.text(words, W / 2, T / 2, { size: T * .98, ink }) });
