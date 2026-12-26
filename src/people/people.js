@@ -17,9 +17,10 @@
        look.style     { bounce, swagger, swing } for the walk, mow: seconds for a stroke of the scythe. look.seed: so that a crowd does not breathe together
        look.tail      wag long bushy stub puff thin rope curl fan, if not the animal's own. look.ears: 'flop' (rabbit), look.pattern: 'plain' (cat)
      strike(pose, t, extra)   takes the pose at t seconds. Call it only when the picture should change: 16 times a second.
-       pose    idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show mow wipe stoop (poses.js)
+       pose    idle walk run talk sit sleep cheer sad angry point hold think wave stuck knit give teach write show mow wipe stoop push puff (poses.js)
                mow: he goes on meanwhile, gait.speed.mow metres a second: whoever moves him so has no foot that skates (aboard() of an actor)
                stoop: down to the ground with both hands and up again. With carry, what he carries goes down and comes up in his hands
+               push: both hands on what he pushes, and he walks. t is metres gone / gait.speed.walk then, so no foot skates however slowly it gives      puff: sit, out of breath
                A pose is written for arms. A wing has no elbow: it points to where the wrist of that arm is, and folds a little when that is
                near. So a bird points with a stretched wing, waves with a raised one, and writes and shows with the tip of it
        extra   { look: [to its left, up, aside] in radians or null, talk: the mouth moves, seat: height of what it sits on, carry: arms under hold,
@@ -98,7 +99,7 @@ const LOOK = ['species', 'build', 'fur', 'alt', 'eye', 'nose', 'top', 'bottom', 
 const list = v => [v ?? []].flat();
 
 /* Which arms a pose needs for itself, so that a hand with a coffee in it does not let go. */
-const OWN = { cheer: 'LR', angry: 'LR', hold: 'LR', think: 'LR', point: 'R', wave: 'R', knit: 'LR', give: 'LR', teach: 'R', write: 'R', mow: 'LR', wipe: 'L', stoop: 'LR' };
+const OWN = { cheer: 'LR', angry: 'LR', hold: 'LR', think: 'LR', point: 'R', wave: 'R', knit: 'LR', give: 'LR', teach: 'R', write: 'R', mow: 'LR', wipe: 'L', stoop: 'LR', push: 'LR', puff: 'LR' };
 const NONE = {}, CARRY = [24, 4, 90, 14];
 /* A scythe that is not at work. STOOD: beside him, [where its blade points, where its shaft goes up] as he sees it, and how far to his right of his foot its heel
    is, in its own lengths. SHOULDERED: the same on his chest while he walks, and where his right hand has its lower grip: [of his shoulder's width, under his
