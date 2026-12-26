@@ -1,13 +1,10 @@
-/* Between Lena's paper and the whistle. Her train still stands at the platform. Only finishing the conversation sends him to town, and only E at the clock lets him board. */
+/* Between Lena's paper and the throw (whistle.js). Her train still stands at the platform. Only finishing the conversation sends him to town, and only E at the clock lets him board. */
 import { GOAL } from './play.js';
 import { HELD } from '../town/plate.js';
 
 /* A cut between ends of the train: a travelling lens would pass right through the platform roof. */
 const clock = (w, h) => ({ from: { x: 52.3, y: 3.93, z: 12.95 }, at: { x: 51.62, y: h < 480 ? 3.78 : 4.12, z: 9.4 }, across: 3.1, cut: true });
 const hill = (w, h) => ({ from: { x: 31, y: 9.2, z: 8.3 }, at: { x: 28.6, y: h < 480 ? 9.45 : 10.1, z: -1.7 }, across: 2, cut: true });
-
-/* Lena is sixteen metres back along the train. Leave the coach door in the picture when she hands over the whistle. */
-const lena = (w, h) => ({ from: { x: 37.7, y: 2.85, z: 9.25 }, at: { x: 34.6, y: h < 480 ? 2.04 : 2.36, z: 7.2 }, across: 3.1, cut: true });
 
 export function createHour(ctx) {
   const { mem, shared, hero, P, WHO, room, game, tell, act, keep, views, near, busy, talking, lines: { HOUR: T, GOALS, LOOKS, IDLE } } = ctx;
@@ -33,7 +30,7 @@ export function createHour(ctx) {
     shared.plate = 3; mem.hung = true; keep();
     await act(null, s => s.wait(1.5), clock);
     await tell('driver', T.ready, { shows: [engine] });
-    await ctx.whistle(lena); hanging = false; watch(false);
+    await ctx.whistle(); hanging = false; watch(false);
   }
   return {
     /* Until the driver says why, the only thing he knows is where Lena went. */

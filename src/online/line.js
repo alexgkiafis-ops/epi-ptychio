@@ -15,7 +15,7 @@
      }                            hear(a) is called with what comes from the room: ['in', id, style, place, name, looks, deaf], ['out', id], [id, ...pack()] in the metres of the place that his last 'in' named, ['say', id, name, text], ['here', how many others play], ['you', his own id],
                                   or null for that number when there is no line, and [] when nobody is in his place any more, because he has left it or the line is broken
      pack(m, flags, t), unpack(list)      how he stands, as eight whole numbers, and three more while he pushes somebody; and back, or null if it is no such word:
-       { t, x, y, z, yaw, act, doing, part, reads, bag, scarf, hard, free, leaves, whom, to }   t: ms of his own clock. act: what the legs do. doing, part: the move on top and how far it has come (player/moves.js), or null */
+       { t, x, y, z, yaw, act, doing, part, reads, bag, scarf, whistle, hard, free, leaves, whom, to }   t: ms of his own clock. act: what the legs do. doing, part: the move on top and how far it has come (player/moves.js), or null */
 import { ONLINE } from '../config.js';
 import { ACT, DOING, standing } from './word.js';
 export { ACT, DOING };
@@ -27,12 +27,15 @@ const cm = v => Math.round(v * 100), wrap = a => Math.atan2(Math.sin(a), Math.co
 
 export function pack(m, { reads = false, bag = false, scarf = false, whom = 0, to = null, hard = false, leaves = false, free = false, still = false } = {}, t = 0) {
   const b = m.body, d = still ? null : m.doing, pushes = whom && to && !still;
-  return [Math.round(t), cm(b.x + m.soft.x), cm((still ? b.ground : b.y) + m.soft.y), cm(b.z + m.soft.z), cm(wrap(m.yaw)), still ? 0 : Math.max(0, ACT.indexOf(m.act)), d ? Math.max(0, DOING.indexOf(d.name)) * 8 + d.part : 0, +!!reads + 2 * !!bag + 4 * !!scarf + 8 * (hard && !still) + 16 * (free && !still) + 32 * (pushes && leaves), ...pushes ? [whom, cm(to.x), cm(to.z)] : []];
+  /* An old page ignores the two new bits. It must see him sitting, even while he blows. */
+  const blow = d?.name === 'blow', name = blow ? 'sat' : d?.name;
+  return [Math.round(t), cm(b.x + m.soft.x), cm((still ? b.ground : b.y) + m.soft.y), cm(b.z + m.soft.z), cm(wrap(m.yaw)), still ? 0 : Math.max(0, ACT.indexOf(m.act)), d ? Math.max(0, DOING.indexOf(name)) * 8 + d.part : 0, +!!reads + 2 * !!bag + 4 * !!scarf + 8 * (hard && !still) + 16 * (free && !still) + 32 * (pushes && leaves) + 64 * !!m.whistle + 128 * blow, ...pushes ? [whom, cm(to.x), cm(to.z)] : []];
 }
 export function unpack(a) {
   if (!standing(a)) return null;
   const [t, x, y, z, yaw, act, doing, flags, whom = 0, wx, wz] = a;
-  return { t, x: x / 100, y: y / 100, z: z / 100, yaw: yaw / 100, act: ACT[act] ?? 'idle', doing: DOING[doing >> 3] ?? null, part: doing & 7, reads: !!(flags & 1), bag: !!(flags & 2), scarf: !!(flags & 4), hard: !!(flags & 8), free: !!(flags & 16), leaves: !!(flags & 32), whom, to: whom ? { x: wx / 100, z: wz / 100 } : null };
+  const blow = (flags & 128) && doing === DOING.indexOf('sat') * 8;
+  return { t, x: x / 100, y: y / 100, z: z / 100, yaw: yaw / 100, act: ACT[act] ?? 'idle', doing: blow ? 'blow' : DOING[doing >> 3] ?? null, ...(flags & 64 ? { whistle: true } : null), part: doing & 7, reads: !!(flags & 1), bag: !!(flags & 2), scarf: !!(flags & 4), hard: !!(flags & 8), free: !!(flags & 16), leaves: !!(flags & 32), whom, to: whom ? { x: wx / 100, z: wz / 100 } : null };
 }
 
 export function where(at = globalThis.location) {

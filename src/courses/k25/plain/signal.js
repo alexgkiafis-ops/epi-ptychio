@@ -4,7 +4,7 @@
                  answered hangs under the two lamps. Then the drawing: one circle lies there. A small wagon rolls past, and the card asks the same every time: does anything change from here on? If not, the
                  arrow goes back to the same circle. If so, to another that fits, or to an empty place, and there a new one comes up. When all of it lies there the real train comes in, and every wagon of it
                  takes the lantern one step.
-   createExit    he sits down in the train and blows the whistle, it backs out, and the same lantern falls into «Λάθος σειρά»: red. On the other side of the line he copies the first drawing and turns it
+   createExit    Lena throws him her whistle once (whistle.js), he sits down in the train and blows the whistle, it backs out, and the same lantern falls into «Λάθος σειρά»: red. On the other side of the line he copies the first drawing and turns it
                  round with his own hands, one thing after each line: two arrows, the trap out, a new circle in, its two arrows ε, one ring less. Two lanterns read abb on it. Then it is green, and
                  Marina has a paper about just that.
 
@@ -268,6 +268,7 @@ export function createExit(ctx) {
   /* ---------- He sits down, and the train backs out ---------- */
   async function board() {
     if (mem.red) return void tell('driver', SWITCH.waits, { shows: [views.driver] });
+    if (!ctx.shared.whistle) return whistle();
     if (!await ctx.sit() || !await ctx.blow()) return;
     backs = true;
     act(GOALS.exit.ride, async s => {
@@ -284,7 +285,7 @@ export function createExit(ctx) {
   }
 
   /* When the plate has just gone up she calls from the door at once. On a return visit she waits for him there. */
-  function whistle(view) { heard.whistle = true; return tell('lena', T.whistle, { shows: [view] }); }
+  function whistle() { heard.whistle = true; return ctx.gift.give(); }
   return {
     whistle,
     goal: () => thinks || backs ? null : GOAL.exit(mem, !X ? {} : { sits: !!ctx.sits(), here: on(X, 1), step: step(), turned: turned(), started: laid(), mark: marks() }),
@@ -304,12 +305,14 @@ export function createExit(ctx) {
       if (mem.out && !heard.offer && !mem.sheets?.marina && !busy() && !talking() && near(WHO.marina, h, 8.5)) { heard.offer = true; tell('marina', T.offer, { shows: [VIEWS.hers] }); }   /* it is green, and the way goes on: then she calls him */
       if (!turn || !X || busy()) return;
       if (X.held && !X.inside(who.x, who.z, 3)) X.drop();
-      if (!mem.red && !heard.whistle && !talking() && near(WHO.lena, h, 9)) whistle();
+      if (!mem.red && !ctx.shared.whistle && !heard.whistle && !talking() && near(WHO.lena, h, 9)) whistle();
       if (mem.red && !mem.copied && !heard.hello && X.inside(who.x, who.z, .6) && near(WHO.granny, aside(), 2) && near(WHO.marina, P.marina.signalOut, 1)) { heard.hello = true; tell(null, T.hello, { shows: [VIEWS.other, VIEWS.hers, things.entry] }); }   /* and what he copies: the first drawing */
       if (mem.copied && !mem.out && !thinks && !talking() && newcomer() && laid() > 1 && !X.finals.includes('cargo') && on(X, 1)) trial();   /* he went away in the middle of it */
       hands();
     },
     load() {
+      if (mem.red && !ctx.shared.whistle) { ctx.shared.whistle = true; keep(); }
+      ctx.gift?.wear();
       heard = {}; thinks = backs = trial.on = false; if (!mem.entered) return;
       make(); if (mem.copied) X.load(mem.out && !/"begun":true/.test(mem.exit?.text ?? '') ? WHOLE.exit : mem.exit?.text ?? ''); else X.blank();
       X.lamps(null); X.light(null); X.shine(null); may();

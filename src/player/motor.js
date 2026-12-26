@@ -3,7 +3,7 @@
 
      motor(x, z, yaw, y)               a new one, standing there. y: its feet, for a floor that is not the ground
      drive(m, world, want, dt, also)   one frame. also: solids that stand in his way and in nobody else's (physics.js, move), or null
-     act(m, name | null, { secs, hit, end })   a move from moves.js on top of the legs: peck throw cheer sad sit hurt.
+     act(m, name | null, { secs, hit, end })   a move from moves.js on top of the legs: peck throw cheer sad sit hurt, and blow on the bench.
                                        null lets the one that is on come to its end. hit(): the moment it counts.
                                        A peck reaches 1.2 m ahead, or as far as there is room: m.doing.room
                                        end(whole): it is over. whole is false if something else cut it short
@@ -18,7 +18,7 @@
      quit(m)                           nobody will drive it again, because the player has left the place: its flight and its move
                                        end where they are, cut short, so that whoever waits for done or end hears of it
 
-   m.events fills with what happened: step jump flap land slip insist, and peck throw cheer knock strain. */
+   m.events fills with what happened: step jump flap land slip insist, and peck throw cheer knock strain blow. */
 import { body, cast, floorAt, move } from '../engine/physics.js';
 import { PIGEON_SCALE, POSES } from '../config.js';
 import { ACTS, MOVES, PECK_FAR, THAWING } from './moves.js';

@@ -198,8 +198,11 @@ test('the train that goes by: the wagon at the signal, the bright letter and the
   for (const size of [[1280, 720], [844, 390], [390, 844]]) {
     const s = await enter(plain, { name: 'k25/plain', mem: { ...before('entry'), entry: { n: 7, text: WHOLE.entry } }, from: 'k25', size }), v = new Vector3(), { camera } = s.game.view;
     const shown = (what, x, y, z) => { v.set(x, y, z).project(camera); assert.ok(v.z < 1 && Math.abs(v.x) < .92 && Math.abs(v.y) < .9, `${size.join(' × ')}: ${what} is not in the picture (${v.x.toFixed(2)}, ${v.y.toFixed(2)})`); };
-    for (const [word, ride] of [['bba', async () => { s.stand(14, -9, 0); await s.until(() => !!s.mem.entered, 60); }], ['ab', async () => { const at = s.place.spots.find(q => q.id === 'train'), there = () => s.stand(at.x, at.z + 1, Math.PI, 1.2); there(); await s.run(1); await s.read(); there(); await s.run(1); await s.act(); for (let i = 0; i < 160 && !s.mem.red; i++) { await s.act(); await s.run(.4); } }]]) {
-      if (word === 'ab') await s.back({ mem: { ...before('exit'), sheets: { lena: true }, unloaded: true } });
+    for (const [word, ride] of [['bba', async () => { s.stand(14, -9, 0); await s.until(() => !!s.mem.entered, 60); }], ['ab', async () => { const at = s.place.spots.find(q => q.id === 'train'), there = () => s.stand(at.x, at.z + 1, Math.PI, 1.2); there(); await s.run(1); await s.read();
+      /* There is silence while the whistle is in the air. Let her finish before he turns back to the door. */
+      assert.ok(await s.until(() => s.talking?.text === L.EXIT.whistle[1], 3)); await s.read();
+      there(); await s.run(1); await s.act(); for (let i = 0; i < 160 && !s.mem.red; i++) { await s.act(); await s.run(.4); } }]]) {
+      if (word === 'ab') { s.leave(); await s.back({ mem: { ...before('exit'), sheets: { lena: true }, unloaded: true } }); }
       const D = s.probe.things.entry, { train, floors } = s.probe.room, { signal } = s.probe.room.points, { roll } = D, steps = []; assert.ok(floors.signalIn);
       D.roll = l => { steps.push({ l, at: s.time, tape: s.panel?.children[0]?.getAttribute('aria-label') }); return roll(l); };
       s.watch = () => {

@@ -35,6 +35,7 @@ export { keepText, steady } from '../coast/play.js';
    signs    ['ba', 'a ∪ b', 'a*', '(ba)*'] those he has tried in the yard         star     'round' or 'straight': so he has gone along a*, and it counts when he has done both         known    he knows the signs, he says
    board    { n, text } what he has written at the telegraph             tries    how often he has sent something          sent     the Mountain knows, and is green
    along    grandma has spoken at the crossing    hung    the new time is up. game.shared.plate: absent before the driver speaks, then 1, 2 on his head, 3 on the board
+   game.shared.whistle    Lena has given it to him, here or in a game saved before one could see it (red)
    red      he sat down in the train, it backed out, and the signal turned red
    copied   the first drawing lies there a second time                   exit     { n, text } the drawing of the exit      out      the signal lets it out
    atSwitch the train has come to where the lines part                   mountain { n, text } the double circles there     lamp     the light for the Mountain burns

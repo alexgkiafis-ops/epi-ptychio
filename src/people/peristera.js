@@ -8,6 +8,7 @@
                 A wing grows out of her shoulder from inside the shawl, whatever it does. One that hangs lies round her: out over the knit, down
                 past the hem, and in to the egg below it (LIE). Its skin is one piece, and stretched, raised or knitting it is as straight as
                 in the yard. Asleep, her eyes are shut. On her feet she has a tail, under the knit. On a seat it is not there, as in the yard
+       startle()   she jumps in her seat and screws her eyes shut, still holding her needles
        work(n)  n stripes at the end of what she knits, 0 to 5, one for each region that is done (docs/world.md): STRIPES
    Two draw calls, under 700 triangles, and 60 more while she knits. */
 import * as THREE from 'three';
@@ -197,6 +198,8 @@ export function granny() {
     }
   }
 
+  let shock = 0;
+  function startle() { shock = 12; }
   function strike(name = 'idle', t = 0, extra = NONE) {
     (POSE[name] ?? POSE.idle)(q, t, S);
     /* the first pose of something new is halfway there, so nothing pops */
@@ -204,6 +207,14 @@ export function granny() {
     last = name; n++;
     take(name === 'knit' || name === 'give');
     apply(shown, name, t, extra);
+    if (shock && name === 'knit') {
+      const i = 12 - shock--, up = [1, .9, .5, -.18, .1, 0][Math.min(i, 5)];
+      j.hips.position.y += .09 * up;
+      j.chest.rotation.x -= .17 * up;
+      const back = Math.min(1, shock / 3);
+      j.head.rotation.x -= .52 * back + .23 * up; j.head.rotation.y -= .7 * back;
+      j.lids.scale.setScalar(i < 9 ? 1 : .001);
+    } else shock = 0;
   }
   strike('idle', 0);
 
@@ -214,6 +225,6 @@ export function granny() {
   const inHold = o => { for (; o; o = o.parent) if (o === hold) return true; return false; };
   const tall = T1 + T2 + ANKLE + (.4 + .56 + .3 + .19) * U;
   /* berth: the player is stopped where his beak is before her glasses, and hers before his breast (actor.js) */
-  return { ...r, triangles: always, strike, work, free, hold, tall, eye: tall - .16 * U, r: .4, berth: .71, gait: g, poses: NAMES, look: { species: 'pigeon' },
+  return { ...r, triangles: always, strike, startle, work, free, hold, tall, eye: tall - .16 * U, r: .4, berth: .71, gait: g, poses: NAMES, look: { species: 'pigeon' },
     measures: { H: tall, S: .4 * U, hipY: L, ankle: ANKLE, thigh: T1, shin: T2, rx: .53 * U } };
 }

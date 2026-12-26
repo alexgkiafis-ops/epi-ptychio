@@ -23,7 +23,7 @@
      room.train.riders                 { man, lady }, actors whose spots are for the place. As long as the train waits outside the station he leans out of a window towards the road, and can be spoken to
                                        from there (room.points.window). She is not to be seen before she gets off
      room.train.driver                 the actor at the window of the engine, a tortoise with a cap. He goes with it. Who talks to him stands at room.points.driver
-     room.train.whistle()              steam from the whistle
+     room.train.whistle()              steam from the whistle. He has already heard most of the hiss before the wheels turn
 
    HOW IT GOES   It is heavy: first steam, then it moves, slowly, and the wagons take up the slack of their couplings one after the other. It brakes long before it stands.
    At the red light it brakes hard: all of them bump into each other and nod. createRun() and createChain() are that without a picture (test/near-plain.test.js).
@@ -52,7 +52,7 @@ const FACES = 46;
 /** The x of its middle where it stands (docs/places/plain.md, 3). red: a little further than there, or the mast of the signal would stand right before the letter of the open coach. LONG: from the middle of one wagon to the next. SPOT: the middle of each, from the middle of the train. */
 export const STANDS = { wait: 10, platform: 40, red: 27.2, switch: -30, stop: -71 }, LONG = 6, SPOT = [9, 3, -3, -9], LETTERS = [null, 'b', 'b', 'a'], MAST = 25.5;
 /* top: metres a second. up, down: how quickly it gets there and brakes. In the station slowly: the lantern on the drawing takes a step for every wagon meanwhile. */
-const WAYS = { 'wait platform': { top: 3.1, up: .42, down: .5 }, 'platform red': { top: 2.7, up: .45, down: 1.35 }, 'red switch': { top: 6.2, up: .5, down: .7 }, 'switch stop': { top: 4.1, up: .42, down: .55 }, 'stop west': { top: 11, up: .62, down: 2 } }, WEST = -330;
+const WAYS = { 'wait platform': { top: 3.1, up: .42, down: .5 }, 'platform red': { breath: .65, top: 2.7, up: .45, down: 1.35 }, 'red switch': { breath: .25, top: 6.2, up: .5, down: .7 }, 'switch stop': { top: 4.1, up: .42, down: .55 }, 'stop west': { breath: .25, top: 11, up: .62, down: 2 } }, WEST = -330;
 
 /** The word that goes by at the signal, from here to there: [{ car, letter, i, at }]. at: after so many metres. */
 export function passing(from, to) {
@@ -408,7 +408,7 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
       if (g.run.v || g.run.done) fence();
       if (g.run.done) { const { hard } = g; heard('rest', front); if (hard) heard('jolt', front); finish(true); if (at === 'west') put('away'); else fence(); if (at === 'platform') { doorTo = 1; heard('doors', { x: chain.x[1] + DOOR.x, y: 2.6, z: LINE + 1.4 }); } }
     } else if (near && root.visible && (idle -= dt) < 0) { idle = .4; puff(front.x, front.y, front.z, { vx: .1, vy: .9, long: 3.4, size: .62 + (turn * 7 % 5) * .07, light: .97 }); }   /* its fire burns while it stands */
-    if (whistling > 0) { whistling -= dt; if (Math.floor(whistling * 12) !== Math.floor((whistling + dt) * 12)) puff(chain.x[0] - .45, RAIL + 3.6, LINE + .2, { vy: 3.4, vx: .3, long: 1, size: .55 }); }
+    if (whistling > 0) { whistling -= dt; if (Math.floor(whistling * 12) !== Math.floor((whistling + dt) * 12)) puff(chain.x[0] - .45, RAIL + 3.6, LINE + .2, { vy: 10, vx: .3, vz: 4.5, long: 1, size: .9 }); }
     if (doorAt !== doorTo || flapAt !== (at === 'stop' && !going ? 1 : 0)) { doorAt += Math.sign(doorTo - doorAt) * Math.min(Math.abs(doorTo - doorAt), dt * 1.8); const f = at === 'stop' && !going ? 1 : 0; flapAt += Math.sign(f - flapAt) * Math.min(Math.abs(f - flapAt), dt * 1.4); place(); }
     /* the puffs go up in steps, twelve a second */
     if (Math.floor(time * 12) !== Math.floor((time - dt) * 12) || clouded) {

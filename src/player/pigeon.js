@@ -1,5 +1,5 @@
 /* The pigeon from demos/stop-motion.html: same shapes, same paint, same poses.
-   pigeon() → the rig of engine/rig.js, with strike(pose), crown(to), bag(yes): with its bag or without, and scarf(yes). Whoever wears the scarf has the bag too. */
+   pigeon() → the rig of engine/rig.js, with strike(pose), crown(to), bag(yes): with its bag or without, scarf(yes) and whistle(yes). Whoever wears the scarf has the bag too. */
 import * as THREE from 'three';
 import { feathers, fill, paint } from '../engine/paint.js';
 import { loft, pose } from '../engine/shapes.js';
@@ -8,6 +8,7 @@ import { INK } from '../engine/ink.js';
 import { plumage } from './plumage.js';
 import { bagParts } from './bag.js';
 import { BACK, scarfParts } from './scarf.js';
+import { airParts, cordJoints, whistleParts, whistlePose } from './whistle.js';
 import { SHIN, SOLE, THIGH } from './moves.js';
 
 const RAD = Math.PI / 180, TAU = Math.PI * 2;
@@ -91,6 +92,7 @@ const art = ({ coat, neck, accent }) => {
 
 const JOINTS = {
   hips: [null, 0, 1, 0], torso: ['hips', 0, 0, 0], neck: ['torso', 0, .7, .28], head: ['neck', 0, .43, .03],
+  ...cordJoints('torso'), air: ['torso', 0, 0, 0],
   scarf: BACK, tie: ['torso', 0, .66, .56], tail: ['torso', 0, -.08, -.28],
   wingL: ['torso', .41, .6, .1], wingR: ['torso', -.41, .6, .1],
   hipL: ['hips', .19, 0, 0], kneeL: ['hipL', 0, -THIGH, 0], ankleL: ['kneeL', 0, -SHIN, 0],
@@ -99,7 +101,9 @@ const JOINTS = {
 
 export function pigeon(style = 0) {
   const kit = art(plumage(style)), bag = bagParts(), scarf = scarfParts(), part = (joint, name, x = 0, y = 0, z = 0, rx = 0) => [joint, ...kit[name], pose(x, y, z, 0, 1, rx)];
+  const air = airParts(), brass = whistleParts();
   const r = rig(JOINTS, [
+    ...air, ...brass,
     part('torso', 'torso', 0, .3, 0, .62), part('torso', 'collar', 0, .7, .285, .3), part('neck', 'neck'),
     part('head', 'head'), part('head', 'beak', 0, -.045, .215, 98 * RAD), part('head', 'cere', 0, .015, .265),
     part('tie', 'knot'), part('tie', 'tie', 0, -.05), part('tail', 'tail'), part('wingL', 'wing'), part('wingR', 'wing'),
@@ -109,10 +113,17 @@ export function pigeon(style = 0) {
   const j = r.joints, wings = [j.wingL, j.wingR], legs = ['L', 'R'].map(s => ({ hip: j['hip' + s], knee: j['knee' + s], ankle: j['ankle' + s] }));
   const spine = [j.hips, j.torso, j.neck, j.head], top = new THREE.Matrix4();
 
-  /* The bag and then the scarf are the end of the list of corners. */
+  /* Air and whistle at the beginning, bag and scarf at the end. Any combination still takes just two draws. */
   const size = ps => ps.reduce((n, [s]) => n + s.pos.length / 3, 0), all = r.triangles * 3, knit = size(scarf.map(([, s]) => [s])), whole = all - knit, own = size(bag);
-  let packed = false, warm = false;
-  const wear = () => { for (const m of [r.body, r.line]) m.geometry.setDrawRange(0, warm ? all : packed ? whole : whole - own); };
+  const breath = size(air.map(([, s]) => [s])), bare = breath + size(brass.map(([, s]) => [s]));
+  let packed = false, warm = false, worn = false, puff = false;
+  const wear = () => {
+    const start = !worn ? bare : puff ? 0 : breath, end = warm ? all : packed ? whole : whole - own;
+    r.body.geometry.setDrawRange(start, end - start);
+    const ink = Math.max(start, breath);   /* the strokes of air stay white from either side */
+    r.line.geometry.setDrawRange(ink, end - ink);
+  };
+  r.whistle = yes => { worn = !!yes; wear(); };
   r.bag = yes => { packed = !!yes; wear(); };
   r.scarf = yes => { warm = !!yes; wear(); };
   wear();
@@ -128,7 +139,9 @@ export function pigeon(style = 0) {
     j.head.position.z = .03 + q.bob;
     j.head.rotation.x = -q.bob * 160 * RAD;
     j.head.scale.y = 1 / reach;
-    j.tie.rotation.x = -(q.tie + q.lean * .6) * RAD;
+    if (puff !== !!q.puff) { puff = !!q.puff; wear(); }
+    if (worn) whistlePose(j, q, warm);
+    else j.tie.rotation.set(-(q.tie + q.lean * .6) * RAD, 0, 0);
     j.scarf.rotation.set((5 + Math.max(0, q.tie) * .62 - q.lean * .3) * RAD, 0, q.roll * -.6 * RAD);
     j.tail.rotation.x = q.tail * RAD;
     wings.forEach((w, i) => w.rotation.set(-q.swing[i] * RAD, 0, (i ? -1 : 1) * q.flare[i] * RAD));

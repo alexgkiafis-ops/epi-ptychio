@@ -15,6 +15,7 @@
        model, pose, again()  for whoever poses it by hand for a while (src/book/lap.js): the rig itself, the pose it stands in, and «it is the motor's again»
        paint(style)          other feathers on the same pigeon, at once
        free()                it is gone for good, and gives back what it has on the graphics card
+       m.whistle             the station mistress’s whistle. It lands once, then swings with his stride and settles when he stops
        bag(yes)              its bag, on its back or not. The scarf (scarf.js) it puts on by itself, as soon as it is his
        launch(m, to, done)   lets go: it flies in an arc and comes to stand at `to` ({ x, y, z }), in the scene. Then done(object),
                              or done(null) if there was nothing up there
@@ -53,6 +54,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
   seat.scale.setScalar(1 / S); model.root.add(seat);
   pivot.rotation.order = 'YXZ';
   let look = null, shown = null, light = 1, lift = 0, flash = 0, since = 0, again = false, scene = null, load = null, flight = null, bagged = false, scarfed = false, jolt = 0;
+  let worn = false, catchAt = 0, settle = 0;
   let last = null;   /* the motor it follows */
   /* Somebody took it off the head without a word: then it is not carried any more. */
   const held = () => { if (load !== null && load.object.parent !== seat) { load = null; again = true; } return load; };
@@ -139,6 +141,10 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
   /** light: 0 in deep shade, 1 in the sun. */
   a.show = (m, dt, lit = 1) => {
     const b = m.body, x = b.x + m.soft.x, y = b.y + m.soft.y, z = b.z + m.soft.z;
+    if (worn !== !!m.whistle) {
+      worn = !!m.whistle; model.whistle(worn); again = true;
+      catchAt = worn && last === m && look ? 10 : 0;
+    }
     a.follow(m);
     since += dt;
     if (scarfed !== scarf()) { scarfed = !scarfed; model.scarf(scarfed); again = true; if (scarfed) jolt = JOLT.length; }
@@ -149,6 +155,17 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
       const sudden = now === 'hurt' || now === 'frozen';
       flash = now === 'hurt' && look !== 'hurt' ? 2 : Math.max(0, flash - 1);
       shown = now !== look && shown && !sudden ? blend(shown, q, .5) : q;
+      if (worn) {
+        if (look === 'run' && now === 'idle') settle = 6;
+        if (now !== 'idle') settle = 0;
+        if (settle) shown.sway = [0, -.025, -.06, 0, .08, .125][--settle];
+        if (catchAt) {
+          const i = 10 - catchAt--, dip = [.18, .07, 0][Math.min(2, i)];
+          shown.hips -= dip; shown.squash -= .5 * dip;
+          shown.headY = 0; shown.headX = [6, 22, 38, 42, 42, 39, 26, 6, -8, 0][i];
+          shown.bounce = [.02, .13, .07, .01, .04, 0][Math.min(5, i)];
+        }
+      }
       look = now;
       if (give) shown = { ...shown, hips: shown.hips - give, squash: shown.squash * (1 - give * .6), lean: shown.lean + give * 60, headX: shown.headX + give * 70 };
       model.strike(shown);
