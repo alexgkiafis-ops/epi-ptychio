@@ -21,7 +21,8 @@ export async function plays(g, r, ...plan) {
     else if (step === 'on' || step === 'back') { const way = step === 'on' ? 1 : -1; assert.ok(await held(way, 0, still), `he comes to a stop: ${h.x}`); await g.run(DT); }
     else {
       const d = r.net.discs[step], p = at({ disc: d.path }), far = () => p.x - h.x; for (let k = 0; k < 9 && Math.abs(far()) > .7; k++) { await held(Math.sign(far()), 0, () => Math.abs(far()) < .7 || still()); await g.run(DT); }
-      assert.ok(await g.until(() => g.offered() === r.spots[step].id, 2), `E at the disc, not ${g.offered()}`); await g.act(); assert.ok(await g.until(() => !r.led && r.waiting, 12)); await g.run(DT);
+      assert.ok(await g.until(() => g.offered() === r.spots[step].id, 2), `E at the disc, not ${g.offered()}`); for (let k = 0; k < 4 && !r.led; k++) { await g.act(); await g.until(() => r.led, .15); }   /* the first E may be for what somebody is saying */
+      assert.ok(await g.until(() => !r.led && r.waiting, 12)); await g.run(DT);
     }
   }
 }

@@ -40,15 +40,16 @@ export function createWire(ctx) {
   let line = null, last = null;   /* line: the one he is at. last: where she stood when he had tried them all, and has gone on from there by herself (people()) */
   /** Since he has entered the place, for each line: the words that have come to its end, and what she has said there. */
   let told = [];
-  const speaks = () => pending > 0 || talking() || game.time - spoke < .6;
+  const speaks = () => about > 0 || talking() || game.time - spoke < .6;
   const yard = YARD.map(({ sign, x, z }, i) => lay(createRails(game, parse(sign), { id: `line-${i}`, x, z, y: 1, sign: { y: 3 }, halts: () => owes(i) === 'round' && !yard[i].reading?.word, tries: () => tries(), speaks, on: { end: e => ended(i, e) } }), `line-${i}`));
   /* Whoever watches stands to the right of the end, on the side of the reader: there she hides neither a plate nor a wagon that is just being read, and is in the picture. aside: so much further off, where two
      stand. She never comes over the rails he runs on: from the south along the lower edge of the line, from the north behind the train with its board and round the buffer. She runs, and sets off while he is
      still on his way to the >: she has to be there before he is. */
   const post = (r, aside = 0) => {
-    const { x, z } = r.where({ end: true }), { x0, z0, z1 } = r.box, w = WHO.granny, p = { y: 1, yaw: 0, run: true, watch: d => near(h, p, 11 + d), x: x + 1 + aside, z: z + 1.7 + aside * .6 }, north = z0 - 3.6, low = z1 + .8;
-    const way = w.z > z - .6 ? w.x < p.x - 1.5 ? [[Math.max(w.x, x0), low], [p.x, low]] : [] : r === five ? [[x0 - .9, low], [p.x, low]] : [[Math.min(Math.max(w.x, x0), x + 2.2), north], [x + 2.2, north], [x + 2.2, z]];
-    return { ...p, way: way.map(([x, z]) => ({ x, z })).filter(p => free(room.world, p.x, p.z, w.r, 1, w.tall)) };
+    const { x, z } = r.where({ end: true }), { x0, z0, z1 } = r.box, w = WHO.granny, p = { y: 1, yaw: 0, run: true, watch: d => near(h, p, 11 + d), x: x + 1 + aside, z: z + 1.7 + aside * .6 }, north = z0 - 3.6, low = z1 + .8, room_ = (x, z) => free(room.world, x, z, w.r, 1, w.tall);
+    const past = x + ([2.2, 3, 3.6, 4.2, 4.8].find(d => [north, (north + z) / 2, z - .7, z, z + .7, p.z].every(q => room_(x + d, q))) ?? 2.2);   /* round the buffer, and whatever stands beside it */
+    const way = w.z > z - .6 ? w.x < p.x - 1.5 ? [[Math.max(w.x, x0), low], [p.x, low]] : [] : r === five ? [[x0 - .9, low], [p.x, low]] : [[Math.min(Math.max(w.x, x0), past), north], [past, north], [past, p.z]];
+    return { ...p, way: way.map(([x, z]) => ({ x, z })).filter(p => room_(p.x, p.z)) };
   }, hers = { r: null, at: null }, awaits = r => { if (hers.r !== r) Object.assign(hers, { r, at: post(r, r === five ? 1.3 : 0) }); return hers.at; };
   const ahead = () => { const r = tries() ? toTry() : null; return r && near(h, r.where({ start: true }), hers.r === r ? 12 : 9) ? r : null; };
   const gran = () => {
@@ -60,17 +61,17 @@ export function createWire(ctx) {
     hers.r = null; return 'beside';
   };
   const views = yard.map((r, i) => (w, h) => r.view(w, h, YARD[i].tilt));
-  /* trains: how many have come to an end so far, on any line. pending: somebody is about to speak to the last one. remark: what is on the screen now goes when the next one comes. spoke: when somebody last did */
-  let trains = 0, pending = 0, remark = false, spoke = -9;
+  /* trains: how many have come to an end so far, on any line. about: the one that somebody speaks to, or is about to, or 0. remark: what is on the screen now goes when the next one comes. spoke: when somebody last did */
+  let trains = 0, about = 0, remark = false, spoke = -9;
   /** She says it to the train that has just come to the end of r, as soon as it has been read and she is there: list as from tells(). far: from further away nobody says anything. */
   async function remarks(r, who, list, { far = Infinity, shows } = {}) {
     const mine = ++trains, stands = () => mine === trains && !!r.reading?.over; if (remark) game.ui.hush();
     if (!list.length) return;
-    pending++;
+    about = mine;
     try {
       for (let t = 0; t < 4 && stands() && (r.reads || !near(WHO[who], h, 6)); t += .1) await pause(.1);   /* she is on her way there */
       if (stands() && near(WHO[who], h, far)) await tell(who, list.map(l => l.text), { shows, still: stands, between: n => { remark = !list[n].stays; list[n].said?.(); } });
-    } finally { pending--; remark = false; }
+    } finally { if (about === mine) { about = 0; remark = false; } }
   }
   async function ended(i, { word, news }) {
     if (!asked() || !news) return;   /* he only crosses the yard, and nobody has spoken of words and rounds yet. Or he has only touched the end once more */
@@ -230,7 +231,7 @@ export function createWire(ctx) {
       if (!asking && !talking() && !stays && near(h, P.telegraph, 3.6) && near(WHO.lena, P.lena.wire, 1.6)) asks();
     },
     load() {
-      leaves(true); sending = asking = remark = false; stays = line = last = hers.r = null; pending = 0; trains++; told = YARD.map(() => ({ ended: new Set(), said: new Set() })); seen = { let: new Set(), not: new Set() }; back = !!mem.entered; heard = 0; called = asked() || !!mem.sent; fault = look = ''; text = mem.board?.text ?? ''; together = hint(text, mem.tries ?? 0) === 2 && !mem.sent;
+      leaves(true); sending = asking = remark = false; stays = line = last = hers.r = null; about = 0; trains++; told = YARD.map(() => ({ ended: new Set(), said: new Set() })); seen = { let: new Set(), not: new Set() }; back = !!mem.entered; heard = 0; called = asked() || !!mem.sent; fault = look = ''; text = mem.board?.text ?? ''; together = hint(text, mem.tries ?? 0) === 2 && !mem.sent;
       yard.forEach((r, i) => { r.walk(); r.gives(signs().includes(YARD[i].sign) ? SAY.gives[YARD[i].sign] : null); }); under = -9; shows(true); treads();
       const t = mem.sent ? SAY.replies.right()[0] : SAY.tape[1]; room.tape([SAY.tape[0], t]); desk.print(mem.sent ? t : SAY.tape[0], true);   /* it has hung there since yesterday */
     },
