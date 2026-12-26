@@ -25,7 +25,7 @@ export function garden({ b, scene, ride, look: { mat, at }, quad }) {
     put(T.poplar(.82 + .11 * (i % 3)), x, z);
     trunk(x, z);
   }
-  for (const [x, z] of [...TREES, [27, 32], [36, 24], [17, 27], [42, 18], [-11, 23], [-25, 4], [-5, 28]]) {
+  for (const [x, z] of TREES) {
     const y = ground(x, z);
     casts.push({ crown: [x, z, 2.2], h: 5.2 });
     trunk(x, z);
@@ -63,7 +63,7 @@ export function garden({ b, scene, ride, look: { mat, at }, quad }) {
     const a = i * 2.4, r = 13 + 19 * ((i * .618) % 1), x = r * Math.cos(a), z = r * Math.sin(a);
     const y = ground(x, z);
     if (y < .55 || y > 1.6 || x < -17 && z > 4 && z < 35 || x > 21 && z > 16) continue;
-    put(y < 1 ? T.reeds(1.7) : i % 3 ? T.tuft(1.3) : T.poppies(2.2), x, z, y - .045, a, 1, 32);
+    put(y < 1 ? T.reeds(1.7) : i % 3 ? T.tuft(1.3) : T.poppies(2.2), x, z, y - .045, a + i * .013, 1, 32);
   }
   /* The last wheat before the stream. Its cut ends look back at the ditch. */
   const path = sections(WAY);
@@ -95,10 +95,11 @@ export function garden({ b, scene, ride, look: { mat, at }, quad }) {
     beam(u - .22, u + .22, y + 1.63, y + 1.87, -3.51, -3.06, white);
     put(T.pot(), BENCH.x, BENCH.z + s * 1.78, y + .03, 0, 1.9, 28);
   }
-  beam(x - 1.42, x + 1.42, y + 3.01, y + 3.36, z - .17, z + .17, dark);
-  beam(x - .06, x + .06, y + 1, y + 2.25, z - .06, z + .06, yellow, 34);
+  b.add(block(x - 1.42, x + 1.42, y + 3.01, y + 3.36, z - .17, z + .17), mat.plain, { tint: dark, line: true });
   put(T.bench(2.6), BENCH.x, BENCH.z, y + .02, BENCH.yaw);
+  /* The pull hangs from the clapper and follows the bell when it swings. */
   const brass = batch(bake);
+  brass.add(block(-.025, .025, -.86, -.46, -.025, .025), mat.plain, { tint: yellow, line: true });
   for (const p of T.bell()) brass.add(p.s, mat[p.m], p);
   const bell = brass.build(); bell.matrixAutoUpdate = true; bell.scale.setScalar(2.35); bell.position.set(x, y + 3.02, z); scene.add(bell);
   /* The plain's cut-paper shadows. Read the same squares on the sloping grass, the path and the pool,

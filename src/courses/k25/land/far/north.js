@@ -2,7 +2,7 @@
    What closes the golden plain, from the west to the east: the railway with its water tower, rows of poplars and a farm at the foot of the Mountain,
    the thresher that stopped with its straw half way up, Κεραμαριό with two chimneys, Ρολογάδες round the great clock, and the pine woods of Βορινή Κορφή.
    One part for each slice as seen from the hill, none broader than it has to be: whoever looks at the tower draws only the first. Moves: the straw with lit.mills, the minute hand with lit.tower (CLOCK and STRAW say where). */
-import { COTTAGES, HOUSES, ROAD, corners } from '../../town/plan.js';
+import { COTTAGES, HOUSES, ROAD, WAYSIDE, POPLARS, BEDS, bend, corners } from '../../town/plan.js';
 import { heightAt, OFFSET } from '../country.js';
 import { TOWER } from './west.js';
 
@@ -26,14 +26,70 @@ function round(p, x, y, z, rings, n, tint) {
 /** A bar on the clock, turned a from the top, round the point [x, y, z] of its middle. */
 function hand(p, [x, y, z], a, from, to, w, tint) { const { r } = CLOCK, s = Math.sin(a) * r, c = Math.cos(a) * r, v = (d, e) => [x + s * d + c * e, y + c * d - s * e, z]; p.quad(v(from, -w), v(from, w), v(to, w), v(to, -w), tint, { light: false }); }
 
-/* These are the walls one will actually run over. The foot can be a little lower here, where
-   the land still has the slope of the knoll. A door and one glowing window suffice in the distance. */
+/* The old knoll is round. Give the two ends of the street their stone foundations,
+   with the same bends and changes of level as the walk up from the farms. */
+function banks(p, { K }) {
+  const { x, z } = OFFSET['k25/town'], at = (u, y, v) => [x + u, y, z + v];
+  const front = (a, b, d, y, h, color) => p.quad(at(a, y, d), at(b, y, d), at(b, h, d), at(a, h, d), color);
+  const edges = [-60, -48, -36, -24, -12, 12, 24, 36, 48, 60];
+  for (let i = 1; i < edges.length; i++) {
+    const a = edges[i - 1], b = edges[i], q = (x, y, d) => at(x, y, d + bend(x));
+    const strip = (d, y, v, h, tint) => p.quad(q(a, y, d), q(b, y, d), q(b, h, v), q(a, h, v), tint);
+    p.quad(at(a, 3, 32), at(b, 3, 32), q(b, 3, 10.3), q(a, 3, 10.3), '#cfbf77');
+    strip(10.3, 3, 10.3, 8.5, '#c6a988'); strip(10.3, 8.5, -3.1, 8.5, '#e5c9ab');
+    strip(-3.1, 8.5, -3.1, 14, '#c6a988');
+    p.quad(q(a, 14, -3.1), q(b, 14, -3.1), at(b, 14, -23), at(a, 14, -23), '#edcc96');
+  }
+  p.quad(at(-60, 14, -23), at(60, 14, -23), at(60, 15.3, -29.5), at(-60, 15.3, -29.5), '#edcc96');
+  p.quad(at(-60, 15.3, -29.5), at(60, 15.3, -29.5), at(60, 15.3, -82), at(-60, 15.3, -82), '#edcc96');
+  p.quad(at(-60, 1, 39), at(60, 1, 39), at(60, 3, 32), at(-60, 3, 32), '#b7b465');
+  for (const s of [-1, 1]) {
+    const edge = (v, y) => at(72.5 * s, y, v);
+    for (const [v, w, low, high, y] of [[32, -8.6, 4.3, 9.8, 3], [-8.6, -22, 9.8, 15.3, 8.5], [-22, -82, 15.3, 16.6, 15.3]]) {
+      const strip = [edge(v, .6), edge(w, .6), edge(w, high), edge(v, low)];
+      p.quad(...(s > 0 ? strip : strip.reverse()), '#d6ac81');
+      const a = Math.min(60 * s, 72.5 * s), b = a + 12.5;
+      p.quad(at(a, y, v), at(b, y, v), at(b, y, w), at(a, y, w), '#dcbb89');
+      front(a, b, v, y === 3 ? .6 : y === 8.5 ? 3 : 8.5, y, '#be9066');
+    }
+  }
+  front(-65.45, -1.92, 33.1, 2.6, 3.45, '#fff0bd'); front(2.98, 65.45, 33.1, 2.6, 3.45, '#fff0bd');
+  /* The plain can come right up to the coping on the bridge. */
+  for (const [a, b] of [[-72.5, 62.5], [65.5, 74]]) {
+    front(a, b, 94.21, .8, 2.19, '#d6ac81'); front(a, b, 94.26, 2.19, 2.32, '#fff0bd');
+    const u = a < 0 ? b : a, v = a < 0 ? .21 : -.21;
+    p.quad(at(u, .8, 94 + v), at(u, .8, 94 - v), at(u, 2.32, 94 - v), at(u, 2.32, 94 + v), '#bf9069');
+    p.quad(at(a, 2.32, 94.26), at(b, 2.32, 94.26), at(b, 2.32, 93.74), at(a, 2.32, 93.74), '#fff0bd');
+  }
+  for (const [u, start, end] of [[-72.5, 43, 94], [74, 94, 43]]) {
+    p.quad(at(u, .8, start), at(u, .8, end), at(u, 2.3, end), at(u, 2.3, start), '#d6ac81');
+  }
+  /* From the plain a tree is a dark foot and a point. Leave the openings in the windbreak. */
+  const tree = (u, v, h, fruit, y = v >= 39 ? 1 : 3) => {
+    const r = fruit ? h * .38 : h * .14, a = at(u, y + h, v), near = v > 67 && u > 15;
+    const b = at(u, y + (near ? h * .19 : -.12), v);
+    if (near) front(u - .19, u + .19, v, y - .1, y + h * .34, '#71452d');
+    const q = j => at(u + Math.sin(j * TAU / 3) * r, y + h * .43, v + Math.cos(j * TAU / 3) * r);
+    for (let i = 0; i < 3; i++) p.tri(q(i), q(i + 1), a, fruit ? '#889437' : K.wood[1]).tri(q(i + 1), q(i), b, K.wood[2]);
+  };
+  for (const row of WAYSIDE) tree(...row);
+  for (const h of HOUSES) if (h.y === 1) {
+    tree(h.x + h.w / 2 + 1.07, h.z - 2.22, 6.7, true);
+    tree(h.x - h.w / 2 - 2.46, h.z - h.d + 1, 8.5);
+  }
+  for (const row of POPLARS) tree(...row);
+  for (const [u, y, v] of BEDS) tree(u, v, 8.6, false, y);
+  /* The red canopy above the carousel is visible over the middle roofs. */
+  round(p, x - 13, 14, z - 10, [[0, 1.5], [3.7, 1.5], [4.3, 4.5], [6.4, 0]], 6, '#bb4332');
+}
+
+/* A door and one glowing window suffice in the distance. */
 function streets(p, kit) {
   const { x, z } = OFFSET['k25/town'];
   p.quad([-121, .98, -178], [28, .98, -178], [28, .98, -354], [-121, .98, -354], '#d4c474');
   for (const h of HOUSES) {
     const row = corners(h).map(([a, b]) => [a + x, b + z]), up = row.map(([a, b]) => [a, h.eave, b]);
-    const down = row.map(([a, b]) => [a, Math.min(h.y, kit.ground(a, b) - .24), b]);
+    const down = row.map(([a, b]) => [a, h.y, b]);
     for (let i = 0; i < 4; i++) {
       if (i === 2 && h.back) continue;  /* north face, beyond every other region in far/thrift.js */
       const j = (i + 1) % 4;
@@ -120,8 +176,8 @@ export function build(kit, p) {
   /* The field that is half mown: the thresher, its belt, the stack that it was making, and the stacks that are finished. */
   p.part('north thresher', 'town');
   const Y = ground(-41, -200), off = OFFSET['k25/town'];
-  kit.road(p, ROAD.map(([x, z]) => [off.x + x, off.z + z]), { wide: 3.6, step: 23, curved: false, layer: 3 });
-  kit.drape(p, [[-103, -193], [-24, -190], [-26, -232], [-100, -236]], C.stubble, { grain: 5 });
+  kit.road(p, ROAD.map(([x, z]) => [off.x + x, off.z + z]), { wide: 3.6, step: 23, curved: false, lift: .22 });
+  kit.drape(p, [[-103, -193], [-24, -190], [-26, -232], [-100, -236]], C.stubble, { grain: 5, lift: .14 });
   p.add([{ s: kit.box(-3.9, 3.9, 1.1, 3.2, -1.89, 1.89), tint: K.train }, { s: kit.box(-.13, 3.77, 3.2, 5.7, -1.65, 1.65), tint: K.trainDark }, { s: kit.drum(5.7, 7.96, .3, .42, 6, 2.95, -.99), tint: K.iron }], -41, Y, -200);
   for (const x of [-43.46, -38.44]) {
     const q = i => [x + Math.sin(i / 8 * TAU) * 1.17, Y + 1.17 * (1 + Math.cos(i / 8 * TAU)), -197.99];
@@ -130,7 +186,7 @@ export function build(kit, p) {
   beam(p, STRAW.from, STRAW.to, .62, '#8a5140'); beam(p, [-50, Y, -200], [-50.6, 7.75, -200], .3, K.iron);
   round(p, -58, Y - .3, -200, [[0, 5], [3, 5.6], [7.1, 3.4], [9.5, 2.74], [9.55, 0]], 8, C.field);
   for (const [x, z, s] of [[-70, -204, .7], [-74, -217, .64], [-77, -214, .64]]) round(p, x, ground(x, z) - .3, z, [[0, 3.4 * s], [2.8 * s, 4 * s], [5.6 * s, 2.5 * s], [7.2 * s, 0]], 8, C.field2);
-  kit.wood(p, [[-126, -306], [-92, -302], [-80, -324], [-100, -344], [-134, -330]], { h: 10, step: 11, seed: 5 }); kit.wood(p, [[4, -306], [30, -298], [48, -310], [28, -332], [2, -324]], { h: 11, step: 11, seed: 8 });
+  banks(p, kit);
 
   p.part('north clock', 'town');
   streets(p, kit); tower(p, kit);

@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Float32BufferAttribute, Mesh, MeshBasicMaterial, PlaneGeometry, Scene, Texture, Vector3 } from 'three';
-import { survey, vec } from '../tools/floats.mjs';
+import { room, survey, vec } from '../tools/floats.mjs';
 import { twins, surfaces, inspect } from '../tools/flicker.mjs';
 
 test('a face touching just an edge is safe, a second skin on it is not', () => {
@@ -28,7 +28,18 @@ test('only identical paint can share a plane, even within one batch', () => {
 });
 
 survey();
-for (const id of ['yard', 'class', 'hall', 'coast', 'plain', 'far']) test(id + ' has no competing surfaces of five square centimetres or more', async () => {
+for (const id of ['yard', 'class', 'hall', 'coast', 'plain', 'town', 'wheel', 'far']) test(id + ' has no competing surfaces of five square centimetres or more', async () => {
   const hits = await inspect(id, .00401, .0005); /* include 4 mm even after conversion to Float32 */
   assert.deepEqual(hits.slice(0, 10).map(t => [vec(t.at), t.a, t.b]), [], 'node tools/flicker.mjs ' + id + ' --gap=.00401 --least=.0005');
+});
+
+test('the rim clears the landing and its spokes throughout a turn', async () => {
+  const r = await room('wheel'), { GAP } = await import('../src/courses/k25/land/far/mill.js');
+  /* After one bucket the same joints come round again. Try the axes too, where
+     matching a fixed plank exactly is unlikely to happen by chance. */
+  for (const f of [0, .125, .25, .5, .75]) {
+    r.ride.turn(f * GAP); r.update(0);
+    const hits = twins(surfaces(r.scene, false), .00401, .0005);
+    assert.deepEqual(hits.slice(0, 5).map(t => [vec(t.at), t.a, t.b]), [], 'turn ' + f + ' of a bucket');
+  }
 });

@@ -60,13 +60,22 @@ function windowPane(color, kind) {
     for (let i = 0; i < 2; i++) {
       const x = i ? 50 : 0;
       b(x, 6, 18, 41, INK); b(x + 1, 7, 16, 39, color);
-      for (let j = 0; j < 11; j++) b(x + 3, 10 + 3 * j, 12, 1, '#21153099');
+      /* Louvres, fielded panels and braced boards share the same two triangles. */
+      if (kind === 3) {
+        for (const y of [10, 28]) {
+          b(x + 3, y, 12, 15, '#21153099'); b(x + 4, y + 2, 10, 12, color);
+          b(x + 4, y + 13, 10, 1, '#ffd99b99'); d(x + 9, y + 8, 2, GOLD);
+        }
+      } else if (kind === 1) {
+        for (let j = 0; j < 12; j++) b(x + 2 + (i ? 11 - j : j), 13 + 2 * j, 3, 4, '#21153099');
+        for (const y of [10, 38]) { b(x + 1, y, 16, 4, INK); b(x + 2, y + 1, 14, 2, GOLD); }
+      } else for (let j = 0; j < 11; j++) b(x + 3, 10 + 3 * j, 12, 1, '#21153099');
       b(x + 1, 7, 16, 1, '#ffd99b99');
     }
     if (!arc) {
       for (const x of [19, 35]) for (const y of [7, 20, 33]) {
-        b(x, y, 14, 11, kind ? '#ffa145' : '#51486a'); b(x, y + 1, 14, 9, kind ? '#ffda76' : '#7975a0');
-        b(x + 2, y + 2, 2, 7, kind ? light : '#b0b4d6');
+        b(x, y, 14, 11, kind === 1 ? '#ffa145' : '#51486a'); b(x, y + 1, 14, 9, kind === 1 ? '#ffda76' : '#7975a0');
+        b(x + 2, y + 2, 2, 7, kind === 1 ? light : '#b0b4d6');
       }
       b(33, 6, 2, 39, MILK);
       for (const x of [19, 44]) for (let j = 0; j < 8; j++) b(x + (x < 30 ? 0 : -j), 40 - j * 2, 5 + j, 4, '#ffd3ad');
@@ -94,7 +103,7 @@ export function paints() {
     stripes: piece(36, 32, (g, b, d) => { for (let i = 0; i < 6; i++) { const c = i % 2 ? MILK : RED; b(i * 6, 0, 6, 29, c); d(i * 6 + 3, 29, 3, c); } }),
     rug: piece(54, 40, (g, b) => { for (const [i, c] of [INK, GOLD, RED, BLUE, '#af3433'].entries()) b(i * 2, i * 2, 54 - i * 4, 40 - i * 4, c); g.translate(27, 20); g.rotate(TAU / 8); b(-8, -8, 16, 16, GOLD); b(-5, -5, 10, 10, BLUE); }),
     chain: piece(10, 96, (g, b) => { for (let j = 0; j < 96; j += 12) { b(1, j, 8, 10, INK); b(3, j + 2, 4, 6, GOLD); b(4, j + 6, 2, 8, INK); } }) };
-  for (const [i, c] of [BLUE, RED, teal, '#814637', '#42577e'].entries()) for (let j = 0; j < 3; j++) pics['win' + i + j] = windowPane(c, j);
+  for (const [i, c] of [BLUE, RED, teal, '#814637', '#42577e'].entries()) for (let j = 0; j < 4; j++) pics['win' + i + j] = windowPane(c, j);
   const a = pack(pics, 512), ink = lean(a.map, { alphaTest: .5 }), cut = lean(a.map, { alphaTest: .5, side: THREE.DoubleSide });
   ink.name = 'porcelain'; cut.name = 'signs';
   return { ...look, farm: look.at, at: { ...village.at, ...a.at }, mat: { ...look.mat, ...village.mat, ink, sign: cut } };

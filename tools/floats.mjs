@@ -1,6 +1,6 @@
-/* node tools/floats.mjs [yard class hall coast plain far]    No arguments: all. Metres, x y z in each place (far: country coordinates).
+/* node tools/floats.mjs [yard class hall coast plain town wheel far]    No arguments: all. Metres, x y z in each place (far: country coordinates).
    Takes the still meshes before a camera has thrown anything out. Joins faces within 3 cm, across materials and objects too; prints the islands without
-   a foot. Also estimates the width of far faces in pixels at 540 and 360 lines, from the nearest walk reached on either side of the bridge.
+   a foot. Also estimates the width of far faces in pixels at 540 and 360 lines, from the nearest walk reached in any open region.
    A list for looking, not errors: paint stands off walls, trees have loose leaves, and a narrow face may be the edge of a broad roof.
    Uses Node's synchronous module hooks to remember builder locations without shipping any instrumentation with the game.
    A wire is a hairline even at arm's length. Check it in the picture too. */
@@ -76,7 +76,7 @@ export function survey() {
     if (!records.has(pos)) records.set(pos, []);
     const list = records.get(pos); for (let i = 0; i < n; i += 9) list.push({ name, tint });
   };
-  globalThis.rememberShapes = (g, pos) => { if (records.has(pos)) records.set(g.attributes.position, { sources: records.get(pos), index: g.index.array }); };
+  globalThis.rememberShapes = (g, pos) => { if (records.has(pos)) records.set(g.attributes.position, { sources: records.get(pos), index: g.index.array.slice() }); };
   registerHooks({ load(url, context, next) {
     const result = next(url, context);
     if (!/\/(engine\/(batch|share)|plain\/built|land\/(country|far\/index))\.js$/.test(url)) return result;
@@ -100,11 +100,12 @@ function canvas() {
   c.getContext = () => g; return c;
 }
 export async function room(id) {
-  const game = { shared: { lit: {} }, actor: o => ({ ...o, place() {}, aboard() {}, pose() {}, seat() {}, look() {} }), hero: { x: 40, z: 60 }, writing: o => ({ ...o, mesh: new T.Group(), show() {}, draw() {}, set() {}, remove() {} }) };
+  const game = { sound() {}, shared: { lit: {} }, actor: o => ({ ...o, place() {}, aboard() {}, pose() {}, seat() {}, look() {} }), hero: { x: 40, z: 60 }, writing: o => ({ ...o, mesh: new T.Group(), show() {}, draw() {}, set() {}, remove() {} }) };
   if (id === 'yard') return (await import('../src/world/yard.js')).createYard();
   if (id === 'class') return (await import('../src/courses/k25/class/index.js')).createPlace();
   const r = await (await import('../src/courses/k25/' + id + '/room.js')).createRoom(game);
   if (id === 'coast') { r.bridge(1); r.gate(true); r.tollBar(true); r.turnstile({ solid: false }); }
+  if (id === 'wheel') { const { here } = await import('../src/courses/k25/land/far/mill.js'), [x, z] = here(-6.5, 20); r.spawn = { x, z, y: 1.15 }; }
   return r;
 }
 export function collect(scene, far, faceData) {
@@ -147,10 +148,11 @@ async function main(ids) {
     for (const { box, names } of loose) console.log(id, describe(box), [...names].join(' + '));
     if (far) {
       const { explore } = await import('./reach.mjs'), walks = [];
-      for (const name of ['coast', 'plain']) {
+      const { REGIONS } = await import('../src/courses/k25/land/country.js');
+      for (const name of ['coast', 'plain', 'town', 'wheel']) {
         const { spawn, world, scene } = await get(name);
         const { places } = explore({ world, spawn, outside: () => false, fine: 'rough', most: 6000 });
-        for (const p of places) walks.push({ eye: new T.Vector3(p.x, p.y + 1.5, p.z).add(scene.userData.offset), bit: name === 'plain' ? 2 : 1 });
+        for (const p of places) walks.push({ eye: new T.Vector3(p.x, p.y + 1.5, p.z).add(scene.userData.offset), bit: 1 << REGIONS.indexOf(name) });
       }
       thin(faces, walks);
     }
@@ -170,4 +172,4 @@ function thin(faces, walks) {
     if (at && pixels(w, d, 360) < 1) console.log('thin', describe(box), tri ? [540, 360].map(h => pixels(w, d, h).toFixed(2)).join('/') + 'px' : 'hairline', 'from', vec(at), name);
   }
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.length > 2 ? process.argv.slice(2) : ['yard', 'class', 'hall', 'coast', 'plain', 'far']);
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) await main(process.argv.length > 2 ? process.argv.slice(2) : ['yard', 'class', 'hall', 'coast', 'plain', 'town', 'wheel', 'far']);

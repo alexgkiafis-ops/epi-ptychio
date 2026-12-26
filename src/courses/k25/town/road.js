@@ -5,13 +5,15 @@ import { loft, pose } from '../../../engine/shapes.js';
 import { wear } from '../../../world/kit.js';
 import { ground } from './hill.js';
 import { GOLD, RED, BLUE, INK, MILK, OAK, flight, paving, quad } from './kit.js';
-import { HOUSES } from './plan.js';
+import { HOUSES, WAYSIDE, POPLARS } from './plan.js';
 import { weather } from './workshops.js';
 
-function wall(t, x, z, end, deep, y, h = 1.3) {
+function wall(t, x, z, end, deep, y, h = 1.3, trim = 0) {
   const d = Math.hypot(end - x, deep - z), f = t.turn((x + end) / 2, y, (z + deep) / 2, Math.atan2(z - deep, end - x));
-  f.rect(0, -.09, 0, d, h + .09, .43, '#d6ac81', 'stone', false, 0, 'y');
-  f.rect(0, h - .11, 0, d, .13, .52, '#fff0bd', 'wall', false, 65, 'y');
+  /* At a return the long wall owns the corner. Keep the walking solid full length. */
+  const inset = Math.abs(trim);
+  f.rect(trim / 2, -.09, 0, d - inset, h - .02, .43, '#d6ac81', 'stone', false, 0, 'y');
+  f.rect(trim / 2, h - .11, 0, d - inset, .13, .52, '#fff0bd', 'wall', false, 65, 'y');
   f.solid(0, -.09, 0, d, h + .09, .44);
 }
 export function tree(t, T, solids, x, y, z, h, ripe = false) {
@@ -40,19 +42,19 @@ function engine(t, T, solids, at) {
     f.pic('wheel', 0, -1.02, .24, 2.04, 2.04, GOLD, 70);
   }
   m.pic('cog', -1.33, 1.88, 1.93, 1.21, 1.21, MILK, 70);
-  flight(m.turn(-1.32, 0, -7, Math.PI), 1.85, 5.26, 3.2, { wood: true });
+  flight(m.turn(-1.32, 0, -7, Math.PI), 1.85, 5.26, 3.2, { wood: true, inset: .15 });
   const a = 4.4, b = -7.4, hi = 10.2, hill = x => 4.2 + (x - a) * 6 / (b - a);
   t.put(quad([a, 4.2, 70.88], [b, hi, 70.88], [b, hi, 73.12], [a, 4.2, 73.12], [0, 0, 5, 1]), '#858583', 'plank');
   for (const z of [70.94, 73.08]) {
     t.beam([a, 4.1, z], [b, hi - .1, z], .27, RED);
-    t.beam([-1.9, 1, z], [-1.9, hill(-1.9), z], .27, INK);
+    t.beam([-1.9, 1, z], [-1.9, hill(-1.9), z], .23, INK);
     t.beam([-1.9, 4, z], [2, hill(2), z], .17, OAK);
   }
   for (let i = 0; i < 36; i++) {
     const x = a + (b - a) * (i + .5) / 36, y = hill(x);
     t.solid(x, y - .26, 72, (a - b) / 36, .26, 2.18);
     if (i % 3 === 1) t.rect(x, y, 72, .08, .061, 2.03, GOLD, 'plain', false, 49);
-    if (i % 12 === 3) t.move(pose(x, y + .44, 71.62, 0, [1.32, 1.8, 1.32], 0, -2.04)).parts(T.bundle(), 60);
+    if (i % 12 === 3) t.move(pose(x, y + .26, 71.62, 0, [1.32, 1.8, 1.32], 0, -2.04)).parts(T.bundle(), 60);
   }
   const rings = [[0, 4.94], [3, 5.21], [6.8, 3.34], [9.18, 2.72]];
   t.turn(-10, 1, 72).put(wear(loft(rings, 12, true), at.straw), MILK, 'sheet', true);
@@ -66,7 +68,7 @@ export function outskirts(t, T, solids, at) {
   for (const h of HOUSES) if (h.garden) {
     const { x, y, z, w, d } = h, f = t.street(h), a = w / 2;
     if (y === 1) {
-      f.put(paving(-a - 2, a + 1.95, -d - .86, 3, 1.017, 4), '#d2d580', 'grass');
+      f.put(paving(-a - 2, a + 1.95, -d - .86, 3, h.id === 'cider' ? 1.024 : 1.017, 4), '#d2d580', 'grass');
       f.put(paving(-.93, .93, 0, 3.15, 1.031), '#e4c695', 'flag');
       for (const s of [-1, 1]) {
         const end = h.id === 'cider' && s > 0 ? 2.37 : a + 1.86;
@@ -79,25 +81,19 @@ export function outskirts(t, T, solids, at) {
     }
     const a1 = f.turn(a - .8, y, .64, 0, 32);
     a1.parts(T.pot());
-    f.pic('bloom', -a + 1.1, y + 1.96, .095, 2.36, 1.42, '#fff', 51, 'cut');
+    f.pic('bloom', -a + 1.34, y + 2.21, .095, 2.24, 1.15, '#fff', 51, 'cut');
   }
-  for (const [x, z, h, ripe] of [[-5.7, 32, 6.6, 1], [6.3, 33, 7.9], [9, 34, 6.3, 1], [12.4, 33, 8],
-    [-24, 28, 8.8], [-32, 22.4, 7, 1], [30, 21.7, 6.6, 1], [33, 23, 9.2], [-46, 20, 10], [50, 16, 7, 1],
-    [1, 50, 9], [10, 52, 6, 1], [22.2, 65, 8.6], [18, 77, 9], [19, 79, 7], [46.8, 77.3, 6.3], [55.8, 79.5, 5.8, 1], [62, 83, 7.5],
-    [27, 86, 7.1, 1], [-30, 76, 8.8], [-33, 72, 7.2]]) tree(t, T, solids, x, ground(x, z), z, h, ripe);
+  for (const [x, z, h, ripe] of WAYSIDE) tree(t, T, solids, x, ground(x, z), z, h, ripe);
   /* The watered strips and the stubble. Leave room beside the road for the mailman. */
   for (const [a, b, c, d, m, color] of [[-72, -33, 39, 93, 'field', '#f0d47a'], [-32, 17, 66, 83, 'stubble', '#efcd71'], [-32, -17, 40, 65, 'grass', '#ced28c'],
     [-32, 21, 84, 94, 'field', '#f1e187'], [24, 75, 39, 56, 'field', '#e3b57d'], [37, 75, 57, 72, 'grass', '#d2cc73'], [51, 75, 74, 83, 'field', '#f5cb6b']]) {
     t.put(paving(a, b, c, d, 1.011, 6), color, m);
     for (let x = a + 1; x < b; x += 2.54) t.turn(x, 1, d - .42, x, 30).parts(m === 'stubble' ? T.sheaf() : T.tuft(1.63));
   }
-  for (let i = 0; i < 21; i++) {
-    const x = -56 + 5.81 * i;
-    tree(t, T, solids, x, 1, x > 30 ? 55 : x < -29 ? 47 : 89 + Math.sin(x), 6.5 + Math.sin(i) * 1.7);
-  }
+  for (const [x, z, h] of POPLARS) tree(t, T, solids, x, 1, z, h);
   for (const [a, b, z] of [[-65.45, -1.92, 33.1], [2.98, 65.45, 33.1]]) wall(t, a, z, b, z, 2.67, .78);
-  for (const pts of [[-72.5, 43, -72.5, 94], [72.5, 43, 74, 43], [74, 43, 74, 94], [-72.5, 94, 62.5, 94], [65.5, 94, 74, 94],
-    [23.38, 40, 23.38, 55], [25, 55, 74, 55], [-35, 40, -35, 85], [-33, 85, 16, 85]]) wall(t, ...pts, 1);
+  for (const [a, b, c, d, trim] of [[-72.5, 43, -72.5, 94], [72.5, 43, 74, 43, -.26], [74, 43, 74, 94], [-72.5, 94, 62.5, 94, .26], [65.5, 94, 74, 94, -.26],
+    [23.38, 40, 23.38, 55], [25, 55, 74, 55, -.26], [-35, 40, -35, 85], [-33, 85, 16, 85]]) wall(t, a, b, c, d, 1, 1.3, trim);
   for (const s of [-1, 1]) {
     wall(t, s * 72.5, 32, s * 72.5, 36, 1, 3.3);
     for (let i = 0; i < 14; i++) wall(t, s * 72.5, 36 + i / 2, s * 72.5, 36.5 + i / 2, 1, 3.3 - i / 7);

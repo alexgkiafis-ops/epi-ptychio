@@ -19,7 +19,8 @@ export const BANK = [23, 18.5];
 export const HUT = [28, 24], POOL = [[-17, -11], [10, -14], [21, -11], [23, 8], [19, 13], [-13, 14], [-18, 8]].map(([u, v]) => here(u, v));
 export const STREAM = [[-48, 48], [-38, 34], [-29, 1], [-19, -4], [0, 0], [21, -10], [23, -40], [12, -68]];
 export const POPLARS = [-38, -31, -23, -15, -8, 0, 10, 17, 24, 29, 40].map((z, i) => [-29 - i % 2, z]);
-export const TREES = Array.from({ length: 20 }, (_, i) => [78 + i % 5 * 7, -39 + Math.floor(i / 5) * 7]);
+export const TREES = Array.from({ length: 20 }, (_, i) => [78 + i % 5 * 7, -39 + Math.floor(i / 5) * 7])
+  .concat([[27, 32], [36, 24], [17, 27], [42, 18], [-11, 23], [-25, 4], [-5, 28]]);
 export const CHANNEL = [here(-2.2, -4.4), here(7.7, -4.4), here(9.4, -4.55), here(11, -5.15), [12.4, 5.85], [88, -9]];
 export const CISTERN = [85, 97, -14, -3], SPANS = 7;
 /* Sections across a continuous channel. Neighbouring lengths share the same two corners, including on the bend. */

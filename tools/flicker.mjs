@@ -1,4 +1,4 @@
-/* node tools/flicker.mjs [yard class hall coast plain far] [--gap=.004] [--least=.004]    No arguments: all.
+/* node tools/flicker.mjs [yard class hall coast plain town wheel far] [--gap=.004] [--least=.004]    No arguments: all.
    Two surfaces in one place: the card cannot tell which one lies before the other, and as one walks they come through each other in dots (the user, 26/12/2026, before a pillar of the station: «is glitchy a bit, its a
    phenomenon that happens sometimes and it can make the world look off»). It takes the still meshes of a place, puts together what looks the same way and lies within `gap` metres in one plane, and prints where
    two of them that do not look alike cover each other: how many square metres, how far apart, where, and which lines of the code have made the two. From 100 m away anything nearer than 6 mm flickers, from 200 m 25 mm.
@@ -84,7 +84,7 @@ export async function inspect(id, gap, least) {
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2), opt = Object.fromEntries(args.filter(a => a.startsWith('--')).map(a => a.slice(2).split('='))), ids = args.filter(a => !a.startsWith('--')); survey();
-  for (const id of ids.length ? ids : ['yard', 'class', 'hall', 'coast', 'plain', 'far']) {
+  for (const id of ids.length ? ids : ['yard', 'class', 'hall', 'coast', 'plain', 'town', 'wheel', 'far']) {
     const list = await inspect(id, +(opt.gap ?? .004), +(opt.least ?? .004));
     console.log(`\n${id}: ${list.length} places where two surfaces lie in one, ${list.reduce((s, t) => s + t.area, 0).toFixed(2)} m² together`);
     for (const t of list.slice(0, +(opt.show ?? 40))) console.log(`${t.area.toFixed(3).padStart(8)} m²  ${(t.gap * 1000).toFixed(1).padStart(4)} mm   at ${t.at.toArray().map(k => k.toFixed(1)).join(', ').padEnd(20)} looks ${t.look.toArray().map(k => k.toFixed(1)).join(' ').padEnd(14)}  ${t.a}   ×   ${t.b}`);
