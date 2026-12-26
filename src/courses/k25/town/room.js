@@ -1,5 +1,6 @@
 /* What stands still in the clockmakers' town, and the walkable world it makes. The same roofs tell the camera
    what it can leave out and the long shadows where to fall. The sky and the whole view south belong to the country. */
+import { cover } from '../../../engine/cover.js';
 import * as THREE from 'three';
 import { floorAt } from '../../../engine/physics.js';
 import { createEye } from '../../../engine/sieve.js';
@@ -44,7 +45,7 @@ export async function createRoom(game) {
   });
   scene.userData.blocks = blocks;
   const before = scene.onBeforeRender, eye = createEye(() => blocks);
-  await rest(); const still = b.build(); await rest(); const light = sunlight(still); scene.add(still); await rest();
+  await rest(); const still = b.build(); await rest(); const light = sunlight(still); scene.add(still); cover(scene, still); await rest();
   scene.onBeforeRender = function (r, s, camera, ...more) {
     before.call(this, r, s, camera, ...more);
     eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera));

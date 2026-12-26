@@ -47,6 +47,7 @@
      SHAPES[id]()              the far things as shapes with colours: [{ s, tint }], foot at 0: tower, lighthouse, silo, mill, sails, engine, coach, open,
                                goods, cabin, upper, chapel, pine. A region that builds the real thing starts from these measures and adds detail,
                                so that it is known again on arriving */
+import { samples } from '../../../engine/samples.js';
 import * as THREE from 'three';
 import { block, loft, placed, pose, shape, squares } from '../../../engine/shapes.js';
 import { share } from '../../../engine/share.js';
@@ -608,7 +609,7 @@ export function createCountry(name, { scene, lit: says = () => null, lights = tr
   const patterns = [];
   for (const [full, flat] of smooth) for (const { object } of chunks) if (object.material === flat && !object.userData.moves) patterns.push({ object, flat, full });
   /* Of all of it only what one can see from where one is (engine/sieve.js). The further away, the larger a bundle may be: it is as wide in the picture as one near by */
-  for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) o.userData.sift = sieve(o, { cell: (x, z) => 12 * 2 ** Math.max(0, Math.round(Math.log2(Math.hypot(x - off.x, z - off.z) / 110))) });
+  for (const { object: o } of chunks) if (/^far/.test(o.material.name) && !o.userData.moves) o.userData.sift = sieve(samples(o, { far: true }), { cell: (x, z) => 12 * 2 ** Math.max(0, Math.round(Math.log2(Math.hypot(x - off.x, z - off.z) / 110))) });
 
   /* ---------- What moves ---------- */
   const sails = self === 'plain' ? [] : [1, 2, 3].map(i => { const m = LANDMARKS[`mill${i}`], g = mesh(p => p.add(SHAPES.sails()), { name: `sails ${i}`, region: 'plain', of: 'plain' }); const { face } = MILLS[i - 1]; g.position.set(m.x + Math.sin(face) * 2.75, m.y + 7.6, m.z + Math.cos(face) * 2.75); g.rotation.set(0, face, .4 + (i - 1) * .5, 'YXZ'); g.updateMatrix(); return g; });

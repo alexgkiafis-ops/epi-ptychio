@@ -1,5 +1,6 @@
 /* A character as one skinned mesh and one outline, so it costs two draw calls however many parts it has.
    Every part follows exactly one joint. toon(map): its paint, for a thing that it holds and that has to stand in the same light (src/book/lap.js). */
+import { samples } from './samples.js';
 import * as THREE from 'three';
 import { atlas, sheet } from './paint.js';
 import { placed } from './shapes.js';
@@ -72,7 +73,7 @@ export function rig(joints, parts, { line = .022, tall = 2.6 } = {}) {
     m.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, tall / 2, 0), tall * .75);
     root.add(m);
     m.bind(skeleton, new THREE.Matrix4());
-    return m;
+    return samples(m, { line: material.isShaderMaterial });
   };
   const body = add(share({ position: [pos, 3], normal: [nor, 3], uv: [uv, 2], ...skin }), toon(map));
   const outline = add(share({ position: [pos, 3], normal: [soft, 3], ...skin }), ink({ line, gone: LINED }));

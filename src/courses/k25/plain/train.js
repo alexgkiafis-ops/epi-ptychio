@@ -34,6 +34,7 @@ import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
 import { createEye, sieve } from '../../../engine/sieve.js';
 import { batch } from '../../../engine/batch.js';
+import { sampleBatch } from '../../../engine/samples.js';
 import { box, poly } from '../../../engine/physics.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
 import { person } from '../../../people/people.js';
@@ -222,7 +223,7 @@ function bust(model) { const hidden = Object.keys(model.joints).flatMap((n, i) =
 
 export function createTrain({ game, scene, look, solids, world, heard = () => {}, hides = () => false }) {
   const { mat, on } = look, shapes = createShapes(on), root = new THREE.Group(); root.name = 'train'; scene.add(root);
-  const built = (parts, line) => { const k = batch(bake); for (const p of parts) if (p?.s) k.add(p.s, mat.train, { tint: p.tint, line: p.line, lit: p.lit ?? true }); return k.build(line); };
+  const built = (parts, line) => { const k = batch(bake); for (const p of parts) if (p?.s) k.add(p.s, mat.train, { tint: p.tint, line: p.line, lit: p.lit ?? true }); return sampleBatch(k.build(line)); };
   const cars = [shapes.engine(), shapes.coach(), shapes.open(), shapes.goods()].map((parts, i) => { const g = new THREE.Group(); g.name = ['engine', 'coach', 'open coach', 'goods wagon'][i]; g.add(built(parts)); root.add(g); return g; });
   /* Change a whole body at once, keeping the load, wheels and letters on the same wagon. The separate copy for a ride always gets the full shape. */
   const simple = createShapes(on, true), local = new THREE.Camera(), bodies = cars.map((car, i) => {
