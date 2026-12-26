@@ -1,5 +1,6 @@
 /* Τροχός. No story to advance, no ticket. Leave the lens in the player's hands. */
 import { OPEN } from '../../../game/places.js';
+import { createBreath } from '../../../game/breath.js';
 import { createRoom } from './room.js';
 import { family, orchard } from './people.js';
 import { end } from './ride.js';
@@ -9,16 +10,16 @@ export async function createPlace(game) {
   const room = await createRoom(game), { scene, world, ride } = room;
   const [x, z] = here(-6.5, 20);
   const fish = family(game, room);
-  let frame, manual, beat = -1;
+  let frame, manual, beat = -1; const breath = createBreath(game, () => ['calm']);
   return { scene, world, lightAt: room.lightAt, spots: [...fish.spots, ...orchard(game, room)], mood: 'silence', sounds: new URL('./sounds.js', import.meta.url),
     passages: [{ x: -91.5, z: 20, w: 1.6, d: 3.4, to: 'k25/plain', twice: room.twice, beside: true, open: () => OPEN.includes('k25/plain'), see: 26 }], leave: { to: 'k25' }, probe: { room, ride, fish },
     spawn: () => ({ x, z, y: 1.15, yaw: Math.PI + WHEEL.yaw, pitch: .12 }),
-    start() { ride.reset(); frame = null; game.goal(null); }, stop() { game.frame(null); },
+    start() { ride.reset(); frame = null; game.goal(null); breath.start(); }, stop() { game.frame(null); },
     dress() { ride.reset(); },
     alive(dt, t, who) { ride.turn(); room.update(dt, t, who); fish.update(t); },
     update(dt, t) {
       const m = game.motor, b = m.body;
-      ride.after(m); room.update(dt, t, b); fish.update(t);
+      ride.after(m); room.update(dt, t, b); fish.update(t); breath.tick(dt);
       const now = Math.floor(ride.angle / (Math.PI * 2) * WHEEL.count);
       if (beat !== now && Math.hypot(b.x, b.z) < 38) game.sound('axle', { x: 0, z: 0 });
       beat = now;

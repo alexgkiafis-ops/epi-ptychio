@@ -85,8 +85,16 @@ export function garden({ b, scene, ride, look: { mat, at }, quad, game }) {
   }
   /* It gives way to whoever leaves the path, as in the plain. Where it stands: on both sides, from the ditch to where it is cut */
   const rims = [-1, 1].map(s => [0, 1, 2].map(j => { const [x, , z] = path[j].at(s * 1.85); return [j === 0 ? -87.6 : j === 2 ? -49 : x, z]; }));
+  /* All round it is closed: one walks round its cut end in the meadow, and looked in under the ears, onto bare ground (the user, 26/12/2026). Ears along both ends; the long sides lie behind the hedges. */
+  for (const [i, r] of rims.entries()) {
+    const [w, , e] = r.map(([, z]) => z), out = i ? 51 : -47, wall = (a, c, b, d) => quad([a, 1, c], [b, 1, d], [b, 1.8, d], [a, 1.8, c], 'stalk', undefined, 1.28);
+    if (i) { wall(-49, out, -49, e); wall(-87.6, w, -87.6, out); wall(-87.6, out, -49, out); } else { wall(-49, e, -49, out); wall(-87.6, out, -87.6, w); wall(-49, out, -87.6, out); }
+    for (const [x, h, y] of [[-48.76, 1.05, 1], [-49.41, .56, 1.6]]) rows.push([x, e, x, out, h, y]);
+    for (const [x, h, y] of [[-87.5, 1.05, 1], [-87.1, .56, 1.6]]) rows.push([x, w, x, out, h, y]);
+  }
   const stands = (x, z) => {
-    if (x < -87.6 || x > -49 || z < -47 || z > 51) return 0;
+    if (x < -87.6 || x > -48.7 || z < -47 || z > 51) return 0;
+    if (x > -49) { const [, , north] = rims[0], [, , south] = rims[1]; return z < north[1] || z > south[1] ? .8 : 0; }
     for (const [i, r] of rims.entries()) { const j = x < r[1][0] ? 0 : 1, rim = r[j][1] + (r[j + 1][1] - r[j][1]) * (x - r[j][0]) / (r[j + 1][0] - r[j][0]), deep = i ? z - rim : rim - z; if (deep > -.3) return deep > 0 ? 1 : .8; }
     return 0;
   };

@@ -54,6 +54,7 @@ import { slices } from '../../../game/next.js';
 import { atCrossing } from '../town/crossing.js';
 import { detail, trial } from '../../../engine/pace.js';
 import { fades } from '../../../engine/batch.js';
+import { createBreath } from '../../../game/breath.js';
 import { walkers } from '../../../game/walkers.js';
 import { createWalks } from '../../../game/walks.js';
 import { OPEN } from '../../../game/places.js';
@@ -331,6 +332,7 @@ export async function createPlace(game) {
   const load = (sounds = true) => { for (const s of Object.values(S)) s.load?.(); room.train.put(standing(mem)); room.signal('in', !!mem.entered); room.signal('out', !!(mem.red ? mem.out : mem.sent)); room.lamp('silo', true); room.lamp('mountain', !!mem.lamp); room.mills(!!shared.lit?.mills);
     if (sounds) for (const [layer, plays] of [['signal', mem.entered], ['board', mem.sent], ['train', mem.out], ['switch', mem.lamp], ['mills', shared.lit?.mills]]) game.audio.layer(layer, plays ? 1 : 0, .05);
   };
+  const breath = createBreath(game, () => ['calm', ...mem.entered ? ['signal'] : [], ...mem.sent ? ['board'] : [], ...mem.out ? ['train'] : [], ...mem.lamp ? ['switch'] : [], ...shared.lit?.mills ? ['mills'] : []]);
   /** Whoever was on the way out when he left the plain has got there meanwhile: the same three as when the place is built. */
   const departed = () => { for (const [who, done] of [['lena', mem.atSwitch && mem.sheets?.lena], ['marina', mem.sheets?.marina], ['tasos', mem.loaded]]) if (done && WHO[who]) { WHO[who].remove(); WHO[who] = null; gone.add(who); } };
 
@@ -490,7 +492,7 @@ export async function createPlace(game) {
       for (const b of BOOKS) room.book(b, !hasBook(game, b));
       for (const [who, seat] of Object.entries(SEATS)) if (who === 'tasos' ? mem.loaded : mem.sheets?.[who]) game.rescue(seat);   /* whoever left before they had finished talking. Nothing happens the second time */
       if (mem.entered) room.train.off(null, { now: true });
-      move(true);
+      move(true); breath.start();
     },
     stop() { walks.part(granny); bench.on = null; for (const s of Object.values(S)) s.stop?.(); for (const t of laid) t.drop?.(); game.panel(null); game.frame(null); },
     begun: () => S[id].begun?.() ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: 'φεύγουν μόνο τα βέλη που έβαλες' } : null,
@@ -506,7 +508,7 @@ export async function createPlace(game) {
       for (const who of ['lena', 'marina', 'tasos']) { const a = WHO[who], p = to[who]; if (!a || !p || typeof p !== 'object') continue; posts[who] = p; a.place(p.x, p.z, p.yaw ?? 0, p.y); a.seat(p.seat ?? null); a.pose(p.seat ? 'sit' : 'idle'); if (who === 'marina') { room.suitcase?.(!mem.entered ? null : p.seat ? 'signalOut' : 'platform'); a.model.root.visible = !!mem.entered; } }
     },
     update(dt, time, who) {
-      if (game.ui?.saying) spoken = game.time;
+      if (game.ui?.saying) spoken = game.time; breath.tick(dt);
       crowd(who); room.update(dt, time, who); carried(dt); farm.update(dt, h);
       for (const t of laid) t.update(dt, time, who);
       if (mem.lamp && !mem.atStop && room.train.at === 'stop' && !room.train.moving) did('atStop');

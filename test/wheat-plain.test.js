@@ -3,6 +3,7 @@
    speaks or something is drawn. */
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import * as THREE from 'three';
 import { enter } from './kit/place.js';
 
 const plain = await import('../src/courses/k25/plain/index.js'), g = await enter(plain, { name: 'k25/plain', mem: { met: true }, from: 'coast' });
@@ -52,5 +53,8 @@ test('no ear stands where somebody speaks or something is drawn: three metres ro
 
 test('the fields behind the ditch are put away while the plain is drawn beside another place: from the hill of the village they were a yellow sheet before the wheel', () => {
   const { scene } = room, outer = []; scene.traverse(o => { if (o.material?.name === 'plain beyond') outer.push(o); }); assert.ok(outer.length > 0);
-  scene.userData.aside(true, Infinity); assert.ok(outer.every(o => o.layers.mask === 0), 'beside another place'); scene.userData.aside(false); assert.ok(outer.every(o => o.layers.mask === 1), 'and here again for whoever stands in it');
+  scene.userData.aside(true, Infinity); assert.ok(outer.every(o => !o.visible), 'beside another place');
+  /* and it stays away while the lens turns: whatever the sieve decides anew in a frame says nothing about it */
+  const lens = new THREE.PerspectiveCamera(55, 16 / 9, .1, 400); for (let i = 0; i < 24; i++) { lens.position.set(60, 14, 100); lens.rotation.set(0, i * Math.PI / 12, 0); lens.updateMatrixWorld(); lens.matrixWorldInverse.copy(lens.matrixWorld).invert(); scene.onBeforeRender({ info: { render: {} }, getRenderTarget: () => null }, scene, lens); assert.ok(outer.every(o => !o.visible), `turned by ${i * 15}°`); }
+  scene.userData.aside(false); assert.ok(outer.every(o => o.visible), 'and here again for whoever stands in it');
 });

@@ -4,6 +4,8 @@ import { creak, finish, mix, ring, splash, takes, tape, thump, whoosh } from '..
 
 import { EFFECTS as FIELD, LOUD as HOW } from '../plain/sounds.js';
 
+/* The tune of the plain does not stop at the little bridge. */
+export { SCORE } from '../plain/sounds.js';
 const WHEAT = ['step-straw', 'brush', 'swish', 'lark'];   /* the same wheat as in the plain */
 export const AIR = { echo: .1, beds: [
   { name: 'wind', loud: .56 }, { name: 'sea', loud: 1.3, x: 0, z: 0, far: 43 },

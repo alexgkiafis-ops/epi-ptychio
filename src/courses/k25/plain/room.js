@@ -618,7 +618,7 @@ export async function createRoom(game) {
   await rest();
   const still = b.build();
   /* The fields behind the ditch are for whoever stands in the plain. Beside another place that place's own country has them: from the hill of the village the flat sheet went right through the valley, before the wheel (the user, 26/12/2026: «some weird yellow thing infront of the wheel from afar»). */
-  { const outer = still.children.filter(o => o.material === mat.beyond), told = scene.userData.aside; scene.userData.aside = (yes, metres) => { told?.(yes, metres); for (const o of outer) o.layers.mask = yes ? 0 : 1; }; }
+  { const outer = still.children.filter(o => o.material === mat.beyond), told = scene.userData.aside; scene.userData.aside = (yes, metres) => { told?.(yes, metres); for (const o of outer) o.visible = !yes; }; }   /* by `visible`: the layers are the sieve's, which gave them back for one frame whenever the lens had turned far enough, and the sheet flickered (the user) */
   scene.add(still, b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 }); wheat.tufts.opens(shade.mesh.material, { inner: .75, squares: false });   /* no shadow hangs in the air where the sheet is open: the ears there are in the shade themselves (light) */
   /* An eye of its own: that of the far country looks in the metres of the country. */
   await rest();

@@ -2,6 +2,7 @@
    The people keep their own hours even while seen from the other bank. Only the player affects the lens. */
 import { GRAVITY } from '../../../player/motor.js';
 import { pixel } from '../../../engine/ink.js';
+import { createBreath } from '../../../game/breath.js';
 import { createRoom } from './room.js';
 import { HOUSES } from './plan.js';
 import { residents, air } from './life.js';
@@ -44,7 +45,7 @@ function telescope(game) {
 export async function createPlace(game) {
   const room = await createRoom(game), spots = [], h = game.hero;
   const pop = await residents(game, room, spots), breeze = air(room), lad = pop.all.find(q => q.id === 'lad');
-  let seat = null, inside;
+  let seat = null, inside; const breath = createBreath(game, () => ['calm']);
   function stand() {
     if (!seat) return;
     game.board(null); h.freeze(false); h.act(null); h.place(seat.x, seat.z, seat.yaw, seat.y); seat = null;
@@ -71,10 +72,10 @@ export async function createPlace(game) {
   const alive = (dt, time, who) => { room.update(dt, time); pop.tick(dt, who); breeze(time, lad.time); };
   return {
     ...room, spots, mood: 'silence', sounds: new URL('./sounds.js', import.meta.url), leave: { to: 'k25' },
-    start() { game.goal?.(null); pop.place(); }, dress: pop.place, alive,
+    start() { game.goal?.(null); pop.place(); breath.start(); }, dress: pop.place, alive,
     stop() { stand(); if (inside) game.frame(null); inside = null; },
     update(dt, time, who) {
-      alive(dt, time, who);
+      alive(dt, time, who); breath.tick(dt);
       const shop = SHOPS.find(p => Math.abs(h.x - p.x) < 1.8 && h.z <= p.z + (inside === p ? .55 : -.02) && h.z > p.z - 4.1 && Math.abs(h.y - p.y) < 2);
       if (inside === shop) return;
       inside = shop;
