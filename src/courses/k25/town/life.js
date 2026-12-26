@@ -148,7 +148,7 @@ export async function residents(game, room, spots) {
     for (const q of all) {
       const m = q.a.model, full = near.includes(q);
       if (full !== q.full) { q.full = full; wait = 0; }
-      m.root.visible = full; m.line.visible = q.distance < 40 * detail.reach;
+      m.root.visible = full; m.line.visible = q.distance < 20 * detail.reach;
       q.a.distant = q.distance > (TWINS.includes(q.id) ? 60 : 40);
     }
     if ((wait -= dt) <= 0) { small(); wait = .16; }
