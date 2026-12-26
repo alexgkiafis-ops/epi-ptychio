@@ -7,7 +7,7 @@ export const STEP = .2;
 /** So much a slope may rise within one small step of the feet (a hundredth of a second). What rises more is a wall of earth. */
 const CLIMB = .5;
 
-/* A world: { solids, grid, floor }. floor: how high the ground is where nothing stands, 0 if it does not say. Far below, it is a pit.
+/* A world: { solids, grid, floor, rafts }. floor: how high the ground is where nothing stands, 0 if it does not say. Far below, it is a pit.
    ground(x, z): how high a slope is there, or undefined where there is none. One walks on it whatever its angle, and the camera stays over it. It is
    full below: what rises under the feet lifts them, also in the middle of a jump, and earth that is higher than CLIMB stops them like a wall. */
 
@@ -44,6 +44,18 @@ export function turned(x, z, w, d, angle, y0, y1, extra) {
 }
 
 export const circle = (x, z, r, y0, y1, extra = {}) => ({ x, z, r, y0, y1, x0: x - r, x1: x + r, z0: z - r, z1: z + r, ...extra });
+
+/** A moving top, in world.rafts only. Call to() once per frame before moving any bodies (also when it stops).
+    Its footprint stays centred on zero, so all riders can query the same sweep. flow is extra m/s along the top,
+    for water or a belt whose ends stay put. */
+export function raft(x, y, z, w, d, angle = 0) {
+  return { x, y, z, dx: 0, dy: 0, dz: 0, flowX: 0, flowZ: 0, deck: turned(0, 0, w, d, angle, 0, 0),
+    to(x, y, z) {
+      this.dx = x - this.x; this.dy = y - this.y; this.dz = z - this.z;
+      this.x = x; this.y = y; this.z = z;
+    }
+  };
+}
 
 /* ---------- Queries ---------- */
 
@@ -92,12 +104,25 @@ function nearby(world, x, z) {
 }
 
 /** Height of the floor under a disc, counting only tops the character could step onto from `y`. */
-export function floorAt(world, x, z, r, y) {
+export function fixedFloorAt(world, x, z, r, y) {
   let top = world.floor ?? 0, solid = null;
   const slope = world.ground?.(x, z);
   if (slope > top && slope <= y + STEP + 1e-6) top = slope;
   for (const s of nearby(world, x, z))
     if (s.y1 > top && s.y1 <= y + STEP + 1e-6 && overlap(s, x, z, r)) { top = s.y1; solid = s; }
+  floorAt.solid = solid;
+  return top;
+}
+
+/** All floors under the feet. A lens asks fixedFloorAt instead: a passing bucket never lifts the eye. */
+export function floorAt(world, x, z, r, y, left = 0, step = 0) {
+  let top = fixedFloorAt(world, x, z, r, y), solid = floorAt.solid;
+  /* Fractions of this frame left after this substep, and spent in it. Test feet against the OLD height too:
+     an ascending floor can overtake them by more than STEP. */
+  if (world.rafts) for (const s of world.rafts) {
+    const h = s.y - left * s.dy;
+    if (h >= top && h - step * s.dy <= y + STEP + 1e-6 && overlap(s.deck, x - s.x + left * s.dx, z - s.z + left * s.dz, r)) { top = h; solid = s; }
+  }
   floorAt.solid = solid;
   return top;
 }
@@ -173,8 +198,22 @@ function stops(b, s) {
 export function move(world, b, dt, gravity, also = null) {
   const n = Math.max(1, Math.ceil(dt / MAX_STEP - 1e-6)), h = dt / n;
   b.touching.length = 0;
+  let ride = b.floor?.deck && world.rafts?.includes(b.floor) ? b.floor : null;
+  if (ride && !b.grounded && dt > 0) {
+    b.vx += ride.dx / dt + ride.flowX; b.vz += ride.dz / dt + ride.flowZ; b.vy += ride.dy / dt;
+    ride = b.floor = null;
+  }
+  if (world.rafts && !ride && b.grounded) {
+    const top = floorAt(world, b.x, b.z, b.r * .8, b.y, 1);
+    if (floorAt.solid?.deck && Math.abs(top - b.y) < 1e-6) ride = floorAt.solid;
+  }
   for (let i = 0; i < n; i++) {
     const fromX = b.x, fromZ = b.z;
+    const feet = b.y;
+    if (ride && dt > 0) {
+      b.x += ride.dx / n + ride.flowX * h; b.z += ride.dz / n + ride.flowZ * h;
+      b.y += ride.dy / n;
+    }
     b.x += b.vx * h; b.z += b.vz * h;
     for (let pass = 0; pass < 4; pass++) {
       let clear = true;
@@ -189,9 +228,10 @@ export function move(world, b, dt, gravity, also = null) {
     if (b.vy > 0) for (const s of nearby(world, b.x, b.z))
       if (s.y0 >= b.ground + b.h && before + b.h <= s.y0 + 1e-6 && b.y + b.h > s.y0 && overlap(s, b.x, b.z, b.r)) { b.y = s.y0 - b.h; b.vy = 0; }
     /* A foot is narrower than the body, so you drop off an edge when you visibly leave it. */
-    const top = b.ground = floorAt(world, b.x, b.z, b.r * .8, before);
+    const top = b.ground = floorAt(world, b.x, b.z, b.r * .8, ride ? Math.max(before, feet) : before, (n - i - 1) / n, 1 / n);
     if (b.vy <= 0 && (b.y <= top || (b.grounded && b.y - top <= STEP + 1e-6))) {
       b.y = top; b.vy = 0; b.grounded = true; b.floor = floorAt.solid;
-    } else b.grounded = false;
+    } else { b.grounded = false; if (ride) b.floor = null; }
+    ride = world.rafts && b.grounded && b.floor?.deck ? b.floor : null;
   }
 }

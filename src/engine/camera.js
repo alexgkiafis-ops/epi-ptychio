@@ -1,5 +1,5 @@
 /* Camera behind the player. Pure maths, so the tests can check that it never leaves the yard. */
-import { cast, floorAt } from './physics.js';
+import { cast, fixedFloorAt } from './physics.js';
 
 /** Angles in radians. pitch > 0 looks down on the player. */
 export const LENS = { fov: 55, near: .1, far: 160 };
@@ -136,7 +136,7 @@ export function track(c, world, who, dt, snap = false) {
   c.y = c.ty + high;
   c.z = c.tz - Math.cos(c.yaw) * out;
   /* Raised beds do not stop the camera, so lift it out of their soil. */
-  c.y = Math.max(c.y, floorAt(world, c.x, c.z, MARGIN, .5) + LOW);
+  c.y = Math.max(c.y, fixedFloorAt(world, c.x, c.z, MARGIN, .5) + LOW);
   /* On a slope the ground rises behind whoever walks down: it stays well over the grass and the steps. */
   const slope = world.ground?.(c.x, c.z);
   if (slope !== undefined) c.y = Math.max(c.y, slope + 1.15);

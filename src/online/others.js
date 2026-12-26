@@ -318,13 +318,23 @@ export function createOthers({ now = () => performance.now(), body = avatar, ban
       }
       v.own = s;
       if (s && v.pred) s = sent(v, s, dt, time);
+      /* A delayed position on a moving floor describes a place on it. Let its owner find that place
+         in this picture without ever changing the trail. The same feet count for the next push. */
+      if (s && !v.pred?.fly) {
+        const world = v.next ? next.place.world : place.world;
+        if (world.passenger) {
+          const by = v.next ? next.by : HERE;
+          const q = world.passenger({ ...s, x: s.x - by.x, y: s.y - by.y, z: s.z - by.z });
+          if (q.riding) { moved(q, by); s = q; }
+        }
+      }
       v.s = s;
       if (!s) continue;
       const gone = was ? Math.hypot(s.x - was.x, s.z - was.z) : 0;
       if (dt > 0) v.speed += ((gone > LEAP ? 0 : gone / dt) - v.speed) * (1 - Math.exp(-dt * 10));
       /* Whoever goes over the ground walks, and nobody slides along like a statue, whatever the reason (the user, 25/12/2026: «moving without walk animation»). And on the way back to where he really is he looks where he goes. */
       const goes = dt > 0 && gone < LEAP ? gone / dt : 0; v.walks = goes > STANDS && (v.walks || v.speed > WALKS);
-      const legs = v.walks && s.act === 'idle' && !s.doing && s.y - v.m.body.ground < LOW, back = goes > WALKS && (legs || s.act === 'run' && !!v.pred?.over);
+      const legs = !s.riding && v.walks && s.act === 'idle' && !s.doing && s.y - v.m.body.ground < LOW, back = goes > WALKS && (legs || s.act === 'run' && !!v.pred?.over);
       v.turned += ((back ? turn(s.yaw, Math.atan2(s.x - was.x, s.z - was.z)) : 0) - v.turned) * (1 - Math.exp(-dt * 14));
       if (legs || Math.abs(v.turned) > .01) v.s = { ...s, yaw: s.yaw + v.turned, ...legs && { act: 'run' } };
       v.far = Math.hypot(s.x - me.x, s.y - me.y, s.z - me.z);

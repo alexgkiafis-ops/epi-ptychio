@@ -212,7 +212,7 @@ export const cabinsAt = s => { const a = Math.max(0, s) / 22 * Math.PI, d = lerp
 export const on = (rope, t) => { const l = rope.slice(1).map((q, i) => Math.hypot(...q.map((v, j) => v - rope[i][j]))); let d = t * l.reduce((a, b) => a + b), i = 0; while (i < l.length - 1 && d > l[i]) d -= l[i++]; const k = d / l[i], sag = 4 * k * (1 - k) * l[i] * .035; return rope[i].map((v, j) => v + (rope[i + 1][j] - v) * k - (j === 1 ? sag : 0)); };
 
 const PARTS = [];   /* where each part of the train begins in its mesh */
-export function live(kit, { mesh, tick }) {
+export function live(kit, { mesh, tick, self }) {
   const { box, K } = kit;
   /* the red train: what of it is in the hill is not drawn, or it would come out at the back. Its parts lie one after the other in the mesh */
   const [ax, az] = RAILS.a, [bx, bz] = RAILS.b, yaw = Math.atan2(bx - ax, bz - az);
@@ -220,22 +220,26 @@ export function live(kit, { mesh, tick }) {
   const steam = mesh('steam', p => { for (const [x, y, r] of [[0, 0, .9], [2.2, 1.9, 1.5], [5.4, 3.6, 2.1], [9.6, 4.8, 2.7]]) { const ring = (d, v) => [0, 1, 2, 3, 4].map(n => [x + Math.cos(-n / 5 * TAU) * d * r, y + v * r, Math.sin(-n / 5 * TAU) * d * r]), A = ring(.6, -.7), B = ring(1, 0), D = ring(.6, .7); for (let n = 0; n < 5; n++) { const m = (n + 1) % 5; p.quad(A[n], A[m], B[m], B[n], K.smoke).quad(B[n], B[m], D[m], D[n], K.smoke).tri(D[n], D[m], [x, y + r, 0], K.smoke); } } });
   const show = (o, yes) => { o.userData.chunk.on = yes; };   /* country.js decides what is in the picture, and asks this first */
   const rope = ROPE(kit), cabins = [0, 1].map(i => mesh(`cabin ${i}`, p => { p.add([{ s: box(-2.6, 2.6, -8, -4.2, -2, 2, ''), tint: '#c23a30' }, { s: box(-2.8, 2.8, -4.2, -3.7, -2.2, 2.2, ''), tint: K.lime }, { s: box(-.2, .2, -3.7, 0, -.2, .2), tint: K.iron }]); for (const f of [0, 90, 180, 270]) kit.pane(p, Math.sin(f / 57.3) * 2.6, -6.6, Math.cos(f / 57.3) * 2, f, 3, 1.5, true); }));
-  /* the crane: arm, rope, and what hangs on it. The bow goes to its place the first time one is there to see it; whoever comes later finds it done */
-  const foot = kit.ground(CRANE.x, CRANE.z), crane = mesh('crane', p => arm(kit, p)), line = mesh('crane rope', p => p.add([{ s: box(-.34, .34, 0, 1, -.34, .34, ''), tint: '#59485a' }, { s: box(-1.1, 1.1, -.02, 0, -1.1, 1.1), tint: '#59485a' }]));
-  const bow = mesh('bow', p => { hull(p, 0, 0, BOW, { cut: [2] }); for (const [x, z] of [[2.8, 3], [-2.8, 3], [0, -4]]) kit.beam(p, [x, 9.6, z], [0, 14.4, 0], .26, '#59485a'); }), planks = mesh('planks', p => { p.add([{ s: box(-6, 6, 0, 1.8, -1.6, 1.6), tint: K.plough }]); for (const s of [-4, 4]) kit.beam(p, [s, 1.8, 0], [0, 5, 0], .26, '#59485a'); });
   /* When it went on: as one looks, or before one came here. Then all regions count alike, and nothing jumps on the way from one to the next. */
   let left = null, since = null;
   const begun = (was, now, before, time) => was === null ? now ? before : Infinity : was === Infinity && now ? time : was;
   tick((time, lit) => {
     left = begun(left, lit.train, 0, time); since = begun(since, lit.cable, -12, time);
+    const t = lit.train ? trainAt(time - left) : NOW, out = outside(t), g = train.geometry, x = ax + (bx - ax) * t, z = az + (bz - az) * t; train.position.set(x, RAILS.deck + .2, z); train.rotation.y = yaw; train.updateMatrix();
+    show(train, !!out); if (out) g.setDrawRange(PARTS[out[0]], PARTS[out[1] + 1] - PARTS[out[0]]);
+    show(steam, !!lit.train && out?.[0] === 0); steam.position.set(x, RAILS.deck + 7.4 + Math.floor(time * 6) % 3 * .5, z); steam.updateMatrix();
+    cabinsAt(since === Infinity ? -1 : time - since).forEach((k, i) => { cabins[i].position.set(...on(rope, k)); cabins[i].updateMatrix(); });
+  });
+  /* Up by the wheel the shipyard and its crane are out of sight together. */
+  if (self === 'wheel') return;
+  /* the crane: arm, rope, and what hangs on it. The bow goes to its place the first time one is there to see it; whoever comes later finds it done */
+  const foot = kit.ground(CRANE.x, CRANE.z), crane = mesh('crane', p => arm(kit, p)), line = mesh('crane rope', p => p.add([{ s: box(-.34, .34, 0, 1, -.34, .34, ''), tint: '#59485a' }, { s: box(-1.1, 1.1, -.02, 0, -1.1, 1.1), tint: '#59485a' }]));
+  const bow = mesh('bow', p => { hull(p, 0, 0, BOW, { cut: [2] }); for (const [x, z] of [[2.8, 3], [-2.8, 3], [0, -4]]) kit.beam(p, [x, 9.6, z], [0, 14.4, 0], .26, '#59485a'); }), planks = mesh('planks', p => { p.add([{ s: box(-6, 6, 0, 1.8, -1.6, 1.6), tint: K.plough }]); for (const s of [-4, 4]) kit.beam(p, [s, 1.8, 0], [0, 5, 0], .26, '#59485a'); });
+  tick(time => {
     const { turn, hook, load } = craneAt(since === Infinity ? -1 : time - since), [hx, hz] = under(turn), rail = foot + CRANE.rail;
     crane.position.set(CRANE.x, rail, CRANE.z); crane.rotation.y = turn; crane.updateMatrix();
     line.position.set(hx, hook, hz); line.scale.set(1, rail - 1.4 - hook, 1); line.updateMatrix();
     bow.position.set(CRANE.x, load === 'bow' ? hook - SLING : KEEL, CRANE.z - CRANE.bow); bow.updateMatrix();
     show(planks, load === 'planks'); planks.position.set(hx, hook - 5, hz); planks.rotation.y = turn; planks.updateMatrix();
-    const t = lit.train ? trainAt(time - left) : NOW, out = outside(t), g = train.geometry, x = ax + (bx - ax) * t, z = az + (bz - az) * t; train.position.set(x, RAILS.deck + .2, z); train.rotation.y = yaw; train.updateMatrix();
-    show(train, !!out); if (out) g.setDrawRange(PARTS[out[0]], PARTS[out[1] + 1] - PARTS[out[0]]);
-    show(steam, !!lit.train && out?.[0] === 0); steam.position.set(x, RAILS.deck + 7.4 + Math.floor(time * 6) % 3 * .5, z); steam.updateMatrix();
-    cabinsAt(since === Infinity ? -1 : time - since).forEach((k, i) => { cabins[i].position.set(...on(rope, k)); cabins[i].updateMatrix(); });
   });
 }

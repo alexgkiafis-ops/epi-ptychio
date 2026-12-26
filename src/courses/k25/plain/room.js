@@ -62,6 +62,7 @@ import { FIELD } from '../land/far/folk.js';
 import { RICKS, gateway } from '../land/far/gateway.js';
 import { STRAND } from '../land/far/strand.js';
 import { crowd } from '../land/far/people.js';
+import { fork } from './fork.js';
 import { createBuilder, createStill } from './built.js';
 import { C, bake, createGlow, createLook, createShade, createWheat } from './look.js';
 import { createProps, moved } from './props.js';
@@ -96,7 +97,7 @@ const rect = (x0, x1, z0, z1) => (x, z) => x > x0 && x < x1 && z > z0 && z < z1,
 const along = (pts, r) => (x, z) => pts.some((p, i) => { if (!i) return false; const [ax, az] = pts[i - 1], dx = p[0] - ax, dz = p[1] - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - ax - dx * t, z - az - dz * t) < r; });
 const MILLWAY = [[14, -23], [6, -30.4], [2.4, -33.6]], round = (f, m) => rect(f.x0 - m, f.x1 + m, f.z0 - m, f.z1 + m);
 const CLEAR = 4.4;   /* metres from the middle of a square of wheat: three between its edge and whoever stands there, or a drawing */
-const OPEN = [bare, rect(35.4, 43.1, 47, 61), rect(36.9, 43.1, 14, 61), rect(43, 51, 47.6, 58.4), ...YARDS.map(y => round(y, 0)), rect(24, 60, 9.8, 21.8), rect(-140, 70, 1.6, 9.8), rect(5, 27, 1.6, 13.9),
+const OPEN = [rect(40, 74, 33.9, 38.1), rect(47, 63, 22, 36), bare, rect(35.4, 43.1, 47, 61), rect(36.9, 43.1, 14, 61), rect(43, 51, 47.6, 58.4), ...YARDS.map(y => round(y, 0)), rect(24, 60, 9.8, 21.8), rect(-140, 70, 1.6, 9.8), rect(5, 27, 1.6, 13.9),
   ...Object.values(FLOORS).map(f => round(f, CLEAR)), ...Object.values(STAND).flatMap(s => Array.isArray(s) ? [s] : Object.values(s)).map(([x, z]) => disc(x, z, CLEAR)), rect(STORE.x0 - .6, STORE.x1 + .6, STORE.z0 - .6, -32), rect(62, 67.6, -4.6, 1.8), rect(HUT.x - 4.4, HUT.x + 3.4, 9.8, 20.2),
   rect(-100, -44, 9.8, 13), rect(-55, -44, -1.4, 9.8), along(SIDING, 4.6), along(PATH, 4), rect(-88, -66, -51, -26), rect(-85, -73, -28, 2), rect(STOP.x0 - 12, STOP.x1 + 2, 1.6, 12),
   ...MILLS.map(m => disc(m.x, m.z, 5)), along([[-24, 9.8], [-24, 20]], 1.3), along(MILLWAY, 1.3), along([[-2, -33.6], [-9.4, -24.6]], 1.2), ...LANTERNS.map(([x, z]) => disc(x, z, 1.5)),
@@ -182,7 +183,7 @@ export async function createRoom(game) {
     const DITCH = [{ x0: W0, x1: W1, z0: N0, z1: EDGE.south }, { x0: W0, x1: E1, z0: N0, z1: N1 }, { x0: E0, x1: E1, z0: N0, z1: EDGE.south }];
     const HOLES = [...YARDS, ...Object.values(FLOORS).map(f => ({ x0: f.x0 - .2, x1: f.x1 + .2, z0: f.z0 - .2, z1: f.z1 + .2 })), ...DITCH];
     const cuts = (a, b, marks) => { const all = [...new Set([a, ...marks.filter(v => v > a && v < b), b])].sort((p, q) => p - q), out = [all[0]]; for (let k = 1; k < all.length; k++) { const from = all[k - 1], to = all[k], n = Math.max(1, Math.round((to - from) / 24)); for (let q = 1; q <= n; q++) out.push(from + (to - from) * q / n); } return out; };
-    const xs = [-FAR, ...cuts(W0, E1, HOLES.flatMap(h => [h.x0, h.x1])), FAR], zs = cuts(N0, EDGE.south, HOLES.flatMap(h => [h.z0, h.z1]));
+    const xs = [-FAR, ...cuts(W0, E1, HOLES.flatMap(h => [h.x0, h.x1]))], zs = cuts(N0, EDGE.south, HOLES.flatMap(h => [h.z0, h.z1]));
     for (let j = 1; j < zs.length; j++) for (let i = 1, from = 0; i < xs.length; i++) {
       const z = (zs[j - 1] + zs[j]) / 2, hole = k => HOLES.some(h => (xs[k - 1] + xs[k]) / 2 > h.x0 && (xs[k - 1] + xs[k]) / 2 < h.x1 && z > h.z0 && z < h.z1);
       if (hole(i)) { from = i; continue; }
@@ -205,7 +206,7 @@ export async function createRoom(game) {
     lay(W1, W1 + lip, N1, EDGE.south - .4, G + .005, 'stubble', { tint: rim, size: 2.4 }); lay(E0 - lip, E0, N1, EDGE.south - .4, G + .005, 'stubble', { tint: rim, size: 2.4 }); lay(W1, E0, N1, N1 + lip, G + .005, 'stubble', { tint: rim, size: 2.4 }); lay(W0 - .5, W0, N0, EDGE.south - .4, G + .005, 'stubble', { tint: rim, size: 2.4 });
     for (const z of [-46, -33, -18, -9, 17, 28, 41, 52]) put(T.reeds(1.5), z % 2 ? W1 - .9 : W0 + .9, WET - .1, z, z); for (const x of [-84, -52, -20, 12, 44]) put(T.reeds(1.5), x, WET - .1, N1 - .9, x); }
   await rest();
-  for (const y of YARDS) lay(y.x0, y.x1, y.z0, y.z1, G + .01, 'gravel', { size: 6.4, worn: 4.4 }); lay(21.6, 26.5, 1.6, 13.4, G + .01, 'gravel', { size: 6.4, worn: 4 }); lay(-.4, 21.6, .6, 2.4, G + .006, 'gravel', { size: 6.4 });
+  for (const y of YARDS) lay(y.x0, y.x1, y.z0, y.z1, G + .01, 'gravel', { size: 6.4, worn: 6.4 }); lay(21.6, 26.5, 1.6, 13.4, G + .01, 'gravel', { size: 6.4, worn: 4 }); lay(-.4, 21.6, .6, 2.4, G + .006, 'gravel', { size: 6.4 });
   /* The drawings: calm flags, and a rim of cut stone round them as a threshing floor has. */
   for (const { x0, x1, z0, z1 } of Object.values(FLOORS)) {
     const R = .5, rim = (a, c, d, e) => lay(a, c, d, e, G + .012, 'stone', { tint: '#e2cfb4', size: 1.6 });
@@ -214,7 +215,7 @@ export async function createRoom(game) {
   }
   await rest();
   /* Trodden earth where people and carts go: the yard of the silo, round the hut and the mills, before the stop. */
-  const DUST = { tint: '#ffe9c4', size: 6.4, worn: 4.4 };
+  const DUST = { tint: '#ffe9c4', size: 6.4, worn: 6.4 };
   lay(-88, -67, -50, -26.4, G + .004, 'gravel', DUST); lay(HUT.x - 4.2, HUT.x + 3.2, 9.9, 16.4, G + .004, 'gravel', DUST); for (const m of MILLS) lay(m.x - 3.6, m.x + 3.6, m.z - 3.6, m.z + 3.6, G + .004, 'gravel', DUST);
   const CART = { x0: 43.2, x1: 50, z0: 48.6, z1: 58.2 }; lay(CART.x0, CART.x1, CART.z0, CART.z1, G + .004, 'gravel', DUST); lay(62, 67.4, -4.4, 1.6, G + .004, 'gravel', { size: 6.4, worn: 3.2 }); lay(47.8, 56, 10.2, 18.4, G + .005, 'dust', { worn: 3.4 }); lay(-98.4, -88, 6, 11.4, G + .005, 'gravel', DUST); lay(-73.4, -48.8, 9.6, 10.6, G + .005, 'gravel', DUST);
   /* Grass under the old tree, and along the bank of the canal, round the place of the cart. */
@@ -237,7 +238,7 @@ export async function createRoom(game) {
   const canal = { barrier: 'canal', cam: false }, ditch = { barrier: 'ditch', cam: false };
   solids.push(box(STRAND.wall, BRIDGE.x0, EDGE.south - .5, EDGE.south, G, G + 4, canal), box(BRIDGE.x1, FAR, EDGE.south - .5, EDGE.south, G, G + 4, canal),
     box(BRIDGE.x0 - .4, BRIDGE.x0, EDGE.south - .5, BRIDGE.z1, G, G + 4, hide), box(BRIDGE.x1, BRIDGE.x1 + .4, EDGE.south - .5, BRIDGE.z1, G, G + 4, hide), box(BRIDGE.x0, BRIDGE.x1, BRIDGE.z1, BRIDGE.z1 + .4, G, G + 4, hide),
-    box(W1 - .5, W1, N0, .8, G, G + 4, ditch), box(W1 - .5, W1, .8, 7.4, G, G + 4, { barrier: 'rails', cam: false }), box(W1 - .5, W1, 7.4, EDGE.south, G, G + 4, ditch), box(W0, E1, N1 - .5, N1, G, G + 4, ditch), box(E0, E0 + .5, N0, EDGE.south, G, G + 4, ditch));
+    box(W1 - .5, W1, N0, .8, G, G + 4, ditch), box(W1 - .5, W1, .8, 7.4, G, G + 4, { barrier: 'rails', cam: false }), box(W1 - .5, W1, 7.4, EDGE.south, G, G + 4, ditch), box(W0, E1, N1 - .5, N1, G, G + 4, ditch), box(E0, E0 + .5, N0, 34.45, G, G + 4, ditch), box(E0, E0 + .5, 37.55, EDGE.south, G, G + 4, ditch));
   await rest();
   /* The bridge is the village's. Here stands one like it, for whoever comes when the village is not there. */
   const twice = []; { const g = thing(T.bridge(BRIDGE.x0, BRIDGE.x1, EDGE.south, 68), 0, G, 0); g.name = 'the bridge of the coast'; twice.push(g); }
@@ -250,7 +251,7 @@ export async function createRoom(game) {
     /* Squares in a row are one strip, and strips of one width under each other one sheet. */
     const lying = new Map(), done = s => quad(X0 + s.a * CELL, X0 + s.c * CELL, Z0 + s.from * CELL, Z0 + s.to * CELL);
     for (let j = 0; j <= NZ; j++) { const now = new Map(); if (j < NZ) for (let i = 0, from = -1; i <= NX; i++) { const w = i < NX && grows(i, j); if (w && from < 0) from = i; if (!w && from >= 0) { now.set(`${from} ${i}`, { a: from, c: i, from: j, to: j + 1 }); from = -1; } } for (const [k, s] of lying) if (now.has(k) && j - s.from < 12) { now.get(k).from = s.from; } else done(s); lying.clear(); for (const [k, s] of now) lying.set(k, s); }
-    quad(-FAR, FAR, -FAR, Z0); quad(-FAR, X0, Z0, 2); quad(-FAR, X0, 6, EDGE.south - 2.4); quad(X0 + NX * CELL, FAR, Z0, EDGE.south - 2.4);
+    quad(-FAR, FAR, -FAR, Z0); quad(-FAR, X0, Z0, 2); quad(-FAR, X0, 6, EDGE.south - 2.4); quad(E1, FAR, Z0, -32);
   }, { flat: true });
   await rest();
   const stalks = shape(tri => {
@@ -267,7 +268,7 @@ export async function createRoom(game) {
     const long = (ax, az, bx, bz) => { const u = Math.hypot(bx - ax, bz - az) / 1.6; tri([ax, G, az, 0, 0], [bx, G, bz, u, 0], [bx, TOP, bz, u, 1]); tri([ax, G, az, 0, 0], [bx, TOP, bz, u, 1], [ax, TOP, az, 0, 1]); };
     long(-FAR, 2, X0, 2); long(X0, 6, -FAR, 6); long(X0, 2, X0, Z0); long(X0, EDGE.south - 2.4, X0, 6);
     /* And the fields behind the ditch, in the north and in the east: whoever stood at its edge looked in under the wheat, on to bare ground. */
-    run(NX, i => !grows(i, 0), (a, c) => long(X0 + a * CELL, Z0, X0 + c * CELL, Z0)); run(NZ, j => !grows(NX - 1, j), (a, c) => long(X0 + NX * CELL, Z0 + a * CELL, X0 + NX * CELL, Z0 + c * CELL));
+    run(NX, i => !grows(i, 0), (a, c) => long(X0 + a * CELL, Z0, X0 + c * CELL, Z0)); run(NZ, j => Z0 + j * CELL < -32 && !grows(NX - 1, j), (a, c) => long(X0 + NX * CELL, Z0 + a * CELL, X0 + NX * CELL, Z0 + c * CELL));
   }, { flat: true });
   b.add(tops, mat.field); b.add(stalks, mat.stalk);
   await rest();
@@ -328,6 +329,8 @@ export async function createRoom(game) {
       });
     } });
   }
+  const kitchen = fork({ far: b, game, mat, at, scene, casts, lay, solids, thing });
+  await rest();
   /* The ramp for goods, on the other side of the line, as high as the floor of a wagon: cut stone with an edge of wood, a slope for carts, and the crane at its edge. */
   b.add(block(RAMP.x0, RAMP.x1, G - .2, RAMP.y, RAMP.z0, RAMP.z1, { size: 1.6 }), mat.stone, { tint: '#e2cfb4', line: true }); b.add(block(RAMP.x0 - .06, RAMP.x1 + .06, RAMP.y - .16, RAMP.y + .02, RAMP.z1 - .2, RAMP.z1 + .06, { size: 0 }), mat.plain, { tint: '#7a5238', line: true });
   b.add(shape(tri => { const a = RAMP.x1, c = RAMP.x1 + 3.2, y = RAMP.y, z0 = RAMP.z0, z1 = RAMP.z1, u = 2; tri([a, y, z1, 0, 0], [c, G, z1, u, 0], [c, G, z0, u, 1.6]); tri([a, y, z1, 0, 0], [c, G, z0, u, 1.6], [a, y, z0, 0, 1.6]); tri([a, G, z1, 0, 0], [c, G, z1, u, 0], [a, y, z1, 0, .6]); tri([c, G, z0, 0, 0], [a, G, z0, u, 0], [a, y, z0, u, .6]); }, { flat: true }), mat.stone, { tint: '#d9c2a4', line: true });
@@ -398,7 +401,7 @@ export async function createRoom(game) {
   put(T.cart('sacks'), 46, G, 55, 2.5); solids.push(circle(46, 55, 1.3, G, G + 1.4, hide)); tag(46 + Math.sin(2.5 + N) * .72, G + 1.39, 55 + Math.cos(2.5 + N) * .72, 2.5 + N, 'ΚΑΜΠΟΣ · ΓΙΑ ΤΗΝ ΑΚΤΗ', 1.7);
   set(T.sacks(), 44.6, G, 52.6, 1.9);
   for (const [x, z] of [[45.8, 44.4], [46.1, 38.4], [45.6, 33.2], [46, 26.4]]) poplar(x, z);
-  for (const [x, z, t] of [[36.5, 41.6, 1.4], [43.6, 36.6, 2], [36.3, 29.2, .7], [36.6, 22.6, 2.6]]) put(T.poppies(), x, G, z, t);
+  for (const [x, z, t] of [[36.5, 41.6, 1.4], [43.6, 38.6, 2], [36.3, 29.2, .7], [36.6, 22.6, 2.6]]) put(T.poppies(), x, G, z, t);
   for (const [x, z, t] of [[33.4, 58.9, 0], [30.6, 59.1, 1], [27.2, 58.9, 2], [44.6, 59, .5], [48, 59.1, 1.7], [51.6, 58.9, 2.4]]) put(T.reeds(), x, G - .1, z, t);
 
   /* ---------- The mills ---------- */
@@ -607,7 +610,7 @@ export async function createRoom(game) {
   scene.add(b.build(), b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 });
   /* An eye of its own: that of the far country looks in the metres of the country. */
   await rest();
-  { const before = scene.onBeforeRender, eye = createEye(() => scene.userData.blocks); scene.onBeforeRender = function (r, s, camera, ...more) { before.call(this, r, s, camera, ...more); eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera)); train.lookAt(camera, eye.whole); folk.userData.sift(scene.userData.eye); }; }
+  { const before = scene.onBeforeRender, eye = createEye(() => scene.userData.blocks); scene.onBeforeRender = function (r, s, camera, ...more) { before.call(this, r, s, camera, ...more); eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera)); kitchen.look(eye); train.lookAt(camera, eye.whole); folk.userData.sift(scene.userData.eye); }; }
   const lightAt = (x, z) => shade.at(x, z);
 
   /* ---------- Where things are ---------- */
@@ -643,7 +646,7 @@ export async function createRoom(game) {
       far.tick(time); wheat.tick(time); look.wind(time);
       const hx = who?.x ?? game.hero?.x ?? 40, hz = who?.z ?? game.hero?.z ?? 60, tick = Math.floor(time * 4), step = Math.floor(time * 6) / 6, beat = Math.floor(time * 8);
       const eye = game.view?.camera.position, close = (x, z, metres) => { const r = metres * detail.reach; return Math.hypot(hx - x, hz - z) < r || !!eye && Math.hypot(eye.x - x, eye.z - z) < r; };   /* near him, or near the lens: some pictures are taken where he is not */
-      shore.update(time, close);
+      shore.update(time, close); kitchen.update(time, close);
       /* What is written small is there only for whoever is near it. Looked at four times a second. */
       if (tick !== seen) { seen = tick; outlined(game.view?.camera.position ?? { x: hx, z: hz }); for (const l of labels) { const on = Math.hypot(hx - l.x, hz - l.z) < (l.on ? 34 : 30) * detail.reach && !(l.goes && game.shared?.lit?.train); if (on !== l.on) { l.on = on; l.t.show(on); } }
         const went = !!game.shared?.lit?.train, i = solids.indexOf(goodsSolid); shipped = went; flour.visible = went; if (went === i >= 0) { if (went) solids.splice(i, 1); else solids.push(goodsSolid); world.grid = null; } }

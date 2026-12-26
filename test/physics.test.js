@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { body, box, cast, circle, floorAt, move, poly, turned } from '../src/engine/physics.js';
+import { body, box, cast, circle, floorAt, move, poly, raft, turned } from '../src/engine/physics.js';
 
 const near = (a, b, e = 1e-3) => assert.ok(Math.abs(a - b) <= e, `${a} is not ${b}`);
 const run = (world, b, vx, vz, seconds, g = 20) => { for (let i = 0; i < seconds * 60; i++) { b.vx = vx; b.vz = vz; move(world, b, 1 / 60, g); } return b; };
@@ -88,4 +88,36 @@ test('a world without a floor lets you fall as far as it says', () => {
 test('the floor is the highest top you could step onto', () => {
   const world = { solids: [box(0, 2, 0, 2, 0, .1), box(0, 2, 0, 2, 0, 1)] };
   near(floorAt(world, 1, 1, .3, 0), .1); near(floorAt(world, 1, 1, .3, 1), 1); near(floorAt(world, 5, 5, .3, 1), 0);
+});
+
+test('two riders share a moving floor, including on the way down, and take its speed into a jump', () => {
+  const s = raft(0, 5, 0, 3, 1.8, .7), w = { floor: -10, solids: [], rafts: [s] }, riders = [body(0, 5), body(.5, 5)];
+  for (let i = 1; i <= 20; i++) {
+    s.to(i * .15, 5 - i * .26, i * .05);
+    for (const [j, b] of riders.entries()) {
+      move(w, b, .05, 20); assert.equal(b.floor, s); assert.ok(b.grounded);
+      near(b.x, s.x + j * .5); near(b.z, s.z); near(b.y, s.y);
+    }
+  }
+  const b = riders[0]; b.vy = 7; b.grounded = false;
+  s.to(3.15, s.y + .1, 1.05); move(w, b, .05, 20);
+  near(b.vx, 3); near(b.vz, 1); near(b.vy, 8); assert.ok(!b.grounded);
+  move(w, b, .05, 20); near(b.vy, 7); near(b.vx, 3);
+});
+
+test('a raft catches falling feet between frames, never a head, a flank or the camera', () => {
+  const s = raft(0, 2, 0, 3, 2), w = { solids: [], rafts: [s] };
+  const b = body(0, 2.4); b.grounded = false; b.vy = -18;
+  s.to(.12, 2.8, 0); move(w, b, .05, 20); near(b.y, 2.8); assert.equal(b.floor, s);
+  near(floorAt(w, 0, 0, .3, 3), 2.8); near(cast(w, 0, 5, 0, 0, -1, 0, 8, .2), 8);
+  s.to(.12, 2.8, 0);
+  const c = body(0, 1); c.grounded = false; c.vy = 5; move(w, c, .05, 20); assert.ok(c.vy > 0);
+  const d = body(-2, 2); d.vx = 20; move(w, d, .05, 20); near(d.x, -1); assert.ok(d.y < 2);
+});
+
+test('a current carries feet up to a wall, but you can walk off the end', () => {
+  const s = raft(0, 1, 0, 2, 2); s.flowX = 2;
+  const w = { solids: [box(1, 2, -2, 2, 0, 3)], rafts: [s] }, b = body(0, 1);
+  run(w, b, 0, 0, 1); near(b.x, 1 - b.r);
+  run(w, b, 0, 4, 1); near(b.y, 0); assert.equal(b.floor, null);
 });

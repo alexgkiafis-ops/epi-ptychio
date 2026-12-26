@@ -1,0 +1,81 @@
+/* The one who counts the buckets, and the one who has been round more times than his father can count.
+   A rider on the outside seat, the child never stops somebody stepping in. */
+import { detail } from '../../../engine/pace.js';
+import { fades } from '../../../engine/batch.js';
+import { person } from '../../../people/people.js';
+import { BANK, BOARD, DECK, LEVEL, RATE, TAU, WHEEL, here, mix } from '../land/far/mill.js';
+import { WATERMAN, LITTLE } from './lines.js';
+
+export const BENCH = { x: 94, y: LEVEL, z: -7.5, yaw: -Math.PI / 2 };
+export const BELL = { x: 90.5, y: LEVEL, z: -11.9 };
+export const FATHER = { x: BANK[0], y: 1.15, z: BANK[1], yaw: -2.22 };
+
+function round(q) {
+  const pos = (u, y, v, yaw, pose, lean = 0) => {
+    const [x, z] = here(u, v);
+    return { x, y, z, yaw: WHEEL.yaw + yaw, pose, lean };
+  };
+  const t = (q.a - .63 + TAU) % TAU / RATE, tip = (Math.PI + .045 - .63) / RATE;
+  if (t < tip) return pos(q.u + .92, q.y, .35, -.7, t < 2 ? 'wave' : 'cheer');
+  if (t < tip + .56) {
+    const k = (t - tip) / .56;
+    return pos(mix(1.43, 4.1, k), mix(23, LEVEL, k) + 1.8 * k * (1 - k), mix(.35, -4.4, k), 2.6, 'cheer', k * .5);
+  }
+  if (t < 10) return pos(mix(4.1, 7.6, (t - tip - .56) / (10 - tip - .56)), LEVEL, -4.4, Math.PI / 2, 'run');
+  if (t < 11.8) {
+    const k = (t - 10) / 1.8;
+    return pos(7.6 + 4 * k, LEVEL + 8.6 * k - 29 * k * k, -4.4 - 4.7 * k, 2.5, 'cheer', 2 * k);
+  }
+  if (t < 17.4) {
+    const k = (t - 11.8) / 5.6;
+    return pos(mix(11.6, BOARD + .92, k), mix(.1 + .11 * Math.sin(24 * k), 1.15, Math.max(0, 5 * k - 4)), mix(-9.1, 19, k), -.6, 'run', 1 - k ** 5);
+  }
+  if (t < 20.5) {
+    const v = 19 - 17.4 * (t - 17.4) / 3.1;
+    return pos(BOARD + .92, Math.min(DECK, 1.15 + (19 - v) * .32), v, Math.PI, 'run');
+  }
+  const k = (t - 20.5) / .4;
+  return pos(BOARD + .92 - .13 * k, DECK + 2.3 * k * (1 - k) + .11 * k, 1.6 - 1.25 * k, Math.PI, 'cheer');
+}
+
+export function family(game, room) {
+  const waterman = game.actor({ ...FATHER, id: 'waterman', name: 'Νερουλάς', voice: { like: 'guard', pitch: .86 },
+    model: person({ species: 'fish', build: 'broad', top: ['vest', '#395689', '#ebaf49'], bottom: 'trousers', extras: ['cap'], hat: '#c9492f' }) });
+  /* His entire course is aboard, even when he dives. Leave his circle off the narrow moving floor. */
+  const little = game.actor({ x: -20, y: 1.15, z: 6, id: 'little', name: 'Ο μικρός του', voice: { like: 'mouse', pitch: 1.23 }, world: { solids: [], floor: 0 }, shadow: false,
+    model: person({ species: 'fish', build: 'short', top: ['tee', '#f34a25'], bottom: ['shorts', '#305298'], extras: ['cap'], hat: '#ffcb36' }) });
+  for (const a of [little, waterman]) fades(a.model.root, 1, 1.65);
+  function talk(a, lines) {
+    let i = 0;
+    return a.spot({ reach: 2.55, when: () => Math.abs(a.y - game.hero.y) < 1.75,
+      do: () => game.scene('talk', s => s.say(a, lines[i++ % lines.length]), { free: true }) });
+  }
+  let diving = false;
+  return { waterman, little, spots: [talk(waterman, WATERMAN), talk(little, LITTLE)], update(t) {
+    const q = round(room.ride.buckets[0]);
+    if (diving && q.y < .92) room.splash(q);
+    diving = q.y > 1 && q.lean > 1;
+    little.aboard(q); little.pose(q.pose);
+    waterman.pose(t % 13 < 3 ? 'wipe' : t % 2.8 < 1.4 ? 'point' : 'think');
+    const eye = game.view.camera.position;
+    for (const a of [waterman, little]) {
+      const d = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z) / detail.reach;
+      a.model.root.visible = d < (a === little ? 36 : 28);
+      a.model.line.visible = d < 17;
+    }
+  } };
+}
+
+export function orchard(game, room) {
+  const title = 'Στη στέρνα', h = game.hero, when = () => h.y >= LEVEL - .25;
+  return [{ ...BELL, id: 'bell', title: 'Καμπάνα', verb: 'Χτύπα', reach: 2.35, when, do() { room.ring(); game.sound('race', BELL); } },
+    { ...BENCH, id: 'bench', title, verb: 'Κάθισε', reach: 1.8, when, do() {
+      const walking = () => game.input?.ahead || game.input?.right, edge = { ...BENCH, y: LEVEL + .48 };
+      let ready = !walking();
+      function lost() { h.freeze(false); h.act(null); game.frame(null); }
+      function rise() { game.board(null); lost(); h.place(edge.x - .86, edge.z, edge.yaw, LEVEL); }
+      h.act('seat', Infinity); h.freeze('calm'); game.frame({ yaw: edge.yaw, pitch: .18, reach: 3.8 });
+      game.board({ spot: { id: 'up', ...edge, title, verb: 'Σήκω', do: rise }, lost,
+        tick() { if (!walking()) ready = true; else if (ready) { rise(); return null; } return edge; } });
+    } }];
+}
