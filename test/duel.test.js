@@ -101,7 +101,7 @@ test('on paper: the exponents it writes are the letters that are there, for ever
     for (const n of [4, 7]) { const u = unroll(w, n); assert.equal(evaluate(q.w, n), u, `${w} ${q.w}`); for (let r = 1; r <= n; r++) assert.equal(evaluate(q.out, n, r), pumped(u, { p: 0, q: r }, i), `${w} ${q.out}`); assert.equal([...u.slice(0, n)].every(c => c === q.letter), true); }
   }
   const { slabs, lines } = record(3, 'aAB', 0); assert.deepEqual(slabs, ['n', 'w = a^{n+1}b^n', 'y = a^r, r ≥ 1', 'i = 0 · a^{n+1−r}b^n ∉ L']);
-  assert.deepEqual(lines.flat(), ['Έστω ότι η L είναι κανονική.', 'Έστω n ο αριθμός του θεωρήματος.', 'Παίρνω w = a^{n+1}b^n. Ανήκει στην L, και έχει 2n + 1 γράμματα, που είναι τουλάχιστον n.', 'Τότε w = xyz με y ≠ ε και |xy| ≤ n. Τα πρώτα n γράμματα είναι a, άρα y = a^r με r ≥ 1.', 'Για i = 0: xz = a^{n+1−r}b^n. Τα a δεν είναι πια περισσότερα από τα b, άρα δεν ανήκει στην L.', 'Άτοπο. Η L δεν είναι κανονική.']);
+  assert.deepEqual(lines.flat(), ['Έστω ότι η L είναι κανονική. Είναι και άπειρη, άρα ισχύει το Θεώρημα Άντλησης.', 'Έστω n ο αριθμός του.', 'Παίρνω w = a^{n+1}b^n. Ανήκει στην L, γιατί έχει n + 1 a και μετά n b. Και |w| = 2n + 1 ≥ n.', 'Τότε w = xyz με y ≠ ε, |xy| ≤ n, και xy^iz ∈ L για κάθε i ≥ 0. Τα πρώτα n γράμματα είναι a, άρα y = a^r με r ≥ 1.', 'Για i = 0: xz = a^{n+1−r}b^n. Τα a δεν είναι πια περισσότερα από τα b, άρα δεν ανήκει στην L.', 'Άτοπο, γιατί το θεώρημα λέει ότι ανήκει. Άρα η L δεν είναι κανονική.']);
   assert.match(record(1, 'AB', 2).lines[3][0], /^Για i = 2: xyyz = a\^\{n\+r\}b\^n\. Τα a είναι περισσότερα από τα b/); assert.match(record(2, 'BA', 0).lines[3][0], /b\^\{n−r\}a\^n\. Τα b είναι λιγότερα από τα a/);
 });
 
@@ -131,19 +131,19 @@ const level = (g, k) => { g.take(g.m.stand()); if (g.m.level !== k) g.take(g.m.c
 
 test('from the first level to the last, as the design plays it', () => {
   const g = player(), { m } = g;
-  let t = g.take(m.stand()); assert.equal(t.length, 4); assert.equal(t.at(-1), 'Λέω 3.'); assert.match(m.task().text, /τουλάχιστον 3 γράμματα/); assert.equal(m.move().cross.up, '', 'no n yet');
+  let t = g.take(m.stand()); assert.equal(t.length, 4); assert.equal(t.at(-1), CALL.say(3)); assert.match(m.task().text, /τουλάχιστον 3 γράμματα/); assert.equal(m.move().cross.up, '', 'no n yet');
   assert.deepEqual(g.give('ab'), [NO.short('ab', 3)]); assert.deepEqual(g.give('aab'), ['Η aab δεν ανήκει στη γλώσσα: έχει 2 a και 1 b. Η λέξη που δίνεις πρέπει να ανήκει.']); assert.deepEqual(g.give('abab'), ['Στην abab ένα a είναι μετά από b.']);
   /* aabb and 0: his. */
-  g.give('aabb'); assert.equal(m.phase, 'times'); assert.deepEqual(g.take(m.go()), [NO.one]); t = g.say(0); assert.ok(t.includes(LOST.even('ab')) && t.includes(LOST.other)); assert.equal(t.at(-1), 'Πάλι 3.'); assert.equal(m.word, 'aabb'); assert.equal(m.show.marks.him, 1); assert.ok(m.can);
+  g.give('aabb'); assert.equal(m.phase, 'times'); assert.deepEqual(g.take(m.go()), [NO.one]); t = g.say(0); assert.ok(t.includes(LOST.even('ab')) && t.includes(LOST.other)); assert.equal(t.at(-1), CALL.still(3)); assert.equal(m.word, 'aabb'); assert.equal(m.show.marks.him, 1); assert.ok(m.can);
   g.take(m.go()); t = g.say(2); assert.ok(t.includes('Στην aababb ένα a είναι μετά από b.')); assert.ok(t.includes(WON.first(3)[0])); assert.equal(t.at(-1), CALL.unsaid); assert.equal(m.move().cross.up, 'ⁿ'); assert.equal(m.show.n, null);
-  t = g.give('aaabbb'); assert.deepEqual(t.slice(0, 1), ['Λέω 7.']); assert.ok(t.includes('Η λέξη σου έχει 6 γράμματα. Θέλω τουλάχιστον 7.')); t = g.give('aaaabbbb'); assert.equal(t[0], CALL.every(9)); assert.ok(t.some(l => /πάτα ⁿ/.test(l)));
+  t = g.give('aaabbb'); assert.deepEqual(t.slice(0, 1), [CALL.say(7)]); assert.ok(t.includes('Η λέξη σου έχει 6 γράμματα. Θέλω τουλάχιστον 7.')); t = g.give('aaaabbbb'); assert.equal(t[0], CALL.every(9)); assert.ok(t.some(l => /πάτα ⁿ/.test(l)));
   assert.match(g.give('a^bbb')[0], /Με n = 1 η λέξη σου είναι η abbb, και δεν ανήκει: έχει 1 a και 3 b/);
-  g.give('a^b^'); assert.equal(m.plain, 'aaaaaabbbbbb'); t = g.say(3); assert.deepEqual(t.slice(-3), WON.level[1]()); assert.equal(m.phase, 'over'); assert.equal(m.show.turned, 4); assert.equal(m.show.lines.length, 6); assert.equal(m.move().big, 'Επίπεδο 2');
+  g.give('a^b^'); assert.equal(m.plain, 'aaaaaabbbbbb'); t = g.say(3); assert.deepEqual(t.slice(-4), [...WON.level[1](), WON.paper]); assert.equal(m.phase, 'over'); assert.equal(m.show.turned, 4); assert.equal(m.show.lines.length, 6); assert.equal(m.move().big, 'Επίπεδο 2');
   /* Level 2. */
-  t = g.take(m.go()); assert.match(t[2], /Στην προηγούμενη έχασα/); assert.equal(t.at(-1), 'Λέω 4.');
-  t = g.give('abab'); assert.ok(t.includes(CALL.held)); t = g.say(2); assert.ok(t.includes('Έφταιγε η λέξη σου, όχι ο αριθμός σου.')); assert.equal(g.last.filter(b => b.do === 'again').length, 3); t = g.take(m.go()); assert.ok(t.includes(CALL.same)); t = g.say(0); assert.ok(t.includes(LOST.beside(4))); g.give('aaabbb'); t = g.say(0); assert.ok(t.includes(LOST.try2(4)));
+  t = g.take(m.go()); assert.match(t[2], /Στην προηγούμενη έχασα/); assert.equal(t.at(-1), CALL.say(4));
+  t = g.give('abab'); assert.ok(t.includes(CALL.held)); t = g.say(2); assert.ok(t.includes(LOST.word)); assert.equal(g.last.filter(b => b.do === 'again').length, 3); t = g.take(m.go()); assert.ok(t.includes(CALL.same)); t = g.say(0); assert.ok(t.includes(LOST.beside(4))); g.give('aaabbb'); t = g.say(0); assert.ok(t.includes(LOST.try2(4)));
   g.give('bbbbaaaa'); t = g.say(0); assert.ok(t.includes(WON.front(4, 'b')), 'nobody has said yet what «the same» would be'); assert.ok(t.includes(WON.then(4)));
-  t = g.give('aaaabbbb'); assert.equal(t[0], 'Λέω 5.'); t = g.say(3); assert.ok(t.includes(LOST.lead(4, 5))); t = g.give('aba^b^'); assert.equal(t[0], 'Λέω 2.'); t = g.say(0); assert.ok(t.includes(LOST.unlike(2)));
+  t = g.give('aaaabbbb'); assert.equal(t[0], CALL.say(5)); t = g.say(3); assert.ok(t.includes(LOST.lead(4, 5))); t = g.give('aba^b^'); assert.equal(t[0], CALL.say(2)); t = g.say(0); assert.ok(t.includes(LOST.unlike(2)));
   g.give('b^a^'); t = g.win(); assert.match(t.join(), /είναι όλα b/); assert.equal(m.show.slabs[1], 'w = b^na^n');
   /* Level 3. */
   g.take(m.go()); g.give('aaaab'); t = g.say(2); assert.ok(t.includes(LOST.spare('aaaab'))); g.give('aaabb'); g.say(0); assert.ok(m.show.marks.you === 1);
@@ -152,7 +152,7 @@ test('from the first level to the last, as the design plays it', () => {
   g.take(m.go()); g.give('abba'); t = g.say(0); assert.ok(t.includes(LOST.second('b'))); g.give('aabaa'); t = g.say(2); assert.ok(t.includes(LOST.doubled('a')) && t.includes(LOST.every[1])); assert.match(m.task().text, /Άλλαξε θέση/);
   t = g.take(m.swap()); assert.deepEqual(t, THERE.rules); assert.equal(m.phase, 'number'); assert.equal(m.move().big, 'Λέω 3'); g.take(m.go()); assert.equal(m.plain, 'abbba'); t = g.take(m.go()); assert.ok(t.includes(THERE.front('bbba')));
   g.take(m.go()); assert.equal(m.plain, 'baaab'); g.take(m.press('right')); t = g.take(m.go()); assert.ok(t.includes(THERE.holds)); g.take(m.go()); t = g.take(m.go()); assert.ok(t.includes(THERE.still)); g.take(m.go()); t = g.take(m.go()); assert.deepEqual(t.slice(-5), [...WON.level[4](), ...WON.exam]); assert.equal(m.phase, 'over'); assert.equal(m.show.board, 'over'); assert.ok(m.all); assert.equal(m.move().big, 'Από την αρχή');
-  t = g.take(m.go()); assert.deepEqual([m.level, m.side, t.at(-1)], [1, 'south', 'Λέω 4.'], 'and at once again, with another number');
+  t = g.take(m.go()); assert.deepEqual([m.level, m.side, t.at(-1)], [1, 'south', CALL.say(4)], 'and at once again, with another number');
 });
 
 test('level 3: he cuts against the habit, and says so. On the right word with too few a the lines say what is so', () => {
@@ -173,8 +173,8 @@ test('the other square on the first three levels: he loses there against his own
 test('in the middle: off the square, on it, gone from the place, another level, the same again', () => {
   const g = player(), { m } = g; g.take(m.stand()); g.write('aab'); assert.deepEqual(g.take(m.rise()), [CALL.wait]); assert.match(m.task().text, /ο γύρος περιμένει/); assert.deepEqual(g.take(m.stand()), [CALL.on]); assert.equal(m.word, 'aab');
   g.give('aaabbb'); const c = m.cut; g.take(m.rise()); g.take(m.stand()); assert.equal(m.phase, 'times'); assert.deepEqual(m.cut, c);
-  g.take(m.away()); assert.equal(m.phase, 'idle'); assert.deepEqual(m.show.marks, { you: 0, him: 0 }); assert.equal(m.word, 'aaabbb'); let t = g.take(m.stand()); assert.deepEqual(t, [CALL.on, 'Λέω 3.']); assert.equal(m.phase, 'word');
-  g.take(m.go()); t = g.take(m.choose(3)); assert.equal(t[0], CALL.leave(1, 3)); assert.equal(m.word, ''); t = g.take(m.choose(3)); assert.equal(t[0], CALL.again(3)); assert.equal(t.at(-1), 'Λέω 3.');
+  g.take(m.away()); assert.equal(m.phase, 'idle'); assert.deepEqual(m.show.marks, { you: 0, him: 0 }); assert.equal(m.word, 'aaabbb'); let t = g.take(m.stand()); assert.deepEqual(t, [CALL.on, CALL.say(3)]); assert.equal(m.phase, 'word');
+  g.take(m.go()); t = g.take(m.choose(3)); assert.equal(t[0], CALL.leave(1, 3)); assert.equal(m.word, ''); t = g.take(m.choose(3)); assert.equal(t[0], CALL.again(3)); assert.equal(t.at(-1), CALL.say(3));
   g.take(m.choose(1)); g.give('aabb'); g.win(); g.take(m.swap()); g.take(m.go()); assert.equal(g.take(m.swap())[0], CALL.drop); g.take(m.swap()); t = g.take(m.choose(2)); assert.ok(t.includes(CALL.home)); assert.equal(m.side, 'south');
   g.take(m.away()); g.take(m.away()); assert.equal(m.phase, 'idle');
 });

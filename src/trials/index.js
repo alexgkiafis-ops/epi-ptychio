@@ -14,7 +14,7 @@
        goal() → { text, at, want, why, parts } or null     what to do now (docs/engine.md, «Η δουλειά»), asked every frame while he is on the square
        enter()                he steps onto the square, from whichever side, or is on it when the test has just arrived
        leave()                he is off it: a metre outside, on another square, or gone from the place. In the middle of a scene and of a level too. Clocks end here. Afterwards the place itself takes back the
-                              keys, the panel, the frame and the word on the jump button, stops the maker talking and sends him home, so nothing of a test hangs on whoever has walked away
+                              keys, the panel, the frame and the word on the jump button, stops the maker talking and sends him home at a run (he is one of the ways out), so nothing of a test hangs on whoever has walked away
        begun() → { name, sub }, true or null               is there anything that the menu could begin again? The words of its row, or true for the usual ones
        restart()              it forgets what was done on it. Comes by the row of the menu, after leave(): then he stands on the front edge of the square, inside, and enter()
                               follows. That spot stays free of solids
@@ -93,8 +93,8 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
   }
   /** What he says as one arrives, while one walks. Nobody is told twice, and nobody who has gone on to a test. */
   const hello = lines => game.scene('hello', async s => { for (const line of lines) { if (on || asking || Math.hypot(maker.x - game.hero.x, maker.z - game.hero.z) > HEARD) return; await s.say(maker, line); } }, { free: true, always: true });
-  /* Where a test has something to say with him, that goes before this. */
-  const lent = () => !!on?.trial.spots.some(s => s.who === maker && (!s.when || s.when())), faces = p => { const x = p.x - game.hero.x, z = p.z - game.hero.z; return (x * Math.sin(game.hero.yaw) + z * Math.cos(game.hero.yaw)) / (Math.hypot(x, z) || 1); };
+  /* Where a test has something to say with him, that goes before this, also while it has him say nothing. */
+  const lent = () => !!on?.trial.spots.some(s => s.who === maker), faces = p => { const x = p.x - game.hero.x, z = p.z - game.hero.z; return (x * Math.sin(game.hero.yaw) + z * Math.cos(game.hero.yaw)) / (Math.hypot(x, z) || 1); };
   const spots = [maker.spot({ when: () => !asking && !lent(), do: leaves }), { id: 'back', ...BOARD, ...BACK, when: () => faces(EASEL) > faces(maker), do: back }];
 
   /* ---------- The tests ---------- */
@@ -120,11 +120,11 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
   function enter(t) { on = t; framed = ''; t.trial.enter?.(); }
   /** gone: he has left the place, and nobody sees how the maker gets home. */
   function off(gone = false) {
-    const t = on; if (!t) return; on = null;
+    const t = on; if (!t) return; on = null; t.sign.group.visible = true;
     try { t.trial.leave?.(); } finally {
       game.keys(null); game.panel(null); game.frame(null); game.jumpLabel?.(null);
       maker.talk(false); maker.pose('think'); maker.seat(null); maker.look(null);
-      if (gone) maker.place(HOME.x, HOME.z, HOME.yaw); else if (Math.hypot(maker.x - HOME.x, maker.z - HOME.z) > .3) maker.walk(HOME.x, HOME.z, { yaw: HOME.yaw }); else maker.face(HOME.x + Math.sin(HOME.yaw), HOME.z + Math.cos(HOME.yaw));
+      if (gone) maker.place(HOME.x, HOME.z, HOME.yaw); else if (Math.hypot(maker.x - HOME.x, maker.z - HOME.z) > .3) maker.walk(HOME.x, HOME.z, { yaw: HOME.yaw, run: true }); else maker.face(HOME.x + Math.sin(HOME.yaw), HOME.z + Math.cos(HOME.yaw));
     }
   }
   /** The one to bring next: the nearest that is not here, one at a time. */
@@ -159,7 +159,7 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
       }
       if (on?.trial.view) {
         const f = on.trial.view(globalThis.innerWidth, globalThis.innerHeight) ?? null, now = JSON.stringify(f);
-        if (now !== framed) { framed = now; game.frame(f); }
+        if (now !== framed) { framed = now; game.frame(f); on.sign.group.visible = !f; }   /* from high above, on a phone held upright, the sign would stand under his thumb */
       }
       if (!on && !asking && !maker.walking) { if (game.ui.saying) maker.look(null); else follows(maker, who, 'ahead'); }
       if (!told && !game.ui.saying && faint.some(f => outside(f, who.x, who.z) < -IN)) { told = true; game.say({ text: EMPTY }); }

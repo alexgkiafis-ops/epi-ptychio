@@ -8,7 +8,7 @@
        update(dt)          every frame
      PLACES                where things are: south and north, the two squares, and levels, the four slabs */
 import * as THREE from 'three';
-import { batch, flat } from '../../engine/batch.js';
+import { batch, fades, flat } from '../../engine/batch.js';
 import { block } from '../../engine/shapes.js';
 import { room } from './rules.js';
 import { BOARD, IN } from './words.js';
@@ -51,9 +51,10 @@ export async function createFloor({ game, group, rest }) {
   for (const [x0, x1, z0, z1] of [[-6.28, 6.28, -6.28, -6.2], [-6.28, 6.28, 6.2, 6.28], [-6.28, -6.2, -6.2, 6.2], [6.2, 6.28, -6.2, 6.2]]) put(x0, x1, z0, z1, .03, '#efe6d0');
   put(-4.4, 4.4, -.5, .5, .03, '#171a22'); for (let j = 1; j < 12; j++) put(LEFT + STEP * j - .012, LEFT + STEP * j + .012, -.4, .4, .034, '#2c3140');
   for (const [x, z] of SLABS) put(x - 1.5, x + 1.5, z - .6, z + .6, .032, '#323846');
-  for (const x of [-2.6, 2.6]) b.add(block(x - .07, x + .07, 0, 3.8, -5.02, -4.92, { size: 0 }), plain, { tint: '#4a4038', line: true });
-  b.add(block(-3.26, 3.26, 2.24, 3.96, -4.98, -4.91, { size: 0 }), plain, { tint: '#6b4a2e', line: true });
-  group.add(b.build()); await rest();
+  /* Whoever comes in from behind has the back of the board right before the lens: there it is gone, as the easel is. */
+  const back = batch(([, ny]) => { const v = .7 + .3 * ny; return [v, v, v]; }), wood = flat(); for (const x of [-2.6, 2.6]) back.add(block(x - .07, x + .07, 0, 3.8, -5.02, -4.92, { size: 0 }), wood, { tint: '#4a4038', line: true });
+  back.add(block(-3.26, 3.26, 2.24, 3.96, -4.98, -4.91, { size: 0 }), wood, { tint: '#6b4a2e', line: true });
+  group.add(b.build(), fades(back.build(), 3.6, 5.4)); await rest();
   const ground = slab(12.4, 12.4, .02, paint(GROUND[1])), halves = [[-2.2, A], [2.2, B]].map(([x, c]) => slab(4.4, 1, .036, paint(c, { transparent: true, opacity: .13, depthWrite: false }), x));
   /* The way they go when they change squares. */
   const d = batch(), way = []; for (const s of [-1, 1]) { const p = round(s); for (let i = 0; i < 3; i++) { const q = p[i], e = p[i + 1], l = Math.hypot(e.x - q.x, e.z - q.z), a = Math.atan2(e.x - q.x, e.z - q.z); for (let t = .2; t < l - .2; t += .55) way.push([q.x + (e.x - q.x) * (t + .15) / l, q.z + (e.z - q.z) * (t + .15) / l, a]); } }

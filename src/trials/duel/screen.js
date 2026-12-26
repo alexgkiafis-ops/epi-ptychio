@@ -2,7 +2,7 @@
    buttons for the left thumb, the big button and two small ones for the right. What a button does is written on it, and it is the same for a key, a mouse and a finger. Style: duel.css.
 
      const h = createScreen({ press(way), lift(way), go(), rise(), swap(), touch(k) })
-       strip                    the element for game.panel()
+       strip                    the element for game.panel(). On a phone it says the language in words too: there the board behind him is too small to read
        up(yes)                  the hands are there       show(s, move, { busy, line })   match.show, match.move(), he moves, a line waits        blink()   «Σήκω» once: that key means nothing now
        remove() */
 import { maths } from '../../ui/maths.js';
@@ -13,7 +13,7 @@ const el = (tag, look, on) => { const e = document.createElement(tag); e.classNa
 const WAYS = { up: 'W', left: 'A', right: 'D', down: 'S' }, POW = { 0: '', 1: '', 2: 'yy', 3: 'yyy' };
 
 export function createScreen(on) {
-  const strip = el('div', 'duel'), first = el('div', 'duel-row', strip), lang = el('span', 'duel-l', first), num = el('span', 'duel-n', first), says = el('span', 'duel-v', first), second = el('div', 'duel-row', strip), word = el('div', 'duel-word', second), times = el('span', 'duel-i', second), paper = el('div', 'duel-paper', strip);
+  const strip = el('div', 'duel'), plain = el('div', 'duel-plain', strip), first = el('div', 'duel-row', strip), lang = el('span', 'duel-l', first), num = el('span', 'duel-n', first), says = el('span', 'duel-v', first), second = el('div', 'duel-row', strip), word = el('div', 'duel-word', second), times = el('span', 'duel-i', second), paper = el('div', 'duel-paper', strip);
   const hands = el('div', 'duel-hands'), cross = el('div', 'duel-cross', hands), middle = el('b', 'duel-mid', cross), right = el('div', 'duel-right', hands), small = el('div', 'duel-small', right);
   /* A finger answers when it comes down, and may stay: «Σβήσε ένα» held wipes all of it. */
   const button = (look, key, box, down, up) => { const b = el('button', `duel-key ${look}`, box), t = el('span', '', b), k = el('kbd', '', b); k.textContent = key; b.tabIndex = -1; b.dataset.key = `Key${key}`;
@@ -35,14 +35,14 @@ export function createScreen(on) {
       for (const way in ways) ways[way].say(c?.[way] ?? ''); cross.classList.toggle('none', !c); middle.innerHTML = maths(busy ? '' : move.middle);
       big.say(line ? KEYS.next : busy ? KEYS.faster : move.big, !busy && move.off); swap.say(move.swap && !busy ? KEYS.swap : '');
       const now = JSON.stringify([s.level, s.board, s.n, s.frame, s.note, s.cells, s.times, s.lines, s.locked]); if (now === told) return; told = now;
-      lang.innerHTML = maths(BOARD[s.board][1]); num.innerHTML = maths(s.n === null ? 'n = ;' : `n = ${s.n}`); num.classList.toggle('none', !s.locked && s.n === null && !s.cells.length && s.light !== 1);
+      plain.textContent = BOARD[s.board][0].replace(/^\d · /, ''); plain.classList.toggle('none', s.lines.length > 0); lang.innerHTML = maths(BOARD[s.board][1]); num.innerHTML = maths(s.n === null ? 'n = ;' : `n = ${s.n}`); num.classList.toggle('none', !s.locked && s.n === null && !s.cells.length && s.light !== 1);
       says.innerHTML = maths(s.note); says.dataset.frame = s.frame;
       /* Only the cells that differ are written: eight presses are eight letters. */
       while (cells.length > s.cells.length) cells.pop().remove(); while (cells.length < s.cells.length) { const b = el('b', '', word); b.dataset.k = cells.length; cells.push(b); }
       s.cells.forEach((t, i) => { const b = cells[i], before = s.cells[i - 1], cut = before && before.at !== t.at && t.at ? ' cut' : '', look = `${t.c}${t.pow ? ' pow' : ''}${t.at ? ` ${t.at}` : ''}${t.ghost ? ' ghost' : ''}${cut}`; if (b.className !== look) b.className = look; const text = t.pow ? `${t.c}^n` : t.c; if (b.dataset.t !== text) { b.dataset.t = text; b.innerHTML = `<span>${maths(text)}</span>`; } });
       word.classList.toggle('empty', !s.cells.length); word.classList.toggle('many', s.cells.length > 12);
       times.innerHTML = s.times === null ? '' : maths(`i = ${s.times} · ${s.times === 0 ? 'xz' : s.times === 1 ? 'xyz' : `x${POW[s.times]}z`}`);
-      paper.innerHTML = s.lines.map(l => `<p>${maths(l)}</p>`).join(''); second.classList.toggle('none', s.lines.length > 0);
+      paper.innerHTML = s.lines.map(l => `<p>${maths(l.replace(/ ([≥≤=≠∈∉]) /g, '\u00a0$1\u00a0'))}</p>`).join(''); second.classList.toggle('none', s.lines.length > 0);
     },
     remove() { hands.remove(); }
   };

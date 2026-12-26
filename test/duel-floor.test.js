@@ -7,6 +7,7 @@ import * as floor from '../src/trials/index.js';
 import { TRIALS } from '../src/trials/list.js';
 import { lay } from '../src/trials/look.js';
 import { PLACES } from '../src/trials/duel/floor.js';
+import { CALL } from '../src/trials/duel/words.js';
 
 const DUEL = TRIALS.find(t => t.id === 'duel'), LINE = { ...DUEL, ...lay(0) };
 async function visit(size) {
@@ -23,11 +24,11 @@ async function visit(size) {
 const slab = k => ({ x: LINE.x + PLACES.levels[k].x, z: LINE.z + PLACES.levels[k].z }), g_ = { keys: null }, on = (g, p) => Math.hypot(g.hero.x - LINE.x - p.x, g.hero.z - LINE.z - p.z) < .1, maker = (g, p) => Math.hypot(g.probe.maker.x - LINE.x - p.x, g.probe.maker.z - LINE.z - p.z) < .3;
 
 test('onto the square, a round of each kind, up in the middle and on again', async () => {
-  const g = await visit(), { duel: d } = g; await g.sit(); assert.ok(g.hero.frozen); assert.ok(g.panel); await g.on(); assert.ok(on(g, PLACES.south)); assert.equal(d.match.phase, 'word'); assert.equal(d.bubble, 'Λέω 3.'); assert.ok(await g.until(() => maker(g, PLACES.north), 6)); assert.match(g.goal.text, /τουλάχιστον 3/); assert.equal(g.goal.at, null);
-  await g.type('aab'); await g.key('KeyE'); assert.match(d.bubble, /δεν ανήκει στη γλώσσα/); await g.key('KeyS', .8); assert.equal(d.match.word, '', 'held, all of it goes'); await g.type('aabb'); await g.key('KeyE'); await g.on(); assert.equal(d.match.phase, 'times');
+  const g = await visit(), { duel: d } = g; await g.sit(); assert.ok(g.hero.frozen); assert.ok(g.panel); await g.on(); assert.ok(on(g, PLACES.south)); assert.equal(d.match.phase, 'word'); assert.equal(d.bubble, CALL.say(3)); assert.ok(await g.until(() => maker(g, PLACES.north), 6)); assert.match(g.goal.text, /τουλάχιστον 3/); assert.equal(g.goal.at, null);
+  await g.type('aab'); await g.key('KeyE'); assert.match(d.bubble, /δεν ανήκει στη γλώσσα/); await g.key('KeyS'); assert.equal(d.bubble, CALL.say(3), 'the word is another, so what he said of the old one is gone'); await g.key('KeyS', .8); assert.equal(d.match.word, '', 'held, all of it goes'); await g.type('aabb'); await g.key('KeyE'); await g.on(); assert.equal(d.match.phase, 'times');
   await g.key('KeyE'); assert.match(d.bubble, /Μία φορά/); await g.key('KeyQ'); assert.equal(g_.keys, null); assert.equal(g.panel, null); assert.ok(!g.hero.frozen); assert.equal(d.bubble, 'Σε περιμένω.'); assert.ok(g.goal.at); assert.match(g.goal.text, /περιμένει/);
   /* Far off, the maker goes home. Back again it is the same move. */
-  await g.go(7, 2); await g.run(3); assert.equal(g.probe.on, null); await g.sit(); await g.on(); assert.deepEqual([d.match.phase, d.match.word], ['times', 'aabb']); await g.say(2); await g.on(); assert.equal(d.match.show.marks.you, 1); assert.equal(d.bubble, 'Δεν λέω αριθμό.'); assert.ok(on(g, PLACES.south));
+  await g.go(7, 2); await g.run(3); assert.equal(g.probe.on, null); await g.sit(); await g.on(); assert.deepEqual([d.match.phase, d.match.word], ['times', 'aabb']); await g.say(2); await g.on(); assert.equal(d.match.show.marks.you, 1); assert.equal(d.bubble, CALL.unsaid); assert.ok(on(g, PLACES.south));
 });
 
 test('E without end: it ends his movements, reads his lines and never gives a number or the old word by accident', async () => {
@@ -47,9 +48,9 @@ test('the two change squares and back, on their feet or at once, and a level is 
 test('out of the place in the middle: the round is dropped, the level and the word stay. And from the beginning by the menu', async () => {
   const g = await visit(), { duel: d } = g; const l = slab(2); await g.go(l.x, l.z + .3, { near: .3 }); g.face(l); await g.act(); assert.ok(await g.until(() => d.busy, 8)); await g.on(); await g.type('aaaab'); await g.key('KeyE'); await g.on();
   g.leave(); assert.equal(g_.keys, null); await g.back({ from: 'yard' }); await g.read(); await g.go(7, -4); await g.sit(); await g.on(); assert.deepEqual([d.match.level, d.match.phase, d.match.word], [3, 'word', 'aaaab']); assert.deepEqual(d.match.show.marks, { you: 0, him: 0 });
-  assert.ok(g.place.begun().name); g.leave(); g.place.restart(); await g.back({ from: 'yard' }); assert.equal(g.probe.on, 'duel'); assert.deepEqual([d.match.level, d.match.phase, d.match.word, d.seated], [1, 'idle', '', false]); assert.equal(g.place.begun(), null); await g.sit(); await g.on(); assert.equal(d.bubble, 'Λέω 3.');
+  assert.ok(g.place.begun().name); g.leave(); g.place.restart(); await g.back({ from: 'yard' }); assert.equal(g.probe.on, 'duel'); assert.deepEqual([d.match.level, d.match.phase, d.match.word, d.seated], [1, 'idle', '', false]); assert.equal(g.place.begun(), null); await g.sit(); await g.on(); assert.equal(d.bubble, CALL.say(3));
 });
 
 test('talking to him beside the squares, and walking over all of it, starts nothing', async () => {
-  const g = await visit([390, 844]), { duel: d } = g; for (const p of [[-5, 0], [5, 0], [0, 1.6]]) await g.go(LINE.x + p[0], LINE.z + p[1]); await g.run(5); assert.equal(d.match.phase, 'idle'); await g.go(LINE.x + .9, LINE.z - 1.8, { near: .3 }); g.face(g.probe.maker); assert.equal(g.offered(), 'duel-maker'); await g.act(); assert.match(g.said.at(-1)[1], /το τετράγωνο με τα πόδια/); assert.equal(d.match.phase, 'idle');
+  const g = await visit([390, 844]), { duel: d } = g; for (const p of [[-5, 0], [5, 0], [0, 1.6]]) await g.go(LINE.x + p[0], LINE.z + p[1]); await g.run(5); assert.equal(d.match.phase, 'idle'); await g.go(LINE.x + .9, LINE.z - 1.8, { near: .3 }); g.face(g.probe.maker); assert.equal(g.offered(), 'duel-maker'); await g.act(); assert.match(g.said.at(-1)[1], /το τετράγωνο με τις πατημασιές/); assert.equal(d.match.phase, 'idle');
 });

@@ -2,7 +2,8 @@
    button are otherwise, and the talk box keeps between them. --hand: one button of the cross. */
 .duel{display:flex;flex-direction:column;align-items:flex-start;gap:.35rem;max-width:min(52rem,100%);padding:.4rem .7rem .5rem;background:var(--ink);border:.125rem solid var(--line);font:600 1.1rem/1.25 Commissioner,system-ui,sans-serif;color:var(--cream);pointer-events:none}
 .duel-row{display:flex;flex-wrap:wrap;align-items:center;gap:.2rem .9rem;max-width:100%}
-.duel-row.none,.duel-n.none{display:none}
+.duel-row.none,.duel-n.none,.duel-plain,.duel-plain.none{display:none}
+[data-hands=touch] .duel-plain:not(.none){display:block}
 .duel-n{color:#ffe14d;font-weight:700}
 .duel-v:not(:empty){padding:.05rem .5rem .12rem;background:#5a6070}
 .duel-v[data-frame=in]{background:#3fbf6f;color:#06240f}.duel-v[data-frame=out]{background:#e0503c;color:#2b0803}
@@ -25,7 +26,8 @@
 .duel-cross .up{grid-area:1/2}.duel-cross .left{grid-area:2/1}.duel-cross .right{grid-area:2/3}.duel-cross .down{grid-area:3/2}
 /* An empty place with an n over it: what it does to the letter before. */
 .duel-cross .up:not(.long) span::before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.04em;border:.09em dashed currentColor}
-.duel-mid{grid-area:2/2;display:grid;place-items:center;font:700 1.35rem/1 Commissioner,system-ui,sans-serif;color:var(--cream);text-shadow:0 0 4px var(--ink),0 0 4px var(--ink)}
+.duel-mid{grid-area:2/2;display:grid;place-items:center;font:700 1.35rem/1 Commissioner,system-ui,sans-serif;color:var(--cream)}
+.duel-mid:not(:empty){place-self:center;padding:.3rem .45rem;background:var(--ink)}
 #ui .duel-key{position:relative;display:grid;place-items:center;padding:0;background:var(--cream);color:var(--ink);border:.19rem solid var(--ink);box-shadow:0 .22rem 0 #8f7a4c;font:800 1.75rem/1 Commissioner,system-ui,sans-serif;text-align:center;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none}
 #ui .duel-key.long{font-size:.92rem;line-height:1.05;font-weight:700}
 #ui .duel-key.held{transform:translateY(.16rem);box-shadow:none;background:var(--yellow)}

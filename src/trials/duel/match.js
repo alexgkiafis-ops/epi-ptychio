@@ -50,8 +50,8 @@ export function createMatch() {
     return { cells: list, bar: { from: p, to: p + (q - p) * i, text: `× ${i}` }, times: i };
   }
   const y = () => s.w.slice(s.c.p, s.c.q);
-  /** The word is his to change, and the frame answers at once. */
-  const writing = () => { const j = judge(s.level, s.r); return { cells: written(), bar: null, times: null, locked: false, frame: j.in ? 'in' : 'out', note: verdict(s.level, s.r, j), light: 2 }; };
+  /** The word is his to change, and the frame answers at once. Of an empty row it says nothing: there is no word yet, and «ΑΝΗΚΕΙ» over nothing only puzzles. */
+  const writing = () => { if (!s.r) return { cells: [], bar: null, times: null, locked: false, frame: 'idle', note: '', light: 2 }; const j = judge(s.level, s.r); return { cells: written(), bar: null, times: null, locked: false, frame: j.in ? 'in' : 'out', note: verdict(s.level, s.r, j), light: 2 }; };
   const fresh = () => ({ slabs: [...SLABS], turned: 0, lines: [], bar: null, times: null });
 
   /* ---------- A round from the player's square ---------- */
@@ -98,8 +98,7 @@ export function createMatch() {
     const i = s.count, { level, w, c } = s; if (i === 1) return no(NO.one); s.h = i;
     const v = times(w, c, i), inside = has(level, v), note = verdict(level, v, { in: inside, n: null, w: v });
     put('solid', {}, { ...laid(i), ...slabs(3, slab.i(i)) }); put('tune', { w: v });
-    put('judge', { good: !inside }, { frame: inside ? 'in' : 'out', note, light: 0 });
-    call(inside ? CALL.in : CALL.out);
+    call(inside ? CALL.in : CALL.out); put('judge', { good: !inside }, { frame: inside ? 'in' : 'out', note, light: 0 });
     if (inside) loses(c.immune ? held() : missed(i)); else wins(i, v);
   }
   function mark(who) { put('mark', { who }, { marks: { ...show.marks, [who]: show.marks[who] + 1 } }); s.rounds++; }
@@ -161,6 +160,7 @@ export function createMatch() {
     const { level, r } = s, { slabs: texts, lines } = record(level, r, i);
     line(WON.level[level](r[0].toLowerCase()));
     texts.forEach((t, k) => put('turn', { k }, { bar: null, ...slabs(k, t), turned: k + 1, lines: [...show.lines, ...lines[k]] }));
+    if (once('paper')) line(WON.paper);
     over();
   }
   function over() { won.add(s.level); s.phase = 'over'; s.open = false; put('won', {}, { won: [...won].sort(), light: 0 }); }
@@ -175,7 +175,7 @@ export function createMatch() {
     const { level } = s, n = s.n = s.said = s.count, stand = s.stand;
     /* The bracket stays where he put it, as far as this number lets it. */
     if (stand) { const long = Math.min(n, stand.q - stand.p); stand.q = Math.min(n, stand.q); stand.p = Math.max(0, stand.q - long); if (stand.q - stand.p < long) stand.q = stand.p + long; }
-    call(CALL.say(n)); runs(n);
+    call(CALL.heard(n)); runs(n);
     const w = s.w = hisWord(level, n, stand, s.there); s.c = stand ? { ...stand } : { p: 0, q: 1 }; s.moved = false; s.anchor = null; s.phase = 'cut';
     call(s.there ? CALL.other : CALL.writes);
     const j = judge(level, w); put('write', { w }, { cells: plain(w), frame: 'in', note: verdict(level, w, j), light: 2, locked: true, ...slabs(1, slab.w(w)) });
@@ -188,13 +188,13 @@ export function createMatch() {
     if (good) {
       call(CALL.three); put('set', {}, { light: 4 });
       for (const i of [0, 2, 3]) { const v = times(w, c, i); put('again', { i }, { ...laid(i), frame: 'in', note: verdict(level, v, { in: true, n: null, w: v }), ...slabs(3, slab.i(i)) }); }
-      put('judge', { good }, { frame: 'in', light: 0 }); call(CALL.holds); mark('you'); s.streak++;
+      call(CALL.holds); put('judge', { good }, { frame: 'in', light: 0 }); mark('you'); s.streak++;
       if (s.streak >= 3) return finds();
       line(s.streak > 1 && !s.moved ? THERE.still : THERE.holds);
     } else {
       const v = times(w, c, i);
-      call(CALL.say(i)); put('solid', {}, { ...laid(i), light: 4, ...slabs(3, slab.i(i)) }); put('tune', { w: v });
-      put('judge', { good }, { frame: 'out', note: verdict(level, v, { in: false, n: null, w: v }), light: 0 }); call(CALL.out); mark('him'); s.streak = 0;
+      call(CALL.times(i)); put('solid', {}, { ...laid(i), light: 4, ...slabs(3, slab.i(i)) }); put('tune', { w: v });
+      call(CALL.out); put('judge', { good }, { frame: 'out', note: verdict(level, v, { in: false, n: null, w: v }), light: 0 }); mark('him'); s.streak = 0;
       if (level < 4) line(THERE.only_a(n, v), once('always') ? THERE.always : null);
       else if (n === 1) line(THERE.one);
       else if (c.p) line(THERE.back(v));
@@ -277,7 +277,7 @@ export function createMatch() {
     },
     task(looking = false, touch = false) {
       const there = s.side === 'north', stands = s.hidden ? null : says(s.level, Math.max(0, visits[s.level] - 1)), again = whole() && next() === 1;
-      const text = s.phase === 'over' ? (again ? (touch ? TASK.againTouch : TASK.again) : (touch ? TASK.nextTouch : TASK.next)(next())) : !s.seated ? (s.open ? TASK.back : TASK.stand) : looking ? (there ? TASK.holds : TASK.look)
+      const text = s.phase === 'over' && !s.seated ? (again ? TASK.standAgain : TASK.standNext) : s.phase === 'over' ? (again ? (touch ? TASK.againTouch : TASK.again) : (touch ? TASK.nextTouch : TASK.next)(next())) : !s.seated ? (s.open ? TASK.back : TASK.stand) : looking ? (there ? TASK.holds : TASK.look)
         : s.phase === 'word' ? (s.level === 4 && s.losses > 1 ? TASK.swap : stands === null ? TASK.hidden : TASK.word(stands)) : s.phase === 'times' ? TASK.times : s.phase === 'number' ? TASK.number : s.phase === 'cut' ? TASK.cut(s.n) : TASK.stand;
       const at = s.phase === 'over' ? 4 : { word: stands === null ? 0 : 1, times: 3 }[s.phase] ?? 0;
       return { text: typeof text === 'function' ? text(next()) : text, want: TASK.want[s.side], why: TASK.why, done: there ? null : at };

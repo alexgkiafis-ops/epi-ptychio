@@ -20,8 +20,11 @@ export async function createTrial({ game, group, at, maker, rest }) {
   /* ---------- His calls ---------- */
   const south = at(PLACES.south.x, PLACES.south.z), over = { text: '', /* On a low screen the strip lies over his head, so his words hang beside him, under it. With his back to us he stands before the row: there they lie on his back. */
     at: o => { const back = maker.z > south.z - 1.5, low = !back && seated && globalThis.innerHeight <= 480; o.x = maker.x + (low ? 3.8 : 0); o.y = back ? .1 : low ? .6 : (maker.y ?? 0) + (maker.tall ?? 1.7) + .3; o.z = maker.z + (back ? .7 : 0); return o; }, look: 'speech', far: 60, when: () => near && !!bubble };
-  let bubble = '', near = false; const label = game.label(over);
+  let bubble = '', near = false, refused = null;   /* refused: what he had said before he refused something. It hangs there again as soon as the word is another, so nothing old is said of it */
+  const label = game.label(over);
   function call(text, write = true) { bubble = text; if (text) { label.set?.(text); if (write) game.ui.wrote?.({ who: maker.name, voice: maker.voice, text }); } }
+
+  function holds() { if (refused !== null) { const was = refused; refused = null; call(was, false); } }
 
   /* ---------- Notes ---------- */
   const note = (c, delay = 0, rate = 1, gain = 1) => sound(`tile-${c}`, { delay, rate, gain }), tune = (w, long = .6, gain = 1) => { const gap = Math.min(.1, long / Math.max(1, w.length)); [...w].forEach((c, i) => note(c, i * gap, 1, gain)); return w.length * gap; };
@@ -29,19 +32,19 @@ export async function createTrial({ game, group, at, maker, rest }) {
   /* ---------- Beats ---------- */
   /** How each is played: its seconds, what it begins with, and what it does with k from 0 to 1. */
   const PLAY = {
-    call: b => { call(b.text); return { secs: queue[0]?.do === 'call' ? 1.1 : .12 }; },
-    line: b => { call(''); game.say({ who: maker, text: b.text }); return { secs: Infinity }; },
-    no: b => { if (b.text) call(b.text); else screen.blink(); sound('tock'); return {}; },
+    call: b => { refused = null; call(b.text); return { secs: queue[0]?.do === 'call' ? 1.1 : .12 }; },
+    line: b => { refused = null; call(''); game.say({ who: maker, text: b.text }); return { secs: Infinity }; },
+    no: b => { if (b.text) { refused ??= bubble; call(b.text); } else screen.blink(); sound('tock'); return {}; },
     number: b => ({ secs: .12 * b.to + .12, each: k => { const c = Math.min(b.to, k * (b.to * .12 + .12) / .12); floor.line(c); if (Math.floor(c) > ticked) { ticked = Math.floor(c); if (ticked) sound('tick', { rate: 1 + ticked * .07 }); } }, end: () => sound('switch') }),
     lock: () => { sound('stamp'); return { secs: .25 }; }, solid: () => { sound('stamp'); return { secs: .25 }; },
     unfold: b => { for (let i = 0; i < b.n; i++) note(b.show.cells[0]?.c ?? 'a', i * .4 / b.n, 1 + i * .12, .7); return { secs: .45 }; },
     looks: b => { const list = b.twice ? [...b.list, ...b.list] : b.list, secs = list.length * (b.twice ? .17 : .22) + .05; maker.pose('point'); return { secs, each: k => { const i = Math.min(list.length - 1, Math.floor(k * list.length)); if (i < 0) return; floor.bracket(list[i]); if (i !== ticked) { ticked = i; sound('tick'); } } }; },
     cut: () => { sound('plank'); sound('plank', { delay: .13, rate: .9 }); return { secs: .4 }; },
-    count: b => { if (b.d > 0) tune(b.y); else tune([...b.y].reverse().join(''), .6, .5); if (!b.y) sound('tick', { rate: 1 + b.d * .1 }); return {}; },
+    count: b => { holds(); if (b.d > 0) tune(b.y); else tune([...b.y].reverse().join(''), .6, .5); if (!b.y) sound('tick', { rate: 1 + b.d * .1 }); return {}; },
     tune: b => ({ secs: tune(b.w) + .5 }),
     judge: b => { if (b.good) { sound('right'); game.shake(.25); hero.act('cheer'); maker.pose('sad'); } else { sound('wrong'); maker.pose('cheer'); } return { secs: .8 }; },
     again: () => { sound('tick'); return { secs: .5 }; }, mark: () => { sound('chalk'); return { secs: .3 }; }, back: () => { maker.pose('idle'); return { secs: .2 }; },
-    type: b => { if (b.c === b.c.toLowerCase()) note(b.c); else for (let i = 0; i < 4; i++) note(b.c.toLowerCase(), i * .05, 1 + i * .15, .6); if (b.show.frame === 'out' && shown.frame !== 'out') sound('tick', { gain: .35, delay: .06 }); return {}; }, wipe: () => { sound('wipe'); return {}; },
+    type: b => { holds(); if (b.c === b.c.toLowerCase()) note(b.c); else for (let i = 0; i < 4; i++) note(b.c.toLowerCase(), i * .05, 1 + i * .15, .6); if (b.show.frame === 'out' && shown.frame !== 'out') sound('tick', { gain: .35, delay: .06 }); return {}; }, wipe: () => { holds(); sound('wipe'); return {}; },
     write: b => ({ secs: tune(b.w) + .1 }), bar: () => { sound('tick'); return {}; },
     turn: () => { sound('stamp'); return { secs: .5 }; }, won: () => { ['a', 'a', 'b', 'b'].forEach((c, i) => note(c, i * .11, [1, 1.26, 1, 1.335][i])); hero.act('cheer'); return { secs: .5 }; },
     level: () => { sound('gate'); maker.pose('idle'); return { secs: .5 }; }, express: () => { floor.flash(); sound('stamp'); return { secs: 1.6 }; },
@@ -137,7 +140,8 @@ export async function createTrial({ game, group, at, maker, rest }) {
   function swap() { if (cur?.do === 'walk') return hasten(); if (walks && !cur) return nothing(); if (!match.can) return nothing(); flush(); run(match.swap()); }
   const screen = createScreen({ press, lift, go, rise: () => rise(), swap, touch: k => { if (free()) run(match.touch(k)); } });
   const way = w => ({ down: () => press(w), up: () => lift(w) });
-  const KEYS = { KeyA: way('left'), ArrowLeft: way('left'), KeyD: way('right'), ArrowRight: way('right'), KeyW: way('up'), ArrowUp: way('up'), KeyS: way('down'), ArrowDown: way('down'), Backspace: way('down'), KeyB: letter, KeyE: go, Enter: go, NumpadEnter: go, Space: go, KeyQ: () => rise(), KeyC: swap };
+  /* Not the arrows: they turn the camera here as everywhere (the user, 27/12/2026). */
+  const KEYS = { KeyA: way('left'), KeyD: way('right'), KeyW: way('up'), KeyS: way('down'), Backspace: way('down'), KeyB: letter, KeyE: go, Enter: go, NumpadEnter: go, Space: go, KeyQ: () => rise(), KeyC: swap };
   const refresh = () => { if (seated) screen.show(shown, match.move(), { busy: !!cur || !!queue.length || !!walks, line: line() }); };
 
   /* ---------- What the floor asks ---------- */
@@ -150,7 +154,7 @@ export async function createTrial({ game, group, at, maker, rest }) {
   const talk = maker.spot({ id: 'duel-maker', when: () => !seated && !there(hero, where(mine()), 1.3), do: () => { call(''); game.say({ who: maker, text: match.all && match.phase === 'over' ? BESIDE.all : match.begun && match.phase !== 'over' && match.phase !== 'idle' ? BESIDE.round : BESIDE.idle }); } });
   let parts = null, done = -1, task = null; const listed = k => { if (k !== done) { done = k; parts = k === null ? undefined : TASK.parts.map((text, i) => ({ text, done: i < k })); } return parts; };
   /* On a phone held upright there is room above and below, and none beside: so all of the ground is to be seen there. */
-  const view = across => { const p = at(0, -1); return { yaw: Math.PI, pitch: .672, reach: 9.96, across, up: .4, about: { x: p.x, z: p.z, k: 1 } }; }, VIEW = view(10.4), TALL = view(12.4);
+  const view = across => { const p = at(0, -1); return { yaw: Math.PI, pitch: .672, reach: 9.96, across, up: .4, about: { x: p.x, z: p.z, k: 1 } }; }, VIEW = view(10.4), TALL = view(13.4);
 
   return {
     spots: [talk, stand, ...levels], solids: [],
