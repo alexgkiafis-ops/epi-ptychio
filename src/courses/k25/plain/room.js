@@ -616,7 +616,10 @@ export async function createRoom(game) {
   await rest();
   const shade = createShade(casts, { area: [X0, 72, Z0, EDGE.south], heightAt, cell: CELL });
   await rest();
-  scene.add(b.build(), b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 }); wheat.tufts.opens(shade.mesh.material, { inner: .75, squares: false });   /* no shadow hangs in the air where the sheet is open: the ears there are in the shade themselves (light) */
+  const still = b.build();
+  /* The fields behind the ditch are for whoever stands in the plain. Beside another place that place's own country has them: from the hill of the village the flat sheet went right through the valley, before the wheel (the user, 26/12/2026: «some weird yellow thing infront of the wheel from afar»). */
+  { const outer = still.children.filter(o => o.material === mat.beyond), told = scene.userData.aside; scene.userData.aside = (yes, metres) => { told?.(yes, metres); for (const o of outer) o.layers.mask = yes ? 0 : 1; }; }
+  scene.add(still, b.take(shade.mesh)); b.take(wheat.mesh, { reach: 60, slack: .3 }); wheat.tufts.opens(shade.mesh.material, { inner: .75, squares: false });   /* no shadow hangs in the air where the sheet is open: the ears there are in the shade themselves (light) */
   /* An eye of its own: that of the far country looks in the metres of the country. */
   await rest();
   { const before = scene.onBeforeRender, eye = createEye(() => scene.userData.blocks); scene.onBeforeRender = function (r, s, camera, ...more) { before.call(this, r, s, camera, ...more); eye.whole = scene.userData.eye.whole; eye.limit(scene.userData.eye.far); b.look(eye.look(camera)); kitchen.look(eye); train.lookAt(camera, eye.whole); folk.userData.sift(scene.userData.eye); }; }

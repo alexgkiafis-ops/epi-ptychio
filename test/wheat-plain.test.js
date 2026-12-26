@@ -49,3 +49,8 @@ test('no ear stands where somebody speaks or something is drawn: three metres ro
   /* and what the cards read between the spots says the same (the picture asks «more than a half») */
   wheat.field.move(14, 38.6); assert.ok(wheat.field.grown(13.8, 38.6) > .9); assert.ok(wheat.field.grown(14.5, 38.6) < .5); assert.ok(wheat.field.grown(15, 38.6) === 0);
 });
+
+test('the fields behind the ditch are put away while the plain is drawn beside another place: from the hill of the village they were a yellow sheet before the wheel', () => {
+  const { scene } = room, outer = []; scene.traverse(o => { if (o.material?.name === 'plain beyond') outer.push(o); }); assert.ok(outer.length > 0);
+  scene.userData.aside(true, Infinity); assert.ok(outer.every(o => o.layers.mask === 0), 'beside another place'); scene.userData.aside(false); assert.ok(outer.every(o => o.layers.mask === 1), 'and here again for whoever stands in it');
+});
