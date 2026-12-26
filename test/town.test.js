@@ -11,7 +11,7 @@ import { follow, track, LENS } from '../src/engine/camera.js';
 import { detail } from '../src/engine/pace.js';
 import { whole } from '../src/engine/sieve.js';
 import { COTTAGES, HOUSES, ROAD, WAYSIDE, bend, byName, corners, local } from '../src/courses/k25/town/plan.js';
-import { LINES, PLATE, GOALS, BIRD, ORDER, CARDS } from '../src/courses/k25/town/lines.js';
+import { LINES, PLATE, GOALS, BIRD, ORDER, CARDS, TELESCOPE } from '../src/courses/k25/town/lines.js';
 
 function canvas() {
   const c = { width: 1, height: 1, style: {} };
@@ -23,10 +23,10 @@ globalThis.innerWidth = 1280; globalThis.innerHeight = 720;
 globalThis.document ??= { createElement: canvas, addEventListener() {}, documentElement: { clientWidth: innerWidth, clientHeight: innerHeight } }; globalThis.addEventListener ??= () => {};
 (await import('../src/engine/samples.js')).soft.on = true;   /* the budget is that of a computer without a graphics card, and there the town leaves out more */
 globalThis.matchMedia ??= () => ({ matches: false });
-const { createPlace } = await import('../src/courses/k25/town/index.js'), { createActor } = await import('../src/people/actor.js');
+const { createPlace, SIGHTS, EYE } = await import('../src/courses/k25/town/index.js'), { createActor } = await import('../src/people/actor.js');
 const { HELD } = await import('../src/courses/k25/town/plate.js');
 const { bridge } = await import('../src/courses/k25/town/bridge.js'), { DAY } = await import('../src/courses/k25/town/rounds.js');
-const { createCountry, across, whose, heightAt } = await import('../src/courses/k25/land/country.js');
+const { createCountry, across, whose, heightAt, LANDMARKS, STANDS } = await import('../src/courses/k25/land/country.js');
 const { CLOCK } = await import('../src/courses/k25/land/far/north.js');
 
 const cast = new THREE.Group(), actors = [], hero = { x: 64, y: 1, z: 93, yaw: Math.PI, act() {}, freeze() {}, place(x, z, yaw, y) { Object.assign(this, { x, y, z, yaw }); }, push(...v) { this.thrown = v; } };
@@ -156,6 +156,65 @@ test('the neighbours, plate and first errand, in both directions against the scr
   for (const g of goals) { assert.match(g.text, /^[Α-ΩΆΈΉΊΌΎΏ][^.]*$/); assert.ok(g.text.length <= 62); for (const t of [g.text, g.want, g.why]) assert.ok(script.includes(t), t); }
   const rows = script.split('| Στόχος | Θέλουμε | Γιατί |')[1].trim().split('\n').slice(1, 4);
   assert.deepEqual(rows.map(row => row.split(' | ').map(x => x.replace(/^\| | \|$/g, ''))).map(([text, want, why]) => ({ text, want: want === 'το ίδιο' ? goals[0].want : want, why: why === 'το ίδιο' ? goals[0].why : why })), goals);
+});
+
+/* docs/script-town.md, «Το κιάλι της πλατείας». What stands in the round picture was looked at, thing by thing: here is held that a line never says more than is so. */
+test('the telescope of the square has a line for every thing at every point of the story, and none says what is not so', async () => {
+  const { sights } = await import('../src/courses/k25/town/play.js'), { WHEEL } = await import('../src/courses/k25/land/far/mill.js');
+  const table = readFileSync(new URL('../docs/script-town.md', import.meta.url), 'utf8').split('### Το κιάλι της πλατείας')[1].split('\n**')[0];
+  const all = Object.values(TELESCOPE).flat(), NAMES = { wheel: 'Ο Τροχός', train: 'Το τρένο του Κάμπου', station: 'Ο σταθμός', light: 'Ο φάρος του χωριού', tower: 'Ο πύργος του Παντογνώστη' };
+  assert.deepEqual(table.split('\n').filter(l => l.startsWith('| ')).slice(1).map(l => l.split(' | ').at(-1).replace(/ \|$/, '')), all, 'the table of the script, row for row');
+  /* first what it is, and as short as on the hill of the village: one line of the box */
+  for (const [at, name] of Object.entries(NAMES)) for (const l of [TELESCOPE[at]].flat()) { assert.ok(l.startsWith(name), l); assert.ok(l.length <= 50 && l.split(/\s+/).length <= 14, l); }
+  const flags = ['lighthouse', 'tolls', 'train', 'mills', 'tower'], east = ({ at }) => Math.atan2(at.x - EYE.x, at.z - EYE.z);
+  /* stands: where the plain says that its train stands (plain/play.js, berth): nothing yet, before the red light, at the platform */
+  for (const plate of [undefined, 1, 2, 3]) for (const stands of [undefined, 0, 1]) for (let bits = -1; bits < 1 << flags.length; bits++) {
+    const lit = bits < 0 ? undefined : { ...Object.fromEntries(flags.filter((f, i) => bits >> i & 1).map(f => [f, true])), ...stands === undefined ? {} : { stands } }, list = sights(plate, lit), said = Object.fromEntries(list.map(t => [t.at, t.text])), now = `plate ${plate}, ${JSON.stringify(lit)}`;
+    assert.ok(list.length >= 3 && list.length <= 4 && list.at(-1).at === 'tower', now);
+    for (const t of list) assert.ok(SIGHTS[t.at] && [TELESCOPE[t.at]].flat().includes(t.text), `${now}: ${t.at}`);
+    assert.ok(list.map(t => t.text).join(' ').split(/\s+/).length <= 45, now);
+    for (let i = 1; i < list.length; i++) assert.ok(east(SIGHTS[list[i].at]) < east(SIGHTS[list[i - 1].at]), `${now}: it turns from the east to the west`);
+    /* The train only where it is: outside the station as long as the country has it there. Once he has let it in (the plain says so, or the driver has spoken with him at the platform) the roof of the
+       store hides it, and he looks at the station instead. The plate is thought of there, and of it only what is so. Once the train goes, neither */
+    const inside = !!lit?.stands || !!plate;
+    assert.equal('train' in said, !lit?.train && !inside, now); assert.equal('station' in said, !lit?.train && inside, now);
+    if (said.train) assert.ok(!/πινακίδα|εμένα/.test(said.train), now);
+    if (said.station) { assert.equal(said.station, TELESCOPE.station[plate ?? 0], now); assert.equal(/μπήκε/.test(said.station), !plate, now); assert.equal(/πινακίδα/.test(said.station), plate === 1 || plate === 2, now); assert.equal(/έχω εγώ/.test(said.station), plate === 2, now); assert.equal(/μόνο εμένα/.test(said.station), plate === 3, now); }
+    assert.equal(/φτάνει/.test(said.light), !!lit?.lighthouse, now); assert.equal(/λίγο/.test(said.light), !lit?.lighthouse, now); assert.equal(/δεν απαντάει/.test(said.tower), !lit?.tower, now);
+  }
+  /* It looks where the country has them, and no roof of the town stands in between */
+  const far = p => across('k25/coast', 'k25/town', p), { train, station, light, tower, wheel } = SIGHTS;
+  assert.ok(Math.abs(train.at.x - far({ x: STANDS[0], z: 0 }).x) < 6 && train.at.z === far(LANDMARKS.train).z, 'the train before the red light');
+  assert.deepEqual([station.at.x, station.at.z, light.at.x, light.at.z, tower.at.x, tower.at.z, wheel.at.x, wheel.at.z], [LANDMARKS.station, LANDMARKS.lighthouse, LANDMARKS.tower, WHEEL].flatMap(p => [far(p).x, far(p).z]));
+  assert.ok(station.at.y + station.span[1] > LANDMARKS.station.y + LANDMARKS.station.h && station.span[0] > 0, 'its roof is in the picture, and not the ground floor that the store hides');
+  for (const [name, { at, span }] of Object.entries(SIGHTS)) for (const up of span) {
+    const d = [at.x - EYE.x, at.y + up - EYE.y, at.z - EYE.z], l = Math.hypot(...d);
+    assert.ok(trace(world, EYE.x, EYE.y, EYE.z, d[0] / l, d[1] / l, d[2] / l, Math.min(l, 110), .1) >= Math.min(l, 110) - .01, `something of the town stands before ${name}, ${up} m`);
+  }
+  /* The spot itself: the tube clicks at each, nobody says the line, and the picture is whole again afterwards */
+  const { pixel } = await import('../src/engine/ink.js');   /* how thin the black lines are: the tube keeps them so, and the tests after this one count them as they were */
+  const was = { scene: game.scene, make: document.createElement, find: document.getElementById, dot: pixel.value }, clicks = heard.length, seen = [], ways = [], camera = { zoom: 1, fov: 50, updateProjectionMatrix() {} };
+  document.createElement = (...a) => Object.assign(was.make(...a), { remove() {} }); document.getElementById = () => ({ dataset: {}, style: {}, after() {} });
+  Object.assign(game, { view: { camera, width: 1280, height: 720 }, scene: (id, play) => play({ wait(secs, each) { each?.(1); }, look(v, o) { seen.push([v, null]); ways.push(o.secs); }, say(who, line) { seen.at(-1)[1] = [who, line, camera.zoom]; } }) });
+  Object.assign(game.shared, { plate: 1, lit: { lighthouse: true } }); game.time = 10;
+  try {
+    /* Whoever was sent for the plate before the plain said where its train stands: the town says it as he comes in, and the far train is at the platform for the naked eye too */
+    place.start(); assert.deepEqual(game.shared.lit, { lighthouse: true, stands: 1 }); game.shared.plate = 2;
+    const spot = spots.find(s => s.id === 'glass'); await spot.do();
+    /* On its way there and back the lens would go through his head and the plate he carries: it is there at once, while the tube is shut. And the E too many does not begin it anew */
+    assert.deepEqual(ways, [0, 1.5, 1.5, 1.5, 0]);
+    assert.ok(!spot.when(), 'one E too many begins it anew'); game.time += 1.5; assert.ok(spot.when(), 'and a moment later he may look again');
+    const want = sights(2, game.shared.lit); assert.deepEqual(want.map(t => t.at), ['wheel', 'station', 'light', 'tower']);
+    assert.deepEqual(seen.map(([, line]) => line?.slice(0, 2)), [...want.map(t => [null, t.text]), undefined]);
+    assert.equal(heard.slice(clicks).filter(k => k === 'telescope').length, want.length);
+    for (const [i, [v, [, , zoom]]] of seen.slice(0, -1).entries()) {
+      const p = SIGHTS[want[i].at].at, turn = Math.atan2(v.at.x - EYE.x, v.at.z - EYE.z) - Math.atan2(p.x - EYE.x, p.z - EYE.z);
+      assert.deepEqual(v.from, EYE); assert.ok(Math.abs(turn) < .001 && zoom > 2, `${want[i].at}: turned by ${turn}, ${zoom} times nearer`);
+    }
+    assert.equal(seen.at(-1)[0], null); assert.equal(camera.zoom, 1);
+  } finally { Object.assign(game, { scene: was.scene, view: undefined }); document.createElement = was.make; document.getElementById = was.find; pixel.value = was.dot; delete game.shared.plate; delete game.shared.lit; delete game.time; }
+  const { EFFECTS, LOUD } = await import('../src/courses/k25/town/sounds.js'), coast = await import('../src/courses/k25/coast/sounds.js');
+  assert.ok(EFFECTS.telescope === coast.EFFECTS.telescope && LOUD.telescope === coast.LOUD.telescope, 'the tube of the hill');
 });
 
 test('every line is in the script and in the plan, and every actor answers again, on the right floor', async () => {

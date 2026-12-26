@@ -5,6 +5,7 @@
 import { before } from '../../src/courses/k25/plain/play.js';
 import { HOUR, GOALS, LOOKS } from '../../src/courses/k25/plain/lines.js';
 import { PLATE, GOALS as TOWN, LINES } from '../../src/courses/k25/town/lines.js';
+import { sights } from '../../src/courses/k25/town/play.js';
 
 export default async p => {
   const { trip = 'roofs' } = p.options, P = 'game.place.probe', people = P + '.pop.all';
@@ -108,7 +109,9 @@ export default async p => {
   await yes('no talk with an absent friend', '!game.mem.old');
   if (!('short' in p.options)) {
     await go(17.6, -6); await p.use('bench-1'); await p.wait(.9); await holds('bench'); await p.act();
-    await go(18.8, 2.45); await p.use('glass'); await p.wait(1.8); await holds('telescope'); await p.wait(4); await holds('wheel'); await p.wait(3);
+    /* The telescope turns to four things, and he thinks one line at each: E goes on. The plate is still his when the picture is whole again. */
+    await go(18.8, 2.45); const first = p.heard.length; await p.use('glass'); await p.wait(2.6); await holds('telescope'); await p.read(); await p.wait(1.2);
+    const seen = p.heard.slice(first).map(o => o.text), lit = await p.run('game.shared.lit ?? null');
     await path([[12.9, -5], [0, -7], [-8.7, -9.5]]); await p.use('horse'); await p.wait(2); await holds('carousel'); await p.act(); await p.wait(1);
     await go(-8.5, -15.1);
     await path([[-8.5, -19.65], [8.52, -19.65], [8.52, -16.9], [-8.5, -16.9], [-8.5, -19.65], [8.5, -19.65], [8.5, -17.32], [0, -17.32]]);

@@ -35,7 +35,7 @@
      heightAt(x, z)            how high the far ground is there, in the country. 0: water
      BAY, inBay(x, z)          the outline of all the water there is: one closed bay with land on every side, and the canal as an arm of it
      lit                       what game.shared.lit may say, and what is then seen from everywhere:
-                                 lighthouse  the lamp of the coast goes round     tolls   the bridge is down
+                                 lighthouse  the lamp of the coast goes round, till then it burns low     tolls   the bridge is down
                                  train       it goes to and fro, with smoke       mills   they turn     stands   0 to 4: where the train of the plain stands as long as it does not go (STANDS)
                                  cable       the cabin goes up and down, the lift towers have lights
                                  lights      the edge of the plateau and the road to the tower are lit
@@ -771,7 +771,8 @@ function* country(name, { scene, lit: says = () => null, lights = true, sea: wet
       const l = says() ?? {}; if (asked === null) night = l.sun ? 1 : 0;
       if (resting) return;
       const b = Math.floor(time * 3); if (b !== beat) { beat = b; seaLook.drift.value.set((b % 16) / 128, ((b * 3) % 32) / 256); }
-      names.forEach((n, i) => { const on = n === 'sun' ? night : l[n] ? 1 : 0; burn.value[i] = on * (n === 'lighthouse' ? .7 + .8 * Math.max(0, Math.cos(time * .55 * 2)) ** 6 : 1); });
+      /* As long as nobody has mended it the lamp of the lighthouse burns as low as it stood at 7:12: a dot that does not go round. So it is told (docs/script.md, «Φέγγει πολύ λίγο») and so it stands on the coast. */
+      names.forEach((n, i) => { if (n === 'lighthouse' && !l[n]) return void (burn.value[i] = .45); const on = n === 'sun' ? night : l[n] ? 1 : 0; burn.value[i] = on * (n === 'lighthouse' ? .7 + .8 * Math.max(0, Math.cos(time * .55 * 2)) ** 6 : 1); });
       sails.forEach((g, i) => { if (l.mills) { g.rotation.z = .4 + i * .5 + time * .7 * (1 - i * .08); g.updateMatrix(); } });
       /* The train waits before the red light of the station, or wherever the player has brought it. Once it goes, it goes to and fro between the station and the mountain, and stands a while at both ends. */
       visible(train, shown.train); visible(puffs, shown.train && !!l.train);

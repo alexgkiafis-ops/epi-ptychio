@@ -1,12 +1,21 @@
-/* The plate, the two trays, and how to read a drawing without a picture. judge gives the shortest word, what turns red and where grandma points. */
+/* The plate, the telescope, the two trays, and how to read a drawing without a picture. judge gives the shortest word, what turns red and where grandma points. */
 import { differ } from '../../../theory/automata.js';
 import { ERRANDS } from './errands.js';
-import { GOALS, LINES, PLATE } from './lines.js';
+import { GOALS, LINES, PLATE, TELESCOPE } from './lines.js';
 
 export const canTake = (mem, plate) => plate === 1 && !!mem.master;
 export const goal = (mem, plate) => plate === 2 ? { ...GOALS.back, at: 'bridge' } : plate !== 1 ? null :
   mem.master ? { ...GOALS.take, at: 'pile' } : { ...GOALS.ask, at: 'master' };
 export const master = (mem, plate) => plate === 2 ? PLATE.back : plate !== 1 ? LINES.master : mem.master ? PLATE.again : PLATE.first;
+/** What the telescope of the square turns to, from the east to the west, and what he thinks there: [{ at, text }]. Of the train of the plain it shows what is so (lit.stands, which the plain
+    writes as its train moves; whoever has spoken with the driver, `plate`, found it at the platform). Before the red light of the station it is seen from up here. At the platform the long
+    roof of the store hides all of it, so he looks at the station over that roof and thinks of the train in it. Once it goes (lit.train) the far one goes to and fro, and he looks at neither. */
+export const sights = (plate, lit) => [
+  { at: 'wheel', text: TELESCOPE.wheel },
+  ...lit?.train ? [] : lit?.stands || plate ? [{ at: 'station', text: TELESCOPE.station[plate ?? 0] ?? TELESCOPE.station[0] }] : [{ at: 'train', text: TELESCOPE.train }],
+  { at: 'light', text: TELESCOPE.light[Number(!!lit?.lighthouse)] },
+  { at: 'tower', text: TELESCOPE.tower[Number(!!lit?.tower)] }
+];
 export const old = mem => [...PLATE.old, ['master', PLATE.ate[Number(!!mem.sings)]]];
 
 /* The five words end at the last possible disagreement between a three-circle drawing and the cuckoo. */

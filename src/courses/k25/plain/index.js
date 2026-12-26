@@ -75,7 +75,7 @@ import { clear as wideOpen, shut } from '../class/eyes.js';
 import { createRide } from '../land/ride.js';
 import { ENDS } from '../sofar.js';
 import * as L from './lines.js';
-import { GOAL, PAPERS, UNLOAD, keepText, standing, turn } from './play.js';
+import { GOAL, PAPERS, UNLOAD, berth, keepText, standing, turn } from './play.js';
 import { createRoom } from './room.js';
 import { ashore, createFishers } from './shore.js';
 import { COOK } from '../wheel/lines.js';
@@ -483,6 +483,8 @@ export async function createPlace(game) {
       if (mem.lamp && !mem.atStop && room.train.at === 'stop' && !room.train.moving) did('atStop');
       unloads(dt); if (mem.atSwitch && mem.sheets?.lena) leaves('lena', INTO);   /* she stays as long as there is something to see to */
       const next = turn(mem); if (next !== id) { S[id].stop?.(); id = next; keepText(mem, 'at', id); keep(); }
+      /* From Ρολογάδες and the village one sees the train of the far country: it stands where this one does (land/country.js, lit.stands), and the telescope of the square goes by it */
+      if ((shared.lit?.stands ?? 0) !== berth(mem)) { shared.lit = { ...shared.lit, stands: berth(mem) }; keep(); }
       for (const [k, s] of Object.entries(S)) s.update?.(dt, time, who, k === id);
       move(); hers.update(dt); camera(dt); goal(dt);
       far(h);
