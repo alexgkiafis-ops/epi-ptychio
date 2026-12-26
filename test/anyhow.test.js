@@ -100,3 +100,21 @@ test('whoever does anything at any moment: the train is always the word of the w
   for (; performance.now() - began < LONG * 1000;) { const all = [...LINES, ...MORE]; plays(all[n % all.length], [10, 30, 60][n % 3], SEED * 1000 + n++, 90); }
   if (LONG) console.log(`${n} times, ${((performance.now() - began) / 1000).toFixed(0)} s`);
 });
+test('and in the real place, with grandma, Lena and the goal: the same, and nobody speaks of a train that is not there any more', async () => {
+  const plain = await import('../src/courses/k25/plain/index.js'), { before } = await import('../src/courses/k25/plain/play.js'), chance = dice(SEED * 77), of = l => l[Math.floor(chance() * l.length)], began = performance.now();
+  const mem = o => ({ ...before('wire'), lena: 2, signs: [], ...o }), g = await enter(plain, { name: 'k25/plain', mem: mem() }), { yard: four, five } = g.probe.S.wire.probe, all = [...four, five]; let log = [], text = '', rooms = 0;
+  const ok = (yes, what) => { if (!yes) assert.fail(`${what} (seed ${SEED}, round ${rooms}, ${text}, ${g.time.toFixed(1)} s, at ${g.hero.x.toFixed(2)}, ${g.hero.z.toFixed(2)}: ${log.slice(-8).join(' · ')})`); };
+  g.watch = () => { for (const r of all) { const { word, ready, over } = r.reading ?? { word: '' }; ok(!r.reading || r.wagons === word, `${r.words}: the wagons are ${r.wagons}, the word is ${word}`); if (over) ok(ready, 'a train that is through is there'); } ok(all.filter(r => r.on).length < 2, 'one line has him, and no other'); ok(Number.isFinite(g.hero.x + g.hero.z) && !!g.goal?.text, 'he is somewhere, and has a goal'); };
+  do {
+    rooms++; text = of(['a*b*', 'b*a*', '(a∪b)*', 'a∪b∪a', 'ba*', '(a*b*)*']); await g.back({ mem: mem({ ...of([{}, { star: 'round' }, { signs: ['a*'] }, { signs: ['a*', 'ba', 'a ∪ b', '(ba)*'] }, { known: true }]), board: { text, n: 1 } }) }); const r = of(all), p = r.where(of([{ start: true }, { end: true }])); log = [r.words]; g.stand(p.x, p.z, Math.PI); await g.run(.5);
+    for (let k = 0; k < 18; k++) {
+      const c = chance();
+      if (c < .62) { const [x, z] = of([[1, 0], [1, 0], [1, 0], [-1, 0], [-1, 0], [1, 1], [0, 1], [0, -1], [-1, 1]]), secs = .05 + chance() * 1.4; log.push(`${x},${z} ${secs.toFixed(1)}`); await g.push(x, z, secs, chance() < .06); }
+      else if (c < .85) { log.push(`E ${g.offered()}`); if (g.offered() === 'telegraph') continue; await g.act(); await g.run(chance()); }
+      else if (c < .92) { const e = of(r.net.edges), [x, y] = of(e.pts), w = r.net.world(x, y), to = r.spots.at(-1).ground.pointed(w.x, w.z); log.push('tap'); if (to?.points) { to.along(g.game.motor); await g.run(chance() * 3); } }
+      else { log.push('waits'); await g.run(chance() * 3); }
+      if (chance() < .3) { await g.run(.4); const q = r.net.page(g.hero.x, g.hero.z), d = r.net.discs.some(d => Math.hypot(d.x - q.x, d.y - q.y) < .7 * r.net.s); if (d && r.reading && !g.talking && !g.asked && g.game.motor.speed < .1) ok(/-(round|home)/.test(g.offered() ?? ''), `he stands on a disc without E, but with ${g.offered()}`); }
+    }
+  } while (rooms < 4 || performance.now() - began < LONG * 500);
+  if (LONG) console.log(`${rooms} rooms, ${((performance.now() - began) / 1000).toFixed(0)} s`);
+});

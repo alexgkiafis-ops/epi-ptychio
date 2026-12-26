@@ -327,7 +327,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     turn(d) { tell('turn', { path: d.path }); },
     /* there is no train: what he pushes towards rattles */
     wrong(e) { const p = e && of(e); flashes = BLINKS; if (p) { p.shake = 1; stuck(e.plate); } else { answers++; shook = 1; twice = .11; stuck(net.nodes[net.end]); } tell('wrong', { got: e?.letter ?? null, path: e?.path ?? null }); },
-    knock(d) { flashes = BLINKS; knocked = { d, edges: [], t: .3 }; stuck(d); }, torn(edges) { knocked = { d: null, edges, t: .3 }; stuck(edges[0].pts[0] && net.nodes[edges[0].from], { gain: .5 }); },
+    knock(d) { flashes = BLINKS; knocked = { d, edges: [], t: .3 }; stuck(d); }, torn(edges) { knocked = { d: null, edges, t: .3 }; stuck(net.nodes[edges[0].from], { gain: .5 }); },
     end(e) { lit = null; whistles(e.word); tell('end', e); }, open() { plain(); tell('open'); }, gone() { plain(); tell('gone'); }
   };
   const discAt = (p, m = 0) => net.discs.find(d => Math.hypot(d.x - p.x, d.y - p.y) < T.disc * net.s + m) ?? null;
