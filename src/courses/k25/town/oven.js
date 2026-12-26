@@ -14,13 +14,14 @@
                              seconds. It plays 'clack' by itself unless silent. The door stays shut: whoever wants the bird calls cuckoo() too
        tools                 { raw, gold, pale, black }: a tray with three buns for actor.carry(), the form of the baker's own (life.js prop): its foot is its origin, z away from whoever holds it.
                              raw: dough on a floured tray. gold: baked. pale: taken out too early, white and slumped. black: coal. Each is made when it is first asked for, once
-       parcel                buns in a page of an old exam, for carry(): the stamp «ΙΟΥΝ 2015» is on the side that looks away from whoever holds it (+z).     bun   one black bun in a twist of that paper
+       parcel                buns in a page of an old exam, for carry(): the stamp «ΙΟΥΝ 2015» is on the side that looks away from whoever holds it (+z).     bun   one black bun in a twist of that paper: its origin is in its middle
        put(where, state)     a tray lies there: where 'mouth' (on the hearth before the black of the oven, between its two fires, lit by them) or 'counter'. state 'raw' | 'gold' | 'pale' | 'black',
                              or null: nothing lies there
        basket(state)         'black' | 'gold': the buns in the basket at the door
        smoke(on)             dark, out of the mouth of the oven and along under the roof of the shop. It begins and ends puff by puff.      steam(on)   thin and white, over the tray on the counter
-                             A thread of smoke rises by itself from a black tray, wherever it lies or is carried, while that is in a picture
-       update(dt)            every frame.      look(eye)   before every picture: nothing of it is drawn from beyond FAR metres (45), or behind a house (createEye of sieve.js). room.js calls both
+                             A thread of smoke rises by itself from a black tray, wherever it lies or is carried, while that is in a picture.
+                             Through the lens `clockface` neither is seen, or they would tell what the oven does
+       update(dt)            every frame.      look(eye)   before every picture: nothing of it is drawn from beyond FAR metres (45), or behind a house (createEye of sieve.js), its own too. room.js calls both
        lens(name, w, h)      'bakery' | 'clockface' | 'design' → LENSES[name](w, h): { from, at, across } for game.frame() and a scene's look(), for a screen of w × h (the window, if not said)
        busy                  the bird is out, or the door not yet shut         state   { door, out, pull, mouth, counter, basket, smoke, steam }: what one sees now. door and out 0 to 1, pull metres
        count()               { objects, triangles }: what all of it costs at most near by, with what stands still and one thing of each kind in somebody's hands
@@ -31,7 +32,7 @@ import { lean } from '../../../engine/batch.js';
 import { ink } from '../../../engine/ink.js';
 import { costume, texture } from '../../../engine/paint.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
-import { centred, paint, part, tones, wear } from '../../../world/kit.js';
+import { paint, part, tones, wear } from '../../../world/kit.js';
 import { C, createSteam } from '../plain/look.js';
 import { BLUE, CLOSE, GOLD, GREEN, INK, MILK, OAK, PALE, RED, WALL, face, quad } from './kit.js';
 import { light } from './sun.js';
@@ -48,15 +49,19 @@ const HAND = .11;   /* a hand's breadth: one pull */
 const COUNTER = [1.13, .91, -.28], MOUTH = [0, .97, -2.36], BASKET = [1.43, .75, .54], STAND = [.43, .91, -.3];
 /** Seconds: the whole of one call of the cuckoo, and of one pull of its chain. Metres: from further away nothing of it is drawn. */
 export const OUT = 1.6, PULL = .6, FAR = 45;
-/** Where its things are, in the metres of the town: the middle of the clock's dial and of its little door, the knob one pulls and where one stands under the clock to do so,
-    the trays that lie, the basket, the papers. */
-export const AT = { dial: [SHOP[0] + CX, SHOP[1] + 1.76, SHOP[2] + DEEP], door: [SHOP[0] + CX, SHOP[1] + HOLE.y + HOLE.h / 2, SHOP[2] + DEEP], pull: [SHOP[0] + CX + HANG, SHOP[1] + .95, SHOP[2] + OUT_Z], under: [SHOP[0] + CX + HANG, SHOP[1], 20.4],
+/** Where its things are, in the metres of the town: the middle of the clock's dial and of its little door, the knob one pulls,
+    the trays that lie, the basket, the papers. And where people stand, on the paving. under: whoever listens under the clock, a step west of its chains, or in `bakery` he is before the pull,
+    and it is pulled behind his back. pulls: whoever pulls. shows: where she holds up a tray for him at the drawing: further south or east than that the roof of the house opposite, or the awning, is before her. */
+export const AT = { dial: [SHOP[0] + CX, SHOP[1] + 1.76, SHOP[2] + DEEP], door: [SHOP[0] + CX, SHOP[1] + HOLE.y + HOLE.h / 2, SHOP[2] + DEEP], pull: [SHOP[0] + CX + HANG, SHOP[1] + .95, SHOP[2] + OUT_Z], under: [4.35, SHOP[1], 20.6], pulls: [5.6, SHOP[1], 20], shows: [5, SHOP[1], 20.5],
   counter: [SHOP[0] + COUNTER[0], SHOP[1] + COUNTER[1], SHOP[2] + COUNTER[2]], mouth: [SHOP[0] + MOUTH[0], SHOP[1] + MOUTH[1], SHOP[2] + MOUTH[2]], basket: [SHOP[0] + BASKET[0], SHOP[1] + BASKET[1], SHOP[2] + BASKET[2]], papers: [SHOP[0] + STAND[0], SHOP[1] + STAND[1], SHOP[2] + STAND[2]] };
-/** Points of the town that belong into the picture of the drawing on the ground (land/plan.js `see`): the ridge of the clock, its pull, and the corner of the awning where she shows a tray. */
-export const SEE = [{ x: SHOP[0] + CX, z: SHOP[2] + .3, up: 3.25 }, { x: SHOP[0] + CX + HANG, z: SHOP[2] + OUT_Z, up: .85 }, { x: 5.6, z: 22.4, up: 1.3 }];
+/** Points of the town that belong into the picture of the drawing on the ground (land/plan.js `see`): the ridge of the clock, its pull, and the tray she shows beside the corner of the awning (AT.shows). */
+export const SEE = [{ x: SHOP[0] + CX, z: SHOP[2] + .3, up: 3.25 }, { x: SHOP[0] + CX + HANG, z: SHOP[2] + OUT_Z, up: .85 }, { x: 5.45, z: 20.5, up: 1.3 }];
 
 /* ---------- Its own small sheet: a page of an old exam, a chain, and white for whatever has only a colour ---------- */
 const PX = 64, PAGE = [0, 0, 48 / PX, 1], LINKS = [50 / PX, 54 / PX], BLANK = [60 / PX, .5], PAPER = '#fbf4e2';
+/* ΙΟΥΝ 2015, dot by dot: so small the letters of the game make a V of the Υ and a hook of the 2, and it is the one thing on the page that is read. [where it begins, its eight rows] */
+const O = ['.##.', '#..#', '#..#', '#..#', '#..#', '#..#', '#..#', '.##.'], STAMP = [[5, Array(8).fill('#')], [7, O], [12, ['#...#', '#...#', '.#.#.', '.#.#.', '..#..', '..#..', '..#..', '..#..']], [18, ['#..#', '##.#', '##.#', '#.##', '#.##', '#..#', '#..#', '#..#']],
+  [25, ['.##.', '#..#', '...#', '...#', '..#.', '.#..', '#...', '####']], [30, O], [35, ['.#.', '##.', '.#.', '.#.', '.#.', '.#.', '.#.', '###']], [39, ['####', '#...', '#...', '###.', '...#', '...#', '#..#', '.##.']]];
 function sheet() {
   const P = [PAPER, '#e9dfc6'], G = ['#544c5e', '#a59ca6'], B = tones(GOLD, .5, .75, 1, 1.25), R = C.red;
   const box = (g, x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h); }, ring = (g, x, y, r, c) => { g.strokeStyle = c; g.lineWidth = 1; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); };
@@ -72,8 +77,8 @@ function sheet() {
     /* The town's own chain (paint.js), so that this one is of the same links as those of the shop with the weights. */
     for (let j = 0; j < PX; j += 4) { box(g, 50, j, 4, 3, B[2]); box(g, 51, j + 1, 2, 1, INK); box(g, 51, j + 3, 2, 1, B[1]); }
     box(g, 56, 0, 8, 64, '#ffffff');
-    /* Its nought is the letter Ο: the font's own has a dot in it, and so small it is an 8. */
-  }, { grain: 0, over: 2, clear: true, after: g => centred(g, 'ΙΟΥΝ 2Ο15', 24, 51, R, { size: 10 }) });
+    for (const [x, rows] of STAMP) for (const [j, row] of rows.entries()) for (const [i, dot] of [...row].entries()) if (dot === '#') box(g, x + i, 50 + j, 1, 1, R);
+  }, { grain: 0, over: 2, clear: true });
 }
 
 /* ---------- Shapes ---------- */
@@ -138,7 +143,7 @@ function fire(n, p) {
 const held = n => light(n, [SHOP[0], SHOP[1] + 1.2, SHOP[2] + 1]);
 
 /* ---------- Corners: pieces → the lists a mesh is made of ---------- */
-/* pieces: [{ s, tint, line, skin, at }]. home: where their own metres are in those of the shop. lit(n, p): the light there. skin: the shape's own uv are places on the sheet.
+/* pieces: [{ s, tint, line, skin, at }]. line: true, it has a black line too. 'only': it is nothing but that line, round pieces that are open by themselves. home: where their own metres are in those of the shop. lit(n, p): the light there. skin: the shape's own uv are places on the sheet.
    at: where this piece is among the others. Its colours are asked in its own metres, before that: a bun knows how high a corner is in it wherever it lies. */
 function cast(pieces, home, lit) {
   const pos = [], uv = [], col = [], rest = [], lrest = [], lway = [], v = new THREE.Vector3(), w = new THREE.Vector3(), turn = new THREE.Matrix3().getNormalMatrix(home), c = new THREE.Color();
@@ -148,8 +153,7 @@ function cast(pieces, home, lit) {
       c.set(hue(tint, [own.pos[i], own.pos[i + 1], own.pos[i + 2]], [own.nor[i], own.nor[i + 1], own.nor[i + 2]]));
       v.fromArray(s.pos, i); w.fromArray(s.nor, i); rest.push(v.x, v.y, v.z);
       v.applyMatrix4(home); w.applyMatrix3(turn).normalize(); const k = lit([w.x, w.y, w.z], [v.x, v.y, v.z]);
-      pos.push(v.x, v.y, v.z); col.push(c.r * k[0] + (k[3] ?? 0), c.g * k[1] + (k[4] ?? 0), c.b * k[2] + (k[5] ?? 0));
-      if (skin) uv.push(s.uv[i / 3 * 2], s.uv[i / 3 * 2 + 1]); else uv.push(...BLANK);
+      if (line !== 'only') { pos.push(v.x, v.y, v.z); col.push(c.r * k[0] + (k[3] ?? 0), c.g * k[1] + (k[4] ?? 0), c.b * k[2] + (k[5] ?? 0)); if (skin) uv.push(s.uv[i / 3 * 2], s.uv[i / 3 * 2 + 1]); else uv.push(...BLANK); }
     }
     if (line) { lrest.push(...s.pos); lway.push(...s.out ?? s.soft); }
   }
@@ -221,7 +225,7 @@ function bird() {
 }
 /** A mandible: a wedge from the face to its tip, in the metres of its own hinge at the corner of the mouth. up: 1 the upper, -1 the lower. */
 function bill(up) { const A = [-.034, 0, 0], B = [.034, 0, 0], T = [0, 0, .06], R = [0, up * .034, .004]; return flatly([[A, B, T], [B, A, R], [A, T, R], [B, R, T]].map(t => up > 0 ? t : [t[1], t[0], t[2]])); }
-/** A wing in the metres of its shoulder: folded it lies back along the body. s: 1 the one on its left (east), -1 the other. */
+/** A wing in the metres of its shoulder: folded it lies back along the body. Its outer half is cream: from the drawing, high over the street, one sees the bird from above, blue on dark, and knows it by its two pale wings. s: 1 the one on its left (east), -1 the other. */
 function wing(s) {
   const o = s * .006, t = s * .026, A = [[o, .02, .04], [o, -.1, .01], [o, -.04, -.2], [o, .012, -.12]], B = A.map(([, y, z]) => [t, y, z]), list = [[A[0], A[2], A[1]], [A[0], A[3], A[2]], [B[0], B[1], B[2]], [B[0], B[2], B[3]]];
   for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; list.push([A[i], A[j], B[j]], [A[i], B[j], B[i]]); }
@@ -247,7 +251,10 @@ export function fixtures(t, q) {
   /* One black line round box and gable together: the box's own ran across the foot of the gable as a row of dashes. */
   const H = [[-half, BODY.y], [half, BODY.y], [half, eave], [0, ROOF.top - under], [-half, eave]], F = H.map(([u, y]) => [CX + u, y, DEEP]), K = H.map(([u, y]) => [CX + u, y, 0]);
   t.put(flatly([...[1, 2, 3].flatMap(i => [[F[0], F[i], F[i + 1]], [K[0], K[i + 1], K[i]]]), ...H.flatMap((_, i) => { const j = (i + 1) % 5; return [[F[i], K[i], K[j]], [F[i], K[j], F[j]]]; })]), '#ffffff', 'none', LINE);
-  for (const s of [-1, 1]) t.move(pose(CX, ROOF.top, 0, 0, 1, 0, -s * slope)).rect(s * (long / 2 - .03), -ROOF.thick, ROOF.deep / 2, long, ROOF.thick, ROOF.deep, GREEN, 'plain', LINE);
+  for (const s of [-1, 1]) t.move(pose(CX, ROOF.top, 0, 0, 1, 0, -s * slope)).rect(s * (long / 2 - .03), -ROOF.thick, ROOF.deep / 2, long, ROOF.thick, ROOF.deep, GREEN, 'plain');
+  /* And one round both slopes: with one each, the two crossed at the ridge, and from above, where the drawing is seen from, two rows of dashes ran along it. */
+  const sin = Math.sin(slope), cos = Math.cos(slope), out = long - .03, ex = cos * out, ey = ROOF.top - sin * out, R = [[0, ROOF.top], [-ex, ey], [-ex + sin * ROOF.thick, ey - cos * ROOF.thick], [0, ROOF.top - ROOF.thick / cos], [ex - sin * ROOF.thick, ey - cos * ROOF.thick], [ex, ey]], V = z => R.map(([u, y]) => [CX + u, y, z]), front = V(ROOF.deep), back = V(0);
+  t.put(flatly([...[[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 5]].map(c => c.map(i => front[i])), ...R.flatMap((_, i) => { const j = (i + 1) % 6; return [[front[i], back[i], back[j]], [front[i], back[j], front[j]]]; })]), '#ffffff', 'none', LINE);
   t.pic('cog', CX, BODY.top + .02, DEEP + .012, .3, .3, GOLD);
   t.pic('clock', CX, 1.47, DEEP + .01, .58, .58, MILK);
   /* The hole of the little door: pale wood round it, and the dark inside. The bird waits behind that, and comes through it. */
@@ -277,18 +284,27 @@ const tall = (w, h) => Math.max(Math.tan(27.5 * Math.PI / 180), Math.min(1, .62 
 /** Three pictures of the errand, for a screen of w × h: { from, at, across } as game.frame() and a scene's look() take it. None of them ever stands back from where it is: behind each is a wall
     or the ground, and from inside a house the lens sees the black of its lines. So `across` is always less than the screen shows. */
 export const LENSES = {
-  /* Low, from the south edge of the street: clock, chain, mouth, counter and basket under the lip of the awning, and room for three who stand there: under the clock (4.87 · 20.4), at the mouth,
+  /* Low, from the south edge of the street: clock, chain, mouth, counter and basket under the lip of the awning, and room for three who stand there: under the clock (AT.under), at the mouth,
      beside the basket (10.15 · 20.6). The row is 6.6 m long and the street 5.3 m wide: a screen that is not half as wide again as it is high sees it from the east end of that edge,
      along the row, with the basket near and the clock far. */
   bakery: (w, h) => w < h * 1.5 ? { from: P(11.2, 4.5, 24.45), at: P(7.36, 4.45, 19.3), across: 5 } : { from: P(7.55, 4.45, 24.45), at: P(7.5, 4.42, 19.3), across: 6.8 },
   /* The clock and its chains, from the ground and from the west, as whoever stands under it looks up: the wall of the shop is before its oven from here, and its counter is under the picture.
-     Nothing tells whether a tray is in. On a wide screen whoever stands under the clock is in it on the right, and does not hide the pull. One held upright sees twice as much up and down,
+     Nothing tells whether a tray is in: smoke and steam, which rise into it, are not drawn for a lens that stands there (look). On a wide screen whoever stands under the clock is in it on the right, and does not hide the pull. One held upright sees twice as much up and down,
      so it stands nearer and looks up more steeply, until the counter is under its picture too. */
   clockface: (w, h) => w < h ? { from: P(3.5, 3.28, 20.3), at: P(4.6, 3.28 + 1.304 * Math.tan(.21 + Math.atan(tall(w, h))), 19.6), across: 1.4 } : { from: P(2.93, 3.28, 20.5), at: P(4.55, 4.75, 19.55), across: 1.4 },
-  /* Over the drawing on the ground, seen from the south: the stair, the clock with its chains and the corner of the awning above it. It is the very picture that land/plan.js gives
+  /* Over the drawing on the ground, seen from the south: the stair, the clock with its chains and the corner of the awning above it. The roof of the house opposite hides the street under the awning up to z 21. It is the very picture that land/plan.js gives
      the three places when it is told SEE: 12.9 m away on a wide screen, 15.6 m and steeper on one held upright. */
-  design: (w, h) => w < h ? { from: P(-.38, 17.88, 30.83), at: P(-.38, 4, 26.37), across: 11.9 } : { from: P(.25, 14.27, 31), at: P(.25, 4, 25.25), across: 8.4 }
+  design: (w, h) => w < h ? { from: P(-.45, 17.88, 30.83), at: P(-.45, 4, 26.37), across: 11.8 } : { from: P(.25, 14.27, 31), at: P(.25, 4, 25.25), across: 8.4 }
 };
+
+/** Is the lens behind the front of its house, and all of the bakery behind that? The sieve knows a shop only by its back half, for its front is open (room.js), and from the square, where the whole plain
+    is in the picture and every triangle counts, it had all of this drawn for nobody. What stands out of the wall is in a box from the wall to OUTER: it is hidden if each of its far corners is seen through the front. */
+const FRONT = [3.4, 11.9, 8.4], OUTER = [3.9, 9.7, 3.3, 6.2, 20.5];
+function behind({ x, y, z }) {
+  const k = SHOP[2] - z; if (k <= .05 || k < 4.2 && Math.abs(x - SHOP[0]) < 2 && y < SHOP[1] + 3.4) return false;   /* before it, or in the shop */
+  for (let i = 0; i < 4; i++) { const t = k / (OUTER[4] - z), u = x + (OUTER[i & 1] - x) * t, v = y + (OUTER[2 + (i >> 1)] - y) * t; if (u < FRONT[0] || u > FRONT[1] || v > FRONT[2]) return false; }
+  return true;
+}
 
 export async function createOven({ sound = () => {}, rest = async () => {} } = {}) {
   /* Its picture is painted in a slice of its own, as every picture of the town is (engine/paint.js): on a weak computer that is the longest thing here, some milliseconds. */
@@ -307,7 +323,7 @@ export async function createOven({ sound = () => {}, rest = async () => {} } = {
   f.part('bird', still, bird());
   await rest();
   f.part('bill', still, [{ s: bill(1), tint: BIRD.beak }]); f.part('jaw', still, [{ s: bill(-1), tint: tones(BIRD.beak, .8)[0] }]);
-  for (const s of [1, -1]) f.part(s > 0 ? 'wingL' : 'wingR', still, [{ s: wing(s), tint: ([, , z]) => z < -.13 ? MILK : BIRD.wing, line: true }]);
+  for (const s of [1, -1]) f.part(s > 0 ? 'wingL' : 'wingR', still, [{ s: wing(s), tint: ([, , z]) => z < -.1 ? MILK : BIRD.wing, line: true }]);
   await rest();
   /* The two chains hang out of the case near its front. Each is seen from the street and from either side, and goes up into the case further than a pull takes it out. */
   const links = (x, y0, y1) => { const v = y => 1 - (1.62 - y) / (PX * .02), uv = [LINKS[0], v(y0), LINKS[1], v(y1)], w = .04, z = OUT_Z;
@@ -340,10 +356,13 @@ export async function createOven({ sound = () => {}, rest = async () => {} } = {
   const carried = (name, pieces, lit = held) => {
     const c = cast(pieces, still, lit), g = new THREE.BufferGeometry(), o = new THREE.Group();
     g.setAttribute('position', new THREE.Float32BufferAttribute(c.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(c.uv, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c.col, 3)); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, paper); m.name = o.name = name; m.matrixAutoUpdate = false; o.add(m); return o;
+    const m = new THREE.Mesh(g, paper); m.name = o.name = name; m.matrixAutoUpdate = false; o.add(m);
+    /* Paper is as pale as an apron or a paving stone: it has the black line that everything near here has. A tray has its own dark rim. */
+    if (c.lrest.length) { const e = new THREE.BufferGeometry(); e.setAttribute('position', new THREE.Float32BufferAttribute(c.lrest, 3)); e.setAttribute('normal', new THREE.Float32BufferAttribute(c.lway, 3)); const l = new THREE.Mesh(e, line.material); l.name = name + ' line'; l.renderOrder = .5; l.matrixAutoUpdate = false; o.add(l); }
+    return o;
   };
   const made = {}, lazy = (to, name, make) => Object.defineProperty(to, name, { enumerable: true, get: () => made[name] ??= make() });
-  const tools = {}; for (const state of Object.keys(BUNS)) lazy(tools, state, () => carried('tray ' + state, tray(state)));
+  const tools = {}; for (const state of Object.keys(BUNS)) lazy(tools, state, () => carried('tray ' + state, tray(state).map(p => ({ ...p, line: false }))));
 
   /* ---------- The cuckoo ---------- */
   /* Seconds from the call. The door has to be out of the way before the bird is in the hole, and the bird inside before the door comes back across it:
@@ -382,7 +401,7 @@ export async function createOven({ sound = () => {}, rest = async () => {} } = {
 
   /* ---------- Smoke and steam ---------- */
   const air = Array.from({ length: SMOKE + STEAM + THREAD }, () => ({ on: false, t: 0, x: 0, y: 0, z: 0 }));
-  let clock = 0, near = true, seen = true, ear = null;
+  let clock = 0, near = true, seen = true, ear = null, deaf = false;   /* deaf to all but the chain: through the lens `clockface`, where nothing may tell what the oven does, no smoke and no steam is seen */
   /** Where a black tray is now, in the metres of the town: one that lies, or one in somebody's hands that is in a picture. */
   const coal = new THREE.Vector3();
   function burns() {
@@ -407,7 +426,7 @@ export async function createOven({ sound = () => {}, rest = async () => {} } = {
         else puffs.set(i, p.x + .05 * Math.sin(k * 7 + j), p.y + .62 * k, p.z + .03 * q, .06 + .09 * k, k ** 1.4, .3);
       }
     }
-    puffs.mesh.visible = any && near && seen;
+    puffs.mesh.visible = any && near && seen && !deaf;
   }
 
   const oven = {
@@ -458,13 +477,14 @@ export async function createOven({ sound = () => {}, rest = async () => {} } = {
     /** eye: createEye() of sieve.js, as the town has it, or anything with x, y, z. */
     look(eye) {
       ear = eye; const d = Math.hypot(eye.x - SHOP[0] - CX, eye.y - SHOP[1] - 2, eye.z - SHOP[2]);
-      near = d < FAR; seen = !eye.hides?.(SHOP[0] - 3.7, SHOP[1], SHOP[2] - 2.7, SHOP[0] + 2, SHOP[1] + 3.2, SHOP[2] + 1.1);
-      group.visible = near && seen; if (!group.visible) puffs.mesh.visible = false;
+      near = d < FAR; seen = eye.whole || !behind(eye) && !eye.hides?.(SHOP[0] - 3.7, SHOP[1], SHOP[2] - 2.7, SHOP[0] + 2, SHOP[1] + 3.2, SHOP[2] + 1.1);
+      deaf = eye.y < SHOP[1] + .9 && Math.hypot(eye.x - 3.2, eye.z - 20.4) < .6;
+      group.visible = near && seen; if (!group.visible || deaf) puffs.mesh.visible = false;
     },
     lens(name, w = globalThis.document?.documentElement?.clientWidth ?? 16, h = globalThis.document?.documentElement?.clientHeight ?? 9) { if (!LENSES[name]) throw new Error(`There is no lens «${name}»: bakery, clockface, design`); return LENSES[name](w, h); },
     count() {
       const tris = o => { let n = 0; o.traverse(c => { if (c.isMesh) n += c.geometry.attributes.position.count / 3; }); return n; }, hand = Math.max(...Object.keys(BUNS).map(s => tris(oven.tools[s])));
-      return { objects: 2 + 1 + 3, triangles: STILL.triangles + tris(group) + hand + tris(oven.parcel) + tris(oven.bun) };
+      return { objects: 2 + 1 + 1 + 2 + 2, triangles: STILL.triangles + tris(group) + hand + tris(oven.parcel) + tris(oven.bun) };
     }
   };
   /* Up to 30 m it is heard, half as loud at 12: all along the lower street and up the stair. From further away nobody hears it at all. */
@@ -476,13 +496,14 @@ export async function createOven({ sound = () => {}, rest = async () => {} } = {
     const side = (i, uv) => { const j = (i + 1) % 4; return { s: quad(A[i], A[j], B[j], B[i], uv), tint: '#ffffff', skin: true }; }, tooth = (a, b, up) => { const mid = a.map((v, k) => (v + b[k]) / 2); mid[1] += up; return [[a, b, mid], [b, a, mid]]; };
     const edge = flatly([...tooth(B[0], [0, .2, .112], .07), ...tooth([0, .2, .112], B[1], .055), ...tooth(B[2], [0, .2, -.112], .08), ...tooth([0, .2, -.112], B[3], .06)]);
     return carried('parcel', [side(0, stamp), side(1, text), side(2, text), side(3, text), { s: quad(A[3], A[2], A[1], A[0], blank), tint: '#ffffff', skin: true }, { s: edge, tint: PAPER },
+      { s: flatly([[A[3], A[2], A[1]], [A[3], A[1], A[0]], [B[0], B[1], B[2]], [B[0], B[2], B[3]], ...[0, 1, 2, 3].flatMap(i => { const j = (i + 1) % 4; return [[A[i], A[j], B[j]], [A[i], B[j], B[i]]]; })]), line: 'only' },
       ...[-.112, 0, .112].map((x, i) => ({ s: mound(x, i === 1 ? .01 : -.01, [[.16, .088], [.245, .052]], 5), tint: ([, y]) => BUNS.gold.tones[y < .2 ? 1 : 2] }))]);
   });
-  /* One black bun in a twist of the same paper. */
+  /* One black bun in a twist of the same paper, whose one corner stands up behind it. One, and not one at either side: with two it was the head of a cat. */
   lazy(oven, 'bun', () => {
-    const twist = wear(loft([[0, .014], [.06, .04], [.23, .14]], 5, true), part(PAGE, 0, .2, 1, .62)), ear = (a, b, c) => [[a, b, c], [b, a, c]], b = BUNS.black, K = 1.3;
-    return carried('bun', [{ s: twist, tint: '#ffffff', skin: true }, { s: flatly([...ear([-.135, .23, -.04], [-.03, .23, -.135], [-.12, .4, -.13]), ...ear([.03, .23, -.135], [.135, .23, -.04], [.13, .36, -.15])]), tint: PAPER },
-      { s: mound(0, 0, b.rings.map(([y, r]) => [y * K + .2, r * K]), 6, b.wob), tint: ([, y]) => crust(b)([0, (y - .2) / K]) }]);
+    const twist = wear(loft([[0, .014], [.06, .04], [.23, .14]], 5, true), part(PAGE, 0, .2, 1, .62)), b = BUNS.black, K = 1.24, L = [-.13, .225, -.03], R = [.13, .225, -.03], back = [0, .225, -.14], top = [.045, .42, -.15], grip = T(0, -.13, 0);   /* its origin is where a hand is round it: standing on her hands it was before her face, as a large black nose */
+    return carried('bun', [{ s: twist, tint: '#ffffff', skin: true, line: true }, { s: flatly([[L, R, top], [R, back, top], [back, L, top]]), tint: PAPER, line: true },
+      { s: mound(0, .025, b.rings.map(([y, r]) => [y * K + .2, r * K]), 6, b.wob), tint: ([, y]) => crust(b)([0, (y - .2) / K]) }].map(q => ({ ...q, at: grip })));
   });
   return oven;
 }

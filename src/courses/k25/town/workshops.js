@@ -68,9 +68,9 @@ function bakery(t, q, lights) {
   /* The basket at the door. What lies in it changes, and so does all else here that moves: the buns, the trays, the cuckoo and its chains are oven.js. */
   t.round(1.43, 0, .54, [[0, .36], [.61, .49], [.75, .44]], 8, C.wood, CLOSE);
   awning(t, [-2.33, 2.8, 2.45], [2.33, 2.8, 2.45], [2.33, 3.26, .02], [-2.33, 3.26, .02], .32);
-  /* Its cloth lies on a rail at either side, with a short brace at the wall, and on one along its front. A strut from below stood right across the cuckoo clock for whoever looks at the shop from the street. */
-  for (const s of [-1, 1]) { t.beam([s * 2.25, 3.17, .04], [s * 2.25, 2.72, 2.42], .075, OAK, 'plain', 0, CLOSE); t.beam([s * 2.25, 2.66, .02], [s * 2.25, 3.02, .82], .06, OAK, 'plain', 0, CLOSE, false); }
-  t.beam([-2.31, 2.71, 2.41], [2.31, 2.71, 2.41], .07, OAK, 'plain', 0, CLOSE);
+  /* Its cloth lies on a rail at either side, with a short brace at the wall, and on one a hand behind its hem, or the black line of the rail comes through the cloth. A strut from below stood right across the cuckoo clock for whoever looks at the shop from the street. */
+  for (const s of [-1, 1]) { t.beam([s * 2.25, 3.17, .04], [s * 2.25, 2.72, 2.34], .075, OAK, 'plain', 0, CLOSE); t.beam([s * 2.25, 2.66, .02], [s * 2.25, 3.02, .82], .06, OAK, 'plain', 0, CLOSE, false); }
+  t.beam([-2.31, 2.7, 2.35], [2.31, 2.7, 2.35], .07, OAK, 'plain', 0, CLOSE);
   t.solid(0, 2.73, 1.2, SHADE.w, .13, SHADE.d, { tag: 'awning', surface: 'wood' });
   /* The cuckoo clock on the wall, left of the mouth of the shop, and the old exam papers on the counter. */
   fixtures(t, q);
