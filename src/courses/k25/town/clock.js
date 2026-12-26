@@ -5,17 +5,18 @@
 import { pose } from '../../../engine/shapes.js';
 import { tones } from '../../../world/kit.js';
 import { C } from '../plain/look.js';
-import { GOLD, GREEN, INK, MILK, OAK, PALE, STONE, face } from './kit.js';
+import { GOLD, GREEN, INK, MILK, OAK, PALE, STONE, WALL, face, quad } from './kit.js';
 const DULL = tones(GOLD, .78)[0];
 
 export function clock(t) {
   const tau = 2 * Math.PI;
-  /* The last ledge carries the roof: it lies under its boards. */
+  /* The last ledge carries the roof. What one sees over the bell are the boards of that roof, and only the edge of the ledge is stone: a ceiling of stone hid them, and from the square nothing told that a roof lay on it. */
   for (const [j, y] of [[0, 24.3], [1, 37], [2, 55.2], [3, 60.58]]) {
     const w = j === 0 ? 14.8 : j === 3 ? 14.4 : 16.3;
-    t.rect(0, y - .12, -28, w, .29, j === 3 ? 14.4 : 14.2, PALE, 'stone', true);
+    t.rect(0, y - .12, -28, w, .29, j === 3 ? 14.4 : 14.2, PALE, 'stone', true, 0, j === 3 ? 'yY' : '');
     if (j < 3) t.rect(0, y - .42, -28, w - .2, .28, 14.12, GOLD, 'plain', false, 0, 'yY');
   }
+  t.put(quad([-7.2, 60.46, -35.2], [7.2, 60.46, -35.2], [7.2, 60.46, -20.8], [-7.2, 60.46, -20.8], [0, 0, 14.4 / WALL, 14.4 / WALL]), C.plank, 'plank');
   for (const s of [-1, 1]) {
     for (const y of [26, 31.7]) for (const x of [1.32, 4.26]) t.pic('lancet', s * x, y, -21.78, 1.55, 3.44, '#fff', 100, 'ink');
     for (const y of [38.5, 53]) t.pic('wheel', 5.44 * s, y - .77, -21.744, 1.55, 1.55, DULL, 80);

@@ -129,10 +129,11 @@ export function flight(t, width, length, height, { open = false, wood = false, i
       [[P(I, TOP, 0), P(I, TOP, 1), P(I, 0, 1), P(I, 0, 0)], [-cope, 0, 0], [0, 0, l, .06]], [[P(O, LOW, 0), P(I, LOW, 0), P(I, TOP, 0), P(O, TOP, 0)], [0, 0, 1], [0, 0, .14, .15]],
       [[P(O, LOW, 1), P(I, LOW, 1), P(I, TOP, 1), P(O, TOP, 1)], [0, 0, -1], [0, 0, .14, .15]], [[P(O, LOW, 0), P(O, LOW, 1), P(0, LOW, 1), P(0, LOW, 0)], [0, -1, 0], [0, 0, l, .04]]]) t.put(quad(...looks(q, n), uv), PALE, 'stone', false, 0, true, false);
   }
-  /* All of it as one wedge, for its edge: from the first riser up along the edges of the treads to the last of them, level along that (and along its landing), and down its back. */
+  /* All of it as one wedge, for its edge: from the first riser up along the edges of the treads to the last of them, level along that (and along its landing), and down its back.
+     On the side where it leans on a house it has none: there one looked over the treads at the inside of that line, as black teeth all the way up the wall. */
   const last = step - length, back = -length - landing, P = (x, y, z) => [x, y, z, 0, 0], ring = x => [P(x, 0, 0), P(x, dh, 0), P(x, height, last), P(x, height, back), P(x, landing ? 0 : under, back)], L = ring(-w), R = ring(w);
   if (edge || landing) t.put(shape(tri => {
-    for (let i = 1; i < 4; i++) { tri(L[0], L[i], L[i + 1]); tri(R[0], R[i + 1], R[i]); }
+    for (let i = 1; i < 4; i++) { if (cope <= 0) tri(L[0], L[i], L[i + 1]); if (cope >= 0) tri(R[0], R[i + 1], R[i]); }
     for (let i = 0; i < 5; i++) { const j = (i + 1) % 5; tri(L[i], R[i], R[j]); tri(L[i], R[j], L[j]); }
   }, { flat: true }), '#ffffff', 'none', edge ? 54 : 40);
   t.stats.floors?.push([L[1], R[1], R[2], L[2]].map(p => t.xyz(...p)), [L[2], R[2], [w, height, -length], [-w, height, -length]].map(p => t.xyz(...p)));

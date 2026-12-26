@@ -115,9 +115,12 @@ export function scaffold(t) {
   }
 }
 
-/* A window stands open: each leaf hangs a little off the wall, by `open` radians. low: down at the street one looks along the wall, and there the nearer one shows its back. It is the plain's blue shutter. */
-function leaves(f, u, y0, y1, half, open, low = true) {
-  const c = Math.cos(open) * half, s = Math.sin(open) * half, uv = f.skin('shutter', 'sheet'), P = ([x, z], y) => [x, y, z];
+/* A window stands open: each leaf hangs a little off the wall, by `open` radians. low: down at the street one looks along the wall, and there the nearer one shows its back. It is the plain's blue shutter.
+   The lens may stand 20 cm from a wall (MARGIN in engine/camera.js), and no shutter stops it. So where the wall beside one can be at his back (by) a leaf reaches no further than AJAR out of it:
+   wide open it stood right before the lens in one look of a hundred along the streets, as a blue wedge across the picture or half of it. */
+const AJAR = .09;
+function leaves(f, u, y0, y1, half, wide, by = true, low = by) {
+  const open = by ? Math.min(wide, Math.asin((AJAR - .04) / half)) : wide, c = Math.cos(open) * half, s = Math.sin(open) * half, uv = f.skin('shutter', 'sheet'), P = ([x, z], y) => [x, y, z];
   for (const k of [-1, 1]) {
     const hinge = [u + k * half, .04], tip = [u + k * (half + c), .04 + s], q = k < 0 ? [P(tip, y0), P(hinge, y0), P(hinge, y1), P(tip, y1)] : [P(hinge, y0), P(tip, y0), P(tip, y1), P(hinge, y1)];
     f.put(quad(...q, uv), '#ffffff', 'sheet'); if (low) f.put(quad(q[1], q[0], q[3], q[2], uv), '#a9b0c8', 'sheet');
@@ -211,8 +214,8 @@ export function dressHouse(root, h, fires) {
           /* A stone over it as over every window of the plain, where one walks past it: a window without one is a picture stuck on a wall. */
           if (!l && front) f.put(panel(u, y0 + tall, .03, wide + .2, .2), STONE, 'stone');
           if (h.garden && front && !l && !k) f.pic('box', u, y0, .16, 1.04, .52, '#fff', 30, 'sign');
-        } else if (beside) { f.rect(u, y0 - .12, .09, wide + .24, .12, .18, PALE, 'stone', false, 0, 'yz'); leaves(f, u, y0, y0 + tall, wide / 2, open, false); }
-        else if (h.crown && !l && !end) leaves(f, u, y0, y0 + tall, wide / 2, open, false);
+        } else if (beside) { f.rect(u, y0 - .12, .09, wide + .24, .12, .18, PALE, 'stone', false, 0, 'yz'); leaves(f, u, y0, y0 + tall, wide / 2, open, true, false); }
+        else if (h.crown && !l && !end) leaves(f, u, y0, y0 + tall, wide / 2, open, true, false);
         else if (!end && !h.crown) for (const s of [-1, 1]) f.pic('shutter', u + s * (wide * .75 + .02), y0, .034, wide / 2, tall, '#fff', 0, 'sheet');
       }
     }

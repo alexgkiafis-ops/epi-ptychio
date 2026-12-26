@@ -9,7 +9,7 @@ import { GRAVITY, RUN, DASH, LIFT, drive, motor } from '../src/player/motor.js';
 import { follow, track, LENS } from '../src/engine/camera.js';
 import { detail } from '../src/engine/pace.js';
 import { whole } from '../src/engine/sieve.js';
-import { COTTAGES, HOUSES, ROAD, bend, byName, corners, local } from '../src/courses/k25/town/plan.js';
+import { COTTAGES, HOUSES, ROAD, WAYSIDE, bend, byName, corners, local } from '../src/courses/k25/town/plan.js';
 import { LINES } from '../src/courses/k25/town/lines.js';
 
 function canvas() {
@@ -281,6 +281,31 @@ test('under every roof there are boards, and a shop is drawn inside only for who
     from(h.x, h.y + 7.2, h.z - 12); assert.ok(!room.visible, h.id + ' from the street above, over its roof');
     from(h.x + 6, h.y + 1.9, h.z - 6); assert.ok(!room.visible, h.id + ' from behind its front');
   }
+});
+
+/* Three things that only showed to whoever walked through it: a ceiling of stone hid the boards of the tower's roof, the inside of the black line of a stair stood as teeth along the wall it leans on,
+   and an open shutter, which stops no lens, stood as a blue wedge right before it. */
+test('over the bell there are boards, no black teeth along the stair of a house, and no shutter where the lens can stand', () => {
+  scene.updateMatrixWorld(); const all = scene.getObjectByName('still').children.filter(o => o.isMesh), ray = new THREE.Raycaster();
+  const kept = all.map(o => o.geometry.drawRange.count), first = (from, to) => { ray.set(new THREE.Vector3(...from), new THREE.Vector3(...to).normalize()); return ray.intersectObjects(all, false).find(q => q.object.material.visible)?.object; };
+  const index = all.map(o => o.geometry.index); for (const o of all) { o.geometry.setIndex(new THREE.BufferAttribute(Uint32Array.from(whole(o.geometry)), 1)); o.geometry.setDrawRange(0, Infinity); o.geometry.boundingSphere = null; }
+  try {
+    assert.equal(first([3.2, 57, -26], [0, 1, 0]).name, 'plain plank', 'over the bell');
+    let stairs = 0;
+    for (const h of HOUSES.filter(h => h.tile || h.stair)) {
+      const side = h.tile ? -1 : h.stair, x = h.x + side * (h.w / 2 + .5), z = h.z - 3, y = floorAt(world, x, z, .05, h.top); stairs++;
+      const seen = first([x, y + .06, z], [-side, 0, 0]); assert.equal(seen?.material.side, THREE.FrontSide, h.id + ': the inside of a black line beside its stair, ' + seen?.name);
+    }
+    assert.ok(stairs >= 20);
+    const p = all.find(o => o.name === 'plain sheet').geometry.attributes.position; let leaves = 0;
+    for (let i = 0; i < p.count; i++) for (const h of HOUSES) {
+      if (WAYSIDE.some(([x, z]) => Math.hypot(p.getX(i) - x, p.getZ(i) - z) < 1)) continue;   /* the bark of a tree is on the same sheet */
+      const [u, v] = local(h, p.getX(i), p.getZ(i)), up = p.getY(i) - h.y, storey = (h.eave - h.y) / Math.max(1, Math.round((h.eave - h.y) / 2.93)); if (up < 1.2 || up > storey ||   /* over that a balcony keeps the lens away */
+         v < .035 || v > .35 || Math.abs(u) > h.w / 2) continue;
+      leaves++; assert.ok(v < .11, `${h.id}: ${v.toFixed(2)} m out of its wall at ${u.toFixed(1)}, ${up.toFixed(1)}`);
+    }
+    assert.ok(leaves > 200, leaves + ' corners of shutters');
+  } finally { all.forEach((o, i) => { o.geometry.setIndex(index[i]); o.geometry.setDrawRange(0, kept[i]); }); }
 });
 
 /* The light of the plain (sun.js): the sun stands low and due west, a shadow is one flat blot on what lies flat, and no picture is asked for it. */
