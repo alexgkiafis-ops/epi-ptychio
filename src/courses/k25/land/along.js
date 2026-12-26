@@ -206,7 +206,7 @@ export function createRunner(walk, { halts = () => false, tries = () => true, on
     const b = m.body, p = page(b.x, b.z), amount = Math.hypot(want.x, want.z), push = amount > .1;
     if (last && last !== m || edge && closest(edge.pts, p.x, p.y).d > 1.3) leave();
     last = m; toward = null;
-    if (want.walking || m.flight || m.frozen || m.reel > 0) { clear(); lost = false; return want; }
+    if (want.walking || m.flight || m.frozen || m.reel > 0) { clear(); return want; }
     let v = push && page(net.x + want.x / amount, net.z + want.z / amount);
     const stick = hand ?? v, air = want.jump || !b.grounded, off = air && !aloft; aloft = air;
     if (!edge && (air || !taken(m, p, v, stick))) return want;
@@ -214,8 +214,8 @@ export function createRunner(walk, { halts = () => false, tries = () => true, on
     const t = j.on && d < THERE ? j.on : heads(edge, 1, at);   /* on a disc he stands on the straight track, whichever way he has come */
     const fresh = push && (!held || dot(held, stick) < SAME);
     const stop = () => { b.vx = b.vz = 0; return { x: 0, z: 0, jump: want.jump }; };
-    /* A hop along the rails is a step along the rails. It only ends what he does by himself. */
     lately = dir < 0 ? .3 : lately - dt;
+    /* A hop along the rails is a step along the rails. It only ends what he does by himself. */
     if (off) { auto = false; choice = trip = again = null; } hopped = off || air && hopped;
     if (!push) { held = null; across = 0; if (!auto && !trip && !choice && !again && !air) dir = 0; }
     if (fresh) {
