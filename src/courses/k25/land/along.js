@@ -124,7 +124,7 @@ export function createRunner(walk, { halts = () => false, tries = () => true, on
   }
   function tap(to) {
     const p = feet(), q = nearest(p);
-    if (!edge) { if (q.d > .51 * s) return; board(); }
+    if (!edge) { if (q.d > .51 * foot) return; board(); }
     if (to.edge === lead && to.s < .5 * s) return back();
     const found = path(to); if (!found) return;
     const { way } = found; walk.open(); hold(edge, true); dir = found.dir; if (dir < 0 && home()) start(way.shift());
@@ -133,7 +133,7 @@ export function createRunner(walk, { halts = () => false, tries = () => true, on
   function pointed(x, z) {
     const p = page(x, z), to = nearest(p);
     /* On the line he goes on from where he stands, also when he has stepped off and on again. Otherwise he comes to the > first. */
-    const visit = goal => ({ x: net.x, z: net.z, points: edge || last && nearest(feet()).d < .51 * s ? [] : undefined, spots: [], along: () => tap(goal) });
+    const visit = goal => ({ x: net.x, z: net.z, points: edge || last && nearest(feet()).d < .51 * foot ? [] : undefined, spots: [], along: () => tap(goal) });
     if (to.d < .8 * s + .18 || p.x < 0 && p.x > -1.3 * s && Math.abs(p.y) < .7) return visit(to);
     /* A thumb can also land in the middle of a round. Start at its outgoing arm, so a fork
        on the far side still waits for him. A tap right on a branch won above. */
@@ -142,7 +142,7 @@ export function createRunner(walk, { halts = () => false, tries = () => true, on
   }
   function round(d) {
     const { arm } = points[d.n];
-    if (edge && walk.reading.ready && edge.ring === d.path && dir >= 0 && !(edge.to === d.n && along_() > edge.length - THERE)) {   /* he is on it already: once more after this one, or on from where he stands */
+    if (edge && walk.reading.ready && edge.ring === d.path && dir >= 0 && (auto || discAt(feet()) !== d)) {   /* he is on it already: once more after this one, or on from where he stands */
       if (!auto && !choice) { free(); dir = 1; auto = true; } else if (edge !== arm.edge || along_() > AGAIN * s) again = d;
       return;
     }
@@ -190,17 +190,19 @@ export function createRunner(walk, { halts = () => false, tries = () => true, on
     const at = () => { held = null; return true; };
     if (!mine && Math.abs(p.y) < .58 * s) {
       if (p.x > -1.13 * s && p.x < near && sets(v?.x)) { hold(lead, false); walk.enter(lead, 0); return at(); }
-      if (p.x < buffer.x + .6 * s && p.x > buffer.x - near && sets(-v?.x)) {
+      /* Whoever leans against the buffer has come to stand there too. */
+      const leans = still && v && v.x > CLEAR;
+      if (p.x < buffer.x + .6 * s && p.x > buffer.x - near && (leans || sets(-v?.x))) {
         hold(out, false); if (!over && !walk.enter(out, closest(out.pts, p.x, p.y).s) && !rattled) { rattled = true; tell('wrong', null); }
-        return at();
+        if (!leans) held = null; return true;
       }
     }
     const ends = v && (q.edge === lead && q.s < .3 && v.x < 0 || q.edge === out && v.x > 0 && (over || q.s > out.length - .3));
-    if (q.d < .51 * s && !ends && (v ? (mine || fresh && played) && clearly(q.edge, q.s, v) : mine && still)) { board(); return at(); }
+    if (q.d < .51 * foot && !ends && (v ? (mine || fresh && played) && clearly(q.edge, q.s, v) : mine && still)) { board(); return at(); }
     /* He has stopped on a disc: the first push along one of its tracks takes him on. */
     const d = still && discAt(p);
     if (d && tries() && (v ? fresh && tracks(d, v) : walk.may(d.n))) { board(); mine = !!v; return at(); }
-    lost = still && (d ? !walk.may(d.n) : q.d < .51 * s && !walk.fits(q.edge, q.s));
+    lost = still && (d ? !walk.may(d.n) : q.d < .51 * foot && !walk.fits(q.edge, q.s));
     return false;
   }
 
@@ -243,7 +245,7 @@ export function createRunner(walk, { halts = () => false, tries = () => true, on
         if (into) tell('knock', j.disc); else if (ahead < -.42) dir = -1; else if (ahead > .42) tell('wrong', due(at)); else across = dt;
       } else if (inward && (ahead > .42 || dot(inward, v) > .35 && (ahead > -.42 || edge.part === 'round' && dir > 0 && points[edge.to].disc) || was && dot(was, stick) > .6)) {
         /* The same key twice, as one does to run: he has only just set off, and it is still one round. */
-        asked = at < AGAIN * s && points[edge.from].disc && branch(edge.from, v, 1)?.edge === edge ? null : v; choice = null; across = 0;
+        asked = at < AGAIN * s && points[edge.from].disc && branch(edge.from, v, 1)?.edge === edge ? null : v; choice = trip = null; across = 0;
       } else if (turns && !into) { free(); dir = -1; again = turns; }   /* on his way back: that round is what he goes back for */
       else if (!(again && dir < 0 && was && dot(was, stick) > .6)) {
         const forks = near === edge.to && d < THERE && j.fork && j.out.length > 1;
