@@ -1,0 +1,168 @@
+/* A fifth of a second at a time in the distance, normal actors in conversation. The small people keep their
+   own colours, heights and ears and share one moving mesh. Nobody jumps to a new spot when changing scale. */
+import * as THREE from 'three';
+import { batch, flat } from '../../../engine/batch.js';
+import { detail } from '../../../engine/pace.js';
+import { block, loft, shape } from '../../../engine/shapes.js';
+import { herd, sieve } from '../../../engine/sieve.js';
+import { person } from '../../../people/people.js';
+import { bake, createSteam } from '../plain/look.js';
+import { DAY } from './rounds.js';
+import { LINES } from './lines.js';
+import { BLUE, GOLD, MILK, INK, RED } from './kit.js';
+
+const TEAL = '#327a70', NAVY = '#373957', ROSE = '#c74d65';
+const folk = [
+  ['baker', 'Φουρνάρισσα', 'hedgehog', 'round', 'apron', RED, 'skirt', ['bun']],
+  ['post', 'Ταχυδρόμος', 'stork', 'tall', 'uniform', BLUE, 'trousers', ['bag']],
+  ['master', 'Μάστορας', 'owl', 'broad', 'vest', '#7b4739', 'trousers', ['glasses', 'bowtie']],
+  ['lad', 'Κάλφας', 'mouse', 'short', 'shirt', '#5185dc', 'shorts', ['cap']],
+  ['gold', 'Γατάκι', 'cat', 'short', 'tee', GOLD, 'shorts', [], '#cb793b'],
+  ['grey', 'Γατάκι', 'cat', 'short', 'tee', '#59bcc2', 'shorts', [], '#9d9398'],
+  ['wash', 'Πλύστρα', 'cat', 'student', 'apron', '#365ca1', 'skirt', ['shawl'], '#b09684'],
+  ['boxes', 'Κουρδίστρα', 'fox', 'thin', 'blazer', TEAL, 'skirt', ['glasses']],
+  ['bear', 'Καρουζελάς', 'bear', 'broad', 'uniform', RED, 'trousers', ['bowtie', 'cap']],
+  ['gear', 'Γραναζάς', 'goat', 'tall', 'apron', '#734932', 'trousers', ['glasses']],
+  ['donkey', 'Γάιδαρος', 'donkey', 'tall', 'tweed', BLUE, 'trousers', ['straw']],
+  ['tortoise', 'Χελώνα', 'tortoise', 'short', 'vest', ROSE, 'shorts', ['glasses']]
+];
+const line = id => ['gold','grey'].includes(id) ? 'twins' : ['donkey','tortoise'].includes(id) ? 'bench' : id;
+const words = id => LINES[line(id)].map((s, i) => [line(id) === 'bench' ? i === 1 ? 'tortoise' : 'donkey' : id, s]);
+
+/** One indexed mesh of coats, faces and caps. The boxes follow the walkers. */
+function little(scene, all, eye) {
+  const pos = [], colors = [], indices = [], list = [];
+  for (const q of all) {
+    const from = pos.length / 3, add = (s, color) => {
+      const c = new THREE.Color(color);
+      for (let k = 0; k < s.pos.length; k += 3) { indices.push(pos.length / 3); pos.push(...s.pos.slice(k, k + 3)); colors.push(c.r, c.g, c.b); }
+    };
+    add(loft([[.05, .11], [.34, .17]], 4), NAVY);
+    add(loft([[.26, .24], [.69, .18]], 5), q.color);
+    add(loft([[.66, .18], [.84, .23], [1, .14]], 5), q.fur ?? '#c59165');
+    if (q.id === 'post') add(block(-.05, .05, .75, .83, 0, .51), RED);
+    if (['wash','boxes','gold','grey'].includes(q.id)) for (const s of [-.15, .15]) add(loft([[.89, .087, .08, s], [1.12, .01, .01, s]], 3), q.fur ?? RED);
+    list.push({ from, to: pos.length / 3, box: [0, 0, 0, 0, 0, 0] });
+  }
+  const geo = new THREE.BufferGeometry(), xyz = new THREE.Float32BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage);
+  geo.setAttribute('position', xyz); geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3)); geo.setIndex(indices);
+  const mesh = new THREE.Mesh(geo, flat()), made = herd(list, geo.index.array), sift = sieve(mesh, { made });
+  mesh.name = 'people down the street'; mesh.frustumCulled = false; scene.add(mesh);
+  const before = scene.onBeforeRender;
+  scene.onBeforeRender = function (...args) { before.call(this, ...args); sift(eye); };
+  return () => {
+    for (const [j, q] of all.entries()) {
+      const { x, y, z, yaw, seat } = q.p, c = Math.cos(yaw), s = Math.sin(yaw);
+      const h = q.full || q.distance > 98 * detail.reach ? 0 : q.a.model.tall;
+      made.box.set(h ? [x - 1, y, z - 1, x + 1, y + 3, z + 1] : [x, -300, z, x, -300, z], j * 6);
+      for (let i = list[j].from; i < list[j].to; i++) {
+        const a = pos[i * 3] * h, b = pos[i * 3 + 2] * h;
+        xyz.setXYZ(i, x + a * c + b * s, y + pos[i * 3 + 1] * h * (seat ? .79 : 1), z + b * c - a * s);
+      }
+    }
+    xyz.needsUpdate = true; eye.turn++;
+  };
+}
+
+function prop(id) {
+  const b = batch(bake), m = flat();
+  if (id === 'baker') {
+    b.add(block(-.39, .39, 0, .047, -.19, .23), m, { tint: INK });
+    for (const x of [-.24, 0, .24]) b.add(loft([[.05, .11, .13, x], [.135, .076, .08, x]], 6), m, { tint: '#8f481b' });
+  } else if (id === 'boxes') {
+    b.add(block(-.15, .15, 0, .19, -.12, .12), m, { tint: BLUE });
+    b.add(block(-.17, .17, .18, .24, -.13, .13), m, { tint: GOLD });
+  } else if (id === 'master' || id === 'gear' || id === 'lad') {
+    b.add(block(-.025, .025, -.04, .26, -.02, .02), m, { tint: GOLD });
+    b.add(block(-.054, .054, .24, .38, -.04, .04), m, { tint: id === 'master' ? RED : NAVY });
+  } else if (id === 'wash') b.add(block(-.21, .21, -.37, .1, -.02, .04), m, { tint: MILK });
+  else return null;
+  return b.build();
+}
+
+export async function residents(game, room, spots) {
+  const all = [], actors = {}, eye = room.eye;
+  for (const [id, name, species, build, top, color, bottom, extras, fur] of folk) {
+    const model = person({ species, build, top: [top, color, id === 'gear' ? '#d9ac67' : MILK], bottom: [bottom, NAVY], shoes: [bottom === 'shorts' ? 'sneakers' : 'boots', '#573733'], extras, hat: color, ...(fur ? { fur } : {}) });
+    const p = DAY[id](0), a = actors[id] = game.actor({ id, name, voice: species === 'tortoise' ? 'turtle' : species === 'stork' ? 'crow' : species, model, ...p, z: p.z + (p.seat ? .88 : 0), give: .12 });
+    const q = { id, color, fur, a, p, time: 0, full: false, tool: prop(id) };
+    model.root.visible = false;
+    /* Aboard still follows the moving spot and keeps its feet and shadow there. Only the skeleton can sleep. */
+    const strike = model.strike;
+    model.strike = (...args) => { if (q.full) strike(...args); };
+    all.push(q);
+    await game.breathe?.();
+  }
+  const place = () => { for (const q of all) q.a.aboard(q.p); };
+  const small = little(room.scene, all, eye);
+  let speaking = null;
+  for (const q of all) {
+    const doTalk = () => game.scene('speak-' + line(q.id), async s => {
+      speaking = q;
+      try {
+        for (const [id, text] of words(q.id)) await s.say(actors[id], text);
+      } finally { speaking = null; }
+    }, { always: true });
+    spots.push({ ...q.a.spot({ reach: 2.3, do: doTalk }), get y() { return q.p.y; } });
+  }
+  /* The blue towel spends one trip on the line and one trip back in the basket. */
+  const towel = new THREE.Mesh(new THREE.BoxGeometry(.61, .68, .055), new THREE.MeshBasicMaterial({ color: '#58a7be' }));
+  towel.position.set(-18.4, 10.36, -1.571); room.scene.add(towel);
+  let wait = 0;
+  function tick(dt, who) {
+    const list = [];
+    for (const q of all) {
+      const { p, a, id } = q;
+      if (q !== speaking || p.ground !== undefined && p.y > 8.5 && (id === 'gold' || id === 'grey')) q.time += dt;
+      const next = DAY[id](q.time);
+      if (q === speaking) { next.yaw = Math.atan2(who.x - p.x, who.z - p.z); if (!next.seat) next.pose = 'talk'; }
+      const hanging = (q.time + 11.35) % 16 < 8;
+      if (id === 'wash') towel.visible = hanging && Math.hypot(who.x - p.x, who.z - p.z) < 40;
+      const carry = q.tool && (next.tray || id === 'boxes' && q.time % 8.4 < 6.3 || id === 'wash' && !hanging && q.time % 8 > 1 || ['lad','master','gear'].includes(id));
+      if (!!carry !== !!q.carry) { q.carry = carry; a.carry(carry ? q.tool : null); }
+      Object.assign(p, next);
+      a.pose(p.pose); a.seat(p.seat ?? null);
+      q.distance = Math.hypot(who.x - p.x, (who.y ?? 1) - p.y, who.z - p.z);
+      if (q.distance < Math.min(52, 33 * detail.reach) || q === speaking) list.push(q);
+    }
+    list.sort((a, b) => a.distance - b.distance);
+    const near = list.slice(0, 5);
+    for (const q of all) {
+      const m = q.a.model, full = near.includes(q);
+      if (full !== q.full) { q.full = full; wait = 0; }
+      m.root.visible = full; m.line.visible = q.distance < 15 * detail.reach;
+      q.a.distant = q.distance > 21;
+    }
+    if ((wait -= dt) <= 0) { small(); wait = .16; }
+  }
+  return { all, actors, place, tick };
+}
+
+/** A glint falls just beyond the plank and vanishes among the paving stones. */
+export function air(room) {
+  const { scene, fires } = room, smoke = createSteam(fires.length * 6);
+  scene.add(smoke.mesh);
+  const birds = [], wing = shape(tri => {
+    for (const s of [-1, 1]) { tri([0, 0, -.23, 0, 0], [0, 0, .32, 0, 0], [s * .58, .24, .03, 0, 0]); }
+  });
+  const mat = flat(null, { side: THREE.DoubleSide }), b = batch();
+  b.add(wing, mat, { tint: INK });
+  const flock = b.build();
+  for (let i = 0; i < 5; i++) { const bird = flock.clone(); bird.matrixAutoUpdate = true; birds.push(bird); scene.add(bird); }
+  const screw = new THREE.Mesh(new THREE.BoxGeometry(.143, .23, .143), new THREE.MeshBasicMaterial({ color: GOLD }));
+  scene.add(screw);
+  return (time, watch) => {
+    const t = Math.floor(time * 6) / 6;
+    for (const [i, bird] of birds.entries()) {
+      const a = t * .32 + i * .29;
+      bird.position.set(Math.sin(a) * 32, 26 + Math.sin(a * 2) * 5 + i * .7, 9 + Math.cos(a) * 22);
+      bird.rotation.y = a - Math.PI / 2; bird.scale.y = (t * 6 + i) % 2 ? 1 : -.46;
+    }
+    for (const [i, [x, y, z]] of fires.entries()) for (let j = 0; j < 6; j++) {
+      const k = (t * .146 + i * .32 + j / 6) % 1;
+      smoke.set(i * 6 + j, x + 4.7 * k * k, y + .24 + k * 5.2, z - .62 * k, .3 + .71 * k, k, .84);
+    }
+    const u = watch % 10 - 7;
+    screw.visible = u > 0 && u < 2.23; screw.position.set(-5.96 + .28 * u, Math.max(14.09, 37.76 - 6.02 * u * u), -15.25 + .95 * u); screw.rotation.z = time * 11;
+  };
+}

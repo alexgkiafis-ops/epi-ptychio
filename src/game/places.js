@@ -30,6 +30,7 @@ export const PLACES = {
   k25: { name: 'Αίθουσα', mood: 'inside', course: 'k25', inner: true, load: () => import('../courses/k25/class/index.js') },
   'k25/coast': { name: 'Χωριό', mood: 'coast', course: 'k25', load: () => import('../courses/k25/coast/index.js') },
   'k25/plain': { name: 'Κάμπος', mood: 'plain', course: 'k25', load: () => import('../courses/k25/plain/index.js') },
+  'k25/town': { name: 'Ρολογάδες', mood: 'silence', course: 'k25', load: () => import('../courses/k25/town/index.js') },
   'k25/hall': { name: 'Αμφιθέατρο', mood: 'silence', course: 'k25', inner: true, load: () => import('../courses/k25/hall/index.js') }
 };
 /** The places that are open to the players: the names above, and not what unlisted() adds while we work on it. A region asks here whether the next one is there. */

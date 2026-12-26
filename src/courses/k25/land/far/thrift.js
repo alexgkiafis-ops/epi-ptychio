@@ -10,7 +10,7 @@ import * as THREE from 'three';
 
 /** Where the eye can be in each region, [x0, x1, z0, z1] in the metres of the country, with all rides: the boat of the tower is already in the coast from the
     middle of the bay on. Up to 170 m high, for the stairs of the tower. A camera that leaves its box sees holes. */
-export const FROM = { coast: [-480, 135, -140, 62], plain: [-560, 135, -240, 62], mountain: [-720, -120, -240, 20], plateau: [-860, -420, -240, 20], tower: [-900, -400, -240, 60] };
+export const FROM = { town: [-130, 45, -372, -150], coast: [-480, 135, -140, 62], plain: [-560, 135, -240, 62], mountain: [-720, -120, -240, 20], plateau: [-860, -420, -240, 20], tower: [-900, -400, -240, 60] };
 export const eyes = (self, from = FROM) => { const [x0, x1, z0, z1] = from[self] ?? [-900, 135, -240, 62]; return [x0, x1].flatMap(x => [1, 170].flatMap(y => [z0, z1].map(z => [x, y, z]))); };
 
 const NEAR = 230, MEAN = '.958', KEPT = new Map();
