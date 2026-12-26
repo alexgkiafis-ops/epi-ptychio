@@ -1,0 +1,122 @@
+/* The upper gardens, the waterman's house and the way past the poplars. Darken the grass under a
+   tree on the same triangles as the bank. Flat shadows would stick out into the air on this hill. */
+import { batch } from '../../../engine/batch.js';
+import { box, circle } from '../../../engine/physics.js';
+import { block, loft, pose } from '../../../engine/shapes.js';
+import { createBuilder } from '../plain/built.js';
+import { createProps } from '../plain/props.js';
+import { bake, createShade, createWheat } from '../plain/look.js';
+import { HUT, LEVEL, POPLARS, TREES, WAY, sections } from '../land/far/mill.js';
+import { ground } from './ground.js';
+import { BENCH, BELL } from './people.js';
+
+const dark = '#5c3533', yellow = '#f9b843', green = '#718637', white = '#fff4bd';
+export function garden({ b, scene, ride, look: { mat, at }, quad }) {
+  const rows = [], casts = [], T = createProps(at), { solids } = ride.world;
+  const put = (parts, x, z, y = ground(x, z), yaw = 0, scale = 1, reach = 0) => {
+    const where = pose(x, y, z, yaw, scale);
+    for (const p of parts) b.add(p.s, mat[p.m], { ...p, at: where, reach: p.fine ? 18 : reach });
+  };
+  const beam = (a, c, y, h, v, w, tint, reach = 0) => b.add(block(a, c, y, h, v, w, { skip: 'y' }), mat.plain, { tint, reach, line: true });
+  const trunk = (x, z) => solids.push(circle(x, z, .24, ground(x, z) - .3, ground(x, z) + 2.4, { cam: false }));
+  /* The gap is wide enough to see the stairs before reaching the footbridge. */
+  for (const [i, [x, z]] of POPLARS.entries()) {
+    casts.push({ crown: [x, z, 1.08], h: 10 });
+    put(T.poplar(.82 + .11 * (i % 3)), x, z);
+    trunk(x, z);
+  }
+  for (const [x, z] of [...TREES, [27, 32], [36, 24], [17, 27], [42, 18], [-11, 23], [-25, 4], [-5, 28]]) {
+    const y = ground(x, z);
+    casts.push({ crown: [x, z, 2.2], h: 5.2 });
+    trunk(x, z);
+    b.add(loft([[-.24, .28], [2.4, .14]], 4, true), mat.plain, { tint: dark, at: pose(x, y, z) });
+    const crown = loft([[1.7, .82], [2.63, 2.52], [5.4, .42]], 5, true), place = pose(x, y, z, x);
+    b.add(crown, mat.leaves, { at: place, tint: x % 2 ? '#82963f' : '#697a36' });
+    b.add(crown, mat.none, { at: place, line: true, reach: 14 });
+    /* Hang each fruit on the ridge, which narrows as it goes up. */
+    for (let j = 0; j < 5; j++) {
+      const a = j * Math.PI * .4 + x, h = 2.56 + j % 3 * .32, r = 2.56 - (h + .14 - 2.63) * 2.1 / 2.77;
+      const u = x - r * Math.sin(a), v = z - r * Math.cos(a);
+      b.add(loft([[0, .04], [.14, .21], [.32, .04]], 3, true), mat.plain, { tint: j % 2 ? '#ec5324' : yellow, at: pose(u, y + h, v, a), reach: 13 });
+    }
+  }
+  for (const z of [-48, 52]) for (let x = -88; x < 114; x += 8) {
+    const edge = (u, w, low = false) => [u, ground(u, z) + (low ? -1.4 : 1.8 + .32 * Math.cos(u)), z + w];
+    const v = z < 0 ? .9 : -.9, a = z < 0 ? x : x + 8, d = z < 0 ? x + 8 : x;
+    quad(edge(a, v, true), edge(d, v, true), edge(d, v), edge(a, v), 'leaves', green);
+    quad(edge(a, v), edge(d, v), edge(d, -v), edge(a, -v), 'leaves', green);
+  }
+  for (let z = -48; z < 52; z += 5) {
+    const y = ground(114, z + 2.5);
+    b.add(block(114, 115, y - 4, y + 2.45, z, z + 5, { skip: 'y', size: 2 }), mat.stone, { line: true });
+  }
+  const [hx, hz] = HUT, x0 = hx - 4.5, x1 = hx + 4.5, z0 = hz - 3.5, z1 = hz + 3.5;
+  const hut = createBuilder({ mat, at }).house({ far: b, near: { add: (s, m, o) => b.add(s, m, { ...o, reach: 30 }) } },
+    { x0, x1, z0, z1, y: 1.15, h: 5, top: 7.1, wall: 'plaster', tint: '#ffe6ad', foot: 1.16, ridge: 'x',
+      f: { N: [['door', 27.1, 0, 1.7, 2.65], ['win', 30.1, 1.42, 1.32, 1.26]], W: [['win', 24, 1.56, 1.65, 1.18]] } });
+  casts.push(...hut.casts);
+  solids.push(box(x0, x1, z0, z1, .2, 8.25));
+  put(T.barrel(), 30.8, 19.8); put(T.tub(), 29.5, 19.6); put(T.pot(), 25, 20.25);
+  put(T.duck(), 6, 14, .92, 1.7); put(T.duck(), 6.7, 15, .92, 1.1, .78);
+  /* A row of flowers along each bank, with reed beds at the shallows. */
+  for (let i = 0; i < 245; i++) {
+    const a = i * 2.4, r = 13 + 19 * ((i * .618) % 1), x = r * Math.cos(a), z = r * Math.sin(a);
+    const y = ground(x, z);
+    if (y < .55 || y > 1.6 || x < -17 && z > 4 && z < 35 || x > 21 && z > 16) continue;
+    put(y < 1 ? T.reeds(1.7) : i % 3 ? T.tuft(1.3) : T.poppies(2.2), x, z, y - .045, a, 1, 32);
+  }
+  /* The last wheat before the stream. Its cut ends look back at the ditch. */
+  const path = sections(WAY);
+  for (const s of [-1, 1]) for (let i = 0; i < 2; i++) {
+    const p = (j, w = 1.85, y = 1.8) => { const [x, , z] = path[j].at(s * w); return [j === 0 ? -87.6 : j === 2 ? -49 : x, y, z]; };
+    const a = s > 0 ? i + 1 : i, c = 2 * i + 1 - a;
+    const edge = j => [p(j)[0], 1.8, s < 0 ? -47 : 51];
+    quad(p(a), p(c), edge(c), edge(a), 'field', undefined, 3.2);
+    quad(p(a, 1.85, 1), p(c, 1.85, 1), p(c), p(a), 'stalk', undefined, 1.28);
+    for (const [w, h, y] of [[1.61, 1.05, 1], [2.26, .56, 1.6]]) {
+      const [x, , z] = p(a, w), [u, , v] = p(c, w);
+      rows.push([x, z, u, v, h, y]);
+    }
+    for (let j = 0; j < 6; j++) {
+      const [x, , z] = p(a, 1.33), [u, , v] = p(c, 1.33), t = (j + .5) / 6;
+      put(j % 3 ? T.tuft() : T.poppies(), x * t + u * (1 - t), z * t + v * (1 - t), 1, j, .78, 20);
+    }
+  }
+  const wheat = createWheat(rows);
+  scene.add(b.take(wheat.mesh, { reach: 57, slack: .3 }));
+  /* A cistern full to its lip. Its overflow runs between two blue and white posts. */
+  const { x, z } = BELL, y = LEVEL;
+  quad([88, y + .11, -9.98], [88, y + .11, -5], [92, y + .11, -5], [92, y + .11, -9.98], 'water', '#b9ffff');
+  for (const s of [-1, 1]) {
+    const v = x + s;
+    beam(v - .12, v + .12, y, y + 3.32, z - .14, z + .14, dark);
+    const u = 86 + s * 1.86;
+    beam(u - .17, u + .17, y - .65, y + 1.65, -3.48, -3.1, '#285389');
+    beam(u - .22, u + .22, y + 1.63, y + 1.87, -3.51, -3.06, white);
+    put(T.pot(), BENCH.x, BENCH.z + s * 1.78, y + .03, 0, 1.9, 28);
+  }
+  beam(x - 1.42, x + 1.42, y + 3.01, y + 3.36, z - .17, z + .17, dark);
+  beam(x - .06, x + .06, y + 1, y + 2.25, z - .06, z + .06, yellow, 34);
+  put(T.bench(2.6), BENCH.x, BENCH.z, y + .02, BENCH.yaw);
+  const brass = batch(bake);
+  for (const p of T.bell()) brass.add(p.s, mat[p.m], p);
+  const bell = brass.build(); bell.matrixAutoUpdate = true; bell.scale.setScalar(2.35); bell.position.set(x, y + 3.02, z); scene.add(bell);
+  /* The plain's cut-paper shadows. Read the same squares on the sloping grass, the path and the pool,
+     so the shadow of a tree can run down a bank without extra triangles. */
+  for (const s of [-1, 1]) casts.push({ round: [s * 3, 0, 1.8], h: 8 });
+  casts.push({ box: [-15, -12, 0, 3], h: 2.6 }, { box: [89, 92, -12, -11.7], h: 3 });
+  const shade = createShade(casts, { area: [-50, 130, -50, 54], cell: 8 });
+  for (const m of [mat.grass, mat.water, mat.road]) {
+    m.onBeforeCompile = shader => {
+      shader.uniforms.uShadow = { value: shade.mesh.material.map };
+      shader.vertexShader = 'varying vec2 vBank;\n' + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vBank = vec2((position.x + 50.) / 180., (54. - position.z) / 104.);');
+      shader.fragmentShader = 'varying vec2 vBank; uniform sampler2D uShadow;\n' + shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb *= mix(vec3(1.), vec3(.66,.65,.79), texture2D(uShadow, vBank).a);');
+    };
+    m.customProgramCacheKey = () => 'wheel shade';
+  }
+  let struck = -10, time = 0;
+  return { lightAt: shade.at, ring() { struck = time; }, swing(t) {
+    wheat.tick(t); time = t; const k = t - struck;
+    bell.rotation.z = Math.sin(k * 8) * Math.exp(-1.6 * k) * .89;
+  } };
+}

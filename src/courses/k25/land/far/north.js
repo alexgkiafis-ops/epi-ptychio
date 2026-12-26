@@ -120,7 +120,7 @@ export function build(kit, p) {
   /* The field that is half mown: the thresher, its belt, the stack that it was making, and the stacks that are finished. */
   p.part('north thresher', 'town');
   const Y = ground(-41, -200), off = OFFSET['k25/town'];
-  kit.road(p, ROAD.map(([x, z]) => [off.x + x, off.z + z]), { wide: 3.6, step: 23, curved: false });
+  kit.road(p, ROAD.map(([x, z]) => [off.x + x, off.z + z]), { wide: 3.6, step: 23, curved: false, layer: 3 });
   kit.drape(p, [[-103, -193], [-24, -190], [-26, -232], [-100, -236]], C.stubble, { grain: 5 });
   p.add([{ s: kit.box(-3.9, 3.9, 1.1, 3.2, -1.89, 1.89), tint: K.train }, { s: kit.box(-.13, 3.77, 3.2, 5.7, -1.65, 1.65), tint: K.trainDark }, { s: kit.drum(5.7, 7.96, .3, .42, 6, 2.95, -.99), tint: K.iron }], -41, Y, -200);
   for (const x of [-43.46, -38.44]) {

@@ -20,7 +20,7 @@ function count({ place: { scene }, game: { view: { camera } } }) {
 
 /* [x, z, yaw]. What a weak computer draws, which sees 1.6 times as far as a thing asks for, and what a strong one draws. Measured on one core without a card: 200 things and 39,000 triangles cost 1.2 times
    the yard. Triangles that stand still are cheap; it is the number of things that counts (engine/statue.js). */
-const WEAK = [1.6, 230, 41000], STRONG = [2.5, 300, 50000];
+const WEAK = [1.6, 230, 43000], STRONG = [2.5, 300, 52000];
 for (const [region, views] of Object.entries({
   plain: [[40, 62.6, 200], [40, 44, 225], [36, 7.6, 270], [40, 30, 250], [-40, 10, 90]],
   coast: [[15, 0, 180], [80, 1, 270], [6, -34, 0]]

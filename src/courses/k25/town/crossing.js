@@ -19,7 +19,7 @@ function platform(t, T) {
     t.rect(54.7, 1.025, (a + b) / 2, 3, .092, b - a, MILK, 'plank', false, 35, 'y');
     for (let i = -2.5; i < 3; i++) {
       const x = 54.7 + .426 * i;
-      t.put(quad([x, 1.119, b], [x + .024, 1.119, b], [x + .024, 1.119, a], [x, 1.119, a]), OAK);
+      t.put(quad([x, 1.124, b], [x + .024, 1.124, b], [x + .024, 1.124, a], [x, 1.124, a]), OAK);
     }
   }
   t.solid(54.7, 1, 4, 3, .117, 3.87, { surface: 'wood' });
@@ -29,7 +29,7 @@ function platform(t, T) {
     for (const s of [-1, 1]) {
       const f = t.move(pose(x, 3.53, z + s * .06, 0, 1, 0, s * .74));
       f.rect(0, -.14, 0, 1.96, .28, .096, MILK, 'plain', true);
-      for (const u of [-.79, .79]) f.rect(u, -.14, 0, .25, .28, .12, RED);
+      for (const u of [-.79, .79]) f.rect(u, -.147, 0, .25, .294, .12, RED);
     }
   }
   t.rect(56.63, 2.87, 6.6, .76, .12, .16, INK);
@@ -134,7 +134,7 @@ export function crossing({ b, solids, mat, T, sheet, scene, band, lay, set, cast
   for (let i = 0; i < 4; i++) {
     const f = t.turn(61.33 + i * .92, 3.34, -44.67, 0, 38).move(pose(0, 0, 0, 0, 1, -.22));
     f.rect(0, -1.08, 0, .64, 1.08, .054, [MILK, BLUE, RED, MILK][i]);
-    f.rect(0, -.97, 0, .65, .098, .061, GOLD);
+    f.rect(0, -.97, 0, .66, .098, .072, GOLD);
   }
   return bridge(scene, mat, solids, false, b);
 }

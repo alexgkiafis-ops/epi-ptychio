@@ -8,6 +8,8 @@
      under(box, fn)        fn(a, b, c, patch) for every triangle of the ground that may lie in { x0, x1, z0, z1 }, corners [x, y, z]
      coast(x)              z of the south shore       river(z)     x of the river in its valley
      RANGES                [[x, z, height]…]: the crests of the farthest hills */
+import { gardenHeight, WHEEL } from './mill.js';
+
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = t => { t = clamp(t); return t * t * (3 - 2 * t); };
 const through = (pts, x) => { if (x <= pts[0][0]) return pts[0][1]; if (x >= pts.at(-1)[0]) return pts.at(-1)[1]; let i = 1; while (pts[i][0] < x) i++; const [a, p] = pts[i - 1], [b, q] = pts[i]; return lerp(p, q, (x - a) / (b - a)); };
 
@@ -39,13 +41,14 @@ function south(x, z) {
 /** Behind the village and beside it: as low as the village at first, and the hill of the chapel stays as it is. */
 function east(x, z) {
   const k = Math.max(soft((x - 112) / 110), soft((z - 56) / 80) * soft((x - 20) / 60)) * soft((z + 455) / 90), h = 1 + k * (3 + hills(x, z) + rough(x, z) * 2.4);
+  if (x >= 122 && x < 260 && z > -166 && z < -50) return gardenHeight(x - WHEEL.x, z - WHEEL.z, h);
   return Math.max(1, h, Math.abs(z) < 60 && x < 130 ? kept(x, z) : 1);
 }
 const north = (x, z) => { const k = soft((-462 - z) / 60); return 1 + k * (3 + hills(x, z) + rough(x, z) * 2.4) * soft((x + 331) / 30); };
 const field = x => through([[-440, 3.9], [-330, 2.2], [-250, 1.4], [-134, .95]], x);
 
 const grid = (name, us, vs, at, from, h) => ({ name, us, vs, at, from, H: us.map(u => vs.map(v => h(...at(u, v)))) }), plain = [(u, v) => [u, v], (x, z) => [x, z]];
-const EASTWARD = [90, 104, 122, 146, 178, 215, 260, 310, 370, 440, 540];
+const EASTWARD = [90, 104, 122, 146, 154, 178, 196, 215, 260, 310, 370, 440, 540];
 let made = null;
 export function patches() {
   return made ??= [

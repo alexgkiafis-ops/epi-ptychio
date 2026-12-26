@@ -24,6 +24,7 @@ function gather(heap, bake, whose) {
     part(name, of) { now = parts.find(q => q.name === name)?.heap; if (!now) parts.push({ name, of, heap: now = heap(bake).of(whose(of)) }); return p; },
     get size() { return parts.reduce((n, q) => n + q.heap.size, 0); },
     get sizes() { return Object.fromEntries(parts.map(q => [q.name, q.heap.size])); },
+    of(name) { now.of(whose(name)); return p; },
     tri(...a) { now.tri(...a); return p; }, quad(...a) { now.quad(...a); return p; }, add(...a) { now.add(...a); return p; },
     wire(pts, { tint = '#5d5066', far = 700 } = {}) { const c = rgb(tint); for (let i = 1; i < pts.length; i++) { wires.pos.push(...pts[i - 1], ...pts[i]); wires.col.push(...c, ...c); wires.far.push(far * 1.5, far * 1.5); } return p; },
     lamp(x, y, z, { r = .6, on = null, tint = '#ffe39a', of = '' } = {}) { lamps.push({ x, y, z, r, on, tint, of }); return p; },   /* of: the region that has this lamp itself, as in country.js */
@@ -35,12 +36,20 @@ function gather(heap, bake, whose) {
 
 export function raise({ self, heap, bake, put, dress, air, glsl, mesh, gone: { realm, GONE, isReal }, whose }) {
   const one = name => name ? 1 + Math.log2(whose(name)) : 0;   /* a lamp or a smoke has one owner: 1 + its place in REGIONS */
-  const all = Object.entries(PLACES).map(([name, place]) => {
+  /* From the high channel the far shore is half a kilometre away. Keep the land and its skyline,
+     leave the small holdings, wires and traffic of that shore together. */
+  const high = self === 'wheel';
+  const visible = Object.entries(PLACES).filter(([name]) => !high || !['west', 'folk'].includes(name));
+  const all = visible.map(([name, place]) => {
     const key = place.own ? `${name} ${self}` : name;
     if (!KEPT.has(key)) { const g = gather(heap, bake, whose); g.p.part(name); place.build(kit, g.p, { self }); KEPT.set(key, g.done()); }
     return KEPT.get(key);
   });
-  for (const { parts } of all) for (const { name, shape, of } of parts) if (of !== self) put(new THREE.Mesh(shape, dress(shape))).name = `far ${name}`;
+  for (const { parts } of all) for (const { name, shape, of } of parts) {
+    if (of === self) continue;
+    if (high && name.startsWith('south ') && !['south river', 'south lias'].includes(name)) continue;
+    put(new THREE.Mesh(shape, dress(shape))).name = `far ${name}`;
+  }
 
   const pos = all.flatMap(a => a.wires.pos);
   if (pos.length) {
@@ -79,11 +88,11 @@ export function raise({ self, heap, bake, put, dress, air, glsl, mesh, gone: { r
 
   /* Everybody: people.js. One mesh for the west, the south, the east and the north, as one sees them from the hill. */
   /* not in the region that is there itself: its own people stand in it */
-  const HERES = { town: f => f.of === 'town', plain: ({ x, z }) => x > -140 && z < -52 && z > -176 && x < 98 }, HERE = HERES[self], crowds = HERE ? `crowds ${self}` : 'crowds';
+  const HERES = { town: f => f.of === 'town', wheel: f => f.of === 'wheel', plain: ({ x, z }) => x > -140 && z < -52 && z > -176 && x < 98 }, HERE = HERES[self], crowds = HERE ? `crowds ${self}` : 'crowds';
   const theirs = f => Object.entries(HERES).reduce((m, [name, has]) => name !== self && has(f) ? m | whose(name) : m, 0);   /* that region has him itself */
   if (!KEPT.has(crowds)) {
     const side = ({ x, z, act }) => { if (act === 'row' || z > -100 && x < (z < 0 ? 40 : 0)) return 3;   /* what one sees with the tower */ const a = (Math.atan2(x - 80, z) / Math.PI * 180 + 405) % 360; return Math.floor(a / 90); }, sides = [[], [], [], []], away = f => self === 'town' ? Math.hypot(Math.max(-120 - f.x, 0, f.x - 32), Math.max(-350 - f.z, 0, f.z + 158)) : self === 'plain' ? Math.hypot(Math.max(-150 - f.x, 0, f.x - 48), Math.max(-178 - f.z, 0, f.z + 38)) : 0;   /* from the plain: whoever is over 100 m away has no legs, and over 230 m he is three dots */
-    for (const f of all.flatMap(a => a.folk)) { const d = away(f); if (!HERE?.(f) && (d < 230 || f.act === 'cloth')) sides[side(f)].push(d > 100 && f.small === undefined && !['row', 'goat', 'line', 'cloth'].includes(f.act) ? { ...f, small: true } : f); }
+    for (const f of all.flatMap(a => a.folk)) { const d = away(f); if (!high && !HERE?.(f) && (d < 230 || f.act === 'cloth')) sides[side(f)].push(d > 100 && f.small === undefined && !['row', 'goat', 'line', 'cloth'].includes(f.act) ? { ...f, small: true } : f); }
     KEPT.set(crowds, sides.map((l, i) => { if (!l.length) return null; const c = crowd(l, { bake, ground: kit.ground }), g = new THREE.BufferGeometry(); c.each.forEach((e, k) => { e.of = theirs(l[k]); }); const [a, b, d, e, f, h] = c.box, place = new THREE.BufferAttribute(new Float32Array(c.corners * 3), 3); place.setUsage(THREE.DynamicDrawUsage);
       g.setAttribute('position', place); g.setAttribute('color', new THREE.Float32BufferAttribute(c.color, 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(c.corners * 2).fill(.01), 2)); g.setIndex(c.index); g.boundingBox = new THREE.Box3(new THREE.Vector3(a, d, f), new THREE.Vector3(b, e, h)); g.boundingSphere = g.boundingBox.getBoundingSphere(new THREE.Sphere()); return { g, pose: c.pose, made: herd(c.each, g.index.array), name: ['south', 'east', 'north', 'west'][i] }; }));
   }
@@ -92,7 +101,8 @@ export function raise({ self, heap, bake, put, dress, air, glsl, mesh, gone: { r
   const live = (time, lit) => { for (const q of people) { const beat = Math.floor(time * 5 + q.i / 4); if (beat === q.beat || q.beat !== null && !q.m.visible) continue; q.beat = beat; q.pose(q.g.attributes.position.array, time, lit); q.g.attributes.position.needsUpdate = true; } };
 
   const ticks = [];
-  for (const [name, place] of Object.entries(PLACES)) place.live?.(kit, { self, mesh: (n, fill, of) => { const m = mesh(fill, { of, name: `${name} ${n}` }); m.userData.moves = true; return m; }, tick: fn => ticks.push(fn) });
+  for (const [name, place] of visible) place.live?.(kit, { self, mesh: (n, fill, of) => {
+    const m = mesh(fill, { name: `${name} ${n}`, of }); m.userData.moves = true; return m; }, tick: fn => ticks.push(fn) });
   /* wake(): nobody has looked for a while (the region was drawn beside another one): everybody is posed anew, seen or not */
   return { wake() { for (const q of people) q.beat = null; }, tick(time, lit) { now.value = Math.floor(time * 4) / 4 / 9; live(time, lit); words.forEach((w, i) => { burn.value[i] = !w || (w[0] === '!' ? !lit[w.slice(1)] : lit[w]) ? 1 : 0; }); for (const fn of ticks) fn(time, lit); } };
 }

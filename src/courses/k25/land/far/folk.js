@@ -12,6 +12,7 @@
    What they do: people.js. They push the bus, pull the rope of the winch, climb down from the train on their sheets, send a basket up to the cabin: all that is
    a machine stands, all that has legs moves. MONASTERY, BUS: where, in the metres of the country */
 import { shape } from '../../../../engine/shapes.js';
+import { BANK, WHEEL } from './mill.js';
 import { ground } from './kit.js';
 import { ROPE, cabinsAt, on as along } from './south.js';
 
@@ -23,7 +24,7 @@ export const FIELD = [
   { id: 'reaper', x: .4, z: -80.85, act: 'work', yaw: 270, long: 4.8, coat: '#e8d6b0', head: '#b8743a', size: 1.12 }, { id: 'ewe', x: -9.5, z: -78.85, act: 'work', yaw: 270, long: 5, coat: '#b8506e', head: '#f1ede2', size: .96 },
   { id: 'uncle', x: -11.5, z: -73.15, act: 'work', yaw: 90, long: 5.5, coat: '#6a7a4a', head: '#c98a52', size: 1.2 }, { id: 'elder', x: -18.85, z: -78.6, act: 'work', yaw: 0, long: 4, coat: '#d8c8a0', head: '#8aa05a', size: .85 },
   { id: 'lad', x: -14.2, z: -76.1, act: 'walk', yaw: 90, long: 10.8, coat: '#9db8c9', head: '#c9a57a', size: .78, hat: true, step: 0 }];
-export const MONASTERY = { x: 306, z: 49, y: 81 }, BUS = { x: 212, z: -64, yaw: 153 }, HOIST = { x: 288, z: 63.1, top: 91.6 };
+export const MONASTERY = { x: 306, z: 49, y: 81 }, BUS = { x: 212, z: -32, yaw: 153 }, HOIST = { x: 288, z: 63.1, top: 91.6 };
 const DARK = '#40323f', CABIN = (() => { let q; return { *[Symbol.iterator]() { yield* q ??= (([x, y, z]) => [x, y - 8, z])(along(ROPE({ ground }), cabinsAt(-1)[0])); } }; })();   /* the floor of the cabin that hangs lower */
 /** A cypress seen from far: five sides and a point. */
 function spire(p, x, z, h, r, tint = '#4f6b45') { const y = ground(x, z) - 1, q = [0, 1, 2, 3, 4].map(i => [x + Math.sin(i * 1.257) * r, y + h * .22, z + Math.cos(i * 1.257) * r]); q.forEach((a, i) => { const b = q[(i + 1) % 5]; p.tri(a, b, [x, y + h, z], tint).tri([x, y, z], b, a, tint); }); }
@@ -64,11 +65,11 @@ function bus(kit, p) {
 export function build(kit, p) { north(kit, p); water(p); }
 export function east(kit, p) {
   bus(kit, p);
-  { const y = (a, b) => ground(a, b); for (const [a, b, t] of [[208.4, -56.2, '#8a5a3e'], [202.2, -54.6, '#5b3f3a'], [204.8, -56.2, '#d9b06a']]) p.add([{ s: kit.box(-.7, .7, 0, .8, -.4, .4, 'y'), tint: t }], a, y(a, b), b, a); }
+  { const y = (a, b) => ground(a, b); for (const [a, b, t] of [[208.4, -24.2, '#8a5a3e'], [202.2, -22.6, '#5b3f3a'], [204.8, -24.2, '#d9b06a']]) p.add([{ s: kit.box(-.7, .7, 0, .8, -.4, .4, 'y'), tint: t }], a, y(a, b), b, a); }
   /* three push, one looks into the engine, which smokes, and the others give advice */
   { const a = BUS.yaw / RAD, at = (u, v) => [BUS.x + Math.cos(a) * u + Math.sin(a) * v, BUS.z - Math.sin(a) * u + Math.cos(a) * v], y = ground(BUS.x, BUS.z) + .3;
     for (const u of [-1, 0, 1]) p.folk(...at(u, -7), { act: 'push', yaw: BUS.yaw, y, size: 1.5, step: 0 }); p.folk(...at(.3, 7), { act: 'work', hat: false, yaw: BUS.yaw + 180, y, size: 1.5 }); { const [b, c] = at(0, 5.6); p.smoke(b, y + 2, c, { size: .5 }); } }
-  p.folk(203, -55.6, { act: 'sit', yaw: 60, y: ground(203, -55.6) + .8 }); p.folk(207.4, -53.2, { act: 'wave', yaw: 250, size: 1.5 }); p.folk(201, -58, { act: 'walk', yaw: 130, long: 5, size: 1.4 }); p.folk(218, -58, { yaw: 300, size: 1.4 });
+  p.folk(203, -23.6, { act: 'sit', yaw: 60, y: ground(203, -23.6) + .8 }); p.folk(207.4, -21.2, { act: 'wave', yaw: 250, size: 1.5 }); p.folk(201, -26, { act: 'walk', yaw: 130, long: 5, size: 1.4 }); p.folk(218, -26, { yaw: 300, size: 1.4 });
 
   monastery(kit, p);
   kit.road(p, [[184, 62], [204, 55], [222, 45], [246, 34], [268, 25], [282, 32], [288, 46]], { wide: 3.4 });
@@ -105,7 +106,8 @@ export function south(kit, p) {
 function north(kit, p) {
   for (const { x, z, id, ...o } of FIELD) p.folk(x, z, o);   /* over the bridge, in the first field */
   p.folk(-46, -192, { of: 'town', act: 'work', yaw: 180, size: 1.6 }); p.folk(-34, -193, { of: 'town', yaw: 250, size: 1.6 }); p.folk(-66, -206, { of: 'town', act: 'walk', yaw: 80, long: 18, size: 1.6, hat: true });
-  p.folk(104, -140, { act: 'work', yaw: 90, size: 1.35 }); p.folk(112, -128, { act: 'work', yaw: 200, size: 1.35 }); p.folk(118, -88, { act: 'wave', yaw: 200, size: 1.4, until: 'tolls' }); p.folk(131, -85, { act: 'stand', yaw: 200, size: 1.4, until: 'tolls' });   /* they stand under the wheel and look up */
+  p.folk(104, -140, { act: 'work', yaw: 90, size: 1.35 }); p.folk(112, -128, { act: 'work', yaw: 200, size: 1.35 }); p.folk(WHEEL.x - 20, WHEEL.z + 6, { of: 'wheel', act: 'wave', yaw: 120, size: 1.2, until: 'tolls' });
+  p.folk(WHEEL.x + BANK[0], WHEEL.z + BANK[1], { of: 'wheel', act: 'stand', yaw: 230, size: 1.8 });   /* they stand under the wheel and look up */
   p.folk(-236, -92, { act: 'walk', yaw: 90, long: 60, small: true, size: 1.8 });
 }
 function water(p) {

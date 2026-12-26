@@ -1,4 +1,4 @@
-/* node tools/promise.mjs [coast|plain]   Compare the two open places that build stand-ins for each other. Coordinates and sizes in metres of the country.
+/* node tools/promise.mjs [coast|plain|wheel]   Compare the open places that build stand-ins for each other. Coordinates and sizes in metres of the country.
    Sample the surfaces, not just the corners (a whole wall can be two triangles). Join neighbouring unmatched samples into lumps and give their most
    common tints. The far side can leave out small things. This is a list to look through: a wall, a tree or a rock may be simpler on purpose.
    Include the western shore and low stages, even beyond the end of the walk. The yard, hall and classroom don't build country meshes.
@@ -46,15 +46,19 @@ export function missing(faces, other, inside = () => true, gap = 1.5) {
 async function main(ids) {
   survey();
   const rooms = { coast: await room('coast'), plain: await room('plain') };
+  const { REGIONS } = await import('../src/courses/k25/land/country.js');
+  if (ids.includes('wheel')) rooms.wheel = await room('wheel');
   for (const id of ids) {
-    const plain = id === 'plain', own = rooms[id], away = rooms[plain ? 'coast' : 'plain'], offset = own.scene.userData.offset;
+    const wheel = id === 'wheel', plain = id === 'plain', own = rooms[id], away = rooms[plain ? 'coast' : 'plain'], offset = own.scene.userData.offset;
     const here = collect(own.scene, false).filter(f => !/train|boat|gull|stork|smoke|flock|siren|chains|shade|water|stalk|plain field|hill grass|people in the fields/i.test(f.name));
-    const there = collect(away.scene, true).filter(f => (f.of & (plain ? 2 : 1)) && !/train|smoke|hill|track|fields/.test(f.label));
+    const there = collect(away.scene, true).filter(f => (f.of & (1 << REGIONS.indexOf(id))) && !/train|smoke|hill|track|fields/.test(f.label));
     /* On the bridge each place has part of the next one already, outside the far batch. */
-    const border = collect(away.scene, false).filter(f => f.v.every(p => plain ? p.z <= -53.7 : p.z >= 60));
+    const border = wheel ? [] : collect(away.scene, false).filter(f => f.v.every(p => plain ? p.z <= -53.7 : p.z >= 60));
     for (const [faces, off] of [[here, offset], [border, away.scene.userData.offset]]) for (const f of faces) f.v = f.v.map(p => p.clone().add(off));
     there.push(...border);
-    const inside = ({ x, y, z }) => plain
+    const inside = ({ x, y, z }) => wheel
+      ? x > 38 && x < 240 && z > -146 && z < -46 && y > own.world.ground(x - offset.x, z - offset.z) + 1.1
+      : plain
       ? x > -330 && x < 36 && z > -175 && z <= (x < -20 ? -41 : -54) && y >= 1.24
       : x > -75 && x < 96 && z > -46 && z < 47 && y > Math.max(1, own.world.ground?.(x, z) ?? 1) + .25;
     for (const [where, a, b, min] of [['only far', there, here, -1], ['only here', here, there, 2]]) {

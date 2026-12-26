@@ -158,7 +158,7 @@ export function quit(m) {
 export function put(m, x, z, yaw = m.yaw, y = 0) {
   const b = m.body;
   ended(m, false);
-  b.x = x; b.y = b.ground = y; b.z = z; b.vx = b.vy = b.vz = 0; b.grounded = true;
+  b.x = x; b.y = b.ground = y; b.z = z; b.vx = b.vy = b.vz = 0; b.grounded = true; b.floor = null;
   m.yaw = yaw; m.soft.x = m.soft.y = m.soft.z = 0; m.speed = 0; m.reel = 0; m.facing = null; m.fresh = true;
   m.jumped = m.slipping = false; m.sinceGround = 0; m.sinceAsk = 9; m.pushing = null;
 }
@@ -178,6 +178,7 @@ export function freeze(m, on) {
 
 /** want: { x, z } direction in the world with length up to 1, jump: true on the frame it was pressed, dash: he is in a hurry. */
 export function drive(m, world, want, dt, also = null) {
+  if (world.beforeDrive) want = world.beforeDrive(m, want, dt);
   if (m.flight !== null) return glide(m, world, dt);
   const b = m.body, d = m.doing, asked = Math.hypot(want.x, want.z);
 
@@ -228,14 +229,17 @@ export function drive(m, world, want, dt, also = null) {
   const grip = flung && !b.grounded ? 0 : (slide ? SLIP_GRIP : b.grounded ? GRIP : AIR_GRIP) * (m.reel > 0 ? LOOSE : 1) * dt;
   const ax = tx - b.vx, az = tz - b.vz, a = Math.hypot(ax, az), k = a > grip ? grip / a : 1;
   b.vx += ax * k; b.vz += az * k;
-  const px = b.vx, pz = b.vz;
+  const px = b.vx, pz = b.vz, deck = b.grounded && b.floor?.deck ? b.floor : null;
   move(world, b, dt, GRAVITY, also);
   if (m.reel > 0 && b.grounded) m.reel -= dt;
 
   /* Hide sudden corrections: stepping on a ledge, or being pushed off an edge. */
-  const jx = b.x - wasX - px * dt, jz = b.z - wasZ - pz * dt, pop = Math.hypot(jx, jz) - Math.hypot(px, pz) * dt;
+  /* A moving floor is already continuous. Smoothing its translation as a bump would leave his feet
+     behind the bucket, and send that same lag to whoever sees him. */
+  const along = deck && b.floor === deck;
+  const jx = b.x - wasX - px * dt - (along ? deck.dx + dt * deck.flowX : 0), jz = b.z - wasZ - pz * dt - (along ? deck.dz + dt * deck.flowZ : 0), pop = Math.hypot(jx, jz) - Math.hypot(px, pz) * dt;
   if (pop > .02) { m.soft.x -= jx; m.soft.z -= jz; }
-  if (wasGrounded && b.grounded) m.soft.y -= b.y - wasY;
+  if (wasGrounded && b.grounded) m.soft.y -= b.y - wasY - (along ? deck.dy : 0);
   const fade = Math.exp(-dt * 16);
   m.soft.x *= fade; m.soft.y *= fade; m.soft.z *= fade;
 
