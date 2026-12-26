@@ -275,7 +275,7 @@ async function start() {
     const mine = document.querySelector('script[type=module][src]')?.getAttribute('src');
     try { const r = await fetch(location.pathname, { cache: 'no-store' }); return !!mine && r.ok && !(await r.text()).includes(mine); } catch { return false; }
   };
-  /** how: { at, from, with, again, seamless }, all optional. seamless: no curtain, see go(). It happens at once if the place is ready
+  /** how: { at, from, with, again, seamless, lost }, all optional. lost: the line, as say() takes it, if the place does not come. seamless: no curtain, see go(). It happens at once if the place is ready
       (game.near), and else as soon as it is. again: the place is told to restart() first (the menu's «Ξεκίνα πάλι»).
       The rest: at: { x, y, z, yaw, look } there, else where its spawn(from, with) says. from: the name
       of the place to come from, else the one the player is in. with: whatever start(from, with) of the place needs to know.
@@ -323,7 +323,7 @@ async function start() {
       there.started = true; mood(); safe(there.place, 'start', from, o.with); warn();
       prepare(name);   /* what he has not seen yet, a sign behind a house, the floor of a machine, is painted and sent to the card now, a little in each frame, and not at the moment he sees it */
     }
-    else say({ text: await outdated() ? 'Βγήκε καινούργια έκδοση του παιχνιδιού. Ανανέωσε τη σελίδα: η πρόοδός σου είναι κρατημένη.' : 'Η πόρτα κόλλησε. Μάλλον φταίει το δίκτυο.' });
+    else say(await outdated() ? { text: 'Βγήκε καινούργια έκδοση του παιχνιδιού. Ανανέωσε τη σελίδα: η πρόοδός σου είναι κρατημένη.' } : o.lost ?? { text: 'Η πόρτα κόλλησε. Μάλλον φταίει το δίκτυο.' });
     /* The first real picture uploads what is in sight, even a sign added by start().
        Do that before uncovering the canvas. Otherwise the old picture can be exposed
        and the player already running before he has a single frame of where he is. */
@@ -371,8 +371,9 @@ async function start() {
     /* He wakes up in his chair: his eyelids close here, and the classroom opens them again (src/courses/k25/class/eyes.js). */
     const lids = wake && await COURSES[here.course].asleep().catch(() => null);
     if (lids) { await lids.shut(.55); if (state !== 'play') return lids.clear(); }
-    const there = await travel(to.to, { with: to.with });
+    const off = here.place.leave?.over?.(), there = await travel(to.to, { with: to.with });   /* over: something of its own lies over the doors on this way (src/trials/page.js) */
     if (!there) lids?.clear();
+    off?.(there);
     return there;
   }
 

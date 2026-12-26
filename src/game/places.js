@@ -61,12 +61,12 @@ export const recalled = (name, places = PLACES, first = 'yard') => name === firs
 
 /** What the menu offers whoever is stuck in a place: { restart, leave }. restart: the place has a restart(), which forgets what was done
     in that room only. Out in a country that is no room: there begun() of the place says what would begin again, { name, sub } for the row of the menu, or null
-    while nothing is begun, and then the row is not there. leave: { to, with } for game.travel: what the place says (`leave`), else where its own exit leads, else the
+    while nothing is begun, and then the row is not there. leave: { to, with } for game.travel: what the place says (`leave`, and sub: its own words under the row), else where its own exit leads, else the
     classroom of its course, else the yard. The yard itself has neither: there is nothing to undo there and nowhere to go back to. */
 export function ways(name, place, places = PLACES, courses = COURSES, first = 'yard') {
   if (name === first || !place) return { restart: false, leave: null };
   const course = places[name]?.course, home = course && courses[course]?.first !== name ? courses[course]?.first : null;
-  const to = place.leave?.to ? { to: place.leave.to, with: place.leave.with } : place.exit ? { to: place.exit.to ?? first } : { to: home ?? first };
+  const to = place.leave?.to ? { to: place.leave.to, with: place.leave.with, ...place.leave.sub && { sub: place.leave.sub } } : place.exit ? { to: place.exit.to ?? first } : { to: home ?? first };
   return { restart: typeof place.restart === 'function' && (place.begun ? place.begun() ?? false : true), leave: to };
 }
 

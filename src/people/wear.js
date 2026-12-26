@@ -407,6 +407,8 @@ export const EXTRA = {
     g.fillStyle = PAPER; g.fillRect(w / 2 - 3.4, 16, 6.8, 8.6); g.fillStyle = x.C.fur[2]; g.fillRect(w / 2 - 1.6, 17.6, 3.2, 3); g.fillStyle = INK; g.fillRect(w / 2 - 2.2, 22, 4.4, .9);
   }); } },
   tie: { before(x) { x.chest.push((g, w) => { const c = ramp(x.look.tie ?? '#d8321f'); g.fillStyle = c[2]; g.beginPath(); g.moveTo(w / 2 - 2.4, 1); g.lineTo(w / 2 + 2.4, 1); g.lineTo(w / 2 + 3, 20); g.lineTo(w / 2, 24); g.lineTo(w / 2 - 3, 20); g.fill(); g.fillStyle = c[0]; g.fillRect(w / 2 - 2.6, 3.6, 5.2, 1.2); }); } },
+  /* The whites of somebody who paints: what has dripped on them, in the pencils of the coat, the red and the yellow of every chest, and the colour of its collar. */
+  splashes: { before(x) { x.chest.push((g, w, h, c, a) => { for (const [k, u, v, r] of [['#f2c230', .4, .5, 2.2], [a[2], .62, .6, 2], ['#d8321f', .56, .38, 1.3], ['#2a4fa8', .35, .64, 1.4], ['#f2c230', .7, .42, 1.5], ['#f2c230', .08, .5, 2], [a[2], .92, .58, 1.8], ['#d8321f', .16, .36, 1.2]]) { g.fillStyle = k; g.beginPath(); g.ellipse(u * w, v * h, r, r * .8, .5, 0, TAU); g.fill(); } }); } },
   badge: { before(x) { x.chest.push((g, w) => { g.fillStyle = '#f2c230'; g.beginPath(); g.arc(w / 2 - 10, 12, 3, 0, TAU); g.fill(); g.fillStyle = '#b8742a'; g.fillRect(w / 2 - 11, 11, 2, 2); }); } },
   scarf: { make(x) {
     const { B, add } = x, c = ramp(x.look.scarf ?? '#d8a02a'), a = ramp(x.look.scarf2 ?? '#7a2a3a'), y = B.T * .9, r = B.br * .78;

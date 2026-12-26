@@ -135,8 +135,8 @@ function grannyOf(game, granny, needles = null) {
   };
 }
 
-/** yard: what createYard() returns. needles, doors: what the end of the story puts into it (src/player/scarf.js, src/courses/k25/hall/door.js). */
-export function live(game, yard, { needles = null, doors = null } = {}) {
+/** yard: what createYard() returns. needles, doors: what the end of the story puts into it (src/player/scarf.js, src/courses/k25/hall/door.js). maker: the one who makes the game (maker.js). */
+export function live(game, yard, { needles = null, doors = null, maker = null } = {}) {
   const bark = id => game.say(BARRIERS[id], { about: id, from: driver });
   const thing = id => { const { name, verb, says, barrier } = THINGS[id]; return { id, title: name, verb, do: () => barrier ? bark(barrier) : game.say(says) }; };
   const entrance = d => {
@@ -152,7 +152,7 @@ export function live(game, yard, { needles = null, doors = null } = {}) {
   const leaves = box(K25.x - K25.w / 2, K25.x + K25.w / 2, K25.z - .3, K25.z, 0, K25.h, { tag: 'door', barrier: K25.id, cam: false });
   function bar(yes) { const { solids } = yard.world ?? {}; if (!solids || yes === solids.includes(leaves)) return; if (yes) solids.push(leaves); else solids.splice(solids.indexOf(leaves), 1); yard.world.grid = null; }
   const spots = [
-    ...DOORS.map(entrance), granny.spot,
+    ...DOORS.map(entrance), granny.spot, ...maker ? [maker.spot] : [],
     /* The amphitheatre, where the exam is. Its door is on the wall only from the moment the lecture is over: until then the yard is as it always was.
        The other door of it is in the court behind the old pile, and nobody gets there. */
     { id: 'hall', x: UPPER.x, z: UPPER.z, w: 1.8, reach: 1.5, verb: WORDS.enter, title: WORDS.hall, when: answered, do: () => game.travel('k25/hall', { with: { door: 'up', exam: true } }) },
@@ -164,10 +164,11 @@ export function live(game, yard, { needles = null, doors = null } = {}) {
 
   let open = false, ajar = 0, shown = null, called = false, last = -99;   /* called: she has, since he came to the door. Before he touches it, so that it is never just a locked door. last: when. Whoever goes on pushing does not hear it at once again */
   return {
-    ...yard, spots, sounds: new URL('../courses/k25/yard/sounds.js', import.meta.url), probe: { get asks() { return granny.asks; } },
+    ...yard, spots, sounds: new URL('../courses/k25/yard/sounds.js', import.meta.url), probe: { get asks() { return granny.asks; }, maker: maker?.him },
     /** Whoever comes back from a course steps out of its own door. */
     spawn(from, how) {
       if (from === 'k25/hall') return back('up');   /* whichever door he took inside: the court behind the pile has no way out */
+      if (from === 'trials' && maker) return maker.spawn;
       const d = door(from?.split('/')[0]);
       /* On a phone on its side the talk box is over the top of the picture, and the one who talks sits up there. */
       /* Held upright the picture is narrow: then it looks at granny, and not between her and the door. */
@@ -175,10 +176,12 @@ export function live(game, yard, { needles = null, doors = null } = {}) {
       const [fx, fz] = facing[d.face];
       return { x: d.x + fx * OUT, z: d.z + fz * OUT, yaw: Math.atan2(fx, fz) };
     },
-    start() { granny.start(); bar(granny.lacks); called = false; if (doors?.group) doors.group.visible = answered(); if (answered()) game.fetch('k25/hall'); },
+    start(from) { granny.start(); maker?.start(from); bar(granny.lacks); called = false; if (doors?.group) doors.group.visible = answered(); if (answered()) game.fetch('k25/hall'); },
+    stop() { maker?.stop(); },
     alive(dt, time, who) { yard.update(dt, time, who); },
     update(dt, time, who) {
       if (game.mode !== 'title') granny.update(dt, time);
+      maker?.update(dt);
       const away = Math.hypot(who.x - K25.x, who.z - K25.z), was = open, shut = granny.lacks;
       bar(shut); open = !shut && away < (open ? 4.6 : 3.4);
       if (!shut || away > 8) called = false; else if (away < 4 && !called && game.mode !== 'title' && !game.ui.saying) { called = true; last = game.time; granny.call(); }
@@ -203,8 +206,9 @@ export function live(game, yard, { needles = null, doors = null } = {}) {
 
 /** It draws on a canvas as soon as it is loaded, so not before somebody wants to see it: the tests do not. */
 export async function createPlace(game) {
-  const [{ createYard }, { createNeedles }, { createDoors }] = await Promise.all([import('./yard.js'), import('../player/scarf.js'), import('../courses/k25/hall/door.js')]);
+  const [{ createYard }, { createNeedles }, { createDoors }, { createMaker }] = await Promise.all([import('./yard.js'), import('../player/scarf.js'), import('../courses/k25/hall/door.js'), import('./maker.js')]);
   const yard = createYard(), doors = createDoors(game, yard.world);
   yard.scene.add(doors.group);
-  return live(game, yard, { needles: createNeedles(yard.granny), doors });
+  const needles = createNeedles(yard.granny);
+  return live(game, yard, { needles, doors, maker: createMaker(game, yard) });   /* he is painted last: every picture takes the next numbers of one die, and the others keep theirs */
 }

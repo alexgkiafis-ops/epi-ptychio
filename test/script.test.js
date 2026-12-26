@@ -5,12 +5,13 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { GRANNY } from '../src/content/talk.js';
+import { GRANNY, MAKER } from '../src/content/talk.js';
 import { LECTURE, TEXT, WANTS } from '../src/courses/k25/class/lines.js';
 import { SEATS, boardSays } from '../src/courses/k25/class/seats.js';
 import * as COAST from '../src/courses/k25/coast/lines.js';
 import { LIGHT, goal } from '../src/courses/k25/coast/play.js';
 import { ENDS, SOFAR } from '../src/courses/k25/sofar.js';
+import * as PAPER from '../src/trials/lines.js';
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 /** One line of text, without what makes it bold, and with the same letters and circles wherever the document has one for all of them. */
@@ -20,7 +21,7 @@ const all = o => typeof o === 'string' ? [o] : Array.isArray(o) ? o.flatMap(all)
 
 const { OVER, ...LINES } = COAST, { end, title, verb, bag, stripes, ...YARD } = GRANNY, { pass, chair, professor, ...CLASS } = TEXT, { board, exam, ...WANTED } = WANTS;
 const life = read('src/courses/k25/coast/life.js'), village = [...life.slice(life.indexOf('const SAY'), life.indexOf('export function')).matchAll(/'([^']+[.!])'/g)].map(m => m[1]);
-const said = [...all([LINES, YARD, CLASS, WANTED, LECTURE, ENDS['k25/coast'], SEATS.map(s => s.line), boardSays(false).map(l => l.text)]).filter(t => /[α-ω]/i.test(t)), ...village,
+const said = [...all([LINES, YARD, MAKER, PAPER, CLASS, WANTED, LECTURE, ENDS['k25/coast'], SEATS.map(s => s.line), boardSays(false).map(l => l.text)]).filter(t => /[α-ω]/i.test(t)), ...village,
   LINES.WALK.own.after('…')[0], LINES.ASTRAY.no('…'), LINES.ASTRAY.letter('a', 'b'), LINES.ASTRAY.away('Κλειδωμένο'), LINES.ASTRAY.disc('Κλειδωμένο')];
 
 test('every line that is said stands in the script', () => {

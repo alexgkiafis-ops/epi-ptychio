@@ -56,7 +56,7 @@
                       → true if the sentence changed. aim: { text, mark, want, why, parts, open } as it stands now, for the tools.
                       task() opens or folds it, as its key G and a finger on it do → true if there was anything to open
      room({ name, restart, leave } | null)   what the menu offers for the place the player is in: «Ξεκίνα πάλι αυτό το δωμάτιο» if
-                      restart is true, or its own words if it is { name, sub }, «Βγες από εδώ» if leave is, or «Ξύπνα» if he is asleep there (wake).
+                      restart is true, or its own words if it is { name, sub }, «Βγες από εδώ» if leave is (leave.sub: its own words under it), or «Ξύπνα» if he is asleep there (wake).
                       null, or neither: the two rows are not there
      jumps(text)      another word on the jump button of a phone, or null. The same word again costs nothing, so it may be said in every frame
      keys(yes)        a place has taken the keys that walk: the stick and the jump button are away
@@ -753,7 +753,7 @@ export function createUI(root, on) {
       again.hidden = !o?.restart; out.hidden = !o?.leave; roomy.hidden = again.hidden && out.hidden;
       again.querySelector('.name').textContent = o?.restart?.name ?? 'Ξεκίνα πάλι αυτό το δωμάτιο'; again.querySelector('.sub').textContent = o?.restart?.sub ?? 'ξεχνιέται μόνο ό,τι έκανες εδώ μέσα';
       out.querySelector('.name').textContent = o?.wake ? 'Ξύπνα' : 'Βγες από εδώ';
-      out.querySelector('.sub').textContent = o?.wake ? 'ξυπνάς στην αίθουσα και συνεχίζεις από εδώ όποτε θέλεις' : 'ό,τι έκανες μένει όπως είναι';
+      out.querySelector('.sub').textContent = o?.wake ? 'ξυπνάς στην αίθουσα και συνεχίζεις από εδώ όποτε θέλεις' : o?.leave?.sub ?? 'ό,τι έκανες μένει όπως είναι';
     },
     /** A place may say its word in every frame: the page is only written when the word is another one. */
     jumps(text) {

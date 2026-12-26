@@ -1,8 +1,16 @@
-/* Every word of the test floor itself. What a test says is in its own folder. */
-export const GOAL = { text: 'Μπες σε ένα τετράγωνο και δοκίμασε', want: 'Κάθε τετράγωνο έχει μία ιδέα για άσκηση. Δεν μετράει πουθενά και φεύγεις όποτε θέλεις.', why: 'Ό,τι αρέσει μπαίνει μετά στο παιχνίδι.' };
-export const MAKER = { ask: 'Γυρνάμε στην αυλή;', yes: 'Ναι', no: 'Όχι ακόμα' };
-export const BACK = { verb: 'Γύρνα στην', title: 'αυλή' };
-export const EDGE = 'Πιο πέρα δεν έχει τίποτα.';
+/* What is written on the test floor and what the pigeon thinks there. What the maker says is MAKER in src/content/talk.js, and what a test says is in its own folder.
+   All of it stands in docs/script.md, «Ο Δημιουργός και οι Δοκιμές», too (npm test compares). */
+/** Where he is, as he arrives. */
+export const AREA = 'Δοκιμές · πρόχειρο';
+/** While no test runs. It carries what somebody must know who has read no line. */
+export const GOAL = { tag: 'Αν θέλεις', text: 'Μπες σε μια δοκιμή: το τετράγωνο με το μαύρο περίγραμμα', want: 'Εδώ δοκιμάζονται ιδέες για το παιχνίδι, πριν χτιστούν. Τίποτα δεν είναι τελικό.', why: 'Στο μάθημα δεν μετράει. Στην αυλή γυρίζεις από τον Δημιουργό ή από τη ζωγραφιά του.' };
+/** The way back: the drawing on his easel, and the words under the row of the menu. */
+export const BACK = { verb: 'Βγες', title: 'Αυλή' };
+export const LEAVE = 'Γυρίζεις στην αυλή, δίπλα στον Δημιουργό. Δεν χάνεις τίποτα.';
+export const EDGE = 'Εδώ τελειώνει το χαρτί.';
+export const EMPTY = 'Άδειο. Εδώ δεν έχει μπει τίποτα ακόμα.';
 export const LATE = 'Αυτή η δοκιμή δεν ήρθε. Μάλλον φταίει το δίκτυο, ξαναπροσπαθεί μόνη της.';
+/** On the sign of a test, before its number. */
+export const SIGN = 'ΔΟΚΙΜΗ';
 /** The row of the menu, for a test that says no words of its own. */
 export const AGAIN = { name: 'Ξεκίνα τη δοκιμή από την αρχή', sub: 'ξεχνιέται μόνο ό,τι έκανες σε αυτό το τετράγωνο' };

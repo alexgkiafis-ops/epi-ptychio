@@ -15,6 +15,7 @@ import { miss } from './names.js';
 import { person } from './people.js';
 import { granny } from './peristera.js';
 import { trim as stamps } from './argyris.js';
+import { trim as hatted } from './maker.js';
 
 export const CAST = {
   granny: { name: 'Γιαγιά', voice: 'peristera', line: 'Έφαγες, έτσι;', make: granny, look: { species: 'pigeon' } },
@@ -67,6 +68,9 @@ export const CAST = {
     look: { species: 'pig', build: { tall: 1.5, round: .9 }, top: ['vest', '#4a5a3a', '#8a2238'], bottom: ['trousers', '#3a3a44'], shoes: ['loafers', '#2a2430', '#f2c230'], extras: ['glasses', 'tie'], tie: '#8a2238', frames: '#b8842a', face: { lids: .4, frown: .2 } } },
   mother: { name: 'Η Μάνα', voice: 'guard', line: 'Έφαγες; Πήρες πτυχίο; Με αυτή τη σειρά.',
     look: { species: 'rabbit', ears: 'flop', build: 'round', fur: '#f1e9dc', alt: '#fbf6ee', top: ['sweater', '#d86a8a', '#f7f2e4'], bottom: ['skirt', '#5a4a7a'], shoes: ['slippers', '#d86a8a', '#f7f2e4'], extras: ['scarf', 'tupper'], scarf: '#5a4a7a', scarf2: '#f2c230', marks: ['blush'], face: { lids: .2, frown: -.3 } } },
+  /* The one who makes the game (src/world/maker.js, src/trials): a painter in his whites, with a hat folded from a sheet of his squared paper. Nothing of him says who that is outside of it. */
+  maker: { name: 'Ο Δημιουργός', voice: 'goat', line: 'Αύριο θα είναι έτοιμο. Το λέω από πέρσι.', trim: hatted,
+    look: { species: 'goat', build: { tall: 1.66, round: .45, legs: .37, head: .29 }, fur: '#a9794a', alt: '#f1e4cc', top: ['coat', '#f1ede2', '#32554e'], bottom: ['trousers', '#e4dccb'], shoes: ['boots', '#5a3a22'], extras: ['splashes'], marks: ['bags'], face: { lids: .42, frown: -.05 } } },
   invigilator: { name: 'Ο Επιτηρητής', voice: 'door', line: 'Τα μάτια στην κόλλα σου. Τα δικά μου είναι παντού.',
     look: { species: 'bear', build: 'broad', top: ['suit', '#2a2430', '#f1ede2'], bottom: ['trousers', '#2a2430'], shoes: ['loafers', '#2a2430', '#b8b0a0'], extras: ['shades', 'tie'], tie: '#2a2430', face: { lids: .3, frown: .4 } } }
 };
