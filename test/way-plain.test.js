@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { Vector3 } from 'three';
 import { enter } from './kit/place.js';
 import { plays, rounds } from './kit/small.js';
+import { YARD } from '../src/courses/k25/plain/wire.js';
 
 const { ENDS } = await import('../src/courses/k25/sofar.js'), plain = await import('../src/courses/k25/plain/index.js'), L = await import('../src/courses/k25/plain/lines.js'), { ASKED, TRAINS, WHOLE, before, goes, lets } = await import('../src/courses/k25/plain/play.js'), { LETTERS, MAST } = await import('../src/courses/k25/plain/train.js');
 const words = lines => (Array.isArray(lines) ? lines : [lines]).map(l => Array.isArray(l) ? l.at(-1) : l.text ?? l), has = (g, line) => g.said.some(([, text]) => text === line);
@@ -264,20 +265,40 @@ test('the end, as long as nothing comes after it: the train stands there, nobody
   await use('driver'); await g.read(); assert.ok(has(g, L.LEAVING.waits)); assert.ok(!has(g, L.LEAVING.ready), 'nor does he call him'); await use('granny'); await g.read(); assert.ok(has(g, ENDS['k25/plain'].granny));
 });
 
-test('whoever only runs past the four lines keeps his own picture, and it goes up as soon as he stops there', async () => {
-  const { enter } = await import('./kit/place.js'), { before } = await import('../src/courses/k25/plain/play.js'), g = await enter(await import('../src/courses/k25/plain/index.js'), { name: 'k25/plain', mem: { ...before('wire'), lena: 2 } });
-  const shown = [], was = g.game.frame; g.game.frame = (v, secs) => { shown.push(v ? v.from ?? v : null); return was?.(v, secs); };
-  const seen = () => shown.filter(Boolean);
-  /* straight through the yard, from the road of the town and back to it */
-  for (const [z, from, to] of [[-12, 53, 16], [-20, 53, 16], [-20, 16, 53]]) { g.stand(from, z, Math.sign(to - from) * Math.PI / 2); await g.run(1); shown.length = 0; await g.push(Math.sign(to - from), 0, 8); assert.ok(Math.abs(g.hero.x - to) < 3, `he is through: ${g.hero.x}`); assert.deepEqual(seen(), [], 'no picture of the lines on the way'); }
-  /* on the way somebody shows him something: he sees that, and when it is over his own picture again, not that of the yard */
-  g.stand(53, -12, -Math.PI / 2); await g.run(1); const train = g.place.spots.find(s => s.id === 'train'); shown.length = 0; await g.push(-1, 0, 1); train.do(); await g.push(-1, 0, 1.2); assert.equal(seen().length, 1, 'the driver');
-  for (let i = 0; i < 6 && g.probe.talking; i++) { g.game.stage.next(); await g.push(-1, 0, .3); } assert.ok(!g.probe.talking && g.hero.x > 22 && g.hero.x < 48, `it is over, and he is in the yard: ${g.hero.x}`); assert.equal(seen().length, 1, 'and nothing after it'); assert.equal(shown.at(-1), null);
-  /* he runs against a buffer at the end of a line, with his finger still on the key: that is no stop */
-  g.stand(53, -24, -Math.PI / 2); await g.run(.5); shown.length = 0; g.game.input = { ahead: 1, right: 0 }; await g.push(-1, 0, 6.5); assert.ok(g.hero.x > 28, `it holds him: ${g.hero.x}`); assert.deepEqual(seen(), []);
-  g.game.input = { ahead: 0, right: 0 }; await g.run(.6); assert.ok(seen().length > 0, `he has let go at ${g.hero.x.toFixed(1)}, ${g.hero.z.toFixed(1)}, and sees them from above`);
-  /* and there it stays while he walks about in it, until he is out */
-  shown.length = 0; await g.push(-1, 1, 1.5); assert.ok(!shown.includes(null), 'he walks about, and it stays'); await g.push(0, 1, 6); assert.equal(shown.at(-1), null, `out of the yard: ${g.hero.z.toFixed(1)}`);
+/** What the camera has been told, and whether it is the picture of this line. */
+function lens(g) {
+  const { yard, five } = g.probe.S.wire.probe, all = [...yard, five], shown = [], was = g.game.frame; g.game.frame = (v, secs) => { shown.push(v); return was?.(v, secs); };
+  const same = (v, r) => { const o = r.view(innerWidth, innerHeight, YARD[all.indexOf(r)]?.tilt); return !!v?.from && Math.hypot(v.from.x - o.from.x, v.from.y - o.from.y, v.from.z - o.from.z) < .01; };
+  return { all, shown, clear: () => { shown.length = 0; }, over: r => shown.length > 0 && same(shown.at(-1), r) };
+}
+const ALL = ['ba', 'a ∪ b', 'a*', '(ba)*'], WHEN = [['before Lena has asked', {}], ['while he is asked', { lena: 2 }], ['when everything counts', { lena: 2, signs: ALL }], ['for whoever knows the signs', { lena: 2, known: true }], ['when the answer is sent', { lena: 2, signs: ALL, sent: true }]];
+test('whoever only crosses the yard, stops there or leans against something keeps his own picture, before, during and after what is asked of him', async () => {
+  const g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2 } }), { shown, clear } = lens(g);
+  for (const [when, o] of WHEN) {
+    await g.back({ mem: { ...before('wire'), board: { text: 'a*b*', n: 4 }, ...o } }); g.stand(53, -20, 0); await g.run(1); await g.read(); await g.run(2);
+    for (const [x, z, dx, dz] of [[53, -12, -1, 0], [16, -20, 1, 0], [27.8, 0, 0, -1], [33.6, -30, 0, 1], [47, -29, -1, 1], [21, -7, 1, -1]]) { g.stand(x, z, Math.atan2(dx, dz)); await g.run(1.2); clear(); await g.push(dx, dz, 6); assert.deepEqual(shown.filter(Boolean), [], `${when}: from ${x}, ${z}`); }
+    for (const [x, z] of [[30, -20], [33.9, -8], [22, -9], [46.6, -9]]) { g.stand(x, z, 0); await g.run(1.2); clear(); await g.run(1); await g.push(1, 1, .4); await g.run(.6); assert.deepEqual(shown.filter(Boolean), [], `${when}: he stands at ${x}, ${z}, between the lines`); }
+  }
+});
+test('on a line one sees it from above, off it from behind him: one rule before, during and after what is asked, for all five', async () => {
+  const g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2 } }), { all, shown, clear, over } = lens(g);
+  for (const [when, o] of [...WHEN, ['in the turn of another station', { ...before('exit'), red: true }]]) for (const [i, r] of all.entries()) {
+    const at = `${when}, line ${i}`; await g.back({ mem: { ...before('wire'), board: { text: 'a*b*', n: 4 }, ...o } }); g.stand(53, -20, 0); await g.run(1); await g.read(); await g.run(2);
+    /* one key held, from three metres before the > to the end. At a fork he has to choose, and where he is asked for a round he goes straight on */
+    const p = r.where({ start: true }); g.stand(p.x - 3, p.z, Math.PI / 2); await g.run(.5); clear(); let taken = 0;
+    for (let t = 0; t < 9 && !r.reading?.over; t += 1 / 30) { await g.push(1, r.waiting && r.net.discs.length === 0 ? -1.2 : 0, 1 / 30); if (r.on && !taken) { taken = g.hero.x; assert.ok(taken < p.x + .3, at); } if (taken) assert.ok(over(r), `${at}: the moment the rails take him, at ${g.hero.x.toFixed(1)}`); else assert.deepEqual(shown.filter(Boolean), [], `${at}: not before`); }
+    assert.ok(r.reading.over && taken, at); await g.run(1.5); await g.read(); await g.run(2.5); assert.ok(over(r), `${at}: at the end it stays`);
+    /* off it, and not before he is 1.7 m away and has been off it for a second */
+    clear(); let off = 0, both = 0, came = 0; g.watch = () => { off = r.inside(g.hero.x, g.hero.z) ? 0 : off + 1 / 30; const away = off > .99 && !r.inside(g.hero.x, g.hero.z, 1.7); if (away) both ||= g.time; if (!came && shown.length) { assert.ok(away, `${at}: it comes down after ${off.toFixed(2)} s`); came = g.time; } };
+    await g.go(...i === 1 ? [46, 2] : [r.where({ end: true }).x + 3, r.box.z0 - 4.6], { near: .6 }); await g.run(1.5); g.watch = null; assert.ok(came && came - both < .1, `${at}: behind him again`); assert.equal(shown.find(v => v?.from), undefined, at);
+  }
+});
+test('E at a disc and the end take him up too, a disc under his feet does not, and from one line to the one beside it the picture does not swing', async () => {
+  const g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2, known: true, board: { text: 'a*b*', n: 4 } } }), { all, shown, clear, over } = lens(g); await g.read();
+  for (const i of [2, 3, 4]) { const r = all[i], d = r.where({ disc: r.net.discs[0].path }), e = r.where({ end: true }); g.stand(30, -18, 0); await g.run(1.5); g.stand(d.x, d.z, 0); clear(); await g.run(1); assert.deepEqual(shown.filter(Boolean), [], `line ${i}: he only stands there`); await g.act(); await g.run(.1); assert.ok(over(r), `line ${i}: E`); g.stand(30, -18, 0); await g.run(1.5); assert.equal(shown.at(-1), null); g.stand(e.x, e.z, 0); await g.run(.1); assert.ok(over(r), `line ${i}: the end`); }
+  for (const [a, b] of [[0, 1], [2, 3]]) { const p = all[b].where({ start: true }); await plays(g, all[a], '>', 'on'); clear(); assert.ok(await g.go(p.x - .3, p.z, { near: .3 })); await g.push(1, 0, .2); assert.ok(all[b].on && over(all[b])); assert.ok(!shown.includes(null), `from line ${a} to ${b}`); await g.read(); }
+  /* whoever sits down at the telegraph has the picture of the desk, and his own when he gets up */
+  const T = g.probe.P.telegraph; await plays(g, all[4], '>'); g.stand(T.x, T.z, Math.PI); await g.run(.1); g.place.spots.find(s => s.id === 'telegraph').do(); await g.run(.5); assert.ok(g.probe.S.wire.probe.writing && shown.at(-1) && !over(all[4])); g.game.keys = () => {}; g.probe.S.wire.stop(); await g.run(.2); assert.equal(shown.at(-1), null);
 });
 
 test('the five lines steer his real feet. E at speed, an arrow held through the fork, a tap on the second round and the next free step', async () => {

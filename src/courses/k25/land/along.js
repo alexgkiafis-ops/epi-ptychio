@@ -1,7 +1,6 @@
 /* Feet on the rails of track.js, without a picture. The motor still takes every step. We keep the edge, never the distance he ought to have run by now: a wall stops him, and two pieces that almost
    touch cannot exchange him. The edge and which way he goes along it are all there is to know here. His word is the way behind him, the trail of createWalk(): these feet are the only ones that move it.
-     createRunner(walk, { halts, tries, on })     halts() → is a round just what he is asked for? Then he stops on the disc, instead of running past it with his finger on the key
-                       tries() → is he here for the lines? Otherwise they take him only where he stands, and not as he runs across
+     createRunner(walk, { halts, on })     halts() → is a round just what he is asked for? Then he stops on the disc, instead of running past it with his finger on the key
                        on   turn(disc)  he takes its round     knock(disc)  he pushes towards it, and there is no train     wrong(edge | null)  the same for the plate that comes next, or for the end
                             torn(edges)  he pushes between two branches
        drive(m, want, dt, hand) → what the motor should do instead. hand: the stick on the glass, independent of the camera       feel()  after his step: where that has brought him
@@ -22,7 +21,7 @@ const facing = (edge, dir) => ({ edge, dir, from: dir > 0 ? edge.from : edge.to,
 const end = (e, dir) => dir > 0 ? e.length : 0;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
-export function createRunner(walk, { halts = () => false, tries = () => true, on = {} } = {}) {
+export function createRunner(walk, { halts = () => false, on = {} } = {}) {
   const { net } = walk, { nodes, world, page, s, foot } = net, tell = (what, ...a) => on[what]?.(...a), edges = net.edges.filter(e => e.part !== 'none'), lead = edges[0], out = edges.find(e => e.to === net.end), buffer = nodes[net.end];
   const points = nodes.map((_, n) => ({ out: edges.filter(e => e.from === n).map(e => facing(e, 1)), back: edges.filter(e => e.to === n).map(e => facing(e, -1)) }));
   for (const d of net.discs) { const { out } = points[d.n], arm = out.find(a => a.edge.part === 'round'); Object.assign(points[d.n], { disc: d, arm, on: out.find(a => a !== arm) }); }
@@ -183,9 +182,9 @@ export function createRunner(walk, { halts = () => false, tries = () => true, on
   }
   /** Does it go along one of the tracks of a disc? */
   const tracks = (d, v) => Math.abs(v.x) > CLEAR || aside(points[d.n], v) && dot(points[d.n].arm, v) > .35;
-  /** Is he on the line now? Only the two ends take him at speed, and only whoever is here for them: across the yard he can run right over a sleeper. */
+  /** Is he on the line now? Only the two ends take him at speed, and only whoever runs along the line there: across the yard he can run right over a sleeper. */
   function taken(m, p, v, stick) {
-    const fresh = v && (!held || dot(held, stick) < SAME), q = nearest(p), still = m.speed < .2, { over, ready } = walk.reading, near = still ? 1.1 * foot : .06, sets = x => v ? x > CLEAR && (still || tries()) : still;
+    const fresh = v && (!held || dot(held, stick) < SAME), q = nearest(p), still = m.speed < .2, { over, ready } = walk.reading, near = still ? 1.1 * foot : .06, sets = x => v ? x > CLEAR : still;
     held = v ? fresh ? stick : held : null; played &&= ready; mine &&= played && q.d < .9 * s; lost = false; if (distance(p, buffer) > 1.2 * foot) rattled = false;
     const at = () => { held = null; return true; };
     if (!mine && Math.abs(p.y) < .58 * s) {
@@ -201,7 +200,7 @@ export function createRunner(walk, { halts = () => false, tries = () => true, on
     if (q.d < .51 * foot && !ends && (v ? (mine || fresh && played) && clearly(q.edge, q.s, v) : mine && still)) { board(); return at(); }
     /* He has stopped on a disc: the first push along one of its tracks takes him on. */
     const d = still && discAt(p);
-    if (d && tries() && (v ? fresh && tracks(d, v) : walk.may(d.n))) { board(); mine = !!v; return at(); }
+    if (d && (v ? fresh && tracks(d, v) : walk.may(d.n))) { board(); mine = !!v; return at(); }
     lost = still && (d ? !walk.may(d.n) : q.d < .51 * foot && !walk.fits(q.edge, q.s));
     return false;
   }

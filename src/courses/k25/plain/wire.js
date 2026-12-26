@@ -27,8 +27,6 @@ export const ARM = { from: { x: 22, y: 3.2, z: 8.8 }, at: { x: 25.7, y: 5.5, z: 
 export const FOUR = (w, h) => ({ from: { x: 34, y: 22, z: lies(w, h) ? 2.4 : 1 }, at: { x: 34, y: 1, z: lies(w, h) ? -6.2 : -7.6 }, across: 24 });
 /* While Lena gives him her paper: from inside the row of lamps, for from outside it one of them stands before somebody. He is at her side: across the platform. He stands south of her: along it, with the train and the station. */
 export const PAPER = [{ from: { x: 31.8, y: 4.1, z: 10.1 }, at: { x: 31.55, y: 2.2, z: 7.8 }, across: 4.3 }, { from: { x: 27.1, y: 3.7, z: 8.5 }, at: { x: 32, y: 2.1, z: 7.6 }, across: 4.6 }];
-/* While he goes from one line to the next, and to the first one from the telegraph: from above, behind him, and always to the north as at every line, so that a push moves him and not the picture. */
-const YARDS = { yaw: Math.PI, pitch: .62, reach: 8.6, up: 1.1, across: 9 };
 const KEYS = { KeyA: 'a', KeyB: 'b', KeyU: '∪', Digit8: '*', NumpadMultiply: '*', Digit9: '(', Digit0: ')' }, SHOWN = { a: 'KeyA', b: 'KeyB', '∪': 'KeyU', '*': 'Digit8', '(': 'Digit9', ')': 'Digit0' };
 
 export function createWire(ctx) {
@@ -41,7 +39,7 @@ export function createWire(ctx) {
   /** Since he has entered the place, for each line: the words that have come to its end, and what she has said there. */
   let told = [];
   const speaks = () => talking() ? about ? 'now' : 'else' : about ? 'soon' : null;
-  const yard = YARD.map(({ sign, x, z }, i) => lay(createRails(game, parse(sign), { id: `line-${i}`, x, z, y: 1, sign: { y: 3 }, halts: () => owes(i) === 'round' && !yard[i].reading?.word, tries: () => tries(), speaks, on: { end: e => ended(i, e) } }), `line-${i}`));
+  const yard = YARD.map(({ sign, x, z }, i) => lay(createRails(game, parse(sign), { id: `line-${i}`, x, z, y: 1, sign: { y: 3 }, halts: () => owes(i) === 'round' && !yard[i].reading?.word, speaks, on: { end: e => ended(i, e) } }), `line-${i}`));
   /* Whoever watches stands to the right of the end, on the side of the reader: there she hides neither a plate nor a wagon that is just being read, and is in the picture. aside: so much further down, where two
      stand. She never comes over the rails he runs on: from the south along the lower edge of the line, from the north round its nearer end, and there behind the train with its board. She runs, and sets off while he is
      still on his way to the >: she has to be there before he is. */
@@ -201,14 +199,17 @@ export function createWire(ctx) {
   /** The drawing of the signal beside the paper, which has the left half of a wide screen and the lower part of a tall one. */
   const beside = (w, h) => { const { x0, x1, z0, z1 } = room.floors.signalIn, x = (x0 + x1) / 2, z = (z0 + z1) / 2, tall = w <= h, off = tall ? 0 : lies(w, h) ? 13 : 9; return { from: { x: x + off, y: 17.6, z: z - (tall ? 24 : 12.6) }, at: { x: x + off, y: 1, z: z - (tall ? 10 : -.6) }, across: tall ? 16 : 32 }; };
 
-  /* Not in the strip beside the platform: from there the beam of the crane hangs right before the lens, over half of the picture (test/lens-plain.test.js). */
-  const inYard = () => h.x > 20.5 && h.x < 50 && h.z > -31 && h.z < -6;
-  /* A returning player can stop on the rails just to try them. Give him their view for
-     pointing, without sending grandma from the telegraph until the lesson calls for her. */
-  const trackView = () => {
-    const i = line ?? yard.findIndex(r => r.on);
-    return views[i] ?? (tries() && inYard() ? YARDS : null);
-  };
+  /* One rule for all five lines, before, during and after what is asked of him (the user, 27/12/2026: «does it only do the thing during the quest? not when I just play it after or before?»): on a line one sees it
+     from above, off it from behind him. It goes up the moment the rails take him, also when he does not stop, and nothing else brings it up. It comes down when he has walked away: 1.7 m from the line, and
+     not before he has been off it for a second, or it would swing on the way from one line to the one beside it. index.js asks for it whichever station has its turn. */
+  const AWAY = 1.7, SOON = 1, above = { r: null, off: 0 };
+  function looks(dt) {
+    const r = lines.find(r => r.takes); if (r) return void Object.assign(above, { r, off: 0 });
+    if (!above.r) return;
+    above.off = above.r.inside(h.x, h.z) ? 0 : above.off + dt;
+    if (writing || sending && !mem.sent || above.off >= SOON && !above.r.inside(h.x, h.z, AWAY)) above.r = null;
+  }
+  const over = () => above.r && (above.r === five ? view5 : views[yard.indexOf(above.r)]);
   const onPlatform = () => h.z > 5.6 && h.z < 10.6 && h.x > 25.5 && h.x < 54.5;
   return {
     goal(now) {
@@ -225,16 +226,16 @@ export function createWire(ctx) {
     },
     people: () => ({ granny: gran(), lena: stays ?? (mem.sent && !sending ? ROUND : called ? on5() && asked() ? watches : P.lena.wire : P.lena.signal) }),
     apart, posts, rides: () => lines.some(r => r.on),   /* his feet are on the rails of a line */
-    view: () => writing || sending && !mem.sent ? deskView() : on5() ? view5 : (asking || mem.sent && talking()) && near(h, P.telegraph, 5) ? room.views.talk : trackView(), needs: () => writing || sending || asking || !!mem.sent && talking() || lines.some(r => r.waiting),
+    view: () => writing || sending && !mem.sent ? deskView() : (asking || mem.sent && talking()) && near(h, P.telegraph, 5) ? room.views.talk : null, needs: () => true, over,
     spots: [{ id: 'telegraph', x: P.telegraph.x, z: P.telegraph.z - 1.4, w: 1.6, d: .8, reach: 1.7, verb: 'Γράψε', title: 'Τηλέγραφος', when: () => mine && asked() && !mem.sent && !writing && !asking, do: () => { sits(); } }],
     update(dt, time, who, turn) {
-      mine = turn; line = place(); desk.tick(dt); under = beneath(h) < 0 ? Math.min(0, under) - dt : Math.max(0, under) + dt;
+      mine = turn; line = place(); looks(dt); desk.tick(dt); under = beneath(h) < 0 ? Math.min(0, under) - dt : Math.max(0, under) + dt;
       if (!mine || mem.sent || asked() || busy()) return;
       if (!called) { if (!talking() && WHO.lena && !room.train.moving) calls(); return; }
       if (!asking && !talking() && !stays && near(h, P.telegraph, 3.6) && near(WHO.lena, P.lena.wire, 1.6)) asks();
     },
     load() {
-      leaves(true); sending = asking = remark = false; stays = line = last = hers.r = null; about = 0; trains++; told = YARD.map(() => ({ ended: new Set(), said: new Set() })); seen = { let: new Set(), not: new Set() }; back = !!mem.entered; heard = 0; called = asked() || !!mem.sent; fault = look = ''; text = mem.board?.text ?? ''; together = hint(text, mem.tries ?? 0) === 2 && !mem.sent;
+      leaves(true); sending = asking = remark = false; stays = line = last = hers.r = above.r = null; about = 0; trains++; told = YARD.map(() => ({ ended: new Set(), said: new Set() })); seen = { let: new Set(), not: new Set() }; back = !!mem.entered; heard = 0; called = asked() || !!mem.sent; fault = look = ''; text = mem.board?.text ?? ''; together = hint(text, mem.tries ?? 0) === 2 && !mem.sent;
       yard.forEach((r, i) => { r.walk(); r.gives(signs().includes(YARD[i].sign) ? SAY.gives[YARD[i].sign] : null); }); under = -9; shows(true); treads();
       const t = mem.sent ? SAY.replies.right()[0] : SAY.tape[1]; room.tape([SAY.tape[0], t]); desk.print(mem.sent ? t : SAY.tape[0], true);   /* it has hung there since yesterday */
     },

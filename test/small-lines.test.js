@@ -56,6 +56,20 @@ test('the train is read wagon by wagon from the engine on, in at most a second a
   }
 });
 
+test('on a*b* the a goes dark as the first b couples, in a third of a second and with the sound of a switch, and back past the disc of b it is bright again', async () => {
+  await comes(); const r = line(4), heard = [], was = g.game.sound, near = (a, b) => Math.abs(a - b) < .04; g.game.sound = n => heard.push([g.time, n]); const of = n => heard.filter(e => e[1] === n), dark = () => [r.dark({ path: '0.0' }), r.dark({ disc: '0' }), r.dark({ path: '1.0' }), r.dark({ disc: '1' })];
+  try {
+    await plays(g, r, '>', '0', '0'); await g.run(1); assert.deepEqual([r.wagons, dark(), r.shades], ['aa', [0, 0, 0, 0], [0, 0, 0, 0]]); await plays(g, r, 'on'); if (!r.reading.over) await plays(g, r, 'on'); await plays(g, r, 'back'); assert.deepEqual(dark(), [0, 0, 0, 0], 'it goes by the word, not by his feet');
+    heard.length = 0; await g.act(); let full = 0; await g.run(4, () => { const [a, d, b, e] = dark(), hit = of('couple').length; if (!hit) assert.equal(a, 0, 'not before the wagon is there'); assert.ok(a === d && !b && !e); if (a === 1) full ||= g.time; return !!full && !r.led; });
+    assert.equal(of('couple').length, 1); assert.ok(near(full - of('couple')[0][0], .3), `${full - of('couple')[0][0]} s`); assert.deepEqual(of('junction').length, 1); assert.ok(near(of('junction')[0][0], of('couple')[0][0])); assert.deepEqual(r.shades, [3, 3, 0, 0]);
+    await plays(g, r, '1'); assert.equal(of('junction').length, 1, 'only once'); await g.push(-1, 0, .2); assert.equal(r.reading.word, 'aa'); await g.run(.4); assert.deepEqual([dark(), r.shades], [[0, 0, 0, 0], [0, 0, 0, 0]]);
+    await plays(g, r, 'on'); await plays(g, r, '1'); await g.run(.6); assert.equal(dark()[0], 1); g.stand(30, -18, 0); await g.run(1.4); assert.deepEqual(dark(), [0, 0, 0, 0], 'he has left: no train, no difference');
+    /* on the others */
+    const p = line(3); await plays(g, p, '>', '0', '0', 'on'); assert.deepEqual([p.reading.word, p.shades.some(Boolean)], ['baba', false], 'on (ba)* nothing ever goes dark'); heard.length = 0; const f = line(1); await plays(g, f, '>', 'on', 'u'); await g.run(.6); assert.deepEqual([f.dark({ path: '1' }), f.shades], [1, [3, 3, 3]]); assert.equal(of('junction').length, 1);
+    heard.length = 0; const s = line(0); await plays(g, s, '>', 'on'); await g.run(.6); assert.deepEqual([s.shades, of('junction').length], [[3, 3], 0], 'what is only used up makes no noise');
+  } finally { g.game.sound = was; }
+});
+
 /* ---------- What is said to it ---------- */
 /** All that she says to these words, one after the other: every line is shown, and closed. */
 const talks = (sign, words, owes = () => null) => { const ended = new Set(), done = new Set(); return words.map((w, i) => { const list = tells(sign, w, { ended: new Set(ended), said: done, owes: owes(i) }); ended.add(w); for (const l of list) done.add(l.key); return list.map(l => l.text); }); };

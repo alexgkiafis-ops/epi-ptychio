@@ -19,7 +19,7 @@ const nothing = () => {}, paper = () => ({ remove: nothing, draw: nothing, tint:
 /** One line alone, with a real motor on it, its spots, its solid things and its sounds. */
 function yard(text, hz, seed) {
   const chance = dice(seed), of = l => l[Math.floor(chance() * l.length)], heard = [], m = motor(-3, 2), b = m.body, dt = 1 / hz, game = { hero: b, writing: paper, sound: n => heard.push(n), place: null };
-  const said = { word: '', tries: true, asks: false, quiet: true }, r = createRails(game, half(text), { id: 'x', fit: 17.4, tall: 6.4, least: 0, tries: () => said.tries, halts: () => said.asks && !r.reading?.word, judge: w => w.indexOf('ab') + (w.includes('ab') ? 1 : 0), speaks: () => said.quiet ? null : 'now', on: { end: e => { said.word = e.word; said.ends = (said.ends ?? 0) + 1; }, open: () => { said.opened = true; } } });
+  const said = { word: '', asks: false, quiet: true }, r = createRails(game, half(text), { id: 'x', fit: 17.4, tall: 6.4, least: 0, halts: () => said.asks && !r.reading?.word, judge: w => w.indexOf('ab') + (w.includes('ab') ? 1 : 0), speaks: () => said.quiet ? null : 'now', on: { end: e => { said.word = e.word; said.ends = (said.ends ?? 0) + 1; }, open: () => { said.opened = true; } } });
   const world = { solids: r.solids }, { net } = r, last = net.nodes[net.end], from = net.nodes[net.start]; guide(world, [r]); r.walk();
   let time = 0, spot = null, was = null, log = [], own = false, came = false, mute = 0;
   const where = () => net.page(b.x, b.z), whole = () => `${text} at ${hz}, seed ${seed}, ${time.toFixed(2)} s, at ${b.x.toFixed(2)}, ${b.z.toFixed(2)}, behind him ${r.trail?.slice(-4).map(e => e.key).join(' | ')}: ${log.slice(-9).join(' · ')}`, ok = (yes, what) => { if (!yes) assert.fail(`${what} (${whole()})`); };
@@ -68,7 +68,7 @@ function yard(text, hz, seed) {
     },
     /** He steps on somewhere, from the side, or is off to the other end. */
     comes() { const q = of([from, last, ...net.discs, ...net.edges.map(e => { const p = point(e.pts, e.length * chance()); return p; })]), a = chance() * 7, far = chance() < .5 ? .2 : 1.4; log.push(`comes ${q.x.toFixed(1)},${q.y.toFixed(1)}`); if (chance() < .5) { b.x = 60; step(); } else { step(0, of([1, -1]), { jump: true }); for (let i = 0; i < 5 * hz && Math.hypot(q.x - b.x, q.y - b.z) > .2; i++) step(q.x - b.x, q.y - b.z); return void rest(chance()); } m.body.x = q.x + Math.cos(a) * far; m.body.z = q.y + Math.sin(a) * far; b.vx = b.vz = 0; b.y = 0; b.grounded = true; spot = null; was = false; step(); rest(chance() * .5); },
-    waits() { rest(chance() * 2.5); }, minds() { said.tries = chance() < .8; said.asks = chance() < .4; said.quiet = chance() < .8; }
+    waits() { rest(chance() * 2.5); }, minds() { said.asks = chance() < .4; said.quiet = chance() < .8; }
   };
   /** He stops wherever he is: on a disc there is E for one round more, or, without a train, the way home. */
   function stands() {
@@ -78,13 +78,13 @@ function yard(text, hz, seed) {
   /** Back, and back again. */
   function back() {
     if (!r.on && !r.reading.over) return; log.push('back');
-    for (let k = 0; k < 60; k++) { rest(.12); const p = where(); if (Math.hypot(p.x, p.y) < (k ? .12 : 1.2) && r.reading.ready && !r.reading.word) return; if (!r.on && !(r.reading.over && Math.hypot(p.x - last.x, p.y - last.y) < 1.2 && p.x < last.x + .6)) return void ok(k < 2 || !said.tries, 'back along the track he is let go'); push(along(-1), halts()); }
+    for (let k = 0; k < 60; k++) { rest(.12); const p = where(); if (Math.hypot(p.x, p.y) < (k ? .12 : 1.2) && r.reading.ready && !r.reading.word) return; if (!r.on && !(r.reading.over && Math.hypot(p.x - last.x, p.y - last.y) < 1.2 && p.x < last.x + .6)) return void ok(k < 2, 'back along the track he is let go'); push(along(-1), halts()); }
     ok(false, 'he does not come back to the >');
   }
   /** On, and on again. Behind a letter that is missing there is no way on, and there he hears it. */
   function on() {
     if (!r.on) return; log.push('on'); const had = r.answers, most = 60 + 3 * net.edges.length;
-    for (let k = 0; k < most; k++) { rest(.12); if (!r.on) return void ok(r.answers > had || k < 2 || !said.tries, 'on along the track he is let go'); const n = heard.length; push(along(1), halts()); if (r.answers > had) return; if (!r.reading.ready) return void ok(!r.on || heard.slice(n).includes('stuck'), 'nothing says that there is no train'); }
+    for (let k = 0; k < most; k++) { rest(.12); if (!r.on) return void ok(r.answers > had || k < 2, 'on along the track he is let go'); const n = heard.length; push(along(1), halts()); if (r.answers > had) return; if (!r.reading.ready) return void ok(!r.on || heard.slice(n).includes('stuck'), 'nothing says that there is no train'); }
     ok(false, 'he does not come to the end');
   }
   return { r, step, moves, stands, back, on, of, chance, get time() { return time; }, log, whole };

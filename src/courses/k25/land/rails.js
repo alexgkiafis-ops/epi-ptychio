@@ -3,13 +3,13 @@
    to the same small turning disc: it leaves it the way he was going and comes back from behind, and small arrows between the rails say so. On the left the > , on the right the buffer where the line ends. Right behind the line, away from the reader, stands a small engine on a track of its own, and
    every letter that is read adds a wagon at the end of its train: engine, b, a, from left to right, as the word is written. Try it: ?place=k25/land-plain.
 
-     const rails = createRails(game, tree, { id, x, z, face, y: 1, fit, tall, least, sign, board, on, silent, halts, tries, judge, speaks });   scene.add(rails.group)
+     const rails = createRails(game, tree, { id, x, z, face, y: 1, fit, tall, least, sign, board, on, silent, halts, judge, speaks });   scene.add(rails.group)
      world.solids.push(...rails.solids);   spots: [...rails.spots, …]    rails.update(dt, time, who) in every frame
        tree       of src/theory/regex.js: parse('(ba)*'). null, or null anywhere in it: a piece that is still missing, with its sleepers and without rails
        x, z       the > at the left end, on the axis of the line. From there it goes to the right of whoever looks towards face (π, the north, if not told)
        fit, tall  metres it may be long and deep (40, 40). Longer ones are drawn smaller, down to least (a half, 0 to fit everything the telegraph can write). rails.fits: false when even that is too long, then all of it is a missing piece
        sign       true: the expression on a board on two legs, behind the train. { w }: so many metres wide (2.4). board: a surface of the place that has it too: { at: { x, y, z }, face, w, h, ground, ink, size }
-       halts      () → is he to go round now? Then he stops on the disc, also with a key held (along.js)       tries      () → is he here to walk on it? Otherwise it leaves alone whoever runs over its ends
+       halts      () → is he to go round now? Then he stops on the disc, also with a key held (along.js)
        judge      (word) → which wagon must not be there, or −1. The train at the end is read by it: green, up to the red one. Without it every wagon is only read
        speaks     () → 'now' somebody speaks about the train at the end: it stays, even if he goes. 'soon' or 'else': she is on the way to it, or speaks of something else. As long as it is not null E does not send him home
        on         ready()  a word begins, and the train is an engine alone                                 turn({ path })  he has turned in at a disc
@@ -19,12 +19,15 @@
      The one idea: the train behind the line is always the word of the way from the > to where he stands, and the line always answers. Walked forward a plate gives its wagon, walked back it takes it
      again, and past a disc go all that were won there. Whoever comes in at a disc or at the end has a train at once if no letter is missing before him. Otherwise there is none: the > blinks hard, plates,
      disc and buffer rattle, and the rails lead only back. At the end the train is read, every time, also when nobody stands there. From there he may go back and do more, and it is another train.
+     Bright is what can still come, dark is what cannot (the user, 27/12/2026: «how does it become clear in the tracks that we have made the change from a* to b* and so going back to a is no longer an option?»).
+     It goes by the word: as soon as the wagon of a letter has coupled, every rail, plate, disc and sign of the expression that this train can no longer come to goes dark (net.ahead, SHUT), and a switch is heard
+     if a letter goes with it that he has not just read. The wagons roll off, and it is bright again. No train, nothing dark.
      Walking    guide(world, lines)   let the rails steer his feet (along.js). The arrow keys are the camera’s, as everywhere
                 rails.walk()   from now on. rails.rest(dead)  no more: he sits down to write. dead: what lies there cannot be read, and looks it
                 E: at a disc, and all the way round it, `<id>-round-<i>`. Where there is no train, and beside one that is through, `<id>-home`: he runs back to the > by himself
                 rails.reading  null or { word, ready, over, path } (createWalk)      rails.next()  where he goes next, { x, y, z }: the >, the plate that is due, the end. null: the word is over
                 rails.wagons  the letters on the train, without those that are rolling off      rails.answers  how often the end has answered      rails.reads  it is being read just now
-                rails.trail  the edges behind him, from the > on, or null      rails.on  the rails lead him      rails.waiting  they have stopped him      rails.led  he goes by himself      rails.holds  they have had him since he came, and he is still beside them
+                rails.trail  the edges behind him, from the > on, or null      rails.on  the rails lead him      rails.takes  the same, or he stands at the end of a finished train: here one sees the line from above      rails.waiting  they have stopped him      rails.led  he goes by himself      rails.holds  they have had him since he came, and he is still beside them
      Alone      await rails.run('ab', { each, fast })   a light goes along the rails as far as the word goes, the plates go down under it, and the train gets its wagons
                                → { word, yes, read, letter }. each(letter, i), fast: () => s.skipped      rails.hurry()  whatever moves is there at once
      Building   rails.set(tree, { now, text })   other rails: what lay there already stays, the rest is laid piece by piece. text: what its board says instead      rails.tree  rails.words  the expression as text
@@ -45,18 +48,19 @@ import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
 import { statue } from '../../../engine/statue.js';
 import { sampleBatch, samples } from '../../../engine/samples.js';
 import { TINT, stroke } from './look.js';
-import { TRACK, chain, createNet, createWalk, picture, point, route, spell, within } from './track.js';
+import { TRACK, chain, createNet, createWalk, picture, pieces, point, route, shaded, spell, within } from './track.js';
 import { createRunner } from './along.js';
 
 const T = TRACK, BLINKS = 1.44, MOST = 60, DISCS = 8, LEFT = MOST + DISCS, TRAIN = LEFT + 1;   /* in the list of states: the edges, one disc per pair of signs at the telegraph, the > and the track of the train */
 const GAUGE = .3, SLEEPER = { long: .54, wide: .1, high: .06, every: .5 }, RAIL = { wide: .034, high: .125 }, TOP = .05;   /* halves of what is wide or long. TOP: of a disc */
 const PLATE = { high: .15, sink: .045 }, WAGON = 1.46, OFF = 1.75;   /* WAGON: from one to the next. OFF: from the outermost bed to the track of the train: whoever stands on the line hides nothing of it */
 const NEAR = 26, SIGNS = 130, FAR = 130;   /* metres: from here on the rails are only painted on their bed and all that stands on them is one thing (statue.js), that is gone, and nothing at all is drawn */
-const clock = { value: 0 }, colour = c => new THREE.Color(c), ease = (now, to, dt, speed) => { const v = now + (to - now) * (1 - Math.exp(-dt * speed)); return Math.abs(v - to) < .002 ? to : v; };
+const clock = { value: 0 }, colour = c => new THREE.Color(c), mix = (a, b, k) => k ? '#' + colour(a).lerp(colour(b), k).getHexString() : a, ease = (now, to, dt, speed) => { const v = now + (to - now) * (1 - Math.exp(-dt * speed)); return Math.abs(v - to) < .002 ? to : v; };
 
 /* ---------- What lies on the ground is one thing to draw, or two for whoever is near ---------- */
+const SHUT = .3, TILE = '#74675c';   /* seconds in which it goes dark, or is bright again. TILE: a plate then */
 /* kind of a corner: 0 the bed · 1 sleepers and 2 rails, painted · 3 wood · 4 the top of a rail · 5 its side · 6 a disc · 7 brass · 8 ink · 9 iron
-   state, for each edge: how much is dull, how many metres of it lie there, how strongly it glows (below 0: red), and where on it the light is that goes along */
+   state, for each edge: how much is dull (below 0: dark), how many metres of it lie there, how strongly it glows (below 0: red), and where on it the light is that goes along */
 const ground = () => new THREE.ShaderMaterial({
   transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4,
   uniforms: { time: clock, state: { value: Array.from({ length: TRAIN + 1 }, () => new THREE.Vector4(0, 1e3, 0, -99)) }, alpha: { value: 1 }, every: { value: SLEEPER.every }, dark: { value: colour(INK) }, brass: { value: colour(TINT.brass) }, hot: { value: colour(TINT.hot) }, bad: { value: colour(TINT.bad) } },
@@ -94,8 +98,9 @@ const ground = () => new THREE.ShaderMaterial({
         float ring = smoothstep(.83 - e, .83 + e, r); c = mix(c, vec3(.36, .31, .35) * (1.12 - .35 * dot(normalize(d + 1e-4), vec2(.55, .83))), ring); c = mix(c, dark, smoothstep(.95 - e, .95 + e, r)); much = .35 + .5 * ring;
       } else c = kind < 7.5 ? brass : kind < 8.5 ? dark : vec3(.15, .11, .12) * p.w;
       if (kind > 6.5 && kind < 7.5) much = 1.;
+      c *= 1. - .66 * clamp(-st.x, 0., 1.);
       c = mix(c, shine, min(1., glow * much)); c = mix(c, vec3(1., .97, .74), min(1., on * (.55 + much)));
-      c = mix(c, vec3(.72, .60, .49), st.x * .7);
+      c = mix(c, vec3(.72, .60, .49), max(st.x, 0.) * .7);
       gl_FragColor = vec4(c, alpha);
     }`
 });
@@ -158,7 +163,7 @@ const letter = (game, on, l) => game.writing({ on, at: { x: 0, y: PLACARD.y, z: 
 /** One small wagon with its letter, a Group on y 0 that looks along x: 'a' goods, 'b' passengers, or 'engine', which has none. */
 export function wagon(game, l) { const g = new THREE.Group(); g.add((MODELS[l] ?? MODELS.a)()); g.traverse(q => { q.matrixAutoUpdate = true; }); if (l !== 'engine') letter(game, g, l); return g; }
 
-export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Math.PI, y = 0, fit = 40, tall = 40, least, sign = false, board = null, on = {}, silent = false, halts, tries, judge = null, speaks = () => null } = {}) {
+export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Math.PI, y = 0, fit = 40, tall = 40, least, sign = false, board = null, on = {}, silent = false, halts, judge = null, speaks = () => null } = {}) {
   const tell = (what, ...a) => on[what]?.(...a), noise = (what, p, o) => { if (!silent) game.sound?.(what, { ...p && { x: p.x, z: p.z }, ...o }); };
   const group = new THREE.Group(), near = new THREE.Group(); group.position.set(x, y, z); group.rotation.y = face - Math.PI; group.name = 'rails'; group.add(near);   /* local x and z are x and y of the page */
   let net, long = false, way, walk = null, dead = false, seen = true, k = 1, hinted = null, runner, still = true, now = 0;   /* way: his word on these rails. walk: the same, as long as it is read. dead: they cannot be read */
@@ -213,7 +218,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   }
   function relay(at) {
     net = createNet(tree, { x, z, face, fit, tall, least }); long = !net.fits; if (long) net = createNet(null, { x, z, face, fit });
-    way = createWalk(net, { on: steps }); runner = createRunner(way, { halts, tries, on: steps }); stood = null; if (walk) walk = way; lie(at);
+    way = createWalk(net, { on: steps }); runner = createRunner(way, { halts, on: steps }); stood = null; if (walk) walk = way; lie(at);
   }
 
   /* ---------- The plates, and the buffer at the end ---------- */
@@ -236,26 +241,30 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
 
   /* ---------- The board with the expression: what he walks on is lit there too ---------- */
   let papers = [], drawn = null, lit = null;
-  let text = null;   /* what stands on the board instead, letter for letter */
+  let text = null, said = null;   /* text: what stands on the board instead, letter for letter. said: the pieces of it, until it is another */
   const one = statue(group, { signs: true });
-  const words = () => text === null ? spell(tree) : [{ text, path: null }], post = sign ? new THREE.Group() : null;
+  const words = () => said ??= text === null ? spell(tree) : pieces(text, tree) ?? [{ text, path: null }], post = sign ? new THREE.Group() : null;
   let glows = false, given = null;   /* glows: somebody speaks of this board. given: what stands on the slate under it */
   const SIGN = { w: 2.4, h: 1, y: 2.25, tilt: .5, back: .62, ...typeof sign === 'object' ? sign : {} };
   if (post) { const { w, h, y: high, tilt } = SIGN; post.add(thing([...[-w / 2 + .2, w / 2 - .2].map(v => bar(v - .06, v + .06, 0, high - .02, -.22, -.1, '#5d3a12')), [placed(block(-w / 2 - .08, w / 2 + .08, -h / 2 - .08, h / 2 + .08, -.08, 0, { size: 0 }), pose(0, high, 0, 0, 1, -tilt)), '#7a5238']])); group.add(post); }
+  /** How dark each piece of it is, in thirds: a board is drawn anew for each of them. */
+  const shades = () => { if (!shut.some) return words().map(() => 0); return shaded(net, words(), e => dark(e.i)).map(v => Math.round(v * 3)); };
   function write(force) {
-    const key = `${lit} ${glows} ${words().map(o => o.text).join('')}`;
+    const dark = shades(), key = `${lit} ${glows} ${dark.join('')} ${words().map(o => o.text).join('')}`;
     if (!force && key === drawn) return;
     drawn = key;
-    const list = words(), draw = (w, h, large, ink) => p => {
+    const list = words(), draw = (w, h, large, ink, shade) => p => {
       const none = 'rgba(0,0,0,0)', space = o => o.text.trim() !== o.text ? .24 : 0, wide = (o, s) => p.text(o.text.trim(), -99, -99, { size: s, ink: none, align: 'left' }).w + s * (space(o) * 2 + .04), total = s => list.reduce((n, o) => n + wide(o, s), 0);
       let s = large; const t = total(s); if (t > w * .92) s *= w * .92 / t;
       let left = (w - total(s)) / 2; if (glows) p.box(.03, .03, w - .06, h - .06, { fill: TINT.hot, ink: '#c98a10', line: .06 });
-      const at = list.map(o => { const l = wide(o, s), a = left; left += l; return { o, a, l }; }), on = o => lit !== null && within(o.path, lit);
+      const at = list.map((o, i) => { const l = wide(o, s), a = left; left += l; return { o, a, l, dark: dark[i] / 3 }; }), on = o => lit !== null && within(o.path, lit);
+      /* A cream board lies in the shadow there. On a dark one the chalk goes out. */
+      if (shade) for (const { a, l, dark } of at) if (dark) p.box(a - .02, h / 2 - s * .56, l + .04, s * 1.12, { fill: mix(TINT.cream, shade, dark), ink: mix(TINT.cream, shade, dark), line: .001 });
       for (const { o, a, l } of at) if (on(o)) p.box(a - .01, h / 2 - s * .54, l + .02, s * 1.08, { fill: TINT.hot, ink: TINT.hot, line: .001 });
-      for (const { o, a } of at) p.text(o.text.trim(), a + s * (space(o) + .02), h / 2, { size: s, align: 'left', ink: on(o) ? INK : ink });
+      for (const { o, a, dark } of at) p.text(o.text.trim(), a + s * (space(o) + .02), h / 2, { size: s, align: 'left', ink: on(o) ? INK : dark && !shade ? mix(ink, '#71857d', dark) : ink });
     };
-    const all = [...post ? [{ on: post, at: { x: 0, y: SIGN.y, z: 0 }, face: 0, tilt: SIGN.tilt, w: SIGN.w, h: SIGN.h, fine: 80, ground: TINT.cream, ink: INK, lift: .015, size: .9 }] : [], ...board ? [{ face: 0, ground: '#2f4a45', ink: '#fff2cf', size: .8, ...board }] : []];
-    all.forEach(({ size: large, ...o }, i) => { const d = draw(o.w, o.h, large, o.ink); if (papers[i]) papers[i].draw(d); else papers[i] = game.writing({ ...o, draw: d }); });
+    const all = [...post ? [{ on: post, at: { x: 0, y: SIGN.y, z: 0 }, face: 0, tilt: SIGN.tilt, w: SIGN.w, h: SIGN.h, fine: 80, ground: TINT.cream, ink: INK, lift: .015, size: .9, shade: '#94836f' }] : [], ...board ? [{ face: 0, ground: '#2f4a45', ink: '#fff2cf', size: .8, ...board }] : []];
+    all.forEach(({ size: large, shade, ...o }, i) => { const d = draw(o.w, o.h, large, o.ink, shade); if (papers[i]) papers[i].draw(d); else papers[i] = game.writing({ ...o, draw: d }); });
   }
 
   /** On a slate under the board, with chalk: all the words the line gives. It hangs lower than the board and a little before it, over the train. */
@@ -316,6 +325,22 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
       o.x += dt * 9; o.k = ease(o.k, 0, dt, 7); set(o.g, o.x, o.k); if (o.k < .03) { o.g.visible = false; leaving.splice(leaving.indexOf(o), 1); pool.push(o); } }
   }
 
+  /* ---------- What can still come ---------- */
+  /* shut: for as many wagons as have coupled. ahead: null, or what can still come. some: something is dark, or still on its way there. */
+  const shut = { n: 0, ahead: null, some: false }, dark = i => Math.max(0, -S[i].x);
+  const gone = (e, all = shut.ahead) => !!all && !all.edges.has(e);
+  function shuts(dt) {
+    let n = 0; if (walk) while (n < wagons.length && wagons[n].hit) n++;
+    const now = walk?.ahead(n) ?? null, was = shut.ahead;
+    if (now !== was) {
+      /* The letter whose wagon this is, is used up: that needs no noise. One that he has passed by, or whose star is over, is a way that closes. */
+      const mine = way.trail?.filter(e => e.letter !== null)[n - 1], over = n > shut.n && net.edges.filter(e => e.letter !== null && e !== mine && gone(e, now) && !gone(e, was)); shut.ahead = now;
+      if (over.length) noise('junction', up(over.at(-1).plate), { gain: .4 });
+    }
+    shut.n = n; shut.some = !!now; const to = (v, off) => { if (off) v.x = Math.max(-1, Math.min(0, v.x) - dt / SHUT); else if (v.x < 0) v.x = Math.min(0, v.x + dt / SHUT); if (v.x < 0) shut.some = true; };
+    net.edges.forEach((e, i) => to(S[i], gone(e))); net.discs.forEach((d, i) => { if (i < DISCS) to(S[MOST + i], !!now && !now.nodes.has(d.n)); });
+  }
+
   /* ---------- Walking ---------- */
   /* flashes: seconds of the strong blink of the >, that says «no train yet». shook: of the buffer. knocked: a disc that nobody can turn in at, and the edges of a fork between which he has pushed, for a moment */
   let stood = null, flashes = 0, shook = 0, twice = 0, knocked = { d: null, edges: [], t: 0 }, was = false, holds = false;
@@ -337,7 +362,8 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     if (far && !(over && (reads || speaks() === 'now'))) way.drop();
     holds = !far && (holds || runner.on || runner.ends || runner.waiting); stood = discAt(net.page(who.x, who.z), stood ? .12 : 0);
     if (runner.lost && !was) flashes = BLINKS; was = runner.lost;
-    const r = walk.reading; lit = stood && walk.may(stood.n) ? stood.path : r.over ? null : r.path;
+    /* The last letter is lit until its wagon has coupled. If it cannot come again it is dark then, like all that is over. */
+    const r = walk.reading, last = r.path !== null && walk.trail?.findLast(e => e.path === r.path); lit = stood && walk.may(stood.n) ? stood.path : r.over || last && gone(last) ? null : r.path;
   }
   function drive(m, want, dt) {
     if (!walk || !seen || !inside(m.body.x, m.body.z, .5)) { runner.clear(); return want; }
@@ -418,7 +444,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     feel(who);
     const g = going; if (g && runs) { runs.s += dt * 8 * net.s; if (runs.s >= g.to) { runs.s = g.to; finish(); } }
     k = ease(k, seen ? 1 : 0, dt, 9); m.uniforms.alpha.value = solid.uniforms.alpha.value = k; group.visible = off < FAR * detail.reach && k > .01; near.visible = off < SIGNS * detail.reach; iron.visible = net.foot === 1 && off < Math.max(NEAR, .076 / pixel.value) * detail.reach; paint.visible = !iron.visible;
-    write();
+    shuts(dt); write();
     /* Each piece is laid from its beginning, and the next one begins when the one before it lies. */
     const light = runner.light, asks = runner.asks, turn = asks && Math.floor(time * 2.6) % asks.length, waits = dead && who && !who.moving && inside(who.x, who.z);
     flashes = Math.max(0, flashes - dt); knocked.t = Math.max(0, knocked.t - dt); if (shook) { shook = Math.max(0, shook - dt * 1.7); if (twice > 0 && (twice -= dt) <= 0) stuck(net.nodes[net.end]); stop.rotation.y = Math.sin(shook * 34) * .08 * shook; }
@@ -427,7 +453,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     net.edges.forEach((e, i) => {
       const long = e.length / net.s, g = grown.get(e.key); if (g < long + 1 && first) grown.set(e.key, g + pace); if (g < long * .6) first = false;
       const v = S[i], here = lit !== null && walk && e.letter !== null && e.path === lit, hint = hinted?.path === e.path && e.path !== undefined, stuck = runs?.stuck > 0 && e === runs.edges.at(-1), one = asks?.[turn] === e || knocked.t > 0 && knocked.edges.includes(e), lacks = waits && e.part === 'none', quick = light === e || light && e.part === 'fork';
-      v.x = ease(v.x, dead && e.part !== 'none' ? .75 : 0, dt, 8); v.y = still ? 1e3 : grown.get(e.key); v.z = stuck ? -(.4 + .6 * blink) : ease(Math.max(0, v.z), light === e ? 1 : one ? .9 : hint || lacks ? .25 + .75 * blink : here ? .8 : 0, dt, quick ? 38 : 12);
+      if (v.x >= 0) v.x = ease(v.x, dead && e.part !== 'none' ? .75 : 0, dt, 8); v.y = still ? 1e3 : grown.get(e.key); v.z = stuck ? -(.4 + .6 * blink) : ease(Math.max(0, v.z), light === e ? 1 : one ? .9 : hint || lacks ? .25 + .75 * blink : here ? .8 : 0, dt, quick ? 38 : 12);
       let s = -99; if (runs && runs.s > -99) { let m = 0; for (const o of runs.edges) { if (o === e && runs.s >= m && runs.s <= m + o.length) s = (runs.s - m) / net.s; m += o.length; } } v.w = s;
     });
     /* A disc where he may turn in says so: it is lit as long as he stands on it. */
@@ -441,11 +467,11 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
       const s = size() * net.foot; if (e) { p.g.position.x = ease(p.g.position.x, e.plate.x, dt, 10); p.g.position.z = ease(p.g.position.z, e.plate.y, dt, 10); }
       p.down = Math.max(0, (p.down ?? 0) - dt); const foot = who && e && Math.hypot(who.x - up(e.plate).x, who.z - up(e.plate).z) < .62 * net.foot; if (foot && !p.foot && walk && !runner.on) click(p); p.foot = foot; p.sink = ease(p.sink, foot || p.down > 0 ? 1 : 0, dt, 22); p.shake = Math.max(0, p.shake - dt * 1.7);
       p.g.scale.setScalar(p.k * s); p.top.position.y = PLATE.high - PLATE.sink * p.sink; p.top.rotation.y = Math.sin(p.shake * 34) * .1 * p.shake;
-      const tint = p.shake > .2 ? '#ff8a70' : e && walk && lit === e.path || runs && p.down > 0 || e && hinted?.path === e.path && blink > .5 ? TINT.hot : '#ffffff'; if (tint !== p.tint) { p.tint = tint; p.w.tint(tint); }
+      const tint = p.shake > .2 ? '#ff8a70' : e && walk && lit === e.path || runs && p.down > 0 || e && hinted?.path === e.path && blink > .5 ? TINT.hot : mix('#ffffff', TILE, e ? Math.round(dark(e.i) * 4) / 4 : 0); if (tint !== p.tint) { p.tint = tint; p.w.tint(tint); }
     }
     reading(dt); roll(dt, time); fence();
     if (post) post.visible = seen; still = false;
-    one(off > NEAR * detail.reach && near.visible && !going && !runner.on && !(runs?.s > -99));
+    one(off > NEAR * detail.reach && near.visible && !going && !runner.on && !shut.some && !(runs?.s > -99));
   }
 
   /* A board on the next line may lie anywhere between him and the lens. Take it away whole, chalk and legs too.
@@ -470,11 +496,11 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
     /* walked */
     drive, get on() { return runner.on; }, get waiting() { return runner.waiting; },
     walk() { finish(); rest(); runs = null; empty(); walk = way; stood = null; return me; }, rest(dead) { rest(dead); return me; }, get reading() { return walk?.reading ?? null; }, get led() { return runner.led; },
-    get trail() { return walk?.trail ?? null; }, get wagons() { return wagons.map(o => o.letter).join(''); }, get answers() { return answers; }, get reads() { return !!reads; }, get holds() { return holds; },
+    get trail() { return walk?.trail ?? null; }, get wagons() { return wagons.map(o => o.letter).join(''); }, get answers() { return answers; }, get reads() { return !!reads; }, get takes() { return runner.on || runner.ends; }, dark: o => { const i = o.disc === undefined ? net.edges.findIndex(e => e.path === o.path && e.letter !== null) : MOST + net.discs.findIndex(d => d.path === o.disc); return dark(i); }, get shades() { return shades(); }, get holds() { return holds; },
     next() { const p = walk && !runner.led && walk.next(h().x, h().z); return p ? up(p, .5) : null; },
     run, hurry() { if (runs && going) runs.s = going.to; finish(); for (const key of grown.keys()) grown.set(key, 1e3); still = true; return me; },
     /* built */
-    set(t, { now = false, text: says = null } = {}) { tree = t; text = says; hinted = null; finish(); runs = null; way.drop(); runner.clear(); empty(); holds = dead = false; relay(now); if (now) still = true; return me; },
+    set(t, { now = false, text: says = null } = {}) { tree = t; text = says; said = null; hinted = null; finish(); runs = null; way.drop(); runner.clear(); empty(); holds = dead = false; relay(now); if (now) still = true; return me; },
     /* seen */
     show(yes) { seen = !!yes; return me; }, hint(o) { hinted = o ?? null; return me; },
     board(yes) { glows = !!yes; return me; }, gives(text) { gives(text); return me; }, get given() { return given?.text ?? null; },

@@ -11,14 +11,17 @@
         { i, key, from, to, letter | null, path, part, ring, pts, length, plate: { x, y } | null, at }     at: metres to its plate. ring: the path of the star on whose
         round it lies, or null. part 'none': a piece that is still missing (null in the tree), nobody gets over it. A piece that something is written behind stays where it is, and keeps its key
         discs [{ n, x, y, path }] where a round begins and ends      gaps [{ x, y }] where a part is still empty (∅)
+        ahead(edge) → { nodes, edges }: all that can still come once the letter of this edge is read, two Sets. What it has no more is behind him for good, unless he goes back: rails.js makes that dark
      room(tree) → { long, up, down }       spell(tree) → [{ text, path }] the expression in pieces, each with the part it belongs to       within(path, whole)
+     pieces(text, tree) → the same as spell(), of a text as somebody has written it, with the brackets it could do without        shaded(net, pieces, dark) → how dark each of these pieces is, 0 to 1. dark(edge): the same of a piece of track.
+        A letter is as dark as its plate, a star or a bracket as the brightest letter in it, and ∪ is bright as long as there are two branches to choose from
      route(net, word) → { edges, read, yes, letter }    the way of a word, or as far as it comes      chain(edges) → { pts, plates: [metres], length } as one line
      round(net, disc) → { pts, stops: [{ s, edge | null }] }    where somebody goes who turns in: past the plates, up to where he has to decide something, or back to the disc
      createWalk(net, { on }) → his word, without his feet. It holds the trail: every edge from the > to where he stands, in the order he came over them. The word is the letters of the trail, and
         nothing else ever changes it. Forward puts an edge behind it, back cuts it off where he came over that edge last: whoever goes back past a disc loses what he won there. Only the rails move
         it (along.js), at the points and as he passes the near edge of a plate, never how near something is. While he is beside them the train waits
         enter(edge, metres)  meet(node)  go(edge, dir)  on(edge, metres)  begin()  end()  open()  drop()      fits(edge, metres)  may(node)  back(node) → the edges he may go back on from there
-        gone(x, z)  next(x, z)  trail  news  reading → { word, ready, over, path }     ready: there is a train. Where a letter is missing between the > and him there is none. over: it is finished, until he goes back along it
+        gone(x, z)  next(x, z)  ahead(n)  trail  news  reading → { word, ready, over, path }     ready: there is a train. Where a letter is missing between the > and him there is none. over: it is finished, until he goes back along it
         It tells ready() · step({ letter, i, word, path }) · back({ i, word }) · end({ word, news }), news: he has been away from the end since he came in or opened it · open() · gone()
      picture(net, points, { w, h, y, tilt, free }) → { from, at, across }    from where all of these points, [x, y, metres over the ground]…, are seen on a screen of w × h, clear of what lies
         on it. tilt: how steeply one looks down. free: { x, low, high } the part of the screen that is free, from −1 to 1, if it is not the usual one */
@@ -136,12 +139,21 @@ export function createNet(tree, { x = 0, z = 0, face = Math.PI, fit = 40, tall =
     const pts = e.pts.filter((p, j) => !j || Math.hypot(p[0] - e.pts[j - 1][0], p[1] - e.pts[j - 1][1]) > 1e-6).map(p => [p[0] * s, p[1] * s]), plate = e.plate && big(e.plate);
     return { ...e, i, pts, plate, length: measureOf(pts), at: plate ? closest(pts, plate.x, plate.y).s : null, key: [e.letter ?? e.part, ...[pts[0], pts[pts.length >> 1], pts.at(-1)].flat().map(f)].join(' ') };
   });
+  const left = new Map(), rounded = new Set(rounds.map(d => d.n));
   return {
     x, z, face, s, foot: Math.min(1, s * 2), page, world, edges, start, end, nodes: nodes.map(big), gaps: gaps.map(g => ({ ...big(g), path: g.path })), discs: rounds.map(({ n, path }) => ({ n, path, ...big(nodes[n]) })),
     box: { x0: -1.2 * s, x1: long * s + 1.3, y0: -up * s, y1: (m.dn + T.bed / 2) * s }, fits: long * s <= fit + 1e-6 && (up + m.dn + T.bed / 2) * s <= tall + 1e-6 && edges.length <= MOST,
     out: n => edges.filter(e => e.from === n && e.part !== 'none'),
     /** Every node one comes to from this one without a plate. */
     reach(n) { const all = new Set([n]); for (const m of all) for (const e of edges) if (e.from === m && e.letter === null && e.part !== 'none') all.add(e.to); return all; },
+    ahead(e) {
+      if (left.has(e)) return left.get(e);
+      const now = new Set([e.to]); for (const n of now) for (const o of edges) if (o.from === n && o.part !== 'none') now.add(o.to);
+      const on = new Set(edges.filter(o => now.has(o.from)));
+      /* The straight before a disc belongs to its star. As long as that can still come it is not left behind: on (ba)* nothing ever is. */
+      for (let n = -1; n < on.size;) { n = on.size; for (const o of edges) if (!on.has(o) && o.letter === null && !['round', 'none'].includes(o.part) && (rounded.has(o.to) ? now.has(o.to) : !rounded.has(o.from) && !now.has(o.to) && edges.some(k => k.from === o.to && on.has(k)))) on.add(o); }
+      const all = { nodes: now, edges: on }; left.set(e, all); return all;
+    },
     /** The shortest way to another node without a plate: its edges, or null. */
     way(from, to) {
       const far = new Map([[from, { l: 0 }]]), list = [from], way = [];
@@ -165,6 +177,30 @@ export function spell(tree) {
     return kids(t).flatMap((c, i) => { const inner = say(c, sub(path, i)); return k === 'or' ? [...i ? one(' ∪ ') : [], ...inner] : kind(c) === 'or' ? wrap(inner) : inner; });
   };
   return say(tree, '');
+}
+
+export function pieces(text, tree) {
+  const list = spell(tree).filter(o => !/^[()]$/.test(o.text)), out = [], open = []; let i = 0;
+  for (const c of text) {
+    if (c === ' ') continue;
+    if (c === '(') { open.push(out.length); out.push({ text: c, path: null }); continue; }
+    if (c === ')') { const from = open.pop(); if (from === undefined) return null; const inner = out.slice(from + 1).map(o => o.path), path = inner.reduce((a, b) => within(b, a) ? a : within(a, b) ? b : common(a, b), inner[0] ?? ''); out[from].path = path; out.push({ text: c, path }); continue; }
+    if (c === '*' && out.at(-1)?.text === '*') { out.push({ ...out.at(-1) }); continue; }   /* two stars are one */
+    const o = list[i++]; if (o?.text.trim() !== c) return null;
+    out.push(o);
+  }
+  return i === list.length && !open.length ? out : null;
+}
+const common = (a, b) => { const p = a.split('.'), q = b.split('.'); let i = 0; while (i < p.length && p[i] === q[i]) i++; return p.slice(0, i).join('.'); };
+export function shaded(net, list, dark) {
+  const leaves = net.edges.filter(e => e.letter !== null || e.part === 'eps');
+  return list.map(({ text, path }) => {
+    if (path === null) return 0;
+    const mine = leaves.filter(e => within(e.path, path)); if (!mine.length) return 0;
+    if (text.trim() !== '∪') return Math.min(...mine.map(dark));
+    const by = new Map(), at = path === '' ? 0 : path.split('.').length; for (const e of mine) { const k = e.path.split('.')[at]; by.set(k, Math.min(by.get(k) ?? 1, dark(e))); }
+    return [...by.values()].sort((a, b) => a - b)[1] ?? 1;
+  });
 }
 
 /* ---------- The way of a word, and of whoever turns in ---------- */
@@ -270,6 +306,8 @@ export function createWalk(net, { on = {} } = {}) {
       const all = net.reach(unread(trail.length - 1) ? last().from : last().to), p = net.page(x, z), far = q => Math.hypot(q.x - p.x, q.y - p.y);
       return all.has(end) ? net.nodes[end] : edges.filter(e => e.letter !== null && all.has(e.from)).map(e => e.plate).sort((a, b) => far(a) - far(b))[0] ?? net.nodes[end];
     },
+    /** All that can still come after the first n letters of his word (net.ahead). null: nothing is read yet, and all of it can. */
+    ahead: n => n > 0 && read.length ? net.ahead(read[Math.min(n, read.length) - 1]) : null,
     get reading() { return { word: word(), ready: !!trail, over, path: read.at(-1)?.path ?? null }; }
   };
   return walk;
