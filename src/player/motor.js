@@ -3,6 +3,7 @@
 
      motor(x, z, yaw, y)               a new one, standing there. y: its feet, for a floor that is not the ground
      drive(m, world, want, dt, also)   one frame. also: solids that stand in his way and in nobody else's (physics.js, move), or null
+     world.beforeDrive(m, want, dt) → want for this step
      act(m, name | null, { secs, hit, end })   a move from moves.js on top of the legs: peck throw cheer sad sit hurt, and blow on the bench.
                                        null lets the one that is on come to its end. hit(): the moment it counts.
                                        A peck reaches 1.2 m ahead, or as far as there is room: m.doing.room

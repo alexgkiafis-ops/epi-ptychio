@@ -1,8 +1,10 @@
 /* The rails of an expression without a picture (src/courses/k25/land/track.js): they give the words of the expression and no others, every piece has room, a star is a round beside
-   the line that comes back to where it began, and whoever walks there writes a word of the expression, whatever he does. */
+   the line that comes back to where it began, and whoever walks there writes a word of the expression, whatever he does. The last tests put the real motor on those rails (along.js). */
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { TRACK, bent, chain, closest, createNet, createWalk, picture, point, room, round, route, spell, within } from '../src/courses/k25/land/track.js';
+import { createRunner } from '../src/courses/k25/land/along.js';
+import { drive, motor, RUN } from '../src/player/motor.js';
 import { accepts, parse, print } from '../src/theory/regex.js';
 
 const all = n => { const out = ['']; for (let i = 0; out.length < 2 ** (n + 1) - 1; i++) out.push(out[i] + 'a', out[i] + 'b'); return out; };
@@ -136,5 +138,199 @@ test('the picture shows all of a line, as large as the screen allows and clear o
     const at = points.map(([x, y, up]) => { const n = c.y - y, deep = D + n * Math.cos(tilt) - up * Math.sin(tilt); return [(x - c.x) / deep / half / w * h, (n * Math.sin(tilt) + up * Math.cos(tilt)) / deep / half]; });
     for (const [x, y] of at) assert.ok(Math.abs(x) < .901 && y > -.401 && y < .601, `${t} ${w}×${h}: ${x} ${y}`);
     assert.ok(Math.max(...at.map(p => Math.abs(p[0]))) > .82 || Math.max(...at.map(p => p[1])) - Math.min(...at.map(p => p[1])) > .88, `${t} ${w}×${h}: it could be larger`);
+  }
+});
+
+/* The actual feet, including their grip. A step is one frame, and the reader sees only the ground they reached. */
+function feet(text, { x = 0, z = 0, hz = 30, halts, tries, wrong = () => assert.fail('wrong plate'), ...size } = {}) {
+  const net = createNet(typeof text === 'string' ? parse(text) : text, size), log = [], walk = createWalk(net, { on: { step: a => log.push(a.letter), wrong, end: a => log.push('>' + a.word) } });
+  const runner = createRunner(net, d => log.push('*' + d.path), { plays: () => walk.reading.ready && !walk.reading.over, halts, tries }), m = motor(x, z), b = m.body, dt = 1 / hz;
+  let hand;
+  const world = { solids: [], beforeDrive: (m, w, dt) => runner.drive(m, w, dt, hand) };
+  function step(x = 0, z = 0, { jump, dash, stick } = {}) {
+    hand = stick; drive(m, world, { x, z, jump, dash }, dt); walk.feel(b.x, b.z, runner.back);
+  }
+  const go = (x, z, until = () => walk.reading.over, opts) => {
+    for (let i = 0; i < hz * 10; i++) {
+      step(x, z, opts);
+      assert.ok(b.grounded && !m.flight, 'on his feet');
+      if (runner.on && b.x >= 0) assert.ok(Math.min(...net.edges.map(e => closest(e.pts, b.x, b.z).d)) < .3 * net.s, 'between the rails');
+      if (until(b)) return;
+    }
+    assert.fail(`${text} stopped at ${b.x}, ${b.z}: ${log}`);
+  };
+  return { m, b, net, runner, walk, log, go, step, still: () => runner.waiting, tap(p) { runner.pointed(p.x, p.y).along(m); } };
+}
+
+test('holding through a camera turn and changing his mind: the same fingers keep him going, a new push uses the picture now', () => {
+  for (const text of ['ba', 'a*', '(ba)*', 'a*b*', '(a ∪ b)*a', '(a*b*)*']) {
+    const f = feet(text, { x: -1.6 }), stick = { x: 0, y: -1, yaw: Math.PI / 2 };
+    f.go(1, 0, b => b.x > .8, { stick });
+    f.go(-1, 0, b => b.x > 2.4, { stick: { x: .1, y: -.995, yaw: -Math.PI / 2 } });
+    assert.ok(f.runner.on);
+    const x = f.b.x;
+    f.step(1, 0, { stick: { x: -1, y: 0, yaw: Math.PI } }); assert.ok(f.b.x < x);
+    f.go(1, 0);
+    assert.deepEqual(f.log, text === 'ba' ? ['b', 'a', '>ba'] : text === '(a ∪ b)*a' ? ['a', '>a'] : ['>']);
+  }
+});
+
+test('both ways into a round, at ten, thirty and sixty frames a second. Each plate once, and the held key stays on the disc', () => {
+  for (const hz of [10, 30, 60]) for (const text of ['a*', '(ba)*']) {
+    const f = feet(text, { hz }), d = f.net.discs[0], word = text === 'a*' ? 'a' : 'ba';
+    f.go(1, 0, b => b.x > d.x - .6);
+    f.step(0, 1); assert.equal(f.runner.light.part, 'round');
+    let ran = 0;
+    f.go(0, 1, () => { if (f.m.act === 'run' && f.m.speed > RUN) ran++; return f.still(); });
+    assert.ok(ran > hz); assert.equal(f.walk.reading.word, word);
+    for (let k = 0; k < hz; k++) f.step(0, 1);
+    assert.ok(Math.hypot(f.b.x - d.x, f.b.z) < .04 && Math.sin(f.m.yaw) > .6 && Math.cos(f.m.yaw) > .3);
+    f.runner.round(d); f.go(0, 0, f.still); f.go(1, 0);
+    assert.deepEqual(f.log, ['*', ...word, '*', ...word, '>' + word + word]);
+  }
+});
+
+test('two forks wait separately. He sees the branch before going, and can follow a different one back from the join', () => {
+  const f = feet('(a ∪ b)(a ∪ b)');
+  f.go(1, 0, f.still); const x = f.b.x;
+  for (let i = 0; i < 12; i++) f.step(1);
+  assert.ok(Math.abs(x - TRACK.lead) < .03 && f.b.x === x);
+  f.step(0, -1); assert.equal(f.runner.light.path, '0.0'); assert.equal(f.b.x, x);
+  f.go(0, -1, f.still); assert.equal(f.walk.reading.word, 'a');
+  f.go(-1, 0, f.still); assert.ok(f.b.x < f.net.nodes[f.net.end].x / 2);
+  f.go(0, 1, b => b.z > .85); assert.ok(f.b.x < f.net.nodes[f.net.end].x / 2);
+  f.go(1, 0, f.still); f.go(0, 1);
+  assert.equal(f.walk.reading.word, 'ab');
+});
+
+test('a fork on a round looks along the two branches. The arm behind him does not take the up key', () => {
+  const f = feet('(a ∪ b)*a'), d = f.net.discs[0];
+  f.go(1, 0, b => b.x > d.x - .3);
+  for (const z of [-1, 1]) {
+    f.runner.round(d); f.go(0, 0, f.still); assert.ok(f.b.z > 3);
+    f.go(0, z, f.still); assert.ok(Math.hypot(f.b.x - d.x, f.b.z) < .04);
+  }
+  f.go(1, 0); assert.deepEqual(f.log, ['*0', 'a', '*0', 'b', 'a', '>aba']);
+});
+
+test('taps go by the points, including a change of branch, the second round and the inner one', () => {
+  const loop = feet('(ba)*'); loop.step(); loop.tap({ x: loop.net.discs[0].x, y: 1.6 });
+  loop.go(0, 0, loop.still); assert.equal(loop.walk.reading.word, 'ba');
+  for (const [text, letters, word] of [['a ∪ b', 'ab', 'b'], ['a*b*', 'b', 'b'], ['(ba)*', 'aa', 'baba'], ['(a ∪ b)*a', 'b', 'ba'], ['(a*b*)*', 'ab', 'ab']]) {
+    const f = feet(text, { fit: 17.4, tall: 6.4 }); f.step();
+    for (const l of letters) {
+      const p = f.net.edges.find(e => e.letter === l).plate; f.tap(p);
+      let visited = false; f.go(0, 0, b => { visited ||= Math.hypot(b.x - p.x, b.z - p.y) < .2; return f.still(); });
+      assert.ok(visited, text);
+    }
+    f.tap(f.net.nodes[f.net.end]); f.go(0, 0);
+    assert.equal(f.walk.reading.word, word, text);
+  }
+});
+
+test('a gap has no rail, even with a tap beyond it. One push back leaves it', () => {
+  const f = feet(['cat', ['sym', 'a'], null, ['sym', 'b']]);
+  f.go(1, 0, f.still); const x = f.b.x; assert.ok(x < f.net.gaps[0].x);
+  f.tap(f.net.nodes[f.net.end]); f.step(); assert.equal(f.b.x, x); assert.deepEqual(f.log, ['a']);
+  f.step(-1); assert.ok(f.b.x < x);
+});
+
+test('jump, end and one sustained push across let him off. Flicks in opposite directions and standing on the plate do not', () => {
+  const f = feet('ba', { hz: 60 }); f.go(1, 0, b => b.x > 2.45);
+  for (let i = 0; i < 300; i++) { f.step(i % 2 ? 1 : -1); assert.ok(f.runner.on); }
+  for (let i = 0; i < 180; i++) f.step(0, i % 2 ? 1 : -1);
+  for (let i = 0; i < 120; i++) f.step();
+  assert.ok(f.runner.on); assert.deepEqual(f.log, ['b']);
+  for (let i = 0; i < 14; i++) f.step(0, 1);
+  assert.equal(f.b.z.toFixed(2), '0.00'); assert.ok(f.runner.on);
+  f.step(0, 1); assert.ok(!f.runner.on && f.b.vz > 0);
+  const a = feet('a*'); a.go(1, 0, b => b.x > 3.6); a.go(0, 1, b => b.z > 1);
+  a.step(0, 1, { jump: true }); assert.ok(!a.runner.on && !a.b.grounded && !a.runner.led);
+  const g = feet('ba'); g.go(1, 0, () => !g.runner.on); assert.ok(g.walk.reading.over);
+});
+
+test('a diagonal crossing never takes even one step', () => {
+  for (const z of [-1, 1]) {
+    const f = feet('a*', { x: 1, z: 2 * z });
+    for (let i = 0; i < 48; i++) { f.step(.8, -.6 * z); assert.equal(f.runner.on, false); }
+  }
+});
+
+test('whoever only stops on a track goes where he pushes, all eight ways. It holds whoever has come over the >, also after a hop and when he comes back', () => {
+  for (const text of ['ba', 'a∪b', 'a*', '(ba)*']) for (const e of createNet(parse(text)).edges) for (const u of [.2, .5, .8]) for (let i = 0; i < 8; i++) {
+    const p = point(e.pts, e.length * u), a = i * Math.PI / 4, x = Math.cos(a), z = Math.sin(a); if (p.x < 1.1 && x > .4) continue;   /* so near the > he means the line */
+    const f = feet(text, { x: p.x, z: p.y, hz: 60, wrong() {} }); for (let k = 0; k < 20; k++) f.step();
+    assert.ok(!f.runner.on || p.x < 1.1); for (let k = 0; k < 36; k++) f.step(x, z);
+    assert.ok((f.b.x - p.x) * x + (f.b.z - p.y) * z > 2.4 && Math.abs((f.b.x - p.x) * z - (f.b.z - p.y) * x) < .06, `${text}, ${e.part}, ${i * 45}°`);
+  }
+  const past = feet('a*', { x: -2, tries: () => false }); for (let k = 0; k < 30; k++) { past.step(1); assert.ok(!past.runner.on, 'he has other business, and only runs over the >'); }
+  /* a hop: he comes down on the line, and it still leads him. Off to the side and back: along it he is taken again, and his word goes on */
+  const f = feet('(ba)*'), d = f.net.discs[0]; f.go(1, 0, b => b.x > 1.5); f.step(1, 0, { jump: true }); while (!f.b.grounded) f.step(1, 0); f.step(1, 0); assert.ok(f.runner.on);
+  f.go(1, 0, b => b.x > d.x - .5); f.go(0, 1, f.still); assert.equal(f.walk.reading.word, 'ba');
+  f.go(1, 0, b => b.x > d.x + 1.2); f.go(0, -1, b => !f.runner.on && b.z < -.8); f.step(); f.step(); f.go(0, 1, b => b.z > -.2); f.step(); f.step(); assert.ok(!f.runner.on); f.step(1, 0); assert.ok(f.runner.on); f.go(1, 0); assert.equal(f.log.at(-1), '>ba');
+});
+
+test('what he pushes on the way counts at the points: again, on, or the upper branch, without a stop. A round is a sprint, and the second one is no slower', () => {
+  const f = feet('a*', { hz: 60 }), d = f.net.discs[0], home = () => { let n = 0, least = 9; f.go(0, 0, () => { n++; if (n > 25 && f.b.z > .6) least = Math.min(least, f.m.speed); return f.still(); }); assert.ok(least > 1.5 * RUN, `he never slows down: ${least}`); return n; };
+  f.go(1, 0, b => b.x > d.x - .5); f.step(0, 1); f.step(0, 1); const first = home(); f.step(0, 1); f.step(0, 1); const second = home();
+  assert.ok(second <= first + 1 && second < 100, `${first}, ${second} frames`);
+  /* the same key a second time while he is still under way: once more, and he does not stand on the disc */
+  f.step(0, 1); f.step(0, 1); f.step(); f.go(0, 0, () => f.walk.reading.word === 'aaa'); f.step(0, 1); f.step(0, 1); f.step(); let stood = 0;
+  f.go(0, 0, () => { if (f.still()) stood++; return f.walk.reading.word === 'aaaa'; }); assert.equal(stood, 0); f.go(0, 0, f.still); assert.equal(f.walk.reading.word, 'aaaa');
+  for (const text of ['a*', '(ba)*', '(aba)*']) for (const at of [2, 3, 4, 5]) {   /* wherever on the round he presses it again */
+    const h = feet(text, { hz: 60 }), e = h.net.discs[0]; h.go(1, 0, b => b.x > e.x - .5); h.step(0, 1); h.step(0, 1); let n = 0; h.go(0, 0, () => ++n > at * 14); if (h.still()) continue;
+    h.step(0, 1); h.step(0, 1); h.step(); h.go(0, 0, () => { assert.ok(!h.still(), `${text}, ${at}: he stopped`); return h.log.filter(l => l === '*0' || l === '*').length > 1; });
+  }
+  const two = feet('a*', { hz: 60 }); two.go(1, 0, b => b.x > d.x - .5); for (const z of [1, 1, 0, 0, 1, 1]) two.step(0, z); two.go(0, 0, two.still); assert.equal(two.walk.reading.word, 'a', 'twice at once, as one does to run, is one round');
+  /* on: the key to the right, held before he is home */
+  f.step(0, 1); f.step(0, 1); f.step(); f.go(0, 0, b => b.x < d.x && b.z < 2.5 && b.z > .3); f.go(1, 0, () => { assert.ok(!f.still()); return f.walk.reading.over; }); assert.equal(f.log.at(-1), '>aaaaa');
+  for (const text of ['a*', '(ba)*', '(abab)*']) for (const z of [-.45, -.2, .2, .45]) { const h = feet(text); h.go(1, z); assert.equal(h.log.at(-1), '>', `${text}: a crooked thumb goes on, and not round`); }
+  const g = feet('(a ∪ b)(a ∪ b)'); g.go(1, 0, b => b.x > .3); g.go(1, -1, () => { assert.ok(!g.still()); return g.b.x > 4; }); assert.equal(g.walk.reading.word, 'a'); g.go(1, 0, g.still); assert.equal(g.walk.reading.word, 'a', 'and straight ahead is no answer');
+});
+
+test('when a round is what he is asked for he stops on the disc, also with the key held. The next push goes on', () => {
+  let asked = true; const f = feet('a*', { halts: () => asked }); f.go(1, 0, f.still); assert.ok(Math.abs(f.b.x - f.net.discs[0].x) < .04); for (let i = 0; i < 40; i++) f.step(1); assert.ok(f.still());
+  f.step(); f.go(1, 0); assert.equal(f.log.at(-1), '>'); asked = false; const g = feet('a*', { halts: () => asked }); g.go(1, 0); assert.equal(g.log.at(-1), '>');
+});
+
+test('the push for a branch does not carry him off at the end, and whoever turns round takes his letter back', () => {
+  const f = feet('a ∪ b'); f.go(1, 0, f.still); f.go(0, -1); for (let i = 0; i < 60; i++) f.step(0, -1); assert.ok(Math.abs(f.b.z) < .03, 'he stands at the end'); f.step(); for (let i = 0; i < 20; i++) f.step(0, -1); assert.ok(f.b.z < -1.5, 'and goes where he pushes next');
+  const g = feet('(ba)*'), d = g.net.discs[0]; g.go(1, 0, b => b.x > d.x - .5); g.go(0, 1, () => g.walk.reading.word === 'b'); g.go(1, 0, b => b.z < 2.5 && b.x > d.x); assert.equal(g.walk.reading.word, ''); g.step(); g.go(0, -1, g.still);
+  g.step(); g.go(1, 0); assert.equal(g.log.at(-1), '>', 'half a round is none');
+});
+
+test('somebody who pushes anything: every train he makes is a word of the expression, the letters he ran over, and he always finds to the end', () => {
+  const dirs = [[1, 0], [1, 0], [1, -1], [1, 1], [0, -1], [0, 1], [-1, 0], [-1, 1], [0, 0], [0, 0]];
+  for (const text of ['ba', 'a∪b', 'a*', '(ba)*', 'b*a*', '(a∪b)*a', '(a*b*)*', 'a(ba)*b', '((ab)*b)*', '(aa∪bb)*', 'a*∪b*∪ab', '((a*)*)*', '(a∪(ba)*)b', 'ab*a∪b', ['star', ['cat', ['sym', 'b'], null]]]) for (const hz of [10, 30, 60]) {
+    let r = 11 + hz; const chance = () => (r = (r * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff, of = l => l[Math.floor(chance() * l.length)];
+    const f = feet(text, { hz, fit: 17.4, tall: 6.4, least: 0, wrong: () => assert.ok(!f.runner.on || hopped, 'only whoever hops off can come to a plate that is not next') }), { net, walk, runner, b, log } = f; let hopped = false, ends = 0, seen = 0;
+    const step = (...a) => { f.step(...a); assert.ok(Number.isFinite(b.x + b.z)); for (; seen < log.length; seen++) if (log[seen][0] === '>') { ends++; assert.ok(route(net, log[seen].slice(1)).yes, `${text}: ${log[seen]}`); } };
+    for (let k = 0; k < 160; k++) {
+      const c = chance(), [x, z] = of(dirs), l = Math.hypot(x, z) || 1, d = net.discs.find(o => Math.hypot(o.x - b.x, o.y - b.z) < .8 * net.s + .1), n = Math.ceil((.05 + chance() * .6) * hz);
+      if (c < .1 && d && walk.may(d)) for (let q = 0; q < 4; q++) { runner.round(d); step(); }
+      else if (c < .15 && runner.on) { const p = of(of(net.edges).pts); runner.pointed(...p)?.along(f.m); for (let q = 0; q < 2 * hz; q++) step(); }
+      else for (let q = 0; q < n; q++) { const jump = c > .97 && !q; hopped ||= jump; step(x / l, z / l, { jump, dash: c > .8 }); }
+      if (!runner.on && chance() < .6) { b.x = -1; b.z = b.vx = b.vz = 0; hopped = false; step(); }
+    }
+    for (let k = 0; k < 9 && !walk.reading.over && typeof text === 'string'; k++) {
+      if (!runner.on) { b.x = -1; b.y = b.z = b.vx = b.vz = 0; for (let i = 0; i < hz; i++) step(); }
+      const due = net.edges.filter(e => e.plate && walk.levels.at(-1).reach.has(e.from)), p = k % 2 && due.length ? of(due).plate : net.nodes[net.end]; runner.pointed(p.x, p.y).along(f.m); for (let i = 0; i < 6 * hz && !walk.reading.over; i++) step();
+    }
+    assert.ok(typeof text !== 'string' || walk.reading.over, `${text}: ${log.slice(-9)}`);
+  }
+});
+
+test('packed into the strip at the telegraph, even the smallest lines have a step on each plate at ten frames a second', () => {
+  const size = { fit: 17.4, tall: 6.4, least: 0, hz: 10 };
+  const full = 'ab'.repeat(8), straight = feet(full, size);
+  straight.go(1, 0, () => straight.walk.reading.over, { dash: true }); assert.equal(straight.walk.reading.word, full);
+  for (const text of ['a*'.repeat(8), 'a*∪b*∪a*∪b*∪a*', '((((a*)*)*)*)*']) {
+    const f = feet(text, size); f.step();
+    assert.ok(f.net.fits && f.net.s < .5, text);
+    const target = f.net.edges.filter(e => e.plate).at(-1);
+    f.tap(target.plate); f.go(0, 0, f.still);
+    assert.deepEqual(f.log.filter(v => !v.startsWith('*')), [target.letter]);
+    f.tap(f.net.nodes[f.net.end]); f.go(0, 0, () => !f.runner.on);
+    assert.ok(f.walk.reading.over, text);
   }
 });
