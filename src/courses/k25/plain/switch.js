@@ -12,7 +12,7 @@ export function createSwitch(ctx) {
   const { game, mem, room, P, WHO, hero: h, lines: { SWITCH: T, GOALS, IDLE }, tell, act, lay, on, near, wrong, busy, talking, keep, did, bench, views } = ctx;
   const silo = lay(createFloor(game, placed(SILO, room.floors.toSilo), { y: 1 }), 'toSilo');
   const M = lay(createFloor(game, placed(MOUNTAIN, room.floors.toMountain), { y: 1, yours: { finals: true }, says: SENTENCES, also: [silo], on: { final: ringed } }), 'mountain'), right = RIGHT.mountain.finals;
-  const WEST = { x: -71, y: 1, z: 18.4, yaw: Math.PI / 2, way: [{ x: -73, z: 9.4 }] };   /* beside the left drawing, and round it on the side of the road: only there he has something to do */
+  const between = { x: -62.6, y: 1, z: 17.6, yaw: -Math.PI / 2, watch: d => M.inside(h.x, h.z, d) || silo.inside(h.x, h.z, d) };
   let mine = false, thinks = false, help = null, heard = false, walks = null, stops = false;   /* stops: the driver says where they are. walks: where he was when the light came on: she says the rest of it while he goes on */
   const here = () => M.inside(h.x, h.z, 1.5) || silo.inside(h.x, h.z, 1.5), may = () => { M.may(mem.atSwitch && !mem.lamp && heard && !thinks && !lights.on ? { arrows: false, centre: 'final', to: M.machine.states.map(q => q.id ?? q).filter(q => !M.finals.includes(q)) } : null); M.hint(help && !thinks ? { state: help } : null); };
 
@@ -51,12 +51,12 @@ export function createSwitch(ctx) {
   return {
     goal: () => lights.on || thinks || stops ? null : GOAL.switch(mem, { sits: !!ctx.sits(), here: here(), doubles: M.finals.length, mark: help ? ['mountain', { state: help }] : M.finals.length ? null : ['mountain', { post: true }] }),   /* over the board that says which of the two */
     talk: { granny() { tell('granny', mem.atSwitch ? IDLE.lamps : IDLE.train); }, driver() { if (!mem.atSwitch) return false; tell('driver', T.again); } },
-    people: () => ({ granny: mem.atSwitch ? WEST : 'beside' }), view: () => !mem.lamp && mem.atSwitch && (on(M) || on(silo)) ? M : null, board,
+    people: () => ({ granny: mem.atSwitch ? between : 'beside' }), view: () => !mem.lamp && mem.atSwitch && (on(M) || on(silo)) ? M : null, board,
     update(dt, time, who, turn) {
       silo.wake(here() || null); M.alone(on(M) && !thinks && !lights.on);   /* the two are read side by side. Held upright a phone comes nearer to the one he works on, as long as nobody speaks of both */
       if (walks && !busy() && !talking() && !near(h, walks, 2)) { walks = null; tell('granny', T.walk); }
       if (!turn || busy() || !mem.atSwitch || lights.on) return;
-      if (!heard && !hello.on && !talking() && here() && near(WHO.granny, h, 9)) { hello.on = true; tell('granny', T.hello).then(() => { heard = true; hello.on = false; may(); }); }
+      if (!heard && !hello.on && !talking() && here() && (near(WHO.granny, h, 9) || near(WHO.granny, between, 2))) { hello.on = true; tell('granny', T.hello).then(() => { heard = true; hello.on = false; may(); }); }
       if (heard && !thinks && !talking() && right.every(q => M.finals.includes(q))) lights();   /* he went away in the middle of it */
     },
     load() {

@@ -219,10 +219,13 @@ test('at each drawing whoever speaks stands in its picture, on every screen and 
   for (const size of [[1280, 720], [844, 390], [390, 844]]) {
     const s = await enter(plain, { name: 'k25/plain', mem: { ...before('entry'), entry: { n: 3, text: JSON.stringify(half) } }, from: 'k25', size }), v = new Vector3(), { camera } = s.game.view;
     for (const [mem, key, who, places] of [[null, 'entry', ['lena', 'granny'], ['p0', 'p5']], [{ ...before('exit'), red: true, copied: true }, 'exit', ['granny'], ['clear', 'mess']], [{ ...before('switch'), atSwitch: true }, 'mountain', ['granny'], ['engine', 'cargo']]]) {
-      if (mem) await s.back({ mem }); const D = s.probe.things[key];
+      if (mem) await s.back({ mem }); const D = s.probe.things[key], posts = {};
       for (const q of places) {
         const { x, y } = D.plan.state(q), at = D.plan.world(x, y); s.stand(at.x, at.z, 0); await s.run(2); await s.read(60); await s.run(5); await s.until(() => !who.some(id => s.probe.WHO[id].walking), 50); await s.read(60); await s.run(1);
-        for (const id of who) { const a = s.probe.WHO[id]; for (const [side, up] of [[-.3, .1], [.3, .1], [0, a.tall]]) { v.set(a.x + side, a.y + up, a.z).project(camera); assert.ok(v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1, `${size.join(' × ')}, ${key} at ${q}: ${id} at ${a.x.toFixed(1)}, ${a.z.toFixed(1)} is at ${v.x.toFixed(2)}, ${v.y.toFixed(2)} of the picture`); } }
+        for (const id of who) { const a = s.probe.WHO[id];
+          posts[id] ??= [a.x, a.z]; assert.deepEqual([a.x, a.z], posts[id], `${key}: ${id} stays put`);
+          assert.ok(Math.hypot(a.x - at.x, a.z - at.z) > 1.6, `${id} off ${q}`);
+          for (const [side, up] of [[-.3, .1], [.3, .1], [0, a.tall]]) { v.set(a.x + side, a.y + up, a.z).project(camera); assert.ok(v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1, `${size.join(' × ')}, ${key} at ${q}: ${id} at ${a.x.toFixed(1)}, ${a.z.toFixed(1)} is at ${v.x.toFixed(2)}, ${v.y.toFixed(2)} of the picture`); } }
       }
     }
     await s.leave();

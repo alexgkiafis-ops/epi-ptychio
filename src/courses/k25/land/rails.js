@@ -23,13 +23,14 @@
      Seen       rails.show(yes)   rails.train('ab')   these wagons stand there at once
                 rails.hint({ path } | { disc: path } | null)  it blinks        rails.board(yes)  its board is lit as long as somebody speaks of it        rails.gives('ε, a, aa, …')  with chalk under its board. null: nothing
      Where      rails.where({ path } | { start: true } | { end: true } | { disc: path } | { train: true })  → { x, y, z } or null       rails.inside(x, z, m)      rails.box  { x0, x1, z0, z1 }
+                rails.clear(eye, who)  hide the sign if it gets between the lens and him, after the camera moves
                 rails.view(w, h, tilt)  the picture for game.frame(): all of it, with the train and its sign, on a screen of that shape. tilt: how steeply it looks down, in radians, if not as usual
      wagon(game, 'b')   one small wagon alone, with its letter, for whoever needs one: a Group on y 0 that looks along x
      How much room it takes, before it is built: room(tree) of track.js → { long, up, down } in metres from the axis: ba 7.2, .7, .7 · a ∪ b 8.5, 1.7, 1.7 · a* 7.7, .7, 3.9 · (ba)* 9.9, .7, 3.9 ·
      b*a* 12.6, .7, 3.9. The train wants 2.3 more behind it, and its sign 1.1 more behind that. The > wants 1.1 on the left, the buffer 1.1 on the right */
 import { detail } from '../../../engine/pace.js';
 import * as THREE from 'three';
-import { batch, fades, flat } from '../../../engine/batch.js';
+import { batch, flat } from '../../../engine/batch.js';
 import { INK, pixel } from '../../../engine/ink.js';
 import { box, circle, turned } from '../../../engine/physics.js';
 import { block, loft, placed, pose, shape } from '../../../engine/shapes.js';
@@ -381,12 +382,29 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
       const tint = p.shake > .2 ? '#ff8a70' : e && walk && lit === e.path || runs && p.down > 0 || e && hinted?.path === e.path && blink > .5 ? TINT.hot : '#ffffff'; if (tint !== p.tint) { p.tint = tint; p.w.tint(tint); }
     }
     roll(dt, time); fence();
-    if (post) { post.visible = seen; fades(post, 3.2, 5); } still = false;   /* the lens over the next line, or over the telegraph, stands close behind it */
+    if (post) post.visible = seen; still = false;
     one(off > NEAR * detail.reach && near.visible && !going && !led && !(runs?.s > -99));
   }
 
+  /* A board on the next line may lie anywhere between him and the lens. Take it away whole, chalk and legs too.
+     Allow a shoulder each side of the ray and room to turn close behind the board. */
+  const box = new THREE.Box3(), ray = new THREE.Ray(), hit = new THREE.Vector3();
+  function free(g, w, h, near, far) {
+    box.min.set(-w, 0, -.85); box.max.set(w, h, 1.1); box.applyMatrix4(g.matrixWorld);
+    return box.distanceToPoint(ray.origin) > near && (!ray.intersectBox(box, hit) || hit.distanceToSquared(ray.origin) > far);
+  }
+  function clear(eye, who) {
+    if (!seen || one.on || !group.visible) return;
+    ray.origin.copy(eye); ray.direction.set(who.x, who.y + 1, who.z).sub(eye);
+    const far = ray.direction.lengthSq(); ray.direction.normalize();
+    if (post) post.visible = free(post, SIGN.w / 2 + .85, SIGN.y + SIGN.h / 2 + .5, 2.5, far);
+    /* Looking level he can also put the cab or a carriage roof right across his face. */
+    engine.visible = front.k > .02 && free(engine, 1.2, 2.1, 1.2, far);
+    for (const { g } of wagons) g.visible = g.scale.x > .02 && free(g, .95, 1.95, 1.2, far);
+  }
+
   const me = {
-    group, solids, spots, update, get net() { return net; }, get fits() { return !long; }, get tree() { return tree; }, get words() { return words().map(o => o.text).join(''); }, get box() { const { x0, x1, y0, y1 } = net.box, a = net.world(x0, y0), b = net.world(x1, y1); return { x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z) }; },
+    group, solids, spots, update, clear, get net() { return net; }, get fits() { return !long; }, get tree() { return tree; }, get words() { return words().map(o => o.text).join(''); }, get box() { const { x0, x1, y0, y1 } = net.box, a = net.world(x0, y0), b = net.world(x1, y1); return { x0: Math.min(a.x, b.x), x1: Math.max(a.x, b.x), z0: Math.min(a.z, b.z), z1: Math.max(a.z, b.z) }; },
     /* walked */
     walk() { finish(); runs = null; empty(); walk = createWalk(net, { on: steps }); stood = null; return me; }, rest() { walk = null; led = null; lit = null; return me; }, get reading() { return walk?.reading ?? null; }, get led() { return !!led; },
     next() { const h = game.hero, p = walk && !led && walk.next(h.x, h.z); return p ? up(p, .5) : null; },

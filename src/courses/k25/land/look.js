@@ -35,7 +35,7 @@ import { block, loft, placed, pose } from '../../../engine/shapes.js';
 import { lay as spell } from '../../../engine/writing.js';
 import { along } from '../../../ui/drawing.js';
 import { paint, pipe } from '../../../world/kit.js';
-import { RISE, short } from './plan.js';
+import { RISE, SLIP, lampWidth, short } from './plan.js';
 
 export const TINT = { brass: '#eaae2c', stone: '#f1deb4', cream: '#fff0c8', hot: '#ffd21f', bad: '#f0412a', good: '#3fae58', sand: '#edb98a' };
 /* PLATE: how high a plate stands, SINK: how far it goes down, BED: how high its frame is, RIM: how far the frame reaches round it. */
@@ -582,19 +582,22 @@ export function createLook(game, plan) {
 
   /* ---------- The post: ΝΑΙ and ΟΧΙ, the board, the ribbons ---------- */
   const post = { on: true, light: null, was: undefined, tags: [], board: null, text: null, ribbons: [] };
-  const stand = plan.post, pillar = new THREE.Group(), SLIP = .4, PINS = { size: .43, wide: 1.6, x: stand?.wide ? 2.3 : 1.53 };   /* PINS: the board of post.hang(). x: its middle, right beside the lamps. SLIP: from one word to the next under a lamp */
+  const stand = plan.post, pillar = new THREE.Group(), PINS = { size: .72, wide: 2.14, x: (stand?.wide ? 2.55 : 1.8) * (stand?.left ? -1 : 1) };   /* PINS: the board of post.hang(). x: its middle, right beside the lamps. SLIP: from one word to the next under a lamp */
   if (stand) {
     /* wide: its two lamps side by side and the question over both. Half as high, so all of it is in a picture that comes near. */
-    const side = !!stand.wide, H = stand.tall, W = side ? 1.36 : 1.3, T = side ? .7 : .62, B = side ? 2 * W + .1 : W, lamp = i => H - .4 - (side ? 0 : i * (T + .08)), beside = i => side ? (i - .5) * (W + .1) : 0, ROWS = stand.rows ?? 0, low = lamp(1) - T / 2 - .08 - ROWS * SLIP, over = lamp(0) + T / 2 + .08;
+    const side = !!stand.wide, H = stand.tall, W = lampWidth(stand), T = side ? .7 : .62, B = side ? 2 * W + .1 : W, lamp = i => H - .4 - (side ? 0 : i * (T + .08)), beside = i => side ? (i - .5) * (W + .1) : 0, ROWS = stand.rows ?? 0, low = lamp(1) - T / 2 - .08 - ROWS * SLIP, over = lamp(0) + T / 2 + .08;
     pillar.position.set(stand.x, 0, stand.y); pillar.rotation.y = stand.face - group.rotation.y; group.add(pillar);
     /* asks: its question on a board over the lamps, a line for each row. tilt: from the lamps up it leans back, for whoever reads it from above. */
     const asks = stand.asks?.split('\n') ?? null, head = new THREE.Group(), ROW = side ? .6 : .46, AW = asks && Math.max(B + .16, .3 + .178 * Math.max(...asks.map(l => l.length))), AH = asks && asks.length * ROW + .12;
     head.position.y = low; head.rotation.x = -(stand.tilt ?? 0); pillar.add(head);
-    pillar.add(thing([[loft([[0, .2], [.1, .2], [.14, .09], [stand.tilt ? low + .1 : H, .08]], 8), '#5b3f63'], ...stand.tilt ? [[block(-B / 2 + .03, B / 2 - .03, 0, .09, -.62, .3, { size: 0 }), '#5b3f63'], ...[.15 - B / 2, B / 2 - .15].map(x => [placed(block(-.05, .05, 0, Math.hypot(low + .5, .52), -.05, .05, { size: 0 }), pose(x, .05, -.56, 0, 1, Math.atan2(.3, low + .5))), '#4a3352'])] : []]));   /* one that leans back has a broad foot and two stays behind it */
+    /* Meet the back of the tilted board. A fixed slope let the ends poke through the lowest slips. */
+    const sin = Math.sin(stand.tilt ?? 0), cos = Math.cos(stand.tilt ?? 0), rise = low - .05 + .4 * cos - .08 * sin, run = .56 - .4 * sin - .08 * cos;
+    pillar.add(thing([[loft([[0, .2], [.1, .2], [.14, .09], [stand.tilt ? low + .1 : H, .08]], 8), '#5b3f63'], ...stand.tilt ? [[block(-B / 2 + .03, B / 2 - .03, 0, .09, -.62, .3, { size: 0 }), '#5b3f63'], ...[.15 - B / 2, B / 2 - .15].map(x => [placed(block(-.05, .05, 0, Math.hypot(rise, run), -.05, .05, { size: 0 }), pose(x, .05, -.56, 0, 1, Math.atan2(run, rise))), '#4a3352'])] : []]));   /* one that leans back has a broad foot and two stays behind it */
     head.add(thing([...asks ? [[block(-AW / 2, AW / 2, over - low, over - low + AH, -.14, .12, { size: 0 }), '#5b3f63']] : [[loft([[H - low - .02, .16], [H - low + .1, .2], [H - low + .22, .02]], 8), TINT.brass]],
       [block(-B / 2 - .08, B / 2 + .08, 0, over - low, -.14, .12, { size: 0 }), '#5b3f63']
     ]));
-    const paper = o => game.writing({ on: pillar, face: 0, fine: FINE, ink: INK, ...o }), high = o => paper({ ...o, on: head, at: { ...o.at, y: o.at.y - low } });
+    /* The larger slips need fewer dots per metre to keep as many per letter. */
+    const paper = o => game.writing({ on: pillar, face: 0, fine: ROWS ? 96 : FINE, ink: INK, ...o }), high = o => paper({ ...o, on: head, at: { ...o.at, y: o.at.y - low } });
     if (asks) high({ at: { x: 0, y: over + AH / 2 - .02, z: .12 }, w: AW - .14, h: AH - .1, lift: .02, ground: '#fff0c8', same: stand.asks, draw: p => asks.forEach((l, i) => p.text(l, (AW - .14) / 2, .03 + ROW * (i + .5), { size: side ? .6 : .47, wide: AW - .24 })) });
     for (const [i, yes, words, off, on, dull] of [[0, 'yes', 'ΝΑΙ', '#24402f', '#8dff9a', '#6f9c7c'], [1, 'no', 'ΟΧΙ', '#4b2230', '#ff7a5c', '#a8707a']]) {
       const w = o => high({ at: { x: beside(i), y: lamp(i), z: .12 }, w: W, h: T, lift: .02, ...o }), draw = ink => ({ same: `${words} ${ink}`, draw: p => p.text(words, W / 2, T / 2, { size: T * .98, ink }) });
@@ -610,18 +613,19 @@ export function createLook(game, plan) {
       pillar.add(g); post.board = { g, w: paper({ at: { x: 0, y, z: .1 }, w, h, ground: '#fff0c8', draw: p => lines.forEach((l, i) => p.text(l, w / 2, .15 + row * (i + .5), { size: .29, wide: w - .2 })) }) };
     };
     /** Strips of paper, pinned to a board of their own beside the lamps, as high as those: the newest on top, and as many as one can read from the discs. */
-    /** Under the lamp that answered it, one below the other from the first on: only where the board goes down so far (rows). */
-    const slips = { yes: [], no: [] }, under = (word, side) => {
-      const l = slips[side]; if (l.length >= ROWS || l.some(o => o.word === word)) return;
-      const w = Math.min(W - .12, .44 + .25 * [...word].length), arm = new THREE.Group(), t = paper({ on: arm, at: { x: 0, y: 0, z: 0 }, w, h: SLIP - .07, ground: '#fffbe8', draw: p => p.text(word || 'ε', w / 2, (SLIP - .07) / 2, { size: .45 }) });
-      arm.position.set(beside(side === 'yes' ? 0 : 1), ROWS * SLIP + .05 - (l.length + .5) * SLIP, .135); arm.rotation.z = [-.025, .02, -.015][l.length % 3]; head.add(arm); l.push({ word, t, arm });
+    /** Under the lamp that answered it, one after the other as words on a line, and on the next line when this one is full: only where the board goes down so far (rows). */
+    const slips = { yes: [], no: [] }, BETWEEN = .1, under = (word, side) => {
+      const l = slips[side], last = l.at(-1), w = Math.min(W - .04, .22 + .36 * Math.max(1, [...word].length)), fits = !last || last.to + BETWEEN + w <= W, row = last ? last.row + (fits ? 0 : 1) : 0, from = last && fits ? last.to + BETWEEN : 0;
+      if (row >= ROWS || l.some(o => o.word === word)) return;
+      const arm = new THREE.Group(), t = paper({ on: arm, fine: 72, at: { x: 0, y: 0, z: 0 }, w, h: SLIP - .07, ground: '#fffbe8', draw: p => p.text(word || 'ε', w / 2, (SLIP - .07) / 2, { size: .84, wide: w - .1, weight: 900 }) });
+      arm.position.set(beside(side === 'yes' ? 0 : 1) - W / 2 + from + w / 2, (ROWS - row - .5) * SLIP + .05, .135); arm.rotation.z = [-.025, .02, -.015][l.length % 3]; head.add(arm); l.push({ word, t, arm, row, to: from + w });
     };
     post.hang = (word, side = null) => {
       if (word === null) { for (const o of [...post.ribbons.splice(0), ...slips.yes.splice(0), ...slips.no.splice(0)]) { o.t.remove(); o.arm.removeFromParent(); } return; }
       if (side) return under(word, side);
       if (post.ribbons.some(o => o.word === word)) return;
-      const { size, wide, x } = PINS, w = Math.min(wide - .14, .34 + .27 * [...word].length), t = paper({ at: { x: 0, y: 0, z: 0 }, w, h: size, ground: '#fffbe8', text: word }), arm = new THREE.Group();
-      if (!post.pins) head.add(post.pins = thing([[block(x - wide / 2, x + wide / 2, 0, over - low, -.12, .08, { size: 0 }), '#8a5a2c']]));
+      const { size, wide, x } = PINS, w = Math.min(wide - .1, .6 + .39 * [...word].length), t = paper({ fine: 76, at: { x: 0, y: 0, z: 0 }, w, h: size, ground: '#fffbe8', draw: p => p.text(word || 'ε', w / 2, size / 2, { size: .94, wide: w - .12, weight: 900 }) }), arm = new THREE.Group();
+      if (!post.pins) head.add(post.pins = thing([[block(x - wide / 2, x + wide / 2, Math.min(0, over - low - 3 * (size + .035) - .1), over - low, -.12, .08, { size: 0 }), '#8a5a2c']]));
       t.mesh.removeFromParent(); arm.add(t.mesh); arm.add(thing([[block(-w / 2, w / 2, -size / 2, size / 2, -.02, 0, { size: 0, skip: 'Z' }), '#fffbe8']], .015)); head.add(arm);
       post.ribbons.unshift({ word, t, arm });
       for (const o of post.ribbons.splice(3)) { o.t.remove(); o.arm.removeFromParent(); }

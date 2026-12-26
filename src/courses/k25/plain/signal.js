@@ -33,7 +33,7 @@ export function createEntry(ctx) {
   const { game, mem, room, P, WHO, hero: h, lines: { ENTRY: T, CIRCLES, GOALS, IDLE, ROAD }, tell, act, lay, on, near, wrong, panel, button, row, word, busy, talking, keep, pause, sides } = ctx, J = T.judge;
   const name = id => Object.keys(CIRCLES).find(k => CIRCLES[k] === D.words(id)) ?? null, id = called => D.find(CIRCLES[called]);
   const D = lay(createDiscs(game, placed(ENTRY, room.floors.signalIn), { y: 1, words: (at, { from, letter }) => CIRCLES[calls(name(from), letter)], on: { take: may, drop: may, lay: laid, final: ringed } }), 'entry');
-  const aside = sides(P.granny.signalIn, { x: 13.6, y: 1, z: -10.8, yaw: -Math.PI / 2 }, [{ x: .2, z: -13.4 }, { x: 15.6, z: -13.4 }]);
+  const aside = sides(P.granny.signalIn, { x: 14.9, y: 1, z: -6.5, yaw: -Math.PI / 2 }, () => D);
   let told = false, said = null, thinks = false, help = null, mine = false, waited = 0;   /* told: he knows what is missing. said: the question that has been asked. thinks: somebody says what became of his arrow. help: after the third mistake she has said where it goes. mine: it is me who moves a ring, not he */
 
   /** What is there and what is missing, in names. */
@@ -214,7 +214,7 @@ export function createEntry(ctx) {
 /* ================ The way out ================ */
 export function createExit(ctx) {
   const { game, mem, room, P, WHO, hero: h, lines: { EXIT: T, GOALS, IDLE, MARINA_SHEET, SWITCH }, tell, act, exam, lay, on, near, wrong, panel, button, row, word, busy, talking, keep, did, pause, things, bench, sides, views } = ctx;
-  const aside = sides(P.granny.signalOut, { x: 20.8, y: 1, z: 19.4, yaw: -Math.PI / 2 }, [{ x: 6.2, z: 23.4 }, { x: 21.8, z: 23.4 }]);
+  const aside = sides(P.granny.signalOut, { x: 21, y: 1, z: 17, yaw: -Math.PI / 2 }, () => X);
   let X = null, made = null, thinks = false, mine = false, heard = {}, was = [], backs = false;   /* made: the text of the entry from which X was copied: his circles lie where he has put them there. was: the arrows ε that were missing when he took one. backs: it backs out, or they speak of it */
   const store = () => { keepText(mem, 'exit', X.text()); keep(); }, turned = () => X.turned.length, newcomer = () => X.start === 'fresh', laid = () => newcomer() ? 2 - X.missing.length : 0;
 
@@ -302,7 +302,7 @@ export function createExit(ctx) {
       if (!turn || !X || busy()) return;
       if (X.held && !X.inside(who.x, who.z, 3)) X.drop();
       if (!mem.red && !heard.whistle && !talking() && near(WHO.lena, h, 9)) { heard.whistle = true; tell('lena', T.whistle); }
-      if (mem.red && !mem.copied && !heard.hello && X.inside(who.x, who.z, .6) && near(WHO.granny, h, 9) && near(WHO.marina, P.marina.signalOut, 1)) { heard.hello = true; tell(null, T.hello, { shows: [VIEWS.other, VIEWS.hers, things.entry] }); }   /* and what he copies: the first drawing */
+      if (mem.red && !mem.copied && !heard.hello && X.inside(who.x, who.z, .6) && near(WHO.granny, aside(), 2) && near(WHO.marina, P.marina.signalOut, 1)) { heard.hello = true; tell(null, T.hello, { shows: [VIEWS.other, VIEWS.hers, things.entry] }); }   /* and what he copies: the first drawing */
       if (mem.copied && !mem.out && !thinks && !talking() && newcomer() && laid() > 1 && !X.finals.includes('cargo') && on(X, 1)) trial();   /* he went away in the middle of it */
       hands();
     },

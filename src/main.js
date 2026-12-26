@@ -143,7 +143,7 @@ async function start() {
   }
   function stand({ x, y = 0, z, yaw = 0, look: at = yaw, pitch }) {
     m = motor(x, z, yaw, y); cam = follow(at); if (pitch !== undefined) cam.pitch = cam.tilt = pitch; cam.wide = wide(view.camera);
-    fixed = errand = amble = null; lens.k = 1; overlook(null); beside.snap();
+    fixed = errand = amble = null; lens.k = 1; ui.lift(); overlook(null); beside.snap();
     track(cam, here.place.world, feel(), 0, true);
   }
   function enter(room, at) {
@@ -802,7 +802,7 @@ async function start() {
   }
   /** f.talk: 'top' or 'right': the machine needs the bottom of the picture, so what is said stands there. */
   function frame(f, secs = .8) {
-    ui.lift(f?.talk);
+    ui.lift(f?.talk, !!(f?.from || f?.about));
     /* Nothing was framed and nothing is to be: the picture stays as it is. (A place that is left says frame(null) in any case. Over a passage that held the lens back for a frame, on the very line.) */
     if (!f && !fixed && !cam.frame) return void overlook(null);
     heading.keep(heading.yaw(!fixed && !shot ? cam.yaw : to.yaw, input), input);

@@ -40,7 +40,7 @@
                             ways() → [moves…]: the arrows that lie there now, and those that will. Wherever the names are then, they are in the picture
        frame                for game.frame(): all of it in the picture, between what the screen writes above and below, and the picture stands still.
                             fit(aspect, tan, taken, thumbs, base) makes it right for a screen of that shape (tan: of half its angle up and down). taken: { x0, x1, y1 }, a strip
-                            that hangs from the top over the picture and hides what is behind it. thumbs: { top, left: { x, y }, right: { x, y } }, a phone on its
+                            that hangs from the top over the picture and hides what is behind it. thumbs: { top, low?, left: { x, y }, right: { x, y } }, a phone on its
                             side: what is said has the picture above `top`, and the thumbs and their buttons the corners outside and below these two points. All of the
                             drawing is between them then. base: on a screen that is held upright what stands below, over the thumbs, begins here. frame.home: the middle it
                             looks at, on the page. see: [{ x, z, up }…] other points of the world that belong into it, such as its lever: anywhere on the screen, if only
@@ -49,6 +49,10 @@ import { along, bearing, ends, layout, merge, rim } from '../../../ui/drawing.js
 
 const D = Math.PI / 180;
 /** TURN: how far apart the two lanes between two discs lie. A foot wants more room than a pencil (13), and the paper gets the same. */
+/* The same board for the painter, the lens and whoever walks into it. SLIP: a row of words beneath the lamps. The words of a row stand side by side: every row more
+   makes the board higher, and with it the lens stands further away and the drawing is smaller. */
+export const SLIP = .7, lampWidth = p => p.rows ? 1.94 : p.wide ? 1.36 : 1.3;
+export const boardWidth = p => (p.wide ? 2 * lampWidth(p) + .1 : lampWidth(p)) + .16;
 export const R = 1.7, TURN = 20, RISE = .07;
 /** Metres at r 1.7. rail: how wide. head: the point of an arrow, long and wide. plate: a side. OUT: the middle of a socket, beyond the rim. */
 export const SIZE = { rail: .5, head: { long: 1.25, wide: 1.24 }, plate: .86, gap: .07, socket: .8, OUT: .2, dash: .5, ask: .33, label: .9 };
@@ -245,7 +249,7 @@ export function createPlan(machine, { y = 0, post = machine.post, see = [], also
   }
   const box = { x: (all.x0 + all.x1) / 2, y: (all.y0 + all.y1) / 2, w: all.x1 - all.x0, h: all.y1 - all.y0 };
   const track = box.y - box.h / 2 - .75;
-  const stand = post === null ? null : post ? { ...page(post.x, post.z), face: post.face ?? face + Math.PI, tall: post.tall ?? 2.9, tilt: post.tilt ?? 0, asks: post.asks ?? null, wide: !!post.wide, rows: post.rows ?? 0 } : { x: all.x0 + .4, y: all.y0 - .6, face: face + Math.PI, tall: 2.9 };
+  const stand = post === null ? null : post ? { ...page(post.x, post.z), face: post.face ?? face + Math.PI, tall: post.tall ?? 2.9, tilt: post.tilt ?? 0, asks: post.asks ?? null, wide: !!post.wide, left: !!post.left, rows: post.rows ?? 0 } : { x: all.x0 + .4, y: all.y0 - .6, face: face + Math.PI, tall: 2.9 };
   /* The picture from which one reads it. Everything of the machine as it should be lies between what the screen writes at its top (the goal) and
      what it writes below (whoever speaks, or the thumbs of a phone), and clear of the top left corner on a wide screen: behind the machine stand its post
      with ΝΑΙ and ΟΧΙ and whoever explains it, and they are in the picture too as long as it does not come nearer than that. All in halves of the screen from its middle: −1 is its top and its left edge. A screen that is held upright
@@ -265,7 +269,7 @@ export function createPlan(machine, { y = 0, post = machine.post, see = [], also
   if (by(machine.start)) for (const [x, y] of by(machine.start).mark.pts) marks.push([x, y, ['>']]);
   if (machine.below) for (const q of states) marks.push([q.x, q.y + machine.below, ['below']]);
   if (machine.passes) for (const x of [-1, 2, 5]) marks.push([Math.min(box.x + box.w / 2, x), track - 1, ['pass']]);   /* as high as a wagon looks from there. On the left it may go behind the line of the goal */
-  const posts = machine.near && stand ? [-1, 1].flatMap(k => [0, 1].map(up => ({ x: stand.x + k * (stand.wide ? 1.45 : .75), y: stand.y - up * Math.sin(stand.tilt) * (stand.tall + .7), up: up * (stand.tall + (stand.wide ? .1 + .6 * (stand.asks?.split('\n').length ?? 1) : 1)) }))) : [];   /* its foot and its head */
+  const posts = machine.near && stand ? [-1, 1].flatMap(k => [0, 1].map(up => ({ x: stand.x + k * boardWidth(stand) / 2, y: stand.y - up * Math.sin(stand.tilt) * (stand.tall + .7), up: up * (stand.tall + (stand.wide ? .1 + .6 * (stand.asks?.split('\n').length ?? 1) : 1)) }))) : [];   /* its foot and its head */
   const reach = list => list.reduce((o, [x, y]) => ({ x0: Math.min(o.x0, x), x1: Math.max(o.x1, x), y0: Math.min(o.y0, y), y1: Math.max(o.y1, y) }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity });
   const more = [...see.map(o => ({ ...page(o.x, o.z), up: o.up })), ...posts, ...also.flatMap(o => o.posts)], together = also.length ? [...marks, ...also.flatMap(o => o.marks)] : marks;
   let only = null, deep = false, single = false;
@@ -277,13 +281,13 @@ export function createPlan(machine, { y = 0, post = machine.post, see = [], also
   }
   function fit(aspect = 16 / 9, tan = LENS, taken = null, thumbs = null, base = null) {
     if (thumbs) taken = null;   /* the band at the top is where it hangs */
-    const key = `${only?.key ?? ''} ${deep} ${single} ${base?.toFixed(2)} ${aspect.toFixed(3)} ${tan.toFixed(3)} ${taken ? [taken.x0, taken.x1, taken.y1].map(v => v.toFixed(2)) : ''} ${thumbs ? [thumbs.top, thumbs.left.x, thumbs.left.y, thumbs.right.x, thumbs.right.y].map(v => v.toFixed(2)) : ''}`;
+    const key = `${only?.key ?? ''} ${deep} ${single} ${base?.toFixed(2)} ${aspect.toFixed(3)} ${tan.toFixed(3)} ${taken ? [taken.x0, taken.x1, taken.y1].map(v => v.toFixed(2)) : ''} ${thumbs ? [thumbs.top, thumbs.low ?? .985, thumbs.left.x, thumbs.left.y, thumbs.right.x, thumbs.right.y].map(v => v.toFixed(2)) : ''}`;
     if (frame.lens?.key === key) return frame;
-    const upright = aspect < 1, slice = upright && machine.window, list = only ? only.list : upright && (single || !also.length) ? marks.filter(([x, , of]) => (deep || of[0] !== 'below') && (!slice || Math.abs(x - box.x) < slice / 2)) : together, boards = only ? [] : upright && single ? posts : more, span = reach(list), pitch = upright ? 1.26 : 1.06, [top, low] = upright ? [-.36, Math.max(-.05, Math.min(.5, base ?? .5))] : thumbs ? [thumbs.top, .985] : [-.8, .6], corner = upright || thumbs || machine.near ? null : { x: -.34, y: -.4 }, sin = Math.sin(pitch), cos = Math.cos(pitch), side = tan * aspect;
+    const upright = aspect < 1, slice = upright && machine.window, list = only ? only.list : upright && (single || !also.length) ? marks.filter(([x, , of]) => (deep || of[0] !== 'below') && (!slice || Math.abs(x - box.x) < slice / 2)) : together, boards = only ? [] : upright && single ? posts : more, span = reach(list), pitch = upright ? 1.26 : 1.06, [top, low] = upright ? [-.36, Math.max(-.05, Math.min(.5, base ?? .5))] : thumbs ? [thumbs.top, thumbs.low ?? .985] : [-.8, .6], corner = upright || thumbs || machine.near ? null : { x: -.34, y: -.4 }, sin = Math.sin(pitch), cos = Math.cos(pitch), side = tan * aspect;
     /* How far towards the camera (a) and away from it (b) the band reaches on the ground, for every metre the camera stands back. */
     const a = low * tan / (sin + low * tan * cos), b = -top * tan / (sin + top * tan * cos), xs = [span.x0, span.x1, ...upright && !slice ? boards.map(o => o.x) : []], x = (Math.min(...xs) + Math.max(...xs)) / 2, h = span.y1 - span.y0 + .3;
     const on = (mx, my, cy, far, cx, up = 0) => { const t = my - cy, deep = far - t * cos - up * sin; return [(mx - cx) / deep / side, (t * sin - up * cos) / deep / tan]; }, held = (nx, ny) => thumbs && (nx < thumbs.left.x && ny > thumbs.left.y || nx > thumbs.right.x && ny > thumbs.right.y);
-    const seen = (far, cy, cx) => list.every(([mx, my]) => { const [nx, ny] = on(mx, my, cy, far, cx); return Math.abs(nx) < .95 && ny > top && ny < low && !held(nx, ny) && !(corner && nx < corner.x && ny < corner.y) && !(taken && nx > taken.x0 && nx < taken.x1 && ny < taken.y1); }) && (slice ? [] : boards).every(o => { const [nx, ny] = on(o.x, o.y, cy, far, cx, o.up); return Math.abs(nx) < .9 && ny > (thumbs && also.length ? top : -.93) && ny < .93; });
+    const seen = (far, cy, cx) => list.every(([mx, my]) => { const [nx, ny] = on(mx, my, cy, far, cx); return Math.abs(nx) < .95 && ny > top && ny < low && !held(nx, ny) && !(corner && nx < corner.x && ny < corner.y) && !(taken && nx > taken.x0 && nx < taken.x1 && ny < taken.y1); }) && (slice ? [] : boards).every(o => { const [nx, ny] = on(o.x, o.y, cy, far, cx, o.up); return Math.abs(nx) < .9 && ny > (thumbs && also.length ? top : -.93) && ny < .93 && !(taken && stand?.rows && nx > taken.x0 && nx < taken.x1 && ny < taken.y1); });   /* a board with words on it may stand beside the card at the top, not behind it */
     /* As near as that allows, and then as high on the screen as it allows: the room that is left is below, where a place writes on the ground. */
     let far = Math.max(3, h / (a + b)), home = null;
     /* Between two thumbs that take different corners it may stand a little to one side. */

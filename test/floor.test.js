@@ -265,12 +265,12 @@ test('nothing of the machine lies behind a question that hangs over it, and its 
   const p = createPlan(TOLLS, { see: [lever] }), f = p.fit(390 / 844, 1), l = p.page(lever.x, lever.z); assert.ok(Math.abs(l.x - f.home.x) / (f.lens.far - (l.y - f.home.y) * Math.cos(f.pitch)) / (390 / 844) < .91);
 });
 
-test('on a phone on its side the whole drawing lies under the band where people talk and between the two thumbs', () => {
-  for (const m of ALL) for (const [W, H] of [[844, 390], [750, 342], [667, 375], [932, 430]]) {
-    const at = (x, y) => [x / W * 2 - 1, y / H * 2 - 1], [lx, ly] = at(176, H - 163), [rx, ry] = at(W - 160, H - 235), T = Math.tan(27.5 * Math.PI / 180), thumbs = { top: 110 / H * 2 - 1, left: { x: lx, y: ly }, right: { x: rx, y: ry } };
+test('on a phone on its side the drawing clears the card above, speech below and both thumbs', () => {
+  for (const m of ALL) for (const [W, H] of [[844, 390], [750, 342], [667, 375], [932, 430]]) for (const talking of [false, true]) {
+    const at = (x, y) => [x / W * 2 - 1, y / H * 2 - 1], [lx, ly] = at(176, H - 163), [rx, ry] = at(W - 160, H - 235), T = Math.tan(27.5 * Math.PI / 180), thumbs = { top: (talking ? 48 : 110) / H * 2 - 1, low: talking ? 1 - 210 / H : undefined, left: { x: lx, y: ly }, right: { x: rx, y: ry } };
     const p = createPlan(m), f = p.fit(W / H, T, null, thumbs), on = (x, y) => { const t = y - f.home.y, deep = f.lens.far - t * Math.cos(f.pitch); return [(x - f.home.x) / deep / T / (W / H), t * Math.sin(f.pitch) / deep / T]; };
     for (const [x, y] of [...p.states.flatMap(q => [[q.x, q.y - p.r], [q.x + p.r, q.y], [q.x - p.r, q.y], [q.x, q.y + p.r], ...(b => [[b.x - b.w / 2, b.y + b.h / 2], [b.x + b.w / 2, b.y + b.h / 2]])(p.label(q.id))]), ...p.rails(m.moves).flatMap(w => w.pts)]) {
-      const [a, b] = on(x, y); assert.ok(b > thumbs.top && b < 1 && Math.abs(a) < .96, `${m.id} on ${W}x${H}: under the talk or outside, ${a.toFixed(2)} ${b.toFixed(2)}`); assert.ok(!(a < lx && b > ly) && !(a > rx && b > ry), `${m.id} on ${W}x${H}: under a thumb, ${a.toFixed(2)} ${b.toFixed(2)}`);
+      const [a, b] = on(x, y); assert.ok(b > thumbs.top && b < (thumbs.low ?? 1) && Math.abs(a) < .96, `${m.id} on ${W}x${H}: under the talk or outside, ${a.toFixed(2)} ${b.toFixed(2)}`); assert.ok(!(a < lx && b > ly) && !(a > rx && b > ry), `${m.id} on ${W}x${H}: under a thumb, ${a.toFixed(2)} ${b.toFixed(2)}`);
     }
   }
 });

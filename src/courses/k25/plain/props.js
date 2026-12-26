@@ -28,7 +28,7 @@ const gable = (x0, x1, z0, z1, y0, y1) => shape(tri => {
 }, { flat: true });
 /** The two walls under its ends. */
 const ends = (x0, x1, z0, z1, y0, y1) => shape(tri => { const zc = (z0 + z1) / 2; tri([x0, y0, z0, 0, 0], [x0, y0, z1, 1, 0], [x0, y1, zc, .5, 1]); tri([x1, y0, z1, 0, 0], [x1, y0, z0, 1, 0], [x1, y1, zc, .5, 1]); }, { flat: true });
-/** As loft(), without the two ends: a band, a drum that stands on something, a crown of leaves. Half the triangles of a short one. */
+/** As loft(), without the two ends: a band, a drum that stands on something. Half the triangles of a short one. */
 const tube = (rings, sides) => { const full = loft(rings, sides), n = (rings.length - 1) * sides * 6, cut = (a, k) => a.slice(0, n * k); return { pos: cut(full.pos, 3), uv: cut(full.uv, 2), nor: cut(full.nor, 3), soft: cut(full.soft, 3) }; };
 const lying = (s, x, y, z) => placed(s, pose(x, y, z, 0, 1, 0, -Math.PI / 2)), across = (s, x, y, z) => placed(s, pose(x, y, z, 0, 1, Math.PI / 2));   /* a loft along x instead of up, along z */
 /** A bar from one point to another, w thick. */
@@ -88,12 +88,14 @@ export function createProps(at) {
   const duck = () => [P(loft([[0, .1, .16], [.1, .16, .26], [.2, .1, .2]], 6), '#f4ead6', false), P(loft([[.16, .05, .05, 0, -.2], [.3, .07, .07, 0, -.22], [.36, .02, .02, 0, -.22]], 5), '#3f7a5a', false), P(bar(-.03, .03, .26, .3, -.36, -.27), '#e9a33c', false)];
 
   /* ---------- Trees and what the field leaves ---------- */
+  /* Close both ends of the leaves at a point. The two fans together cost one band, with leaves all the way to the trunk.
+     Through an open end one sees the black inside of the outline. */
   /** A poplar: 11 m, slim, a row of them is a wall against the wind. k: its size. */
-  const poplar = (k = 1, tint = C.poplar) => [S(wear(tube([[0, .26 * k], [2.2 * k, .17 * k]], 4), at.bark), '#ffffff', false), M('leaves', scaled(tube([[1.7 * k, .3 * k], [3.4 * k, 1.2 * k], [7.2 * k, 1.05 * k], [11.2 * k, .04]], 5), 4, 5), tint, true)];
+  const poplar = (k = 1, tint = C.poplar) => [S(wear(tube([[0, .26 * k], [2.2 * k, .17 * k]], 4), at.bark), '#ffffff', false), M('leaves', scaled(loft([[1.7 * k, 0], [3.4 * k, 1.2 * k], [7.2 * k, 1.05 * k], [11.2 * k, 0]], 5), 4, 5), tint, true)];
   /** A tree that has stood at a crossing for a hundred years: a thick trunk, three clouds of leaves. h to the top, r of the whole crown. */
   const tree = (h = 9, r = 3.4, tint = C.leaf) => [S(wear(tube([[0, .62], [.5, .42], [h * .34, .3], [h * .44, .5]], 5), at.bark), '#ffffff', false),
     /* a wide lower crown that is flat underneath, a second one above and to one side, a small one on top: light on each from above */
-    ...[[0, h * .4, 0, r, h * .26, 1], [-r * .3, h * .6, r * .14, r * .72, h * .2, .9], [r * .34, h * .72, -r * .1, r * .5, h * .19, 1.08]].map(([x, y, z, w, t, lum]) => M('leaves', scaled(tube([[y - t * .1, w * .3, w * .3, x, z], [y, w, w * .92, x, z], [y + t * .55, w * .84, w * .8, x, z], [y + t, w * .3, w * .3, x, z], [y + t * 1.08, .02, .02, x, z]], 6), 5, 1.4), tones(tint, lum)[0], true))];
+    ...[[0, h * .4, 0, r, h * .26, 1], [-r * .3, h * .6, r * .14, r * .72, h * .2, .9], [r * .34, h * .72, -r * .1, r * .5, h * .19, 1.08]].map(([x, y, z, w, t, lum]) => M('leaves', scaled(loft([[y - t * .1, 0, 0, x, z], [y, w, w * .92, x, z], [y + t * .55, w * .84, w * .8, x, z], [y + t, w * .3, w * .3, x, z], [y + t * 1.08, 0, 0, x, z]], 6), 5, 1.4), tones(tint, lum)[0], true))];
   /** A sheaf, bound and stood up to dry. */
   const sheaf = () => [S(wear(tube([[0, .46], [.82, .24], [.9, .14], [1.3, .36], [1.3, .02]], 4), at.straw), '#ffffff', false)];
   /** A sheaf as one carries it: a metre of stalks along y, bound once, the ears at its upper end. */

@@ -381,3 +381,20 @@ test('the last wheat before the stream gives way too: it stands on both sides of
   assert.equal(room.world.surface(null, -70, -40), 'straw'); assert.ok(room.world.surface(null, ...[0, 2].map(k => path[1].at(0)[k])) !== 'straw');
   let said = []; const g = { sound: (n, o) => said.push(n), online: { all: new Map([['a', { id: 'a', on: true, s: { x: -70, y: 1, z: 40, doing: null } }]]) }, hero: {} }, { walkers } = await import('../src/game/walkers.js'), w = walkers(g), list = w.crowd({ x: 1, y: 2, z: 3 }); assert.deepEqual(list.map(o => [o.x, o.z]), [[1, 3], [-70, 40]]); w.brushed({ first: true, speed: 5 }); assert.deepEqual(said, ['brush']);
 });
+
+test('the crown in the pool is made of small drops and leaves a metre clear round a moving lens', async () => {
+  const { spray } = await import('../src/courses/k25/wheel/water.js'), { createEye } = await import('../src/engine/sieve.js');
+  const scene = new THREE.Scene(), water = spray({ scene, ride: { buckets: [] } }), eye = createEye(), p = scene.children[0].geometry.attributes.position;
+  eye.whole = true; water.splash({ x: 85, y: 1, z: 0 }); water.update(.25);
+  const a = new THREE.Vector3(), b = new THREE.Vector3();
+  function drops() {
+    water.look(eye); let n = 0;
+    for (let i = 0; i < p.count; i += 3) {
+      a.fromBufferAttribute(p, i); if (a.x < 83 || a.y < 2) continue;
+      for (let j = 0; j < 3; j++) { b.fromBufferAttribute(p, i + j); assert.ok(a.distanceTo(b) < .3); assert.ok(b.distanceTo(eye) >= 1); }
+      n++;
+    }
+    return n;
+  }
+  const all = drops(); assert.ok(all > 40); eye.x = 85; eye.y = 3; assert.ok(drops() < all);
+});

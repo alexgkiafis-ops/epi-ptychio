@@ -7,7 +7,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import * as THREE from 'three';
 import { enter } from './kit/place.js';
 
-const { gather } = await import('../src/engine/sight.js'), { still, wide } = await import('../src/engine/shot.js'), { axes } = await import('../src/engine/writing.js'), plain = await import('../src/courses/k25/plain/index.js'), { VIEWS: SIGNAL } = await import('../src/courses/k25/plain/signal.js'), { FOUR } = await import('../src/courses/k25/plain/wire.js'), { before } = await import('../src/courses/k25/plain/play.js'), { MAST } = await import('../src/courses/k25/plain/train.js');
+const { gather } = await import('../src/engine/sight.js'), { still, wide } = await import('../src/engine/shot.js'), { axes } = await import('../src/engine/writing.js'), plain = await import('../src/courses/k25/plain/index.js'), { VIEWS: SIGNAL } = await import('../src/courses/k25/plain/signal.js'), { FOUR, PAPER } = await import('../src/courses/k25/plain/wire.js'), { before } = await import('../src/courses/k25/plain/play.js'), { MAST } = await import('../src/courses/k25/plain/train.js');
 const SCREENS = [[1280, 720], [844, 390], [390, 844]], NEAR = 2, MOST = .1, FOLDER = new URL('../src/courses/k25/plain/', import.meta.url);
 
 /** All of them that are written down as numbers, from the files themselves: so one that somebody adds tomorrow is asked too. */
@@ -37,23 +37,45 @@ test('nothing of the place fills the picture of a fixed lens of the plain, on an
   assert.ok(looks > 600, `${looks}`); assert.deepEqual([...bad].map(l => l.join(': ')), []);
 });
 
+test('the paper is given inside the row of lamps, on every screen: none of them stands before him, Lena or γιαγιά', () => {
+  const LAMP = [30, 9.5], [side, along] = PAPER;
+  for (const [w, h] of SCREENS) for (const [v, who] of [[side, [[31.2, 6.9], [32.5, 7.3], [30.4, 6.1]]], [along, [[31.8, 8.2], [32.3, 6.9], [32.6, 9.4]]]]) {
+    const o = {}; still(o, v, wide({ fov: w < h ? 90 : 55, aspect: w / h }));
+    const flat = Math.cos(o.pitch) * o.reach, x = o.x - Math.sin(o.yaw) * flat, z = o.z - Math.cos(o.yaw) * flat;
+    for (const [a, b] of who) { const l = Math.hypot(a - x, b - z), t = ((LAMP[0] - x) * (a - x) + (LAMP[1] - z) * (b - z)) / l, off = Math.abs((LAMP[0] - x) * (b - z) - (LAMP[1] - z) * (a - x)) / l; assert.ok(t < 0 || t > l || off > .5, `${w} × ${h}: ${a}, ${b} is ${off.toFixed(2)} m from the line past the lamp`); }
+  }
+});
+
 test('«Πράσινο! Μπαίνει!»: the arm that has turned green is in the picture, below the line of the goal, and so is all of the drawing', () => {
   const ARM = { x: MAST - .42, y: 1 + 5.9, z: 5.6 };
-  for (const [w, h] of [[1280, 720], [1920, 1080], [1440, 900], [844, 390], [915, 412]]) {
+  for (const [w, h] of [[1280, 720], [1920, 1080], [1440, 900], [844, 390], [915, 412], [390, 844]]) {
     const v = SIGNAL.comes(w, h), aspect = w / h, tan = Math.max(Math.tan(55 * Math.PI / 360), Math.min(1, .62 / aspect)), camera = new THREE.PerspectiveCamera(Math.atan(tan) * 360 / Math.PI, aspect, .1, 200), o = {}; still(o, v, wide({ fov: camera.fov, aspect }));
     const flat = Math.cos(o.pitch); camera.position.set(o.x - Math.sin(o.yaw) * flat * o.reach, o.y + Math.sin(o.pitch) * o.reach, o.z - Math.cos(o.yaw) * flat * o.reach); camera.lookAt(o.x, o.y, o.z); camera.updateMatrixWorld(true);
-    const on = ({ x, y, z }) => { const p = new THREE.Vector3(x, y, z).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; }, [x, y] = on(ARM); assert.ok(x > 20 && y > (h > 480 ? 70 : 50), `${w} × ${h}: ${x.toFixed()}, ${y.toFixed()}`);
-    for (const px of [2.5, 13.5]) { const [a, b] = on({ x: px, y: 1, z: -12.4 }); assert.ok(a > 0 && a < w && b < h, `${w} × ${h}: the loop at ${px} is at ${a.toFixed()}, ${b.toFixed()}`); }
+    const on = ({ x, y, z }) => { const p = new THREE.Vector3(x, y, z).project(camera); return [(p.x + 1) / 2 * w, (1 - p.y) / 2 * h]; }, [x, y] = on(ARM); assert.ok(x > 20 && x < w && y > (h > 480 ? 70 : 50) && y < h * .6, `${w} × ${h}: ${x.toFixed()}, ${y.toFixed()}`);
+    if (w > h) for (const px of [2.5, 13.5]) { const [a, b] = on({ x: px, y: 1, z: -12.4 }); assert.ok(a > 0 && a < w && b < h, `${w} × ${h}: the loop at ${px} is at ${a.toFixed()}, ${b.toFixed()}`); }
   }
 });
 
 test('the yard from above, wherever he stops in it: nothing hangs right before the lens. Beside the platform, under the crane, he keeps his own picture', async () => {
   const g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2 }, from: 'k25' }), { WHO, things, S } = g.probe; await g.run(1);
   for (const a of Object.values(WHO)) if (a?.model?.root) a.model.root.visible = false; for (const t of Object.values(things)) t.group.visible = true; sheets(g); g.place.scene.updateMatrixWorld(true);
+  /* The lens can turn right round and look level across the yard too. Include the backs of the chalk boards. */
+  const yard = [...S.wire.probe.yard, S.wire.probe.five], lens = new THREE.Vector3();
+  for (const r of S.wire.probe.yard) r.gives('aba');
+  sheets(g); g.place.scene.updateMatrixWorld(true);
+  for (let z = -5; z > -31; z -= 2) for (let x = 21; x < 50; x += 2) for (let a = 0; a < 6.28; a += Math.PI / 4) for (const pitch of [.12, .62]) {
+    const d = 8.6 * Math.cos(pitch); lens.set(x + Math.sin(a) * d, 2.1 + 8.6 * Math.sin(pitch), z + Math.cos(a) * d);
+    const who = { x, y: 1, z };
+    for (const r of yard) {
+      r.clear(lens, who);
+      const blocks = gather(r.group, who, lens);
+      assert.ok(!blocks(lens.x, lens.y, lens.z, x, 2, z), `${x}, ${z} at ${a}, ${pitch}`);
+    }
+  }
   const bad = [], tan = Math.tan(55 * Math.PI / 360), aspect = 16 / 9; let from = 0;
   for (let z = 1; z > -30.5; z -= 1.5) for (let x = 21; x < 50; x += 2) {
     g.stand(x, z, Math.PI); S.wire.update?.(1 / 30, 0, { x, y: 1, z }, true); const v = S.wire.view(); if (!v || typeof v === 'function' || v.from) continue; from++;   /* a small line has a lens of its own */
-    const sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), up = Math.sin(v.pitch), flat = Math.cos(v.pitch), eye = [g.hero.x - sin * flat * v.reach, 1 + v.up + up * v.reach, g.hero.z - cos * flat * v.reach], [a, b, c] = eye, blocks = gather(g.place.scene, { x: a, y: b - 3, z: c }, { x: a, y: b, z: c });
+    const sin = Math.sin(v.yaw), cos = Math.cos(v.yaw), up = Math.sin(v.pitch), flat = Math.cos(v.pitch), eye = [g.hero.x - sin * flat * v.reach, 1 + v.up + up * v.reach, g.hero.z - cos * flat * v.reach], [a, b, c] = eye; for (const r of yard) r.clear(lens.set(a, b, c), g.hero); const blocks = gather(g.place.scene, { x: a, y: b - 3, z: c }, { x: a, y: b, z: c });
     let hit = 0, all = 0; for (let i = -6; i <= 6; i++) for (let j = -4; j <= 4; j++) { const p = i / 6.5 * tan * aspect, q = j / 4.5 * tan, d = [sin * flat - cos * p + sin * up * q, -up + flat * q, cos * flat + sin * p + cos * up * q], l = Math.hypot(...d); all++; if (blocks(a, b, c, ...eye.map((e, k) => e + d[k] / l * 3))) hit++; }
     if (hit / all > MOST) bad.push(`${x}, ${z}: ${Math.round(hit / all * 100)} %`);
   }

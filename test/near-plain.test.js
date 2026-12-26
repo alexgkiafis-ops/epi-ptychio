@@ -299,3 +299,16 @@ test('few things to draw, and of each only what one can see from where one stand
   for (const { x, z } of [room.spawn, room.points.lena.platform, room.points.telegraph, room.points.marina.signalOut, room.points.tasos.ramp].flat()) for (let yaw = 0; yaw < 360; yaw += 45) { const a = yaw * Math.PI / 180; cam.position.set(x - Math.sin(a) * 6, 3.4, z - Math.cos(a) * 6); cam.lookAt(x, 2.4, z); cam.updateMatrixWorld(true); room.scene.onBeforeRender(null, room.scene, cam); const n = all.reduce((n, o) => n + count(o), 0); assert.ok(n < total * .45, `${n} of ${total} from ${x}, ${z}, ${yaw}`); sum += n; looks++; }
   assert.ok(sum / looks < total * .2, `${sum / looks} of ${total}`);
 });
+
+test('the underside of every crown is closed, including the poplars shared with town and wheel', async () => {
+  const { createProps } = await import('../src/courses/k25/plain/props.js'), T = createProps({ bark: [0, 0, 1, 1] });
+  const leaves = [...T.tree(), ...T.poplar()].filter(p => p.m === 'leaves'); assert.equal(leaves.length, 4);
+  for (const { s: { pos } } of leaves) {
+    const edges = new Set(), point = i => pos.slice(i, i + 3).map(v => Math.round(v * 1000)).join(',');
+    for (let i = 0; i < pos.length; i += 9) for (let j = 0; j < 9; j += 3) {
+      const a = point(i + j), b = point(i + (j + 3) % 9);
+      if (a !== b && !edges.delete(b + '/' + a)) edges.add(a + '/' + b);
+    }
+    assert.equal(edges.size, 0, 'each edge has leaves on both sides');
+  }
+});
