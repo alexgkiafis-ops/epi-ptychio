@@ -231,7 +231,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
       for (const { o, a, l } of at) if (on(o)) p.box(a - .01, h / 2 - s * .54, l + .02, s * 1.08, { fill: TINT.hot, ink: TINT.hot, line: .001 });
       for (const { o, a } of at) p.text(o.text.trim(), a + s * (space(o) + .02), h / 2, { size: s, align: 'left', ink: on(o) ? INK : ink });
     };
-    const all = [...post ? [{ on: post, at: { x: 0, y: SIGN.y, z: 0 }, face: 0, tilt: SIGN.tilt, w: SIGN.w, h: SIGN.h, fine: 110, ground: TINT.cream, ink: INK, lift: .015, size: .9 }] : [], ...board ? [{ face: 0, ground: '#2f4a45', ink: '#fff2cf', size: .8, ...board }] : []];
+    const all = [...post ? [{ on: post, at: { x: 0, y: SIGN.y, z: 0 }, face: 0, tilt: SIGN.tilt, w: SIGN.w, h: SIGN.h, fine: 80, ground: TINT.cream, ink: INK, lift: .015, size: .9 }] : [], ...board ? [{ face: 0, ground: '#2f4a45', ink: '#fff2cf', size: .8, ...board }] : []];
     all.forEach(({ size: large, ...o }, i) => { const d = draw(o.w, o.h, large, o.ink); if (papers[i]) papers[i].draw(d); else papers[i] = game.writing({ ...o, draw: d }); });
   }
 
