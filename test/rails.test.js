@@ -170,7 +170,7 @@ test('both ways into a round, at ten, thirty and sixty frames a second. Each pla
   for (const hz of [10, 30, 60]) for (const text of ['a*', '(ba)*']) {
     const f = feet(text, { hz }), d = f.net.discs[0], word = text === 'a*' ? 'a' : 'ba';
     f.go(1, 0, b => b.x > d.x - .6);
-    f.step(0, 1); assert.equal(f.runner.light.part, 'round');
+    f.step(0, 1); assert.equal(f.runner.ring, d, 'he sees which way, or is on it');
     let ran = 0;
     f.go(0, 1, () => { if (f.m.act === 'run' && f.m.speed > RUN) ran++; return f.still(); });
     assert.ok(ran > hz); assert.equal(f.walk.reading.word, word);

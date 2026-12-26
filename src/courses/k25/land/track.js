@@ -256,10 +256,10 @@ export function createWalk(net, { on = {} } = {}) {
     end() { const news = away; over = true; away = false; tell('end', { word: word(), news }); }, open() { if (over) { over = false; tell('open'); } },
     drop() { if (trail) { trail = null; over = down = false; sync(); tell('gone'); } },
     fits: (e, m) => !!leads(e, m), may: n => !!to(n),
-    /** The edges on which he may go back from here: the one he came by. Whoever has not walked it himself has all that need no letter, and without a train all there are. */
+    /** The edges on which he may go back from here: the one he came by. Whoever has not walked it himself has all that need no letter, or, where a letter is missing, all there are. */
     back(n) {
-      const all = edges.filter(e => e.to === n && e.part !== 'none' && !(discs.has(n) && e.part === 'round')), i = trail ? trail.findLastIndex(e => all.includes(e)) : 0;
-      return !trail || all.length < 2 ? all : i < guess ? all.filter(e => e.letter === null && bare.has(e.from)) : [trail[i]];
+      const all = edges.filter(e => e.to === n && e.part !== 'none' && !(discs.has(n) && e.part === 'round')), i = trail ? trail.findLastIndex(e => all.includes(e)) : -1;
+      return all.length < 2 ? all : i >= guess ? [trail[i]] : bare.has(n) ? all.filter(e => e.letter === null && bare.has(e.from)) : all;
     },
     /** Is he away from all of it? */
     gone(x, z) { const p = net.page(x, z); return p.x < box.x0 - GONE || p.x > box.x1 + GONE || p.y < box.y0 - GONE || p.y > box.y1 + GONE; },
