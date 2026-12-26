@@ -13,7 +13,7 @@ export default async p => {
   l = await p.read(); has(l, 'Αυτό είναι το χαρτί μου'); has(l, 'Τα αχνά είναι άδεια'); p.ok('and a goal stands', /τετράγωνο με το μαύρο/.test(await goal()));
   await p.go(8.2, -2.2); await p.aim(9.9, -5, .8); await p.wait(.7); await p.shot('sign');
   await p.go(7, -8); await p.wait(.5); await p.shot('in-the-frame');
-  await p.go(17.5, -8); has(await p.read(), 'Εδώ δεν έχει μπει τίποτα'); await p.shot('faint');
+  await p.go(20, -8); has(await p.read(), 'Εδώ δεν έχει μπει τίποτα'); await p.shot('faint');
   await p.go(7, 1); await p.go(6.4, .4); await p.use('maker'); await p.wait(1.4); await p.shot('floor-talk'); l = await p.read(); has(l, 'Μπαίνεις από το άνοιγμα'); p.ok('back?', l.ask?.text === 'Γυρνάμε στην αυλή;'); await p.choose(2); has(await p.read(), 'Με την ησυχία σου');
   await p.wait(1.2); await p.go(6.8, 1.7); await p.go(5, -.65, { near: .25 }); await p.aim(4.5, -1.3, 1.2); await p.wait(.3); await p.shot('board'); p.ok('before the drawing E is the way back', await p.run("game.spot?.id") === 'back'); await p.act(); await arrived('yard'); await p.wait(.4); await p.shot('home'); has(await p.read(), 'Εδώ τουλάχιστον έχει τοίχους');
   const at = await p.run('[game.hero.x, game.hero.z]'); p.ok('beside him', Math.hypot(at[0] + 5.98, at[1] - 8.65) < .6, at.join()); p.ok('and the goal is what it was', await goal() === asked);

@@ -1,7 +1,7 @@
 /* The test floor, «Δοκιμές»: an empty place where an idea for a puzzle is played before anything is built round it. One sheet of the maker's squared paper (look.js), he with his easel in the home corner,
-   and the tests of list.js, each in a frame of its own of 10 × 10 m with its sign beside the opening. It belongs to no course: nothing here counts, and whoever closes the game here is in the yard the
+   and the tests of list.js, each in a frame of its own of 13 × 13 m with its sign beside the opening. It belongs to no course: nothing here counts, and whoever closes the game here is in the yard the
    next time. Why there is such a place and what the user said about each test: docs/trials.md.
-   Three ways lead back to the yard, always all three: the maker, the drawing on his easel, and the menu. Whoever leaves by one of them drops the test he is on: next time it begins at its beginning.
+   Three ways lead back to the yard, always all three: the maker, the drawing on his easel, and the menu. None of them asks anything of the test he is on, and nothing is lost by it: what a test keeps of a broken-off game is its own affair.
 
    A TEST is one line in list.js and one folder with index.js:
 
@@ -16,7 +16,7 @@
        leave()                he is off it: a metre outside, on another square, or gone from the place. In the middle of a scene and of a level too. Clocks end here. Afterwards the place itself takes back the
                               keys, the panel, the frame and the word on the jump button, stops the maker talking and sends him home, so nothing of a test hangs on whoever has walked away
        begun() → { name, sub }, true or null               is there anything that the menu could begin again? The words of its row, or true for the usual ones
-       restart()              it forgets what was done on it. Comes after leave(), when he has left the place, and by the row of the menu: then he stands on the front edge of the square, inside, and enter()
+       restart()              it forgets what was done on it. Comes by the row of the menu, after leave(): then he stands on the front edge of the square, inside, and enter()
                               follows. That spot stays free of solids
        won() → [true, false…]  which of its levels he has won, asked every frame while he is near. The place remembers it for this visit, whatever restart() forgets: the little squares on the sign
        view(w, h) → what game.frame() takes, or null       how he sees the square while he is on it, for a window of w × h. Asked every frame, and the camera moves when something in it has changed: so a level
@@ -24,13 +24,13 @@
      ctx = {
        game       as every place gets it (docs/engine.md): game.keys, game.panel, game.scene, game.say, game.actor, game.writing … Scenes are named after the test, 'empty-hello': the floor is one place
        group      THREE.Group in the middle of the square, y 0, for all one sees of it. In the picture as soon as createTrial is over. game.writing({ on: group }) writes there, in its metres
-       size       [w, d] of the square, 10 × 10   at(x, z) → { x, z }     a point of the square, from its middle, in the metres of the place
+       size       [w, d] of the square, 13 × 13   at(x, z) → { x, z }     a point of the square, from its middle, in the metres of the place
        maker      the actor who stands for the maker. While somebody is on the square he is the test's: walk(), pose(), game.say({ who: maker, … }), and maker.spot({ … }) among its spots, which then goes before
                   his usual one. Nobody else moves him meanwhile.
                   He starts from home: beyond 9 m nobody knows who talks, so bring him there first (s.walk in a scene, or place())
        home       { x, z, yaw }, where he stands when nobody needs him
        rest       () => Promise, see above
-     What it shows keeps to COLOURS of look.js: ink, blue pencil, red, and yellow for what is active. What is drawn onto the sheet comes with the sound `pencil`, what is taken off with `wipe` at gain .5.
+     What lies on the bare paper keeps to COLOURS of look.js: ink, blue pencil, red, and yellow for what is active. A floor of its own, which fills the frame, has the colours it needs. What is drawn onto the sheet comes with the sound `pencil`, what is taken off with `wipe` at gain .5.
      }
    A test that does not arrive, or throws while it is built, says so in the console, and is asked for again after a while. The others do not notice.
    test/trials.test.js plays the floor in Node, with tests of its own given to createPlace(game, { trials }). */
@@ -145,9 +145,9 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
       if (!front) { game.ui.area?.(AREA); hello(SAYS.comes[Math.min(visits++, 1)]); }
       front = last = null; asking = told = false; next(game.hero);
     },
-    stop() { last = on; off(true); last?.trial.restart?.(); },
+    stop() { last = on; off(true); },
     begun() { const words = on?.trial.restart && on.trial.begun?.(); return !words ? null : words === true ? AGAIN : words; },
-    restart() { front = last?.line ?? null; },
+    restart() { if (!last) return; last.trial.restart?.(); front = last.line; },
     update(dt, time, who) {
       next(who);
       if (on && outside(on.line, who.x, who.z) > OUT) off();

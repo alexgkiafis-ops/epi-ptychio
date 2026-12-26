@@ -1,0 +1,178 @@
+/* The first test: the pumping lemma as a duel against the maker. rules.js knows the game, match.js its course and words.js what is said. Here all of it gets a floor (floor.js), a screen (screen.js), keys, feet and time:
+   the match gives beats, and they are played one after the other. Whoever does not wait ends them: E goes to the next line or verdict at once, and the picture is then what it would have been.
+   Nothing is stored. Off the square the round waits; gone from the place it is dropped, and the level and the word stay. */
+import { Vector3 } from 'three';
+import { createFloor, PLACES, round } from './floor.js';
+import { createMatch } from './match.js';
+import { createScreen } from './screen.js';
+import { BESIDE, MENU, SPOTS, TASK } from './words.js';
+
+const HOLD = .6;       /* seconds «Σβήσε ένα» is held until all of it goes */
+const BREATH = .35;    /* after his last word E is not yet the next move: whoever hurried through the lines must not give the old word by it */
+const STOPS = ['line', 'judge'];   /* what nobody jumps over */
+const WALK = 9;        /* seconds they have to change squares. After that they are there */
+
+export async function createTrial({ game, group, at, maker, rest }) {
+  const floor = await createFloor({ game, group, rest }), root = document.getElementById('ui'), sound = (name, o) => game.sound(name, o), { hero } = game;
+  let match = createMatch(), seated = false, motor = game.motor, queue = [], cur = null, t = 0, quiet = 0, look = false, held = null, shown = match.show, walks = null, steps = 0, ticked = -1, hurried = false;
+  floor.show(shown, true); await rest();
+
+  /* ---------- His calls ---------- */
+  const south = at(PLACES.south.x, PLACES.south.z), over = { text: '', /* On a low screen the strip lies over his head, so his words hang beside him, under it. With his back to us he stands before the row: there they lie on his back. */
+    at: o => { const back = maker.z > south.z - 1.5, low = !back && seated && globalThis.innerHeight <= 480; o.x = maker.x + (low ? 3.8 : 0); o.y = back ? .1 : low ? .6 : (maker.y ?? 0) + (maker.tall ?? 1.7) + .3; o.z = maker.z + (back ? .7 : 0); return o; }, look: 'speech', far: 60, when: () => near && !!bubble };
+  let bubble = '', near = false; const label = game.label(over);
+  function call(text, write = true) { bubble = text; if (text) { label.set?.(text); if (write) game.ui.wrote?.({ who: maker.name, voice: maker.voice, text }); } }
+
+  /* ---------- Notes ---------- */
+  const note = (c, delay = 0, rate = 1, gain = 1) => sound(`tile-${c}`, { delay, rate, gain }), tune = (w, long = .6, gain = 1) => { const gap = Math.min(.1, long / Math.max(1, w.length)); [...w].forEach((c, i) => note(c, i * gap, 1, gain)); return w.length * gap; };
+
+  /* ---------- Beats ---------- */
+  /** How each is played: its seconds, what it begins with, and what it does with k from 0 to 1. */
+  const PLAY = {
+    call: b => { call(b.text); return { secs: queue[0]?.do === 'call' ? 1.1 : .12 }; },
+    line: b => { call(''); game.say({ who: maker, text: b.text }); return { secs: Infinity }; },
+    no: b => { if (b.text) call(b.text); else screen.blink(); sound('tock'); return {}; },
+    number: b => ({ secs: .12 * b.to + .12, each: k => { const c = Math.min(b.to, k * (b.to * .12 + .12) / .12); floor.line(c); if (Math.floor(c) > ticked) { ticked = Math.floor(c); if (ticked) sound('tick', { rate: 1 + ticked * .07 }); } }, end: () => sound('switch') }),
+    lock: () => { sound('stamp'); return { secs: .25 }; }, solid: () => { sound('stamp'); return { secs: .25 }; },
+    unfold: b => { for (let i = 0; i < b.n; i++) note(b.show.cells[0]?.c ?? 'a', i * .4 / b.n, 1 + i * .12, .7); return { secs: .45 }; },
+    looks: b => { const list = b.twice ? [...b.list, ...b.list] : b.list, secs = list.length * (b.twice ? .17 : .22) + .05; maker.pose('point'); return { secs, each: k => { const i = Math.min(list.length - 1, Math.floor(k * list.length)); if (i < 0) return; floor.bracket(list[i]); if (i !== ticked) { ticked = i; sound('tick'); } } }; },
+    cut: () => { sound('plank'); sound('plank', { delay: .13, rate: .9 }); return { secs: .4 }; },
+    count: b => { if (b.d > 0) tune(b.y); else tune([...b.y].reverse().join(''), .6, .5); if (!b.y) sound('tick', { rate: 1 + b.d * .1 }); return {}; },
+    tune: b => ({ secs: tune(b.w) + .5 }),
+    judge: b => { if (b.good) { sound('right'); game.shake(.25); hero.act('cheer'); maker.pose('sad'); } else { sound('wrong'); maker.pose('cheer'); } return { secs: .8 }; },
+    again: () => { sound('tick'); return { secs: .5 }; }, mark: () => { sound('chalk'); return { secs: .3 }; }, back: () => { maker.pose('idle'); return { secs: .2 }; },
+    type: b => { if (b.c === b.c.toLowerCase()) note(b.c); else for (let i = 0; i < 4; i++) note(b.c.toLowerCase(), i * .05, 1 + i * .15, .6); if (b.show.frame === 'out' && shown.frame !== 'out') sound('tick', { gain: .35, delay: .06 }); return {}; }, wipe: () => { sound('wipe'); return {}; },
+    write: b => ({ secs: tune(b.w) + .1 }), bar: () => { sound('tick'); return {}; },
+    turn: () => { sound('stamp'); return { secs: .5 }; }, won: () => { ['a', 'a', 'b', 'b'].forEach((c, i) => note(c, i * .11, [1, 1.26, 1, 1.335][i])); hero.act('cheer'); return { secs: .5 }; },
+    level: () => { sound('gate'); maker.pose('idle'); return { secs: .5 }; }, express: () => { floor.flash(); sound('stamp'); return { secs: 1.6 }; },
+    walk: () => { call(''); change(); return { secs: WALK }; },
+    set: b => { if (b.sound) sound(b.sound); return {}; }
+  };
+  let play = {};
+  function start(b) {
+    cur = b; t = 0; ticked = -1; if (b.do === 'mark') look = false;
+    play = PLAY[b.do](b); shown = b.show; floor.show(shown); refresh();
+  }
+  /** done: it was seen to its end. */
+  function finish(b, done) { if (done) play.end?.(); shown = b.show; floor.show(shown); if (b.do === 'walk') settle(); if (!done && b.do === 'call') call(b.text); if (!done && b.do === 'set' && b.sound) sound(b.sound); }
+  function next() { cur = queue.shift() ?? null; if (cur) start(cur); else rests(); }
+  function rests() { look = false; if (hurried) quiet = BREATH; hurried = false; if (seated) { if (match.phase === 'word' || match.phase === 'cut') maker.pose('think'); else maker.pose('idle'); } refresh(); }
+  function run(beats) { if (beats.some(b => b.do === (match.side === 'south' ? 'looks' : 'solid') || match.side === 'north' && b.do === 'again')) look = true; queue.push(...beats); if (!cur) { next(); flows(0); } }
+  /** Time goes by. What takes none is over in the same frame. */
+  function flows(dt) {
+    t += dt;
+    while (cur) {
+      if (cur.do === 'line') { if (game.ui.saying) return; } else { const { secs = 0 } = play; play.each?.(secs ? Math.min(1, t / secs) : 1); if (t < secs) return; }
+      const b = cur; t = 0; finish(b, true); next();
+    }
+  }
+  /** On to the next line or verdict, or to the end. */
+  function hasten() { if (!cur) return; let b = cur; do { finish(b, false); b = queue.shift() ?? null; } while (b && !STOPS.includes(b.do)); cur = null; if (b) start(b); else rests(); }
+  /** All of it is over at once: he gets up, or is gone. */
+  function flush() { if (!cur) return; if (cur.do === 'line') game.ui.hush(); finish(cur, false); for (const b of queue.splice(0)) finish(b, false); cur = null; rests(); }
+
+  /* ---------- Feet ---------- */
+  const eye = new Vector3(); let now = false;   /* now: E while somebody is still on his way to his square */
+  const mine = () => PLACES[match.side], his = () => PLACES[match.side === 'south' ? 'north' : 'south'], where = p => at(p.x, p.z);
+  /** The pigeon goes this way by itself, on its own feet. led(null): the feet are the player's again. */
+  function led(points) {
+    const { world } = game.place; if (!points) { delete world.beforeDrive; return; }
+    points = [...points]; hero.freeze(false);
+    world.beforeDrive = (m, want) => {
+      while (points.length) { const [p] = points, dx = p.x - m.body.x, dz = p.z - m.body.z, d = Math.hypot(dx, dz); if (d < (points.length > 1 ? .4 : Math.max(.08, m.speed ** 2 / 90))) { points.shift(); continue; } return { ...want, x: dx / d, z: dz / d, jump: false, walking: true }; }
+      return { ...want, x: 0, z: 0, jump: false };
+    };
+  }
+  /** Everybody on his square, and the pigeon stays there. */
+  function settle() {
+    walks = null; const a = where(mine()), b = where(his()); if (seated) { led(null); hero.place(a.x, a.z, mine().yaw); hero.freeze('calm'); }
+    if (Math.hypot(maker.x - b.x, maker.z - b.z) > .05 || Math.abs(maker.yaw - his().yaw) > .05) maker.place(b.x, b.z, his().yaw); maker.look('hero');
+  }
+  const there = (who, p, near = .4) => Math.hypot(who.x - p.x, who.z - p.z) < near;
+  async function comes() { const b = where(his()), me = ++steps; await maker.walk(b.x, b.z, { yaw: his().yaw, run: true }); if (me === steps) maker.look('hero'); }
+  /** He is told of it when the player steps onto the ground, and by then the player has overtaken him. So if nobody sees him, he sets out from beside it. */
+  function hurries() {
+    const b = where(his()), far = Math.hypot(maker.x - b.x, maker.z - b.z), seen = o => { const v = eye.set(o.x, 1, o.z).project(game.view.camera); return Math.abs(v.x) < 1.15 && Math.abs(v.y) < 1.3 && v.z < 1; }; if (far < 11 || seen(maker)) return;
+    const from = [[8.6, 3], [-8.6, 3], [8.6, 6], [-8.6, 6]].map(([x, z]) => at(x, z)).find(o => !seen(o)); if (from) maker.place(from.x, from.z, Math.PI);
+  }
+  /** Round the row, each by his own end. */
+  async function change() {
+    const me = walks = {}, down = match.side === 'south', way = d => { const p = round(d).map(where); return down === (d < 0) ? p.reverse() : p; }; steps++;
+    if (seated) led([...way(-1), where(mine())]);
+    for (const p of [...way(1), where(his())]) { if (walks !== me) return; await maker.walk(p.x, p.z, { run: true }); }
+    await waits(() => walks !== me || !seated || there(hero, where(mine()))); if (walks === me && cur?.do === 'walk') t = WALK;
+  }
+  /** Onto his square, and then what follows. */
+  async function sit(then) {
+    if (seated) return; seated = true; now = false; const me = walks = {}, a = where(mine()), b = where(his()), from = game.time, late = secs => game.time - from > secs;
+    game.keys(KEYS); game.panel(screen.strip); screen.up(true); refresh();
+    if (!there(hero, a, .12)) { led([a]); await waits(() => walks !== me || there(hero, a, .12) || now || late(2)); }
+    if (walks !== me) return; led(null); hero.place(a.x, a.z, mine().yaw); hero.freeze('calm');
+    if (!there(maker, b) && !maker.walking) comes();
+    /* He may say his first words while he comes up. */
+    await waits(() => walks !== me || there(maker, b, 6) || now || late(5));
+    if (walks !== me) return; if (there(maker, b, 6) && !now) walks = null; else settle(); run(then());
+  }
+  const pending = [], waits = when => when() ? Promise.resolve() : new Promise(done => pending.push({ when, done }));
+  function rise(call = true) {
+    if (!seated) return; flush(); walks = null; led(null); const said = match.rise(); if (call) run(said); seated = false; held = null;
+    screen.up(false); game.keys(null); game.panel(null); hero.freeze(false); maker.pose('idle');
+  }
+
+  /* ---------- Hands ---------- */
+  const line = () => cur?.do === 'line';
+  function go() {
+    hurried = !!cur;
+    if (walks && !cur) { now = true; return; }
+    if (line()) { const { ui } = game; if (ui.back) ui.turn(1); else if (ui.typing) ui.finish(); else { ui.hush(); flows(0); } return; }
+    if (cur) return hasten(); if (quiet > 0) return;
+    run(match.go());
+  }
+  /** What he does with a hand while something is still under way: if only his last step is left, it is over, and the hand means what it says. */
+  const free = () => { if (walks && !cur) return false; if (cur && !line() && !queue.some(b => STOPS.includes(b.do) || b.do === 'walk') && cur.do !== 'judge' && cur.do !== 'walk') hasten(); return !cur; };
+  const nothing = () => { sound('tock'); screen.blink(); };
+  function press(way) { if (!free()) return nothing(); if (match.phase === 'word' && way === 'down') held = 0; run(match.press(way)); }
+  function lift(way) { if (way === 'down') held = null; }
+  function letter() { if (!free() || match.phase !== 'word') return nothing(); run(match.press('right')); }
+  function swap() { if (cur?.do === 'walk') return hasten(); if (walks && !cur) return nothing(); if (!match.can) return nothing(); flush(); run(match.swap()); }
+  const screen = createScreen({ press, lift, go, rise: () => rise(), swap, touch: k => { if (free()) run(match.touch(k)); } });
+  const way = w => ({ down: () => press(w), up: () => lift(w) });
+  const KEYS = { KeyA: way('left'), ArrowLeft: way('left'), KeyD: way('right'), ArrowRight: way('right'), KeyW: way('up'), ArrowUp: way('up'), KeyS: way('down'), ArrowDown: way('down'), Backspace: way('down'), KeyB: letter, KeyE: go, Enter: go, NumpadEnter: go, Space: go, KeyQ: () => rise(), KeyC: swap };
+  const refresh = () => { if (seated) screen.show(shown, match.move(), { busy: !!cur || !!queue.length || !!walks, line: line() }); };
+
+  /* ---------- What the floor asks ---------- */
+  /** Another motor is another visit: he had left the place in the meantime, or taken «Ξεκίνα» of the menu. */
+  function visit() { if (motor === game.motor) return; motor = game.motor; queue = []; cur = null; seated = false; walks = null; held = null; screen.up(false); call(''); match.away(); shown = match.show; floor.show(shown, true); }
+  const stand = { id: 'duel-stand', get x() { return where(mine()).x; }, get z() { return where(mine()).z; }, reach: 1.15, verb: SPOTS.stand[0], title: SPOTS.stand[1], when: () => !seated, do: () => sit(() => match.stand()) };
+  /* If they had changed squares, he goes back to his while the player steps onto the southern one, beside which these slabs lie. */
+  const levels = PLACES.levels.map((p, i) => ({ id: `duel-level-${i + 1}`, ...at(p.x, p.z), reach: .95, verb: SPOTS.level(i + 1)[0], title: SPOTS.level(i + 1)[1], when: () => !seated, do: () => { const beats = match.choose(i + 1).filter(b => b.do !== 'walk'); return void sit(() => beats); } }));
+  /* On his way to his own square he runs past this one. Whoever stands at it means the square. */
+  const talk = maker.spot({ id: 'duel-maker', when: () => !seated && !there(hero, where(mine()), 1.3), do: () => { call(''); game.say({ who: maker, text: match.all && match.phase === 'over' ? BESIDE.all : match.begun && match.phase !== 'over' && match.phase !== 'idle' ? BESIDE.round : BESIDE.idle }); } });
+  let parts = null, done = -1, task = null; const listed = k => { if (k !== done) { done = k; parts = k === null ? undefined : TASK.parts.map((text, i) => ({ text, done: i < k })); } return parts; };
+  /* On a phone held upright there is room above and below, and none beside: so all of the ground is to be seen there. */
+  const view = across => { const p = at(0, -1); return { yaw: Math.PI, pitch: .672, reach: 9.96, across, up: .4, about: { x: p.x, z: p.z, k: 1 } }; }, VIEW = view(10.4), TALL = view(12.4);
+
+  return {
+    spots: [talk, stand, ...levels], solids: [],
+    view: (w, h) => seated ? w < h ? TALL : VIEW : null,
+    goal() {
+      /* Until the frame has spoken nothing new is asked of him. */
+      const waits = cur && !look && task && [cur, ...queue].some(b => b.do === 'judge'), g = waits ? task : match.task(look && !!cur, root.dataset.hands === 'touch'), p = where(mine()); task = g;
+      return { text: g.text, want: g.want, why: g.why, parts: listed(g.done), at: seated ? null : { x: p.x, y: 1.4, z: p.z } };
+    },
+    enter() { visit(); near = true; hurries(); comes(); },
+    leave() { rise(false); near = false; call(''); },
+    update(dt) {
+      visit(); quiet = Math.max(0, quiet - dt);
+      for (let i = pending.length; i--;) if (pending[i].when()) pending.splice(i, 1)[0].done();
+      if (held !== null && (held += dt) > HOLD) { held = null; if (!cur) run(match.clear()); }
+      /* Whoever walks past, the maker too on his way across, does not push him off his square. */
+      if (seated && !walks && cur?.do !== 'walk') { const a = where(mine()); if (!there(hero, a, .03)) hero.place(a.x, a.z, mine().yaw); }
+      const was = cur; flows(dt); if (was && !cur) refresh();
+      floor.update(dt);
+    },
+    begun: () => match.begun ? MENU : null, won: () => [1, 2, 3, 4].map(k => match.won.includes(k)),
+    restart() { queue = []; cur = null; call(''); match = createMatch(); shown = match.show; floor.show(shown, true); },
+    probe: { get match() { return match; }, get seated() { return seated; }, get busy() { return !!cur || !!queue.length; }, get beat() { return cur?.do ?? null; }, get bubble() { return bubble; }, keys: KEYS, floor }
+  };
+}

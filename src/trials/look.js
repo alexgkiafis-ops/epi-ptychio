@@ -1,7 +1,7 @@
 /* How the test floor looks: one sheet of the maker's squared paper, its four edges folded up, under the flat yellow of the game. Nothing else is needed, so nothing else is there.
-   On the sheet only four colours are ever used, and whatever a test draws keeps to them too: COLOURS = ink, pencil, red, and yellow for what is active. paper: the sheet itself.
+   On the sheet only four colours are ever used: COLOURS = ink, pencil, red, and yellow for what is active. paper: the sheet itself. Inside its frame a test may lay a floor of its own, with its own colours.
 
-     lay(i)            → { x, z, size }   the frame number i, counted from 0: 10 × 10 m, three to a row from the red margin eastward, then the next row to the north. x, z: its middle
+     lay(i)            → { x, z, size }   the frame number i, counted from 0: 13 × 13 m, three to a row from the red margin eastward, then the next row to the north. x, z: its middle
      rows(n)           how many rows so many tests need, one at least. Rows are always whole
      bounds(n)         → { x0, x1, z0, z1 } of the sheet
      sheet(n)          → { group, solids }   the paper, its folds, the margin, and the frames: inked with an opening of 2 m in the south for the first n, only pencilled for the rest of the row
@@ -16,13 +16,13 @@ import { card, paint } from '../world/kit.js';
 import { SIGN } from './lines.js';
 
 export const COLOURS = { ink: '#1c1208', pencil: '#6f97b3', red: '#e2533f', yellow: '#ffc42b', paper: PAPER };
-export const SIZE = 10, WAY = 2;                 /* metres: a frame, and its opening */
-const STEP = 14, ROW = 3, WALL = 1.2, LEAN = .3;
+export const SIZE = 13, WAY = 2;                 /* metres: a frame, and its opening. As large as the duel needs it, and all are alike */
+const STEP = 17, ROW = 3, WALL = 1.2, LEAN = .3;
 const TENT = { w: 2.4, h: 1.5, up: 1.45, foot: .42, turn: -.14 };
 
-export const lay = i => ({ x: 7 + STEP * (i % ROW), z: -11 - STEP * Math.floor(i / ROW), size: [SIZE, SIZE] });
+export const lay = i => ({ x: 7 + STEP * (i % ROW), z: -6 - SIZE / 2 - STEP * Math.floor(i / ROW), size: [SIZE, SIZE] });
 export const rows = n => Math.max(1, Math.ceil(n / ROW));
-export const bounds = n => ({ x0: -4, x1: 44, z0: -6 - STEP * rows(n), z1: 8 });
+export const bounds = n => ({ x0: -4, x1: 51, z0: -6 - STEP * rows(n), z1: 8 });
 
 export function sheet(n) {
   const { x0, x1, z0, z1 } = bounds(n), { ink, pencil, red } = COLOURS, b = batch();
