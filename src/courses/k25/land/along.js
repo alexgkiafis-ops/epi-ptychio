@@ -229,7 +229,7 @@ export function createRunner(walk, { halts = () => false, tries = () => true, on
       }
       /* He only stood there, and goes another way. From the > half to the side is still in: he wants the upper branch. */
       const { over } = walk.reading, disc = !mine && discAt(p);
-      if ((!mine || over && !dir) && (edge === lead ? v.x < .42 : disc ? !tracks(disc, v) : Math.abs(v.x) < CLEAR || over && v.x > 0)) { leave(); return want; }
+      if ((!mine || over && !dir) && (edge === lead ? v.x < .42 : disc ? !tracks(disc, v) : Math.abs(v.x) < CLEAR)) { leave(); return want; }
       const ahead = dot(v, t), sure = dot(meant, v) > .9;   /* the picture is still turning: enough to set off, and not for a branch further on */
       if (air && Math.abs(ahead) <= .42) { leave(); return want; }
       mine = played = true;
