@@ -204,7 +204,7 @@ export function createWire(ctx) {
       granny() { tell('granny', mem.sent ? onPlatform() ? L.IDLE.lena : L.IDLE.toLena : !asked() ? L.IDLE.toWire : writing || near(h, P.telegraph, 5) || all() || mem.known ? L.IDLE.write : L.IDLE.yard); }
     },
     people: () => ({ granny: gran(), lena: stays ?? (mem.sent && !sending ? ROUND : called ? on5() && asked() ? sees : P.lena.wire : P.lena.signal) }),
-    apart, posts,
+    apart, posts, rides: () => lines.some(r => r.on),   /* his feet are on the rails of a line */
     view: () => writing || sending && !mem.sent ? deskView() : on5() || five.on ? view5 : (asking || mem.sent && talking()) && near(h, P.telegraph, 5) ? room.views.talk : trackView(), needs: () => writing || sending || asking || !!mem.sent && talking() || lines.some(r => r.waiting),
     spots: [{ id: 'telegraph', x: P.telegraph.x, z: P.telegraph.z - 1.4, w: 1.6, d: .8, reach: 1.7, verb: 'Γράψε', title: 'Τηλέγραφος', when: () => mine && asked() && !mem.sent && !writing && !asking, do: () => { sits(); } }],
     update(dt, time, who, turn) {

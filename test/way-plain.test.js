@@ -360,12 +360,12 @@ test('WASD, arrows and a thumb on either screen take the same fork. Away from th
 test('grandma never comes over the rails he runs on. She is at the end of the line before him, on the side where she was', async () => {
   const { closest } = await import('../src/courses/k25/land/track.js');
   const g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2 } });
-  for (const [i, from] of [[2, [26, 1.5]], [2, [25, -26]], [3, [26, 1.5]], [1, [26, 1.5]], [4, [46, -9]]]) {
+  for (const [i, from] of [[2, [26, 1.5]], [2, [25, -26]], [3, [26, 1.5]], [1, [26, 1.5]], [1, [40, -20]], [1, [44, -9]], [4, [46, -9]]]) {
     await g.back({ mem: { ...before('wire'), lena: 2, signs: i === 4 ? ['ba', 'a ∪ b', 'a*', '(ba)*'] : i === 2 ? [] : ['a*'], board: { text: 'a*b*', n: 4 } } });
     const { yard, five } = g.probe.S.wire.probe, r = [...yard, five][i], { granny } = g.probe.WHO, s = r.where({ start: true }); g.stand(...from, 0); await g.run(1.2);
-    assert.ok(await g.go(s.x - .5, s.z, { near: .35 })); let on = 0, near = 9;
-    g.watch = () => { const p = r.net.page(granny.x, granny.z); if (Math.min(...r.net.edges.map(e => closest(e.pts, p.x, p.y).d)) < .6) on++; near = Math.min(near, Math.hypot(granny.x - g.hero.x, granny.z - g.hero.z)); };
+    assert.ok(await g.go(s.x - .5, s.z, { near: .35 })); let on = 0, near = 9, talk = 0;
+    g.watch = () => { if (r.on && g.probe.WHO[g.offered()]) talk++; const p = r.net.page(granny.x, granny.z); if (Math.min(...r.net.edges.map(e => closest(e.pts, p.x, p.y).d)) < .6) on++; near = Math.min(near, Math.hypot(granny.x - g.hero.x, granny.z - g.hero.z)); };
     await g.run(.4); await g.push(1, 0, .6); if (i === 1) { await g.push(1, 0, .4); await g.push(0, -1, 2); } else await g.push(1, 0, 2.4);
-    g.watch = null; assert.ok(r.reading.over || !r.reading.ready, `${i}: he is through`); assert.equal(on, 0, `line ${i}: she stood on it`); assert.ok(near > 1.1, `line ${i}: ${near.toFixed(2)} m from him`);
+    g.watch = null; assert.ok(r.reading.over || !r.reading.ready, `${i}: he is through`); assert.equal(on, 0, `line ${i}: she stood on it`); assert.equal(talk, 0, `line ${i}: on the rails E is for the round, and for nobody he runs past`); assert.ok(near > 1.1, `line ${i}: ${near.toFixed(2)} m from him`);
   }
 });
