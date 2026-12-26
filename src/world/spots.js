@@ -76,8 +76,8 @@ function grannyOf(game, granny, needles = null) {
   }
   /** After the lecture: the scarf, and then she wants to hear about the exam. */
   function ending() {
-    if (!scarfed()) return holds() ? put() : tell('scarf', E.first, () => { mem.scarfTold = true; game.keep(); needles?.offer(true); });
-    if (passed() && !mem.examTold) return heard();
+    if (!scarfed()) return holds() ? put() : tell('scarf', passed() ? E.first.slice(0, 1) : E.first, () => { mem.scarfTold = true; game.keep(); needles?.offer(true); });
+    if (passed() && mem.examTold !== true) return heard();
     const list = passed() ? E.after : E.turns, n = mem.ends ?? 0;
     mem.ends = n + 1; game.keep();
     return tell('ends', [list[n % list.length]]);
@@ -88,10 +88,13 @@ function grannyOf(game, granny, needles = null) {
     const { leaf, story } = await import('../courses/k25/hall/story.js'), best = Math.max(0, ...(K().places['k25/hall']?.done ?? []).filter(d => d.exam).map(d => d.points));
     game.scene('exam', async s => {
       try {
-        await s.say(granny, E.asks);
-        game.hero.carry(leaf(best), { weight: .1, hold: true }); await s.wait(1.2);
-        await s.say(granny, E.passed); s.pose(game.hero, 'cheer'); await s.wait(.8);
-        await s.say(granny, E.warm);
+        if (!mem.examTold) {
+          await s.say(granny, E.asks);
+          mem.examTold = 'grade'; game.keep();   /* she has seen the grade, only the story page is still owed */
+          game.hero.carry(leaf(best), { weight: .1, hold: true }); await s.wait(1.2);
+          await s.say(granny, E.passed); s.pose(game.hero, 'cheer'); await s.wait(.8);
+          await s.say(granny, E.warm);
+        }
         mem.examTold = true; game.keep();
         game.panel(story(K(), () => game.panel(null))); game.sound('page');
       } finally { busy = false; game.hero.carry(null); }
@@ -121,7 +124,7 @@ function grannyOf(game, granny, needles = null) {
       needles?.update(dt, time);
       if (game.ui.saying) spoken = game.time;
       if (over()) {
-        const now = !answered() ? 'board' : !scarfed() ? holds() ? 'scarf' : 'talk' : !passed() ? 'hall' : !mem.examTold ? 'back' : 'free';
+        const now = !answered() ? 'board' : !scarfed() ? holds() ? 'scarf' : 'talk' : !passed() ? 'hall' : mem.examTold !== true ? 'back' : 'free';
         goal(busy ? null : E.goals[now], { ...{ board: TO.door, scarf: TO.talk, talk: TO.talk, hall: TO.hall, back: TO.talk }[now], ...E.wants[now === 'scarf' ? 'talk' : now] });
         if (answered()) return;   /* nothing is left to knit */
       } else {

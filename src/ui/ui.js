@@ -45,6 +45,7 @@
      machine(yes)    a machine is seen from above now. Nothing opens over it by itself, and on a phone on its side what
                       is pressed in a column over the jump button, so that all of the drawing is free between the two thumbs (play.css, «Over a machine»)
      rest()          → { x, y, r } | null: where the stick waits, for a thumb that comes down on it
+     writing         the hall notebook stays closed while he writes, until correction
      exam            true while a sheet of the exam lies over the picture
      lift(where, framed)   framed: a fixed view, with speech below on a phone. With keys the lower middle of the picture belongs to a machine for now, so what is said stands at the 'top' or in the lower
                       'right' corner. null: where it always does. With keys only: under a finger it is at the top anyway. By itself the box
@@ -633,6 +634,7 @@ export function createUI(root, on) {
     menu(settings = on.settings) {
       if (fled) { fled = false; chat.close(true); on.sound('back'); return void queueMicrotask(() => on.resume()); }   /* Esc in the field of the chat */
       page = ''; root.dataset.page = '';
+      for (const b of root.querySelectorAll('[data-book]')) b.disabled = ui.writing;
       screen('menu'); show(settings); dress(); count(); speech.hold(); slips(); pause.scrollTop = 0; fold();
       /* The pen of the notebook is a font of its own: fetch it now, so that the paper never shows in other letters first. */
       if (!penned) { penned = true; document.fonts?.load('1rem Hand', 'αa').catch(() => {}); }
@@ -674,6 +676,7 @@ export function createUI(root, on) {
     get listening() { return pages.reading; },
     unsaid() { (on.said ?? ui.said)(false); },
     /** Does a sheet of the exam lie over the picture? */
+    get writing() { return root.dataset.exam === 'write'; },
     get exam() { return root.hasAttribute('data-exam'); },
     /** Something that was read and not said, such as an explanation on a sheet: it is written down with the rest. */
     wrote(line) { record.add(line, { where: on.where?.() ?? '', task: goal.text }); record.rest(); },

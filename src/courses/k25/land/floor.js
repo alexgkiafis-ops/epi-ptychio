@@ -87,7 +87,7 @@
                                     and set down as that one
 
    The lantern
-     floor.lamp(id | null)          it stands there at once, or it is gone. floor.lit: where it is. It never stands in him: where he is on its disc, it stands beside
+     floor.lamp(id | null)          it stops any roll and stands there at once, or it is gone. floor.lit: where it is. It never stands in him: where he is on its disc, it stands beside
                                     him, on the side away from him, and goes there when he steps onto it
      await floor.roll(letter)       along the arrow of that letter → the disc, or null: there is no arrow, and it shakes at the socket
      await floor.run('baa', { from, each, fast })  puts it at from (the start) and reads the word → { word, at, yes, path: [ids], stuck: [from, letter] | null }
@@ -249,7 +249,7 @@ export function* buildFloor(game, machine, { y = 0, yours = {}, post, see, also 
 
   /* ---------- The lantern ---------- */
   let going = null, chair = null;   /* going: { pts, s, long, done } or { rest, done }. chair: where on its disc it stands, on the page */
-  function stand(id, at = null) { going?.done(); going = null; lamp = plan.state(id) ? id : null; look.lantern.moving = false; look.lantern.on = !!lamp; chair = lamp ? at ?? seat(lamp) : null; if (chair) { look.lantern.x = chair.x; look.lantern.z = chair.y; } }
+  function stand(id, at = null) { going?.done(false); going = null; lamp = plan.state(id) ? id : null; look.lantern.moving = false; look.lantern.on = !!lamp; chair = lamp ? at ?? seat(lamp) : null; if (chair) { look.lantern.x = chair.x; look.lantern.z = chair.y; } }
   const seats = createSeats(plan), seat = (id, now = null) => seats(id, now, hero, hands.missing.filter(([from]) => from === id).map(([, l]) => plan.socket(id, l)));
   const rest = secs => new Promise(done => { going = { rest: secs, done }; });
   async function roll(letter, fast = false) {
@@ -262,8 +262,9 @@ export function* buildFloor(game, machine, { y = 0, yours = {}, post, see, also 
     if (!fast) {
       noise('roll', where({ rail: [from, letter] }));
       lit = [from, letter]; look.lantern.moving = true; lamp = null;
-      await new Promise(done => { going = { pts: way, s: 0, long, speed: Math.max(SPEED * plan.s, long / 1.5), done }; });
+      const arrived = await new Promise(done => { going = { pts: way, s: 0, long, speed: Math.max(SPEED * plan.s, long / 1.5), done }; });
       lit = null;
+      if (arrived === false) return null;   /* the lamp was set again, for instance on coming back to this place */
     }
     going = null; stand(to, fast ? null : end);
     noise('disc', where({ state: to }));

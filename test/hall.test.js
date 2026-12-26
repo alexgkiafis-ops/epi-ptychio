@@ -151,3 +151,21 @@ test('what she says: 14 words a line, 45 a talk, and there is always a goal of 5
   for (const t of talks) { assert.ok(t.reduce((n, l) => n + count(l), 0) <= 45, t.join(' / ')); for (const l of t) assert.ok(count(l) <= 14, l); }
   const b = [false, true]; for (const met of b) for (const isNew of b) for (const draft of [null, {}]) for (const sat of b) for (const filled of b) for (const result of [null, { pass: true }, { pass: false }]) for (const exam of b) for (const ended of b) { const [t, at] = goal({ met, isNew, draft, sat, filled, result, exam, ended }); assert.ok(t.length <= 52 && at, t); }
 });
+
+test('a wrong tick is not a blank proof and a blank choice', () => {
+  const p = by['2024-09'], k = fresh(p); k['3-θέση'] = 0;
+  assert.ok(!verdict(p, mark(p, k), true).includes('Εκεί δεν έγραψες τίποτα.'));
+});
+
+test('the seat stays the goal until every answer is in, and the desk waits for the mark', async () => {
+  const { enter } = await import('./kit/place.js'), hall = await import('../src/courses/k25/hall/index.js');
+  const p = by['2024-09'], mem = { met: true };
+  const g = await enter(hall, { name: 'k25/hall', mem }); g.place.spots.find(s => s.id === 'stack-1').do();
+  assert.equal(draftOf(mem).paper, p.id); assert.ok(!mem.rules); g.leave();
+  const draft = draftOf(mem);
+  draft.kept = ours(p, 1); draft.kept['4-προτάσεις'] = { α: true }; hold(mem, draft);
+  await g.back(); await g.run(.2);
+  assert.equal(g.goal.text, 'Κάθισε να συνεχίσεις, ή παράδωσε το φύλλο');
+  g.stand(1.9, -5.15, Math.PI); assert.equal(g.offered(), 'hand'); await g.act(); await g.until(() => g.talking); await g.read(); assert.ok(g.asked); g.answer(0); await g.run(.2);
+  assert.ok(g.probe.result); assert.equal(g.offered(), null); assert.equal(g.goal, null); g.leave();
+});

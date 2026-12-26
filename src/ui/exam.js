@@ -1,5 +1,6 @@
 /* The sheet of an exam question, written by the player on a machine he has already built (docs/places/coast.md, 6, moment 10). Style: exam.css. For play:
 
+     written() runs as soon as the answer is on the sheet, before he folds it.
      import { createExam } from '../../../ui/exam.js';
      import { JUNE_1A } from '../sheets/june.js';                 what is printed on the sheet, and what each mistake gets to hear
      const got = await game.scene('sheet', async s => {
@@ -46,7 +47,7 @@ function printed(sheet) {
 /** A note in pencil: the sign, and what it says. */
 const noted = ([sign, words], look = '') => el('li', look, `<b>${maths(sign)}</b><span>${maths(words)}</span>`);
 
-export function createExam(game, sheet, machine, { floor = null, light = () => {} } = {}) {
+export function createExam(game, sheet, machine, { floor = null, light = () => {}, written: onWritten } = {}) {
   const root = document.getElementById('ui'), M = flat(machine, { names: sheet.names }), name = id => M.states.find(q => q.id === id).name, { finds } = sheet, PAGES = sheet.over ? 3 : 1;
   /* reads: the sheet of the village (coast/village.css) hides the questions of every sheet without this name. */
   const element = el('section', 'exam-sheet reads', `${printed(sheet)}<i class="below" aria-hidden="true"></i>
@@ -290,7 +291,7 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
       floor?.show?.({ rails: true });
       await wait('next', '', ['Γράψε την απάντηση: E', 'Γράψε την απάντηση', 'Γράψε την απάντηση: E'], { choice: 'Γράψε την απάντηση' });
     }
-    phase('said'); $('.yes').hidden = false; drawing.el.setAttribute('aria-label', $('.yes').textContent); sound('stamp', { delay: .3 });
+    onWritten?.(); phase('said'); $('.yes').hidden = false; drawing.el.setAttribute('aria-label', $('.yes').textContent); sound('stamp', { delay: .3 });
     await s.wait(1); await wait('next', '', ['Δίπλωσε το χαρτί: E', 'Δίπλωσε το χαρτί', 'Δίπλωσε το χαρτί: E'], { choice: 'Δίπλωσέ το' });
     element.classList.add('away'); light(null); sound('page'); await s.wait(.5); remove();
     return { ...clean };

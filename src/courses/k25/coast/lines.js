@@ -49,7 +49,7 @@ export const HILL = {
 };
 /** at: what the telescope looks at, a name of a point in room.js. lamp, bridge: what is said once that is mended */
 export const TELESCOPE = [
-  { at: 'light', text: 'Ο φάρος του χωριού. Φέγγει πολύ λίγο.', lamp: 'Ο φάρος του χωριού. Τώρα φέγγει δυνατά.' },
+  { at: 'light', text: 'Ο φάρος του χωριού. Φέγγει πολύ λίγο.', lamp: 'Ο φάρος του χωριού. Τώρα φέγγει δυνατά.', off: 'Ο φάρος του χωριού. Τώρα είναι σβηστός.' },
   { at: 'bridge', text: 'Η γέφυρα. Είναι σηκωμένη και δεν περνάει κανείς.', bridge: 'Η γέφυρα. Τώρα είναι κατεβασμένη.' },
   { at: 'tower', text: 'Ο πύργος του Παντογνώστη.' }
 ];
@@ -198,6 +198,8 @@ export const IDLE = {
   gate: 'Ρίξε ένα κέρμα στη σχισμή και μετά σπρώξε την μπάρα.', back: 'Γύρνα από την μπλε πόρτα, να δούμε το σχέδιο.',
   /* where the lantern stands and what he does there. What he knows already is asked for once more where only that gets the lantern to the other circle */
   try: { 'locked b': 'Ρίξε κέρμα και κοίτα πού θα πάει το φανάρι.', 'open a': 'Έριξες το κέρμα. Τώρα σπρώξε την μπάρα και πέρνα.', 'locked a': 'Σπρώξε χωρίς να ρίξεις κέρμα.', 'open b': 'Ρίξε και δεύτερο κέρμα, πριν σπρώξεις.' },
+  next: letter => 'Τώρα ανέβα στο βέλος ' + letter + '.',
+  drawing: 'Κάθε λέξη ξεκινάει από τον κύκλο με το >.',
   word: 'Στάσου στο «Κλειδωμένο». Μετά ανέβα στο βέλος με το γράμμα της λέξης.',
   empty: 'Στάσου στον κύκλο με το > και πάτα μόνο «Τέλος λέξης».', own: 'Σταμάτα στον διπλό κύκλο και πάτα «Τέλος λέξης».',
   /* ask: the first time he asks for help at the lighthouse. light: the second time */

@@ -13,6 +13,7 @@
        grammar    'tile' row, at, sign   'untile' row, at
        stamp-3    'say'            only on a question that is white
      whole(piece, kept)   is nothing missing in it?     touched(piece, kept)   has anything been written?     waiting(paper, kept, n)   has question n still something white?
+     filled(paper, kept)   nothing still white on any page, as at hand-in
      shelf(piece, mix)    the cards in the order they lie    choices(piece, step, mix)   → [{ text, n }], n: its place in the data
      ruled(rows)          the tiles of a grammar as a grammar of src/theory */
 export { ruled } from '../../../../ui/marking.js';
@@ -52,6 +53,7 @@ export function whole(p, kept) {
 }
 const ofQuestion = (paper, n) => pieces(paper).filter(([q]) => q.n === n).map(x => x[1]);
 export const stampOf = n => `stamp-${n}`;
+export const filled = (paper, kept) => paper.questions.every(q => !waiting(paper, kept, q.n));
 export const waiting = (paper, kept, n) => !kept[stampOf(n)] && ofQuestion(paper, n).some(p => !whole(p, kept));
 
 const flip = (list, x, same = y => y === x) => { const i = list.findIndex(same); if (i < 0) list.push(x); else list.splice(i, 1); return true; };

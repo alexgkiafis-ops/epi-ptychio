@@ -629,6 +629,7 @@ async function start() {
     if (direct) resume(); else ui.book(null);
   }
   function notes() {
+    if (ui.writing) return;
     if (state === 'menu') return ui.reading ? book(null) : book('notes');
     pause();
     if (state === 'menu') { direct = true; book('notes'); }
