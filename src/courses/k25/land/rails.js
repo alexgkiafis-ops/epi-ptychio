@@ -9,11 +9,12 @@
        x, z       the > at the left end, on the axis of the line. From there it goes to the right of whoever looks towards face (π, the north, if not told)
        fit, tall  metres it may be long and deep (40, 40). Longer ones are drawn smaller, down to least (a half, 0 to fit everything the telegraph can write). rails.fits: false when even that is too long, then all of it is a missing piece
        sign       true: the expression on a board on two legs, behind the train. { w }: so many metres wide (2.4). board: a surface of the place that has it too: { at: { x, y, z }, face, w, h, ground, ink, size }
+       halts      () → is he to go round now? Then he stops on the disc, also with a key held (along.js)       tries      () → is he here to walk on it? Otherwise it leaves alone whoever runs over the >
        on         ready()  he stands at the >, the word begins (again), and the train is an engine alone       turn({ path })  he has turned in at a disc
-                  step({ letter, i, word, path })   the plate goes down, the letter is read, its wagon comes      back({ i, word })   he went back to a fork and takes another branch
+                  step({ letter, i, word, path })   the plate goes down, the letter is read, its wagon comes      back({ i, word })   he went back to a fork and takes another branch, or back over the last plate
                   wrong({ got, path })              a plate he cannot come to from where he is: it rattles         end({ word })        he is through
 
-     Walking    guide(world, lines)   let the rails steer his feet (along.js) and take the arrow keys while he is on them
+     Walking    guide(world, lines, still)   let the rails steer his feet (along.js) and take the arrow keys while he is on them, or while still(): the picture stands over a line and cannot be turned
                 rails.walk()   every plate he comes to writes its letter. It begins when he comes to the >, and again whenever he comes back there.
                                Whoever goes away in the middle of a word has done with it.
                                Whoever leaves a disc towards its round, or presses E there, runs along it, until a fork or the same disc again. rails.rest()  no more reading
@@ -151,7 +152,7 @@ const letter = (game, on, l) => game.writing({ on, at: { x: 0, y: PLACARD.y, z: 
 /** One small wagon with its letter, a Group on y 0 that looks along x: 'a' goods, 'b' passengers, or 'engine', which has none. */
 export function wagon(game, l) { const g = new THREE.Group(); g.add((MODELS[l] ?? MODELS.a)()); g.traverse(q => { q.matrixAutoUpdate = true; }); if (l !== 'engine') letter(game, g, l); return g; }
 
-export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Math.PI, y = 0, fit = 40, tall = 40, least, sign = false, board = null, on = {}, silent = false } = {}) {
+export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Math.PI, y = 0, fit = 40, tall = 40, least, sign = false, board = null, on = {}, silent = false, halts, tries } = {}) {
   const tell = (what, ...a) => on[what]?.(...a), noise = (what, p, o) => { if (!silent) game.sound?.(what, { ...p && { x: p.x, z: p.z }, ...o }); };
   const group = new THREE.Group(), near = new THREE.Group(); group.position.set(x, y, z); group.rotation.y = face - Math.PI; group.name = 'rails'; group.add(near);   /* local x and z are x and y of the page */
   let net, long = false, walk = null, seen = true, k = 1, hinted = null, runner, still = true;
@@ -206,7 +207,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   }
   function relay(at) {
     net = createNet(tree, { x, z, face, fit, tall, least }); long = !net.fits; if (long) net = createNet(null, { x, z, face, fit });
-    runner = createRunner(net, d => { if (walk?.may(d)) tell('turn', { path: d.path }); });
+    runner = createRunner(net, d => { if (walk?.may(d)) tell('turn', { path: d.path }); }, { plays: () => !!walk?.reading.ready && !walk.reading.over, halts, tries });
     stood = null; if (walk) walk = createWalk(net, { on: steps }); lie(at);
   }
 
@@ -295,7 +296,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   function feel(who) {
     if (!walk || !who) return;
     stood = discAt(net.page(who.x, who.z), stood ? .12 : 0);
-    walk.feel(who.x, who.z);
+    walk.feel(who.x, who.z, runner.back);
     const r = walk.reading;
     lit = stood && walk.may(stood) ? stood.path : r.over ? null : r.path;
   }
@@ -338,7 +339,7 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   /* ---------- What E does, and what a finger on the ground means ---------- */
   const here = () => { const h = game.hero; return h ? discAt(net.page(h.x, h.z), .1) : null; }, rounds = Array.from({ length: DISCS }, (_, i) => {
     const at = v => { const d = net.discs[i]; return d ? net.world(d.x, d.y)[v] : 1e6; };
-    return { id: `${id}-round-${i}`, get x() { return at('x'); }, get z() { return at('z'); }, y, w: 1.3, d: 1.3, reach: .3, verb: 'Κάνε έναν γύρο', title: () => { const { path } = net.discs[i] ?? {}; return words().filter(o => within(o.path, path ?? null)).map(o => o.text).join(''); }, when: () => !!net.discs[i] && runner.light?.ring !== net.discs[i].path && here() === net.discs[i] && !!walk?.may(net.discs[i]), do: () => { const d = net.discs[i]; if (d && walk?.may(d)) runner.round(d); } };
+    return { id: `${id}-round-${i}`, get x() { return at('x'); }, get z() { return at('z'); }, y, w: 1.3, d: 1.3, reach: .3, verb: 'Κάνε έναν γύρο', title: () => { const { path } = net.discs[i] ?? {}; return spell(tree).filter(o => within(o.path, path ?? null)).map(o => o.text).join(''); }, when: () => !!net.discs[i] && runner.light?.ring !== net.discs[i].path && here() === net.discs[i] && !!walk?.may(net.discs[i]), do: () => { const d = net.discs[i]; if (d && walk?.may(d)) runner.round(d); } };
   });
   const spots = [...rounds, { id: `${id}-ground`, x, z, y, w: 0, d: 0, reach: 0, verb: '', title: '', when: () => false, do() {}, ground: {
     /* The usual seven metres round a drawing reach across the next line. */
@@ -430,9 +431,10 @@ export function createRails(game, tree, { id = 'rails', x = 0, z = 0, face = Mat
   return me;
 }
 
-/** One yard, one pair of feet. Elsewhere in the place even the arrows still turn the camera. */
-export function guide(world, lines) {
-  world.arrows = () => lines.some(r => r.on);
+/** One yard, one pair of feet. Elsewhere in the place even the arrows still turn the camera. still(): his picture is that of a line and stands still. There is nothing to
+    turn then, so whoever steps beside the rails with the arrows can also come back with them. */
+export function guide(world, lines, still = () => false) {
+  world.arrows = () => lines.some(r => r.on) || still();
   world.beforeDrive = (m, want, dt) => {
     for (const r of lines) want = r.drive(m, want, dt);
     return want;

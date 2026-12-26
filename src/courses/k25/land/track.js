@@ -14,8 +14,9 @@
      room(tree) → { long, up, down }       spell(tree) → [{ text, path }] the expression in pieces, each with the part it belongs to       within(path, whole)
      route(net, word) → { edges, read, yes, letter }    the way of a word, or as far as it comes      chain(edges) → { pts, plates: [metres], length } as one line
      round(net, disc) → { pts, stops: [{ s, edge | null }] }    where somebody goes who turns in: past the plates, up to where he has to decide something, or back to the disc
-     createWalk(net, { on }) → { feel(x, z), press(edge), next(), reading }    he walks as he likes, and every plate he comes to writes its letter: tells what rails.js promises. Whoever goes away
-        from the line in the middle of a word has done with it: otherwise he ended it minutes later, when he only crossed the yard
+     createWalk(net, { on }) → { feel(x, z, back), press(edge), next(), reading }    he walks as he likes, and every plate he comes to writes its letter: tells what rails.js promises. Whoever goes away
+        from the line in the middle of a word has done with it: otherwise he ended it minutes later, when he only crossed the yard. back: the rails lead him back towards the >. Then
+        nothing is read, and the plate he read last gives its letter back as he leaves it: whoever turned round in the middle of (ba)* would come to the end with half a round, and nothing would happen
      picture(net, points, { w, h, y, tilt, free }) → { from, at, across }    from where all of these points, [x, y, metres over the ground]…, are seen on a screen of w × h, clear of what lies
         on it. tilt: how steeply one looks down. free: { x, low, high } the part of the screen that is free, from −1 to 1, if it is not the usual one */
 export const TRACK = { wide: .86, bed: 1.42, plate: .86, disc: .8, sym: 2.2, top: 1.55, eps: 1.5, lead: 1.4, gap: 1.95, fork: 1.75, deep: 3.2, neck: 1.4, reach: 2.7, turn: 1.25 };
@@ -209,12 +210,16 @@ export function createWalk(net, { on = {} } = {}) {
   return {
     net, get levels() { return levels; },
     /** Every frame while he is on his own feet: where he is. While something carries him only press() reads. */
-    feel(x, z) {
+    feel(x, z, back = false) {
       const p = net.page(x, z), far = Math.hypot(p.x - home.x, p.y - home.y), now = plate(p);
       if (far > 2.2 * s) away = true;
       if (ready && !over && (p.x < box.x0 - GONE || p.x > box.x1 + GONE || p.y < box.y0 - GONE || p.y > box.y1 + GONE)) ready = false;
       if (far < 1.1 * foot && (!ready || away)) { under = now; return begin(); }
-      if (now !== under) { under = now; if (now && ready && !over) tread(now); }
+      if (now !== under) {
+        const left = under; under = now;
+        if (ready && !over && back) { if (left && top().edge === left) { levels.pop(); tell('back', { i: levels.length - 1, word: word() }); } }
+        else if (now && ready && !over) tread(now);
+      }
       if (ready && !over && Math.hypot(p.x - last.x, p.y - last.y) < 1.1 * foot && top().reach.has(end)) { over = true; tell('end', { word: word() }); }
     },
     press(e) { under = e; if (ready && !over) tread(e); },

@@ -310,9 +310,9 @@ test('the five lines steer his real feet. E at speed, an arrow held through the 
   await g.run(.3); assert.ok(five.waiting, 'the pointer alone does nothing');
   tap.along(g.game.motor); await g.run(5);
   assert.equal(five.reading.word, 'b'); assert.equal(g.offered(), 'five-round-1');
-  await g.push(0, 1, .1, true); assert.ok(!five.on && !g.hero.grounded && !world.arrows());
+  await g.push(0, 1, .1, true); assert.ok(!five.on && !g.hero.grounded && world.arrows(), 'the picture of the line stands still, so the arrows walk there also beside it');
   const ba = yard[0]; await start(ba); await g.push(1, 0, .6); await g.push(0, 1, .2); assert.ok(ba.on);
-  await g.push(0, 1, .25); assert.ok(!world.arrows() && !ba.on);
+  await g.push(0, 1, .25); assert.ok(!ba.on); await g.push(0, 1, 1.5); assert.ok(!world.arrows(), 'and out of it they are the camera’s again');
 });
 
 test('all eight discs of the longest fifth line have their own E, and relaying the line lets go of his feet', async () => {
@@ -352,6 +352,20 @@ test('WASD, arrows and a thumb on either screen take the same fork. Away from th
     assert.equal(r.reading.word, 'a'); assert.ok(r.reading.over && !r.on);
     if (phone) touch('pointerup', 70, 114); else key(pair[1], false);
     assert.ok(!input.right && !input.ahead);
-    key('ArrowRight', true); assert.ok(input.lookX === 1 && !input.right); key('ArrowRight', false);
+    key('ArrowLeft', true); assert.ok(input.right === -1 && !input.lookX, 'beside the rails, under their picture, they walk'); key('ArrowLeft', false);
+    g.stand(52, -12, 0); await g.run(.5); key('ArrowRight', true); assert.ok(input.lookX === 1 && !input.right); key('ArrowRight', false);
+  }
+});
+
+test('grandma never comes over the rails he runs on. She is at the end of the line before him, on the side where she was', async () => {
+  const { closest } = await import('../src/courses/k25/land/track.js');
+  const g = await enter(plain, { name: 'k25/plain', mem: { ...before('wire'), lena: 2 } });
+  for (const [i, from] of [[2, [26, 1.5]], [2, [25, -26]], [3, [26, 1.5]], [1, [26, 1.5]], [4, [46, -9]]]) {
+    await g.back({ mem: { ...before('wire'), lena: 2, signs: i === 4 ? ['ba', 'a ∪ b', 'a*', '(ba)*'] : i === 2 ? [] : ['a*'], board: { text: 'a*b*', n: 4 } } });
+    const { yard, five } = g.probe.S.wire.probe, r = [...yard, five][i], { granny } = g.probe.WHO, s = r.where({ start: true }); g.stand(...from, 0); await g.run(1.2);
+    assert.ok(await g.go(s.x - .5, s.z, { near: .35 })); let on = 0, near = 9;
+    g.watch = () => { const p = r.net.page(granny.x, granny.z); if (Math.min(...r.net.edges.map(e => closest(e.pts, p.x, p.y).d)) < .6) on++; near = Math.min(near, Math.hypot(granny.x - g.hero.x, granny.z - g.hero.z)); };
+    await g.run(.4); await g.push(1, 0, .6); if (i === 1) { await g.push(1, 0, .4); await g.push(0, -1, 2); } else await g.push(1, 0, 2.4);
+    g.watch = null; assert.ok(r.reading.over || !r.reading.ready, `${i}: he is through`); assert.equal(on, 0, `line ${i}: she stood on it`); assert.ok(near > 1.1, `line ${i}: ${near.toFixed(2)} m from him`);
   }
 });
