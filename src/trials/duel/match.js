@@ -47,7 +47,7 @@ function lamp(m, yes) {
 }
 const banner = (key, real) => ({ text: BANNER[key], tone: key === 'lost' ? 'gold' : real ? 'green' : 'grey' });
 
-export function createMatch(visit = 0) {
+export function createMatch(visit = 0, wins = 3) {
   let level = 1, side = 'south', phase = 'idle', seated = false, begun = false, stands = NUMBERS[1][visit % 4];
   let r = '', w = '', c = null, k = 1, retry = false, longer = false, gift = false, choice = false, real = false, finished = false, misses = 0;
   let minus = false, plus = false, intro = false, rounds = 0, original;
@@ -301,7 +301,7 @@ export function createMatch(visit = 0) {
     level = next; intro = level === 3; rounds = 0; stands = intro ? 2 : NUMBERS[level]?.[visit % 4] ?? null;
     firstWalk = true; needRight = choice = real = finished = offered = changed = false; misses = 0; seen = new Set(); gift = level !== 1 && level !== 4;
     r = w = ''; c = null; k = 1; phase = 'word'; retry = longer = false;
-    put('level', {}, { ...writing(), demo: null, stage: level === 1 ? 3 : 0, done: 3, marks: { you: level === 1 && !begun ? 3 : 0, him: 0 }, both: false, n: null, machine: graph(null) });
+    put('level', {}, { ...writing(), demo: null, stage: level === 1 ? 3 : 0, done: 3, marks: { you: level === 1 && !begun ? wins : 0, him: 0 }, both: false, n: null, machine: graph(null) });
     if (stands) circles(stands);
     if (level === 4) line(CALL.four);
     else if (intro) {

@@ -43,7 +43,8 @@ function play() {
   const o = createOpening({}, { draw: noop, call: t => calls.push(t), sound: noop, move: noop, flash: noop, pose: noop, blink: noop, cheer: noop, end: noop });
   o.arrive(); o.update(10); o.sit(); assert.equal(o.goal().want, undefined);
   for (const k of ['first', 'shortNo', 'lost']) {
-    o.press('left'); o.go(); assert.equal(o.row.machine.banner.text, BANNER[k]); assert.equal(o.row.marks.you, 0);
+    o.press('left'); o.go(); assert.equal(o.row.machine.banner.text, BANNER[k]);
+    if (k === 'lost') assert.equal(calls.at(-1), ''); assert.equal(o.row.marks.you, 0);
   }
   o.go(); assert.equal(o.scene, 'turn'); assert.equal(o.goal().want, S.want);
   return { o, calls };
@@ -55,7 +56,7 @@ test('four presses to play, queued hops, erasure, repeated words, hints and thre
     for (let j = 0; j < 13; j++) o.press('left');
     for (let i = 1; i <= 12; i++) {
       assert.equal(o.row.machine.at, reads(FIXED[n], 'a'.repeat(i)).run.at(-1));
-      assert.equal(o.row.caption, S.caption(false));
+      assert.equal(o.row.caption, n === 4 ? S.caption(false) : '');
       assert.equal(o.row.cells.filter(x => x.at).length, Math.floor((i - 1) / (n / 2 - 1)) * (n / 2 - 1));
       o.update(.18);
     }
@@ -76,6 +77,26 @@ test('four presses to play, queued hops, erasure, repeated words, hints and thre
     if (n < 8) { o.go(); o.go(); assert.equal(o.row.machine.banner.text, BANNER.kept); o.go(); }
   }
   assert.equal(o.scene, 'done');
+});
+
+test('all thirteen first wins on six skip eight, including a correct word the machine refuses', () => {
+  let total = 0;
+  for (let i = 2; i < 8192; i++) {
+    const word = i.toString(2).slice(1).replaceAll('0', 'a').replaceAll('1', 'b');
+    if (reads(FIXED[6], word).yes === has(1, word)) continue;
+    total++;
+    const { o, calls } = play();
+    const give = w => {
+      for (const c of w) { o.press(c === 'a' ? 'left' : 'right'); o.update(.18); }
+      o.go();
+    };
+    give('a'); o.update(2); give('ab'); o.update(12);
+    assert.equal(o.scene, 'turn'); assert.equal(o.row.n, 6);
+    o.go(); o.press('left'); o.update(.18); o.press('down'); o.update(41);
+    give(word); assert.equal(o.scene, 'gold'); assert.equal(o.row.marks.you, 2);
+    o.update(3); assert.equal(o.scene, 'done'); assert.ok(!calls.includes(S.check[8]));
+  }
+  assert.equal(total, 13);
 });
 
 /* Each visit starts with a different number. Check every possible first word, including one letter.
