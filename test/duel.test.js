@@ -210,7 +210,7 @@ test('the worked game, every circle, banner, tally, call and line, including the
   assert.equal(m.move().big, BIG.again); assert.deepEqual(m.won, [1, 2, 3, 4, 5, 6]);
   assert.ok(pauses.every(count => count > 0));
   const hear = speaker();
-  assert.deepEqual(lines.map(t => hear(t)).filter(Boolean), script.split('\n').filter(l => l.startsWith('> Δ: ')).map(l => l.slice(6, -1)).slice(7));
+  assert.deepEqual(lines.map(t => hear(t)).filter(Boolean), script.split('## 1 ·')[1].split('\n').filter(l => l.startsWith('> Δ: ')).map(l => l.slice(6, -1)));
   for (const level of m.won) {
     const list = m.sheet(level).pages; assert.equal(list.length, level === 4 || level === 5 ? 3 : level === 1 ? 5 : 4);
     for (const { line, notes } of list) for (const text of [line, ...notes]) assert.ok(script.includes(text), text);

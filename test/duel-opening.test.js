@@ -6,9 +6,17 @@ import { FIXED, has, reads } from '../src/trials/duel/rules.js';
 import { checkWord, createOpening, picture } from '../src/trials/duel/opening.js';
 import { BANNER, CALL, LINE, NO, STARTING as S, plate } from '../src/trials/duel/words.js';
 
+test('nothing on the table is used before he has said what it is', () => {
+  /* What the user missed: «he started playing without having explained what I'm even looking at». For each thing, the line that names it, and that it is not needed before. */
+  const line = w => S.intro.findIndex(l => l.includes(w)) + 1;
+  const names = { machine: line('κύκλοι'), word: line('λέξη από a και b'), answers: line('ΝΑΙ αν'), right: line('Ποιες λέξεις είναι σωστές'), row: line('στη σειρά'), letters: line('δύο γράμματα'), light: line('κίτρινο φως'), arrows: line('πορτοκαλί βέλος'), green: line('πράσινο κύκλο'), red: line('κόκκινο κύκλο'), stake: line('έχασα'), round: line('βόλτα'), loss: line('λάθος λέξη!') };
+  assert.ok(Object.values(names).every(Boolean), JSON.stringify(names)); assert.ok(Math.max(names.machine, names.word, names.answers, names.right, names.row, names.letters, names.light) <= 4, 'all of this before the first letter');
+  assert.ok(names.green > names.light && names.red > names.green && names.loss === S.intro.length);
+});
+
 test('the first words on the floor are the first words in the script', () => {
   const script = readFileSync(new URL('../docs/script-duel.md', import.meta.url), 'utf8');
-  const first = [S.invite, S.boast, S.luck, S.check[6], S.check[8], ...LINE.erase, LINE.after];
+  const first = [S.invite, ...S.intro, S.luck, S.check[6], S.check[8], ...LINE.erase, LINE.after];
   assert.deepEqual(script.split('\n').filter(l => l.startsWith('> Δ: ')).slice(0, first.length).map(l => l.slice(6, -1)), first);
   const labels = [S.feet, S.watch, S.still, S.want, S.why, ...S.parts, ...S.hints, S.caption(false), S.caption(true)];
   for (const n of [4, 6, 8]) labels.push(plate(n), S.turn(n), S.hint('a'.repeat(n / 2) + 'b'));
@@ -42,14 +50,22 @@ function play() {
   const calls = [], noop = () => {};
   const o = createOpening({}, { draw: noop, call: t => calls.push(t), sound: noop, move: noop, flash: noop, pose: noop, blink: noop, cheer: noop, end: noop });
   o.arrive(); o.update(10); o.sit(); assert.equal(o.goal().want, undefined);
-  for (const k of ['first', 'shortNo', 'lost']) {
-    o.press('left'); o.go(); assert.equal(o.row.machine.banner.text, BANNER[k]);
-    if (k === 'lost') assert.equal(calls.at(-1), ''); assert.equal(o.row.marks.you, 0);
-  }
-  o.go(); assert.equal(o.scene, 'turn'); assert.equal(o.goal().want, S.want);
+  /* What stands on the table while he says each line: his word, where the light is, and what the machine has answered. */
+  const HEARD = [['', 1], ['', 1], ['', 1], ['', 1], ['a', 2], ['ab', 4, 'first'], ['abb', 3, 'shortNo'], ['abb', 3, 'shortNo'], ['aa', 2], ['aab', 4, 'lost']];
+  assert.equal(HEARD.length, S.intro.length);
+  HEARD.forEach(([word, light, answer], j) => {
+    const i = j + 1, stands = () => [o.row.intro, o.row.cells.map(c => c.c).join(''), o.row.machine.at, o.row.machine.banner?.text];
+    const seen = [i, word, light, answer && BANNER[answer]]; assert.deepEqual(stands(), seen, S.intro[j]);
+    /* Nothing moves on while he speaks, whatever is pressed, and whoever gets up finds the same line. */
+    o.press('left'); o.update(60); assert.deepEqual(stands(), seen); o.rise(); o.update(10); o.sit(); assert.deepEqual(stands(), seen);
+    if (!answer && word) assert.deepEqual([o.row.frame, o.row.tally], ['idle', ''], 'no ✗ on a word that he is still writing');
+    assert.equal(o.goal().text, S.watch); assert.equal(o.row.marks.you, 0);
+    o.go(); if (o.scene === 'lesson') { assert.equal(o.goal().text, S.watch); if (i % 2) o.update(9); else { while (o.scene === 'lesson') { o.go(); o.update(.05); } } }
+  });
+  assert.equal(o.scene, 'turn'); assert.equal(calls.at(-1), S.luck); assert.equal(o.goal().want, S.want); assert.equal(o.row.cells.length, 0);
   return { o, calls };
 }
-test('four presses to play, queued hops, erasure, repeated words, hints and three strokes', () => {
+test('queued hops, erasure, repeated words, hints and three strokes', () => {
   const { o, calls } = play();
   for (const n of [4,6,8]) {
     o.go(); assert.equal(calls.at(-1), NO.empty);

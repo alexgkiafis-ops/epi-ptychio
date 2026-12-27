@@ -1,4 +1,5 @@
-/* The maker goes first. A queue of timed gestures lets E stop on each actual answer.
+/* The maker shows his table: he says what a thing is, and only then does it move («he started … without having explained what I'm even looking at», the user, 27/12/2026). Then the player plays.
+   Between two lines a queue of timed gestures lets E stop on each actual answer.
    The player uses exactly the same hop and answer, even when erasing, typing ahead or returning on foot. */
 import { FIXED, ROOM, has, reads } from './rules.js';
 import { BANNER, BIG, CALL, KEYS, NO, STARTING as S, TASK, verdict } from './words.js';
@@ -26,21 +27,25 @@ export function card(parts, done, skipped = false) {
 }
 
 export function createOpening(base, { draw, move, sound, call, pose, flash, cheer, blink, end, walk = () => {}, ready = () => true }) {
-  let n = 4, word = '', scene = 'outside', wins = 0, parts = 0, misses = 0, idle = 0, touched = false;
-  let pending = [], queue = [], time = 0, current = null, started = false, seated = false, row, tried = new Set();
+  let n = 4, word = '', scene = 'invite', wins = 0, parts = 0, misses = 0, idle = 0, touched = false;
+  let pending = [], queue = [], time = 0, current = null, heard = 0, step = -1, answered = {}, started = false, seated = false, row, tried = new Set();
+  const showing = () => scene === 'intro' || scene === 'lesson';
   const playing = () => scene === 'turn' || scene === 'grey';
   const show = (options = {}) => {
     const { ask, brief, key, paint = 1 } = options, p = picture(n, word, ask, brief), m = p.machine;
     if (paint < 1) {
       /* Old columns keep their paint. Only the return from the former last column has to go. */
-      const old = i => n > 4 && i % (n / 2) !== 0;
+      const old = i => i % (n / 2) !== 0;
       m.circles.forEach((c, j) => { if (!old(j + 1) && paint < .18) c.says = null; });
       const keep = a => old(a.from) && old(a.to);
       const add = m.arrows.filter(a => !keep(a));
       m.arrows = m.arrows.filter(keep).concat(add.slice(0, Math.max(0, Math.floor((paint - .18) / .82 * add.length))));
     }
     const mine = playing();
+    /* While he is still writing, his word is neither right nor wrong. The ✓ and the ✗ come with the answer, and he says what they mean. */
+    if (showing() && word && !ask) { p.frame = 'idle'; p.tally = ''; }
     row = { ...base, ...p, n, marks: { you: wins, him: 0 }, opening: scene, key, locked: !!ask,
+      intro: scene === 'intro' ? heard + 1 : 0,
       caption: n === 4 && mine && word && !ask ? S.caption(p.yes) : '', pulse: mine && !touched };
     draw(row);
   };
@@ -65,23 +70,22 @@ export function createOpening(base, { draw, move, sound, call, pose, flash, chee
   function reset() { pending = []; queue = []; current = null; time = 0; }
   function paint() {
     word = '';
-    after(.4, () => { show({ paint: 0 }); sound('pop'); }, n > 4);
-    const steps = n === 4 ? 9 : 6;
+    after(.4, () => { show({ paint: 0 }); sound('pop'); }, true);
+    const steps = 6;
     for (let i = 1; i <= steps; i++) after(1.2 / steps, () => { show({ paint: i / steps }); sound('brush'); });
   }
-  function hop(c, seconds, quiet = false) {
+  function hop(c, seconds) {
     after(seconds, () => {
       const undo = c === '-', before = row.machine, was = before.at;
       const letter = undo ? word.at(-1) : c;
-      word = undo ? word.slice(0, -1) : word + c;
+      word = undo ? word.slice(0, -1) : word + c; answered = {};
       show({ key: undo ? 'down' : c === 'a' ? 'left' : 'right' });
       const { at, loop } = row.machine;
       const edge = { from: undo ? at : was, to: undo ? was : at, c: letter };
-      sound(undo ? 'wipe' : 'tile-' + c, { gain: quiet ? .4 : 1 });
+      sound(undo ? 'wipe' : 'tile-' + c);
       current.each = f => { const u = Math.min(1, f * seconds / .18); move(edge, undo ? 1 - u : u); };
       current.each(0);
       if (!before.loop && loop) sound('again', { delay: .18 });
-      if (scene === 'lesson' && word === 'ab') flash('board');
     });
   }
   function answer(seconds, brief = false) {
@@ -92,7 +96,7 @@ export function createOpening(base, { draw, move, sound, call, pose, flash, chee
         else { scene = 'grey'; misses++; tried.add(word); }
       }
       if (lost) call('');
-      show({ ask: true, brief, key: mine ? null : 'big' });
+      answered = { ask: true, brief }; show({ ...answered, key: mine ? null : 'big' });
       sound('stamp'); sound(lost ? 'lost' : 'kept');
       if (scene !== 'check') pose(lost ? 'sad' : 'cheer');
       if (lost) { cheer(); flash('loss'); }
@@ -101,15 +105,15 @@ export function createOpening(base, { draw, move, sound, call, pose, flash, chee
   function turn(text) {
     scene = 'turn'; idle = 0; pose('think'); parts = n / 2 - 1; show(); if (text) call(text);
   }
-  function lesson() {
-    scene = 'lesson'; word = ''; show();
-    hop('a', .35); hop('b', .85); answer(1.7, true); hop('b', .9); answer(1.7, true);
-    after(.5, () => { pose('point'); flash('mine'); call(S.boast); });
-    after(.6, () => show({ key: 'down' }));
-    after(0, () => { word = ''; sound('wipe'); show(); });
-    hop('a', .4); hop('a', .55); hop('b', .95); answer(2.3);
-    after(0, () => { word = ''; sound('wipe'); turn(S.luck); });
-    start();
+  const wipe = () => { word = ''; answered = {}; sound('wipe'); show(); };
+  /* His lines, and between them what he does. The next line waits for his hands, and his hands wait for the line to be read. */
+  const LESSON = ['say', 'say', 'say', 'say', () => hop('a', .7), 'say', () => { hop('b', .7); answer(.9, true); }, 'say', () => { hop('b', .7); answer(.9, true); }, 'say', 'say',
+    () => { after(.4, wipe); hop('a', .7); hop('a', .8); }, 'say', () => { hop('b', .7); answer(1.2); }, 'say'];
+  function onward() {
+    const next = LESSON[++step];
+    if (!next) { reset(); word = ''; answered = {}; sound('wipe'); return turn(S.luck); }
+    if (next === 'say') { scene = 'intro'; show(answered); return; }
+    scene = 'lesson'; reset(); show(answered); next(); after(0, onward); start();
   }
   function grow() {
     /* Only a submitted word counts, never waiting long enough for a hint or tapping an empty row. */
@@ -124,22 +128,17 @@ export function createOpening(base, { draw, move, sound, call, pose, flash, chee
     after(1.5, () => { scene = 'return'; pose('idle'); show({ ask: true }); walk(); });
     after(0, () => { word = ''; turn(S.check[n]); });
   }
-  function arrive() {
-    if (started) return;
-    scene = 'invite'; call(S.invite); paint();
-    after(6, () => pose('wave'));
-    const alone = () => {
-      hop('a', .45, true); hop('b', .75, true);
-      after(1.6, () => { show({ ask: true }); sound('stamp', { gain: .4 }); });
-      after(3.2, () => { word = ''; show(); }); after(0, alone);
-    };
-    alone(); start();
-  }
   function sit() {
     seated = started = true; call('');
-    if (!parts) { reset(); lesson(); } else { draw(row); if (scene === 'check' && !row.locked) pose('push'); }
+    if (step < 0) return onward();
+    draw(row); if (scene === 'check' && !row.locked) pose('push');
   }
   function go() {
+    /* Only a dismissed line counts. Getting up while he speaks leaves that line for the return. */
+    if (scene === 'intro') {
+      if (seated) { heard++; onward(); }
+      return;
+    }
     if (!playing()) {
       if (!current || walking()) { sound('tock'); return blink('big'); }
       do { next(); } while (current && !current.stop && !walking());
@@ -164,14 +163,16 @@ export function createOpening(base, { draw, move, sound, call, pose, flash, chee
     hop(way === 'down' ? '-' : way === 'left' ? 'a' : 'b', .18);
     after(0, () => show()); start();
   }
+  /* The table is already visible on the way over. Put the four circles there before he calls. */
+  show();
   return {
-    arrive, sit, go, press, rise() { seated = false; if (!started) reset(); },
-    update(dt) { if (seated || !started && ready()) tick(dt); },
+    arrive() { if (!started) call(S.invite); }, sit, go, press, rise() { seated = false; },
+    update(dt) { if (seated && scene !== 'intro') tick(dt); },
     get checking() { return scene === 'paint' || scene === 'check'; },
-    get scene() { return scene; }, get started() { return started; }, get busy() { return !!current; }, get row() { return row; },
-    goal() { return { ...card(parts, wins), text: !started ? S.feet : !seated ? TASK.back : scene === 'lesson' ? S.watch : playing() || scene === 'gold' ? S.turn(n) : TASK.wait }; },
+    get scene() { return scene; }, get started() { return started; }, get busy() { return !!current || seated && scene === 'intro'; }, get row() { return row; },
+    goal() { return { ...card(parts, wins), text: !started ? S.feet : !seated ? TASK.back : showing() ? S.watch : playing() || scene === 'gold' ? S.turn(n) : TASK.wait }; },
     hint() { return !playing() || misses < 2 ? '' : misses >= 6 ? S.hint('a'.repeat(n / 2) + 'b') : S.hints[+(misses >= 4)]; },
-    move() { return { big: scene === 'gold' ? KEYS.go : playing() || scene === 'lesson' && row?.key === 'big' ? BIG.give : KEYS.faster,
-      cross: { left: KEYS.a, right: KEYS.b, down: KEYS.wipe }, middle: '', swap: '' }; }
+    move() { return { big: !started ? '' : scene === 'gold' || scene === 'intro' ? KEYS.go : playing() || scene === 'lesson' && row?.key === 'big' ? BIG.give : KEYS.faster,
+      cross: { left: KEYS.a, right: KEYS.b, down: showing() || !started ? '' : KEYS.wipe }, middle: '', swap: '' }; }
   };
 }

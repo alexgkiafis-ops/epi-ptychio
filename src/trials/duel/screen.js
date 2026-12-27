@@ -125,6 +125,12 @@ export function createScreen(on) {
   let fixed = false, shown = '', written = '', told = '', n, spacing, light, tip;
   return {
     strip, hands,
+    highlight(topic, strength) {
+      for (const e of [strip, hands]) {
+        if (e.dataset.topic !== topic) e.dataset.topic = topic;
+        if (topic) e.style.setProperty('--glow', 'rgb(255 225 77 / ' + strength.toFixed(2) + ')');
+      }
+    },
     call(text, standing, wrong) {
       /* The player facing a slab may have the maker behind the camera. */
       if (text && standing) { beside.textContent = text; hud.append(beside); }
@@ -197,6 +203,7 @@ export function createScreen(on) {
     },
     show(s, move, { busy, line, beat, walking, book, page = 0 }) {
       const opening = s.opening, acting = opening && !['grey', 'turn', 'gold'].includes(opening);
+      hands.classList.toggle('introducing', !!s.intro);
       strip.classList.toggle('opening', !!opening);
       bubble.classList.toggle('far', s.side === 'south');
       const auto = beat?.do === 'press' || beat?.do === 'send', hurry = walking && !line;

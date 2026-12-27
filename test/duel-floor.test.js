@@ -21,6 +21,14 @@ async function visit(size, trials = [DUEL]) {
     const p = PLACES[d.match.side]; await g.go(LINE.x + p.x, LINE.z + p.z + Math.sign(p.z) * .35, { near: .2 });
     assert.ok(await g.until(() => d.seated && g.hero.frozen, 8), 'the footprints take the keys');
   };
+  g.listen = async () => {
+    assert.ok(await g.until(() => d.opening.scene === 'intro' && g.goal.text === STARTING.watch, 9));
+    for (const text of STARTING.intro) {
+      assert.ok(await g.until(() => g.talking, 6), text); assert.equal(g.talking.text, text); assert.equal(g.goal.text, STARTING.watch);
+      await g.key('KeyE');
+    }
+    assert.equal(d.opening.scene, 'turn');
+  };
   /** Until it is the player's turn again: what is said is read. */
   g.on = async () => { assert.ok(await g.run(90, () => { if (g.game.ui.saying) g.game.ui.hush(); return !d.busy; }) || !d.busy, `stuck at ${d.beat}`); await g.run(.4); };
   /** Onto the slab of a level, and what E offers there. */
@@ -82,10 +90,39 @@ test('a held round leaves the slabs available, leaving the place keeps only the 
   assert.deepEqual([d.match.level, d.match.word, d.floor.now.n], [1, '', 4]);
 });
 
+test('he says what each thing is before it moves, lights it up as he says it, and waits for E, even if the player leaves in the middle', async () => {
+  const g = await visit([390, 844]), { duel: d } = g;
+  assert.equal(d.floor.now.machine.circles.length, 4); assert.equal(d.floor.now.cells.length, 0);
+  await g.go(7, -8.05, { near: .25 });
+  for (let i = 0; i < 20; i++) {
+    await g.run(.5); assert.equal(d.floor.now.cells.length, 0); assert.equal(d.floor.now.machine.circles.length, 4);
+  }
+  await g.sit(); assert.ok(await g.until(() => g.talking, 8));
+  assert.ok(maker(g, PLACES.north)); assert.equal(g.probe.maker.posed, 'point');
+  /* What is lit, and what stands on the row, while he says each line. */
+  const lines = [['circles', ''], ['board', ''], ['row', ''], ['light', ''], ['light', 'a'], ['light', 'ab'], ['light', 'abb'], ['', 'abb'], ['light', 'aa'], ['', 'aab']];
+  const row = () => d.floor.now.cells.map(c => c.c).join('');
+  for (const [i, [topic, word]] of lines.entries()) {
+    assert.ok(await g.until(() => g.talking, 6)); assert.equal(g.talking.text, STARTING.intro[i]); assert.deepEqual([g.panel.dataset.topic, row()], [topic, word], STARTING.intro[i]);
+    if (i === 2) {
+      await g.run(1.3); assert.equal(g.panel.dataset.topic, 'keys');
+      await g.key('KeyQ'); assert.ok(!g.talking && !g.panel && !g.hero.frozen);
+      await g.go(7, -8.05, { near: .25 }); g.leave(); await g.back({ from: 'yard' }); await g.sit();
+      assert.ok(await g.until(() => g.talking, 8)); assert.equal(g.talking.text, STARTING.intro[i]);
+    }
+    await g.run(6); await g.type('ab'); assert.equal(row(), word);
+    assert.equal(g.goal.text, STARTING.watch); assert.equal(g.talking.text, STARTING.intro[i]);
+    await g.key('KeyE');
+    /* Up in the middle of what he does, and back: it goes on from there. */
+    if (i === 5) { assert.equal(row(), 'abb'); await g.key('KeyQ'); await g.run(3); assert.ok(!g.talking); await g.act(); }
+  }
+  assert.equal(d.opening.scene, 'turn'); assert.equal(row(), ''); assert.equal(g.panel.dataset.topic, '');
+  g.leave(); g.place.restart(); await g.back({ from: 'yard' }); await g.sit(); await g.listen();
+});
+
 test('the first tile waits for him, and he checks the win from his own keyboard, even after Q', async () => {
   const g = await visit(), { duel: d } = g;
-  await g.sit(); await g.key('KeyE');
-  assert.ok(await g.until(() => d.opening.scene === 'lesson', 9));
+  await g.sit(); await g.listen();
   assert.ok(maker(g, PLACES.north));
   await g.on(); await g.type('aab'); await g.key('KeyE');
   assert.ok(await g.until(() => d.opening.scene === 'check' && d.floor.now.cells.length === 1, 10));
@@ -100,12 +137,8 @@ test('the first tile waits for him, and he checks the win from his own keyboard,
 
 test('a rushed game still shows the return, the count cannot be one, and typed letters wait for his turn', async () => {
   const g = await visit(), { duel: d } = g; await g.sit();
-  assert.ok(await g.until(() => d.opening.scene === 'lesson', 8));
-  assert.equal(g.goal.want, undefined);
-  for (const key of ['first', 'shortNo', 'lost']) {
-    await g.key('KeyE'); assert.equal(d.floor.now.machine.banner.text, BANNER[key]);
-  }
-  await g.key('KeyE'); assert.equal(g.goal.want, STARTING.want);
+  await g.listen();
+  assert.equal(g.goal.want, STARTING.want);
   await g.key('KeyS'); await g.type('aaa'); await g.on(); await g.key('KeyS', .8);
   assert.equal(d.floor.now.machine.at, 1); assert.equal(d.floor.now.cells.length, 0);
   for (const w of ['aab','aaab']) {
@@ -187,6 +220,7 @@ test('the slabs wait for the first win, the current one warns and wipes, the squ
   await g.over(3); await g.act(); assert.equal(d.bubble, CALL.closed(2));
   await g.over(1); assert.equal(g.here().title, BIG.level(1));
   await g.act(); await g.on(); assert.equal(d.match.word, ''); assert.equal(d.match.level, 1);
+  assert.deepEqual(g.said.map(([, text]) => text).filter(text => STARTING.intro.includes(text)), STARTING.intro);
 });
 
 test('the exam paper and the maker belong to the duel, and a wagon in his hands to the station', async () => {
@@ -201,6 +235,7 @@ test('the exam paper and the maker belong to the duel, and a wagon in his hands 
   assert.ok(await g.until(() => g.probe.on === 'station', 8)); await g.run(.5);
   assert.ok(!trial.spots.find(s => s.id === 'duel-maker').when());
   const station = g.probe.all[1].trial;
+  assert.ok(await g.until(() => station.probe.speaking, 9)); await g.read(); await g.run(.3);   /* he always speaks first */
   const push = async (x, z, t) => { await g.push(x, z, t); await g.run(.15); };
   await push(1, 0, .43); await push(0, -1, 2);
   assert.equal(g.offered(), 'station-grip'); await g.act(); assert.ok(station.probe.play.hand);

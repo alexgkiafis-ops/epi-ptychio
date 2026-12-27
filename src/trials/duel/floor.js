@@ -86,7 +86,18 @@ export async function createFloor({ game, group, rest }) {
   /* ---------- What moves ---------- */
   const edge = batch(), white = flat(); for (const [x0, x1, z0, z1] of [[-4.52, 4.52, -.62, -.5], [-4.52, 4.52, .5, .62], [-4.52, -4.4, -.5, .5], [4.4, 4.52, -.5, .5]]) edge.add(block(x0, x1, 0, .05, z0, z1, { size: 0, skip: 'y' }), white); group.add(edge.build());
   const sheets = [1, 2, 3, 4].map(k => write({ at: { x: -2.6, y: 2 - .45 * k, z: -4.89 }, w: .3, h: .4, ground: CREAM, text: '✓', ink: '#292430' }));
-  const circles = createCircles({ group, paint, mesh }); await rest();
+  /* A single wash of light follows his words. Nothing underneath it has to change colour or move. */
+  const glow = paint('#ffe14d', { transparent: true, depthWrite: false });
+  const circles = createCircles({ group, paint, mesh, glow }); await rest();
+  const outlines = {
+    circles: [circles.halo], light: [circles.halo], board: [mesh(new THREE.PlaneGeometry(6.66, 1.86), glow, 0, 3.1, -4.905)],
+    row: [slab(9.12, 1.32, .052, glow)], keys: [-1.3, 1.3].map(x => slab(.86, .86, .045, glow, x, 2.7))
+  };
+  function highlight(topic, strength) {
+    glow.opacity = topic === 'row' ? strength * .64 : strength;
+    for (const k in outlines) for (const part of outlines[k]) part.visible = !!outlines[topic]?.includes(part);
+  }
+  highlight('', 0);
   const ruler = mesh(new THREE.BoxGeometry(.08, .1, 1.77), paint('#ffe14d'), 0, .06, -.085);
   /* On the far edge a standing bracket hides the arrows and even the lamp. Lay it over the near lip, like the one under the strip. */
   const cream = paint(CREAM), posts = [0, 1].map(() => mesh(new THREE.BoxGeometry(.07, .06, .29), cream)), bar = mesh(new THREE.BoxGeometry(1, .06, .07), cream);
@@ -291,7 +302,7 @@ export async function createFloor({ game, group, rest }) {
     prompt, get extra() { return extra; },
     unlock() { if (extra) return false; extra = true; fall = 1; drop(); return true; },
     reject() { red = .84; },
-    show, update, project, labels, get now() { return now; }, get radius() { return circles.depth; },
+    show, update, project, labels, highlight, get now() { return now; }, get radius() { return circles.depth; },
     move: circles.move, mine: circles.mine,
     flash(what) {
       if (what === 'loop') return circles.pulse();

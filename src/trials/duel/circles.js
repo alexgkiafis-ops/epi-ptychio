@@ -6,7 +6,7 @@ import * as THREE from 'three';
 const Z = -1.73, yellow = '#ffe14d', cream = '#f4efe0', tones = { a: '#f08a2e', b: '#3c8fe0', yes: '#3fbf6f', no: '#e0503c' };
 const flat = g => g.rotateX(-Math.PI / 2), circle = () => flat(new THREE.CircleGeometry(1, 24)), ring = inner => flat(new THREE.RingGeometry(inner, 1, 28));
 const smooth = t => t * t * (3 - 2 * t);
-export function createCircles({ group, paint, mesh }) {
+export function createCircles({ group, paint, mesh, glow }) {
   const M = new THREE.Matrix4(), tint = new THREE.Color();
   function pool(g, n, material = paint('#ffffff')) {
     const o = new THREE.InstancedMesh(g, material, n); o.frustumCulled = false; o.count = 0; group.add(o); return o;
@@ -17,6 +17,9 @@ export function createCircles({ group, paint, mesh }) {
   }
   const turn = new THREE.Matrix4(), done = (...list) => { for (const o of list) { o.visible = !!o.count; o.instanceMatrix.needsUpdate = true; if (o.instanceColor) o.instanceColor.needsUpdate = true; } };
   const rings = pool(ring(.85), 13), inner = pool(ring(.84), 5), lamps = pool(circle(), 13), light = mesh(circle(), paint(yellow)), back = mesh(ring(.91), paint('#ffffff'));
+  /* The introduction lights the outside of each ring, leaving its answer and the travelling light intact. */
+  const halo = pool(ring(.72), 4, glow);
+  halo.visible = false;
   const strokes = pool(flat(new THREE.PlaneGeometry(1, 1)), 960), tips = pool(flat(new THREE.CircleGeometry(1, 3)), 54);
   /* Small writing laid flat is illegible in portrait. Use colour here and put the words in the strip. */
   let growth = null;
@@ -85,6 +88,12 @@ export function createCircles({ group, paint, mesh }) {
     /* The phone sees the floor from higher up. It takes less depth to match a tile there. */
     height = m.fixed ? .29 : globalThis.innerWidth < globalThis.innerHeight ? .405 : globalThis.innerHeight <= 500 ? .412 : .45;
     const n = m.n; s = m.fixed ? 1.5 : m.real ? 1.7 : Math.min(1.55, 10.6 / n); radius = Math.min(height, .35 * s);
+    if (state.intro) {
+      /* First the whole machine, and later only the circle where the light is. */
+      halo.count = 0;
+      for (let i = 1; i <= n; i++) if (state.intro === 1 || i === m.at) put(halo, x(i), z(i), .051, radius + .11, height + .11, '#ffffff');
+      halo.instanceMatrix.needsUpdate = true; halo.instanceColor.needsUpdate = true;
+    }
     if (prev?.n !== n || snap) { age = snap ? 1 : 0; birth = n || 0;
       growth = !snap && (state.growing || state.demo || m.fixed && prev?.fixed) && prev?.n && n ? prev.n : null; }
     if (m.loop && (!prev?.loop || m.at === m.loop.circle && state.read)) flash = .24;
@@ -148,5 +157,5 @@ export function createCircles({ group, paint, mesh }) {
     if (m.at && lamps.count) { lamps.setColorAt(0, tint.set(part === 1 ? yellow : tones[m.circles[m.at - 1].says])); lamps.instanceColor.needsUpdate = true; }
     back.material.color.set(part === 2 ? yellow : '#ffffff');
   }
-  return { show, update, move, blink, pulse() { flash = .24; }, get depth() { return height; }, mine() { pulse = .5; } };
+  return { show, update, move, blink, halo, pulse() { flash = .24; }, get depth() { return height; }, mine() { pulse = .5; } };
 }

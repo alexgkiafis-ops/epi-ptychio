@@ -88,7 +88,8 @@
 }
 .duel-bubble{display:none}
 @media(orientation:portrait){
-  #ui .duel-beside{top:auto;bottom:max(174px,env(safe-area-inset-bottom) + 165px)}
+  /* Match the low talk box, including the space the stick needs on this phone. */
+  #ui .duel-beside{top:auto;bottom:calc(var(--b) + var(--base) + 10px)}
   .duel-plain div{color:#ffe9a8}
   .duel.locked{gap:2px;padding-block:4px}
   .duel.locked .duel-plain div{display:none}
@@ -160,6 +161,16 @@
 @media(orientation:portrait){.duel-pin{padding:0 1px;font-size:14px}}
 
 /* The first machines and their hints are in view before the player needs any notation. */
+.duel[data-topic=circles] circle[stroke],.duel[data-topic=light] circle[fill]:not([fill="#191925"]){filter:drop-shadow(0 0 3px var(--glow)) drop-shadow(0 0 2px var(--glow));stroke-width:4}
+.duel-hands[data-topic=keys] .duel-cross{opacity:1}
+#ui .duel-hands[data-topic=keys] .duel-key:is(.left,.right){outline:4px solid var(--glow);box-shadow:0 0 16px var(--glow)}
+@media(orientation:portrait){
+  .duel[data-topic=board] .duel-plain{outline:3px solid var(--glow);box-shadow:0 0 10px var(--glow)}
+}
+/* Leave the pigeon and both letter plates in sight while he introduces the table. */
+@media(min-width:901px) and (orientation:landscape){
+  #ui[data-framed][data-panel]:has(.duel-hands.introducing) .talk{top:21%;bottom:auto;left:1rem;right:auto;width:35vw}
+}
 .duel.opening .duel-plain{display:block;text-align:center;text-wrap:balance}
 .duel.opening .duel-machine{flex-wrap:nowrap}
 .duel.opening .duel-label{font-weight:800}
