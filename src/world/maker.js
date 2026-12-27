@@ -8,7 +8,7 @@ import { slices } from '../game/next.js';
 import { turn } from '../trials/page.js';
 import { role } from '../people/cast.js';
 import { DOORS, MAKER } from './layout.js';
-import { easel } from './easel.js';
+import { TREE, drawnAt, easel } from './easel.js';
 
 const ROUND = 9, DRAWS = 5.5, STROKE = .75;   /* seconds: once round, of that at the board, and from one stroke to the next */
 const NEAR = 6, ASIDE = 1.1, HEARD = 9;       /* metres within which his eyes follow the player, how far round (radians) without turning his body after them, and metres from which nobody hears a pencil */
@@ -23,11 +23,12 @@ export function follows(actor, hero, to) {
 }
 
 export async function createMaker(game, yard) {
-  const { x, z, draws, looks, easel: E } = MAKER, wall = { ...DOORS.find(d => d.id === 'k25'), y: 5 }, board = { x: E.x, y: 1.35, z: E.z }, mem = game.mem;
+  const { x, z, draws, looks, easel: E } = MAKER, wall = { ...DOORS.find(d => d.id === 'k25'), y: 5 }, spot = drawnAt(E, ...TREE), mem = game.mem;   /* spot: the tree he has rubbed out three times. There his pencil is, and there he looks */
   const rest = slices(game.breathe), stand = await costume(rest, () => easel(E)), who = await costume(rest, () => role('maker'));
   yard.scene.add(stand);
   /* He is in black and stands in the shade of the south building, before a dark window: with the light of that place alone he would be a hole in the picture. As his easel, he has some of his own. */
   const him = game.actor({ ...who, x, z, yaw: draws, give: 0, lightAt: (px, pz) => Math.max(OWN, yard.lightAt?.(px, pz) ?? 1) });
+  him.sheet(spot);
   let clock = 0, stroke = 0, at = null, busy = false, said = false, trips = 0, goal = null;   /* at: 'write' or 'think', null: he begins anew. busy: he is asked something. said: his last word is still on the screen */
   const word = text => { said = true; him.pose('talk'); him.look(null); game.say({ who: him, text }); };
   async function talk() {
@@ -45,7 +46,7 @@ export async function createMaker(game, yard) {
     if (go === undefined) { goal = null; stand.close(false); return; }
     if (!go) { goal = null; stand.close(false); return word(SAYS.no); }
     /* The lens is still close, so his board stays whole until the sheet lies over it. */
-    him.pose('write'); him.face(E.x, E.z);
+    at = null;   /* and he goes back to it */
     if (!await turn(game, true, () => game.travel('trials', { lost: { who: him, text: SAYS.lost } }))) { goal = null; stand.close(false); said = true; him.pose('talk'); him.look(null); }
   }
   return {
@@ -57,8 +58,10 @@ export async function createMaker(game, yard) {
       if (busy || said) return;
       if (at === null) clock = 0; else clock = (clock + dt) % ROUND;
       const now = clock < DRAWS ? 'write' : 'think';
-      if (now !== at) { at = now; stroke = STROKE; him.pose(now); const yaw = now === 'write' ? draws : looks; him.face(him.x + Math.sin(yaw), him.z + Math.cos(yaw)); }
-      follows(him, game.hero, now === 'write' ? board : wall);
+      if (now !== at) { at = now; stroke = STROKE; if (now === 'think' || him.posed !== 'think') him.pose(now === 'think' ? now : 'idle'); const yaw = now === 'write' ? draws : looks; him.face(him.x + Math.sin(yaw), him.z + Math.cos(yaw)); }
+      /* First he turns to the sheet, and then his pencil goes to it. */
+      if (now === 'write' && him.posed !== 'write' && Math.abs(Math.atan2(Math.sin(him.yaw - draws), Math.cos(him.yaw - draws))) < .02) him.pose('write');
+      follows(him, game.hero, now === 'write' ? spot : wall);
       if (now === 'write' && (stroke -= dt) <= 0) { stroke += STROKE; if (game.mode !== 'title' && Math.hypot(game.hero.x - x, game.hero.z - z) < HEARD) game.sound('pencil', { x, z, far: 2.5, gain: .7 }); }
     }
   };

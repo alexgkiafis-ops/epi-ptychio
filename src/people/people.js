@@ -33,7 +33,9 @@
                A pose is written for arms. A wing has no elbow: it points to where the wrist of that arm is, and folds a little when that is
                near. So a bird points with a stretched wing, waves with a raised one, and writes and shows with the tip of it
        extra   { look: [to its left, up, aside] in radians or null, talk: the mouth moves, seat: height of what it sits on, carry: arms under hold,
-                 doze: { nod, tilt, lean, roll, mouth, arms } asleep on a seat, each in his own way: degrees over the pose, arms 'lap' 'hang' 'crossed' }
+                 doze: { nod, tilt, lean, roll, mouth, arms } asleep on a seat, each in his own way: degrees over the pose, arms 'lap' 'hang' 'crossed',
+                 sheet: { at, out, up } what he draws on in 'write', as his root sees it: a point of it, the way it looks and its own up, [x, y, z] each. The tip
+                 of his pencil goes round that point then. Without it he writes in the air before him, as far off as his arm is long }
                aside: the head is turned away by so much more while the eyes stay on what they look at (a long beak near the player)
                A bird on a chair (a seat higher than half its shin) sits up to EDGE forwards, so that its egg is not in the backrest, with
                its tail drawn in and level. Asleep there its wings hang from its shoulders
@@ -230,8 +232,14 @@ export function person(look = {}) {
     j['lid' + o.s].matrixAutoUpdate = false;
     return { ...o, E: E.setPosition(...o.c), back, lid: j['lid' + o.s], pup: j['pup' + o.s], rl: o.r * 1.1 };
   });
-  let last = null, n = Math.floor(S.phase * 97);
+  let last = null, drew = false, n = Math.floor(S.phase * 97);
 
+  /* ---------- What he draws with ---------- */
+  /* tip: from his wrist to the tip of it. n: turns the hand as it is made into one whose pencil points along the second axis, with the back of the hand to the first */
+  const nib = !fowl && x.nib && (() => {
+    const V = (...v) => new THREE.Vector3(...v), way = V(...x.nib.way).normalize(), across = V().crossVectors(way, V(0, -1, 0)).normalize();
+    return { tip: V(...x.nib.tip).add(V(0, -B.hand * .5, 0)), n: new THREE.Matrix4().makeBasis(across, way, V().crossVectors(across, way)).transpose(), m: new THREE.Matrix4(), q: new THREE.Quaternion(), N: V(), U: V(), R: V(), T: V(), W: V(), F: V() };
+  })();
   /* ---------- What he works with in both hands ---------- */
   const tool = x.tool && wielded(x.tool);
   function wielded({ long, lie, grips }) {
@@ -261,9 +269,9 @@ export function person(look = {}) {
       return 2;
     };
   }
-  /** A hand to a point, as the chest sees it: the elbow goes out, down and back. As leg() does it for a foot. */
-  function reach(s, side, at) {
-    const ua = B.ua, la = B.fa + B.hand * .5;
+  /** A hand to a point, as the chest sees it: the elbow goes out, down and back. As leg() does it for a foot. la: from the elbow to what is at that point, the middle of the hand if nothing is said. */
+  function reach(s, side, at, la = B.fa + B.hand * .5) {
+    const ua = B.ua;
     Hp.set(side * B.armX, B.armY, B.armZ); d.subVectors(at, Hp);
     const far = clamp(d.length(), .02, ua + la - .001);
     d.normalize(); P.set(side * ELBOW[0], ELBOW[1], ELBOW[2]); P.addScaledVector(d, -P.dot(d)).normalize();
@@ -274,6 +282,21 @@ export function person(look = {}) {
     qt.copy(j['arm' + s].quaternion);
     A.copy(Hp).addScaledVector(d, far); Y.subVectors(K, A).normalize();
     j['fore' + s].quaternion.copy(qi.copy(qt).invert()).multiply(qs.setFromRotationMatrix(a4.makeBasis(X, Y, Z.crossVectors(X, Y))));
+  }
+
+  /** His pencil on the sheet before him, in short strokes round one spot of it (extra.sheet). The wrist goes to where the tip wants it, the arm follows, and the hand turns so that the pencil meets the
+      paper from before it, a little from below and from his own side. With the pose alone the hand is where his arm ends: a goat's was before the paper, a man's was in it (the user, 27/12/2026).
+      off: metres before the paper, for the first picture of it: from wherever that hand was it comes to it from in front. */
+  function draws({ at, out, up }, t, off) {
+    const { N, U, R: side, T, W, F, m, n: from, q: hand } = nib, u = t / 1.5 * Math.PI * 2;
+    N.set(...out); U.set(...up); side.crossVectors(U, N);
+    T.set(...at).addScaledVector(side, .045 * Math.sin(u * 2)).addScaledVector(U, .03 * Math.sin(u * .5) + .012 * Math.cos(u * 2)).addScaledVector(N, .003 + off);
+    j.hips.updateMatrix(); j.chest.updateMatrix(); c4.multiplyMatrices(j.hips.matrix, j.chest.matrix).invert();
+    T.applyMatrix4(c4); W.copy(N).multiplyScalar(-1).addScaledVector(U, .3).addScaledVector(side, -.35).transformDirection(c4);   /* W: from the blunt end of the pencil to its tip */
+    F.set(-B.armX, B.armY, B.armZ).sub(T).multiplyScalar(-1).normalize();                                                          /* F: where his hand comes from */
+    X.crossVectors(W, F).normalize(); m.makeBasis(X, W, Z.crossVectors(X, W)); hand.setFromRotationMatrix(m.multiply(from));
+    reach('R', -1, T.sub(P.copy(nib.tip).applyQuaternion(hand)), B.fa);
+    j.handR.quaternion.copy(j.armR.quaternion).multiply(j.foreR.quaternion).invert().multiply(hand);
   }
 
   /** On top of his knee, as the chest sees it: there his hand stays, however his back goes up and down. */
@@ -308,7 +331,7 @@ export function person(look = {}) {
     j['foot' + s].quaternion.copy(qi.copy(qs).invert()).multiply(qt.setFromEuler(e));
   }
 
-  function apply(s, name, extra) {
+  function apply(s, name, extra, t, first) {
     const sit = s.sit > .5, seat = extra.seat ?? 0, chair = sit && seat > B.shin * .5, own = OWN[name] ?? '', squash = s.squash, wide = 1 / Math.sqrt(squash);
     /* hips and legs */
     j.hips.position.set(s.hx * L, sit ? seat + bottom : s.hy * L * B.stand, sit ? (chair ? forth : -L * .2) : s.hz * L);
@@ -390,6 +413,7 @@ export function person(look = {}) {
       else if (h && !h.tilted) prop.quaternion.copy(qp).multiply(j.chest.quaternion).multiply(j['arm' + side].quaternion).multiply(j['fore' + side].quaternion).invert();
       if (kept && sip && side === 'R') j.head.rotation.x -= sip * .22;
     }
+    if (nib) { if (name === 'write' && extra.sheet && !extra.carry) draws(extra.sheet, t, first ? .1 : 0); else j.handR.quaternion.identity(); }
     if (name === 'puff' && chair && !fowl && !extra.carry) for (const [side, sign] of limbs) if (own.includes(side)) reach(side, sign, knee(side));
     /* what it carries lies on both hands */
     if (hold.children.length) {
@@ -426,9 +450,13 @@ export function person(look = {}) {
     (POSE[name] ?? (miss('pose', name, NAMES), POSE.idle))(q, t, S);
     if (extra.doze) asleep(extra.doze, t);
     /* the first pose of something new is halfway there, so nothing pops */
-    if (last !== null && name !== last) mixed(shown, shown, q, .5); else mixed(shown, q, q, 0);
+    const first = last !== null && name !== last;
+    if (first) mixed(shown, shown, q, .5); else mixed(shown, q, q, 0);
+    /* from a sheet that hand does not go by way of the pose it was not in: that is in the paper */
+    if (first && drew) for (let i = 0; i < 4; i++) shown.aR[i] = q.aR[i];
+    drew = !!nib && name === 'write' && !!extra.sheet;
     last = name; n++;
-    apply(shown, name, extra);
+    apply(shown, name, extra, t, first);
   }
   strike('idle', 0);
 
