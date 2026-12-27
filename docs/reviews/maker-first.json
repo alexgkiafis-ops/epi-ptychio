@@ -1,0 +1,555 @@
+{
+ "of": "Ο Δημιουργός, πρώτη ματιά",
+ "at": "27/12/2026, 19:18",
+ "version": "πριν από τις διορθώσεις της φιγούρας (27/12, 20:41)",
+ "knew": "",
+ "points": [
+  {
+   "n": 1,
+   "quote": "The limits are the arms, which look like boxes hung beside the body, and the flat mitten hands.",
+   "says": "Τα μπράτσα μοιάζουν με κουτιά κρεμασμένα δίπλα στο σώμα."
+  },
+  {
+   "n": 2,
+   "quote": "The limits are the arms, which look like boxes hung beside the body, and the flat mitten hands.",
+   "says": "Οι παλάμες μοιάζουν με επίπεδα γάντια χωρίς δάχτυλα."
+  },
+  {
+   "n": 3,
+   "quote": "   \"wish\": \"ponytail\",\n   \"met\": \"half\",",
+   "says": "Η αλογοουρά ανταποκρίνεται μόνο εν μέρει στην περιγραφή."
+  },
+  {
+   "n": 4,
+   "quote": "From the front, which is how he stands when he plays you and usually at his easel on the paper, it is not visible at all: front.png, talking.png and judge/c/062.png show a boy with a short bowl cut and a red speck on top.",
+   "says": "Από μπροστά η αλογοουρά δεν φαίνεται καθόλου στη μονομαχία ή στο καβαλέτο."
+  },
+  {
+   "n": 5,
+   "quote": "From the front, which is how he stands when he plays you and usually at his easel on the paper, it is not visible at all: front.png, talking.png and judge/c/062.png show a boy with a short bowl cut and a red speck on top.",
+   "says": "Από μπροστά το κούρεμα μοιάζει με κοντό καπελάκι."
+  },
+  {
+   "n": 6,
+   "quote": "From the front, which is how he stands when he plays you and usually at his easel on the paper, it is not visible at all: front.png, talking.png and judge/c/062.png show a boy with a short bowl cut and a red speck on top.",
+   "says": "Στην κορυφή του κεφαλιού φαίνεται μόνο μια κόκκινη κουκκίδα."
+  },
+  {
+   "n": 7,
+   "quote": "   \"wish\": \"ponytail\",\n   \"met\": \"half\",\n   \"why\": \"From the side and the back it is clearly there: high, long, red tie, brush stuck through it. In motion it is the best thing he has. It streams when he runs and swings when he stops (judge/c/031.png, 032.png, run-4.png). There are two problems. From the front, which is how he stands when he plays you and usually at his easel on the paper, it is not visible at all: front.png, talking.png and judge/c/062.png show a boy with a short bowl cut and a red speck on top. Near, it is two blocks joined by a hinge with a notch and an open slot (near-side.png, near-back.png, side.png, judge/c/127.png).",
+   "says": "Από κοντά η αλογοουρά μοιάζει με δύο κομμάτια που ενώνονται με μεντεσέ."
+  },
+  {
+   "n": 8,
+   "quote": "   \"wish\": \"ponytail\",\n   \"met\": \"half\",\n   \"why\": \"From the side and the back it is clearly there: high, long, red tie, brush stuck through it. In motion it is the best thing he has. It streams when he runs and swings when he stops (judge/c/031.png, 032.png, run-4.png). There are two problems. From the front, which is how he stands when he plays you and usually at his easel on the paper, it is not visible at all: front.png, talking.png and judge/c/062.png show a boy with a short bowl cut and a red speck on top. Near, it is two blocks joined by a hinge with a notch and an open slot (near-side.png, near-back.png, side.png, judge/c/127.png).",
+   "says": "Στην ένωση της αλογοουράς φαίνεται εγκοπή."
+  },
+  {
+   "n": 9,
+   "quote": "   \"wish\": \"ponytail\",\n   \"met\": \"half\",\n   \"why\": \"From the side and the back it is clearly there: high, long, red tie, brush stuck through it. In motion it is the best thing he has. It streams when he runs and swings when he stops (judge/c/031.png, 032.png, run-4.png). There are two problems. From the front, which is how he stands when he plays you and usually at his easel on the paper, it is not visible at all: front.png, talking.png and judge/c/062.png show a boy with a short bowl cut and a red speck on top. Near, it is two blocks joined by a hinge with a notch and an open slot (near-side.png, near-back.png, side.png, judge/c/127.png).",
+   "says": "Στην αλογοουρά μένει ανοιχτή σχισμή."
+  },
+  {
+   "n": 10,
+   "quote": "   \"wish\": \"glasses\",\n   \"met\": \"yes\",\n   \"why\": \"Big dark rectangular frames with a slanted glint on each lens, readable near and at ten metres from the front (near.png, judge/c/108.png). In the talk in the yard they are the first thing you see (yard-talk.png). Two weak spots. In exact profile they become a dark smudge with no clear arm to the ear (near-side.png, other-side.png).",
+   "says": "Στο προφίλ τα γυαλιά μοιάζουν με σκούρα μουτζούρα."
+  },
+  {
+   "n": 11,
+   "quote": "   \"wish\": \"glasses\",\n   \"met\": \"yes\",\n   \"why\": \"Big dark rectangular frames with a slanted glint on each lens, readable near and at ten metres from the front (near.png, judge/c/108.png). In the talk in the yard they are the first thing you see (yard-talk.png). Two weak spots. In exact profile they become a dark smudge with no clear arm to the ear (near-side.png, other-side.png).",
+   "says": "Στο προφίλ δεν ξεχωρίζει ο βραχίονας των γυαλιών ως το αυτί."
+  },
+  {
+   "n": 12,
+   "quote": "Across the duel floor the bottom rim runs together over the nose like a thin moustache and the brows merge with the top rim (judge/c/062.png, enlarged in judge/s7.png).",
+   "says": "Στη μονομαχία το κάτω μέρος του σκελετού μοιάζει με λεπτό μουστάκι πάνω στη μύτη."
+  },
+  {
+   "n": 13,
+   "quote": "Across the duel floor the bottom rim runs together over the nose like a thin moustache and the brows merge with the top rim (judge/c/062.png, enlarged in judge/s7.png).",
+   "says": "Τα φρύδια σμίγουν με το πάνω μέρος του σκελετού."
+  },
+  {
+   "n": 14,
+   "quote": "   \"wish\": \"black clothes\",\n   \"met\": \"half\",",
+   "says": "Τα ρούχα δείχνουν μαύρα μόνο εν μέρει."
+  },
+  {
+   "n": 15,
+   "quote": "   \"wish\": \"black clothes\",\n   \"met\": \"half\",\n   \"why\": \"In the shade of the yard they read as black: jacket, trousers, shoes (yard-talk.png, judge/c/132.png). On the bright paper and in the photograph they are navy with many grey patches, and the trousers look like worn blue-grey jeans (front.png, three-quarter.png, floor-duel-near.png).",
+   "says": "Στο φωτεινό χαρτί και στη φωτογραφία τα ρούχα δείχνουν σκούρα μπλε."
+  },
+  {
+   "n": 16,
+   "quote": "   \"wish\": \"black clothes\",\n   \"met\": \"half\",\n   \"why\": \"In the shade of the yard they read as black: jacket, trousers, shoes (yard-talk.png, judge/c/132.png). On the bright paper and in the photograph they are navy with many grey patches, and the trousers look like worn blue-grey jeans (front.png, three-quarter.png, floor-duel-near.png).",
+   "says": "Τα ρούχα έχουν πολλές γκρίζες κηλίδες."
+  },
+  {
+   "n": 17,
+   "quote": "   \"wish\": \"black clothes\",\n   \"met\": \"half\",\n   \"why\": \"In the shade of the yard they read as black: jacket, trousers, shoes (yard-talk.png, judge/c/132.png). On the bright paper and in the photograph they are navy with many grey patches, and the trousers look like worn blue-grey jeans (front.png, three-quarter.png, floor-duel-near.png).",
+   "says": "Το παντελόνι μοιάζει με φθαρμένο γκριζογάλανο τζιν."
+  },
+  {
+   "n": 18,
+   "quote": "The fox beside him in beside-the-others.png is plainer and looks more like somebody dressed in black.",
+   "says": "Η αλεπού δίπλα του φαίνεται πιο καθαρά ντυμένη στα μαύρα."
+  },
+  {
+   "n": 19,
+   "quote": "On the dark duel floor his clothes and the floor are almost the same colour, and only the outline, shirt and shoes hold him (judge/c/062.png).",
+   "says": "Στη μονομαχία τα ρούχα έχουν σχεδόν το ίδιο χρώμα με το δάπεδο."
+  },
+  {
+   "n": 20,
+   "quote": "   \"wish\": \"cool like an anime dude\",\n   \"met\": \"half\",",
+   "says": "Η μορφή θυμίζει μόνο εν μέρει ήρωα άνιμε."
+  },
+  {
+   "n": 21,
+   "quote": "   \"wish\": \"cool like an anime dude\",\n   \"met\": \"half\",\n   \"why\": \"The face is there: sleepy eyes, fringe between them, glint, smirk, raised collar, hand on the hip (near.png, painting-near.png, yard-thinks.png). The run with the hair flying is cool (judge/c/031.png). Standing, much of it is lost.",
+   "says": "Όταν στέκεται χάνει μεγάλο μέρος του στιλ του."
+  },
+  {
+   "n": 22,
+   "quote": "From the front the hair is a smooth round helmet with a straight edge and small teeth under it, nearer to a tidy schoolboy than to an anime hero.",
+   "says": "Από μπροστά τα μαλλιά μοιάζουν με λείο στρογγυλό κράνος."
+  },
+  {
+   "n": 23,
+   "quote": "From the front the hair is a smooth round helmet with a straight edge and small teeth under it, nearer to a tidy schoolboy than to an anime hero.",
+   "says": "Τα μαλλιά τελειώνουν σε ίσια γραμμή με μικρά δόντια από κάτω."
+  },
+  {
+   "n": 24,
+   "quote": "From the front the hair is a smooth round helmet with a straight edge and small teeth under it, nearer to a tidy schoolboy than to an anime hero.",
+   "says": "Θυμίζει περισσότερο καλοχτενισμένο μαθητή παρά ήρωα άνιμε."
+  },
+  {
+   "n": 25,
+   "quote": "The shoulders are square blocks.",
+   "says": "Οι ώμοι μοιάζουν με τετράγωνα κουτιά."
+  },
+  {
+   "n": 26,
+   "quote": "On the paper he keeps one chin-in-hand pose while he talks to you, with a fist coming out of his stomach (judge/c/002.png to 011.png, floor-duel-near.png).",
+   "says": "Στο χαρτί μιλάει με το χέρι στο πιγούνι χωρίς να αλλάζει στάση."
+  },
+  {
+   "n": 27,
+   "quote": "On the paper he keeps one chin-in-hand pose while he talks to you, with a fist coming out of his stomach (judge/c/002.png to 011.png, floor-duel-near.png).",
+   "says": "Μια γροθιά βγαίνει από την κοιλιά του."
+  },
+  {
+   "n": 28,
+   "quote": "He has less colour and a less individual silhouette than the grandmother or the bull, and his joints show more than the pigeon's round wings.",
+   "says": "Έχει λιγότερο χρώμα από τη γιαγιά ή τον ταύρο."
+  },
+  {
+   "n": 29,
+   "quote": "He has less colour and a less individual silhouette than the grandmother or the bull, and his joints show more than the pigeon's round wings.",
+   "says": "Το περίγραμμά του ξεχωρίζει λιγότερο από της γιαγιάς ή του ταύρου."
+  },
+  {
+   "n": 30,
+   "quote": "He has less colour and a less individual silhouette than the grandmother or the bull, and his joints show more than the pigeon's round wings.",
+   "says": "Οι αρθρώσεις του φαίνονται περισσότερο απ’ ό,τι στα στρογγυλά φτερά του περιστεριού."
+  },
+  {
+   "n": 31,
+   "quote": "In the thinking pose the left arm goes into the ribs and a loose fist comes out of the front of the jacket on the other side, with no forearm leading to it. It looks like a stump or a hole in the stomach. This is the pose he holds most of the time on the paper, so everybody will see it.",
+   "says": "Όταν σκέφτεται το αριστερό χέρι μπαίνει στα πλευρά του."
+  },
+  {
+   "n": 32,
+   "quote": "In the thinking pose the left arm goes into the ribs and a loose fist comes out of the front of the jacket on the other side, with no forearm leading to it. It looks like a stump or a hole in the stomach. This is the pose he holds most of the time on the paper, so everybody will see it.",
+   "says": "Από την άλλη πλευρά του μπουφάν ξεπροβάλλει μια γροθιά χωρίς πήχη."
+  },
+  {
+   "n": 33,
+   "quote": "In the thinking pose the left arm goes into the ribs and a loose fist comes out of the front of the jacket on the other side, with no forearm leading to it. It looks like a stump or a hole in the stomach. This is the pose he holds most of the time on the paper, so everybody will see it.",
+   "says": "Στην κοιλιά φαίνεται κάτι σαν κομμένο άκρο ή τρύπα."
+  },
+  {
+   "n": 34,
+   "quote": "In the thinking pose the left arm goes into the ribs and a loose fist comes out of the front of the jacket on the other side, with no forearm leading to it. It looks like a stump or a hole in the stomach. This is the pose he holds most of the time on the paper, so everybody will see it.",
+   "says": "Στο χαρτί μένει σε αυτή τη στάση τον περισσότερο χρόνο."
+  },
+  {
+   "n": 35,
+   "quote": "The hand in the pocket is not in a pocket. The forearm sinks into the jacket and a pointed sliver of skin sticks out of the cloth. It shows in the resting pose, the walk and the whole talk in the yard.",
+   "says": "Το χέρι που υποτίθεται πως έχει στην τσέπη μένει έξω."
+  },
+  {
+   "n": 36,
+   "quote": "The hand in the pocket is not in a pocket. The forearm sinks into the jacket and a pointed sliver of skin sticks out of the cloth. It shows in the resting pose, the walk and the whole talk in the yard.",
+   "says": "Ο πήχης χάνεται μέσα στο μπουφάν."
+  },
+  {
+   "n": 37,
+   "quote": "The hand in the pocket is not in a pocket. The forearm sinks into the jacket and a pointed sliver of skin sticks out of the cloth. It shows in the resting pose, the walk and the whole talk in the yard.",
+   "says": "Μια μυτερή λωρίδα δέρματος προεξέχει από το ύφασμα ακόμη και όταν περπατά ή μιλά στην αυλή."
+  },
+  {
+   "n": 38,
+   "quote": "The ponytail is broken in the middle: two blocks at an angle, a corner standing out at the bend and a dark slot from behind. Near, it looks like a hinge or a plastic part and not like hair. The camera in the yard puts exactly this in the foreground.",
+   "says": "Η αλογοουρά μοιάζει σπασμένη στη μέση σε δύο κομμάτια."
+  },
+  {
+   "n": 39,
+   "quote": "The ponytail is broken in the middle: two blocks at an angle, a corner standing out at the bend and a dark slot from behind. Near, it looks like a hinge or a plastic part and not like hair. The camera in the yard puts exactly this in the foreground.",
+   "says": "Στο λύγισμα της αλογοουράς εξέχει μια γωνία."
+  },
+  {
+   "n": 40,
+   "quote": "The ponytail is broken in the middle: two blocks at an angle, a corner standing out at the bend and a dark slot from behind. Near, it looks like a hinge or a plastic part and not like hair. The camera in the yard puts exactly this in the foreground.",
+   "says": "Από πίσω φαίνεται μια σκούρα σχισμή στην αλογοουρά."
+  },
+  {
+   "n": 41,
+   "quote": "The ponytail is broken in the middle: two blocks at an angle, a corner standing out at the bend and a dark slot from behind. Near, it looks like a hinge or a plastic part and not like hair. The camera in the yard puts exactly this in the foreground.",
+   "says": "Από κοντά η αλογοουρά μοιάζει με μεντεσέ ή πλαστικό εξάρτημα."
+  },
+  {
+   "n": 42,
+   "quote": "The ponytail is broken in the middle: two blocks at an angle, a corner standing out at the bend and a dark slot from behind. Near, it looks like a hinge or a plastic part and not like hair. The camera in the yard puts exactly this in the foreground.",
+   "says": "Στην αυλή η κάμερα φέρνει το σπάσιμο της αλογοουράς σε πρώτο πλάνο."
+  },
+  {
+   "n": 43,
+   "quote": "From the front there is no ponytail, only a bowl cut and a red point on the head that nobody will understand as a brush. Whoever asked for a ponytail plays a whole duel opposite somebody without one.",
+   "says": "Από μπροστά δεν φαίνεται η αλογοουρά."
+  },
+  {
+   "n": 44,
+   "quote": "From the front there is no ponytail, only a bowl cut and a red point on the head that nobody will understand as a brush. Whoever asked for a ponytail plays a whole duel opposite somebody without one.",
+   "says": "Από μπροστά το κούρεμα μοιάζει με μπολ."
+  },
+  {
+   "n": 45,
+   "quote": "From the front there is no ponytail, only a bowl cut and a red point on the head that nobody will understand as a brush. Whoever asked for a ponytail plays a whole duel opposite somebody without one.",
+   "says": "Κανείς δεν θα αναγνωρίσει το πινέλο στην κόκκινη κουκκίδα στο κεφάλι."
+  },
+  {
+   "n": 46,
+   "quote": "From the front there is no ponytail, only a bowl cut and a red point on the head that nobody will understand as a brush. Whoever asked for a ponytail plays a whole duel opposite somebody without one.",
+   "says": "Σε όλη τη μονομαχία ο αντίπαλος φαίνεται να μην έχει αλογοουρά."
+  },
+  {
+   "n": 47,
+   "quote": "The hair is a helmet. The cap ends in a straight step all round the head, the fringe hangs under it like separate teeth, and light lines of skin show between cap and fringe. There is no parting and no big lock, so it is not anime hair.",
+   "says": "Τα μαλλιά μοιάζουν με κράνος."
+  },
+  {
+   "n": 48,
+   "quote": "The hair is a helmet. The cap ends in a straight step all round the head, the fringe hangs under it like separate teeth, and light lines of skin show between cap and fringe. There is no parting and no big lock, so it is not anime hair.",
+   "says": "Γύρω από το κεφάλι τα μαλλιά τελειώνουν απότομα σε ίσιο σκαλοπάτι."
+  },
+  {
+   "n": 49,
+   "quote": "The hair is a helmet. The cap ends in a straight step all round the head, the fringe hangs under it like separate teeth, and light lines of skin show between cap and fringe. There is no parting and no big lock, so it is not anime hair.",
+   "says": "Η φράντζα κρέμεται σαν ξεχωριστά δόντια."
+  },
+  {
+   "n": 50,
+   "quote": "The hair is a helmet. The cap ends in a straight step all round the head, the fringe hangs under it like separate teeth, and light lines of skin show between cap and fringe. There is no parting and no big lock, so it is not anime hair.",
+   "says": "Ανάμεσα στα μαλλιά και τη φράντζα φαίνονται ανοιχτόχρωμες γραμμές δέρματος."
+  },
+  {
+   "n": 51,
+   "quote": "The hair is a helmet. The cap ends in a straight step all round the head, the fringe hangs under it like separate teeth, and light lines of skin show between cap and fringe. There is no parting and no big lock, so it is not anime hair.",
+   "says": "Λείπει η χωρίστρα."
+  },
+  {
+   "n": 52,
+   "quote": "The hair is a helmet. The cap ends in a straight step all round the head, the fringe hangs under it like separate teeth, and light lines of skin show between cap and fringe. There is no parting and no big lock, so it is not anime hair.",
+   "says": "Λείπει μια μεγάλη τούφα."
+  },
+  {
+   "n": 53,
+   "quote": "The hair is a helmet. The cap ends in a straight step all round the head, the fringe hangs under it like separate teeth, and light lines of skin show between cap and fringe. There is no parting and no big lock, so it is not anime hair.",
+   "says": "Τα μαλλιά δεν θυμίζουν άνιμε."
+  },
+  {
+   "n": 54,
+   "quote": "He is stiff when he speaks on the paper. In every picture of his two lines he has his hand on his chin and does not turn to you. He looks past the pigeon with his mouth almost shut. In the yard he does turn and gesture, so here it looks forgotten.",
+   "says": "Στο χαρτί μιλάει άκαμπτος."
+  },
+  {
+   "n": 55,
+   "quote": "He is stiff when he speaks on the paper. In every picture of his two lines he has his hand on his chin and does not turn to you. He looks past the pigeon with his mouth almost shut. In the yard he does turn and gesture, so here it looks forgotten.",
+   "says": "Κρατά το χέρι στο πιγούνι και στις δύο ατάκες."
+  },
+  {
+   "n": 56,
+   "quote": "He is stiff when he speaks on the paper. In every picture of his two lines he has his hand on his chin and does not turn to you. He looks past the pigeon with his mouth almost shut. In the yard he does turn and gesture, so here it looks forgotten.",
+   "says": "Δεν στρέφεται προς τον παίκτη."
+  },
+  {
+   "n": 57,
+   "quote": "He is stiff when he speaks on the paper. In every picture of his two lines he has his hand on his chin and does not turn to you. He looks past the pigeon with his mouth almost shut. In the yard he does turn and gesture, so here it looks forgotten.",
+   "says": "Κοιτάζει πέρα από το περιστέρι."
+  },
+  {
+   "n": 58,
+   "quote": "He is stiff when he speaks on the paper. In every picture of his two lines he has his hand on his chin and does not turn to you. He looks past the pigeon with his mouth almost shut. In the yard he does turn and gesture, so here it looks forgotten.",
+   "says": "Μιλάει με το στόμα σχεδόν κλειστό."
+  },
+  {
+   "n": 59,
+   "quote": "He is stiff when he speaks on the paper. In every picture of his two lines he has his hand on his chin and does not turn to you. He looks past the pigeon with his mouth almost shut. In the yard he does turn and gesture, so here it looks forgotten.",
+   "says": "Στο χαρτί μοιάζει να ξέχασαν τις κινήσεις που κάνει στην αυλή."
+  },
+  {
+   "n": 60,
+   "quote": "The shoulders are boxes stuck on the sides, higher than the body and with an outline of their own. With the arms up they come off the shoulder line, and from the side the upper arm is a plank lying on the jacket.",
+   "says": "Οι ώμοι μοιάζουν με κουτιά κολλημένα στα πλάγια."
+  },
+  {
+   "n": 61,
+   "quote": "The shoulders are boxes stuck on the sides, higher than the body and with an outline of their own. With the arms up they come off the shoulder line, and from the side the upper arm is a plank lying on the jacket.",
+   "says": "Οι ώμοι εξέχουν πάνω από τον κορμό."
+  },
+  {
+   "n": 62,
+   "quote": "The shoulders are boxes stuck on the sides, higher than the body and with an outline of their own. With the arms up they come off the shoulder line, and from the side the upper arm is a plank lying on the jacket.",
+   "says": "Κάθε ώμος έχει δικό του περίγραμμα."
+  },
+  {
+   "n": 63,
+   "quote": "The shoulders are boxes stuck on the sides, higher than the body and with an outline of their own. With the arms up they come off the shoulder line, and from the side the upper arm is a plank lying on the jacket.",
+   "says": "Όταν σηκώνει τα χέρια οι ώμοι ξεφεύγουν από τη γραμμή τους."
+  },
+  {
+   "n": 64,
+   "quote": "The shoulders are boxes stuck on the sides, higher than the body and with an outline of their own. With the arms up they come off the shoulder line, and from the side the upper arm is a plank lying on the jacket.",
+   "says": "Από το πλάι το μπράτσο μοιάζει με σανίδα πάνω στο μπουφάν."
+  },
+  {
+   "n": 65,
+   "quote": "The black is navy with grey rectangles. On the trousers the patches look like camouflage or worn jeans, and there is a grey band at each knee where the leg is cut in two.",
+   "says": "Το μαύρο δείχνει σκούρο μπλε."
+  },
+  {
+   "n": 66,
+   "quote": "The black is navy with grey rectangles. On the trousers the patches look like camouflage or worn jeans, and there is a grey band at each knee where the leg is cut in two.",
+   "says": "Στα ρούχα φαίνονται γκρίζα ορθογώνια."
+  },
+  {
+   "n": 67,
+   "quote": "The black is navy with grey rectangles. On the trousers the patches look like camouflage or worn jeans, and there is a grey band at each knee where the leg is cut in two.",
+   "says": "Τα μπαλώματα στο παντελόνι θυμίζουν παραλλαγή ή φθαρμένο τζιν."
+  },
+  {
+   "n": 68,
+   "quote": "The black is navy with grey rectangles. On the trousers the patches look like camouflage or worn jeans, and there is a grey band at each knee where the leg is cut in two.",
+   "says": "Μια γκρίζα λωρίδα σε κάθε γόνατο κόβει το πόδι στα δύο."
+  },
+  {
+   "n": 69,
+   "quote": "On the dark floor of the duel he is small and dark on dark. The legs and jacket sink into it, and the glasses make a moustache and one long eyebrow.",
+   "says": "Στη μονομαχία φαίνεται μικρός."
+  },
+  {
+   "n": 70,
+   "quote": "On the dark floor of the duel he is small and dark on dark. The legs and jacket sink into it, and the glasses make a moustache and one long eyebrow.",
+   "says": "Το σκούρο σώμα χάνεται στο σκούρο δάπεδο."
+  },
+  {
+   "n": 71,
+   "quote": "On the dark floor of the duel he is small and dark on dark. The legs and jacket sink into it, and the glasses make a moustache and one long eyebrow.",
+   "says": "Τα πόδια χάνονται στο δάπεδο."
+  },
+  {
+   "n": 72,
+   "quote": "On the dark floor of the duel he is small and dark on dark. The legs and jacket sink into it, and the glasses make a moustache and one long eyebrow.",
+   "says": "Το μπουφάν χάνεται στο δάπεδο."
+  },
+  {
+   "n": 73,
+   "quote": "On the dark floor of the duel he is small and dark on dark. The legs and jacket sink into it, and the glasses make a moustache and one long eyebrow.",
+   "says": "Τα γυαλιά σχηματίζουν μουστάκι."
+  },
+  {
+   "n": 74,
+   "quote": "On the dark floor of the duel he is small and dark on dark. The legs and jacket sink into it, and the glasses make a moustache and one long eyebrow.",
+   "says": "Τα γυαλιά σχηματίζουν ένα ενιαίο μακρύ φρύδι."
+  },
+  {
+   "n": 75,
+   "quote": "A yellow-brown stub sticks out of the back of the head, away from the brush. It is probably the other end of the brush, but it looks like a splinter left there by mistake.",
+   "says": "Πίσω από το κεφάλι προεξέχει ένα κιτρινοκάστανο κομμάτι μακριά από το πινέλο."
+  },
+  {
+   "n": 76,
+   "quote": "A yellow-brown stub sticks out of the back of the head, away from the brush. It is probably the other end of the brush, but it looks like a splinter left there by mistake.",
+   "says": "Ο παίκτης υποθέτει ότι είναι η άλλη άκρη του πινέλου."
+  },
+  {
+   "n": 77,
+   "quote": "A yellow-brown stub sticks out of the back of the head, away from the brush. It is probably the other end of the brush, but it looks like a splinter left there by mistake.",
+   "says": "Το κομμάτι μοιάζει με σκλήθρα που ξέμεινε κατά λάθος."
+  },
+  {
+   "n": 78,
+   "quote": "The facepalm does not reach the face. The hand is a flat blade lying across the glasses and the forehead, and the forearm is a straight stick.",
+   "says": "Η παλάμη δεν φτάνει στο πρόσωπο."
+  },
+  {
+   "n": 79,
+   "quote": "The facepalm does not reach the face. The hand is a flat blade lying across the glasses and the forehead, and the forearm is a straight stick.",
+   "says": "Το χέρι μοιάζει με επίπεδη λεπίδα πάνω στα γυαλιά και το μέτωπο."
+  },
+  {
+   "n": 80,
+   "quote": "The facepalm does not reach the face. The hand is a flat blade lying across the glasses and the forehead, and the forearm is a straight stick.",
+   "says": "Ο πήχης μοιάζει με ίσιο ραβδί."
+  },
+  {
+   "n": 81,
+   "quote": "When he is sorry he still smiles, and with the head down the sloping brows make him look like a villain with a plan.",
+   "says": "Χαμογελά ακόμη κι όταν λυπάται."
+  },
+  {
+   "n": 82,
+   "quote": "When he is sorry he still smiles, and with the head down the sloping brows make him look like a villain with a plan.",
+   "says": "Όταν σκύβει τα λοξά φρύδια τον κάνουν να μοιάζει με κακό που κάτι σκαρώνει."
+  },
+  {
+   "n": 83,
+   "quote": "In the thinking pose the pink end of the pencil comes through the fist at the chin and looks like a red spot or a wound on the finger.",
+   "says": "Όταν σκέφτεται η ροζ άκρη του μολυβιού διαπερνά τη γροθιά στο πιγούνι."
+  },
+  {
+   "n": 84,
+   "quote": "In the thinking pose the pink end of the pencil comes through the fist at the chin and looks like a red spot or a wound on the finger.",
+   "says": "Η άκρη του μολυβιού μοιάζει με κόκκινο σημάδι ή πληγή στο δάχτυλο."
+  },
+  {
+   "n": 85,
+   "quote": "Beside him on the paper the easel is completely black in two of the pictures, as if it had not loaded. I saw it once in play too, right after the start and on a very busy computer. Later it had its painting. It is not part of him, but it stands next to him in the first picture.",
+   "says": "Σε δύο εικόνες το καβαλέτο δίπλα του είναι κατάμαυρο σαν να μη φόρτωσε."
+  },
+  {
+   "n": 86,
+   "quote": "Beside him on the paper the easel is completely black in two of the pictures, as if it had not loaded. I saw it once in play too, right after the start and on a very busy computer. Later it had its painting. It is not part of him, but it stands next to him in the first picture.",
+   "says": "Ο παίκτης είδε μία φορά το μαύρο καβαλέτο και στο παιχνίδι αμέσως μετά την εκκίνηση."
+  },
+  {
+   "n": 87,
+   "quote": "Αλλά γιατί βγαίνει ένα χέρι από την κοιλιά του; Και από μπροστά πού πήγε η αλογοουρά; Μοιάζει με παιδάκι με καπελάκι για μαλλί. Τα ρούχα τα είπα μαύρα, αυτά είναι μπλε τζιν.",
+   "says": "Ένα χέρι βγαίνει από την κοιλιά του."
+  },
+  {
+   "n": 88,
+   "quote": "Αλλά γιατί βγαίνει ένα χέρι από την κοιλιά του; Και από μπροστά πού πήγε η αλογοουρά; Μοιάζει με παιδάκι με καπελάκι για μαλλί. Τα ρούχα τα είπα μαύρα, αυτά είναι μπλε τζιν.",
+   "says": "Από μπροστά εξαφανίζεται η αλογοουρά."
+  },
+  {
+   "n": 89,
+   "quote": "Αλλά γιατί βγαίνει ένα χέρι από την κοιλιά του; Και από μπροστά πού πήγε η αλογοουρά; Μοιάζει με παιδάκι με καπελάκι για μαλλί. Τα ρούχα τα είπα μαύρα, αυτά είναι μπλε τζιν.",
+   "says": "Μοιάζει με παιδάκι που έχει καπελάκι για μαλλιά."
+  },
+  {
+   "n": 90,
+   "quote": "Αλλά γιατί βγαίνει ένα χέρι από την κοιλιά του; Και από μπροστά πού πήγε η αλογοουρά; Μοιάζει με παιδάκι με καπελάκι για μαλλί. Τα ρούχα τα είπα μαύρα, αυτά είναι μπλε τζιν.",
+   "says": "Τα ρούχα μοιάζουν με μπλε τζιν αντί για μαύρα."
+  },
+  {
+   "n": 91,
+   "quote": " \"ready\": false",
+   "says": "Ο παίκτης κρίνει ότι ο χαρακτήρας δεν είναι έτοιμος."
+  }
+ ],
+ "rest": [
+  "{",
+  " \"wishes\": [",
+  "  {",
+  "   \"wish\": \"human\",",
+  "   \"met\": \"yes\",",
+  "   \"why\": \"There is no goat left. Near, he has a real face with nose, ears, half-lidded eyes, brows and a crooked half smile (near.png). From ten metres and more he is at once a young man among birds and beasts (beside-the-others.png, judge/c/108.png). He runs like a person, leaning forward with arms and legs working (running.png, judge/c/031.png). The limits are the arms, which look like boxes hung beside the body, and the flat mitten hands.\"",
+  "  },",
+  "  {",
+  "   \"wish\": \"ponytail\",",
+  "   \"why\": \"From the side and the back it is clearly there: high, long, red tie, brush stuck through it. In motion it is the best thing he has. It streams when he runs and swings when he stops (judge/c/031.png, 032.png, run-4.png). There are two problems. From the front, which is how he stands when he plays you and usually at his easel on the paper, it is not visible at all: front.png, talking.png and judge/c/062.png show a boy with a short bowl cut and a red speck on top. Near, it is two blocks joined by a hinge with a notch and an open slot (near-side.png, near-back.png, side.png, judge/c/127.png).\"",
+  "  },",
+  "  {",
+  "   \"wish\": \"glasses\",",
+  "   \"met\": \"yes\",",
+  "   \"why\": \"Big dark rectangular frames with a slanted glint on each lens, readable near and at ten metres from the front (near.png, judge/c/108.png). In the talk in the yard they are the first thing you see (yard-talk.png). Two weak spots. In exact profile they become a dark smudge with no clear arm to the ear (near-side.png, other-side.png). Across the duel floor the bottom rim runs together over the nose like a thin moustache and the brows merge with the top rim (judge/c/062.png, enlarged in judge/s7.png).\"",
+  "  },",
+  "  {",
+  "   \"wish\": \"black clothes\",",
+  "   \"why\": \"In the shade of the yard they read as black: jacket, trousers, shoes (yard-talk.png, judge/c/132.png). On the bright paper and in the photograph they are navy with many grey patches, and the trousers look like worn blue-grey jeans (front.png, three-quarter.png, floor-duel-near.png). The fox beside him in beside-the-others.png is plainer and looks more like somebody dressed in black. The white shirt and the few paint spots are good and suit him. On the dark duel floor his clothes and the floor are almost the same colour, and only the outline, shirt and shoes hold him (judge/c/062.png).\"",
+  "  },",
+  "  {",
+  "   \"wish\": \"cool like an anime dude\",",
+  "   \"why\": \"The face is there: sleepy eyes, fringe between them, glint, smirk, raised collar, hand on the hip (near.png, painting-near.png, yard-thinks.png). The run with the hair flying is cool (judge/c/031.png). Standing, much of it is lost. From the front the hair is a smooth round helmet with a straight edge and small teeth under it, nearer to a tidy schoolboy than to an anime hero. The shoulders are square blocks. On the paper he keeps one chin-in-hand pose while he talks to you, with a fist coming out of his stomach (judge/c/002.png to 011.png, floor-duel-near.png).\"",
+  "  },",
+  "  {",
+  "   \"wish\": \"our character style\",",
+  "   \"met\": \"yes\",",
+  "   \"why\": \"Same thick dark outline, same coarse pixels on the cloth, same few flat faces, big head and thin legs as the fox next to him (beside-the-others.png). In the yard, between the pigeon and the grandmother, he belongs to the picture (judge/c/132.png, judge/c/127.png). His height is right beside the pigeon. He has less colour and a less individual silhouette than the grandmother or the bull, and his joints show more than the pigeon's round wings.\"",
+  "  }",
+  " ],",
+  " \"ugly\": [",
+  "  {",
+  "   \"what\": \"In the thinking pose the left arm goes into the ribs and a loose fist comes out of the front of the jacket on the other side, with no forearm leading to it. It looks like a stump or a hole in the stomach. This is the pose he holds most of the time on the paper, so everybody will see it.\",",
+  "   \"picture\": \"thinking.png, floor-duel-near.png, paper-near.png, yard-thinks.png; in play judge/c/032.png and 038.png (enlarged in judge/s5.png)\"",
+  "  },",
+  "  {",
+  "   \"what\": \"The hand in the pocket is not in a pocket. The forearm sinks into the jacket and a pointed sliver of skin sticks out of the cloth. It shows in the resting pose, the walk and the whole talk in the yard.\",",
+  "   \"picture\": \"front.png, three-quarter.png, talking.png, beside-the-pigeon.png, judge/c/140.png and 143.png\"",
+  "  },",
+  "  {",
+  "   \"what\": \"The ponytail is broken in the middle: two blocks at an angle, a corner standing out at the bend and a dark slot from behind. Near, it looks like a hinge or a plastic part and not like hair. The camera in the yard puts exactly this in the foreground.\",",
+  "   \"picture\": \"near-side.png, near-back.png, side.png, other-side.png, judge/c/127.png\"",
+  "  },",
+  "  {",
+  "   \"what\": \"From the front there is no ponytail, only a bowl cut and a red point on the head that nobody will understand as a brush. Whoever asked for a ponytail plays a whole duel opposite somebody without one.\",",
+  "   \"picture\": \"front.png, beside-the-others.png, talking.png, judge/c/062.png\"",
+  "  },",
+  "  {",
+  "   \"what\": \"The hair is a helmet. The cap ends in a straight step all round the head, the fringe hangs under it like separate teeth, and light lines of skin show between cap and fringe. There is no parting and no big lock, so it is not anime hair.\",",
+  "   \"picture\": \"near.png, near-back.png, painting-near.png, sorry.png\"",
+  "  },",
+  "  {",
+  "   \"what\": \"He is stiff when he speaks on the paper. In every picture of his two lines he has his hand on his chin and does not turn to you. He looks past the pigeon with his mouth almost shut. In the yard he does turn and gesture, so here it looks forgotten.\",",
+  "   \"picture\": \"judge/c/002.png to 011.png (together in judge/s1.png), paper.png\"",
+  "  },",
+  "  {",
+  "   \"what\": \"The shoulders are boxes stuck on the sides, higher than the body and with an outline of their own. With the arms up they come off the shoulder line, and from the side the upper arm is a plank lying on the jacket.\",",
+  "   \"picture\": \"glad.png, back.png, side.png, near-side.png, head-in-hands.png\"",
+  "  },",
+  "  {",
+  "   \"what\": \"The black is navy with grey rectangles. On the trousers the patches look like camouflage or worn jeans, and there is a grey band at each knee where the leg is cut in two.\",",
+  "   \"picture\": \"front.png, three-quarter.png, floor-duel-near.png, walking.png\"",
+  "  },",
+  "  {",
+  "   \"what\": \"On the dark floor of the duel he is small and dark on dark. The legs and jacket sink into it, and the glasses make a moustache and one long eyebrow.\",",
+  "   \"picture\": \"judge/c/062.png to 069.png (enlarged in judge/s7.png), floor-duel.png\"",
+  "  },",
+  "  {",
+  "   \"what\": \"A yellow-brown stub sticks out of the back of the head, away from the brush. It is probably the other end of the brush, but it looks like a splinter left there by mistake.\",",
+  "   \"picture\": \"near-back.png, back.png, floor-cuckoo-near.png, painting.png\"",
+  "  },",
+  "  {",
+  "   \"what\": \"The facepalm does not reach the face. The hand is a flat blade lying across the glasses and the forehead, and the forearm is a straight stick.\",",
+  "   \"picture\": \"head-in-hands.png, pose-wipe in poses.png\"",
+  "  },",
+  "  {",
+  "   \"what\": \"When he is sorry he still smiles, and with the head down the sloping brows make him look like a villain with a plan.\",",
+  "   \"picture\": \"sorry.png\"",
+  "  },",
+  "  {",
+  "   \"what\": \"In the thinking pose the pink end of the pencil comes through the fist at the chin and looks like a red spot or a wound on the finger.\",",
+  "   \"picture\": \"thinking.png, floor-duel-near.png, paper-near.png\"",
+  "  },",
+  "  {",
+  "   \"what\": \"Beside him on the paper the easel is completely black in two of the pictures, as if it had not loaded. I saw it once in play too, right after the start and on a very busy computer. Later it had its painting. It is not part of him, but it stands next to him in the first picture.\",",
+  "   \"picture\": \"paper.png, paper-near.png, judge/001.png\"",
+  "  }",
+  " ],",
+  " \"first\": \"Οκ, αυτός είμαι εγώ, με τα γυαλιά και το μισό χαμόγελο, και όταν τρέχει και πετάει η αλογοουρά είναι πολύ ωραίος. Αλλά γιατί βγαίνει ένα χέρι από την κοιλιά του; Και από μπροστά πού πήγε η αλογοουρά; Μοιάζει με παιδάκι με καπελάκι για μαλλί. Τα ρούχα τα είπα μαύρα, αυτά είναι μπλε τζιν.\",",
+  "}"
+ ]
+}
