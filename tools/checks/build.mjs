@@ -21,7 +21,8 @@ await inspect(async (page, ok, server) => {
   /* 1600 since 27/12/2026: the plain, the town, the wheel and the others who play are in it now. Nobody waits for all of it: each place comes when its door does. */
   ok('the game is small', kB(whole) < 1600, `${whole.length} files, ${kB(whole)} of 1600 kB to download, if one goes everywhere`);
   ok('the book comes when he opens it, and not before', read.length > 40, `${read.length} files, ${kB(read)} kB, if one reads it all, behind ${[...doors].map(n => basename(n).replace(/^_|-[^-]*\.js$|\.js$/g, '')).join(', ')}`);
-  ok('the test floor is small, and nobody pays for it who does not go there', tried.length > 1 && kB(tried) < 80, `${tried.length} files, ${kB(tried)} of 80 kB`);
+  /* 110 since 27/12/2026 (80 before): three whole games stand there now. It comes with the maker's word, once, and nobody else asks for it. */
+  ok('the test floor is small, and nobody pays for it who does not go there', tried.length > 1 && kB(tried) < 110, `${tried.length} files, ${kB(tried)} of 110 kB`);
   ok.note(`and beside them, which no page names by itself: ${pages.length} files, ${kB(pages)} kB`);
   const code = [...text.values()].join('\n');
   ok('nor any of our test places', !/Δοκιμαστήριο|Φωτογραφία τμήματος|Εδώ δοκιμάζονται όλα/.test(code));

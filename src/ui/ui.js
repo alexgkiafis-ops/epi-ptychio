@@ -621,7 +621,7 @@ export function createUI(root, on) {
      The browser says so when that changes: nothing is measured by us. Only those who ask are told, not #ui: a custom property
      that changes on the root has every element under it styled again, the whole notebook included. */
   const tall = (el, name, ...whom) => new ResizeObserver(([e]) => { const h = Math.ceil(e.borderBoxSize?.[0]?.blockSize ?? e.contentRect.height); high[name.slice(2)] = h; for (const w of whom) w.style.setProperty(name, h + 'px'); slips(); }).observe(el);
-  tall(stand, '--panel', talk, $('.toasts')); tall(talk, '--said', $('.toasts'), $('.dock'), told);
+  tall(stand, '--panel', talk, $('.toasts')); tall(talk, '--said', $('.toasts'), $('.dock'), $('.area'), told);
   /* The task has the top left corner, and whatever else lives at the top begins under its sentence, or beside or under its card while
      that is open: --goal, --task and --beside on the .hud say how far down the sentence and the card reach, with the gap, and how
      wide the open card is (play.css, «The task»). They change a few times a minute at most. */

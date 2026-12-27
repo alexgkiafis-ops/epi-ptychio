@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BOTH, EVEN, RIGHT, TIMES, boundary, middle, counts, cut, first, has, judge, machine, number, powered, proof, reads, room, times, tries, unroll } from '../src/trials/duel/rules.js';
 import { createMatch } from '../src/trials/duel/match.js';
-import { BANNER, BIG, CALL, KEYS, LINE, NO, TASK, pages, verdict } from '../src/trials/duel/words.js';
+import { BANNER, BIG, CALL, KEYS, LINE, NO, TASK, pages, speaker, verdict } from '../src/trials/duel/words.js';
 
 function* words(n, letters = 'ab', w = '') {
   yield w;
@@ -188,6 +188,7 @@ test('the worked game, every circle, banner, tally, call and line, including the
   for (const char of 'ab^ ') assert.deepEqual(said(press(m, char)), [NO.first]);
   assert.deepEqual(said(m.clear()), [NO.first]);
   play('', 2, '2222', 'kept', 'ανάποδα: abba'); play('-', 2, '222', 'kept', 'ανάποδα: aba');
+  play('aBa', 2, '2222', 'kept', 'ανάποδα: abba'); play('-++', 2, '22222', 'kept', 'ανάποδα: abbba');
   play('AbA', 3, '2322323', 'kept', 'ανάποδα: aaabaaa'); play('-', 3, '22323', 'lost', 'ανάποδα: aaaba'); see(m.go());
   assert.equal(m.move().swap, ''); assert.equal(m.move().cross.up, '');
   play('abba', 2, '2222', 'kept', 'ab: 1 · ba: 1'); play('+', 2, '22222', 'kept', 'ab: 1 · ba: 1');
@@ -206,7 +207,8 @@ test('the worked game, every circle, banner, tally, call and line, including the
   play('AB', 4, '23433333', 'kept', 'a: 4 · b: 4'); play('-', 4, '233333', 'lost', 'a: 2 · b: 4');
   assert.equal(m.move().big, BIG.again); assert.deepEqual(m.won, [1, 2, 3, 4, 5, 6]);
   assert.ok(pauses.every(count => count > 0));
-  assert.deepEqual(lines, script.split('\n').filter(l => l.startsWith('> Δ: ')).map(l => l.slice(6, -1)).slice(7));
+  const hear = speaker();
+  assert.deepEqual(lines.map(t => hear(t)).filter(Boolean), script.split('\n').filter(l => l.startsWith('> Δ: ')).map(l => l.slice(6, -1)).slice(7));
   for (const level of m.won) {
     const list = m.sheet(level).pages; assert.equal(list.length, level === 4 || level === 5 ? 3 : 4);
     for (const { line, notes } of list) for (const text of [line, ...notes]) assert.ok(script.includes(text), text);
@@ -305,4 +307,29 @@ test('the script includes the directions and all the numbers', () => {
     assert.ok(script.includes(CALL.say(n, n - 1)));
     assert.ok(script.includes(CALL.say(n)));
   }
+});
+
+test('the second time he remembers the first and says something else, the third he is quiet and a new party starts fresh', () => {
+  const hear = speaker();
+  for (const [full, short] of [
+    [NO.empty, 'Πάτα a ή b.'], [NO.full, 'Δεν χωράει άλλο γράμμα.'], [CALL.tried, 'Δώσε της μια άλλη.'],
+    [CALL.short('ab', 3), 'Έτσι δεν με πιάνεις!'], [NO.one, 'Πάλι ίδια την άφησες τη λέξη.'],
+    [CALL.equal, 'Πάλι ίσα a και b έβγαλες, οπότε ίσα έμειναν.'], [CALL.other, ''], [CALL.say(4), 'Βάζω πάλι 4 κύκλους.'],
+    [CALL.tries(true)[0], ''], [CALL.tries(true)[1], 'Κάτσε να βάλω άλλον έναν.'],
+    [LINE.change[1], 'Έλα λίγο στη θέση μου.'], [CALL.wait, 'Πέρνα στη θέση μου.']
+  ]) {
+    assert.deepEqual([hear(full), hear(full), hear(full), hear(full)], [full, short, '', '']);
+    assert.equal(speaker()(full), full);
+    if (short) assert.ok(script.includes('«' + short + '»'), short);
+  }
+  for (const [, full, short] of script.matchAll(/^\| «(.+)» \| «(.+)» \|$/gm)) {
+    assert.notEqual(full, short);
+    const say = speaker(), level = full.startsWith('Η aab ') ? 1 : undefined;
+    assert.deepEqual([say(full, level), say(full, level), say(full, level)], [full, short, '']);
+  }
+  const wrong = (level, word) => NO.not(level, word, judge(level, word));
+  assert.equal(hear(wrong(1, 'a'), 1), wrong(1, 'a'));
+  assert.equal(hear(wrong(1, 'aab'), 1), 'Η aab είναι λάθος, γιατί έχει 2 a και 1 b.');
+  assert.equal(hear(wrong(1, 'aab'), 1), '');
+  assert.equal(hear(wrong(2, 'ab'), 2), wrong(2, 'ab'));
 });

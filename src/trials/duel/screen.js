@@ -152,7 +152,7 @@ export function createScreen(on) {
       if (p && p.dataset.duel !== text) p.dataset.duel = text;
     },
     miss(way) {
-      for (const e of [ways[way], root.querySelector('.goal')]) if (e) { e.classList.remove('blink'); void e.offsetWidth; e.classList.add('blink'); }
+      for (const e of [way === 'big' ? big : ways[way], root.querySelector('.goal')]) if (e) { e.classList.remove('blink'); void e.offsetWidth; e.classList.add('blink'); }
     },
     up(yes) {
       if (yes) hud.append(hands);
@@ -182,6 +182,7 @@ export function createScreen(on) {
     show(s, move, { busy, line, beat, walking, book, page = 0 }) {
       const opening = s.opening, acting = opening && !['grey', 'turn', 'gold'].includes(opening);
       strip.classList.toggle('opening', !!opening);
+      bubble.classList.toggle('far', s.side === 'south');
       const auto = beat?.do === 'press' || beat?.do === 'send', hurry = walking && !line;
       const c = opening ? move.cross : auto ? { left: KEYS.less, right: KEYS.more } : book || s.demo || busy && !line ? null : move.cross;
       for (const way in ways) {
@@ -189,12 +190,12 @@ export function createScreen(on) {
         if (way === 'right') key.cap.textContent = c?.right === KEYS.b ? 'B' : 'D';
         key.say(peak && !s.power && s.gift !== 2 ? '' : c?.[way] ?? '', !auto && (move.intro && !move.middle || peak && c?.up === KEYS.power('')));
         key.classList.toggle('pulse', !!c && (opening ? s.pulse && ['left', 'right'].includes(way) : peak ? s.gift === 2 : (way === 'left' || way === 'right') && !move.big));
-        key.classList.toggle('playing', s.key === way || auto && beat.do === 'press' && way === (beat.d > 0 ? 'right' : 'left'));
+        key.classList.toggle('playing', opening !== 'check' && s.key === way || auto && beat.do === 'press' && way === (beat.d > 0 ? 'right' : 'left'));
       }
       cross.classList.toggle('none', !c); cross.classList.toggle('waits', !!acting || line && !s.gift); middle.textContent = auto ? often(beat.k) : c ? move.middle : '';
       const last = book && page + 1 === book.pages.length;
       big.say(opening ? move.big : book ? last ? KEYS.close : KEYS.next : line ? KEYS.go : beat?.do === 'send' ? BIG.give : hurry ? KEYS.faster : busy ? beat && beat.do !== 'walk' ? KEYS.go : '' : move.big, !busy && !book && move.off);
-      big.classList.toggle('playing', s.key === 'big' || beat?.do === 'send');
+      big.classList.toggle('playing', opening !== 'check' && s.key === 'big' || beat?.do === 'send');
       big.classList.toggle('hurry', !!hurry && !line && !book && !auto); swap.say(book || busy ? '' : move.swap); rise.say(book ? last ? '' : '✕ ' + KEYS.close : KEYS.up);
       hands.classList.toggle('reading', !!book);
       if (book) {

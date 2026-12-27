@@ -1,4 +1,5 @@
 /* The complete worked game of docs/script-duel.md. Keys or fingers only, including a refusal and a loss on each board.
+   --fast wins with the first word on six. --changes checks the full game and photographs its changed moments.
    The probe lets the clock stop on a particular step. It never gives a move. --pages photographs every page as well, --from=60 starts taking pictures at step 60.
      tools/turn.sh node tools/play.mjs tools/play/duel.mjs /tmp/duel --phone --size=390x844 */
 import { readFileSync } from 'node:fs';
@@ -18,6 +19,8 @@ export default async p => {
   async function shot(name, expected) {
     const label = String(++i).padStart(3, '0') + '-' + name;
     if (i < +(p.options.from ?? 1) && !p.options.retake?.split(',').includes(String(i))) return;
+    /* The HUD measures the folded task on one frame and places the panel on the next. The game clock alone cannot advance layout. */
+    if (p.phone) await run('new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)))');
     const s = await run(`(() => {
       const strip = document.querySelector('.duel'), buttons = [...document.querySelectorAll('.duel-key')].filter(b => getComputedStyle(b).visibility !== 'hidden' && b.offsetWidth);
       const box = b => b.getBoundingClientRect(), shown = du.floor.now;
@@ -51,13 +54,14 @@ export default async p => {
           if(edge.right>p.left && edge.left<p.right && edge.bottom>p.top && edge.top<p.bottom)bad.push(pin);
         }
       }
-      return { bad:bad.map(b => b.className), width:strip && (strip.scrollWidth - strip.clientWidth), cover:bubble && box(bubble).height && box(bubble).top < box(strip).bottom,
+      return { bad:bad.map(b => [b.className,box(b).top,box(b).bottom,b.innerText]), width:strip && (strip.scrollWidth - strip.clientWidth), cover:visible(bubble) && box(bubble).top < box(strip).bottom && box(bubble).right > box(strip).left,
         line:talk?.querySelector('.text')?.textContent, say:du.bubble, task:document.querySelector('.goal .now p')?.textContent, phase:du.match.phase,
         level:shown.level,n:shown.n, at:shown.machine.at, tally:shown.tally, banner:shown.machine.banner?.text, frame:shown.frame, times:shown.times, page:du.page,
         word:shown.cells.filter(t=>!t.empty).map(t=>t.c).join(''), big:document.querySelector('.duel-key.big')?.getAttribute('aria-label') };
     })()`);
     p.ok(label + ' fits', !s.bad.length && s.width < 2 && !s.cover, JSON.stringify(s.bad) + ' overflow=' + s.width);
     for (const [k, v] of Object.entries(expected ?? {})) p.ok(label + ' ' + k, s[k] === v, String(s[k]));
+    if ('changes' in p.options && i > 40 && !/^(on-square|standing|resumed|aabb|one|wrong|same|unsaid|seven|first-lost|four-lost|equal|retry|try-2-4-(tries|written)|before-opens|first-his|saved|uneven|wrong-side|caught|odd|zero-even|empty-yes|balanced|lost-6|restart|replayed|again-5|again-6|stay|even|extra-a|level-6-opens|north-5|two-cases-0)/.test(name)) return;
     if ('survey' in p.options && !/^(demo-aab|ready-4|miss-6|loop-8|beat-8|erase-0|spring|wrong|after|bracket|first-lost|gift-6|four-lost|equal|extra-a|too-many|fewer|reason-2-2|middle-b|still-mirror|before-b|uneven|wrong-side|unchanged|caught|five-bracket|alternating-1|odd|zero-even|empty-yes|balanced|lost-6|restart|paper-1-4)$/.test(name)) return;
     if (!('quick' in p.options)) await p.shot(label + '.jpg');
   }
@@ -106,7 +110,7 @@ export default async p => {
   async function others(l, n) {
     for (const j of l === 1 ? [n + 1, n + 2] : l === 2 ? [n + 1] : []) {
       const prefix = 'try-' + l + '-' + j + '-';
-      if (j === n + 1) await line(CALL.tries(true), prefix + 'tries');
+      if (j === n + 1) await line(l === 1 ? CALL.tries(true) : 'Κάτσε να βάλω άλλον έναν.', prefix + 'tries');
       await beat('grow'); await p.wait(.04); await shot(prefix + 'written', { n: j, task: TASK.wait, say: j === n + 1 ? '' : CALL.another });
       await p.wait(.13); await shot(prefix + 'circle', { n: j, big: KEYS.faster });
       await beat('unfold'); await p.wait(.32); await shot(prefix + 'unfold');
@@ -137,6 +141,7 @@ export default async p => {
   await p.go(7, -9.65, { near: .22 });
   await until("du.opening?.scene==='lesson'");
   const stage = name => until("du.opening?.scene==='" + name + "'", 16);
+  await p.wait(.2); await shot('arrived', { word:'a' });
   if ('faults' in p.options) {
     const hold = async () => {
       if (!p.phone) return p.key('KeyS', .8);
@@ -161,32 +166,70 @@ export default async p => {
         await stage('check'); await key('s'); await until('!!du.floor.now.machine.banner'); await shot('his-' + n, { word:n===6?'aabb':'aaabbb',banner:BANNER.kept });
         await stage('turn'); await write('a'.repeat(n / 2 - 1) + 'b'); await ready(); await go(); await shot('old-' + n, { banner:BANNER.no }); await hold();
       }
-      if (n === 8) { await p.wait(41); await go(); await shot('idle-hint', {say:NO.empty}); }
+      if (n === 8) { await p.wait(41); await go(); await shot('idle-hint', {say:'Πάτα a ή b.'}); }
       await write('aaaabbbb'); await ready(); await go(); await stage('gold'); await p.wait(.3); await shot('long-' + n, { banner: BANNER.missed });
     }
     await line(LINE.erase, 'excuse'); await ready(); await write('aabb'); await go(); await line(LINE.after, 'fresh'); await ready();
     await shot('right-first', { say: CALL.loop }); await count('again', 2, 'ένα a μετά από b'); await answer('caught', 3, 2, 'lost', 'ένα a μετά από b');
     return;
   }
+  if ('fast' in p.options) {
+    await stage('turn');
+    for (const [i, say] of [NO.empty, 'Πάτα a ή b.', ''].entries()) { await go(); await shot('nothing-' + i, { say }); }
+    await write('a'.repeat(12)); await ready();
+    for (const [i, say] of [NO.full, 'Δεν χωράει άλλο γράμμα.', ''].entries()) { await key('b'); await shot('full-' + i, { say }); }
+    await go(); await p.wait(.3); await shot('dozen', { banner:BANNER.no });
+    for (const [i, say] of [CALL.tried, 'Δώσε της μια άλλη.', ''].entries()) { await go(); await shot('repeat-' + i, { say }); }
+    for (let k=0;k<12;k++) await key('s');
+    await ready();
+    for (const [n,w] of [[4,'aab'],[6,'aaab']]) {
+      await stage('turn'); await write(w); await ready(); await shot('first-' + n, { word:w });
+      await go(); await stage('gold'); await p.wait(.4); await shot('win-' + n, { banner:BANNER.lost });
+      if (n===4) {
+        await stage('check'); await until('du.floor.now.cells.length===1'); await p.wait(.2); await shot('his-key');
+        await key('q'); await p.wait(.6); await shot('left-check'); await p.act(); await until('du.seated');
+        await until('!!du.floor.now.machine.banner'); await p.wait(.35); await shot('his-answer',{ banner:BANNER.no });
+      }
+    }
+    await line(LINE.erase, 'skip'); await ready(); await shot('straight', { task: TASK.bare, n:3 });
+    p.ok('no eight or third stroke', await run('du.floor.now.marks.you===2 && !spoken.includes(' + JSON.stringify(S.check[8]) + ')'));
+    for (let k=0;k<3;k++) {
+      if (!k) await write('ab');
+      await go(); if (!k) await line(LINE.after, 'fresh'); await ready();
+      await shot('short-' + k, { say:[CALL.short('ab',3),'Έτσι δεν με πιάνεις!', ''][k] });
+    }
+    return;
+  }
   for (const [w, k] of [['ab','first'], ['abb','shortNo'], ['aab','lost']]) {
+    if (w === 'aab') { await until('du.floor.now.cells.length===3 && du.floor.now.cells[1].c==="a" && !du.floor.now.machine.banner'); await p.wait(.3); await shot('boast', { say: S.boast, word: 'aab' }); }
     await until("du.floor.now.machine.banner?.text===" + JSON.stringify(BANNER[k]));
-    await p.wait(.26); await shot('demo-' + w, { word: w, banner: BANNER[k] });
+    await p.wait(.26); await shot('demo-' + w, { word: w, banner: BANNER[k], say: '' });
   }
   for (const n of [4,6,8]) {
     await stage('turn'); await p.wait(.24); await shot('ready-' + n, { task: S.turn(n), n });
-    await go(); await shot('empty-' + n, { say: NO.empty });
+    await go(); await shot('empty-' + n, { say: n === 4 ? NO.empty : n === 6 ? 'Πάτα a ή b.' : '' });
     await write('a'); await go(); await p.wait(.35); await shot('miss-' + n, { banner: BANNER.no });
     await ready(); await write('a'.repeat(n / 2 - 1) + 'b'); await ready(); await shot('loop-' + n);
+    p.ok('forecast only on four', await run("document.querySelector('.duel-label').textContent") === (n === 4 ? S.caption(true) : ''));
     await go(); await stage('gold'); await p.wait(.44); await shot('beat-' + n, { banner: BANNER.lost });
-    if (n < 8) { await stage('paint'); await p.wait(.5); await shot('paint-' + n); await stage('check'); await until("du.floor.now.machine.banner"); await shot('check-' + n, { banner: BANNER.no }); }
+    if (n < 8) { await stage('paint'); await p.wait(.5); await shot('paint-' + n); await stage('check');
+      for (const k of [1,2,n/2+1]) {
+        await until('du.floor.now.cells.length===' + k); await p.wait(.2); await shot('key-' + n + '-' + k);
+        p.ok('only his keys move', !await run("document.querySelector('.duel-key.playing')"));
+      }
+      await until("du.floor.now.machine.banner"); await p.wait(.17); await shot('check-' + n, { banner: BANNER.no });
+      await p.wait(1.1); await shot('return-' + n, { banner: BANNER.no });
+      await p.wait(.8); await shot('still-' + n, { banner: BANNER.no }); }
   }
   if ('early' in p.options) return;
   await line(LINE.erase, 'erase'); await ready(); await shot('bare', { task: TASK.bare, at: 1 });
-  await go(); await shot('empty', { say: NO.empty }); await write('aab'); await go();
+  await go(); await shot('empty', { say: '' }); await write('aab'); await go();
   await beat('spring'); await p.wait(.12); await shot('spring', { task: TASK.paint });
   await answer('wrong-walk', 3, 2, 'no', 'a: 2 · b: 1');
   await line(LINE.after, 'after'); await ready(); await shot('wrong-kept', { task: TASK.accepted });
   await go(); await shot('wrong', { frame: 'out', say: NO.not(1, 'aab', { w: 'aab' }) });
+  await go(); await shot('wrong-twice', { say: 'Η aab είναι λάθος, γιατί έχει 2 a και 1 b.' });
+  await go(); await shot('wrong-quiet', { say: '' });
   await write('b'); await shot('aabb', { tally: 'a: 2 · b: 2', big: BIG.give }); await go();
   await beat('step'); await p.wait(.23); await shot('first-step'); await p.wait(.28); await shot('last-new');
   await made('bracket', 3, 2, 'a: 2 · b: 2');
@@ -197,9 +240,19 @@ export default async p => {
   })()`);
   console.log('Projected heights in pixels', { ring, tile });
   p.ok('rings as tall as tiles', Math.abs(ring - tile) < 1);
-  if (!p.phone) { await go(); await shot('one', { say: NO.one }); }
+  /* The count of one hides the big button. A phone with a keyboard still accepts E. */
+  for (const [i, say] of [NO.one, 'Ή βγάλ’ τα ή ξαναγράψ’ τα.', ''].entries()) {
+    if (p.phone) {
+      for (const type of ['keyDown', 'keyUp']) await p.page.send('Input.dispatchKeyEvent', { type, code:'KeyE', key:'e', windowsVirtualKeyCode:69 });
+      await p.wait(.13);
+    } else await go();
+    await shot('one-' + i, { say });
+  }
   await count('out-ab', 0, 'a: 1 · b: 1', 'in'); await answer('still-valid', 3, 2, 'kept', 'a: 1 · b: 1'); await ready();
   await shot('same', { task: TASK.again, times: 1 });
+  for (const [i, say] of ['Μα έβγαλες ίσα a και b.', ''].entries()) {
+    await key('a'); await go(); await ready(); await shot('same-' + i, { say });
+  }
   await count('twice', 2, 'ένα a μετά από b'); await answer('first-lost', 3, 2, 'lost', 'ένα a μετά από b');
   await line(LINE.first[0], 'remembers'); await ready(); await shot('unsaid', { n: null });
   await write('aaabbb'); await go(); await beat('step'); await shot('seven', { n: 7 });
@@ -265,7 +318,7 @@ export default async p => {
   await p.key('Escape'); await p.wait(.2);
   const papers = await run(`[...document.querySelectorAll('.pause .paper-row .name')].map(e=>e.textContent)`);
   p.ok('six papers in the menu', papers.length === 6 && papers.every(name => name === PAPERS));
-  if (!('quick' in p.options)) await p.shot('menu.jpg');
+  if (!('quick' in p.options || 'changes' in p.options)) await p.shot('menu.jpg');
   if (p.phone) await p.click('.pause .paper-row');
   else {
     for (let k = 0; k < 5 && !await run("document.activeElement.matches('.paper-row')"); k++) await p.key('ArrowDown');
@@ -273,7 +326,7 @@ export default async p => {
   }
   await until('du.page===1'); await shot('from-menu', { page: 1 }); await key('q');
   await shot('closed', { big: BIG.again }); await go(); await ready(); await shot('restart', { n: 4, task: TASK.bare });
-  await write('aabb'); await go(); await beat('step'); await go(); await line(LINE.after, 'replayed'); await ready(); await key('a'); await p.wait(.32);
+  await write('aabb'); await go(); await beat('step'); await go(); await line('Θα γράφεις εσύ πρώτα.', 'replayed'); await ready(); await key('a'); await p.wait(.32);
   const before = await run('JSON.stringify(du.floor.now)');
   await key('q'); await p.wait(.55); await shot('standing', { task: p.phone ? TASK.resumeTouch : TASK.resume, say: '' });
   await p.act(); await until('du.seated'); await ready(); await p.wait(.6); await shot('on-square', { times: 0 });
@@ -282,7 +335,7 @@ export default async p => {
   p.ok('the whole round came back', before === await run('JSON.stringify(du.floor.now)'));
   await key('q'); await p.go(10.75, -7.65, { near: .16 }); await p.wait(.45); await shot('wipe-slab');
   p.ok('the open round is named', await run("game.spot?.id==='duel-level-5' && game.spot.verb===" + JSON.stringify(SPOTS.wipe)));
-  await p.act(); await until('du.seated'); await line(CALL.board, 'again-5'); await ready(); await shot('slab-5', { level: 5, word: '' });
+  await p.act(); await until('du.seated'); await line('Γράψε πάλι εσύ πρώτα.', 'again-5'); await ready(); await shot('slab-5', { level: 5, word: '' });
   await key('q'); await p.go(12.25, -7.65, { near: .16 }); await p.wait(.45); await shot('last-slab');
-  await p.act(); await until('du.seated'); await line(CALL.last, 'again-6'); await ready(); await shot('slab-6', { level: 6, word: '' });
+  await p.act(); await until('du.seated'); await line('Έλα, γράψε εσύ πρώτα.', 'again-6'); await ready(); await shot('slab-6', { level: 6, word: '' });
 };

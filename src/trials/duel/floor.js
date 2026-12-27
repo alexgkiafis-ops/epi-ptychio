@@ -14,11 +14,11 @@ import { room } from './rules.js';
 import { createCircles } from './circles.js';
 import { BOARD, MIDDLE } from './words.js';
 
-export const PLACES = { south: { x: 0, z: 2.7, yaw: Math.PI }, north: { x: 0, z: -3.27, yaw: 0 }, levels: [-2.25, -.75, .75, 2.25, 3.75, 5.25].map(x => ({ x, z: 4.7 })) };
+export const PLACES = { keys: { x: -4.13, z: -1.98, yaw: 0, step: .58, reach: .83 }, south: { x: 0, z: 2.7, yaw: Math.PI }, north: { x: 0, z: -3.27, yaw: 0 }, levels: [-2.25, -.75, .75, 2.25, 3.75, 5.25].map(x => ({ x, z: 4.7 })) };
 /** The way round the row when they change squares, from the south to the north. d: −1 round its western end. */
 export const round = d => [{ x: d * .9, z: 1.75 }, { x: d * 5.85, z: 1.75 }, { x: d * 5.85, z: -2.58 }, { x: d * .9, z: -2.58 }];
 const LEFT = -4.2, STEP = .7, WIDE = 8.4, LETTER = .5, UP = .12;
-const GROUND = { 1: '#262b36', 2: '#1f3a3d', 3: '#3a2630', 4: '#2c2a45', 5: '#253d38', 6: '#253d38' }, FRAME = { idle: '#5a6070', in: '#3fbf6f', out: '#e0503c' }, CREAM = '#f4efe0', A = '#f08a2e', B = '#3c8fe0', INK = { a: '#1b1208', b: '#0b1a2b' };
+const GROUND = { 1: '#262b36', 2: '#1f3a3d', 3: '#3a2630', 4: '#2c2a45', 5: '#253d38', 6: '#253d38' }, FRAME = { gold: '#ffcb36', idle: '#5a6070', in: '#3fbf6f', out: '#e0503c' }, CREAM = '#f4efe0', A = '#f08a2e', B = '#3c8fe0', INK = { a: '#1b1208', b: '#0b1a2b' };
 /** The face of a tile. kind: 'plain' only its colour, 'full', 'rim' it is in y, 'ghost' it is not there yet. */
 function face(c, pow, kind) {
   const w = pow ? 128 : 64, canvas = Object.assign(document.createElement('canvas'), { width: w, height: 64 }), g = canvas.getContext('2d'), tone = c === 'a' ? A : B, rim = kind === 'rim' || kind === 'thin';
@@ -76,7 +76,7 @@ export async function createFloor({ game, group, rest }) {
     if (lit) lit.tint(time % 1 < .5 ? '#ffdb24' : '#ffffff');
   }
   const chalk = { south: lies(0, 3.75, 2.6, .5, { draw: () => {} }), north: lies(1.25, -3.27, .9, .9, { draw: () => {} }) };
-  const signs = Object.fromEntries(['in', 'out'].map(k => [k, lies(4.99, 0, .86, 1, { ground: FRAME[k], text: k === 'in' ? '✓' : '✗', ink: '#171a22' })]));
+  const signs = Object.fromEntries(['in', 'out', 'gold'].map(k => [k, lies(4.99, 0, .86, 1, { ground: FRAME[k], text: k === 'gold' ? '★' : k === 'in' ? '✓' : '✗', ink: '#171a22' })]));
   const board = write({ at: { x: 0, y: 3.1, z: -4.9 }, w: 6.4, h: 1.6, ground: '#1e3a34', draw: () => {} }), sheet = k => pen => { const [a, c] = BOARD[k]; const split = [null, ' Όσα', ' Τα a', ' κι από', ' τόσες', ' Ζυγό', ' Όσα'][k], i = a.lastIndexOf(split);
     if (portrait) { pen.text(String(k), 3.2, .8, { size: 1.4 }); return; }
     pen.text(a.slice(0, i), 3.2, .32, { size: .36, wide: 6.2 }); pen.text(a.slice(i + 1), 3.2, .76, { size: .39, wide: 6.2 }); pen.text(c, 3.2, 1.22, { size: .4, wide: 6.1, ink: '#ffe9a8' }); }; await rest();
@@ -91,6 +91,16 @@ export async function createFloor({ game, group, rest }) {
   const faces = new Map(), body = plate(), dress = (c, pow, kind) => { const key = c + pow + kind; if (!faces.has(key)) faces.set(key, flat(face(c, pow, kind))); return faces.get(key); }, tiles = new Map(), spare = [];
   for (const c of 'ab') for (const k of ['full', 'rim', 'ghost']) dress(c, false, k); await rest();
 
+  /* His hands go to the near edge of his own keyboard. Each cap sinks and springs back, even for two identical letters. */
+  const desk = new THREE.Group(), caps = [];
+  group.add(desk); desk.position.set(PLACES.keys.x, 0, PLACES.keys.z + PLACES.keys.reach);
+  mesh(new THREE.BoxGeometry(1.8, .87, .8), paint('#443832'), 0, .435, 0, desk);
+  for (const [i, key] of ['left', 'right', 'big'].entries()) {
+    const cap = mesh(body, i === 2 ? paint(FRAME.gold) : dress('ab'[i], false, 'full').clone(), (i - 1) * PLACES.keys.step, .97, 0, desk);
+    if (i === 2) mesh(new THREE.CircleGeometry(.32, 3).rotateX(-Math.PI / 2), paint('#251a16'), 0, .041, 0, cap);
+    cap.scale.set(.54, 2, .68); caps.push({ cap, key });
+  }
+  let stroke = 0;
   let portrait = globalThis.innerWidth < globalThis.innerHeight, blink = 0, target;
   let now = null, marks = [], lights = Infinity;
   const at = { rule: null, start: 0, end: 0, from: 0, to: 0, high: 0 }, want = { rule: null, start: 0, end: 0, from: 0, to: 0, high: 0 };
@@ -113,13 +123,23 @@ export async function createFloor({ game, group, rest }) {
     if (snap && (!s.won.includes(4) || s.level !== 4)) { extra = s.won.includes(4); fall = 0; drop(); }
     const beforeRun = now?.middle;
     now = s; const one = step(s);
-    ground.material.color.set(GROUND[s.level]); for (const h of halves) h.visible = s.level === 1 || s.level === 3;
+    ground.material.color.set(GROUND[s.level]);
+    if (s.opening === 'paint' && !desk.visible) desk.scale.y = .001;
+    desk.visible = s.opening === 'paint' || s.opening === 'check' || s.opening === 'return';
+    stroke = 0;
+    /* The verdict about the word stays in the strip. The whole row celebrates the player's win. */
+    const gold = s.machine.banner?.tone === 'gold', frame = gold ? 'gold' : s.frame;
+    halves.forEach((h, i) => {
+      h.visible = gold || !s.machine.fixed && (s.level === 1 && s.stage === 5 || s.level === 3);
+      h.material.color.set(gold ? FRAME.gold : i ? B : A); h.material.opacity = gold ? .62 : .13;
+    });
     if (changed('board', s.level)) board.draw(sheet(s.level));
     sheets.forEach((l, j) => l.show(s.won.includes(j + 1))); circles.show(s, snap);
     digits.forEach((w, k) => { if (k < 4) w.show(s.won.includes(1)); w.set(s.won.includes(k + 1) ? `${k + 1} ✓` : `${k + 1}`).tint(s.level === k + 1 ? '#ffffff' : '#a8a8b4'); });
     const strokes = (k, a, b, far, x0, y0) => pen => { for (let i = 0; i < Math.min(k, 15); i++) { const five = Math.floor(i / 5), n = i % 5, x = x0 + n * a + (far ? five * 5.6 * a : 0), y = y0 + (far ? 0 : five * (b + .06)); pen.line(n === 4 ? [[x - 3.7 * a, y + b * .9], [x - .3 * a, y + b * .1]] : [[x, y], [x + .02, y + b]], { line: .045, ink: '#fff' }); } };
     if (changed('south', [s.side, s.marks])) { const you = s.side === 'south'; chalk.south.draw(strokes(you ? s.marks.you : s.marks.him, .15, .36, true, .1, .07)); chalk.north.draw(strokes(you ? s.marks.him : s.marks.you, .16, .22, false, .1, .05)); }
-    loss = 0; red = 0; signs.in.tint('#ffffff'); signs.out.tint('#ffffff'); white.color.set(FRAME[s.frame]); for (const k of ['in', 'out']) signs[k].show(s.frame === k);
+    loss = 0; red = 0; white.color.set(FRAME[frame]);
+    for (const [k, sign] of Object.entries(signs)) { sign.tint('#ffffff'); sign.show(frame === k); }
     power.show(s.power); dashes.visible = s.both;
     want.rule = s.line === null ? null : LEFT + STEP * s.line;
     if (snap || want.rule === null || at.rule === null) {
@@ -154,6 +174,15 @@ export async function createFloor({ game, group, rest }) {
   function update(dt) {
     if (!now) return;
     const ease = k => 1 - Math.exp(-dt * k), e = ease(16), f = ease(20);
+    if (desk.visible) {
+      desk.scale.y = Math.max(.001, Math.min(1, desk.scale.y + (now.opening === 'return' ? -dt * 3 : dt * 3)));
+      stroke += dt;
+      for (const { cap, key } of caps) {
+        const press = now.key === key ? Math.sin(Math.PI * Math.min(1, stroke / .38)) : 0;
+        cap.position.y = .97 - .1 * press;
+        cap.material.color.set(key === 'big' ? FRAME.gold : '#ffffff').multiplyScalar(1 + 1.8 * press);
+      }
+    }
     for (const t of tiles.values()) {
       const p = t.mesh.position; p.x += (t.x - p.x) * e;
       t.k = Math.min(1, t.k + dt * 6);
@@ -165,7 +194,7 @@ export async function createFloor({ game, group, rest }) {
     if (loss > 0) {
       loss = Math.max(0, loss - dt);
       const part = loss ? Math.floor((2.25 - loss) * 4) % 3 : -1;
-      signs[now.frame].tint(part === 0 ? '#ffe14d' : '#ffffff'); circles.blink(part);
+      signs.gold.tint(part === 0 ? '#ffe14d' : '#ffffff'); circles.blink(part);
     }
     if (red > 0) {
       red = Math.max(0, red - dt);

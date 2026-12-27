@@ -1,5 +1,6 @@
-/* Every word on the floor, in the hands and on the sheets. Lines wait for E. Calls sit over his head.
+/* Every word on the floor, in the hands and on the sheets. Lines wait for E. Calls sit beside him.
    The reasons here depend on the actual letters and count, including the ones outside the worked game in docs/script-duel.md. */
+import { again } from '../again.js';
 import { has, much, powered, proof, reverse, rowed, tally, unroll } from './rules.js';
 
 export const BOARD = {
@@ -135,6 +136,71 @@ export const CALL = {
   end: ['Οπότε αυτή εδώ είναι κανονική, και επιτέλους είχα δίκιο σε κάτι. Οι γλώσσες στους πίνακες 1, 2 και 3 δεν είναι.',
     'Μου έχουν μείνει άλλοι δύο πίνακες, οι τελευταίοι. Εγώ λέω ότι έχω μηχανή και για τους δύο. Εσύ τι λες, έχω;']
 };
+
+/* What he says the second time: he remembers the first («πάλι»), and whoever does not know the reason yet hears it again. Not the first line with its end cut off: somebody who listened to those (27/12/2026)
+   heard orders and half sentences in twenty-two of them. A two-part answer has just one short reply: its other half falls silent too. */
+const first = s => s.split('. ')[0] + '.', last = s => s.split('. ').at(-1), clause = s => s.split(',')[0] + '.';
+const replies = [];
+function cut(text, short = '') { replies.push([text, [short, '']]); }
+for (const group of [NO, CALL, LINE, BESIDE, STARTING]) {
+  for (const text of Object.values(group).flat()) if (typeof text === 'string') cut(text);
+}
+for (const level of [1, 2, 3]) for (const text of LINE.why[level]) cut(text);
+for (const c of 'ab') {
+  for (const text of LINE.why[6](c)) cut(text);
+  cut(CALL.alone(c), `Πάλι μόνο ${c} έχεις, οπότε θα διαβάζεται πάντα το ίδιο.`);
+  cut(CALL.double(c), `Πάλι δίπλα σε ${c} μπήκε, οπότε δεν έφτιαξε ούτε ab ούτε ba.`);
+}
+for (const up of [true, false]) {
+  const [why, how] = CALL.tries(up);
+  cut(why); cut(how, first(how));
+}
+for (let n = 1; n <= 13; n++) {
+  cut(CALL.say(n, 0), `Βάζω πάλι ${those(n)}.`); if (n > 1) cut(CALL.say(n, n - 1), `Πάλι ${letters(n - 1).toLowerCase()}; Βάζω ${those(n)}.`);
+  cut(NO.long(n), last(NO.long(n)));
+  if (n <= 6) cut(CALL.closed(n));
+  if (n <= 12) cut(CALL.spare(n), 'Και χωρίς αυτό που έβγαλες, πάλι πιο πολλά είναι τα a.');
+  if (n >= 2 && n <= 5) for (let k = 1; k < n; k++) {
+    const text = CALL.short('a'.repeat(k), n);
+    cut(text, last(text));
+  }
+}
+for (const text of [NO.alone, CALL.tried, CALL.safe, CALL.middle, CALL.real, CALL.board, CALL.last]) cut(text, last(text));
+for (const text of [NO.full, NO.busy, NO.count, NO.under, NO.over]) cut(text, clause(text));
+for (const text of [CALL.more, CALL.earlier]) cut(text, first(text));
+cut(NO.empty, 'Πάτα a ή b.');
+cut(CALL.wait, 'Πέρνα στη θέση μου.');
+cut(CALL.holds, 'Είτε τα βγάλεις είτε τα ξαναγράψεις, η μηχανή πάλι σωστά θα απαντήσει.');
+cut(CALL.unsaid, last(CALL.unsaid));
+cut(CALL.use[0], 'Πάλι δεν έκανε βόλτα το φως, αφού έχω έναν κύκλο παραπάνω.');
+cut(CALL.gone, 'Πάλι έφυγαν μαζί ένα ab και ένα ba, οπότε έμειναν ίσα.');
+cut(BESIDE.all, 'Αν θες να παίξουμε κι άλλο, διάλεξε πίνακα από τις πλάκες.');
+cut(CALL.right, 'Δώσε της τώρα μια λάθος.');
+cut(CALL.same, 'Πάλι δεν άλλαξαν τα ab και τα ba, όσα ήταν έμειναν.');
+cut(LINE.change[1], 'Έλα λίγο στη θέση μου.');
+cut(LINE.offer[1], 'Έλα πάλι στη θέση μου.');
+cut(BESIDE.idle, 'Πάλι στη θέση μου ήρθες! Οι πατημασιές σου είναι απέναντι.');
+cut(BESIDE.round, 'Η λέξη σου είναι ακόμα εκεί.');
+cut(STARTING.invite, 'Έλα, πήγαινε στις πατημασιές να παίξουμε.');
+cut(NO.first, 'Πρώτα τη δική μου, είπαμε. Πάτα «Στη μηχανή».');
+cut(NO.one, 'Πάλι ίδια την άφησες τη λέξη.');
+cut(CALL.equal, 'Πάλι ίσα a και b έβγαλες, οπότε ίσα έμειναν.');
+cut(CALL.equalLoop, 'Πάλι ίσα a και b είχες μέσα στην αγκύλη, οπότε ίσα έμειναν.');
+cut(CALL.loop, 'Να, πάλι έκανε βόλτα το φως.');
+cut(CALL.zero, 'Πάλι άδεια έμεινε η λέξη. Έχει μηδέν a, οπότε πάλι σωστή είναι.');
+cut(CALL.only, 'Πάλι μόνο a έγραψες. Ό,τι και να κάνεις, θα είναι πιο πολλά από τα b.');
+cut(LINE.gift[0], 'Πάλι δεν έκανε βόλτα το φως, οπότε δεν έχεις τι να αλλάξεις.');
+cut(LINE.unmask[0], 'Πάλι η ίδια μηχανή είναι, αυτή που λέει ΝΑΙ σε όλα.');
+export function speaker() {
+  const said = again(replies);
+  /* The word varies, the request for a correct one does not. Keep the actual reason on the second refusal. */
+  const wrong = again(Object.keys(BOARD).map(key => [key, ['why', '']]));
+  return (text, level) => {
+    if (!level) return said(text);
+    const answer = wrong(String(level));
+    return answer === 'why' ? first(text) : answer && text;
+  };
+}
 
 /* The exam uses runs, not the particular size of the machine. Only the illustration needs that number.
    A winning palindrome whose first run does not grow needs a case split, so use the easier example and say why. */
