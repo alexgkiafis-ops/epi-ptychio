@@ -332,6 +332,10 @@ test('he keeps an open view over a low backrest and turns away from walls', () =
   assert.equal(by(box(-50, 50, 1, 1.15, 0, .66)), 0, 'he sees the valley over the parapet');
   assert.equal(by({ ...wall(1), cam: false }), 0);
   assert.equal(towards({ solids: [box(-5, -.8, 3, 3.1, .47, 1, { cam: false, bench: true })], floor: 0 }, m, false), 0);
+  /* 27/12/2026. On the square he sat down right behind a bench, and its back filled his window. Now he looks past its near end; and farther off it is part of the view. */
+  const back = z => box(-3.9, .7, z, z + .06, 0, 1, { cam: false, bench: true });
+  assert.ok(by(back(1.8)) > 0, 'he looks past the near end of the bench');
+  assert.equal(by(back(6)), 0);
   /* A seat facing a long wall, a house to his left, open for 26 m on his right. */
   assert.equal(towards({ solids: [wall(1), box(.8, 4, -10, 4, 0, 5), box(-27, -26, -50, 50, 0, 5)] }, m, true), -1.6);
 });

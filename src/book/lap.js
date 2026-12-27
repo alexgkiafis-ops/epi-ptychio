@@ -287,12 +287,15 @@ function windowOnWorld(camera) {
 const furniture = (world, orbit = false) => ({ ground: world.ground, solids: world.solids.map(o => o.bench || o.tag === 'post' || orbit && (o.cam === false || o.cam === 'foot') && !o.barrier && o.tag !== 'actor' ? { ...o, cam: true } : o) });
 export function towards(world, m, seated, camera) {
   const b = m.body, lens = windowOnWorld(camera), scene = furniture(world);
+  /* 27/12/2026. On the ground a bench may be in the way: standing behind one he looks over its back, but once he sat down it
+     filled his window. It counts against a direction. A parapet does not: the bay is above it. */
+  const backs = { solids: seated ? [] : scene.solids.filter(o => o.bench) }, meets = (x, z, a, drop) => cast(backs, x, b.y + lens.y, z, sin(a), drop, cos(a), 4, .02) < 4;
   if ((seated || level(world, m)) && openAhead(scene, b, m.yaw)) {
     /* The open coach has a horizon above its boards. Keep his way if he can see
        past them from the seat too, through the part of the window clear of the book. */
-    if (!seated || cast(scene, b.x, b.y + lens.y, b.z, sin(m.yaw), -.21, cos(m.yaw), 4, .02) >= 4) return 0;
+    if (seated ? cast(scene, b.x, b.y + lens.y, b.z, sin(m.yaw), -.21, cos(m.yaw), 4, .02) >= 4 : !meets(b.x, b.z, m.yaw, -.21)) return 0;
   }
-  let best = -1, own = -1, choice = 0;
+  let best = -Infinity, own = -Infinity, choice = 0;
   for (const by of seated ? ASIDE : TURNS) {
     const yaw = m.yaw + by;
     if (!seated && !level(world, { ...m, yaw })) continue;
@@ -301,6 +304,7 @@ export function towards(world, m, seated, camera) {
     for (const d of lens.rays) for (let a = -12; a <= 4; a += 4) {
       const out = cos(a * RAD);
       if (cast(scene, x, b.y + lens.y, z, sin(yaw + d) * out, sin(a * RAD), cos(yaw + d) * out, 25, .01) >= 25) score++;
+      else if (meets(x, z, yaw + d, tan(a * RAD))) score--;
     }
     if (!by) own = score;
     if (score > best) { best = score; choice = by; }
