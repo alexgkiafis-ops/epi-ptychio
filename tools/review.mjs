@@ -11,7 +11,8 @@
      state.json     { "<name>": { "<n>": { changed: 'what is there now' } | { still: 'where one sees that it is still so' } | { note: 'why it is no fault of the game' } | { closed: 'the words', by: 'user' | 'beginner', at } } }
                     the first three by somebody who did not build it, and all three leave the point open
    A point is open until somebody closes it, and «changed» does not close it: only the user can, or a beginner, somebody who does not know the theory and explains it before he plays. Never an agent, a test or the main chat. */
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -46,10 +47,32 @@ export function reviews(folder = FOLDER) {
   return list;
 }
 
+/** Who has played and is missing here. A review that the main chat never put into the folder would not be missed by anybody, so this looks for itself, in the raw records of the sessions on this computer: whoever was
+    given the controller (tools/pad.mjs) and has handed in his words, and those words stand in no review, letter for letter. → [{ at, file, says }] */
+const RECORDS = join(homedir(), '.claude/projects', resolve(import.meta.dirname, '..').split('/.claude/worktrees/')[0].replace(/[^A-Za-z0-9]/g, '-')), SINCE = Date.parse('2026-12-27T17:00:00Z');
+/** Whoever held the controller and is no player, such as the builder on his own work: [{ file, why }] in aside.json. Every one of them is printed each time, so that nobody can be put aside in silence. */
+export const aside = (folder = FOLDER) => existsSync(join(folder, 'aside.json')) ? JSON.parse(readFileSync(join(folder, 'aside.json'), 'utf8')) : [];
+export function unfiled(folder = FOLDER, records = RECORDS, since = SINCE) {
+  if (!existsSync(records)) return [];
+  const all = readdirSync(folder).filter(f => f.endsWith('.md')).map(f => flat(readFileSync(join(folder, f), 'utf8'))).join('\n'), out = Object.assign([], { not: aside(folder) });
+  for (const f of readdirSync(records, { recursive: true })) {
+    if (!/subagents\/.*agent-[^/]*\.jsonl$/.test(f)) continue;
+    const file = join(records, f), at = statSync(file).mtimeMs; if (at < since) continue;
+    let played = false, words = '';
+    for (const line of readFileSync(file, 'utf8').split('\n')) {
+      if (!played && /127\.0\.0\.1:\d+[^\n]{0,40}--data/.test(line) && line.includes('"role":"user"')) played = true;
+      if (!line.includes('"SubagentHandback"') && !line.includes('"StructuredOutput"')) continue;
+      try { for (const c of JSON.parse(line).message?.content ?? []) if (c.type === 'tool_use' && ['SubagentHandback', 'StructuredOutput'].includes(c.name)) words = typeof c.input.message === 'string' ? c.input.message : JSON.stringify(c.input, null, 1); } catch { /* half a line: he is still writing */ }
+    }
+    if (played && words && !all.includes(flat(words)) && !out.not.some(a => f.endsWith(a.file) && a.why)) out.push({ at, file, says: flat(words).slice(0, 160) });
+  }
+  delete out.not; return out.sort((a, b) => a.at - b.at);
+}
+
 /** For the release: '' or why not. */
-export function blocks(list = reviews()) {
+export function blocks(list = reviews(), lost = unfiled()) {
   const open = list.reduce((n, r) => n + r.open.length, 0), faults = list.reduce((n, r) => n + r.faults.length, 0);
-  return !open && !faults ? '' : [open && `${open} points of players are open`, faults && `${faults} faults in docs/reviews`].filter(Boolean).join(', ') + '. See: node tools/review.mjs';
+  return !open && !faults && !lost.length ? '' : [open && `${open} points of players are open`, faults && `${faults} faults in docs/reviews`, lost.length && `${lost.length} players have written something that is not in docs/reviews`].filter(Boolean).join(', ') + '. See: node tools/review.mjs';
 }
 
 const safe = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -75,5 +98,7 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
     for (const f of r.faults) console.log(`  ✖ ${f}`);
     if (only) for (const p of r.points) console.log(`  ${p.open ? p.changed ? '◐' : '○' : '●'} #${p.n} ${p.says}\n       «${flat(p.quote)}»${p.changed ? `\n       now: ${p.changed}` : p.still ? `\n       still so: ${p.still}` : p.note ? `\n       ${p.note}` : ''}${p.open ? '' : `\n       closed by the ${p.by}: «${p.closed}»`}`);
   }
-  const why = blocks(list); console.log(why ? `\nBLOCKED: ${why}` : '\nnothing is open'); process.exit(why ? 1 : 0);
+  const lost = unfiled(); for (const l of lost) console.log(`\n  ✖ played, and is not here: ${l.file}\n       «${l.says}…»`);
+  for (const a of aside()) console.log(`\n  held the controller and is not counted as a player: ${a.file}, ${a.why}`);
+  const why = blocks(list, lost); console.log(why ? `\nBLOCKED: ${why}` : '\nnothing is open'); process.exit(why ? 1 : 0);
 }
