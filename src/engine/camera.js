@@ -1,4 +1,4 @@
-/* Camera behind the player, with a side view when the train blocks it. Pure maths, so the tests can check that it never leaves the yard. */
+/* Camera behind the player, with a side view when the train blocks it and a continuous limit on turns towards it. Pure maths, so the tests can check that it never leaves the yard. */
 import { cast, fixedFloorAt } from './physics.js';
 
 /** Angles in radians. pitch > 0 looks down on the player. */
@@ -115,6 +115,15 @@ export function track(c, world, who, dt, snap = false) {
   c.ty += (who.y + up - c.ty) * ease(13);
   const ground = Math.min(who.y, c.ty - up);
 
+  /* A turn into the train stops at the last angle that fits. Search only
+     between the last two headings: a whole step sideways would undo the turn. */
+  if (c.over && !snap && c.clear != null && c.clear !== c.yaw && reach(world, c, c.pitch, ground, lid) < CLOSE) {
+    let a = c.clear, b = c.yaw; c.yaw = a;
+    if (reach(world, c, c.pitch, ground, lid) >= CLOSE) {
+      for (let i = 0; i < 7; i++) { c.yaw = (a + b) / 2; if (reach(world, c, c.pitch, ground, lid) < CLOSE) b = c.yaw; else a = c.yaw; }
+      c.yaw = a;
+    } else c.yaw = b;
+  }
   /* At the platform try the two sides at walking height. Keep the chosen
      side while approaching the train, including on the way down from a line. */
   if (c.over && reach(world, c, c.pitch, ground, lid) < CLOSE) {
@@ -128,6 +137,7 @@ export function track(c, world, who, dt, snap = false) {
     }
     c.yaw = to;
   }
+  c.clear = c.over ? c.yaw : null;
   /* If a wall is right behind, rise and look down instead of pressing into the player's neck. */
   if (c.over) c.tilt = Math.min(c.tilt, PITCH.max);
   let tilt = Math.max(c.pitch, least), back = reach(world, c, tilt, ground, lid), under = false;

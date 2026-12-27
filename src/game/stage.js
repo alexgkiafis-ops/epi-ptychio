@@ -9,6 +9,7 @@
                   what follows `await game.scene(…)` never happens after the player has left. null: it was for once, and has been seen.
                   once: one time for ever. free: the player keeps walking, without bars. always: what one does as often as one likes, as looking through
                   the telescope: it is as new every time, so E sends on the line and never the whole scene. A scene that is already on does not start again.
+     walk()  a new walking press ends the current insert without advancing the line. An abandoned question has no answer.
      update(dt, feet, jump)   a jump or three metres on foot end a free talk and its picture. use(spot) continues only a talk, while its task and setting still hold.
      released   cut straight back to him this frame if he left a picture on foot
      expire()   after the place has acted, before drawing the frame: drop any words about a task it just finished.
@@ -102,7 +103,8 @@ export function createStage(crew) {
   const tools = c => ({
     get left() { return !!c.left; },
     get dead() { return c.dead; },
-    picture(release, task, { action, keep } = {}) {
+    picture(release, task, { action, keep, unframe } = {}) {
+      c.unframe = unframe;
       c.keep = keep; c.group = action ?? (c.reply ??= {});
       if (task != null && (!c.left || c.task !== task)) {
         c.task = task; c.at = null; c.left = false;
@@ -134,18 +136,22 @@ export function createStage(crew) {
       };
       return until(c, w);
     },
-    /** Which one: 0 for the first. */
+    /** Which one: 0 for the first, undefined if he left before the question. */
     ask(who, text, options) {
+      if (c.left) return Promise.resolve();
+      /* A return visit can open directly with a question. It has the
+         same task as the words that would have introduced it. */
+      mark(c); c.task ??= crew.task?.();
       for (const o of on) o.rush = false;
       if (!c.free && (c.words += count(text)) > WORDS) crew.long?.(c.id, c.words);
       c.words = 0;
       const w = {
         begin() {
-          if (!may(c)) return;
+          if (c.left || !may(c)) return;
           asker = w; c.line = crew.line + 1;
           crew.ask(who, text, options).then(i => { if (asker !== w) return; asker = null; w.value = i; over(c.waits, w); });
         },
-        tick() { if (!asker) w.begin(); return false; }
+        tick() { if (c.left && asker !== w) return true; if (!asker) w.begin(); return false; }
       };
       return until(c, w);
     },
@@ -201,7 +207,7 @@ export function createStage(crew) {
       const who = spot.speaker ?? spot.who ?? spot.id, verb = typeof spot.verb === 'function' ? spot.verb() : spot.verb;
       /* The offer was accepted now. Never ask when() again during the quiet
          second after a line, and never turn a handover into a conversation. */
-      if (verb === 'Μίλα' && !spot.due?.() && stage.again(who, () => spot.do())) return;
+      if (verb === 'Μίλα' && !spot.due?.() && stage.again(who, () => spot.resume ? spot.resume() : spot.do())) return;
       rest.delete(id(who));
       return spot.do();
     },
@@ -216,6 +222,14 @@ export function createStage(crew) {
         }
         if (!s.left && t.task === crew.task?.()) await answer?.();
       }, { free: true });
+    },
+    walk() {
+      if (!stage.reading || holder) return false;
+      for (const c of on) if (c.line === crew.line) {
+        if (c.shot) { c.shot = null; settle(0); }
+        c.unframe?.();
+      }
+      return true;
     },
     interrupt() { if (!asker) { if (single) leave(single); for (const c of on) leave(c); } },
     play(id, script, { once = false, free = false, always = false } = {}) {

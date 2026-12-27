@@ -1,6 +1,6 @@
 /* The desk sends once, then lets him try trains without changing the telegram.
    The telegraph and the four lines with the boards (docs/places/plain.md, 2.3; every word: docs/script-plain.md). The Mountain asks which trains the station lets in, and reads no drawing, only a, b
-   and some signs. What the signs mean he finds out with his feet: four lines, each with its board and its little engine, and every letter he walks over is a wagon of its train (land/rails.js).
+   and some signs. What the signs mean he finds out with his feet: four lines, each with its board and its little engine, and every letter he walks over is a wagon of its train (land/rails.js). The task names the missing word throughout, and the picture of the answer includes the speaker.
    Then he writes, and what he writes lies on the fifth line as rails at once, to be walked like the other four as soon as it can be read (the user, 26/12/2026: «the a*b* is not working»). The answer comes back on the ribbon: the shortest train on which he is wrong, and the fifth line shows how his own
    expression makes it, or where it gets stuck. What there is to know about that without a picture: wire-text.js.
 
@@ -41,7 +41,7 @@ export function createWire(ctx) {
   /** Since he has entered the place, for each line: the words that have come to its end, and what she has said there. */
   let told = [];
   const speaks = () => talking() ? about ? 'now' : 'else' : about ? 'soon' : null;
-  const yard = YARD.map(({ sign, x, z }, i) => lay(createRails(game, parse(sign), { id: `line-${i}`, x, z, y: 1, sign: { y: 3 }, halts: () => owes(i) === 'round' && !yard[i].reading?.word, speaks, on: { end: e => ended(i, e) } }), `line-${i}`));
+  const yard = YARD.map(({ sign, x, z }, i) => lay(createRails(game, parse(sign), { id: `line-${i}`, x, z, y: 1, sign: { y: 3 }, speaks, on: { end: e => ended(i, e) } }), `line-${i}`));
   /* Whoever watches stands to the right of the end, on the side of the reader, and so far to the right that he does not run into her when he steps down from it (a screen held upright has no room for that): there she hides neither a plate nor a wagon that is just being read, and is in the picture. aside: so much further down, where two
      stand. She never comes over the rails he runs on: from the south along the lower edge of the line, from the north round its nearer end, and there behind the train with its board. She runs, and sets off while he is
      still on his way to the >: she has to be there before he is. */
@@ -65,18 +65,27 @@ export function createWire(ctx) {
   };
   const views = yard.map((r, i) => (w, h) => r.view(w, h, YARD[i].tilt, YARD[i].deep));
   /* trains: how many have come to an end so far, on any line. about: the one that somebody speaks to, or is about to, or 0. remark: what is on the screen now goes when the next one comes */
-  let trains = 0, about = 0, remark = false;
+  let trains = 0, about = 0, remark = false, replyView = null;
   ctx.lessons.add('lena', { call: SAY.call });
 
   /** Only the train still at the buffer can be explained. */
   async function remarks(r, who, list, { far = 16, shows } = {}) {
     const mine = ++trains, stands = () => mine === trains && !!r.reading?.over; if (remark) game.ui.hush();
     if (!list.length) return;
-    about = mine;
+    endView(); about = mine;
     try {
       while (stands() && r.reads) await pause(.1);
-      if (stands() && near(WHO[who], h, far)) await tell(who, list.map(l => l.text), { shows, still: stands, between: n => { remark = !list[n].stays; list[n].said?.(); } });
-    } finally { if (about === mine) { about = 0; remark = false; } }
+      if (stands() && near(WHO[who], h, far)) {
+        if (ctx.camera) {
+          const { x, z, tall } = WHO[who]; r.speaker = { x, z, tall };
+          replyView = Object.assign((w, h) => view(r)(w, h), { cut: true, r });
+          /* The first letter and the distance check both need the new lens. */
+          ctx.camera(0); await pause(0);
+          if (!stands() || !near(WHO[who], h, far)) return;
+        }
+        await tell(who, list.map(l => l.text), { shows, still: stands, between: n => { remark = !list[n].stays; list[n].said?.(); } });
+      }
+    } finally { if (about === mine) { endView(); about = 0; remark = false; } }
   }
   async function ended(i, { word, news }) {
     if (!asked() || !news) return;   /* he only crosses the yard, and nobody has spoken of words and rounds yet. Or he has only touched the end once more */
@@ -117,7 +126,7 @@ export function createWire(ctx) {
         introduced = true;
         if (!await tell('lena', SAY.asks, { shows: [room.views.tape, room.views.ribbon, null, room.views.keys] })) return;
       }
-      const yes = await ask('lena', SAY.ask, SAY.options);
+      const yes = await ask('lena', SAY.ask, SAY.options); if (yes === undefined) return;
       mem.lena = 2; if (yes) mem.known = true; keep();
       if (!yes) yard[STAR].board(true);
       if (yes && near(h, P.telegraph, 3)) sits();
@@ -267,16 +276,18 @@ export function createWire(ctx) {
     } else if (at) above.to = false;
     above.x = h.x; above.z = h.z;
   }
-  const over = () => above.r && (above.r === five ? view5 : views[yard.indexOf(above.r)]);
+  const view = r => r === five ? view5 : views[yard.indexOf(r)];
+  const endView = () => { if (replyView) replyView.r.speaker = replyView = null; };
+  const over = () => above.r && (replyView?.r === above.r ? replyView : view(above.r));
   const onPlatform = () => h.z > 5.6 && h.z < 10.6 && h.x > 25.5 && h.x < 54.5;
   return {
     goal(now) {
       if (about && !writing) return null;   /* the engine has stopped, the wagons are still arriving */
       const r = line === null ? null : yard[line], R = r?.reading, on = R?.ready && !R.over, begin = to => to.where({ start: true });
-      const due = r && owes(line), full = on && !!R.word, done = !!r && signs().includes(YARD[line].sign), what = !r || done ? null : due === 'straight' || due === 'round' && !full && !r.led ? due : on ? 'walk' : above.r === r ? 'begin' : null;   /* one that counts already is done with, also while he plays on it: the arrow is over another, and the words say so too. «On the left» is the start only where one sees the line from above. Whoever does not yet is told what he is told in the yard, and may step onto it wherever he likes */
+      const due = r && owes(line), full = on && !!R.word, done = !!r && signs().includes(YARD[line].sign), what = !r || done ? null : due ?? (on ? 'walk' : above.r === r ? 'begin' : null);   /* one that counts already is done with, also while he plays on it: the arrow is over another, and the words say so too. «On the left» is the start only where one sees the line from above. Whoever does not yet is told what he is told in the yard, and may step onto it wherever he likes */
       return GOAL.wire(mem, { ...now, platform: onPlatform(), writes: writing, fifth: begin(five), lost: lostStar(), line: writing ? null : what,
         /* straight past: as long as there is a wagon on it the train has to go back to the > */
-        mark: writing || !r || done ? begin(toTry()) : what === 'round' ? r.where({ disc: r.net.discs[0].path }) : on && !(what === 'straight' && full) ? r.next() ?? r.where({ end: true }) : begin(r) });
+        mark: writing || !r || done ? begin(toTry()) : what === 'round' && !full ? r.where({ disc: r.net.discs[0].path }) : on && !(what === 'straight' && full) ? r.next() ?? r.where({ end: true }) : begin(r) });
     },
     talk: {
       lena() { if (mem.sent) { exam('lena', JUN21_1A, { ...L.LENA_SHEET, shows: (([side, along]) => { const x = h.x - WHO.lena.x, z = h.z - WHO.lena.z, v = z > Math.abs(x) ? along : x < 0 ? side : null; return v && L.LENA_SHEET.give.map(() => v); })(PAPER), award: 'june21-1a', seat: 'loop', skills: ['dfa-pattern', 'exam-regular-answer'], view: beside }); return; } if (!asked()) { if (near(WHO.lena, P.lena.wire, 2)) asks(); else tell('lena', SAY.call[1]); return; } tell('lena', SAY.again); },
@@ -294,7 +305,7 @@ export function createWire(ctx) {
       if (!asking && !talking() && !stays && near(h, P.telegraph, 3.6) && near(WHO.lena, P.lena.wire, 1.6)) asks();
     },
     load() {
-      edits = []; leaves(true); sending = asking = remark = false; stays = line = last = hers.r = above.r = null; about = 0; trains++; told = YARD.map(() => ({ ended: new Set(), said: new Set() })); seen = { let: new Set(), not: new Set() }; introduced = false; called = !!mem.entered || asked() || !!mem.sent; fault = look = ''; text = mem.board?.text ?? ''; together = hint(text, mem.tries ?? 0) === 2 && !mem.sent;
+      edits = []; leaves(true); sending = asking = remark = false; stays = line = last = hers.r = above.r = null; endView(); about = 0; trains++; told = YARD.map(() => ({ ended: new Set(), said: new Set() })); seen = { let: new Set(), not: new Set() }; introduced = false; called = !!mem.entered || asked() || !!mem.sent; fault = look = ''; text = mem.board?.text ?? ''; together = hint(text, mem.tries ?? 0) === 2 && !mem.sent;
       yard.forEach((r, i) => { r.walk(); r.gives(signs().includes(YARD[i].sign) ? SAY.gives[YARD[i].sign] : null); }); under = -9; shows(true); treads();
       const t = mem.sent ? SAY.replies.right()[0] : SAY.tape[1]; room.tape(mem.sent ? ['', t] : SAY.tape, true); desk.print(mem.sent ? t : SAY.tape[0], true);   /* it has hung there since yesterday */
     },

@@ -289,6 +289,7 @@ test('a goal is one sentence: it moves and sounds when its words change, and onl
   assert.deepEqual([goal.mark, pin.classList.contains('edge'), heard.length], ['edge', true, 2]); assert.equal(words.innerHTML, 'Χτύπα το w = a<sub>1</sub>', 'mathematics is set as everywhere');
   there = null; goal.place(camera, 1280, 720, 0); assert.deepEqual([goal.mark, pin.classList.contains('off')], [null, true], 'a function that gives null hides it');
   assert.equal(goal.put(null), true); assert.deepEqual([box.hidden, goal.text, heard.length], [true, null, 2], 'no goal: no box, and no sound for that');
+  assert.equal(live.textContent, '');
 });
 
 /* ---------- Questions ---------- */
