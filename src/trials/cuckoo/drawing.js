@@ -14,7 +14,7 @@ function plate(game, D, id) {
   const { x, y, w, h } = D.plan.label(id);
   const sign = game.writing({ on: D.group, face: 'up', at: { ...D.plan.world(x, y), y: .07 }, w, h, ink: '#271b12', ground: '#fff0cc' });
   let last;
-  return words => {
+  function write(words) {
     sign.show(!!words);
     if (!words || last === words) return;
     last = words;
@@ -22,7 +22,13 @@ function plate(game, D, id) {
       p.box(.03, .03, w - .06, h - .06, { line: .06 });
       if (words.trim()) p.text(D.plan.words(words), w / 2, h / 2, { size: h * .43, wide: w - .18 });
     });
-  };
+  }
+  /* He may be standing on the very word the maker names. Bring just that card to the front while they read it. */
+  function point(yes) {
+    sign.tint(yes ? '#ffdb67' : '#ffffff');
+    if (sign.mesh.isMesh) { sign.mesh.material.depthTest = !yes; sign.mesh.renderOrder = yes ? 10 : 0; }
+  }
+  return { write, point };
 }
 
 /* Use the same parallel lines for the brass, the finger and the lantern. Keep each arrow on its side even before there is
@@ -119,19 +125,27 @@ export async function drawing({ game, group, at, rest }, laid, marked) {
     empty = slots.slice(0, n + 1).find(q => !D.there(q.id))?.id;
     for (const id of path.blank) D.name(id, ' ');
     path.ids.forEach((id, i) => D.name(id, NAMES[i]));
-    slots.forEach(({ id }, i) => plates[i](D.there(id) && D.words(id)));
+    slots.forEach(({ id }, i) => plates[i].write(D.there(id) && D.words(id)));
     D.dim(path.blank.map(id => [id, 'a']));
   }
-  function clear() { red = guide = null; D.blame(null); }
+  let pointed;
+  function point(id) {
+    pointed?.point(false); pointed = plates[slots.findIndex(q => q.id === id)]; pointed?.point(true);
+  }
+  function clear() { point(); red = guide = null; D.blame(null); }
   function fail(fault) {
     red = fault; D.blame(red.blame);
     const which = red.type + (red.blame.arrow?.[0] ?? red.target), count = times[which] = (times[which] ?? 0) + 1;
     guide = count >= 3;
     if (guide) return SAY.together;
-    if (count === 2 && red.blame.arrow) return SAY.went((path.ids.length - 1) % n + 1, D.words(red.to).split(' ').at(-1));
+    if (count === 2 && red.blame.arrow) {
+      point(red.to);
+      return SAY.went((path.ids.length - 1) % n + 1, D.words(red.to).split(' ').at(-1));
+    }
     return '';
   }
-  function controls(cut, rings, edit, choose, dt) {
+  function controls(cut, rings, edit, choose, dt, talking) {
+    if (pointed && !talking) point();
     grip = guide ? red.blame.arrow?.[0] : cut ? path.last : edit;
     const to = guide ? [red.target ?? empty] : null;
     waiting = cut ? waiting + dt : 0;
@@ -146,7 +160,7 @@ export async function drawing({ game, group, at, rest }, laid, marked) {
     const missing = D.missing;
     slots.forEach(({ id }, i) => stubs[i](cuts.has(id) && missing.some(([q]) => q === id) && D.held?.from !== id, time));
   }
-  function restLamp() { if (D.held) D.drop(); D.hurry(); D.lamp(null); D.may(null); D.hint(null); }
+  function restLamp() { point(); if (D.held) D.drop(); D.hurry(); D.lamp(null); D.may(null); D.hint(null); }
   function recipe(count) { n = count; walked.clear(); times = {}; clear(); name(); }
   function reset() { restLamp(); cuts.clear(); D.load(''); recipe(2); D.group.visible = false; }
   reset();

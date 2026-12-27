@@ -8,7 +8,7 @@ import { C, knob, lying, moving, thing } from '../../courses/k25/land/tools.js';
 import { COLOURS } from '../look.js';
 
 const { yellow, ink, paper, pencil } = COLOURS, dark = '#34202b', green = '#175257', trim = '#73b69e', brick = '#b3452e', cream = '#ffe1a3';
-const buns = ['#f3ead6', '#e6c488', '#dfab58', '#d8922a', '#241f1c'];
+const buns = ['#f3ead6', '#e6c488', '#dfab58', '#dc7526', '#241f1c'];
 const part = (x, y, z, w, h, d, colour, line = true, angle = 0) =>
   [placed(block(-w / 2, w / 2, -h / 2, h / 2, -d / 2, d / 2), pose(x, y, z, 0, 1, 0, angle)), colour, { line }];
 const clamp = x => Math.max(0, Math.min(1, x)), smooth = x => clamp(x) ** 2 * (3 - 2 * clamp(x));
@@ -97,7 +97,9 @@ export function oven(group) {
   function show(n, ready = 2) {
     if (colour === n && recipe === ready) return;
     recipe = ready;
-    colour = n; crust.color.set(buns[n >= ready ? n + 3 - ready : n]); cuts.visible = n === ready; hot = 0;
+    colour = n; crust.color.set(buns[n >= ready ? n + 3 - ready : n]); cuts.visible = n === ready || recipe === 3; hot = 0;
+    /* The next recipe is already on the sill when he first mentions it. Three long, scored loaves. */
+    bread.scale.z = cuts.scale.z = recipe === 3 ? 1.48 : 1;
   }
   return { show, get colour() { return colour; }, flip: glass.flip, update(dt, time, up, left, away, empty) {
     glass.update(dt, up, left); flames.scale.y = .91 + .2 * Math.sin(time * 10) + .09 * Math.cos(time * 27);
@@ -151,11 +153,11 @@ export function clock(group, drawing) {
   return { hang, call() { call = 0; }, wind(duration) { winch = 0; fall = duration; hung = false; light(true); },
     get lantern() { return lamp; },
     ripple(x, z) { wave.position.set(x, .23, z); glow = .52; },
-    update(dt) {
+    update(dt, showDoor) {
       winch += dt; call += dt; glow -= dt; wave.visible = glow > 0;
       if (wave.visible) wave.scale.setScalar(1.11 * smooth(1 - glow / .52));
       const f = smooth(call * 8) * (1 - smooth((call - 1.03) * 6)), l = smooth((call - .09) * 5) * (1 - smooth((call - .87) * 5));
-      flap.rotation.y = -1.92 * f; bird.position.x = 4.79 - 1.15 * l; bird.visible = l > .02;
+      flap.rotation.y = showDoor ? -.73 + .24 * Math.sin(call * 4) : -1.92 * f; bird.position.x = 4.79 - 1.15 * l; bird.visible = l > .02;
       bird.rotation.z = .29 * Math.max(0, Math.sin((call - .15) * 2 * Math.PI / .38));
       pull.position.y = .52 - .31 * Math.sin(Math.PI * clamp(winch / .46));
       weight.position.y = .54 + (hung ? 0 : .3 * smooth(winch / .45) * (1 - smooth((winch - .7) / 2)));

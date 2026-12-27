@@ -20,15 +20,11 @@ export async function createTrial(ctx) {
   let here = false, begun = false, eyes = false, ears = 0, won = false, rings = false, spoiled = 0, n = 2, fresh = false;
   let mode = 'outside', phase = 'bake', elapsed = 0, span = 5, left = 5, clacks = 0, colourIn = 0, away = false, up = true, empty = false;
   let inside = false, dark = false, pushed = 0, leaving = false, idle = 0, wide = false, lastPull = 0;
-  let rolling = null, gold = 0, help = '', fall = 0, markDelay = 0, catchUp = false, answer = '';
+  let rolling = null, gold = 0, fall = 0, markDelay = 0, catchUp = false, answer = '';
   const active = () => ['eyes', 'ears', 'show'].includes(mode);
   const design = () => ['guard', 'alone', 'forever'].includes(mode);
   const sound = (name, more) => game.sound(name, here ? more : { ...at(0, -4.8), far: 9, ...more });
-  const once = key => { if (!said.has(key)) { said.add(key); say(SAY[key]); } };
-  /* The maker belongs to the whole sheet until the pigeon steps in. */
-  const smoke = { ...at(0, -4.3), y: 1.85 };
-  game.label({ text: SAY.burns, at: smoke, look: 'speech', far: 21,
-    when: () => !here && phase === 'burn' && fire.colour === 3 && Math.abs(h.x - smoke.x) < 8 });
+  const once = (key, look) => { if (!said.has(key)) { said.add(key); say(SAY[key], look); } };
   function stage(next) { phase = next; elapsed = 0; }
   function walk([x, z, yaw], pose, speed = 1) {
     const p = at(x, z);
@@ -44,7 +40,6 @@ export async function createTrial(ctx) {
     sound('clack', { gain: dark ? .68 : 1 });
   }
   function load() {
-    if (here && !['start', 'prepare'].includes(phase)) say('');
     clacks = colourIn = 0; away = empty = false; fire.show(0, n); sound('tray');
     stage('load');
   }
@@ -56,7 +51,7 @@ export async function createTrial(ctx) {
   function bake() {
     turn();
     if (mode === 'guard' || mode === 'show') walk(GUARD, 'idle');
-    else if (mode !== 'outside') { walk(BOARD, 'write'); if (mode === 'alone') once('draw'); }
+    else if (mode !== 'outside') walk(BOARD, 'write');
     if (inside) { dark = true; sound('flap'); }
   }
   function collect() {
@@ -83,49 +78,54 @@ export async function createTrial(ctx) {
   function enterBox() {
     if (phase !== 'door') return;
     inside = true; h.freeze('calm'); h.fly({ ...door, y: .95 }, .4, { arc: .38 });
-    say(''); stage('hop');
+    stage('hop');
   }
   function exitBox(first = false) {
     outside(); out(); stage('door'); stand(SILL, 'hold');
-    if (first) once('enter'); else say(SAY.box);
+    if (!first) { colourIn = 0; fire.show(0); }
+    if (first) once('enter', .8); else say(SAY.box, .8);
   }
   function more() {
     if (mode === 'eyes' && eyes) { mode = 'ears'; exitBox(true); return; }
     if (mode === 'ears' && ears >= 2) {
-      outside(); mode = 'guard'; say(SAY.why); walk(PULL, 'point'); stage('chain'); return;
+      outside(); introduce(); return;
     }
     if (leaving) { exitBox(); return; }
     if (mode === 'eyes' && spoiled === 2) mode = 'show';
-    else if (mode === 'show') { mode = 'eyes'; load(); say(SAY.next); return; }
+    else if (mode === 'show') { mode = 'eyes'; stage('advice'); say(SAY.next); return; }
     else if (mode === 'ears' && [2, 3].includes(spoiled)) {
-      say(spoiled === 3 ? SAY.ajar : SAY.count); stage('advice'); return;
+      stage('advice'); say(spoiled === 3 ? SAY.ajar : SAY.count, spoiled === 3 ? .8 : 0); return;
     }
     load();
   }
 
   /* Only the opening and the change from guarding to painting wind by themselves. A pull always starts a fresh tray. */
+  function introduce() {
+    mode = 'guard'; stage('chain'); say(SAY.why, .8);
+  }
   function cuckoo() { box.call(); sound('flap'); sound('cuckoo', { delay: .16 }); }
   function putAway() {
-    rolling = null; help = ''; out(); colourIn = 0; draw.restLamp(); box.hang();
+    rolling = null; ui.shout(); out(); colourIn = 0; draw.restLamp(); box.hang();
   }
   function wind(first = false) {
     putAway(); draw.clear(); fresh = false; gold = clacks = 0; empty = true;
     mode = won ? 'forever' : draw.path.to ? 'alone' : 'guard';
     if (!D.group.visible) { D.group.visible = true; sound('pencil'); }
     fall = first ? 1.6 : .8; box.wind(fall); sound('wind'); lastPull = 1; stage('wind');
-    if (first) once('wound');
   }
   function canPull() {
-    return here && design() && !D.held && !draw.guide && lastPull <= 0 && !['chain', 'wind', 'again'].includes(phase);
+    return here && design() && !ui.talking && !D.held && !draw.guide && lastPull <= 0 && !['chain', 'approach', 'wind', 'again'].includes(phase);
   }
-  function pull() { if (canPull()) { wind(); say(SAY.pull); } }
-  function makerWinds() { say(''); out(); walk(PULL, 'point', 1.3); stage('again'); }
+  function pull() { if (canPull()) { wind(); ui.shout(SAY.pull); } }
+  function makerWinds() { ui.shout(); out(); walk(PULL, 'point', 1.3); stage('again'); }
   function arriveAtStart() {
     const start = arrive(D.machine, null, 0, false, n);
     D.lamp(start.at);
-    if (start.call) { cuckoo(); say(SAY.before); stage('wrong'); return; }
-    if (mode === 'guard' && ui.line !== SAY.pull) once('guard');
-    walk(SILL, 'hold', 1.2); stage('prepare');
+    if (start.call) { cuckoo(); say(SAY.before, .38); stage('wrong'); return; }
+    /* Only now can he point to the lantern and its first circle. Keep the oven empty while he explains. */
+    stage('ready');
+    if (!said.has('wound')) { once('wound', .36); once('guard', .36); }
+    else if (mode === 'alone' && !ui.calling) once('draw');
   }
   function roll() {
     const from = D.lit;
@@ -134,22 +134,21 @@ export async function createTrial(ctx) {
     D.roll('a').then(() => { if (!here || ['wind', 'edit'].includes(phase)) D.lamp(null); });
     left = span;
     if (!rolling) {
-      out(); sound('stuck'); sound('pencil'); draw.cuts.add(from); stage('cut'); once('stuck');
+      out(); sound('stuck'); sound('pencil'); draw.cuts.add(from); stage('cut'); once('stuck', .55);
       return;
     }
     rolling.from = from; stage('roll');
   }
   function laid() {
     if (phase === 'cut') roll();
-    else { if (!draw.red) { say(''); help = ''; } stage('edit'); }
+    else stage('edit');
   }
   function marked(id, yes, x, z) {
     markDelay = .32;
     if (!yes) sound('wipe', { gain: .5 });
     else { sound('coo'); sound('pencil'); box.ripple(x, z); }
-    if (phase === 'edit' && !draw.red) { help = ''; say(''); }
     if (phase === 'ring' && yes) {
-      if (D.lit === id) { cuckoo(); say(SAY.late); } else say(SAY.elsewhere);
+      if (D.lit === id) { cuckoo(); say(SAY.late, .36); } else say(SAY.elsewhere, .36);
       stage('next');
     }
     /* A ring changed while the clock runs must prove itself from winding before the game can end. */
@@ -157,14 +156,14 @@ export async function createTrial(ctx) {
   }
   function guarded({ call, take, wrong }) {
     if (take) { out(); if (!call) rings = true; }
-    if (wrong) say(call ? SAY.soon(clacks) : SAY.silent);
+    if (wrong) say(call ? SAY.soon(clacks) : SAY.silent, .42);
     if (draw.path.to && wrong) {
       out(); stage(witnessed(judge(D.machine, n), clacks, n) ? 'wrong' : 'compare'); return;
     }
     if (!take) {
       if (away) { away = false; sound('tray'); stage('back'); } else turn();
     } else if (!call) stage('ring');
-    else { say(SAY.timely); stage(draw.path.to ? 'compare' : 'next'); }
+    else { ui.shout(SAY.timely); stage(draw.path.to ? 'compare' : 'next'); }
   }
   function landed() {
     const step = rolling; rolling = null; draw.walked.add(step.from);
@@ -176,7 +175,8 @@ export async function createTrial(ctx) {
   function wrong() {
     const fault = judge(D.machine, n);
     if (!fault) { makerWinds(); return; }
-    help = draw.fail(fault); stage('edit');
+    const help = draw.fail(fault); stage('edit');
+    if (help) say(help, .65);
   }
   function alone() {
     if (won) return;
@@ -185,21 +185,27 @@ export async function createTrial(ctx) {
       say(clacks < n ? SAY.soon(clacks) : SAY.coal(n)); stage('wrong'); return;
     }
     if (gold < 0) { stage('compare'); return; }
-    if (++gold === 2) { won = true; mode = 'forever'; say(n === 2 ? SAY.done : SAY.bread); stage('win'); }
+    if (++gold === 2) {
+      won = true; mode = 'forever'; stage('win');
+      say(n === 2 ? [SAY.done, ...SAY.circles] : SAY.bread);
+    } else walk(BOARD, 'write');   /* One winding, two trays. His pencil and the next tray tell the rest. */
   }
   function talkToMaker() {
-    if (!won) { say(phase === 'ring' ? SAY.silent : SAY.arrow, 4.5); return; }
-    if (n === 3) { say(SAY.circles, 5.5); return; }
+    if (ui.talking) return;
+    if (!won) { say(phase === 'ring' ? SAY.silent : SAY.arrow); return; }
+    if (n === 3) { say(SAY.circles); return; }
     putAway(); won = false; mode = 'guard'; n = 3; fresh = true; draw.recipe(n);
-    say(SAY.recipe); sound('pencil'); stage('edit');
+    empty = false; fire.show(0, n); sound('pencil'); stage('edit'); say(SAY.recipe, .65);
   }
 
   function tick(dt) {
     elapsed += dt; lastPull -= dt; markDelay -= dt;
-    if (colourIn > 0 && (colourIn -= dt) <= 0) fire.show(clacks, n);
     if (up && phase !== 'roll') left -= dt;
     switch (phase) {
-      case 'start': if (elapsed >= 1.5) load(); break;
+      case 'scorched':
+        if (elapsed >= .8 && !ui.calling) { stage('start'); say(SAY.start); }
+        break;
+      case 'start': case 'advice': case 'win': load(); break;
       case 'hop':
         if (elapsed >= .4) { h.place(front.x, front.z, Math.PI / 2, 0); walk(SILL, 'hold'); stage('prepare'); }
         break;
@@ -211,9 +217,11 @@ export async function createTrial(ctx) {
         if (mode === 'outside') { if (clacks === 3) { out(); stage('burn'); } else left = span; }
         else if (design()) roll();
         else if (mode === 'show') {
-          if (clacks === 1) { say(SAY.blond); left = span; } else { answer = SAY.gold; collect(); }
+          colourIn = 0; fire.show(clacks, n);
+          if (clacks === 1) left = span = ui.shout(SAY.blond);
+          else { ui.shout(SAY.gold); collect(); }
         } else if (clacks === 2 && spoiled >= (inside ? 4 : 3)) {
-          out(); walk(SILL, 'hold'); stage('wait'); say(SAY.wait);
+          out(); dark = false; walk(SILL, 'hold'); stage('wait'); say(SAY.wait, .6);
         } else if (clacks === 3) {
           if (inside) { sound('knock'); sound('knock', { delay: .3 }); }
           spoiled++; answer = SAY[mode][3]; collect();
@@ -226,25 +234,28 @@ export async function createTrial(ctx) {
         if (elapsed >= 1) { out(); sound('tray', { gain: .66 }); stage('take'); }
         break;
       case 'take':
-        if (elapsed >= .4) { stage('result'); if (active()) { say(answer); answer = ''; } else alone(); }
+        if (elapsed >= .4) { stage('result'); if (answer) { say(answer); answer = ''; } else if (design()) alone(); }
         break;
-      case 'result': if (elapsed >= 2.2) active() ? more() : load(); break;
-      case 'advice': if (elapsed >= 2.9) load(); break;
-      case 'chain': if (elapsed >= 2.25) wind(true); break;
+      case 'result':
+        if (active()) { if (!ui.calling) more(); }
+        else if (elapsed >= (won ? 2.2 : .6)) load();
+        break;
+      case 'chain': walk(PULL, 'point'); stage('approach'); break;
+      case 'approach': if (!maker.walking || elapsed >= 2.25) wind(true); break;
+      case 'ready': walk(SILL, 'hold', 1.2); stage('prepare'); break;
       case 'wind': if (elapsed >= fall) arriveAtStart(); break;
       case 'roll': if (D.lit) landed(); break;
       case 'back': if (elapsed >= .58) turn(); break;
       case 'ring': if (elapsed >= 12) { say(SAY.shrug); stage('next'); } break;
-      case 'next': if (elapsed >= 2.2) load(); break;
-      case 'compare': if (elapsed >= 2.2) makerWinds(); break;
+      case 'next': if (!ui.calling) load(); break;
+      case 'compare': if (!ui.calling) makerWinds(); break;
       case 'again': if (elapsed >= 1.7) wind(); break;
-      case 'wrong': if (elapsed >= 1.5) wrong(); break;
-      case 'edit': if (help && elapsed >= 1.5 && !D.held) { say(help, 5); help = ''; } break;
-      case 'win': if (elapsed >= 2.7) { load(); if (n === 2) say(SAY.circles, 5.5); } break;
+      case 'wrong': wrong(); break;
     }
   }
 
   function buttons() {
+    if (ui.talking) return '';
     if ((mode === 'eyes' || inside) && (phase === 'wait' || phase === 'bake' && elapsed >= .45)) return 'call';
     if (won) return 'again';
     if (D.held) return 'cancel';
@@ -257,30 +268,30 @@ export async function createTrial(ctx) {
     if (key === 'pull') makerWinds();
     if (key === 'again') { leave(); restart(); enter(); }
   }
-  const action = () => active() && phase !== 'door' ? buttons() === 'call' ? press('call') : true : false;
+  const action = () => !game.ui.saying && active() && phase !== 'door' ? buttons() === 'call' ? press('call') : true : false;
   const keys = { KeyE: action, Enter: action, NumpadEnter: action, KeyQ: () => press('cancel'), KeyT: () => press('pull'), KeyR: () => press('again') };
   const chainSpot = { id: 'cuckoo-chain', ...chain, reach: 1.23, about: { ...chain, r: .48, tall: 1.85 }, verb: KEYS.pull, title: KEYS.chain,
     when: canPull, do: pull };
   /* The whole clock is one target for a finger. Both sides work underfoot, including during a jump. */
-  const clockOpen = () => here && (phase === 'door' || won && (canPull() || Math.hypot(h.x - chain.x, h.z - chain.z) > 1.23));
+  const clockOpen = () => here && !ui.talking && (phase === 'door' || won && (canPull() || Math.hypot(h.x - chain.x, h.z - chain.z) > 1.23));
   const west = { id: 'cuckoo-box', ...front, d: 1.95, round: 2, reach: 1.87, about: { ...at(5.1, -4.46), r: 1.28, tall: 2.35 },
     verb: KEYS.enter, title: KEYS.clock, when: clockOpen, do: () => won ? say(SAY.full) : enterBox() };
   const south = { ...west, ...at(5.2, -3.54), id: 'cuckoo-dial', about: null, d: 0, w: 2.4, reach: 1.3 };
-  const talk = maker.spot({ id: 'cuckoo-maker', reach: 1.95, about: { get x() { return maker.x; }, get z() { return maker.z; }, r: .5, tall: 1.55 },
-    when: () => here && design(), do: talkToMaker });
+  const talk = maker.spot({ id: 'cuckoo-maker', reach: 1.95, about: { get x() { return maker.x; }, get z() { return maker.z; }, r: .5, get tall() { return maker.model.tall; } },
+    when: () => here && design() && !ui.talking && !D.held, do: talkToMaker });
   const spots = [chainSpot, west, south, talk], ground = D.spots.find(s => s.ground);
   function controls(dt) {
     const edit = phase === 'edit', cut = phase === 'cut';
     const mark = rings && !won && markDelay <= 0 && (edit || cut || ['ring', 'next', 'bake', 'back'].includes(phase));
-    draw.controls(cut, mark, edit, phase === 'ring', dt); ui.button(buttons());
-    const all = D.group.visible && design(), map = design() || phase === 'door';
+    draw.controls(cut, mark, edit, phase === 'ring', dt, ui.talking); ui.button(buttons());
+    const all = !ui.talking && D.group.visible && design(), map = !ui.talking && (design() || phase === 'door');
     const count = all ? D.spots.length : Number(map);
     if (spots.length !== 4 + count) spots.splice(4, spots.length, ...all ? D.spots : map ? [ground] : []);
   }
   function goal() {
     if (phase === 'door') return { text: GO.enter, at: door };
     if (active()) return { text: mode === 'show' ? GO.look : inside ? GO.dark : GO.call };
-    if (won) return { text: n === 2 ? GO.more : GO.over, tag: GOAL.tag, at: n === 2 ? { x: maker.x, z: maker.z, y: 1.9 } : null };
+    if (won) return { text: n === 2 ? GO.more : GO.over, tag: GOAL.tag, at: n === 2 ? { x: maker.x, z: maker.z, y: maker.y + maker.model.tall } : null };
     if (D.held) return { text: draw.guide ? GO.led : GO.lay };
     if (phase === 'cut') return { text: GO.take, at: D.where({ socket: [draw.path.last, 'a'] }) };
     if (draw.red && phase === 'edit') {
@@ -297,30 +308,43 @@ export async function createTrial(ctx) {
   }
   function enter() {
     here = true; wide = false; idle = lastPull = 0; ui.enter(); game.keys(keys);
-    if (!eyes) { mode = 'eyes'; out(); stand(SILL, 'hold'); stage('start'); say(SAY.start, 4.2); }
+    if (!eyes) {
+      /* The maker is shared. He can only come over and see the smoke when the player steps onto these tiles. */
+      const burnt = phase === 'burn';
+      mode = 'eyes'; out(); stand(SILL, 'hold'); empty = false; colourIn = 0;
+      if (burnt) { stage('scorched'); ui.shout(SAY.burns); }
+      else { fire.show(0); stage('start'); say(SAY.start, .8); }
+    }
     else if (ears < 2) { mode = 'ears'; exitBox(!said.has('enter')); }
     else {
       mode = won ? 'forever' : 'guard'; stand(BOARD, 'write');
       if (won) wind();
-      else if (!D.group.visible) { say(SAY.why); walk(PULL, 'point'); stage('chain'); }
+      else if (!D.group.visible) { stand(SILL, 'hold'); introduce(); }
       else stage('edit');
     }
     controls(0);
   }
   function leave() {
-    here = false; outside(); putAway(); maker.haste = 1; ui.leave(); spots.length = 4;
+    here = false; answer = ''; outside(); putAway(); maker.haste = 1; ui.leave(); spots.length = 4;
     mode = 'outside'; stage('away');
   }
+  function showingDoor() { return ui.talking && (phase === 'door' || phase === 'chain' || phase === 'advice' && spoiled === 3); }
   function view(w, height) {
     const portrait = w < height;
-    if (active() && !['door', 'hop'].includes(phase) && !wide) {
-      const peek = inside && spoiled >= 3, x = peek ? 0 : -1.68;
+    if (showingDoor()) return { from: { ...at(-.7, .8), y: 3.8 }, at: { ...at(2.1, -4.4), y: .83 }, across: 10.1, alone: true };
+    if (active() && !['door', 'hop'].includes(phase) && (!wide || ui.talking || ui.calling)) {
+      const peek = dark && spoiled >= 3, x = peek ? 0 : -1.68;
       return { from: { ...at(x, portrait ? -1.05 : -.39), y: portrait ? 3.45 : 2.54 }, at: { ...at(x, -4.66), y: .92 }, across: peek ? 4.2 : 7.24, alone: true };
+    }
+    if (design() && ui.talking && !portrait) {
+      const x = w / height > 2 ? 3.9 : 3.15;
+      return { from: { ...at(x, 7.65), y: 11.64 }, at: { ...at(x, .46), y: .21 }, across: 13.6, talk: 'right' };
     }
     if (portrait) {
       /* Leave the right-hand plate and the pigeon's head in the picture as he walks behind it. */
       const x = n === 3 ? .48 : .1;
-      return { from: { ...at(x, 5.7), y: 11.6 }, at: { ...at(x, .34), y: .21 }, across: design() ? n === 3 ? 13.45 : 12.6 : 14.8 };
+      const shift = ui.talking ? 2.6 : 0;
+      return { from: { ...at(x, 5.7 + shift), y: 11.6 }, at: { ...at(x, .34 + shift), y: .21 }, across: design() ? n === 3 ? 13.45 : 12.6 : 14.8 };
     }
     return { from: { ...at(0, 7.65), y: 11.64 }, at: { ...at(0, .46), y: .21 }, across: 13.6 };
   }
@@ -329,7 +353,7 @@ export async function createTrial(ctx) {
     update(dt, time, who) {
       if (here) {
         const moving = !!(who.wx || who.wz || game.input.right || game.input.ahead);
-        if (inside && phase !== 'hop') {
+        if (inside && phase !== 'hop' && (!ui.talking || phase === 'result')) {
           pushed = moving ? pushed + dt : 0;
           if (pushed >= .3) {
             if (['run', 'take', 'result'].includes(phase)) leaving = true;
@@ -339,10 +363,13 @@ export async function createTrial(ctx) {
         idle = moving ? 0 : idle + dt; wide = !inside && (moving || wide && idle < .85);
         if (D.group.visible) draw.update(dt, time, who);
       }
-      tick(dt); fire.update(dt, time, up, left / span, away, empty); box.update(dt);
+      /* Finish the turn he has already heard, even while the next one waits for him to read. */
+      if (colourIn > 0 && (colourIn -= dt) <= 0) fire.show(clacks, n);
+      if (!here || !ui.reading(dt)) tick(dt);
+      fire.update(dt, time, up, left / span, away, empty); box.update(dt, showingDoor());
       if (here) { controls(dt); ui.update(dt, dark, spoiled >= 3, phase === 'run' && clacks === 3, design() ? 'draw' : phase === 'door' ? 'door' : 'play'); }
     },
-    probe: { D, get state() { return { mode, phase, clacks, left, span, elapsed, dark, colour: fire.colour, line: ui.line, light: D.lit, red: draw.red,
+    probe: { D, get state() { return { mode, phase, clacks, left, span, elapsed, dark, colour: fire.colour, line: ui.line, talking: ui.talking, light: D.lit, red: draw.red,
       held: D.held, eyes, ears, won, n, button: buttons(), goal: goal().text, spoiled, guide: draw.guide }; } }
   };
 }
