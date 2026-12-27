@@ -35,7 +35,9 @@ if (opt.storage) {
 await p.until("document.querySelector('.title .go') && getComputedStyle(document.querySelector('.title .go')).visibility !== 'hidden'", 40000);
 if (opt.at) {
   const [place, x, z, yaw = 0, y] = opt.at.split(',');
-  await sleep(700); await p.run("document.querySelector('.title .go').click()"); await p.until(`window.game?.name === '${place}' && game.mode === 'play'`, 60000);
+  await sleep(700); await p.run("document.querySelector('.title .go').click()"); await p.until("window.game?.mode === 'play'", 60000);
+  if (await p.run(place => game.name !== place, place)) await p.run(async place => { await game.travel(place); }, place);
+  await p.until(`game.name === '${place}' && ['play', 'scene'].includes(game.mode)`, 60000);
   await p.run((x, z, yaw, y) => y === null ? game.warp(x, z, yaw * Math.PI / 180, .1) : game.warp(x, z, yaw * Math.PI / 180, .1, y), +x, +z, +yaw, y === undefined ? null : +y); await sleep(900);
 }
 
