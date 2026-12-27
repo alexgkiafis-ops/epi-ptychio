@@ -137,7 +137,8 @@ export async function drawing({ game, group, at, rest }, laid, marked) {
     red = fault; D.blame(red.blame);
     const which = red.type + (red.blame.arrow?.[0] ?? red.target), count = times[which] = (times[which] ?? 0) + 1;
     guide = count >= 3;
-    if (guide) return SAY.together;
+    /* For a ring the task already says whether to add or remove it. Only an arrow can be laid on the flash. */
+    if (guide) return red.blame.arrow ? SAY.together : '';
     if (count === 2 && red.blame.arrow) {
       point(red.to);
       return SAY.went((path.ids.length - 1) % n + 1, D.words(red.to).split(' ').at(-1));

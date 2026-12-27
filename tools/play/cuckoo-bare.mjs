@@ -1,6 +1,8 @@
 /* The cuckoo, by key and with one finger. Run with tools/play.mjs, also with --phone --size=390x844.
+   --repeat burns three trays in the dark, misses three calls and burns three more while the maker draws.
    --mess waits for help, misses a ring and burns a tray. --loops tries bad loops and extra rings. --sides checks the board and both sides of the clock. */
-import { SAY } from '../../src/trials/cuckoo/words.js';
+import { again } from '../../src/trials/again.js';
+import { AGAIN, GO, SAY } from '../../src/trials/cuckoo/words.js';
 
 export default async p => {
   await p.begin(); await p.travel('trials'); await p.read(); p.still = true;
@@ -8,13 +10,14 @@ export default async p => {
   await p.warp(x, z + 8.6, 180);
   await p.until('!!game.place.probe.all.find(t => t.line.id === "cuckoo").trial', 15);
   await p.run('window.bird = game.place.probe.all.find(t => t.line.id === "cuckoo").trial.probe; true');
-  const mess = 'mess' in p.options, loops = 'loops' in p.options;
+  const said = again(AGAIN), repeat = 'repeat' in p.options, mess = 'mess' in p.options, loops = 'loops' in p.options || repeat;
   const state = () => p.run('bird.state');
   async function shot(name) {
     if (mess && !'outside burnt dough early shows example next coal waits offered west south out raw too-soon count knocks asleep ajar slit held-gold shrug no-ring black restart'.split(' ').includes(name)) return;
-    if (loops && !'explain loop help together elsewhere pull timely saved islands went led before blond pull1 pull2 full'.split(' ').includes(name)) return;
+    if (repeat && !/^(burn-|silent-|coal-|draw-|watching)/.test(name)) return;
+    if (loops && !repeat && !'explain loop help together elsewhere pull timely saved islands went led before blond pull1 pull2 full'.split(' ').includes(name)) return;
     const s = await state(), shout = { burnt: SAY.burns, shows: SAY.blond, example: SAY.gold, pull: SAY.pull, timely: SAY.timely, pull1: SAY.pull, pull2: SAY.pull }[name];
-    if (shout) p.ok('one shout at work', !s.talking && s.line === shout, s.line);
+    if (shout) p.ok('one shout at work', !s.talking && s.line === said(shout), s.line);
     /* Measure the type the reader sees. The same sentence can take twice as many lines on another screen. */
     if (s.line && name !== 'pause') p.ok('room for his words', await p.run(() => {
       const box = document.querySelector('#ui[data-talk] .talk, .cuckoo .reply:not(:empty)');
@@ -33,7 +36,9 @@ export default async p => {
   /* E (or the thumb) first finishes the letters, then turns the page. A shot of every line with the
      thing it speaks of still in view. The extra second tests that the oven waits for the reader. */
   async function hear(name, words) {
-    for (const [i, line] of [words].flat().entries()) {
+    for (const [i, first] of [words].flat().entries()) {
+      const line = said(first);
+      if (!line) { p.ok('no talk to dismiss', !(await state()).talking); continue; }
       await p.until('game.ui.saying', 30);
       if (await p.run('game.ui.typing')) await p.act();
       const before = await state();
@@ -142,6 +147,14 @@ export default async p => {
   await up(); await wait('hop', 0, .17); await shot('hop');
   await wait('bake', 0, 1.2); await shot('dark');
   await p.state();
+  if (repeat) {
+    for (let i = 1; i <= 3; i++) {
+      await hear('burn-' + i, SAY.ears[3]);
+      if (i === 2) await hear(null, SAY.count);
+      if (i === 3) await hear(null, SAY.ajar);
+    }
+    await wait('bake', 0, 1.2); await p.state();   /* Begin counting after the door shuts, as on the first tray. */
+  }
   if (mess) {
     await p.walk(0, -1, .52); await hear('out', SAY.box);
     await up(); await wait('bake', 0, .8); await call(); await hear('raw', SAY.ears[0]);
@@ -169,30 +182,37 @@ export default async p => {
   await wait('prepare', 0, .25); await shot('stand');
   await wait('bake', 0, .8); await shot('guard');
   await hear('broken', SAY.stuck); await wait('cut', 1, 1); await shot('cut');
-  if (loops) {
+  if (loops && !repeat) {
     await maker();
     await hear('explain', SAY.arrow); await p.wait(1);
   }
   await take('p0'); await shot('held');
   await act('KeyQ'); await p.wait(.65); p.ok('cancelled', !(await state()).held);
   if (loops) {
-    await take('p0'); await lay('p0'); await hear(null, SAY.silent); await wait('edit', 2, .5); await shot('loop');
-    await act(); await wait('again'); await hear(null, SAY.draw); await hear(null, SAY.coal(2)); await hear('help', SAY.went(1, 'κανένα')); await p.wait(1);
-    await act(); await wait('again'); await hear(null, SAY.coal(2)); await hear('together', SAY.together); await p.wait(1);
+    await take('p0'); await lay('p0'); await hear('silent-1', SAY.silent); await wait('edit', 2, .5); await shot('loop');
+    await act(); await wait('again'); await hear('draw-1', SAY.draw); await hear('coal-1', SAY.coal(2)); await hear('help', SAY.went(1, 'κανένα')); await p.wait(1);
+    await act(); await wait('again'); await hear('draw-2', SAY.draw); await hear('coal-2', SAY.coal(2)); await hear('together', SAY.together); await p.wait(1);
   }
   await take('p0'); await lay('p1');
   if (loops) { await act(); await wait('wind'); }
   await wait('bake', 1, .42); await shot('first');
-  await wait('cut', 2, .85); await shot('stuck');
+  await hear('stuck-again', SAY.stuck); await wait('cut', 2, .85); await shot('stuck');
   await take('p1'); await lay('p2');
-  await hear('quiet', SAY.silent); await wait('ring', 2, 1); await shot('silent');
+  await hear(repeat ? 'silent-2' : 'quiet', SAY.silent); await wait('ring', 2, 1); await shot('silent');
+  if (repeat) {
+    await hear(null, SAY.shrug); await hear(null, SAY.stuck); await wait('cut', 1, .6);
+    await take('p2'); await lay('p1'); await hear('silent-3', SAY.silent); await wait('edit', 2, 1);
+    p.ok('the red circle still asks for its ring', (await state()).goal === GO.missing);
+    await act(); await wait('bake', 0, .6); await hear(null, SAY.draw); await shot('watching');
+    await hear('coal-3', SAY.coal(2)); return;
+  }
   if (loops) {
     await mark('p1'); await hear('elsewhere', SAY.elsewhere); await p.wait(1); await mark('p1');
-    await wait('cut', 1, .6); await mark('p2');
+    await hear(null, SAY.stuck); await wait('cut', 1, .6); await mark('p2');
     const chain = { x: x + 4.23, z: z - 3.36, y: .45 };
     const pull = async () => { await use('cuckoo-chain', chain); await wait('wind', 0, .3); };
     await pull(); await shot('pull'); await wait('next', 2, .5); await shot('timely');
-    await wait('cut', 1, .6); await take('p2'); await lay('p0'); await hear(null, SAY.silent); await wait('edit', 2, 1);
+    await hear(null, SAY.stuck); await wait('cut', 1, .6); await take('p2'); await lay('p0'); await hear(null, SAY.silent); await wait('edit', 2, 1);
     const text = () => p.run('bird.D.text()'), saved = await text();
     await take('p2'); await p.go(x, z + 8); await p.go(x, z + 4); await wait('edit', 0, 1);
     p.ok('still red and restored', (await state()).red && await text() === saved); await shot('saved');
@@ -213,20 +233,20 @@ export default async p => {
     await wait('bake'); await up(); await hear('full', SAY.full); return;
   }
   if (mess) {
-    await hear('shrug', SAY.shrug); await wait('cut', 1, .65);
+    await hear('shrug', SAY.shrug); await hear(null, SAY.stuck); await wait('cut', 1, .65);
     await take('p2'); await lay('p1'); await hear(null, SAY.silent); await wait('edit', 2, 1); await shot('no-ring');
     await act(); await hear(null, SAY.draw); await hear('black', SAY.coal(2)); await wait('edit', 0, 1);
   }
   if (!mess) {
     await on('p2', false, true); await hear('calls', SAY.late);
-    await wait('cut', 1, .88); await shot('third');
+    await hear('stuck-last', SAY.stuck); await wait('cut', 1, .88); await shot('third');
     await take('p2'); await lay('p0'); await wait('bake', 1, .52); await shot('back');
     await hear('miss', SAY.silent);
     await wait('edit', 2, 1); await shot('red');
     p.ok('third arrow red', (await state()).red?.blame.arrow[0] === 'p2');
     await take('p2'); await lay('p1'); await p.wait(.85); await shot('fixed');
   } else await mark('p2');
-  await act(); await wait('wind', 0, .38); await shot('again'); if (!mess) await hear('draw', SAY.draw);
+  await act(); await wait('wind', 0, .38); await shot('again'); await hear('draw', SAY.draw);
   await wait('bake', 1, .68); await shot('alone');
   await wait('run', 2, .46); await shot('cuckoo');
   await wait('result', 2, .26); await shot('gold1');
@@ -237,7 +257,7 @@ export default async p => {
     await p.go(x, z + 8); await p.go(x, z + 4); await wait('bake', 0, 1.6); await shot('return');
     await maker();
     await hear('loaves', SAY.recipe); await wait('edit', 0, 1); await shot('recipe');
-    await act(); await hear('pale', SAY.soon(2)); await wait('edit', 2, 1); await shot('extra');
+    await act(); await hear('painting', SAY.draw); await hear('pale', SAY.soon(2)); await wait('edit', 2, 1); await shot('extra');
     await mark('p2'); await take('p2'); await lay('p3'); await p.wait(.8); await shot('four');
     await take('p3'); await lay('p1'); await mark('p3'); await shot('ready');
     await act();

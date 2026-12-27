@@ -3,7 +3,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { right, arrive, caught, judge, witnessed, chain } from '../src/trials/cuckoo/rules.js';
-import { SAY, GO, NAMES, KEYS } from '../src/trials/cuckoo/words.js';
+import { AGAIN, SAY, GO, NAMES, KEYS } from '../src/trials/cuckoo/words.js';
+
+const repeats = new Map(AGAIN), second = line => repeats.get(line)[0], later = line => repeats.get(line)[1];
 
 test('the script contains every line, including every filling of the three variable lines', () => {
   const script = readFileSync('docs/script-cuckoo.md', 'utf8');
@@ -15,8 +17,14 @@ test('the script contains every line, including every filling of the three varia
     if (i < k || k === 1 && i > 1) said.push(line);
   }
   for (const text of [...said, ...Object.values(GO), ...NAMES, ...Object.values(KEYS)]) assert.ok(script.includes(text), text);
+  assert.equal(repeats.size, 25 + 2 + 2 + 8);
+  for (const [first, [next, last]] of repeats) {
+    assert.ok(said.includes(first), first);
+    assert.ok(script.includes(`- ${first}\n  - Δεύτερη φορά · ${next || '—'}\n  - Από την τρίτη φορά · ${last || '—'}`), first);
+  }
+  const firsts = script.split('\n').filter(line => line.startsWith('- ')).join('\n');
   for (const pair of [SAY.start, SAY.enter, SAY.why, SAY.stuck, SAY.circles, SAY.recipe])
-    assert.ok(script.includes(pair.join('\n- ')), pair.join(' '));
+    assert.ok(firsts.includes(pair.join('\n- ')), pair.join(' '));
 });
 
 /* Include loops, detached islands, all permutations of the places and all combinations of rings. */
@@ -168,16 +176,16 @@ test('a visit, one bad arrow, a repair and a fresh visit', async () => {
   assert.deepEqual(D.laid, ['p0', 'p1', 'p2']); assert.deepEqual(D.machine.finals, ['p2']);
   assert.equal(D.machine.moves.length, 3); assert.equal(D.words('p1').trim() + D.words('p2').trim(), '');
   await step('p0', true); await step('p1'); assert.equal(D.text(), good);
-  key('T'); await wait('bake'); assert.equal(s().span, 2.6);
+  key('T'); await hear(SAY.draw); await wait('bake'); assert.equal(s().span, 2.6);
   await wait('bake', 1); assert.equal(s().span, 2.6);   /* Its destination just gained a ring. */
   await wait('result', 2); await wait('bake'); assert.equal(s().span, 2.6);
   await wait('bake', 1); assert.equal(s().span, 1.2);
   await hear(SAY.done); assert.deepEqual(trial.won(), [true, true, true]);
   await hear(SAY.circles, 2); await wait('bake');
   stand(4.2, -3.35);
-  for (const k of [1, 2]) {
+  for (const [k, shout] of [[1, SAY.pull], [2, second(SAY.pull)], [1, '']]) {
     await wait('roll', k); assert.equal(g.offered(), 'cuckoo-chain'); await g.act();
-    await g.run(.2); assert.equal(s().line, SAY.pull); assert.equal(s().clacks, 0); assert.ok(!g.offered(), g.offered());
+    await g.run(.2); assert.equal(s().line, shout); assert.equal(s().clacks, 0); assert.ok(!g.offered(), g.offered());
     await wait('bake'); assert.equal(D.lit, 'p0'); assert.equal(s().span, 2.6);
   }
   await wait('result', 2);
@@ -188,11 +196,33 @@ test('a visit, one bad arrow, a repair and a fresh visit', async () => {
   await walkOut(); assert.ok(s().won); assert.equal(D.text(), good);
   const talk = trial.spots.find(a => a.id === 'cuckoo-maker');
   talk.do(); await g.run(.2); assert.equal(s().n, 3); assert.equal(s().goal, GO.three); assert.equal(D.text(), good);
-  await hear(SAY.recipe, 2); key('T'); await hear(SAY.soon(2)); await wait('edit'); assert.equal(s().goal, GO.extra);
+  await hear(SAY.recipe, 2);
+  for (const line of [SAY.soon(2), second(SAY.soon(2)), later(SAY.soon(2))]) {
+    key('T'); if (line === SAY.soon(2)) await hear(second(SAY.draw));
+    await hear(line);
+    /* No instruction about moving an arrow when it is the ring that must go. */
+    assert.ok(await g.until(() => s().phase === 'edit', 1));
+    assert.equal(s().talking, false); assert.equal(s().goal, GO.extra);
+  }
+  assert.ok(s().guide);
   await step('p2'); await step('p2', true); await step('p3'); await step('p3', true); await step('p1'); await step('p3');
   assert.deepEqual(D.machine, { alphabet: ['a'], ...right(3) }); key('T'); await hear(SAY.bread);
   await g.run(61); assert.equal(s().goal, GO.over); await walkOut(); assert.equal(s().goal, GO.over);
   g.watch = null; key('R'); assert.equal(s().n, 2); assert.deepEqual(D.laid, ['p0']); assert.equal(s().phase, 'start');
+});
+
+test('coming back remembers the invitation, a silent door opens at once and a restart forgets', async () => {
+  const { g, s, key, clock, wait, walkOut, trial, hear } = await visit();
+  await wait('bake', 2); key('E'); await wait('door');
+  await clock(); await g.push(1, 0, .45); await hear(SAY.box);
+  await walkOut(); await hear(second(SAY.box));
+  await clock(); await g.push(1, 0, .45);
+  assert.deepEqual([s().phase, s().goal, s().talking, s().line], ['door', GO.enter, false, '']);
+  assert.match(g.offered(), /^cuckoo-(box|dial)$/);
+  await g.act(); assert.equal(s().phase, 'hop');
+  trial.leave(); trial.restart(); trial.enter();
+  await hear(SAY.start); await wait('bake', 2); key('E'); await hear(SAY.eyes[2]); await hear(SAY.enter);
+  await clock(); await g.push(1, 0, .45); await hear(SAY.box);
 });
 
 test('the example has no button and the pigeon can wait for as long as it likes in the dark', async () => {
@@ -209,8 +239,9 @@ test('the example has no button and the pigeon can wait for as long as it likes 
     stand(a, -3.9); await g.run(.25); assert.ok(!g.offered(), g.offered());
   }
   await clock(); await g.push(1, 0, .45); await hear(SAY.box); await clock();
-  for (let i = 1; i < 5; i++) {
-    await hear(SAY.ears[3]); assert.equal(s().spoiled, i);
+  const burnt = SAY.ears[3], answers = [burnt, second(burnt), later(burnt), later(burnt)];
+  for (let i = 1; i <= answers.length; i++) {
+    await hear(answers[i - 1]); assert.equal(s().spoiled, i);
     if (i === 2 || i === 3) { await hear(i === 2 ? SAY.count : SAY.ajar); }
     await wait('bake', 0, .6); assert.equal(s().goal, GO.dark);
   }
@@ -227,17 +258,17 @@ test('repeat the same fault, follow the hint, choose elsewhere and rewind with o
   await hear(SAY.wound); await hear(SAY.guard); await hear(SAY.stuck);
   talk.do(); await hear(SAY.arrow);
   await wait('cut', 1, .6); await step('p0', true); assert.deepEqual(D.down, ['p1']); await step('p0');
-  await wait('edit'); assert.equal(s().goal, GO.fix);
+  await hear(SAY.silent); await wait('edit'); assert.equal(s().goal, GO.fix);
   key('T'); await hear(SAY.draw); await hear(SAY.coal(2)); await hear(SAY.went(1, 'κανένα'));
   assert.equal(D.words(s().red.to), NAMES[0]);
-  key('T'); await hear(SAY.coal(2)); await hear(SAY.together);
+  key('T'); await hear(second(SAY.draw)); await hear(second(SAY.coal(2))); await hear(SAY.together);
   assert.equal(s().button, ''); assert.equal(s().goal, GO.led);
   await step('p0', true); assert.equal(s().button, 'cancel');
   await g.run(.6); assert.ok(!g.offered(), g.offered()); await step('p1');
-  assert.equal(s().button, 'pull'); key('T'); await wait('cut', 2, .6);
-  await step('p1', true); await step('p2'); await wait('ring'); assert.equal(s().goal, GO.choose);
-  talk.do(); await hear(SAY.silent); await step('p1'); await hear(SAY.elsewhere); await step('p1');
-  await wait('cut', 1, .6); await step('p2');
+  assert.equal(s().button, 'pull'); key('T'); await hear(SAY.stuck.map(second)); await wait('cut', 2, .6);
+  await step('p1', true); await step('p2'); await hear(second(SAY.silent)); await wait('ring'); assert.equal(s().goal, GO.choose);
+  talk.do(); await hear(later(SAY.silent)); await step('p1'); await hear(SAY.elsewhere); await step('p1');
+  await hear(SAY.stuck.map(later)); await wait('cut', 1, .6); await step('p2');
   stand(4.2, -3.32); await g.run(.3); await g.act(); await wait('next', 2);
   assert.equal(s().line, SAY.timely);
   await wait('cut', 1, .6); await step('p2', true); await step('p1'); await wait('compare'); await hear(SAY.done); await hear(SAY.circles);

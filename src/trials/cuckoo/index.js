@@ -5,7 +5,8 @@ import { arrive, caught, judge, witnessed } from './rules.js';
 import { drawing } from './drawing.js';
 import { clock, oven, tiles } from './oven.js';
 import { screen } from './screen.js';
-import { GO, KEYS, SAY } from './words.js';
+import { AGAIN, GO, KEYS, SAY } from './words.js';
+import { again } from '../again.js';
 import { GOAL } from '../lines.js';
 
 const BOARD = [-3.84, -3.86, -1.65], SILL = [-1.12, -4.13, 1.99], GUARD = [-1.29, -4.11, .38], PULL = [3.53, -3.6, 1.6];
@@ -14,9 +15,10 @@ export async function createTrial(ctx) {
   const { game, maker, at, rest, group } = ctx, h = game.hero, solids = tiles(group, at);
   await rest(); const fire = oven(group); await rest();
   const draw = await drawing(ctx, laid, marked), { D } = draw;
-  await rest(); const box = clock(group, D), ui = screen(game, maker, press), say = ui.say;
+  await rest(); const box = clock(group, D), ui = screen(game, maker, press), said = again(AGAIN);
   const door = { ...at(4.2, -4.46), y: 1.55 }, front = at(3.43, -4.46), chain = at(4.23, -3.36);
-  const lamp = D.group.getObjectByName('rolling lantern'), said = new Set();
+  const lamp = D.group.getObjectByName('rolling lantern');
+  let invited = false, explained = false;
   let here = false, begun = false, eyes = false, ears = 0, won = false, rings = false, spoiled = 0, n = 2, fresh = false;
   let mode = 'outside', phase = 'bake', elapsed = 0, span = 5, left = 5, clacks = 0, colourIn = 0, away = false, up = true, empty = false;
   let inside = false, dark = false, pushed = 0, leaving = false, idle = 0, wide = false, lastPull = 0;
@@ -24,7 +26,11 @@ export async function createTrial(ctx) {
   const active = () => ['eyes', 'ears', 'show'].includes(mode);
   const design = () => ['guard', 'alone', 'forever'].includes(mode);
   const sound = (name, more) => game.sound(name, here ? more : { ...at(0, -4.8), far: 9, ...more });
-  const once = (key, look) => { if (!said.has(key)) { said.add(key); say(SAY[key], look); } };
+  const shout = words => ui.shout(said(words));
+  function say(words, look) {
+    const lines = [words].flat().map(said).filter(Boolean);
+    if (lines.length) ui.say(lines, look);
+  }
   function stage(next) { phase = next; elapsed = 0; }
   function walk([x, z, yaw], pose, speed = 1) {
     const p = at(x, z);
@@ -83,7 +89,7 @@ export async function createTrial(ctx) {
   function exitBox(first = false) {
     outside(); out(); stage('door'); stand(SILL, 'hold');
     if (!first) { colourIn = 0; fire.show(0); }
-    if (first) once('enter', .8); else say(SAY.box, .8);
+    if (first) { invited = true; say(SAY.enter, .8); } else say(SAY.box, .8);
   }
   function more() {
     if (mode === 'eyes' && eyes) { mode = 'ears'; exitBox(true); return; }
@@ -116,7 +122,7 @@ export async function createTrial(ctx) {
   function canPull() {
     return here && design() && !ui.talking && !D.held && !draw.guide && lastPull <= 0 && !['chain', 'approach', 'wind', 'again'].includes(phase);
   }
-  function pull() { if (canPull()) { wind(); ui.shout(SAY.pull); } }
+  function pull() { if (canPull()) { wind(); shout(SAY.pull); } }
   function makerWinds() { ui.shout(); out(); walk(PULL, 'point', 1.3); stage('again'); }
   function arriveAtStart() {
     const start = arrive(D.machine, null, 0, false, n);
@@ -124,8 +130,8 @@ export async function createTrial(ctx) {
     if (start.call) { cuckoo(); say(SAY.before, .38); stage('wrong'); return; }
     /* Only now can he point to the lantern and its first circle. Keep the oven empty while he explains. */
     stage('ready');
-    if (!said.has('wound')) { once('wound', .36); once('guard', .36); }
-    else if (mode === 'alone' && !ui.calling) once('draw');
+    if (!explained) { explained = true; say([SAY.wound, SAY.guard], .36); }
+    else if (mode === 'alone' && !ui.calling) say(SAY.draw);
   }
   function roll() {
     const from = D.lit;
@@ -134,7 +140,7 @@ export async function createTrial(ctx) {
     D.roll('a').then(() => { if (!here || ['wind', 'edit'].includes(phase)) D.lamp(null); });
     left = span;
     if (!rolling) {
-      out(); sound('stuck'); sound('pencil'); draw.cuts.add(from); stage('cut'); once('stuck', .55);
+      out(); sound('stuck'); sound('pencil'); draw.cuts.add(from); stage('cut'); say(SAY.stuck, .55);
       return;
     }
     rolling.from = from; stage('roll');
@@ -163,7 +169,7 @@ export async function createTrial(ctx) {
     if (!take) {
       if (away) { away = false; sound('tray'); stage('back'); } else turn();
     } else if (!call) stage('ring');
-    else { ui.shout(SAY.timely); stage(draw.path.to ? 'compare' : 'next'); }
+    else { shout(SAY.timely); stage(draw.path.to ? 'compare' : 'next'); }
   }
   function landed() {
     const step = rolling; rolling = null; draw.walked.add(step.from);
@@ -218,8 +224,8 @@ export async function createTrial(ctx) {
         else if (design()) roll();
         else if (mode === 'show') {
           colourIn = 0; fire.show(clacks, n);
-          if (clacks === 1) left = span = ui.shout(SAY.blond);
-          else { ui.shout(SAY.gold); collect(); }
+          if (clacks === 1) left = span = shout(SAY.blond) || runs.show;
+          else { shout(SAY.gold); collect(); }
         } else if (clacks === 2 && spoiled >= (inside ? 4 : 3)) {
           out(); dark = false; walk(SILL, 'hold'); stage('wait'); say(SAY.wait, .6);
         } else if (clacks === 3) {
@@ -231,7 +237,12 @@ export async function createTrial(ctx) {
       case 'run':
         if (catchUp && left <= 0) { clack(); up = catchUp = false; }
         if (inside && dark && elapsed >= .63) { dark = false; sound('flap'); }
-        if (elapsed >= 1) { out(); sound('tray', { gain: .66 }); stage('take'); }
+        if (elapsed >= 1) {
+          out(); sound('tray', { gain: .66 });
+          /* Let a spoiled tray sound different as it lands, clear of the clacks inside the case. */
+          if (clacks !== n) sound('wrong', { gain: .4 });
+          stage('take');
+        }
         break;
       case 'take':
         if (elapsed >= .4) { stage('result'); if (answer) { say(answer); answer = ''; } else if (design()) alone(); }
@@ -304,7 +315,7 @@ export async function createTrial(ctx) {
     return { text: GO.watch, at: { ...(box.lantern.visible ? at(p.x, p.z) : { x: p.x, z: p.z }), y: p.y + .92 } };
   }
   function restart() {
-    draw.reset(); box.hang(); said.clear(); eyes = won = begun = rings = fresh = false; ears = spoiled = 0; n = 2; answer = '';
+    draw.reset(); box.hang(); said.clear(); invited = explained = eyes = won = begun = rings = fresh = false; ears = spoiled = 0; n = 2; answer = '';
   }
   function enter() {
     here = true; wide = false; idle = lastPull = 0; ui.enter(); game.keys(keys);
@@ -312,10 +323,10 @@ export async function createTrial(ctx) {
       /* The maker is shared. He can only come over and see the smoke when the player steps onto these tiles. */
       const burnt = phase === 'burn';
       mode = 'eyes'; out(); stand(SILL, 'hold'); empty = false; colourIn = 0;
-      if (burnt) { stage('scorched'); ui.shout(SAY.burns); }
+      if (burnt) { stage('scorched'); shout(SAY.burns); }
       else { fire.show(0); stage('start'); say(SAY.start, .8); }
     }
-    else if (ears < 2) { mode = 'ears'; exitBox(!said.has('enter')); }
+    else if (ears < 2) { mode = 'ears'; exitBox(!invited); }
     else {
       mode = won ? 'forever' : 'guard'; stand(BOARD, 'write');
       if (won) wind();
