@@ -131,7 +131,6 @@ test('writing: whole, touched, and the mix of the choices', () => {
 /* ---------- What happens in the hall ---------- */
 import { begin, best, draftOf, goal, hand, hold, note, suggest, tear, tries, verdict, white } from '../src/courses/k25/hall/play.js';
 import { LINES } from '../src/courses/k25/hall/lines.js';
-const count = t => t.split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length;
 
 test('memory: a draft comes back as it was, what is handed in stays, the next one is mixed differently', () => {
   const mem = {}, p = PAPERS[0]; let d = begin(mem, p); const n = mem.draft.n;
@@ -142,12 +141,12 @@ test('memory: a draft comes back as it was, what is handed in stays, the next on
   assert.equal(draftOf({ draft: { n: 3, text: '{bad' } }), null); assert.equal(draftOf({ draft: { n: 3, text: '{"paper":"1999","kept":{}}' } }), null);
 });
 test('the newest paper is suggested, and then the one he knows least', () => { assert.equal(suggest([]).id, '2026-06'); assert.equal(suggest(['june-1a']).id, '2024-09'); assert.equal(suggest(['june-1a', 'sept24-3']).id, '2024-06'); });
-test('what she says: 14 words a line, 45 a talk, and there is always a goal of 50 letters', () => {
+test('what she says: whole sentences for every paper, however it is filled in, and there is always a goal', () => {
   const talks = [LINES.meet, LINES.meetNew, LINES.exam, LINES.rules, LINES.page, LINES.time, ...Object.values(LINES.again)];
   for (const p of PAPERS) for (const k of [fresh(p), ours(p), { ...ours(p), '1α-θέση': 1 }, { ...ours(p), '4-προτάσεις': {}, '3-απόδειξη': [], '2β-θέση': null, '1α-θέση': null }, { ...fresh(p), 'stamp-3': true }]) {
     const r = mark(p, k), w = white(p, k); for (const e of [true, false]) talks.push(verdict(p, r, e)); if (w) talks.push([w, LINES.hand]); assert.equal(!w, [1, 2, 3, 4].every(n => !waiting(p, k, n)), w);
-    for (const t of note(r)) assert.ok(count(t) <= 30);
+    for (const t of note(r)) assert.ok(t.trim() && !/undefined|NaN|null/.test(t), t);
   }
-  for (const t of talks) { assert.ok(t.reduce((n, l) => n + count(l), 0) <= 45, t.join(' / ')); for (const l of t) assert.ok(count(l) <= 14, l); }
-  const b = [false, true]; for (const met of b) for (const isNew of b) for (const draft of [null, {}]) for (const sat of b) for (const filled of b) for (const result of [null, { pass: true }, { pass: false }]) for (const exam of b) for (const ended of b) { const [t, at] = goal({ met, isNew, draft, sat, filled, result, exam, ended }); assert.ok(t.length <= 52 && at, t); }
+  for (const l of talks.flat()) assert.ok(/[.;!»…]$/.test(l) && !/undefined|NaN|null/.test(l), l);
+  const b = [false, true]; for (const met of b) for (const isNew of b) for (const draft of [null, {}]) for (const sat of b) for (const filled of b) for (const result of [null, { pass: true }, { pass: false }]) for (const exam of b) for (const ended of b) { const [t, at] = goal({ met, isNew, draft, sat, filled, result, exam, ended }); assert.ok(t && at, t); }
 });

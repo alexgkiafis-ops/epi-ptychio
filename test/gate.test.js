@@ -1,4 +1,4 @@
-/* The lesson of the little gate waits. Whoever said that he can read a drawing, or walked past it, finished everything else and was told «Αυτά ήταν για την ώρα», and the only lesson about words,
+/* The lesson of the little gate waits. Whoever said that he can read a drawing, or walked past it, finished everything else and was told that this is all for now, and the only lesson about words,
    ε and the language of a machine was lost for his save: the drawing lay there dead (docs/feedback.md). Now it begins when he comes back to it, whenever that is. */
 import test from 'node:test';
 import assert from 'node:assert/strict';

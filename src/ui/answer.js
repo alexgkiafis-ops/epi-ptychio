@@ -32,7 +32,7 @@
    A PART has ask, the way it asks. All have
      given                       optional, for a grammar: { S: ['X', 'Y'] } tiles that lie there already when he sits down
      tell                        what he does now and why, one or two plain sentences, shown before it begins: that of the first part under the question
-     goal                        up to 50 letters, with a verb: 'Βάλε την επόμενη πρόταση της απόδειξης'
+     goal                        with a verb: 'Βάλε την επόμενη πρόταση της απόδειξης'
      before [text…]              optional: what stands in ink above its lines, like 'Όχι, η L δεν είναι κανονική.'
      rough true                  optional: this part is on the draft. It is not in the finished answer
 
@@ -208,7 +208,7 @@ export function createAnswer(game, sheet, { reader = 'Ο διορθωτής', be
       pieces.innerHTML = a.pieces.map((p, i) => `<button type="button" tabindex="-1" class="${p.kind}${p.off ? ' off' : ''}" data-do="piece:${p.id}"${p.off ? ' disabled' : ''}>${i < 9 && p.kind !== 'back' && p.kind !== 'tile' ? `<kbd>${i + 1}</kbd>` : ''}<span>${p.html}</span></button>`).join('');
       pieces.scrollTop = key === a.key ? was : 0;
       row.innerHTML = button('later', 'Αργότερα', 'Q', 'quiet') + (part.ask === 'grammar' ? button('undo', 'Σβήσε', 'X', 'quiet') : '') + (ready && !redo ? button('read', 'Δώσ’ το για έλεγχο', 'R', 'main') : '');
-      goal = redo ? mend?.goal ?? 'Διόρθωσε τη γραμμή που είναι σημειωμένη' : full ? `Δώσε την απάντηση για έλεγχο${touch() ? '' : ': R'}` : `${part.goal}${c && `${part.goal} (${c[0] + 1} από ${c[1]})`.length <= 50 ? ` (${Math.min(c[0] + 1, c[1])} από ${c[1]})` : ''}`;
+      goal = redo ? mend?.goal ?? 'Διόρθωσε τη γραμμή που είναι σημειωμένη' : full ? `Δώσε την απάντηση για έλεγχο${touch() ? '' : ': R'}` : `${part.goal}${c ? ` (${Math.min(c[0] + 1, c[1])} από ${c[1]})` : ''}`;
       ring((redo && ((mend?.kind === 'down' && lines.querySelector('li.bad [data-do^="down:"]:not([disabled])')) || (mend?.kind === 'other' && lines.querySelector('li[data-do]:not(.bad):not(.ok)')) || lines.querySelector('li.bad[data-do]'))) || (keep && (things().find(e => e.dataset.do === keep) ?? things().find(e => e.closest('.move') && e.dataset.do.slice(e.dataset.do.indexOf(':')) === keep.slice(keep.indexOf(':'))))) || (full ? $('[data-do=read]') : null));
       seen((!redo && at?.closest('.lines li')) || (lines.querySelector(redo ? '.bad' : '.slot, .hole.cur, li.cur') ?? lines.lastElementChild)); for (const f of slips) f();
       const x = await answer(key !== a.key || redo); key = a.key; fresh = keep = null;

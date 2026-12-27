@@ -34,7 +34,7 @@ export function createSwitch(ctx) {
     lights.on = true; may();
     act(null, async s => { await s.wait(.3); room.lamp('mountain', true); game.sound('junction', { x: -46, z: 4 }); await s.wait(1.6); }, LIGHTS).then(async () => {
       game.won(['dfa-complement', 'language-complement'], { spot: 'switch', hard: mem.fails?.['switch final'] ? 1 : 2 }); game.audio.layer('switch', 1, 4);
-      did('lamp'); await tell(null, T.done, { shows: [M, M, M, views.driver] });   /* both of them, while she compares them */
+      did('lamp'); await tell(null, T.done, { shows: [M, M, M, M, views.driver] });   /* both of them, while she compares them */
       lights.on = false; walks = { x: h.x, z: h.z }; room.train.go('stop');
     });
   }

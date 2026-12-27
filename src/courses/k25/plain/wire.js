@@ -81,7 +81,7 @@ export function createWire(ctx) {
   function calls() {
     called = true;
     stays = { x: WHO.lena.x, y: WHO.lena.y, z: WHO.lena.z, yaw: WHO.lena.yaw };
-    tell('lena', SAY.call, { shows: [ARMS, near(WHO.lena, h, 9) ? null : CALLS] }).then(() => { stays = null; });
+    tell('lena', SAY.call, { shows: [ARMS, ARMS, near(WHO.lena, h, 9) ? null : CALLS] }).then(() => { stays = null; });
   }
   let stays = null;   /* where Lena stands until she has said it */
   const CALLS = { from: { get x() { return WHO.lena.x - 4.4; }, y: 3.3, get z() { return WHO.lena.z - 3.4; } }, at: { get x() { return WHO.lena.x; }, y: 2.1, get z() { return WHO.lena.z; } }, across: 5 };   /* who it is that calls, for somebody who is far away */
@@ -90,11 +90,11 @@ export function createWire(ctx) {
     if (asking) return;
     asking = true; WHO.lena.look('hero');
     try {
-      while (heard < SAY.asks.length) { await tell('lena', SAY.asks.slice(heard), { shows: [room.views.tape, room.views.ribbon, null, room.views.keys].slice(heard), still: () => near(WHO.lena, h, 8), between: () => { heard++; } }); if (!near(WHO.lena, h, 8)) return; }
+      while (heard < SAY.asks.length) { await tell('lena', SAY.asks.slice(heard), { shows: [room.views.tape, room.views.tape, room.views.ribbon, null, room.views.keys, room.views.keys].slice(heard), still: () => near(WHO.lena, h, 8), between: () => { heard++; } }); if (!near(WHO.lena, h, 8)) return; }
       const yes = await ask('lena', SAY.ask, SAY.options);
       mem.lena = 2; if (yes) mem.known = true; keep();
       if (!yes) yard[STAR].board(true);
-      try { await tell('lena', yes ? SAY.yes : SAY.no, { shows: yes ? [] : [FOUR] }); } finally { yard[STAR].board(false); }
+      try { await tell('lena', yes ? SAY.yes : SAY.no, { shows: yes ? [] : [FOUR, FOUR] }); } finally { yard[STAR].board(false); }
       if (yes && near(h, P.telegraph, 3)) sits();
     } finally { asking = false; }
   }
@@ -157,7 +157,7 @@ export function createWire(ctx) {
       await five.run(r.word, { fast }); await s.wait(.2);
       await tell('lena', answer);
       const more = hint(text, mem.tries); together = more === 2;
-      if (more !== null) await tell('granny', [SAY.hints[more], ...!more && lostStar() ? [SAY.star] : []]);
+      if (more !== null) await tell('granny', [...[SAY.hints[more]].flat(), ...!more && lostStar() ? [SAY.star] : []]);
     }).then(answer => answer && opens(answer)).then(() => { sending = false; if (writing) { shows(true); panel('telegraph', () => desk.element); } else treads(); });
   }
   /** It is right: the arm that kept the train here goes up. */
@@ -200,7 +200,7 @@ export function createWire(ctx) {
         mark: writing || !r ? begin(toTry()) : what === 'round' ? on ? r.where({ disc: r.net.discs[0].path }) : begin(r) : on ? r.next() : begin(signs().includes(YARD[line].sign) ? toTry() : r) });
     },
     talk: {
-      lena() { if (mem.sent) { exam('lena', JUN21_1A, { ...L.LENA_SHEET, shows: (([side, along]) => { const x = h.x - WHO.lena.x, z = h.z - WHO.lena.z, v = z > Math.abs(x) ? along : x < 0 ? side : null; return v && L.LENA_SHEET.give.map(() => v); })(PAPER), award: 'june21-1a', seat: 'loop', skills: ['dfa-pattern', 'exam-regular-answer'], view: beside }); return; } if (!asked()) { if (near(WHO.lena, P.lena.wire, 2)) asks(); else tell('lena', SAY.call[1]); return; } tell('lena', SAY.again); },
+      lena() { if (mem.sent) { exam('lena', JUN21_1A, { ...L.LENA_SHEET, shows: (([side, along]) => { const x = h.x - WHO.lena.x, z = h.z - WHO.lena.z, v = z > Math.abs(x) ? along : x < 0 ? side : null; return v && L.LENA_SHEET.give.map(() => v); })(PAPER), award: 'june21-1a', seat: 'loop', skills: ['dfa-pattern', 'exam-regular-answer'], view: beside }); return; } if (!asked()) { if (near(WHO.lena, P.lena.wire, 2)) asks(); else tell('lena', SAY.call[2]); return; } tell('lena', SAY.again); },
       granny() { tell('granny', mem.sent ? onPlatform() ? L.IDLE.lena : L.IDLE.toLena : !asked() ? L.IDLE.toWire : writing || near(h, P.telegraph, 5) || all() || mem.known ? L.IDLE.write : L.IDLE.yard); }
     },
     people: () => ({ granny: gran(), lena: stays ?? (mem.sent && !sending ? ROUND : called ? on5() && asked() ? sees : P.lena.wire : P.lena.signal) }),

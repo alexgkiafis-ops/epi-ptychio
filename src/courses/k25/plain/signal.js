@@ -49,7 +49,7 @@ export function createEntry(ctx) {
   /** The first time: he stands on the circle, a wagon has gone by and the card asks. Then she says where an arrow can go, and with that he may take it. */
   function first() {
     const [p, l] = now().arrow; hello.first = true; said = JSON.stringify(now()); D.lamp(id(p)); D.passes(l);
-    tell('granny', T.first, { between: i => D.hint(i ? { states: D.down } : null) }).then(() => { told = true; may(); });
+    tell('granny', T.first, { between: i => D.hint(i > 2 ? { states: D.down } : !i ? socket([p, l]) : null) }).then(() => { told = true; may(); });
   }
   /** The question stands there for as long as he thinks, and with an arrow in his beak the way to put it back. */
   const question = document.createElement('p'), back = button('Άκυρο', () => D.drop(), { key: 'KeyQ' }); question.className = 'piece asks';
@@ -78,7 +78,7 @@ export function createEntry(ctx) {
       } else {
         const n = wrong(`entry ${k}`); game.lost(['dfa-design'], { spot: 'signal' }); D.blame({ arrow: [from, letter] });
         const to_ = id(right) && right !== 'fresh' && (!fresh || there) ? right : 'fresh';
-        await tell('granny', [Q.no[fresh ? 'fresh' : q] ?? Q.hint, ...n === 2 ? [Q.hint] : n > 2 ? [to_ === 'fresh' ? T.fresh : T.together(CIRCLES[to_])] : []]);
+        await tell('granny', [...Q.no[fresh ? 'fresh' : q] ? [Q.no[fresh ? 'fresh' : q]] : [Q.hint].flat(), ...n === 2 ? [Q.hint].flat() : n > 2 ? [to_ === 'fresh' ? T.fresh : T.together(CIRCLES[to_])] : []]);
         if (n > 2) help = to_;
         D.blame(null); D.lamp(from); if (fresh) D.sink(to); else { D.take(from, letter); D.drop(); }
         if (D.inside(h.x, h.z, 2)) D.take(from, letter);   /* it is in his beak again */
@@ -180,7 +180,7 @@ export function createEntry(ctx) {
     goal: ({ touch }) => thinks || doing ? null : GOAL.entry(mem, (s => ({ touch, here: hello.said && on(D, 3), small: judged() > 4 ? null : small && atLever() ? judged() + 1 : 0, told, held: !!D.held, to: help, asks: s.arrow ?? null, doubles: s.finals ?? 0, mark: !told ? ['entry', { state: 'p0' }] : D.held ? help && ['entry', { state: place(help) }] : s.arrow ? ['entry', socket(s.arrow)] : null }))(now())),
     talk: {
       granny() { const s = now(); tell('granny', !on(D, 3) ? IDLE.toEntry : judged() < 5 ? small ? IDLE.judge : IDLE.lever : !told ? IDLE.first : s.arrow ? T.arrows[s.arrow.join(' ')].asks : IDLE.finals); },
-      lena() { const here = on(D, 4); tell('lena', here ? T.hello[0][1] : ROAD.again, { shows: [here ? room.views.crane : null] }); }
+      lena() { const here = on(D, 4); tell('lena', here ? T.hello.slice(0, 2) : ROAD.again, { shows: here ? [room.views.crane, room.views.crane] : [] }); }
     },
     people: () => ({ granny: aside(), lena: P.lena.signal }),
     view: () => judged() < 5 && hello.said && (doing || atLever()) ? VIEWS.judge : on(D) ? D : null, needs: () => judged() < 5 && !!doing,
@@ -189,7 +189,7 @@ export function createEntry(ctx) {
       if (D.held && !D.inside(who.x, who.z, 3)) D.drop();   /* an arrow does not leave its machine */
       const here = D.inside(who.x, who.z, 3.5), close = near(WHO.lena, h, 9) && near(WHO.granny, h, 9);
       waited = here ? waited + dt : 0;
-      if (!hello.on && !told && here && (close || waited > 5)) { hello.on = true; tell(null, T.hello, { shows: [room.views.crane, room.views.lever] }).then(() => { hello.said = true; }); }
+      if (!hello.on && !told && here && (close || waited > 5)) { hello.on = true; tell(null, T.hello, { shows: [room.views.crane, room.views.crane, room.views.lever, room.views.lever] }).then(() => { hello.said = true; }); }
       if (hello.said && judged() < 5) return void judges();
       if (hello.said && !told && !hello.first && !doing && !talking() && D.over === 'p0') first();
       if (told && !thinks && !talking() && (here || now().ready)) next();
@@ -306,7 +306,7 @@ export function createExit(ctx) {
       if (!turn || !X || busy()) return;
       if (X.held && !X.inside(who.x, who.z, 3)) X.drop();
       if (!mem.red && !ctx.shared.whistle && !heard.whistle && !talking() && near(WHO.lena, h, 9)) whistle();
-      if (mem.red && !mem.copied && !heard.hello && X.inside(who.x, who.z, .6) && near(WHO.granny, aside(), 2) && near(WHO.marina, P.marina.signalOut, 1)) { heard.hello = true; tell(null, T.hello, { shows: [VIEWS.other, VIEWS.hers, things.entry] }); }   /* and what he copies: the first drawing */
+      if (mem.red && !mem.copied && !heard.hello && X.inside(who.x, who.z, .6) && near(WHO.granny, aside(), 2) && near(WHO.marina, P.marina.signalOut, 1)) { heard.hello = true; tell(null, T.hello, { shows: [VIEWS.other, VIEWS.hers, things.entry, things.entry] }); }   /* and what he copies: the first drawing */
       if (mem.copied && !mem.out && !thinks && !talking() && newcomer() && laid() > 1 && !X.finals.includes('cargo') && on(X, 1)) trial();   /* he went away in the middle of it */
       hands();
     },

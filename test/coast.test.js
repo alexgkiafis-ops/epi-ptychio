@@ -10,7 +10,6 @@ import { skill } from '../src/courses/k25/skills/index.js';
 import { accepts, differ, minimize, problems } from '../src/theory/automata.js';
 import { layout } from '../src/ui/drawing.js';
 import { flat } from '../src/ui/flat.js';
-import { plain } from '../src/ui/maths.js';
 import { JUNE_1A } from '../src/courses/k25/sheets/june.js';
 
 const M = m => ({ ...m, states: m.states.map(s => s.id) }), IDS = TOLLS.states.map(s => s.id);
@@ -40,7 +39,7 @@ test('the tolls: six arrows, the > and two double circles, and then it is the ma
 
 test('the questions are one story: each begins in the circle where the last one ended, but for the one time Φανή stops the alarm', () => {
   const breaks = ORDER.slice(1).filter(([p], i) => goes(...ORDER[i]) !== p).map(k => k.join(' '));
-  assert.deepEqual(breaks, ['locked b']); assert.match(LINES.ARROWS['locked b'].say, /Η Φανή έκλεισε τον συναγερμό/); assert.equal(ORDER[0][0], TOLLS.start);
+  assert.deepEqual(breaks, ['locked b']); assert.match(LINES.ARROWS['locked b'].say, /τον έκλεισε η Φανή/); assert.equal(ORDER[0][0], TOLLS.start);
 });
 
 test('every wrong circle has its sentence, and what is said is what one sees there', () => {
@@ -48,9 +47,11 @@ test('every wrong circle has its sentence, and what is said is what one sees the
   for (const [k, Q] of Object.entries(LINES.ARROWS)) {
     const [from, l] = k.split(' '), right = goes(from, l);
     assert.deepEqual(Object.keys(Q.no).sort(), IDS.filter(id => id !== right).sort(), k);
-    assert.match(Q.asks, { locked: /^Η μπάρα είναι κάτω/, open: /^Η μπάρα είναι πάνω/, alarm: /^Χτυπάει συναγερμός/ }[from]); assert.match(Q.asks, l === 'b' ? /πληρώνει/ : /περνάει/); assert.match(Q.asks, /;$/);
-    for (const [to, t] of [...Object.entries(Q.no), [right, Q.yes[0]]]) { if (/χτύπησε συναγερμός|^Χτυπάει/.test(t)) assert.equal(to, 'alarm', t); if (/σταμάτησε/.test(t)) assert.equal(from, 'alarm', t); if (/κατέβηκε|έμεινε κάτω/.test(t)) assert.equal(to, 'locked', t); if (/σηκώθηκε|έμεινε πάνω/i.test(t)) assert.equal(to, 'open', t); }
-    assert.equal(/ίδιο κύκλο/.test(Q.hint), right === from && from !== undefined, k);
+    assert.match(Q.asks, { locked: /^Η μπάρα είναι κάτω/, open: /^Η μπάρα (είναι|ήταν ήδη) πάνω/, alarm: /^Χτυπάει (ήδη|ακόμα) ο συναγερμός/ }[from]); assert.match(Q.asks, l === 'b' ? /πλήρωσα/ : /περνάω/); assert.match(Q.asks, /;$/);
+    /* what is said of the siren and of the bar is so in that circle, and of one of them it is said, or that nothing happened at all */
+    const SEES = { alarm: /χτύπησε!|χτυπάει ακόμα|^Ακόμα χτυπάει|(μου|Γιατί) χτυπάει/, locked: /κατέβηκε|δεν κουνήθηκε|δεν με πήρε κανείς είδηση|^[^.!]*σταμάτησε(?!.*σηκώθηκε)/, open: /σηκώθηκε|έμεινε πάνω/i };
+    for (const [to, t] of [...Object.entries(Q.no), [right, Q.yes[0]]]) { assert.deepEqual(IDS.filter(id => SEES[id].test(t)), [to], `${k} ${to}: ${t}`); if (/σταμάτησε/.test(t)) assert.equal(from, 'alarm', t); }
+    assert.equal(/απ’ όπου ξεκινάει/.test(Q.hint), right === from && from !== undefined, k);
     /* a machine with this arrow in the wrong place is not the one of the exam */
     for (const to of Object.keys(Q.no)) { const m = { ...M(TOLLS), moves: TOLLS.moves.map(([p, x, q]) => [p, x, p === from && x === l ? to : q]) }; assert.ok(differ(m, M(TOLLS)) || to !== right); }
     const s = lost({ arrow: [from, l] }); if (s.sign) assert.ok(skill(s.skill).traps.some(t => t.sign.startsWith(s.sign)), s.sign);
@@ -66,7 +67,7 @@ test('at the tolls one pays and passes: nothing of the little gate is said, writ
   walk([LINES.TOLL, LINES.ARROWS, LINES.SHEET, LINES.IDLE.tolls, LINES.IDLE.toTolls, LINES.IDLE.sheet, ['fani', 'tolls', 'start', 'finals', 'free', 'freeLast', 'pay', 'payLast', 'sheet'].map(k => LINES.TASK[k]), TOLLS.states.map(q => q.name), TOLLS.words, TOLLS.sign, PAPER.states.map(q => q.name), JUNE_1A.same, JUNE_1A.end]);
   assert.ok(every.length > 90);
   for (const t of every) assert.ok(!/κέρμα|σχισμ|σπρώ|σπρωξ|κλειδ[ώω]|ξεκλείδ|μοχλ|κουδούν|κουμπ|δοκιμή/i.test(t), t);
-  assert.deepEqual(TOLLS.states.map(q => [q.id, q.name]), [['locked', 'Μπάρα κάτω'], ['open', 'Μπάρα πάνω'], ['alarm', 'Μόνο όταν χτυπάει ο συναγερμός έχει']]);
+  assert.deepEqual(TOLLS.states.map(q => [q.id, q.name]), [['locked', 'Μπάρα κάτω'], ['open', 'Μπάρα πάνω'], ['alarm', 'Συναγερμός']]);
   assert.deepEqual([TOLLS.words, TOLLS.sign.letters], [{ a: 'κάποιος περνάει', b: 'κάποιος πληρώνει' }, 'a: περνάει · b: πληρώνει']);
 });
 
@@ -85,22 +86,22 @@ test('the words: b, ba, the empty one, one of his own, and old saves in between 
 
 /* Every state a player can be in, one after the other as he walks the way, and those of somebody who runs ahead. */
 const NOW = { shut: false, touch: false, area: null, lamp: 'locked' }, R = { reading: null, held: null, missing: [], start: null, finals: [] };
-test('there is always a goal: short, with what is wanted and why where one is at work, and the wish stays the same as long as the task lasts', () => {
+test('there is always a goal, with what is wanted and why where one is at work, and the wish stays the same as long as the task lasts', () => {
   const rails = { 'locked a': 1, 'locked b': 1, 'open a': 1, 'open b': 1 }, floor = o => ({ ...R, ...o }), wants = new Map();
   const say = (mem, now, text, name) => {
-    const g = goal(mem, { ...NOW, ...now }); assert.ok(g?.text && plain(g.text).length <= 50, `${g?.text} ${g?.text?.length}`); assert.match(g.text, text);
+    const g = goal(mem, { ...NOW, ...now }); assert.ok(g?.text); assert.match(g.text, text);
     if (now.lying || mem.hill === 'new') return assert.ok(!g.want && !g.why, 'somebody to talk to: the sentence says it all');
-    assert.ok(g.want && (g.why || now.ended), g.text); assert.ok((g.want.match(/[.;!](\s|$)/g) ?? []).length <= 2, g.want); assert.ok(g.want.split(/\s+/).length <= 20, g.want); assert.ok(!/ράγα/.test(g.text));
+    assert.ok(g.want && (g.why || now.ended), g.text); assert.ok((g.want.match(/[.;!](\s|$)/g) ?? []).length <= 2, g.want); assert.ok(!/ράγα/.test(g.text));
     if (name) { if (!wants.has(name)) wants.set(name, g.want); assert.equal(g.want, wants.get(name), name); }
     return g;
   };
   const T = { area: 'turnstile' }, on = { met: true, pier: true }, done = { ...on, hands: 4, rails, letters: true };
-  say({}, { lying: true }, /Σήκω/); say({ hill: 'new' }, {}, /^Μίλα στη γιαγιά σου, κάτω από το πεύκο$/); 
+  say({}, { lying: true }, /Σήκω/); say({ hill: 'new' }, {}, /^Μίλα στη γιαγιά σου, που είναι κάτω από το πεύκο$/); 
   /* the square shows him where, and not she, who may still be behind him on the hill */
-  for (const [mem, now, text] of [[{}, { high: true }, /^Κατέβα στην πλατεία: σε περιμένει η γιαγιά$/], [{}, {}, /^Μίλα στη γιαγιά, στην πλατεία$/], [{ heard: true }, {}, /^Ρώτα τη γιαγιά πώς πάμε στον πύργο$/]]) assert.deepEqual(say(mem, now, text, 'way').at, ['square']);
+  for (const [mem, now, text] of [[{}, { high: true }, /^Κατέβα στην πλατεία, σε περιμένει η γιαγιά$/], [{}, {}, /^Μίλα στη γιαγιά, στην πλατεία$/], [{ heard: true }, {}, /^Ρώτα τη γιαγιά πώς πάμε στον πύργο$/]]) assert.deepEqual(say(mem, now, text, 'way').at, ['square']);
   assert.deepEqual(say({ met: true }, {}, /^Πήγαινε στον φάρο, στην άκρη του μόλου$/, 'road').at, ['argyris']);
   /* the tolls before the lighthouse is bright: a paper, and then he is sent on with the reason */
-  for (const mem of [{}, { met: true }, { turn: 'later' }]) { assert.deepEqual(say(mem, { area: 'tolls' }, /^Διάβασε το χαρτί στα διόδια$/).at, ['note']); assert.match(say({ ...mem, noted: true }, { area: 'tolls' }, /^Πήγαινε στον φάρο, στην άκρη του μόλου$/, 'road').want + LINES.TASK.road.why, /κατεβάζει η Φανή, που είναι έξω με τη βάρκα\.Γυρίζει μόλις δυναμώσει ο φάρος/); }
+  for (const mem of [{}, { met: true }, { turn: 'later' }]) { assert.deepEqual(say(mem, { area: 'tolls' }, /^Διάβασε το χαρτί στα διόδια$/).at, ['note']); assert.match(say({ ...mem, noted: true }, { area: 'tolls' }, /^Πήγαινε στον φάρο, στην άκρη του μόλου$/, 'road').want + LINES.TASK.road.why, /να δυναμώσει ο φάρος, για να μπορέσει να γυρίσει η Φανή.*Η Φανή κατεβάζει τη γέφυρα/); }
   say({ noted: true }, {}, /^Ρώτα τη γιαγιά πώς πάμε στον φάρο$/, 'road'); say({ ...on, hands: 3, noted: true }, { area: 'tolls' }, /^Γύρνα στη γιαγιά/, 'back');
   /* the bar: a coin, a push, and the same for whoever is there before she is */
   assert.deepEqual(say(on, T, /^Ρίξε ένα κέρμα στη σχισμή$/, 'gate').at, ['slot']); say({ met: true }, T, /^Ρίξε ένα κέρμα στη σχισμή$/, 'gate'); say({ ...on, hands: 1 }, T, /^Ρίξε ένα κέρμα στη σχισμή$/, 'gate'); assert.deepEqual(say({ ...on, hands: 2 }, { ...T, lamp: 'open' }, /^Σπρώξε την μπάρα και πέρνα$/, 'gate').at, ['bar']); say({ ...on, hands: 3 }, { ...T, past: true }, /από την μπλε πόρτα/, 'back'); say({ ...on, hands: 3 }, {}, /^Γύρνα στη γιαγιά, στην αρχή του μόλου$/, 'back');
@@ -110,47 +111,47 @@ test('there is always a goal: short, with what is wanted and why where one is at
   say({ heard: true }, T, /^Ρώτα τη γιαγιά πώς πάμε στον πύργο$/, 'way'); say({ heard: true, hands: 3 }, { past: true }, /^Ρώτα τη γιαγιά πώς πάμε στον πύργο$/, 'way'); say({ heard: true, noted: true }, T, /^Ρίξε ένα κέρμα/, 'gate'); say({ heard: true, noted: true, hands: 3 }, { past: true }, /^Πήγαινε στον φάρο/, 'road');
   for (const mem of [{}, { heard: true, hands: 3 }, { ...on, hands: 3 }, { ...on, hands: 4, rails: { 'locked b': 1 } }]) for (const speaks of [null, 'argyris']) assert.deepEqual(say(mem, { area: 'light', past: true, speaks }, /^Μίλα στον Αργύρη, στην πόρτα του φάρου$/, 'argyris').at, ['argyris']);
   say({ ...on, hands: 3, hailed: true }, { area: 'light', past: true }, /^Γύρνα στη γιαγιά από την μπλε πόρτα$/, 'back'); say({ ...on, hands: 3 }, { speaks: 'stathis' }, /^Γύρνα στη γιαγιά/, 'back');
-  for (const [r, lamp, t] of [[{}, 'locked', /^Ρίξε κέρμα$/], [{ 'locked b': 1 }, 'open', /^Ρίξε και δεύτερο κέρμα$/], [{ 'locked b': 1, 'open b': 1 }, 'open', /^Τώρα σπρώξε$/], [{ 'locked b': 1, 'open b': 1, 'open a': 1 }, 'locked', /^Σπρώξε χωρίς κέρμα$/]]) say({ ...on, hands: 4, rails: r }, { ...T, lamp }, t, 'try');
+  for (const [r, lamp, t] of [[{}, 'locked', /^Ρίξε ένα κέρμα στη σχισμή$/], [{ 'locked b': 1 }, 'open', /^Ρίξε και δεύτερο κέρμα πριν περάσεις$/], [{ 'locked b': 1, 'open b': 1 }, 'open', /^Τώρα σπρώξε την μπάρα$/], [{ 'locked b': 1, 'open b': 1, 'open a': 1 }, 'locked', /^Σπρώξε την μπάρα χωρίς να ρίξεις κέρμα$/]]) say({ ...on, hands: 4, rails: r }, { ...T, lamp }, t, 'try');
   /* wherever they had got to: whoever is beyond the bar, or far away, has to come back first */
   for (const mem of [{ ...on, hands: 4, rails: { 'locked b': 1 } }, { ...on, hands: 4, rails }, done]) { assert.deepEqual(say(mem, { ...T, past: true }, /^Γύρνα στη γιαγιά από την μπλε πόρτα$/, 'back').at, ['gate']); say({ ...mem, noted: true }, { away: true }, /^Γύρνα στη γιαγιά, στην αρχή του μόλου$/, 'back'); }
   say({ ...on, hands: 4, rails }, T, /Μίλα στη γιαγιά/, 'try');
   const read = o => ({ ...T, floor: floor({ reading: { free: false, i: 0, ready: true, at: 'locked', pressed: null, ...o } }) });
   say(done, T, /Στάσου στον κύκλο «Κλειδωμένο»/, 'words');
-  assert.deepEqual(say(done, read({ word: 'b', letter: 'b' }), /^Λέξη b: ανέβα στο βέλος b$/, 'words').at, ['floor', 'turnstile', { plate: ['locked', 'b'] }]);
-  say(done, read({ word: 'b', letter: 'b', pressed: { from: 'locked', letter: 'b', to: 'open' } }), /^Λέξη b: ανέβα στο βέλος b$/, 'words'); say({ ...done, walked: 1 }, T, /^Στάσου στον κύκλο «Κλειδωμένο»$/, 'words'); say({ ...done, walked: 1 }, read({ word: 'ba', i: 1, letter: 'a', at: 'open' }), /^Λέξη ba: ανέβα στο βέλος a$/, 'words');
+  assert.deepEqual(say(done, read({ word: 'b', letter: 'b' }), /^Περπάτα πάνω στο βέλος b, για να γράψεις τη λέξη b$/, 'words').at, ['floor', 'turnstile', { plate: ['locked', 'b'] }]);
+  say(done, read({ word: 'b', letter: 'b', pressed: { from: 'locked', letter: 'b', to: 'open' } }), /^Περπάτα πάνω στο βέλος b, για να γράψεις τη λέξη b$/, 'words'); say({ ...done, walked: 1 }, T, /^Στάσου στον κύκλο «Κλειδωμένο»$/, 'words'); say({ ...done, walked: 1 }, read({ word: 'ba', i: 1, letter: 'a', at: 'open' }), /^Περπάτα πάνω στο βέλος a, για να γράψεις τη λέξη ba$/, 'words');
   say({ ...done, walked: 1 }, { away: true }, /Γύρνα στη γιαγιά/, 'back');
   const E = { ...done, walked: 3 }, O = { ...E, empty: true };
-  for (const reading of [null, { free: true, ready: false, at: 'locked' }]) { say(E, { ...T, floor: floor({ reading, over: null }) }, /^Στάσου στον κύκλο με το >$/, 'empty'); say(E, { ...T, floor: floor({ reading, over: 'locked' }) }, /^Πάτα «Τέλος λέξης»$/, 'empty'); } say(E, read({ free: true, word: '' }), /^Πάτα «Τέλος λέξης»$/, 'empty'); say(E, read({ free: true, word: 'b' }), /^Πάτα «Σβήσε τη λέξη»$/, 'empty');
-  for (const w of ['', 'a', 'ab', 'abbabbabbabb']) say(O, read({ free: true, word: w }), /^Φτιάξε μια λέξη που παίρνει ΝΑΙ$/, 'own'); say(O, read({ word: 'ab', letter: 'a' }), /Λέξη ab/, 'own');
+  for (const reading of [null, { free: true, ready: false, at: 'locked' }]) { say(E, { ...T, floor: floor({ reading, over: null }) }, /^Γύρνα στον κύκλο «Κλειδωμένο», από όπου ξεκινάει κάθε λέξη$/, 'empty'); say(E, { ...T, floor: floor({ reading, over: 'locked' }) }, /^Πάτα «Τέλος λέξης» χωρίς να πας σε κανένα βέλος$/, 'empty'); } say(E, read({ free: true, word: '' }), /^Πάτα «Τέλος λέξης» χωρίς να πας σε κανένα βέλος$/, 'empty'); say(E, read({ free: true, word: 'b' }), /^Πάτα «Σβήσε τη λέξη», για να φύγουν τα γράμματα που έγραψες$/, 'empty');
+  for (const w of ['', 'a', 'ab', 'abbabbabbabb']) say(O, read({ free: true, word: w }), /^Φτιάξε μια δική σου λέξη που να βγάζει ΝΑΙ$/, 'own'); say(O, read({ word: 'ab', letter: 'a' }), /τη λέξη ab$/, 'own');
   /* a word that is over: she speaks, or there is something to do. Never «listen» to nobody */
   for (const mem of [done, { ...done, walked: 1 }, E, O]) { const f = read({ word: 'ba', over: true }); say(mem, { ...f, speaks: 'granny' }, /Άκου/); say(mem, f, /κύκλο/); }
   const over = { ...done, walked: 6 }; assert.ok(!back(over) && back({ lamp: true }) && back({ bridge: true }));
   /* whoever ran past her pays at the bar like everybody */
-  const ran = { turn: 'later' }; assert.deepEqual(say(ran, { shut: true }, /^Ρίξε ένα κέρμα/, 'gate').at, ['slot']); say(ran, { shut: true, lamp: 'open' }, /πέρνα/, 'gate'); assert.match(say({ ...ran, wish: true, bridge: true, sheet: true }, {}, /Αργύρη/, 'late').why, /βάρκες περιμένουν/);
+  const ran = { turn: 'later' }; assert.deepEqual(say(ran, { shut: true }, /^Ρίξε ένα κέρμα/, 'gate').at, ['slot']); say(ran, { shut: true, lamp: 'open' }, /πέρνα/, 'gate'); assert.match(say({ ...ran, wish: true, bridge: true, sheet: true }, {}, /Αργύρη/, 'late').why, /βάρκες είναι ακόμα έξω/);
   const L = { area: 'light', floor: floor({ missing: LIGHT.miss }) }, called = { ...over, called: true };
   for (const mem of [over, { turn: 'later' }]) for (const now of [{}, L]) assert.deepEqual(say(mem, now, /^Μίλα στον Αργύρη, στην πόρτα του φάρου$/, 'argyris').at, ['argyris']);
   say(called, L, /^Πήγαινε στο σχέδιο, μπροστά στον φάρο$/, 'light'); say(called, { ...L, tells: 'granny' }, /^Άκου τη γιαγιά$/, 'light'); say(called, { ...L, tells: 'argyris' }, /^Άκου τον Αργύρη$/, 'light'); say(called, { ...L, speaks: 'argyris' }, /^Πήγαινε στο σχέδιο/, 'light'); const known = { ...L, told: true };
   /* whoever has laid the arrow, gone away and come back only has to pull */
   assert.deepEqual(say(called, { ...L, floor: floor() }, /^Τράβα «δυνάμωσε»$/, 'light').at, ['up']);
-  say(called, { ...known, floor: floor({ missing: LIGHT.miss }) }, /^Πιάσε το βέλος a$/, 'light'); say(called, { ...known, floor: floor({ held: { from: 'low', letter: 'a' } }) }, /^Βάλε το στον κύκλο όπου πρέπει να πάει$/, 'light'); say(called, { ...known, help: 'high', floor: floor({ held: { from: 'low', letter: 'a' } }) }, /^Βάλε το στον κύκλο «Δυνατά»$/, 'light');
+  say(called, { ...known, floor: floor({ missing: LIGHT.miss }) }, /^Πιάσε το βέλος a$/, 'light'); say(called, { ...known, floor: floor({ held: { from: 'low', letter: 'a' } }) }, /^Βάλε το βέλος a στον κύκλο που δείχνει πώς θα φέγγει ο φάρος όταν δυναμώσει$/, 'light'); say(called, { ...known, help: 'high', floor: floor({ held: { from: 'low', letter: 'a' } }) }, /^Βάλε το βέλος a στον κύκλο «Δυνατά»$/, 'light');
   say(called, { ...known, floor: floor() }, /^Τράβα «δυνάμωσε»$/, 'light'); say(called, {}, /Γύρνα στον φάρο/, 'light'); say(called, { film: 'light' }, /δυνάμωσε/, 'light');
   const lit = { ...called, lamp: true }, B = { area: 'tolls' }, w = { ...lit, wish: true }, W = { ...w, told: true };
   say(lit, {}, /^Μίλα στη Φανή, στα διόδια$/, 'fani'); say(lit, { ...B, comes: true }, /Περίμενε τη Φανή/, 'fani'); say({ ...over, noted: true }, B, /στον φάρο/, 'road'); say({ ...over, noted: true, wish: true, told: true }, {}, /Αργύρη/, 'argyris'); say(w, { ...B, floor: floor(fresh()) }, /σχέδιο/, 'tolls'); say(w, { ...B, waits: true, floor: floor(fresh()) }, /Περίμενε/, 'tolls'); say(w, { ...B, asks: true, speaks: 'granny', floor: floor(fresh()) }, /^Άκου τη γιαγιά$/, 'tolls'); say(called, { ...L, waits: true }, /Περίμενε/, 'light'); say(W, {}, /Γύρνα στα διόδια/, 'tolls');
   /* while she acts out a question, and whoever speaks: it is the line of that arrow */
   for (const speaks of [null, 'granny', 'fani']) { say(W, { ...B, asks: true, speaks, floor: floor(fresh()) }, /^Δες τι κάνει η γιαγιά$/, 'tolls'); say(W, { ...B, asks: false, speaks, floor: floor(fresh()) }, /^Πιάσε το βέλος a, δίπλα στον κύκλο «Μπάρα κάτω»$/, 'tolls'); }
-  const f = fresh(); for (const [t, name] of [...ORDER.map(([, l]) => [new RegExp(`^Πιάσε το βέλος ${l}, δίπλα στον κύκλο`), 'tolls']), [/^Βάλε το > στον κύκλο απ’ όπου ξεκινάει κάθε λέξη$/, 'start'], [/^Κάνε διπλό έναν κύκλο που παίρνει ΝΑΙ$/, 'finals'], [/^Κάνε διπλό και τον άλλον/, 'finals'], [/^Πέρνα κάτω από την μπάρα, χωρίς να πληρώσεις$/, 'free']]) { say(W, { ...B, floor: floor(f) }, t, name); next(f); }
+  const f = fresh(); for (const [t, name] of [...ORDER.map(([, l]) => [new RegExp(`^Πιάσε το βέλος ${l}, δίπλα στον κύκλο`), 'tolls']), [/^Βάλε το > στον κύκλο που δείχνει πώς είναι η μπάρα στην αρχή$/, 'start'], [/^Κάνε διπλό έναν κύκλο όπου έχουν πληρώσει όλοι όσοι πέρασαν$/, 'finals'], [/^Κάνε διπλό και τον άλλον κύκλο όπου έχουν πληρώσει όλοι όσοι πέρασαν$/, 'finals'], [/^Πέρνα κάτω από την μπάρα, χωρίς να πληρώσεις$/, 'free']]) { say(W, { ...B, floor: floor(f) }, t, name); next(f); }
   for (const id of IDS) { say(W, { ...B, help: id, floor: floor({ ...fresh(), held: { from: 'open', letter: 'b' } }) }, /^Βάλε το βέλος στον κύκλο «(Μπάρα|Συναγερμός)/, 'tolls'); say(W, { ...B, help: id, floor: floor() }, /^Βάλε το > στον κύκλο «(Μπάρα|Συναγερμός)/, 'start'); say(W, { ...B, help: id, floor: floor({ start: 'locked' }) }, /^Κάνε διπλό τον κύκλο/, 'finals'); }
   /* He tries them on foot, in whatever order: what is left to see, and what the bar lets him do now, whoever speaks to him meanwhile. */
   const alarm = { ...W, tried: { alarm: true } }, pass = { ...W, tried: { pass: true } }, both = { ...W, tried: { alarm: true, pass: true } }, D = o => ({ ...B, floor: floor(f), ...o });
-  for (const [mem, now, text, name, at] of [[W, {}, /^Πέρνα κάτω από την μπάρα/, 'free', 'tollBar'], [W, { up: true }, /^Πέρνα, η μπάρα σηκώθηκε$/, 'pay', 'tollBar'], [alarm, { speaks: 'fani' }, /^Πλήρωσε στο σπιτάκι$/, 'pay', 'tollTray'], [alarm, {}, /^Πλήρωσε στο σπιτάκι$/, 'pay', 'tollTray'], [alarm, { up: true }, /^Πέρνα, η μπάρα σηκώθηκε$/, 'pay', 'tollBar'], [pass, {}, /^Πέρνα κάτω από την μπάρα/, 'free', 'tollBar'], [pass, { up: true }, /^Πέρνα, η μπάρα/, 'pay', 'tollBar'], [both, { speaks: 'fani' }, /η γέφυρα κατεβαίνει/, 'fani'], [both, {}, /η γέφυρα κατεβαίνει/, 'fani'], [both, { film: 'bridge' }, /η γέφυρα κατεβαίνει/, 'fani'], [alarm, { area: null, floor: null }, /Γύρνα στα διόδια/, 'tolls', 'tollBar']]) assert.deepEqual(say(mem, D(now), text, name).at, at ? [at] : null);
-  assert.match(say(W, D({}), /./).why, /τον κλείνει η Φανή και περνάς/); assert.match(say(pass, D({}), /./).why, /κατεβαίνει η γέφυρα/); assert.match(say(alarm, D({}), /./).why, /κατεβαίνει η γέφυρα/); assert.match(say(W, D({ up: true }), /./).why, /χωρίς να πληρώσεις/);
+  for (const [mem, now, text, name, at] of [[W, {}, /^Πέρνα κάτω από την μπάρα/, 'free', 'tollBar'], [W, { up: true }, /^Πέρνα, τώρα που σηκώθηκε η μπάρα$/, 'pay', 'tollBar'], [alarm, { speaks: 'fani' }, /^Πλήρωσε στο σπιτάκι$/, 'pay', 'tollTray'], [alarm, {}, /^Πλήρωσε στο σπιτάκι$/, 'pay', 'tollTray'], [alarm, { up: true }, /^Πέρνα, τώρα που σηκώθηκε η μπάρα$/, 'pay', 'tollBar'], [pass, {}, /^Πέρνα κάτω από την μπάρα/, 'free', 'tollBar'], [pass, { up: true }, /^Πέρνα, τώρα που σηκώθηκε η μπάρα/, 'pay', 'tollBar'], [both, { speaks: 'fani' }, /η γέφυρα κατεβαίνει/, 'fani'], [both, {}, /η γέφυρα κατεβαίνει/, 'fani'], [both, { film: 'bridge' }, /η γέφυρα κατεβαίνει/, 'fani'], [alarm, { area: null, floor: null }, /Γύρνα στα διόδια/, 'tolls', 'tollBar']]) assert.deepEqual(say(mem, D(now), text, name).at, at ? [at] : null);
+  assert.match(say(W, D({}), /./).why, /θα τον κλείσει η Φανή, και θα πληρώσεις/); assert.match(say(pass, D({}), /./).why, /θα κατεβάσει τη γέφυρα/); assert.match(say(alarm, D({}), /./).why, /θα κατεβάσει τη γέφυρα/); assert.match(say(W, D({ up: true }), /./).why, /χωρίς να πληρώσεις/);
   say({ ...W, bridge: true }, B, /χαρτί/); say({ ...W, bridge: true }, {}, /χαρτί/); say({ ...W, bridge: true, sheet: true, walked: 6 }, B, /Esc.*Ξύπνα/); say({ ...W, bridge: true, sheet: true, walked: 6 }, { ...B, touch: true }, /μενού.*Ξύπνα/);
   /* whoever has walked past the little gate is told that it is still there, and while he is at it the goals are its own, and none sends him to the lighthouse that shines already */
-  assert.deepEqual(say({ ...W, bridge: true, sheet: true, walked: 0 }, B, /πορτάκι.*ξύπνα \(μενού\)/).at, ['bar']);
+  assert.deepEqual(say({ ...W, bridge: true, sheet: true, walked: 0 }, B, /πορτάκι.*το μενού και πάτα «Ξύπνα»/).at, ['bar']);
   for (const [mem, now, text] of [[{ hands: 3 }, { lamp: 'locked' }, /κέρμα/], [{ hands: 4 }, { stops: true }, /Άκου/], [{ hands: 4, rails: {}, letters: false }, { lamp: 'locked' }, /κέρμα/], [{ hands: 4, rails, letters: true }, {}, /Στάσου στον κύκλο/]]) assert.doesNotMatch(say({ ...W, met: true, pier: true, bridge: true, sheet: true, walked: 0, ...mem }, { ...T, bag: true, takes: true, ...now }, text).why, /φάρο/); say({ turn: 'later', bridge: true, sheet: true }, B, /Αργύρη/);
   assert.equal(goal(W, { ...NOW, paper: { text: 'Διάβασε το χαρτί', at: null } }).text, 'Διάβασε το χαρτί');
   /* the road is not built any further, and he has spoken with those who woke up: nothing sends him anywhere */
-  const end = say({ ...W, bridge: true, sheet: true }, { ...B, ended: true }, /^Αυτά ήταν για την ώρα$/, 'over'); assert.equal(end.at, null); assert.doesNotMatch(end.text + end.want + end.why, /[Ξξ]ύπν|[Κκ]οιμ/);
+  const end = say({ ...W, bridge: true, sheet: true }, { ...B, ended: true }, /^Η ιστορία φτάνει ως εδώ για την ώρα, και μπορείς να τριγυρίσεις όσο θες$/, 'over'); assert.equal(end.at, null); assert.doesNotMatch(end.text + end.want + end.why, /[Ξξ]ύπν|[Κκ]οιμ/);
 });
 
 test('a goal line can be read: what is gone again at once never comes, and nothing stands for less than two seconds', () => {
@@ -172,15 +173,10 @@ test('grandma asks for all four arrows, whatever has been tried', () => {
   }
 });
 
-test('nobody talks for more than 45 words, no line is long, and nobody says «Λάθος»', () => {
-  const count = l => [l].flat(9).filter(t => t && t !== 'fani' && t !== 'granny').join(' ').split(/\s+/).length, { HILL, SQUARE, BAG, PIER, HANDS, WALK, LANGUAGE, ONWARD, ASTRAY, LIGHT: S, TURN, TOLL, ARROWS, SHEET, STATHIS, IDLE } = LINES;
-  const arrows = ORDER.map(k => ARROWS[k.join(' ')]);
-  const talks = [[HILL.told, HILL.tower, HILL.go], [HILL.new, HILL.tower, HILL.go], SQUARE, PIER, ...['locked a', 'locked b'].map(k => [HANDS.stop, HANDS.mind, HANDS.rails[k]]), ...Object.values(IDLE.try).map(t => [HANDS.mind, t]), ...Object.values(HANDS.rails).map(t => [t, HANDS.all]), [HANDS.rails['open a'], HANDS.all, IDLE.back], ...Object.values(WALK).map(w => w.at), WALK.b.after, WALK.ba.after, [WALK.empty.after, WALK.own.at], [WALK.own.after('…abbabab'), LANGUAGE], ONWARD, [ASTRAY.no('…abbabab'), ASTRAY.take], [ASTRAY.no('a'), ASTRAY.together],
-    S.call, S.see, [S.call[0], S.nothing], [S.call[0], S.nothing, TURN.ask], IDLE.ask, [S.off, S.hint], [S.same, S.together], [S.boats, S.shines, S.road], [S.call.slice(0, 3), TURN.argyris, TURN.ask], TOLL.wish, TOLL.again, [TOLL.floor, arrows[0].say], ...arrows.map((q, i) => [q.yes, arrows[i + 1]?.say ?? TOLL.start.say]), ...arrows.flatMap(q => Object.values(q.no).map(t => [t, q.hint, TOLL.together('Μπάρα πάνω')])), [TOLL.start.yes, TOLL.finals.say], [TOLL.finals.yes.locked, TOLL.finals.more], ...Object.values(TOLL.finals.yes).map(t => [t, TOLL.finals.trap, TOLL.ready]), [TOLL.twice, TOLL.ringsLast, TOLL.works, TOLL.after], [TOLL.twice, TOLL.rings], [TOLL.finals.no, TOLL.finals.hint, TOLL.finals.together('Μπάρα κάτω')], [TOLL.start.no.open, TOLL.start.hint, TOLL.together('Μπάρα κάτω')], [TOLL.rings, IDLE.tolls.pay], [TOLL.ringsLast, TOLL.works, TOLL.after], [TOLL.works, TOLL.after], [TOLL.free, IDLE.tolls.free], [TOLL.after, SHEET.give], [SHEET.thanks, SHEET.after, SHEET.end], [SHEET.thanks, SHEET.after, SHEET.light], [IDLE.book, IDLE.word], [IDLE.book, IDLE.gate], ...STATHIS, ...arrows.map(q => [TOLL.again, q.hint])];
-  for (const t of talks) assert.ok(count(t) <= 45, `${count(t)}: ${[t].flat(9).join(' / ')}`);
+test('nobody says «Λάθος», nothing is broken but stuck, and that was yesterday afternoon', () => {
   const every = []; const walk = o => { if (typeof o === 'string') every.push(o); else if (typeof o === 'function') walk(o('ab', 'b', 'c')); else if (o && typeof o === 'object') Object.values(o).forEach(walk); };
   walk({ ...LINES, TASK: null });
-  for (const t of every) { assert.ok(!/Λάθος/i.test(t), t); assert.ok(!/χάλασ|καμία μηχανή|σταμάτησαν|σταματημέν/i.test(t), `the country is stuck, not broken: ${t}`); assert.ok(!/πρωί/i.test(t), `it was yesterday afternoon: ${t}`); assert.ok(!/(^| )ράγ|φανάρι του δρόμου/i.test(t), t); assert.ok(count(t) <= 14, `${count(t)}: ${t}`); }
+  for (const t of every) { assert.ok(!/Λάθος/i.test(t), t); assert.ok(!/χάλασ|καμία μηχανή|σταμάτησαν|σταματημέν/i.test(t), `the country is stuck, not broken: ${t}`); assert.ok(!/πρωί/i.test(t), `it was yesterday afternoon: ${t}`); assert.ok(!/(^| )ράγ|φανάρι του δρόμου/i.test(t), t); }
 });
 
 test('the sheet draws the same machine, and no arrow runs through the name of a circle', () => {

@@ -54,7 +54,7 @@ test('a proof: a line passes the empty place too, and the next one still goes th
   assert.equal(m.press('down', 'suppose'), true); assert.deepEqual(m.rows().map(r => r.id), ['word', 'suppose', '']);
 });
 test('a proof: a line that needs what is not there asks for another one to go, not for itself', () => {
-  const m = open(PROOF); lay(m, ['suppose', 'word', 'cut', 'pick', 'y', 'twice', 'out', 'end']); const { fail } = m.read(); assert.ok(['row', 'other'].includes(fail.mend.kind)); assert.ok(fail.mend.goal.length <= 50);
+  const m = open(PROOF); lay(m, ['suppose', 'word', 'cut', 'pick', 'y', 'twice', 'out', 'end']); const { fail } = m.read(); assert.ok(['row', 'other'].includes(fail.mend.kind)); assert.ok(fail.mend.goal);
 });
 test('a grammar begins with the rules that are given, until he has rules of his own', () => {
   const p = { ...GRAMMAR, given: { S: ['A', 'B'], A: ['a'] } }, text = m => m.save().rows;

@@ -809,7 +809,7 @@ export function createPlace(game = {}) {
       else if (answer.on) { const touch = document.querySelector('[data-hands=touch]') ? 'touch' : 'keys'; goal((his?.guide === 'words' ? END.write : END.lamp)[touch], WANTS.board); }
       else if (over() && !dozing && !(mem.answered && passed())) goal(...mem.answered ? [END.door, { at: { x: 0, y: DOOR.h + .15, z: D }, ...WANTS.exam }] : [END.go, { at: { ...at3(LAMP.x, .05), z: -D + .2 }, ...WANTS.board }]);
       else if (!lecturing && !dozing) goal(...!mem.slept ? [TEXT.goals.sit, { ...mine, ...WANTS.lecture }] : mem.answered ? [END.after] : through() ? ended(save.course(COURSE)) ? [SOFAR.goal, SOFAR] : [seated0 ? TEXT.goals.rest : TEXT.goals.meet, { ...unmet(), ...WANTS.wait, ...risenNow(save.course(COURSE), true) }]
-        : seated0 ? [TEXT.goals.seated, { ...WANTS.rise, ...asleep(save.course(COURSE), true) }] : [TEXT.goals.on, { ...mine, ...WANTS.sleep, ...asleep(save.course(COURSE)) }]);
+        : seated0 ? [TEXT.goals.seated, { ...WANTS.rise, ...asleep(save.course(COURSE), 'rise') }] : [TEXT.goals.on, { ...mine, ...WANTS.sleep, ...asleep(save.course(COURSE), 'sits') }]);
       else if (!dozing) { goal(TEXT.goals.listen); if (!onChair() && !lifting) game.hero.act('sat'); }
       chairSpot.title = mem.slept ? TEXT.chair.title : TEXT.chair.first;
       hang(onChair() || lifting);

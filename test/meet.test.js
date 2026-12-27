@@ -1,4 +1,4 @@
-/* Whoever the goal sends the player to can be spoken to at once, wherever they stand, walking or not (docs/feedback.md, 27). A friend was told «Πάρε το χαρτί από τη Φανή» and stood
+/* Whoever the goal sends the player to can be spoken to at once, wherever they stand, walking or not (docs/feedback.md, 27). A friend was told to take the paper from Φανή and stood
    before her, and no E came: she was on her way to the door of her booth, there was no way for her between the shelf and the post, and she had to get there before she answered.
    Here the real places run in Node (test/kit/place.js), with everybody in them: in every state of Φανή, in every memory a player can have, and whatever cuts somebody's way off. */
 import test from 'node:test';
@@ -22,7 +22,7 @@ M.four = { ...M.pier, hands: 4, rails }; M.words = { ...M.four, letters: true };
 M.lit = { ...M.called, lamp: true }; M.wish = { ...M.lit, wish: true }; M.last = { ...M.wish, told: true, ...toll(['locked']), ...at('tolls') }; M.down = { ...M.last, ...toll(TOLLS.finals), tried: { alarm: true, pass: true }, bridge: true };
 const copy = o => JSON.parse(JSON.stringify(o)), PHONES = [[390, 844], [844, 390]];
 
-const NAMES = [['fani', /(στη|από τη) Φανή/], ['argyris', /στον Αργύρη/], ['granny', /(στη|από τη|Ρώτα τη) γιαγιά, |^(Ρώτα τη|Μίλα στη) γιαγιά|από τη γιαγιά$|περιμένει η γιαγιά/]];
+const NAMES = [['fani', /(στη|από τη|δίνει η) Φανή/], ['argyris', /στον Αργύρη/], ['granny', /(στη|από τη|Ρώτα τη) γιαγιά, |^(Ρώτα τη|Μίλα στη) γιαγιά|από τη γιαγιά$|περιμένει η γιαγιά/]];
 /** Whom a goal names: somebody to talk to, and not somebody who is only waited for or listened to. */
 const named = goal => goal && !/^(Περίμενε|Άκου)/.test(goal.text) ? NAMES.find(([, r]) => r.test(goal.text))?.[0] ?? null : null, body = (g, id) => g.probe[id];
 /** The player beside somebody, turned to them. near: how close. to: from there instead. */

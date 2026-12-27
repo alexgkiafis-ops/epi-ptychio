@@ -2,7 +2,7 @@
    with the question he knows from the signal, does it change anything for what comes next. For src/ui/exam.js, checked in test/plain-papers.test.js. Every sentence stands in docs/script-plain.md.
      machine   the automaton as it will stand on the paper. Its states are in the order in which he finds them, and the name of each is what it remembers: large enough to be read on a phone (tall)
      finds     the arrows he is asked for, [from, letter], in this order. The others come by themselves as soon as their circle is there
-     comes     what is written when a new circle has come, and why a word may end there or not         needless   when he wants one more and none is needed         named terms because help   as in june.js */
+     comes     what is written when a new circle has come, and why a word may end there or not         needless   when he wants one more and none is needed         named terms verdict help   as in june.js */
 const NEW = 'Ας το κάνουμε μαζί. Εδώ χρειάζεσαι καινούργιο κύκλο, οπότε πάτα το +.';
 export const JUN21_1A = {
   id: 'june21-1a', head: 'Θεωρία Υπολογισμού', title: 'Θέμα 1(α)', points: '15 μονάδες', stamp: 'ΙΟΥΝ 2021',
@@ -25,8 +25,8 @@ export const JUN21_1A = {
   named: 'Ο πρώτος κύκλος είναι έτοιμος, είναι το q_0. Εκεί είσαι όσο δεν έχει έρθει κανένα a. Τους υπόλοιπους θα τους βρεις εσύ.',
   terms: { arrow: 'Αν δεν αλλάζει τίποτα, δείξε τον ίδιο κύκλο. Αν αλλάζει, δείξε τον κύκλο που ταιριάζει, ή πάτα το + για να φτιάξεις καινούργιο.' },
   comes: { q1: 'Έφτιαξες καινούργιο κύκλο, το q_1. Είναι διπλός, γιατί η λέξη a ανήκει στην L.', q2: 'Κι αυτός ο κύκλος είναι διπλός, γιατί και η λέξη ab ανήκει στην L.', q3: 'Αυτός ο κύκλος είναι μονός, γιατί η λέξη abb δεν ανήκει στην L. Είναι παγίδα, όπως ήταν και η «Λάθος σειρά», γιατί όποια λέξη μπει εδώ δεν ξαναβγαίνει.' },
-  needless: 'Κι έτσι θα δούλευε, αλλά δεν χρειαζόμαστε καινούργιο κύκλο. Θα θυμόταν ακριβώς το ίδιο πράγμα με αυτόν που έχουμε.',
-  because: word => word === 'abb' ? 'Είναι η ίδια η abb, άρα πρέπει να πάρει ΟΧΙ.' : word.includes('abb') ? 'Περιέχει το abb, άρα πρέπει να πάρει ΟΧΙ.' : 'Δεν περιέχει το abb, άρα πρέπει να πάρει ΝΑΙ.',
+  needless: 'Και με καινούργιο κύκλο θα δούλευε, αλλά δεν τον χρειάζεσαι, γιατί έχεις ήδη έναν κύκλο που θυμάται το ίδιο πράγμα.',
+  verdict: (word, yes) => `Με αυτό το βέλος, η ${word || 'κενή λέξη ε'} ${yes ? 'θα' : 'δεν θα'} ήταν αποδεκτή. ${word === 'abb' ? 'Αυτή όμως είναι ακριβώς η λέξη που δεν θέλουμε να υπάρχει πουθενά, άρα πρέπει να πάρει ΟΧΙ.' : word.includes('abb') ? 'Περιέχει όμως το abb, άρα πρέπει να πάρει ΟΧΙ.' : 'Δεν περιέχει όμως το abb, άρα πρέπει να πάρει ΝΑΙ.'}`,
   help: {
     'q0 b': ['Το abb αρχίζει με a, οπότε όσο δεν έχει έρθει κανένα a, ένα b δεν αλλάζει τίποτα.', 'Ας το κάνουμε μαζί. Το βέλος b που φεύγει από το q_0 γυρίζει πάλι στο q_0.'],
     'q0 a': ['Τώρα που ήρθε a, αν έρθουν αμέσως μετά δύο b θα βγει το abb. Πριν έρθει το a, δύο b στη σειρά δεν πείραζαν.', NEW],

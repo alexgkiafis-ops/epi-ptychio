@@ -318,6 +318,7 @@
 [data-hands=touch] .panel{top:calc(var(--t) + var(--row,0px));padding:0 var(--side)}
 /* what the letters of a machine mean, under the word or the question */
 [data-hands=touch] .pieces .asks+.means{align-self:flex-start;margin-top:-.35rem}
+[data-hands=touch] .pieces .asks{font-size:1.5rem;line-height:1.08}   /* a whole sentence: in large letters it would take three rows of the drawing */
 [data-hands=touch] .pieces .means{display:block;flex:none;align-self:flex-end;margin:0;padding:.2rem .6rem .25rem;background:var(--ink);color:var(--cream);font:600 1rem/1.15 Commissioner,system-ui,sans-serif;white-space:nowrap}
 [data-hands=touch][data-panel] .talk{top:calc(var(--t) + var(--row,0px) + var(--panel,0px) + 1.6rem)}
 [data-hands=touch][data-panel] .talk.thought{top:calc(var(--t) + var(--row,0px) + var(--panel,0px) + .5rem)}
@@ -373,6 +374,9 @@
      card of the task is open it stands to the right of it, from the top, so that both are read at once. */
   [data-hands=touch] .panel{justify-content:flex-start;padding-left:var(--l)}
   [data-hands=touch][data-task] .panel{top:var(--t);padding-left:calc(var(--l) + var(--beside,0px) + 10px)}
+  [data-hands=touch] .pieces .asks{font-size:1.38rem}
+  /* The slips too: under the card a few rows of words would reach down to the stick. */
+  [data-hands=touch][data-task]:not([data-talk]):not([data-panel]) .toasts{top:calc(var(--t) + var(--slip));left:calc(var(--l) + var(--beside,0px) + 10px);width:min(19rem,100% - var(--l) - var(--beside,0px) - var(--e) - 72px)}
   /* Low and wide: the card is wide, its letters a little smaller and its pieces two in a row, so that it ends above the stick. */
   [data-hands=touch] .goal.open{width:min(31rem,56%)}
   [data-hands=touch] .goal .card{padding:.3rem .7rem .45rem}
@@ -391,6 +395,8 @@
      between it and the line, they wait until the line has been read: data-full (slips() in ui.js). */
   #ui[data-hands=touch] .talk{top:auto;bottom:max(10px,env(safe-area-inset-bottom) + 6px);left:calc(var(--l) + var(--base) + 12px);right:calc(var(--r) + var(--cap) + 24px);width:auto;max-width:none;margin:0 auto}
   #ui[data-hands=touch] .talk{padding:.8rem 1.1rem 38px}
+  #ui[data-hands=touch] .talk.long{padding-top:.55rem}
+  #ui[data-hands=touch] .talk.long :is(.text,.old){font-size:1rem;line-height:1.24}   /* speech.js */
   #ui[data-hands=touch] .talk.thought{width:-webkit-fit-content;width:fit-content}
   #ui[data-hands=touch] .talk.thought:is(.prior,.back){top:auto;width:auto;padding-bottom:38px}
   [data-hands=touch] .talk .trail{top:auto;bottom:100%}
@@ -423,6 +429,8 @@
   #ui[data-hands=touch]:not([data-machine]) .talk{padding:.5rem .9rem 30px}
   [data-hands=touch] .talk .who{font-size:1.2rem;margin-top:-2.1rem}
   [data-hands=touch] .talk :is(.text,.old){font-size:1.12rem;line-height:1.28}
+  #ui[data-hands=touch]:not([data-machine]) .talk.long{padding:.35rem .9rem 28px}
+  #ui[data-hands=touch] .talk.long :is(.text,.old){font-size:.94rem;line-height:1.2}
   #ui[data-hands=touch]:not([data-machine]) .talk .next{bottom:calc(15px - .5rem)}
   #ui[data-hands=touch] .talk .prev{min-height:30px}
   /* Beside a line that rests, what E does stands over the jump button, as it does over a machine: between the line and that face there is no room for it. */

@@ -26,7 +26,7 @@ test('five work there, each somebody of his own: an animal in clothes for the su
     const { name, voice, look } = HANDS[id], m = farm.who[id].model, line = PEOPLE[id];
     assert.ok(name && voice && farm.who[id].name === name, id); assert.ok(m.triangles <= 700, `${id}: ${m.triangles} triangles`); assert.equal(m.root.children.filter(o => o.isMesh).length, 2, `${id}: body and outline`);
     assert.ok(look.extras.includes('straw'), `${id} has no hat for the sun`); assert.equal(!!m.tool, id !== 'lad', `${id} and the scythe`);
-    assert.equal(line.length, 1); assert.ok(line[0].split(/\s+/).length <= 14, `${id}: ${line[0].split(/\s+/).length} words`); assert.ok(!/όνειρ|ύπν|ξύπν|τάξη/.test(line[0]), 'nobody there knows that he dreams');
+    assert.equal(line.length, 1); assert.ok(!/όνειρ|ύπν|ξύπν|τάξη/.test(line[0]), 'nobody there knows that he dreams');
     seen.add(look.species); seen.add(name); seen.add(line[0]); seen.add(JSON.stringify(look.build ?? 'student'));
   }
   assert.equal(seen.size, 20, 'no two of them are the same animal, of the same build, with the same name or the same words');

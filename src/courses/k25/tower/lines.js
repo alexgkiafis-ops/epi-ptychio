@@ -1,6 +1,6 @@
 /* Every word that is said at the tower, in the order of the way through it (docs/places/tower.md, 6). Where the two differ, this file is right.
-   Whole plain sentences that say the thing itself (docs/rules.md, «Η κατεύθυνση», 7), one piece of information in a line, up to 14 words, never more
-   than 45 words before the player does something again: test/tower.test.js counts them. Every line waits for E. A list is said one after the other,
+   Whole plain sentences that say the thing itself (docs/rules.md, «Η κατεύθυνση», 7), one piece of information in a line, and what
+   somebody has said the player does right after it. Every line waits for E. A list is said one after the other,
    [who, text] where it is not grandma. What stands after a step of the player is a list of its own. */
 
 /* ---------- 0: the gate and the queue ---------- */
@@ -41,7 +41,7 @@ export const QUEUE = {
   fisher: ['Θα ρωτήσω αν μια μηχανή δέχεται έστω μία λέξη που διαβάζεται ίδια και ανάποδα.'],
   mirror: ['Θα ρωτήσω αν μια μηχανή δέχεται και ανάποδα κάθε λέξη που δέχεται.'],
   /* Whoever knows it already need not go round by the top. */
-  know: { ask: 'Ξέρεις ήδη να αποδεικνύεις με αναγωγή ότι κάτι δεν απαντιέται;', answers: ['Ναι, θα σου το δείξω τώρα.', 'Όχι, δεν ξέρω.'], no: 'Θα περιμένω. Στην κορυφή μαθαίνεις πώς αρχίζει.' }
+  know: { ask: 'Ξέρεις ήδη να αποδεικνύεις με αναγωγή ότι κάτι δεν απαντιέται;', answers: ['Ναι, θα σου το δείξω τώρα.', 'Όχι ακόμα.'], no: 'Θα περιμένω. Στην κορυφή μαθαίνεις πώς αρχίζει.' }
 };
 export const TOP = {
   lefteris: ['Εγώ έκανα την ερώτηση που τον κόλλησε.', 'Έφτιαξα μια μηχανή για την εργασία της Κ25, και ρώτησα αν θα σταματήσει ποτέ.', 'Από το πρωί την τρέχει για να δει.'],

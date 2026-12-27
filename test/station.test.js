@@ -89,8 +89,7 @@ test('wrong arrows in the scene, extra circles, shortest failures and old trains
   m.finals.shift(); assert.deepEqual(next(m,SCENE),{ word:'',line:CALL.before });
   m.moves[1][2] = 'a'; assert.deepEqual(lost(m),['b','c']);
 });
-test('his lines fit and the tasks have the words of the scene',() => {
-  for (const line of Object.values(CALL)) assert.ok(line.split(' ').length <= 14,line);
+test('the tasks have the words of the scene',() => {
   assert.equal(TASK.push,'Σπρώξε το ξύλινο τρενάκι μέσα στον μικρό σταθμό');
   assert.equal(TASK.swap,'Τα βαγονάκια ξεκουμπώνουν. Κάνε να κατέβουν όλα τα ανθρωπάκια στην αποβάθρα');
   assert.equal(TASK.κ,'Το φως κόλλησε στο βαγονάκι με τα ανθρωπάκια. Τράβα από τον αναμμένο κύκλο το βέλος κ που του λείπει');

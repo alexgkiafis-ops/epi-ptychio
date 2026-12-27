@@ -141,7 +141,7 @@ test('on every other drawing of the region E does what the goal asks and nothing
     [exit({ turned: turned.slice(1) }), 'exit', [6, 19], /^Γύρνα ανάποδα και το άλλο/, [`${TURN} a · ${clear} → ${cargo}`]], [exit({ turned }), 'exit', [6, 19], new RegExp(`^Βγάλε τον κύκλο «${mess}»`), [`Βγάλε τον κύκλο · ${mess}`]],
     [exit({ turned, away: ['mess'] }), 'exit', [6, 19], /^Βάλε έναν καινούργιο κύκλο/, ['Βάλε καινούργιο κύκλο · με το >']], [exit({ ...round, laid: [null, null] }), 'exit', [6, 19], /^Βάλε ένα βέλος ε/, ['Πιάσε · Βέλος ε', 'Πιάσε · Βέλος ε']],
     [exit({ ...round, laid: ['clear', null] }), 'exit', [6, 19], /^Βάλε και το άλλο βέλος ε/, ['Πιάσε · Βέλος ε']], [exit({ ...round, laid: ['clear', 'cargo'] }), 'exit', [6, 19], /^Άφησε διπλό μόνο/, [clear, cargo].map(q => `${OFF} ${q}`)],
-    [lamp([]), 'mountain', [-55, 18], /^Κάνε διπλό έναν/, 3], [lamp(['engine']), 'mountain', [-55, 18], /^Κάνε διπλό και τον άλλον/, 2]
+    [lamp([]), 'mountain', [-55, 18], /^Βρες πού τελειώνουν τα τρένα που πάνε στο Βουνό/, 3], [lamp(['engine']), 'mountain', [-55, 18], /^Κάνε διπλό και τον άλλον/, 2]
   ]) {
     await g.back({ mem }); g.stand(...at, 0); await g.run(2.5); await g.read(60); await g.run(1.5); await g.read(60);
     const D = g.probe.things[key], found = new Set(), title = new Map(); assert.match(g.goal.text, goal);
@@ -211,7 +211,7 @@ test('he is the signal himself for five small trains: what he says happens, a wr
       }
       if (i === 2) { const m = structuredClone(s.mem); await s.leave(); await s.back({ mem: m }); s.stand(P.x, P.z, 0); await s.run(1); assert.ok(!has(s, L.ENTRY.hello[0][1]), 'he goes on with the next one'); }
     }
-    await s.run(1); await s.read(); assert.ok(has(s, J.over)); await s.run(2.4); assert.equal(s.goal.text, L.GOALS.entry.stand.text); s.stand(P.x, P.z, 0); await s.run(1); assert.equal(s.panel, null, 'and the lever is done with');
+    await s.run(1); await s.read(); for (const line of J.over) assert.ok(has(s, line), line); await s.run(2.4); assert.equal(s.goal.text, L.GOALS.entry.stand.text); s.stand(P.x, P.z, 0); await s.run(1); assert.equal(s.panel, null, 'and the lever is done with');
     await s.leave();
   }
 });
@@ -283,7 +283,7 @@ test('the five lines steer his real feet. E at speed, an arrow held through the 
   const mem = () => ({ ...before('wire'), lena: 2, board: { text: 'a*b*', n: 4 } });
   const g = await enter(plain, { name: 'k25/plain', mem: mem() }), { yard, five } = g.probe.S.wire.probe, { world } = g.place;
   const start = async r => {
-    await g.back({ mem: mem() });
+    g.leave(); await g.back({ mem: mem() });   /* what is still being said on one line is not said on the next */
     const p = r.where({ start: true }); g.stand(p.x, p.z, Math.PI); await g.run(1.5);
     assert.ok(r.on && r.reading.ready);
   };

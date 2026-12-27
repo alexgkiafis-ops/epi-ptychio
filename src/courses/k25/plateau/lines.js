@@ -1,7 +1,7 @@
 /* Every word that is said on the plateau, in the order of the way through it. Where docs/places/plateau.md, 3 says it otherwise, this file is right.
    The manner is that of coast/lines.js: whole plain sentences that say the thing itself, one piece of information in each, every line waits for E.
-   A list is said one after the other. A pair [who, text] is said by somebody else than the one whose list it is. At most 15 words in a line and 45
-   before the player does something again: test/plateau.test.js counts them. «Κορδέλα» is always the paper with the word, «ταινία» the squares on the ground. */
+   A list is said one after the other. A pair [who, text] is said by somebody else than the one whose list it is. What somebody has
+   said the player does right after it (docs/rules.md). «Κορδέλα» is always the paper with the word, «ταινία» the squares on the ground. */
 
 /* ---------- By the way ---------- */
 /** at: a name of a point in room.js. lit: what of shared.lit changes the sentence */

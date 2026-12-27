@@ -101,7 +101,7 @@ export async function createCuckoo(game, room, pop, granny, story, spots, rest) 
   /* ---------- The black bun, then the tray everyone has been waiting for ---------- */
   function first() {
     const v = visit; mem.baker = 1; shared.buns ??= 'burnt'; game.keep();
-    tell(null, B.first, { still: near, holds: true, shows: [basket, bun, closed], between(i) { if (i === 1) carry(oven.bun); } }).then(() => { if (v === visit) carry(null); });
+    tell(null, B.first, { still: near, holds: true, shows: [basket, bun, bun, closed], between(i) { if (i === 1) carry(oven.bun); } }).then(() => { if (v === visit) carry(null); });
   }
   function* burn() {
     const quick = steps => brisk(BRISK, steps), read = function* () { yield done; fast = false; };   /* one E, one step */

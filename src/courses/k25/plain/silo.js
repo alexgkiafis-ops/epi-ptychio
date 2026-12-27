@@ -115,7 +115,7 @@ export function createSilo(ctx) {
   /** He shows what has happened, there where it happened. Whoever goes away in the middle hears the rest when he comes back. */
   async function hello() {
     greets = true; mem.atStop = true; keep();
-    const shows = [null, SAYS, HAND, HAND], from = heard;
+    const shows = [null, SAYS, HAND, HAND, C], from = heard;
     await tell('tasos', SAY.hello.slice(from), { shows: shows.slice(from), still: () => near(WHO.tasos, h, HEARS), between() { const i = heard++; does(i === 2 ? 'point' : null); if (i === 3) sack('b'); } });
     greets = false; does(null); if (heard < SAY.hello.length) return;
     mem.tasos = 1; keep(); blank();
@@ -142,7 +142,7 @@ export function createSilo(ctx) {
   const begin = () => ({ way: 'put', said: false, goes: false, on: false, there: 0, done: 0 });   /* there: so many have come down, or have gone in. done: so many pebbles he has moved */
   let five = begin();
   /** Held upright a phone has no room for Tasos beside the box: while he speaks one looks over to him, and to the sacks. */
-  const counts = part => tell('tasos', L.PEBBLES_SAID[part], { shows: [innerWidth < innerHeight && near(h, P.pebbles, 2) ? HAND : null] });
+  const counts = part => tell('tasos', L.PEBBLES_SAID[part], { shows: [L.PEBBLES_SAID[part]].flat().map(() => innerWidth < innerHeight && near(h, P.pebbles, 2) ? HAND : null) });
   const pebbles = () => mem.letter && !mem.loaded;
   function count() {
     const f = five, down = f.way === 'put';

@@ -9,7 +9,6 @@ import { SEP19_1A, TRUTH_4A } from '../src/courses/k25/coast/village-sheets.js';
 import { skill } from '../src/courses/k25/skills/index.js';
 import { accepts, differ, minimize, problems } from '../src/theory/automata.js';
 import { count, reverse, upTo } from '../src/theory/words.js';
-import { plain } from '../src/ui/maths.js';
 import { sheetProblems } from '../src/ui/marking.js';
 
 const { BOAT, EQUATIONS, PAPER, RELAY, SAYS, STATES, checkBoat, checkRelay, examples, goal, judge, lostPaper, nextLever, phase, step, tryWord } = PLAY;
@@ -101,8 +100,8 @@ test('the sheet with Σωστό and Λάθος holds what it promises, and so do
   const ids = SEP19_1A.formula.map(f => f[0]); for (const s of SEP19_1A.steps) for (const id of s.show) assert.ok(ids.includes(id)); for (const id of ids) assert.ok(SEP19_1A.steps.some(s => s.show.includes(id)), id);
 });
 
-test('there is always a goal, it is short, and every step of the way has its own', () => {
-  const texts = [], say = (mem, now, text) => { const g = goal(mem, { area: null, name: id => SAYS[id]?.text ?? id, ...now }); assert.ok(g?.text && plain(g.text).length <= 50, `${g?.text} ${plain(g?.text ?? '').length}`); assert.match(g.text, text); texts.push(g.text); return g; };
+test('there is always a goal, and every step of the way has its own', () => {
+  const texts = [], say = (mem, now, text) => { const g = goal(mem, { area: null, name: id => SAYS[id]?.text ?? id, ...now }); assert.ok(g?.text); assert.match(g.text, text); texts.push(g.text); return g; };
   const s = { sheet: true }, b = { ...s, back: true, lamp: true }, F = o => ({ discs: 0, held: null, missing: [], near: null, start: null, finals: [], blame: null, ...o }), on = { area: 'boat' };
   say(s, {}, /Μίλα στη γιαγιά/); say({ ...s, back: true }, {}, /φάρο/); say(b, {}, /Ακολούθησε/); say(b, on, /ΣΚΟΙΝΙ/); say({ ...b, pulls: { a: true } }, on, /ΜΗΧΑΝΗ/); say({ ...b, pulls: { a: 1, b: 1 } }, on, /γιαγιά/);
   const w = { ...b, pulls: { a: 1, b: 1 }, swept: true }, R = BOAT.right, half = { ...R, moves: R.moves.slice(0, 2) };
@@ -123,13 +122,11 @@ test('there is always a goal, it is short, and every step of the way has its own
   say({ ...o, ribbons: true }, {}, /γέφυρα/); for (const x of texts) { assert.ok(!/δίσκ/i.test(x), x); assert.equal((x.match(/«/g) ?? []).length, (x.match(/»/g) ?? []).length, x); }
 });
 
-test('people say one thing in a line, not too much before he may do something, and call things by their everyday names', () => {
-  const words = t => plain(t).split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length, blocks = [], walk = x => { if (typeof x === 'string') blocks.push([x]); else if (Array.isArray(x)) x.every(y => typeof y === 'string') ? blocks.push(x) : x.forEach(walk); else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
+test('people say whole sentences, and call things by their everyday names', () => {
+  const blocks = [], walk = x => { if (typeof x === 'string') blocks.push([x]); else if (Array.isArray(x)) x.every(y => typeof y === 'string') ? blocks.push(x) : x.forEach(walk); else if (x && typeof x === 'object') Object.values(x).forEach(walk); };
   for (const k of ['BACK', 'LOOKS', 'BOAT', 'RELAY', 'PAPER', 'RIBBONS', 'END', 'BOOK', 'LAMP']) walk(k === 'PAPER' ? { ...LINES[k], means: null } : LINES[k]);
   for (const c of [{ kind: 'start', at: 'free-on' }, ...Object.keys(STATES).map(state => ({ kind: 'final', state, at: state, extra: state !== 'free-on' }))]) blocks.push(LINES.wrongBoat(c, STATES[c.at].name));
   for (const id of ['w', 'u']) for (const w of upTo(AB, 5)) for (const n of [0, 1]) blocks.push(LINES.heard(id, w, tryWord(id, w), n));
-  const asks = [...Object.keys(SAYS).flatMap(id => AB.map(l => LINES.RELAY.asks(id, l))), LINES.PAPER.asks('q_2', 'ab', 'a'), LINES.PAPER.asks('q_2', undefined, 'a')];   /* these stand in the panel */
-  blocks.push(...asks.map(a => [a]), LINES.PAPER.spare('q_3', 'q_4', true), LINES.BOAT.early('a', false));
-  for (const b of blocks) { for (const l of b) assert.ok(words(l) <= (asks.includes(l) ? 16 : 14), `${words(l)}: ${l}`); assert.ok(b.reduce((n, l) => n + words(l), 0) <= 45, `${b.reduce((n, l) => n + words(l), 0)}: ${b.join(' / ')}`); }
+  blocks.push(...Object.keys(SAYS).flatMap(id => AB.map(l => [LINES.RELAY.asks(id, l)])), [LINES.PAPER.asks('q_2', 'ab', 'a')], [LINES.PAPER.asks('q_2', undefined, 'a')], LINES.PAPER.spare('q_3', 'q_4', true), LINES.BOAT.early('a', false));
   for (const l of blocks.flat()) { assert.ok(!/δίσκ|τουρνικ|κάβο|δέστρα|μουράγ|Λάθος!/i.test(l), l); assert.ok(!/[;.!»:]$/.test(l) === false, l); }
 });

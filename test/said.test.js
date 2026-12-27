@@ -39,9 +39,9 @@ test('lines are kept in the conversation they belong to: another place, or a sil
 test('what was said several times in a row stands there once, one line or a few of them, and what is said between two of them is kept', () => {
   let t = 0;
   const r = createRecord({ store, now: () => t }), who = 'Γιαγιά', say = (...lines) => { for (const text of lines) r.add({ who, text }, { where: 'Χωριό' }); return r.talk.lines.map(l => l.text); };
-  assert.deepEqual(say('Πάω προς την πλατεία. Θα έρθεις μαζί', 'Πάω προς την πλατεία. Θα έρθεις μαζί', 'Πάω προς την πλατεία. Θα έρθεις μαζί'), ['Πάω προς την πλατεία. Θα έρθεις μαζί']);
-  assert.deepEqual(say('α', 'β', 'α', 'β', 'α', 'β'), ['Πάω προς την πλατεία. Θα έρθεις μαζί', 'α', 'β'], 'two lines, three times');
-  assert.deepEqual(say('α', 'γ', 'α'), ['Πάω προς την πλατεία. Θα έρθεις μαζί', 'α', 'β', 'α', 'γ', 'α'], 'not the same words: nothing is lost');
+  assert.deepEqual(say('Έλα κι εσύ.', 'Έλα κι εσύ.', 'Έλα κι εσύ.'), ['Έλα κι εσύ.']);
+  assert.deepEqual(say('α', 'β', 'α', 'β', 'α', 'β'), ['Έλα κι εσύ.', 'α', 'β'], 'two lines, three times');
+  assert.deepEqual(say('α', 'γ', 'α'), ['Έλα κι εσύ.', 'α', 'β', 'α', 'γ', 'α'], 'not the same words: nothing is lost');
   r.rest(); t = 30; say('Κλειστό.'); r.rest(); t = 60; say('Κλειστό.'); r.rest(); t = 90; say('Κλειστό.');
   assert.equal(roll(r.talks).match(/Κλειστό/g).length, 1, 'and on the page also when a while lies between them');
 });
@@ -110,6 +110,16 @@ test('a line that leaves by itself does not leave while an older one is read, an
   s.speech.turn(-1); t.mock.timers.tick(60000); assert.ok(s.speech.saying, 'a minute later it is still there');
   s.speech.hold(); s.speech.turn(1); t.mock.timers.tick(60000); assert.ok(s.speech.saying, 'the menu is open: forward again does not start its clock');
   s.speech.go(); t.mock.timers.tick(60000); assert.ok(!s.speech.saying, 'and then it goes, in its own time');
+});
+
+test('a long line is not made shorter for a phone: the box gives way with smaller letters, for the rest of that conversation, and on a computer never', t => {
+  const s = talking(t), rows = text => 60 + 26 * Math.ceil(text.length / 30), LONG = { who: 'Γιαγιά', voice: 'granny', text: 'Βλέπεις τις βάρκες εκεί έξω; Για να γυρίσουν, περιμένουν πρώτα να φέξει δυνατά ο φάρος, κι αυτός μόλις που φέγγει.' }, small = () => s.box.classList.contains('long');
+  let now = A; Object.defineProperty(s.box, 'offsetHeight', { get: () => Math.max(rows(now.text) * (small() ? .7 : 1), parseFloat(s.box.style.minHeight) || 0) }); const say = l => { now = l; s.speech.say(l); };
+  const { innerWidth, innerHeight } = globalThis; t.after(() => Object.assign(globalThis, { innerWidth, innerHeight })); Object.assign(globalThis, { innerWidth: 844, innerHeight: 390 });
+  s.root.dataset.hands = 'keys'; say(LONG); assert.ok(!small() && !s.box.style.minHeight);
+  s.speech.hush(); s.root.dataset.hands = 'touch'; say(A); assert.ok(!small()); say(LONG); assert.ok(small()); assert.ok(s.box.offsetHeight < 390 / 2); say(B); assert.ok(small(), 'the letters do not change back and forth');
+  Object.assign(globalThis, { innerWidth: 390, innerHeight: 844 }); const upright = machine => { if (machine) s.root.dataset.machine = ''; s.box.classList.remove('long'); say(LONG); return small(); };
+  assert.deepEqual([upright(false), upright(true)], [false, true], 'held upright there is room for it, but not over a machine');
 });
 
 /* ---------- The task ---------- */

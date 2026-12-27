@@ -210,7 +210,7 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
       wipe(); mine.start = id; draw(); sound('mark');
       if (id === M.start) { store(); light({ start: id }); floor?.show?.({ start: true }); floor?.hint?.(null); await s.wait(.6); return; }
       clean.start = false; drawing.light({ states: [id] }, 'bad'); sound('blame');
-      const w = sheet.wrong?.start?.[id] ?? tells(M, { start: id }, sheet.because); await s.wait(.5); if (w) await show(w.word, { start: id });
+      const w = sheet.wrong?.start?.[id] ?? tells(M, { start: id }, sheet.verdict); await s.wait(.5); if (w) await show(w.word, { start: id });
       mine.start = null; wrong('start', w?.says ?? `Η μηχανή στο δάπεδο ξεκινάει από το ${name(M.start)}.`); draw();
     }
   }
@@ -225,7 +225,7 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
       mine.finals.push(id); draw(); sound('mark');
       if (M.finals.includes(id)) { store(); light({ final: id }); await s.wait(.5); continue; }
       clean.finals = false; drawing.light({ states: [id] }, 'bad'); sound('blame');
-      const w = sheet.wrong?.final?.[id] ?? tells(M, { finals: [...M.finals, id] }, sheet.because); await s.wait(.5); if (w) await show(w.word, { finals: [...M.finals, id] });
+      const w = sheet.wrong?.final?.[id] ?? tells(M, { finals: [...M.finals, id] }, sheet.verdict); await s.wait(.5); if (w) await show(w.word, { finals: [...M.finals, id] });
       mine.finals = mine.finals.filter(q => q !== id); wrong('finals', w?.says ?? `Στο ${name(id)} η μηχανή λέει ΟΧΙ.`); draw(); drawing.token(null);
     }
   }
@@ -234,16 +234,16 @@ export function createExam(game, sheet, machine, { floor = null, light = () => {
     const what = machine.words?.[l], where = `το βέλος ${l} από το ${name(from)}`, key = `${from} ${l}`;
     for (;;) {
       drawing.light(null); shine(key, [to]); drawing.stub(from, l); drawing.token(from);
-      const id = await wait('circle', `Είσαι στο ${name(from)} και έρχεται ${l}${what ? `, δηλαδή ${what}` : ''}. ${finds ? 'Αλλάζει κάτι από εδώ και πέρα;' : 'Πού πας;'}`, [`Στάσου εκεί που πάει ${where}: E`, `Άγγιξε εκεί που πάει ${where}`, `Διάλεξε πού πάει ${where}: E`], { what: finds && sheet.terms.arrow, first: from });
+      const id = await wait('circle', `Είσαι στο ${name(from)} και ${finds ? 'έρχεται' : 'διαβάζεις'} ${l}${what ? `, δηλαδή ${what}` : ''}. ${finds ? 'Αλλάζει κάτι από εδώ και πέρα;' : 'Σε ποια κατάσταση πρέπει να πας;'}`, [`Στάσου εκεί που πάει ${where}: E`, `Άγγιξε εκεί που πάει ${where}`, `Διάλεξε πού πάει ${where}: E`], { what: finds && sheet.terms.arrow, first: from });
       wipe(); drawing.stub(null); const fresh = id === place();
       if (id === to) {
         mine.moves.push([from, l, to]); store(); draw(); sound('mark'); if (fresh) { say(sheet.comes[to], 'good'); told(sheet.comes[to]); } drawing.light({ arrows: [[from, l]] }, 'good'); light({ arrow: [from, l] }); floor?.hint?.(null);
         await s.wait(.7); drawing.light(null); return;
       }
       clean.arrows = false; sound('blame'); draw([[from, l, id]]); drawing.light({ arrows: [[from, l]] }, 'bad'); await s.wait(.6);
-      const moves = M.moves.map(m => m[0] === from && m[1] === l ? [from, l, id] : m), w = fresh ? null : tells(M, { moves }, sheet.because);
+      const moves = M.moves.map(m => m[0] === from && m[1] === l ? [from, l, id] : m), w = fresh ? null : tells(M, { moves }, sheet.verdict);
       if (w) await show(w.word, { moves });
-      wrong(key, w ? `Έτσι, ${w.says[0].toLowerCase()}${w.says.slice(1)}` : fresh ? sheet.needless : `Αυτό το βέλος δεν πάει στο ${name(id)}.`); draw();
+      wrong(key, w ? w.says : fresh ? sheet.needless : `Αυτό το βέλος δεν πάει στο ${name(id)}.`); draw();
     }
   }
 

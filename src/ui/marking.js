@@ -250,7 +250,7 @@ export function sheetProblems(sheet) {
   const ids = [...sheet.formula ?? [], ...sheet.asks ?? []].map(p => p[0]).filter(Boolean), shown = (sheet.steps ?? []).flatMap(s => s.show);
   for (const id of shown) if (!ids.includes(id)) bad('steps', `shows ${id}, which is not printed`);
   for (const [n, p] of (sheet.parts ?? []).entries()) {
-    const at = `part ${n} (${p.ask})`; need(p, ['ask', 'tell', 'goal'], at); if ((p.goal ?? '').length > 50) bad(at, 'the goal has more than 50 letters');
+    const at = `part ${n} (${p.ask})`; need(p, ['ask', 'tell', 'goal'], at);
     if (p.ask === 'order') { for (const x of problems(p)) bad(at, `${x.kind} ${x.id}`); if (orders(p) === 0) bad(at, 'no order is right'); }
     else if (p.ask === 'gap') {
       const all = p.lines.flatMap(holes);

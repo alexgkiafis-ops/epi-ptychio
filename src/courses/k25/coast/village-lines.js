@@ -1,6 +1,6 @@
 /* Every word that is said in the village after the tolls (docs/places/village.md, 5), in the order of the way through it. The manners are those of
-   lines.js: whole plain sentences that say the thing itself, one piece of information in a line, never more than 14 words in it and never more than 45
-   before the player does something again (test/village.test.js counts them). A circle is «κύκλος» everywhere. Γ is grandma, Σ is Stathis. */
+   lines.js: whole plain sentences that say the thing itself, one piece of information in a line, and what somebody has said the
+   player does right after it. A circle is «κύκλος» everywhere. Γ is grandma, Σ is Stathis. */
 import { EQUATIONS, ORDER, SAYS, STATES, truth } from './village-play.js';
 
 export const eps = w => w || 'ε';

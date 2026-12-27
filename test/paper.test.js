@@ -31,25 +31,30 @@ test('what the sheet says to a wrong circle is so: the word is judged one way by
   const m = flat(TOLLS), rule = w => !/(^|a)a/.test(w);
   assert.deepEqual(Object.keys(JUNE_1A.wrong.start).sort(), m.states.map(s => s.id).filter(id => id !== m.start).sort(), 'every wrong start has its word');
   assert.deepEqual(Object.keys(JUNE_1A.wrong.final), m.states.map(s => s.id).filter(id => !m.finals.includes(id)));
-  for (const [start, { word, says }] of Object.entries(JUNE_1A.wrong.start)) { const his = yes({ ...m, start }, word); assert.notEqual(his, rule(word)); assert.equal(!says.includes('δεν θα ήταν'), his, says); }
+  for (const [start, { word, says }] of Object.entries(JUNE_1A.wrong.start)) { const his = yes({ ...m, start }, word); assert.notEqual(his, rule(word)); assert.ok(says.includes(his ? 'το αυτόματο δέχεται τη λέξη a.' : 'το αυτόματο δεν δέχεται την κενή λέξη ε.'), says); }
   for (const [id, { word }] of Object.entries(JUNE_1A.wrong.final)) { assert.equal(rule(word), false); assert.equal(yes({ ...m, finals: [...m.finals, id] }, word), true); }
 });
 
 test('a wrong arrow: why its word gets ΝΑΙ or ΟΧΙ is so, and the circle that is named the third time is the right one', () => {
-  const m = flat(TOLLS, { names: JUNE_1A.names }), rule = w => !/(^|a)a/.test(w), name = id => JUNE_1A.names[id], { because, help, blank } = JUNE_1A;
-  for (const w of SHORT) { const says = because(w); assert.ok(says.endsWith(rule(w) ? 'πρέπει να πάρει ΝΑΙ.' : 'πρέπει να πάρει ΟΧΙ.'), `${w}: ${says}`); assert.equal(says.includes('κανένα a,'), !w.includes('a')); if (says.startsWith('Έτσι, το αυτόματο δέχεται τη λέξη a.')) assert.equal(w[0], 'a', w); }
+  const m = flat(TOLLS, { names: JUNE_1A.names }), rule = w => !/(^|a)a/.test(w), name = id => JUNE_1A.names[id], { verdict, help, blank } = JUNE_1A;
+  /* his drawing takes the word (yes) exactly when the rule does not: what it did, what it should have done, and the reason from the word itself */
+  for (const w of SHORT) {
+    const says = verdict(w, !rule(w)); assert.ok(says.startsWith(`Έτσι, το αυτόματο ${rule(w) ? 'δεν ' : ''}δέχεται ${w ? `τη λέξη ${w}` : 'την κενή λέξη ε'}. ${rule(w) ? 'Έπρεπε' : 'Δεν έπρεπε'} όμως να τη δεχτεί`), `${w}: ${says}`);
+    assert.equal(says.includes('κανένα a,'), !w.includes('a'), says); assert.equal(says.includes('υπάρχει b.') && !says.includes('δεν υπάρχει'), rule(w) && w.includes('a'), says); assert.equal(says.includes('δεν υπάρχει b.'), w[0] === 'a', says); assert.equal(says.includes('δεν είναι αμέσως μετά από b.'), !rule(w) && w[0] !== 'a', says);
+  }
   const asked = m.moves.filter(([p, , q]) => blank.some(b => b[0] === p && b[1] === q));
   assert.deepEqual(Object.keys(help).sort(), ['start', 'finals', ...asked.map(([p, l]) => `${p} ${l}`)].sort(), 'every question has its two helps');
   for (const [p, l, q] of asked) {
-    assert.ok(help[`${p} ${l}`][1].includes(`Το βέλος ${l} από το ${name(p)} ${p === q ? 'γυρίζει' : 'πάει'} στο ${name(q)}.`), help[`${p} ${l}`][1]);
-    for (const { id } of m.states) if (id !== q) { const { word, says } = tells(m, { moves: m.moves.map(x => x[0] === p && x[1] === l ? [p, l, id] : x) }, because); assert.ok(says.startsWith(`Η ${word} ${rule(word) ? 'δεν θα' : 'θα'} ήταν αποδεκτή. `) && says.endsWith(because(word)), says); }
+    assert.ok(help[`${p} ${l}`][1].includes(`το βέλος ${l} από το ${name(p)} ${p === q ? 'γυρίζει' : 'πάει'} στο ${name(q)}.`), help[`${p} ${l}`][1]);
+    for (const { id } of m.states) if (id !== q) { const { word, says } = tells(m, { moves: m.moves.map(x => x[0] === p && x[1] === l ? [p, l, id] : x) }, verdict); assert.equal(says, verdict(word, !rule(word))); }
   }
   assert.ok(help.start[1].includes(name(m.start))); for (const { id } of m.states) assert.equal(help.finals[1].includes(name(id)), m.finals.includes(id));
 });
 
 test('every word on the sheet stands in the script', () => {
   const doc = readFileSync(new URL('../docs/script.md', import.meta.url), 'utf8').replace(/\n> /g, '\n').replace(/[*_]/g, ''), stands = t => assert.ok(doc.includes(t.replace(/[*_]/g, '')), `not in docs/script.md: ${t}`), J = JUNE_1A;
-  for (const t of [J.same, J.named, J.answer, ...J.steps.map(s => s.note[1]), ...J.asked.map(n => n[1]), ...Object.values(J.terms), ...Object.values(J.help).flat(), ...Object.values(J.wrong.start).map(w => w.says), J.wrong.final.alarm.says, ...['', 'a', 'ab', 'aa', 'bba'].map(J.because)]) stands(t);
+  const m = flat(TOLLS, { names: J.names }), wrong = m.moves.filter(([p, , q]) => J.blank.some(b => b[0] === p && b[1] === q)).flatMap(([p, l, q]) => m.states.filter(s => s.id !== q).map(s => tells(m, { moves: m.moves.map(x => x[0] === p && x[1] === l ? [p, l, s.id] : x) }, J.verdict).says));
+  for (const t of [J.same, J.named, J.answer, ...J.steps.map(s => s.note[1]), ...J.asked.map(n => n[1]), ...Object.values(J.terms), ...Object.values(J.help).flat(), ...Object.values(J.wrong.start).map(w => w.says), J.wrong.final.alarm.says, ...wrong]) stands(t);
 });
 
 test('for a machine without written answers, the word that shows the mistake is found', () => {

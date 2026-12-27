@@ -13,7 +13,7 @@ const DOC = readFileSync(new URL('../docs/script-plain.md', import.meta.url), 'u
 /** One line of text, without what makes it bold or a piece of code. */
 const even = t => t.replace(/\\\*/g, '✻').replace(/`([^`]*)`/g, (_, c) => c.replace(/\*/g, '✻')).replace(/(?<=[a-z)])\*/g, '✻').replace(/\*+|_/g, '').replace(/✻/g, '*').replace(/\s+/g, ' ').trim();
 const SCRIPT = even(DOC.replace(/\n> /g, '\n')).replace(/ \*/g, ' *'), all = o => typeof o === 'string' ? [o] : Array.isArray(o) ? o.flatMap(all) : o && typeof o === 'object' ? Object.values(o).flatMap(all) : [];
-const flat = t => t.replace(/\*/g, ''), WHOLE = flat(SCRIPT), stands = t => assert.ok(WHOLE.includes(flat(even(t))), `not in docs/script-plain.md: ${t}`);
+const flat = t => t.replace(/\*/g, '').replace(/ +/g, ' '), WHOLE = flat(SCRIPT), stands = t => assert.ok(WHOLE.includes(flat(even(t))), `not in docs/script-plain.md: ${t}`);
 
 /* Whatever is put together by a function, as the document has it. */
 const { GOALS, WIRE, ENTRY, SILO, HOUR, ROUNDS, ...REST } = L, { signs, replies, ...wire } = WIRE, { together, ...entry } = ENTRY, { fooled, ...silo } = SILO;
@@ -23,7 +23,7 @@ const said = [...all([REST, HOUR, ROUNDS, wire, entry, silo, ENDS['k25/plain']])
 test('every line that is said stands in the script', () => {
   assert.ok(said.length > 190, `${said.length}`);
   for (const t of said) stands(t);
-  assert.equal(together('…'), 'Πάμε μαζί. Βάλ’ το στον κύκλο «…».'); stands('Έλα να το κάνουμε μαζί. Βάλε το βέλος στον κύκλο …');
+  stands(together('…'));
 });
 
 /** The «…» of a line of the document, each with those inside it. */
@@ -37,17 +37,17 @@ test('and every line of the script is said by somebody', () => {
   const have = new Set(said.map(t => flat(even(t)))), spoken = t => t.split('\n').filter(l => l.startsWith('> ')).map(l => l.replace(/\*\([^*]*\)\*/g, '')).map(l => l.slice(Math.max(0, l.indexOf(': «')))).flatMap(quotes), lines = spoken(PLAIN);
   assert.ok(lines.length > 150, `${lines.length}`);
   for (const l of lines) assert.ok(have.has(flat(even(l))), `nobody says it: ${l}`);
-  for (const l of spoken(VILLAGE)) assert.ok([...all(COAST.OVER), ENDS['k25/plain'].opened].includes(l), `nobody says it: ${l}`);
+  for (const l of spoken(VILLAGE)) assert.ok([...all(COAST.OVER), ...ENDS['k25/plain'].opened].includes(l), `nobody says it: ${l}`);
   /* The tables: the arrows, the end of each line, the answers of the Mountain, whoever can be seen, and what one looks at. */
-  stands(dreams(['k25/plain']).loop.line); stands(ENDS['k25/plain'].asleep); stands(ENDS['k25/plain'].awake(['loop', 'union', 'pump']));
+  stands(dreams(['k25/plain']).loop.line); stands(ENDS['k25/plain'].asleep); stands(ENDS['k25/coast'].still); stands(ENDS['k25/plain'].awake(['loop', 'union', 'pump']));
   const cell = c => flat(even(c)).split(/ \/ | · (?=\()/).map(t => t.replace(/^\([^)]*\) /, '').trim()).filter(Boolean);
   /* of an arrow also who says it: *ίδιος, Λ:* */
   const NAME = { Λ: 'lena', Γ: 'granny' }, by = Object.values(L.ENTRY.arrows).flatMap(a => [...a.yes, ...Object.values(a.no)]);
-  for (const [, asks, yes, no, hint] of rows('Βέλος')) { for (const t of [asks, hint]) assert.ok(have.has(flat(even(t))), `arrow: ${t}`); for (const t of [...yes.split(' / '), ...no.split(' · ')]) if (!t.includes('όπως στο πρώτο')) { const [, who, line] = /^\*.*([ΛΓ]):\* (.*)$/.exec(t); assert.ok(by.some(([w, l]) => w === NAME[who] && l === line), `arrow: ${t}`); } }
+  for (const [, asks, yes, no, hint] of rows('Βέλος')) { for (const t of [asks, ...hint.split(' / ')]) assert.ok(have.has(flat(even(t))), `arrow: ${t}`); for (const t of [...yes.split(' / '), ...no.split(' · ')]) if (!t.includes('όπως στο πρώτο')) { const [, who, line] = /^\*.*([ΛΓ]):\* (.*)$/.exec(t); assert.ok(by.some(([w, l]) => w === NAME[who] && l === line), `arrow: ${t}`); } }
   const small = rows('Μικρό τρένο'); assert.deepEqual(small.map(([w]) => (/`([ab]+)`/.exec(w) ?? [, ''])[1]), TRAINS, 'the five small trains in their order'); small.forEach(([, how, yes, lena], i) => { assert.equal(how === 'σταματάει', i < 3); assert.equal(yes, lets(TRAINS[i]) ? 'ΝΑΙ' : 'ΟΧΙ'); assert.equal(L.ENTRY.judge.wrong[TRAINS[i]], lena); });
   for (const [, end] of rows('Ταμπέλα')) for (const t of cell(end)) assert.ok(have.has(t), `sign: ${t}`);
   for (const [, tape, lena] of rows('Τι έστειλε')) { assert.ok(have.has(flat(even(tape.replace(/\*\(.*\)\*/, '')))), `tape: ${tape}`); for (const t of cell(lena.replace(/^\*[^*]*\*/, ''))) assert.ok(have.has(t), `Lena: ${t}`); }
-  for (const [, now, then] of rows('Ποιος, πού')) for (const t of [now, ...cell(then)]) assert.ok(have.has(flat(even(t))), `who can be seen: ${t}`);
+  for (const [, now, then] of rows('Ποιος, πού')) for (const t of [...cell(now), ...cell(then)]) assert.ok(have.has(flat(even(t))), `who can be seen: ${t}`);
   for (const [, t] of rows('Τι')) assert.ok(have.has(flat(even(t))), `looked at: ${t}`);
 });
 

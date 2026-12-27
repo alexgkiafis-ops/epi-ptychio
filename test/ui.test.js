@@ -56,7 +56,7 @@ test('nothing a text carries can become HTML', () => {
 test('the same text as words, for a screen reader', () => {
   assert.equal(plain('q_0 ∈ F'), 'q 0 ανήκει στο F');
   assert.equal(plain('a^nb^n'), 'a στην n b στην n');
-  assert.equal(plain('w^R'), 'η λέξη w γραμμένη ανάποδα, όπως το bba');
+  assert.equal(plain('w^R'), 'w ανάποδα');
   assert.equal(plain('L^*'), 'L αστέρι');
   assert.equal(plain('bab ∈ L̅'), 'bab ανήκει στο συμπλήρωμα του L');
   assert.equal(plain('¯{A̅ ∪ B̅}'), 'συμπλήρωμα του συμπληρώματος του A ένωση συμπλήρωμα του B');
@@ -429,7 +429,7 @@ test('the papers before anything is known', () => {
   assert.ok(notes(null).includes('Λευκή κόλλα'));
   assert.ok(progress(null).includes('Δεν έχεις μπει ακόμα'));
   const empty = progress({ course: MODEL.course, grade: 0, bar: 0, saved: [], seats: 12, awards: [], exams: [] });
-  assert.ok(empty.includes('Όχι, δεν ξέρω.') && empty.includes('0 από 12') && empty.includes('Κοιμούνται όλοι ακόμα') && empty.includes('Ξύπνησαν') && !empty.includes('θραν'));
+  assert.ok(empty.includes('Όχι ακόμα.') && empty.includes('0 από 12') && empty.includes('Κοιμούνται όλοι ακόμα') && empty.includes('Ξύπνησαν') && !empty.includes('θραν'));
   assert.equal(empty.match(/<li>/g).length, 12, 'twelve empty desks');
 });
 
@@ -439,7 +439,7 @@ test('progress: the grade, which exams would be passed, who is back, awards', ()
   assert.ok(html.includes('θα περνούσες 2 από 3'), 'half is a pass');
   assert.ok(html.includes('1 από 12') && html.includes('Ο Πορτιέρης') && html.includes('Περνάς. Σήμερα.'));
   assert.ok(html.includes('1 από 2') && html.includes('21/12/2026') && html.includes('Αντλία'));
-  assert.ok(progress({ ...MODEL, grade: 4.9 }).includes('Όχι, δεν ξέρω.'));
+  assert.ok(progress({ ...MODEL, grade: 4.9 }).includes('Όχι ακόμα.'));
   assert.ok(!html.includes('<details'), 'three exams need no «και άλλα»');
 });
 

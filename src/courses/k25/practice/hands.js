@@ -9,7 +9,7 @@
      byHand(game, s, x, { slip, exhibit }) → null | { why, slips }     x: what next() of index.js gave. It stays until it is right or he goes away. After something wrong it says
                                          why, shows it on the machine where there is one, and what he had made stays for him to change
           slip(why)       once for every wrong try          exhibit(show) → element: how the place itself shows x.show for a question that is still a choice
-     goalOf(x)            what the goal line says meanwhile, up to 50 letters
+     goalOf(x)            what the goal line says meanwhile
    A question without a hand (Σωστό ή Λάθος, and what can only be argued) is asked in the talk box with its answers, and «Άλλη φορά» is always the last of them.
    Keys: W A S D or the arrows and E, 1 to 9 for the tiles, X takes the last one back, R is «Έτοιμο», Q leaves. Mouse and finger press the thing itself. */
 import './hands.css';

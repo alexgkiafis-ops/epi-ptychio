@@ -67,10 +67,10 @@ function grannyOf(game, granny, needles = null, other = () => null) {
     if (calling) return;
     const first = !mem.called, { x, z, yaw } = SEAT, before = (d, turn, y) => ({ x: x + Math.sin(yaw + turn) * d, y, z: z + Math.cos(yaw + turn) * d });
     calling = mem.called = mem.told = true; game.keep(); granny.offer(true);
-    game.scene('call', async s => { try { if (first) s.look({ from: before(3.9, .3, 1.7), at: before(.4, .3, 1.25) }, { secs: .6 }); await s.say(granny, GRANNY.calls); } finally { calling = false; } }, { free: !first });
+    game.scene('call', async s => { try { if (first) s.look({ from: before(3.9, .3, 1.7), at: before(.4, .3, 1.25) }, { secs: .6 }); for (const line of GRANNY.calls) await s.say(granny, line); } finally { calling = false; } }, { free: !first });
   }
   /** sent: he has heard that she will be on the hill (the coast asks for it). Whoever has been there already is not told. */
-  function take() { granny.give(game.hero, () => { takeBag(game); tell('door', GRANNY.then, () => { mem.sent = true; game.keep(); }, 2); }); }
+  function take() { granny.give(game.hero, () => { takeBag(game); tell('door', GRANNY.then, () => { mem.sent = true; game.keep(); }, GRANNY.then.findLastIndex(l => !l.me)); }); }
   function put() {
     const on = () => { mem.scarf = true; game.keep(); game.sound('bag'); game.hero.act?.('cheer'); };
     if (needles) needles.give(game.hero, on); else on();
@@ -108,7 +108,7 @@ function grannyOf(game, granny, needles = null, other = () => null) {
       const news = Object.keys(GRANNY.did).find(id => lit()[id] && !mem.heard?.[id]);
       if (!mem.woke) return tell('woke', GRANNY.woke[mem.sent ? 'told' : 'new'], () => { mem.woke = true; game.keep(); });
       if (news) return tell('news', [GRANNY.did[news]], () => { mem.heard = { ...mem.heard, [news]: true }; game.keep(); });
-      const road = !mem.opened && opened(K()); if (road) return tell('opened', [road], () => { mem.opened = true; game.keep(); });   /* the last time he was here it did not */
+      const road = !mem.opened && opened(K()); if (road) return tell('opened', road, () => { mem.opened = true; game.keep(); });   /* the last time he was here it did not */
       return tell('back', [through(K()) ? SOFAR.granny : GRANNY.back]);
     }
     const n = mem.talks ?? 0;

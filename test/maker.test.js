@@ -54,7 +54,7 @@ test('while one talks with him the task says so, and afterwards it is that of th
 
 test('a few words and a question, no, and the next time only the question, yes', async () => {
   const g = await visit({ bag: true }), goal = g.goal.text; await up(g); assert.equal(g.offered(), 'maker'); await g.act(); await g.read();
-  assert.deepEqual(g.said.map(l => l[1]), [...SAYS.first, SAYS.ask]); assert.ok(g.said.map(l => l[1]).join(' ').split(/\s+/).length <= 60, 'he may talk in whole sentences (the user, 27/12/2026)'); assert.deepEqual(g.asked.options, SAYS.answers);
+  assert.deepEqual(g.said.map(l => l[1]), [...SAYS.first, SAYS.ask]); assert.deepEqual(g.asked.options, SAYS.answers);
   g.answer(1); await g.run(.4); assert.equal(g.said.at(-1)[1], SAYS.no); assert.equal(g.goal.text, goal); await g.read(); assert.deepEqual(g.game.log, []);
   await g.run(2); await up(g); g.said.length = 0; await g.act(); await g.read(); assert.deepEqual(g.said.map(l => l[1]), [SAYS.again]); g.answer(0); await g.run(.4); assert.deepEqual(g.game.log, ['trials']);
   /* and back, beside him, with the yard before one */

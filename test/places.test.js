@@ -406,8 +406,6 @@ test('granny tells it, hands the bag over, says where to go, and still sits ther
   assert.deepEqual([said, bags, seen.at(-1), mem.pack, mem.sent], [GRANNY.then, [true], ['give'], true, true], 'it is taken with E, and she says that she will be on the hill');
   assert.deepEqual([goals.at(-1)[0], goals.at(-1)[1].x], [GRANNY.goals.door, k25.x], 'with the bag the goal is the door of Κ25');
   for (const line of [...GRANNY.turns, GRANNY.turns.at(-1)]) { talk.do(); await rest(); assert.equal(said.at(-1), line); }
-  for (const l of [...GRANNY.first, ...GRANNY.then, ...GRANNY.turns]) assert.ok((l.me ?? l).split(' ').length <= 12, l.me ?? l);
-  for (const list of [GRANNY.first, GRANNY.then]) assert.ok(list.map(l => l.me ?? l).join(' ').split(' ').length <= 45, 'no more than 45 words before he does something');
   door.do(); assert.deepEqual(went, ['k25']);
   /* An old progress says that she has gone. She has not: she never leaves the yard, and she knows what he has done in the other country. */
   mem.gone = true; place.start('k25'); run(1);
@@ -419,7 +417,6 @@ test('granny tells it, hands the bag over, says where to go, and still sits ther
   places['k25/land'].lit = { tolls: true, train: true }; assert.deepEqual([await next(), await next(), await next()], [GRANNY.did.tolls, GRANNY.did.train, GRANNY.back], 'each thing once, in the order of the road, and not a word of the scarf');
   /* Whoever had walked past her in the yard has never heard of the hill from her, and has his bag from the village. */
   for (const k of ['told', 'sent', 'woke', 'heard']) delete mem[k]; said.length = 0; assert.equal(await next(), GRANNY.woke.new.at(-1)); assert.ok(!said.some(l => GRANNY.first.includes(l)), 'nobody has forgotten his bag who has it on his back');
-  for (const l of [...Object.values(GRANNY.did), GRANNY.back, ...Object.values(GRANNY.woke).flat()]) assert.ok((l.me ?? l).split(' ').length <= 14, l.me ?? l);
   delete places['k25/coast']; delete places['k25/land'];
 });
 
@@ -440,7 +437,7 @@ test('after the lecture granny gives him the scarf, then he goes to the exam by 
   const [text, { at }] = run(); assert.equal(text, GRANNY.end.goals.hall); assert.ok(Math.abs(at.x - exam.x) < .01);
   c.places['k25/hall'] = { ended: true }; c.awards.passed = 1; assert.equal(run()[0], GRANNY.end.goals.back); mem.examTold = true; assert.equal(run()[0], GRANNY.end.goals.free); assert.ok(GRANNY.end.after.includes(await next()));
   const lines = [...GRANNY.end.wait, ...GRANNY.end.first, ...GRANNY.end.turns, GRANNY.end.asks, GRANNY.end.passed, GRANNY.end.warm, ...GRANNY.end.after];
-  for (const l of lines) assert.ok(l.split(' ').length <= 14 && !/όνειρ/i.test(l), l);
+  for (const l of lines) assert.doesNotMatch(l, /όνειρ/i, l);
   /* out of the hall by the door before the arcade, whichever he took inside: with room behind him for the camera, and not in anything */
   for (const [how, x] of [[{ door: 'down' }, 13.3], [undefined, 13.3]]) {
     const s = place.spawn('k25/hall', how), f = follow(s.yaw);

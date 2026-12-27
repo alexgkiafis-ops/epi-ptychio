@@ -15,14 +15,14 @@ import * as PAPER from '../src/trials/lines.js';
 
 const read = file => readFileSync(new URL(`../${file}`, import.meta.url), 'utf8');
 /** One line of text, without what makes it bold, and with the same letters and circles wherever the document has one for all of them. */
-const even = t => t.replace(/[*_]/g, '').replace(/\s+/g, ' ').replace(' (Esc)', '').replace(/Λέξη [ab]+: ανέβα στο βέλος [ab]/g, 'Περπάτα πάνω στο βέλος b, για να γράψεις τη λέξη b').trim();
+const even = t => t.replace(/[*_]/g, '').replace(/\s+/g, ' ').replace(' (Esc)', '').replace(/Περπάτα πάνω στο βέλος [ab], για να γράψεις τη λέξη [ab]+/g, 'Περπάτα πάνω στο βέλος b, για να γράψεις τη λέξη b').trim();
 const DOC = read('docs/script.md'), SCRIPT = even(DOC.replace(/\n> /g, '\n')), stands = t => assert.ok(SCRIPT.includes(even(t)), `not in docs/script.md: ${t}`);
 const all = o => typeof o === 'string' ? [o] : Array.isArray(o) ? o.flatMap(all) : o && typeof o === 'object' ? Object.values(o).flatMap(all) : [];
 
-const { OVER, ...LINES } = COAST, { end, title, verb, bag, stripes, ...YARD } = GRANNY, { pass, chair, professor, ...CLASS } = TEXT, { board, exam, ...WANTED } = WANTS;
+const { OVER, ...LINES } = COAST, { end, title, verb, bag, stripes, ...YARD } = GRANNY, { pass, chair, professor, ...CLASS } = TEXT, { board, exam, ...WANTED } = WANTS, { still, ...VILLAGE } = ENDS['k25/coast'];   /* still: beside what is new, and that is said in docs/script-plain.md */
 const life = read('src/courses/k25/coast/life.js'), village = [...life.slice(life.indexOf('const SAY'), life.indexOf('export function')).matchAll(/'([^']+[.!])'/g)].map(m => m[1]);
-const said = [...all([LINES, YARD, MAKER, PAPER, CLASS, WANTED, LECTURE, ENDS['k25/coast'], SEATS.map(s => s.line), boardSays(false).map(l => l.text)]).filter(t => /[α-ω]/i.test(t)), ...village,
-  LINES.WALK.own.after('…')[0], LINES.ASTRAY.no('…'), LINES.ASTRAY.letter('a', 'b'), LINES.ASTRAY.away('Κλειδωμένο'), LINES.ASTRAY.disc('Κλειδωμένο')];
+const said = [...all([LINES, YARD, MAKER, PAPER, CLASS, WANTED, LECTURE, VILLAGE, SEATS.map(s => s.line), boardSays(false).map(l => l.text)]).filter(t => /[α-ω]/i.test(t)), ...village,
+  LINES.WALK.own.after('…')[0], LINES.ASTRAY.no('…'), LINES.ASTRAY.no('…', true), LINES.ASTRAY.letter('a', 'b'), LINES.ASTRAY.away('Κλειδωμένο'), LINES.ASTRAY.disc('Κλειδωμένο')];
 
 test('every line that is said stands in the script', () => {
   assert.ok(said.length > 150 && village.length === 5);

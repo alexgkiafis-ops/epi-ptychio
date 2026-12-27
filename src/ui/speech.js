@@ -6,7 +6,8 @@
    line before it, whole and silent, and turn(1) the next one, up to the line that is being said. Meanwhile that line waits where
    it was: its letters, its clock and whoever waits for it know nothing of this. .prior on the box: there is a line to go back to.
    .back: an older one is shown, and .prev b says which, «2 από 5» (otherwise «πίσω»). A new line, or the end of this one, ends the looking back.
-   Under a finger the box never gets lower within a conversation, so the ‹ stays where the thumb is, however short the line before was. */
+   Under a finger the box never gets lower within a conversation, so the ‹ stays where the thumb is, however short the line before was.
+   A line is as long as whoever says it needs. Where it would take too much of a phone's picture the box gives way and not the words: smaller letters (.long, give()). */
 import { glued, glyph, maths, plain, signs, WRAPS } from './maths.js';
 
 const STEP = 36, GAP = 16;   /* ms for a letter, and for the space between words */
@@ -14,6 +15,8 @@ const REST = { ',': 130, ':': 190, '·': 190, '\u0387': 190, '—': 160, '.': 29
 /* A line stays until the player has read it and says so (E, or a tap on the box), and .more shows that it waits. Only with the setting
    «Μόνοι τους», or in a scene that is on offer to be skipped (flows), does it leave by itself: READ + PER a letter once it is all there. */
 const READ = 2600, PER = 38;
+/* Of the height of a phone, held upright and on its side, by itself and over a machine: more than this only in smaller letters, or the box would lie over the pigeon's face, or over the lowest circles. */
+const SHARE = { up: [.3, .16], side: [.31, .24] };
 
 /** box: the .talk element. live: where screen readers hear the whole line, once.
     page: while a line is on the screen it carries data-talk, 'said' or 'thought', so that whatever shares the top of a phone
@@ -34,19 +37,25 @@ export function createSpeech(box, live, on, page = null, change = null, book = n
     at = i;
     box.classList.toggle('back', i >= 0);
     if (where) where.textContent = i >= 0 ? `${i + 1} από ${mine + 1}` : mine > 0 ? 'πίσω' : '';
-    if (i < 0) return dress(line.who);
+    if (i < 0) { dress(line.who); return give(); }
     const l = talk.lines[i];
     if (past) past.innerHTML = maths(l.text);
-    dress(l.mine ? 'Εσύ' : l.who);
+    dress(l.mine ? 'Εσύ' : l.who); give();
     live.textContent = `Πριν, ${i + 1} από ${mine + 1}. ${l.who ? l.who + ': ' : ''}${plain(l.text)}`;
   };
+  const most = () => { const { innerWidth: w, innerHeight: h } = globalThis; return h * SHARE[h > w ? 'up' : 'side'][+('machine' in page.dataset)]; };
+  /* How high would it be by itself, whatever it has been in this conversation? */
+  const give = () => {
+    const was = box.style.minHeight; box.classList.remove('long'); if (page?.dataset.hands !== 'touch') return;
+    box.style.minHeight = ''; if (box.offsetHeight > most()) box.classList.add('long'); box.style.minHeight = was;
+  };
   const steady = () => {
-    const touch = page?.dataset.hands === 'touch';
-    if (!touch || mine < 1) tall = 0;
+    const touch = page?.dataset.hands === 'touch', small = mine > 0 && box.classList.contains('long');   /* nor do its letters grow again */
+    give(); if (small) box.classList.add('long'); tall = touch && mine > 0 ? Math.min(tall, most()) : 0;
     box.style.minHeight = tall ? `${tall}px` : '';
     if (touch) tall = Math.max(tall, box.offsetHeight || 0);
   };
-  globalThis.addEventListener?.('resize', () => { tall = 0; box.style.minHeight = ''; });
+  globalThis.addEventListener?.('resize', () => { tall = 0; box.style.minHeight = ''; if (line) give(); });
   const hold = why => { stops.add(why); if (line && held === null) { held = performance.now() - began; clearTimeout(timer); } };
   const go = why => { stops.delete(why); if (line && held !== null && !stops.size) { began = performance.now() - held; held = null; tick(); } };
   const leave = () => {

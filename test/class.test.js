@@ -16,7 +16,7 @@ import { COURSES, OPEN } from '../src/game/places.js';
 import { BARRIERS, GRANNY } from '../src/content/talk.js';
 
 const CAST = readFileSync(new URL('../src/people/cast.js', import.meta.url), 'utf8');
-const PIGEON = .68, words = t => t.trim().split(/\s+/).length;
+const PIGEON = .68;
 
 test('twelve of them, each at a desk of his own, and a thirteenth desk for the pigeon', () => {
   assert.equal(SEATS.length, 12);
@@ -25,7 +25,7 @@ test('twelve of them, each at a desk of his own, and a thirteenth desk for the p
   assert.equal(new Set(desks.map(d => `${d.x},${d.z}`)).size, 13, 'nobody shares a desk, and nobody sits at his');
   for (const s of SEATS) {
     assert.ok(s.row >= 0 && s.row < ROWS.length && s.col >= 0 && s.col < COLS.length && Math.abs(s.side) === 1, s.id);
-    assert.ok(s.name && s.line && words(s.line) <= 45, `${s.id} has a name and a short line`);
+    assert.ok(s.name && s.line, `${s.id} has a name and a line`);
     assert.ok(s.look?.species, `${s.id} is somebody`);
   }
 });
@@ -105,8 +105,8 @@ test('a lamp for every three who are awake, the next one tries, and the room onl
 
 test('the blackboard counts nothing: the name of the lecture, and once it is given the question stands there for ever', () => {
   const says = boardSays(), before = boardSays(false);
-  assert.ok(says[0].text.includes(QUESTION) && says.every(l => words(l.text) <= 14));
-  assert.ok(before[0].text.includes(HEADING.code) && before.every(l => words(l.text) <= 14));
+  assert.ok(says[0].text.includes(QUESTION));
+  assert.ok(before[0].text.includes(HEADING.code));
   assert.doesNotMatch(before.map(l => l.text).join(' '), /μηχανή/, 'nobody reads what has not been written yet');
 });
 
@@ -117,14 +117,11 @@ test('nobody speaks of desks that are missing, counted, carried or shared: in th
   for (const t of said) assert.doesNotMatch(t, /[Ππ]αρόντα|[Λλ]είπ|μοιρά|φέρν\S* το θρανίο|θρανίο του|Δεκαοχτώ|\d+ θραν/, t);
   /* a desk is spoken of only as the place where one sits, and as the old pile in the yard */
   for (const t of said.filter(t => /θραν/i.test(t))) assert.match(t, /θρανίο σου|[Άά]δειο θρανίο|[Ππ]αλιά θρανία/, t);
-  for (const w of [...Object.values(WANTS), ...Object.values(GRANNY.wants), ...Object.values(GRANNY.end.wants)]) {
-    assert.ok(w.want.split(/[.;!] /).length <= 2 && words(w.want) <= 28, w.want); if (w !== WANTS.lecture) assert.ok(w.why.split(/[.;!] /).length === 1 && words(w.why) <= 14, w.why);
-  }
 });
 
 test('whoever is awake sits on his chair, and thinks that it was a dream', () => {
   assert.ok(!DOING.includes('on-desk') && SEATS.every(s => s.doing !== 'on-desk'), 'nobody sits on a desk');
-  for (const s of SEATS) { assert.match(s.line, /όνειρο|Ονειρεύτηκα/, `${s.name}: ${s.line}`); assert.doesNotMatch(s.line, /Ναιόχι|Παντογνώστ/, 'nobody here knows that it is a real place'); assert.ok(words(s.line) <= 14, s.line); }
+  for (const s of SEATS) { assert.match(s.line, /όνειρο|Ονειρεύτηκα|στον ύπνο μου|^Είδα ότι/, `${s.name}: ${s.line}`); assert.doesNotMatch(s.line, /Ναιόχι|Παντογνώστ/, 'nobody here knows that it is a real place'); }
 });
 
 test('what the goal says fits the moment: no sending back to sleep when nothing more is built', () => {
@@ -140,8 +137,7 @@ test('the end says plainly that the answer is no, and promises no later lecture'
 });
 
 test('the lecture: whole sentences, one thing on the board for each, and the last of them is the question', () => {
-  for (const { text } of LECTURE) assert.ok(words(text) <= 14, text);
-  assert.ok(LECTURE.reduce((n, l) => n + words(l.text), 0) <= 45);
+  for (const { text } of LECTURE) assert.match(text, /[.;»]$/, text);
   for (let i = 1; i < LECTURE.length; i++) assert.ok(LECTURE[i].draw >= LECTURE[i - 1].draw);
   assert.equal(LECTURE.at(-1).text, QUESTION);
   assert.ok([...LECTURE.map(l => l.text), ...TEXT.hello, ...TEXT.rules, TEXT.back, TEXT.sleepy].every(t => !/όνειρ/i.test(t)), 'he knows of no other country');
@@ -150,8 +146,7 @@ test('the lecture: whole sentences, one thing on the board for each, and the las
 test('the end: he wakes up in the sentence he fell asleep in, and three lines close the course', () => {
   assert.ok(QUESTION.endsWith(END.asks.slice(1)), 'the very end of the question on the board');
   assert.equal(SEATS.find(s => s.id === LAST).name, 'Δάφνη'); assert.equal(spot(SEATS.find(s => s.id === LAST)).z, MINE.desk.z, 'in his own row');
-  for (const t of [END.asks, END.come, ...END.done, END.exam]) assert.ok(words(t) <= 14 && !/όνειρ|Παντογνώστ|Ναιόχι/i.test(t), t);
-  assert.ok(END.done.reduce((n, t) => n + words(t), 0) <= 45); for (const t of [END.go, END.door, END.after, ...Object.values(END.lamp), ...Object.values(END.write)]) assert.ok(words(t) <= 14, t);
+  for (const t of [END.asks, END.come, ...END.done, END.exam]) assert.doesNotMatch(t, /όνειρ|Παντογνώστ|Ναιόχι/i, t);
   assert.match(boardSays(true, true).map(l => l.text).join(' '), /ΔΕΝ ΓΝΩΡΙΖΩ/); assert.doesNotMatch(boardSays(true).map(l => l.text).join(' '), /ΔΕΝ ΓΝΩΡΙΖΩ/);
 });
 

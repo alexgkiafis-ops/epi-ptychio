@@ -224,7 +224,7 @@ test('refusals, repetition, overflow and alternate sheets', () => {
   for (const text of ['AB', 'aABb']) for (const k of [0, 2, 3, 4]) assert.ok(pages(1, text, k)[3].whole.includes(proof(1, text, k).out));
   assert.ok(pages(3, 'bAbAb', 2)[1].notes[0].includes('δική σου'));
   for (const l of [LINE, CALL, NO]) for (const s of Object.values(l).flat().filter(t => typeof t === 'string')) {
-    assert.ok(s.length <= 90, s); assert.ok(script.includes(s), s);
+    assert.ok(script.includes(s), s);
   }
 });
 
@@ -296,14 +296,9 @@ test('the maker counts every balanced bracket, including aabb in aaabbb', () => 
     assert.deepEqual(said(m.go()), ['Έβγαλες όσα a, τόσα b. Έμειναν ίσα.']);
   }
 });
-test('all the short directions and the variable reasons fit', () => {
+test('every direction stands in the script', () => {
   const directions = [TASK.good(0), TASK.good(2), TASK.next(6), TASK.nextTouch(6), TASK.standNext(6), ...Object.values(TASK)];
   for (const s of directions) if (typeof s === 'string') {
-    assert.ok(s.length <= 80 && !s.includes('το άλλο'), s); assert.ok(script.includes(s), s);
-  }
-  for (let n = 1; n <= 13; n++) {
-    const lines = [CALL.say(n, n - 1), NO.long(n), CALL.tries(false), CALL.tries(true), NO.not(3, 'Ab', { n, w: 'a'.repeat(n) + 'b' })];
-    if (n >= 2 && n <= 5) lines.push(LINE.back(n), CALL.other(n), CALL.short('a'.repeat(n - 1), n));
-    for (const line of lines) assert.ok(line.length <= 90, line);
+    assert.ok(!s.includes('το άλλο'), s); assert.ok(script.includes(s), s);
   }
 });

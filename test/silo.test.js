@@ -26,12 +26,12 @@ test('with two circles, with three, with four: there is always a word that fools
   }
 });
 test('the words that grandma names in the end do it', () => {
-  const N = { τρία: 3, τέσσερα: 4, πέντε: 5, δύο: 2 }, word = t => { const [a, b] = t.match(/^Κατέβασε (\S+) και φόρτωσε (\S+)\.$/).slice(1).map(k => N[k]); return 'a'.repeat(a) + 'b'.repeat(b); };
+  const N = { τρία: 3, τέσσερα: 4, πέντε: 5, δύο: 2 }, word = t => { const [a, b] = t.match(/κατέβασε (\S+) σακιά, και μετά φόρτωσε μόνο τα (\S+?)\./).slice(1).map(k => N[k]); return 'a'.repeat(a) + 'b'.repeat(b); };
   assert.equal(word(L.SILO.more[1]), fooling(2)); for (const upto of [3, 4]) assert.equal(word(L.SILO.over[upto]), fooling(upto));
   assert.deepEqual([0, 1, 2, 3, 4].map(n => hint(n, 2, true)), [null, null, ['more', 0], ['more', 1], ['more', 1]]); assert.deepEqual([1, 2, 3].map(n => hint(n, 3, false)), [null, ['over', 3], ['over', 3]]);
   for (const n of [2, 3]) for (const [upto, first] of [[2, true], [3, false], [4, false]]) { const [k, i] = hint(n, upto, first); assert.ok(L.SILO[k][i], `${k} ${i}`); }
 });
 test('what is said at the end of a word is true: what the machine answers, and what is left on the ramp', () => {
-  const says = { yesEmpty: [/λέει ΝΑΙ/, /Μπήκαν όλα/, /Σωστά/], noLeft: [/λέει ΟΧΙ/, /Έμεινε σακί/, /Σωστά/], yesLeft: [/Λέει ΝΑΙ/, /έμεινε σακί/, /κι όμως/], noEmpty: [/λέει ΟΧΙ/, /Μπήκαν όλα/, /κι όμως/] };
+  const says = { yesEmpty: [/λέει ΝΑΙ/, /μπήκαν όλα/, /δεν έκανε λάθος/], noLeft: [/^Καλά λέει ΟΧΙ/, /έχουμε ακόμα σακί/], yesLeft: [/^Μα τι ΝΑΙ μου λέει;/, /έχει μείνει σακί/], noEmpty: [/^Γιατί λέει ΟΧΙ;/, /τα βάλαμε όλα/, /δεν έμεινε τίποτα/] };
   assert.deepEqual(Object.keys(L.SILO.end).sort(), Object.keys(says).sort()); for (const [k, list] of Object.entries(says)) for (const r of list) assert.match(L.SILO.end[k], r);
 });

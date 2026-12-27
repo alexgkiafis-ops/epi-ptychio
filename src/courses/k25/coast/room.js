@@ -367,7 +367,7 @@ export async function createRoom(game) {
   for (const [x, to] of [[laneW, line0], [laneE + .16, BOOTH.z - H.z]]) { put(T.fence(to - NORTH - .1), x, G, NORTH + .1); solids.push(box(x - .06, x + .06, NORTH, to, G, G + 1.4, hide)); }
   /* What Φανή left on her window when she went out, at the height of the eyes: as long as it hangs there it is dark behind the glass. Both last until the lighthouse shines. */
   const NOTE = { x: BOOTH.x, y: G + 1.62, z: front }, indoors = thing(T.tollLight().map(p => ({ ...p, lit: false })), BOOTH.x, G, BOOTH.z), shut = thing(T.tollShut(), BOOTH.x, G, BOOTH.z); let paper = null;
-  const leave = yes => { indoors.visible = !yes; shut.visible = yes; if (yes === !!paper) return; paper?.remove(); paper = yes ? game.writing({ at: { ...NOTE, z: NOTE.z + .06 }, face: 0, w: 1.4, h: .95, ground: '#fff8ea', ink: C.ink, draw: pen => ['Βγήκα με τη βάρκα.', 'Γυρίζω μόλις', 'δυναμώσει ο φάρος.', 'Φανή'].forEach((t, i) => pen.text(t, i < 3 ? .7 : 1.04, .16 + i * .21, { size: .155 })) }) : null; };
+  const leave = yes => { indoors.visible = !yes; shut.visible = yes; if (yes === !!paper) return; paper?.remove(); paper = yes ? game.writing({ at: { ...NOTE, z: NOTE.z + .06 }, face: 0, w: 1.4, h: .95, ground: '#fff8ea', ink: C.ink, draw: pen => ['Έχω βγει με τη βάρκα.', 'Θα γυρίσω μόλις', 'δυναμώσει ο φάρος.', 'Φανή'].forEach((t, i) => pen.text(t, i < 3 ? .7 : 1.04, .16 + i * .21, { size: .145 })) }) : null; };
   leave(true);
   const HINGE = { x: laneE - .02, y: G + 1.2, z: line0 }, boom = thing(T.boom(), HINGE.x, HINGE.y, HINGE.z), boomSolid = box(laneW, laneE, line0 - .1, line0 + .1, G, G + 1.4, { barrier: 'toll', cam: false });
   solids.push(boomSolid);

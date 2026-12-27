@@ -73,7 +73,7 @@
 .exam-sheet .do{order:4;display:flex;flex-direction:column;justify-content:flex-end;gap:.4rem}
 /* Room for what a mistake gets to hear is kept, or the drawing would change its size with every word. */
 .exam-sheet:not([data-phase=read]) .do{min-height:7.6rem}
-.exam-sheet.reads[data-phase=draw] .do{min-height:12.4rem}
+.exam-sheet.reads[data-phase=draw] .do{min-height:14.5rem}
 .exam-sheet .why{font-size:1.15rem;font-weight:500;line-height:1.38;text-wrap:pretty}
 .exam-sheet .why.on{padding:.4rem .8rem .5rem;background:rgba(255,248,226,.85);border-left:.3rem solid #b23a2a;animation:exam-in .3s}
 .exam-sheet .why:not(.on){display:none}
@@ -129,7 +129,7 @@
   .exam-sheet .now{min-height:44px}
   .exam-sheet .now>b{font-size:1.1rem}
   .exam-sheet .term{font-size:1.18rem}
-  .exam-sheet .bad~.now .term{display:none}
+  .exam-sheet .why.on~.now .term{display:none}   /* what he gets to hear takes its place: both would reach over the line that is printed */
   .exam-sheet.reads[data-phase=draw] .do{min-height:0}
   .exam-sheet.reads[data-phase=read] .do{align-self:stretch}
   .exam-sheet.reads .now{gap:.2rem .4rem}
@@ -152,7 +152,9 @@
   .exam-sheet .notes b{max-width:7rem;white-space:normal}
   .exam-sheet .yes{font-size:1.42rem}
   /* No room for both on a phone: what a mistake gets to hear takes the place of what the word means. */
-  .exam-sheet .bad~.now .term{display:none}
+  .exam-sheet .why.on~.now .term{display:none}
+  .exam-sheet .why{font-size:1.06rem;line-height:1.32}
+  .exam-sheet.reads[data-phase=draw] .do{min-height:14rem}
   .exam-sheet .term{font-size:1.32rem}
   .exam-sheet .now{min-height:48px}
   #ui[data-exam] .talk{left:.6rem;right:.6rem}

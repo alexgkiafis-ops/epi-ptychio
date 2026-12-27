@@ -10,7 +10,7 @@ import { body, cast, move } from '../src/engine/physics.js';
 import { route } from '../src/people/steer.js';
 import { box } from '../src/engine/physics.js';
 
-const words = t => t.trim().split(/\s+/).length, world = () => ({ solids: [box(58, 68, -6, 6, -3, 5)], floor: -1, ground });
+const world = () => ({ solids: [box(58, 68, -6, 6, -3, 5)], floor: -1, ground });
 
 test('the top is a place to stand on, high over the village, and the slope ends exactly at the balcony', () => {
   for (const p of [WAKE, PINE, CHAPEL, BENCH]) assert.ok(Math.abs(ground(p.x, p.z) - 17) < .25, `${p.x}, ${p.z}: ${ground(p.x, p.z)}`);
@@ -75,10 +75,9 @@ test('the telescope stands at the edge of the top, where one comes past: not in 
   for (const [what, tx, ty, tz] of [['the foot of the lighthouse', -68, 1.5, 0], ['its lamp', -70.5, 21, 0], ['the bridge', 6, 1.5, -46], ['its far end', 6, 1.5, -54]]) { const d = Math.hypot(tx - e.x, ty - e.y, tz - e.z); assert.ok(cast(roofs, e.x, e.y, e.z, (tx - e.x) / d, (ty - e.y) / d, (tz - e.z) / d, d - 1, .1) >= d - 1.01, `a house stands before ${what}`); }
 });
 
-test('grandma on the hill: whole short sentences, and nobody says that it is a dream', () => {
+test('grandma on the hill: whole sentences, and nobody says that it is a dream', () => {
   const text = l => Array.isArray(l) ? l[1] : l, all = [HILL.told, HILL.new, HILL.tower, HILL.go, HILL.come].flat().map(text);
-  for (const t of all) { assert.ok(words(t) <= 14, t); assert.doesNotMatch(t, /όνειρ/i); }
-  for (const hello of [HILL.told, HILL.new]) assert.ok([...hello, ...HILL.tower, HILL.go].reduce((n, t) => n + words(text(t)), 0) <= 45);
+  for (const t of all) { assert.match(t, /[.!;…»]$/, t); assert.doesNotMatch(t, /όνειρ/i); }
 });
 
 test('the village that the country shows from afar is the village one walks through, and the chapel stands where the hill has it', async () => {

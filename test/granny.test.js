@@ -39,7 +39,7 @@ test('into the valley and back: she crosses with him in the middle of her step, 
 test('into the town, up the stairs to the square, over to the benches, and all the way back', async () => {
   await put(50, -52, Math.PI); await l.go(50, -68); assert.equal(l.name, TOWN); assert.equal(her()?.place, TOWN); let far = 0;
   await way(...ROAD.slice(1)); assert.ok(gap() < 3);
-  await way([0, 22.3]); await l.run(.4); await l.here.read(); assert.deepEqual(l.here.said.slice(-3).map(([, line]) => line), BIRD.first.map(([, line]) => line));
+  await way([0, 22.3]); await l.run(.4); await l.here.read(); assert.deepEqual(l.here.said.slice(-BIRD.first.length).map(([, line]) => line), BIRD.first.map(([, line]) => line));
   await way([0, 8], [0, -6]); assert.ok(Math.abs(l.here.hero.y - 14) < .1); await l.run(1.5); far = gap(); assert.ok(far < 3 && Math.abs(her().a.y - 14) < .1, `on the square: ${far.toFixed(1)} m, her feet at ${her().a.y}`);
   await way([7, 1.5], [17, 2.5]); await l.run(1.5); assert.ok(gap() < 3, 'the lids of the houses below are the edge of the square'); assert.ok(!l.here.probe.granny.waits);
   const t = l.here; for (const text of LINES.granny) { t.face(her().a); await t.run(.2); assert.equal(t.offered(), 'granny'); await t.act(); assert.equal(t.talking?.text, text); await t.act(); await t.run(.2); }

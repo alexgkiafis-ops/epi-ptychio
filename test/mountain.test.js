@@ -11,7 +11,6 @@ import { accepts, differ, parse } from '../src/theory/grammar.js';
 import { LANGUAGES } from '../src/theory/languages.js';
 import * as P from '../src/theory/pushdown.js';
 import { parse as regex, toNFA } from '../src/theory/regex.js';
-import { plain } from '../src/ui/maths.js';
 import { sheetProblems } from '../src/ui/marking.js';
 
 const ids = m => ({ ...m, states: m.states.map(s => s.id) }), written = t => check(parse(t, ['a', 'b', 'c']), LIFT);
@@ -57,13 +56,12 @@ test('a goal for every state, short and with something to do', () => {
     [{ ...all, up: false }, { area: 'road' }, /πλάτωμα/], [{ ...all, up: false }, { area: 'terrace' }, /μεγάλο ασανσέρ/], [{ ...all, up: false, mitsos: false }, { area: 'lift' }, /Μήτσο/], [{ ...all, up: false }, { area: 'lift' }, /πλάκα/], [{ ...all, up: false, asked: true }, { area: 'lift' }, /ρώτα τη γιαγιά/], [{ ...all, up: false }, { area: 'lift', writing: true }, /Έτοιμο/], [{ ...all, up: false }, { area: 'lift', rules: 2 }, /κι άλλον/], [{ ...all, up: false }, { area: 'lift', rules: 5 }, /μοχλό/], [{ ...all, up: false }, { area: 'lift', rules: 5, bad: {} }, /Άλλαξε/], [{ ...all, up: false }, { area: 'lift', help: { lamp: 7 } }, /φανάρι/],
     [all, { area: 'lift' }, /χαρτί/], [{ ...all, sheetA: done }, { area: 'lift' }, /Ανέβα/], [{ ...all, sheetA: done, deck: false, trials: 0 }, { area: 'deck' }, /Μήτσο/], [{ ...all, trials: 0 }, { area: 'deck' }, /μοχλό/], [{ ...all, trials: 2 }, { area: 'deck' }, /2 από 3/], [all, { area: 'deck' }, /διακόπτη/], [{ ...all, both: true }, { area: 'deck' }, /καμπίνα/], [{ ...all, both: true }, { area: 'upper' }, /Πάρε το χαρτί/], [{ ...all, sheetA: done }, { area: 'upper' }, /δεύτερο/], [{ ...all, sheetA: done, sheetB: done }, { area: 'upper' }, /Οροπέδιο/],
     [{}, { area: 'terrace' }, /μεγάλο ασανσέρ/], [{}, { area: 'lift' }, /Μήτσο/], [{}, { area: 'deck' }, /Μήτσο/], [{}, { area: 'shafts' }, /S/], [{}, { area: 'hoist' }, /./], [{}, { busy: 'Κοίτα' }, /Κοίτα/]
-  ]) { const g = goal(mem, { ...NOW, ...now }); assert.match(g.text, text, JSON.stringify([mem, now])); assert.ok(plain(g.text).length <= 50, `${g.text}: ${plain(g.text).length}`); }
+  ]) assert.match(goal(mem, { ...NOW, ...now }).text, text, JSON.stringify([mem, now]));
 });
 
-test('nobody talks for more than 45 words, no line is long, and nobody says «Λάθος»', () => {
+test('nobody says «Λάθος», nor any of the words that nobody uses', () => {
   const walk = (o, path) => typeof o === 'string' ? [[path, [o]]] : typeof o === 'function' ? walk(o('aabb', 'aaabbb'.slice(0, 6)), path) : Array.isArray(o) ? (o.every(l => typeof l === 'string' || Array.isArray(l) && typeof l[0] === 'string') ? [[path, o.map(l => Array.isArray(l) ? /^[a-z]+$/.test(l[0]) ? l[1] : l[0] : l)]] : o.flatMap((l, i) => walk(l, `${path}.${i}`))) : o && typeof o === 'object' ? Object.entries(o).filter(([k]) => k !== 'at').flatMap(([k, v]) => walk(v, `${path}.${k}`)) : [];
-  const count = t => plain(t).split(/\s+/).filter(w => /[\p{L}\d]/u.test(w)).length;
-  for (const [path, list] of walk({ ...L }, 'L')) { assert.ok(list.reduce((n, t) => n + count(t), 0) <= 45, `${path}: ${list.reduce((n, t) => n + count(t), 0)}`); for (const t of list) { assert.ok(count(t) <= 16, `${path}: ${count(t)} ${t}`); assert.ok(!/λάθος|αναβατόρι|φρεάτι|τουρνικ/i.test(t), t); } }
+  for (const [path, list] of walk({ ...L }, 'L')) for (const t of list) assert.ok(t && !/λάθος|αναβατόρι|φρεάτι|τουρνικ/i.test(t), `${path}: ${t}`);
 });
 
 test('the sheets hold, and his own rules are in the first', () => {

@@ -184,7 +184,8 @@ test('spoken to he goes on with his round, and where he sits he turns to whoever
     if (p.pose === 'push') assert.ok(Math.abs(wrap(bear.yaw - p.yaw)) < 1e-3, 'his face at his work');
   }
   assert.equal(keeper(now).pose, 'puff'); assert.ok(Math.abs(wrap(Math.atan2(hero.x - bear.x, hero.z - bear.z) - bear.yaw)) < .3, 'he looks at him');
-  said.at(-1).done(); await over; for (let i = 0; i < 60; i++) step(dt); assert.ok(Math.abs(wrap(bear.yaw - keeper(now).yaw)) < .1);
+  let read = false; over.then(() => { read = true; }); while (!read) { said.at(-1).done(); await new Promise(setImmediate); }   /* all that he has to say */
+  for (let i = 0; i < 60; i++) step(dt); assert.ok(Math.abs(wrap(bear.yaw - keeper(now).yaw)) < .1);
 });
 
 test('a friend whose menu is open stays on his horse, while the next ones come past the spot of his last word', () => {

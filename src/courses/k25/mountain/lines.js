@@ -1,6 +1,6 @@
 /* Every word that is said on the mountain, in the order of the way through it (docs/places/mountain.md, 2). Where that says it otherwise, this file is right:
    things have the names a student would use (το ασανσέρ του πηγαδιού, το διπλό ασανσέρ, το πλάτωμα: docs/rules.md, «Καθημερινές λέξεις»). Whole plain sentences,
-   one piece of information in each, up to 14 words, and never more than 45 before the player does something again: test/mountain.test.js counts them.
+   one piece of information in each. What somebody has said, the player does right after it (docs/rules.md).
    What is said about wrong rules is in play.js, beside the check that finds them. An entry [who, text] is somebody else's. */
 
 /* ---------- 0: the station ---------- */

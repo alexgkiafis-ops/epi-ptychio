@@ -28,8 +28,9 @@ test('what the Mountain says is true for whatever he can write, it names a train
       if (r.kind === 'unread') assert.ok(L.WIRE.faults[r.word], text);
       else {
         const [tape, lena] = L.WIRE.replies[r.kind](r.word); assert.ok(tape && lena, r.kind); if (r.word) assert.ok(tape.includes(r.word), tape);
-        /* «Το δεχόμαστε!» of a train that is missing was heard as «that is right» */
-        if (r.kind !== 'right') assert.match(lena, r.kind === 'extra' ? /^Όχι αυτό!/ : /^Κάτι λείπει ακόμα\./);
+        /* «Το δεχόμαστε!» of a train that is missing was heard as «that is right»: she says each time that it is missing from what he wrote */
+        if (r.kind !== 'right') assert.match(lena, r.kind === 'extra' ? /^Όχι, αυτό το τρένο δεν μπορούμε να το δεχτούμε!/ : /κάτι λείπει ακόμα|ξεχάσαμε|δεν βγαίνει/);
+        if (r.kind === 'other') assert.match(r.word, /^b+a+$/, 'passengers in front and cargo behind, as she says');
         const tree = parse(text, ['a', 'b']), extra = near.filter(w => gives(tree, w) && !accepts(RULE, w)), left = near.filter(w => !gives(tree, w) && accepts(RULE, w));
         if (r.kind === 'right') assert.ok(!extra.length && !left.length, text); else if (r.kind === 'extra') assert.equal(r.word, extra[0], text);
         else { assert.deepEqual(extra, [], text); assert.equal(r.word, left.includes('bba') ? 'bba' : left.find(w => w) ?? '', text); if (r.kind === 'empty') assert.deepEqual(left, ['']); }
@@ -41,7 +42,7 @@ test('what the Mountain says is true for whatever he can write, it names a train
 });
 test('grandma asks for what is still missing, and not for the star that he has written', () => {
   assert.deepEqual([1, 2, 3, 4, 9].map(n => hint('bba', n)), [null, 0, 1, 2, 2]); assert.deepEqual([1, 2, 3, 4].map(n => hint('b*a', n)), [null, 1, 1, 2]);
-  assert.match(L.WIRE.hints[0], /^Πρώτα όσοι επιβάτες/); assert.match(L.WIRE.hints[1], /γράφονται b\*\. Δίπλα βάλε το φορτίο/); assert.equal(L.WIRE.hints[2].match(/[ab*]/g).join(''), SHORT);
+  assert.match(L.WIRE.hints[0].join(' '), /όσους επιβάτες θέλει.*ποιο σημάδι σημαίνει «όσες φορές θέλεις»/); assert.match(L.WIRE.hints[1], /γράφονται b\*.*το φορτίο, ακριβώς δίπλα/); assert.equal(L.WIRE.hints[2].match(/[ab*]/g).join(''), SHORT);
 });
 test('the only thing he cannot write is a bracket that closes nothing', () => {
   assert.equal(may('', ')'), false); assert.equal(may('(', ')'), false); assert.equal(may('(b', ')'), true); assert.equal(may('(b)', ')'), false); assert.equal(may('', '*'), true); assert.equal(may('b'.repeat(MOST), 'a'), false);

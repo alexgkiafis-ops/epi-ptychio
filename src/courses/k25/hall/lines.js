@@ -1,4 +1,4 @@
-/* Everything that is said in the hall (docs/places/hall.md, 7). One line, one E. No line over 14 words, no talk over 45 before he acts. She is the invigilator of the
+/* Everything that is said in the hall (docs/places/hall.md, 7). One line, one E. She is the invigilator of the
    exam and knows nothing of the country: nobody in the department does. What she says of a corrected paper: verdict() in play.js. */
 export const HER = 'Η επιτηρήτρια';
 export const LINES = {

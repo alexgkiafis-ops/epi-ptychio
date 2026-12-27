@@ -31,7 +31,7 @@ test('nothing of the place fills the picture of a fixed lens of the plain, on an
   const all = [...written, ...Object.entries({ far: V.far, eye: V.eye, crane: V.crane, judge: SIGNAL.judge, comes: SIGNAL.comes, FOUR }).map(([name, view]) => ({ name, view })), ...S.wire.probe.desks.map((view, i) => ({ name: `the telegraph ${i}`, view })), ...S.wire.probe.views.map((view, i) => ({ name: `the small line ${i}`, view }))];
   const bad = new Map(); let looks = 0;
   for (const mem of [{ met: true, seen: true }, before('wire'), { ...before('exit'), red: true, copied: true }, { ...before('switch'), atSwitch: true }, before('silo')]) {
-    await g.back({ mem }); await g.run(.4); sheets(g); g.place.scene.updateMatrixWorld(true); const seen = []; for (const a of Object.values(WHO)) if (a?.model?.root?.visible) { a.model.root.visible = false; seen.push(a.model.root); } for (const t of Object.values(things)) t.group.visible = true;
+    g.leave(); await g.back({ mem }); await g.run(.4); sheets(g); g.place.scene.updateMatrixWorld(true); const seen = []; for (const a of Object.values(WHO)) if (a?.model?.root?.visible) { a.model.root.visible = false; seen.push(a.model.root); } for (const t of Object.values(things)) t.group.visible = true;
     for (const { name, view } of all) for (const size of SCREENS) { const n = taken(g.place.scene, view, size); looks++; if (n > MOST) bad.set(`${name}, ${size.join(' × ')}, the train at ${room.train.at}`, `${Math.round(n * 100)} %`); } for (const r of seen) r.visible = true;
   }
   assert.ok(looks > 600, `${looks}`); assert.deepEqual([...bad].map(l => l.join(': ')), []);
@@ -46,7 +46,7 @@ test('the paper is given inside the row of lamps, on every screen: none of them 
   }
 });
 
-test('«Πράσινο! Μπαίνει!»: the arm that has turned green is in the picture, below the line of the goal, and so is all of the drawing', () => {
+test('«Άναψε πράσινο! Κοιτάξτε, μπαίνει!»: the arm that has turned green is in the picture, below the line of the goal, and so is all of the drawing', () => {
   const ARM = { x: MAST - .42, y: 1 + 5.9, z: 5.6 };
   for (const [w, h] of [[1280, 720], [1920, 1080], [1440, 900], [844, 390], [915, 412], [390, 844]]) {
     const v = SIGNAL.comes(w, h), aspect = w / h, tan = Math.max(Math.tan(55 * Math.PI / 360), Math.min(1, .62 / aspect)), camera = new THREE.PerspectiveCamera(Math.atan(tan) * 360 / Math.PI, aspect, .1, 200), o = {}; still(o, v, wide({ fov: camera.fov, aspect }));

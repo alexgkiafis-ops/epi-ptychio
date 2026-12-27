@@ -18,7 +18,7 @@ function theatre({ seen = [], stuck = false } = {}) {
     look(target, o) { log.push(`look ${target?.name ?? target}`); return o.secs ?? .7; },
     limit: () => 5, walk: (who, x) => new Promise(done => { if (!stuck) going.push({ who, x, done }); }), put(who, x) { who.x = x; log.push(`put ${x}`); },
     pose(who, pose) { who.pose = pose; }, hold(yes, skip) { log.push(yes ? skip ? 'bars, skip' : 'bars' : 'no bars'); },
-    fail(id, e) { log.push(`failed ${id}: ${e.message}`); }, long(id, n) { log.push(`${n} words`); }
+    fail(id, e) { log.push(`failed ${id}: ${e.message}`); }
   };
   const stage = createStage(crew), turn = () => new Promise(r => setImmediate(r));
   return {
@@ -207,11 +207,4 @@ test('what a script starts and does not wait for goes on after its end', async (
   t.stage.play('a', async s => { s.wait(1, v => { k = v; }); });
   await t.run(.5); assert.ok(!t.stage.holds && k > .3 && k < 1);
   await t.run(.7); assert.equal(k, 1);
-});
-
-test('more than 45 words without letting the player do anything are reported', async () => {
-  const t = theatre({ seen: ['a'] }), words = n => Array(n).fill('ναι').join(' ');
-  t.stage.play('a', async s => { await s.say('P', words(30)); await s.ask('P', words(10), ['x']); await s.say('P', words(30)); await s.say('P', words(20)); });
-  await t.run(3); await t.answer(0); await t.run(3);
-  assert.deepEqual(t.log.filter(l => /words/.test(l)), ['50 words']);
 });

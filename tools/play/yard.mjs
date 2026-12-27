@@ -7,12 +7,12 @@ export default async p => {
 
   const has = (list, part) => p.ok(`«${part}»`, list.some(l => l.text?.includes(part)), list.map(l => l.text).join(' | '));
   await p.use('granny');                 // she sits on the kerb by the trees, says that he forgot his bag, and holds it out
-  has(await p.read(), 'Καλώς το παιδί μου! Έφυγες τόσο');
+  has(await p.read(), 'ξέχασες την τσάντα σου στο σπίτι');
   await p.use('granny');                 // now E takes it
   p.ok('the bag is his', await p.until('game.mem.pack', 15).then(() => true));
-  const hill = await p.read(); has(hill, 'Θα σε περιμένω στον λόφο'); has(hill, 'Ποιον λόφο λέει; Εδώ γύρω δεν έχει');
+  const hill = await p.read(); has(hill, 'Θα σε περιμένω στον λόφο'); has(hill, 'Εδώ γύρω δεν έχει κανέναν λόφο');
   p.ok('and the goal is the door with the light', (await p.state()).goal?.text.includes('Κ25'));
-  for (const part of ['Ακόμα εδώ είσαι; Άντε, πήγαινε στο', 'Για πες μου, έφαγες τίποτα το πρωί ή', 'Πήγαινε εσύ στο μάθημά σου και μη με', 'Πήγαινε εσύ στο μάθημά σου και μη με']) { await p.use('granny'); has(await p.read(), part); }   // and whoever stays with her
+  for (const part of ['Ακόμα εδώ είσαι;', 'εκείνη την πόρτα με το φως', 'έφαγες τίποτα το πρωί', 'να πλέξω λίγο', 'να πλέξω λίγο']) { await p.use('granny'); has(await p.read(), part); }   // and whoever stays with her
 
   await p.use('k04');                    // walks to a spot, turns to it, presses E
   console.log(await p.read());           // everything that is said, until nobody talks any more
@@ -52,17 +52,17 @@ export default async p => {
   await p.until("game.name === 'k25' && game.mode !== 'travel'", 30); await p.wait(.5);
   p.ok('he wakes up with his head on his desk', await p.run(`game.hero.doing === 'nap'`), await p.run('game.hero.doing'));
   await p.shot('asleep-at-desk');
-  await p.wait(3); await p.shot('awake-at-desk'); has(await p.read(), 'Α, ξύπνησες; Μην ανησυχείς, δεν έχασες');
+  await p.wait(3); await p.shot('awake-at-desk'); has(await p.read(), 'δεν έχασες και πολλά');
   p.ok('then he sits up', await p.run(`game.hero.doing === 'sat'`), await p.run('game.hero.doing'));
   p.ok('and he is still on his chair', await p.run(`Math.abs(game.hero.y - .465) < .03 && Math.abs(game.hero.x - 2.06) < .1`));
   await p.walk(0, 1, .2); await p.wait(.6);   // the stick: he has had enough
   p.ok('he gets up beside his chair, on the floor', await p.run(`game.hero.y < .05 && Math.hypot(game.hero.x - 1.4, game.hero.z - 2.5) < .6 && !game.hero.doing`), await p.run('[game.hero.x, game.hero.z].map(v => v.toFixed(2)).join()'));
   p.ok('with his bag on his back again', await p.run(`game.place.probe.hangs === false`));
   await p.shot('beside-chair');
-  await p.use('professor'); has(await p.read(), 'Αν νυστάζεις ακόμα, κάτσε λίγο στο');
+  await p.use('professor'); has(await p.read(), 'Αν νυστάζεις ακόμα');
 
   await p.travel('yard');                // she is here too, on her kerb, and knits
-  await p.use('granny'); await p.wait(1.5); await p.shot('here-too'); has(await p.read(), 'Ε, με πήρε κι εμένα λίγο ο ύπνος, εδώ');
+  await p.use('granny'); await p.wait(1.5); await p.shot('here-too'); has(await p.read(), 'με πήρε κι εμένα λίγο ο ύπνος');
   await p.use('granny'); has(await p.read(), 'Θες να ξαναπάς εκεί που ήσουν πριν;');
   await p.go(-1.8, 3.6); await p.look(80, 14); await p.wait(.6);
   await p.shot('still-there');

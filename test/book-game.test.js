@@ -74,8 +74,7 @@ test('the site has one door: every address the book had for a morning sends one 
 });
 
 test('grandma says that the book is in the bag, in plain words', () => {
-  assert.match(GRANNY.first.at(-1), /το βιβλίο του μαθήματος/);
-  for (const l of GRANNY.first) assert.ok(l.split(' ').length <= 14, l);
+  assert.match(GRANNY.first.at(-1), /Σου έβαλα μέσα το βιβλίο για το μάθημα/);
 });
 
 /* ---------- The open book that he holds ---------- */
@@ -139,8 +138,8 @@ test('every word of it stands in the script', () => {
   assert.ok(face.length === 1 && card.length === 7, `${face.length}, ${card.length}`);
   /* What is written on the open book itself: its tabs, what stands below, the boxes that open, and what it says of a page. */
   const held = read('src/book/held.js'), list = name => [...held.match(new RegExp(`const ${name} = \\[[^\\n]*`))[0].matchAll(/'([^']*[α-ωά-ώ][^']*)'/g)].map(m => m[1]), own = [...list('labels'), ...list('topics'), 'Περιεχόμενα',
-    ...['Κεφάλαια', 'Πίσω', 'Αναζήτηση', 'Κλείσε', 'Άρχισε το διάβασμα', 'Συνέχισε το διάβασμα', 'Σελιδοδείκτες', 'Πήγαινε στη σελίδα', 'Άνοιξε', 'Κεφάλαιο, ενότητα ή αριθμός σελίδας', 'Δεν βρέθηκε τίποτα. Δοκίμασε με μια πιο σύντομη λέξη.', 'Πίσω στην αρχή του κεφαλαίου', 'Προβλήματα', 'Ανοίγει…',
-      'Το κεφάλαιο δεν φορτώθηκε', 'Μάλλον κόπηκε η σύνδεση. Δοκίμασε ξανά σε λίγο.', 'Το έχεις παίξει.', 'Δεν έχεις φτάσει ακόμα εκεί.', 'Βάλε σελιδοδείκτη', 'Βγάλε τον σελιδοδείκτη', 'Χάρτης του βιβλίου']], skip = 'Παράλειψη ›';
+    ...['Κεφάλαια', 'Πίσω', 'Αναζήτηση', 'Κλείσε', 'Άρχισε το διάβασμα', 'Συνέχισε το διάβασμα', 'Σελιδοδείκτες', 'Πήγαινε στη σελίδα', 'Άνοιξε', 'Κεφάλαιο, ενότητα ή αριθμός σελίδας', 'Δοκίμασε μια πιο σύντομη λέξη.', 'Πίσω στην αρχή του κεφαλαίου', 'Προβλήματα', 'Ανοίγει…',
+      'Το κεφάλαιο δεν φορτώθηκε', 'Μάλλον φταίει το δίκτυο. Ξαναδοκίμασε.', 'Το έζησες.', 'Δεν το έχεις ζήσει ακόμα.', 'Βάλε σελιδοδείκτη', 'Βγάλε τον σελιδοδείκτη', 'Χάρτης του βιβλίου']], skip = 'Παράλειψη ›';
   assert.equal(list('labels').length + list('topics').length, 12); for (const t of own) assert.ok(held.includes(t), `not in held.js: ${t}`); assert.ok(read('src/book/ingame.js').includes(skip));
-  for (const t of [SAYS.title, SAYS.page, SAYS.lost, ...SAYS.got, ...SAYS.there, ...face, ...card, ...own, skip]) { assert.ok(doc.includes(t), `not in docs/script.md: ${t}`); assert.ok(t.split(' ').length <= 14, t); }
+  for (const t of [SAYS.title, SAYS.page, SAYS.lost, ...SAYS.got, ...SAYS.there, ...face, ...card, ...own, skip]) assert.ok(doc.includes(t), `not in docs/script.md: ${t}`);
 });

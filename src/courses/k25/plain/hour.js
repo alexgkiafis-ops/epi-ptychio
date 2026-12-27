@@ -16,7 +16,7 @@ export function createHour(ctx) {
   async function first() {
     if (busy() || talking()) return;
     watch(true);
-    await tell(null, T.first, { shows: [engine, clock, clock, null, hill] });
+    await tell(null, T.first, { shows: [engine, clock, clock, null, null, hill] });
     watch(false); shared.plate = 1; keep();
   }
   const driver = () => !shared.plate ? first() : tell('driver', T.driver[shared.plate - 1], { shows: [engine], holds: true });

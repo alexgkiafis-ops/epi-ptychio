@@ -17,8 +17,7 @@
 
 const CUT = Symbol('cut');
 const ENDLESS = 500;   /* waits in one skipped scene. More is a loop, and it would never give the browser back. */
-const WORDS = 45;      /* before the player does something again (docs/rules.md) */
-const never = () => new Promise(() => {}), count = text => text.trim().split(/\s+/).length;
+const never = () => new Promise(() => {});
 
 export function createStage(crew) {
   const on = [], after = [];   /* after: scripts that ended before something they had started */
@@ -73,7 +72,6 @@ export function createStage(crew) {
   const tools = c => ({
     /** Over when it has been read, or with E. */
     say(who, text, more) {
-      if (!c.free && (c.words += count(text)) > WORDS) { crew.long?.(c.id, c.words); c.words = -Infinity; }
       const w = { line: 0, whole: false,
         begin() { if (may(c)) w.line = c.line = crew.say(who, text, more); },
         tick() {
@@ -90,8 +88,6 @@ export function createStage(crew) {
     /** Which one: 0 for the first. */
     ask(who, text, options) {
       for (const o of on) o.rush = false;
-      if (!c.free && (c.words += count(text)) > WORDS) crew.long?.(c.id, c.words);
-      c.words = 0;
       const w = {
         begin() {
           if (!may(c)) return;
@@ -147,7 +143,7 @@ export function createStage(crew) {
       if (on.some(c => c.id === id)) return never();
       const old = !always && !!crew.seen(id);
       if (once && old) return Promise.resolve(null);
-      const c = { id, script, free, old, born: crew.line, line: 0, words: 0, waits: [], shot: null, dead: false, rush: old && on.some(o => o.rush), rushed: 0 };
+      const c = { id, script, free, old, born: crew.line, line: 0, waits: [], shot: null, dead: false, rush: old && on.some(o => o.rush), rushed: 0 };
       if (!c.rush) for (const o of on) o.rush = false;   /* something new inside a skipped scene is worth watching */
       return new Promise(done => { c.done = done; run(c); });
     },

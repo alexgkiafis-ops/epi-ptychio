@@ -11,7 +11,7 @@
      tryOld()               the M′ of the fisher under the question of the mirrors: ΝΑΙ on both sides
                             They run the machines. Nothing here is a list of right answers. why: a name in WRONG of lines.js, null when it is right
      quest(mem)             'fisher' | 'mirror' | null     whose machine stands at the bench of the landing
-     goal(mem, now) → { text, at }   what to do now, up to 50 letters. at: a name of a point in room.js, or null
+     goal(mem, now) → { text, at }   what to do now. at: a name of a point in room.js, or null
      keepText(mem, key, text)  one text with a rising number (src/game/save.js)       told(mem, key): what it says, '' if nothing */
 import { run } from '../../../theory/turing.js';
 

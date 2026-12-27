@@ -262,7 +262,7 @@ export async function createPlace(game) {
     goal: () => GOAL.road(mem),
     talk: {
       granny: () => { tell('granny', mem.seen || mem.stuck ? L.IDLE.platform : L.IDLE.road); },
-      lena() { mem.met = mem.seen = true; tell(null, L.ROAD.lena, { shows: [null, VIEWS.light, null, room.views.signalIn] }).then(() => did('lena', Math.max(1, mem.lena ?? 0))); }
+      lena() { mem.met = mem.seen = true; tell(null, L.ROAD.lena, { shows: [null, VIEWS.light, VIEWS.light, null, null, room.views.signalIn] }).then(() => did('lena', Math.max(1, mem.lena ?? 0))); }
     },
     update(dt, time, who, mine) {
       if (!mine) return;
@@ -273,7 +273,7 @@ export async function createPlace(game) {
       if (mem.met || road.on || h.z > 57.5) return;
       if (h.z < 30) return void did('met');   /* he has run past her. The goal says the same */
       if (!near(granny, h, 5)) return;
-      road.on = true; tell('granny', L.ROAD.bridge, { shows: [room.views.far] }).then(() => { road.on = false; did('met'); });
+      road.on = true; tell('granny', L.ROAD.bridge, { shows: [room.views.far, room.views.far] }).then(() => { road.on = false; did('met'); });
     }, load() { road.on = road.sees = false; }
   };
   /** The last station. As long as the next region is not there the train leaves with him all the same, and he falls asleep in it: he wakes up in class. Whoever comes back finds it at the stop, and there it waits: ended. */

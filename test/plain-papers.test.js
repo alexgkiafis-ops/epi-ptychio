@@ -19,10 +19,8 @@ const right = g => g.choices.find(c => c.ok).text, gaps = s => s.parts[0].gaps, 
 
 test('nothing is missing in any of them', () => { for (const s of ALL) assert.deepEqual(sheetProblems(s), [], s.title); });
 
-test('they are short: what is written there is read in about a minute, and before the writing comes only what the question needs', () => {
-  const count = l => l.join(' ').split(/\s+/).length;
-  for (const s of [...ALL, JUN21_1A]) { assert.ok(s.steps.length <= 3, s.stamp); const n = count(s.steps.flatMap(x => x.note)); assert.ok(n <= 50, `${s.title} ${s.stamp}: ${n} words of notes`); }
-  for (const s of ALL) { const n = count(s.parts.flatMap(p => [p.tell, ...p.lines])); assert.ok(n <= 150, `${s.title} ${s.stamp}: ${n} words`); }
+test('before the writing comes only what the question needs: three notes at most', () => {
+  for (const s of [...ALL, JUN21_1A]) assert.ok(s.steps.length <= 3, s.stamp);
 });
 
 test('the right answer stands first, last and in between, in every sheet with more than one question', () => {
@@ -54,18 +52,18 @@ test('June 2021: the four circles are the words without abb, none too many, and 
 });
 
 test('June 2021: he is asked for one arrow after the other, from circles that are there, and whatever he answers, the word that shows the mistake runs over what is drawn already', () => {
-  const { finds, comes, help, because, needless } = JUN21_1A, m = flat(JUN21_1A.machine), order = m.states.map(q => q.id), goes = (q, l) => m.moves.find(x => x[0] === q && x[1] === l)[2], there = [m.start], drawn = [];
+  const { finds, comes, help, verdict, needless } = JUN21_1A, m = flat(JUN21_1A.machine), order = m.states.map(q => q.id), goes = (q, l) => m.moves.find(x => x[0] === q && x[1] === l)[2], there = [m.start], drawn = [];
   assert.equal(new Set(finds.map(String)).size, finds.length); let fresh = 0;
   for (const [q, l] of finds) {
     const to = goes(q, l), next = order[there.length]; assert.ok(there.includes(q), `${q} is there before ${l} is asked for`);
     const isNew = !there.includes(to); if (isNew) { assert.equal(to, next, 'the empty place is where the next one comes'); fresh++; }
     for (const id of there) if (id !== to) {
-      const moves = m.moves.map(x => x[0] === q && x[1] === l ? [q, l, id] : x), t = tells(m, { moves }, because); assert.ok(t, `${q} ${l} ${id}`);
+      const moves = m.moves.map(x => x[0] === q && x[1] === l ? [q, l, id] : x), t = tells(m, { moves }, verdict); assert.ok(t, `${q} ${l} ${id}`);
       let at = m.start; for (const c of t.word) { assert.ok(at === q && c === l || drawn.some(d => d[0] === at && d[1] === c), `${t.word}: ${at} ${c} is not drawn yet`); at = moves.find(x => x[0] === at && x[1] === c)[2]; }
-      assert.equal(m.finals.includes(at), t.word.includes('abb'), t.word); assert.equal(because(t.word).endsWith(t.word.includes('abb') ? 'ΟΧΙ.' : 'ΝΑΙ.'), true); assert.equal(/^(Π|Είναι)/.test(because(t.word)), t.word.includes('abb'));
+      assert.equal(m.finals.includes(at), t.word.includes('abb'), t.word); assert.ok(t.says.startsWith(`Με αυτό το βέλος, η ${t.word || 'κενή λέξη ε'} ${t.word.includes('abb') ? 'θα' : 'δεν θα'} ήταν αποδεκτή.`) && t.says.endsWith(t.word.includes('abb') ? 'ΟΧΙ.' : 'ΝΑΙ.'), t.says);
     }
-    const [rule, circle] = help[`${q} ${l}`]; assert.ok(rule); if (isNew) assert.match(circle, /καινούργιο κύκλο: πάτα το \+/); else assert.ok(circle.includes(`Το βέλος ${l} από το q_${order.indexOf(q)} ${q === to ? 'γυρίζει' : 'πάει'} στο q_${order.indexOf(to)}.`), circle);
-    if (isNew) { there.push(to); const w = { q1: 'a', q2: 'ab', q3: 'abb' }[to]; assert.ok(comes[to].includes(`η ${w} ${w.includes('abb') ? 'δεν ανήκει' : 'ανήκει'} στην L`)); assert.equal(/^Μονός/.test(comes[to]), !m.finals.includes(to)); }
+    const [rule, circle] = help[`${q} ${l}`]; assert.ok(rule); if (isNew) assert.match(circle, /καινούργιο κύκλο, οπότε πάτα το \+/); else assert.ok(circle.includes(`Το βέλος ${l} που φεύγει από το q_${order.indexOf(q)} ${q === to ? 'γυρίζει πάλι' : 'πάει'} στο q_${order.indexOf(to)}.`), circle);
+    if (isNew) { there.push(to); const w = { q1: 'a', q2: 'ab', q3: 'abb' }[to]; assert.ok(comes[to].includes(`η λέξη ${w} ${w.includes('abb') ? 'δεν ανήκει' : 'ανήκει'} στην L`)); assert.equal(/μονός/.test(comes[to]), !m.finals.includes(to)); assert.equal(/διπλός/.test(comes[to]), m.finals.includes(to)); }
     drawn.push([q, l]); for (const x of m.moves) if (there.includes(x[0]) && !finds.some(f => f[0] === x[0] && f[1] === x[1]) && !drawn.some(d => d[0] === x[0] && d[1] === x[1])) drawn.push([x[0], x[1]]);
   }
   assert.deepEqual([fresh, there.length, drawn.length], [3, 4, 8]); assert.ok(needless); assert.deepEqual(Object.keys(help).sort(), finds.map(f => f.join(' ')).sort());
@@ -107,5 +105,5 @@ test('every word on them stands in the script', () => {
   const printed = s => (s.formula ?? []).map(f => f[1]).join(''), asks = s => s.asks.map(a => a[1]).join('');
   for (const s of [...ALL, J]) { stands(printed(s)); stands(asks(s)); for (const { note } of s.steps) for (const t of note) stands(t); }
   for (const s of ALL) for (const p of s.parts) { stands(p.tell); for (const l of p.lines) for (const t of l.split(/\[\w+\]/)) stands(t); for (const g of Object.values(p.gaps)) { stands(g.ask); if (g.note) stands(g.note); for (const c of g.choices) { stands(c.text); if (c.why) stands(c.why); } } }
-  for (const t of [J.named, J.needless, J.answer, J.terms.arrow, ...Object.values(J.comes), ...Object.values(J.help).flat(), ...['abb', 'ababb', 'aba'].map(J.because), ...J.machine.states.map(q => q.name)]) stands(t);
+  for (const t of [J.named, J.needless, J.answer, J.terms.arrow, ...Object.values(J.comes), ...Object.values(J.help).flat(), ...[['abb', true], ['ababb', true], ['aba', false]].map(a => J.verdict(...a)), ...J.machine.states.map(q => q.name)]) stands(t);
 });

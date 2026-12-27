@@ -101,7 +101,7 @@ export async function enter(place, { course = 'k25', name = 'k25/coast', mem = {
     limit: (by, x, z, o) => 2 + 2 * Math.hypot(x - by.x, z - by.z) / (by === hero ? 4 : by.model?.gait?.speed[o?.run ? 'run' : 'walk'] ?? 1.2),
     walk: (by, x, z, o) => by !== hero ? by.walk(x, z, o).then(there => { if (!there && !by.walking) by.place(x, z, by.yaw, o?.y); }) : new Promise(done => { errand = { x, z, done }; }),
     put(by, x, z, o) { if (by !== hero) return by.place(x, z, by.yaw, o?.y); errand = null; by.place(x, z, by.yaw, o?.y ?? footing(world, x, z, m.body.r, m.body.y, m.body.h)); },
-    pose(by, pose) { if (by === hero) hero.act(pose); else by.pose(pose); }, fail(id, e) { throw Object.assign(e, { message: `the scene ${id}: ${e.message}` }); }, long() {}
+    pose(by, pose) { if (by === hero) hero.act(pose); else by.pose(pose); }, fail(id, e) { throw Object.assign(e, { message: `the scene ${id}: ${e.message}` }); }
   }, stage = createStage(crew);
   const nothing = () => {}, written = [], writing = o => (written.push(o), { mesh: new Group(), remove: nothing, show: nothing, draw: nothing, set() { return this; }, tint: nothing, fade: nothing });
   const game = {

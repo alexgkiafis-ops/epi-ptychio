@@ -83,7 +83,7 @@ export default async p => {
     },
     walk: async () => {
       const q = await at('hoist', { state: 'q_0' }), start = async () => { p.still = true; await go(q, .5); p.still = false; await p.wait(.5); await quiet(); };
-      await start(); heard('Περπάτα τη λέξη aabb'); heard('τι διαβάζει, τι βγάζει'); await wants('Για κοίτα το τρένο μας. Θα βγει με την'); await p.shot('06-plate');
+      await start(); heard('Περπάτα τη λέξη aabb'); heard('τι διαβάζει, τι βγάζει'); await wants('διαβάζει a'); await p.shot('06-plate');
       if (wrong) { await go(await at('hoist', { arrow: 1 }), .3); await p.wait(.5); await quiet(); heard('Η λέξη τώρα θέλει a'); await start(); }
       await arrow(0, 'q_0'); await arrow(0, 'q_0'); await quiet(); heard('Διαβάζει b και βγάζει ένα a'); await p.shot('07-two'); await arrow(1, 'q_1'); await arrow(2, 'q_1'); await p.wait(1); await p.shot('08-yes'); await quiet(); heard('η στοίβα είναι άδεια'); ok('aabb', (await mem()).walked === 1);
       await start(); heard('Τώρα περπάτα τη λέξη aab'); await arrow(0, 'q_0'); await arrow(0, 'q_0'); await arrow(1, 'q_1'); await p.wait(1); await p.shot('09-no'); await quiet(); heard('τελική κατάσταση και άδεια στοίβα'); ok('aab', (await mem()).walked === 2);
@@ -101,7 +101,7 @@ export default async p => {
     },
     ribbon: async () => { await wants('κορδέλα'); await p.go(43, 2, { near: 1.5 }); const g = await pt('hoistGate'); await p.go(g.x + .4, g.z + 2.4, { near: .8 }); await use('ribbon'); await p.wait(5); await p.shot('16-runs'); await p.until('game.mem.gave', 60); await quiet(); heard('γραμματική χωρίς συμφραζόμενα'); await wants('διπλό ασανσέρ'); },
     shafts: async () => {
-      await p.go(12, 1, { near: 1.5 }); await p.wait(.6); await quiet(); heard('Κόλλησα ανάμεσα σε δύο ορόφους'); await p.shot('20-shafts'); await p.go(6, -5, { near: 1 }); await p.wait(.6); await quiet(); heard('Φτιάξε μια δική σου λέξη που να βγάζει'); await p.shot('21-bench');
+      await p.go(12, 1, { near: 1.5 }); await p.wait(.6); await quiet(); heard('Κόλλησα ανάμεσα σε δύο ορόφους'); await p.shot('20-shafts'); await p.go(6, -5, { near: 1 }); await p.wait(.6); await quiet(); heard('Φτιάξε μια λέξη'); await p.shot('21-bench');
       await cut('shafts', 'S', 'XY'); await cut('shafts', 'X', ''); await cut('shafts', 'Y', 'cYd'); await quiet(); await cut('shafts', 'Y', 'cYd'); await quiet(); heard('το Y δεν φεύγει ποτέ'); await wants('σωρό'); await p.shot('22-dead');
       if (wrong) { await pull('shafts'); heard('Λείπει ακόμα κανόνας'); }
       const lay = async body => { await use('shafts-heap'); await p.wait(.3); const n = await get(`${P}.B.shafts.hands.heap.filter(h => h.there).findIndex(h => h.rule[1].join('') === '${body}')`); await p.key(`Digit${n + 1}`); await p.wait(.4); ok(`carries Y → ${body || 'ε'}`, await get(`!!${P}.B.shafts.held`)); await use('shafts-slab'); await p.wait(.5); ok('it lies', !await get(`${P}.B.shafts.missing`)); };

@@ -21,7 +21,7 @@ function yard({ mem = {}, at = null } = {}) {
   const said = [], went = [], goals = [], looks = [], held = [], bags = [], seat = { x: -.4, y: 1.6, z: 4.2 };
   const ui = { saying: false }, hush = () => { ui.saying = false; };
   for (const s of world.solids.filter(s => s.barrier === 'k25')) world.solids.splice(world.solids.indexOf(s), 1);   /* what a test that broke has left */
-  const stage = createStage({ seen: () => false, saw() {}, get line() { return said.length; }, get saying() { return ui.saying; }, typing: false, finish() {}, hush, say(who, text) { ui.saying = true; said.push(text); return said.length; }, look(t) { looks.push(t); return 0; }, hold(yes) { held.push(yes); }, fail(id, e) { throw e; }, long() {}, pose() {} });
+  const stage = createStage({ seen: () => false, saw() {}, get line() { return said.length; }, get saying() { return ui.saying; }, typing: false, finish() {}, hush, say(who, text) { ui.saying = true; said.push(text); return said.length; }, look(t) { looks.push(t); return 0; }, hold(yes) { held.push(yes); }, fail(id, e) { throw e; }, pose() {} });
   const game = {
     mem: campus.yard, time: 0, mode: 'play', about: null, ui, keep() {}, fetch() {}, sound() {}, hero: { x: K25.x, y: 0, z: K25.z + 1.6, bag: yes => bags.push(yes), act() {} }, audio: { near() {} }, progress: () => ({ bar: 0 }),
     say(l, o) { said.push(l.text ?? l); game.about = o?.about ?? null; }, goal: (text, o) => goals.push({ text, ...o }), resume: to => went.push(to), scene: (id, script, o) => stage.play(`yard/${id}`, script, o)
@@ -42,17 +42,17 @@ test('whoever never talks to her and runs to the door: she calls after him, he s
   const y = yard();
   await y.run(1, -4.6, 1.4); assert.deepEqual(y.said, [], 'nothing before he goes to the door'); shows(y, GRANNY.goals.talk);
   await y.run(3, ...door);
-  assert.deepEqual(y.said, [GRANNY.calls], 'she calls once, by herself, before he touches anything');
+  assert.deepEqual(y.said, GRANNY.calls, 'she calls once, by herself, before he touches anything');
   assert.ok(y.looks[0]?.from && Math.hypot(y.looks[0].at.x - y.looks[0].from.x, y.looks[0].at.z - y.looks[0].from.z) < 5, 'the picture shows her from nearby'); assert.equal(y.held.at(-1), false, 'and he is free again');
   assert.equal(y.offers.at(-1), true, 'she holds the bag out'); shows(y, GRANNY.goals.bag);
   assert.equal(y.doors.k25, 0, 'the door does not open'); assert.ok(y.push() > K25.z, 'and it is solid');
   /* However he tries: E, leaning on it, from inside the frame. She says it again, without the picture. */
   const films = y.looks.length;
-  y.spot('k25').do(); await y.run(2, ...door); y.place.on.insist({ barrier: 'k25' }); await y.run(2, ...door); assert.equal(y.said.length, 2, 'who goes on pushing does not hear the same again at once');
+  y.spot('k25').do(); await y.run(2, ...door); y.place.on.insist({ barrier: 'k25' }); await y.run(2, ...door); assert.equal(y.said.length, GRANNY.calls.length * 2, 'who goes on pushing does not hear the same again at once');
   await y.run(5, ...door); y.place.on.insist({ barrier: 'k25' }); await y.run(2, ...door); await y.run(.1, K25.x, K25.z - .6);
-  assert.deepEqual([y.went, y.said], [[], [GRANNY.calls, GRANNY.calls, GRANNY.calls]]); assert.equal(y.looks.length, films, 'the picture is taken from him only once');
+  assert.deepEqual([y.went, y.said], [[], [...GRANNY.calls, ...GRANNY.calls, ...GRANNY.calls]]); assert.equal(y.looks.length, films, 'the picture is taken from him only once');
   /* Every other door is as it was. */
-  for (const d of DOORS.filter(d => !d.open)) { const n = y.said.length; y.spot(d.id).do(); assert.notEqual(y.said.at(-1), GRANNY.calls, d.id); assert.equal(y.said.length, n + 1); }
+  for (const d of DOORS.filter(d => !d.open)) { const n = y.said.length; y.spot(d.id).do(); assert.ok(!GRANNY.calls.includes(y.said.at(-1)), d.id); assert.equal(y.said.length, n + 1); }
   assert.ok(!world.solids.some(s => s.barrier && DOORS.some(d => d.id === s.barrier && d.id !== 'k25')));
   /* Back to her: one E, and the bag is his. Then the door is a door. */
   await y.run(1.2, ...her); assert.equal(y.spot('granny').verb(), GRANNY.bag.verb); y.spot('granny').do(); assert.ok(hasBag()); await y.run(6, ...her); assert.ok(y.said.includes(GRANNY.then[0]));
@@ -64,7 +64,7 @@ test('a reload in the middle, wherever that is: it goes on from there, and never
   for (const [name, upTo] of [['nobody has said anything', async () => {}], ['she has called', async y => y.run(.3, ...door)], ['she has called and he has read it', async y => y.run(3, ...door)], ['she has told him and holds it out', async y => { await y.run(.2, ...her); y.spot('granny').do(); await y.run(4, ...her); }]]) {
     const first = yard(); await upTo(first); assert.ok(!hasBag(), name);
     const y = yard({ mem: JSON.parse(JSON.stringify(first.mem)) });
-    await y.run(3, ...door); assert.ok(y.push() > K25.z, name); assert.equal(y.said.at(-1), GRANNY.calls, name); shows(y, GRANNY.goals.bag);
+    await y.run(3, ...door); assert.ok(y.push() > K25.z, name); assert.equal(y.said.at(-1), GRANNY.calls.at(-1), name); shows(y, GRANNY.goals.bag);
     await y.run(1.2, ...her); y.spot('granny').do(); assert.ok(hasBag(), `${name}: one E and he has it`); await y.run(5, ...her);
     y.spot('k25').do(); assert.deepEqual(y.went, ['k25'], name);
   }
@@ -79,7 +79,7 @@ test('an older save, or one from a file: whoever has ever been beyond the yard h
     const y = yard(o); assert.ok(hasBag(), name); assert.equal(y.offers.at(-1), false, `${name}: she has nothing to hold out`);
     await y.run(1.5, ...door); assert.deepEqual([y.said, y.doors.k25 > .9, y.push() < K25.z - .3], [[], true, true], name); y.spot('k25').do(); assert.deepEqual(y.went, ['k25'], name);
     y.place.on.key('KeyB'); assert.deepEqual(y.said, [], `${name}: B is the book's own`);
-    await y.run(.2, ...her); y.spot('granny').do(); await y.run(.3, ...her); assert.ok(y.said.length && !y.said.includes(GRANNY.first[0]) && !y.said.includes(GRANNY.calls), `${name}: she does not say that he has forgotten it: ${y.said}`);
+    await y.run(.2, ...her); y.spot('granny').do(); await y.run(.3, ...her); assert.ok(y.said.length && !y.said.includes(GRANNY.first[0]) && !GRANNY.calls.some(l => y.said.includes(l)), `${name}: she does not say that he has forgotten it: ${y.said}`);
   }
   yard(); assert.ok(!hasBag(), 'and whoever begins has none');
 });
@@ -87,5 +87,5 @@ test('an older save, or one from a file: whoever has ever been beyond the yard h
 test('B before he has the bag: he thinks where the book is, once for each press, and nothing over somebody who speaks', async () => {
   const y = yard(); y.place.on.key('KeyB'); assert.deepEqual(y.said, [GRANNY.book]); y.place.on.key('KeyX'); assert.equal(y.said.length, 1);
   y.game.ui.saying = true; y.place.on.key('KeyB'); assert.equal(y.said.length, 1); y.game.ui.saying = false; y.mem.pack = true; y.place.on.key('KeyB'); assert.equal(y.said.length, 1);
-  assert.ok(GRANNY.book.split(' ').length <= 14); assert.match(GRANNY.book, /γιαγιά/);
+  assert.match(GRANNY.book, /γιαγιά/);
 });

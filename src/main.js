@@ -517,8 +517,7 @@ async function start() {
     },
     pose(who, pose) { if (who === hero) hero.act(pose); else who.pose(pose); },
     hold(yes, skip) { hint = yes && skip; ui.bars(yes, { skip }); if (yes) offer(null); else forget(); },
-    fail(id, e) { console.error(`The scene ${id} broke:`, e); },
-    long(id, n) { console.warn(`The scene ${id}: ${n} words before the player does anything. At most 45 (docs/rules.md)`); }
+    fail(id, e) { console.error(`The scene ${id} broke:`, e); }
   });
 
   /* What is wrong with the save is said until it has been read, whoever else is talking. The menu can say it again (on.trouble):
