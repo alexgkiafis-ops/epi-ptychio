@@ -80,13 +80,13 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
   /* ---------- The maker, his drawing, and the way back ---------- */
   const stand = await costume(rest, () => easel(EASEL)); scene.add(stand); solids.push(circle(EASEL.x, EASEL.z, .55, 0, 1.9, { tag: 'easel', cam: false }));
   const maker = game.actor({ ...await costume(rest, () => role('maker')), ...HOME }), home = Object.freeze({ ...HOME }), back = () => turn(game, false, () => game.travel('yard'));
-  let on = null, last = null, front = null, busy = false, framed = '', asking = null, visits = 0, talks = 0, told = false;   /* on: he is on the square of this one. last: the one he was on when he left the place. front: he begins again at the front edge of this one. asking: he talks with the maker, and this is what the task line says meanwhile. told: he knows that a faint frame is empty */
+  let on = null, last = null, front = null, busy = false, framed = '', asking = null, visits = 0, told = false;   /* on: he is on the square of this one. last: the one he was on when he left the place. front: he begins again at the front edge of this one. asking: he talks with the maker, and this is what the task line says meanwhile. told: he knows that a faint frame is empty */
   async function leaves() {
     asking = WORDS.goals.hear; maker.look(null);
     const yes = await game.scene('maker', async s => {
       try {
         if (!on) { stand.close(true); s.look(maker, { dist: 3.1, height: 1.45 }); }
-        s.pose(maker, 'talk'); await s.say(maker, SAYS.talks[Math.min(talks++, 1)]); s.pose(maker, 'idle'); asking = WORDS.goals.answer;
+        s.pose(maker, 'idle'); asking = WORDS.goals.answer;
         return await s.ask(maker, SAYS.ask, SAYS.answers) === 0;
       } finally { asking = null; if (!on) maker.pose('think'); }
     }, { always: true });
@@ -143,7 +143,7 @@ export async function createPlace(game, { trials = TRIALS } = {}) {
     probe: { maker, home, all, bounds: bounds(all.length), get on() { return on?.line.id ?? null; } },
     spawn: () => front ? { x: front.x, z: front.z + SIZE / 2 - .8, yaw: Math.PI } : START,
     start() {
-      if (!front) { game.ui.area?.(AREA); hello(SAYS.comes[Math.min(visits++, 1)]); }
+      if (!front) { game.ui.area?.(AREA); hello(SAYS.comes[visits++] ?? []); }
       front = last = asking = null; told = false; stand.close(false); next(game.hero);
     },
     stop() { last = on; off(true); },

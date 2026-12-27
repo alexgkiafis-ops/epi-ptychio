@@ -1,7 +1,7 @@
 /* The one who makes the game, in the yard: he stands at his easel and draws the yard (MAKER in layout.js says where). He is there for everybody and always, and asks nothing: no goal, no arrow, no call.
    Whoever talks to him may go to the test floor (src/trials), and comes back beside him. What he says is MAKER in src/content/talk.js, how he looks is in src/people/cast.js and maker.js there.
      createMaker(game, yard) → Promise of { him, spot, goal, start(from), stop(), update(dt) }   put into the yard by src/world/spots.js, a moment after the yard itself is there
-       start(from): whoever comes back from the floor hears a word      goal: what the task line says while he talks with him, { text }, and else null: then it is the yard's own */
+       start(from): whoever comes back from the floor the first time hears a word      goal: what the task line says while he talks with him, { text }, and else null: then it is the yard's own */
 import { MAKER as SAYS } from '../content/talk.js';
 import { costume } from '../engine/paint.js';
 import { slices } from '../game/next.js';
@@ -47,7 +47,7 @@ export async function createMaker(game, yard) {
   }
   return {
     him, spot: him.spot({ do: talk, when: () => !busy, reach: REACH, round: REACH, tap: TAP }), get goal() { return goal; },
-    start(from) { busy = said = false; at = goal = null; stand.close(false); if (from === 'trials') word(SAYS.back[Math.min(trips++, 1)]); },
+    start(from) { busy = said = false; at = goal = null; stand.close(false); const text = from === 'trials' && SAYS.back[trips++]; if (text) word(text); },
     stop() { him.talk(false); him.place(x, z, draws); },
     update(dt) {
       if (said && !game.ui.saying) { said = false; at = null; }

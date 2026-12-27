@@ -52,14 +52,14 @@ test('while one talks with him the task says so, and afterwards it is that of th
   await g.read(); await g.run(.1); assert.equal(g.goal.text, SAYS.goals.answer.text); g.answer(1); await g.run(.2); assert.equal(g.goal.text, goal);
 });
 
-test('three lines and a question, no, and the next time only the question, yes', async () => {
+test('a few words and a question, no, and the next time only the question, yes', async () => {
   const g = await visit({ bag: true }), goal = g.goal.text; await up(g); assert.equal(g.offered(), 'maker'); await g.act(); await g.read();
-  assert.deepEqual(g.said.map(l => l[1]), [...SAYS.first, SAYS.ask]); assert.ok(g.said.map(l => l[1]).join(' ').split(/\s+/).length <= 45); assert.deepEqual(g.asked.options, SAYS.answers);
+  assert.deepEqual(g.said.map(l => l[1]), [...SAYS.first, SAYS.ask]); assert.ok(g.said.map(l => l[1]).join(' ').split(/\s+/).length <= 60, 'he may talk in whole sentences (the user, 27/12/2026)'); assert.deepEqual(g.asked.options, SAYS.answers);
   g.answer(1); await g.run(.4); assert.equal(g.said.at(-1)[1], SAYS.no); assert.equal(g.goal.text, goal); await g.read(); assert.deepEqual(g.game.log, []);
   await g.run(2); await up(g); g.said.length = 0; await g.act(); await g.read(); assert.deepEqual(g.said.map(l => l[1]), [SAYS.again]); g.answer(0); await g.run(.4); assert.deepEqual(g.game.log, ['trials']);
   /* and back, beside him, with the yard before one */
   g.leave(); g.said.length = 0; await g.back({ from: 'trials' }); assert.ok(Math.hypot(g.hero.x - MAKER.back.x, g.hero.z - MAKER.back.z) < .2); await g.read(); assert.deepEqual(g.said.map(l => l[1]), [SAYS.back[0]]); assert.equal(g.goal.text, goal);
-  g.leave(); g.said.length = 0; await g.back({ from: 'trials' }); await g.read(); assert.deepEqual(g.said.map(l => l[1]), [SAYS.back[1]]);
+  g.leave(); g.said.length = 0; await g.back({ from: 'trials' }); await g.read(); assert.deepEqual(g.said, [], 'the next time he says nothing');
   g.leave(); g.said.length = 0; await g.back({ from: 'k25' }); await g.run(1); assert.deepEqual(g.said, []);
 });
 
