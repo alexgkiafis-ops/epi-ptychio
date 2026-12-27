@@ -238,7 +238,7 @@ test('the pier remembers the word and lets him walk another after the lesson', a
   const g = await enter(coast, { mem: { ...M.words, walked: 1, ...at('turnstile') } }), T = g.probe.F.turnstile;
   const step = async o => { const p = T.where(o); await g.go(p.x, p.z, { near: .16 }); await g.run(.25); };
   const b = async () => { await step({ state: 'locked' }); await settle(g); await step({ plate: ['locked', 'b'] }); await step({ state: 'open' }); };
-  await b(); beside(g, 'granny'); await g.act(); await settle(g); assert.match(g.said.at(-1)[1], /γράμμα είναι το a\. /);
+  await b(); beside(g, 'granny'); await g.act(); await settle(g); assert.match(g.said.at(-1)[1], /(Τώρα θέλει a|Πάλι a θέλει τώρα)\. /);
   await step({ plate: ['open', 'a'] }); await step({ state: 'locked' }); assert.equal(g.mem.walked, 3);
   g.leave(); await g.back({ mem: { ...M.words, walked: 3, empty: true, ...at('turnstile') } });
   await b(); g.panel.querySelector('button').click(); assert.equal(g.mem.walked, 6); assert.ok(g.mem.hung.b);

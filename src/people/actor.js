@@ -20,6 +20,7 @@
                                     lean: radians it bends forwards. null, walk or place: on its own feet again
                                     aboard(deck, { now: true }): put there in a cut, no step across the intervening space
        carry(object3D | null) → what it carried before    seat(height | null)  what it sits on while its pose is 'sit'
+       sheet({ x, y, z, out, up } | null)   what it draws on in its pose 'write', in the place: a spot of it, the way it looks and its own up, so that its pencil is on the paper and its hand not in it
        talk(on)                     the mouth moves       spot(more) → a spot for the place's list: { id, who, title, verb: 'Μίλα', reach, …more }
        stance() → how it holds itself at this moment: its pose and how far into it, where its eyes are, how it sways. stance(that): it holds itself so. For the same character in the next
                                     region, who takes over in the middle of a step (game/walks.js, meet)
@@ -99,9 +100,9 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   /* A beak as long as a stork's would be in the face of whoever it looks at from near. From there it looks with one eye, as birds do. */
   const beak = (model.beak ?? 0) > SHORT ? model.beak : 0, wary = beak > BEAK ? NEAR : BRIEF;
   const a = { id, name, voice, model, x, y, z, yaw, r, tall: model.tall, bump, haste: 1 };
-  const post = { x, z }, sway = { x: 0, z: 0, vx: 0, vz: 0 }, aim = [0, 0, 0], extra = { look: null, talk: false, seat: undefined, carry: false };
+  const post = { x, z }, sway = { x: 0, z: 0, vx: 0, vz: 0 }, aim = [0, 0, 0], extra = { look: null, talk: false, seat: undefined, carry: false, sheet: null };
   let eye = 1;   /* which way a long beak is turned aside */
-  let standing = 'idle', act = 'idle', began = 0, shown = -1, target = null, way = null, turning = null, seat = null, light = 1, cells = -1, pushed = 0, calm = 9, pressed = 0, slot = -1;
+  let standing = 'idle', act = 'idle', began = 0, shown = -1, target = null, way = null, turning = null, seat = null, paper = null, light = 1, cells = -1, pushed = 0, calm = 9, pressed = 0, slot = -1;
   /* heed: it talks to the player, or did a moment ago. quiet: seconds since its mouth stopped. near: while he is within this, he is
      still listening. back: how it stood before it turned to him. */
   let heed = false, quiet = 0, near = 0, back = null, deck = null;   /* deck: where it is carried to, see aboard() */
@@ -378,6 +379,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     } else if (clear) { aim[0] = aim[1] = 0; aim[2] = (Math.abs(off) > .1 ? -Math.sign(off) : eye) * Math.max(0, clear - Math.abs(off)); extra.look = aim; }
     else extra.look = null;
     extra.seat = seat ?? undefined; extra.carry = model.hold.children.length > 0;
+    if (paper && act === 'write') { const s = Math.sin(a.yaw), c = Math.cos(a.yaw), mine = (x, y, z) => [x * c - z * s, y, x * s + z * c]; extra.sheet = { at: mine(paper.x - b.x, paper.y - b.y, paper.z - b.z), out: mine(...paper.out), up: mine(...paper.up) }; } else extra.sheet = null;
     let elapsed = (p - began) / POSES;
     if (act === 'hop') elapsed = deck.hop;
     else if (going || act === 'push' || act === 'mow') elapsed = stride * (model.gait[act === 'push' ? 'walk' : act] ?? 1);
@@ -400,6 +402,7 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
   };
   a.talk = on => { extra.talk = !!on; if (on) { if (!heed) firm = SEATED.includes(act); heed = true; quiet = 0; } };
   a.seat = h => { seat = h; };
+  a.sheet = s => { paper = s ?? null; };
   a.stance = s => {
     if (!s) return { act, standing, began, stride, speed, still, going, target: LOOKS.includes(target) ? target : null, heed, quiet, near, eye, light, sway: { ...sway } };
     ({ act, standing, began, stride, speed, still, going, target, heed, quiet, near, eye, light } = s); Object.assign(sway, s.sway); back = null; shown = -1;

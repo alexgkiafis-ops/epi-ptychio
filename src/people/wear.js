@@ -8,6 +8,7 @@
    pressed to its breast with a wing at each side (hug: x.ahead is how far it reaches then), and the left one never lets go. Its scarf
    goes round its neck outside what it wears, its bag hangs from a strap of its own in front of the wing, which stays out of it, and the
    rims of its glasses have depth.
+   x.nib: what he draws with in his right hand, its tip and the way it points, as that hand's prop sees them. people.js brings the tip to the sheet he stands before.
    x.tool: what is worked with in both hands, a scythe. It follows a joint of its own, and people.js says where that is and brings the hands
    to its grips: { long, lie, grips: { L, R }, far }. Only for whoever has hands.
    x.habit.L, R: what a hand does when no pose needs it, { arm, sip, every, head, tilted, press }, and loose: the poses for which it lets go all the same (a hand in a pocket). hidden: that
@@ -598,7 +599,8 @@ export const EXTRA = {
   /* A yellow pencil in the right hand, which does with it whatever the pose asks. Its blunt end is of its own wood: a pink one is a sore on his finger when that hand is at his chin. */
   pencil: { make(x) {
     const k = size(x), pic = cloth(8, 16, ['#f2c230', '#c99a1e', '#1c1208', '#e8d6b0'], (g, w, h) => { g.fillStyle = '#f2c230'; g.fillRect(0, 0, w, h); g.fillStyle = '#c99a1e'; g.fillRect(2, 0, 1.4, h); g.fillRect(6, 0, 1.4, h); g.fillRect(0, h - 2, w, 2); g.fillStyle = '#e8d6b0'; g.fillRect(0, 0, w, 3.2); g.fillStyle = '#1c1208'; g.fillRect(0, 0, w, 1.4); }, 3);
-    inHand(x, 'R', tube([[-.1 * k, .014 * k], [.07 * k, .014 * k], [.105 * k, .003 * k]], 4), pic, pose(0, -.01 * k, .05 * k, 0, 1, 1.35));
+    const at = pose(0, -.01 * k, .05 * k, 0, 1, 1.35), m = at.elements;
+    inHand(x, 'R', tube([[-.1 * k, .014 * k], [.07 * k, .014 * k], [.105 * k, .003 * k]], 4), pic, at); x.nib = { tip: [0, 1, 2].map(i => m[4 + i] * .105 * k + m[12 + i]), way: [m[4], m[5], m[6]] };
   } },
   /* The left hand in the pocket of whatever he wears, with the elbow out behind him: for whoever is in no hurry. The sleeve goes in at the welt and the hand is gone (hidden, people.js): one that
      only lies under the cloth comes out of it somewhere. It comes out for what is done with both arms or the left one, as every habit of a hand does, and also for LOOSE: what is done with the

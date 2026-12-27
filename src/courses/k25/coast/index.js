@@ -1015,7 +1015,7 @@ export async function createPlace(game) {
     if (learns()) {
       if (!swept()) return IDLE.gate;
       if (railsSeen(mem) < 4) return IDLE.try[`${lamp} ${untried(mem, lamp)}`];
-      const r = T.reading; if (r?.i && r.letter) return IDLE.next(r.letter);
+      const r = T.reading; if (r?.i && r.letter) return IDLE.next(r.letter, r.word[r.i - 1]);
       return W === 'empty' ? IDLE.empty : W === 'own' && !guided ? IDLE.own : IDLE.word;
     }
     if (finished()) return goesOn && !atEnd() ? again ? OVER.again : OVER.back : unlearnt(mem) ? IDLE.left : atEnd() ? SOFAR.granny : IDLE.end;

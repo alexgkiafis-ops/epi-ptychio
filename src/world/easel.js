@@ -2,6 +2,7 @@
    and on the test floor (src/trials), where it is the way back: the only coloured picture on the page, and it shows the yard.
      easel({ x, z, yaw, litter })   → its group, two draw calls. yaw: where the sheet looks. litter: [[x, z, r, spin]…], what he has thrown away, on the ground there
                                       group.close(yes): somebody is filmed beside it from near, and then it is there although the lens is so close
+     drawnAt({ x, z, yaw }, px, py)   a spot of the picture on it, in the place: { x, y, z, out, up }, for whoever draws there (sheet() of an actor). px, py: dots of yard(), TREE: the tree that is never right
      lit(normal)                    the light of whatever is of his paper and wood: its own, so that it reads in the shade of the south building and on the bare floor alike */
 import { batch, fades, flat } from '../engine/batch.js';
 import { fill } from '../engine/paint.js';
@@ -36,15 +37,23 @@ const pictures = () => kit ??= pack({
   paper: squared(), dark: paint(8, 8, ['#2a2430', '#4a4452'], (g, w, h) => { g.fillStyle = '#2a2430'; g.fillRect(0, 0, w, h); g.fillStyle = '#4a4452'; g.fillRect(0, 0, w, 2); }, { grain: 3 })
 }, 128);
 
+/* The board stands on the ledge and leans back. On it lies the sheet, W × H metres, and on that the picture, 64 × 46 dots. */
+const leans = ({ x, z, yaw }) => pose(x, 0, z, yaw).multiply(pose(0, .96, .02, 0, 1, -.2)), W = .96, H = .7, MID = .41, FACE = .012;
+export const TREE = [55, 27];
+export function drawnAt(at, px, py) {
+  const m = leans(at).elements, u = (px / 64 - .5) * W, v = MID + (.5 - py / 46) * H, way = i => [m[i], m[i + 1], m[i + 2]], [X, Y, Z] = [way(0), way(4), way(8)], p = [0, 1, 2].map(i => X[i] * u + Y[i] * v + Z[i] * FACE + m[12 + i]);
+  return { x: p[0], y: p[1], z: p[2], out: Z, up: Y };
+}
+
 export function easel({ x, z, yaw, litter = [] }) {
-  const { map, at } = pictures(), m = flat(map), b = batch(lit), here = pose(x, 0, z, yaw), lean = here.clone().multiply(pose(0, .96, .02, 0, 1, -.2));
+  const { map, at } = pictures(), m = flat(map), b = batch(lit), here = pose(x, 0, z, yaw), lean = leans({ x, z, yaw });
   m.name = 'easel';
   const put = (s, picture, o) => b.add(wear(s, at[picture]), m, { line: true, at: here, ...o }), slab = (x0, x1, y0, y1, z0, z1, skip = '') => block(x0, x1, y0, y1, z0, z1, { size: 0, skip });
   for (const [a, c] of [[[-.46, 0, .16], [-.2, 1.92, -.2]], [[.46, 0, .16], [.2, 1.92, -.2]], [[0, 0, -.78], [0, 1.9, -.22]]]) put(pipe([[...a, .028], [...c, .028]], 4, [0, 0, 1, 1], { smooth: false }), 'wood');
   put(slab(-.5, .5, .9, .96, -.05, .1), 'wood');
   put(slab(-.53, .53, 0, .8, -.03, 0), 'wood', { at: lean });
   put(slab(-.48, .48, .06, .76, 0, .012, 'Z'), 'paper', { at: lean });
-  put(card(.96, .7, { y: .41, z: .012 }), 'sheet', { at: lean, line: false, lit: false });
+  put(card(W, H, { y: MID, z: FACE }), 'sheet', { at: lean, line: false, lit: false });
   for (const c of [-.3, .3]) put(slab(c - .05, c + .05, .72, .84, -.04, .03), 'dark', { at: lean });
   put(slab(-.47, .47, .28, .8, -.075, -.04), 'paper', { at: lean });   /* the sheets he has turned over already */
   for (const [px, pz, r, s] of litter) put(tube([[-r, r * .3], [-r * .4, r * .95], [r * .35, r * (.8 + .2 * s)], [r, r * .25]], 5, { flat: true, spin: s }), 'paper', { at: pose(px, r, pz, s * 5, 1, s, s * 2) });

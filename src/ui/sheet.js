@@ -54,7 +54,7 @@ export const first = model => (model?.notes ?? []).findIndex(a => (a.items ?? []
 const own = o => `<button type="button" class="volume" data-read="k25" data-vivlio>
     <span class="front"><i class="seal" aria-hidden="true"></i><b>Θεωρία Υπολογισμού</b><small>Το βιβλίο της Κ25</small></span>
     <span class="inside"><span class="go-on">${o.at ? `<b>Συνέχισε${o.at.chapter ? ' από:' : ''}</b>${o.at.chapter ? `<span>${maths(o.at.chapter)}</span>` : ''}${o.at.section ? `<small>${maths(o.at.section)}</small>` : ''}` : '<b>Άρχισε</b><span>Όλη η ύλη, από την αρχή ως την εξέταση</span>'}</span>
-      ${o.waits ? '' : `<span class="done"><span>Κεφάλαια που διάβασες</span><span><b>${o.read}</b> από ${o.chapters}</span><span>Προβλήματα που έλυσες</span><span><b>${o.solved}</b> από ${o.problems}</span><span>Κεφάλαια που έπαιξες στο παιχνίδι</span><span><b>${o.lived}</b></span></span>`}<kbd aria-hidden="true">B</kbd></span>
+      ${o.waits ? '' : `<span class="done"><span>Κεφάλαια που διάβασες</span><span><b>${o.read}</b> από ${o.chapters}</span><span>Προβλήματα που έλυσες</span><span><b>${o.solved}</b> από ${o.problems}</span><span>Κεφάλαια που συνάντησες στο παιχνίδι</span><span><b>${o.lived}</b></span></span>`}<kbd aria-hidden="true">B</kbd></span>
   </button>`;
 export const books = (shelf, volume = null) => (volume ? own(volume) : '') + (shelf.length ? `<ul class="shelf${volume ? ' small' : ''}">${shelf.map(b => `<li><button type="button" data-read="${safe(b.id)}"><b>${safe(b.title)}</b><i class="seal" aria-hidden="true"></i><small>${safe(b.about)}</small>${b.fresh ? '<em>νέο</em>' : ''}</button></li>`).join('')}</ul>`
   : volume ? '' : '<p class="nothing">Άδειο ράφι. Ό,τι βιβλίο μαζέψεις μπαίνει εδώ.</p>');

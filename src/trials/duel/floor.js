@@ -37,6 +37,8 @@ function plate() {
   g.setAttribute('color', new THREE.Float32BufferAttribute(colour, 3)); return g;
 }
 
+/* The dark floor ends right behind his feet. He is in black: in front of the light paper one sees all of him, also from high above on a phone. */
+const NORTH = -4;
 export const POSTS = [-2.6, 2.6];
 export async function createFloor({ game, group, rest }) {
   const plain = flat(), paint = (c, more) => new THREE.MeshBasicMaterial({ color: c, fog: false, ...more }), mesh = (g, m, x = 0, y = 0, z = 0, on = group) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); on.add(o); return o; };
@@ -51,7 +53,7 @@ export async function createFloor({ game, group, rest }) {
   const back = batch(([, ny]) => { const v = .7 + .3 * ny; return [v, v, v]; }), wood = flat(); for (const x of POSTS) back.add(block(x - .07, x + .07, 0, 3.8, -5.02, -4.92, { size: 0 }), wood, { tint: '#4a4038', line: true });
   back.add(block(-3.26, 3.26, 2.24, 3.96, -4.98, -4.91, { size: 0 }), wood, { tint: '#6b4a2e', line: true });
   group.add(b.build(), fades(back.build(), 3.6, 5.4)); await rest();
-  const ground = slab(12.4, 12.4, .02, paint(GROUND[1])), halves = [[-2.2, A], [2.2, B]].map(([x, c]) => slab(4.4, 1, .036, paint(c, { transparent: true, opacity: .13, depthWrite: false }), x));
+  const ground = slab(12.4, 6.2 - NORTH, .02, paint(GROUND[1]), 0, (6.2 + NORTH) / 2), halves = [[-2.2, A], [2.2, B]].map(([x, c]) => slab(4.4, 1, .036, paint(c, { transparent: true, opacity: .13, depthWrite: false }), x));
   /* The way they go when they change squares. */
   const d = batch(), way = []; for (const s of [-1, 1]) { const p = round(s); for (let i = 0; i < 3; i++) { const q = p[i], e = p[i + 1], l = Math.hypot(e.x - q.x, e.z - q.z), a = Math.atan2(e.x - q.x, e.z - q.z); for (let t = .2; t < l - .2; t += .55) way.push([q.x + (e.x - q.x) * (t + .15) / l, q.z + (e.z - q.z) * (t + .15) / l, a]); } }
   for (const [x, z, a] of way) d.add(block(-.04, .04, 0, .03, -.15, .15, { size: 0, skip: 'y' }), plain, { tint: '#efe6d0', at: new THREE.Matrix4().makeRotationY(a).setPosition(x, .012, z) });
