@@ -1,7 +1,7 @@
 /* The cuckoo on the maker's paper. A call belongs to the tray in the oven when it was made. The run to the oven and
    the answer can finish even if the pigeon is already pushing to get out. Later the same glass drives the drawing.
    All the waits belong to update, including the two knocks. No timer can start a tray on another square. */
-import { arrive, beat, caught, judge, witnessed } from './rules.js';
+import { arrive, beat, judge, witnessed } from './rules.js';
 import { drawing } from './drawing.js';
 import { clock, oven, tiles } from './oven.js';
 import { screen } from './screen.js';
@@ -19,10 +19,10 @@ export async function createTrial(ctx) {
   const door = { ...at(4.2, -4.46), y: 1.55 }, front = at(3.43, -4.46), chain = at(4.23, -3.36);
   const lamp = D.group.getObjectByName('rolling lantern');
   let invited = false, explained = false;
-  let here = false, begun = false, eyes = false, ears = 0, won = false, rings = false, spoiled = 0, n = 2, fresh = false;
+  let here = false, begun = false, eyes = false, ears = 0, won = false, rings = false, spoiled = 0, n = 2, fresh = false, change = '', undo = null;
   let mode = 'outside', phase = 'bake', elapsed = 0, span = 5, left = 5, clacks = 0, colourIn = 0, away = false, up = true, empty = false;
-  let inside = false, dark = false, pushed = 0, leaving = false, idle = 0, wide = false, lastPull = 0;
-  let rolling = null, gold = 0, fall = 0, markDelay = 0, catchUp = false, answer = '';
+  let inside = false, dark = false, pushed = 0, leaving = false, idle = 0, wide = false;
+  let rolling = null, gold = 0, fall = 0, markDelay = 0, firstMove = true, answer = '';
   const active = () => ['eyes', 'ears', 'show'].includes(mode);
   const design = () => ['guard', 'alone', 'forever'].includes(mode);
   const sound = (name, more) => game.sound(name, here ? more : { ...at(0, -4.8), far: 9, ...more });
@@ -42,7 +42,7 @@ export async function createTrial(ctx) {
   }
   function out() { away = true; up = false; }
   function clack() {
-    clacks++; colourIn = .2; fire.flip(); box.tick(); if (dark) ui.clack();
+    clacks++; colourIn = .2; fire.flip(); box.tick(); if (active()) ui.clack();
     sound('clack', { gain: dark ? .68 : 1 });
   }
   function load() {
@@ -51,7 +51,8 @@ export async function createTrial(ctx) {
   }
   /* The sand runs for the arrow about to be followed, never for the one just taken. */
   function turn() {
-    span = design() && !won && draw.walked.has(D.lit) ? 1.2 : runs[mode];
+    const broken = !firstMove && D.lit === draw.path.last && !draw.path.to;
+    span = design() && !won && (draw.walked.has(D.lit) || broken) ? 1.2 : runs[mode];
     left = span; up = true; stage('bake');
   }
   function bake() {
@@ -61,12 +62,12 @@ export async function createTrial(ctx) {
     if (inside) { dark = true; sound('flap'); }
   }
   function collect() {
-    up = catchUp; stage('run'); walk(SILL, 'hold', .97);
+    up = false; stage('run'); walk(SILL, 'hold', .97);
   }
   function call() {
     begun = true;
-    const heard = phase === 'wait' ? clacks : caught(clacks, left);
-    catchUp = heard > clacks;
+    /* Only the flips the player has already seen count. Freeze the sand as soon as the bird calls. */
+    const heard = clacks;
     sound('coo'); if (inside) sound('flap'); dark = false;
     /* Record the verdict before the first frame of the run. Only the reveal waits for the tray to be on the sill. */
     answer = SAY[mode][heard];
@@ -79,7 +80,7 @@ export async function createTrial(ctx) {
   }
   function outside() {
     if (inside) h.place(front.x, front.z, Math.PI / 2, 0);
-    inside = dark = leaving = catchUp = false; h.freeze(false); pushed = 0;
+    inside = dark = leaving = false; h.freeze(false); pushed = 0;
   }
   function enterBox() {
     if (phase !== 'door') return;
@@ -107,7 +108,8 @@ export async function createTrial(ctx) {
 
   /* Only the opening and the change from guarding to painting wind by themselves. A pull always starts a fresh tray. */
   function introduce() {
-    mode = 'guard'; stage('chain'); say(SAY.why, .8);
+    mode = 'guard'; stage('chain'); empty = true;
+    D.group.visible = true; box.light(true); sound('pencil'); say(SAY.why, .8);
   }
   function cuckoo() { box.call(); sound('flap'); sound('cuckoo', { delay: .16 }); }
   function putAway() {
@@ -116,13 +118,10 @@ export async function createTrial(ctx) {
   function wind(first = false) {
     putAway(); draw.clear(); fresh = false; gold = clacks = 0; empty = true;
     mode = won ? 'forever' : draw.path.to ? 'alone' : 'guard';
-    if (!D.group.visible) { D.group.visible = true; sound('pencil'); }
-    fall = first ? 1.6 : .8; box.wind(fall); sound('wind'); lastPull = 1; stage('wind');
+    fall = first ? 1.6 : .8; box.wind(fall); sound('wind'); stage('wind');
   }
-  function canPull() {
-    return here && design() && !ui.talking && !D.held && !draw.guide && lastPull <= 0 && !['chain', 'approach', 'wind', 'again'].includes(phase);
-  }
-  function pull() { if (canPull()) { wind(); shout(SAY.pull); } }
+  function canPull() { return here && !ui.talking && !change && phase === 'edit' && !D.held && !draw.red; }
+  function pull() { if (canPull()) makerWinds(); }
   function makerWinds() { ui.shout(); out(); walk(PULL, 'point', 1.3); stage('again'); }
   function arriveAtStart() {
     const start = arrive(D.machine, null, 0, false, n);
@@ -130,8 +129,8 @@ export async function createTrial(ctx) {
     if (start.call) { cuckoo(); say(SAY.before, .38); stage('wrong'); return; }
     /* Only now can he point to the lantern and its first circle. Keep the oven empty while he explains. */
     stage('ready');
-    if (!explained) { explained = true; say([SAY.wound, SAY.guard], .36); }
-    else if (mode === 'alone' && !ui.calling) say(SAY.draw);
+    if (!explained) { explained = true; say([...SAY.wound, SAY.guard], .36); }
+    else if (mode === 'alone') say(SAY.draw);
   }
   function roll() {
     const from = D.lit;
@@ -141,7 +140,7 @@ export async function createTrial(ctx) {
     left = span;
     if (!rolling) {
       /* Keep the same tray on the sill and the same clack pending. A hint must never hold up a repair. */
-      out(); sound('stuck'); sound('pencil'); draw.cuts.add(from); stage('cut');
+      out(); sound('stuck'); sound('pencil'); stage('cut');
       const [line, question] = SAY.stuck.map(said);
       if (question) ui.say([line, question], .55);
       else ui.shout(line);
@@ -149,7 +148,14 @@ export async function createTrial(ctx) {
     }
     rolling.from = from; stage('roll');
   }
-  function laid() {
+  /* An earlier change may have removed the very path that got the lantern here. In that case
+     wind again from the start. Putting the missing end in place can use the pending clack. */
+  function changed() {
+    change = ''; undo = null; fresh = false; draw.clear(); putAway(); stage('edit');
+  }
+  function laid({ from }) {
+    if (change && !(phase === 'cut' && from === D.lit)) { changed(); return; }
+    change = '';
     if (phase === 'cut') { ui.shout(); roll(); }
     else { D.lamp(null); stage('edit'); }
   }
@@ -157,27 +163,32 @@ export async function createTrial(ctx) {
     markDelay = .32;
     if (!yes) sound('wipe', { gain: .5 });
     else { sound('coo'); sound('pencil'); box.ripple(x, z); }
-    if (phase === 'ring' && yes) {
-      if (D.lit === id) { cuckoo(); say(SAY.late, .36); stage('next'); }
-      else { say(SAY.elsewhere, .36); stage('ring'); }
-    }
+    if (change) { changed(); return; }
+    if (phase !== 'ring') return;
+    if (!yes) { undo = null; return; }
+    if (D.lit === id) { cuckoo(); say([SAY.late, SAY.nextTray], .36); stage('next'); }
+    else { undo = id; say(SAY.elsewhere, .36); }
   }
   function guarded({ call, take, wrong }) {
     if (!take) {
       if (away) { away = false; sound('tray'); stage('back'); } else turn();
       return;
     }
-    out(); rings = true;
+    out();
     if (!wrong) { shout(SAY.timely); stage(draw.path.to ? 'compare' : 'next'); return; }
     /* A loop can be wrong even with the right ring. Show the offending arrow before he names it. */
     const fault = judge(D.machine, n);
     if (call) say(SAY.soon(clacks), .42);
-    else if (!fault?.blame.arrow) say(D.finals.length ? SAY.elsewhere : SAY.silent, .42);
+    else if (!fault?.blame.arrow) {
+      const line = D.finals.length ? SAY.elsewhere : SAY.silent;
+      say(rings ? line : [line, SAY.ring], .42); rings = true;
+    }
     if (!call && !draw.path.to) stage('ring');
     else stage(witnessed(fault, clacks, n) ? 'wrong' : 'compare');
   }
   function landed() {
     const step = rolling; rolling = null; draw.walked.add(step.from);
+    if (firstMove && step.from === D.start && step.at !== D.start) { firstMove = false; shout(SAY.first); }
     if (step.call) cuckoo();
     if (mode === 'guard') guarded(step);
     else if (step.take) collect();
@@ -188,11 +199,11 @@ export async function createTrial(ctx) {
     if (!fault) { makerWinds(); return; }
     const help = draw.fail(fault); stage('edit');
     if (help) say(help, .65);
+    else if (!rings && fault.type === 'missing') { rings = true; say(SAY.ring, .5); }
   }
   function alone() {
     if (won) return;
     if (clacks !== n) {
-      if (clacks > n) rings = true;
       say(clacks < n ? SAY.soon(clacks) : SAY.coal(n)); stage('wrong'); return;
     }
     if (++gold === 2) {
@@ -201,15 +212,13 @@ export async function createTrial(ctx) {
     } else walk(BOARD, 'write');   /* One winding, two trays. His pencil and the next tray tell the rest. */
   }
   function talkToMaker() {
-    if (ui.talking) return;
-    if (!won) { say(phase === 'ring' ? D.finals.length ? SAY.elsewhere : SAY.silent : SAY.arrow); return; }
-    if (n === 3) { say(SAY.bread[1]); return; }
+    if (ui.talking || !won || n !== 2) return;
     putAway(); won = false; mode = 'guard'; n = 3; fresh = true; draw.recipe(n);
     empty = false; fire.show(0, n); sound('pencil'); stage('edit'); say(SAY.recipe, .65);
   }
 
   function tick(dt) {
-    elapsed += dt; lastPull -= dt; markDelay -= dt;
+    elapsed += dt; markDelay -= dt;
     if (up && phase !== 'roll') left -= dt;
     switch (phase) {
       case 'scorched':
@@ -230,8 +239,6 @@ export async function createTrial(ctx) {
           colourIn = 0; fire.show(clacks, n);
           if (clacks === 1) left = span = shout(SAY.blond) || runs.show;
           else { shout(SAY.gold); collect(); }
-        } else if (clacks === 2 && spoiled >= (inside ? 4 : 3)) {
-          out(); dark = false; walk(SILL, 'hold'); stage('wait'); say(SAY.wait, .6);
         } else if (clacks === 3) {
           if (inside) { sound('knock'); sound('knock', { delay: .3 }); }
           spoiled++; answer = SAY[mode][3]; collect();
@@ -239,7 +246,6 @@ export async function createTrial(ctx) {
         break;
       case 'burn': if (elapsed >= 2.2) load(); break;
       case 'run':
-        if (catchUp && left <= 0) { clack(); up = catchUp = false; }
         if (inside && dark && elapsed >= .63) { dark = false; sound('flap'); }
         if (elapsed >= 1) {
           out(); sound('tray', { gain: .66 });
@@ -261,7 +267,6 @@ export async function createTrial(ctx) {
       case 'wind': if (elapsed >= fall) arriveAtStart(); break;
       case 'roll': if (D.lit) landed(); break;
       case 'back': if (elapsed >= .58) turn(); break;
-      case 'ring': if (elapsed >= 12) { say(SAY.shrug); stage('next'); } break;
       case 'next': if (!ui.calling) load(); break;
       case 'compare': if (!ui.calling) makerWinds(); break;
       case 'again': if (elapsed >= 1.7) wind(); break;
@@ -269,40 +274,69 @@ export async function createTrial(ctx) {
     }
   }
 
+  /* The task chooses the job. Walking can only change its object. A separate set of tools
+     lets him revisit an earlier decision without a second meaning for E on the rim. */
+  function job() {
+    if (D.held) return { text: change ? GO.place : draw.guide ? GO.led : GO.lay };
+    if (change) return { text: GO[change], grip: change === 'arrow', mark: ['mark', 'unmark'].includes(change) && change };
+    if (phase === 'cut') return { text: GO.take, grip: draw.path.last, at: D.over ? null : D.where({ socket: [draw.path.last, 'a'] }) };
+    if (phase === 'ring') return { text: undo ? GO.undo : GO.choose, mark: undo ? 'unmark' : 'mark', target: undo };
+    if (phase !== 'edit') return null;
+    if (!draw.red) return { text: fresh ? GO.three : GO.wind };
+    const { type, blame, target } = draw.red;
+    if (blame.arrow) return { text: GO.fix, grip: blame.arrow[0], at: D.where({ socket: blame.arrow }) };
+    return { text: GO[type], mark: type === 'extra' ? 'unmark' : 'mark', target, at: D.where({ state: target }) };
+  }
   function buttons() {
     if (ui.talking) return '';
-    if ((mode === 'eyes' || inside) && (phase === 'wait' || phase === 'bake' && elapsed >= .45)) return 'call';
+    if ((mode === 'eyes' || inside) && phase === 'bake' && elapsed >= .45) return 'call';
     if (won) return 'again';
     if (D.held) return 'cancel';
-    return phase === 'edit' && !draw.guide ? 'pull' : '';
+    return change ? 'back' : canPull() ? 'pull' : '';
+  }
+  function tools() {
+    if (ui.talking || D.held || !['cut', 'ring', 'edit'].includes(phase)) return [];
+    if (!change) return D.laid.length > 1 || phase === 'edit' ? ['changes'] : [];
+    if (change !== 'changes') return [];
+    return ['arrow', ...(rings && D.finals.length < D.laid.length ? ['add'] : []), ...(D.finals.length ? ['remove'] : [])];
   }
   function press(key) {
-    if (!here || game.ui.saying || key !== buttons()) return false;
-    if (key === 'call') call();
-    if (key === 'cancel') D.drop();
-    if (key === 'pull') makerWinds();
-    if (key === 'again') { leave(); restart(); enter(); }
+    if (!here || game.ui.saying) return false;
+    if (tools().includes(key)) {
+      ui.shout(); change = ({ add: 'mark', remove: 'unmark' })[key] ?? key;
+    } else if (key !== buttons()) return false;
+    else if (key === 'call') call();
+    else if (key === 'cancel') D.drop();
+    else if (key === 'back') change = change === 'changes' ? '' : 'changes';
+    else if (key === 'pull') pull();
+    else if (key === 'again') { leave(); restart(); enter(); }
+    return true;
   }
   const action = () => !game.ui.saying && active() && phase !== 'door' ? buttons() === 'call' ? press('call') : true : false;
-  const keys = { KeyE: action, Enter: action, NumpadEnter: action, KeyQ: () => press('cancel'), KeyT: () => press('pull'), KeyR: () => press('again') };
+  const keys = { KeyE: action, Enter: action, NumpadEnter: action, KeyT: () => press('pull'), KeyR: () => press('again'),
+    KeyV: () => press('changes'), KeyZ: () => press('arrow'), KeyF: () => press('add'), KeyX: () => press('remove') };
+  const editing = { ...keys, KeyQ: () => press(D.held ? 'cancel' : 'back') };
+  let ownsQ;
   const chainSpot = { id: 'cuckoo-chain', ...chain, reach: 1.23, about: { ...chain, r: .48, tall: 1.85 }, verb: KEYS.pull, title: KEYS.chain,
     when: canPull, do: pull };
   /* The whole clock is one target for a finger. Both sides work underfoot, including during a jump. */
-  const clockOpen = () => here && !ui.talking && (phase === 'door' || won && (canPull() || Math.hypot(h.x - chain.x, h.z - chain.z) > 1.23));
+  const clockOpen = () => here && !ui.talking && phase === 'door';
   const west = { id: 'cuckoo-box', ...front, d: 1.95, round: 2, reach: 1.87, about: { ...at(5.1, -4.46), r: 1.28, tall: 2.35 },
-    verb: KEYS.enter, title: KEYS.clock, when: clockOpen, do: () => won ? say(SAY.full) : enterBox() };
+    verb: KEYS.enter, title: KEYS.clock, when: clockOpen, do: enterBox };
   const south = { ...west, ...at(5.2, -3.54), id: 'cuckoo-dial', about: null, d: 0, w: 2.4, reach: 1.3 };
   const talk = maker.spot({ id: 'cuckoo-maker', reach: 1.95, about: { get x() { return maker.x; }, get z() { return maker.z; }, r: .5, get tall() { return maker.model.tall; } },
-    when: () => here && design() && !ui.talking && !D.held, do: talkToMaker });
+    when: () => here && won && n === 2 && !ui.talking, do: talkToMaker });
   const spots = [chainSpot, west, south, talk], ground = D.spots.find(s => s.ground);
-  function controls(dt) {
-    const edit = phase === 'edit', cut = phase === 'cut';
-    const mark = rings && !won && markDelay <= 0;
-    draw.controls(cut, mark, edit, phase === 'ring', dt, ui.talking, phase === 'ready'); ui.button(buttons());
+  function controls() {
+    const edit = phase === 'edit', key = buttons();
+    const q = key === 'cancel' || key === 'back';
+    if (q !== ownsQ) { ownsQ = q; game.keys(q ? editing : keys); }
+    draw.controls(job() ?? {}, ui.talking || markDelay > 0, ['chain', 'wind', 'ready'].includes(phase), phase === 'cut', !!change, ui.line === SAY.ring);
+    ui.button(key); ui.tools(tools());
     /* When editing, the old tray is over. Count the clack for the arrow in hand, even if its mistake
        only became apparent later. A detached circle has no place in that count yet. */
-    const from = D.held?.from, k = edit && from ? draw.path.ids.indexOf(from) + 1 : 0;
-    const shown = edit ? k ? beat(k, n) : null : design() && !empty && clacks <= n ? clacks : null;
+    const from = D.held?.from, k = (edit || change) && from ? draw.path.ids.indexOf(from) + 1 : 0;
+    const shown = edit || change ? k ? beat(k, n) : null : design() && !empty && clacks <= n ? clacks : null;
     ui.score(dark, n === 3 || won ? 3 : ears >= 2 ? 2 : eyes ? 1 : 0, shown);
     const all = !ui.talking && D.group.visible && design(), map = !ui.talking && (design() || phase === 'door');
     const count = all ? D.spots.length : Number(map);
@@ -312,24 +346,18 @@ export async function createTrial(ctx) {
     if (phase === 'door') return { text: GO.enter, at: door };
     if (active()) return { text: mode === 'show' ? GO.look : inside ? GO.dark : GO.call };
     if (won) return { text: n === 2 ? GO.more : GO.over, tag: GOAL.tag, at: n === 2 ? { x: maker.x, z: maker.z, y: maker.y + maker.model.tall } : { ...at(0, 7.6), y: .5 } };
-    if (D.held) return { text: draw.guide ? GO.led : GO.lay };
-    if (phase === 'cut') return { text: GO.take, at: D.over ? null : D.where({ socket: [draw.path.last, 'a'] }) };
-    if (draw.red && phase === 'edit') {
-      const { type, blame, target } = draw.red;
-      return { text: blame.arrow ? draw.guide ? GO.led : GO.fix : GO[type], at: D.where(blame.arrow ? { socket: blame.arrow } : { state: target }) };
-    }
-    if (phase === 'ring') return { text: GO.choose };
-    if (phase === 'edit') return { text: fresh ? GO.three : GO.wind };
+    const task = job();
+    if (task) return task;
     /* The lantern lights its disc. A second pointer there would cover the number on the plate. */
     if (D.lit) return { text: GO.watch };
     const p = box.lantern.visible ? box.lantern.position : lamp.position;
     return { text: GO.watch, at: { ...(box.lantern.visible ? at(p.x, p.z) : { x: p.x, z: p.z }), y: p.y + .92 } };
   }
   function restart() {
-    draw.reset(); box.hang(); said.clear(); invited = explained = eyes = won = begun = rings = fresh = false; ears = spoiled = 0; n = 2; answer = '';
+    draw.reset(); box.hang(); said.clear(); firstMove = true; invited = explained = eyes = won = begun = rings = fresh = false; ears = spoiled = 0; n = 2; answer = '';
   }
   function enter() {
-    here = true; wide = false; idle = lastPull = 0; ui.enter(); game.keys(keys);
+    here = true; wide = false; idle = 0; ui.enter(); ownsQ = null;
     if (!eyes) {
       /* The maker is shared. He can only come over and see the smoke when the player steps onto these tiles. */
       const burnt = phase === 'burn';
@@ -341,16 +369,16 @@ export async function createTrial(ctx) {
     else {
       mode = won ? 'forever' : 'guard'; stand(BOARD, 'write');
       if (won) wind();
-      else if (!D.group.visible) { stand(SILL, 'hold'); introduce(); }
+      else if (!explained) { stand(SILL, 'hold'); introduce(); }
       else stage('edit');
     }
-    controls(0);
+    controls();
   }
   function leave() {
-    here = false; answer = ''; outside(); putAway(); maker.haste = 1; ui.leave(); spots.length = 4;
+    here = false; change = ''; undo = null; answer = ''; outside(); putAway(); maker.haste = 1; ui.leave(); spots.length = 4;
     mode = 'outside'; stage('away');
   }
-  function showingDoor() { return ui.talking && (phase === 'door' || phase === 'chain' || phase === 'advice' && spoiled === 3); }
+  function showingDoor() { return ui.talking && (phase === 'door' || phase === 'advice' && spoiled === 3); }
   function view(w, height) {
     const portrait = w < height;
     /* The floor hides the sign while framed. Give him his own camera and the filled squares at the exit. */
@@ -372,7 +400,7 @@ export async function createTrial(ctx) {
     }
     return { from: { ...at(0, 7.65), y: 11.64 }, at: { ...at(0, .46), y: .21 }, across: 13.6 };
   }
-  return { solids, spots, enter, leave, goal, restart, view, /* The menu asks for the restart row when it opens. Put the loose end back before it resumes. */
+  return { solids, spots, enter, leave, goal: () => ui.talking ? null : goal(), restart, view, /* The menu asks for the restart row when it opens. Put the loose end back before it resumes. */
     begun() { if (game.mode === 'menu' && D.held) D.drop(); return begun; }, won: () => [eyes, ears >= 2, n === 3 || won],
     update(dt, time, who) {
       if (here) {
@@ -390,10 +418,11 @@ export async function createTrial(ctx) {
       /* Finish the turn he has already heard, even while the next one waits for him to read. */
       if (colourIn > 0 && (colourIn -= dt) <= 0) fire.show(clacks, n);
       if (!here || !ui.reading(dt)) tick(dt);
-      fire.update(dt, time, up, left / span, away, empty); box.update(dt, showingDoor());
-      if (here) { controls(dt); ui.update(dt, dark, spoiled >= 3, phase === 'run' && clacks === 3, design() ? 'draw' : phase === 'door' ? 'door' : 'play'); }
+      fire.update(dt, time, up, left / span, away, empty, here && maker.posed === 'write' && !maker.walking);
+      box.update(dt, showingDoor(), phase === 'chain' && ui.line === SAY.why[2]);
+      if (here) { controls(); ui.update(dt, dark, spoiled >= 3, phase === 'run' && clacks === 3, design() ? 'draw' : phase === 'door' ? 'door' : 'play'); }
     },
     probe: { D, get state() { return { mode, phase, clacks, left, span, elapsed, dark, colour: fire.colour, line: ui.line, talking: ui.talking, light: D.lit, red: draw.red,
-      held: D.held, eyes, ears, won, n, button: buttons(), goal: goal().text, spoiled, guide: draw.guide }; } }
+      held: D.held, eyes, ears, won, n, button: buttons(), goal: goal().text, change, spoiled, guide: draw.guide }; } }
   };
 }

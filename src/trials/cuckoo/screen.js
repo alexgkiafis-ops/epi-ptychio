@@ -1,7 +1,7 @@
 /* A conversation uses the game's own box and history. The caller waits for it in game time, so that pausing,
    reading backwards or walking off cannot leave a timer behind. A shout follows the maker while he works. */
 import { Vector3 } from 'three';
-import { KEYS, NAMES } from './words.js';
+import { KEYS, NAMES, PARTS } from './words.js';
 import './cuckoo.css';
 
 const el = (parent, tag, name) => { const e = document.createElement(tag); e.className = name; parent.append(e); return e; };
@@ -10,15 +10,32 @@ export function screen(game, maker, press) {
   root.className = 'cuckoo';
   const shade = el(root, 'div', 'cuckoo-shade'), door = el(shade, 'div', 'door'), line = el(root, 'div', 'reply'), action = el(root, 'button', 'do');
   const key = el(action, 'kbd', ''), label = el(action, 'span', ''), head = new Vector3(), queue = [];
+  const flash = el(root, 'div', 'flash'), bar = el(root, 'div', 'tools');
+  flash.textContent = KEYS.clack; flash.hidden = true;
+  const choices = Object.entries({ changes: 'V', arrow: 'Z', add: 'F', remove: 'X' }).map(([tool, code]) => {
+    const b = el(bar, 'button', tool);
+    el(b, 'kbd', '').textContent = code; el(b, 'span', '').textContent = KEYS[tool];
+    b.addEventListener('pointerdown', e => { if (!e.button) { e.preventDefault(); press(tool); } });
+    b.addEventListener('click', e => { if (!e.detail) press(tool); });
+    return [tool, b];
+  });
+  function tools(list) {
+    bar.hidden = !list.length;
+    for (const [tool, b] of choices) b.hidden = !list.includes(tool);
+  }
   /* The sign outside is hidden by the close view. Fill its three squares here too.
      The tray can start again at zero while the lantern is still on the last circle. */
-  const strip = el(root, 'div', 'strip'), squares = [0, 1, 2].map(() => el(strip, 'i', '')), tray = el(strip, 'span', '');
+  const strip = el(root, 'div', 'strip'), squares = PARTS.map(name => {
+    const part = el(strip, 'b', '');
+    part.textContent = name; return part;
+  }), tray = el(strip, 'span', '');
   let filled = 0, count;
   function score(dark, wins, clacks) {
     strip.hidden = dark;
+    while (wins < filled) squares[--filled].classList.remove('full');
     while (wins > filled) squares[filled++].classList.add('full');
     if (count === clacks) return;
-    count = clacks; tray.textContent = NAMES[count] ?? '';
+    count = clacks; strip.classList.toggle('count', !!NAMES[count]); tray.textContent = NAMES[count] ?? '';
     tray.classList.toggle('fresh', count === 0);
   }
   let left = 0, mode = '', open = 1, jump = 0, text = '', delay = 0;
@@ -48,7 +65,7 @@ export function screen(game, maker, press) {
   function button(what) {
     if (what !== mode) {
       mode = what; action.hidden = !mode; root.dataset.key = mode;
-      key.textContent = ({ call: 'E', pull: 'T', cancel: 'Q', again: 'R' })[mode];
+      key.textContent = ({ call: 'E', pull: 'T', cancel: 'Q', back: 'Q', again: 'R' })[mode];
       label.textContent = KEYS[mode] ?? '';
     }
   }
@@ -59,7 +76,7 @@ export function screen(game, maker, press) {
     /* On the drawing the top signs are just below his head. On a tall screen leave space above it
        for the glass and the top of the clock, too. */
     const draw = root.dataset.part === 'draw', above = innerHeight > innerWidth;
-    const w = line.offsetWidth, h = line.offsetHeight, lift = draw ? 56 : 72;
+    const w = line.offsetWidth, h = line.offsetHeight, lift = draw ? 32 : 72;
     const offset = innerHeight * (draw ? -.01 : .05), gap = innerHeight * (draw ? .05 : .09);
     const side = above ? 'above' : x > w + gap + 10 ? 'left' : 'right';
     const a = above ? x - w / 2 : side === 'left' ? x - gap - w : x + gap;
@@ -71,19 +88,21 @@ export function screen(game, maker, press) {
     if (line.dataset.side !== side) line.dataset.side = side;
   }
   action.hidden = true;
-  return { say, shout, reading, button, score, get line() { return text || line.textContent; },
+  return { say, shout, reading, button, tools, score, get line() { return text || line.textContent; },
     get talking() { return !!(text || queue.length); }, get calling() { return left > 0; },
     /* The menu hides the heads-up display. Keep the clock shut underneath it. */
     enter() { ui.prepend(shade); hud.append(root); },
-    clack() { jump = .2; },
-    leave() { root.remove(); shade.remove(); text = ''; queue.length = 0; shout(); open = 1; shade.hidden = true; button(''); },
+    clack() { jump = 1; },
+    leave() { jump = 0; flash.hidden = true; root.remove(); shade.remove(); text = ''; queue.length = 0; shout(); open = 1; shade.hidden = true; button(''); },
     update(dt, dark, ajar, smoke, part) {
-      root.classList.toggle('arrow', /-(take|a)$/.test(game.spot?.id));
       if (root.dataset.part !== part) root.dataset.part = part;
       if (jump > 0) {
         jump = Math.max(0, jump - dt);
-        door.style.marginTop = -6 * Math.sin(Math.PI * jump / .2) + 'px';
+        door.style.marginTop = -6 * Math.sin(Math.PI * Math.min(1, (1 - jump) * 5)) + 'px';
       }
+      flash.hidden = !jump || part === 'draw';
+      flash.classList.toggle('dark', dark);
+      door.classList.toggle('lit', jump > .3);
       if (left > 0) { if ((left -= dt) <= 0) shout(); else follow(); }
       door.classList.toggle('smoke', dark && smoke);
       const next = dark ? Math.max(ajar ? .067 : 0, open - dt * 3.4) : Math.min(1, open + dt * 5.4);
