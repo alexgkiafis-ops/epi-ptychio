@@ -12,7 +12,14 @@ export function speech({ game,maker }, drawing) {
 #ui[data-station][data-hands=keys]:not([data-asking]) .talk{top:auto;bottom:1.6rem;left:0;right:0;width:min(46rem,100% - 2rem)}
 #ui[data-station][data-talk] :is(.jump,.stick){visibility:hidden}
 #ui[data-station] .label.speech>span{max-width:min(19rem,60vw)}
+#ui[data-station] .label.slate.dark>span{color:#392b2c;background:#ebbd89;padding:0 .2em;letter-spacing:0;font:700 min(3.35vw,2.26vh)/1.1 var(--big)}
+#ui[data-station] .label.slate.two>span{box-sizing:border-box;width:9.55em;white-space:normal;text-wrap:balance;letter-spacing:0;
+  padding:.11em .18em .18em;font:650 min(3.12vw,1.98vh)/1.04 Commissioner,system-ui,sans-serif;
+  color:#342417;background:#fff0c8;border:1px solid #744324;box-shadow:0 1px #a36638}
+#ui[data-station] .label.slate.two.good>span{background:#ffe5a0;border-color:#703e17}
+#ui[data-station] .label.slate.two.hot>span{background:var(--yellow);border-color:#392b2c;box-shadow:0 0 .45em #fff7ab}
 @media (orientation:landscape){
+  #ui[data-station=drawing][data-hands]:not([data-asking]) .talk{display:block;left:1vw;right:auto;bottom:.8rem;margin:0;width:27vw}
   #ui[data-station=rail] .label.speech>span{transform:translate(.72rem,-.8rem);max-width:min(18rem,26vw)}
   #ui[data-station=rail] .label.speech>span::after{top:.42rem;left:-.3rem;transform:rotate(90deg)}
   #ui:is([data-station=slit],[data-station=left],[data-station=right])[data-hands]:not([data-asking]) .talk{display:block;left:1vw;right:auto;bottom:.8rem;margin:0;width:32vw}
@@ -33,6 +40,10 @@ export function speech({ game,maker }, drawing) {
   #ui[data-station][data-hands=touch]:not([data-asking]) .talk{top:auto;bottom:var(--b)}
   #ui[data-station][data-hands=touch] .goal:not(.open){top:calc(var(--t) + 52px);right:var(--l);max-width:none}
   #ui[data-station][data-hands=touch] .goal:not(.open) .now>p{font-size:1rem;text-wrap:pretty;padding-inline:.46rem}
+  #ui[data-station=drawing][data-hands=touch] .goal:not(.open){left:5px;right:5px}
+  #ui[data-station=drawing][data-hands=touch] .goal:not(.open) .now>i{width:1.04rem}
+  #ui[data-station=drawing][data-hands=touch] .goal:not(.open) .now>p{font-size:min(.94rem,3.07vw);padding-inline:.32rem;text-wrap:wrap}
+  #ui[data-station=drawing][data-hands=touch] .hand{bottom:calc(var(--b) + 52px);right:35%}
 }`;
 
   const table = () => drawing() ? 'drawing' : 'wood';

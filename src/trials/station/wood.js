@@ -43,7 +43,11 @@ export function table({ group, at, game }) {
   bar(-6, .18, RAIL, .2, .34, .68, red); bar(-6, .355, RAIL, .12, .015, .62, milk); solidAt(-6, RAIL, .2, .68, .35);
   bar(6.19, .14, RAIL, .18, .24, .62, oak); solidAt(6.19, RAIL, .18, .62, .26);
   bar(-4.65, .081, -4.495, 2.5, .156, 1.31, '#537581'); solidAt(-4.65, -4.495, 2.5, 1.31, .16);
-  for (let i = 0; i < 10; i++) bar(-5.775 + i * .25, .156, -4.495, .241, .012, 1.3, '#90a9ac');
+  const planks = wood();
+  for (let i = 0; i < 10; i++) planks.bar(-5.775 + i * .25, .156, -4.495, .241, .012, 1.3, milk);
+  const platform = planks.build(group).children[0].material.color;
+  const bright = yes => platform.set(yes ? '#ffde65' : '#9eb6dd');
+  bright(false);
   bar(-4.65, .168, -3.895, 2.5, .012, .105, yellow); bar(-3.45, .168, -4.55, .1, .012, 1.2, yellow);
   bar(-1.8, .045, -4.5, 3.2, .07, .13, ink);
   for (let i = 0; i < 3; i++) {
@@ -77,7 +81,7 @@ export function table({ group, at, game }) {
   const lamp = yes => lamps.forEach((m, i) => m.tint(yes === 'both' || yes === !i ? '#ffffff' : '#877870'));
   /* The tabletop covers most of the squared paper. Draw it first and spare the software renderer the hidden dots. */
   lamp(null); b.build(group).renderOrder = -1; boards.build(head);
-  return { solids, lamp, head, mark(i) { top.position.set(blockX(i),0,blockZ); } };
+  return { solids, lamp, bright, head, mark(i) { top.position.set(blockX(i),0,blockZ); } };
 }
 function rock(b, x, y, z, i) {
   b.turn(x, y, z, [[0,.124,.12],[.08,.177,.142],[.21,.113,.1,.036],[.246,.064,.043]], ['#70747a', '#535268', '#adb1af'][i % 3], 0, 0, 6);

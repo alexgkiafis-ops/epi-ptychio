@@ -63,10 +63,15 @@ export async function createTrial(ctx) {
   s.byBlock = () => blocks.some(b => b.when() && Math.hypot(hero.x - b.x,hero.z - b.z) <= b.reach);
   const games = [grip(s),slit(s),await drawing(s)]; begin(0);
   const quietNow = () => voice.speaking || cool > 0 || speeding || next || active.ending;
-  const talk = maker.spot({ id:'station-maker',when:() => on && !quietNow() && !held && !active.hand && !maker.walking && !active.intro && !game.ui.saying,do:async () => {
+  const talk = maker.spot({ id:'station-maker',when:() => on && !quietNow() && (!held || active.talk().length) && !active.hand && !maker.walking && !active.intro && !game.ui.saying,do:async () => {
     call('');
+    if (held) { game.panel(null); game.keys(null); }
     const back = await game.scene('station-help',async scene => {
-      for (const text of voice.pages(active.talk())) await scene.say(maker,text);
+      for (const text of voice.pages(active.talk())) {
+        active.help?.(true);
+        await scene.say(maker,text);
+        active.help?.(false);
+      }
       return await scene.ask(maker,MAKER.floor.ask,MAKER.floor.answers) === 0;
     },{ always:true });
     if (on && back) await turn(game,false,() => game.travel('yard'));
@@ -104,11 +109,12 @@ export async function createTrial(ctx) {
       top.head.rotation.y += (face - top.head.rotation.y) * (1 - Math.exp(-dt * 9));
       if (!on) return;
       if (game.stage.holds) { heldScene = true; return; }
-      if (heldScene && held) game.keys({ KeyQ:drop });
+      if (heldScene && held) hold(true);
       heldScene = false; cool = Math.max(0,cool - dt);
       if (!seen && !maker.walking) {
         seen = true;
-        if (!part && !active.hand && active.step === 'wait') tell(CALL.hello,null,pos().x < 0 ? 'right' : 'left');
+        if (!part && !active.hand && active.step === 'wait')
+          tell(CALL.hello,(_,i) => { top.bright(!i); pointAt(at(-4.65,-4.5)); },pos().x < 0 ? 'right' : 'left');
       }
       if (voice.update(dt)) { active.during?.(dt,time); return; }
       if (next && (next -= dt) <= 0) { next = 0; begin(part + 1,part === 0); }
