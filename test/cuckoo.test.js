@@ -147,7 +147,7 @@ test('a bake with his cuckoo is over in about twenty seconds, what he has seen o
   const bake = async () => { g.stand(-2.1, 22.4, Math.PI, 3); await g.run(.6); press(g, 'KeyT'); };
   g.watch = () => { for (const q of g.probe.pop.all) assert.ok(!SITS.includes(q.p.pose) || q.p.seat !== undefined, `${q.id} sits on the ground`); };
   await bake(); const first = await watch(g); assert.ok(g.mem.sings); assert.ok(first < 24, `${first.toFixed(1)} s of watching`);
-  assert.ok(g.said.some(([, s]) => s === 'Βγήκε! Και τα δύο ταψιά χρυσά.'));
+  assert.ok(g.said.some(([, s]) => s === BIRD.sings.parts.gold[1]));
   g.leave(); await g.back({ met, mem: { ...drawn(good), fails: { same: 1 } } }); await bake();
   const again = await watch(g); assert.ok(again < 17 && again < first * .8, `${again.toFixed(1)} s the second time`);
   for (const [m, tool] of [[machine(3, 2, 4), 'pale'], [machine(3, 1, 0), 'black'], [machine(3, 1, 5), null]]) {
