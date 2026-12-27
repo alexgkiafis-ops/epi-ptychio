@@ -147,8 +147,8 @@ export async function garden({ b, trees, scene, ride, look: { mat, at }, quad, g
   b.add(join(...frame), null, { line: true });
   put(T.bench(2.6), BENCH.x, BENCH.z, y + .02, BENCH.yaw);
   const { x: bx, z: bz } = BENCH;
-  solids.push(box(bx - .25, bx + .25, bz - 1.3, bz + 1.3, y, y + .49, { cam: false }),
-    box(bx + .24, bx + .3, bz - 1.3, bz + 1.3, y + .47, y + 1.02, { cam: false }));
+  solids.push(box(bx - .25, bx + .25, bz - 1.3, bz + 1.3, y, y + .49, { cam: false, bench: true }),
+    box(bx + .24, bx + .3, bz - 1.3, bz + 1.3, y + .47, y + 1.02, { cam: false, bench: true }));
   /* The pull hangs from the clapper and follows the bell when it swings. */
   solids.push(circle(x, z, .055, y + 1, y + 2, { cam: false }));
   const brass = batch(bake);

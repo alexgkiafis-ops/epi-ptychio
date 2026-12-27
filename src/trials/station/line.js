@@ -1,6 +1,6 @@
 /* One railway for the hands, the slit and the signal. Distances are measured from the west end of each vehicle, including one lying on the table.
    The hooks need no separate memory: at exactly one pitch the two are coupled. Only the stop clock belongs to a row. */
-export const RAIL = -3.6, LANE = -2.84, BUFFER = -5.9, CORNER = -3.4, END = 6.1, LENGTH = .72, PITCH = .8, WAIT = 1.6;
+export const RAIL = -3.6, LANE = -2.84, BUFFER = -5.9, CORNER = -3.4, END = 6.1, LENGTH = .72, PITCH = .8, WAIT = 1.48;
 const EPS = .00001;
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const width = v => v.kind === 'π' ? .72 : .4;

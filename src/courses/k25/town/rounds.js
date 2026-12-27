@@ -64,6 +64,6 @@ export const DAY = {
   boxes: t => point(7.03, 8.5, 6.26, .91, ['write','hold','think','show'][Math.floor(t / 2.1) % 4]),
   bear: keeper,   /* with his carousel, by the clock of the world */
   gear: t => point(-25.89, 14, -20.79, 2.02, t % 5 < 4 ? 'write' : 'think', { lean: .14 }),
-  donkey: t => point(6.14, 14, 3.38, t % 9 < 3 ? .8 : .09, 'sit', { seat: .47 }),
-  tortoise: t => point(7.28, 14, 3.38, t % 9 < 6 ? -.8 : -.13, 'sit', { seat: .47 })
+  donkey: t => point(5.13, 14, 3.38, t % 9 < 3 ? .8 : .09, 'sit', { seat: .47 }),
+  tortoise: t => point(6.13, 14, 3.38, t % 9 < 6 ? -.8 : -.13, 'sit', { seat: .47 })
 };

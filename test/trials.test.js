@@ -61,9 +61,9 @@ test('in, to the stand-in, used, begun again, out, and back', async () => {
 test('he greets whoever comes, and takes him back when he says yes', async () => {
   const g = await visit([]), { maker } = g.probe, ask = async i => { await g.go(maker.x + .45, maker.z + .95, { near: .3 }); g.face(maker); await g.run(.05); assert.equal(g.offered(), maker.spot({}).id); await g.act(); await g.read(); assert.equal(g.asked.text, SAYS.ask); g.answer(i); await g.run(.5); await g.read(); };
   await g.read(); assert.deepEqual(g.said, SAYS.comes[0].map(t => [maker.name, t])); g.said.length = 0;
-  await ask(1); assert.deepEqual(g.game.log, []); assert.deepEqual(g.said.map(l => l[1]), [SAYS.talks[0], SAYS.ask, SAYS.no]); assert.equal(g.goal, null, 'here there is no test, so no task');
-  g.said.length = 0; await ask(0); assert.deepEqual(g.game.log, ['yard']); assert.deepEqual(g.said.map(l => l[1]), [SAYS.talks[1], SAYS.ask]);
-  g.leave(); g.said.length = 0; await g.back({ from: 'yard' }); await g.read(); assert.deepEqual(g.said.map(l => l[1]), SAYS.comes[1]);
+  await ask(1); assert.deepEqual(g.game.log, []); assert.deepEqual(g.said.map(l => l[1]), [SAYS.ask, SAYS.no]); assert.equal(g.goal, null, 'here there is no test, so no task');
+  g.said.length = 0; await ask(0); assert.deepEqual(g.game.log, ['yard']); assert.deepEqual(g.said.map(l => l[1]), [SAYS.ask]);
+  g.leave(); g.said.length = 0; await g.back({ from: 'yard' }); await g.read(); assert.deepEqual(g.said, [], 'whoever knows the way is told nothing');
 });
 
 test('whoever walks up to the drawing gets the yard, and whoever walks up to him gets him', async () => {
@@ -84,7 +84,8 @@ test('a test is fetched when one comes near, entered and left once from any side
   const wall = box(5, 9, -40, -39, 0, 2), spot = { id: 'far-thing', x: 7, z: -36, do() {} };
   const near = spy('near'), far = spy('far', () => ({ spots: [spot], solids: [wall] })), g = await visit([near, ...[1, 2, 3, 4, 5].map(i => spy('t' + i)), far]), { world } = g.place;
   await g.run(.5); assert.deepEqual([near.loads, far.loads], [1, 0]);
-  g.stand(7, -22); await g.run(.5); assert.equal(far.loads, 1); assert.ok(world.solids.includes(wall) && g.place.spots.includes(spot));
+  g.stand(7, -22); await g.run(.5); assert.equal(far.loads, 1); assert.ok(world.solids.includes(wall) && !g.place.spots.includes(spot));
+  g.stand(lay(6).x,lay(6).z); await g.run(.15); assert.ok(g.place.spots.includes(spot));
   far.made.solids = []; far.made.spots.length = 0; await g.run(.1); assert.ok(!world.solids.includes(wall) && !g.place.spots.includes(spot));
   near.log.length = 0; for (const [x, z] of [[7, -21], [7, -3.2], [-1, ONE.z], [15, ONE.z]]) { g.stand(x, z); await g.run(.2); await g.go(7, ONE.z); await g.go(x, z); }
   assert.deepEqual(near.log, Array.from({ length: 4 }, () => ['enter', 'leave']).flat());
@@ -106,11 +107,43 @@ test('what a test has taken it gives back, whatever it forgot: the panel, the fr
 test('the arrow goes on to the first test that is not won, and what was won stays won while he is here', async () => {
   let won = [false, false]; const a = spy('a', () => ({ won: () => won, restart() { won = [false, false]; } }), 2), b = spy('b', () => ({}), 1), g = await visit([a, b]), at = () => g.goal.at.x;
   await g.read(); assert.ok(at() < 12); g.stand(7, ONE.z); await g.run(.2); won = [true, false]; await g.run(.1); won = [false, true]; await g.run(.1); assert.deepEqual(g.probe.all[0].won, [true, true]);
-  g.stand(...START); await g.run(.1); assert.ok(at() > 16, 'on to the second'); g.stand(7, ONE.z); await g.run(.1); g.leave(); assert.deepEqual(won, [false, true], 'and nobody asks a test to forget because he goes'); await g.back({ from: 'yard' }); assert.equal(g.goal, null); await g.read(); assert.ok(at() > 16);
+  g.stand(...START); await g.run(.1); assert.ok(at() > 16, 'on to the second'); g.stand(7, ONE.z); await g.run(.1); g.leave(); assert.deepEqual(won, [false, true], 'and nobody asks a test to forget because he goes'); await g.back({ from: 'yard' }); assert.ok(at() > 16);
 });
 
 test('one that does not arrive says so, is asked for again, and keeps nobody else waiting', async t => {
   const wrong = t.mock.method(console, 'error', () => {}), broken = spy('broken'), fine = spy('fine'), { load } = broken; let net = false; broken.load = async () => { if (net) return load(); throw new Error('no net'); };
   const g = await visit([broken, fine]); await g.read(); assert.ok(fine.made); assert.ok(wrong.mock.callCount() >= 1); g.said.length = 0;
   g.stand(7, ONE.z); await g.run(.2); assert.equal(g.said.length, 1); net = true; assert.ok(await g.until(() => broken.log.includes('enter'), 6), 'and then he is on it'); assert.equal(g.said.length, 1);
+});
+
+test('the nearest sign, the last unfinished game, and no empty message over a square', async () => {
+  const games = ['one','two'].map(name => spy(name,() => ({ begun:() => true })));
+  const g = await visit(games); await g.read();
+  const stand = async (x,z) => { g.stand(x,z); await g.run(.35); };
+  const b = lay(1), gap = lay(2);
+  await stand(b.x,2); assert.match(g.goal.text,/two/);
+  await stand(b.x,b.z); await stand(...START); assert.match(g.goal.text,/two/);
+  await stand(7,ONE.z + 8); assert.match(g.goal.text,/one/);
+  await stand(gap.x,gap.z); assert.ok(g.game.ui.saying);
+  await stand(b.x,b.z); assert.equal(g.probe.on,'two'); assert.ok(!g.game.ui.saying);
+});
+
+test('only the current square borrows the maker, labels and keys, and every loaded test hears the end', async () => {
+  const a = spy('a',({ game,maker }) => ({ spots:[maker.spot({ id:'foreign',do() {} })],
+    papers:() => [{ open() { game.keys({ KeyQ:() => game.keys(null) }); } }] }));
+  let back = false, keys;
+  const b = spy('b',({ game }) => ({ enter() { game.keys({ KeyQ:() => { back = true; } }); } }));
+  const g = await visit([a,b]); g.game.keys = k => { keys = k; };
+  await g.read(); g.stand(lay(1).x,lay(1).z); await g.run(.7);
+  assert.equal(g.probe.on,'b'); assert.ok(!g.place.spots.some(s => s.id === 'foreign'));
+  const other = a.ctx.game;
+  g.game.label = o => o.when;
+  const here = b.ctx.game.label({}), away = other.label({});
+  assert.ok(here() && !away());
+  other.say({ text:'foreign' }); other.panel({}); other.keys(null);
+  assert.ok(!g.game.ui.saying && !g.panel);
+  g.place.papers()[0].open(); assert.ok(!here()); keys.KeyQ(); keys.KeyQ(); assert.ok(back && here());
+  g.place.papers()[0].open(); g.leave();
+  assert.equal(keys,null); assert.ok(!here() && !away());
+  for (const t of [a,b]) assert.equal(t.log.filter(k => k === 'leave').length,1);
 });

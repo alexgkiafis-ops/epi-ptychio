@@ -21,5 +21,5 @@ async function seats(name, file, mem = {}, more = {}) {
 test('in the town, on the plain and at the big wheel nobody has his legs in what he sits on', async () => {
   const all = [await seats('k25/town', '../src/courses/k25/town/index.js'), await seats('k25/plain', '../src/courses/k25/plain/index.js'), await seats('k25/wheel', '../src/courses/k25/wheel/index.js')];
   assert.deepEqual(all.flatMap(a => a.bad), []);
-  assert.deepEqual(all.map(a => a.n), [4, 4, 1]);
+  assert.deepEqual(all.map(a => a.n), [17, 10, 1]);
 });

@@ -1,7 +1,7 @@
 /* The one who counts the buckets, and the one who has been round more times than his father can count.
+   orchard offers the bell and the three places on the bench above the cistern.
    The child rides on the outside seat and takes a long dive off the flume before swimming back. */
-import { detail } from '../../../engine/pace.js';
-import { ink } from '../../../engine/ink.js';
+import { ink, pixel } from '../../../engine/ink.js';
 import { fades } from '../../../engine/batch.js';
 import { person } from '../../../people/people.js';
 import { BANK, BOARD, DECK, LEVEL, RATE, TAU, WHEEL, flume, here, mix } from '../land/far/mill.js';
@@ -70,7 +70,7 @@ export function family(game, room) {
     waterman.pose(t % 13 < 3 ? 'wipe' : t % 2.8 < 1.4 ? 'point' : 'think');
     const eye = game.view.camera.position;
     for (const a of [waterman, little]) {
-      const d = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z) / detail.reach;
+      const d = Math.hypot(a.x - eye.x, a.y - eye.y, a.z - eye.z) / pixel.reach;
       a.model.root.visible = d < 100;
       a.model.line.visible = a.model.root.visible;
     }
@@ -79,14 +79,16 @@ export function family(game, room) {
 
 export function orchard(game, room) {
   const title = 'Στη στέρνα', h = game.hero, when = () => h.y >= LEVEL - .25;
+  const places = [0, -1, 1].map(by => ({ ...BENCH, y: LEVEL + .48, z: BENCH.z + by })), open = () => game.free ? game.free(places) : places[0];
   return [{ ...BELL, id: 'bell', title: 'Καμπάνα', verb: 'Χτύπα', reach: 2.35, when, do() { room.ring(); game.sound('race', BELL); } },
-    { ...BENCH, id: 'bench', title, verb: 'Κάθισε', reach: 1.8, when, do() {
-      const walking = () => game.input?.ahead || game.input?.right, edge = { ...BENCH, y: LEVEL + .48 };
+    { ...BENCH, places, id: 'bench', title, verb: 'Κάθισε', reach: 1.8, when: () => when() && !!open(), do() {
+      const edge = open(); if (!edge) return;
+      const walking = () => game.input?.ahead || game.input?.right;
       let ready = !walking();
       function lost() { h.freeze(false); h.act(null); game.frame(null); }
       function rise() { game.board(null); lost(); h.place(edge.x - .86, edge.z, edge.yaw, LEVEL); }
       h.act('seat', Infinity); h.freeze('calm'); game.frame({ yaw: edge.yaw, pitch: .18, reach: 3.8 });
-      game.board({ spot: { id: 'up', ...edge, title, verb: 'Σήκω', do: rise }, lost,
+      game.board({ spot: { id: 'up', ...edge, title, verb: 'Σήκω', do: rise }, lost, reads: true, bench: { ...BENCH, length: 2.6 },
         tick() { if (!walking()) ready = true; else if (ready) { rise(); return null; } return edge; } });
     } }];
 }

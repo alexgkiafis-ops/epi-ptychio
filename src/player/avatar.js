@@ -18,7 +18,7 @@
        free()                it is gone for good, and gives back what it has on the graphics card
        m.whistle             the station mistress’s whistle. It lands once, then swings with his stride and settles when he stops. m.slung: over his shoulder, on his back
        bag(yes)              its bag, on its back or not. The scarf (scarf.js) it puts on by itself, as soon as it is his
-       lay({ x, y, z, yaw })   puts what he carries down there while his wings are busy (the book, src/main.js): a board flat on its back, anything else as it stood. true if there was something. settle(dt)
+       laid   what lies there now, or null        lay({ x, y, z, yaw, flat, lean })   puts what he carries down there while his wings are busy (the book, src/main.js): a board flat on its back, anything else as it stood. true if there was something. settle(dt)
                              moves it there, for whoever does not call show() meanwhile, and says whether it still moves. lift() takes it up again, as he had it
        launch(m, to, done)   lets go: it flies in an arc and comes to stand at `to` ({ x, y, z }), in the scene. Then done(object),
                              or done(null) if there was nothing. stick: one turn from the wings, no bounce
@@ -64,7 +64,7 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
   let watching = 0;   /* he keeps looking up for a moment after the clap */
   /* Somebody took it off the head without a word: then it is not carried any more. */
   const held = () => { if (load !== null && load.object.parent !== seat) { load = null; again = true; } return load; };
-  const a = { root: model.root, shadow, model, triangles: model.triangles, strikes: 0, get carrying() { return held()?.object ?? null; }, get load() { return held(); }, get pose() { return shown; }, again() { again = true; } };
+  const a = { root: model.root, shadow, model, triangles: model.triangles, strikes: 0, get carrying() { return held()?.object ?? null; }, get load() { return held(); }, get pose() { return shown; }, get laid() { return laid?.o ?? null; }, again() { again = true; } };
 
   /* Somebody has just hung it on, and that shows: the knees give for a few poses, whatever the legs are doing. */
   a.bag = yes => { if (yes && !bagged) jolt = JOLT.length; bagged = !!yes; model.bag(bagged); again = true; };
@@ -106,10 +106,10 @@ export function avatar(style = 0, { scarf = hasScarf } = {}) {
 
   /* laid: what lies there, or is on its way down. rises: what is on its way up again: it hangs in his wings already, and comes from where it lay. */
   const HOP = .3, soft = k => k * k * (3 - 2 * k), over = new THREE.Matrix4(), size = new THREE.Vector3(); let laid = null, rises = null;
-  a.lay = ({ x, y, z, yaw = 0 }) => {
+  a.lay = ({ x, y, z, yaw = 0, flat = false, lean = false }) => {
     const l = held(); if (!l || !scene) return false;
     there(); const o = l.object, own = o.quaternion.clone(); seat.updateWorldMatrix(true, false); scene.attach(o); load = null; again = true;
-    const q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(l.arms ? -Math.PI / 2 : 0, yaw, 0, 'YXZ')), p1 = new THREE.Vector3(x, y, z); if (l.arms) p1.add(new THREE.Vector3(0, -l.tall / 2, l.depth / 2 + .012).applyQuaternion(q1));
+    const q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(lean ? -.22 : flat || l.arms ? -Math.PI / 2 : 0, yaw, 0, 'YXZ')), p1 = new THREE.Vector3(x, y, z); if (!lean && (flat || l.arms)) p1.add(new THREE.Vector3(0, -l.tall / 2, l.depth / 2 + .012).applyQuaternion(q1));
     laid = { o, own, how: l.how, t: 0, p0: o.position.clone(), q0: o.quaternion.clone(), p1, q1 }; return true;
   };
   a.settle = dt => {

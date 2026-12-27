@@ -1,8 +1,8 @@
 /* The door lies over the view but under the controls. The stick still lets one climb out of the box. */
-.cuckoo,.cuckoo .case{position:absolute;inset:0;pointer-events:none}
-.cuckoo .case{background:repeating-linear-gradient(124deg,transparent 0 3px,#08060788 3px 4px),repeating-linear-gradient(121deg,#151012 0 1px,#100d10 1px 5px,#141112 5px 7px)}
-.cuckoo .door{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1deg);width:min(65vw,44vh);aspect-ratio:1.04;border:2px solid #ffe6ad;border-width:2px 1px 3px 2px;box-shadow:0 0 14px #ffa72b44,inset 0 0 16px #ffae4040}
-.cuckoo .door.smoke{box-shadow:0 -24px 28px -10px #92857888,0 -48px 45px -20px #82746c66,inset 0 16px 30px #a28b7344}
+.cuckoo,.cuckoo-shade{position:absolute;inset:0;pointer-events:none}
+.cuckoo-shade{background:repeating-linear-gradient(124deg,transparent 0 3px,#08060788 3px 4px),repeating-linear-gradient(121deg,#151012 0 1px,#100d10 1px 5px,#141112 5px 7px)}
+.cuckoo-shade .door{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-1deg);width:min(65vw,44vh);aspect-ratio:1.04;border:2px solid #ffe6ad;border-width:2px 1px 3px 2px;box-shadow:0 0 14px #ffa72b44,inset 0 0 16px #ffae4040}
+.cuckoo-shade .door.smoke{box-shadow:0 -24px 28px -10px #92857888,0 -48px 45px -20px #82746c66,inset 0 16px 30px #a28b7344}
 #ui .hud:has(.cuckoo) .halt{z-index:3}
 .cuckoo .reply{position:absolute;left:50%;transform:translateX(-50%);bottom:17%;width:max-content;max-width:min(36rem,92%);color:var(--ink);background:var(--cream);border:3px solid var(--ink);box-shadow:0 4px var(--ink);padding:.55rem .95rem .65rem;text-align:center;text-wrap:balance;font:650 clamp(18px,1.3rem,26px)/1.22 Commissioner,system-ui,sans-serif}
 .cuckoo .reply:empty{display:none}
@@ -10,22 +10,25 @@
 #ui .cuckoo .do[hidden]{display:none}
 #ui .cuckoo kbd{background:var(--ink);color:var(--cream);padding:.25rem .4rem;font:bold 20px/1 Commissioner,system-ui,sans-serif}
 #ui .cuckoo .do:active{transform:translate(-50%,4px);box-shadow:0 1px var(--ink)}
-#ui .cuckoo .do.busy{background:#d3b479}
-#ui .cuckoo:is([data-key=test],[data-key=cancel],[data-key=again]) .do{left:auto;right:2%;transform:none}
+#ui .cuckoo:is([data-key=pull],[data-key=cancel],[data-key=again]) .do{left:auto;right:2%;transform:none}
 #ui .hud:has(.cuckoo[data-key=call]) .jump{display:none}
-#ui .hud:has(.cuckoo[data-key=call]) .stick:not(.held){bottom:105px;opacity:0}
+#ui .hud:has(.cuckoo[data-key=call]) .stick:not(.held){bottom:95px}
 #ui[data-hands=touch] .cuckoo kbd{display:none}
 @media (orientation:portrait){
   #ui .cuckoo .do{font-size:21px;padding:.4rem .8rem;bottom:max(14px,env(safe-area-inset-bottom))}
   #ui .cuckoo[data-key=call] .do{width:90%;min-height:62px}
-  #ui .cuckoo:not([data-key=call]) .do{left:50%;right:auto;transform:translateX(-50%);width:max-content}
-  .cuckoo .reply{bottom:19%;font-size:18px}
-  .cuckoo:not([data-key=call]) .reply{bottom:auto;top:max(13%,var(--goal))}
+  #ui .cuckoo:not([data-key=call]) .do{left:auto;right:9%;bottom:max(9px,env(safe-area-inset-bottom));min-height:50px;width:max-content}
+  #ui[data-hands=touch] .hud:has(.cuckoo[data-part=draw]) .jump{bottom:max(72px,var(--b))}
+  .cuckoo .reply{bottom:22%;font-size:18px}
+  .cuckoo[data-part=door] .reply{bottom:26%}
+  .cuckoo[data-key=call] .reply{bottom:28%}
+  .cuckoo[data-part=draw] .reply{bottom:auto;top:max(13%,var(--goal))}
 }
 @media (orientation:landscape){
-  .cuckoo:not([data-key=call]) .reply{top:43%;bottom:auto;left:auto;right:1.6%;transform:none;max-width:22vw;font-size:clamp(16px,1.52vw,24px)}
+  .cuckoo[data-part=door] .reply{bottom:26%}
+  .cuckoo[data-part=draw] .reply{top:43%;bottom:auto;left:auto;right:1.6%;transform:none;max-width:22vw;font-size:clamp(16px,1.52vw,24px)}
 }
 @media (orientation:portrait){
-  #ui[data-hands=touch] .hud:has(.cuckoo) .dock{bottom:calc(var(--b) + var(--base) - 16px)}
+  #ui[data-hands=touch] .hud:has(.cuckoo) .dock{bottom:calc(var(--b) + var(--base) - 10px)}
   #ui[data-hands=touch] .hud:has(.cuckoo) .prompt .what{display:none}
 }

@@ -34,3 +34,34 @@ test('an arrow needs no look for walls when he is far away or is not drawn', () 
   v.far = 6; v.s.z = -6; v.on = false; show(); assert.equal(asked, 0);
   v.on = true; show(); assert.ok(asked > 0);
 });
+
+test('a tag stays clear of the book, even when it is on the first frame', () => {
+  const layer = new Element(), camera = new PerspectiveCamera(55, 16 / 9, .1, 160);
+  camera.position.set(0, 1.6, 0); camera.updateMatrixWorld(true);
+  let edge = 650;
+  const mates = createMates(layer, { behind: (x, y) => x < edge && y > 200 });
+  mates.put(new Map([[1, { id: 1, style: 0, on: true, far: 5, s: { x: 0, y: 0, z: -5 } }]]));
+  for (const x of [650, 400, 650]) {
+    edge = x; mates.place(camera, 1280, 720, { solids: [] });
+    assert.equal(layer.children[0].className.includes('off'), x > 640);
+  }
+});
+
+test('27/12/2026. A neighbour hidden by the page gets a named arrow at its edge, then a name over his head', () => {
+  const layer = new Element(), camera = new PerspectiveCamera(55, 16 / 9, .1, 160);
+  camera.position.set(0, 1.6, 0); camera.updateMatrixWorld(true);
+  const area = { left: 570, top: 0, bottom: 0, right: 0 }, mates = createMates(layer, { space: () => area });
+  const friend = { id: 1, style: 0, on: true, name: 'Λένα', far: 4, s: { x: -1, y: 0, z: -4 } };
+  mates.put(new Map([[1, friend]]));
+  const draw = () => mates.place(camera, 1280, 720, { solids: [] });
+  draw();
+  const pin = layer.children[0];
+  pin.children[1].offsetWidth = 58; draw();
+  assert.equal(pin.children[1].textContent, friend.name);
+  assert.equal(mates.count, 1);
+  assert.ok(parseInt(pin.style.transform.split('(')[1]) >= area.left + 58);
+  friend.s.x = 1; draw(); assert.equal(mates.near, 1); assert.equal(mates.count, 0);
+  friend.on = false; friend.far = 25; draw(); assert.equal(mates.count, 1);
+  friend.far = 25.1; draw(); assert.equal(mates.count, 0);
+  friend.next = true; friend.far = 3; draw(); assert.equal(mates.count, 0);
+});

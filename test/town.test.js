@@ -252,7 +252,7 @@ test('every line is in the script and in the plan, and every actor answers again
   for (const s of spots.filter(s => s.id.startsWith('bell-') || s.id === 'cuckoo')) s.do();
   assert.equal(heard.filter(k => k === 'bell').length, 5); assert.ok(heard.includes('clack'));
   for (const s of spots.filter(s => s.id === 'plank' || s.id.startsWith('bench-'))) {
-    game.input = { ahead: 1 }; s.do(); near(game.trip.tick().x, s.x);
+    game.input = { ahead: 1 }; s.do(); const at = game.trip.tick(); assert.ok(s.places.some(p => Math.hypot(p.x - at.x, p.z - at.z) < .001), 'on one of the free places');
     game.input.ahead = 0; game.trip.tick(); game.input.ahead = 1; game.trip.tick(); assert.equal(game.trip, null);
   }
   delete game.input;

@@ -49,7 +49,7 @@ export function picture(g, fail, tracks) {
          Allow the lens its travel time. A long drawing can itself exceed 8 m. */
       const walking = game.motor.speed > .2, insert = fixed || game.stage.playing || g.talking;
       const visible = shown(x, y + .8, z) || shown(x, y + 1.4, z) || shown(x, y + .1, z);
-      out = free && !visible && (walking || out || !insert) ? out + dt : 0;
+      out = free && !visible && camera.zoom < 1.02 && (walking || out || !insert) ? out + dt : 0;   /* through a telescope one sees only what it is turned to */
       if (out > .9) fail('out of picture');
       if (!free || !fixed || tracks.some(t => t.beside(x, z) < .85) || floors.some(f => f.inside(x, z))) shot = null;
       else if (fixed !== shot?.fixed) shot = { x, z, fixed };

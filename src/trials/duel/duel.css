@@ -6,15 +6,15 @@
 .duel-machine svg,.duel-picture svg{max-width:100%;overflow:visible}
 .duel-machine svg{min-width:0}
 .duel-machine>span{white-space:nowrap}
-.duel-cells{max-width:100%}
+.duel-cells{width:100%;container-type:inline-size}
 .duel-word{display:flex;position:relative;max-width:100%;width:fit-content;margin:0 auto}
 .duel-word b{flex:1 1 28px;width:28px;display:grid;place-items:center;height:31px;font:800 21px/1 Commissioner,system-ui,sans-serif;background:#f08a2e;color:#1b1208;border:1px solid var(--ink)}
 .duel-word b.b{background:#52a6fa;color:#0b1a2b}
-.duel-word b.pow{width:53px;flex-basis:53px;display:block;padding:4px 2px;text-align:center}
+.duel-word b.pow{width:56px;flex-basis:56px;display:block;padding:4px 2px;text-align:center}
 .duel-word b.ghost{background:#20242e;color:#f08a2e;box-shadow:inset 0 0 0 2px #f08a2e}
 .duel-word b.b.ghost{color:#52a6fa;box-shadow:inset 0 0 0 2px #52a6fa}
 .duel-word b.read{background:#ffe14d;transform:translateY(-3px)}
-.duel-word b.limit{border-right:4px solid #ffe14d}
+
 .duel-word:has(i){margin-bottom:26px;min-width:64px}
 .duel-word i{position:absolute;top:100%;height:6px;border:2px solid white;border-top:0}
 .duel-word strong{position:absolute;top:calc(100% + 6px);transform:translateX(-50%);white-space:nowrap;font-size:16px}
@@ -31,8 +31,7 @@
 .duel-cross:has(.right.long){grid-template-columns:var(--hand) 70px 96px;text-align:center}
 .duel-cross.waits{opacity:.6}
 .duel-cross .up{grid-area:1/2}.duel-cross .left{grid-area:2/1}.duel-cross .right{grid-area:2/3}.duel-cross .down{grid-area:3/2}
-/* An empty place with an n over it: what it does to the letter before. */
-.duel-cross .up:not(.long) span::before{content:'';display:inline-block;width:.6em;height:.6em;margin-right:.04em;border:.09em dashed currentColor}
+
 .duel-mid{grid-area:2/2;display:grid;place-items:center;font:700 16px/1 Commissioner,system-ui,sans-serif;color:var(--cream)}
 .duel-mid:not(:empty){place-self:center;padding:.3rem .45rem;background:var(--ink)}
 #ui .duel-key{position:relative;display:grid;place-items:center;padding:0;background:var(--cream);color:var(--ink);border:.19rem solid var(--ink);box-shadow:0 .22rem 0 #8f7a4c;font:800 1.75rem/1 Commissioner,system-ui,sans-serif;text-align:center;touch-action:none;pointer-events:auto;user-select:none;-webkit-user-select:none}
@@ -113,11 +112,26 @@
 .duel-alert{background:#ffe5c7;color:#381317;font-size:18px;text-align:center;padding:6px;max-width:100%;text-wrap:balance}
 .duel-flag{position:absolute;display:none;top:0;left:0;padding:2px 6px;background:#ffe14d;color:#181616;font:700 16px/1.1 Commissioner,sans-serif}
 .duel-ghost{text-align:center;letter-spacing:5px;color:#ffaf60}
-.duel-word:has(.duel-limit,.duel-centre){margin-top:22px}
-.duel-limit,.duel-centre{position:absolute;bottom:100%;font-size:16px;line-height:1.25;color:#ffe14d;transform:translateX(-100%)}
-.duel-centre{color:var(--cream);transform:translateX(-50%);border-bottom:3px solid currentColor}
-.duel-word:has(.duel-centre){margin-top:39px}
-.duel-word:has(.duel-centre) .duel-limit{bottom:calc(100% + 20px)}
+.duel-word:has(.duel-centre){margin-top:24px}
+.duel-limit{position:absolute;width:4px;top:-3px;bottom:0;transform:translateX(-50%);background:#ffe14d;box-shadow:0 0 0 1px #171a22}
+.duel-centre,.duel-caption{position:absolute;bottom:100%;font-size:16px;line-height:1.25;color:#ffe14d;white-space:nowrap}
+.duel-centre{display:flex;justify-content:center;color:var(--cream);border-bottom:4px solid currentColor}
+.duel-caption{display:none}
+/* A tick through a wide tile must leave the letter and exponent readable. */
+.duel-limit.inside{height:9px;box-shadow:0 25px #ffe14d}
+.duel-beside{position:absolute;top:24%;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--cream);color:var(--ink);border:2px solid var(--ink);padding:8px 12px;font:700 18px/1.2 Commissioner,sans-serif;pointer-events:none}
+.duel-machine .gift{animation:duel-gift .7s ease-out}
+@keyframes duel-gift{40%{background:#ffe14d;color:#181616}}
+@media(orientation:portrait){
+  .duel.locked:has(.duel-centre){gap:0;line-height:1.08;padding-block:2px}
+  .duel.locked:has(.duel-centre) .duel-banner{line-height:1.1}
+  .duel-word:has(.duel-limit){margin-top:24px}
+  .duel-word:has(.duel-centre):has(.duel-limit){margin-top:48px}
+  .duel-caption{display:block;bottom:calc(100% + 3px);transform:translateX(-50%);left:clamp(50% - 50cqw + 100px,var(--at),50% + 50cqw - 100px)}
+  .duel-word:has(.duel-centre) .duel-caption{bottom:calc(100% + 24px)}
+  .duel-picture{container-type:inline-size}
+}
+@media(orientation:landscape){.duel-alert{display:none}}
 .duel-cross .up.long{min-width:94px;justify-self:center}
 #ui .duel-key.pulse{animation:duel-pulse .62s ease-in-out infinite alternate}
 #ui .duel-key.playing,#ui .duel-right .big.playing{background:#ff9856;transform:translateY(.28rem);box-shadow:none;animation:duel-press .15s ease-out}
@@ -144,6 +158,7 @@
 }
 
 .duel-pin{position:absolute;top:0;left:0;padding:1px 5px;color:#181616;background:var(--cream);border:1px solid #181616;font:800 16px/1.1 Commissioner,sans-serif}
+.duel-pin.run{display:flex;justify-content:center;white-space:nowrap;padding-inline:0;border-bottom:4px solid var(--cream);color:var(--cream);background:#1b1520}
 .duel-pin.hot{background:#ffbf26}
 .reading .duel-pin{visibility:hidden}
 @media(orientation:portrait){.duel-pin{padding:0 1px;font-size:14px}}

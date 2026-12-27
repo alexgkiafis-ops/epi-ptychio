@@ -9,6 +9,7 @@
                                              where the place does not bring its own
      layer(name, 0 … 1, secs)                more or less of one layer of the place's music. null: as the place started. All forgotten on leaving
      bed(name, 0 … 1, secs)                  the same for something in its air that never stops
+     reads(on)                               the music steps back while he reads. The air of the place stays as it is
      beat                                    where the music is, for pictures that move with it: { at, secs, bar }, or null when there is none:
                                              at: beats, going up. A whole number is a beat. secs: how long one lasts. bar: how many in a bar
      letter(char, voice)                     one letter of what somebody is saying. voice: a name or { like, pitch, speed, rough } (voice.js) */
@@ -31,7 +32,7 @@ const LATER = 8000;   /* ms, so that the music of the old place has faded */
 
 export function createAudio() {
   const shelves = { effects: {}, band: {}, loops: {}, voices: {}, throats: {} }, places = {}, last = {}, asked = new Set(), mumble = mumbler();
-  let ctx = null, dead = false, mixer, music, air, near, far, asleep = false, whole = false, said = 0, levels = null;
+  let reading = false, ctx = null, dead = false, mixer, music, air, near, far, asleep = false, whole = false, said = 0, levels = null;
   /* here: the place. file, about (what it brings, once known), score, made. mood and layers: what the game asked for */
   let here = {}, mood = null, layers = {};
   const ear = {
@@ -225,7 +226,8 @@ export function createAudio() {
     levels(s) { levels = { music: s.music, effects: s.effects, mute: s.mute }; if (ctx) { mixer.levels(levels); music.off = s.mute || !s.music; } },
     /** The menu is open: the music moves to the next room, the yard goes quiet. */
     pause() { if (ctx) { mixer.muffle(true); air.hush(true); } },
-    resume() { this.wake(); if (ctx) { mixer.muffle(false); air.hush(false); } },
+    reads(on) { if (ctx && on !== reading) { reading = on; mixer.reads(on); air.hush(false); } },
+    resume() { this.wake(); if (reading) this.reads(false); else if (ctx) { mixer.muffle(false); air.hush(false); } },
     /** The tab is hidden: stop completely, after a very short fade. */
     sleep() {
       if (!ctx || asleep) return;

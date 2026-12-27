@@ -69,7 +69,7 @@
        The workshop is at (20.5, −14.5) and not at (14, −13): the road to the bridge leaves the square there. Grandma stands in front of it, and is the first thing one sees from the foot of the steps.
        The quay ends at x −11.5, so that the booth of the turnstile at (−10, −4.5) stands on it. The pier begins there. */
 import { slices } from '../../../game/next.js';
-import { detail } from '../../../engine/pace.js';
+import { pixel } from '../../../engine/ink.js';
 import * as THREE from 'three';
 import { batch } from '../../../engine/batch.js';
 import { box, circle, poly, turned } from '../../../engine/physics.js';
@@ -570,14 +570,14 @@ export async function createRoom(game) {
     basket(there) { hill.basket.visible = !!there; solid(hill.seat, !there); return room; }, scope(there) { hill.scope.visible = !!there; return room; },
     book(id, there) { const k = BOOKS[id]; if (k) { k.g.visible = !!there; if (!there) k.glint.visible = false; } return room; },
     range(who) {
-      for (const { g, x, z, reach } of tiny) g.visible = Math.hypot(who.x - x, who.z - z) < reach * detail.reach;
-      town.update(who); hill.near(who); rails.visible = Math.hypot(who.x - 6, who.z + 60) < 45 * game.view.camera.zoom * detail.reach;
+      for (const { g, x, z, reach } of tiny) g.visible = Math.hypot(who.x - x, who.z - z) < reach * pixel.reach;
+      town.update(who); hill.near(who); rails.visible = Math.hypot(who.x - 6, who.z + 60) < 45 * game.view.camera.zoom * pixel.reach;
     },
     preview(who) { room.range(who); life.range(who); },
     update(dt, time, who) {
       country.tick(time); hill.tick(time); if (who) room.range(who); shore.update(dt, time); life.update(dt, time, who);
       for (const g of moving) if (g.step(dt)) moving.delete(g);
-      FLEET.forEach((f, i) => { sail(f, Math.max(0, Math.min(1, home.v * 1.5 - f.late)), time, i); if (f.ink && who) f.ink.visible = Math.hypot(f.g.position.x - who.x, f.g.position.z - who.z) < 50 * detail.reach; });
+      FLEET.forEach((f, i) => { sail(f, Math.max(0, Math.min(1, home.v * 1.5 - f.late)), time, i); if (f.ink && who) f.ink.visible = Math.hypot(f.g.position.x - who.x, f.g.position.z - who.z) < 50 * pixel.reach; });
       { const far = who && FLEET.every(f => !f.ink?.visible) && (home.v === 0 || home.v === 1); lying.forEach((g, i) => { g.visible = far && home.v === i; }); for (const f of FLEET) f.g.visible = !far; }
       /* Where the beam comes straight at the eye it would be an upright board in the sky: there one sees only the lamp. */
       if (beam.visible) { beam.rotation.y = time * .55; const dx = (who?.x ?? 0) - beam.position.x, dz = (who?.z ?? 0) - beam.position.z, k = Math.abs(Math.cos(beam.rotation.y) * dx - Math.sin(beam.rotation.y) * dz) / (Math.hypot(dx, dz) || 1); beam.material.opacity = 1 - .9 * Math.max(0, Math.min(1, (k - .86) / .12)); }

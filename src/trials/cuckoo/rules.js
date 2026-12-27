@@ -1,42 +1,47 @@
-/* One glass, one arrow out of each circle. arrive is the clock in both the game and the tests. The oven counts from the last tray,
-   the lantern from the last winding. They never reset each other. Nothing here needs a picture or a timer. */
-export const RIGHT = { start: 'p0', states: ['p0', 'p1', 'p2'], moves: [['p0', 'a', 'p1'], ['p1', 'a', 'p2'], ['p2', 'a', 'p1']], finals: ['p2'] };
+/* One glass, one arrow out of each circle. The oven counts from the last tray, the lantern from the last winding.
+   Both recipes and all the checks of a drawing work here without clocks, pictures or a browser. */
+export function right(n = 2) {
+  const states = Array.from({ length: n + 1 }, (_, i) => 'p' + i);
+  return { start: states[0], states, moves: states.map((id, i) => [id, 'a', states[i + 1] ?? states[1]]), finals: [states[n]] };
+}
+export const RIGHT = right();
 const next = (m, id) => m.moves.find(([from]) => from === id)?.[2];
 
-/** A pull (from = null) puts the lantern at the start without using an arrow. With a cut arrow the same clack waits for its destination. */
-export function arrive(m, from, clacks, guard = false) {
+/** A pull puts the lantern at the start without using an arrow. A cut end waits for its destination. */
+export function arrive(m, from, clacks, guard = false, n = 2) {
   const at = from === null ? m.start : next(m, from);
   if (!at) return null;
   const call = m.finals.includes(at);
-  return { at, call, take: clacks >= 3 || (guard ? clacks === 2 : call), wrong: call !== (clacks === 2) };
+  return { at, call, take: clacks > n || (guard ? clacks === n : call), wrong: call !== (clacks === n) };
 }
 
-/** A call just before a turn catches that turn while the maker runs over. A golden tray is safe the instant the pigeon calls. */
-export const caught = (clacks, left) => clacks < 2 && left <= .500001 ? clacks + 1 : clacks;
+/** A turn within half a second of the call catches up while the maker runs over. */
+export const caught = (clacks, left, n = 2) => clacks < n && left <= .500001 ? clacks + 1 : clacks;
 
-/** Name the discs by first visit. A moved arrow can leave a whole piece of the old drawing out of reach. */
+/** Name the discs by first visit. A part left off this path is still there, ready to be joined again. */
 export function chain(m) {
   const ids = [];
   let to = m.start;
   while (to && !ids.includes(to)) { ids.push(to); to = next(m, to); }
-  return { ids, last: ids.at(-1), to, drop: m.states.filter(id => !ids.includes(id)) };
+  return { ids, last: ids.at(-1), to, blank: m.states.filter(id => !ids.includes(id)) };
 }
 
-/** Walk the two drawings until they disagree, or the same pair is about to do the same thing again. A wrong call on a first visit
-    belongs to the ring. On a return it is the arrow that took us back too soon, even if the silence is heard one turn later. */
-export function judge(m) {
-  const { ids, last, to } = chain(m), seen = new Set();
-  let word = '', a = m.start, b = RIGHT.start;
-  while (a && !seen.has(a + '/' + b)) {
-    const call = m.finals.includes(a);
-    if (call !== RIGHT.finals.includes(b)) {
-      if (word.length >= ids.length) return { word, type: to === m.start ? 'start' : 'same', blame: { arrow: [last, 'a'] }, target: ids.length === 3 ? ids[1] : null };
-      return { word, type: call ? 'extra' : 'missing', blame: call ? { final: a } : { state: a }, target: a };
-    }
-    seen.add(a + '/' + b); a = next(m, a); b = next(RIGHT, b); word += 'a';
+/** Compare until the same circle and the same point in the recipe meet again. The first visit is the ring's responsibility.
+    A later disagreement belongs to the arrow that took us back, even when the silence comes several turns later. */
+export function judge(m, n = 2) {
+  const { ids, last, to, blank } = chain(m), seen = new Set();
+  for (let id = m.start, k = 0; id; id = next(m, id), k++) {
+    const beat = k && (k - 1) % n + 1, pair = id + '/' + beat;
+    if (seen.has(pair)) break;
+    seen.add(pair);
+    const call = m.finals.includes(id);
+    if (call === (beat === n)) continue;
+    const word = 'a'.repeat(k);
+    if (k < ids.length) return { word, type: call ? 'extra' : 'missing', blame: call ? { final: id } : { state: id }, target: id };
+    return { word, type: 'arrow', blame: { arrow: [last, 'a'] }, target: ids.length > n ? ids[1] : blank[0] ?? null, to };
   }
   return null;
 }
 
-/** Only turn something red if he has just seen that kind of mistake. An empty word can only be seen when winding. */
-export const witnessed = (fault, clacks) => !!fault?.word && fault.word.length % 2 === clacks % 2;
+/** Never point at a fault the guarded tray could not have shown. An empty word can only be seen when winding. */
+export const witnessed = (fault, clacks, n = 2) => !!fault?.word && fault.word.length % n === clacks % n;

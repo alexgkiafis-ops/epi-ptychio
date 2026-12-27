@@ -77,7 +77,7 @@ import { ENDS } from '../sofar.js';
 import * as L from './lines.js';
 import { GOAL, PAPERS, UNLOAD, berth, keepText, standing, turn } from './play.js';
 import { createRoom } from './room.js';
-import { ashore, createFishers } from './shore.js';
+import { ashore, benches, createFishers } from './shore.js';
 import { COOK } from '../wheel/lines.js';
 import { cook } from './fork.js';
 import { createFarm } from './farm.js';
@@ -178,7 +178,7 @@ export async function createPlace(game) {
   /* ---------- The way with the train ---------- */
   /* He sits on the bench of the open coach, grandma beside him with her knitting. The camera is his. Nothing throws him off: whatever he presses goes faster, and only where the train stands he may get off. */
   const bench = { on: null, breath: false, hers: false, may: false, haste: false, blows: null, way: null }, ride = createRide(game), LAP = .42;   /* hers: grandma sits as well. LAP: from the floor of the coach to the bench */
-  const deck = { x: 0, y: 0, z: 0, yaw: 0, ground: 0 }, lap = () => { const { x, y, z, yaw } = room.train.seat(1); return { x, y: y - LAP, z, yaw }; };
+  const deck = { x: 0, y: 0, z: 0, yaw: 0, ground: 0 }, lap = () => { const { x, y, z, yaw } = room.train.seat(1); return { x: x + (bench.reading ? 2.6 : 0), y: y - LAP, z, yaw }; };
   let hop = null;   /* she is in the air, up onto the bench or down from it: { from, to(), k, then } */
   function hops(to, then) { hop = { from: { x: granny.x, y: granny.y, z: granny.z }, to, k: 0, then }; Object.assign(deck, hop.from, { hop: 0, ride: false, yaw: granny.yaw, ground: hop.from.y }); granny.seat(null); granny.pose('idle'); granny.aboard(deck); }
   function carried(dt) {
@@ -210,6 +210,10 @@ export async function createPlace(game) {
     h.act('seat', Infinity); h.freeze('calm');
     game.frame({ reach: 7.5, up: 1.7, pitch: .2, yaw: s.look ?? s.yaw }, 1); game.frame(null, 0);
     bench.way = {
+      /* The window seat on the last row is empty. Leave him the view over the rail. */
+      company() { bench.reading = true; return () => { bench.reading = false; }; },
+      carry: () => room.train.seat(0), after(b) { b.x = room.train.seat(0).x; },
+      reading: room.train.reading, reads: () => !room.train.moving && !story.talking,   /* While rolling he reads without the orbit. */
       get spot() { return story.talking ? null : bench.blows && bench.hers ? whistle : bench.may ? off : room.train.moving && !bench.haste ? faster : null; },
       tick() { const p = room.train.seat(0), { input } = game, walks = !!input && !!(input.right || input.ahead); free ||= !walks; if (walks && free && (bench.may || bench.blows) && !story.talking) rise(); return bench.on ? { x: p.x, y: p.y, z: p.z, yaw: p.yaw, ground: 1.2 } : null; }, lost() { bench.on = null; }
     };
@@ -394,7 +398,7 @@ export async function createPlace(game) {
     if (who === 'driver') red();
     const text = says[who]?.(); if (text) tell(who, text, ['driver', 'man'].includes(who) && !mem.entered ? { shows: [who === 'driver' ? views.driver : text === L.ROAD.early.window[1] ? room.views.scarecrow : views.window] } : {});
   }
-  spots.push(...fishers.spots(tell).map(rested));
+  spots.push(...fishers.spots(tell).map(rested), ...benches(game, world.benches).map(rested));
   for (const who of Object.keys(WHO)) if (WHO[who] && who !== 'driver') spots.push(rested(WHO[who].spot({ id: who, due: () => due(who) || who === 'tasos' && mem.fooled === 2 && !mem.letter, do: () => speak(who), when: () => !!WHO[who] && WHO[who].model.root.visible && !gone.has(who) && !S.wire.rides() && (!RIDERS.includes(who) || !!mem.entered) })));   /* on the small lines E is for the round, and for nobody he runs past */
   /* Whoever looks out of the train is spoken to from below. */
   spots.push(rested({ id: 'window', speaker: WHO.man, get x() { return P.window.x; }, get z() { return P.window.z; }, w: .6, d: .6, reach: 1.5, verb: 'Μίλα', title: WHO.man?.name, when: () => !mem.entered && room.train.at === 'wait' && !room.train.moving, do: () => speak('man') }));
@@ -472,7 +476,7 @@ export async function createPlace(game) {
       const { root, line } = a.model, metres = 64;
       root.visible = (k !== 'marina' || a.y >= 0) && about(a, Math.max(metres, .13 / pixel.value) + (root.visible ? 4 : 0)) && (his && near(a, he, 8) || k === story.speaker || !room.hides(a, a.tall + .4));
       a.distant = detail.reach > 1 && !near(a, eye, metres) && !near(a, he, metres);
-      line.visible = near(a, eye, LINED * detail.reach);
+      line.visible = near(a, eye, LINED * pixel.reach);
     }
     if (story.speaker !== 'cook') WHO.cook.pose(game.time % 9 < 1.5 ? 'think' : 'wipe');
     fishers.update(he, eye, room.hides);
@@ -518,7 +522,7 @@ export async function createPlace(game) {
     begun: () => S[id].begun?.() ? { name: 'Ξεκίνα αυτή τη μηχανή από την αρχή', sub: id === 'entry' || id === 'exit' ? 'φεύγουν μόνο τα βέλη που έβαλες' : '' } : null,
     restart() { S[id].restart?.(); keep(); },
     preview,
-    alive(dt, time, who) { crowd(who); room.update(dt, time, who); farm.update(dt, who); hers.alive(dt, who); far(who); },   /* the wheat, the mills, the train and who works in the fields, while he takes his book out, or looks over from the village */
+    alive(dt, time, who) { crowd(who); room.update(dt, time, who); if (bench.on) carried(dt); farm.update(dt, who); hers.alive(dt, who); far(who); },   /* the wheat, the mills, the train and who works in the fields, while he takes his book out, or looks over from the village */
     /** As the story has left it, at once, without a sound and without a word: for whoever sees the plain from the village and has not been in it today (game/next.js, «beside»). Γιαγιά is with him, over there. */
     dress() {
       const heard = room.heard; room.heard = null;   /* the ribbon of the telegraph is laid out without its noise */

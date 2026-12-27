@@ -92,3 +92,16 @@ test('a weaker picture gets less of it, and nearer, and its sheet stays whole; n
   assert.equal(t.group.children.length, 3); assert.ok(seen.sharp.triangles <= 6000, `${seen.sharp.triangles} triangles`); assert.ok(seen.sharp.hole > 4);
   assert.deepEqual(seen.normal, seen.sharp, '«Κανονική» is as good near him, and wheat is only near him'); assert.ok(seen.low.triangles < seen.sharp.triangles / 4, JSON.stringify(seen)); assert.ok(seen.low.hole < .02, 'no hole'); assert.equal(seen.low.things, 1, 'heads only');
 });
+
+test('at 360 lines the wheat opens for the book and closes again without drawing anything extra', () => {
+  const { t } = make(), he = { x: 12, y: 1, z: 0 }, cam = camera(12, 1.94, -.25), was = detail.step;
+  try {
+    detail.step = 'low';
+    for (let i = 0; i < 30; i++) t.update(DT, i * DT, [he], cam);
+    const triangles = drawn(t);
+    t.update(DT, 30 * DT, [he], cam, true);
+    assert.ok(1 / t.hole.value.z > 4); assert.equal(drawn(t), triangles);
+    t.update(DT, 31 * DT, [he], cam);
+    assert.ok(1 / t.hole.value.z < .02);
+  } finally { detail.step = was; }
+});

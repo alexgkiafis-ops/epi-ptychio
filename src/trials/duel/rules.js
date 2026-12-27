@@ -24,6 +24,22 @@ export const tally = (level, w) => level === 3 ? [['ανάποδα', reverse(w)]
 export const powered = r => /[AB]/.test(r);
 export const unroll = (r, n) => r.replace(/[AB]/g, c => c.toLowerCase().repeat(n));
 export const room = r => r.length + (r.match(/[AB]/g)?.length ?? 0);
+/* In the written row a wide tile takes two spaces. Its n letters divide those spaces evenly. */
+export function boundary(r, n) {
+  let x = 0, left = n;
+  for (const c of r) {
+    if (powered(c)) return x + 2 * left / n;
+    x++;
+    if (!--left) return x;
+  }
+}
+export function middle(r) {
+  const w = r.toLowerCase();
+  let i = Math.floor(w.length / 2), j = i + 1;
+  while (i && w[i - 1] === w[i]) i--;
+  while (j < w.length && w[j] === w[i]) j++;
+  return { from: room(r.slice(0, i)), to: room(r.slice(0, j)) };
+}
 export function judge(level, r) {
   /* The parity machine always takes two circles, even when a wide tile was written. */
   if (level === 5 && powered(r)) { const w = unroll(r, 2); return { in: has(level, w), n: 2, w }; }
@@ -99,6 +115,7 @@ export function number(level, r, stands = null) {
   return { n: fit, how: 'show' };
 }
 export function tries(level, r, n, k) {
+  if (level !== 1 && level !== 2) return [];
   /* One circle changes hands at a time. If adding one is impossible, take one away instead. */
   function tryAt(m) {
     if (m < 1) return null;
@@ -110,7 +127,7 @@ export function tries(level, r, n, k) {
     return v.length && v.length <= ROOM && !has(level, v) ? { n: m, p, q: m } : null;
   }
   const up = tryAt(n + 1);
-  return (up ? [up, tryAt(n + 2)] : [tryAt(n - 1)]).filter(Boolean);
+  return up && level === 1 ? [up, tryAt(n + 2)].filter(Boolean) : [up ?? tryAt(n - 1)].filter(Boolean);
 }
 
 /* ---------- As the exam writes it ---------- */

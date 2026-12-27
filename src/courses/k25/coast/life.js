@@ -8,6 +8,7 @@
                                   moment somebody asks for this list and not before: whoever is seen has to answer (docs/rules.md)
        life.update(dt, time, who) every frame. What moves here moves a few times a second, like everything else */
 import { detail } from '../../../engine/pace.js';
+import { pixel } from '../../../engine/ink.js';
 import * as THREE from 'three';
 import { box, circle } from '../../../engine/physics.js';
 import { block, loft, pose, shape } from '../../../engine/shapes.js';
@@ -80,7 +81,7 @@ export function createLife({ town, game, scene, solids, measures: { G, laneY } }
     range(who) {
       /* a person is 1,300 triangles: nobody is drawn who is too far to be known */
       const hidden = town.within(who).lane;
-      for (const p of people) { const d = Math.hypot(who.x - p.x, who.z - p.z); p.a.model.root.visible = !hidden && d < 27 * detail.reach; p.a.distant = detail.reach > 1 && d >= 27; }
+      for (const p of people) { const d = Math.hypot(who.x - p.x, who.z - p.z); p.a.model.root.visible = !hidden && d < 27 * pixel.reach; p.a.distant = detail.reach > 1 && d >= 27; }
     },
     get spots() { return spots ??= arrive(); },
     update(dt, time, who) {

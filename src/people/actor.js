@@ -144,6 +144,11 @@ export function createActor({ id, name = '', voice = 'door', model, x = 0, z = 0
     root.position.set(b.x, b.y, b.z);
     /* it leans the way it was pushed, whichever way it faces */
     root.rotation.set((sway.x * sin + sway.z * cos) * .5 + (deck?.lean ?? 0), a.yaw, (sway.z * sin - sway.x * cos) * .5, 'YXZ');
+    shadowAtFeet();
+  }
+  /* 27/12/2026. A person in the way of the film takes his shadow with him, even in the shared mesh. */
+  a.visible = yes => { root.visible = yes; shadowAtFeet(); };
+  function shadowAtFeet() {
     if (shade && slot >= 0) {
       const size = r * 3.1;
       shade.mesh.setMatrixAt(slot, m4.compose(at.set(b.x, b.ground + .015, b.z), flat, wide.set(root.visible ? size : 0, 1, root.visible ? size : 0)));

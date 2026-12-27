@@ -1,5 +1,7 @@
 /* Ρολογάδες is open from the start. Nothing here asks for progress in the fields.
-   Benches and saddles wait for the approach key to come up. The people keep their own hours even while seen from the other bank. Only start/update restore the plate, show a goal and let them greet grandma.
+   The benches and the plank offer the closest free place. The seat tells the book where its ends are.
+   Whoever sat down gets up with a new step, not with the one that brought him there.
+   The people keep their own hours even while seen from the other bank. Only start/update restore the plate, show a goal and let them greet grandma.
    story.js queues talk, actions and papers. The task names the work at the bench and oven. play.js chooses the goal and what the telescope turns to, master.js gives the painter and his pile their answers. cuckoo.js lends the baker her clock and the player its drawing. */
 import { GRAVITY } from '../../../player/motor.js';
 import { slices } from '../../../game/next.js';
@@ -17,7 +19,7 @@ import { HELD, stack } from './plate.js';
 import { LINES, PLATE } from './lines.js';
 import { HOUSES, inside as housed, street } from './plan.js';
 import { residents, air } from './life.js';
-import { BENCHES, GLASS, PLANK } from './square.js';
+import { BENCHES, GLASS, PLANK, ROOFS, RUNOUT } from './square.js';
 import { createNotice } from './notice.js';
 import { DECK, FAIR, HORSES, RING, SADDLE } from './carousel.js';
 import { PILE, SHADE } from './workshops.js';
@@ -76,20 +78,27 @@ export async function createPlace(game, more) {
     let ready = !walking();
     return () => { if (!walking()) ready = true; else return ready; };
   }
-  function sit(id, title, [x, y, z, yaw = 0], raise = .47) {
-    spots.push({ id, title, verb: 'Κάθισε', x, y, z, w: 1.1, d: .64, reach: 1.54, do() {
+  /* 27/12/2026, «take out my book when sitting on a bench too». A metre between readers. Leave the residents their places too.
+     The game lens can pass over the seat. The lower eye of a reader behind it sees the wooden back. */
+  function sit(id, title, [x, y, z, yaw = 0], length, offsets, raise = .47) {
+    const u = Math.cos(yaw), v = Math.sin(yaw), places = offsets.map(d => ({ x: x + u * d, y: y + raise, ground: y, z: z - v * d, yaw }));
+    const open = () => game.free ? game.free(places) : places[0];
+    spots.push({ id, places, title, verb: 'Κάθισε', x, y, z, w: Math.max(.64, length * Math.abs(u)), d: Math.max(.64, length * Math.abs(v)), reach: 1.54, when: () => !!open(), do() {
+      const edge = open(); if (!edge) return;
       const leave = onFootAgain();
       seat = { x: h.x, y: h.y, z: h.z, yaw: h.yaw };
       h.act('seat', Infinity); h.freeze('calm');
       game.board({ tick() {
         if (leave()) { stand(); return null; }
-        return { x, y: y + raise, ground: y, z, yaw };
-      }, lost() { seat = null; },
-        spot: { id: 'stand', x, z, verb: 'Σήκω', title, do: stand } });
+        return edge;
+      }, lost() { seat = null; }, reads: true, bench: { x, y, z, yaw, length },
+        spot: { id: 'stand', ...edge, verb: 'Σήκω', title, do: stand } });
     } });
   }
-  for (const [i, [x, ...rest]] of BENCHES.entries()) sit('bench-' + i, 'Παγκάκι', [i ? x : x + 1.47, ...rest]);
-  sit('plank', 'Μαδέρι', PLANK, 0);
+  /* 27/12/2026. The donkey and turtle sit at the west end (rounds.js). Friends share the other end. */
+  for (const [i, pt] of BENCHES.entries()) sit('bench-' + i, 'Παγκάκι', pt, i ? 2.4 : 4.6, i ? [-.5, .5] : [.13, 1.13, 2.13]);
+  for (const [i, pt] of ROOFS.entries()) sit('roof-' + i, 'Παγκάκι', pt, 1.7, [-.5, .5]);
+  sit('plank', 'Μαδέρι', PLANK, RUNOUT[3], [-.5, .5, -1.5, 1.5], 0);
   /* The carousel: on whichever horse is before him, and round with it. The lens goes round as the horse does, so that all that moves is the square, and the mouse still turns it. */
   const { fair } = room, before = () => fair.nearest(h.x + Math.sin(h.yaw) * .6, h.z + Math.cos(h.yaw) * .6), bear = pop.actors.bear;
   function ride() {
@@ -104,7 +113,7 @@ export async function createPlace(game, more) {
       const free = [on, on + .2, on - .2, on + .4, on - .4].map(round).find(p => Math.hypot(p.x - bear.x, p.z - bear.z) > .8) ?? round(on);
       from = { x: h.x, y: h.y, z: h.z, yaw: h.yaw }; to = { ...free, y: FAIR[1] + DECK, yaw: s.yaw }; seat = to; t = 0; game.motor.slung = false; h.act(null); game.frame(null, .7);
     };
-    game.board({ around: room.world, lost() { seat = null; }, spot: { id: 'stand', x: FAIR[0], z: FAIR[2], verb: 'Κατέβα', title: 'Καρουζέλ', do: off },
+    game.board({ around: room.world, carry: () => ({ ...fair.seat(i), under: FAIR[1] + DECK }), lost() { seat = null; }, spot: { id: 'stand', x: FAIR[0], z: FAIR[2], verb: 'Κατέβα', title: 'Καρουζέλ', do: off },
       tick(dt) {
         room.turn(); t += dt;
         if (!to && leave() && t > HOP) off();

@@ -7,6 +7,7 @@
      await room.train.go(where, { pass, fast })   it goes, and has come to rest: true. pass(letter, i): this wagon begins to pass the signal, i counts them as one reads the
                                        word that goes by. fast(): true, and it is three times as quick, or how many times. 'away': it is gone at once (land/ride.js has it then).
                                        'west': out over the ditch and on towards the Mountain with whoever sits in it, half a minute, and then it is away
+     room.train.reading()              what the lens must clear when the train stands still and he reads in the open coach
      room.train.seat(i)                { x, y, z, yaw } of a place on the bench that looks west, over the wagon of goods: 0 the player, 1 his grandmother beside him. y: the top of
                                        the bench, for hero.act('seat') and granny.aboard(). The same object every time, and it goes with the train. look: where the
                                        picture should look from there, past the coach that stands behind him
@@ -31,7 +32,7 @@
    Nothing here plays a sound. room.heard(what, { x, y, z }) is told: 'steam' 'chuff' 'clank' 'brakes' 'jolt' 'rest' 'doors' 'step' and the letter of each wagon that passes. */
 import { costume } from '../../../engine/paint.js';
 import { LINED } from '../../../engine/rig.js';
-import { detail } from '../../../engine/pace.js';
+import { pixel } from '../../../engine/ink.js';
 import * as THREE from 'three';
 import { createEye, sieve } from '../../../engine/sieve.js';
 import { batch } from '../../../engine/batch.js';
@@ -248,7 +249,7 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
   }
   const lookAt = (camera, whole) => {
     if (!root.visible) return;
-    const small = !whole && Math.hypot(camera.position.x - middle, camera.position.z - LINE) > INSIDE;
+    const small = !whole && Math.hypot(camera.position.x - middle, camera.position.z - LINE) > INSIDE * pixel.further;
     for (const body of bodies) body.versions[+small](camera, whole);
   };
   /* The letters: the same plate as on the arrows of the drawings, so that whoever sees the one knows the other. At the stop of the silo, as soon as the flap is open, they are turned away: there a and b
@@ -403,7 +404,7 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
   function update(dt, time, who) {
     clock = time; if (!opened) { opened = true; aboard(); if (!out.includes(riders.lady)) riders.lady.aboard(none); if (!out.includes(riders.man)) lean(false); }
     for (const w of [...waits]) { w.t += dt; const k = Math.min(1, w.t / w.secs); w.each?.(k); if (k >= 1) { waits.splice(waits.indexOf(w), 1); w.done(true); } }
-    const g = going, near = !who || Math.hypot(who.x - middle, who.z - LINE) < 95 * detail.reach, front = { x: chain.x[0] + 2.3, y: RAIL + 4.1, z: LINE };
+    const g = going, near = !who || Math.hypot(who.x - middle, who.z - LINE) < 95 * pixel.reach, front = { x: chain.x[0] + 2.3, y: RAIL + 4.1, z: LINE };
     let moved = 0;
     if (g) {
       const rate = g.fast?.(), was = g.run.x, passed = g.run.tick(dt, rate === true ? 3 : +rate || 1); moved = g.run.x - was; middle = g.run.x; rolled += moved;
@@ -435,8 +436,8 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
     if (near) for (const b of bays) if (b.who.length && (b.next -= dt) < 0) { b.next = 1.6 + (b.i * 37 % 11) / 5; if (b.turned) b.now++; b.turned ^= 1; show(b); }
     /* The open coach can be a whole carriage away from the middle of the train.
        Ask at the bench, or at the passenger himself once he has got off. */
-    const eye = game.view?.camera.position ?? who; for (const o of guests) if (o.g.visible) { o.line.visible = !eye || Math.hypot(eye.x - (o.at ? 0 : chain.x[2]) - o.g.position.x, eye.z - (o.at ? 0 : LINE) - o.g.position.z) < INSIDE * detail.reach; o.g.children[0].visible = !o.at || !game.view || !hides(o.g.position, 2); guest(o, dt, time); }
-    const close = !who || Math.hypot(who.x - chain.x[0], who.z - LINE) < FACES * detail.reach; driver.model.root.visible = root.visible && close;
+    const eye = game.view?.camera.position ?? who; for (const o of guests) if (o.g.visible) { o.line.visible = !eye || Math.hypot(eye.x - (o.at ? 0 : chain.x[2]) - o.g.position.x, eye.z - (o.at ? 0 : LINE) - o.g.position.z) < INSIDE * pixel.reach; o.g.children[0].visible = !o.at || !game.view || !hides(o.g.position, 2); guest(o, dt, time); }
+    const close = !who || Math.hypot(who.x - chain.x[0], who.z - LINE) < FACES * pixel.reach; driver.model.root.visible = root.visible && close;
     if (opened && !out.includes(riders.man) && leans !== (at === 'wait' && close && (!eye || eye.z > LINE))) lean(!leans);   /* from the other side of the train he is one of those on the windows */
   }
 
@@ -453,6 +454,16 @@ export async function createTrain({ rest, game, scene, look, solids, world, hear
 
   const me = {
     STANDS, cars, root, lookAt, get at() { return at; }, get moving() { return !!going; }, get x() { return middle; }, chain, put, go, seat: (i = 0) => seats[i] ?? seats[0], door: () => step, coaches, people, off, board, driver, riders, get window() { return sill; },
+    /* 27/12/2026. A walker sees a single long wall. From the seat the lens sees between the boards and over them.
+       Use the same heights as open(), especially the two low sides and the backs of the three benches. */
+    reading() {
+      const x = chain.x[2], wall = (a, b, low, high, z0 = -1.3, z1 = 1.3) => box(x + a, x + b, LINE + z0, LINE + z1, RAIL + low, RAIL + high);
+      const car = (i, top) => wall(chain.x[i] - x - 2.7, chain.x[i] - x + 2.7, 0, top);
+      return { ground: world.ground, solids: solids.filter(o => o.tag !== 'train').concat(car(1, 3.88), car(3, 2.42),
+        wall(-2.7, 2.7, 0, FLOOR + .06), wall(-2.76, -2.58, FLOOR, 1.92), wall(2.62, 2.74, FLOOR, 2.9),
+        wall(-1.76, 2.7, FLOOR, 2.12, -1.35, -1.2), wall(-1.76, 2.7, FLOOR, 2.12, 1.2, 1.35),
+        BENCH.map(u => wall(u + .25, u + .31, SEAT, 2.16, -1.16, 1.16))) };
+    },
     doors(yes) { doorTo = yes ? 1 : 0; return me; }, whistle() { whistling = 1.1; }, flap: () => flapAt, update,
     /** Of one of its wagons, in the metres of the place: for whatever lies in it (room.js). */
     spot: (car, x, y, z = 0) => ({ x: chain.x[car] + x, y: RAIL + y, z: LINE + z })

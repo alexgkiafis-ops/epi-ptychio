@@ -1,4 +1,4 @@
-/* The desk every sound passes through: a volume for music, a volume for effects, one shared echo, a safety limiter. */
+/* The desk every sound passes through: a volume for music, a volume for effects, one shared echo, a safety limiter. reads(on) softens the music while the book is open. */
 import { filter, hiss, shape, tape } from './dsp.js';
 
 /** Move a value smoothly, from wherever it is now. tau: seconds to cover 63% of the way. */
@@ -34,7 +34,8 @@ export function createMixer(ctx) {
   /* The echo of each side follows that side's own volume. */
   const musicEcho = gain(0, echo), effectsEcho = gain(0, echo);
   /* The music steps back here when something more important is heard. */
-  const back = gain(1, music), backEcho = gain(1, musicEcho);
+  const book = gain(1, music), bookEcho = gain(1, musicEcho);
+  const back = gain(1, book), backEcho = gain(1, bookEcho);
   tone.connect(back);
   echo.connect(master);
 
@@ -56,6 +57,15 @@ export function createMixer(ctx) {
     stepBack(secs, left, wait = 0) { const now = ctx.currentTime + wait; for (const g of [back, backEcho]) { g.gain.cancelScheduledValues(now); glide(g.gain, left, .06, now); glide(g.gain, 1, .5, now + secs); } },
     /** Behind the menu the music sounds as if it came from the next room. */
     muffle(on) { glide(tone.frequency, on ? 520 : 20000, on ? .12 : .2, ctx.currentTime); },
+    /* 27/12/2026. A separate gain so a sound that briefly lowers the music cannot bring it all the way back. */
+    reads(on) {
+      const now = ctx.currentTime;
+      for (const p of [tone.frequency, book.gain, bookEcho.gain]) {
+        if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(now);
+        else { const value = p.value; p.cancelScheduledValues(now); p.setValueAtTime(value, now); }
+        p.linearRampToValueAtTime(p === tone.frequency ? (on ? 3200 : 20000) : (on ? .5 : 1), now + .4);
+      }
+    },
     /** Close or open everything, for when the tab is hidden. */
     shut(on, tau = .03) { glide(out.gain, on ? 0 : 1 / MAKEUP, tau, ctx.currentTime); }
   };
