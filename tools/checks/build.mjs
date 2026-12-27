@@ -18,7 +18,8 @@ await inspect(async (page, ok, server) => {
   const reach = (from, shut = () => false) => { const seen = new Set(from); for (const k of seen) for (const n of [...parts[k].imports ?? [], ...(parts[k].dynamicImports ?? []).filter(n => !shut(n))]) seen.add(n); return seen; };
   const doors = new Set(), floor = new Set(), played = theirs(reach(['index.html'], n => n.startsWith('src/book/') ? doors.add(n) : n.startsWith('src/trials/') && floor.add(n)));
   const only = (from, shut) => theirs(reach(from, shut)).filter((f, i, all) => !played.includes(f) && all.indexOf(f) === i), read = only(doors), tried = only(floor, n => n.startsWith('src/book/')), whole = asks('index.html').filter(f => !read.includes(f) && !tried.includes(f)), pages = files.filter(f => !whole.includes(f) && !read.includes(f) && !tried.includes(f));
-  ok('the game is small', kB(whole) < 1500, `${whole.length} files, ${kB(whole)} of 1500 kB to download, if one goes everywhere`);
+  /* 1600 since 27/12/2026: the plain, the town, the wheel and the others who play are in it now. Nobody waits for all of it: each place comes when its door does. */
+  ok('the game is small', kB(whole) < 1600, `${whole.length} files, ${kB(whole)} of 1600 kB to download, if one goes everywhere`);
   ok('the book comes when he opens it, and not before', read.length > 40, `${read.length} files, ${kB(read)} kB, if one reads it all, behind ${[...doors].map(n => basename(n).replace(/^_|-[^-]*\.js$|\.js$/g, '')).join(', ')}`);
   ok('the test floor is small, and nobody pays for it who does not go there', tried.length > 1 && kB(tried) < 80, `${tried.length} files, ${kB(tried)} of 80 kB`);
   ok.note(`and beside them, which no page names by itself: ${pages.length} files, ${kB(pages)} kB`);
