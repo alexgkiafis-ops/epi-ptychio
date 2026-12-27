@@ -13,7 +13,7 @@
 
    THE TRAIN    room.train: at put() go() seat() door() coaches() people() off() driver riders … (train.js says each)
    WHAT MOVES   nothing here remembers anything. room.heard = (what, { x, y, z }) => …   is told whatever makes a noise, by the names below and those of train.js
-       room.signal('in' | 'out', green)     that arm of the signal goes up and its lamp turns green
+       room.signal('in' | 'out', green)     that arm of the signal goes up and its lamp turns green. null: the lamp is out, as long as it still looks at the wagons
        room.lamp('silo' | 'mountain', on)   the lamp of that track, where the rails part. The blades of the switch lie towards the one that was lit last
        room.lever('switch')                 a lever goes down and comes back up      room.lever('entry', 'yes' | 'no' | null)   the one beside the board of the first drawing leans towards that lamp, or stands
        room.ramp.put(n)                     so many sacks lie on the table at the stop, at once. A sack that is on its way is gone
@@ -790,7 +790,7 @@ export async function createRoom(game) {
   const room = {
     scene, world, lightAt, shore, points, boards, floors: FLOORS, hides, train, ramp, heard: null, views: VIEWS, field: hands, wheat: wheat.tufts, stands, crowd: [], brushed: null,
     spawn: { x: 40, y: G, z: 62.6, yaw: N, look: N + .5, pitch: .08 }, exit: { x: 40, z: 67.4, w: 4.4, d: 5.8 }, twice, town, plate: patch, sign,
-    signal(id, green) { const a = arms[id]; if (!a) return room; a.to = green ? -.72 : 0; a.l.set(green ? GREEN_ : RED); return room; },
+    signal(id, green) { const a = arms[id]; if (!a) return room; a.to = green ? -.72 : 0; a.l.set(green ? GREEN_ : green === null ? DEAD : RED); return room; },
     lamp(id, on) { guards[id]?.set(GREEN_, !!on); if (on) bladeTo = id === 'silo' ? -.12 : 0; return room; },
     lever(id, side) { const l = levers[id]; if (id === 'entry') l.to = side === 'yes' ? -.62 : side === 'no' ? .62 : 0; else if (l) l.t = 0; return room; },   /* ΝΑΙ is on the left of whoever stands before it and looks south */
     tape(text = '', now = false) { const rows = Array.isArray(text), key = rows ? text.join('\n') : text = String(text ?? ''); if (key === typed?.key) return room; const from = rows && typed?.text[0] === text[0] ? text[0].length : 0; typed = { key, text, n: from, from, t: 0, long: rows ? text[0].length + text[1].length : text.length }; if (now || from === typed.long) { typed.n = typed.long; type(text); } else heard('tape', { x: WIRE.x, y: 2, z: WIRE.z }); return room; },
