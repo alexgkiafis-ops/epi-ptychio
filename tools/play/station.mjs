@@ -3,7 +3,8 @@
    --again makes the same mistakes three times. --mess tries slips, guesses and repairs. --aside visits the log and the backs of the boards.
    --only=3 starts at its numbered block. --to=2 ends at the second win, --to=light at the first flight.
    --bumper starts a push without E. */
-import { AGAIN, CALL, SIGNS, TASK } from '../../src/trials/station/words.js';
+import { AGAIN, CALL, SIGNS, TASK, TALLY } from '../../src/trials/station/words.js';
+import { BOX, admits } from '../../src/trials/station/line.js';
 import { readFile } from 'node:fs/promises';
 
 /* Check the actual screenshot. The model still knew about both rings when they disappeared under the floor.
@@ -35,6 +36,14 @@ export default async p => {
   const shot = async name => {
     console.log(name,await read()); const file = await p.shot(name);
     if (name === '28-alone' || name === '30-stuck-κ') await rings(p,file,name !== '28-alone');
+    if (name.startsWith('count-')) {
+      const n = Number(name.split('-')[1]), w = BOX[n-1], text = TALLY(n,BOX.length,w,admits(w));
+      p.ok('nameplate ' + name,await p.run(text => [...document.querySelectorAll('.label.slate:not(.off)>span')].some(s => {
+        const b = s.getBoundingClientRect();
+        return b.left >= 0 && b.right <= innerWidth && s.textContent === text;
+      }),text));
+      if (n) p.ok('train matches the count',await p.run("toy.yard.all.map(v=>v.kind).join('')") === 'Ε'+w);
+    }
     const layout = await p.run(() => {
       const shown = el => el && el.offsetHeight && getComputedStyle(el).visibility !== 'hidden';
       const root = document.querySelector('#ui'), task = root.querySelector('.goal .now p');
@@ -57,6 +66,14 @@ export default async p => {
         if (signs.length !== toy.play.meaning.size) issues.push('missing sign');
         const key = root.querySelector('.label.slate.dark:not(.off)>span');
         if (key) signs.push(key); else issues.push('missing letter key');
+      }
+      const hand = root.querySelector('.hand button');
+      if (shown(hand)) {
+        const b = hand.getBoundingClientRect();
+        for (const other of root.querySelectorAll('.prompt.on,.jump,.stick')) if (shown(other)) {
+          const c = other.getBoundingClientRect();
+          if (c.right>b.left && c.left<b.right && c.top<b.bottom && c.bottom>b.top) issues.push('button over '+other.className);
+        }
       }
       const boxes = [];
       for (const sign of signs) {
@@ -84,7 +101,7 @@ export default async p => {
     });
     if (call) p.ok('call at maker ' + name,call.visible && call.distance <= .9,JSON.stringify(call));
     if (p.phone && (/^\d+-arrow$/.test(name) || name === 'c7-lift')) {
-      p.ok('let go above E',await p.run(() => {
+      p.ok('let go beside E',await p.run(() => {
         const q = document.querySelector('[data-key="KeyQ"]')?.getBoundingClientRect();
         return q?.height > 0 && q.right <= innerWidth && q.top > 0 && q.bottom < innerHeight;
       }));
@@ -116,14 +133,14 @@ export default async p => {
     await p.go(x,Z + 5.29,{ near:.1 }); await p.wait(.21); await p.use('station-' + i); await p.wait(1);
     p.ok('block ' + i,await p.run('toy.part') === i);
   };
-  await pages('01-table',CALL.hello);
+  await pages('01-table',CALL.hello); await p.wait(.6); await shot('01-push');
   if ('bumper' in p.options) {
     await p.go(X+5.25,Z-2.1,{ near:.15 }); await p.go(X+5.14,Z-3.6,{ near:.1 });
     await p.wait(.6); await shot('end-of-train');
     if (p.phone) await p.walk(0,1,1.8); else await walk('A',1.8);
     await p.wait(.3); await shot('pushing');
     p.ok('he takes the rear wagon and rolls it without E',await p.run('toy.play.hand === toy.yard.all.at(-1) && toy.yard.all[0].x < 1.4'));
-    await p.wait(2.6); await shot('short');
+    await p.wait(.65); await shot('short');
     p.ok('a short push gets an answer',await p.run('toy.bubble') === CALL.short);
     return;
   }
@@ -147,7 +164,7 @@ export default async p => {
     return;
   }
   if (!p.options.only) {
-    if (p.phone) { if (p.options.size === '390x844') await p.walk(1,0,1.8); else { await p.walk(1,0,.43); await p.walk(0,1,1.8); } await p.wait(1); } else { await walk('D',.43); await walk('W',1.8); }
+    if (p.phone) { if (['390x844','360x640'].includes(p.options.size)) await p.walk(1,0,1.8); else { await p.walk(1,0,.43); await p.walk(0,1,1.8); } await p.wait(1); } else { await walk('D',.43); await walk('W',1.8); }
     await shot('02-approach');
     if (!await p.run('!!toy.play.hand')) { if (p.phone) await tap(1.96,-3.6,.33,1.8); else await p.act(); }
     await shot('03-grip');
@@ -248,7 +265,7 @@ export default async p => {
       }
       for (const [yes,n,line] of [[true,4,CALL.all],[false,1,CALL.guess],[true,3,CALL.who],[false,5,CALL.late]]) {
         await feet(); await until('shown === ' + n); await choose(yes);
-        await pages('b4-' + n,line); await until("step === 'ready'"); await p.wait(1);
+        await pages('b4-' + n + '-' + yes,line); await until("step === 'ready'"); await p.wait(1);
       }
       await pick(3);
     } else {
@@ -303,12 +320,19 @@ export default async p => {
   if (!p.phone) { await p.down('KeyE'); await wait('edit',''); await p.wait(.9);
     p.ok('held E cannot change the ring',await p.run('!game.spot && !toy.play.D.finals.length')); await p.up('KeyE');
   } else await wait('edit','');
-  await pages('27-why',CALL.first); await p.wait(.8); await shot('28-alone');
+  p.ok('no verdict before a train',await p.run('toy.signal === null'));
+  await pages('27-why',CALL.setup); await p.wait(.8); await shot('28-alone');
   if (messy) await help('help-ring',CALL.ring);
   await disc(0);
   await wait('lamp',''); await shot('29-double');
   await wait('in',''); await p.wait(1.15); await shot('29-engine');
   await wait('there',''); await shot('29-arrived');
+  await pages('29-lead',CALL.lead);
+  const ring = async (label,id,double) => {
+    await wait('pick'); await p.wait(.55); await shot(label);
+    if (double) await disc(id); else await p.key('KeyQ');
+    await until("step !== 'pick'",7);
+  };
   if (messy) {
     const lift = async (w,a) => {
       await wait('stuck',w); await p.wait(.9); await disc(a); await until('D.held !== null',6); await p.wait(.5);
@@ -318,38 +342,48 @@ export default async p => {
     await help('help-letter',CALL.without);
     await lift('κ',0); await help('help-held',later.get(CALL.circle)[0]);
     await p.key('KeyQ'); await p.wait(1.6); await shot('c1-let-go');
-    await lift('κ',0); await lay(1); await shot('c2-same');
+    await lift('κ',0); await lay(1); await pages('c2-same',CALL.twins);
+    await p.wait(.6); await shot('c2-choice'); await disc(1);
+    await ring('c2-kept',1,false);
     await wait('lamp','κ'); await shot('c2-wrong-red'); await wait('there','κ'); await pages('c3-passengers',CALL.red);
     await wait('edit','κ'); await p.wait(1); await shot('c4-repair'); await disc(1); await wait('lamp','κ'); await shot('c5-correct');
     await wait('there','κ'); await shot('c5-everyone');
-    await lift('κκ',1); await lay(3); await pages('c5-path',later.get(CALL.red)[0]);
-    await wait('edit','κκ'); await p.wait(.9); await disc(3);
-    await lift('κκπ',3); await lay(3);
-    await lift('πκκ',0); await lay(0);
-    await pages('c5-green',CALL.green); await wait('edit','πκκ'); await p.wait(.92); await shot('c6-red-arrow');
+    await lift('κκ',1); await lay(3); await pages('c5-more',later.get(CALL.twins)[0]); await disc(0);
+    await wait('lamp','κκ'); await shot('c5-merged');
+    p.ok('only the spare circle went away',await p.run("toy.play.D.laid.join() === 'p0,p1' && toy.play.D.machine.moves.some(a => a.join() === 'p1,κ,p0')"));
+    await lift('κκπ',0); await lay(0);
+    await wait('edit','κκπ'); await p.wait(.92); await shot('c6-red-arrow');
     await help('help-astray',later.get(CALL.circle)[1]);
     const before = await p.run('toy.play.D.text()');
     await disc(0); await until('D.held !== null',6); await p.wait(.5); await shot('c7-lift');
     await p.key('KeyQ'); await p.wait(.6); await shot('c8-back');
     p.ok('Q restores the wrong turn',await p.run('toy.play.D.text()') === before);
-    await disc(0); await until('D.held !== null',6); await p.wait(.5); await lay(0);
-    await pages('c8-route',later.get(CALL.green)[0]); await wait('edit','πκκ'); await p.wait(.92);
     await disc(0); await until('D.held !== null',6); await p.wait(.5); await lay(2);
-    await wait('stuck','πκκ'); await p.wait(.9); await shot('c9-onward');
-    await lift('πκκ',2); await lay(4); await lift('πκκ',4); await lay(5); await shot('c10-six');
+    await ring('c8-right',2,true);
+    await lift('πκκ',2); await lay(4); await ring('c9-green',4,true);
+    await lift('πκκ',4); await lay(5); await wait('twins'); await p.wait(.5); await disc(5); await ring('c10-six',5,true);
+    await pages('c10-wrong',CALL.green); await wait('edit'); await p.wait(.92); await shot('c10-repair'); await disc(5);
+    await pages('c10-saved',CALL.saved); await pages('c10-shut',CALL.shut);
+    await lift('κππ',1); await shot('c11-arrow'); await lay(3); await wait('twins'); await p.wait(.5); await disc(3);
+    await ring('c11-six',3,true);
+    await lift('κππ',3); await shot('c12-six-arrow');
     p.ok('six circles with their signs',await p.run('toy.play.meaning.size === 6'));
-    await lift('κππ',1); await shot('c11-six-arrow'); await lay(2);
-    await lift('κππ',2); await lay(2); await shot('c12-six-loops');
     return;
   }
   let n = 30;
   for (const [w,a,b] of [['κ',0,0],['κκπ',0,1],['πκκ',1,2],['πκκ',2,2],['κππ',1,1],['κπκπ',2,2]]) {
     await wait('stuck',w); await p.wait(.85); await shot(n++ + '-stuck-' + w);
     const left = await spot(2.4,-3.6,.24), right = await spot(3.12,-3.6,.24);
-    console.log('wagon px',right[0]-left[0]); p.ok('wagon at least 24 px long',right[0]-left[0] >= 24,JSON.stringify([left,right]));
+    /* Keep room for the second row of signs and both choices on the short phone. */
+    const min = p.options.size === '360x640' ? 19 : 24;
+    console.log('wagon px',right[0]-left[0]); p.ok('wagon at least '+min+' px long',right[0]-left[0] >= min,JSON.stringify([left,right]));
     await disc(a); await until('D.held !== null',6); await p.wait(.46); await shot(n++ + '-arrow');
     await disc(b); await until('D.held === null',6);
-    if (w === 'κκπ') { await p.wait(.3); await shot('35-new'); await pages('35-people',CALL.red); await wait('edit',w); await p.wait(.95); await shot(n++ + '-wrong-red'); await disc(1); }
+    if (a !== b) await ring(w === 'κκπ' ? '35-new' : '39-new',b,b === 1);
+    if (a === 2 && b === 2 && w === 'πκκ') {
+      await pages('40-saved',CALL.saved); await pages('40-shut',CALL.shut); continue;
+    }
+    if (w === 'κπκπ') await pages('47-shared',CALL.shared);
     if (a !== 1 || b !== 2) {
       await wait('lamp',w); await shot(n++ + '-lamp-' + w); if (w === 'κκπ') { await wait('in',w); await p.wait(1.1); await shot('37-going'); await wait('there',w); await shot('37-arrived'); }
       else if (await p.run('game.spot?.id === "station-fast"')) await press();
@@ -358,8 +392,14 @@ export default async p => {
   }
   p.ok('the three signs',await p.run(lines => lines.every(t => [...document.querySelectorAll('.label.slate.two>span')].some(s => s.textContent === t)),SIGNS));
   await pages('48-four',CALL.four);
-  for (let k=0;k<4;k++) { await until('tour === ' + k + ' && toy.play.step === "lamp"',24); await shot(n++ + '-again-' + (k+1)); }
-  for (const k of [1,9,16]) { await until('step === "count" && toy.play.count === '+k); await shot('count-'+k); }
+  for (let k=0;k<4;k++) {
+    if (k === 3) {
+      await pages('51-predict',CALL.predict); await p.wait(.5); await shot('51-signs');
+      await disc(2); await pages('51-look',CALL.look); await disc(1);
+    }
+    await until('tour === ' + k + ' && toy.play.step === "lamp"',24); await shot(n++ + '-again-' + (k+1)); }
+  await pages('51-front',CALL.front); await pages('52-box',CALL.check);
+  for (const k of [1,6,9,16]) { await until('step === "count" && toy.play.count === '+k); await p.wait(.2); await shot('count-'+k); }
   await pages(n++ + '-all-nineteen',CALL.end);
   await wait('open'); await p.wait(.5); await shot(n++ + '-opening');
   await pages('54-yours',CALL.box); await wait('box'); await p.wait(.91); await shot(n++ + '-yours');
@@ -373,6 +413,8 @@ export default async p => {
     if (x === -3.55) continue;
     await use(1.84,-3.6); await wait('lamp'); await shot(n++ + '-show');
     p.ok('own train',await p.run('toy.play.word') === (label === 'people' ? 'πκ' : 'κ'));
+    /* Whoever stands on the rails is asked to step back, and then it goes. */
+    for (let k = 0; k < 8 && !await p.run("toy.play.step === 'there'"); k++) { if (await p.run("document.querySelector('.goal .now p')?.textContent") === TASK.aside) { await shot('aside-' + label); await p.go(X - 1,Z - 1.9,{ near:.4 }); } await p.wait(.4); }
     await wait('there'); await shot('own-' + label);
     await wait('box'); await p.wait(.8);
   }

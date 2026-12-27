@@ -31,13 +31,15 @@ export async function createTrial(ctx) {
     release();
   }
   const handBack = () => { cool = .7; };
+  /* The second choice uses the same thumb position as putting an arrow down. */
+  const single = () => { if (on && !voice.speaking && !game.stage.holds) active.single?.(); };
+  const keep = button(HAND.single,single,{ key:'KeyQ' });
   const drop = () => active.drop?.(), back = button(HAND.let,drop,{ key:'KeyQ' });
-  function hold(value) {
-    /* On a phone the game takes Q out of its row and puts it over E. Give it back to the row for the next arrow. */
+  function hold(value,choose = false) {
+    /* On a phone the game takes Q out of its row and puts it beside E. Give it back to the row for the next arrow. */
     held = value;
-    const panel = value ? row(back) : null;
-    if (panel) { panel.style.marginLeft = 'auto'; panel.style.marginRight = '8vw'; }
-    game.panel(panel); game.keys(value ? { KeyQ:drop } : null);
+    const panel = value || choose ? row(choose ? keep : back) : null;
+    game.panel(panel); game.keys(value ? { KeyQ:drop } : choose ? { KeyQ:single } : null);
   }
   const yard = station({ ...ctx,sound });
   await rest();
@@ -47,9 +49,9 @@ export async function createTrial(ctx) {
   const home = [[.42,-2.14],[2.05,-4.48],[2.07,-5.34]];
   function pointAt(p) { maker.face(p.x,p.z); maker.look(p); maker.pose('point'); }
   function comes() {
-    greets = false;
+    waited = 0;
     const p = at(...home[part]);
-    if (first()) hurry({ view:game.view,maker,to:p,far:7,beside:[[8.4,5.6],[-8.4,5.6],[8.4,-1],[-8.4,-1],[8.4,8],[-8.4,8]].map(([x,z]) => at(x,z)) });   /* nobody waits for his explanation longer than he has to */
+    if (first()) hurry({ view:game.view,maker,to:p,far:7,beside:[[8.4,-1],[-8.4,-1],[0,8.6],[8.4,5.6],[-8.4,5.6],[8.4,8],[-8.4,8]].map(([x,z]) => at(x,z)) });   /* nobody waits for his explanation longer than he has to */
     maker.pose('idle'); maker.walk(p.x,p.z,{ run:true }); maker.look('hero');
   }
   function begin(i, pack = false) {
@@ -67,7 +69,7 @@ export async function createTrial(ctx) {
   const games = [grip(s),slit(s),await drawing(s)]; begin(0);
   /* He speaks first, always. Whoever walked straight to the little train pushed it all the way in and never heard what it is, because he only explained it to those who waited for him
      («in the minigame he doesnt explain anything just starts playing», the user about the duel, 27/12/2026). Until he has said it nothing on the table can be taken. */
-  let waited = 0, greets = false;
+  let waited = 0;
   const shows = () => pointAt(at(-4.65,-4.5));
   const first = () => !part && !seen;
   const quietNow = () => first() || voice.speaking || cool > 0 || speeding || next || active.ending;
@@ -90,10 +92,10 @@ export async function createTrial(ctx) {
   const drive = (m,w,dt) => voice.speaking ? { ...w,x:0,z:0,jump:false } : first() ? w : active.drive?.(m,w,dt) ?? w;
   function track(w,h) {
     /* From block 2 the speaker is beyond the rails. Leave room on his side until the player comes closer. */
-    const tall = w < h, slit = part === 1, near = pos().z < .4 && !(active.outside?.z > -.45);
+    const tall = w < h, short = tall && h <= 730, slit = part === 1, near = pos().z < .4 && !(active.outside?.z > -.45);
     /* Leave the buffer below the portrait task and the last coach above the thumb. */
-    const across = near ? slit ? 7.36 : 8.84 : slit ? 15.9 : 13.6;
-    return tall ? { yaw:-Math.PI / 2,pitch:1.4,reach:8.1,across,up:.26,about:{ ...at(near ? slit ? .84 : .48 : .25,near ? -3.35 : slit ? -1.3 : .08),k:near ? .92 : 1 } }
+    const across = near ? slit ? 7.36 : short ? 10.05 : 8.84 : slit ? 15.9 : 13.6;
+    return tall ? { yaw:-Math.PI / 2,pitch:1.4,reach:8.1,across,up:.26,about:{ ...at(near ? slit ? .84 : short ? 1.24 : .48 : .25,near ? -3.35 : slit ? -1.3 : .08),k:near ? .92 : 1 } }
       : { yaw:Math.PI,pitch:near ? 1.26 : .94,reach:near ? h < 485 ? 8.47 : 7.72 : 10.9,across:13.6,up:.25,about:{ ...at(0,near ? -2.5 : 1.13),k:.92 } };
   }
   return {
@@ -117,14 +119,15 @@ export async function createTrial(ctx) {
       top.head.rotation.y += (face - top.head.rotation.y) * (1 - Math.exp(-dt * 9));
       if (!on) return;
       if (game.stage.holds) { heldScene = true; return; }
-      if (heldScene && held) hold(true);
+      if (heldScene && (held || active.step === 'pick')) hold(held,!held);
       heldScene = false; cool = Math.max(0,cool - dt);
-      /* He begins while he is still running up, and points when he has arrived: nobody stands before a toy that he may not touch and waits. */
-      if (!seen && (!maker.walking || (waited += dt) > 1.6)) {
-        const greet = first(); seen = true; waited = 0; greets = greet && maker.walking;
-        if (greet) tell(CALL.hello,() => { top.bright(true); if (!greets) shows(); },pos().x < 0 ? 'right' : 'left');
+      /* The first view may still be moving. Once the table is in sight, give a
+         distant maker a second chance to start just outside the picture. */
+      if (first() && maker.walking && waited >= 0 && (waited += dt) >= .64) { comes(); waited = -1; }
+      if (first() && !maker.walking) {
+        seen = true;
+        tell(CALL.hello,() => { top.bright(true); shows(); },pos().x < 0 ? 'right' : 'left');
       }
-      if (greets && !maker.walking) { greets = false; if (voice.speaking) shows(); }
       if (voice.update(dt)) { active.during?.(dt,time); return; }
       if (next && (next -= dt) <= 0) { next = 0; begin(part + 1,part === 0); }
       active.update(dt,time);
@@ -133,9 +136,11 @@ export async function createTrial(ctx) {
       if (first()) return { text:TASK.first };
       const task = !next && (voice.speaking ? active.ending ? null : MAKER.goals.hear : active.goal());
       if (!task) return null;
-      return { ...task,want:TASK.want[part],parts:PARTS.map((text,i) => ({ text,done:won[i] })) };
+      /* The train does not run him over: it waits, and with no word about it nothing moved any more and nobody knew why. */
+      const aside = s.run.waits && !voice.speaking && { text:TASK.aside,at:null };
+      return { ...task,...aside,want:TASK.want[part],parts:PARTS.map((text,i) => ({ text,done:won[i] })) };
     },
-    won:() => won, begun:() => begun && MENU, restart() { voice.clear(); begin(0); games[2].clear(); seen = greets = false; waited = 0; },
-    probe:{ yard,label:voice.label,get speaking() { return voice.speaking; },get locked() { return voice.speaking || cool > 0 || speeding; },get part() { return part + 1; },get play() { return active; },get bubble() { return voice.bubble; },pos }
+    won:() => won, begun:() => begun && MENU, restart() { voice.clear(); begin(0); games[2].clear(); seen = false; waited = 0; },
+    probe:{ yard,label:voice.label,get speaking() { return voice.speaking; },get locked() { return voice.speaking || cool > 0 || speeding; },get signal() { return top.lit; },get part() { return part + 1; },get play() { return active; },get bubble() { return voice.bubble; },pos }
   };
 }

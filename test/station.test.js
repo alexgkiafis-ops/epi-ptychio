@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { BOX, BUFFER, CORNER, END, admits, beside, known, lift, limit, put, rear, rest, roll, rows, seat, train } from '../src/trials/station/line.js';
 import { answer, ROUNDS } from '../src/trials/station/judge.js';
 import { readFileSync } from 'node:fs';
-import { AGAIN, CALL, SIGNS, TASK } from '../src/trials/station/words.js';
+import { AGAIN, CALL, SIGNS, TASK, HAND, TALLY } from '../src/trials/station/words.js';
 import { signs } from '../src/trials/station/signs.js';
 import { differ } from '../src/theory/automata.js';
 import { SCENE, parade, mind, astray, broken, lost, next, read } from '../src/trials/station/reader.js';
@@ -60,10 +60,11 @@ test('hands rearranging the box cannot force an overlap or empty a moving coach'
 });
 
 test('every time for either foot, including after the last wagon', () => {
+  assert.equal(answer(1,false,3,true).line,CALL.late);
   assert.deepEqual(ROUNDS,['κππ','κπκπ','πκκπ','κκππ']);
   for (const [i,w] of ROUNDS.entries()) for (let n = -1; n <= w.length + 1; n++) for (const yes of [true,false]) {
     const no = [0,3,2,0][i], right = no ? !yes && n >= no : yes && n >= w.length;
-    const line = no ? yes ? CALL.who : n < no ? CALL.guess : n > w.length ? CALL.late : CALL.quick : !yes ? CALL.why : n < w.length ? CALL.early : CALL.all;
+    const line = no ? yes ? CALL.who : n < no ? CALL.guess : n >= w.length ? CALL.late : CALL.quick : !yes ? CALL.why : n < w.length ? CALL.early : CALL.all;
     assert.deepEqual(answer(i,yes,n),{ pass:right,line,next:i + Number(right) });
   }
 });
@@ -148,11 +149,11 @@ test('the first wrong turn takes precedence over changing a ring',() => {
 });
 test('the station script contains both routes, each task and every page of the shorter replies',() => {
   const script = readFileSync(new URL('../docs/script-station.md',import.meta.url),'utf8');
-  for (const text of [...SIGNS,...Object.values(CALL).flat(),...AGAIN.flat(Infinity),...Object.values(TASK).flat(),TASK.astray('κ'),TASK.astray('π'),TASK.ring(true),TASK.ring(false)])
+  for (const text of [...Object.values(HAND),...BOX.map((w,i) => TALLY(i+1,BOX.length,w,admits(w))),...SIGNS,...Object.values(CALL).flat(),...AGAIN.flat(Infinity),...Object.values(TASK).flat(),TASK.astray('κ'),TASK.astray('π'),TASK.ring(true),TASK.ring(false)])
     if (typeof text === 'string') assert.ok(script.includes(text),text);
   const replies = new Map(AGAIN);
-  assert.equal(replies.size,23);
-  assert.deepEqual(AGAIN.filter(([, [,last]]) => !last).map(([first]) => first),[CALL.wide,CALL.mine,CALL.another]);
+  assert.equal(replies.size,25);
+  assert.deepEqual(AGAIN.filter(([, [,last]]) => !last).map(([first]) => first),[CALL.twins,CALL.look,CALL.wide,CALL.mine,CALL.another]);
   assert.deepEqual(replies.get(CALL.wide),['Πάλι σκάλωσαν οι πέτρες στη γωνία.','']);
   for (const pair of [CALL.early,CALL.guess]) for (const pages of replies.get(pair)) {
     assert.ok(Array.isArray(pages) && pages.length === 2 && pages.every(Boolean));

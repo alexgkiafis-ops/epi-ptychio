@@ -19,10 +19,10 @@ export function signs(game,places,origin) {
   }
   function clear() { meaning.clear(); left = 0; paint('p0',0); }
   clear();
-  function light(dt,lit,bright) {
+  function light(dt,lit,bright,pair) {
     left = Math.max(0,left-dt);
     for (const [id,n] of meaning) {
-      const match = left && n === flash;
+      const match = pair ? pair.includes(id) : left && n === flash;
       const shade = match || id === lit && bright ? ' hot' : id === lit ? ' good' : '';
       const b = boards.get(id);
       if (shade !== b.shade) { b.shade = shade; b.look?.('slate two' + shade); }
@@ -34,8 +34,9 @@ export function signs(game,places,origin) {
     remove(id) { meaning.delete(id); },
     add({ from,to,letter },prefix) {
       const n = prefix ? mind(prefix) : mind(['','π','πκ'][meaning.get(from)] + letter);
-      if ([...meaning.values()].includes(n)) { flash = n; left = 1.15; }
-      paint(to,n);
+      const match = [...meaning.keys()].find(id => meaning.get(id) === n);
+      if (match) { flash = n; left = 1.15; }
+      paint(to,n); return match;
     }
   };
 }

@@ -82,7 +82,9 @@ export function slit(s) {
     game.hero.face(feet.x,feet.z - 1);
   }
   function choose(n) {
-    run.fastFor(seen.has(i)); seen.add(i); call(''); step = 'show'; pick = n; result = answer(i,n === 0,shown); t = 0; walk = null;
+    run.fastFor(seen.has(i)); seen.add(i); call(''); step = 'show'; pick = n;
+    /* The nose of the last wagon appears before the click that counts it. */
+    result = answer(i,n === 0,shown,yard.all.at(-1).car.visible); t = 0; walk = null;
     top.lamp(!n); sound('plate'); sound('signal'); sound('gate');
     for (const v of yard.all) v.car.visible = true;
   }
@@ -121,13 +123,18 @@ export function slit(s) {
       behind = z < -3.38;
       if (up === 1 && dist(X) <= .45) begin();
     } else if (step === 'lesson') {
-      /* Let the lens arrive at the slit before he points. The clock of the engine starts after both pages. */
-      if (!first) { top.lamp(null); step = 'pass'; t = 0; }
+      /* Let the lens arrive at the slit before he points. The clock of the engine starts after the last page. */
+      if (!first) { yard.all.at(-1).car.visible = false; top.lamp(null); step = 'pass'; t = 0; }
       else if ((t += dt) >= .64 && !s.maker.walking) {
         first = false;
         s.tell(CALL.light,text => {
           const signal = text === CALL.light[0];
           top.lamp(signal ? 'both' : null);
+          /* Show the actual tail light before the train starts. */
+          const tail = yard.all.at(-1);
+          if (text === CALL.light[2]) {
+            tail.car.visible = true; tail.x = X - .36; yard.tick(0,1,false);
+          }
           const p = signal ? at(1.15,-4.5) : at(X,-3.05);
           s.pointAt(p);
         });
