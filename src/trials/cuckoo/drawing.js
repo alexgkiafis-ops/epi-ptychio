@@ -2,7 +2,7 @@
    near the tail of each arrow. We keep the old end in hand until the pigeon lets go, including on the way out of the square. */
 import { createDiscs } from '../../courses/k25/land/discs.js';
 import { beat, chain } from './rules.js';
-import { KEYS, NAMES, SAY } from './words.js';
+import { arrowName, CORNERS, discName, KEYS, NAMES, SAY } from './words.js';
 
 const places = [[-3.7, -1.1, 210, 90], [1.3, -1.1, 135, 155], [-1.2, 3.2, 270, 56], [3.8, 3.2, 55, 300]];
 const r = 1.2;
@@ -74,14 +74,15 @@ export async function drawing({ game, group, at, rest }, laid, marked) {
     ({ id: 'p' + i, name: ' ', x: x + centre.x, y: z + centre.z, loop, stubs: { a }, side: i < 2 ? 'up' : 'down', wide: 13, ...!i && { arms: 270 } }));
   const floor = { id: 'cuckoo', places: slots, face: Math.PI, r, pitch: 1.24, rows: 2, near: true, alphabet: ['a'], start: 'p0', post: null,
     words: { a: KEYS.clack }, signs: { a: KEYS.clack } };
-  let path, was, red, times, guide, n = 2, empty, grip, choosing, marking, waiting = 0;
-  const walked = new Set(), cuts = new Set();
+  let path, was, pickup, red, times, guide, n = 2, empty, grip, mark, target;
+  const walked = new Set();
+  const nameOf = id => D.words(id).trim().split(' ').at(-1) || CORNERS[slots.findIndex(q => q.id === id)];
   const D = await createDiscs(game, floor, { passes: false, silent: true, y: .008, says: {
-    lay: e => ({ verb: e.fresh ? KEYS.fresh : KEYS.lay, title: e.fresh ? '' : e.name.trim() }),
-    mark: e => ({ verb: e.there ? KEYS.unmark : KEYS.mark, title: e.name.trim() })
+    lay: e => ({ verb: KEYS.lay, title: e.fresh ? KEYS.fresh + ' (+)' : discName(nameOf(e.to)) }),
+    mark: e => ({ verb: e.there ? KEYS.unmark : KEYS.mark, title: discName(nameOf(e.id)) })
   }, on: {
     take(e) {
-      was = e.was; if (red?.blame.arrow?.[0] === e.from) D.blame(null);
+      pickup = D.over; was = e.was; if (red?.blame.arrow?.[0] === e.from) D.blame(null);
       game.sound('pencil'); if (empty && n === 2) game.sound('pencil');
     },
     drop(e) { if (was) D.wire([[e.from, 'a', was]]); D.blame(red?.blame); game.sound('wipe', { gain: .5 }); },
@@ -107,33 +108,46 @@ export async function drawing({ game, group, at, rest }, laid, marked) {
   /* The plan belongs to these four tiles alone. A blank plate is still on a real disc. Only one hollow is ever open. */
   D.plan.crossed = id => id !== empty;
   const stubs = places.map(([x, z, , a]) => stub(game, D.group, x + centre.x, z + centre.z, a));
+  /* One vacant place can take a new circle. Give it a chalk outline of its own on the dark tiles. */
+  const chalk = game.writing({ on: D.group, face: 'up', at: { ...centre, y: .045 }, w: 2.5, h: 2.5, ink: '#38271a',
+    draw(p) {
+      p.ring(1.25, 1.25, 1.15, { line: .095, fill: '#fff3ce', dash: [.33, .18] });
+      p.line([[.78,1.25],[1.72,1.25]], { line: .16 }); p.line([[1.25,.78],[1.25,1.72]], { line: .16 });
+    } });
+  /* While he talks about the extra ring, trace it in chalk without changing any calls. */
+  const previews = slots.map(q => game.writing({ on: D.group, face: 'up', at: { x: q.x, z: q.y, y: .2 }, w: 2.4, h: 2.4,
+    draw(p) { p.ring(1.2, 1.2, .92, { line: .1, ink: '#8b4013', dash: [.33, .13] }); } }));
   const dist = q => Math.hypot(game.hero.x - q.x, game.hero.z - q.y);
-  /* When the task names one arrow, even a foot on a different circle means that arrow.
-     Use the same handle for the label and the action, including a tap on the floor. */
+  /* Both fingers and feet use the same job. A named arrow has just one handle, even across the room.
+     Only an explicit change of an earlier arrow lets the player pick which one to lift. */
   const handles = new Map(), ground = D.spots.find(s => s.ground).ground, pointedAt = ground.pointed;
   ground.pointed = (x, z) => {
     const disc = slots.find(q => D.there(q.id) && Math.hypot(x - q.x, z - q.y) <= r + .08);
-    if (disc && choosing && !D.held) return { x: disc.x, z: disc.y, spots: [disc.mark] };
+    if (disc && !D.held && (mark || grip)) return { x: disc.x, z: disc.y, spots: [mark ? disc.mark : disc.take] };
     return pointedAt(x, z);
   };
   for (const q of slots) {
     const id = q.id, spot = key => D.spots.find(s => s.id === 'cuckoo-' + id + '-' + key);
-    const arrow = spot('a'), take = spot('take'), mark = spot('final');
-    q.mark = mark; handles.set(id, arrow);
+    const arrow = spot('a'), take = spot('take'), ring = spot('final');
+    q.mark = ring; q.take = take; handles.set(id, arrow);
     const has = () => D.machine.moves.some(([from]) => from === id);
     const from = () => typeof grip === 'string' ? grip : id;
-    arrow.title = () => red?.blame.arrow?.[0] === id ? KEYS.red : has() ? KEYS.arrow : KEYS.cut;
-    take.verb = () => handles.get(from()).verb(); take.title = () => handles.get(from()).title(); take.do = () => D.take(from(), 'a');
-    mark.when = () => marking && !D.held && D.there(id) && dist(q) <= (choosing ? r + .08 : .5) && (!red || red.target === id);
-    take.when = () => !!grip && !D.held && D.over === id && !mark.when();
+    arrow.title = () => arrowName(red?.blame.arrow?.[0] === id ? KEYS.red : has() ? KEYS.arrow : KEYS.cut, nameOf(id));
+    take.verb = () => handles.get(from()).verb(); take.title = () => handles.get(from()).title();
+    ring.when = () => !!mark && !D.held && D.there(id) && dist(q) <= r + .08 && (!target || target === id) &&
+      D.finals.includes(id) === (mark === 'unmark');
+    take.when = () => !!grip && !D.held && D.over === id;
     arrow.when = () => !!grip && !D.held && D.there(id) && from() === id && !D.over;
+    take.do = () => take.when() && D.take(from(), 'a');
+    arrow.do = () => arrow.when() && D.take(id, 'a');
+    ring.do = () => ring.when() && D.put('final', id);
   }
   function name() {
     path = chain(D.machine); D.plan.rails(D.machine.moves);
     empty = slots.slice(0, n + 1).find(q => !D.there(q.id))?.id;
     for (const id of path.blank) D.name(id, ' ');
     path.ids.forEach((id, i) => D.name(id, NAMES[i]));
-    slots.forEach(({ id }, i) => plates[i].write(D.there(id) && D.words(id)));
+    slots.forEach(({ id }, i) => plates[i].write(D.there(id) && (D.words(id).trim() || CORNERS[i])));
     D.dim(path.blank.map(id => [id, 'a']));
   }
   let pointed;
@@ -153,31 +167,39 @@ export async function drawing({ game, group, at, rest }, laid, marked) {
     point(red.to);
     return SAY.went(beat(path.ids.length, n), D.words(red.to).split(' ').at(-1));
   }
-  function controls(cut, rings, edit, choose, dt, talking, start) {
+  function controls(job, talking, start, cut, manual, preview) {
     if (pointed && !talking) point();
-    /* The pigeon may be standing on a name while comparing it to the count over the oven. */
     const held = D.held;
-    for (const plate of plates) plate.front(plate === pointed || !!held || choose);
-    grip = cut ? path.last : edit && (red ? red.blame.arrow?.[0] : true);
-    choosing = choose || edit && red && !red.blame.arrow;
-    marking = rings && (choosing || grip === true);
-    const to = guide ? [red.target ?? empty] : null;
-    waiting = cut ? waiting + dt : 0;
-    D.may({ arrows: grip === true ? true : grip ? [[grip, 'a']] : false, centre: marking ? 'final' : null, to });
-    D.show({ dents: !!empty && (n === 3 || !!D.held || !!guide) });
-    const hint = start ? { start: true, state: D.start } : guide ? { states: to } : choose ? { states: D.laid } : D.held && waiting >= 15 ? { states: [...D.laid, empty] } : null;
-    D.hint(hint);
-    if (edit) for (const [id] of D.missing) if (D.there(id)) cuts.add(id);
+    grip = !talking && job.grip; mark = !talking && job.mark; target = job.target;
+    for (const plate of plates) plate.front(plate === pointed || !!held || !!mark);
+    /* In a repair the old end is what he is changing. Standing still after a lift must never
+       offer to put it back or make a loop. He can still draw either through Changes. */
+    if (pickup !== D.over) pickup = null;
+    const to = !held ? null : manual ? pickup ? [] : null : guide ? [red.target ?? empty] :
+      [...D.laid, empty].filter(id => id && id !== held.from && id !== was);
+    D.may({ arrows: grip === true ? true : grip ? [[grip, 'a']] : false, centre: mark ? 'final' : null, to });
+    const plus = !!empty && (cut || !!held || !!guide || n === 3);
+    D.show({ dents: false, start });
+    previews.forEach((sign, i) => sign.show(preview && D.there(slots[i].id)));
+    chalk.show(plus);
+    if (plus) {
+      const q = slots.find(q => q.id === empty);
+      chalk.mesh.matrix.setPosition(q.x, .055, q.y); chalk.mesh.matrixWorldNeedsUpdate = true;
+      chalk.tint(D.over === empty || guide ? '#ffda48' : '#ffffff');
+    }
+    D.hint(start ? { start: true, state: D.start } : guide && held && !manual ? { states: to } :
+      mark ? { states: D.laid.filter(id => (!target || id === target) && D.finals.includes(id) === (mark === 'unmark')) } : null);
   }
   function update(dt, time, who) {
     D.update(dt, time, who);
+    /* The broken end is part of the drawing before the first clack. */
     const missing = D.missing;
-    slots.forEach(({ id }, i) => stubs[i](cuts.has(id) && missing.some(([q]) => q === id) && D.held?.from !== id, time));
+    slots.forEach(({ id }, i) => stubs[i](D.there(id) && missing.some(([q]) => q === id) && D.held?.from !== id, time));
   }
   function restLamp() { point(); if (D.held) D.drop(); D.hurry(); D.lamp(null); D.may(null); D.hint(null); }
   function recipe(count) { n = count; walked.clear(); times = {}; clear(); name(); }
-  function reset() { restLamp(); cuts.clear(); D.load(''); recipe(2); D.group.visible = false; }
+  function reset() { restLamp(); D.load(''); recipe(2); D.group.visible = false; }
   reset();
-  return { D, reset, restLamp, fail, clear, controls, update, recipe, walked, cuts,
+  return { D, reset, restLamp, fail, clear, controls, update, recipe, walked,
     get red() { return red; }, get guide() { return guide; }, get path() { return path; } };
 }

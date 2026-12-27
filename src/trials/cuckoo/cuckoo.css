@@ -8,7 +8,7 @@
 #ui .cuckoo .do[hidden]{display:none}
 #ui .cuckoo kbd{background:var(--ink);color:var(--cream);padding:.25rem .4rem;font:bold 20px/1 Commissioner,system-ui,sans-serif}
 #ui .cuckoo .do:active{transform:translate(-50%,4px);box-shadow:0 1px var(--ink)}
-#ui .cuckoo:is([data-key=pull],[data-key=cancel],[data-key=again]) .do{left:auto;right:2%;transform:none}
+#ui .cuckoo:is([data-key=pull],[data-key=cancel],[data-key=back],[data-key=again]) .do{left:auto;right:2%;transform:none}
 #ui .hud:has(.cuckoo[data-key=call]) .jump{display:none}
 #ui .hud:has(.cuckoo[data-key=call]) .stick:not(.held){bottom:95px}
 #ui[data-hands=touch] .cuckoo kbd{display:none}
@@ -16,9 +16,7 @@
   #ui .cuckoo .do{font-size:21px;padding:.4rem .8rem;bottom:max(14px,env(safe-area-inset-bottom))}
   #ui .cuckoo[data-key=call] .do{width:90%;min-height:62px}
   #ui .cuckoo:not([data-key=call]) .do{left:auto;right:9%;bottom:max(9px,env(safe-area-inset-bottom));min-height:50px;width:max-content}
-  #ui[data-hands=touch] .hud:has(.cuckoo[data-part=draw]) .jump{bottom:max(72px,var(--b))}
   #ui[data-hands=touch] .hud:has(.cuckoo) .dock{bottom:calc(var(--b) + var(--base) - 10px)}
-  #ui[data-hands=touch] .hud:has(.cuckoo) .prompt .what{display:none}
 }
 
 /* Leave the drawing on the left of the conversation on a wide screen. On a tall one the box fits below it. */
@@ -58,7 +56,6 @@
 }
 @media (orientation:landscape) and (max-height:500px){
   #ui[data-hands=touch] .hud:has(.cuckoo[data-part=draw]) .dock{bottom:calc(86px + 1.1 * var(--cap))}
-  #ui[data-hands=touch] .hud:has(.cuckoo) .prompt .what{display:none}
   #ui[data-hands=touch] .hud:has(.cuckoo) .stick:not(.held){bottom:12px}
   #ui:has(.cuckoo[data-part=draw]) .goal{left:10px;max-width:24vw}
   #ui:has(.cuckoo[data-part=draw]):is([data-talk],:has(.reply:not(:empty))) .goal{left:auto;right:65px;max-width:25vw}
@@ -67,15 +64,47 @@
 /* The bottom row belongs to E and the way back, even on the first page of a conversation. */
 #ui[data-framed]:has(.cuckoo) .talk{padding-bottom:3.25rem}
 .cuckoo .strip:not([hidden]){display:flex;align-items:center;gap:5px;position:absolute;left:50%;top:12px;transform:translateX(-50%);padding:7px 9px;background:#fff0cc;color:var(--ink);border:2px solid;box-shadow:0 2px var(--ink);font:700 17px/1.1 Commissioner,system-ui,sans-serif;white-space:nowrap}
-.cuckoo .strip i{width:12px;height:12px;border:2px solid}
-.cuckoo .strip i.full{background:var(--ink);animation:cuckoo-fill .55s}
-.cuckoo .strip span:not(:empty){margin-left:5px}
 .cuckoo .strip .fresh{animation:cuckoo-fill .55s}
 @keyframes cuckoo-fill{40%{background:var(--yellow);transform:scale(1.13)}}
 @media (orientation:portrait){
-  .cuckoo .strip:not([hidden]){top:18%;font-size:16px}
-  .cuckoo:not([data-part=draw]) .strip:not([hidden]){top:10%}
+  .cuckoo .strip:not([hidden]){top:17%;font-size:15px}
+  .cuckoo:not([data-part=draw]) .strip:not([hidden]){top:13%}
   .cuckoo[data-part=draw]:has(.reply:not(:empty)) .strip{top:11%}
-  #ui[data-hands=touch]:has(.cuckoo[data-key=cancel]) .goal{top:calc(var(--t) + 52px);max-width:calc(100% - var(--l) - var(--e))}
-  #ui[data-hands=touch] .hud:has(.cuckoo.arrow) .prompt .what{display:flex}
+}
+.cuckoo .strip b{display:flex;align-items:center;gap:4px}
+.cuckoo .strip b::before{content:'';width:10px;height:10px;border:2px solid}
+.cuckoo .strip b.full::before{background:var(--ink);animation:cuckoo-fill .55s}
+.cuckoo .strip.count b{display:none}
+.cuckoo .flash:not([hidden]){position:absolute;left:50%;top:21%;transform:translateX(-50%) rotate(-5deg);background:var(--ink);color:var(--yellow);padding:.25rem .7rem;font:800 26px/1.1 Commissioner,system-ui,sans-serif}
+.cuckoo .flash.dark{top:calc(50% - min(32vw,22vh) - 48px);font-size:34px;background:#100d10;color:#ffe9ac}
+.cuckoo-shade .door.lit{border:6px solid #fff9d6;box-shadow:0 0 42px #ffc838,inset 0 0 42px #ffae40}
+#ui .cuckoo .tools:not([hidden]){position:absolute;bottom:4vh;left:2%;display:flex;gap:5px}
+#ui .cuckoo .tools button:not([hidden]){display:flex;align-items:center;gap:.45rem;background:var(--cream);border:2px solid;box-shadow:0 3px var(--ink);min-height:46px;color:var(--ink);font:700 18px/1.1 Commissioner,system-ui,sans-serif;padding:.4rem .65rem;pointer-events:auto}
+#ui:has(.cuckoo .tools .arrow:not([hidden])) .dock{visibility:hidden}
+@media (orientation:portrait){
+  #ui[data-hands=touch] .hud:has(.cuckoo) .prompt b span{font:700 17px/1.1 Commissioner,system-ui,sans-serif;padding:0 8px}
+  #ui[data-hands=touch] .hud:has(.cuckoo) .prompt .name{font-size:15px}
+  #ui[data-hands=touch] .hud:has(.cuckoo[data-part=draw]) .jump{display:none}
+}
+/* The close camera leaves the pigeon behind. The maker is in view, so leave out the distance to the last outdoor camera. */
+#ui[data-framed]:has(.cuckoo) .talk .far{display:none}
+@media (orientation:portrait){
+  #ui[data-talk] .cuckoo[data-part=draw] .strip{top:9%}
+  #ui[data-hands=touch] .hud:has(.cuckoo[data-part=draw]) .dock{bottom:68px;left:calc(var(--l) + var(--base) + 2px);right:6px;justify-content:flex-end}
+  #ui[data-hands=touch] .hud:has(.cuckoo[data-part=draw]) .prompt{flex-direction:column;gap:6px;padding:5px;width:100%;max-width:245px}
+  #ui[data-hands=touch] .hud:has(.cuckoo[data-part=draw]) .prompt b span{min-height:30px;justify-content:center;width:100%}
+  #ui[data-hands=touch] .hud:has(.cuckoo[data-part=draw]) .prompt .name{text-align:center}
+  #ui .cuckoo[data-part=draw] .do{bottom:10px;right:6px;font-size:17px;padding:.3rem .6rem;min-height:46px}
+  #ui .cuckoo .tools:not([hidden]){left:auto;right:6px;bottom:10px}
+  #ui .cuckoo[data-key=pull] .tools{right:114px}
+  #ui .cuckoo .tools button:not([hidden]){font-size:15px;min-height:44px;padding:.25rem .4rem}
+  #ui .cuckoo .tools:has(.arrow:not([hidden])) button:not([hidden]){width:100%;justify-content:center;min-height:40px}
+  #ui[data-hands=touch] .hud:has(.cuckoo .tools .arrow:not([hidden])) .stick{visibility:hidden}
+  #ui .cuckoo .tools:has(.arrow:not([hidden])){left:10px;right:6px;bottom:67px;display:grid;grid-template-columns:repeat(3,1fr)}
+}
+/* On the shortest phone give the clack the strip's place while he shows when to take the tray out. */
+@media (orientation:portrait) and (max-height:700px){
+  .cuckoo[data-part=play]:has(.reply:not(:empty)) .strip{display:none}
+  .cuckoo[data-part=play]:has(.reply:not(:empty)) .flash:not([hidden]){top:13%}
+  #ui:has(.cuckoo-shade:not([hidden])) .hud:has(.cuckoo[data-key=call]) .stick:not(.held){bottom:83px;scale:.87;transform-origin:bottom left}
 }

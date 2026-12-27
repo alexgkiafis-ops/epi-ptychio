@@ -16,9 +16,6 @@ export function arrive(m, from, clacks, guard = false, n = 2) {
   return { at, call, take: call || clacks > n || guard && clacks === n, wrong: call !== (clacks === n) };
 }
 
-/** A turn within half a second of the call catches up while the maker runs over. */
-export const caught = (clacks, left, n = 2) => clacks < n && left <= .500001 ? clacks + 1 : clacks;
-
 /** Name the discs by first visit. A part left off this path is still there, ready to be joined again. */
 export function chain(m) {
   const ids = [];
