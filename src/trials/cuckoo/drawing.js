@@ -1,8 +1,7 @@
 /* The tiles use the ordinary floor's hands and rolling lantern. This drawing has only one letter, so we can put its plate
    near the tail of each arrow. We keep the old end in hand until the pigeon lets go, including on the way out of the square. */
 import { createDiscs } from '../../courses/k25/land/discs.js';
-import { SENTENCES } from '../../courses/k25/land/floor.js';
-import { chain } from './rules.js';
+import { beat, chain } from './rules.js';
 import { KEYS, NAMES, SAY } from './words.js';
 
 const places = [[-3.7, -1.1, 210, 90], [1.3, -1.1, 135, 155], [-1.2, 3.2, 270, 56], [3.8, 3.2, 55, 300]];
@@ -20,15 +19,15 @@ function plate(game, D, id) {
     last = words;
     sign.draw(p => {
       p.box(.03, .03, w - .06, h - .06, { line: .06 });
-      if (words.trim()) p.text(D.plan.words(words), w / 2, h / 2, { size: h * .43, wide: w - .18 });
+      if (words.trim()) p.text(words.replace(' το ταψί', '\nτο ταψί'), w / 2, h / 2, { size: h * .43, wide: w - .18 });
     });
   }
   /* He may be standing on the very word the maker names. Bring just that card to the front while they read it. */
-  function point(yes) {
-    sign.tint(yes ? '#ffdb67' : '#ffffff');
+  function front(yes) {
     if (sign.mesh.isMesh) { sign.mesh.material.depthTest = !yes; sign.mesh.renderOrder = yes ? 10 : 0; }
   }
-  return { write, point };
+  function point(yes) { sign.tint(yes ? '#ffdb67' : '#ffffff'); front(yes); }
+  return { write, point, front };
 }
 
 /* Use the same parallel lines for the brass, the finger and the lantern. Keep each arrow on its side even before there is
@@ -75,10 +74,10 @@ export async function drawing({ game, group, at, rest }, laid, marked) {
     ({ id: 'p' + i, name: ' ', x: x + centre.x, y: z + centre.z, loop, stubs: { a }, side: i < 2 ? 'up' : 'down', wide: 13, ...!i && { arms: 270 } }));
   const floor = { id: 'cuckoo', places: slots, face: Math.PI, r, pitch: 1.24, rows: 2, near: true, alphabet: ['a'], start: 'p0', post: null,
     words: { a: KEYS.clack }, signs: { a: KEYS.clack } };
-  let path, was, red, times, guide, n = 2, empty, grip, waiting = 0;
+  let path, was, red, times, guide, n = 2, empty, grip, choosing, marking, waiting = 0;
   const walked = new Set(), cuts = new Set();
   const D = await createDiscs(game, floor, { passes: false, silent: true, y: .008, says: {
-    lay: e => ({ verb: SENTENCES.lay(e).verb, title: e.fresh ? '' : e.name.trim() }),
+    lay: e => ({ verb: e.fresh ? KEYS.fresh : KEYS.lay, title: e.fresh ? '' : e.name.trim() }),
     mark: e => ({ verb: e.there ? KEYS.unmark : KEYS.mark, title: e.name.trim() })
   }, on: {
     take(e) {
@@ -109,16 +108,25 @@ export async function drawing({ game, group, at, rest }, laid, marked) {
   D.plan.crossed = id => id !== empty;
   const stubs = places.map(([x, z, , a]) => stub(game, D.group, x + centre.x, z + centre.z, a));
   const dist = q => Math.hypot(game.hero.x - q.x, game.hero.z - q.y);
+  /* When the task names one arrow, even a foot on a different circle means that arrow.
+     Use the same handle for the label and the action, including a tap on the floor. */
+  const handles = new Map(), ground = D.spots.find(s => s.ground).ground, pointedAt = ground.pointed;
+  ground.pointed = (x, z) => {
+    const disc = slots.find(q => D.there(q.id) && Math.hypot(x - q.x, z - q.y) <= r + .08);
+    if (disc && choosing && !D.held) return { x: disc.x, z: disc.y, spots: [disc.mark] };
+    return pointedAt(x, z);
+  };
   for (const q of slots) {
     const id = q.id, spot = key => D.spots.find(s => s.id === 'cuckoo-' + id + '-' + key);
-    const arrow = spot('a'), take = spot('take'), mark = spot('final'), can = mark.when;
+    const arrow = spot('a'), take = spot('take'), mark = spot('final');
+    q.mark = mark; handles.set(id, arrow);
     const has = () => D.machine.moves.some(([from]) => from === id);
-    arrow.title = take.title = () => has() ? KEYS.arrow : KEYS.cut;
-    take.verb = arrow.verb; take.do = arrow.do;
-    const allowed = () => !D.held && D.there(id) && (grip === true || grip === id);
-    mark.when = () => D.there(id) && dist(q) <= .5 && can();
-    take.when = () => allowed() && D.over === id && !mark.when();
-    arrow.when = () => allowed() && !D.over;
+    const from = () => typeof grip === 'string' ? grip : id;
+    arrow.title = () => red?.blame.arrow?.[0] === id ? KEYS.red : has() ? KEYS.arrow : KEYS.cut;
+    take.verb = () => handles.get(from()).verb(); take.title = () => handles.get(from()).title(); take.do = () => D.take(from(), 'a');
+    mark.when = () => marking && !D.held && D.there(id) && dist(q) <= (choosing ? r + .08 : .5) && (!red || red.target === id);
+    take.when = () => !!grip && !D.held && D.over === id && !mark.when();
+    arrow.when = () => !!grip && !D.held && D.there(id) && from() === id && !D.over;
   }
   function name() {
     path = chain(D.machine); D.plan.rails(D.machine.moves);
@@ -138,21 +146,26 @@ export async function drawing({ game, group, at, rest }, laid, marked) {
     const which = red.type + (red.blame.arrow?.[0] ?? red.target), count = times[which] = (times[which] ?? 0) + 1;
     guide = count >= 3;
     /* For a ring the task already says whether to add or remove it. Only an arrow can be laid on the flash. */
-    if (guide) return red.blame.arrow ? SAY.together : '';
-    if (count === 2 && red.blame.arrow) {
-      point(red.to);
-      return SAY.went((path.ids.length - 1) % n + 1, D.words(red.to).split(' ').at(-1));
-    }
-    return '';
+    if (!red.blame.arrow) return '';
+    /* The mistake may be heard several turns later. Show the landing he is talking about. */
+    D.lamp(red.to);
+    if (guide) return SAY.together;
+    point(red.to);
+    return SAY.went(beat(path.ids.length, n), D.words(red.to).split(' ').at(-1));
   }
-  function controls(cut, rings, edit, choose, dt, talking) {
+  function controls(cut, rings, edit, choose, dt, talking, start) {
     if (pointed && !talking) point();
-    grip = guide ? red.blame.arrow?.[0] : cut ? path.last : edit;
+    /* The pigeon may be standing on a name while comparing it to the count over the oven. */
+    const held = D.held;
+    for (const plate of plates) plate.front(plate === pointed || !!held || choose);
+    grip = cut ? path.last : edit && (red ? red.blame.arrow?.[0] : true);
+    choosing = choose || edit && red && !red.blame.arrow;
+    marking = rings && (choosing || grip === true);
     const to = guide ? [red.target ?? empty] : null;
     waiting = cut ? waiting + dt : 0;
-    D.may({ arrows: grip === true ? true : grip ? [[grip, 'a']] : false, centre: rings && !(guide && grip) ? 'final' : null, to });
+    D.may({ arrows: grip === true ? true : grip ? [[grip, 'a']] : false, centre: marking ? 'final' : null, to });
     D.show({ dents: !!empty && (n === 3 || !!D.held || !!guide) });
-    const hint = guide ? { states: to } : choose ? { states: D.laid } : D.held && waiting >= 15 ? { states: [...D.laid, empty] } : null;
+    const hint = start ? { start: true, state: D.start } : guide ? { states: to } : choose ? { states: D.laid } : D.held && waiting >= 15 ? { states: [...D.laid, empty] } : null;
     D.hint(hint);
     if (edit) for (const [id] of D.missing) if (D.there(id)) cuts.add(id);
   }
