@@ -454,6 +454,8 @@ kbd.wide{min-width:4.6rem}
 .stick,.jump,.halt{display:none}
 #ui :is(.jump,.halt){pointer-events:none}
 #ui[data-hands=touch][data-screen=play] :is(.jump,.halt,.mute,.log,.prompt.on,.talk.on,.goal.more .now){pointer-events:auto}
+/* What has a key of its own on it can be pressed with the mouse as well (chat.css, bookcard.css) */
+#ui[data-screen=play] :is(.log,.goal.more .now){pointer-events:auto;cursor:pointer}
 
 /* The stick waits in its corner, to show where the left thumb goes. Held, it is wherever that thumb came down:
    ui.stick moves it there from the top left corner, and the knob inside it, with two transforms. The picture gets the touches. */

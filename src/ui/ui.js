@@ -540,6 +540,7 @@ export function createUI(root, on) {
   press($('.goal .now'), () => ui.task());
   press($('.log'), () => (on.said ?? ui.said)(true));
   /* The count is the way into the chat for a finger, and out of it. It answers when the finger leaves: only then does a phone bring up its keyboard for the field. */
+  for (const el of [flock, $('.log'), $('.tomekey')]) el.addEventListener('mousedown', e => e.preventDefault());   /* or the button has the keys afterwards, and not the game */
   flock.addEventListener('pointerdown', () => flock.classList.add('down'));
   flock.addEventListener('pointerup', () => { if (!flock.classList.contains('down')) return; flock.classList.remove('down'); if (chat.writing) chat.close(); else on.chats?.(); });
   for (const t of ['pointercancel', 'pointerleave']) flock.addEventListener(t, () => flock.classList.remove('down'));
@@ -754,7 +755,14 @@ export function createUI(root, on) {
     task: () => goal.toggle(),
     room(o) {
       const [again, out] = roomy.children;
-      again.hidden = !o?.restart; out.hidden = !o?.leave; roomy.hidden = again.hidden && out.hidden;
+      /* The room can offer a page without giving up the move that is waiting behind the menu. */
+      for (const row of roomy.querySelectorAll('.paper-row')) row.remove();
+      for (const paper of o?.papers ?? []) {
+        const row = out.cloneNode(true); row.className = 'row paper-row'; row.hidden = false; row.removeAttribute('data-room');
+        row.querySelector('.name').textContent = paper.name; row.querySelector('.sub').textContent = paper.sub;
+        row.onclick = () => { on.resume(); paper.open(); }; roomy.append(row);
+      }
+      again.hidden = !o?.restart; out.hidden = !o?.leave; roomy.hidden = again.hidden && out.hidden && !o?.papers?.length;
       again.querySelector('.name').textContent = o?.restart?.name ?? 'Ξεκίνα πάλι αυτό το δωμάτιο'; again.querySelector('.sub').textContent = o?.restart?.sub ?? 'ξεχνιέται μόνο ό,τι έκανες εδώ μέσα';
       out.querySelector('.name').textContent = o?.wake ? 'Ξύπνα' : 'Βγες από εδώ';
       out.querySelector('.sub').textContent = o?.wake ? 'ξυπνάς στην αίθουσα και συνεχίζεις από εδώ όποτε θέλεις' : o?.leave?.sub ?? 'ό,τι έκανες μένει όπως είναι';
